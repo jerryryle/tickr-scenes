@@ -386,7 +386,8 @@ export class StreetLife implements LifeHook {
         const c = C[k];
         if (Math.abs(c.x - q.x) > 25 || Math.abs(c.z - q.z) > 25) continue;
         const fast = this.traffic.speedOf(c.owner) > Math.max(SLOW_BESIDE, st.v), a = fast ? this.traffic.aheadOf(c.owner, 0.1) : null;
-        if (fast && (!a || Math.cos(a.h - j.pose.h) < 0.7)) continue;
+        // (Not one coming up behind it: it drops back for the truck itself, traffic.ts truckGap.)
+        if (fast && (!a || Math.cos(a.h - j.pose.h) < 0.7 || (c.x - j.pose.x) * pfx + (c.z - j.pose.z) * pfz < cabRear)) continue;
         // (A moving one where it will be by when the truck is there, as far as its way ahead.)
         const b = fast ? this.traffic.aheadOf(c.owner, Math.min(3, (s - st.s) / Math.max(st.v, 1))) : null, cx = c.x + (b?.dx ?? 0), cz = c.z + (b?.dz ?? 0);
         const then = this.bodyDist(q, fx, fz, E!.front, cabRear, cx, cz), now = this.bodyDist(j.pose, pfx, pfz, E!.front, cabRear, c.x, c.z);

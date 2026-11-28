@@ -571,8 +571,8 @@ const bedFrontGap = (L: TruckLayout) => (L.trailer || L.flatbed ? 0.15 : 0.7);
 // Taking the tool from where it rests (a step to it, a grip, tipping it onto its wheels and
 // drawing it back into the aisle), or putting it back the same way, takes this long.
 export const TOOL_TAKE = 1.9;
-// Climbing over each wall of an open load (Chore.well, crew.ts wellClimb) takes this long (s): the
-// length of crew.ts wellMove's keys, sat on the rim and turned round on it a leg at a time.
+// Climbing over each wall of an open load (Chore.well, crew.ts wellClimb) takes this long (s): crew.ts
+// wellMove's keys end at it, sat on the rim and turned round on it a leg at a time.
 export const WELL_OVER = 5.4;
 // Walking into an open load and out of it (Chore.well) from a to b along the truck: up to its
 // first wall, over it, across its floor, over its far wall and on. Each part [s0, s1, h, m]: from s0

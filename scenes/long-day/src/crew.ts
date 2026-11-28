@@ -2555,14 +2555,14 @@ function wellMove(W: NonNullable<Chore["well"]>, top: number, enter: boolean, A:
   // Down off it: the weight forward onto the feet (hanging ones dropped onto the floor), the hands
   // let go, and stepped back to the walk's line, the left foot first.
   const drop = foot(far(0)) === hang, hOff = Math.min(seat + 0.01, h1);
-  keys(hip, [4.0, -0.03, A, seat], [4.15, 0.03, A, seat + 0.01], [4.5, 0.28, A - 0.03, hOff], [4.65, 0.33, A - 0.03, hOff - (drop ? 0.12 : 0)], [5.0, 0.4, A * 0.4, h1 - 0.03], [5.4, d1, 0, h1]);
+  keys(hip, [4.0, -0.03, A, seat], [4.15, 0.03, A, seat + 0.01], [4.5, 0.28, A - 0.03, hOff], [4.65, 0.33, A - 0.03, hOff - (drop ? 0.12 : 0)], [5.0, 0.4, A * 0.4, h1 - 0.03], [WELL_OVER, d1, 0, h1]);
   if (drop) for (const [k, s] of [[footL, -1], [footR, 1]] as const) go(k, 4.15, 4.5, [0.4, A + s * 0.15, far(A + s * 0.15)]);
   step(footL, 4.7, 5.0, [d1, -0.1, far(-0.1)]);
-  step(footR, 5.05, 5.4, [d1, 0.1, far(0.1)]);
+  step(footR, 5.05, WELL_OVER, [d1, 0.1, far(0.1)]);
   go(handL, 4.4, 4.75, [0.06, A - 0.26, grip, 0]); go(handR, 4.4, 4.75, [-0.02, A + 0.24, grip, 0]);
   const body: Keys = [[0, 0, 0, 0, 0], [0.9, 0, 0, 0.2, 0], [1.4, -0.25, 0, 0.25, 0], [1.8, -0.12, 0, 0.2, 0], [2.1, 0.05, 0, 0.2, 0], [2.3, 0.05, 0, 0.2, 0],
     [2.7, 0.18, -0.22, 0.3, 0.45], [3.1, 0.02, 0, 0.25, 0.2], [3.5, 0.18, 0.22, 0.3, 0.3], [4.0, 0, 0, 0.35, 0],
-    [4.35, -0.4, 0, 0.35, 0], [4.7, -0.25, 0, 0.25, 0], [5.0, -0.1, 0, 0.1, 0], [5.4, -0.04, 0, 0, 0]];
+    [4.35, -0.4, 0, 0.35, 0], [4.7, -0.25, 0, 0.25, 0], [5.0, -0.1, 0, 0.1, 0], [WELL_OVER, -0.04, 0, 0, 0]];
   const m = { hip, rot, body, footL, footR, handL, handR };
   wellMoves.set(key, m);
   return m;

@@ -48,18 +48,8 @@ export function buildCarried(id: string, material: THREE.Material, n = 1, varian
   const group = new THREE.Group();
   let size: [number, number, number] = [l, h, w];
   switch (c.handling) {
-    case "palletJack": {
-      if (m.palletized) unit(0, 0, 0, variant);
-      else {
-        // A pallet with a block of units on it.
-        b.box(0, 0.07, 0, 1.2, 0.14, 1.0, 0xa47a4a); units.push([0, 0, 0, -1]);
-        const nx = Math.max(1, Math.floor(1.15 / l)), nz = Math.max(1, Math.floor(0.95 / w)), ny = Math.max(1, Math.min(3, Math.floor(1.0 / h)));
-        for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) for (let z = 0; z < nz; z++)
-          unit((x - (nx - 1) / 2) * l, 0.14 + y * h, (z - (nz - 1) / 2) * w, x + z + y);
-        size = [1.2, 0.14 + ny * h, 1.0];
-      }
-      break;
-    }
+    // (A pallet jack's loads each sit on a pallet of their own, cargomodels.ts `palletized`.)
+    case "palletJack": unit(0, 0, 0, variant); break;
     case "push":
       if (onDolly(id)) { dolly(b, 0, 0, 0, l, w); units.push([0, 0, 0, -1]); unit(0, DOLLY_H, 0, variant); size = [l, h + DOLLY_H, w]; }
       else unit(0, 0, 0, variant);
