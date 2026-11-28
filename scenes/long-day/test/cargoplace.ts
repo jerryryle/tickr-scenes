@@ -1,0 +1,158 @@
+// Test: every unit of every cargo is carried into the truck and set down where it then rides, and
+// taken up from there: none appears, vanishes or moves in the truck. Each cargo's stops are staged
+// on their own (src/stage.ts) in the truck it needs, picked up and dropped, with the fewest and the
+// most units a stop moves and one between, and stepped through every DT seconds. Each step it
+// takes every unit the bed shows (chores.ts bedUnits) and every unit the crew holds (loads.ts
+// buildCarried's units, a walk-on herd's animals; a dolly under a crate in either, loads.ts bedPieces), and fails on:
+//  - a unit that moves in the bed;
+//  - a unit that comes into the bed where nothing carried stood, or leaves it with nothing carried
+//    standing there (a dolly under the load counts as a unit);
+//  - a unit held in the truck that is there one step and gone the next (or the other way round)
+//    without coming from or going into the bed;
+//  - a unit that changes colour as it goes into or comes out of the bed (a warning only).
+// Then the same through whole journeys, every stop of them (with the forklift's stacks beside a
+// flatbed, and docks, which a staged stop has not).
+// Args (all optional): model:cargo:kind:units ... (staged stops), or "journey" seed:minutes ...
+// With none, every cargo, then the journeys below (JOURNEYS).
+import * as THREE from "three@0.187.0";
+import { Crew } from "../src/crew.ts";
+import { Truck, TruckKit, truckLayout } from "../src/truck.ts";
+import type { TruckModel } from "../src/truck.ts";
+import { makeStage } from "../src/stage.ts";
+import { bedPieces } from "../src/loads.ts";
+import { bedUnits, handTrips, maxHandUnits } from "../src/chores.ts";
+import { CARGO, CARGO_BY_ID, TRUCK_SLOTS } from "../src/cargo.ts";
+import { readConfig } from "../src/env.ts";
+import { Journey, SIM_DT, setDoorProbe, setParkedProbe, setPavementProbe } from "../src/journey.ts";
+import type { Stop } from "../src/journey.ts";
+import type { Pose } from "../src/route.ts";
+import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
+
+const proc = (globalThis as any).process;
+// (SET: how near a unit set down must be to where the bed shows it; STILL: how far a unit in the
+// bed may drift; STEP: how fast a unit held may go, m/s, faster than anyone carries anything.)
+const DT = 0.05, SET = 0.06, STILL = 0.005, STEP = 6;
+type Case = { model: TruckModel; cargo: string; kind: "pickup" | "drop"; units: number };
+const args: string[] = proc.argv.slice(2), journeyArgs = args[0] === "journey";
+// (Trailers at docks (4, 27), lumber and pipe stacked in a yard and on the pavement beside a
+// flatbed (27, 60), Christmas trees on a flatbed (44), box trucks at docks and the kerb (all).)
+const JOURNEYS = ["4:30", "27:85", "60:25", "44:60"];
+function cases(): Case[] {
+  if (journeyArgs) return [];
+  if (args.length) return args.map((a: string) => { const [model, cargo, kind, units] = a.split(":"); return { model, cargo, kind, units: Number(units) } as Case; });
+  const out: Case[] = [];
+  for (const c of CARGO) {
+    const L = truckLayout(c.truck);
+    const most = Math.min(c.units[1], Math.floor(TRUCK_SLOTS[c.truck] / c.slots), handTrips(L, c.handling) ? maxHandUnits(c.id) : Infinity);
+    const counts = [...new Set([c.units[0], Math.round((c.units[0] + most) / 2), most])].filter((n) => n >= 1 && n <= most);
+    for (const kind of ["pickup", "drop"] as const) for (const units of counts) out.push({ model: c.truck, cargo: c.id, kind, units });
+  }
+  return out;
+}
+const kit = new TruckKit(new Proxy({}, { get: () => ({ width: 1, height: 1 }) }) as any);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera();
+type Pt = { p: THREE.Vector3; v: number; key: string };
+
+// One stop watched step by step.
+class Watch {
+  readonly tally = new Map<string, { n: number; at: string }>();
+  private pBed: Pt[] | null = null; private pHeld: Pt[] = [];
+  private inv = new THREE.Matrix4();
+  constructor(private crew: Crew, private truck: Truck, private dt: number) {}
+  private bad(what: string, at: string) { const t = this.tally.get(what) ?? { n: 0, at }; t.n++; this.tally.set(what, t); }
+  step(j: Journey, stop: Stop, at: string) {
+    const C = this.crew as any, truck = this.truck, L = truckLayout(truck.model);
+    scene.updateMatrixWorld(true);
+    this.inv.copy(truck.root.matrixWorld).invert();
+    const inTruck = (w: THREE.Vector3) => { const p = w.clone().applyMatrix4(this.inv); return p.x > L.bedRear - 0.3 && p.x < L.bedFront + 0.1 && Math.abs(p.z) < L.hw + 0.3 && p.y > L.floor - 0.4; };
+    // The bed's units, by entry and index (as loads.ts BedLoad draws them).
+    const bp = truck.bedParent, bed: Pt[] = [];
+    for (const a of C.bedView(j, truck, stop) as { job: number; dest: string; cargo: string; units: number; slot: number }[]) bedUnits(L, truck.model, a.cargo, a.units, a.slot).forEach((q, u) =>
+      bedPieces(a.cargo, q, u).forEach(([x, y, z, v]) => bed.push({ p: new THREE.Vector3(x + bp.offsetX, y, z).applyMatrix4(bp.parent.matrixWorld), v, key: `${a.job}/${a.dest}/${u}/${v}` })));
+    // The units held: the carried load's, and the herd's animals.
+    const held: Pt[] = [], load = C.load;
+    if (load?.group.visible) {
+      const mesh = load.group.children[0] as THREE.Object3D;
+      for (const [x, y, z, v] of load.units) held.push({ p: new THREE.Vector3(x, y, z).applyMatrix4(mesh.matrixWorld), v, key: "" });
+    }
+    if (C.herd) C.herd.animals.forEach((a: any, i: number, all: any[]) => { if (a.root.visible) held.push({ p: a.root.getWorldPosition(new THREE.Vector3()), v: C.herd.reversed ? all.length - 1 - i : i, key: "" }); });
+    const near = (q: Pt, set: Pt[], d: number) => set.find((r) => r.p.distanceTo(q.p) < d);
+    const pBed = this.pBed, pHeld = this.pHeld;
+    this.pBed = bed; this.pHeld = held;
+    if (!pBed) return;
+    const xyz = (q: Pt) => q.p.toArray().map((v) => v.toFixed(2)).join(",");
+    for (const q of bed) {
+      const was = pBed.find((r) => r.key === q.key);
+      if (was) { if (was.p.distanceTo(q.p) > STILL) this.bad("a unit moves in the bed", at); continue; }
+      const from = near(q, pHeld, SET);
+      if (!from) this.bad("a unit comes into the bed where nothing carried stood", `${at} at ${xyz(q)}`);
+      else if (from.v !== q.v) this.bad("(warning) a unit changes colour going into the bed", at);
+    }
+    for (const q of pBed) {
+      if (bed.some((r) => r.key === q.key)) continue;
+      const to = near(q, held, SET);
+      if (!to) this.bad("a unit leaves the bed with nothing carried standing there", `${at} at ${xyz(q)}`);
+      else if (to.v !== q.v) this.bad("(warning) a unit changes colour coming out of the bed", at);
+    }
+    for (const q of held) if (inTruck(q.p) && !near(q, pHeld, STEP * this.dt) && !near(q, pBed, SET)) this.bad(`a ${q.v < 0 ? "dolly" : "unit"} held appears in the truck`, `${at} at ${xyz(q)}`);
+    for (const q of pHeld) if (inTruck(q.p) && !near(q, held, STEP * this.dt) && !near(q, bed, SET)) this.bad(`a ${q.v < 0 ? "dolly" : "unit"} held vanishes in the truck`, `${at} at ${xyz(q)}`);
+  }
+  // Its findings: printed under `name`, and whether it failed (or only warned).
+  report(name: string): "fail" | "warn" | "ok" {
+    const out = [...this.tally.entries()].map(([k, v]) => `    ${k}: ${v.n} times (first ${v.at})`);
+    const fails = out.filter((o) => !o.includes("(warning)")).length;
+    if (out.length) console.log(`${fails ? "FAIL" : "warn"} ${name}`);
+    for (const o of out) console.log(o);
+    return fails ? "fail" : out.length ? "warn" : "ok";
+  }
+}
+
+let failed = 0, warned = 0, stops = 0;
+const tallyUp = (r: "fail" | "warn" | "ok") => { stops++; if (r === "fail") failed++; else if (r === "warn") warned++; };
+for (const cs of cases()) {
+  const S = makeStage({ model: cs.model, cargo: cs.cargo, kind: cs.kind, units: cs.units });
+  const truck = new Truck(kit, cs.model, null); scene.add(truck.root);
+  const before = new Set(scene.children);
+  truck.follow(0, 0, 0, 0, 0);
+  const crew = new Crew(scene, new THREE.MeshLambertMaterial()), w = new Watch(crew, truck, DT);
+  for (let t = 0; t <= S.length + DT; t += DT) {
+    S.setTime(Math.min(t, S.length));
+    crew.update(DT, S.journey, truck, null, cam);
+    const ph = S.journey.dwellPhase(), c = ph.chore;
+    w.step(S.journey, S.stop, `t${t.toFixed(2)} ${c ? c.kind + (c.item ? " " + c.item : "") + (c.tool ? " " + c.tool : "") : ph.phase}`);
+  }
+  for (const o of [...scene.children]) if (!before.has(o) || o === truck.root) scene.remove(o);
+  tallyUp(w.report(`${cs.model}:${cs.cargo}:${cs.kind}:${cs.units} (${CARGO_BY_ID.get(cs.cargo)!.handling})`));
+}
+
+// Whole journeys: each stop (bar a swap's) watched as main.ts drives the crew.
+setDoorProbe(kerbDoors); setPavementProbe(pavementObstacles); setParkedProbe(parkedObstacles);
+const seen = new Map<string, number>();
+for (const run of journeyArgs ? args.slice(1) : args.length ? [] : JOURNEYS) {
+  const [seed, minutes] = run.split(":").map(Number);
+  const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn");
+  const crew = new Crew(scene, new THREE.MeshLambertMaterial());
+  const trucks = new Map<TruckModel, Truck>(), pose = {} as Pose;
+  const truckFor = (m: TruckModel) => { let t = trucks.get(m); if (!t) { t = new Truck(kit, m, null); scene.add(t.root); trucks.set(m, t); } return t; };
+  let w: Watch | null = null, name = "";
+  for (let i = 0, n = Math.round(minutes * 60 / SIM_DT); i < n; i++) {
+    j.step();
+    const st = j.st, stop = st.stops[0];
+    if (st.mode !== "dwell" || !stop || stop.kind === "swap") { if (w) { tallyUp(w.report(name)); w = null; } continue; }
+    const truck = truckFor(st.truck);
+    truck.follow(...((p) => [p.x, p.z, p.h, p.k, 0] as const)(j.renderPose(pose)));
+    crew.update(SIM_DT, j, truck, null, cam);
+    if (!w) {
+      const how = j.isDockStop(stop) ? " at a dock" : j.stackMode ? ` stacked (${j.stackMode})` : "";
+      name = `seed ${seed} t${st.simTime.toFixed(0)} ${st.truck}:${stop.cargo}:${stop.kind}:${stop.units}${how}`;
+      seen.set(`${st.truck}${how}`, (seen.get(`${st.truck}${how}`) ?? 0) + 1);
+      w = new Watch(crew, truck, SIM_DT);
+    }
+    const ph = j.dwellPhase(), c = ph.chore;
+    w.step(j, stop, `${name} t${st.simTime.toFixed(1)} ${c ? c.kind + (c.item ? " " + c.item : "") + (c.tool ? " " + c.tool : "") : ph.phase}`);
+  }
+  if (w) tallyUp(w.report(name));
+}
+if (seen.size) console.log(`journeys' stops: ${[...seen].map(([k, n]) => `${n} ${k}`).join(", ")}`);
+console.log(`cargoplace: ${stops} stops, ${failed} failed, ${warned} with warnings`);
+if (failed) proc.exit(1);
