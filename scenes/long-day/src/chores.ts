@@ -59,7 +59,7 @@ export interface Chore {
   mate?: [[number, number], [number, number]];   // a team lift's walk with the load held rigid: the worker's end from and to (x, z), placed from the driver (crew.ts)
   faceYaw?: [number, number];       // a walk faced so from start to end, whichever way it goes (crewpath.ts): turning a load, side-stepping it
   over?: number;                    // a walk climbing over a load this tall (its top above the floor), on hands and knees (crew.ts)
-  well?: { x0: number; x1: number; floor: number; wall: number; bench: number; footwell: number };   // an open one's (cargomodels.ts `well`), along the truck: climbed into and out of
+  well?: { x0: number; x1: number; floor: number; wall: number; bench: number; footwell: number };   // an open load's well (cargomodels.ts `well`) runs along the truck from x0 to x1, and is climbed into and out of
   leaf?: number;                    // leafOpen / leafClose: which of a trailer's swing doors (-1 the street side's, +1 the kerb side's)
   lay?: [number, number, number];   // the stop's load lies on the floor here meanwhile, on its own (crew.ts): handed over by the forklift, or left by the jack
   handoff?: boolean;                // a forklift wait that hands the load over at the trailer's back (the trip is the stow, not this)
@@ -510,7 +510,7 @@ function boxRoute(a: [number, number, number], b: [number, number, number], all:
   return [...legs, b];
 }
 
-// The most units one trip moves by hand, as the driver is seen carrying them (loads.ts
+// tripLoad is the most units one trip moves by hand, as the driver is seen carrying them (loads.ts
 // buildCarried): a hand truck's stack, one or two in the arms, and one of anything else (a pallet
 // on the jack, one rolled, one on its dolly, one lifted between two).
 const TRIP_CAP = 4;
@@ -525,26 +525,27 @@ function tripLoad(id: string): number {
   }
 }
 export const handTrips = (L: TruckLayout, handling: Handling) => !L.trailer && !L.flatbed && handling !== "walkOn" && handling !== "flatbed" && handling !== "tow";
-// How units smaller than a pallet slot share one (bedUnits): `perSlot` to a slot, in `cols`
-// columns side by side, each stacked up to `stack` high.
+// slotShape says how units smaller than a pallet slot share one (bedUnits): `perSlot` go to a slot,
+// in `cols` columns side by side, each stacked up to `stack` high.
 function slotShape(L: TruckLayout, cargo: string) {
   const c = CARGO_BY_ID.get(cargo)!, mh = CARGO_MODELS[cargo]?.size[1] ?? 0.5, perSlot = Math.max(1, Math.round(1 / c.slots));
   // (Animals stand side by side, never on one another.)
   const roof = L.flatbed ? 4 : 2.45, stack = c.handling === "walkOn" ? 1 : Math.max(1, Math.min(perSlot, Math.floor(roof / mh)));
   return { perSlot, stack, cols: Math.ceil(perSlot / stack) };
 }
-// A stop's trips: each the run of its units, [from, to) in bed order (bedUnits), that one trip
-// moves. Every trip's units stand together in the bed as they are carried, so each is set down (or
-// taken up) as one: by hand, up to a trip's load (tripLoad) from one column of a slot, bottom up;
-// by forklift, one slot's worth; on a trailer, a pallet; a herd, all of it.
-// (`slot`: where the units start. A pickup's start on a slot's edge, cargo.ts slotAlign; a drop of
-// some of a pickup's units, journey.ts, can start part way into one.)
+// tripGroups gives a stop's trips, each as the run of its units, [from, to) in bed order
+// (bedUnits), that one trip moves. Every trip's units stand together in the bed as they are
+// carried, so each is set down (or taken up) as one. By hand a trip takes up to a trip's load
+// (tripLoad) from one column of a slot, bottom up; the forklift takes one slot's worth, a trailer's
+// trip a pallet, and a herd all of it.
+// (`slot` is where the units start. A pickup's start on a slot's edge, cargo.ts slotAlign; a drop
+// of some of a pickup's units, journey.ts, can start part way into one.)
 export function tripGroups(L: TruckLayout, cargo: string, units: number, slot = 0): [number, number][] {
   const c = CARGO_BY_ID.get(cargo)!, out: [number, number][] = [];
   if (c.handling === "walkOn" || c.handling === "tow") return [[0, Math.max(1, units)]];
   const { perSlot, stack } = slotShape(L, cargo), small = c.slots < 1, k0 = small ? Math.round((slot - Math.floor(slot + 1e-6)) * perSlot) % perSlot : 0;
   const max = L.trailer ? 1 : handTrips(L, c.handling) ? tripLoad(cargo) : Infinity;
-  // (Which slot, and which of its columns, unit u stands in.)
+  // (place gives the slot, and the column in it, that unit u stands in.)
   const place = (v: number) => { const u = v + k0; return small ? (L.trailer || !handTrips(L, c.handling) ? Math.floor(u / perSlot) : Math.floor(u / perSlot) * perSlot + Math.floor((u % perSlot) / stack)) : u; };
   for (let u = 0; u < units; u++) {
     const g = out[out.length - 1];
@@ -552,7 +553,7 @@ export function tripGroups(L: TruckLayout, cargo: string, units: number, slot = 
   }
   return out.length ? out : [[0, 0]];
 }
-// The most units one stop can move by hand: as many as TRIP_CAP trips take.
+// maxHandUnits is the most units one stop can move by hand, as many as TRIP_CAP trips take.
 export function maxHandUnits(id: string) {
   const L = truckLayout(CARGO_BY_ID.get(id)!.truck === "box16" ? "box16" : "box26");
   let n = 1;
@@ -574,13 +575,14 @@ export const TOOL_TAKE = 1.9;
 // Climbing over each wall of an open load (Chore.well, crew.ts wellClimb) takes this long (s): crew.ts
 // wellMove's keys end at it, sat on the rim and turned round on it a leg at a time.
 export const WELL_OVER = 5.4;
-// Walking into an open load and out of it (Chore.well) from a to b along the truck: up to its
-// first wall, over it, across its floor, over its far wall and on. Each part [s0, s1, h, m]: from s0
-// to s1 along the walk (m), on a floor h up; walked, or (m a number) climbed over the wall whose
-// middle is at m along the walk. A wall is climbed from and to WELL_AT either side of its middle,
-// or from a walk's end nearer it than WELL_NEAR, from there: behind the pallet jack's handle at the
-// front wall, which stands between it and the wall (JACK_LEAD + 0.77 from the load's middle, less
-// its half length, 0.72 m for a hot tub); `way` is how far is walked, at WELL_WALK (m/s).
+// wellParts splits a walk into an open load and out of it (Chore.well), from a to b along the
+// truck, into parts: up to its first wall, over it, across its floor, over its far wall and on.
+// Each part [s0, s1, h, m] runs from s0 to s1 along the walk (m), on a floor h up, and is walked,
+// or (m a number) climbed over the wall whose middle is at m along the walk. A wall is climbed from
+// and to WELL_AT either side of its middle, or from a walk's end nearer it than WELL_NEAR, from
+// there. That end is behind the pallet jack's handle at the front wall, which stands between it and
+// the wall (JACK_LEAD + 0.77 from the load's middle, less its half length, 0.72 m for a hot tub).
+// `way` is how far is walked, at WELL_WALK (m/s).
 export const WELL_AT = 0.45, WELL_NEAR = 0.9, WELL_WALK = 0.9;
 export function wellParts(a: number, b: number, W: { x0: number; x1: number; floor: number; wall: number }) {
   const D = Math.abs(b - a) || 1, e1 = b > a ? W.x0 - a : a - W.x1, e2 = e1 + (W.x1 - W.x0), m1 = e1 + W.wall / 2, m2 = e2 - W.wall / 2;
@@ -588,10 +590,10 @@ export function wellParts(a: number, b: number, W: { x0: number; x1: number; flo
   const parts: [number, number, number, number][] = [[0, o1, 0, NaN], [o1, i1, 0, m1], [i1, i2, W.floor, NaN], [i2, o2, W.floor, m2], [o2, D, 0, NaN]];
   return { parts, o1, o2, m1, m2, way: parts.reduce((t, q) => t + (Number.isNaN(q[3]) ? q[1] - q[0] : 0), 0) };
 }
-// How far a pallet jack's handle is laid back (rad) when it is left under a load it rides on
-// (jackStays), the load overhanging the handle's foot.
+// JACK_PARKED is how far a pallet jack's handle is laid back (rad) when it is left under a load it
+// rides on (jackStays), the load overhanging the handle's foot.
 const JACK_PARKED = 0.5;
-export interface ToolRest { at: [number, number, number]; stand: [number, number, number]; yaw: number; tilt?: number }   // yaw: added to the truck's heading; tilt: a pallet jack's handle laid back this far (rad) from upright
+export interface ToolRest { at: [number, number, number]; stand: [number, number, number]; yaw: number; tilt?: number }   // yaw is added to the truck's heading; tilt lays a pallet jack's handle back this far (rad) from upright
 // `rearX`: the back of the rearmost row of loads (bedRearX), or null for an empty bed. With room
 // behind the loads, the tool is secured right behind them, upright against the last load (the
 // pallet jack lying in the aisle); otherwise it rides in the strip at the front wall.
@@ -667,7 +669,8 @@ export function bedUnits(L: TruckLayout, model: TruckModel, cargo: string, units
       s = start + span;
     }
   } else {
-    // (A slot's columns filled one at a time, bottom up: a trip's units stand together, tripGroups.)
+    // (A slot's columns are filled one at a time, bottom up, so a trip's units stand together,
+    // tripGroups.)
     const { perSlot, stack, cols } = slotShape(L, cargo);
     for (let u = 0; u < units; u++) {
       const k0 = Math.floor(s + 1e-6);
@@ -705,8 +708,8 @@ export function stageGap(cargo: string, size: number[]) {
   const across = !tool && h !== "push" && h !== "roll" && l > 0.6 && w >= 0.3;
   return (across ? l : tool === "palletJack" || h === "push" ? Math.hypot(l, w) : w) + 0.15;
 }
-// The units trip i moves, as [from, to) indices into the stop's block (tripGroups): a pickup's
-// first trip goes deepest, a drop's first trip takes the rearmost.
+// tripUnits gives the units trip i moves, as [from, to) indices into the stop's block (tripGroups):
+// a pickup's first trip goes deepest, and a drop's first trip takes the rearmost.
 export function tripUnits(L: TruckLayout, stop: Stop, i: number, slot = stop.slot ?? 0): [number, number] {
   const g = tripGroups(L, stop.cargo, stop.units, slot);
   return g[THREE.MathUtils.clamp(stop.kind === "pickup" ? i : g.length - 1 - i, 0, g.length - 1)];
@@ -793,9 +796,9 @@ const leg = (d: number, kind: YLeg["kind"], a: YPose, b: YPose, f0: number, f1: 
 // up the yard to the stack; a pickup the other way. Starting and ending parked by the stack. Fork
 // heights are the forks' own (over the ground under the forklift). A load is let go as it arrives
 // where it rests, before the forks lower out from under it.
-// Where the forks stand at the deck's side (B), the forklift there up the kerb or not (crew.ts
-// stackTrip), for a bundle on its blocks to rest on the deck at `uy` (crew.ts: its underside the
-// tines' 5 cm over the forks, less its blocks).
+// deckForks gives the forks' height at the deck's side (B), with the forklift there up the kerb or
+// not (crew.ts stackTrip), for a bundle on its blocks to rest on the deck at `uy` (crew.ts has its
+// underside the tines' 5 cm over the forks, less its blocks).
 function deckForks(F: { kerb: number; dn: number }, B: YPose, uy: number) {
   const cz = B.z - fvec(B.yaw)[1] * FL_MID;
   return uy - 0.05 + F.dn - CURB_H * THREE.MathUtils.smoothstep(cz, F.kerb - 0.5, F.kerb + 0.5);
@@ -906,9 +909,9 @@ export function pavementFetch(L: TruckLayout, k = 0) {
 // climbing out over it; at its drop, climbing back in over it to the jack and pushing it out,
 // forks first. (The driver uphill of it both ways. One at a time: one jack.)
 // (Worked out once for each truck and cargo, whatever planning budget is left: jackBudget.)
-// The first pallet slot a stop's load may take (cargo.ts slotFind's `from`): a load left on the
-// pallet jack (jackStays) a row back from the front wall, with room in front of it to stand at the
-// handle, so the jack sets it down right where it rides.
+// slotFrom gives the first pallet slot a stop's load may take (cargo.ts slotFind's `from`). A load
+// left on the pallet jack (jackStays) starts a row back from the front wall, with room in front of
+// it to stand at the handle, so the jack sets it down right where it rides.
 export function slotFrom(L: TruckLayout, cargo: string) { return jackStays(L, cargo) ? slotAlign(CARGO_BY_ID.get(cargo)!.slots, 2) : 0; }
 const jackStaysKnown = new Map<string, boolean>();
 export function jackStays(L: TruckLayout, cargo: string): boolean {
@@ -1019,8 +1022,9 @@ function jackRuns(out: Chore[], k: JackCtx, canTurn: boolean): boolean {
       const m: JMove = { kind: "roll", p0: p, p1: { x, z: p.z, h: p.h } };
       return jackMoveClear(world(bedOut), m) ? m : null;
     };
-    // (Out of a doorway it was turned round inside: already facing out, nothing to draw it back out
-    // of. Not one too wide to turn in the bed, jackStays, drawn out of it as it was taken up.)
+    // (A jack turned round inside a doorway already faces out, so nothing draws it back out of the
+    // doorway. A load too wide to turn in the bed, jackStays, is not turned round in the doorway:
+    // the jack draws it out of the doorway as it was taken up.)
     const doorWays = (w: JackWorld, r: JPose, curves: boolean) => prev.flip && (prev.flipYaw?.[1] ?? Math.PI) !== 0 && Math.hypot(r.x - A.x, r.z - A.z) < 0.05 && Math.abs(r.h - A.h) < 0.05 ? [[]] : jackDoorWays(w, r, reach + 1.5, curves);
     // At a stop with no doorway, a load set down on the pavement just now (or about to be taken
     // up): drawn straight back out from under it first (or pushed in under it last), and kept
@@ -1093,9 +1097,9 @@ function jackRuns(out: Chore[], k: JackCtx, canTurn: boolean): boolean {
       };
       // On the ground, from p to q, round the truck and the ramp; out of the
       // doorway and into it square to it.
-      // (`rev`: whether, finding none to the ramp's foot, to look for the way back from it, and go
-      // that way reversed: a load too wide to turn in the bed, jackStays, drawn out of a doorway and
-      // backed round to the ramp, the way a drop of it is pushed.)
+      // (`rev` says whether, finding none to the ramp's foot, to look for the way back from it and
+      // go that way reversed. A load too wide to turn in the bed, jackStays, goes so: it is drawn
+      // out of a doorway and backed round to the ramp, the way a drop of it is pushed.)
       const ground = (p: JPose, q: JPose, rev = true): JMove[] | null => {
         const w = world();
         // The straightest way, if it is clear: straight out of the doorway and round.
@@ -1404,8 +1408,9 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
   // (A pallet jack's: behind the load where it rides, in line with it, so the load is set down
   // (or taken up) right where it rides, in its column.)
   const allUnits = tool === "palletJack" ? bedUnits(L, model, stop.cargo, stop.units, slot0) : [];
-  // (A load that stays on the jack, jackStays: from its far side, the jack's forks to the doors.
-  // Only with its moves planned: walked as walked, the jack goes ahead of the driver, as any other.)
+  // (A load that stays on the jack, jackStays, is worked from its far side, the jack's forks to the
+  // doors. It stays only with its moves planned: walked as walked, the jack goes ahead of the
+  // driver, as any other.)
   const stays = jackPlan && tool === "palletJack" && jackStays(L, stop.cargo) && !!spots && !teamAt;
   const jackAt = tool === "palletJack" && !teamAt && spots && (jackPlan || stays) ? Array.from({ length: trips }, (_, i) => {
     const [u0, u1] = tripUnits(L, stop, i, slot0), ps = allUnits.slice(u0, u1);

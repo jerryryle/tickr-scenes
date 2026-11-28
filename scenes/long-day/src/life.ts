@@ -378,17 +378,20 @@ export class StreetLife implements LifeHook {
       // already alongside. A tractor's cab: its trailer,
       // which follows the kingpin rather than the cab's line, is looked after above.)
       const cabRear = fw !== undefined ? -1.5 : E!.rear;
-      // (And one moving its way beside it, faster than it, that its body would come into, moving over
-      // into the lane it passes in, say: only if it would touch it, then. Seed 7's city 20: a car
-      // overtaking in the inner lane as the truck pulled over into it, stopped dead beside it there,
-      // traffic.ts truckGap, and driven into.)
+      // (A car moving the truck's way beside it, faster than the truck, counts too when the truck's
+      // body would come into the car, moving over into the lane the car passes in, say, but only if
+      // the truck would touch the car.
+      // In seed 7's city 20, a car overtaking in the inner lane as the truck pulled over into it
+      // stopped dead beside the truck there, traffic.ts truckGap, and the truck drove into it.)
       for (let k = 0; k < C.length && !hit; k++) {
         const c = C[k];
         if (Math.abs(c.x - q.x) > 25 || Math.abs(c.z - q.z) > 25) continue;
         const fast = this.traffic.speedOf(c.owner) > Math.max(SLOW_BESIDE, st.v), a = fast ? this.traffic.aheadOf(c.owner, 0.1) : null;
-        // (Not one coming up behind it: it drops back for the truck itself, traffic.ts truckGap.)
+        // (One coming up behind it is passed over: it drops back for the truck itself, traffic.ts
+        // truckGap.)
         if (fast && (!a || Math.cos(a.h - j.pose.h) < 0.7 || (c.x - j.pose.x) * pfx + (c.z - j.pose.z) * pfz < cabRear)) continue;
-        // (A moving one where it will be by when the truck is there, as far as its way ahead.)
+        // (A moving one is taken where it will be by the time the truck is there, as far as its way
+        // ahead goes.)
         const b = fast ? this.traffic.aheadOf(c.owner, Math.min(3, (s - st.s) / Math.max(st.v, 1))) : null, cx = c.x + (b?.dx ?? 0), cz = c.z + (b?.dz ?? 0);
         const then = this.bodyDist(q, fx, fz, E!.front, cabRear, cx, cz), now = this.bodyDist(j.pose, pfx, pfz, E!.front, cabRear, c.x, c.z);
         // (Or one up against it already, stopped dead there coming across its nose, say, that it

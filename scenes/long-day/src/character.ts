@@ -13,7 +13,7 @@ import type { Gesture } from "./chores.ts";
 export interface BodyPose {
   bend: number;     // torso pitch, negative leans forward
   twist: number;    // torso yaw
-  lean: number;     // torso roll, positive leans to the body's left
+  lean: number;     // the torso rolls this far, positive to the body's left
   headP: number; headY: number;
   shLP: number; shLR: number; elL: number;   // left shoulder pitch, roll (out from the body), elbow
   shRP: number; shRR: number; elR: number;
@@ -291,9 +291,10 @@ export class Character {
     else { this.shR.rotation.set(-p.shRR, 0, p.shRP, "XZY"); this.elR.rotation.z = p.elR; }
     return miss;
   }
-  // The leg: the sole to a world point (feet on the steps of a cab, a kerb). With `out`, the leg
-  // also swings out to the side (sideL, sideR) to bring the point into its plane, as an arm turns
-  // out to reach (a leg lifted over a wall); without it, the leg keeps the pose's sideways swing.
+  // The leg puts the sole on a world point (feet on the steps of a cab, a kerb). With `out`, the
+  // leg also swings out to the side (sideL, sideR) to bring the point into its plane, as an arm
+  // turns out to reach (a leg lifted over a wall); without it, the leg keeps the pose's sideways
+  // swing.
   step(side: "L" | "R", target: THREE.Vector3, p: BodyPose, w = 1, out = false): number {
     if (w <= 0) return 0;
     const hp = side === "L" ? this.hipL : this.hipR;

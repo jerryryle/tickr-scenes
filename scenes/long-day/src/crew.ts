@@ -914,8 +914,9 @@ export class Crew {
       y = c.kind === "gateRide" ? this.gateY(L, c.dir === "up" ? 1 - ease(u) : ease(u)) : c.linear && !run ? a[1] + (b[1] - a[1]) * u : this.ground(L, x, z, DRIVER_INSET);
       if (c.kind === "gateRide") walking = false;
       if (c.over && c.well) {
-        // Into an open one and out (a hot tub): placed along the walk by wellClimb, not the path;
-        // over its walls as wellMove has the driver, hips, hands and feet.
+        // A walk into an open one and out (a hot tub) is placed along the walk by wellClimb, not
+        // the path, and over its walls the driver's hips, hands and feet go where wellMove has
+        // them.
         const w = wellClimb(c, u), a = c.a!, b = c.b!, n = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
         const tx = (b[0] - a[0]) / n, tz = (b[2] - a[2]) / n, way = Math.atan2(-tz, tx);
         if (!w.climb) {
@@ -923,8 +924,9 @@ export class Crew {
           this.walkPhase = w.s / STRIDE; walking = w.walking;
         } else {
           const k = w.climb, M = wellMove(c.well, c.over, k.enter, k.aside, k.out), q = this.wellQ;
-          // (The wall's frame in the truck's: along the walk from the wall's middle, along the wall
-          // the way the driver faces turned to their right, up from the bed's floor.)
+          // (at puts a point in the wall's frame into the truck's: along the walk from the wall's
+          // middle, along the wall the way the driver faces turned to their right, and up from the
+          // bed's floor.)
           const at = (v: number[], o: THREE.Vector3) => o.set(a[0] + tx * (k.m + v[0]) + Math.sin(way) * v[1], a[1] + v[2], a[2] + tz * (k.m + v[0]) + Math.cos(way) * v[1]);
           at(keyed(M.hip, k.t, q), this.v5);
           x = this.v5.x; z = this.v5.z; y = this.v5.y - HIP_Y; walking = false;
@@ -1127,8 +1129,8 @@ export class Crew {
     return false;
   }
   private lastGait = 0;   // (the walk cycle's phase last time: which way it runs)
-  // work: over a hot tub's wall this frame (wellMove), and where its feet and hands go then (the
-  // truck's frame), and how far each hand holds.
+  // These say whether work has the driver over a hot tub's wall this frame (wellMove), where the
+  // feet and hands go then (the truck's frame), and how far each hand holds.
   private wellOn = false; private wellQ: number[] = [];
   private wellFeet = [new THREE.Vector3(), new THREE.Vector3()]; private wellHands = [new THREE.Vector3(), new THREE.Vector3()]; private wellGrip = [0, 0];
   private pushLean = 0;   // props: lean into a push this frame (added to the stoop)
@@ -1580,7 +1582,9 @@ export class Crew {
     if (inTrip && p.took && !p.gave && load) {
       load.group.visible = true;
       load.group.position.set(L.hw + 0.15, p.fy + 0.05 - (m.dunnage ?? 0), 0).applyMatrix4(fl.matrixWorld);
-      load.group.rotation.set(0, fl.rotation.y - Math.PI / 2, 0);
+      // (The bundle lies across the forks. On the road side they face the same way at the deck and
+      // at the stack, so it is turned half round on them to lie as both have it.)
+      load.group.rotation.set(0, fl.rotation.y - Math.PI / 2 + (mode === "road" ? Math.PI : 0), 0);
     }
   }
 
@@ -1685,8 +1689,8 @@ export class Crew {
       const at = (c: Chore) => c.kind === "wait" ? (stacking ? this.stackTruckAt(j, truck, stop, steps.indexOf(c)) : c.len * (pickup ? 0.5 : 0.4)) : pickup ? c.len * 0.97 : c.len * 0.03;
       for (const c of steps) { const k = j.chores.indexOf(c); if (k < idx || (k === idx && ph.ct > at(c))) done++; }
     }
-    // Trip by trip, exactly what each trip carries (chores.ts tripGroups: a pickup's from the first,
-    // a drop's from the last).
+    // The bed changes trip by trip, by exactly what each trip carries (chores.ts tripGroups: a
+    // pickup's from the first, a drop's from the last).
     const groups = tripGroups(truckLayout(truck.model), stop.cargo, stop.units, stop.slot ?? 0), n = Math.min(done, groups.length);
     const moved = !steps.length ? stop.units : stop.kind === "pickup" ? (n ? groups[n - 1][1] : 0) : stop.units - (n ? groups[groups.length - n][0] : stop.units);
     const key = siteKey(stop.site!);
@@ -1819,8 +1823,9 @@ export class Crew {
         // (Up off the floor on the forks once they're pumped up; set down as they're let down.)
         const raise = c.kind === "jackUp" ? THREE.MathUtils.smoothstep(u, 0.1, 0.9) : c.kind === "jackDown" ? 1 - THREE.MathUtils.smoothstep(u, 0.1, 0.9) : 1;
         load.group.translateX(0.77); load.group.translateY(L.trailer ? 0.06 * raise : 0.09);
-        // (One left on the jack in the bed, jackStays, the jack facing out of it: on the forks the
-        // other way round, as the bed has it, so it isn't spun round as it is set down or taken up.)
+        // (A load left on the jack in the bed, jackStays, with the jack facing out of it, rides the
+        // forks the other way round, as the bed has it, so it isn't spun round as it is set down or
+        // taken up.)
         if (plan.some((q) => q.over) && jackStays(L, stop.cargo)) load.group.rotateY(Math.PI);
         if (stop.cargo === "ducks" && c.kind === "walk") this.spillDucks(c, u, load.group);
       }
@@ -2455,21 +2460,21 @@ function rampY(L: TruckLayout, x: number): number | null {
 // Climbing over a load (Chore.over): this much of the climb at each end is getting up onto it
 // or down off it.
 const CLIMB_UP = 0.16;
-// Into an open load and out of it (Chore.well, a hot tub), as the walk goes on (u): how far along
-// it (s, m) and how high above the floor while walking, or, at a wall, which wall and how far into
-// climbing over it (wellMove). The driver walks up to its wall, climbs over it (WELL_OVER s,
-// chores.ts), walks across its floor, climbs over its far wall and walks on, at WELL_WALK (the
-// parts: chores.ts wellParts).
-// (WELL_SIDE: how far aside of the walk's line the driver sits on the rim of a wall
-// climbed from or to a walk's end, clear of that handle.)
+// wellClimb places a walk into an open load and out of it (Chore.well, a hot tub) as it goes on
+// (u). It gives how far along it the driver is (s, m) and how high above the floor while walking,
+// or, at a wall, which wall and how far into climbing over it (wellMove). The driver walks up to
+// its wall, climbs over it (WELL_OVER s, chores.ts), walks across its floor, climbs over its far
+// wall and walks on, at WELL_WALK (the parts: chores.ts wellParts).
+// (WELL_SIDE is how far aside of the walk's line the driver sits on the rim of a wall climbed from
+// or to a walk's end, clear of that handle.)
 const WELL_SIDE = 0.38;
-// (A wall's climb: t s into it, the wall's middle m along the walk, whether it is into the load
-// (from outside) or out, how far aside the rim is sat on, and where the driver stands outside, d
-// from the wall's middle as wellMove has it.)
+// (A WellClimb is a wall's climb: t s into it, the wall's middle m along the walk, whether it is
+// into the load (from outside) or out, how far aside the rim is sat on, and where the driver stands
+// outside, d from the wall's middle as wellMove has it.)
 type WellClimb = { t: number; m: number; enter: boolean; aside: number; out: number };
 function wellClimb(c: Chore, u: number): { s: number; y: number; walking: boolean; climb: WellClimb | null } {
   const W = c.well!, D = Math.abs(c.b![0] - c.a![0]) || 1, { parts, o1, o2, m1, m2, way } = wellParts(c.a![0], c.b![0], W);
-  const v = way / Math.max(0.1, c.len - 2 * WELL_OVER);   // (walking pace: WELL_WALK, chores.ts climbOver)
+  const v = way / Math.max(0.1, c.len - 2 * WELL_OVER);   // (the walking pace is WELL_WALK, chores.ts climbOver)
   let t = u * c.len;
   for (const [s0, s1, h, m] of parts) {
     const over = !Number.isNaN(m), T = over ? WELL_OVER : (s1 - s0) / v;
@@ -2480,45 +2485,49 @@ function wellClimb(c: Chore, u: number): { s: number; y: number; walking: boolea
   }
   return { s: D, y: 0, walking: false, climb: null };
 }
-// Over a wall (wellClimb), as a person gets into a hot tub and out of one: sat on its rim and
-// turned round on it, a leg lifted over at a time. The driver turns round to put their back to the
-// wall, puts their hands on the rim behind them and sits up onto it (from outside, a hop: the rim
-// is above the hips), turns a quarter to their left lifting the left leg over it, a quarter more
-// lifting the right leg over, and gets down on the far side (inside, standing up off the rim onto
-// the feet; outside, sliding off it and dropping the last bit), then steps back to the walk's line.
-// Each foot and hand is placed on a surface (the floor either side, the benches, the rim) and kept
-// there until it lifts, so nothing slides; a foot that reaches no floor (sat on the rim, outside)
-// hangs. Keyed in seconds through the climb (WELL_OVER, chores.ts, is its length), each track's
-// keys [t, ...values] eased through (keyed), in the wall's frame: d along the walk from the wall's
-// middle, a along the wall (the way the driver faces turned to their right), h above the bed's
-// floor.
-// (hip: [d, a, h] of the hips' middle; rot: how far turned right from the way on; body: bend, lean,
-// headP, headY; feet: [d, a, h] of the sole; hands: [d, a, h, w] of the glove's middle, w how far
-// the hand holds there rather than hangs.)
+// wellMove takes the driver over a wall (wellClimb) as a person gets into a hot tub and out of one:
+// they sit on its rim and turn round on it, and lift a leg over at a time. The driver turns round
+// to put their back to the wall, puts their hands on the rim behind them and sits up onto it (from
+// outside, a hop: the rim is above the hips), turns a quarter to their left lifting the left leg
+// over it, a quarter more lifting the right leg over, and gets down on the far side (inside,
+// standing up off the rim onto the feet; outside, sliding off it and dropping the last bit), then
+// steps back to the walk's line. Each foot and hand is placed on a surface (the floor either side,
+// the benches, the rim) and kept there until it lifts, so nothing slides; a foot that reaches no
+// floor (sat on the rim, outside) hangs. Its tracks are keyed in seconds through the climb
+// (WELL_OVER, chores.ts, is its length), and each track's keys [t, ...values] are eased through
+// (keyed). They are in the wall's frame, where d is along the walk from the wall's middle, a is
+// along the wall (the way the driver faces turned to their right) and h is above the bed's floor.
+// (The tracks are hip, the [d, a, h] of the hips' middle; rot, how far the driver is turned right
+// from the way on; body, the bend, lean, headP and headY; the feet, the [d, a, h] of the sole; and
+// the hands, the [d, a, h, w] of the glove's middle, where w runs from 0, the hand hanging, to 1,
+// the hand holding there.)
 type Keys = number[][];
 type WellMove = { hip: Keys; rot: Keys; body: Keys; footL: Keys; footR: Keys; handL: Keys; handR: Keys };
-const BOOT = 0.07;   // (half a boot's width)
+const BOOT = 0.07;   // (a boot is twice this wide)
 const wellMoves = new Map<string, WellMove>();
 function wellMove(W: NonNullable<Chore["well"]>, top: number, enter: boolean, A: number, out: number): WellMove {
   const key = `${enter}|${A}|${out}|${top}|${W.floor}|${W.bench}|${W.footwell}`, had = wellMoves.get(key);
   if (had) return had;
-  // The floor inside at `a` (on a bench, or between them), and either side of the wall, the one the
-  // driver comes from (near) and the one they go to (far); and the height of a foot set down there,
-  // or hanging from the rim where that is out of reach of a leg (it hangs this far below the seat).
+  // These give the floor's height inside at `a` (on a bench, or between them), and either side of
+  // the wall, the one the driver comes from (near) and the one they go to (far). They also give the
+  // height of a foot set down there, or hanging from the rim where that is out of reach of a leg
+  // (it hangs this far below the seat).
   const inside = (a: number) => Math.abs(a) + BOOT < W.footwell ? W.floor : W.bench;
   const near = (a: number) => enter ? 0 : inside(a), far = (a: number) => enter ? inside(a) : 0;
   const seat = top + 0.08, grip = top + GLOVE, hang = seat - 0.68;
   const foot = (h: number) => h >= seat - 0.85 ? h : hang;
-  // (Where the driver stands with their back to the wall: inside, between the benches.)
+  // (As is where the driver stands with their back to the wall; inside, that is between the
+  // benches.)
   const As = enter ? A : Math.min(A, W.footwell - 0.1 - BOOT - 0.02);
   const d0 = enter ? out : -WELL_AT, d1 = enter ? WELL_AT : out, h0 = near(0) + HIP_Y, h1 = far(0) + HIP_Y;
-  // (Appended to a track: held from its last key until t0, then on through `via` to the last at t1.)
+  // (go appends to a track: it holds its last key until t0, then goes on through `via` to the last
+  // at t1.)
   const go = (k: Keys, t0: number, t1: number, ...via: number[][]) => {
     const last = k[k.length - 1];
     if (t0 > last[0] + 1e-6) k.push([t0, ...last.slice(1)]);
     via.forEach((p, i) => k.push([t0 + (t1 - t0) * (i + 1) / via.length, ...p]));
   };
-  // (A foot's step, lifted between where it was and where it goes.)
+  // (step lifts a foot between where it was and where it goes.)
   const step = (k: Keys, t0: number, t1: number, to: number[], lift = 0.1) => {
     const p = k[k.length - 1];
     go(k, t0, t1, [(p[1] + to[0]) / 2, (p[2] + to[1]) / 2, Math.max(p[3], to[2]) + lift], to);
@@ -2527,33 +2536,34 @@ function wellMove(W: NonNullable<Chore["well"]>, top: number, enter: boolean, A:
   const handL: Keys = [[0, -0.02, A + 0.22, grip, 0]], handR: Keys = [[0, -0.02, A - 0.22, grip, 0]];
   const PI = Math.PI;
   const rot: Keys = [[0, 0], [0.9, PI], [2.3, PI], [3.1, PI / 2], [3.2, PI / 2], [4.0, 0]];
-  // Turned round to the right in three steps, back to the wall.
+  // The driver turns round to the right in three steps, back to the wall.
   const md = (d0 - 0.3) / 2, ma = As * 0.7;
   go(hip, 0, 0.9, [md, ma, h0 - 0.02], [-0.3, As, h0]);
   step(footR, 0, 0.3, [md - 0.1, ma, near(ma)]);
   go(footL, 0.3, 0.6, [-0.22, (As - 0.1) / 2 + 0.05, near(0) + 0.1], [-0.3, As + 0.1, near(As + 0.1)]);
   step(footR, 0.6, 0.9, [-0.3, As - 0.1, near(As - 0.1)]);
-  // The hands back onto the rim, and up onto it: from outside, crouched and hopped up, the feet
-  // left hanging; from inside, sat back and down onto it, the feet where they stood.
+  // The hands go back onto the rim, and the driver gets up onto it. From outside they crouch and
+  // hop up, the feet left hanging; from inside they sit back and down onto it, the feet where they
+  // stood.
   go(handL, 0.9, 1.3, [-0.02, A + 0.22, grip, 1]); go(handR, 0.9, 1.3, [-0.02, A - 0.22, grip, 1]);
   const keys = (k: Keys, ...ks: number[][]) => { for (const q of ks) k.push(q); };
   if (enter) {
     keys(hip, [1.25, -0.3, A, h0 - 0.06], [1.5, -0.29, A, h0 - 0.12], [1.8, -0.2, A, seat + 0.06], [2.1, -0.03, A, seat]);
     for (const [k, s] of [[footL, 1], [footR, -1]] as const) go(k, 1.62, 2.2, [-0.34, A + s * 0.12, 0.25], [-0.3, A + s * 0.12, seat - 0.62]);
   } else keys(hip, [1.3, -0.3, As, h0 - 0.06], [1.8, -0.15, (As + A) / 2, seat - 0.02], [2.1, -0.03, A, seat]);
-  // A quarter turn to the left on the rim, the left hand moved behind beside the right, the left
-  // leg lifted up and over the rim to the far side.
+  // The driver makes a quarter turn to the left on the rim, moves the left hand behind beside the
+  // right, and lifts the left leg up and over the rim to the far side.
   go(handL, 2.3, 2.55, [0.3, A + 0.05, top + 0.26, 0.5], [0.06, A - 0.26, grip, 1]);
   go(handR, 2.4, 2.55, [-0.08, A - 0.24, grip, 1]);
   go(footL, 2.45, 3.1, [-0.36, A + 0.28, 0.85], [0, A + 0.36, top + 0.24], [0.34, A + 0.12, foot(far(A + 0.12))]);
   step(footR, 2.5, 3.1, [-0.36, A + 0.06, foot(near(A + 0.06))]);
-  // A quarter more, the right leg up and over too, the left foot stepped across to make room; then
-  // the right hand round behind to the right.
+  // They turn a quarter more, the right leg going up and over too and the left foot stepping across
+  // to make room; then the right hand goes round behind to the right.
   step(footL, 3.2, 3.5, [0.36, A - 0.15, foot(far(A - 0.15))]);
   go(footR, 3.25, 4.0, [-0.38, A + 0.28, 0.9], [0.02, A + 0.36, top + 0.24], [0.36, A + 0.15, foot(far(A + 0.15))]);
   go(handR, 3.7, 4.0, [-0.3, A, top + 0.26, 0.5], [-0.02, A + 0.24, grip, 1]);
-  // Down off it: the weight forward onto the feet (hanging ones dropped onto the floor), the hands
-  // let go, and stepped back to the walk's line, the left foot first.
+  // They get down off it: the weight goes forward onto the feet (hanging ones drop onto the floor),
+  // the hands let go, and they step back to the walk's line, the left foot first.
   const drop = foot(far(0)) === hang, hOff = Math.min(seat + 0.01, h1);
   keys(hip, [4.0, -0.03, A, seat], [4.15, 0.03, A, seat + 0.01], [4.5, 0.28, A - 0.03, hOff], [4.65, 0.33, A - 0.03, hOff - (drop ? 0.12 : 0)], [5.0, 0.4, A * 0.4, h1 - 0.03], [WELL_OVER, d1, 0, h1]);
   if (drop) for (const [k, s] of [[footL, -1], [footR, 1]] as const) go(k, 4.15, 4.5, [0.4, A + s * 0.15, far(A + s * 0.15)]);
@@ -2567,9 +2577,9 @@ function wellMove(W: NonNullable<Chore["well"]>, top: number, enter: boolean, A:
   wellMoves.set(key, m);
   return m;
 }
-// A track's values at t (out), eased through its keys: a cubic through each, its slope there the
-// mean of the two either side, flat at a key that holds or turns back (no overshoot), and at the
-// ends.
+// keyed gives a track's values at t (out), eased through its keys. A cubic runs through each key,
+// its slope there the mean of the two either side, and it is flat at a key that holds or turns back
+// (no overshoot), and at the ends.
 function keyed(k: Keys, t: number, out: number[]): number[] {
   let i = 0;
   while (i < k.length - 2 && k[i + 1][0] <= t) i++;

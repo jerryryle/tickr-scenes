@@ -9,6 +9,8 @@
 //    standing there (a dolly under the load counts as a unit);
 //  - a unit held in the truck that is there one step and gone the next (or the other way round)
 //    without coming from or going into the bed;
+//  - a unit that is turned another way from the bed's as it goes into or comes out of the bed, or
+//    that is spun round as it is stowed;
 //  - a unit that changes colour as it goes into or comes out of the bed (a warning only).
 // Then the same through whole journeys, every stop of them (with the forklift's stacks beside a
 // flatbed, and docks, which a staged stop has not).
@@ -30,9 +32,11 @@ import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 
 const proc = (globalThis as any).process;
 // (SET is how near a unit set down must be to where the bed shows it, STILL is how far a unit in
-// the bed may drift, and STEP is how fast a unit held may go, m/s, faster than anyone carries
-// anything.)
-const DT = 0.05, SET = 0.06, STILL = 0.005, STEP = 6;
+// the bed may drift, STEP is how fast a unit held may go, m/s, faster than anyone carries
+// anything. TURN is how far (rad) a unit may be turned from the bed's as it is handed over, and
+// STOW_TURN how far one held may turn while it is stowed, as a load carried across is turned to
+// lie along the bed.)
+const DT = 0.05, SET = 0.06, STILL = 0.005, STEP = 6, TURN = 0.1, STOW_TURN = 2;
 type Case = { model: TruckModel; cargo: string; kind: "pickup" | "drop"; units: number };
 const args: string[] = proc.argv.slice(2), journeyArgs = args[0] === "journey";
 // (Trailers at docks (4, 27), lumber and pipe stacked in a yard and on the pavement beside a
@@ -52,12 +56,16 @@ function cases(): Case[] {
 }
 const kit = new TruckKit(new Proxy({}, { get: () => ({ width: 1, height: 1 }) }) as any);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera();
-type Pt = { p: THREE.Vector3; v: number; key: string };
+type Pt = { p: THREE.Vector3; v: number; key: string; yaw: number };
+const yawOf = (o: THREE.Object3D) => new THREE.Euler().setFromQuaternion(o.getWorldQuaternion(new THREE.Quaternion()), "YXZ").y;
+const turned = (a: Pt, b: Pt) => !Number.isNaN(a.yaw) && !Number.isNaN(b.yaw) && Math.abs(Math.atan2(Math.sin(a.yaw - b.yaw), Math.cos(a.yaw - b.yaw))) > TURN;
 
-// One stop watched step by step.
+// A Watch watches one stop step by step.
 class Watch {
   readonly tally = new Map<string, { n: number; at: string }>();
   private pBed: Pt[] | null = null; private pHeld: Pt[] = [];
+  // (`stow` is the stow under way, and `stowYaw` is the held load's heading as it began.)
+  private stow: object | null = null; private stowYaw = NaN;
   private inv = new THREE.Matrix4();
   constructor(private crew: Crew, private truck: Truck, private dt: number) {}
   private bad(what: string, at: string) { const t = this.tally.get(what) ?? { n: 0, at }; t.n++; this.tally.set(what, t); }
@@ -66,17 +74,17 @@ class Watch {
     scene.updateMatrixWorld(true);
     this.inv.copy(truck.root.matrixWorld).invert();
     const inTruck = (w: THREE.Vector3) => { const p = w.clone().applyMatrix4(this.inv); return p.x > L.bedRear - 0.3 && p.x < L.bedFront + 0.1 && Math.abs(p.z) < L.hw + 0.3 && p.y > L.floor - 0.4; };
-    // The bed's units, by entry and index (as loads.ts BedLoad draws them).
-    const bp = truck.bedParent, bed: Pt[] = [];
+    // The bed's units are taken by entry and index (as loads.ts BedLoad draws them).
+    const bp = truck.bedParent, bed: Pt[] = [], bedYaw = yawOf(bp.parent);
     for (const a of C.bedView(j, truck, stop) as { job: number; dest: string; cargo: string; units: number; slot: number }[]) bedUnits(L, truck.model, a.cargo, a.units, a.slot).forEach((q, u) =>
-      bedPieces(a.cargo, q, u).forEach(([x, y, z, v]) => bed.push({ p: new THREE.Vector3(x + bp.offsetX, y, z).applyMatrix4(bp.parent.matrixWorld), v, key: `${a.job}/${a.dest}/${u}/${v}` })));
-    // The units held: the carried load's, and the herd's animals.
+      bedPieces(a.cargo, q, u).forEach(([x, y, z, v]) => bed.push({ p: new THREE.Vector3(x + bp.offsetX, y, z).applyMatrix4(bp.parent.matrixWorld), v, key: `${a.job}/${a.dest}/${u}/${v}`, yaw: bedYaw })));
+    // The units held are the carried load's and the herd's animals.
     const held: Pt[] = [], load = C.load;
     if (load?.group.visible) {
-      const mesh = load.group.children[0] as THREE.Object3D;
-      for (const [x, y, z, v] of load.units) held.push({ p: new THREE.Vector3(x, y, z).applyMatrix4(mesh.matrixWorld), v, key: "" });
+      const mesh = load.group.children[0] as THREE.Object3D, yaw = yawOf(mesh);
+      for (const [x, y, z, v] of load.units) held.push({ p: new THREE.Vector3(x, y, z).applyMatrix4(mesh.matrixWorld), v, key: "", yaw });
     }
-    if (C.herd) C.herd.animals.forEach((a: any, i: number, all: any[]) => { if (a.root.visible) held.push({ p: a.root.getWorldPosition(new THREE.Vector3()), v: C.herd.reversed ? all.length - 1 - i : i, key: "" }); });
+    if (C.herd) C.herd.animals.forEach((a: any, i: number, all: any[]) => { if (a.root.visible) held.push({ p: a.root.getWorldPosition(new THREE.Vector3()), v: C.herd.reversed ? all.length - 1 - i : i, key: "", yaw: NaN }); });
     const near = (q: Pt, set: Pt[], d: number) => set.find((r) => r.p.distanceTo(q.p) < d);
     const pBed = this.pBed, pHeld = this.pHeld;
     this.pBed = bed; this.pHeld = held;
@@ -88,17 +96,23 @@ class Watch {
       const from = near(q, pHeld, SET);
       if (!from) this.bad("a unit comes into the bed where nothing carried stood", `${at} at ${xyz(q)}`);
       else if (from.v !== q.v) this.bad("(warning) a unit changes colour going into the bed", at);
+      else if (turned(from, q)) this.bad("a unit turns going into the bed", `${at} at ${xyz(q)}`);
     }
     for (const q of pBed) {
       if (bed.some((r) => r.key === q.key)) continue;
       const to = near(q, held, SET);
       if (!to) this.bad("a unit leaves the bed with nothing carried standing there", `${at} at ${xyz(q)}`);
       else if (to.v !== q.v) this.bad("(warning) a unit changes colour coming out of the bed", at);
+      else if (turned(to, q)) this.bad("a unit turns coming out of the bed", `${at} at ${xyz(q)}`);
     }
+    const ch = j.dwellPhase().chore ?? null, h0 = held.find((q) => !Number.isNaN(q.yaw));
+    if (ch?.kind !== "stow" || !h0) this.stow = null;
+    else if (ch !== this.stow) { this.stow = ch; this.stowYaw = h0.yaw; }
+    else if (Math.abs(Math.atan2(Math.sin(h0.yaw - this.stowYaw), Math.cos(h0.yaw - this.stowYaw))) > STOW_TURN) { this.bad("a unit held is spun round as it is stowed", `${at} at ${xyz(h0)}`); this.stow = null; }
     for (const q of held) if (inTruck(q.p) && !near(q, pHeld, STEP * this.dt) && !near(q, pBed, SET)) this.bad(`a ${q.v < 0 ? "dolly" : "unit"} held appears in the truck`, `${at} at ${xyz(q)}`);
     for (const q of pHeld) if (inTruck(q.p) && !near(q, held, STEP * this.dt) && !near(q, bed, SET)) this.bad(`a ${q.v < 0 ? "dolly" : "unit"} held vanishes in the truck`, `${at} at ${xyz(q)}`);
   }
-  // Its findings: printed under `name`, and whether it failed (or only warned).
+  // report prints its findings under `name` and says whether it failed (or only warned).
   report(name: string): "fail" | "warn" | "ok" {
     const out = [...this.tally.entries()].map(([k, v]) => `    ${k}: ${v.n} times (first ${v.at})`);
     const fails = out.filter((o) => !o.includes("(warning)")).length;
@@ -126,7 +140,7 @@ for (const cs of cases()) {
   tallyUp(w.report(`${cs.model}:${cs.cargo}:${cs.kind}:${cs.units} (${CARGO_BY_ID.get(cs.cargo)!.handling})`));
 }
 
-// Whole journeys: each stop (bar a swap's) watched as main.ts drives the crew.
+// Whole journeys follow, each stop (bar a swap's) watched as main.ts drives the crew.
 setDoorProbe(kerbDoors); setPavementProbe(pavementObstacles); setParkedProbe(parkedObstacles);
 const seen = new Map<string, number>();
 for (const run of journeyArgs ? args.slice(1) : args.length ? [] : JOURNEYS) {

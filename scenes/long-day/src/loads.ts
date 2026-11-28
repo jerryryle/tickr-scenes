@@ -21,8 +21,9 @@ export interface CarriedLoad {
   round: boolean;                    // rolls about z (radius = height / 2)
   animate?: (t: number) => void;
   bars?: [number, number, number];   // a wheeled load's handlebar end (cargomodels.ts)
-  // Where each unit stands in the load's mesh (x, y of its bottom, z, its colour variant), and a
-  // pallet or dolly under them as variant -1 (test/cargoplace.ts checks them against the bed's).
+  // `units` lists where each unit stands in the load's mesh (x, y of its bottom, z, its colour
+  // variant), with a dolly under them as variant -1 (test/cargoplace.ts checks them against the
+  // bed's). A pallet-jack load's pallet is part of the unit, cargomodels.ts `palletized`.
   units: [number, number, number, number][];
 }
 
@@ -30,15 +31,15 @@ export interface CarriedLoad {
 const DOLLY_H = 0.12;
 const onDolly = (id: string) => CARGO_BY_ID.get(id)?.handling === "push" && !WHEELED.has(id);
 const dolly = (b: Batch, x: number, y: number, z: number, l: number, w: number) => b.box(x, y + DOLLY_H / 2, z, l + 0.1, DOLLY_H, w + 0.05, 0x333333);
-// What the bed shows of unit `u` of a cargo standing at p (chores.ts bedUnits): the unit, as
-// buildCarried has it, on its dolly where it has one (x, y of its bottom, z, its colour variant;
-// the dolly variant -1).
+// bedPieces gives what the bed shows of unit `u` of a cargo standing at p (chores.ts bedUnits): the
+// unit as buildCarried has it, on its dolly where it has one (x, y of its bottom, z, its colour
+// variant; the dolly's variant is -1).
 export function bedPieces(id: string, p: [number, number, number], u: number): [number, number, number, number][] {
   return onDolly(id) ? [[p[0], p[1], p[2], -1], [p[0], p[1] + DOLLY_H, p[2], u]] : [[p[0], p[1], p[2], u]];
 }
 
-// `n`: units on this trip, for loads carried as a stack (on the hand truck, or two small things in
-// the arms).
+// `n` is the units on this trip, for loads carried as a stack (on the hand truck, or two small
+// things in the arms).
 // `variant`: the first unit's colour variant (as the bed has it: BedLoad).
 export function buildCarried(id: string, material: THREE.Material, n = 1, variant = 0): CarriedLoad {
   const c = CARGO_BY_ID.get(id)!, m = CARGO_MODELS[id];
@@ -55,8 +56,8 @@ export function buildCarried(id: string, material: THREE.Material, n = 1, varian
       else unit(0, 0, 0, variant);
       break;
     default:
-      // One, or a stack (a hand truck's, or small things in twos in the arms: chores.ts
-      // tripGroups), any loose parts on their own (below).
+      // It builds one, or a stack (a hand truck's, or small things in twos in the arms: chores.ts
+      // tripGroups), with any loose parts on their own (below).
       for (let k = 0; k < Math.max(1, n); k++) unit(0, k * h, 0, variant + k, !!m.loose);
       size = [l, Math.max(1, n) * h, w];
   }
