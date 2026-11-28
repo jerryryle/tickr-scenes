@@ -578,9 +578,10 @@ export const WELL_OVER = 5.4;
 // first wall, over it, across its floor, over its far wall and on. Each part [s0, s1, h, m]: from s0
 // to s1 along the walk (m), on a floor h up; walked, or (m a number) climbed over the wall whose
 // middle is at m along the walk. A wall is climbed from and to WELL_AT either side of its middle,
-// or from a walk's end nearer it than WELL_NEAR, from there (behind the pallet jack's handle at the
-// front wall); `way` is how far is walked, at WELL_WALK (m/s).
-export const WELL_AT = 0.45, WELL_NEAR = 0.6, WELL_WALK = 0.9;
+// or from a walk's end nearer it than WELL_NEAR, from there: behind the pallet jack's handle at the
+// front wall, which stands between it and the wall (JACK_LEAD + 0.77 from the load's middle, less
+// its half length, 0.72 m for a hot tub); `way` is how far is walked, at WELL_WALK (m/s).
+export const WELL_AT = 0.45, WELL_NEAR = 0.9, WELL_WALK = 0.9;
 export function wellParts(a: number, b: number, W: { x0: number; x1: number; floor: number; wall: number }) {
   const D = Math.abs(b - a) || 1, e1 = b > a ? W.x0 - a : a - W.x1, e2 = e1 + (W.x1 - W.x0), m1 = e1 + W.wall / 2, m2 = e2 - W.wall / 2;
   const o1 = e1 < WELL_NEAR ? 0 : m1 - WELL_AT, i1 = m1 + WELL_AT, i2 = m2 - WELL_AT, o2 = D - e2 < WELL_NEAR ? D : m2 + WELL_AT;
@@ -905,6 +906,10 @@ export function pavementFetch(L: TruckLayout, k = 0) {
 // climbing out over it; at its drop, climbing back in over it to the jack and pushing it out,
 // forks first. (The driver uphill of it both ways. One at a time: one jack.)
 // (Worked out once for each truck and cargo, whatever planning budget is left: jackBudget.)
+// The first pallet slot a stop's load may take (cargo.ts slotFind's `from`): a load left on the
+// pallet jack (jackStays) a row back from the front wall, with room in front of it to stand at the
+// handle, so the jack sets it down right where it rides.
+export function slotFrom(L: TruckLayout, cargo: string) { return jackStays(L, cargo) ? slotAlign(CARGO_BY_ID.get(cargo)!.slots, 2) : 0; }
 const jackStaysKnown = new Map<string, boolean>();
 export function jackStays(L: TruckLayout, cargo: string): boolean {
   const c = CARGO_BY_ID.get(cargo), m = CARGO_MODELS[cargo];

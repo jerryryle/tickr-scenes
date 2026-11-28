@@ -4,7 +4,7 @@
 // none), and a stand-in for the Journey that plays the stop's chores (chores.ts planChores) on a
 // clock of its own, as the journey's dwell does. Nothing in the scene imports this.
 import { CARGO_BY_ID, TRUCK_SLOTS } from "./cargo.ts";
-import { bedRearX, planChores } from "./chores.ts";
+import { bedRearX, planChores, slotFrom } from "./chores.ts";
 import type { Chore } from "./chores.ts";
 import { CARGO_MODELS } from "./cargomodels.ts";
 import { KERB } from "./grid.ts";
@@ -52,7 +52,9 @@ export function stageSpec(words: string[]): StageSpec {
 export function makeStage(spec: StageSpec): Stage {
   const L = truckLayout(spec.model), c = CARGO_BY_ID.get(spec.cargo)!;
   const units = spec.units ?? Math.min(8, c.units[1]);
-  const stop: Stop = { kind: spec.kind, site: { bx: 0, bz: 0, name: "Stage" } as any, job: 1, cargo: spec.cargo, units, slot: 0 };
+  // (At the slot a journey gives it in an empty bed, slotFrom.)
+  const slot = slotFrom(L, c.id);
+  const stop: Stop = { kind: spec.kind, site: { bx: 0, bz: 0, name: "Stage" } as any, job: 1, cargo: spec.cargo, units, slot };
   // The kerb a little out from the truck's side, the building's front KERB beyond it, the door
   // in it facing the street (-z).
   // (With no door, an open lot: the building well back, the loads staged on the pavement.)
@@ -63,12 +65,12 @@ export function makeStage(spec: StageSpec): Stage {
   const dx = spec.doorAt ?? L.bedRear - 2, half = spec.doorHalf ?? Math.max(0.8, pallet / 2 + 0.1);
   const kerbDoor: KerbDoor | null = door ? { side: 0, a: 0, n: 0, x: dx, z: wallZ, nx: 0, nz: -1, frame: 0xf2efe8, panel: 0x23365e, half, h: 2.3, plain: false, wide: half > 0.7 } : null;
   // The bed: this stop's loads aboard for a drop, nothing else.
-  const aboard: Aboard[] = spec.kind === "drop" ? [{ job: 1, cargo: c.id, units, slotsPerUnit: c.slots, dest: "0,0", slot: 0 }] : [];
-  const own = [{ slot: 0, slotsPerUnit: c.slots, units }];
+  const aboard: Aboard[] = spec.kind === "drop" ? [{ job: 1, cargo: c.id, units, slotsPerUnit: c.slots, dest: "0,0", slot }] : [];
+  const own = [{ slot, slotsPerUnit: c.slots, units }];
   const before = bedRearX(L, spec.model, spec.kind === "pickup" ? [] : own), after = bedRearX(L, spec.model, spec.kind === "pickup" ? own : []);
   // (In the truck's frame, half a metre out from the door, facing it: as the journey has it.)
   const doorFrame = kerbDoor ? { x: kerbDoor.x, z: kerbDoor.z - 0.5, yaw: -Math.PI / 2, half } : null;
-  const chores = planChores(spec.model, stop, null, 0, before, after, doorFrame, [], null, [], true, 0, null);
+  const chores = planChores(spec.model, stop, null, slot, before, after, doorFrame, [], null, [], true, 0, null);
   const choreStart: number[] = [];
   let s = 0;
   for (const q of chores) { choreStart.push(s); s += q.len; }
