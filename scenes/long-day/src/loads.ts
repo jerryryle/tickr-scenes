@@ -21,50 +21,48 @@ export interface CarriedLoad {
   round: boolean;                    // rolls about z (radius = height / 2)
   animate?: (t: number) => void;
   bars?: [number, number, number];   // a wheeled load's handlebar end (cargomodels.ts)
+  // `units` lists where each unit stands in the load's mesh (x, y of its bottom, z, its colour
+  // variant), with a dolly under them as variant -1 (test/cargoplace.ts checks them against the
+  // bed's). A pallet-jack load's pallet is part of the unit, cargomodels.ts `palletized`.
+  units: [number, number, number, number][];
 }
 
+// A pushed load without wheels of its own rides a dolly this high, in the hands and in the bed.
 const DOLLY_H = 0.12;
+const onDolly = (id: string) => CARGO_BY_ID.get(id)?.handling === "push" && !WHEELED.has(id);
+const dolly = (b: Batch, x: number, y: number, z: number, l: number, w: number) => b.box(x, y + DOLLY_H / 2, z, l + 0.1, DOLLY_H, w + 0.05, 0x333333);
+// bedPieces gives what the bed shows of unit `u` of a cargo standing at p (chores.ts bedUnits): the
+// unit as buildCarried has it, on its dolly where it has one (x, y of its bottom, z, its colour
+// variant; the dolly's variant is -1).
+export function bedPieces(id: string, p: [number, number, number], u: number): [number, number, number, number][] {
+  return onDolly(id) ? [[p[0], p[1], p[2], -1], [p[0], p[1] + DOLLY_H, p[2], u]] : [[p[0], p[1], p[2], u]];
+}
 
-// `n`: units on this trip, for loads carried as a stack (two small things in the arms); the hand
-// truck and pallet jack keep their own arrangement.
+// `n` is the units on this trip, for loads carried as a stack (on the hand truck, or two small
+// things in the arms).
 // `variant`: the first unit's colour variant (as the bed has it: BedLoad).
 export function buildCarried(id: string, material: THREE.Material, n = 1, variant = 0): CarriedLoad {
   const c = CARGO_BY_ID.get(id)!, m = CARGO_MODELS[id];
   const [l, h, w] = m.size;
-  const b = new Batch();
+  const b = new Batch(), units: [number, number, number, number][] = [];
+  const unit = (x: number, y: number, z: number, v: number, loose = false) => { m.build(b, x, y, z, v, loose); units.push([x, y, z, v]); };
   const group = new THREE.Group();
   let size: [number, number, number] = [l, h, w];
   switch (c.handling) {
-    case "handTruck": {
-      // As many units as stand up to ~1.25 m on the nose plate.
-      const n = Math.max(1, Math.min(4, Math.floor(1.25 / h)));
-      for (let k = 0; k < n; k++) m.build(b, 0, k * h, 0, k);
-      size = [l, n * h, w];
-      break;
-    }
-    case "palletJack": {
-      if (m.palletized) m.build(b, 0, 0, 0, 0);
-      else {
-        // A pallet with a block of units on it.
-        b.box(0, 0.07, 0, 1.2, 0.14, 1.0, 0xa47a4a);
-        const nx = Math.max(1, Math.floor(1.15 / l)), nz = Math.max(1, Math.floor(0.95 / w)), ny = Math.max(1, Math.min(3, Math.floor(1.0 / h)));
-        for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) for (let z = 0; z < nz; z++)
-          m.build(b, (x - (nx - 1) / 2) * l, 0.14 + y * h, (z - (nz - 1) / 2) * w, x + z + y);
-        size = [1.2, 0.14 + ny * h, 1.0];
-      }
-      break;
-    }
+    // (A pallet jack's loads each sit on a pallet of their own, cargomodels.ts `palletized`.)
+    case "palletJack": unit(0, 0, 0, variant); break;
     case "push":
-      if (!WHEELED.has(id)) { b.box(0, DOLLY_H / 2, 0, l + 0.1, DOLLY_H, w + 0.05, 0x333333); m.build(b, 0, DOLLY_H, 0, 0); size = [l, h + DOLLY_H, w]; }
-      else m.build(b, 0, 0, 0, 0);
+      if (onDolly(id)) { dolly(b, 0, 0, 0, l, w); units.push([0, 0, 0, -1]); unit(0, DOLLY_H, 0, variant); size = [l, h + DOLLY_H, w]; }
+      else unit(0, 0, 0, variant);
       break;
     default:
-      // One, or a stack (small things in twos), any loose parts on their own (below).
-      for (let k = 0; k < Math.max(1, n); k++) m.build(b, 0, k * h, 0, variant + k, !!m.loose);
+      // It builds one, or a stack (a hand truck's, or small things in twos in the arms: chores.ts
+      // tripGroups), with any loose parts on their own (below).
+      for (let k = 0; k < Math.max(1, n); k++) unit(0, k * h, 0, variant + k, !!m.loose);
       size = [l, Math.max(1, n) * h, w];
   }
   group.add(b.build(material)!);
-  const load: CarriedLoad = { group, size, round: !!m.round, bars: m.bars };
+  const load: CarriedLoad = { group, size, round: !!m.round, bars: m.bars, units };
   // The storybook goods come alive in the hands: the lollipops nod on their sticks, the balloons
   // bob and sway on their ribbons, and the gumdrops and cloud cushions jiggle.
   if (m.loose) {
@@ -117,7 +115,9 @@ export class BedLoad {
     for (const a of aboard) {
       const m = CARGO_MODELS[a.cargo];
       if (!m) continue;
-      bedUnits(L, truck.model, a.cargo, a.units, a.slot).forEach((p, u) => m.build(b, p[0], p[1], p[2], u));
+      bedUnits(L, truck.model, a.cargo, a.units, a.slot).forEach((p, u) => {
+        for (const [x, y, z, v] of bedPieces(a.cargo, p, u)) if (v < 0) dolly(b, x, y, z, m.size[0], m.size[2]); else m.build(b, x, y, z, v);
+      });
     }
     const mesh = b.build(this.material);
     if (!mesh) return;
@@ -136,11 +136,13 @@ const HERD_SWING = 0.28;
 export class Herd {
   readonly animals: { root: THREE.Group; legs: THREE.Group[]; size: [number, number, number] }[] = [];
   readonly id: string;
-  constructor(id: string, count: number, material: THREE.Material, scene: THREE.Scene) {
+  // `reversed`: animal i is coloured as the bed's unit count - 1 - i (a drop's: the rearmost, the
+  // last, led out first, crew.ts walkHerd).
+  constructor(id: string, count: number, material: THREE.Material, scene: THREE.Scene, readonly reversed = false) {
     this.id = id;
     const m = CARGO_MODELS[id], L = m.legs!;
-    for (let i = 0; i < count; i++) {
-      const root = new THREE.Group();
+    for (let a = 0; a < count; a++) {
+      const root = new THREE.Group(), i = reversed ? count - 1 - a : a;
       const b = new Batch(); m.build(b, 0, 0, 0, i, true); root.add(b.build(material)!);
       const legs: THREE.Group[] = [];
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) {

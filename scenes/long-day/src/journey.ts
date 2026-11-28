@@ -71,7 +71,7 @@ export const JOURNEY_LOG: { out: ((line: string) => void) | null } = { out: null
 const GARAGE_OUT_BEFORE = 36;
 import { ARRIVE_DUR, ARRIVE_LEN, citySeedOf, CountryRoad, roadMetres, V_GATE, V_JOIN } from "./country.ts";
 import { roadMapOf } from "./roadmap.ts";
-import { bedRearX, fetchSpots, handTrips, jackStays, jackTrial, maxHandUnits, PAVE_SPOTS, planChores, STYLE, swapChores } from "./chores.ts";
+import { bedRearX, fetchSpots, handTrips, jackStays, jackTrial, maxHandUnits, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores } from "./chores.ts";
 import type { Chore, ChoreGroup, WalkBox } from "./chores.ts";
 
 // Street life is stepped and saved with the journey (keyframes), so the truck may answer to it and a
@@ -1183,9 +1183,7 @@ export class Journey {
     const st = this.st;
     if (stop.kind !== "pickup") return st.aboard.find((a) => a.job === stop.job && a.dest === (stop.site ? siteKey(stop.site) : ""))?.slot ?? 0;
     const spu = CARGO_BY_ID.get(stop.cargo)!.slots, cap = TRUCK_SLOTS[st.truck];
-    // (A load left on the pallet jack a row back from the front wall: room in front of it to
-    // stand at the handle, jackStays.)
-    const from = jackStays(truckLayout(st.truck), stop.cargo) ? slotAlign(spu, 2) : 0;
+    const from = slotFrom(truckLayout(st.truck), stop.cargo);
     let k = slotFind(others, spu, stop.units, cap, from);
     if (k < 0) { slotCompact(others); k = slotFind(others, spu, stop.units, cap, from); }
     return k < 0 ? slotAlign(spu, Math.max(0, ...others.map((a) => slotEnd(a.slotsPerUnit, a.units, a.slot)))) : k;

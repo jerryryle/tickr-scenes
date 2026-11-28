@@ -20,6 +20,11 @@ interface CargoModel {
   palletized?: boolean;                // already sits on its own pallet
   dunnage?: number;                    // rides on blocks this high, with room between them for forks
   bars?: [number, number, number];     // a wheeled load's handlebar end: its x, its y and the bars' half width (cargo.ts WHEELED, crew.ts pushLoad)
+  // An open load is one the driver climbs into and out of to cross it (crew.ts, Chore.over). Its
+  // well gives the height of its floor inside and how thick its walls are, from its bottom and its
+  // edge, and the height of the benches along its sides and how far either side of its middle they
+  // start (the floor lies between them).
+  well?: { floor: number; wall: number; bench: number; footwell: number };
 }
 
 const CK = {
@@ -713,9 +718,34 @@ export const CARGO_MODELS: Record<string, CargoModel> = {
     b.box(x + 0.351, y + 1.65, z, 0.01, 0.16, 0.7, CK.yellow);                    // marquee
     b.box(x + 0.4, y + 0.95, z, 0.15, 0.06, 0.7, 0x333333);
   } },
-  hotTub: { size: [2.1, 0.9, 2.1], palletized: true, build: (b, x, y, z) => {
+  // The hot tub is open, on its pallet: a cabinet of wood panels stands round a white shell, its
+  // lip a rim all round. Inside, a footwell lies between two benches along its sides, with jets in
+  // its walls, two headrests on the rim and the controls at a corner. Its rim and shell walls are
+  // `well.wall` thick and its floor is `well.floor` up (the driver steps down into it to cross it,
+  // crew.ts).
+  hotTub: { size: [2.1, 0.9, 2.1], palletized: true, well: { floor: 0.32, wall: 0.26, bench: 0.62, footwell: 0.37 }, build: (b, x, y, z) => {
     pallet(b, x, y, z, 2.1, 2.1);
-    b.box(x, y + 0.6, z, 2.0, 0.9, 2.0, 0x7a6a5a); b.box(x, y + 1.06, z, 1.9, 0.04, 1.9, 0x3a3a3a);
+    const y0 = y + 0.14, H = 0.82, O = 1.0, S = 0.79, rim = 0xeef3f5, shell = 0xbfdce6, cab = 0x7a5536, trim = 0x5a3c24;
+    for (const sd of [-1, 1]) {
+      // The cabinet's sides (thin, outside) and the shell's walls inside them run along x and along
+      // z.
+      b.box(x, y0 + H / 2, z + sd * (O - 0.03), 2 * O, H, 0.06, cab); b.box(x + sd * (O - 0.03), y0 + H / 2, z, 0.06, H, 2 * O - 0.12, cab);
+      b.box(x, y0 + H / 2, z + sd * (S + 0.075), 2 * S + 0.3, H, 0.15, shell); b.box(x + sd * (S + 0.075), y0 + H / 2, z, 0.15, H, 2 * S, shell);
+      // The rim stands a little proud of the cabinet.
+      b.box(x, y0 + H + 0.04, z + sd * (O - 0.1), 2 * O + 0.04, 0.08, 0.24, rim); b.box(x + sd * (O - 0.1), y0 + H + 0.04, z, 0.24, 0.08, 2 * O - 0.2, rim);
+      // The panels' trims stand upright, three to a side, beside its corner posts.
+      for (const k of [-0.5, 0, 0.5]) { b.box(x + k, y0 + H / 2, z + sd * (O + 0.002), 0.05, H, 0.01, trim); b.box(x + sd * (O + 0.002), y0 + H / 2, z + k, 0.01, H, 0.05, trim); }
+      for (const sz of [-1, 1]) b.box(x + sd * (O - 0.05), y0 + H / 2, z + sz * (O - 0.05), 0.11, H, 0.11, trim);
+      // A bench runs along each side, with jets in the wall above it and at the ends.
+      b.box(x, y0 + 0.24, z + sd * (S - 0.21), 2 * S, 0.48, 0.42, shell);
+      for (const k of [-0.5, 0, 0.5]) b.box(x + k, y0 + 0.62, z + sd * (S - 0.004), 0.06, 0.06, 0.01, 0x55606a);
+      for (const k of [-0.2, 0.2]) b.box(x + sd * (S - 0.004), y0 + 0.36, z + k, 0.01, 0.06, 0.06, 0x55606a);
+    }
+    // The footwell's floor lies between the benches.
+    b.box(x, y0 + 0.09, z, 2 * S, 0.18, 2 * S - 0.84, shell);
+    // Two headrests sit on the rim at a corner each, and the controls at another.
+    for (const sz of [-1, 1]) b.box(x - O + 0.16, y0 + H + 0.11, z + sz * 0.45, 0.12, 0.06, 0.3, 0x3a3e44);
+    b.box(x + O - 0.18, y0 + H + 0.095, z + O - 0.18, 0.18, 0.03, 0.12, 0x2a2e34);
   } },
   jetSki: { size: [3.0, 1.1, 1.1], build: (b, x, y, z) => {
     b.box(x, y + 0.06, z, 2.6, 0.12, 0.9, 0x555555);                              // stand

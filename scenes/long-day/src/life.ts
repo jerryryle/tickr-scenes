@@ -378,10 +378,22 @@ export class StreetLife implements LifeHook {
       // already alongside. A tractor's cab: its trailer,
       // which follows the kingpin rather than the cab's line, is looked after above.)
       const cabRear = fw !== undefined ? -1.5 : E!.rear;
+      // (A car moving the truck's way beside it, faster than the truck, counts too when the truck's
+      // body would come into the car, moving over into the lane the car passes in, say, but only if
+      // the truck would touch the car.
+      // In seed 7's city 20, a car overtaking in the inner lane as the truck pulled over into it
+      // stopped dead beside the truck there, traffic.ts truckGap, and the truck drove into it.)
       for (let k = 0; k < C.length && !hit; k++) {
         const c = C[k];
-        if (Math.abs(c.x - q.x) > 25 || Math.abs(c.z - q.z) > 25 || this.traffic.speedOf(c.owner) > Math.max(SLOW_BESIDE, st.v)) continue;
-        const then = this.bodyDist(q, fx, fz, E!.front, cabRear, c.x, c.z), now = this.bodyDist(j.pose, pfx, pfz, E!.front, cabRear, c.x, c.z);
+        if (Math.abs(c.x - q.x) > 25 || Math.abs(c.z - q.z) > 25) continue;
+        const fast = this.traffic.speedOf(c.owner) > Math.max(SLOW_BESIDE, st.v), a = fast ? this.traffic.aheadOf(c.owner, 0.1) : null;
+        // (One coming up behind it is passed over: it drops back for the truck itself, traffic.ts
+        // truckGap.)
+        if (fast && (!a || Math.cos(a.h - j.pose.h) < 0.7 || (c.x - j.pose.x) * pfx + (c.z - j.pose.z) * pfz < cabRear)) continue;
+        // (A moving one is taken where it will be by the time the truck is there, as far as its way
+        // ahead goes.)
+        const b = fast ? this.traffic.aheadOf(c.owner, Math.min(3, (s - st.s) / Math.max(st.v, 1))) : null, cx = c.x + (b?.dx ?? 0), cz = c.z + (b?.dz ?? 0);
+        const then = this.bodyDist(q, fx, fz, E!.front, cabRear, cx, cz), now = this.bodyDist(j.pose, pfx, pfz, E!.front, cabRear, c.x, c.z);
         // (Or one up against it already, stopped dead there coming across its nose, say, that it
         // would stay against, sliding along it: it waits, honking, for it to back off.)
         const touch = 1.25 + c.r;
@@ -389,7 +401,7 @@ export class StreetLife implements LifeHook {
         // touch it, not merely pass close: else it stops dead alongside it for a few centimetres.)
         // (Nor one moving, in the lane beside, that it passes close: only one it would touch.)
         const pad = this.traffic.waitsForTruck(c.owner) || this.traffic.speedOf(c.owner) > 0.5 ? -0.02 : 0.15;
-        hit = (then < touch + pad && then < now - 0.05) || (now < touch && then < touch && then < now + 0.05);
+        hit = (then < touch + pad && then < now - 0.05) || (!fast && now < touch && then < touch && then < now + 0.05);
         waits = hit && this.traffic.waitsOnTruck(c.owner);
       }
       // (Short of it by the step it was found in too: it began somewhere since the last sample.)

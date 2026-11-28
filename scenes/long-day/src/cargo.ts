@@ -28,14 +28,14 @@ export const CARGO: CargoType[] = [
   cargoType("carTires", "Car tires", "common", "roll", ["tireDist"], ["autoShop", "dealership"], "box26", [8, 24], 0.25),
   cargoType("truckTires", "Truck tires", "common", "roll", ["tireDist"], ["ryderService"], "box26", [4, 10], 0.5),
   cargoType("drums", "Steel drums", "common", "roll", ["chemPlant"], ["factory", "autoShop"], "box26", [4, 10], 0.5),
-  cargoType("beverages", "Beverages", "common", "handTruck", ["bottling"], ["grocery", "cornerStore"], "box26", [8, 20], 0.5),
+  cargoType("beverages", "Beverages", "common", "handTruck", ["bottling"], ["grocery", "cornerStore"], "box26", [8, 20], 0.25),
   cargoType("kegs", "Beer kegs", "common", "handTruck", ["brewery"], ["bar", "stadium", "sportsBar"], "box26", [6, 16], 0.25),
-  cargoType("produce", "Produce", "common", "handTruck", ["farmCoop"], ["grocery", "restaurant"], "box26", [6, 14], 0.5),
+  cargoType("produce", "Produce", "common", "handTruck", ["farmCoop"], ["grocery", "restaurant"], "box26", [6, 14], 1 / 3),
   cargoType("bagged", "Bagged goods", "common", "palletJack", ["mill"], ["bakery", "hardware", "construction"], "box26", [2, 6], 1),
-  cargoType("paper", "Paper & supplies", "common", "handTruck", ["paperMill"], ["officeTower", "office"], "box26", [6, 14], 0.5),
+  cargoType("paper", "Paper & supplies", "common", "handTruck", ["paperMill"], ["officeTower", "office"], "box26", [6, 14], 0.25),
   cargoType("appliances", "Appliances", "common", "handTruck", ["applianceWh"], ["residence", "apartment"], "box26", [2, 5], 1),
   cargoType("mattresses", "Mattresses", "common", "teamLift", ["furnitureWh"], ["residence", "hotel", "apartment"], "box26", [2, 6], 2),   // stood on edge along the bed, against its walls
-  cargoType("restaurantSupply", "Restaurant supply", "common", "handTruck", ["foodServiceWh"], ["restaurant", "diner"], "box16", [4, 10], 0.5),
+  cargoType("restaurantSupply", "Restaurant supply", "common", "handTruck", ["foodServiceWh"], ["restaurant", "diner"], "box16", [4, 10], 1 / 3),
   // Uncommon (20%).
   cargoType("motorcycles", "Motorcycles", "uncommon", "push", ["motoDepot"], ["dealership", "residence"], "box26", [1, 4], 1),
   cargoType("bicycles", "Bicycles", "uncommon", "carry", ["bikeWh"], ["bikeShop"], "box16", [4, 10], 0.25),
@@ -48,10 +48,10 @@ export const CARGO: CargoType[] = [
   cargoType("pumpkins", "Pumpkins", "uncommon", "palletJack", ["farm", "pumpkinPatch"], ["grocery", "pumpkinPatch"], "box26", [2, 6], 1, "autumn"),
   cargoType("flowers", "Flowers", "uncommon", "carry", ["greenhouse"], ["florist", "weddingVenue"], "box16", [4, 12], 0.25),
   cargoType("frozen", "Frozen goods", "uncommon", "handTruck", ["coldStorage"], ["grocery", "iceCream"], "reefer", [6, 14], 0.5),
-  cargoType("medical", "Medical supplies", "uncommon", "handTruck", ["medicalDC"], ["hospital", "pharmacy"], "box16", [4, 10], 0.5),
+  cargoType("medical", "Medical supplies", "uncommon", "handTruck", ["medicalDC"], ["hospital", "pharmacy"], "box16", [4, 10], 1 / 3),
   cargoType("canoes", "Canoes & kayaks", "uncommon", "teamLift", ["outfitterDC"], ["outfitter", "marina"], "box26", [2, 5], 1),
   // (By the sea: facilities.ts waterfrontAt. SEA_CARGO.)
-  cargoType("seafood", "Fresh seafood", "uncommon", "handTruck", ["fishMarket", "coldStorage"], ["restaurant", "grocery", "seafood"], "reefer", [6, 14], 0.5),
+  cargoType("seafood", "Fresh seafood", "uncommon", "handTruck", ["fishMarket", "coldStorage"], ["restaurant", "grocery", "seafood"], "reefer", [6, 14], 1 / 3),
   cargoType("shipStores", "Ship's stores", "uncommon", "palletJack", ["foodServiceWh", "dc"], ["shipChandler"], "box26", [2, 5], 1),
   cargoType("surfboards", "Surfboards", "uncommon", "carry", ["outfitterDC", "dc"], ["surfShop"], "box16", [3, 8], 0.25),
   cargoType("nets", "Nets & rope", "uncommon", "handTruck", ["shipChandler"], ["fishMarket", "marina", "boatyard"], "box16", [3, 8], 0.5),
@@ -91,11 +91,11 @@ export const CARGO: CargoType[] = [
   cargoType("fizzPop", "Crates of fizzy pop", "common", "handTruck", ["sbFizzWorks"], ["sbCornerNook", "sbFizzParlour", "sbNoodlery", "sbPlayhouse", "sbGazebo"], "box26", [6, 16], 0.5),
   cargoType("yarnBalls", "Baskets of yarn", "common", "carry", ["sbSpinnery"], ["knittingWorks", "sbScarfShop", "sbHatStacker", "sbPodHouse", "sbTeeterFlats"], "box16", [3, 8], 0.25),
   cargoType("springs", "Crates of springs", "common", "handTruck", ["sbSpringWorks"], ["sbGadgetry", "sbClockery", "sbTinklery", "sbToyShop"], "box26", [6, 14], 0.5),
-  cargoType("jamJars", "Snorkberry jam", "common", "handTruck", ["sbJammery"], ["sbBakery", "sbTeaHouse", "sbCornerNook", "sbSweetShop", "sbPodHouse", "sbTeeterFlats"], "box26", [6, 14], 0.5),
+  cargoType("jamJars", "Snorkberry jam", "common", "handTruck", ["sbJammery"], ["sbBakery", "sbTeaHouse", "sbCornerNook", "sbSweetShop", "sbPodHouse", "sbTeeterFlats"], "box26", [6, 14], 1 / 3),
   cargoType("buns", "Trays of buns", "common", "carry", ["sbBakery"], ["sbTeaHouse", "sbNoodlery", "sbSchool", "sbUpsideInn", "sbGazebo", "sbDoodads"], "box16", [3, 8], 0.25),
   cargoType("snorkberries", "Baskets of snorkberries", "common", "carry", ["sbSnorkberryPatch"], ["sbJammery", "sbBakery", "sbScoopery", "sbCornerNook"], "box16", [3, 8], 0.25),
   cargoType("trufflunkTufts", "Trufflunk tufts", "common", "carry", ["sbTrufflunkGrove"], ["sbSpinnery", "knittingWorks", "sbSnoozery"], "box26", [3, 8], 0.5),
-  cargoType("rainbowJars", "Bottled rainbows", "uncommon", "handTruck", ["sbRainbowRefinery"], ["sbTeaHouse", "sbNoodlery", "sbEmporium", "sbBakery", "sbUpsideInn", "sbFizzParlour"], "box26", [4, 10], 0.5),
+  cargoType("rainbowJars", "Bottled rainbows", "uncommon", "handTruck", ["sbRainbowRefinery"], ["sbTeaHouse", "sbNoodlery", "sbEmporium", "sbBakery", "sbUpsideInn", "sbFizzParlour"], "box26", [4, 10], 1 / 3),
   cargoType("lollipops", "Giant lollipops", "uncommon", "carry", ["sbGumdropMill"], ["sbSweetShop", "sbScoopery", "sbCornerNook", "sbPartyShop", "sbSchool", "sbToyShop"], "box16", [2, 6], 0.25),
   cargoType("windupToys", "Wind-up toys", "uncommon", "handTruck", ["sbGadgetry"], ["sbToyShop", "sbEmporium", "sbSchool", "sbPartyShop"], "box26", [4, 10], 0.5),
   cargoType("balloons", "Balloon bunches", "uncommon", "carry", ["sbPartyShop"], ["sbSchool", "sbPlayhouse", "sbKiteMeadow", "sbGazebo", "sbTeaHouse", "sbToyShop"], "box16", [2, 6], 0.5),
@@ -111,7 +111,7 @@ export const CARGO: CargoType[] = [
   // (The storybook city's freight in, STORY_FREIGHT_IN: picked up in the city before, from what every city has.)
   cargoType("sugarSacks", "Sacks of sugar", "common", "handTruck", ["dc", "foodServiceWh", "mill"], ["sbGumdropMill", "sbBakery", "sbJammery", "sbSweetShop"], "box26", [6, 14], 0.5),
   cargoType("woolBales", "Bales of wool", "common", "handTruck", ["dc", "ryderWarehouse", "farmCoop"], ["sbSpinnery", "knittingWorks"], "box26", [4, 10], 0.5),
-  cargoType("glassJars", "Crates of empty jars", "common", "handTruck", ["dc", "bottling", "ryderWarehouse"], ["sbJammery", "sbRainbowRefinery", "sbFizzWorks"], "box26", [6, 14], 0.5),
+  cargoType("glassJars", "Crates of empty jars", "common", "handTruck", ["dc", "bottling", "ryderWarehouse"], ["sbJammery", "sbRainbowRefinery", "sbFizzWorks"], "box26", [6, 14], 0.25),
   // The Victorian city's goods (VIC_CARGO) are drawn only there, and carried by hand, on the sack
   // truck, rolled or lifted between two: its brewery's ale and stout, the grocer's and baker's
   // staples, and a household's treasures. Each comes from and goes to facilities Ravensgate has.
@@ -120,7 +120,7 @@ export const CARGO: CargoType[] = [
   cargoType("flourSacks", "Sacks of flour", "common", "handTruck", ["farmCoop", "farm", "mill"], ["bakery", "grocery", "restaurant", "diner"], "box26", [6, 16], 0.25),
   cargoType("coalSacks", "Coal sacks", "common", "carry", ["lumberYard", "ryderWarehouse", "factory"], ["residence", "apartment", "bakery", "laundromat"], "box26", [4, 10], 0.25),
   cargoType("milkChurns", "Milk churns", "common", "carry", ["farm", "farmCoop"], ["grocery", "cornerStore", "cafe", "bakery", "deli", "diner"], "box16", [3, 8], 0.25),
-  cargoType("soapCrates", "Crates of soap", "common", "handTruck", ["factory", "chemPlant", "dc"], ["laundromat", "grocery", "cornerStore", "hotel", "hospital"], "box26", [6, 14], 0.5),
+  cargoType("soapCrates", "Crates of soap", "common", "handTruck", ["factory", "chemPlant", "dc"], ["laundromat", "grocery", "cornerStore", "hotel", "hospital"], "box26", [6, 14], 1 / 3),
   cargoType("stoutCasks", "Casks of stout", "uncommon", "roll", ["steamBrewery"], ["bar", "sportsBar", "hotel", "deli"], "box26", [3, 8], 0.5),
   cargoType("hatBoxes", "Hat boxes", "uncommon", "carry", ["retail", "outfitter"], ["residence", "apartment", "hotel"], "box16", [3, 8], 0.25),
   cargoType("steamerTrunk", "Steamer trunk", "uncommon", "teamLift", ["hotel", "furnitureWh"], ["residence", "hotel", "apartment"], "box26", [1, 2], 1),
@@ -142,6 +142,8 @@ export const CARGO: CargoType[] = [
 
 export const CARGO_BY_ID = new Map(CARGO.map((c) => [c.id, c]));
 
+// (Goods on the hand truck share a slot in a stack as tall as the hand truck's, loads.ts
+// buildCarried: a quarter or a third of a slot each, where it stacks four or three high.)
 // Pallet slots per truck (concept doc: box truck 12, tractor-trailer 26). The tractor's trailer has
 // a 13.2 m box (truck.ts TRAILER), shorter than the concept's, so it has 20 slots in rows as long.
 export const TRUCK_SLOTS: Record<TruckModel, number> = { box16: 8, box26: 12, reefer: 10, flatbed: 8, tractor: 20 };

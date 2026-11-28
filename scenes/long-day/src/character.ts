@@ -13,6 +13,7 @@ import type { Gesture } from "./chores.ts";
 export interface BodyPose {
   bend: number;     // torso pitch, negative leans forward
   twist: number;    // torso yaw
+  lean: number;     // the torso rolls this far, positive to the body's left
   headP: number; headY: number;
   shLP: number; shLR: number; elL: number;   // left shoulder pitch, roll (out from the body), elbow
   shRP: number; shRR: number; elR: number;
@@ -20,8 +21,8 @@ export interface BodyPose {
   sideL: number; sideR: number;   // each leg swung out to the side (hip roll: positive, the foot to the left)
   drop: number;     // hips lowered (crouch, sitting), metres
 }
-const POSE_KEYS = ["bend", "twist", "headP", "headY", "shLP", "shLR", "elL", "shRP", "shRR", "elR", "hipL", "knL", "hipR", "knR", "sideL", "sideR", "drop"] as const;
-export const restPose = (): BodyPose => ({ bend: 0, twist: 0, headP: 0, headY: 0, shLP: 0, shLR: 0.06, elL: 0.15, shRP: 0, shRR: 0.06, elR: 0.15, hipL: 0, knL: 0, hipR: 0, knR: 0, sideL: 0, sideR: 0, drop: 0 });
+const POSE_KEYS = ["bend", "twist", "lean", "headP", "headY", "shLP", "shLR", "elL", "shRP", "shRR", "elR", "hipL", "knL", "hipR", "knR", "sideL", "sideR", "drop"] as const;
+export const restPose = (): BodyPose => ({ bend: 0, twist: 0, lean: 0, headP: 0, headY: 0, shLP: 0, shLR: 0.06, elL: 0.15, shRP: 0, shRR: 0.06, elR: 0.15, hipL: 0, knL: 0, hipR: 0, knR: 0, sideL: 0, sideR: 0, drop: 0 });
 export function blendPose(a: BodyPose, b: BodyPose, t: number, out: BodyPose = restPose()): BodyPose {
   for (const k of POSE_KEYS) out[k] = a[k] + (b[k] - a[k]) * t;
   return out;
@@ -290,15 +291,21 @@ export class Character {
     else { this.shR.rotation.set(-p.shRR, 0, p.shRP, "XZY"); this.elR.rotation.z = p.elR; }
     return miss;
   }
-  // The leg: the sole to a world point (feet on the steps of a cab, a kerb).
-  step(side: "L" | "R", target: THREE.Vector3, p: BodyPose, w = 1): number {
+  // The leg puts the sole on a world point (feet on the steps of a cab, a kerb). With `out`, the
+  // leg also swings out to the side (sideL, sideR) to bring the point into its plane, as an arm
+  // turns out to reach (a leg lifted over a wall); without it, the leg keeps the pose's sideways
+  // swing.
+  step(side: "L" | "R", target: THREE.Vector3, p: BodyPose, w = 1, out = false): number {
     if (w <= 0) return 0;
     const hp = side === "L" ? this.hipL : this.hipR;
     this.root.updateMatrixWorld(true);
     const v = this.ikV.copy(target).applyMatrix4(this.ikM.copy(this.hips.matrixWorld).invert()).sub(hp.position);
-    const [a1, a2, miss] = twoBone(v.x, -v.y, LEG_U, LEG_L, -1);
-    const kH = side === "L" ? "hipL" : "hipR", kK = side === "L" ? "knL" : "knR";
+    // (A leg swings out further than it swings in across the other: positive is to the left.)
+    const [roll, fwd, dn] = out ? limbPlane(v.x, v.y, v.z, 1, side === "L" ? -0.4 : -1.3, side === "L" ? 1.3 : 0.4) : [0, v.x, -v.y];
+    const [a1, a2, miss] = twoBone(fwd, dn, LEG_U, LEG_L, -1);
+    const kH = side === "L" ? "hipL" : "hipR", kK = side === "L" ? "knL" : "knR", kS = side === "L" ? "sideL" : "sideR";
     p[kH] += (a1 - p[kH]) * w; p[kK] += (a2 - p[kK]) * w;
+    if (out) { p[kS] += (roll - p[kS]) * w; hp.rotation.x = p[kS]; }
     hp.rotation.z = p[kH]; (side === "L" ? this.knL : this.knR).rotation.z = p[kK];
     return miss;
   }
@@ -322,7 +329,7 @@ export class Character {
 
   apply(p: BodyPose) {
     this.hips.position.y = HIP_Y - p.drop;
-    this.torso.rotation.set(0, p.twist, p.bend);
+    this.torso.rotation.set(-p.lean, p.twist, p.bend);
     this.head.rotation.set(0, p.headY, p.headP);
     this.shL.rotation.set(p.shLR, 0, p.shLP, "XZY"); this.elL.rotation.z = p.elL;
     this.shR.rotation.set(-p.shRR, 0, p.shRP, "XZY"); this.elR.rotation.z = p.elR;

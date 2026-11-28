@@ -15,7 +15,7 @@ import type { KerbDoor } from "./city.ts";
 import { CARGO_MODELS } from "./cargomodels.ts";
 import { DOCK_DEPTH, DOCK_PLATFORM } from "./facilities.ts";
 import { CARGO_BY_ID, WHEELED } from "./cargo.ts";
-import { mateTurn, herdBack, herdCount, fetchSpots, leafAngle, leafAt, pavementFetch, ROAD_PARK, FL_MID, LONG_TINES, fvec, stackGeom, stackTripLegs, TEAM_CLEAR, HIGH_CARRY, teamSpan, bedUnits, DOOR_OPEN, DOOR_REACH, DOOR_STAND, HT_LEAD, JACK_LEAD, JACK_PIVOT_AT, JACK_TURN, JACK_TURN_LOADED, pushGap, flipYawIn, flipYawOut, RAMP_HOLD, RAMP_HW, STRAP_PULL, strapPulls, STYLE, stageGap, STAGE_AHEAD, toolStore, tripCount, tripUnits, dockForkTrip, DOCK_FORK_FROM, DOCK_FORK_REACH } from "./chores.ts";
+import { mateTurn, herdBack, herdCount, fetchSpots, jackStays, leafAngle, leafAt, pavementFetch, ROAD_PARK, FL_MID, LONG_TINES, fvec, stackGeom, stackTripLegs, TEAM_CLEAR, HIGH_CARRY, teamSpan, bedUnits, DOOR_OPEN, DOOR_REACH, DOOR_STAND, HT_LEAD, JACK_LEAD, JACK_PIVOT_AT, JACK_TURN, JACK_TURN_LOADED, pushGap, flipYawIn, flipYawOut, RAMP_HOLD, RAMP_HW, STRAP_PULL, strapPulls, STYLE, stageGap, STAGE_AHEAD, toolStore, tripCount, tripGroups, tripUnits, WELL_AT, WELL_OVER, wellParts, dockForkTrip, DOCK_FORK_FROM, DOCK_FORK_REACH } from "./chores.ts";
 import { buildCrewPath, EASE_T, EMPTY_HOLD, flipHandTruck, jackIntoDoor, samplePath } from "./crewpath.ts";
 import type { CrewPath, Hold, Nominal } from "./crewpath.ts";
 import type { Chore, ItemKind, StackGeom, ToolRest, YLeg } from "./chores.ts";
@@ -272,7 +272,7 @@ export class Crew {
         h.visible = true;
         h.position.set(r.at[0], r.at[1] + (tool === "handTruck" ? HT_WHEEL : 0), r.at[2]).applyMatrix4(truck.root.matrixWorld);
         h.rotation.set(0, truck.heading + r.yaw, 0);
-        if (tool === "palletJack") this.jackHandle.rotation.z = 0;
+        if (tool === "palletJack") this.jackHandle.rotation.set(0, 0, r.tilt ?? 0);
       }
     }
     if (stop.kind !== "swap" && stop.cargo && !doors) this.stagedLoads(j, truck, stop);
@@ -905,6 +905,7 @@ export class Crew {
     this.walkBob = this.headDrop = 0;
     idlePose(this.time, P);
     const doorChore = c.kind === "doorOpen" || c.kind === "doorClose";
+    this.wellOn = false;
     if (c.kind === "walk" || c.kind === "gateRide") {
       const a = c.a!, b = c.b!;
       // (A walk in a run with the hand truck (crewpath.ts wheelWalk) is placed by the run, not by
@@ -912,7 +913,32 @@ export class Crew {
       const run = !Number.isNaN(ps.lead ?? NaN) && !this.docked;
       y = c.kind === "gateRide" ? this.gateY(L, c.dir === "up" ? 1 - ease(u) : ease(u)) : c.linear && !run ? a[1] + (b[1] - a[1]) * u : this.ground(L, x, z, DRIVER_INSET);
       if (c.kind === "gateRide") walking = false;
-      if (c.over) {
+      if (c.over && c.well) {
+        // A walk into an open one and out (a hot tub) is placed along the walk by wellClimb, not
+        // the path, and over its walls the driver's hips, hands and feet go where wellMove has
+        // them.
+        const w = wellClimb(c, u), a = c.a!, b = c.b!, n = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
+        const tx = (b[0] - a[0]) / n, tz = (b[2] - a[2]) / n, way = Math.atan2(-tz, tx);
+        if (!w.climb) {
+          x = a[0] + tx * w.s; z = a[2] + tz * w.s; y += w.y;
+          this.walkPhase = w.s / STRIDE; walking = w.walking;
+        } else {
+          const k = w.climb, M = wellMove(c.well, c.over, k.enter, k.aside, k.out), q = this.wellQ;
+          // (at puts a point in the wall's frame into the truck's: along the walk from the wall's
+          // middle, along the wall the way the driver faces turned to their right, and up from the
+          // bed's floor.)
+          const at = (v: number[], o: THREE.Vector3) => o.set(a[0] + tx * (k.m + v[0]) + Math.sin(way) * v[1], a[1] + v[2], a[2] + tz * (k.m + v[0]) + Math.cos(way) * v[1]);
+          at(keyed(M.hip, k.t, q), this.v5);
+          x = this.v5.x; z = this.v5.z; y = this.v5.y - HIP_Y; walking = false;
+          yaw = way - keyed(M.rot, k.t, q)[0];
+          Object.assign(P, restPose());
+          keyed(M.body, k.t, q); P.bend = q[0]; P.lean = q[1]; P.headP = q[2]; P.headY = q[3];
+          at(keyed(M.footL, k.t, q), this.wellFeet[0]); at(keyed(M.footR, k.t, q), this.wellFeet[1]);
+          at(keyed(M.handL, k.t, q), this.wellHands[0]); this.wellGrip[0] = q[3];
+          at(keyed(M.handR, k.t, q), this.wellHands[1]); this.wellGrip[1] = q[3];
+          this.wellOn = true;
+        }
+      } else if (c.over) {
         // Over a load on hands and knees: up onto it, across its top, down off its far side.
         const k = ease(Math.min(1, u / CLIMB_UP, (1 - u) / CLIMB_UP));
         y += c.over * k;
@@ -1055,7 +1081,13 @@ export class Crew {
     if (w > 0.001 && this.load?.group.visible && !this.onBack) {
       for (let i = 0; i < 8 && this.headInLoad(this.load); i++) { P.bend *= 0.7; P.headP = Math.min(P.headP, 0) * 0.5 - 0.06 * (i + 1); P.twist *= 0.7; d.apply(P); }
     }
-    if (!walking && !stepping) {
+    if (this.wellOn) {
+      // (Over a hot tub's wall, the feet and hands go where wellMove puts them.)
+      for (const [i, side] of [[0, "L"], [1, "R"]] as const) {
+        d.step(side, this.v3.copy(this.wellFeet[i]).applyMatrix4(truck.root.matrixWorld), P, 1, true);
+        if (this.wellGrip[i] > 0.001) d.reach(side, this.v3.copy(this.wellHands[i]).applyMatrix4(truck.root.matrixWorld), P, Math.min(1, this.wellGrip[i]));
+      }
+    } else if (!walking && !stepping) {
       for (const [side, lat] of [["L", -0.1], ["R", 0.1]] as const) { this.footUnder(truck, x, y, z, yaw, lat, this.v3); d.step(side, this.v3, P); }
     }
     if (this.wL > 0.001) d.reach("L", this.gripL, P, this.wL);
@@ -1097,6 +1129,10 @@ export class Crew {
     return false;
   }
   private lastGait = 0;   // (the walk cycle's phase last time: which way it runs)
+  // These say whether work has the driver over a hot tub's wall this frame (wellMove), where the
+  // feet and hands go then (the truck's frame), and how far each hand holds.
+  private wellOn = false; private wellQ: number[] = [];
+  private wellFeet = [new THREE.Vector3(), new THREE.Vector3()]; private wellHands = [new THREE.Vector3(), new THREE.Vector3()]; private wellGrip = [0, 0];
   private pushLean = 0;   // props: lean into a push this frame (added to the stoop)
   private htLead = HT_LEAD;   // props: the hand truck's wheels this far ahead of the driver this frame
   private hunch = 0;      // props: how far hunched down behind a tall load this frame (0..1)
@@ -1249,9 +1285,9 @@ export class Crew {
   private static paveKey(stop: Stop) { return `${stop.job}|${stop.kind}|${stop.cargo}`; }
   // (`fetches`: the stop's chores' fetches, when known: a pallet jack's each where its own is.)
   private paveFor(stop: Stop, model: TruckModel, px: number, py: number, pz: number, h: number, city: number, pave = 0, fetches: ({ spot: number[]; face: number } | null)[] | null = null) {
-    const L = truckLayout(model), f = fetches?.[0] ?? pavementFetch(L, pave), trips = tripCount(L, stop.cargo, stop.units), key = Crew.paveKey(stop), items = [];
+    const L = truckLayout(model), f = fetches?.[0] ?? pavementFetch(L, pave), trips = tripCount(L, stop.cargo, stop.units, stop.slot ?? 0), key = Crew.paveKey(stop), items = [];
     for (let k = 0; k < trips; k++) {
-      const [u0, u1] = tripUnits(stop, trips, k), n = Math.max(1, u1 - u0), load = this.loadFor(stop.cargo, n, u0, key), own = fetches?.[k];
+      const [u0, u1] = tripUnits(L, stop, k), n = Math.max(1, u1 - u0), load = this.loadFor(stop.cargo, n, u0, key), own = fetches?.[k];
       const [x, y, z, yaw] = own ? stageLocal(stop.cargo, load.size, own.spot, own.face, 0, stop.kind === "pickup") : stageLocal(stop.cargo, load.size, f.spot, f.face, k, stop.kind === "pickup");
       items.push({ n, u0, x: px + Math.cos(h) * x + Math.sin(h) * z, y: py + y, z: pz - Math.sin(h) * x + Math.cos(h) * z, yaw: h + yaw });
     }
@@ -1297,11 +1333,11 @@ export class Crew {
     }
     else this.paveSet(key, null);
     const ph = j.dwellPhase(), ch = j.chores, idx = ph.chore ? ch.indexOf(ph.chore) : ph.phase === "startup" ? ch.length : -1;
-    const fetches = ch.filter((q) => q.kind === "fetch"), trips = Math.max(1, ch.filter((q) => q.kind === "stow").length), L = truckLayout(truck.model);
+    const fetches = ch.filter((q) => q.kind === "fetch"), L = truckLayout(truck.model);
     fetches.forEach((f, k) => {
       const fi = ch.indexOf(f);
       if (fi === idx || (stop.kind === "pickup" ? idx > fi : idx < fi)) return;   // (in hand, or not there (yet, or any more))
-      const [u0, u1] = tripUnits(stop, trips, k), load = this.loadFor(stop.cargo, Math.max(1, u1 - u0), u0);
+      const [u0, u1] = tripUnits(L, stop, k), load = this.loadFor(stop.cargo, Math.max(1, u1 - u0), u0);
       if (load === this.load && load.group.visible) return;
       this.stagedPose(L, truck, stop, f, k, load, load.group.position, load.group.quaternion);
       if (load.group.children[0] && c.handling === "roll") load.group.children[0].position.y = -load.size[1] / 2;
@@ -1382,7 +1418,7 @@ export class Crew {
     // (Handing over at a trailer's doors: up to the floor in line with where the load is set down.)
     const hand = ph.chore?.handoff ? ph.chore.lay : j.chores.find((q) => q.handoff)?.lay;
     // (Its fork heels, and the mast behind them, clear of the trailer's underride guard: long tines.)
-    const fork = hand && !dock ? { A: [L.rear - 7, 0, hand[2]] as const, B: [L.bedRear - FORK_GUARD, 0, hand[2]] as const, yaw: 0, lift: L.floor + HAND_POCKET + (stop.kind === "pickup" ? 0.06 : 0), travel: 0.15, reach: hand[0] - (L.bedRear - FORK_GUARD), across: false }
+    const fork = hand && !dock ? { A: [L.rear - 7, 0, hand[2]] as const, B: [L.bedRear - FORK_GUARD, 0, hand[2]] as const, yaw: 0, lift: L.floor + HAND_POCKET + (stop.kind === "pickup" ? 0.06 : 0), travel: 0.15, reach: hand[0] - (L.bedRear - FORK_GUARD), across: false, seat: undefined as number | undefined }
       : this.forkTrip(L, dock !== null, stop, truck.model, this.tripNow(j, stop));
     if (fork && !dock && j.stackMode && j.kerbDoor) { this.stackTrip(j, truck, stop, L, j.kerbDoor, ph, j.stackMode); return; }
     if (!fork) {
@@ -1466,15 +1502,22 @@ export class Crew {
     // (Handing over at a trailer's doors, its tines in the pallet's pockets, HAND_POCKET up: a
     // pickup's set down on the floor, a drop's lifted off it as the forks rise, from 0.4 of the trip.)
     const handing = !!c?.handoff;
-    const carrying = c?.forklift ? (pickup ? u < 0.5 : u >= (handing ? 0.4 : 0.5) && u < 0.95) : false;
+    const carrying = c?.forklift ? (pickup ? u < 0.5 : u >= 0.4 && u < 0.95) : false;
     const load = this.load;
     if (carrying && load) {
       fl.updateMatrixWorld();
       load.group.visible = true;
       // On blocks, the bundle's underside rests on the tines (5 cm thick) between them.
       // (Set down on a pickup, it rests where it is as the forks lower out from under it.)
-      const dn = CARGO_MODELS[stop.cargo]?.dunnage, ry = pickup && u >= 0.4 ? Math.max(fy, lift) : fy;
-      const ly = handing ? fy - HAND_POCKET : dn ? ry + 0.05 - dn : ry + 0.06;
+      const dn = CARGO_MODELS[stop.cargo]?.dunnage, onForks = (y: number) => handing ? y - HAND_POCKET : dn ? y + 0.05 - dn : y + 0.06;
+      let ly = onForks(pickup && u >= 0.4 ? Math.max(fy, lift) : fy);
+      // (Into the bed, from 0.4 to 0.5 of the trip it goes from the forks down to where it rides
+      // (`seat`), as they are let down, and out of it the other way, as they rise: the bed shows it
+      // from 0.5 of a pickup's trip, and until 0.4 of a drop's, bedView.)
+      if (fork.seat !== undefined && u >= 0.4 && u < 0.5) {
+        const k = THREE.MathUtils.smoothstep(u, 0.4, 0.5);
+        ly = pickup ? onForks(lift) + (fork.seat - onForks(lift)) * k : fork.seat + (onForks(fy) - fork.seat) * k;
+      }
       load.group.position.set(reach, ly, 0).applyMatrix4(fl.matrixWorld);
       load.group.rotation.set(0, fl.rotation.y - (fork.across ? Math.PI / 2 : 0), 0);
       load.animate?.(this.time);
@@ -1539,7 +1582,9 @@ export class Crew {
     if (inTrip && p.took && !p.gave && load) {
       load.group.visible = true;
       load.group.position.set(L.hw + 0.15, p.fy + 0.05 - (m.dunnage ?? 0), 0).applyMatrix4(fl.matrixWorld);
-      load.group.rotation.set(0, fl.rotation.y - Math.PI / 2, 0);
+      // (The bundle lies across the forks. On the road side they face the same way at the deck and
+      // at the stack, so it is turned half round on them to lie as both have it.)
+      load.group.rotation.set(0, fl.rotation.y - Math.PI / 2 + (mode === "road" ? Math.PI : 0), 0);
     }
   }
 
@@ -1603,19 +1648,19 @@ export class Crew {
     const P = DOCK_PLATFORM;
     if (docked && L.trailer) {   // into the trailer across the platform from inside the building, to the pallet's own place
       const f = dockForkTrip(L, model, stop, stop.slot ?? 0, trip.i);
-      return { A: [L.rear - DOCK_FORK_FROM, P, f.z] as const, B: [f.x, P, f.z] as const, yaw: 0, lift: 0.1, travel: 0.12, reach: DOCK_FORK_REACH, across: false };
+      return { A: [L.rear - DOCK_FORK_FROM, P, f.z] as const, B: [f.x, P, f.z] as const, yaw: 0, lift: 0.1, travel: 0.12, reach: DOCK_FORK_REACH, across: false, seat: f.y - P };
     }
     if (docked) return null;
     if (L.flatbed) {
       // Square to the deck's side, at this trip's unit (chores.ts bedUnits), forks under it and
       // reaching across to its middle; on blocks, the forks go in between them.
-      const [u0, u1] = tripUnits(stop, Math.max(1, trip.trips), trip.i);
+      const [u0, u1] = tripUnits(L, stop, trip.i);
       const ps = bedUnits(L, model, stop.cargo, stop.units, stop.slot ?? 0).slice(u0, Math.max(u0 + 1, u1));
       const x = ps.length ? ps.reduce((a, p) => a + p[0], 0) / ps.length : (L.bedRear + L.bedFront) / 2;
-      const y = ps.length ? Math.min(...ps.map((p) => p[1])) : L.floor, z = ps.length ? ps[0][2] : 0;
+      const y = ps.length ? Math.min(...ps.map((p) => p[1])) : L.floor, z = ps.length ? ps.reduce((a, p) => a + p[2], 0) / ps.length : 0;
       const heel = L.hw + 0.15, dn = CARGO_MODELS[stop.cargo]?.dunnage;
       return { A: [x, 0, L.hw + 5.2] as const, B: [x, 0, heel] as const, yaw: Math.PI / 2, lift: dn ? y + 0.05 : L.floor + 0.05, travel: 0.15,
-        reach: heel - z, across: true };
+        reach: heel - z, across: true, seat: y };
     }
     return null;
   }
@@ -1638,14 +1683,16 @@ export class Crew {
     else if (ph.chore) {
       const idx = j.chores.indexOf(ph.chore);
       // A load lands in the bed when it is set down (pickup) and leaves it as it is lifted (drop):
-      // late in a stow, early in a drop's; halfway through a forklift trip, as it lets go or lifts (worker).
+      // late in a stow, early in a drop's; as a forklift trip lets go of it or lifts it (worker).
       const pickup = stop.kind === "pickup";
       const stacking = !!j.stackMode && !!j.kerbDoor;
-      const at = (c: Chore) => c.kind === "wait" ? (stacking ? this.stackTruckAt(j, truck, stop, steps.indexOf(c)) : c.len * 0.5) : pickup ? c.len * 0.97 : c.len * 0.03;
+      const at = (c: Chore) => c.kind === "wait" ? (stacking ? this.stackTruckAt(j, truck, stop, steps.indexOf(c)) : c.len * (pickup ? 0.5 : 0.4)) : pickup ? c.len * 0.97 : c.len * 0.03;
       for (const c of steps) { const k = j.chores.indexOf(c); if (k < idx || (k === idx && ph.ct > at(c))) done++; }
     }
-    // Trip by trip, exactly what each trip carries (chores.ts tripUnits).
-    const moved = steps.length ? Math.min(stop.units, done * Math.ceil(stop.units / steps.length)) : stop.units;
+    // The bed changes trip by trip, by exactly what each trip carries (chores.ts tripGroups: a
+    // pickup's from the first, a drop's from the last).
+    const groups = tripGroups(truckLayout(truck.model), stop.cargo, stop.units, stop.slot ?? 0), n = Math.min(done, groups.length);
+    const moved = !steps.length ? stop.units : stop.kind === "pickup" ? (n ? groups[n - 1][1] : 0) : stop.units - (n ? groups[groups.length - n][0] : stop.units);
     const key = siteKey(stop.site!);
     const c = CARGO_BY_ID.get(stop.cargo)!;
     if (stop.kind === "pickup") {
@@ -1665,13 +1712,14 @@ export class Crew {
     if (!stop) { for (const dk of this.ducks) dk.removeFromParent(); this.ducks.length = 0; this.duckMarks.clear(); }
     if (!id) { this.load = null; return; }
     // Built for the units on the current trip (a stack's height follows them).
-    const trip = this.tripNow(j, stop!), [u0, u1] = tripUnits(stop!, Math.max(1, trip.trips), trip.i);
+    const trip = this.tripNow(j, stop!), [u0, u1] = tripUnits(truckLayout(j.st.truck), stop!, trip.i);
     // (Each unit coloured as it is in the bed: chores.ts bedUnits, loads.ts BedLoad.)
     this.load = this.loadFor(id, Math.max(1, u1 - u0), u0);
     const c = CARGO_BY_ID.get(id)!;
-    if (c.handling === "walkOn" && this.herd?.id !== id) {
+    const n = herdCount(id, stop!.units), reversed = stop!.kind !== "pickup";
+    if (c.handling === "walkOn" && (this.herd?.id !== id || this.herd.animals.length !== n || this.herd.reversed !== reversed)) {
       this.herd?.dispose();
-      this.herd = new Herd(id, herdCount(id, stop!.units), this.material, this.scene);
+      this.herd = new Herd(id, n, this.material, this.scene, reversed);
     }
   }
   // A load as carried, `n` units from unit `u0` (built once, the last few kept).
@@ -1775,6 +1823,10 @@ export class Crew {
         // (Up off the floor on the forks once they're pumped up; set down as they're let down.)
         const raise = c.kind === "jackUp" ? THREE.MathUtils.smoothstep(u, 0.1, 0.9) : c.kind === "jackDown" ? 1 - THREE.MathUtils.smoothstep(u, 0.1, 0.9) : 1;
         load.group.translateX(0.77); load.group.translateY(L.trailer ? 0.06 * raise : 0.09);
+        // (A load left on the jack in the bed, jackStays, with the jack facing out of it, rides the
+        // forks the other way round, as the bed has it, so it isn't spun round as it is set down or
+        // taken up.)
+        if (plan.some((q) => q.over) && jackStays(L, stop.cargo)) load.group.rotateY(Math.PI);
         if (stop.cargo === "ducks" && c.kind === "walk") this.spillDucks(c, u, load.group);
       }
       this.pushLean = -0.08;
@@ -1801,9 +1853,8 @@ export class Crew {
     // units in the bed (chores.ts bedUnits), so nothing jumps when the bed takes over. The bed
     // shows them from late in a pickup's stow (early in a drop's), and the carried copy goes then.
     if (stowK >= 0 && load && load.group.visible && cargo.handling !== "walkOn" && cargo.handling !== "flatbed" && cargo.handling !== "tow") {
-      const trips = plan.filter((q) => q.kind === "stow").length;
       const ti = plan.filter((q, k) => q.kind === "stow" && k < i).length;
-      const [u0, u1] = tripUnits(stop, Math.max(1, trips), ti);
+      const [u0, u1] = tripUnits(L, stop, ti);
       const ps = staged ? [] : bedUnits(L, truck.model, stop.cargo, stop.units, stop.slot ?? 0).slice(u0, u1);
       if (ps.length || staged) {
         const n = ps.length, inHands = !held && cargo.handling !== "roll";
@@ -1913,7 +1964,7 @@ export class Crew {
     this.qa.setFromEuler(this.eu.set(0, truck.heading + r.yaw, 0, "YXZ"));
     o.position.lerpVectors(this.v, o.position, k);
     o.quaternion.slerpQuaternions(this.qa, o.quaternion.clone(), k);
-    if (jack) { this.jackHandle.rotation.z *= k; this.jackHandle.rotation.y *= k; }
+    if (jack) { this.jackHandle.rotation.z = (r.tilt ?? 0) + (this.jackHandle.rotation.z - (r.tilt ?? 0)) * k; this.jackHandle.rotation.y *= k; }
   }
   // Both hands on a tool's handle (in the frame of `o`: at (x, y), `half` either side), as firmly as `w`.
   private toolGrips(o: THREE.Object3D, x: number, y: number, half: number, w: number) {
@@ -1961,7 +2012,11 @@ export class Crew {
     const ahead = bike ? -0.1 : pushGap(hh) + l / 2, side = bike ? 0.42 : 0, half = bike ? 0.67 : l / 2 - 0.05;
     const [cx, cz] = this.fromDriver(ahead, side), [fx, fz] = this.fromDriver(ahead + half, side), [bx, bz] = this.fromDriver(ahead - half, side);
     // (Never tipped back towards the driver: up a step, a kerb, it is hopped up level.)
-    const yf = this.ground(L, fx, fz), yb = this.ground(L, bx, bz), pitch = Math.min(0, Math.atan2(yf - yb, 2 * half));
+    // (Its wheels keep to the walk ramp while the driver is up in the bed: a long one taken out of
+    // a column at the side would otherwise be over the ramp's edge as it is turned down it.)
+    const onRamp = L.loader === "ramp" && this.drv[1] > L.floor / 2;
+    const at = (x: number, z: number) => this.ground(L, x, onRamp && x < L.bedRear ? THREE.MathUtils.clamp(z, 0.02 - RAMP_HW, RAMP_HW - 0.02) : z);
+    const yf = at(fx, fz), yb = at(bx, bz), pitch = Math.min(0, Math.atan2(yf - yb, 2 * half));
     this.setTF(load.group, truck, cx, yf > yb ? yf : (yf + yb) / 2, cz, yaw, pitch * f);
     load.animate?.(this.time);
     // (A wheeled load: the left hand on the bars' near end, the right on the middle a little back and lower.)
@@ -2405,15 +2460,150 @@ function rampY(L: TruckLayout, x: number): number | null {
 // Climbing over a load (Chore.over): this much of the climb at each end is getting up onto it
 // or down off it.
 const CLIMB_UP = 0.16;
+// wellClimb places a walk into an open load and out of it (Chore.well, a hot tub) as it goes on
+// (u). It gives how far along it the driver is (s, m) and how high above the floor while walking,
+// or, at a wall, which wall and how far into climbing over it (wellMove). The driver walks up to
+// its wall, climbs over it (WELL_OVER s, chores.ts), walks across its floor, climbs over its far
+// wall and walks on, at WELL_WALK (the parts: chores.ts wellParts).
+// (WELL_SIDE is how far aside of the walk's line the driver sits on the rim of a wall climbed from
+// or to a walk's end, clear of that handle.)
+const WELL_SIDE = 0.38;
+// (A WellClimb is a wall's climb: t s into it, the wall's middle m along the walk, whether it is
+// into the load (from outside) or out, how far aside the rim is sat on, and where the driver stands
+// outside, d from the wall's middle as wellMove has it.)
+type WellClimb = { t: number; m: number; enter: boolean; aside: number; out: number };
+function wellClimb(c: Chore, u: number): { s: number; y: number; walking: boolean; climb: WellClimb | null } {
+  const W = c.well!, D = Math.abs(c.b![0] - c.a![0]) || 1, { parts, o1, o2, m1, m2, way } = wellParts(c.a![0], c.b![0], W);
+  const v = way / Math.max(0.1, c.len - 2 * WELL_OVER);   // (the walking pace is WELL_WALK, chores.ts climbOver)
+  let t = u * c.len;
+  for (const [s0, s1, h, m] of parts) {
+    const over = !Number.isNaN(m), T = over ? WELL_OVER : (s1 - s0) / v;
+    if (t > T) { t -= T; continue; }
+    if (!over) return { s: s0 + (s1 - s0) * (T > 0 ? Math.min(1, t / T) : 1), y: h, walking: s1 > s0, climb: null };
+    const enter = m === m1, aside = (enter ? o1 === 0 : o2 === D) ? WELL_SIDE : 0;
+    return { s: m, y: h, walking: false, climb: { t, m, enter, aside, out: enter ? o1 - m1 : o2 - m2 } };
+  }
+  return { s: D, y: 0, walking: false, climb: null };
+}
+// wellMove takes the driver over a wall (wellClimb) as a person gets into a hot tub and out of one:
+// they sit on its rim and turn round on it, and lift a leg over at a time. The driver turns round
+// to put their back to the wall, puts their hands on the rim behind them and sits up onto it (from
+// outside, a hop: the rim is above the hips), turns a quarter to their left lifting the left leg
+// over it, a quarter more lifting the right leg over, and gets down on the far side (inside,
+// standing up off the rim onto the feet; outside, sliding off it and dropping the last bit), then
+// steps back to the walk's line. Each foot and hand is placed on a surface (the floor either side,
+// the benches, the rim) and kept there until it lifts, so nothing slides; a foot that reaches no
+// floor (sat on the rim, outside) hangs. Its tracks are keyed in seconds through the climb
+// (WELL_OVER, chores.ts, is its length), and each track's keys [t, ...values] are eased through
+// (keyed). They are in the wall's frame, where d is along the walk from the wall's middle, a is
+// along the wall (the way the driver faces turned to their right) and h is above the bed's floor.
+// (The tracks are hip, the [d, a, h] of the hips' middle; rot, how far the driver is turned right
+// from the way on; body, the bend, lean, headP and headY; the feet, the [d, a, h] of the sole; and
+// the hands, the [d, a, h, w] of the glove's middle, where w runs from 0, the hand hanging, to 1,
+// the hand holding there.)
+type Keys = number[][];
+type WellMove = { hip: Keys; rot: Keys; body: Keys; footL: Keys; footR: Keys; handL: Keys; handR: Keys };
+const BOOT = 0.07;   // (a boot is twice this wide)
+const wellMoves = new Map<string, WellMove>();
+function wellMove(W: NonNullable<Chore["well"]>, top: number, enter: boolean, A: number, out: number): WellMove {
+  const key = `${enter}|${A}|${out}|${top}|${W.floor}|${W.bench}|${W.footwell}`, had = wellMoves.get(key);
+  if (had) return had;
+  // These give the floor's height inside at `a` (on a bench, or between them), and either side of
+  // the wall, the one the driver comes from (near) and the one they go to (far). They also give the
+  // height of a foot set down there, or hanging from the rim where that is out of reach of a leg
+  // (it hangs this far below the seat).
+  const inside = (a: number) => Math.abs(a) + BOOT < W.footwell ? W.floor : W.bench;
+  const near = (a: number) => enter ? 0 : inside(a), far = (a: number) => enter ? inside(a) : 0;
+  const seat = top + 0.08, grip = top + GLOVE, hang = seat - 0.68;
+  const foot = (h: number) => h >= seat - 0.85 ? h : hang;
+  // (As is where the driver stands with their back to the wall; inside, that is between the
+  // benches.)
+  const As = enter ? A : Math.min(A, W.footwell - 0.1 - BOOT - 0.02);
+  const d0 = enter ? out : -WELL_AT, d1 = enter ? WELL_AT : out, h0 = near(0) + HIP_Y, h1 = far(0) + HIP_Y;
+  // (go appends to a track: it holds its last key until t0, then goes on through `via` to the last
+  // at t1.)
+  const go = (k: Keys, t0: number, t1: number, ...via: number[][]) => {
+    const last = k[k.length - 1];
+    if (t0 > last[0] + 1e-6) k.push([t0, ...last.slice(1)]);
+    via.forEach((p, i) => k.push([t0 + (t1 - t0) * (i + 1) / via.length, ...p]));
+  };
+  // (step lifts a foot between where it was and where it goes.)
+  const step = (k: Keys, t0: number, t1: number, to: number[], lift = 0.1) => {
+    const p = k[k.length - 1];
+    go(k, t0, t1, [(p[1] + to[0]) / 2, (p[2] + to[1]) / 2, Math.max(p[3], to[2]) + lift], to);
+  };
+  const hip: Keys = [[0, d0, 0, h0]], footL: Keys = [[0, d0, -0.1, near(-0.1)]], footR: Keys = [[0, d0, 0.1, near(0.1)]];
+  const handL: Keys = [[0, -0.02, A + 0.22, grip, 0]], handR: Keys = [[0, -0.02, A - 0.22, grip, 0]];
+  const PI = Math.PI;
+  const rot: Keys = [[0, 0], [0.9, PI], [2.3, PI], [3.1, PI / 2], [3.2, PI / 2], [4.0, 0]];
+  // The driver turns round to the right in three steps, back to the wall.
+  const md = (d0 - 0.3) / 2, ma = As * 0.7;
+  go(hip, 0, 0.9, [md, ma, h0 - 0.02], [-0.3, As, h0]);
+  step(footR, 0, 0.3, [md - 0.1, ma, near(ma)]);
+  go(footL, 0.3, 0.6, [-0.22, (As - 0.1) / 2 + 0.05, near(0) + 0.1], [-0.3, As + 0.1, near(As + 0.1)]);
+  step(footR, 0.6, 0.9, [-0.3, As - 0.1, near(As - 0.1)]);
+  // The hands go back onto the rim, and the driver gets up onto it. From outside they crouch and
+  // hop up, the feet left hanging; from inside they sit back and down onto it, the feet where they
+  // stood.
+  go(handL, 0.9, 1.3, [-0.02, A + 0.22, grip, 1]); go(handR, 0.9, 1.3, [-0.02, A - 0.22, grip, 1]);
+  const keys = (k: Keys, ...ks: number[][]) => { for (const q of ks) k.push(q); };
+  if (enter) {
+    keys(hip, [1.25, -0.3, A, h0 - 0.06], [1.5, -0.29, A, h0 - 0.12], [1.8, -0.2, A, seat + 0.06], [2.1, -0.03, A, seat]);
+    for (const [k, s] of [[footL, 1], [footR, -1]] as const) go(k, 1.62, 2.2, [-0.34, A + s * 0.12, 0.25], [-0.3, A + s * 0.12, seat - 0.62]);
+  } else keys(hip, [1.3, -0.3, As, h0 - 0.06], [1.8, -0.15, (As + A) / 2, seat - 0.02], [2.1, -0.03, A, seat]);
+  // The driver makes a quarter turn to the left on the rim, moves the left hand behind beside the
+  // right, and lifts the left leg up and over the rim to the far side.
+  go(handL, 2.3, 2.55, [0.3, A + 0.05, top + 0.26, 0.5], [0.06, A - 0.26, grip, 1]);
+  go(handR, 2.4, 2.55, [-0.08, A - 0.24, grip, 1]);
+  go(footL, 2.45, 3.1, [-0.36, A + 0.28, 0.85], [0, A + 0.36, top + 0.24], [0.34, A + 0.12, foot(far(A + 0.12))]);
+  step(footR, 2.5, 3.1, [-0.36, A + 0.06, foot(near(A + 0.06))]);
+  // They turn a quarter more, the right leg going up and over too and the left foot stepping across
+  // to make room; then the right hand goes round behind to the right.
+  step(footL, 3.2, 3.5, [0.36, A - 0.15, foot(far(A - 0.15))]);
+  go(footR, 3.25, 4.0, [-0.38, A + 0.28, 0.9], [0.02, A + 0.36, top + 0.24], [0.36, A + 0.15, foot(far(A + 0.15))]);
+  go(handR, 3.7, 4.0, [-0.3, A, top + 0.26, 0.5], [-0.02, A + 0.24, grip, 1]);
+  // They get down off it: the weight goes forward onto the feet (hanging ones drop onto the floor),
+  // the hands let go, and they step back to the walk's line, the left foot first.
+  const drop = foot(far(0)) === hang, hOff = Math.min(seat + 0.01, h1);
+  keys(hip, [4.0, -0.03, A, seat], [4.15, 0.03, A, seat + 0.01], [4.5, 0.28, A - 0.03, hOff], [4.65, 0.33, A - 0.03, hOff - (drop ? 0.12 : 0)], [5.0, 0.4, A * 0.4, h1 - 0.03], [WELL_OVER, d1, 0, h1]);
+  if (drop) for (const [k, s] of [[footL, -1], [footR, 1]] as const) go(k, 4.15, 4.5, [0.4, A + s * 0.15, far(A + s * 0.15)]);
+  step(footL, 4.7, 5.0, [d1, -0.1, far(-0.1)]);
+  step(footR, 5.05, WELL_OVER, [d1, 0.1, far(0.1)]);
+  go(handL, 4.4, 4.75, [0.06, A - 0.26, grip, 0]); go(handR, 4.4, 4.75, [-0.02, A + 0.24, grip, 0]);
+  const body: Keys = [[0, 0, 0, 0, 0], [0.9, 0, 0, 0.2, 0], [1.4, -0.25, 0, 0.25, 0], [1.8, -0.12, 0, 0.2, 0], [2.1, 0.05, 0, 0.2, 0], [2.3, 0.05, 0, 0.2, 0],
+    [2.7, 0.18, -0.22, 0.3, 0.45], [3.1, 0.02, 0, 0.25, 0.2], [3.5, 0.18, 0.22, 0.3, 0.3], [4.0, 0, 0, 0.35, 0],
+    [4.35, -0.4, 0, 0.35, 0], [4.7, -0.25, 0, 0.25, 0], [5.0, -0.1, 0, 0.1, 0], [WELL_OVER, -0.04, 0, 0, 0]];
+  const m = { hip, rot, body, footL, footR, handL, handR };
+  wellMoves.set(key, m);
+  return m;
+}
+// keyed gives a track's values at t (out), eased through its keys. A cubic runs through each key,
+// its slope there the mean of the two either side, and it is flat at a key that holds or turns back
+// (no overshoot), and at the ends.
+function keyed(k: Keys, t: number, out: number[]): number[] {
+  let i = 0;
+  while (i < k.length - 2 && k[i + 1][0] <= t) i++;
+  const a = k[i], b = k[i + 1] ?? a, h = b[0] - a[0], s = h > 0 ? THREE.MathUtils.clamp((t - a[0]) / h, 0, 1) : 1;
+  const slope = (j: number, n: number) => {
+    if (j <= 0 || j >= k.length - 1) return 0;
+    const l = (k[j][n] - k[j - 1][n]) / (k[j][0] - k[j - 1][0]), r = (k[j + 1][n] - k[j][n]) / (k[j + 1][0] - k[j][0]);
+    return l * r <= 0 ? 0 : Math.sign(l) * Math.min((Math.abs(l) + Math.abs(r)) / 2, 3 * Math.abs(l), 3 * Math.abs(r));
+  };
+  const s2 = s * s, s3 = s2 * s;
+  for (let n = 1; n < a.length; n++) out[n - 1] = (2 * s3 - 3 * s2 + 1) * a[n] + (s3 - 2 * s2 + s) * h * slope(i, n) + (3 * s2 - 2 * s3) * b[n] + (s3 - s2) * h * slope(i + 1, n);
+  return out;
+}
+// The hips are this far down on hands and knees (m).
+const CRAWL_DROP = 0.45;
 // On hands and knees, k of the way down to it (1: crawling), the knees and hands taking turns
 // by `phase` (strides).
 function crawlPose(P: BodyPose, phase: number, k: number) {
   const s = Math.sin(phase * Math.PI * 2) * 0.25;
   // (Torso level, arms hanging straight down from it to the hands, thighs straight down to the
   // knees, shins back along the top, head up to look ahead.)
-  const crawl: BodyPose = { bend: -1.35, twist: 0, headP: 0.9, headY: 0,
+  const crawl: BodyPose = { bend: -1.35, twist: 0, lean: 0, headP: 0.9, headY: 0,
     shLP: 1.35 + s, shLR: 0.1, elL: 0.05, shRP: 1.35 - s, shRR: 0.1, elR: 0.05,
-    hipL: 0.15 - s, knL: -1.55, hipR: 0.15 + s, knR: -1.55, sideL: 0, sideR: 0, drop: 0.45 };
+    hipL: 0.15 - s, knL: -1.55, hipR: 0.15 + s, knR: -1.55, sideL: 0, sideR: 0, drop: CRAWL_DROP };
   blendPose(P, crawl, k, P);
 }
 export function crouchLegs(drop: number): [number, number] {
