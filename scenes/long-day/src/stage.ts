@@ -52,7 +52,7 @@ export function stageSpec(words: string[]): StageSpec {
 export function makeStage(spec: StageSpec): Stage {
   const L = truckLayout(spec.model), c = CARGO_BY_ID.get(spec.cargo)!;
   const units = spec.units ?? Math.min(8, c.units[1]);
-  // (At the slot a journey gives it in an empty bed, slotFrom.)
+  // (The load takes the slot a journey gives it in an empty bed, slotFrom.)
   const slot = slotFrom(L, c.id);
   const stop: Stop = { kind: spec.kind, site: { bx: 0, bz: 0, name: "Stage" } as any, job: 1, cargo: spec.cargo, units, slot };
   // The kerb a little out from the truck's side, the building's front KERB beyond it, the door

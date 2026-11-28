@@ -1080,7 +1080,7 @@ export class Crew {
       for (let i = 0; i < 8 && this.headInLoad(this.load); i++) { P.bend *= 0.7; P.headP = Math.min(P.headP, 0) * 0.5 - 0.06 * (i + 1); P.twist *= 0.7; d.apply(P); }
     }
     if (this.wellOn) {
-      // (Over a hot tub's wall: the feet and hands where wellMove puts them.)
+      // (Over a hot tub's wall, the feet and hands go where wellMove puts them.)
       for (const [i, side] of [[0, "L"], [1, "R"]] as const) {
         d.step(side, this.v3.copy(this.wellFeet[i]).applyMatrix4(truck.root.matrixWorld), P, 1, true);
         if (this.wellGrip[i] > 0.001) d.reach(side, this.v3.copy(this.wellHands[i]).applyMatrix4(truck.root.matrixWorld), P, Math.min(1, this.wellGrip[i]));
@@ -2007,8 +2007,8 @@ export class Crew {
     const ahead = bike ? -0.1 : pushGap(hh) + l / 2, side = bike ? 0.42 : 0, half = bike ? 0.67 : l / 2 - 0.05;
     const [cx, cz] = this.fromDriver(ahead, side), [fx, fz] = this.fromDriver(ahead + half, side), [bx, bz] = this.fromDriver(ahead - half, side);
     // (Never tipped back towards the driver: up a step, a kerb, it is hopped up level.)
-    // (Its wheels on the walk ramp while the driver is up in the bed: a long one taken out of a
-    // column at the side would otherwise be over the ramp's edge as it is turned down it.)
+    // (Its wheels keep to the walk ramp while the driver is up in the bed: a long one taken out of
+    // a column at the side would otherwise be over the ramp's edge as it is turned down it.)
     const onRamp = L.loader === "ramp" && this.drv[1] > L.floor / 2;
     const at = (x: number, z: number) => this.ground(L, x, onRamp && x < L.bedRear ? THREE.MathUtils.clamp(z, 0.02 - RAMP_HW, RAMP_HW - 0.02) : z);
     const yf = at(fx, fz), yb = at(bx, bz), pitch = Math.min(0, Math.atan2(yf - yb, 2 * half));
@@ -2583,7 +2583,7 @@ function keyed(k: Keys, t: number, out: number[]): number[] {
   for (let n = 1; n < a.length; n++) out[n - 1] = (2 * s3 - 3 * s2 + 1) * a[n] + (s3 - 2 * s2 + s) * h * slope(i, n) + (3 * s2 - 2 * s3) * b[n] + (s3 - s2) * h * slope(i + 1, n);
   return out;
 }
-// How far down the hips are on hands and knees.
+// The hips are this far down on hands and knees (m).
 const CRAWL_DROP = 0.45;
 // On hands and knees, k of the way down to it (1: crawling), the knees and hands taking turns
 // by `phase` (strides).

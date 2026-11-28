@@ -29,8 +29,9 @@ import type { Pose } from "../src/route.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 
 const proc = (globalThis as any).process;
-// (SET: how near a unit set down must be to where the bed shows it; STILL: how far a unit in the
-// bed may drift; STEP: how fast a unit held may go, m/s, faster than anyone carries anything.)
+// (SET is how near a unit set down must be to where the bed shows it, STILL is how far a unit in
+// the bed may drift, and STEP is how fast a unit held may go, m/s, faster than anyone carries
+// anything.)
 const DT = 0.05, SET = 0.06, STILL = 0.005, STEP = 6;
 type Case = { model: TruckModel; cargo: string; kind: "pickup" | "drop"; units: number };
 const args: string[] = proc.argv.slice(2), journeyArgs = args[0] === "journey";

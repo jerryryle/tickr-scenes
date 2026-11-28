@@ -1415,13 +1415,13 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
   }) : null;
   const stowFace = (teamAt && pickup) || stays ? FACE_BACK : FACE_FRONT;
   // (Under it, and where to climb over it from: its near side and far side.)
-  // (Its handle laid back out over the load's end, JACK_PARKED: a hot tub overhangs it.)
+  // (Its handle is laid back out over the load's end, JACK_PARKED, since a hot tub overhangs it.)
   const under: ToolRest | null = stays && jackAt ? { at: [jackAt[0][0] - JACK_LEAD, L.floor, jackAt[0][1]], stand: [jackAt[0][0], L.floor, jackAt[0][1]], yaw: Math.PI, tilt: JACK_PARKED } : null;
   const nearSide = (i: number): [number, number, number] => { const [u0, u1] = tripUnits(L, stop, i, slot0), ps = allUnits.slice(u0, u1); return [Math.min(...ps.map((p) => p[0])) - size[0] / 2 - 0.55, L.floor, jackAt![i][1]]; };
-  // (An open one, a hot tub: from its near side, nearSide, as long as it is.)
+  // (An open one, a hot tub, is climbed into from its near side, nearSide, and is as long as the load.)
   const climbOver = (a: [number, number, number], b: [number, number, number]) => {
     const w = CARGO_MODELS[stop.cargo]?.well, x0 = Math.min(a[0], b[0]) + 0.55, well = w ? { x0, x1: x0 + size[0], ...w } : null;
-    // (An open one: its walls climbed in WELL_OVER each, the rest walked at WELL_WALK, wellParts.)
+    // (An open one's walls take WELL_OVER each to climb, and the rest is walked at WELL_WALK, wellParts.)
     add({ kind: "walk", group: "load", len: well ? wellParts(a[0], b[0], well).way / WELL_WALK + 2 * WELL_OVER : dist3(a, b) / 0.5 + 1.2, a, b, linear: true, over: size[1] + (CARGO_MODELS[stop.cargo]?.palletized ? 0.14 : 0), forward: true,
       ...(well ? { well } : {}) });
   };
