@@ -431,7 +431,7 @@ export const ROAD_R66: RoadMap = {
     { kind: "fruit", s: 1551.28, side: 1, len: 80, variant: 0, way: 1 },
     { kind: "gas", s: 1889.21, side: 1, len: 110, variant: 1, way: 1 },
     { kind: "overpass", s: 2523.76, side: 1, len: 30, variant: 0, way: 1 },
-    { kind: "attraction", s: 2767.71, side: 1, len: 120, variant: 2, way: 1 },
+    { kind: "attraction", s: 2767.71, side: 1, len: 120, variant: 66, way: 1 },
     { kind: "billboards", s: 3119.06, side: -1, len: 320, variant: 3, way: 1 },
     { kind: "watertower", s: 3806.35, side: -1, len: 90, variant: 1, way: 1 },
     { kind: "welcome", s: 4650, side: 1, len: 40, variant: 0, text: "WELCOME TO METROPOLIS HEIGHTS", way: 1 },

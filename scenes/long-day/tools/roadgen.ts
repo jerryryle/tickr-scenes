@@ -150,7 +150,7 @@ export function draftRoad(r: WorldRoad, metres: number, A: RoadEnd, B: RoadEnd):
       const [a, b] = pieceSpan({ kind, s, side: 1, len, variant: 0 });
       if (own().some((p) => { const [c, d] = pieceSpan(p); return a < d + 120 && b + 120 > c; })) continue;
       if (kind === "weigh" && pieces.some((p) => p.kind === "truckstop" && Math.abs(p.s - s) < 800)) continue;
-      add({ kind, s, side: kind === "gas" || kind === "fruit" ? (h(60 + k) < 0.5 ? 1 : -1) : kind === "weigh" ? 1 : h(60 + k) < 0.5 ? 1 : -1, len, variant: Math.floor(h(70 + k) * 4) });
+      add({ kind, s, side: kind === "gas" || kind === "fruit" ? (h(60 + k) < 0.5 ? 1 : -1) : kind === "weigh" ? 1 : h(60 + k) < 0.5 ? 1 : -1, len, variant: kind === "attraction" ? Number(r.id.slice(1)) : Math.floor(h(70 + k) * 4) });   // (an attraction: the road's own, attractions.ts)
       break;
     }
     k++;

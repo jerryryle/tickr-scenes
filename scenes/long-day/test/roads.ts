@@ -1,7 +1,8 @@
 // The road maps (docs/long-day-cities.md, "Road maps"): every world road's map is well formed, and the
 // road driven from b to a is the same road as driven from a to b: placed so their gate b ends meet,
 // each point, ground height and land of one is the other's turned half round (to 2 cm: the
-// headings are held to a microradian).
+// headings are held to a microradian). Every road has one roadside attraction of its own
+// (attractions.ts), facing a to b.
 import { CountryRoad, roadMetres } from "../src/country.ts";
 import { STYLES } from "../src/styles.ts";
 import type { StyleId } from "../src/styles.ts";
@@ -12,6 +13,8 @@ import { roadMapOf } from "../src/roadmap.ts";
 import type { RoadItems } from "../src/roadmap.ts";
 import { CityPlan, gateEnd } from "../src/city.ts";
 import { freewayGate } from "../src/freeway.ts";
+import { ATTRACTIONS } from "../src/attractions.ts";
+import { ATTRACTION_SIGNS } from "../src/attsigns.ts";
 
 {
   const proc = (globalThis as any).process, errs: string[] = [];
@@ -20,6 +23,7 @@ import { freewayGate } from "../src/freeway.ts";
   const STRIDE: Record<keyof RoadItems, number> = { trees: 4, rocks: 2, ponds: 2, turbines: 2, pylons: 1, farms: 2, cows: 2, poles: 1, fences: 2 };
   let pts = 0;
   const plans = new Map<string, CityPlan>();
+  if (ATTRACTION_SIGNS.length !== ATTRACTIONS.length) err(`${ATTRACTIONS.length} attractions but ${ATTRACTION_SIGNS.length} signs`);
   for (const r of WORLD_ROADS) {
     const M = roadMapOf(r), A = CATALOGUE.find((F) => F.id === r.a.city)!, B = CATALOGUE.find((F) => F.id === r.b.city)!;
     if (M.id !== r.id) err(`${r.id}: its map is ${M.id}'s`);
@@ -32,6 +36,10 @@ import { freewayGate } from "../src/freeway.ts";
       if (p.s < 0 || p.s + p.len > M.length + 2000) err(`${r.id}: a ${p.kind} off the road at ${p.s}`);
       if (r.oneway && p.way !== 1) err(`${r.id}: a ${p.kind} faces b to a on a road driven only a to b`);
     }
+    const att = M.pieces.filter((p) => p.kind === "attraction");
+    if (att.length !== 1) err(`${r.id}: ${att.length} attractions, not one`);
+    else if (att[0].way !== 1) err(`${r.id}: its attraction faces b to a`);
+    else if (att[0].variant !== Number(r.id.slice(1)) || !ATTRACTIONS[att[0].variant]) err(`${r.id}: its attraction is ${att[0].variant}, not its own`);
     for (const way of r.oneway ? [1] : [1, -1]) for (const k of ["leave", "welcome"]) if (!M.pieces.some((p) => p.kind === k && p.way === way)) err(`${r.id}: no ${k} sign facing ${way > 0 ? "a to b" : "b to a"}`);
     for (const k of Object.keys(STRIDE) as (keyof RoadItems)[]) {
       const L = M.items[k], st = STRIDE[k];

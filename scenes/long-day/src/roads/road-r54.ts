@@ -443,7 +443,7 @@ export const ROAD_R54: RoadMap = {
     { kind: "welcome", s: 4870, side: 1, len: 40, variant: 0, text: "WELCOME TO GOLDEN HOLLOW", way: -1 },
     { kind: "leave", s: 240, side: 1, len: 40, variant: 0, text: "LEAVING GOLDEN HOLLOW", way: 1 },
     { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "BRICKPORT  3 MI", way: 1 },
-    { kind: "attraction", s: 1038.65, side: -1, len: 120, variant: 0, way: 1 },
+    { kind: "attraction", s: 1038.65, side: -1, len: 120, variant: 54, way: 1 },
     { kind: "billboards", s: 1516.29, side: -1, len: 320, variant: 2, way: 1 },
     { kind: "truckstop", s: 2161.07, side: 1, len: 260, variant: 0, way: 1 },
     { kind: "bridge", s: 2649.89, side: -1, len: 120, variant: 1, way: 1 },

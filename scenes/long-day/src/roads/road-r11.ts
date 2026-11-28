@@ -335,7 +335,7 @@ export const ROAD_R11: RoadMap = {
     { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "GRAY HAVEN  2 MI", way: 1 },
     { kind: "fruit", s: 905.21, side: -1, len: 80, variant: 1, way: 1 },
     { kind: "truckstop", s: 1336.85, side: 1, len: 260, variant: 0, way: 1 },
-    { kind: "attraction", s: 1754.43, side: 1, len: 120, variant: 1, way: 1 },
+    { kind: "attraction", s: 1754.43, side: 1, len: 120, variant: 11, way: 1 },
     { kind: "welcome", s: 2720, side: 1, len: 40, variant: 0, text: "WELCOME TO GRAY HAVEN", n: -12, way: 1 },
     { kind: "fwsign", s: 2860, side: 1, len: 6, variant: 0, n: 8.8, way: 1 },
     { kind: "fwsign", s: 3460, side: 1, len: 6, variant: 1, n: 19.7, way: 1 },

@@ -17,10 +17,12 @@ import type { TreeKind } from "./styles.ts";
 import { BARE, seasonGreens, seasonGround } from "./climate.ts";
 import type { Climate } from "./climate.ts";
 import { DC, waterTower } from "./decor.ts";
+import { ATTRACTIONS } from "./attractions.ts";
+import { ATTRACTION_SIGNS } from "./attsigns.ts";
 import { bareTree, shade } from "./city.ts";
 import type { CityMaterials, FleetBuilder, Rand, StallPose } from "./city.ts";
 import { AD_BATON, AD_BILLBOARD, AD_RYDER, PlateSet, signAtlas, SignAtlas } from "./signs.ts";
-import type { SignMesh, SignStyle } from "./signs.ts";
+import type { SignMesh, SignPaint, SignStyle } from "./signs.ts";
 import { BORE_H, BORE_HALF, COAST_N, CountryRoad, FERRY_LEN, LANE, MirrorView, PIECE_KINDS, TWO_WAY_SIGNS, CATTLE_X, ROAD_PAD, ONCOMING_SPEED, OVER_ABUT, OVER_DECK, OVER_HALF, pieceSigns, SEA_N, TRAIN_CAR, TRAIN_CARS, TRAIN_SPEED, tunnelTop,
   WEIGH_BACK, WEIGH_GREEN, FORECOURT, GAS_SIGN, GAS_SIGN_N, TS_SIGN_N, paveAt, piecePaving, WEIGH_LEN, WEIGH_LIGHT, WEIGH_N, WEIGH_OUT, WEIGH_SCALE, BOAT_L, BOAT_W, WATER_DROP } from "./country.ts";
 import type { FerryPlan } from "./country.ts";
@@ -807,6 +809,12 @@ export class CountryWorld {
     this.quads.push({ x: x + dx * 0.08, y, z: z + dz * 0.08, w, h: hgt, rotY: Math.atan2(dx, dz), ...uv });
   }
   private signAt(g: RoadSign, uv: ReturnType<SignAtlas["uv"]>) { this.sign(g.s, g.n, g.y, g.w, g.h, uv); }
+  private artSlot(paint: SignPaint) {
+    const k = signAtlas.allocArt(paint);
+    if (k < 0) return null;
+    this.slots.push(k);
+    return signAtlas.uv(k);
+  }
   private slot(text: string, style: SignStyle) {
     const k = signAtlas.alloc(text, style);
     if (k < 0) return null;
@@ -1491,49 +1499,21 @@ export class CountryWorld {
         break;
       }
       case "attraction": {
-        const n = side * 40, [x, z, h] = this.L(S + 50, n);
-        for (let a = S + 25; a <= S + 75; a += 3.2) this.rbox(g, a, side * 28.5, 0.015, 0.12, 0.02, 5, CW.white);   // its bays, along the far side
-        const face = h + (side > 0 ? Math.PI / 2 : -Math.PI / 2);   // facing the road
-        const fx = Math.cos(face), fz = -Math.sin(face);
-        const names = ["WORLD'S LARGEST COW", "DINO LAND", "WORLD'S LARGEST BALL OF TWINE", "GIANT DONUT"];
-        const v = p.variant;
-        if (v === 0) {   // a giant Holstein, side on to the road
-          const yaw = h;
-          const at = (a: number, y: number, b: number): [number, number, number] => [x + Math.cos(yaw) * a + Math.sin(yaw) * b, y, z - Math.sin(yaw) * a + Math.cos(yaw) * b];
-          s.box(...at(0, 6, 0), 11, 5, 4.5, 0xf4f4f0, yaw);
-          for (const [a, b, w] of [[-2.5, 2.27, 3], [2, 2.27, 2.4], [0.5, -2.27, 3.4]] as const) s.box(...at(a, 6.5, b), w, 2.4, 0.08, 0x1e1e1e, yaw);
-          s.box(...at(6.5, 7.5, 0), 3, 3, 3, 0xf4f4f0, yaw); s.box(...at(8.1, 6.81, 0), 0.4, 1.6, 2.2, 0xf2a8b0, yaw);   // (its foot off the cab's underside's plane)
-          for (const b of [-1.2, 1.2]) s.box(...at(6.4, 9.3, b), 0.4, 0.6, 0.4, 0xe8e0c8, yaw);
-          for (const a of [-4, 4]) for (const b of [-1.6, 1.6]) s.box(...at(a, 1.8, b), 1, 3.6, 1, 0xf4f4f0, yaw);
-          s.box(...at(0, 3.4, 0), 2, 0.9, 1.6, 0xf2a8b0, yaw);
-        } else if (v === 1) {   // a green dinosaur
-          const yaw = h, c = 0x4a9a4a;
-          const at = (a: number, y: number, b: number): [number, number, number] => [x + Math.cos(yaw) * a + Math.sin(yaw) * b, y, z - Math.sin(yaw) * a + Math.cos(yaw) * b];
-          s.ico(...at(0, 6, 0), 5, c, 0.7);
-          for (let k = 0; k < 6; k++) s.ico(...at(4 + k * 1.6, 7 + k * 1.7, 0), 1.6 - k * 0.12, c);
-          s.box(...at(14.5, 17.5, 0), 3.2, 1.8, 1.8, c, yaw);
-          for (let k = 0; k < 7; k++) s.ico(...at(-4.5 - k * 1.8, 5.5 - k * 0.6, 0), 2 - k * 0.24, c);
-          for (const a of [-2.5, 2.5]) for (const b of [-2, 2]) s.cyl(...at(a, 2, b), 0.9, 4, shade(c, 0.85), 6);
-          for (let k = 0; k < 5; k++) s.cone(...at(-2 + k * 2, 10 - Math.abs(k - 2) * 0.4, 0), 0.8, 1.6, 0xd8742a, 4);
-        } else if (v === 2) {   // a ball of twine on a plinth, under a little roof
-          s.box(x, 0.5, z, 10, 1, 10, 0xb8b0a0, h);
-          s.ico(x, 5.5, z, 4.6, 0xc8a46a, 1, 0.3); s.ico(x, 5.5, z, 4.5, 0xb89058, 1, 1.1);
-          for (const [dx, dz] of [[-4.5, -4.5], [4.5, -4.5], [4.5, 4.5], [-4.5, 4.5]]) s.box(x + dx, 6, z + dz, 0.4, 10, 0.4, 0xf2ede0, h);
-          s.prism(x, 11.5, z, 11, 2.4, 11, 0xa83a2a, h);
-        } else {   // a giant donut on a post
-          s.cyl(x, 4, z, 0.4, 8, 0x8d9296, 6);
-          for (let k = 0; k < 16; k++) {
-            const a = k / 16 * Math.PI * 2, ox = Math.cos(a) * 3.2, oy = Math.sin(a) * 3.2;
-            const px = x + (-fz) * ox, pz = z + fx * ox;   // the ring's plane faces the road
-            s.ico(px, 12 + oy, pz, 1.5, 0xd9a05a, 1, a);
-            s.ico(px + fx * 0.5, 12 + oy, pz + fz * 0.5, 1.2, 0xf27aa8, 1, a);
-          }
-        }
-        const uv = this.slot(names[v], { bg: "#f5c542", fg: "#5a1a0a", logo: false });
-        const ns = side * 15;
-        for (const k of [-2.8, 2.8]) this.rbox(s, S + 0.17, ns + k, 1.8, 0.16, 3.6, 0.16, CW.wood);   // behind the board
-        this.rbox(s, S + 0.05, ns, 3.2, 0.06, 1.2, 7, 0xf5c542);
-        if (uv) this.signAt(pieceSigns(p)[0], uv);
+        // The road's own attraction draws in its own frame (attractions.ts) facing the road, and its
+        // bays line the car park's far side.
+        const [x, z, h] = this.L(S + 50, side * 40);
+        for (let a = S + 25; a <= S + 75; a += 3.2) this.rbox(g, a, side * 28.5, 0.015, 0.12, 0.02, 5, CW.white);
+        const A = ATTRACTIONS[p.variant] ?? ATTRACTIONS[0], m0 = s.mark();
+        A.draw(s);
+        s.transformFrom(m0, { ox: x, oz: z, rot: side > 0 ? h : h + Math.PI });
+        // Its sign: its own painting (attsigns.ts) in a frame, or its name alone when the atlas has
+        // no art slot free.
+        const g0 = pieceSigns(p)[0], ns = side * 15, top = g0.y + g0.h / 2 + 0.1;
+        for (const k of [-2.8, 2.8]) this.rbox(s, S + 0.17, ns + k, top / 2, 0.16, top, 0.16, CW.wood);   // behind the board
+        this.rbox(s, S + 0.05, ns, g0.y, 0.06, g0.h + 0.2, g0.w + 0.2, 0x3a2a1c);
+        const art = this.artSlot(ATTRACTION_SIGNS[p.variant] ?? ATTRACTION_SIGNS[0]);
+        if (art) this.signAt(g0, art);
+        else { const uv = this.slot(A.name, { bg: "#f5c542", fg: "#5a1a0a", logo: false }); if (uv) this.sign(g0.s, g0.n, g0.y, g0.w, 0.85, uv); }
         break;
       }
       case "weigh": {

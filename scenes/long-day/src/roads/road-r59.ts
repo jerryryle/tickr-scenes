@@ -278,7 +278,7 @@ export const ROAD_R59: RoadMap = {
     { kind: "leave", s: 240, side: 1, len: 40, variant: 0, text: "LEAVING EMPIRE POINT", way: 1 },
     { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "SEACLIFF  1 MI", way: 1 },
     { kind: "weigh", s: 913.39, side: 1, len: 200, variant: 2, way: 1 },
-    { kind: "attraction", s: 1296.39, side: 1, len: 120, variant: 2, way: 1 },
+    { kind: "attraction", s: 1296.39, side: 1, len: 120, variant: 59, way: 1 },
     { kind: "billboards", s: 1645, side: 1, len: 320, variant: 3, way: 1 },
     { kind: "welcome", s: 2820, side: 1, len: 40, variant: 0, text: "WELCOME TO SEACLIFF", way: 1 },
   ],

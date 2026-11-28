@@ -389,7 +389,7 @@ export const ROAD_R81: RoadMap = {
     { kind: "bridge", s: 1096.87, side: 1, len: 120, variant: 0, way: 1 },
     { kind: "truckstop", s: 1605.61, side: 1, len: 260, variant: 0, way: 1 },
     { kind: "gas", s: 2141.15, side: -1, len: 110, variant: 1, way: 1 },
-    { kind: "attraction", s: 2612.2, side: -1, len: 120, variant: 0, way: 1 },
+    { kind: "attraction", s: 2612.2, side: -1, len: 120, variant: 81, way: 1 },
     { kind: "billboards", s: 2966.17, side: -1, len: 320, variant: 0, way: 1 },
     { kind: "welcome", s: 4440, side: 1, len: 40, variant: 0, text: "WELCOME TO EMPIRE POINT", way: 1 },
   ],

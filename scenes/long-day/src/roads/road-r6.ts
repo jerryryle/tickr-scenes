@@ -317,7 +317,7 @@ export const ROAD_R6: RoadMap = {
   pieces: [
     { kind: "leave", s: 240, side: 1, len: 40, variant: 0, text: "LEAVING SEACLIFF", way: 1 },
     { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "SAGUARO SPRINGS  2 MI", way: 1 },
-    { kind: "attraction", s: 962.93, side: -1, len: 120, variant: 1, way: 1 },
+    { kind: "attraction", s: 962.93, side: -1, len: 120, variant: 6, way: 1 },
     { kind: "truckstop", s: 1468.55, side: 1, len: 260, variant: 0, way: 1 },
     { kind: "welcome", s: 2520, side: 1, len: 40, variant: 0, text: "WELCOME TO SAGUARO SPRINGS", n: -12, way: 1 },
     { kind: "fwsign", s: 2660, side: 1, len: 6, variant: 0, n: 8.8, way: 1 },

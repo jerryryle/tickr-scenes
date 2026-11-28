@@ -348,7 +348,7 @@ export const ROAD_R16: RoadMap = {
     { kind: "truckstop", s: 1319.28, side: 1, len: 260, variant: 0, way: 1 },
     { kind: "cattle", s: 2030.65, side: -1, len: 80, variant: 8, text: "CATTLE XING", way: 1 },
     { kind: "rail", s: 2482, side: 1, len: 80, variant: 0, way: 1 },
-    { kind: "attraction", s: 2838.67, side: 1, len: 120, variant: 2, way: 1 },
+    { kind: "attraction", s: 2838.67, side: 1, len: 120, variant: 16, way: 1 },
     { kind: "welcome", s: 3900, side: 1, len: 40, variant: 0, text: "WELCOME TO ELM GROVE", way: 1 },
   ],
   items: {

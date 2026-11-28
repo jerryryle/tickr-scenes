@@ -1,8 +1,10 @@
 // Signs, billboards and the marquee.
 // Facility name signs and billboard ads share one atlas texture (1024 wide): the top holds 256
 // name slots of 256x32 that chunks take when built and give back when disposed (cached chunks
-// keep theirs); below them, up to 24 billboard ads of 256x96, drawn once. So a chunk's signs and billboards are a
-// single quad mesh with a single material. Everything is drawn lazily (bake(), called from
+// keep theirs); below them, up to 24 billboard ads of 256x96, drawn once; and below those, eight art
+// slots of the same size for the paintings roadside attractions bring (attsigns.ts), taken and given
+// back like the name slots. So a chunk's signs and billboards are a single quad mesh with a single
+// material. Everything is drawn lazily (bake(), called from
 // render) because canvases only exist once the first frame has captured the canvas class; a
 // chunk's sign mesh stays hidden until what it shows has been drawn.
 // The marquee is a separate strip texture that scrolls (theatres, the concert hall, Baton Tower).
@@ -17,7 +19,9 @@ import type { FacilityDef } from "./facilities.ts";
 
 const SIGN_W = 256, SIGN_H = 32, SIGN_COLS = 4, SIGN_ROWS = 64;   // 256 name slots: room for the chunks ChunkStreamer keeps cached
 export const AD_W = 256, AD_H = 96, AD_COLS = 4, AD_ROWS = 7, AD_Y0 = SIGN_ROWS * SIGN_H;
-const ATLAS_W = 1024, ATLAS_H = AD_Y0 + AD_ROWS * AD_H;
+// The art slots (described in the header) lie below the ads.
+const ART_COLS = 4, ART_ROWS = 2, ART_Y0 = AD_Y0 + AD_ROWS * AD_H, ART_BASE = SIGN_COLS * SIGN_ROWS;
+const ATLAS_W = 1024, ATLAS_H = ART_Y0 + ART_ROWS * AD_H;
 
 // An atlas material's texture coordinates, interpolated at the centroid of the samples a pixel
 // covers. With multisampling, a pixel on a quad's edge is shaded at its centre even when that lies
@@ -85,7 +89,9 @@ class SlotUploads {
 }
 
 export interface SignStyle { bg: string; fg: string; logo: boolean; baton?: boolean; gilt?: boolean; story?: boolean }   // (gilt: the Victorian city's, gilt serif capitals inside a gilt line; story: the storybook's hand-lettering, storyLetters)
-interface SignJob { slot: number; text: string; style: SignStyle; baked: boolean }
+interface SignJob { slot: number; text: string; style: SignStyle; baked: boolean; paint?: SignPaint }
+// A painting for an art slot: it draws into a 256x96 panel at the origin.
+export type SignPaint = (g: CanvasRenderingContext2D) => void;
 export interface SignMesh { mesh: THREE.Mesh; slots: number[]; ads: boolean }
 
 export class SignAtlas {
@@ -96,12 +102,23 @@ export class SignAtlas {
   private canvas: { canvas: any; g: CanvasRenderingContext2D } | null = null;
   private texture: THREE.Texture | null = null;
   private free: number[] = [];
+  private artFree: number[] = [];
   private jobs = new Map<number, SignJob>();
   private meshes = new Set<SignMesh>();
   private adsBaked = false;
   private uploads = new SlotUploads(SIGN_W, SIGN_H);
-  constructor() { for (let i = SIGN_COLS * SIGN_ROWS - 1; i >= 0; i--) this.free.push(i); }
+  constructor() {
+    for (let i = SIGN_COLS * SIGN_ROWS - 1; i >= 0; i--) this.free.push(i);
+    for (let i = ART_COLS * ART_ROWS - 1; i >= 0; i--) this.artFree.push(ART_BASE + i);
+  }
 
+  // Reserve an art slot for a painting; -1 when they are all taken.
+  allocArt(paint: SignPaint): number {
+    const slot = this.artFree.pop();
+    if (slot === undefined) return -1;
+    this.jobs.set(slot, { slot, text: "", style: { bg: "#000", fg: "#fff", logo: false }, baked: false, paint });
+    return slot;
+  }
   // Reserve a name slot for `text`; -1 when the atlas is full (the chunk simply has no sign).
   alloc(text: string, style: SignStyle): number {
     const slot = this.free.pop();
@@ -112,7 +129,7 @@ export class SignAtlas {
   get freeSlots() { return this.free.length; }
   release(slot: number) {
     if (!this.jobs.delete(slot)) return;
-    this.free.push(slot);
+    (slot >= ART_BASE ? this.artFree : this.free).push(slot);
   }
   // A chunk's sign mesh, shown once its slots and the ads (if it uses them) are drawn.
   attach(mesh: THREE.Mesh, slots: number[], ads: boolean): SignMesh {
@@ -127,6 +144,7 @@ export class SignAtlas {
 
   // UV rectangles (half a texel inset so filtering never reaches a neighbour).
   uv(slot: number) {
+    if (slot >= ART_BASE) { const a = slot - ART_BASE; return this.rect((a % ART_COLS) * AD_W, ART_Y0 + Math.floor(a / ART_COLS) * AD_H, AD_W, AD_H); }
     const col = slot % SIGN_COLS, row = Math.floor(slot / SIGN_COLS);
     return this.rect(col * SIGN_W, row * SIGN_H, SIGN_W, SIGN_H);
   }
@@ -147,8 +165,15 @@ export class SignAtlas {
     for (const j of this.jobs.values()) {
       if (j.baked) continue;
       if (n++ >= max) break;
-      this.draw(j);
-      this.uploads.drew((j.slot % SIGN_COLS) * SIGN_W, Math.floor(j.slot / SIGN_COLS) * SIGN_H);
+      if (j.paint) {
+        // (It is sent as the three name-slot strips it covers.)
+        const a = j.slot - ART_BASE, x = (a % ART_COLS) * AD_W, y = ART_Y0 + Math.floor(a / ART_COLS) * AD_H, g = this.canvas!.g;
+        g.save(); g.beginPath(); g.rect(x, y, AD_W, AD_H); g.clip(); g.translate(x, y); j.paint(g); g.restore();
+        for (let k = 0; k < AD_H; k += SIGN_H) for (let c = 0; c < AD_W; c += SIGN_W) this.uploads.drew(x + c, y + k);
+      } else {
+        this.draw(j);
+        this.uploads.drew((j.slot % SIGN_COLS) * SIGN_W, Math.floor(j.slot / SIGN_COLS) * SIGN_H);
+      }
       j.baked = true; dirty = true;
     }
     if (dirty) {

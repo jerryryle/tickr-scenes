@@ -448,7 +448,7 @@ export const ROAD_R67: RoadMap = {
     { kind: "weigh", s: 2948.84, side: 1, len: 200, variant: 2, way: 1 },
     { kind: "watertower", s: 3371.53, side: -1, len: 90, variant: 0, way: 1 },
     { kind: "fruit", s: 3654.63, side: -1, len: 80, variant: 0, way: 1 },
-    { kind: "attraction", s: 3905.54, side: 1, len: 120, variant: 1, way: 1 },
+    { kind: "attraction", s: 3905.54, side: 1, len: 120, variant: 67, way: 1 },
     { kind: "welcome", s: 4830, side: 1, len: 40, variant: 0, text: "WELCOME TO FERRYPORT", way: 1 },
   ],
   items: {

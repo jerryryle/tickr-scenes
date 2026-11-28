@@ -377,7 +377,7 @@ export const ROAD_R61: RoadMap = {
     { kind: "bridge", s: 1894.65, side: 1, len: 120, variant: 3, way: 1 },
     { kind: "fruit", s: 2159.26, side: 1, len: 80, variant: 0, way: 1 },
     { kind: "rail", s: 2536.4, side: 1, len: 80, variant: 0, way: 1 },
-    { kind: "attraction", s: 2797.02, side: -1, len: 120, variant: 1, way: 1 },
+    { kind: "attraction", s: 2797.02, side: -1, len: 120, variant: 61, way: 1 },
     { kind: "watertower", s: 3049.47, side: -1, len: 90, variant: 2, way: 1 },
     { kind: "welcome", s: 3980, side: 1, len: 40, variant: 0, text: "WELCOME TO WILLOW CREEK", way: 1 },
   ],

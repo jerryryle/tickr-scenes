@@ -510,7 +510,7 @@ export const ROAD_R24: RoadMap = {
     { kind: "weigh", s: 2234.66, side: 1, len: 200, variant: 2, way: 1 },
     { kind: "gas", s: 2905.51, side: -1, len: 110, variant: 1, way: 1 },
     { kind: "bridge", s: 3364.68, side: 1, len: 120, variant: 3, way: 1 },
-    { kind: "attraction", s: 3742.28, side: -1, len: 120, variant: 2, way: 1 },
+    { kind: "attraction", s: 3742.28, side: -1, len: 120, variant: 24, way: 1 },
     { kind: "watertower", s: 4255.93, side: -1, len: 90, variant: 1, way: 1 },
     { kind: "fruit", s: 4597.65, side: -1, len: 80, variant: 0, way: 1 },
     { kind: "welcome", s: 5640, side: 1, len: 40, variant: 0, text: "WELCOME TO FOGCREST", way: 1 },

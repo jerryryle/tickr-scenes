@@ -506,7 +506,7 @@ export const ROAD_R69: RoadMap = {
     { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "DRY GULCH  3 MI", way: 1 },
     { kind: "construction", s: 1023.3, side: 1, len: 360, variant: 0, way: 1 },
     { kind: "watertower", s: 1730.54, side: 1, len: 90, variant: 1, way: 1 },
-    { kind: "attraction", s: 2003.83, side: 1, len: 120, variant: 1, way: 1 },
+    { kind: "attraction", s: 2003.83, side: 1, len: 120, variant: 69, way: 1 },
     { kind: "gas", s: 2344.37, side: 1, len: 110, variant: 3, way: 1 },
     { kind: "fruit", s: 2750.15, side: 1, len: 80, variant: 1, way: 1 },
     { kind: "billboards", s: 2993.92, side: -1, len: 320, variant: 3, way: 1 },

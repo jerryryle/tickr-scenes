@@ -459,7 +459,7 @@ export const ROAD_R56: RoadMap = {
     { kind: "bridge", s: 1636.39, side: -1, len: 120, variant: 1, way: 1 },
     { kind: "watertower", s: 2128.71, side: 1, len: 90, variant: 3, way: 1 },
     { kind: "weigh", s: 2556.06, side: 1, len: 200, variant: 2, way: 1 },
-    { kind: "attraction", s: 2933.36, side: 1, len: 120, variant: 2, way: 1 },
+    { kind: "attraction", s: 2933.36, side: 1, len: 120, variant: 56, way: 1 },
     { kind: "rail", s: 3447.6, side: 1, len: 80, variant: 0, way: 1 },
     { kind: "billboards", s: 3779.73, side: -1, len: 320, variant: 1, way: 1 },
     { kind: "fruit", s: 4253.27, side: -1, len: 80, variant: 2, way: 1 },

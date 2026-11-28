@@ -270,7 +270,7 @@ export const ROAD_R40: RoadMap = {
     { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "MIDTOWN  2 MI", way: 1 },
     { kind: "truckstop", s: 900, side: 1, len: 260, variant: 0, way: 1 },
     { kind: "billboards", s: 1497.69, side: -1, len: 320, variant: 2, way: 1 },
-    { kind: "attraction", s: 1950.91, side: -1, len: 120, variant: 0, way: 1 },
+    { kind: "attraction", s: 1950.91, side: -1, len: 120, variant: 40, way: 1 },
     { kind: "welcome", s: 2890, side: 1, len: 40, variant: 0, text: "WELCOME TO MIDTOWN", way: 1 },
   ],
   items: {

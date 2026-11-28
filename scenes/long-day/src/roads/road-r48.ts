@@ -376,7 +376,7 @@ export const ROAD_R48: RoadMap = {
     { kind: "billboards", s: 1765.61, side: -1, len: 320, variant: 3, way: 1 },
     { kind: "rail", s: 2529.6, side: 1, len: 80, variant: 0, way: 1 },
     { kind: "fruit", s: 2754.39, side: -1, len: 80, variant: 0, way: 1 },
-    { kind: "attraction", s: 2985.23, side: 1, len: 120, variant: 3, way: 1 },
+    { kind: "attraction", s: 2985.23, side: 1, len: 120, variant: 48, way: 1 },
     { kind: "welcome", s: 3970, side: 1, len: 40, variant: 0, text: "WELCOME TO PUGET POINT", way: 1 },
   ],
   items: {

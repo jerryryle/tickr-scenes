@@ -317,7 +317,7 @@ export const ROAD_R47: RoadMap = {
     { kind: "fruit", s: 995.45, side: 1, len: 80, variant: 3, way: 1 },
     { kind: "billboards", s: 1285.75, side: 1, len: 320, variant: 1, way: 1 },
     { kind: "bridge", s: 1820.79, side: 1, len: 120, variant: 3, way: 1 },
-    { kind: "attraction", s: 2117.73, side: 1, len: 120, variant: 2, way: 1 },
+    { kind: "attraction", s: 2117.73, side: 1, len: 120, variant: 47, way: 1 },
     { kind: "welcome", s: 3090, side: 1, len: 40, variant: 0, text: "WELCOME TO GRAY HAVEN", way: 1 },
   ],
   items: {

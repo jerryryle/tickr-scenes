@@ -452,7 +452,7 @@ export const ROAD_R15: RoadMap = {
     { kind: "bridge", s: 2582.07, side: 1, len: 120, variant: 1, way: 1 },
     { kind: "watertower", s: 2863.92, side: 1, len: 90, variant: 2, way: 1 },
     { kind: "fruit", s: 3245, side: -1, len: 80, variant: 1, way: 1 },
-    { kind: "attraction", s: 3743.48, side: -1, len: 120, variant: 3, way: 1 },
+    { kind: "attraction", s: 3743.48, side: -1, len: 120, variant: 15, way: 1 },
     { kind: "cattle", s: 4346.52, side: -1, len: 80, variant: 10, text: "CATTLE XING", way: 1 },
     { kind: "welcome", s: 5210, side: 1, len: 40, variant: 0, text: "WELCOME TO BRICKPORT", way: 1 },
   ],

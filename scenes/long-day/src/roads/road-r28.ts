@@ -333,7 +333,7 @@ export const ROAD_R28: RoadMap = {
     { kind: "truckstop", s: 1131.5, side: 1, len: 260, variant: 0, way: 1 },
     { kind: "watertower", s: 1689.49, side: -1, len: 90, variant: 1, way: 1 },
     { kind: "billboards", s: 2076.38, side: 1, len: 320, variant: 3, way: 1 },
-    { kind: "attraction", s: 2558.25, side: 1, len: 120, variant: 3, way: 1 },
+    { kind: "attraction", s: 2558.25, side: 1, len: 120, variant: 28, way: 1 },
     { kind: "welcome", s: 3470, side: 1, len: 40, variant: 0, text: "WELCOME TO MIDTOWN", way: 1 },
   ],
   items: {

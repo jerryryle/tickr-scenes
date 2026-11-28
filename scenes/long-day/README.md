@@ -25,6 +25,15 @@ from the generator's rules (`tools/roadgen.ts`):
 ```bash
 make draftroads SCENE=long-day                # a map for every road that has none (ARGS="r12" drafts r12 again)
 ```
+
+Every road has a roadside attraction of its own (`src/attractions.ts`) with a painted sign for it
+(`src/attsigns.ts`), as docs/long-day-cities.md, "Road maps", describes. `tools/attractions.ts` is
+a test scene that shows each road's attraction in turn. With `DEFINE="TOOL_CAM=2"` it frames the
+attraction's sign as a driver reads it, and with `TOOL_CAM=3` it shows the sign's painting alone:
+
+```bash
+make tool SCENE=long-day TOOL=attractions SECS=89   # one road a second, from its car park
+```
  Each city of a journey is a visit:
 its city, its way in, and seeds for its jobs, its dressing (traffic, pedestrians, parked cars and
 boats), its vignettes and its drive out. A test may build any visit (`Journey`'s `visits`

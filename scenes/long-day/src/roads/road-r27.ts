@@ -475,7 +475,7 @@ export const ROAD_R27: RoadMap = {
     { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "EMPIRE POINT  3 MI", way: 1 },
     { kind: "fruit", s: 1203.93, side: 1, len: 80, variant: 2, way: 1 },
     { kind: "gas", s: 1706.34, side: -1, len: 110, variant: 1, way: 1 },
-    { kind: "attraction", s: 2080.96, side: 1, len: 120, variant: 0, way: 1 },
+    { kind: "attraction", s: 2080.96, side: 1, len: 120, variant: 27, way: 1 },
     { kind: "billboards", s: 2425.08, side: -1, len: 320, variant: 0, way: 1 },
     { kind: "watertower", s: 3105.62, side: -1, len: 90, variant: 0, way: 1 },
     { kind: "bridge", s: 3443.09, side: 1, len: 120, variant: 0, way: 1 },

@@ -389,7 +389,7 @@ export const ROAD_R42: RoadMap = {
     { kind: "leave", s: 240, side: 1, len: 40, variant: 0, text: "LEAVING FOGCREST", way: 1 },
     { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "ELM GROVE  2 MI", way: 1 },
     { kind: "gas", s: 1041.37, side: -1, len: 110, variant: 1, way: 1 },
-    { kind: "attraction", s: 1370.77, side: 1, len: 120, variant: 3, way: 1 },
+    { kind: "attraction", s: 1370.77, side: 1, len: 120, variant: 42, way: 1 },
     { kind: "truckstop", s: 1908.63, side: 1, len: 260, variant: 0, way: 1 },
     { kind: "bridge", s: 2379.39, side: 1, len: 120, variant: 3, way: 1 },
     { kind: "rail", s: 2672.4, side: 1, len: 80, variant: 0, way: 1 },
