@@ -387,7 +387,7 @@ export const ROAD_R38: RoadMap = {
     { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "STEELTON  2 MI", way: 1 },
     { kind: "construction", s: 840, side: 1, len: 360, variant: 0, way: 1 },
     { kind: "fruit", s: 1364.47, side: -1, len: 80, variant: 2, way: 1 },
-    { kind: "attraction", s: 1585.81, side: -1, len: 120, variant: 2, way: 1 },
+    { kind: "attraction", s: 1585.81, side: -1, len: 120, variant: 38, way: 1 },
     { kind: "billboards", s: 1833.93, side: -1, len: 320, variant: 0, way: 1 },
     { kind: "overpass", s: 2414.82, side: 1, len: 30, variant: 0, way: 1 },
     { kind: "rail", s: 2835.6, side: 1, len: 80, variant: 0, way: 1 },

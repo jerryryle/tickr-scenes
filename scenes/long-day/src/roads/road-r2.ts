@@ -415,7 +415,7 @@ export const ROAD_R2: RoadMap = {
     { kind: "construction", s: 840, side: 1, len: 360, variant: 0, way: 1 },
     { kind: "weigh", s: 1505.28, side: 1, len: 200, variant: 2, way: 1 },
     { kind: "watertower", s: 1955.05, side: 1, len: 90, variant: 3, way: 1 },
-    { kind: "attraction", s: 2296.31, side: -1, len: 120, variant: 0, way: 1 },
+    { kind: "attraction", s: 2296.31, side: -1, len: 120, variant: 2, way: 1 },
     { kind: "fruit", s: 2617.45, side: 1, len: 80, variant: 0, way: 1 },
     { kind: "billboards", s: 2882.72, side: -1, len: 320, variant: 3, way: 1 },
     { kind: "welcome", s: 3980, side: 1, len: 40, variant: 0, text: "WELCOME TO GRAND CENTRAL", n: -12, way: 1 },

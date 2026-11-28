@@ -39,7 +39,8 @@ export interface RoadPiece { kind: PieceKind; s: number; side: 1 | -1; len: numb
 // y, its width and height, all facing the oncoming truck. countryworld.ts builds them from this,
 // and the camera director uses it to film them so they can be read. (Billboards: one entry per
 // board, in order.)
-export interface RoadSign { s: number; n: number; y: number; w: number; h: number; billboard?: boolean }
+// `read` is the height (m) the director judges its lettering by, when that is not its whole height.
+export interface RoadSign { s: number; n: number; y: number; w: number; h: number; billboard?: boolean; read?: number }
 export function pieceSigns(p: RoadPiece): RoadSign[] {
   const S = p.s, side = p.side;
   switch (p.kind) {
@@ -48,7 +49,7 @@ export function pieceSigns(p: RoadPiece): RoadSign[] {
     case "billboards": return [0, 1, 2].map((k) => ({ s: S + 30 + k * 110 - 0.05, n: (k % 2 ? -1 : 1) * 22, y: 9.0, w: 14.6, h: 5.0, billboard: true }));
     case "truckstop": return [{ s: S - 60, n: TS_SIGN_N, y: 14.2, w: 9.0, h: 1.1 }];
     case "construction": return [{ s: S, n: 9, y: 2.6, w: 5.2, h: 0.7 }];
-    case "attraction": return [{ s: S, n: side * 15, y: 3.2, w: 6.8, h: 0.85 }];
+    case "attraction": return [{ s: S, n: side * 15, y: 3.9, w: 6.8, h: 2.55, read: 0.85 }];   // (It shows a 256x96 painting, attsigns.ts, whose lines of lettering are each about a name sign's height.)
     case "weigh": return [{ s: S - 80, n: 10, y: 4.0, w: 8.4, h: 1.05 }];
     case "ferry": return [{ s: S - 150, n: 10, y: 4.0, w: 8.4, h: 1.05 }];
     case "cattle": return [{ s: S - 150, n: 9, y: 2.9, w: 4.4, h: 0.62 }];
@@ -258,7 +259,8 @@ function arriveS(u: number) {
 }
 function arriveV(u: number) { return V_GATE + (V_JOIN - V_GATE) * (1 - smooth(THREE.MathUtils.clamp(u / ARRIVE_DUR, 0, 1))); }
 
-// Hills: how hilly each land is (0 flat to 1), and the steepest grade the road takes.
+// Hills: HILLS gives how hilly each land is (0 flat to 1), and MAX_GRADE is the steepest grade the
+// drafter gives a road. Levelling the attraction sites placed by hand took r14, r25 and r44 to 6.5%.
 export const HILLS: Record<BiomeId, number> = { coastal: 0.9, forest: 1, desert: 0.7, farmland: 0.55, prairie: 0.35, wetlands: 0, storybook: 1 };
 export const MAX_GRADE = 0.055;
 export const HILL_FLAT = 35, HILL_EASE = 90;   // set pieces sit on the level: this far either side, then eased over this

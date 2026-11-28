@@ -846,7 +846,7 @@ export class Director {
     const pt = (s: number, n: number, y: number, road = false) => { r.point(s, n, this.pose); return new THREE.Vector3(this.pose.x, y + (road ? r.truckY(s) : r.baseAt(s)), this.pose.z); };
     const lane = r.laneAt(g.s), side = g.n === 0 ? Math.sign(lane) || 1 : Math.sign(g.n);
     const sign = [-1, 1].flatMap((k) => [-1, 1].map((m) => pt(g.s, g.n + k * g.w / 2, g.y + m * g.h / 2)));
-    const at = pt(g.s, g.n, g.y), h = g.h * (g.billboard ? 0.3 : 1);
+    const at = pt(g.s, g.n, g.y), h = g.read ?? g.h * (g.billboard ? 0.3 : 1);
     const past = g.s + 6, ln2 = r.laneAt(past);
     const road = [pt(g.s, lane, 0.2, true), pt(g.s, lane, 3.9, true), pt(past, ln2, 0.2, true), pt(past, ln2, 3.9, true)];
     const extra = p.kind === "attraction" ? [pt(p.s + 50, p.side * 40, 0.5), pt(p.s + 50, p.side * 40, 15)] : [];

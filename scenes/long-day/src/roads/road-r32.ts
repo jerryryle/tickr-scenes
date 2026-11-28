@@ -421,7 +421,7 @@ export const ROAD_R32: RoadMap = {
     { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "PLEASANTVILLE  3 MI", way: 1 },
     { kind: "construction", s: 840, side: 1, len: 360, variant: 0, way: 1 },
     { kind: "truckstop", s: 1428.15, side: 1, len: 260, variant: 0, way: 1 },
-    { kind: "attraction", s: 1975.49, side: 1, len: 120, variant: 0, way: 1 },
+    { kind: "attraction", s: 1975.49, side: 1, len: 120, variant: 32, way: 1 },
     { kind: "bridge", s: 2456.17, side: -1, len: 120, variant: 1, way: 1 },
     { kind: "watertower", s: 2712.29, side: -1, len: 90, variant: 2, way: 1 },
     { kind: "fruit", s: 3332.29, side: -1, len: 80, variant: 0, way: 1 },

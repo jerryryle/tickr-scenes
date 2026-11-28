@@ -341,6 +341,12 @@ driver from a to b, -1 for one from b to a.
    and a work zone stop or slow the truck from either side, and their warning signs and a row of
    billboards stand at both ends of the piece, facing each way.
 
+Every road has one roadside attraction, and no two roads share one. The attraction piece's
+`variant` picks it from the list in `src/attractions.ts`, which runs in road order, so road rN's
+attraction is entry N. `test/roads.ts` checks that each road has exactly one attraction and that
+it is the road's own entry. Each attraction's sign is a painting of its own, the entry of the
+same number in `src/attsigns.ts`, and the test checks that the two lists are the same length.
+
 A road's coast is on one side for its whole length. It is on the right looking from a to b when a
 is on the sea and the road meets it at a's way in (`g0`), where a's shore bends in to meet it,
 unless b's does the same; otherwise it is on the left.

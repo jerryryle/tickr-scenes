@@ -418,7 +418,7 @@ export const ROAD_R22: RoadMap = {
     { kind: "watertower", s: 1620.46, side: -1, len: 90, variant: 2, way: 1 },
     { kind: "truckstop", s: 2221.58, side: 1, len: 260, variant: 0, way: 1 },
     { kind: "gas", s: 2735.98, side: 1, len: 110, variant: 3, way: 1 },
-    { kind: "attraction", s: 3097.64, side: 1, len: 120, variant: 2, way: 1 },
+    { kind: "attraction", s: 3097.64, side: 1, len: 120, variant: 22, way: 1 },
     { kind: "billboards", s: 3474.06, side: -1, len: 320, variant: 2, way: 1 },
     { kind: "welcome", s: 4790, side: 1, len: 40, variant: 0, text: "WELCOME TO ELM GROVE", way: 1 },
   ],

@@ -461,7 +461,7 @@ export const ROAD_R74: RoadMap = {
     { kind: "cattle", s: 2766.83, side: -1, len: 80, variant: 8, text: "CATTLE XING", way: 1 },
     { kind: "rail", s: 3236.8, side: 1, len: 80, variant: 0, way: 1 },
     { kind: "billboards", s: 3523.76, side: 1, len: 320, variant: 1, way: 1 },
-    { kind: "attraction", s: 4095.31, side: -1, len: 120, variant: 1, way: 1 },
+    { kind: "attraction", s: 4095.31, side: -1, len: 120, variant: 74, way: 1 },
     { kind: "welcome", s: 5010, side: 1, len: 40, variant: 0, text: "WELCOME TO MAPLE FALLS", way: 1 },
   ],
   items: {

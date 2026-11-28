@@ -498,7 +498,7 @@ export const ROAD_R49: RoadMap = {
     { kind: "welcome", s: 5230, side: 1, len: 40, variant: 1, text: "WELCOME TO HIGGLE-ON-THE-WOBBLE", way: -1 },
     { kind: "leave", s: 240, side: 1, len: 40, variant: 1, text: "LEAVING HIGGLE-ON-THE-WOBBLE", way: 1 },
     { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "SEACLIFF  3 MI", way: 1 },
-    { kind: "attraction", s: 1114.79, side: -1, len: 120, variant: 1, way: 1 },
+    { kind: "attraction", s: 1114.79, side: -1, len: 120, variant: 49, way: 1 },
     { kind: "truckstop", s: 1624.56, side: 1, len: 260, variant: 0, way: 1 },
     { kind: "billboards", s: 2160.76, side: 1, len: 320, variant: 1, way: 1 },
     { kind: "weigh", s: 2711.57, side: 1, len: 200, variant: 2, way: 1 },

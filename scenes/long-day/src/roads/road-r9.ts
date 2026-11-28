@@ -456,7 +456,7 @@ export const ROAD_R9: RoadMap = {
     { kind: "billboards", s: 1409.6, side: -1, len: 320, variant: 0, way: 1 },
     { kind: "fruit", s: 1933.27, side: 1, len: 80, variant: 0, way: 1 },
     { kind: "truckstop", s: 2423.14, side: 1, len: 260, variant: 0, way: 1 },
-    { kind: "attraction", s: 3037.19, side: 1, len: 120, variant: 2, way: 1 },
+    { kind: "attraction", s: 3037.19, side: 1, len: 120, variant: 9, way: 1 },
     { kind: "overpass", s: 3413.96, side: 1, len: 30, variant: 1, way: 1 },
     { kind: "cattle", s: 3705.6, side: -1, len: 80, variant: 10, text: "CATTLE XING", way: 1 },
     { kind: "welcome", s: 4500, side: 1, len: 40, variant: 0, text: "WELCOME TO IRONWORKS", n: -12, way: 1 },

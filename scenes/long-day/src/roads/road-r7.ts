@@ -453,7 +453,7 @@ export const ROAD_R7: RoadMap = {
   pieces: [
     { kind: "leave", s: 240, side: 1, len: 40, variant: 0, text: "LEAVING GOLDEN HOLLOW", way: 1 },
     { kind: "distance", s: 640, side: 1, len: 40, variant: 0, text: "SUN MESA  3 MI", way: 1 },
-    { kind: "attraction", s: 1142.96, side: 1, len: 120, variant: 1, way: 1 },
+    { kind: "attraction", s: 1142.96, side: 1, len: 120, variant: 7, way: 1 },
     { kind: "watertower", s: 1574.78, side: 1, len: 90, variant: 2, way: 1 },
     { kind: "billboards", s: 1822.65, side: 1, len: 320, variant: 0, way: 1 },
     { kind: "fruit", s: 2389.68, side: 1, len: 80, variant: 2, way: 1 },
