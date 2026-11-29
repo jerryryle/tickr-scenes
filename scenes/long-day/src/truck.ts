@@ -19,12 +19,22 @@ import { faceNormals, regionAt, toonCuts, toonRound, toonSlice } from "./toontru
 import type { ToonRegion } from "./toontruck.ts";
 import { CC, HorseTeam, drayParts, rearLamp, seatParts, spokedWheel, teamGear, teamLayout, vanTrim } from "./carriage.ts";
 import { HORSE_COATS } from "./horse.ts";
+import { paintRyderLogo } from "./logos.ts";
 
 
 export type TruckModel = "box16" | "box26" | "reefer" | "tractor" | "flatbed";
 const TRUCK_MODELS: TruckModel[] = ["box16", "box26", "reefer", "tractor", "flatbed"];
 export type LiveryName = "liverySide26" | "liverySide16" | "liverySideTrailer" | "liveryRear" | "liveryCabDoor";
-export const LIVERY_ASSETS: LiveryName[] = ["liverySide26", "liverySide16", "liverySideTrailer", "liveryRear", "liveryCabDoor"];
+// Each livery is the Ryder logo (logos.ts) on the body's white, painted into a canvas of its panel's
+// shape: [canvas width, height, the logo's left, top, height], in canvas pixels.
+const LIVERIES: Record<LiveryName, [number, number, number, number, number]> = {
+  liverySide26: [1024, 350, 205, 88, 146],
+  liverySide16: [1024, 502, 175, 151, 160],
+  liverySideTrailer: [1636, 368, 389, 67, 204],
+  liveryRear: [512, 512, 57, 137, 94],
+  liveryCabDoor: [256, 200, 26, 60, 49],
+};
+export const LIVERY_NAMES = Object.keys(LIVERIES) as LiveryName[];
 
 const TC = {
   white: 0xf4f4f0, frame: 0x1c1c1f, chrome: 0xb9bdc3, black: 0x121214, grille: 0x2b2d31,
@@ -159,10 +169,12 @@ export class TruckKit {
   doorInside: THREE.MeshLambertMaterial;
   slatInside: THREE.MeshLambertMaterial;
   wheelGeo: THREE.BufferGeometry;
-  constructor(images: Record<LiveryName, CanvasImageSource>) {
-    for (const name of LIVERY_ASSETS) {
-      const tex = new THREE.Texture(images[name] as any);
-      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.needsUpdate = true;
+  private liveriesPainted = false;
+  constructor() {
+    // (Each texture's canvas comes with paintLiveries, on the first frame.)
+    for (const name of LIVERY_NAMES) {
+      const tex = new THREE.Texture();
+      tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
       this.livery[name] = new THREE.MeshLambertMaterial({ map: tex });
     }
     this.doorInside = new THREE.MeshLambertMaterial({ color: TC.doorIn, side: THREE.BackSide });
@@ -180,6 +192,19 @@ export class TruckKit {
     }
     this.wheelGeo = w.build(this.paint)!.geometry;
     this.wheelGeo.userData.shared = true;
+  }
+  // Paint the liveries into their textures, once canvases exist (canvas.ts): the scene calls this
+  // on its first frame, before the first render.
+  paintLiveries() {
+    if (this.liveriesPainted || !canBakeTextures()) return;
+    for (const name of LIVERY_NAMES) {
+      const [w, h, lx, ly, lh] = LIVERIES[name], { canvas, g } = makeCanvas(w, h);
+      g.fillStyle = "#" + TC.white.toString(16).padStart(6, "0"); g.fillRect(0, 0, w, h);
+      paintRyderLogo(g, lx, ly, lh);
+      const tex = this.livery[name].map!;
+      tex.image = canvas; tex.needsUpdate = true;
+    }
+    this.liveriesPainted = true;
   }
   // The carriages' spoked wheel (carriage.ts spokedWheel) and the plain paint of a van's back doors,
   // made the first time a truck is a carriage.

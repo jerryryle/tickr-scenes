@@ -15,7 +15,7 @@ import { DEBUG_VISIT } from "./debug.ts";
 import { parseVisitSpecs, visitOf } from "./visits.ts";
 import { DEBUG_AT, DEBUG_BLOCK, DEBUG_CAMLOG, DEBUG_EYE_SECS, DEBUG_EYES, DEBUG_JAM_SHOT, DEBUG_MEMLOG, DEBUG_SCENARIO, DEBUG_SCRUBTEST, DEBUG_SKIP_MINUTES, DEBUG_STOP, DEBUG_STOP_LEAD, DEBUG_VIEW } from "./debug.ts";
 import { SCENARIOS } from "./scenarios.ts";
-import { captureCanvasClass, uploadable } from "./canvas.ts";
+import { captureCanvasClass } from "./canvas.ts";
 import { ChunkStreamer, disposeTree } from "./chunks.ts";
 import type { ChunkBuild } from "./chunks.ts";
 import { OCCLUSION } from "./occlusion.ts";
@@ -25,8 +25,8 @@ import { applyLampGlow, applyLampLight, Atmosphere, HEAD_LIGHTS, HEAD_Y, INTERIO
 import { applyPaintTint } from "./cars.ts";
 import { Hud } from "./hud.ts";
 import { PuffSystem } from "./puffs.ts";
-import { keepStrapsWarm, LIVERY_ASSETS, Truck, TruckKit, truckLayout } from "./truck.ts";
-import type { LiveryName, TruckModel } from "./truck.ts";
+import { keepStrapsWarm, Truck, TruckKit, truckLayout } from "./truck.ts";
+import type { TruckModel } from "./truck.ts";
 import { makeFacadeMaterial, setFacadeAtlas } from "./facade.ts";
 import { paintFacadeAtlas } from "./facadeart.ts";
 import { makeLampMaterial, setSignalPreempt, setSignalTime } from "./signals.ts";
@@ -988,12 +988,6 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       // Seed 0 asks for a random journey: a new one every time the scene starts (nothing is saved or
       // resumed).
       const random = cfg.seed === 0;
-      // The images load meanwhile, all at once (independent of each other).
-      const loading = Promise.all([
-        Promise.all(LIVERY_ASSETS.map((n) => assets[n].loadImage())),
-        assets.logoWhite.loadImage(), assets.logoColor.loadImage(), assets.batonWordmark.loadImage(),
-      ]);
-      loading.catch(() => {});   // (a failure surfaces at the await below, not as unhandled meanwhile)
       // The preview's random journey is the day's journey: the same on every reload.
       const today = new Date();
       const daySeed = Math.floor(hash2(today.getFullYear() * 1000 + today.getMonth() * 40 + today.getDate(), 7, 0, 0x5eed) * 2 ** 31) || 1;
@@ -1021,13 +1015,9 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
         `${off < 0 ? "-" : "+"}${two(Math.floor(Math.abs(off) / 60))}:${two(Math.abs(off) % 60)} ${Intl.DateTimeFormat().resolvedOptions().timeZone}`;
       const changed = settingsOff(cfg);
       sys.log(`Long Day: seed ${cfg.seed}, starting at journey time ${base.toFixed(1)}s, clock ${clock}${Object.keys(changed).length ? `, settings ${JSON.stringify(changed)}` : ""}`);
-      const [liveries, logoWhite, logoColor, batonWordmark] = await loading;
-      const images = {} as Record<LiveryName, CanvasImageSource>;
-      LIVERY_ASSETS.forEach((n, i) => { images[n] = uploadable(liveries[i]); });
       puffs = new PuffSystem(engine.scene);
-      kit = new TruckKit(images);
+      kit = new TruckKit();
       fleet = new FleetBaker(kit);
-      signAtlas.logo = logoWhite; signAtlas.logoColor = logoColor; signAtlas.batonMark = batonWordmark;
       truck = newTruck(journey.st.truck);
       keepStrapsWarm(engine.scene);
       placeTruck(0, true);
@@ -1123,6 +1113,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
         // Canvases exist now: paint the facade atlas (the city's buildings have none until then;
         // a failure throws, every frame).
         setFacadeAtlas(mats.solid, paintFacadeAtlas());
+        kit.paintLiveries();
         baked = true;
       }
       const target = Math.max(0, base + t);

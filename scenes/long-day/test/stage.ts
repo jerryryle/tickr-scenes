@@ -32,7 +32,7 @@ const CASES = proc.argv.length > 2 ? proc.argv.slice(2) : [
   "box26:sofa:drop", "box26:sofa:pickup", "box26:mattresses:drop", "box26:mattresses:pickup:door=3", "box26:canoes:pickup", "box26:canoes:drop",
   "box26:hotTub:pickup", "box26:hotTub:drop", "box26:museumCrate:pickup",
 ];
-const kit = new TruckKit(new Proxy({}, { get: () => ({ width: 1, height: 1 }) }) as any);
+const kit = new TruckKit();
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera();
 let failed = 0;
 for (const cs of CASES) {

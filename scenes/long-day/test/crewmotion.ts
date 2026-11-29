@@ -40,7 +40,7 @@ const W_DROP = 0.25;   // m up or down in a step: more than a kerb
 // be. (Anything else carried: 5 cm.)
 const CLIP_FOOT = 0.2, CLIP_WALL = 0.12;
 
-const kit = new TruckKit(new Proxy({}, { get: () => ({ width: 1, height: 1 }) }) as any);
+const kit = new TruckKit();
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera();
 
 // A figure's soles, world space.

@@ -5,7 +5,7 @@ node_modules/
 dist/
 
 # Local toolkit install, if kept beside the scenes
-.tickr-scene/
+.tickr-scene
 
 .DS_Store
 

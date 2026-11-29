@@ -1,11 +1,12 @@
 // This test scene shows the trucks' storybook cartoon look (truck.ts toonWarp) side by side, with
 // each model at none, half and all of it, broadside and then the whole cartoon close. The liveries
-// are plain white because the tool has no assets. Build and render it with
+// are plain white because the tool keeps off the 2D canvas, which painting them needs. Build and
+// render it with
 //   make tool SCENE=long-day TOOL=toons SECS=10   -> build/long-day-toons/toons.png
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
-import { LIVERY_ASSETS, Truck, TruckKit } from "../src/truck.ts";
-import type { LiveryName, TruckModel } from "../src/truck.ts";
+import { LIVERY_NAMES, Truck, TruckKit } from "../src/truck.ts";
+import type { TruckModel } from "../src/truck.ts";
 
 const MODELS: TruckModel[] = ["box16", "box26", "reefer", "flatbed", "tractor"];
 const LEVELS = [0, 0.5, 1], GAP = 16;
@@ -33,9 +34,9 @@ export default function createScene({ sys }: SceneInputs): Scene {
     {
       if (!rows.length) {
         // (The plain white liveries are put in after, because the 2D canvas isn't to be touched.)
-        const kit = new TruckKit({} as Record<LiveryName, CanvasImageSource>);
+        const kit = new TruckKit();
         const white = new THREE.DataTexture(new Uint8Array([244, 244, 240, 255]), 1, 1); white.needsUpdate = true;
-        for (const n of LIVERY_ASSETS) kit.livery[n].map = white;
+        for (const n of LIVERY_NAMES) kit.livery[n].map = white;
         MODELS.forEach((m, i) => rows.push(LEVELS.map((k, j) => {
           const t = new Truck(kit, m); t.toon = k; t.setPose(j * gapOf(i), i * 60, 0); t.update(0); scene.add(t.root); return t;
         })));

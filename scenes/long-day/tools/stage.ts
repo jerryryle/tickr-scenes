@@ -10,11 +10,11 @@
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { Crew } from "../src/crew.ts";
-import { SPECS, Truck, TruckKit, LIVERY_ASSETS, truckLayout } from "../src/truck.ts";
-import type { LiveryName, TruckModel } from "../src/truck.ts";
+import { SPECS, Truck, TruckKit, truckLayout } from "../src/truck.ts";
+import type { TruckModel } from "../src/truck.ts";
 import { CURB_H } from "../src/grid.ts";
 import { makeStage, stageSpec } from "../src/stage.ts";
-import { uploadable } from "../src/canvas.ts";
+import { captureCanvasClass } from "../src/canvas.ts";
 import { FrontDoorFx } from "../src/dockfx.ts";
 import { FIG_STYLE } from "../src/figure.ts";
 
@@ -23,8 +23,8 @@ const STAGE_VIEW: string = "quarter";
 const STAGE_FROM: number = 0;
 const STAGE_SPEED: number = 1;
 
-export default function createScene({ sys, assets }: SceneInputs): Scene {
-  let r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, crew: Crew, truck: Truck;
+export default function createScene({ sys }: SceneInputs): Scene {
+  let r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, crew: Crew, truck: Truck, kit: TruckKit;
   let door: FrontDoorFx | null = null, shut: THREE.Mesh | null = null;
   const words = STAGE_SPEC.split(/\s+/), vic = words.includes("vic"), story = words.includes("story");
   const spec = { ...stageSpec(words.filter((w) => w !== "vic" && w !== "story")), victorian: vic, storybook: story }, S = makeStage(spec), model = spec.model;
@@ -33,7 +33,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
   const STREET = vic ? 0x5c5852 : story ? 0x5a4a6e : 0x34363a, PAVE = vic ? 0x8f897c : story ? 0xd9a9b8 : 0x9a9890, WALL = vic ? 0x8a4632 : story ? 0xc6e2a0 : 0x7a5040;
   let last = -1;
   return {
-    async setup() {
+    setup() {
       const gl = sys.gl({ antialias: true });
       r = new THREE.WebGLRenderer({ canvas: gl.canvas as any, context: gl }); r.setSize(sys.width, sys.height, false);
       scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(40, sys.width / sys.height, 0.2, 300);
@@ -58,10 +58,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
         b.box(d.x, H / 2, W + 8.95, 2 * d.half + 6, H, 0.1, 0x111111);
       } else b.box(0, H / 2, W + T / 2, 80, H, T, WALL);
       scene.add(b.build(mat)!);
-      const images = {} as Record<LiveryName, CanvasImageSource>;
-      const imgs = await Promise.all(LIVERY_ASSETS.map((n) => (assets as any)[n].loadImage()));
-      LIVERY_ASSETS.forEach((n, i) => { images[n] = uploadable(imgs[i]); });
-      truck = new Truck(new TruckKit(images), model, null); scene.add(truck.root);
+      kit = new TruckKit(); truck = new Truck(kit, model, null); scene.add(truck.root);
       if (vic) truck.carriage = 1;
       if (story) { truck.toon = 1; FIG_STYLE.storybook = true; }
       truck.follow(0, 0, 0, 0, 0);
@@ -74,6 +71,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
       }
     },
     render(ctx, f) {
+      if (last < 0) { captureCanvasClass(ctx); kit.paintLiveries(); }
       const t = STAGE_FROM + f.t * STAGE_SPEED, dt = last < 0 ? 0 : Math.max(0, t - last);
       last = t;
       S.setTime(Math.min(t, S.length));

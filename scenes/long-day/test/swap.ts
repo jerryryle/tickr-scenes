@@ -20,7 +20,7 @@ const errs: string[] = [];
 const fail = (m: string) => { if (errs.length < 20) errs.push(m); };
 const TURN = 0.3;   // rad in a step (0.1 s): a snap round, not a turn on foot
 const STROLL = 0.5;   // m/s: slower than this on the walk, away from its ends, is standing about
-const kit = new TruckKit(new Proxy({}, { get: () => ({ width: 1, height: 1 }) }) as any);
+const kit = new TruckKit();
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera();
 const turnBy = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 let handovers = 0, walked = 0, intoTractor = 0;
