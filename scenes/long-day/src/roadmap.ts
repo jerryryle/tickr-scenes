@@ -49,7 +49,8 @@ export interface RoadMap {
   freeway?: true;     // gate b is a freeway city's way in: the road comes up beside the freeway
   // The centre line every 2 m from 40 m before gate a, to 40 m past gate b (past the freeway's
   // stretch into town, on a freeway way in): its heading (radians, gate a's way out at 0), its
-  // height (cm) and how far the land beside it rises and falls (0..1).
+  // height (cm) and how far the land beside it rises and falls (0..1). The scene rounds the
+  // heights' changes of grade over VERTICAL_CURVE (src/country.ts RoadGeo).
   heading: number[]; height: number[]; hill: number[];
   // The land every 10 m from gate a: how much of it is b's (the rest a's), how much of the
   // storybook's look creeps in, and how much of it is coast, the sea on side `coastSide`.

@@ -319,7 +319,9 @@ looking from a to b. The map holds these fields.
 1. Its `length`, which is the drive's length.
 2. Its centre line as a heading every 2 m, and its height and side-hill amount every 2 m. The
    samples run from 40 m before gate a to 40 m past gate b, or past the end of the freeway stretch
-   on a freeway city's way in.
+   on a freeway city's way in. The scene rounds each change of grade in the heights into a curve
+   (`VERTICAL_CURVE` in `src/country.ts`), so a crest stands lower than its map says and a dip
+   higher.
 3. Its land every 10 m: how much of it is b's (the rest is a's), how much of the storybook's
    creeps in, how much of a Victorian city's has (`period`), and how much of it is coast. The
    period rises from 900 m short of a Victorian city's gate to 150 m short of it, and the trucks
