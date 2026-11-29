@@ -58,7 +58,7 @@ replayJ.attachLife(new StreetLife(new Traffic(replayScn, replayMat, null), new C
 replayJ.advanceTo(replayT);
 
 // The visit the moment falls in, as its spec, and the next one's as the run draws it: the render
-// keeps the run's seed (--env), and the next visit its number and its climate (both counted from
+// keeps the run's seed (--env-file), and the next visit its number and its climate (both counted from
 // the visit's place in the run, which is 1 in the render), so its road in and its town are the run's.
 const replayN = replayJ.st.city, replayT0 = replayJ.cityStart(replayN), replayInto = replayT - replayT0;
 const [replayVisit, replayNext] = replayJ.captureSpecs(), replayNextC = replayJ.climateOf(replayN + 1);
@@ -73,7 +73,7 @@ const replayDefines = [
   `DEBUG_SKIP_MINUTES=${(replayFrom / 60).toFixed(9)}`,
 ];
 replayFs.writeFileSync(`${replayOut}/env.json`, JSON.stringify(replayEnv) + "\n");
-replayFs.writeFileSync(`${replayOut}/render-args.txt`, `--clock ${new Date(replayWall0 + replayOff0 + replayFromMs).toISOString()} --tz ${replayZone} --env ${replayOut}/env.json\n`);
+replayFs.writeFileSync(`${replayOut}/render-args.txt`, `--clock ${new Date(replayWall0 + replayOff0 + replayFromMs).toISOString()} --tz ${replayZone} --env-file ${replayOut}/env.json\n`);
 replayFs.writeFileSync(`${replayOut}/defines.txt`, replayDefines.join("\n") + "\n");
 replayFs.writeFileSync(`${replayOut}/secs.txt`, `${replaySecs}\n`);
 
