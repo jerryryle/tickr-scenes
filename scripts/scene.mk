@@ -169,7 +169,7 @@ scrub: | prebuild $(DEPS)
 	    elif ! { $(FLATTEN) src/main.ts --root src $$defs > $$out/scene.ts && \
 	             $(call scene-json,$$out) && mkdir -p $$out/assets && cp build/scrub/assets/* $$out/assets/; }; then \
 	      echo "FAIL $(SCENE): scrub check $$cn, building $$line"; \
-	    elif ! $(TICKR) render $$out --steps "timeout none; render $$(( secs * 5 / 4 + 1 ))" >$$out/log.txt 2>&1; then \
+	    elif ! $(TICKR) render $$out --steps "timeout none; render $$(( secs * 5 / 4 + 1 ))" > $$out/log.txt 2>&1; then \
 	      tail -5 $$out/log.txt; echo "FAIL $(SCENE): scrub check $$cn, $$line (log: $$out/log.txt)"; \
 	    elif r=$$(awk -v swap=$$swap -f $(ROOT)/scripts/scrubcheck.awk $$out/log.txt); then echo "ok   $(SCENE): scrub check $$cn ($$r)"; \
 	    else echo "$$r"; echo "FAIL $(SCENE): scrub check $$cn, $$line (log: $$out/log.txt)"; fi; \
