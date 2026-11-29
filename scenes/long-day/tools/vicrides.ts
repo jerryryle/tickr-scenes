@@ -3,7 +3,7 @@
 // along a cobbled street a third of its stride apart (the copies show how it moves in one picture),
 // from its front three-quarter, and then each close. With RIDES_CLIP 1, it shows each one alone
 // going by for three seconds as a clip, rendered every 100 ms. Build and render it with
-//   make tool SCENE=long-day TOOL=vicrides SECS=18   -> build/long-day-vicrides/vicrides.png
+//   make tool TOOL=vicrides SECS=18   -> build/tool/vicrides/vicrides.png
 import * as THREE from "three@0.187.0";
 import "../src/city-storybook/storybook-landmark-knitting-works.ts";   // (first, as in tools/storyrides.ts: victorian-vehicles.ts takes its rig type from storyvehicles.ts, which needs the storybook palette as it loads)
 import { Batch } from "../src/geom.ts";

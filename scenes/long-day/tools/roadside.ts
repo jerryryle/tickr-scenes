@@ -3,12 +3,12 @@
 // it off the road and back on. It seeks a journey into a few of its country drives and, for each
 // such piece, holds two views a second each: high and oblique from short of it across the road,
 // then straight down on it. Build and render it with
-//   make tool SCENE=long-day TOOL=roadside SECS=24   -> build/long-day-roadside/roadside.png
+//   make tool TOOL=roadside SECS=24   -> build/tool/roadside/roadside.png
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
-import { WORLD_ASSET } from "../src/world-packed.ts";
+import { WORLD_ASSET } from "../build/world/world-packed.ts";
 import { CountryWorld } from "../src/countryworld.ts";
 import type { CountryRoad, RoadPiece } from "../src/country.ts";
 

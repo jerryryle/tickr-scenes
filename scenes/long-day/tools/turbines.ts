@@ -2,7 +2,7 @@
 // a row of three facing the camera's side, their rotors turning at 15 rpm. The camera holds each
 // view for two seconds: from the road at the distance the country drive puts them, closer, from
 // the side, close on the nacelle and hub, and from behind. Build and render it with
-//   make tool SCENE=long-day TOOL=turbines SECS=10   -> build/long-day-turbines/turbines.png
+//   make tool TOOL=turbines SECS=10   -> build/tool/turbines/turbines.png
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { turbineRotor, turbineRotorAt, turbineTower } from "../src/countryworld.ts";

@@ -3,7 +3,7 @@
 // (standIdle); the row behind walks the storybook walk (walkSwing) side on to the camera; the crew
 // walk and stand beside them. Each view is held three seconds, so a clip of it shows the motion.
 // Build and render it with
-//   make tool SCENE=long-day TOOL=storypeople SECS=18   -> build/long-day-storypeople/storypeople.png
+//   make tool TOOL=storypeople SECS=18   -> build/tool/storypeople/storypeople.png
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { FIG_STYLE, Figures, HAIRS, PANTS, SHIRTS, SKINS, standIdle, walkSwing } from "../src/figure.ts";

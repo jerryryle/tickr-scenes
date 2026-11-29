@@ -3,13 +3,13 @@
 // holds four views a second each: from the road's edge at the bridge looking out along the river
 // either way (a side-on tracking shot's view), high and oblique from short of it, and low from the
 // bank downstream. Build and render it with
-//   make tool SCENE=long-day TOOL=bridges SECS=16   -> build/long-day-bridges/bridges.png
+//   make tool TOOL=bridges SECS=16   -> build/tool/bridges/bridges.png
 import * as THREE from "three@0.187.0";
 import "../src/engine.ts";   // (its fog by distance from the camera)
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
-import { WORLD_ASSET } from "../src/world-packed.ts";
+import { WORLD_ASSET } from "../build/world/world-packed.ts";
 import { COUNTRY_CLEAR, CountryWorld } from "../src/countryworld.ts";
 import type { CountryRoad, RoadPiece } from "../src/country.ts";
 

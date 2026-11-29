@@ -1,0 +1,200 @@
+# The rules every scene shares. A scene's Makefile (scenes/<scene>/Makefile) includes this file
+# first and adds targets of its own after it. Make runs in the scene's folder, and so does every
+# program it starts; everything built goes into the scene's build/ (git-ignored).
+#
+# The common targets, which the top-level Makefile runs on every scene:
+#
+#   make                       build the scene into build/scene/
+#   make check                 type-check, load-test and test the scene (+ tickr-scene check)
+#   make test                  run the scene's tests (test/*.ts)
+#                              (tests run TEST_JOBS at a time: by default two fewer than the CPUs;
+#                              e.g. TEST_JOBS=2 on a machine short of memory, TEST_JOBS=1 for one at
+#                              a time; make's own -jN, when given, limits them instead)
+#   make clean                 remove build/
+#
+# The other targets every scene has, run in the scene's folder:
+#
+#   make render                build, then render with tickr-scene
+#   make scrub [SCRUB=20]      render a scrub test (needs the toolkit): play, scrub back half way,
+#                              play on, and check every replayed tick matches playing forward
+#   make debug DEFINE="DEBUG_STYLE=metro DEBUG_HOUR=18"
+#                              a build with constants overridden, in build/debug/
+#   make run TEST=journey ARGS=30 [DEFINE=...]
+#                              run one test with arguments, showing its output
+#   make tool TOOL=showroom [SECS=17 DEFINE=...]
+#                              render a test scene from tools/<tool>.ts (one frame a second) to
+#                              build/tool/<tool>/, every frame tiled into <tool>.png
+#
+# A modular scene's entry is src/main.ts; scripts/flatten.ts follows its imports into one
+# TypeScript scene.ts. A scene with a scene.ts beside its scene.json instead is copied as is.
+# A test is a Node program in test/ that exits non-zero when it fails.
+# check also runs scrub when the toolkit is installed and the scene has a DEBUG_SCRUBTEST
+# constant (src/debug.ts).
+
+ROOT  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))..)
+SCENE := $(notdir $(CURDIR))
+include $(ROOT)/scripts/deps.mk
+.DEFAULT_GOAL := all
+
+# The tickr-scene toolkit, installed in the project (git-ignored); it runs on the Node it ships.
+TICKR_HOME ?= $(ROOT)/.tickr-scene
+TICKR_BIN   = $(TICKR_HOME)/node_modules/.bin/tickr-scene
+TICKR       = PATH="$(TICKR_HOME)/node/bin:$$PATH" $(TICKR_BIN)
+FLATTEN     = node $(ROOT)/scripts/flatten.ts
+DEFINES     = $(addprefix --define ,$(DEFINE))
+OUT        := build/scene
+need-toolkit = test -x "$(TICKR_BIN)" || { echo "no tickr-scene toolkit in $(TICKR_HOME); see README" >&2; exit 1; }
+
+# Bundle a built scene.ts for Node with esbuild: tickr's pinned specifiers ("three@0.187.0")
+# are aliased to the devDependency of the same package. $(call node-bundle,in.ts,out.mjs)
+node-bundle = $(BIN)/esbuild $(1) --bundle --platform=node --format=esm --log-level=error \
+  $$(grep -oE '^import .* from "[^".][^"]*@[0-9][^"]*"' $(1) | sed -E 's/.*"(.+)@([^@"]+)"$$/--alias:\1@\2=\1/' | sort -u) \
+  --outfile=$(2)
+# node-program builds a Node program from an entry and the modules it imports: it flattens them
+# into dir/scene.ts and bundles that into dir/<entry's name>.mjs.
+# $(call node-program,entry.ts,dir[,flatten options])
+node-program = mkdir -p $(2) && $(FLATTEN) $(1) --root src $(3) > $(2)/scene.ts && \
+  $(call node-bundle,$(2)/scene.ts,$(2)/$(basename $(notdir $(1))).mjs)
+
+# A scene whose build packs assets of its own names their folder in PACKED, and has its prebuild
+# target write them (long-day's world, in build/world/). Every target that flattens the scene's
+# modules runs prebuild first.
+PACKED ?=
+prebuild:
+
+# A build's scene.json: the scene's own, with any assets a build step packed listed too
+# (scripts/scenejson.ts). $(call scene-json,dst)
+scene-json = node $(ROOT)/scripts/scenejson.ts . $(1) $(PACKED)
+# Copy the scene's assets for the toolkit, which finds each asset by its scene.json name with no
+# extension (assets/logo.png -> assets/logo), and the files directly in PACKED (the TypeScript a
+# build step writes beside them is not an asset). $(call copy-assets,dst)
+copy-assets = rm -rf $(1) && mkdir -p $(1) && \
+  for f in assets/* $(if $(PACKED),$(PACKED)/*); do [ -f "$$f" ] || continue; n=$$(basename "$$f"); case "$$n" in *.tmp|*.ts) continue;; esac; d="$(1)/$${n%.*}"; \
+    if [ -e "$$d" ]; then echo "$(SCENE): two assets named $${n%.*} (extensions are dropped)" >&2; exit 1; fi; cp "$$f" "$$d"; done
+# scene-dir builds a tickr scene directory for the toolkit: it flattens an entry into dir/scene.ts
+# and writes the scene's scene.json and assets beside it.
+# $(call scene-dir,entry.ts,dir[,flatten options])
+scene-dir = mkdir -p $(2) && $(FLATTEN) $(1) --root src $(3) > $(2)/scene.ts && \
+  $(call scene-json,$(2)) && $(call copy-assets,$(2)/assets)
+
+.PHONY: all check test clean render scrub debug run tool toolkit-check scrub-if prebuild FORCE
+.DELETE_ON_ERROR:
+
+all: $(OUT)/scene.ts
+	@$(call scene-json,$(OUT))
+	@$(call copy-assets,$(OUT)/assets)
+	@echo "$(SCENE) -> scenes/$(SCENE)/$(OUT)/"
+
+# The built scene.ts is regenerated on every build (flattening takes well under a second) and
+# replaced only when its content changes. Timestamps can't be trusted here: `tickr-scene pull`
+# into build/scene/ rewrites scene.ts with the published source and a newer mtime, which would
+# otherwise leave that published source in place and get it published again.
+replace-if-changed = if cmp -s $(1).tmp $(1); then rm -f $(1).tmp; else mv -f $(1).tmp $(1); fi
+ifneq ($(wildcard src/main.ts),)
+$(OUT)/scene.ts: FORCE | prebuild $(DEPS)
+	@mkdir -p $(@D)
+	@$(FLATTEN) src/main.ts --root src > $@.tmp
+	@$(call replace-if-changed,$@)
+else
+$(OUT)/scene.ts: scene.ts FORCE
+	@mkdir -p $(@D)
+	@cp $< $@.tmp
+	@$(call replace-if-changed,$@)
+endif
+
+FORCE:
+
+clean:
+	rm -rf build
+
+# (The built scene.ts alone, as tickr will see it: not the test, debug and tool builds beside it,
+# which may be left over from older sources. The last three steps run side by side.)
+check: all
+	@if [ -f tsconfig.json ]; then $(BIN)/tsc -p . && echo "ok   $(SCENE): modules"; fi
+	@printf '{ "extends": "$(ROOT)/tsconfig.base.json", "include": ["scene/scene.ts", "$(ROOT)/types/tickr-scene.d.ts"] }\n' > build/tsconfig.json
+	@$(BIN)/tsc -p build/tsconfig.json && echo "ok   $(SCENE): $(OUT)/scene.ts"
+	@$(call node-bundle,$(OUT)/scene.ts,$(OUT)/load.mjs) && \
+	 node --input-type=module -e 'await import("./$(OUT)/load.mjs")' && echo "ok   $(SCENE): loads (top-level code runs in order)"
+	@$(MAKE) --no-print-directory -s $(if $(findstring jobserver,$(MAKEFLAGS)),,-j$$(( $(TEST_JOBS) + 2 ))) test toolkit-check scrub-if
+
+toolkit-check:
+	@if [ -x "$(TICKR_BIN)" ]; then \
+	   if $(TICKR) check $(OUT) > build/toolkit-check.txt 2>&1; then grep -v '^no type errors$$' build/toolkit-check.txt; echo "ok   $(SCENE): tickr-scene check"; \
+	   else cat build/toolkit-check.txt; echo "FAIL $(SCENE): tickr-scene check"; exit 1; fi; \
+	 else echo "skip $(SCENE): tickr-scene check (no toolkit in $(TICKR_HOME); see README)"; fi
+scrub-if:
+	@if [ -x "$(TICKR_BIN)" ] && grep -qs '^export const DEBUG_SCRUBTEST\b' src/debug.ts; then $(MAKE) --no-print-directory -s scrub; \
+	 else echo "skip $(SCENE): scrub check (needs the toolkit and DEBUG_SCRUBTEST)"; fi
+
+# Each test is built from its own imports into build/test/<test>/ and run, TEST_JOBS at a time
+# (by default two fewer than the CPUs, leaving room for check's scrub renders); their results are
+# reported in order once all are done, a test's output only when it fails. The tests run after
+# prebuild, since they import what it writes.
+TESTS := $(wildcard test/*.ts)
+TEST_JOBS ?= $(shell n=$$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 2); echo $$(( n > 3 ? n - 2 : 1 )))
+test: | prebuild $(DEPS)
+	@$(if $(TESTS),$(MAKE) --no-print-directory -s $(if $(findstring jobserver,$(MAKEFLAGS)),,-j$(TEST_JOBS)) $(patsubst test/%.ts,run-test/%,$(TESTS)))
+	@fail=0; for t in $(TESTS); do \
+	  n=$$(basename $$t .ts); out=build/test/$$n; \
+	  if [ "$$(cat $$out/status 2>/dev/null)" = 0 ]; then echo "ok   $(SCENE): test/$$n.ts"; \
+	  else cat $$out/output.txt; echo "FAIL $(SCENE): test/$$n.ts"; fail=1; fi; \
+	done; exit $$fail
+# (One test, run-test/<test>: its exit code to build/test/<test>/status, for test.)
+run-test/%: FORCE | $(DEPS)
+	@out=build/test/$*; mkdir -p $$out; echo running > $$out/status; \
+	{ $(call node-program,test/$*.ts,$$out) && node $$out/$*.mjs; } > $$out/output.txt 2>&1; echo $$? > $$out/status
+
+# Scrub tests: a build with DEBUG_SCRUBTEST=<s> plays s seconds, scrubs back to half way and plays
+# on at 2.1x (main.ts scrubTestTime), logging every presentation tick; every tick played again
+# after the scrub must log what it did the first time (scripts/scrubcheck.awk). The cases are the
+# lines of scrub.txt (the constants to build with, and `swap` when the trucks must change on the
+# way), into build/scrub/<n>/; without that file, DEBUG_SCRUBTEST=$(SCRUB).
+SCRUB ?= 20
+scrub: | prebuild $(DEPS)
+	@$(need-toolkit)
+	@$(call copy-assets,build/scrub/assets)
+	@cn=0; { if [ -f scrub.txt ]; then grep -Ev '^[[:space:]]*(#|$$)' scrub.txt; else echo "DEBUG_SCRUBTEST=$(SCRUB)"; fi; } | \
+	{ while read -r line; do \
+	  cn=$$((cn + 1)); out=build/scrub/$$cn; mkdir -p $$out; echo "FAIL $(SCENE): scrub check $$cn (did not finish)" > $$out/result.txt; \
+	  { swap=0; defs=""; \
+	    for w in $$line; do if [ "$$w" = swap ]; then swap=1; else defs="$$defs --define $$w"; fi; done; \
+	    secs=$$(echo "$$line" | sed -nE 's/.*DEBUG_SCRUBTEST=([0-9]+).*/\1/p'); \
+	    if [ -z "$$secs" ]; then echo "scenes/$(SCENE)/scrub.txt: no DEBUG_SCRUBTEST in: $$line"; echo "FAIL $(SCENE): scrub check $$cn"; \
+	    elif ! { $(FLATTEN) src/main.ts --root src $$defs > $$out/scene.ts && \
+	             $(call scene-json,$$out) && mkdir -p $$out/assets && cp build/scrub/assets/* $$out/assets/; }; then \
+	      echo "FAIL $(SCENE): scrub check $$cn, building $$line"; \
+	    elif ! $(TICKR) render $$out --seconds $$(( secs * 5 / 4 + 1 )) --every 1000 > $$out/log.txt 2>&1; then \
+	      tail -5 $$out/log.txt; echo "FAIL $(SCENE): scrub check $$cn, $$line (log: $$out/log.txt)"; \
+	    elif r=$$(awk -v swap=$$swap -f $(ROOT)/scripts/scrubcheck.awk $$out/log.txt); then echo "ok   $(SCENE): scrub check $$cn ($$r)"; \
+	    else echo "$$r"; echo "FAIL $(SCENE): scrub check $$cn, $$line (log: $$out/log.txt)"; fi; \
+	  } > $$out/result.txt.new 2>&1 && mv $$out/result.txt.new $$out/result.txt & \
+	done; wait; \
+	fail=0; k=1; while [ $$k -le $$cn ]; do cat build/scrub/$$k/result.txt; grep -q '^FAIL' build/scrub/$$k/result.txt && fail=1; k=$$((k + 1)); done; \
+	exit $$fail; }
+
+render: all
+	@$(need-toolkit)
+	$(TICKR) render $(OUT)
+
+debug: | prebuild $(DEPS)
+	@$(call scene-dir,src/main.ts,build/debug,$(DEFINES))
+	@echo "$(SCENE) debug build -> scenes/$(SCENE)/build/debug/"
+
+# One test, with arguments and constant overrides, its output shown.
+run: | prebuild $(DEPS)
+	@test -f "test/$(TEST).ts" || { echo "usage: make run TEST=<test> [ARGS=... DEFINE=...]" >&2; exit 2; }
+	@$(call node-program,test/$(TEST).ts,build/test/$(TEST),$(DEFINES))
+	@node build/test/$(TEST)/$(TEST).mjs $(ARGS)
+
+# One test scene from tools/, rendered a frame a second for SECS seconds, its frames tiled 2
+# across at 2x into one PNG (needs ffmpeg).
+SECS     ?= 12
+TOOL_OUT  = build/tool/$(TOOL)
+tool: | prebuild $(DEPS)
+	@test -f "tools/$(TOOL).ts" || { echo "usage: make tool TOOL=<tool> [SECS=... DEFINE=...]" >&2; exit 2; }
+	@$(need-toolkit)
+	@$(call scene-dir,tools/$(TOOL).ts,$(TOOL_OUT),$(DEFINES))
+	@$(TICKR) render $(TOOL_OUT) --seconds $(SECS) --every 1000 | tail -1
+	@ffmpeg -loglevel error -y -i $(TOOL_OUT)/dist/frames/frame-%03d.png -frames:v 1 \
+	  -vf "scale=iw*2:ih*2:flags=neighbor,tile=2x$$(( ($(SECS) + 1) / 2 ))" $(TOOL_OUT)/$(TOOL).png
+	@echo "$(SCENE) $(TOOL) -> scenes/$(SCENE)/$(TOOL_OUT)/$(TOOL).png"

@@ -4,7 +4,7 @@
 // their own colours, walking. The crew stand beside them in both dresses, walking and seated. Each
 // second is another view, and the last few are at the distances the scene's cameras watch from.
 // Build and render it with
-//   make tool SCENE=long-day TOOL=vicpeople SECS=10   -> build/long-day-vicpeople/vicpeople.png
+//   make tool TOOL=vicpeople SECS=10   -> build/tool/vicpeople/vicpeople.png
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { FIG_STYLE, Figures, HAIRS, PANTS, SHIRTS, SKINS, VIC_PARASOLS, VIC_UMBRELLAS, walkSwing } from "../src/figure.ts";

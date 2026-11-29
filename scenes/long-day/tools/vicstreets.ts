@@ -4,7 +4,7 @@
 // and the finger post of the road in (its arm unlettered here). They stand along a kerb of York stone on granite setts, with a box
 // truck's height (a 3.6 m post) at the end of the row for scale. It shows one view a second.
 // Build and render it with
-//   make tool SCENE=long-day TOOL=vicstreets SECS=18   -> build/long-day-vicstreets/vicstreets.png
+//   make tool TOOL=vicstreets SECS=18   -> build/tool/vicstreets/vicstreets.png
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { makeLampMaterial, setSignalTime } from "../src/signals.ts";

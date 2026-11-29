@@ -5,7 +5,7 @@
 // with its parked cars, then along the boat models (boats.ts) afloat, one a second, the cargo
 // boats and an upturned rowboat ashore, and last the car ferry (countryworld.ts ferryModel) from
 // either side and end-on. Build and render it with
-//   make tool SCENE=long-day TOOL=showroom SECS=28   -> build/long-day-showroom/showroom.png
+//   make tool TOOL=showroom SECS=28   -> build/tool/showroom/showroom.png
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { applyPaintTint, CAR_KINDS, CarFleet, parkedCar } from "../src/cars.ts";

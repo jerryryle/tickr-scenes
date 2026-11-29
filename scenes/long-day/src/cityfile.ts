@@ -1,5 +1,5 @@
 // City files (docs/long-day-cities.md): each catalogue city's plan, written out as data in
-// src/city-<style>/<slug>/<slug>.ts and read here into its street graph. A file holds the
+// src_world/city-<style>/<slug>/<slug>.ts and read here into its street graph. A file holds the
 // city's structure explicitly: its nodes, streets, gates and each block's properties. What stands
 // on that layout is listed in the city's contents file beside it (contents.ts).
 //

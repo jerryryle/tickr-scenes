@@ -1,7 +1,7 @@
 // This test scene shows the trucks' storybook cartoon look (truck.ts toonWarp) side by side, with
 // each model at none, half and all of it, broadside and then the whole cartoon close. The liveries
 // are plain white because the tool has no assets. Build and render it with
-//   make tool SCENE=long-day TOOL=toons SECS=10   -> build/long-day-toons/toons.png
+//   make tool TOOL=toons SECS=10   -> build/tool/toons/toons.png
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { LIVERY_ASSETS, Truck, TruckKit } from "../src/truck.ts";

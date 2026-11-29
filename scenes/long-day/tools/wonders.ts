@@ -1,7 +1,7 @@
 // This test scene shows the storybook city's goods (cargo.ts STORY_CARGO; cargomodels.ts). It
 // shows each in four variants in a row, close, one a second, and then all together. Build and
 // render it with
-//   make tool SCENE=long-day TOOL=wonders SECS=27   -> build/long-day-wonders/wonders.png
+//   make tool TOOL=wonders SECS=27   -> build/tool/wonders/wonders.png
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { CARGO_MODELS } from "../src/cargomodels.ts";

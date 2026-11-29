@@ -3,7 +3,7 @@
 // src/world-roads.ts, which src/world.ts reads. It overwrites that file, so it is for a first
 // draft; after that the roads are edited by hand.
 //
-//   make draftworld SCENE=long-day [ARGS="<seed>"]
+//   make draftworld [ARGS="<seed>"]
 //
 // Each road joins two gates, one in each city, a gate serving one road. Its two cities are of
 // different styles, and its gates face different ways (a road from a gate out east to one whose
@@ -97,7 +97,7 @@ const xs = [...dwPos.values()].map((p) => p[0]), zs = [...dwPos.values()].map((p
 
 const item = (v: unknown): string => Array.isArray(v) ? `[${v.map(item).join(", ")}]`
   : v && typeof v === "object" ? `{ ${Object.entries(v).map(([k, x]) => `${k}: ${item(x)}`).join(", ")} }` : JSON.stringify(v);
-dwFs.writeFileSync("scenes/long-day/src/world-roads.ts", [
+dwFs.writeFileSync("src/world-roads.ts", [
   `// The world graph's roads and the cities' places on the world map (docs/long-day-cities.md). Drafted`,
   `// from seed ${dwSeed - 1} by tools/draftworld.ts; edited by hand from here on.`,
   `import type { WorldRoad } from "./world.ts";`,
@@ -113,4 +113,4 @@ dwFs.writeFileSync("scenes/long-day/src/world-roads.ts", [
   ``,
 ].join("\n"));
 const deg = towns.map((t) => dwRoads!.filter((r) => r.a.city === t.id || r.b.city === t.id).length);
-console.log(`scenes/long-day/src/world-roads.ts: roads per city ${Math.min(...deg)} to ${Math.max(...deg)}`);
+console.log(`src/world-roads.ts: roads per city ${Math.min(...deg)} to ${Math.max(...deg)}`);

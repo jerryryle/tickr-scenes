@@ -2,7 +2,7 @@
 // and contents and every road's map, packed one after another by tools/pack.ts, which records
 // where each lies (world-packed.ts WORLD_INDEX). The scene is given the asset's bytes when it starts
 // (main.ts); a test or a tool, run in Node with no assets, reads the file the packer wrote.
-import { WORLD_ASSET, WORLD_FILE, WORLD_INDEX } from "./world-packed.ts";
+import { WORLD_ASSET, WORLD_FILE, WORLD_INDEX } from "../build/world/world-packed.ts";
 import { unpackBytes } from "./pack.ts";
 
 let worldBytes: Uint8Array | null = null;

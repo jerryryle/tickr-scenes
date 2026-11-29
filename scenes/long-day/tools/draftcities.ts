@@ -1,9 +1,9 @@
 // The drafting tool (docs/long-day-cities.md): generates candidate cities of one style with today's
 // generator, keeps those cityProblems finds nothing wrong with, chooses five that differ most from
 // each other and writes each as a city file, with its contents beside it, into a folder of its own,
-// src/city-<style>/<slug>/. It never overwrites a file.
+// src_world/city-<style>/<slug>/. It never overwrites a file.
 //
-//   make draft SCENE=long-day ARGS="<style> [candidates] [cities]"
+//   make draft ARGS="<style> [candidates] [cities]"
 //
 // (`cities`, five unless given, is how many it writes: a style may start with fewer. A fourth
 // argument, a candidate's seed, writes that one first.)
@@ -73,4 +73,4 @@ chosen.forEach((d, i) => {
 if (!written) throw new Error(`every ${draftStyle} name in styles.ts already has a city file: add names to draft more`);
 // (The moves a tractor-trailer never takes are swept from the files as written, their furniture
 // slid clear of the doors by then: tools/tractorturns.ts, once the cities are in world.ts.)
-console.log(`then, with them in src/world.ts: make tractorturns SCENE=long-day ARGS="${draftedIds.join(" ")}"`);
+console.log(`then, with them in src/world.ts: make tractorturns ARGS="${draftedIds.join(" ")}"`);
