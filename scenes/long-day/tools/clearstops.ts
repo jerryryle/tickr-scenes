@@ -45,7 +45,7 @@ interface Item { x: number; z: number; r: number; kind: number }
 interface Zone { face: number; lo: number; hi: number }
 const csArg: string = csProc.argv[2] ?? "", csDry = csProc.argv.includes("--dry"), csDoors = csProc.argv.includes("--doors");
 const csCity = CATALOGUE.find((c) => c.id === csArg);
-const cityFileOf = (F: typeof CATALOGUE[number]) => `scenes/long-day/src/city-${F.style}/${slugOf(F.name)}/${slugOf(F.name)}.ts`;
+const cityFileOf = (F: typeof CATALOGUE[number]) => `src_world/city-${F.style}/${slugOf(F.name)}/${slugOf(F.name)}.ts`;
 if (csArg === "--list") for (const F of CATALOGUE) console.log(F.id);
 else if (!csCity) { console.error(`usage: clearstops <city id> [--dry] [--doors] | --list (no city ${csArg})`); csProc.exit(2); }
 else if (csDoors) {

@@ -1,11 +1,11 @@
 // The world (docs/long-day-cities.md): every catalogue city, and the country roads joining them
 // (world-roads.ts). This list is the catalogue: a city is in it once its folder is in
-// src/city-<style>/ and its id is listed here.
+// src_world/city-<style>/ and its id is listed here.
 import type { CityHead } from "./cityfile.ts";
-import { CITY_HEADS } from "./world-packed.ts";
+import { CITY_HEADS } from "../build/world/world-packed.ts";
 
 // A country road (docs/long-day-cities.md, "The world graph"): it joins gate `a.gate` of city `a.city` to gate `b.gate`
-// of `b.city`, each gate serving this road alone. Its map, src/roads/road-<id>.ts, is the road
+// of `b.city`, each gate serving this road alone. Its map, src_world/roads/road-<id>.ts, is the road
 // itself, its length among it (roadmap.ts roadHead, roadMapOf); how long the drive takes follows
 // from the truck's speed and its stops on the way (country.ts). `key`: what the drafting tool's
 // rules hashed. `oneway`: driven only from a to b (into a freeway city's way in, where the freeway
@@ -54,6 +54,6 @@ export const CATALOGUE: CityHead[] = [
   "victorian-ravensgate",
 ].map((id) => {
   const F = CITY_HEADS[id];
-  if (!F) throw new Error(`world.ts: no city ${id} in src/city-*/`);
+  if (!F) throw new Error(`world.ts: no city ${id} in src_world/city-*/`);
   return F;
 });

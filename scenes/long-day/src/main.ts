@@ -3,7 +3,7 @@
 // minutes; the camera director films it, and the crew (the driver and a dock worker) does the
 // work at each stop.
 import { setWorldBytes } from "./worlddata.ts";
-import { WORLD_ASSET } from "./world-packed.ts";
+import { WORLD_ASSET } from "../build/world/world-packed.ts";
 import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
 import { SEA_REACH } from "./outline.ts";

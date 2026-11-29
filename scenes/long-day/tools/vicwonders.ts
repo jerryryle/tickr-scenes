@@ -1,7 +1,7 @@
 // This test scene shows the Victorian city's goods (cargo.ts VIC_CARGO; cargomodels.ts). It shows
 // each in up to four variants in a row, close, one a second, and then all together. Build and
 // render it with
-//   make tool SCENE=long-day TOOL=vicwonders SECS=19   -> build/long-day-vicwonders/vicwonders.png
+//   make tool TOOL=vicwonders SECS=19   -> build/tool/vicwonders/vicwonders.png
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { CARGO_MODELS } from "../src/cargomodels.ts";

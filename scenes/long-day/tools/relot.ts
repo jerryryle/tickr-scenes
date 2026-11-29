@@ -12,9 +12,9 @@
 // city's facilities change, and leaves every other block's contents as listed.
 // Then redraft the facilities' doors and the pavements' furniture, and the tractors' turns
 // (docs/long-day-cities.md, "Authoring"):
-//   make relot SCENE=long-day ARGS=<city id> [SITES=1]
-//   make clearstops SCENE=long-day ARGS=<city id> DOORS=1, then without DOORS=1, in turn until neither changes anything
-//   make tractorturns SCENE=long-day ARGS=<city id>
+//   make relot ARGS=<city id> [SITES=1]
+//   make clearstops ARGS=<city id> DOORS=1, then without DOORS=1, in turn until neither changes anything
+//   make tractorturns ARGS=<city id>
 import { CityPlan, fileOf } from "../src/city.ts";
 import type { CityFile, CityFileContents } from "../src/cityfile.ts";
 import { rowOf } from "../src/contents.ts";

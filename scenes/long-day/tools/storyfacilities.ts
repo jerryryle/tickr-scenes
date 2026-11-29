@@ -6,7 +6,7 @@
 // one, and its emblem over it (src/city-storybook/storybook-trades.ts). It shows one a second from
 // the pavement opposite with its label written in the corner, and last the whole row from further
 // off, as the truck's camera sees a street. Build and render it with
-//   make tool SCENE=long-day TOOL=storyfacilities SECS=40   -> build/long-day-storyfacilities/storyfacilities.png
+//   make tool TOOL=storyfacilities SECS=40   -> build/tool/storyfacilities/storyfacilities.png
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { mulberry32 } from "../src/rng.ts";

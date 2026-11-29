@@ -1,9 +1,9 @@
 // The road maps' drafting tool (docs/long-day-cities.md, "Road maps"): drafts each world road's map
 // from today's rules (tools/roadgen.ts), records the roadside items as the segment builder places
-// them, and writes src/roads/road-<id>.ts. A map is hand-owned once drafted, so the tool writes
+// them, and writes src_world/roads/road-<id>.ts. A map is hand-owned once drafted, so the tool writes
 // only the roads it is given or, with none given, those that have no map yet.
 //
-//   make draftroads SCENE=long-day [ARGS="r3 r7"]
+//   make draftroads [ARGS="r3 r7"]
 //
 // (make shares the roads out between processes, then runs it with --world.)
 // With --world it rewrites src/world-roads.ts without the lengths the world graph was drafted with,
@@ -22,7 +22,7 @@ import { draftRoad, gateOf, roadEnds } from "./roadgen.ts";
 
 const drProc = (globalThis as any).process, drFs = drProc.getBuiltinModule("node:fs");
 const drArgs: string[] = drProc.argv.slice(2), drWorld = drArgs.includes("--world"), drIds = drArgs.filter((a) => !a.startsWith("--"));
-const drDir = "scenes/long-day/src/roads";
+const drDir = "src_world/roads";
 const roadFile = (id: string) => `${drDir}/road-${id}.ts`, roadConst = (id: string) => `ROAD_${id.toUpperCase()}`;
 
 const drItem = (v: unknown): string => Array.isArray(v) ? `[${v.map(drItem).join(", ")}]`
@@ -83,7 +83,7 @@ if (drWorld && !drArgs.includes("--list")) {
   const missing = WORLD_ROADS.filter((r) => !drFs.existsSync(roadFile(r.id)));
   if (missing.length) throw new Error(`no map for ${missing.map((r) => r.id).join(", ")}: draft them first`);
   const strip = ({ metres: _m, ...r }: WorldRoad & { metres?: number }) => r;
-  drFs.writeFileSync("scenes/long-day/src/world-roads.ts", [
+  drFs.writeFileSync("src/world-roads.ts", [
     `// The world graph's roads and the cities' places on the world map (docs/long-day-cities.md). Drafted`,
     `// by tools/draftworld.ts; edited by hand from here on. Each road's map is its own file in roads/ (roadmap.ts).`,
     `import type { WorldRoad } from "./world.ts";`,
@@ -98,5 +98,5 @@ if (drWorld && !drArgs.includes("--list")) {
     `};`,
     ``,
   ].join("\n"));
-  console.log(`scenes/long-day/src/world-roads.ts: ${WORLD_ROADS.length} roads, each with its map`);
+  console.log(`src/world-roads.ts: ${WORLD_ROADS.length} roads, each with its map`);
 }

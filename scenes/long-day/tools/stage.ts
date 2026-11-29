@@ -2,7 +2,7 @@
 // building's door, filmed from a fixed camera, to see the chores quickly without a journey round
 // them. Build and render it (and a clip of it) with
 //   make stage [STAGE="box26 boxes drop"] [VIEW=quarter] [FROM=0] [SECS=12] [SPEED=1]
-//     -> build/long-day-stage/stage.mp4
+//     -> build/stage/stage.mp4
 // STAGE: model cargo kind [nodoor | door=x (the door's middle along the truck)] [vic (in the
 // Victorian city: the truck a carriage, the street of setts and stone, truck.ts makeCarriage)] [story (in the
 // storybook city: the truck a cartoon, the crew in storybook dress)]; VIEW: quarter (from behind, by the street), side (along the

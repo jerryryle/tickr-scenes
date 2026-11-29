@@ -2,7 +2,7 @@
 // a frame, one variant a second, and then their masks. The three are a variant's window tile, its
 // shop front and its house door. In a mask, red marks where the building's colour tints it and green
 // marks glass lit after dark. Build and render it with
-//   make tool SCENE=long-day TOOL=tiles SECS=8   -> build/long-day-tiles/tiles.png
+//   make tool TOOL=tiles SECS=8   -> build/tool/tiles/tiles.png
 import { paintFacadeAtlas, FACADE_GRID, FACADE_TILE } from "../src/facadeart.ts";
 import { FACADE, FACADE_KINDS } from "../src/facadetiles.ts";
 import { captureCanvasClass } from "../src/canvas.ts";

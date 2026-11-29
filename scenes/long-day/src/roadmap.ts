@@ -4,7 +4,7 @@
 // country.ts RoadGeo reads it; tools/draftroads.ts drafts it from today's rules.
 import type { RoadPiece } from "./country.ts";
 import type { WorldRoad } from "./world.ts";
-import { ROAD_HEADS } from "./world-packed.ts";
+import { ROAD_HEADS } from "../build/world/world-packed.ts";
 import { unpackWorld } from "./worlddata.ts";
 
 // What the scene reads of a road it is not driving (tools/pack.ts packs the rest): its length, and
@@ -12,14 +12,14 @@ import { unpackWorld } from "./worlddata.ts";
 export interface RoadHead { length: number; end: number }
 export function roadHead(r: WorldRoad): RoadHead {
   const H = ROAD_HEADS[r.map ?? r.id];
-  if (!H) throw new Error(`road ${r.id}: no map in src/roads/`);
+  if (!H) throw new Error(`road ${r.id}: no map in src_world/roads/`);
   return H;
 }
 // A road's map, unpacked from the world asset (worlddata.ts): for a drive along it, which holds it
 // as long as it lives.
 export function roadMapOf(r: WorldRoad): RoadMap {
   const M = unpackWorld("roads", r.map ?? r.id);
-  if (!M) throw new Error(`road ${r.id}: no map in src/roads/`);
+  if (!M) throw new Error(`road ${r.id}: no map in src_world/roads/`);
   return JSON.parse(M) as RoadMap;
 }
 

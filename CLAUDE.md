@@ -7,11 +7,11 @@ scene with the version built here: don't check whether the published scene has c
 diff it against the source or carry editor changes back into `src/`.
 
 `scene_publish` still needs the current `document.sha256` as its `base`. Pull into
-`build/<scene>/` just for that, then run `make <scene>` (which regenerates `scene.ts` from `src/`),
+`scenes/<scene>/build/scene/` just for that, then run `make <scene>` (which regenerates `scene.ts` from `src/`),
 build, make the thumbnail, and publish.
 
-A scene whose build packs assets of its own (`scenes/<scene>/assets-packed/`, such as Long Day's
-`world_<hash>`) needs each uploaded with `asset_add`, under its file name, before its source is
+A scene whose build packs assets of its own (such as Long Day's `world_<hash>`, in
+`scenes/long-day/build/world/`) needs each uploaded with `asset_add`, under its file name, before its source is
 published or sent as a draft. The source reads the asset by that name, so without it the scene
 fails to start. A packed asset is named after its contents, so a new one is added beside the old
 one; adding it changes only the scene's draft.
@@ -21,8 +21,8 @@ one; adding it changes only the scene's draft.
 A visual change is made, rendered and shown, and then the work stops until the user says what is
 next. The render covers the change itself and refreshes the whole set of views the user last
 looked at, such as a sheet of every truck. A change to something that moves, such as a door, a
-crew chore or a puff of smoke, is shown as a video of it moving (`make stage` makes one of a
-stop), and stills are added only where they help. The user often iterates on a look several times before
+crew chore or a puff of smoke, is shown as a video of it moving (`make -C scenes/long-day stage`
+makes one of a stop), and stills are added only where they help. The user often iterates on a look several times before
 committing, so `make check-<scene>` runs only when they ask for it or the work moves to a commit.
 
 ## Correct, simple and fast enough is the bar

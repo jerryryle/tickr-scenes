@@ -4,26 +4,30 @@ A delivery truck's working day, rendered in 3D (three.js): city legs, country ru
 traffic and weather. Imported from the v135 source export.
 
 ```bash
-make long-day           # -> build/long-day/
-make check-long-day     # type-check, load-test and run the tests
+make         # -> build/scene/
+make check   # type-check, load-test and run the tests
 ```
+
+Every `make` command in this README runs in this folder (`make -C scenes/long-day ...` from the
+repo's root), and everything it builds goes into `build/` here. `Makefile` lists Long Day's own
+targets, and `../../scripts/scene.mk` lists the ones every scene has.
 
 ## Source
 
-Every city is a catalogue city: a folder in `src/city-<style>/` listed in `src/world.ts`
+Every city is a catalogue city: a folder in `src_world/city-<style>/` listed in `src/world.ts`
 (`docs/long-day-cities.md` describes how cities work). `src/cityfile.ts` reads a city file into its street
 graph. Country roads join the cities' gates in a fixed world graph (`src/world-roads.ts`, drafted
 by `tools/draftworld.ts` with `make draftworld`), and `src/visits.ts` plans each journey along it:
 which city comes next, by which road, and so which gate the truck leaves and enters by.
 `test/world.ts` checks the graph and runs the planner over many journeys. Each road has a map of
-its own in `src/roads/` (`src/roadmap.ts`): its shape, heights, land, set pieces and every tree,
+its own in `src_world/roads/` (`src/roadmap.ts`): its shape, heights, land, set pieces and every tree,
 rock, pole and fence beside it, the same whichever way it is driven. `CountryRoad` in
 `src/country.ts` drives a road's map from either end, and `src/countryworld.ts` draws it in the
 map's coordinates (docs/long-day-cities.md, "Road maps"). `tools/draftroads.ts` drafts a road's map
 from the generator's rules (`tools/roadgen.ts`):
 
 ```bash
-make draftroads SCENE=long-day                # a map for every road that has none (ARGS="r12" drafts r12 again)
+make draftroads   # a map for every road that has none (ARGS="r12" drafts r12 again)
 ```
 
 Every road has a roadside attraction of its own (`src/attractions.ts`) with a painted sign for it
@@ -32,7 +36,7 @@ a test scene that shows each road's attraction in turn. With `DEFINE="TOOL_CAM=2
 attraction's sign as a driver reads it, and with `TOOL_CAM=3` it shows the sign's painting alone:
 
 ```bash
-make tool SCENE=long-day TOOL=attractions SECS=89   # one road a second, from its car park
+make tool TOOL=attractions SECS=89   # one road a second, from its car park
 ```
  Each city of a journey is a visit:
 its city, its way in, and seeds for its jobs, its dressing (traffic, pedestrians, parked cars and
@@ -40,9 +44,9 @@ boats), its vignettes and its drive out. A test may build any visit (`Journey`'s
 argument, `VisitSpec` in `src/visits.ts`), and a render its first one:
 
 ```bash
-make debug SCENE=long-day DEFINE="DEBUG_VISIT=city=coastal-seacliff,truck=tractor,season=winter,weather=snow"
-make debug SCENE=long-day DEFINE="DEBUG_VISIT=city=metro-midtown+city=brick-ironworks,arriveBy=r40"   # two visits: midtown, then along r40
-make debug SCENE=long-day DEFINE="DEBUG_SCENARIO=mattress-drop DEBUG_VIEW=crewQ"   # a named scenario (src/scenarios.ts), from just before its stop
+make debug DEFINE="DEBUG_VISIT=city=coastal-seacliff,truck=tractor,season=winter,weather=snow"
+make debug DEFINE="DEBUG_VISIT=city=metro-midtown+city=brick-ironworks,arriveBy=r40"   # two visits: midtown, then along r40
+make debug DEFINE="DEBUG_SCENARIO=mattress-drop DEBUG_VIEW=crewQ"   # a named scenario (src/scenarios.ts), from just before its stop
 ```
 
 A spec can also fix the visit's stops, freight, snow and hour, and a visit captured from any seed
@@ -57,7 +61,7 @@ falls in from its spec, round the moment, with tickr-scene's `--clock`, `--tz` a
 the board had them:
 
 ```bash
-make replay LINE='Long Day: seed 1003465371, starting at journey time 0.0s, clock 2026-11-27T19:00:00-08:00 America/Los_Angeles' AT=19:35   # -> build/long-day-replay/replay.mp4
+make replay LINE='Long Day: seed 1003465371, starting at journey time 0.0s, clock 2026-11-27T19:00:00-08:00 America/Los_Angeles' AT=19:35   # -> build/replay/replay.mp4
 ```
 
 A city file holds
@@ -67,22 +71,23 @@ generator, and `test/catalogue.ts` checks every city loads, reads back as writte
 for play:
 
 ```bash
-make draft SCENE=long-day ARGS="metro 40"   # five new metro cities into src/city-metro/ (never overwrites)
+make draft ARGS="metro 40"   # five new metro cities into src_world/city-metro/ (never overwrites)
 ```
 
-`make maps` draws each city's and each road's layered SVG map (`tools/mapsvg.ts`) into `build/long-day-maps/`, to
-open in an editor and mark up on its markup layer: the plan's blocks, streets, junctions, sites
+Every build that packs a new world draws each city's and each road's layered SVG map
+(`tools/mapsvg.ts`) into `build/world/maps/`, to open in an editor and mark up on its markup layer: the plan's blocks, streets, junctions, sites
 and gates, and the lots, buildings, trees, street furniture, signal poles, stop signs and doors where
 the city's builders put them (`PLACED` in `src/geom.ts`, `PAVEMENT` in `src/decor.ts`). The
 street furniture, signal poles, stop signs and facilities' front doors come from the city file,
 and so does everything else that stands on the layout, as recipes in the city's contents file
 beside it (`src/contents.ts`; docs/long-day-cities.md, "City contents"). The scene carries every city
 and road packed in one binary asset and unpacks one only while it uses it: `tools/pack.ts` packs
-them into `assets-packed/` before every build (docs/long-day-cities.md, "How the scene carries the
-cities"). The maps are build output, too big to commit, and nothing reads them back:
+them into `build/world/` before every build (docs/long-day-cities.md, "How the scene carries the
+cities"). The maps are build output, too big to commit, and nothing reads them back. `make maps`
+draws them again after a change to how they are drawn:
 
 ```bash
-make maps SCENE=long-day                      # every city's and road's map; ARGS="metro-midtown r40" for some
+make maps   # every city's and road's map; ARGS="metro-midtown r40" for some
 ```
 
 `src/citygraph.ts` is the city as a street graph: intersections, straight streets, the blocks
@@ -126,7 +131,7 @@ and lanterns, its quays railings and benches, and boats lie moored along them. T
 from above:
 
 ```bash
-make citymap SCENE=long-day SEED=11 CITIES=4    # -> build/long-day-citymap/city<N>.png
+make citymap SEED=11 CITIES=4   # -> build/citymap/city<N>.png
 ```
 
 Every road is paved by the ground's shader. A modern city's roads, lots and freeway ramps are
@@ -146,7 +151,7 @@ cycle, which is fine for code inside functions but not for top-level initializer
 in the scene uses: traffic, oncoming and freeway cars (`CarFleet`), and parked cars baked into
 static geometry (`parkedCar`). Draw new cars with these rather than building them in place.
 `tools/showroom.ts` is a test scene that lines them up (and a parking garage) for a close look:
-`make tool SCENE=long-day TOOL=showroom SECS=28` renders it to `build/long-day-showroom/showroom.png`.
+`make tool TOOL=showroom SECS=28` renders it to `build/tool/showroom/showroom.png`.
 
 `src/traffic.ts` drives the cars, and the truck takes part as one more road user. Each vehicle
 books its way through a junction before it crosses the line: its path through as a footprint,
@@ -243,7 +248,7 @@ plum and gold. A gold wind-up key grows on the roof and turns as the truck goes,
 pitches through a spring, squats and dives with an overshoot, and squashes as it pulls away. The
 box's back, doors and floor and the wheels' places stay where they are, so docking and loading work
 the same. Parked fleets are baked the same way (`src/fleet.ts`), and
-`make tool SCENE=long-day TOOL=toons SECS=10` shows each model at none, half and all of it.
+`make tool TOOL=toons SECS=10` shows each model at none, half and all of it.
 
 Its people dress for it (`storyPerson` in `src/figure.ts`): accent-coloured clothes, striped
 stockings, smocks and bell skirts, long upturned shoes, round and lanky figures, and a hat or hairdo
@@ -254,7 +259,7 @@ storybook dress there in the Ryder colours, the driver a tailed navy coat and a 
 the mate a striped jumper and a tasselled cap (`STORY_DRIVER`, `STORY_MATE` in
 `src/character.ts`), and walk with a bigger bounce. The goods they carry settle a beat after their
 steps, and the lollipops, balloons, gumdrops and cloud cushions move in their hands (`src/loads.ts`).
-`make tool SCENE=long-day TOOL=storypeople SECS=18` shows the people and the crew, and
+`make tool TOOL=storypeople SECS=18` shows the people and the crew, and
 `make stage STAGE="box16 lollipops drop story"` a storybook stop. Four vignettes are found only
 there: a knitter, a fluff-bird on a crook lamp, a pet on long legs and someone balancing a stack of
 hats. The vignettes that need a modern street's trades or kit are kept out (`STORY_OUT` in
@@ -263,7 +268,7 @@ contraptions are a hamster wheel, a walking strider, a caterpillar bus, a pogo h
 tower, a balloon, a spinning teacup and a snail (`src/storyvehicles.ts`). Each is posed from how
 far it has come, so scrubbing replays them. The legged ones keep their feet planted on the road
 while the body goes over them (the strider's legs reach by two-bone IK), and each rig carries a lamp
-that lights after dark as a car's headlamp does. `make tool SCENE=long-day TOOL=storyrides SECS=16`
+that lights after dark as a car's headlamp does. `make tool TOOL=storyrides SECS=16`
 shows them, and `DEBUG_VIEW=traffic` follows them in the scene.
 
 One block is the knitting works (`CityPlan.worksBlock`). It is a shallow van dock under a
@@ -284,7 +289,7 @@ pod houses, and a storybook city draws them by district where every other city d
 bracket out from the wall with a lantern under it, and a home has a striped letterbox beside its
 door (`src/city-storybook/storybook-trades.ts`). The emblems that move (the gadgetry's cogs, the
 pinwheel, the wind-up key and the cuckoo) are drawn by `TradeSpinners`, one instanced mesh for each
-kind of moving part across the loaded chunks. `make tool SCENE=long-day TOOL=storyfacilities SECS=42`
+kind of moving part across the loaded chunks. `make tool TOOL=storyfacilities SECS=42`
 shows every trade's frontage close up, each drawn by the function the town uses for its district. docs/long-day-cities.md, "The storybook city's trades", says
 how they were laid on the four towns.
 
@@ -295,13 +300,13 @@ with a load of one or the other (`freightFor` in `src/journey.ts`). The city bef
 sugar, wool or empty jars (`STORY_FREIGHT_IN`), picked up from facilities every other city has.
 `pickCargo` draws the storybook's goods only when its caller asks for them, and only a storybook
 city's job picks ask. `test/storycargo.ts` plays journeys through one and checks every pickup and
-drop, and `make tool SCENE=long-day TOOL=wonders SECS=27` shows the models.
+drop, and `make tool TOOL=wonders SECS=27` shows the models.
 
 `test/storybook.ts` checks the frequency and the works; to look at it:
 
 ```bash
-make debug SCENE=long-day DEFINE="DEBUG_STYLE=storybook DEBUG_VIEW=worksHigh DEBUG_SKIP_MINUTES=2"
-make tool SCENE=long-day TOOL=whimsy SECS=14     # the art-direction sketch it started from
+make debug DEFINE="DEBUG_STYLE=storybook DEBUG_VIEW=worksHigh DEBUG_SKIP_MINUTES=2"
+make tool TOOL=whimsy SECS=14   # the art-direction sketch it started from
 ```
 
 The Victorian city is Ravensgate, a gaslit town of about 1850 to 1900 (`victorian` in
@@ -338,7 +343,7 @@ gate, those with downtown on a corner, and crossroads on a street that runs out 
 on two corners. He works the same signal phases the columns do and is posed by the same lamp tags,
 facing the traffic he holds with his right arm raised and waving the rest on with his left. Every
 other junction is an all-way stop with nothing drawn, where traffic gives way in turn. The split is
-written into the city file by `tools/vicjunctions.ts` (`make vicjunctions SCENE=long-day`), which
+written into the city file by `tools/vicjunctions.ts` (`make vicjunctions`), which
 keeps a junction's poles only where it keeps its semaphores.
 
 The trucks become horse-drawn carriages there, and on the drive to or from it over the 40 m or so
@@ -351,8 +356,8 @@ only period goods (`VIC_CARGO` in `src/cargo.ts`, `test/viccargo.ts`), by hand, 
 lift, and the city after it gets the brewery's barrels. To look at it:
 
 ```bash
-make debug SCENE=long-day DEFINE="DEBUG_VISIT=city=victorian-ravensgate DEBUG_VIEW=street"
-make tool SCENE=long-day TOOL=vicbuildings SECS=40   # also vicstreets, vicrides, vicpeople, vicwonders, carriages
+make debug DEFINE="DEBUG_VISIT=city=victorian-ravensgate DEBUG_VIEW=street"
+make tool TOOL=vicbuildings SECS=40   # also vicstreets, vicrides, vicpeople, vicwonders, carriages
 ```
 
 `src/vignettes.ts` holds the street vignettes (a dog at a "no dogs" sign, a dog walker towed by a
@@ -362,7 +367,7 @@ pavement furniture or doors. `src/figure.ts` draws their people, dogs and props 
 To watch one in a test render:
 
 ```bash
-make debug SCENE=long-day DEFINE="DEBUG_VIEW=vignette DEBUG_VIGNETTE=hydrant DEBUG_HOUR=14 DEBUG_CLIMATE=summer/clear DEBUG_SKIP_MINUTES=1"
+make debug DEFINE="DEBUG_VIEW=vignette DEBUG_VIGNETTE=hydrant DEBUG_HOUR=14 DEBUG_CLIMATE=summer/clear DEBUG_SKIP_MINUTES=1"
 ```
 
 `src/chunks.ts` streams the city's blocks round the truck. City chunks that leave the view are
@@ -395,7 +400,7 @@ Shipping builds use its defaults; a debug build overrides them, since the board 
 keys that are in the scene's schema:
 
 ```bash
-make debug SCENE=long-day DEFINE="DEBUG_SKIP_MINUTES=40 DEBUG_STYLE=metro DEBUG_HOUR=18"
+make debug DEFINE="DEBUG_SKIP_MINUTES=40 DEBUG_STYLE=metro DEBUG_HOUR=18"
 ```
 
 ## Tests
@@ -419,6 +424,6 @@ the driver's walks round it, their climb up into the trailer and down past its f
 underride guard, or the forklift's tines and load). To run it with other arguments and see its report:
 
 ```bash
-make run SCENE=long-day TEST=journey ARGS="30 '{\"seed\":2}'"
-make run SCENE=long-day TEST=journey ARGS=30 DEFINE=DEBUG_CARGO=kegs
+make run TEST=journey ARGS="30 '{\"seed\":2}'"
+make run TEST=journey ARGS=30 DEFINE=DEBUG_CARGO=kegs
 ```

@@ -170,7 +170,7 @@ export function citySvg(F: CityHead): string {
   const m = 40, { x0, z0, x1, z1 } = G.bounds, w = x1 - x0 + 2 * m, h = z1 - z0 + 2 * m;
   const out = [
     `<?xml version="1.0" encoding="UTF-8"?>`,
-    `<!-- ${esc(F.name)} (${F.id}), drawn from src/city-${F.style}/${F.id.slice(F.style.length + 1)}/${F.id.slice(F.style.length + 1)}.ts by tools/maps.ts (make maps). Build output, regenerated and never read back: mark up a copy. -->`,
+    `<!-- ${esc(F.name)} (${F.id}), drawn from src_world/city-${F.style}/${F.id.slice(F.style.length + 1)}/${F.id.slice(F.style.length + 1)}.ts by tools/maps.ts (make maps). Build output, regenerated and never read back: mark up a copy. -->`,
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="${cmOf(x0 - m)} ${cmOf(z0 - m)} ${cmOf(w)} ${cmOf(h)}" width="${Math.round(w)}" height="${Math.round(h)}">`,
     `<title>${esc(F.name)}</title>`,
     `<rect id="backdrop" x="${cmOf(x0 - m)}" y="${cmOf(z0 - m)}" width="${cmOf(w)}" height="${cmOf(h)}" fill="#f4f1e8"/>`,
@@ -185,7 +185,7 @@ export function citySvg(F: CityHead): string {
 }
 
 // Where a city's map is written: build output, in a folder for its style as its file is.
-export const mapPath = (F: CityHead) => `build/long-day-maps/city-${F.style}/${F.id.slice(F.style.length + 1)}.svg`;
+export const mapPath = (F: CityHead) => `build/world/maps/city-${F.style}/${F.id.slice(F.style.length + 1)}.svg`;
 
 // The world map (docs/long-day-cities.md, "Maps"): the world graph alone, one node a city at its place
 // (world-roads.ts WORLD_PLACES), coloured by style, and one line a road, labelled with its id and
@@ -213,7 +213,7 @@ export function worldSvg(): string {
   out.push(`</g>`, `<g id="markup" inkscape:groupmode="layer" inkscape:label="Markup"></g>`, `</svg>`, ``);
   return out.join("\n");
 }
-export const worldMapPath = "build/long-day-maps/world.svg";
+export const worldMapPath = "build/world/maps/world.svg";
 
 // A road's map (docs/long-day-cities.md, "Road maps"): its map drawn top down in its own coordinates,
 // gate a's street end at the origin heading east (+x), 1 unit a metre: the road, its land (a's
@@ -224,7 +224,7 @@ const ROAD_LAYERS = [
   ["items", "Rocks, ponds, farms and cows"], ["lines", "Poles, pylons, turbines and fences"], ["markup", "Markup"],
 ] as const;
 const BIOME_FILL: Record<string, string> = { coastal: "#cfe0a8", forest: "#8fbf7a", desert: "#ead2a0", farmland: "#c6dc94", prairie: "#dcdc9c", wetlands: "#a8cfa0", storybook: "#f2b8dc" };
-export const roadMapPath = (r: WorldRoad) => `build/long-day-maps/roads/road-${r.id}.svg`;
+export const roadMapPath = (r: WorldRoad) => `build/world/maps/roads/road-${r.id}.svg`;
 export function roadSvg(r: WorldRoad): string {
   const M = roadMapOf(r), G = new RoadGeo(M), q = { x: 0, z: 0, h: 0, k: 0 }, L = new Map<string, string[]>(ROAD_LAYERS.map(([id]) => [id, []]));
   G.place(0, 0, 0, 0);
@@ -270,7 +270,7 @@ export function roadSvg(r: WorldRoad): string {
   const m = 40, w = x1 - x0 + 2 * m, h = z1 - z0 + 2 * m;
   const out = [
     `<?xml version="1.0" encoding="UTF-8"?>`,
-    `<!-- World road ${r.id} (${esc(r.a.city)} to ${esc(r.b.city)}), drawn from src/roads/road-${r.id}.ts by tools/maps.ts (make maps). Build output, regenerated and never read back: mark up a copy. -->`,
+    `<!-- World road ${r.id} (${esc(r.a.city)} to ${esc(r.b.city)}), drawn from src_world/roads/road-${r.id}.ts by tools/maps.ts (make maps). Build output, regenerated and never read back: mark up a copy. -->`,
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="${cmOf(x0 - m)} ${cmOf(z0 - m)} ${cmOf(w)} ${cmOf(h)}" width="${Math.round(w)}" height="${Math.round(h)}">`,
     `<title>Road ${r.id}: ${(M.length / 1000).toFixed(2)} km</title>`,
     `<rect id="backdrop" x="${cmOf(x0 - m)}" y="${cmOf(z0 - m)}" width="${cmOf(w)}" height="${cmOf(h)}" fill="#f4f1e8"/>`,

@@ -4,7 +4,7 @@
 // shows one view a second: first its facade tiles (three frames of colour, one of masks), then each
 // kind from the pavement and from above, then a few of them after dark with their windows and lamps
 // lit, and last the "spires" backdrop round the horizon, two ways. Build and render it with
-//   make tool SCENE=long-day TOOL=vicbuildings SECS=40   -> build/long-day-vicbuildings/vicbuildings.png
+//   make tool TOOL=vicbuildings SECS=40   -> build/tool/vicbuildings/vicbuildings.png
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { mulberry32 } from "../src/rng.ts";

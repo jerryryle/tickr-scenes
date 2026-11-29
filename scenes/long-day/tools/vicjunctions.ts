@@ -47,7 +47,7 @@ else {
   const kind = new Map<number, "semaphore" | "constable" | "stop">();
   for (const N of G.nodes) if (N.control === "signal") kind.set(N.id, semaphores.includes(N) ? "semaphore" : busy(N) ? "constable" : "stop");
   // Into the file: each node's line, its poles, stops and control rewritten.
-  const file = `scenes/long-day/src/city-${F!.style}/${slugOf(F!.name)}/${slugOf(F!.name)}.ts`;
+  const file = `src_world/city-${F!.style}/${slugOf(F!.name)}/${slugOf(F!.name)}.ts`;
   const lines: string[] = vjFs.readFileSync(file, "utf8").split("\n");
   let inNodes = false;
   for (let i = 0; i < lines.length; i++) {
