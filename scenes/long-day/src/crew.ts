@@ -1846,7 +1846,7 @@ export class Crew {
           break;
         case "walkOn": load.group.visible = false; this.walkHerd(c, u, truck, stop); break;
         case "flatbed": case "tow": load.group.visible = false; break;
-        default: this.carryLoad(truck, load, stop.cargo, l, hh, w);
+        default: this.carryLoad(L, truck, load, stop.cargo, l, hh, w);
       }
     }
     // Setting the load down exactly where the bed shows it (or lifting it from there): the trip's
@@ -1975,8 +1975,16 @@ export class Crew {
   }
   // A load in the arms: in front of the chest (a long one across the body), the hands on its
   // sides near the body, or under its near edge when it's too wide to hold by the sides.
-  private carryLoad(truck: Truck, load: CarriedLoad, id: string, l: number, hh: number, w: number) {
-    if (id === "trophy") { this.putLoad(truck, load, 0.1, 1.95, 0, 0); this.gripsAt(load, 0, 0.06, Math.min(0.12, w / 2), 1, 1); return; }
+  // The trophy is held up over the head once the driver is clear of the box (TROPHY_RAISE), and in
+  // front of the chest inside it, swung out ahead on the way between so it passes the face.
+  private carryLoad(L: TruckLayout, truck: Truck, load: CarriedLoad, id: string, l: number, hh: number, w: number) {
+    if (id === "trophy") {
+      const out = Math.max(L.bedRear - this.drv[0], Math.abs(this.drv[2]) - L.hw);
+      const k = THREE.MathUtils.smoothstep(out, TROPHY_RAISE[0], TROPHY_RAISE[1]);
+      this.putLoad(truck, load, 0.3 - 0.2 * k + 0.15 * Math.sin(Math.PI * k), 0.75 + 1.2 * k, 0, 0);
+      this.gripsAt(load, 0, 0.06, Math.min(0.12, w / 2), 1, 1);
+      return;
+    }
     if (id === "envelope") { this.putLoad(truck, load, 0.42, 1.0, 0.12, 0); this.gripsAt(load, 0, hh / 2, 0, 0, 1); return; }
     if (BACK_CARRY.has(id)) {
       // On the back, as a coalman carries a hundredweight: lying up the stooped back (work bends
@@ -2687,6 +2695,9 @@ const DRIVER_INSET = 0.08;
 // Hunched behind a tall load on it: the hips this much lower, the back bent and the head bowed
 // this much more (rad).
 const HUNCH_DROP = 0.12, HUNCH_BEND = 0.14, HUNCH_HEAD = 0.18;
+// How far out of the box the driver is (m, behind its back or beside it) when they start to raise
+// the trophy over their head, and when it is right up (carryLoad).
+const TROPHY_RAISE = [0.6, 1.4] as const;
 // Sacks carried on the back (carryLoad), and how far forward the body stoops under them (rad).
 const BACK_CARRY = new Set(["coalSacks"]), BACK_BEND = -0.45;
 // The pallet jack: its fork rollers ahead of the steering wheel, its handle's length and pivot,
