@@ -124,9 +124,9 @@ maps: build/world/world-packed.ts | $(DEPS)
 	@$(if $(ARGS),,touch build/world/maps/stamp)
 
 # clip encodes the stills a render wrote every 0.1 s as a video at 10 frames a second, scaled 3x
-# with nearest neighbour. The toolkit's own mp4 output encodes at the scene's 384x128, where yuv420p halves the
-# colour of every one-pixel detail. The renders that feed a clip have no deadline on a call
-# (`timeout none`), since their first call catches up to where the clip starts.
+# with nearest neighbour. The toolkit's own mp4 output encodes at the scene's 384x128, where
+# yuv420p halves the colour of every one-pixel detail. The renders that feed a clip have no
+# deadline on a call (`timeout none`), since their first call catches up to where the clip starts.
 # $(call clip,frames dir,out.mp4)
 clip = $(call frames-in-order,$(1)) | ffmpeg -loglevel error -y -f image2pipe -framerate 10 -i - \
   -vf "scale=1152:384:flags=neighbor" -c:v libx264 -pix_fmt yuv420p -crf 18 $(2)
