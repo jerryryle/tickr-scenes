@@ -36,6 +36,13 @@ function atlasTexture(image: CanvasImageSource): THREE.Texture {
   return tex;
 }
 
+// FACADE_TAPS is how many taps each facade sample takes, and FACADE_SHARPEN scales their
+// gradients, where 0.5 is one mip level finer. The shader in makeFacadeMaterial says how they are
+// used. Two taps at that sharpness showed moire on the finely ribbed walls as the camera moved;
+// four keep them clean.
+const FACADE_TAPS = 4;
+const FACADE_SHARPEN = 0.5;
+
 // A number as a GLSL float literal (always with a point, never in exponent form).
 const glslFloat = (v: number) => { const t = v.toFixed(40).replace(/0+$/, ""); return t.endsWith(".") ? t + "0" : t; };
 
@@ -53,22 +60,43 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vAux;\nuniform sampler2D uFacade;\nuniform float uNight;\nuniform sampler2D uMask;")
       .replace("#include <color_fragment>", `
-  // Gradients and samples are taken unconditionally: derivatives inside non-uniform control flow
-  // are undefined in GLSL, and some GPUs return garbage there.
-  const float GRID = ${glslFloat(FACADE_GRID)}, ROWS = ${glslFloat(FACADE_ROWS)};
+  // Gradients are taken unconditionally: derivatives inside non-uniform control flow are undefined
+  // in GLSL, and some GPUs return garbage there. The samples, which take explicit gradients, are
+  // made for facade tiles only.
+  const float GRID = ${glslFloat(FACADE_GRID)}, ROWS = ${glslFloat(FACADE_ROWS)}, TILE = ${glslFloat(FACADE_TILE)};
   vec2 tsz = vec2(1.0 / GRID, 1.0 / ROWS);   // this is one tile, in texture coordinates
-  vec2 gx = dFdx(vAux.xy) * tsz, gy = dFdy(vAux.xy) * tsz;
+  // Each sample averages NT taps spread evenly across the pixel along the wall's long screen axis,
+  // each filtered for its own share of the pixel: a wall seen along the street is squashed across,
+  // and a single sample's mip level, which follows the long axis, blurred its floors and frames
+  // too. Gradients come from the unwrapped coordinates, so fract() seams don't drop to the
+  // smallest mip, and FACADE_SHARPEN takes them sharper still.
+  vec2 du = dFdx(vAux.xy), dv = dFdy(vAux.xy);   // (these are in tile units, which are square in the atlas's texels)
+  bool uLong = dot(du, du) >= dot(dv, dv);
+  vec2 dLong = uLong ? du : dv;
+  const float NT = ${glslFloat(FACADE_TAPS)};
+  du *= uLong ? 1.0 / NT : 1.0; dv *= uLong ? 1.0 : 1.0 / NT;
+  // The sharpening stops a little over one texel (FLOOR), so a wall that was minified stays
+  // minified. The atlas magnifies with Nearest, and GL magnifies at a level of detail of 0 or less,
+  // so a wall sharpened to exactly one texel would be point-sampled at its pixels' spacing.
+  const float S = ${glslFloat(FACADE_SHARPEN)}, FLOOR = 1.01 / TILE;
+  du *= max(S, min(1.0, FLOOR / max(length(du), 1e-9))); dv *= max(S, min(1.0, FLOOR / max(length(dv), 1e-9)));
+  vec2 gx = du * tsz, gy = dv * tsz;
   float tileId = floor(max(vAux.z, 0.0) + 0.5); // interpolation can turn 8.0 into 7.9999
   float kind = mod(tileId, ${glslFloat(FACADE_KINDS)});
   // Tile i sits at column i % cols, row i / cols from the top of the image (flipY puts row 0 at the top of v).
   vec2 cell = vec2(mod(tileId, GRID), ROWS - 1.0 - floor(tileId / GRID));
-  // Keep half a texel inside the tile so filtering never picks up the neighbour; gradients come
-  // from the unwrapped coordinates, so fract() seams don't drop to the smallest mip.
-  const float INSET = ${glslFloat(0.5 / FACADE_TILE)};
-  vec2 st = (cell + clamp(fract(vAux.xy), INSET, 1.0 - INSET)) * tsz;
-  vec4 msk = textureGrad(uMask, st, gx, gy);
-  vec4 fac = vec4(sRGBTransferEOTF(textureGrad(uFacade, st, gx, gy)).rgb, msk.r);
-  if (vAux.z < 0.0) fac = vec4(1.0);
+  // Keep half a texel inside the tile so filtering never picks up the neighbour.
+  const float INSET = 0.5 / TILE;
+  vec4 msk = vec4(0.0), fac = vec4(1.0);
+  if (vAux.z >= 0.0) {
+    vec4 col = vec4(0.0);
+    for (int i = 0; i < ${FACADE_TAPS}; i++) {
+      vec2 sp = (cell + clamp(fract(vAux.xy + ((float(i) + 0.5) / NT - 0.5) * dLong), INSET, 1.0 - INSET)) * tsz;
+      msk += textureGrad(uMask, sp, gx, gy) / NT;
+      col += textureGrad(uFacade, sp, gx, gy) / NT;
+    }
+    fac = vec4(sRGBTransferEOTF(col).rgb, msk.r);
+  }
 #ifdef USE_COLOR
   diffuseColor.rgb *= mix(fac.rgb, fac.rgb * vColor.rgb, fac.a);
 #endif`)
@@ -99,7 +127,7 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
     else if (vAux.z < -1.5) totalEmissiveRadiance += uNight * vec3(1.0, 0.86, 0.55) * 1.3;
   }`);
   };
-  mat.customProgramCacheKey = () => "facade-v12";
+  mat.customProgramCacheKey = () => "facade-v13";
   return mat;
 }
 
