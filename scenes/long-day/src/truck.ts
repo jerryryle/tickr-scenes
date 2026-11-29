@@ -158,6 +158,21 @@ export const UNDERRIDE_Y = 0.6;
 // The pieces each roll-up door slat is cut into across the door (layoutSlats).
 const SLAT_COLS = 12;
 
+// sharpMipmaps makes the material sample its map one mipmap level sharper than the GPU picks.
+// The livery spans a few hundred board pixels at most, where the level the GPU picks holds about
+// one texel per pixel and the lettering of the tagline blurs away.
+const LIVERY_MIP_BIAS = -1;
+function sharpMipmaps<M extends THREE.MeshLambertMaterial>(mat: M): M {
+  const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (shader, renderer) => {
+    prev(shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>",
+      `#ifdef USE_MAP\n  diffuseColor *= texture2D( map, vMapUv, ${LIVERY_MIP_BIAS.toFixed(1)} );\n#endif`);
+  };
+  mat.customProgramCacheKey = () => prevKey() + "|sharpMipmaps";
+  return mat;
+}
+
 // Shared across every truck: materials, livery textures, the unit wheel geometry.
 export class TruckKit {
   paint = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -175,7 +190,7 @@ export class TruckKit {
     for (const name of LIVERY_NAMES) {
       const tex = new THREE.Texture();
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-      this.livery[name] = new THREE.MeshLambertMaterial({ map: tex });
+      this.livery[name] = sharpMipmaps(new THREE.MeshLambertMaterial({ map: tex }));
     }
     this.doorInside = new THREE.MeshLambertMaterial({ color: TC.doorIn, side: THREE.BackSide });
     this.slatInside = new THREE.MeshLambertMaterial({ color: TC.doorIn, side: THREE.BackSide });
