@@ -17,7 +17,7 @@ import type { TreeKind } from "./styles.ts";
 import { BARE, seasonGreens, seasonGround } from "./climate.ts";
 import type { Climate } from "./climate.ts";
 import { DC, waterTower } from "./decor.ts";
-import { excavator, roadRoller } from "./roadworks.ts";
+import { excavator, roadRoller, roadStockpile } from "./roadworks.ts";
 import { ATTRACTIONS } from "./attractions.ts";
 import { ATTRACTION_SIGNS } from "./attsigns.ts";
 import { bareTree, shade } from "./city.ts";
@@ -1490,12 +1490,12 @@ export class CountryWorld {
           this.rbox(s, S + 0.05, 9, 2.6, 0.06, 1.0, 5.4, CW.orange);
           if (uv) this.signAt(pieceSigns(p)[0], uv);
         });
-        // A roller and an excavator on the shoulder (roadworks.ts), and a stockpile.
+        // A roller, an excavator and a stockpile on the shoulder (roadworks.ts).
         const [x, z, h] = this.L(S + p.len / 2, 12);
         roadRoller(s, x, z, h);
         const [ex, ez] = this.L(S + p.len / 2 + 30, 14);
         excavator(s, ex, ez, h, 0.6);
-        const [mx, mz] = this.L(S + p.len / 2 + 55, 18); s.ico(mx, 0, mz, 3.5, 0x8a6a4a, 0.5);
+        const [mx, mz] = this.L(S + p.len / 2 + 55, 18); roadStockpile(s, mx, mz, h);
         break;
       }
       case "attraction": {

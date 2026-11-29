@@ -4,6 +4,7 @@
 // segment's batch where it stands, as parkedCar (cars.ts) stamps a parked car.
 import { BATCH, Batch } from "./geom.ts";
 import type { BatchModel } from "./geom.ts";
+import { mulberry32 } from "./rng.ts";
 
 const RW_YEL = 0xf2b705, RW_YEL_DK = 0xc98f04, RW_DARK = 0x2a2b2e, RW_STEEL = 0x6a6f75, RW_TIRE = 0x1c1c1c, RW_GLASS = 0x8fb0c4, RW_CHROME = 0xc8ccd0;
 
@@ -18,6 +19,43 @@ function pin(b: Batch, x: number, y: number, z: number, r: number, w: number) { 
 function ram(b: Batch, x0: number, y0: number, x1: number, y1: number, z: number, r: number) {
   const xm = x0 + (x1 - x0) * 0.6, ym = y0 + (y1 - y0) * 0.6;
   bar(b, x0, y0, xm, ym, z, r * 2, r * 2, RW_DARK); bar(b, xm, ym, x1, y1, z, r * 1.1, r * 1.1, RW_CHROME);
+}
+
+// The stockpile: a heap of dug earth, two mounds run together, clods of it half sunk in its slopes
+// and spilled round its foot, and beside it a steeper cone of grey gravel, its stones showing.
+// About 11 m long and 2.6 m high.
+const RW_MOUND = [[1, 0], [0.9, 0.18], [0.72, 0.5], [0.5, 0.78], [0.26, 0.95], [0, 1]] as const;
+const RW_CONE = [[1, 0], [0.78, 0.26], [0.42, 0.68], [0.12, 0.96], [0, 1]] as const;
+// A heap's height at r out from its middle, read off its profile (R its radius, H its height).
+function rwRise(prof: readonly (readonly [number, number])[], r: number, R: number, H: number) {
+  const u = Math.min(1, r / R);
+  for (let k = 1; k < prof.length; k++) {
+    const [r0, h0] = prof[k - 1], [r1, h1] = prof[k];
+    if (u <= r0 && u >= r1) return H * (h0 + (h1 - h0) * (r0 - u) / (r0 - r1));
+  }
+  return 0;
+}
+function stockpile(b: Batch) {
+  const rnd = mulberry32(0x5170c);
+  // Each heap: where, its radius and height, its profile and colour, how many stones lie on it,
+  // their sizes and their colours.
+  const heaps: [number, number, number, number, typeof RW_MOUND | typeof RW_CONE, number, number, number, number[]][] = [
+    [0, 0, 4.2, 2.6, RW_MOUND, 0x8a6a4a, 14, 0.3, [0x7c5e42, 0x947456, 0x735740]],
+    [3.4, 0.8, 3.1, 1.9, RW_MOUND, 0x846446, 9, 0.3, [0x7c5e42, 0x947456, 0x735740]],
+    [-5.9, -2.0, 2.3, 1.8, RW_CONE, 0x8d8a84, 60, 0.1, [0x77746e, 0xa3a09a, 0x6a6862, 0x96918a]],
+  ];
+  for (const [x, z, R, H, prof, c, n, size, shades] of heaps) {
+    b.lathe(prof === RW_CONE ? "rwCone" : "rwMound", prof, x, 0, z, R, H, c, 14);
+    for (let k = 0; k < n; k++) {
+      const a = rnd() * Math.PI * 2, r = R * Math.sqrt(0.05 + rnd() * 0.9), cr = size * (0.6 + rnd() * 0.8);
+      b.ico(x + Math.cos(a) * r, rwRise(prof, r, R, H) - cr * 0.25, z + Math.sin(a) * r, cr, shades[k % shades.length], 0.6, rnd() * 6);
+    }
+  }
+  // Clods spilled round the earth's foot.
+  for (let k = 0; k < 10; k++) {
+    const a = rnd() * Math.PI * 2, r = 4.3 + rnd() * 1.2, cr = 0.14 + rnd() * 0.14;
+    b.ico(1.2 + Math.cos(a) * r * 1.25, 0, Math.sin(a) * r * 0.8, cr, [0x7c5e42, 0x8a6a4a, 0x735740][k % 3], 0.6, rnd() * 6);
+  }
 }
 
 // The roller: a smooth steel drum in a yellow yoke up front, articulated to the engine frame on
@@ -117,6 +155,8 @@ function rwModel(key: string, build: (b: Batch) => void): BatchModel {
 }
 // A roller standing at (x, z) on the ground under b's dy, its drum toward `yaw` (as Batch.box's rotY).
 export function roadRoller(b: Batch, x: number, z: number, yaw: number) { b.stamp(rwModel("roller", roller), x, 0, z, yaw, 0xffffff, false); }
+// A stockpile at (x, z), its length along `yaw`.
+export function roadStockpile(b: Batch, x: number, z: number, yaw: number) { b.stamp(rwModel("stockpile", stockpile), x, 0, z, yaw, 0xffffff, false); }
 // An excavator at (x, z), its tracks along `yaw` and its upper works turned `slew` further.
 export function excavator(b: Batch, x: number, z: number, yaw: number, slew: number) {
   b.stamp(rwModel("crawler", crawler), x, 0, z, yaw, 0xffffff, false);
