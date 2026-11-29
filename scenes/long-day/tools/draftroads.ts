@@ -38,7 +38,7 @@ function writeMap(M: RoadMap, r: WorldRoad) {
   const I = M.items, lines = [
     `// World road ${r.id}: ${r.a.city} (gate ${r.a.gate}) to ${r.b.city} (gate ${r.b.gate})${r.oneway ? ", one way" : ""}. Drafted by`,
     `// tools/draftroads.ts; edited by hand from here on (docs/long-day-cities.md, "Road maps").`,
-    `import type { RoadMap } from "../roadmap.ts";`,
+    `import type { RoadMap } from "../../src/roadmap.ts";`,
     ``,
     `export const ${roadConst(r.id)}: RoadMap = {`,
     `  id: ${JSON.stringify(M.id)}, key: ${M.key}, length: ${M.length},${M.freeway ? " freeway: true," : ""}`,

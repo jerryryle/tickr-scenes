@@ -50,8 +50,9 @@ need-toolkit = test -x "$(TICKR_BIN)" || { echo "no tickr-scene toolkit in $(TIC
 node-bundle = $(BIN)/esbuild $(1) --bundle --platform=node --format=esm --log-level=error \
   $$(grep -oE '^import .* from "[^".][^"]*@[0-9][^"]*"' $(1) | sed -E 's/.*"(.+)@([^@"]+)"$$/--alias:\1@\2=\1/' | sort -u) \
   --outfile=$(2)
-# A Node program built from an entry and the modules it imports: dir/scene.ts flattened, and
-# dir/<entry's name>.mjs bundled from it. $(call node-program,entry.ts,dir[,flatten options])
+# node-program builds a Node program from an entry and the modules it imports: it flattens them
+# into dir/scene.ts and bundles that into dir/<entry's name>.mjs.
+# $(call node-program,entry.ts,dir[,flatten options])
 node-program = mkdir -p $(2) && $(FLATTEN) $(1) --root src $(3) > $(2)/scene.ts && \
   $(call node-bundle,$(2)/scene.ts,$(2)/$(basename $(notdir $(1))).mjs)
 
@@ -70,8 +71,9 @@ scene-json = node $(ROOT)/scripts/scenejson.ts . $(1) $(PACKED)
 copy-assets = rm -rf $(1) && mkdir -p $(1) && \
   for f in assets/* $(if $(PACKED),$(PACKED)/*); do [ -f "$$f" ] || continue; n=$$(basename "$$f"); case "$$n" in *.tmp|*.ts) continue;; esac; d="$(1)/$${n%.*}"; \
     if [ -e "$$d" ]; then echo "$(SCENE): two assets named $${n%.*} (extensions are dropped)" >&2; exit 1; fi; cp "$$f" "$$d"; done
-# A tickr scene directory for the toolkit: dir/scene.ts flattened from an entry, with the
-# scene's scene.json and assets. $(call scene-dir,entry.ts,dir[,flatten options])
+# scene-dir builds a tickr scene directory for the toolkit: it flattens an entry into dir/scene.ts
+# and writes the scene's scene.json and assets beside it.
+# $(call scene-dir,entry.ts,dir[,flatten options])
 scene-dir = mkdir -p $(2) && $(FLATTEN) $(1) --root src $(3) > $(2)/scene.ts && \
   $(call scene-json,$(2)) && $(call copy-assets,$(2)/assets)
 

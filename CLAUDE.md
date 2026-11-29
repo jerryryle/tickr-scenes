@@ -11,10 +11,12 @@ diff it against the source or carry editor changes back into `src/`.
 build, make the thumbnail, and publish.
 
 A scene whose build packs assets of its own (such as Long Day's `world_<hash>`, in
-`scenes/long-day/build/world/`) needs each uploaded with `asset_add`, under its file name, before its source is
-published or sent as a draft. The source reads the asset by that name, so without it the scene
-fails to start. A packed asset is named after its contents, so a new one is added beside the old
-one; adding it changes only the scene's draft.
+`scenes/long-day/build/world/`) needs each uploaded with `asset_add`, under its file name, before
+its source is published or sent as a draft. The source reads the asset by that name, so without it
+the scene fails to start. A packed asset is named after its contents, so a new one is added beside
+the old one; adding it changes only the scene's draft. The packed assets are the files directly in
+that folder other than TypeScript, as the build's `scene.json` lists them; Long Day's
+`world-packed.ts` and `maps/` beside them are not assets.
 
 ## Visual changes
 

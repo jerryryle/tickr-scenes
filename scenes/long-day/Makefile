@@ -42,6 +42,13 @@ include ../../scripts/scene.mk
 
 .PHONY: stage replay citymap draft draftworld draftroads relot clearstops tractorturns vicjunctions maps
 
+# each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
+# lists with --list. The list is written to a file first, so a tool that fails to list fails the
+# recipe.
+# $(call each-id,tool.mjs,ids,xargs options,arguments after the id)
+each-id = { if [ -n "$(2)" ]; then printf '%s\n' $(2); else node $(1) --list; fi; } > $(dir $(1))ids.txt && \
+  xargs $(3) -I{} node $(1) {} $(4) < $(dir $(1))ids.txt
+
 # The drafting tool (tools/draftcities.ts), run with its arguments, its output shown; each style
 # builds into a folder of its own, so two styles can be drafted at once.
 draft: | prebuild $(DEPS)
@@ -59,8 +66,7 @@ draftworld: | prebuild $(DEPS)
 # road list rewritten without its drafting lengths, each road's length then being its map's.
 draftroads: | prebuild $(DEPS)
 	@$(call node-program,tools/draftroads.ts,build/draftroads)
-	@{ if [ -n "$(ARGS)" ]; then printf '%s\n' $(ARGS); else node build/draftroads/draftroads.mjs --list; fi; } | \
-	  xargs -P $(TEST_JOBS) -n 1 node build/draftroads/draftroads.mjs
+	@$(call each-id,build/draftroads/draftroads.mjs,$(ARGS),-P $(TEST_JOBS))
 	@node build/draftroads/draftroads.mjs --world
 
 # Every kerb stop's pavement kept clear (tools/clearstops.ts): the furniture, street trees and
@@ -69,8 +75,7 @@ draftroads: | prebuild $(DEPS)
 # in turn until neither changes anything, then tractorturns.
 clearstops: | prebuild $(DEPS)
 	@$(call node-program,tools/clearstops.ts,build/clearstops)
-	@{ if [ -n "$(ARGS)" ]; then printf '%s\n' $(ARGS); else node build/clearstops/clearstops.mjs --list; fi; } | \
-	  xargs -P $(TEST_JOBS) -I{} node build/clearstops/clearstops.mjs {} $(if $(DOORS),--doors)
+	@$(call each-id,build/clearstops/clearstops.mjs,$(ARGS),-P $(TEST_JOBS),$(if $(DOORS),--doors))
 
 # A catalogue city's lotted blocks relotted from the rules (tools/relot.ts), each city named in
 # ARGS in a process of its own, TEST_JOBS at a time.
@@ -84,19 +89,17 @@ relot: | prebuild $(DEPS)
 # of them by default.
 tractorturns: | prebuild $(DEPS)
 	@$(call node-program,tools/tractorturns.ts,build/tractorturns)
-	@{ if [ -n "$(ARGS)" ]; then printf '%s\n' $(ARGS); else node build/tractorturns/tractorturns.mjs --list; fi; } | \
-	  xargs -P $(TEST_JOBS) -n 1 node build/tractorturns/tractorturns.mjs
+	@$(call each-id,build/tractorturns/tractorturns.mjs,$(ARGS),-P $(TEST_JOBS))
 
 # How each Victorian catalogue city's junctions are controlled (tools/vicjunctions.ts), written
 # into its city file; ARGS names the cities, all the Victorian ones by default. Run clearstops
 # (with and without DOORS=1) and then tractorturns afterwards.
 vicjunctions: | prebuild $(DEPS)
 	@$(call node-program,tools/vicjunctions.ts,build/vicjunctions)
-	@{ if [ -n "$(ARGS)" ]; then printf '%s\n' $(ARGS); else node build/vicjunctions/vicjunctions.mjs --list; fi; } | \
-	  xargs -n 1 node build/vicjunctions/vicjunctions.mjs
+	@$(call each-id,build/vicjunctions/vicjunctions.mjs,$(ARGS))
 
-# The world (tools/pack.ts): every city and road in src_world/ packed into build/world/, and their
-# maps drawn into build/world/maps/ whenever the packer writes a new world. The packer runs on
+# The packer (tools/pack.ts) packs every city and road in src_world/ into build/world/, and the
+# maps of them are drawn into build/world/maps/ whenever it writes a new world. The packer runs on
 # every build and decides itself whether the world is stale; it leaves world-packed.ts untouched
 # when it is not, so the maps' stamp is older than world-packed.ts only after a new world.
 PACKED := build/world
@@ -104,19 +107,19 @@ prebuild: build/world/maps/stamp
 build/world/world-packed.ts: FORCE | $(DEPS)
 	@node tools/pack.ts
 build/world/maps/stamp: build/world/world-packed.ts | $(DEPS)
+	@$(call node-program,tools/maps.ts,build/maps)
 	@$(call draw-maps,)
 	@touch $@
 
-# The maps (tools/maps.ts), each city and road in a process of its own, TEST_JOBS at a time: those
-# named, or all of them. $(call draw-maps,ids)
-draw-maps = $(call node-program,tools/maps.ts,build/maps) && \
-  { if [ -n "$(1)" ]; then printf '%s\n' $(1); else node build/maps/maps.mjs --list; fi; } | \
-  xargs -P $(TEST_JOBS) -n 1 node build/maps/maps.mjs > build/maps/log.txt 2>&1 && \
+# The maps tool (tools/maps.ts, built into build/maps/) draws each city and road named, or all of
+# them, each in a process of its own, TEST_JOBS at a time. $(call draw-maps,ids)
+draw-maps = { $(call each-id,build/maps/maps.mjs,$(1),-P $(TEST_JOBS)); } > build/maps/log.txt 2>&1 && \
   echo "long-day maps -> scenes/long-day/build/world/maps/ (log: build/maps/log.txt)" || { cat build/maps/log.txt; exit 1; }
 
-# The maps drawn again, after a change to how they are drawn: ARGS names the cities and roads,
+# The maps are drawn again after a change to how they are drawn: ARGS names the cities and roads,
 # all of them by default.
 maps: build/world/world-packed.ts | $(DEPS)
+	@$(call node-program,tools/maps.ts,build/maps)
 	@$(call draw-maps,$(ARGS))
 	@$(if $(ARGS),,touch build/world/maps/stamp)
 

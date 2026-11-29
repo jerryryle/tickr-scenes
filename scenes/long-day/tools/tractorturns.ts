@@ -8,7 +8,7 @@ import { CityPlan } from "../src/city.ts";
 import { STYLES } from "../src/styles.ts";
 import { CATALOGUE } from "../src/world.ts";
 import { siteLayout } from "../src/facilities.ts";
-import { slugOf } from "./cityfiles.ts";
+import { cityPath } from "./cityfiles.ts";
 import { tractorClashes } from "./tractorsweep.ts";
 
 const ttProc = (globalThis as any).process, ttFs = ttProc.getBuiltinModule("node:fs");
@@ -28,7 +28,7 @@ else {
   }
   for (const bans of byNode.values()) bans.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
   // Into the file: each node's line, its list replaced or added at its end.
-  const file = `src_world/city-${F!.style}/${slugOf(F!.name)}/${slugOf(F!.name)}.ts`;
+  const file = cityPath(F!);
   const lines: string[] = ttFs.readFileSync(file, "utf8").split("\n");
   let inNodes = false;
   for (let i = 0; i < lines.length; i++) {

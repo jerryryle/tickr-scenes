@@ -10,9 +10,10 @@
 // road maps, so it holds a city's layout and contents only while it has the city planned, and a
 // road's map only while it has a drive along it. Both are build output, not committed.
 //
-// The Makefile runs this before every build of the scene, a test or a tool (its world target), and
-// draws the maps into build/world/maps/ whenever this writes a new world; this does nothing when
-// the packed files are newer than everything they pack.
+// The Makefile runs this before every build of the scene, a test or a tool (its prebuild target,
+// through the build/world/world-packed.ts rule), and draws the maps into build/world/maps/
+// whenever this writes a new world; this does nothing when the packed files are newer than
+// everything they pack.
 //
 //   node tools/pack.ts
 //
@@ -67,7 +68,7 @@ if (stale) {
   for (let k = 0, o = 0; k < chunks.length; o += chunks[k].length, k++) bytes.set(chunks[k], o);
   const name = `world_${crypto.createHash("sha256").update(bytes).digest("hex").slice(0, 12)}`;
   // (The asset alone among the world assets in its folder, written whole and then moved into place:
-  // tests flattened side by side may each run this.)
+  // two makes at once, such as check's tests and its scrub cases, may each run this.)
   fs.mkdirSync(assetDir, { recursive: true });
   for (const f of fs.readdirSync(assetDir)) if (f.startsWith("world_") && f !== name && !f.includes(".tmp")) fs.rmSync(path.join(assetDir, f));
   const tmpAsset = path.join(assetDir, `${name}.${process.pid}.tmp`);

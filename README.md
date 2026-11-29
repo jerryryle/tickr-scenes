@@ -70,8 +70,9 @@ Each scene builds into its own `scenes/<scene>/build/`, which is git-ignored and
 | `build/scrub/<n>/` | scrub case n: its build, the render's `log.txt`, and `result.txt` |
 
 A scene's own targets build into folders of their own beside these, named after the target
-(Long Day's `build/stage/`, `build/world/`). `build/scene/` is a plain tickr scene directory, so
-every `tickr-scene` command runs on it.
+(Long Day's `build/stage/`). A scene whose build packs assets of its own writes them into the
+folder its Makefile names in `PACKED` (Long Day's `build/world/`). `build/scene/` is a plain
+tickr scene directory, so every `tickr-scene` command runs on it.
 
 ## Layout
 

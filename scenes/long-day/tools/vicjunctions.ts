@@ -17,7 +17,7 @@ import { CityPlan } from "../src/city.ts";
 import { STYLES } from "../src/styles.ts";
 import { CATALOGUE } from "../src/world.ts";
 import type { CNode } from "../src/citygraph.ts";
-import { slugOf } from "./cityfiles.ts";
+import { cityPath } from "./cityfiles.ts";
 
 const vjProc = (globalThis as any).process, vjFs = vjProc.getBuiltinModule("node:fs");
 const vjArg: string = vjProc.argv[2] ?? "";
@@ -47,7 +47,7 @@ else {
   const kind = new Map<number, "semaphore" | "constable" | "stop">();
   for (const N of G.nodes) if (N.control === "signal") kind.set(N.id, semaphores.includes(N) ? "semaphore" : busy(N) ? "constable" : "stop");
   // Into the file: each node's line, its poles, stops and control rewritten.
-  const file = `src_world/city-${F!.style}/${slugOf(F!.name)}/${slugOf(F!.name)}.ts`;
+  const file = cityPath(F!);
   const lines: string[] = vjFs.readFileSync(file, "utf8").split("\n");
   let inNodes = false;
   for (let i = 0; i < lines.length; i++) {
