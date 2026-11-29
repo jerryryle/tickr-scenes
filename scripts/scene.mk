@@ -200,7 +200,7 @@ tool: | prebuild $(DEPS)
 	@test -f "tools/$(TOOL).ts" || { echo "usage: make tool TOOL=<tool> [SECS=... DEFINE=...]" >&2; exit 2; }
 	@$(need-toolkit)
 	@$(call scene-dir,tools/$(TOOL).ts,$(TOOL_OUT),$(DEFINES))
-	@$(TICKR) render $(TOOL_OUT) --steps "render $(SECS) png 1 to frames/" --out tool | grep '^step:'
+	@$(TICKR) render $(TOOL_OUT) --steps "render $(SECS) png 1 to frames/" --out tool | grep '^step: render'
 	@$(call frames-in-order,$(TOOL_OUT)/dist/tool/frames) | ffmpeg -loglevel error -y -f image2pipe -i - -frames:v 1 \
 	  -vf "scale=iw*2:ih*2:flags=neighbor,tile=2x$$(( ($(SECS) + 1) / 2 ))" $(TOOL_OUT)/$(TOOL).png
 	@echo "$(SCENE) $(TOOL) -> scenes/$(SCENE)/$(TOOL_OUT)/$(TOOL).png"

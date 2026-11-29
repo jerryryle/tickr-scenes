@@ -141,7 +141,7 @@ SPEED ?= 1
 stage: | prebuild $(DEPS)
 	@$(need-toolkit)
 	@$(call scene-dir,tools/stage.ts,build/stage,--define 'STAGE_SPEC=$(STAGE)' --define STAGE_VIEW=$(VIEW) --define STAGE_FROM=$(FROM) --define STAGE_SPEED=$(SPEED) $(DEFINES))
-	@$(TICKR) render build/stage --steps "timeout none; render $(SECS) png 0.1 to frames/" --out stage | grep '^step:'
+	@$(TICKR) render build/stage --steps "timeout none; render $(SECS) png 0.1 to frames/" --out stage | grep '^step: render'
 	@$(call clip,build/stage/dist/stage/frames,build/stage/stage.mp4)
 	@echo "stage $(STAGE) -> scenes/long-day/build/stage/stage.mp4"
 
@@ -159,7 +159,7 @@ replay: | prebuild $(DEPS)
 	@$(call node-program,tools/replay.ts,build/replay/tool)
 	@node build/replay/tool/replay.mjs '$(LINE)' '$(AT)' $(BEFORE) $(AFTER) build/replay
 	@$(call scene-dir,src/main.ts,build/replay,--define-file build/replay/defines.txt)
-	@$(TICKR) render build/replay --steps "timeout none; render $$(cat build/replay/secs.txt) png 0.1 to frames/" --out replay $$(cat build/replay/render-args.txt) | grep '^step:'
+	@$(TICKR) render build/replay --steps "timeout none; render $$(cat build/replay/secs.txt) png 0.1 to frames/" --out replay $$(cat build/replay/render-args.txt) | grep '^step: render'
 	@$(call clip,build/replay/dist/replay/frames,build/replay/replay.mp4)
 	@echo "replay -> scenes/long-day/build/replay/replay.mp4"
 
