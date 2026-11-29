@@ -17,6 +17,7 @@ import type { TreeKind } from "./styles.ts";
 import { BARE, seasonGreens, seasonGround } from "./climate.ts";
 import type { Climate } from "./climate.ts";
 import { DC, waterTower } from "./decor.ts";
+import { excavator, roadRoller } from "./roadworks.ts";
 import { ATTRACTIONS } from "./attractions.ts";
 import { ATTRACTION_SIGNS } from "./attsigns.ts";
 import { bareTree, shade } from "./city.ts";
@@ -1489,12 +1490,11 @@ export class CountryWorld {
           this.rbox(s, S + 0.05, 9, 2.6, 0.06, 1.0, 5.4, CW.orange);
           if (uv) this.signAt(pieceSigns(p)[0], uv);
         });
-        // A roller and an excavator on the shoulder, and a stockpile.
+        // A roller and an excavator on the shoulder (roadworks.ts), and a stockpile.
         const [x, z, h] = this.L(S + p.len / 2, 12);
-        s.box(x, 1.3, z, 3.4, 1.4, 1.8, 0xf2c200, h); s.cyl(x + Math.cos(h) * 2.1, 0.75, z - Math.sin(h) * 2.1, 0.75, 1.9, 0x5a5f66, 10, Math.PI / 2, -h);
+        roadRoller(s, x, z, h);
         const [ex, ez] = this.L(S + p.len / 2 + 30, 14);
-        s.box(ex, 1.0, ez, 3.2, 1.2, 2.4, 0x2a2b2e, h); s.box(ex, 2.3, ez, 2.6, 1.6, 2.2, 0xf2c200, h + 0.6);
-        s.boxR(ex + 1.5, 3.4, ez - 0.8, 3.6, 0.4, 0.4, 0xf2c200, 0, h + 0.6, 0.5);
+        excavator(s, ex, ez, h, 0.6);
         const [mx, mz] = this.L(S + p.len / 2 + 55, 18); s.ico(mx, 0, mz, 3.5, 0x8a6a4a, 0.5);
         break;
       }
