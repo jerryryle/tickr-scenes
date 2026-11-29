@@ -1,5 +1,5 @@
-# Scrub-test cases (make scrub-long-day, part of make check): one a line, the constants to build
-# with (flatten --define), and `swap` when the trucks must change during the test. DEBUG_SCRUBTEST
+# Scrub-test cases (make scrub in this folder, part of make check): one a line, the constants to
+# build with (flatten --define), and `swap` when the trucks must change during the test. DEBUG_SCRUBTEST
 # is the seconds played before scrubbing back half way.
 # Every case pins the hour and the climate as well as the seed: otherwise they come from the
 # machine's clock (atmosphere.ts hourAt, climate.ts realSeason), the street life with them, and a

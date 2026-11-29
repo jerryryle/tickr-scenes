@@ -1,6 +1,6 @@
 // Test scene: the horse (src/horse.ts) close, standing, walking, trotting, trotting on and galloping
 // on the spot, side on and from a front quarter. Build and render it with
-//   make tool SCENE=long-day TOOL=horses SECS=8   -> build/long-day-horses/horses.png
+//   make tool TOOL=horses SECS=8   -> build/tool/horses/horses.png
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { HORSE_COATS, HORSE_PARTS, horseParts, poseHorse } from "../src/horse.ts";

@@ -1,17 +1,13 @@
 node_modules/
 
-# Build output (make) and tickr-scene's dist/
-/build/
+# Each scene's build output (make) and tickr-scene's dist/
+/scenes/*/build/
 dist/
 
 # Local toolkit install, if kept beside the scenes
 .tickr-scene
 
 .DS_Store
-
-# Long Day's cities and roads, packed (scenes/long-day/tools/pack.ts)
-/scenes/long-day/src/world-packed.ts
-/scenes/long-day/assets-packed/
 
 # Claude Code agents' git worktrees
 /.claude/worktrees/

@@ -3,7 +3,7 @@
 // the jam shot (director.ts JAM_AHEAD, JAM_SIDE, JAM_UP: out ahead of the cab, to its left, up
 // over the street), then front three-quarter, from the side, low, and from a rear quarter (the
 // backup shot, honking while it backs into a bay). Build and render it with
-//   make tool SCENE=long-day TOOL=horn SECS=16   -> build/long-day-horn/horn.png
+//   make tool TOOL=horn SECS=16   -> build/tool/horn/horn.png
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { SPECS, Truck, TruckKit } from "../src/truck.ts";

@@ -27,7 +27,7 @@ import { CARGO, truckCarries } from "../src/cargo.ts";
 import { kerbStopAfter } from "../src/journey.ts";
 import { truckLayout } from "../src/truck.ts";
 import type { TruckModel } from "../src/truck.ts";
-import { cityFileOfPlan, fileDoorsOf, fileItem, slugOf } from "./cityfiles.ts";
+import { cityFileOfPlan, cityPath, fileDoorsOf, fileItem } from "./cityfiles.ts";
 
 const csProc = (globalThis as any).process, csFs = csProc.getBuiltinModule("node:fs");
 const MODELS: TruckModel[] = ["box16", "box26", "reefer", "flatbed", "tractor"];
@@ -45,14 +45,13 @@ interface Item { x: number; z: number; r: number; kind: number }
 interface Zone { face: number; lo: number; hi: number }
 const csArg: string = csProc.argv[2] ?? "", csDry = csProc.argv.includes("--dry"), csDoors = csProc.argv.includes("--doors");
 const csCity = CATALOGUE.find((c) => c.id === csArg);
-const cityFileOf = (F: typeof CATALOGUE[number]) => `scenes/long-day/src/city-${F.style}/${slugOf(F.name)}/${slugOf(F.name)}.ts`;
 if (csArg === "--list") for (const F of CATALOGUE) console.log(F.id);
 else if (!csCity) { console.error(`usage: clearstops <city id> [--dry] [--doors] | --list (no city ${csArg})`); csProc.exit(2); }
 else if (csDoors) {
   // Each facility block's doors are worked out from its buildings and written over the file's where
   // they differ. (A block's line is found by its place in the file's blocks, the plan's block order.)
   const F = csCity, file = fileOf(F), bare = new CityPlan(F.key, STYLES[F.style], F.key, { ...file, blocks: file.blocks.map(({ doors: _d, ...b }) => b) });
-  const path = cityFileOf(F), lines: string[] = csFs.readFileSync(path, "utf8").split("\n");
+  const path = cityPath(F), lines: string[] = csFs.readFileSync(path, "utf8").split("\n");
   const blockLines = lines.flatMap((l, i) => (/^ {4}\{ at: /.test(l) ? [i] : []));
   let changed = 0, doors = 0, kept = 0, dirty = false;
   const blocks = file.blocks.map((b) => ({ ...b }));
@@ -181,7 +180,7 @@ else {
   }
   const blocked = fixed.filter((o) => o.kind !== PK.tree && inZone(o)).length;
   // Into the files: furniture along its street (its `at`), a tree's or lamp's place in its row.
-  const cityFile = cityFileOf(F), contentsFile = cityFile.replace(/\.ts$/, "-contents.ts");
+  const cityFile = cityPath(F), contentsFile = cityFile.replace(/\.ts$/, "-contents.ts");
   const lines: string[] = csFs.readFileSync(cityFile, "utf8").split("\n"), clines: string[] = csFs.readFileSync(contentsFile, "utf8").split("\n");
   let moved = 0, gone = 0;
   // (Each street's line in the city file, and its rows in the contents file.)

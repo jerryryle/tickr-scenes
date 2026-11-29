@@ -24,7 +24,7 @@ These are the parts, and the rest of this document uses these names for them.
 4. The **world graph** joins the cities with country roads. Its roads are listed in
    `src/world-roads.ts`.
 5. A **road map** holds one country road: its shape, its land, its set pieces and everything
-   beside it. The road maps live in `src/roads/`.
+   beside it. The road maps live in `src_world/roads/`.
 6. A **visit** is everything that sets up one city of a journey beyond its files: which city, the
    road the truck arrives by, and the seeds for what happens there.
 7. The **visit planner** (`src/visits.ts`) chooses each visit from the journey seed.
@@ -59,7 +59,7 @@ mainstreet and port), four storybook towns, and Ravensgate, the one Victorian to
 the fifth storybook town's place on its roads. The Victorian style is a real style to the visit
 planner, so Ravensgate comes up as often as any other real city. A city's id is `<style>-<slug>`, where the slug is
 its name in lower-case kebab form, so "Higgle-on-the-Wobble" is `storybook-higgle-on-the-wobble`.
-A city is in the catalogue once its folder is in `src/city-<style>/` and `src/world.ts` lists its id.
+A city is in the catalogue once its folder is in `src_world/city-<style>/` and `src/world.ts` lists its id.
 The visit planner picks from the list by position, so a new city goes at the end of it.
 
 A city's file decides whether it has a freeway, and each style keeps a mix of cities with and
@@ -68,35 +68,40 @@ the time the truck spends in a city, through the number of jobs and the length o
 
 ## Files and folders
 
-Each style has a folder, `src/city-<style>/`, and each of its cities has a folder of its own
-inside it. Every file's name starts with what it belongs to: the city's slug for a city's files,
-the style's id for the style's. A city's files therefore sort together in its folder, and the
-style's files are the plain files beside the cities' folders.
+The scene's code and the world's data live in two trees. `src/` holds the code the scene runs,
+including each style's folder, `src/city-<style>/`. `src_world/` holds the data the packer packs
+and nothing else: each style has a folder there too, `src_world/city-<style>/`, with a folder of
+its own for each of its cities, and the road maps are in `src_world/roads/`. Every file's name
+starts with what it belongs to: the city's slug for a city's files, the style's id for the
+style's.
 
 ```
 src/
   world.ts                               the catalogue
   world-roads.ts                         the world graph's roads and the world map's layout
-  roads/road-r12.ts                      a road map
   city-metro/
     metro-style.ts                       the metro style
-    grand-central/
-      grand-central.ts                   a city file
-      grand-central-contents.ts          its contents file
   city-storybook/
     storybook-style.ts                   the storybook style
     storybook-buildings-town.ts          the town's buildings, trees and lamps
     storybook-landmark-knitting-works.ts the knitting works
     storybook-trades.ts                  the emblems over its trades' doors
     storybook-street.ts                  its signals, street furniture, scarf, balloon and paving
+src_world/
+  roads/road-r12.ts                      a road map
+  city-metro/
+    grand-central/
+      grand-central.ts                   a city file
+      grand-central-contents.ts          its contents file
+  city-storybook/
     wumbleton/
       wumbleton.ts
       wumbleton-contents.ts
 ```
 
 A city file is `<slug>.ts` and its contents file `<slug>-contents.ts`. An asset for one city alone
-is `<slug>-<asset type>-<asset name>.ts` in the city's folder, and an asset a style shares is
-`<style>-<asset type>-<asset name>.ts` in the style's folder. The asset type is a word such as
+is `<slug>-<asset type>-<asset name>.ts` in its style's folder in `src/`, and an asset a style
+shares is `<style>-<asset type>-<asset name>.ts` in the same folder. The asset type is a word such as
 `vehicle`, `vignette`, `landmark` or `buildings`. A style's own definition is `<style>-style.ts`,
 and `src/styles.ts` holds the shared `CityStyle` type and the list of the eight styles. Assets every
 style uses, such as `cars.ts` and `boats.ts`, sit in `src/` itself.
@@ -236,12 +241,13 @@ most 6 MB, and with the data in the source it was 20.8 MB; with the data in the 
 2.4 MB.
 
 The scene never imports the city files, the contents files or the road maps. Before every build of
-the scene, a test or a tool, `tools/pack.ts` reads every city's folder and every road map and
-writes two files, both build output and not committed.
+the scene, a test or a tool, the Makefile runs `tools/pack.ts`, which reads every city's folder and
+every road map in `src_world/` and writes two files into `build/world/`, both build output and not
+committed. It writes them only when something they pack has changed.
 
-1. `src/world-packed.ts` holds each city's and road's head, the world asset's name, and where each
-   packed item lies in it (`WORLD_INDEX`).
-2. `assets-packed/<name>` is the world asset: each city's layout and contents and each road's map
+1. `build/world/world-packed.ts` holds each city's and road's head, the world asset's name, and
+   where each packed item lies in it (`WORLD_INDEX`). The scene's modules import it from there.
+2. `build/world/<name>` is the world asset: each city's layout and contents and each road's map
    as JSON compressed by `src/pack.ts`, one after another, 49.9 MB packed to 13.2 MB. Its name is
    `world_` and a hash of its bytes, so a new world asset is added beside an old one and never
    replaces one that a published version reads.
@@ -280,7 +286,7 @@ time of day follows the board's clock unless the visit's spec pins it.
 The world graph is a fixed, connected graph whose nodes are the catalogue's cities and whose edges
 are country roads. `src/world-roads.ts` lists each road with its id, the city and gate at either
 end, its hash key and whether it is one way, and it gives each city's place on the world map. Each
-road's map is its own file, `src/roads/road-<id>.ts` ("Road maps"). It changes only
+road's map is its own file, `src_world/roads/road-<id>.ts` ("Road maps"). It changes only
 when cities are added or removed.
 
 The graph keeps these properties, which `test/world.ts` checks.
@@ -302,7 +308,7 @@ the truck arrives. A city's time is planned at an average 18 m/s (`DRIVE_PACE` i
 
 A **road map** holds one country road as a physical road between two gates, and a drive either
 way reads the same map. It holds the road's shape, heights and land, its set pieces, and every
-item that stands beside it. It is a TypeScript data module in `src/roads/`, one per world road,
+item that stands beside it. It is a TypeScript data module in `src_world/roads/`, one per world road,
 named `road-<id>.ts` and exporting `ROAD_<ID>`. The 89 maps take 6.8 MB, and the scene carries
 them packed ("How the scene carries the cities").
 
@@ -440,21 +446,21 @@ one city share their dressing. It prints the frequencies it saw.
 A city, the world graph and a road map are each drafted once by a tool and owned by hand from then
 on: no tool rewrites a file that exists. Replacing a city means drafting a new one.
 
-1. `make draft SCENE=long-day ARGS="<style> [candidates]"` runs `tools/draftcities.ts`. It
+1. `make draft ARGS="<style> [candidates]"` runs `tools/draftcities.ts`. It
    generates candidate cities of one style with the old generator (`tools/generatedplan.ts`,
    `tools/citygen.ts`, `tools/outlinegen.ts`, `tools/freewaygen.ts`), keeps those
    `cityProblems` in `tools/cityfiles.ts` finds fit for play, and writes the five that differ most
    as new city folders, each with its city file and contents file. It names them from the style's
    list of names in its style file. Once they are in `src/world.ts`, `make tractorturns` (step 4)
    writes their tractor bans.
-2. `make draftworld SCENE=long-day` runs `tools/draftworld.ts`, which drafts the world graph's
+2. `make draftworld` runs `tools/draftworld.ts`, which drafts the world graph's
    roads and assigns gates to them.
-3. `make draftroads SCENE=long-day` runs `tools/draftroads.ts`, which drafts a map for every road
+3. `make draftroads` runs `tools/draftroads.ts`, which drafts a map for every road
    that has none from the generator's rules (`tools/roadgen.ts`).
-4. `make tractorturns SCENE=long-day [ARGS="<city id> ..."]` runs `tools/tractorturns.ts`, which
+4. `make tractorturns [ARGS="<city id> ..."]` runs `tools/tractorturns.ts`, which
    writes each city's `noTractor` lists afresh and changes nothing else in its file. Run it after a
    hand edit that moves a junction, a signal pole, a stop sign or a piece of street furniture.
-5. `make relot SCENE=long-day ARGS="<city id>"` runs `tools/relot.ts`, which writes the city's
+5. `make relot ARGS="<city id>"` runs `tools/relot.ts`, which writes the city's
    lotted blocks' contents afresh from today's rules after a change to how blocks are lotted. A
    lotted block is a shopping, downtown or residential block with its facility at the kerb, other
    than the plaza; every other recipe keeps what the file has, and a hand edit to a lotted
@@ -518,8 +524,9 @@ for an organic town.
 
 ## Maps
 
-`make maps SCENE=long-day` draws each city's and each road's layered SVG map into
-`build/long-day-maps/`, with `ARGS="metro-midtown r40"` for some. A map is a view of its data,
+Each city's and each road's layered SVG map is drawn into `build/world/maps/` whenever the packer
+writes a new world. `make maps` draws them again after a change to how they are drawn, with
+`ARGS="metro-midtown r40"` for some. A map is a view of its data,
 drawn at 1 SVG unit per metre in world coordinates, and nothing reads it back. Its markup layer is
 for notes to whoever edits the file. The maps are build output: a city's runs to a few MB, too
 much to commit.

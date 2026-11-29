@@ -2,7 +2,7 @@
 // side, with each model at none, half and all of it, broadside and then the whole carriage close.
 // The liveries are plain white because the tool keeps off the 2D canvas, which painting them needs.
 // Build and render it with
-//   make tool SCENE=long-day TOOL=carriages SECS=15   -> build/long-day-carriages/carriages.png
+//   make tool TOOL=carriages SECS=15   -> build/tool/carriages/carriages.png
 // With CARRIAGE_CLIP set to a model it is instead a clip of that carriage trotting past, slowing to a
 // walk and stopping, then standing, filmed from the street (CLIP_VIEW "side", or "front" from its
 // front quarter): render it a frame every 100 ms, DEFINE="CARRIAGE_CLIP=box26 CLIP_VIEW=side". With

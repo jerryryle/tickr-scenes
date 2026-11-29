@@ -2,7 +2,7 @@
 // each model at none, half and all of it, broadside and then the whole cartoon close. The liveries
 // are plain white because the tool keeps off the 2D canvas, which painting them needs. Build and
 // render it with
-//   make tool SCENE=long-day TOOL=toons SECS=10   -> build/long-day-toons/toons.png
+//   make tool TOOL=toons SECS=10   -> build/tool/toons/toons.png
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { LIVERY_NAMES, Truck, TruckKit } from "../src/truck.ts";

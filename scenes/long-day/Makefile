@@ -1,0 +1,167 @@
+# Long Day's build: the targets every scene has (../../scripts/scene.mk, which lists them), and
+# Long Day's own below, all run in this folder:
+#
+#   make stage [STAGE="reefer frozen drop door=0.2" VIEW=quarter FROM=0 SECS=12 SPEED=1]
+#                              one stop staged on its own, its crew filmed from a fixed camera, to
+#                              build/stage/stage.mp4 in seconds (tools/stage.ts)
+#   make replay LINE='<the board log's "Long Day: seed ..." line>' AT=19:40 [BEFORE=30 AFTER=60]
+#                              a moment a board showed, reproduced: the visit it falls in, found
+#                              headless, rendered round the moment to build/replay/replay.mp4
+#                              (tools/replay.ts)
+#   make citymap [SEED=1 CITIES=4 DEFINE=...]
+#                              draw the street graphs of a journey's first cities, top down, to
+#                              build/citymap/city<N>.png (needs ffmpeg)
+#   make draft ARGS="<style> [candidates]"
+#                              draft five new city files of a style into src/city-<style>/
+#                              (tools/draftcities.ts)
+#   make draftroads [ARGS="<road id> ..."]
+#                              draft the roads' maps into src/roads/ (tools/draftroads.ts)
+#   make relot ARGS="<city id> ..." [SITES=1]
+#                              write a catalogue city's lotted blocks' contents afresh from the rules
+#                              into its contents file (tools/relot.ts); with SITES=1, only the blocks
+#                              whose listed site the rules no longer place; then clearstops and tractorturns
+#   make clearstops [ARGS="<city id> ..."] [DOORS=1]
+#                              move the pavements' furniture, trees and lamps out of every kerb
+#                              stop's work area in the catalogue cities' files (tools/clearstops.ts);
+#                              with DOORS=1, redraft the facilities' doors from their buildings instead
+#   make tractorturns [ARGS="<city id> ..."]
+#                              write the moves a tractor-trailer never takes into the catalogue
+#                              cities' files (tools/tractorturns.ts)
+#   make vicjunctions [ARGS="<city id> ..."]
+#                              decide which of a Victorian city's junctions keep semaphores, have
+#                              a constable or are all-way stops, into its file (tools/vicjunctions.ts)
+#   make draftworld [ARGS="<seed>"]
+#                              draft the world graph's roads into src/world-roads.ts
+#                              (tools/draftworld.ts)
+#   make maps [ARGS="<city id> ..."]
+#                              write each catalogue city's layered SVG map into
+#                              build/world/maps/ again (tools/maps.ts), TEST_JOBS at a time; a build
+#                              draws them whenever it packs a new world
+
+include ../../scripts/scene.mk
+
+.PHONY: stage replay citymap draft draftworld draftroads relot clearstops tractorturns vicjunctions maps
+
+# each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
+# lists with --list. The list is written to a file first, so a tool that fails to list fails the
+# recipe.
+# $(call each-id,tool.mjs,ids,xargs options,arguments after the id)
+each-id = { if [ -n "$(2)" ]; then printf '%s\n' $(2); else node $(1) --list; fi; } > $(dir $(1))ids.txt && \
+  xargs $(3) -I{} node $(1) {} $(4) < $(dir $(1))ids.txt
+
+# The drafting tool (tools/draftcities.ts), run with its arguments, its output shown; each style
+# builds into a folder of its own, so two styles can be drafted at once.
+draft: | prebuild $(DEPS)
+	@test -n "$(ARGS)" || { echo "usage: make draft ARGS='<style> [candidates]'" >&2; exit 2; }
+	@$(call node-program,tools/draftcities.ts,build/draft-$(firstword $(ARGS)),$(DEFINES))
+	@node build/draft-$(firstword $(ARGS))/draftcities.mjs $(ARGS)
+
+# The world graph's drafting tool (tools/draftworld.ts).
+draftworld: | prebuild $(DEPS)
+	@$(call node-program,tools/draftworld.ts,build/draftworld)
+	@node build/draftworld/draftworld.mjs $(ARGS)
+
+# The road maps' drafting tool (tools/draftroads.ts): each road in a process of its own,
+# TEST_JOBS at a time (ARGS names the roads to draft again, else those with no map yet), then the
+# road list rewritten without its drafting lengths, each road's length then being its map's.
+draftroads: | prebuild $(DEPS)
+	@$(call node-program,tools/draftroads.ts,build/draftroads)
+	@$(call each-id,build/draftroads/draftroads.mjs,$(ARGS),-P $(TEST_JOBS))
+	@node build/draftroads/draftroads.mjs --world
+
+# Every kerb stop's pavement kept clear (tools/clearstops.ts): the furniture, street trees and
+# lamps in a stop's work area moved along their pavements, written into each catalogue city's
+# files; with DOORS=1, the facilities' doors redrafted from their buildings instead. Run the two
+# in turn until neither changes anything, then tractorturns.
+clearstops: | prebuild $(DEPS)
+	@$(call node-program,tools/clearstops.ts,build/clearstops)
+	@$(call each-id,build/clearstops/clearstops.mjs,$(ARGS),-P $(TEST_JOBS),$(if $(DOORS),--doors))
+
+# A catalogue city's lotted blocks relotted from the rules (tools/relot.ts), each city named in
+# ARGS in a process of its own, TEST_JOBS at a time.
+relot: | prebuild $(DEPS)
+	@test -n "$(ARGS)" || { echo "usage: make relot ARGS='<city id> ...'" >&2; exit 2; }
+	@$(call node-program,tools/relot.ts,build/relot)
+	@printf '%s\n' $(ARGS) | xargs -P $(TEST_JOBS) -I{} node build/relot/relot.mjs {} $(if $(SITES),--sites)
+
+# The moves a tractor-trailer never takes (tools/tractorturns.ts), written into each catalogue
+# city's file, each city in a process of its own, TEST_JOBS at a time; ARGS names the cities, all
+# of them by default.
+tractorturns: | prebuild $(DEPS)
+	@$(call node-program,tools/tractorturns.ts,build/tractorturns)
+	@$(call each-id,build/tractorturns/tractorturns.mjs,$(ARGS),-P $(TEST_JOBS))
+
+# How each Victorian catalogue city's junctions are controlled (tools/vicjunctions.ts), written
+# into its city file; ARGS names the cities, all the Victorian ones by default. Run clearstops
+# (with and without DOORS=1) and then tractorturns afterwards.
+vicjunctions: | prebuild $(DEPS)
+	@$(call node-program,tools/vicjunctions.ts,build/vicjunctions)
+	@$(call each-id,build/vicjunctions/vicjunctions.mjs,$(ARGS))
+
+# The packer (tools/pack.ts) packs every city and road in src_world/ into build/world/, and the
+# maps of them are drawn into build/world/maps/ whenever it writes a new world. The packer runs on
+# every build and decides itself whether the world is stale; it leaves world-packed.ts untouched
+# when it is not, so the maps' stamp is older than world-packed.ts only after a new world.
+PACKED := build/world
+prebuild: build/world/maps/stamp
+build/world/world-packed.ts: FORCE | $(DEPS)
+	@node tools/pack.ts
+build/world/maps/stamp: build/world/world-packed.ts | $(DEPS)
+	@$(call node-program,tools/maps.ts,build/maps)
+	@$(call draw-maps,)
+	@touch $@
+
+# The maps tool (tools/maps.ts, built into build/maps/) draws each city and road named, or all of
+# them, each in a process of its own, TEST_JOBS at a time. $(call draw-maps,ids)
+draw-maps = { $(call each-id,build/maps/maps.mjs,$(1),-P $(TEST_JOBS)); } > build/maps/log.txt 2>&1 && \
+  echo "long-day maps -> scenes/long-day/build/world/maps/ (log: build/maps/log.txt)" || { cat build/maps/log.txt; exit 1; }
+
+# The maps are drawn again after a change to how they are drawn: ARGS names the cities and roads,
+# all of them by default.
+maps: build/world/world-packed.ts | $(DEPS)
+	@$(call node-program,tools/maps.ts,build/maps)
+	@$(call draw-maps,$(ARGS))
+	@$(if $(ARGS),,touch build/world/maps/stamp)
+
+# One stop staged on its own (tools/stage.ts): its crew filmed from a fixed camera, as a clip at
+# 10 frames a second, build/stage/stage.mp4. The quick way to see a chore.
+#   make stage STAGE="reefer frozen drop" VIEW=quarter FROM=20 SECS=40 SPEED=1
+STAGE ?= box26 boxes drop
+VIEW  ?= quarter
+FROM  ?= 0
+SPEED ?= 1
+stage: | prebuild $(DEPS)
+	@$(need-toolkit)
+	@$(call scene-dir,tools/stage.ts,build/stage,--define 'STAGE_SPEC=$(STAGE)' --define STAGE_VIEW=$(VIEW) --define STAGE_FROM=$(FROM) --define STAGE_SPEED=$(SPEED) $(DEFINES))
+	@rm -rf build/stage/dist
+	@$(TICKR) render build/stage --seconds $(SECS) --every 100 | tail -1
+	@ffmpeg -loglevel error -y -framerate 10 -i build/stage/dist/frames/frame-%03d.png -vf "scale=1152:384:flags=neighbor" -c:v libx264 -pix_fmt yuv420p -crf 18 build/stage/stage.mp4 2>/dev/null || \
+	  ffmpeg -loglevel error -y -framerate 10 -i build/stage/dist/frames/frame-%04d.png -vf "scale=1152:384:flags=neighbor" -c:v libx264 -pix_fmt yuv420p -crf 18 build/stage/stage.mp4
+	@echo "stage $(STAGE) -> scenes/long-day/build/stage/stage.mp4"
+
+# A moment a board showed, reproduced (tools/replay.ts): from the start line in the board's log
+# and the board's local time of the moment, the tool finds the visit it falls in, playing the run
+# headless, and the scene renders that visit from its spec round the moment, at 10 frames a
+# second, to build/replay/replay.mp4.
+BEFORE ?= 30
+AFTER  ?= 60
+replay: | prebuild $(DEPS)
+	@test -n "$(LINE)" -a -n "$(AT)" || { echo "usage: make replay LINE='<the board log's start line>' AT=<HH:MM[:SS], 24-hour> [BEFORE=30 AFTER=60]" >&2; exit 2; }
+	@$(need-toolkit)
+	@rm -rf build/replay
+	@mkdir -p build/replay/tool
+	@$(call node-program,tools/replay.ts,build/replay/tool)
+	@node build/replay/tool/replay.mjs '$(LINE)' '$(AT)' $(BEFORE) $(AFTER) build/replay
+	@$(call scene-dir,src/main.ts,build/replay,--define-file build/replay/defines.txt)
+	@$(TICKR) render build/replay --seconds $$(cat build/replay/secs.txt) --every 100 $$(cat build/replay/render-args.txt) | tail -1
+	@ffmpeg -loglevel error -y -framerate 10 -pattern_type glob -i 'build/replay/dist/frames/frame-*.png' -vf "scale=1152:384:flags=neighbor" -c:v libx264 -pix_fmt yuv420p -crf 18 build/replay/replay.mp4
+	@echo "replay -> scenes/long-day/build/replay/replay.mp4"
+
+# Top-down maps of a journey's cities (tools/citymap.ts).
+SEED   ?= 1
+CITIES ?= 4
+citymap: | prebuild $(DEPS)
+	@$(call node-program,tools/citymap.ts,build/citymap,$(DEFINES))
+	@node build/citymap/citymap.mjs build/citymap $(SEED) $(CITIES)
+	@for f in build/citymap/city*.ppm; do ffmpeg -loglevel error -y -i $$f $$(dirname $$f)/$$(basename $$f .ppm).png; done
+	@echo "long-day city maps -> scenes/long-day/build/citymap/"

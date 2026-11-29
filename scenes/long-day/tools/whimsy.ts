@@ -4,7 +4,7 @@
 // is a diorama built from Long Day's own Batch and Figures so the look can be judged at the board's
 // resolution, with a stand-in box truck for scale. It shows one view a second (the last two are at
 // dusk). Build and render it with
-//   make tool SCENE=long-day TOOL=whimsy SECS=10   -> build/long-day-whimsy/whimsy.png
+//   make tool TOOL=whimsy SECS=10   -> build/tool/whimsy/whimsy.png
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { Figures } from "../src/figure.ts";

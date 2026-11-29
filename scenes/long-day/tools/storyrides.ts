@@ -3,7 +3,7 @@
 // (the copies show how it moves in one picture), from its front three-quarter, and then each close.
 // With RIDES_CLIP 1, it shows each one alone going by for three seconds as a clip, rendered every
 // 100 ms. Build and render it with
-//   make tool SCENE=long-day TOOL=storyrides SECS=16   -> build/long-day-storyrides/storyrides.png
+//   make tool TOOL=storyrides SECS=16   -> build/tool/storyrides/storyrides.png
 import * as THREE from "three@0.187.0";
 import "../src/city-storybook/storybook-landmark-knitting-works.ts";   // (first: storybook-buildings-town.ts and storybook-landmark-knitting-works.ts import each other round about, and storybook-landmark-knitting-works.ts needs the palette as it loads)
 import { Batch } from "../src/geom.ts";

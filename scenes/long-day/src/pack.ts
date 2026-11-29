@@ -54,7 +54,7 @@ export function unpackBytes(bytes: Uint8Array): string {
       out.set(bytes.subarray(i, i + l), n); n += l; i += l;
     }
   }
-  let s = "";
-  for (let k = 0; k < n; k += 8192) s += String.fromCharCode(...out.subarray(k, Math.min(n, k + 8192)));
-  return s;
+  return PACK_TEXT.decode(out.subarray(0, n));
 }
+// (The text is ASCII, so UTF-8 decodes it byte for byte.)
+const PACK_TEXT = new TextDecoder();

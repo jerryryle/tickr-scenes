@@ -1,19 +1,21 @@
 // Packs every city and road for the scene (docs/long-day-cities.md, "How the scene carries the
-// cities"). From each city's folder, src/city-<style>/<city>/, it takes its city file's head (all but
-// its layout: cityfile.ts CityHead), its layout (nodes, streets and blocks) and its contents file's
-// rows; from each road map in src/roads/, its head (roadmap.ts RoadHead) and the map. The heads go
-// into src/world-packed.ts as they are, with where each packed item lies in the world asset. The
-// layouts, contents and maps go as JSON packed by src/pack.ts, one after another, into the world
-// asset, assets-packed/<WORLD_ASSET>, which the Makefile copies in among the scene's assets and
-// which is named after its contents' hash, so a new one never replaces one a published version
-// reads. The scene reads that asset (worlddata.ts) in place of the city files, contents files and
+// cities"). From each city's folder, src_world/city-<style>/<city>/, it takes its city file's head
+// (all but its layout: cityfile.ts CityHead), its layout (nodes, streets and blocks) and its
+// contents file's rows; from each road map in src_world/roads/, its head (roadmap.ts RoadHead) and
+// the map. The heads go into build/world/world-packed.ts as they are, with where each packed item
+// lies in the world asset. The layouts, contents and maps go as JSON packed by src/pack.ts, one
+// after another, into the world asset, build/world/<WORLD_ASSET>, which the Makefile copies in
+// among the scene's assets and which is named after its contents' hash, so a new one never
+// replaces one a published version reads. The scene reads that asset (worlddata.ts) in place of the city files, contents files and
 // road maps, so it holds a city's layout and contents only while it has the city planned, and a
 // road's map only while it has a drive along it. Both are build output, not committed.
 //
-// The Makefile runs this before every build of the scene, a test or a tool; it does nothing when
-// the packed files are newer than everything they pack.
+// The Makefile runs this before every build of the scene, a test or a tool (its prebuild target,
+// through the build/world/world-packed.ts rule), and draws the maps into build/world/maps/
+// whenever this writes a new world; this does nothing when the packed files are newer than
+// everything they pack.
 //
-//   node scenes/long-day/tools/pack.ts
+//   node tools/pack.ts
 //
 // (Plain Node: the city files, contents files, road maps and pack.ts are TypeScript that Node runs
 // as it is.)
@@ -23,17 +25,17 @@ import * as crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { packBytes, unpackBytes } from "../src/pack.ts";
 
-const src = path.resolve(import.meta.dirname, "../src"), outFile = path.join(src, "world-packed.ts");
-const assetDir = path.resolve(import.meta.dirname, "../assets-packed");
+const sceneDir = path.resolve(import.meta.dirname, ".."), src = path.join(sceneDir, "src_world");
+const assetDir = path.join(sceneDir, "build", "world"), outFile = path.join(assetDir, "world-packed.ts");
 // (Each city's folder in its style's, under the city's id: <style>-<slug>.)
 const cities = fs.readdirSync(src).filter((d) => d.startsWith("city-")).flatMap((d) => fs.readdirSync(path.join(src, d), { withFileTypes: true })
   .filter((e) => e.isDirectory()).map((e) => ({ id: `${d.slice("city-".length)}-${e.name}`, file: path.join(src, d, e.name, `${e.name}.ts`), contents: path.join(src, d, e.name, `${e.name}-contents.ts`) })))
   .filter((c) => fs.existsSync(c.file)).sort((a, b) => (a.id < b.id ? -1 : 1));
 const roads = fs.readdirSync(path.join(src, "roads")).filter((f) => /^road-.*\.ts$/.test(f)).sort().map((f) => ({ id: f.slice("road-".length, -".ts".length), file: path.join(src, "roads", f) }));
-const inputs = [...roads.map((r) => r.file), ...cities.flatMap((c) => [c.file, ...(fs.existsSync(c.contents) ? [c.contents] : [])]), path.join(src, "pack.ts"), import.meta.filename];
+const inputs = [...roads.map((r) => r.file), ...cities.flatMap((c) => [c.file, ...(fs.existsSync(c.contents) ? [c.contents] : [])]), path.join(sceneDir, "src", "pack.ts"), import.meta.filename];
 // (Stale, too, when the files packed are not those it packed last, as its first line lists them: a
 // city or road renamed or deleted keeps its files' times; or when its asset is gone.)
-const listed = `// From ${JSON.stringify(inputs.map((f) => path.relative(src, f)))}`;
+const listed = `// From ${JSON.stringify(inputs.map((f) => path.relative(sceneDir, f)))}`;
 const last = fs.existsSync(outFile) ? fs.readFileSync(outFile, "utf8") : "";
 const lastAsset = /WORLD_ASSET = "([^"]+)"/.exec(last)?.[1];
 const stale = !last.startsWith(`${listed}\n`) || !lastAsset || !fs.existsSync(path.join(assetDir, lastAsset))
@@ -65,22 +67,22 @@ if (stale) {
   const bytes = new Uint8Array(at);
   for (let k = 0, o = 0; k < chunks.length; o += chunks[k].length, k++) bytes.set(chunks[k], o);
   const name = `world_${crypto.createHash("sha256").update(bytes).digest("hex").slice(0, 12)}`;
-  // (The asset alone in its folder, written whole and then moved into place: tests flattened side
-  // by side may each run this.)
+  // (The asset alone among the world assets in its folder, written whole and then moved into place:
+  // two makes at once, such as check's tests and its scrub cases, may each run this.)
   fs.mkdirSync(assetDir, { recursive: true });
-  for (const f of fs.readdirSync(assetDir)) if (f !== name && !f.includes(".tmp")) fs.rmSync(path.join(assetDir, f));
+  for (const f of fs.readdirSync(assetDir)) if (f.startsWith("world_") && f !== name && !f.includes(".tmp")) fs.rmSync(path.join(assetDir, f));
   const tmpAsset = path.join(assetDir, `${name}.${process.pid}.tmp`);
   fs.writeFileSync(tmpAsset, bytes);
   fs.renameSync(tmpAsset, path.join(assetDir, name));
   const lines = [
     listed,
     `// Every city's and road's head, and where its packed parts lie in the world asset (tools/pack.ts`,
-    `// from src/city-*/*/ and src/roads/). Build output: edit the city files, contents files and road`,
-    `// maps, not this.`,
-    `import type { CityHead } from "./cityfile.ts";`,
-    `import type { RoadHead } from "./roadmap.ts";`,
+    `// from src_world/city-*/*/ and src_world/roads/). Build output: edit the city files, contents`,
+    `// files and road maps, not this.`,
+    `import type { CityHead } from "../../src/cityfile.ts";`,
+    `import type { RoadHead } from "../../src/roadmap.ts";`,
     `export const WORLD_ASSET = ${JSON.stringify(name)};`,
-    `export const WORLD_FILE = ${JSON.stringify(path.relative(path.resolve(import.meta.dirname, "../../.."), path.join(assetDir, name)))};   // (where Node finds it: from the repo's root)`,
+    `export const WORLD_FILE = ${JSON.stringify(path.relative(sceneDir, path.join(assetDir, name)))};   // (where Node finds it: from the scene's folder)`,
     `export const WORLD_INDEX: Record<"layouts" | "contents" | "roads", Record<string, [number, number]>> = ${JSON.stringify(index)};`,
     `export const CITY_HEADS: Record<string, CityHead> = {`, ...heads, `};`,
     `export const ROAD_HEADS: Record<string, RoadHead> = {`, ...roadHeads, `};`, ``,
@@ -88,5 +90,5 @@ if (stale) {
   const tmp = `${outFile}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, lines.join("\n"));
   fs.renameSync(tmp, outFile);
-  console.error(`${path.relative(process.cwd(), outFile)} and assets-packed/${name}: ${cities.length} cities' layouts and contents and ${roads.length} roads' maps, ${(raw / 1048576).toFixed(1)} MB packed to ${(at / 1048576).toFixed(1)} MB`);
+  console.error(`${path.relative(process.cwd(), outFile)} and ${name}: ${cities.length} cities' layouts and contents and ${roads.length} roads' maps, ${(raw / 1048576).toFixed(1)} MB packed to ${(at / 1048576).toFixed(1)} MB`);
 }

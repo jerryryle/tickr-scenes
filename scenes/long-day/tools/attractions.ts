@@ -3,7 +3,7 @@
 // its car park short of it, and with 1 from across the road as a driver comes up to it. With 2 its
 // sign is read from the road short of it, and with 3 its sign's painting is shown alone and flat.
 // TOOL_FROM is the road it starts from. Build and render it with
-//   make tool SCENE=long-day TOOL=attractions SECS=89   -> build/long-day-attractions/attractions.png
+//   make tool TOOL=attractions SECS=89   -> build/tool/attractions/attractions.png
 import * as THREE from "three@0.187.0";
 import { CountryRoad } from "../src/country.ts";
 import type { RoadPiece } from "../src/country.ts";
@@ -17,7 +17,7 @@ import { STYLES } from "../src/styles.ts";
 import { CATALOGUE } from "../src/world.ts";
 import { WORLD_ROADS } from "../src/world-roads.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
-import { WORLD_ASSET } from "../src/world-packed.ts";
+import { WORLD_ASSET } from "../build/world/world-packed.ts";
 import type { Climate } from "../src/climate.ts";
 
 const TOOL_FROM = 0;

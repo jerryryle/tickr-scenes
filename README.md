@@ -21,39 +21,58 @@ export PATH="$PWD/.tickr-scene/node_modules/.bin:$PWD/.tickr-scene/node/bin:$PAT
 
 ## Commands
 
+Each scene has a Makefile of its own, `scenes/<scene>/Makefile`, which includes the rules every
+scene shares (`scripts/scene.mk`) and adds the scene's own targets. The top-level Makefile runs
+the common ones on every scene, or on one:
+
 ```bash
 make                      # build every scene
 make long-day             # build one scene
 make check                # type-check, load-test and test every scene (+ tickr-scene check)
 make check-long-day       # the same, one scene
 make test                 # just run the tests; make test-long-day for one scene
-make render-long-day      # build, then render with tickr-scene
-make debug SCENE=long-day DEFINE="DEBUG_STYLE=metro DEBUG_HOUR=18"  # -> build/long-day-debug/
-make run SCENE=long-day TEST=journey ARGS=30           # one test, with arguments and its output
-make tool SCENE=long-day TOOL=showroom SECS=17         # render a test scene from scenes/<scene>/tools/
-make clean                # remove build/
+make clean                # remove every scene's build/; make clean-long-day for one scene
 make distclean            # also remove node_modules/
+```
+
+Everything else runs in the scene's folder, or with `make -C scenes/<scene>` from the root:
+
+```bash
+cd scenes/long-day
+make render                                   # build, then render with tickr-scene
+make debug DEFINE="DEBUG_STYLE=metro DEBUG_HOUR=18"   # -> build/debug/
+make run TEST=journey ARGS=30                 # one test, with arguments and its output
+make tool TOOL=showroom SECS=17               # render a test scene from tools/
+make stage                                    # Long Day's own targets: see its Makefile
 ```
 
 `DEFINE` overrides the value of a top-level `const NAME = ...;` in the build, for debugging; it
 works with `debug`, `run` and `tool`. `ARGS` is split by the shell, so quote JSON for it:
 `ARGS="70 '{\"seed\":2}'"`.
 
+A scene's Makefile runs in the scene's folder, and so does every program it starts, so a scene's
+tools and tests name their files from there (`src_world/roads/`, `build/world/`).
+
 ## Build output
 
-Everything built goes under `build/`, which is git-ignored and safe to delete (`make clean`):
+Each scene builds into its own `scenes/<scene>/build/`, which is git-ignored and safe to delete
+(`make clean`). Inside it:
 
 | path | what |
 | --- | --- |
-| `build/<scene>/` | the scene: `scene.ts`, `scene.json`, `assets/` (named without extensions, which the toolkit needs) |
-| `build/<scene>/dist/` | what tickr-scene writes there: render frames, bundle, thumbnail |
-| `build/<scene>/load.mjs` | the Node bundle `make check` loads |
-| `build/<scene>-debug/` | `make debug` |
-| `build/<scene>-<test>/` | a test: its `scene.ts`, the `<test>.mjs` bundle, and `output.txt` and its exit code (`status`) from `make check` |
-| `build/<scene>-toolkit-check.txt` | what `tickr-scene check` said in `make check` |
-| `build/<scene>-scrub<n>/` | scrub case n: its build, the render's `log.txt`, and `result.txt` |
+| `build/scene/` | the scene: `scene.ts`, `scene.json`, `assets/` (named without extensions, which the toolkit needs) |
+| `build/scene/dist/` | what tickr-scene writes there: render frames, bundle, thumbnail |
+| `build/scene/load.mjs` | the Node bundle `make check` loads |
+| `build/debug/` | `make debug` |
+| `build/test/<test>/` | a test: its `scene.ts`, the `<test>.mjs` bundle, and `output.txt` and its exit code (`status`) from `make check` |
+| `build/tool/<tool>/` | `make tool`: its build, render and tiled `<tool>.png` |
+| `build/toolkit-check.txt` | what `tickr-scene check` said in `make check` |
+| `build/scrub/<n>/` | scrub case n: its build, the render's `log.txt`, and `result.txt` |
 
-`build/<scene>/` is a plain tickr scene directory, so every `tickr-scene` command runs on it.
+A scene's own targets build into folders of their own beside these, named after the target
+(Long Day's `build/stage/`). A scene whose build packs assets of its own writes them into the
+folder its Makefile names in `PACKED` (Long Day's `build/world/`). `build/scene/` is a plain
+tickr scene directory, so every `tickr-scene` command runs on it.
 
 ## Layout
 
@@ -65,11 +84,15 @@ scenes/<scene>/
   scene.ts          ...or a single-file scene instead of src/
   test/             tests: Node programs that exit non-zero on failure, run by `make check`
   tsconfig.json     the scene's TypeScript project (src/, test/ and tools/)
+  Makefile          includes scripts/scene.mk and adds the scene's own targets
+  build/            the scene's build output (git-ignored)
 scripts/flatten.ts  joins a scene's modules into one TypeScript scene.ts
+scripts/scene.mk    the make rules every scene shares
+scripts/deps.mk     installs the npm dev dependencies
 types/              the tickr scene API declarations
 tsconfig.base.json  compiler settings shared by the scenes
 tsconfig.json       type-checks scripts/
-Makefile
+Makefile            runs the common targets on every scene
 ```
 
 ## How a scene builds
@@ -106,7 +129,9 @@ its exit code (`process.exitCode = 1`), and `make check` shows its output only t
 2. Add an extension (`.png`, ...) to each file in `assets/`, and delete `document.sha256`.
 3. Keep `scene.ts` as a single-file scene, or split it into modules under `src/`, with the
    entry in `src/main.ts`, and add a `tsconfig.json` like `scenes/long-day/tsconfig.json`.
-4. `make check-<scene>`.
+4. Add a `Makefile` whose first line is `include ../../scripts/scene.mk`. The top-level Makefile
+   finds every scene that has one.
+5. `make check-<scene>`.
 
 ## Publishing
 
@@ -114,8 +139,8 @@ This repo is the source of truth for its scenes: a publish overwrites the publis
 the version built here, whatever has been published since. Don't edit scenes in the tickr editor;
 any change made there is lost at the next publish.
 
-Build, then follow the toolkit's publish flow on `build/<scene>/`. Pull the scene into
-`build/<scene>/` first (`tickr-scene pull`) only so the `document.sha256` a publish needs as its
+Build, then follow the toolkit's publish flow on `scenes/<scene>/build/scene/`. Pull the scene
+into `scenes/<scene>/build/scene/` first (`tickr-scene pull`) only so the `document.sha256` a publish needs as its
 base is there; a rebuild replaces only `scene.ts`, `scene.json` and `assets/`, so it survives.
 Every `make <scene>` regenerates `scene.ts` from `src/`, so building after a pull always gives
 the current source, never the pulled one.

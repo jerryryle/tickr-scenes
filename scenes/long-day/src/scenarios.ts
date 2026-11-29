@@ -1,8 +1,7 @@
 // Named scenarios: a visit (or two) set up exactly by its specs (visits.ts VisitSpec), and the stop
 // to watch, for tests (test/scenarios.ts) and test renders (debug.ts DEBUG_SCENARIO). Each plays the
-// same with any journey seed. Write one by hand from a city's sites (make run SCENE=long-day
-// TEST=scenarios ARGS="--sites <city id>"), or capture one from a seeded visit (journey.ts
-// captureSpecs).
+// same with any journey seed. Write one by hand from a city's sites (make run TEST=scenarios
+// ARGS="--sites <city id>"), or capture one from a seeded visit (journey.ts captureSpecs).
 import type { VisitSpec } from "./visits.ts";
 
 export interface Scenario {
