@@ -43,6 +43,10 @@ TICKR       = PATH="$(TICKR_HOME)/node/bin:$$PATH" $(TICKR_BIN)
 FLATTEN     = node $(ROOT)/scripts/flatten.ts
 DEFINES     = $(addprefix --define ,$(DEFINE))
 OUT        := build/scene
+# The stills a render's png output wrote into a folder, named t-<t>.png, concatenated in order of
+# t for ffmpeg's image2pipe input. A glob would sort t-10.000.png before t-2.000.png.
+# $(call frames-in-order,dir)
+frames-in-order = (cd $(1) && ls t-*.png | sort -t- -k2 -n | xargs cat)
 need-toolkit = test -x "$(TICKR_BIN)" || { echo "no tickr-scene toolkit in $(TICKR_HOME); see README" >&2; exit 1; }
 
 # Bundle a built scene.ts for Node with esbuild: tickr's pinned specifiers ("three@0.187.0")
@@ -148,7 +152,9 @@ run-test/%: FORCE | $(DEPS)
 # on at 2.1x (main.ts scrubTestTime), logging every presentation tick; every tick played again
 # after the scrub must log what it did the first time (scripts/scrubcheck.awk). The cases are the
 # lines of scrub.txt (the constants to build with, and `swap` when the trucks must change on the
-# way), into build/scrub/<n>/; without that file, DEBUG_SCRUBTEST=$(SCRUB).
+# way), into build/scrub/<n>/; without that file, DEBUG_SCRUBTEST=$(SCRUB). A case's render has no
+# deadline on a call (`timeout none`): its first call catches up any DEBUG_SKIP_MINUTES, which
+# takes longer than the preview's deadline while the tests run beside it.
 SCRUB ?= 20
 scrub: | prebuild $(DEPS)
 	@$(need-toolkit)
@@ -163,7 +169,7 @@ scrub: | prebuild $(DEPS)
 	    elif ! { $(FLATTEN) src/main.ts --root src $$defs > $$out/scene.ts && \
 	             $(call scene-json,$$out) && mkdir -p $$out/assets && cp build/scrub/assets/* $$out/assets/; }; then \
 	      echo "FAIL $(SCENE): scrub check $$cn, building $$line"; \
-	    elif ! $(TICKR) render $$out --seconds $$(( secs * 5 / 4 + 1 )) --every 1000 > $$out/log.txt 2>&1; then \
+	    elif ! $(TICKR) render $$out --steps "timeout none; render $$(( secs * 5 / 4 + 1 ))" >$$out/log.txt 2>&1; then \
 	      tail -5 $$out/log.txt; echo "FAIL $(SCENE): scrub check $$cn, $$line (log: $$out/log.txt)"; \
 	    elif r=$$(awk -v swap=$$swap -f $(ROOT)/scripts/scrubcheck.awk $$out/log.txt); then echo "ok   $(SCENE): scrub check $$cn ($$r)"; \
 	    else echo "$$r"; echo "FAIL $(SCENE): scrub check $$cn, $$line (log: $$out/log.txt)"; fi; \
@@ -194,7 +200,7 @@ tool: | prebuild $(DEPS)
 	@test -f "tools/$(TOOL).ts" || { echo "usage: make tool TOOL=<tool> [SECS=... DEFINE=...]" >&2; exit 2; }
 	@$(need-toolkit)
 	@$(call scene-dir,tools/$(TOOL).ts,$(TOOL_OUT),$(DEFINES))
-	@$(TICKR) render $(TOOL_OUT) --seconds $(SECS) --every 1000 | tail -1
-	@ffmpeg -loglevel error -y -i $(TOOL_OUT)/dist/frames/frame-%03d.png -frames:v 1 \
+	@$(TICKR) render $(TOOL_OUT) --steps "render $(SECS) png 1 to frames/" --out tool | grep '^step:'
+	@$(call frames-in-order,$(TOOL_OUT)/dist/tool/frames) | ffmpeg -loglevel error -y -f image2pipe -i - -frames:v 1 \
 	  -vf "scale=iw*2:ih*2:flags=neighbor,tile=2x$$(( ($(SECS) + 1) / 2 ))" $(TOOL_OUT)/$(TOOL).png
 	@echo "$(SCENE) $(TOOL) -> scenes/$(SCENE)/$(TOOL_OUT)/$(TOOL).png"

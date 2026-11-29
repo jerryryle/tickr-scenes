@@ -7,7 +7,7 @@ Sources for my non-trivial [tickr](https://tickr.baton.io) scenes, one folder pe
 Needs Node 22.18 or later and GNU Make. `make` installs the npm dev dependencies (TypeScript,
 esbuild, three.js and its types) on first use and whenever `package-lock.json` changes.
 
-The tickr-scene toolkit (`check`, `render`, `thumbnail`, `pull`, `upload`) is separate. It lives
+The tickr-scene toolkit (`check`, `build`, `render`, `pull`, `upload`) is separate. It lives
 in `.tickr-scene/` in this project (git-ignored) with the Node it runs on (26.7.0, the board's).
 Install or update it with the steps the tickr workspace's `toolkit_get` gives, putting
 `<project>/.tickr-scene` wherever they say `$HOME/.tickr-scene`; never install it through
@@ -15,6 +15,13 @@ Install or update it with the steps the tickr workspace's `toolkit_get` gives, p
 
 ```bash
 export PATH="$PWD/.tickr-scene/node_modules/.bin:$PWD/.tickr-scene/node/bin:$PATH"
+```
+
+A render plays a step script (`tickr-scene` with no arguments prints its help). The publish
+thumbnail is one of a render step's outputs:
+
+```bash
+tickr-scene render scenes/long-day/build/scene --steps "render 2 thumbnail to thumbnail.gif" --out publish
 ```
 
 `make check` skips the toolkit's own check when it isn't installed.
@@ -61,7 +68,7 @@ Each scene builds into its own `scenes/<scene>/build/`, which is git-ignored and
 | path | what |
 | --- | --- |
 | `build/scene/` | the scene: `scene.ts`, `scene.json`, `assets/` (named without extensions, which the toolkit needs) |
-| `build/scene/dist/` | what tickr-scene writes there: render frames, bundle, thumbnail |
+| `build/scene/dist/` | what tickr-scene writes there: the bundle, and each render in a folder its `--out` names |
 | `build/scene/load.mjs` | the Node bundle `make check` loads |
 | `build/debug/` | `make debug` |
 | `build/test/<test>/` | a test: its `scene.ts`, the `<test>.mjs` bundle, and `output.txt` and its exit code (`status`) from `make check` |

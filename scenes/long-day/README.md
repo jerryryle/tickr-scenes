@@ -57,8 +57,8 @@ time it starts at, the board's local clock then with its UTC offset and time zon
 off its default. The street life follows the clock's local hour, so the same seed started at
 another time of day plays differently. `make replay` takes that line and the board's local time of
 a moment, plays the run headless up to it (`tools/replay.ts`), and renders the visit the moment
-falls in from its spec, round the moment, with tickr-scene's `--clock`, `--tz` and `--env` set as
-the board had them:
+falls in from its spec, round the moment, with tickr-scene's `--clock`, `--tz` and `--env-file`
+set as the board had them:
 
 ```bash
 make replay LINE='Long Day: seed 1003465371, starting at journey time 0.0s, clock 2026-11-27T19:00:00-08:00 America/Los_Angeles' AT=19:35   # -> build/replay/replay.mp4

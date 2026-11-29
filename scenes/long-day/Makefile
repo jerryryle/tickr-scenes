@@ -123,6 +123,14 @@ maps: build/world/world-packed.ts | $(DEPS)
 	@$(call draw-maps,$(ARGS))
 	@$(if $(ARGS),,touch build/world/maps/stamp)
 
+# A clip at 10 frames a second from the stills a render wrote every 0.1 s, scaled 3x with nearest
+# neighbour. The toolkit's own mp4 output encodes at the scene's 384x128, where yuv420p halves the
+# colour of every one-pixel detail. The renders that feed a clip have no deadline on a call
+# (`timeout none`), since their first call catches up to where the clip starts.
+# $(call clip,frames dir,out.mp4)
+clip = $(call frames-in-order,$(1)) | ffmpeg -loglevel error -y -f image2pipe -framerate 10 -i - \
+  -vf "scale=1152:384:flags=neighbor" -c:v libx264 -pix_fmt yuv420p -crf 18 $(2)
+
 # One stop staged on its own (tools/stage.ts): its crew filmed from a fixed camera, as a clip at
 # 10 frames a second, build/stage/stage.mp4. The quick way to see a chore.
 #   make stage STAGE="reefer frozen drop" VIEW=quarter FROM=20 SECS=40 SPEED=1
@@ -133,10 +141,8 @@ SPEED ?= 1
 stage: | prebuild $(DEPS)
 	@$(need-toolkit)
 	@$(call scene-dir,tools/stage.ts,build/stage,--define 'STAGE_SPEC=$(STAGE)' --define STAGE_VIEW=$(VIEW) --define STAGE_FROM=$(FROM) --define STAGE_SPEED=$(SPEED) $(DEFINES))
-	@rm -rf build/stage/dist
-	@$(TICKR) render build/stage --seconds $(SECS) --every 100 | tail -1
-	@ffmpeg -loglevel error -y -framerate 10 -i build/stage/dist/frames/frame-%03d.png -vf "scale=1152:384:flags=neighbor" -c:v libx264 -pix_fmt yuv420p -crf 18 build/stage/stage.mp4 2>/dev/null || \
-	  ffmpeg -loglevel error -y -framerate 10 -i build/stage/dist/frames/frame-%04d.png -vf "scale=1152:384:flags=neighbor" -c:v libx264 -pix_fmt yuv420p -crf 18 build/stage/stage.mp4
+	@$(TICKR) render build/stage --steps "timeout none; render $(SECS) png 0.1 to frames/" --out stage | grep '^step:'
+	@$(call clip,build/stage/dist/stage/frames,build/stage/stage.mp4)
 	@echo "stage $(STAGE) -> scenes/long-day/build/stage/stage.mp4"
 
 # A moment a board showed, reproduced (tools/replay.ts): from the start line in the board's log
@@ -153,8 +159,8 @@ replay: | prebuild $(DEPS)
 	@$(call node-program,tools/replay.ts,build/replay/tool)
 	@node build/replay/tool/replay.mjs '$(LINE)' '$(AT)' $(BEFORE) $(AFTER) build/replay
 	@$(call scene-dir,src/main.ts,build/replay,--define-file build/replay/defines.txt)
-	@$(TICKR) render build/replay --seconds $$(cat build/replay/secs.txt) --every 100 $$(cat build/replay/render-args.txt) | tail -1
-	@ffmpeg -loglevel error -y -framerate 10 -pattern_type glob -i 'build/replay/dist/frames/frame-*.png' -vf "scale=1152:384:flags=neighbor" -c:v libx264 -pix_fmt yuv420p -crf 18 build/replay/replay.mp4
+	@$(TICKR) render build/replay --steps "timeout none; render $$(cat build/replay/secs.txt) png 0.1 to frames/" --out replay $$(cat build/replay/render-args.txt) | grep '^step:'
+	@$(call clip,build/replay/dist/replay/frames,build/replay/replay.mp4)
 	@echo "replay -> scenes/long-day/build/replay/replay.mp4"
 
 # Top-down maps of a journey's cities (tools/citymap.ts).
