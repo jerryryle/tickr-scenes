@@ -74,7 +74,12 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
   bool uLong = dot(du, du) >= dot(dv, dv);
   vec2 dLong = uLong ? du : dv;
   const float NT = ${glslFloat(FACADE_TAPS)};
-  du *= (uLong ? 1.0 / NT : 1.0) * ${glslFloat(FACADE_SHARPEN)}; dv *= (uLong ? 1.0 : 1.0 / NT) * ${glslFloat(FACADE_SHARPEN)};
+  du *= uLong ? 1.0 / NT : 1.0; dv *= uLong ? 1.0 : 1.0 / NT;
+  // The sharpening stops a little over one texel (FLOOR), so a wall that was minified stays
+  // minified. The atlas magnifies with Nearest, and GL magnifies at a level of detail of 0 or less,
+  // so a wall sharpened to exactly one texel would be point-sampled at its pixels' spacing.
+  const float S = ${glslFloat(FACADE_SHARPEN)}, FLOOR = 1.01 / TILE;
+  du *= max(S, min(1.0, FLOOR / max(length(du), 1e-9))); dv *= max(S, min(1.0, FLOOR / max(length(dv), 1e-9)));
   vec2 gx = du * tsz, gy = dv * tsz;
   float tileId = floor(max(vAux.z, 0.0) + 0.5); // interpolation can turn 8.0 into 7.9999
   float kind = mod(tileId, ${glslFloat(FACADE_KINDS)});
