@@ -123,8 +123,8 @@ maps: build/world/world-packed.ts | $(DEPS)
 	@$(call draw-maps,$(ARGS))
 	@$(if $(ARGS),,touch build/world/maps/stamp)
 
-# A clip at 10 frames a second from the stills a render wrote every 0.1 s, scaled 3x with nearest
-# neighbour. The toolkit's own mp4 output encodes at the scene's 384x128, where yuv420p halves the
+# clip encodes the stills a render wrote every 0.1 s as a video at 10 frames a second, scaled 3x
+# with nearest neighbour. The toolkit's own mp4 output encodes at the scene's 384x128, where yuv420p halves the
 # colour of every one-pixel detail. The renders that feed a clip have no deadline on a call
 # (`timeout none`), since their first call catches up to where the clip starts.
 # $(call clip,frames dir,out.mp4)

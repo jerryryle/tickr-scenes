@@ -43,8 +43,9 @@ TICKR       = PATH="$(TICKR_HOME)/node/bin:$$PATH" $(TICKR_BIN)
 FLATTEN     = node $(ROOT)/scripts/flatten.ts
 DEFINES     = $(addprefix --define ,$(DEFINE))
 OUT        := build/scene
-# The stills a render's png output wrote into a folder, named t-<t>.png, concatenated in order of
-# t for ffmpeg's image2pipe input. A glob would sort t-10.000.png before t-2.000.png.
+# frames-in-order concatenates the stills a render's png output wrote into a folder, named
+# t-<t>.png, in order of t for ffmpeg's image2pipe input. A glob would sort t-10.000.png before
+# t-2.000.png.
 # $(call frames-in-order,dir)
 frames-in-order = (cd $(1) && ls t-*.png | sort -t- -k2 -n | xargs cat)
 need-toolkit = test -x "$(TICKR_BIN)" || { echo "no tickr-scene toolkit in $(TICKR_HOME); see README" >&2; exit 1; }
@@ -152,9 +153,9 @@ run-test/%: FORCE | $(DEPS)
 # on at 2.1x (main.ts scrubTestTime), logging every presentation tick; every tick played again
 # after the scrub must log what it did the first time (scripts/scrubcheck.awk). The cases are the
 # lines of scrub.txt (the constants to build with, and `swap` when the trucks must change on the
-# way), into build/scrub/<n>/; without that file, DEBUG_SCRUBTEST=$(SCRUB). A case's render has no
-# deadline on a call (`timeout none`): its first call catches up any DEBUG_SKIP_MINUTES, which
-# takes longer than the preview's deadline while the tests run beside it.
+# way), into build/scrub/<n>/; without that file, DEBUG_SCRUBTEST=$(SCRUB). A case's render lifts
+# the deadline on each call with `timeout none`. Its first call catches up any DEBUG_SKIP_MINUTES,
+# which takes longer than the preview's deadline while the tests run beside it.
 SCRUB ?= 20
 scrub: | prebuild $(DEPS)
 	@$(need-toolkit)
