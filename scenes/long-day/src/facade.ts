@@ -36,10 +36,10 @@ function atlasTexture(image: CanvasImageSource): THREE.Texture {
   return tex;
 }
 
-// The facade atlas is sampled in FACADE_TAPS taps along a wall's long screen axis, and the
-// gradients the taps use are scaled by FACADE_SHARPEN: 0.5 picks a mip level one level finer than
-// the taps alone would. Two taps at that sharpness showed moire on the finely ribbed walls as the
-// camera moved; four keep them clean.
+// FACADE_TAPS is how many taps each facade sample takes, and FACADE_SHARPEN scales their
+// gradients, where 0.5 is one mip level finer. The shader in makeFacadeMaterial says how they are
+// used. Two taps at that sharpness showed moire on the finely ribbed walls as the camera moved;
+// four keep them clean.
 const FACADE_TAPS = 4;
 const FACADE_SHARPEN = 0.5;
 
