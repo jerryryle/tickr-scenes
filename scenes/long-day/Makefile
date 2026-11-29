@@ -4,6 +4,9 @@
 #   make stage [STAGE="reefer frozen drop door=0.2" VIEW=quarter FROM=0 SECS=12 SPEED=1]
 #                              one stop staged on its own, its crew filmed from a fixed camera, to
 #                              build/stage/stage.mp4 in seconds (tools/stage.ts)
+#   make crest [CREST_SECS=14]
+#                              film a truck driving over a country road's hill from the side, to
+#                              build/crest/crest.mp4 (tools/crest.ts)
 #   make replay LINE='<the board log's "Long Day: seed ..." line>' AT=19:40 [BEFORE=30 AFTER=60]
 #                              a moment a board showed, reproduced: the visit it falls in, found
 #                              headless, rendered round the moment to build/replay/replay.mp4
@@ -40,7 +43,7 @@
 
 include ../../scripts/scene.mk
 
-.PHONY: stage replay citymap draft draftworld draftroads relot clearstops tractorturns vicjunctions maps
+.PHONY: stage crest replay citymap draft draftworld draftroads relot clearstops tractorturns vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -144,6 +147,17 @@ stage: | prebuild $(DEPS)
 	@$(TICKR) render build/stage --steps "timeout none; render $(SECS) png 0.1 to frames/" --out stage | grep '^step: render'
 	@$(call clip,build/stage/dist/stage/frames,build/stage/stage.mp4)
 	@echo "stage $(STAGE) -> scenes/long-day/build/stage/stage.mp4"
+
+# This target films a truck driving over a country road's hill on its own (tools/crest.ts), side
+# on, at 10 frames a second, to build/crest/crest.mp4. It shows how the truck's pitch follows
+# the road.
+CREST_SECS ?= 14
+crest: | prebuild $(DEPS)
+	@$(need-toolkit)
+	@$(call scene-dir,tools/crest.ts,build/crest,$(DEFINES))
+	@$(TICKR) render build/crest --steps "timeout none; render $(CREST_SECS) png 0.1 to frames/" --out crest | grep '^step: render'
+	@$(call clip,build/crest/dist/crest/frames,build/crest/crest.mp4)
+	@echo "crest -> scenes/long-day/build/crest/crest.mp4"
 
 # A moment a board showed, reproduced (tools/replay.ts): from the start line in the board's log
 # and the board's local time of the moment, the tool finds the visit it falls in, playing the run
