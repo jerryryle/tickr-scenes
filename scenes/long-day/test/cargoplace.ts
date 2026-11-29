@@ -54,7 +54,7 @@ function cases(): Case[] {
   }
   return out;
 }
-const kit = new TruckKit(new Proxy({}, { get: () => ({ width: 1, height: 1 }) }) as any);
+const kit = new TruckKit();
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera();
 type Pt = { p: THREE.Vector3; v: number; key: string; yaw: number };
 const yawOf = (o: THREE.Object3D) => new THREE.Euler().setFromQuaternion(o.getWorldQuaternion(new THREE.Quaternion()), "YXZ").y;

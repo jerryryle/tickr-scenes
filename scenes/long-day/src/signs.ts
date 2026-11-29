@@ -12,6 +12,7 @@ import * as THREE from "three@0.187.0";
 import { hash2 } from "./rng.ts";
 import { canBakeTextures, makeCanvas } from "./canvas.ts";
 import { quadGeometry } from "./geom.ts";
+import { BATON_ASPECT, paintBatonWordmark, paintRyderLogo, RYDER_ASPECT } from "./logos.ts";
 import type { Quad } from "./geom.ts";
 import { CityPlan } from "./city.ts";
 import { FAC, facilityAt, facilityName, hasSign, isRyderFacility } from "./facilities.ts";
@@ -96,9 +97,6 @@ export interface SignMesh { mesh: THREE.Mesh; slots: number[]; ads: boolean }
 
 export class SignAtlas {
   readonly material = centroidUV(new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  logo: CanvasImageSource | null = null;      // logoWhite, for Ryder's own signs
-  logoColor: CanvasImageSource | null = null; // logoColor, for Ryder billboards
-  batonMark: CanvasImageSource | null = null; // the BATON wordmark (white), for Baton's own signs
   private canvas: { canvas: any; g: CanvasRenderingContext2D } | null = null;
   private texture: THREE.Texture | null = null;
   private free: number[] = [];
@@ -198,16 +196,16 @@ export class SignAtlas {
     g.beginPath(); g.rect(x, y, SIGN_W, SIGN_H); g.clip();
     g.fillStyle = j.style.bg; g.fillRect(x, y, SIGN_W, SIGN_H);
     let left = x + 8, width = SIGN_W - 16;
-    if (j.style.baton && this.batonMark) {
+    if (j.style.baton) {
       // The wordmark, then what the place is (TOWER, LABS) in light spaced capitals.
-      const h = 20, w = h * 612 / 184;
-      g.drawImage(this.batonMark, x + 10, y + (SIGN_H - h) / 2, w, h);
+      const h = 18, w = h * BATON_ASPECT;
+      paintBatonWordmark(g, x + 10, y + (SIGN_H - h) / 2, h);
       left = x + 20 + w; width = SIGN_W - 28 - w;
       j = { ...j, text: j.text.replace(/^Baton\s*/i, "").toUpperCase() };
-    } else if (j.style.logo && this.logo) {
-      const lw = 26 * (1791 / 512);
-      g.drawImage(this.logo, x + 6, y + 3, lw, 26);
-      left = x + 12 + lw; width = SIGN_W - 18 - lw;
+    } else if (j.style.logo) {
+      const lh = 17, lw = lh * RYDER_ASPECT;
+      paintRyderLogo(g, x + 8, y + (SIGN_H - lh) / 2, lh, true);
+      left = x + 31 + lw; width = SIGN_W - 37 - lw;
     }
     if (j.style.gilt) {
       // A signwriter's board: a gilt line inset round its edge, the name in shaded gilt capitals.
@@ -229,7 +227,7 @@ export class SignAtlas {
     g.save();
     g.beginPath(); g.rect(x, y, AD_W, AD_H); g.clip();
     g.translate(x, y);
-    ad(g, this);
+    ad(g);
     g.restore();
   }
 }
@@ -270,15 +268,15 @@ function storyLetters(g: CanvasRenderingContext2D, text: string, cx: number, cy:
 // ---- billboard ads ----------------------------------------------------------------------------
 // Each draws into a 256x96 panel at the origin. Ryder ads, Baton in-jokes and the values, plus
 // a few faded ghost signs for painting on old brick.
-type Ad = (g: CanvasRenderingContext2D, atlas: SignAtlas) => void;
+type Ad = (g: CanvasRenderingContext2D) => void;
 const RED = "#ce1126";
 const panel = (bg: string): Ad => (g) => { g.fillStyle = bg; g.fillRect(0, 0, AD_W, AD_H); };
 const headline = (text: string, y: number, color: string, size: number, w = 236) => (g: CanvasRenderingContext2D) => { g.fillStyle = color; fitAtlasText(g, text, AD_W / 2, y, w, size); };
-const ad = (...parts: Ad[]): Ad => (g, a) => parts.forEach((p) => p(g, a));
-const ryderLogo = (x: number, y: number, h: number, white = false): Ad => (g, a) => {
-  const img = white ? a.logo : a.logoColor;
-  if (img) g.drawImage(img, x, y, h * 1791 / 512, h);
-};
+const ad = (...parts: Ad[]): Ad => (g) => parts.forEach((p) => p(g));
+// These paint the logos (logos.ts) h tall with the top-left at (x, y). The Baton wordmark is
+// always white.
+const ryderLogo = (x: number, y: number, h: number, white = false): Ad => (g) => paintRyderLogo(g, x, y, h, white);
+const batonMark = (x: number, y: number, h: number): Ad => (g) => paintBatonWordmark(g, x, y, h);
 // Small pictograms.
 const tooth = (cx: number, cy: number, s: number, color = "#fffaf0"): Ad => (g) => {
   g.fillStyle = color; g.strokeStyle = "#333"; g.lineWidth = 2;
@@ -353,9 +351,9 @@ const vicWall = (bg: string, lines: [string, string]): Ad => (g) => {
 
 const ADS: Ad[] = [
   // Ryder.
-  ad(panel("#ffffff"), ryderLogo(24, 14, 52), headline("Trucks. Drivers. Done.", 82, "#222", 18)),
-  ad(panel(RED), ryderLogo(70, 8, 34, true), headline("FLEET LEASING", 60, "#fff", 26), headline("from one truck to a thousand", 84, "#ffe4e4", 14)),
-  ad(panel("#1d2a3a"), headline("DRIVE WITH US", 30, "#fff", 28), headline("Ryder is hiring drivers", 58, "#cfe0ff", 16), ryderLogo(88, 68, 22, true)),
+  ad(panel("#ffffff"), ryderLogo(28, 22.5, 33.5), headline("Trucks. Drivers. Done.", 82, "#222", 18)),
+  ad(panel(RED), ryderLogo(73, 13.5, 22, true), headline("FLEET LEASING", 60, "#fff", 26), headline("from one truck to a thousand", 84, "#ffe4e4", 14)),
+  ad(panel("#1d2a3a"), headline("DRIVE WITH US", 30, "#fff", 28), headline("Ryder is hiring drivers", 58, "#cfe0ff", 16), ryderLogo(90, 71.5, 14, true)),
   // Baton.
   ad(panel("#e8f4ff"), tooth(42, 52, 22), tooth(80, 58, 15), headline("ADDITIONAL TEETH", 32, "#0f3d6e", 24, 150), headline("Now in stock. Ask in the bathroom.", 64, "#333", 12, 150)),
   ad(panel("#1b4d2a"), frog(48, 54, 26), headline("FROG WEEK", 34, "#b6f5a0", 30, 150), headline("is next week", 66, "#fff", 18, 150)),
@@ -375,16 +373,16 @@ const ADS: Ad[] = [
   ad(panel("#0e5aa8"), headline("RyderShare", 38, "#fff", 34), headline("Know where it is. Right now.", 72, "#d6ecff", 15)),
   ad(panel("#202833"), headline("RADIUS", 34, "#5fd3ff", 36), headline("Tools for the people who run the fleet", 70, "#fff", 12)),
   // Baton.
-  ad(panel("#000000"), (g, a) => { if (a.batonMark) g.drawImage(a.batonMark, 48, 14, 160, 48); }, headline("Enabling Supply Chain on Autopilot", 78, "#ffffff", 14)),
+  ad(panel("#000000"), batonMark(50.0, 16.3, 43.1), headline("Enabling Supply Chain on Autopilot", 78, "#ffffff", 14)),
   ad(panel("#181b27"), headline("Almost everything comes", 30, "#ffffff", 20), headline("from a truck*", 56, "#ffffff", 24),
-     (g, a) => { if (a.batonMark) g.drawImage(a.batonMark, 168, 74, 66, 20); g.fillStyle = "#9aa3b8"; fitAtlasText(g, "*seriously", 52, 84, 80, 11, "normal"); }),
+     batonMark(169.0, 75.2, 17.7), (g) => { g.fillStyle = "#9aa3b8"; fitAtlasText(g, "*seriously", 52, 84, 80, 11, "normal"); }),
   ad(panel("#000000"), (g) => { g.fillStyle = "#ff8a00"; for (let c = 0; c < 48; c++) for (let r = 0; r < 4; r++) if ((c * 7 + r * 3) % 5 < 2) g.fillRect(8 + c * 5, 64 + r * 5, 3, 3); },
      headline("TICKR", 30, "#ff8a00", 34), headline("49,152 pixels of joy", 54, "#ffd08a", 13)),
   // Ghost signs, painted on brick long ago.
   ghost(["RYDER", "TRUCK RENTAL · EST. 1933"]),
   ghost(["ADDITIONAL TEETH", "5¢ · INQUIRE WITHIN"]),
   // Not a billboard: the BATON wordmark alone, for Baton Tower's crown.
-  ad(panel("#000000"), (g, a) => { if (a.batonMark) g.drawImage(a.batonMark, 22, 14, 212, 64); }),
+  ad(panel("#000000"), batonMark(25.0, 17.4, 56.9)),
 ];
 export const AD_BATON_MARK = ADS.length - 1, AD_RYDER = [0, 1, 2], AD_GHOST = [ADS.length - 3, ADS.length - 2], AD_BATON = [ADS.length - 6, ADS.length - 5];
 export const AD_BILLBOARD = ADS.map((_, i) => i).filter((i) => !AD_GHOST.includes(i) && i !== AD_BATON_MARK);

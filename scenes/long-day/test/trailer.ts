@@ -80,7 +80,7 @@ for (const kind of ["pickup", "drop"] as const) for (const units of [palletsLo, 
 // under it: points along every edge of
 // the body's parts, every 0.05 s through the climbs.
 {
-  const kit = new TruckKit(new Proxy({}, { get: () => ({ width: 1, height: 1 }) }) as any);
+  const kit = new TruckKit();
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera();
   const truck = new Truck(kit, "tractor", null); scene.add(truck.root); truck.follow(0, 0, 0, 0, 0);
   const crew = new Crew(scene, new THREE.MeshLambertMaterial());
@@ -122,7 +122,7 @@ for (const kind of ["pickup", "drop"] as const) for (const units of [palletsLo, 
 // The forklift at the trailer's back, a pickup's and a drop's hand-over: the tines and what's on
 // them up at the floor (or above it) before they reach its back, and clear of the guard's bar.
 for (const kind of ["pickup", "drop"]) {
-  const kit = new TruckKit(new Proxy({}, { get: () => ({ width: 1, height: 1 }) }) as any);
+  const kit = new TruckKit();
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera();
   const truck = new Truck(kit, "tractor", null); scene.add(truck.root); truck.follow(0, 0, 0, 0, 0);
   const crew = new Crew(scene, new THREE.MeshLambertMaterial()), C = crew as any;

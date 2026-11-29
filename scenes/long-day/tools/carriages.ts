@@ -1,6 +1,7 @@
-// This test scene shows the trucks' Victorian carriages (truck.ts carriage, carriage.ts) side by side, with
-// each model at none, half and all of it, broadside and then the whole carriage close. The liveries
-// are plain white because the tool has no assets. Build and render it with
+// This test scene shows the trucks' Victorian carriages (truck.ts carriage, carriage.ts) side by
+// side, with each model at none, half and all of it, broadside and then the whole carriage close.
+// The liveries are plain white because the tool keeps off the 2D canvas, which painting them needs.
+// Build and render it with
 //   make tool TOOL=carriages SECS=15   -> build/tool/carriages/carriages.png
 // With CARRIAGE_CLIP set to a model it is instead a clip of that carriage trotting past, slowing to a
 // walk and stopping, then standing, filmed from the street (CLIP_VIEW "side", or "front" from its
@@ -10,9 +11,9 @@
 // to all of it over its first 12 s, as it does on the road into the Victorian city.
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
-import { LIVERY_ASSETS, Truck, TruckKit } from "../src/truck.ts";
+import { LIVERY_NAMES, Truck, TruckKit } from "../src/truck.ts";
 import { FleetBaker } from "../src/fleet.ts";
-import type { LiveryName, TruckModel } from "../src/truck.ts";
+import type { TruckModel } from "../src/truck.ts";
 
 const CARRIAGE_CLIP: string = "";
 const CLIP_VIEW: string = "side";
@@ -46,9 +47,9 @@ export default function createScene({ sys }: SceneInputs): Scene {
   };
   function drawFleet(time: number) {
     if (!fleet) {
-      const kit = new TruckKit({} as Record<LiveryName, CanvasImageSource>);
+      const kit = new TruckKit();
       const white = new THREE.DataTexture(new Uint8Array([244, 244, 240, 255]), 1, 1); white.needsUpdate = true;
-      for (const n of LIVERY_ASSETS) kit.livery[n].map = white;
+      for (const n of LIVERY_NAMES) kit.livery[n].map = white;
       const baker = new FleetBaker(kit);
       scene.add(baker.build(MODELS.map((model, i) => ({ model, x: i * 14 - 10, z: 9, h: 0, carriage: 1 })))!);
       fleet = (["box16", "box26"] as TruckModel[]).map((m, i) => { const g = baker.vehicle(m, 0, 1)!; scene.add(g); return { g, x: i * 16 }; });
@@ -62,9 +63,9 @@ export default function createScene({ sys }: SceneInputs): Scene {
   function drawClip(time: number) {
     if (CARRIAGE_CLIP === "fleet") { drawFleet(time); return; }
     if (!clip) {
-      const kit = new TruckKit({} as Record<LiveryName, CanvasImageSource>);
+      const kit = new TruckKit();
       const white = new THREE.DataTexture(new Uint8Array([244, 244, 240, 255]), 1, 1); white.needsUpdate = true;
-      for (const n of LIVERY_ASSETS) kit.livery[n].map = white;
+      for (const n of LIVERY_NAMES) kit.livery[n].map = white;
       clip = new Truck(kit, CARRIAGE_CLIP as TruckModel); clip.carriage = 1; scene.add(clip.root);
     }
     // (Its distance from the speed, stepped finely from the last frame.)
@@ -85,9 +86,9 @@ export default function createScene({ sys }: SceneInputs): Scene {
     {
       if (!rows.length) {
         // (The plain white liveries are put in after, because the 2D canvas isn't to be touched.)
-        const kit = new TruckKit({} as Record<LiveryName, CanvasImageSource>);
+        const kit = new TruckKit();
         const white = new THREE.DataTexture(new Uint8Array([244, 244, 240, 255]), 1, 1); white.needsUpdate = true;
-        for (const n of LIVERY_ASSETS) kit.livery[n].map = white;
+        for (const n of LIVERY_NAMES) kit.livery[n].map = white;
         MODELS.forEach((m, i) => rows.push(LEVELS.map((k, j) => {
           const t = new Truck(kit, m); t.carriage = k; t.setPose(j * gapOf(i), i * 60, 0); t.update(0); scene.add(t.root); return t;
         })));

@@ -20,14 +20,3 @@ export function makeCanvas(w: number, h: number): { canvas: any; g: CanvasRender
   else throw new Error("makeCanvas called before the first render frame captured the canvas class");
   return { canvas, g: canvas.getContext("2d") as CanvasRenderingContext2D };
 }
-
-// WebGL ignores UNPACK_FLIP_Y for an ImageBitmap, which is what the browser preview loads image
-// assets as, so textures made from them came out upside down there (the board loads images that
-// honour it). Copied into a canvas, an image uploads the same way everywhere.
-export function uploadable<T>(img: T): T {
-  const g: any = globalThis;
-  if (typeof g.ImageBitmap !== "function" || !(img instanceof g.ImageBitmap) || !canBakeTextures()) return img;
-  const b = img as unknown as ImageBitmap, c = makeCanvas(b.width, b.height);
-  c.g.drawImage(b, 0, 0);
-  return c.canvas as T;
-}

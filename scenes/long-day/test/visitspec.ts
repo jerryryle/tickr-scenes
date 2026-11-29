@@ -23,7 +23,7 @@ const proc = (globalThis as any).process;
 setDoorProbe(kerbDoors); setPavementProbe(pavementObstacles); setParkedProbe(parkedObstacles);
 const CASES = proc.argv.length > 2 ? proc.argv.slice(2) : ["12:1", "7:3", "1:2", "24:4"];
 const CREW_EVERY = 10;   // (steps between comparing the crew's places)
-const kit = new TruckKit(new Proxy({}, { get: () => ({ width: 1, height: 1 }) }) as any);
+const kit = new TruckKit();
 
 // A journey played with street life and the crew, one step at a time, and what each step shows.
 class Run {

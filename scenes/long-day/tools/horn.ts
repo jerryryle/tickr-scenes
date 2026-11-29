@@ -6,9 +6,9 @@
 //   make tool TOOL=horn SECS=16   -> build/tool/horn/horn.png
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
-import { LIVERY_ASSETS, SPECS, Truck, TruckKit } from "../src/truck.ts";
-import type { LiveryName, TruckModel } from "../src/truck.ts";
-import { captureCanvasClass, makeCanvas } from "../src/canvas.ts";
+import { SPECS, Truck, TruckKit } from "../src/truck.ts";
+import type { TruckModel } from "../src/truck.ts";
+import { captureCanvasClass } from "../src/canvas.ts";
 
 const MODELS: TruckModel[] = ["tractor", "box26"];
 const BLASTS = [0.02, 0.12, 0.3, 0.55];   // (seconds into a blast)
@@ -21,8 +21,8 @@ export default function createScene({ sys }: SceneInputs): Scene {
   // (The trucks, on the first frame: a canvas for their livery only then (canvas.ts).)
   const build = (ctx: CanvasRenderingContext2D) => {
     captureCanvasClass(ctx);
-    const c = makeCanvas(8, 8); c.g.fillStyle = "#e8e8e8"; c.g.fillRect(0, 0, 8, 8);
-    const kit = new TruckKit(Object.fromEntries(LIVERY_ASSETS.map((n) => [n, c.canvas])) as Record<LiveryName, CanvasImageSource>);
+    const kit = new TruckKit();
+    kit.paintLiveries();
     MODELS.forEach((m, i) => { const t = new Truck(kit, m); t.root.position.set(-SPECS[m].noseFront, 0, -2 + i * 60); scene.add(t.root); trucks.push(t); });
   };
   return {

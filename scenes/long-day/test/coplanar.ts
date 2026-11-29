@@ -355,7 +355,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
       console.log(`${label}: ${list.length} things, ${tris.length} triangles`);
     };
     const fresh = (make: (sc: THREE.Scene) => unknown) => { const sc = new THREE.Scene(); make(sc); return [...sc.children]; };
-    const kit = new TruckKit(new Proxy({}, { get: () => ({ width: 1, height: 1 }) }) as any);
+    const kit = new TruckKit();
     const models: TruckModel[] = ["box16", "box26", "reefer", "tractor", "flatbed"];
     objs("trucks", models.map((m) => new Truck(kit, m, null).root));
     // (And opened up: the roll-up or swing doors, the ramp out, the lift gate down, the cab door,

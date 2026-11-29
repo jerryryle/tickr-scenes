@@ -28,7 +28,7 @@ if (argv[0] === "--sites") {
   proc.exit(0);
 }
 
-const kit = new TruckKit(new Proxy({}, { get: () => ({ width: 1, height: 1 }) }) as any);
+const kit = new TruckKit();
 let failed = 0;
 for (const name of argv.length ? argv : Object.keys(SCENARIOS)) {
   const sc = SCENARIOS[name];
