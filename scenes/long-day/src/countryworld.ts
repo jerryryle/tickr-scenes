@@ -39,6 +39,7 @@ import { truckStop, TS_STALLS } from "./truckstop.ts";
 import { weighStation } from "./weighstation.ts";
 import { RAIL_TOP, railCrossing } from "./railcrossing.ts";
 import { coveredBridge } from "./coveredbridge.ts";
+import { BillboardNight, roadBillboard } from "./billboard.ts";
 import type { BiomeId, RoadGeo, RoadPiece, RoadSign, RoadView } from "./country.ts";
 import type { RoadItems, RoadMapPiece } from "./roadmap.ts";
 import { SB, SB_STREET, storyTree } from "./city-storybook/storybook-buildings-town.ts";
@@ -339,7 +340,7 @@ export class CountryWorld {
   private eul = new THREE.Euler();
   private m4 = new THREE.Matrix4(); private quat = new THREE.Quaternion(); private one = new THREE.Vector3(1, 1, 1); private v = new THREE.Vector3();
   // Per segment build state.
-  private ox = 0; private oz = 0; private quads: Quad[] = []; private slots: number[] = []; private ads = false;
+  private ox = 0; private oz = 0; private bbNight = new BillboardNight(); private quads: Quad[] = []; private slots: number[] = []; private ads = false;
 
   constructor(scene: THREE.Scene, private mats: CityMaterials, private fleet: FleetBuilder | null) {
     scene.add(this.group);
@@ -1070,6 +1071,7 @@ export class CountryWorld {
       const mesh = new THREE.Mesh(quadGeometry(this.quads), signAtlas.material);
       group.add(mesh); sm = signAtlas.attach(mesh, slots, this.ads);
     }
+    { const m = this.bbNight.build(); if (m) group.add(m); }   // (the billboards' light after dark: billboard.ts)
     for (const f of this.fleetJobs) { const o = this.fleet?.(f.stalls); if (o) { o.position.y += f.y; group.add(o); } }
     this.fleetJobs = [];
     const pm = this.plates.build(); if (pm) group.add(pm.mesh);
@@ -1425,12 +1427,12 @@ export class CountryWorld {
         if (unmodern(this.V, S)) break;   // (the road's maps have none near a Victorian city: roadgen.ts)
         both(() => {
           for (let k = 0; k < 3; k++) {
-            const a = S + 30 + k * 110, n = (k % 2 ? -1 : 1) * 22, sd = Math.sign(n);
+            const a = S + 30 + k * 110, n = (k % 2 ? -1 : 1) * 22;
             const pool = [...AD_BILLBOARD, ...AD_BATON, ...AD_BATON, ...AD_RYDER];
             const ad = pool[Math.floor(hash2(k + (this.flip ? 3 : 0), Math.floor(S), this.geo!.key, 0xad) * pool.length)];
-            for (const d of [-3, 3]) this.rbox(s, a + 0.51, n + d * sd, 3.2, 0.3, 6.4, 0.3, 0x5a5f66);   // behind the board
-            this.rbox(s, a + 0.2, n, 9.0, 0.3, 5.4, 15.4, 0x2a2b2e);
-            this.rbox(s, a + 0.5, n, 6.3, 0.15, 0.15, 15, 0x5a5f66);   // catwalk
+            // (Its lights over the face or under it, from where it stands: billboard.ts.)
+            const over = hash2(k + (this.flip ? 3 : 0), Math.floor(S), this.geo!.key, 0xb1) < 0.5;
+            { const [x, z, h] = this.L(a, n); roadBillboard(s, x, z, h, over); this.bbNight.add(x, s.dy, z, h, over); }
             const b = pieceSigns(p)[k], [x, z, h] = this.L(b.s, b.n);
             this.quads.push({ x, y: b.y, z, w: b.w, h: b.h, rotY: Math.atan2(-Math.cos(h), Math.sin(h)), ...signAtlas.adUV(ad) });
             this.ads = true;
