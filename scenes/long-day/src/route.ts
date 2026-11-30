@@ -434,10 +434,14 @@ export class Path {
   lastLineH = 0;
 
   // eval, leaving the search cursor and lastOffset (which traffic reads) as they were: for
-  // looking elsewhere along the path than where the truck is.
+  // looking elsewhere along the path than where the truck is. (The lane offset and line heading
+  // eval finds there are kept in peekOffset and peekLineH.)
+  peekOffset = LANE_KERB;
+  peekLineH = 0;
   peek(s: number, out: Pose): Pose {
     const cursor = this.cursor, lastOffset = this.lastOffset, lastLineH = this.lastLineH;
     this.eval(s, out);
+    this.peekOffset = this.lastOffset; this.peekLineH = this.lastLineH;
     this.cursor = cursor; this.lastOffset = lastOffset; this.lastLineH = lastLineH;
     return out;
   }

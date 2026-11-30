@@ -354,6 +354,9 @@ export class Director {
     if (st.mode === "drive" && !ended && (st.jamT ?? 0) > JAM_SHOT && (st.jamMoved ?? 0) < JAM_OFF) return "jam";
     if (st.mode === "reverse") return "backup";
     if (st.mode === "dwell") {
+      // Closing a tractor-trailer's swing doors just out of the bay (journey.ts doorDwell): filmed
+      // as a load. (The stop ahead, which the arrival beats here frame, is still a drive away.)
+      if (st.doors === "close") return "load";
       // Parking: still the shot that brought the truck in (backing into a dock, or the kerb).
       if (j.dwellPhase().phase === "park" && stop?.site) return j.isDockStop(stop) ? "backup" : "curb";
       return stop?.kind === "swap" ? "swap" : "load";
@@ -434,8 +437,9 @@ export class Director {
         break;
       }
       case "load": {
-        // Backed into a dock, the truck's rear is at the building: side views only.
-        this.atDock = !!stop && j.isDockStop(stop);
+        // Backed into a dock, or just out of one closing its doors, the truck's rear is at the
+        // building: side views only.
+        this.atDock = st.doors === "close" || (!!stop && j.isDockStop(stop));
         // The camera that filmed the truck in stays for the work if it sees it ("hold"), easing in
         // closer; otherwise one cut to the setup that sees it best. A long load gets one cut to
         // the next best, half way.
@@ -445,7 +449,7 @@ export class Director {
         this.loadAltDone = false; this.loadSegChore = -1;
         if (this.loadMaster === "hold") this.pushIn(inp);
         this.variant = this.loadMaster;
-        this.gag = !!stop && CARGO_BY_ID.get(stop.cargo)?.tier === "humorous";
+        this.gag = st.doors !== "close" && !!stop && CARGO_BY_ID.get(stop.cargo)?.tier === "humorous";
         this.gagStart = -1; this.loadShot = "";
         break;
       }
@@ -750,7 +754,9 @@ export class Director {
         // The stop's camera watches the truck pull away, then moves off with it into the follow
         // (from behind on the route; from above at a dock, whose building is behind the truck).
         if (!this.road) {
-          if (t < DEPART_HOLD && this.departHold) {
+          // (Held while the truck pulls just out of a bay to close its swing doors, journey.ts
+          // doorsAt: the rigs behind it would stand at the building.)
+          if ((t < DEPART_HOLD || st.doorsAt !== undefined) && this.departHold) {
             s.pos.copy(this.anchorPos); this.at(s.look, ex.center, 1.5, 0);
             s.pan = 2.4; s.cutaway = false; s.fov = this.cam.fov;
             return s;

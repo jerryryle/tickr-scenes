@@ -406,7 +406,7 @@ export class Journey {
   // ---- time ---------------------------------------------------------------------------------
   // Run forward to journey time t (the state ends up at or just after t; `frac` is the rest).
   advanceTo(t: number) {
-    let guard = 200000;
+    let guard = Math.ceil((t - this.st.simTime) / SIM_DT) + 1000;   // (the steps to t, with room to spare: a fixed count stopped a long jump short)
     while (this.st.simTime < t - 1e-9 && guard-- > 0) this.step();
     this.frac = t - this.st.simTime;
   }

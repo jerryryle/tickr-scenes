@@ -49,7 +49,7 @@ import { Journey } from "../src/journey.ts";
         if (s > r.length - 100 && Math.abs(y) > 1e-6) { err(`road not down at the gate at s${s} (c${j.st.city})`); break; }
         if (!r.inChannel(s) && Math.abs(r.floorAt(s, 3) - (r.tunnelAt(s) ? y : r.baseAt(s))) > 1e-9) { err(`ground under the road is not the road at s${s} (c${j.st.city})`); break; }
       }
-      for (const p of r.pieces) for (let s = p.s - 30; s <= p.s + p.len + 30; s += 5)
+      for (const p of r.pieces) for (let s = p.s - 10; s <= p.s + p.len + 10; s += 5)
         if (Math.abs(r.baseAt(s) - r.baseAt(p.s)) > 0.01) { err(`${p.kind} not level: ${(r.baseAt(s) - r.baseAt(p.s)).toFixed(2)} m at s${s.toFixed(0)} (c${j.st.city})`); break; }
       if (steep > 0.0551) err(`road too steep: ${(steep * 100).toFixed(1)}% (c${j.st.city})`);
       // A tractor on the road is caught up, followed at a safe distance and passed.

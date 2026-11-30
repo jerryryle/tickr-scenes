@@ -305,6 +305,13 @@ function arriveV(u: number) { return V_GATE + (V_JOIN - V_GATE) * (1 - smooth(TH
 export const HILLS: Record<BiomeId, number> = { coastal: 0.9, forest: 1, desert: 0.7, farmland: 0.55, prairie: 0.35, wetlands: 0, storybook: 1 };
 export const MAX_GRADE = 0.055;
 export const HILL_FLAT = 35, HILL_EASE = 90;   // set pieces sit on the level: this far either side, then eased over this
+// A road's change of grade is spread over up to this far either side of where its map makes it
+// (m, RoadGeo), which rounds each crest and dip into a curve up to twice as long. The drafter
+// cuts hills off with straight ramps down to a freeway's level (tools/roadgen.ts), and without
+// the curve the truck turned from one grade to the next within its wheelbase. The curve moves the
+// outer part of a piece's level ground by up to 13 cm on the catalogue roads, but never the piece
+// itself or the 10 m either side of it (test/journey.ts).
+export const VERTICAL_CURVE = 24;
 export const SIDE_HILL = 16;                   // the land beside the road rises or falls up to about this much (m)
 export const COAST_N = -57, SEA_N = -75; // the beach (coastal land, on the left) and the sea beyond it
 export const COAST_FADE = 500;                  // the coast fades out over this far to a city's gate (coastAt)
@@ -382,7 +389,11 @@ export class RoadGeo implements RoadView {
     const i0 = ROAD_PAD / ROAD_DS;
     for (let i = i0 + 1; i < n; i++) { this.X[i] = this.X[i - 1] + Math.cos(this.H[i]) * ROAD_DS; this.Z[i] = this.Z[i - 1] - Math.sin(this.H[i]) * ROAD_DS; }
     for (let i = i0 - 1; i >= 0; i--) { this.X[i] = this.X[i + 1] - Math.cos(this.H[i + 1]) * ROAD_DS; this.Z[i] = this.Z[i + 1] + Math.sin(this.H[i + 1]) * ROAD_DS; }
-    for (let i = 0; i < n; i++) this.Y[i] = map.height[i] / 100;
+    // (The heights are each averaged over VERTICAL_CURVE either side, or less near an end of the
+    // map. Straight grades and level ground keep their heights.)
+    const sum = new Float64Array(n + 1);
+    for (let i = 0; i < n; i++) sum[i + 1] = sum[i] + map.height[i] / 100;
+    for (let i = 0; i < n; i++) { const k = Math.min(Math.round(VERTICAL_CURVE / ROAD_DS), i, n - 1 - i); this.Y[i] = (sum[i + k + 1] - sum[i - k]) / (2 * k + 1); }
     this.blend = Float32Array.from(map.blend);
     this.story = map.story ? Float32Array.from(map.story) : null;
     this.period = map.period ? Float32Array.from(map.period) : null;
