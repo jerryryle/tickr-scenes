@@ -14,9 +14,10 @@ import { applyCutaway, applyDriverSpot } from "./cutaway.ts";
 import { applyLampGlow, applyLampLight, LAMPS_ON } from "./atmosphere.ts";
 import type { TruckModel } from "./truck.ts";
 import type { TreeKind } from "./styles.ts";
-import { BARE, seasonGreens, seasonGround } from "./climate.ts";
+import { BARE, seasonGreens, seasonGround, SNOW } from "./climate.ts";
 import type { Climate } from "./climate.ts";
 import { DC, waterTower } from "./decor.ts";
+import { excavator, roadRoller, roadStockpile } from "./roadworks.ts";
 import { ATTRACTIONS } from "./attractions.ts";
 import { ATTRACTION_SIGNS } from "./attsigns.ts";
 import { bareTree, shade } from "./city.ts";
@@ -24,12 +25,27 @@ import type { CityMaterials, FleetBuilder, Rand, StallPose } from "./city.ts";
 import { AD_BATON, AD_BILLBOARD, AD_RYDER, PlateSet, signAtlas, SignAtlas } from "./signs.ts";
 import type { SignMesh, SignPaint, SignStyle } from "./signs.ts";
 import { BORE_H, BORE_HALF, COAST_N, CountryRoad, FERRY_LEN, LANE, MirrorView, PIECE_KINDS, TWO_WAY_SIGNS, CATTLE_X, ROAD_PAD, ONCOMING_SPEED, OVER_ABUT, OVER_DECK, OVER_HALF, pieceSigns, SEA_N, TRAIN_CAR, TRAIN_CARS, TRAIN_SPEED, tunnelTop,
-  WEIGH_BACK, WEIGH_GREEN, FORECOURT, GAS_SIGN, GAS_SIGN_N, TS_SIGN_N, paveAt, piecePaving, WEIGH_LEN, WEIGH_LIGHT, WEIGH_N, WEIGH_OUT, WEIGH_SCALE, BOAT_L, BOAT_W, WATER_DROP } from "./country.ts";
+  WEIGH_BACK, WEIGH_GREEN, FORECOURT, RIVER_BANK, RIVER_BED, RIVER_WATER, GAS_SIGN, GAS_SIGN_N, TS_SIGN_N, paveAt, piecePaving, WEIGH_LEN, WEIGH_LIGHT, WEIGH_N, WEIGH_OUT, WEIGH_SCALE, BOAT_L, BOAT_W, WATER_DROP } from "./country.ts";
 import type { FerryPlan } from "./country.ts";
-import { COW_GATE, herdDist, TRACTOR_B, TRACTOR_R } from "./country.ts";
+import { COW_GATE, herdDist, PAVE_EDGE, TRACTOR_B, TRACTOR_R } from "./country.ts";
 import type { CattlePlan, HerdMember } from "./country.ts";
-import { Cow, Horse, Tractor } from "./farm.ts";
-import type { Coat } from "./farm.ts";
+import { Cow, stampCow } from "./cow.ts";
+import type { Coat } from "./cow.ts";
+import { Horse, Tractor } from "./farm.ts";
+import { farmstead, hayBale } from "./farmstead.ts";
+import { fruitStand, orchardTree } from "./fruitstand.ts";
+import { gasStation } from "./gasstation.ts";
+import { truckStop, TS_BRANDS, TS_STALLS } from "./truckstop.ts";
+import { weighStation } from "./weighstation.ts";
+import { RAIL_TOP, railCrossing } from "./railcrossing.ts";
+import { coveredBridge } from "./coveredbridge.ts";
+import { billboardFace, roadBillboard } from "./billboard.ts";
+import { guideFace, guideSign } from "./guidesign.ts";
+import { SignNight } from "./signlight.ts";
+import { pylonSpan, pylonTail, pylonTower } from "./pylon.ts";
+import { PondSite, pondShape, pondWater } from "./pond.ts";
+import { rockCluster } from "./rocks.ts";
+import type { PylonAt } from "./pylon.ts";
 import type { BiomeId, RoadGeo, RoadPiece, RoadSign, RoadView } from "./country.ts";
 import type { RoadItems, RoadMapPiece } from "./roadmap.ts";
 import { SB, SB_STREET, storyTree } from "./city-storybook/storybook-buildings-town.ts";
@@ -64,7 +80,7 @@ const STORY_PAINTS = [SB.red, SB.teal, SB.violet, SB.mustard, SB.pink, SB.lime];
 // made the first time one is met, its pure white repainted per vehicle (cars.ts applyPaintTint).
 class RoadRigs {
   private meshes = new Map<string, THREE.InstancedMesh[]>();
-  private pose = Array.from({ length: 16 }, () => new THREE.Matrix4());
+  private pose = Array.from({ length: 24 }, () => new THREE.Matrix4());   // (a rig's most parts: a horse-drawn one's, victorian-vehicles.ts)
   private m = new THREE.Matrix4(); private col = new THREE.Color();
   constructor(private parent: THREE.Object3D, private material: THREE.Material, private cap: number) {}
   begin() { for (const ms of this.meshes.values()) for (const m of ms) m.count = 0; }
@@ -96,6 +112,7 @@ const CGREEN = new Set(["conifer", "cypress", "cactus"]);              // scener
 // edges fall on columns.
 const LAND_N = [0, 6.8, 11, 14, 20, 28, 37, 47, -COAST_N, 66, -SEA_N, 88, 106, 128, 150, SIDE_W, 210, 260, 320];
 const LAND_ROW = 6;
+const LAND_COLS = [...LAND_N.slice(1).reverse().map((n) => -n), ...LAND_N];   // (the land's columns across the road)
 export const COUNTRY_CLEAR = 300;       // view distance in the country
 // A bridge's river runs this far out either side of the road (m): past the land's last column
 // (LAND_N) and the fog, so that no shot sees where it ends. It is drawn in lengths of RIVER_STEP.
@@ -133,6 +150,7 @@ const PERIOD_MODERN = 0.5;
 // town's magenta, and the traffic met on it is the town's contraptions.
 const STORY_MODERN = 0.5;
 // Whether the road at s is past either city's point of no modern dress.
+const PYLON_GAP = 180;   // the power line's towers' spacing, along the road
 const unmodern = (R: { periodAt(s: number): number; storyAt(s: number): number }, s: number) => R.periodAt(s) > PERIOD_MODERN || R.storyAt(s) > STORY_MODERN;
 // This mixes colour a k of the way (0..1) to colour b, channel by channel.
 function lerpColor(a: number, b: number, k: number) {
@@ -330,7 +348,7 @@ export class CountryWorld {
   private eul = new THREE.Euler();
   private m4 = new THREE.Matrix4(); private quat = new THREE.Quaternion(); private one = new THREE.Vector3(1, 1, 1); private v = new THREE.Vector3();
   // Per segment build state.
-  private ox = 0; private oz = 0; private quads: Quad[] = []; private slots: number[] = []; private ads = false;
+  private ox = 0; private oz = 0; private signNight = new SignNight(); private quads: Quad[] = []; private slots: number[] = []; private ads = false;
 
   constructor(scene: THREE.Scene, private mats: CityMaterials, private fleet: FleetBuilder | null) {
     scene.add(this.group);
@@ -606,7 +624,7 @@ export class CountryWorld {
     if (this.train.visible) {
       const G = road.geo, rs = this.railS;
       G.point(rs, front, this.p);
-      this.train.position.set(this.p.x, G.heightAt(rs), this.p.z);
+      this.train.position.set(this.p.x, G.heightAt(rs) + RAIL_TOP, this.p.z);   // (on the rails' heads)
     }
     const down0 = rail ? rail.arrive - 7 : 1e9, up0 = tt + (150 + 8 + len) / TRAIN_SPEED + 0.5;
     const down = THREE.MathUtils.clamp(Math.min((u - down0) / 3, (up0 + 3 - u) / 3), 0, 1);
@@ -707,11 +725,10 @@ export class CountryWorld {
         const sp = (herdDist(h, tau + 0.15) - herdDist(h, tau - 0.15)) / 0.3, walking = THREE.MathUtils.clamp(sp / 1.2, 0, 1);
         m.root.position.set(this.p.x, road.groundAt(ps, pn), this.p.z);
         m.root.rotation.y = this.p.h - Math.atan2(b[1] - a[1], b[0] - a[0]);
-        const phase = d / (h.rider ? 1.7 : 1.35);
         if (m instanceof Cow) {
           const look = 0.5 + 0.5 * Math.sin(u * 0.37 + i * 1.7);
-          m.pose(phase, walking, (1 - walking) * (look > 0.3 ? 1 : 0.15 + look * 2.8));
-        } else m.pose(phase, walking);
+          m.pose(d, sp, u, (1 - walking) * (look > 0.3 ? 1 : 0.15 + look * 2.8), i);
+        } else m.pose(d, sp, u, i);
       }
     }
     if (this.tractorObj && road.tractor) {
@@ -865,7 +882,7 @@ export class CountryWorld {
       for (const e of cliffs) if (e > r0 + 0.01 && e < r1 - 0.01 && !rows.includes(e)) rows.push(e);
       rows.sort((x, y) => x - y);
       const portal = (a: number) => cliffs.some((e) => Math.abs(a - e) < 1e-6);
-      const cols = [...LAND_N.slice(1).reverse().map((n) => -n), ...LAND_N];
+      const cols = LAND_COLS, pondsHere = this.pondsNear(R, r0, r1);   // (the ponds' basins: pondCell)
       const rowAt = (a: number) => { const row: number[] = []; for (const n of cols) { const [x, z, , y] = this.L(a, n); row.push(x, y - 0.12, z); } return row; };
       let prev: number[] | null = null;
       for (let ri = 0; ri < rows.length; ri++) {
@@ -879,6 +896,8 @@ export class CountryWorld {
             // Steep ground (a cutting, a hillside over a portal) is bare rock.
             const ys = [prev[A + 1], prev[B + 1], row[A + 1], row[B + 1]], rise = Math.max(...ys) - Math.min(...ys);
             if (rise > 0.75 * Math.min(cols[c + 1] - cols[c], a - pa) && rise > 1.5) color = shade(CW.rock, 0.92 + 0.16 * hash2(Math.floor(pa), c, key, 0x70c));
+            const pd = pondsHere.filter((P) => P.ps + P.reach > pa && P.ps - P.reach < a && P.pn + P.reach > cols[c] && P.pn - P.reach < cols[c + 1]);
+            if (pd.length) { this.pondCell(g, pd, pa, a, cols[c], cols[c + 1], color, prev.slice(A, A + 3), prev.slice(B, B + 3), row.slice(A, A + 3), row.slice(B, B + 3)); continue; }
             g.tri(prev[A], prev[A + 1], prev[A + 2], prev[B], prev[B + 1], prev[B + 2], row[B], row[B + 1], row[B + 2], color);
             g.tri(prev[A], prev[A + 1], prev[A + 2], row[B], row[B + 1], row[B + 2], row[A], row[A + 1], row[A + 2], color);
           }
@@ -893,6 +912,10 @@ export class CountryWorld {
     // Near a gate it widens to a city street's carriageway, to meet the gate street.
     // (None across a ferry's water: each 6 m piece is cut back to the quays.)
     const Fy = R.ferry;
+    // (The slip lanes' drives, in the map's frame: a piece facing the other way mirrored, as it is drawn.)
+    const mouths = R.pieces.filter((q) => q.kind === "gas" || q.kind === "truckstop" || q.kind === "weigh").flatMap((q) =>
+      piecePaving(q).filter((v) => v.kind === "drive").map((v) => q.way === 1 ? { side: v.side, v }
+        : { side: -v.side as 1 | -1, v: { ...v, s: v.s.map((x) => LEN - x).reverse(), lo: [...v.lo].reverse(), hi: [...v.hi].reverse() } }));
     for (let a = s0; a < s1 && a < LEN; a += 6) {
       const spans: [number, number][] = !Fy || a + 6.1 <= Fy.q0 || a - 0.1 >= Fy.q1 ? [[a - 0.1, a + 6.1]]
         : [[a - 0.1, Math.min(a + 6.1, Fy.q0)], [Math.max(a - 0.1, Fy.q1), a + 6.1]].filter(([b0, b1]) => b1 - b0 > 0.05) as [number, number][];
@@ -912,7 +935,13 @@ export class CountryWorld {
         this.paveTag(g, sm, PAVE_MACADAM);
         for (const k of [-1, 1]) this.rbox(g, sm, k * (half + 0.9), -0.075, ln, 0.1, 1.8, CW.shoulder, 0, gr);
         g.aux.set(0, 0, -1);
-        if (modern) for (const k of [-1, 1]) this.rbox(g, sm, k * (half - 0.25), 0.005, ln, 0.02, 0.14, CW.white, 0, gr);
+        // (Across a slip lane's mouth, where it leaves the road or joins it, the edge line is a
+        // lane line instead: 1.5 m dashes, 1.5 m apart.)
+        if (modern) for (const k of [-1, 1]) {
+          if (mouths.some((m) => m.side === k && (() => { const e = paveAt(m.v, sm); return !!e && e[0] <= PAVE_EDGE + 0.05 && e[1] >= PAVE_EDGE + 0.6; })()))
+            for (let d = Math.ceil(b0 / 3) * 3; d < b1; d += 3) this.rbox(g, d + 0.75, k * (half - 0.25), 0.005 + gr * (d + 0.75 - sm), 1.5, 0.02, 0.14, CW.white, 0, gr);
+          else this.rbox(g, sm, k * (half - 0.25), 0.005, ln, 0.02, 0.14, CW.white, 0, gr);
+        }
         if (modern && Math.floor(a / 6) % 2 === 0) this.rbox(g, sm, 0, 0.005, Math.max(0.05, ln - 0.2), 0.02, 0.24, CW.yellow, 0, gr);
         else if (story && ln > 5) for (const d of [1.5, 4.5]) this.rbox(g, a + d, 0, 0.005 + gr * (a + d - sm), 0.42, 0.02, 0.42, d < 3 ? SB.mustard : SB_STREET.yellow, Math.PI / 4, gr);
       }
@@ -955,13 +984,18 @@ export class CountryWorld {
             this.beam(s, ax, gy + 8.2, az, bx, gb + 8.2, bz, 0.05, 0.05, WIRE);
           }
         } else if (!hasPole(b) && hash3(a, dir, 0, key, 0xd1e) < 0.35) {
-          // Broken: each wire drops straight down from its end of the crossarm, and a few metres
-          // of it trail off along the line on the ground.
+          // Broken: each wire hangs from its end of the crossarm, falling a little out along the
+          // line, bends over onto the ground in one curve, and trails off along it a few metres,
+          // wandering a little to one side. (Its height over the ground under it as it goes.)
           const fx = Math.cos(h) * dir, fz = -Math.sin(h) * dir;
           for (const k of [-0.9, 0.9]) {
-            const [ax, az] = arm(a, k), tail = 2 + hash3(a, dir, k > 0 ? 1 : 2, key, 0x7a1) * 4;
-            s.box(ax + fx * 0.05, 4.1, az + fz * 0.05, 0.05, 8.2, 0.05, WIRE, h);
-            s.box(ax + fx * (0.05 + tail / 2), 0.03, az + fz * (0.05 + tail / 2), tail, 0.05, 0.05, WIRE, Math.atan2(-fz, fx) + (k > 0 ? 0.15 : -0.1));
+            const [ax, az] = arm(a, k), hk = (i: number) => hash3(a, dir, i + (k > 0 ? 10 : 20), key, 0x7a1);
+            const tail = 2 + hk(1) * 4, lean = 0.3 + hk(2) * 0.5, bend = 0.9 + hk(3) * 0.6, wander = (hk(4) - 0.5) * 0.8;
+            const pts: [number, number, number][] = [[0.05, 8.2, 0], [lean * 0.5, 4.5, 0], [lean, bend, 0]];   // (along the line, up, aside)
+            for (let i = 1; i <= 4; i++) { const th = Math.PI * (1 + i / 8); pts.push([lean + bend + bend * Math.cos(th), bend + bend * Math.sin(th), 0]); }
+            for (let i = 1; i <= 4; i++) { const f = i / 4; pts.push([lean + bend + tail * f, 0, wander * Math.sin(f * Math.PI * 0.8)]); }
+            const at = ([u, y, w]: [number, number, number]) => [ax + fx * u - fz * w, R.groundAt(a + dir * u, 12.5) + y + 0.03, az + fz * u + fx * w];
+            for (let i = 0; i + 1 < pts.length; i++) { const p = at(pts[i]), q = at(pts[i + 1]); this.beam(s, p[0], p[1], p[2], q[0], q[1], q[2], 0.05, 0.05, WIRE); }
           }
         }
       }
@@ -1052,6 +1086,7 @@ export class CountryWorld {
       const mesh = new THREE.Mesh(quadGeometry(this.quads), signAtlas.material);
       group.add(mesh); sm = signAtlas.attach(mesh, slots, this.ads);
     }
+    for (const m of this.signNight.build()) group.add(m);   // (the signs' light after dark: signlight.ts)
     for (const f of this.fleetJobs) { const o = this.fleet?.(f.stalls); if (o) { o.position.y += f.y; group.add(o); } }
     this.fleetJobs = [];
     const pm = this.plates.build(); if (pm) group.add(pm.mesh);
@@ -1111,7 +1146,7 @@ export class CountryWorld {
         const n = dm(70 + rnd() * 70) / 10;
         if (R.clearAt(a, n)) { rec.turbines.push(dm(a), dm(n)); this.drawTurbine(R, s, a, n, spins, road); }
       }
-      if (bio.pylons && Math.floor(a / 6) % 30 === 0 && side < 0) { rec.pylons.push(dm(a)); this.drawPylon(R, s, a); }
+      if (bio.pylons && Math.floor(a / 6) % (PYLON_GAP / 6) === 0 && side < 0) { rec.pylons.push(dm(a)); this.drawPylon(R, s, a); }
       if (bio.barns && Math.floor(a / 6) % 60 === 17 && rnd() < 0.7) {
         const n = dm(side * (45 + rnd() * 50)) / 10;
         if (R.clearAt(a, n)) { rec.farms.push(dm(a), dm(n)); this.drawFarm(R, s, a, n); }
@@ -1137,19 +1172,73 @@ export class CountryWorld {
   // (False if it stood too close to one already in the segment: tree.)
   private drawTree(R: RoadGeo, s: Batch, sa: number, n: number, kind: number, green: number) {
     const bio = this.look(R, Math.floor(sa / 6) * 6, Math.sign(n) * 40), k = TREE_KINDS[kind], greens = CGREEN.has(k) ? bio.cgreens : bio.greens;
-    const [x, z, , gy] = this.L(sa, n);
+    if (this.inPond(R, sa, n, 1.5)) return false;
+    const [x, z] = this.L(sa, n), gy = this.groundNear(R, sa, n);
     s.dy = gy - 0.25;
-    return this.tree(s, x, z, k, greens[green % greens.length], this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 1, R.key));
+    return this.tree(s, x, z, k, greens[green % greens.length], this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 1, R.key), R.climateAt(sa, n).snowCover && R.biomeAt(sa, n) !== "storybook");
   }
+  // A boulder and the stones round it (rocks.ts), none in a pond.
   private drawRock(R: RoadGeo, s: Batch, sa: number, n: number) {
-    const r = this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 2, R.key), [x, z, , gy] = this.L(sa, n), rad = 0.5 + r() * 1.6;
-    s.dy = gy; s.ico(x, rad * 0.3, z, rad, r() < 0.5 ? 0x8a8478 : 0x9a8a72, 0.6, r() * 6);
+    if (this.inPond(R, sa, n, 1)) return;
+    const r = this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 2, R.key), rad = 0.5 + r() * 1.6, color = r() < 0.5 ? 0x8a8478 : 0x9a8a72;
+    rockCluster(s, rad, color, r, (ds, dn) => { const [x, z] = this.L(sa + ds, n + dn); return [x, this.groundNear(R, sa + ds, n + dn), z]; });
   }
+  // A pond's water and what grows in it (pond.ts); its basin is cut into the land (pondCell).
   private drawPond(R: RoadGeo, g: Batch, s: Batch, sa: number, n: number) {
-    const r = this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 3, R.key), [x, z, h] = this.L(sa, n);
-    g.dy = s.dy = this.foot(sa, n, 14) + 0.15; g.box(x, -0.06, z, 18 + r() * 20, 0.1, 10 + r() * 14, CW.water, h + r());
-    for (let k = 0; k < 6; k++) s.box(x + (r() - 0.5) * 20, 0.5, z + (r() - 0.5) * 14, 0.15, 1, 0.15, 0x7a8a3a);
-    g.dy = 0;
+    const P = this.ponds(R).find((q) => Math.abs(q.ps - sa) < 0.05 && Math.abs(q.pn - n) < 0.05);
+    if (!P) return;   // (drafting: the ponds are placed as the land is drawn, too late to dig)
+    const r = this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 3, R.key); pondShape(r);
+    pondWater(g, s, P, r, R.climateAt(sa, n), (a, b) => { const [x, z] = this.L(a, b); return [x, this.groundHere(R, a, b), z]; },
+      (a, b) => { const pa = Math.floor(a / LAND_ROW) * LAND_ROW, c = this.landCol(b); return this.landColor(R, pa + LAND_ROW / 2, pa, LAND_COLS[c], LAND_COLS[c + 1]); });
+  }
+  // The map's ponds in place (each from its own draws, its level from the land), made once a map.
+  // (Drafting: none, the ponds placed as it goes.)
+  private pondSites = new WeakMap<object, PondSite[]>();
+  private ponds(R: RoadGeo): PondSite[] {
+    if (this.record) return [];
+    let L = this.pondSites.get(R.map);
+    if (!L) {
+      const P = R.map.items.ponds; L = [];
+      for (let i = 0; i < P.length; i += 2) L.push(new PondSite(P[i] / 10, P[i + 1] / 10, pondShape(this.itemRnd(P[i], P[i + 1], 3, R.key)), (a, b) => this.landMeshAt(a, b)));
+      this.pondSites.set(R.map, L);
+    }
+    return L;
+  }
+  private pondsNear(R: RoadGeo, s0: number, s1: number) { return this.ponds(R).filter((P) => P.ps + P.reach > s0 && P.ps - P.reach < s1); }
+  // Whether (sa, n) lies in a pond, or within `margin` of its damp shore.
+  private inPond(R: RoadGeo, sa: number, n: number, margin: number) { return this.pondsNear(R, sa, sa).some((P) => P.holds(sa, n, margin)); }
+  // The ground as the land is drawn at (s, n): its mesh, and any pond's basin cut into it.
+  private groundHere(R: RoadGeo, s: number, n: number) { return this.pondsNear(R, s, s).reduce((y, P) => P.carve(s, n, y), this.landMeshAt(s, n)); }
+  // The ground at (s, n) for what stands on it: lower where a pond's bank is cut into it.
+  private groundNear(R: RoadGeo, s: number, n: number) {
+    const g = this.V.groundAt(s, n), near = this.pondsNear(R, s, s);
+    return near.length ? Math.min(g, near.reduce((y, P) => P.carve(s, n, y), this.landMeshAt(s, n)) + 0.12) : g;
+  }
+  // A cell of the land's mesh round a pond, drawn finer: its corners' heights between them, the
+  // pond's basin cut in. (At its edges it is the land's mesh, so it meets the cells round it.)
+  private pondCell(g: Batch, near: PondSite[], pa: number, a: number, n0: number, n1: number, color: number, c00: number[], c01: number[], c10: number[], c11: number[]) {
+    const nu = Math.ceil((a - pa) / 1.5), nv = Math.ceil((n1 - n0) / 2), pts: number[][] = [];
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+      const u = i / nu, v = j / nv, s = pa + u * (a - pa), n = n0 + v * (n1 - n0);
+      const w00 = (1 - u) * (1 - v), w01 = (1 - u) * v, w10 = u * (1 - v), w11 = u * v;
+      const mesh = v >= u ? c00[1] + v * (c01[1] - c00[1]) + u * (c11[1] - c01[1]) : c00[1] + u * (c10[1] - c00[1]) + v * (c11[1] - c10[1]);
+      pts.push([w00 * c00[0] + w01 * c01[0] + w10 * c10[0] + w11 * c11[0], near.reduce((y, P) => P.carve(s, n, y), mesh), w00 * c00[2] + w01 * c01[2] + w10 * c10[2] + w11 * c11[2]]);
+    }
+    const at = (i: number, j: number) => pts[i * (nv + 1) + j];
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+      const A = at(i, j), B = at(i, j + 1), C = at(i + 1, j + 1), D = at(i + 1, j);
+      g.tri(A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2], color);
+      g.tri(A[0], A[1], A[2], C[0], C[1], C[2], D[0], D[1], D[2], color);
+    }
+  }
+  // The land's mesh (the rows and columns the land is drawn in) at (s, n): its corners' heights,
+  // across the triangle (s, n) falls in.
+  private landCol(n: number) { let c = 0; while (c + 2 < LAND_COLS.length && LAND_COLS[c + 1] <= n) c++; return c; }
+  private landMeshAt(s: number, n: number) {
+    const pa = Math.floor(s / LAND_ROW) * LAND_ROW, c = this.landCol(n), n0 = LAND_COLS[c], n1 = LAND_COLS[c + 1];
+    const u = (s - pa) / LAND_ROW, v = Math.min(1, Math.max(0, (n - n0) / (n1 - n0))), G = (a: number, b: number) => this.V.groundAt(a, b) - 0.12;
+    const h00 = G(pa, n0), h01 = G(pa, n1), h10 = G(pa + LAND_ROW, n0), h11 = G(pa + LAND_ROW, n1);
+    return v >= u ? h00 + v * (h01 - h00) + u * (h11 - h01) : h00 + u * (h10 - h00) + v * (h11 - h10);
   }
   // A wind turbine, facing the wind, the same way all along the drive (windYaw). In a breeze it
   // turns, 9 to 17 rpm with the wind (each a little different); in a calm, or one in a dozen
@@ -1166,11 +1255,41 @@ export class CountryWorld {
     const bs = sa + dx * Math.cos(h) - dz * Math.sin(h), bn = n + dx * Math.sin(h) + dz * Math.cos(h);
     s.dy = this.foot(sa, n, 3.5); this.turbine(s, x, z, yaw, rpm * Math.PI / 30, ph, spins, this.foot(bs, bn, 1) - s.dy);
   }
-  private drawPylon(R: RoadGeo, s: Batch, a: number) { if (unmodern(R, a)) return; const [x, z, h] = this.L(a, -60); s.dy = this.foot(a, -60, 2); this.pylon(s, x, z, h); }
-  private drawFarm(R: RoadGeo, s: Batch, a: number, n: number) { const [x, z, h] = this.L(a, n); s.dy = this.foot(a, n, 9); this.farm(s, x, z, h, this.itemRnd(Math.round(a * 10), Math.round(n * 10), 5, R.key), unmodern(R, a)); }
+  // A tower of the power line (pylon.ts), 60 m out on the left, and its wires: to its neighbours
+  // on the line, PYLON_GAP either way, and where it has none, off away from the road into the
+  // distance. (Both towers of a span draw it, so it is there while either one's segment is.)
+  private drawPylon(R: RoadGeo, s: Batch, a: number) {
+    if (unmodern(R, a)) return;
+    const T = this.pylonAt(R, a);
+    s.dy = T.y; pylonTower(s, T.x, T.z, T.yaw);
+    if (this.record) return;   // (drafting: the towers alone, their neighbours not yet placed)
+    for (const dir of [-1, 1]) {
+      const b = a + dir * PYLON_GAP;
+      if (this.hasPylon(R, b)) { pylonSpan(s, T, this.pylonAt(R, b)); continue; }
+      // (Off along the line, turned 40 degrees away from the road.)
+      const [ox, oz] = this.L(a, -61), fx = Math.cos(T.yaw) * dir, fz = -Math.sin(T.yaw) * dir;
+      const tx = fx * 0.77 + (ox - T.x) * 0.64, tz = fz * 0.77 + (oz - T.z) * 0.64, tl = Math.hypot(tx, tz);
+      pylonTail(s, T, tx / tl, tz / tl);
+    }
+  }
+  private hasPylon(R: RoadGeo, a: number) {
+    return !unmodern(R, a) && this.itemSet(R, "pylons", 1, (v) => `${v[0]}`).has(`${Math.round(a * 10)}`);
+  }
+  // A tower's place: on the lowest ground under it, its line along from its neighbour behind to
+  // its neighbour ahead (where it has neither, along the road).
+  private pylonAt(R: RoadGeo, a: number): PylonAt {
+    const [x, z, h] = this.L(a, -60), y = this.foot(a, -60, 4);
+    if (this.record) return { x, y, z, yaw: h };
+    const pt = (b: number) => this.L(b, -60);
+    const [bx, bz] = this.hasPylon(R, a - PYLON_GAP) ? pt(a - PYLON_GAP) : [x, z], [fx, fz] = this.hasPylon(R, a + PYLON_GAP) ? pt(a + PYLON_GAP) : [x, z];
+    return { x, y, z, yaw: bx === fx && bz === fz ? h : Math.atan2(-(fz - bz), fx - bx) };
+  }
+  private drawFarm(R: RoadGeo, s: Batch, a: number, n: number) { const [x, z, h] = this.L(a, n); s.dy = this.foot(a, n, 9); farmstead(s, x, z, h, this.itemRnd(Math.round(a * 10), Math.round(n * 10), 5, R.key), unmodern(R, a)); }
   private drawCows(R: RoadGeo, s: Batch, a: number, n: number) {
     const r = this.itemRnd(Math.round(a * 10), Math.round(n * 10), 6, R.key), [x, z, , gy] = this.L(a, n);
-    s.dy = gy - 0.1; for (let c = 0; c < 3; c++) this.cow(s, x + (r() - 0.5) * 12, z + (r() - 0.5) * 12, r() * 6.3);
+    // (A few of one breed, most of them grazing: cow.ts stampCow.)
+    const coat = Math.floor(r() * 3) as Coat;
+    s.dy = gy - 0.03; for (let c = 0; c < 3; c++) stampCow(s, x + (r() - 0.5) * 12, z + (r() - 0.5) * 12, r() * 6.3, coat, r() < 0.7, c);
   }
   private fleetJobs: { stalls: StallPose[]; y: number }[] = [];
   private pieceY = 0;
@@ -1200,14 +1319,14 @@ export class CountryWorld {
   // (Nor with its crown's underside within a hair of one near enough that their crowns overlap:
   // they would share a plane, and flicker.)
   private treesHere: number[] = [];
-  private tree(s: Batch, x: number, z: number, kind: string, green: number, rnd: Rand) {
+  private tree(s: Batch, x: number, z: number, kind: string, green: number, rnd: Rand, snow = false) {
     const T = this.treesHere, near: number[] = [];
     for (let i = 0; i < T.length; i += 3) {
       const d = Math.hypot(T[i] - x, T[i + 1] - z);
       if (d < 1.6) return false;
       if (d < 5) near.push(T[i + 2]);
     }
-    T.push(x, z, landTree(s, x, z, kind, green, rnd, near));
+    T.push(x, z, landTree(s, x, z, kind, green, rnd, near, snow));
     return true;
   }
   // A post-and-rail fence along the land, 14.5 m out, in 6 m bays: bay i runs from 6i to 6i + 6.
@@ -1312,39 +1431,15 @@ export class CountryWorld {
     const r = hash3(road.inp.city, c === road.inp.fromClimate ? 0 : 1, 3, road.inp.driveSeed, 0x3ab1);
     return THREE.MathUtils.clamp(base * (0.25 + r * 1.1), 0, 1);
   }
-  private pylon(s: Batch, x: number, z: number, h: number) {
-    for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) s.boxR(x + dx * 1.6, 9, z + dz * 1.6, 0.25, 18.5, 0.25, 0x9aa0a6, dz * 0.08, 0, -dx * 0.08);
-    s.box(x, 18, z, 0.6, 0.5, 9, 0x9aa0a6, h); s.box(x, 14, z, 0.5, 0.4, 7, 0x9aa0a6, h); s.cone(x, 20, z, 1.2, 3, 0x9aa0a6, 4);
-  }
-  // (`period`: near a Victorian city, no steel silo, and hayricks in place of round bales.)
-  private farm(s: Batch, x: number, z: number, h: number, rnd: Rand, period = false) {
-    const c = Math.cos(h), sn = Math.sin(h);
-    const at = (a: number, n: number): [number, number] => [x + c * a + sn * n, z - sn * a + c * n];
-    let [bx, bz] = at(0, 0);
-    s.box(bx, 3, bz, 12, 6, 9, 0xa83a2a, h); s.prism(bx, 7.2, bz, 12.4, 2.6, 9.6, 0x4a4f57, h);
-    s.box(bx + Math.sin(h) * 4.55, 2, bz + Math.cos(h) * 4.55, 3.4, 4, 0.1, 0xf2ede0, h);
-    [bx, bz] = at(9, 2);
-    if (!period) { s.cyl(bx, 6, bz, 2.4, 12, 0xb8bcc0, 10); s.cone(bx, 12.8, bz, 2.5, 1.8, 0x8a9096, 10); }
-    if (rnd() < 0.7) { [bx, bz] = at(-14, -4); s.box(bx, 2.2, bz, 8, 4.4, 6, 0xf2ede0, h); s.prism(bx, 5.4, bz, 8.4, 2, 6.6, 0x5b6470, h); }
-    for (let k = 0; k < 4; k++) {
-      [bx, bz] = at(-4 + k * 3.2, 10 + rnd() * 6);
-      if (period) { if (k % 2 === 0) { s.cyl(bx, 1.0, bz, 1.5, 2.0, 0xc8a850, 8); s.cone(bx, 2.8, bz, 1.8, 1.8, 0xb89a48, 8); } }
-      else s.cyl(bx, 0.7, bz, 0.7, 1.2, 0xd6b85a, 10, Math.PI / 2, h);
-    }
-  }
-  private cow(s: Batch, x: number, z: number, h: number) {
-    s.box(x, 0.95, z, 1.8, 0.8, 0.7, 0xf2f2ee, h); s.box(x + Math.cos(h) * 0.3, 1.0, z - Math.sin(h) * 0.3, 0.6, 0.6, 0.72, 0x222222, h);
-    s.box(x + Math.cos(h) * 1.05, 1.2, z - Math.sin(h) * 1.05, 0.45, 0.45, 0.4, 0x222222, h);
-    for (const a of [-0.65, 0.65]) for (const n of [-0.25, 0.25]) s.box(x + Math.cos(h) * a + Math.sin(h) * n, 0.3, z - Math.sin(h) * a + Math.cos(h) * n, 0.14, 0.6, 0.14, 0xe8e8e0, h);
-  }
 
+  // (`period`: near a Victorian city, no steel silo, and hayricks in place of round bales.)
   // ---- set pieces ---------------------------------------------------------------------------
   // A piece's paving (country.ts piecePaving) within this segment (s0..s1): each band in quads
   // between its stations (cut to 8 m at most, so it follows the road's curve), its top at its
   // height over the piece's ground (y0), with a skirt down its edges to the land under it. (Laid
   // segment by segment, like the road, so a long slip lane comes and goes with the land under it.)
   private pave(g: Batch, p: RoadPiece, y0: number, s0: number, s1: number) {
-    const COL = { drive: CW.asphalt, apron: CW.asphalt, lot: 0x45464b, gravel: 0x8f8778 };
+    const COL = { drive: CW.asphalt, apron: CW.asphalt, lot: CW.asphalt, gravel: 0x8f8778 };   // (one asphalt: the lanes run onto the lots unbroken)
     for (const v of piecePaving(p)) {
       const V0 = v.s[0], V1 = v.s[v.s.length - 1], a0 = Math.max(s0, V0), a1 = Math.min(s1, V1);
       if (a1 - a0 < 1e-6) continue;
@@ -1409,11 +1504,12 @@ export class CountryWorld {
       if (uv) this.signAt(pieceSigns(p)[0], uv);
       return;
     }
-    const n = p.n ?? 11, uv = this.slot(text, { bg: "#1e6b3a", fg: "#ffffff", logo: false });
-    for (const k of [-5.4, 5.4]) this.rbox(s, p.s + 0.27, n + k, 3.2, 0.25, 6.4, 0.25, 0x8d9296);   // behind the board
-    this.rbox(s, p.s + 0.08, n, 5.2, 0.1, 2.6, 13.4, CW.green);
-    this.rbox(s, p.s + 0.08, n, 5.2, 0.08, 2.75, 13.6, 0xf2f2ee);   // white border (its faces inside the board's: shared planes flicker)
-    if (uv) this.signAt(pieceSigns(p)[0], uv);
+    // (The modern sign: on posts, lit after dark by lamps over its board or under it, from where it
+    // stands: guidesign.ts.)
+    const n = p.n ?? 11, uv = this.slot(text, { bg: "#1e6b3a", fg: "#ffffff", logo: false }), g = pieceSigns(p)[0];
+    const over = hash2(Math.floor(p.s), PIECE_KINDS.indexOf(p.kind), this.geo!.key, 0x951) < 0.5, [x, z, h] = this.L(p.s, n), F = guideFace(over, g.w, g.h);
+    guideSign(s, x, z, h, over); this.signNight.add(x, s.dy, z, h, F.face, F.rects);
+    if (uv) this.signAt(g, uv);
   }
 
   private piece(g: Batch, s: Batch, p: RoadMapPiece, road: CountryRoad, rnd: Rand) {
@@ -1426,12 +1522,12 @@ export class CountryWorld {
         if (unmodern(this.V, S)) break;   // (the road's maps have none near a Victorian city: roadgen.ts)
         both(() => {
           for (let k = 0; k < 3; k++) {
-            const a = S + 30 + k * 110, n = (k % 2 ? -1 : 1) * 22, sd = Math.sign(n);
+            const a = S + 30 + k * 110, n = (k % 2 ? -1 : 1) * 22;
             const pool = [...AD_BILLBOARD, ...AD_BATON, ...AD_BATON, ...AD_RYDER];
             const ad = pool[Math.floor(hash2(k + (this.flip ? 3 : 0), Math.floor(S), this.geo!.key, 0xad) * pool.length)];
-            for (const d of [-3, 3]) this.rbox(s, a + 0.51, n + d * sd, 3.2, 0.3, 6.4, 0.3, 0x5a5f66);   // behind the board
-            this.rbox(s, a + 0.2, n, 9.0, 0.3, 5.4, 15.4, 0x2a2b2e);
-            this.rbox(s, a + 0.5, n, 6.3, 0.15, 0.15, 15, 0x5a5f66);   // catwalk
+            // (Its lights over the face or under it, from where it stands: billboard.ts.)
+            const over = hash2(k + (this.flip ? 3 : 0), Math.floor(S), this.geo!.key, 0xb1) < 0.5;
+            { const [x, z, h] = this.L(a, n), F = billboardFace(over); roadBillboard(s, x, z, h, over); this.signNight.add(x, s.dy, z, h, F.face, F.rects); }
             const b = pieceSigns(p)[k], [x, z, h] = this.L(b.s, b.n);
             this.quads.push({ x, y: b.y, z, w: b.w, h: b.h, rotY: Math.atan2(-Math.cos(h), Math.sin(h)), ...signAtlas.adUV(ad) });
             this.ads = true;
@@ -1443,41 +1539,43 @@ export class CountryWorld {
         // The apron lane beside the road, the store and canopy beyond it, Ryder trucks in the lot.
         // (Its apron and lots, and the drives off the road at either end: piecePaving, laid per segment.)
         for (let a = S - 100; a < S + 140; a += 6) this.rbox(g, a + 3, 24.6, 0.015, 3, 0.02, 0.14, CW.white);   // the apron's lane line
-        this.rbox(s, S + 70, 45, 2.6, 22, 5.2, 10, 0xe8e2d6); this.rbox(s, S + 70, 39.9, 2.0, 21, 4, 0.1, 0x2a3440);
-        this.rbox(s, S + 70, 45, 5.5, 22.6, 0.6, 10.6, CW.ryder);
-        const uv = this.slot("RYDER TRUCK STOP", { bg: "#ce1126", fg: "#ffffff", logo: true });
-        if (uv) { const [x, z, h] = this.L(S + 70, 39.6); this.quads.push({ x, y: 5.5, z, w: 9.6, h: 1.2, rotY: Math.atan2(-Math.sin(h), -Math.cos(h)), ...uv }); }
+        // Its canopy, travel centre, stalls, truck wash and the rest on its lot (truckstop.ts).
+        // (Its chain, from where it stands: truckstop.ts TS_BRANDS.)
+        const B = Math.floor(hash3(Math.round(S), 0, 0, this.geo!.key, 0x75b) * TS_BRANDS.length) % TS_BRANDS.length, brand = TS_BRANDS[B];
+        { const [x, z, h] = this.L(S, FORECOURT); truckStop(s, x, z, h, B); }
+        const uv = this.slot(brand.name, { bg: brand.bg, fg: brand.fg, logo: false });
+        if (uv) { const [x, z, h] = this.L(S + 70, FORECOURT + 23.88); this.quads.push({ x, y: 4.9, z, w: 9.6, h: 0.9, rotY: Math.atan2(-Math.sin(h), -Math.cos(h)), ...uv }); }
         // The tall sign at the road, readable from the approach.
         this.rbox(s, S - 59.24, TS_SIGN_N, 7, 0.6, 14, 0.6, 0x5a5f66);   // behind the board
-        this.rbox(s, S - 59.7, TS_SIGN_N, 14.2, 0.3, 2.2, 9.4, CW.ryder);
-        const uv2 = this.slot("RYDER TRUCK STOP", { bg: "#ce1126", fg: "#ffffff", logo: true });
+        this.rbox(s, S - 59.7, TS_SIGN_N, 14.2, 0.3, 2.2, 9.4, brand.main);
+        const uv2 = this.slot(brand.name, { bg: brand.bg, fg: brand.fg, logo: false });
         if (uv2) this.signAt(pieceSigns(p)[0], uv2);
-        // Canopy and pumps.
-        for (const a of [S + 10, S + 30]) for (const n of [31, 41]) this.rbox(s, a, n, 2.6, 0.4, 5.2, 0.4, 0xdedbd0);
-        this.rbox(s, S + 20, 36, 5.4, 26, 0.6, 14, 0xf2f2ee); this.rbox(s, S + 20, 36, 5.0, 26.02, 0.3, 14.2, CW.ryder);   // (a cm round the fascia's ends too: shared planes flicker)
-        for (const a of [S + 14, S + 26]) this.rbox(s, a, 36, 0.8, 1.0, 1.6, 0.8, 0x5a5f66);
+        // A big board out front, on its lot by the road, where the chain has one.
+        if (brand.ad) {
+          for (const k of [-3.4, 3.4]) this.rbox(s, S - 99.8, 24 + k, 3.2, 0.25, 6.4, 0.25, 0x5a5f66);   // behind the board
+          this.rbox(s, S - 99.95, 24, 5.0, 0.12, 2.8, 8.4, 0xf2ede0);
+          const ad = this.slot("EAT HERE AND GET GAS!", { bg: "#f2ede0", fg: "#c8102e", logo: false });
+          if (ad) this.sign(S - 100, 24, 5.0, 8.0, 1.2, ad);
+        }
+        // The rental trucks at the back, and semis in some of the angled stalls (truckstop.ts TS_STALLS).
         const stalls: StallPose[] = [];
         for (let k = 0; k < 3; k++) {
           const [x, z, h] = this.L(S + 95 + k * 9, 59);
           stalls.push({ model: (["box26", "box16", "tractor"] as TruckModel[])[k], x, z, h: h + Math.PI / 2, toon: this.V.storyAt(S + 95 + k * 9), carriage: carriageAt(this.V.periodAt(S + 95 + k * 9)) });
         }
+        const T = TS_STALLS, run = (T.z1 - T.z0) * Math.tan(T.slant);
+        for (const k of [1, 2, 4, 7, 8, 10]) {
+          const a = S + T.x0 + (k + 0.5) * T.step + run / 2, [x, z, h] = this.L(a, FORECOURT + (T.z0 + T.z1) / 2);
+          stalls.push({ model: "tractor", x, z, h: h + Math.PI / 2 + T.slant, toon: this.V.storyAt(a), carriage: carriageAt(this.V.periodAt(a)) });
+        }
         this.fleetJobs.push({ stalls, y: this.pieceY });
         break;
       }
       case "rail": {
-        // Tracks across the road and the land, crossbucks and the gate posts.
+        // The track across the road and the land, its crossing panels, the road's ramps onto them,
+        // the signal masts, the markings and signs on the approaches (railcrossing.ts).
         const [x, z, h] = this.L(S, 0);
-        const ax = Math.sin(h), az = Math.cos(h);   // along the track
-        g.box(x, -0.07, z, 4.2, 0.14, 2 * SIDE_W + 60, 0x8a8478, h);
-        for (let n = -SIDE_W - 30; n < SIDE_W + 30; n += 0.9) s.box(x + ax * n, 0.04, z + az * n, 2.6, 0.08, 0.25, 0x5a4636, h);
-        for (const k of [-0.72, 0.72]) s.box(x + Math.cos(h) * k, 0.12, z - Math.sin(h) * k, 0.1, 0.12, 2 * SIDE_W + 60, 0x9a9ea2, h);
-        for (const [ds, sd] of [[-7, 1], [7, -1]] as const) {
-          const [px, pz] = this.L(S + ds, sd * 6.6);
-          s.cyl(px, 1.8, pz, 0.1, 3.6, 0xe8e8e0, 6);
-          s.box(px, 3.3, pz, 0.06, 0.25, 1.8, 0xf2f2f2, h + 0.7 * sd); s.box(px, 3.3, pz, 0.06, 0.25, 1.8, 0xf2f2f2, h - 0.7 * sd);
-          s.box(px, 2.6, pz, 0.15, 0.4, 1.0, 0x2a2b2e, h + Math.PI / 2);
-          const [gx, gz] = this.L(S + ds, sd * 6.2); s.box(gx, 0.55, gz, 0.5, 1.1, 0.5, 0x5a5f66, h);
-        }
+        railCrossing(s, x, z, h, 4.1 + 1.9 * this.V.widthAt(S));
         for (const k of [-1, 1]) this.rbox(g, S - 22 * k, LANE * k, 0.006, 0.5, 0.02, 3.4, CW.white);   // the stop lines, one each way
         break;
       }
@@ -1489,13 +1587,12 @@ export class CountryWorld {
           this.rbox(s, S + 0.05, 9, 2.6, 0.06, 1.0, 5.4, CW.orange);
           if (uv) this.signAt(pieceSigns(p)[0], uv);
         });
-        // A roller and an excavator on the shoulder, and a stockpile.
+        // A roller, an excavator and a stockpile on the shoulder (roadworks.ts).
         const [x, z, h] = this.L(S + p.len / 2, 12);
-        s.box(x, 1.3, z, 3.4, 1.4, 1.8, 0xf2c200, h); s.cyl(x + Math.cos(h) * 2.1, 0.75, z - Math.sin(h) * 2.1, 0.75, 1.9, 0x5a5f66, 10, Math.PI / 2, -h);
+        roadRoller(s, x, z, h);
         const [ex, ez] = this.L(S + p.len / 2 + 30, 14);
-        s.box(ex, 1.0, ez, 3.2, 1.2, 2.4, 0x2a2b2e, h); s.box(ex, 2.3, ez, 2.6, 1.6, 2.2, 0xf2c200, h + 0.6);
-        s.boxR(ex + 1.5, 3.4, ez - 0.8, 3.6, 0.4, 0.4, 0xf2c200, 0, h + 0.6, 0.5);
-        const [mx, mz] = this.L(S + p.len / 2 + 55, 18); s.ico(mx, 0, mz, 3.5, 0x8a6a4a, 0.5);
+        excavator(s, ex, ez, h, 0.6);
+        const [mx, mz] = this.L(S + p.len / 2 + 55, 18); roadStockpile(s, mx, mz, h);
         break;
       }
       case "attraction": {
@@ -1517,17 +1614,16 @@ export class CountryWorld {
         break;
       }
       case "weigh": {
-        // Its lane beside the road (the scale on it, the scale house beyond), paved over to the
-        // road's shoulder where the lane leaves it and comes back.
+        // Its lane beside the road (the scale on it, the scale house beyond), the truck's way off
+        // the road and back on paved round it (country.ts piecePaving).
         const N = WEIGH_N, open = p.way === road.dir && road.weighOpen;
-        for (let a = S; a < S + WEIGH_LEN; a += 10) { this.paveTag(g, a + 5, PAVE_ASPHALT); this.rbox(g, a + 5, N, -0.045, 10.2, 0.1, 7, CW.asphalt); g.aux.set(0, 0, -1); this.rbox(g, a + 5, N + 3.1, 0.005, 10, 0.02, 0.14, CW.white); }
-        for (const [a0, a1] of [[S + WEIGH_OUT[0], S + WEIGH_OUT[1]], [S + WEIGH_BACK[0], S + WEIGH_BACK[1]]]) for (let a = a0; a < a1; a += 10) { this.paveTag(g, a + 5, PAVE_ASPHALT); this.rbox(g, a + 5, 7.45, -0.05, 10.2, 0.1, 3.1, CW.asphalt); }
-        g.aux.set(0, 0, -1);
+        // (Its paving is piecePaving's, laid per segment: the lane's edge line along its full width.)
+        for (let a = S + WEIGH_OUT[1]; a < S + WEIGH_BACK[0]; a += 10) this.rbox(g, a + 5, N + 3.1, 0.005, 10, 0.02, 0.14, CW.white);
         const sc = (WEIGH_SCALE[0] + WEIGH_SCALE[1]) / 2, sl = WEIGH_SCALE[1] - WEIGH_SCALE[0];
         this.rbox(g, S + sc, N, 0.01, sl, 0.04, 3.4, 0x8d9296);
         for (const a of WEIGH_SCALE) this.rbox(g, S + a, N, 0.02, 0.3, 0.04, 3.6, CW.yellow);
-        this.rbox(s, S + sc, 22, 2, 8, 4, 6, 0xe8e2d6); this.rbox(s, S + sc, 22, 4.3, 8.6, 0.5, 6.6, 0x5b6470);
-        this.rbox(s, S + sc, 18.9, 2.4, 6, 1.4, 0.1, 0x2a3440);
+        // The scale's rails, the scale house, the inspectors' pad and the rest (weighstation.ts).
+        { const [x, z, h] = this.L(S, 0); weighStation(s, x, z, h); }
         // The scale's signal, on a post past its far end, facing the truck on it.
         this.rbox(s, S + WEIGH_LIGHT, N + 3.2, 2.0, 0.16, 4.0, 0.16, 0x5a5f66);
         this.rbox(s, S + WEIGH_LIGHT, N + 3.2, 4.2, 0.3, 1.1, 0.5, CW.dark);
@@ -1564,7 +1660,7 @@ export class CountryWorld {
         // Trodden ground through both gates, a trough in the corral, round bales in the pasture.
         for (const n of [A * (COW_GATE + 6), B * (COW_GATE + 6)]) this.rbox(g, X, n, -0.04, 6, 0.1, 12, 0x7a6a4a);
         this.rbox(s, X + 12, B * 32, 0.35, 3.2, 0.7, 0.8, 0x9aa0a6); this.rbox(s, X + 12, B * 32, 0.66, 3.0, 0.06, 0.6, 0x3a6a9a);
-        for (const [da, dn] of [[-30, 50], [26, 44], [-18, 57]]) { const [bx, bz] = this.L(X + da, A * dn); s.cyl(bx, 0.75, bz, 0.75, 1.3, 0xc8b060, 10, Math.PI / 2); }
+        [[-30, 50], [26, 44], [-18, 57]].forEach(([da, dn], k) => { const [bx, bz, bh] = this.L(X + da, A * dn); hayBale(s, bx, bz, bh + Math.PI / 2, k, 0.75, 1.3); });
         // The barn behind the corral: red, white trim, a grey roof, its doors to the road.
         const [bx, bz, bh] = this.L(X, B * 62);
         this.rbox(s, X, B * 62, 3.6, 16, 7.2, 10, 0xa8322a);
@@ -1574,18 +1670,17 @@ export class CountryWorld {
         break;
       }
       case "fruit": {
-        const n = side * 13, [x, z, h] = this.L(S + 40, n);
-        s.box(x, 1.4, z, 6, 2.8, 3.4, 0xc8a46a, h); s.box(x, 3.0, z, 7, 0.3, 4.4, 0xe8e2d6, h);
-        for (let k = 0; k < 6; k++) { const ca = Math.cos(h) * (-2.4 + k * 0.95), cz = -Math.sin(h) * (-2.4 + k * 0.95); s.box(x + ca - Math.sin(h) * side * 2.2, 0.9, z + cz - Math.cos(h) * side * 2.2, 0.8, 0.5, 0.8, [0xe8701a, 0xc0392b, 0xf2c200, 0x7ab648][k % 4], h); }
-        for (let k = 0; k < 7; k++) { const ca = Math.cos(h) * (-3 + k), cz = -Math.sin(h) * (-3 + k); s.box(x + ca - Math.sin(h) * side * 2.35, 3.4, z + cz - Math.cos(h) * side * 2.35, 1, 0.12, 0.5, k % 2 ? 0xf2f2f2 : CW.red, h); }
+        // The stand (fruitstand.ts), its front to the road.
+        const [x, z, h] = this.L(S + 40, side * 13);
+        fruitStand(s, x, z, side > 0 ? h : h + Math.PI, p.variant);
         const texts = ["FRESH PEACHES", "SWEET CORN", "CHERRIES · PIE", "PUMPKINS · CIDER"];
         const uv = this.slot(texts[p.variant], { bg: "#f2ede0", fg: "#a83a2a", logo: false });
         this.rbox(s, S + 0.14, side * 9.5, 0.8, 0.12, 1.6, 0.12, CW.wood);   // behind the board
         this.rbox(s, S + 0.04, side * 9.5, 1.6, 0.05, 0.8, 4.2, 0xf2ede0);
         if (uv) this.signAt(pieceSigns(p)[0], uv);
-        // Orchard rows behind.
-        for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) {
-          const [tx, tz] = this.L(S + 10 + c * 10, side * (24 + r * 9)); s.cyl(tx, 0.6, tz, 0.15, 1.2, CW.trunk, 5); s.ico(tx, 2, tz, 1.4, 0x3c7a46);
+        // The orchard behind it, in rows 6 m apart, its trees showing their fruit.
+        for (let r = 0; r < 6; r++) for (let c = 0; c < 13; c++) {
+          const [tx, tz] = this.L(S + 4 + c * 6, side * (22 + r * 6)); orchardTree(s, tx, tz, p.variant, (Math.floor(S) * 131 + r * 17 + c) >>> 0, CW.trunk);
         }
         break;
       }
@@ -1602,23 +1697,18 @@ export class CountryWorld {
         break;
       }
       case "bridge": {
-        // A river across the land, and a red covered bridge over it.
+        // A river across the land in its channel (country.ts RIVER_*), and a red covered bridge over
+        // it (coveredbridge.ts).
         const [x, z, h] = this.L(S + 60, 0);
-        // (In lengths of RIVER_STEP: fog is computed per vertex, and one box's ends out past the
-        // fog fogged it all. The water's ends a cm short of the banks'.)
+        // (The water in lengths of RIVER_STEP: fog is computed per vertex, and one box's ends out
+        // past the fog fogged it all. Its width out to where its level meets the banks.)
+        const ww = 2 * (RIVER_BED + RIVER_BANK * 0.4);
         for (let n0 = -RIVER_N; n0 < RIVER_N - 1e-6; n0 += RIVER_STEP) {
-          const a = Math.max(n0, 0.01 - RIVER_N), b = Math.min(n0 + RIVER_STEP, RIVER_N - 0.01), nm = (n0 + RIVER_STEP / 2), wx = x + Math.sin(h) * nm, wz = z + Math.cos(h) * nm;
-          g.box(x + Math.sin(h) * (a + b) / 2, -0.065, z + Math.cos(h) * (a + b) / 2, 24, 0.1, b - a, CW.water, h);
-          for (const k of [-13, 13]) g.box(wx + Math.cos(h) * k, -0.085, wz - Math.sin(h) * k, 4, 0.1, RIVER_STEP, 0x6a5a3a, h);   // (a cm under the road's shoulders: shared planes flicker)
+          const a = Math.max(n0, 0.01 - RIVER_N), b = Math.min(n0 + RIVER_STEP, RIVER_N - 0.01);
+          g.box(x + Math.sin(h) * (a + b) / 2, -RIVER_WATER - 0.05, z + Math.cos(h) * (a + b) / 2, ww, 0.1, b - a, CW.water, h);
         }
+        coveredBridge(s, x, z, h);
         for (let k = 0; k < 10; k++) { const n = (k - 4.5) * 30 + (hash2(k, S, 3) - 0.5) * 10; if (Math.abs(n) < 20) continue; const [tx, tz] = this.L(S + 60 + (k % 2 ? 16 : -16), n); this.tree(s, tx, tz, "broad", 0x3c7a46, rnd); }
-        for (const n of [-4.8, 4.8]) this.rbox(s, S + 60, n, 2.4, 30, 4.8, 0.25, 0xa83a2a);
-        this.rbox(s, S + 60, -2.5, 6.0, 30.8, 1.9, 5.6, 0x4a4f57, 0); this.rbox(s, S + 60, 2.5, 6.0, 30.8, 1.9, 5.6, 0x4a4f57, 0);
-        this.rbox(s, S + 60, 0, 6.6, 30.8, 0.6, 10.2, 0x4a4f57);
-        // (The portals' faces short of the roof's ends, and the white posts' short of the portals':
-        // shared planes flicker.)
-        for (const a of [-15.2, 15.2]) { this.rbox(s, S + 60 + a, 0, 5.4, 0.38, 1.2, 10, 0xa83a2a); this.rbox(s, S + 60 + a, -4.6, 2.6, 0.34, 5.2, 0.6, 0xf2ede0); this.rbox(s, S + 60 + a, 4.6, 2.6, 0.34, 5.2, 0.6, 0xf2ede0); }
-        for (let a = -14; a <= 14; a += 7) for (const n of [-4.8, 4.8]) this.rbox(s, S + 60 + a, n * 1.02, 2.2, 1.2, 0.9, 0.1, 0x2a2020);
         break;
       }
       case "tunnel": {
@@ -1685,13 +1775,8 @@ export class CountryWorld {
         break;
       }
       case "gas": {
-        const n = side * (FORECOURT + 6);
-        this.rbox(s, S + 40, n, 4.6, 20, 0.5, 10, 0xf2f2ee); this.rbox(s, S + 40, n, 4.3, 20.2, 0.3, 10.2, 0x1f6fb2);
-        for (const a of [-7, 7]) this.rbox(s, S + 40 + a, n, 2.2, 0.4, 4.4, 0.4, 0xdedbd0);
-        for (const a of [-4, 4]) this.rbox(s, S + 40 + a, n, 0.75, 0.8, 1.5, 0.6, 0xc0392b);
-        // (The shop 2 cm in from the paving's edges, which its skirts are a cm in from: shared planes
-        // flicker. Its window 1 cm proud of its wall.)
-        this.rbox(s, S + 75, side * (FORECOURT + 14), 2.2, 13.96, 4.4, 7.96, 0xe8e2d6); this.rbox(s, S + 75, side * (FORECOURT + 9.97), 1.8, 10, 2.4, 0.1, 0x2a3440);
+        // The canopy, pumps, shop and the rest on its forecourt (gasstation.ts), facing the road.
+        { const [x, z, h] = this.L(S + p.len / 2, side * FORECOURT); gasStation(s, x, z, side > 0 ? h : h + Math.PI); }
         const uv = this.slot(`GAS  $${(3 + p.variant * 0.17 + 0.29).toFixed(2)}`, { bg: "#1f6fb2", fg: "#ffffff", logo: false });
         this.rbox(s, S + GAS_SIGN + 0.39, side * GAS_SIGN_N, 3.5, 0.3, 7, 0.3, 0x5a5f66);   // behind the board, on the island between the drives
         this.rbox(s, S + GAS_SIGN + 0.1, side * GAS_SIGN_N, 7.2, 0.25, 1.4, 4.8, 0x1f6fb2);
@@ -1792,7 +1877,8 @@ function freightTrain(b: Batch) {
 // A tree (or cactus or shrub) of a biome's kind, on the ground at (x, z): the road's land and the
 // countryside round a city (city.ts) share it.
 // (`near`: the undersides of the crowns of trees close by, kept clear of. Returns its own.)
-export function landTree(s: Batch, x: number, z: number, kind: string, green: number, rnd: Rand, near: number[] = []): number {
+// (`snow`: the land is under snow, and the evergreens' boughs carry it: snowConifer.)
+export function landTree(s: Batch, x: number, z: number, kind: string, green: number, rnd: Rand, near: number[] = [], snow = false): number {
   const base = s.dy;   // (raised to the land's height there)
   // (Its size a little by where it stands too: neighbours that came out the same size, as in a
   // row planted from one stream, had their boughs' undersides in one plane, and flickered.)
@@ -1806,8 +1892,15 @@ export function landTree(s: Batch, x: number, z: number, kind: string, green: nu
   }
   if (kind === "tuft" || kind === "pancake" || kind === "spiral" || kind === "droop") { storyTree(s, kind, x, 0, z, 6 * k, 1.7 * k, green); return base + 0.4 * k; }
   switch (kind) {
-    case "conifer": s.cyl(x, 0.6 * k, z, 0.2 * k, 1.2 * k, CW.trunk, 5); s.cone(x, 3.6 * k, z, 1.7 * k, 5.5 * k, green, 7, 0, x * 1.7 + z); break;   // (turned its own way: two alike side by side could share a plane, which flickers)
-    case "cypress": s.cyl(x, 1 * k, z, 0.25 * k, 2 * k, CW.trunk, 5); s.ico(x, 3.4 * k, z, 2.2 * k, green, 0.55, rnd() * 6); s.ico(x + 0.8, 3.0 * k, z, 1.6 * k, shade(green, 1.1), 0.5, rnd() * 6); break;
+    case "conifer":
+      s.cyl(x, 0.6 * k, z, 0.2 * k, 1.2 * k, CW.trunk, 5);
+      if (snow) snowConifer(s, x, z, k, green);
+      else s.cone(x, 3.6 * k, z, 1.7 * k, 5.5 * k, green, 7, 0, x * 1.7 + z);   // (turned its own way: two alike side by side could share a plane, which flickers)
+      break;
+    case "cypress":
+      s.cyl(x, 1 * k, z, 0.25 * k, 2 * k, CW.trunk, 5); s.ico(x, 3.4 * k, z, 2.2 * k, green, 0.55, rnd() * 6); s.ico(x + 0.8, 3.0 * k, z, 1.6 * k, shade(green, 1.1), 0.5, rnd() * 6);
+      if (snow) s.ico(x, 4.05 * k, z, 1.35 * k, SNOW, 0.35, x * 1.7 + z);   // (snow on its crown)
+      break;
     case "broad": s.cyl(x, 1.2 * k, z, 0.22 * k, 2.4 * k, CW.trunk, 5); s.ico(x, 3.3 * k, z, 1.8 * k, green, 1, rnd() * 6); break;
     case "palm": s.cyl(x, 3 * k, z, 0.2, 6 * k, CW.trunk, 5); s.ico(x, 6.2 * k, z, 1.4, green, 0.35); break;
     case "cactus": {
@@ -1819,6 +1912,15 @@ export function landTree(s: Batch, x: number, z: number, kind: string, green: nu
     case "shrub": s.ico(x, 0.4 * k, z, 0.8 * k, shade(green, 0.9 + rnd() * 0.3), 0.7, rnd() * 6); break;
   }
   return base + under(k);
+}
+// A conifer under snow, the size of landTree's (k): its cone as ever, and over its top
+// SNOW_CAP of it a cap of snow a little wider than the boughs, as the city's conifers wear
+// (city.ts conifer).
+const SNOW_CAP = 0.45;
+function snowConifer(s: Batch, x: number, z: number, k: number, green: number) {
+  const turn = x * 1.7 + z, y0 = 0.85 * k, H = 5.5 * k, R = 1.7 * k;
+  s.cone(x, y0 + H / 2, z, R, H, green, 7, 0, turn);
+  s.cone(x, y0 + H * (1 - SNOW_CAP / 2), z, R * SNOW_CAP * 1.19, H * SNOW_CAP, SNOW, 7, 0, turn);
 }
 
 function smooth01(x: number) { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); }

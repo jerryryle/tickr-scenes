@@ -14,6 +14,7 @@ import { CARGO_BY_ID, WHEELED } from "./cargo.ts";
 import { bedUnits } from "./chores.ts";
 import type { Aboard } from "./journey.ts";
 import { CARGO_MODELS } from "./cargomodels.ts";
+import { Cow } from "./cow.ts";
 
 export interface CarriedLoad {
   group: THREE.Group;
@@ -130,11 +131,12 @@ export class BedLoad {
 function truckSpecHasBed(m: TruckModel) { return m !== "tractor"; }
 
 // ---- animals ---------------------------------------------------------------------------------
-// Walk-on cargo: bodies with separately swinging legs. Goats come in a little line.
+// Walk-on cargo: bodies with separately swinging legs. Goats come in a little line. The cow is the
+// farm's (cow.ts), which walks with its own gait.
 // (A walking animal's legs swing this far either side of straight down, rad.)
 const HERD_SWING = 0.28;
 export class Herd {
-  readonly animals: { root: THREE.Group; legs: THREE.Group[]; size: [number, number, number] }[] = [];
+  readonly animals: { root: THREE.Group; legs: THREE.Group[]; size: [number, number, number]; cow?: Cow }[] = [];
   readonly id: string;
   // `reversed`: animal i is coloured as the bed's unit count - 1 - i (a drop's: the rearmost, the
   // last, led out first, crew.ts walkHerd).
@@ -143,6 +145,12 @@ export class Herd {
     const m = CARGO_MODELS[id], L = m.legs!;
     for (let a = 0; a < count; a++) {
       const root = new THREE.Group(), i = reversed ? count - 1 - a : a;
+      if (id === "cow") {
+        const cow = new Cow(material, 0); root.add(cow.root);
+        root.visible = false; scene.add(root);
+        this.animals.push({ root, legs: [], size: m.size, cow });
+        continue;
+      }
       const b = new Batch(); m.build(b, 0, 0, 0, i, true); root.add(b.build(material)!);
       const legs: THREE.Group[] = [];
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -160,11 +168,18 @@ export class Herd {
   pose(i: number, x: number, y: number, z: number, yaw: number, went: number, pace: number) {
     const a = this.animals[i], h = CARGO_MODELS[this.id].legs!.h, cyc = went / (4 * h * Math.sin(HERD_SWING)) + i * 0.3;
     a.root.visible = true;
+    if (a.cow) {
+      // (Its clock is how far it has walked: it walks at the lead's pace, about 1 m/s, and stands still when that stops.)
+      a.root.position.set(x, y, z); a.root.rotation.set(0, yaw, 0);
+      a.cow.pose(went, pace, went, 0, i);
+      return;
+    }
     a.root.position.set(x, y + 0.02 * pace * Math.abs(Math.sin(cyc * Math.PI * 4)), z);
     a.root.rotation.set(0, yaw, 0);
     // (Built hind left, hind right, fore left, fore right.)
     a.legs.forEach((leg, k) => { leg.rotation.z = HERD_SWING * pace * Math.sin((cyc + [0, 0.5, 0.25, 0.75][k]) * Math.PI * 2); });
   }
   hide() { for (const a of this.animals) a.root.visible = false; }
-  dispose() { for (const a of this.animals) { a.root.removeFromParent(); a.root.traverse((o: any) => o.geometry?.dispose()); } }
+  // (A cow's geometry is shared by every cow, cow.ts: only the herd's own is given back.)
+  dispose() { for (const a of this.animals) { a.root.removeFromParent(); if (!a.cow) a.root.traverse((o: any) => o.geometry?.dispose()); } }
 }

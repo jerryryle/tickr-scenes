@@ -21,7 +21,7 @@
 #                              a build with constants overridden, in build/debug/
 #   make run TEST=journey ARGS=30 [DEFINE=...]
 #                              run one test with arguments, showing its output
-#   make tool TOOL=showroom [SECS=17 DEFINE=...]
+#   make tool TOOL=whimsy [SECS=14 DEFINE=...]
 #                              render a test scene from tools/<tool>.ts (one frame a second) to
 #                              build/tool/<tool>/, every frame tiled into <tool>.png
 #

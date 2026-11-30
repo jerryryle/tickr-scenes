@@ -2,7 +2,7 @@
 // stops, fruit stands, attractions) can be driven to: each of its lots is joined to the road through
 // its drives (a drive starts at the asphalt's edge; pavings join where one's edge runs along the
 // other's for a stretch), none laid over another. A gas station's or a truck stop's way in and way
-// out are slip lanes at either end: each a lane's width all the way from its taper onto the lot,
+// out are slip lanes at either end: each a lane's width all the way from leaving the road's edge onto the lot,
 // with no kink in it (its edges never turning more steeply than 1 in 2 from the road), a long one,
 // with a grass island between the lot and the road. And the price sign stands on that island.
 // On real drives, the paving lies on level ground (the road's level at the piece) that scenery
@@ -64,7 +64,7 @@ function check(p: RoadPiece, where: string) {
       }
       if (steep > 0.5) errs.push(`${where}: ${p.kind}'s slip lane kinks (an edge turns 1 in ${(1 / steep).toFixed(1)})`);
       if (thin > 0.05) errs.push(`${where}: ${p.kind}'s slip lane narrows by ${thin.toFixed(2)} m on its curve`);
-      if (full < 20) errs.push(`${where}: ${p.kind}'s slip lane hardly crosses its island (${full.toFixed(0)} m)`);
+      if (full < 12) errs.push(`${where}: ${p.kind}'s slip lane hardly crosses its island (${full.toFixed(0)} m)`);
     }
   }
   // The gas station's sign: on the island, on no paving.

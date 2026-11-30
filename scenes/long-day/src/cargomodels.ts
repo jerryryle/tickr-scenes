@@ -6,6 +6,7 @@
 import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
 import { boatAt, boatExtent } from "./boats.ts";
+import { stampCow } from "./cow.ts";
 
 interface CargoModel {
   size: [number, number, number];     // length (x), height (y), width (z)
@@ -773,13 +774,10 @@ export const CARGO_MODELS: Record<string, CargoModel> = {
     b.box(x, y + 0.9, z + 0.605, 0.9, 0.18, 0.01, CK.red); b.box(x, y + 0.6, z + 0.605, 0.25, 0.25, 0.01, CK.black);   // FRAGILE, arrow
   } },
   // ---- humorous ----
-  cow: { size: [2.1, 1.45, 0.62], legs: { lx: 0.6, lz: 0.2, h: 0.65, t: 0.14, color: () => CK.white }, build: (b, x, y, z, _v, noLegs) => {
-    b.box(x, y + 1.0, z, 1.6, 0.7, 0.6, CK.white);
-    b.box(x - 0.3, y + 1.1, z + 0.302, 0.5, 0.4, 0.01, CK.black); b.box(x + 0.35, y + 0.95, z - 0.302, 0.45, 0.35, 0.01, CK.black);
-    b.box(x + 0.95, y + 1.2, z, 0.4, 0.38, 0.36, CK.white); b.box(x + 1.16, y + 1.12, z, 0.08, 0.16, 0.3, CK.pink);     // head, snout
-    for (const sz of [-1, 1]) b.box(x + 0.92, y + 1.42, z + sz * 0.17, 0.06, 0.1, 0.06, 0xe8e0c8);                       // horns
-    if (!noLegs) legs4(b, x, y, z, 0.6, 0.2, 0.65, 0.14, CK.white);
-    b.box(x + 0.15, y + 0.6, z, 0.25, 0.12, 0.2, CK.pink);                                                               // udder
+  // The cow is the farm's (cow.ts), a Holstein standing, baked; walking on and off it is the farm's
+  // animated cow (loads.ts Herd), so its `legs` only size the herd's lead.
+  cow: { size: [2.5, 1.5, 0.8], legs: { lx: 0.6, lz: 0.2, h: 0.72, t: 0.14, color: () => CK.white }, build: (b, x, y, z, v) => {
+    stampCow(b, x, z, 0, 0, false, v, y);
   } },
   goats: { size: [0.9, 0.85, 0.32], legs: { lx: 0.26, lz: 0.1, h: 0.4, t: 0.07, color: (i) => GOAT_COLORS[((i % 3) + 3) % 3] }, build: (b, x, y, z, i, noLegs) => {
     const c = vpick(GOAT_COLORS, i);

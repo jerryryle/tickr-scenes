@@ -5,7 +5,7 @@
 // so the drive can be entered at any moment (seeking) and always plays out the same way.
 // The world is in its own coordinates (the road starts at the origin); country world.ts draws it.
 //
-// The truck pulls into the Ryder truck stop when the next city needs a different truck (the
+// The truck pulls into a truck stop (Ryder keeps a rental counter at each) when the next city needs a different truck (the
 // spare waits in the apron; the driver changes trucks), and waits at a railroad crossing for a
 // train on longer drives. The drive ends at about city speed, entering the next city's edge.
 import * as THREE from "three@0.187.0";
@@ -68,72 +68,113 @@ export function pieceSigns(p: RoadPiece): RoadSign[] {
 // drives: a drive starts at the asphalt's edge (PAVE_EDGE, just inside it, over the shoulder) and
 // meets its lot along a shared edge.
 // A gas station or a truck stop has a slip lane at each end, the same both ways so either side of
-// the road reads right: it peels off the road's edge in a long smooth taper to a lane's width,
-// runs along beside the road, and its inner edge swings out in an easy S onto the lot, leaving a
-// grass island between the lot and the road. A fruit stand pulls in onto a gravel shoulder in
+// the road reads right: it leaves the road's edge in one easy S out across a grass island, widening
+// to a lane as it goes, runs straight along level with the lot's front edge,
+// and comes onto the lot as that edge's continuation, the lane's near edge and the lot's front one
+// straight line. A fruit stand pulls in onto a gravel shoulder in
 // front of it; an attraction has a car park and a drive straight in off the road.
 // countryworld.ts lays them; the test checks them.
 export const PAVE_EDGE = 4.0;
 export const GAS_SIGN = 55, GAS_SIGN_N = 10;   // a gas station's price sign, on the island between its drives (from its s, out)
-export const TS_SIGN_N = 27;   // the truck stop's tall sign, just past its apron
+export const TS_SIGN_N = 27;   // the truck stop's tall sign, on its lot by its front
+const TS_LOT_D = 52;   // the truck stop's lot, from its front to the back past the rental trucks
 export type PaveKind = "drive" | "lot" | "apron" | "gravel";
 export interface RoadPave { kind: PaveKind; top: number; side: 1 | -1; s: number[]; lo: number[]; hi: number[] }
 const BAY_STEP = 2;   // a slip lane's stations along its curves
 const slipEase = (u: number) => { const x = Math.min(1, Math.max(0, u)); return x * x * x * (x * (6 * x - 15) + 10); };   // (smootherstep: flat at both ends)
-// A slip lane onto a lot's front (n = N) whose near corner is at s = c, the lot lying beyond it in
-// direction `dir` (+1: the lot starts at c and runs on; -1: it ends at c): a lane BAY_W wide that
-// tapers off the road's edge, runs along beside it, and swings out in an easy S (its centre line
-// on a smootherstep over BAY_CURVE) to come onto the lot just past the corner, its width kept
-// square to its own heading through the curve.
-export const BAY_W = 5, BAY_TAPER = 34, BAY_RUN = 16, BAY_CURVE = 64;
+// A slip lane BAY_W wide onto a lot whose front edge is at n = N and whose end is at s = c, the lot
+// lying beyond it in direction `dir`: from its far end, one easy S of BAY_CURVE off the road's edge
+// and out across the island (its centre line on a smootherstep from half a lane inside the road's
+// edge, so it starts as nothing and widens as it leaves, its width kept square to its own
+// heading), BAY_RUN straight along level with the lot's front edge (from N to N + BAY_W), and
+// BAY_INTO on into the lot along that edge, where the lot leaves room for it (lotBetween).
+export const BAY_W = 5, BAY_CURVE = 70, BAY_RUN = 20, BAY_INTO = 3;
+const BAY_STEP_IN = 0.4;
 function slipLane(c: number, dir: 1 | -1, N: number, side: 1 | -1, S: number): RoadPave {
-  const E = PAVE_EDGE, W = BAY_W, n0 = E + W / 2, n1 = N + W / 2, dn = n1 - n0;
-  // (Across the road, the lane's edges at d along the curve from its start.)
-  const edges = (d: number): [number, number] => {
-    const u = Math.min(1, Math.max(0, d / BAY_CURVE)), x = u;
-    const nc = n0 + dn * slipEase(u), slope = dn / BAY_CURVE * 30 * x * x * (1 - x) * (1 - x);
-    const hw = W / 2 * Math.hypot(1, slope);
-    return [nc - hw, nc + hw];
-  };
-  // The curve starts where its outer edge then reaches the lot's front at the corner.
-  let d0 = 0;
-  for (let d = 0; d <= BAY_CURVE; d += 0.05) if (edges(d)[1] >= N) { d0 = d; break; }
-  const start = -d0 - BAY_RUN - BAY_TAPER, end = BAY_CURVE - d0;
+  const E = PAVE_EDGE, W = BAY_W, n0 = E - W / 2, n1 = N + W / 2, dn = n1 - n0, L = BAY_CURVE + BAY_RUN;
   const s: number[] = [], lo: number[] = [], hi: number[] = [];
-  for (let d = start; d <= end + 1e-9; d += BAY_STEP) {
+  const ds: number[] = [], end = L + BAY_INTO + BAY_STEP_IN;
+  for (let d = 0; d < end - 1e-9; d += BAY_STEP) ds.push(d);
+  ds.push(end);
+  for (const d of ds) {
     let a: number, b: number;
-    if (d < start + BAY_TAPER) { a = E; b = E + W * slipEase((d - start) / BAY_TAPER); }
-    else if (d < -d0) { a = E; b = E + W; }
-    else { [a, b] = edges(d + d0); a = Math.max(E, a); }
-    if (d > 0) b = Math.min(b, N);           // (the lot from the corner on)
-    a = Math.min(a, b);
-    s.push(S + c + dir * d); lo.push(a); hi.push(b);
+    if (d < BAY_CURVE) {
+      const u = d / BAY_CURVE, nc = n0 + dn * slipEase(u), slope = dn / BAY_CURVE * 30 * u * u * (1 - u) * (1 - u);
+      const hw = W / 2 * Math.hypot(1, slope);
+      b = Math.max(E, nc + hw); a = Math.min(b, Math.max(E, nc - hw));
+    } else { a = N; b = N + W; }
+    s.push(S + c - dir * (L - d)); lo.push(a); hi.push(b);
   }
-  if (lo[lo.length - 1] < N) { s.push(S + c + dir * end); lo.push(N); hi.push(N); }   // (closed onto the lot at its very end)
   if (dir < 0) { s.reverse(); lo.reverse(); hi.reverse(); }
   return { kind: "drive", top: 0, side, s, lo, hi };
+}
+// Where a slip lane (`lane`) comes onto its lot at the lot's end c (the lot beyond in direction
+// `dir`), the fillet filling the inside corner between the lane's far edge (N + BAY_W) and the
+// lot's end: it rises off the lane's edge over FILLET_L in a quarter ellipse, leaving it level and
+// meeting the lot's end square, R further out.
+const FILLET_L = 8;
+function fillet(c: number, dir: 1 | -1, N: number, R: number, side: 1 | -1, S: number): RoadPave {
+  const s: number[] = [], lo: number[] = [], hi: number[] = [], L = FILLET_L, e = N + BAY_W;
+  for (let d = L; d >= -1e-9; d -= 0.5) { const x = (L - d) / L; s.push(S + c - dir * d); lo.push(e); hi.push(e + R * (1 - Math.sqrt(Math.max(0, 1 - x * x)))); }
+  if (dir < 0) { s.reverse(); lo.reverse(); hi.reverse(); }
+  return { kind: "drive", top: 0, side, s, lo, hi };
+}
+// A lot from a0 to a1 along the road and n0 to n1 out, its back corners rounded (radius r), and
+// room left along its front edge at each end for a slip lane running on into it (BAY_INTO).
+function lotBetween(a0: number, a1: number, n0: number, n1: number, side: 1 | -1, S: number, r: number): RoadPave {
+  const cut = (x: number) => r - Math.sqrt(Math.max(0, r * r - (r - x) * (r - x)));   // (in from the corner, x from the end)
+  const i0 = a0 + BAY_INTO, i1 = a1 - BAY_INTO, st = new Set<number>([a0, a1]);
+  for (let x = 0; x <= r + 1e-9; x += 1) { st.add(a0 + x); st.add(a1 - x); }
+  for (const a of [...st]) if (a >= i0 - 1e-6 && a <= i0 + BAY_STEP_IN + 1e-6 || a >= i1 - BAY_STEP_IN - 1e-6 && a <= i1 + 1e-6) st.delete(a);
+  const s: number[] = [], lo: number[] = [], hi: number[] = [];
+  const put = (a: number, l: number) => { s.push(S + a); lo.push(l); hi.push(n1 - (a - a0 < r ? cut(a - a0) : 0) - (a1 - a < r ? cut(a1 - a) : 0)); };
+  // (Where a lane runs on into it the lot starts above the lane, BAY_W up, and comes down to its
+  // front just past the lane's end, over BAY_STEP_IN: a step drawn by sampling would leave a gap.)
+  const k = BAY_STEP_IN;
+  for (const a of [...st, i0, i0 + k, i1 - k, i1].sort((u, v) => u - v)) put(a, a <= i0 + 1e-9 || a >= i1 - 1e-9 ? n0 + BAY_W : n0);
+  return { kind: "lot", top: 0.005, side, s, lo, hi };
+}
+// A weigh station's lane (piece "weigh"): one band from the road's edge round the truck's way out
+// to the lane (WEIGH_OUT), the lane WEIGH_LANE wide past the scale, and back (WEIGH_BACK), its edges
+// WEIGH_MARGIN out from the truck's path either side, widening to the lane's; a grass island between
+// it and the road where the truck is clear of the road.
+const WEIGH_LANE = 7, WEIGH_MARGIN = 2.2;
+function weighPaving(p: RoadPiece): RoadPave {
+  const s: number[] = [], lo: number[] = [], hi: number[] = [], w = WEIGH_N - LANE;
+  for (let d = WEIGH_OUT[0] - 10; d <= WEIGH_BACK[1] + 1e-9; d += 2) {
+    const u = d < WEIGH_OUT[1] ? smooth(THREE.MathUtils.clamp((d - WEIGH_OUT[0]) / (WEIGH_OUT[1] - WEIGH_OUT[0]), 0, 1))
+      : d > WEIGH_BACK[0] ? 1 - smooth(THREE.MathUtils.clamp((d - WEIGH_BACK[0]) / (WEIGH_BACK[1] - WEIGH_BACK[0]), 0, 1)) : 1;
+    const c = LANE + w * u, m = WEIGH_MARGIN + (WEIGH_LANE / 2 - WEIGH_MARGIN) * u;
+    const b = Math.max(PAVE_EDGE, c + m), a = Math.min(b, Math.max(PAVE_EDGE, c - m));
+    s.push(p.s + d); lo.push(a); hi.push(b);
+  }
+  return { kind: "drive", top: 0, side: 1, s, lo, hi };   // (on the right of its own way, whatever its side: as its scale and signs are)
 }
 // Gas stations and truck stops stand back from the road, a grass island between, their slip lanes
 // curving across it: the front of the forecourt (or the truck stop's apron) is FORECOURT out.
 export const FORECOURT = 16;
+// A covered bridge's river (piece "bridge", across the road at its middle): its bed RIVER_DROP
+// under the road, flat RIVER_BED either side of its middle, its banks RIVER_BANK wide; its water
+// RIVER_WATER under the road.
+export const RIVER_DROP = 2.2, RIVER_BED = 9, RIVER_BANK = 8, RIVER_WATER = 1.5;
 export function piecePaving(p: RoadPiece): RoadPave[] {
   const S = p.s, sd = p.side, E = PAVE_EDGE;
   const band = (kind: PaveKind, top: number, st: [number, number, number][]): RoadPave =>
     ({ kind, top, side: sd, s: st.map((q) => S + q[0]), lo: st.map((q) => q[1]), hi: st.map((q) => q[2]) });
   const rect = (kind: PaveKind, top: number, a0: number, a1: number, n0: number, n1: number) => band(kind, top, [[a0, n0, n1], [a1, n0, n1]]);
   switch (p.kind) {
-    case "gas": return [
-      rect("lot", 0.005, 0, p.len, FORECOURT, FORECOURT + 18),
-      slipLane(0, 1, FORECOURT, sd, S),             // in (or out, from the far side)
-      slipLane(p.len, -1, FORECOURT, sd, S),
-    ];
-    case "truckstop": return [
-      rect("apron", 0.01, -120, 150, FORECOURT, FORECOURT + 9),
-      rect("lot", 0.005, -40, 120, FORECOURT + 9, FORECOURT + 34),
-      rect("lot", 0.005, 85, 130, FORECOURT + 34, FORECOURT + 54),   // the rental trucks' lot
-      slipLane(-120, 1, FORECOURT, sd, S),
-      slipLane(150, -1, FORECOURT, sd, S),
-    ];
+    case "gas": {
+      // (In at one end, out at the other: or out and in, from the far side.)
+      return [lotBetween(0, p.len, FORECOURT, FORECOURT + 18, sd, S, 6), slipLane(0, 1, FORECOURT, sd, S), slipLane(p.len, -1, FORECOURT, sd, S),
+        fillet(0, 1, FORECOURT, 5, sd, S), fillet(p.len, -1, FORECOURT, 5, sd, S)];
+    }
+    case "truckstop": {
+      // (One lot from lane to lane: the apron's parking lane along its front, the canopy and
+      // store on it, the rental trucks at its back.)
+      return [lotBetween(-120, 150, FORECOURT, FORECOURT + TS_LOT_D, sd, S, 8), slipLane(-120, 1, FORECOURT, sd, S), slipLane(150, -1, FORECOURT, sd, S),
+        fillet(-120, 1, FORECOURT, 6, sd, S), fillet(150, -1, FORECOURT, 6, sd, S)];
+    }
+    case "weigh": return [weighPaving(p)];
     case "fruit": return [band("gravel", 0, [[12, E, E], [22, E, 10.6], [58, E, 10.6], [68, E, E]])];
     case "attraction": return [
       rect("lot", 0.005, 22, 78, 18, 31),
@@ -326,6 +367,7 @@ export class RoadGeo implements RoadView {
   readonly landFrom: number; readonly landTo: number;
   readonly ferry: FerryPlan | null = null;    // the ferry's terminals and water, in map coordinates
   readonly shapes: RoadPiece[];               // tunnels and overpasses (the land they shape)
+  readonly rivers: number[];                  // the middles of the rivers the covered bridges cross (the channels they cut)
   private X: Float64Array; private Z: Float64Array; private H: Float64Array;
   private Y: Float64Array; private SM: Float64Array; private PM: Float64Array;
   private blend: Float32Array; private story: Float32Array | null; private period: Float32Array | null; private coast: Float32Array | null;
@@ -358,6 +400,7 @@ export class RoadGeo implements RoadView {
     this.coast = map.coast ? Float32Array.from(map.coast) : null;
     this.coastSide = map.coastSide ?? -1;
     this.shapes = this.pieces.filter((p) => p.kind === "tunnel" || p.kind === "overpass").map((p) => this.inMap(p));
+    this.rivers = this.pieces.filter((p) => p.kind === "bridge").map((p) => { const q = this.inMap(p); return q.s + q.len / 2; });
     const fp = this.pieces.find((p) => p.kind === "ferry");
     if (fp) { const s = fp.way === 1 ? fp.s : this.length - fp.s - fp.len; this.ferry = ferryPlan(s); }
     // (Level round each piece: 0 at it, 1 clear of it.)
@@ -457,6 +500,12 @@ export class RoadGeo implements RoadView {
       g += sm * smooth(Math.min(1, (an - 11) / 40)) * SIDE_HILL * (noise * 0.75 + 0.2);
     }
     if (this.shapes.length) g = this.shaped(s, n, y, g);
+    // (A covered bridge's river: its channel, a flat bed RIVER_DROP down across RIVER_BED, its
+    // banks rising to the land over RIVER_BANK either side.)
+    for (const rc of this.rivers) {
+      const d = Math.abs(s - rc);
+      if (d < RIVER_BED + RIVER_BANK) g = Math.min(g, y - RIVER_DROP * (1 - smooth(Math.max(0, d - RIVER_BED) / RIVER_BANK)));
+    }
     if (an > 11 && this.nearFreeways) {
       this.point(s, n, this.tmpF);
       const d = this.fwDist(this.tmpF.x, this.tmpF.z);

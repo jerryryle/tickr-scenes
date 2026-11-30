@@ -2651,7 +2651,7 @@ function buildOutskirts(ground: Batch, solid: Batch, plan: CityPlan, cx: number,
 DRAW.landTree = (R, _g, s, rnd) => {
   const plan = DC.plan as CityPlan, c = plan.climate, id = BIOME_OF[plan.style.id], b = BIOMES[id], keep = id === "storybook", kind = R.kind as string;
   const dark = kind === "conifer" || kind === "cypress" || kind === "cactus", gs = c && !keep ? seasonGreens(b.greens, c, dark) : b.greens;
-  landTree(s, R.x as number, R.z as number, kind, gs[(R.g as number) % gs.length], rnd);
+  landTree(s, R.x as number, R.z as number, kind, gs[(R.g as number) % gs.length], rnd, [], !!c?.snowCover && !keep);
 };
 DRAW.rock = (R, _g, s, rnd) => { const rr = R.r as number; s.ico(R.x as number, rr * 0.3, R.z as number, rr, 0x8a8478, 0.6, rnd() * 6); };
 // Whether (x, z) is within `m` of a street's edge (its sidewalk's back).
