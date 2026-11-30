@@ -66,7 +66,7 @@ const STORY_PAINTS = [SB.red, SB.teal, SB.violet, SB.mustard, SB.pink, SB.lime];
 // made the first time one is met, its pure white repainted per vehicle (cars.ts applyPaintTint).
 class RoadRigs {
   private meshes = new Map<string, THREE.InstancedMesh[]>();
-  private pose = Array.from({ length: 16 }, () => new THREE.Matrix4());
+  private pose = Array.from({ length: 24 }, () => new THREE.Matrix4());   // (a rig's most parts: a horse-drawn one's, victorian-vehicles.ts)
   private m = new THREE.Matrix4(); private col = new THREE.Color();
   constructor(private parent: THREE.Object3D, private material: THREE.Material, private cap: number) {}
   begin() { for (const ms of this.meshes.values()) for (const m of ms) m.count = 0; }

@@ -1520,7 +1520,7 @@ export class Traffic {
     });
     return (k.rigMeshes = meshes);
   }
-  private rigPose: THREE.Matrix4[] = Array.from({ length: 16 }, () => new THREE.Matrix4());
+  private rigPose: THREE.Matrix4[] = Array.from({ length: 24 }, () => new THREE.Matrix4());   // (a rig's most parts: a horse-drawn one's, victorian-vehicles.ts)
   private rigM = new THREE.Matrix4();
   private drawRig(k: VehicleKind, base: THREE.Matrix4, s: { odo: number; v: number; t: number; seed: number }, color: number) {
     k.rig!.pose(s, this.rigPose);
