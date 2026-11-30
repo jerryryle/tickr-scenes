@@ -33,6 +33,7 @@ import { Cow, stampCow } from "./cow.ts";
 import type { Coat } from "./cow.ts";
 import { Horse, Tractor } from "./farm.ts";
 import { farmstead, hayBale } from "./farmstead.ts";
+import { fruitStand, orchardTree } from "./fruitstand.ts";
 import type { BiomeId, RoadGeo, RoadPiece, RoadSign, RoadView } from "./country.ts";
 import type { RoadItems, RoadMapPiece } from "./roadmap.ts";
 import { SB, SB_STREET, storyTree } from "./city-storybook/storybook-buildings-town.ts";
@@ -1556,18 +1557,17 @@ export class CountryWorld {
         break;
       }
       case "fruit": {
-        const n = side * 13, [x, z, h] = this.L(S + 40, n);
-        s.box(x, 1.4, z, 6, 2.8, 3.4, 0xc8a46a, h); s.box(x, 3.0, z, 7, 0.3, 4.4, 0xe8e2d6, h);
-        for (let k = 0; k < 6; k++) { const ca = Math.cos(h) * (-2.4 + k * 0.95), cz = -Math.sin(h) * (-2.4 + k * 0.95); s.box(x + ca - Math.sin(h) * side * 2.2, 0.9, z + cz - Math.cos(h) * side * 2.2, 0.8, 0.5, 0.8, [0xe8701a, 0xc0392b, 0xf2c200, 0x7ab648][k % 4], h); }
-        for (let k = 0; k < 7; k++) { const ca = Math.cos(h) * (-3 + k), cz = -Math.sin(h) * (-3 + k); s.box(x + ca - Math.sin(h) * side * 2.35, 3.4, z + cz - Math.cos(h) * side * 2.35, 1, 0.12, 0.5, k % 2 ? 0xf2f2f2 : CW.red, h); }
+        // The stand (fruitstand.ts), its front to the road.
+        const [x, z, h] = this.L(S + 40, side * 13);
+        fruitStand(s, x, z, side > 0 ? h : h + Math.PI, p.variant);
         const texts = ["FRESH PEACHES", "SWEET CORN", "CHERRIES · PIE", "PUMPKINS · CIDER"];
         const uv = this.slot(texts[p.variant], { bg: "#f2ede0", fg: "#a83a2a", logo: false });
         this.rbox(s, S + 0.14, side * 9.5, 0.8, 0.12, 1.6, 0.12, CW.wood);   // behind the board
         this.rbox(s, S + 0.04, side * 9.5, 1.6, 0.05, 0.8, 4.2, 0xf2ede0);
         if (uv) this.signAt(pieceSigns(p)[0], uv);
-        // Orchard rows behind.
-        for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) {
-          const [tx, tz] = this.L(S + 10 + c * 10, side * (24 + r * 9)); s.cyl(tx, 0.6, tz, 0.15, 1.2, CW.trunk, 5); s.ico(tx, 2, tz, 1.4, 0x3c7a46);
+        // The orchard behind it, in rows 6 m apart, its trees showing their fruit.
+        for (let r = 0; r < 6; r++) for (let c = 0; c < 13; c++) {
+          const [tx, tz] = this.L(S + 4 + c * 6, side * (22 + r * 6)); orchardTree(s, tx, tz, p.variant, (Math.floor(S) * 131 + r * 17 + c) >>> 0, CW.trunk);
         }
         break;
       }
