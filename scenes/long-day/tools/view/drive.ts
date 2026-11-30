@@ -28,7 +28,9 @@ import type { Climate } from "../../src/climate.ts";
 import { mulberry32 } from "../../src/rng.ts";
 import { AD_BILLBOARD, signAtlas } from "../../src/signs.ts";
 import { pylonTower } from "../../src/pylon.ts";
-import { roadBillboard } from "../../src/billboard.ts";
+import { billboardFace, roadBillboard } from "../../src/billboard.ts";
+import { guideFace, guideSign } from "../../src/guidesign.ts";
+import { SignNight } from "../../src/signlight.ts";
 import { truckStop, TS_BRANDS } from "../../src/truckstop.ts";
 import { gasStation } from "../../src/gasstation.ts";
 import { weighStation } from "../../src/weighstation.ts";
@@ -151,8 +153,13 @@ export const SUBJECTS_DRIVE: Record<string, Subject> = {
   pylon: dvModel("a power line's lattice tower (pylon.ts)", (b) => pylonTower(b, 0, 0, 0)),
   billboard: dvModel("a roadside billboard (billboard.ts): over=1 its lights over the face; ad= the ad's index", (b, p, _c, root) => {
     roadBillboard(b, 0, 0, 0, p.over === "1");
+    { const F = billboardFace(p.over === "1"), L = new SignNight(); L.add(0, 0, 0, 0, F.face, F.rects); for (const m of L.build()) root.add(m); }
     const g = quadGeometry([{ x: -0.05, y: 9, z: 0, w: 14.6, h: 5, rotY: -Math.PI / 2, ...signAtlas.adUV(AD_BILLBOARD[num(p, "ad", 0) % AD_BILLBOARD.length]) }]);
     root.add(new THREE.Mesh(g, signAtlas.material));
+  }),
+  guidesign: dvModel("a green road sign, unlettered (guidesign.ts): over=1 its lamps over the board", (b, p, _c, root) => {
+    guideSign(b, 0, 0, 0, p.over === "1");
+    { const F = guideFace(p.over === "1", 12.8, 1.6), L = new SignNight(); L.add(0, 0, 0, 0, F.face, F.rects); for (const m of L.build()) root.add(m); }
   }),
   truckstop: dvModel("a truck stop (truckstop.ts): brand= its chain, TS_BRANDS' index", (b, p) => truckStop(b, 0, 0, 0, num(p, "brand", 0) % TS_BRANDS.length)),
   gasstation: dvModel("a gas station (gasstation.ts)", (b) => gasStation(b, 0, 0, 0)),

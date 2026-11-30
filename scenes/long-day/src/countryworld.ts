@@ -27,7 +27,7 @@ import type { SignMesh, SignPaint, SignStyle } from "./signs.ts";
 import { BORE_H, BORE_HALF, COAST_N, CountryRoad, FERRY_LEN, LANE, MirrorView, PIECE_KINDS, TWO_WAY_SIGNS, CATTLE_X, ROAD_PAD, ONCOMING_SPEED, OVER_ABUT, OVER_DECK, OVER_HALF, pieceSigns, SEA_N, TRAIN_CAR, TRAIN_CARS, TRAIN_SPEED, tunnelTop,
   WEIGH_BACK, WEIGH_GREEN, FORECOURT, RIVER_BANK, RIVER_BED, RIVER_WATER, GAS_SIGN, GAS_SIGN_N, TS_SIGN_N, paveAt, piecePaving, WEIGH_LEN, WEIGH_LIGHT, WEIGH_N, WEIGH_OUT, WEIGH_SCALE, BOAT_L, BOAT_W, WATER_DROP } from "./country.ts";
 import type { FerryPlan } from "./country.ts";
-import { COW_GATE, herdDist, TRACTOR_B, TRACTOR_R } from "./country.ts";
+import { COW_GATE, herdDist, PAVE_EDGE, TRACTOR_B, TRACTOR_R } from "./country.ts";
 import type { CattlePlan, HerdMember } from "./country.ts";
 import { Cow, stampCow } from "./cow.ts";
 import type { Coat } from "./cow.ts";
@@ -35,11 +35,13 @@ import { Horse, Tractor } from "./farm.ts";
 import { farmstead, hayBale } from "./farmstead.ts";
 import { fruitStand, orchardTree } from "./fruitstand.ts";
 import { gasStation } from "./gasstation.ts";
-import { truckStop, TS_STALLS } from "./truckstop.ts";
+import { truckStop, TS_BRANDS, TS_STALLS } from "./truckstop.ts";
 import { weighStation } from "./weighstation.ts";
 import { RAIL_TOP, railCrossing } from "./railcrossing.ts";
 import { coveredBridge } from "./coveredbridge.ts";
-import { BillboardNight, roadBillboard } from "./billboard.ts";
+import { billboardFace, roadBillboard } from "./billboard.ts";
+import { guideFace, guideSign } from "./guidesign.ts";
+import { SignNight } from "./signlight.ts";
 import { pylonSpan, pylonTail, pylonTower } from "./pylon.ts";
 import { PondSite, pondShape, pondWater } from "./pond.ts";
 import { rockCluster } from "./rocks.ts";
@@ -346,7 +348,7 @@ export class CountryWorld {
   private eul = new THREE.Euler();
   private m4 = new THREE.Matrix4(); private quat = new THREE.Quaternion(); private one = new THREE.Vector3(1, 1, 1); private v = new THREE.Vector3();
   // Per segment build state.
-  private ox = 0; private oz = 0; private bbNight = new BillboardNight(); private quads: Quad[] = []; private slots: number[] = []; private ads = false;
+  private ox = 0; private oz = 0; private signNight = new SignNight(); private quads: Quad[] = []; private slots: number[] = []; private ads = false;
 
   constructor(scene: THREE.Scene, private mats: CityMaterials, private fleet: FleetBuilder | null) {
     scene.add(this.group);
@@ -1084,7 +1086,7 @@ export class CountryWorld {
       const mesh = new THREE.Mesh(quadGeometry(this.quads), signAtlas.material);
       group.add(mesh); sm = signAtlas.attach(mesh, slots, this.ads);
     }
-    { const m = this.bbNight.build(); if (m) group.add(m); }   // (the billboards' light after dark: billboard.ts)
+    for (const m of this.signNight.build()) group.add(m);   // (the signs' light after dark: signlight.ts)
     for (const f of this.fleetJobs) { const o = this.fleet?.(f.stalls); if (o) { o.position.y += f.y; group.add(o); } }
     this.fleetJobs = [];
     const pm = this.plates.build(); if (pm) group.add(pm.mesh);
@@ -1502,11 +1504,12 @@ export class CountryWorld {
       if (uv) this.signAt(pieceSigns(p)[0], uv);
       return;
     }
-    const n = p.n ?? 11, uv = this.slot(text, { bg: "#1e6b3a", fg: "#ffffff", logo: false });
-    for (const k of [-5.4, 5.4]) this.rbox(s, p.s + 0.27, n + k, 3.2, 0.25, 6.4, 0.25, 0x8d9296);   // behind the board
-    this.rbox(s, p.s + 0.08, n, 5.2, 0.1, 2.6, 13.4, CW.green);
-    this.rbox(s, p.s + 0.08, n, 5.2, 0.08, 2.75, 13.6, 0xf2f2ee);   // white border (its faces inside the board's: shared planes flicker)
-    if (uv) this.signAt(pieceSigns(p)[0], uv);
+    // (The modern sign: on posts, lit after dark by lamps over its board or under it, from where it
+    // stands: guidesign.ts.)
+    const n = p.n ?? 11, uv = this.slot(text, { bg: "#1e6b3a", fg: "#ffffff", logo: false }), g = pieceSigns(p)[0];
+    const over = hash2(Math.floor(p.s), PIECE_KINDS.indexOf(p.kind), this.geo!.key, 0x951) < 0.5, [x, z, h] = this.L(p.s, n), F = guideFace(over, g.w, g.h);
+    guideSign(s, x, z, h, over); this.signNight.add(x, s.dy, z, h, F.face, F.rects);
+    if (uv) this.signAt(g, uv);
   }
 
   private piece(g: Batch, s: Batch, p: RoadMapPiece, road: CountryRoad, rnd: Rand) {
@@ -1524,7 +1527,7 @@ export class CountryWorld {
             const ad = pool[Math.floor(hash2(k + (this.flip ? 3 : 0), Math.floor(S), this.geo!.key, 0xad) * pool.length)];
             // (Its lights over the face or under it, from where it stands: billboard.ts.)
             const over = hash2(k + (this.flip ? 3 : 0), Math.floor(S), this.geo!.key, 0xb1) < 0.5;
-            { const [x, z, h] = this.L(a, n); roadBillboard(s, x, z, h, over); this.bbNight.add(x, s.dy, z, h, over); }
+            { const [x, z, h] = this.L(a, n), F = billboardFace(over); roadBillboard(s, x, z, h, over); this.signNight.add(x, s.dy, z, h, F.face, F.rects); }
             const b = pieceSigns(p)[k], [x, z, h] = this.L(b.s, b.n);
             this.quads.push({ x, y: b.y, z, w: b.w, h: b.h, rotY: Math.atan2(-Math.cos(h), Math.sin(h)), ...signAtlas.adUV(ad) });
             this.ads = true;

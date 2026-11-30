@@ -25,6 +25,17 @@ export const PRESETS_DRIVE: Record<string, string[]> = {
     "turbine yaw=-1.27 az=-49.4 d=18.4 h=4 ly=1 fov=50 | at the nacelle",
     "turbine yaw=-1.27 az=113.2 d=76.2 h=-20 ly=-6 fov=50 | from its far side",
   ],
+  // The green road signs: one of each lighting on the stage by day and night, then the drive's own,
+  // close and from the lane, by day and night.
+  "drive-greensigns": [
+    "guidesign az=-150 d=18 h=1 ly=0 | lamps under, by day", "guidesign az=-150 d=18 h=1 ly=0 night=1 | lamps under, at night",
+    "guidesign over=1 az=-150 d=18 h=1 ly=0 | lamps over, by day", "guidesign over=1 az=-150 d=18 h=1 ly=0 night=1 | lamps over, at night",
+    "drive drive=A piece=welcome variant=0 dn=11 d=20 h=4 ly=4 | welcome sign", "drive drive=A piece=welcome variant=0 dn=11 d=20 h=4 ly=4 night=1 | welcome sign at night",
+    "drive drive=A piece=welcome variant=0 dn=11 d=60 h=2 ly=4 az=10 night=1 | welcome sign from the lane at night",
+    "drive drive=A piece=leave dn=11 d=20 h=4 ly=4 | leaving sign", "drive drive=A piece=leave dn=11 d=20 h=4 ly=4 night=1 | leaving sign at night",
+    "drive drive=A piece=distance dn=11 d=20 h=4 ly=4 | distance sign", "drive drive=A piece=distance dn=11 d=20 h=4 ly=4 night=1 | distance sign at night",
+    "drive drive=A piece=distance dn=11 d=20 h=4 ly=4 az=150 | distance sign from behind",
+  ],
   // Each covered bridge in the drive's fog: from the road's edge at it along the river both
   // ways, from above and behind, and from the bank beside it.
   "drive-bridges": PD_BRIDGES.flatMap((m) => [

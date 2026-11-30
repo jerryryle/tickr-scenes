@@ -5,13 +5,14 @@
 // finish writes <out>/view.png, every shot's still with its label under it, two across at twice
 // the board's size; or with video, <out>/view.mp4 at 10 frames a second, each frame labelled
 // with its shot. (It needs ImageMagick and ffmpeg.)
-import { execFileSync } from "node:child_process";
-import * as fs from "node:fs";
-import * as path from "node:path";
 import { viewShots } from "./view/spec.ts";
 
+// (Node's modules as the other tools take them, tools/maps.ts: from the process, untyped.)
+const vpProc = (globalThis as any).process, fs = vpProc.getBuiltinModule("node:fs"), path = vpProc.getBuiltinModule("node:path");
+const execFileSync = vpProc.getBuiltinModule("node:child_process").execFileSync;
+
 const VP_FONT = ["/System/Library/Fonts/Supplemental/Arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"].find((f) => fs.existsSync(f));
-const [vpCmd, vpView, vpVideo, vpFrames, vpOut] = process.argv.slice(2);
+const [vpCmd, vpView, vpVideo, vpFrames, vpOut]: string[] = vpProc.argv.slice(2);
 const vpShots = viewShots(vpView), vpIsVideo = vpVideo === "1";
 const vpLen = vpShots.reduce((t, s) => t + (vpIsVideo ? s.secs : 1), 0);
 
@@ -26,7 +27,7 @@ const vpFrameAt = (dir: string, t: number) => path.join(dir, `t-${t.toFixed(3)}.
 if (vpCmd === "secs") console.log(vpLen);
 else if (vpCmd === "finish") {
   // (No frames: the scene failed, and its error is above.)
-  if (!fs.existsSync(vpFrameAt(vpFrames, 0))) { console.error("view: the scene rendered nothing (its error is above)"); process.exit(1); }
+  if (!fs.existsSync(vpFrameAt(vpFrames, 0))) { console.error("view: the scene rendered nothing (its error is above)"); vpProc.exit(1); }
   const tmp = path.join(vpOut, "labelled");
   fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true });
   if (!vpIsVideo) {
@@ -41,10 +42,10 @@ else if (vpCmd === "finish") {
     console.log(`view -> ${path.join(vpOut, "view.png")}`);
   } else {
     // (Every frame the render wrote, in order of its time, labelled with the shot it falls in.)
-    const times = fs.readdirSync(vpFrames).filter((f) => /^t-[\d.]+\.png$/.test(f)).map((f) => Number(f.slice(2, -4))).sort((a, b) => a - b);
+    const times = fs.readdirSync(vpFrames).filter((f: string) => /^t-[\d.]+\.png$/.test(f)).map((f: string) => Number(f.slice(2, -4))).sort((a: number, b: number) => a - b);
     let t0 = 0, k = 0;
     const starts = vpShots.map((s) => { const a = t0; t0 += s.secs; return a; });
-    times.forEach((t, n) => {
+    times.forEach((t: number, n: number) => {
       while (k + 1 < starts.length && starts[k + 1] <= t + 1e-6) k++;
       vpLabel(vpFrameAt(vpFrames, t), path.join(tmp, `${String(n).padStart(5, "0")}.png`), vpShots[k].label, 3);
     });

@@ -31,7 +31,7 @@ export const TS_STALLS = { x0: -108, step: 7, z0: 22, z1: 44, slant: 0.5, n: 12 
 
 // A truck pump at (x, z) on an island's top (y), serving both sides.
 function tsPump(b: Batch, x: number, y: number, z: number, main: number) {
-  b.box(x, y + 1.0, z, 1.2, 2.0, 0.7, TS_WHITE); b.box(x, y + 1.85, z, 1.22, 0.3, 0.72, main);
+  b.box(x, y + 1.0, z, 1.2, 2.0, 0.7, TS_WHITE); b.box(x, y + 1.84, z, 1.22, 0.3, 0.72, main);   // (its band's top under the pump's)
   for (const s of [-1, 1]) { b.box(x, y + 1.35, z + s * 0.36, 0.7, 0.35, 0.01, TS_DARK); b.box(x + 0.4, y + 0.9, z + s * 0.37, 0.1, 0.3, 0.04, 0x1a1a1a); }
 }
 function tsStop(b: Batch, B: TsBrand) {
@@ -54,7 +54,7 @@ function tsStop(b: Batch, B: TsBrand) {
   // The travel centre: store and diner, 26 m by 12, under a Ryder fascia, glass along its front.
   const sx = 70, sz = 30, sw = 26, sd = 12, fz = sz - sd / 2;
   b.box(sx, 2.8, sz, sw, 5.6, sd, TS_CREAM);
-  b.box(sx, 0.35, sz, sw + 0.04, 0.7, sd + 0.04, 0x8a4a3a);
+  b.box(sx, 0.325, sz, sw + 0.04, 0.75, sd + 0.04, 0x8a4a3a);   // (its foot a little below the walls': flush, they flicker)
   b.box(sx, 5.9, sz, sw + 0.12, 0.6, sd + 0.12, TS_CREAM);
   b.box(sx, 4.9, fz - 0.05, sw, 1.0, 0.1, TS_RED); b.box(sx, 4.35, fz - 0.06, sw, 0.1, 0.1, TS_ACCENT);
   b.box(sx, 2.2, fz - 0.03, sw - 2, 2.8, 0.04, TS_DARK);

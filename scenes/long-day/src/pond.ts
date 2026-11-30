@@ -102,7 +102,7 @@ export function pondWater(g: Batch, s: Batch, P: PondSite, r: PdRand, clim: Clim
     for (let k = 0, m = 4 + Math.floor(r() * 4); k < m; k++) {
       const h = S.tall[0] + r() * S.tall[1], px = x + (r() - 0.5) * 0.7, pz = z + (r() - 0.5) * 0.7, lean = (r() - 0.5) * slump, yaw = r() * 6.3;
       s.boxR(px, level + h / 2 - 0.2, pz, 0.05, h, 0.05, S.reeds[k % 3], lean, yaw, 0);
-      if (r() < S.heads && h > 0.7) s.boxR(px, level + h - 0.35, pz, 0.11, 0.32, 0.11, S.cattail, lean, yaw, 0);
+      if (r() < S.heads && h > 0.7) s.boxR(px, level + h - 0.35, pz, 0.11, 0.32, 0.11, S.cattail, lean, yaw + 0.785, 0);   // (turned off its stem's faces)
     }
   }
   // Lily pads in a cluster (none in winter), a few in flower in summer.

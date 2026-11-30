@@ -91,6 +91,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
       ground.visible = b.ground !== false;
       scene.fog = b.fog && !dark ? new THREE.Fog(b.sky ?? VW_SKY, b.fog[0], b.fog[1]) : null;
       b.frame?.(t, s);
+      signAtlas.bake(Infinity);   // (again: a sign the frame just built shows once its lettering is drawn)
       if (b.draw?.(c2d, s, t)) return;
       cam.fov = num(p, "fov", 40);
       if (p.cam !== undefined && b.views) {

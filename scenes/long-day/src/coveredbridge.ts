@@ -21,7 +21,7 @@ function cbBridge(b: Batch) {
   for (const s of [-1, 1]) {
     const ax = s * (RIVER_BED + 3.6);   // (at the water's edge, where the bank falls to it)
     for (let k = 0, y = bed; y < -0.3; k++, y += 0.45) b.box(ax + s * 0.6, y + 0.22, 0, 3.2, 0.45, 2 * W + 1.4, CB_STONE[k % 3]);
-    for (const e of [-1, 1]) for (let k = 0, y = bed; y < -0.3; k++, y += 0.45) b.boxR(ax + s * 1.2, y + 0.22, e * (W + 2.2), 0.8, 0.45, 3.2, CB_STONE[(k + 1) % 3], 0, s * e * 0.5, 0);
+    for (const e of [-1, 1]) for (let k = 0, y = bed; y < -0.3; k++, y += 0.45) b.boxR(ax + s * 1.2, y + 0.25, e * (W + 2.2), 0.8, 0.45, 3.2, CB_STONE[(k + 1) % 3], 0, s * e * 0.5, 0);
   }
   // Its floor beams across the channel, and the plank deck through it over the road.
   for (const z of [-3.6, -1.2, 1.2, 3.6]) b.box(0, -0.42, z, 2 * H, 0.5, 0.36, CB_TIMBER);
@@ -64,7 +64,7 @@ function cbBridge(b: Batch) {
     for (const e of [-1, 1]) b.boxR(x + s * 0.72, CB_WALL + rise / 2 + 0.05, e * ow / 2, 0.08, 0.22, run + 0.1, CB_WHITE, e * CB_PITCH, 0, 0);
     b.box(x + s * 0.08, CB_WALL - 0.12, 0, 0.04, 0.5, 3.4, CB_WHITE); b.box(x + s * 0.1, CB_WALL - 0.12, 0, 0.02, 0.1, 2.6, 0x2a2a2a);
     for (const e of [-1, 1]) {
-      b.box(x + s * 0.05, (CB_WALL - 0.4) / 2 + 0.3, e * (W - 0.3), 0.3, CB_WALL - 0.4, 0.6, CB_WHITE);
+      b.box(x + s * 0.04, (CB_WALL - 0.4) / 2 + 0.3, e * (W - 0.32), 0.3, CB_WALL - 0.4, 0.6, CB_WHITE);   // (inside the header's side and the sill's end)
       b.box(x + s * 0.3, 2.9, e * (W - 0.3), 0.22, 0.34, 0.22, 0x1a1a1a); b.box(x + s * 0.3, 2.9, e * (W - 0.3), 0.16, 0.24, 0.24, 0xf2d27a);
     }
   }
