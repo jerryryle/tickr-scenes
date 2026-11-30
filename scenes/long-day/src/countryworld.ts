@@ -41,6 +41,8 @@ import { RAIL_TOP, railCrossing } from "./railcrossing.ts";
 import { coveredBridge } from "./coveredbridge.ts";
 import { BillboardNight, roadBillboard } from "./billboard.ts";
 import { pylonSpan, pylonTail, pylonTower } from "./pylon.ts";
+import { PondSite, pondShape, pondWater } from "./pond.ts";
+import { rockCluster } from "./rocks.ts";
 import type { PylonAt } from "./pylon.ts";
 import type { BiomeId, RoadGeo, RoadPiece, RoadSign, RoadView } from "./country.ts";
 import type { RoadItems, RoadMapPiece } from "./roadmap.ts";
@@ -108,6 +110,7 @@ const CGREEN = new Set(["conifer", "cypress", "cactus"]);              // scener
 // edges fall on columns.
 const LAND_N = [0, 6.8, 11, 14, 20, 28, 37, 47, -COAST_N, 66, -SEA_N, 88, 106, 128, 150, SIDE_W, 210, 260, 320];
 const LAND_ROW = 6;
+const LAND_COLS = [...LAND_N.slice(1).reverse().map((n) => -n), ...LAND_N];   // (the land's columns across the road)
 export const COUNTRY_CLEAR = 300;       // view distance in the country
 // A bridge's river runs this far out either side of the road (m): past the land's last column
 // (LAND_N) and the fog, so that no shot sees where it ends. It is drawn in lengths of RIVER_STEP.
@@ -877,7 +880,7 @@ export class CountryWorld {
       for (const e of cliffs) if (e > r0 + 0.01 && e < r1 - 0.01 && !rows.includes(e)) rows.push(e);
       rows.sort((x, y) => x - y);
       const portal = (a: number) => cliffs.some((e) => Math.abs(a - e) < 1e-6);
-      const cols = [...LAND_N.slice(1).reverse().map((n) => -n), ...LAND_N];
+      const cols = LAND_COLS, pondsHere = this.pondsNear(R, r0, r1);   // (the ponds' basins: pondCell)
       const rowAt = (a: number) => { const row: number[] = []; for (const n of cols) { const [x, z, , y] = this.L(a, n); row.push(x, y - 0.12, z); } return row; };
       let prev: number[] | null = null;
       for (let ri = 0; ri < rows.length; ri++) {
@@ -891,6 +894,8 @@ export class CountryWorld {
             // Steep ground (a cutting, a hillside over a portal) is bare rock.
             const ys = [prev[A + 1], prev[B + 1], row[A + 1], row[B + 1]], rise = Math.max(...ys) - Math.min(...ys);
             if (rise > 0.75 * Math.min(cols[c + 1] - cols[c], a - pa) && rise > 1.5) color = shade(CW.rock, 0.92 + 0.16 * hash2(Math.floor(pa), c, key, 0x70c));
+            const pd = pondsHere.filter((P) => P.ps + P.reach > pa && P.ps - P.reach < a && P.pn + P.reach > cols[c] && P.pn - P.reach < cols[c + 1]);
+            if (pd.length) { this.pondCell(g, pd, pa, a, cols[c], cols[c + 1], color, prev.slice(A, A + 3), prev.slice(B, B + 3), row.slice(A, A + 3), row.slice(B, B + 3)); continue; }
             g.tri(prev[A], prev[A + 1], prev[A + 2], prev[B], prev[B + 1], prev[B + 2], row[B], row[B + 1], row[B + 2], color);
             g.tri(prev[A], prev[A + 1], prev[A + 2], row[B], row[B + 1], row[B + 2], row[A], row[A + 1], row[A + 2], color);
           }
@@ -1160,19 +1165,73 @@ export class CountryWorld {
   // (False if it stood too close to one already in the segment: tree.)
   private drawTree(R: RoadGeo, s: Batch, sa: number, n: number, kind: number, green: number) {
     const bio = this.look(R, Math.floor(sa / 6) * 6, Math.sign(n) * 40), k = TREE_KINDS[kind], greens = CGREEN.has(k) ? bio.cgreens : bio.greens;
-    const [x, z, , gy] = this.L(sa, n);
+    if (this.inPond(R, sa, n, 1.5)) return false;
+    const [x, z] = this.L(sa, n), gy = this.groundNear(R, sa, n);
     s.dy = gy - 0.25;
     return this.tree(s, x, z, k, greens[green % greens.length], this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 1, R.key));
   }
+  // A boulder and the stones round it (rocks.ts), none in a pond.
   private drawRock(R: RoadGeo, s: Batch, sa: number, n: number) {
-    const r = this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 2, R.key), [x, z, , gy] = this.L(sa, n), rad = 0.5 + r() * 1.6;
-    s.dy = gy; s.ico(x, rad * 0.3, z, rad, r() < 0.5 ? 0x8a8478 : 0x9a8a72, 0.6, r() * 6);
+    if (this.inPond(R, sa, n, 1)) return;
+    const r = this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 2, R.key), rad = 0.5 + r() * 1.6, color = r() < 0.5 ? 0x8a8478 : 0x9a8a72;
+    rockCluster(s, rad, color, r, (ds, dn) => { const [x, z] = this.L(sa + ds, n + dn); return [x, this.groundNear(R, sa + ds, n + dn), z]; });
   }
+  // A pond's water and what grows in it (pond.ts); its basin is cut into the land (pondCell).
   private drawPond(R: RoadGeo, g: Batch, s: Batch, sa: number, n: number) {
-    const r = this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 3, R.key), [x, z, h] = this.L(sa, n);
-    g.dy = s.dy = this.foot(sa, n, 14) + 0.15; g.box(x, -0.06, z, 18 + r() * 20, 0.1, 10 + r() * 14, CW.water, h + r());
-    for (let k = 0; k < 6; k++) s.box(x + (r() - 0.5) * 20, 0.5, z + (r() - 0.5) * 14, 0.15, 1, 0.15, 0x7a8a3a);
-    g.dy = 0;
+    const P = this.ponds(R).find((q) => Math.abs(q.ps - sa) < 0.05 && Math.abs(q.pn - n) < 0.05);
+    if (!P) return;   // (drafting: the ponds are placed as the land is drawn, too late to dig)
+    const r = this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 3, R.key); pondShape(r);
+    pondWater(g, s, P, r, R.climateAt(sa, n), (a, b) => { const [x, z] = this.L(a, b); return [x, this.groundHere(R, a, b), z]; },
+      (a, b) => { const pa = Math.floor(a / LAND_ROW) * LAND_ROW, c = this.landCol(b); return this.landColor(R, pa + LAND_ROW / 2, pa, LAND_COLS[c], LAND_COLS[c + 1]); });
+  }
+  // The map's ponds in place (each from its own draws, its level from the land), made once a map.
+  // (Drafting: none, the ponds placed as it goes.)
+  private pondSites = new WeakMap<object, PondSite[]>();
+  private ponds(R: RoadGeo): PondSite[] {
+    if (this.record) return [];
+    let L = this.pondSites.get(R.map);
+    if (!L) {
+      const P = R.map.items.ponds; L = [];
+      for (let i = 0; i < P.length; i += 2) L.push(new PondSite(P[i] / 10, P[i + 1] / 10, pondShape(this.itemRnd(P[i], P[i + 1], 3, R.key)), (a, b) => this.landMeshAt(a, b)));
+      this.pondSites.set(R.map, L);
+    }
+    return L;
+  }
+  private pondsNear(R: RoadGeo, s0: number, s1: number) { return this.ponds(R).filter((P) => P.ps + P.reach > s0 && P.ps - P.reach < s1); }
+  // Whether (sa, n) lies in a pond, or within `margin` of its damp shore.
+  private inPond(R: RoadGeo, sa: number, n: number, margin: number) { return this.pondsNear(R, sa, sa).some((P) => P.holds(sa, n, margin)); }
+  // The ground as the land is drawn at (s, n): its mesh, and any pond's basin cut into it.
+  private groundHere(R: RoadGeo, s: number, n: number) { return this.pondsNear(R, s, s).reduce((y, P) => P.carve(s, n, y), this.landMeshAt(s, n)); }
+  // The ground at (s, n) for what stands on it: lower where a pond's bank is cut into it.
+  private groundNear(R: RoadGeo, s: number, n: number) {
+    const g = this.V.groundAt(s, n), near = this.pondsNear(R, s, s);
+    return near.length ? Math.min(g, near.reduce((y, P) => P.carve(s, n, y), this.landMeshAt(s, n)) + 0.12) : g;
+  }
+  // A cell of the land's mesh round a pond, drawn finer: its corners' heights between them, the
+  // pond's basin cut in. (At its edges it is the land's mesh, so it meets the cells round it.)
+  private pondCell(g: Batch, near: PondSite[], pa: number, a: number, n0: number, n1: number, color: number, c00: number[], c01: number[], c10: number[], c11: number[]) {
+    const nu = Math.ceil((a - pa) / 1.5), nv = Math.ceil((n1 - n0) / 2), pts: number[][] = [];
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+      const u = i / nu, v = j / nv, s = pa + u * (a - pa), n = n0 + v * (n1 - n0);
+      const w00 = (1 - u) * (1 - v), w01 = (1 - u) * v, w10 = u * (1 - v), w11 = u * v;
+      const mesh = v >= u ? c00[1] + v * (c01[1] - c00[1]) + u * (c11[1] - c01[1]) : c00[1] + u * (c10[1] - c00[1]) + v * (c11[1] - c10[1]);
+      pts.push([w00 * c00[0] + w01 * c01[0] + w10 * c10[0] + w11 * c11[0], near.reduce((y, P) => P.carve(s, n, y), mesh), w00 * c00[2] + w01 * c01[2] + w10 * c10[2] + w11 * c11[2]]);
+    }
+    const at = (i: number, j: number) => pts[i * (nv + 1) + j];
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+      const A = at(i, j), B = at(i, j + 1), C = at(i + 1, j + 1), D = at(i + 1, j);
+      g.tri(A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2], color);
+      g.tri(A[0], A[1], A[2], C[0], C[1], C[2], D[0], D[1], D[2], color);
+    }
+  }
+  // The land's mesh (the rows and columns the land is drawn in) at (s, n): its corners' heights,
+  // across the triangle (s, n) falls in.
+  private landCol(n: number) { let c = 0; while (c + 2 < LAND_COLS.length && LAND_COLS[c + 1] <= n) c++; return c; }
+  private landMeshAt(s: number, n: number) {
+    const pa = Math.floor(s / LAND_ROW) * LAND_ROW, c = this.landCol(n), n0 = LAND_COLS[c], n1 = LAND_COLS[c + 1];
+    const u = (s - pa) / LAND_ROW, v = Math.min(1, Math.max(0, (n - n0) / (n1 - n0))), G = (a: number, b: number) => this.V.groundAt(a, b) - 0.12;
+    const h00 = G(pa, n0), h01 = G(pa, n1), h10 = G(pa + LAND_ROW, n0), h11 = G(pa + LAND_ROW, n1);
+    return v >= u ? h00 + v * (h01 - h00) + u * (h11 - h01) : h00 + u * (h10 - h00) + v * (h11 - h10);
   }
   // A wind turbine, facing the wind, the same way all along the drive (windYaw). In a breeze it
   // turns, 9 to 17 rpm with the wind (each a little different); in a calm, or one in a dozen
