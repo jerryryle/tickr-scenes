@@ -153,6 +153,10 @@ function weighPaving(p: RoadPiece): RoadPave {
 // Gas stations and truck stops stand back from the road, a grass island between, their slip lanes
 // curving across it: the front of the forecourt (or the truck stop's apron) is FORECOURT out.
 export const FORECOURT = 16;
+// A covered bridge's river (piece "bridge", across the road at its middle): its bed RIVER_DROP
+// under the road, flat RIVER_BED either side of its middle, its banks RIVER_BANK wide; its water
+// RIVER_WATER under the road.
+export const RIVER_DROP = 2.2, RIVER_BED = 9, RIVER_BANK = 8, RIVER_WATER = 1.5;
 export function piecePaving(p: RoadPiece): RoadPave[] {
   const S = p.s, sd = p.side, E = PAVE_EDGE;
   const band = (kind: PaveKind, top: number, st: [number, number, number][]): RoadPave =>
@@ -356,6 +360,7 @@ export class RoadGeo implements RoadView {
   readonly landFrom: number; readonly landTo: number;
   readonly ferry: FerryPlan | null = null;    // the ferry's terminals and water, in map coordinates
   readonly shapes: RoadPiece[];               // tunnels and overpasses (the land they shape)
+  readonly rivers: number[];                  // the middles of the rivers the covered bridges cross (the channels they cut)
   private X: Float64Array; private Z: Float64Array; private H: Float64Array;
   private Y: Float64Array; private SM: Float64Array; private PM: Float64Array;
   private blend: Float32Array; private story: Float32Array | null; private period: Float32Array | null; private coast: Float32Array | null;
@@ -384,6 +389,7 @@ export class RoadGeo implements RoadView {
     this.coast = map.coast ? Float32Array.from(map.coast) : null;
     this.coastSide = map.coastSide ?? -1;
     this.shapes = this.pieces.filter((p) => p.kind === "tunnel" || p.kind === "overpass").map((p) => this.inMap(p));
+    this.rivers = this.pieces.filter((p) => p.kind === "bridge").map((p) => { const q = this.inMap(p); return q.s + q.len / 2; });
     const fp = this.pieces.find((p) => p.kind === "ferry");
     if (fp) { const s = fp.way === 1 ? fp.s : this.length - fp.s - fp.len; this.ferry = ferryPlan(s); }
     // (Level round each piece: 0 at it, 1 clear of it.)
@@ -483,6 +489,12 @@ export class RoadGeo implements RoadView {
       g += sm * smooth(Math.min(1, (an - 11) / 40)) * SIDE_HILL * (noise * 0.75 + 0.2);
     }
     if (this.shapes.length) g = this.shaped(s, n, y, g);
+    // (A covered bridge's river: its channel, a flat bed RIVER_DROP down across RIVER_BED, its
+    // banks rising to the land over RIVER_BANK either side.)
+    for (const rc of this.rivers) {
+      const d = Math.abs(s - rc);
+      if (d < RIVER_BED + RIVER_BANK) g = Math.min(g, y - RIVER_DROP * (1 - smooth(Math.max(0, d - RIVER_BED) / RIVER_BANK)));
+    }
     if (an > 11 && this.nearFreeways) {
       this.point(s, n, this.tmpF);
       const d = this.fwDist(this.tmpF.x, this.tmpF.z);

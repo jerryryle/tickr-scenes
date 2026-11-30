@@ -25,7 +25,7 @@ import type { CityMaterials, FleetBuilder, Rand, StallPose } from "./city.ts";
 import { AD_BATON, AD_BILLBOARD, AD_RYDER, PlateSet, signAtlas, SignAtlas } from "./signs.ts";
 import type { SignMesh, SignPaint, SignStyle } from "./signs.ts";
 import { BORE_H, BORE_HALF, COAST_N, CountryRoad, FERRY_LEN, LANE, MirrorView, PIECE_KINDS, TWO_WAY_SIGNS, CATTLE_X, ROAD_PAD, ONCOMING_SPEED, OVER_ABUT, OVER_DECK, OVER_HALF, pieceSigns, SEA_N, TRAIN_CAR, TRAIN_CARS, TRAIN_SPEED, tunnelTop,
-  WEIGH_BACK, WEIGH_GREEN, FORECOURT, GAS_SIGN, GAS_SIGN_N, TS_SIGN_N, paveAt, piecePaving, WEIGH_LEN, WEIGH_LIGHT, WEIGH_N, WEIGH_OUT, WEIGH_SCALE, BOAT_L, BOAT_W, WATER_DROP } from "./country.ts";
+  WEIGH_BACK, WEIGH_GREEN, FORECOURT, RIVER_BANK, RIVER_BED, RIVER_WATER, GAS_SIGN, GAS_SIGN_N, TS_SIGN_N, paveAt, piecePaving, WEIGH_LEN, WEIGH_LIGHT, WEIGH_N, WEIGH_OUT, WEIGH_SCALE, BOAT_L, BOAT_W, WATER_DROP } from "./country.ts";
 import type { FerryPlan } from "./country.ts";
 import { COW_GATE, herdDist, TRACTOR_B, TRACTOR_R } from "./country.ts";
 import type { CattlePlan, HerdMember } from "./country.ts";
@@ -38,6 +38,7 @@ import { gasStation } from "./gasstation.ts";
 import { truckStop, TS_STALLS } from "./truckstop.ts";
 import { weighStation } from "./weighstation.ts";
 import { RAIL_TOP, railCrossing } from "./railcrossing.ts";
+import { coveredBridge } from "./coveredbridge.ts";
 import type { BiomeId, RoadGeo, RoadPiece, RoadSign, RoadView } from "./country.ts";
 import type { RoadItems, RoadMapPiece } from "./roadmap.ts";
 import { SB, SB_STREET, storyTree } from "./city-storybook/storybook-buildings-town.ts";
@@ -1599,23 +1600,18 @@ export class CountryWorld {
         break;
       }
       case "bridge": {
-        // A river across the land, and a red covered bridge over it.
+        // A river across the land in its channel (country.ts RIVER_*), and a red covered bridge over
+        // it (coveredbridge.ts).
         const [x, z, h] = this.L(S + 60, 0);
-        // (In lengths of RIVER_STEP: fog is computed per vertex, and one box's ends out past the
-        // fog fogged it all. The water's ends a cm short of the banks'.)
+        // (The water in lengths of RIVER_STEP: fog is computed per vertex, and one box's ends out
+        // past the fog fogged it all. Its width out to where its level meets the banks.)
+        const ww = 2 * (RIVER_BED + RIVER_BANK * 0.4);
         for (let n0 = -RIVER_N; n0 < RIVER_N - 1e-6; n0 += RIVER_STEP) {
-          const a = Math.max(n0, 0.01 - RIVER_N), b = Math.min(n0 + RIVER_STEP, RIVER_N - 0.01), nm = (n0 + RIVER_STEP / 2), wx = x + Math.sin(h) * nm, wz = z + Math.cos(h) * nm;
-          g.box(x + Math.sin(h) * (a + b) / 2, -0.065, z + Math.cos(h) * (a + b) / 2, 24, 0.1, b - a, CW.water, h);
-          for (const k of [-13, 13]) g.box(wx + Math.cos(h) * k, -0.085, wz - Math.sin(h) * k, 4, 0.1, RIVER_STEP, 0x6a5a3a, h);   // (a cm under the road's shoulders: shared planes flicker)
+          const a = Math.max(n0, 0.01 - RIVER_N), b = Math.min(n0 + RIVER_STEP, RIVER_N - 0.01);
+          g.box(x + Math.sin(h) * (a + b) / 2, -RIVER_WATER - 0.05, z + Math.cos(h) * (a + b) / 2, ww, 0.1, b - a, CW.water, h);
         }
+        coveredBridge(s, x, z, h);
         for (let k = 0; k < 10; k++) { const n = (k - 4.5) * 30 + (hash2(k, S, 3) - 0.5) * 10; if (Math.abs(n) < 20) continue; const [tx, tz] = this.L(S + 60 + (k % 2 ? 16 : -16), n); this.tree(s, tx, tz, "broad", 0x3c7a46, rnd); }
-        for (const n of [-4.8, 4.8]) this.rbox(s, S + 60, n, 2.4, 30, 4.8, 0.25, 0xa83a2a);
-        this.rbox(s, S + 60, -2.5, 6.0, 30.8, 1.9, 5.6, 0x4a4f57, 0); this.rbox(s, S + 60, 2.5, 6.0, 30.8, 1.9, 5.6, 0x4a4f57, 0);
-        this.rbox(s, S + 60, 0, 6.6, 30.8, 0.6, 10.2, 0x4a4f57);
-        // (The portals' faces short of the roof's ends, and the white posts' short of the portals':
-        // shared planes flicker.)
-        for (const a of [-15.2, 15.2]) { this.rbox(s, S + 60 + a, 0, 5.4, 0.38, 1.2, 10, 0xa83a2a); this.rbox(s, S + 60 + a, -4.6, 2.6, 0.34, 5.2, 0.6, 0xf2ede0); this.rbox(s, S + 60 + a, 4.6, 2.6, 0.34, 5.2, 0.6, 0xf2ede0); }
-        for (let a = -14; a <= 14; a += 7) for (const n of [-4.8, 4.8]) this.rbox(s, S + 60 + a, n * 1.02, 2.2, 1.2, 0.9, 0.1, 0x2a2020);
         break;
       }
       case "tunnel": {
