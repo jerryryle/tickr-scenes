@@ -40,6 +40,8 @@ import { weighStation } from "./weighstation.ts";
 import { RAIL_TOP, railCrossing } from "./railcrossing.ts";
 import { coveredBridge } from "./coveredbridge.ts";
 import { BillboardNight, roadBillboard } from "./billboard.ts";
+import { pylonSpan, pylonTail, pylonTower } from "./pylon.ts";
+import type { PylonAt } from "./pylon.ts";
 import type { BiomeId, RoadGeo, RoadPiece, RoadSign, RoadView } from "./country.ts";
 import type { RoadItems, RoadMapPiece } from "./roadmap.ts";
 import { SB, SB_STREET, storyTree } from "./city-storybook/storybook-buildings-town.ts";
@@ -143,6 +145,7 @@ const PERIOD_MODERN = 0.5;
 // town's magenta, and the traffic met on it is the town's contraptions.
 const STORY_MODERN = 0.5;
 // Whether the road at s is past either city's point of no modern dress.
+const PYLON_GAP = 180;   // the power line's towers' spacing, along the road
 const unmodern = (R: { periodAt(s: number): number; storyAt(s: number): number }, s: number) => R.periodAt(s) > PERIOD_MODERN || R.storyAt(s) > STORY_MODERN;
 // This mixes colour a k of the way (0..1) to colour b, channel by channel.
 function lerpColor(a: number, b: number, k: number) {
@@ -1131,7 +1134,7 @@ export class CountryWorld {
         const n = dm(70 + rnd() * 70) / 10;
         if (R.clearAt(a, n)) { rec.turbines.push(dm(a), dm(n)); this.drawTurbine(R, s, a, n, spins, road); }
       }
-      if (bio.pylons && Math.floor(a / 6) % 30 === 0 && side < 0) { rec.pylons.push(dm(a)); this.drawPylon(R, s, a); }
+      if (bio.pylons && Math.floor(a / 6) % (PYLON_GAP / 6) === 0 && side < 0) { rec.pylons.push(dm(a)); this.drawPylon(R, s, a); }
       if (bio.barns && Math.floor(a / 6) % 60 === 17 && rnd() < 0.7) {
         const n = dm(side * (45 + rnd() * 50)) / 10;
         if (R.clearAt(a, n)) { rec.farms.push(dm(a), dm(n)); this.drawFarm(R, s, a, n); }
@@ -1186,7 +1189,35 @@ export class CountryWorld {
     const bs = sa + dx * Math.cos(h) - dz * Math.sin(h), bn = n + dx * Math.sin(h) + dz * Math.cos(h);
     s.dy = this.foot(sa, n, 3.5); this.turbine(s, x, z, yaw, rpm * Math.PI / 30, ph, spins, this.foot(bs, bn, 1) - s.dy);
   }
-  private drawPylon(R: RoadGeo, s: Batch, a: number) { if (unmodern(R, a)) return; const [x, z, h] = this.L(a, -60); s.dy = this.foot(a, -60, 2); this.pylon(s, x, z, h); }
+  // A tower of the power line (pylon.ts), 60 m out on the left, and its wires: to its neighbours
+  // on the line, PYLON_GAP either way, and where it has none, off away from the road into the
+  // distance. (Both towers of a span draw it, so it is there while either one's segment is.)
+  private drawPylon(R: RoadGeo, s: Batch, a: number) {
+    if (unmodern(R, a)) return;
+    const T = this.pylonAt(R, a);
+    s.dy = T.y; pylonTower(s, T.x, T.z, T.yaw);
+    if (this.record) return;   // (drafting: the towers alone, their neighbours not yet placed)
+    for (const dir of [-1, 1]) {
+      const b = a + dir * PYLON_GAP;
+      if (this.hasPylon(R, b)) { pylonSpan(s, T, this.pylonAt(R, b)); continue; }
+      // (Off along the line, turned 40 degrees away from the road.)
+      const [ox, oz] = this.L(a, -61), fx = Math.cos(T.yaw) * dir, fz = -Math.sin(T.yaw) * dir;
+      const tx = fx * 0.77 + (ox - T.x) * 0.64, tz = fz * 0.77 + (oz - T.z) * 0.64, tl = Math.hypot(tx, tz);
+      pylonTail(s, T, tx / tl, tz / tl);
+    }
+  }
+  private hasPylon(R: RoadGeo, a: number) {
+    return !unmodern(R, a) && this.itemSet(R, "pylons", 1, (v) => `${v[0]}`).has(`${Math.round(a * 10)}`);
+  }
+  // A tower's place: on the lowest ground under it, its line along from its neighbour behind to
+  // its neighbour ahead (where it has neither, along the road).
+  private pylonAt(R: RoadGeo, a: number): PylonAt {
+    const [x, z, h] = this.L(a, -60), y = this.foot(a, -60, 4);
+    if (this.record) return { x, y, z, yaw: h };
+    const pt = (b: number) => this.L(b, -60);
+    const [bx, bz] = this.hasPylon(R, a - PYLON_GAP) ? pt(a - PYLON_GAP) : [x, z], [fx, fz] = this.hasPylon(R, a + PYLON_GAP) ? pt(a + PYLON_GAP) : [x, z];
+    return { x, y, z, yaw: bx === fx && bz === fz ? h : Math.atan2(-(fz - bz), fx - bx) };
+  }
   private drawFarm(R: RoadGeo, s: Batch, a: number, n: number) { const [x, z, h] = this.L(a, n); s.dy = this.foot(a, n, 9); farmstead(s, x, z, h, this.itemRnd(Math.round(a * 10), Math.round(n * 10), 5, R.key), unmodern(R, a)); }
   private drawCows(R: RoadGeo, s: Batch, a: number, n: number) {
     const r = this.itemRnd(Math.round(a * 10), Math.round(n * 10), 6, R.key), [x, z, , gy] = this.L(a, n);
@@ -1334,10 +1365,7 @@ export class CountryWorld {
     const r = hash3(road.inp.city, c === road.inp.fromClimate ? 0 : 1, 3, road.inp.driveSeed, 0x3ab1);
     return THREE.MathUtils.clamp(base * (0.25 + r * 1.1), 0, 1);
   }
-  private pylon(s: Batch, x: number, z: number, h: number) {
-    for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) s.boxR(x + dx * 1.6, 9, z + dz * 1.6, 0.25, 18.5, 0.25, 0x9aa0a6, dz * 0.08, 0, -dx * 0.08);
-    s.box(x, 18, z, 0.6, 0.5, 9, 0x9aa0a6, h); s.box(x, 14, z, 0.5, 0.4, 7, 0x9aa0a6, h); s.cone(x, 20, z, 1.2, 3, 0x9aa0a6, 4);
-  }
+
   // (`period`: near a Victorian city, no steel silo, and hayricks in place of round bales.)
   // ---- set pieces ---------------------------------------------------------------------------
   // A piece's paving (country.ts piecePaving) within this segment (s0..s1): each band in quads
