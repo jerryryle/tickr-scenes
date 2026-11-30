@@ -6,7 +6,7 @@
 // so a seek simply rebuilds around the new position.
 import * as THREE from "three@0.187.0";
 import { hash2, hash3, mulberry32 } from "./rng.ts";
-import { Batch, quadGeometry } from "./geom.ts";
+import { Batch, keepWarm, quadGeometry } from "./geom.ts";
 import type { Quad } from "./geom.ts";
 import { disposeTree } from "./chunks.ts";
 import { OCCLUSION } from "./occlusion.ts";
@@ -114,6 +114,17 @@ const LAND_N = [0, 6.8, 11, 14, 20, 28, 37, 47, -COAST_N, 66, -SEA_N, 88, 106, 1
 const LAND_ROW = 6;
 const LAND_COLS = [...LAND_N.slice(1).reverse().map((n) => -n), ...LAND_N];   // (the land's columns across the road)
 export const COUNTRY_CLEAR = 300;       // view distance in the country
+// The looks (toon, carriage) a road's truck stops park their Ryder trucks and semis in, for
+// FleetBaker.ahead: the stalls' (piece "truckstop") lie within 110 m behind the stop's place and
+// 120 m ahead of it, and every look there is taken, the stretch read both ways along the road (a
+// piece the map lays the other way round is built mirrored: inWay).
+export const TRUCK_STOP_MODELS: TruckModel[] = ["box26", "box16", "tractor"];
+export function truckStopLooks(road: CountryRoad): [number, number][] {
+  const R = road.geo, out: [number, number][] = [];
+  for (const p of R.pieces) if (p.kind === "truckstop")
+    for (let a = p.s - 110; a <= p.s + 120; a += 3) for (const s of [a, R.length - a]) out.push([R.storyAt(s), carriageAt(R.periodAt(s))]);
+  return out;
+}
 // A bridge's river runs this far out either side of the road (m): past the land's last column
 // (LAND_N) and the fog, so that no shot sees where it ends. It is drawn in lengths of RIVER_STEP.
 const RIVER_N = 420, RIVER_STEP = 30;
@@ -366,10 +377,13 @@ export class CountryWorld {
     this.base = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000, 40, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x6e9e44 }));
     this.base.position.y = -0.3;
     scene.add(this.base);   // under the city's countryside too (main.ts colours it there)
-    // Never seen: keeps the crossing lights' material in the setup precompile.
-    for (const m of [this.lightMat, this.boatMat, this.boatTopMat, this.animMat]) { const keep = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), m); keep.position.y = -5; this.group.add(keep); }   // (and the ferry boat's)
-    // (And the instanced programs of the turbines' rotors and beacons.)
-    for (const m of [this.mats.solid, this.lightMat]) { const keep = new THREE.InstancedMesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), m, 1); keep.position.y = -5; this.group.add(keep); }
+    // The crossing lights' and the ferry boat's materials kept warm (geom.ts keepWarm), and the
+    // instanced programs of the turbines' rotors and beacons (no instance colours). In the scene,
+    // drawn at the start: in the road's group, hidden in town, they were first drawn as the road
+    // came into view, a long frame.
+    const box = new THREE.BoxGeometry(0.01, 0.01, 0.01);
+    for (const m of [this.lightMat, this.boatMat, this.boatTopMat, this.animMat]) keepWarm(scene, box, m);
+    for (const m of [this.mats.solid, this.lightMat]) keepWarm(scene, box, m, "plain");
   }
   private base: THREE.Mesh;
 
@@ -1561,7 +1575,7 @@ export class CountryWorld {
         const stalls: StallPose[] = [];
         for (let k = 0; k < 3; k++) {
           const [x, z, h] = this.L(S + 95 + k * 9, 59);
-          stalls.push({ model: (["box26", "box16", "tractor"] as TruckModel[])[k], x, z, h: h + Math.PI / 2, toon: this.V.storyAt(S + 95 + k * 9), carriage: carriageAt(this.V.periodAt(S + 95 + k * 9)) });
+          stalls.push({ model: TRUCK_STOP_MODELS[k], x, z, h: h + Math.PI / 2, toon: this.V.storyAt(S + 95 + k * 9), carriage: carriageAt(this.V.periodAt(S + 95 + k * 9)) });
         }
         const T = TS_STALLS, run = (T.z1 - T.z0) * Math.tan(T.slant);
         for (const k of [1, 2, 4, 7, 8, 10]) {

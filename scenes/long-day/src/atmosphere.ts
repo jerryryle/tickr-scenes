@@ -48,14 +48,23 @@ export function applyLampGlow(mat: THREE.Material) {
 export const LAMP_SITES = new Map<THREE.Object3D, number[]>();
 const LAMP_N = 32;
 const LAMP_LIGHTS = { value: Array.from({ length: LAMP_N }, () => new THREE.Vector4(0, -100, 0, 0)) };
+const LAMP_COUNT = { value: 0 };   // how many of LAMP_LIGHTS are lamps (the rest are off)
 // The truck's headlights on the road ahead: (x, z) of the lit patch's centre, heading, strength.
 const HEAD_N = 12;
 export const HEAD_LIGHTS = { value: Array.from({ length: HEAD_N }, () => new THREE.Vector4(0, 0, 0, 0)) };   // [0]: the truck, then the nearest traffic (w: strength, also scales the patch)
 // The height of the surface each vehicle's lights fall on (the road it is on: up on a freeway,
 // a garage's roof, a hill), set with HEAD_LIGHTS.
 export const HEAD_Y = { value: Array.from({ length: HEAD_N }, () => 0) };
-// The truck's dome lights, cargo box and cab, five a box (Truck.interiorLight).
-export const INTERIOR_LIGHT = { value: Array.from({ length: 10 }, () => new THREE.Vector4()) };
+// Each vehicle's heading as its cosine and sine, worked out once a frame here instead of at every
+// pixel (updateHeadDirs, after HEAD_LIGHTS is set).
+const HEAD_DIR = { value: Array.from({ length: HEAD_N }, () => new THREE.Vector2(1, 0)) };
+export function updateHeadDirs() {
+  for (let i = 0; i < HEAD_N; i++) { const V = HEAD_LIGHTS.value[i]; if (V.w > 0) HEAD_DIR.value[i].set(Math.cos(V.z), Math.sin(V.z)); }
+}
+// The truck's dome lights, cargo box and cab, six a box (Truck.interiorLight): the fifth's w is the
+// square of a radius round the box's centre that holds everything the box can light, and the sixth
+// is the cosine and sine of its yaw and its pitch.
+export const INTERIOR_LIGHT = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) };
 const lampTmp = new THREE.Vector3();
 export function updateLampLights(at: THREE.Vector3) {
   const best: { d: number; x: number; y: number; z: number; w: number }[] = [];
@@ -76,14 +85,75 @@ export function updateLampLights(at: THREE.Vector3) {
     const b = best[i];
     LAMP_LIGHTS.value[i].set(b ? b.x : 0, b ? b.y : -100, b ? b.z : 0, b ? b.w : 0);
   }
+  LAMP_COUNT.value = Math.min(best.length, LAMP_N);
 }
+// The light's shader code: a function for a lamp, a headlight and a dome-lit box, each called in a
+// loop over its uniform array. Each light skips its arithmetic where it adds exactly nothing: the
+// lamps past LAMP_COUNT (updateLampLights fills them in order), outside a headlight's oval, outside a
+// dome-lit box's bounding sphere. (Unrolled into a call apiece, the night got cheaper rendered in
+// software, SwiftShader, but the day dearer there: it ran the unrolled code with the lamps off.)
+const LAMP_GLSL = `
+float lampPool(vec4 L) {   // a streetlight's pool: its reach, below the lamp
+  return L.w * (1.0 - smoothstep(0.5, 8.0, length(vLampWP.xz - L.xz))) * step(vLampWP.y, L.y);
+}
+// Headlights: an oval ahead of each vehicle, low down over the road it is on (not on what is under
+// it: the street under a freeway).
+float headPatch(vec4 V, vec2 dir, float y) {
+  if (V.w <= 0.0) return 0.0;
+  vec2 hd = vLampWP.xz - V.xy;
+  float sz = 0.55 + 0.45 * V.w;
+  if (dot(hd, hd) >= 72.25 * sz * sz) return 0.0;   // (past 8.5 sz, the oval's long radius)
+  vec2 hl = vec2(hd.x * dir.x - hd.y * dir.y, hd.x * dir.y + hd.y * dir.x) / (vec2(8.5, 3.6) * sz);
+  float dy = vLampWP.y - y;
+  return V.w * (1.0 - smoothstep(0.15, 1.0, dot(hl, hl))) * (1.0 - smoothstep(1.0, 2.6, dy)) * smoothstep(-2.5, -1.5, dy)
+    * max(step(0.5, vLampWN.y), smoothstep(-0.6, -0.3, dy));
+}
+// Dome lights: anything inside the cargo box or the cab (Truck.interiorLight).
+float domeLit(vec4 C, vec4 H, vec4 S, vec4 R, vec4 X, vec4 T) {
+  vec3 q = vLampWP - C.xyz;
+  if (H.w < 0.5 || dot(q, q) >= X.w) return 0.0;
+  vec3 l = vec3(q.x * T.x - q.z * T.y, q.y, q.x * T.y + q.z * T.x);
+  // (Tilted with the body: T.zw is its pitch's cosine and sine.)
+  vec3 m = vec3(l.x * T.z + l.y * T.w, -l.x * T.w + l.y * T.z, l.z);
+  // The storybook's cartoon (Truck.domeShape) undone, so the box is tested as it was built: its
+  // stretch and puffing, then its rounding (toontruck.ts toonRound scales a point's place in the
+  // rounded bands, d, by its largest part over its length, so d's direction keeps).
+  m.y = (m.y + H.y) / X.y - H.y;
+  vec3 bl = 1.0 - min(m * m / (H.xyz * H.xyz), vec3(1.0));
+  m.z /= 1.0 + X.z * bl.x * bl.y;
+  m.y = (m.y + H.y) / (1.0 + 0.6 * X.z * bl.x * bl.z) - H.y;
+  vec3 st = vec3(m.x > 0.0 ? S.z : S.w, S.x, S.y), rd = vec3(m.x > 0.0 ? R.z * smoothstep(X.x - 0.05, X.x + 0.25, m.y) : R.w, R.x, R.y);
+  vec3 am = vec3(abs(m.x), m.y, abs(m.z)), d = max(am - st, 0.0) / max(rd, 1e-3) * step(1e-3, rd);
+  float dm = max(max(d.x, d.y), d.z);
+  if (dm > 0.0) {
+    am = mix(am, st + d * (length(d) / dm) * rd, step(1e-6, d));
+    m = vec3(sign(m.x) * am.x, am.y, sign(m.z) * am.z);
+  }
+  return all(lessThan(abs(m), H.xyz)) ? 1.0 - 0.35 * (H.y - m.y) / (2.0 * H.y) : 0.0;   // brightest up by the lamp
+}`;
+const LAMP_BODY = `
+    float lit = 0.0;
+    for (int i = 0; i < ${LAMP_N}; i++) {
+      if (i >= uLampCount) break;
+      lit += lampPool(uLampPos[i]);
+    }
+    float head = 0.0;
+    for (int i = 0; i < ${HEAD_N}; i++) head += headPatch(uHeadLights[i], uHeadDir[i], uHeadY[i]);
+    // (Never on what faces down, nor on the sides of what hangs below the road: a freeway deck's
+    // underside and girders, seen from the street below. The road itself faces up.)
+    head = min(head, 1.3) * smoothstep(-0.35, 0.05, vLampWN.y);
+    // (The two boxes never overlap: a pixel is in one or the other or neither.)
+    float dome = 0.0;
+    for (int b = 0; b < 12; b += 6) dome = max(dome, domeLit(uInterior[b], uInterior[b + 1], uInterior[b + 2], uInterior[b + 3], uInterior[b + 4], uInterior[b + 5]));
+    // Light scales with the surface's own colour (plus a little, so dark asphalt still shows it).
+    totalEmissiveRadiance += (diffuseColor.rgb * 1.2 + 0.045) * uLampLightOn * (vec3(1.0, 0.78, 0.5) * min(lit, 1.3) + vec3(1.0, 0.93, 0.8) * head + vec3(1.0, 0.95, 0.85) * dome);`;
 export function applyLampLight(mat: THREE.Material) {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (shader, renderer) => {
     prev(shader, renderer);
     shader.uniforms.uLampLightOn = LAMPS_ON;
-    shader.uniforms.uLampPos = LAMP_LIGHTS;
-    shader.uniforms.uHeadLights = HEAD_LIGHTS; shader.uniforms.uHeadY = HEAD_Y;
+    shader.uniforms.uLampPos = LAMP_LIGHTS; shader.uniforms.uLampCount = LAMP_COUNT;
+    shader.uniforms.uHeadLights = HEAD_LIGHTS; shader.uniforms.uHeadY = HEAD_Y; shader.uniforms.uHeadDir = HEAD_DIR;
     shader.uniforms.uInterior = INTERIOR_LIGHT;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vLampWP;\nvarying vec3 vLampWN;")
@@ -95,64 +165,23 @@ export function applyLampLight(mat: THREE.Material) {
   #endif
     vLampWP = (modelMatrix * lw).xyz; vLampWN = normalize(mat3(modelMatrix) * ln); }`);
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vLampWP;\nvarying vec3 vLampWN;\nuniform float uLampLightOn;\nuniform vec4 uLampPos[${LAMP_N}];\nuniform vec4 uHeadLights[${HEAD_N}];\nuniform float uHeadY[${HEAD_N}];\nuniform vec4 uInterior[10];`)
+      .replace("#include <common>", `#include <common>
+varying vec3 vLampWP;
+varying vec3 vLampWN;
+uniform float uLampLightOn;
+uniform vec4 uLampPos[${LAMP_N}];
+uniform int uLampCount;
+uniform vec4 uHeadLights[${HEAD_N}];
+uniform float uHeadY[${HEAD_N}];
+uniform vec2 uHeadDir[${HEAD_N}];
+uniform vec4 uInterior[12];
+${LAMP_GLSL}`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
   if (uLampLightOn > 0.0) {
-    float lit = 0.0;
-    for (int i = 0; i < ${LAMP_N}; i++) {
-      vec4 L = uLampPos[i];
-      float d = length(vLampWP.xz - L.xz);
-      lit += L.w * (1.0 - smoothstep(0.5, 8.0, d)) * step(vLampWP.y, L.y);   // the pool's reach, below the lamp
-    }
-    // Headlights: an oval ahead of each vehicle, low down over the road it is on (not on what
-    // is under it: the street under a freeway).
-    float head = 0.0;
-    for (int i = 0; i < ${HEAD_N}; i++) {
-      vec4 V = uHeadLights[i];
-      if (V.w <= 0.0) continue;
-      vec2 hd = vLampWP.xz - V.xy;
-      float hc = cos(V.z), hs = sin(V.z), sz = 0.55 + 0.45 * V.w;
-      vec2 hl = vec2(hd.x * hc - hd.y * hs, hd.x * hs + hd.y * hc) / (vec2(8.5, 3.6) * sz);
-      float dy = vLampWP.y - uHeadY[i];
-      head += V.w * (1.0 - smoothstep(0.15, 1.0, dot(hl, hl))) * (1.0 - smoothstep(1.0, 2.6, dy)) * smoothstep(-2.5, -1.5, dy)
-        * max(step(0.5, vLampWN.y), smoothstep(-0.6, -0.3, dy));
-    }
-    // (Never on what faces down, nor on the sides of what hangs below the road: a freeway deck's
-    // underside and girders, seen from the street below. The road itself faces up.)
-    head = min(head, 1.3) * smoothstep(-0.35, 0.05, vLampWN.y);
-    // Dome lights: anything inside the cargo box or the cab.
-    float dome = 0.0;
-    for (int b = 0; b < 10; b += 5) {
-      vec4 C = uInterior[b], H = uInterior[b + 1], S = uInterior[b + 2], R = uInterior[b + 3], X = uInterior[b + 4];
-      vec3 q = vLampWP - C.xyz;
-      float cy = cos(C.w), sy = sin(C.w);
-      vec3 l = vec3(q.x * cy - q.z * sy, q.y, q.x * sy + q.z * cy);
-      if (H.w > 0.5) {
-        // (Tilted with the body: H.w is 2 + its pitch.)
-        float p = H.w - 2.0, cp = cos(p), sp = sin(p);
-        vec3 m = vec3(l.x * cp + l.y * sp, -l.x * sp + l.y * cp, l.z);
-        // The storybook's cartoon (Truck.domeShape) undone, so the box is tested as it was built:
-        // its stretch and puffing, then its rounding (toontruck.ts toonRound scales a point's place
-        // in the rounded bands, d, by its largest part over its length, so d's direction keeps).
-        m.y = (m.y + H.y) / X.y - H.y;
-        vec3 bl = 1.0 - min(m * m / (H.xyz * H.xyz), vec3(1.0));
-        m.z /= 1.0 + X.z * bl.x * bl.y;
-        m.y = (m.y + H.y) / (1.0 + 0.6 * X.z * bl.x * bl.z) - H.y;
-        vec3 st = vec3(m.x > 0.0 ? S.z : S.w, S.x, S.y), rd = vec3(m.x > 0.0 ? R.z * smoothstep(X.x - 0.05, X.x + 0.25, m.y) : R.w, R.x, R.y);
-        vec3 am = vec3(abs(m.x), m.y, abs(m.z)), d = max(am - st, 0.0) / max(rd, 1e-3) * step(1e-3, rd);
-        float dm = max(max(d.x, d.y), d.z);
-        if (dm > 0.0) {
-          am = mix(am, st + d * (length(d) / dm) * rd, step(1e-6, d));
-          m = vec3(sign(m.x) * am.x, am.y, sign(m.z) * am.z);
-        }
-        if (all(lessThan(abs(m), H.xyz))) dome = 1.0 - 0.35 * (H.y - m.y) / (2.0 * H.y);   // brightest up by the lamp
-      }
-    }
-    // Light scales with the surface's own colour (plus a little, so dark asphalt still shows it).
-    totalEmissiveRadiance += (diffuseColor.rgb * 1.2 + 0.045) * uLampLightOn * (vec3(1.0, 0.78, 0.5) * min(lit, 1.3) + vec3(1.0, 0.93, 0.8) * head + vec3(1.0, 0.95, 0.85) * dome);
+${LAMP_BODY}
   }`);
   };
-  mat.customProgramCacheKey = () => prevKey() + "|lamplight-v9";
+  mat.customProgramCacheKey = () => prevKey() + "|lamplight-v12";
   mat.needsUpdate = true;
 }
 

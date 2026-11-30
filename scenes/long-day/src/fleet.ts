@@ -4,13 +4,19 @@
 // glass), so a whole lot of trucks costs a handful of draw calls. Lamps, the dashboard screen
 // and other unlit details are left out; parked trucks have their lights off anyway.
 import * as THREE from "three@0.187.0";
-import { SPECS, Truck, TruckKit } from "./truck.ts";
+import { SPECS, Truck, TRUCK_MODELS, TruckKit } from "./truck.ts";
 import { HorseTeam, teamLayout } from "./carriage.ts";
 import { HORSE_COATS } from "./horse.ts";
 import type { TruckModel } from "./truck.ts";
 import type { StallPose } from "./city.ts";
+import { drain } from "./slices.ts";
+import type { Steps } from "./slices.ts";
 
 interface FleetPart { material: THREE.Material; names: string[]; arrays: Float32Array[]; count: number }
+// (A stall's look is baked in quarters: fleet trucks between two looks take the nearest.)
+const qLook = (k: number) => Math.round(THREE.MathUtils.clamp(k, 0, 1) * 4) / 4;
+const partsKey = (model: TruckModel, toon: number, carriage: number, hitched: boolean) => `${model}/${qLook(toon)}/${qLook(carriage)}/${hitched}`;
+const RYDER_TRAFFIC: TruckModel[] = ["box16", "box26"];   // (traffic.ts: a Ryder truck in traffic is one of these)
 
 export class FleetBaker {
   private glass: THREE.Material | null = null;   // (this holds the glass every template's trucks are baked with: see flatten)
@@ -60,12 +66,54 @@ export class FleetBaker {
   // toonWarp), and its `carriage` how much it is a carriage, in and near the Victorian city (truck.ts
   // makeCarriage); each is baked in its quarters. A parked carriage stands unhitched, its shafts
   // down; one in traffic is `hitched`, its team drawn live: vehicle.)
+  // A template wanted before it is baked ahead (ahead, below) is baked at once, from as far as the
+  // baking ahead got with it: the steps are the same either way, so it comes out the same.
   private parts = new Map<string, FleetPart[]>();
   private partsFor(model: TruckModel, toon: number, carriage: number, hitched: boolean): FleetPart[] {
-    const q = (k: number) => Math.round(THREE.MathUtils.clamp(k, 0, 1) * 4) / 4, key = `${model}/${q(toon)}/${q(carriage)}/${hitched}`;
+    const key = partsKey(model, toon, carriage, hitched);
     let p = this.parts.get(key);
-    if (!p) { const t = new Truck(this.kit, model); t.toon = q(toon); t.carriage = q(carriage); t.hitched = hitched; t.update(0); p = this.flatten(t); this.parts.set(key, p); }
+    if (!p) {
+      p = drain(this.job?.key === key ? this.job.steps : this.bake(model, toon, carriage, hitched));
+      if (this.job?.key === key) this.job = null;
+      this.parts.set(key, p);
+    }
     return p;
+  }
+  private *bake(model: TruckModel, toon: number, carriage: number, hitched: boolean): Steps<FleetPart[]> {
+    const t = new Truck(this.kit, model); t.toon = qLook(toon); t.carriage = qLook(carriage); t.hitched = hitched;
+    yield* t.shapeSteps();
+    t.update(0);
+    return yield* this.flatten(t);
+  }
+
+  // Baking ahead: the templates a city or a road will want, queued as it comes (main.ts), and baked
+  // a step at a time, for about `ms` a frame (work). A cartoon's or a carriage's template takes tens
+  // of milliseconds to bake (truck.ts makeToon, makeCarriage); baked when a truck first wanted it, it
+  // stalled a frame, as the first Ryder truck came by in the storybook or Victorian city.
+  private queue: { key: string; model: TruckModel; toon: number; carriage: number; hitched: boolean }[] = [];
+  private job: { key: string; steps: Steps<FleetPart[]> } | null = null;
+  ahead(model: TruckModel, toon: number, carriage: number, hitched = false) {
+    const key = partsKey(model, toon, carriage, hitched);
+    if (!this.parts.has(key) && this.job?.key !== key && !this.queue.some((j) => j.key === key)) this.queue.push({ key, model, toon, carriage, hitched });
+  }
+  // The templates a city's trucks take, in its look: every model parked in its lots, and the Ryder
+  // trucks in its traffic (traffic.ts: hitched, as carriages).
+  aheadCity(toon: number, carriage: number) {
+    for (const model of TRUCK_MODELS) this.ahead(model, toon, carriage);
+    if (carriage > 0) for (const model of RYDER_TRAFFIC) this.ahead(model, toon, carriage, true);
+  }
+  work(ms: number) {
+    const t0 = performance.now();
+    do {
+      if (!this.job) {
+        const j = this.queue.shift();
+        if (!j) return;
+        if (this.parts.has(j.key)) continue;
+        this.job = { key: j.key, steps: this.bake(j.model, j.toon, j.carriage, j.hitched) };
+      }
+      const r = this.job.steps.next();
+      if (r.done) { this.parts.set(this.job.key, r.value); this.job = null; }
+    } while (performance.now() - t0 < ms);
   }
 
   // A Ryder truck in traffic (traffic.ts): baked as a parked one is, and as a carriage, hitched to
@@ -90,8 +138,9 @@ export class FleetBaker {
     return g;
   }
 
-  // One vertex array per material, in the truck's frame (origin at the rear axle, x forward).
-  private flatten(t: Truck): FleetPart[] {
+  // One vertex array per material, in the truck's frame (origin at the rear axle, x forward), a mesh
+  // of the truck at a step.
+  private *flatten(t: Truck): Steps<FleetPart[]> {
     t.root.updateMatrixWorld(true);
     const byMat = new Map<THREE.Material, { names: string[]; chunks: Float32Array[][]; count: number }>();
     const m = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
@@ -128,12 +177,14 @@ export class FleetBaker {
       entry.count += count;
       if (g !== geo) g.dispose();
     };
-    t.root.traverseVisible((o: any) => {
-      if (!o.isMesh || Array.isArray(o.material) || !keep(o.material) || o.userData.noBake) return;
+    const meshes: any[] = [];
+    t.root.traverseVisible((o: any) => { if (o.isMesh && !Array.isArray(o.material) && keep(o.material) && !o.userData.noBake) meshes.push(o); });
+    for (const o of meshes) {
       if (o.isInstancedMesh) {
         for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); if (o.instanceColor) o.getColorAt(i, tint); add(o.geometry, o.material, m.premultiply(o.matrixWorld), null, o.instanceColor ? tint : null); }
       } else add(o.geometry, o.material, o.matrixWorld, o.morphTargetInfluences ?? null);
-    });
+      yield;
+    }
     const out: FleetPart[] = [];
     for (const [material, e] of byMat) {
       const arrays = e.names.map((_, ai) => {

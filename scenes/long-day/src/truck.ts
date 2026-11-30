@@ -7,7 +7,7 @@
 // merged into one vertex-coloured mesh; only moving parts and lights are separate meshes.
 import * as THREE from "three@0.187.0";
 import { canBakeTextures, makeCanvas } from "./canvas.ts";
-import { Batch, keepWarm, quadGeometry } from "./geom.ts";
+import { Batch, keepMaterialWarm, keepWarm, quadGeometry } from "./geom.ts";
 import type { Quad } from "./geom.ts";
 import { loadFields, saveFields } from "./snap.ts";
 import { applyDriverSpot } from "./cutaway.ts";
@@ -20,10 +20,14 @@ import type { ToonRegion } from "./toontruck.ts";
 import { CC, HorseTeam, drayParts, rearLamp, seatParts, spokedWheel, teamGear, teamLayout, vanTrim } from "./carriage.ts";
 import { HORSE_COATS } from "./horse.ts";
 import { paintRyderLogo } from "./logos.ts";
+import { drain } from "./slices.ts";
+import type { Steps } from "./slices.ts";
 
 
 export type TruckModel = "box16" | "box26" | "reefer" | "tractor" | "flatbed";
-const TRUCK_MODELS: TruckModel[] = ["box16", "box26", "reefer", "tractor", "flatbed"];
+// (shapeSteps takes a step at least every this many vertices plus one of a part: a power of two less one.)
+const STEP_VERTS = 16383;
+export const TRUCK_MODELS: TruckModel[] = ["box16", "box26", "reefer", "tractor", "flatbed"];
 export type LiveryName = "liverySide26" | "liverySide16" | "liverySideTrailer" | "liveryRear" | "liveryCabDoor";
 // Each livery is the Ryder logo (logos.ts) on the body's white, painted into a canvas of its panel's
 // shape: [canvas width, height, the logo's left, top, height], in canvas pixels.
@@ -221,6 +225,13 @@ export class TruckKit {
     }
     this.liveriesPainted = true;
   }
+  // On the first frame, after paintLiveries (main.ts): the liveries sent to the GPU, and the
+  // materials only another truck shows (a parked one's doors, a van's, the baked trucks' glass, which
+  // the truck's own glass doesn't warm where it is a cartoon or a carriage) kept warm (geom.ts keepWarm).
+  warm(r: THREE.WebGLRenderer, parent: THREE.Object3D) {
+    for (const m of Object.values(this.livery)) if (m.map?.image) r.initTexture(m.map);
+    for (const m of [this.doorInside, this.slatInside, this.vanPaint, Object.values(this.livery)[0], glassMaterial()]) keepMaterialWarm(parent, m);
+  }
   // The carriages' spoked wheel (carriage.ts spokedWheel) and the plain paint of a van's back doors,
   // made the first time a truck is a carriage.
   private spoke: THREE.BufferGeometry | null = null;
@@ -314,6 +325,9 @@ type TruckSave = { f: Record<string, unknown>; x: number; z: number };
 // The straps over a load (each truck its own: it glows with the truck's headlights). One kept
 // warm in the scene from the start (keepStrapsWarm; geom.ts keepWarm): the first load strapped
 // down would otherwise draw them for the first time.
+// The windows' see-through tint (every truck's own; the parked and traffic trucks' baked glass
+// shares one: fleet.ts).
+function glassMaterial() { return new THREE.MeshBasicMaterial({ color: 0x1d2a3a, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide }); }
 function strapMaterial() { const m = new THREE.MeshLambertMaterial({ color: STRAP_COLOR }); applyDriverSpot(m); applyLampLight(m); return m; }
 export function keepStrapsWarm(scene: THREE.Object3D) { const b = new Batch(), m = strapMaterial(); b.box(0, 0, 0, 1, 1, 1, 0xffffff); keepWarm(scene, b.build(m)!.geometry, m); }
 
@@ -400,7 +414,7 @@ export class Truck {
   private nearWall: THREE.Group | null = null;
 
   private lights = new LightSet();
-  private glass = new THREE.MeshBasicMaterial({ color: 0x1d2a3a, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide });
+  private glass = glassMaterial();
   private wheels: THREE.InstancedMesh;
   // toon is how cartoonish the truck is (0..1; see toonWarp), and the scene sets it each frame; toonMeshes
   // holds the meshes with a cartoon shape to morph to.
@@ -730,8 +744,7 @@ export class Truck {
     this.time = time ?? this.time + dt;
     const s = this.spec;
     // (The cartoon is made the first time it is wanted: most trucks never meet a storybook city.)
-    if (this.toon > 0 && !this.toonMade) { this.toonMade = true; this.makeToon(); }
-    if (this.carriage > 0 && !this.carriageMade) { this.carriageMade = true; this.makeCarriage(); }
+    if ((this.toon > 0 && !this.toonMade) || (this.carriage > 0 && !this.carriageMade)) drain(this.shapeSteps());
     // Wheels (trailer pose first, so its wheels use this frame's articulation).
     let i = 0;
     if (this.trailer) { this.trailer.rotation.y = this.trailerYaw; this.trailer.updateMatrix(); }
@@ -855,7 +868,22 @@ export class Truck {
   // the hood is shortened after), the normals are worked out afresh, and the trim's colours become the
   // storybook's. The reefer's fridge unit, over the cab, keeps its place; the headlamps (toonEyes) grow
   // from nothing. (It leaves out the roll-up door's slats, rebuilt as they move, and shared kit geometry.)
-  private makeToon() {
+  // shapeSteps makes the cartoon and the carriage as far as `toon` and `carriage` want them, a part
+  // of the truck at a step (FleetBaker builds its templates over several frames with it); update
+  // makes them at once.
+  *shapeSteps(): Steps<void> {
+    if (this.toon > 0 && !this.toonMade) { this.toonMade = true; yield* this.makeToon(); }
+    if (this.carriage > 0 && !this.carriageMade) { this.carriageMade = true; yield* this.makeCarriage(); }
+  }
+  // The truck's parts as the cartoon and the carriage visit them: each under the body, and whether it
+  // is on the trailer, then the trailer's own when it hangs elsewhere.
+  private shapeParts(): [THREE.Object3D, boolean][] {
+    const out: [THREE.Object3D, boolean][] = [];
+    this.body.traverse((o) => { out.push([o, !!this.trailer && isUnder(o, this.trailer)]); });
+    if (this.trailer && !isUnder(this.trailer, this.body)) this.trailer.traverse((o) => { out.push([o, true]); });
+    return out;
+  }
+  private *makeToon(): Steps<void> {
     this.toonEyes();
     // (It is worked out with the driver's door shut and the trailer straight, as the parts were built;
     // update() sets them back after.)
@@ -884,7 +912,7 @@ export class Truck {
       if (!trailer) cabShape(p);
       return p;
     };
-    const visit = (o: any, trailer: boolean) => {
+    const visit = function* (this: Truck, o: any, trailer: boolean): Steps<void> {
       if (!o.isMesh || o.isInstancedMesh || o.geometry.userData?.shared || o.geometry === this.slats?.geo || o === this.slats?.strap) return;
       const regions = trailer ? TRAILER_REGION : bodyRegions;
       M.multiplyMatrices(trailer ? invT! : invB, o.matrixWorld); Mi.copy(M).invert();
@@ -897,7 +925,8 @@ export class Truck {
           const P0 = o.geometry.getAttribute("position") as THREE.BufferAttribute;
           const sliced = toonSlice(o.geometry, (i, out) => out.fromBufferAttribute(P0, i).applyMatrix4(M), axis, cuts[axis],
             (c) => c.x > R.x0 - 0.1 && c.x < R.x1 + 0.1 && c.y > R.y0 - 0.1 && c.y < R.y1 + 0.3 && Math.abs(c.z) < R.hw + 0.3);
-          if (sliced.getAttribute("position").count !== P0.count) { o.geometry.dispose(); o.geometry = sliced; } else sliced.dispose();
+          if (sliced.getAttribute("position").count !== P0.count) { o.geometry.dispose(); o.geometry = sliced; } else if (sliced !== o.geometry) sliced.dispose();
+          yield;
         }
       }
       const g = o.geometry as THREE.BufferGeometry, P = g.getAttribute("position") as THREE.BufferAttribute, C = g.getAttribute("color") as THREE.BufferAttribute | undefined;
@@ -913,6 +942,7 @@ export class Truck {
         v.applyMatrix4(Mi);
         full[i * 3] = v.x; full[i * 3 + 1] = v.y; full[i * 3 + 2] = v.z;
         if (Math.abs(v.x - x) + Math.abs(v.y - y) + Math.abs(v.z - z) > 1e-5) moved = true;
+        if ((i & STEP_VERTS) === STEP_VERTS) yield;
       }
       // (The headlamps move whole, as their middles do, and grow from nothing at their middles.)
       if (grow) for (const e of grow) {
@@ -931,12 +961,14 @@ export class Truck {
       }
       const pos = new Float32Array(P.count * 3);
       for (let i = 0; i < P.count; i++) { pos[i * 3] = full[i * 3] - P.getX(i); pos[i * 3 + 1] = full[i * 3 + 1] - P.getY(i); pos[i * 3 + 2] = full[i * 3 + 2] - P.getZ(i); }
+      yield;
       let nrm: Float32Array | null = null;
       if (N && moved && !g.index) {
         const fn = faceNormals(full, N.array, new Float32Array(N.count * 3));
         nrm = new Float32Array(N.count * 3);
         for (let i = 0; i < nrm.length; i++) nrm[i] = fn[i] - N.array[i];
       }
+      yield;
       let col: Float32Array | null = null, recol = false;
       if (C) {
         col = new Float32Array(C.count * 3);
@@ -955,8 +987,7 @@ export class Truck {
       o.updateMorphTargets(); o.morphTargetInfluences[0] = 0;
       this.toonMeshes.push(o);
     };
-    this.body.traverse((o) => visit(o, !!this.trailer && isUnder(o, this.trailer)));
-    if (this.trailer && !isUnder(this.trailer, this.body)) this.trailer.traverse((o) => visit(o, true));
+    for (const [o, trailer] of this.shapeParts()) { yield* visit.call(this, o, trailer); if ((o as THREE.Mesh).isMesh) yield; }
     // (The crew's places in the cab move with it: its eyes, the tablet.)
     for (const a of [this.anchors.driverEye, this.anchors.passengerEye, this.anchors.tablet]) {
       const p0 = a.position.clone(), p1 = toon(a.position.clone(), bodyRegions, false);
@@ -1011,8 +1042,8 @@ export class Truck {
   // built, and grows the carriage's own parts (carriage.ts), its spoked wheels and its team. (It
   // leaves out the roll-up door's slats, rebuilt as they move, whose outside is repainted instead,
   // and kit geometry shared between trucks.)
-  private makeCarriage() {
-    if (!this.toonMade) { this.toonMade = true; this.makeToon(); }
+  private *makeCarriage(): Steps<void> {
+    if (!this.toonMade) { this.toonMade = true; yield* this.makeToon(); }
     this.driverDoor.rotation.y = 0;
     if (this.trailer) this.trailer.rotation.y = 0;
     for (const l of this.trailerLeaves) l.rotation.y = 0;
@@ -1022,7 +1053,7 @@ export class Truck {
     const M = new THREE.Matrix4(), Mi = new THREE.Matrix4(), v = new THREE.Vector3(), col = new THREE.Color();
     const lit = new Set<THREE.Material>([...Object.values(this.lights.mats), this.glass, this.tabletMat, ...Object.values(kit.livery)]);
     const recolor = CARRIAGE_RECOLOR.map(([a, b]) => [a, new THREE.Color(b)] as const);
-    const visit = (o: any, trailer: boolean) => {
+    const visit = function* (this: Truck, o: any, trailer: boolean): Steps<void> {
       if (!o.isMesh || o.isInstancedMesh || o.geometry.userData?.shared || o.geometry === this.slats?.geo || o === this.slats?.strap) return;
       if (o.material === kit.livery.liveryRear || o.material === kit.doorInside) return;   // (a trailer's doors: repainted, update)
       const kind = lit.has(o.material) ? "drop" : isUnder(o, this.driverDoor) ? "door"
@@ -1037,7 +1068,9 @@ export class Truck {
         const k = ids[i], b = bb[k]; v.fromBufferAttribute(P, i).applyMatrix4(M);
         b.x0 = Math.min(b.x0, v.x); b.y0 = Math.min(b.y0, v.y); b.z0 = Math.min(b.z0, v.z); b.x1 = Math.max(b.x1, v.x); b.y1 = Math.max(b.y1, v.y); b.z1 = Math.max(b.z1, v.z);
         if (first[k] < 0) first[k] = i;
+        if ((i & STEP_VERTS) === STEP_VERTS) yield;
       }
+      yield;
       const cut = bb.map((b, k) => {
         const c = kind === "drop" ? null : kind === "loader" ? KEEP : this.carriageCut(kind, trailer, b, tcOf(C, first[k]));
         return c && (b.x0 > c[0] - 1e-3 || b.y0 > c[1] - 1e-3) ? null : c;   // (nothing left of it under its cut)
@@ -1055,11 +1088,11 @@ export class Truck {
           const h = tcOf(C, i), to = recolor.find(([a]) => a === h);
           if (to) { col.copy(to[1]); cd[i * 3] = col.r - C!.getX(i); cd[i * 3 + 1] = col.g - C!.getY(i); cd[i * 3 + 2] = col.b - C!.getZ(i); changed = true; }
         }
+        if ((i & STEP_VERTS) === STEP_VERTS) yield;
       }
       if (changed) this.carriageMeshes.push([o, addMorph(o, pos, cd)]);
     };
-    this.body.traverse((o) => visit(o, !!this.trailer && isUnder(o, this.trailer)));
-    if (this.trailer && !isUnder(this.trailer, this.body)) this.trailer.traverse((o) => visit(o, true));
+    for (const [o, trailer] of this.shapeParts()) { yield* visit.call(this, o, trailer); if ((o as THREE.Mesh).isMesh) yield; }
 
     // The grown parts: in the truck's frame the seat, lamps and a box's panelling (its street side
     // with the wall the cutaway hides), and in the trailer's a pantechnicon's.
@@ -1076,8 +1109,10 @@ export class Truck {
       B.span(x - 0.025, 0.48, z * (s.cabHW + 0.02), x + 0.025, s.cabFloor - 0.1, z * (s.cabHW + 0.06), CC.iron);
     if (s.fifthWheel !== undefined) B.cyl(s.fifthWheel, s.frameTop + 0.08, 0, 0.62, 0.16, CC.woodDark, 12);   // (the trailer's turntable)
     this.growMesh(B.build(kit.paint), this.body);
+    yield;
     this.growMesh(Bs.build(kit.paint), this.nearWall && !this.trailer ? this.nearWall : this.body);
     this.growMesh(head.build(this.lights.mats.head), this.body);
+    yield;
     if (this.trailerBody) {
       const t = TRAILER, tc = { x0: t.rear, x1: t.front, floor: t.floor, top: t.top, hw: t.hw }, Bt = new PartBatch(), Bts = new PartBatch(), tl = new PartBatch();
       vanTrim(Bt, Bts, tc, "RYDER & CO.", "PANTECHNICON", 0);
@@ -1087,6 +1122,7 @@ export class Truck {
       this.growMesh(tl.build(this.lights.mats.tail), this.trailerBody);
     } else this.growMesh(tail.build(this.lights.mats.tail), this.body);
 
+    yield;
     // The spoked wheels, in the truck's wheels' slots (poseSpokes).
     this.spokes = new THREE.InstancedMesh(kit.spokeGeo, kit.paint, this.wheelSlots.length);
     this.spokes.frustumCulled = false;
@@ -1256,15 +1292,22 @@ export class Truck {
       parent.updateWorldMatrix(true, false);
       const c = this.ivTmp.set((x0 + x1) / 2, (y0 + y1) / 2, 0).applyMatrix4(parent.matrixWorld);
       const f = this.ivTmp2.set(1, 0, 0).transformDirection(parent.matrixWorld);
-      out[i].set(c.x, c.y, c.z, Math.atan2(-f.z, f.x));
+      const yaw = Math.atan2(-f.z, f.x), pitch = Math.atan2(f.y, Math.hypot(f.x, f.z));
+      out[i].set(c.x, c.y, c.z, yaw);
       // (w: off 0, on 2 + the body's pitch, so the box tilts with it up a ramp: atmosphere.ts.)
-      out[i + 1].set((x1 - x0) / 2, (y1 - y0) / 2, hw, on ? 2 + Math.atan2(f.y, Math.hypot(f.x, f.z)) : 0);
+      out[i + 1].set((x1 - x0) / 2, (y1 - y0) / 2, hw, on ? 2 + pitch : 0);
+      out[i + 5].set(Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch));
       this.domeShape(out, i + 2, (x0 + x1) / 2, (y0 + y1) / 2, R, stretch);
+      // (The square of a radius holding all the box can light, so the shader passes over the rest
+      // of the frame at once: the cartoon stretches the box up by X.y and puffs it out by up to
+      // X.z, 0.6 X.z upwards; its rounding only pulls the lit space in.)
+      const H = out[i + 1], X = out[i + 4], puff = Math.abs(X.z);
+      X.w = 1.01 * (H.x ** 2 + (H.y * (1 + 2 * Math.max(1, X.y) * (1 + 0.6 * puff))) ** 2 + (H.z * (1 + puff)) ** 2) + 0.01;
     };
     const c = this.boxSpec, s = this.spec, K = this.toon;
     if (c && this.boxParent) box(0, this.boxParent, c.x0 + 0.12, c.x1 - 0.07,   // starts behind the closed rear door (x0 + 0.09), which is one sheet
        c.floor - 0.01, c.top - 0.07, c.hw - 0.06, cargoOn, this.trailer ? TRAILER_REGION[0] : this.toonR.find((R) => R.x0 === c.x0) ?? null, 1); else out[1].w = 0;
-    box(5, this.body, s.cabBack + 0.06, s.cabFront - 0.03, s.cabFloor - 0.01, s.cabTop - 0.06, s.cabHW - 0.06, cabOn && this.carriage < 0.5, this.toonR[0], 1 + (TOON_CAB - 1) * K);   // (a carriage's seat is open)
+    box(6, this.body, s.cabBack + 0.06, s.cabFront - 0.03, s.cabFloor - 0.01, s.cabTop - 0.06, s.cabHW - 0.06, cabOn && this.carriage < 0.5, this.toonR[0], 1 + (TOON_CAB - 1) * K);   // (a carriage's seat is open)
   }
   // domeShape writes a dome-lit box's cartoon shape, by `toon`, into out[i..i+2], measured from the
   // box's middle (cx, cy): where each rounded band of its shell's region R starts (top, side, front,

@@ -5,7 +5,7 @@
 import { setWorldBytes } from "./worlddata.ts";
 import { WORLD_ASSET } from "../build/world/world-packed.ts";
 import * as THREE from "three@0.187.0";
-import { Batch } from "./geom.ts";
+import { Batch, keepMaterialWarm } from "./geom.ts";
 import { SEA_REACH } from "./outline.ts";
 import { hash2 } from "./rng.ts";
 import { drain } from "./slices.ts";
@@ -21,7 +21,7 @@ import type { ChunkBuild } from "./chunks.ts";
 import { OCCLUSION } from "./occlusion.ts";
 import { applyCutaway, applyDriverSpot, NO_CUT_BOXES, updateCutaway, updateDriverSpot } from "./cutaway.ts";
 import { Engine } from "./engine.ts";
-import { applyLampGlow, applyLampLight, Atmosphere, HEAD_LIGHTS, HEAD_Y, INTERIOR_LIGHT, LAMPS_ON, updateLampLights } from "./atmosphere.ts";
+import { applyLampGlow, applyLampLight, Atmosphere, HEAD_LIGHTS, HEAD_Y, INTERIOR_LIGHT, LAMPS_ON, updateHeadDirs, updateLampLights } from "./atmosphere.ts";
 import { applyPaintTint } from "./cars.ts";
 import { Hud } from "./hud.ts";
 import { PuffSystem } from "./puffs.ts";
@@ -49,7 +49,7 @@ import { Director } from "./director.ts";
 import { Crew } from "./crew.ts";
 import { DockFx, FrontDoorFx } from "./dockfx.ts";
 import { FleetBaker } from "./fleet.ts";
-import { COUNTRY_CLEAR, CountryWorld } from "./countryworld.ts";
+import { COUNTRY_CLEAR, CountryWorld, TRUCK_STOP_MODELS, truckStopLooks } from "./countryworld.ts";
 import { ElevatedReach, elevatedLift } from "./elevated.ts";
 import { Frame, FreewayReach, FreewayTraffic, FW_TIP, HeadSpots } from "./freeway.ts";
 import { Backdrop } from "./backdrop.ts";
@@ -76,6 +76,7 @@ const STREAM_RADIUS = 3;
 // slots, so the cache sheds its oldest when either atlas runs low.
 const CHUNK_CACHE_BYTES = 512e6;
 const SIGN_RESERVE = 64, PLATE_RESERVE = 48;
+const FLEET_MS = 2;   // the fleet's templates are baked ahead for about this long a frame (fleet.ts FleetBaker.work)
 const FORK_SPOT_RADIUS = 1.8;   // the spotlight on the forklift in a docked trailer (m): it and its load, from the side
 // Prefetch: the cells within STREAM_RADIUS of the route ahead (sampled every PREFETCH_STEP m) and
 // round the next stops, at most PREFETCH_MAX of them.
@@ -119,6 +120,8 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
   let seaMesh: THREE.Mesh | null = null;
   // (The next city's, built ahead a few pieces at a time: prepareNextCity.)
   let nextSea: { seed: number; job: Steps<THREE.Mesh | null>; mesh?: THREE.Mesh | null } | null = null;
+  let fleetRoad: CountryRoad | null = null;   // (the road whose truck stops' templates are queued: prepareNextCity)
+  let cityGround: Record<"modern" | "victorian" | "storybook", THREE.Material>;   // (the city's blocks' ground, by style: setup)
   function buildSea() {
     if (seaMesh) { engine.world.remove(seaMesh); seaMesh.geometry.dispose(); seaMesh = null; }
     const plan = journey.plan, ahead = nextSea?.seed === plan.seed ? nextSea : null;
@@ -158,8 +161,12 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
   // its street graph (Journey.prepareNext), then its sea and the life on it. (buildCity takes them
   // in; all pure functions of the seed, so when they are built changes nothing else.)
   function prepareNextCity() {
+    // (The fleet's templates for the road ahead's truck stops and the next city, baked ahead: fleet.ts.)
+    const ex = journey.exitRoadAhead;
+    if (ex && ex !== fleetRoad) { fleetRoad = ex; for (const [toon, carriage] of truckStopLooks(ex)) for (const m of TRUCK_STOP_MODELS) fleet.ahead(m, toon, carriage); }
     const P = journey.prepareNext(2);
     if (!P) return;
+    fleet.aheadCity(P.style.storybook ? 1 : 0, P.style.victorian ? 1 : 0);
     if (nextSea?.seed !== P.seed) nextSea = { seed: P.seed, job: seaSteps(P) };
     if (nextSea.mesh === undefined) { const r = nextSea.job.next(); if (r.done) nextSea.mesh = r.value; return; }
     seaLife.prepare(P, 1);
@@ -188,7 +195,9 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     // Each chunk's tall parts go into the occlusion map the camera consults (occlusion.ts).
     // (The storybook's parked trucks are cartoons, the Victorian city's carriages: truck.ts makeToon, makeCarriage.)
     const toon = journey.plan.style.storybook ? 1 : 0, carriage = journey.plan.style.victorian ? 1 : 0;
-    const build = makeCityChunkBuilder(mats, journey.plan, (st) => fleet.build(toon || carriage ? st.map((x) => ({ ...x, toon, carriage })) : st));
+    fleet.aheadCity(toon, carriage);
+    const style = journey.plan.style, ground = style.victorian ? cityGround.victorian : style.storybook ? cityGround.storybook : cityGround.modern;
+    const build = makeCityChunkBuilder({ ...mats, ground }, journey.plan, (st) => fleet.build(toon || carriage ? st.map((x) => ({ ...x, toon, carriage })) : st));
     const withOcclusion = function* (cx: number, cz: number): ChunkBuild {
       const g = yield* build(cx, cz);
       // (The block holds its sign slots and lamp sites from here: dropped at this yield, as
@@ -196,7 +205,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       let dropped = true;
       try { yield; dropped = false; } finally { if (dropped && g) disposeTree(g); }
       if (g) {
-        const f = OCCLUSION.add(g, cx * BLOCK, cz * BLOCK, [mats.ground], "city"), u = g.userData;
+        const f = OCCLUSION.add(g, cx * BLOCK, cz * BLOCK, [ground], "city"), u = g.userData;
         const prev = u.onDispose, stash = u.onStash, restore = u.onRestore;
         u.onDispose = () => { prev?.(); OCCLUSION.remove(f); };
         u.onStash = () => { stash?.(); OCCLUSION.remove(f); };
@@ -1083,6 +1092,17 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       applySetts(engine.mats.ground, engine.sky);   // (the Victorian city's road: victorian-street.ts)
       applyCandyPaving(engine.mats.ground);   // (the storybook city's, after it: storybook-street.ts)
       applyModernPaving(engine.mats.ground);   // (the modern cities' asphalt and concrete, after them: paving.ts)
+      // A city's own blocks are drawn with a ground that has only the pavings its style lays (city.ts
+      // roadTag, walkTag: setts and flags only in the Victorian city, candy only in the storybook's,
+      // the modern pavings anywhere); the road, the freeway and the rest keep the ground with every
+      // one. The pavings it leaves out cost the frame even where no pixel shows them: rendered in
+      // software (SwiftShader), a brick city's frame took 37.6 ms without them, 43.5 ms with.
+      const groundOf = (setts: boolean, candy: boolean) => {
+        const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+        applyLampLight(m); applySetts(m, engine.sky, setts); if (candy) applyCandyPaving(m); applyModernPaving(m);
+        return m;
+      };
+      cityGround = { modern: groundOf(false, false), victorian: groundOf(true, false), storybook: groundOf(false, true) };
       mats = { ground: engine.mats.ground, solid: facadeMat, lamp: makeLampMaterial() };
       buildCity();
       countryWorld = new CountryWorld(engine.scene, mats, (st) => fleet.build(st));
@@ -1114,6 +1134,12 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
         // a failure throws, every frame).
         setFacadeAtlas(mats.solid, paintFacadeAtlas());
         kit.paintLiveries();
+        // (What only comes into view later, sent and compiled now, at the start: geom.ts keepWarm.)
+        kit.warm(engine.renderer, engine.scene);
+        signAtlas.warm(engine.renderer, engine.scene); plateAtlas.warm(engine.renderer, engine.scene); marquee.warm(engine.renderer, engine.scene);
+        keepMaterialWarm(engine.scene, mats.lamp);
+        for (const m of Object.values(cityGround)) keepMaterialWarm(engine.scene, m);
+        keepMaterialWarm(engine.scene, engine.mats.solid, "plain");   // (instanced: the storybook trades' spinners)
         baked = true;
       }
       const target = Math.max(0, base + t);
@@ -1147,6 +1173,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       worksFx.update(shown); breweryFx.update(shown); tradeSpinners.update(shown);
       if (!TOUR_VIEW) streamRound(true);
       prepareNextCity();
+      fleet.work(FLEET_MS);
       {
         const bd = backdropState(pr);
         const bc = bd.city === journey.st.city ? { style: journey.plan.style, seed: journey.st.citySeed } : { style: journey.exitRoad!.inp.toStyle, seed: citySeedOf(cfg.seed, bd.city) };
@@ -1190,6 +1217,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
         }
       }
       // Dome lights after dark: the cargo box always, the cab while the truck is stopped for a job.
+      updateHeadDirs();
       truck.interiorLight(INTERIOR_LIGHT.value, LAMPS_ON.value > 0, LAMPS_ON.value > 0 && journey.st.mode === "dwell");
       atmosphere.applyFog(engine);
       atmosphere.precipitation(t, engine.camera);

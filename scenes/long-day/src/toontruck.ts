@@ -74,17 +74,42 @@ export function toonCuts(R: ToonRegion): [number[], number[], number[]] {
 
 // toonSlice copies a (non-indexed, or made so) geometry with its triangles cut by planes across one axis
 // of the frame `at` maps its vertices into (every attribute interpolated); the copy keeps those whose
-// middle is near enough a region `keep` says.
+// middle is near enough a region `keep` says. When no triangle is cut, a non-indexed geometry comes
+// back itself. (A cartoon truck's build is mostly this, run on every part for every region and axis:
+// the copy goes straight into typed arrays, a vertex only made an object where a triangle is cut.)
 export function toonSlice(g: THREE.BufferGeometry, at: (i: number, out: THREE.Vector3) => THREE.Vector3, axis: 0 | 1 | 2, cuts: number[], keep: (c: THREE.Vector3) => boolean): THREE.BufferGeometry {
+  const sorted = [...cuts].sort((a, b) => a - b);
+  const tmp = new THREE.Vector3(), c = new THREE.Vector3(), ts = [0, 0, 0];
+  // The triangle at i: its vertices' places along the axis (ts) and its middle (c), and the cuts
+  // through it that are kept.
+  const cutsThrough = (i: number) => {
+    c.set(0, 0, 0);
+    for (let k = 0; k < 3; k++) { at(i + k, tmp); ts[k] = tmp.getComponent(axis); c.add(tmp); }
+    c.multiplyScalar(1 / 3);
+    const lo = Math.min(ts[0], ts[1], ts[2]), hi = Math.max(ts[0], ts[1], ts[2]);
+    return keep(c) ? sorted.filter((t) => t > lo + 1e-4 && t < hi - 1e-4) : [];
+  };
+  if (!g.index) {
+    const n = g.getAttribute("position").count;
+    let cut = false;
+    for (let i = 0; i + 2 < n && !cut; i += 3) cut = cutsThrough(i).length > 0;
+    if (!cut) return g;
+  }
   const src = g.index ? g.toNonIndexed() : g, names = Object.keys(src.attributes);
   const attrs = names.map((n) => src.getAttribute(n) as THREE.BufferAttribute), sizes = attrs.map((a) => a.itemSize);
-  const out: number[][] = names.map(() => []);
+  const count = src.getAttribute("position").count;
+  // (Each attribute's copy, grown as it fills: a cut triangle makes more than one.)
+  let out = sizes.map((n) => new Float32Array(Math.max(count, 3) * n));
+  const used = sizes.map(() => 0);
+  const room = (j: number, n: number) => {
+    if (used[j] + n <= out[j].length) return;
+    const b = new Float32Array(Math.max(out[j].length * 2, used[j] + n)); b.set(out[j]); out[j] = b;
+  };
   type V = { t: number; a: number[] };
-  const tmp = new THREE.Vector3(), c = new THREE.Vector3();
-  const vert = (i: number): V => {
+  const vert = (i: number, t: number): V => {
     const a: number[] = [];
-    attrs.forEach((A, j) => { for (let k = 0; k < sizes[j]; k++) a.push(A.getComponent(i, k)); });
-    return { t: at(i, tmp).getComponent(axis), a };
+    for (let j = 0; j < attrs.length; j++) for (let k = 0; k < sizes[j]; k++) a.push(attrs[j].getComponent(i, k));
+    return { t, a };
   };
   const lerp = (p: V, q: V, t: number): V => { const f = (t - p.t) / (q.t - p.t); return { t, a: p.a.map((v, i) => v + (q.a[i] - v) * f) }; };
   const clip = (poly: V[], t: number, above: boolean) => {
@@ -96,25 +121,31 @@ export function toonSlice(g: THREE.BufferGeometry, at: (i: number, out: THREE.Ve
     }
     return r;
   };
-  const emit = (v: V) => { let o = 0; sizes.forEach((n, j) => { for (let k = 0; k < n; k++) out[j].push(v.a[o + k]); o += n; }); };
-  const count = src.getAttribute("position").count;
-  const sorted = [...cuts].sort((a, b) => a - b);
+  const emit = (v: V) => {
+    let o = 0;
+    for (let j = 0; j < sizes.length; j++) { room(j, sizes[j]); for (let k = 0; k < sizes[j]; k++) out[j][used[j]++] = v.a[o + k]; o += sizes[j]; }
+  };
   for (let i = 0; i + 2 < count; i += 3) {
-    const tri = [vert(i), vert(i + 1), vert(i + 2)];
-    c.set(0, 0, 0); for (let k = 0; k < 3; k++) c.add(at(i + k, tmp)); c.multiplyScalar(1 / 3);
-    const lo = Math.min(tri[0].t, tri[1].t, tri[2].t), hi = Math.max(tri[0].t, tri[1].t, tri[2].t);
-    const inside = keep(c) ? sorted.filter((t) => t > lo + 1e-4 && t < hi - 1e-4) : [];
-    if (!inside.length) { tri.forEach(emit); continue; }
-    const bounds = [lo, ...inside, hi];
+    const inside = cutsThrough(i);
+    if (!inside.length) {   // (the triangle as it is: a plain attribute's values read straight from its array)
+      for (let j = 0; j < attrs.length; j++) {
+        const A = attrs[j], n = sizes[j];
+        room(j, 3 * n);
+        if (!A.normalized && !(A as any).isInterleavedBufferAttribute) { out[j].set(A.array.subarray(i * n, (i + 3) * n), used[j]); used[j] += 3 * n; }
+        else for (let k = 0; k < 3; k++) for (let e = 0; e < n; e++) out[j][used[j]++] = A.getComponent(i + k, e);
+      }
+      continue;
+    }
+    const tri = [vert(i, ts[0]), vert(i + 1, ts[1]), vert(i + 2, ts[2])];
+    const bounds = [Math.min(ts[0], ts[1], ts[2]), ...inside, Math.max(ts[0], ts[1], ts[2])];
     for (let s = 0; s + 1 < bounds.length; s++) {
       const poly = clip(clip(tri, bounds[s], true), bounds[s + 1], false);
       for (let j = 1; j + 1 < poly.length; j++) { emit(poly[0]); emit(poly[j]); emit(poly[j + 1]); }
     }
   }
   const r = new THREE.BufferGeometry();
-  names.forEach((n, j) => r.setAttribute(n, new THREE.BufferAttribute(new Float32Array(out[j]), sizes[j])));
-  r.computeBoundingSphere();
-  if (src !== g) src.dispose();
+  names.forEach((n, j) => r.setAttribute(n, new THREE.BufferAttribute(out[j].slice(0, used[j]), sizes[j])));
+  if (src !== g) src.dispose();   // (no bounding sphere: three works it out when it first needs it)
   return r;
 }
 
