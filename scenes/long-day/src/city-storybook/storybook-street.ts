@@ -27,28 +27,31 @@ function sbLocal(b: Batch, x: number, z: number, rot: number, fn: () => void) {
 // and with `hide` the geometry is drawn only while that state shows.
 export type StorySignalTag = (lamp: 0 | 1 | 2, hide?: boolean) => void;
 const SS_LAMPS = [0xff2a1a, 0xffb000, 0x22ff66];
-// (Each lamp's glow, a paler disc round it drawn only while it is lit. The glows overlap, so each
+// (Each lamp has a glow, a paler disc round it that is drawn only while the lamp is lit. The glows overlap, so each
 // stands a little further out than the one above it, off the plane the coplanar test checks.)
 const SS_GLOWS = [0xff8a70, 0xffd870, 0x9affb8];
 // storySignal draws the storybook's lollipop signal at (px, pz) for the traffic coming up heading
 // (fx, fz), the road towards (ax, az). A candy-striped pole leans out towards the road and carries a
-// plum lollipop disc that faces the traffic, its three gumball lamps red over yellow over green on
-// an ink face (tagged as any signal's), the lit one with a glow round it, with a gold ball and a curl of pink ribbon on top. Under the disc, a
+// plum lollipop disc that faces the traffic. The disc's ink face holds three gumball lamps, red over
+// yellow over green and tagged as any signal's, and the lit one has a glow round it. A gold ball
+// and a curl of pink ribbon sit on top of the disc. Under the disc, a
 // butter board pointing towards the road carries the cross street's name: `letter` places its
 // lettering (signals.ts, through the plates), and is null where there is none. `room` is how far the
 // kerb's face is from the pole, which the board keeps short of. Pole and board go in `solid`, the
-// lamps in `lamps`. The head is drawn SS_HEAD times its first size, so that the lamps read at the
-// board's resolution from the truck's camera.
+// lamps in `lamps`. The head's measures are written at scale one and drawn SS_HEAD times that, so
+// that the lamps read at the board's resolution from the truck's camera.
 const SS_HEAD = 1.8;
 export function storySignal(solid: Batch, lamps: Batch, px: number, pz: number, fx: number, fz: number, ax: number, az: number, room: number, tag: StorySignalTag,
   letter: ((x: number, y: number, z: number, w: number, h: number, rotY: number) => void) | null) {
   // (Local frame: +z towards the road, +x along it; the traffic heads along local +x times f, and
   // the disc faces it, along -x times f.)
   const rot = Math.atan2(ax, az), f = Math.sign(fx * Math.cos(rot) - fz * Math.sin(rot)) || 1;
-  const H = 4.6, lean = 0.6, k = SS_HEAD, dy = H + 0.35 * k, at = (y: number): SbP3 => [0, y, lean * (y / H) ** 2];
+  // (The pole leans less as the head grows, so the disc's road-side edge stays 0.6 + 0.47 = 1.07 m
+  // out from the pole. The lean reaches zero at SS_HEAD = 1 + 0.6 / 0.47, about 2.3.)
+  const H = 4.6, k = SS_HEAD, lean = 0.6 + 0.47 * (1 - k), dy = H + 0.35 * k, at = (y: number): SbP3 => [0, y, lean * (y / H) ** 2];
   sbLocalBoth(solid, lamps, px, pz, rot, () => {
     sbTube(solid, sbCurve(5, (t) => at(t * H)), () => 0.11, (i) => (i % 2 ? SB.cream : SB.pink), 5, px + pz);
-    // The disc: a plum lollipop with an ink face and a gold ball on top.
+    // The disc is a plum lollipop with an ink face and a gold ball on top.
     solid.cyl(0, dy, lean, 0.47 * k, 0.12 * k, SB.plum, 12, 0, Math.PI / 2);
     for (let i = 0; i < 10; i++) {
       const a0 = (i / 10) * Math.PI * 2, a1 = ((i + 1) / 10) * Math.PI * 2, x = -f * 0.065 * k, R = 0.38 * k;
