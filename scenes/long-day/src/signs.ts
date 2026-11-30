@@ -11,7 +11,7 @@
 import * as THREE from "three@0.187.0";
 import { hash2 } from "./rng.ts";
 import { canBakeTextures, makeCanvas } from "./canvas.ts";
-import { quadGeometry } from "./geom.ts";
+import { keepMaterialWarm, quadGeometry } from "./geom.ts";
 import { BATON_ASPECT, paintBatonWordmark, paintRyderLogo, RYDER_ASPECT } from "./logos.ts";
 import type { Quad } from "./geom.ts";
 import { CityPlan } from "./city.ts";
@@ -154,6 +154,14 @@ export class SignAtlas {
     return { u0: (x + 0.5) / ATLAS_W, u1: (x + w - 0.5) / ATLAS_W, v0: 1 - (y + h - 0.5) / ATLAS_H, v1: 1 - (y + 0.5) / ATLAS_H };
   }
 
+  // On the first frame (main.ts): the atlas painted with its ads, sent to the GPU, and its shader
+  // kept warm (geom.ts keepWarm). The first sign to come into view, minutes in on a road, would
+  // otherwise compile the shader and send the whole atlas in one long frame.
+  warm(r: THREE.WebGLRenderer, parent: THREE.Object3D) {
+    this.bake(0);
+    if (!this.texture) return;
+    r.initTexture(this.texture); keepMaterialWarm(parent, this.material);
+  }
   // Draw the ads (first call) and up to `max` pending name signs.
   bake(max = 3) {
     if (!canBakeTextures()) return;
@@ -455,6 +463,12 @@ export class PlateAtlas {
   attach(mesh: THREE.Mesh, slots: number[]) { const m = { mesh, slots }; this.meshes.add(m); this.refresh(m); return m; }
   detach(m: { mesh: THREE.Mesh; slots: number[] }) { this.meshes.delete(m); }
   private refresh(m: { mesh: THREE.Mesh; slots: number[] }) { m.mesh.visible = m.slots.every((k) => !!this.jobs.get(k)?.baked); }
+  // On the first frame, as SignAtlas.warm: the atlas sent blank and its shader kept warm.
+  warm(r: THREE.WebGLRenderer, parent: THREE.Object3D) {
+    this.bake(0);
+    if (!this.texture) return;
+    this.texture.needsUpdate = true; r.initTexture(this.texture); keepMaterialWarm(parent, this.material);
+  }
   bake(max = 6) {
     if (!canBakeTextures()) return;
     if (!this.canvas) {
@@ -512,6 +526,12 @@ const MARQUEE_TEXT = "  ★  FROG WEEK IS NEXT WEEK  ★  ADDITIONAL TEETH AVAIL
 class Marquee {
   readonly material = new THREE.MeshBasicMaterial({ color: 0x120800 });   // dark until drawn
   private texture: THREE.Texture | null = null;
+  // On the first frame, as SignAtlas.warm.
+  warm(r: THREE.WebGLRenderer, parent: THREE.Object3D) {
+    this.update(0);
+    if (!this.texture) return;
+    r.initTexture(this.texture); keepMaterialWarm(parent, this.material);
+  }
   update(t: number) {
     if (!this.texture) {
       if (!canBakeTextures()) return;

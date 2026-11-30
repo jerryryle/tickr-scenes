@@ -306,7 +306,9 @@ float stNoise(vec2 q) {
   vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(stHash2(i), stHash2(i + vec2(1.0, 0.0)), f.x), mix(stHash2(i + vec2(0.0, 1.0)), stHash2(i + vec2(1.0, 1.0)), f.x), f.y);
 }`;
-export function applySetts(mat: THREE.Material, sky: THREE.Color) {
+// `stones` false installs only what the other pavings read (the aux varyings, wetness, sky, hashes
+// and noise), for a ground that never shows setts or flags: main.ts cityGround.
+export function applySetts(mat: THREE.Material, sky: THREE.Color, stones = true) {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   const S = STONES.sett, F = STONES.flag;
   const pick = (k: keyof typeof S) => `(sett > 0.5 ? ${glsl(S[k] as number)} : ${glsl(F[k] as number)})`;
@@ -318,7 +320,7 @@ export function applySetts(mat: THREE.Material, sky: THREE.Color) {
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSettAux = aAux; vSettXZ = (modelMatrix * vec4(transformed, 1.0)).xz;");
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vSettAux;\nvarying vec2 vSettXZ;\nuniform float uSettWet;\nuniform vec3 uSettSky;" + SETT_GLSL)
-      .replace("#include <color_fragment>", `#include <color_fragment>
+      .replace("#include <color_fragment>", !stones ? "#include <color_fragment>\n  float stShine = 0.0;" : `#include <color_fragment>
   float stShine = 0.0;   // (the wet sheen's strength here: emissivemap_fragment below)
   float sett = abs(vSettAux.z - (${glsl(VIC_SETT)})) < 0.5 ? 1.0 : 0.0, flag = abs(vSettAux.z - (${glsl(VIC_FLAGS)})) < 0.5 ? 1.0 : 0.0;
   // (Where the stones lie: x along the street, y across it; and a pixel's size on the ground each
@@ -371,6 +373,6 @@ export function applySetts(mat: THREE.Material, sky: THREE.Color) {
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
   if (stShine > 0.0) totalEmissiveRadiance += uSettSky * stShine * (0.06 + 0.94 * pow(1.0 - max(dot(normal, normalize(vViewPosition)), 0.0), 4.0));`);
   };
-  mat.customProgramCacheKey = () => prevKey() + "|setts-v12";
+  mat.customProgramCacheKey = () => prevKey() + (stones ? "|setts-v12" : "|setts-v12-bare");
   mat.needsUpdate = true;
 }

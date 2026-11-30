@@ -329,16 +329,22 @@ export function quadGeometry(quads: Quad[]): THREE.BufferGeometry {
 }
 
 // A speck of a material drawn with this geometry's vertex layout (instanced, with per-instance
-// colours, if `instanced`), far under the ground: in the setup precompile, and drawn once (then
+// colours, if `instanced`; with none if it is "plain"), far under the ground: in the setup precompile, and drawn once (then
 // hidden), so that shader and layout are compiled and warm from the start and the first time the
 // real thing is drawn isn't a long frame, which on a board shows as the truck skipping ahead. (A
 // material hidden at the start, as the sea's lights by day, is drawn the first time it shows.) The
 // geometry is shared, not copied: pass one that lives as long as `parent`.
-export function keepWarm(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, instanced = false): THREE.Mesh {
+export function keepWarm(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, instanced: boolean | "plain" = false): THREE.Mesh {
   const k = instanced ? new THREE.InstancedMesh(geometry, material, 1) : new THREE.Mesh(geometry, material);
-  if (k instanceof THREE.InstancedMesh) { k.setMatrixAt(0, new THREE.Matrix4()); k.setColorAt(0, new THREE.Color(0xffffff)); }
+  if (k instanceof THREE.InstancedMesh) { k.setMatrixAt(0, new THREE.Matrix4()); if (instanced !== "plain") k.setColorAt(0, new THREE.Color(0xffffff)); }
   k.position.y = -60; k.scale.setScalar(1e-3); k.frustumCulled = false;
   k.onAfterRender = () => { k.visible = false; };
   parent.add(k);
   return k;
+}
+// keepWarm for a material alone, on a small box of a Batch's vertex layout (shared by all of them).
+let warmBox: THREE.BufferGeometry | null = null;
+export function keepMaterialWarm(parent: THREE.Object3D, material: THREE.Material, instanced: boolean | "plain" = false): THREE.Mesh {
+  if (!warmBox) { const b = new Batch(); b.box(0, 0, 0, 1, 1, 1, 0xffffff); warmBox = b.build(material)!.geometry; warmBox.userData.shared = true; }
+  return keepWarm(parent, warmBox, material, instanced);
 }
