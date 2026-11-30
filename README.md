@@ -11,7 +11,9 @@ The tickr-scene toolkit (`check`, `build`, `render`, `pull`, `upload`) is separa
 in `.tickr-scene/` in this project (git-ignored) with the Node it runs on (26.7.0, the board's).
 Install or update it with the steps the tickr workspace's `toolkit_get` gives, putting
 `<project>/.tickr-scene` wherever they say `$HOME/.tickr-scene`; never install it through
-`package.json`. The Makefile runs it on its own Node; to run it by hand:
+`package.json`. A git worktree of the project needs no toolkit of its own: the Makefile uses
+the main checkout's when the worktree has none. The Makefile runs it on its own Node; to run it
+by hand:
 
 ```bash
 export PATH="$PWD/.tickr-scene/node_modules/.bin:$PWD/.tickr-scene/node/bin:$PATH"
