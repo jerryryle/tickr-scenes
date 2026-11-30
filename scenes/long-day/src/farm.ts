@@ -1,22 +1,14 @@
 // Farm animals and machines for the country drive's farm set pieces (country.ts "cattle" and
-// "tractor"): cows of three breeds, a horse with its rider, and a farm tractor towing a hay
-// wagon. Blocky like everything else, but shaped so they read at LED size: a cow's barrel, rump,
-// brisket, neck and a head that drops to graze; legs that swing as they walk.
-// Every model faces +x with its feet (wheels) on the ground at the origin; a cow's or the
-// horse's origin is under the middle of its barrel, the tractor's under its rear axle.
+// "tractor"): a horse with its rider, and a farm tractor towing a hay wagon (the cows are cow.ts's).
+// The horse is lofted and walks as the Victorian city's horses do (horse.ts).
+// Every model faces +x with its feet (wheels) on the ground at the origin; the horse's origin is
+// under the middle of its barrel, the tractor's under its rear axle.
 // Each kind's parts are built once and shared (geometry), so a herd costs little to build.
 import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
-import { Character, restPose } from "./character.ts";
-import type { BodyPose } from "./character.ts";
-
-export type Coat = 0 | 1 | 2;   // Holstein (black and white), Hereford (red, white face), Angus (black)
-const COATS = [
-  { main: 0xf2f0ea, patch: 0x1c1c1c, face: 0xf2f0ea, belly: 0xf2f0ea, muzzle: 0xe2a8a0, leg: 0xf2f0ea, tuft: 0x1c1c1c, udder: true, horns: false },
-  { main: 0x8b3a1c, patch: 0x8b3a1c, face: 0xf2efe6, belly: 0xf2efe6, muzzle: 0xd8b0a0, leg: 0x8b3a1c, tuft: 0xf2efe6, udder: false, horns: true },
-  { main: 0x232120, patch: 0x232120, face: 0x232120, belly: 0x232120, muzzle: 0x3a3634, leg: 0x232120, tuft: 0x232120, udder: false, horns: false },
-];
-const HOOF = 0x2a2420;
+import { Character, HIP_Y, restPose } from "./character.ts";
+import { HORSE_COATS, HORSE_PARTS, horseParts, poseHorse } from "./horse.ts";
+import type { HorseLook, HorseState } from "./horse.ts";
 
 type Parts = Record<string, THREE.BufferGeometry>;
 const cache = new Map<string, Parts>();
@@ -29,134 +21,64 @@ function parts(key: string, mat: THREE.Material, build: (add: (name: string, f: 
   }
   return p;
 }
-
-// ---- cows -----------------------------------------------------------------------------------
-const COW_LEGS: [number, number][] = [[0.62, -0.24], [0.62, 0.24], [-0.62, -0.24], [-0.62, 0.24]];
-export class Cow {
-  readonly root = new THREE.Group();
-  private head = new THREE.Group();
-  private legs: THREE.Group[] = [];
-  constructor(mat: THREE.Material, coat: Coat) {
-    const C = COATS[coat];
-    const P = parts(`cow${coat}`, mat, (add) => {
-      add("body", (b) => {
-        b.box(0.05, 1.12, 0, 1.6, 0.6, 0.8, C.main);              // barrel
-        b.box(-0.72, 1.17, 0, 0.42, 0.66, 0.78, C.main);          // rump, a little higher
-        b.box(0.7, 1.15, 0, 0.36, 0.62, 0.74, C.main);            // shoulders
-        b.box(0.86, 0.9, 0, 0.2, 0.26, 0.42, C.main);             // brisket
-        b.box(0, 0.86, 0, 1.3, 0.1, 0.62, C.belly);               // underline (white on a Hereford)
-        b.boxR(0.98, 1.3, 0, 0.42, 0.42, 0.46, C.main, 0, 0, 0.45);   // neck
-        b.box(-0.95, 1.06, 0, 0.05, 0.76, 0.05, C.main);          // tail and its switch
-        b.box(-0.95, 0.66, 0, 0.09, 0.14, 0.09, C.tuft);
-        if (C.udder) b.box(-0.45, 0.79, 0, 0.32, 0.12, 0.3, 0xe8a0a0);
-        if (coat === 0) {                                         // Holstein patches, a cm proud
-          b.box(0.25, 1.22, 0.405, 0.55, 0.34, 0.02, C.patch); b.box(-0.5, 1.06, 0.405, 0.4, 0.3, 0.02, C.patch);
-          b.box(0.05, 1.08, -0.405, 0.7, 0.32, 0.02, C.patch); b.box(-0.73, 1.3, -0.395, 0.3, 0.3, 0.02, C.patch);
-          b.box(-0.15, 1.425, 0, 0.5, 0.02, 0.46, C.patch);
-        }
-      });
-      add("head", (b) => {   // from the poll (the neck's joint), nose along +x
-        b.box(0.28, -0.05, 0, 0.46, 0.36, 0.34, C.face);
-        b.box(0.565, -0.13, 0, 0.14, 0.24, 0.3, C.muzzle);
-        for (const z of [-0.24, 0.24]) b.box(0.12, 0.08, z, 0.1, 0.07, 0.16, C.main);   // ears
-        for (const z of [-0.172, 0.172]) b.box(0.36, 0.02, z, 0.05, 0.05, 0.01, 0x101010);   // eyes
-        if (C.horns) for (const z of [-0.15, 0.15]) b.box(0.14, 0.16, z, 0.05, 0.1, 0.05, 0xe8dcc0);
-        if (coat === 0) b.box(0.18, 0.135, 0, 0.26, 0.02, 0.3, C.patch);
-      });
-      // A leg in two: forearm (gaskin behind) from the body to the knee (hock), then the cannon
-      // and the hoof.
-      add("upper", (b) => b.box(0, -0.24, 0, 0.17, 0.5, 0.17, C.leg));
-      add("lower", (b) => { b.box(0, -0.2, 0, 0.13, 0.42, 0.13, C.leg); b.box(0, -0.45, 0, 0.16, 0.08, 0.16, HOOF); });
-    });
-    this.root.add(this.frame);
-    this.frame.add(new THREE.Mesh(P.body, mat));
-    this.head.position.set(1.12, 1.36, 0); this.head.add(new THREE.Mesh(P.head, mat)); this.frame.add(this.head);
-    for (const [x, z] of COW_LEGS) {
-      const up = new THREE.Group(), lo = new THREE.Group();
-      up.position.set(x, 0.97, z); up.add(new THREE.Mesh(P.upper, mat)); lo.position.y = -0.48; lo.add(new THREE.Mesh(P.lower, mat)); up.add(lo);
-      this.frame.add(up); this.legs.push(up); this.lower.push(lo);
-    }
-  }
-  private frame = new THREE.Group(); private lower: THREE.Group[] = [];
-  // phase: walking cycles; walking 0..1 (standing still..striding); graze 0..1 (head up..down to
-  // the grass). A four-beat walk (hind, fore, the other hind, the other fore, a quarter apart),
-  // each knee and hock folding as its leg swings through; the head nods twice a stride and the
-  // body sways and bobs.
-  pose(phase: number, walking: number, graze: number) {
-    walkLegs(this.legs, this.lower, phase, walking, 0.3, 0.65);
-    const t = phase * Math.PI * 2;
-    this.head.rotation.z = -0.12 - 0.95 * graze + 0.08 * Math.sin(2 * t) * walking;
-    this.head.position.y = 1.36 - 0.25 * graze;
-    this.frame.rotation.x = 0.035 * Math.sin(t) * walking;
-    this.frame.position.y = 0.025 * Math.abs(Math.sin(t)) * walking;
-  }
-}
-
-// The legs in order front left, front right, hind left, hind right: each leg's upper part swings
-// (amp, radians) and its lower part folds back as the leg comes forward (bend).
-const BEAT = [0.25, 0.75, 0, 0.5];   // (the lateral four-beat walk: LH, LF, RH, RF)
-function walkLegs(up: THREE.Group[], lo: THREE.Group[], phase: number, walking: number, amp: number, bend: number) {
-  for (let k = 0; k < 4; k++) {
-    const t = (phase + BEAT[k]) * Math.PI * 2;
-    up[k].rotation.z = Math.sin(t) * amp * walking;
-    lo[k].rotation.z = -Math.max(0, Math.cos(t)) * bend * walking * (k < 2 ? 1 : 0.75);
-  }
+// The horse: HORSE_PARTS rigid parts (horse.ts) as meshes under `root`, each placed by the
+// matrix poseHorse gives it; the parts' geometry is built once for each `key` and shared.
+const animalGeo = new Map<string, THREE.BufferGeometry[]>();
+function animalMeshes(key: string, builders: ((b: Batch) => void)[], mat: THREE.Material, root: THREE.Object3D) {
+  let g = animalGeo.get(key);
+  if (!g) { g = builders.map((f) => { const b = new Batch(); f(b); return b.build(mat)!.geometry; }); animalGeo.set(key, g); }
+  return g.map((geo) => { const m = new THREE.Mesh(geo, mat); m.matrixAutoUpdate = false; root.add(m); return m; });
 }
 
 // ---- the horse and its rider ------------------------------------------------------------------
-const HORSE_LEGS: [number, number][] = [[0.7, -0.2], [0.7, 0.2], [-0.7, -0.2], [-0.7, 0.2]];
+// The rancher's horse is the Victorian city's (horse.ts), a bay in its ridden bridle and girth,
+// with a western saddle on a red blanket. The saddle and the rancher sitting it ride on the
+// horse's body, so they bob and pitch with its gait.
 const RANCHER = { jacket: 0x8a2a22, trousers: 0x2f4a6e, boots: 0x4a3020, gloves: 0x8a6a40, skin: 0xc89070, hat: 0x5a3a20, hatPatch: 0x4a2e18, vest: 0, hardHat: false };
+const RANCH_HORSE: HorseLook = { ...HORSE_COATS[0], ridden: true };
+const SADDLE = 0x6a3a1e, SADDLE_DK = 0x4a2814, BLANKET = 0xa83a2a;
+const HORSE_X = 0.25;   // from the horse's withers back to the middle of its barrel, where its origin is
+function westernSaddle(b: Batch) {
+  b.box(-0.42, 1.585, 0, 0.78, 0.03, 0.5, BLANKET);
+  for (const z of [-1, 1]) b.boxR(-0.42, 1.44, z * 0.3, 0.72, 0.28, 0.025, BLANKET, z * 0.28, 0, 0);
+  b.box(-0.44, 1.635, 0, 0.56, 0.07, 0.38, SADDLE);   // the seat
+  b.box(-0.73, 1.7, 0, 0.08, 0.16, 0.34, SADDLE_DK);   // the cantle
+  b.box(-0.16, 1.69, 0, 0.12, 0.12, 0.3, SADDLE_DK);   // the fork, and its horn
+  b.cyl(-0.14, 1.79, 0, 0.03, 0.1, SADDLE_DK, 6); b.cyl(-0.14, 1.845, 0, 0.055, 0.025, SADDLE_DK, 8);
+  for (const z of [-1, 1]) {
+    b.boxR(-0.44, 1.48, z * 0.3, 0.5, 0.26, 0.025, SADDLE, z * 0.2, 0, 0);   // the skirt
+    b.boxR(-0.4, 1.25, z * 0.35, 0.22, 0.42, 0.025, SADDLE, z * 0.06, 0, 0);   // the fender
+    b.box(-0.4, 1.0, z * 0.37, 0.14, 0.07, 0.12, 0x8a6a40);   // the stirrup
+  }
+}
 export class Horse {
   readonly root = new THREE.Group();
-  private legs: THREE.Group[] = [];
-  private rider: Character; private pose0: BodyPose = restPose();
+  private meshes: THREE.Mesh[];
+  private seat = new THREE.Group();
+  private out = Array.from({ length: HORSE_PARTS }, () => new THREE.Matrix4());
+  private base = new THREE.Matrix4().makeTranslation(HORSE_X, 0, 0);
+  private st: HorseState = { odo: 0, v: 0, t: 0, seed: 0 };
   constructor(mat: THREE.Material) {
-    const M = 0x6e3f22, D = 0x1e1612;
-    const P = parts("horse", mat, (add) => {
-      add("body", (b) => {
-        // The barrel, rounded: narrower under the belly and stepping in over the back.
-        b.box(0, 1.22, 0, 1.7, 0.48, 0.62, M);
-        b.box(0, 0.96, 0, 1.4, 0.08, 0.48, M);
-        b.box(0, 1.5, 0, 1.66, 0.1, 0.5, M);
-        b.box(0, 1.585, 0, 1.5, 0.07, 0.34, M);
-        b.box(0.75, 1.3, 0, 0.36, 0.64, 0.58, M);                     // chest
-        b.box(-0.75, 1.32, 0, 0.4, 0.62, 0.6, M);                     // hindquarters
-        b.box(-0.75, 1.66, 0, 0.36, 0.1, 0.42, M);
-        b.boxR(1.05, 1.75, 0, 0.36, 0.86, 0.36, M, 0, 0, -0.55);       // neck, up and forward
-        b.boxR(0.96, 1.86, 0, 0.1, 0.8, 0.12, D, 0, 0, -0.55);         // mane
-        b.boxR(1.52, 2.02, 0, 0.62, 0.26, 0.27, M, 0, 0, -0.9);        // head, nose down
-        b.boxR(1.68, 1.8, 0, 0.18, 0.2, 0.25, 0x3a2418, 0, 0, -0.9);   // muzzle
-        for (const z of [-0.08, 0.08]) b.box(1.36, 2.36, z, 0.06, 0.14, 0.05, M);   // ears
-        b.boxR(-1.02, 1.2, 0, 0.12, 0.85, 0.14, D, 0, 0, 0.28);        // tail
-        // The saddle on its blanket, its flaps down the sides, the seat on top, the horn in front.
-        b.box(0.1, 1.635, 0, 0.8, 0.04, 0.4, 0xa83a2a);
-        for (const z of [-0.33, 0.33]) b.box(0.1, 1.42, z, 0.62, 0.36, 0.03, 0xa83a2a);
-        for (const z of [-0.355, 0.355]) b.box(0.08, 1.45, z, 0.46, 0.34, 0.03, 0x3a2416);
-        b.box(0.08, 1.7, 0, 0.6, 0.1, 0.38, 0x3a2416);
-        b.box(0.36, 1.8, 0, 0.08, 0.14, 0.1, 0x3a2416);
-      });
-      add("upper", (b) => b.box(0, -0.25, 0, 0.15, 0.52, 0.15, M));
-      add("lower", (b) => { b.box(0, -0.18, 0, 0.12, 0.38, 0.12, M); b.box(0, -0.4, 0, 0.125, 0.16, 0.125, D); b.box(0, -0.47, 0, 0.15, 0.06, 0.15, 0x141414); });
-    });
-    this.root.add(new THREE.Mesh(P.body, mat));
-    for (const [x, z] of HORSE_LEGS) {
-      const up = new THREE.Group(), lo = new THREE.Group();
-      up.position.set(x, 1.0, z); up.add(new THREE.Mesh(P.upper, mat)); lo.position.y = -0.5; lo.add(new THREE.Mesh(P.lower, mat)); up.add(lo);
-      this.root.add(up); this.legs.push(up); this.lower.push(lo);
-    }
-    this.rider = new Character(mat, RANCHER);
-    this.rider.root.position.set(0.02, 1.8 - 0.92, 0);    // hips on the saddle's seat
-    const p = this.pose0;
+    this.meshes = animalMeshes("ranchHorse", horseParts(RANCH_HORSE), mat, this.root);
+    this.seat.matrixAutoUpdate = false; this.root.add(this.seat);
+    let g = animalGeo.get("westernSaddle");
+    if (!g) { const b = new Batch(); westernSaddle(b); g = [b.build(mat)!.geometry]; animalGeo.set("westernSaddle", g); }
+    this.seat.add(new THREE.Mesh(g[0], mat));
+    const rider = new Character(mat, RANCHER), p = restPose();
     p.hipL = p.hipR = 0.4; p.knL = p.knR = -0.6;            // astride: thighs forward and out over the barrel, shins hanging down its sides
     p.shLP = p.shRP = 0.55; p.elL = p.elR = 0.75;           // hands forward on the reins
     p.bend = 0.05;
-    this.rider.apply(p); this.rider.setLegSpread(0.85, 0.85);
-    this.root.add(this.rider.root);
+    rider.apply(p); rider.setLegSpread(0.85, 0.85);
+    rider.root.position.set(-0.44, 1.72 - HIP_Y, 0);         // hips in the saddle's seat
+    this.seat.add(rider.root);
   }
-  private lower: THREE.Group[] = [];
-  pose(phase: number, walking: number) {
-    walkLegs(this.legs, this.lower, phase, walking, 0.3, 0.7);
-    this.rider.root.position.y = 0.88 + Math.abs(Math.sin(phase * Math.PI * 2)) * 0.03 * walking;   // a little bob in the saddle
+  // Walking at its pace (odo: how far it has come, v its speed) at time t; seed is a number of its
+  // own (horse.ts HorseState).
+  pose(odo: number, v: number, t: number, seed: number) {
+    const s = this.st; s.odo = odo; s.v = v; s.t = t; s.seed = seed;
+    poseHorse(s, this.base, this.out, 0);
+    for (let p = 0; p < HORSE_PARTS; p++) this.meshes[p].matrix.copy(this.out[p]);
+    this.seat.matrix.copy(this.out[0]);
   }
 }
 

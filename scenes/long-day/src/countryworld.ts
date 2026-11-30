@@ -29,8 +29,9 @@ import { BORE_H, BORE_HALF, COAST_N, CountryRoad, FERRY_LEN, LANE, MirrorView, P
 import type { FerryPlan } from "./country.ts";
 import { COW_GATE, herdDist, TRACTOR_B, TRACTOR_R } from "./country.ts";
 import type { CattlePlan, HerdMember } from "./country.ts";
-import { Cow, Horse, Tractor } from "./farm.ts";
-import type { Coat } from "./farm.ts";
+import { Cow, stampCow } from "./cow.ts";
+import type { Coat } from "./cow.ts";
+import { Horse, Tractor } from "./farm.ts";
 import type { BiomeId, RoadGeo, RoadPiece, RoadSign, RoadView } from "./country.ts";
 import type { RoadItems, RoadMapPiece } from "./roadmap.ts";
 import { SB, SB_STREET, storyTree } from "./city-storybook/storybook-buildings-town.ts";
@@ -708,11 +709,10 @@ export class CountryWorld {
         const sp = (herdDist(h, tau + 0.15) - herdDist(h, tau - 0.15)) / 0.3, walking = THREE.MathUtils.clamp(sp / 1.2, 0, 1);
         m.root.position.set(this.p.x, road.groundAt(ps, pn), this.p.z);
         m.root.rotation.y = this.p.h - Math.atan2(b[1] - a[1], b[0] - a[0]);
-        const phase = d / (h.rider ? 1.7 : 1.35);
         if (m instanceof Cow) {
           const look = 0.5 + 0.5 * Math.sin(u * 0.37 + i * 1.7);
-          m.pose(phase, walking, (1 - walking) * (look > 0.3 ? 1 : 0.15 + look * 2.8));
-        } else m.pose(phase, walking);
+          m.pose(d, sp, u, (1 - walking) * (look > 0.3 ? 1 : 0.15 + look * 2.8), i);
+        } else m.pose(d, sp, u, i);
       }
     }
     if (this.tractorObj && road.tractor) {
@@ -1171,7 +1171,9 @@ export class CountryWorld {
   private drawFarm(R: RoadGeo, s: Batch, a: number, n: number) { const [x, z, h] = this.L(a, n); s.dy = this.foot(a, n, 9); this.farm(s, x, z, h, this.itemRnd(Math.round(a * 10), Math.round(n * 10), 5, R.key), unmodern(R, a)); }
   private drawCows(R: RoadGeo, s: Batch, a: number, n: number) {
     const r = this.itemRnd(Math.round(a * 10), Math.round(n * 10), 6, R.key), [x, z, , gy] = this.L(a, n);
-    s.dy = gy - 0.1; for (let c = 0; c < 3; c++) this.cow(s, x + (r() - 0.5) * 12, z + (r() - 0.5) * 12, r() * 6.3);
+    // (A few of one breed, most of them grazing: cow.ts stampCow.)
+    const coat = Math.floor(r() * 3) as Coat;
+    s.dy = gy - 0.03; for (let c = 0; c < 3; c++) stampCow(s, x + (r() - 0.5) * 12, z + (r() - 0.5) * 12, r() * 6.3, coat, r() < 0.7, c);
   }
   private fleetJobs: { stalls: StallPose[]; y: number }[] = [];
   private pieceY = 0;
@@ -1333,12 +1335,6 @@ export class CountryWorld {
       else s.cyl(bx, 0.7, bz, 0.7, 1.2, 0xd6b85a, 10, Math.PI / 2, h);
     }
   }
-  private cow(s: Batch, x: number, z: number, h: number) {
-    s.box(x, 0.95, z, 1.8, 0.8, 0.7, 0xf2f2ee, h); s.box(x + Math.cos(h) * 0.3, 1.0, z - Math.sin(h) * 0.3, 0.6, 0.6, 0.72, 0x222222, h);
-    s.box(x + Math.cos(h) * 1.05, 1.2, z - Math.sin(h) * 1.05, 0.45, 0.45, 0.4, 0x222222, h);
-    for (const a of [-0.65, 0.65]) for (const n of [-0.25, 0.25]) s.box(x + Math.cos(h) * a + Math.sin(h) * n, 0.3, z - Math.sin(h) * a + Math.cos(h) * n, 0.14, 0.6, 0.14, 0xe8e8e0, h);
-  }
-
   // ---- set pieces ---------------------------------------------------------------------------
   // A piece's paving (country.ts piecePaving) within this segment (s0..s1): each band in quads
   // between its stations (cut to 8 m at most, so it follows the road's curve), its top at its
