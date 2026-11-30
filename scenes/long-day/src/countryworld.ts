@@ -32,6 +32,7 @@ import type { CattlePlan, HerdMember } from "./country.ts";
 import { Cow, stampCow } from "./cow.ts";
 import type { Coat } from "./cow.ts";
 import { Horse, Tractor } from "./farm.ts";
+import { farmstead, hayBale } from "./farmstead.ts";
 import type { BiomeId, RoadGeo, RoadPiece, RoadSign, RoadView } from "./country.ts";
 import type { RoadItems, RoadMapPiece } from "./roadmap.ts";
 import { SB, SB_STREET, storyTree } from "./city-storybook/storybook-buildings-town.ts";
@@ -1168,7 +1169,7 @@ export class CountryWorld {
     s.dy = this.foot(sa, n, 3.5); this.turbine(s, x, z, yaw, rpm * Math.PI / 30, ph, spins, this.foot(bs, bn, 1) - s.dy);
   }
   private drawPylon(R: RoadGeo, s: Batch, a: number) { if (unmodern(R, a)) return; const [x, z, h] = this.L(a, -60); s.dy = this.foot(a, -60, 2); this.pylon(s, x, z, h); }
-  private drawFarm(R: RoadGeo, s: Batch, a: number, n: number) { const [x, z, h] = this.L(a, n); s.dy = this.foot(a, n, 9); this.farm(s, x, z, h, this.itemRnd(Math.round(a * 10), Math.round(n * 10), 5, R.key), unmodern(R, a)); }
+  private drawFarm(R: RoadGeo, s: Batch, a: number, n: number) { const [x, z, h] = this.L(a, n); s.dy = this.foot(a, n, 9); farmstead(s, x, z, h, this.itemRnd(Math.round(a * 10), Math.round(n * 10), 5, R.key), unmodern(R, a)); }
   private drawCows(R: RoadGeo, s: Batch, a: number, n: number) {
     const r = this.itemRnd(Math.round(a * 10), Math.round(n * 10), 6, R.key), [x, z, , gy] = this.L(a, n);
     // (A few of one breed, most of them grazing: cow.ts stampCow.)
@@ -1320,21 +1321,6 @@ export class CountryWorld {
     s.box(x, 18, z, 0.6, 0.5, 9, 0x9aa0a6, h); s.box(x, 14, z, 0.5, 0.4, 7, 0x9aa0a6, h); s.cone(x, 20, z, 1.2, 3, 0x9aa0a6, 4);
   }
   // (`period`: near a Victorian city, no steel silo, and hayricks in place of round bales.)
-  private farm(s: Batch, x: number, z: number, h: number, rnd: Rand, period = false) {
-    const c = Math.cos(h), sn = Math.sin(h);
-    const at = (a: number, n: number): [number, number] => [x + c * a + sn * n, z - sn * a + c * n];
-    let [bx, bz] = at(0, 0);
-    s.box(bx, 3, bz, 12, 6, 9, 0xa83a2a, h); s.prism(bx, 7.2, bz, 12.4, 2.6, 9.6, 0x4a4f57, h);
-    s.box(bx + Math.sin(h) * 4.55, 2, bz + Math.cos(h) * 4.55, 3.4, 4, 0.1, 0xf2ede0, h);
-    [bx, bz] = at(9, 2);
-    if (!period) { s.cyl(bx, 6, bz, 2.4, 12, 0xb8bcc0, 10); s.cone(bx, 12.8, bz, 2.5, 1.8, 0x8a9096, 10); }
-    if (rnd() < 0.7) { [bx, bz] = at(-14, -4); s.box(bx, 2.2, bz, 8, 4.4, 6, 0xf2ede0, h); s.prism(bx, 5.4, bz, 8.4, 2, 6.6, 0x5b6470, h); }
-    for (let k = 0; k < 4; k++) {
-      [bx, bz] = at(-4 + k * 3.2, 10 + rnd() * 6);
-      if (period) { if (k % 2 === 0) { s.cyl(bx, 1.0, bz, 1.5, 2.0, 0xc8a850, 8); s.cone(bx, 2.8, bz, 1.8, 1.8, 0xb89a48, 8); } }
-      else s.cyl(bx, 0.7, bz, 0.7, 1.2, 0xd6b85a, 10, Math.PI / 2, h);
-    }
-  }
   // ---- set pieces ---------------------------------------------------------------------------
   // A piece's paving (country.ts piecePaving) within this segment (s0..s1): each band in quads
   // between its stations (cut to 8 m at most, so it follows the road's curve), its top at its
@@ -1560,7 +1546,7 @@ export class CountryWorld {
         // Trodden ground through both gates, a trough in the corral, round bales in the pasture.
         for (const n of [A * (COW_GATE + 6), B * (COW_GATE + 6)]) this.rbox(g, X, n, -0.04, 6, 0.1, 12, 0x7a6a4a);
         this.rbox(s, X + 12, B * 32, 0.35, 3.2, 0.7, 0.8, 0x9aa0a6); this.rbox(s, X + 12, B * 32, 0.66, 3.0, 0.06, 0.6, 0x3a6a9a);
-        for (const [da, dn] of [[-30, 50], [26, 44], [-18, 57]]) { const [bx, bz] = this.L(X + da, A * dn); s.cyl(bx, 0.75, bz, 0.75, 1.3, 0xc8b060, 10, Math.PI / 2); }
+        [[-30, 50], [26, 44], [-18, 57]].forEach(([da, dn], k) => { const [bx, bz, bh] = this.L(X + da, A * dn); hayBale(s, bx, bz, bh + Math.PI / 2, k, 0.75, 1.3); });
         // The barn behind the corral: red, white trim, a grey roof, its doors to the road.
         const [bx, bz, bh] = this.L(X, B * 62);
         this.rbox(s, X, B * 62, 3.6, 16, 7.2, 10, 0xa8322a);
