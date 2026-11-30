@@ -37,7 +37,10 @@ include $(ROOT)/scripts/deps.mk
 .DEFAULT_GOAL := all
 
 # The tickr-scene toolkit, installed in the project (git-ignored); it runs on the Node it ships.
-TICKR_HOME ?= $(ROOT)/.tickr-scene
+# A git worktree that has none of its own uses the main checkout's, which sits beside the .git
+# directory every worktree shares.
+TICKR_HOME ?= $(firstword $(wildcard $(ROOT)/.tickr-scene) \
+  $(dir $(shell git -C $(ROOT) rev-parse --path-format=absolute --git-common-dir 2>/dev/null)).tickr-scene)
 TICKR_BIN   = $(TICKR_HOME)/node_modules/.bin/tickr-scene
 TICKR       = PATH="$(TICKR_HOME)/node/bin:$$PATH" $(TICKR_BIN)
 FLATTEN     = node $(ROOT)/scripts/flatten.ts
