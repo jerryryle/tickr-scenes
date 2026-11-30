@@ -478,14 +478,56 @@ export function buildTownSquare(g: Batch, s: Batch, B: Rect, rnd: Rand) {
 }
 
 // A water tower with the town's name, in a back garden or yard (Main Street).
+// A steel member from A to B, `w` square (a leg, a girder, a brace or a ladder's rail).
+function wtRod(s: Batch, A: [number, number, number], B: [number, number, number], w: number, color: number) {
+  const dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2], len = Math.hypot(dx, dy, dz) || 1e-3;
+  s.boxR((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2, len, w, w, color, 0, Math.atan2(-dz, dx), Math.asin(Math.max(-1, Math.min(1, dy / len))));
+}
+// The tank's profile, turned (radius, height as fractions of WT_R and the tank's height): its
+// rounded bottom, its wall, its conical roof.
+const WT_TANK = [[0, 0], [0.45, 0.02], [0.8, 0.08], [0.97, 0.17], [1, 0.25], [1, 0.75], [0.97, 0.78], [0.5, 0.92], [0.08, 1]] as const;
+const WT_R = 4, WT_STEEL = 0x6a7a84;
+// The tank stands on four legs splayed wide at the ground, leaning in to its balcony, tied by
+// girders at two heights with X-braces between them, a riser pipe up the middle; a ladder climbs
+// one leg to the balcony round the tank and another its roof. The town's name is painted on the
+// tank's wall, all round.
 export function waterTower(s: Batch, x: number, z: number, slotUV: ReturnType<SignAtlas["uv"]> | null) {
-  const legs = 15, R = 4, tank = 0xa8c4d8;
-  for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) s.boxR(x + dx * 2.6, CURB_H + legs / 2, z + dz * 2.6, 0.3, legs + 0.4, 0.3, 0x6a7a84, dz * 0.1, 0, -dx * 0.1);
-  for (const y of [5, 10]) { s.span(x - 2.9, CURB_H + y, z - 2.9, x + 2.9, CURB_H + y + 0.15, z - 2.75, 0x6a7a84); s.span(x - 2.9, CURB_H + y, z + 2.75, x + 2.9, CURB_H + y + 0.15, z + 2.9, 0x6a7a84); }
-  s.cyl(x, CURB_H + legs + 3, z, R, 6, tank, 16);
-  s.cone(x, CURB_H + legs + 7, z, R + 0.2, 2.4, shade(tank, 0.85), 16);
-  s.cyl(x, CURB_H + legs, z, R - 0.6, 0.4, shade(tank, 0.8), 16);
-  if (slotUV) for (const [nx, nz] of SIDE_N) DC.quads.push({ x: x + nx * (R + 0.04), y: CURB_H + legs + 3, z: z + nz * (R + 0.04), w: 6.4, h: 0.8, rotY: faceYaw(nx, nz), ...slotUV });
+  const legs = 15, y0 = CURB_H, tank = 0xa8c4d8, top = 3.0, foot = 4.6, H = 9.2, tb = y0 + legs - 1.6;
+  const at = (dx: number, dz: number, y: number, r: number): [number, number, number] => [x + dx * r, y, z + dz * r];
+  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  // (Where a leg is at height y: from its foot, out wide, up to under the tank's wall.)
+  const legAt = (k: number, y: number) => { const f = (y - y0) / legs, r = foot + (top - foot) * f; return at(corners[k][0], corners[k][1], y, r); };
+  for (let k = 0; k < 4; k++) {
+    wtRod(s, legAt(k, y0), legAt(k, y0 + legs), 0.34, WT_STEEL);
+    s.box(...legAt(k, y0 + 0.2), 0.8, 0.4, 0.8, 0x8a8478);   // its footing
+  }
+  // Girders round the legs at two heights, and X-braces in each panel between them and the ground.
+  const ties = [y0 + 0.6, y0 + 6, y0 + 11];
+  for (let k = 0; k < 4; k++) {
+    const k1 = (k + 1) % 4;
+    for (const y of ties.slice(1)) wtRod(s, legAt(k, y), legAt(k1, y), 0.18, WT_STEEL);
+    for (let j = 0; j + 1 < ties.length; j++) {
+      wtRod(s, legAt(k, ties[j]), legAt(k1, ties[j + 1]), 0.06, 0x56646c);
+      wtRod(s, legAt(k1, ties[j]), legAt(k, ties[j + 1]), 0.06, 0x56646c);
+    }
+  }
+  s.cyl(x, y0 + (tb - y0) / 2 + 0.3, z, 0.45, tb - y0 + 0.6, 0x7e8c94, 10);   // the riser
+  // The tank, its band, the balcony round it on brackets, the balcony's railing on posts.
+  s.lathe("wtTank", WT_TANK, x, tb, z, WT_R, H, tank, 20);
+  s.tubeSeg(x, tb + H * 0.62, z, WT_R + 0.02, 0.35, shade(tank, 0.82), 20);
+  const by = y0 + legs;
+  s.cyl(x, by, z, WT_R + 0.75, 0.12, 0x56646c, 20);
+  s.tubeSeg(x, by + 1.05, z, WT_R + 0.72, 0.06, WT_STEEL, 20); s.tubeSeg(x, by + 0.55, z, WT_R + 0.72, 0.04, WT_STEEL, 20);
+  for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; s.box(x + Math.cos(a) * (WT_R + 0.72), by + 0.55, z + Math.sin(a) * (WT_R + 0.72), 0.06, 1.0, 0.06, WT_STEEL); }
+  // The roof's vent and its light, and the ladders: up the leg at (1, 1) to the balcony, and up
+  // the roof from the balcony.
+  s.cyl(x, tb + H + 0.15, z, 0.35, 0.3, shade(tank, 0.75), 8); s.ico(x, tb + H + 0.45, z, 0.12, 0xd02a1a);
+  const L0 = legAt(2, y0 + 0.4), L1 = legAt(2, by), side: [number, number] = [0.32, -0.32];
+  for (const o of side) wtRod(s, [L0[0] + o, L0[1], L0[2] - o], [L1[0] + o, L1[1], L1[2] - o], 0.05, 0x56646c);
+  for (let i = 0; i <= 28; i++) { const f = i / 28, P = [L0[0] + (L1[0] - L0[0]) * f, L0[1] + (L1[1] - L0[1]) * f, L0[2] + (L1[2] - L0[2]) * f]; wtRod(s, [P[0] + side[0], P[1], P[2] - side[0]], [P[0] + side[1], P[1], P[2] - side[1]], 0.035, 0x56646c); }
+  const rf = (f: number): [number, number, number] => { const p = Math.min(1, Math.max(0, (f - 0.75) / 0.25)), r = WT_R * (0.97 - 0.89 * p) + 0.05; return [x + r * 0.707, tb + H * f, z + r * 0.707]; };
+  for (const o of [-0.25, 0.25]) wtRod(s, [rf(0.77)[0] + o, rf(0.77)[1], rf(0.77)[2] - o], [rf(0.98)[0] + o, rf(0.98)[1], rf(0.98)[2] - o], 0.04, 0x56646c);
+  if (slotUV) for (const [nx, nz] of SIDE_N) DC.quads.push({ x: x + nx * (WT_R + 0.04), y: tb + H * 0.45, z: z + nz * (WT_R + 0.04), w: 6.4, h: 0.8, rotY: faceYaw(nx, nz), ...slotUV });
 }
 
 // ---- plaza statues ------------------------------------------------------------------------------------
