@@ -358,10 +358,11 @@ function vmKerb(root: THREE.Object3D, mat: THREE.Material) {
   vmAdd(root, b, mat);
 }
 const vmCarriageClip: Subject = {
-  about: "a truck as a carriage trotting past, slowing to a walk, pulling up and standing (12 s): model=, view=side|front, morph=1 growing from none of it to all over its first 12 s; its own camera follows",
+  about: "a truck as a carriage trotting past, slowing to a walk, pulling up and standing (12 s): model=, view=side|front|key (close on a cartoon's roof), toon=1 a storybook cartoon in place of the carriage, morph=1 growing from none of it to all over its first 12 s; its own camera follows",
   make(ctx, p) {
-    const kit = vmKit(), root = new THREE.Group(), t = new Truck(kit, vmKind(p.model, VM_TRUCKS, "truck model")), morph = p.morph === "1";
-    t.carriage = 1; root.add(t.root); vmKerb(root, ctx.mats.solid);
+    const kit = vmKit(), root = new THREE.Group(), t = new Truck(kit, vmKind(p.model, VM_TRUCKS, "truck model")), morph = p.morph === "1", toon = p.toon === "1";
+    if (toon) t.toon = 1; else t.carriage = 1;
+    root.add(t.root); vmKerb(root, ctx.mats.solid);
     let cs = 0, ct = 0;
     return {
       root, focus: new THREE.Vector3(), size: 10, ground: false,
@@ -372,13 +373,14 @@ const vmCarriageClip: Subject = {
         for (; ct < time; ct += 0.01) cs += vmClipV(ct) * 0.01;
         const v = vmClipV(time), s0 = -30;
         t.speed = v; t.accel = (vmClipV(time + 0.05) - v) / 0.05;
-        if (morph) t.carriage = THREE.MathUtils.clamp((time - 0.5) / 12, 0, 1);
+        if (morph) { const k = THREE.MathUtils.clamp((time - 0.5) / 12, 0, 1); if (toon) t.toon = k; else t.carriage = k; }
         t.follow(s0 + cs, 0, 0, 0, s0 + cs - t.root.position.x);
         t.update(1 / 10, time);
       },
       camera(cam, s) {
         const hx = t.root.position.x + 8.4;
         if (s.params.view === "front") { cam.fov = 34; cam.position.set(hx + 8, 2.4, -6); cam.lookAt(hx, 1.2, 0); }
+        else if (s.params.view === "key") { cam.fov = 12; cam.position.set(hx - 10, 5.2, -6); cam.lookAt(hx - 10, 4.3, 0); }
         else { cam.fov = 26; cam.position.set(hx, 1.3, -6.5); cam.lookAt(hx, 1.0, 0); }
         cam.up.set(0, 1, 0);
         return true;
