@@ -40,7 +40,7 @@
 
 include ../../scripts/scene.mk
 
-.PHONY: stage replay citymap draft draftworld draftroads relot clearstops tractorturns vicjunctions maps
+.PHONY: view stage replay citymap draft draftworld draftroads relot clearstops tractorturns vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -137,6 +137,23 @@ clip = $(call frames-in-order,$(1)) | ffmpeg -loglevel error -y -f image2pipe -f
 STAGE ?= box26 boxes drop
 VIEW  ?= quarter
 FROM  ?= 0
+# Long Day's viewer (tools/view.ts): any of its things built by name and filmed, the shots listed
+# in VIEW (tools/view/spec.ts), each a still labelled in build/view/view.png, or with VIDEO=1 a
+# clip at 10 frames a second labelled shot by shot, build/view/view.mp4. SEASON ("winter/snow")
+# sets every city's season and weather (debug.ts DEBUG_CLIMATE). VIEW_OUT puts it in a folder of
+# its own, for renders side by side.
+VIDEO ?= 0
+VIEW_OUT ?= build/view
+view: | prebuild $(DEPS)
+	@test -n "$(VIEW)" || { echo "usage: make view VIEW='<shots>' [SEASON=winter/snow] [VIDEO=1] (tools/view/spec.ts)" >&2; exit 2; }
+	@$(need-toolkit)
+	@rm -rf $(VIEW_OUT) && mkdir -p $(VIEW_OUT)/plan
+	@$(call node-program,tools/viewplan.ts,$(VIEW_OUT)/plan)
+	@secs=$$(node $(VIEW_OUT)/plan/viewplan.mjs secs '$(VIEW)' $(VIDEO)) && \
+	 $(call scene-dir,tools/view.ts,$(VIEW_OUT)/scene,--define 'VIEW_SPEC=$(VIEW)' --define VIEW_VIDEO=$(VIDEO) $(if $(SEASON),--define 'DEBUG_CLIMATE=$(SEASON)') $(DEFINES)) && \
+	 $(TICKR) render $(VIEW_OUT)/scene --steps "timeout none; render $$secs png $(if $(filter 1,$(VIDEO)),0.1,1) to frames/" --out view | grep -E '^step: render|rror' || true
+	@node $(VIEW_OUT)/plan/viewplan.mjs finish '$(VIEW)' $(VIDEO) $(VIEW_OUT)/scene/dist/view/frames $(VIEW_OUT)
+
 SPEED ?= 1
 stage: | prebuild $(DEPS)
 	@$(need-toolkit)

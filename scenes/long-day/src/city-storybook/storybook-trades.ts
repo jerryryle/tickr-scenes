@@ -4,7 +4,7 @@
 // striped letterbox on a curl of post beside its door instead.
 // Everything is drawn in the door's frame: x along the wall, y up, the street at -z, the door's
 // foot at (x, z) on the wall. The chunk draws an emblem over every door (city.ts
-// makeCityChunkBuilder); tools/storyfacilities.ts shows them all close up. Each hangs a lantern under
+// makeCityChunkBuilder); the viewer's storyfacilities preset shows them all close up. Each hangs a lantern under
 // its shelf, lit after dark, whose light falls on the emblem, the door and the step.
 // The emblems that move (the cogs, the pinwheel, the key and the cuckoo) leave their moving parts to
 // TradeSpinners: the chunk records where each is (registerTradeSpins), and one instanced mesh for each

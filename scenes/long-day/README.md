@@ -31,13 +31,37 @@ make draftroads   # a map for every road that has none (ARGS="r12" drafts r12 ag
 ```
 
 Every road has a roadside attraction of its own (`src/attractions.ts`) with a painted sign for it
-(`src/attsigns.ts`), as docs/long-day-cities.md, "Road maps", describes. `tools/attractions.ts` is
-a test scene that shows each road's attraction in turn. With `DEFINE="TOOL_CAM=2"` it frames the
-attraction's sign as a driver reads it, and with `TOOL_CAM=3` it shows the sign's painting alone:
+(`src/attsigns.ts`), as docs/long-day-cities.md, "Road maps", describes. The viewer (below) shows
+each road's attraction from its car park, as a driver comes up to it, its sign as a driver reads it,
+and its sign's painting alone:
 
 ```bash
-make tool TOOL=attractions SECS=89   # one road a second, from its car park
+make view VIEW=attractions   # also attractions-approach, attraction-signs, attraction-paintings
 ```
+
+### The viewer
+
+`make view` builds any of the scene's things by name and films it (`tools/view.ts`), in place of a
+test scene for each. VIEW lists the shots, separated by `;`: a subject's name, its parameters as
+`key=value` words, and after a `|` the shot's label. A model subject stands on its own on a field,
+the camera round it at `az` degrees from its front, `d` away and `h` up, looking at the point `lx`,
+`ly`, `lz` from its middle; `cam=` picks one of the subject's own named views instead, and given
+no camera it is shown from four sides. The `drive` subject is a place on a country
+drive with everything the drive builds round it. A preset's name stands for a list of shots, and
+the parameters written after it apply to each. `tools/view/spec.ts` defines the grammar, and each
+area's module in `tools/view/` lists its subjects and its presets' file beside it. `night=1` lights
+the lamps, `SEASON` sets every city's season and weather, and `VIDEO=1` renders a clip, each shot
+running `secs` seconds:
+
+```bash
+make view VIEW='pylon; billboard over=1 night=1; drive drive=A piece=bridge az=-128 d=14 | the abutment'
+make view VIEW=roadside   # every roadside thing on a country drive; drive-<x> presets look closer
+make view VIEW='drive-rocksponds' SEASON=winter/snow
+make view VIEW='turbine az=-63 d=67 h=-37 ly=-8 secs=4' VIDEO=1
+```
+
+It writes `build/view/view.png`, each shot's still labelled under it, or `build/view/view.mp4`. A
+subject name it does not know stops it with the list of those it does.
  Each city of a journey is a visit:
 its city, its way in, and seeds for its jobs, its dressing (traffic, pedestrians, parked cars and
 boats), its vignettes and its drive out. A test may build any visit (`Journey`'s `visits`
@@ -150,8 +174,7 @@ cycle, which is fine for code inside functions but not for top-level initializer
 `src/cars.ts` holds the car models (sedan, hatchback, wagon, SUV, pickup, van) that every car
 in the scene uses: traffic, oncoming and freeway cars (`CarFleet`), and parked cars baked into
 static geometry (`parkedCar`). Draw new cars with these rather than building them in place.
-`tools/showroom.ts` is a test scene that lines them up (and a parking garage) for a close look:
-`make tool TOOL=showroom SECS=28` renders it to `build/tool/showroom/showroom.png`.
+The viewer lines them up (and a parking garage) for a close look: `make view VIEW=showroom`.
 
 `src/traffic.ts` drives the cars, and the truck takes part as one more road user. Each vehicle
 books its way through a junction before it crosses the line: its path through as a footprint,
@@ -248,7 +271,7 @@ plum and gold. A gold wind-up key grows on the roof and turns as the truck goes,
 pitches through a spring, squats and dives with an overshoot, and squashes as it pulls away. The
 box's back, doors and floor and the wheels' places stay where they are, so docking and loading work
 the same. Parked fleets are baked the same way (`src/fleet.ts`), and
-`make tool TOOL=toons SECS=10` shows each model at none, half and all of it.
+`make view VIEW=toons` shows each model at none, half and all of it.
 
 Its people dress for it (`storyPerson` in `src/figure.ts`): accent-coloured clothes, striped
 stockings, smocks and bell skirts, long upturned shoes, round and lanky figures, and a hat or hairdo
@@ -259,7 +282,7 @@ storybook dress there in the Ryder colours, the driver a tailed navy coat and a 
 the mate a striped jumper and a tasselled cap (`STORY_DRIVER`, `STORY_MATE` in
 `src/character.ts`), and walk with a bigger bounce. The goods they carry settle a beat after their
 steps, and the lollipops, balloons, gumdrops and cloud cushions move in their hands (`src/loads.ts`).
-`make tool TOOL=storypeople SECS=18` shows the people and the crew, and
+`make view VIEW=storypeople` shows the people and the crew, and
 `make stage STAGE="box16 lollipops drop story"` a storybook stop. Four vignettes are found only
 there: a knitter, a fluff-bird on a crook lamp, a pet on long legs and someone balancing a stack of
 hats. The vignettes that need a modern street's trades or kit are kept out (`STORY_OUT` in
@@ -268,7 +291,7 @@ contraptions are a hamster wheel, a walking strider, a caterpillar bus, a pogo h
 tower, a balloon, a spinning teacup and a snail (`src/storyvehicles.ts`). Each is posed from how
 far it has come, so scrubbing replays them. The legged ones keep their feet planted on the road
 while the body goes over them (the strider's legs reach by two-bone IK), and each rig carries a lamp
-that lights after dark as a car's headlamp does. `make tool TOOL=storyrides SECS=16`
+that lights after dark as a car's headlamp does. `make view VIEW=storyrides`
 shows them, and `DEBUG_VIEW=traffic` follows them in the scene.
 
 One block is the knitting works (`CityPlan.worksBlock`). It is a shallow van dock under a
@@ -289,7 +312,7 @@ pod houses, and a storybook city draws them by district where every other city d
 bracket out from the wall with a lantern under it, and a home has a striped letterbox beside its
 door (`src/city-storybook/storybook-trades.ts`). The emblems that move (the gadgetry's cogs, the
 pinwheel, the wind-up key and the cuckoo) are drawn by `TradeSpinners`, one instanced mesh for each
-kind of moving part across the loaded chunks. `make tool TOOL=storyfacilities SECS=42`
+kind of moving part across the loaded chunks. `make view VIEW=storyfacilities`
 shows every trade's frontage close up, each drawn by the function the town uses for its district. docs/long-day-cities.md, "The storybook city's trades", says
 how they were laid on the four towns.
 
@@ -300,7 +323,7 @@ with a load of one or the other (`freightFor` in `src/journey.ts`). The city bef
 sugar, wool or empty jars (`STORY_FREIGHT_IN`), picked up from facilities every other city has.
 `pickCargo` draws the storybook's goods only when its caller asks for them, and only a storybook
 city's job picks ask. `test/storycargo.ts` plays journeys through one and checks every pickup and
-drop, and `make tool TOOL=wonders SECS=27` shows the models.
+drop, and `make view VIEW=wonders` shows the models.
 
 `test/storybook.ts` checks the frequency and the works; to look at it:
 
@@ -357,7 +380,7 @@ lift, and the city after it gets the brewery's barrels. To look at it:
 
 ```bash
 make debug DEFINE="DEBUG_VISIT=city=victorian-ravensgate DEBUG_VIEW=street"
-make tool TOOL=vicbuildings SECS=40   # also vicstreets, vicrides, vicpeople, vicwonders, carriages
+make view VIEW=vicbuildings   # also vicstreets, vicrides, vicpeople, vicwonders, carriages
 ```
 
 `src/vignettes.ts` holds the street vignettes (a dog at a "no dogs" sign, a dog walker towed by a

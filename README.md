@@ -49,7 +49,7 @@ cd scenes/long-day
 make render                                   # build, then render with tickr-scene
 make debug DEFINE="DEBUG_STYLE=metro DEBUG_HOUR=18"   # -> build/debug/
 make run TEST=journey ARGS=30                 # one test, with arguments and its output
-make tool TOOL=showroom SECS=17               # render a test scene from tools/
+make tool TOOL=whimsy SECS=14                 # render a test scene from tools/
 make stage                                    # Long Day's own targets: see its Makefile
 ```
 

@@ -1,0 +1,420 @@
+// The viewer's model subjects (tools/view.ts): the cars, the parking garage, the boats and the
+// ferry; the farm animals and the tractor; the trucks with their storybook cartoon and Victorian
+// carriage morphs and their horn. Each stands on the stage at the origin, its front to +x.
+//
+// Many of them have named views of their own (cam=...), the views the old test scene for each
+// thing used (subject.ts View). A subject that moves (an animal walking, a horse in a gait, a truck honking) moves on
+// the spot through a video, and a still shows the moment t= of that motion.
+import * as THREE from "three@0.187.0";
+import { Batch } from "../../src/geom.ts";
+import { applyPaintTint, CAR_KINDS, CAR_PAINTS, CarFleet, parkedCar } from "../../src/cars.ts";
+import { buildGarage } from "../../src/garage.ts";
+import { boatAt, boatExtent, boatSize } from "../../src/boats.ts";
+import type { BoatKind } from "../../src/boats.ts";
+import { CARGO_MODELS } from "../../src/cargomodels.ts";
+import { ferryModel } from "../../src/countryworld.ts";
+import { WATER_DROP } from "../../src/country.ts";
+import { mulberry32 } from "../../src/rng.ts";
+import { Cow, stampCow } from "../../src/cow.ts";
+import type { Coat } from "../../src/cow.ts";
+import { Horse, Tractor } from "../../src/farm.ts";
+import { HORSE_COATS, HORSE_PARTS, horseParts, poseHorse } from "../../src/horse.ts";
+import { fruitStand, orchardTree } from "../../src/fruitstand.ts";
+import { SPECS, Truck, TruckKit } from "../../src/truck.ts";
+import type { TruckModel } from "../../src/truck.ts";
+import { FleetBaker } from "../../src/fleet.ts";
+import { num } from "./subject.ts";
+import type { Subject, View } from "./subject.ts";
+
+const VM_WATER = 0x2f6f9a, VM_ASPHALT = 0x6a6d72;
+const VM_BOAT_PAINT: Record<BoatKind, number> = { cruiser: 0x1f3f6a, narrowboat: 0x2f5a3a, sailboat: 0x8a2a22, rowboat: 0x2a6fa8, canoe: 0xd35400, kayak: 0x27ae60, jetski: 0xf2c200 };
+// The horse's gaits (horse.ts), by their speeds in m/s.
+const VM_GAITS: Record<string, number> = { stand: 0, walk: 1.5, trot: 3.5, troton: 8, gallop: 18 };
+const VM_TRUCKS: TruckModel[] = ["box16", "box26", "reefer", "flatbed", "tractor"];
+
+// A named view (subject.ts View): the camera's eye, the point it looks at, and its field of view.
+const vmView = (x: number, y: number, z: number, ax: number, ay: number, az: number, fov: number): View => ({ eye: [x, y, z], at: [ax, ay, az], fov });
+// The middle and radius of what `root` holds.
+function vmBounds(root: THREE.Object3D): { focus: THREE.Vector3; size: number } {
+  root.updateMatrixWorld(true);
+  const s = new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere());
+  return { focus: s.center, size: s.radius };
+}
+// A batch built with the stage's material and put under `root`.
+function vmAdd(root: THREE.Object3D, b: Batch, mat: THREE.Material) {
+  const m = b.build(mat); if (m) root.add(m);
+}
+// A paint: a colour written as a number (0xb22222), or an index into CAR_PAINTS.
+function vmPaint(p: Record<string, string>, def: number) {
+  const v = p.paint;
+  if (v === undefined) return def;
+  const n = Number(v);
+  return n < CAR_PAINTS.length ? CAR_PAINTS[n] : n;
+}
+function vmKind<T extends string>(v: string | undefined, kinds: readonly T[], what: string): T {
+  const k = (v === undefined ? kinds[0] : /^\d+$/.test(v) ? kinds[Number(v)] : v) as T;
+  if (!kinds.includes(k)) throw new Error(`view: no ${what} "${v}"; they are: ${kinds.join(", ")}`);
+  return k;
+}
+
+// ---- the cars, the garage, the boats and the ferry ---------------------------------------------
+// The cars as traffic draws them: instanced and tinted (cars.ts CarFleet, applyPaintTint), with a
+// material of their own, since the tint replaces the stage material's shader.
+let vmTinted: THREE.Material | null = null;
+function vmTint() {
+  if (!vmTinted) { vmTinted = new THREE.MeshLambertMaterial({ vertexColors: true }); applyPaintTint(vmTinted); }
+  return vmTinted;
+}
+const VM_CAR_FRONT: View = vmView(4.6, 2.4, 5.4, 0, 0.75, 0, 38), VM_CAR_REAR: View = vmView(-4.6, 2.4, 5.4, 0, 0.75, 0, 38);
+const VM_LOT_GAP = 6.5;
+// The lot's paints, front row in turn (the row behind takes the one three on).
+const VM_LOT_PAINTS = [0xb22222, 0x1f4fa0, 0xe8e8e8, 0x222428, 0xd4a017, 0x2e7d4f];
+
+const vmCar: Subject = {
+  about: "a car (cars.ts): kind= (CAR_KINDS' name or index), paint= (a colour, or CAR_PAINTS' index), parked=1 baked as a parked car; cam=front|rear",
+  make(ctx, p) {
+    const root = new THREE.Group(), kind = vmKind(p.kind, CAR_KINDS, "car kind"), paint = vmPaint(p, CAR_PAINTS[0]), b = new Batch();
+    // (Its bounds are the parked car's: three's bounds of an instanced mesh are its geometry's alone.)
+    parkedCar(b, kind, 0, 0, 0, 0, paint);
+    const probe = new THREE.Group(); vmAdd(probe, b, ctx.mats.solid);
+    if (p.parked === "1") root.add(probe);
+    else { const f = new CarFleet(root, vmTint(), 1, [kind]); f.begin(); f.add(kind, new THREE.Matrix4(), paint); f.end(); }
+    return { root, ...vmBounds(probe), views: { front: VM_CAR_FRONT, rear: VM_CAR_REAR } };
+  },
+};
+// Every kind in a row on a lot: the front row instanced and tinted, a parked copy of each behind
+// it, facing the other way.
+const vmCarLot: Subject = {
+  about: "every car kind on a lot, instanced in front and parked behind; cam=wide, or front<i>|rear<i> on the i'th car",
+  make(ctx) {
+    const root = new THREE.Group(), n = CAR_KINDS.length, x0 = -(n - 1) * VM_LOT_GAP / 2, lot = new Batch();
+    const fleet = new CarFleet(root, vmTint(), 1);
+    fleet.begin();
+    CAR_KINDS.forEach((k, i) => {
+      const x = x0 + i * VM_LOT_GAP;
+      fleet.add(k, new THREE.Matrix4().makeTranslation(x, 0, 0), VM_LOT_PAINTS[i % VM_LOT_PAINTS.length]);
+      parkedCar(lot, k, x, 0, -6, Math.PI, VM_LOT_PAINTS[(i + 3) % VM_LOT_PAINTS.length]);
+    });
+    fleet.end();
+    lot.box(0, -0.05, 0, 80, 0.1, 40, 0x55585c);
+    vmAdd(root, lot, ctx.mats.solid);
+    const views: Record<string, View> = { wide: vmView(0, 14, 26, 0, 0, -3, 34) };
+    CAR_KINDS.forEach((_k, i) => {
+      const x = x0 + i * VM_LOT_GAP;
+      views[`front${i}`] = vmView(x + 4.6, 2.4, 5.4, x, 0.75, 0, 38); views[`rear${i}`] = vmView(x - 4.6, 2.4, 5.4, x, 0.75, 0, 38);
+    });
+    return { root, focus: new THREE.Vector3(0, 1, -3), size: 20, views };
+  },
+};
+const vmGarage: Subject = {
+  about: "a parking garage (garage.ts): seed=, cars=0 empty; cam=1..4 the views the showroom preset uses",
+  make(ctx, p) {
+    const root = new THREE.Group(), g = new Batch(), s = new Batch(), seed = num(p, "seed", 7);
+    buildGarage(g, s, 0, mulberry32(seed), seed, p.cars !== "0");
+    vmAdd(root, g, ctx.mats.solid); vmAdd(root, s, ctx.mats.solid);
+    const B = vmBounds(root), c = B.focus;
+    // ([dx, height, dz from its middle, the height looked at, fov])
+    const v = (dx: number, y: number, dz: number, ly: number, fov: number) => vmView(c.x + dx, y, c.z + dz, c.x, ly, c.z, fov);
+    return { root, ...B, views: { 1: v(40, 30, 40, 0, 40), 2: v(-40, 30, 40, 0, 40), 3: v(22, 9, 4, 4.8, 44), 4: v(26, 2.0, -8, 1.2, 44) } };
+  },
+};
+const vmBoat: Subject = {
+  about: "a boat (boats.ts) afloat on a pond: kind= (cruiser narrowboat sailboat rowboat canoe kayak jetski), paint=, upturned=1 ashore; cam=1 the view the showroom preset uses",
+  make(ctx, p) {
+    const root = new THREE.Group(), kind = vmKind(p.kind, Object.keys(VM_BOAT_PAINT) as BoatKind[], "boat kind"), b = new Batch(), up = p.upturned === "1";
+    const paint = p.paint === undefined ? VM_BOAT_PAINT[kind] : Number(p.paint);
+    boatAt(b, kind, 0, up ? -boatExtent(kind, { upturned: true }).lo : 0, 0, 0, paint, { upturned: up });
+    vmAdd(root, b, ctx.mats.solid);
+    const B = vmBounds(root), L = boatSize(kind).len;
+    if (!up) { b.box(0, -0.05, 0, 60, 0.1, 40, VM_WATER); vmAdd(root, b, ctx.mats.solid); }
+    return { root, ...B, views: { 1: vmView(L * 0.55, L * 0.32 + 1.2, L * 0.75 + 2, 0, kind === "sailboat" ? 2.6 : 0.6, 0, 40) } };
+  },
+};
+// The cargo boats (cargomodels.ts) and an upturned rowboat on a bank, the water before it.
+const vmCargoBoats: Subject = {
+  about: "the cargo boats (cargomodels.ts: a sailboat, canoes two ways, a jet ski) and an upturned rowboat ashore; cam=1 the view the showroom preset uses",
+  make(ctx) {
+    const root = new THREE.Group(), b = new Batch();
+    let x = 0;
+    for (const [id, v] of [["sailboat", 0], ["canoes", 0], ["canoes", 2], ["jetSki", 0]] as [string, number][]) { CARGO_MODELS[id].build(b, x, 0.15, 0, v); x += 7; }
+    boatAt(b, "rowboat", x, 0.15 - boatExtent("rowboat", { upturned: true }).lo, 0, 0, 0x2d5f9a, { upturned: true });
+    vmAdd(root, b, ctx.mats.solid);
+    const B = vmBounds(root);
+    b.box(14, -0.05, 0, 80, 0.4, 12, 0x8f8a7e); b.box(14, -0.05, 26, 80, 0.1, 40, VM_WATER);
+    vmAdd(root, b, ctx.mats.solid);
+    return { root, ...B, views: { 1: vmView(16, 4.5, 10, 14, 0.6, 0, 75) } };
+  },
+};
+const vmFerry: Subject = {
+  about: "the car ferry (countryworld.ts ferryModel), its deck WATER_DROP over the water; cam=1..3 the views the showroom preset uses",
+  make(ctx) {
+    const root = new THREE.Group(), w = new Batch(), fb = new Batch(), fu = new Batch(), fg = new Batch(), boat = new THREE.Group();
+    w.box(0, -0.05, 0, 400, 0.1, 400, VM_WATER); vmAdd(root, w, ctx.mats.solid);
+    ferryModel(fb, fu, fg);
+    vmAdd(boat, fb, ctx.mats.solid); vmAdd(boat, fu, ctx.mats.solid); vmAdd(boat, fg, ctx.mats.glow);
+    boat.position.y = WATER_DROP; root.add(boat);
+    return { root, ...vmBounds(boat), ground: false, views: { 1: vmView(30, 10, 24, 0, 4, 0, 44), 2: vmView(-27, 8, -24, 0, 4, 0, 44), 3: vmView(46, 6, 6, 0, 4, 0, 44) } };
+  },
+};
+
+// ---- the farm animals and the tractor ----------------------------------------------------------
+// (The animals are framed round a point over their feet, so that h= and ly= read as heights over
+// the ground less that point's.)
+const vmCow: Subject = {
+  about: "a cow (cow.ts): coat=0..2 (Holstein, Hereford, Angus), graze=0..1 its head lowered, walk= its pace in m/s on the spot, seed=; cam=head (az= round its head, degrees)",
+  make(ctx, p) {
+    const cow = new Cow(ctx.mats.solid, num(p, "coat", 0) as Coat), v = num(p, "walk", 0), g = num(p, "graze", 0), seed = num(p, "seed", 1);
+    const head = cow.root.children[cow.root.children.length - 1], m = new THREE.Vector3();
+    return {
+      root: cow.root, focus: new THREE.Vector3(0, 0.8, 0), size: 1.4,
+      frame(t) { cow.pose(v * t, v, 1 + t, g, seed); },
+      // (Close on the middle of its head, its part the root's last child, wherever the pose carries it.)
+      views: {
+        head: (q) => {
+          const a = num(q, "az", 0) * Math.PI / 180, d = num(q, "d", 1);
+          m.set(0.12, -0.2, 0).applyMatrix4(head.matrix);
+          return { eye: [m.x + Math.cos(a) * d, m.y + 0.12, m.z - Math.sin(a) * d], at: [m.x, m.y, m.z] };
+        },
+      },
+    };
+  },
+};
+const vmRanchHorse: Subject = {
+  about: "the rancher on his horse (farm.ts Horse): walk= its pace in m/s on the spot",
+  make(ctx, p) {
+    const h = new Horse(ctx.mats.solid), v = num(p, "walk", 0);
+    return { root: h.root, focus: new THREE.Vector3(0, 0.8, 0), size: 2, frame(t) { h.pose(v * t, v, 1 + t, 3); } };
+  },
+};
+// The roadside catalogue's herd: three cows, one of each coat, the middle one grazing, and the
+// rancher on his horse beside them.
+const vmHerd: Subject = {
+  about: "three cows, one of each coat, and the rancher on his horse (farm.ts): rider=0 the cows alone",
+  make(ctx, p) {
+    const root = new THREE.Group();
+    ([0, 1, 2] as Coat[]).forEach((c, i) => {
+      const cow = new Cow(ctx.mats.solid, c); cow.pose(0, 0, 2 + i, i === 1 ? 1 : 0, i);
+      cow.root.position.set(-1 + i * 0.4, 0, -3 + i * 3); cow.root.rotation.y = 0.4 - i * 0.3; root.add(cow.root);
+    });
+    if (p.rider !== "0") { const h = new Horse(ctx.mats.solid); h.pose(0, 0, 1, 3); h.root.position.set(2.5, 0, 0.5); h.root.rotation.y = 0.3; root.add(h.root); }
+    return { root, focus: new THREE.Vector3(0.5, 0.8, 0), size: 4 };
+  },
+};
+// The herd walking along +x at a cow's pace with the rider behind, the camera keeping up; after
+// 8 s the middle cow stops and lowers its head to graze.
+const vmHerdWalk: Subject = {
+  about: "the herd walking past, the rider behind, the middle cow stopping to graze after 8 s; its own camera follows",
+  make(ctx) {
+    const root = new THREE.Group(), cows = ([0, 1, 2] as Coat[]).map((c) => new Cow(ctx.mats.solid, c)), horse = new Horse(ctx.mats.solid), v = 1.5;
+    for (const c of cows) root.add(c.root);
+    root.add(horse.root);
+    let fx = 0;
+    return {
+      root, focus: new THREE.Vector3(), size: 6,
+      frame(t) {
+        const d = t * v;
+        cows.forEach((c, i) => {
+          const stop = i === 1 && t > 8, dd = stop ? 8 * v : d, g = stop ? Math.min(1, (t - 8) / 1.5) : 0;
+          c.root.position.set(-6 + dd + i * 0.6, 0, -1.4 + i * 1.6); c.pose(dd, stop ? 0 : v, t, g, i);
+        });
+        horse.root.position.set(-10 + d, 0, 0.6); horse.pose(d, v, t, 5);
+        fx = -6 + Math.min(d, 8 * v) + 1;
+      },
+      camera(cam) { cam.position.set(fx - 2, 2.2, 9); cam.up.set(0, 1, 0); cam.lookAt(fx + 1, 0.9, 0); cam.fov = 46; return true; },
+    };
+  },
+};
+const vmBakedCows: Subject = {
+  about: "six cows baked into a batch as the fields have them (cow.ts stampCow), every other one grazing",
+  make(ctx) {
+    const root = new THREE.Group(), b = new Batch();
+    for (let k = 0; k < 6; k++) stampCow(b, -4 + (k % 3) * 4 + (k > 2 ? 2 : 0), -2 + (k > 2 ? 4 : 0), k * 1.3, (k % 3) as Coat, k % 2 === 0, k);
+    vmAdd(root, b, ctx.mats.solid);
+    return { root, focus: new THREE.Vector3(0, 0.6, 0), size: 6 };
+  },
+};
+// The horse every horse-drawn thing has (horse.ts), its parts placed each frame by poseHorse.
+function vmHorseParts(root: THREE.Object3D, mat: THREE.Material, coat: number) {
+  return horseParts(HORSE_COATS[coat % HORSE_COATS.length]).map((f) => {
+    const b = new Batch(); f(b); const m = new THREE.Mesh(b.build(mat)!.geometry, mat);
+    m.matrixAutoUpdate = false; root.add(m); return m;
+  });
+}
+function vmPoseHorse(meshes: THREE.Mesh[], base: THREE.Matrix4, out: THREE.Matrix4[], v: number, t: number, seed: number) {
+  poseHorse({ odo: v * t, v, t, seed }, base, out, 0);
+  for (let j = 0; j < HORSE_PARTS; j++) meshes[j].matrix.copy(out[j]);
+}
+const vmHorse: Subject = {
+  about: "a horse (horse.ts) on the spot: gait=stand|walk|trot|troton|gallop, or v= its speed in m/s; coat= (HORSE_COATS' index)",
+  make(ctx, p) {
+    const root = new THREE.Group(), meshes = vmHorseParts(root, ctx.mats.solid, num(p, "coat", 0));
+    const out = Array.from({ length: HORSE_PARTS }, () => new THREE.Matrix4()), base = new THREE.Matrix4();
+    const g = p.gait ?? "stand";
+    if (p.v === undefined && VM_GAITS[g] === undefined) throw new Error(`view: no gait "${g}"; they are: ${Object.keys(VM_GAITS).join(", ")}`);
+    const v = p.v === undefined ? VM_GAITS[g] : num(p, "v", 0);
+    vmPoseHorse(meshes, base, out, 0, 0, 0.1);
+    return { root, ...vmBounds(root), frame(t) { vmPoseHorse(meshes, base, out, v, t, 0.1); } };
+  },
+};
+// Five horses side by side, 3.4 m apart along +x, in the five gaits, slowest first.
+const vmHorseRow: Subject = {
+  about: "five horses in a row, one in each gait from standing to galloping; cam=1 the row side on, 2 and 3 the standing horse close, 4 the trotting horse close",
+  make(ctx) {
+    const root = new THREE.Group(), out = Array.from({ length: HORSE_PARTS }, () => new THREE.Matrix4()), speeds = Object.values(VM_GAITS);
+    const horses = speeds.map((_v, k) => ({ meshes: vmHorseParts(root, ctx.mats.solid, 0), base: new THREE.Matrix4().makeTranslation(k * 3.4, 0, 0) }));
+    const pose = (t: number) => horses.forEach((h, k) => vmPoseHorse(h.meshes, h.base, out, speeds[k], t, k * 0.37 + 0.1));
+    pose(0);
+    return {
+      root, ...vmBounds(root), frame: pose,
+      views: { 1: vmView(6.8, 1.2, -17, 6.8, 1.0, 0, 34), 2: vmView(0, 1.3, -3.2, -0.2, 1.2, 0, 40), 3: vmView(2.4, 1.9, -2.4, 0.2, 1.3, 0, 40), 4: vmView(6.8, 1.3, -3.2, 6.6, 1.0, 0, 40) },
+    };
+  },
+};
+const vmTractor: Subject = {
+  about: "the farm tractor and its hay wagon (farm.ts Tractor): roll= its speed in m/s, its wheels turning on the spot; beacon=0 its beacon off",
+  make(ctx, p) {
+    const tr = new Tractor(ctx.mats.solid, ctx.mats.glow), v = num(p, "roll", 0), on = p.beacon !== "0";
+    tr.pose(0, on);
+    return { root: tr.root, ...vmBounds(tr.root), frame(t) { tr.pose(v * t, on && (v === 0 || Math.floor(t * 2) % 2 === 0)); } };
+  },
+};
+// A fruit stand (fruitstand.ts) with its orchard behind it, six rows of seven trees.
+const VM_STAND_VIEWS: Record<string, View> = {
+  1: vmView(-6, 3.2, -12, 0, 1.4, 0, 46), 2: vmView(1.5, 1.8, -5.5, 0, 1.2, -1.2, 46), 3: vmView(-14, 9, -20, 0, 4, 18, 46), 4: vmView(6, 3.2, -12, 0, 1.4, 0, 46),
+  5: vmView(-1.5, 1.8, -5.5, 0, 1.2, -1.2, 46), 6: vmView(0.5, 2.0, -5, 0, 1.5, 0, 46), 7: vmView(-7, 1.8, -6, -3.5, 0.6, -1.5, 46), 8: vmView(9, 2.6, -5, 5, 1.0, 0, 46),
+};
+const vmOrchardStand: Subject = {
+  about: "a fruit stand with its orchard behind (fruitstand.ts): variant=; cam=1..8 the views the animals-stand preset uses",
+  make(ctx, p) {
+    const root = new THREE.Group(), b = new Batch(), v = num(p, "variant", 0);
+    fruitStand(b, 0, 0, 0, v);
+    vmAdd(root, b, ctx.mats.solid);
+    const B = vmBounds(root);
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 7; c++) orchardTree(b, -18 + c * 6, 9 + r * 6, v, v * 1000 + r * 17 + c, 0x5a4636);
+    vmAdd(root, b, ctx.mats.solid);
+    return { root, ...B, views: VM_STAND_VIEWS };
+  },
+};
+
+// ---- the trucks ----------------------------------------------------------------------------------
+// One truck kit for every truck subject, its liveries painted on the first frame, the first time
+// a canvas can be made (canvas.ts).
+let vmTruckKit: TruckKit | null = null;
+function vmKit() { return vmTruckKit ??= new TruckKit(); }
+// A truck's spacing in a row (a tractor's trailer is long), and how far to slide the camera back
+// along it.
+const vmGap = (m: TruckModel) => m === "tractor" ? 26 : 16;
+const vmTrail = (m: TruckModel) => m === "tractor" ? -6 : 0;
+
+// A truck, its nose at the origin. The views are the horn tool's, each looking at the cab: jam
+// from out ahead and up, front from a front quarter, side from its left, low from ahead, rear from
+// a rear quarter.
+const vmTruck: Subject = {
+  about: "a truck (truck.ts): model= (box16 box26 reefer flatbed tractor), toon=0..1, carriage=0..1, honk= seconds into a horn blast (running on through a video), street=1 a dark street under it; cam=jam|front|side|low|rear",
+  make(ctx, p) {
+    const kit = vmKit(), model = vmKind(p.model, VM_TRUCKS, "truck model"), t = new Truck(kit, model), root = new THREE.Group();
+    t.toon = num(p, "toon", 0); t.carriage = num(p, "carriage", 0);
+    t.root.position.set(-SPECS[model].noseFront, 0, 0); t.update(0, 0); root.add(t.root);
+    const honk = num(p, "honk", -1), B = vmBounds(t.root), street = p.street === "1";
+    if (street) {
+      const st = new Batch(); st.box(0, -0.05, 0, 200, 0.1, 200, 0x2a2c30);
+      for (let x = -60; x < 60; x += 6) st.box(x, 0.01, 0, 3, 0.02, 0.15, 0xd8b020);
+      st.box(0, 0.1, 9, 200, 0.2, 4, 0x6a6a6a); st.box(0, 6, 14, 200, 12, 6, 0x3a3f58);
+      vmAdd(root, st, ctx.mats.solid);
+    }
+    const v = (x: number, y: number, z: number, fov: number) => vmView(x, y, z, -1, 1.8, 0, fov);
+    return {
+      root, ...B, sky: street ? 0x101828 : undefined,
+      frame(time) { kit.paintLiveries(); t.update(0, 0); t.honk(honk < 0 ? -1 : (honk + time) % 0.8); },
+      views: { jam: v(18, 6, -5, 40), front: v(6, 2.2, 5, 44), side: v(2, 2, 9, 44), low: v(10, 2, -3, 30), rear: v(-26, 3, 6, 40) },
+    };
+  },
+};
+// One model three times side by side along +x at none, half and all of a morph, on a lot.
+const vmTruckRow: Subject = {
+  about: "a truck model three times at none, half and all of a morph: model=, morph=carriage|toon; cam=side (all three broadside), quarter (the whole morph close), seat (a carriage's seat from the kerb side)",
+  make(ctx, p) {
+    const kit = vmKit(), model = vmKind(p.model, VM_TRUCKS, "truck model"), toon = p.morph === "toon", root = new THREE.Group(), G = vmGap(model);
+    const trucks = [0, 0.5, 1].map((k, j) => {
+      const t = new Truck(kit, model);
+      if (toon) t.toon = k; else t.carriage = k;
+      t.setPose(j * G, 0, 0); t.update(0); root.add(t.root); return t;
+    });
+    const B = vmBounds(root), lot = new Batch(); lot.box(0, -0.05, 0, 600, 0.1, 600, VM_ASPHALT); vmAdd(root, lot, ctx.mats.solid);
+    const sx = 1.5 * G + 2 + vmTrail(model), X = 2 * G;
+    const side = vmView(sx, 2.4, -26 - (G - 16), sx, 2, 0, 42);
+    const views: Record<string, View> = toon
+      ? { side, quarter: vmView(X + 14, 4.5, -12, X + 1, 1.8, 0, 34) }
+      : { side, quarter: vmView(X + 15, 3.2, -9, X + 5, 1.8, 0, 30), seat: vmView(X + 6.5, 1.6, -5.5, X + 6, 1.1, 0, 40) };
+    return { root, ...B, ground: false, frame() { kit.paintLiveries(); for (const t of trucks) t.update(0); }, views };
+  },
+};
+// A carriage's speed (m/s) at time t: a trot, slowing to a walk, walking on, pulling up and standing.
+const vmClipV = (t: number) => t < 4 ? 4 : t < 6 ? 4 - 2.5 * (t - 4) / 2 : t < 9 ? 1.5 : t < 11 ? 1.5 * (11 - t) / 2 : 0;
+// Kerb stones along the street, to see a moving carriage against.
+function vmKerb(root: THREE.Object3D, mat: THREE.Material) {
+  const b = new Batch(); b.box(0, -0.05, 100, 600, 0.1, 600, VM_ASPHALT);
+  for (let x = -40; x < 80; x += 2) b.box(x, 0.06, 3.2, 1.0, 0.12, 0.4, 0x8a8c90);
+  vmAdd(root, b, mat);
+}
+const vmCarriageClip: Subject = {
+  about: "a truck as a carriage trotting past, slowing to a walk, pulling up and standing (12 s): model=, view=side|front, morph=1 growing from none of it to all over its first 12 s; its own camera follows",
+  make(ctx, p) {
+    const kit = vmKit(), root = new THREE.Group(), t = new Truck(kit, vmKind(p.model, VM_TRUCKS, "truck model")), morph = p.morph === "1";
+    t.carriage = 1; root.add(t.root); vmKerb(root, ctx.mats.solid);
+    let cs = 0, ct = 0;
+    return {
+      root, focus: new THREE.Vector3(), size: 10, ground: false,
+      // (Its distance from the speed, stepped finely from the last frame, and from the start again for a still before it.)
+      frame(time) {
+        kit.paintLiveries();
+        if (time < ct - 0.2) cs = ct = 0;
+        for (; ct < time; ct += 0.01) cs += vmClipV(ct) * 0.01;
+        const v = vmClipV(time), s0 = -30;
+        t.speed = v; t.accel = (vmClipV(time + 0.05) - v) / 0.05;
+        if (morph) t.carriage = THREE.MathUtils.clamp((time - 0.5) / 12, 0, 1);
+        t.follow(s0 + cs, 0, 0, 0, s0 + cs - t.root.position.x);
+        t.update(1 / 10, time);
+      },
+      camera(cam, s) {
+        const hx = t.root.position.x + 8.4;
+        if (s.params.view === "front") { cam.fov = 34; cam.position.set(hx + 8, 2.4, -6); cam.lookAt(hx, 1.2, 0); }
+        else { cam.fov = 26; cam.position.set(hx, 1.3, -6.5); cam.lookAt(hx, 1.0, 0); }
+        cam.up.set(0, 1, 0);
+        return true;
+      },
+    };
+  },
+};
+// A rental lot's carriages, baked and unhitched (fleet.ts), and two carriages as traffic draws
+// them walking past, their teams walking: the camera on the lot for 4 s, then following them.
+const vmCarriageFleet: Subject = {
+  about: "every truck model baked as a rental lot parks it as a carriage, unhitched (fleet.ts), and two walking past as traffic draws them; its own camera",
+  make(ctx) {
+    const kit = vmKit(), baker = new FleetBaker(kit), root = new THREE.Group();
+    vmKerb(root, ctx.mats.solid);
+    root.add(baker.build(VM_TRUCKS.map((model, i) => ({ model, x: i * 14 - 10, z: 9, h: 0, carriage: 1 })))!);
+    const walkers = (["box16", "box26"] as TruckModel[]).map((m, i) => { const g = baker.vehicle(m, 0, 1)!; root.add(g); return { g, x: i * 16 }; });
+    let time = 0;
+    return {
+      root, focus: new THREE.Vector3(), size: 10, ground: false,
+      frame(t) {
+        kit.paintLiveries(); time = t;
+        for (const w of walkers) { w.g.position.set(w.x + t * 1.5, 0, 0); w.g.userData.team?.(t * 1.5, 1.5, t, w.x); }
+      },
+      camera(cam) {
+        if (time < 4) { cam.fov = 40; cam.position.set(20, 4, -10); cam.lookAt(20, 1, 9); }
+        else { cam.fov = 34; cam.position.set(10 + time * 1.5, 2.5, -9); cam.lookAt(10 + time * 1.5, 1.4, 0); }
+        cam.up.set(0, 1, 0);
+        return true;
+      },
+    };
+  },
+};
+
+export const SUBJECTS_MODELS: Record<string, Subject> = {
+  car: vmCar, carlot: vmCarLot, garage: vmGarage, boat: vmBoat, cargoboats: vmCargoBoats, ferry: vmFerry,
+  cow: vmCow, ranchhorse: vmRanchHorse, herd: vmHerd, herdwalk: vmHerdWalk, bakedcows: vmBakedCows,
+  horse: vmHorse, horserow: vmHorseRow, tractor: vmTractor, orchardstand: vmOrchardStand,
+  truck: vmTruck, truckrow: vmTruckRow, carriageclip: vmCarriageClip, carriagefleet: vmCarriageFleet,
+};
