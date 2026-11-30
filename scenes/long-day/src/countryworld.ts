@@ -14,7 +14,7 @@ import { applyCutaway, applyDriverSpot } from "./cutaway.ts";
 import { applyLampGlow, applyLampLight, LAMPS_ON } from "./atmosphere.ts";
 import type { TruckModel } from "./truck.ts";
 import type { TreeKind } from "./styles.ts";
-import { BARE, seasonGreens, seasonGround } from "./climate.ts";
+import { BARE, seasonGreens, seasonGround, SNOW } from "./climate.ts";
 import type { Climate } from "./climate.ts";
 import { DC, waterTower } from "./decor.ts";
 import { excavator, roadRoller, roadStockpile } from "./roadworks.ts";
@@ -1168,7 +1168,7 @@ export class CountryWorld {
     if (this.inPond(R, sa, n, 1.5)) return false;
     const [x, z] = this.L(sa, n), gy = this.groundNear(R, sa, n);
     s.dy = gy - 0.25;
-    return this.tree(s, x, z, k, greens[green % greens.length], this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 1, R.key));
+    return this.tree(s, x, z, k, greens[green % greens.length], this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 1, R.key), R.climateAt(sa, n).snowCover && R.biomeAt(sa, n) !== "storybook");
   }
   // A boulder and the stones round it (rocks.ts), none in a pond.
   private drawRock(R: RoadGeo, s: Batch, sa: number, n: number) {
@@ -1312,14 +1312,14 @@ export class CountryWorld {
   // (Nor with its crown's underside within a hair of one near enough that their crowns overlap:
   // they would share a plane, and flicker.)
   private treesHere: number[] = [];
-  private tree(s: Batch, x: number, z: number, kind: string, green: number, rnd: Rand) {
+  private tree(s: Batch, x: number, z: number, kind: string, green: number, rnd: Rand, snow = false) {
     const T = this.treesHere, near: number[] = [];
     for (let i = 0; i < T.length; i += 3) {
       const d = Math.hypot(T[i] - x, T[i + 1] - z);
       if (d < 1.6) return false;
       if (d < 5) near.push(T[i + 2]);
     }
-    T.push(x, z, landTree(s, x, z, kind, green, rnd, near));
+    T.push(x, z, landTree(s, x, z, kind, green, rnd, near, snow));
     return true;
   }
   // A post-and-rail fence along the land, 14.5 m out, in 6 m bays: bay i runs from 6i to 6i + 6.
@@ -1869,7 +1869,8 @@ function freightTrain(b: Batch) {
 // A tree (or cactus or shrub) of a biome's kind, on the ground at (x, z): the road's land and the
 // countryside round a city (city.ts) share it.
 // (`near`: the undersides of the crowns of trees close by, kept clear of. Returns its own.)
-export function landTree(s: Batch, x: number, z: number, kind: string, green: number, rnd: Rand, near: number[] = []): number {
+// (`snow`: the land is under snow, and the evergreens' boughs carry it: snowConifer.)
+export function landTree(s: Batch, x: number, z: number, kind: string, green: number, rnd: Rand, near: number[] = [], snow = false): number {
   const base = s.dy;   // (raised to the land's height there)
   // (Its size a little by where it stands too: neighbours that came out the same size, as in a
   // row planted from one stream, had their boughs' undersides in one plane, and flickered.)
@@ -1883,8 +1884,15 @@ export function landTree(s: Batch, x: number, z: number, kind: string, green: nu
   }
   if (kind === "tuft" || kind === "pancake" || kind === "spiral" || kind === "droop") { storyTree(s, kind, x, 0, z, 6 * k, 1.7 * k, green); return base + 0.4 * k; }
   switch (kind) {
-    case "conifer": s.cyl(x, 0.6 * k, z, 0.2 * k, 1.2 * k, CW.trunk, 5); s.cone(x, 3.6 * k, z, 1.7 * k, 5.5 * k, green, 7, 0, x * 1.7 + z); break;   // (turned its own way: two alike side by side could share a plane, which flickers)
-    case "cypress": s.cyl(x, 1 * k, z, 0.25 * k, 2 * k, CW.trunk, 5); s.ico(x, 3.4 * k, z, 2.2 * k, green, 0.55, rnd() * 6); s.ico(x + 0.8, 3.0 * k, z, 1.6 * k, shade(green, 1.1), 0.5, rnd() * 6); break;
+    case "conifer":
+      s.cyl(x, 0.6 * k, z, 0.2 * k, 1.2 * k, CW.trunk, 5);
+      if (snow) snowConifer(s, x, z, k, green);
+      else s.cone(x, 3.6 * k, z, 1.7 * k, 5.5 * k, green, 7, 0, x * 1.7 + z);   // (turned its own way: two alike side by side could share a plane, which flickers)
+      break;
+    case "cypress":
+      s.cyl(x, 1 * k, z, 0.25 * k, 2 * k, CW.trunk, 5); s.ico(x, 3.4 * k, z, 2.2 * k, green, 0.55, rnd() * 6); s.ico(x + 0.8, 3.0 * k, z, 1.6 * k, shade(green, 1.1), 0.5, rnd() * 6);
+      if (snow) s.ico(x, 4.05 * k, z, 1.35 * k, SNOW, 0.35, x * 1.7 + z);   // (snow on its crown)
+      break;
     case "broad": s.cyl(x, 1.2 * k, z, 0.22 * k, 2.4 * k, CW.trunk, 5); s.ico(x, 3.3 * k, z, 1.8 * k, green, 1, rnd() * 6); break;
     case "palm": s.cyl(x, 3 * k, z, 0.2, 6 * k, CW.trunk, 5); s.ico(x, 6.2 * k, z, 1.4, green, 0.35); break;
     case "cactus": {
@@ -1896,6 +1904,15 @@ export function landTree(s: Batch, x: number, z: number, kind: string, green: nu
     case "shrub": s.ico(x, 0.4 * k, z, 0.8 * k, shade(green, 0.9 + rnd() * 0.3), 0.7, rnd() * 6); break;
   }
   return base + under(k);
+}
+// A conifer under snow, the size of landTree's (k): its cone as ever, and over its top
+// SNOW_CAP of it a cap of snow a little wider than the boughs, as the city's conifers wear
+// (city.ts conifer).
+const SNOW_CAP = 0.45;
+function snowConifer(s: Batch, x: number, z: number, k: number, green: number) {
+  const turn = x * 1.7 + z, y0 = 0.85 * k, H = 5.5 * k, R = 1.7 * k;
+  s.cone(x, y0 + H / 2, z, R, H, green, 7, 0, turn);
+  s.cone(x, y0 + H * (1 - SNOW_CAP / 2), z, R * SNOW_CAP * 1.19, H * SNOW_CAP, SNOW, 7, 0, turn);
 }
 
 function smooth01(x: number) { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); }
