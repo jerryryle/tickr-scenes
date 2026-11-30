@@ -37,6 +37,7 @@ import { fruitStand, orchardTree } from "./fruitstand.ts";
 import { gasStation } from "./gasstation.ts";
 import { truckStop, TS_STALLS } from "./truckstop.ts";
 import { weighStation } from "./weighstation.ts";
+import { RAIL_TOP, railCrossing } from "./railcrossing.ts";
 import type { BiomeId, RoadGeo, RoadPiece, RoadSign, RoadView } from "./country.ts";
 import type { RoadItems, RoadMapPiece } from "./roadmap.ts";
 import { SB, SB_STREET, storyTree } from "./city-storybook/storybook-buildings-town.ts";
@@ -613,7 +614,7 @@ export class CountryWorld {
     if (this.train.visible) {
       const G = road.geo, rs = this.railS;
       G.point(rs, front, this.p);
-      this.train.position.set(this.p.x, G.heightAt(rs), this.p.z);
+      this.train.position.set(this.p.x, G.heightAt(rs) + RAIL_TOP, this.p.z);   // (on the rails' heads)
     }
     const down0 = rail ? rail.arrive - 7 : 1e9, up0 = tt + (150 + 8 + len) / TRAIN_SPEED + 0.5;
     const down = THREE.MathUtils.clamp(Math.min((u - down0) / 3, (up0 + 3 - u) / 3), 0, 1);
@@ -1473,19 +1474,10 @@ export class CountryWorld {
         break;
       }
       case "rail": {
-        // Tracks across the road and the land, crossbucks and the gate posts.
+        // The track across the road and the land, its crossing panels, the road's ramps onto them,
+        // the signal masts, the markings and signs on the approaches (railcrossing.ts).
         const [x, z, h] = this.L(S, 0);
-        const ax = Math.sin(h), az = Math.cos(h);   // along the track
-        g.box(x, -0.07, z, 4.2, 0.14, 2 * SIDE_W + 60, 0x8a8478, h);
-        for (let n = -SIDE_W - 30; n < SIDE_W + 30; n += 0.9) s.box(x + ax * n, 0.04, z + az * n, 2.6, 0.08, 0.25, 0x5a4636, h);
-        for (const k of [-0.72, 0.72]) s.box(x + Math.cos(h) * k, 0.12, z - Math.sin(h) * k, 0.1, 0.12, 2 * SIDE_W + 60, 0x9a9ea2, h);
-        for (const [ds, sd] of [[-7, 1], [7, -1]] as const) {
-          const [px, pz] = this.L(S + ds, sd * 6.6);
-          s.cyl(px, 1.8, pz, 0.1, 3.6, 0xe8e8e0, 6);
-          s.box(px, 3.3, pz, 0.06, 0.25, 1.8, 0xf2f2f2, h + 0.7 * sd); s.box(px, 3.3, pz, 0.06, 0.25, 1.8, 0xf2f2f2, h - 0.7 * sd);
-          s.box(px, 2.6, pz, 0.15, 0.4, 1.0, 0x2a2b2e, h + Math.PI / 2);
-          const [gx, gz] = this.L(S + ds, sd * 6.2); s.box(gx, 0.55, gz, 0.5, 1.1, 0.5, 0x5a5f66, h);
-        }
+        railCrossing(s, x, z, h, 4.1 + 1.9 * this.V.widthAt(S));
         for (const k of [-1, 1]) this.rbox(g, S - 22 * k, LANE * k, 0.006, 0.5, 0.02, 3.4, CW.white);   // the stop lines, one each way
         break;
       }
