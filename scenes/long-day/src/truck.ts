@@ -776,9 +776,9 @@ export class Truck {
     const squash = 1 - 0.05 * K * THREE.MathUtils.clamp(this.accel / 3, -1, 1);
     this.body.scale.set(1 + (1 - squash) * 0.5, squash, 1);
     if (this.windKey) {
-      // (It turns with the road gone by, and ticks round a step at a time while the truck stands.)
+      // (It turns with the road gone by, and on slowly and smoothly while the truck stands.)
       this.windKey.visible = K > 0.01 && KC < 0.99; this.windKey.scale.setScalar(Math.max(K, 0.01));
-      this.windKey.rotation.y = this.distance * 1.2 + Math.floor(this.time * 2) * 0.25;
+      this.windKey.rotation.y = this.distance * 1.2 + this.time * 0.6;
     }
     // Roll away from the turn (a left turn leans the body toward +z).
     this.body.rotation.x = THREE.MathUtils.clamp(this.speed * this.speed * Math.tan(this.steer) / s.frontAxle * 0.004, -0.02, 0.02);
@@ -971,9 +971,12 @@ export class Truck {
   // (toonRound). It grows with `toon` and turns as the truck goes (update).
   private toonKey() {
     const s = this.spec, c = s.cargo, box = c && c.kind === "box", b = new PartBatch();
-    b.cyl(0, 0.3, 0, 0.09, 0.6, 0xffc94a, 8); b.cyl(0, 0.1, 0, 0.22, 0.16, 0x6a3a8a, 10);
+    // (The shaft runs up through a collar into a neck plate and a round boss, and the lobes grow
+    // out of the boss, so the bow is one piece with the shaft.)
+    b.cyl(0, 0.32, 0, 0.09, 0.64, 0xffc94a, 8); b.cyl(0, 0.1, 0, 0.22, 0.16, 0x6a3a8a, 10);
+    b.cyl(0, 0.5, 0, 0.14, 0.07, 0xffc94a, 10);
+    b.box(0, 0.74, 0, 0.22, 0.34, 0.12, 0xffc94a); b.cyl(0, 0.86, 0, 0.17, 0.13, 0xffc94a, 12, Math.PI / 2);
     for (const x of [-0.42, 0.42]) { b.cyl(x, 0.86, 0, 0.38, 0.1, 0xffc94a, 14, Math.PI / 2); b.cyl(x, 0.86, 0, 0.17, 0.12, 0x6a3a8a, 10, Math.PI / 2); }
-    b.box(0, 0.86, 0, 0.4, 0.18, 0.11, 0xffc94a);
     const key = b.build(this.kit.paint)!, host = this.trailer ?? this.body;
     const p = this.trailer ? new THREE.Vector3(TRAILER.rear + 1.4, TRAILER.top, 0) : box ? new THREE.Vector3(c!.x0 + 1.0, c!.top, 0) : new THREE.Vector3(s.cabBack + 0.5, s.cabTop, 0);
     const R = regionAt(this.trailer ? TRAILER_REGION : this.toonR, p);
