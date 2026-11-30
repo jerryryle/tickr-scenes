@@ -982,13 +982,18 @@ export class CountryWorld {
             this.beam(s, ax, gy + 8.2, az, bx, gb + 8.2, bz, 0.05, 0.05, WIRE);
           }
         } else if (!hasPole(b) && hash3(a, dir, 0, key, 0xd1e) < 0.35) {
-          // Broken: each wire drops straight down from its end of the crossarm, and a few metres
-          // of it trail off along the line on the ground.
+          // Broken: each wire hangs from its end of the crossarm, falling a little out along the
+          // line, bends over onto the ground in one curve, and trails off along it a few metres,
+          // wandering a little to one side. (Its height over the ground under it as it goes.)
           const fx = Math.cos(h) * dir, fz = -Math.sin(h) * dir;
           for (const k of [-0.9, 0.9]) {
-            const [ax, az] = arm(a, k), tail = 2 + hash3(a, dir, k > 0 ? 1 : 2, key, 0x7a1) * 4;
-            s.box(ax + fx * 0.05, 4.1, az + fz * 0.05, 0.05, 8.2, 0.05, WIRE, h);
-            s.box(ax + fx * (0.05 + tail / 2), 0.03, az + fz * (0.05 + tail / 2), tail, 0.05, 0.05, WIRE, Math.atan2(-fz, fx) + (k > 0 ? 0.15 : -0.1));
+            const [ax, az] = arm(a, k), hk = (i: number) => hash3(a, dir, i + (k > 0 ? 10 : 20), key, 0x7a1);
+            const tail = 2 + hk(1) * 4, lean = 0.3 + hk(2) * 0.5, bend = 0.9 + hk(3) * 0.6, wander = (hk(4) - 0.5) * 0.8;
+            const pts: [number, number, number][] = [[0.05, 8.2, 0], [lean * 0.5, 4.5, 0], [lean, bend, 0]];   // (along the line, up, aside)
+            for (let i = 1; i <= 4; i++) { const th = Math.PI * (1 + i / 8); pts.push([lean + bend + bend * Math.cos(th), bend + bend * Math.sin(th), 0]); }
+            for (let i = 1; i <= 4; i++) { const f = i / 4; pts.push([lean + bend + tail * f, 0, wander * Math.sin(f * Math.PI * 0.8)]); }
+            const at = ([u, y, w]: [number, number, number]) => [ax + fx * u - fz * w, R.groundAt(a + dir * u, 12.5) + y + 0.03, az + fz * u + fx * w];
+            for (let i = 0; i + 1 < pts.length; i++) { const p = at(pts[i]), q = at(pts[i + 1]); this.beam(s, p[0], p[1], p[2], q[0], q[1], q[2], 0.05, 0.05, WIRE); }
           }
         }
       }
