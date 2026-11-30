@@ -34,6 +34,9 @@ import type { Coat } from "./cow.ts";
 import { Horse, Tractor } from "./farm.ts";
 import { farmstead, hayBale } from "./farmstead.ts";
 import { fruitStand, orchardTree } from "./fruitstand.ts";
+import { gasStation } from "./gasstation.ts";
+import { truckStop, TS_STALLS } from "./truckstop.ts";
+import { weighStation } from "./weighstation.ts";
 import type { BiomeId, RoadGeo, RoadPiece, RoadSign, RoadView } from "./country.ts";
 import type { RoadItems, RoadMapPiece } from "./roadmap.ts";
 import { SB, SB_STREET, storyTree } from "./city-storybook/storybook-buildings-town.ts";
@@ -896,6 +899,10 @@ export class CountryWorld {
     // Near a gate it widens to a city street's carriageway, to meet the gate street.
     // (None across a ferry's water: each 6 m piece is cut back to the quays.)
     const Fy = R.ferry;
+    // (The slip lanes' drives, in the map's frame: a piece facing the other way mirrored, as it is drawn.)
+    const mouths = R.pieces.filter((q) => q.kind === "gas" || q.kind === "truckstop" || q.kind === "weigh").flatMap((q) =>
+      piecePaving(q).filter((v) => v.kind === "drive").map((v) => q.way === 1 ? { side: v.side, v }
+        : { side: -v.side as 1 | -1, v: { ...v, s: v.s.map((x) => LEN - x).reverse(), lo: [...v.lo].reverse(), hi: [...v.hi].reverse() } }));
     for (let a = s0; a < s1 && a < LEN; a += 6) {
       const spans: [number, number][] = !Fy || a + 6.1 <= Fy.q0 || a - 0.1 >= Fy.q1 ? [[a - 0.1, a + 6.1]]
         : [[a - 0.1, Math.min(a + 6.1, Fy.q0)], [Math.max(a - 0.1, Fy.q1), a + 6.1]].filter(([b0, b1]) => b1 - b0 > 0.05) as [number, number][];
@@ -915,7 +922,13 @@ export class CountryWorld {
         this.paveTag(g, sm, PAVE_MACADAM);
         for (const k of [-1, 1]) this.rbox(g, sm, k * (half + 0.9), -0.075, ln, 0.1, 1.8, CW.shoulder, 0, gr);
         g.aux.set(0, 0, -1);
-        if (modern) for (const k of [-1, 1]) this.rbox(g, sm, k * (half - 0.25), 0.005, ln, 0.02, 0.14, CW.white, 0, gr);
+        // (Across a slip lane's mouth, where it leaves the road or joins it, the edge line is a
+        // lane line instead: 1.5 m dashes, 1.5 m apart.)
+        if (modern) for (const k of [-1, 1]) {
+          if (mouths.some((m) => m.side === k && (() => { const e = paveAt(m.v, sm); return !!e && e[0] <= PAVE_EDGE + 0.05 && e[1] >= PAVE_EDGE + 0.6; })()))
+            for (let d = Math.ceil(b0 / 3) * 3; d < b1; d += 3) this.rbox(g, d + 0.75, k * (half - 0.25), 0.005 + gr * (d + 0.75 - sm), 1.5, 0.02, 0.14, CW.white, 0, gr);
+          else this.rbox(g, sm, k * (half - 0.25), 0.005, ln, 0.02, 0.14, CW.white, 0, gr);
+        }
         if (modern && Math.floor(a / 6) % 2 === 0) this.rbox(g, sm, 0, 0.005, Math.max(0.05, ln - 0.2), 0.02, 0.24, CW.yellow, 0, gr);
         else if (story && ln > 5) for (const d of [1.5, 4.5]) this.rbox(g, a + d, 0, 0.005 + gr * (a + d - sm), 0.42, 0.02, 0.42, d < 3 ? SB.mustard : SB_STREET.yellow, Math.PI / 4, gr);
       }
@@ -1328,7 +1341,7 @@ export class CountryWorld {
   // height over the piece's ground (y0), with a skirt down its edges to the land under it. (Laid
   // segment by segment, like the road, so a long slip lane comes and goes with the land under it.)
   private pave(g: Batch, p: RoadPiece, y0: number, s0: number, s1: number) {
-    const COL = { drive: CW.asphalt, apron: CW.asphalt, lot: 0x45464b, gravel: 0x8f8778 };
+    const COL = { drive: CW.asphalt, apron: CW.asphalt, lot: CW.asphalt, gravel: 0x8f8778 };   // (one asphalt: the lanes run onto the lots unbroken)
     for (const v of piecePaving(p)) {
       const V0 = v.s[0], V1 = v.s[v.s.length - 1], a0 = Math.max(s0, V0), a1 = Math.min(s1, V1);
       if (a1 - a0 < 1e-6) continue;
@@ -1427,23 +1440,34 @@ export class CountryWorld {
         // The apron lane beside the road, the store and canopy beyond it, Ryder trucks in the lot.
         // (Its apron and lots, and the drives off the road at either end: piecePaving, laid per segment.)
         for (let a = S - 100; a < S + 140; a += 6) this.rbox(g, a + 3, 24.6, 0.015, 3, 0.02, 0.14, CW.white);   // the apron's lane line
-        this.rbox(s, S + 70, 45, 2.6, 22, 5.2, 10, 0xe8e2d6); this.rbox(s, S + 70, 39.9, 2.0, 21, 4, 0.1, 0x2a3440);
-        this.rbox(s, S + 70, 45, 5.5, 22.6, 0.6, 10.6, CW.ryder);
-        const uv = this.slot("RYDER TRUCK STOP", { bg: "#ce1126", fg: "#ffffff", logo: true });
-        if (uv) { const [x, z, h] = this.L(S + 70, 39.6); this.quads.push({ x, y: 5.5, z, w: 9.6, h: 1.2, rotY: Math.atan2(-Math.sin(h), -Math.cos(h)), ...uv }); }
+        // Its canopy, travel centre, stalls, truck wash and the rest on its lot (truckstop.ts).
+        // (Its chain, from where it stands: truckstop.ts TS_BRANDS.)
+        const B = Math.floor(hash3(Math.round(S), 0, 0, this.geo!.key, 0x75b) * TS_BRANDS.length) % TS_BRANDS.length, brand = TS_BRANDS[B];
+        { const [x, z, h] = this.L(S, FORECOURT); truckStop(s, x, z, h, B); }
+        const uv = this.slot(brand.name, { bg: brand.bg, fg: brand.fg, logo: false });
+        if (uv) { const [x, z, h] = this.L(S + 70, FORECOURT + 23.88); this.quads.push({ x, y: 4.9, z, w: 9.6, h: 0.9, rotY: Math.atan2(-Math.sin(h), -Math.cos(h)), ...uv }); }
         // The tall sign at the road, readable from the approach.
         this.rbox(s, S - 59.24, TS_SIGN_N, 7, 0.6, 14, 0.6, 0x5a5f66);   // behind the board
-        this.rbox(s, S - 59.7, TS_SIGN_N, 14.2, 0.3, 2.2, 9.4, CW.ryder);
-        const uv2 = this.slot("RYDER TRUCK STOP", { bg: "#ce1126", fg: "#ffffff", logo: true });
+        this.rbox(s, S - 59.7, TS_SIGN_N, 14.2, 0.3, 2.2, 9.4, brand.main);
+        const uv2 = this.slot(brand.name, { bg: brand.bg, fg: brand.fg, logo: false });
         if (uv2) this.signAt(pieceSigns(p)[0], uv2);
-        // Canopy and pumps.
-        for (const a of [S + 10, S + 30]) for (const n of [31, 41]) this.rbox(s, a, n, 2.6, 0.4, 5.2, 0.4, 0xdedbd0);
-        this.rbox(s, S + 20, 36, 5.4, 26, 0.6, 14, 0xf2f2ee); this.rbox(s, S + 20, 36, 5.0, 26.02, 0.3, 14.2, CW.ryder);   // (a cm round the fascia's ends too: shared planes flicker)
-        for (const a of [S + 14, S + 26]) this.rbox(s, a, 36, 0.8, 1.0, 1.6, 0.8, 0x5a5f66);
+        // A big board out front, on its lot by the road, where the chain has one.
+        if (brand.ad) {
+          for (const k of [-3.4, 3.4]) this.rbox(s, S - 99.8, 24 + k, 3.2, 0.25, 6.4, 0.25, 0x5a5f66);   // behind the board
+          this.rbox(s, S - 99.95, 24, 5.0, 0.12, 2.8, 8.4, 0xf2ede0);
+          const ad = this.slot("EAT HERE AND GET GAS!", { bg: "#f2ede0", fg: "#c8102e", logo: false });
+          if (ad) this.sign(S - 100, 24, 5.0, 8.0, 1.2, ad);
+        }
+        // The rental trucks at the back, and semis in some of the angled stalls (truckstop.ts TS_STALLS).
         const stalls: StallPose[] = [];
         for (let k = 0; k < 3; k++) {
           const [x, z, h] = this.L(S + 95 + k * 9, 59);
           stalls.push({ model: (["box26", "box16", "tractor"] as TruckModel[])[k], x, z, h: h + Math.PI / 2, toon: this.V.storyAt(S + 95 + k * 9), carriage: carriageAt(this.V.periodAt(S + 95 + k * 9)) });
+        }
+        const T = TS_STALLS, run = (T.z1 - T.z0) * Math.tan(T.slant);
+        for (const k of [1, 2, 4, 7, 8, 10]) {
+          const a = S + T.x0 + (k + 0.5) * T.step + run / 2, [x, z, h] = this.L(a, FORECOURT + (T.z0 + T.z1) / 2);
+          stalls.push({ model: "tractor", x, z, h: h + Math.PI / 2 + T.slant, toon: this.V.storyAt(a), carriage: carriageAt(this.V.periodAt(a)) });
         }
         this.fleetJobs.push({ stalls, y: this.pieceY });
         break;
@@ -1500,17 +1524,16 @@ export class CountryWorld {
         break;
       }
       case "weigh": {
-        // Its lane beside the road (the scale on it, the scale house beyond), paved over to the
-        // road's shoulder where the lane leaves it and comes back.
+        // Its lane beside the road (the scale on it, the scale house beyond), the truck's way off
+        // the road and back on paved round it (country.ts piecePaving).
         const N = WEIGH_N, open = p.way === road.dir && road.weighOpen;
-        for (let a = S; a < S + WEIGH_LEN; a += 10) { this.paveTag(g, a + 5, PAVE_ASPHALT); this.rbox(g, a + 5, N, -0.045, 10.2, 0.1, 7, CW.asphalt); g.aux.set(0, 0, -1); this.rbox(g, a + 5, N + 3.1, 0.005, 10, 0.02, 0.14, CW.white); }
-        for (const [a0, a1] of [[S + WEIGH_OUT[0], S + WEIGH_OUT[1]], [S + WEIGH_BACK[0], S + WEIGH_BACK[1]]]) for (let a = a0; a < a1; a += 10) { this.paveTag(g, a + 5, PAVE_ASPHALT); this.rbox(g, a + 5, 7.45, -0.05, 10.2, 0.1, 3.1, CW.asphalt); }
-        g.aux.set(0, 0, -1);
+        // (Its paving is piecePaving's, laid per segment: the lane's edge line along its full width.)
+        for (let a = S + WEIGH_OUT[1]; a < S + WEIGH_BACK[0]; a += 10) this.rbox(g, a + 5, N + 3.1, 0.005, 10, 0.02, 0.14, CW.white);
         const sc = (WEIGH_SCALE[0] + WEIGH_SCALE[1]) / 2, sl = WEIGH_SCALE[1] - WEIGH_SCALE[0];
         this.rbox(g, S + sc, N, 0.01, sl, 0.04, 3.4, 0x8d9296);
         for (const a of WEIGH_SCALE) this.rbox(g, S + a, N, 0.02, 0.3, 0.04, 3.6, CW.yellow);
-        this.rbox(s, S + sc, 22, 2, 8, 4, 6, 0xe8e2d6); this.rbox(s, S + sc, 22, 4.3, 8.6, 0.5, 6.6, 0x5b6470);
-        this.rbox(s, S + sc, 18.9, 2.4, 6, 1.4, 0.1, 0x2a3440);
+        // The scale's rails, the scale house, the inspectors' pad and the rest (weighstation.ts).
+        { const [x, z, h] = this.L(S, 0); weighStation(s, x, z, h); }
         // The scale's signal, on a post past its far end, facing the truck on it.
         this.rbox(s, S + WEIGH_LIGHT, N + 3.2, 2.0, 0.16, 4.0, 0.16, 0x5a5f66);
         this.rbox(s, S + WEIGH_LIGHT, N + 3.2, 4.2, 0.3, 1.1, 0.5, CW.dark);
@@ -1667,13 +1690,8 @@ export class CountryWorld {
         break;
       }
       case "gas": {
-        const n = side * (FORECOURT + 6);
-        this.rbox(s, S + 40, n, 4.6, 20, 0.5, 10, 0xf2f2ee); this.rbox(s, S + 40, n, 4.3, 20.2, 0.3, 10.2, 0x1f6fb2);
-        for (const a of [-7, 7]) this.rbox(s, S + 40 + a, n, 2.2, 0.4, 4.4, 0.4, 0xdedbd0);
-        for (const a of [-4, 4]) this.rbox(s, S + 40 + a, n, 0.75, 0.8, 1.5, 0.6, 0xc0392b);
-        // (The shop 2 cm in from the paving's edges, which its skirts are a cm in from: shared planes
-        // flicker. Its window 1 cm proud of its wall.)
-        this.rbox(s, S + 75, side * (FORECOURT + 14), 2.2, 13.96, 4.4, 7.96, 0xe8e2d6); this.rbox(s, S + 75, side * (FORECOURT + 9.97), 1.8, 10, 2.4, 0.1, 0x2a3440);
+        // The canopy, pumps, shop and the rest on its forecourt (gasstation.ts), facing the road.
+        { const [x, z, h] = this.L(S + p.len / 2, side * FORECOURT); gasStation(s, x, z, side > 0 ? h : h + Math.PI); }
         const uv = this.slot(`GAS  $${(3 + p.variant * 0.17 + 0.29).toFixed(2)}`, { bg: "#1f6fb2", fg: "#ffffff", logo: false });
         this.rbox(s, S + GAS_SIGN + 0.39, side * GAS_SIGN_N, 3.5, 0.3, 7, 0.3, 0x5a5f66);   // behind the board, on the island between the drives
         this.rbox(s, S + GAS_SIGN + 0.1, side * GAS_SIGN_N, 7.2, 0.25, 1.4, 4.8, 0x1f6fb2);
