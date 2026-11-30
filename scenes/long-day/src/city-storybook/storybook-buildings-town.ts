@@ -611,15 +611,21 @@ export function storyKerbDoor(s: Batch, x: number, z: number, y0: number, half: 
   sbArch(s, x, z - 0.065, y0 + h, y0 + h + 0.05, half + 0.12, rise + 0.08, fc);
   s.span(x - half, y0, z - 0.09, x + half, y0 + h, z - 0.05, panel);
   s.aux.set(0, 0, SB_GLOW); sbArch(s, x, z - 0.075, y0 + h - 0.01, y0 + h, half - 0.04, rise - 0.04, SB.lamp, true); s.aux.set(0, 0, -1);
-  for (const px of wide ? [x - half / 2, x + half / 2] : [x]) { sbDisc(s, px, y0 + 1.6, z - 0.1, 0.24, SB.mustard); sbDisc(s, px, y0 + 1.6, z - 0.11, 0.17, 0x2a3644); }
+  // (Each porthole's ring circles its glass in one plane 0.1 m out, inside the depth of the dark doorway FrontDoorFx draws, so the open doorway hides them.)
+  for (const px of wide ? [x - half / 2, x + half / 2] : [x]) { sbDisc(s, px, y0 + 1.6, z - 0.1, 0.24, SB.mustard, 0.17); sbDisc(s, px, y0 + 1.6, z - 0.1, 0.17, 0x2a3644); }
   if (!wide) s.span(x - half - 0.25, 0, z - 0.5, x + half + 0.25, y0 + 0.03, z, SB.cream);
   const lx = x + half + 0.4;
   s.box(lx, y0 + h - 0.1, z - 0.15, 0.06, 0.06, 0.3, SB.ink);
   s.aux.set(0, 0, SB_GLOW); s.ico(lx, y0 + h - 0.32, z - 0.28, 0.13, SB.lamp, 1.3); s.aux.set(0, 0, -1);
 }
-// sbDisc lays a disc of radius r flat on a wall facing -z, its face at z (an octagon: front face only).
-function sbDisc(s: Batch, x: number, y: number, z: number, r: number, color: number) {
-  for (let i = 0; i < 8; i++) { const a0 = i * Math.PI / 4, a1 = a0 + Math.PI / 4; s.tri(x, y, z, x + r * Math.cos(a0), y + r * Math.sin(a0), z, x + r * Math.cos(a1), y + r * Math.sin(a1), z, color, [0, 0, -1]); }
+// sbDisc lays a disc of radius r flat on a wall facing -z, its face at z (an octagon: front face only). With
+// an inner radius r0 it is a ring, open in the middle.
+function sbDisc(s: Batch, x: number, y: number, z: number, r: number, color: number, r0 = 0) {
+  for (let i = 0; i < 8; i++) {
+    const a0 = i * Math.PI / 4, a1 = a0 + Math.PI / 4, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+    s.tri(x + r0 * c0, y + r0 * s0, z, x + r * c0, y + r * s0, z, x + r * c1, y + r * s1, z, color, [0, 0, -1]);
+    if (r0 > 0) s.tri(x + r0 * c0, y + r0 * s0, z, x + r * c1, y + r * s1, z, x + r0 * c1, y + r0 * s1, z, color, [0, 0, -1]);
+  }
 }
 
 // storyFountain builds a fountain of bowls stacked off true on a stem, with water arcing out of the top bowl

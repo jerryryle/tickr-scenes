@@ -5,7 +5,7 @@
 //     -> build/stage/stage.mp4
 // STAGE: model cargo kind [nodoor | door=x (the door's middle along the truck)] [vic (in the
 // Victorian city: the truck a carriage, the street of setts and stone, truck.ts makeCarriage)] [story (in the
-// storybook city: the truck a cartoon, the crew in storybook dress)]; VIEW: quarter (from behind, by the street), side (along the
+// storybook city: the truck a cartoon, the crew in storybook dress, the building's door the city's round-topped one with its portholes)]; VIEW: quarter (from behind, by the street), side (along the
 // truck's kerb side), rear (straight behind), top (straight down), near (close on the driver), corner (fixed on its back from the street side), into (fixed, in through its back), climb (fixed, side on to its back, close); FROM: seconds into the stop.
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
@@ -17,6 +17,7 @@ import { makeStage, stageSpec } from "../src/stage.ts";
 import { captureCanvasClass } from "../src/canvas.ts";
 import { FrontDoorFx } from "../src/dockfx.ts";
 import { FIG_STYLE } from "../src/figure.ts";
+import { storyKerbDoor } from "../src/city-storybook/storybook-buildings-town.ts";
 
 const STAGE_SPEC: string = "box26 boxes drop";
 const STAGE_VIEW: string = "quarter";
@@ -56,6 +57,8 @@ export default function createScene({ sys }: SceneInputs): Scene {
         b.box(d.x, CURB_H, W + 4.5, 2 * d.half + 6, 0.02, 9, 0x222222);
         for (const s of [-1, 1]) b.box(d.x + s * (d.half + 3), H / 2, W + 4.5, 0.1, H, 9, 0x111111);
         b.box(d.x, H / 2, W + 8.95, 2 * d.half + 6, H, 0.1, 0x111111);
+        // (A storybook stage draws the city's own door over the doorway, portholes and all, as city.ts entranceDoor does.)
+        if (story) storyKerbDoor(b, d.x, W, CURB_H, d.half, d.h, d.panel, d.frame, d.wide);
       } else b.box(0, H / 2, W + T / 2, 80, H, T, WALL);
       scene.add(b.build(mat)!);
       kit = new TruckKit(); truck = new Truck(kit, model, null); scene.add(truck.root);
@@ -66,8 +69,11 @@ export default function createScene({ sys }: SceneInputs): Scene {
       // (The front door: swung open as the journey has it (FrontDoorFx), and shut, its panel.)
       if (d) {
         door = new FrontDoorFx(scene);
-        shut = new THREE.Mesh(new THREE.BoxGeometry(2 * d.half, d.h, 0.06), new THREE.MeshLambertMaterial({ color: d.panel }));
-        shut.position.set(d.x, CURB_H + d.h / 2, W - 0.02); scene.add(shut);
+        // (A storybook stage has its shut door in the batch already, where the open doorway covers it.)
+        if (!story) {
+          shut = new THREE.Mesh(new THREE.BoxGeometry(2 * d.half, d.h, 0.06), new THREE.MeshLambertMaterial({ color: d.panel }));
+          shut.position.set(d.x, CURB_H + d.h / 2, W - 0.02); scene.add(shut);
+        }
       }
     },
     render(ctx, f) {
@@ -77,7 +83,7 @@ export default function createScene({ sys }: SceneInputs): Scene {
       S.setTime(Math.min(t, S.length));
       crew.update(dt, S.journey, truck, null, cam);
       truck.update(dt);
-      if (door && shut) { door.update(S.journey, crew.workerRoot); shut.visible = !door.shown; }
+      if (door) { door.update(S.journey, crew.workerRoot); if (shut) shut.visible = !door.shown; }
       // The camera: on the action, the driver, held level.
       const p = crew.driver.root.getWorldPosition(new THREE.Vector3());
       // (Along the truck no further back than a little behind its tail: a trailer's is 15 m back.)
