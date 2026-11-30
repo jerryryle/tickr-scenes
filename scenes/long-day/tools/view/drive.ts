@@ -29,7 +29,7 @@ import { mulberry32 } from "../../src/rng.ts";
 import { AD_BILLBOARD, signAtlas } from "../../src/signs.ts";
 import { pylonTower } from "../../src/pylon.ts";
 import { billboardFace, roadBillboard } from "../../src/billboard.ts";
-import { guideFace, guideSign } from "../../src/guidesign.ts";
+import { GD_ENTRANCE, GD_ROADSIDE, guideFace, guideSign } from "../../src/guidesign.ts";
 import { SignNight } from "../../src/signlight.ts";
 import { truckStop, TS_BRANDS } from "../../src/truckstop.ts";
 import { gasStation } from "../../src/gasstation.ts";
@@ -157,9 +157,10 @@ export const SUBJECTS_DRIVE: Record<string, Subject> = {
     const g = quadGeometry([{ x: -0.05, y: 9, z: 0, w: 14.6, h: 5, rotY: -Math.PI / 2, ...signAtlas.adUV(AD_BILLBOARD[num(p, "ad", 0) % AD_BILLBOARD.length]) }]);
     root.add(new THREE.Mesh(g, signAtlas.material));
   }),
-  guidesign: dvModel("a green road sign, unlettered (guidesign.ts): over=1 its lamps over the board", (b, p, _c, root) => {
-    guideSign(b, 0, 0, 0, p.over === "1");
-    { const F = guideFace(p.over === "1", 12.8, 1.6), L = new SignNight(); L.add(0, 0, 0, 0, F.face, F.rects); for (const m of L.build()) root.add(m); }
+  guidesign: dvModel("a green road sign, unlettered (guidesign.ts): over=1 its lamps over the board; entrance=1 a freeway entrance sign's size", (b, p, _c, root) => {
+    const S = p.entrance === "1" ? GD_ENTRANCE : GD_ROADSIDE;
+    guideSign(b, S, 0, 0, 0, p.over === "1");
+    { const F = guideFace(S, p.over === "1", S.w - 0.6, S.h * 0.5), L = new SignNight(); L.add(0, 0, 0, 0, F.face, F.rects); for (const m of L.build()) root.add(m); }
   }),
   truckstop: dvModel("a truck stop (truckstop.ts): brand= its chain, TS_BRANDS' index", (b, p) => truckStop(b, 0, 0, 0, num(p, "brand", 0) % TS_BRANDS.length)),
   gasstation: dvModel("a gas station (gasstation.ts)", (b) => gasStation(b, 0, 0, 0)),

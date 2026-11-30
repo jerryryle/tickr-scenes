@@ -40,7 +40,7 @@ import { weighStation } from "./weighstation.ts";
 import { RAIL_TOP, railCrossing } from "./railcrossing.ts";
 import { coveredBridge } from "./coveredbridge.ts";
 import { billboardFace, roadBillboard } from "./billboard.ts";
-import { guideFace, guideSign } from "./guidesign.ts";
+import { GD_ROADSIDE, guideFace, guideSign } from "./guidesign.ts";
 import { SignNight } from "./signlight.ts";
 import { pylonSpan, pylonTail, pylonTower } from "./pylon.ts";
 import { PondSite, pondShape, pondWater } from "./pond.ts";
@@ -955,7 +955,7 @@ export class CountryWorld {
       for (let d = 0; d < FW_TIP; d += 60) {
         const sc = L - (d + 30);
         if (sc < s0 || sc >= s1) continue;
-        buildFreeway(g, F, d, Math.min(FW_TIP, d + 60), this.ox, this.oz, { main: true, ramp: true }, null, this.plates);   // (the ground batch: the truck's see-through spotlight leaves it be)
+        buildFreeway(g, F, d, Math.min(FW_TIP, d + 60), this.ox, this.oz, { main: true, ramp: true }, null, this.plates, 0, { b: s, night: this.signNight });   // (the ground batch: the truck's see-through spotlight leaves it be; its sign in the solid one, which lights its lamps)
       }
     }
     // The roadside items: the map's, or (drafting) placed by the rules and recorded.
@@ -1507,8 +1507,8 @@ export class CountryWorld {
     // (The modern sign: on posts, lit after dark by lamps over its board or under it, from where it
     // stands: guidesign.ts.)
     const n = p.n ?? 11, uv = this.slot(text, { bg: "#1e6b3a", fg: "#ffffff", logo: false }), g = pieceSigns(p)[0];
-    const over = hash2(Math.floor(p.s), PIECE_KINDS.indexOf(p.kind), this.geo!.key, 0x951) < 0.5, [x, z, h] = this.L(p.s, n), F = guideFace(over, g.w, g.h);
-    guideSign(s, x, z, h, over); this.signNight.add(x, s.dy, z, h, F.face, F.rects);
+    const over = hash2(Math.floor(p.s), PIECE_KINDS.indexOf(p.kind), this.geo!.key, 0x951) < 0.5, [x, z, h] = this.L(p.s, n), F = guideFace(GD_ROADSIDE, over, g.w, g.h);
+    guideSign(s, GD_ROADSIDE, x, z, h, over); this.signNight.add(x, s.dy, z, h, F.face, F.rects);
     if (uv) this.signAt(g, uv);
   }
 

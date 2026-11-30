@@ -35,6 +35,9 @@ export const PRESETS_DRIVE: Record<string, string[]> = {
     "drive drive=A piece=leave dn=11 d=20 h=4 ly=4 | leaving sign", "drive drive=A piece=leave dn=11 d=20 h=4 ly=4 night=1 | leaving sign at night",
     "drive drive=A piece=distance dn=11 d=20 h=4 ly=4 | distance sign", "drive drive=A piece=distance dn=11 d=20 h=4 ly=4 night=1 | distance sign at night",
     "drive drive=A piece=distance dn=11 d=20 h=4 ly=4 az=150 | distance sign from behind",
+    "guidesign entrance=1 az=-150 d=10 h=0.5 ly=0 | entrance sign, lamps under", "guidesign entrance=1 az=-150 d=10 h=0.5 ly=0 night=1 | entrance sign, lamps under, at night",
+    "guidesign entrance=1 over=1 az=-150 d=10 h=0.5 ly=0 | entrance sign, lamps over", "guidesign entrance=1 over=1 az=-150 d=10 h=0.5 ly=0 night=1 | entrance sign, lamps over, at night",
+    "drive drive=C piece=fwsign dn=8.8 d=15 h=3 ly=3 | freeway entrance sign", "drive drive=C piece=fwsign dn=8.8 d=15 h=3 ly=3 night=1 | freeway entrance sign at night",
   ],
   // Each covered bridge in the drive's fog: from the road's edge at it along the river both
   // ways, from above and behind, and from the bank beside it.

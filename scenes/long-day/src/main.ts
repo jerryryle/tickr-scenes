@@ -1088,7 +1088,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       countryWorld = new CountryWorld(engine.scene, mats, (st) => fleet.build(st));
       countryWorld.exact = PREVIEW;   // (a scrubbed frame shows the same road pieces as the played one)
       elevatedReach = new ElevatedReach(engine.world, mats.solid);
-      freewayReach = new FreewayReach(engine.world, mats.ground);   // (not the solid material: the truck's see-through spotlight leaves the freeway be)
+      freewayReach = new FreewayReach(engine.world, mats.ground, mats.solid);   // (not the solid material: the truck's see-through spotlight leaves the freeway be)
       VIG_LOG.out = (line) => sys.log(line);
       atmosphere.update(0, engine, backdrop, journey.plan.style.sky, weatherMix(journey.climate.weather), journey.plan.style.storybook ? 1 : 0);
       setSignalTime(journey.clockTime + journey.frac);
