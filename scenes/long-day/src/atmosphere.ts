@@ -61,10 +61,11 @@ const HEAD_DIR = { value: Array.from({ length: HEAD_N }, () => new THREE.Vector2
 export function updateHeadDirs() {
   for (let i = 0; i < HEAD_N; i++) { const V = HEAD_LIGHTS.value[i]; if (V.w > 0) HEAD_DIR.value[i].set(Math.cos(V.z), Math.sin(V.z)); }
 }
-// The truck's dome lights, cargo box and cab, six a box (Truck.interiorLight): the fifth's w is the
-// square of a radius round the box's centre that holds everything the box can light, and the sixth
-// is the cosine and sine of its yaw and its pitch.
-export const INTERIOR_LIGHT = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) };
+// The truck's dome lights, cargo box and cab, seven a box (Truck.interiorLight): the fifth's w is the
+// square of a radius round the box's centre that holds everything the box can light, the sixth
+// is the cosine and sine of its yaw and its pitch, and the seventh's x and y are how far the body
+// is scaled along and up (a cartoon's squash and stretch).
+export const INTERIOR_LIGHT = { value: Array.from({ length: 14 }, () => new THREE.Vector4()) };
 const lampTmp = new THREE.Vector3();
 export function updateLampLights(at: THREE.Vector3) {
   const best: { d: number; x: number; y: number; z: number; w: number }[] = [];
@@ -109,12 +110,13 @@ float headPatch(vec4 V, vec2 dir, float y) {
     * max(step(0.5, vLampWN.y), smoothstep(-0.6, -0.3, dy));
 }
 // Dome lights: anything inside the cargo box or the cab (Truck.interiorLight).
-float domeLit(vec4 C, vec4 H, vec4 S, vec4 R, vec4 X, vec4 T) {
+float domeLit(vec4 C, vec4 H, vec4 S, vec4 R, vec4 X, vec4 T, vec4 W) {
   vec3 q = vLampWP - C.xyz;
   if (H.w < 0.5 || dot(q, q) >= X.w) return 0.0;
   vec3 l = vec3(q.x * T.x - q.z * T.y, q.y, q.x * T.y + q.z * T.x);
-  // (Tilted with the body: T.zw is its pitch's cosine and sine.)
-  vec3 m = vec3(l.x * T.z + l.y * T.w, -l.x * T.w + l.y * T.z, l.z);
+  // (Tilted with the body: T.zw is its pitch's cosine and sine. Its squash and stretch, W.xy, are
+  // then undone, so the closed rear door, a few centimetres behind the box, stays out of it.)
+  vec3 m = vec3(l.x * T.z + l.y * T.w, -l.x * T.w + l.y * T.z, l.z) / vec3(W.xy, 1.0);
   // The storybook's cartoon (Truck.domeShape) undone, so the box is tested as it was built: its
   // stretch and puffing, then its rounding (toontruck.ts toonRound scales a point's place in the
   // rounded bands, d, by its largest part over its length, so d's direction keeps).
@@ -144,7 +146,7 @@ const LAMP_BODY = `
     head = min(head, 1.3) * smoothstep(-0.35, 0.05, vLampWN.y);
     // (The two boxes never overlap: a pixel is in one or the other or neither.)
     float dome = 0.0;
-    for (int b = 0; b < 12; b += 6) dome = max(dome, domeLit(uInterior[b], uInterior[b + 1], uInterior[b + 2], uInterior[b + 3], uInterior[b + 4], uInterior[b + 5]));
+    for (int b = 0; b < 14; b += 7) dome = max(dome, domeLit(uInterior[b], uInterior[b + 1], uInterior[b + 2], uInterior[b + 3], uInterior[b + 4], uInterior[b + 5], uInterior[b + 6]));
     // Light scales with the surface's own colour (plus a little, so dark asphalt still shows it).
     totalEmissiveRadiance += (diffuseColor.rgb * 1.2 + 0.045) * uLampLightOn * (vec3(1.0, 0.78, 0.5) * min(lit, 1.3) + vec3(1.0, 0.93, 0.8) * head + vec3(1.0, 0.95, 0.85) * dome);`;
 export function applyLampLight(mat: THREE.Material) {
@@ -174,14 +176,14 @@ uniform int uLampCount;
 uniform vec4 uHeadLights[${HEAD_N}];
 uniform float uHeadY[${HEAD_N}];
 uniform vec2 uHeadDir[${HEAD_N}];
-uniform vec4 uInterior[12];
+uniform vec4 uInterior[14];
 ${LAMP_GLSL}`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
   if (uLampLightOn > 0.0) {
 ${LAMP_BODY}
   }`);
   };
-  mat.customProgramCacheKey = () => prevKey() + "|lamplight-v12";
+  mat.customProgramCacheKey = () => prevKey() + "|lamplight-v13";
   mat.needsUpdate = true;
 }
 
