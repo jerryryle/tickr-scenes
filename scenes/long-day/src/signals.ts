@@ -540,7 +540,7 @@ export function buildSignals(solid: Batch, lamps: Batch, G: CityGraph, n: CNode,
     if (plates) n.arms.forEach((b, j) => { if (n.phaseOf[j] === n.phaseOf[i]) return; const d = Math.abs(Math.abs(Math.atan2(Math.sin(b.h - arm.h), Math.cos(b.h - arm.h))) - Math.PI / 2); if (d < best) { best = d; cross = G.streets[b.street].name; } });
     if (story) {
       const st = G.streets[arm.street];
-      storySignal(solid, lamps, px, pz, fx, fz, ax, az, toCentre - (st.half - st.kerb), (k) => lamps.aux.set(lampTag(k, offset), -(n.id + 1), n.phaseOf[i] + 4 * (Math.max(2, n.phases) - 2)),
+      storySignal(solid, lamps, px, pz, fx, fz, ax, az, toCentre - (st.half - st.kerb), (k, hide) => lamps.aux.set(lampTag(k, offset, hide), -(n.id + 1), n.phaseOf[i] + 4 * (Math.max(2, n.phases) - 2)),
         plates && cross ? (x, y, z, w, h, r) => plates.put(cross, x, y, z, w, h, r, PLATE_STORY) : null);
       continue;
     }
