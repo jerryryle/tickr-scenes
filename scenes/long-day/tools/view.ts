@@ -14,7 +14,7 @@
 import * as THREE from "three@0.187.0";
 import { LAMPS_ON, NIGHT_GLOW } from "../src/atmosphere.ts";
 import { captureCanvasClass } from "../src/canvas.ts";
-import { signAtlas } from "../src/signs.ts";
+import { plateAtlas, signAtlas } from "../src/signs.ts";
 import { makeFacadeMaterial, setFacadeAtlas } from "../src/facade.ts";
 import { paintFacadeAtlas } from "../src/facadeart.ts";
 import { viewShots } from "./view/spec.ts";
@@ -79,7 +79,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
       for (const s of shots) subjectOf(s);   // (all built before the first frame: none mid-run)
     },
     render(c2d, f) {
-      captureCanvasClass(c2d); signAtlas.bake(Infinity);
+      captureCanvasClass(c2d); signAtlas.bake(Infinity); plateAtlas.bake(Infinity);
       if (wantAtlas && !atlas) { atlas = paintFacadeAtlas(); if (facade) setFacadeAtlas(facade, atlas); }
       let i = 0; while (i + 1 < shots.length && starts[i + 1] <= f.t) i++;
       const s = shots[i], b = subjectOf(s), p = s.params, t = VIEW_VIDEO ? f.t - starts[i] : num(p, "t", 0);
@@ -91,7 +91,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
       ground.visible = b.ground !== false;
       scene.fog = b.fog && !dark ? new THREE.Fog(b.sky ?? VW_SKY, b.fog[0], b.fog[1]) : null;
       b.frame?.(t, s);
-      signAtlas.bake(Infinity);   // (again: a sign the frame just built shows once its lettering is drawn)
+      signAtlas.bake(Infinity); plateAtlas.bake(Infinity);   // (again: a sign the frame just built shows once its lettering is drawn)
       if (b.draw?.(c2d, s, t)) return;
       cam.fov = num(p, "fov", 40);
       if (p.cam !== undefined && b.views) {

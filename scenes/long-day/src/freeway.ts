@@ -18,6 +18,8 @@
 import * as THREE from "three@0.187.0";
 import { hash2 } from "./rng.ts";
 import { Batch } from "./geom.ts";
+import { GD_ENTRANCE, guideFace, guideSign } from "./guidesign.ts";
+import { SignNight } from "./signlight.ts";
 import { disposeTree } from "./chunks.ts";
 import { BLOCK, STREET } from "./grid.ts";
 import { CITY_HI, CITY_LO, gateEndSlot } from "./city.ts";
@@ -296,7 +298,8 @@ type FwColumnOk = (x: number, z: number) => boolean;
 // the on-ramp (`ramp`) and the highway's surface out to the gate (`surface`, when nothing else
 // draws it). On the entry side the columns keep off the highway and the on-ramp.
 export function buildFreeway(b: Batch, F: Frame, d0: number, d1: number, ax: number, az: number,
-  parts: { main?: boolean; ramp?: boolean; surface?: boolean; bents?: boolean }, columnOk: FwColumnOk | null = null, plates: PlateSet | null = null, rot = 0) {
+  parts: { main?: boolean; ramp?: boolean; surface?: boolean; bents?: boolean }, columnOk: FwColumnOk | null = null, plates: PlateSet | null = null, rot = 0,
+  sign: { b: Batch; night: SignNight } | null = null) {
   // Its signs: gantries over it on the way in (the route; the exit ahead, where the city has one)
   // and on the far side, and the entrance sign on the highway before the on-ramp.
   if (plates && parts.main) {
@@ -307,9 +310,14 @@ export function buildFreeway(b: Batch, F: Frame, d0: number, d1: number, ax: num
     for (const [d, pos, neg] of G) if (d >= d0 && d < d1) freewayGantry(b, plates, F, d, ax, az, [{ k: 1, face: 1, text: pos }, { k: -1, face: -1, text: neg }]);
   }
   if (plates && parts.ramp && ONRAMP_SIGN >= d0 && ONRAMP_SIGN < d1) {
-    const n = 8.8, xa = F.px(ONRAMP_SIGN, n) - ax, za = F.pz(ONRAMP_SIGN, n) - az, yaw = Math.atan2(-F.rz, F.rx);
-    for (const k of [-2.4, 2.4]) b.cyl(F.px(ONRAMP_SIGN + 0.15, n + k) - ax, 2.2, F.pz(ONRAMP_SIGN + 0.15, n + k) - az, 0.09, 4.4, 0x8d9296, 6);
-    b.box(xa, 3.55, za, 5.8, 1.5, 0.1, 0x1e6b3a, yaw);
+    // (A lit green sign, guidesign.ts, its lamps over or under its board by where the freeway is,
+    // drawn in `sign`'s batch, whose material lights them, and its night light gathered there.
+    // Its board faces the way in, along o; its lettering 6 cm out from the board's middle.)
+    const n = 8.8, xa = F.px(ONRAMP_SIGN, n) - ax, za = F.pz(ONRAMP_SIGN, n) - az, yaw = Math.atan2(F.oz, -F.ox), over = (F.exitNo % 2) === 0;
+    const sb = sign?.b ?? b, keep = sb.dy; sb.dy = 0;
+    guideSign(sb, GD_ENTRANCE, xa - F.ox * 0.02, za - F.oz * 0.02, yaw, over);
+    sb.dy = keep;
+    if (sign) { const L = guideFace(GD_ENTRANCE, over, 5.6, 0.7); sign.night.add(xa - F.ox * 0.02, 0, za - F.oz * 0.02, yaw, L.face, L.rects); }
     plates.put(`I-${F.route} ${F.wayIn} · ENTRANCE`, xa - F.ox * -0.06, 3.55, za - F.oz * -0.06, 5.6, 0.7, Math.atan2(F.ox, F.oz));
   }
   const STEP = 10;
@@ -510,7 +518,8 @@ export class FreewayReach {
   private key = "";
   private entry: { d0: number; d1: number; mesh: THREE.Object3D }[] = [];
   private disposers: (() => void)[] = [];
-  constructor(scene: THREE.Object3D, private material: THREE.Material) { scene.add(this.group); }
+  // (`signMaterial` the solid one, which lights its entrance sign's lamps after dark.)
+  constructor(scene: THREE.Object3D, private material: THREE.Material, private signMaterial: THREE.Material) { scene.add(this.group); }
 
   update(plan: CityPlan, roads: { road: CountryRoad; dx: number; dz: number }[]) {
     const g = plan.freeway;
@@ -525,11 +534,13 @@ export class FreewayReach {
     for (const { road, dx, dz } of roads) for (let s = 0; s <= road.gateS; s += 4) { road.center(s, q); const x = q.x + dx, z = q.z + dz; if (F.dAt(x, z) < F.far + 40) pts.push(x, z); }
     const clear = (x: number, z: number, r: number) => { for (let i = 0; i < pts.length; i += 2) if (Math.hypot(pts[i] - x, pts[i + 1] - z) < r) return false; return true; };
     const piece = (d0: number, d1: number, entry: boolean) => {
-      const b = new Batch(), ax = F.px(d0, 0), az = F.pz(d0, 0), plates = new PlateSet();
-      buildFreeway(b, F, d0, d1, ax, az, { main: true, ramp: entry, surface: entry }, entry ? null : (x, z) => clear(x, z, 7.9), plates);
+      const b = new Batch(), ax = F.px(d0, 0), az = F.pz(d0, 0), plates = new PlateSet(), sb = new Batch(), night = new SignNight();
+      buildFreeway(b, F, d0, d1, ax, az, { main: true, ramp: entry, surface: entry }, entry ? null : (x, z) => clear(x, z, 7.9), plates, 0, { b: sb, night });
       const mesh = b.build(this.material);
       if (!mesh) { plates.discard(); return; }
       const g = new THREE.Group(); g.add(mesh);
+      const sm = sb.build(this.signMaterial); if (sm) g.add(sm);   // (its entrance sign: guidesign.ts)
+      for (const m of night.build()) g.add(m);
       const pm = plates.build(); if (pm) { g.add(pm.mesh); this.disposers.push(pm.dispose); }
       g.position.set(ax, 0, az); this.group.add(g);
       if (entry) this.entry.push({ d0, d1, mesh: g });
