@@ -5,14 +5,19 @@
 import type { Batch } from "../geom.ts";
 import { SK_INK, SK_PAPER, type InkBatch } from "../sketch.ts";
 
+// The window on each leaf of a kerb door: its middle's height over the sill and its height, and on a
+// one-leaf door its inset from the door's sides, on a two-leaf door its width.
+export const SK_DOOR_WIN = { y: 1.6, h: 0.6, inset: 0.175 }, SK_WIDE_DOOR_WIN = { y: 1.8, w: 0.6, h: 0.6 };
 // A kerb facility's door at (x, z), its half width H and height DH from y0: a paper door in an inked
 // frame, its window dark (two on a wide door), its step drawn. The panel and its window stay in the
-// fills, so they swing with the leaves when the door opens (FrontDoorFx).
+// fills, inside the depth of the dark doorway FrontDoorFx draws, which draws the window again on each
+// swinging leaf.
 export function skKerbDoor(s: Batch, k: InkBatch, x: number, z: number, y0: number, H: number, DH: number, wide: boolean) {
   const fz = z - 0.1;
   s.box(x, y0 + DH / 2, z - 0.07, 2 * H, DH, 0.04, SK_PAPER);
-  if (wide) for (const sx of [-1, 1]) s.box(x + sx * H / 2, y0 + 1.8, z - 0.1, 0.6, 0.6, 0.02, SK_INK);
-  else s.box(x, y0 + 1.6, z - 0.1, 2 * H - 0.35, 0.6, 0.02, SK_INK);
+  const W1 = SK_DOOR_WIN, W2 = SK_WIDE_DOOR_WIN;
+  if (wide) for (const sx of [-1, 1]) s.box(x + sx * H / 2, y0 + W2.y, z - 0.1, W2.w, W2.h, 0.02, SK_INK);
+  else s.box(x, y0 + W1.y, z - 0.1, 2 * (H - W1.inset), W1.h, 0.02, SK_INK);
   const fx0 = x - H - 0.09, fx1 = x + H + 0.09, top = y0 + DH + 0.12;
   k.seg(fx0, y0, fz, fx0, top, fz, 0.04); k.seg(fx1, y0, fz, fx1, top, fz, 0.04); k.seg(fx0, top, fz, fx1, top, fz, 0.06);
   if (wide) k.seg(x, y0, fz - 0.01, x, y0 + DH, fz - 0.01);

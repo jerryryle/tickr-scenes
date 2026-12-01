@@ -5,7 +5,9 @@
 // the journey state, so a scrub shows the same thing.
 import * as THREE from "three@0.187.0";
 import { ease } from "./truck.ts";
-import { DOOR_H, shade } from "./city.ts";
+import { CS, doorWindow, DOOR_H, kerbDoorLeaves, kerbDoorPanel, shade } from "./city.ts";
+import { applySketchTone } from "./sketch.ts";
+import { STORY_PORTHOLE } from "./city-storybook/storybook-buildings-town.ts";
 import { CURB_H } from "./grid.ts";
 import { DOCK_PLATFORM } from "./facilities.ts";
 import type { DockDoor, Path, Pose } from "./route.ts";
@@ -98,21 +100,31 @@ export class DockFx {
 // away; it also opens for the worker of a team lift going in or out, and for the forklift at a
 // flatbed (`forkOpen`, from the crew). Drawn over the closed door the city draws (city.ts
 // entranceDoor): the dark doorway, and each leaf as it is seen swung in, a narrowing strip of it
-// on its hinge side (the walls are solid, so it is drawn in the doorway). A wide service door has
-// two leaves, hinged at either side.
+// on its hinge side (the walls are solid, so it is drawn in the doorway). A door with two leaves
+// (city.ts kerbDoorLeaves) has them hinged at either side. A leaf's window (city.ts doorWindow) sits in its middle, so it
+// is drawn there on the strip, narrowed as the strip is.
 export class FrontDoorFx {
   private hole: THREE.Mesh;
   private leaves: THREE.Mesh[];
+  private windows: { root: THREE.Group; ring: THREE.Mesh; round: THREE.Mesh; square: THREE.Mesh }[];
   private pmat = new THREE.MeshLambertMaterial({ color: 0x7a2b22 });
+  private ringMat = new THREE.MeshLambertMaterial(); private glassMat = new THREE.MeshLambertMaterial();
   constructor(scene: THREE.Scene) {
     this.hole = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x15161a }));
     this.leaves = [0, 1].map(() => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), this.pmat));
+    for (const m of [this.pmat, this.ringMat, this.glassMat]) applySketchTone(m);   // (The sketch city draws them flat in paper or ink, as it draws the movers.)
+    const P = STORY_PORTHOLE, ringG = new THREE.RingGeometry(P.glassR, P.r, 8), roundG = new THREE.CircleGeometry(P.glassR, 8), squareG = new THREE.PlaneGeometry(1, 1);
+    this.windows = [0, 1].map(() => {
+      const ring = new THREE.Mesh(ringG, this.ringMat), round = new THREE.Mesh(roundG, this.glassMat), square = new THREE.Mesh(squareG, this.glassMat);
+      return { root: new THREE.Group().add(ring, round, square), ring, round, square };
+    });
     this.hole.visible = false;
-    for (const l of this.leaves) l.visible = false;
-    scene.add(this.hole, ...this.leaves);
+    for (const l of [...this.leaves, ...this.windows.map((w) => w.root)]) l.visible = false;
+    scene.add(this.hole, ...this.leaves, ...this.windows.map((w) => w.root));
   }
 
   shown = false;   // whether the door was drawn open (swung in) at the last update
+  storybook?: boolean;   // whether its door is the storybook city's, when not the city's (the stage's: tools/stage.ts)
   update(j: Journey, worker: THREE.Object3D | null, forkOpen = 0) {
     const d = j.st.mode === "dwell" ? j.kerbDoor : null;
     let open = 0;
@@ -124,21 +136,34 @@ export class FrontDoorFx {
     const show = !!d && open > 0.01;
     this.shown = show;
     this.hole.visible = show;
-    const two = !!d && d.wide;
+    const two = !!d && kerbDoorLeaves(d) === 2;
     this.leaves[0].visible = show; this.leaves[1].visible = show && two;
+    const win = show ? doorWindow(d, this.storybook) : null;
+    this.windows[0].root.visible = !!win; this.windows[1].root.visible = !!win && two;
     if (!d || !show) return;
     const tx = -d.nz, tz = d.nx, yaw = Math.atan2(-tz, tx), y0 = d.y ?? CURB_H, W = d.half * 2, H = d.h;   // t: along the wall
     this.hole.position.set(d.x + d.nx * 0.1, y0 + H / 2, d.z + d.nz * 0.1);
     this.hole.rotation.set(0, yaw, 0);
     this.hole.scale.set(W, H, 0.02);
-    // Swung in by up to ~80 degrees: from outside a leaf covers its width cos(angle), in shade.
+    // Swung in by up to ~80 degrees: from outside a leaf covers its width cos(angle), in shade. (The
+    // sketch city's leaf stays unshaded: its tone turns a shaded paper grey.)
     const LW = two ? d.half : W, w = Math.max(0.04, LW * Math.cos(1.4 * ease(open)));
     (two ? [-1, 1] : [-1]).forEach((k, i) => {
       const off = k * (d.half - w / 2), leaf = this.leaves[i];
       leaf.position.set(d.x + d.nx * 0.115 + tx * off, y0 + H / 2, d.z + d.nz * 0.115 + tz * off);
       leaf.rotation.set(0, yaw, 0);
       leaf.scale.set(w, H, 0.02);
+      if (!win) return;
+      // (Its window sits just proud of the leaf's face, turned to face out, since a plane faces local +z.)
+      const wn = this.windows[i];
+      wn.root.position.set(d.x + d.nx * 0.13 + tx * off, y0 + win.y, d.z + d.nz * 0.13 + tz * off);
+      wn.root.rotation.set(0, yaw + Math.PI, 0);
+      wn.root.scale.set(w / LW, 1, 1);
+      wn.ring.visible = wn.round.visible = win.round; wn.square.visible = !win.round;
+      wn.square.scale.set(win.w, win.h, 1);
     });
-    this.pmat.color.setHex(shade(d.panel, 0.6 + 0.4 * (w / LW)));
+    const f = CS.sketch ? 1 : 0.6 + 0.4 * (w / LW);
+    this.pmat.color.setHex(shade(kerbDoorPanel(d), f));
+    if (win) { this.ringMat.color.setHex(shade(win.ring, f)); this.glassMat.color.setHex(shade(win.color, f)); }
   }
 }

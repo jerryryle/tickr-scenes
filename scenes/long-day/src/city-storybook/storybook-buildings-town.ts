@@ -616,13 +616,17 @@ export function storyKerbDoor(s: Batch, x: number, z: number, y0: number, half: 
   sbArch(s, x, z - 0.065, y0 + h, y0 + h + 0.05, half + 0.12, rise + 0.08, fc);
   s.span(x - half, y0, z - 0.09, x + half, y0 + h, z - 0.05, panel);
   s.aux.set(0, 0, SB_GLOW); sbArch(s, x, z - 0.075, y0 + h - 0.01, y0 + h, half - 0.04, rise - 0.04, SB.lamp, true); s.aux.set(0, 0, -1);
-  // (Each porthole's ring circles its glass in one plane 0.1 m out, inside the depth of the dark doorway FrontDoorFx draws, so the open doorway hides them.)
-  for (const px of wide ? [x - half / 2, x + half / 2] : [x]) { sbDisc(s, px, y0 + 1.6, z - 0.1, 0.24, SB.mustard, 0.17); sbDisc(s, px, y0 + 1.6, z - 0.1, 0.17, 0x2a3644); }
+  // (Each porthole's ring circles its glass in one plane 0.1 m out, inside the depth of the dark doorway FrontDoorFx draws, so the open doorway hides them and FrontDoorFx draws them on its leaves.)
+  const P = STORY_PORTHOLE;
+  for (const px of wide ? [x - half / 2, x + half / 2] : [x]) { sbDisc(s, px, y0 + P.y, z - 0.1, P.r, P.ring, P.glassR); sbDisc(s, px, y0 + P.y, z - 0.1, P.glassR, P.glass); }
   if (!wide) s.span(x - half - 0.25, 0, z - 0.5, x + half + 0.25, y0 + 0.03, z, SB.cream);
   const lx = x + half + 0.4;
   s.box(lx, y0 + h - 0.1, z - 0.15, 0.06, 0.06, 0.3, SB.ink);
   s.aux.set(0, 0, SB_GLOW); s.ico(lx, y0 + h - 0.32, z - 0.28, 0.13, SB.lamp, 1.3); s.aux.set(0, 0, -1);
 }
+// A kerb door's porthole: its middle's height over the sill, its ring's outer radius and colour, and its
+// glass's radius and colour. FrontDoorFx draws the same porthole on each leaf as it swings.
+export const STORY_PORTHOLE = { y: 1.6, r: 0.24, ring: SB.mustard, glassR: 0.17, glass: 0x2a3644 };
 // sbDisc lays a disc of radius r flat on a wall facing -z, its face at z (an octagon: front face only). With
 // an inner radius r0 it is a ring, open in the middle.
 function sbDisc(s: Batch, x: number, y: number, z: number, r: number, color: number, r0 = 0) {

@@ -13,7 +13,7 @@ import { Batch, BATCH, frameApply, PLACED, quadGeometry, toTile } from "./geom.t
 import { InkBatch, skHash, SK_INK, SK_PAPER } from "./sketch.ts";
 import { skCourt, skGarden, skLot, skPark, skPen, skPlanter, skShed, skTower, skTree, skWorks, skYard } from "./city-sketch/sketch-buildings-town.ts";
 import { skLamp, skMedian, SK_STREET, skStreetLines } from "./city-sketch/sketch-street.ts";
-import { skEmblem, skKerbDoor } from "./city-sketch/sketch-trades.ts";
+import { skEmblem, skKerbDoor, SK_DOOR_WIN, SK_WIDE_DOOR_WIN } from "./city-sketch/sketch-trades.ts";
 import { buildPrintingWorksStatic, printDock, pwFrameOf, PRINTING_WORKS } from "./city-sketch/sketch-landmark-printing-works.ts";
 import { CONTENTS, DRAW, drawRecipe, place, recipeOf, seedOf } from "./contents.ts";
 import { unpackWorld } from "./worlddata.ts";
@@ -30,7 +30,7 @@ import { VIC_GASLIGHT, VIC_STREET, vicBackYard, vicCorner, vicGate, vicLot, vicM
 import { VIC_FLAGS, VIC_SETT, vicBench, vicLamp } from "./city-victorian/victorian-street.ts";
 import { buildBreweryStatic, breweryNameY, BREWERY_DOCK } from "./city-victorian/victorian-landmark-steam-brewery.ts";
 import { registerTradeSpins, storyEmblem } from "./city-storybook/storybook-trades.ts";
-import { SB_STREET, storyGate, storyLamp, bunting, storyTower, storyFountain, storyTree, storyLotBuilding, storyWorks, storyYard, storyPavilion, storyGarden, storyShed, storyKerbDoor, SB } from "./city-storybook/storybook-buildings-town.ts";
+import { SB_STREET, storyGate, storyLamp, bunting, storyTower, storyFountain, storyTree, storyLotBuilding, storyWorks, storyYard, storyPavilion, storyGarden, storyShed, storyKerbDoor, STORY_PORTHOLE, SB } from "./city-storybook/storybook-buildings-town.ts";
 import { PAVE_ASPHALT, PAVE_CONCRETE } from "./paving.ts";
 import { SB_COBBLES, SB_SCALES, storyBench, storyScarf, storyTwinLamp } from "./city-storybook/storybook-street.ts";
 import { FACADE_TILE } from "./facadeart.ts";
@@ -2150,10 +2150,12 @@ function entranceDoor(s: Batch, d: KerbDoor) {
   }
   if (wide) {
     fspan(s, side, a - 0.03, a + 0.03, y0, y0 + DH, n - 0.1, n - 0.09, shade(panel, 0.6));                        // the leaves' meeting line
-    for (const k of [-1, 1]) fspan(s, side, a + k * H / 2 - 0.3, a + k * H / 2 + 0.3, y0 + 1.5, y0 + 2.1, n - 0.1, n - 0.09, 0x2a3644);
+    const W = WIDE_DOOR_WIN;
+    for (const k of [-1, 1]) fspan(s, side, a + k * H / 2 - W.w / 2, a + k * H / 2 + W.w / 2, y0 + W.y - W.h / 2, y0 + W.y + W.h / 2, n - 0.1, n - 0.09, DOOR_GLASS);
     fspan(s, side, a - H, a + H, y0, y0 + 0.035, n - 0.14, n, 0x9d9a91);                                          // sill (above a garden path's top: shared planes flicker)
   } else {
-    fspan(s, side, a - H + 0.15, a + H - 0.15, y0 + 1.25, y0 + 1.9, n - 0.1, n - 0.09, 0x2a3644);   // window
+    const W = DOOR_WIN;
+    fspan(s, side, a - H + W.inset, a + H - W.inset, y0 + W.y - W.h / 2, y0 + W.y + W.h / 2, n - 0.1, n - 0.09, DOOR_GLASS);   // window
     fspan(s, side, a - H - 0.25, a + H + 0.25, 0, y0 + 0.03, n - 0.5, n, 0x9d9a91);                 // step (above a garden path's top: shared planes flicker)
   }
   // (Off a shop's awning, 3.3 to 3.42 m up, over a door made tall to hide a painted one: just
@@ -2163,6 +2165,25 @@ function entranceDoor(s: Batch, d: KerbDoor) {
   fspan(s, side, a - 0.12, a + 0.12, ly, ly + 0.15, n - 0.2, n - 0.005, 0x2a2b2e);                         // light (its back off the wall's plane, which a marquee's shares)
 }
 export const DOOR_HALF = 0.55, DOOR_H = 2.25, WIDE_DOOR_HALF = 1.2, WIDE_DOOR_H = 2.7;
+// The window on each leaf of a front door that has them: its middle's height over the sill and its
+// height, and on a one-leaf door its inset from the door's sides, on a two-leaf door its width.
+const DOOR_WIN = { y: 1.575, h: 0.65, inset: 0.15 }, WIDE_DOOR_WIN = { y: 1.8, w: 0.6, h: 0.6 }, DOOR_GLASS = 0x2a3644;
+// How a kerb door looks to FrontDoorFx as the city draws it, each in the city's style unless one is
+// given (the stage's: tools/stage.ts). kerbDoorLeaves gives its leaves: two on a wide door, and on a
+// sketch city's cargo door, which skKerbDoor draws as a wide one. kerbDoorPanel gives its panel's
+// colour, which is paper in the sketch city. doorWindow gives the window on each leaf, or null when it
+// has none: in the middle of the leaf at height y over the sill, w wide and h tall, in `color`, and
+// either round (a porthole w across, its glass in a ring of `ring`: STORY_PORTHOLE) or square.
+export interface LeafWindow { y: number; w: number; h: number; color: number; round: boolean; ring: number }
+export function kerbDoorLeaves(d: KerbDoor, sketch = CS.sketch) { return d.wide || (sketch && d.plain) ? 2 : 1; }
+export function kerbDoorPanel(d: KerbDoor, sketch = CS.sketch) { return sketch ? SK_PAPER : d.panel; }
+export function doorWindow(d: KerbDoor, storybook = CS.storybook, sketch = CS.sketch): LeafWindow | null {
+  const P = STORY_PORTHOLE, two = kerbDoorLeaves(d, sketch) === 2;
+  if (storybook && !d.plain) return { y: P.y, w: 2 * P.r, h: 2 * P.r, color: P.glass, round: true, ring: P.ring };
+  if (sketch) return two ? { ...SK_WIDE_DOOR_WIN, color: SK_INK, round: false, ring: 0 } : { y: SK_DOOR_WIN.y, w: 2 * (d.half - SK_DOOR_WIN.inset), h: SK_DOOR_WIN.h, color: SK_INK, round: false, ring: 0 };
+  if (d.plain) return null;
+  return two ? { ...WIDE_DOOR_WIN, color: DOOR_GLASS, round: false, ring: 0 } : { y: DOOR_WIN.y, w: 2 * (d.half - DOOR_WIN.inset), h: DOOR_WIN.h, color: DOOR_GLASS, round: false, ring: 0 };
+}
 
 // ---- frontages ------------------------------------------------------------------------------
 // A block side in its goal's frame (facilities.ts, "site layouts"): node centre in chunk-local
