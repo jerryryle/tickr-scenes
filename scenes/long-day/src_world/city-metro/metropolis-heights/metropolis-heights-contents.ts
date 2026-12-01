@@ -7783,7 +7783,7 @@ export const CONTENTS_METRO_METROPOLIS_HEIGHTS: CityFileContents = {
       ["lamp", 0, [-9, -7], 49, 15.6, 49, 14],
       ["tree", 0, [-9, -7], 24.5, 1.6, 7.2, 1.93, 0, 0, null, null, true],
       ["tree", 0, [-9, -7], 33.5, 1.6, 6.98, 2, 0, 1, null, null, true],
-      ["tree", 0, [-9, -7], 42.5, 1.6, 7.22, 1.97, 0, 1, null, null, true],
+      ["tree", 0, [-9, -7], 47.75, 1.6, 7.22, 1.97, 0, 1, null, null, true],
       ["tree", 0, [-9, -7], 51.5, 1.6, 7.06, 1.81, 0, 0, null, null, true],
       ["tree", 0, [-9, -7], 46.5, 16.4, 7.73, 1.87, 0, 0, null, null, true],
     ],
@@ -8164,7 +8164,7 @@ export const CONTENTS_METRO_METROPOLIS_HEIGHTS: CityFileContents = {
       ["lamp", 0, [-8, -5], 49, 15.6, 49, 14],
       ["tree", 0, [-8, -5], 24.5, 1.6, 7.87, 1.78, 0, 0, null, null, true],
       ["tree", 0, [-8, -5], 33.5, 1.6, 7.6, 1.89, 0, 1, null, null, true],
-      ["tree", 0, [-8, -5], 42.5, 1.6, 7.34, 1.82, 0, 1, null, null, true],
+      ["tree", 0, [-8, -5], 35.75, 1.6, 7.34, 1.82, 0, 1, null, null, true],
       ["tree", 0, [-8, -5], 51.5, 1.6, 6.61, 1.76, 0, 0, null, null, true],
       ["tree", 0, [-8, -5], 37.5, 16.4, 6.87, 1.61, 0, 0, null, null, true],
       ["tree", 0, [-8, -5], 46.5, 16.4, 7.08, 1.78, 0, 1, null, null, true],
@@ -11242,7 +11242,7 @@ export const CONTENTS_METRO_METROPOLIS_HEIGHTS: CityFileContents = {
       ["tree", 0, [-9, -8], 1.6, 24.5, 6.51, 1.51, 0, 1, null, null, true],
       ["tree", 0, [-9, -8], 1.6, 31.25, 7.8, 1.85, 0, 0, null, null, true],
       ["tree", 0, [-9, -8], 1.6, 51.5, 7.22, 1.94, 0, 0, null, null, true],
-      ["tree", 0, [-9, -8], 16.4, 46.5, 7.05, 1.61, 0, 0, null, null, true],
+      ["tree", 0, [-9, -8], 16.4, 49.5, 7.05, 1.61, 0, 0, null, null, true],
     ],
     650: [
       ["lamp", 0, [-9, -7], 2.4, 28, 4, 28],
@@ -11434,7 +11434,7 @@ export const CONTENTS_METRO_METROPOLIS_HEIGHTS: CityFileContents = {
       ["lamp", 0, [-8, -8], 2.4, 28, 4, 28],
       ["lamp", 0, [-8, -8], 15.6, 49, 14, 49],
       ["tree", 0, [-8, -8], 1.6, 24.5, 7.72, 1.67, 0, 0, null, null, true],
-      ["tree", 0, [-8, -8], 1.6, 33.5, 7.68, 1.83, 0, 0, null, null, true],
+      ["tree", 0, [-8, -8], 1.6, 28.5, 7.68, 1.83, 0, 0, null, null, true],
       ["tree", 0, [-8, -8], 1.6, 51.5, 7.79, 1.52, 0, 1, null, null, true],
       ["tree", 0, [-8, -8], 16.4, 46.75, 7.43, 1.72, 0, 0, null, null, true],
     ],
@@ -11449,7 +11449,7 @@ export const CONTENTS_METRO_METROPOLIS_HEIGHTS: CityFileContents = {
     ],
     675: [
       ["lamp", 0, [-8, -6], 15.6, 49, 14, 49],
-      ["tree", 0, [-8, -6], 16.4, 46.5, 7.43, 1.86, 0, 1, null, null, true],
+      ["tree", 0, [-8, -6], 16.4, 46.75, 7.43, 1.86, 0, 1, null, null, true],
     ],
     676: [
       ["lamp", 0, [-8, -5], 2.4, 28, 4, 28],
@@ -11612,7 +11612,7 @@ export const CONTENTS_METRO_METROPOLIS_HEIGHTS: CityFileContents = {
       ["lamp", 0, [-7, -6], 2.4, 28, 4, 28],
       ["lamp", 0, [-7, -6], 15.6, 49, 14, 49],
       ["tree", 0, [-7, -6], 1.6, 24.5, 7.11, 1.85, 0, 0, null, null, true],
-      ["tree", 0, [-7, -6], 1.6, 36.5, 6.79, 1.9, 0, 0, null, null, true],
+      ["tree", 0, [-7, -6], 1.6, 42.25, 6.79, 1.9, 0, 0, null, null, true],
       ["tree", 0, [-7, -6], 16.4, 52.5, 6.69, 1.6, 0, 0, null, null, true],
     ],
     700: [

@@ -72,8 +72,8 @@ draftroads: | prebuild $(DEPS)
 	@$(call each-id,build/draftroads/draftroads.mjs,$(ARGS),-P $(TEST_JOBS))
 	@node build/draftroads/draftroads.mjs --world
 
-# Every kerb stop's pavement kept clear (tools/clearstops.ts): the furniture, street trees and
-# lamps in a stop's work area moved along their pavements, written into each catalogue city's
+# Every kerb stop's pavement kept clear (tools/clearstops.ts): the furniture, street trees,
+# lamps and bunting poles in a stop's work area moved along their pavements, written into each catalogue city's
 # files; with DOORS=1, the facilities' doors redrafted from their buildings instead. Run the two
 # in turn until neither changes anything, then tractorturns.
 clearstops: | prebuild $(DEPS)
