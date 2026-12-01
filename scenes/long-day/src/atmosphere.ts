@@ -99,7 +99,10 @@ float lampPool(vec4 L) {   // a streetlight's pool: its reach, below the lamp
   return L.w * (1.0 - smoothstep(0.5, 8.0, length(vLampWP.xz - L.xz))) * step(vLampWP.y, L.y);
 }
 // Headlights: an oval ahead of each vehicle, low down over the road it is on (not on what is under
-// it: the street under a freeway).
+// it: the street under a freeway). A face standing up in it is lit only where it faces back
+// towards the vehicle, so a train across a level crossing is lit on the side the truck sees.
+// dir holds the heading's cosine and sine, and the vehicle's forward direction is cos along x and
+// minus sin along z.
 float headPatch(vec4 V, vec2 dir, float y) {
   if (V.w <= 0.0) return 0.0;
   vec2 hd = vLampWP.xz - V.xy;
@@ -108,7 +111,7 @@ float headPatch(vec4 V, vec2 dir, float y) {
   vec2 hl = vec2(hd.x * dir.x - hd.y * dir.y, hd.x * dir.y + hd.y * dir.x) / (vec2(8.5, 3.6) * sz);
   float dy = vLampWP.y - y;
   return V.w * (1.0 - smoothstep(0.15, 1.0, dot(hl, hl))) * (1.0 - smoothstep(1.0, 2.6, dy)) * smoothstep(-2.5, -1.5, dy)
-    * max(step(0.5, vLampWN.y), smoothstep(-0.6, -0.3, dy));
+    * max(step(0.5, vLampWN.y), smoothstep(-0.6, -0.3, dy) * (1.0 - smoothstep(-0.05, 0.25, dot(vLampWN.xz, vec2(dir.x, -dir.y)))));
 }
 // Dome lights: anything inside the cargo box or the cab (Truck.interiorLight).
 float domeLit(vec4 C, vec4 H, vec4 S, vec4 R, vec4 X, vec4 T, vec4 W) {
@@ -184,7 +187,7 @@ ${LAMP_GLSL}`)
 ${LAMP_BODY}
   }`);
   };
-  mat.customProgramCacheKey = () => prevKey() + "|lamplight-v13";
+  mat.customProgramCacheKey = () => prevKey() + "|lamplight-v15";
   mat.needsUpdate = true;
 }
 
