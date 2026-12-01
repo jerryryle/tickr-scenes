@@ -16,6 +16,7 @@ import { CURB_H } from "../src/grid.ts";
 import { makeStage, stageSpec } from "../src/stage.ts";
 import { captureCanvasClass } from "../src/canvas.ts";
 import { FrontDoorFx } from "../src/dockfx.ts";
+import { doorWindow } from "../src/city.ts";
 import { FIG_STYLE } from "../src/figure.ts";
 import { storyKerbDoor } from "../src/city-storybook/storybook-buildings-town.ts";
 
@@ -73,6 +74,12 @@ export default function createScene({ sys }: SceneInputs): Scene {
         if (!story) {
           shut = new THREE.Mesh(new THREE.BoxGeometry(2 * d.half, d.h, 0.06), new THREE.MeshLambertMaterial({ color: d.panel }));
           shut.position.set(d.x, CURB_H + d.h / 2, W - 0.02); scene.add(shut);
+          // (Its windows sit in the middle of each leaf, as the city draws them: city.ts doorWindow.)
+          const win = doorWindow(d, false, false);
+          if (win) for (const cx of d.wide ? [-d.half / 2, d.half / 2] : [0]) {
+            const g = new THREE.Mesh(new THREE.PlaneGeometry(win.w, win.h), new THREE.MeshLambertMaterial({ color: win.color }));
+            g.position.set(cx, win.y - d.h / 2, -0.031); g.rotation.y = Math.PI; shut.add(g);
+          }
         }
       }
     },
