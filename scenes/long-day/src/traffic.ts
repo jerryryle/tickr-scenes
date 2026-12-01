@@ -8,6 +8,7 @@
 import * as THREE from "three@0.187.0";
 import { Rng } from "./rng.ts";
 import { storyRigs } from "./storyvehicles.ts";
+import { skRigs } from "./city-sketch/sketch-vehicles.ts";
 import { vicRigs } from "./city-victorian/victorian-vehicles.ts";
 import type { StoryRig } from "./storyvehicles.ts";
 import { SB } from "./city-storybook/storybook-buildings-town.ts";
@@ -40,6 +41,10 @@ const STORY_TRAFFIC: Record<string, number> = { hamster: 1.4, strider: 1.4, cate
 // carts and vans are about half of it, as in a working town's streets; cabs are most of the rest,
 // and the four-wheeler outnumbers the hansom, as it did outside London.
 const VIC_TRAFFIC: Record<string, number> = { hansom: 1.0, growler: 1.2, omnibus: 0.6, dray: 0.9, coster: 0.9, coalcart: 0.8, horseback: 0.5, pennyfarthing: 0.2, traction: 0.12, ryder: 0.8 };
+// The sketch city's traffic is its own vehicles, drawn for line (city-sketch/sketch-vehicles.ts):
+// cars and vans most of it, the works' lorries now and then, and riders on two wheels. (No Ryder
+// trucks: only the player's is drawn for line, truck.ts sketchLines.)
+const SK_TRAFFIC: Record<string, number> = { skSedan: 2.0, skVan: 1.0, skNewsVan: 0.5, skTanker: 0.3, skRolls: 0.3, skMotorbike: 0.8, skScooter: 0.7, skBicycle: 0.9 };
 interface VehicleKind {
   id: string; len: number; width: number; vmax: number; weight: number;
   colors: number[] | null;             // body tints; null keeps the painted colours
@@ -148,6 +153,8 @@ export class Traffic {
     }
     // (And the Victorian city's (VIC_TRAFFIC), the same way, each with its own tints.)
     for (const rig of vicRigs()) this.kinds.push({ id: rig.id, len: rig.len, width: rig.width, vmax: rig.vmax, weight: 0, colors: rig.colors, mesh: null, cap: rig.cap, rig });
+    // (And the sketch city's (SK_TRAFFIC).)
+    for (const rig of skRigs()) this.kinds.push({ id: rig.id, len: rig.len, width: rig.width, vmax: rig.vmax, weight: 0, colors: rig.colors, mesh: null, cap: rig.cap, rig });
     this.material = material;
     const bb = new Batch(); bb.box(0, 0, 0, 0.28, 0.14, 0.5, 0xffffff);
     const bm = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -333,7 +340,7 @@ export class Traffic {
   // in sight down a long street).
   private count(id: string, near: { x: number; z: number } | null = null) { let n = 0; for (const c of this.cars) if (c.kind.id === id && (!near || Math.hypot(c.x - near.x, c.z - near.z) <= TRAFFIC_DESPAWN)) n++; return n; }
   private pickKind(plan: CityPlan): VehicleKind | null {
-    const w = (k: VehicleKind) => plan.style.storybook ? STORY_TRAFFIC[k.id] ?? 0 : plan.style.victorian ? VIC_TRAFFIC[k.id] ?? 0 : k.weight;
+    const w = (k: VehicleKind) => plan.style.storybook ? STORY_TRAFFIC[k.id] ?? 0 : plan.style.victorian ? VIC_TRAFFIC[k.id] ?? 0 : plan.style.sketch ? SK_TRAFFIC[k.id] ?? 0 : k.weight;
     const pool = this.kinds.filter((k) => w(k) > 0 && (k.id !== "icecream" || plan.style.id !== "port"));
     let t = this.rnd() * pool.reduce((a, k) => a + w(k), 0);
     for (const k of pool) { if ((t -= w(k)) < 0) return k; }
@@ -1631,7 +1638,13 @@ export class Traffic {
   // For test renders (main.ts DEBUG_VIEW "traffic") these give the vehicle (not a Ryder truck) nearest (x, z),
   // or one by its id, as it stands: where it is, its heading and its length.
   vehicleNear(x: number, z: number): number { let best = -1, bd = Infinity; for (const c of this.cars) { if (c.model) continue; const d = Math.hypot(c.x - x, c.z - z); if (d < bd) { bd = d; best = c.id; } } return best; }
-  vehiclePose(id: number): { x: number; z: number; h: number; len: number } | null { const c = this.cars.find((o) => o.id === id); return c ? { x: c.x, z: c.z, h: c.h, len: c.kind.len } : null; }
+  // Where vehicle `id` is drawn: between its last two steps as draw last placed it (a camera following
+  // it then moves with it, rather than stepping at the simulation's rate).
+  vehiclePose(id: number): { x: number; z: number; h: number; len: number } | null {
+    const c = this.cars.find((o) => o.id === id), a = this.drawnAlpha;
+    return c ? { x: c.px + (c.x - c.px) * a, z: c.pz + (c.z - c.pz) * a, h: c.ph + Math.atan2(Math.sin(c.h - c.ph), Math.cos(c.h - c.ph)) * a, len: c.kind.len } : null;
+  }
+  private drawnAlpha = 1;
 
   // A storybook contraption's parts are posed (storyvehicles.ts) and placed by `base`.
   private material: THREE.Material;
@@ -1670,7 +1683,7 @@ export class Traffic {
     for (const k of this.kinds) { if (k.mesh) k.mesh.count = 0; if (k.rigMeshes) for (const r of k.rigMeshes) r.mesh.count = 0; }
     let beacon = 0;
     const live = new Set<number>();
-    this.drawn.length = 0;
+    this.drawn.length = 0; this.drawnAlpha = alpha;
     for (const c of this.cars) {
       const x = c.px + (c.x - c.px) * alpha, z = c.pz + (c.z - c.pz) * alpha;
       // Drawn pointing where it is going: angled into a lane change (the lane's heading is kept for driving).

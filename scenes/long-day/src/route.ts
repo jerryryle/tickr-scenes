@@ -145,13 +145,18 @@ const SMOOTH_DD_MAX = 10 / Math.sqrt(3);   // peak |smoothDD|
 // straight lines) is this scaled by T / unit.T. (Each step of the table by two-point Gauss-Legendre:
 // an organic town has a new angle at nearly every junction, so a route's turns tabulate a good
 // many, and the journey works them out within one of its steps.) The last TURN_UNITS_MAX kept.
+// (Kept by the angle to a microradian, and worked out from that rounded angle, so a turn's table is
+// the same whichever turn asked for it first: worked out from the first asker's own angle, it
+// differed in its last bits from one journey to another, and a visit replayed from its spec drifted
+// from the journey it was taken from.)
 const TURN_SPIRAL = 22 * Math.PI / 180;
 interface TurnUnit { len: number; N: number; xs: Float64Array; ys: Float64Array; hAt: (u: number) => number; kAt: (u: number) => number; T: number }
 const TURN_UNITS = new Map<number, TurnUnit>(), TURN_UNITS_MAX = 256;
-function turnUnit(ang: number): TurnUnit {
-  const key = Math.round(ang * 1e6);
+function turnUnit(angle: number): TurnUnit {
+  const key = Math.round(angle * 1e6);
   const hit = TURN_UNITS.get(key);
   if (hit) return hit;
+  const ang = key / 1e6;
   const sp = TURN_SPIRAL * ang / (Math.PI / 2), ls = 2 * sp, arc = ang - 2 * sp, len = 2 * ls + arc, N = 2048;
   const hAt = (u: number) => u < ls ? u * u / (2 * ls) : u <= ls + arc ? ls / 2 + (u - ls) : ang - (len - u) * (len - u) / (2 * ls);
   const kAt = (u: number) => u < ls ? u / ls : u <= ls + arc ? 1 : (len - u) / ls;
@@ -195,6 +200,7 @@ export class Path {
   readonly turns: { s: number; dir: -1 | 1 }[] = [];  // turn starts, for indicators
   length = 0;
   dockOut = 0;   // (out of a bay: where its turn out joins the kerb lane; else 0)
+  garageOut = 0;   // (down out of a garage: where its way out meets the street; else 0)
   private cursor = 0;
   // Ramps (a garage's): height y0 at s0 to y1 at s1; level elsewhere, at the last one's end.
   readonly ramps: { s0: number; s1: number; y0: number; y1: number }[] = [];
@@ -263,6 +269,7 @@ export class Path {
       if (g.kind === "helix") this.tail(HELIX_OUT, g.x, g.z, g.h, HELIX_RAMP, HELIX_TOP, 0);
       else if (g.kind === "slip") this.tail(SLIP_OUT, g.x, g.z, g.h, SLIP_RAMP, HELIX_TOP, 0);
       else this.tail(GARAGE_OUT, g.x, g.z, g.h, GARAGE_OUT_RAMP, GARAGE_H, 0);
+      this.garageOut = this.length;
     }
     if (trackOnly || !this.graph) return;
     const G = this.graph, wide = !!route.wide;

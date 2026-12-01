@@ -162,8 +162,8 @@ Every road is paved by the ground's shader. A modern city's roads, lots and free
 asphalt, and its sidewalks and driveways are concrete laid in slabs (`applyModernPaving` in
 `src/paving.ts`). The asphalt is worn in patches and grained, with now and then a repair patch and,
 more rarely, a faint stretch of sealed cracks. The country road between the cities is asphalt too, with gravel
-shoulders. Near Ravensgate it turns to macadam, and near a storybook town to that town's candy
-cobbles. In the rain the paving darkens, shines with the sky and holds puddles. The Victorian and
+shoulders. Near Ravensgate it turns to macadam, near a storybook town to that town's candy
+cobbles, and near Inkwell to paper drawn in ink. In the rain the paving darkens, shines with the sky and holds puddles. The Victorian and
 storybook cities pave their own streets in setts and candy cobbles, described with each city below.
 
 `src/main.ts` is the entry; the other modules in `src/` are pulled in through its imports.
@@ -383,6 +383,57 @@ make debug DEFINE="DEBUG_VISIT=city=victorian-ravensgate DEBUG_VIEW=street"
 make view VIEW=vicbuildings   # also vicstreets, vicrides, vicpeople, vicwonders, carriages
 ```
 
+The sketch city is Inkwell, a town drawn as a pencil sketch on paper, in the manner of a hand-drawn
+music video (`sketch` in `src/styles.ts`, `src/city-sketch/`). It is a town of drawing and
+printing, and everything in it is built from scratch for line: buildings, streets, traffic, goods,
+people, the truck and its landmark. Nothing in it is a modern model drawn over.
+
+Three things make the look (`src/sketch.ts`).
+
+1. Ink lines are geometry. A drawer writes its lines into the chunk's `InkBatch` beside its
+   fills: edges that run past their corners, hatching on the faces turned from a fixed drawing
+   light, window frames, glints and lettering. The lines boil, nudged a little twelve times a
+   second, and fade towards the paper with distance.
+2. Fills are flat paper. They are unlit, and a drawer paints only paper and ink.
+3. A pass turns the frame into the drawing. It draws the silhouettes, maps every colour to a
+   tone between paper and ink and adds the paper's grain. Light alone keeps its colour: lit
+   signals, lamps and windows. After dark the paper turns to slate and the ink to chalk, and the
+   town's windows light one by one.
+
+The style's folder holds its parts.
+
+1. `sketch-buildings-town.ts` draws its houses, flats, shops, schools, works and downtown blocks,
+   its parks, yards and trees, with the pen they share (`skPen`).
+2. `sketch-street.ts` draws its street lines, lamps, signals, stop signs and street furniture, and
+   `sketch-trades.ts` the emblems over its trades' doors.
+3. `sketch-landmark-printing-works.ts` is its landmark, the printing works on
+   `CityPlan.worksBlock`: a rotary press running behind glass, drying sheets on lines and a chimney
+   smoking in loops (`PrintingWorksFx`).
+4. `sketch-vehicles.ts` holds its traffic, from a sedan and the Gazette's van to an ink tanker, a
+   lorry of paper rolls and a delivery bicycle. `sketch-truck.ts` builds the truck as the town
+   draws it, under the truck's own Ryder livery (`Truck.sketchLines` in `src/truck.ts`).
+5. `sketch-sky.ts` draws its skyline round the horizon and its sky: a ringed sun, a crescent moon
+   and stars, and clouds drifting low over the horizon.
+
+Its people are drawn for line (`FIG_STYLE.sketch` in `src/figure.ts`), and so is the crew
+(`src/character.ts`). It keeps only the vignettes drawn wholly in people, and has three of its
+own: a painter at an easel, a child chalking a picture and a paperboy (`SKETCH_IN` in
+`src/vignettes.ts`). Its trades and goods are described in docs/long-day-cities.md, under "The
+sketch city's trades".
+
+The drive to or from it morphs over the last 1,100 m before its arrival straight (`SKETCH_FROM` in
+`src/country.ts`). The land's colours go to paper and its ink comes in as far as the town has
+reached each spot (`skCell` and the other sketch drawers in `src/countryworld.ts`), and its poles,
+fences, trees and signs turn into drawn ones. The pass, the paper sky and the movers' tones come in
+over the whole stretch. The truck takes on ink as it starts, and swaps to the drawn body once it
+already reads as paper and ink (`SK_TRUCK_SWAP`). To look at it:
+
+```bash
+make debug DEFINE="DEBUG_STYLE=sketch DEBUG_VIEW=street DEBUG_SKIP_MINUTES=20"
+make tool TOOL=sketchkit SECS=21     # its buildings and street pieces; also sketchmovers, sketchtrucks
+```
+
+
 `src/vignettes.ts` holds the street vignettes (a dog at a "no dogs" sign, a dog walker towed by a
 pack, a wet-paint bench, window washers, a crossing guard, a food truck's queue, snow and night
 scenes and the rest), each chosen for its district, hour, weather and season and placed on real
@@ -450,3 +501,8 @@ underride guard, or the forklift's tines and load). To run it with other argumen
 make run TEST=journey ARGS="30 '{\"seed\":2}'"
 make run TEST=journey ARGS=30 DEFINE=DEBUG_CARGO=kegs
 ```
+
+`test/sketchcoplanar.ts` checks that no two faces overlap in one plane, which would flicker, in
+the sketch city's chunks, its traffic, goods, people and printing works, and every truck in both
+its own look and the sketch's. `test/inkcargo.ts` checks that only the sketch city's goods move
+there and that its jobs carry them whole.

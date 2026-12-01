@@ -168,8 +168,13 @@ export function sbCap(s: Batch, cx: number, cz: number, R: number, n: number, ro
 }
 // sbTrim draws the trim round a pod's top, a short n-sided band a little proud of its walls with its sides
 // parallel to theirs (CylinderGeometry's corners lie at angle PI/2 - theta, so the band is turned to match).
-function sbTrim(s: Batch, cx: number, cz: number, R: number, n: number, rot: number, y: number, color: number) {
-  s.cyl(cx, y, cz, R * 1.08, 0.34, color, n, 0, 0, Math.PI / 2 - rot);
+// (Over a tower's first storey, `sink`, it sinks 0, 1.5 or 3 mm, hashed from where it stands, staying
+// 2 mm under the pod's cap: two towers on neighbouring lots can come out the same height, and their
+// trims, overlapping where the towers lean together, shared a plane. A first storey's trim stays at
+// its top, clear of the shop rows' roofs beside it.)
+function sbTrim(s: Batch, cx: number, cz: number, R: number, n: number, rot: number, y: number, color: number, sink = false) {
+  const h = Math.sin(cx * 12.9898 + cz * 78.233) * 43758.5453, down = sink ? 0.0015 * Math.floor((h - Math.floor(h)) * 3) : 0;
+  s.cyl(cx, y - down, cz, R * 1.08, 0.34, color, n, 0, 0, Math.PI / 2 - rot);
 }
 // A storey's tile (or a pod's): STORYBOOK's windows and STORY_ALT's by turns up a building, so it shows two shapes.
 const sbStorey = (tile: number, k: number) => (tile === FACADE.STORYBOOK && k % 2 ? FACADE.STORY_ALT : tile);
@@ -242,7 +247,7 @@ export function storyTower(s: Batch, cx: number, cz: number, R: number, room: To
     if (first && look.ground === FACADE.STORY_SHOP && Math.round(2 * R * Math.sin(Math.PI / n) / BAY) <= 1) { bands = [{ tile: FACADE.STORY_SHOPWIN, floors: 1, floorH: 4.2 + jit }]; doorFacet = 0; doorTile = FACADE.STORY_SHOP; }
     if (!first && r > prevR * 1.08) sbCap(s, px, pz, r, n, rot, y, w, true);   // this caps an overhang's underside
     const top = facadePrism(s, px, pz, r, n, rot, y, bands, w, doorFacet, doorTile);
-    sbTrim(s, px, pz, r, n, rot, top - 0.17, trim[k % 2]);   // (the trim sits no higher than the pod's top, since the next pod's walls start there)
+    sbTrim(s, px, pz, r, n, rot, top - 0.17, trim[k % 2], !first);   // (the trim sits no higher than the pod's top, since the next pod's walls start there)
     sbCap(s, px, pz, r, n, rot, top - 0.005, roof);
     if (!first && !neck && rnd() < 0.25) sbPatch(s, px, pz, r, n, rot, y, top - 0.4, w === wall ? wall2 : wall, rnd);
     pods.push({ x: px, z: pz, y0: y, y1: top, r });

@@ -9,6 +9,8 @@ import { sbCurve, sbTube } from "./city-storybook/storybook-buildings-town.ts";
 import { Batch } from "./geom.ts";
 import type { CityStyle } from "./styles.ts";
 import { shade } from "./city.ts";
+import { InkBatch, skSkyInkMaterial, SK_PAPER } from "./sketch.ts";
+import { skSkyline } from "./city-sketch/sketch-sky.ts";
 
 const BACKDROP_R = 900;
 // Horizon haze for a sky colour: the fog colour, the backdrop's ground and what distant
@@ -20,11 +22,14 @@ export class Backdrop {
   readonly camera = new THREE.PerspectiveCamera(38, 3, 10, 4000);
   readonly mat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });   // tinted by the atmosphere
   private mesh: THREE.Mesh | null = null;
+  private ink: THREE.LineSegments | null = null;   // (the sketch city's outlines: city-sketch/sketch-sky.ts skSkyline)
 
   build(style: CityStyle, seed: number) {
     if (this.mesh) { this.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh = null; }
+    if (this.ink) { this.scene.remove(this.ink); this.ink.geometry.dispose(); this.ink = null; }
     const b = new Batch(), r = mulberry32(seed ^ 0xbac4d);
-    const sky = hazeColor(style.sky), tmp = new THREE.Color();
+    // (The sketch city's is drawn on its paper: its ground is the paper's colour.)
+    const sky = style.backdrop === "sketch" ? new THREE.Color(SK_PAPER) : hazeColor(style.sky), tmp = new THREE.Color();
     // Ground out to the horizon in the haze colour, under everything.
     b.cyl(0, -0.5, 0, 4000, 1, sky.getHex(), 24);
     const haze = (c: number, k = 0.4) => tmp.set(c).lerp(sky, k).getHex();
@@ -178,6 +183,12 @@ export class Backdrop {
         }
         break;
       }
+      case "sketch": {
+        const k = new InkBatch();
+        skSkyline(b, k, r, BACKDROP_R);
+        this.ink = k.build(skSkyInkMaterial());
+        break;
+      }
       case "evergreens": {
         // A big snowy peak over dark forested hills.
         const a0 = r() * Math.PI * 2, [px, pz] = at(a0, BACKDROP_R + 500);
@@ -192,14 +203,14 @@ export class Backdrop {
       }
     }
     this.mesh = b.build(this.mat);
-    if (this.mesh) { this.mesh.scale.y = Math.max(0.001, this.presence); this.scene.add(this.mesh); }
+    for (const m of [this.mesh, this.ink]) if (m) { m.scale.y = Math.max(0.001, this.presence); this.scene.add(m); }
     this.built = `${style.id}/${seed}`;
   }
   built = "";
   // How far the silhouettes stand above the horizon (1: the city's own; they sink away on the road
   // out of town and the next city's rise on the road in).
   private presence = 1;
-  setPresence(p: number) { this.presence = p; if (this.mesh) this.mesh.scale.y = Math.max(0.001, p); }
+  setPresence(p: number) { this.presence = p; for (const m of [this.mesh, this.ink]) if (m) m.scale.y = Math.max(0.001, p); }
 
   // Match the main camera's direction and lens; the backdrop has no parallax.
   sync(main: THREE.PerspectiveCamera) {

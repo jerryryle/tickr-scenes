@@ -83,6 +83,55 @@ function legs4(b: Batch, x: number, y: number, z: number, lx: number, lz: number
 
 const GOAT_COLORS = [0xeeeee8, 0x8a6a4a, 0x3a3a3a];
 
+// The sketch city's goods' drawing: paper, and ink as thin strokes, as its traffic's is
+// (city-sketch/sketch-vehicles.ts).
+const SKC = { paper: 0xd8d2c0, ink: 0x1e1e24 };
+type SkP = readonly [number, number, number];
+// A stroke of ink from p to q, `w` thick.
+function skStroke(b: Batch, p: SkP, q: SkP, w = 0.018) {
+  const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], len = Math.hypot(dx, dy, dz);
+  b.boxR((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, len + w, w, w, SKC.ink, 0, Math.atan2(-dz, dx), Math.atan2(dy, Math.hypot(dx, dz)));
+}
+// A paper slab standing on y, l by h by w, its twelve edges inked.
+function skSlab(b: Batch, x: number, y: number, z: number, l: number, h: number, w: number) {
+  b.box(x, y + h / 2, z, l, h, w, SKC.paper);
+  const xs = [x - l / 2, x + l / 2], ys = [y, y + h], zs = [z - w / 2, z + w / 2];
+  for (const yy of ys) for (const zz of zs) skStroke(b, [xs[0], yy, zz], [xs[1], yy, zz]);
+  for (const xx of xs) for (const zz of zs) skStroke(b, [xx, ys[0], zz], [xx, ys[1], zz]);
+  for (const xx of xs) for (const yy of ys) skStroke(b, [xx, yy, zs[0]], [xx, yy, zs[1]]);
+}
+// String tied round a bundle both ways, and a band round a bale.
+// (A stroke on a face is centred on it, so neither of its sides lies in the face's plane.)
+function skTie(b: Batch, x: number, y: number, z: number, l: number, h: number, w: number) { skBand(b, x, y, z, h, w); skStroke(b, [x - l / 2, y + h, z], [x + l / 2, y + h, z], 0.012); skStroke(b, [x - l / 2, y, z], [x - l / 2, y + h, z], 0.012); skStroke(b, [x + l / 2, y, z], [x + l / 2, y + h, z], 0.012); }
+function skBand(b: Batch, x: number, y: number, z: number, h: number, w: number) { skStroke(b, [x, y + h, z - w / 2], [x, y + h, z + w / 2], 0.012); for (const zz of [z - w / 2, z + w / 2]) skStroke(b, [x, y, zz], [x, y + h, zz], 0.012); }
+// Comic panels drawn on a top at height y, l by w.
+function skPanels(b: Batch, x: number, y: number, z: number, l: number, w: number) { for (const [u, v] of [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]) skRectFlat(b, x + u * l, y, z + v * w, l * 0.4, w * 0.4); }
+function skRectFlat(b: Batch, x: number, y: number, z: number, l: number, w: number) { for (const s of [-1, 1]) { skStroke(b, [x - l / 2, y, z + s * w / 2], [x + l / 2, y, z + s * w / 2], 0.01); skStroke(b, [x + s * l / 2, y, z - w / 2], [x + s * l / 2, y, z + w / 2], 0.01); } }
+// A rectangle drawn on a face at z, centred at (x, y), l by h.
+function skRect(b: Batch, x: number, y: number, z: number, l: number, h: number) { for (const s of [-1, 1]) { skStroke(b, [x - l / 2, y + s * h / 2, z], [x + l / 2, y + s * h / 2, z], 0.02); skStroke(b, [x + s * l / 2, y - h / 2, z], [x + s * l / 2, y + h / 2, z], 0.02); } }
+// A strip of tape along a top at height y, l long.
+function skTape(b: Batch, x: number, y: number, z: number, l: number) { for (const s of [-1, 1]) skStroke(b, [x - l / 2, y, z + s * 0.04], [x + l / 2, y, z + s * 0.04], 0.01); }
+// Squiggled lettering on a face at z, from x along `len`, `h` tall.
+function skSquiggle(b: Batch, x: number, y: number, z: number, len: number, h: number) { for (let a = 0, k = 0; a < len - 0.04; a += 0.05, k++) { const t = k % 3 === 1 ? h : h * 0.55; skStroke(b, [x + a, y, z], [x + a + 0.02, y + t, z], 0.01); skStroke(b, [x + a + 0.02, y + t, z], [x + a + 0.05, y, z], 0.01); } }
+// A hoop round an upright drum at (x, y, z), radius r; and a ring round an axis along z.
+function skHoop(b: Batch, x: number, y: number, z: number, r: number) { if (r <= 0) return; for (let i = 0; i < 14; i++) { const a0 = i / 14 * Math.PI * 2, a1 = (i + 1) / 14 * Math.PI * 2; skStroke(b, [x + Math.cos(a0) * r, y, z + Math.sin(a0) * r], [x + Math.cos(a1) * r, y, z + Math.sin(a1) * r], 0.015); } }
+function skRingZ(b: Batch, x: number, y: number, z: number, r: number) { for (let i = 0; i < 14; i++) { const a0 = i / 14 * Math.PI * 2, a1 = (i + 1) / 14 * Math.PI * 2; skStroke(b, [x + Math.cos(a0) * r, y + Math.sin(a0) * r, z], [x + Math.cos(a1) * r, y + Math.sin(a1) * r, z], 0.015); } }
+function skHoopZ(b: Batch, x: number, y: number, z: number, r: number) { skRingZ(b, x, y, z, r); }
+function skSpiral(b: Batch, x: number, y: number, z: number, r: number) { for (let i = 0; i < 12; i++) { const a0 = i * 0.9, a1 = a0 + 0.9, r0 = r * (0.15 + i * 0.07), r1 = r * (0.15 + (i + 1) * 0.07); skStroke(b, [x + Math.cos(a0) * r0, y + Math.sin(a0) * r0, z], [x + Math.cos(a1) * r1, y + Math.sin(a1) * r1, z], 0.012); } }
+// A drop of ink drawn on a face at z, its round foot at (x, y), `r` across.
+function skDrop(b: Batch, x: number, y: number, z: number, r: number) { b.box(x, y, z, r * 1.3, r * 1.3, 0.005, SKC.ink); b.boxR(x, y + r * 0.85, z, r * 0.7, r * 0.7, 0.005, SKC.ink, 0, 0, Math.PI / 4); }
+// A pencil lying along x on y, `len` long, `r` round: its hexagon's edges drawn, a ferrule's bands at
+// its end, its sharpened tip and its lead.
+function skPencil(b: Batch, x: number, y: number, z: number, len: number, r = 0.035) {
+  const x0 = x - len / 2, x1 = x + len / 2 - r * 3;
+  b.cyl((x0 + x1) / 2, y + r, z, r, x1 - x0, SKC.paper, 6, 0, Math.PI / 2);
+  b.cone(x1 + r * 1.5, y + r, z, r, r * 3, SKC.paper, 6, 0, 0, -Math.PI / 2);
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; skStroke(b, [x0, y + r + Math.cos(a) * r, z + Math.sin(a) * r], [x1, y + r + Math.cos(a) * r, z + Math.sin(a) * r], Math.max(0.008, r * 0.15)); }
+  for (const k of [0.04, 0.08]) skRingZ2(b, x0 + len * k, y + r, z, r * 1.02);
+  b.cone(x1 + r * 2.6, y + r, z, r * 0.35, r, SKC.ink, 6, 0, 0, -Math.PI / 2);
+}
+function skRingZ2(b: Batch, x: number, y: number, z: number, r: number) { for (let i = 0; i < 8; i++) { const a0 = i / 8 * Math.PI * 2, a1 = (i + 1) / 8 * Math.PI * 2; skStroke(b, [x, y + Math.cos(a0) * r, z + Math.sin(a0) * r], [x, y + Math.cos(a1) * r, z + Math.sin(a1) * r], Math.max(0.008, r * 0.15)); } }
+
 export const CARGO_MODELS: Record<string, CargoModel> = {
   // ---- common ----
   boxes: { size: [0.55, 0.42, 0.45], build: (b, x, y, z, i) => carton(b, x, y, z, 0.55, 0.42 - (i % 2) * 0.08, 0.45) },
@@ -301,6 +350,28 @@ export const CARGO_MODELS: Record<string, CargoModel> = {
     b.box(x, y + 0.06, z, 0.46, 0.12, 0.36, vpick([0xd6b07a, 0xcda36a], i));
     for (let a = 0; a < 3; a++) for (let c = 0; c < 2; c++) b.cyl(x - 0.14 + a * 0.14, y + 0.18, z - 0.08 + c * 0.16, 0.06, 0.2, 0xcfeef4, 8);
   } },
+  // ---- the sketch city's goods (cargo.ts INK_CARGO), drawn for line: paper, with their ink as
+  // thin strokes (skStroke), the crew's material drawing them flat there (sketch.ts applySketchTone) ----
+  // (The comics' slabs staggered 2 cm: at 1 a slab's edge strokes lay in the next's face.)
+  comicBundles: { size: [0.34, 0.24, 0.26], build: (b, x, y, z) => { for (let i = 0; i < 3; i++) skSlab(b, x + (i - 1) * 0.02, y + i * 0.08, z, 0.3, 0.08, 0.24); skTie(b, x, y, z, 0.34, 0.24, 0.26); skPanels(b, x, y + 0.245, z, 0.3, 0.22); } },
+  newspapers: { size: [0.42, 0.26, 0.3], build: (b, x, y, z) => { skSlab(b, x, y, z, 0.42, 0.26, 0.3); skTie(b, x, y, z, 0.42, 0.26, 0.3); for (let i = 0; i < 3; i++) skStroke(b, [x - 0.15, y + 0.265, z - 0.08 + i * 0.07], [x + (i ? 0.1 : 0.15), y + 0.265, z - 0.08 + i * 0.07], i ? 0.012 : 0.03); } },
+  pencilCrates: { size: [0.6, 0.3, 0.4], build: (b, x, y, z) => { skSlab(b, x, y, z, 0.6, 0.3, 0.4); for (const k of [-0.1, 0.1]) skStroke(b, [x - 0.3, y + 0.15 + k, z - 0.205], [x + 0.3, y + 0.15 + k, z - 0.205], 0.012); skPencil(b, x, y + 0.31, z, 0.5); } },
+  inkBottles: { size: [0.45, 0.35, 0.35], build: (b, x, y, z) => { skSlab(b, x, y, z, 0.45, 0.25, 0.35); for (const dx of [-0.12, 0.12]) for (const dz of [-0.09, 0.09]) { b.cyl(x + dx, y + 0.29, z + dz, 0.05, 0.1, SKC.ink, 6); b.cyl(x + dx, y + 0.35, z + dz, 0.025, 0.04, SKC.ink, 5); } } },
+  inkDrums: { size: [0.6, 0.9, 0.6], round: true, build: (b, x, y, z) => { b.cyl(x, y + 0.45, z, 0.3, 0.9, SKC.paper, 12); for (const h of [0.05, 0.3, 0.6, 0.85]) skHoop(b, x, y + h, z, 0.305); skDrop(b, x, y + 0.45, z - 0.305, 0.12); } },
+  paperReams: { size: [0.45, 0.3, 0.32], build: (b, x, y, z) => { skSlab(b, x, y, z, 0.45, 0.3, 0.32); skStroke(b, [x - 0.12, y + 0.08, z - 0.165], [x + 0.12, y + 0.08, z - 0.165], 0.012); skStroke(b, [x - 0.12, y + 0.22, z - 0.165], [x + 0.12, y + 0.22, z - 0.165], 0.012); skStroke(b, [x - 0.12, y + 0.08, z - 0.165], [x - 0.12, y + 0.22, z - 0.165], 0.012); skStroke(b, [x + 0.12, y + 0.08, z - 0.165], [x + 0.12, y + 0.22, z - 0.165], 0.012); } },
+  paperRolls: { size: [0.8, 0.8, 1.0], round: true, build: (b, x, y, z) => { b.cyl(x, y + 0.4, z, 0.4, 1.0, SKC.paper, 14, Math.PI / 2); for (const e of [-0.505, 0.505]) { skRingZ(b, x, y + 0.4, z + e, 0.4); skSpiral(b, x, y + 0.4, z + e, 0.36); } skStroke(b, [x, y + 0.8, z - 0.5], [x, y + 0.8, z + 0.5], 0.015); } },
+  books: { size: [0.5, 0.35, 0.36], build: (b, x, y, z) => { skSlab(b, x, y, z, 0.5, 0.35, 0.36); skTape(b, x, y + 0.35, z, 0.5); skSquiggle(b, x - 0.15, y + 0.12, z - 0.185, 0.3, 0.08); } },
+  sketchbooks: { size: [0.4, 0.25, 0.3], build: (b, x, y, z) => { for (let i = 0; i < 4; i++) { skSlab(b, x + (i % 2) * 0.015, y + i * 0.06, z, 0.38, 0.055, 0.28); for (let k = 0; k < 6; k++) b.box(x - 0.17 + k * 0.065, y + i * 0.06 + 0.03, z - 0.145, 0.02, 0.03, 0.01, SKC.ink); } } },
+  breadTrays: { size: [0.6, 0.2, 0.4], build: (b, x, y, z) => { skSlab(b, x, y, z, 0.6, 0.06, 0.4); for (const dx of [-0.18, 0, 0.18]) { b.ico(x + dx, y + 0.11, z, 0.09, SKC.paper, 0.7); for (const k of [-0.03, 0.03]) skStroke(b, [x + dx + k - 0.02, y + 0.17, z - 0.05], [x + dx + k + 0.02, y + 0.17, z + 0.05], 0.01); } } },
+  typeCases: { size: [0.5, 0.2, 0.35], build: (b, x, y, z) => { skSlab(b, x, y, z, 0.5, 0.2, 0.35); for (let k = 1; k < 5; k++) skStroke(b, [x - 0.25 + k * 0.1, y + 0.205, z - 0.17], [x - 0.25 + k * 0.1, y + 0.205, z + 0.17], 0.01); for (let k = 1; k < 3; k++) skStroke(b, [x - 0.25, y + 0.205, z - 0.175 + k * 0.117], [x + 0.25, y + 0.205, z - 0.175 + k * 0.117], 0.01); } },
+  easels: { size: [0.7, 1.6, 0.2], build: (b, x, y, z) => { for (const dx of [-0.25, 0.25]) skStroke(b, [x + dx, y, z], [x, y + 1.6, z], 0.035); skStroke(b, [x, y, z + 0.1], [x, y + 1.5, z], 0.03); skStroke(b, [x - 0.2, y + 0.6, z], [x + 0.2, y + 0.6, z], 0.04); } },
+  canvasRolls: { size: [0.25, 0.25, 1.2], round: true, build: (b, x, y, z) => { b.cyl(x, y + 0.125, z, 0.125, 1.2, SKC.paper, 10, Math.PI / 2); for (const e of [-0.605, 0.605]) skRingZ(b, x, y + 0.125, z + e, 0.125); for (const k of [-0.4, 0.4]) skHoopZ(b, x, y + 0.125, z + k, 0.128); } },
+  pictureFrames: { size: [0.8, 0.6, 0.08], build: (b, x, y, z) => { skSlab(b, x, y, z, 0.8, 0.6, 0.06); skRect(b, x, y + 0.3, z - 0.035, 0.74, 0.54); skRect(b, x, y + 0.3, z - 0.035, 0.58, 0.4); } },   // (inside its edges: a stroke at the edge had a side in the slab's top's plane)
+  masterpiece: { size: [1.6, 1.2, 0.12], build: (b, x, y, z) => { skSlab(b, x, y, z, 1.6, 1.2, 0.1); skRect(b, x, y + 0.6, z - 0.055, 1.56, 1.16); skRect(b, x, y + 0.6, z - 0.055, 1.3, 0.92); skStroke(b, [x - 0.5, y + 0.3, z - 0.06], [x - 0.15, y + 0.75, z - 0.06], 0.02); skStroke(b, [x - 0.15, y + 0.75, z - 0.06], [x + 0.05, y + 0.5, z - 0.06], 0.02); skStroke(b, [x + 0.05, y + 0.5, z - 0.06], [x + 0.5, y + 0.85, z - 0.06], 0.02); } },
+  giantPencil: { size: [3.0, 0.4, 0.4], round: true, build: (b, x, y, z) => { skPencil(b, x, y, z, 3.0, 0.2); } },
+  woodPulp: { size: [0.8, 0.6, 0.6], build: (b, x, y, z) => { skSlab(b, x, y, z, 0.8, 0.6, 0.6); for (const dx of [-0.2, 0.2]) skBand(b, x + dx, y, z, 0.6, 0.6); } },
+  cedarSlats: { size: [1.2, 0.3, 0.3], build: (b, x, y, z) => { skSlab(b, x, y, z, 1.2, 0.3, 0.3); for (let k = 1; k < 4; k++) skStroke(b, [x - 0.6, y + k * 0.075, z - 0.155], [x + 0.6, y + k * 0.075, z - 0.155], 0.01); for (const dx of [-0.35, 0.35]) skBand(b, x + dx, y, z, 0.3, 0.3); } },
+  graphiteSacks: { size: [0.5, 0.35, 0.35], build: (b, x, y, z) => { b.ico(x, y + 0.17, z, 0.25, SKC.paper, 0.7); b.ico(x + 0.18, y + 0.3, z, 0.07, SKC.paper); skStroke(b, [x + 0.12, y + 0.24, z - 0.06], [x + 0.14, y + 0.3, z + 0.06], 0.02); skDrop(b, x - 0.02, y + 0.17, z - 0.24, 0.07); } },
   // ---- the Victorian city's goods (cargo.ts VIC_CARGO) ----
   // A tea chest is a plywood cube edged in tin, stencilled with the merchant's red roundel and mark.
   teaChests: { size: [0.5, 0.5, 0.5], build: (b, x, y, z, i) => {

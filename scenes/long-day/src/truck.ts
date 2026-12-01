@@ -6,6 +6,12 @@
 // suits bicycle-model steering. Units are metres. Static paint, liner and interior parts are
 // merged into one vertex-coloured mesh; only moving parts and lights are separate meshes.
 import * as THREE from "three@0.187.0";
+import { applySketchTone, skEdges, skFadeInkMaterial } from "./sketch.ts";
+import { buildSketchTrailer, buildSketchTruck, sketchWheelGeometry } from "./city-sketch/sketch-truck.ts";
+// (The sketch truck's wheel, shared by every truck: made the first time one is wanted.)
+const TRUCK_SKETCH_WHEEL: { geo: THREE.BufferGeometry | null } = { geo: null };
+// How far the sketch has reached when the truck's body gives way to the sketch's (Truck.sketchLines).
+const SK_TRUCK_SWAP = 0.85;
 import { canBakeTextures, makeCanvas } from "./canvas.ts";
 import { Batch, keepMaterialWarm, keepWarm, quadGeometry } from "./geom.ts";
 import type { Quad } from "./geom.ts";
@@ -200,6 +206,7 @@ export class TruckKit {
     this.slatInside = new THREE.MeshLambertMaterial({ color: TC.doorIn, side: THREE.BackSide });
     for (const m of [this.paint, this.doorInside, ...Object.values(this.livery)]) { applyDriverSpot(m); applyLampLight(m); }   // cutaway.ts, atmosphere.ts
     applyDriverSpot(this.slatInside);
+    for (const m of [this.paint, this.doorInside, this.slatInside, ...Object.values(this.livery)]) applySketchTone(m);   // (in the sketch city: sketch.ts)
     // Unit wheel (radius 1, real width), axis along z; scaled per truck by the instance matrix.
     const w = new Batch();
     w.cyl(0, 0, 0, 1, 0.28, TC.tire, 14, Math.PI / 2);
@@ -422,6 +429,14 @@ export class Truck {
   private toonShown = 0;
   private toonMade = false;
   private toonMeshes: THREE.Mesh[] = [];
+  // In the sketch city the truck is drawn in ink (sketchLines): each of its parts' creased edges, a
+  // child of the part, so it swings with a door or a ramp. Its paint is toned by the kit (sketch.ts
+  // applySketchTone). sketchInk holds the lines, made the first time they are wanted.
+  private sketchInk: THREE.LineSegments[] | null = null;
+  private sketchInked = false; private sketchShown = false;
+  private sketchHidden: THREE.Object3D[] = [];   // (its own body's parts the sketch body stands in for)
+  private sketchParts: THREE.Object3D[] = [];    // (the sketch body, and its trailer's)
+  private sketchNear: THREE.Group | null = null; // (the sketch box's street-side wall)
   private toonAnchors: [THREE.Object3D, THREE.Vector3, THREE.Vector3][] = [];
   private toonCol = new THREE.Color();
   private toonR: ToonRegion[];   // (the shells the cartoon rounds off: toonRegions)
@@ -838,7 +853,7 @@ export class Truck {
     this.bobbleHead.rotation.set(THREE.MathUtils.clamp(this.bob.z * 0.2, -0.5, 0.5), 0, THREE.MathUtils.clamp(-this.bob.x * 0.2, -0.5, 0.5));
     this.freshener.rotation.set(THREE.MathUtils.clamp(this.bob.z * 0.35, -0.8, 0.8), 0, THREE.MathUtils.clamp(-this.bob.x * 0.35, -0.8, 0.8));
     this.glass.opacity = this.interiorView ? 0.22 : 0.72;
-    if (this.nearWall) this.nearWall.visible = !this.cutaway;
+    this.applySketchNear();
 
     // Exhaust: a light idle trickle, darker and faster under acceleration.
     if (this.puffs && this.engineOn && dt > 0 && KC < 0.98) {
@@ -1263,7 +1278,8 @@ export class Truck {
     // Fuel tank (passenger side) and battery box (driver side), between the axles.
     const tx = Math.min(s.cabBack, s.frontAxle - 0.9) - 0.6;
     P.cyl(tx, ft - 0.36, 0.86, 0.25, 1.0, TC.tank, 10, 0, Math.PI / 2);
-    P.span(tx - 0.45, 0.38, -1.08, tx + 0.35, 0.86, -0.62, TC.frame);
+    // (Under the box's floor plate: on a box16 the floor is lower than its top would be, and its top lay in the deck's plane.)
+    P.span(tx - 0.45, 0.38, -1.08, tx + 0.35, Math.min(0.86, (s.cargo?.floor ?? 1) - 0.13), -0.62, TC.frame);
     // Mudflaps behind the rear wheels.
     const mx = Math.min(...s.rearAxles) - s.wheelR - 0.12;
     for (const z of [-1, 1]) P.span(mx - 0.03, 0.18, z * 0.72, mx + 0.01, 0.9, z * 1.18, TC.mud);
@@ -1283,6 +1299,50 @@ export class Truck {
     }
   }
 
+  // The truck as the sketch city draws it, `reach` of the way (0: not at all, 1: wholly; main.ts:
+  // on the road in, as far as the town has reached). It morphs in two steps. As soon as the sketch
+  // begins, every part's creased edges are inked, fading in by SK.fade (sketch.ts skFadeInkMaterial)
+  // while the kit tones its paint towards paper (applySketchTone). At SK_TRUCK_SWAP, when the truck
+  // already reads as paper and ink, its body gives way to one built from scratch for line
+  // (city-sketch/sketch-truck.ts), its glass with it, its wheels drawn so; its moving parts (the
+  // doors, the ramp, the lift gate) stay, inked. Its liveries stay throughout, the Ryder logo as it is
+  // everywhere else, drawn in the sketch's tones; the box's street side carries its own over to the
+  // sketch's wall. All made the first time they are wanted.
+  sketchLines(reach: number) {
+    const inked = reach > 0, on = reach >= SK_TRUCK_SWAP;
+    if (inked === this.sketchInked && on === this.sketchShown) return;
+    this.sketchInked = inked; this.sketchShown = on;
+    if (inked && !this.sketchInk) {
+      const kit = this.kit, own = new Set<THREE.Material>([kit.paint, this.glass]);
+      for (const parent of [this.body, this.trailerBody]) if (parent) for (const o of parent.children) if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) && own.has(o.material as THREE.Material)) this.sketchHidden.push(o);
+      // (The ink: every mesh's but the glass's, the liveries' flat panels' and the lamps'. The hidden
+      // body's goes with it at the swap.)
+      this.sketchInk = [];
+      const skip = new Set<THREE.Material>([this.glass, kit.doorInside, kit.slatInside, ...Object.values(kit.livery), ...Object.values(this.lights.mats)]);
+      const parts: THREE.Mesh[] = [];
+      this.root.traverse((o) => { if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) && !skip.has(o.material as THREE.Material)) parts.push(o); });
+      for (const m of parts) { const e = skEdges(m.geometry); if (!e) continue; const l = new THREE.LineSegments(e, skFadeInkMaterial()); m.add(l); this.sketchInk.push(l); }
+      const sk = buildSketchTruck(this.spec);
+      this.body.add(sk.body); this.sketchParts.push(sk.body);
+      if (sk.near) { this.body.add(sk.near); this.sketchNear = sk.near; }
+      if (this.trailerBody) { const tr = buildSketchTrailer(TRAILER); this.trailerBody.add(tr.body, tr.near); this.sketchParts.push(tr.body); this.sketchNear = tr.near; }
+      if (this.nearWall) {
+        this.sketchHidden.push(this.nearWall);
+        const side = new Set<THREE.Material>([kit.livery.liverySide16, kit.livery.liverySide26, kit.livery.liverySideTrailer]);
+        for (const o of this.nearWall.children) if (o instanceof THREE.Mesh && side.has(o.material as THREE.Material)) this.sketchNear?.add(new THREE.Mesh(o.geometry, o.material));
+      }
+    }
+    for (const l of this.sketchInk ?? []) l.visible = inked;
+    for (const o of this.sketchHidden) o.visible = !on;
+    for (const o of this.sketchParts) o.visible = on;
+    this.wheels.geometry = on ? (TRUCK_SKETCH_WHEEL.geo ??= sketchWheelGeometry(this.kit.paint)) : this.kit.wheelGeo;
+    this.applySketchNear();
+  }
+  // The box's street-side walls: its own and the sketch's, by the look and the camera's cutaway.
+  private applySketchNear() {
+    if (this.nearWall) this.nearWall.visible = !this.cutaway && !this.sketchShown;
+    if (this.sketchNear) this.sketchNear.visible = !this.cutaway && this.sketchShown;
+  }
   // The dome lights inside the cargo box and the cab (atmosphere.ts INTERIOR_LIGHT): for each, the
   // inside of the box in world space as (centre, yaw) and (half sizes, on), then the cartoon's
   // shape of it (domeShape), then the body's scale. Only the faces inside a box catch its light, so
@@ -1361,7 +1421,7 @@ export class Truck {
       P.span(xf - 0.2, belt + 0.38, zo, xf - 0.12, belt + 0.43, z * (hw + 0.24), TC.black);
       P.span(xf - 0.25, belt + 0.12, z * (hw + 0.2), xf - 0.11, belt + 0.62, z * (hw + 0.32), TC.black);
     }
-    for (const z of [-0.3, 0, 0.3]) L.clrA.box(xf - 0.1, yt + 0.035, z, 0.08, 0.07, 0.12); // cab marker lights (taller than the roof cap)
+    for (const z of [-0.3, 0, 0.3]) L.clrA.box(xf - 0.1, yt + 0.03, z, 0.08, 0.07, 0.12);   // (sunk 5 mm into the roof: on it, their feet lay in the roof cap's plane) // cab marker lights (taller than the roof cap)
 
     // Driver door (hinged at its front edge, swings out to -z).
     const D = new PartBatch(), dl = s.doorLen;
@@ -1412,7 +1472,7 @@ export class Truck {
     } else {
       // Cab-over face: a dark grille band with chrome slats, lamps in the corners, a wrapped bumper.
       P.span(xf - 0.02, yf + 0.12, -0.78, xf + 0.02, belt - 0.28, 0.78, TC.grille);
-      for (let k = 0; k < 3; k++) { const y = yf + 0.2 + k * ((belt - 0.4 - yf - 0.2) / 2); P.span(xf, y - 0.02, -0.74, xf + 0.035, y + 0.02, 0.74, TC.chrome); }
+      for (let k = 0; k < 3; k++) { const y = yf + 0.2 + k * ((belt - 0.4 - yf - 0.2) / 2); P.span(xf + 0.003, y - 0.02, -0.74, xf + 0.035, y + 0.02, 0.74, TC.chrome); }
       for (const z of [-1, 1]) {
         P.span(xf - 0.02, yf + 0.12, z * 0.78, xf + 0.02, belt - 0.28, z * (hw - 0.02), TC.white);
         this.headLamp(L.head, xf, yf + 0.16, z * (hw - 0.36), xf + 0.04, yf + 0.36, z * (hw - 0.08));
@@ -1437,9 +1497,9 @@ export class Truck {
     P.span(xb + 0.07, yf, -hw + 0.07, xb + 0.09, yt - 0.07, hw - 0.07, TC.cabin);      // back wall trim
     P.span(xb + 0.07, yt - 0.09, -hw + 0.07, xf - 0.07, yt - 0.07, hw - 0.07, TC.cabin); // headliner
     P.span(xb + 0.07, yf, hw - 0.09, xf - 0.07, belt, hw - 0.07, TC.cabin);              // passenger side trim
-    P.span(xf - 0.66, yd - 0.42, -hw + 0.08, xf - 0.07, yd, hw - 0.08, TC.dash);          // dashboard
+    P.span(xf - 0.66, yd - 0.42, -hw + 0.08, xf - 0.075, yd, hw - 0.08, TC.dash);          // dashboard
     P.span(xf - 0.72, yd, -0.88, xf - 0.46, yd + 0.11, -0.22, TC.dash);                   // gauge hood
-    P.span(xf - 1.42, yf, -0.18, xf - 0.66, yf + 0.44, 0.18, TC.dash);                    // console
+    P.span(xf - 1.42, yf + 0.01, -0.18, xf - 0.66, yf + 0.44, 0.18, TC.dash);                    // console
     for (const z of [-1, 1]) {                                                            // seats
       P.span(xf - 1.48, yf + 0.36, z * 0.25, xf - 0.96, yf + 0.5, z * 0.86, TC.seat);
       P.span(xf - 1.53, yf + 0.5, z * 0.27, xf - 1.4, yf + 1.22, z * 0.84, TC.seat);
@@ -1507,13 +1567,13 @@ export class Truck {
     const { x0, x1, floor: yfl, top: yt, hw } = c;
     this.boxParent = parent; this.boxSpec = c;
     // (Parts that meet are kept off each other's planes: faces sharing a plane flicker.)
-    P.span(x0, yfl - 0.12, -hw + 0.06, x1, yfl, hw - 0.06, TC.frame);           // floor plate, inside the walls
+    P.span(x0 + 0.02, yfl - 0.12, -hw + 0.06, x1, yfl, hw - 0.06, TC.frame);    // floor plate, inside the walls (2 cm in from the back, where a stowed ramp ends)
     // The street-side (left) wall is its own group so the camera's interior cutaway can hide it.
     const W = new Batch();
     for (const z of [-1, 1]) (z < 0 ? W : P).span(x0, yfl - 0.12, z * (hw - 0.05), x1, yt, z * hw, TC.white);
     P.span(x0, yt - 0.06, -hw, x1, yt, hw, TC.white);                           // roof
     P.span(x1 - 0.06, yfl, -hw, x1, yt, hw, TC.white);                          // front wall
-    for (const z of [-1, 1]) P.span(x0 - 0.04, yfl - 0.12, z * (hw - 0.12), x0 + 0.06, yt, z * hw, TC.white); // rear posts
+    for (const z of [-1, 1]) P.span(x0 - 0.04, yfl - 0.13, z * (hw - 0.12), x0 + 0.06, yt, z * hw, TC.white); // rear posts (a cm below the floor plate's underside)
     P.span(x0 - 0.04, yt - 0.28, -hw, x0 + 0.06, yt, hw, TC.white);             // rear header
     P.span(x0 - 0.055, yfl - 0.13, -hw + 0.125, x0 + 0.06, yfl + 0.02, hw - 0.125, TC.alu);   // rear sill, between the posts (its foot and back off the floor plate's and the doors' planes)
     for (let x = x0 + 0.3; x < x1; x += 0.6) P.span(x, yfl - 0.3, -hw + 0.06, x + 0.08, yfl - 0.12, hw - 0.06, TC.frame);
@@ -1527,10 +1587,10 @@ export class Truck {
       for (const y of [yfl + 0.9, yfl + 1.6]) B.span(x0 + 0.1, y, z * (hw - 0.075), x1 - 0.1, y + 0.08, z * (hw - 0.07), TC.frame);
     }
     P.span(x0 + 0.06, yt - 0.08, -hw + 0.07, x1 - 0.06, yt - 0.06, hw - 0.07, TC.plywood);
-    P.span(x1 - 0.08, yfl, -hw + 0.07, x1 - 0.06, yt - 0.06, hw - 0.07, TC.plywood);
-    P.span(x0 + 0.02, yfl, -hw + 0.07, x1 - 0.06, yfl + 0.012, hw - 0.07, TC.deck);
+    P.span(x1 - 0.08, yfl + 0.012, -hw + 0.07, x1 - 0.06, yt - 0.06, hw - 0.07, TC.plywood);   // (standing on the deck, which stops at its face)
+    P.span(x0 + 0.02, yfl, -hw + 0.07, x1 - 0.08, yfl + 0.012, hw - 0.07, TC.deck);
     if (reefer) {
-      P.span(x1, yt - 0.95, -0.85, x1 + 0.42, yt - 0.05, 0.85, TC.reefer);
+      P.span(x1, yt - 0.96, -0.85, x1 + 0.42, yt - 0.05, 0.85, TC.reefer);   // (its foot a cm into the cab's roof, under the roof cap's)
       P.span(x1 + 0.42, yt - 0.85, -0.7, x1 + 0.44, yt - 0.15, 0.7, TC.grille);
       for (const z of [-0.35, 0.35]) P.cyl(x1 + 0.445, yt - 0.5, z, 0.22, 0.01, TC.black, 10, 0, Math.PI / 2);
       for (const z of [-1, 1]) P.span(x0 + 0.06, yfl + 0.02, z * (hw - 0.13), x0 + 0.08, yt - 0.29, z * (hw - 0.11), TC.frost);
@@ -1572,10 +1632,11 @@ export class Truck {
         // (the crew lifts them: chores.ts leafAt), and their keepers top and bottom.
         for (const f of [0.42, 0.82]) {
           const z = -side * wl * f;
-          frame.span(-0.085, yfl - 0.04, z - 0.022, -0.05, yfl + openH + 0.03, z + 0.022, TC.chrome);
+          // (The rod 7 mm off the door's face, its keepers 3: each face in a plane of its own.)
+          frame.span(-0.085, yfl - 0.04, z - 0.022, -0.052, yfl + openH + 0.03, z + 0.022, TC.chrome);
           const hz0 = Math.min(z, z + side * 0.3), hz1 = Math.max(z, z + side * 0.3);
           frame.span(-0.11, LEAF_HANDLE_Y - 0.03, hz0, -0.08, LEAF_HANDLE_Y + 0.03, hz1, TC.chrome);
-          for (const y of [yfl + 0.06, yfl + openH - 0.06]) frame.span(-0.1, y - 0.04, z - 0.05, -0.045, y + 0.04, z + 0.05, TC.frame);
+          for (const y of [yfl + 0.06, yfl + openH - 0.06]) frame.span(-0.1, y - 0.04, z - 0.05, -0.048, y + 0.04, z + 0.05, TC.frame);
         }
         leaf.add(frame.build(this.kit.paint)!);
         leaf.position.set(x0 - 0.02, 0, side * (hw - 0.02));
@@ -1661,7 +1722,7 @@ export class Truck {
     const { x0, x1, floor: yfl, hw } = c;
     P.span(x0, yfl - 0.15, -hw, x1, yfl, hw, TC.wood);
     for (const z of [-1, 1]) {
-      P.span(x0, yfl - 0.2, z * (hw - 0.03), x1, yfl - 0.02, z * (hw + 0.03), TC.black);
+      P.span(x0 - 0.02, yfl - 0.2, z * (hw - 0.03), x1 + 0.02, yfl - 0.02, z * (hw + 0.03), TC.black);
       for (let x = x0 + 0.3; x < x1; x += 0.6) P.span(x, yfl - 0.24, z * (hw + 0.02), x + 0.07, yfl - 0.02, z * (hw + 0.06), TC.black);
       P.span(x1 - 0.1, yfl, z * (hw - 0.12), x1 - 0.02, yfl + 1.55, z * (hw - 0.04), TC.black);
     }
@@ -1718,7 +1779,7 @@ export class Truck {
     const G = new Batch(), len = GATE_LEN - GATE_FLAP - GATE_GAP;
     G.span(-len, -0.085, -c.hw + 0.15, 0, -0.005, c.hw - 0.15, TC.alu);   // (5 mm off the planes of the chassis it folds under)
     for (let x = -len + 0.1; x < -0.05; x += 0.2) G.span(x, 0, -c.hw + 0.18, x + 0.06, 0.01, c.hw - 0.18, TC.hub);
-    for (const z of [-1, 1]) G.span(-0.08, -0.08, z * (c.hw - 0.2), 0, 0.12, z * (c.hw - 0.12), TC.black);
+    for (const z of [-1, 1]) G.span(-0.08, -0.08, z * (c.hw - 0.2), -0.005, 0.12, z * (c.hw - 0.12), TC.black);
     this.liftGroup = new THREE.Group();
     this.liftGroup.add(G.build(this.kit.paint)!);
     // The flip-over end: hinged at the deck's outer bottom edge (5 mm off its end), level with it

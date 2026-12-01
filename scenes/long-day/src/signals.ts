@@ -17,6 +17,8 @@ import { SPECS } from "./truck.ts";
 import { SB } from "./city-storybook/storybook-buildings-town.ts";
 import { vicConstable, vicSignal } from "./city-victorian/victorian-street.ts";
 import { storySignal } from "./city-storybook/storybook-street.ts";
+import { skSignal, skStopSign } from "./city-sketch/sketch-street.ts";
+import type { InkBatch } from "./sketch.ts";
 import { PLATE_STORY } from "./signs.ts";
 import { NIGHT_GLOW } from "./atmosphere.ts";
 
@@ -234,7 +236,7 @@ const candyPole = (b: Batch, x: number, z: number, y0: number, y1: number, r: nu
 const STOP_GLYPHS = [["###", "#..", "###", "..#", "###"], ["###", ".#.", ".#.", ".#.", ".#."], ["###", "#.#", "#.#", "#.#", "###"], ["###", "#.#", "###", "#..", "#.."]];
 // (Where its posts stand, world (x, z), one per approach: stopSignPosts.) The Victorian city
 // (`vic`) has no signs: its all-way stops are unmarked junctions, where traffic gives way in turn.
-export function buildStopSigns(solid: Batch, G: CityGraph, n: CNode, ox: number, oz: number, story = false, vic = false) {
+export function buildStopSigns(solid: Batch, G: CityGraph, n: CNode, ox: number, oz: number, story = false, vic = false, ink: InkBatch | null = null) {
   if (n.control !== "stop" || vic) return;
   const y0 = 2.15, post = 0.04, posts = stopSignPosts(G, n);
   n.arms.forEach((arm, i) => {
@@ -244,6 +246,7 @@ export function buildStopSigns(solid: Batch, G: CityGraph, n: CNode, ox: number,
     // traffic's right is (rx, rz).
     const ux = Math.cos(arm.h), uz = -Math.sin(arm.h), rx = -uz, rz = ux;
     const px = at[0] - ox, pz = at[1] - oz;
+    if (ink) { skStopSign(solid, ink, px, pz, ux, uz, rx, rz); return; }   // (the sketch city's, drawn for line: sketch-street.ts)
     if (story) { candyPole(solid, px, pz, 0, y0 + 0.45, post + 0.02, 0.6, SB.red, SB.cream); solid.ico(px, y0 + 0.5, pz, 0.08, SB.mustard); }
     else solid.cyl(px, (y0 + 0.2) / 2, pz, post, y0 + 0.2, POLE, 6);
     // A polygon of `sides` and circumradius R, d in front of the post's axis, facing (fx, fz). With
@@ -512,7 +515,7 @@ export function signalPoleOk(G: CityGraph, near: Iterable<number>, x: number, z:
 // The storybook city's (`story`) stand where a pole would too, with no mast arm: a candy pole
 // leaning out over the kerb with a lollipop of three gumball lamps, the cross street's name
 // hand-lettered on a butter board under it (storybook-street.ts storySignal).
-export function buildSignals(solid: Batch, lamps: Batch, G: CityGraph, n: CNode, ox: number, oz: number, seed: number, plates: PlateSet | null = null, story = false, vic = false) {
+export function buildSignals(solid: Batch, lamps: Batch, G: CityGraph, n: CNode, ox: number, oz: number, seed: number, plates: PlateSet | null = null, story = false, vic = false, ink: InkBatch | null = null) {
   if (n.control !== "signal") return;
   const offset = signalOffset(n, seed), armY = 6.2, poles = signalPoles(G, n), phases = Math.max(2, n.phases);
   if (vic && !poles.length) {
@@ -530,6 +533,11 @@ export function buildSignals(solid: Batch, lamps: Batch, G: CityGraph, n: CNode,
     const fx = Math.cos(h), fz = -Math.sin(h), reach = toCentre + 0.4;
     // The arm reaches back over the lanes (to the traffic's left).
     const ax = -Math.sin(h), az = -Math.cos(h), armH = Math.atan2(-az, ax);
+    // (The sketch city's (`ink` given) are drawn for line, their lamps in their own colours: sketch-street.ts.)
+    if (ink) {
+      skSignal(solid, lamps, ink, px, pz, fx, fz, ax, az, toCentre, LAMP_COLORS, (j) => lamps.aux.set(lampTag(j, offset), -(n.id + 1), n.phaseOf[i] + 4 * (Math.max(2, n.phases) - 2)));
+      continue;
+    }
     if (vic) {
       vicSignal(solid, lamps, px, pz, fx, fz, ax, az, (k, hide) => lamps.aux.set(lampTag(k, offset, hide), -(n.id + 1), n.phaseOf[i] + 4 * (Math.max(2, n.phases) - 2)));
       continue;

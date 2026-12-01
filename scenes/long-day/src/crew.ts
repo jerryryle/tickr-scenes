@@ -24,7 +24,7 @@ import type { Aboard, DwellNow, Stop } from "./journey.ts";
 import { swapClear, swapWalkPace, swapWalkPoint, swapWalkU } from "./director.ts";
 import { BedLoad, buildCarried, Herd } from "./loads.ts";
 import type { CarriedLoad } from "./loads.ts";
-import { ARM_F, ARM_U, blendPose, CARTER_DRIVER, CARTER_MATE, Character, CREW_GAIT, STORY_DRIVER, STORY_MATE, walkDrop, CHARACTER_HIP_Y, DRIVER_LOOK, gesturePose, HIP_Y, idlePose, LEG_L, LEG_U, restPose, seatedPose, SHOULDER_Y, SIDE_STEP, sideStepPose, stoopFor, STRIDE, walkPose, WORKER_LOOK } from "./character.ts";
+import { ARM_F, ARM_U, blendPose, CARTER_DRIVER, CARTER_MATE, Character, CREW_GAIT, STORY_DRIVER, STORY_MATE, SK_DRIVER, SK_MATE, walkDrop, CHARACTER_HIP_Y, DRIVER_LOOK, gesturePose, HIP_Y, idlePose, LEG_L, LEG_U, restPose, seatedPose, SHOULDER_Y, SIDE_STEP, sideStepPose, stoopFor, STRIDE, walkPose, WORKER_LOOK } from "./character.ts";
 import type { BodyPose } from "./character.ts";
 
 
@@ -75,8 +75,8 @@ export class Crew {
   private v3 = new THREE.Vector3(); private v4 = new THREE.Vector3(); private v5 = new THREE.Vector3(); private v6 = new THREE.Vector3();
 
   constructor(scene: THREE.Scene, material: THREE.Material) {
-    this.driver = new Character(material, DRIVER_LOOK, false, CARTER_DRIVER, STORY_DRIVER);
-    this.helper = new Character(material, WORKER_LOOK, true, CARTER_MATE, STORY_MATE);
+    this.driver = new Character(material, DRIVER_LOOK, false, CARTER_DRIVER, STORY_DRIVER, SK_DRIVER);
+    this.helper = new Character(material, WORKER_LOOK, true, CARTER_MATE, STORY_MATE, SK_MATE);
     this.helper.root.visible = false;
     scene.add(this.driver.root, this.helper.root);
     this.scene = scene; this.material = material;
@@ -208,10 +208,13 @@ export class Crew {
     const story = road0 ? road0.storyAt(j.countryS) > 0.5 : !!j.plan.style.storybook;
     d.period = this.helper.period = road0 ? road0.periodAt(j.countryS) > 0.5 : !!j.plan.style.victorian;
     d.story = this.helper.story = CREW_GAIT.story = story && !d.period;
+    // (In the sketch city, drawn for line: character.ts SK_DRIVER, SK_MATE.)
+    d.sketch = this.helper.sketch = !road0 && !!j.plan.style.sketch;
     d.vestOn = false;   // (on for a dock stop, below: set on every update, so a scrub back takes it off)
     // (A tractor-trailer's door dwell before or after a dock stop, journey.ts doorDwell: the driver
     // at its doors only, the stop's loads and the dock's worker not in it.)
-    const doors = j.doorDwell, stop = doors ?? st.stops[0], stopping = st.mode === "dwell" && !!stop && stop.kind !== "swap" && !doors;
+    // (Nor a stop with no load: a swap, or the way out of town a dwell can end on.)
+    const doors = j.doorDwell, stop = doors ?? st.stops[0], stopping = st.mode === "dwell" && !!stop && stop.kind !== "swap" && stop.kind !== "depart" && !doors;
     this.bed.update(truck, stopping ? this.bedView(j, truck, stop) : st.aboard);
     this.prepareCargo(stopping ? stop : null, j);
     if (!doors) this.worker(j, truck, stop);

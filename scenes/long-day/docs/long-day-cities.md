@@ -55,9 +55,10 @@ Three alternatives lost.
 ## The catalogue
 
 The catalogue holds 35 cities: five for each real style (coastal, metro, desert, brick,
-mainstreet and port), four storybook towns, and Ravensgate, the one Victorian town, which took
-the fifth storybook town's place on its roads. The Victorian style is a real style to the visit
-planner, so Ravensgate comes up as often as any other real city. A city's id is `<style>-<slug>`, where the slug is
+mainstreet and port), three storybook towns, and two towns of a style of their own. Ravensgate,
+the one Victorian town, took the fifth storybook town's place on its roads, and Inkwell, the one
+sketch town, took Tumbledown Tuft's. The Victorian and sketch styles are real styles to the visit
+planner, so Ravensgate and Inkwell come up as often as any other real city. A city's id is `<style>-<slug>`, where the slug is
 its name in lower-case kebab form, so "Higgle-on-the-Wobble" is `storybook-higgle-on-the-wobble`.
 A city is in the catalogue once its folder is in `src_world/city-<style>/` and `src/world.ts` lists its id.
 The visit planner picks from the list by position, so a new city goes at the end of it.
@@ -87,6 +88,15 @@ src/
     storybook-landmark-knitting-works.ts the knitting works
     storybook-trades.ts                  the emblems over its trades' doors
     storybook-street.ts                  its signals, street furniture, scarf, balloon and paving
+  city-sketch/
+    sketch-style.ts                      the sketch style
+    sketch-buildings-town.ts             the town's buildings, trees and the pen they are drawn with
+    sketch-landmark-printing-works.ts    the printing works
+    sketch-trades.ts                     the emblems over its trades' doors
+    sketch-street.ts                     its street lines, lamps, signals and street furniture
+    sketch-vehicles.ts                   its traffic
+    sketch-truck.ts                      the truck as it draws it
+    sketch-sky.ts                        its skyline, sun, moon and clouds
 src_world/
   roads/road-r12.ts                      a road map
   city-metro/
@@ -103,7 +113,7 @@ A city file is `<slug>.ts` and its contents file `<slug>-contents.ts`. An asset 
 is `<slug>-<asset type>-<asset name>.ts` in its style's folder in `src/`, and an asset a style
 shares is `<style>-<asset type>-<asset name>.ts` in the same folder. The asset type is a word such as
 `vehicle`, `vignette`, `landmark` or `buildings`. A style's own definition is `<style>-style.ts`,
-and `src/styles.ts` holds the shared `CityStyle` type and the list of the eight styles. Assets every
+and `src/styles.ts` holds the shared `CityStyle` type and the list of the nine styles. Assets every
 style uses, such as `cars.ts` and `boats.ts`, sit in `src/` itself.
 
 Every file exports a uniquely named constant, such as `CITY_METRO_GRAND_CENTRAL` or
@@ -325,7 +335,9 @@ looking from a to b. The map holds these fields.
 3. Its land every 10 m: how much of it is b's (the rest is a's), how much of the storybook's
    creeps in, how much of a Victorian city's has (`period`), and how much of it is coast. The
    period rises from 900 m short of a Victorian city's gate to 150 m short of it, and the trucks
-   turn into carriages where it passes a half (`CARRIAGE_BAND` in `src/carriage.ts`).
+   turn into carriages where it passes a half (`CARRIAGE_BAND` in `src/carriage.ts`). How far the
+   sketch town has reached is not in the map: the scene works it out from the distance to its
+   arrival straight (`RoadGeo.sketchAt` in `src/country.ts`).
 4. Its set pieces, each as `RoadPiece` in `src/country.ts` has it, plus the way it faces.
 5. Its items: trees, rocks, ponds, wind turbines, pylons, farms, grazing cows, utility poles and
    fence bays, each with its place and what it is.
@@ -497,6 +509,20 @@ reads back as written with its contents, and has an id matching its style and na
 `test/contents.ts` checks that a city drawn from its listed recipes is the city the rules draw,
 chunk by chunk and triangle for triangle (to 2 cm), for a city of each style. `test/roads.ts`
 checks every road map, and `test/world.ts` the world graph and the planner.
+
+## The sketch city's trades
+
+Inkwell, the sketch town, has its own trades and the printing works, and no facility of any other
+city's, in the way the storybook towns have theirs. The trades are the facilities in
+`src/facilities.ts` whose ids start with `sk` (each marked `ink`): the pencil, ink and paper
+makers, the stationer, the bindery and the other trades of drawing and printing, with a bakery, a
+grocer and the town's own houses, flats and Ryder depot. Every trade is a kerb stop, so the
+works' dock is the town's only site. Its goods are `INK_CARGO` in `src/cargo.ts`, and
+`test/inkcargo.ts` checks that only those move there.
+
+Inkwell was drafted from scratch onto Tumbledown Tuft's five roads (r12, r35, r51, r69 and r83),
+whose maps were then drafted again; it is the a end of every one of them. Its look is described in
+the README, under "Source".
 
 ## Tractor-trailers' turns
 

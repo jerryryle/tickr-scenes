@@ -60,6 +60,9 @@ import { vicRigs } from "./city-victorian/victorian-vehicles.ts";
 import { storyRigs } from "./storyvehicles.ts";
 import type { RigState, StoryRig } from "./storyvehicles.ts";
 import { boatAt, deckW, hull, wedge } from "./boats.ts";
+import { applySketchTone, InkBatch, skFillMaterial, skHash, skLandInkMaterial, SK_PAPER } from "./sketch.ts";
+import { skPen, skTree } from "./city-sketch/sketch-buildings-town.ts";
+import { skRigs } from "./city-sketch/sketch-vehicles.ts";
 import type { Station } from "./boats.ts";
 
 const ONCOMING_PAINTS = [0xc0392b, 0x2e6fb2, 0xe8e8e0, 0x2a2b2e, 0x8a9aa6, 0x2e8b57, 0xe0a020];
@@ -99,7 +102,9 @@ class RoadRigs {
     rig.pose(s, this.pose);
     ms.forEach((m, k) => { if (m.count < this.cap) { m.setMatrixAt(m.count, this.m.multiplyMatrices(base, this.pose[k])); m.setColorAt(m.count++, this.col.set(paint)); } });
   }
-  end() { for (const ms of this.meshes.values()) for (const m of ms) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
+  // (A kind none of which is met now is hidden: it draws nothing, and its model is not left standing
+  // at the road's origin.)
+  end() { for (const ms of this.meshes.values()) for (const m of ms) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
 }
 const SEG = 60;                  // segment length along the road (m); short, so building one never stalls a frame for long
 const SEG_AHEAD = 480, SEG_BEHIND = 300;
@@ -369,6 +374,7 @@ export class CountryWorld {
     { const prev = carMat.onBeforeCompile.bind(carMat), prevKey = carMat.customProgramCacheKey.bind(carMat);
       carMat.onBeforeCompile = (shader, r) => { prev(shader, r); shader.fragmentShader = shader.fragmentShader.replace("#include <emissivemap_fragment>", "#ifdef USE_COLOR\n  totalEmissiveRadiance *= vColor.rgb;\n#endif\n#include <emissivemap_fragment>"); };
       carMat.customProgramCacheKey = () => prevKey() + "|cartint-v1"; }
+    applySketchTone(carMat);   // (near the sketch city: sketch.ts)
     this.cars = new CarFleet(this.group, carMat, 10);
     this.rigs = new RoadRigs(this.group, carMat, 4);
     this.cars.keepWarm(scene);   // (in the scene: the road's group is hidden in town, where the first oncoming car's frame would come)
@@ -557,7 +563,7 @@ export class CountryWorld {
     if (baseToo) {
       road.center(THREE.MathUtils.clamp(sTruck, 0, road.length), this.p);
       const fromG = this.lookOf(road.fromBiome, road.inp.fromClimate).ground, toG = this.lookOf(road.toBiome, road.inp.toClimate).ground;
-      this.tmpC.setHex(fromG).lerp(this.tmpC2.setHex(toG), road.blendAt(sTruck));
+      this.tmpC.setHex(fromG).lerp(this.tmpC2.setHex(toG), road.blendAt(sTruck)).lerp(this.tmpC2.setHex(SK_PAPER), road.sketchAt(sTruck));
       this.setBase(this.p.x + this.group.position.x, this.p.z + this.group.position.z, this.tmpC.getHex(), Math.min(-0.3, road.lowBetween(sTruck - 340, sTruck + SEG_AHEAD + 120)));
     }
     this.updateCars(road, u, sTruck);
@@ -612,14 +618,16 @@ export class CountryWorld {
       // the truck at tm.)
       // (And a storybook contraption where the meeting is past STORY_MODERN.)
       const sm = road.sAt(tm), vic = road.periodAt(sm) > 0 ? vicRigs().find((r) => r.id === ONCOMING_RIGS[Math.floor(hash2(i, 0x0d, 0xa7, 0x52) * ONCOMING_RIGS.length)])! : null;
-      const rig: StoryRig | null = vic ?? (road.storyAt(sm) > STORY_MODERN ? storyRigs()[Math.floor(hash2(i, 0x0d, 0xa7, 0x53) * storyRigs().length)] : null);
+      // (And one of the sketch city's own, drawn for line, where its reach has most of the land: sketch-vehicles.ts.)
+      const sk = road.sketchAt(sm) > 0.5 ? skRigs().filter((r) => r.vmax > 6)[Math.floor(hash2(i, 0x0d, 0xa7, 0x54) * skRigs().filter((r) => r.vmax > 6).length)] : null;
+      const rig: StoryRig | null = vic ?? sk ?? (road.storyAt(sm) > STORY_MODERN ? storyRigs()[Math.floor(hash2(i, 0x0d, 0xa7, 0x53) * storyRigs().length)] : null);
       const sp = rig ? rig.vmax * 0.9 : ONCOMING_SPEED;
       const s = road.sAt(tm) - sp * (u - tm);
       if (Math.abs(s - sTruck) > 330 || s < road.landFrom || s > road.landTo) continue;
       road.point(s, -LANE, this.p);
       this.quat.setFromEuler(this.eul.set(0, this.p.h + Math.PI, -Math.atan(road.gradeAt(s))));   // (it drives down the road: its nose dips where the road climbs)
       this.m4.compose(this.v.set(this.p.x, road.heightAt(s), this.p.z), this.quat, this.one);
-      if (rig) { this.rigs.add(rig, this.m4, { odo: 1000 + sp * (u - tm), v: sp, t: u, seed: i }, vic ? vic.colors[i % vic.colors.length] : STORY_PAINTS[i % STORY_PAINTS.length]); n++; continue; }
+      if (rig) { this.rigs.add(rig, this.m4, { odo: 1000 + sp * (u - tm), v: sp, t: u, seed: i }, vic ? vic.colors[i % vic.colors.length] : sk ? sk.colors[i % sk.colors.length] : STORY_PAINTS[i % STORY_PAINTS.length]); n++; continue; }
       this.cars.add(carKindAt(hash2(i, 0x0c, 0xa7, 0x51)), this.m4, ONCOMING_PAINTS[i % ONCOMING_PAINTS.length]);
       this.carPoses.push(this.p.x, this.p.z, this.p.h + Math.PI, road.heightAt(s));
       n++;
@@ -882,6 +890,7 @@ export class CountryWorld {
     this.ox = this.p.x; this.oz = this.p.z;
     this.quads = []; this.slots = []; this.ads = false; this.plates = new PlateSet();
     const g = new Batch(), s = new Batch(), glow = this.glow, spins: TurbineSpin[] = [];
+    this.skFill = new Batch(); this.skInk = new InkBatch();   // (near the sketch city: drawn)
     // Land: a mesh over the ground's heights, in rows across the road, coloured by cell: by
     // biome, in bands (fields in farm country), sand and sea on a coast.
     const land = (a: number) => a >= R.landFrom && a <= R.landTo;
@@ -910,6 +919,9 @@ export class CountryWorld {
             // Steep ground (a cutting, a hillside over a portal) is bare rock.
             const ys = [prev[A + 1], prev[B + 1], row[A + 1], row[B + 1]], rise = Math.max(...ys) - Math.min(...ys);
             if (rise > 0.75 * Math.min(cols[c + 1] - cols[c], a - pa) && rise > 1.5) color = shade(CW.rock, 0.92 + 0.16 * hash2(Math.floor(pa), c, key, 0x70c));
+            // (Near the sketch city, paper as far as the drawing has reached, its field drawn on as faintly.)
+            const rw = R.sketchAt(sm);
+            if (rw > 0) { color = lerpColor(color, SK_PAPER, rw); this.skInk.w = rw; this.skCell(pa, a, cols[c], cols[c + 1], prev.slice(A, A + 3), prev.slice(B, B + 3), row.slice(A, A + 3), row.slice(B, B + 3)); }
             const pd = pondsHere.filter((P) => P.ps + P.reach > pa && P.ps - P.reach < a && P.pn + P.reach > cols[c] && P.pn - P.reach < cols[c + 1]);
             if (pd.length) { this.pondCell(g, pd, pa, a, cols[c], cols[c + 1], color, prev.slice(A, A + 3), prev.slice(B, B + 3), row.slice(A, A + 3), row.slice(B, B + 3)); continue; }
             g.tri(prev[A], prev[A + 1], prev[A + 2], prev[B], prev[B + 1], prev[B + 2], row[B], row[B + 1], row[B + 2], color);
@@ -939,24 +951,28 @@ export class CountryWorld {
         // STORY_MODERN near the storybook city it is the town's plum, its centre line the town's
         // polka dots, gold and pink by turns, and it lies 2 mm lower, so that where it meets the
         // road's own colour the two pieces' overlap is not flush.)
-        const period = R.periodAt(sm), story = R.storyAt(sm) > STORY_MODERN && period <= 0, modern = !unmodern(R, sm);
+        // (Near the sketch city, its colours and paint go to paper as far as the drawing has reached,
+        // and its lines are drawn in as faintly: skRoadLines. Past halfway its asphalt is plain.)
+        const rw = R.sketchAt(sm), drawn = rw > 0.5, paper = (c: number) => (rw > 0 ? lerpColor(c, SK_PAPER, rw) : c);
+        const period = R.periodAt(sm), story = R.storyAt(sm) > STORY_MODERN && period <= 0, modern = !unmodern(R, sm) && rw < 0.98;
         g.dy = R.heightAt(sm);
-        const tar = period > 0 ? lerpColor(CW.asphalt, CW.macadam, period) : story ? SB_STREET.asphalt : CW.asphalt;
+        const tar = paper(period > 0 ? lerpColor(CW.asphalt, CW.macadam, period) : story ? SB_STREET.asphalt : CW.asphalt);
         // (Its paving, paving.ts applyModernPaving: asphalt, macadam where the period has crept in, the
-        // storybook's candy cobbles; the shoulders gravel, drawn as macadam.)
-        this.paveTag(g, sm, period > 0 ? PAVE_MACADAM : story ? SB_COBBLES : PAVE_ASPHALT);
+        // storybook's candy cobbles; the shoulders gravel, drawn as macadam. The sketch's is plain.)
+        if (drawn) g.aux.set(0, 0, -1); else this.paveTag(g, sm, period > 0 ? PAVE_MACADAM : story ? SB_COBBLES : PAVE_ASPHALT);
         this.rbox(g, sm, 0, story ? -0.066 : -0.064, ln, 0.12, half * 2, tar, 0, gr);   // 4 mm under a city street's asphalt, which it meets at the gate
-        this.paveTag(g, sm, PAVE_MACADAM);
-        for (const k of [-1, 1]) this.rbox(g, sm, k * (half + 0.9), -0.075, ln, 0.1, 1.8, CW.shoulder, 0, gr);
+        if (!drawn) this.paveTag(g, sm, PAVE_MACADAM);
+        for (const k of [-1, 1]) this.rbox(g, sm, k * (half + 0.9), -0.075, ln, 0.1, 1.8, paper(CW.shoulder), 0, gr);
         g.aux.set(0, 0, -1);
+        if (rw > 0) { this.skInk.w = rw; this.skRoadLines(R, b0, b1, half, Math.floor(a / 6) % 2 === 0); }
         // (Across a slip lane's mouth, where it leaves the road or joins it, the edge line is a
         // lane line instead: 1.5 m dashes, 1.5 m apart.)
         if (modern) for (const k of [-1, 1]) {
           if (mouths.some((m) => m.side === k && (() => { const e = paveAt(m.v, sm); return !!e && e[0] <= PAVE_EDGE + 0.05 && e[1] >= PAVE_EDGE + 0.6; })()))
-            for (let d = Math.ceil(b0 / 3) * 3; d < b1; d += 3) this.rbox(g, d + 0.75, k * (half - 0.25), 0.005 + gr * (d + 0.75 - sm), 1.5, 0.02, 0.14, CW.white, 0, gr);
-          else this.rbox(g, sm, k * (half - 0.25), 0.005, ln, 0.02, 0.14, CW.white, 0, gr);
+            for (let d = Math.ceil(b0 / 3) * 3; d < b1; d += 3) this.rbox(g, d + 0.75, k * (half - 0.25), 0.005 + gr * (d + 0.75 - sm), 1.5, 0.02, 0.14, paper(CW.white), 0, gr);
+          else this.rbox(g, sm, k * (half - 0.25), 0.005, ln, 0.02, 0.14, paper(CW.white), 0, gr);
         }
-        if (modern && Math.floor(a / 6) % 2 === 0) this.rbox(g, sm, 0, 0.005, Math.max(0.05, ln - 0.2), 0.02, 0.24, CW.yellow, 0, gr);
+        if (modern && Math.floor(a / 6) % 2 === 0) this.rbox(g, sm, 0, 0.005, Math.max(0.05, ln - 0.2), 0.02, 0.24, paper(CW.yellow), 0, gr);
         else if (story && ln > 5) for (const d of [1.5, 4.5]) this.rbox(g, a + d, 0, 0.005 + gr * (a + d - sm), 0.42, 0.02, 0.42, d < 3 ? SB.mustard : SB_STREET.yellow, Math.PI / 4, gr);
       }
     }
@@ -987,6 +1003,12 @@ export class CountryWorld {
       if (!hasPole(a)) continue;
       rec?.poles.push(Math.round(a * 10));
       const [x, z, h, gy] = this.L(a, 12.5);
+      if (this.drawn(a, 12.5, 0x5c3)) {
+        const b = a + 50, gb = R.groundAt(b, 12.5);
+        this.skPole(x, z, h, gy, arm(a, -1.1), arm(a, 1.1));
+        if (hasPole(b)) for (const k of [-0.9, 0.9]) { const [ax, az] = arm(a, k), [bx, bz] = arm(b, k); this.skWire(ax, gy + 8.55, az, bx, gb + 8.55, bz); }
+        continue;
+      }
       s.dy = gy - 0.3;   // (a little into the ground: it stands on a slope)
       s.cyl(x, 4.8, z, 0.14, 9.6, CW.pole, 6); s.dy = gy; s.box(x, 8.4, z, 0.14, 0.14, 2.2, CW.pole, h);
       for (const dir of [1, -1]) {
@@ -1084,6 +1106,7 @@ export class CountryWorld {
     const group = new THREE.Group();
     group.position.set(this.ox, 0, this.oz);
     for (const [b, m] of [[g, this.mats.ground], [s, this.mats.solid], [glow, this.lightMat]] as const) { const mesh = b.build(m); if (mesh) group.add(mesh); }
+    { const f = this.skFill.build(skFillMaterial()), k = this.skInk.build(skLandInkMaterial()); if (f) group.add(f); if (k) group.add(k); }
     let turbines: SegTurbines | null = null;
     if (spins.length) {
       const rotors = new THREE.InstancedMesh(this.rotorGeometry(), this.mats.solid, spins.length);
@@ -1177,10 +1200,13 @@ export class CountryWorld {
     for (const i of this.itemsIn(I.trees, 4, s0, s1)) this.drawTree(R, s, I.trees[i] / 10, I.trees[i + 1] / 10, I.trees[i + 2], I.trees[i + 3]);
     for (const i of this.itemsIn(I.rocks, 2, s0, s1)) this.drawRock(R, s, I.rocks[i] / 10, I.rocks[i + 1] / 10);
     for (const i of this.itemsIn(I.ponds, 2, s0, s1)) this.drawPond(R, g, s, I.ponds[i] / 10, I.ponds[i + 1] / 10);
-    for (const i of this.itemsIn(I.turbines, 2, s0, s1)) this.drawTurbine(R, s, I.turbines[i] / 10, I.turbines[i + 1] / 10, spins, road);
-    for (const i of this.itemsIn(I.pylons, 1, s0, s1)) this.drawPylon(R, s, I.pylons[i] / 10);
-    for (const i of this.itemsIn(I.farms, 2, s0, s1)) this.drawFarm(R, s, I.farms[i] / 10, I.farms[i + 1] / 10);
-    for (const i of this.itemsIn(I.cows, 2, s0, s1)) this.drawCows(R, s, I.cows[i] / 10, I.cows[i + 1] / 10);
+    // (None of the modern land's machinery, farms or herds where the sketch city has reached: it
+    // draws its own countryside.)
+    const real = (a: number) => R.sketchAt(a) < 0.05;
+    for (const i of this.itemsIn(I.turbines, 2, s0, s1)) if (real(I.turbines[i] / 10)) this.drawTurbine(R, s, I.turbines[i] / 10, I.turbines[i + 1] / 10, spins, road);
+    for (const i of this.itemsIn(I.pylons, 1, s0, s1)) if (real(I.pylons[i] / 10)) this.drawPylon(R, s, I.pylons[i] / 10);
+    for (const i of this.itemsIn(I.farms, 2, s0, s1)) if (real(I.farms[i] / 10)) this.drawFarm(R, s, I.farms[i] / 10, I.farms[i + 1] / 10);
+    for (const i of this.itemsIn(I.cows, 2, s0, s1)) if (real(I.cows[i] / 10)) this.drawCows(R, s, I.cows[i] / 10, I.cows[i + 1] / 10);
   }
   // A tree of kind TREE_KINDS[kind] at (sa, n), its green the green'th of its land's there.
   // (False if it stood too close to one already in the segment: tree.)
@@ -1188,6 +1214,11 @@ export class CountryWorld {
     const bio = this.look(R, Math.floor(sa / 6) * 6, Math.sign(n) * 40), k = TREE_KINDS[kind], greens = CGREEN.has(k) ? bio.cgreens : bio.greens;
     if (this.inPond(R, sa, n, 1.5)) return false;
     const [x, z] = this.L(sa, n), gy = this.groundNear(R, sa, n);
+    if (this.drawn(sa, n, 0x5c5)) {   // (near the sketch city: a scribbled crown, sketch-buildings-town.ts)
+      const r = this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 1, R.key);
+      this.skFill.dy = 0; skTree(skPen(this.skFill, this.skInk, 0, gy - 0.15), x, gy - 0.15, z, 5 + r() * 4, 1.5 + r() * 1.2);
+      return true;
+    }
     s.dy = gy - 0.25;
     return this.tree(s, x, z, k, greens[green % greens.length], this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 1, R.key), R.climateAt(sa, n).snowCover && R.biomeAt(sa, n) !== "storybook");
   }
@@ -1195,7 +1226,9 @@ export class CountryWorld {
   private drawRock(R: RoadGeo, s: Batch, sa: number, n: number) {
     if (this.inPond(R, sa, n, 1)) return;
     const r = this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 2, R.key), rad = 0.5 + r() * 1.6, color = r() < 0.5 ? 0x8a8478 : 0x9a8a72;
-    rockCluster(s, rad, color, r, (ds, dn) => { const [x, z] = this.L(sa + ds, n + dn); return [x, this.groundNear(R, sa + ds, n + dn), z]; });
+    const sk = this.drawn(sa, n, 0x5c6);   // (near the sketch city: paper, its outline the pass's)
+    if (sk) this.skFill.dy = 0;
+    rockCluster(sk ? this.skFill : s, rad, sk ? SK_PAPER : color, r, (ds, dn) => { const [x, z] = this.L(sa + ds, n + dn); return [x, this.groundNear(R, sa + ds, n + dn), z]; });
   }
   // A pond's water and what grows in it (pond.ts); its basin is cut into the land (pondCell).
   private drawPond(R: RoadGeo, g: Batch, s: Batch, sa: number, n: number) {
@@ -1360,6 +1393,7 @@ export class CountryWorld {
     const i = Math.round(a / 6);
     const prev = bay(i - 1), here = bay(i), next = here && bay(i + 1);
     if (here && !bays) this.record?.fences.push(i * 60, side);
+    if (this.drawn(a, N, 0x5c4)) { this.skFence(a, N, prev || here, here, broken(i)); return; }
     // A broken bay at the end of a run loses its free post; a broken bay inside a run hangs from
     // its posts. Which end gives way: the free one, else a coin toss.
     const dropsAt = (j: number, startFree: boolean, endFree: boolean) =>
@@ -1393,6 +1427,102 @@ export class CountryWorld {
     // The lower rail, lying in the grass just beyond the line, a little askew.
     const [, , h] = this.L(a + 3, N), ox = Math.sin(h) * side * 0.35, oz = Math.cos(h) * side * 0.35;
     s.box((x0 + x1) / 2 + ox, 0.04, (z0 + z1) / 2 + oz, len * 0.96, 0.06, 0.08, CW.wood, yaw + (hash3(i, side, city, seed, 0x10e) - 0.5) * 0.2);
+  }
+  // ---- near the sketch city (CountryRoad.sketchAt) -----------------------------------------------
+  // The land the sketch city's reach has turned to a drawing is drawn as its town is (sketch.ts):
+  // paper fills, drawn flat (skFill), and ink lines (skInk). Each thing turns on its own once the
+  // reach where it stands passes a hash of its own (drawn), so the drawing creeps over the land as
+  // the town nears; from SKETCH_TO short of the arrival straight, all of it is drawn.
+  private skFill = new Batch(); private skInk = new InkBatch();
+  // (When it has, its ink comes in as faintly as the drawing has reached there: the ink's weight.)
+  private drawn(a: number, n: number, salt: number) {
+    const w = this.V.sketchAt(a), on = w > 0 && w > 0.04 + 0.92 * hash3(Math.floor(a / 6), Math.floor(n), salt, this.geo!.key, 0x5ce);
+    if (on) this.skInk.w = w;
+    return on;
+  }
+  // A land cell from pa to a along the road and n0 to n1 across, its corners (x, y, z) given, drawn
+  // as the sketch's country: within 47 m of the road, its field's furrows along the road or across
+  // it (a third of the fields), stubble, or a meadow's tufts (a field's kind hashed from its place,
+  // fields 72 m long and 22 m deep); the verge under 14 m out a few tufts. (Furrows are 3 m apart:
+  // closer, far fields ran together into grey.)
+  private skCell(pa: number, a: number, n0: number, n1: number, p00: number[], p01: number[], p10: number[], p11: number[]) {
+    const an = Math.min(Math.abs(n0), Math.abs(n1)), k = this.skInk;
+    if (an >= 47) return;
+    const at = (u: number, v: number) => [0, 1, 2].map((j) => (p00[j] * (1 - v) + p01[j] * v) * (1 - u) + (p10[j] * (1 - v) + p11[j] * v) * u + (j === 1 ? 0.16 : 0));
+    const side = n0 + n1 < 0 ? -1 : 1, W = Math.abs(n1 - n0), D = a - pa;
+    const kind = an < 14 ? 0 : [1, 2, 3, 3, 4, 4][Math.floor(hash3(Math.floor(pa / 72), Math.floor(an / 22), side, this.geo!.key, 0x5cf) * 6)];
+    const line = (u0: number, v0: number, u1: number, v1: number) => { const p = at(u0, v0), q = at(u1, v1); k.seg(p[0], p[1], p[2], q[0], q[1], q[2]); };
+    if (kind === 1) for (let v = 1.5 / W; v < 1; v += 3 / W) line(0, v, 1, v);
+    else if (kind === 2) for (let u = 1.5 / D; u < 1; u += 3 / D) line(u, 0.04, u, 0.96);
+    else {
+      const n = Math.round(W * D / (kind === 3 ? 5 : 22));
+      for (let i = 0; i < n; i++) {
+        const p = at(skHash(pa + i * 0.37, n0), skHash(n0 + i * 1.71, pa));
+        if (kind === 3) k.seg(p[0], p[1], p[2], p[0] + 0.05, p[1] + 0.22, p[2]);
+        else { k.seg(p[0], p[1], p[2], p[0] - 0.12, p[1] + 0.3, p[2]); k.seg(p[0], p[1], p[2], p[0] + 0.13, p[1] + 0.27, p[2]); }
+      }
+    }
+    // (A field's end: a line across where the next begins.)
+    if (kind > 0 && Math.floor(pa / 72) !== Math.floor((pa - 0.01) / 72)) line(0, 0, 0, 1);
+  }
+  // The road from b0 to b1 (half its carriageway's width): its edges and its shoulders' drawn, and
+  // its centre line dashed (`dash`: this 6 m piece is a dash).
+  private skRoadLines(R: RoadGeo, b0: number, b1: number, half: number, dash: boolean) {
+    const k = this.skInk, P = (a: number, n: number) => { const [x, z] = this.L(a, n); return [x, R.heightAt(a) + 0.012, z]; };
+    const line = (n: number, a0 = b0, a1 = b1) => { const p = P(a0, n), q = P(a1, n); k.seg(p[0], p[1], p[2], q[0], q[1], q[2]); };
+    for (const sd of [-1, 1]) { line(sd * half); line(sd * (half + 1.8)); }
+    if (dash) line(0, b0 + 1.2, b1 - 1.8);
+  }
+  // A telegraph pole at (x, z) on ground gy, the road's heading h there, its crossarm from a0 to a1:
+  // a paper pole drawn in two lines, the arm and its insulators.
+  private skPole(x: number, z: number, h: number, gy: number, a0: [number, number], a1: [number, number]) {
+    const f = this.skFill, k = this.skInk, H = 9.2, ux = Math.cos(h) * 0.14, uz = -Math.sin(h) * 0.14, y = gy + 8.4;
+    f.dy = 0; f.cyl(x, gy + H / 2 - 0.3, z, 0.13, H, SK_PAPER, 6); f.box(x, y, z, 0.14, 0.14, 2.2, SK_PAPER, h);
+    for (const s of [-1, 1]) k.seg(x + ux * s, gy - 0.1, z + uz * s, x + ux * s, gy + H - 0.3, z + uz * s, 0.2);
+    for (const dy of [-0.08, 0.08]) k.seg(a0[0], y + dy, a0[1], a1[0], y + dy, a1[1], 0.1);
+    for (const t of [0.1, 0.9]) { const px = a0[0] + (a1[0] - a0[0]) * t, pz = a0[1] + (a1[1] - a0[1]) * t; k.seg(px, y + 0.08, pz, px, y + 0.3, pz); }
+  }
+  // A wire from one insulator to the next, sagging in the middle.
+  private skWire(ax: number, ay: number, az: number, bx: number, by: number, bz: number) {
+    const p: number[][] = [];
+    for (let i = 0; i <= 8; i++) { const t = i / 8; p.push([ax + (bx - ax) * t, ay + (by - ay) * t - 0.7 * Math.sin(Math.PI * t), az + (bz - az) * t]); }
+    this.skInk.poly(p);
+  }
+  // A fence's post at a (`post`) and its bay from a to a + 6 (`bay`), N out from the road, drawn
+  // for line: a paper post outlined, two rails as strokes; a broken bay's top rail down at one end
+  // and its lower one in the grass.
+  private skFence(a: number, N: number, post: boolean, bay: boolean, broken: boolean) {
+    const k = this.skInk;
+    if (post) {
+      const [x, z, h, gy] = this.L(a, N), ux = Math.cos(h) * 0.07, uz = -Math.sin(h) * 0.07;
+      this.skFill.dy = 0; this.skFill.box(x, gy + 0.5, z, 0.12, 1.4, 0.12, SK_PAPER, h);
+      for (const s of [-1, 1]) k.seg(x + ux * s, gy - 0.05, z + uz * s, x + ux * s, gy + 1.2, z + uz * s, 0.05);
+    }
+    if (!bay) return;
+    const [x0, z0, , g0] = this.L(a, N), [x1, z1, , g1] = this.L(a + 6, N);
+    if (!broken) { for (const y of [0.85, 0.45]) k.seg(x0, g0 + y, z0, x1, g1 + y, z1, 0.15); return; }
+    k.seg(x0, g0 + 0.85, z0, x1, g1 + 0.06, z1);
+    const [mx, mz, mh, mg] = this.L(a + 3, N + 0.35);
+    k.seg(mx - Math.cos(mh) * 2.8, mg + 0.05, mz + Math.sin(mh) * 2.8, mx + Math.cos(mh) * 2.8, mg + 0.05, mz - Math.sin(mh) * 2.8);
+  }
+  // A welcome, leaving or distance board drawn for line: a paper board ringed twice in ink on two
+  // drawn posts, lettered in ink on paper.
+  private skSign(s: Batch, p: RoadPiece, text: string) {
+    const g = pieceSigns(p)[0], f = this.skFill, k = this.skInk, y0 = s.dy, top = g.y - g.h / 2 - 0.25;
+    f.dy = y0;
+    this.rbox(f, g.s + 0.1, g.n, g.y, 0.1, g.h + 0.5, g.w + 0.6, SK_PAPER);
+    for (const u of [-g.w / 2 + 0.7, g.w / 2 - 0.7]) {
+      const [x, z] = this.L(g.s + 0.25, g.n + u);
+      f.cyl(x, top / 2 - 0.15, z, 0.1, top + 0.3, SK_PAPER, 6);
+      for (const d of [-0.12, 0.12]) { const [lx, lz] = this.L(g.s + 0.12, g.n + u + d); k.seg(lx, y0 - 0.2, lz, lx, y0 + top, lz, 0.05); }
+    }
+    const ring = (dw: number, dh: number) => k.poly([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => {
+      const [x, z] = this.L(g.s - 0.1, g.n + a * (g.w / 2 + dw)); return [x, y0 + g.y + b * (g.h / 2 + dh), z];
+    }), true, 0.15);
+    ring(0.26, 0.22); ring(0.1, 0.07);
+    f.dy = 0;
+    const uv = this.slot(text, { bg: "#d8d2c0", fg: "#1e1e24", logo: false });
+    if (uv) this.signAt(g, uv);
   }
   // A wind turbine (turbineTower) facing `yaw`; its rotor (turbineRotor, one geometry shared by
   // all of them, instanced per segment) and beacon in `out`, the rotor turning at w rad/s from
@@ -1467,10 +1597,12 @@ export class CountryWorld {
       const edge = st.map((a) => { const [lo, hi] = paveAt(v, a)!; return [this.L(a, sd * lo), this.L(a, sd * hi), lo, hi] as const; });
       for (let i = 0; i + 1 < edge.length; i++) {
         const [l0, h0, lo0, hi0] = edge[i], [l1, h1, lo1, hi1] = edge[i + 1];
-        // (Asphalt, or a gravel pull-in drawn as macadam: paving.ts applyModernPaving.)
-        this.paveTag(g, (st[i] + st[i + 1]) / 2, v.kind === "gravel" ? PAVE_MACADAM : PAVE_ASPHALT);
-        if (hi0 - lo0 > 1e-3) g.tri(l0[0], y, l0[1], h0[0], y, h0[1], h1[0], y, h1[1], col, undefined, true);
-        if (hi1 - lo1 > 1e-3) g.tri(l0[0], y, l0[1], h1[0], y, h1[1], l1[0], y, l1[1], col, undefined, true);
+        // (Asphalt, or a gravel pull-in drawn as macadam: paving.ts applyModernPaving. Near the sketch
+        // city it goes to paper as far as the drawing has reached, as the road does, plain past halfway.)
+        const am = (st[i] + st[i + 1]) / 2, rw = this.V.sketchAt(am), c = rw > 0 ? lerpColor(col, SK_PAPER, rw) : col, skc = rw > 0 ? lerpColor(sk, SK_PAPER, rw) : sk;
+        if (rw > 0.5) g.aux.set(0, 0, -1); else this.paveTag(g, am, v.kind === "gravel" ? PAVE_MACADAM : PAVE_ASPHALT);
+        if (hi0 - lo0 > 1e-3) g.tri(l0[0], y, l0[1], h0[0], y, h0[1], h1[0], y, h1[1], c, undefined, true);
+        if (hi1 - lo1 > 1e-3) g.tri(l0[0], y, l0[1], h1[0], y, h1[1], l1[0], y, l1[1], c, undefined, true);
         g.aux.set(0, 0, -1);
         // The skirts: down from both edges, facing out (away from the other edge). (A drive's at its
         // edges, anything else's a cm in under its top: where a drive and a lot run along the same
@@ -1480,8 +1612,8 @@ export class CountryWorld {
           if (fl < 1e-3) continue;
           const d = v.kind === "drive" ? 0 : Math.min(0.01, fl / 4), ix = -fx / fl * d, iz = -fz / fl * d;
           const a = [a0[0] + ix, a0[1] + iz], b = [b0[0] + ix, b0[1] + iz];
-          g.tri(a[0], y, a[1], b[0], y, b[1], b[0], y - 0.14, b[1], sk, [fx, 0, fz]);
-          g.tri(a[0], y, a[1], b[0], y - 0.14, b[1], a[0], y - 0.14, a[1], sk, [fx, 0, fz]);
+          g.tri(a[0], y, a[1], b[0], y, b[1], b[0], y - 0.14, b[1], skc, [fx, 0, fz]);
+          g.tri(a[0], y, a[1], b[0], y - 0.14, b[1], a[0], y - 0.14, a[1], skc, [fx, 0, fz]);
         }
       }
       // And across its ends, where it has width there (its own ends, not where a segment cuts it).
@@ -1508,6 +1640,8 @@ export class CountryWorld {
       if (uv) { this.signAt(g, uv); this.sign(g.s - 0.06, g.n, g.y, g.w, g.h, uv, 1); }
       return;
     }
+    // (Near the sketch city, its welcome and the boards in its reach are drawn for line: skSign.)
+    if (this.V.sketchAt(p.s) > 0.5) { this.skSign(s, p, text); return; }
     // (The storybook city's own signs, welcoming and leaving, are magenta, edged in butter, on striped
     // posts, hand-lettered; and so are the distance boards in its reach.)
     if (((p.kind === "welcome" || p.kind === "leave") && p.variant === 1) || (p.kind === "distance" && this.V.storyAt(p.s) > STORY_MODERN)) {
