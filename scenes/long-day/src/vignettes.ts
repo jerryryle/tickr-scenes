@@ -10,7 +10,7 @@
 // monkey, Punch and Judy in the park, a crossing sweeper, a flower seller and the muffin man. The
 // storybook city keeps out those that need a modern street's trades or kit (STORY_OUT) and has its
 // own: a knitter, a fluff-bird on a crook lamp, a pet on long legs and a stack of hats balanced.
-// The sketch city keeps only those drawn wholly in people and its own (SKETCH_IN): a painter at
+// The sketch city keeps only the couple and the snowman, and has its own (SKETCH_IN): a painter at
 // an easel, a child chalking a picture on the pavement and a paperboy throwing the morning's papers.
 // Each is anchored to a block side's frontage (a face of the street graph, citygraph.ts: `a`
 // along it, `n` across, 0 at the building line and -3 at the kerb face on a 3 m sidewalk), chosen
@@ -324,8 +324,8 @@ const MODERN = new Set<VK>(["peeSign", "dogPack", "wetPaint", "iceCream", "washe
 // and has its own: the knitter, the fluff-bird, the long-legged pet and the stack of hats.
 const story = (c: Ctx) => !!c.plan.style.storybook;
 const STORY_OUT = new Set<VK>(["ticket", "washers", "coffee", "falafel", "bouncer", "hatch", "courier", "peeSign"]);
-// The sketch city (styles.ts `sketch`) keeps only the vignettes drawn wholly in people, its props
-// paper and ink, and its own: the painter, the chalker and the paperboy (SKETCH_IN).
+// The sketch city (styles.ts `sketch`) keeps only the couple under a streetlight and the snowman,
+// and has its own: the painter, the chalker and the paperboy (SKETCH_IN).
 const sketch = (c: Ctx) => !!c.plan.style.sketch;
 const SKETCH_IN = new Set<VK>(["painter", "chalker", "paperboy", "couple", "snowman"]);
 const weightOf = (k: VK, d: District, c: Ctx) => ((vic(c) && MODERN.has(k)) || (story(c) && STORY_OUT.has(k)) || (sketch(c) && !SKETCH_IN.has(k)) ? 0 : K[k].w(d, c));
@@ -785,10 +785,11 @@ const K: Record<VK, Kind> = {
   // building line, where it lies. At the block's end he walks on as anyone does.
   paperboy: {
     w: (d, c) => (sketch(c) && city(d, "residential", "commercial") && c.hour >= 6 && c.hour < 10 && !c.snow ? 2.4 : 0), trigger: 0,
-    place(v, c, r) {
+    place(v, c, r, V) {
       if (!sideOk(c, v.bx, v.bz, v.side)) return false;
       const sp = spanOf(v.bx, v.bz, v.side);
-      if (sp.a1 - sp.a0 < 24) return false;
+      // (Nor through another vignette along his walk.)
+      if (sp.a1 - sp.a0 < 24 || V.clashes(v.bx, v.bz, v.side, sp.a0 + 3, sp.a1 - 3, -1.4, -0.1)) return false;
       v.a = sp.a0 + 3; v.n = -0.8; cast(r, v.c);
       v.c.push(sp.a1 - 3);
       return true;
@@ -797,7 +798,8 @@ const K: Record<VK, Kind> = {
       const end = v.c[4], a = v.a + v.t * PAPERBOY_PACE;
       if (a >= end) release(v, 0, V, { a: end, n: -0.8, dir: 1, ...castAt(v, 0), hat: SK_K });
     },
-    done: (v) => (v.rel & 1) !== 0,
+    // (Once he has walked on, the papers he threw lie where they fell until the vignette is left
+    // behind.)
     draw(v, F, t) {
       const end = v.c[4], a = Math.min(end, v.a + t * PAPERBOY_PACE), f = frameOf(v.bx, v.bz, v.side, a), ws = walkSwing(t * 1.7);
       // (A throw every PAPERBOY_GAP metres: its time, and where it lands.)
@@ -812,6 +814,7 @@ const K: Record<VK, Kind> = {
         F.box(x, py, z, 0.06, 0.1, 0.1, along(f) + spin, 0, SK_K);
       }
       // The boy: walking, the bag on his hip; his arm swings out to throw.
+      if (v.rel & 1) return;
       const thr = ((a - v.a) % PAPERBOY_GAP) / PAPERBOY_PACE, fling = thr < 0.5 ? Math.sin(thr / 0.5 * Math.PI) : 0;
       const [x, z] = P(f, a, v.n);
       F.person({ x, z, s: 0.7, yaw: along(f), y: Y0 + ws.bob, legs: ws.legs, arms: [ws.arms[0], lerp(ws.arms[1], 1.6, fling)], armOut: [0, 0.9 * fling], hat: SK_K, ...castAt(v, 0) });

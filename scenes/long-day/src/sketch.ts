@@ -30,7 +30,8 @@ export const SK = { seed: { value: 0 }, res: { value: new THREE.Vector2(384, 128
 // The lines of one chunk (or one model): segments in tile-local metres. inFrame turns and moves
 // what a part adds (city.ts), as it does a Batch's. Each vertex also carries the weight `w` set when
 // it was written (1 unless a drawer sets it): how far in its line has come, for skLandInkMaterial.
-// (The weights go into the geometry only when one of them isn't 1: the town's ink has none.)
+// (The weights go into the geometry only when one of them isn't 1, or the material reads them: the
+// town's ink has none.)
 export class InkBatch {
   private pos = new Float32Array(3 * 2 * 256);
   private wt = new Float32Array(2 * 256);
@@ -107,11 +108,12 @@ export class InkBatch {
     const c = Math.cos(f.rot), s = Math.sin(f.rot), P = this.pos;
     for (let o = n0 * 3; o < this.n * 3; o += 3) { const x = P[o], z = P[o + 2]; P[o] = f.ox + c * x + s * z; P[o + 2] = f.oz - s * x + c * z; }
   }
-  build(material: THREE.Material = skInkMaterial()): THREE.LineSegments | null {
+  // (`weights`: write them even when every one is 1, for a material that reads them, skLandInkMaterial.)
+  build(material: THREE.Material = skInkMaterial(), weights = this.weighted): THREE.LineSegments | null {
     if (!this.n) return null;
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(this.pos.slice(0, this.n * 3), 3));
-    if (this.weighted) g.setAttribute("aW", new THREE.BufferAttribute(this.wt.slice(0, this.n), 1));
+    if (weights) g.setAttribute("aW", new THREE.BufferAttribute(this.wt.slice(0, this.n), 1));
     g.computeBoundingSphere();
     this.n = 0; this.w = 1; this.weighted = false;
     return new THREE.LineSegments(g, material);
@@ -203,10 +205,13 @@ export function skEdges(g: THREE.BufferGeometry): THREE.BufferGeometry | null {
 // 1 nothing (a pane over a window, drawn only while lit), 0 paper (a lantern).
 export const SK_GLOW_TAG = -7, SK_LAMP = [1.0, 0.78, 0.25];
 export function skGlow(b: { aux: { set(x: number, y: number, z: number): unknown } }, on: number, pane: boolean) { b.aux.set(on, pane ? 1 : 0, SK_GLOW_TAG); }
-let fillMat: THREE.MeshBasicMaterial | null = null;
-export function skFillMaterial(): THREE.MeshBasicMaterial {
-  if (fillMat) return fillMat;
-  const m = fillMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+// (The ground's fills have an instance of their own, skGroundMaterial, the same program, so the
+// camera's occlusion can leave them out as it does every city's ground: main.ts.)
+let fillMat: THREE.MeshBasicMaterial | null = null, groundMat: THREE.MeshBasicMaterial | null = null;
+export function skFillMaterial(): THREE.MeshBasicMaterial { return fillMat ??= makeFill(); }
+export function skGroundMaterial(): THREE.MeshBasicMaterial { return groundMat ??= makeFill(); }
+function makeFill(): THREE.MeshBasicMaterial {
+  const m = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uSkGlow = SK.glow; sh.uniforms.uSkPaper = { value: new THREE.Color(SK_PAPER) };
     sh.vertexShader = sh.vertexShader

@@ -147,6 +147,7 @@ export function buildSketchTrailer(t: { rear: number; front: number; floor: numb
 }
 // The sketch truck's wheel, as truck.ts's unit wheel (radius 1, axis along z, scaled by each
 // instance): a black tyre, a paper hub with five spokes and its nut drawn on both faces.
+// (Shared by every truck, so marked shared: Truck.dispose leaves it be.)
 export function sketchWheelGeometry(material: THREE.Material): THREE.BufferGeometry {
   const w = new Batch();
   w.cyl(0, 0, 0, 1, 0.28, TKK, 16, Math.PI / 2);
@@ -156,5 +157,6 @@ export function sketchWheelGeometry(material: THREE.Material): THREE.BufferGeome
     w.cyl(0, 0, z, 0.12, 0.012, TKK, 8, Math.PI / 2);
     for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; w.boxR(Math.cos(a) * 0.58, Math.sin(a) * 0.58, z, 0.24, 0.035, 0.01, TKK, 0, 0, a + Math.PI / 2); }
   }
-  return w.build(material)!.geometry;
+  const g = w.build(material)!.geometry; g.userData.shared = true;
+  return g;
 }

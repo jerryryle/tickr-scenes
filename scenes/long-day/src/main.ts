@@ -21,7 +21,7 @@ import type { ChunkBuild } from "./chunks.ts";
 import { OCCLUSION } from "./occlusion.ts";
 import { applyCutaway, applyDriverSpot, NO_CUT_BOXES, updateCutaway, updateDriverSpot } from "./cutaway.ts";
 import { Engine } from "./engine.ts";
-import { applySketchTone, SK, sketchDrawing, skFadeInkMaterial, skFillMaterial, skInkMaterial, skLandInkMaterial, skSkyFadeInkMaterial, skSkyInkMaterial, SK_PAPER } from "./sketch.ts";
+import { applySketchTone, SK, sketchDrawing, skFadeInkMaterial, skFillMaterial, skGroundMaterial, skInkMaterial, skLandInkMaterial, skSkyFadeInkMaterial, skSkyInkMaterial, SK_PAPER } from "./sketch.ts";
 import { applyLampGlow, applyLampLight, Atmosphere, HEAD_LIGHTS, HEAD_Y, INTERIOR_LIGHT, LAMPS_ON, NIGHT_GLOW, updateHeadDirs, updateLampLights } from "./atmosphere.ts";
 import { applyPaintTint } from "./cars.ts";
 import { Hud } from "./hud.ts";
@@ -203,7 +203,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     const style = journey.plan.style, ground = style.victorian ? cityGround.victorian : style.storybook ? cityGround.storybook : cityGround.modern;
     // (The sketch city's chunks are flat paper with ink drawn on: sketch.ts. Its lamps keep their
     // own material, which lights a signal's lamps by its phase.)
-    const chunkMats = style.sketch ? { ground: skFillMaterial(), solid: skFillMaterial(), lamp: mats.lamp } : { ...mats, ground };
+    const chunkMats = style.sketch ? { ground: skGroundMaterial(), solid: skFillMaterial(), lamp: mats.lamp } : { ...mats, ground };
     const build = makeCityChunkBuilder(chunkMats, journey.plan, (st) => fleet.build(toon || carriage ? st.map((x) => ({ ...x, toon, carriage })) : st));
     const withOcclusion = function* (cx: number, cz: number): ChunkBuild {
       const g = yield* build(cx, cz);
@@ -212,7 +212,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       let dropped = true;
       try { yield; dropped = false; } finally { if (dropped && g) disposeTree(g); }
       if (g) {
-        const f = OCCLUSION.add(g, cx * BLOCK, cz * BLOCK, [ground], "city"), u = g.userData;
+        const f = OCCLUSION.add(g, cx * BLOCK, cz * BLOCK, [chunkMats.ground], "city"), u = g.userData;
         const prev = u.onDispose, stash = u.onStash, restore = u.onRestore;
         u.onDispose = () => { prev?.(); OCCLUSION.remove(f); };
         u.onStash = () => { stash?.(); OCCLUSION.remove(f); };
@@ -1159,7 +1159,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
         for (const m of Object.values(cityGround)) keepMaterialWarm(engine.scene, m);
         keepMaterialWarm(engine.scene, engine.mats.solid, "plain");   // (instanced: the storybook trades' spinners)
         // (The sketch's fills and inks, which first show on the road in, and its pass and buffer: sketch.ts.)
-        for (const m of [skFillMaterial(), skInkMaterial(), skLandInkMaterial(), skFadeInkMaterial(), skSkyInkMaterial(), skSkyFadeInkMaterial()]) keepMaterialWarm(engine.scene, m);
+        for (const m of [skFillMaterial(), skGroundMaterial(), skInkMaterial(), skLandInkMaterial(), skFadeInkMaterial(), skSkyInkMaterial(), skSkyFadeInkMaterial()]) keepMaterialWarm(engine.scene, m);
         engine.sketch.warm(engine.renderer);
         baked = true;
       }
@@ -1218,7 +1218,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       // morph (Truck.sketchLines).)
       const sk = engine.sketch, reach = sketchWeight(); sk.weight = THREE.MathUtils.smoothstep(reach, 0.1, 1); sk.night = atmosphere.night; sketchDrawing(shown);
       SK.tone.value = sk.weight; SK.fade.value = THREE.MathUtils.smoothstep(reach, 0.05, 0.6); truck.sketchLines(reach); other?.sketchLines(reach);
-      atmosphere.paper(sk.weight, engine, backdrop); SK.glow.value = NIGHT_GLOW.value;
+      atmosphere.paper(sk.weight, engine, backdrop, reach > 0); SK.glow.value = NIGHT_GLOW.value;
       sketchSky.update(shown, reach, engine.sunDir, atmosphere.elevation, atmosphere.night, weather.cloud, weather.fog);
       SETT_WET.value = weather.rain;   // (the Victorian city's wet stone: victorian-street.ts; the storybook's and the modern cities' too)
       SB_PAVE_TIME.value = shown % 600;   // (the storybook's puddles' raindrops: storybook-street.ts)

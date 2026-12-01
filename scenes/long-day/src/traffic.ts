@@ -1638,8 +1638,8 @@ export class Traffic {
   // For test renders (main.ts DEBUG_VIEW "traffic") these give the vehicle (not a Ryder truck) nearest (x, z),
   // or one by its id, as it stands: where it is, its heading and its length.
   vehicleNear(x: number, z: number): number { let best = -1, bd = Infinity; for (const c of this.cars) { if (c.model) continue; const d = Math.hypot(c.x - x, c.z - z); if (d < bd) { bd = d; best = c.id; } } return best; }
-  // Where vehicle `id` is drawn: between its last two steps as draw last placed it (a camera following
-  // it then moves with it, rather than stepping at the simulation's rate).
+  // Where vehicle `id` is drawn: between its last two steps as draw last placed it. (A camera that
+  // follows it moves with it smoothly; its simulated place steps ten times a second.)
   vehiclePose(id: number): { x: number; z: number; h: number; len: number } | null {
     const c = this.cars.find((o) => o.id === id), a = this.drawnAlpha;
     return c ? { x: c.px + (c.x - c.px) * a, z: c.pz + (c.z - c.pz) * a, h: c.ph + Math.atan2(Math.sin(c.h - c.ph), Math.cos(c.h - c.ph)) * a, len: c.kind.len } : null;

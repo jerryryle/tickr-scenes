@@ -1106,7 +1106,7 @@ export class CountryWorld {
     const group = new THREE.Group();
     group.position.set(this.ox, 0, this.oz);
     for (const [b, m] of [[g, this.mats.ground], [s, this.mats.solid], [glow, this.lightMat]] as const) { const mesh = b.build(m); if (mesh) group.add(mesh); }
-    { const f = this.skFill.build(skFillMaterial()), k = this.skInk.build(skLandInkMaterial()); if (f) group.add(f); if (k) group.add(k); }
+    { const f = this.skFill.build(skFillMaterial()), k = this.skInk.build(skLandInkMaterial(), true); if (f) group.add(f); if (k) group.add(k); }
     let turbines: SegTurbines | null = null;
     if (spins.length) {
       const rotors = new THREE.InstancedMesh(this.rotorGeometry(), this.mats.solid, spins.length);
@@ -1215,6 +1215,10 @@ export class CountryWorld {
     if (this.inPond(R, sa, n, 1.5)) return false;
     const [x, z] = this.L(sa, n), gy = this.groundNear(R, sa, n);
     if (this.drawn(sa, n, 0x5c5)) {   // (near the sketch city: a scribbled crown, sketch-buildings-town.ts)
+      // (Kept 1.6 m off the segment's other trees, as tree() keeps its own.)
+      const T = this.treesHere;
+      for (let i = 0; i < T.length; i += 3) if (Math.hypot(T[i] - x, T[i + 1] - z) < 1.6) return false;
+      T.push(x, z, gy);
       const r = this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 1, R.key);
       this.skFill.dy = 0; skTree(skPen(this.skFill, this.skInk, 0, gy - 0.15), x, gy - 0.15, z, 5 + r() * 4, 1.5 + r() * 1.2);
       return true;
@@ -1509,6 +1513,7 @@ export class CountryWorld {
   // drawn posts, lettered in ink on paper.
   private skSign(s: Batch, p: RoadPiece, text: string) {
     const g = pieceSigns(p)[0], f = this.skFill, k = this.skInk, y0 = s.dy, top = g.y - g.h / 2 - 0.25;
+    k.w = this.V.sketchAt(p.s);   // (as faintly as the drawing has reached it)
     f.dy = y0;
     this.rbox(f, g.s + 0.1, g.n, g.y, 0.1, g.h + 0.5, g.w + 0.6, SK_PAPER);
     for (const u of [-g.w / 2 + 0.7, g.w / 2 - 0.7]) {

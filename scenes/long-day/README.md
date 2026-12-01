@@ -416,9 +416,9 @@ The style's folder holds its parts.
    and stars, and clouds drifting low over the horizon.
 
 Its people are drawn for line (`FIG_STYLE.sketch` in `src/figure.ts`), and so is the crew
-(`src/character.ts`). It keeps only the vignettes drawn wholly in people, and has three of its
-own: a painter at an easel, a child chalking a picture and a paperboy (`SKETCH_IN` in
-`src/vignettes.ts`). Its trades and goods are described in docs/long-day-cities.md, under "The
+(`src/character.ts`). Of the other towns' vignettes it keeps only the couple under a streetlight
+and the snowman, and it has three of its own: a painter at an easel, a child chalking a picture
+and a paperboy (`SKETCH_IN` in `src/vignettes.ts`). Its trades and goods are described in docs/long-day-cities.md, under "The
 sketch city's trades".
 
 The drive to or from it morphs over the last 1,100 m before its arrival straight (`SKETCH_FROM` in

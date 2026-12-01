@@ -409,15 +409,15 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
   }
 
   // The sketch city draws on paper (sketch.ts): its sky, haze and backdrop go towards the paper by
-  // `w` (how much of the frame is the sketch), so the pass turns them to slate after dark. Once the
-  // sketch is most of the frame, the stars and the moon are left to the sketch's own sky
-  // (city-sketch/sketch-sky.ts).
-  paper(w: number, engine: Engine, backdrop: Backdrop) {
+  // `w` (how much of the frame is the sketch), so the pass turns them to slate after dark. While the
+  // sketch's own sky is up, the stars and the moon are left to it (city-sketch/sketch-sky.ts).
+  // (`ownSky`: the sketch's own sky is up, its moon and stars drawn, so this sky's are hidden.)
+  paper(w: number, engine: Engine, backdrop: Backdrop, ownSky: boolean) {
+    if (ownSky) this.stars.visible = this.moon.visible = false;
     if (w <= 0) return;
     const P = this.tmp.setHex(SK_PAPER);
     engine.sky.lerp(P, w); engine.fog.color.lerp(P, w); this.zenith.value.lerp(P, w); this.horizon.value.lerp(P, w);
     backdrop.mat.color.lerp(this.tmp2.setRGB(1, 1, 1), w);
-    if (w > 0.5) this.stars.visible = this.moon.visible = false;
   }
 
   // After the view distance is set for the frame: fog weather pulls the haze in.
