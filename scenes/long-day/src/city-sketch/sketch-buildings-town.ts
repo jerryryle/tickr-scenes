@@ -280,9 +280,9 @@ function skSchool(p: SkPen, b: SkRect, rnd: SkRand, door: SkDoor) {
   p.k.poly([[mid - 0.95, ridge + 1.4, cz - 0.95], [mid, ridge + 2.6, cz], [mid + 0.95, ridge + 1.4, cz - 0.95]], false, 0.05);
   p.k.poly([[mid - 0.25, ridge + 0.3, cz - 0.72], [mid - 0.15, ridge + 0.9, cz - 0.72], [mid + 0.15, ridge + 0.9, cz - 0.72], [mid + 0.25, ridge + 0.3, cz - 0.72]], true);
 }
-// A park's skKiosk: a paper hut under a gable roof, its door in the middle of its front with a
-// serving hatch under a striped awning either side, set at the front of its lot so that the door
-// the truck's crew carries the goods through stands in its wall.
+// A park's skKiosk is a paper hut under a gable roof. Its door is in the middle of its front, with a
+// serving hatch under a striped awning either side, and it stands at the front of its lot so that
+// the door the truck's crew carries the goods through is in its wall.
 function skKiosk(p: SkPen, b: SkRect, door: SkDoor) {
   const y0 = p.y0, cx = (b.x0 + b.x1) / 2, w = Math.min(4.6, b.x1 - b.x0 - 0.6), x0 = cx - w / 2, x1 = cx + w / 2;
   const z0 = b.z0, z1 = Math.min(b.z1, z0 + 3), top = y0 + 2.9, fz = z0 - 0.02;

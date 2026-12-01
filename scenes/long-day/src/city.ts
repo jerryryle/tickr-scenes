@@ -4011,8 +4011,8 @@ function buildRentalLot(g: Batch, s: Batch, L: LotLayout, rnd: Rand, quads: Quad
   out.push({ model: "tractor", x: tx, z: tz, h: hAlong });
   return out;
 }
-// For each side's door, how far behind its plane the wall it stands in is: the worst of three
-// level rays across its width at waist height. It is Infinity where nothing faces the street within
+// doorWalls gives, for each side's door, how far behind its plane the wall it stands in is: the
+// worst of three level rays across its width at waist height. It is Infinity where nothing faces the street within
 // 3 m, and null where the side has no door. (Tests only: test/orphandoors.ts.)
 export function doorWalls(plan: CityPlan, bx: number, bz: number): (number | null)[] {
   const ds = kerbDoors(plan, bx, bz), blk = plan.blockOf(bx, bz);
@@ -4025,7 +4025,7 @@ export function doorWalls(plan: CityPlan, bx: number, bz: number): (number | nul
     if (!d) return null;
     let worst = 0;
     for (const k of [-0.7, 0, 0.7]) {
-      const tx2 = -d.nz, tz2 = d.nx;   // along the face
+      const tx2 = -d.nz, tz2 = d.nx;   // tx2 and tz2 point along the face.
       o.set(d.x + d.nx * 1 + tx2 * k * d.half - ox, (d.y ?? CURB_H) + 1.1, d.z + d.nz * 1 + tz2 * k * d.half - oz);
       dir.set(-d.nx, 0, -d.nz);
       let dist = Infinity;
