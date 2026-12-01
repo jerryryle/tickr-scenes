@@ -8592,7 +8592,7 @@ export const CONTENTS_BRICK_STEELTON: CityFileContents = {
       ["lamp", 0, [8, 5], 49, 15.6, 49, 14],
       ["tree", 0, [8, 5], 24.5, 1.6, 7.65, 1.71, 0, 1, null, null, true],
       ["tree", 0, [8, 5], 33.5, 1.6, 7.74, 1.98, 0, 1, null, null, true],
-      ["tree", 0, [8, 5], 42.5, 1.6, 7.62, 1.89, 0, 1, null, null, true],
+      ["tree", 0, [8, 5], 49, 1.6, 7.62, 1.89, 0, 1, null, null, true],
       ["tree", 0, [8, 5], 51.5, 1.6, 6.77, 1.54, 0, 0, null, null, true],
       ["tree", 0, [8, 5], 46.5, 16.4, 6.69, 1.63, 0, 0, null, null, true],
     ],
@@ -11629,7 +11629,7 @@ export const CONTENTS_BRICK_STEELTON: CityFileContents = {
       ["tree", 0, [3, 2], 1.6, 24.5, 7.95, 1.83, 0, 1, null, null, true],
       ["tree", 0, [3, 2], 1.6, 29, 6.51, 1.89, 0, 0, null, null, true],
       ["tree", 0, [3, 2], 1.6, 51.5, 6.81, 1.93, 0, 0, null, null, true],
-      ["tree", 0, [3, 2], 16.4, 46.5, 7.87, 1.84, 0, 0, null, null, true],
+      ["tree", 0, [3, 2], 16.4, 46.75, 7.87, 1.84, 0, 0, null, null, true],
     ],
     909: [
       ["lamp", 0, [3, 3], 2.4, 28, 4, 28],
@@ -11746,7 +11746,7 @@ export const CONTENTS_BRICK_STEELTON: CityFileContents = {
     931: [
       ["lamp", 0, [4, 2], 2.4, 28, 4, 28],
       ["tree", 0, [4, 2], 1.6, 24.5, 7.85, 1.76, 0, 1, null, null, true],
-      ["tree", 0, [4, 2], 1.6, 36.5, 7.58, 1.55, 0, 1, null, null, true],
+      ["tree", 0, [4, 2], 1.6, 31.25, 7.58, 1.55, 0, 1, null, null, true],
     ],
     932: [
       ["lamp", 0, [4, 3], 2.4, 28, 4, 28],
@@ -12302,7 +12302,7 @@ export const CONTENTS_BRICK_STEELTON: CityFileContents = {
       ["tree", 0, [8, 4], 1.6, 24.5, 7.52, 1.59, 0, 0, null, null, true],
       ["tree", 0, [8, 4], 1.6, 30, 7.94, 1.87, 0, 0, null, null, true],
       ["tree", 0, [8, 4], 1.6, 51.5, 7.7, 1.95, 0, 0, null, null, true],
-      ["tree", 0, [8, 4], 16.4, 46.5, 7.12, 1.86, 0, 0, null, null, true],
+      ["tree", 0, [8, 4], 16.4, 48.5, 7.12, 1.86, 0, 0, null, null, true],
     ],
     1026: [
       ["lamp", 0, [8, 5], 2.4, 28, 4, 28],
@@ -12426,7 +12426,7 @@ export const CONTENTS_BRICK_STEELTON: CityFileContents = {
       ["lamp", 0, [9, 4], 2.4, 28, 4, 28],
       ["lamp", 0, [9, 4], 15.6, 49, 14, 49],
       ["tree", 0, [9, 4], 1.6, 24.5, 7, 1.93, 0, 1, null, null, true],
-      ["tree", 0, [9, 4], 1.6, 33.5, 7.15, 1.9, 0, 0, null, null, true],
+      ["tree", 0, [9, 4], 1.6, 31.25, 7.15, 1.9, 0, 0, null, null, true],
       ["tree", 0, [9, 4], 1.6, 51.5, 7.63, 1.73, 0, 1, null, null, true],
       ["tree", 0, [9, 4], 16.4, 37.5, 7.44, 1.59, 0, 1, null, null, true],
       ["tree", 0, [9, 4], 16.4, 46.75, 6.7, 1.84, 0, 1, null, null, true],

@@ -1,5 +1,6 @@
-// Keeps every kerb stop's pavement clear in a catalogue city: moves the street furniture, street
-// trees and lamp posts out of the stretch the crew works on and writes them into the city's files.
+// This tool keeps every kerb stop's pavement clear in a catalogue city. It moves the street
+// furniture, street trees, lamp posts and the storybook towns' bunting poles out of the stretch the
+// crew works on, and writes them into the city's files.
 // A stop's **work area** is the pavement of the side the truck stands on (a face of its block, one a
 // truck can stop along) from just behind the truck's back to just past the door it uses (the
 // side's door; with none, the pavement behind the truck), for every truck that stops there: one
@@ -23,7 +24,7 @@ import { BLOCK, RING } from "../src/grid.ts";
 import { STYLES } from "../src/styles.ts";
 import { CATALOGUE } from "../src/world.ts";
 import { facilityAt, siteLayout } from "../src/facilities.ts";
-import { CARGO, truckCarries } from "../src/cargo.ts";
+import { CARGO, INK_CARGO, INK_FREIGHT, INK_FREIGHT_IN, INK_TOWN, STORY_CARGO, STORY_FREIGHT, STORY_FREIGHT_IN, STORY_TOWN, truckCarries, VIC_CARGO, VIC_FREIGHT, VIC_FREIGHT_IN } from "../src/cargo.ts";
 import { kerbStopAfter } from "../src/journey.ts";
 import { truckLayout } from "../src/truck.ts";
 import type { TruckModel } from "../src/truck.ts";
@@ -108,20 +109,36 @@ else {
     try { const gen = build(cx, cz); let r = gen.next(); while (!r.done) r = gen.next(); } finally { PAVEMENT.out = PAVEMENT.src = PAVEMENT.keep = null; }
     for (let i = 0; i < out.length; i += 4) {
       const o = { x: out[i] + cx * BLOCK, z: out[i + 1] + cz * BLOCK, r: out[i + 2], kind: out[i + 3] }, tag = src[i / 4];
-      // (Furniture from the file, or a tree or lamp of a street's listed contents: movable.)
-      const movable = tag && typeof tag === "object" && ("street" in tag || ["tree", "lamp"].includes((tag as Recipe).k) && streetOf.has(tag as Recipe));
+      // Furniture from the file is movable, and so is a tree, lamp or bunting from a street's listed
+      // contents. A bunting's two poles, one on each pavement, are one group and move along the street together.
+      const movable = tag && typeof tag === "object" && ("street" in tag || ["tree", "lamp", "bunting"].includes((tag as Recipe).k) && streetOf.has(tag as Recipe));
       if (movable) { const key = "street" in (tag as object) ? JSON.stringify(tag) : tag; const g = groups.get(key) ?? []; if (!g.some((q) => q.x === o.x && q.z === o.z)) g.push(o); groups.set(key, g); }
       else fixed.push(o);
     }
     for (let i = 0; i < kp.length; i += 3) keep.push({ x: kp[i] + cx * BLOCK, z: kp[i + 1] + cz * BLOCK, r: kp[i + 2], kind: -1 });
   }
+  // Whether a truck carrying cargo c stops at facility fac in this city, as journey.ts draws its
+  // jobs and freight. A storybook, Victorian or sketch city's jobs carry only its own goods (cargo.ts
+  // STORY_TOWN, VIC_CARGO, INK_TOWN), and it is brought freight from the goods every city sends
+  // (its *_FREIGHT_IN). Every other city's jobs carry none of those towns' goods. Such a city picks
+  // their incoming freight up where that is sent from, and delivers the freight they send on (their
+  // *_FREIGHT) where that is taken (journey.ts freightFor).
+  const style = plan.style, ownGoods = style.victorian ? VIC_CARGO : style.storybook ? STORY_TOWN : style.sketch ? INK_TOWN : null;
+  const ownIn = style.victorian ? VIC_FREIGHT_IN : style.storybook ? STORY_FREIGHT_IN : style.sketch ? INK_FREIGHT_IN : [];
+  const sentOn = new Set([...VIC_FREIGHT, ...STORY_FREIGHT, ...INK_FREIGHT]), sentIn = new Set([...VIC_FREIGHT_IN, ...STORY_FREIGHT_IN, ...INK_FREIGHT_IN]);
+  const stopsFor = (c: (typeof CARGO)[number], fac: string) => {
+    const from = c.from.includes(fac as never), to = c.to.includes(fac as never);
+    if (ownGoods) return (ownGoods.has(c.id) && (from || to)) || (ownIn.includes(c.id) && to);
+    if (!STORY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id)) return from || to;
+    return (sentOn.has(c.id) && to) || (sentIn.has(c.id) && from);
+  };
   // The work areas, by face: along each stop's side, from behind its ramp's foot to past its door.
   const zones: Zone[] = [], reach = G.tractorReach();
   for (const B of G.blocks) {
     if (!B.inCity || B.water || siteLayout(plan, B.kx, B.kz).kind !== "kerb") continue;
     const doors = kerbDoors(plan, B.kx, B.kz), fac = facilityAt(plan, B.kx, B.kz);
-    // (The trucks that stop there: those that carry a cargo it sends or takes.)
-    const models = MODELS.filter((m) => CARGO.some((c) => (c.from.includes(fac) || c.to.includes(fac)) && truckCarries(m, c.truck)));
+    // (The trucks that stop there: those that carry a cargo it sends or takes in this city.)
+    const models = MODELS.filter((m) => CARGO.some((c) => stopsFor(c, fac) && truckCarries(m, c.truck)));
     B.sides.forEach((f, side) => {
       if (!G.hasFrontage(f) || !G.drivable(f)) return;
       const door = doors[side];
@@ -157,18 +174,26 @@ else {
   let stuck = 0;
   for (const [key, g] of groups) {
     if (!g.some(inZone)) continue;
-    // (Along the pavement: the kerb's line at the first piece, from the nearest face.)
+    // A group shifts along the kerb's line at its first piece in a work area, taken from the nearest
+    // face. A bunting's other pole may stand on a pavement with no work area, nearer a cross street.
+    const ref = g.findIndex(inZone);
     let face = -1, fa = 0, fd = Infinity;
-    for (const Z of zones) { const r = along(Z.face, g[0].x, g[0].z); if (r.d < fd) { fd = r.d; face = Z.face; fa = r.a; } }
+    for (const Z of zones) { const r = along(Z.face, g[ref].x, g[ref].z); if (r.d < fd) { fd = r.d; face = Z.face; fa = r.a; } }
     const P0 = G.facePt(face, fa - 0.5, 0), P1 = G.facePt(face, fa + 0.5, 0), tl = Math.hypot(P1.x - P0.x, P1.z - P0.z), tx = (P1.x - P0.x) / tl, tz = (P1.z - P0.z) / tl;
     // (Only what stands within reach of some shift can be in the way.)
-    const others = placed.filter((q) => !g.includes(q) && Math.hypot(q.x - g[0].x, q.z - g[0].z) < SHIFT_MAX + 10);
+    const others = placed.filter((q) => !g.includes(q) && Math.hypot(q.x - g[ref].x, q.z - g[ref].z) < SHIFT_MAX + 10);
+    // The reference piece keeps to `face`. Every other piece keeps to whichever side of the same
+    // street it stands on, which for a bunting's far pole is the other side.
+    const pave = g.map((o, i) => {
+      if (i === ref) return { f: face, d: fd };
+      const near = along(face, o.x, o.z), far = along(face ^ 1, o.x, o.z);
+      return near.d <= far.d ? { f: face, d: near.d } : { f: face ^ 1, d: far.d };
+    });
     let got: { dx: number; dz: number } | null = null;
     for (let k = 1; k * SHIFT_STEP <= SHIFT_MAX && !got; k++) for (const s of [1, -1]) {
       const dx = tx * s * k * SHIFT_STEP, dz = tz * s * k * SHIFT_STEP, moved = g.map((o) => ({ ...o, x: o.x + dx, z: o.z + dz }));
-      // (Still on its own pavement: as far out from the block's edge as it was, within its face.)
-      const r = along(face, moved[0].x, moved[0].z);
-      if (Math.abs(r.d - fd) > 0.3 || r.a < G.faceA0(face) + 1.5 || r.a > G.faceA1(face) - 1.5) continue;
+      // Every piece must stay on its own pavement, as far out from the block's edge as it was and within its face.
+      if (moved.some((o, i) => { const r = along(pave[i].f, o.x, o.z); return Math.abs(r.d - pave[i].d) > 0.3 || r.a < G.faceA0(pave[i].f) + 1.5 || r.a > G.faceA1(pave[i].f) - 1.5; })) continue;
       if (moved.some(inZone)) continue;
       if (moved.some((o) => others.some((q) => Math.hypot(q.x - o.x, q.z - o.z) < q.r + o.r + GAP) || keep.some((q) => Math.hypot(q.x - o.x, q.z - o.z) < q.r + o.r))) continue;
       got = { dx, dz };
@@ -214,11 +239,12 @@ else {
       list.sort((p, q) => p[2] - q[2] || (p[1] < q[1] ? -1 : 1));
       lines[li] = list.length ? lines[li].replace(/furniture: \[.*\]/, `furniture: ${JSON.stringify(list).replace(/,/g, ", ")}`) : lines[li].replace(/, furniture: \[.*\]/, "");
     } else {
-      // A tree or lamp: its row's x and z (and a lamp's head), tile-local in the street's tile.
+      // A tree, lamp or bunting moves its row's x and z, tile-local in the street's tile. A lamp also
+      // moves its head and a bunting its far pole.
       const [sid, n] = streetOf.get(key as Recipe)!, li = rowLine.get(`${sid}:${n}`)!;
       if (!mv) { dropLines.add(li); gone++; continue; }
       // (In the row's own frame, [x, z, turn] or none: the world shift turned back into it, geom.ts frameApply.)
-      const row = JSON.parse(clines[li].replace(/,\s*$/, "")) as unknown[], k = row[0] === "lamp" ? [3, 4, 5, 6] : [3, 4];
+      const row = JSON.parse(clines[li].replace(/,\s*$/, "")) as unknown[], k = row[0] === "lamp" || row[0] === "bunting" ? [3, 4, 5, 6] : [3, 4];
       const rot = Array.isArray(row[1]) ? (row[1] as number[])[2] : 0, c = Math.cos(rot), sn = Math.sin(rot);
       const lx = c * mv.dx - sn * mv.dz, lz = sn * mv.dx + c * mv.dz;
       for (const j of k) row[j] = Math.round(((row[j] as number) + (j % 2 ? lx : lz)) * 100) / 100;

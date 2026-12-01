@@ -6493,7 +6493,7 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
       ["lamp", 0, [2, -6], 49, 15.6, 49, 14],
       ["tree", 0, [2, -6], 24.5, 1.6, 7.15, 2, 0, 1, null, null, true],
       ["tree", 0, [2, -6], 33.5, 1.6, 7.63, 1.84, 0, 0, null, null, true],
-      ["tree", 0, [2, -6], 42.5, 1.6, 7.62, 1.66, 0, 0, null, null, true],
+      ["tree", 0, [2, -6], 49.5, 1.6, 7.62, 1.66, 0, 0, null, null, true],
       ["tree", 0, [2, -6], 51.5, 1.6, 7.65, 1.78, 0, 1, null, null, true],
       ["tree", 0, [2, -6], 46.5, 16.4, 7.03, 1.61, 0, 1, null, null, true],
     ],
@@ -10575,7 +10575,7 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
       ["tree", 0, [2, -7], 1.6, 24.5, 7.67, 1.73, 0, 1, null, null, true],
       ["tree", 0, [2, -7], 1.6, 27.5, 6.95, 1.99, 0, 0, null, null, true],
       ["tree", 0, [2, -7], 1.6, 51.5, 6.9, 1.97, 0, 1, null, null, true],
-      ["tree", 0, [2, -7], 16.4, 46.5, 7.24, 1.84, 0, 1, null, null, true],
+      ["tree", 0, [2, -7], 16.4, 46.75, 7.24, 1.84, 0, 1, null, null, true],
     ],
     876: [
       ["lamp", 0, [2, -6], 2.4, 28, 4, 28],
@@ -10722,7 +10722,7 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
       ["lamp", 0, [3, -7], 2.4, 28, 4, 28],
       ["lamp", 0, [3, -7], 15.6, 49, 14, 49],
       ["tree", 0, [3, -7], 1.6, 24.5, 6.64, 1.91, 0, 0, null, null, true],
-      ["tree", 0, [3, -7], 1.6, 36.5, 7, 1.72, 0, 0, null, null, true],
+      ["tree", 0, [3, -7], 1.6, 31.25, 7, 1.72, 0, 0, null, null, true],
       ["tree", 0, [3, -7], 16.4, 52.5, 7.83, 1.92, 0, 0, null, null, true],
     ],
     899: [
@@ -11231,7 +11231,7 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
       ["tree", 0, [6, 10], 1.6, 31.25, 6.74, 1.83, 0, 1, null, null, true],
       ["tree", 0, [6, 10], 1.6, 42.5, 7.29, 1.53, 0, 1, null, null, true],
       ["tree", 0, [6, 10], 1.6, 51.5, 6.87, 1.85, 0, 1, null, null, true],
-      ["tree", 0, [6, 10], 16.4, 46.5, 7.26, 1.89, 0, 0, null, null, true],
+      ["tree", 0, [6, 10], 16.4, 46.75, 7.26, 1.89, 0, 0, null, null, true],
     ],
     987: [
       ["lamp", 0, [6, 11], 2.4, 28, 4, 28],

@@ -6194,7 +6194,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [-10, -10], 28, 2.4, 28, 4],
       ["tree", 0, [-10, -10], 24.5, 1.6, 7.13, 1.57, 2, 0, null, null, true],
       ["tree", 0, [-10, -10], 33.5, 1.6, 6.51, 1.81, 2, 1, null, null, true],
-      ["tree", 0, [-10, -10], 42.5, 1.6, 7.91, 1.69, 2, 0, null, null, true],
+      ["tree", 0, [-10, -10], 48.75, 1.6, 7.91, 1.69, 2, 0, null, null, true],
       ["tree", 0, [-10, -10], 51.5, 1.6, 7.64, 1.82, 0, 0, null, null, true],
     ],
     37: [
@@ -9695,7 +9695,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [-10, -11], 1.6, 24.5, 6.93, 1.88, 2, 1, null, null, true],
       ["tree", 0, [-10, -11], 1.6, 33.5, 7.95, 1.98, 0, 0, null, null, true],
       ["tree", 0, [-10, -11], 1.6, 51.5, 6.95, 1.64, 0, 1, null, null, true],
-      ["tree", 0, [-10, -11], 16.4, 46.5, 7.44, 1.98, 0, 1, null, null, true],
+      ["tree", 0, [-10, -11], 16.4, 51.25, 7.44, 1.98, 0, 1, null, null, true],
     ],
     544: [
       ["lamp", 0, [-10, -10], 2.4, 28, 4, 28],
@@ -9861,7 +9861,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["lamp", 0, [-9, -11], 2.4, 28, 4, 28],
       ["lamp", 0, [-9, -11], 15.6, 49, 14, 49],
       ["tree", 0, [-9, -11], 1.6, 24.5, 7.83, 2, 0, 2, null, null, true],
-      ["tree", 0, [-9, -11], 1.6, 36.5, 6.98, 1.84, 2, 2, null, null, true],
+      ["tree", 0, [-9, -11], 1.6, 42.25, 6.98, 1.84, 2, 2, null, null, true],
       ["tree", 0, [-9, -11], 16.4, 52.5, 6.59, 1.85, 0, 2, null, null, true],
     ],
     565: [
@@ -12589,7 +12589,7 @@ export const CONTENTS_PORT_FERRYPORT: CityFileContents = {
       ["tree", 0, [10, -9], 1.6, 24.5, 7.3, 1.7, 0, 2, null, null, true],
       ["tree", 0, [10, -9], 1.6, 29.25, 7.48, 1.85, 0, 2, null, null, true],
       ["tree", 0, [10, -9], 1.6, 51.5, 7.22, 1.9, 0, 1, null, null, true],
-      ["tree", 0, [10, -9], 16.4, 46.5, 7.43, 1.5, 2, 2, null, null, true],
+      ["tree", 0, [10, -9], 16.4, 46.75, 7.43, 1.5, 2, 2, null, null, true],
     ],
     976: [
       ["lamp", 0, [10, -8], 2.4, 28, 4, 28],

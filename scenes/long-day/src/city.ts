@@ -994,7 +994,7 @@ DRAW.lotBuilding = (R, _g, s, rnd) => {
     }
     case "pavilion": {
       door(b.x0, b.x1, b.z0);
-      if (CS.storybook) { const bays = Math.max(1, Math.round((b.x1 - b.x0) / BAY)); storyPavilion(s, b, CURB_H, bays > 1 ? b.x0 + (b.x1 - b.x0) * Math.round(bays / 2) / bays : (b.x0 + b.x1) / 2, wall, rnd); break; }   // (centred on its door: storybook-buildings-town.ts)
+      if (CS.storybook) { const bays = Math.max(1, Math.round((b.x1 - b.x0) / BAY)); storyPavilion(s, b, bays > 1 ? b.x0 + (b.x1 - b.x0) * Math.round(bays / 2) / bays : (b.x0 + b.x1) / 2, CURB_H, wall, rnd); break; }   // (centred on its door: storybook-buildings-town.ts)
       const top = facadeBox(s, b.x0, b.z0, b.x1, b.z1, CURB_H, [{ tile: FACADE.STOREFRONT, floors: 1, floorH: 4 }], wall);
       flatRoof(s, b, top, wall, rnd, 0);
       break;
@@ -4009,5 +4009,31 @@ function buildRentalLot(g: Batch, s: Batch, L: LotLayout, rnd: Rand, quads: Quad
   }
   const [tx, tz] = frontPt(side, L.tractorA, LOT_TRACTOR_N);
   out.push({ model: "tractor", x: tx, z: tz, h: hAlong });
+  return out;
+}
+// doorWalls gives, for each side's door, how far behind its plane the wall it stands in is: the
+// worst of three level rays across its width at waist height. It is Infinity where nothing faces the street within
+// 3 m, and null where the side has no door. (Tests only: test/orphandoors.ts.)
+export function doorWalls(plan: CityPlan, bx: number, bz: number): (number | null)[] {
+  const ds = kerbDoors(plan, bx, bz), blk = plan.blockOf(bx, bz);
+  if (!blk || !ds.some((d) => d)) return ds.map(() => null);
+  const tx = Math.floor(blk.cx / BLOCK), tz = Math.floor(blk.cz / BLOCK), ox = tx * BLOCK, oz = tz * BLOCK;
+  const mesh = cityBatches(plan, tx, tz, null).solid.build(DOOR_PROBE_MAT);
+  if (!mesh) return ds.map((d) => (d ? Infinity : null));
+  const probe = new LevelProbe(mesh.geometry.getAttribute("position").array, 4), o = new THREE.Vector3(), dir = new THREE.Vector3();
+  const out = ds.map((d) => {
+    if (!d) return null;
+    let worst = 0;
+    for (const k of [-0.7, 0, 0.7]) {
+      const tx2 = -d.nz, tz2 = d.nx;   // tx2 and tz2 point along the face.
+      o.set(d.x + d.nx * 1 + tx2 * k * d.half - ox, (d.y ?? CURB_H) + 1.1, d.z + d.nz * 1 + tz2 * k * d.half - oz);
+      dir.set(-d.nx, 0, -d.nz);
+      let dist = Infinity;
+      for (const h of probe.hits(o, dir)) if (h.nx * -d.nx + h.nz * -d.nz < -0.5) { dist = h.distance - 1; break; }
+      worst = Math.max(worst, dist);
+    }
+    return worst;
+  });
+  mesh.geometry.dispose();
   return out;
 }

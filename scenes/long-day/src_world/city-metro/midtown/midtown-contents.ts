@@ -12475,7 +12475,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
       ["tree", 0, [-11, 11], 1.6, 33.5, 6.54, 1.72, 0, 1, null, null, true],
       ["tree", 0, [-11, 11], 1.6, 42.5, 7.27, 1.8, 0, 0, null, null, true],
       ["tree", 0, [-11, 11], 1.6, 51.5, 6.54, 1.7, 0, 0, null, null, true],
-      ["tree", 0, [-11, 11], 16.4, 46.5, 7.57, 1.97, 0, 0, null, null, true],
+      ["tree", 0, [-11, 11], 16.4, 46.75, 7.57, 1.97, 0, 0, null, null, true],
     ],
     617: [
       ["lamp", 0, [-10, -11], 2.4, 28, 4, 28],
@@ -12645,7 +12645,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
       ["lamp", 0, [-10, 11], 2.4, 28, 4, 28],
       ["lamp", 0, [-10, 11], 15.6, 52.25, 14, 52.25],
       ["tree", 0, [-10, 11], 1.6, 24.5, 7.08, 1.52, 0, 1, null, null, true],
-      ["tree", 0, [-10, 11], 1.6, 33.5, 6.82, 1.73, 0, 0, null, null, true],
+      ["tree", 0, [-10, 11], 1.6, 31.25, 6.82, 1.73, 0, 0, null, null, true],
       ["tree", 0, [-10, 11], 1.6, 51.5, 7.61, 1.76, 0, 1, null, null, true],
       ["tree", 0, [-10, 11], 16.4, 37.5, 6.62, 1.62, 0, 0, null, null, true],
       ["tree", 0, [-10, 11], 16.4, 52.75, 7.65, 1.69, 0, 1, null, null, true],
