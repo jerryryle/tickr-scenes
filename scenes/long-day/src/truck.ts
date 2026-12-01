@@ -395,6 +395,9 @@ const KEEP: CarriageCut = [Infinity, Infinity];
 
 const TRAILER_REGION: ToonRegion[] = [{ x0: TRAILER.rear, x1: TRAILER.front, y0: 1.25 - 0.12, y1: 4.1, hw: 1.3, top: 0.95, bottom: 0, front: 1.2, back: 0, side: 0.85, pillow: 0.08, reach: REAR_REACH }];
 
+// (These are cabPlace's scratch rows, per axis: where each rounded band starts, its radius, the point,
+// and how far into its band the point is.)
+const PLACE_ST = [0, 0, 0], PLACE_RD = [0, 0, 0], PLACE_AM = [0, 0, 0], PLACE_D = [0, 0, 0];
 export class Truck {
   readonly spec: TruckSpec;
   readonly root = new THREE.Group();   // world pose
@@ -1371,6 +1374,41 @@ export class Truck {
     if (c && this.boxParent) box(0, this.boxParent, c.x0 + 0.12, c.x1 - 0.07,   // starts behind the closed rear door (x0 + 0.09), which is one sheet
        c.floor - 0.01, c.top - 0.07, c.hw - 0.06, cargoOn, this.trailer ? TRAILER_REGION[0] : this.toonR.find((R) => R.x0 === c.x0) ?? null, 1); else out[1].w = 0;
     box(7, this.body, s.cabBack + 0.06, s.cabFront - 0.03, s.cabFloor - 0.01, s.cabTop - 0.06, s.cabHW - 0.06, cabOn && this.carriage < 0.5, this.toonR[0], 1 + (TOON_CAB - 1) * K);   // (a carriage's seat is open)
+  }
+  // cabInverse writes the inverse of the body's world matrix into `m`, which cabPlace takes.
+  cabInverse(m: THREE.Matrix4): THREE.Matrix4 {
+    this.body.updateWorldMatrix(true, false);
+    return m.copy(this.body.matrixWorld).invert();
+  }
+  // cabPlace says where a world point is in the cab's inside, the box the cab's dome light fills
+  // (interiorLight), as it was built: the body's frame and its squash and stretch undone (by `inv`,
+  // from cabInverse), then the cartoon's (atmosphere.ts domeLit undoes them in the same order). The
+  // point comes back measured from the box's middle (p itself, changed), and the box's half sizes go
+  // in `half`, so the point is inside when each of its coordinates is within its half size.
+  cabPlace(p: THREE.Vector3, half: THREE.Vector3, inv: THREE.Matrix4): THREE.Vector3 {
+    const s = this.spec, R = this.toonR[0], k = this.toon;
+    const x0 = s.cabBack + 0.06, x1 = s.cabFront - 0.03, y0 = s.cabFloor - 0.01, y1 = s.cabTop - 0.06, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    half.set((x1 - x0) / 2, (y1 - y0) / 2, s.cabHW - 0.06);
+    const m = p.applyMatrix4(inv).sub(this.ivTmp.set(cx, cy, 0)), H = half;
+    m.y = (m.y + H.y) / (1 + (TOON_CAB - 1) * k) - H.y;
+    if (k <= 0) return m;
+    const bx = 1 - Math.min(m.x * m.x / (H.x * H.x), 1), by = 1 - Math.min(m.y * m.y / (H.y * H.y), 1), bz = 1 - Math.min(m.z * m.z / (H.z * H.z), 1);
+    m.z /= 1 + R.pillow * k * bx * by;
+    m.y = (m.y + H.y) / (1 + 0.6 * R.pillow * k * bx * bz) - H.y;
+    // (The rounding's bands start where domeShape has them, its radii shrunk by `toon` as the morph does.)
+    const st = PLACE_ST, rd = PLACE_RD, am = PLACE_AM, d = PLACE_D;
+    const fr = R.frontFrom === undefined ? 1 : THREE.MathUtils.smoothstep(m.y, R.frontFrom - cy - 0.05, R.frontFrom - cy + 0.25);
+    st[0] = m.x > 0 ? R.x1 - R.front * k - cx : cx - R.x0 - R.back * k; st[1] = R.y1 - R.top * k - cy; st[2] = R.hw - R.side * k;
+    rd[0] = (m.x > 0 ? R.front * fr : R.back) * k; rd[1] = R.top * k; rd[2] = R.side * k;
+    am[0] = Math.abs(m.x); am[1] = m.y; am[2] = Math.abs(m.z);
+    for (let i = 0; i < 3; i++) d[i] = rd[i] > 1e-3 ? Math.max(am[i] - st[i], 0) / rd[i] : 0;
+    const dm = Math.max(d[0], d[1], d[2]);
+    if (dm > 0) {
+      const l = Math.hypot(d[0], d[1], d[2]);
+      for (let i = 0; i < 3; i++) if (d[i] > 1e-6) am[i] = st[i] + d[i] * (l / dm) * rd[i];
+      m.set(Math.sign(m.x) * am[0], am[1], Math.sign(m.z) * am[2]);
+    }
+    return m;
   }
   // domeShape writes a dome-lit box's cartoon shape, by `toon`, into out[i..i+2], measured from the
   // box's middle (cx, cy): where each rounded band of its shell's region R starts (top, side, front,

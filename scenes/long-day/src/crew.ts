@@ -227,6 +227,7 @@ export class Crew {
     if (cstop && cstop.kind === "truckstop" && road!.swapU >= 0) {
       this.truckStopSwap(j.countryU - cstop.arrive, road!.swapU - cstop.arrive, truck, other, controls);
       this.applyTruck(truck, other, controls);
+      fitStovepipe(this.driver, [truck, other]);
       this.firstPerson(cam);
       return;
     }
@@ -236,6 +237,7 @@ export class Crew {
     if (st.mode !== "dwell") {
       this.seat(truck, seatedPose(this.pose, truck.steer));
       this.applyTruck(truck, other, controls);
+      fitStovepipe(this.driver, [truck, other]);
       this.firstPerson(cam);
       return;
     }
@@ -291,6 +293,7 @@ export class Crew {
     }
     this.foldAtDoor(j);
     this.applyTruck(truck, other, controls);
+    fitStovepipe(this.driver, [truck, other]);
     this.firstPerson(cam);
   }
 
@@ -2246,6 +2249,48 @@ export class Crew {
     this.v2.set(0, CHARACTER_HIP_Y + 0.74, 0).applyMatrix4(this.driver.root.matrixWorld);
     this.driver.headVisible = cam.position.distanceTo(this.v2) > 0.45;
   }
+}
+
+// fitStovepipe bends the storybook driver's stovepipe (Character.hatBend) just as far as it must
+// so that none of it pokes out of a cab it is in. The hat is in a cab when its band is, and then a
+// tier's corner pokes out when it is outside the cab (Truck.cabPlace), unless it is out past the
+// cab's side, through the driver's door. The forward bends are tried from none outwards, then the
+// back ones (FIT_BENDS), so the hat flips from one way to the other only when no forward bend fits.
+// The first bend that keeps every corner in is narrowed by halving towards the next bend nearer
+// none; when none does, the one that pokes out least is kept.
+const FIT_BENDS = [0, ...Array.from({ length: 10 }, (_, i) => (i + 1) / 10), ...Array.from({ length: 10 }, (_, i) => -(i + 1) / 10)];
+const fitP = new THREE.Vector3(), fitH = new THREE.Vector3(), fitCorners: THREE.Vector3[] = [];
+const fitInv: THREE.Matrix4[] = [];
+export function fitStovepipe(d: Character, trucks: readonly (Truck | null)[]) {
+  if (!d.stovepipe) return;
+  d.root.updateWorldMatrix(true, true);
+  d.hatBend(0);
+  const out = (m: THREE.Vector3) => Math.max(Math.abs(m.x) - fitH.x, Math.abs(m.y) - fitH.y, Math.abs(m.z) - fitH.z);
+  const cabs: [Truck, THREE.Matrix4][] = [];
+  for (const t of trucks) {
+    if (!t) continue;
+    const inv = t.cabInverse(fitInv[cabs.length] ??= new THREE.Matrix4());
+    if (out(t.cabPlace(fitP.set(0, 0.33, 0).applyMatrix4(d.headNode.matrixWorld), fitH, inv)) <= 0) cabs.push([t, inv]);
+  }
+  if (!cabs.length) return;
+  // (pokes gives how far the hat pokes out when bent by k: its worst corner's distance out of the cab.)
+  const pokes = (k: number) => {
+    d.hatBend(k);
+    let w = 0;
+    for (const c of d.hatCorners(fitCorners)) for (const [t, inv] of cabs) { const m = t.cabPlace(fitP.copy(c), fitH, inv); if (m.z >= -fitH.z) w = Math.max(w, out(m)); }
+    return w;
+  };
+  let best = 0, least = Infinity;
+  for (const k of FIT_BENDS) {
+    const w = pokes(k);
+    if (w <= 0) {
+      let lo = k - Math.sign(k) * 0.1, hi = k;   // (lo is the next bend towards none, which was tried already and pokes out)
+      if (k !== 0) for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2; if (pokes(m) > 0) lo = m; else hi = m; }
+      best = hi; break;
+    }
+    if (w < least) { least = w; best = k; }
+  }
+  d.hatBend(best);
 }
 
 // ---- the cab door and steps -------------------------------------------------------------------

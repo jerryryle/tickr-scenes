@@ -96,6 +96,23 @@ export const STORY_DRIVER: StoryLook = { coat: 0x2b3f8a, front: 0xfff3dc, trouse
 export const STORY_MATE: StoryLook = { coat: 0xe8333a, front: 0xfff3dc, trousers: 0xf2c230, shoes: 0x6a3a9a, hands: 0x8a5a3c, hat: 0x1fb5b0, hat2: 0xff7fb5, band: 0xce1126, stockings: 0x5fd3a0, stovepipe: false };
 // The storybook crew's walk is bouncier (walkPose): crew.ts sets this with the dress.
 export const CREW_GAIT = { story: false };
+// These are the storybook driver's stovepipe tiers (Character.hatBend). The HAT_TIER constants give
+// each tier's size, and HAT_TIERS gives each joint as (x, y, angle) in the frame of the joint below
+// it (the first in the head's). The joints are worked out from the hat as drawn whole, where tier i
+// is centred at (-0.011 i², 0.4 + 0.1 i) in the head's frame and tipped back by 0.06 + 0.05 i.
+// HAT_BEND is how far each joint bends at a full bend, forward or back.
+const HAT_TIER_W = 0.2, HAT_TIER_H = 0.105, HAT_TIER_D = 0.19, HAT_BEND = 0.4;
+const HAT_TIERS: [number, number, number][] = (() => {
+  const r: [number, number, number][] = [];
+  let px = 0, py = 0, pa = 0;
+  for (let i = 0; i < 6; i++) {
+    const a = 0.06 + 0.05 * i, x = -0.011 * i * i + Math.sin(a) * HAT_TIER_H / 2, y = 0.4 + 0.1 * i - Math.cos(a) * HAT_TIER_H / 2;
+    const dx = x - px, dy = y - py, c = Math.cos(pa), s = Math.sin(pa);
+    r.push([dx * c + dy * s, -dx * s + dy * c, a - pa]);
+    px = x; py = y; pa = a;
+  }
+  return r;
+})();
 // A long shoe whose toe curls up, under a shin (the knee's frame: the sole at -LEG_L).
 function storyShoe(b: Batch, c: number) {
   b.box(0.06, -0.455, 0, 0.3, 0.08, 0.14, c);
@@ -132,6 +149,7 @@ export class Character {
   private dressed: [THREE.Mesh[], THREE.Mesh[], THREE.Mesh[], THREE.Mesh[]] = [[], [], [], []];
   private headOf = new Set<THREE.Object3D>();
   private shown = { dress: 0, head: true, vest: false };
+  private hatJoints: THREE.Group[] = [];   // (these are the stovepipe's tiers' joints, bottom first: HAT_TIERS)
 
   constructor(material: THREE.Material, look: Look, vest = false, pl: PeriodLook | null = null, sl: StoryLook | null = null, kl: SketchCrewLook | null = null) {
     // A part in the modern dress, and in the period and storybook dresses when there are those
@@ -235,10 +253,9 @@ export class Character {
     }, (b, s) => {
       face(b);
       if (s.stovepipe) {
-        // The brim, the band, then six striped tiers bending further back the higher they go.
+        // This draws the brim and the band; the striped tiers above them are the hat's chain of joints (HAT_TIERS).
         b.box(0, 0.29, 0, 0.36, 0.025, 0.34, s.hat);
         b.box(0, 0.33, 0, 0.215, 0.06, 0.205, s.band);
-        for (let i = 0; i < 6; i++) b.boxR(-i * i * 0.011, 0.4 + i * 0.1, 0, 0.2, 0.105, 0.19, i % 2 ? s.hat2 : s.hat, 0, 0, 0.06 + i * 0.05);
       } else {
         // The cap, its brim, and a long tassel drooping back to a pompom.
         b.box(-0.005, 0.32, 0, 0.235, 0.1, 0.225, s.hat);
@@ -255,6 +272,19 @@ export class Character {
       if (k.beret) { b.boxR(-0.01, 0.31, 0.02, 0.28, 0.06, 0.27, CK_INK, 0.15, 0, -0.1); b.box(-0.01, 0.35, 0.02, 0.03, 0.04, 0.03, CK_INK); }
       else { b.box(-0.005, 0.305, 0, 0.235, 0.07, 0.225, CK_INK); b.box(0.15, 0.275, 0, 0.11, 0.02, 0.2, CK_INK); }
     }));
+    // The stovepipe's six striped tiers lean further back the higher they stand. They are built as a
+    // chain of joints (HAT_TIERS), each tier pivoting on the middle of its bottom, so that the hat
+    // can bend under a roof (hatBend).
+    if (sl?.stovepipe) {
+      let parent: THREE.Object3D = this.head;
+      for (let i = 0; i < HAT_TIERS.length; i++) {
+        const j = new THREE.Group(), b = new Batch(), [x, y] = HAT_TIERS[i];
+        j.position.set(x, y, 0); j.rotation.z = HAT_TIERS[i][2];
+        b.box(0, HAT_TIER_H / 2, 0, HAT_TIER_W, HAT_TIER_H, HAT_TIER_D, i % 2 ? sl.hat2 : sl.hat);
+        const m = b.build(material)!; m.visible = false; j.add(m); this.dressed[2].push(m); this.headOf.add(m);
+        parent.add(j); this.hatJoints.push(j); parent = j;
+      }
+    }
     // Arms: in period dress the hands are bare, and the jacket's sleeves reach the wrist or the
     // shirtsleeves are rolled to the elbow; in storybook dress the sleeves reach the wrist.
     for (const [sh, el, hand, z] of [[this.shL, this.elL, this.handL, -0.25], [this.shR, this.elR, this.handR, 0.25]] as const) {
@@ -356,6 +386,22 @@ export class Character {
   }
 
   get headNode(): THREE.Object3D { return this.head; }
+  // stovepipe says whether the character wears the stovepipe now. hatBend bends it by k, from -1 to
+  // 1: 0 is as drawn, and 1 (or -1) bends each joint HAT_BEND further forward (or back).
+  // hatCorners gives the eight corners of each of its tiers in the world as bent now (the
+  // character's world matrices must be up to date).
+  get stovepipe() { return this.hatJoints.length > 0 && this.shown.dress === 2; }
+  hatBend(k: number) {
+    for (let i = 0; i < this.hatJoints.length; i++) this.hatJoints[i].rotation.z = HAT_TIERS[i][2] - k * HAT_BEND;
+    this.hatJoints[0]?.updateMatrixWorld(true);
+  }
+  hatCorners(out: THREE.Vector3[]): THREE.Vector3[] {
+    let n = 0;
+    for (const j of this.hatJoints) for (const x of [-0.5, 0.5]) for (const y of [0, 1]) for (const z of [-0.5, 0.5])
+      (out[n++] ??= new THREE.Vector3()).set(x * HAT_TIER_W, y * HAT_TIER_H, z * HAT_TIER_D).applyMatrix4(j.matrixWorld);
+    out.length = n;
+    return out;
+  }
   set vestOn(v: boolean) { this.shown.vest = v; this.vest.visible = v && this.shown.dress === 0; }
   // The legs spread apart (radians, each thigh out to its own side) and the shins turned back
   // under (knee): astride a horse. apply() leaves both.
