@@ -207,7 +207,7 @@ export function skRing(p: SkPen, x: number, y: number, z: number, r: number) {
 export function skLot(p: SkPen, b: SkRect, district: SkDistrict, fac: string, hs: number, rnd: SkRand, door: SkDoor) {
   switch (district) {
     case "residential": return fac === "skFlats" ? skFlats(p, b, rnd, door) : fac === "skSchool" ? skSchool(p, b, rnd, door) : skHouse(p, b, rnd, door);
-    case "park": return skBandstand(p, b, door);
+    case "park": return skKiosk(p, b, door);
     case "industrial": return skWorksLot(p, b, rnd, door);
     case "downtown": return skDowntown(p, b, fac, hs, rnd, door);
     default: return skShop(p, b, fac, rnd, door);
@@ -280,16 +280,24 @@ function skSchool(p: SkPen, b: SkRect, rnd: SkRand, door: SkDoor) {
   p.k.poly([[mid - 0.95, ridge + 1.4, cz - 0.95], [mid, ridge + 2.6, cz], [mid + 0.95, ridge + 1.4, cz - 0.95]], false, 0.05);
   p.k.poly([[mid - 0.25, ridge + 0.3, cz - 0.72], [mid - 0.15, ridge + 0.9, cz - 0.72], [mid + 0.15, ridge + 0.9, cz - 0.72], [mid + 0.25, ridge + 0.3, cz - 0.72]], true);
 }
-// A park's skBandstand: an octagon of posts on a plinth under a pointed roof, a rail round it.
-function skBandstand(p: SkPen, b: SkRect, door: SkDoor) {
-  const y0 = p.y0, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2 + 0.5, r = Math.min(3.2, (b.x1 - b.x0) / 2 - 0.3), fl = y0 + 0.6, eave = fl + 2.8;
-  p.s.cyl(cx, (y0 + fl) / 2, cz, r, fl - y0, SK_PAPER, 8);
-  p.s.cone(cx, eave + 0.9, cz, r * 1.15, 1.8, SK_PAPER, 8);
-  const oct = (rr: number, y: number) => { const pts: number[][] = []; for (let i = 0; i <= 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; pts.push([cx + Math.cos(a) * rr, y, cz + Math.sin(a) * rr]); } return pts; };
-  p.k.poly(oct(r, fl)); p.k.poly(oct(r, y0)); p.k.poly(oct(r * 1.15, eave)); p.k.poly(oct(r, fl + 0.9));
-  for (const q of oct(r, fl).slice(0, 8)) p.k.seg(q[0], fl, q[2], q[0], eave, q[2]);
-  for (const q of oct(r * 1.15, eave).slice(0, 8)) p.k.seg(q[0], eave, q[2], cx, eave + 1.8, cz, 0.05);
-  door(cx, b.z0 + 0.4);
+// A park's skKiosk: a paper hut under a gable roof, its door in the middle of its front with a
+// serving hatch under a striped awning either side, set at the front of its lot so that the door
+// the truck's crew carries the goods through stands in its wall.
+function skKiosk(p: SkPen, b: SkRect, door: SkDoor) {
+  const y0 = p.y0, cx = (b.x0 + b.x1) / 2, w = Math.min(4.6, b.x1 - b.x0 - 0.6), x0 = cx - w / 2, x1 = cx + w / 2;
+  const z0 = b.z0, z1 = Math.min(b.z1, z0 + 3), top = y0 + 2.9, fz = z0 - 0.02;
+  skMass(p, x0, y0, z0, x1, top, z1, { front: false, shadow: 3 });
+  skGableRoof(p, x0, x1, z0, z1, top, 0.5, 0.3);
+  door(cx, z0); skDoorway(p, cx, fz, 1.0, 2.3);
+  // (Each hatch fills its side of the front between the door's frame and the corner.)
+  const hw = Math.min(1.2, w / 2 - 0.95);
+  for (const sx of [-1, 1]) {
+    const hx = cx + sx * (0.65 + (w / 2 - 0.65) / 2), ax0 = sx < 0 ? x0 + 0.1 : cx + 0.7, ax1 = sx < 0 ? cx - 0.7 : x1 - 0.1;
+    skWindow(p, hx, y0 + 1.15, hw, 0.95, fz, 0.2 + 0.6 * skHash(hx, z0));
+    p.s.box(hx, y0 + 1.04, z0 - 0.14, hw + 0.2, 0.06, 0.28, SK_PAPER);
+    p.k.seg(hx - hw / 2 - 0.1, y0 + 1.07, z0 - 0.28, hx + hw / 2 + 0.1, y0 + 1.07, z0 - 0.28, 0.03);
+    skAwning(p, ax0, ax1, y0 + 2.75, z0, 0.8);
+  }
 }
 // A skWorks: a shed under a north-light skSawtooth roof, big loading doors braced in X, its trade's
 // name painted big on its front, a round skChimney skStack now and then.
