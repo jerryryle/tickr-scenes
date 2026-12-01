@@ -460,8 +460,12 @@ function makeVicRigs(): VicRig[] {
 
   // ---- the penny-farthing -----------------------------------------------------------------------
   // The rider sits on top of the big wheel, his saddle just behind its crown and his hips nearly
-  // over its hub, pedalling its cranks direct. His hands are on the bars across his lap, and his
-  // thighs and shins are posed to the pedals.
+  // over its hub, pedalling its cranks direct. The bars stand well forward of his belly on a long
+  // stem from the head and droop at each end to a leather grip ahead of his knee. His arms reach
+  // out to the grips and his hands hold them. His thighs and shins are posed to the pedals.
+  // (PF_BAR is the bars' middle, PF_BAR_END the top of each droop and PF_GRIP where each hand grips,
+  // each as x, y and z out from the middle.)
+  const PF_BAR: P3 = [0.5, 1.68, 0], PF_BAR_END: P3 = [0.48, 1.645, 0.3], PF_GRIP: P3 = [0.46, 1.615, 0.315];
   const PF_R = 0.7, PF_HUB: [number, number] = [0.3, PF_R], PF_HIP: [number, number] = [0.19, 1.5], PF_CRANK = 0.13, PF_THIGH = 0.46, PF_SHIN = 0.5;
   const PF_TAIL: [number, number] = [-0.72, 0.19];   // (the little wheel's hub)
   const pennyfarthing: VicRig = {
@@ -469,19 +473,27 @@ function makeVicRigs(): VicRig[] {
     colors: [0x6a5e48, 0x2a3450, 0x7a2a22, 0x3a4a30],
     parts: [
       (b) => {
-        // The frame: the backbone curving from the head down to the little wheel, the fork, the bars
-        // with their grips swept back, the saddle.
+        // The frame has the backbone curving from the head down to the little wheel, the fork, the
+        // stem, the bars drooping to their grips, and the saddle.
         const arc: P3[] = Array.from({ length: 6 }, (_, i) => { const a = i / 5; return [0.27 + (PF_TAIL[0] + 0.05 - 0.27) * a, 1.46 - Math.sin(a * Math.PI / 2) * (1.26 - PF_TAIL[1]), 0]; });
         for (let i = 0; i < 5; i++) rod(b, arc[i], arc[i + 1], 0.05, INK);
         for (const s of [-1, 1]) rod(b, [0.27, 1.46, s * 0.04], [PF_HUB[0], PF_HUB[1], s * 0.07], 0.04, INK);
         rod(b, [PF_TAIL[0] + 0.05, PF_TAIL[1] + 0.2, 0], [PF_TAIL[0], PF_TAIL[1], 0.05], 0.03, INK);
-        rod(b, [0.27, 1.46, 0], [0.34, 1.6, 0], 0.04, INK); b.box(0.34, 1.6, 0, 0.04, 0.04, 0.5, INK);
-        for (const s of [-1, 1]) { rod(b, [0.34, 1.6, s * 0.25], [0.28, 1.56, s * 0.33], 0.035, INK); b.box(0.27, 1.555, s * 0.34, 0.1, 0.05, 0.05, LEATHER); }
+        rod(b, [0.27, 1.46, 0], PF_BAR, 0.04, INK); b.box(PF_BAR[0], PF_BAR[1], 0, 0.04, 0.04, 0.44, INK);
+        for (const s of [-1, 1]) {
+          rod(b, [PF_BAR[0], PF_BAR[1], s * 0.22], [PF_BAR_END[0], PF_BAR_END[1], s * PF_BAR_END[2]], 0.035, INK);
+          rod(b, [PF_BAR_END[0], PF_BAR_END[1], s * PF_BAR_END[2]], [PF_GRIP[0] - 0.02, PF_GRIP[1] - 0.035, s * 0.33], 0.05, LEATHER);
+        }
         b.box(0.17, 1.47, 0, 0.28, 0.05, 0.16, LEATHER);
         // The rider: a tweed jacket (the tint), a cap, leaning a little to the bars.
         b.box(0.18, 1.56, 0, 0.26, 0.14, 0.32, 0xd8ccb0);
         b.boxR(0.2, 1.83, 0, 0.24, 0.5, 0.36, 0xffffff, 0, 0, -0.18);
-        for (const s of [-1, 1]) { rod(b, [0.25, 2.0, s * 0.2], [0.31, 1.78, s * 0.27], 0.09, 0xffffff); rod(b, [0.31, 1.78, s * 0.27], [0.28, 1.58, s * 0.32], 0.08, 0xffffff); b.ico(0.28, 1.56, s * 0.33, 0.045, SKIN); }
+        // (His arms reach out forward and down to the grips, nearly straight. His elbows bend a
+        // little out.)
+        for (const s of [-1, 1]) {
+          const hand: P3 = [PF_GRIP[0], PF_GRIP[1], s * PF_GRIP[2]], elbow: P3 = [0.35, 1.8, s * 0.3];
+          rod(b, [0.25, 2.0, s * 0.2], elbow, 0.09, 0xffffff); rod(b, elbow, hand, 0.08, 0xffffff); b.ico(hand[0], hand[1], hand[2], 0.05, SKIN);
+        }
         b.box(0.27, 2.08, 0, 0.16, 0.06, 0.2, CREAM);
         b.ico(0.29, 2.21, 0, 0.11, SKIN, 1.1);
         b.dy += 2.32; { const m = b.mark(); hat(b, 0, "cap", 0x4a4a3a); b.transformFrom(m, { ox: 0.29, oz: 0, rot: 0 }); } b.dy -= 2.32;

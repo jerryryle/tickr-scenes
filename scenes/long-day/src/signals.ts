@@ -9,6 +9,7 @@
 import type { PlateSet } from "./signs.ts";
 import * as THREE from "three@0.187.0";
 import { hash2 } from "./rng.ts";
+import { CURB_H } from "./grid.ts";
 import { Batch } from "./geom.ts";
 import type { CityGraph, CNode } from "./citygraph.ts";
 import { inPoly, polyDist, sidewalkCorner } from "./citygraph.ts";
@@ -491,6 +492,35 @@ export function signalPoles(G: CityGraph, n: CNode, misses: { none: number; path
   byNode.set(n.id, out);
   return out;
 }
+// constableSpot gives where a Victorian junction's constable stands, for buildSignals. He stands on
+// one of its pavement corners, as near the junction's middle as he can while keeping CONSTABLE_KERB
+// in from the kerb's face and CONSTABLE_CLEAR from the lines of the vehicles' bodies through the
+// junction, as junctionTraffic traces those lines. His feet are at y. Every vehicle's way through
+// the junction crosses its middle, so he cannot stand there. The spot is memoised for each graph
+// and node.
+const CONSTABLE_KERB = 0.5;
+// (CONSTABLE_CLEAR is half the widest of the traffic, 2.5 m, and his reach with his arm out level, in metres.)
+const CONSTABLE_CLEAR = 2.5 / 2 + 0.7;
+const SPOTS = new WeakMap<CityGraph, Map<number, { x: number; z: number; y: number }>>();
+export function constableSpot(G: CityGraph, n: CNode): { x: number; z: number; y: number } {
+  let byNode = SPOTS.get(G);
+  if (!byNode) SPOTS.set(G, byNode = new Map());
+  const hit = byNode.get(n.id);
+  if (hit) return hit;
+  // (The points of a 0.25 m grid on the corners are tried nearest first, since the traffic test costs the most.)
+  const clear = junctionTraffic(G, n, null, CONSTABLE_CLEAR), own = n.arms.map((a) => a.street), cands: [number, number, number][] = [];
+  n.arms.forEach((_, j) => {
+    const poly = sidewalkCorner(G, n, j).pts;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const [x, z] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+    for (let x = x0; x <= x1; x += 0.25) for (let z = z0; z <= z1; z += 0.25)
+      if (inPoly(poly, x, z) && signalPoleOk(G, own, x, z, CONSTABLE_KERB)) cands.push([Math.hypot(x - n.x, z - n.z), x, z]);
+  });
+  cands.sort((a, b) => a[0] - b[0]);
+  const c = cands.find(([, x, z]) => clear(x, z)), spot = c ? { x: c[1], z: c[2], y: CURB_H } : { x: n.x, z: n.z, y: 0 };
+  byNode.set(n.id, spot);
+  return spot;
+}
 // Whether a pole at (x, z) is clear of the roadways of the streets `near` by `clear`.
 export function signalPoleOk(G: CityGraph, near: Iterable<number>, x: number, z: number, clear = POLE_CLEAR) {
   for (const id of near) {
@@ -509,9 +539,10 @@ export function signalPoleOk(G: CityGraph, near: Iterable<number>, x: number, z:
 // The Victorian city's (`vic`) are of the Westminster kind of 1868, each standing where a pole
 // would, with no mast arm and no name plate: a tall iron column with red and green gas lamps and a
 // semaphore arm out over the kerb (victorian-street.ts vicSignal), tagged as the heads' lamps are.
-// A Victorian junction whose city file gives it no poles has a constable on point duty in its
-// middle instead (vicConstable), in a pose for each phase: facing out along the first arm not in
-// that phase, whose traffic he holds while that phase goes.
+// A Victorian junction whose city file gives it no poles has a constable on point duty instead
+// (vicConstable), who stands on the pavement at its edge where constableSpot puts him. He has a pose
+// for each phase, facing out along the arm not in that phase nearest his corner, and holds that
+// arm's traffic while the phase goes.
 // The storybook city's (`story`) stand where a pole would too, with no mast arm: a candy pole
 // leaning out over the kerb with a lollipop of three gumball lamps, the cross street's name
 // hand-lettered on a butter board under it (storybook-street.ts storySignal).
@@ -519,12 +550,13 @@ export function buildSignals(solid: Batch, lamps: Batch, G: CityGraph, n: CNode,
   if (n.control !== "signal") return;
   const offset = signalOffset(n, seed), armY = 6.2, poles = signalPoles(G, n), phases = Math.max(2, n.phases);
   if (vic && !poles.length) {
-    const poses = [];
+    const spot = constableSpot(G, n), bearing = Math.atan2(-(spot.z - n.z), spot.x - n.x), poses = [];
+    const off = (h: number) => Math.abs(Math.atan2(Math.sin(h - bearing), Math.cos(h - bearing)));
     for (let p = 0; p < phases; p++) {
-      const held = n.arms.find((_, j) => n.phaseOf[j] !== p);
+      const held = n.arms.filter((_, j) => n.phaseOf[j] !== p).sort((a, b) => off(a.h) - off(b.h))[0];
       if (held) poses.push({ yaw: held.h, tag: (glow = false) => lamps.aux.set(lampTag(glow ? LAMP_POSE_GLOW : LAMP_POSE, offset), -(n.id + 1), p + 4 * (phases - 2)) });
     }
-    vicConstable(lamps, n.x - ox, n.z - oz, poses);
+    vicConstable(lamps, spot.x - ox, spot.z - oz, spot.y, poses);
     lamps.aux.set(0, 0, -1);
     return;
   }

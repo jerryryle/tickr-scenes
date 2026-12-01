@@ -91,13 +91,13 @@ export function vicSignal(solid: Batch, lamps: Batch, px: number, pz: number, fx
     arm(0, 0); arm(1, -Math.PI / 4); arm(2, -Math.PI / 2 + 0.08);
   });
 }
-// A constable on point duty stands in the middle of a junction that has no signal columns. He is
-// drawn once for each phase of its signal (signals.ts), each pose tagged to show only while its
-// phase has the junction. In each pose he faces out along an arm whose traffic he is holding, his
-// right arm raised straight up to stop it and his left arm out level towards the traffic he is
-// waving on. His limbs keep to the vertical and to the line of the traffic he lets through, so the
-// carriages passing him on either side clear him. He is the crowd's bobby (figure.ts, dress
-// "bobby"), posed once and kept as boxes in his own frame, facing +x, his feet on the roadway.
+// A constable on point duty stands on a pavement corner of a junction that has no signal columns,
+// clear of the traffic through it (signals.ts constableSpot). He is drawn once for each phase of
+// its signal (signals.ts), each pose tagged to show only while its phase has the junction. In each
+// pose he faces out along an arm whose traffic he is holding, his right arm raised straight up to
+// stop it and his left arm out level towards the traffic he is waving on. He is the crowd's bobby
+// (figure.ts, dress "bobby"), posed once and kept as boxes in his own frame, facing +x, his feet at
+// y = 0.
 let vsBobby: number[] | null = null;
 function bobbyBoxes(): number[] {
   if (vsBobby) return vsBobby;
@@ -116,18 +116,19 @@ function bobbyBoxes(): number[] {
   F.mesh.geometry.dispose();
   return vsBobby = out;
 }
-// vicConstable draws him at (x, z), once for each of `poses`: the heading he faces (Frame2's sense)
-// and the tag that shows that pose (tag(true): the part of it that glows after dark). He wears white
-// gloves for point duty, and a bull's-eye lantern on his belt glows after dark; the junction's gas
-// light falls on him (city.ts registers a lamp over him), so he and his signals read at night.
-export function vicConstable(lamps: Batch, x: number, z: number, poses: { yaw: number; tag: (glow?: boolean) => void }[]) {
+// vicConstable draws him at (x, z), his feet at y0, once for each of `poses`. A pose is the heading
+// he faces, in Frame2's sense, and the tag that shows it. tag(true) tags the part of the pose that
+// glows after dark. He wears white gloves for point duty, and a bull's-eye lantern on his belt
+// glows after dark; the junction's gas light falls on him (city.ts registers a lamp over him), so
+// he and his signals read at night.
+export function vicConstable(lamps: Batch, x: number, z: number, y0: number, poses: { yaw: number; tag: (glow?: boolean) => void }[]) {
   if (BATCH.dry) return;   // (a probe build, where every Batch drops what it is given and Figures cannot pose him)
   const B = bobbyBoxes();
   for (const { yaw, tag } of poses) {
     tag();
     vsLocal(lamps, x, z, yaw, () => {
-      for (let i = 0; i < B.length; i += 10) lamps.boxR(B[i], B[i + 1], B[i + 2], B[i + 3], B[i + 4], B[i + 5], B[i + 6], B[i + 7], B[i + 8], B[i + 9]);
-      tag(true); lamps.box(0.2, VS_BELT, 0.1, 0.1, 0.13, 0.1, VS_BULLSEYE);
+      for (let i = 0; i < B.length; i += 10) lamps.boxR(B[i], y0 + B[i + 1], B[i + 2], B[i + 3], B[i + 4], B[i + 5], B[i + 6], B[i + 7], B[i + 8], B[i + 9]);
+      tag(true); lamps.box(0.2, y0 + VS_BELT, 0.1, 0.1, 0.13, 0.1, VS_BULLSEYE);
     });
   }
 }

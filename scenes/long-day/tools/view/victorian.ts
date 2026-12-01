@@ -412,8 +412,8 @@ function vvSignal(s: Batch, lamps: Batch, x: number, state: string) {
   lamps.aux.set(0, 0, -1);
 }
 function vvConstable(lamps: Batch, x: number, z: number, pose: number) {
-  if (pose === 1) vicConstable(lamps, x, z, [{ yaw: Math.PI / 2, tag: () => lamps.aux.set(6 * 64 + 13, -1, 1) }]);
-  else vicConstable(lamps, x, z, [{ yaw: 0, tag: () => lamps.aux.set(6 * 64, -1, 0) }]);
+  if (pose === 1) vicConstable(lamps, x, z, 0, [{ yaw: Math.PI / 2, tag: () => lamps.aux.set(6 * 64 + 13, -1, 1) }]);
+  else vicConstable(lamps, x, z, 0, [{ yaw: 0, tag: () => lamps.aux.set(6 * 64, -1, 0) }]);
   lamps.aux.set(0, 0, -1);
 }
 // A street subject: the kerb, the facade batch `s`, the signal lamps' batch, turned to face +x.
