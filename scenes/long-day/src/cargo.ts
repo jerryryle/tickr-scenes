@@ -112,6 +112,32 @@ export const CARGO: CargoType[] = [
   cargoType("sugarSacks", "Sacks of sugar", "common", "handTruck", ["dc", "foodServiceWh", "mill"], ["sbGumdropMill", "sbBakery", "sbJammery", "sbSweetShop"], "box26", [6, 14], 0.5),
   cargoType("woolBales", "Bales of wool", "common", "handTruck", ["dc", "ryderWarehouse", "farmCoop"], ["sbSpinnery", "knittingWorks"], "box26", [4, 10], 0.5),
   cargoType("glassJars", "Crates of empty jars", "common", "handTruck", ["dc", "bottling", "ryderWarehouse"], ["sbJammery", "sbRainbowRefinery", "sbFizzWorks"], "box26", [6, 14], 0.25),
+  // The sketch city's goods (INK_CARGO) are drawn only there, and carried by hand, on the hand
+  // truck or rolled. Each goes between its trades (facilities.ts, the sk ids) and its printing
+  // works. The works' comics and newspapers go on as freight to the next city, so they also go to
+  // that city's facilities.
+  cargoType("comicBundles", "Bundles of comics", "common", "carry", ["printingWorks"], ["skComicShop", "skNewsagent", "skBookshop", "skLibrary", "skCafe", "skHouse", "skFlats",
+    "retail", "cornerStore", "toyStore", "bigBox", "arcade"], "box16", [4, 10], 0.25),
+  cargoType("newspapers", "Bundles of newspapers", "common", "carry", ["printingWorks", "skGazette"], ["skNewsagent", "skCafe", "skDiner", "skHotel", "skBarber", "skLibrary",
+    "cornerStore", "cafe", "diner", "hotel", "office", "barber"], "box16", [4, 12], 0.25),
+  cargoType("pencilCrates", "Crates of pencils", "common", "handTruck", ["skPencilWorks"], ["skStationer", "skArtSupply", "skSchool", "skArtSchool", "skNewsagent", "skStudios"], "box26", [6, 14], 1 / 3),
+  cargoType("inkBottles", "Cases of ink", "common", "handTruck", ["skInkWorks", "skInkMerchant"], ["skStationer", "skArtSupply", "skStudios", "skSignPainter", "skGazette", "skArtSchool"], "box26", [6, 14], 1 / 3),
+  cargoType("inkDrums", "Drums of ink", "common", "roll", ["skInkWorks"], ["printingWorks", "skInkMerchant", "skGazette"], "box26", [4, 10], 0.5),
+  cargoType("paperReams", "Reams of paper", "common", "handTruck", ["skPaperMill"], ["skStationer", "skStudios", "skGazette", "skSchool", "skArtSchool", "skBindery", "skLibrary"], "box26", [6, 16], 0.25),
+  cargoType("paperRolls", "Rolls of paper", "common", "roll", ["skPaperMill"], ["printingWorks", "skGazette"], "box26", [3, 8], 0.5),
+  cargoType("books", "Boxes of books", "common", "handTruck", ["skBindery"], ["skBookshop", "skLibrary", "skSchool", "skArtSchool", "skHouse"], "box26", [6, 14], 1 / 3),
+  cargoType("sketchbooks", "Boxes of sketchbooks", "common", "carry", ["skBindery", "skStationer"], ["skArtSchool", "skSchool", "skArtSupply", "skSketchingGreen", "skBandstand"], "box16", [3, 8], 0.25),
+  cargoType("breadTrays", "Trays of bread", "common", "carry", ["skBakery"], ["skCafe", "skDiner", "skGrocer", "skHotel", "skSchool"], "box16", [3, 8], 0.25),
+  cargoType("typeCases", "Cases of type", "uncommon", "carry", ["skTypeFoundry"], ["printingWorks", "skGazette", "skSignPainter"], "box16", [2, 6], 0.25),
+  cargoType("easels", "Easels", "uncommon", "carry", ["skEaselWorks"], ["skArtSchool", "skArtSupply", "skSketchingGreen", "skStudios", "skGallery"], "box16", [2, 6], 0.5),
+  cargoType("canvasRolls", "Rolled canvases", "uncommon", "carry", ["skArtSupply", "skEaselWorks"], ["skStudios", "skArtSchool", "skGallery", "skSignPainter"], "box16", [2, 6], 0.25),
+  cargoType("pictureFrames", "Picture frames", "uncommon", "carry", ["skFramer"], ["skGallery", "skHotel", "skHouse", "skFlats", "skCafe"], "box16", [2, 6], 0.25),
+  cargoType("masterpiece", "A framed masterpiece", "rare", "teamLift", ["skGallery", "skFramer"], ["skHotel", "skLibrary", "skGazette"], "box26", [1, 1], 2),
+  cargoType("giantPencil", "A giant pencil", "humorous", "teamLift", ["skPencilWorks"], ["skArtSchool", "skGallery"], "box26", [1, 1], 2),
+  // (The sketch city's freight in, INK_FREIGHT_IN: picked up in the city before, from what every city has.)
+  cargoType("woodPulp", "Bales of wood pulp", "common", "handTruck", ["lumberYard", "paperMill", "dc"], ["skPaperMill", "printingWorks"], "box26", [4, 10], 0.5),
+  cargoType("cedarSlats", "Bundles of cedar slats", "common", "carry", ["lumberYard", "ryderWarehouse"], ["skPencilWorks", "skEaselWorks", "skFramer"], "box26", [4, 10], 0.5),
+  cargoType("graphiteSacks", "Sacks of graphite", "common", "handTruck", ["factory", "chemPlant", "dc"], ["skPencilWorks", "skInkWorks"], "box26", [6, 14], 0.25),
   // The Victorian city's goods (VIC_CARGO) are drawn only there, and carried by hand, on the sack
   // truck, rolled or lifted between two: its brewery's ale and stout, the grocer's and baker's
   // staples, and a household's treasures. Each comes from and goes to facilities Ravensgate has.
@@ -210,14 +236,23 @@ export const STORY_CARGO = new Set([...STORY_TOWN, ...STORY_FREIGHT_IN]);
 export const VIC_CARGO = new Set(["teaChests", "aleBarrels", "flourSacks", "coalSacks", "milkChurns", "soapCrates", "stoutCasks", "hatBoxes", "steamerTrunk",
   "carpets", "pennyFarthing", "sewingMachine", "grandfatherClock", "clawBath", "birdcage", "gramophone", "celloCase", "stuffedBear"]);
 export const VIC_FREIGHT = ["aleBarrels", "stoutCasks"];
+// The sketch city's goods are likewise drawn only there, and in a sketch city every job draws from
+// INK_TOWN alone (journey.ts makeJob). The printing works' are what it sends on as freight, and the
+// city before it brings in one of INK_FREIGHT_IN, which come from facilities every city has
+// (journey.ts freightFor).
+export const INK_FREIGHT = ["comicBundles", "newspapers"];
+export const INK_FREIGHT_IN = ["woodPulp", "cedarSlats", "graphiteSacks"];
+export const INK_TOWN = new Set(["comicBundles", "newspapers", "pencilCrates", "inkBottles", "inkDrums", "paperReams", "paperRolls", "books", "sketchbooks",
+  "breadTrays", "typeCases", "easels", "canvasRolls", "pictureFrames", "masterpiece", "giantPencil"]);
+export const INK_CARGO = new Set([...INK_TOWN, ...INK_FREIGHT_IN]);
 export const VIC_FREIGHT_IN = ["teaChests", "flourSacks", "soapCrates"];
 // Of the pushed goods, those on wheels of their own are wheeled at the driver's side by the bars
 // (crew.ts pushLoad); the rest ride a dolly pushed ahead (loads.ts).
 export const WHEELED = new Set(["motorcycles", "pennyFarthing"]);
-// (Whatever `allow` says, a city's own goods (STORY_CARGO, VIC_CARGO) are drawn only when `own` names
+// (Whatever `allow` says, a city's own goods (STORY_CARGO, VIC_CARGO, INK_CARGO) are drawn only when `own` names
 // that set, which only that city's own job picks pass.)
 export function pickCargo(r1: number, r2: number, humor: number, season: "winter" | "autumn" | null, allow?: (c: CargoType) => boolean, own: Set<string> | null = null): CargoType | null {
-  const ok = (c: CargoType) => (!c.season || c.season === season) && ((own?.has(c.id) ?? false) || (!STORY_CARGO.has(c.id) && !VIC_CARGO.has(c.id))) && (!allow || allow(c));
+  const ok = (c: CargoType) => (!c.season || c.season === season) && ((own?.has(c.id) ?? false) || (!STORY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id))) && (!allow || allow(c));
   const tiers = (["common", "uncommon", "rare", "humorous"] as Tier[]).filter((t) => CARGO.some((c) => c.tier === t && ok(c)));
   const w = { ...TIER_WEIGHT, humorous: humor };
   const total = tiers.reduce((a, t) => a + w[t], 0);

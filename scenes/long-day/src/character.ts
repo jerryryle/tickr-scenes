@@ -103,6 +103,22 @@ function storyShoe(b: Batch, c: number) {
   b.ico(0.28, -0.39, 0, 0.035, c);
 }
 
+// The crew's sketch dress (Character.sketch), worn in the sketch city: drawn for line from
+// scratch, paper with every edge inked, as a pen draws a figure, so it keeps its outline against
+// anything it stands in front of. The driver wears a zipped jacket and a peaked cap over dark
+// trousers; the mate a striped jumper and a beret.
+interface SketchCrewLook { beret: boolean; jumper: boolean; darkLegs: boolean }
+export const SK_DRIVER: SketchCrewLook = { beret: false, jumper: false, darkLegs: true };
+export const SK_MATE: SketchCrewLook = { beret: true, jumper: true, darkLegs: false };
+const CK_PAPER = 0xd8d2c0, CK_INK = 0x1e1e24, CK_LINE = 0.024;
+// A box, and when it is paper its four edges along y inked (they read as its outline from any side).
+function ckBox(b: Batch, x: number, y: number, z: number, w: number, h: number, d: number, c: number) {
+  b.box(x, y, z, w, h, d, c);
+  if (c === CK_PAPER) for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(x + sx * w / 2, y, z + sz * d / 2, CK_LINE, h, CK_LINE, CK_INK);
+}
+// A band of ink round a box at height y (a belt, a hem, a stripe).
+const ckBand = (b: Batch, x: number, y: number, z: number, w: number, d: number, t = CK_LINE) => b.box(x, y, z, w + 0.02, t, d + 0.02, CK_INK);   // (proud of the hand's box too, which is a cm wider than the sleeve)
+
 export class Character {
   readonly root = new THREE.Group();
   private hips = new THREE.Group(); private torso = new THREE.Group(); private head = new THREE.Group();
@@ -111,21 +127,23 @@ export class Character {
   readonly handL = new THREE.Object3D(); readonly handR = new THREE.Object3D();
   private vest: THREE.Mesh;
   readonly headMeshes: THREE.Object3D[] = [];
-  // Each part is built in every dress the character has (modern, period, storybook), and `dress`
+  // Each part is built in every dress the character has (modern, period, storybook, sketch), and `dress`
   // shows one set.
-  private dressed: [THREE.Mesh[], THREE.Mesh[], THREE.Mesh[]] = [[], [], []];
+  private dressed: [THREE.Mesh[], THREE.Mesh[], THREE.Mesh[], THREE.Mesh[]] = [[], [], [], []];
   private headOf = new Set<THREE.Object3D>();
   private shown = { dress: 0, head: true, vest: false };
 
-  constructor(material: THREE.Material, look: Look, vest = false, pl: PeriodLook | null = null, sl: StoryLook | null = null) {
+  constructor(material: THREE.Material, look: Look, vest = false, pl: PeriodLook | null = null, sl: StoryLook | null = null, kl: SketchCrewLook | null = null) {
     // A part in the modern dress, and in the period and storybook dresses when there are those
     // (each its own builder, or the modern one).
-    const part = (parent: THREE.Object3D, build: (b: Batch) => void, period: ((b: Batch, p: PeriodLook) => void) | null = null, story: ((b: Batch, s: StoryLook) => void) | null = null) => {
+    const part = (parent: THREE.Object3D, build: (b: Batch) => void, period: ((b: Batch, p: PeriodLook) => void) | null = null, story: ((b: Batch, s: StoryLook) => void) | null = null,
+      sketch: ((b: Batch, k: SketchCrewLook) => void) | null = null) => {
       const b = new Batch(); build(b);
       const m = b.build(material)!; parent.add(m); this.dressed[0].push(m);
-      const extra = (i: 1 | 2, f: (c: Batch) => void) => { const c = new Batch(); f(c); const n = c.build(material)!; n.visible = false; parent.add(n); this.dressed[i].push(n); if (parent === this.head) this.headOf.add(n); };
+      const extra = (i: 1 | 2 | 3, f: (c: Batch) => void) => { const c = new Batch(); f(c); const n = c.build(material)!; n.visible = false; parent.add(n); this.dressed[i].push(n); if (parent === this.head) this.headOf.add(n); };
       if (pl) extra(1, (c) => (period ?? build)(c, pl));
       if (sl) extra(2, (c) => (story ?? build)(c, sl));
+      if (kl && sketch) extra(3, (c) => sketch(c, kl));
       return m;
     };
     this.root.add(this.hips);
@@ -138,7 +156,7 @@ export class Character {
       b.box(0, 0.02, 0, 0.22, 0.18, 0.34, s.trousers);
       if (s.stovepipe) { b.box(0, 0.0, 0, 0.27, 0.16, 0.43, s.coat); b.boxR(-0.15, -0.26, 0, 0.04, 0.46, 0.3, s.coat, 0, 0, -0.12); }   // the coat's skirt, and its tails behind
       else b.box(0, 0.06, 0, 0.27, 0.1, 0.42, s.coat);                  // the jumper's hem
-    });
+    }, (b, k) => ckBox(b, 0, 0.02, 0, 0.22, 0.18, 0.34, k.darkLegs ? CK_INK : CK_PAPER));
     this.hips.add(this.torso);
     part(this.torso, (b) => {
       b.box(0, 0.3, 0, 0.24, 0.52, 0.4, look.jacket);
@@ -175,6 +193,13 @@ export class Character {
         for (let i = 0; i < 5; i++) b.box(0, 0.1 + i * 0.105, 0, 0.25, 0.105, 0.41, i % 2 ? s.front : s.coat);
         b.box(0, 0.565, 0, 0.18, 0.06, 0.22, s.coat);
       }
+    }, (b, k) => {
+      // The jacket or the jumper: paper outlined, a belt, the zip and a pocket, or the jumper's stripes.
+      ckBox(b, 0, 0.3, 0, 0.24, 0.52, 0.4, CK_PAPER);
+      ckBand(b, 0, 0.56, 0, 0.24, 0.4); ckBand(b, 0, 0.05, 0, 0.24, 0.4, 0.05);
+      if (k.jumper) for (const y of [0.18, 0.3, 0.42]) ckBand(b, 0, y, 0, 0.24, 0.4, 0.03);
+      else { b.box(0.122, 0.3, 0, 0.01, 0.46, CK_LINE, CK_INK); for (const y of [0.3, 0.42]) b.box(0.122, y, -0.12, 0.01, CK_LINE, 0.1, CK_INK); b.box(0.122, 0.36, -0.07, 0.01, 0.12, CK_LINE, CK_INK); }   // (the zip; a pocket)
+      b.box(0.02, 0.575, 0, 0.16, 0.05, 0.22, CK_INK);   // (the collar)
     });
     {
       const b = new Batch();
@@ -221,12 +246,21 @@ export class Character {
         b.boxR(-0.09, 0.47, 0, 0.05, 0.26, 0.05, s.hat, 0, 0, 0.55);
         b.ico(-0.18, 0.59, 0, 0.075, s.hat2);
       }
+    }, (b, k) => {
+      // A paper face outlined, its eyes and a nose drawn, the neck; a peaked cap or a beret in ink.
+      ckBox(b, 0, 0.06, 0, 0.1, 0.08, 0.1, CK_PAPER);
+      ckBox(b, 0, 0.17, 0, 0.22, 0.24, 0.21, CK_PAPER);
+      for (const z of [-0.05, 0.05]) b.box(0.111, 0.19, z, 0.01, 0.03, 0.025, CK_INK);
+      b.box(0.112, 0.13, 0, 0.01, 0.06, 0.02, CK_INK); b.box(0.112, 0.085, 0, 0.01, 0.015, 0.07, CK_INK);
+      if (k.beret) { b.boxR(-0.01, 0.31, 0.02, 0.28, 0.06, 0.27, CK_INK, 0.15, 0, -0.1); b.box(-0.01, 0.35, 0.02, 0.03, 0.04, 0.03, CK_INK); }
+      else { b.box(-0.005, 0.305, 0, 0.235, 0.07, 0.225, CK_INK); b.box(0.15, 0.275, 0, 0.11, 0.02, 0.2, CK_INK); }
     }));
     // Arms: in period dress the hands are bare, and the jacket's sleeves reach the wrist or the
     // shirtsleeves are rolled to the elbow; in storybook dress the sleeves reach the wrist.
     for (const [sh, el, hand, z] of [[this.shL, this.elL, this.handL, -0.25], [this.shR, this.elR, this.handR, 0.25]] as const) {
       this.torso.add(sh); sh.position.set(0, 0.5, z);
-      part(sh, (b) => b.box(0, -0.14, 0, 0.11, 0.3, 0.11, look.jacket), (b, p) => b.box(0, -0.14, 0, 0.115, 0.3, 0.115, p.jacket ?? p.shirt), (b, s) => b.box(0, -0.14, 0, 0.115, 0.3, 0.115, s.coat));
+      part(sh, (b) => b.box(0, -0.14, 0, 0.11, 0.3, 0.11, look.jacket), (b, p) => b.box(0, -0.14, 0, 0.115, 0.3, 0.115, p.jacket ?? p.shirt), (b, s) => b.box(0, -0.14, 0, 0.115, 0.3, 0.115, s.coat),
+        (b) => ckBox(b, 0, -0.14, 0, 0.11, 0.3, 0.11, CK_PAPER));
       sh.add(el); el.position.y = -0.29;
       part(el, (b) => { b.box(0, -0.13, 0, 0.1, 0.27, 0.1, look.jacket); b.box(0, -0.31, 0, 0.11, 0.1, 0.12, look.gloves); },
         (b, p) => {
@@ -234,14 +268,16 @@ export class Character {
           else { b.box(0, -0.04, 0, 0.115, 0.08, 0.115, p.shirt); b.box(0, -0.155, 0, 0.09, 0.2, 0.09, look.skin); }
           b.box(0, -0.31, 0, 0.1, 0.1, 0.11, look.skin);
         },
-        (b, s) => { b.box(0, -0.125, 0, 0.105, 0.27, 0.105, s.coat); b.box(0, -0.245, 0, 0.12, 0.04, 0.12, s.front); b.box(0, -0.31, 0, 0.115, 0.11, 0.125, s.hands); });
+        (b, s) => { b.box(0, -0.125, 0, 0.105, 0.27, 0.105, s.coat); b.box(0, -0.245, 0, 0.12, 0.04, 0.12, s.front); b.box(0, -0.31, 0, 0.115, 0.11, 0.125, s.hands); },
+        (b) => { ckBox(b, 0, -0.13, 0, 0.1, 0.27, 0.1, CK_PAPER); ckBand(b, 0, -0.255, 0, 0.1, 0.1); ckBox(b, 0, -0.31, 0, 0.1, 0.1, 0.11, CK_PAPER); });
       el.add(hand); hand.position.y = -0.32;
     }
     // Legs: in period dress, ankle boots; in storybook dress long shoes curling up at the toe (and
     // the mate's stockings below the knee).
     for (const [hp, kn, z] of [[this.hipL, this.knL, -0.1], [this.hipR, this.knR, 0.1]] as const) {
       this.hips.add(hp); hp.position.set(0, 0, z);
-      part(hp, (b) => b.box(0, -0.21, 0, 0.15, 0.43, 0.15, look.trousers), (b, p) => b.box(0, -0.21, 0, 0.15, 0.43, 0.15, p.trousers), (b, s) => b.box(0, -0.21, 0, 0.15, 0.43, 0.15, s.trousers));
+      part(hp, (b) => b.box(0, -0.21, 0, 0.15, 0.43, 0.15, look.trousers), (b, p) => b.box(0, -0.21, 0, 0.15, 0.43, 0.15, p.trousers), (b, s) => b.box(0, -0.21, 0, 0.15, 0.43, 0.15, s.trousers),
+        (b, k) => ckBox(b, 0, -0.21, 0, 0.15, 0.43, 0.15, k.darkLegs ? CK_INK : CK_PAPER));
       hp.add(kn); kn.position.y = -0.43;
       part(kn, (b) => { b.box(0, -0.2, 0, 0.13, 0.4, 0.13, look.trousers); b.box(0.045, -0.455, 0, 0.25, 0.08, 0.14, look.boots); },
         (b, p) => { b.box(0, -0.2, 0, 0.13, 0.4, 0.13, p.trousers); b.box(0.045, -0.455, 0, 0.25, 0.08, 0.14, p.boots); b.box(0, -0.36, 0, 0.145, 0.12, 0.145, p.boots); },
@@ -249,16 +285,19 @@ export class Character {
           if (s.stockings !== undefined) { b.box(0, -0.05, 0, 0.145, 0.1, 0.145, s.trousers); b.box(0, -0.25, 0, 0.12, 0.38, 0.12, s.stockings); }
           else b.box(0, -0.2, 0, 0.13, 0.4, 0.13, s.trousers);
           storyShoe(b, s.shoes);
-        });
+        },
+        (b, k) => { ckBox(b, 0, -0.2, 0, 0.13, 0.4, 0.13, k.darkLegs ? CK_INK : CK_PAPER); b.box(0.045, -0.455, 0, 0.25, 0.08, 0.14, CK_INK); });
     }
   }
 
-  // The dress: the period one or the storybook one (when the character has it), or the modern
+  // The dress: the period, storybook or sketch one (when the character has it), or the modern
   // one. Only what is drawn changes; the rig and its motion are the same in all.
   set period(v: boolean) { this.setDress(v ? 1 : this.shown.dress === 1 ? 0 : this.shown.dress); }
   get period() { return this.shown.dress === 1; }
   set story(v: boolean) { this.setDress(v ? 2 : this.shown.dress === 2 ? 0 : this.shown.dress); }
   get story() { return this.shown.dress === 2; }
+  set sketch(v: boolean) { this.setDress(v ? 3 : this.shown.dress === 3 ? 0 : this.shown.dress); }
+  get sketch() { return this.shown.dress === 3; }
   private setDress(i: number) {
     if (i === this.shown.dress || (i > 0 && !this.dressed[i].length)) return;
     this.shown.dress = i; this.show();

@@ -49,7 +49,7 @@ export const CATALOGUE: CityHead[] = [
   "port-rainier-bay",
   "storybook-fizzlebury",
   "storybook-higgle-on-the-wobble",
-  "storybook-tumbledown-tuft",
+  "sketch-inkwell",
   "storybook-wumbleton",
   "victorian-ravensgate",
 ].map((id) => {

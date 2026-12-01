@@ -12,9 +12,9 @@ export const SHIRTS = [0xc0392b, 0x2e86c1, 0x27ae60, 0xf1c40f, 0x8e44ad, 0xecf0f
 export const PANTS = [0x2c3e50, 0x1f2a44, 0x4a4a4a, 0x7a5a3a, 0x222222, 0x5a6a7a, 0xc8b89a];
 export const SKINS = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac, 0x6b4423];
 export const HAIRS = [0x2a1a10, 0x5a3a1a, 0x111111, 0xc8a050, 0x8a3a1a, 0xaaaaaa];
-// FIG_STYLE marks the storybook city and the Victorian one (main.ts sets it as each city is built):
+// FIG_STYLE marks the storybook city, the Victorian one and the sketch one (main.ts sets it as each city is built):
 // people dress for it (Figures.person).
-export const FIG_STYLE = { storybook: false, victorian: false };
+export const FIG_STYLE = { storybook: false, victorian: false, sketch: false };
 const STORY_CLOTHES = [0xe8333a, 0x1fb5b0, 0x9a6cf0, 0xf2c230, 0xff7fb5, 0x5fd3a0, 0xff9a2e, 0x2b3f8a];
 // The storybook wardrobe's body colours: the town's accents (shirts, smocks, skirts and trousers),
 // with cream for stripes; and its hats, the stovepipe, the floppy brim and the tasselled cap
@@ -168,6 +168,12 @@ export class Figures {
     this.mesh.setMatrixAt(this.n, this.m4.compose(this.p3.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), this.q, this.s3.set(w, len, w)));
     this.mesh.setColorAt(this.n++, this.col.set(color));
   }
+  // A stroke of ink over a limb from a to b: a bar run a cm past both ends, so its ends don't lie in
+  // the limb's end faces' planes.
+  private stroke(ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number, color: number) {
+    const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz) || 1, e = 0.01 / L;
+    this.seg(ax - dx * e, ay - dy * e, az - dz * e, bx + dx * e, by + dy * e, bz + dz * e, w, color);
+  }
   // A limb hanging from (x, y, z): swung forward by `swing` and out by `out` on side k (-1 left,
   // +1 right). Returns (in this.end) where it ends.
   limb(x: number, y: number, z: number, yaw: number, swing: number, len: number, w: number, color: number, out = 0, k = 1): V3 {
@@ -191,7 +197,46 @@ export class Figures {
   person(b: Body) {
     if (FIG_STYLE.victorian && this.costumes && b.dress !== "own") { this.vicPerson(b); return; }
     if (FIG_STYLE.storybook && this.costumes) { this.storyPerson(b); return; }
+    if (FIG_STYLE.sketch && b.dress !== "own") { this.skPerson(b); return; }
     this.personBody(b);
+  }
+  // The sketch city's people (FIG_STYLE.sketch), drawn as a pen draws passers-by: a paper torso with
+  // its edges inked, a paper head under ink hair or a hat, arms and legs as strokes of ink (or dark
+  // trousers, solid), some in a dark coat. Everything is picked from the person's own colours, so it
+  // stays theirs frame to frame and on a scrub.
+  private skPerson(b: Body) {
+    const P = 0xd8d2c0, K = 0x1e1e24, L = 0.03;
+    const k = ((b.shirt * 7 + b.pants * 13 + b.skin * 3 + b.hair) >>> 0) % 997, h = Math.imul(k + 1, 2654435761) >>> 0;
+    const coat = (h >>> 3) % 10 < 3, darkLegs = (h >>> 7) % 10 < 6, hat = b.hat !== undefined ? 1 : (h >>> 11) % 5;
+    this.personBody({ ...b, shirt: P, pants: darkLegs ? K : P, skin: P, hair: K, coat: coat ? K : undefined, hat: undefined });
+    const s = b.s ?? 1, yaw = b.yaw, fx = Math.cos(yaw), fz = -Math.sin(yaw), rx = Math.sin(yaw), rz = Math.cos(yaw), lean = b.lean ?? 0, tilt = b.tilt ?? 0, bulk = b.bulk ?? 1;
+    const [px, hy, pz] = this.hipC;
+    const up = (d: number, f = 0, r = 0): V3 => [px + (fx * Math.sin(lean) + rx * Math.sin(tilt)) * d + fx * f + rx * r, hy + Math.cos(lean) * Math.cos(tilt) * d, pz + (fz * Math.sin(lean) + rz * Math.sin(tilt)) * d + fz * f + rz * r];
+    // The torso's four edges, its shoulders and its hem.
+    if (!coat) {
+      const hf = 0.125 * s * bulk, hr = 0.185 * s * bulk;
+      // (Past the torso's top and bottom: ending in their planes, they flickered.)
+      for (const f of [-hf, hf]) for (const r of [-hr, hr]) { const a = up(-0.01, f, r), c = up(0.63 * s, f, r); this.seg(a[0], a[1], a[2], c[0], c[1], c[2], L, K); }
+      for (const d of [0.02, 0.6 * s]) for (const f of [-hf, hf]) { const a = up(d, f, -hr), c = up(d, f, hr); this.seg(a[0], a[1], a[2], c[0], c[1], c[2], L, K); }
+    }
+    // Arms as strokes from the shoulders to the hands; paper legs as strokes through the knees.
+    const sh = up(0.58 * s);
+    for (const [i, hand] of [[0, this.handL], [1, this.handR]] as const) {
+      const kk = i === 0 ? -1 : 1, ax = sh[0] + rx * kk * 0.25 * s * bulk, az = sh[2] + rz * kk * 0.25 * s * bulk;
+      this.stroke(ax, sh[1], az, hand[0], hand[1], hand[2], 0.05 * s, K);
+    }
+    if (!darkLegs) for (const [kn, ft, kk] of [[this.kneeL, this.footL, -1], [this.kneeR, this.footR, 1]] as const) {
+      const ax = px + rx * kk * 0.1 * s, az = pz + rz * kk * 0.1 * s;
+      this.stroke(ax, hy, az, kn[0], kn[1], kn[2], 0.05 * s, K); this.stroke(kn[0], kn[1], kn[2], ft[0], ft[1], ft[2], 0.05 * s, K);
+    }
+    for (const ft of [this.footL, this.footR]) this.box(ft[0] + fx * 0.06 * s, ft[1] + 0.035 * s, ft[2] + fz * 0.06 * s, 0.24 * s, 0.07 * s, 0.12 * s, yaw, 0, K);
+    // The hat: a peaked cap, a beret, a brimmed hat, or none over the hair.
+    const [hx, hhy, hz] = this.head, hyaw = yaw + (b.turn ?? 0), hfx = Math.cos(hyaw), hfz = -Math.sin(hyaw);
+    if (hat === 1) { this.box(hx, hhy + 0.16 * s, hz, 0.24 * s, 0.07 * s, 0.23 * s, hyaw, -lean, K); this.box(hx + hfx * 0.14 * s, hhy + 0.13 * s, hz + hfz * 0.14 * s, 0.12 * s, 0.025 * s, 0.2 * s, hyaw, -lean, K); }
+    else if (hat === 2) this.box(hx - hfx * 0.02 * s, hhy + 0.16 * s, hz - hfz * 0.02 * s, 0.28 * s, 0.06 * s, 0.27 * s, hyaw, -lean - 0.15, K, 0.12);
+    else if (hat === 3) { this.box(hx, hhy + 0.14 * s, hz, 0.4 * s, 0.025 * s, 0.4 * s, hyaw, -lean, K); this.box(hx, hhy + 0.21 * s, hz, 0.22 * s, 0.13 * s, 0.22 * s, hyaw, -lean, K); }
+    // (Two strokes for the face's sides.)
+    const hr = 0.105 * s; for (const r of [-hr, hr]) this.seg(hx + rx * r, hhy - 0.105 * s, hz + rz * r, hx + rx * r, hhy + 0.1 * s, hz + rz * r, L * 0.8, K);
   }
   // The storybook wardrobe, everything picked from the person's own colours, so it stays theirs
   // frame to frame and on a scrub. Shirt and trousers come from the town's accents (STORY_BODY).

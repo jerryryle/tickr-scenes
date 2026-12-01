@@ -153,7 +153,7 @@ for (const run of journeyArgs ? args.slice(1) : args.length ? [] : JOURNEYS) {
   for (let i = 0, n = Math.round(minutes * 60 / SIM_DT); i < n; i++) {
     j.step();
     const st = j.st, stop = st.stops[0];
-    if (st.mode !== "dwell" || !stop || stop.kind === "swap") { if (w) { tallyUp(w.report(name)); w = null; } continue; }
+    if (st.mode !== "dwell" || !stop || stop.kind === "swap" || stop.kind === "depart") { if (w) { tallyUp(w.report(name)); w = null; } continue; }
     const truck = truckFor(st.truck);
     truck.follow(...((p) => [p.x, p.z, p.h, p.k, 0] as const)(j.renderPose(pose)));
     crew.update(SIM_DT, j, truck, null, cam);

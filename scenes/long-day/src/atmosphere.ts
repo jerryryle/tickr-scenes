@@ -16,6 +16,7 @@ import { Engine } from "./engine.ts";
 import { startClock, weatherMix } from "./climate.ts";
 import type { WeatherMix } from "./climate.ts";
 import { Backdrop, hazeColor } from "./backdrop.ts";
+import { SK_PAPER } from "./sketch.ts";
 
 export const NIGHT_GLOW = { value: 0 };     // facade material: lit windows and streetlights (0..1)
 
@@ -31,7 +32,7 @@ export function applyLampGlow(mat: THREE.Material) {
       .replace("#include <common>", "#include <common>\nattribute vec3 aAux;\nvarying float vLampTag;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLampTag = aAux.z;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vLampTag;\nuniform float uLampsOn;")
+      .replace("#include <common>", "#include <common>\n#define SK_LAMP_TAG\nvarying float vLampTag;\nuniform float uLampsOn;")
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
   if (vLampTag < -2.5 && vLampTag > -3.5) totalEmissiveRadiance += uLampsOn * vec3(1.0, 0.92, 0.7) * 1.4;
   else if (vLampTag < -3.5 && vLampTag > -4.5) totalEmissiveRadiance += uLampsOn * vec3(1.0, 0.08, 0.06) * 1.1;`);
@@ -405,6 +406,18 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
     this.moon.scale.setScalar(1 + 1.2 * story);
     // Snow dims with the light, so it doesn't sparkle white in the dark.
     (this.snow.material as THREE.MeshBasicMaterial).color.setHex(0xf4f7fa).multiplyScalar(0.35 + 0.65 * dayK);
+  }
+
+  // The sketch city draws on paper (sketch.ts): its sky, haze and backdrop go towards the paper by
+  // `w` (how much of the frame is the sketch), so the pass turns them to slate after dark. While the
+  // sketch's own sky is up, the stars and the moon are left to it (city-sketch/sketch-sky.ts).
+  // (`ownSky`: the sketch's own sky is up, its moon and stars drawn, so this sky's are hidden.)
+  paper(w: number, engine: Engine, backdrop: Backdrop, ownSky: boolean) {
+    if (ownSky) this.stars.visible = this.moon.visible = false;
+    if (w <= 0) return;
+    const P = this.tmp.setHex(SK_PAPER);
+    engine.sky.lerp(P, w); engine.fog.color.lerp(P, w); this.zenith.value.lerp(P, w); this.horizon.value.lerp(P, w);
+    backdrop.mat.color.lerp(this.tmp2.setRGB(1, 1, 1), w);
   }
 
   // After the view distance is set for the frame: fog weather pulls the haze in.

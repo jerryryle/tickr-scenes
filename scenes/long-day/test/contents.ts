@@ -28,6 +28,19 @@ import { CATALOGUE } from "../src/world.ts";
     const tris: Tri[] = [];
     (r.value as THREE.Group).traverse((o: any) => {
       if (!o.geometry) return;
+      // (The sketch city's ink, line segments: each its two ends, in either order, drawn in any order.)
+      if (o.isLineSegments) {
+        const P = o.geometry.getAttribute("position").array;
+        for (let v = 0; v + 1 < P.length / 3; v += 2) {
+          let a = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], b = [P[v * 3 + 3], P[v * 3 + 4], P[v * 3 + 5]];
+          // (Its ends in order by their centimetres; the match within 2 cm takes it either way round.)
+          const ka = a.map((x) => Math.round(x * 100)), kb = b.map((x) => Math.round(x * 100));
+          if (ka[0] > kb[0] || (ka[0] === kb[0] && (ka[1] > kb[1] || (ka[1] === kb[1] && ka[2] > kb[2])))) [a, b] = [b, a];
+          // (Its key ends with "|", as a triangle's ends with its colour: none.)
+          tris.push({ key: `k|${[...a, ...b].map((x) => Math.round(x * 100)).join(",")}|`, p: [...a, ...b] });
+        }
+        return;
+      }
       const m = o.material === mats.ground ? "g" : o.material === mats.solid ? "s" : o.material === mats.lamp ? "l" : "o", P = o.geometry.getAttribute("position").array, Cc = o.geometry.getAttribute("color")?.array;
       const ix = o.geometry.index?.array, n = ix ? ix.length : P.length / 3;
       for (let t = 0; t + 2 < n; t += 3) {
@@ -84,7 +97,8 @@ import { CATALOGUE } from "../src/world.ts";
       const missing = A.filter((t) => { const n = count.get(t.key) ?? 0; if (n > 0) { count.set(t.key, n - 1); return true; } return false; });
       const left = extra.filter((t) => {
         const tail = t.key.slice(t.key.lastIndexOf("|")), mk = t.key[0];
-        const i = missing.findIndex((u) => u.key[0] === mk && u.key.endsWith(tail) && u.p.every((v, k) => Math.abs(v - t.p[k]) < 0.02));
+        const near = (u: Tri) => u.p.every((v, k) => Math.abs(v - t.p[k]) < 0.02) || (mk === "k" && u.p.every((v, k) => Math.abs(v - t.p[(k + 3) % 6]) < 0.02));   // (a segment either way round)
+        const i = missing.findIndex((u) => u.key[0] === mk && u.key.endsWith(tail) && near(u));
         if (i < 0) return true;
         missing.splice(i, 1); return false;
       });

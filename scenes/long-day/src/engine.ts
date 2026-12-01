@@ -5,6 +5,7 @@
 import * as THREE from "three@0.187.0";
 import { applyCutaway, applyDriverSpot } from "./cutaway.ts";
 import { Backdrop, hazeColor } from "./backdrop.ts";
+import { Sketch } from "./sketch.ts";
 
 THREE.ShaderChunk.fog_vertex = "#ifdef USE_FOG\n\tvFogDepth = length( mvPosition.xyz );\n#endif\n";
 
@@ -27,6 +28,7 @@ export class Engine {
   readonly sunDir = Engine.DAY.sunDir.clone();   // set by the atmosphere
   readonly sky = new THREE.Color();
   backdrop: Backdrop | null = null;      // drawn first, behind the world (backdrop.ts)
+  readonly sketch: Sketch;               // the sketch city's drawing, drawn over the frame by its weight (sketch.ts)
   // Shared vertex-coloured materials for Batch meshes, so a chunk costs one draw call each.
   // `solid` can be thinned out by the cutaway (buildings and anything tall); `ground` cannot
   // (terrain, roads, kerbs, markings), which keeps `discard` out of most of the screen.
@@ -48,6 +50,7 @@ export class Engine {
     this.fog = new THREE.Fog(sky, 60, 130);
     this.scene.fog = this.fog;
     applyCutaway(this.mats.solid); applyDriverSpot(this.mats.solid);
+    this.sketch = new Sketch(sys.width, sys.height);
   }
 
   // Fit fog to the world that exists. `clear` is the distance from the camera to the nearest
@@ -88,10 +91,13 @@ export class Engine {
     const r = this.renderer;
     r.info.reset();   // (counted over the frame's passes, backdrop and world: autoReset is off)
     r.autoClear = false;
+    const sketch = this.sketch.weight > 0;
+    if (sketch) r.setRenderTarget(this.sketch.target);
     r.setClearColor(this.sky, 1);
     r.clear();
     if (this.backdrop) { this.backdrop.sync(this.camera); r.render(this.backdrop.scene, this.backdrop.camera); r.clearDepth(); }
     r.render(this.scene, this.camera);
+    if (sketch) this.sketch.finish(r, this.camera);
     ctx.drawImage(this.gl.canvas, 0, 0);
   }
 }

@@ -12,7 +12,7 @@ import type { District } from "./city.ts";
 export type FacilityId = keyof typeof FAC;
 // `story`: one of the storybook city's own trades, drawn by district only in a storybook city, where
 // no other is drawn (facilityAt).
-export interface FacilityDef { label: string; w: Partial<Record<District, number>>; dock?: boolean; story?: true }
+export interface FacilityDef { label: string; w: Partial<Record<District, number>>; dock?: boolean; story?: true; ink?: true }
 
 export const FAC = {
   // Industrial sources and receivers.
@@ -60,6 +60,8 @@ export const FAC = {
   knittingWorks: { label: "Knitting Works", w: {}, dock: true },
   // The Victorian city's steam brewery (one to a Victorian city: CityPlan.worksBlock) is never drawn by district.
   steamBrewery: { label: "Steam Brewery", w: {}, dock: true },
+  // The sketch city's printing works (one to a sketch city: CityPlan.worksBlock) is never drawn by district.
+  printingWorks: { label: "Printing Works", w: {}, dock: true },
   // Shops, restaurants and services.
   retail: { label: "Retail", w: { commercial: 6 } },
   bigBox: { label: "Big-Box Store", w: { commercial: 3 }, dock: true },
@@ -170,39 +172,81 @@ export const FAC = {
   sbSnorkberryPatch: { label: "Snorkberry Patch", w: { park: 1.5 }, story: true },
   sbKiteMeadow: { label: "Kite Meadow", w: { park: 1 }, story: true },
   sbGazebo: { label: "Jubilee Gazebo", w: { park: 1 }, story: true },
+  // The sketch city's trades (docs/long-day-cities.md, "The sketch city's trades"): the town's
+  // drawing and printing trades and its everyday shops. A sketch city has these and its printing
+  // works, and no others.
+  skPencilWorks: { label: "Pencil Works", w: { industrial: 3 }, ink: true },
+  skInkWorks: { label: "Ink Works", w: { industrial: 3 }, ink: true },
+  skPaperMill: { label: "Paper Mill", w: { industrial: 2.5 }, ink: true },
+  skTypeFoundry: { label: "Type Foundry", w: { industrial: 1.5 }, ink: true },
+  skBindery: { label: "Bindery", w: { industrial: 2, commercial: 0.5 }, ink: true },
+  skEaselWorks: { label: "Easel Works", w: { industrial: 1.5, commercial: 0.5 }, ink: true },
+  skRyderDepot: { label: "Ryder Depot", w: { industrial: 2.5 }, ink: true },
+  skStationer: { label: "Stationer", w: { commercial: 2.5 }, ink: true },
+  skArtSupply: { label: "Art Supply", w: { commercial: 2 }, ink: true },
+  skComicShop: { label: "Comic Shop", w: { commercial: 2, downtown: 0.5 }, ink: true },
+  skInkMerchant: { label: "Ink Merchant", w: { commercial: 1.5 }, ink: true },
+  skFramer: { label: "Picture Framer", w: { commercial: 1.5 }, ink: true },
+  skSignPainter: { label: "Sign Painter", w: { commercial: 1.2 }, ink: true },
+  skBookshop: { label: "Bookshop", w: { commercial: 2, downtown: 0.6 }, ink: true },
+  skNewsagent: { label: "Newsagent", w: { commercial: 1.5, residential: 0.4 }, ink: true },
+  skBakery: { label: "Bakery", w: { commercial: 2.5, residential: 0.4 }, ink: true },
+  skCafe: { label: "Café", w: { commercial: 2, downtown: 1 }, ink: true },
+  skDiner: { label: "Diner", w: { commercial: 1.5 }, ink: true },
+  skGrocer: { label: "Grocer", w: { commercial: 2, residential: 0.8 }, ink: true },
+  skBarber: { label: "Barber", w: { commercial: 1.2 }, ink: true },
+  skGazette: { label: "Gazette", w: { downtown: 3 }, ink: true },
+  skStudios: { label: "Studios", w: { downtown: 3 }, ink: true },
+  skGallery: { label: "Gallery", w: { downtown: 2, commercial: 0.4 }, ink: true },
+  skHotel: { label: "Hotel", w: { downtown: 2 }, ink: true },
+  skLibrary: { label: "Library", w: { downtown: 1 }, ink: true },
+  skArtSchool: { label: "Art School", w: { downtown: 1.2, commercial: 0.3 }, ink: true },
+  skHouse: { label: "House", w: { residential: 12 }, ink: true },
+  skFlats: { label: "Flats", w: { residential: 4 }, ink: true },
+  skSchool: { label: "School", w: { residential: 1.2 }, ink: true },
+  skSketchingGreen: { label: "Sketching Green", w: { park: 1.5 }, ink: true },
+  skBandstand: { label: "Bandstand", w: { park: 1 }, ink: true },
+  skDuckPond: { label: "Duck Pond", w: { park: 1 }, ink: true },
 } satisfies Record<string, FacilityDef>;
 
 const FAC_IDS = Object.keys(FAC) as FacilityId[];
 export const isStoryFacility = (id: FacilityId) => (FAC[id] as FacilityDef).story === true;
-// The draw by district: a storybook city's from its own trades, every other city's from the rest.
+export const isInkFacility = (id: FacilityId) => (FAC[id] as FacilityDef).ink === true;
+// Which town a facility belongs to: the storybook city's own trades, the sketch city's, or every
+// other city's.
+export type FacilityTown = "story" | "ink" | "modern";
+const townOf = (id: FacilityId): FacilityTown => (isStoryFacility(id) ? "story" : isInkFacility(id) ? "ink" : "modern");
+export const townOfStyle = (s: { storybook?: boolean; sketch?: boolean }): FacilityTown => (s.storybook ? "story" : s.sketch ? "ink" : "modern");
+// The draw by district: each town's from its own trades.
 type DistrictDraw = Map<District, { ids: FacilityId[]; cum: number[]; total: number }>;
-const drawTable = (story: boolean): DistrictDraw => {
+const drawTable = (town: FacilityTown): DistrictDraw => {
   const out: DistrictDraw = new Map();
   for (const d of ["downtown", "commercial", "residential", "industrial", "park"] as District[]) {
     const ids: FacilityId[] = [], cum: number[] = [];
     let total = 0;
     for (const id of FAC_IDS) {
-      const w = isStoryFacility(id) === story ? (FAC[id] as FacilityDef).w[d] ?? 0 : 0;
+      const w = townOf(id) === town ? (FAC[id] as FacilityDef).w[d] ?? 0 : 0;
       if (w > 0) { total += w; ids.push(id); cum.push(total); }
     }
     out.set(d, { ids, cum, total });
   }
   return out;
 };
-const FAC_BY_DISTRICT = drawTable(false), STORY_BY_DISTRICT = drawTable(true);
+const BY_DISTRICT: Record<FacilityTown, DistrictDraw> = { modern: drawTable("modern"), story: drawTable("story"), ink: drawTable("ink") };
 
 export function facilityAt(plan: CityPlan, bx: number, bz: number): FacilityId {
   const own = plan.fileFacility(bx, bz);
   if (own) return own;
   if (plan.style.storybook && plan.worksBlock >= 0 && plan.blockOf(bx, bz)?.id === plan.worksBlock) return "knittingWorks";
   if (plan.style.victorian && plan.worksBlock >= 0 && plan.blockOf(bx, bz)?.id === plan.worksBlock) return "steamBrewery";
+  if (plan.style.sketch && plan.worksBlock >= 0 && plan.blockOf(bx, bz)?.id === plan.worksBlock) return "printingWorks";
   const park = !!plan.blockOf(bx, bz)?.park, wf = park ? null : waterfrontAt(plan, bx, bz);
   if (wf) return wf;
-  return districtFacility(!!plan.style.storybook, park ? "park" : plan.district(bx, bz), hash2(bx, bz, plan.seed, 0xfac));
+  return districtFacility(townOfStyle(plan.style), park ? "park" : plan.district(bx, bz), hash2(bx, bz, plan.seed, 0xfac));
 }
-// The facility a district draws for uniform random u, from the storybook city's trades or the rest.
-export function districtFacility(story: boolean, district: District, u: number): FacilityId {
-  const t = (story ? STORY_BY_DISTRICT : FAC_BY_DISTRICT).get(district)!, r = u * t.total;
+// The facility a district draws for uniform random u, from its town's trades.
+export function districtFacility(town: FacilityTown, district: District, u: number): FacilityId {
+  const t = BY_DISTRICT[town].get(district)!, r = u * t.total;
   let i = 0;
   while (i < t.cum.length - 1 && t.cum[i] <= r) i++;
   return t.ids[i];
@@ -262,11 +306,23 @@ const STORY_PEOPLE = ["Grubbleworth's", "Mrs. Fizzlewig's", "Old Snoodle's", "Bu
 const STORY_PLACES = ["Wibbly", "Upper Tuft", "Gumdrop Hill", "Puddleby", "Lower Wobble", "Topsy", "Snorkel Green", "Higgledy"];
 const STORY_STREETS = ["Wobble Way", "Tuftington Lane", "Gumdrop Row", "Curlicue Close", "Snorkberry Rise", "Fiddle Street", "Bumble Bend", "Puddle Lane"];
 // (The public places, which go by their place's name and never a proprietor's.)
+// These are the sketch city's names for its trades, its people, places and streets, as the
+// storybook city's are above.
+const INK_NAMES: Partial<Record<FacilityId, string[]>> = {
+  skPencilWorks: ["Cedar & Lead Pencil Co.", "Sharpwell Pencil Works"], skInkWorks: ["Blackwater Ink Works", "Indigo & Lamp Black Co."],
+  skPaperMill: ["Foolscap Paper Mill", "Deckle Edge Mills"], skTypeFoundry: ["Serif & Sons Type Foundry"], skComicShop: ["Panel & Gutter Comics", "The Speech Bubble"],
+  skCafe: ["The Doodle Café", "Crosshatch Coffee"], skDiner: ["The Sketchpad Diner"], skBookshop: ["Dog-Ear Books", "The Margin Bookshop"],
+  skGazette: ["The Inkwell Gazette"], skStudios: ["Linework Studios", "Storyboard House"], skHotel: ["The Vellum Hotel"], skGallery: ["The Charcoal Gallery"],
+};
+const INK_PEOPLE = ["Quill's", "Mrs. Hatcher's", "Old Graves'", "Penrose's", "Dr. Smudge's", "Inkpen's", "Nib & Daughters'", "Scribner's"];
+const INK_PLACES = ["Cedar Row", "Lamp Black", "Foolscap", "Upper Margin", "Easel Hill", "Graphite Green", "Old Press", "Deckle"];
+const INK_STREETS = ["Pencil Lane", "Nib Street", "Quill Row", "Margin Road", "Easel Way", "Serif Street", "Foolscap Lane", "Crosshatch Close"];
+const INK_PUBLIC = new Set<FacilityId>(["skGazette", "skLibrary", "skArtSchool", "skSchool", "skSketchingGreen", "skBandstand", "skDuckPond", "skGallery"]);
 const STORY_PUBLIC = new Set<FacilityId>(["sbDoodads", "sbTippyTower", "sbMuseum", "sbSchool", "sbPlayhouse", "sbTrufflunkGrove", "sbSnorkberryPatch", "sbKiteMeadow", "sbGazebo", "sbUpsideInn"]);
 // These are the Victorian city's trades: every facility a period label in place of its modern one
 // (so no "Data Center" or "Motel" stands in a gaslit street), with a few names of its own for some.
-// (The storybook city's own trades are never in it, so they have none.)
-const VIC_LABEL: Record<Exclude<FacilityId, `sb${string}`>, string> = {
+// (The storybook and sketch cities' own trades are never in it, so they have none.)
+const VIC_LABEL: Record<Exclude<FacilityId, `sb${string}` | `sk${string}` | "printingWorks">, string> = {
   dc: "Goods Depot", ryderWarehouse: "Ryder & Sons Carriers", parcelHub: "Parcels Office", tireDist: "Wheelwright", bottling: "Mineral Water Works",
   brewery: "Ale Stores", coldStorage: "Ice House", lumberYard: "Timber Yard", chemPlant: "Alkali Works", factory: "Manufactory", mill: "Corn Mill",
   paperMill: "Paper Mill", applianceWh: "Ironmongery Stores", furnitureWh: "Cabinet Works", foodServiceWh: "Provision Stores", motoDepot: "Livery Stables",
@@ -311,6 +367,14 @@ export function facilityName(plan: CityPlan, id: FacilityId, bx: number, bz: num
     const label = VIC_LABEL[id as keyof typeof VIC_LABEL] ?? (FAC[id] as FacilityDef).label;
     if (isRyderFacility(id)) return label;
     return h(4) < 0.5 && !VIC_PUBLIC.has(id) ? `${VIC_PEOPLE[Math.floor(h(5) * VIC_PEOPLE.length)]} ${label}` : `${VIC_PLACES[Math.floor(h(6) * VIC_PLACES.length)]} ${label}`;
+  }
+  if (plan.style.sketch) {
+    if (id === "printingWorks") return `${plan.name} Printing Works`;
+    if (isHome(id)) return `${1 + Math.floor(h(3) * 99)} ${INK_STREETS[Math.floor(h(9) * INK_STREETS.length)]}`;
+    const own = INK_NAMES[id], label = (FAC[id] as FacilityDef).label;
+    if (own && h(7) < 0.7) return own[Math.floor(h(8) * own.length)];
+    if (isRyderFacility(id)) return label;
+    return h(4) < 0.5 && !INK_PUBLIC.has(id) ? `${INK_PEOPLE[Math.floor(h(5) * INK_PEOPLE.length)]} ${label}` : `${INK_PLACES[Math.floor(h(6) * INK_PLACES.length)]} ${label}`;
   }
   if (plan.style.storybook) {
     if (id === "knittingWorks") return `${plan.name} Knitting Works`;
@@ -406,12 +470,13 @@ export function siteLayout(plan: CityPlan, bx: number, bz: number): SiteLayout {
   // (Never on the far side of a one-way street, whose kerb the truck can't drive along: the next
   // side round instead, or, anchored there, at the kerb.)
   const blk = plan.blockOf(bx, bz), G = plan.graph, anchored = !!blk && !blk.square && !!blk.anchor;
-  if (blk && (!blk.square || plan.style.storybook || plan.style.victorian) && (!anchored || !G.drivable(blk.anchor!.face))) return { kind: "kerb" };   // (the storybook city's blocks are all lotted: city.ts buildBlockPart)
+  if (blk && (!blk.square || plan.style.storybook || plan.style.victorian || plan.style.sketch) && (!anchored || !G.drivable(blk.anchor!.face))) return { kind: "kerb" };   // (the storybook city's blocks are all lotted: city.ts buildBlockPart)
   const fac = facilityAt(plan, bx, bz);
   // (In the Victorian city every facility but the brewery is at the kerb: it has no modern yards,
   // garages, stands or rental lots. So it is in the storybook city, but for the knitting works.)
   if (plan.style.victorian && fac !== "steamBrewery") return { kind: "kerb" };
   if (plan.style.storybook && fac !== "knittingWorks") return { kind: "kerb" };
+  if (plan.style.sketch && fac !== "printingWorks") return { kind: "kerb" };
   const h = (salt: number) => hash2(bx, bz, plan.seed, salt);
   let side = anchored ? blk!.sides.indexOf(blk!.anchor!.face) : Math.floor(h(0x51de) * 4);
   if (blk && !anchored) for (let k = 0; k < 4 && blk.sides[side] !== undefined && !G.drivable(blk.sides[side]); k++) side = (side + 1) % 4;
@@ -430,7 +495,7 @@ export function siteLayout(plan: CityPlan, bx: number, bz: number): SiteLayout {
   }
   // Stores that take pallets by tractor-trailer have a truck yard as deep as an industrial one.
   // (The knitting works has a shallow van dock with its process laid out beside it: storybook-buildings-town.ts.)
-  const deep = fac !== "knittingWorks" && fac !== "steamBrewery" && (plan.district(bx, bz) === "industrial" || fac === "bigBox" || fac === "grocery");
+  const deep = fac !== "knittingWorks" && fac !== "steamBrewery" && fac !== "printingWorks" && (plan.district(bx, bz) === "industrial" || fac === "bigBox" || fac === "grocery");
   const edge = deep ? 22.5 : 12;
   const a0 = 11.5, a1 = deep ? 48.5 : 29.5;
   // Bay spacing varies by site: tight van docks to wide truck bays.
@@ -467,9 +532,10 @@ const palletDoor = (id: FacilityId) => {
   return PALLET_DOOR.has(id);
 };
 export const wideDoor = (id: FacilityId) => WIDE_DOOR.has(id) || palletDoor(id);
-export const isRyderFacility = (id: FacilityId) => id === "rentalLot" || id === "ryderWarehouse" || id === "ryderService" || id === "ryderOffice" || id === "sbTruckRoost";
-// Where trucks are swapped: a city's Ryder rental lots, which in a storybook city are its truck roosts.
-export const RENTAL_LOTS: FacilityId[] = ["rentalLot", "sbTruckRoost"];
+export const isRyderFacility = (id: FacilityId) => id === "rentalLot" || id === "ryderWarehouse" || id === "ryderService" || id === "ryderOffice" || id === "sbTruckRoost" || id === "skRyderDepot";
+// Where trucks are swapped: a city's Ryder rental lots, which in a storybook city are its truck
+// roosts and in a sketch city its Ryder depots.
+export const RENTAL_LOTS: FacilityId[] = ["rentalLot", "sbTruckRoost", "skRyderDepot"];
 // Homes, which have no name sign and are named by their address.
-export const isHome = (id: FacilityId) => id === "residence" || id === "apartment" || id === "sbPodHouse" || id === "sbTeeterFlats";
+export const isHome = (id: FacilityId) => id === "residence" || id === "apartment" || id === "sbPodHouse" || id === "sbTeeterFlats" || id === "skHouse" || id === "skFlats";
 export const hasSign = (id: FacilityId) => !isHome(id);

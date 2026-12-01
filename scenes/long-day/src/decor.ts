@@ -5,6 +5,8 @@
 // context from DC.
 import type { PlateSet, SignStyle } from "./signs.ts";
 import { Batch } from "./geom.ts";
+import { InkBatch } from "./sketch.ts";
+import { skBin, skHydrant, skMailbox, skManhole, skMeter, skNews, skRack, skShelter, skStreetBench } from "./city-sketch/sketch-street.ts";
 import type { Quad } from "./geom.ts";
 import { PoolBuilder } from "./atmosphere.ts";
 import { facadeBox } from "./facade.ts";
@@ -37,6 +39,7 @@ export const PK = { hydrant: 1, trash: 2, bench: 3, mailbox: 4, news: 5, meter: 
 export function parkedObstacle(x0: number, z0: number, x1: number, z1: number) { PAVEMENT.boxes?.push(x0, z0, x1, z1); }
 export const DC = {
   lamps: null as unknown as Batch,     // neon and flags (the lamp material animates them)
+  ink: new InkBatch(),                 // the sketch city's ink lines (sketch.ts)
   plates: null as PlateSet | null,     // street name and freeway plates (null in probe builds)
   quads: [] as Quad[],                 // sign atlas quads: name signs and billboards
   ads: false,                          // whether `quads` uses billboard ads
@@ -228,9 +231,9 @@ export function streetFurniture(s: Batch, g: Batch, district: District, kerbAcro
   const ac = kerbAcross + inward * 0.7, y0 = CURB_H;   // 0.7 m in from the kerb face
   // Each kind drawn at p along, with what it stands in the walkers' way as (a bus shelter, long and
   // set back, as a row of circles along its roof; a bench, long and shallow, as a row along it).
-  // The Victorian city and the storybook city draw their own piece in each one's place, of about its
-  // footprint (VIC_FURNITURE, STORY_FURNITURE), and record the same obstacles.
-  const period = CS.victorian ? VIC_FURNITURE : CS.storybook ? STORY_FURNITURE : null;
+  // The Victorian, storybook and sketch cities draw their own piece in each one's place, of about its
+  // footprint (VIC_FURNITURE, STORY_FURNITURE, SK_FURNITURE), and record the same obstacles.
+  const period = CS.victorian ? VIC_FURNITURE : CS.storybook ? STORY_FURNITURE : CS.sketch ? SK_FURNITURE : null;
   const piece: Record<number, (p: number) => void> = period ? vicPieces(s, kerbAcross, inward, axis, y0, rec, period) : {
     [PK.hydrant]: (p) => { cyl(p, y0 + 0.35, ac, 0.13, 0.7, 0xc0392b); cyl(p, y0 + 0.74, ac, 0.16, 0.1, 0xc0392b); box(p, y0 + 0.45, ac, 0.42, 0.1, 0.1, 0xd04a3a); rec(p, ac, 0.45, PK.hydrant); },
     [PK.trash]: (p) => { cyl(p, y0 + 0.45, ac, 0.28, 0.9, 0x2e4a3a); cyl(p, y0 + 0.92, ac, 0.3, 0.06, 0x223a2e); rec(p, ac, 0.45, PK.trash); },
@@ -292,7 +295,7 @@ export function streetFurniture(s: Batch, g: Batch, district: District, kerbAcro
     const mh = a0 + 8 + hash2(FURNITURE.street, inward, Math.round(a0 * 10), DC.plan.seed) * Math.max(0, a1 - a0 - 16);
     // (The storybook city's is mint.)
     const [mx, mz] = axis === 0 ? [mh, STREET / 2 + inward * -3] : [STREET / 2 + inward * -3, mh];
-    g.cyl(mx, 0.014, mz, 0.38, 0.01, CS.storybook ? SB.mint : 0x3a3b3e, 10);
+    if (CS.sketch) skManhole(DC.ink, mx, mz); else g.cyl(mx, 0.014, mz, 0.38, 0.01, CS.storybook ? SB.mint : 0x3a3b3e, 10);
   }
   for (const [kind, p] of given ?? []) {
     PAVEMENT.tag = { street: FURNITURE.street, kind, p, inward };
@@ -306,6 +309,12 @@ export function streetFurniture(s: Batch, g: Batch, district: District, kerbAcro
 const VIC_FURNITURE: Record<number, VicPiece> = {
   [PK.hydrant]: vicPump, [PK.trash]: vicDustBin, [PK.bench]: vicBench, [PK.mailbox]: vicPillarBox,
   [PK.news]: vicNewsStand, [PK.meter]: vicHitchPost, [PK.shelter]: vicCabShelter, [PK.rack]: vicTrough,
+};
+// The sketch city's pieces, likewise (sketch-street.ts).
+const skPiece = (f: (s: Batch, k: InkBatch, x: number, z: number, ix: number, iz: number, y0: number) => void): VicPiece => (s, x, z, ix, iz, y0) => f(s, DC.ink, x, z, ix, iz, y0);
+const SK_FURNITURE: Record<number, VicPiece> = {
+  [PK.hydrant]: skPiece(skHydrant), [PK.trash]: skPiece(skBin), [PK.bench]: skPiece(skStreetBench), [PK.mailbox]: skPiece(skMailbox),
+  [PK.news]: skPiece(skNews), [PK.meter]: skPiece(skMeter), [PK.shelter]: skPiece(skShelter), [PK.rack]: skPiece(skRack),
 };
 // The storybook city's pieces, likewise (storybook-street.ts).
 const STORY_FURNITURE: Record<number, VicPiece> = {

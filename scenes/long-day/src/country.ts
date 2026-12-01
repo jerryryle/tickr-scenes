@@ -274,6 +274,8 @@ export function roadMetres(r: WorldRoad) { return roadHead(r).length - ARRIVE_LE
 // Within LAND_SEAM of either end the city's own countryside ring (city.ts) is the land; the road
 // is straight there and well beyond, so the seam is a straight line across it.
 export const LAND_SEAM = (RING - 1) * BLOCK;
+// The sketch city's reach along a road (RoadGeo.sketchAt): metres short of its arrival straight.
+export const SKETCH_FROM = 1100, SKETCH_TO = 60;
 export const STRAIGHT_OUT = LAND_SEAM + 120;   // straight out of town
 export const STRAIGHT_IN = 150;                 // straight before the hand-over (and the arrival straight)
 // Into a freeway city (freeway.ts) the road runs straight on for longer, beside the freeway, and
@@ -322,7 +324,7 @@ export const BORE_HALF = 5.2, BORE_H = 6.6, CUT_N = 7.6, CUT_RUN = 80;
 export const OVER_DECK = 6.6, OVER_HALF = 7, OVER_ABUT = 10.5;
 export const tunnelTop = (p: RoadPiece) => 11 + 3 * p.variant;   // the hill over a tunnel's portals
 
-export const BIOME_OF: Record<StyleId, BiomeId> = { coastal: "coastal", metro: "forest", desert: "desert", brick: "farmland", mainstreet: "prairie", port: "wetlands", storybook: "storybook", victorian: "farmland" };
+export const BIOME_OF: Record<StyleId, BiomeId> = { coastal: "coastal", metro: "forest", desert: "desert", brick: "farmland", mainstreet: "prairie", port: "wetlands", storybook: "storybook", victorian: "farmland", sketch: "prairie" };
 
 // City N's hash key: its catalogue city's (visits.ts), what every default rule about the city hashes.
 export function citySeedOf(seed: number, N: number) { return cityHeadOf(seed, N).key; }
@@ -349,6 +351,7 @@ export interface RoadView {
   coastAt(s: number): number;
   storyAt(s: number): number;
   periodAt(s: number): number;
+  sketchAt(s: number): number;
   biomeAt(s: number, n?: number): BiomeId;
   climateAt(s: number, n?: number): Climate;
   clearAt(s: number, n: number): boolean;
@@ -364,6 +367,7 @@ export class RoadGeo implements RoadView {
   readonly pieces: RoadMapPiece[];
   readonly bioA: BiomeId; readonly bioB: BiomeId;
   climA!: Climate; climB!: Climate;
+  skA = false; skB = false;   // which ends are the sketch city's (sketchAt): set by the drive
   readonly landFrom: number; readonly landTo: number;
   readonly ferry: FerryPlan | null = null;    // the ferry's terminals and water, in map coordinates
   readonly shapes: RoadPiece[];               // tunnels and overpasses (the land they shape)
@@ -486,6 +490,13 @@ export class RoadGeo implements RoadView {
   blendAt(s: number) { return this.land(this.blend, s); }
   storyAt(s: number) { return this.land(this.story, s); }
   periodAt(s: number) { return this.land(this.period, s); }
+  // How far the sketch city has turned the land at s to a drawing: none until SKETCH_FROM short of
+  // where its arrival straight begins, all of it from SKETCH_TO short of it. (A map's set pieces may
+  // lie in its outer reach: they stay as they are, among land on its way to paper.)
+  sketchAt(s: number) {
+    const k = (d: number) => smooth(THREE.MathUtils.clamp((SKETCH_FROM - d) / (SKETCH_FROM - SKETCH_TO), 0, 1));
+    return Math.max(this.skA ? k(s - ARRIVE_LEN) : 0, this.skB ? k(this.length - ARRIVE_LEN - s) : 0);
+  }
   isA(s: number, n = 0) { return hash2(Math.floor(s / 12), Math.floor(n / 12), this.key, 0xb10) >= this.blendAt(s); }
   biomeAt(s: number, n = 0): BiomeId { return this.isA(s, n) ? this.bioA : this.bioB; }
   climateAt(s: number, n = 0): Climate { return this.isA(s, n) ? this.climA : this.climB; }
@@ -613,6 +624,7 @@ export class MirrorView implements RoadView {
   coastAt(s: number) { return this.base.coastAt(2 * this.c - s); }
   storyAt(s: number) { return this.base.storyAt(2 * this.c - s); }
   periodAt(s: number) { return this.base.periodAt(2 * this.c - s); }
+  sketchAt(s: number) { return this.base.sketchAt(2 * this.c - s); }
   biomeAt(s: number, n = 0) { return this.base.biomeAt(2 * this.c - s, -n); }
   climateAt(s: number, n = 0) { return this.base.climateAt(2 * this.c - s, -n); }
   clearAt(s: number, n: number) { return this.base.clearAt(2 * this.c - s, -n); }
@@ -696,6 +708,7 @@ export class CountryRoad {
     this.v = inp.back ? new MirrorView(geo, geo.length / 2) : geo;
     this.fromBiome = inp.back ? geo.bioB : geo.bioA; this.toBiome = inp.back ? geo.bioA : geo.bioB;
     geo.climA = inp.back ? inp.toClimate : inp.fromClimate; geo.climB = inp.back ? inp.fromClimate : inp.toClimate;
+    geo.skA = !!(inp.back ? inp.toStyle : inp.fromStyle).sketch; geo.skB = !!(inp.back ? inp.fromStyle : inp.toStyle).sketch;
     // Placed in the world: its start at `frame`, or its gate end at `endFrame`.
     const L = geo.length;
     if (inp.frame) geo.place(inp.back ? L : 0, inp.frame.x, inp.frame.z, inp.frame.h + (inp.back ? Math.PI : 0));
@@ -961,6 +974,7 @@ export class CountryRoad {
   coastAt(s: number) { return this.v.coastAt(s); }
   storyAt(s: number) { return this.v.storyAt(s); }
   periodAt(s: number) { return this.v.periodAt(s); }
+  sketchAt(s: number) { return this.v.sketchAt(s); }
   biomeAt(s: number, n = 0): BiomeId { return this.v.biomeAt(s, n); }
   climateAt(s: number, n = 0): Climate { return this.v.climateAt(s, n); }
   clearAt(s: number, n: number) { return this.v.clearAt(s, n); }

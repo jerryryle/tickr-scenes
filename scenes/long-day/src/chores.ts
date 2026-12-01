@@ -1382,7 +1382,15 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
       const B: [number, number, number] = [spot[0] - rowN[0], 0, spot[2] - rowN[1]], line: [number, number, number] = [to[0] - 1, 0, to[2]];
       walk("load", spot, B, speed, extra); walk("load", B, line, speed, extra); spot = line;
     }
-    if (!squared) { walk("load", spot, to, speed, extra); return; }
+    // (A door beside the truck, ahead of its back: past its back before cutting across to the ramp,
+    // so the turn up it is not rounded over its side.)
+    if (!squared) {
+      if (L.loader === "ramp" && spot[0] > L.bedRear - 3.0 && Math.abs(spot[2]) < L.hw + 6.5 && to[0] < L.bedRear - 3.0) {
+        const by: [number, number, number] = [L.bedRear - 3.0, 0, Math.sign(spot[2] || 1) * Math.max(Math.abs(spot[2]) - 1.0, L.hw + 1.3)];
+        walk("load", spot, by, speed, extra); spot = by;
+      }
+      walk("load", spot, to, speed, extra); return;
+    }
     let d = JACK_DOOR_OUT;
     const hit = (p: [number, number, number]) => p[0] > L.rear - 0.4 && p[0] < L.front + 0.4 && Math.abs(p[2]) < L.hw + 0.4;
     while (d > 1.6 && hit(doorOff(d))) d -= 0.1;   // (no nearer the truck than the driver's own width from it)
