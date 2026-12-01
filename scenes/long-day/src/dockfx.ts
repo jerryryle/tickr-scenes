@@ -5,7 +5,7 @@
 // the journey state, so a scrub shows the same thing.
 import * as THREE from "three@0.187.0";
 import { ease } from "./truck.ts";
-import { CS, doorWindow, DOOR_H, kerbDoorLeaves, kerbDoorPanel, shade } from "./city.ts";
+import { doorWindow, DOOR_H, kerbDoorLeaves, kerbDoorPanel, shade } from "./city.ts";
 import { applySketchTone } from "./sketch.ts";
 import { STORY_PORTHOLE } from "./city-storybook/storybook-buildings-town.ts";
 import { CURB_H } from "./grid.ts";
@@ -124,7 +124,6 @@ export class FrontDoorFx {
   }
 
   shown = false;   // whether the door was drawn open (swung in) at the last update
-  storybook?: boolean;   // whether its door is the storybook city's, when not the city's (the stage's: tools/stage.ts)
   update(j: Journey, worker: THREE.Object3D | null, forkOpen = 0) {
     const d = j.st.mode === "dwell" ? j.kerbDoor : null;
     let open = 0;
@@ -136,9 +135,10 @@ export class FrontDoorFx {
     const show = !!d && open > 0.01;
     this.shown = show;
     this.hole.visible = show;
-    const two = !!d && kerbDoorLeaves(d) === 2;
+    const style = j.plan?.style, sketch = !!style?.sketch;   // (The style is the stop's city's, which the stage's plan also gives: stage.ts.)
+    const two = !!d && kerbDoorLeaves(d, sketch) === 2;
     this.leaves[0].visible = show; this.leaves[1].visible = show && two;
-    const win = show ? doorWindow(d, this.storybook) : null;
+    const win = show ? doorWindow(d, !!style?.storybook, sketch) : null;
     this.windows[0].root.visible = !!win; this.windows[1].root.visible = !!win && two;
     if (!d || !show) return;
     const tx = -d.nz, tz = d.nx, yaw = Math.atan2(-tz, tx), y0 = d.y ?? CURB_H, W = d.half * 2, H = d.h;   // t: along the wall
@@ -162,8 +162,8 @@ export class FrontDoorFx {
       wn.ring.visible = wn.round.visible = win.round; wn.square.visible = !win.round;
       wn.square.scale.set(win.w, win.h, 1);
     });
-    const f = CS.sketch ? 1 : 0.6 + 0.4 * (w / LW);
-    this.pmat.color.setHex(shade(kerbDoorPanel(d), f));
+    const f = sketch ? 1 : 0.6 + 0.4 * (w / LW);
+    this.pmat.color.setHex(shade(kerbDoorPanel(d, sketch), f));
     if (win) { this.ringMat.color.setHex(shade(win.ring, f)); this.glassMat.color.setHex(shade(win.color, f)); }
   }
 }

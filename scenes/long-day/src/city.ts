@@ -2165,19 +2165,19 @@ function entranceDoor(s: Batch, d: KerbDoor) {
   fspan(s, side, a - 0.12, a + 0.12, ly, ly + 0.15, n - 0.2, n - 0.005, 0x2a2b2e);                         // light (its back off the wall's plane, which a marquee's shares)
 }
 export const DOOR_HALF = 0.55, DOOR_H = 2.25, WIDE_DOOR_HALF = 1.2, WIDE_DOOR_H = 2.7;
-// The window on each leaf of a front door that has them: its middle's height over the sill and its
-// height, and on a one-leaf door its inset from the door's sides, on a two-leaf door its width.
+// These give the window on each leaf of a front door that has them: its middle's height over the sill
+// and its height, and on a one-leaf door its inset from the door's sides, on a two-leaf door its width.
 const DOOR_WIN = { y: 1.575, h: 0.65, inset: 0.15 }, WIDE_DOOR_WIN = { y: 1.8, w: 0.6, h: 0.6 }, DOOR_GLASS = 0x2a3644;
-// How a kerb door looks to FrontDoorFx as the city draws it, each in the city's style unless one is
-// given (the stage's: tools/stage.ts). kerbDoorLeaves gives its leaves: two on a wide door, and on a
-// sketch city's cargo door, which skKerbDoor draws as a wide one. kerbDoorPanel gives its panel's
-// colour, which is paper in the sketch city. doorWindow gives the window on each leaf, or null when it
-// has none: in the middle of the leaf at height y over the sill, w wide and h tall, in `color`, and
-// either round (a porthole w across, its glass in a ring of `ring`: STORY_PORTHOLE) or square.
+// How a kerb door looks to FrontDoorFx as the city draws it, in the style given (the stop's city's,
+// or the stage's). kerbDoorLeaves gives its leaves: two on a wide door, and on a sketch city's cargo
+// door, which skKerbDoor draws as a wide one. kerbDoorPanel gives its panel's colour, which is paper
+// in the sketch city. doorWindow gives the window on each leaf, or null when it has none: in the
+// middle of the leaf at height y over the sill, w wide and h tall, in `color`, and either round (a
+// porthole w across, its glass in a ring of `ring`: STORY_PORTHOLE) or square.
 export interface LeafWindow { y: number; w: number; h: number; color: number; round: boolean; ring: number }
-export function kerbDoorLeaves(d: KerbDoor, sketch = CS.sketch) { return d.wide || (sketch && d.plain) ? 2 : 1; }
-export function kerbDoorPanel(d: KerbDoor, sketch = CS.sketch) { return sketch ? SK_PAPER : d.panel; }
-export function doorWindow(d: KerbDoor, storybook = CS.storybook, sketch = CS.sketch): LeafWindow | null {
+export function kerbDoorLeaves(d: KerbDoor, sketch: boolean) { return d.wide || (sketch && d.plain) ? 2 : 1; }
+export function kerbDoorPanel(d: KerbDoor, sketch: boolean) { return sketch ? SK_PAPER : d.panel; }
+export function doorWindow(d: KerbDoor, storybook: boolean, sketch: boolean): LeafWindow | null {
   const P = STORY_PORTHOLE, two = kerbDoorLeaves(d, sketch) === 2;
   if (storybook && !d.plain) return { y: P.y, w: 2 * P.r, h: 2 * P.r, color: P.glass, round: true, ring: P.ring };
   if (sketch) return two ? { ...SK_WIDE_DOOR_WIN, color: SK_INK, round: false, ring: 0 } : { y: SK_DOOR_WIN.y, w: 2 * (d.half - SK_DOOR_WIN.inset), h: SK_DOOR_WIN.h, color: SK_INK, round: false, ring: 0 };

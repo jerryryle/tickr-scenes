@@ -5,8 +5,8 @@
 import type { Batch } from "../geom.ts";
 import { SK_INK, SK_PAPER, type InkBatch } from "../sketch.ts";
 
-// The window on each leaf of a kerb door: its middle's height over the sill and its height, and on a
-// one-leaf door its inset from the door's sides, on a two-leaf door its width.
+// These give the window on each leaf of a kerb door: its middle's height over the sill and its height,
+// and on a one-leaf door its inset from the door's sides, on a two-leaf door its width.
 export const SK_DOOR_WIN = { y: 1.6, h: 0.6, inset: 0.175 }, SK_WIDE_DOOR_WIN = { y: 1.8, w: 0.6, h: 0.6 };
 // A kerb facility's door at (x, z), its half width H and height DH from y0: a paper door in an inked
 // frame, its window dark (two on a wide door), its step drawn. The panel and its window stay in the

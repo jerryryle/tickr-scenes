@@ -624,8 +624,8 @@ export function storyKerbDoor(s: Batch, x: number, z: number, y0: number, half: 
   s.box(lx, y0 + h - 0.1, z - 0.15, 0.06, 0.06, 0.3, SB.ink);
   s.aux.set(0, 0, SB_GLOW); s.ico(lx, y0 + h - 0.32, z - 0.28, 0.13, SB.lamp, 1.3); s.aux.set(0, 0, -1);
 }
-// A kerb door's porthole: its middle's height over the sill, its ring's outer radius and colour, and its
-// glass's radius and colour. FrontDoorFx draws the same porthole on each leaf as it swings.
+// STORY_PORTHOLE gives a kerb door's porthole: its middle's height over the sill, its ring's outer radius
+// and colour, and its glass's radius and colour. FrontDoorFx draws the same porthole on each leaf as it swings.
 export const STORY_PORTHOLE = { y: 1.6, r: 0.24, ring: SB.mustard, glassR: 0.17, glass: 0x2a3644 };
 // sbDisc lays a disc of radius r flat on a wall facing -z, its face at z (an octagon: front face only). With
 // an inner radius r0 it is a ring, open in the middle.

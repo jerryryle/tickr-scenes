@@ -69,13 +69,13 @@ export default function createScene({ sys }: SceneInputs): Scene {
       crew = new Crew(scene, new THREE.MeshLambertMaterial({ vertexColors: true }));
       // (The front door: swung open as the journey has it (FrontDoorFx), and shut, its panel.)
       if (d) {
-        door = new FrontDoorFx(scene); door.storybook = story;
+        door = new FrontDoorFx(scene);
         // (A storybook stage has its shut door in the batch already, where the open doorway covers it.)
         if (!story) {
           shut = new THREE.Mesh(new THREE.BoxGeometry(2 * d.half, d.h, 0.06), new THREE.MeshLambertMaterial({ color: d.panel }));
           shut.position.set(d.x, CURB_H + d.h / 2, W - 0.02); scene.add(shut);
           // (Its windows sit in the middle of each leaf, as the city draws them: city.ts doorWindow.)
-          const win = doorWindow(d, false);
+          const win = doorWindow(d, false, false);
           if (win) for (const cx of d.wide ? [-d.half / 2, d.half / 2] : [0]) {
             const g = new THREE.Mesh(new THREE.PlaneGeometry(win.w, win.h), new THREE.MeshLambertMaterial({ color: win.color }));
             g.position.set(cx, win.y - d.h / 2, -0.031); g.rotation.y = Math.PI; shut.add(g);
