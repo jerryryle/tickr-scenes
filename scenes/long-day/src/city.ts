@@ -35,7 +35,7 @@ import { PAVE_ASPHALT, PAVE_CONCRETE } from "./paving.ts";
 import { SB_COBBLES, SB_SCALES, storyBench, storyScarf, storyTwinLamp } from "./city-storybook/storybook-street.ts";
 import { FACADE_TILE } from "./facadeart.ts";
 import type { FacadeBand } from "./facade.ts";
-import { buildSignals, buildStopSigns, linkSignals, signalPoles, stopSignPosts, STOP_PLATE } from "./signals.ts";
+import { buildSignals, buildStopSigns, constableSpot, linkSignals, signalPoles, stopSignPosts, STOP_PLATE } from "./signals.ts";
 import { cityName, STYLES } from "./styles.ts";
 import type { CityStyle } from "./styles.ts";
 import { BARE, seasonGreens, seasonGround, SNOW } from "./climate.ts";
@@ -664,8 +664,12 @@ function buildNode(g: Batch, solid: Batch, lamps: Batch, plan: CityPlan, n: CNod
     g.aux.set(0, 0, -1);
   }
   buildSignals(solid, lamps, G, n, ox, oz, plan.seed, plates, !!CS.storybook, !!CS.victorian, CS.sketch ? DC.ink : null);
-  // (A Victorian junction's constable, drawn where its poles would stand, stands in its gas light.)
-  if (CS.victorian && n.control === "signal" && !signalPoles(G, n).length) DC.lampSites.push(n.x - ox, CURB_H + 4.4, n.z - oz);
+  // (A Victorian junction's constable stands in its gas light, and the walkers keep round him.)
+  if (CS.victorian && n.control === "signal" && !signalPoles(G, n).length) {
+    const c = constableSpot(G, n);
+    DC.lampSites.push(c.x - ox, CURB_H + 4.4, c.z - oz);
+    pavementObstacle(c.x - ox, c.z - oz, 0.4);
+  }
   buildStopSigns(solid, G, n, ox, oz, !!CS.storybook, !!CS.victorian, CS.sketch ? DC.ink : null);
   // (Their poles and posts, for the driver's walks and the street life.)
   for (const p of signalPoles(G, n)) pavementObstacle(p.px - ox, p.pz - oz, 0.16);
