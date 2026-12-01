@@ -20,7 +20,9 @@ import type { Coat } from "../../src/cow.ts";
 import { Horse, Tractor } from "../../src/farm.ts";
 import { HORSE_COATS, HORSE_PARTS, horseParts, poseHorse } from "../../src/horse.ts";
 import { fruitStand, orchardTree } from "../../src/fruitstand.ts";
-import { SPECS, Truck, TruckKit } from "../../src/truck.ts";
+import { SPECS, Truck, TruckKit, truckLayout } from "../../src/truck.ts";
+import { CARTER_DRIVER, Character, DRIVER_LOOK, HIP_Y, restPose, seatedPose, STORY_DRIVER } from "../../src/character.ts";
+import { fitStovepipe } from "../../src/crew.ts";
 import type { TruckModel } from "../../src/truck.ts";
 import { FleetBaker } from "../../src/fleet.ts";
 import { num } from "./subject.ts";
@@ -330,6 +332,28 @@ const vmTruck: Subject = {
     };
   },
 };
+// This subject seats the storybook driver in a cartoon truck's cab as the crew seats them (crew.ts
+// seat). Its views look at the driver's head: side from the driver's side, back from behind and
+// above on that side, front from a front quarter, and in from the passenger's seat.
+const vmStoryDriver: Subject = {
+  about: "the storybook driver seated in a truck's cab (crew.ts fitStovepipe bends the hat to stay inside): model=, toon=0..1 (1), fit=0 the hat as drawn; cam=side|back|front|in",
+  make(ctx, p) {
+    const kit = vmKit(), model = vmKind(p.model, VM_TRUCKS, "truck model"), L = truckLayout(model), t = new Truck(kit, model), root = new THREE.Group();
+    t.toon = num(p, "toon", 1);
+    t.update(0, 0); root.add(t.root);
+    const d = new Character(ctx.mats.solid, DRIVER_LOOK, false, CARTER_DRIVER, STORY_DRIVER), fit = p.fit !== "0";
+    d.story = true; d.apply(seatedPose(restPose()));
+    d.root.position.set(L.seat.x, L.seat.y - HIP_Y, L.seat.z); t.root.add(d.root);
+    // (The views are aimed at the driver's head, wherever the truck's pose puts the cab.)
+    root.updateMatrixWorld(true);
+    const h = root.worldToLocal(d.headNode.getWorldPosition(new THREE.Vector3())), x = h.x, y = h.y + 0.6, z = h.z;
+    return {
+      root, focus: new THREE.Vector3(x, y, z), size: 1.6,
+      frame() { kit.paintLiveries(); t.update(0, 0); if (fit) fitStovepipe(d, [t]); },
+      views: { side: vmView(x, y + 0.2, z - 4, x, y, z, 40), back: vmView(x - 3.6, y + 1.6, z - 2.2, x, y, z, 40), front: vmView(x + 3.2, y + 1.2, z - 2.4, x, y, z, 40), in: vmView(x + 0.9, y - 0.3, z + 1.3, x, y - 0.2, z, 75) },
+    };
+  },
+};
 // One model three times side by side along +x at none, half and all of a morph, on a lot.
 const vmTruckRow: Subject = {
   about: "a truck model three times at none, half and all of a morph: model=, morph=carriage|toon; cam=side (all three broadside), quarter (the whole morph close), seat (a carriage's seat from the kerb side)",
@@ -418,5 +442,5 @@ export const SUBJECTS_MODELS: Record<string, Subject> = {
   car: vmCar, carlot: vmCarLot, garage: vmGarage, boat: vmBoat, cargoboats: vmCargoBoats, ferry: vmFerry,
   cow: vmCow, ranchhorse: vmRanchHorse, herd: vmHerd, herdwalk: vmHerdWalk, bakedcows: vmBakedCows,
   horse: vmHorse, horserow: vmHorseRow, tractor: vmTractor, orchardstand: vmOrchardStand,
-  truck: vmTruck, truckrow: vmTruckRow, carriageclip: vmCarriageClip, carriagefleet: vmCarriageFleet,
+  truck: vmTruck, truckrow: vmTruckRow, storydriver: vmStoryDriver, carriageclip: vmCarriageClip, carriagefleet: vmCarriageFleet,
 };
