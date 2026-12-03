@@ -929,11 +929,12 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       elevatedReach.update(journey.plan, rr);
       freewayReach.update(journey.plan, rr);
     }
-    // A freeway city's freeway: hidden on the entry side where the road coming in draws it; its
-    // cars (and those on the next city's, out on the road to it).
+    // A freeway city's freeway: hidden on the entry side where the road coming in, or the road out
+    // by the way in, draws it; its cars (and those on the next city's, out on the road to it).
     {
       const inbound = roadShown && (roadShown === journey.previousExit || roadShown === journey.arrivalRoad) && roadShown.inp.toFreeway;
-      freewayReach.cover(inbound ? (roadShown === journey.arrivalRoad ? ARRIVE_LEN : FW_TIP) : 0);
+      const outbound = roadShown && roadShown === journey.exitRoadAhead && roadShown.inp.fromFreeway;
+      freewayReach.cover(inbound ? (roadShown === journey.arrivalRoad ? ARRIVE_LEN : FW_TIP) : outbound ? FW_TIP : 0);
       const t = journey.st.simTime + journey.frac, cam = engine.camera.position;
       cityCars.update(journey.plan.freewayFrame, journey.clockTime + journey.frac, cam, false);   // (the city's clock: as its visit plays wherever it comes)
       const ahead = roadShown && roadShown === journey.exitRoadAhead && roadShown.inp.toFreeway ? roadShown : null;

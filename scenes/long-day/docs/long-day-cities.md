@@ -314,17 +314,17 @@ time of day follows the board's clock unless the visit's spec pins it.
 
 The world graph is a fixed, connected graph whose nodes are the catalogue's cities and whose edges
 are country roads. `src/world-roads.ts` lists each road with its id, the city and gate at either
-end, its hash key and whether it is one way, and it gives each city's place on the world map. Each
+end and its hash key, and it gives each city's place on the world map. Each
 road's map is its own file, `src_world/roads/road-<id>.ts` ("Road maps"). It changes only
-when cities are added or removed.
+when cities are added or removed. Every road is driven both ways.
 
 The graph keeps these properties, which `test/world.ts` checks.
 
 1. Every road joins two cities of different styles.
 2. Each end of a road uses its own gate of that city, and a gate serves exactly one road. The two
    gates face different ways.
-3. A freeway city's way in, gate `g0` where the freeway runs out of town, takes one road, driven
-   only into that city.
+3. A freeway city's way in, gate `g0` where the freeway runs out of town, is the `b` end of its
+   road, whose map is drafted to arrive beside the freeway.
 4. Every city has at least four roads (five as drafted), to cities of at least three styles.
 5. Any city can reach any other in four drives or fewer.
 

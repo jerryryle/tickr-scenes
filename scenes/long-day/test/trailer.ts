@@ -164,8 +164,9 @@ for (const split of [[3, 3, 2], [4, 4], [2, 2]]) {
 
 // The journey: at each tractor kerb stop the trailer stands straight behind the tractor.
 setDoorProbe(kerbDoors); setPavementProbe(pavementObstacles); setParkedProbe(parkedObstacles);
-// (By default Dry Gulch, its first visit built in a tractor: a kerb stop within two minutes.)
-const seed = Number(proc.argv[2] ?? 1), minutes = Number(proc.argv[3] ?? 6), spec = proc.argv[4] ?? (proc.argv[2] ? "" : "city=desert-dry-gulch,truck=tractor");
+// (By default Dry Gulch, its first visit built in a tractor and arriving along r75: a kerb stop
+// within two minutes.)
+const seed = Number(proc.argv[2] ?? 1), minutes = Number(proc.argv[3] ?? 6), spec = proc.argv[4] ?? (proc.argv[2] ? "" : "city=desert-dry-gulch,truck=tractor,arriveBy=r75");
 const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", spec ? { 0: parseVisitSpec(spec) } : undefined);
 let prev = j.st.mode, kerb = 0;
 while (j.st.simTime < minutes * 60) {

@@ -11,9 +11,10 @@
 // and the way to the right of a truck coming in. d is the distance out of town from the gate end
 // (negative: the gate street, the city, the far side), n the offset to the right of a truck coming
 // in, along the line; beyond the bends, d runs on along the freeway and n is across it. The same
-// pieces are drawn by the road coming in (countryworld.ts: before the next city takes over, and
-// for a while after) and by the city (FreewayReach), from the same frame, so the one can hand over
-// to the other without anything moving. In town the deck is the street's (city.ts), and its bents
+// pieces are drawn by the city (FreewayReach) and by the road at its way in (countryworld.ts), from
+// the same frame, so the one can hand over to the other without anything moving. The road coming
+// in draws them before the next city takes over and for a while after, and the road going out
+// draws them from the gate on, past the hand-over into the next city. In town the deck is the street's (city.ts), and its bents
 // stand on the sidewalks.
 import * as THREE from "three@0.187.0";
 import { hash2 } from "./rng.ts";
@@ -549,7 +550,7 @@ export class FreewayReach {
     for (let d = 0; d < FW_TIP; d += 60) piece(d, Math.min(FW_TIP, d + 60), true);
     for (let d = F.far; d > F.far - FW_TIP_FAR; d -= 60) piece(Math.max(F.far - FW_TIP_FAR, d - 60), d, false);
   }
-  // The road coming in draws the entry side out to `d` itself (0: it doesn't).
+  // The road coming in or going out draws the entry side out to `d` itself (0: it doesn't).
   cover(d: number) { for (const p of this.entry) p.mesh.visible = !(p.d0 >= 0 && p.d1 <= d + 0.01); }
   clear() {
     for (const m of [...this.group.children]) { this.group.remove(m); disposeTree(m); }

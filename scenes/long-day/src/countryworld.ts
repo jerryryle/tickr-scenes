@@ -993,11 +993,13 @@ export class CountryWorld {
       }
     }
     g.dy = 0;
-    // Into a freeway city by its way in: the freeway, and the flyover the road comes up on
-    // (freeway.ts), in 60 m stretches out from the gate end, each drawn with the segment its
-    // middle is beside. (Only ever driven from a to b: the map's coordinates are the drive's.)
-    if (road.inp.toFreeway) {
-      const F = road.freewayFrame!, L = road.gateS;
+    // Into a freeway city by its way in, or out of one by it: the freeway, and the flyover the
+    // road comes up on (freeway.ts), in 60 m stretches out from the gate end, each drawn with the
+    // segment its middle is beside. The city hides its own (main.ts), so the freeway stays drawn
+    // after the hand-over. (A freeway city's way in is the map's b end, at s = gateS either way.)
+    const fwF = road.inp.toFreeway ? road.freewayFrame : road.inp.fromFreeway ? road.fromFreewayFrame : null;
+    if (fwF) {
+      const F = fwF, L = road.gateS;
       for (let d = 0; d < FW_TIP; d += 60) {
         const sc = L - (d + 30);
         if (sc < s0 || sc >= s1) continue;

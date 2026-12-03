@@ -1898,9 +1898,10 @@ export class Journey {
     const toFreeway = way.in === 0 && !!freewayGate(toKey), toFreewayMerge = toFreeway && this.takesFreeway(N1);
     // (The freeways' curves as the cities were laid out: their graphs built first.)
     const P = freewayGate(fromKey) ? this.planOf(N) : null, fromCurve = P ? (void P.graph, P.fwCurve) : null;
+    const fromFreeway = way.out === 0 && !!P;
     const Q = freewayGate(toKey) && !toFreeway ? this.planOf(N1) : null;
     return {
-      map: roadMapOf(way.road), back: way.back, toFreeway, toFreewayMerge, fromCurve, fromKey, toKey,
+      map: roadMapOf(way.road), back: way.back, toFreeway, toFreewayMerge, fromCurve, fromFreeway, fromKey, toKey,
       toGateEnd: Q ? gateEnd(Q.graph.gates[way.in]!) : null, toCurve: Q ? Q.fwCurve : null,
       fromStyle, toStyle, fromClimate: this.climateOf(N), toClimate: this.climateOf(N1),
       fromName: cityName(fromKey, fromStyle), toName: cityName(toKey, toStyle),
