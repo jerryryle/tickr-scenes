@@ -10,6 +10,7 @@ import { Rng } from "./rng.ts";
 import { storyRigs } from "./storyvehicles.ts";
 import { skRigs } from "./city-sketch/sketch-vehicles.ts";
 import { vicRigs } from "./city-victorian/victorian-vehicles.ts";
+import { pcarRigs } from "./city-popup/popup-vehicles.ts";
 import type { StoryRig } from "./storyvehicles.ts";
 import { SB } from "./city-storybook/storybook-buildings-town.ts";
 import { Batch, keepWarm } from "./geom.ts";
@@ -21,7 +22,7 @@ import type { TruckModel } from "./truck.ts";
 import { SIGNAL_CYCLE, signalCycle, signalsInStep, signalState } from "./signals.ts";
 import type { SignalPreempt } from "./signals.ts";
 import { CityPlan, pick } from "./city.ts";
-import { outOfSight } from "./citygraph.ts";
+import { angleDiff, outOfSight } from "./citygraph.ts";
 import type { CityGraph } from "./citygraph.ts";
 import { BLOCK } from "./grid.ts";
 import { LANE_INNER, LANE_KERB, Path, STOP_BACK } from "./route.ts";
@@ -45,6 +46,10 @@ const VIC_TRAFFIC: Record<string, number> = { hansom: 1.0, growler: 1.2, omnibus
 // cars and vans most of it, the works' lorries now and then, and riders on two wheels. (No Ryder
 // trucks: only the player's is drawn for line, truck.ts sketchLines.)
 const SK_TRAFFIC: Record<string, number> = { skSedan: 2.0, skVan: 1.0, skNewsVan: 0.5, skTanker: 0.3, skRolls: 0.3, skMotorbike: 0.8, skScooter: 0.7, skBicycle: 0.9 };
+// The pop-up town's traffic is its own cut-paper vehicles (city-popup/popup-vehicles.ts): paper
+// cars most of it, then boat taxis and tricycles, and the bus, the lorry and the two carts now
+// and then. (No Ryder trucks: only the player's is cut paper.)
+const PCAR_TRAFFIC: Record<string, number> = { pcarSedan: 2.0, pcarBoat: 0.8, pcarTrike: 0.8, pcarBus: 0.4, pcarLorry: 0.4, pcarLantern: 0.5, pcarUmbrella: 0.5 };
 interface VehicleKind {
   id: string; len: number; width: number; vmax: number; weight: number;
   colors: number[] | null;             // body tints; null keeps the painted colours
@@ -53,6 +58,7 @@ interface VehicleKind {
   // A storybook contraption (storyvehicles.ts) has its parts here, each an instanced mesh posed per
   // vehicle (the white of its first part is kept apart and tinted with the vehicle's colour).
   rig?: StoryRig; rigMeshes?: { mesh: THREE.InstancedMesh; part: number; tint: boolean }[];
+  bends?: boolean;                     // its rig is posed from its path's curvature too (the pop-up town's bus)
 }
 interface Car {
   kind: VehicleKind; path: Path; s: number; v: number;
@@ -93,6 +99,7 @@ const TRUCK_ROOM = 0.1;   // m: the least a car's circles leave the truck's, mov
 const TRUCK_LEVEL = 0.01;   // m: the most a step may close on the truck inside TRUCK_ROOM, or come into it, and still be taken, keeping level with it (drive, slidesBy)
 const DROP_DEEP = 0.6;   // m: how deep inside a parked truck's circles a car is dropped (dropInside)
 const SLIDE_LOOK = 6;     // m on along its way a car beside the truck may slide by it to come clear (slidesBy)
+const LONG_LEN = 7, AXLE_AT = 0.3;   // a long vehicle's length (m), and its axles from its middle, of its length (chordAt)
 const HELD_TURN = 0.08;   // rad: the most a car held in the inner lane turns square to the street in a step (drive, heldIn)
 const CAR_STOP_PAUSE = 1.0;     // s a car stands at a stop sign's line before going on
 const GIVE_WAY_GAP = 3.4;   // m between centre lines: closer than this, a car and the truck would touch (the truck's rear cuts its turns)
@@ -155,6 +162,8 @@ export class Traffic {
     for (const rig of vicRigs()) this.kinds.push({ id: rig.id, len: rig.len, width: rig.width, vmax: rig.vmax, weight: 0, colors: rig.colors, mesh: null, cap: rig.cap, rig });
     // (And the sketch city's (SK_TRAFFIC).)
     for (const rig of skRigs()) this.kinds.push({ id: rig.id, len: rig.len, width: rig.width, vmax: rig.vmax, weight: 0, colors: rig.colors, mesh: null, cap: rig.cap, rig });
+    // (And the pop-up town's (PCAR_TRAFFIC).)
+    for (const rig of pcarRigs()) this.kinds.push({ id: rig.id, len: rig.len, width: rig.width, vmax: rig.vmax, weight: 0, colors: rig.colors, mesh: null, cap: rig.cap, rig, bends: rig.bends });
     this.material = material;
     const bb = new Batch(); bb.box(0, 0, 0, 0.28, 0.14, 0.5, 0xffffff);
     const bm = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -340,7 +349,7 @@ export class Traffic {
   // in sight down a long street).
   private count(id: string, near: { x: number; z: number } | null = null) { let n = 0; for (const c of this.cars) if (c.kind.id === id && (!near || Math.hypot(c.x - near.x, c.z - near.z) <= TRAFFIC_DESPAWN)) n++; return n; }
   private pickKind(plan: CityPlan): VehicleKind | null {
-    const w = (k: VehicleKind) => plan.style.storybook ? STORY_TRAFFIC[k.id] ?? 0 : plan.style.victorian ? VIC_TRAFFIC[k.id] ?? 0 : plan.style.sketch ? SK_TRAFFIC[k.id] ?? 0 : k.weight;
+    const w = (k: VehicleKind) => plan.style.storybook ? STORY_TRAFFIC[k.id] ?? 0 : plan.style.victorian ? VIC_TRAFFIC[k.id] ?? 0 : plan.style.sketch ? SK_TRAFFIC[k.id] ?? 0 : plan.style.popup ? PCAR_TRAFFIC[k.id] ?? 0 : k.weight;
     const pool = this.kinds.filter((k) => w(k) > 0 && (k.id !== "icecream" || plan.style.id !== "port"));
     let t = this.rnd() * pool.reduce((a, k) => a + w(k), 0);
     for (const k of pool) { if ((t -= w(k)) < 0) return k; }
@@ -375,9 +384,11 @@ export class Traffic {
       const b = c.s + Math.max(2, c.v * 0.8);
       this.swOk = true; this.swD = c.dodge;
       if (b <= c.path.length) {
+        const D = this.chordAt(c, c.path, b);
         c.path.peek(b, this.gwS);
         if (hold) { const o1 = c.path.peekOffset; if (o1 > c.path.lastOffset) { this.swD -= o1 - c.path.lastOffset; this.gwS.h = c.path.peekLineH; } }
-      } else if (c.next && b - c.path.length <= c.next.length) c.next.peek(b - c.path.length, this.gwS);
+        this.gwS.x += D.x; this.gwS.z += D.z; this.gwS.h += D.h;
+      } else if (c.next && b - c.path.length <= c.next.length) { const D = this.chordAt(c, c.next, b - c.path.length); c.next.peek(b - c.path.length, this.gwS); this.gwS.x += D.x; this.gwS.z += D.z; this.gwS.h += D.h; }
       else this.swOk = false;
     }
     if (!this.swOk) return false;
@@ -1093,11 +1104,12 @@ export class Traffic {
   private truckGap(c: Car, s: number, dodge: number, truck: Obstacle[], hold = false): number {
     const R = c.kind.len + 8;
     if (!truck.some((o) => !o.sweep && Math.abs(o.x - c.x) < R + o.r && Math.abs(o.z - c.z) < R + o.r)) return Infinity;
-    c.path.peek(Math.min(s, c.path.length), this.pose);
     // (A car holding the inner lane, the merge hold in drive, is moved over square to the street, as
     // it is drawn.)
+    const D = this.chordAt(c, c.path, Math.min(s, c.path.length));
+    c.path.peek(Math.min(s, c.path.length), this.pose);
     if (hold && !Number.isNaN(c.path.peekOffset)) this.pose.h = c.path.peekLineH;
-    const h = this.pose.h, x = this.pose.x + Math.sin(h) * dodge, z = this.pose.z + Math.cos(h) * dodge, fx = Math.cos(h), fz = -Math.sin(h);
+    const h = this.pose.h + D.h, x = this.pose.x + D.x + Math.sin(h) * dodge, z = this.pose.z + D.z + Math.cos(h) * dodge, fx = Math.cos(h), fz = -Math.sin(h);
     const { n, r, e, d } = circleRow(c.kind.len, c.kind.width), L = c.kind.len;
     let m = Infinity;
     for (const o of truck) {
@@ -1120,6 +1132,26 @@ export class Traffic {
     }
     return false;
   }
+  // How far a long vehicle's body (longer than LONG_LEN: a bus, a truck, a cable car) at s on path P
+  // lies from where P has its middle, in chordD (x, z, and heading): it is drawn and judged on the
+  // chord between its axles, each AXLE_AT of its length from its middle and both on its path, so
+  // round a turn its body cuts inside the way, as a real one's back wheels do. Drawn on its path at
+  // its middle and turned about it, its back swung out into the lane beside. It is added to the pose
+  // the car is drawn at (square to the street or along its path), so a car leaving that hold moves on
+  // smoothly. (Within AXLE_AT of either end of the path, the chord is shortened evenly about s: the
+  // paths join on straights, where it then lies on its path as before.) Peeked, it leaves P's
+  // peekOffset and peekLineH at s.
+  private chordD = { x: 0, z: 0, h: 0 };
+  private chordAt(c: Car, P: Path, s: number) {
+    const D = this.chordD, a = c.kind.len > LONG_LEN ? Math.min(c.kind.len * AXLE_AT, s, P.length - s) : 0;
+    D.x = D.z = D.h = 0;
+    if (a > 0.01) {
+      const A = P.peek(s - a, this.axA), B = P.peek(s + a, this.axB), M = P.peek(s, this.axM), h = Math.atan2(A.z - B.z, B.x - A.x);
+      D.x = (A.x + B.x) / 2 - M.x; D.z = (A.z + B.z) / 2 - M.z; D.h = Math.atan2(Math.sin(h - M.h), Math.cos(h - M.h));
+    }
+    return D;
+  }
+  private axA: Pose = { x: 0, z: 0, h: 0, k: 0 }; private axB: Pose = { x: 0, z: 0, h: 0, k: 0 }; private axM: Pose = { x: 0, z: 0, h: 0, k: 0 };
   // How far car c is moved over at s on along its way: as now, or, holding the inner lane against
   // its path easing it back to the kerb lane (`hold`: the merge hold in drive), as much further as
   // the path eases it by then, so it stays in the inner lane.
@@ -1298,12 +1330,12 @@ export class Traffic {
     const holdTurn = turningNow && !!c.passStill && !c.cable && p.nodes.some((n) => n.move === "L" && c.s >= n.sLine && c.s <= n.sOut);
     // (sqIn says the car is in the inner lane and was drawn square to the street last step. It is kept
     // so as its path comes over into the inner lane, as intoInner below moves it, and is judged so
-    // against the truck.)
-    const sqIn = !c.cable && !Number.isNaN(p.lastOffset) && c.dodge < -0.1 && c.dodge + p.lastOffset <= LANE_INNER + 0.05 && Math.abs(Math.atan2(Math.sin(c.h - p.lastLineH), Math.cos(c.h - p.lastLineH))) < 0.01;
+    // against the truck. A long vehicle square to the street is turned by its chord too: chordAt.)
+    const sqIn = !c.cable && !Number.isNaN(p.lastOffset) && c.dodge < -0.1 && c.dodge + p.lastOffset <= LANE_INNER + 0.05 && Math.abs(angleDiff(c.h - p.lastLineH - this.chordAt(c, p, c.s).h)) < 0.01;
     const sameDirT = Math.cos(truckHeading - c.h) > 0.7;
     // (Caught inside where the truck will reverse already: none of that sweep holds it, ahead or
     // not; it drives on out, and the truck waits for it.)
-    let inSweep = false;
+    let inSweep = false, acrossBoth = false;
     // (Any of its body, as the truck reversing sees it: street life's reverseBlocked.)
     const hx = fx * half, hz = fz * half;
     for (const o of this.sweep) if (segDist(o.x, o.z, c.x - hx, c.z - hz, c.x + hx, c.z + hz) < o.r + c.kind.width / 2 + 0.2) { inSweep = true; break; }
@@ -1376,6 +1408,34 @@ export class Traffic {
         if (g < gap) { gap = g; gapOwner = o.owner ?? -1; gapPed = ped; gapV = ped || o.still ? 0 : isTruck ? Math.abs(this.truckPath?.v ?? 0) : (this.byId.get(o.owner ?? -1)?.v ?? 0); }
         if (isTruck) truckAhead = Math.min(truckAhead, g);
       }
+      // Something parked in this lane ahead (the truck at a stop, its ramp out behind it) that the
+      // car can pass in the inner lane is seen well before the car reaches it. It is measured from the
+      // lane the car's path is in by then, round a bend or eased back to the kerb lane after a turn.
+      // The inner lane at that point must be clear of everything parked, not only of it. Something
+      // parked across both lanes is queued behind instead. (Judged by each circle alone, a truck
+      // angled across both lanes, or the truck and its spare at a swap, was taken for one to pass,
+      // and a bus moved out into the inner lane and stood against it there. Nor does a part in the lane
+      // with the inner lane clear beside it count while another part on along it fills both,
+      // acrossBoth: counted, a sedan moved out to pass the truck, its ramp out across the inner lane,
+      // and stood behind the ramp.)
+      // (What is parked in the car's own lane on along its way, ownLane, never blocks the lane beside:
+      // where that lane is clear is judged here. By where it lies square to the car's heading, a part
+      // of the truck on round a bend lay off to the side, and a van behind it, taking it for one in
+      // the lane beside, waited to move over until the truck left.)
+      let ownLane = false;
+      if (o.still && !ped && along > half && along < 45 + o.r) {
+        const P = c.s + along <= p.length ? p : c.next, sa = P === p ? c.s + along : c.s + along - p.length;
+        if (P && sa <= P.length) {
+          const q = P.peek(sa, this.gw1), off = P.peekOffset, di = Number.isNaN(off) ? -3 : LANE_INNER - off;
+          const reachL = rLat + c.kind.width * 0.5;
+          const ix = q.x + Math.sin(q.h) * di, iz = q.z + Math.cos(q.h) * di;
+          if (Math.hypot(o.x - q.x, o.z - q.z) < reachL) {
+            ownLane = true;
+            if (truck.every((t) => !t.still || Math.hypot(t.x - ix, t.z - iz) >= Math.min(t.r, 1.3) + 0.15 + c.kind.width * 0.5)) stillAhead = Math.min(stillAhead, along - half - o.r);
+            else acrossBoth = true;
+          }
+        }
+      }
       // (Or coming up behind in it, faster: in the mirror, 3 s off at most. Or a vehicle ahead in
       // it, slower, that this one would close on within 3 s: moved over into it, it would come up
       // onto its back. Or coming the other way in it, as in the oncoming lane: 3 s off at their speed and
@@ -1388,25 +1448,9 @@ export class Traffic {
       // one for this one. One level with this one's tail still counts, as this one would swing into it.
       // Nor does one wholly behind that stands held at its junction's line count: it waits there, its
       // way out of the junction perhaps blocked by this one.)
-      if (along < half + 8 + (oncoming ? (ov + c.v) * 3 : ped ? 0 : Math.max(0, c.v - ov) * 3) && along > -(half + 8 + (oncoming ? 0 : Math.max(0, ov - c.v) * 3)) && Math.abs(side - otherLane) < 1.5 + o.r * 0.5 && !(oc && along < -(half + o.r) && (this.stuckBehind(oc, c.id) || (!!oc.held && oc.v < 0.5)))) otherLaneBlocked = true;
+      if (along < half + 8 + (oncoming ? (ov + c.v) * 3 : ped ? 0 : Math.max(0, c.v - ov) * 3) && along > -(half + 8 + (oncoming ? 0 : Math.max(0, ov - c.v) * 3)) && Math.abs(side - otherLane) < 1.5 + o.r * 0.5 && !ownLane && !(oc && along < -(half + o.r) && (this.stuckBehind(oc, c.id) || (!!oc.held && oc.v < 0.5)))) otherLaneBlocked = true;
       // (The truck behind: the gap from its front to this car's back.)
       if (isTruck && along < -half && along > -45 && Math.abs(side) < 2) truckBehind = Math.min(truckBehind, -along - half - o.r);
-      // Something parked in this lane ahead (the truck at a stop, its ramp out behind it) that the
-      // car can pass in the inner lane is seen well before the car reaches it. It is measured from the
-      // lane the car's path is in by then, round a bend or eased back to the kerb lane after a turn.
-      // The inner lane at that point must be clear of everything parked, not only of it. Something
-      // parked across both lanes is queued behind instead. (Judged by each circle alone, a truck
-      // angled across both lanes, or the truck and its spare at a swap, was taken for one to pass,
-      // and a bus moved out into the inner lane and stood against it there.)
-      if (o.still && !ped && along > half && along < 45 + o.r) {
-        const P = c.s + along <= p.length ? p : c.next, sa = P === p ? c.s + along : c.s + along - p.length;
-        if (P && sa <= P.length) {
-          const q = P.peek(sa, this.gw1), off = P.peekOffset, di = Number.isNaN(off) ? -3 : LANE_INNER - off;
-          const reachL = rLat + c.kind.width * 0.5;
-          const ix = q.x + Math.sin(q.h) * di, iz = q.z + Math.cos(q.h) * di;
-          if (Math.hypot(o.x - q.x, o.z - q.z) < reachL && truck.every((t) => !t.still || Math.hypot(t.x - ix, t.z - iz) >= Math.min(t.r, 1.3) + 0.15 + c.kind.width * 0.5)) stillAhead = Math.min(stillAhead, along - half - o.r);
-        }
-      }
     };
     for (const o of truck) scan(o, true);
     const obs = this.obstacles;
@@ -1414,6 +1458,7 @@ export class Traffic {
     // Pedestrians: someone standing at the edge of the lane (waiting to cross) holds a car up
     // for a few seconds at most, then it edges past; they never wait on each other for good.
     if (c.pedT < 5) for (const o of peds) scan(o, false, true);
+    if (acrossBoth) stillAhead = Infinity;
     // The truck behind, heading our way: move over if we can.
     const sameDir = Math.cos(truckHeading - c.h) > 0.7;
     // (Through a junction straight on, the path has no lane offset either, but the car keeps to its
@@ -1593,12 +1638,13 @@ export class Traffic {
     // there. One already in the inner lane, drawn square, as the easing begins stays square, as sqIn
     // marks it. Drawn along its path, its tail swung into the truck parked beside it.)
     const square = !Number.isNaN(c.path.lastOffset) && c.path === p && sq;
-    let h = square ? c.path.lastLineH : this.pose.h;
+    const D = this.chordAt(c, c.path, c.s);
+    let h = (square ? c.path.lastLineH : this.pose.h) + D.h;
     // (One caught by the hold part way through a steep easing turns square over a few steps, at most
     // HELD_TURN a step. Squared at once, it swung 18 degrees in a step. Drawn along its path until the
     // easing flattened, it slid along at that angle for a second or two.)
     if (heldIn && square) { const d = Math.atan2(Math.sin(h - c.h), Math.cos(h - c.h)); if (Math.abs(d) > HELD_TURN) h = c.h + Math.sign(d) * HELD_TURN; }
-    c.x = this.pose.x + Math.sin(h) * c.dodge; c.z = this.pose.z + Math.cos(h) * c.dodge;   // negative dodge: to the left
+    c.x = this.pose.x + D.x + Math.sin(h) * c.dodge; c.z = this.pose.z + D.z + Math.cos(h) * c.dodge;   // negative dodge: to the left
     c.h = h;
     // (Turned round, its two ends alike: drawn so from this step on, not swung round between them.)
     if (turned) { c.px = c.x; c.pz = c.z; c.ph = c.h; }
@@ -1668,7 +1714,8 @@ export class Traffic {
   }
   private rigPose: THREE.Matrix4[] = Array.from({ length: 24 }, () => new THREE.Matrix4());   // (a rig's most parts: a horse-drawn one's, victorian-vehicles.ts)
   private rigM = new THREE.Matrix4();
-  private drawRig(k: VehicleKind, base: THREE.Matrix4, s: { odo: number; v: number; t: number; seed: number }, color: number) {
+  private bendPose: Pose = { x: 0, z: 0, h: 0, k: 0 };
+  private drawRig(k: VehicleKind, base: THREE.Matrix4, s: { odo: number; v: number; t: number; seed: number; k?: number }, color: number) {
     k.rig!.pose(s, this.rigPose);
     for (const r of this.rigMeshesOf(k)) {
       if (r.mesh.count >= r.mesh.instanceMatrix.count) continue;
@@ -1702,7 +1749,8 @@ export class Traffic {
       }
       if (c.kind.rig) {
         const odo = (c.podo ?? 0) + ((c.odo ?? 0) - (c.podo ?? 0)) * alpha;
-        this.drawRig(c.kind, this.m4.compose(this.v3.set(x, 0, z), this.q, this.one), { odo, v: c.v, t: this.time, seed: c.id * 0.37 }, c.color);
+        const k = c.kind.bends ? c.path.peek(c.s, this.bendPose).k : 0;   // (a bus's bend: popup-vehicles.ts)
+        this.drawRig(c.kind, this.m4.compose(this.v3.set(x, 0, z), this.q, this.one), { odo, v: c.v, t: this.time, seed: c.id * 0.37, k }, c.color);
         continue;
       }
       const mesh = c.kind.mesh!;

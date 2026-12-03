@@ -19,6 +19,7 @@ import { SB } from "./city-storybook/storybook-buildings-town.ts";
 import { vicConstable, vicSignal } from "./city-victorian/victorian-street.ts";
 import { storySignal } from "./city-storybook/storybook-street.ts";
 import { skSignal, skStopSign } from "./city-sketch/sketch-street.ts";
+import { kgSignal, kgStopSign, KG_TABS, kgTabSignal, kgTabStopSign, PP_GLOW_TAG, PP_SIG_TAG } from "./city-popup/popup-street.ts";
 import type { InkBatch } from "./sketch.ts";
 import { PLATE_STORY } from "./signs.ts";
 import { NIGHT_GLOW } from "./atmosphere.ts";
@@ -165,6 +166,60 @@ export function setSignalTime(time: number) { signalUniforms.uSignalTime.value =
 // divide 26, which divides it).
 export const NEON_STEADY = 1, NEON_BLINK = 2, NEON_CHASE = 3, FLAG_WAVE = 4;
 
+// What a signal lamp shows, worked out on the GPU: sigState(off, node, code, wxz) gives its state
+// (0 red, 1 yellow, 2 green) and whether its phase holds the junction, for a lamp of the signal at
+// world (x, z) wxz with offset `off`, its node's tag (-(id + 1)) and phase code (phase + 4 (phases -
+// 2)), a preemption request (uPre) overriding the cycle. The lamps' material and the pop-up town's
+// cards (applyCardSignals) share it.
+const SIG_STATE_GLSL = `
+uniform float uSignalTime;
+uniform vec4 uPre[3];
+vec2 sigState(float off, float node, float code, vec2 wxz) {
+  float phases = floor(code / 4.0) + 2.0, phase = code - (phases - 2.0) * 4.0;
+  float t = mod(uSignalTime + off, phases * ${SIG_SLOT.toFixed(1)});
+  float slot = floor(t / ${SIG_SLOT.toFixed(1)}), w = t - slot * ${SIG_SLOT.toFixed(1)};
+  float state = abs(slot - phase) > 0.5 ? 0.0 : (w < ${SIG_GREEN.toFixed(1)} ? 2.0 : (w < ${(SIG_GREEN + SIG_YELLOW).toFixed(1)} ? 1.0 : 0.0));
+  float holds = abs(slot - phase) < 0.5 ? 1.0 : 0.0;
+  for (int i = 0; i < 3; i++) {
+    float tag = floor(uPre[i].z / 16.0), pcode = uPre[i].z - tag * 16.0;
+    // (Its own node's request: by id, and near, as the next city's nodes number from 0 again.)
+    if (pcode < 0.5 || abs(tag + node) > 0.5 || distance(wxz, uPre[i].xy) > 60.0) continue;
+    float pz = floor((pcode - 1.0) / 4.0), pc = pcode - 1.0 - pz * 4.0;
+    float fz = floor((uPre[i].w - 1.0) / 4.0) - 1.0, fc = uPre[i].w - 1.0 - (fz + 1.0) * 4.0;
+    state = abs(phase - pz) < 0.5 ? pc : (fz < -0.5 || abs(phase - fz) < 0.5 ? fc : 0.0);
+    // (The requested phase has the junction once the phase it was taken from shows red.)
+    holds = abs(phase - pz) < 0.5 ? step(fc, 0.5) : (fz < -0.5 || abs(phase - fz) < 0.5 ? step(0.5, fc) : 0.0);
+  }
+  return vec2(state, holds);
+}`;
+// In the pop-up town the signals stand on tabs, so their lamps are cards (popup-street.ts
+// kgTabSignal), told apart by their print tag: aux.z at or below PP_SIG_TAG is a signal lamp, aux.x
+// its lampTag, aux.y its node's tag and PP_SIG_TAG - aux.z its phase code. A lamp lit by its state
+// glows; one that is not is dimmed. A tag of PP_GLOW_TAG is a street lamp's head, which glows after
+// dark (uPpGlow, popup-cards.ts). This chains onto the card material's own compile.
+export function applyCardSignals(m: THREE.Material) {
+  const prev = m.onBeforeCompile.bind(m), prevKey = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = (sh, r) => {
+    prev(sh, r);
+    Object.assign(sh.uniforms, signalUniforms, preemptUniforms);
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>
+${SIG_STATE_GLSL}
+varying float vPpSig; varying float vPpHead;`)
+      .replace("#include <project_vertex>", `vPpSig = -1.0; vPpHead = abs(aAux.z - ${PP_GLOW_TAG.toFixed(1)}) < 0.5 ? 1.0 : 0.0;
+if (aAux.z < ${(PP_SIG_TAG + 0.5).toFixed(1)}) {
+  float lamp = floor(aAux.x / 64.0);
+  vec2 sst = sigState(aAux.x - lamp * 64.0, aAux.y, ${PP_SIG_TAG.toFixed(1)} - aAux.z, (modelMatrix * vec4(position, 1.0)).xz);
+  vPpSig = abs(sst.x - lamp) < 0.5 ? 1.0 : 0.0;
+}
+#include <project_vertex>`);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vPpSig; varying float vPpHead;")
+      .replace("#include <color_fragment>", "#include <color_fragment>\nif (vPpSig > -0.5) diffuseColor.rgb *= mix(0.22, 1.0, vPpSig);")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (max(vPpSig, 0.0) * 0.8 + vPpHead * uPpGlow);");
+  };
+  m.customProgramCacheKey = () => prevKey() + "|pp-sig";
+  m.needsUpdate = true;
+}
+
 export function makeLampMaterial(): THREE.MeshBasicMaterial {
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true });
   mat.onBeforeCompile = (shader) => {
@@ -172,9 +227,8 @@ export function makeLampMaterial(): THREE.MeshBasicMaterial {
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>
 attribute vec3 aAux;
-uniform float uSignalTime;
 uniform float uNight;
-uniform vec4 uPre[${3}];
+${SIG_STATE_GLSL}
 varying float vLit;
 varying float vShade;
 float lampHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }`)
@@ -183,22 +237,8 @@ float lampHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }`)
   if (aAux.y < 0.5) {
     float lamp = floor(aAux.x / 64.0), off = aAux.x - lamp * 64.0, pose = lamp > ${(LAMP_POSE - 0.5).toFixed(1)} ? 1.0 : 0.0, glow = lamp > ${(LAMP_POSE_GLOW - 0.5).toFixed(1)} ? 1.0 : 0.0, hide = lamp > 2.5 ? 1.0 : 0.0;
     lamp -= hide * 3.0;
-    float phases = floor(aAux.z / 4.0) + 2.0, phase = aAux.z - (phases - 2.0) * 4.0;
-    float t = mod(uSignalTime + off, phases * ${SIG_SLOT.toFixed(1)});
-    float slot = floor(t / ${SIG_SLOT.toFixed(1)}), w = t - slot * ${SIG_SLOT.toFixed(1)};
-    float state = abs(slot - phase) > 0.5 ? 0.0 : (w < ${SIG_GREEN.toFixed(1)} ? 2.0 : (w < ${(SIG_GREEN + SIG_YELLOW).toFixed(1)} ? 1.0 : 0.0));
-    float holds = abs(slot - phase) < 0.5 ? 1.0 : 0.0;
-    vec2 wxz = (modelMatrix * vec4(position, 1.0)).xz;
-    for (int i = 0; i < 3; i++) {
-      float tag = floor(uPre[i].z / 16.0), code = uPre[i].z - tag * 16.0;
-      // (Its own node's request: by id, and near, as the next city's nodes number from 0 again.)
-      if (code < 0.5 || abs(tag + aAux.y) > 0.5 || distance(wxz, uPre[i].xy) > 60.0) continue;
-      float pz = floor((code - 1.0) / 4.0), pc = code - 1.0 - pz * 4.0;
-      float fz = floor((uPre[i].w - 1.0) / 4.0) - 1.0, fc = uPre[i].w - 1.0 - (fz + 1.0) * 4.0;
-      state = abs(phase - pz) < 0.5 ? pc : (fz < -0.5 || abs(phase - fz) < 0.5 ? fc : 0.0);
-      // (The requested phase has the junction once the phase it was taken from shows red.)
-      holds = abs(phase - pz) < 0.5 ? step(fc, 0.5) : (fz < -0.5 || abs(phase - fz) < 0.5 ? step(0.5, fc) : 0.0);
-    }
+    vec2 sst = sigState(off, aAux.y, aAux.z, (modelMatrix * vec4(position, 1.0)).xz);
+    float state = sst.x, holds = sst.y;
     vLit = pose > 0.5 ? holds : (abs(state - lamp) < 0.5 ? 1.0 : 0.0);
     if (hide > 0.5 && vLit < 0.5) transformed = vec3(0.0);
     if (pose > 0.5) vShade = glow > 0.5 ? mix(0.6, 1.8, uNight) : (0.55 + 0.45 * max(dot(normal, vec3(0.32, 0.84, 0.43)), 0.0)) * mix(1.0, ${POSE_NIGHT.toFixed(2)}, uNight);
@@ -237,7 +277,7 @@ const candyPole = (b: Batch, x: number, z: number, y0: number, y1: number, r: nu
 const STOP_GLYPHS = [["###", "#..", "###", "..#", "###"], ["###", ".#.", ".#.", ".#.", ".#."], ["###", "#.#", "#.#", "#.#", "###"], ["###", "#.#", "###", "#..", "#.."]];
 // (Where its posts stand, world (x, z), one per approach: stopSignPosts.) The Victorian city
 // (`vic`) has no signs: its all-way stops are unmarked junctions, where traffic gives way in turn.
-export function buildStopSigns(solid: Batch, G: CityGraph, n: CNode, ox: number, oz: number, story = false, vic = false, ink: InkBatch | null = null) {
+export function buildStopSigns(solid: Batch, G: CityGraph, n: CNode, ox: number, oz: number, story = false, vic = false, ink: InkBatch | null = null, pop = false) {
   if (n.control !== "stop" || vic) return;
   const y0 = 2.15, post = 0.04, posts = stopSignPosts(G, n);
   n.arms.forEach((arm, i) => {
@@ -248,6 +288,11 @@ export function buildStopSigns(solid: Batch, G: CityGraph, n: CNode, ox: number,
     const ux = Math.cos(arm.h), uz = -Math.sin(arm.h), rx = -uz, rz = ux;
     const px = at[0] - ox, pz = at[1] - oz;
     if (ink) { skStopSign(solid, ink, px, pz, ux, uz, rx, rz); return; }   // (the sketch city's, drawn for line: sketch-street.ts)
+    if (pop) {   // (the pop-up town's, of paper on a stick, on a tab in the city: city-popup/popup-street.ts)
+      const T = KG_TABS.tab;
+      if (T) { const [c, slot] = T(px, pz); kgTabStopSign(c, slot, px, pz, ux, uz, CURB_H); } else kgStopSign(solid, px, pz, ux, uz);
+      return;
+    }
     if (story) { candyPole(solid, px, pz, 0, y0 + 0.45, post + 0.02, 0.6, SB.red, SB.cream); solid.ico(px, y0 + 0.5, pz, 0.08, SB.mustard); }
     else solid.cyl(px, (y0 + 0.2) / 2, pz, post, y0 + 0.2, POLE, 6);
     // A polygon of `sides` and circumradius R, d in front of the post's axis, facing (fx, fz). With
@@ -479,13 +524,15 @@ export function signalPoles(G: CityGraph, n: CNode, misses: { none: number; path
     // (And its heads, over this street's lanes carried on, over this junction's roadway: not over
     // the corner, nor out over the next junction's.)
     const own = A.map((a) => a.street);
-    const overRoad = (x: number, z: number) => !signalPoleOk(G, own, x, z, 0);
-    const headsOver = (p: [number, number]) => [1.5, 4.5].every((l) => overRoad(p[0] - rx * (toCentre(p) - l), p[1] - rz * (toCentre(p) - l)));
+    // (Where nowhere else will do, a head may hang up to `past` beyond the kerb: on a street that
+    // bends across the junction, its kerb lane carried on runs out over the far corner.)
+    const overRoad = (x: number, z: number, past: number) => !signalPoleOk(G, own, x, z, past);
+    const headsOver = (p: [number, number], past: number) => [1.5, 4.5].every((l) => overRoad(p[0] - rx * (toCentre(p) - l), p[1] - rz * (toCentre(p) - l), past));
     // (A mast arm longer than ARM_MAX only where nowhere nearer will do.)
     // (Nor its arm out over a block, through whatever is built there.)
     const armClear = (p: [number, number]) => { for (let d = 0, L = toCentre(p) + 0.4; d <= L; d += 0.5) if (inBlock(p[0] - rx * d, p[1] - rz * d)) return false; return true; };
-    const fits = (p: [number, number]) => toCentre(p) >= st.half - st.kerb && ok(p[0], p[1]) && headsOver(p) && armClear(p);
-    const c = cands.find((p) => toCentre(p) <= ARM_MAX && fits(p)) ?? cands.find(fits);
+    const fits = (p: [number, number], past = 0) => toCentre(p) >= st.half - st.kerb && ok(p[0], p[1]) && headsOver(p, past) && armClear(p);
+    const c = cands.find((p) => toCentre(p) <= ARM_MAX && fits(p)) ?? cands.find((p) => fits(p)) ?? cands.find((p) => fits(p, 1));
     if (!c) { if (misses) misses.none++; return; }
     out.push({ i, px: c[0], pz: c[1], h, toCentre: toCentre(c) });
   });
@@ -546,7 +593,7 @@ export function signalPoleOk(G: CityGraph, near: Iterable<number>, x: number, z:
 // The storybook city's (`story`) stand where a pole would too, with no mast arm: a candy pole
 // leaning out over the kerb with a lollipop of three gumball lamps, the cross street's name
 // hand-lettered on a butter board under it (storybook-street.ts storySignal).
-export function buildSignals(solid: Batch, lamps: Batch, G: CityGraph, n: CNode, ox: number, oz: number, seed: number, plates: PlateSet | null = null, story = false, vic = false, ink: InkBatch | null = null) {
+export function buildSignals(solid: Batch, lamps: Batch, G: CityGraph, n: CNode, ox: number, oz: number, seed: number, plates: PlateSet | null = null, story = false, vic = false, ink: InkBatch | null = null, pop = false) {
   if (n.control !== "signal") return;
   const offset = signalOffset(n, seed), armY = 6.2, poles = signalPoles(G, n), phases = Math.max(2, n.phases);
   if (vic && !poles.length) {
@@ -568,6 +615,13 @@ export function buildSignals(solid: Batch, lamps: Batch, G: CityGraph, n: CNode,
     // (The sketch city's (`ink` given) are drawn for line, their lamps in their own colours: sketch-street.ts.)
     if (ink) {
       skSignal(solid, lamps, ink, px, pz, fx, fz, ax, az, toCentre, LAMP_COLORS, (j) => lamps.aux.set(lampTag(j, offset), -(n.id + 1), n.phaseOf[i] + 4 * (Math.max(2, n.phases) - 2)));
+      continue;
+    }
+    // (The pop-up town's: a lolly stick holding a black card of paper circles, with no arm: city-popup/popup-street.ts.)
+    if (pop) {
+      const T = KG_TABS.tab, code = n.phaseOf[i] + 4 * (Math.max(2, n.phases) - 2);
+      if (T) { const [c, slot] = T(px, pz); kgTabSignal(c, slot, px, pz, CURB_H, fx, fz, LAMP_COLORS, (k) => [lampTag(k as 0 | 1 | 2, offset), -(n.id + 1), code]); }   // (on a tab in the city: city-popup/popup-street.ts)
+      else kgSignal(solid, lamps, px, pz, 0, fx, fz, LAMP_COLORS, (k) => lamps.aux.set(lampTag(k as 0 | 1 | 2, offset), -(n.id + 1), code));
       continue;
     }
     if (vic) {

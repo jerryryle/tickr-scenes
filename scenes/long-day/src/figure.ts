@@ -5,6 +5,7 @@
 import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
 import { CURB_H } from "./grid.ts";
+import { pfgDog, pfgPerson } from "./city-popup/popup-figures.ts";
 
 export type V3 = [number, number, number];
 
@@ -12,9 +13,9 @@ export const SHIRTS = [0xc0392b, 0x2e86c1, 0x27ae60, 0xf1c40f, 0x8e44ad, 0xecf0f
 export const PANTS = [0x2c3e50, 0x1f2a44, 0x4a4a4a, 0x7a5a3a, 0x222222, 0x5a6a7a, 0xc8b89a];
 export const SKINS = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac, 0x6b4423];
 export const HAIRS = [0x2a1a10, 0x5a3a1a, 0x111111, 0xc8a050, 0x8a3a1a, 0xaaaaaa];
-// FIG_STYLE marks the storybook city, the Victorian one and the sketch one (main.ts sets it as each city is built):
-// people dress for it (Figures.person).
-export const FIG_STYLE = { storybook: false, victorian: false, sketch: false };
+// FIG_STYLE marks the storybook city, the Victorian one, the sketch one and the pop-up one (main.ts sets it as each
+// city is built): people dress for it (Figures.person), and in the pop-up town dogs are card too (Figures.dog).
+export const FIG_STYLE = { storybook: false, victorian: false, sketch: false, popup: false };
 const STORY_CLOTHES = [0xe8333a, 0x1fb5b0, 0x9a6cf0, 0xf2c230, 0xff7fb5, 0x5fd3a0, 0xff9a2e, 0x2b3f8a];
 // The storybook wardrobe's body colours: the town's accents (shirts, smocks, skirts and trousers),
 // with cream for stripes; and its hats, the stovepipe, the floppy brim and the tasselled cap
@@ -175,15 +176,16 @@ export class Figures {
     this.seg(ax - dx * e, ay - dy * e, az - dz * e, bx + dx * e, by + dy * e, bz + dz * e, w, color);
   }
   // A limb hanging from (x, y, z): swung forward by `swing` and out by `out` on side k (-1 left,
-  // +1 right). Returns (in this.end) where it ends.
-  limb(x: number, y: number, z: number, yaw: number, swing: number, len: number, w: number, color: number, out = 0, k = 1): V3 {
+  // +1 right), w wide and d deep across the body (a pop-up card's thickness). Returns (in this.end)
+  // where it ends.
+  limb(x: number, y: number, z: number, yaw: number, swing: number, len: number, w: number, color: number, out = 0, k = 1, d = w): V3 {
     const co = Math.cos(out), lx = Math.sin(swing) * co, ly = -Math.cos(swing) * co, lz = k * Math.sin(out);
     const fx = Math.cos(yaw), fz = -Math.sin(yaw), rx = Math.sin(yaw), rz = Math.cos(yaw);
     const dx = lx * fx + lz * rx, dz = lx * fz + lz * rz, half = len / 2;
     if (this.n < this.cap) {
       this.q2.setFromEuler(this.e.set(0, yaw, 0, "YXZ"));
       this.q.setFromUnitVectors(DOWN, this.d3.set(lx, ly, lz)).premultiply(this.q2);
-      this.mesh.setMatrixAt(this.n, this.m4.compose(this.p3.set(x + dx * half, y + ly * half, z + dz * half), this.q, this.s3.set(w, len, w)));
+      this.mesh.setMatrixAt(this.n, this.m4.compose(this.p3.set(x + dx * half, y + ly * half, z + dz * half), this.q, this.s3.set(w, len, d)));
       this.mesh.setColorAt(this.n++, this.col.set(color));
     }
     const e = this.end; e[0] = x + dx * len; e[1] = y + ly * len; e[2] = z + dz * len;
@@ -198,6 +200,7 @@ export class Figures {
     if (FIG_STYLE.victorian && this.costumes && b.dress !== "own") { this.vicPerson(b); return; }
     if (FIG_STYLE.storybook && this.costumes) { this.storyPerson(b); return; }
     if (FIG_STYLE.sketch && b.dress !== "own") { this.skPerson(b); return; }
+    if (FIG_STYLE.popup && b.dress !== "own") { pfgPerson(this, b); return; }   // (flat card on split pins: city-popup/popup-figures.ts)
     this.personBody(b);
   }
   // The sketch city's people (FIG_STYLE.sketch), drawn as a pen draws passers-by: a paper torso with
@@ -444,6 +447,7 @@ export class Figures {
 
   // A dog: Belle (small, fluffy and cream, with tan floppy ears and a collar) or any other.
   dog(d: DogPose) {
+    if (FIG_STYLE.popup) { pfgDog(this, d); return; }
     const S = d.size ?? 1, L = S * (d.legs ?? 1), dh = d.yaw, dfx = Math.cos(dh), dfz = -Math.sin(dh), drx = Math.sin(dh), drz = Math.cos(dh);
     const y0 = (d.y ?? CURB_H) + (L - S) * 0.22 + (d.jump ?? 0), ds = Math.sin(d.phase * 5) * (d.gait ?? 0.6), pitch = d.pitch ?? 0, sp = Math.sin(pitch);
     const at = (ax: number, ay: number): [number, number, number] => [d.x + dfx * ax * Math.cos(pitch), y0 + ay + ax * sp, d.z + dfz * ax * Math.cos(pitch)];

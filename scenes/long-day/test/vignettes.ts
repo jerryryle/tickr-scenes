@@ -24,6 +24,7 @@ const runs: [StyleId, number, string, string, boolean][] = [
   ["victorian", 12, "summer", "clear", false], ["victorian", 18.5, "autumn", "cloudy", false], ["victorian", 9, "winter", "rain", false], ["victorian", 16, "winter", "cloudy", false],
   ["storybook", 12, "summer", "clear", false], ["storybook", 9.5, "spring", "cloudy", false], ["storybook", 16, "autumn", "clear", false],
   ["sketch", 7.5, "spring", "clear", false], ["sketch", 12, "summer", "clear", false], ["sketch", 15, "autumn", "cloudy", false],
+  ["popup", 11, "summer", "clear", false], ["popup", 16, "spring", "cloudy", false], ["popup", 21.5, "autumn", "clear", false], ["popup", 14, "autumn", "rain", false],
 ];
 const seen = new Map<string, number>();
 let failed = false;
@@ -35,6 +36,7 @@ for (const [i, [style, hour, season, weather, snow]] of runs.entries()) {
   CLOCK.hourAt = () => hour;
   CLOCK.glowAt = (h) => (h >= 17.5 && h < 19.5 ? 0.4 : h >= 19.5 || h < 6 ? 1 : 0);   // (the street lamps coming on at dusk, as the atmosphere has them in autumn)
   FIG_STYLE.victorian = style === "victorian"; FIG_STYLE.storybook = style === "storybook"; FIG_STYLE.sketch = style === "sketch";   // (dressed as main.ts dresses them)
+  FIG_STYLE.popup = style === "popup";   // (the pop-up town's card figures: figure.ts FIG_STYLE.popup)
   const crowd = new Crowd(new THREE.Scene(), new THREE.MeshLambertMaterial({ vertexColors: true }), new THREE.MeshLambertMaterial({ vertexColors: true }));   // (with the props material, as in the scene)
   crowd.reset(77 + i);
   // The focus: along a street's kerb lane, east, a row of blocks at a time; parked for 40 s of

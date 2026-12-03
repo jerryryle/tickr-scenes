@@ -29,9 +29,9 @@ for (let k = 0; drafts.length < draftWant && k < draftWant * 6; k++) {
   if (cityByKey(seed)) continue;
   const plan = new GeneratedPlan(seed, STYLES[draftStyle]);
   const problems = cityProblems(plan), traits = cityTraits(plan);
-  // (A Victorian or sketch town's facilities are all at the kerb but its brewery or printing works:
-  // it has no docks to count.)
-  if (problems.length || (traits.docks < 6 && !STYLES[draftStyle].victorian && !STYLES[draftStyle].sketch)) { console.log(`seed ${seed}: skipped (${problems[0] ?? `${traits.docks} docks`})`); continue; }
+  // (A Victorian, sketch or pop-up town's facilities are all at the kerb but its brewery or printing
+  // works: it has no docks to count.)
+  if (problems.length || (traits.docks < 6 && !STYLES[draftStyle].victorian && !STYLES[draftStyle].sketch && !STYLES[draftStyle].popup)) { console.log(`seed ${seed}: skipped (${problems[0] ?? `${traits.docks} docks`})`); continue; }
   drafts.push({ seed, plan, traits });
   console.log(`seed ${seed}: ${JSON.stringify(traits)}`);
 }

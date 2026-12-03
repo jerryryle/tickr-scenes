@@ -16,11 +16,12 @@ import { PRESETS_DRIVE, SINGLE_DRIVE } from "./presets-drive.ts";
 import { PRESETS_MODELS, SINGLE_MODELS } from "./presets-models.ts";
 import { PRESETS_VICTORIAN, SINGLE_VICTORIAN } from "./presets-victorian.ts";
 import { PRESETS_STORY, SINGLE_STORY } from "./presets-story.ts";
+import { PRESETS_POPUP, SINGLE_POPUP } from "./presets-popup.ts";
 
 export interface ShotSpec { subject: string; params: Record<string, string>; label: string; secs: number }
 
 // Every preset, by name: each a list of shot lines.
-export const PRESETS: Record<string, string[]> = { ...PRESETS_DRIVE, ...PRESETS_MODELS, ...PRESETS_VICTORIAN, ...PRESETS_STORY };
+export const PRESETS: Record<string, string[]> = { ...PRESETS_DRIVE, ...PRESETS_MODELS, ...PRESETS_VICTORIAN, ...PRESETS_STORY, ...PRESETS_POPUP };
 // The camera's keys: its angle round the subject in degrees (0 from the subject's front, its +x;
 // 90 from its left, -z), its distance, its height over the subject's middle, the point it looks
 // at (lx, ly, lz from the middle), its field of view; `top` straight down from that height; `cam`
@@ -34,7 +35,7 @@ export const VS_SHARED = ["night", "secs", "t"];
 const VS_VIEWS: [string, number, number][] = [["front quarter", 35, 0.45], ["side", 90, 0.3], ["rear quarter", 145, 0.45], ["above", 60, 1.6]];
 // The subjects shown once when their shot names no camera: those that draw themselves or set
 // their own camera (each area lists its own beside its presets).
-const VS_SINGLE = new Set([...SINGLE_DRIVE, ...SINGLE_MODELS, ...SINGLE_VICTORIAN, ...SINGLE_STORY]);
+const VS_SINGLE = new Set([...SINGLE_DRIVE, ...SINGLE_MODELS, ...SINGLE_VICTORIAN, ...SINGLE_STORY, ...SINGLE_POPUP]);
 
 function vsParse(line: string, extra: Record<string, string>, label: string | null): ShotSpec[] {
   const [body, lab] = line.split("|");

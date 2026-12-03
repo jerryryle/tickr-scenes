@@ -2,13 +2,14 @@
 // furniture, street trees, lamp posts and the storybook towns' bunting poles out of the stretch the
 // crew works on, and writes them into the city's files.
 // A stop's **work area** is the pavement of the side the truck stands on (a face of its block, one a
-// truck can stop along) from just behind the truck's back to just past the door it uses (the
+// truck can stop along) from just behind its ramp's foot to just past the door it uses (the
 // side's door; with none, the pavement behind the truck), for every truck that stops there: one
 // that carries a cargo the site sends or takes (a tractor only where it can reach), where
 // journey.ts kerbStopAfter stands it. Each item found in a work area is moved along its pavement to
 // the nearest place clear of every work area, of what else stands there, and of the driveways,
 // kept-clear stretches and signs (city.ts buildStreet's keep marks); one with nowhere within
-// SHIFT_MAX goes. Signal poles, stop signs and an elevated line's or a freeway's columns stay, and
+// SHIFT_MAX goes. In the pop-up town a lamp standing in a street tree's lollipop moves the same way,
+// and nothing moved comes to stand that close. Signal poles, stop signs and an elevated line's or a freeway's columns stay, and
 // are reported. Run tools/tractorturns.ts again afterwards: the furniture bounds a tractor's turns.
 // With --doors it redrafts the city's facility doors instead: each block's doors as its buildings
 // put them with the file's own left out (city.ts kerbDoors, as test/doors.ts checks them), since
@@ -24,22 +25,26 @@ import { BLOCK, RING } from "../src/grid.ts";
 import { STYLES } from "../src/styles.ts";
 import { CATALOGUE } from "../src/world.ts";
 import { facilityAt, siteLayout } from "../src/facilities.ts";
-import { CARGO, INK_CARGO, INK_FREIGHT, INK_FREIGHT_IN, INK_TOWN, STORY_CARGO, STORY_FREIGHT, STORY_FREIGHT_IN, STORY_TOWN, truckCarries, VIC_CARGO, VIC_FREIGHT, VIC_FREIGHT_IN } from "../src/cargo.ts";
+import { CARGO, INK_CARGO, INK_FREIGHT, INK_FREIGHT_IN, INK_TOWN, POP_CARGO, POP_FREIGHT, POP_FREIGHT_IN, POP_TOWN, STORY_CARGO, STORY_FREIGHT, STORY_FREIGHT_IN, STORY_TOWN, truckCarries, VIC_CARGO, VIC_FREIGHT, VIC_FREIGHT_IN } from "../src/cargo.ts";
 import { kerbStopAfter } from "../src/journey.ts";
-import { truckLayout } from "../src/truck.ts";
+import { GATE_LEN, truckLayout } from "../src/truck.ts";
+import { GATE_OFF } from "../src/chores.ts";
 import type { TruckModel } from "../src/truck.ts";
 import { cityFileOfPlan, cityPath, fileDoorsOf, fileItem } from "./cityfiles.ts";
 
 const csProc = (globalThis as any).process, csFs = csProc.getBuiltinModule("node:fs");
 const MODELS: TruckModel[] = ["box16", "box26", "reefer", "flatbed", "tractor"];
-// A work area runs from this far (m) behind the truck's back (where the crew comes up onto the
-// pavement from its ramp or gate) to this far past the door (on its far side: a team lift backs
+// A work area runs from this far (m) behind the foot of the truck's walk ramp or the end of its lift
+// gate (where the crew comes up onto the pavement) to this far past the door (on its far side: a team lift backs
 // round into it from there, chores.ts curveIn), and with no door from this far behind the truck's
 // back (where the loads are set down, chores.ts pavementFetch).
 const BEHIND = 1.5, PAST_DOOR = 2.5, NO_DOOR = 4;
 // An item is moved at most this far (m) along its pavement, in steps of this; and kept this far
 // (m) clear of what else stands there, beyond both their radii.
 const SHIFT_MAX = 20, SHIFT_STEP = 0.25, GAP = 0.3;
+// In the pop-up town a lamp keeps this far (m) from a street tree's trunk, so its stick and paper circle
+// stand clear of the tree's lollipop (popup-collage.ts kgLolly: up to 1.7 m round).
+const POP_LAMP_TREE = 2.4;
 const FURNITURE_NAME = Object.fromEntries(Object.entries(PK).map(([k, v]) => [v, k])) as Record<number, string>;
 
 interface Item { x: number; z: number; r: number; kind: number }
@@ -118,18 +123,18 @@ else {
     for (let i = 0; i < kp.length; i += 3) keep.push({ x: kp[i] + cx * BLOCK, z: kp[i + 1] + cz * BLOCK, r: kp[i + 2], kind: -1 });
   }
   // Whether a truck carrying cargo c stops at facility fac in this city, as journey.ts draws its
-  // jobs and freight. A storybook, Victorian or sketch city's jobs carry only its own goods (cargo.ts
-  // STORY_TOWN, VIC_CARGO, INK_TOWN), and it is brought freight from the goods every city sends
+  // jobs and freight. A storybook, Victorian, sketch or pop-up city's jobs carry only its own goods
+  // (cargo.ts STORY_TOWN, VIC_CARGO, INK_TOWN, POP_TOWN), and it is brought freight from the goods every city sends
   // (its *_FREIGHT_IN). Every other city's jobs carry none of those towns' goods. Such a city picks
   // their incoming freight up where that is sent from, and delivers the freight they send on (their
   // *_FREIGHT) where that is taken (journey.ts freightFor).
-  const style = plan.style, ownGoods = style.victorian ? VIC_CARGO : style.storybook ? STORY_TOWN : style.sketch ? INK_TOWN : null;
-  const ownIn = style.victorian ? VIC_FREIGHT_IN : style.storybook ? STORY_FREIGHT_IN : style.sketch ? INK_FREIGHT_IN : [];
-  const sentOn = new Set([...VIC_FREIGHT, ...STORY_FREIGHT, ...INK_FREIGHT]), sentIn = new Set([...VIC_FREIGHT_IN, ...STORY_FREIGHT_IN, ...INK_FREIGHT_IN]);
+  const style = plan.style, ownGoods = style.victorian ? VIC_CARGO : style.storybook ? STORY_TOWN : style.sketch ? INK_TOWN : style.popup ? POP_TOWN : null;
+  const ownIn = style.victorian ? VIC_FREIGHT_IN : style.storybook ? STORY_FREIGHT_IN : style.sketch ? INK_FREIGHT_IN : style.popup ? POP_FREIGHT_IN : [];
+  const sentOn = new Set([...VIC_FREIGHT, ...STORY_FREIGHT, ...INK_FREIGHT, ...POP_FREIGHT]), sentIn = new Set([...VIC_FREIGHT_IN, ...STORY_FREIGHT_IN, ...INK_FREIGHT_IN, ...POP_FREIGHT_IN]);
   const stopsFor = (c: (typeof CARGO)[number], fac: string) => {
     const from = c.from.includes(fac as never), to = c.to.includes(fac as never);
     if (ownGoods) return (ownGoods.has(c.id) && (from || to)) || (ownIn.includes(c.id) && to);
-    if (!STORY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id)) return from || to;
+    if (!STORY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id)) return from || to;
     return (sentOn.has(c.id) && to) || (sentIn.has(c.id) && from);
   };
   // The work areas, by face: along each stop's side, from behind its ramp's foot to past its door.
@@ -145,8 +150,10 @@ else {
       let lo = Infinity, hi = -Infinity;
       for (const m of models) {
         if (m === "tractor" && !reach.has(f)) continue;
-        const L = truckLayout(m), back = kerbStopAfter(G, f, m, 0, !!plan.style.victorian) + L.rear;   // (a Victorian city's carriage stands short by its team: truck.ts truckExtents)
-        const [a, b] = door ? [Math.min(back - BEHIND, door.a - PAST_DOOR), Math.max(back + 1, door.a + PAST_DOOR)] : [back - NO_DOOR, back + 1];
+        const L = truckLayout(m), at = kerbStopAfter(G, f, m, 0, !!plan.style.victorian), back = at + L.rear;   // (a Victorian city's carriage stands short by its team: truck.ts truckExtents)
+        // (Where the crew comes up onto the pavement: past the walk ramp's foot, or the lift gate's end.)
+        const foot = Math.min(back, at + L.bedRear - (L.loader === "liftgate" ? GATE_LEN + GATE_OFF : L.rampRun));
+        const [a, b] = door ? [Math.min(foot - BEHIND, door.a - PAST_DOOR), Math.max(back + 1, door.a + PAST_DOOR)] : [Math.min(back - NO_DOOR, foot - BEHIND), back + 1];
         lo = Math.min(lo, a); hi = Math.max(hi, b);
       }
       if (lo < hi) zones.push({ face: f, lo: Math.max(G.faceA0(f), lo), hi: Math.min(G.faceA1(f), hi) });
@@ -170,15 +177,24 @@ else {
   // Moved where needed: each item in a work area, the shortest shift along its pavement that clears
   // every work area and what else stands there.
   const placed: Item[] = [...fixed, ...[...groups.values()].flat()];
+  // (In the pop-up town, whether item o stands in a tree's lollipop or has a lamp in its own, among qs.)
+  const inCanopy = (o: Item, qs: Item[]) => !!plan.style.popup && (o.kind === PK.lamp || o.kind === PK.tree) && qs.some((q) => q !== o && q.kind + o.kind === PK.lamp + PK.tree && Math.hypot(q.x - o.x, q.z - o.z) < POP_LAMP_TREE);
   const moves = new Map<unknown, { dx: number; dz: number } | null>();
   let stuck = 0;
   for (const [key, g] of groups) {
-    if (!g.some(inZone)) continue;
+    const crowded = g.some((o) => o.kind === PK.lamp && inCanopy(o, placed));
+    if (!g.some(inZone) && !crowded) continue;
     // A group shifts along the kerb's line at its first piece in a work area, taken from the nearest
     // face. A bunting's other pole may stand on a pavement with no work area, nearer a cross street.
-    const ref = g.findIndex(inZone);
+    const ref = Math.max(0, g.findIndex(inZone));
     let face = -1, fa = 0, fd = Infinity;
-    for (const Z of zones) { const r = along(Z.face, g[ref].x, g[ref].z); if (r.d < fd) { fd = r.d; face = Z.face; fa = r.a; } }
+    // (A lamp moved only off a tree may stand by no work area: then the nearest face of any street.)
+    const faces = g.some(inZone) ? zones.map((Z) => Z.face) : G.streets.flatMap((_, i) => [2 * i, 2 * i + 1]).filter((f) => {
+      if (!G.hasFrontage(f)) return false;
+      const m = G.facePt(f, (G.faceA0(f) + G.faceA1(f)) / 2, 0);
+      return Math.hypot(m.x - g[ref].x, m.z - g[ref].z) < (G.faceA1(f) - G.faceA0(f)) / 2 + 10;
+    });
+    for (const f of faces) { const r = along(f, g[ref].x, g[ref].z); if (r.d < fd) { fd = r.d; face = f; fa = r.a; } }
     const P0 = G.facePt(face, fa - 0.5, 0), P1 = G.facePt(face, fa + 0.5, 0), tl = Math.hypot(P1.x - P0.x, P1.z - P0.z), tx = (P1.x - P0.x) / tl, tz = (P1.z - P0.z) / tl;
     // (Only what stands within reach of some shift can be in the way.)
     const others = placed.filter((q) => !g.includes(q) && Math.hypot(q.x - g[ref].x, q.z - g[ref].z) < SHIFT_MAX + 10);
@@ -195,7 +211,7 @@ else {
       // Every piece must stay on its own pavement, as far out from the block's edge as it was and within its face.
       if (moved.some((o, i) => { const r = along(pave[i].f, o.x, o.z); return Math.abs(r.d - pave[i].d) > 0.3 || r.a < G.faceA0(pave[i].f) + 1.5 || r.a > G.faceA1(pave[i].f) - 1.5; })) continue;
       if (moved.some(inZone)) continue;
-      if (moved.some((o) => others.some((q) => Math.hypot(q.x - o.x, q.z - o.z) < q.r + o.r + GAP) || keep.some((q) => Math.hypot(q.x - o.x, q.z - o.z) < q.r + o.r))) continue;
+      if (moved.some((o) => others.some((q) => Math.hypot(q.x - o.x, q.z - o.z) < q.r + o.r + GAP) || keep.some((q) => Math.hypot(q.x - o.x, q.z - o.z) < q.r + o.r) || inCanopy(o, others))) continue;
       got = { dx, dz };
       g.forEach((o, i) => { o.x = moved[i].x; o.z = moved[i].z; });
       break;

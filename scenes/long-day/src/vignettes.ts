@@ -12,6 +12,10 @@
 // own: a knitter, a fluff-bird on a crook lamp, a pet on long legs and a stack of hats balanced.
 // The sketch city keeps only the couple and the snowman, and has its own (SKETCH_IN): a painter at
 // an easel, a child chalking a picture on the pavement and a paperboy throwing the morning's papers.
+// The pop-up town keeps only the couple and the snowman too, and has its own (POP_IN,
+// city-popup/popup-vignettes.ts): a boy throwing a paper plane, a fan dancer, a busker pulling a
+// paper chain from a hat, a child working a fortune teller, origami cranes over the park, a lantern
+// procession after dark, paper umbrellas popping open in the rain and a birthday party.
 // Each is anchored to a block side's frontage (a face of the street graph, citygraph.ts: `a`
 // along it, `n` across, 0 at the building line and -3 at the kerb face on a 3 m sidewalk), chosen
 // for its district, the hour, the weather and the season, and placed on the furniture it needs (decor.ts PK) or a free stretch of pavement.
@@ -36,6 +40,8 @@ import { OCCLUSION } from "./occlusion.ts";
 import { SIM_DT } from "./journey.ts";
 import type { Obstacle } from "./traffic.ts";
 import { DEBUG_SKIP_MINUTES, DEBUG_VIGNETTE } from "./debug.ts";
+import { PVG_KINDS, PVG_VIEW } from "./city-popup/popup-vignettes.ts";
+import type { PvgK } from "./city-popup/popup-vignettes.ts";
 
 // The hour of day (0..24) at journey time t, and how far the lamps are on at hour h in a weather
 // (atmosphere.ts glowAt): main.ts points these at the atmosphere's clock.
@@ -46,7 +52,7 @@ export type VK = "peeSign" | "dogPack" | "wetPaint" | "pigeons" | "umbrella" | "
   "washers" | "foodTruck" | "courier" | "couch" | "hatch" | "guard" | "coffee" | "couple" | "falafel" | "bouncer" |
   "sled" | "shovel" | "snowman" | "hydrant" | "chess" | "taichi" | "frisbee" | "kite" | "knitter" |
   "lamplighter" | "sweep" | "newsboy" | "organ" | "punch" | "crossingSweeper" | "flowers" | "muffin" |
-  "fluffBird" | "stiltPet" | "hatStack" | "painter" | "chalker" | "paperboy";
+  "fluffBird" | "stiltPet" | "hatStack" | "painter" | "chalker" | "paperboy" | PvgK;
 
 export interface Vig {
   k: VK; bx: number; bz: number; side: number; a: number; n: number;
@@ -68,7 +74,7 @@ export interface VigInput {
   parked: KerbParked | null; busy: Set<string>;
   eye?: { x: number; z: number; h: number };   // the truck, for spawning out of its sight (citygraph.ts outOfSight)
 }
-interface Ctx extends VigInput { hour: number; glow: number; w: WeatherMix; season: string; snow: boolean }
+export interface Ctx extends VigInput { hour: number; glow: number; w: WeatherMix; season: string; snow: boolean }
 
 // ---- frontage frames ----------------------------------------------------------------------------
 // A block side is a face of the city graph (citygraph.ts): its frontage frame (a along the
@@ -76,7 +82,7 @@ interface Ctx extends VigInput { hour: number; glow: number; w: WeatherMix; seas
 // keys and side numbers (bx, bz, side) stay the plain, saveable reference; the graph resolves
 // them. Positions past a face's ends (round a corner, across the street ahead) continue its line.
 let VG: CityGraph | null = null;   // the graph of the city being stepped and drawn
-const graph = () => VG!;
+export const graph = () => VG!;
 // The face of block (bx, bz) on side `side` (-1: none).
 export function sideFace(G: CityGraph, bx: number, bz: number, side: number): number { const b = G.block(bx, bz); return b ? b.sides[side] ?? -1 : -1; }
 // The block key and side number of a face.
@@ -97,7 +103,7 @@ export function faceSpan(G: CityGraph, f: number): Span {
   const a0 = G.faceA0(f), a1 = G.faceA1(f);
   return { a0, a1, mid: (a0 + a1) / 2, len: G.faceLen(f), kerb: G.streets[f >> 1].kerb };
 }
-const spanOf = (bx: number, bz: number, side: number) => faceSpan(graph(), sideFace(graph(), bx, bz, side));
+export const spanOf = (bx: number, bz: number, side: number) => faceSpan(graph(), sideFace(graph(), bx, bz, side));
 const _ga: GPt = { x: 0, z: 0, h: 0 }, _gb: GPt = { x: 0, z: 0, h: 0 };
 // Where face f's line `n` across meets the next face's round the corner at its end: [a along f,
 // a along the next face]. (A dead end, where the next face is the far side of the same street:
@@ -134,13 +140,13 @@ export function crossSignal(G: CityGraph, f: number, fwd: boolean): { node: CNod
   return { node, phase: node.phaseOf[G.armIndexIn(fwd ? f : f ^ 1)] };
 }
 
-interface VFrame { f: number; ox: number; oz: number; fx: number; fz: number; rx: number; rz: number; h0: number; a0: number }
+export interface VFrame { f: number; ox: number; oz: number; fx: number; fz: number; rx: number; rz: number; h0: number; a0: number }
 // A face's frame, with the heading (and a straight frame for toFront) taken at `aRef` along it.
 function frameOfFace(f: number, aRef?: number): VFrame {
   const G = graph(), a0 = aRef ?? G.faceLen(f) / 2, p = G.facePt(f, a0, 0, _ga), h0 = p.h;
   return { f, ox: p.x, oz: p.z, fx: Math.cos(h0), fz: -Math.sin(h0), rx: Math.sin(h0), rz: Math.cos(h0), h0, a0 };
 }
-const frameOf = (bx: number, bz: number, side: number, aRef?: number) => frameOfFace(sideFace(graph(), bx, bz, side), aRef);
+export const frameOf = (bx: number, bz: number, side: number, aRef?: number) => frameOfFace(sideFace(graph(), bx, bz, side), aRef);
 // Vignettes are laid out across a 3 m sidewalk (n from 0 at the building line to -3 at the kerb
 // face, then the street): on a face whose sidewalk is wider or narrower, the sidewalk's part of n
 // stretches to fit and the street's shifts with the kerb (`kn`; `nk` the other way).
@@ -148,14 +154,14 @@ const AUTH_KERB = 3;
 const kerbOf = (f: number) => graph().streets[f >> 1].kerb;
 const kn = (n: number, k: number) => (n >= 0 || k === AUTH_KERB ? n : n >= -AUTH_KERB ? n * k / AUTH_KERB : n + AUTH_KERB - k);
 const nk = (n: number, k: number) => (n >= 0 || k === AUTH_KERB ? n : n >= -k ? n * AUTH_KERB / k : n - AUTH_KERB + k);
-const P = (f: VFrame, a: number, n: number): [number, number] => { const p = graph().facePt(f.f, a, kn(n, kerbOf(f.f)), _ga); return [p.x, p.z]; };
+export const P = (f: VFrame, a: number, n: number): [number, number] => { const p = graph().facePt(f.f, a, kn(n, kerbOf(f.f)), _ga); return [p.x, p.z]; };
 const toFront = (f: VFrame, x: number, z: number): [number, number] => [f.a0 + (x - f.ox) * f.fx + (z - f.oz) * f.fz, nk((x - f.ox) * f.rx + (z - f.oz) * f.rz, kerbOf(f.f))];
 // A door's n (kerbDoors, facilities: the face's own) in a vignette's authored frame.
-const doorN = (v: { bx: number; bz: number; side: number }, n: number) => nk(n, kerbOf(sideFace(graph(), v.bx, v.bz, v.side)));
+export const doorN = (v: { bx: number; bz: number; side: number }, n: number) => nk(n, kerbOf(sideFace(graph(), v.bx, v.bz, v.side)));
 // Someone handed on to the crowd (crowd.ts), whose n is the face's own.
 const adoptK = (V: Vignettes, p: Adopt) => { const f = sideFace(graph(), p.bx, p.bz, p.side); V.adopt?.(f < 0 ? p : { ...p, n: kn(p.n, kerbOf(f)) }); };
 // Yaws: along +a, towards the street (-n), towards the buildings (+n).
-const along = (f: VFrame, dir = 1) => (dir > 0 ? f.h0 : f.h0 + Math.PI);
+export const along = (f: VFrame, dir = 1) => (dir > 0 ? f.h0 : f.h0 + Math.PI);
 // The length of the polyline of n points at c[i0..] (x, z pairs).
 function ptsLen(c: number[], i0: number, n: number) {
   let L = 0;
@@ -172,15 +178,15 @@ function alongPts(c: number[], i0: number, n: number, back: number): [number, nu
   }
   return [c[i0], c[i0 + 1], 0];
 }
-const toStreet = (f: VFrame) => f.h0 + Math.PI / 2;
+export const toStreet = (f: VFrame) => f.h0 + Math.PI / 2;
 const toBldg = (f: VFrame) => f.h0 - Math.PI / 2;
 const yawTo = (dx: number, dz: number) => Math.atan2(-dz, dx);
 
-const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
-const ramp = (t: number, t0: number, t1: number) => clamp01((t - t0) / (t1 - t0));
-const vEase = (u: number) => u * u * (3 - 2 * u);
-const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
-const Y0 = CURB_H;
+export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+export const ramp = (t: number, t0: number, t1: number) => clamp01((t - t0) / (t1 - t0));
+export const vEase = (u: number) => u * u * (3 - 2 * u);
+export const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
+export const Y0 = CURB_H;
 const washSeen = [0, 9, 0, 30, 0], washPt = [0, 0], washF = [1, 0, 0, 1];   // test renders: where the cradle was last drawn (across, height)
 
 // ---- colours ----------------------------------------------------------------------------------
@@ -258,10 +264,10 @@ function monkey(F: Figures, x: number, y: number, z: number, yaw: number, t: num
   F.seg(x - fx * 0.06, y + 0.14, z - fz * 0.06, x - fx * 0.2, y + 0.28 + Math.sin(t * 2) * 0.05, z - fz * 0.2, 0.025, FUR);
 }
 interface Cast { shirt: number; pants: number; skin: number; hair: number }
-function cast(r: () => number, c: number[]) { c.push(pick(r, SHIRTS), pick(r, PANTS), pick(r, SKINS), pick(r, HAIRS)); }
-const castAt = (v: Vig, i: number): Cast => ({ shirt: v.c[i * 4], pants: v.c[i * 4 + 1], skin: v.c[i * 4 + 2], hair: v.c[i * 4 + 3] });
+export function cast(r: () => number, c: number[]) { c.push(pick(r, SHIRTS), pick(r, PANTS), pick(r, SKINS), pick(r, HAIRS)); }
+export const castAt = (v: Vig, i: number): Cast => ({ shirt: v.c[i * 4], pants: v.c[i * 4 + 1], skin: v.c[i * 4 + 2], hair: v.c[i * 4 + 3] });
 // Someone in a crowd the vignette keeps drawing (a queue): colours from their number.
-function extra(v: Vig, i: number): Cast {
+export function extra(v: Vig, i: number): Cast {
   const h = (s: number) => hash2(v.seed, i, s, 0x7e1);
   return { shirt: SHIRTS[Math.floor(h(1) * SHIRTS.length)], pants: PANTS[Math.floor(h(2) * PANTS.length)], skin: SKINS[Math.floor(h(3) * SKINS.length)], hair: HAIRS[Math.floor(h(4) * HAIRS.length)] };
 }
@@ -299,7 +305,7 @@ const PET_LEGS: [number, number, number][] = [[-1, -1, 0], [1, -1, 0.25], [-1, 1
 const STROLL_STEP = 0.8;
 
 // ---- kinds ------------------------------------------------------------------------------------
-interface Kind {
+export interface Kind {
   // How likely here and now (0: not here, not now).
   w(d: District, c: Ctx): number;
   // Find a spot on block (bx, bz) and set the vignette up; false when there is none.
@@ -310,12 +316,12 @@ interface Kind {
   foot?(v: Vig): [number, number, number, number] | null;   // frontage a0, a1, n0, n1 people walk round
   done?(v: Vig): boolean;
 }
-interface DrawCtx { time: number; hour: number; night: boolean; st: number[] }
+export interface DrawCtx { time: number; hour: number; night: boolean; st: number[] }
 
-const day = (c: Ctx, h0 = 8, h1 = 18) => c.hour >= h0 && c.hour < h1;
+export const day = (c: Ctx, h0 = 8, h1 = 18) => c.hour >= h0 && c.hour < h1;
 const night = (h: number) => h >= 20 || h < 5;
-const wet = (c: Ctx) => c.w.rain > 0.3 || c.w.snow > 0.3;
-const city = (d: District, ...ok: District[]) => ok.includes(d);
+export const wet = (c: Ctx) => c.w.rain > 0.3 || c.w.snow > 0.3;
+export const city = (d: District, ...ok: District[]) => ok.includes(d);
 // The Victorian city (styles.ts `victorian`): its own vignettes come there, and those that read
 // modern (MODERN) do not.
 const vic = (c: Ctx) => !!c.plan.style.victorian;
@@ -328,12 +334,16 @@ const STORY_OUT = new Set<VK>(["ticket", "washers", "coffee", "falafel", "bounce
 // and has its own: the painter, the chalker and the paperboy (SKETCH_IN).
 const sketch = (c: Ctx) => !!c.plan.style.sketch;
 const SKETCH_IN = new Set<VK>(["painter", "chalker", "paperboy", "couple", "snowman"]);
-const weightOf = (k: VK, d: District, c: Ctx) => ((vic(c) && MODERN.has(k)) || (story(c) && STORY_OUT.has(k)) || (sketch(c) && !SKETCH_IN.has(k)) ? 0 : K[k].w(d, c));
+// The pop-up town (styles.ts `popup`) keeps the couple and the snowman as well, and has its own
+// (city-popup/popup-vignettes.ts PVG_KINDS).
+const popTown = (c: Ctx) => !!c.plan.style.popup;
+const POP_IN = new Set<VK>([...Object.keys(PVG_KINDS) as VK[], "couple", "snowman"]);
+const weightOf = (k: VK, d: District, c: Ctx) => ((vic(c) && MODERN.has(k)) || (story(c) && STORY_OUT.has(k)) || (sketch(c) && !SKETCH_IN.has(k)) || (popTown(c) && !POP_IN.has(k)) ? 0 : K[k].w(d, c));
 
 // A free stretch of pavement on a block side: a in [a0, a1] (searched), the rect (len along,
 // n0..n1 across) clear of furniture, other vignettes, crowd fixtures and anything the site uses.
 // (By default a in the frontage's usable stretch, 4 m clear of the corners: on the old grid 13..47.)
-function freeSpot(V: Vignettes, c: Ctx, bx: number, bz: number, side: number, len: number, n0: number, n1: number, r: () => number, a0?: number, a1?: number): number | null {
+export function freeSpot(V: Vignettes, c: Ctx, bx: number, bz: number, side: number, len: number, n0: number, n1: number, r: () => number, a0?: number, a1?: number): number | null {
   if (!sideOk(c, bx, bz, side)) return null;
   const sp = spanOf(bx, bz, side);
   a0 ??= sp.a0 + 4; a1 ??= sp.a1 - 4;
@@ -352,13 +362,13 @@ function freeSpot(V: Vignettes, c: Ctx, bx: number, bz: number, side: number, le
   return null;
 }
 // A side the street life may use: not where the truck stops, docks or parks.
-function sideOk(c: Ctx, bx: number, bz: number, side: number) {
+export function sideOk(c: Ctx, bx: number, bz: number, side: number) {
   if (!c.plan.blockOf(bx, bz)?.inCity || c.busy.has(`${bx},${bz}`) || sideFace(c.plan.graph, bx, bz, side) < 0) return false;
   const site = siteLayout(c.plan, bx, bz);
   return site.kind === "kerb" || site.side !== side;
 }
 // Furniture of a kind (PK) on a block side, as frontage (a, n), 4 m clear of the corners.
-function furniture(c: Ctx, bx: number, bz: number, side: number, kind: number, V: Vignettes, len = 4): [number, number][] {
+export function furniture(c: Ctx, bx: number, bz: number, side: number, kind: number, V: Vignettes, len = 4): [number, number][] {
   if (!sideOk(c, bx, bz, side)) return [];
   const G = c.plan.graph, fc = sideFace(G, bx, bz, side), sp = faceSpan(G, fc), out: [number, number][] = [];
   for (const o of pavementObstacles(c.plan, bx, bz)) {
@@ -388,7 +398,7 @@ function nearFacility(c: Ctx, v: Vig, facs: string[], V: Vignettes, r: () => num
 interface KerbDoorLike { a: number; n: number; half: number; h: number; y?: number }
 
 // Hand someone over to the crowd, once (bit b of v.rel).
-function release(v: Vig, b: number, V: Vignettes, p: Omit<Adopt, "bx" | "bz" | "side">) {
+export function release(v: Vig, b: number, V: Vignettes, p: Omit<Adopt, "bx" | "bz" | "side">) {
   if (v.rel & (1 << b)) return;
   v.rel |= 1 << b;
   adoptK(V, { bx: v.bx, bz: v.bz, side: v.side, ...p });
@@ -474,7 +484,7 @@ function leash(F: Figures, h: V3, x: number, y: number, z: number) {
   F.seg(h[0], h[1], h[2], mx, my, mz, 0.02, 0x3a3a3a); F.seg(mx, my, mz, x, y, z, 0.02, 0x3a3a3a);
 }
 // The sitting pose on a seat whose top is `seat` above the feet' ground.
-const sitting = (seat: number): Partial<Body> => ({ hip: seat + 0.06, legs: [1.45, 1.45], shins: [0.1, 0.1] });
+export const sitting = (seat: number): Partial<Body> => ({ hip: seat + 0.06, legs: [1.45, 1.45], shins: [0.1, 0.1] });
 
 // ---- the pee sign -------------------------------------------------------------------------------
 // The sign: a white plate with a red ring and slash over a black dog lifting its leg.
@@ -2133,6 +2143,8 @@ const K: Record<VK, Kind> = {
       const hr = F.handR; F.box(hr[0], hr[1] - 0.06, hr[2], 0.09, 0.1, 0.09, yaw, ring * 0.6, 0xc8a040); F.box(hr[0], hr[1] + 0.03, hr[2], 0.03, 0.08, 0.03, yaw, 0, 0x2a1e14);
     },
   },
+
+  ...PVG_KINDS,
 };
 
 // Moving along a block side (the pack, the sled): a point `a` along it, round the next corner
@@ -2148,7 +2160,7 @@ function sidePathYaw(v: Vig, a: number) {
 }
 // Past the corner at the end of its side (the pack, the sled): on round the block, onto the next
 // side's frame.
-function roundCorner(v: Vig) {
+export function roundCorner(v: Vig) {
   const G = graph(), f = sideFace(G, v.bx, v.bz, v.side), [end, start] = faceCorner(G, f, v.n);
   if (v.st[1] <= end) return;
   const g = G.nextFace(f);
@@ -2248,7 +2260,7 @@ export class Vignettes {
       if (v.on) { v.t += SIM_DT; kd.step?.(v, c, this); }
     }
     // The truck parked at the kerb: a ticket, once a stop.
-    if (inp.parked && !vic(c) && !story(c) && !sketch(c)) {   // (no parking officers in the Victorian city, the storybook one nor the sketch one)
+    if (inp.parked && !vic(c) && !story(c) && !sketch(c) && !popTown(c)) {   // (no parking officers in the Victorian, storybook, sketch or pop-up towns)
       const key = `${Math.round(inp.parked.cabX)},${Math.round(inp.parked.cabZ)}`;
       if (key !== this.ticketed && !this.list.some((v) => v.k === "ticket") && (DEBUG_VIGNETTE === "ticket" || this.rnd() < SIM_DT / 9)) { this.ticketed = key; this.spawnTicket(c, inp.parked); }
     }
@@ -2271,7 +2283,7 @@ export class Vignettes {
   }
   private where(v: Vig): [number, number] {
     if (v.k === "courier") return [v.st[1], v.st[2]];
-    const a = v.k === "dogPack" || v.k === "sled" || v.k === "lamplighter" || v.k === "sweep" || v.k === "muffin" || v.k === "stiltPet" || v.k === "hatStack" ? v.st[1] : v.k === "umbrella" ? v.a - 10 + umbU(v.t) : v.a;
+    const a = v.k === "dogPack" || v.k === "sled" || v.k === "lamplighter" || v.k === "sweep" || v.k === "muffin" || v.k === "stiltPet" || v.k === "hatStack" || v.k === "lanterns" ? v.st[1] : v.k === "umbrella" ? v.a - 10 + umbU(v.t) : v.a;
     return P(frameOf(v.bx, v.bz, v.side, v.a), a, v.n);
   }
 
@@ -2364,7 +2376,7 @@ export class Vignettes {
     if (!v || !this.G) return null;
     VG = this.G;
     const f = frameOf(v.bx, v.bz, v.side, v.a), [x, z] = this.where(v);
-    const far: Partial<Record<VK, [number, number, number]>> = { punch: [9, 2.2, 1.4], lamplighter: [7, 2.6, 2.2], washers: [13, 4, 9], kite: [24, 3, 6], taichi: [16, 4, 1], frisbee: [18, 4, 1], foodTruck: [14, 3, 1.4], courier: [9, 2.5, 1], dogPack: [9, 2.5, 0.6], fluffBird: [8, 4.5, 6], hatStack: [7, 2, 1.8], stiltPet: [7, 2, 0.8] };
+    const far: Partial<Record<VK, [number, number, number]>> = { punch: [9, 2.2, 1.4], lamplighter: [7, 2.6, 2.2], washers: [13, 4, 9], kite: [24, 3, 6], taichi: [16, 4, 1], frisbee: [18, 4, 1], foodTruck: [14, 3, 1.4], courier: [9, 2.5, 1], dogPack: [9, 2.5, 0.6], fluffBird: [8, 4.5, 6], hatStack: [7, 2, 1.8], stiltPet: [7, 2, 0.8], ...PVG_VIEW };
     const [back, y, look] = far[v.k] ?? [5, 2.0, 0.8];
     if (v.k === "washers" && washPt[0] !== 0) { const [wx, wz] = washPt; return { x: wx, z: wz, fx: washF[0], fz: washF[1], ox: washF[2], oz: washF[3], back: back + washSeen[0], y, look: washSeen[1] }; }
     if (v.k === "ticket") return { x, z, fx: f.fx * v.c[4], fz: f.fz * v.c[4], ox: f.rx * 0.08, oz: f.rz * 0.08, back: 16, y: 2.2, look: 1.4 };   // (along the pavement, behind the officer)

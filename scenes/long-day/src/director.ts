@@ -56,7 +56,7 @@ import { CountryRoad, CUT_RUN, ONRAMP_SHOT, pieceSigns } from "./country.ts";
 import { FW_OFF_D } from "./freeway.ts";
 import type { RoadSign } from "./country.ts";
 import { bladeSignA } from "./city.ts";
-import { hasSign, siteLayout } from "./facilities.ts";
+import { hasSign, siteLayout, worksAnchor } from "./facilities.ts";
 import { DWELL, JAM_SHOT, Journey, SWAP_RAMP } from "./journey.ts";
 import type { DockPlan } from "./journey.ts";
 
@@ -406,7 +406,7 @@ export class Director {
       }
       case "clowns": this.variant = "clowns"; break;
       case "works": {
-        const P = j.plan, B = P.graph.blocks[P.worksBlock], an = B.anchor!;
+        const P = j.plan, an = worksAnchor(P)!;
         const at = (a: number, n: number, y: number, v: THREE.Vector3) => { const q = P.graph.facePt(an.face, a + an.delta, n); return v.set(q.x, y, q.z); };
         // (The brewery is taller, with its yard further along: the shot looks higher and a little along.)
         if (P.style.victorian) at(35, 17, 13, this.worksLook); else at(31, 16, 7.5, this.worksLook);

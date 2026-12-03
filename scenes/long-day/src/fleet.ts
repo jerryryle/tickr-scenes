@@ -15,17 +15,18 @@ import type { Steps } from "./slices.ts";
 interface FleetPart { material: THREE.Material; names: string[]; arrays: Float32Array[]; count: number }
 // (A stall's look is baked in quarters: fleet trucks between two looks take the nearest.)
 const qLook = (k: number) => Math.round(THREE.MathUtils.clamp(k, 0, 1) * 4) / 4;
-const partsKey = (model: TruckModel, toon: number, carriage: number, hitched: boolean) => `${model}/${qLook(toon)}/${qLook(carriage)}/${hitched}`;
+const partsKey = (model: TruckModel, toon: number, carriage: number, hitched: boolean, popup: boolean) => `${model}/${qLook(toon)}/${qLook(carriage)}/${hitched}/${popup}`;
 const RYDER_TRAFFIC: TruckModel[] = ["box16", "box26"];   // (traffic.ts: a Ryder truck in traffic is one of these)
 
 export class FleetBaker {
   private glass: THREE.Material | null = null;   // (this holds the glass every template's trucks are baked with: see flatten)
   constructor(private kit: TruckKit) {}
 
-  build(stalls: StallPose[]): THREE.Object3D | null {
+  // (`popup`: the stalls are the pop-up town's, its trucks card ones: truck.ts Truck.popupCard.)
+  build(stalls: StallPose[], popup = false): THREE.Object3D | null {
     const groups = new Map<THREE.Material, { part: FleetPart; stalls: StallPose[] }[]>();
     for (const st of stalls)
-      for (const part of this.partsFor(st.model, st.toon ?? 0, st.carriage ?? 0, false)) {
+      for (const part of this.partsFor(st.model, st.toon ?? 0, st.carriage ?? 0, false, popup)) {
         let list = groups.get(part.material);
         if (!list) groups.set(part.material, (list = []));
         const entry = list.find((e) => e.part === part);
@@ -69,18 +70,18 @@ export class FleetBaker {
   // A template wanted before it is baked ahead (ahead, below) is baked at once, from as far as the
   // baking ahead got with it: the steps are the same either way, so it comes out the same.
   private parts = new Map<string, FleetPart[]>();
-  private partsFor(model: TruckModel, toon: number, carriage: number, hitched: boolean): FleetPart[] {
-    const key = partsKey(model, toon, carriage, hitched);
+  private partsFor(model: TruckModel, toon: number, carriage: number, hitched: boolean, popup: boolean): FleetPart[] {
+    const key = partsKey(model, toon, carriage, hitched, popup);
     let p = this.parts.get(key);
     if (!p) {
-      p = drain(this.job?.key === key ? this.job.steps : this.bake(model, toon, carriage, hitched));
+      p = drain(this.job?.key === key ? this.job.steps : this.bake(model, toon, carriage, hitched, popup));
       if (this.job?.key === key) this.job = null;
       this.parts.set(key, p);
     }
     return p;
   }
-  private *bake(model: TruckModel, toon: number, carriage: number, hitched: boolean): Steps<FleetPart[]> {
-    const t = new Truck(this.kit, model); t.toon = qLook(toon); t.carriage = qLook(carriage); t.hitched = hitched;
+  private *bake(model: TruckModel, toon: number, carriage: number, hitched: boolean, popup: boolean): Steps<FleetPart[]> {
+    const t = new Truck(this.kit, model); t.toon = qLook(toon); t.carriage = qLook(carriage); t.hitched = hitched; t.popupCard(popup ? 1 : 0);
     yield* t.shapeSteps();
     t.update(0);
     return yield* this.flatten(t);
@@ -90,16 +91,16 @@ export class FleetBaker {
   // a step at a time, for about `ms` a frame (work). A cartoon's or a carriage's template takes tens
   // of milliseconds to bake (truck.ts makeToon, makeCarriage); baked when a truck first wanted it, it
   // stalled a frame, as the first Ryder truck came by in the storybook or Victorian city.
-  private queue: { key: string; model: TruckModel; toon: number; carriage: number; hitched: boolean }[] = [];
+  private queue: { key: string; model: TruckModel; toon: number; carriage: number; hitched: boolean; popup: boolean }[] = [];
   private job: { key: string; steps: Steps<FleetPart[]> } | null = null;
-  ahead(model: TruckModel, toon: number, carriage: number, hitched = false) {
-    const key = partsKey(model, toon, carriage, hitched);
-    if (!this.parts.has(key) && this.job?.key !== key && !this.queue.some((j) => j.key === key)) this.queue.push({ key, model, toon, carriage, hitched });
+  ahead(model: TruckModel, toon: number, carriage: number, hitched = false, popup = false) {
+    const key = partsKey(model, toon, carriage, hitched, popup);
+    if (!this.parts.has(key) && this.job?.key !== key && !this.queue.some((j) => j.key === key)) this.queue.push({ key, model, toon, carriage, hitched, popup });
   }
   // The templates a city's trucks take, in its look: every model parked in its lots, and the Ryder
   // trucks in its traffic (traffic.ts: hitched, as carriages).
-  aheadCity(toon: number, carriage: number) {
-    for (const model of TRUCK_MODELS) this.ahead(model, toon, carriage);
+  aheadCity(toon: number, carriage: number, popup = false) {
+    for (const model of TRUCK_MODELS) this.ahead(model, toon, carriage, false, popup);
     if (carriage > 0) for (const model of RYDER_TRAFFIC) this.ahead(model, toon, carriage, true);
   }
   work(ms: number) {
@@ -109,7 +110,7 @@ export class FleetBaker {
         const j = this.queue.shift();
         if (!j) return;
         if (this.parts.has(j.key)) continue;
-        this.job = { key: j.key, steps: this.bake(j.model, j.toon, j.carriage, j.hitched) };
+        this.job = { key: j.key, steps: this.bake(j.model, j.toon, j.carriage, j.hitched, j.popup) };
       }
       const r = this.job.steps.next();
       if (r.done) { this.parts.set(this.job.key, r.value); this.job = null; }
@@ -118,9 +119,9 @@ export class FleetBaker {
 
   // A Ryder truck in traffic (traffic.ts): baked as a parked one is, and as a carriage, hitched to
   // its team, whose horses are drawn live (userData.team: pose them from how far it has come).
-  vehicle(model: TruckModel, toon: number, carriage: number): THREE.Object3D | null {
-    if (carriage <= 0) return this.build([{ model, x: 0, z: 0, h: 0, toon }]);
-    const parts = this.partsFor(model, toon, carriage, true);
+  vehicle(model: TruckModel, toon: number, carriage: number, popup = false): THREE.Object3D | null {
+    if (carriage <= 0) return this.build([{ model, x: 0, z: 0, h: 0, toon }], popup);
+    const parts = this.partsFor(model, toon, carriage, true, false);
     const g = new THREE.Group();
     for (const part of parts) {
       const geo = new THREE.BufferGeometry();

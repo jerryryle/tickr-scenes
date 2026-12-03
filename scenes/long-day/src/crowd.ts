@@ -49,6 +49,9 @@ interface Flock { cx: number; cz: number; y: number; r: number; w: number; a: nu
 const PED_SPAWN = [35, 105], PED_DESPAWN = 130;
 const CROSS_TRUCK_T = 3;   // s: how far off, at the speed it comes, the truck must be before they step off the kerb across its way
 const BELLE = 0xf4ead8;
+// The most boxes one person takes with a dog and what they carry (a pop-up doll takes up to 51), so a
+// person is drawn whole or not at all.
+const CROWD_PERSON_MAX = 64;
 const _pt: GPt = { x: 0, z: 0, h: 0 };
 const _tq: Pose = { x: 0, z: 0, h: 0, k: 0 };
 // A pedestrian's face (block side) in the graph.
@@ -70,7 +73,7 @@ export class Crowd {
   private G: CityGraph | null = null;   // the city's street graph (from the last step)
   // `props`: for boxes too big to be part of a person (the vignettes' food truck, couch and the
   // like), which the driver spotlight thins while the people stay solid (Figures.bigMesh).
-  constructor(scene: THREE.Scene, material: THREE.Material, props: THREE.Material | null = null, cap = 1200) {   // (the cap leaves room for the storybook city's hats and scarves and the Victorian city's skirts and coats: figure.ts)
+  constructor(scene: THREE.Scene, material: THREE.Material, props: THREE.Material | null = null, cap = 1600) {   // (the cap holds the busiest street's 26 people, each at the most boxes a person takes, a pop-up doll's, with their dogs)
     this.F = new Figures(scene, material, cap, 0, props && { material: props, cap: 32 });
     this.vig = new Vignettes(new Figures(scene, material, 2400, 48, props && { material: props, cap: 64 }));
     this.vig.adopt = (a) => this.adopt(a);
@@ -471,7 +474,7 @@ export class Crowd {
     const F = this.F;
     F.begin();
     for (const p of this.peds) {
-      if (!F.room(32)) break;
+      if (!F.room(CROWD_PERSON_MAX)) break;
       // Drawn at the in-between pose: swap it in for the drawing, then put the step's pose back.
       const sx = p.x, sz = p.z, sh = p.h, sph = p.phase, d0 = p.dog, b0 = p.balloon;
       const dsx = d0?.x ?? 0, dsz = d0?.z ?? 0, dsh = d0?.h ?? 0, dsp = d0?.phase ?? 0, bsx = b0?.x ?? 0, bsy = b0?.y ?? 0, bsz = b0?.z ?? 0;

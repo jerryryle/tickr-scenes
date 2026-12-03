@@ -17,12 +17,17 @@ import { startClock, weatherMix } from "./climate.ts";
 import type { WeatherMix } from "./climate.ts";
 import { Backdrop, hazeColor } from "./backdrop.ts";
 import { SK_PAPER } from "./sketch.ts";
+import { Batch } from "./geom.ts";
+import { pbkSheets, pbkGlowMat, pbkFogFarMat, PBK_STREET_FOG, PBK_FOG_STREET_A, PBK_FOG_FAR_A, PBK_PAPER } from "./city-popup/popup-backdrop.ts";
 
 export const NIGHT_GLOW = { value: 0 };     // facade material: lit windows and streetlights (0..1)
 
 // Vehicle lamps after dark: geometry tagged aux.z -3 (headlamps) and -4 (tail lamps) glows in
 // any material given this, by LAMPS_ON (0..1, set each frame).
 export const LAMPS_ON = { value: 0 };
+// Storybrook's night sky, dark blue construction paper, and its horizon, and its paper raindrops
+// (Atmosphere.collage).
+const KGA_NIGHT = 0x1c2c78, KGA_NIGHT_LOW = 0x34479a, KGA_RAIN = 0x3d8bff;
 export function applyLampGlow(mat: THREE.Material) {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (shader, renderer) => {
@@ -287,10 +292,19 @@ export class Atmosphere {
   private fwd = new THREE.Vector3();
   flash = 0;
 
-  constructor(private cfg: Config, scene: THREE.Scene, backdropScene: THREE.Scene) {
-    const rg = new THREE.BoxGeometry(0.03, 0.9, 0.03);
-    this.rain = new THREE.InstancedMesh(rg, new THREE.MeshBasicMaterial({ color: 0xaab8cc, fog: false }), 900);
-    this.snow = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshBasicMaterial({ color: 0xf4f7fa, fog: false }), 700);
+  // (The rain's and the snow's shapes: here, and Storybrook's, Atmosphere.collage.)
+  private rainGeo = new THREE.BoxGeometry(0.03, 0.9, 0.03); private snowGeo = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+  private kgRainGeo = new THREE.LatheGeometry([[0, -0.2], [0.07, -0.15], [0.085, -0.07], [0.05, 0.06], [0, 0.22]].map(([x, y]) => new THREE.Vector2(x, y)), 6);
+  private kgSnowGeo = new THREE.IcosahedronGeometry(0.14, 0);
+
+  // Storybrook's fog in the street: rings of tracing paper round the camera (collage), made the first
+  // time there is fog there.
+  private kgFog: THREE.Mesh | null = null;
+  private kgFogMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
+
+  constructor(private cfg: Config, private scene: THREE.Scene, backdropScene: THREE.Scene) {
+    this.rain = new THREE.InstancedMesh(this.rainGeo, new THREE.MeshBasicMaterial({ color: 0xaab8cc, fog: false }), 900);
+    this.snow = new THREE.InstancedMesh(this.snowGeo, new THREE.MeshBasicMaterial({ color: 0xf4f7fa, fog: false }), 700);
     for (const m of [this.rain, this.snow]) { m.count = 0; m.frustumCulled = false; scene.add(m); }
     // Stars and the moon, in the backdrop's pass (they never move with the truck).
     this.stars = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }), 260);
@@ -421,6 +435,42 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
     const P = this.tmp.setHex(SK_PAPER);
     engine.sky.lerp(P, w); engine.fog.color.lerp(P, w); this.zenith.value.lerp(P, w); this.horizon.value.lerp(P, w);
     backdrop.mat.color.lerp(this.tmp2.setRGB(1, 1, 1), w);
+  }
+
+  // Storybrook's sky and weather (`on`: the pop-up town has reached the truck; main.ts popupWeight):
+  // its own paper sun, moon and stars are up (city-popup/popup-street.ts KgSky), so this sky's are
+  // hidden; after dark the sky goes to dark blue paper, a little lighter at the horizon; rain falls
+  // as fat drops of blue paper and snow as balls of cotton wool. Called after update and paper.
+  // Its backdrop's backlight follows the night and its fog paper the fog (city-popup/popup-backdrop.ts),
+  // set whatever `on` is, since the backdrop rises on the road in before the town reaches the truck;
+  // the street's rings of fog paper stand round the camera only once it has.
+  collage(on: boolean, engine: Engine) {
+    this.rain.geometry = on ? this.kgRainGeo : this.rainGeo; this.snow.geometry = on ? this.kgSnowGeo : this.snowGeo;
+    (this.rain.material as THREE.MeshBasicMaterial).color.setHex(on ? KGA_RAIN : 0xaab8cc);
+    // (Only real fog: rain's and snow's light haze leave the paper away or nearly.)
+    const fog = THREE.MathUtils.clamp((this.weather.fog - 0.2) / 0.6, 0, 1);
+    pbkGlowMat.color.setScalar(this.night * (1 - 0.7 * this.weather.cloud)); pbkGlowMat.visible = this.night > 0.03;
+    // (White paper in the daylight, going to the haze's colour after dark.)
+    const paper = this.tmp.setHex(PBK_PAPER).lerp(engine.fog.color, this.night);
+    pbkFogFarMat.color.copy(paper); pbkFogFarMat.opacity = PBK_FOG_FAR_A * fog; pbkFogFarMat.visible = fog > 0.02;
+    if (on && fog > 0.02 && !this.kgFog) {
+      const b = new Batch(), r = mulberry32(0xf065);
+      for (const [R, top] of PBK_STREET_FOG) pbkSheets(b, R, top, -1, R * 0.5, r);
+      this.kgFog = b.build(this.kgFogMat)!; this.kgFog.renderOrder = 5; this.kgFog.frustumCulled = false; this.scene.add(this.kgFog);
+    }
+    if (this.kgFog) {
+      this.kgFog.visible = on && fog > 0.02;
+      this.kgFogMat.color.copy(paper); this.kgFogMat.opacity = PBK_FOG_STREET_A * fog;
+      this.kgFog.position.set(engine.camera.position.x, 0, engine.camera.position.z);
+    }
+    if (!on) return;
+    // (In fog the sky goes pale behind the paper.)
+    if (fog > 0) { this.tmp2.copy(paper).multiplyScalar(0.92); engine.sky.lerp(this.tmp2, 0.6 * fog); this.zenith.value.lerp(this.tmp2, 0.6 * fog); this.horizon.value.lerp(this.tmp2, 0.8 * fog); }
+    this.stars.visible = this.moon.visible = false;
+    const k = this.night;
+    if (k <= 0) return;
+    engine.sky.lerp(this.tmp.setHex(KGA_NIGHT), k); this.zenith.value.lerp(this.tmp, k);
+    this.horizon.value.lerp(this.tmp2.setHex(KGA_NIGHT_LOW), k);
   }
 
   // After the view distance is set for the frame: fog weather pulls the haze in.

@@ -86,6 +86,7 @@ export const FIELDS: Record<string, string[]> = {
   vicSquare: ["w", "d", "big"],
   vicPark: ["pts"],
   skLot: ["side", "rect", "district", "hs"],
+  ppBlock: ["rect", "rows", "corners", "centre"],
   skTower: ["rect", "hs"],
   skWorks: ["rect", "floorH"],
   skCourt: ["w", "d"],

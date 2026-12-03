@@ -11,6 +11,8 @@ import type { CityStyle } from "./styles.ts";
 import { shade } from "./city.ts";
 import { InkBatch, skSkyInkMaterial, SK_PAPER } from "./sketch.ts";
 import { skSkyline } from "./city-sketch/sketch-sky.ts";
+import { pbkTunnel, pbkSheets, pbkGlowMat, pbkFogFarMat } from "./city-popup/popup-backdrop.ts";
+import { KG } from "./city-popup/popup-collage.ts";
 
 const BACKDROP_R = 900;
 // Horizon haze for a sky colour: the fog colour, the backdrop's ground and what distant
@@ -23,15 +25,19 @@ export class Backdrop {
   readonly mat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });   // tinted by the atmosphere
   private mesh: THREE.Mesh | null = null;
   private ink: THREE.LineSegments | null = null;   // (the sketch city's outlines: city-sketch/sketch-sky.ts skSkyline)
+  private extra: THREE.Mesh[] = [];   // (Storybrook's backlight and fog paper: city-popup/popup-backdrop.ts)
 
   build(style: CityStyle, seed: number) {
     if (this.mesh) { this.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh = null; }
     if (this.ink) { this.scene.remove(this.ink); this.ink.geometry.dispose(); this.ink = null; }
+    for (const m of this.extra) { this.scene.remove(m); m.geometry.dispose(); }
+    this.extra = [];
     const b = new Batch(), r = mulberry32(seed ^ 0xbac4d);
     // (The sketch city's is drawn on its paper: its ground is the paper's colour.)
     const sky = style.backdrop === "sketch" ? new THREE.Color(SK_PAPER) : hazeColor(style.sky), tmp = new THREE.Color();
     // Ground out to the horizon in the haze colour, under everything.
-    b.cyl(0, -0.5, 0, 4000, 1, sky.getHex(), 24);
+    // (Storybrook's is its green paper.)
+    b.cyl(0, -0.5, 0, 4000, 1, style.backdrop === "tunnel" ? KG.grass : sky.getHex(), 24);
     const haze = (c: number, k = 0.4) => tmp.set(c).lerp(sky, k).getHex();
     const at = (ang: number, dist = BACKDROP_R) => [Math.cos(ang) * dist, Math.sin(ang) * dist] as const;
     const col = style.backdropColor;
@@ -189,6 +195,17 @@ export class Backdrop {
         this.ink = k.build(skSkyInkMaterial());
         break;
       }
+      case "tunnel": {
+        const glow = new Batch(), fog = new Batch();
+        pbkTunnel(b, glow, r, haze);
+        // (The fog's sheets between the rings: popup-backdrop.ts PBK_LAYERS.)
+        const rf = mulberry32(seed ^ 0xf06);
+        for (const [R, top] of [[700, 22], [850, 40], [1010, 66], [1190, 125]]) pbkSheets(fog, R, top, -2, R * 0.11, rf);
+        const g = glow.build(pbkGlowMat)!, f = fog.build(pbkFogFarMat)!;
+        g.renderOrder = 1; f.renderOrder = 2;
+        this.extra.push(g, f);
+        break;
+      }
       case "evergreens": {
         // A big snowy peak over dark forested hills.
         const a0 = r() * Math.PI * 2, [px, pz] = at(a0, BACKDROP_R + 500);
@@ -203,14 +220,14 @@ export class Backdrop {
       }
     }
     this.mesh = b.build(this.mat);
-    for (const m of [this.mesh, this.ink]) if (m) { m.scale.y = Math.max(0.001, this.presence); this.scene.add(m); }
+    for (const m of [this.mesh, this.ink, ...this.extra]) if (m) { m.scale.y = Math.max(0.001, this.presence); this.scene.add(m); }
     this.built = `${style.id}/${seed}`;
   }
   built = "";
   // How far the silhouettes stand above the horizon (1: the city's own; they sink away on the road
   // out of town and the next city's rise on the road in).
   private presence = 1;
-  setPresence(p: number) { this.presence = p; for (const m of [this.mesh, this.ink]) if (m) m.scale.y = Math.max(0.001, p); }
+  setPresence(p: number) { this.presence = p; for (const m of [this.mesh, this.ink, ...this.extra]) if (m) m.scale.y = Math.max(0.001, p); }
 
   // Match the main camera's direction and lens; the backdrop has no parallax.
   sync(main: THREE.PerspectiveCamera) {

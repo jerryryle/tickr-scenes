@@ -17,6 +17,7 @@ import type { Quad } from "./geom.ts";
 import { CityPlan } from "./city.ts";
 import { FAC, facilityAt, facilityName, hasSign, isRyderFacility } from "./facilities.ts";
 import type { FacilityDef } from "./facilities.ts";
+import { pcrLetters } from "./city-popup/popup-crayon.ts";
 
 const SIGN_W = 256, SIGN_H = 32, SIGN_COLS = 4, SIGN_ROWS = 64;   // 256 name slots: room for the chunks ChunkStreamer keeps cached
 export const AD_W = 256, AD_H = 96, AD_COLS = 4, AD_ROWS = 7, AD_Y0 = SIGN_ROWS * SIGN_H;
@@ -89,7 +90,7 @@ class SlotUploads {
   }
 }
 
-export interface SignStyle { bg: string; fg: string; logo: boolean; baton?: boolean; gilt?: boolean; story?: boolean }   // (gilt: the Victorian city's, gilt serif capitals inside a gilt line; story: the storybook's hand-lettering, storyLetters)
+export interface SignStyle { bg: string; fg: string; logo: boolean; baton?: boolean; gilt?: boolean; story?: boolean; crayon?: boolean }   // (gilt: the Victorian city's, gilt serif capitals inside a gilt line; story: the storybook's hand-lettering, storyLetters; crayon: Storybrook's child's crayon capitals, city-popup/popup-crayon.ts pcrLetters)
 interface SignJob { slot: number; text: string; style: SignStyle; baked: boolean; paint?: SignPaint }
 // A painting for an art slot: it draws into a 256x96 panel at the origin.
 export type SignPaint = (g: CanvasRenderingContext2D) => void;
@@ -224,7 +225,8 @@ export class SignAtlas {
       return;
     }
     g.fillStyle = j.style.fg;
-    if (j.style.story) storyLetters(g, j.text, left + width / 2, y + SIGN_H / 2 + 1, width, 22);
+    if (j.style.crayon) { g.strokeStyle = j.style.fg; pcrLetters(g, j.text, left + width / 2, y + SIGN_H / 2 + 1, width, 20); }
+    else if (j.style.story) storyLetters(g, j.text, left + width / 2, y + SIGN_H / 2 + 1, width, 22);
     else fitAtlasText(g, j.text, left + width / 2, y + SIGN_H / 2 + 1, width, 22);
     g.restore();
   }
@@ -249,28 +251,27 @@ function fitAtlasText(g: CanvasRenderingContext2D, text: string, cx: number, cy:
   g.fillText(text, cx, cy);
 }
 
-// The storybook city's hand-lettering: centred, shrunk to fit `width` as fitAtlasText's is, each letter
-// a little bigger or smaller than the next, on its own baseline and at its own tilt, by a hash of the
-// text and its place in it, and a curl of the pen after the last.
+// The storybook city's lettering: bold, centred and shrunk to fit `width` as fitAtlasText's is, every
+// letter the same size, riding a gentle wave and rocking a little in time with it, each over a soft
+// drop shadow so it stands off the board. The wave and rocking are regular, so the name reads as
+// cheerful and tidy (Storybrook's crayon capitals are the messy ones: city-popup/popup-crayon.ts).
 function storyLetters(g: CanvasRenderingContext2D, text: string, cx: number, cy: number, width: number, size: number) {
-  const chars = [...text], seed = chars.reduce((a, c) => a + c.charCodeAt(0), 0);
-  const jit = (i: number, k: number) => hash2(i, k, seed, 0x1e77) - 0.5;
+  const chars = [...text];
   g.textAlign = "center"; g.textBaseline = "middle";
-  const font = (sz: number) => `bold ${sz.toFixed(1)}px sans-serif`, curl = 0.7;
-  const measure = (sz: number) => { g.font = font(sz); return chars.reduce((w, c, i) => w + g.measureText(c).width * (1 + jit(i, 0) * 0.2), 0) + sz * curl; };
+  const font = (sz: number) => `bold ${sz.toFixed(1)}px sans-serif`;
+  const measure = (sz: number) => { g.font = font(sz); return chars.reduce((w, c) => w + g.measureText(c).width, 0) + sz * 0.04 * (chars.length - 1); };
   while (size > 8 && measure(size) > width) size--;
+  g.font = font(size);
+  const fg = g.fillStyle;
   let x = cx - measure(size) / 2;
   chars.forEach((c, i) => {
-    const sz = size * (1 + jit(i, 0) * 0.2), w = (g.font = font(sz), g.measureText(c).width);
-    g.save(); g.translate(x + w / 2, cy + jit(i, 1) * size * 0.22); g.rotate(jit(i, 2) * 0.36); g.fillText(c, 0, 0); g.restore();
-    x += w;
+    const w = g.measureText(c).width, y = cy + Math.sin(i * 0.9) * size * 0.09, rot = Math.sin(i * 0.9 + 1.4) * 0.09;
+    g.save(); g.translate(x + w / 2, y); g.rotate(rot);
+    g.fillStyle = "rgba(60,20,50,0.4)"; g.fillText(c, size * 0.06, size * 0.08);
+    g.fillStyle = fg; g.fillText(c, 0, 0);
+    g.restore();
+    x += w + size * 0.04;
   });
-  // (The curl: a loop of the pen, rising and rolling back on itself.)
-  g.strokeStyle = g.fillStyle; g.lineWidth = Math.max(1.5, size * 0.11); g.lineCap = "round";
-  g.beginPath(); g.moveTo(x + size * 0.05, cy + size * 0.2);
-  g.bezierCurveTo(x + size * 0.6, cy + size * 0.3, x + size * 0.7, cy - size * 0.35, x + size * 0.35, cy - size * 0.3);
-  g.bezierCurveTo(x + size * 0.1, cy - size * 0.25, x + size * 0.25, cy, x + size * 0.45, cy - size * 0.08);
-  g.stroke();
 }
 
 // ---- billboard ads ----------------------------------------------------------------------------

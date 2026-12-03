@@ -26,6 +26,7 @@ import { BedLoad, buildCarried, Herd } from "./loads.ts";
 import type { CarriedLoad } from "./loads.ts";
 import { ARM_F, ARM_U, blendPose, CARTER_DRIVER, CARTER_MATE, Character, CREW_GAIT, STORY_DRIVER, STORY_MATE, SK_DRIVER, SK_MATE, walkDrop, CHARACTER_HIP_Y, DRIVER_LOOK, gesturePose, HIP_Y, idlePose, LEG_L, LEG_U, restPose, seatedPose, SHOULDER_Y, SIDE_STEP, sideStepPose, stoopFor, STRIDE, walkPose, WORKER_LOOK } from "./character.ts";
 import type { BodyPose } from "./character.ts";
+import { PFG_DRIVER, PFG_MATE } from "./city-popup/popup-figures.ts";
 
 
 type CrewSave = { f: Record<string, unknown>; gag: THREE.Vector3; gagOn: boolean };   // (the vector kept when there is no gag)
@@ -75,8 +76,8 @@ export class Crew {
   private v3 = new THREE.Vector3(); private v4 = new THREE.Vector3(); private v5 = new THREE.Vector3(); private v6 = new THREE.Vector3();
 
   constructor(scene: THREE.Scene, material: THREE.Material) {
-    this.driver = new Character(material, DRIVER_LOOK, false, CARTER_DRIVER, STORY_DRIVER, SK_DRIVER);
-    this.helper = new Character(material, WORKER_LOOK, true, CARTER_MATE, STORY_MATE, SK_MATE);
+    this.driver = new Character(material, DRIVER_LOOK, false, CARTER_DRIVER, STORY_DRIVER, SK_DRIVER, PFG_DRIVER);
+    this.helper = new Character(material, WORKER_LOOK, true, CARTER_MATE, STORY_MATE, SK_MATE, PFG_MATE);
     this.helper.root.visible = false;
     scene.add(this.driver.root, this.helper.root);
     this.scene = scene; this.material = material;
@@ -210,6 +211,8 @@ export class Crew {
     d.story = this.helper.story = CREW_GAIT.story = story && !d.period;
     // (In the sketch city, drawn for line: character.ts SK_DRIVER, SK_MATE.)
     d.sketch = this.helper.sketch = !road0 && !!j.plan.style.sketch;
+    // (In the pop-up town, flat card on split pins: city-popup/popup-figures.ts PFG_DRIVER, PFG_MATE.)
+    d.popup = this.helper.popup = !road0 && !!j.plan.style.popup;
     d.vestOn = false;   // (on for a dock stop, below: set on every update, so a scrub back takes it off)
     // (A tractor-trailer's door dwell before or after a dock stop, journey.ts doorDwell: the driver
     // at its doors only, the stop's loads and the dock's worker not in it.)
@@ -1213,8 +1216,9 @@ export class Crew {
       if (c.kind === "fetch" && c.flip) {
         // In through the doorway, out of sight, turned round in there, and back out facing out:
         // what is held ahead of the driver all the way (going in, the tool; coming out, the load).
-        // (Coming out square to the doorway, or at the angle Chore.flipOff through it.)
-        const f = c.face ?? 0, d = c.flip, fl = flowing.get(c), k = flipDepth(u, fl?.[0], fl?.[1], fl?.[2], fl?.[3]), g = f + (u >= 0.5 ? c.flipOff ?? 0 : 0);
+        // (Coming out square to the doorway, or at the angle Chore.flipOff through it: turned round to
+        // that while out of sight, at a walk, so they never jump across inside.)
+        const f = c.face ?? 0, d = c.flip, fl = flowing.get(c), k = flipDepth(u, fl?.[0], fl?.[1], fl?.[2], fl?.[3]), g = f + (c.flipOff ?? 0) * THREE.MathUtils.smoothstep(u, FLIP_HIDE, 1 - FLIP_HIDE);
         return { x: at[0] + Math.cos(g) * d * k, z: at[2] - Math.sin(g) * d * k, yaw: u >= 0.5 ? flipYawOut(c) : flipYawIn(c), exact: true, snap: true };
       }
       if (c.kind === "fetch" && this.kerbFetch(c)) {
