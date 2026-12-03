@@ -9,11 +9,11 @@
 // starting STORY) glows in the storybook's window colours after dark, and every one named SHOP is
 // always lit (facade.ts STORY_WINDOW_KINDS and STORY_SHOP_KINDS).
 // The optional args are journeys (default 400), cities each (default 40) and works checked (default 12).
-import { journeyStyle, isStorybookCity, STORYBOOK_GAP, STYLES } from "../src/styles.ts";
+import { STORYBOOK_GAP, STYLES } from "../src/styles.ts";
+import { journeyStyle, isStorybookCity, citiesOfStyle } from "../src/visits.ts";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
 import { CityPlan } from "../src/city.ts";
-import { citiesOfStyle } from "../src/visits.ts";
 import { facilityAt, siteLayout } from "../src/facilities.ts";
 import { STORY_CARGO, STORY_FREIGHT, STORY_FREIGHT_IN } from "../src/cargo.ts";
 import { FACADE } from "../src/facadetiles.ts";

@@ -8,7 +8,7 @@ import { mulberry32 } from "./rng.ts";
 import { sbCurve, sbTube } from "./city-storybook/storybook-buildings-town.ts";
 import { Batch } from "./geom.ts";
 import type { CityStyle } from "./styles.ts";
-import { shade } from "./city.ts";
+import { shade } from "./shapes.ts";
 import { InkBatch, skSkyInkMaterial, SK_PAPER } from "./sketch.ts";
 import { skSkyline } from "./city-sketch/sketch-sky.ts";
 import { pbkTunnel, pbkSheets, pbkGlowMat, pbkFogFarMat } from "./city-popup/popup-backdrop.ts";

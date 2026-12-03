@@ -11,11 +11,10 @@
 // town is city 2 to 5).
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
-import { journeyStyle } from "../src/styles.ts";
+import { journeyStyle, citiesOfStyle } from "../src/visits.ts";
 import { CARGO, CARGO_BY_ID, INK_CARGO, INK_FREIGHT, INK_FREIGHT_IN, INK_TOWN, pickCargo } from "../src/cargo.ts";
 import { facilityAt, isInkFacility } from "../src/facilities.ts";
 import { CityPlan } from "../src/city.ts";
-import { citiesOfStyle } from "../src/visits.ts";
 import { STYLES } from "../src/styles.ts";
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);

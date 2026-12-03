@@ -35,7 +35,7 @@
 // in its keyframes, so seeking replays it exactly. The journey never reads it back.
 import * as THREE from "three@0.187.0";
 import { hash2, hash3 } from "./rng.ts";
-import { setVisitSpecs, visitOf } from "./visits.ts";
+import { setVisitSpecs, visitOf, cityName, journeyStyle } from "./visits.ts";
 import type { RoadWay, StopBatch, StopSpec, VisitSpec } from "./visits.ts";
 import type { Config } from "./env.ts";
 import { DEBUG_CARGO } from "./debug.ts";
@@ -45,25 +45,23 @@ import { CARGO_MODELS } from "./cargomodels.ts";
 import type { TruckModel } from "./truck.ts";
 import { PREEMPT_CHANCE, PREEMPT_MAX, signalCycleIndex, signalGreenLeft, signalState, signalWait, PREEMPT_CLEAR } from "./signals.ts";
 import type { SignalColor, SignalPreempt } from "./signals.ts";
-import { cityName, journeyStyle } from "./styles.ts";
 import { seaSide } from "./outline.ts";
 import { cargoSeason, cityClimate, seasonalStyle } from "./climate.ts";
 import type { Climate, Season } from "./climate.ts";
-import { CITY_HI, CITY_LO, CityPlan, gateEnd } from "./city.ts";
+import { CityPlan } from "./city.ts";
+import { CITY_HI, CITY_LO, gateEnd } from "./citylimits.ts";
 import { BLOCK, CURB_H, STREET } from "./grid.ts";
-import type { Gate, KerbDoor } from "./city.ts";
+import type { KerbDoor } from "./city.ts";
+import type { Gate } from "./citylimits.ts";
 import type { CityGraph, CNode } from "./citygraph.ts";
 import { DOCK_PLATFORM, dockBayFor, dockDoorH, dockDoorW, dockStair, facilityAt, facilityName, hasSign, RENTAL_LOTS, siteLayout } from "./facilities.ts";
-import type { FacilityId } from "./facilities.ts";
+import type { FacilityId, GarageLayout } from "./facilities.ts";
 import { CARGO, CARGO_BY_ID, INK_CARGO, INK_FREIGHT, INK_FREIGHT_IN, INK_TOWN, pickCargo, POP_CARGO, POP_FREIGHT, POP_FREIGHT_IN, POP_TOWN, SEA_CARGO, STORY_CARGO, STORY_FREIGHT, STORY_FREIGHT_IN, STORY_TOWN, VIC_CARGO, VIC_FREIGHT, VIC_FREIGHT_IN, slotAlign, slotCompact, slotEnd, slotFind, TRUCK_SLOTS, truckCarries } from "./cargo.ts";
-import { blockGoals, LANE_KERB, Path, planRoute, STOP_BACK } from "./route.ts";
-import type { DockDoor, DockGeom, Goal, Pose, Route } from "./route.ts";
+import { blockGoals, LANE_KERB, Path, planRoute, STOP_BACK, GARAGE_H, HELIX_TOP } from "./route.ts";
+import type { DockDoor, DockGeom, Goal, Pose, Route, GarageGeom } from "./route.ts";
 import { freewayGate, freewayMerge, FW_OFF_V } from "./freeway.ts";
 import { interchangeTrack } from "./interchange.ts";
 import { GARAGE_IN_A } from "./garage.ts";
-import { GARAGE_H, HELIX_TOP } from "./route.ts";
-import type { GarageGeom } from "./route.ts";
-import type { GarageLayout } from "./facilities.ts";
 // Debug builds: every journey log line, from the start (main.ts).
 export const JOURNEY_LOG: { out: ((line: string) => void) | null } = { out: null };
 // Out of a garage, the street leg back towards its node starts this far from it (garage.ts:
@@ -73,6 +71,7 @@ import { ARRIVE_DUR, ARRIVE_LEN, citySeedOf, CountryRoad, roadMetres, V_GATE, V_
 import { roadMapOf } from "./roadmap.ts";
 import { bedRearX, fetchSpots, handTrips, jackStays, jackTrial, maxHandUnits, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores } from "./chores.ts";
 import type { Chore, ChoreGroup, WalkBox } from "./chores.ts";
+import { DWELL, SIM_DT } from "./sim.ts";
 
 // Street life is stepped and saved with the journey (keyframes), so the truck may answer to it and a
 // scrub still replays the same: truckStop, where on its path the truck (its rear axle) is to stop
@@ -108,10 +107,6 @@ const YARD_PULL = 2.5;               // how much further a flatbed stops at a ya
 const TRAILER_TRAIL = KINGPIN_TO_AXLES - FIFTH_WHEEL;   // tractor rear axle to the trailer's axles
 const TRAILER_AXLE_TO_REAR = 2.25;
 
-// Dwell timeline: park, then the driver's chores (chores.ts: exit, load, close, enter for a
-// normal stop; exit, walk, enter for a swap), then startup. The ledger changes halfway through
-// the load group; a swap hands over to the new truck at startup.
-export const DWELL = { park: 3, exit: 4.4, enter: 5.0, startup: 1.5 };   // (exit, enter: crew.ts climb, the door opened and shut by hand and the steps taken one at a time)
 type DwellPhase = "park" | ChoreGroup | "startup";
 export interface DwellNow { phase: DwellPhase; t: number; len: number; chore: Chore | null; ct: number }
 const STOP_SIGN_PAUSE = 1.5;     // s the truck stands at a stop sign's line before going on
@@ -156,7 +151,6 @@ interface JourneyState {
 // it (route.ts Route.nose, Route.tail): a tractor's its cab's (its trailer swings on its own: hitch.ts).
 const truckNose = (m: TruckModel) => SPECS[m].noseFront + 0.05;
 const truckTail = (m: TruckModel) => SPECS[m].fifthWheel === undefined ? -truckExtents(m).rear : 1.5;
-export const SIM_DT = 0.1;              // the fixed simulation step
 const KEYFRAME_STEPS = 100;       // a keyframe every 10 s of journey within the current city
 const DRIVE_PACE = 18;          // m/s a drive averages, stops and all (for planning a city's time)
 const COUNTRY_MIN = 45;           // the drive from the gate to the hand-over is never planned shorter than this

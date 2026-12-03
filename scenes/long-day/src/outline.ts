@@ -5,7 +5,7 @@
 // coast into the town's sea. The drafting tools lay the sea out (tools/outlinegen.ts) and cut the
 // town's streets back to it and to its land's edges (tools/citygen.ts trimToOutline).
 import { BLOCK, STREET } from "./grid.ts";
-import { CITY_HI, CITY_LO } from "./city.ts";
+import { CITY_HI, CITY_LO } from "./citylimits.ts";
 import { cityByKey } from "./visits.ts";
 
 const DX = [1, 0, -1, 0], DZ = [0, -1, 0, 1];

@@ -2,8 +2,6 @@
 // cities feel like different places rather than reskins. A profile sets palettes, trees, how big
 // downtown is and how tall it grows, the district mix, which facade tiles and residential forms
 // it favours, how dense its signage is, a few signature features, and the skyline backdrop.
-import { hash2 } from "./rng.ts";
-import { cityByKey, visitOf } from "./visits.ts";
 import { STYLE_COASTAL } from "./city-coastal/coastal-style.ts";
 import { STYLE_METRO } from "./city-metro/metro-style.ts";
 import { STYLE_DESERT } from "./city-desert/desert-style.ts";
@@ -73,9 +71,3 @@ export const STYLES: Record<StyleId, CityStyle> = {
 // within STORYBOOK_GAP cities of the last one, and past that it comes due with STORYBOOK_ODDS at each
 // city, about one city in eight over a long journey.
 export const STORYBOOK_ODDS = 1 / 2, STORYBOOK_GAP = 6;
-export function isStorybookCity(seed: number, city: number): boolean { return !!STYLES[visitOf(seed, city).city.style].storybook; }
-
-// The style of city number `city` of a journey: its catalogue city's (visits.ts).
-export function journeyStyle(seed: number, city: number): CityStyle { return STYLES[visitOf(seed, city).city.style]; }
-// A city's name: a catalogue city's own (visits.ts), else one of its style's by hash.
-export function cityName(seed: number, style: CityStyle) { return cityByKey(seed)?.name ?? style.names[Math.floor(hash2(seed, 9, 0, 0x4a3e) * style.names.length)]; }

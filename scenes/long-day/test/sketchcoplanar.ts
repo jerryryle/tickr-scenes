@@ -8,7 +8,8 @@
 // passers-by, and the printing works' moving parts. It lists the worst overlaps of each and fails
 // if there are any.
 import * as THREE from "three@0.187.0";
-import { CityPlan, makeCityChunkBuilder, cityDistance, CITY_LO, CITY_HI } from "../src/city.ts";
+import { CityPlan, makeCityChunkBuilder } from "../src/city.ts";
+import { cityDistance, CITY_LO, CITY_HI } from "../src/citylimits.ts";
 import { STYLES } from "../src/styles.ts";
 import { CATALOGUE } from "../src/world.ts";
 import { Batch } from "../src/geom.ts";

@@ -12,7 +12,8 @@
 //     shorter trailer, and Millbrook's checks the bans. test/signalposts.ts drives no tractor.
 // Args (optional): city ids, for part 1.
 import { readConfig } from "../src/env.ts";
-import { Journey, SIM_DT } from "../src/journey.ts";
+import { Journey } from "../src/journey.ts";
+import { SIM_DT } from "../src/sim.ts";
 import { CityPlan } from "../src/city.ts";
 import { STYLES } from "../src/styles.ts";
 import { CATALOGUE } from "../src/world.ts";

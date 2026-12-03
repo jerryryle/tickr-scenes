@@ -6,8 +6,7 @@
 import { hash2 } from "./rng.ts";
 import { CARGO } from "./cargo.ts";
 import type { TruckModel } from "./truck.ts";
-import { CityPlan } from "./city.ts";
-import type { District } from "./city.ts";
+import type { CityPlan, District } from "./city.ts";
 
 export type FacilityId = keyof typeof FAC;
 // `story`: one of the storybook city's own trades, drawn by district only in a storybook city, where

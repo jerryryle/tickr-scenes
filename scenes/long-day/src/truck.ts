@@ -37,23 +37,14 @@ import { HORSE_COATS } from "./horse.ts";
 import { paintRyderLogo } from "./logos.ts";
 import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";
+import { LIVERIES, LIVERY_NAMES, sharpMipmaps } from "./livery.ts";
+import type { LiveryName } from "./livery.ts";
 
 
 export type TruckModel = "box16" | "box26" | "reefer" | "tractor" | "flatbed";
 // (shapeSteps takes a step at least every this many vertices plus one of a part: a power of two less one.)
 const STEP_VERTS = 16383;
 export const TRUCK_MODELS: TruckModel[] = ["box16", "box26", "reefer", "tractor", "flatbed"];
-export type LiveryName = "liverySide26" | "liverySide16" | "liverySideTrailer" | "liveryRear" | "liveryCabDoor";
-// Each livery is the Ryder logo (logos.ts) on the body's white, painted into a canvas of its panel's
-// shape: [canvas width, height, the logo's left, top, height], in canvas pixels.
-export const LIVERIES: Record<LiveryName, [number, number, number, number, number]> = {
-  liverySide26: [1024, 350, 205, 88, 146],
-  liverySide16: [1024, 502, 175, 151, 160],
-  liverySideTrailer: [1636, 368, 389, 67, 204],
-  liveryRear: [512, 512, 57, 137, 94],
-  liveryCabDoor: [256, 200, 26, 60, 49],
-};
-export const LIVERY_NAMES = Object.keys(LIVERIES) as LiveryName[];
 
 const TC = {
   white: 0xf4f4f0, frame: 0x1c1c1f, chrome: 0xb9bdc3, black: 0x121214, grille: 0x2b2d31,
@@ -176,21 +167,6 @@ export const LEAF_HANDLE_Y = 1.42;
 export const UNDERRIDE_Y = 0.6;
 // The pieces each roll-up door slat is cut into across the door (layoutSlats).
 const SLAT_COLS = 12;
-
-// sharpMipmaps makes the material sample its map one mipmap level sharper than the GPU picks.
-// The livery spans a few hundred board pixels at most, where the level the GPU picks holds about
-// one texel per pixel and the lettering of the tagline blurs away.
-const LIVERY_MIP_BIAS = -1;
-export function sharpMipmaps<M extends THREE.MeshLambertMaterial>(mat: M): M {
-  const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
-  mat.onBeforeCompile = (shader, renderer) => {
-    prev(shader, renderer);
-    shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>",
-      `#ifdef USE_MAP\n  diffuseColor *= texture2D( map, vMapUv, ${LIVERY_MIP_BIAS.toFixed(1)} );\n#endif`);
-  };
-  mat.customProgramCacheKey = () => prevKey() + "|sharpMipmaps";
-  return mat;
-}
 
 // Shared across every truck: materials, livery textures, the unit wheel geometry.
 export class TruckKit {

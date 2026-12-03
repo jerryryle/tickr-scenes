@@ -9,7 +9,7 @@
 // city 1, 2 or 3).
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
-import { journeyStyle } from "../src/styles.ts";
+import { journeyStyle } from "../src/visits.ts";
 import { CARGO, CARGO_BY_ID, pickCargo, VIC_CARGO, VIC_FREIGHT, VIC_FREIGHT_IN, WHEELED } from "../src/cargo.ts";
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);

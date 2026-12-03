@@ -13,12 +13,11 @@ import { Journey, setDoorProbe, setPavementProbe, setParkedProbe } from "../src/
 import { parseVisitSpec } from "../src/visits.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 import { bedRearX, leafAt, toolStore, trailerJackPlan } from "../src/chores.ts";
-import { LEAF_OPEN, truckLayout } from "../src/truck.ts";
+import { LEAF_OPEN, truckLayout, Truck, TruckKit, UNDERRIDE_Y } from "../src/truck.ts";
 import { makeStage, stageSpec } from "../src/stage.ts";
 import * as THREE from "three@0.187.0";
-import { Truck, TruckKit, UNDERRIDE_Y } from "../src/truck.ts";
 import { Crew } from "../src/crew.ts";
-import { DWELL } from "../src/journey.ts";
+import { DWELL } from "../src/sim.ts";
 import { CARGO_BY_ID } from "../src/cargo.ts";
 
 const proc = (globalThis as any).process;

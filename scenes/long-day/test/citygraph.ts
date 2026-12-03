@@ -10,11 +10,11 @@ const organicGraph = (o: Parameters<typeof cityGraph>[0], seed: number, x: CityO
 const warpGraph = (o: Parameters<typeof cityGraph>[0], seed: number, j: number, x: CityOpts = {}) => cityGraph(o, seed, { move: (bx, bz) => [(hash2(bx, bz, seed, 0x5e1) - 0.5) * 2 * j, (hash2(bx, bz, seed, 0x5e2) - 0.5) * 2 * j], ...x });
 const riverRow = (iz: number, lo: number, hi: number): [number, number][] => [[lo * BLOCK + 9, iz * BLOCK + 39], [(hi + 1) * BLOCK + 9, iz * BLOCK + 39]];
 import { entryGateOf, TrimOutline } from "../tools/outlinegen.ts";
-import { GATE_SLOTS, setCityLimits } from "../src/city.ts";
+import { GATE_SLOTS, setCityLimits } from "../src/citylimits.ts";
 import { STYLES } from "../src/styles.ts";
 import { Path, planRoute } from "../src/route.ts";
 import { hash2 } from "../src/rng.ts";
-import { frontPt } from "../src/city.ts";
+import { frontPt } from "../src/shapes.ts";
 import { BLOCK } from "../src/grid.ts";
 {
   const proc = (globalThis as any).process;

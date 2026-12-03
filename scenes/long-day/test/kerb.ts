@@ -5,7 +5,8 @@
 // trailer swinging is offtrack.ts's to check.)
 // Args (all optional): minutes seeds...
 import { readConfig } from "../src/env.ts";
-import { Journey, SIM_DT } from "../src/journey.ts";
+import { Journey } from "../src/journey.ts";
+import { SIM_DT } from "../src/sim.ts";
 import { truckExtents, SPECS } from "../src/truck.ts";
 const KERB_MAX = 0.05;   // m
 {

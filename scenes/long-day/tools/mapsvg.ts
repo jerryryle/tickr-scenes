@@ -7,7 +7,8 @@
 // where the city's own builders put them: every chunk is built as the scene builds it, and what it
 // recorded in geom.ts PLACED is read back.
 import * as THREE from "three@0.187.0";
-import { CityPlan, kerbDoors, makeCityChunkBuilder, cityDistance, CITY_LO, CITY_HI, siteSquare } from "../src/city.ts";
+import { CityPlan, kerbDoors, makeCityChunkBuilder, siteSquare } from "../src/city.ts";
+import { cityDistance, CITY_LO, CITY_HI } from "../src/citylimits.ts";
 import type { CityFile, CityHead } from "../src/cityfile.ts";
 import { facilityAt, facilityName, siteLayout } from "../src/facilities.ts";
 import { PAVEMENT, PK } from "../src/decor.ts";
@@ -16,10 +17,9 @@ import { PLACED } from "../src/geom.ts";
 import { BLOCK, RING } from "../src/grid.ts";
 import { STYLES } from "../src/styles.ts";
 import { CATALOGUE } from "../src/world.ts";
-import { roadMetres } from "../src/country.ts";
+import { roadMetres, RoadGeo } from "../src/country.ts";
 import { WORLD_PLACES, WORLD_ROADS } from "../src/world-roads.ts";
 import { cityById } from "../src/visits.ts";
-import { RoadGeo } from "../src/country.ts";
 import { roadMapOf } from "../src/roadmap.ts";
 import type { WorldRoad } from "../src/world.ts";
 

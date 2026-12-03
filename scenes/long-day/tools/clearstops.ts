@@ -18,7 +18,8 @@
 // of which repacks the cities first) until both change nothing.
 // Args: a city's id [--dry] [--doors], or --list (every catalogue city's id, one a line).
 import * as THREE from "three@0.187.0";
-import { CityPlan, CITY_HI, CITY_LO, cityDistance, fileOf, kerbDoors, makeCityChunkBuilder } from "../src/city.ts";
+import { CityPlan, fileOf, kerbDoors, makeCityChunkBuilder } from "../src/city.ts";
+import { CITY_HI, CITY_LO, cityDistance } from "../src/citylimits.ts";
 import type { Recipe } from "../src/contents.ts";
 import { PAVEMENT, PK } from "../src/decor.ts";
 import { BLOCK, RING } from "../src/grid.ts";

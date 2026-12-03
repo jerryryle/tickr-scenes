@@ -16,7 +16,7 @@
 import { hash2 } from "./rng.ts";
 import { DEBUG_STYLE } from "./debug.ts";
 import { STORYBOOK_GAP, STORYBOOK_ODDS, STYLES } from "./styles.ts";
-import type { StyleId } from "./styles.ts";
+import type { CityStyle, StyleId } from "./styles.ts";
 import type { CityHead } from "./cityfile.ts";
 import { CATALOGUE } from "./world.ts";
 import type { WorldRoad } from "./world.ts";
@@ -233,3 +233,10 @@ export function parseVisitSpecs(text: string): Record<number, VisitSpec> {
   }
   return Object.fromEntries(t.split("+").map((x, i) => [i, parseVisitSpec(x)]));
 }
+
+// Whether city number `city` of a journey is the storybook city.
+export function isStorybookCity(seed: number, city: number): boolean { return !!STYLES[visitOf(seed, city).city.style].storybook; }
+// The style of city number `city` of a journey: its catalogue city's.
+export function journeyStyle(seed: number, city: number): CityStyle { return STYLES[visitOf(seed, city).city.style]; }
+// A city's name: a catalogue city's own, else one of its style's by hash.
+export function cityName(seed: number, style: CityStyle) { return cityByKey(seed)?.name ?? style.names[Math.floor(hash2(seed, 9, 0, 0x4a3e) * style.names.length)]; }

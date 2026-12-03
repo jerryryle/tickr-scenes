@@ -2,8 +2,8 @@
 // holds what it lays out (cityfile.ts CityFileFreeway), which is all the scene reads.
 import { BLOCK, STREET } from "../src/grid.ts";
 import { hash2 } from "../src/rng.ts";
-import { CITY_HI, CITY_LO } from "../src/city.ts";
-import type { Gate } from "../src/city.ts";
+import { CITY_HI, CITY_LO } from "../src/citylimits.ts";
+import type { Gate } from "../src/citylimits.ts";
 import type { CityStyle } from "../src/styles.ts";
 import { FW_STRAIGHT } from "../src/freeway.ts";
 import type { FwCurve } from "../src/freeway.ts";

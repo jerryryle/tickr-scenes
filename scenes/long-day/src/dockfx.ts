@@ -5,7 +5,8 @@
 // the journey state, so a scrub shows the same thing.
 import * as THREE from "three@0.187.0";
 import { ease } from "./truck.ts";
-import { doorWindow, DOOR_H, kerbDoorLeaves, kerbDoorPanel, shade } from "./city.ts";
+import { doorWindow, DOOR_H, kerbDoorLeaves, kerbDoorPanel } from "./city.ts";
+import { shade } from "./shapes.ts";
 import { applySketchTone } from "./sketch.ts";
 import { STORY_PORTHOLE } from "./city-storybook/storybook-buildings-town.ts";
 import { CURB_H } from "./grid.ts";

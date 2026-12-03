@@ -4,10 +4,11 @@
 // Also: a block's ground (city.ts slab) covers just the block, concave ones too (a warped
 // superblock's T-junction notch).
 // Args (all optional): seed
-import { CityPlan, lotGround, siteSquare, slab } from "../src/city.ts";
+import { CityPlan, lotGround, siteSquare } from "../src/city.ts";
+import { slab } from "../src/shapes.ts";
 import { inPoly } from "../src/citygraph.ts";
 import { citySeedOf } from "../src/country.ts";
-import { journeyStyle } from "../src/styles.ts";
+import { journeyStyle } from "../src/visits.ts";
 import type { Batch } from "../src/geom.ts";
 const area = (p: [number, number][]) => { let A = 0; for (let i = 0; i < p.length; i++) { const [a, b] = p[i], [c, d] = p[(i + 1) % p.length]; A += a * d - c * b; } return Math.abs(A) / 2; };
 // (slab's top, as triangles: a Batch that only records them, flat ones.)

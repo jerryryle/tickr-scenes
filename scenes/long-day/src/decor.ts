@@ -14,11 +14,15 @@ import { facadeBox } from "./facade.ts";
 import { FACADE } from "./facadetiles.ts";
 import { FLAG_WAVE, NEON_BLINK, NEON_CHASE, NEON_STEADY } from "./signals.ts";
 import type { CityStyle } from "./styles.ts";
-import { C, CITY_HI, CITY_LO, CityPlan, cityTree, CS, faceYaw, GATE_SLOTS, inset, irange, pick, range, shade, streetSide } from "./city.ts";
+import { C, CS } from "./palette.ts";
+import { irange, pick, range, hash2 } from "./rng.ts";
+import { faceYaw, inset, shade, streetSide } from "./shapes.ts";
+import { CITY_HI, CITY_LO, GATE_SLOTS } from "./citylimits.ts";
 import { BLOCK, CURB_H, LOT_TOP, STREET } from "./grid.ts";
-import type { District, Rand, Rect, StallPose } from "./city.ts";
+import type { CityPlan, District, StallPose } from "./city.ts";
+import type { Rand } from "./rng.ts";
+import type { Rect } from "./shapes.ts";
 import type { FacilityId } from "./facilities.ts";
-import { hash2 } from "./rng.ts";
 import { vicBench, vicCabShelter, vicDustBin, vicHitchPost, vicNewsStand, vicPillarBox, vicPump, vicTrough } from "./city-victorian/victorian-street.ts";
 import type { VicPiece } from "./city-victorian/victorian-street.ts";
 import { storyBarrel, storyBench, storyCandyPost, storyHoops, storyKiosk, storyPostPot, storySquirter, storyToadstool } from "./city-storybook/storybook-street.ts";
@@ -454,7 +458,8 @@ export function flagpole(s: Batch, x: number, z: number, h: number, colors: numb
 }
 
 // ---- the town square (Main Street) ------------------------------------------------------------------
-// A courthouse with a clock tower on a lawn, a bandstand, flags and benches.
+// A courthouse with a clock tower on a lawn, a bandstand, flags and benches (its trees: city.ts
+// DRAW.townSquare).
 export function buildTownSquare(g: Batch, s: Batch, B: Rect, rnd: Rand) {
   g.span(B.x0, 0, B.z0, B.x1, LOT_TOP, B.z1, CS.grass);
   const cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2;
@@ -486,7 +491,6 @@ export function buildTownSquare(g: Batch, s: Batch, B: Rect, rnd: Rand) {
   for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; s.cyl(bx + Math.cos(a) * 2.6, CURB_H + 1.9, bz + Math.sin(a) * 2.6, 0.08, 2.6, 0xffffff, 5); }
   s.cone(bx, CURB_H + 4.0, bz, 3.4, 1.8, 0xc0392b, 8);
   for (const k of [-3, 0, 3]) flagpole(s, cx + k, r.z1 + 5, 7, k === 0 ? [0xb22234, 0xffffff, 0xb22234, 0xffffff] : [0x1f4f9f, 0xf2c200], 0);
-  for (const [dx, dz] of [[-1, 1], [1, 1], [1, -1]]) cityTree(s, cx + dx * 16, CURB_H, cz + dz * 14, range(rnd, 6, 8), range(rnd, 1.8, 2.4), pick(rnd, CS.trees.greens), rnd);
 }
 
 // A water tower with the town's name, in a back garden or yard (Main Street).

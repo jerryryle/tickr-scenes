@@ -14,7 +14,7 @@ import { canBakeTextures, makeCanvas } from "./canvas.ts";
 import { keepMaterialWarm, quadGeometry } from "./geom.ts";
 import { BATON_ASPECT, paintBatonWordmark, paintRyderLogo, RYDER_ASPECT } from "./logos.ts";
 import type { Quad } from "./geom.ts";
-import { CityPlan } from "./city.ts";
+import type { CityPlan } from "./city.ts";
 import { FAC, facilityAt, facilityName, hasSign, isRyderFacility } from "./facilities.ts";
 import type { FacilityDef } from "./facilities.ts";
 import { pcrLetters } from "./city-popup/popup-crayon.ts";

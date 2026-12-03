@@ -10,7 +10,8 @@
 // turn after; no natural seed found yet. DEBUG_CARGO=pallets sweeps over seeds 1-24 and 39 hit them.)
 // Args (all optional): minutes seed...
 import { readConfig } from "../src/env.ts";
-import { Journey, SIM_DT } from "../src/journey.ts";
+import { Journey } from "../src/journey.ts";
+import { SIM_DT } from "../src/sim.ts";
 import { parseVisitSpec } from "../src/visits.ts";
 import { SPECS, TRAILER, truckExtents } from "../src/truck.ts";
 import { TILE } from "../src/citygraph.ts";

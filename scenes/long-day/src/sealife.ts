@@ -18,7 +18,7 @@ import { boatAt, boatExtent, boatSize, BOAT_PAINTS } from "./boats.ts";
 import type { BoatKind } from "./boats.ts";
 import { BEACH_W, CityPlan, SEA_Y, shoreMoorings, WHARF_SHIP_L } from "./city.ts";
 import { CURB_H } from "./grid.ts";
-import { LAMPS_ON } from "./atmosphere.ts";
+import { LAMPS_ON } from "./nightlight.ts";
 import { ferryModel } from "./countryworld.ts";
 import { WATER_DROP } from "./country.ts";
 import { drain } from "./slices.ts";

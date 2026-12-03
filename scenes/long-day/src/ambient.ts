@@ -6,10 +6,11 @@ import { Batch, quadGeometry } from "./geom.ts";
 import type { Quad } from "./geom.ts";
 import { ELEVATED_REACH } from "./decor.ts";
 import { elevatedTrackY } from "./elevated.ts";
-import { CITY_HI, CITY_LO, CityPlan } from "./city.ts";
+import { CityPlan } from "./city.ts";
+import { CITY_HI, CITY_LO } from "./citylimits.ts";
 import { BLOCK } from "./grid.ts";
 import { signAtlas } from "./signs.ts";
-import { SIM_DT } from "./journey.ts";
+import { SIM_DT } from "./sim.ts";
 import { GLASS } from "./cars.ts";
 import { storyBalloon } from "./city-storybook/storybook-street.ts";
 

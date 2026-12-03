@@ -18,7 +18,8 @@ import type { CBlock } from "./citygraph.ts";
 import { inPoly } from "./citygraph.ts";
 import { FW_LANE_N, FW_OFF_A } from "./freeway.ts";
 import { CURB_H, STREET } from "./grid.ts";
-import { C, slab } from "./city.ts";
+import { C } from "./palette.ts";
+import { slab } from "./shapes.ts";
 
 // Along the frontage: where the off-ramp crosses the freeway deck's edge (its parapet is open),
 // where the way out crosses the sidewalk (no bents), and the kerb cut.

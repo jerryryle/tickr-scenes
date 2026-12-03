@@ -22,7 +22,7 @@ import { skSignal, skStopSign } from "./city-sketch/sketch-street.ts";
 import { kgSignal, kgStopSign, KG_TABS, kgTabSignal, kgTabStopSign, PP_GLOW_TAG, PP_SIG_TAG } from "./city-popup/popup-street.ts";
 import type { InkBatch } from "./sketch.ts";
 import { PLATE_STORY } from "./signs.ts";
-import { NIGHT_GLOW } from "./atmosphere.ts";
+import { NIGHT_GLOW } from "./nightlight.ts";
 
 const SIG_GREEN = 10, SIG_YELLOW = 2.5, SIG_SLOT = 13;
 export const SIGNAL_CYCLE = 2 * SIG_SLOT;            // a two-phase intersection's cycle

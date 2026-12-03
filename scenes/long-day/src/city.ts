@@ -8,11 +8,11 @@
 // Every intersection is signalised (signals.ts). Districts come from CityPlan, and every
 // choice is hashed from the seed and the block, so a block is identical whenever it is rebuilt.
 import * as THREE from "three@0.187.0";
-import { hash2, mulberry32 } from "./rng.ts";
+import { hash2, mulberry32, irange, pick, range } from "./rng.ts";
 import { Batch, BATCH, frameApply, PLACED, quadGeometry, toTile } from "./geom.ts";
 import { InkBatch, skHash, SK_INK, SK_PAPER } from "./sketch.ts";
 import { skCourt, skGarden, skLot, skPark, skPen, skPlanter, skShed, skTower, skTree, skWorks, skYard } from "./city-sketch/sketch-buildings-town.ts";
-import { skLamp, skMedian, SK_STREET, skStreetLines } from "./city-sketch/sketch-street.ts";
+import { skLamp, skMedian, skStreetLines } from "./city-sketch/sketch-street.ts";
 import { skEmblem, skKerbDoor, SK_DOOR_WIN, SK_WIDE_DOOR_WIN } from "./city-sketch/sketch-trades.ts";
 import { buildPrintingWorksStatic, printDock, pwFrameOf, PRINTING_WORKS } from "./city-sketch/sketch-landmark-printing-works.ts";
 import { CONTENTS, DRAW, drawRecipe, place, recipeOf, seedOf } from "./contents.ts";
@@ -21,7 +21,7 @@ import { PpCards, ppCardMaterial, ppShadowMaterial } from "./city-popup/popup-ca
 import { ppBlock, PP_PAGE } from "./city-popup/popup-buildings-town.ts";
 import { PRD_FIELDS } from "./city-popup/popup-road.ts";
 import { boxWorksDock, buildBoxWorksStatic } from "./city-popup/popup-landmark-box-works.ts";
-import { KG_STREET, KG_TABS, KG_TREE_SLOW, kgStreetTree, kgTabLamp, kgTabTree } from "./city-popup/popup-street.ts";
+import { KG_TABS, KG_TREE_SLOW, kgStreetTree, kgTabLamp, kgTabTree } from "./city-popup/popup-street.ts";
 import type { BoxWorksCards } from "./city-popup/popup-landmark-box-works.ts";
 import type { PpCentre, PpLayout, PpRows } from "./city-popup/popup-buildings-town.ts";
 import { unpackWorld } from "./worlddata.ts";
@@ -35,30 +35,30 @@ import type { TruckModel } from "./truck.ts";
 import { BAY, facadeBox, setFacadeChunk } from "./facade.ts";
 import { FACADE, FACADE_KINDS, PAINTED_DOORS } from "./facadetiles.ts";
 import { buildWorksStatic, storyDock, worksFrameOf, WORKS } from "./city-storybook/storybook-landmark-knitting-works.ts";
-import { VIC_GASLIGHT, VIC_STREET, vicBackYard, vicCorner, vicGate, vicLot, vicMonument, vicPark, vicPlanter, vicShed, vicSquare, vicTower, vicWorks, vicYard } from "./city-victorian/victorian-buildings-town.ts";
+import { VIC_GASLIGHT, vicBackYard, vicCorner, vicGate, vicLot, vicMonument, vicPark, vicPlanter, vicShed, vicSquare, vicTower, vicWorks, vicYard } from "./city-victorian/victorian-buildings-town.ts";
 import { VIC_FLAGS, VIC_SETT, vicBench, vicLamp } from "./city-victorian/victorian-street.ts";
 import { buildBreweryStatic, breweryNameY, BREWERY_DOCK } from "./city-victorian/victorian-landmark-steam-brewery.ts";
 import { registerTradeSpins, storyEmblem } from "./city-storybook/storybook-trades.ts";
-import { SB_STREET, storyGate, storyLamp, bunting, storyTower, storyFountain, storyTree, storyLotBuilding, storyWorks, storyYard, storyPavilion, storyGarden, storyShed, storyKerbDoor, STORY_PORTHOLE, SB } from "./city-storybook/storybook-buildings-town.ts";
+import { storyGate, storyLamp, bunting, storyTower, storyFountain, storyTree, storyLotBuilding, storyWorks, storyYard, storyPavilion, storyGarden, storyShed, storyKerbDoor, STORY_PORTHOLE, SB } from "./city-storybook/storybook-buildings-town.ts";
 import { PAVE_ASPHALT, PAVE_CONCRETE } from "./paving.ts";
 import { SB_COBBLES, SB_SCALES, storyBench, storyScarf, storyTwinLamp } from "./city-storybook/storybook-street.ts";
 import { FACADE_TILE } from "./facadeart.ts";
 import type { FacadeBand } from "./facade.ts";
 import { applyCardSignals, buildSignals, buildStopSigns, constableSpot, linkSignals, signalPoles, stopSignPosts, STOP_PLATE } from "./signals.ts";
-import { cityName, STYLES } from "./styles.ts";
+import { STYLES } from "./styles.ts";
+import { cityName, cityByKey } from "./visits.ts";
 import type { CityStyle } from "./styles.ts";
 import { BARE, seasonGreens, seasonGround, SNOW } from "./climate.ts";
 import type { Climate } from "./climate.ts";
-import { PlateSet } from "./signs.ts";
+import { PlateSet, facilitySign, marquee, PLATE_STORY_GATE, signAtlas, SignAtlas } from "./signs.ts";
 import { carKindAt, carPaintAt, parkedCar } from "./cars.ts";
 import { boatAt, boatExtent, BOAT_PAINTS, boatSize } from "./boats.ts";
 import type { BoatKind } from "./boats.ts";
 import type { CarKind } from "./cars.ts";
 import { buildGarage, GARAGE_DOOR, GARAGE_DRIVE } from "./garage.ts";
 import { buildInterchange, interchangeClear, interchangeDrive, interchangeFace, interchangeOpen } from "./interchange.ts";
-import { isExitKind, STOP_BACK } from "./route.ts";
+import { isExitKind, STOP_BACK, GARAGE_H } from "./route.ts";
 import type { ExitKind } from "./route.ts";
-import { GARAGE_H } from "./route.ts";
 import { buildFreewayStreet, Frame, FW_HALF, FW_OFF_K, FW_STRAIGHT, FW_STREET_COLS, freewayStreetBent } from "./freeway.ts";
 import type { FwCurve } from "./freeway.ts";
 import { batonCrown, buildCableTracks, buildElevated, keepClear, buildTownSquare, cableColumn, chessStatues, DC, EL_COLUMNS, ELEVATED_Y, elevatedBent, elevatedLine, fireEscape, flagpole, ghostSign, marqueeCanopy, parkedObstacle, PAVEMENT, pavementObstacle, PK, portCrane, railSpur, billboardSpot, drawBillboard, ryderRoofSign, shopNeon, streetFurniture, waterTower, FURNITURE } from "./decor.ts";
@@ -67,18 +67,21 @@ import { DOCK_PLATFORM, dockDoorH, dockStair, dockUsedBays, facilityAt, facility
 import type { DockLayout, FacilityId, LotLayout, SiteLayout, StandLayout } from "./facilities.ts";
 import { graphOfFile } from "./cityfile.ts";
 import type { CityFile, CityFileContents, CityFileDoor, CityFileLot, CityHead, CityLayout } from "./cityfile.ts";
-import { cityByKey } from "./visits.ts";
-import { facilitySign, marquee, PLATE_STORY_GATE, signAtlas, SignAtlas } from "./signs.ts";
 import type { SignMesh, SignStyle } from "./signs.ts";
-import { BIOME_OF } from "./country.ts";
-import { BIOMES, landTree } from "./countryworld.ts";
+import { BIOME_OF, BIOMES, landTree, bareTree } from "./biomes.ts";
 import { BLOCK, STREET, KERB, CURB_H, LOT_TOP, RING } from "./grid.ts";
 import { angleDiff, CityGraph, clipHalf, inPoly, polyDist, sidewalkCorner } from "./citygraph.ts";
-import type { CBlock, CGate, CNode, CStreet } from "./citygraph.ts";
+import type { CBlock, CNode, CStreet } from "./citygraph.ts";
 import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";
 import { CityOutline } from "./outline.ts";
 import { DEBUG_EXIT, DEBUG_SEA } from "./debug.ts";
+import { CITY_HI, CITY_LO, cityDistance, gateEnd, insideCity } from "./citylimits.ts";
+import type { Gate } from "./citylimits.ts";
+import { C, CS, setCityStyle } from "./palette.ts";
+import type { Rand } from "./rng.ts";
+import { FRONT_NODE, FWD, RIGHT, faceYaw, frontPt, inset, shade, slab, streetSide } from "./shapes.ts";
+import type { Rect } from "./shapes.ts";
 
 const LANE_EAST_OUTER = 13.5; // local z of the eastbound kerb lane's centre
 
@@ -87,39 +90,7 @@ export type District = "downtown" | "commercial" | "residential" | "industrial" 
 const CORE_CELL = 14; // blocks between downtown cores
 export const at0 = (i: number) => i * BLOCK + STREET / 2;   // (the grid's line i, as world x or z)
 
-// City limits: the city is the square of blocks [CITY_LO, CITY_HI] on both axes, ringed by RING
-// blocks of countryside (the highway's own land takes over beyond). Its streets are those beside
-// at least one block of the city, so the outermost ones run round its edge. The highway leaves
-// and enters through gates: perimeter nodes with a street running straight out of town (the gate
-// street), where the country road begins (country.ts). The way in is on one of GATE_SLOTS (three a
-// side), chosen by the city's seed before the town is laid out; the ways out are wherever the
-// town's own streets meet its edge (tools/citygen.ts trimToOutline), in its graph's gates.
-export let CITY_LO = -12, CITY_HI = 11;
-export interface Gate { ix: number; iz: number; dir: number }   // a gate slot: the perimeter node, and the way out of town
-export const GATE_SLOTS: Gate[] = [];
 export const ROUND_NAMES = ["Market Roundabout", "Town Roundabout", "Elm Roundabout", "Mill Roundabout"];   // (a roundabout's, warped or organic)
-// The generator's city size by how long a stay it is laid out for: 24 blocks square for 20
-// minutes or more, 18 from 10, 12 below that. Catalogue cities (cityfile.ts) were all drafted at
-// 24, and the scene keeps that size whatever its cityMinutes; tests of the generator set others.
-export function setCityLimits(cityMinutes: number) {
-  const half = cityMinutes >= 20 ? 12 : cityMinutes >= 10 ? 9 : 6, at = Math.round(half * 0.58);
-  CITY_LO = -half; CITY_HI = half - 1;
-  GATE_SLOTS.length = 0;
-  for (const g of [-at, 0, at]) GATE_SLOTS.push({ ix: CITY_HI + 1, iz: g, dir: 0 }, { ix: g, iz: CITY_LO, dir: 1 }, { ix: CITY_LO, iz: g, dir: 2 }, { ix: g, iz: CITY_HI + 1, dir: 3 });
-}
-setCityLimits(30);
-export const insideCity = (bx: number, bz: number) => bx >= CITY_LO && bx <= CITY_HI && bz >= CITY_LO && bz <= CITY_HI;
-// Distance in blocks (Chebyshev) from block (bx, bz) to the city; 0 inside.
-export const cityDistance = (bx: number, bz: number) => Math.max(CITY_LO - bx, bx - CITY_HI, CITY_LO - bz, bz - CITY_HI, 0);
-// A gate street's outer end, where the country road starts (centre line), and the way out.
-export function gateEnd(g: CGate): { x: number; z: number; h: number } {
-  return { x: g.x - [1, 0, -1, 0][g.dir] * STREET / 2, z: g.z - [0, -1, 0, 1][g.dir] * STREET / 2, h: g.dir * Math.PI / 2 };
-}
-// (The same for a gate slot's: the way in, which the road in arrives at before the town is built.)
-export function gateEndSlot(g: Gate): { x: number; z: number; h: number } {
-  const d = BLOCK - STREET / 2;
-  return { x: g.ix * BLOCK + STREET / 2 + [1, 0, -1, 0][g.dir] * d, z: g.iz * BLOCK + STREET / 2 + [0, -1, 0, 1][g.dir] * d, h: g.dir * Math.PI / 2 };
-}
 
 // A city's whole file: its head with its layout, as given or else unpacked from the world asset
 // (worlddata.ts). (Not kept on the head: a long day would come to hold every city's.)
@@ -471,28 +442,9 @@ export class CityPlan {
   downtownHeight(bx: number, bz: number) { return THREE.MathUtils.clamp(1 - this.coreDistance(bx, bz) / this.style.core, 0, 1); }
 }
 
-// ---- palette (sRGB; LED-friendly, saturated but not neon) ---------------------------------
-export const C = {
-  asphalt: 0x2e2f33, sidewalk: 0xb0ada2, curb: 0xd4d1c6, white: 0xe8e8e0, yellow: 0xf2c200,
-  pavers: 0x9e978a, plaza: 0xb9b2a2, grass: 0x4f8a3a, parkGrass: 0x4c9a3c, concrete: 0x77766f,
-  path: 0xcdbf9a, water: 0x2f7fbf, roof: 0x55585c, roofLight: 0x75787a, metal: 0x8d9296,
-  pole: 0x3a3d40, lampHead: 0xdedbd0, trunk: 0x5a4030, dark: 0x1e2124,
-};
-// The city being built (set by the chunk builder; building is synchronous, so the district
-// builders read their palettes, trees and sign batches from here rather than threading them).
-export let CS: CityStyle = STYLES.coastal;
-// The storybook, Victorian and sketch cities lay their own street colours over C while each is
-// built (SB_STREET, VIC_STREET, SK_STREET, and the pop-up town's KG_STREET); every other city has C as above.
-const C_BASE = { ...C };
 // (The ground shader's tags for a street's road and its sidewalks in the city being built.)
 const roadTag = () => (CS.victorian ? VIC_SETT : CS.storybook ? SB_COBBLES : CS.popup ? -1 : PAVE_ASPHALT);
 const walkTag = () => (CS.victorian ? VIC_FLAGS : CS.storybook ? SB_SCALES : CS.popup ? -1 : PAVE_CONCRETE);
-function setCityStyle(style: CityStyle) { CS = style; Object.assign(C, C_BASE, style.storybook ? SB_STREET : style.victorian ? VIC_STREET : style.sketch ? SK_STREET : style.popup ? KG_STREET : {}); }
-
-export type Rand = () => number;
-export const pick = <T,>(r: Rand, a: readonly T[]) => a[Math.floor(r() * a.length)];
-export const range = (r: Rand, lo: number, hi: number) => lo + (hi - lo) * r();
-export const irange = (r: Rand, lo: number, hi: number) => Math.floor(lo + (hi - lo + 1) * r());
 
 export interface CityMaterials { ground: THREE.Material; solid: THREE.Material; lamp: THREE.Material }
 // Parked trucks for a rental lot, in chunk-local coordinates (main.ts bakes them from the real
@@ -601,34 +553,6 @@ function pullIn(poly: [number, number][], d = 0.02): [number, number][] {
     const a = nrm((i + n - 1) % n), b = nrm(i), k = 1 + a[0] * b[0] + a[1] * b[1];
     return k < 0.2 ? [x + b[0] * d, z + b[1] * d] : [x + (a[0] + b[0]) / k * d, z + (a[1] + b[1]) / k * d];
   });
-}
-// (`tagged`: its top carries the batch's aux, such as a pavement's paving for the ground's shader:
-// paving.ts applyModernPaving.)
-export function slab(b: Batch, pts: [number, number][], y0: number, y1: number, color: number, tagged = false) {
-  // The top: a fan from the first corner where the polygon is convex; otherwise ear-clipped (a
-  // fan would cross a notch), each triangle wound as the polygon is.
-  let sgn = 0, convex = true, A = 0;
-  for (let i = 0; i < pts.length; i++) {
-    const p = pts[i], q = pts[(i + 1) % pts.length], r = pts[(i + 2) % pts.length];
-    A += p[0] * q[1] - q[0] * p[1];
-    const cr = (q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0]);
-    if (Math.abs(cr) > 1e-6) { const s = Math.sign(cr); if (sgn && s !== sgn) convex = false; sgn = s; }
-  }
-  if (convex) for (let i = 1; i + 1 < pts.length; i++) b.tri(pts[0][0], y1, pts[0][1], pts[i][0], y1, pts[i][1], pts[i + 1][0], y1, pts[i + 1][1], color, undefined, tagged);
-  else for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(pts.map(([x, z]) => new THREE.Vector2(x, z)), [])) {
-    const [p, q, r] = [pts[i], pts[j], pts[k]], t = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
-    if (t * A >= 0) b.tri(p[0], y1, p[1], q[0], y1, q[1], r[0], y1, r[1], color, undefined, tagged);
-    else b.tri(p[0], y1, p[1], r[0], y1, r[1], q[0], y1, q[1], color, undefined, tagged);
-  }
-  if (y1 - y0 < 1e-6) return;
-  // (Each wall faces out of the polygon: a hair off its middle that way is outside. Concave
-  // polygons too, whose walls in a notch face back towards the middle.)
-  for (let i = 0; i < pts.length; i++) {
-    const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % pts.length], l = Math.hypot(bx - ax, bz - az) || 1;
-    let nx = (bz - az) / l, nz = -(bx - ax) / l;
-    if (inPoly(pts, (ax + bx) / 2 + nx * 0.01, (az + bz) / 2 + nz * 0.01)) { nx = -nx; nz = -nz; }
-    b.tri(ax, y0, az, bx, y0, bz, bx, y1, bz, color, [nx, 0, nz]); b.tri(ax, y0, az, bx, y1, bz, ax, y1, az, color, [nx, 0, nz]);
-  }
 }
 
 // An intersection (tile-local, about its node): its asphalt, sidewalk corners between its arms
@@ -1778,7 +1702,11 @@ DRAW.rentalLot = (R, g, s, rnd) => {
 // A park's or a yard's stand (facilities.ts StandLayout `L`).
 DRAW.stand = (R, g, s, rnd) => { buildStand(g, s, R.L as StandLayout, rnd); };
 // The Main Street town's square on `rect` (decor.ts buildTownSquare).
-DRAW.townSquare = (R, g, s, rnd) => { buildTownSquare(g, s, rectFrom(R.rect), rnd); };
+DRAW.townSquare = (R, g, s, rnd) => {
+  const B = rectFrom(R.rect), cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2;
+  buildTownSquare(g, s, B, rnd);
+  for (const [dx, dz] of [[-1, 1], [1, 1], [1, -1]]) cityTree(s, cx + dx * 16, CURB_H, cz + dz * 14, range(rnd, 6, 8), range(rnd, 1.8, 2.4), pick(rnd, CS.trees.greens), rnd);
+};
 // A facility's blade signs, one on each side of its grid block.
 DRAW.bladeSigns = (_R, _g, s) => { const uv = facilityUV(); if (uv) for (let side = 0; side < 4; side++) bladeSign(s, side, DC.quads, uv); };
 // The town's water tower with its name, at (x, z).
@@ -2215,17 +2143,9 @@ export function doorWindow(d: KerbDoor, storybook: boolean, sketch: boolean): Le
 }
 
 // ---- frontages ------------------------------------------------------------------------------
-// A block side in its goal's frame (facilities.ts, "site layouts"): node centre in chunk-local
-// coordinates and the direction of travel. The right of travel (into the block) is
-// RIGHT[dir]; FACE_OF gives the facadeBox side (+z, +x, -z, -x) that looks out to the street.
-export const FRONT_NODE: [number, number, number][] = [[9, 9, 0], [69, 69, 2], [9, 69, 1], [69, 9, 3]];
-const FWD: [number, number][] = [[1, 0], [0, -1], [-1, 0], [0, 1]];
-const RIGHT: [number, number][] = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+// A block side's frame is FRONT_NODE's (shapes.ts); FACE_OF gives the facadeBox side (+z, +x, -z,
+// -x) that looks out to the street.
 const FACE_OF = [2, 0, 3, 1];
-export function frontPt(side: number, a: number, n: number): [number, number] {
-  const [x, z, d] = FRONT_NODE[side];
-  return [x + FWD[d][0] * a + RIGHT[d][0] * (9 + n), z + FWD[d][1] * a + RIGHT[d][1] * (9 + n)];
-}
 function frontRect(side: number, a0: number, a1: number, n0: number, n1: number): Rect {
   const [x0, z0] = frontPt(side, a0, n0), [x1, z1] = frontPt(side, a1, n1);
   return { x0: Math.min(x0, x1), z0: Math.min(z0, z1), x1: Math.max(x0, x1), z1: Math.max(z0, z1) };
@@ -2234,8 +2154,6 @@ function fspan(b: Batch, side: number, a0: number, a1: number, y0: number, y1: n
   const r = frontRect(side, a0, a1, n0, n1);
   b.span(r.x0, y0, r.z0, r.x1, y1, r.z1, color);
 }
-// Yaw that turns a quad (facing +z) to face direction (dx, dz).
-export const faceYaw = (dx: number, dz: number) => Math.atan2(dx, dz);
 // A sign quad on side `side` at frontage (a, n), facing (dx, dz) in chunk axes.
 function signQuad(quads: Quad[], uv: ReturnType<SignAtlas["uv"]>, side: number, a: number, n: number, y: number, w: number, h: number, dx: number, dz: number) {
   const [x, z] = frontPt(side, a, n);
@@ -2929,24 +2847,6 @@ function conifer(s: Batch, x: number, y: number, z: number, h: number, color: nu
   s.cone(x, y + 0.8 + h * 0.4, z, h * 0.28, h * 0.8, color, 7, 0, x * 1.7 + z);
   if (snow) s.cone(x, y + 0.8 + h * 0.62, z, h * 0.15, h * 0.36, SNOW, 7, 0, x * 1.7 + z);
 }
-// A leafless tree (a snowy winter): a trunk forking into a few branches angled up and out.
-export function bareTree(s: Batch, x: number, y: number, z: number, h: number, seed: number) {
-  const bark = 0x5a4636, twig = 0x6e5a48;
-  s.cyl(x, y + h * 0.35, z, 0.15, h * 0.7, bark, 5);
-  for (let k = 0; k < 5; k++) {
-    const a = seed + k * 1.257, up = 0.55 + 0.25 * ((k * 7) % 3) / 2, L = h * (0.32 + 0.06 * (k % 3));
-    const bx = x + Math.cos(a) * L * 0.35, bz = z + Math.sin(a) * L * 0.35, by = y + h * (0.5 + 0.08 * (k % 3)) + Math.sin(up) * L * 0.35;
-    s.boxR(bx, by, bz, L, 0.09, 0.09, k % 2 ? bark : twig, 0, -a, up);
-  }
-  s.boxR(x, y + h * 0.82, z, 0.08, h * 0.32, 0.08, twig, 0.15, seed, 0.1);
-}
-export function shade(c: number, f: number) {
-  const r = Math.min(255, ((c >> 16) & 255) * f), g = Math.min(255, ((c >> 8) & 255) * f), b = Math.min(255, (c & 255) * f);
-  return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b);
-}
-
-export interface Rect { x0: number; z0: number; x1: number; z1: number }
-export const inset = (r: Rect, d: number): Rect => ({ x0: r.x0 + d, z0: r.z0 + d, x1: r.x1 - d, z1: r.z1 - d });
 
 // Flat roof cap, parapet and rooftop clutter for a box ending at `top`.
 function flatRoof(s: Batch, r: Rect, top: number, wall: number, rnd: Rand, clutter = 2) {
@@ -2988,14 +2888,6 @@ function flatRoof(s: Batch, r: Rect, top: number, wall: number, rnd: Rand, clutt
     else { s.cyl(ux, top + 2.6, uz, 1.1, 2.2, 0x6b4a32, 8); s.cone(ux, top + 4.1, uz, 1.2, 0.8, 0x4a3424, 8); // water tank
       for (const [lx, lz] of [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) s.box(ux + lx, top + 0.75, uz + lz, 0.12, 1.5, 0.12, C.dark); }
   }
-}
-
-// Which street a lot edge faces: side index in facadeBox order (+z, +x, -z, -x), or -1.
-export function streetSide(r: Rect, B: Rect, eps = 6): number {
-  const d = [B.z1 - r.z1, B.x1 - r.x1, r.z0 - B.z0, r.x0 - B.x0];
-  let best = -1, bd = eps;
-  d.forEach((v, i) => { if (v < bd) { bd = v; best = i; } });
-  return best;
 }
 
 // ---- districts ------------------------------------------------------------------------------

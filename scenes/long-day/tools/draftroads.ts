@@ -10,7 +10,7 @@
 // With --world it rewrites src/world-roads.ts without the lengths the world graph was drafted with,
 // once every road has a map: each road's length is then its map's.
 import * as THREE from "three@0.187.0";
-import { gateEnd } from "../src/city.ts";
+import { gateEnd } from "../src/citylimits.ts";
 import { ARRIVE_LEN, CountryRoad } from "../src/country.ts";
 import { CountryWorld } from "../src/countryworld.ts";
 import { freewayGate } from "../src/freeway.ts";

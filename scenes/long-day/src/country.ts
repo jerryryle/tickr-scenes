@@ -11,13 +11,13 @@
 import * as THREE from "three@0.187.0";
 import { hash2, hash3 } from "./rng.ts";
 import type { TruckModel } from "./truck.ts";
-import type { CityStyle, StyleId } from "./styles.ts";
+import type { CityStyle } from "./styles.ts";
 import { lerpWeather, weatherMix } from "./climate.ts";
 import type { Climate, WeatherMix } from "./climate.ts";
 import { BLOCK, RING } from "./grid.ts";
 import { LANE_KERB, smooth, smoothD } from "./route.ts";
 import type { Pose } from "./route.ts";
-import { SIM_DT } from "./journey.ts";
+import { SIM_DT } from "./sim.ts";
 import { seaSide } from "./outline.ts";
 import { CityPlan } from "./city.ts";
 import { Frame, freewayGate, freewayMerge, FW_ENTRANCE_SIGN, FW_OFF_D, FW_OFF_V, FW_SHIFT, FW_TOP, onRampN, onRampY } from "./freeway.ts";
@@ -323,8 +323,6 @@ export const BORE_HALF = 5.2, BORE_H = 6.6, CUT_N = 7.6, CUT_RUN = 80;
 // An overpass: a cross road (or railway) on a bridge over the road, on embankments either side.
 export const OVER_DECK = 6.6, OVER_HALF = 7, OVER_ABUT = 10.5;
 export const tunnelTop = (p: RoadPiece) => 11 + 3 * p.variant;   // the hill over a tunnel's portals
-
-export const BIOME_OF: Record<StyleId, BiomeId> = { coastal: "coastal", metro: "forest", desert: "desert", brick: "farmland", mainstreet: "prairie", port: "wetlands", storybook: "storybook", victorian: "farmland", sketch: "prairie", popup: "farmland" };
 
 // City N's hash key: its catalogue city's (visits.ts), what every default rule about the city hashes.
 export function citySeedOf(seed: number, N: number) { return cityHeadOf(seed, N).key; }

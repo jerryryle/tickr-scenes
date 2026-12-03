@@ -7,19 +7,20 @@
 // in a block side's frontage frame (a face of the street graph, citygraph.ts facePt) and
 // converted to world each step.
 import * as THREE from "three@0.187.0";
-import { Rng } from "./rng.ts";
+import { Rng, pick } from "./rng.ts";
 import { FIG_STYLE, Figures, HAIRS, PANTS, SHIRTS, SKINS, UMBRELLAS, VIC_PARASOLS, VIC_UMBRELLAS, standIdle, swingBody, walkSwing } from "./figure.ts";
 import type { Body } from "./figure.ts";
-import { CLOCK, Vignettes, blockNear, crossing, crossSignal, districtAt, faceCorner, faceRef, sideFace } from "./vignettes.ts";
+import { CLOCK, Vignettes } from "./vignettes.ts";
+import { blockNear, crossing, crossSignal, districtAt, faceCorner, faceRef, sideFace } from "./vignettekit.ts";
 import type { Adopt, KerbParked } from "./vignettes.ts";
 import { weatherMix } from "./climate.ts";
 import { signalState } from "./signals.ts";
 import type { SignalPreempt } from "./signals.ts";
-import { CityPlan, pick } from "./city.ts";
+import { CityPlan } from "./city.ts";
 import { outOfSight } from "./citygraph.ts";
 import type { CityGraph, GPt } from "./citygraph.ts";
 import { CURB_H } from "./grid.ts";
-import { SIM_DT } from "./journey.ts";
+import { SIM_DT } from "./sim.ts";
 import type { Obstacle } from "./traffic.ts";
 import type { Path, Pose } from "./route.ts";
 import { TRAILER } from "./truck.ts";

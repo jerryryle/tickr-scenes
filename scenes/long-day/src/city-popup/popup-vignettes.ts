@@ -10,14 +10,13 @@
 import { KG } from "./popup-collage.ts";
 import { walkSwing } from "../figure.ts";
 import type { Figures, V3 } from "../figure.ts";
-import { kerbDoors, pick, shade } from "../city.ts";
+import { kerbDoors } from "../city.ts";
+import { pick } from "../rng.ts";
+import { shade } from "../shapes.ts";
 import type { GPt } from "../citygraph.ts";
 import { PK } from "../decor.ts";
-import { SIM_DT } from "../journey.ts";
-import {
-  P, Y0, along, cast, castAt, city, clamp01, day, doorN, extra, faceCorner, frameOf, freeSpot, furniture, graph, lerp,
-  ramp, release, roundCorner, sideFace, sideOk, sitting, spanOf, toStreet, vEase, wet,
-} from "../vignettes.ts";
+import { SIM_DT } from "../sim.ts";
+import { P, Y0, along, cast, castAt, city, clamp01, day, doorN, extra, faceCorner, frameOf, freeSpot, furniture, graph, lerp, ramp, release, roundCorner, sideFace, sideOk, sitting, spanOf, toStreet, vEase, wet } from "../vignettekit.ts";
 import type { Ctx, Kind, Vig } from "../vignettes.ts";
 
 export type PvgK = "planeBoy" | "fanDancer" | "chainBusker" | "fortuneTeller" | "craneFlock" | "lanterns" | "paperBrollies" | "birthday";

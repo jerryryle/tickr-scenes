@@ -6,7 +6,7 @@
 // yields to it instead. Each vehicle type is one InstancedMesh, tinted per vehicle with
 // instanceColor; a Ryder truck is a baked copy of the real model.
 import * as THREE from "three@0.187.0";
-import { Rng } from "./rng.ts";
+import { Rng, pick } from "./rng.ts";
 import { storyRigs } from "./storyvehicles.ts";
 import { skRigs } from "./city-sketch/sketch-vehicles.ts";
 import { vicRigs } from "./city-victorian/victorian-vehicles.ts";
@@ -21,13 +21,14 @@ import { KINGPIN_TO_AXLES } from "./hitch.ts";
 import type { TruckModel } from "./truck.ts";
 import { SIGNAL_CYCLE, signalCycle, signalsInStep, signalState } from "./signals.ts";
 import type { SignalPreempt } from "./signals.ts";
-import { CityPlan, pick } from "./city.ts";
+import { CityPlan } from "./city.ts";
 import { angleDiff, outOfSight } from "./citygraph.ts";
 import type { CityGraph } from "./citygraph.ts";
 import { BLOCK } from "./grid.ts";
 import { LANE_INNER, LANE_KERB, Path, STOP_BACK } from "./route.ts";
 import type { Move, Pose, Route } from "./route.ts";
-import { FIRM_BRAKE, SIM_DT } from "./journey.ts";
+import { FIRM_BRAKE } from "./journey.ts";
+import { SIM_DT } from "./sim.ts";
 
 // A vehicle the clowns have lifted out of the town (clowns.ts), as traffic draws it, and where it is.
 export interface LiftedCar { kind: string; color: number; model: TruckModel | null; len: number; width: number; id: number }

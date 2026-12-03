@@ -6,7 +6,7 @@
 import { readConfig } from "../src/env.ts";
 import { CityPlan } from "../src/city.ts";
 import { citySeedOf } from "../src/country.ts";
-import { journeyStyle } from "../src/styles.ts";
+import { journeyStyle } from "../src/visits.ts";
 {
   const proc = (globalThis as any).process, fs = proc.getBuiltinModule("fs");
   const [outDir, seedArg, nArg] = proc.argv.slice(2);

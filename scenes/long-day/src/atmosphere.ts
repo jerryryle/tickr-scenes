@@ -19,12 +19,8 @@ import { Backdrop, hazeColor } from "./backdrop.ts";
 import { SK_PAPER } from "./sketch.ts";
 import { Batch } from "./geom.ts";
 import { pbkSheets, pbkGlowMat, pbkFogFarMat, PBK_STREET_FOG, PBK_FOG_STREET_A, PBK_FOG_FAR_A, PBK_PAPER } from "./city-popup/popup-backdrop.ts";
+import { LAMPS_ON, NIGHT_GLOW } from "./nightlight.ts";
 
-export const NIGHT_GLOW = { value: 0 };     // facade material: lit windows and streetlights (0..1)
-
-// Vehicle lamps after dark: geometry tagged aux.z -3 (headlamps) and -4 (tail lamps) glows in
-// any material given this, by LAMPS_ON (0..1, set each frame).
-export const LAMPS_ON = { value: 0 };
 // Storybrook's night sky, dark blue construction paper, and its horizon, and its paper raindrops
 // (Atmosphere.collage).
 const KGA_NIGHT = 0x1c2c78, KGA_NIGHT_LOW = 0x34479a, KGA_RAIN = 0x3d8bff;

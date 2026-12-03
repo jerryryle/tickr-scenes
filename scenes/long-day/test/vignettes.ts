@@ -11,7 +11,7 @@ import type { StyleId } from "../src/styles.ts";
 import { Crowd } from "../src/crowd.ts";
 import { CLOCK, VIG_KINDS } from "../src/vignettes.ts";
 import type { KerbParked } from "../src/vignettes.ts";
-import { SIM_DT } from "../src/journey.ts";
+import { SIM_DT } from "../src/sim.ts";
 import { FIG_STYLE } from "../src/figure.ts";
 
 const proc = (globalThis as any).process;
