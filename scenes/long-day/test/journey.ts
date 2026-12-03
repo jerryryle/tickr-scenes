@@ -38,8 +38,10 @@ import { Journey } from "../src/journey.ts";
     if (j.st.mode === "country" && pmode !== "country" && j.st.exit && !j.plan.gateOpen(j.st.exit.gate)) err(`left city ${j.st.city} by closed gate ${j.st.exit.gate}`);
     if (j.st.mode === "country" && pmode !== "country") {
       // The hills: level at both ends (the cities) and through every set piece, never steeper
-      // than the grade limit, and the ground under the road is the road.
+      // than the grade limit, and the ground under the road is the road (except in a covered
+      // bridge's river, whose channel runs under the bridge at its middle).
       const r = j.country!;
+      const inRiver = (s: number) => r.pieces.some((p) => p.kind === "bridge" && s > p.s && s < p.s + p.len);
       let top = 0, steep = 0;
       for (let s = 0; s <= r.length; s += 1) {
         const y = r.heightAt(s), g = Math.abs(r.heightAt(s + 1) - y);
@@ -47,7 +49,7 @@ import { Journey } from "../src/journey.ts";
         if (!Number.isFinite(y)) { err(`road height not finite at ${s} (c${j.st.city})`); break; }
         if ((s < 300 || s > r.SB - 150) && Math.abs(r.baseAt(s)) > 1e-6) { err(`land not level near a city at s${s}: ${r.baseAt(s).toFixed(3)} (c${j.st.city})`); break; }
         if (s > r.length - 100 && Math.abs(y) > 1e-6) { err(`road not down at the gate at s${s} (c${j.st.city})`); break; }
-        if (!r.inChannel(s) && Math.abs(r.floorAt(s, 3) - (r.tunnelAt(s) ? y : r.baseAt(s))) > 1e-9) { err(`ground under the road is not the road at s${s} (c${j.st.city})`); break; }
+        if (!r.inChannel(s) && !inRiver(s) && Math.abs(r.floorAt(s, 3) - (r.tunnelAt(s) ? y : r.baseAt(s))) > 1e-9) { err(`ground under the road is not the road at s${s} (c${j.st.city})`); break; }
       }
       for (const p of r.pieces) for (let s = p.s - 10; s <= p.s + p.len + 10; s += 5)
         if (Math.abs(r.baseAt(s) - r.baseAt(p.s)) > 0.01) { err(`${p.kind} not level: ${(r.baseAt(s) - r.baseAt(p.s)).toFixed(2)} m at s${s.toFixed(0)} (c${j.st.city})`); break; }

@@ -1,6 +1,6 @@
 // The viewer: one test scene that builds any of Long Day's things by name and films it, in place of
 // a test scene for each. Its shot list (VIEW) and its presets are tools/view/spec.ts's; its
-// subjects are each area's module's (tools/view/drive.ts, models.ts, victorian.ts, story.ts).
+// subjects are each area's module's (tools/view/drive.ts, models.ts, victorian.ts, story.ts, popup.ts, popupworks.ts).
 // Render it with
 //   make view VIEW='pylon; drive piece=bridge az=-128 d=14 | the abutment' [SEASON=winter/snow] [VIDEO=1]
 //     -> build/view/view.png (each shot a still, labelled) or build/view/view.mp4
@@ -25,11 +25,13 @@ import { SUBJECTS_DRIVE } from "./view/drive.ts";
 import { SUBJECTS_MODELS } from "./view/models.ts";
 import { SUBJECTS_VICTORIAN } from "./view/victorian.ts";
 import { SUBJECTS_STORY } from "./view/story.ts";
+import { SUBJECTS_POPUP } from "./view/popup.ts";
+import { SUBJECTS_POPUPWORKS } from "./view/popupworks.ts";
 
 const VIEW_SPEC: string = "pylon";
 const VIEW_VIDEO: number = 0;   // 1: each shot runs `secs` seconds (make view VIDEO=1 renders it at 10 frames a second)
 const VW_SKY = 0x9cc4e8, VW_NIGHT_SKY = 0x0a1020, VW_GRASS = 0x6a9a50;
-const VW_SUBJECTS: Record<string, Subject> = { ...SUBJECTS_DRIVE, ...SUBJECTS_MODELS, ...SUBJECTS_VICTORIAN, ...SUBJECTS_STORY };
+const VW_SUBJECTS: Record<string, Subject> = { ...SUBJECTS_DRIVE, ...SUBJECTS_MODELS, ...SUBJECTS_VICTORIAN, ...SUBJECTS_STORY, ...SUBJECTS_POPUP, ...SUBJECTS_POPUPWORKS };
 const VW_KEYS = new Set(["az", "d", "h", "lx", "ly", "lz", "fov", "top", "cam", "up", "night", "secs", "t"]);
 
 export default function createScene({ sys, assets }: SceneInputs): Scene {

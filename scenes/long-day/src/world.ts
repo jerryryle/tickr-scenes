@@ -50,7 +50,7 @@ export const CATALOGUE: CityHead[] = [
   "storybook-fizzlebury",
   "storybook-higgle-on-the-wobble",
   "sketch-inkwell",
-  "storybook-wumbleton",
+  "popup-storybrook",
   "victorian-ravensgate",
 ].map((id) => {
   const F = CITY_HEADS[id];

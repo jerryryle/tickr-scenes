@@ -55,10 +55,11 @@ Three alternatives lost.
 ## The catalogue
 
 The catalogue holds 35 cities: five for each real style (coastal, metro, desert, brick,
-mainstreet and port), three storybook towns, and two towns of a style of their own. Ravensgate,
-the one Victorian town, took the fifth storybook town's place on its roads, and Inkwell, the one
-sketch town, took Tumbledown Tuft's. The Victorian and sketch styles are real styles to the visit
-planner, so Ravensgate and Inkwell come up as often as any other real city. A city's id is `<style>-<slug>`, where the slug is
+mainstreet and port), two storybook towns, and three towns of a style of their own. Ravensgate,
+the one Victorian town, took the fifth storybook town's place on its roads. Inkwell, the one
+sketch town, took Tumbledown Tuft's, and Storybrook, the one pop-up town, took Wumbleton's. The
+Victorian, sketch and pop-up styles are real styles to the visit planner, so Ravensgate, Inkwell
+and Storybrook come up as often as any other real city. A city's id is `<style>-<slug>`, where the slug is
 its name in lower-case kebab form, so "Higgle-on-the-Wobble" is `storybook-higgle-on-the-wobble`.
 A city is in the catalogue once its folder is in `src_world/city-<style>/` and `src/world.ts` lists its id.
 The visit planner picks from the list by position, so a new city goes at the end of it.
@@ -97,6 +98,24 @@ src/
     sketch-vehicles.ts                   its traffic
     sketch-truck.ts                      the truck as it draws it
     sketch-sky.ts                        its skyline, sun, moon and clouds
+  city-popup/
+    popup-style.ts                       the pop-up style
+    popup-blocks.ts                      how far each block has opened and each extra's tab, stepped with the clock
+    popup-cards.ts                       the fold mechanisms and the card material that folds them on the GPU
+    popup-kit.ts                         the card shapes its buildings are made of
+    popup-craft.ts                       the paper's dyed cut edges and grain
+    popup-print.ts                       the atlas of tiles printed on its cards
+    popup-collage.ts                     the collage kit and every building
+    popup-buildings-town.ts              each block's panel and the layout of its buildings
+    popup-street.ts                      its street paper, lollipop trees, lolly-stick lamps and signals, and its sky
+    popup-backdrop.ts                    its tunnel-book horizon and tracing-paper fog
+    popup-landmark-box-works.ts          the box works
+    popup-vehicles.ts                    its traffic
+    popup-figures.ts                     its people, dogs and crew as paper dolls
+    popup-vignettes.ts                   its own street vignettes
+    popup-truck.ts                       the truck as it folds it
+    popup-crayon.ts                      the crayon line and the child's capitals
+    popup-road.ts                        the collage on the road in
 src_world/
   roads/road-r12.ts                      a road map
   city-metro/
@@ -104,16 +123,16 @@ src_world/
       grand-central.ts                   a city file
       grand-central-contents.ts          its contents file
   city-storybook/
-    wumbleton/
-      wumbleton.ts
-      wumbleton-contents.ts
+    fizzlebury/
+      fizzlebury.ts
+      fizzlebury-contents.ts
 ```
 
 A city file is `<slug>.ts` and its contents file `<slug>-contents.ts`. An asset for one city alone
 is `<slug>-<asset type>-<asset name>.ts` in its style's folder in `src/`, and an asset a style
 shares is `<style>-<asset type>-<asset name>.ts` in the same folder. The asset type is a word such as
 `vehicle`, `vignette`, `landmark` or `buildings`. A style's own definition is `<style>-style.ts`,
-and `src/styles.ts` holds the shared `CityStyle` type and the list of the nine styles. Assets every
+and `src/styles.ts` holds the shared `CityStyle` type and the list of the ten styles. Assets every
 style uses, such as `cars.ts` and `boats.ts`, sit in `src/` itself.
 
 Every file exports a uniquely named constant, such as `CITY_METRO_GRAND_CENTRAL` or
@@ -337,7 +356,8 @@ looking from a to b. The map holds these fields.
    period rises from 900 m short of a Victorian city's gate to 150 m short of it, and the trucks
    turn into carriages where it passes a half (`CARRIAGE_BAND` in `src/carriage.ts`). How far the
    sketch town has reached is not in the map: the scene works it out from the distance to its
-   arrival straight (`RoadGeo.sketchAt` in `src/country.ts`).
+   arrival straight (`RoadGeo.sketchAt` in `src/country.ts`). How far the pop-up town has reached
+   is worked out the same way, over the same stretch (`RoadGeo.popupAt`).
 4. Its set pieces, each as `RoadPiece` in `src/country.ts` has it, plus the way it faces.
 5. Its items: trees, rocks, ponds, wind turbines, pylons, farms, grazing cows, utility poles and
    fence bays, each with its place and what it is.
@@ -523,6 +543,25 @@ works' dock is the town's only site. Its goods are `INK_CARGO` in `src/cargo.ts`
 Inkwell was drafted from scratch onto Tumbledown Tuft's five roads (r12, r35, r51, r69 and r83),
 whose maps were then drafted again; it is the a end of every one of them. Its look is described in
 the README, under "Source".
+
+## The pop-up city's trades
+
+Storybrook, the pop-up town, has its own trades and the box works, and no facility of any other
+city's, in the way the storybook towns and Inkwell have theirs. The trades are the facilities in
+`src/facilities.ts` whose ids start with `pp` (each marked `pop`). Most make things that fold or
+are made of paper and card, such as the lantern maker, the map folder, the folding-chair works and
+the toy-theatre maker. The rest are the town's everyday shops, its houses, flats and Ryder depot,
+and three parks. Every trade is a kerb stop, so the works' dock is the town's only site.
+
+Its goods are `POP_TOWN` in `src/cargo.ts`, and every job there draws from them alone. The works
+sends its flat-packed boxes on as freight to the next city, and the city before Storybrook brings
+in reels of board, bales of tissue paper or bolts of canvas (`POP_FREIGHT_IN`, `freightFor` in
+`src/journey.ts`). `test/popcargo.ts` checks that only those goods move there.
+
+Storybrook was drafted with `tools/draftcities.ts` onto Wumbleton's five roads (r10, r31, r52, r66
+and r85), whose maps were then drafted again; it is the a end of every one of them. Its streets
+are a square grid only, since a block folds along its middle lines (`STYLE_POPUP` in
+`src/city-popup/popup-style.ts`). Its look is described in the README, under "Source".
 
 ## Tractor-trailers' turns
 

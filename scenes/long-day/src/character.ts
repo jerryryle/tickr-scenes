@@ -9,6 +9,8 @@
 import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
 import type { Gesture } from "./chores.ts";
+import { PFG_CREW_HIP_Z, PFG_CREW_SHOULDER_Z, pfgCrewForearm, pfgCrewHead, pfgCrewPelvis, pfgCrewShin, pfgCrewThigh, pfgCrewTorso, pfgCrewUpperArm } from "./city-popup/popup-figures.ts";
+import type { PfgCrewLook } from "./city-popup/popup-figures.ts";
 
 export interface BodyPose {
   bend: number;     // torso pitch, negative leans forward
@@ -144,24 +146,25 @@ export class Character {
   readonly handL = new THREE.Object3D(); readonly handR = new THREE.Object3D();
   private vest: THREE.Mesh;
   readonly headMeshes: THREE.Object3D[] = [];
-  // Each part is built in every dress the character has (modern, period, storybook, sketch), and `dress`
-  // shows one set.
-  private dressed: [THREE.Mesh[], THREE.Mesh[], THREE.Mesh[], THREE.Mesh[]] = [[], [], [], []];
+  // Each part is built in every dress the character has (modern, period, storybook, sketch, pop-up),
+  // and `dress` shows one set.
+  private dressed: [THREE.Mesh[], THREE.Mesh[], THREE.Mesh[], THREE.Mesh[], THREE.Mesh[]] = [[], [], [], [], []];
   private headOf = new Set<THREE.Object3D>();
   private shown = { dress: 0, head: true, vest: false };
   private hatJoints: THREE.Group[] = [];   // (these are the stovepipe's tiers' joints, bottom first: HAT_TIERS)
 
-  constructor(material: THREE.Material, look: Look, vest = false, pl: PeriodLook | null = null, sl: StoryLook | null = null, kl: SketchCrewLook | null = null) {
+  constructor(material: THREE.Material, look: Look, vest = false, pl: PeriodLook | null = null, sl: StoryLook | null = null, kl: SketchCrewLook | null = null, pf: PfgCrewLook | null = null) {
     // A part in the modern dress, and in the period and storybook dresses when there are those
     // (each its own builder, or the modern one).
     const part = (parent: THREE.Object3D, build: (b: Batch) => void, period: ((b: Batch, p: PeriodLook) => void) | null = null, story: ((b: Batch, s: StoryLook) => void) | null = null,
-      sketch: ((b: Batch, k: SketchCrewLook) => void) | null = null) => {
+      sketch: ((b: Batch, k: SketchCrewLook) => void) | null = null, popup: ((b: Batch, f: PfgCrewLook) => void) | null = null) => {
       const b = new Batch(); build(b);
       const m = b.build(material)!; parent.add(m); this.dressed[0].push(m);
-      const extra = (i: 1 | 2 | 3, f: (c: Batch) => void) => { const c = new Batch(); f(c); const n = c.build(material)!; n.visible = false; parent.add(n); this.dressed[i].push(n); if (parent === this.head) this.headOf.add(n); };
+      const extra = (i: 1 | 2 | 3 | 4, f: (c: Batch) => void) => { const c = new Batch(); f(c); const n = c.build(material)!; n.visible = false; parent.add(n); this.dressed[i].push(n); if (parent === this.head) this.headOf.add(n); };
       if (pl) extra(1, (c) => (period ?? build)(c, pl));
       if (sl) extra(2, (c) => (story ?? build)(c, sl));
       if (kl && sketch) extra(3, (c) => sketch(c, kl));
+      if (pf && popup) extra(4, (c) => popup(c, pf));
       return m;
     };
     this.root.add(this.hips);
@@ -174,7 +177,7 @@ export class Character {
       b.box(0, 0.02, 0, 0.22, 0.18, 0.34, s.trousers);
       if (s.stovepipe) { b.box(0, 0.0, 0, 0.27, 0.16, 0.43, s.coat); b.boxR(-0.15, -0.26, 0, 0.04, 0.46, 0.3, s.coat, 0, 0, -0.12); }   // the coat's skirt, and its tails behind
       else b.box(0, 0.06, 0, 0.27, 0.1, 0.42, s.coat);                  // the jumper's hem
-    }, (b, k) => ckBox(b, 0, 0.02, 0, 0.22, 0.18, 0.34, k.darkLegs ? CK_INK : CK_PAPER));
+    }, (b, k) => ckBox(b, 0, 0.02, 0, 0.22, 0.18, 0.34, k.darkLegs ? CK_INK : CK_PAPER), pfgCrewPelvis);
     this.hips.add(this.torso);
     part(this.torso, (b) => {
       b.box(0, 0.3, 0, 0.24, 0.52, 0.4, look.jacket);
@@ -218,7 +221,7 @@ export class Character {
       if (k.jumper) for (const y of [0.18, 0.3, 0.42]) ckBand(b, 0, y, 0, 0.24, 0.4, 0.03);
       else { b.box(0.122, 0.3, 0, 0.01, 0.46, CK_LINE, CK_INK); for (const y of [0.3, 0.42]) b.box(0.122, y, -0.12, 0.01, CK_LINE, 0.1, CK_INK); b.box(0.122, 0.36, -0.07, 0.01, 0.12, CK_LINE, CK_INK); }   // (the zip; a pocket)
       b.box(0.02, 0.575, 0, 0.16, 0.05, 0.22, CK_INK);   // (the collar)
-    });
+    }, pfgCrewTorso);
     {
       const b = new Batch();
       b.box(0, 0.33, 0, 0.26, 0.38, 0.42, look.vest);
@@ -271,7 +274,7 @@ export class Character {
       b.box(0.112, 0.13, 0, 0.01, 0.06, 0.02, CK_INK); b.box(0.112, 0.085, 0, 0.01, 0.015, 0.07, CK_INK);
       if (k.beret) { b.boxR(-0.01, 0.31, 0.02, 0.28, 0.06, 0.27, CK_INK, 0.15, 0, -0.1); b.box(-0.01, 0.35, 0.02, 0.03, 0.04, 0.03, CK_INK); }
       else { b.box(-0.005, 0.305, 0, 0.235, 0.07, 0.225, CK_INK); b.box(0.15, 0.275, 0, 0.11, 0.02, 0.2, CK_INK); }
-    }));
+    }, pfgCrewHead));
     // The stovepipe's six striped tiers lean further back the higher they stand. They are built as a
     // chain of joints (HAT_TIERS), each tier pivoting on the middle of its bottom, so that the hat
     // can bend under a roof (hatBend).
@@ -290,7 +293,7 @@ export class Character {
     for (const [sh, el, hand, z] of [[this.shL, this.elL, this.handL, -0.25], [this.shR, this.elR, this.handR, 0.25]] as const) {
       this.torso.add(sh); sh.position.set(0, 0.5, z);
       part(sh, (b) => b.box(0, -0.14, 0, 0.11, 0.3, 0.11, look.jacket), (b, p) => b.box(0, -0.14, 0, 0.115, 0.3, 0.115, p.jacket ?? p.shirt), (b, s) => b.box(0, -0.14, 0, 0.115, 0.3, 0.115, s.coat),
-        (b) => ckBox(b, 0, -0.14, 0, 0.11, 0.3, 0.11, CK_PAPER));
+        (b) => ckBox(b, 0, -0.14, 0, 0.11, 0.3, 0.11, CK_PAPER), pfgCrewUpperArm);
       sh.add(el); el.position.y = -0.29;
       part(el, (b) => { b.box(0, -0.13, 0, 0.1, 0.27, 0.1, look.jacket); b.box(0, -0.31, 0, 0.11, 0.1, 0.12, look.gloves); },
         (b, p) => {
@@ -299,7 +302,7 @@ export class Character {
           b.box(0, -0.31, 0, 0.1, 0.1, 0.11, look.skin);
         },
         (b, s) => { b.box(0, -0.125, 0, 0.105, 0.27, 0.105, s.coat); b.box(0, -0.245, 0, 0.12, 0.04, 0.12, s.front); b.box(0, -0.31, 0, 0.115, 0.11, 0.125, s.hands); },
-        (b) => { ckBox(b, 0, -0.13, 0, 0.1, 0.27, 0.1, CK_PAPER); ckBand(b, 0, -0.255, 0, 0.1, 0.1); ckBox(b, 0, -0.31, 0, 0.1, 0.1, 0.11, CK_PAPER); });
+        (b) => { ckBox(b, 0, -0.13, 0, 0.1, 0.27, 0.1, CK_PAPER); ckBand(b, 0, -0.255, 0, 0.1, 0.1); ckBox(b, 0, -0.31, 0, 0.1, 0.1, 0.11, CK_PAPER); }, pfgCrewForearm);
       el.add(hand); hand.position.y = -0.32;
     }
     // Legs: in period dress, ankle boots; in storybook dress long shoes curling up at the toe (and
@@ -307,7 +310,7 @@ export class Character {
     for (const [hp, kn, z] of [[this.hipL, this.knL, -0.1], [this.hipR, this.knR, 0.1]] as const) {
       this.hips.add(hp); hp.position.set(0, 0, z);
       part(hp, (b) => b.box(0, -0.21, 0, 0.15, 0.43, 0.15, look.trousers), (b, p) => b.box(0, -0.21, 0, 0.15, 0.43, 0.15, p.trousers), (b, s) => b.box(0, -0.21, 0, 0.15, 0.43, 0.15, s.trousers),
-        (b, k) => ckBox(b, 0, -0.21, 0, 0.15, 0.43, 0.15, k.darkLegs ? CK_INK : CK_PAPER));
+        (b, k) => ckBox(b, 0, -0.21, 0, 0.15, 0.43, 0.15, k.darkLegs ? CK_INK : CK_PAPER), pfgCrewThigh);
       hp.add(kn); kn.position.y = -0.43;
       part(kn, (b) => { b.box(0, -0.2, 0, 0.13, 0.4, 0.13, look.trousers); b.box(0.045, -0.455, 0, 0.25, 0.08, 0.14, look.boots); },
         (b, p) => { b.box(0, -0.2, 0, 0.13, 0.4, 0.13, p.trousers); b.box(0.045, -0.455, 0, 0.25, 0.08, 0.14, p.boots); b.box(0, -0.36, 0, 0.145, 0.12, 0.145, p.boots); },
@@ -316,21 +319,27 @@ export class Character {
           else b.box(0, -0.2, 0, 0.13, 0.4, 0.13, s.trousers);
           storyShoe(b, s.shoes);
         },
-        (b, k) => { ckBox(b, 0, -0.2, 0, 0.13, 0.4, 0.13, k.darkLegs ? CK_INK : CK_PAPER); b.box(0.045, -0.455, 0, 0.25, 0.08, 0.14, CK_INK); });
+        (b, k) => { ckBox(b, 0, -0.2, 0, 0.13, 0.4, 0.13, k.darkLegs ? CK_INK : CK_PAPER); b.box(0.045, -0.455, 0, 0.25, 0.08, 0.14, CK_INK); }, pfgCrewShin);
     }
   }
 
-  // The dress: the period, storybook or sketch one (when the character has it), or the modern
-  // one. Only what is drawn changes; the rig and its motion are the same in all.
+  // The dress: the period, storybook, sketch or pop-up one (when the character has it), or the
+  // modern one. Only what is drawn changes, and the rig and its motion are the same in all, except
+  // that in the pop-up dress the shoulders and hips come in to the card layers the arms and legs are
+  // pinned in (city-popup/popup-figures.ts), so the reaches solve for the joints as drawn.
   set period(v: boolean) { this.setDress(v ? 1 : this.shown.dress === 1 ? 0 : this.shown.dress); }
   get period() { return this.shown.dress === 1; }
   set story(v: boolean) { this.setDress(v ? 2 : this.shown.dress === 2 ? 0 : this.shown.dress); }
   get story() { return this.shown.dress === 2; }
   set sketch(v: boolean) { this.setDress(v ? 3 : this.shown.dress === 3 ? 0 : this.shown.dress); }
   get sketch() { return this.shown.dress === 3; }
+  set popup(v: boolean) { this.setDress(v ? 4 : this.shown.dress === 4 ? 0 : this.shown.dress); }
+  get popup() { return this.shown.dress === 4; }
   private setDress(i: number) {
     if (i === this.shown.dress || (i > 0 && !this.dressed[i].length)) return;
     this.shown.dress = i; this.show();
+    const sh = i === 4 ? PFG_CREW_SHOULDER_Z : 0.25, hp = i === 4 ? PFG_CREW_HIP_Z : 0.1;
+    this.shL.position.z = -sh; this.shR.position.z = sh; this.hipL.position.z = -hp; this.hipR.position.z = hp;
   }
   private show() {
     const { dress, head, vest } = this.shown;

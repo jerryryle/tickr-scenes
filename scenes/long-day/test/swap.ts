@@ -3,8 +3,9 @@
 // it out of the old truck: journey.ts doStop), with its trailer, if any, straight; and the driver's
 // facing never snaps round from the climb down, through the walk, into the climb up (crew.ts
 // walkBetween ends facing where the climb in starts), nor stops short of the new door on the
-// walk, its start and end ramps apart (director.ts swapWalkU). Seed 0 swaps about 4279 s in, for a
-// flatbed; seed 16 about 597 s in, for a tractor (whose trailer is the one to stand straight).
+// walk, its start and end ramps apart (director.ts swapWalkU). Seed 0 swaps in Metropolis Heights
+// from about 534 s in, into a tractor and back to a box truck; seed 16 about 597 s in, for a
+// tractor (whose trailer is the one to stand straight).
 // Args (all optional): seed:minutes ...
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
@@ -49,7 +50,9 @@ for (const run of runs) {
       if (Math.abs(hitch) > 1e-6) fail(`seed ${seed} t${st.simTime.toFixed(1)} ${before}->${st.truck}: trailer drawn at ${hitch.toFixed(3)} rad off straight after the hand-over`);
     }
     const stop = st.stops[0];
-    if (st.mode !== "dwell" || stop?.kind !== "swap") { lastYaw = null; lastKind = ""; lastAt = null; continue; }
+    // (A doors dwell on the way to the swap, closing a trailer's swing doors, is an ordinary chore:
+    // only the swap's own dwell is watched.)
+    if (st.mode !== "dwell" || stop?.kind !== "swap" || st.doors) { lastYaw = null; lastKind = ""; lastAt = null; continue; }
     // The driver through the stop, as main.ts animates it (the spare ahead, then the old truck parked).
     const truck = truckFor(st.truck), p = j.renderPose(pose);
     truck.follow(p.x, p.z, p.h, p.k, 0);

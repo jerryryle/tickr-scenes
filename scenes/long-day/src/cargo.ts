@@ -138,6 +138,31 @@ export const CARGO: CargoType[] = [
   cargoType("woodPulp", "Bales of wood pulp", "common", "handTruck", ["lumberYard", "paperMill", "dc"], ["skPaperMill", "printingWorks"], "box26", [4, 10], 0.5),
   cargoType("cedarSlats", "Bundles of cedar slats", "common", "carry", ["lumberYard", "ryderWarehouse"], ["skPencilWorks", "skEaselWorks", "skFramer"], "box26", [4, 10], 0.5),
   cargoType("graphiteSacks", "Sacks of graphite", "common", "handTruck", ["factory", "chemPlant", "dc"], ["skPencilWorks", "skInkWorks"], "box26", [6, 14], 0.25),
+  // The pop-up city's goods (POP_CARGO) are drawn only there, and carried by hand, on the hand
+  // truck or rolled. Each goes between its trades (facilities.ts, the pp ids) and its box works. The
+  // works' flat-packed boxes go on as freight to the next city, so they also go to that city's
+  // facilities.
+  cargoType("flatPackBoxes", "Bundles of flat-packed boxes", "common", "handTruck", ["boxWorks"], ["ppGrocer", "ppBakery", "ppConfectioner", "ppOrigamiShop", "ppCardShop", "ppLanternMaker", "ppMapFolder",
+    "retail", "grocery", "bakery", "cornerStore", "parcelHub", "hardware"], "box26", [4, 10], 0.5),
+  cargoType("lanternCrates", "Crates of paper lanterns", "common", "carry", ["ppLanternMaker"], ["ppBandstand", "ppBoatingPond", "ppConfectioner", "ppToyTheatre", "ppHouse", "ppFlats"], "box16", [3, 8], 0.25),
+  cargoType("umbrellaBundles", "Bundles of paper umbrellas", "common", "carry", ["ppUmbrellaMaker"], ["ppOrigamiShop", "ppCardShop", "ppGrocer", "ppHouse", "ppFlats", "ppBandstand"], "box16", [3, 8], 0.25),
+  cargoType("fanBoxes", "Boxes of folding fans", "common", "carry", ["ppUmbrellaMaker"], ["ppOrigamiShop", "ppCardShop", "ppToyTheatre", "ppFlorist", "ppBandstand"], "box16", [3, 8], 0.25),
+  cargoType("craneBoxes", "Boxes of origami cranes", "common", "carry", ["ppOrigamiShop"], ["ppCardShop", "ppFlorist", "ppToyTheatre", "ppKiteGreen", "ppHouse", "ppFlats"], "box16", [3, 8], 0.25),
+  cargoType("mapCartons", "Cartons of folded maps", "common", "handTruck", ["ppMapFolder"], ["ppCardShop", "ppGrocer", "ppOrigamiShop", "ppRyderDepot", "ppBoatingPond", "ppTentMaker"], "box26", [6, 14], 1 / 3),
+  cargoType("cardCartons", "Cartons of greeting cards", "common", "handTruck", ["ppCardShop"], ["ppGrocer", "ppConfectioner", "ppFlorist", "ppBakery", "ppOrigamiShop", "ppFlats"], "box26", [6, 14], 1 / 3),
+  cargoType("twistSweets", "Jars of twisted sweets", "common", "carry", ["ppConfectioner"], ["ppGrocer", "ppCardShop", "ppToyTheatre", "ppBandstand", "ppBoatingPond", "ppHouse"], "box16", [3, 8], 0.25),
+  cargoType("gluePots", "Pots of glue", "common", "carry", ["boxWorks"], ["ppCardShop", "ppToyTheatre", "ppLanternMaker", "ppFlorist", "ppMapFolder", "ppConcertinaMaker"], "box16", [3, 8], 0.25),
+  cargoType("tentRolls", "Tent rolls", "uncommon", "carry", ["ppTentMaker"], ["ppKiteGreen", "ppBandstand", "ppBoatingPond", "ppGrocer", "ppBakery", "ppConfectioner"], "box26", [2, 6], 0.5),
+  cargoType("foldingChairs", "Stacks of folding chairs", "uncommon", "handTruck", ["ppChairWorks"], ["ppBandstand", "ppToyTheatre", "ppBoatingPond", "ppKiteGreen", "ppBakery", "ppConfectioner"], "box26", [3, 8], 0.5),
+  cargoType("toyTheatres", "Toy theatres", "uncommon", "carry", ["ppToyTheatre"], ["ppOrigamiShop", "ppCardShop", "ppHouse", "ppFlats", "ppBandstand"], "box16", [2, 6], 0.25),
+  cargoType("concertinas", "Concertinas", "uncommon", "carry", ["ppConcertinaMaker"], ["ppBandstand", "ppToyTheatre", "ppBoatingPond", "ppHouse", "ppFlats"], "box16", [2, 6], 0.25),
+  cargoType("paperBouquets", "Paper bouquets", "uncommon", "carry", ["ppFlorist"], ["ppHouse", "ppFlats", "ppBandstand", "ppConfectioner", "ppCardShop", "ppToyTheatre"], "box16", [2, 6], 0.25),
+  cargoType("ribbonSpools", "Spools of ribbon", "uncommon", "carry", ["ppTentMaker"], ["ppFlorist", "ppConfectioner", "ppLanternMaker", "ppCardShop", "ppKiteGreen", "boxWorks"], "box16", [2, 6], 0.25),
+  cargoType("splitPins", "Tins of split pins", "uncommon", "carry", ["ppChairWorks"], ["ppToyTheatre", "ppUmbrellaMaker", "ppLanternMaker", "ppCardShop", "ppConcertinaMaker"], "box16", [2, 6], 0.25),
+  // (The pop-up city's freight in, POP_FREIGHT_IN: picked up in the city before, from what every city has.)
+  cargoType("boardReels", "Reels of board", "common", "roll", ["paperMill", "dc", "lumberYard"], ["boxWorks", "ppMapFolder", "ppCardShop", "ppToyTheatre"], "box26", [3, 8], 0.5),
+  cargoType("tissueBales", "Bales of tissue paper", "common", "handTruck", ["paperMill", "dc", "ryderWarehouse"], ["ppLanternMaker", "ppFlorist", "ppOrigamiShop", "ppUmbrellaMaker"], "box26", [4, 10], 0.5),
+  cargoType("canvasBolts", "Bolts of canvas", "common", "carry", ["factory", "dc", "ryderWarehouse"], ["ppTentMaker", "ppUmbrellaMaker", "ppChairWorks"], "box26", [4, 10], 0.5),
   // The Victorian city's goods (VIC_CARGO) are drawn only there, and carried by hand, on the sack
   // truck, rolled or lifted between two: its brewery's ale and stout, the grocer's and baker's
   // staples, and a household's treasures. Each comes from and goes to facilities Ravensgate has.
@@ -245,14 +270,23 @@ export const INK_FREIGHT_IN = ["woodPulp", "cedarSlats", "graphiteSacks"];
 export const INK_TOWN = new Set(["comicBundles", "newspapers", "pencilCrates", "inkBottles", "inkDrums", "paperReams", "paperRolls", "books", "sketchbooks",
   "breadTrays", "typeCases", "easels", "canvasRolls", "pictureFrames", "masterpiece", "giantPencil"]);
 export const INK_CARGO = new Set([...INK_TOWN, ...INK_FREIGHT_IN]);
+// The pop-up city's goods are likewise drawn only there, and in a pop-up city every job draws from
+// POP_TOWN alone (journey.ts makeJob). The box works' are what it sends on as freight, and the city
+// before it brings in one of POP_FREIGHT_IN, which come from facilities every city has (journey.ts
+// freightFor).
+export const POP_FREIGHT = ["flatPackBoxes"];
+export const POP_FREIGHT_IN = ["boardReels", "tissueBales", "canvasBolts"];
+export const POP_TOWN = new Set(["flatPackBoxes", "lanternCrates", "umbrellaBundles", "fanBoxes", "craneBoxes", "mapCartons", "cardCartons", "twistSweets", "gluePots",
+  "tentRolls", "foldingChairs", "toyTheatres", "concertinas", "paperBouquets", "ribbonSpools", "splitPins"]);
+export const POP_CARGO = new Set([...POP_TOWN, ...POP_FREIGHT_IN]);
 export const VIC_FREIGHT_IN = ["teaChests", "flourSacks", "soapCrates"];
 // Of the pushed goods, those on wheels of their own are wheeled at the driver's side by the bars
 // (crew.ts pushLoad); the rest ride a dolly pushed ahead (loads.ts).
 export const WHEELED = new Set(["motorcycles", "pennyFarthing"]);
-// (Whatever `allow` says, a city's own goods (STORY_CARGO, VIC_CARGO, INK_CARGO) are drawn only when `own` names
+// (Whatever `allow` says, a city's own goods (STORY_CARGO, VIC_CARGO, INK_CARGO, POP_CARGO) are drawn only when `own` names
 // that set, which only that city's own job picks pass.)
 export function pickCargo(r1: number, r2: number, humor: number, season: "winter" | "autumn" | null, allow?: (c: CargoType) => boolean, own: Set<string> | null = null): CargoType | null {
-  const ok = (c: CargoType) => (!c.season || c.season === season) && ((own?.has(c.id) ?? false) || (!STORY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id))) && (!allow || allow(c));
+  const ok = (c: CargoType) => (!c.season || c.season === season) && ((own?.has(c.id) ?? false) || (!STORY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id))) && (!allow || allow(c));
   const tiers = (["common", "uncommon", "rare", "humorous"] as Tier[]).filter((t) => CARGO.some((c) => c.tier === t && ok(c)));
   const w = { ...TIER_WEIGHT, humorous: humor };
   const total = tiers.reduce((a, t) => a + w[t], 0);

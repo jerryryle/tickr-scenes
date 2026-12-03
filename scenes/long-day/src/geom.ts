@@ -237,6 +237,36 @@ export class Batch {
     this.n += m.count;
   }
 
+  // Repaint the vertices written since mark n0 whose normal `pick` gives a colour for (the rest keep
+  // theirs). The pop-up city paints a card's thin faces white with it (city-popup/popup-kit.ts).
+  recolorFrom(n0: number, pick: (nx: number, ny: number, nz: number) => number | null) {
+    const N = this.nrm, C = this.col;
+    for (let o = n0 * 3; o < this.n * 3; o += 3) {
+      const c = pick(N[o], N[o + 1], N[o + 2]);
+      if (c === null) continue;
+      this.c.set(c); C[o] = this.c.r; C[o + 1] = this.c.g; C[o + 2] = this.c.b;
+    }
+  }
+  // A flat quad p0 p1 p2 p3 (in order round it, facing the side from which they run anticlockwise),
+  // its aux running u from 0 at p0 to uLen at p1 and v from 0 at p0 to vLen at p3, aux.z = `tile`.
+  quad(p0: readonly number[], p1: readonly number[], p2: readonly number[], p3: readonly number[], color: number, tile: number, uLen = 1, vLen = 1) {
+    if (BATCH.dry) return;
+    this.reserve(6);
+    this.auxUsed = true;
+    const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2], vx = p3[0] - p0[0], vy = p3[1] - p0[1], vz = p3[2] - p0[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    this.c.set(color);
+    const { pos, nrm, col, auxArr } = this, P = [p0, p1, p2, p3], UV = [[0, 0], [uLen, 0], [uLen, vLen], [0, vLen]];
+    let o = this.n * 3;
+    for (const i of [0, 1, 2, 0, 2, 3]) {
+      pos[o] = P[i][0]; pos[o + 1] = P[i][1]; pos[o + 2] = P[i][2]; nrm[o] = nx; nrm[o + 1] = ny; nrm[o + 2] = nz;
+      col[o] = this.c.r; col[o + 1] = this.c.g; col[o + 2] = this.c.b; auxArr[o] = UV[i][0]; auxArr[o + 1] = UV[i][1]; auxArr[o + 2] = tile;
+      o += 3;
+    }
+    this.n += 6;
+  }
+
   get empty() { return this.n === 0; }
   get vertexCount() { return this.n; }
   // Vertices written so far (a mark for transformFrom).

@@ -16,11 +16,20 @@ import { skLamp, skMedian, SK_STREET, skStreetLines } from "./city-sketch/sketch
 import { skEmblem, skKerbDoor, SK_DOOR_WIN, SK_WIDE_DOOR_WIN } from "./city-sketch/sketch-trades.ts";
 import { buildPrintingWorksStatic, printDock, pwFrameOf, PRINTING_WORKS } from "./city-sketch/sketch-landmark-printing-works.ts";
 import { CONTENTS, DRAW, drawRecipe, place, recipeOf, seedOf } from "./contents.ts";
+import { PpBlocks } from "./city-popup/popup-blocks.ts";
+import { PpCards, ppCardMaterial, ppShadowMaterial } from "./city-popup/popup-cards.ts";
+import { ppBlock, PP_PAGE } from "./city-popup/popup-buildings-town.ts";
+import { PRD_FIELDS } from "./city-popup/popup-road.ts";
+import { boxWorksDock, buildBoxWorksStatic } from "./city-popup/popup-landmark-box-works.ts";
+import { KG_STREET, KG_TABS, KG_TREE_SLOW, kgStreetTree, kgTabLamp, kgTabTree } from "./city-popup/popup-street.ts";
+import type { BoxWorksCards } from "./city-popup/popup-landmark-box-works.ts";
+import type { PpCentre, PpLayout, PpRows } from "./city-popup/popup-buildings-town.ts";
 import { unpackWorld } from "./worlddata.ts";
 import type { Recipe } from "./contents.ts";
 import type { Frame2, Quad } from "./geom.ts";
 import type { ChunkBuild } from "./chunks.ts";
-import { LAMP_SITES, PoolBuilder } from "./atmosphere.ts";
+import { applyLampLight, LAMP_SITES, PoolBuilder } from "./atmosphere.ts";
+import { applyCutaway, applyDriverSpot } from "./cutaway.ts";
 import { truckExtents } from "./truck.ts";
 import type { TruckModel } from "./truck.ts";
 import { BAY, facadeBox, setFacadeChunk } from "./facade.ts";
@@ -35,7 +44,7 @@ import { PAVE_ASPHALT, PAVE_CONCRETE } from "./paving.ts";
 import { SB_COBBLES, SB_SCALES, storyBench, storyScarf, storyTwinLamp } from "./city-storybook/storybook-street.ts";
 import { FACADE_TILE } from "./facadeart.ts";
 import type { FacadeBand } from "./facade.ts";
-import { buildSignals, buildStopSigns, constableSpot, linkSignals, signalPoles, stopSignPosts, STOP_PLATE } from "./signals.ts";
+import { applyCardSignals, buildSignals, buildStopSigns, constableSpot, linkSignals, signalPoles, stopSignPosts, STOP_PLATE } from "./signals.ts";
 import { cityName, STYLES } from "./styles.ts";
 import type { CityStyle } from "./styles.ts";
 import { BARE, seasonGreens, seasonGround, SNOW } from "./climate.ts";
@@ -214,13 +223,15 @@ export class CityPlan {
   get worksBlock(): number {
     if (this.worksId !== undefined) return this.worksId;
     this.worksId = -1;
-    if (!this.style.storybook && !this.style.victorian && !this.style.sketch) return -1;
-    const G = this.graph, works = this.style.victorian ? "steamBrewery" : this.style.sketch ? "printingWorks" : "knittingWorks";
+    if (!this.style.storybook && !this.style.victorian && !this.style.sketch && !this.style.popup) return -1;
+    const G = this.graph, works = this.style.victorian ? "steamBrewery" : this.style.sketch ? "printingWorks" : this.style.popup ? "boxWorks" : "knittingWorks";
     // (A catalogue city's is where its file has the works.)
     if (this.file) return this.worksId = G.blocks.find((B) => this.facilities?.get((B.kx + 4096) * 1e7 + (B.kz + 5e6)) === works)?.id ?? -1;
     let best = Infinity;
     for (const B of G.blocks) {
-      if (!B.inCity || B.water || B.park || B.square || !B.anchor || !G.drivable(B.anchor.face) || this.interchangeAt(B.kx, B.kz)) continue;
+      // (The pop-up city's is on one of the grid's square blocks, its dock on the grid block's site.)
+      if (this.style.popup ? !B.inCity || B.water || B.park || !B.square || this.interchangeAt(B.kx, B.kz)
+        : !B.inCity || B.water || B.park || B.square || !B.anchor || !G.drivable(B.anchor.face) || this.interchangeAt(B.kx, B.kz)) continue;
       const d = this.district(B.kx, B.kz), pen = d === "industrial" ? 0 : d === "commercial" ? 4 : d === "residential" ? 8 : 12;
       const c = pen + this.coreDistance(B.kx, B.kz) + hash2(B.kx, B.kz, this.seed, 0x4417) * 0.5;
       if (c < best) { best = c; this.worksId = B.id; }
@@ -471,12 +482,12 @@ export const C = {
 // builders read their palettes, trees and sign batches from here rather than threading them).
 export let CS: CityStyle = STYLES.coastal;
 // The storybook, Victorian and sketch cities lay their own street colours over C while each is
-// built (SB_STREET, VIC_STREET, SK_STREET); every other city has C as above.
+// built (SB_STREET, VIC_STREET, SK_STREET, and the pop-up town's KG_STREET); every other city has C as above.
 const C_BASE = { ...C };
 // (The ground shader's tags for a street's road and its sidewalks in the city being built.)
-const roadTag = () => (CS.victorian ? VIC_SETT : CS.storybook ? SB_COBBLES : PAVE_ASPHALT);
-const walkTag = () => (CS.victorian ? VIC_FLAGS : CS.storybook ? SB_SCALES : PAVE_CONCRETE);
-function setCityStyle(style: CityStyle) { CS = style; Object.assign(C, C_BASE, style.storybook ? SB_STREET : style.victorian ? VIC_STREET : style.sketch ? SK_STREET : {}); }
+const roadTag = () => (CS.victorian ? VIC_SETT : CS.storybook ? SB_COBBLES : CS.popup ? -1 : PAVE_ASPHALT);
+const walkTag = () => (CS.victorian ? VIC_FLAGS : CS.storybook ? SB_SCALES : CS.popup ? -1 : PAVE_CONCRETE);
+function setCityStyle(style: CityStyle) { CS = style; Object.assign(C, C_BASE, style.storybook ? SB_STREET : style.victorian ? VIC_STREET : style.sketch ? SK_STREET : style.popup ? KG_STREET : {}); }
 
 export type Rand = () => number;
 export const pick = <T,>(r: Rand, a: readonly T[]) => a[Math.floor(r() * a.length)];
@@ -502,7 +513,7 @@ function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((text: s
   const plates = takeSlot ? new PlateSet() : null;
   const city = T.blocks.map((b) => G.blocks[b]).filter((b) => b.inCity), water = T.blocks.map((b) => G.blocks[b]).filter((b) => b.water);
   PLACED.frames.length = 0; PLACED.trees.length = 0; PLACED.foot.length = 0; PLACED.lots.length = 0;
-  Object.assign(DC, { takeSlot, stalls: [], plates, lamps, ink: new InkBatch(), quads: [], ads: false, mquads: [], roofs: [], fac: city.length ? facilityAt(plan, city[0].kx, city[0].kz) : "residence", plan, cx, cz, pools: new PoolBuilder(), lampSites: [] as number[] });
+  Object.assign(DC, { takeSlot, stalls: [], plates, lamps, ink: new InkBatch(), pp: null, quads: [], ads: false, mquads: [], roofs: [], fac: city.length ? facilityAt(plan, city[0].kx, city[0].kz) : "residence", plan, cx, cz, pools: new PoolBuilder(), lampSites: [] as number[] });
   CONTENTS.ox = ox; CONTENTS.oz = oz;
   for (const n of T.nodes) buildNode(ground, solid, lamps, plan, G.nodes[n], ox, oz, plates);
   // (Each owner's recipes afresh each time its tile is built: a probe build of the tile makes the same.)
@@ -663,14 +674,14 @@ function buildNode(g: Batch, solid: Batch, lamps: Batch, plan: CityPlan, n: CNod
     g.tri(cx, 0, cz, ring[ring.length - 1][0], 0, ring[ring.length - 1][1], ring[0][0], 0, ring[0][1], C.asphalt, undefined, true);
     g.aux.set(0, 0, -1);
   }
-  buildSignals(solid, lamps, G, n, ox, oz, plan.seed, plates, !!CS.storybook, !!CS.victorian, CS.sketch ? DC.ink : null);
+  buildSignals(solid, lamps, G, n, ox, oz, plan.seed, plates, !!CS.storybook, !!CS.victorian, CS.sketch ? DC.ink : null, !!CS.popup);
   // (A Victorian junction's constable stands in its gas light, and the walkers keep round him.)
   if (CS.victorian && n.control === "signal" && !signalPoles(G, n).length) {
     const c = constableSpot(G, n);
     DC.lampSites.push(c.x - ox, CURB_H + 4.4, c.z - oz);
     pavementObstacle(c.x - ox, c.z - oz, 0.4);
   }
-  buildStopSigns(solid, G, n, ox, oz, !!CS.storybook, !!CS.victorian, CS.sketch ? DC.ink : null);
+  buildStopSigns(solid, G, n, ox, oz, !!CS.storybook, !!CS.victorian, CS.sketch ? DC.ink : null, !!CS.popup);
   // (Their poles and posts, for the driver's walks and the street life.)
   for (const p of signalPoles(G, n)) pavementObstacle(p.px - ox, p.pz - oz, 0.16);
   for (const [x, z] of stopSignPosts(G, n).values()) pavementObstacle(x - ox, z - oz, 0.05);
@@ -1649,6 +1660,15 @@ function buildBlockPart(ground: Batch, solid: Batch, plan: CityPlan, blk: CBlock
     return { stalls: DC.stalls, site };
   }
   const x0 = Math.min(...blk.poly.map((p) => p[0])), z0 = Math.min(...blk.poly.map((p) => p[1]));
+  // (The pop-up city's blocks are each one panel, buildPopupBlock, but its box works, which has the
+  // grid block's dock: buildDockSite.)
+  if (CS.popup && facilityAt(plan, cx, cz) !== "boxWorks") {
+    const dcx = DC.cx, dcz = DC.cz;
+    DC.cx = cx; DC.cz = cz; DC.fac = facilityAt(plan, cx, cz);
+    buildPopupBlock(ground, solid, plan, blk, ox, oz, district, rnd);
+    DC.cx = dcx; DC.cz = dcz;
+    return { stalls: [] as StallPose[], site: siteLayout(plan, cx, cz) };
+  }
   // (The storybook city's blocks are all built by their lots, whatever their shape; so is a
   // hand-shaped block, square or not, but for a square one with a site, which keeps the grid's.)
   if (!blk.square || CS.storybook || CS.victorian || (plan.fileLots(blk.id) && siteLayout(plan, cx, cz).kind === "kerb")) {
@@ -1805,6 +1825,8 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     }
     const ink = DC.ink.build();   // (the sketch city's lines: sketch.ts)
     if (ink) group.add(ink);
+    const cards = DC.pp?.build(popupCardMaterial(), ppShadowMaterial());   // (the pop-up city's cards: city-popup/popup-cards.ts)
+    if (cards) group.add(cards);
     let signMesh: SignMesh | null = null;
     if (DC.quads.length) {
       const mesh = new THREE.Mesh(quadGeometry(DC.quads), signAtlas.material);
@@ -1973,12 +1995,13 @@ export function kerbDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor | n
   for (let i = 0; i < spots.length; i += SPOT) {
     const side = spots[i], a = spots[i + 1], cur = out[side];
     if (cur && Math.abs(a - back(side)) >= Math.abs(cur.a - back(side))) continue;
-    const dd = out[side] = door(side, a, spots[i + 2]), [, , , h, hf, panel, frame, plain] = spots.slice(i, i + SPOT);
+    const dd = out[side] = door(side, a, spots[i + 2]), [, , , h, hf, panel, frame, plain, y] = spots.slice(i, i + SPOT);
     if (h) dd.h = h;
     if (hf) { dd.half = hf; dd.wide = hf > DOOR_HALF; }
     if (panel >= 0) dd.panel = panel;
     if (frame >= 0) dd.frame = frame;
     dd.plain = plain > 0;
+    if (y >= 0) dd.y = y;
   }
   // The walls the tile's facades paint a door on (overPaintedDoor), taken before the probe's mesh
   // takes the batch.
@@ -2127,12 +2150,12 @@ function paintedDoorsAlong(walls: DoorWall[], d: KerbDoor, fp: FacePt, ox: numbe
 // block's anchor side, its frontage `delta` further on; its other sides are inside the block.)
 // (`bx`, `bz`: the block whose doors are wanted; a tile draws others too, whose spots are not its.)
 const DOOR_SPOTS: { out: number[] | null; bx: number; bz: number; map: ((side: number, a: number) => [number, number] | null) | null } = { out: null, bx: 0, bz: 0, map: null };
-interface SpotLook { h?: number; half?: number; panel?: number; frame?: number; plain?: boolean }
-const SPOT = 8;
+interface SpotLook { h?: number; half?: number; panel?: number; frame?: number; plain?: boolean; y?: number }
+const SPOT = 9;
 const doorSpot = (side: number, a: number, n: number, o: SpotLook = {}) => {
   if (!DOOR_SPOTS.out || DC.cx !== DOOR_SPOTS.bx || DC.cz !== DOOR_SPOTS.bz) return;
   if (DOOR_SPOTS.map) { const m = DOOR_SPOTS.map(side, a); if (!m) return; [side, a] = m; }
-  DOOR_SPOTS.out?.push(side, a, n, o.h ?? 0, o.half ?? 0, o.panel ?? -1, o.frame ?? -1, o.plain ? 1 : 0);
+  DOOR_SPOTS.out?.push(side, a, n, o.h ?? 0, o.half ?? 0, o.panel ?? -1, o.frame ?? -1, o.plain ? 1 : 0, o.y ?? -1);
 };
 // A front door on the wall: frame, panel with a window, a step and a light over it. A wide service
 // door: two leaves with a window each, a flush sill for the forklift instead of the step.
@@ -2141,6 +2164,8 @@ function entranceDoor(s: Batch, d: KerbDoor) {
   const y0 = CURB_H;
   // (The storybook city's: round-topped, storybook-buildings-town.ts. Drawn on side 0, as the chunk draws every door: frontPt.)
   if (CS.storybook && !d.plain && side === 0) { const [x, z] = frontPt(0, a, n); storyKerbDoor(s, x, z, d.y ?? y0, H, DH, panel, frame, wide); return; }
+  // (The pop-up city's are printed on its buildings' fronts, which fold away with their block.)
+  if (CS.popup) return;
   // (The sketch city's: drawn for line, sketch-trades.ts.)
   if (CS.sketch && side === 0) { const [x, z] = frontPt(0, a, n); skKerbDoor(s, DC.ink, x, z, d.y ?? y0, H, DH, wide || !!d.plain); return; }
   fspan(s, side, a - H - 0.087, a + H + 0.087, y0, y0 + DH + 0.12, n - 0.06, n + 0.01, frame);   // (a cm short of a wall's end it may be set against, and off the round places a neighbour's front stands at: shared planes flicker)
@@ -2318,6 +2343,7 @@ function buildPlaza(g: Batch, s: Batch, poly: [number, number][], rnd: Rand) {
     // (The Victorian city's is a gas lamp: victorian-street.ts.)
     if (CS.victorian) { const l = vicLamp(s, x, z, cx, cz, y); DC.lampSites.push(l[0], l[1], l[2]); continue; }
     if (CS.storybook) { const l = storyLamp(s, x, z, x + (cx - x) / (rr + 3) * 1.5, z + (cz - z) / (rr + 3) * 1.5, y); DC.lampSites.push(l[0], l[1], l[2]); continue; }
+    if (CS.popup) { popupLamp(x, z, y); continue; }
     s.cyl(x, y + 2.2, z, 0.08, 4.4, C.pole, 6); s.aux.set(0, 0, -2); s.cyl(x, y + 4.5, z, 0.28, 0.4, C.lampHead, 8); s.aux.set(0, 0, -1);
     DC.lampSites.push(x, y + 4.4, z);
   }
@@ -2471,6 +2497,7 @@ function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District, rnd: R
       if (CS.victorian) { const l = vicLamp(s, px, pz, axis === 0 ? px : px + 1, axis === 0 ? pz + 1 : pz, CURB_H); DC.lampSites.push(l[0], l[1], l[2]); continue; }
       // (The storybook city's is two crooks back to back on one pole: storybook-street.ts.)
       if (CS.storybook) { for (const l of storyTwinLamp(s, px, pz, axis === 0 ? 0 : 1.6, axis === 0 ? 1.6 : 0, CURB_H)) DC.lampSites.push(l[0], l[1], l[2]); continue; }
+      if (CS.popup) { popupLamp(px, pz, CURB_H); continue; }
       s.cyl(px, CURB_H + 3.75, pz, 0.1, 7.5, C.pole, 6);
       for (const d of [-1, 1]) {
         const [hx, hz] = axis === 0 ? [px, cl + d * 1.6] : [cl + d * 1.6, pz];
@@ -2483,6 +2510,12 @@ function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District, rnd: R
     // (The Victorian city's setts carry no painted lines.)
   } else if (!feat.oneway && CS.storybook) {
     polkaDots(g, axis, a0, a1, cl, M);
+  } else if (!feat.oneway && CS.popup) {
+    // (The pop-up town's centre line: crooked dashes of yellow paper, each cut and laid by hand.)
+    for (let p = a0 + 6, k = 0; p + 3 <= a1 - 6; p += 6, k++) {
+      const j = Math.sin(p * 12.9898 + cl * 78.233) * 43758.5453, f = j - Math.floor(j), tw = (f - 0.5) * 0.22, x = p + 1.5, z = cl + (f - 0.5) * 0.25;
+      g.boxR(axis === 0 ? x : z, M - 0.002, axis === 0 ? z : x, axis === 0 ? 3 : 0.4, MH - 0.004, axis === 0 ? 0.4 : 3, C.yellow, 0, tw, 0);
+    }
   } else if (!feat.oneway) {
     // (Yellow 4 mm under the white, which can cross it where streets meet: shared planes flicker.)
     box(g, mid, M - 0.002, cl - 0.15, len - 8, MH - 0.004, 0.12, C.yellow);
@@ -2491,14 +2524,14 @@ function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District, rnd: R
   // Loading zones (lo side, hi side): 16 m of yellow kerb, inside the street's ends, and no
   // markings on the road.
   // (The Victorian city and the storybook city paint no kerbs.)
-  if (!CS.victorian && !CS.storybook && !CS.sketch) feat.loading?.forEach((at, i) => {
+  if (!CS.victorian && !CS.storybook && !CS.sketch && !CS.popup) feat.loading?.forEach((at, i) => {
     if (at === null || at === undefined) return;
     const c = Math.max(a0 + 14, Math.min(a1 - 14, at)), kerbE = i ? STREET - KERB : KERB;
     if (a1 - a0 < 30) return;
     box(g, c, CURB_H + 0.012, kerbE + (i ? 0.055 : -0.055), 16, 0.02, 0.13, C.yellow);   // (a cm proud of the kerb's face, which the kerb's edge strip shares)
   });
   // (The storybook city paints no lane lines.)
-  if (!CS.victorian && !CS.storybook && !CS.sketch && (!feat.oneway || feat.ring)) for (const lane of feat.oneway ? [cl, cl + 3] : [cl - 3, cl + 3])
+  if (!CS.victorian && !CS.storybook && !CS.sketch && !CS.popup && (!feat.oneway || feat.ring)) for (const lane of feat.oneway ? [cl, cl + 3] : [cl - 3, cl + 3])
     for (let p = a0 + 6; p + 3 <= a1 - 6; p += 9) box(g, p + 1.5, M, lane, 3, MH, 0.12, C.white);
   // Stop lines (forward traffic stops before the next intersection at a1, backward before a0),
   // then continental crosswalks at both ends.
@@ -2706,6 +2739,7 @@ function buildOutskirts(ground: Batch, solid: Batch, plan: CityPlan, cx: number,
     const coast = O.sea !== null && [[12, 0], [-12, 0], [0, 12], [0, -12]].some(([dx, dz]) => O.seaward(wx + dx, wz + dz));
     // (A coastal town's coast is sand, as the country road's is: countryworld.ts.)
     if (CS.sketch) { ground.box(x + 6, -0.16, z + 6, 12, 0.1, 12, SK_PAPER); skOutskirtCell(DC.ink, x, z, wx, wz, plan.seed); continue; }   // (the sketch city's: paper, its fields drawn on)
+    if (CS.popup) { ground.box(x + 6, -0.16, z + 6, 12, 0.1, 12, PP_PAGE.table); ppOutskirtCell(ground, x, z, wx, wz, plan.seed); continue; }   // (Storybrook's: green paper, its fields paper panels)
     if (coast) ground.box(x + 6, (-0.11 + SEA_Y - 0.1) / 2, z + 6, 12, -0.11 - SEA_Y + 0.1, 12, plan.style.id === "coastal" ? SAND : col);
     else ground.box(x + 6, -0.16, z + 6, 12, 0.1, 12, col);
   }
@@ -2726,12 +2760,33 @@ function buildOutskirts(ground: Batch, solid: Batch, plan: CityPlan, cx: number,
 // (the g'th of its land's greens, or of its darker ones for a conifer, cypress or cactus, as the
 // season colours them).
 DRAW.landTree = (R, _g, s, rnd) => {
+  if (CS.popup) { kgStreetTree(s, R.x as number, 0, R.z as number, 5 + rnd() * 2, rnd); return; }
   if (CS.sketch) { skTree(skPen(s, DC.ink, frameRot(), -0.11), R.x as number, -0.11, R.z as number, 5 + rnd() * 4, 1.5 + rnd() * 1.2); return; }   // (a scribbled crown: sketch-buildings-town.ts)
   const plan = DC.plan as CityPlan, c = plan.climate, id = BIOME_OF[plan.style.id], b = BIOMES[id], keep = id === "storybook", kind = R.kind as string;
   const dark = kind === "conifer" || kind === "cypress" || kind === "cactus", gs = c && !keep ? seasonGreens(b.greens, c, dark) : b.greens;
   landTree(s, R.x as number, R.z as number, kind, gs[(R.g as number) % gs.length], rnd, [], !!c?.snowCover && !keep);
 };
 DRAW.rock = (R, _g, s, rnd) => { const rr = R.r as number; s.ico(R.x as number, rr * 0.3, R.z as number, rr, CS.sketch ? SK_PAPER : 0x8a8478, 0.6, rnd() * 6); };
+// A 12 m cell of Storybrook's outskirts at (x, z) in its tile (its middle (wx, wz) in the city): its
+// share of a field's construction-paper panel, as the road in has them (popup-road.ts prdField). A
+// field is 48 m by 36 m, as the other towns' are; three in four are a panel in one of the road's
+// paper colours, the rest left as the green table. A panel stops 1.5 m short of its field's edges,
+// so green shows between fields, and each of its corners strays by up to 1.2 m, keyed to the
+// corner's place in the city so the cells of one panel meet and its outline comes out crooked.
+function ppOutskirtCell(g: Batch, x: number, z: number, wx: number, wz: number, seed: number) {
+  const fx = Math.floor(wx / 48), fz = Math.floor(wz / 36);
+  if (hash2(fx, fz, seed, 0xf1f) > 0.75) return;
+  const col = PRD_FIELDS[Math.floor(hash2(fx, fz, seed, 0xf20) * PRD_FIELDS.length)];
+  const X0 = wx - 6, Z0 = wz - 6, F = [fx * 48, fz * 36, fx * 48 + 48, fz * 36 + 36];
+  // (A corner at (cx, cz) in the city, pulled in where it is on the field's edge, then strayed.)
+  const at = (cx: number, cz: number): [number, number, number] => {
+    const ix = cx <= F[0] + 0.01 ? 1.5 : cx >= F[2] - 0.01 ? -1.5 : 0, iz = cz <= F[1] + 0.01 ? 1.5 : cz >= F[3] - 0.01 ? -1.5 : 0;
+    const jx = (hash2(Math.round(cx), Math.round(cz), seed, 0xf21) - 0.5) * 2.4, jz = (hash2(Math.round(cx), Math.round(cz), seed, 0xf22) - 0.5) * 2.4;
+    return [cx + ix + jx - wx + x + 6, -0.09, cz + iz + jz - wz + z + 6];
+  };
+  const a = at(X0, Z0), b = at(X0 + 12, Z0), d = at(X0 + 12, Z0 + 12), e = at(X0, Z0 + 12);
+  g.tri(...a, ...d, ...b, col); g.tri(...a, ...e, ...d, col);
+}
 // A 12 m cell of the sketch city's outskirts at (x, z) in its tile (its middle (wx, wz) in the
 // city), drawn as the country road near it draws its land (countryworld.ts skCell): its field's
 // furrows one way or the other (a third of the fields), stubble, or a meadow's tufts (a field 48 m by
@@ -2809,6 +2864,11 @@ DRAW.tree = (R, g, s, rnd) => {
   drawTree(s, R.x as number, (R.y as number | undefined) ?? CURB_H, R.z as number, R.h as number, R.r as number, CS.trees.kinds[R.kind as number] ?? CS.trees.kinds[0], R.g !== undefined ? greens[(R.g as number) % greens.length] : R.c as number, rnd);
 };
 function drawTree(s: Batch, x: number, y: number, z: number, h: number, r: number, kind: string, color: number, rnd: Rand) {
+  if (CS.popup) {   // (a lollipop on a tab: city-popup/popup-street.ts)
+    pavementObstacle(x, z, 0.45, PK.tree);
+    const [tx, tz] = popupTilePt(x, z), [c, slot] = KG_TABS.tab!(tx, tz, KG_TREE_SLOW);
+    kgTabTree(c, slot, tx, y, tz, h, rnd); return;
+  }
   if (CS.storybook) { if (kind !== "spiral") pavementObstacle(x, z, 0.45, PK.tree); else pavementObstacle(x, z, 0.8, PK.tree); storyTree(s, kind, x, y, z, h, r, color, !!CS.snowTufts); return; }
   if (CS.sketch) { pavementObstacle(x, z, 0.45, PK.tree); skTree(skPen(s, DC.ink, frameRot(), CURB_H), x, y, z, h, r); return; }   // (a scribbled crown: sketch-buildings-town.ts)
   if (kind !== "conifer") pavementObstacle(x, z, 0.45, PK.tree);   // the trunk (and a street tree's pit), for the driver's walks (a conifer's own, its boughs low)
@@ -2822,6 +2882,7 @@ DRAW.lamp = (R, _g, s) => {
   const px = R.x as number, pz = R.z as number, hx = R.hx as number, hz = R.hz as number;
   pavementObstacle(px, pz, 0.15, PK.lamp);
   if (CS.storybook) { const l = storyLamp(s, px, pz, hx, hz, 0); DC.lampSites.push(l[0], l[1], l[2]); return; }
+  if (CS.popup) { popupLamp(px, pz, CURB_H); return; }
   if (CS.sketch) { const l = skLamp(s, DC.ink, px, pz, hx, hz, CURB_H); DC.lampSites.push(l[0], l[1], l[2]); return; }
   if (CS.victorian) { const l = vicLamp(s, px, pz, hx, hz, 0); DC.lampSites.push(l[0], l[1], l[2]); return; }
   const along = Math.abs(hz - pz) > Math.abs(hx - px);   // (the arm across an east-west street: along z)
@@ -2832,6 +2893,7 @@ DRAW.lamp = (R, _g, s) => {
 };
 // A street tree's pit (the tree itself is a tree of its own).
 DRAW.pit = (R, g) => {
+  if (CS.popup) return;   // (the pop-up town's trees stand on the paper)
   if (CS.sketch) { const x = R.x as number, z = R.z as number, y = CURB_H + 0.01; DC.ink.poly([[x - 0.7, y, z - 0.7], [x + 0.7, y, z - 0.7], [x + 0.7, y, z + 0.7], [x - 0.7, y, z + 0.7]], true, 0.05); return; }   // (the sketch city's: its edge inked)
   g.box(R.x as number, CURB_H + 0.0125, R.z as number, 1.4, 0.025, 1.4, 0x5a4a38); };   // (its top over a path's it can meet: shared planes flicker)
 // The storybook city's bunting across a street, between striped poles at (x, z) and (bx, bz).
@@ -3677,7 +3739,7 @@ function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: District, hs
   modernPave(g, PAVE_ASPHALT);   // (a modern city's yard is asphalt: paving.ts applyModernPaving)
   fspan(g, side, 9, yardA1, 0, 0.02, 0, L.edge + 0.02, CS.sketch ? C.asphalt : 0x66655f);
   g.aux.set(0, 0, -1);
-  if (DC.fac !== "steamBrewery" && DC.fac !== "knittingWorks" && DC.fac !== "printingWorks") for (const b of L.bays) for (const k of [-1.7, 1.7]) fspan(g, side, b + k - 0.06, b + k + 0.06, 0.02, 0.03, 1.5, L.edge, C.yellow);
+  if (DC.fac !== "steamBrewery" && DC.fac !== "knittingWorks" && DC.fac !== "printingWorks" && DC.fac !== "boxWorks") for (const b of L.bays) for (const k of [-1.7, 1.7]) fspan(g, side, b + k - 0.06, b + k + 0.06, 0.02, 0.03, 1.5, L.edge, C.yellow);
 
   // The dock building: a plinth up to platform height, a band of dock doors on the yard side,
   // then a building of its own (warehouseLook): wall colour and cladding, height, roof, an accent
@@ -3687,9 +3749,12 @@ function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: District, hs
   // (victorian-landmark-steam-brewery.ts builds the Victorian city's steam brewery.)
   const top = DC.fac === "knittingWorks" ? buildWorksStatic(s, worksFrameOf((a, n) => frontPt(side, a, n)), L)
     : DC.fac === "steamBrewery" ? buildBreweryStatic(s, worksFrameOf((a, n) => frontPt(side, a, n)), L)
+    : DC.fac === "boxWorks" ? buildBoxWorksStatic(s, g, side, L, (a, n) => frontPt(side, a, n), popupWorksCards(side), rnd)
     : DC.fac === "printingWorks" ? buildPrintingWorksStatic(skPen(s, DC.ink, frameRot(), CURB_H), pwFrameOf((a, n) => frontPt(side, a, n)), L) : buildWarehouse(s, side, face, L, r, district, rnd);
   if (DC.fac === "ryderWarehouse" && uv) ryderRoofSign(s, r, top, face, uv);
   if (DC.fac === "steamBrewery") { breweryDock(s, L, quads, uv); return; }
+  // (popup-landmark-box-works.ts builds the pop-up city's box works and its dock.)
+  if (DC.fac === "boxWorks") { boxWorksDock(s, g, side, L, (a, n) => frontPt(side, a, n), dockDoorH(L), DC.lampSites, quads, uv); return; }
   // (sketch-landmark-printing-works.ts builds the sketch city's printing works and its dock; its name
   // goes on a black board under the hall's gable.)
   if (DC.fac === "printingWorks") {
@@ -4022,9 +4087,12 @@ export function doorWalls(plan: CityPlan, bx: number, bz: number): (number | nul
   const ds = kerbDoors(plan, bx, bz), blk = plan.blockOf(bx, bz);
   if (!blk || !ds.some((d) => d)) return ds.map(() => null);
   const tx = Math.floor(blk.cx / BLOCK), tz = Math.floor(blk.cz / BLOCK), ox = tx * BLOCK, oz = tz * BLOCK;
-  const mesh = cityBatches(plan, tx, tz, null).solid.build(DOOR_PROBE_MAT);
-  if (!mesh) return ds.map((d) => (d ? Infinity : null));
-  const probe = new LevelProbe(mesh.geometry.getAttribute("position").array, 4), o = new THREE.Vector3(), dir = new THREE.Vector3();
+  // (The pop-up city's buildings are cards, standing as drawn, in their own batch beside the solid one.)
+  const solid = cityBatches(plan, tx, tz, null).solid.view().pos, cards = DC.pp?.b.view().pos;
+  const pos = cards ? new Float32Array(solid.length + cards.length) : solid;
+  if (cards) { pos.set(solid); pos.set(cards, solid.length); }
+  if (!pos.length) return ds.map((d) => (d ? Infinity : null));
+  const probe = new LevelProbe(pos, 4), o = new THREE.Vector3(), dir = new THREE.Vector3();
   const out = ds.map((d) => {
     if (!d) return null;
     let worst = 0;
@@ -4038,6 +4106,110 @@ export function doorWalls(plan: CityPlan, bx: number, bz: number): (number | nul
     }
     return worst;
   });
-  mesh.geometry.dispose();
   return out;
 }
+
+// ---- the pop-up city ----------------------------------------------------------------------------
+// Each block is one panel of card folded in half (city-popup/): a square block of the grid is a
+// ppBlock, laid out by its district, and any other block (cut by the town's edge or a river) is a
+// lawn. The panels' state is the city's, one slot for each block, stepped with the truck
+// (popupBlocks, main.ts), and the cards are drawn in each chunk's own coordinates.
+
+// Each pop-up city's panels' state, and each block's slot in it by the block's middle.
+const PP_CITIES = new WeakMap<CityPlan, { blocks: PpBlocks; slots: Map<string, number> }>();
+export function popupBlocks(plan: CityPlan): PpBlocks {
+  let c = PP_CITIES.get(plan);
+  if (!c) PP_CITIES.set(plan, c = { blocks: new PpBlocks(), slots: new Map() });
+  return c.blocks;
+}
+function popupSlot(plan: CityPlan, x: number, z: number, hx: number, hz: number) {
+  popupBlocks(plan);
+  const c = PP_CITIES.get(plan)!, k = `${Math.round(x * 10)},${Math.round(z * 10)}`;
+  let s = c.slots.get(k);
+  if (s === undefined) c.slots.set(k, s = c.blocks.add(false, x, z, hx, hz));
+  return s;
+}
+// The pop-up town's street light at (x, z) in the frame being drawn, standing at y: a lolly stick on a
+// tab (city-popup/popup-street.ts kgTabLamp), its light where its paper circle is.
+function popupLamp(x: number, z: number, y: number) {
+  const [tx, tz] = popupTilePt(x, z), [c, slot] = KG_TABS.tab!(tx, tz);
+  kgTabLamp(c, slot, tx, tz, y); DC.lampSites.push(x, y + 4.9, z);
+}
+// A point of the frame being drawn in its tile, to the centimetre: a card's paper tone is keyed by
+// where it stands (popup-craft.ts pcfSheet), so a thing drawn by the rules and from its file comes
+// out the same.
+function popupTilePt(x: number, z: number): [number, number] {
+  const [tx, tz] = toTile(x, z);
+  return [Math.round(tx * 100) / 100, Math.round(tz * 100) / 100];
+}
+// A tab's slot for a street thing standing at world (x, z) (popup-street.ts KG_TABS), its rise
+// `slow` times a tab's: one for each place, however often its chunk is built.
+function popupTabSlot(plan: CityPlan, x: number, z: number, slow: number) {
+  popupBlocks(plan);
+  const c = PP_CITIES.get(plan)!, k = `t${Math.round(x * 10)},${Math.round(z * 10)}`;
+  let s = c.slots.get(k);
+  if (s === undefined) c.slots.set(k, s = c.blocks.add(true, x, z, 0, 0, slow));
+  return s;
+}
+KG_TABS.tab = (x, z, slow = 1) => { const plan = DC.plan as CityPlan; return [DC.pp ??= new PpCards(popupBlocks(plan)), popupTabSlot(plan, CONTENTS.ox + x, CONTENTS.oz + z, slow)]; };
+// The box works' cards (popup-landmark-box-works.ts): the chunk's, with panels of the works' own,
+// and the site's frame turned into the tile's coordinates (the grid's square block's frame is never
+// turned: buildBlockPart).
+function popupWorksCards(side: number): BoxWorksCards {
+  let fx = 0, fz = 0;
+  for (const p of PLACED.frames) { fx += p.ox; fz += p.oz; }
+  const plan = DC.plan;
+  return {
+    cards: DC.pp ??= new PpCards(popupBlocks(plan)),
+    slot: (x, z, hx, hz) => popupSlot(plan, CONTENTS.ox + x, CONTENTS.oz + z, hx, hz),
+    at: (a, n) => { const [x, z] = frontPt(side, a, n); return [x + fx, z + fz]; },
+  };
+}
+// The card material, lit and cut away round the truck as the city's solid material is.
+let popupMat: THREE.Material | null = null;
+function popupCardMaterial() {
+  if (!popupMat) { popupMat = ppCardMaterial(); applyCutaway(popupMat); applyDriverSpot(popupMat); applyLampLight(popupMat); applyCardSignals(popupMat); }
+  return popupMat;
+}
+// What a block of each district holds: its rows, corners and centre piece, by a draw from its seed.
+function popupLayout(district: District, r: number, r2: number): PpLayout {
+  const pick = <T,>(a: T[]) => a[Math.floor(r * a.length)];
+  if (district === "park") return { centre: "park" };
+  const corners = r2 < 0.18 ? "fire" as const : true;
+  if (district === "downtown") return { rows: "gable", corners, centre: pick<PpCentre>(["clock", "flats", "church", "theatre", "flats", "clock"]) };
+  if (district === "commercial") return { rows: "mixed", corners, centre: pick<PpCentre>(["market", "theatre", null, null, "school"]) };
+  if (district === "industrial") return { rows: "mixed", corners: r2 < 0.5 ? "fire" : true, centre: pick<PpCentre>(["market", "school", null]) };
+  return { rows: r2 < 0.5 ? "terrace" : "mixed", corners: r2 < 0.12 ? "fire" : true, centre: pick<PpCentre>([null, null, null, "church", "school", "park"]) };
+}
+function buildPopupBlock(g: Batch, s: Batch, plan: CityPlan, blk: CBlock, ox: number, oz: number, district: District, rnd: Rand) {
+  const xs = blk.poly.map((p) => p[0] - ox), zs = blk.poly.map((p) => p[1] - oz), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  // (A panel needs the grid's square: four corners, 42 m a side to a few centimetres.)
+  const square = blk.poly.length === 4 && Math.abs(x1 - x0 - (BLOCK - STREET)) < 0.1 && Math.abs(z1 - z0 - (BLOCK - STREET)) < 0.1;
+  if (!square) { buildLots(g, s, plan, blk, ox, oz, "park", rnd); return; }
+  const L = popupLayout(district, rnd(), rnd());
+  // (A field left out where it has none: a row's empty fields read back as absent.)
+  place("ppBlock", { rect: [cm2(x0), cm2(z0), cm2(x1), cm2(z1)], ...(L.rows ? { rows: L.rows } : {}), corners: L.corners === "fire" ? "fire" : L.corners ? 1 : 0, ...(L.centre ? { centre: L.centre } : {}) }, g, s, rnd);
+}
+// A block's panel and everything on it (city-popup/popup-buildings-town.ts ppBlock), on `rect` in
+// its frame (the grid's: never turned), with a door spot at each of its buildings' street doors.
+DRAW.ppBlock = (R, _g, _s, rnd) => {
+  const [rx0, rz0, rx1, rz1] = R.rect as number[], f = PLACED.frames;
+  let fx = 0, fz = 0;
+  for (const p of f) { fx += p.ox; fz += p.oz; }
+  const x0 = rx0 + fx, z0 = rz0 + fz, x1 = rx1 + fx, z1 = rz1 + fz, plan = DC.plan;
+  const ox = CONTENTS.ox, oz = CONTENTS.oz, slot = popupSlot(plan, ox + (x0 + x1) / 2, oz + (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2);
+  const pp = DC.pp ??= new PpCards(popupBlocks(plan));
+  const fronts = ppBlock(pp, x0, x1, z0, z1, rnd, { rows: (R.rows ?? undefined) as PpRows | undefined, corners: R.corners === "fire" ? "fire" : !!R.corners, centre: (R.centre ?? null) as PpCentre }, slot);
+  // (Each front's door spot on whichever of the block's sides it faces.)
+  const blk = plan.blockOf(DC.cx, DC.cz), G = plan.graph;
+  if (!blk) return;
+  for (const F of fronts) blk.sides.forEach((face, side) => {
+    const P0 = G.facePt(face, 0, 0), P1 = G.facePt(face, 1, 0), Pn = G.facePt(face, 0, 1);
+    const ux = P1.x - P0.x, uz = P1.z - P0.z, nx = Pn.x - P0.x, nz = Pn.z - P0.z;
+    if (F.nx * nx + F.nz * nz > -0.9) return;   // (a front faces out of the block: against the face's inward normal)
+    const wx = ox + F.x - P0.x, wz = oz + F.z - P0.z, a = wx * ux + wz * uz, n = wx * nx + wz * nz;
+    if (n < 0 || n > 2 || a < G.faceA0(face) || a > G.faceA1(face)) return;
+    // (A paper door's own size, colour and sill, so the doorway that opens is the door's; plain: no window.)
+    doorSpot(side, a, n, F.h ? { h: F.h, half: F.half, panel: F.panel, frame: F.panel, plain: true, y: F.y } : {});   // (on the door glued to the wall: popup-collage.ts kgDoorPt)
+  });
+};

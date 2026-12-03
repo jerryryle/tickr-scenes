@@ -163,8 +163,10 @@ asphalt, and its sidewalks and driveways are concrete laid in slabs (`applyModer
 `src/paving.ts`). The asphalt is worn in patches and grained, with now and then a repair patch and,
 more rarely, a faint stretch of sealed cracks. The country road between the cities is asphalt too, with gravel
 shoulders. Near Ravensgate it turns to macadam, near a storybook town to that town's candy
-cobbles, and near Inkwell to paper drawn in ink. In the rain the paving darkens, shines with the sky and holds puddles. The Victorian and
+cobbles, near Inkwell to paper drawn in ink, and near Storybrook to the town's black paper road. In the rain the paving darkens, shines with the sky and holds puddles. The Victorian and
 storybook cities pave their own streets in setts and candy cobbles, described with each city below.
+Storybrook's roads and pavements are plain paper with no paving pattern (`KG_STREET` in
+`src/city-popup/popup-street.ts`).
 
 `src/main.ts` is the entry; the other modules in `src/` are pulled in through its imports.
 `src/grid.ts` and `src/facadetiles.ts` hold constants that other modules use while loading, so
@@ -433,6 +435,108 @@ make debug DEFINE="DEBUG_STYLE=sketch DEBUG_VIEW=street DEBUG_SKIP_MINUTES=20"
 make tool TOOL=sketchkit SECS=21     # its buildings and street pieces; also sketchmovers, sketchtrucks
 ```
 
+The pop-up city is Storybrook, a town in a child's pop-up book (`popup` in `src/styles.ts`,
+`src/city-popup/`, its city file in `src_world/city-popup/storybrook/`). It took the storybook
+town Wumbleton's place on Wumbleton's five roads. The visit planner holds back only the styles
+marked `storybook`, which `STYLE_POPUP` is not, so the pop-up style is a real style to it as the
+Victorian and sketch styles are, and Storybrook comes up as often as any other real city
+(`src/visits.ts`).
+
+Every block is a panel in the ground folded in half, and it opens as the truck comes. Far from
+the truck a block lies folded, one half face down on the other. When the truck comes within
+`PB.open` of it, the block fixes its fold on whichever middle line lies more across the truck's
+heading, and the half ahead flips forward over the fold in the direction of travel
+(`popup-blocks.ts`). Everything on the block unfolds with it by the mechanisms of real pop-ups,
+which `popup-cards.ts` lists: row buildings lean in towards the fold, centre pieces are split at
+both middle lines and rise across the spine, and tents, arches and V-folds fold as paper does.
+The half lifts slowly, falls open faster and faster and lands with a small bounce, and then the
+pieces overshoot upright and settle. Past `PB.close` the block shuts the same way. While a half lies
+nearly folded, the pieces on it sink into its panel, since cards collapsed almost flat onto each
+other would flicker; they rise out of it as the half lifts. Everything on the pavement stands on a
+pull tab of its own: street trees, street lights, signals and stop signs (`popup-street.ts`,
+drawn into the chunk's cards). A tab rises a little before the block beside it opens and lies down
+a little before it closes (`PB.tabOpen`, `PB.tabClose`), and a street tree rises more slowly, so its
+two crossed cards are seen coming together. A signal's lamps are paper circles that light by the
+signal's phase in the card material (`applyCardSignals` in `src/signals.ts`). `test/popupclip.ts` checks that no two pieces of a block pass
+through each other at any point of its opening.
+
+A block is packed with buildings (`ppBlock` in `popup-buildings-town.ts`). Its street fronts are
+narrow lots built on end to end, with a low hedge in the gap at the middle of each side, where
+only something that low clears the fold. The middle of each quarter holds houses on lots of their
+own, which fold as the centre pieces do, so they may stand close to the fold lines where a leaning
+row building could not. Those houses and the row buildings move differently, so a few brush
+through each other early in a fold. That is the price of the density, and the clip test
+leaves that pair out.
+
+The fold is worked out on the GPU from a small state. `PpBlocks` in `popup-blocks.ts` steps each
+block's state with the clock from the truck's place and heading, on the journey's whole ticks
+(`src/main.ts`), so it saves and replays as the journey's state does, and writes it into a float
+texture each frame. As a chunk is built, `PpCards` records for every vertex the piece it belongs
+to and how that piece folds, and the card material (`ppCardMaterial`, reading the `PP` uniforms)
+folds each vertex from its block's state, so a chunk stays one draw call.
+
+Its look is a kindergarten collage: loud construction paper cut a little wonky, as a six-year-old
+cuts it, glued down and drawn on in thick crayon. The style's folder holds its parts.
+
+1. `popup-collage.ts` draws every building with one kit, its functions prefixed `kg`. A house
+   (`kgHouse`) is a paper box on a footprint not quite square, under a prism roof a little too big
+   and lopsided, the whole leaning a few degrees, with its door, windows and grass glued on. A
+   corner shop is `kgCorner`, and a centre piece such as the clock, the market, the church or the
+   school is `kgCentre`. `popup-buildings-town.ts` lays each block's panel and buildings out, and
+   `popup-craft.ts` gives every card its dyed cut edge and paper grain.
+2. `popup-street.ts` draws its streets: a black road with yellow dashes, cream pavements,
+   lollipop trees, lolly-stick lamps and signals and red paper stop signs, and no other street
+   furniture. Its sky (`KgSky`) has a round paper sun with a crayon face low in a corner of the
+   view and clouds round the horizon, and at night a sleeping crescent moon and paper stars.
+3. `popup-backdrop.ts` draws its horizon as a tunnel book of four rings of child-cut paper hills,
+   lit from behind after dark, and its fog as sheets of tracing paper with torn tops. `Atmosphere.collage`
+   in `src/atmosphere.ts` turns the night sky to dark blue paper, the rain to fat drops of blue
+   paper and the snow to balls of cotton wool.
+4. `popup-landmark-box-works.ts` is its landmark, the box works on `CityPlan.worksBlock`. Its
+   blue paper dock stands in front of a hall on a panel of its own, the largest in town, and in
+   its yard a box line turns a reel of board into boxes that ride a belt to a pallet
+   (`BoxWorksFx`).
+5. `popup-vehicles.ts` holds its traffic, cut from paper: a car, a bus whose concertina fans open
+   on the outside of a turn, a paper-boat taxi, a box tricycle, a lantern wagon, a lorry of
+   coloured paper and an umbrella cart. The player's truck is the only Ryder truck in town.
+6. `popup-figures.ts` cuts its people, dogs and crew as paper dolls: a big round head with a
+   crayon face, a body of bright paper and paper strips for limbs, jointed at split pins.
+
+Of the other towns' vignettes it keeps only the couple under a streetlight and the snowman, and
+it has eight of its own (`POP_IN` in `src/vignettes.ts`, `popup-vignettes.ts`), from a boy
+throwing a paper plane to a birthday party with a pop-up cake. Its trades and goods are described
+in docs/long-day-cities.md, under "The pop-up city's trades".
+
+The truck becomes a child's truck of white paper with red trim (`Truck.popupCard` in
+`src/truck.ts`, `popup-truck.ts`). Each model is built from its own measurements, so the lamps,
+doors, ramp and lift gate sit where they sat on the truck it replaces. Its Ryder livery is drawn
+in crayon on the box sides, back doors and cab doors (`ptkCrayonMark`), placed as the truck's own
+`LIVERIES` place the printed one. Its glass stays in the card cab's window holes, so the cab is
+see-through. Its wheels are black paper circles and its walk ramp is lolly sticks. Each side of a
+cargo box is a low wall with a flap above it, and at a stop the flaps fold down outside the walls
+as the rear door opens, so the goods stand in an open box. `popup-crayon.ts` draws the crayon line
+and the child's capitals that letter the livery and the road's signs. Parked fleets are baked the
+same way (`src/fleet.ts`).
+
+The drive to or from it turns the land to collage over the same stretch as the sketch city's, from
+`SKETCH_FROM` to `SKETCH_TO` short of the arrival straight (`popupAt` in `src/country.ts`). The
+ground and verges go to the town's green paper, fields become panels of loud paper glued on it,
+and the road becomes the town's black road with crooked yellow dashes (`popup-road.ts`). Each
+roadside tree and utility pole the collage has reached is a lollipop or a lolly stick on a road
+tab. It lies flat far ahead, folds up about its foot with a spring as the truck comes within
+`PRD.open` of it, and lies down again `PRD.close` behind it. The shader works each card's fold out
+from the truck's place on the road (`PRD_AT`), so the tabs keep no state and replay exactly under
+scrubbing. The pylons, turbines, farms and fences go, and the welcome sign and distance boards are
+a child's paper boards on lolly sticks, hand-lettered in crayon. The outskirts round the town are
+the same green paper with paper-panel fields (`ppOutskirtCell` in `src/city.ts`). The truck turns
+to card once the town's reach passes `PTK_SWAP` (`popupWeight` in `src/main.ts`). To look at it:
+
+```bash
+make debug DEFINE="DEBUG_STYLE=popup DEBUG_VIEW=street"
+make view VIEW=popup                 # a street of folding blocks (tools/view/popup.ts); also popupmechs, popupbox
+make tool TOOL=popuptrucks SECS=15   # every truck as card; also popupmovers, popuppeople, popupgoods
+```
+
 
 `src/vignettes.ts` holds the street vignettes (a dog at a "no dogs" sign, a dog walker towed by a
 pack, a wet-paint bench, window washers, a crossing guard, a food truck's queue, snow and night
@@ -505,4 +609,6 @@ make run TEST=journey ARGS=30 DEFINE=DEBUG_CARGO=kegs
 `test/sketchcoplanar.ts` checks that no two faces overlap in one plane, which would flicker, in
 the sketch city's chunks, its traffic, goods, people and printing works, and every truck in both
 its own look and the sketch's. `test/inkcargo.ts` checks that only the sketch city's goods move
-there and that its jobs carry them whole.
+there and that its jobs carry them whole. `test/popcargo.ts` checks that only the pop-up city's
+goods are loaded or delivered there, at its own trades and box works, and that no catalogue pop-up
+town has a facility of any other city's.

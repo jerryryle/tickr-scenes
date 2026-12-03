@@ -7,6 +7,9 @@ import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
 import { boatAt, boatExtent } from "./boats.ts";
 import { stampCow } from "./cow.ts";
+import { PP_EDGE_DYED, PP_EDGE_WHITE, ppCard } from "./city-popup/popup-kit.ts";
+import { KG, kgCut, kgDisc, kgStar } from "./city-popup/popup-collage.ts";
+import { mulberry32 } from "./rng.ts";
 
 interface CargoModel {
   size: [number, number, number];     // length (x), height (y), width (z)
@@ -131,6 +134,63 @@ function skPencil(b: Batch, x: number, y: number, z: number, len: number, r = 0.
   b.cone(x1 + r * 2.6, y + r, z, r * 0.35, r, SKC.ink, 6, 0, 0, -Math.PI / 2);
 }
 function skRingZ2(b: Batch, x: number, y: number, z: number, r: number) { for (let i = 0; i < 8; i++) { const a0 = i / 8 * Math.PI * 2, a1 = (i + 1) / 8 * Math.PI * 2; skStroke(b, [x, y + Math.cos(a0) * r, z + Math.sin(a0) * r], [x, y + Math.cos(a1) * r, z + Math.sin(a1) * r], Math.max(0.008, r * 0.15)); } }
+
+// The pop-up city's goods are things a six-year-old made for the kindergarten collage
+// (city-popup/popup-collage.ts): flat colours from its construction paper (KG), every carton
+// (pcBox) traced round its twelve edges in fat black crayon, and the bigger cartons with a star, a
+// heart or a spot cut out and glued on both long sides (pcGlue).
+const PCG = { kraft: 0xd8a050, red: KG.red, teal: KG.green, blue: KG.blue, mustard: KG.yellow, pink: KG.pink, sky: KG.sky, sage: KG.lime,
+  lilac: KG.purple, mint: 0x7fdcc0, terracotta: KG.orange, wine: KG.purple, navy: KG.blue, green: KG.green, trim: KG.white, gold: KG.yellow, lead: KG.black, leaf: KG.green };
+const PC_EDGE = 0.022;
+// A carton l x h x w whose bottom centre is (x, y, z), its edges drawn round in crayon (a thinner
+// line on a thin sheet, so the line does not hide it).
+function pcBox(b: Batch, x: number, y: number, z: number, l: number, h: number, w: number, col: number) {
+  const e = Math.min(PC_EDGE, h * 0.15), E = KG.black;
+  b.box(x, y + h / 2, z, l, h, w, col);
+  for (const yy of [y + e / 2, y + h - e / 2]) for (const s of [-1, 1]) { b.box(x, yy, z + s * w / 2, l + e, e, e, E); b.box(x + s * l / 2, yy, z, e, e, w + e, E); }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(x + sx * l / 2, y + h / 2, z + sz * w / 2, e, h, e, E);
+}
+// A heart of radius 1 about (0, 0), in (u, v), point down.
+const PC_HEART = Array.from({ length: 16 }, (_, i) => { const t = i * Math.PI * 2 / 16; return [Math.sin(t) ** 3, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16 + 0.1]; });
+// A shape cut out and glued on both long (z) sides of the carton pcBox draws with the same
+// arguments: a star (kind 0), a heart (1) or a spot (2) in colour `col`, as big as the side allows.
+function pcGlue(b: Batch, x: number, y: number, z: number, l: number, h: number, w: number, col: number, kind: number) {
+  const r = Math.min(l, h) * 0.36, cv = y + h / 2, rnd = mulberry32(Math.round(x * 97 + y * 13) + kind);
+  const pts = kind === 0 ? kgStar(0, 0, r, 0.15) : kind === 1 ? PC_HEART.map(([u, v]) => [u * r, v * r]) : kgDisc(rnd, 0, 0, r * 0.8, 10, 0.04);
+  for (const s of [-1, 1]) kgCut(b, [x, cv, z + s * (w / 2 + 0.004)], [1, 0, 0], [0, 1, 0], pts, 0.006, col);
+}
+// A triangle of paper seen from both sides.
+function pcTri(b: Batch, p: SkP, q: SkP, r: SkP, col: number) {
+  const ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], vx = r[0] - p[0], vy = r[1] - p[1], vz = r[2] - p[2];
+  const n: [number, number, number] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+  b.tri(p[0], p[1], p[2], q[0], q[1], q[2], r[0], r[1], r[2], col, n);
+  b.tri(p[0], p[1], p[2], q[0], q[1], q[2], r[0], r[1], r[2], col, [-n[0], -n[1], -n[2]]);
+}
+// A round paper lantern r across and h tall between its caps, standing at (x, y, z): ribbed in white.
+const PC_LANTERN = [[0.5, 0], [0.85, 0.15], [1, 0.5], [0.85, 0.85], [0.5, 1]] as const;
+function pcLantern(b: Batch, x: number, y: number, z: number, r: number, h: number, col: number) {
+  b.cyl(x, y + 0.02, z, r * 0.45, 0.04, PCG.lead, 8);
+  b.lathe("pcLantern", PC_LANTERN, x, y + 0.04, z, r, h, col, 10);
+  for (const [k, f] of [[0.3, 0.92], [0.5, 1], [0.7, 0.92]]) b.cyl(x, y + 0.04 + h * k, z, r * f + 0.006, 0.012, PP_EDGE_WHITE, 10);
+  b.cyl(x, y + 0.06 + h, z, r * 0.45, 0.04, PCG.lead, 8);
+}
+// A sweet in a twisted wrapper lying along x, its middle at (x, y, z): a fat body banded in white, and
+// the wrapper fanned out from a twist at either end.
+function pcSweet(b: Batch, x: number, y: number, z: number, r: number, col: number) {
+  b.cyl(x, y, z, r, r * 2.2, col, 8, 0, Math.PI / 2);
+  b.cyl(x, y, z, r + 0.003, r * 0.5, PP_EDGE_WHITE, 8, 0, Math.PI / 2);
+  for (const s of [-1, 1]) b.cone(x + s * r * 1.8, y, z, r * 0.9, r * 1.4, col, 6, 0, 0, s * Math.PI / 2);
+}
+// A closed paper umbrella lying along x, its shaft's axis at (x, y, z): the furled canopy tapering
+// to its tip at +x, a white tie round it, and the shaft and crook behind.
+function pcUmbrella(b: Batch, x: number, y: number, z: number, col: number) {
+  b.cone(x + 0.2, y, z, 0.055, 0.6, col, 6, 0, 0, -Math.PI / 2);
+  b.cyl(x + 0.52, y, z, 0.008, 0.06, PCG.lead, 5, 0, Math.PI / 2);
+  b.cyl(x + 0.05, y, z, 0.04, 0.025, PP_EDGE_WHITE, 6, 0, Math.PI / 2);
+  b.cyl(x - 0.25, y, z, 0.012, 0.3, PCG.lead, 5, 0, Math.PI / 2);
+  b.cyl(x - 0.43, y, z, 0.018, 0.08, 0xb07a45, 6, 0, Math.PI / 2);
+  b.box(x - 0.475, y - 0.03, z, 0.02, 0.07, 0.03, 0xb07a45);
+}
 
 export const CARGO_MODELS: Record<string, CargoModel> = {
   // ---- common ----
@@ -372,6 +432,178 @@ export const CARGO_MODELS: Record<string, CargoModel> = {
   woodPulp: { size: [0.8, 0.6, 0.6], build: (b, x, y, z) => { skSlab(b, x, y, z, 0.8, 0.6, 0.6); for (const dx of [-0.2, 0.2]) skBand(b, x + dx, y, z, 0.6, 0.6); } },
   cedarSlats: { size: [1.2, 0.3, 0.3], build: (b, x, y, z) => { skSlab(b, x, y, z, 1.2, 0.3, 0.3); for (let k = 1; k < 4; k++) skStroke(b, [x - 0.6, y + k * 0.075, z - 0.155], [x + 0.6, y + k * 0.075, z - 0.155], 0.01); for (const dx of [-0.35, 0.35]) skBand(b, x + dx, y, z, 0.3, 0.3); } },
   graphiteSacks: { size: [0.5, 0.35, 0.35], build: (b, x, y, z) => { b.ico(x, y + 0.17, z, 0.25, SKC.paper, 0.7); b.ico(x + 0.18, y + 0.3, z, 0.07, SKC.paper); skStroke(b, [x + 0.12, y + 0.24, z - 0.06], [x + 0.14, y + 0.3, z + 0.06], 0.02); skDrop(b, x - 0.02, y + 0.17, z - 0.24, 0.07); } },
+  // ---- the pop-up city's goods (cargo.ts POP_CARGO), in card: pcBox and the helpers beside it ----
+  // A bundle of flat-packed boxes is five flat blanks of coloured paper strapped in red.
+  flatPackBoxes: { size: [0.8, 0.32, 0.58], build: (b, x, y, z, i) => {
+    const cols = [KG.yellow, KG.orange, KG.sky, KG.lime, KG.pink, PCG.kraft];
+    for (let k = 0; k < 5; k++) pcBox(b, x + (k % 2 ? 0.015 : -0.015), y + k * 0.058, z, 0.76, 0.05, 0.54, vpick(cols, i + k));
+    for (const dx of [-0.22, 0.22]) b.box(x + dx, y + 0.156, z, 0.05, 0.302, 0.575, KG.red);   // (its foot 5 mm up, clear of the bottom blank's underside)
+  } },
+  // A crate of paper lanterns is a crate with a star on its sides and two lanterns standing out of its top.
+  lanternCrates: { size: [0.5, 0.5, 0.4], build: (b, x, y, z, i) => {
+    pcBox(b, x, y, z, 0.5, 0.24, 0.4, vpick([PCG.sky, PCG.sage], i)); pcGlue(b, x, y, z, 0.5, 0.24, 0.4, vpick([KG.yellow, KG.red], i), 0);
+    pcLantern(b, x - 0.12, y + 0.242, z, 0.1, 0.18, vpick([PCG.red, PCG.mustard], i));
+    pcLantern(b, x + 0.12, y + 0.242, z, 0.1, 0.18, vpick([PCG.mustard, PCG.red], i));
+  } },
+  // A bundle of paper umbrellas is three furled umbrellas tied with a band, two below and one on top.
+  umbrellaBundles: { size: [1.06, 0.2, 0.24], build: (b, x, y, z, i) => {
+    const cols = [PCG.red, PCG.teal, PCG.blue, PCG.mustard];
+    for (const [dy, dz, k] of [[0.055, -0.06, 0], [0.055, 0.06, 1], [0.145, 0, 2]]) pcUmbrella(b, x - 0.03, y + dy, z + dz, vpick(cols, i + k));
+    b.box(x - 0.12, y + 0.1, z, 0.03, 0.2, 0.235, PCG.wine);
+  } },
+  // A box of folding fans is a flat box with a heart on its sides and an open fan standing on its lid, its slats stepped
+  // one behind the next as a real fan's are.
+  fanBoxes: { size: [0.44, 0.36, 0.3], build: (b, x, y, z, i) => {
+    pcBox(b, x, y, z, 0.44, 0.12, 0.3, vpick([PCG.lilac, PCG.sky], i)); pcGlue(b, x, y, z, 0.44, 0.12, 0.3, KG.red, 1);
+    const [c0, c1] = vpick([[PCG.pink, PCG.trim], [PCG.red, PCG.mustard]], i), py = y + 0.13;
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 8 - 0.5) * 2.8;
+      ppCard(b, x + Math.sin(a) * 0.11, py + Math.cos(a) * 0.11, z - 0.028 + k * 0.007, 0.05, 0.22, 0.006, k % 2 ? c1 : c0, 0, PP_EDGE_DYED, 0, -a);
+    }
+    b.ico(x, py, z + 0.04, 0.02, PCG.gold);
+  } },
+  // A box of origami cranes has a spot on its sides and a big red crane on its lid: its body, its wings raised in a V, and
+  // its neck and tail swept up, every piece a flat facet of paper.
+  craneBoxes: { size: [0.42, 0.4, 0.32], build: (b, x, y, z, i) => {
+    pcBox(b, x, y, z, 0.4, 0.16, 0.3, vpick([PCG.mint, PCG.trim], i)); pcGlue(b, x, y, z, 0.4, 0.16, 0.3, vpick([KG.orange, KG.pink], i), 2);
+    const c = vpick([PCG.red, PCG.blue, PCG.terracotta], i), y0 = y + 0.162;
+    pcTri(b, [x, y0 + 0.005, z], [x + 0.09, y0 + 0.06, z], [x - 0.09, y0 + 0.06, z], c);
+    for (const s of [-1, 1]) pcTri(b, [x - 0.05, y0 + 0.065, z], [x + 0.05, y0 + 0.065, z], [x - 0.03, y0 + 0.22, z + s * 0.15], c);
+    pcTri(b, [x + 0.05, y0 + 0.05, z], [x + 0.09, y0 + 0.05, z], [x + 0.16, y0 + 0.2, z], c);
+    pcTri(b, [x + 0.16, y0 + 0.2, z], [x + 0.14, y0 + 0.185, z], [x + 0.205, y0 + 0.165, z], c);
+    pcTri(b, [x - 0.05, y0 + 0.05, z], [x - 0.09, y0 + 0.05, z], [x - 0.18, y0 + 0.19, z], c);
+  } },
+  // A carton of folded maps has a star on its sides and a map folded in a zigzag lying open on top, its panels in turn
+  // green land and pale paper.
+  mapCartons: { size: [0.5, 0.36, 0.34], build: (b, x, y, z, i) => {
+    pcBox(b, x, y, z, 0.5, 0.24, 0.34, vpick([PCG.sky, PCG.blue], i)); pcGlue(b, x, y, z, 0.5, 0.24, 0.34, KG.yellow, 0);
+    const y0 = y + 0.245, px = (j: number) => x - 0.2 + j * 0.1, py = (j: number) => y0 + (j % 2 ? 0.1 : 0.008);
+    for (let j = 0; j < 4; j++) {
+      const dx = px(j + 1) - px(j), dy = py(j + 1) - py(j);
+      ppCard(b, (px(j) + px(j + 1)) / 2, (py(j) + py(j + 1)) / 2, z, Math.hypot(dx, dy), 0.006, 0.26, j % 2 ? PCG.trim : PCG.sage, 0, PP_EDGE_DYED, 0, Math.atan2(dy, dx));
+    }
+  } },
+  // A carton of greeting cards has a heart on its sides and one big card standing half open on its lid, a red diamond on its
+  // front.
+  cardCartons: { size: [0.46, 0.42, 0.32], build: (b, x, y, z, i) => {
+    pcBox(b, x, y, z, 0.46, 0.18, 0.32, PCG.pink); pcGlue(b, x, y, z, 0.46, 0.18, 0.32, KG.red, 1);
+    const col = vpick([PCG.mustard, PCG.sky, PCG.mint], i), y0 = y + 0.182, zs = z + 0.07;
+    for (const t of [0.6, Math.PI - 0.6]) ppCard(b, x + 0.09 * Math.cos(t), y0 + 0.11, zs - 0.09 * Math.sin(t), 0.18, 0.22, 0.006, col, t);
+    b.boxR(x + 0.09 * Math.cos(0.6) + 0.005 * Math.sin(0.6), y0 + 0.11, zs - 0.09 * Math.sin(0.6) + 0.005 * Math.cos(0.6), 0.07, 0.07, 0.004, PCG.red, 0, 0.6, Math.PI / 4);
+  } },
+  // A jar of twisted sweets is a pale jar with a red lid and a label band, three big sweets piled
+  // on the lid.
+  twistSweets: { size: [0.3, 0.42, 0.3], build: (b, x, y, z, i) => {
+    b.cyl(x, y + 0.12, z, 0.12, 0.24, 0xcfe6e0, 12);
+    b.cyl(x, y + 0.11, z, 0.123, 0.07, PCG.trim, 12);
+    b.cyl(x, y + 0.265, z, 0.125, 0.05, vpick([PCG.red, PCG.navy], i), 12);
+    pcSweet(b, x, y + 0.33, z - 0.045, 0.04, vpick([PCG.mustard, PCG.pink], i));
+    pcSweet(b, x, y + 0.33, z + 0.045, 0.04, vpick([PCG.teal, PCG.lilac], i));
+    pcSweet(b, x, y + 0.38, z, 0.04, vpick([PCG.pink, PCG.red], i));
+  } },
+  // A pot of glue is a cream pot with a wine label band, its brush leaning out of it.
+  gluePots: { size: [0.26, 0.36, 0.26], build: (b, x, y, z, i) => {
+    b.cyl(x, y + 0.09, z, 0.11, 0.18, PCG.trim, 12);
+    b.cyl(x, y + 0.09, z, 0.113, 0.08, vpick([PCG.wine, PCG.teal], i), 12);
+    b.cyl(x, y + 0.18, z, 0.116, 0.02, PCG.gold, 12);
+    b.cyl(x + 0.03, y + 0.24, z, 0.012, 0.24, 0xb07a45, 6, 0, -0.3);
+    b.cyl(x + 0.012, y + 0.18, z, 0.016, 0.04, PCG.gold, 6, 0, -0.3);
+  } },
+  // A tent roll is striped canvas rolled up along x, its ends the white of the cut edge round a dark
+  // core, tied twice.
+  tentRolls: { size: [1.0, 0.28, 0.28], build: (b, x, y, z, i) => {
+    const [c0, c1] = vpick([[PCG.red, PCG.trim], [PCG.teal, PCG.trim], [PCG.blue, PCG.mustard]], i), yc = y + 0.138;
+    for (let k = 0; k < 6; k++) b.cyl(x - 0.4 + k * 0.16, yc, z, 0.13, 0.16, k % 2 ? c1 : c0, 12, 0, Math.PI / 2);
+    for (const s of [-1, 1]) { b.cyl(x + s * 0.485, yc, z, 0.132, 0.01, PP_EDGE_WHITE, 12, 0, Math.PI / 2); b.cyl(x + s * 0.49, yc, z, 0.03, 0.01, PCG.lead, 8, 0, Math.PI / 2); }
+    for (const dx of [-0.3, 0.3]) b.cyl(x + dx, yc, z, 0.136, 0.03, PCG.lead, 12, 0, Math.PI / 2);
+  } },
+  // A stack of folding chairs is three chairs folded flat, standing side by side: a frame of two
+  // posts and a foot rail, the seat folded up below the back.
+  foldingChairs: { size: [0.5, 0.92, 0.34], build: (b, x, y, z, i) => {
+    for (let k = 0; k < 3; k++) {
+      const zc = z + (k - 1) * 0.11, frame = vpick([PCG.green, PCG.navy, PCG.wine], i + k), seat = vpick([PCG.mustard, PCG.terracotta], i + k);
+      for (const s of [-1, 1]) b.box(x + s * 0.2, y + 0.45, zc, 0.03, 0.9, 0.03, frame);
+      b.box(x, y + 0.1, zc, 0.4, 0.025, 0.02, frame);
+      ppCard(b, x, y + 0.78, zc, 0.38, 0.2, 0.012, seat);
+      ppCard(b, x, y + 0.47, zc, 0.38, 0.32, 0.012, seat);
+    }
+  } },
+  // A toy theatre is a red proscenium with a gold crest and wine curtains drawn back, a painted
+  // backdrop of sky, sun and hills behind, on a navy stage.
+  toyTheatres: { size: [0.5, 0.63, 0.26], build: (b, x, y, z, i) => {
+    pcBox(b, x, y, z, 0.5, 0.1, 0.26, PCG.navy);
+    const front = vpick([PCG.red, PCG.teal], i), zf = z + 0.1;
+    for (const s of [-1, 1]) {
+      ppCard(b, x + s * 0.2, y + 0.27, zf, 0.1, 0.34, 0.012, front);
+      ppCard(b, x + s * 0.11, y + 0.27, zf - 0.03, 0.08, 0.32, 0.01, PCG.wine);
+    }
+    ppCard(b, x, y + 0.49, zf, 0.5, 0.1, 0.012, front);
+    ppCard(b, x, y + 0.555, zf, 0.1, 0.1, 0.012, PCG.gold, 0, PP_EDGE_DYED, 0, Math.PI / 4);
+    ppCard(b, x, y + 0.29, z - 0.1, 0.46, 0.38, 0.012, PCG.sky);
+    b.ico(x + 0.08, y + 0.38, z - 0.085, 0.04, PCG.gold, 0.4);
+    ppCard(b, x, y + 0.15, z - 0.07, 0.4, 0.1, 0.01, PCG.leaf);
+  } },
+  // A concertina lies along x: two hexagonal wine end boards with gold buttons, and the bellows
+  // between in pleats of red and white.
+  concertinas: { size: [0.44, 0.27, 0.27], build: (b, x, y, z, i) => {
+    const yc = y + 0.135, pleat = vpick([PCG.red, PCG.blue], i);
+    for (const s of [-1, 1]) {
+      b.cyl(x + s * 0.19, yc, z, 0.135, 0.05, PCG.wine, 6, 0, Math.PI / 2);
+      for (const [dy, dz] of [[0.05, 0], [-0.03, 0.045], [-0.03, -0.045]]) b.ico(x + s * 0.217, yc + dy, z + dz, 0.016, PCG.gold);
+    }
+    for (let k = 0; k < 7; k++) b.cyl(x - 0.141 + k * 0.047, yc, z, k % 2 ? 0.105 : 0.12, 0.047, k % 2 ? PCG.trim : pleat, 6, 0, Math.PI / 2);
+  } },
+  // A paper bouquet is a cone of wrapping paper, point down, with paper flowers and two leaves out
+  // of its top.
+  paperBouquets: { size: [0.3, 0.54, 0.3], build: (b, x, y, z, i) => {
+    b.cone(x, y + 0.18, z, 0.12, 0.36, vpick([PCG.mint, PCG.trim, PCG.sky], i), 8, Math.PI);
+    for (const s of [-1, 1]) ppCard(b, x + s * 0.1, y + 0.38, z, 0.05, 0.16, 0.008, PCG.leaf, 0, PP_EDGE_DYED, 0, -s * 0.6);
+    ([[0, 0.45, 0, PCG.red], [-0.075, 0.41, 0.05, PCG.pink], [0.075, 0.41, -0.05, PCG.mustard], [0.06, 0.42, 0.07, PCG.lilac], [-0.06, 0.42, -0.07, PCG.terracotta]] as const)
+      .forEach(([dx, dy, dz, c]) => { b.ico(x + dx, y + dy, z + dz, 0.065, c); b.ico(x + dx, y + dy + 0.05, z + dz, 0.022, PCG.gold); });
+  } },
+  // Spools of ribbon are three spools stacked, white-flanged, each wound with a ribbon of its own
+  // colour, the top one's end hanging down the side.
+  ribbonSpools: { size: [0.28, 0.29, 0.26], build: (b, x, y, z, i) => {
+    const cols = [PCG.red, PCG.mustard, PCG.teal, PCG.pink, PCG.blue];
+    for (let k = 0; k < 3; k++) {
+      const y0 = y + k * 0.095;
+      for (const f of [0.006, 0.088]) b.cyl(x, y0 + f, z, 0.12, 0.012, PP_EDGE_WHITE, 12);
+      b.cyl(x, y0 + 0.047, z, 0.1, 0.07, vpick(cols, i + k), 12);
+    }
+    const top = vpick(cols, i + 2);
+    b.box(x + 0.113, y + 0.237, z, 0.026, 0.004, 0.04, top);
+    b.box(x + 0.128, y + 0.16, z, 0.004, 0.16, 0.04, top);
+  } },
+  // A tin of split pins is a red tin with a dark lid and a white label band, and a big brass split
+  // pin standing on its lid, its legs spread.
+  splitPins: { size: [0.24, 0.24, 0.24], build: (b, x, y, z, i) => {
+    b.cyl(x, y + 0.04, z, 0.11, 0.08, vpick([PCG.red, PCG.blue], i), 12);
+    b.cyl(x, y + 0.04, z, 0.113, 0.03, PCG.trim, 12);
+    b.cyl(x, y + 0.0925, z, 0.115, 0.025, PCG.lead, 12);
+    for (const s of [-1, 1]) b.boxR(x + s * 0.02, y + 0.15, z, 0.012, 0.09, 0.012, PCG.gold, 0, 0, s * 0.4);
+    b.ico(x, y + 0.205, z, 0.035, PCG.gold, 0.6);
+  } },
+  // A reel of board stands on edge to be rolled: kraft board wound round a dark core, its ends
+  // showing the white cut edge in rings.
+  boardReels: { size: [0.9, 0.9, 0.62], round: true, build: (b, x, y, z) => {
+    const yc = y + 0.45;
+    b.cyl(x, yc, z, 0.45, 0.6, PCG.kraft, 16, Math.PI / 2);
+    for (const s of [-1, 1]) ([[0.45, PP_EDGE_WHITE], [0.38, 0xe0c49a], [0.3, PP_EDGE_WHITE], [0.22, 0xe0c49a], [0.14, PP_EDGE_WHITE], [0.07, PCG.lead]] as const)
+      .forEach(([r, c], k) => b.cyl(x, yc, z + s * (0.302 + k * 0.002), r, 0.004, c, 16, Math.PI / 2));
+  } },
+  // A bale of tissue paper is six layers of coloured tissue tied twice with twine.
+  tissueBales: { size: [0.62, 0.46, 0.47], build: (b, x, y, z, i) => {
+    const cols = [PCG.pink, PCG.mint, PCG.lilac, PCG.mustard, PCG.sky, PCG.trim];
+    for (let k = 0; k < 6; k++) pcBox(b, x + (k % 2 ? 0.01 : -0.01), y + k * 0.075, z, 0.58, 0.068, 0.44, vpick(cols, i + k));
+    for (const dx of [-0.16, 0.16]) b.box(x + dx, y + 0.225, z, 0.03, 0.45, 0.465, PCG.gold);
+  } },
+  // Bolts of canvas are two flat bolts stacked, sage below and striped above, under a paper band.
+  canvasBolts: { size: [1.0, 0.3, 0.33], build: (b, x, y, z, i) => {
+    pcBox(b, x, y, z, 0.96, 0.14, 0.3, vpick([PCG.sage, PCG.mint], i));
+    pcBox(b, x, y + 0.15, z, 0.96, 0.14, 0.3, PCG.trim);
+    for (const dz of [-0.09, 0, 0.09]) b.box(x, y + 0.292, z + dz, 0.92, 0.004, 0.04, vpick([PCG.red, PCG.blue], i));
+    b.box(x - 0.3, y + 0.148, z, 0.12, 0.3, 0.33, PCG.wine);
+  } },
   // ---- the Victorian city's goods (cargo.ts VIC_CARGO) ----
   // A tea chest is a plywood cube edged in tin, stencilled with the merchant's red roundel and mark.
   teaChests: { size: [0.5, 0.5, 0.5], build: (b, x, y, z, i) => {

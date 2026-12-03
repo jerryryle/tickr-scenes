@@ -12,6 +12,15 @@ import { buildSketchTrailer, buildSketchTruck, sketchWheelGeometry } from "./cit
 const TRUCK_SKETCH_WHEEL: { geo: THREE.BufferGeometry | null } = { geo: null };
 // How far the sketch has reached when the truck's body gives way to the sketch's (Truck.sketchLines).
 const SK_TRUCK_SWAP = 0.85;
+import { applyCraftPaper } from "./city-popup/popup-craft.ts";
+import { buildPopupRamp, buildPopupTrailer, buildPopupTruck, popupWheelGeometry, ptkCabDoorMaterial, ptkRearMaterial } from "./city-popup/popup-truck.ts";
+// (The pop-up truck's card wheel, shared by every truck: made the first time one is wanted.)
+const TRUCK_POPUP_WHEEL: { geo: THREE.BufferGeometry | null } = { geo: null };
+// How far the pop-up town has reached when the truck folds into its card body (Truck.popupCard).
+const PTK_SWAP = 0.5;
+// How far a card box's flaps fold down at a stop, in radians (a little short of flat against its
+// walls), and how far open the rear door is when they are down (Truck.update).
+const PTK_FOLD = 3.05, PTK_FOLD_BY = 0.5;
 import { canBakeTextures, makeCanvas } from "./canvas.ts";
 import { Batch, keepMaterialWarm, keepWarm, quadGeometry } from "./geom.ts";
 import type { Quad } from "./geom.ts";
@@ -37,7 +46,7 @@ export const TRUCK_MODELS: TruckModel[] = ["box16", "box26", "reefer", "tractor"
 export type LiveryName = "liverySide26" | "liverySide16" | "liverySideTrailer" | "liveryRear" | "liveryCabDoor";
 // Each livery is the Ryder logo (logos.ts) on the body's white, painted into a canvas of its panel's
 // shape: [canvas width, height, the logo's left, top, height], in canvas pixels.
-const LIVERIES: Record<LiveryName, [number, number, number, number, number]> = {
+export const LIVERIES: Record<LiveryName, [number, number, number, number, number]> = {
   liverySide26: [1024, 350, 205, 88, 146],
   liverySide16: [1024, 502, 175, 151, 160],
   liverySideTrailer: [1636, 368, 389, 67, 204],
@@ -172,7 +181,7 @@ const SLAT_COLS = 12;
 // The livery spans a few hundred board pixels at most, where the level the GPU picks holds about
 // one texel per pixel and the lettering of the tagline blurs away.
 const LIVERY_MIP_BIAS = -1;
-function sharpMipmaps<M extends THREE.MeshLambertMaterial>(mat: M): M {
+export function sharpMipmaps<M extends THREE.MeshLambertMaterial>(mat: M): M {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (shader, renderer) => {
     prev(shader, renderer);
@@ -206,7 +215,7 @@ export class TruckKit {
     this.slatInside = new THREE.MeshLambertMaterial({ color: TC.doorIn, side: THREE.BackSide });
     for (const m of [this.paint, this.doorInside, ...Object.values(this.livery)]) { applyDriverSpot(m); applyLampLight(m); }   // cutaway.ts, atmosphere.ts
     applyDriverSpot(this.slatInside);
-    for (const m of [this.paint, this.doorInside, this.slatInside, ...Object.values(this.livery)]) applySketchTone(m);   // (in the sketch city: sketch.ts)
+    for (const m of [this.paint, this.doorInside, this.slatInside, ...Object.values(this.livery)]) { applySketchTone(m); applyCraftPaper(m); }   // (in the sketch city: sketch.ts; in the pop-up town: city-popup/popup-craft.ts)
     // Unit wheel (radius 1, real width), axis along z; scaled per truck by the instance matrix.
     const w = new Batch();
     w.cyl(0, 0, 0, 1, 0.28, TC.tire, 14, Math.PI / 2);
@@ -440,6 +449,14 @@ export class Truck {
   private sketchHidden: THREE.Object3D[] = [];   // (its own body's parts the sketch body stands in for)
   private sketchParts: THREE.Object3D[] = [];    // (the sketch body, and its trailer's)
   private sketchNear: THREE.Group | null = null; // (the sketch box's street-side wall)
+  // In the pop-up town the truck is a card truck (popupCard), made the first time it is wanted:
+  // popupHidden holds its own body's parts the card body stands in for, popupParts the card body and
+  // its trailer's, popupNear the card box's street-side wall, popupFlaps the box's side flaps.
+  private popupShown = false;
+  private popupHidden: THREE.Object3D[] | null = null;
+  private popupParts: THREE.Object3D[] = [];
+  private popupNear: THREE.Group | null = null;
+  private popupFlaps: THREE.Group[] = [];
   private toonAnchors: [THREE.Object3D, THREE.Vector3, THREE.Vector3][] = [];
   private toonCol = new THREE.Color();
   private toonR: ToonRegion[];   // (the shells the cartoon rounds off: toonRegions)
@@ -840,6 +857,12 @@ export class Truck {
       // (Each leaf as far round as the crew has it: ~260 degrees folds it back against the side.)
       if (this.trailerLeaves.length === 2) { this.trailerLeaves[0].rotation.y = this.trailerLeafR * LEAF_OPEN; this.trailerLeaves[1].rotation.y = -this.trailerLeafL * LEAF_OPEN; }
       if (this.trailerBody) this.trailerBody.position.y = this.body.position.y * 0.6;
+    }
+    // (A card box's flaps fold down as its rear door, or a trailer's first leaf, opens: popupCard.)
+    if (this.popupShown && this.popupFlaps.length) {
+      const open = this.trailer ? Math.max(this.trailerLeafL, this.trailerLeafR) : this.rearDoor;
+      const a = PTK_FOLD * ease(THREE.MathUtils.clamp(open / PTK_FOLD_BY, 0, 1));
+      for (const f of this.popupFlaps) f.rotation.x = f.userData.side * a;
     }
 
     // Interior: speedometer, steering wheel, bobblehead and air freshener on springs.
@@ -1338,13 +1361,55 @@ export class Truck {
     for (const l of this.sketchInk ?? []) l.visible = inked;
     for (const o of this.sketchHidden) o.visible = !on;
     for (const o of this.sketchParts) o.visible = on;
-    this.wheels.geometry = on ? (TRUCK_SKETCH_WHEEL.geo ??= sketchWheelGeometry(this.kit.paint)) : this.kit.wheelGeo;
+    this.applyWheelLook();
     this.applySketchNear();
   }
-  // The box's street-side walls: its own and the sketch's, by the look and the camera's cutaway.
+  // The truck as the pop-up town folds it, once `reach` (0..1; main.ts: on the road in, as far as the
+  // town has reached) passes PTK_SWAP: its body gives way to one of card (city-popup/popup-truck.ts),
+  // its box's side liveries with it (its glass stays, in the card cab's window holes), its wheels card discs, its walk ramp lolly sticks.
+  // Its other moving parts (the doors, the lift gate) and its lamps stay. The card truck carries the
+  // Ryder livery drawn in crayon on its flaps, back doors and cab doors, and its flaps fold down as the rear
+  // door opens (update).
+  popupCard(reach: number) {
+    const on = reach >= PTK_SWAP;
+    if (on === this.popupShown) return;
+    this.popupShown = on;
+    if (on && !this.popupHidden) {
+      const kit = this.kit, own = new Set<THREE.Material>([kit.paint, kit.livery.liverySide16, kit.livery.liverySide26, kit.livery.liverySideTrailer]);
+      this.popupHidden = [];
+      for (const parent of [this.body, this.trailerBody]) if (parent) for (const o of parent.children) if (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) && own.has(o.material as THREE.Material)) this.popupHidden.push(o);
+      if (this.nearWall) this.popupHidden.push(this.nearWall);
+      const pc = buildPopupTruck(this.spec, kit.paint);
+      this.body.add(pc.body); this.popupParts.push(pc.body); this.popupFlaps.push(...pc.flaps);
+      if (pc.near) { this.body.add(pc.near); this.popupNear = pc.near; }
+      if (this.trailerBody) {
+        const tr = buildPopupTrailer(TRAILER, kit.paint);
+        this.trailerBody.add(tr.body, tr.near!); this.popupParts.push(tr.body); this.popupNear = tr.near; this.popupFlaps.push(...tr.flaps);
+      }
+      // (The walk ramp: lolly sticks in place of the metal one.)
+      if (this.rampGroup) { const r = buildPopupRamp(this.rampGroup.userData.len, kit.paint); this.popupHidden.push(this.rampGroup.children[0]); this.rampGroup.add(r); this.popupParts.push(r); }
+    }
+    for (const o of this.popupHidden ?? []) o.visible = !on;
+    for (const o of this.popupParts) o.visible = on;
+    // (The back doors and the cab doors take the crayon livery.)
+    if (this.carriage < 0.5) for (const m of this.rearOuter) m.material = on ? ptkRearMaterial() : this.kit.livery.liveryRear;
+    const cabDoor = on ? ptkCabDoorMaterial() : this.kit.livery.liveryCabDoor;
+    for (const o of [...this.body.children, ...this.driverDoor.children]) if (o instanceof THREE.Mesh && (o.material === this.kit.livery.liveryCabDoor || o.material === ptkCabDoorMaterial())) o.material = cabDoor;
+    this.applyWheelLook();
+    this.applySketchNear();
+  }
+  // The wheels as the look has them: drawn in the sketch city, card in the pop-up town.
+  private applyWheelLook() {
+    const kit = this.kit;
+    this.wheels.geometry = this.sketchShown ? (TRUCK_SKETCH_WHEEL.geo ??= sketchWheelGeometry(kit.paint))
+      : this.popupShown ? (TRUCK_POPUP_WHEEL.geo ??= popupWheelGeometry(kit.paint)) : kit.wheelGeo;
+  }
+  // The box's street-side walls: its own, the sketch's and the card body's, by the look and the
+  // camera's cutaway.
   private applySketchNear() {
-    if (this.nearWall) this.nearWall.visible = !this.cutaway && !this.sketchShown;
+    if (this.nearWall) this.nearWall.visible = !this.cutaway && !this.sketchShown && !this.popupShown;
     if (this.sketchNear) this.sketchNear.visible = !this.cutaway && this.sketchShown;
+    if (this.popupNear) this.popupNear.visible = !this.cutaway && this.popupShown;
   }
   // The dome lights inside the cargo box and the cab (atmosphere.ts INTERIOR_LIGHT): for each, the
   // inside of the box in world space as (centre, yaw) and (half sizes, on), then the cartoon's

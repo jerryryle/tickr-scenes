@@ -55,7 +55,7 @@ import type { Gate, KerbDoor } from "./city.ts";
 import type { CityGraph, CNode } from "./citygraph.ts";
 import { DOCK_PLATFORM, dockBayFor, dockDoorH, dockDoorW, dockStair, facilityAt, facilityName, hasSign, RENTAL_LOTS, siteLayout } from "./facilities.ts";
 import type { FacilityId } from "./facilities.ts";
-import { CARGO, CARGO_BY_ID, INK_CARGO, INK_FREIGHT, INK_FREIGHT_IN, INK_TOWN, pickCargo, SEA_CARGO, STORY_CARGO, STORY_FREIGHT, STORY_FREIGHT_IN, STORY_TOWN, VIC_CARGO, VIC_FREIGHT, VIC_FREIGHT_IN, slotAlign, slotCompact, slotEnd, slotFind, TRUCK_SLOTS, truckCarries } from "./cargo.ts";
+import { CARGO, CARGO_BY_ID, INK_CARGO, INK_FREIGHT, INK_FREIGHT_IN, INK_TOWN, pickCargo, POP_CARGO, POP_FREIGHT, POP_FREIGHT_IN, POP_TOWN, SEA_CARGO, STORY_CARGO, STORY_FREIGHT, STORY_FREIGHT_IN, STORY_TOWN, VIC_CARGO, VIC_FREIGHT, VIC_FREIGHT_IN, slotAlign, slotCompact, slotEnd, slotFind, TRUCK_SLOTS, truckCarries } from "./cargo.ts";
 import { blockGoals, LANE_KERB, Path, planRoute, STOP_BACK } from "./route.ts";
 import type { DockDoor, DockGeom, Goal, Pose, Route } from "./route.ts";
 import { freewayGate, freewayMerge, FW_OFF_V } from "./freeway.ts";
@@ -388,17 +388,19 @@ export class Journey {
   // A Victorian city is the same with its steam brewery's ale and stout, and is itself brought one
   // of the period goods that come from facilities every city has (cargo.ts VIC_FREIGHT_IN), so
   // nothing modern arrives there. A sketch city likewise sends on its printing works' comics and
-  // newspapers, and is brought one of cargo.ts INK_FREIGHT_IN.
+  // newspapers, and is brought one of cargo.ts INK_FREIGHT_IN. A pop-up city sends on its box
+  // works' flat-packed boxes, and is brought one of cargo.ts POP_FREIGHT_IN.
   freightFor(N: number): { cargo: string; units: number; truck: TruckModel } | null {
     // (A visit's spec may give it.)
     const given = visitOf(this.cfg.seed, N).spec?.freight;
     if (given) return given === "none" ? null : { ...given };
     if (N <= 0) return null;
-    const pool = CARGO.filter((c) => c.tier === "common" && c.handling !== "walkOn" && !c.season && c.truck !== "flatbed" && !VIC_CARGO.has(c.id) && !STORY_CARGO.has(c.id) && !INK_CARGO.has(c.id));
+    const pool = CARGO.filter((c) => c.tier === "common" && c.handling !== "walkOn" && !c.season && c.truck !== "flatbed" && !VIC_CARGO.has(c.id) && !STORY_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id));
     const pick = (ids: string[], k: number) => CARGO_BY_ID.get(ids[Math.floor(hash2(N, k, this.cfg.seed, 0xf8e) * ids.length)])!;
     const c = journeyStyle(this.cfg.seed, N).victorian ? pick(VIC_FREIGHT_IN, 6) : journeyStyle(this.cfg.seed, N - 1).victorian ? pick(VIC_FREIGHT, 7)
       : journeyStyle(this.cfg.seed, N - 1).storybook ? pick(STORY_FREIGHT, 5) : journeyStyle(this.cfg.seed, N).storybook ? pick(STORY_FREIGHT_IN, 8)
-      : journeyStyle(this.cfg.seed, N - 1).sketch ? pick(INK_FREIGHT, 9) : journeyStyle(this.cfg.seed, N).sketch ? pick(INK_FREIGHT_IN, 10) : pool[Math.floor(hash2(N, 2, this.cfg.seed, 0xf8e) * pool.length)];
+      : journeyStyle(this.cfg.seed, N - 1).sketch ? pick(INK_FREIGHT, 9) : journeyStyle(this.cfg.seed, N).sketch ? pick(INK_FREIGHT_IN, 10)
+      : journeyStyle(this.cfg.seed, N - 1).popup ? pick(POP_FREIGHT, 11) : journeyStyle(this.cfg.seed, N).popup ? pick(POP_FREIGHT_IN, 12) : pool[Math.floor(hash2(N, 2, this.cfg.seed, 0xf8e) * pool.length)];
     const truck: TruckModel = c.truck === "box16" && hash2(N, 3, this.cfg.seed, 0xf8e) < 0.5 ? "box26" : c.truck;
     const units = Math.min(c.units[1], Math.max(c.units[0], Math.round(c.units[0] + (c.units[1] - c.units[0]) * hash2(N, 4, this.cfg.seed, 0xf8e))),
       Math.floor(TRUCK_SLOTS[truck] / c.slots), maxHandUnits(c.id));   // it may be picked up by hand
@@ -788,10 +790,10 @@ export class Journey {
     // carry it) that has a source within reach. Most of it comes from few kinds of facility,
     // which many cities lack, so drawing it blind mostly misses.
     // (In a Victorian city, only its own goods: cargo.ts VIC_CARGO; in a storybook city, its own:
-    // STORY_TOWN; in a sketch city, its own: INK_TOWN.)
-    const here = new Set([`${bx},${bz}`]), vic = !!this.plan.style.victorian, own = vic ? VIC_CARGO : this.plan.style.storybook ? STORY_TOWN : this.plan.style.sketch ? INK_TOWN : null;
+    // STORY_TOWN; in a sketch city, its own: INK_TOWN; in a pop-up city, its own: POP_TOWN.)
+    const here = new Set([`${bx},${bz}`]), vic = !!this.plan.style.victorian, own = vic ? VIC_CARGO : this.plan.style.storybook ? STORY_TOWN : this.plan.style.sketch ? INK_TOWN : this.plan.style.popup ? POP_TOWN : null;
     const pool = swapDue && !freight && !DEBUG_CARGO
-      ? new Set(CARGO.filter((c) => c.truck !== st.truck && (own ? own.has(c.id) : !STORY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id)) && this.findNear(c.from, bx, bz, SWAP_SEARCH, here, 2, c.truck).length).map((c) => c.id))
+      ? new Set(CARGO.filter((c) => c.truck !== st.truck && (own ? own.has(c.id) : !STORY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id)) && this.findNear(c.from, bx, bz, SWAP_SEARCH, here, 2, c.truck).length).map((c) => c.id))
       : null;
     // (The waterfront's cargo with a source near, looked for once: makeJob's shore pick.)
     let seaNear: Set<string> | null = null;
@@ -808,7 +810,7 @@ export class Journey {
       // surf shops, facilities.ts waterfrontAt. About one job in ten comes out the waterfront's.)
       const shore = !freight && !DEBUG_CARGO && !change && !own && attempt < 12 && this.plan.outline.sea !== null && this.rand(9) < 0.5
         ? pickCargo(this.rand(1), this.rand(2), 0, season, (k) => SEA_CARGO.has(k.id) && (swapDue || truckCarries(st.truck, k.truck)) && seaHas(k)) : null;
-      // (In a Victorian, storybook or sketch city, the first attempts are its goods with a source near that
+      // (In a Victorian, storybook, sketch or pop-up city, the first attempts are its goods with a source near that
       // this truck can carry; the rest any of its goods.)
       const period = own && !freight && !DEBUG_CARGO && !change && attempt < 16
         ? pickCargo(this.rand(1), this.rand(2), this.cfg.humorFrequency, season, (k) => own.has(k.id) && (swapDue || truckCarries(st.truck, k.truck)) && ownHas(k), own) : null;
@@ -829,10 +831,11 @@ export class Journey {
       // widening the search only after a few attempts.
       // Rare and humorous cargo comes from rare facilities, so it may look further afield. A
       // swap's cargo looks as far as its pool did.
-      const near = attempt < 14, wide = c.tier === "rare" || c.tier === "humorous" || SEA_CARGO.has(c.id) || STORY_CARGO.has(c.id) || VIC_CARGO.has(c.id) || INK_CARGO.has(c.id);   // (the waterfront's, and the storybook, Victorian and sketch cities' own, come from few places each)
-      // (The storybook city has one works, the Victorian city one brewery and the sketch city one
-      // printing works: its freight is fetched from it wherever it is in town.)
-      let sources = this.findNear(c.from, bx, bz, reach || ((STORY_FREIGHT.includes(c.id) || VIC_FREIGHT.includes(c.id) || INK_FREIGHT.includes(c.id)) && freight ? 40 : change ? SWAP_SEARCH : freight ? (near ? 9 : 18) : wide ? (near ? 7 : 14) : near ? 5 : SEARCH), avoid, 2, truck);
+      const near = attempt < 14, wide = c.tier === "rare" || c.tier === "humorous" || SEA_CARGO.has(c.id) || STORY_CARGO.has(c.id) || VIC_CARGO.has(c.id) || INK_CARGO.has(c.id) || POP_CARGO.has(c.id);   // (the waterfront's, and the storybook, Victorian, sketch and pop-up cities' own, come from few places each)
+      // (The storybook city has one works, the Victorian city one brewery, the sketch city one
+      // printing works and the pop-up city one box works: its freight is fetched from it wherever it
+      // is in town.)
+      let sources = this.findNear(c.from, bx, bz, reach || ((STORY_FREIGHT.includes(c.id) || VIC_FREIGHT.includes(c.id) || INK_FREIGHT.includes(c.id) || POP_FREIGHT.includes(c.id)) && freight ? 40 : change ? SWAP_SEARCH : freight ? (near ? 9 : 18) : wide ? (near ? 7 : 14) : near ? 5 : SEARCH), avoid, 2, truck);
       if (!sources.length) continue;
       // (A load left on the pallet jack: from a dock, or a shop with a door it can come out of,
       // rather than one where it would have to wait on the pavement, if there are any.)

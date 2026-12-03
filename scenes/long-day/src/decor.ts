@@ -4,6 +4,7 @@
 // Ryder rooftop sign and marquees. Builders run inside the chunk builder and read the chunk's
 // context from DC.
 import type { PlateSet, SignStyle } from "./signs.ts";
+import type { PpCards } from "./city-popup/popup-cards.ts";
 import { Batch } from "./geom.ts";
 import { InkBatch } from "./sketch.ts";
 import { skBin, skHydrant, skMailbox, skManhole, skMeter, skNews, skRack, skShelter, skStreetBench } from "./city-sketch/sketch-street.ts";
@@ -40,6 +41,7 @@ export function parkedObstacle(x0: number, z0: number, x1: number, z1: number) {
 export const DC = {
   lamps: null as unknown as Batch,     // neon and flags (the lamp material animates them)
   ink: new InkBatch(),                 // the sketch city's ink lines (sketch.ts)
+  pp: null as PpCards | null,          // the pop-up city's cards, made as its first block is drawn (city.ts DRAW.ppBlock)
   plates: null as PlateSet | null,     // street name and freeway plates (null in probe builds)
   quads: [] as Quad[],                 // sign atlas quads: name signs and billboards
   ads: false,                          // whether `quads` uses billboard ads
@@ -234,7 +236,8 @@ export function streetFurniture(s: Batch, g: Batch, district: District, kerbAcro
   // The Victorian, storybook and sketch cities draw their own piece in each one's place, of about its
   // footprint (VIC_FURNITURE, STORY_FURNITURE, SK_FURNITURE), and record the same obstacles.
   const period = CS.victorian ? VIC_FURNITURE : CS.storybook ? STORY_FURNITURE : CS.sketch ? SK_FURNITURE : null;
-  const piece: Record<number, (p: number) => void> = period ? vicPieces(s, kerbAcross, inward, axis, y0, rec, period) : {
+  // (The pop-up town has none: only the walkers' obstacles are kept, city-popup/popup-street.ts.)
+  const piece: Record<number, (p: number) => void> = CS.popup ? Object.fromEntries(Object.values(PK).map((k) => [k, (p: number) => rec(p, ac, 0.45, k)])) : period ? vicPieces(s, kerbAcross, inward, axis, y0, rec, period) : {
     [PK.hydrant]: (p) => { cyl(p, y0 + 0.35, ac, 0.13, 0.7, 0xc0392b); cyl(p, y0 + 0.74, ac, 0.16, 0.1, 0xc0392b); box(p, y0 + 0.45, ac, 0.42, 0.1, 0.1, 0xd04a3a); rec(p, ac, 0.45, PK.hydrant); },
     [PK.trash]: (p) => { cyl(p, y0 + 0.45, ac, 0.28, 0.9, 0x2e4a3a); cyl(p, y0 + 0.92, ac, 0.3, 0.06, 0x223a2e); rec(p, ac, 0.45, PK.trash); },
     [PK.bench]: (p) => {
