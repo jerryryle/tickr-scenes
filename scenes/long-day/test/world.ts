@@ -1,7 +1,7 @@
 // Test: the world graph (src/world-roads.ts) and the visit planner (src/visits.ts) keep their
 // rules (docs/long-day-cities.md, "The world graph" and "The visit planner"). The graph: every road joins two catalogue cities of
-// different styles at gates that exist and face different ways, no gate serves two roads, a road
-// into a freeway city's way in (g0) is driven only into it, every city has at least four roads to
+// different styles at gates that exist and face different ways, no gate serves two roads, a
+// freeway city's way in (g0) is its road's b end (the map is drafted to arrive by it), every city has at least four roads to
 // cities of at least three styles, and any city reaches any other in four drives or fewer. The
 // planner, over many journeys: every visit arrives by a road from the city before, no two cities
 // in a row share a style, no city comes back within RECENT visits, it never drives back along the
@@ -32,7 +32,6 @@ for (const r of WORLD_ROADS) {
   if (A.gates[ia]!.dir === B.gates[ib]!.dir) fail(`${r.id}: its gates face the same way`);
   for (const k of [`${A.id}/${r.a.gate}`, `${B.id}/${r.b.gate}`]) { if (usedGates.has(k)) fail(`${r.id}: gate ${k} serves two roads`); usedGates.add(k); }
   if (freewayGate(A.key) && ia === 0) fail(`${r.id}: leaves ${A.id} by its freeway's way in`);
-  if (freewayGate(B.key) && ib === 0 && !r.oneway) fail(`${r.id}: into ${B.id}'s freeway way in, but driven both ways`);
   if (roadMetres(r) < 600) fail(`${r.id}: ${roadMetres(r)} m is too short a drive`);
   near.get(A.id)!.add(B.id); near.get(B.id)!.add(A.id);
 }

@@ -20,7 +20,7 @@ import type { Pose } from "./route.ts";
 import { SIM_DT } from "./journey.ts";
 import { seaSide } from "./outline.ts";
 import { CityPlan } from "./city.ts";
-import { Frame, freewayGate, FW_ENTRANCE_SIGN, FW_OFF_D, FW_OFF_V, FW_SHIFT, FW_TOP, onRampN, onRampY } from "./freeway.ts";
+import { Frame, freewayGate, freewayMerge, FW_ENTRANCE_SIGN, FW_OFF_D, FW_OFF_V, FW_SHIFT, FW_TOP, onRampN, onRampY } from "./freeway.ts";
 import type { FwCurve } from "./freeway.ts";
 import { drain } from "./slices.ts";
 import { cityHeadOf } from "./visits.ts";
@@ -674,6 +674,7 @@ interface CountryInput {
   toFreeway?: boolean;   // the next city has a freeway and this is its way in: the road comes up onto a flyover beside it
   toFreewayMerge?: boolean;   // and joins it, for a stretch (freeway.ts freewayMerge)
   fromCurve?: FwCurve | null;   // leaving a freeway city: its freeway's curve as the city was laid out (CityPlan.fwCurve)
+  fromFreeway?: boolean;   // the drive leaves by that city's way in (g0), out beside its freeway
   fromKey: number; toKey: number;   // the two cities' hash keys
   toGateEnd?: { x: number; z: number } | null;   // arriving in a freeway city by another gate: that gate's street end in the city's coordinates (its freeway's place, for the land)
   toCurve?: FwCurve | null;      // and its freeway's curve
@@ -757,6 +758,7 @@ export class CountryRoad {
     geo.fwPoints = fwPts;
     yield;
     if (inp.toFreeway) { const F = this.freewayFrame!; geo.corridor = (x, z) => F.corridor(x, z); geo.fwPoints = [...fwPts, F.centreLine(8)]; }
+    else if (inp.fromFreeway && this.fromFreewayFrame) { const F = this.fromFreewayFrame; geo.corridor = (x, z) => F.corridor(x, z); }
     // The drive's pieces: each in this drive's coordinates.
     for (const p of geo.pieces) {
       if (p.way === this.dir) this.pieces.push({ ...p });
@@ -1007,7 +1009,7 @@ export class CountryRoad {
   get fromFreewayFrame(): Frame | null {
     if (this.fwFrom === undefined) {
       const i = this.inp, cs = i.fromKey, g = i.kind === "exit" ? freewayGate(cs) : null;
-      this.fwFrom = g ? Frame.ofCitySeed(cs, i.fromName, false, g, seaSide(cs) !== null, i.fromCurve !== undefined ? i.fromCurve : new CityPlan(cs, i.fromStyle).fwCurve) : null;
+      this.fwFrom = g ? Frame.ofCitySeed(cs, i.fromName, freewayMerge(cs), g, seaSide(cs) !== null, i.fromCurve !== undefined ? i.fromCurve : new CityPlan(cs, i.fromStyle).fwCurve) : null;
     }
     return this.fwFrom;
   }

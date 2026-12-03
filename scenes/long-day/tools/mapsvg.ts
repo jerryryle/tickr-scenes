@@ -161,8 +161,8 @@ export function citySvg(F: CityHead): string {
   F.gates.forEach((g) => {
     if (!g) return;
     const r = WORLD_ROADS.find((x) => (x.a.city === F.id && x.a.gate === g.id) || (x.b.city === F.id && x.b.gate === g.id));
-    const far = r ? cityById(r.a.city === F.id ? r.b.city : r.a.city)! : null, into = r?.oneway && r.b.city === F.id;
-    const label = r ? `${g.id}: ${r.id} to ${far!.name}${r.oneway ? into ? " (in only)" : " (out only)" : ""}` : `${g.id}: no road`;
+    const far = r ? cityById(r.a.city === F.id ? r.b.city : r.a.city)! : null;
+    const label = r ? `${g.id}: ${r.id} to ${far!.name}` : `${g.id}: no road`;
     add("gates", `<circle id="gate-${g.id}" cx="${cmOf(g.x)}" cy="${cmOf(g.z)}" r="6" fill="${r ? "#f2c200" : "#bbb"}" stroke="#000" stroke-width="0.8"><title>gate ${esc(label)}</title></circle>`);
     add("gates", `<text id="gate-label-${g.id}" x="${cmOf(g.x)}" y="${cmOf(g.z - 9)}" font-size="8" text-anchor="middle" fill="#000">${esc(label)}</text>`);
   });
@@ -189,7 +189,7 @@ export const mapPath = (F: CityHead) => `build/world/maps/city-${F.style}/${F.id
 
 // The world map (docs/long-day-cities.md, "Maps"): the world graph alone, one node a city at its place
 // (world-roads.ts WORLD_PLACES), coloured by style, and one line a road, labelled with its id and
-// length; a road driven one way only has an arrow at the city it runs into.
+// length.
 const STYLE_FILL: Record<string, string> = { coastal: "#2f78b8", metro: "#6b6b8a", desert: "#d9a441", brick: "#a0522d", mainstreet: "#4f9a3c", port: "#1f6f78", storybook: "#d83a9a", victorian: "#6a5a4a" };
 export function worldSvg(): string {
   // (Scaled to fit 1400 units across, the places' own units being arbitrary.)
@@ -197,11 +197,10 @@ export function worldSvg(): string {
   const xs = CATALOGUE.map((F) => at(F.id)[0]), zs = CATALOGUE.map((F) => at(F.id)[1]), w = Math.max(...xs) + 80, h = Math.max(...zs) + 80;
   const out = [`<?xml version="1.0" encoding="UTF-8"?>`, `<!-- The world graph, drawn from src/world-roads.ts by tools/maps.ts (make maps). Build output. -->`,
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`,
-    `<defs><marker id="arrow" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>`,
     `<rect id="backdrop" width="${w}" height="${h}" fill="#f4f1e8"/>`, `<g id="roads" inkscape:groupmode="layer" inkscape:label="Roads">`];
   for (const r of WORLD_ROADS) {
     const [ax, az] = at(r.a.city), [bx, bz] = at(r.b.city);
-    out.push(`<line id="${r.id}" x1="${ax}" y1="${az}" x2="${bx}" y2="${bz}" stroke="#555" stroke-width="2"${r.oneway ? ` marker-end="url(#arrow)"` : ""}><title>${r.id}: ${r.a.city} ${r.a.gate} to ${r.b.city} ${r.b.gate}, ${(roadMetres(r) / 1000).toFixed(1)} km</title></line>`);
+    out.push(`<line id="${r.id}" x1="${ax}" y1="${az}" x2="${bx}" y2="${bz}" stroke="#555" stroke-width="2"><title>${r.id}: ${r.a.city} ${r.a.gate} to ${r.b.city} ${r.b.gate}, ${(roadMetres(r) / 1000).toFixed(1)} km</title></line>`);
     out.push(`<text id="${r.id}-label" x="${(ax + bx) / 2}" y="${(az + bz) / 2 - 3}" font-size="9" text-anchor="middle" fill="#333">${r.id} ${(roadMetres(r) / 1000).toFixed(1)} km</text>`);
   }
   out.push(`</g>`, `<g id="cities" inkscape:groupmode="layer" inkscape:label="Cities">`);

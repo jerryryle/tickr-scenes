@@ -1,7 +1,8 @@
 // The road maps' drafting tool (docs/long-day-cities.md, "Road maps"): drafts each world road's map
 // from today's rules (tools/roadgen.ts), records the roadside items as the segment builder places
 // them, and writes src_world/roads/road-<id>.ts. A map is hand-owned once drafted, so the tool writes
-// only the roads it is given or, with none given, those that have no map yet.
+// only the roads it is given or, with none given, those that have no map yet. A road redrafted
+// keeps its attraction where its map has it (roadgen.ts draftRoad).
 //
 //   make draftroads [ARGS="r3 r7"]
 //
@@ -14,7 +15,7 @@ import { ARRIVE_LEN, CountryRoad } from "../src/country.ts";
 import { CountryWorld } from "../src/countryworld.ts";
 import { freewayGate } from "../src/freeway.ts";
 import type { Climate } from "../src/climate.ts";
-import { roadHead } from "../src/roadmap.ts";
+import { roadHead, roadMapOf } from "../src/roadmap.ts";
 import type { RoadMap } from "../src/roadmap.ts";
 import { WORLD_PLACES, WORLD_ROADS } from "../src/world-roads.ts";
 import type { WorldRoad } from "../src/world.ts";
@@ -36,7 +37,7 @@ const drList = (name: string, A: number[], per: number) => {
 
 function writeMap(M: RoadMap, r: WorldRoad) {
   const I = M.items, lines = [
-    `// World road ${r.id}: ${r.a.city} (gate ${r.a.gate}) to ${r.b.city} (gate ${r.b.gate})${r.oneway ? ", one way" : ""}. Drafted by`,
+    `// World road ${r.id}: ${r.a.city} (gate ${r.a.gate}) to ${r.b.city} (gate ${r.b.gate}). Drafted by`,
     `// tools/draftroads.ts; edited by hand from here on (docs/long-day-cities.md, "Road maps").`,
     `import type { RoadMap } from "../../src/roadmap.ts";`,
     ``,
@@ -64,7 +65,7 @@ else for (const r of WORLD_ROADS) {
   const has = drFs.existsSync(roadFile(r.id));
   if (drWorld || (drIds.length ? !drIds.includes(r.id) : has)) continue;
   const t0 = Date.now(), metres = (r as any).metres ?? roadHead(r).length - ARRIVE_LEN, [A, B] = roadEnds(r);
-  const M = draftRoad(r, metres, A, B);
+  const M = draftRoad(r, metres, A, B, has ? roadMapOf(r).pieces.find((p) => p.kind === "attraction") : undefined);
   const gA = gateOf(A), gB = gateOf(B);
   const toFreeway = !!M.freeway, fwA = freewayGate(A.plan.seed), fwB = freewayGate(B.plan.seed);
   const road = new CountryRoad({

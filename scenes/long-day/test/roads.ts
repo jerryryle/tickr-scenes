@@ -34,13 +34,12 @@ import { ATTRACTION_SIGNS } from "../src/attsigns.ts";
     for (const p of M.pieces) {
       if (p.way !== 1 && p.way !== -1) err(`${r.id}: a ${p.kind} faces no way`);
       if (p.s < 0 || p.s + p.len > M.length + 2000) err(`${r.id}: a ${p.kind} off the road at ${p.s}`);
-      if (r.oneway && p.way !== 1) err(`${r.id}: a ${p.kind} faces b to a on a road driven only a to b`);
     }
     const att = M.pieces.filter((p) => p.kind === "attraction");
     if (att.length !== 1) err(`${r.id}: ${att.length} attractions, not one`);
     else if (att[0].way !== 1) err(`${r.id}: its attraction faces b to a`);
     else if (att[0].variant !== Number(r.id.slice(1)) || !ATTRACTIONS[att[0].variant]) err(`${r.id}: its attraction is ${att[0].variant}, not its own`);
-    for (const way of r.oneway ? [1] : [1, -1]) for (const k of ["leave", "welcome"]) if (!M.pieces.some((p) => p.kind === k && p.way === way)) err(`${r.id}: no ${k} sign facing ${way > 0 ? "a to b" : "b to a"}`);
+    for (const way of [1, -1]) for (const k of ["leave", "welcome"]) if (!M.pieces.some((p) => p.kind === k && p.way === way)) err(`${r.id}: no ${k} sign facing ${way > 0 ? "a to b" : "b to a"}`);
     for (const k of Object.keys(STRIDE) as (keyof RoadItems)[]) {
       const L = M.items[k], st = STRIDE[k];
       if (L.length % st) err(`${r.id}: its ${k} list is ragged`);
@@ -59,7 +58,6 @@ import { ATTRACTION_SIGNS } from "../src/attsigns.ts";
     });
     const F = new CountryRoad({ ...inp(false), frame: gateEnd(ga) }), q = { x: 0, z: 0, h: 0, k: 0 }, w = { x: 0, z: 0, h: 0, k: 0 };
     F.center(F.gateS, q);
-    if (r.oneway) continue;
     // (Each drive in its own city's coordinates, as the journey places them: b's are a's moved so
     // the road's end meets b's gate.)
     const eb = gateEnd(gb), dx = q.x - eb.x, dz = q.z - eb.z;

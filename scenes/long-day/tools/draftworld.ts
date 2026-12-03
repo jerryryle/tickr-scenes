@@ -8,9 +8,9 @@
 // Each road joins two gates, one in each city, a gate serving one road. Its two cities are of
 // different styles, and its gates face different ways (a road from a gate out east to one whose
 // way in is west would turn the truck right round). A freeway city's way in (its gate g0, where the
-// freeway runs out of town) takes one road, driven only into the city: the truck never leaves by
-// it. Every city gets at least four roads, to cities of at least three styles, and the drafting
-// starts over with the next seed until any city can reach any other in four drives or fewer.
+// freeway runs out of town) gets its road first. Every road is driven both ways. Every city gets at
+// least four roads, to cities of at least three styles, and the drafting starts over with the next
+// seed until any city can reach any other in four drives or fewer.
 import { hash2, mulberry32 } from "../src/rng.ts";
 import { freewayGate } from "../src/freeway.ts";
 import { STYLES } from "../src/styles.ts";
@@ -31,9 +31,9 @@ function draft(seed: number): WorldRoad[] | null {
   const byId = new Map(towns.map((t) => [t.id, t]));
   const free = (t: Town) => t.gates.filter((g) => !used.get(t.id)!.has(g.id) && !(t.freeway && g.id === "g0"));
   const styles = (t: Town) => new Set([...near.get(t.id)!].map((n) => byId.get(n)!.style));
-  const add = (a: Town, ga: string, b: Town, gb: string, oneway: boolean) => {
+  const add = (a: Town, ga: string, b: Town, gb: string) => {
     const n = roads.length, key = Math.floor(hash2(n, seed, 0x70ad, 0x5eed) * 2 ** 31) || 1;
-    roads.push(({ id: `r${n}`, a: { city: a.id, gate: ga }, b: { city: b.id, gate: gb }, metres: Math.round((60 + 240 * hash2(n, seed, 0x5ec, 0x70ad)) * 18 / 10) * 10, key, ...(oneway ? { oneway: true as const } : {}) } as unknown as WorldRoad));
+    roads.push(({ id: `r${n}`, a: { city: a.id, gate: ga }, b: { city: b.id, gate: gb }, metres: Math.round((60 + 240 * hash2(n, seed, 0x5ec, 0x70ad)) * 18 / 10) * 10, key } as unknown as WorldRoad));
     used.get(a.id)!.add(ga); used.get(b.id)!.add(gb); near.get(a.id)!.add(b.id); near.get(b.id)!.add(a.id);
   };
   // (A pair of free gates facing different ways, the first found from a shuffled start.)
@@ -48,7 +48,7 @@ function draft(seed: number): WorldRoad[] | null {
     const g0 = t.gates.find((g) => g.id === "g0")!, from = towns.filter((o) => o.style !== t.style && !near.get(t.id)!.has(o.id)).sort(() => rnd() - 0.5);
     const got = from.map((o) => [o, pair(o, t, [g0])] as const).find(([, p]) => p);
     if (!got) return null;
-    add(got[0], got[1]![0], t, got[1]![1], true);
+    add(got[0], got[1]![0], t, got[1]![1]);
   }
   // Then the city with the fewest roads (and neighbouring styles) each time, joined to the city of
   // another style that adds a style it lacks, with the fewest roads itself.
@@ -62,7 +62,7 @@ function draft(seed: number): WorldRoad[] | null {
       .sort((p, q) => p.score - q.score);
     const got = cands.map((c) => [c.b, pair(a, c.b)] as const).find(([, p]) => p);
     if (!got) return null;
-    add(a, got[1]![0], got[0], got[1]![1], false);
+    add(a, got[1]![0], got[0], got[1]![1]);
   }
   // Any city reaches any other (along roads either way) in MAX_HOPS drives or fewer.
   for (const t of towns) {

@@ -59,7 +59,7 @@ export function waysFrom(F: CityHead): readonly RoadWay[] {
       const A = cityById(r.a.city)!, B = cityById(r.b.city)!;
       const put = (w: RoadWay) => waysOut!.set(w.from.id, [...(waysOut!.get(w.from.id) ?? []), w]);
       put({ road: r, from: A, out: gateIndex(A, r.a.gate), to: B, in: gateIndex(B, r.b.gate), back: false });
-      if (!r.oneway) put({ road: r, from: B, out: gateIndex(B, r.b.gate), to: A, in: gateIndex(A, r.a.gate), back: true });
+      put({ road: r, from: B, out: gateIndex(B, r.b.gate), to: A, in: gateIndex(A, r.a.gate), back: true });
     }
   }
   return waysOut.get(F.id) ?? [];
@@ -142,10 +142,12 @@ function debugWay(from: CityHead, to: CityHead, seed: number, n: number): RoadWa
   const ins = to.gates.map((g, i) => [g, i] as const).filter(([g, i]) => g && i > 0), [gi, ii] = ins[pickOf(seed, n, 3, ins.length)] ?? [to.gates[0]!, 0];
   const outs = from.gates.map((g, i) => [g, i] as const).filter(([g, i]) => g && i > 0 && g.dir !== gi!.dir), [go, oi] = outs[pickOf(seed, n, 4, outs.length)] ?? [from.gates[0]!, 0];
   // (Along a catalogue road's map that turns the same way, driven whichever way does: its signs
-  // name its own cities.)
+  // name its own cities. A map into a freeway city's way in is drafted to arrive beside the freeway,
+  // so it is driven only from that city.)
   const want = Math.round((((gi!.dir + 2) % 4) - go!.dir + 8) % 4), turnOf = (r: WorldRoad) => Math.round(((roadHead(r).end / (Math.PI / 2)) % 4 + 4) % 4);   // (the road runs straight on past gate b)
-  const fits = WORLD_ROADS.flatMap((r) => r.oneway ? [] : [[r, false], [r, true]] as const).filter(([r, back]) => (back ? (4 - turnOf(r)) % 4 : turnOf(r)) === want);
-  const [R, back] = fits[pickOf(seed, n, 6, fits.length)] ?? [WORLD_ROADS[0], false];
+  const fwIn = (r: WorldRoad) => r.b.gate === "g0" && !!cityById(r.b.city)?.freeway;
+  const fits = WORLD_ROADS.flatMap((r) => fwIn(r) ? [[r, true] as const] : [[r, false], [r, true]] as const).filter(([r, back]) => (back ? (4 - turnOf(r)) % 4 : turnOf(r)) === want);
+  const [R, back] = fits[pickOf(seed, n, 6, fits.length)] ?? [WORLD_ROADS.find((r) => !fwIn(r))!, false];
   return { road: { ...R, id: `debug-${n}`, map: R.map ?? R.id, a: { city: from.id, gate: go!.id }, b: { city: to.id, gate: gi!.id } }, from, out: oi, to, in: ii, back };
 }
 

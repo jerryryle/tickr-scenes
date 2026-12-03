@@ -41,14 +41,16 @@ export function roadEnds(r: WorldRoad): [RoadEnd, RoadEnd] {
 export function gateOf(e: RoadEnd) { return e.plan.graph.gates[cityByKey(e.plan.seed)!.gates.findIndex((g) => g?.id === e.gate)]!; }
 
 // A road's map, drafted from today's rules (its items still to be recorded): `metres` from gate a
-// to the hand-over into b (the old world file's length).
-export function draftRoad(r: WorldRoad, metres: number, A: RoadEnd, B: RoadEnd): RoadMap {
+// to the hand-over into b (the old world file's length). `attraction` is the road's attraction as
+// its map places it already, since attractions were placed by hand; it stays there while it lies
+// between the straights. The pieces drafted after the set pieces (the billboards, the other
+// extras, tunnels and overpasses) keep clear of it.
+export function draftRoad(r: WorldRoad, metres: number, A: RoadEnd, B: RoadEnd, attraction?: RoadMapPiece): RoadMap {
   const key = r.key, h = (k: number) => hash3(0, k, 0, key, 0xc0a7);
   const PA = A.plan, PB = B.plan, gA = gateOf(A), gB = gateOf(B);
   const fileB = cityByKey(PB.seed)!, fwB = freewayGate(PB.seed);
-  const toFreeway = B.gate === "g0" && !!fwB && !!r.oneway;
-  const twoWay = !r.oneway;
-  const A0 = twoWay ? END_STRAIGHT : STRAIGHT_OUT;   // (straight out of gate a)
+  const toFreeway = B.gate === "g0" && !!fwB;
+  const A0 = END_STRAIGHT;   // (straight out of gate a, long enough to arrive by)
   const SB = Math.max(A0 + 400, metres), L = SB + ARRIVE_LEN;
   const bioA = BIOME_OF[PA.style.id], bioB = BIOME_OF[PB.style.id];
   const pieces: RoadMapPiece[] = [];
@@ -112,7 +114,7 @@ export function draftRoad(r: WorldRoad, metres: number, A: RoadEnd, B: RoadEnd):
     add({ kind: "welcome", s: L - (fw ? 940 : 230), side: 1, len: 40, variant: to.style.storybook ? 1 : to.style.victorian ? 2 : 0, text: `WELCOME TO ${to.name.toUpperCase()}`, n: fw ? -12 : undefined }, way);   // (into a freeway city it stands on the left: the freeway is on the right)
   };
   signs(1, PA, PB, toFreeway);
-  if (twoWay) signs(-1, PB, PA, false);
+  signs(-1, PB, PA, false);
   if (toFreeway) {
     add({ kind: "fwsign", s: L - FW_ENTRANCE_SIGN, side: 1, len: 6, variant: 0, n: 8.8 });
     add({ kind: "fwsign", s: L - 200, side: 1, len: 6, variant: 1, n: FW_SHIFT + 3.7 });
@@ -144,7 +146,10 @@ export function draftRoad(r: WorldRoad, metres: number, A: RoadEnd, B: RoadEnd):
   extras.unshift(["billboards", 320]);
   let k = 0;
   const own = () => pieces.filter((p) => p.way === 1);
+  const keep = attraction && attraction.s > A0 && attraction.s + attraction.len < SB ? attraction : null;   // (between the straights, or the rules place it afresh)
+  if (keep) pieces.push({ ...keep });
   for (const [kind, len] of extras) {
+    if (kind === "attraction" && keep) { k++; continue; }
     for (let tries = 0; tries < 8 && hi - len > lo; tries++) {
       const s = lo + h(40 + k * 9 + tries) * (hi - len - lo);
       const [a, b] = pieceSpan({ kind, s, side: 1, len, variant: 0 });
