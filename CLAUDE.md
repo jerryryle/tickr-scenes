@@ -18,6 +18,11 @@ the old one; adding it changes only the scene's draft. The packed assets are the
 that folder other than TypeScript, as the build's `scene.json` lists them; Long Day's
 `world-packed.ts` and `maps/` beside them are not assets.
 
+The same publish removes every packed asset the new build no longer uses. After adding the new
+assets, remove with `asset_remove` each scene asset that the build's `scene.json` does not list,
+and then publish once. Removing an asset changes only the draft, so an old asset stays on boards
+until the next publish.
+
 ## Visual changes
 
 A visual change is made, rendered and shown, and then the work stops until the user says what is
