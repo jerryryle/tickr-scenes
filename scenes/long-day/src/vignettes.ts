@@ -81,7 +81,7 @@ export interface VigInput {
   parked: KerbParked | null; busy: Set<string>;
   eye?: { x: number; z: number; h: number };   // the truck, for spawning out of its sight (citygraph.ts outOfSight)
 }
-// (`probes`: what the city's builder knows of each block, as the vignettes were given it.)
+// `probes` are the probes the vignettes were given: what the city's builder knows of each block.
 export interface Ctx extends VigInput { hour: number; glow: number; w: WeatherMix; season: string; snow: boolean; probes: StreetProbes | null }
 
 const washSeen = [0, 9, 0, 30, 0], washPt = [0, 0], washF = [1, 0, 0, 1];   // test renders: where the cradle was last drawn (across, height)
@@ -1352,8 +1352,8 @@ const WANT: Record<District, number> = { downtown: 5, commercial: 5, park: 5, re
 const KINDS = Object.keys(K) as VK[];
 
 export class Vignettes {
-  // (`probes`: the city's front doors and pavement furniture, cityprobes.ts; none in a test that
-  // leaves them out.)
+  // `probes` are the city's front doors and pavement furniture (cityprobes.ts). A test may leave
+  // them out.
   constructor(private readonly probes: StreetProbes | null = null) {}
   private list: Vig[] = [];
   private rng = new Rng(0x71c3);
