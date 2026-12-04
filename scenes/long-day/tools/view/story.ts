@@ -18,7 +18,7 @@ import { storyEmblem } from "../../src/city-storybook/storybook-trades.ts";
 import { FIG_STYLE, Figures, HAIRS, PANTS, SHIRTS, SKINS, standIdle, walkSwing } from "../../src/figure.ts";
 import type { Body } from "../../src/figure.ts";
 import { CARTER_DRIVER, CARTER_MATE, Character, CREW_GAIT, DRIVER_LOOK, restPose, STORY_DRIVER, STORY_MATE, walkPose, WORKER_LOOK } from "../../src/character.ts";
-import { crouchLegs } from "../../src/crew.ts";
+import { crouchLegs } from "../../src/crewmotion.ts";
 import { flossCart, tuba } from "../../src/crowd.ts";
 import { CURB_H } from "../../src/grid.ts";
 import { storyRigColors, storyRigs } from "../../src/storyvehicles.ts";

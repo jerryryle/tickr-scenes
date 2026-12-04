@@ -22,7 +22,8 @@ import type { Pose } from "../src/route.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 import { Truck, TruckKit, truckLayout } from "../src/truck.ts";
 import type { TruckModel } from "../src/truck.ts";
-import { Crew, HEAD_POINTS } from "../src/crew.ts";
+import { Crew } from "../src/crew.ts";
+import { HEAD_POINTS } from "../src/crewmotion.ts";
 import { CARGO_BY_ID } from "../src/cargo.ts";
 import { Character } from "../src/character.ts";
 
