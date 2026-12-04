@@ -5,7 +5,8 @@
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { captureCanvasClass } from "../src/canvas.ts";
-import { applySketchTone, InkBatch, SK, Sketch, skFillMaterial, sketchDrawing, SK_PAPER } from "../src/sketch.ts";
+import { applySketchTone, InkBatch, SK, Sketch, skFillMaterial, sketchDrawing } from "../src/sketch.ts";
+import { SK_PAPER } from "../src/city-sketch/sketch-style.ts";
 import { skRigs } from "../src/city-sketch/sketch-vehicles.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
 import { CARGO_MODELS } from "../src/cargomodels.ts";

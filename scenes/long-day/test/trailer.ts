@@ -13,7 +13,8 @@ import { Journey, setDoorProbe, setPavementProbe, setParkedProbe } from "../src/
 import { parseVisitSpec } from "../src/visits.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 import { bedRearX, leafAt, toolStore, trailerJackPlan } from "../src/chores.ts";
-import { LEAF_OPEN, truckLayout, Truck, TruckKit, UNDERRIDE_Y } from "../src/truck.ts";
+import { Truck, TruckKit } from "../src/truck.ts";
+import { LEAF_OPEN, truckLayout, UNDERRIDE_Y } from "../src/truckspec.ts";
 import { makeStage, stageSpec } from "../src/stage.ts";
 import * as THREE from "three@0.187.0";
 import { Crew } from "../src/crew.ts";

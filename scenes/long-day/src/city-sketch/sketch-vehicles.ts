@@ -16,7 +16,7 @@
 import * as THREE from "three@0.187.0";
 import { Batch } from "../geom.ts";
 import { headLamp, tailLamp } from "../cars.ts";
-import { SK_INK, SK_PAPER } from "../sketch.ts";
+import { SK_INK, SK_PAPER } from "./sketch-style.ts";
 import type { VicRig } from "../city-victorian/victorian-vehicles.ts";
 
 // (The rigs are made at first use, all in a closure: its names are its own when the modules are flattened.)

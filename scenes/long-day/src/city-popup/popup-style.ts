@@ -3,7 +3,9 @@
 import type { CityStyle } from "../styles.ts";
 import { POPUP_CITY } from "./popup-city.ts";
 import { FACADE } from "../facadetiles.ts";
-import { KG_GROUND } from "./popup-street.ts";
+
+// The country round the town and the ground under it: the same green paper.
+export const KG_GROUND = 0x3fb54a;
 
 export const STYLE_POPUP: CityStyle = {
   // The pop-up town is a town in a pop-up book: every block is a panel of card in the table, folded

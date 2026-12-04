@@ -10,7 +10,8 @@
 // bay's turn.
 // Args: none
 import * as THREE from "three@0.187.0";
-import { SPECS, PUFF_VEL, PUFF_IDLE, PUFF_HARD, pipeMouth, type TruckModel } from "../src/truck.ts";
+import { PUFF_VEL, PUFF_IDLE, PUFF_HARD, pipeMouth } from "../src/truck.ts";
+import { SPECS, type TruckModel } from "../src/truckspec.ts";
 import { PuffSystem, puffScale } from "../src/puffs.ts";
 {
   const proc = (globalThis as any).process;

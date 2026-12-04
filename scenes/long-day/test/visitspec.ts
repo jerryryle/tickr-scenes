@@ -12,7 +12,7 @@ import { SIM_DT } from "../src/sim.ts";
 import type { Pose } from "../src/route.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
-import type { TruckModel } from "../src/truck.ts";
+import type { TruckModel } from "../src/truckspec.ts";
 import { Crew } from "../src/crew.ts";
 import { StreetLife } from "../src/life.ts";
 import { Traffic } from "../src/traffic.ts";

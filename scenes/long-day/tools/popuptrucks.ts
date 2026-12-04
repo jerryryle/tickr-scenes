@@ -7,7 +7,7 @@
 import * as THREE from "three@0.187.0";
 import { captureCanvasClass } from "../src/canvas.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
-import type { TruckModel } from "../src/truck.ts";
+import type { TruckModel } from "../src/truckspec.ts";
 import { PP_PAGE } from "../src/city-popup/popup-buildings-town.ts";
 import { PCF } from "../src/city-popup/popup-craft.ts";
 

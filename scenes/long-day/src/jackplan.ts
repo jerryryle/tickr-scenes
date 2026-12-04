@@ -6,7 +6,7 @@
 // doorway), the loads in the bed and one just set down. The driver,
 // on its handle, comes from the jack's pose: behind it rolling, the handle swung towards a curve,
 // walking round it pivoting (jackDriverAt). crewpath.ts plays the moves exactly.
-import type { TruckLayout } from "./truck.ts";
+import type { TruckLayout } from "./truckspec.ts";
 
 // The jack in its own frame (x along it from its steering wheel, forks ahead): its middle (what it
 // pivots about), its body from behind the wheel to the fork ends, its half width; a load sits

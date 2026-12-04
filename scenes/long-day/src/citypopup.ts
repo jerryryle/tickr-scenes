@@ -1,7 +1,7 @@
 // The pop-up town's blocks and cards as the chunks draw them: the panels each city keeps
 // (popupBlocks), the tabs' slots and the card material (city-popup/popup-build.ts lays a block out, and DRAW.ppBlock below draws it).
 import * as THREE from "three@0.187.0";
-import { PLACED } from "./geom.ts";
+import { PLACED } from "./placed.ts";
 import { CONTENTS, DRAW } from "./contents.ts";
 import { PpBlocks } from "./city-popup/popup-blocks.ts";
 import { PpCards, ppCardMaterial } from "./city-popup/popup-cards.ts";
@@ -11,7 +11,7 @@ import type { BoxWorksCards } from "./city-popup/popup-landmark-box-works.ts";
 import type { PpCentre, PpLayout, PpRows } from "./city-popup/popup-buildings-town.ts";
 import { applyLampLight } from "./atmosphere.ts";
 import { applyCutaway, applyDriverSpot } from "./cutaway.ts";
-import { applyCardSignals } from "./signals.ts";
+import { applyCardSignals } from "./signallamps.ts";
 import { DC } from "./decor.ts";
 import { frontPt } from "./shapes.ts";
 import { CityPlan } from "./cityplan.ts";

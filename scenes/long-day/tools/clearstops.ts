@@ -29,9 +29,9 @@ import { CATALOGUE } from "../src/world.ts";
 import { facilityAt, siteLayout } from "../src/facilities.ts";
 import { CARGO, truckCarries } from "../src/cargo.ts";
 import { kerbStopAfter } from "../src/journey.ts";
-import { GATE_LEN, truckLayout } from "../src/truck.ts";
+import { GATE_LEN, truckLayout } from "../src/truckspec.ts";
 import { GATE_OFF } from "../src/chores.ts";
-import type { TruckModel } from "../src/truck.ts";
+import type { TruckModel } from "../src/truckspec.ts";
 import { cityFileOfPlan, cityPath, fileDoorsOf, fileItem } from "./cityfiles.ts";
 
 const csProc = (globalThis as any).process, csFs = csProc.getBuiltinModule("node:fs");
@@ -151,7 +151,7 @@ else {
       let lo = Infinity, hi = -Infinity;
       for (const m of models) {
         if (m === "tractor" && !reach.has(f)) continue;
-        const L = truckLayout(m), at = kerbStopAfter(G, f, m, 0, hitched(plan.style)), back = at + L.rear;   // (a Victorian city's carriage stands short by its team: truck.ts truckExtents)
+        const L = truckLayout(m), at = kerbStopAfter(G, f, m, 0, hitched(plan.style)), back = at + L.rear;   // (a Victorian city's carriage stands short by its team: truckspec.ts truckExtents)
         // (Where the crew comes up onto the pavement: past the walk ramp's foot, or the lift gate's end.)
         const foot = Math.min(back, at + L.bedRear - (L.loader === "liftgate" ? GATE_LEN + GATE_OFF : L.rampRun));
         const [a, b] = door ? [Math.min(foot - BEHIND, door.a - PAST_DOOR), Math.max(back + 1, door.a + PAST_DOOR)] : [Math.min(back - NO_DOOR, foot - BEHIND), back + 1];
@@ -260,7 +260,7 @@ else {
       // moves its head and a bunting its far pole.
       const [sid, n] = streetOf.get(key as Recipe)!, li = rowLine.get(`${sid}:${n}`)!;
       if (!mv) { dropLines.add(li); gone++; continue; }
-      // (In the row's own frame, [x, z, turn] or none: the world shift turned back into it, geom.ts frameApply.)
+      // (In the row's own frame, [x, z, turn] or none: the world shift turned back into it, placed.ts frameApply.)
       const row = JSON.parse(clines[li].replace(/,\s*$/, "")) as unknown[], k = row[0] === "lamp" || row[0] === "bunting" ? [3, 4, 5, 6] : [3, 4];
       const rot = Array.isArray(row[1]) ? (row[1] as number[])[2] : 0, c = Math.cos(rot), sn = Math.sin(rot);
       const lx = c * mv.dx - sn * mv.dz, lz = sn * mv.dx + c * mv.dz;

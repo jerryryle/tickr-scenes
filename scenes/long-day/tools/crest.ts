@@ -6,7 +6,7 @@
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
-import type { TruckModel } from "../src/truck.ts";
+import type { TruckModel } from "../src/truckspec.ts";
 import { RoadGeo, ROAD_DS } from "../src/country.ts";
 import type { Pose } from "../src/route.ts";
 import { captureCanvasClass } from "../src/canvas.ts";

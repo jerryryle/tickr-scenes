@@ -42,7 +42,7 @@ import { boatAt } from "../src/boats.ts";
 import type { BoatKind } from "../src/boats.ts";
 import { BLOCK, RING } from "../src/grid.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
-import type { TruckModel } from "../src/truck.ts";
+import type { TruckModel } from "../src/truckspec.ts";
 import { Character, DRIVER_LOOK, WORKER_LOOK, gesturePose, idlePose, restPose, seatedPose, stoopFor, walkPose } from "../src/character.ts";
 import { Crew } from "../src/crew.ts";
 import { CARGO_MODELS } from "../src/cargomodels.ts";

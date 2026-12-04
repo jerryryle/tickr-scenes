@@ -8,6 +8,7 @@
 // (u, v, tile) for the facade atlas, primitives store `aux` (default (0, 0, -1) = untextured), and
 // signal lamps store their timing tag. Materials that ignore it are unaffected.
 import * as THREE from "three@0.187.0";
+import type { Frame2 } from "./placed.ts";
 
 interface BatchTemplate { pos: Float32Array; nrm: Float32Array; count: number }
 const batchTemplates = new Map<string, BatchTemplate>();
@@ -52,25 +53,7 @@ export interface BatchModel { pos: Float32Array; nrm: Float32Array; col: Float32
 // Dry run: every Batch drops what it is given. For probe builds that only want to know where
 // things go (city.ts pavementObstacles), not their geometry.
 export const BATCH = { dry: false };
-// A part's local frame (city.ts: a street, intersection or block drawn in its own axes): local
-// (x, z) turned by `rot` about y (three.js's sense: local +x goes to (cos rot, -sin rot)), then
-// moved by (ox, oz).
-export interface Frame2 { ox: number; oz: number; rot: number }
-export function frameApply(f: Frame2, x: number, z: number): [number, number] {
-  const c = Math.cos(f.rot), s = Math.sin(f.rot);
-  return [f.ox + c * x + s * z, f.oz - s * x + c * z];
-}
-// What a chunk build has placed so far, in its tile's coordinates, so later pieces keep out of it
-// (city.ts cityBatches clears it; inFrame keeps `frames`, the parts' frames being drawn in, inner
-// last): trees' trunks (x, z pairs) and buildings' footprints (four corners each, x, z pairs).
-// (lots: each block lot's four corners in tile coordinates, city.ts buildLots, for the city maps: tools/mapsvg.ts.)
 const TRI_PLAIN = { x: 0, y: 0, z: -1 };
-export const PLACED = { frames: [] as Frame2[], trees: [] as number[], foot: [] as number[], lots: [] as number[] };
-// (x, z) in the frame being drawn in, in the tile's coordinates.
-export function toTile(x: number, z: number): [number, number] {
-  for (let i = PLACED.frames.length - 1; i >= 0; i--) [x, z] = frameApply(PLACED.frames[i], x, z);
-  return [x, z];
-}
 
 export class Batch {
   private pos = new Float32Array(36 * 3 * 64);

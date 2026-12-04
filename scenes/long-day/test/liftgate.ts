@@ -8,7 +8,7 @@ import { CARGO, CARGO_BY_ID } from "../src/cargo.ts";
 import { CARGO_MODELS } from "../src/cargomodels.ts";
 import { HT_LEAD, planChores, pushGap, STYLE } from "../src/chores.ts";
 import type { Chore } from "../src/chores.ts";
-import { GATE_LEN, truckLayout } from "../src/truck.ts";
+import { GATE_LEN, truckLayout } from "../src/truckspec.ts";
 
 const L = truckLayout("reefer"), rear = L.bedRear, outer = rear - GATE_LEN;
 const errs: string[] = [];

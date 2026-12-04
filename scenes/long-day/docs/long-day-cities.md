@@ -578,7 +578,7 @@ are a square grid only, since a block folds along its middle lines (`STYLE_POPUP
 ## Tractor-trailers' turns
 
 A tractor-trailer never takes a move through a junction that would drag its trailer across a
-corner. Its trailer's axles are 10 m behind its kingpin (`KINGPIN_TO_AXLES` in `src/hitch.ts`), and
+corner. Its trailer's axles are 10 m behind its kingpin (`KINGPIN_TO_AXLES` in `src/truckspec.ts`), and
 on a turn they cut inside the path the tractor drives. Round a grid city's square corners, its
 right turns swung wide (`src/route.ts`), they clear every corner. In organic and warped towns they
 run over a corner's sidewalk on many sharp bends (which the route counts as going straight on) and
@@ -595,7 +595,7 @@ tractor's jobs go only to blocks it can drive to and away from (`tractorReach` i
 The trailer is 10 m from kingpin to axles because at that length the grid cities need no bans at
 all and a tractor still reaches 99.8% of the catalogue's street directions, and 98.8% in the city
 that loses most. With its 13.2 m box the rig is 18.2 m overall, still the longest vehicle in town. The 26 ft box truck is 11.35 m (`truckExtents` in
-`src/truck.ts`). The trailer was 13 m from kingpin to axles, a 53 ft trailer, and two things made
+`src/truckspec.ts`). The trailer was 13 m from kingpin to axles, a 53 ft trailer, and two things made
 that length unworkable. The sweep banned 1,119 to 2,063 right turns in every city, nearly all of
 them. Even then, a move clear on its own could hit a pole as part of a route, because a turn just
 before or after it changed its path, and sweeping each move in those contexts took over 20 minutes

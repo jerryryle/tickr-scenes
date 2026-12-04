@@ -16,7 +16,7 @@ import { Engine } from "./engine.ts";
 import { startClock, weatherMix } from "./climate.ts";
 import type { WeatherMix } from "./climate.ts";
 import { Backdrop, hazeColor } from "./backdrop.ts";
-import { SK_PAPER } from "./sketch.ts";
+import { SK_PAPER } from "./city-sketch/sketch-style.ts";
 import { Batch } from "./geom.ts";
 import { pbkSheets, pbkGlowMat, pbkFogFarMat, PBK_STREET_FOG, PBK_FOG_STREET_A, PBK_FOG_FAR_A, PBK_PAPER } from "./city-popup/popup-backdrop.ts";
 import { LAMPS_ON, NIGHT_GLOW } from "./nightlight.ts";

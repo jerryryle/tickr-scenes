@@ -5,7 +5,7 @@
 //
 // The streets, blocks, gates and junctions come from the plan. The lots, buildings and trees are
 // where the city's own builders put them: every chunk is built as the scene builds it, and what it
-// recorded in geom.ts PLACED is read back.
+// recorded in placed.ts PLACED is read back.
 import * as THREE from "three@0.187.0";
 import { kerbDoors, makeCityChunkBuilder, siteSquare } from "../src/city.ts";
 import { CityPlan } from "../src/cityplan.ts";
@@ -14,7 +14,7 @@ import type { CityFile, CityHead } from "../src/cityfile.ts";
 import { facilityAt, facilityName, siteLayout } from "../src/facilities.ts";
 import { PAVEMENT, PK } from "../src/decor.ts";
 import { signalPoles, stopSignPosts } from "../src/signals.ts";
-import { PLACED } from "../src/geom.ts";
+import { PLACED } from "../src/placed.ts";
 import { BLOCK, RING } from "../src/grid.ts";
 import { STYLES } from "../src/styles.ts";
 import { CATALOGUE } from "../src/world.ts";

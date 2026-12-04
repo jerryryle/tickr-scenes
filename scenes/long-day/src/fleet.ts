@@ -4,10 +4,12 @@
 // glass), so a whole lot of trucks costs a handful of draw calls. Lamps, the dashboard screen
 // and other unlit details are left out; parked trucks have their lights off anyway.
 import * as THREE from "three@0.187.0";
-import { SPECS, Truck, TRUCK_MODELS, TruckKit } from "./truck.ts";
-import { HorseTeam, teamLayout } from "./carriage.ts";
+import { Truck, TruckKit } from "./truck.ts";
+import { SPECS, TRUCK_MODELS } from "./truckspec.ts";
+import { HorseTeam } from "./carriage.ts";
+import { teamLayout } from "./truckspec.ts";
 import { HORSE_COATS } from "./horse.ts";
-import type { TruckModel } from "./truck.ts";
+import type { TruckModel } from "./truckspec.ts";
 import type { StallPose } from "./city.ts";
 import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";

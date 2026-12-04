@@ -7,7 +7,7 @@
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
 import { SIM_DT } from "../src/sim.ts";
-import { truckExtents, SPECS } from "../src/truck.ts";
+import { truckExtents, SPECS } from "../src/truckspec.ts";
 import { hitched } from "../src/styles.ts";
 const KERB_MAX = 0.05;   // m
 {

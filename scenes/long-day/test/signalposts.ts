@@ -21,7 +21,7 @@ import { journeyStyle } from "../src/visits.ts";
 import { Path, LANE_KERB, LANE_INNER } from "../src/route.ts";
 import { signalPoles, stopSignPosts, POLE_PATH_CLEAR, STOP_POST_CLEAR, STOP_PLATE } from "../src/signals.ts";
 import { SIM_DT } from "../src/sim.ts";
-import { SPECS, TRAILER, truckExtents } from "../src/truck.ts";
+import { SPECS, TRAILER, truckExtents } from "../src/truckspec.ts";
 import type { CityGraph } from "../src/citygraph.ts";
 import { inPoly, polyDist } from "../src/citygraph.ts";
 import { hitched } from "../src/styles.ts";

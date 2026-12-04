@@ -10,7 +10,8 @@
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { Crew } from "../src/crew.ts";
-import { SPECS, Truck, TruckKit, truckLayout } from "../src/truck.ts";
+import { Truck, TruckKit } from "../src/truck.ts";
+import { SPECS, truckLayout } from "../src/truckspec.ts";
 import { CURB_H } from "../src/grid.ts";
 import { makeStage, stageSpec } from "../src/stage.ts";
 import { captureCanvasClass } from "../src/canvas.ts";

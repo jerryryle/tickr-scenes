@@ -24,12 +24,13 @@
 #   make tool TOOL=whimsy [SECS=14 DEFINE=...]
 #                              render a test scene from tools/<tool>.ts (one frame a second) to
 #                              build/tool/<tool>/, every frame tiled into <tool>.png
+#   make headless              check that the scene's HEADLESS modules reach no rendering code
 #
 # A modular scene's entry is src/main.ts; scripts/flatten.ts follows its imports into one
 # TypeScript scene.ts. A scene with a scene.ts beside its scene.json instead is copied as is.
 # A test is a Node program in test/ that exits non-zero when it fails.
 # check also runs scrub when the toolkit is installed and the scene has a DEBUG_SCRUBTEST
-# constant (src/debug.ts).
+# constant (src/debug.ts), and headless when the scene lists HEADLESS modules.
 
 ROOT  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))..)
 SCENE := $(notdir $(CURDIR))
@@ -85,7 +86,7 @@ copy-assets = rm -rf $(1) && mkdir -p $(1) && \
 scene-dir = mkdir -p $(2) && $(FLATTEN) $(1) --root src $(3) > $(2)/scene.ts && \
   $(call scene-json,$(2)) && $(call copy-assets,$(2)/assets)
 
-.PHONY: all check test clean render scrub debug run tool toolkit-check scrub-if prebuild FORCE
+.PHONY: all check test clean render scrub debug run tool toolkit-check scrub-if headless prebuild FORCE
 .DELETE_ON_ERROR:
 
 all: $(OUT)/scene.ts
@@ -123,7 +124,7 @@ check: all
 	@$(BIN)/tsc -p build/tsconfig.json && echo "ok   $(SCENE): $(OUT)/scene.ts"
 	@$(call node-bundle,$(OUT)/scene.ts,$(OUT)/load.mjs) && \
 	 node --input-type=module -e 'await import("./$(OUT)/load.mjs")' && echo "ok   $(SCENE): loads (top-level code runs in order)"
-	@$(MAKE) --no-print-directory -s $(if $(findstring jobserver,$(MAKEFLAGS)),,-j$$(( $(TEST_JOBS) + 2 ))) test toolkit-check scrub-if
+	@$(MAKE) --no-print-directory -s $(if $(findstring jobserver,$(MAKEFLAGS)),,-j$$(( $(TEST_JOBS) + 2 ))) test toolkit-check scrub-if headless
 
 toolkit-check:
 	@if [ -x "$(TICKR_BIN)" ]; then \
@@ -133,6 +134,18 @@ toolkit-check:
 scrub-if:
 	@if [ -x "$(TICKR_BIN)" ] && grep -qs '^export const DEBUG_SCRUBTEST\b' src/debug.ts; then $(MAKE) --no-print-directory -s scrub; \
 	 else echo "skip $(SCENE): scrub check (needs the toolkit and DEBUG_SCRUBTEST)"; fi
+
+# The modules a scene runs without drawing (HEADLESS, which its Makefile sets: Long Day's journey),
+# each bundled with three.js cut down to its maths classes (scripts/three-math.ts). esbuild fails
+# on any other three.js class a module's imports reach, so rendering code stays out of them; the
+# bundle is then loaded, so their top-level code runs without it too.
+HEADLESS ?=
+headless: | prebuild $(DEPS)
+	@for e in $(HEADLESS); do out=build/headless/$$(basename $$e .ts).mjs; \
+	  if $(BIN)/esbuild $$e --bundle --platform=node --format=esm --log-level=error --log-override:import-is-undefined=error \
+	       $$(grep -rhoE '"three@[^"]+"' src | sort -u | sed -E 's|"(.*)"|--alias:\1=$(ROOT)/scripts/three-math.ts|') --outfile=$$out && \
+	     node --input-type=module -e "await import('./$$out')"; then echo "ok   $(SCENE): $$e is headless"; \
+	  else echo "FAIL $(SCENE): $$e reaches rendering code (three.js past its maths classes)"; exit 1; fi; done
 
 # Each test is built from its own imports into build/test/<test>/ and run, TEST_JOBS at a time
 # (by default two fewer than the CPUs, leaving room for check's scrub renders); their results are

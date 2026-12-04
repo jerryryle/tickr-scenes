@@ -88,7 +88,7 @@ export const GARAGE_H = 4.8;
 // down), round three-quarters of a loop down into the block beside, a right turn at its foot onto
 // a lane along the block just behind the sidewalk, and a taper from it across the kerb cut into
 // the street's kerb lane beneath the freeway (a slip-lane merge).
-export const HELIX_TOP = 9.6;   // (freeway.ts FW_TOP)
+export const HELIX_TOP = 9.6;   // (freewaygeom.ts FW_TOP)
 // `slip`: a long slip ramp instead, where the blocks beside the freeway past the exit are one
 // superblock (city.ts): the same deceleration lane, then straight on beside the freeway, coming
 // down all the way on its own deck (about 7%), onto a lane behind the sidewalk and the same kind

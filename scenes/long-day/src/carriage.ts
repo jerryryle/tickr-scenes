@@ -12,13 +12,13 @@
 //
 // The team (TeamLayout) stands ahead of the dashboard, turning with the front wheels about the front
 // axle like a forecarriage. Where the horses reach more than TEAM_SLACK past the truck's nose, the
-// nose is moved on by `reach` in the Victorian city (truck.ts truckExtents), so every stop short of
+// nose is moved on by `reach` in the Victorian city (truckspec.ts truckExtents), so every stop short of
 // something keeps the horses' noses clear of it.
 import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
-import { HORSE, HORSE_PARTS, horseParts, poseHorse } from "./horse.ts";
+import { HORSE_PARTS, horseParts, poseHorse } from "./horse.ts";
 import type { HorseLook, HorseState } from "./horse.ts";
-import type { TruckSpec } from "./truck.ts";
+import type { TeamLayout, TruckSpec } from "./truckspec.ts";
 
 // The carriages' colours: a green body with darker mouldings, gold lining, a cream board with red
 // lettering, vermilion wheels, underframe and shafts, black ironwork, and leather.
@@ -27,9 +27,6 @@ export const CC = {
   under: 0xa8432c, iron: 0x1e1b19, roof: 0x34322f, leather: 0x2e1d14, brass: 0xc9a04a, wood: 0x8c6a44, woodDark: 0x5a4028,
   stake: 0x6a4a2c, lampOff: 0x5a4a26, lampOn: 0xffe2a0,
 };
-// How far past the truck's nose its team may reach with no change to the nose (m): about what the
-// stop-short checks leave clear ahead of it anyway.
-export const TEAM_SLACK = 0.3;
 // How much a truck is a carriage where the road's period is `period` (CountryRoad.themeAt): it
 // turns over the short stretch where the period passes CARRIAGE_BAND, about 40 m of road where the
 // crew change into carters (crew.ts) and the oncoming traffic turns horse-drawn. Half a truck with
@@ -38,43 +35,6 @@ export const TEAM_SLACK = 0.3;
 const CARRIAGE_BAND = [0.45, 0.55];
 export const carriageAt = (period: number) => THREE.MathUtils.smoothstep(period, CARRIAGE_BAND[0], CARRIAGE_BAND[1]);
 
-// A model's carriage: where its dashboard stands (the floor ends there, and the horses stand ahead),
-// the front axle the team turns about, each horse's withers (x, z) in the truck's frame and its
-// scale, whether it is a pair on a pole, the tips of its shafts or pole in the team's frame (x from
-// the front axle), how far the team reaches past the nose (0 within TEAM_SLACK), and the spoked
-// wheels' radii as shares of the truck's (a trailer's are sized in truck.ts poseSpokes).
-export interface TeamLayout {
-  dash: number; pivot: number; horses: [number, number][]; scale: number; pole: boolean;
-  rear: [number, number]; tip: [number, number]; reach: number; front: number; back: number;
-}
-const TEAM_LAYOUTS = new Map<TruckSpec, TeamLayout>();
-export function teamLayout(s: TruckSpec): TeamLayout {
-  let L = TEAM_LAYOUTS.get(s);
-  if (L) return L;
-  // (One horse draws the small van; a body over 6 m long, as a 26 ft box or deck is, or a
-  // pantechnicon, takes a pair, as a carrier worked a load of more than about two tons.)
-  const pole = !s.cargo || s.cargo.x1 - s.cargo.x0 > 6, scale = 0.9, front = 0.82;
-  // (A van's or dray's hind wheels stand as high as its floor allows: 3 ft 7 in under a 26 ft van,
-  // 4 ft under the dray.)
-  const back = s.cargo ? Math.max(1, (s.cargo.floor - 0.05) / (2 * s.wheelR)) : 1;
-  // (The dashboard stands far enough ahead of the seat for the coachman's feet and the climb's
-  // footholds (crewmotion.ts cabSpots), behind the door's front, so the climb's grab handles stay.)
-  const dash = s.cabFront - 0.5;
-  // (The team stands between the front wheels' tracks, a pair as well as a single horse, since it
-  // turns with them. A pair's rumps are just ahead of the front axle, with the splinter bar on the
-  // forecarriage behind them: standing any further on, its noses reach past a tractor's by over a
-  // metre, and the truck stood minutes beside traffic at junctions.)
-  const rump = pole ? Math.max(dash + 0.08, s.frontAxle + 0.1) : dash + 0.08;
-  const wx = rump + HORSE.rump * scale, nose = wx + HORSE.front * scale;
-  const over = nose - (s.noseFront + 0.05), reach = over > TEAM_SLACK ? Math.ceil(over * 20) / 20 : 0;
-  const pivot = s.frontAxle;
-  const horses: [number, number][] = pole ? [[wx, -0.4], [wx, 0.4]] : [[wx, 0]];
-  const rear: [number, number] = [pole ? 0.02 : dash - 0.02 - pivot, pole ? 0.72 : 0.9];
-  const tip: [number, number] = pole ? [wx + 0.62 * scale - pivot, 1.02 * scale] : [wx + 0.42 * scale - pivot, 1.15 * scale + 0.04];
-  L = { dash, pivot, horses, scale, pole, rear, tip, reach, front, back };
-  TEAM_LAYOUTS.set(s, L);
-  return L;
-}
 
 // ---- a few shapes --------------------------------------------------------------------------------
 type CarV3 = [number, number, number];

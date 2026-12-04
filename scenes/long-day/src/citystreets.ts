@@ -1,7 +1,8 @@
 // The streets and junctions' paving, markings and furniture, and the plaza (city.ts draws them in
 // each chunk).
 import { hash2, pick, range } from "./rng.ts";
-import { Batch, PLACED } from "./geom.ts";
+import { Batch } from "./geom.ts";
+import { PLACED } from "./placed.ts";
 import { place } from "./contents.ts";
 import { PAVE_CONCRETE } from "./paving.ts";
 import { carKindAt, carPaintAt, parkedCar } from "./cars.ts";

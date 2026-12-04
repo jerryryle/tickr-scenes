@@ -27,7 +27,7 @@ import { StreetLife } from "../src/life.ts";
 import { Traffic } from "../src/traffic.ts";
 import { Crowd } from "../src/crowd.ts";
 import { Ambient } from "../src/ambient.ts";
-import { SPECS, TRAILER, truckExtents } from "../src/truck.ts";
+import { SPECS, TRAILER, truckExtents } from "../src/truckspec.ts";
 import { hitched } from "../src/styles.ts";
 {
   const proc = (globalThis as any).process, OVERLAP_MAX = 0.4, errs: string[] = [];

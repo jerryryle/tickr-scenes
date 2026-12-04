@@ -29,22 +29,22 @@ import { applyDriverSpot } from "./cutaway.ts";
 import type { CutBox } from "./cutaway.ts";
 import { applyLampLight } from "./atmosphere.ts";
 import { PuffSystem } from "./puffs.ts";
-import { FIFTH_WHEEL, KINGPIN_TO_AXLES } from "./hitch.ts";
 import { faceNormals, regionAt, toonCuts, toonRound, toonSlice } from "./toontruck.ts";
 import type { ToonRegion } from "./toontruck.ts";
-import { CC, HorseTeam, drayParts, rearLamp, seatParts, spokedWheel, teamGear, teamLayout, vanTrim } from "./carriage.ts";
+import { CC, HorseTeam, drayParts, rearLamp, seatParts, spokedWheel, teamGear, vanTrim } from "./carriage.ts";
+import { teamLayout } from "./truckspec.ts";
 import { HORSE_COATS } from "./horse.ts";
 import { paintRyderLogo } from "./logos.ts";
 import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";
 import { LIVERIES, LIVERY_NAMES, sharpMipmaps } from "./livery.ts";
 import type { LiveryName } from "./livery.ts";
+import { GATE_FLAP, GATE_GAP, GATE_LEN, LEAF_HANDLE_Y, LEAF_OPEN, SPECS, TRAILER, TRUCK_MODELS, UNDERRIDE_Y, truckLayout } from "./truckspec.ts";
+import type { CargoSpec, TruckModel, TruckSpec } from "./truckspec.ts";
 
 
-export type TruckModel = "box16" | "box26" | "reefer" | "tractor" | "flatbed";
 // (shapeSteps takes a step at least every this many vertices plus one of a part: a power of two less one.)
 const STEP_VERTS = 16383;
-export const TRUCK_MODELS: TruckModel[] = ["box16", "box26", "reefer", "tractor", "flatbed"];
 
 const TC = {
   white: 0xf4f4f0, frame: 0x1c1c1f, chrome: 0xb9bdc3, black: 0x121214, grille: 0x2b2d31,
@@ -88,22 +88,6 @@ export const STRAP_X = 0.04, STRAP_END = 1.7;
 const STRAP_COLOR = 0xff6a13, STRAP_GLOW = 0xb04a10;
 export interface DoorGeom { x: number; floor: number; open: number; lv: number; strap: number }
 
-interface CargoSpec { kind: "box" | "flatbed"; x0: number; x1: number; floor: number; top: number; hw: number; livery: LiveryName }
-export interface TruckSpec {
-  cab: "conventional" | "cabover" | "daycab";
-  wheelR: number;
-  frontAxle: number;           // x of the front axle
-  rearAxles: number[];         // x of each rear axle (duals)
-  frontZ: number; rearZ: number; // wheel-centre half track: front singles, rear dual pair centre
-  cabBack: number; cabFront: number; noseFront: number;
-  cabFloor: number; cabTop: number; hoodTop: number; frameTop: number; cabHW: number;
-  doorLen: number;
-  cargo: CargoSpec | null;
-  reefer?: boolean;
-  fifthWheel?: number;
-  loader: "ramp" | "liftgate" | "none";
-  exhaust: "stack" | "pipe";
-}
 
 // The exhaust's puffs (puffs.ts PuffSystem.emit), in the truck's frame: launched at `vel` (a pipe's
 // blow out sideways from its tip, briskly enough to stay clear of the box as it swings through a
@@ -123,48 +107,6 @@ export function pipeMouth(s: TruckSpec): [number, number, number] {
   return [Math.max(...s.rearAxles) + s.wheelR + 0.5, 0.45, (s.cargo ? s.cargo.hw : s.cabHW) + 0.03 + PIPE_MOUTH];
 }
 
-export const SPECS: Record<TruckModel, TruckSpec> = {
-  box16: {
-    cab: "cabover", wheelR: 0.42, frontAxle: 4.0, rearAxles: [0], frontZ: 0.92, rearZ: 0.85,
-    cabBack: 3.3, cabFront: 5.1, noseFront: 5.1, cabFloor: 0.95, cabTop: 2.75, hoodTop: 1.65, frameTop: 0.8, cabHW: 1.05,
-    doorLen: 1.0, cargo: { kind: "box", x0: -1.7, x1: 3.2, floor: 0.85, top: 3.25, hw: 1.15, livery: "liverySide16" },
-    loader: "ramp", exhaust: "pipe",
-  },
-  box26: {
-    cab: "conventional", wheelR: 0.5, frontAxle: 6.6, rearAxles: [0], frontZ: 1.03, rearZ: 0.92,
-    cabBack: 5.45, cabFront: 7.25, noseFront: 8.6, cabFloor: 1.05, cabTop: 2.9, hoodTop: 1.8, frameTop: 0.95, cabHW: 1.2,
-    doorLen: 1.15, cargo: { kind: "box", x0: -2.6, x1: 5.3, floor: 1.15, top: 3.85, hw: 1.27, livery: "liverySide26" },
-    loader: "ramp", exhaust: "pipe",
-  },
-  reefer: {
-    cab: "conventional", wheelR: 0.5, frontAxle: 6.6, rearAxles: [0], frontZ: 1.03, rearZ: 0.92,
-    cabBack: 5.45, cabFront: 7.25, noseFront: 8.6, cabFloor: 1.05, cabTop: 2.9, hoodTop: 1.8, frameTop: 0.95, cabHW: 1.2,
-    doorLen: 1.15, cargo: { kind: "box", x0: -2.6, x1: 5.3, floor: 1.15, top: 3.85, hw: 1.27, livery: "liverySide26" },
-    reefer: true, loader: "liftgate", exhaust: "pipe",
-  },
-  flatbed: {
-    cab: "conventional", wheelR: 0.5, frontAxle: 6.6, rearAxles: [0], frontZ: 1.03, rearZ: 0.92,
-    cabBack: 5.45, cabFront: 7.25, noseFront: 8.6, cabFloor: 1.05, cabTop: 2.9, hoodTop: 1.8, frameTop: 0.95, cabHW: 1.2,
-    doorLen: 1.15, cargo: { kind: "flatbed", x0: -2.6, x1: 5.25, floor: 1.3, top: 1.3, hw: 1.27, livery: "liverySide26" },
-    loader: "none", exhaust: "pipe",
-  },
-  tractor: {
-    cab: "daycab", wheelR: 0.5, frontAxle: 4.9, rearAxles: [-0.65, 0.65], frontZ: 1.05, rearZ: 0.92,
-    cabBack: 2.6, cabFront: 4.6, noseFront: 6.4, cabFloor: 1.15, cabTop: 3.05, hoodTop: 1.9, frameTop: 1.05, cabHW: 1.22,
-    doorLen: 1.15, cargo: null, fifthWheel: FIFTH_WHEEL, loader: "none", exhaust: "stack",
-  },
-};
-
-// A dry van, its box 13.2 m long, in its own frame: origin at the kingpin, extending to -x. It is a
-// city trailer, shorter than a 53 ft one. Its axles are 10 m behind the kingpin, so it clears a square
-// corner on a wide right (docs/long-day-cities.md, "Tractor-trailers' turns").
-export const TRAILER = { front: 1.2, rear: -12.0, floor: 1.25, top: 4.1, hw: 1.3, axles: [-9.4, -10.65], rearZ: 0.95, wheelR: 0.5, kingpinToAxles: KINGPIN_TO_AXLES };
-// How far a trailer's swing door turns from shut to lying back along the side (rad).
-export const LEAF_OPEN = 4.55;
-// The height of its lock rods' handles over the road (m).
-export const LEAF_HANDLE_Y = 1.42;
-// The top of a trailer's underride guard, under its back (the crew steps on it climbing in).
-export const UNDERRIDE_Y = 0.6;
 // The pieces each roll-up door slat is cut into across the door (layoutSlats).
 const SLAT_COLS = 12;
 
@@ -273,45 +215,6 @@ interface WheelSlot { x: number; z: number; steer: boolean; trailer: boolean; r:
 // from `start`, `count` of them, and its middle.
 interface ToonPart { start: number; count: number; c: THREE.Vector3 }
 
-// Length extents of a model along x from the rear axle (no instance needed): the nose, and the
-// middle of the whole vehicle including a straight trailer (used to centre it on a kerb stop).
-// `carriage`: in the Victorian city, where the truck is a carriage, the nose is its team's
-// (carriage.ts TeamLayout reach).
-export function truckExtents(m: TruckModel, carriage = false) {
-  const s = SPECS[m];
-  const front = s.noseFront + 0.05 + (carriage ? teamLayout(s).reach : 0);
-  const rear = s.fifthWheel !== undefined ? s.fifthWheel + TRAILER.rear : s.cargo ? s.cargo.x0 - 0.1 : -1.4;
-  // Where the driver stands to open the cab door and steps back to after shutting it: behind the
-  // door's rear edge, clear of its swing (crew.ts climb); the cabDoorGround anchor.
-  return { front, rear, center: (front + rear) / 2, doorX: s.cabFront - 0.07 - s.doorLen - 0.3, doorZ: -(s.cabHW + 0.45) };
-}
-
-// Loading geometry of a model in its rear-axle frame (x forward, z to the right), for the
-// driver's chores (chores.ts): where the bed ends, its floor height and half-width, the loader,
-// the walk-ramp's run on the ground, the cab door and the driver's seat.
-export function truckLayout(m: TruckModel) {
-  const s = SPECS[m], e = truckExtents(m), c = s.cargo;
-  const trailer = s.fifthWheel !== undefined;
-  const floor = trailer ? TRAILER.floor : c ? c.floor : 1.0;
-  const rampLen = floor > 1 ? 3.6 : 3.0, pivotY = floor - 0.16;
-  return {
-    ...e, loader: s.loader, trailer, flatbed: c?.kind === "flatbed",
-    bedRear: trailer ? s.fifthWheel! + TRAILER.rear : c ? c.x0 : e.rear,
-    bedFront: trailer ? s.fifthWheel! + TRAILER.front : c ? c.x1 : e.rear,
-    floor, hw: trailer ? TRAILER.hw : c ? c.hw : s.cabHW,
-    doorTop: c && !trailer && c.kind === "box" ? c.top - 0.28 : floor,   // the roll-up door's bottom edge, fully open
-    rampRun: Math.sqrt(rampLen * rampLen - pivotY * pivotY),
-    cabFloor: s.cabFloor, cabHW: s.cabHW,
-    seat: { x: s.cabFront - 1.445, y: s.cabFloor + 0.5, z: -0.55 },   // hips, seated (5 mm off the seat's faces: shared planes flicker)
-  };
-}
-export type TruckLayout = ReturnType<typeof truckLayout>;
-// The lift gate's platform, from the bed's back to its outer end when out (m): deep enough for the
-// driver and a loaded hand truck ahead of them (a penguin's crate on it too) to ride it together.
-// Its last GATE_FLAP is a flip-over end, hinged to the deck and folded under it when stowed, so the
-// deck that slides in under the floor stays clear of the mudflaps behind the rear wheels; out, the
-// deck stops GATE_GAP short of the body, clear of the tail lamps and the sill.
-export const GATE_LEN = 2.4, GATE_FLAP = 0.5, GATE_GAP = 0.075;
 
 type TruckSave = { f: Record<string, unknown>; x: number; z: number };
 // The straps over a load (each truck its own: it glows with the truck's headlights). One kept

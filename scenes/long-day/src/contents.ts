@@ -8,8 +8,9 @@
 // file lists its contents, the builders are not run, and each listed recipe is drawn by the same
 // drawer (drawRecipe).
 import { mulberry32 } from "./rng.ts";
-import type { Batch, Frame2 } from "./geom.ts";
-import { frameApply, PLACED } from "./geom.ts";
+import type { Batch } from "./geom.ts";
+import type { Frame2 } from "./placed.ts";
+import { frameApply, PLACED } from "./placed.ts";
 import { CT } from "./palette.ts";
 
 export interface Recipe { k: string; at?: [number, number, number]; s?: number; [field: string]: unknown }

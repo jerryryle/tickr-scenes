@@ -4,9 +4,10 @@
 //   make tool TOOL=sketchtrucks SECS=10   -> build/tool/sketchtrucks/
 import * as THREE from "three@0.187.0";
 import { captureCanvasClass } from "../src/canvas.ts";
-import { InkBatch, SK, Sketch, sketchDrawing, SK_PAPER } from "../src/sketch.ts";
+import { InkBatch, SK, Sketch, sketchDrawing } from "../src/sketch.ts";
+import { SK_PAPER } from "../src/city-sketch/sketch-style.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
-import type { TruckModel } from "../src/truck.ts";
+import type { TruckModel } from "../src/truckspec.ts";
 
 const ST_MODELS: TruckModel[] = ["box16", "box26", "reefer", "tractor", "flatbed"];
 export default function createScene({ sys }: SceneInputs): Scene {

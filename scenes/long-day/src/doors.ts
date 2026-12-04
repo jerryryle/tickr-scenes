@@ -1,7 +1,7 @@
 // A frontage's entrance doors as the chunks draw them (entranceDoor), the painted doors on a wall
 // that a door spot must clear, and the doors' leaves and windows (city.ts kerbDoors finds the doors).
 import { Batch } from "./geom.ts";
-import { SK_INK, SK_PAPER } from "./sketch.ts";
+import { SK_INK, SK_PAPER } from "./city-sketch/sketch-style.ts";
 import { SK_DOOR_WIN, SK_WIDE_DOOR_WIN } from "./city-sketch/sketch-trades.ts";
 import { FACADE_KINDS, PAINTED_DOORS } from "./facadetiles.ts";
 import { STORY_PORTHOLE } from "./city-storybook/storybook-buildings-town.ts";

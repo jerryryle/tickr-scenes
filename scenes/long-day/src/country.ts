@@ -10,7 +10,7 @@
 // train on longer drives. The drive ends at about city speed, entering the next city's edge.
 import * as THREE from "three@0.187.0";
 import { hash2, hash3 } from "./rng.ts";
-import type { TruckModel } from "./truck.ts";
+import type { TruckModel } from "./truckspec.ts";
 import type { CityStyle, ThemeId } from "./styles.ts";
 import { lerpWeather, weatherMix } from "./climate.ts";
 import type { Climate, WeatherMix } from "./climate.ts";
@@ -20,8 +20,8 @@ import type { Pose } from "./route.ts";
 import { SIM_DT } from "./sim.ts";
 import { seaSide } from "./outline.ts";
 import { CityPlan } from "./cityplan.ts";
-import { Frame, freewayGate, freewayMerge, FW_OFF_D, FW_OFF_V, FW_TOP, onRampN, onRampY } from "./freeway.ts";
-import type { FwCurve } from "./freeway.ts";
+import { Frame, freewayGate, freewayMerge, FW_OFF_D, FW_OFF_V, FW_TOP, onRampN, onRampY } from "./freewaygeom.ts";
+import type { FwCurve } from "./freewaygeom.ts";
 import { drain } from "./slices.ts";
 import { cityHeadOf } from "./visits.ts";
 import type { RoadMap, RoadMapPiece } from "./roadmap.ts";
@@ -658,7 +658,7 @@ interface CountryInput {
   fromStyle: CityStyle; toStyle: CityStyle; fromName: string; toName: string;
   fromClimate: Climate; toClimate: Climate;
   toFreeway?: boolean;   // the next city has a freeway and this is its way in: the road comes up onto a flyover beside it
-  toFreewayMerge?: boolean;   // and joins it, for a stretch (freeway.ts freewayMerge)
+  toFreewayMerge?: boolean;   // and joins it, for a stretch (freewaygeom.ts freewayMerge)
   fromCurve?: FwCurve | null;   // leaving a freeway city: its freeway's curve as the city was laid out (CityPlan.fwCurve)
   fromFreeway?: boolean;   // the drive leaves by that city's way in (g0), out beside its freeway
   fromKey: number; toKey: number;   // the two cities' hash keys

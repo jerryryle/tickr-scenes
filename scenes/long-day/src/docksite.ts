@@ -2,7 +2,7 @@
 // docks (city.ts calls buildDockSite for a block laid out as a dock).
 import { hash2, pick, range } from "./rng.ts";
 import { Batch } from "./geom.ts";
-import { SK_INK } from "./sketch.ts";
+import { SK_INK } from "./city-sketch/sketch-style.ts";
 import { skPen } from "./city-sketch/sketch-buildings-town.ts";
 import { buildPrintingWorksStatic, printDock, pwFrameOf, PRINTING_WORKS } from "./city-sketch/sketch-landmark-printing-works.ts";
 import { boxWorksDock, buildBoxWorksStatic } from "./city-popup/popup-landmark-box-works.ts";

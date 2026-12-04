@@ -2,7 +2,7 @@
 // the world it was planned in (the truck, its walk ramp, the building's front, what stands on the
 // pavement, the loads in the bed), the driver never leaps, and each move takes at least as long as
 // rolling it, turning it or walking round it does. And where there is no way, it says so.
-import { truckLayout } from "../src/truck.ts";
+import { truckLayout } from "../src/truckspec.ts";
 import { fetchSpots, planChores, RAMP_HW, tripCount } from "../src/chores.ts";
 import { jackArc, jackBedJoin, jackDoorWays, jackDriverAt, jackJoin, jackMoveClear, jackMoveLen, jackPivot, jackPoseAt, jackReverse } from "../src/jackplan.ts";
 import type { JackWorld, JMove, JPose } from "../src/jackplan.ts";

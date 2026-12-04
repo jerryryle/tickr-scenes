@@ -29,7 +29,7 @@ import { StreetLife, walksInto } from "../src/life.ts";
 import { Traffic, truckObstacles } from "../src/traffic.ts";
 import { Crowd } from "../src/crowd.ts";
 import { Ambient } from "../src/ambient.ts";
-import { SPECS, TRAILER, truckExtents } from "../src/truck.ts";
+import { SPECS, TRAILER, truckExtents } from "../src/truckspec.ts";
 import type { VisitSpec } from "../src/visits.ts";
 import { hitched } from "../src/styles.ts";
 {

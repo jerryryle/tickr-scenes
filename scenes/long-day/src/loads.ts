@@ -8,8 +8,9 @@
 // toilet's door swinging).
 import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
-import { Truck, truckLayout } from "./truck.ts";
-import type { TruckModel } from "./truck.ts";
+import { Truck } from "./truck.ts";
+import { truckLayout } from "./truckspec.ts";
+import type { TruckModel } from "./truckspec.ts";
 import { CARGO_BY_ID, WHEELED } from "./cargo.ts";
 import { bedUnits } from "./chores.ts";
 import type { Aboard } from "./journey.ts";

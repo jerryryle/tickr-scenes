@@ -16,9 +16,9 @@ import { SB } from "./city-storybook/storybook-buildings-town.ts";
 import { Batch, keepWarm } from "./geom.ts";
 import { CAR_SPECS, busBody, cableCarBody, carModel, iceCreamTruck } from "./cars.ts";
 import type { CarKind } from "./cars.ts";
-import { SPECS, TRAILER, truckExtents } from "./truck.ts";
-import { KINGPIN_TO_AXLES } from "./hitch.ts";
-import type { TruckModel } from "./truck.ts";
+import { SPECS, TRAILER, truckExtents } from "./truckspec.ts";
+import { KINGPIN_TO_AXLES } from "./truckspec.ts";
+import type { TruckModel } from "./truckspec.ts";
 import { SIGNAL_CYCLE, signalCycle, signalsInStep, signalState } from "./signals.ts";
 import type { SignalPreempt } from "./signals.ts";
 import { CityPlan } from "./cityplan.ts";
@@ -1797,7 +1797,7 @@ export function vehicleUnseen(G: CityGraph, eye: { x: number; z: number; h: numb
 }
 // The truck's body as circles for traffic and pedestrians: along the box, and along a trailer at
 // its articulation.
-// (`carriage`: in the Victorian city, its team's nose: truck.ts truckExtents.)
+// (`carriage`: in the Victorian city, its team's nose: truckspec.ts truckExtents.)
 export function truckObstacles(model: TruckModel, x0: number, z0: number, h: number, trailerYaw: number, out: Obstacle[], carriage = false) {
   const spec = SPECS[model], fx = Math.cos(h), fz = -Math.sin(h);
   const trailer = spec.fifthWheel !== undefined;

@@ -13,7 +13,8 @@
 // turns to chalk after dark, as it turns the paper to slate.
 import * as THREE from "three@0.187.0";
 import type { Batch } from "../geom.ts";
-import { InkBatch, SK, skHash, skSkyFadeInkMaterial, SK_PAPER } from "../sketch.ts";
+import { InkBatch, SK, skHash, skSkyFadeInkMaterial } from "../sketch.ts";
+import { SK_PAPER } from "./sketch-style.ts";
 
 type SkyRand = () => number;
 const DEG = Math.PI / 180;

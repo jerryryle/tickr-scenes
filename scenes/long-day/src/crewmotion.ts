@@ -7,9 +7,11 @@ import type { BodyPose } from "./character.ts";
 import { CARGO_BY_ID } from "./cargo.ts";
 import type { Chore, ToolRest, YLeg } from "./chores.ts";
 import { DOOR_OPEN, DOOR_REACH, FL_MID, HT_LEAD, JACK_LEAD, STAGE_AHEAD, STRAP_PULL, STYLE, WELL_AT, WELL_OVER, fvec, stageGap, strapPulls, teamSpan, wellParts } from "./chores.ts";
-import type { DoorGeom, TruckLayout, TruckModel } from "./truck.ts";
+import type { DoorGeom } from "./truck.ts";
+import type { TruckLayout, TruckModel } from "./truckspec.ts";
 import type { Hold } from "./crewpath.ts";
-import { SPECS, Truck, UNDERRIDE_Y, ease, truckLayout } from "./truck.ts";
+import { Truck, ease } from "./truck.ts";
+import { SPECS, UNDERRIDE_Y, truckLayout } from "./truckspec.ts";
 import { ARM_F } from "./character.ts";
 import * as THREE from "three@0.187.0";
 // fitStovepipe bends the storybook driver's stovepipe (Character.hatBend) just as far as it must

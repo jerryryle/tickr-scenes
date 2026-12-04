@@ -23,7 +23,7 @@ import { CURB_H } from "./grid.ts";
 import { SIM_DT } from "./sim.ts";
 import type { Obstacle } from "./traffic.ts";
 import type { Path, Pose } from "./route.ts";
-import { TRAILER } from "./truck.ts";
+import { TRAILER } from "./truckspec.ts";
 import { Clowns } from "./clowns.ts";
 
 type PedKind = "walk" | "jog" | "dog" | "vendor" | "musician" | "chase";
