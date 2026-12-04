@@ -77,7 +77,7 @@ export class Crowd {
   readonly vig: Vignettes;
   readonly clowns: Clowns;
   private G: CityGraph | null = null;   // the city's street graph (from the last step)
-  // (`probes`: the city's front doors and pavement furniture for the vignettes, cityprobes.ts.)
+  // `probes` are the city's front doors and pavement furniture, which the vignettes read (cityprobes.ts).
   constructor(probes: StreetProbes | null = null) {
     this.vig = new Vignettes(probes);
     this.vig.adopt = (a) => this.adopt(a);

@@ -2,9 +2,9 @@
 // stands on its pavement and what is parked in its dock yard. Working these out runs the builder (a
 // probe build), so the scene passes them in from city.ts and the simulation never imports the
 // builder. The journey's driver takes them as a Journey option (journey.ts JourneyOptions), which
-// tests give only where they want the driver to use the doors. The vignettes take the street's
-// through the crowd's constructor (crowd.ts Crowd), which tests that step the crowd give as the scene
-// does.
+// tests give only where they want the driver to use the doors. The vignettes take the street
+// probes through the crowd's constructor (crowd.ts Crowd), which tests that step the crowd give as
+// the scene does.
 import type { CityPlan } from "./cityplan.ts";
 import type { KerbDoor } from "./doors.ts";
 
