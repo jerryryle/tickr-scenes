@@ -124,7 +124,7 @@ export function storyTwinLamp(s: Batch, px: number, pz: number, ux: number, uz: 
 
 // ---- street furniture ---------------------------------------------------------------------------
 // Each piece is drawn by decor.ts streetFurniture in the pavement's frame, as the Victorian city's
-// are (victorian-street.ts VicPiece): at (x, z) on the kerb's face, `inward` (ix, iz) from the road
+// are (victorian-street.ts FurniturePiece): at (x, z) on the kerb's face, `inward` (ix, iz) from the road
 // towards the buildings, on ground y0. Each keeps to the footprint of the modern piece it stands in
 // for, which decor.ts records for the walkers, and stands as far in from the kerb (d) as that one.
 export type StoryPiece = (s: Batch, x: number, z: number, ix: number, iz: number, y0: number) => void;

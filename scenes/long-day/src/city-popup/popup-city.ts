@@ -23,7 +23,7 @@ const POP_PUBLIC = new Set<FacilityId>(["ppKiteGreen", "ppBandstand", "ppBoating
 const PCAR_TRAFFIC: Record<string, number> = { pcarSedan: 2.0, pcarBoat: 0.8, pcarTrike: 0.8, pcarBus: 0.4, pcarLorry: 0.4, pcarLantern: 0.5, pcarUmbrella: 0.5 };
 
 export const POPUP_CITY: CityTheme = {
-  id: "popup", landmark: "boxWorks", town: "pop",
+  id: "popup", landmark: "boxWorks", town: "pop", squareWorks: true,
   names: {
     works: "Box Works", own: POP_NAMES, ownOdds: 0.7,
     people: POP_PEOPLE, places: POP_PLACES, streets: POP_STREETS,

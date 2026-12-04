@@ -26,7 +26,7 @@ import { CURB_H } from "../../src/grid.ts";
 import { vicRigs } from "../../src/city-victorian/victorian-vehicles.ts";
 import { makeLampMaterial, setSignalTime } from "../../src/signals.ts";
 import { vicBench, vicBollard, vicCabShelter, vicDustBin, vicConstable, vicFingerPost, vicHitchPost, vicLamp, vicNewsStand, vicPillarBox, vicSignal, vicStreetPump, vicTrough } from "../../src/city-victorian/victorian-street.ts";
-import type { VicPiece } from "../../src/city-victorian/victorian-street.ts";
+import type { FurniturePiece } from "../../src/decor.ts";
 import { CARGO_MODELS } from "../../src/cargomodels.ts";
 import { VIC_CARGO } from "../../src/cargo.ts";
 import { num } from "./subject.ts";
@@ -388,7 +388,7 @@ const vvRide: Subject = {
 // ---- street pieces --------------------------------------------------------------------------------
 
 // The pieces of street furniture, each drawn at the kerb facing the road.
-const VV_PIECES: Record<string, VicPiece> = {
+const VV_PIECES: Record<string, FurniturePiece> = {
   pump: vicStreetPump, bin: vicDustBin, bench: vicBench, pillar: vicPillarBox, news: vicNewsStand,
   hitch: vicHitchPost, shelter: vicCabShelter, trough: vicTrough, bollard: vicBollard,
 };

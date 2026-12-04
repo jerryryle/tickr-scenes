@@ -30,6 +30,12 @@ export interface CityTheme {
   // How its own trucks look, parked and in traffic (truck.ts): cartoons, carriages, cards, or as
   // anywhere else.
   parked: "toon" | "carriage" | "card" | null;
+  // Its facilities' signs as signwriters' boards, a dark ground of one of these and gilt letters,
+  // hung over their doors too (signs.ts facilitySign).
+  boards?: string[];
+  // Whether its works stands on one of the grid's square blocks, with the grid block's dock
+  // (cityplan.ts worksBlock); else every block's facility in it is at the kerb (facilities.ts siteLayout).
+  squareWorks?: boolean;
 }
 
 // What the city's facilities are called (facilities.ts facilityName). A facility takes one of its

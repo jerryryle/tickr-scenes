@@ -2,14 +2,13 @@
 // that a door spot must clear, and the doors' leaves and windows (city.ts kerbDoors finds the doors).
 import { Batch } from "./geom.ts";
 import { SK_INK, SK_PAPER } from "./sketch.ts";
-import { skKerbDoor, SK_DOOR_WIN, SK_WIDE_DOOR_WIN } from "./city-sketch/sketch-trades.ts";
+import { SK_DOOR_WIN, SK_WIDE_DOOR_WIN } from "./city-sketch/sketch-trades.ts";
 import { FACADE_KINDS, PAINTED_DOORS } from "./facadetiles.ts";
-import { storyKerbDoor, STORY_PORTHOLE } from "./city-storybook/storybook-buildings-town.ts";
+import { STORY_PORTHOLE } from "./city-storybook/storybook-buildings-town.ts";
 import { FACADE_TILE } from "./facadeart.ts";
-import { DC } from "./decor.ts";
 import { CURB_H } from "./grid.ts";
-import { CS } from "./palette.ts";
-import { frontPt, shade } from "./shapes.ts";
+import { CT } from "./palette.ts";
+import { shade } from "./shapes.ts";
 import { AWNING_T, AWNING_Y, DOOR_GLASS, DOOR_WIN, WIDE_DOOR_WIN, fspan } from "./citykit.ts";
 
 // `plain`: a container's cargo doors (locking bars, no windows or light). `wide`: a service door's
@@ -87,12 +86,8 @@ export const SPOT = 9;
 export function entranceDoor(s: Batch, d: KerbDoor) {
   const side = d.side, a = d.a, n = d.n, frame = d.frame, panel = d.panel, H = d.half, DH = d.h, wide = d.wide;
   const y0 = CURB_H;
-  // (The storybook city's: round-topped, storybook-buildings-town.ts. Drawn on side 0, as the chunk draws every door: frontPt.)
-  if (CS.storybook && !d.plain && side === 0) { const [x, z] = frontPt(0, a, n); storyKerbDoor(s, x, z, d.y ?? y0, H, DH, panel, frame, wide); return; }
-  // (The pop-up city's are printed on its buildings' fronts, which fold away with their block.)
-  if (CS.popup) return;
-  // (The sketch city's: drawn for line, sketch-trades.ts.)
-  if (CS.sketch && side === 0) { const [x, z] = frontPt(0, a, n); skKerbDoor(s, DC.ink, x, z, d.y ?? y0, H, DH, wide || !!d.plain); return; }
+  // (A themed city's may be its own: ThemeBuild.kerbDoor.)
+  if (CT?.kerbDoor?.(s, d)) return;
   fspan(s, side, a - H - 0.087, a + H + 0.087, y0, y0 + DH + 0.12, n - 0.06, n + 0.01, frame);   // (a cm short of a wall's end it may be set against, and off the round places a neighbour's front stands at: shared planes flicker)
   fspan(s, side, a - H, a + H, y0, y0 + DH, n - 0.09, n - 0.05, panel);
   if (d.plain) {

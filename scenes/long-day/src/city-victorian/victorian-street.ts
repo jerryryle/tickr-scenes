@@ -10,6 +10,7 @@ import { Batch, BATCH } from "../geom.ts";
 import { hash2 } from "../rng.ts";
 import { Figures, FIG_STYLE, HAIRS, SKINS } from "../figure.ts";
 import { VIC, VIC_GASLIGHT } from "./victorian-buildings-town.ts";
+import type { FurniturePiece } from "../decor.ts";
 
 // The street's iron is painted a dark green, a shade lighter than VIC.iron so that it reads against
 // a dark pavement on the board; its trim is gilt, its pillar boxes are post-office red. Bollards,
@@ -140,8 +141,7 @@ const VS_BOARD = 0xece4cc;
 // and the way in from it (`inward` unit (ix, iz): from the road towards the buildings), on ground
 // y0, (x, z) on the kerb's face. Each keeps to the footprint of the modern piece it stands in for,
 // which decor.ts records for the walkers, and stands as far in from the kerb (d) as that one does.
-export type VicPiece = (s: Batch, x: number, z: number, ix: number, iz: number, y0: number) => void;
-const vsPiece = (d: number, draw: (s: Batch, y0: number) => void): VicPiece => (s, x, z, ix, iz, y0) => vsLocal(s, x + ix * d, z + iz * d, Math.atan2(ix, iz), () => draw(s, y0));
+const vsPiece = (d: number, draw: (s: Batch, y0: number) => void): FurniturePiece => (s, x, z, ix, iz, y0) => vsLocal(s, x + ix * d, z + iz * d, Math.atan2(ix, iz), () => draw(s, y0));
 
 // A street pump: a tall black iron column on a granite step, its spout over the step on the road
 // side, its long handle raised on the other, and a cap with a knob on top.
@@ -163,7 +163,7 @@ export const vicBollard = vsPiece(0.7, (s, y0) => {
 });
 // For a hydrant: a bollard, as stood along any street, or one time in five a street pump. (A town
 // had a pump to a street or two, where a modern one has a hydrant on every pavement: decor.ts.)
-export const vicPump: VicPiece = (s, x, z, ix, iz, y0) => (hash2(Math.round(x), Math.round(z), 0, 0x9b1) < 0.2 ? vicStreetPump : vicBollard)(s, x, z, ix, iz, y0);
+export const vicPump: FurniturePiece = (s, x, z, ix, iz, y0) => (hash2(Math.round(x), Math.round(z), 0, 0x9b1) < 0.2 ? vicStreetPump : vicBollard)(s, x, z, ix, iz, y0);
 // A street orderly's dust bin (for a trash can): a timber box with a sloped lid and iron bands.
 export const vicDustBin = vsPiece(0.7, (s, y0) => {
   s.box(0, y0 + 0.4, 0, 0.62, 0.8, 0.5, VS_TIMBER);

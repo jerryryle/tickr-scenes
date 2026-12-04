@@ -55,4 +55,5 @@ export const VICTORIAN_CITY: CityTheme = {
   },
   freight: { out: VIC_FREIGHT, outSalt: 7, in: VIC_FREIGHT_IN, inSalt: 6 },
   cargo: VIC_CARGO, own: VIC_CARGO, traffic: VIC_TRAFFIC, parked: "carriage",
+  boards: ["#1e3a2a", "#4a1620", "#1c2640", "#141416", "#3a2418"],
 };

@@ -2,13 +2,8 @@
 // each chunk).
 import { hash2, pick, range } from "./rng.ts";
 import { Batch, PLACED } from "./geom.ts";
-import { skMedian, skStreetLines } from "./city-sketch/sketch-street.ts";
 import { place } from "./contents.ts";
-import { vicMonument } from "./city-victorian/victorian-buildings-town.ts";
-import { vicBench, vicLamp } from "./city-victorian/victorian-street.ts";
-import { storyLamp, storyFountain, SB } from "./city-storybook/storybook-buildings-town.ts";
 import { PAVE_CONCRETE } from "./paving.ts";
-import { storyBench, storyTwinLamp } from "./city-storybook/storybook-street.ts";
 import { carKindAt, carPaintAt, parkedCar } from "./cars.ts";
 import type { CarKind } from "./cars.ts";
 import { STOP_BACK } from "./route.ts";
@@ -17,12 +12,13 @@ import { keepClear, DC, EL_COLUMNS, ELEVATED_Y, elevatedBent, parkedObstacle, PA
 import type { FurnitureItem } from "./decor.ts";
 import { STREET, KERB, CURB_H } from "./grid.ts";
 import { inPoly, polyDist } from "./citygraph.ts";
-import { C, CS } from "./palette.ts";
+import { C, CS, CT } from "./palette.ts";
+import type { StreetCtx } from "./themebuild.ts";
 import type { Rand } from "./rng.ts";
 import { shade } from "./shapes.ts";
 import { CityPlan } from "./cityplan.ts";
 import type { District } from "./cityplan.ts";
-import { cityTree, cm2, plantTree, popupLamp, roadTag, walkTag } from "./citykit.ts";
+import { cityTree, cm2, plantTree, roadTag, walkTag } from "./citykit.ts";
 import type { Frontage } from "./citykit.ts";
 
 // ---- streets --------------------------------------------------------------------------------
@@ -39,11 +35,10 @@ export function buildPlaza(g: Batch, s: Batch, poly: [number, number][], rnd: Ra
   for (let k = 0; k < poly.length; k++) { const [x0, z0] = poly[k], [x1, z1] = poly[(k + 1) % poly.length], w = x0 * z1 - x1 * z0; A += w; cx += (x0 + x1) * w; cz += (z0 + z1) * w; }
   cx /= 3 * A; cz /= 3 * A;
   const room = polyDist(poly, cx, cz), R = Math.min(5, room * 0.25), y = CURB_H;
-  // (A border of darker paving round the fountain, its basin, water, and the spire's tiers. The
-  // Victorian city's square has a statue or a drinking fountain in iron railings instead.)
+  // (A border of darker paving round the fountain, its basin, water, and the spire's tiers; or a
+  // themed city's own piece, ThemeBuild.plazaPiece.)
   g.cyl(cx, y + 0.01, cz, R + 2.2, 0.02, shade(CS.pavers, 0.85), 24);
-  if (CS.victorian) vicMonument(s, cx, y, cz, R, rnd);
-  else if (CS.storybook) storyFountain(s, cx, y, cz, R);
+  if (CT?.plazaPiece) CT.plazaPiece(s, cx, y, cz, R, rnd);
   else {
     s.cyl(cx, y + 0.3, cz, R, 0.6, 0xbab2a2, 24);
     s.cyl(cx, y + 0.55, cz, R - 0.35, 0.06, 0x4a7fa8, 24);
@@ -60,9 +55,8 @@ export function buildPlaza(g: Batch, s: Batch, poly: [number, number][], rnd: Ra
     const b = a + Math.PI / n, bx = cx + Math.cos(b) * (rr - 1.5), bz = cz + Math.sin(b) * (rr - 1.5);
     if (!inPoly(poly, bx, bz) || polyDist(poly, bx, bz) < 2) continue;
     const ux = Math.cos(b), uz = Math.sin(b), tx = -uz, tz = ux;   // (out from the fountain, and along the bench)
-    // (The storybook city's is its curl-backed bench: storybook-street.ts.)
-    if (CS.storybook) { storyBench(s, bx - ux * 0.82, bz - uz * 0.82, ux, uz, y); pavementObstacle(bx, bz, 1.0, PK.bench); continue; }
-    for (const [w, h, d, up] of [[1.8, 0.08, 0.45, 0.45], [1.8, 0.4, 0.08, 0.7]] as const) {
+    if (CT?.plazaBench) CT.plazaBench(s, bx, bz, ux, uz, y);
+    else for (const [w, h, d, up] of [[1.8, 0.08, 0.45, 0.45], [1.8, 0.4, 0.08, 0.7]] as const) {
       const ox = up > 0.6 ? ux * 0.22 : 0, oz = up > 0.6 ? uz * 0.22 : 0;
       s.box(bx + ox, y + up, bz + oz, w, h, d, 0x7a5a3a, Math.atan2(-tz, tx));
     }
@@ -72,10 +66,7 @@ export function buildPlaza(g: Batch, s: Batch, poly: [number, number][], rnd: Ra
     const a = (k + 0.5) * Math.PI / 2, x = cx + Math.cos(a) * (rr + 3), z = cz + Math.sin(a) * (rr + 3);
     if (!inPoly(poly, x, z) || polyDist(poly, x, z) < 1.5) continue;
     pavementObstacle(x, z, 0.15, PK.lamp);
-    // (The Victorian city's is a gas lamp: victorian-street.ts.)
-    if (CS.victorian) { const l = vicLamp(s, x, z, cx, cz, y); DC.lampSites.push(l[0], l[1], l[2]); continue; }
-    if (CS.storybook) { const l = storyLamp(s, x, z, x + (cx - x) / (rr + 3) * 1.5, z + (cz - z) / (rr + 3) * 1.5, y); DC.lampSites.push(l[0], l[1], l[2]); continue; }
-    if (CS.popup) { popupLamp(x, z, y); continue; }
+    if (CT?.plazaLamp) { CT.plazaLamp(s, x, z, cx, cz, rr + 3, y); continue; }
     s.cyl(x, y + 2.2, z, 0.08, 4.4, C.pole, 6); s.aux.set(0, 0, -2); s.cyl(x, y + 4.5, z, 0.28, 0.4, C.lampHead, 8); s.aux.set(0, 0, -1);
     DC.lampSites.push(x, y + 4.4, z);
   }
@@ -85,10 +76,10 @@ export function buildPlaza(g: Batch, s: Batch, poly: [number, number][], rnd: Ra
 // green bike lane beside the traffic, and by the kerb a loading lane of 6.5 m bays, some with a
 // van or car parked in them, every third a loading zone (yellow kerb), all clear of the corners.
 export type BoxFn = (b: Batch, al: number, y: number, ac: number, lal: number, h: number, lac: number, color: number) => void;
-// The storybook city's has only a row of polka dots in the edge line's place (polkaDots).
+// (A themed city may have its own in their place: ThemeBuild.oneWay.)
 export function oneWayMarkings(g: Batch, s: Batch, box: BoxFn, axis: 0 | 1, a0: number, a1: number, salt: number) {
   const cl = STREET / 2, sg = axis === 0 ? 1 : -1, M = 0.012, MH = 0.02, len = a1 - a0, mid = (a0 + a1) / 2;
-  if (CS.storybook) { polkaDots(g, axis, a0, a1, cl + sg * 0.1, M); return; }
+  if (CT?.oneWay) { CT.oneWay(g, axis, a0, a1, cl + sg * 0.1, M); return; }
   box(g, mid, M, cl + sg * 0.1, len - 8, MH, 0.12, C.white);
   for (let p = a0 + 6; p + 3 <= a1 - 6; p += 9) box(g, p + 1.5, M, cl + sg * 3, 3, MH, 0.12, C.white);
   // (The bike lane: green, edged white on its kerb side.)
@@ -100,7 +91,7 @@ export function oneWayMarkings(g: Batch, s: Batch, box: BoxFn, axis: 0 | 1, a0: 
   for (let i = 0; i < n; i++) {
     const p = b0 + (i + 0.5) * 6.5, r = hash2(Math.round(p * 10), salt, (0x10ad + DC.plan.dressing) | 0, Math.round(a0));
     if (i % 3 === 1) box(g, p, CURB_H + 0.01, kerb + sg * 0.05, 6.3, 0.02, 0.1, C.yellow);
-    if (r < 0.55 && !CS.storybook && !CS.victorian) {   // (the storybook city has none: it has only its own vehicles, storyvehicles.ts)
+    if (r < 0.55 && !CT?.noParkedCars) {
       // (Parked facing the traffic's way: +along.)
       const kind: CarKind = i % 3 === 1 ? "van" : carKindAt(r * 7 % 1, false), [x, z] = axis === 0 ? [p, lane] : [lane, p];
       parkedCar(s, kind, x, 0.005, z, axis === 0 ? 0 : -Math.PI / 2, carPaintAt(r));
@@ -118,11 +109,6 @@ export function dot(g: Batch, x: number, y: number, z: number, r: number, spin: 
     g.tri(x, y, z, x + Math.cos(b1) * r, y, z + Math.sin(b1) * r, x + Math.cos(b0) * r, y, z + Math.sin(b0) * r, c);
   }
 }
-// The storybook city's centre line, a row of polka dots, pink and gold by turns, along the street's
-// frame from a0 to a1 at `ac` across.
-export function polkaDots(g: Batch, axis: 0 | 1, a0: number, a1: number, ac: number, M: number) {
-  for (let p = a0 + 4.5, k = 0; p < a1 - 4; p += 2.2, k++) dot(g, axis === 0 ? p : ac, M + 0.004, axis === 0 ? ac : p, 0.3, p, k % 2 ? SB.mustard : C.yellow);
-}
 export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District, rnd: Rand, loF: Frontage, hiF: Frontage,
   loAl: (a: number) => number, hiAl: (a: number) => number, a0: number, a1: number, feat: { el: boolean; fw: boolean; icClear: [number, number] | null; oneway?: boolean; ring?: boolean; loading?: (number | null)[]; median?: boolean; wet?: boolean[]; salt?: number; posts?: { right: boolean; s: number; r: number }[]; furniture?: [FurnitureItem[], FurnitureItem[]] | null }) {
   const box = (b: Batch, al: number, y: number, ac: number, lal: number, h: number, lac: number, color: number) =>
@@ -133,6 +119,13 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
     const P = (u: number, v: number): [number, number] => axis === 0 ? [u, v] : [v, u];
     const [ax, az] = P(u0, v0), [bx, bz] = P(u1, v0), [cx, cz] = P(u1, v1), [dx, dz] = P(u0, v1);
     g.tri(ax, y, az, bx, y, bz, cx, y, cz, color); g.tri(ax, y, az, cx, y, cz, dx, y, dz, color);
+  };
+  // (What the theme's street hooks are told: ThemeBuild's StreetCtx. Its driveways, clear stretches
+  // and signs are filled in below, once worked out.)
+  const c: StreetCtx = {
+    g, s, box, flat, axis, a0, a1, len, cl, M: 0.012, MH: 0.02, oneway: !!feat.oneway, ring: !!feat.ring, median: !!feat.median,
+    fwdLo: axis === 0 ? cl : KERB, fwdHi: axis === 0 ? STREET - KERB : cl, backLo: axis === 0 ? KERB : cl, backHi: axis === 0 ? cl : STREET - KERB,
+    loD: null, hiD: null, loC: null, hiC: null, loS: null, hiS: null,
   };
   // The street's asphalt (kerb to kerb, and under the sidewalks). The Victorian city's is granite
   // setts (C.asphalt their middle tone), laid in courses across the road (the stones themselves
@@ -145,7 +138,7 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
   g.aux.set(sAlong[0], sAlong[1], roadTag());
   box(g, mid, -0.05, cl, len, 0.1, STREET, C.asphalt);
   g.aux.set(0, 0, -1);
-  if (CS.victorian) for (const v of [KERB, STREET - KERB - 0.4]) flat(a0, a1, v, v + 0.4, 0.004, shade(C.curb, 0.82));
+  CT?.streetKerbs?.(c);
   // The frontages in this segment's `along` coordinate.
   const alOf = (f: Frontage) => (f === loF ? loAl : hiAl);
   const drive = (f: Frontage): [number, number] | null => {
@@ -161,6 +154,7 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
   };
   const loC = clear(loF), hiC = clear(hiF);
   const loS = loF.sign !== null ? loAl(loF.sign) : null, hiS = hiF.sign !== null ? hiAl(hiF.sign) : null;
+  Object.assign(c, { loD, hiD, loC, hiC, loS, hiS });
   // (For tools/clearstops.ts: where nothing may be moved to, each side's driveway, the stretch it
   // keeps clear and its sign, where its furniture stands.)
   if (PAVEMENT.keep) for (const [ac, d, c, sg] of [[KERB - 0.7, loD, loC, loS], [STREET - KERB + 0.7, hiD, hiC, hiS]] as const) {
@@ -180,24 +174,16 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
       box(g, (p0 + p1) / 2, CURB_H / 2, (lo + hi) / 2, p1 - p0, CURB_H, hi - lo, C.sidewalk);
       g.aux.set(0, 0, -1);
       box(g, (p0 + p1) / 2, CURB_H + 0.004, edge + 0.125, p1 - p0, 0.008, 0.25, C.curb);
-      if (CS.victorian) {
-        // (The pavement's York stone flags are drawn by the ground's shader: victorian-street.ts applySetts.)
-        // (The granite kerb's face, under its edge strip.)
-        box(g, (p0 + p1) / 2, CURB_H / 2, lo === 0 ? KERB + 0.003 : STREET - KERB - 0.003, p1 - p0, CURB_H, 0.006, C.curb);
-      }
+      CT?.kerbFace?.(c, p0, p1, lo === 0);
     }
     // (A modern city's driveway is concrete: paving.ts applyModernPaving.)
-    if (d && !CS.victorian && !CS.storybook) g.aux.set(sAlong[0], sAlong[1], PAVE_CONCRETE);
+    if (d && !CT?.paving?.own) g.aux.set(sAlong[0], sAlong[1], PAVE_CONCRETE);
     if (d) box(g, (d[0] + d[1]) / 2, 0.015, (lo + hi) / 2, d[1] - d[0] - 0.02, 0.03, hi - lo - 0.02, 0x8f8b80);   // (a cm short all round: shared planes flicker)
     g.aux.set(0, 0, -1);
   }
-  // (The sketch city's kerbs, joints and markings are inked: sketch-street.ts. It paints nothing.)
-  if (CS.sketch) {
-    const at = (u: number, y: number, v: number): [number, number, number] => (axis === 0 ? [u, y, v] : [v, y, u]);
-    skStreetLines(DC.ink, at, { a0, a1, width: STREET, kerb: KERB, curbH: CURB_H, stopBack: STOP_BACK, oneway: !!feat.oneway, ring: !!feat.ring,
-      fwdLo: axis === 0 ? cl : KERB, fwdHi: axis === 0 ? STREET - KERB : cl, backLo: axis === 0 ? KERB : cl, backHi: axis === 0 ? cl : STREET - KERB, drives: [loD, hiD] });
-    if (feat.median && len > 2 * (STOP_BACK + 4) + 12) skMedian(DC.ink, at, a0 + STOP_BACK + 4, a1 - STOP_BACK - 4, cl, CURB_H);
-  }
+  // (A themed city that draws its own kerbs, joints and markings (ThemeBuild.streetLines) paints
+  // nothing.)
+  CT?.streetLines?.(c);
   // Markings. Forward (+along) traffic keeps right: on an east-west street that is the +z half,
   // on a north-south street (heading +z, right hand is -x) the low-x half.
   const fwdLo = axis === 0 ? cl : KERB, fwdHi = axis === 0 ? STREET - KERB : cl;
@@ -205,7 +191,7 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
   const M = 0.012, MH = 0.02;
   // (A roundabout's ring has lane lines only: no centre line, no stop lines, no crosswalks across
   // it.)
-  if (CS.sketch) { /* (inked above) */ }
+  if (CT?.streetLines) { /* (drawn above) */ }
   else if (feat.oneway && !feat.ring) oneWayMarkings(g, s, box, axis, a0, a1, feat.salt ?? 0);
   else if (feat.median && len > 2 * (STOP_BACK + 4) + 12) {
     // An avenue's median, in place of the centre lines: a narrow raised strip of grass and low
@@ -216,20 +202,15 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
     box(g, mm, CURB_H + 0.01, cl, m1 - m0 - 0.4, 0.02, 0.44, CS.grass);
     const nL = Math.max(1, Math.round((m1 - m0) / 30)), poles = Array.from({ length: nL }, (_, k) => m0 + (m1 - m0) * (k + 0.5) / nL);
     // (No shrub round a streetlight's pole: the pole stood in it.)
-    // (The storybook city's are clipped balls, lime and mint by turns.)
     for (let p = m0 + 1.5, k = 0; p < m1 - 1; p += 2.2, k++) {
-      const c = hash2(Math.round(p * 10), Math.round(cl * 10), (DC.plan as CityPlan).seed, 0x5b1) < 0.5 ? 0x3e6b34 : 0x4b7a3a;
+      const shrub = hash2(Math.round(p * 10), Math.round(cl * 10), (DC.plan as CityPlan).seed, 0x5b1) < 0.5 ? 0x3e6b34 : 0x4b7a3a;
       if (!poles.every((q) => Math.abs(q - p) > 0.8)) continue;
-      if (CS.storybook) { const [x, z] = axis === 0 ? [p, cl] : [cl, p]; s.ico(x, CURB_H + 0.3, z, 0.3, k % 2 ? SB.mint : SB.lime, 0.9, p); }
-      else box(s, p, CURB_H + 0.22, cl, 1.3, 0.44, 0.4, c);
+      if (CT?.medianShrub) { const [x, z] = axis === 0 ? [p, cl] : [cl, p]; CT.medianShrub(s, x, z, k, p); }
+      else box(s, p, CURB_H + 0.22, cl, 1.3, 0.44, 0.4, shrub);
     }
     for (let k = 0; k < nL; k++) {
       const p = m0 + (m1 - m0) * (k + 0.5) / nL, [px, pz] = axis === 0 ? [p, cl] : [cl, p];
-      // (The Victorian city's is a gas lamp: victorian-street.ts.)
-      if (CS.victorian) { const l = vicLamp(s, px, pz, axis === 0 ? px : px + 1, axis === 0 ? pz + 1 : pz, CURB_H); DC.lampSites.push(l[0], l[1], l[2]); continue; }
-      // (The storybook city's is two crooks back to back on one pole: storybook-street.ts.)
-      if (CS.storybook) { for (const l of storyTwinLamp(s, px, pz, axis === 0 ? 0 : 1.6, axis === 0 ? 1.6 : 0, CURB_H)) DC.lampSites.push(l[0], l[1], l[2]); continue; }
-      if (CS.popup) { popupLamp(px, pz, CURB_H); continue; }
+      if (CT?.medianLamp) { CT.medianLamp(s, px, pz, axis); continue; }
       s.cyl(px, CURB_H + 3.75, pz, 0.1, 7.5, C.pole, 6);
       for (const d of [-1, 1]) {
         const [hx, hz] = axis === 0 ? [px, cl + d * 1.6] : [cl + d * 1.6, pz];
@@ -238,16 +219,8 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
         DC.lampSites.push(hx, CURB_H + 7.2, hz);
       }
     }
-  } else if (CS.victorian) {
-    // (The Victorian city's setts carry no painted lines.)
-  } else if (!feat.oneway && CS.storybook) {
-    polkaDots(g, axis, a0, a1, cl, M);
-  } else if (!feat.oneway && CS.popup) {
-    // (The pop-up town's centre line: crooked dashes of yellow paper, each cut and laid by hand.)
-    for (let p = a0 + 6, k = 0; p + 3 <= a1 - 6; p += 6, k++) {
-      const j = Math.sin(p * 12.9898 + cl * 78.233) * 43758.5453, f = j - Math.floor(j), tw = (f - 0.5) * 0.22, x = p + 1.5, z = cl + (f - 0.5) * 0.25;
-      g.boxR(axis === 0 ? x : z, M - 0.002, axis === 0 ? z : x, axis === 0 ? 3 : 0.4, MH - 0.004, axis === 0 ? 0.4 : 3, C.yellow, 0, tw, 0);
-    }
+  } else if (CT?.centreLine) {
+    if (!feat.oneway) CT.centreLine(c);
   } else if (!feat.oneway) {
     // (Yellow 4 mm under the white, which can cross it where streets meet: shared planes flicker.)
     box(g, mid, M - 0.002, cl - 0.15, len - 8, MH - 0.004, 0.12, C.yellow);
@@ -255,31 +228,28 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
   }
   // Loading zones (lo side, hi side): 16 m of yellow kerb, inside the street's ends, and no
   // markings on the road.
-  // (The Victorian city and the storybook city paint no kerbs.)
-  if (!CS.victorian && !CS.storybook && !CS.sketch && !CS.popup) feat.loading?.forEach((at, i) => {
+  // (A themed city paints no kerbs.)
+  if (!CT) feat.loading?.forEach((at, i) => {
     if (at === null || at === undefined) return;
     const c = Math.max(a0 + 14, Math.min(a1 - 14, at)), kerbE = i ? STREET - KERB : KERB;
     if (a1 - a0 < 30) return;
     box(g, c, CURB_H + 0.012, kerbE + (i ? 0.055 : -0.055), 16, 0.02, 0.13, C.yellow);   // (a cm proud of the kerb's face, which the kerb's edge strip shares)
   });
-  // (The storybook city paints no lane lines.)
-  if (!CS.victorian && !CS.storybook && !CS.sketch && !CS.popup && (!feat.oneway || feat.ring)) for (const lane of feat.oneway ? [cl, cl + 3] : [cl - 3, cl + 3])
+  // (A themed city paints no lane lines.)
+  if (!CT && (!feat.oneway || feat.ring)) for (const lane of feat.oneway ? [cl, cl + 3] : [cl - 3, cl + 3])
     for (let p = a0 + 6; p + 3 <= a1 - 6; p += 9) box(g, p + 1.5, M, lane, 3, MH, 0.12, C.white);
   // Stop lines (forward traffic stops before the next intersection at a1, backward before a0),
   // then continental crosswalks at both ends.
   // (Short of the yellow centre lines: overlapping markings flicker.)
-  if (CS.sketch) { /* (inked above) */ }
-  else if (!feat.ring && !CS.victorian) {
-    // (The storybook city has no stop lines, only its zebras: seen down the street, a row across the
-    // lanes reads as a line along the kerb.)
-    const stop = (at: number, lo: number, hi: number) => { if (!CS.storybook) box(g, at, M, (lo + hi) / 2, 0.4, MH, hi - lo - 0.5, C.white); };
+  if (CT?.streetLines) { /* (drawn above) */ }
+  else if (feat.ring) { /* (none across a roundabout's ring) */ }
+  else if (CT?.crossings) CT.crossings(c);
+  else {
+    const stop = (at: number, lo: number, hi: number) => box(g, at, M, (lo + hi) / 2, 0.4, MH, hi - lo - 0.5, C.white);
     stop(a1 - (STOP_BACK - 0.2), fwdLo, fwdHi);
     if (!feat.oneway) stop(a0 + (STOP_BACK - 0.2), backLo, backHi);
     for (const c0 of [a0 + 0.3, a1 - 3.3])
-      for (let ac = KERB + 0.6, k = 0; ac < STREET - KERB - 0.4; ac += 1.0, k++) box(g, c0 + 1.4, M, ac, 2.8, MH, 0.5, CS.storybook && k % 2 ? SB.pink : C.white);
-  } else if (!feat.ring) {
-    // The Victorian city's crossings are strips of flat stone laid across the setts, two flags wide.
-    for (const c0 of [a0 + 0.8, a1 - 2.8]) for (const [u0, u1] of [[c0, c0 + 0.99], [c0 + 1.01, c0 + 2]]) flat(u0, u1, KERB + 0.4, STREET - KERB - 0.4, 0.006, shade(C.sidewalk, 0.9));
+      for (let ac = KERB + 0.6; ac < STREET - KERB - 0.4; ac += 1.0) box(g, c0 + 1.4, M, ac, 2.8, MH, 0.5, C.white);
   }
   // Streetlights on both sidewalks, staggered; street trees where the district has them. (A city
   // whose file lists its contents: its own, drawn with the tile's.)
@@ -289,24 +259,15 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
     // mast arm, or a stop sign: they stood in each other.)
     if (listed || inDrive(d, at, 2) || inDrive(c, at, 0) || at > a1 - 7) continue;
     const dir = side < cl ? 1 : -1; // arm reaches over the road
-    const [px, pz] = axis === 0 ? [at, side] : [side, at], reach = CS.storybook ? 1.5 : 1.6;
+    const [px, pz] = axis === 0 ? [at, side] : [side, at], reach = CT?.lampReach ?? 1.6;
     const [hx, hz] = axis === 0 ? [px, side + dir * reach] : [side + dir * reach, pz];
     place("lamp", { x: cm2(px), z: cm2(pz), hx: cm2(hx), hz: cm2(hz) }, g, s, rnd);
   }
   // What the furniture must keep clear of, per sidewalk.
   const busy: [number[][], number[][]] = [[], []];
   for (const [i, at, d] of [[0, a0 + 10, loD], [1, a0 + 31, hiD]] as const) if (!inDrive(d, at, 2)) busy[i].push([at - 0.6, at + 0.6]);
-  // The storybook city hangs bunting across some of its streets, between striped poles at the backs of
-  // the sidewalks (clear of driveways, signs and the streetlights).
-  if (CS.storybook && !listed && len > 30 && district !== "industrial" && rnd() < (district === "residential" ? 0.25 : 0.6)) {
-    const p = a0 + 20.5 + (rnd() - 0.5) * 6;
-    const ok = [loD, hiD, loC, hiC].every((d) => !inDrive(d, p, 1.5)) && [loS, hiS].every((sg) => sg === null || Math.abs(sg - p) > 2);
-    if (ok) {
-      const [ax, az] = axis === 0 ? [p, 0.4] : [0.4, p], [bx, bz] = axis === 0 ? [p, STREET - 0.4] : [STREET - 0.4, p];
-      place("bunting", { x: cm2(ax), z: cm2(az), bx: cm2(bx), bz: cm2(bz), salt: Math.floor(p * 7) }, g, s, rnd);
-      busy[0].push([p - 0.5, p + 0.5]); busy[1].push([p - 0.5, p + 0.5]);
-    }
-  }
+  // (A themed city's own dressing across the street, clear of driveways, signs and the streetlights.)
+  if (!listed) CT?.streetDressing?.(c, district, busy, rnd);
   for (const [i, d, sg, F, cz] of [[0, loD, loS, loF, loC], [1, hiD, hiS, hiF, hiC]] as const) {
     if (d) busy[i].push([d[0] - 1, d[1] + 1]);
     if (sg !== null) busy[i].push([sg - 1.4, sg + 1.4]);
@@ -390,8 +351,7 @@ export function waterEdges(s: Batch, box: BoxFn, axis: 0 | 1, a0: number, a1: nu
       const n = Math.max(1, Math.round(len / 15));
       for (let k = 0; k <= n; k++) {
         const p = a0 + 1 + (len - 2) * k / n, [x, z] = axis === 0 ? [p, edge] : [edge, p];
-        // (The Victorian city's is a gas lamp standing on the parapet: victorian-street.ts.)
-        if (CS.victorian) { const l = vicLamp(s, x, z, axis === 0 ? x : x - out, axis === 0 ? z - out : z, CURB_H + 1.07); DC.lampSites.push(l[0], l[1], l[2]); continue; }
+        if (CT?.parapetLamp) { CT.parapetLamp(s, x, z, axis === 0 ? x : x - out, axis === 0 ? z - out : z); continue; }
         s.cyl(x, CURB_H + 1.0 + 1.3, z, 0.07, 2.6, IRON, 6);
         s.aux.set(0, 0, -2); s.box(x, CURB_H + 3.75, z, 0.36, 0.5, 0.36, C.lampHead); s.aux.set(0, 0, -1);
         DC.lampSites.push(x, CURB_H + 3.7, z);
@@ -403,8 +363,7 @@ export function waterEdges(s: Batch, box: BoxFn, axis: 0 | 1, a0: number, a1: nu
       for (let p = a0 + 10; p < a1 - 6; p += 20) {
         // (A bench a metre in from the railing, its back to the street.)
         const ac = edge - out * 1.1;
-        // (The Victorian city's is of cast iron, its seat a little nearer the water: victorian-street.ts.)
-        if (CS.victorian) { if (axis === 0) vicBench(s, p, ac + out * 0.82, 0, -out, CURB_H); else vicBench(s, ac + out * 0.82, p, -out, 0, CURB_H); }
+        if (CT?.quayBench) CT.quayBench(s, axis, p, ac, out);
         else {
           box(s, p, CURB_H + 0.45, ac, 1.8, 0.08, 0.45, 0x7a5a3a);
           box(s, p, CURB_H + 0.7, ac - out * 0.22, 1.8, 0.4, 0.08, 0x7a5a3a);

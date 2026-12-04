@@ -43,6 +43,15 @@ record lives in `src/city-<style>/<style>-city.ts`, is typed in `src/citytheme.t
 its style as `CityStyle.theme`. The plan, the facilities, the journey and the traffic read it, and
 take their plain path in a city whose style has none.
 
+What a theme draws in a city in place of the shared builders' pieces is a set of builder hooks, in
+`src/city-<style>/<style>-build.ts`, typed and listed in `src/themebuild.ts`. A hook is either a
+drawer (a streetlight, a stop sign, a block's back building) or a trait the shared builder asks
+about (no cul-de-sacs, closed garage doors). The chunk builder hands the set for the city it is
+building to `setCityStyle`, and the builders read it as `CT` from `src/palette.ts`, beside the
+style itself (`CS`). A hook a theme leaves out takes the shared builder's own path. The record and
+the hooks are kept apart because the plan, the facilities and the journey read the record without
+importing any builder.
+
 A city is planned by `CityPlan` (`src/cityplan.ts`) and drawn a chunk at a time by `src/city.ts`,
 which lays out each block's lots and asks the builders beside it for the rest. The streets come
 from `src/citystreets.ts`, and the districts' buildings, park stands and warehouses come from

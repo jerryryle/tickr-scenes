@@ -3,10 +3,7 @@
 // apart from city.ts so that the street dressing (decor.ts) can read them without importing it.
 import { STYLES } from "./styles.ts";
 import type { CityStyle } from "./styles.ts";
-import { SB_STREET } from "./city-storybook/storybook-buildings-town.ts";
-import { VIC_STREET } from "./city-victorian/victorian-buildings-town.ts";
-import { SK_STREET } from "./city-sketch/sketch-street.ts";
-import { KG_STREET } from "./city-popup/popup-street.ts";
+import type { ThemeBuild } from "./themebuild.ts";
 
 // ---- palette (sRGB; LED-friendly, saturated but not neon) ---------------------------------
 export const C = {
@@ -18,7 +15,9 @@ export const C = {
 // The city being built (set by the chunk builder; building is synchronous, so the district
 // builders read their palettes, trees and sign batches from here rather than threading them).
 export let CS: CityStyle = STYLES.coastal;
-// The storybook, Victorian and sketch cities lay their own street colours over C while each is
-// built (SB_STREET, VIC_STREET, SK_STREET, and the pop-up town's KG_STREET); every other city has C as above.
+// Its theme's builders, null in a city with no theme (themebuild.ts).
+export let CT: ThemeBuild | null = null;
+// A themed city lays its own street colours over C while it is built (ThemeBuild.street); every
+// other city has C as above.
 const C_BASE = { ...C };
-export function setCityStyle(style: CityStyle) { CS = style; Object.assign(C, C_BASE, style.storybook ? SB_STREET : style.victorian ? VIC_STREET : style.sketch ? SK_STREET : style.popup ? KG_STREET : {}); }
+export function setCityStyle(style: CityStyle, build: ThemeBuild | null) { CS = style; CT = build; Object.assign(C, C_BASE, build?.street ?? {}); }

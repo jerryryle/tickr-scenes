@@ -142,8 +142,9 @@ export class CityPlan {
     if (this.file) return this.worksId = G.blocks.find((B) => this.facilities?.get((B.kx + 4096) * 1e7 + (B.kz + 5e6)) === works)?.id ?? -1;
     let best = Infinity;
     for (const B of G.blocks) {
-      // (The pop-up city's is on one of the grid's square blocks, its dock on the grid block's site.)
-      if (this.style.popup ? !B.inCity || B.water || B.park || !B.square || this.interchangeAt(B.kx, B.kz)
+      // (A themed city's may be on one of the grid's square blocks, its dock on the grid block's site:
+      // CityTheme.squareWorks.)
+      if (this.style.theme.squareWorks ? !B.inCity || B.water || B.park || !B.square || this.interchangeAt(B.kx, B.kz)
         : !B.inCity || B.water || B.park || B.square || !B.anchor || !G.drivable(B.anchor.face) || this.interchangeAt(B.kx, B.kz)) continue;
       const d = this.district(B.kx, B.kz), pen = d === "industrial" ? 0 : d === "commercial" ? 4 : d === "residential" ? 8 : 12;
       const c = pen + this.coreDistance(B.kx, B.kz) + hash2(B.kx, B.kz, this.seed, 0x4417) * 0.5;

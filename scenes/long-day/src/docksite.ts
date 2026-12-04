@@ -19,7 +19,7 @@ import { batonCrown, DC, marqueeCanopy, parkedObstacle, ryderRoofSign } from "./
 import { DOCK_PLATFORM, dockDoorH, dockStair, dockUsedBays, facilityName } from "./facilities.ts";
 import type { DockLayout } from "./facilities.ts";
 import { CURB_H, LOT_TOP } from "./grid.ts";
-import { C, CS } from "./palette.ts";
+import { C, CS, CT } from "./palette.ts";
 import type { Rand } from "./rng.ts";
 import { FRONT_NODE, FWD, RIGHT, frontPt, inset, shade } from "./shapes.ts";
 import type { District } from "./cityplan.ts";
@@ -46,7 +46,7 @@ export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: Distr
   // to the void that glints at a distance.)
   if (yardA1 < 51) fspan(g, side, yardA1, 51, 0, LOT_TOP, 0, L.edge + 0.02, pave);
   modernPave(g, PAVE_ASPHALT);   // (a modern city's yard is asphalt: paving.ts applyModernPaving)
-  fspan(g, side, 9, yardA1, 0, 0.02, 0, L.edge + 0.02, CS.sketch ? C.asphalt : 0x66655f);
+  fspan(g, side, 9, yardA1, 0, 0.02, 0, L.edge + 0.02, CT?.yardAsphalt ? C.asphalt : 0x66655f);
   g.aux.set(0, 0, -1);
   if (DC.fac !== "steamBrewery" && DC.fac !== "knittingWorks" && DC.fac !== "printingWorks" && DC.fac !== "boxWorks") for (const b of L.bays) for (const k of [-1.7, 1.7]) fspan(g, side, b + k - 0.06, b + k + 0.06, 0.02, 0.03, 1.5, L.edge, C.yellow);
 

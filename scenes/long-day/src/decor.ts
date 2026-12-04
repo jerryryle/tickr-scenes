@@ -7,14 +7,13 @@ import type { PlateSet, SignStyle } from "./signs.ts";
 import type { PpCards } from "./city-popup/popup-cards.ts";
 import { Batch } from "./geom.ts";
 import { InkBatch } from "./sketch.ts";
-import { skBin, skHydrant, skMailbox, skManhole, skMeter, skNews, skRack, skShelter, skStreetBench } from "./city-sketch/sketch-street.ts";
 import type { Quad } from "./geom.ts";
 import { PoolBuilder } from "./atmosphere.ts";
 import { facadeBox } from "./facade.ts";
 import { FACADE } from "./facadetiles.ts";
 import { FLAG_WAVE, NEON_BLINK, NEON_CHASE, NEON_STEADY } from "./signals.ts";
 import type { CityStyle } from "./styles.ts";
-import { C, CS } from "./palette.ts";
+import { C, CS, CT } from "./palette.ts";
 import { irange, pick, range, hash2 } from "./rng.ts";
 import { faceYaw, inset, shade, streetSide } from "./shapes.ts";
 import { CITY_HI, CITY_LO, GATE_SLOTS } from "./citylimits.ts";
@@ -24,11 +23,7 @@ import type { CityPlan, District } from "./cityplan.ts";
 import type { Rand } from "./rng.ts";
 import type { Rect } from "./shapes.ts";
 import type { FacilityId } from "./facilities.ts";
-import { vicBench, vicCabShelter, vicDustBin, vicHitchPost, vicNewsStand, vicPillarBox, vicPump, vicTrough } from "./city-victorian/victorian-street.ts";
-import type { VicPiece } from "./city-victorian/victorian-street.ts";
-import { storyBarrel, storyBench, storyCandyPost, storyHoops, storyKiosk, storyPostPot, storySquirter, storyToadstool } from "./city-storybook/storybook-street.ts";
-import { SB } from "./city-storybook/storybook-buildings-town.ts";
-import { AD_BATON, AD_BATON_MARK, AD_BILLBOARD, AD_GHOST, AD_H, AD_RYDER, AD_VIC_WALL, AD_W, signAtlas, SignAtlas } from "./signs.ts";
+import { AD_BATON, AD_BATON_MARK, AD_BILLBOARD, AD_GHOST, AD_H, AD_RYDER, AD_W, signAtlas, SignAtlas } from "./signs.ts";
 
 interface RoofSpot { r: Rect; top: number }
 // What stands on the pavement, as circles (x, z, radius, chunk-local), recorded while a probe
@@ -192,7 +187,7 @@ export function ghostSign(r: Rect, side: number, y: number, rnd: Rand) {
   const [nx, nz] = SIDE_N[side], w = Math.min(10, wallLen(r, side) - 2);
   if (w < 5) return;
   const [x, z] = onWall(r, side, range(rnd, -0.15, 0.15) * (wallLen(r, side) - w), 0.04);
-  DC.quads.push({ x, y, z, w, h: w * 0.375, rotY: faceYaw(nx, nz), ...signAtlas.adUV(pick(rnd, CS.victorian ? AD_VIC_WALL : AD_GHOST)) });
+  DC.quads.push({ x, y, z, w, h: w * 0.375, rotY: faceYaw(nx, nz), ...signAtlas.adUV(pick(rnd, CT?.wallAds ?? AD_GHOST)) });
   DC.ads = true;
 }
 
@@ -238,11 +233,10 @@ export function streetFurniture(s: Batch, g: Batch, district: District, kerbAcro
   const ac = kerbAcross + inward * 0.7, y0 = CURB_H;   // 0.7 m in from the kerb face
   // Each kind drawn at p along, with what it stands in the walkers' way as (a bus shelter, long and
   // set back, as a row of circles along its roof; a bench, long and shallow, as a row along it).
-  // The Victorian, storybook and sketch cities draw their own piece in each one's place, of about its
-  // footprint (VIC_FURNITURE, STORY_FURNITURE, SK_FURNITURE), and record the same obstacles.
-  const period = CS.victorian ? VIC_FURNITURE : CS.storybook ? STORY_FURNITURE : CS.sketch ? SK_FURNITURE : null;
-  // (The pop-up town has none: only the walkers' obstacles are kept, city-popup/popup-street.ts.)
-  const piece: Record<number, (p: number) => void> = CS.popup ? Object.fromEntries(Object.values(PK).map((k) => [k, (p: number) => rec(p, ac, 0.45, k)])) : period ? vicPieces(s, kerbAcross, inward, axis, y0, rec, period) : {
+  // A themed city may draw its own piece in each one's place, of about its footprint, and record the
+  // same obstacles; or have none, where only the walkers' obstacles are kept (ThemeBuild.furniture).
+  const own = CT?.furniture;
+  const piece: Record<number, (p: number) => void> = own === "bare" ? Object.fromEntries(Object.values(PK).map((k) => [k, (p: number) => rec(p, ac, 0.45, k)])) : own ? ownPieces(s, kerbAcross, inward, axis, y0, rec, own) : {
     [PK.hydrant]: (p) => { cyl(p, y0 + 0.35, ac, 0.13, 0.7, 0xc0392b); cyl(p, y0 + 0.74, ac, 0.16, 0.1, 0xc0392b); box(p, y0 + 0.45, ac, 0.42, 0.1, 0.1, 0xd04a3a); rec(p, ac, 0.45, PK.hydrant); },
     [PK.trash]: (p) => { cyl(p, y0 + 0.45, ac, 0.28, 0.9, 0x2e4a3a); cyl(p, y0 + 0.92, ac, 0.3, 0.06, 0x223a2e); rec(p, ac, 0.45, PK.trash); },
     [PK.bench]: (p) => {
@@ -301,9 +295,9 @@ export function streetFurniture(s: Batch, g: Batch, district: District, kerbAcro
     // A manhole cover in the road (where by its street and side, as the stream's draws differ between
     // a city drawn by its rules and one drawn from its file).
     const mh = a0 + 8 + hash2(FURNITURE.street, inward, Math.round(a0 * 10), DC.plan.seed) * Math.max(0, a1 - a0 - 16);
-    // (The storybook city's is mint.)
+    // (A themed city's may be its own: ThemeBuild.manhole.)
     const [mx, mz] = axis === 0 ? [mh, STREET / 2 + inward * -3] : [STREET / 2 + inward * -3, mh];
-    if (CS.sketch) skManhole(DC.ink, mx, mz); else g.cyl(mx, 0.014, mz, 0.38, 0.01, CS.storybook ? SB.mint : 0x3a3b3e, 10);
+    if (CT?.manhole) CT.manhole(g, mx, mz); else g.cyl(mx, 0.014, mz, 0.38, 0.01, 0x3a3b3e, 10);
   }
   for (const [kind, p] of given ?? []) {
     PAVEMENT.tag = { street: FURNITURE.street, kind, p, inward };
@@ -312,24 +306,12 @@ export function streetFurniture(s: Batch, g: Batch, district: District, kerbAcro
   }
 }
 
-// The Victorian city's pieces for streetFurniture, by kind: each drawn at p along the kerb at
-// kerbAcross, standing in from it towards `inward`, and recorded as the modern piece it replaces is.
-const VIC_FURNITURE: Record<number, VicPiece> = {
-  [PK.hydrant]: vicPump, [PK.trash]: vicDustBin, [PK.bench]: vicBench, [PK.mailbox]: vicPillarBox,
-  [PK.news]: vicNewsStand, [PK.meter]: vicHitchPost, [PK.shelter]: vicCabShelter, [PK.rack]: vicTrough,
-};
-// The sketch city's pieces, likewise (sketch-street.ts).
-const skPiece = (f: (s: Batch, k: InkBatch, x: number, z: number, ix: number, iz: number, y0: number) => void): VicPiece => (s, x, z, ix, iz, y0) => f(s, DC.ink, x, z, ix, iz, y0);
-const SK_FURNITURE: Record<number, VicPiece> = {
-  [PK.hydrant]: skPiece(skHydrant), [PK.trash]: skPiece(skBin), [PK.bench]: skPiece(skStreetBench), [PK.mailbox]: skPiece(skMailbox),
-  [PK.news]: skPiece(skNews), [PK.meter]: skPiece(skMeter), [PK.shelter]: skPiece(skShelter), [PK.rack]: skPiece(skRack),
-};
-// The storybook city's pieces, likewise (storybook-street.ts).
-const STORY_FURNITURE: Record<number, VicPiece> = {
-  [PK.hydrant]: storySquirter, [PK.trash]: storyBarrel, [PK.bench]: storyBench, [PK.mailbox]: storyPostPot,
-  [PK.news]: storyKiosk, [PK.meter]: storyCandyPost, [PK.shelter]: storyToadstool, [PK.rack]: storyHoops,
-};
-function vicPieces(s: Batch, kerbAcross: number, inward: number, axis: 0 | 1, y0: number, rec: (p: number, across: number, r: number, kind?: number) => void, table = VIC_FURNITURE): Record<number, (p: number) => void> {
+// A themed city's piece of street furniture (ThemeBuild.furniture): drawn at (x, z) on the kerb's
+// face, standing in from it towards (ix, iz), on the pavement at y0.
+export type FurniturePiece = (s: Batch, x: number, z: number, ix: number, iz: number, y0: number) => void;
+// A themed city's pieces for streetFurniture, by kind: each drawn at p along the kerb at kerbAcross,
+// standing in from it towards `inward`, and recorded as the modern piece it replaces is.
+function ownPieces(s: Batch, kerbAcross: number, inward: number, axis: 0 | 1, y0: number, rec: (p: number, across: number, r: number, kind?: number) => void, table: Record<number, FurniturePiece>): Record<number, (p: number) => void> {
   const ac = kerbAcross + inward * 0.7;
   const at = (kind: number, p: number) => { if (axis === 0) table[kind](s, p, kerbAcross, 0, inward, y0); else table[kind](s, kerbAcross, p, inward, 0, y0); };
   return {

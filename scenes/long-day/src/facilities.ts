@@ -423,7 +423,7 @@ export function siteLayout(plan: CityPlan, bx: number, bz: number): SiteLayout {
   // (Never on the far side of a one-way street, whose kerb the truck can't drive along: the next
   // side round instead, or, anchored there, at the kerb.)
   const blk = plan.blockOf(bx, bz), G = plan.graph, anchored = !!blk && !blk.square && !!blk.anchor;
-  if (blk && (!blk.square || plan.style.storybook || plan.style.victorian || plan.style.sketch) && (!anchored || !G.drivable(blk.anchor!.face))) return { kind: "kerb" };   // (the storybook city's blocks are all lotted: city.ts buildBlockPart)
+  if (blk && (!blk.square || (plan.style.theme && !plan.style.theme.squareWorks)) && (!anchored || !G.drivable(blk.anchor!.face))) return { kind: "kerb" };   // (a themed city's are at the kerb but for a works on a square block: CityTheme.squareWorks)
   const fac = facilityAt(plan, bx, bz);
   // (In a themed city every facility but its works is at the kerb. The Victorian city has no modern
   // yards, garages, stands or rental lots, nor have the storybook and sketch cities; the pop-up

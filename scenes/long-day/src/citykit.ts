@@ -2,14 +2,9 @@
 // spots, the flat roofs and awnings, and the paving tags of the city being built (city.ts).
 import { pick, range } from "./rng.ts";
 import { Batch, PLACED, toTile } from "./geom.ts";
-import { skPen, skTree } from "./city-sketch/sketch-buildings-town.ts";
 import { place } from "./contents.ts";
-import { KG_TABS, KG_TREE_SLOW, kgTabLamp, kgTabTree } from "./city-popup/popup-street.ts";
 import type { Quad } from "./geom.ts";
-import { VIC_FLAGS, VIC_SETT } from "./city-victorian/victorian-street.ts";
-import { storyTree } from "./city-storybook/storybook-buildings-town.ts";
 import { PAVE_ASPHALT, PAVE_CONCRETE } from "./paving.ts";
-import { SB_COBBLES, SB_SCALES } from "./city-storybook/storybook-street.ts";
 import { BARE, SNOW } from "./climate.ts";
 import { SignAtlas } from "./signs.ts";
 import { DC, pavementObstacle, PK } from "./decor.ts";
@@ -17,7 +12,7 @@ import type { StandLayout } from "./facilities.ts";
 import { bareTree } from "./biomes.ts";
 import { BLOCK, CURB_H, STREET } from "./grid.ts";
 import { angleDiff, inPoly, polyDist } from "./citygraph.ts";
-import { C, CS } from "./palette.ts";
+import { C, CS, CT } from "./palette.ts";
 import type { Rand } from "./rng.ts";
 import { FRONT_NODE, FWD, faceYaw, frontPt, inset, shade } from "./shapes.ts";
 import type { Rect } from "./shapes.ts";
@@ -27,17 +22,17 @@ import { dockUsedBays, facilityAt, hasSign, siteLayout } from "./facilities.ts";
 import { interchangeDrive, interchangeFace } from "./interchange.ts";
 
 // (The ground shader's tags for a street's road and its sidewalks in the city being built.)
-export const roadTag = () => (CS.victorian ? VIC_SETT : CS.storybook ? SB_COBBLES : CS.popup ? -1 : PAVE_ASPHALT);
-export const walkTag = () => (CS.victorian ? VIC_FLAGS : CS.storybook ? SB_SCALES : CS.popup ? -1 : PAVE_CONCRETE);
+export const roadTag = () => CT?.paving?.road ?? PAVE_ASPHALT;
+export const walkTag = () => CT?.paving?.walk ?? PAVE_CONCRETE;
 export const inTile = (x: number, z: number) => x >= 0 && x < BLOCK && z >= 0 && z < BLOCK;
 // The rotation of the frame being drawn in, from the tile's.
 export function frameRot() { let r = 0; for (const f of PLACED.frames) r += f.rot; return r; }
-// (A storybook plaza's or path's ground is fish-scale tiles, in rows along the frame's x:
-// storybook-street.ts applyCandyPaving. Its caller sets the aux back after.)
-export function sbPave(g: Batch) { if (CS.storybook) { const r = frameRot(); g.aux.set(Math.cos(r), -Math.sin(r), SB_SCALES); } }
+// (A plaza's or path's ground in a theme that tiles them (ThemeBuild.paving.plaza), in rows along
+// the frame's x. Its caller sets the aux back after.)
+export function sbPave(g: Batch) { const t = CT?.paving?.plaza; if (t !== undefined) { const r = frameRot(); g.aux.set(Math.cos(r), -Math.sin(r), t); } }
 // (A modern city's lots and lanes off the street are paved as its streets are: paving.ts
 // applyModernPaving, `tag` its asphalt or its concrete. Its caller sets the aux back after.)
-export function modernPave(g: Batch, tag: number) { if (!CS.storybook && !CS.victorian) { const r = frameRot(); g.aux.set(Math.cos(r), -Math.sin(r), tag); } }
+export function modernPave(g: Batch, tag: number) { if (!CT?.paving?.own) { const r = frameRot(); g.aux.set(Math.cos(r), -Math.sin(r), tag); } }
 // A builder's own door for a block side (frontage a, n: the wall's face, and a height when it
 // can't take the usual one), for kerbDoors.
 // (`map`: while a site is drawn in the grid's frame on an anchored block, its side 0 is that
@@ -116,13 +111,7 @@ export function cityTree(s: Batch, x: number, y: number, z: number, h: number, r
   drawTree(s, x, y, z, h, r, kind, color, rnd);
 }
 export function drawTree(s: Batch, x: number, y: number, z: number, h: number, r: number, kind: string, color: number, rnd: Rand) {
-  if (CS.popup) {   // (a lollipop on a tab: city-popup/popup-street.ts)
-    pavementObstacle(x, z, 0.45, PK.tree);
-    const [tx, tz] = popupTilePt(x, z), [c, slot] = KG_TABS.tab!(tx, tz, KG_TREE_SLOW);
-    kgTabTree(c, slot, tx, y, tz, h, rnd); return;
-  }
-  if (CS.storybook) { if (kind !== "spiral") pavementObstacle(x, z, 0.45, PK.tree); else pavementObstacle(x, z, 0.8, PK.tree); storyTree(s, kind, x, y, z, h, r, color, !!CS.snowTufts); return; }
-  if (CS.sketch) { pavementObstacle(x, z, 0.45, PK.tree); skTree(skPen(s, DC.ink, frameRot(), CURB_H), x, y, z, h, r); return; }   // (a scribbled crown: sketch-buildings-town.ts)
+  if (CT?.tree) { CT.tree(s, x, y, z, h, r, kind, color, rnd); return; }
   if (kind !== "conifer") pavementObstacle(x, z, 0.45, PK.tree);   // the trunk (and a street tree's pit), for the driver's walks (a conifer's own, its boughs low)
   if (kind === "palm") palm(s, x, y, z, h * 1.25, rnd);
   else if (kind === "conifer") conifer(s, x, y, z, h, BARE.includes(color) ? 0x2c4a34 : shade(color, 0.8), BARE.includes(color), true);
@@ -207,19 +196,6 @@ export function awning(s: Batch, b: Rect, side: number, color: number) {
 export const END_ON_HALF = 1.22;   // half the end-on container's width (crew.ts stackPlan keeps the stack clear of it)
 export const standBox = (L: StandLayout) => L.stand !== "container" ? { a0: 23.2, a1: 28.3, n0: 0.9, n1: L.forklift ? 6.6 : 4.1 }
   : L.forklift ? { a0: L.a - END_ON_HALF, a1: L.a + END_ON_HALF, n0: 0.03, n1: 6.09 } : { a0: 23.0, a1: 29.06, n0: 0.03, n1: 2.47 };
-// The pop-up town's street light at (x, z) in the frame being drawn, standing at y: a lolly stick on a
-// tab (city-popup/popup-street.ts kgTabLamp), its light where its paper circle is.
-export function popupLamp(x: number, z: number, y: number) {
-  const [tx, tz] = popupTilePt(x, z), [c, slot] = KG_TABS.tab!(tx, tz);
-  kgTabLamp(c, slot, tx, tz, y); DC.lampSites.push(x, y + 4.9, z);
-}
-// A point of the frame being drawn in its tile, to the centimetre: a card's paper tone is keyed by
-// where it stands (popup-craft.ts pcfSheet), so a thing drawn by the rules and from its file comes
-// out the same.
-export function popupTilePt(x: number, z: number): [number, number] {
-  const [tx, tz] = toTile(x, z);
-  return [Math.round(tx * 100) / 100, Math.round(tz * 100) / 100];
-}
 // ---- frontages ------------------------------------------------------------------------------
 
 // What a sidewalk must leave room for: a dock's driveway (no kerb, trees or lights) and a blade
