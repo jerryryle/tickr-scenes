@@ -29,6 +29,7 @@ const VIC_FURNITURE: Record<number, FurniturePiece> = {
 
 export const VICTORIAN_BUILD: ThemeBuild = {
   street: VIC_STREET,
+  groundPaving: "setts",
   // (Freshly painted signs high on blank walls.)
   wallAds: AD_VIC_WALL,
   furniture: VIC_FURNITURE,

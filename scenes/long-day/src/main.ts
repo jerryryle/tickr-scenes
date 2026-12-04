@@ -17,7 +17,8 @@ import type { ChunkBuild } from "./chunks.ts";
 import { OCCLUSION } from "./occlusion.ts";
 import { applyCutaway, applyDriverSpot, updateCutaway, updateDriverSpot } from "./cutaway.ts";
 import { Engine } from "./engine.ts";
-import { applySketchTone, skFillMaterial, skGroundMaterial } from "./sketch.ts";
+import { applySketchTone } from "./sketch.ts";
+import { THEME_BUILDS } from "./themebuild.ts";
 import { applyLampGlow, applyLampLight, Atmosphere, HEAD_LIGHTS, HEAD_Y, INTERIOR_LIGHT, updateHeadDirs, updateLampLights } from "./atmosphere.ts";
 import { LAMPS_ON } from "./nightlight.ts";
 import { applyPaintTint } from "./cars.ts";
@@ -119,7 +120,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
 
 
   let fleetRoad: CountryRoad | null = null;   // (the road whose truck stops' templates are queued: prepareNextCity)
-  let cityGround: Record<"modern" | "victorian" | "storybook", THREE.Material>;   // (the city's blocks' ground, by style: setup)
+  let cityGround: Record<"modern" | "setts" | "candy", THREE.Material>;   // (the city's blocks' ground, by the paving it adds: setup)
   // The next city, ahead of the hand-over, a few pieces of it a frame, so no one frame does it all:
   // its street graph (Journey.prepareNext), then its sea and the life on it. (buildCity takes them
   // in; all pure functions of the seed, so when they are built changes nothing else.)
@@ -149,10 +150,10 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     if (backdrop.built !== `${journey.plan.style.id}/${journey.st.citySeed}`) backdrop.build(journey.plan.style, journey.st.citySeed);
     // Each chunk's tall parts go into the occlusion map the camera consults (occlusion.ts).
     fleet.aheadCity(toon, carriage, popup);
-    const style = journey.plan.style, ground = style.theme?.id === "victorian" ? cityGround.victorian : style.theme?.id === "storybook" ? cityGround.storybook : cityGround.modern;
-    // (The sketch city's chunks are flat paper with ink drawn on: sketch.ts. Its lamps keep their
-    // own material, which lights a signal's lamps by its phase.)
-    const chunkMats = style.theme?.id === "sketch" ? { ground: skGroundMaterial(), solid: skFillMaterial(), lamp: mats.lamp } : { ...mats, ground };
+    // (A themed city's ground draws its own paving, and the sketch city has materials of its own:
+    // themebuild.ts ThemeBuild.groundPaving, chunkMaterials.)
+    const theme = journey.plan.style.theme, TB = theme ? THEME_BUILDS[theme.id] : null;
+    const chunkMats = TB?.chunkMaterials?.(mats.lamp) ?? { ...mats, ground: cityGround[TB?.groundPaving ?? "modern"] };
     const build = makeCityChunkBuilder(chunkMats, journey.plan, (st) => fleet.build(toon || carriage ? st.map((x) => ({ ...x, toon, carriage })) : st, popup));
     const withOcclusion = function* (cx: number, cz: number): ChunkBuild {
       const g = yield* build(cx, cz);
@@ -793,7 +794,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
         applyLampLight(m); applySetts(m, engine.sky, setts); if (candy) applyCandyPaving(m); applyModernPaving(m);
         return m;
       };
-      cityGround = { modern: groundOf(false, false), victorian: groundOf(true, false), storybook: groundOf(false, true) };
+      cityGround = { modern: groundOf(false, false), setts: groundOf(true, false), candy: groundOf(false, true) };
       mats = { ground: engine.mats.ground, solid: facadeMat, lamp: makeLampMaterial() };
       buildCity();
       countryWorld = new CountryWorld(engine.scene, mats, (st) => fleet.build(st));

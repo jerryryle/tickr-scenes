@@ -363,15 +363,15 @@ export class RoadGeo implements RoadView {
   readonly pieces: RoadMapPiece[];
   readonly bioA: BiomeId; readonly bioB: BiomeId;
   climA!: Climate; climB!: Climate;
-  skA = false; skB = false;   // which ends are the sketch city's (themeAt): set by the drive
-  ppA = false; ppB = false;   // which ends are the pop-up town's (themeAt): set by the drive
+  endA: ThemeId | null = null; endB: ThemeId | null = null;   // the themes of the cities at its ends (themeAt): set by the drive
   readonly landFrom: number; readonly landTo: number;
   readonly ferry: FerryPlan | null = null;    // the ferry's terminals and water, in map coordinates
   readonly shapes: RoadPiece[];               // tunnels and overpasses (the land they shape)
   readonly rivers: number[];                  // the middles of the rivers the covered bridges cross (the channels they cut)
   private X: Float64Array; private Z: Float64Array; private H: Float64Array;
   private Y: Float64Array; private SM: Float64Array; private PM: Float64Array;
-  private blend: Float32Array; private story: Float32Array | null; private period: Float32Array | null; private coast: Float32Array | null;
+  private blend: Float32Array; private coast: Float32Array | null;
+  private drawn: Partial<Record<ThemeId, Float32Array | null>>;   // the themes whose reach the map draws (themeAt)
   readonly coastSide: 1 | -1;
   // The world placement: local (x, z) turned by th, then moved by (tx, tz).
   private tc = 1; private ts = 0; private th = 0; private tx = 0; private tz = 0;
@@ -396,8 +396,7 @@ export class RoadGeo implements RoadView {
     for (let i = 0; i < n; i++) sum[i + 1] = sum[i] + map.height[i] / 100;
     for (let i = 0; i < n; i++) { const k = Math.min(Math.round(VERTICAL_CURVE / ROAD_DS), i, n - 1 - i); this.Y[i] = (sum[i + k + 1] - sum[i - k]) / (2 * k + 1); }
     this.blend = Float32Array.from(map.blend);
-    this.story = map.story ? Float32Array.from(map.story) : null;
-    this.period = map.period ? Float32Array.from(map.period) : null;
+    this.drawn = { storybook: map.story ? Float32Array.from(map.story) : null, victorian: map.period ? Float32Array.from(map.period) : null };
     this.coast = map.coast ? Float32Array.from(map.coast) : null;
     this.coastSide = map.coastSide ?? -1;
     this.shapes = this.pieces.filter((p) => p.kind === "tunnel" || p.kind === "overpass").map((p) => this.inMap(p));
@@ -485,16 +484,15 @@ export class RoadGeo implements RoadView {
   coastAt(s: number) { return this.land(this.coast, s); }
   blendAt(s: number) { return this.land(this.blend, s); }
   // How far a theme (styles.ts ThemeId) has remade the land at s, 0..1. The storybook's and the
-  // Victorian city's reach is drawn into the road's map (map.story, map.period). The sketch city
-  // and the pop-up town each turn the land at an end that is theirs: none until SKETCH_FROM short
+  // Victorian city's reach is drawn into the road's map (map.story, map.period: `drawn`). Any other
+  // theme turns the land at an end whose city is its own (endA, endB): none until SKETCH_FROM short
   // of where its arrival straight begins, all of it from SKETCH_TO short of it. (A map's set pieces
   // may lie in that outer reach: they stay as they are, among land on its way to paper.)
   themeAt(id: ThemeId, s: number) {
-    if (id === "storybook") return this.land(this.story, s);
-    if (id === "victorian") return this.land(this.period, s);
-    const a = id === "sketch" ? this.skA : this.ppA, b = id === "sketch" ? this.skB : this.ppB;
+    const drawn = this.drawn[id];
+    if (drawn !== undefined) return this.land(drawn, s);
     const k = (d: number) => smooth(THREE.MathUtils.clamp((SKETCH_FROM - d) / (SKETCH_FROM - SKETCH_TO), 0, 1));
-    return Math.max(a ? k(s - ARRIVE_LEN) : 0, b ? k(this.length - ARRIVE_LEN - s) : 0);
+    return Math.max(this.endA === id ? k(s - ARRIVE_LEN) : 0, this.endB === id ? k(this.length - ARRIVE_LEN - s) : 0);
   }
   isA(s: number, n = 0) { return hash2(Math.floor(s / 12), Math.floor(n / 12), this.key, 0xb10) >= this.blendAt(s); }
   biomeAt(s: number, n = 0): BiomeId { return this.isA(s, n) ? this.bioA : this.bioB; }
@@ -706,8 +704,7 @@ export class CountryRoad {
     this.v = inp.back ? new MirrorView(geo, geo.length / 2) : geo;
     this.fromBiome = inp.back ? geo.bioB : geo.bioA; this.toBiome = inp.back ? geo.bioA : geo.bioB;
     geo.climA = inp.back ? inp.toClimate : inp.fromClimate; geo.climB = inp.back ? inp.fromClimate : inp.toClimate;
-    geo.skA = (inp.back ? inp.toStyle : inp.fromStyle).theme?.id === "sketch"; geo.skB = (inp.back ? inp.fromStyle : inp.toStyle).theme?.id === "sketch";
-    geo.ppA = (inp.back ? inp.toStyle : inp.fromStyle).theme?.id === "popup"; geo.ppB = (inp.back ? inp.fromStyle : inp.toStyle).theme?.id === "popup";
+    geo.endA = (inp.back ? inp.toStyle : inp.fromStyle).theme?.id ?? null; geo.endB = (inp.back ? inp.fromStyle : inp.toStyle).theme?.id ?? null;
     // Placed in the world: its start at `frame`, or its gate end at `endFrame`.
     const L = geo.length;
     if (inp.frame) geo.place(inp.back ? L : 0, inp.frame.x, inp.frame.z, inp.frame.h + (inp.back ? Math.PI : 0));

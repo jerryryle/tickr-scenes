@@ -31,6 +31,7 @@ import { Crowd } from "../src/crowd.ts";
 import { Ambient } from "../src/ambient.ts";
 import { SPECS, TRAILER, truckExtents } from "../src/truck.ts";
 import type { VisitSpec } from "../src/visits.ts";
+import { hitched } from "../src/styles.ts";
 {
   const proc = (globalThis as any).process, minutes = Number(proc.argv[2] ?? 10), OVERLAP_MAX = 0.4, PED_R = 0.3, HELD_MAX = 60, errs: string[] = [];
   for (const model of Object.keys(SPECS) as (keyof typeof SPECS)[]) {
@@ -68,7 +69,7 @@ import type { VisitSpec } from "../src/visits.ts";
       if (held > HELD_MAX && held <= HELD_MAX + SIM_DT && errs.length < 10) errs.push(`seed ${seed} at ${(j.st.simTime / 60).toFixed(2)} min: the truck (${j.st.mode}) has stood in the street ${HELD_MAX} s`);
       if (j.st.mode === "country" || j.st.mode === "inbound" || (j.path && j.path.ramps.length && j.path.yAt(j.st.s) > 1)) continue;
       // (A carriage's front is its horses' noses.)
-      const E = truckExtents(j.st.truck, j.plan.style.theme?.id === "victorian"), h = j.pose.h, fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);
+      const E = truckExtents(j.st.truck, hitched(j.plan.style)), h = j.pose.h, fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);
       const tb = [[E.rear, -1.25], [E.front, -1.25], [E.front, 1.25], [E.rear, 1.25]].map(([a, b]) => [j.pose.x + fx * a + rx * b, j.pose.z + fz * a + rz * b]);
       // (A tractor and its trailer, two boxes: the trailer from the kingpin at its own angle, as it
       // swings behind on a turn or reversing into a bay.)

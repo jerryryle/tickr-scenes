@@ -19,6 +19,8 @@ import type { FacilityId } from "./facilities.ts";
 import type { Rect } from "./shapes.ts";
 import type { KerbDoor } from "./doors.ts";
 import type { FurniturePiece } from "./decor.ts";
+import * as THREE from "three@0.187.0";
+import type { CityMaterials } from "./city.ts";
 import { STORYBOOK_BUILD } from "./city-storybook/storybook-build.ts";
 import { VICTORIAN_BUILD } from "./city-victorian/victorian-build.ts";
 import { SKETCH_BUILD } from "./city-sketch/sketch-build.ts";
@@ -30,6 +32,11 @@ export interface ThemeBuild {
   // The ground shader's tags for its roads and pavements (citykit.ts roadTag, walkTag; -1 for none),
   // and whether it paves its lots and lanes its own way in place of the modern city's (modernPave).
   paving?: { road: number; walk: number; own: boolean; plaza?: number };
+  // The extra paving its blocks' ground material draws, beside the modern pavings (main.ts
+  // cityGround): the setts and flags, or the candy stripes.
+  groundPaving?: "setts" | "candy";
+  // Its chunks' materials in place of the shared ones, given the shared lamp material it keeps.
+  chunkMaterials?(lamp: THREE.Material): CityMaterials;
   // A tree of kind `kind` at (x, y, z), h tall with crown r (citykit.ts drawTree).
   tree?(s: Batch, x: number, y: number, z: number, h: number, r: number, kind: string, color: number, rnd: Rand): void;
   // A streetlight at (px, pz), its lamp out over (hx, hz) (city.ts DRAW.lamp).

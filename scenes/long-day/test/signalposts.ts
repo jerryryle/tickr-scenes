@@ -24,6 +24,7 @@ import { SIM_DT } from "../src/sim.ts";
 import { SPECS, TRAILER, truckExtents } from "../src/truck.ts";
 import type { CityGraph } from "../src/citygraph.ts";
 import { inPoly, polyDist } from "../src/citygraph.ts";
+import { hitched } from "../src/styles.ts";
 
 {
   const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2), errs: string[] = [];
@@ -148,7 +149,7 @@ import { inPoly, polyDist } from "../src/citygraph.ts";
         }
       }
       steps++;
-      const m = j.st.truck, E = truckExtents(m, j.plan.style.theme?.id === "victorian"), h = j.pose.h, fx = Math.cos(h), fz = -Math.sin(h);
+      const m = j.st.truck, E = truckExtents(m, hitched(j.plan.style)), h = j.pose.h, fx = Math.cos(h), fz = -Math.sin(h);
       // (Boxes: centre, forward, half length, half width.)
       const boxes: [number, number, number, number, number, number][] = [];
       const fw = SPECS[m].fifthWheel;
