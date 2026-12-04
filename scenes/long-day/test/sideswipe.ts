@@ -30,10 +30,9 @@ import { Blimp } from "../src/blimp.ts";
 import { SPECS, TRAILER, truckExtents } from "../src/truckspec.ts";
 import { hitched } from "../src/styles.ts";
 import { kerbDoors, pavementObstacles } from "../src/city.ts";
-import { setStreetProbes } from "../src/cityprobes.ts";
 
 // (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
-setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
+const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
 {
   const proc = (globalThis as any).process, OVERLAP_MAX = 0.4, errs: string[] = [];
   // (How deep vehicle c's box comes into the truck's (its cab's, and a tractor's trailer's).)
@@ -59,7 +58,7 @@ setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
     const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic();
     const period = new Journey(readConfig({ seed } as any), 0, "autumn").period;
     const j = new Journey(readConfig({ seed } as any), city * period, "autumn");
-    j.attachLife(new StreetLife(traffic, new Crowd(), new Blimp()));
+    j.attachLife(new StreetLife(traffic, new Crowd(streetProbes), new Blimp()));
     let deep = 0, deepAt = 0;
     while (j.st.simTime < (city + 1) * period - 1) {
       j.step();

@@ -33,10 +33,9 @@ import { SPECS, TRAILER, truckExtents } from "../src/truckspec.ts";
 import type { VisitSpec } from "../src/visits.ts";
 import { hitched } from "../src/styles.ts";
 import { kerbDoors, pavementObstacles } from "../src/city.ts";
-import { setStreetProbes } from "../src/cityprobes.ts";
 
 // (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
-setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
+const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
 {
   const proc = (globalThis as any).process, minutes = Number(proc.argv[2] ?? 10), OVERLAP_MAX = 0.4, PED_R = 0.3, HELD_MAX = 60, errs: string[] = [];
   for (const model of Object.keys(SPECS) as (keyof typeof SPECS)[]) {
@@ -63,7 +62,7 @@ setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
   for (const [seed, visits] of runs) {
     const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic();
     const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", visits);
-    const crowd = new Crowd();
+    const crowd = new Crowd(streetProbes);
     j.attachLife(new StreetLife(traffic, crowd, new Blimp()));
     let worst = 0, checks = 0, hits = 0, held = 0, heldMost = 0;
     while (j.st.simTime < minutes * 60) {

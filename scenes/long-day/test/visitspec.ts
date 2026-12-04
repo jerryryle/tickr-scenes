@@ -19,10 +19,9 @@ import { Traffic } from "../src/traffic.ts";
 import { Crowd } from "../src/crowd.ts";
 import { Blimp } from "../src/blimp.ts";
 import type { VisitSpec } from "../src/visits.ts";
-import { setStreetProbes } from "../src/cityprobes.ts";
 
 const proc = (globalThis as any).process;
-const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles }; setStreetProbes(probes);
+const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
 const CASES = proc.argv.length > 2 ? proc.argv.slice(2) : ["12:1", "7:3", "1:2", "24:4"];
 const CREW_EVERY = 10;   // (steps between comparing the crew's places)
 const kit = new TruckKit();
@@ -34,7 +33,7 @@ class Run {
   constructor(seed: number, t: number, visits?: Record<number, VisitSpec>) {
     this.j = new Journey(readConfig({ seed } as SceneEnv), t, "autumn", { visits, probes });
     const mat = new THREE.MeshBasicMaterial();
-    this.j.attachLife(new StreetLife(new Traffic(), new Crowd(), new Blimp()));
+    this.j.attachLife(new StreetLife(new Traffic(), new Crowd(probes), new Blimp()));
     this.crew = new Crew(this.scene, new THREE.MeshLambertMaterial());
   }
   private spares = new Map<TruckModel, Truck>();

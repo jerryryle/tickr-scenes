@@ -15,10 +15,9 @@ import { Blimp } from "../src/blimp.ts";
 import type { KerbParked } from "../src/vignettes.ts";
 import { outOfSight } from "../src/citygraph.ts";
 import { kerbDoors, pavementObstacles } from "../src/city.ts";
-import { setStreetProbes } from "../src/cityprobes.ts";
 
 // (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
-setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
+const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
 // (Where the officer is with `back` metres of their way still to go: their way is the polyline of
 // four points at v.c[5..12], as vignettes.ts alongPts reads it.)
 function onWay(c: number[], back: number): [number, number] {
@@ -31,7 +30,7 @@ function onWay(c: number[], back: number): [number, number] {
 }
 {
   const proc = (globalThis as any).process, seed = Number(proc.argv[2] ?? 777), errs: string[] = [];
-  const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), crowd = new Crowd();
+  const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), crowd = new Crowd(streetProbes);
   const j = new Journey(readConfig({ seed } as any), 0, "autumn");
   j.attachLife(new StreetLife(new Traffic(), crowd, new Blimp()));
   let tk: any = null;
@@ -40,7 +39,7 @@ function onWay(c: number[], back: number): [number, number] {
   const parked: KerbParked = { x: j.pose.x, z: j.pose.z, h: j.pose.h, cabX: tk.st[2], cabZ: tk.st[3] };
   const eye = { x: j.pose.x, z: j.pose.z, h: j.pose.h };
   for (const run of ["staying", "leaving", "leaving, in view"] as const) {
-    const V = new Crowd().vig as any, t0 = j.st.simTime, leaves = run !== "staying";
+    const V = new Crowd(streetProbes).vig as any, t0 = j.st.simTime, leaves = run !== "staying";
     // (Pulled away: 20 m on along the street; or, for the officer in view, as if it stood down the
     // side street they come from, 15 m beyond where they set off, looking up it at them.)
     let away = { x: eye.x + Math.cos(eye.h) * 20, z: eye.z - Math.sin(eye.h) * 20, h: eye.h };

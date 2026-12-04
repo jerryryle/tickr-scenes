@@ -15,16 +15,15 @@ import { Crowd } from "../src/crowd.ts";
 import { Blimp } from "../src/blimp.ts";
 import { outOfSight } from "../src/citygraph.ts";
 import { kerbDoors, pavementObstacles } from "../src/city.ts";
-import { setStreetProbes } from "../src/cityprobes.ts";
 
 // (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
-setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
+const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
 {
   const proc = (globalThis as any).process, seed = Number(proc.argv[2] ?? 12345), errs: string[] = [];
   const period = new Journey(readConfig({ seed } as any), 0, "autumn").period;
   let checked = 0;
   for (const city of [0, 1, 2]) {
-    const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic(), crowd = new Crowd();
+    const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic(), crowd = new Crowd(streetProbes);
     const j = new Journey(readConfig({ seed } as any), city * period, "autumn");
     j.attachLife(new StreetLife(traffic, crowd, new Blimp()));
     const seen = new WeakSet<object>();

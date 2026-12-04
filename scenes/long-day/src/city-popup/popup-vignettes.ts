@@ -338,7 +338,7 @@ export const PVG_KINDS: Record<PvgK, Kind> = {
     w: (d, c) => (pvgTown(c) && city(d, "commercial", "downtown", "residential") && c.w.rain > 0.3 ? 2.4 : 0), trigger: 0,
     place(v, c, r, V) {
       if (!sideOk(c, v.bx, v.bz, v.side)) return false;
-      const door = cityDoors(c.plan, v.bx, v.bz)[v.side], sp = spanOf(v.bx, v.bz, v.side);
+      const door = cityDoors(c.probes, c.plan, v.bx, v.bz)[v.side], sp = spanOf(v.bx, v.bz, v.side);
       if (!door || door.y !== undefined || door.a < sp.a0 + 6 || door.a > sp.a1 - 6 || V.clashes(v.bx, v.bz, v.side, door.a - 4, door.a + 4, -2.5, 0)) return false;
       v.a = door.a; v.n = doorN(v, door.n);
       for (let i = 0; i < 3; i++) cast(r, v.c);

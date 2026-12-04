@@ -18,7 +18,6 @@ import { Blimp } from "../src/blimp.ts";
 import { CLOCK } from "../src/vignettes.ts";
 import { clockHour, glowAt } from "../src/atmosphere.ts";
 import { seasonAt } from "../src/climate.ts";
-import { setStreetProbes } from "../src/cityprobes.ts";
 
 const replayProc = (globalThis as any).process, replayFs = replayProc.getBuiltinModule("node:fs");
 const replayFail = (msg: string): never => { console.error(`replay: ${msg}`); replayProc.exit(2); throw new Error(msg); };
@@ -47,7 +46,7 @@ if (!(replayScene >= 0)) replayFail(`${replayAt} is before the run began (${repl
 
 // The run, headless, set up as main.ts sets up the scene's: the probes, the clock the street life
 // keeps, then the street life.
-const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles }; setStreetProbes(probes);
+const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
 const replayCfg = readConfig(replayEnv as SceneEnv);
 const replayJ = new Journey(replayCfg, replayStart, seasonAt(new Date(replayWall0)), { probes });
 CLOCK.hourAt = (t) => clockHour(replayCfg.timeOfDay, replayWall0, t - replayJ.st.clockBase + replayJ.cityStart(replayJ.st.city) - replayStart);
@@ -55,7 +54,7 @@ CLOCK.glowAt = (h, w) => glowAt(replayWall0, h, w);
 const replayEvents: [number, string][] = [];
 replayJ.onEvent = (line) => replayEvents.push([replayJ.st.simTime, line]);
 const replayScn = new THREE.Scene(), replayMat = new THREE.MeshBasicMaterial();
-replayJ.attachLife(new StreetLife(new Traffic(), new Crowd(), new Blimp()));
+replayJ.attachLife(new StreetLife(new Traffic(), new Crowd(probes), new Blimp()));
 replayJ.advanceTo(replayT);
 
 // The visit the moment falls in, as its spec, and the next one's as the run draws it: the render
