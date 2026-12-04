@@ -38,7 +38,7 @@ export default function createScene({ sys }: SceneInputs): Scene {
       // The crew beside the truck, and passers-by walking along the pavement past them.
       crew = [new Character(mat, DRIVER_LOOK, false, null, null, SK_DRIVER), new Character(mat, WORKER_LOOK, false, null, null, SK_MATE)];
       crew.forEach((c, i) => { c.sketch = true; c.root.position.set(-33 + i * 1.6, 0, -2.2); c.root.rotation.y = -Math.PI / 2 + 0.4; scene.add(c.root); });
-      F = new Figures(scene, mat, 400); FIG_STYLE.sketch = true;
+      F = new Figures(scene, mat, 400); FIG_STYLE.theme = "sketch";
       sketch = new Sketch(sys.width, sys.height); sketch.weight = 1; SK.tone.value = 1;
       void skFillMaterial;
     },

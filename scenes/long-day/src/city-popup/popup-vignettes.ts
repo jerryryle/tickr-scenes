@@ -46,7 +46,7 @@ const PVG_BROLLY_GAP = 3.2;
 const PVG_PARTY_T = 16;
 const PVG_PT: GPt = { x: 0, z: 0, h: 0 };
 
-const pvgTown = (c: Ctx) => !!c.plan.style.popup;
+const pvgTown = (c: Ctx) => c.plan.style.theme?.id === "popup";
 // A flat bar of card from a to b, `w` across and `h` thick, its broad faces up when h is the thinner.
 function pvgBar(F: Figures, ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number, h: number, col: number) {
   const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dz);

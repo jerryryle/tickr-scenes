@@ -207,19 +207,19 @@ export interface DrawCtx { time: number; hour: number; night: boolean; st: numbe
 const night = (h: number) => h >= 20 || h < 5;
 // The Victorian city (styles.ts `victorian`): its own vignettes come there, and those that read
 // modern (MODERN) do not.
-const vic = (c: Ctx) => !!c.plan.style.victorian;
+const vic = (c: Ctx) => c.plan.style.theme?.id === "victorian";
 const MODERN = new Set<VK>(["peeSign", "dogPack", "wetPaint", "iceCream", "washers", "foodTruck", "courier", "couch", "hatch", "guard", "coffee", "falafel", "bouncer", "hydrant", "chess", "taichi", "frisbee", "ticket"]);
 // The storybook city keeps out the vignettes that need a modern street's trades or kit (STORY_OUT),
 // and has its own: the knitter, the fluff-bird, the long-legged pet and the stack of hats.
-const story = (c: Ctx) => !!c.plan.style.storybook;
+const story = (c: Ctx) => c.plan.style.theme?.id === "storybook";
 const STORY_OUT = new Set<VK>(["ticket", "washers", "coffee", "falafel", "bouncer", "hatch", "courier", "peeSign"]);
 // The sketch city (styles.ts `sketch`) keeps only the couple under a streetlight and the snowman,
 // and has its own: the painter, the chalker and the paperboy (SKETCH_IN).
-const sketch = (c: Ctx) => !!c.plan.style.sketch;
+const sketch = (c: Ctx) => c.plan.style.theme?.id === "sketch";
 const SKETCH_IN = new Set<VK>(["painter", "chalker", "paperboy", "couple", "snowman"]);
 // The pop-up town (styles.ts `popup`) keeps the couple and the snowman as well, and has its own
 // (city-popup/popup-vignettes.ts PVG_KINDS).
-const popTown = (c: Ctx) => !!c.plan.style.popup;
+const popTown = (c: Ctx) => c.plan.style.theme?.id === "popup";
 const POP_IN = new Set<VK>([...Object.keys(PVG_KINDS) as VK[], "couple", "snowman"]);
 const weightOf = (k: VK, d: District, c: Ctx) => ((vic(c) && MODERN.has(k)) || (story(c) && STORY_OUT.has(k)) || (sketch(c) && !SKETCH_IN.has(k)) || (popTown(c) && !POP_IN.has(k)) ? 0 : K[k].w(d, c));
 
@@ -673,7 +673,7 @@ const K: Record<VK, Kind> = {
   // the bench and wanders away along the pavement, growing as they knit; their ball of yarn sits at
   // their feet, now and then rolling off a little and back.
   knitter: {
-    w: (d, c) => (c.plan.style.storybook && city(d, "park", "commercial", "downtown", "residential") && !wet(c) && day(c, 7, 20) ? 2.2 : 0), trigger: 0,
+    w: (d, c) => (c.plan.style.theme?.id === "storybook" && city(d, "park", "commercial", "downtown", "residential") && !wet(c) && day(c, 7, 20) ? 2.2 : 0), trigger: 0,
     place(v, c, r, V) {
       const b = furniture(c, v.bx, v.bz, v.side, PK.bench, V);
       if (!b.length) return false;
@@ -1049,7 +1049,7 @@ const K: Record<VK, Kind> = {
   // A food truck parked just inside a park, its hatch open; a queue on the pavement, longer
   // at lunch, shuffling up as each customer gets their food and goes.
   foodTruck: {
-    w: (d, c) => (d === "park" && !c.snow && !c.plan.style.storybook && !c.plan.style.victorian && day(c, 10, 20) && c.w.storm < 0.5 ? 2.2 : 0), trigger: 0,   // (it is not in the storybook city nor the Victorian, which have their own vehicles only)
+    w: (d, c) => (d === "park" && !c.snow && c.plan.style.theme?.id !== "storybook" && c.plan.style.theme?.id !== "victorian" && day(c, 10, 20) && c.w.storm < 0.5 ? 2.2 : 0), trigger: 0,   // (it is not in the storybook city nor the Victorian, which have their own vehicles only)
     place(v, c, r, V) {
       const sp = spanOf(v.bx, v.bz, v.side), a = freeSpot(V, c, v.bx, v.bz, v.side, 7, -1.2, 3.4, r, sp.a0 + 3, sp.mid - 4) ?? freeSpot(V, c, v.bx, v.bz, v.side, 7, -1.2, 3.4, r, sp.mid + 4, sp.a1 - 3);
       if (a === null) return false;
@@ -1105,7 +1105,7 @@ const K: Record<VK, Kind> = {
   // A bike courier with a big insulated bag, splitting the lanes, braking for whatever's in the
   // way, and through on the amber (and the first blink of red).
   courier: {
-    w: (d, c) => (d !== "industrial" && !c.plan.style.victorian && c.hour >= 7 && c.hour < 23 && !c.snow ? 1.3 : 0), trigger: 0,   // (not in the Victorian city: the courier's bike is modern)
+    w: (d, c) => (d !== "industrial" && c.plan.style.theme?.id !== "victorian" && c.hour >= 7 && c.hour < 23 && !c.snow ? 1.3 : 0), trigger: 0,   // (not in the Victorian city: the courier's bike is modern)
     place(v, c, r) {
       // A street heading past the truck: from the node nearest it, two or three streets back along
       // one of its arms (straight on through the nodes between), pointed its way. (Any nearer, it

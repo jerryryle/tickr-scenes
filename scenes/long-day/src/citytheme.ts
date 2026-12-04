@@ -30,6 +30,9 @@ export interface CityTheme {
   // How its own trucks look, parked and in traffic (truck.ts): cartoons, carriages, cards, or as
   // anywhere else.
   parked: "toon" | "carriage" | "card" | null;
+  // Whether its trees keep their colours through the seasons, capped with snow under snow
+  // (climate.ts).
+  evergreen?: boolean;
   // Its facilities' signs as signwriters' boards, a dark ground of one of these and gilt letters,
   // hung over their doors too (signs.ts facilitySign).
   boards?: string[];

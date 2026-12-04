@@ -6,7 +6,6 @@
 import * as THREE from "three@0.187.0";
 import { ease } from "./truck.ts";
 import { doorWindow, kerbDoorLeaves, kerbDoorPanel } from "./doors.ts";
-import { DOOR_H } from "./citykit.ts";
 import { shade } from "./shapes.ts";
 import { applySketchTone } from "./sketch.ts";
 import { STORY_PORTHOLE } from "./city-storybook/storybook-buildings-town.ts";
@@ -137,10 +136,10 @@ export class FrontDoorFx {
     const show = !!d && open > 0.01;
     this.shown = show;
     this.hole.visible = show;
-    const style = j.plan?.style, sketch = !!style?.sketch;   // (The style is the stop's city's, which the stage's plan also gives: stage.ts.)
+    const style = j.plan?.style, sketch = style?.theme?.id === "sketch";   // (The style is the stop's city's, which the stage's plan also gives: stage.ts.)
     const two = !!d && kerbDoorLeaves(d, sketch) === 2;
     this.leaves[0].visible = show; this.leaves[1].visible = show && two;
-    const win = show ? doorWindow(d, !!style?.storybook, sketch) : null;
+    const win = show ? doorWindow(d, style?.theme?.id === "storybook", sketch) : null;
     this.windows[0].root.visible = !!win; this.windows[1].root.visible = !!win && two;
     if (!d || !show) return;
     const tx = -d.nz, tz = d.nx, yaw = Math.atan2(-tz, tx), y0 = d.y ?? CURB_H, W = d.half * 2, H = d.h;   // t: along the wall

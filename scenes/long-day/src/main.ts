@@ -138,7 +138,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     streamer?.clear();
     sea.build(journey.plan);
     seaLife.build(journey.plan);
-    for (const th of THEMES) FIG_STYLE[th.id] = !!journey.plan.style[th.id];
+    FIG_STYLE.theme = journey.plan.style.theme?.id ?? null;
     const { toon, carriage, popup } = parkedLook(journey.plan.style);
     if (traffic) { traffic.ryderToon = toon; traffic.ryderCarriage = carriage; }
     const dockOf = (bx: number, bz: number) => { const L = siteLayout(journey.plan, bx, bz); return L.kind === "dock" ? L : null; };
@@ -149,10 +149,10 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     if (backdrop.built !== `${journey.plan.style.id}/${journey.st.citySeed}`) backdrop.build(journey.plan.style, journey.st.citySeed);
     // Each chunk's tall parts go into the occlusion map the camera consults (occlusion.ts).
     fleet.aheadCity(toon, carriage, popup);
-    const style = journey.plan.style, ground = style.victorian ? cityGround.victorian : style.storybook ? cityGround.storybook : cityGround.modern;
+    const style = journey.plan.style, ground = style.theme?.id === "victorian" ? cityGround.victorian : style.theme?.id === "storybook" ? cityGround.storybook : cityGround.modern;
     // (The sketch city's chunks are flat paper with ink drawn on: sketch.ts. Its lamps keep their
     // own material, which lights a signal's lamps by its phase.)
-    const chunkMats = style.sketch ? { ground: skGroundMaterial(), solid: skFillMaterial(), lamp: mats.lamp } : { ...mats, ground };
+    const chunkMats = style.theme?.id === "sketch" ? { ground: skGroundMaterial(), solid: skFillMaterial(), lamp: mats.lamp } : { ...mats, ground };
     const build = makeCityChunkBuilder(chunkMats, journey.plan, (st) => fleet.build(toon || carriage ? st.map((x) => ({ ...x, toon, carriage })) : st, popup));
     const withOcclusion = function* (cx: number, cz: number): ChunkBuild {
       const g = yield* build(cx, cz);
@@ -625,7 +625,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     scrubLogged = presK;
     for (const f of SNAP_SKIPPED) if (!skipLogged.has(f)) { skipLogged.add(f); sys.log(`SNAP skipped ${f} (not plain data: not saved)`); }
     const c = engine.camera, p = truck.root.position;
-    sys.log(`TICK ${presK} ${c.position.x.toFixed(5)} ${c.position.y.toFixed(5)} ${c.position.z.toFixed(5)} ${c.quaternion.x.toFixed(6)} ${c.quaternion.y.toFixed(6)} ${c.quaternion.z.toFixed(6)} ${c.quaternion.w.toFixed(6)} ${p.x.toFixed(4)} ${p.z.toFixed(4)} ${director.beat}/${director.variant} ${journey.st.mode} ${journey.st.v.toFixed(2)} ${truck.heading.toFixed(4)} ${c.fov.toFixed(2)} ${p.y.toFixed(3)} fog ${fogClear.toFixed(3)} r${streamer.radius} acc ${journey.accel.toFixed(3)}${journey.plan.style.popup ? ` pp ${popupBlocks(journey.plan).digest()}` : ""} ${truck.model}/${other?.model ?? "-"}`);
+    sys.log(`TICK ${presK} ${c.position.x.toFixed(5)} ${c.position.y.toFixed(5)} ${c.position.z.toFixed(5)} ${c.quaternion.x.toFixed(6)} ${c.quaternion.y.toFixed(6)} ${c.quaternion.z.toFixed(6)} ${c.quaternion.w.toFixed(6)} ${p.x.toFixed(4)} ${p.z.toFixed(4)} ${director.beat}/${director.variant} ${journey.st.mode} ${journey.st.v.toFixed(2)} ${truck.heading.toFixed(4)} ${c.fov.toFixed(2)} ${p.y.toFixed(3)} fog ${fogClear.toFixed(3)} r${streamer.radius} acc ${journey.accel.toFixed(3)}${journey.plan.style.theme?.id === "popup" ? ` pp ${popupBlocks(journey.plan).digest()}` : ""} ${truck.model}/${other?.model ?? "-"}`);
   }
 
   function backdropState(pr: { road: CountryRoad; s: number } | null): { city: number; p: number } {
@@ -801,7 +801,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       elevatedReach = new ElevatedReach(engine.world, mats.solid);
       freewayReach = new FreewayReach(engine.world, mats.ground, mats.solid);   // (not the solid material: the truck's see-through spotlight leaves the freeway be)
       VIG_LOG.out = (line) => sys.log(line);
-      atmosphere.update(0, engine, backdrop, journey.plan.style.sky, weatherMix(journey.climate.weather), journey.plan.style.storybook ? 1 : 0);
+      atmosphere.update(0, engine, backdrop, journey.plan.style.sky, weatherMix(journey.climate.weather), journey.plan.style.theme?.id === "storybook" ? 1 : 0);
       setSignalTime(journey.clockTime + journey.frac);
       streamer.fill(truck.root.position);
       if (TOUR_VIEW) { views.tour(0); streamer.fill(focus); }

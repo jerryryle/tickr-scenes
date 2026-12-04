@@ -20,7 +20,7 @@ import type { Pose } from "./route.ts";
 import { SIM_DT } from "./sim.ts";
 import { seaSide } from "./outline.ts";
 import { CityPlan } from "./cityplan.ts";
-import { Frame, freewayGate, freewayMerge, FW_ENTRANCE_SIGN, FW_OFF_D, FW_OFF_V, FW_SHIFT, FW_TOP, onRampN, onRampY } from "./freeway.ts";
+import { Frame, freewayGate, freewayMerge, FW_OFF_D, FW_OFF_V, FW_TOP, onRampN, onRampY } from "./freeway.ts";
 import type { FwCurve } from "./freeway.ts";
 import { drain } from "./slices.ts";
 import { cityHeadOf } from "./visits.ts";
@@ -706,8 +706,8 @@ export class CountryRoad {
     this.v = inp.back ? new MirrorView(geo, geo.length / 2) : geo;
     this.fromBiome = inp.back ? geo.bioB : geo.bioA; this.toBiome = inp.back ? geo.bioA : geo.bioB;
     geo.climA = inp.back ? inp.toClimate : inp.fromClimate; geo.climB = inp.back ? inp.fromClimate : inp.toClimate;
-    geo.skA = !!(inp.back ? inp.toStyle : inp.fromStyle).sketch; geo.skB = !!(inp.back ? inp.fromStyle : inp.toStyle).sketch;
-    geo.ppA = !!(inp.back ? inp.toStyle : inp.fromStyle).popup; geo.ppB = !!(inp.back ? inp.fromStyle : inp.toStyle).popup;
+    geo.skA = (inp.back ? inp.toStyle : inp.fromStyle).theme?.id === "sketch"; geo.skB = (inp.back ? inp.fromStyle : inp.toStyle).theme?.id === "sketch";
+    geo.ppA = (inp.back ? inp.toStyle : inp.fromStyle).theme?.id === "popup"; geo.ppB = (inp.back ? inp.fromStyle : inp.toStyle).theme?.id === "popup";
     // Placed in the world: its start at `frame`, or its gate end at `endFrame`.
     const L = geo.length;
     if (inp.frame) geo.place(inp.back ? L : 0, inp.frame.x, inp.frame.z, inp.frame.h + (inp.back ? Math.PI : 0));

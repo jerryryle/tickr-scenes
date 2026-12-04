@@ -69,7 +69,7 @@ export function draftRoad(r: WorldRoad, metres: number, A: RoadEnd, B: RoadEnd, 
   // How much of a Victorian city at either end has crept in: none until PERIOD_FROM short of its
   // gate, all of it from PERIOD_TO short of it, so the carriage is whole before the arrival straight.
   const period = (s: number) => {
-    const to = !!PB.style.victorian, from = !!PA.style.victorian;
+    const to = PB.style.theme?.id === "victorian", from = PA.style.theme?.id === "victorian";
     const k = (d: number) => smooth(THREE.MathUtils.clamp((PERIOD_FROM - d) / (PERIOD_FROM - PERIOD_TO), 0, 1));
     return Math.max(to ? k(SB - s) : 0, from ? k(s - LAND_SEAM) : 0);
   };
@@ -107,12 +107,12 @@ export function draftRoad(r: WorldRoad, metres: number, A: RoadEnd, B: RoadEnd, 
   if (toFreeway) for (const p of [...pieces]) if (p.s + p.len > SB - 1150) pieces.splice(pieces.indexOf(p), 1);
   // Near a Victorian city, nothing of the modern road: no truck stop, rail crossing or work zone
   // where the period has crept in.
-  for (const p of [...pieces]) if ((PB.style.victorian && p.s + p.len > SB - PERIOD_FROM - 100) || (PA.style.victorian && p.s < LAND_SEAM + PERIOD_FROM + 100)) pieces.splice(pieces.indexOf(p), 1);
+  for (const p of [...pieces]) if ((PB.style.theme?.id === "victorian" && p.s + p.len > SB - PERIOD_FROM - 100) || (PA.style.theme?.id === "victorian" && p.s < LAND_SEAM + PERIOD_FROM + 100)) pieces.splice(pieces.indexOf(p), 1);
   // Signs: leaving, the distance, and the welcome, for each way the road is driven.
   const signs = (way: 1 | -1, from: CityPlan, to: CityPlan, fw: boolean) => {
-    add({ kind: "leave", s: LAND_SEAM + 60, side: 1, len: 40, variant: from.style.storybook ? 1 : from.style.victorian ? 2 : 0, text: `LEAVING ${from.name.toUpperCase()}` }, way);
-    if (SB > 1700) add({ kind: "distance", s: LAND_SEAM + 460, side: 1, len: 40, variant: from.style.victorian ? 2 : 0, text: `${to.name.toUpperCase()}  ${Math.max(1, Math.round((L - LAND_SEAM - 460) / 1609))} MI` }, way);
-    add({ kind: "welcome", s: L - (fw ? 940 : 230), side: 1, len: 40, variant: to.style.storybook ? 1 : to.style.victorian ? 2 : 0, text: `WELCOME TO ${to.name.toUpperCase()}`, n: fw ? -12 : undefined }, way);   // (into a freeway city it stands on the left: the freeway is on the right)
+    add({ kind: "leave", s: LAND_SEAM + 60, side: 1, len: 40, variant: from.style.theme?.id === "storybook" ? 1 : from.style.theme?.id === "victorian" ? 2 : 0, text: `LEAVING ${from.name.toUpperCase()}` }, way);
+    if (SB > 1700) add({ kind: "distance", s: LAND_SEAM + 460, side: 1, len: 40, variant: from.style.theme?.id === "victorian" ? 2 : 0, text: `${to.name.toUpperCase()}  ${Math.max(1, Math.round((L - LAND_SEAM - 460) / 1609))} MI` }, way);
+    add({ kind: "welcome", s: L - (fw ? 940 : 230), side: 1, len: 40, variant: to.style.theme?.id === "storybook" ? 1 : to.style.theme?.id === "victorian" ? 2 : 0, text: `WELCOME TO ${to.name.toUpperCase()}`, n: fw ? -12 : undefined }, way);   // (into a freeway city it stands on the left: the freeway is on the right)
   };
   signs(1, PA, PB, toFreeway);
   signs(-1, PB, PA, false);

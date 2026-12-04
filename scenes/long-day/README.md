@@ -404,7 +404,7 @@ The trucks become horse-drawn carriages there, and on the drive to or from it ov
 where the road's `period` passes a half (`CountryRoad.themeAt`, `CARRIAGE_BAND` in `src/carriage.ts`).
 Near Ravensgate the country road loses its markings, poles, pylons, turbines and billboards, its
 signs are finger posts, and the oncoming traffic is horse-drawn. Its people dress for the period
-(`FIG_STYLE.victorian` in `src/figure.ts`), the crew as carters (`src/character.ts`), and it has
+(`FIG_STYLE.theme` in `src/figure.ts`), the crew as carters (`src/character.ts`), and it has
 vignettes of its own (a lamplighter, a chimney sweep, an organ grinder and others). It carries
 only period goods (`VIC_CARGO` in `src/cargo.ts`, `test/viccargo.ts`), by hand, sack truck or team
 lift, and the city after it gets the brewery's barrels. To look at it:
@@ -446,7 +446,7 @@ The style's folder holds its parts.
 5. `sketch-sky.ts` draws its skyline round the horizon and its sky: a ringed sun, a crescent moon
    and stars, and clouds drifting low over the horizon.
 
-Its people are drawn for line (`FIG_STYLE.sketch` in `src/figure.ts`), and so is the crew
+Its people are drawn for line (`FIG_STYLE.theme` in `src/figure.ts`), and so is the crew
 (`src/character.ts`). Of the other towns' vignettes it keeps only the couple under a streetlight
 and the snowman, and it has three of its own: a painter at an easel, a child chalking a picture
 and a paperboy (`SKETCH_IN` in `src/vignettes.ts`). Its trades and goods are described in docs/long-day-cities.md, under "The

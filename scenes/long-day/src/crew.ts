@@ -15,10 +15,10 @@ import type { KerbDoor } from "./doors.ts";
 import { CARGO_MODELS } from "./cargomodels.ts";
 import { DOCK_DEPTH, DOCK_PLATFORM } from "./facilities.ts";
 import { CARGO_BY_ID, WHEELED } from "./cargo.ts";
-import { mateTurn, herdBack, herdCount, fetchSpots, jackStays, leafAngle, leafAt, pavementFetch, ROAD_PARK, FL_MID, LONG_TINES, fvec, stackGeom, stackTripLegs, TEAM_CLEAR, HIGH_CARRY, teamSpan, bedUnits, DOOR_OPEN, DOOR_REACH, DOOR_STAND, HT_LEAD, JACK_LEAD, JACK_PIVOT_AT, JACK_TURN, JACK_TURN_LOADED, pushGap, flipYawIn, flipYawOut, RAMP_HOLD, RAMP_HW, STRAP_PULL, strapPulls, STYLE, stageGap, STAGE_AHEAD, toolStore, tripCount, tripGroups, tripUnits, WELL_AT, WELL_OVER, wellParts, dockForkTrip, DOCK_FORK_FROM, DOCK_FORK_REACH } from "./chores.ts";
+import { mateTurn, herdBack, herdCount, fetchSpots, jackStays, leafAngle, leafAt, pavementFetch, FL_MID, LONG_TINES, fvec, stackGeom, stackTripLegs, TEAM_CLEAR, HIGH_CARRY, teamSpan, bedUnits, DOOR_OPEN, DOOR_REACH, DOOR_STAND, HT_LEAD, JACK_LEAD, JACK_PIVOT_AT, JACK_TURN, JACK_TURN_LOADED, pushGap, flipYawIn, flipYawOut, RAMP_HOLD, RAMP_HW, STRAP_PULL, strapPulls, STYLE, stageGap, STAGE_AHEAD, toolStore, tripCount, tripGroups, tripUnits, WELL_AT, WELL_OVER, wellParts, dockForkTrip, DOCK_FORK_FROM, DOCK_FORK_REACH } from "./chores.ts";
 import { buildCrewPath, EASE_T, EMPTY_HOLD, flipHandTruck, jackIntoDoor, samplePath } from "./crewpath.ts";
 import type { CrewPath, Hold, Nominal } from "./crewpath.ts";
-import type { Chore, ItemKind, StackGeom, ToolRest, YLeg } from "./chores.ts";
+import type { Chore, StackGeom, ToolRest, YLeg } from "./chores.ts";
 import { Journey, siteKey } from "./journey.ts";
 import { DWELL } from "./sim.ts";
 import type { Aboard, DwellNow, Stop } from "./journey.ts";
@@ -198,7 +198,7 @@ export class Crew {
     this.stagedShown.length = 0;
     this.herd?.hide();
     this.tools.handTruck.visible = this.tools.palletJack.visible = false;
-    { const [modern, sack] = this.tools.handTruck.children, vic = !!j.plan?.style.victorian; modern.visible = !vic; sack.visible = vic; }
+    { const [modern, sack] = this.tools.handTruck.children, vic = j.plan?.style.theme?.id === "victorian"; modern.visible = !vic; sack.visible = vic; }
     this.forklift.visible = false; this.stackWorking = false;
     this.forkDoor = 0; this.forkSpot = null; this.mateSpot = null; this.walkBob = this.headDrop = 0;
     this.gagPoint = null;
@@ -207,13 +207,13 @@ export class Crew {
     // in (CountryRoad.themeAt), as the trucks turn cartoons by the storybook's reach (theme.ts); in
     // storybook dress, walking its springy walk, in the storybook city and likewise on its road.
     const road0 = st.mode === "country" ? j.country : null;
-    const story = road0 ? road0.themeAt("storybook", j.countryS) > 0.5 : !!j.plan.style.storybook;
-    d.period = this.helper.period = road0 ? road0.themeAt("victorian", j.countryS) > 0.5 : !!j.plan.style.victorian;
+    const story = road0 ? road0.themeAt("storybook", j.countryS) > 0.5 : j.plan.style.theme?.id === "storybook";
+    d.period = this.helper.period = road0 ? road0.themeAt("victorian", j.countryS) > 0.5 : j.plan.style.theme?.id === "victorian";
     d.story = this.helper.story = CREW_GAIT.story = story && !d.period;
     // (In the sketch city, drawn for line: character.ts SK_DRIVER, SK_MATE.)
-    d.sketch = this.helper.sketch = !road0 && !!j.plan.style.sketch;
+    d.sketch = this.helper.sketch = !road0 && j.plan.style.theme?.id === "sketch";
     // (In the pop-up town, flat card on split pins: city-popup/popup-figures.ts PFG_DRIVER, PFG_MATE.)
-    d.popup = this.helper.popup = !road0 && !!j.plan.style.popup;
+    d.popup = this.helper.popup = !road0 && j.plan.style.theme?.id === "popup";
     d.vestOn = false;   // (on for a dock stop, below: set on every update, so a scrub back takes it off)
     // (A tractor-trailer's door dwell before or after a dock stop, journey.ts doorDwell: the driver
     // at its doors only, the stop's loads and the dock's worker not in it.)

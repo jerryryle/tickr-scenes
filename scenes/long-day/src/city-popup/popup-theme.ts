@@ -23,7 +23,7 @@ export const POPUP: Theme = {
   // they stand near it after a jump, and written at the moment drawn.
   tick(S, time, dt, fresh, part) {
     const plan = S.journey.plan;
-    if (!plan.style.popup) { ppStepped = null; return; }
+    if (plan.style.theme?.id !== "popup") { ppStepped = null; return; }
     const B = popupBlocks(plan), P = S.journey.pose, h: [number, number] = [Math.cos(P.h), -Math.sin(P.h)];
     if (fresh || ppStepped !== plan) { B.reset(P.x, P.z, h); ppStepped = plan; ppPainted ||= (PP.atlas.value = ppAtlasTexture(), true); }
     else if (!part && dt > 0) B.step(time, dt, P.x, P.z, h);

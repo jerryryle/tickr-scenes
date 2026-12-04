@@ -102,10 +102,10 @@ export function vicSignal(solid: Batch, lamps: Batch, px: number, pz: number, fx
 let vsBobby: number[] | null = null;
 function bobbyBoxes(): number[] {
   if (vsBobby) return vsBobby;
-  const F = new Figures(new THREE.Scene(), new THREE.MeshBasicMaterial(), 64), was = FIG_STYLE.victorian;
-  FIG_STYLE.victorian = true;
+  const F = new Figures(new THREE.Scene(), new THREE.MeshBasicMaterial(), 64), was = FIG_STYLE.theme;
+  FIG_STYLE.theme = "victorian";
   try { F.person({ x: 0, z: 0, yaw: 0, y: 0, arms: [0, 2.95], armOut: [Math.PI / 2 - 0.05, 0], shirt: 0, pants: 0, skin: SKINS[0], hair: HAIRS[0], dress: "bobby" }); }
-  finally { FIG_STYLE.victorian = was; }
+  finally { FIG_STYLE.theme = was; }
   // (Each box as its centre, its size, its colour and its turn, in Batch.boxR's terms.)
   const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), e = new THREE.Euler(), c = new THREE.Color(), out: number[] = [];
   for (let i = 0; i < F.n; i++) {

@@ -423,7 +423,7 @@ export class SteamBreweryFx {
 
   build(plan: CityPlan, layout: (bx: number, bz: number) => DockLayout | null) {
     this.clear();
-    const id = plan.worksBlock; if (id < 0 || !plan.style.victorian) return;
+    const id = plan.worksBlock; if (id < 0 || plan.style.theme?.id !== "victorian") return;
     const Bk = plan.graph.blocks[id], L = layout(Bk.kx, Bk.kz);
     if (!L || !Bk.anchor) return;
     const G = plan.graph, face = Bk.anchor.face, delta = Bk.anchor.delta;

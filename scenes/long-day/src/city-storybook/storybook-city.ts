@@ -25,7 +25,7 @@ const STORY_PUBLIC = new Set<FacilityId>(["sbDoodads", "sbTippyTower", "sbMuseum
 const STORY_TRAFFIC: Record<string, number> = { hamster: 1.4, strider: 1.4, caterpillar: 0.8, pogo: 1.2, unicycle: 1.0, balloon: 0.8, teacup: 1.2, snail: 0.7, ryder: 0.8 };
 
 export const STORYBOOK_CITY: CityTheme = {
-  id: "storybook", landmark: "knittingWorks", town: "story",
+  id: "storybook", landmark: "knittingWorks", town: "story", evergreen: true,
   names: {
     works: "Knitting Works", own: STORY_NAMES, ownOdds: 0.7,
     people: STORY_PEOPLE, places: STORY_PLACES, streets: STORY_STREETS,

@@ -18,7 +18,7 @@ import { CityPlan } from "../src/cityplan.ts";
 import { STYLES } from "../src/styles.ts";
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
-const popAt = (seed: number) => { for (let N = 0; N < 12; N++) if (journeyStyle(seed, N).popup) return N; return -1; };
+const popAt = (seed: number) => { for (let N = 0; N < 12; N++) if (journeyStyle(seed, N).theme?.id === "popup") return N; return -1; };
 const SEEDS: number[] = argv[0] ? argv[0].split(",").map(Number) : [];
 for (let seed = 0; !argv[0] && SEEDS.length < 3 && seed < 400; seed++) if (popAt(seed) >= 2 && popAt(seed) <= 5) SEEDS.push(seed);
 // The goods go by hand, on the hand truck, rolled or between two.

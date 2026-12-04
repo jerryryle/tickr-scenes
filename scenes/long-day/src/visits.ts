@@ -131,7 +131,7 @@ function specVisit(seed: number, n: number, spec: VisitSpec, prev: CityHead | nu
 }
 
 function firstVisit(seed: number): Visit {
-  const real = CATALOGUE.filter((F) => !STYLES[F.style].storybook && (!DEBUG_STYLE || F.style === DEBUG_STYLE));
+  const real = CATALOGUE.filter((F) => STYLES[F.style].theme?.id !== "storybook" && (!DEBUG_STYLE || F.style === DEBUG_STYLE));
   const pool = real.length ? real : CATALOGUE.filter((F) => !DEBUG_STYLE || F.style === DEBUG_STYLE), city = pool[pickOf(seed, 0, 1, pool.length)];
   const into = DEBUG_STYLE ? [] : CATALOGUE.flatMap((F) => waysFrom(F).filter((w) => w.to === city));
   return seeded(seed, 0, city, into.length ? into[pickOf(seed, 0, 2, into.length)] : debugWay(city, city, seed, 0), null);
@@ -152,7 +152,7 @@ function debugWay(from: CityHead, to: CityHead, seed: number, n: number): RoadWa
 }
 
 function nextVisit(seed: number, P: Plan, n: number): Visit {
-  const cur = P.visits[n - 1], story = (F: CityHead) => !!STYLES[F.style].storybook;
+  const cur = P.visits[n - 1], story = (F: CityHead) => STYLES[F.style].theme?.id === "storybook";
   if (DEBUG_STYLE) {
     const same = citiesOfStyle(DEBUG_STYLE as StyleId).filter((F) => F !== cur.city);
     const to = same.length ? same[pickOf(seed, n, 5, same.length)] : cur.city;
@@ -203,7 +203,7 @@ export function visitOf(seed: number, N: number): Visit {
     if (spec) { const w = spec.city ? specVisit(seed, n, spec, n ? P.visits[n - 1].city : null) : { city: v.city, arrive: v.arrive }; v = seeded(seed, n, w.city, w.arrive, spec); }
     P.visits.push(v);
     P.count.set(v.city.id, (P.count.get(v.city.id) ?? 0) + 1); P.last.set(v.city.id, n);
-    if (STYLES[v.city.style].storybook) { P.lastStory = n; P.due = false; }
+    if (STYLES[v.city.style].theme?.id === "storybook") { P.lastStory = n; P.due = false; }
   }
   return P.visits[N];
 }
@@ -235,7 +235,7 @@ export function parseVisitSpecs(text: string): Record<number, VisitSpec> {
 }
 
 // Whether city number `city` of a journey is the storybook city.
-export function isStorybookCity(seed: number, city: number): boolean { return !!STYLES[visitOf(seed, city).city.style].storybook; }
+export function isStorybookCity(seed: number, city: number): boolean { return STYLES[visitOf(seed, city).city.style].theme?.id === "storybook"; }
 // The style of city number `city` of a journey: its catalogue city's.
 export function journeyStyle(seed: number, city: number): CityStyle { return STYLES[visitOf(seed, city).city.style]; }
 // A city's name: a catalogue city's own, else one of its style's by hash.

@@ -129,9 +129,9 @@ function vyPoseCrew(crew: VyCrew[], y: number, t: number) {
 }
 // Runs `draw` with the people and the crew in storybook dress, and puts the flags back after.
 function vyStorybook(draw: () => void) {
-  const fig = FIG_STYLE.storybook, gait = CREW_GAIT.story;
-  FIG_STYLE.storybook = true; CREW_GAIT.story = true;
-  try { draw(); } finally { FIG_STYLE.storybook = fig; CREW_GAIT.story = gait; }
+  const fig = FIG_STYLE.theme, gait = CREW_GAIT.story;
+  FIG_STYLE.theme = "storybook"; CREW_GAIT.story = true;
+  try { draw(); } finally { FIG_STYLE.theme = fig; CREW_GAIT.story = gait; }
 }
 // The storybook crowd, on a pink pavement by a street, turned to face +x: a
 // front row standing about, a row behind it walking side on, the crew walking and standing beside

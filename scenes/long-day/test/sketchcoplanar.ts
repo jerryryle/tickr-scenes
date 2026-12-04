@@ -123,10 +123,10 @@ for (const [name, c] of [["driver", new Character(new THREE.MeshBasicMaterial({ 
 }
 // Passers-by, one of each of many looks.
 {
-  const sc = new THREE.Scene(), F = new Figures(sc, new THREE.MeshBasicMaterial(), 4000); FIG_STYLE.sketch = true;
+  const sc = new THREE.Scene(), F = new Figures(sc, new THREE.MeshBasicMaterial(), 4000); FIG_STYLE.theme = "sketch";
   F.begin();
   for (let i = 0; i < 60; i++) F.person({ x: (i % 10) * 3, z: Math.floor(i / 10) * 3, yaw: i * 0.7, shirt: SHIRTS[i % SHIRTS.length], pants: PANTS[(i * 3) % PANTS.length], skin: SKINS[i % SKINS.length], hair: HAIRS[(i * 5) % HAIRS.length], legs: [0.3, -0.3], arms: [-0.2, 0.2] });
-  F.end_(); FIG_STYLE.sketch = false;
+  F.end_(); FIG_STYLE.theme = null;
   report("passers-by", sc);
 }
 // The printing works' moving parts.

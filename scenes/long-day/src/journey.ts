@@ -39,7 +39,7 @@ import { setVisitSpecs, visitOf, cityName, journeyStyle } from "./visits.ts";
 import type { RoadWay, StopBatch, StopSpec, VisitSpec } from "./visits.ts";
 import type { Config } from "./env.ts";
 import type { ThemeId } from "./styles.ts";
-import { themeFreight, themeOwned } from "./styles.ts";
+import { hitched, themeFreight, themeOwned } from "./styles.ts";
 import { DEBUG_CARGO } from "./debug.ts";
 import { SPECS, truckExtents, truckLayout } from "./truck.ts";
 import { FIFTH_WHEEL, KINGPIN_TO_AXLES } from "./hitch.ts";
@@ -260,7 +260,7 @@ export class Journey {
     setVisitSpecs(cfg.seed, visits);
     this.startSeason = startSeason;
     this.st = this.entryState(this.cityAt(Math.max(0, t)));
-    ({ front: this.frontX, center: this.centerX } = truckExtents(this.st.truck, !!this.plan.style.victorian));
+    ({ front: this.frontX, center: this.centerX } = truckExtents(this.st.truck, hitched(this.plan.style)));
     this.placePose();
     this.advanceTo(Math.max(0, t));
   }
@@ -356,7 +356,7 @@ export class Journey {
         st.loaded = freight.units;   // carried in from the last city
       }
     }
-    ({ front: this.frontX, center: this.centerX } = truckExtents(st.truck, !!this.plan.style.victorian));
+    ({ front: this.frontX, center: this.centerX } = truckExtents(st.truck, hitched(this.plan.style)));
     if (this.life) { this.placePose(); this.life.reset(this); }
     return st;
   }
@@ -445,7 +445,7 @@ export class Journey {
   private restore(json: string) {
     const k = JSON.parse(json);
     this.st = k.st; this.accel = k.accel; this.lastStep = k.lastStep; this.lightAhead = k.lightAhead;
-    ({ front: this.frontX, center: this.centerX } = truckExtents(this.st.truck, !!this.plan.style.victorian));
+    ({ front: this.frontX, center: this.centerX } = truckExtents(this.st.truck, hitched(this.plan.style)));
     this.path = this.st.route ? new Path(this.plan.graph, this.st.route) : null;
     this.dockCache = null; this.chores = [];
     this.placePose();   // (first: planDwell works in the truck's frame, from where it is parked)
@@ -892,7 +892,7 @@ export class Journey {
       if (dock) goals = [{ d: dock.face, after: dock.pa + dock.R + dock.pull + dock.trail }];
       else if (stop.kind === "swap") {
         // (Nose just short of the stop line ahead.)
-        const front = truckExtents(stop.truck!, !!this.plan.style.victorian).front, L = siteLayout(this.plan, bx, bz);
+        const front = truckExtents(stop.truck!, hitched(this.plan.style)).front, L = siteLayout(this.plan, bx, bz);
         const all = blk.sides.map((f) => ({ d: f, after: G.faceA1(f) - NOSE_BACK - front, straight: true }));
         // (A rental lot's frontage ends at a 51 past its square's start: on a block where the
         // square sits on an anchor, the face can run on past it, the truck must not.)
@@ -905,7 +905,7 @@ export class Journey {
         // (Centred on the side.)
         const L = siteLayout(this.plan, bx, bz);
         // (And a face that holds it so, its tail short of the junction behind, before one that doesn't.)
-        const all = blk.sides.map((f) => ({ d: f, after: kerbStopAfter(G, f, st.truck, this.isYardStand(stop) ? YARD_PULL : 0, !!this.plan.style.victorian) }));
+        const all = blk.sides.map((f) => ({ d: f, after: kerbStopAfter(G, f, st.truck, this.isYardStand(stop) ? YARD_PULL : 0, hitched(this.plan.style)) }));
         const rear = 2 * this.centerX - this.frontX, holds = all.filter((g) => g.after + rear >= G.faceA0(g.d));
         goals = L.kind === "stand" ? [all[L.side]] : this.garageStop(stop) ? [{ d: blk.sides[(L as GarageLayout).side], after: GARAGE_IN_A + this.plan.siteDelta(bx, bz), straight: true }] : fronted(G, holds.length ? holds : all);
       }
@@ -1270,7 +1270,7 @@ export class Journey {
       // the driver has changed trucks partway through (doStop), the old one is the one parked, and a
       // keyframe restored after then plans the same dwell. (Measured from where each truck stood, the
       // walk came out nil there, and the dwell 15 s short.)
-      const old = st.spare === null && st.parked ? st.parked.model : st.truck, spare = truckExtents(stop.truck!), cur = truckExtents(old, !!this.plan.style.victorian);
+      const old = st.spare === null && st.parked ? st.parked.model : st.truck, spare = truckExtents(stop.truck!), cur = truckExtents(old, hitched(this.plan.style));
       const walk = cur.front + SWAP_GAP - spare.rear + spare.doorX - cur.doorX;
       this.chores = swapChores(Math.abs(walk) / WALK_SPEED + SWAP_RAMP);
     } else {
@@ -1727,7 +1727,7 @@ export class Journey {
       this.log(`swap ${st.truck} -> ${stop.truck} at ${stop.site!.name}`);
       st.parked = { model: st.truck, x: this.pose.x, z: this.pose.z, h: this.pose.h };
       st.truck = stop.truck!; st.spare = null; slotCompact(st.aboard); st.swapAt = st.simTime + 60 * (15 + 15 * this.rand(3)); st.jobsSinceSwap = 0;
-      ({ front: this.frontX, center: this.centerX } = truckExtents(st.truck, !!this.plan.style.victorian));
+      ({ front: this.frontX, center: this.centerX } = truckExtents(st.truck, hitched(this.plan.style)));
       st.s = this.path!.length; this.path!.eval(st.s, this.pose);
       // (Drawn there from now: not blended over a step from where the old truck stands, which
       // would slide the new one out of it.)
@@ -1967,7 +1967,7 @@ export class Journey {
   // road to or from it as the land nears it (CountryRoad.themeAt).
   themeReach(id: ThemeId) {
     if (this.st.mode === "country") return this.country ? this.country.themeAt(id, this.countryS) : 0;
-    return this.plan.style[id] ? 1 : 0;
+    return this.plan.style.theme?.id === id ? 1 : 0;
   }
   // Drive time along it.
   get countryU() { const st = this.st; return st.mode === "country" ? st.cityTime - st.departAt : st.mode === "inbound" ? st.cityTime : -1; }

@@ -10,7 +10,7 @@ export const STYLE_SKETCH: CityStyle = {
   // makers, ink merchants, stationers and binders, and the printing works that prints its comics.
   // Everything in it is modelled for line (src/city-sketch/), and the frame is drawn as a pencil
   // sketch there (sketch.ts). Its colours matter only where the sketch lets colour through.
-  id: "sketch", sketch: true, theme: SKETCH_CITY, townGround: SK_PAPER, layouts: { grid: 0.4, warp: 0.6, organic: 0 },
+  id: "sketch", theme: SKETCH_CITY, townGround: SK_PAPER, layouts: { grid: 0.4, warp: 0.6, organic: 0 },
   names: ["Inkwell", "Graphite Falls", "Penwick", "Quillby", "Sketchley"],
   walls: {
     downtown: [0xd8d2c0], commercial: [0xd8d2c0], residential: [0xd8d2c0], industrial: [0xd8d2c0],

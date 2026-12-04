@@ -99,7 +99,7 @@ export class Ambient {
 
   // `time` is journey time, so the trains are where they would be after a scrub too.
   update(time: number, alpha: number, plan: CityPlan, focus: THREE.Vector3, active: boolean) {
-    const flies = active && !Number.isNaN(this.blimpX), story = !!plan.style.storybook;
+    const flies = active && !Number.isNaN(this.blimpX), story = plan.style.theme?.id === "storybook";
     this.blimp.visible = flies && !story; this.balloon.visible = flies && story;
     // Elevated trains on the line nearest the focus: TRAINS of them, evenly spaced round a loop
     // out along one track to the far end of the line (ElevatedReach, well out of sight) and back

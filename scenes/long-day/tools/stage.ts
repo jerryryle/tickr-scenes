@@ -11,7 +11,6 @@ import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { Crew } from "../src/crew.ts";
 import { SPECS, Truck, TruckKit, truckLayout } from "../src/truck.ts";
-import type { TruckModel } from "../src/truck.ts";
 import { CURB_H } from "../src/grid.ts";
 import { makeStage, stageSpec } from "../src/stage.ts";
 import { captureCanvasClass } from "../src/canvas.ts";
@@ -64,7 +63,7 @@ export default function createScene({ sys }: SceneInputs): Scene {
       scene.add(b.build(mat)!);
       kit = new TruckKit(); truck = new Truck(kit, model, null); scene.add(truck.root);
       if (vic) truck.carriage = 1;
-      if (story) { truck.toon = 1; FIG_STYLE.storybook = true; }
+      if (story) { truck.toon = 1; FIG_STYLE.theme = "storybook"; }
       truck.follow(0, 0, 0, 0, 0);
       crew = new Crew(scene, new THREE.MeshLambertMaterial({ vertexColors: true }));
       // (The front door: swung open as the journey has it (FrontDoorFx), and shut, its panel.)

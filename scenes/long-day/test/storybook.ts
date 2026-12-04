@@ -26,7 +26,7 @@ let story = 0, total = 0, within20 = 0;
 for (let seed = 0; seed < JOURNEYS; seed++) {
   let last = -Infinity, early = false;
   for (let N = 0; N < CITIES; N++) {
-    const st = journeyStyle(seed, N), sb = !!st.storybook;
+    const st = journeyStyle(seed, N), sb = st.theme?.id === "storybook";
     if (sb !== isStorybookCity(seed, N)) fails.push(`seed ${seed} city ${N}: journeyStyle and isStorybookCity disagree`);
     if (sb) {
       story++;
@@ -56,9 +56,9 @@ for (let seed = 0; seed < WORKS_N; seed++) {
   if (L.kind !== "dock" || L.deep) fails.push(`seed ${seed}: the works' site is ${L.kind}${L.kind === "dock" ? " (deep)" : ""}, not a shallow dock`);
   for (let N = 2; N < 30; N++) {
     const f = j.freightFor(N + 1)?.cargo ?? "";
-    if (journeyStyle(seed, N).storybook && !STORY_FREIGHT.includes(f)) fails.push(`seed ${seed}: city ${N + 1} after a storybook city arrives with ${f}, not the works' wonders`);
-    if (journeyStyle(seed, N + 1).storybook && !STORY_FREIGHT_IN.includes(f)) fails.push(`seed ${seed}: storybook city ${N + 1} arrives with ${f}, not its freight in`);
-    if (!journeyStyle(seed, N).storybook && !journeyStyle(seed, N + 1).storybook && STORY_CARGO.has(f)) fails.push(`seed ${seed}: city ${N + 1} arrives with ${f}, between cities that aren't storybook cities`);
+    if (journeyStyle(seed, N).theme?.id === "storybook" && !STORY_FREIGHT.includes(f)) fails.push(`seed ${seed}: city ${N + 1} after a storybook city arrives with ${f}, not the works' wonders`);
+    if (journeyStyle(seed, N + 1).theme?.id === "storybook" && !STORY_FREIGHT_IN.includes(f)) fails.push(`seed ${seed}: storybook city ${N + 1} arrives with ${f}, not its freight in`);
+    if (journeyStyle(seed, N).theme?.id !== "storybook" && journeyStyle(seed, N + 1).theme?.id !== "storybook" && STORY_CARGO.has(f)) fails.push(`seed ${seed}: city ${N + 1} arrives with ${f}, between cities that aren't storybook cities`);
   }
   works++;
 }

@@ -235,10 +235,10 @@ const VV_LINEUP: (Partial<Body> & { dress: VicDress; vicHat?: VicHat })[] = [
   { dress: "bobby", shirt: 0, pants: 0 },
 ];
 const VV_GAP = 1.1;
-// Figures in Victorian dress: FIG_STYLE.victorian is set only while they are drawn.
+// Figures in Victorian dress: FIG_STYLE.theme === "victorian" is set only while they are drawn.
 function vvFigures(F: Figures, draw: () => void) {
-  const was = FIG_STYLE.victorian; FIG_STYLE.victorian = true;
-  try { F.begin(); draw(); F.end_(); } finally { FIG_STYLE.victorian = was; }
+  const was = FIG_STYLE.theme; FIG_STYLE.theme = "victorian";
+  try { F.begin(); draw(); F.end_(); } finally { FIG_STYLE.theme = was; }
 }
 // The line-up's i'th person: standing at (x, z) facing yaw, or walking along it at phase ph.
 function vvLineupPerson(F: Figures, i: number, x: number, z: number, yaw: number, walk: boolean, ph: number, over: Partial<Body> = {}) {
