@@ -1,6 +1,7 @@
 // The pop-up style (styles.ts CityStyle): what the pop-up town is built from, and its odds for the
 // generator's street layouts (tools/draftcities.ts).
 import type { CityStyle } from "../styles.ts";
+import { POPUP_CITY } from "./popup-city.ts";
 import { FACADE } from "../facadetiles.ts";
 import { KG_GROUND } from "./popup-street.ts";
 
@@ -10,7 +11,7 @@ export const STYLE_POPUP: CityStyle = {
   // (src/city-popup/). Its streets are a square grid only, since a block folds along its middle
   // lines. Its buildings take their colours from their own files; these serve what the rest of the
   // city draws.
-  id: "popup", popup: true, townGround: KG_GROUND, layouts: { grid: 1, warp: 0, organic: 0 },
+  id: "popup", popup: true, theme: POPUP_CITY, townGround: KG_GROUND, layouts: { grid: 1, warp: 0, organic: 0 },
   names: ["Storybrook", "Foldbury", "Pageham", "Tabsworth", "Hingeley"],
   walls: {
     downtown: [0xe8a87c, 0x8fb9a8, 0xf2d27a, 0x9bb7d4], commercial: [0xe8a87c, 0x8fb9a8, 0xf2d27a, 0x9bb7d4],

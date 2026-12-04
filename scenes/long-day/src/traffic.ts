@@ -35,22 +35,6 @@ export interface LiftedCar { kind: string; color: number; model: TruckModel | nu
 export interface LiftDraw { car: LiftedCar; x: number; y: number; z: number; h: number; roll: number }
 export interface Obstacle { x: number; z: number; r: number; still?: boolean; owner?: number; sweep?: boolean; vx?: number; vz?: number; body?: boolean }   // still: a truck parked in the lane (traffic passes it); owner: the vehicle's id; sweep: where the truck reversing into a bay will be; vx, vz: how it is moving (m/s: someone walking); body: the truck's own body (life.ts), parked or not
 
-// The storybook city's traffic is its own contraptions (storyvehicles.ts) and nothing else but the
-// Ryder trucks, which are cartoonish there as the player's is (fleet.ts, `toon`).
-const STORY_TRAFFIC: Record<string, number> = { hamster: 1.4, strider: 1.4, caterpillar: 0.8, pogo: 1.2, unicycle: 1.0, balloon: 0.8, teacup: 1.2, snail: 0.7, ryder: 0.8 };
-// The Victorian city's traffic is horse-drawn and period (city-victorian/victorian-vehicles.ts),
-// with a steam traction engine now and then, and the Ryder trucks, which are carriages there. Goods
-// carts and vans are about half of it, as in a working town's streets; cabs are most of the rest,
-// and the four-wheeler outnumbers the hansom, as it did outside London.
-const VIC_TRAFFIC: Record<string, number> = { hansom: 1.0, growler: 1.2, omnibus: 0.6, dray: 0.9, coster: 0.9, coalcart: 0.8, horseback: 0.5, pennyfarthing: 0.2, traction: 0.12, ryder: 0.8 };
-// The sketch city's traffic is its own vehicles, drawn for line (city-sketch/sketch-vehicles.ts):
-// cars and vans most of it, the works' lorries now and then, and riders on two wheels. (No Ryder
-// trucks: only the player's is drawn for line, truck.ts sketchLines.)
-const SK_TRAFFIC: Record<string, number> = { skSedan: 2.0, skVan: 1.0, skNewsVan: 0.5, skTanker: 0.3, skRolls: 0.3, skMotorbike: 0.8, skScooter: 0.7, skBicycle: 0.9 };
-// The pop-up town's traffic is its own cut-paper vehicles (city-popup/popup-vehicles.ts): paper
-// cars most of it, then boat taxis and tricycles, and the bus, the lorry and the two carts now
-// and then. (No Ryder trucks: only the player's is cut paper.)
-const PCAR_TRAFFIC: Record<string, number> = { pcarSedan: 2.0, pcarBoat: 0.8, pcarTrike: 0.8, pcarBus: 0.4, pcarLorry: 0.4, pcarLantern: 0.5, pcarUmbrella: 0.5 };
 interface VehicleKind {
   id: string; len: number; width: number; vmax: number; weight: number;
   colors: number[] | null;             // body tints; null keeps the painted colours
@@ -152,7 +136,7 @@ export class Traffic {
     kind("icecream", 5.8, 2.1, 8, 0.5, null, 2, (b) => iceCreamTruck(b));
     kind("ryder", 11.3, 2.5, 10, 0.8, null, 2, null);
     kind("cablecar", 8.6, 2.5, 6, 0, null, 3, cableCarBody);
-    // The storybook city's own kinds (STORY_TRAFFIC) are one to each contraption. Its parts' meshes are made the first
+    // The storybook city's own kinds (storybook-city.ts STORY_TRAFFIC) are one to each contraption. Its parts' meshes are made the first
     // time one is wanted (rigMeshesOf: the start has a budget, and most journeys meet these late).
     const rigCols = [SB.pink, SB.aqua, SB.mustard, SB.violet, SB.mint, SB.orange, SB.coral, SB.lime, SB.teal, SB.magenta];
     for (const rig of storyRigs()) {
@@ -350,7 +334,7 @@ export class Traffic {
   // in sight down a long street).
   private count(id: string, near: { x: number; z: number } | null = null) { let n = 0; for (const c of this.cars) if (c.kind.id === id && (!near || Math.hypot(c.x - near.x, c.z - near.z) <= TRAFFIC_DESPAWN)) n++; return n; }
   private pickKind(plan: CityPlan): VehicleKind | null {
-    const w = (k: VehicleKind) => plan.style.storybook ? STORY_TRAFFIC[k.id] ?? 0 : plan.style.victorian ? VIC_TRAFFIC[k.id] ?? 0 : plan.style.sketch ? SK_TRAFFIC[k.id] ?? 0 : plan.style.popup ? PCAR_TRAFFIC[k.id] ?? 0 : k.weight;
+    const own = plan.style.theme?.traffic, w = (k: VehicleKind) => own ? own[k.id] ?? 0 : k.weight;   // (a themed city's own traffic: citytheme.ts)
     const pool = this.kinds.filter((k) => w(k) > 0 && (k.id !== "icecream" || plan.style.id !== "port"));
     let t = this.rnd() * pool.reduce((a, k) => a + w(k), 0);
     for (const k of pool) { if ((t -= w(k)) < 0) return k; }

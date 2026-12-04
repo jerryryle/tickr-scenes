@@ -136,8 +136,8 @@ export class CityPlan {
   get worksBlock(): number {
     if (this.worksId !== undefined) return this.worksId;
     this.worksId = -1;
-    if (!this.style.storybook && !this.style.victorian && !this.style.sketch && !this.style.popup) return -1;
-    const G = this.graph, works = this.style.victorian ? "steamBrewery" : this.style.sketch ? "printingWorks" : this.style.popup ? "boxWorks" : "knittingWorks";
+    if (!this.style.theme) return -1;
+    const G = this.graph, works = this.style.theme.landmark;
     // (A catalogue city's is where its file has the works.)
     if (this.file) return this.worksId = G.blocks.find((B) => this.facilities?.get((B.kx + 4096) * 1e7 + (B.kz + 5e6)) === works)?.id ?? -1;
     let best = Infinity;

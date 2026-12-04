@@ -12,6 +12,7 @@ import { STYLE_STORYBOOK } from "./city-storybook/storybook-style.ts";
 import { STYLE_VICTORIAN } from "./city-victorian/victorian-style.ts";
 import { STYLE_SKETCH } from "./city-sketch/sketch-style.ts";
 import { STYLE_POPUP } from "./city-popup/popup-style.ts";
+import type { CityTheme } from "./citytheme.ts";
 
 export type StyleId = "coastal" | "metro" | "desert" | "brick" | "mainstreet" | "port" | "storybook" | "victorian" | "sketch" | "popup";
 // The styles that remake everything near them, the trucks too, and reach out along the roads to them
@@ -48,6 +49,7 @@ export interface CityStyle {
   victorian?: boolean;                // it is set for the nineteenth-century city: terraces and spires, gas lamps, horse-drawn traffic, the steam brewery, and the trucks become carriages there
   popup?: boolean;                    // it is set for the pop-up town: every block a panel folded in half that opens as the truck comes, its buildings pop-up cards (src/city-popup/)
   sketch?: boolean;                   // it is set for the pencil town: everything in it modelled for line and drawn as a pencil sketch, its own trades and goods, the printing works, and the trucks drawn in pencil there
+  theme?: CityTheme;                  // a themed style's landmark, trades, freight and traffic (citytheme.ts)
   townGround?: number;                // the land's colour under the whole town, in place of its biome's (main.ts countryWorld.setBase): the sketch city's paper, the pop-up town's green
   snowTufts?: boolean;                // (it is set for a storybook city under snow: its trees keep their colours, capped with snow)
   // How likely each street layout is (cityplan.ts CityPlan.layout): the square grid, a grid bent out
@@ -59,7 +61,7 @@ export interface CityStyle {
 
 // How a city's own trucks look, parked and in traffic: cartoons in the storybook city, carriages in
 // the Victorian city, cards in the pop-up town (truck.ts makeToon, makeCarriage, Truck.popupCard).
-export function parkedLook(s: CityStyle) { return { toon: s.storybook ? 1 : 0, carriage: s.victorian ? 1 : 0, popup: !!s.popup }; }
+export function parkedLook(s: CityStyle) { const p = s.theme?.parked; return { toon: p === "toon" ? 1 : 0, carriage: p === "carriage" ? 1 : 0, popup: p === "card" }; }
 
 // Each style is defined in its folder, beside its cities (docs/long-day-cities.md).
 export const STYLES: Record<StyleId, CityStyle> = {
@@ -74,6 +76,12 @@ export const STYLES: Record<StyleId, CityStyle> = {
   sketch: STYLE_SKETCH,
   popup: STYLE_POPUP,
 };
+
+// The themes' records, and whether a cargo is one theme's alone (citytheme.ts CityTheme.own) or a
+// theme's freight out to the next city.
+const THEMED: CityTheme[] = Object.values(STYLES).flatMap((s) => (s.theme ? [s.theme] : []));
+export const themeOwned = (cargo: string) => THEMED.some((t) => t.own.has(cargo));
+export const themeFreight = (cargo: string) => THEMED.some((t) => t.freight.out.includes(cargo));
 
 // The storybook city comes now and then (visits.ts plans it): never one of the first two cities, never
 // within STORYBOOK_GAP cities of the last one, and past that it comes due with STORYBOOK_ODDS at each

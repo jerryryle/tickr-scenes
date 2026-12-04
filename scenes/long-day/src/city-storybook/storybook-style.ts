@@ -1,12 +1,13 @@
 // The storybook style (styles.ts CityStyle): what every storybook city is built from, and its odds
 // for the generator's street layouts (tools/draftcities.ts).
 import type { CityStyle } from "../styles.ts";
+import { STORYBOOK_CITY } from "./storybook-city.ts";
 import { FACADE } from "../facadetiles.ts";
 
 export const STYLE_STORYBOOK: CityStyle = {
   // The fantasy town is a storybook place of bent, bulging towers in hats, crooked shop rows under
   // scalloped awnings, tuft trees on striped trunks, striped contour hills and a knitting works.
-  id: "storybook", storybook: true, layouts: { grid: 0, warp: 0.35, organic: 0.65 },
+  id: "storybook", storybook: true, theme: STORYBOOK_CITY, layouts: { grid: 0, warp: 0.35, organic: 0.65 },
   names: ["Wumbleton", "Fizzlebury", "Snickerwick", "Tumbledown Tuft", "Higgle-on-the-Wobble", "Puddlewump"],
   // Each district's walls are a family of candy bodies (storybook-buildings-town.ts SB_BODY), and its
   // roofs, gables and awnings take the saturated accents (SB_ACCENT): downtown coral, pink, mint, violet,

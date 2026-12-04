@@ -37,6 +37,12 @@ tick and the frame through the list in `src/theme.ts`. A theme reads how far it 
 truck (`Journey.themeReach`) and sets its looks from that, so a theme that is not near sets them
 back to plain.
 
+Each theme also has a record of what it brings to a city besides its palettes: its landmark, whose
+trades fill it and what they are called, the freight it sends and is sent, and its traffic. The
+record lives in `src/city-<style>/<style>-city.ts`, is typed in `src/citytheme.ts` and hangs off
+its style as `CityStyle.theme`. The plan, the facilities, the journey and the traffic read it, and
+take their plain path in a city whose style has none.
+
 A city is planned by `CityPlan` (`src/cityplan.ts`) and drawn a chunk at a time by `src/city.ts`,
 which lays out each block's lots and asks the builders beside it for the rest. The streets come
 from `src/citystreets.ts`, and the districts' buildings, park stands and warehouses come from

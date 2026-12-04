@@ -39,6 +39,7 @@ import { setVisitSpecs, visitOf, cityName, journeyStyle } from "./visits.ts";
 import type { RoadWay, StopBatch, StopSpec, VisitSpec } from "./visits.ts";
 import type { Config } from "./env.ts";
 import type { ThemeId } from "./styles.ts";
+import { themeFreight, themeOwned } from "./styles.ts";
 import { DEBUG_CARGO } from "./debug.ts";
 import { SPECS, truckExtents, truckLayout } from "./truck.ts";
 import { FIFTH_WHEEL, KINGPIN_TO_AXLES } from "./hitch.ts";
@@ -53,12 +54,11 @@ import { CityPlan } from "./cityplan.ts";
 import { CITY_HI, CITY_LO, gateEnd } from "./citylimits.ts";
 import { BLOCK, CURB_H, STREET } from "./grid.ts";
 import type { KerbDoor } from "./doors.ts";
-import type { Gate } from "./citylimits.ts";
 import type { CityGraph, CNode } from "./citygraph.ts";
 import { DOCK_PLATFORM, dockBayFor, dockDoorH, dockDoorW, dockStair, facilityAt, facilityName, hasSign, RENTAL_LOTS, siteLayout } from "./facilities.ts";
 import type { FacilityId, GarageLayout } from "./facilities.ts";
-import { CARGO, CARGO_BY_ID, INK_CARGO, INK_FREIGHT, INK_FREIGHT_IN, INK_TOWN, pickCargo, POP_CARGO, POP_FREIGHT, POP_FREIGHT_IN, POP_TOWN, SEA_CARGO, STORY_CARGO, STORY_FREIGHT, STORY_FREIGHT_IN, STORY_TOWN, VIC_CARGO, VIC_FREIGHT, VIC_FREIGHT_IN, slotAlign, slotCompact, slotEnd, slotFind, TRUCK_SLOTS, truckCarries } from "./cargo.ts";
-import { blockGoals, LANE_KERB, Path, planRoute, STOP_BACK, GARAGE_H, HELIX_TOP } from "./route.ts";
+import { CARGO, CARGO_BY_ID, pickCargo, SEA_CARGO, slotAlign, slotCompact, slotEnd, slotFind, TRUCK_SLOTS, truckCarries } from "./cargo.ts";
+import { LANE_KERB, Path, planRoute, STOP_BACK, GARAGE_H, HELIX_TOP } from "./route.ts";
 import type { DockDoor, DockGeom, Goal, Pose, Route, GarageGeom } from "./route.ts";
 import { freewayGate, freewayMerge, FW_OFF_V } from "./freeway.ts";
 import { interchangeTrack } from "./interchange.ts";
@@ -68,7 +68,7 @@ export const JOURNEY_LOG: { out: ((line: string) => void) | null } = { out: null
 // Out of a garage, the street leg back towards its node starts this far from it (garage.ts:
 // the way down ends 36 m along the frontage, in the far kerb lane).
 const GARAGE_OUT_BEFORE = 36;
-import { ARRIVE_DUR, ARRIVE_LEN, citySeedOf, CountryRoad, roadMetres, V_GATE, V_JOIN } from "./country.ts";
+import { citySeedOf, CountryRoad, roadMetres, V_GATE, V_JOIN } from "./country.ts";
 import { roadMapOf } from "./roadmap.ts";
 import { bedRearX, fetchSpots, handTrips, jackStays, jackTrial, maxHandUnits, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores } from "./chores.ts";
 import type { Chore, ChoreGroup, WalkBox } from "./chores.ts";
@@ -390,12 +390,11 @@ export class Journey {
     const given = visitOf(this.cfg.seed, N).spec?.freight;
     if (given) return given === "none" ? null : { ...given };
     if (N <= 0) return null;
-    const pool = CARGO.filter((c) => c.tier === "common" && c.handling !== "walkOn" && !c.season && c.truck !== "flatbed" && !VIC_CARGO.has(c.id) && !STORY_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id));
+    const pool = CARGO.filter((c) => c.tier === "common" && c.handling !== "walkOn" && !c.season && c.truck !== "flatbed" && !themeOwned(c.id));
     const pick = (ids: string[], k: number) => CARGO_BY_ID.get(ids[Math.floor(hash2(N, k, this.cfg.seed, 0xf8e) * ids.length)])!;
-    const c = journeyStyle(this.cfg.seed, N).victorian ? pick(VIC_FREIGHT_IN, 6) : journeyStyle(this.cfg.seed, N - 1).victorian ? pick(VIC_FREIGHT, 7)
-      : journeyStyle(this.cfg.seed, N - 1).storybook ? pick(STORY_FREIGHT, 5) : journeyStyle(this.cfg.seed, N).storybook ? pick(STORY_FREIGHT_IN, 8)
-      : journeyStyle(this.cfg.seed, N - 1).sketch ? pick(INK_FREIGHT, 9) : journeyStyle(this.cfg.seed, N).sketch ? pick(INK_FREIGHT_IN, 10)
-      : journeyStyle(this.cfg.seed, N - 1).popup ? pick(POP_FREIGHT, 11) : journeyStyle(this.cfg.seed, N).popup ? pick(POP_FREIGHT_IN, 12) : pool[Math.floor(hash2(N, 2, this.cfg.seed, 0xf8e) * pool.length)];
+    // (Two themed cities never come one after the other: visits.ts.)
+    const to = journeyStyle(this.cfg.seed, N).theme, from = journeyStyle(this.cfg.seed, N - 1).theme;
+    const c = to ? pick(to.freight.in, to.freight.inSalt) : from ? pick(from.freight.out, from.freight.outSalt) : pool[Math.floor(hash2(N, 2, this.cfg.seed, 0xf8e) * pool.length)];
     const truck: TruckModel = c.truck === "box16" && hash2(N, 3, this.cfg.seed, 0xf8e) < 0.5 ? "box26" : c.truck;
     const units = Math.min(c.units[1], Math.max(c.units[0], Math.round(c.units[0] + (c.units[1] - c.units[0]) * hash2(N, 4, this.cfg.seed, 0xf8e))),
       Math.floor(TRUCK_SLOTS[truck] / c.slots), maxHandUnits(c.id));   // it may be picked up by hand
@@ -784,11 +783,10 @@ export class Journey {
     // When a swap is due: the cargo another truck is for (a box16 load too, though the box26 could
     // carry it) that has a source within reach. Most of it comes from few kinds of facility,
     // which many cities lack, so drawing it blind mostly misses.
-    // (In a Victorian city, only its own goods: cargo.ts VIC_CARGO; in a storybook city, its own:
-    // STORY_TOWN; in a sketch city, its own: INK_TOWN; in a pop-up city, its own: POP_TOWN.)
-    const here = new Set([`${bx},${bz}`]), vic = !!this.plan.style.victorian, own = vic ? VIC_CARGO : this.plan.style.storybook ? STORY_TOWN : this.plan.style.sketch ? INK_TOWN : this.plan.style.popup ? POP_TOWN : null;
+    // (In a themed city, only its own goods: citytheme.ts CityTheme.cargo.)
+    const here = new Set([`${bx},${bz}`]), own = this.plan.style.theme?.cargo;
     const pool = swapDue && !freight && !DEBUG_CARGO
-      ? new Set(CARGO.filter((c) => c.truck !== st.truck && (own ? own.has(c.id) : !STORY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id)) && this.findNear(c.from, bx, bz, SWAP_SEARCH, here, 2, c.truck).length).map((c) => c.id))
+      ? new Set(CARGO.filter((c) => c.truck !== st.truck && (own ? own.has(c.id) : !themeOwned(c.id)) && this.findNear(c.from, bx, bz, SWAP_SEARCH, here, 2, c.truck).length).map((c) => c.id))
       : null;
     // (The waterfront's cargo with a source near, looked for once: makeJob's shore pick.)
     let seaNear: Set<string> | null = null;
@@ -826,11 +824,10 @@ export class Journey {
       // widening the search only after a few attempts.
       // Rare and humorous cargo comes from rare facilities, so it may look further afield. A
       // swap's cargo looks as far as its pool did.
-      const near = attempt < 14, wide = c.tier === "rare" || c.tier === "humorous" || SEA_CARGO.has(c.id) || STORY_CARGO.has(c.id) || VIC_CARGO.has(c.id) || INK_CARGO.has(c.id) || POP_CARGO.has(c.id);   // (the waterfront's, and the storybook, Victorian, sketch and pop-up cities' own, come from few places each)
-      // (The storybook city has one works, the Victorian city one brewery, the sketch city one
-      // printing works and the pop-up city one box works: its freight is fetched from it wherever it
-      // is in town.)
-      let sources = this.findNear(c.from, bx, bz, reach || ((STORY_FREIGHT.includes(c.id) || VIC_FREIGHT.includes(c.id) || INK_FREIGHT.includes(c.id) || POP_FREIGHT.includes(c.id)) && freight ? 40 : change ? SWAP_SEARCH : freight ? (near ? 9 : 18) : wide ? (near ? 7 : 14) : near ? 5 : SEARCH), avoid, 2, truck);
+      const near = attempt < 14, wide = c.tier === "rare" || c.tier === "humorous" || SEA_CARGO.has(c.id) || themeOwned(c.id);   // (the waterfront's, and each themed city's own, come from few places each)
+      // (A themed city has one works, the landmark: its freight is fetched from it wherever it is in
+      // town.)
+      let sources = this.findNear(c.from, bx, bz, reach || (themeFreight(c.id) && freight ? 40 : change ? SWAP_SEARCH : freight ? (near ? 9 : 18) : wide ? (near ? 7 : 14) : near ? 5 : SEARCH), avoid, 2, truck);
       if (!sources.length) continue;
       // (A load left on the pallet jack: from a dock, or a shop with a door it can come out of,
       // rather than one where it would have to wait on the pavement, if there are any.)
