@@ -1388,7 +1388,7 @@ function clipToTile(px: number, pz: number, qx: number, qz: number): [number, nu
 // rain) umbrellas and towels. The sea itself is one plane under the whole town (main.ts).
 const SAND = 0xe2cf9a, SAND_WET = 0xc9b27a, PIER = 0x8a6a48, PILE = 0x4a3a2c;
 export const BEACH_W = 18, SEA_Y = -1.5;   // (sealife.ts: its surf runs up this beach)
-export const SEA_COLOR = 0x2f78b8;          // the sea (main.ts buildSea), as the country road's (countryworld.ts CW.water)
+export const SEA_COLOR = 0x2f78b8;          // the sea (sea.ts TownSea), as the country road's (countryworld.ts CW.water)
 function buildShore(g: Batch, s: Batch, plan: CityPlan, ox: number, oz: number) {
   const port = plan.style.id === "port", c = plan.climate, sunny = !!c && c.season === "summer" && !/rain|storm|snow|fog/.test(c.weather);
   const E = plan.shore;

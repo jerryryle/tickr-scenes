@@ -56,7 +56,7 @@ export class CityOutline {
     return this.eLat - inw > COAST_LAT + (D - COAST_LAT) * (1 - smoothStep(0, COAST_BEND, out));
   }
   // The sea round that bend, as a rectangle (x0, x1, z0, z1) out to `far` past the square, for the
-  // sea's surface (main.ts buildSea); or null.
+  // sea's surface (sea.ts TownSea); or null.
   bendSea(far: number): [number, number, number, number] | null {
     if (this.sea === null) return null;
     const s = this.sea, e = this.eDir, sx = DX[s] + DZ[s], ex = DX[e] + DZ[e];   // (+1 or -1 along each's axis)
