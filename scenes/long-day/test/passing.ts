@@ -43,14 +43,19 @@ import { SIM_DT } from "../src/sim.ts";
 import { StreetLife } from "../src/life.ts";
 import { Traffic } from "../src/traffic.ts";
 import { Crowd } from "../src/crowd.ts";
-import { Ambient } from "../src/ambient.ts";
+import { Blimp } from "../src/blimp.ts";
+import { kerbDoors, pavementObstacles } from "../src/city.ts";
+import { setStreetProbes } from "../src/cityprobes.ts";
+
+// (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
+setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
 {
   const proc = (globalThis as any).process, STILL_MAX = 20, JUMP_MAX = 0.25, TURN_MAX = 10, errs: string[] = [];
   for (const [seed, city] of [[1, 0], [1, 4], [1, 5], [2, 1], [2, 4], [5, 3], [11, 0], [4, 2], [5, 1], [4, 5], [5, 5], [3442198800, 2], [34, 4]]) {
-    const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic(scene, mat, null);
+    const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic();
     const period = new Journey(readConfig({ seed } as any), 0, "autumn").period;
     const j = new Journey(readConfig({ seed } as any), city * period, "autumn");
-    j.attachLife(new StreetLife(traffic, new Crowd(scene, mat), new Ambient(scene, mat)));
+    j.attachLife(new StreetLife(traffic, new Crowd(), new Blimp()));
     // (Whether car c waits at a junction's line, or at the line of the light it stops for (traffic.ts
     // drive: its front 0.8 m short), itself or queued behind a few cars. Stopping for a light further
     // on is not waiting at it.)

@@ -35,12 +35,8 @@ import { PP, PP_VOLVELLE } from "./popup-cards.ts";
 import { pcfSheet, ppEdgeOf } from "./popup-craft.ts";
 import { ppPrintQuad, ppQBox, ppQPrint, ppTriCard } from "./popup-kit.ts";
 import { ppTile } from "./popup-print.ts";
+import { KG } from "./popup-palette.ts";
 
-// The construction paper: a child's packet of primaries and secondaries.
-export const KG = {
-  red: 0xe8392b, orange: 0xf7901e, yellow: 0xffd02a, green: 0x2fa84a, lime: 0x8fd13f, blue: 0x2a6bd8, sky: 0x5cc2f2,
-  purple: 0x8b4cc7, pink: 0xf47eb8, brown: 0x8a5528, black: 0x2a2630, white: 0xfbf8f0, cream: 0xfff1bf, grass: 0x3fb54a,
-};
 // (No green walls or roofs: they would melt into the lawn and the grass round them.)
 const KG_WALLS = [KG.red, KG.yellow, KG.blue, KG.orange, KG.purple, KG.pink, KG.sky];
 const KG_ROOFS = [KG.red, KG.blue, KG.black, KG.brown, KG.purple, KG.orange];

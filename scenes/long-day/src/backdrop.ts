@@ -8,12 +8,12 @@ import { mulberry32 } from "./rng.ts";
 import { sbCurve, sbTube } from "./city-storybook/storybook-buildings-town.ts";
 import { Batch } from "./geom.ts";
 import type { CityStyle } from "./styles.ts";
-import { shade } from "./shapes.ts";
+import { shade } from "./colour.ts";
 import { InkBatch, skSkyInkMaterial } from "./sketch.ts";
 import { SK_PAPER } from "./city-sketch/sketch-style.ts";
 import { skSkyline } from "./city-sketch/sketch-sky.ts";
 import { pbkTunnel, pbkSheets, pbkGlowMat, pbkFogFarMat } from "./city-popup/popup-backdrop.ts";
-import { KG } from "./city-popup/popup-collage.ts";
+import { KG } from "./city-popup/popup-palette.ts";
 
 const BACKDROP_R = 900;
 // Horizon haze for a sky colour: the fog colour, the backdrop's ground and what distant

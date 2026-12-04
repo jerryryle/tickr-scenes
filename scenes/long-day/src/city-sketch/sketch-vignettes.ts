@@ -1,8 +1,8 @@
 // The sketch city's own vignettes (vignettes.ts Kind), in the kinds table (vignettes.ts K) where they stood before.
 import type { Kind } from "../vignettes.ts";
 import { along, cast, castAt, city, day, frameOf, freeSpot, lerp, P, PAPERBOY_GAP, PAPERBOY_PACE, release, sideOk, sketch, spanOf, toBldg, toStreet, wet, Y0 } from "../vignettekit.ts";
-import type { V3 } from "../figure.ts";
-import { walkSwing } from "../figure.ts";
+import type { V3 } from "../bodies.ts";
+import { walkSwing } from "../bodies.ts";
 
 export type SketchVK = "painter" | "chalker" | "paperboy";
 

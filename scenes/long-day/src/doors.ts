@@ -8,7 +8,7 @@ import { STORY_PORTHOLE } from "./city-storybook/storybook-buildings-town.ts";
 import { FACADE_TILE } from "./facadeart.ts";
 import { CURB_H } from "./grid.ts";
 import { CT } from "./palette.ts";
-import { shade } from "./shapes.ts";
+import { shade } from "./colour.ts";
 import { AWNING_T, AWNING_Y, DOOR_GLASS, DOOR_WIN, WIDE_DOOR_WIN, fspan } from "./citykit.ts";
 
 // `plain`: a container's cargo doors (locking bars, no windows or light). `wide`: a service door's

@@ -8,7 +8,7 @@
 // It keeps within 22 m of its middle along the road, 8 m towards the road (the car park's far
 // edge is 9 m away) and 28 m away from it; the land is cleared of scenery out to 35 m.
 import { Batch } from "./geom.ts";
-import { shade } from "./shapes.ts";
+import { shade } from "./colour.ts";
 
 export interface Attraction { name: string; draw: (s: Batch) => void }
 

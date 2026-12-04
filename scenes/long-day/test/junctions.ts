@@ -32,7 +32,7 @@ import { Traffic } from "../src/traffic.ts";
     const plan = new CityPlan(citySeedOf(seed, city), journeyStyle(seed, city));
     const n = plan.graph.nodes.filter((q) => q.arms.length >= 3).sort((p, q) => Math.hypot(p.x - wx, p.z - wz) - Math.hypot(q.x - wx, q.z - wz))[0], spot = n?.id;
     if (!n) { errs.push(`seed ${seed} city ${city}: no junction near ${wx},${wz}`); continue; }
-    const T = new Traffic(new THREE.Scene(), new THREE.MeshBasicMaterial(), null) as any;
+    const T = new Traffic() as any;
     const still = new Map<number, number>();
     let worst = 0, stuck = 0;
     for (let i = 0; i < secs / SIM_DT; i++) {

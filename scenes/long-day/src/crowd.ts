@@ -6,10 +6,10 @@
 // with the block or cross at the crosswalk when the parallel traffic has a green. Positions are
 // in a block side's frontage frame (a face of the street graph, citygraph.ts facePt) and
 // converted to world each step.
-import * as THREE from "three@0.187.0";
 import { Rng, pick } from "./rng.ts";
-import { FIG_STYLE, Figures, HAIRS, PANTS, SHIRTS, SKINS, UMBRELLAS, VIC_PARASOLS, VIC_UMBRELLAS, standIdle, swingBody, walkSwing } from "./figure.ts";
-import type { Body } from "./figure.ts";
+import type { Figures } from "./figure.ts";
+import { FIG_STYLE, HAIRS, PANTS, SHIRTS, SKINS, UMBRELLAS, VIC_PARASOLS, VIC_UMBRELLAS, standIdle, swingBody, walkSwing } from "./bodies.ts";
+import type { Body } from "./bodies.ts";
 import { CLOCK, Vignettes } from "./vignettes.ts";
 import { blockNear, crossing, crossSignal, districtAt, faceCorner, faceRef, sideFace } from "./vignettekit.ts";
 import type { Adopt, KerbParked } from "./vignettes.ts";
@@ -58,8 +58,12 @@ const _tq: Pose = { x: 0, z: 0, h: 0, k: 0 };
 // A pedestrian's face (block side) in the graph.
 const faceOf = (G: CityGraph, p: Ped) => sideFace(G, p.bx, p.bz, p.side);
 
+// What the crowd draws into: its people, its vignettes and its clowns, each their own figures
+// (crowdview.ts makes them).
+export interface CrowdFigures { people: Figures; vig: Figures; clowns: Figures }
+
 export class Crowd {
-  private F: Figures;
+  private F!: Figures;   // (what draw draws into, while it runs)
   private peds: Ped[] = [];
   private flocks: Flock[] = [];
   private rng = new Rng(0xc40d);
@@ -72,13 +76,10 @@ export class Crowd {
   readonly vig: Vignettes;
   readonly clowns: Clowns;
   private G: CityGraph | null = null;   // the city's street graph (from the last step)
-  // `props`: for boxes too big to be part of a person (the vignettes' food truck, couch and the
-  // like), which the driver spotlight thins while the people stay solid (Figures.bigMesh).
-  constructor(scene: THREE.Scene, material: THREE.Material, props: THREE.Material | null = null, cap = 1600) {   // (the cap holds the busiest street's 26 people, each at the most boxes a person takes, a pop-up doll's, with their dogs)
-    this.F = new Figures(scene, material, cap, 0, props && { material: props, cap: 32 });
-    this.vig = new Vignettes(new Figures(scene, material, 2400, 48, props && { material: props, cap: 64 }));
+  constructor() {
+    this.vig = new Vignettes();
     this.vig.adopt = (a) => this.adopt(a);
-    this.clowns = new Clowns(scene, material);
+    this.clowns = new Clowns();
   }
 
   clear() { this.peds.length = 0; this.flocks.length = 0; this.vendorCount = 0; this.obstacles.length = 0; this.vig.clear(); this.clowns.clear(); }
@@ -469,10 +470,11 @@ export class Crowd {
   // ---- drawing ------------------------------------------------------------------------------
   private box(x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw: number, pitch: number, color: number) { this.F.box(x, y, z, sx, sy, sz, yaw, pitch, color); }
 
-  // Draw everyone `alpha` of the way from the last step to this one; `time` drives tails and wings.
-  draw(alpha: number, time: number) {
+  // Draw everyone `alpha` of the way from the last step to this one, into the figures of `into`
+  // (crowdview.ts); `time` drives tails and wings.
+  draw(into: CrowdFigures, alpha: number, time: number) {
     this.time = time;
-    const F = this.F;
+    const F = this.F = into.people;
     F.begin();
     for (const p of this.peds) {
       if (!F.room(CROWD_PERSON_MAX)) break;
@@ -491,8 +493,8 @@ export class Crowd {
     }
     this.drawFlocks(alpha);
     F.end_();
-    this.vig.draw(alpha, time);
-    this.clowns.draw(alpha, time);
+    this.vig.draw(into.vig, alpha, time);
+    this.clowns.draw(into.clowns, alpha, time);
   }
 
   private drawPed(p: Ped) {

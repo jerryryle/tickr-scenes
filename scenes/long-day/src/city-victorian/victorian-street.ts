@@ -8,7 +8,8 @@
 import * as THREE from "three@0.187.0";
 import { Batch, BATCH } from "../geom.ts";
 import { hash2 } from "../rng.ts";
-import { Figures, FIG_STYLE, HAIRS, SKINS } from "../figure.ts";
+import { Figures } from "../figure.ts";
+import { FIG_STYLE, HAIRS, SKINS } from "../bodies.ts";
 import { VIC, VIC_GASLIGHT } from "./victorian-buildings-town.ts";
 import type { FurniturePiece } from "../decor.ts";
 

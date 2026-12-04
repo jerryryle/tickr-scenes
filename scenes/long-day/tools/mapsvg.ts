@@ -12,7 +12,8 @@ import { CityPlan } from "../src/cityplan.ts";
 import { cityDistance, CITY_LO, CITY_HI } from "../src/citylimits.ts";
 import type { CityFile, CityHead } from "../src/cityfile.ts";
 import { facilityAt, facilityName, siteLayout } from "../src/facilities.ts";
-import { PAVEMENT, PK } from "../src/decor.ts";
+import { PAVEMENT } from "../src/decor.ts";
+import { PK } from "../src/cityprobes.ts";
 import { signalPoles, stopSignPosts } from "../src/signals.ts";
 import { PLACED } from "../src/placed.ts";
 import { BLOCK, RING } from "../src/grid.ts";
@@ -142,7 +143,7 @@ export function citySvg(F: CityHead): string {
   const allTrees = new Map<string, [number, number]>();
   for (const p of [...built.trees, ...built.furniture.filter((o) => o.kind === PK.tree).map((o) => [o.x, o.z] as [number, number])]) allTrees.set(`${dmOf(p[0])},${dmOf(p[1])}`, p);
   for (const e of numbered([...allTrees.values()], (p) => p)) add("trees", `<circle id="tree-${e.id}" cx="${dmOf(e.t[0])}" cy="${dmOf(e.t[1])}" r="1.5" fill="#2e7d32"/>`);
-  // Street furniture by kind (decor.ts PK; 0, anything else), the trees aside.
+  // Street furniture by kind (cityprobes.ts PK; 0, anything else), the trees aside.
   const KIND = Object.fromEntries(Object.entries(PK).map(([k, v]) => [v, k])) as Record<number, string>;
   const FURNITURE_FILL: Record<string, string> = { hydrant: "#d62828", trash: "#4a4a4a", bench: "#8b5a2b", mailbox: "#1d4ed8", news: "#e07b00", meter: "#6b7280", shelter: "#0e7490", rack: "#9ca3af", lamp: "#f2c200" };
   for (const e of numbered(built.furniture.filter((o) => o.kind !== PK.tree), (o) => [o.x, o.z])) {

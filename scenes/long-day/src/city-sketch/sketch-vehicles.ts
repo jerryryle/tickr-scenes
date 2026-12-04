@@ -15,6 +15,7 @@
 //   bicycle:   a delivery bicycle with its basket, its rider pedalling.
 import * as THREE from "three@0.187.0";
 import { Batch } from "../geom.ts";
+import { rigKind } from "../vehiclekinds.ts";
 import { headLamp, tailLamp } from "../cars.ts";
 import { SK_INK, SK_PAPER } from "./sketch-style.ts";
 import type { VicRig } from "../city-victorian/victorian-vehicles.ts";
@@ -84,7 +85,7 @@ function makeSkRigs(): VicRig[] {
 
   // ---- the sedan ---------------------------------------------------------------------------------
   const sedan: VicRig = {
-    id: "skSedan", len: 4.2, width: 1.7, vmax: 11, cap: 12, colors: [P],
+    ...rigKind("skSedan"),
     parts: [(b) => {
       box(b, -2.05, 0.35, -0.82, 2.05, 0.95, 0.82);
       // (The cabin: a rounded roof over framed windows, its front and back sloped.)
@@ -109,8 +110,8 @@ function makeSkRigs(): VicRig[] {
       for (let i = 0; i < 4; i++) stroke(b, [-1.75 + i * 0.5, 2.9, -0.71], [-1.45 + i * 0.5, 2.9, -0.71], 0.025);
     }
   };
-  const van: VicRig = { id: "skVan", len: 4.9, width: 1.9, vmax: 10, cap: 6, colors: [P], parts: [(b) => vanBody(b, false), pair(0.38, 0.22, 1.7), pair(0.38, 0.22, 1.7)], pose: fourWheel(1.7, -1.6, 0.38) };
-  const newsvan: VicRig = { id: "skNewsVan", len: 4.9, width: 1.9, vmax: 10, cap: 3, colors: [P], parts: [(b) => vanBody(b, true), pair(0.38, 0.22, 1.7), pair(0.38, 0.22, 1.7)], pose: fourWheel(1.7, -1.6, 0.38) };
+  const van: VicRig = { ...rigKind("skVan"), parts: [(b) => vanBody(b, false), pair(0.38, 0.22, 1.7), pair(0.38, 0.22, 1.7)], pose: fourWheel(1.7, -1.6, 0.38) };
+  const newsvan: VicRig = { ...rigKind("skNewsVan"), parts: [(b) => vanBody(b, true), pair(0.38, 0.22, 1.7), pair(0.38, 0.22, 1.7)], pose: fourWheel(1.7, -1.6, 0.38) };
   // ---- the ink tanker, the paper-roll lorry ---------------------------------------------------------
   const lorryCab = (b: Batch) => {
     box(b, 1.9, 0.5, -1.1, 3.4, 2.6, 1.1);
@@ -121,7 +122,7 @@ function makeSkRigs(): VicRig[] {
     for (const z of [-0.8, 0.8]) tailLamp(b, -3.41, 0.8, z, 0.04, 0.16, 0.22);
   };
   const tanker: VicRig = {
-    id: "skTanker", len: 7.0, width: 2.2, vmax: 8, cap: 2, colors: [P],
+    ...rigKind("skTanker"),
     parts: [(b) => {
       lorryCab(b);
       b.cyl(-0.8, 1.75, 0, 0.95, 4.8, P, 16, 0, Math.PI / 2);
@@ -137,7 +138,7 @@ function makeSkRigs(): VicRig[] {
     pose: fourWheel(2.6, -2.2, 0.5),
   };
   const rolls: VicRig = {
-    id: "skRolls", len: 7.0, width: 2.2, vmax: 8, cap: 2, colors: [P],
+    ...rigKind("skRolls"),
     parts: [(b) => {
       lorryCab(b);
       box(b, -3.4, 0.95, -1.05, 1.8, 1.15, 1.05);
@@ -152,7 +153,7 @@ function makeSkRigs(): VicRig[] {
   };
   // ---- two wheels ------------------------------------------------------------------------------------
   const motorbike: VicRig = {
-    id: "skMotorbike", len: 2.1, width: 0.8, vmax: 13, cap: 3, colors: [P],
+    ...rigKind("skMotorbike"),
     parts: [(b) => {
       b.box(0.05, 0.85, 0, 0.9, 0.3, 0.34, P); line(b, [[-0.4, 0.7], [0.5, 0.7], [0.55, 1.0], [-0.35, 1.0], [-0.4, 0.7]], 0.18); line(b, [[-0.4, 0.7], [0.5, 0.7], [0.55, 1.0], [-0.35, 1.0], [-0.4, 0.7]], -0.18);
       b.ico(0.25, 1.05, 0, 0.24, P, 0.7);
@@ -165,7 +166,7 @@ function makeSkRigs(): VicRig[] {
     pose(st, out) { at(out[0], 0, bob(st, 0.01), 0, 0.02 * Math.sin(st.t * 1.3 + st.seed)); at(out[1], 0.75, 0.36, 0, 0, 0, -st.odo / 0.36); at(out[2], -0.75, 0.36, 0, 0, 0, -st.odo / 0.36); },
   };
   const scooter: VicRig = {
-    id: "skScooter", len: 1.8, width: 0.7, vmax: 9, cap: 3, colors: [P],
+    ...rigKind("skScooter"),
     parts: [(b) => {
       box(b, -0.65, 0.3, -0.2, -0.05, 0.75, 0.2); b.box(-0.35, 0.82, 0, 0.6, 0.1, 0.3, K);
       b.box(0.15, 0.3, 0, 0.6, 0.06, 0.3, P); stroke(b, [-0.05, 0.33, 0.16], [0.45, 0.33, 0.16]);
@@ -180,7 +181,7 @@ function makeSkRigs(): VicRig[] {
   // pedalling (each a thigh and a shin, posed to its pedal as the penny-farthing's are).
   const BK_R = 0.34, BK_HIP: [number, number] = [-0.25, 1.0], BK_BB: [number, number] = [0.0, 0.32], BK_CRANK = 0.17, BK_TH = 0.44, BK_SH = 0.44;
   const bicycle: VicRig = {
-    id: "skBicycle", len: 1.8, width: 0.6, vmax: 5, cap: 4, colors: [P],
+    ...rigKind("skBicycle"),
     parts: [(b) => {
       line(b, [[-0.6, BK_R], [BK_BB[0], BK_BB[1]], [0.45, 0.85], [-0.28, 0.9], [BK_BB[0], BK_BB[1]]], 0, 0.04); line(b, [[-0.6, BK_R], [-0.28, 0.9]], 0, 0.04);
       stroke(b, [0.6, BK_R, 0], [0.45, 0.85, 0], 0.04); stroke(b, [0.45, 0.85, 0], [0.4, 1.05, 0], 0.04); stroke(b, [0.4, 1.05, -0.25], [0.4, 1.05, 0.25], 0.035);

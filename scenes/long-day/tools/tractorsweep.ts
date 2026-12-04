@@ -23,7 +23,7 @@ import { FIFTH_WHEEL, KINGPIN_TO_AXLES } from "../src/truckspec.ts";
 const SWEEP_INTO_MAX = 0.3;
 // The rig's reach that counts: within SWEEP_NEAR of the junction's middle.
 const SWEEP_NEAR = 35;
-// What stands on the pavement, by its kind (decor.ts PK): its own footprint's radius, smaller than
+// What stands on the pavement, by its kind (cityprobes.ts PK): its own footprint's radius, smaller than
 // the clearance walkers keep round it. (0: a pole or post, its own radius.)
 const SWEEP_FOOT = [0.16, 0.16, 0.3, 0.25, 0.25, 0.2, 0.05, 0.3, 0.3, 0.15, 0.2];
 // These are journey.ts truckNose and truckTail, for a tractor.

@@ -18,20 +18,20 @@
 // procession after dark, paper umbrellas popping open in the rain and a birthday party.
 // Each is anchored to a block side's frontage (a face of the street graph, citygraph.ts: `a`
 // along it, `n` across, 0 at the building line and -3 at the kerb face on a 3 m sidewalk), chosen
-// for its district, the hour, the weather and the season, and placed on the furniture it needs (decor.ts PK) or a free stretch of pavement.
+// for its district, the hour, the weather and the season, and placed on the furniture it needs (cityprobes.ts PK) or a free stretch of pavement.
 // Most are choreographed as a function of their own clock (started when the truck comes near),
 // so stepping only advances the clock and drawing is the pose at a moment: seeking replays them
 // exactly. People who are done walk off as ordinary pedestrians (Crowd.adopt).
 import { Rng, hash2, mulberry32, pick } from "./rng.ts";
-import { Figures, HAIRS, PANTS, SKINS, UMBRELLAS, VIC_UMBRELLAS, swingBody, walkSwing } from "./figure.ts";
-import type { Body, V3 } from "./figure.ts";
-import { kerbDoors } from "./city.ts";
+import type { Figures } from "./figure.ts";
+import { HAIRS, PANTS, SKINS, UMBRELLAS, VIC_UMBRELLAS, swingBody, walkSwing } from "./bodies.ts";
+import type { Body, V3 } from "./bodies.ts";
 import { CityPlan } from "./cityplan.ts";
 import type { District } from "./cityplan.ts";
 import { CURB_H } from "./grid.ts";
 import { TILE, angleDiff, outOfSight } from "./citygraph.ts";
 import type { CityGraph, CNode } from "./citygraph.ts";
-import { PK } from "./decor.ts";
+import { PK, cityDoors } from "./cityprobes.ts";
 import { facilityAt } from "./facilities.ts";
 import { signalGreenLeft, signalState } from "./signals.ts";
 import type { SignalPreempt } from "./signals.ts";
@@ -131,7 +131,7 @@ function nearFacility(c: Ctx, v: Vig, facs: string[], V: Vignettes, r: () => num
   for (let k = 0; k < 25; k++) for (const id of G.tile(gx + (k % 5) - 2, gz + Math.floor(k / 5) - 2).blocks) {
     const B = G.blocks[id], bx = B.kx, bz = B.kz, nf = B.sides.length, side = (v.side + Math.floor(r() * nf)) % nf;
     if (!B.inCity || !facs.includes(facilityAt(c.plan, bx, bz) as string) || !sideOk(c, bx, bz, side)) continue;
-    const door = kerbDoors(c.plan, bx, bz)[side], sp = faceSpan(G, B.sides[side]);
+    const door = cityDoors(c.plan, bx, bz)[side], sp = faceSpan(G, B.sides[side]);
     if (!door || door.y !== undefined || door.a < sp.a0 + 7 || door.a > sp.a1 - 7 || V.clashes(bx, bz, side, door.a - 6, door.a + 6, -2.5, 0)) continue;
     v.bx = bx; v.bz = bz; v.side = side;
     return door;
@@ -202,7 +202,7 @@ function bikePedal(ridden: number, k: number): [number, number] {
   return [BIKE_BB[0] + Math.cos(t) * BIKE_CRANK, BIKE_BB[1] + Math.sin(t) * BIKE_CRANK];
 }
 // A two-jointed limb from (a0, y0) to reach (a1, y1), in a body's plane (a forward, y up), its
-// lengths l1 and l2: its swings (figure.ts Body: from hanging down, + forward), the upper and the
+// lengths l1 and l2: its swings (bodies.ts Body: from hanging down, + forward), the upper and the
 // lower. The joint bends forward (a knee: bend +1) or back (an elbow: -1). Out of reach, straight
 // towards it.
 function reach(a0: number, y0: number, a1: number, y1: number, l1: number, l2: number, bend: number): [number, number] {
@@ -816,7 +816,7 @@ const K: Record<VK, Kind> = {
     w: (d, c) => (city(d, "residential", "commercial") && !wet(c) && day(c, 8, 18) ? 1.1 : 0), trigger: 0,
     place(v, c, r, V) {
       if (!sideOk(c, v.bx, v.bz, v.side)) return false;
-      const door = kerbDoors(c.plan, v.bx, v.bz)[v.side];
+      const door = cityDoors(c.plan, v.bx, v.bz)[v.side];
       const sp = spanOf(v.bx, v.bz, v.side);
       if (!door || door.y !== undefined || door.a < sp.a0 + 5 || door.a > sp.a1 - 5 || V.clashes(v.bx, v.bz, v.side, door.a - 3, door.a + 3, -2.5, 0)) return false;
       v.a = door.a; v.n = doorN(v, door.n); cast(r, v.c); cast(r, v.c);
@@ -1350,7 +1350,6 @@ const WANT: Record<District, number> = { downtown: 5, commercial: 5, park: 5, re
 const KINDS = Object.keys(K) as VK[];
 
 export class Vignettes {
-  readonly F: Figures;
   private list: Vig[] = [];
   private rng = new Rng(0x71c3);
   private rnd = this.rng.next;
@@ -1360,8 +1359,6 @@ export class Vignettes {
   readonly obstacles: Obstacle[] = [];   // people in the road (the crossing), for traffic
   adopt: ((p: Adopt) => void) | null = null;
   private G: CityGraph | null = null;   // the city's graph, from the last step (for drawing)
-
-  constructor(F: Figures) { this.F = F; }
 
   clear() { this.list.length = 0; this.obstacles.length = 0; this.tryT = 0; }
   reset(seed: number) { this.clear(); this.rng.s = seed >>> 0; this.ticketed = ""; }
@@ -1497,11 +1494,11 @@ export class Vignettes {
     }
   }
 
-  // Draw every vignette `alpha` of the way from its last step to this one.
-  draw(alpha: number, time: number) {
+  // Draw every vignette into F (crowdview.ts), `alpha` of the way from its last step to this one.
+  draw(F: Figures, alpha: number, time: number) {
     if (!this.G) return;
     setVigGraph(this.G);
-    const F = this.F, hour = CLOCK.hourAt(time), dc: DrawCtx = { time, hour, night: night(hour) || hour < 6.5 || hour > 19.5, st: [] };
+    const hour = CLOCK.hourAt(time), dc: DrawCtx = { time, hour, night: night(hour) || hour < 6.5 || hour > 19.5, st: [] };
     F.begin();
     for (const v of this.list) {
       if (!F.room(120)) break;

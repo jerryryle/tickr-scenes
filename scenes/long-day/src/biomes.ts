@@ -3,7 +3,7 @@
 // countryside round a city (city.ts) share them, so they live apart from both.
 import type { Batch } from "./geom.ts";
 import type { Rand } from "./rng.ts";
-import { shade } from "./shapes.ts";
+import { shade } from "./colour.ts";
 import { BARE, SNOW } from "./climate.ts";
 import type { TreeKind, StyleId } from "./styles.ts";
 import type { BiomeId } from "./country.ts";

@@ -14,7 +14,8 @@ import { FACADE } from "./facadetiles.ts";
 import { FLAG_WAVE, NEON_BLINK, NEON_CHASE, NEON_STEADY } from "./signallamps.ts";
 import { C, CS, CT } from "./palette.ts";
 import { irange, pick, range, hash2 } from "./rng.ts";
-import { faceYaw, inset, shade, streetSide } from "./shapes.ts";
+import { faceYaw, inset, streetSide } from "./shapes.ts";
+import { shade } from "./colour.ts";
 import { BLOCK, CURB_H, LOT_TOP, STREET } from "./grid.ts";
 import type { StallPose } from "./city.ts";
 import type { CityPlan, District } from "./cityplan.ts";
@@ -22,6 +23,7 @@ import type { Rand } from "./rng.ts";
 import type { Rect } from "./shapes.ts";
 import type { FacilityId } from "./facilities.ts";
 import { AD_BATON, AD_BATON_MARK, AD_BILLBOARD, AD_GHOST, AD_H, AD_RYDER, AD_W, signAtlas, SignAtlas } from "./signs.ts";
+import { PK } from "./cityprobes.ts";
 
 interface RoofSpot { r: Rect; top: number }
 // What stands on the pavement, as circles (x, z, radius, chunk-local), recorded while a probe
@@ -32,8 +34,6 @@ interface RoofSpot { r: Rect; top: number }
 export const PAVEMENT: { out: number[] | null; boxes: number[] | null; src: unknown[] | null; tag: unknown; keep: number[] | null } = { out: null, boxes: null, src: null, tag: null, keep: null };
 export function pavementObstacle(x: number, z: number, r: number, kind = 0) { PAVEMENT.out?.push(x, z, r, kind); PAVEMENT.src?.push(PAVEMENT.tag); }
 export function keepClear(x: number, z: number, r: number) { PAVEMENT.keep?.push(x, z, r); }
-// What a pavement obstacle is, for the street life that uses it (vignettes.ts): 0 anything else.
-export const PK = { hydrant: 1, trash: 2, bench: 3, mailbox: 4, news: 5, meter: 6, shelter: 7, rack: 8, lamp: 9, tree: 10 } as const;
 // A vehicle parked off the street (in a dock's yard), axis-aligned from (x0, z0) to (x1, z1).
 export function parkedObstacle(x0: number, z0: number, x1: number, z1: number) { PAVEMENT.boxes?.push(x0, z0, x1, z1); }
 export const DC = {

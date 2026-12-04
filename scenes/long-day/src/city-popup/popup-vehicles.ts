@@ -17,15 +17,16 @@
 //   umbrella: a little cart under a striped paper umbrella, which turns as it rolls.
 import * as THREE from "three@0.187.0";
 import { Batch } from "../geom.ts";
+import { rigKind } from "../vehiclekinds.ts";
 import { headLamp, tailLamp } from "../cars.ts";
 import { ppEdgeOf, PCF_STICK } from "./popup-craft.ts";
 import { ppTriCard } from "./popup-kit.ts";
-import { KG } from "./popup-collage.ts";
+import { KG } from "./popup-palette.ts";
 
 // A pop-up rig has the shape of the other towns' (storyvehicles.ts StoryRig, victorian-vehicles.ts
 // VicRig), written out here so that this file does not import those towns. It is posed from how far
 // it has come (odo, m), its speed (v, m/s), the time (t, s), a number of its own (seed) and `k`, its
-// path's curvature where it is (1/m, positive turning left), which only the bus reads (traffic.ts
+// path's curvature where it is (1/m, positive turning left), which only the bus reads (trafficview.ts
 // passes it to a kind with `bends`).
 export interface PcarState { odo: number; v: number; t: number; seed: number; k?: number }
 export interface PcarRig {
@@ -135,7 +136,7 @@ function makePcarRigs(): PcarRig[] {
   // A box with a smaller box glued on top, its windscreen and back window sloping down to the body,
   // a crayon-ringed window either side of the cabin, a round white paper headlamp on each corner.
   const sedan: PcarRig = {
-    id: "pcarSedan", len: 4.3, width: 1.8, vmax: 11, cap: 10, colors: [0xe8392b, 0xffd02a, 0x2a6bd8, 0xf7901e, 0x8b4cc7, 0xf47eb8, 0x2fa84a, 0x5cc2f2],
+    ...rigKind("pcarSedan"),
     parts: [(b) => {
       carton(b, -2.15, 0.36, -0.86, 2.15, 1.05, 0.86, W);
       carton(b, -1.05, 1.05, -0.76, 0.75, 1.72, 0.76, W);
@@ -183,7 +184,7 @@ function makePcarRigs(): PcarRig[] {
     }
   };
   const bus: PcarRig = {
-    id: "pcarBus", len: 11.5, width: 2.5, vmax: 8, cap: 2, colors: [0xffd02a], bends: true,
+    ...rigKind("pcarBus"),
     parts: [busHalf(true), busHalf(false),
       ...Array.from({ length: BUS_N }, (_, i): Build => (b) => i % 2
         ? carton(b, -0.08, 0.75, -1.06, 0.08, 2.75, 1.06, RED)
@@ -206,7 +207,7 @@ function makePcarRigs(): PcarRig[] {
   // with a porthole and the taxi's sign on top; a band of checks runs along each side.
   const BT_BL = 1.45, BT_TL = 2.15, BT_Y0 = 0.56, BT_Y1 = 1.4, BT_Z0 = 0.58, BT_Z1 = 0.86;
   const boat: PcarRig = {
-    id: "pcarBoat", len: 4.4, width: 1.8, vmax: 10, cap: 5, colors: [MUSTARD, ORANGE, PINK],
+    ...rigKind("pcarBoat"),
     parts: [(b) => {
       for (const s of [-1, 1]) {
         const p = [-BT_BL, BT_Y0, s * BT_Z0], q = [BT_BL, BT_Y0, s * BT_Z0], r = [BT_TL, BT_Y1, s * BT_Z1], u = [-BT_TL, BT_Y1, s * BT_Z1];
@@ -241,7 +242,7 @@ function makePcarRigs(): PcarRig[] {
   // card and pinned at hip and knee, pedalling.
   const TK_R = 0.3, TK_HIP: [number, number] = [-0.55, 1.0], TK_BB: [number, number] = [-0.2, 0.34], TK_CRANK = 0.16, TK_TH = 0.44, TK_SH = 0.44;
   const trike: PcarRig = {
-    id: "pcarTrike", len: 2.4, width: 1.1, vmax: 5, cap: 4, colors: [TEAL, BLUE, RED, NAVY],
+    ...rigKind("pcarTrike"),
     parts: [(b) => {
       carton(b, 0.2, 0.42, -0.5, 1.15, 1.1, 0.5, W);
       for (const s of [-1, 1]) disc(b, 0.68, 0.78, s * 0.515, 0.22, 0.01, MUSTARD, 10);   // (a yellow paper circle on each side)
@@ -278,7 +279,7 @@ function makePcarRigs(): PcarRig[] {
     }
   };
   const lantern: PcarRig = {
-    id: "pcarLantern", len: 4.6, width: 1.9, vmax: 7, cap: 3, colors: [BLUE, GREEN, NAVY],
+    ...rigKind("pcarLantern"),
     parts: [(b) => {
       carton(b, 1.2, 0.42, -0.9, 2.3, 1.95, 0.9, W);
       pane(b, 2.31, 1.5, 1.3, 0.45, 1);
@@ -305,7 +306,7 @@ function makePcarRigs(): PcarRig[] {
     b.box(x, y + h / 2, 0, 0.1, h + 0.02, wid + 0.03, INK); b.box(x, y + h + 0.005, 0, 0.1, 0.03, wid + 0.03, INK);
   }
   const lorry: PcarRig = {
-    id: "pcarLorry", len: 7.0, width: 2.3, vmax: 8, cap: 2, colors: [RED, BLUE, TEAL, ORANGE],
+    ...rigKind("pcarLorry"),
     parts: [(b) => {
       carton(b, 2.0, 0.55, -1.1, 3.45, 2.6, 1.1, W);
       pane(b, 3.46, 1.95, 1.7, 0.66, 1);
@@ -326,7 +327,7 @@ function makePcarRigs(): PcarRig[] {
   // pole: the umbrella turns slowly as the cart rolls, and rocks a little.
   const UM_X = -0.35, UM_Y = 2.85, UM_R = 1.35, UM_N = 10;
   const umbrella: PcarRig = {
-    id: "pcarUmbrella", len: 2.8, width: 1.4, vmax: 5, cap: 3, colors: [MINT, PINK, SKY, ORANGE],
+    ...rigKind("pcarUmbrella"),
     parts: [(b) => {
       carton(b, -1.35, 0.4, -0.62, 0.45, 1.2, 0.62, W);
       for (const s of [-1, 1]) for (let i = 0; i < 3; i++) disc(b, -1.05 + i * 0.6, 0.8, s * 0.627, 0.17, 0.01, [RED, MUSTARD, BLUE][i], 10);   // (paper dots)

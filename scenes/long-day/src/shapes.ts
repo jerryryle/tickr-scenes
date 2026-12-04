@@ -1,14 +1,9 @@
-// Small pure helpers the builders share: colour shading, rectangles, a block side's frontage
-// points and a slab raised from a polygon. They live apart from the city builder (city.ts) so that
-// the modules below it can use them without importing it.
+// Small pure helpers the builders share: rectangles, a block side's frontage points and a
+// slab raised from a polygon (colour shading is colour.ts). They live apart from the city builder
+// (city.ts) so that the modules below it can use them without importing it.
 import * as THREE from "three@0.187.0";
 import type { Batch } from "./geom.ts";
 import { inPoly } from "./citygraph.ts";
-
-export function shade(c: number, f: number) {
-  const r = Math.min(255, ((c >> 16) & 255) * f), g = Math.min(255, ((c >> 8) & 255) * f), b = Math.min(255, (c & 255) * f);
-  return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b);
-}
 export interface Rect { x0: number; z0: number; x1: number; z1: number }
 export const inset = (r: Rect, d: number): Rect => ({ x0: r.x0 + d, z0: r.z0 + d, x1: r.x1 - d, z1: r.z1 - d });
 // Which street a lot edge faces: side index in facadeBox order (+z, +x, -z, -x), or -1.

@@ -28,10 +28,15 @@ import { SIM_DT } from "../src/sim.ts";
 import { StreetLife, walksInto } from "../src/life.ts";
 import { Traffic, truckObstacles } from "../src/traffic.ts";
 import { Crowd } from "../src/crowd.ts";
-import { Ambient } from "../src/ambient.ts";
+import { Blimp } from "../src/blimp.ts";
 import { SPECS, TRAILER, truckExtents } from "../src/truckspec.ts";
 import type { VisitSpec } from "../src/visits.ts";
 import { hitched } from "../src/styles.ts";
+import { kerbDoors, pavementObstacles } from "../src/city.ts";
+import { setStreetProbes } from "../src/cityprobes.ts";
+
+// (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
+setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
 {
   const proc = (globalThis as any).process, minutes = Number(proc.argv[2] ?? 10), OVERLAP_MAX = 0.4, PED_R = 0.3, HELD_MAX = 60, errs: string[] = [];
   for (const model of Object.keys(SPECS) as (keyof typeof SPECS)[]) {
@@ -56,10 +61,10 @@ import { hitched } from "../src/styles.ts";
   const runs: [number, Record<number, VisitSpec> | undefined][] = [659803215, 7, 8, 5, 11, 1, 2, 3, 4, 6, 9, 10, 12, 13, 14].map((s) => [s, undefined]);
   for (const [s, truck] of [[13, "box26"], [9, "tractor"], [21, "box16"], [1, "tractor"]] as const) runs.push([s, { 0: { ...VIC[0], truck } }]);
   for (const [seed, visits] of runs) {
-    const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic(scene, mat, null);
+    const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic();
     const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", visits);
-    const crowd = new Crowd(scene, mat);
-    j.attachLife(new StreetLife(traffic, crowd, new Ambient(scene, mat)));
+    const crowd = new Crowd();
+    j.attachLife(new StreetLife(traffic, crowd, new Blimp()));
     let worst = 0, checks = 0, hits = 0, held = 0, heldMost = 0;
     while (j.st.simTime < minutes * 60) {
       j.step();

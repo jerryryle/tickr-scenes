@@ -13,10 +13,14 @@
 //   snail:    a striped spiral shell sits on a soft body whose foot ripples.
 import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
-import { SB, SB_BULB, SB_LENS, SB_PUFF, sbCurve, sbTube } from "./city-storybook/storybook-buildings-town.ts";
+import { rigKind } from "./vehiclekinds.ts";
+import { SB_BULB, SB_LENS, SB_PUFF, sbCurve, sbTube } from "./city-storybook/storybook-buildings-town.ts";
+import { SB } from "./city-storybook/storybook-palette.ts";
 import type { SbP3 } from "./city-storybook/storybook-buildings-town.ts";
 
 export interface RigState { odo: number; v: number; t: number; seed: number }
+// A rig takes its size, top speed and tints from its kind (vehiclekinds.ts rigKind), which traffic
+// steps by; its parts and their pose are its own.
 export interface StoryRig {
   id: string; len: number; width: number; vmax: number;
   parts: ((b: Batch) => void)[];   // part 0 is tinted with the vehicle's colour where white
@@ -40,7 +44,7 @@ const eye = (b: Batch, x: number, y: number, z: number, r: number) => {
 // glint draws a glint on glass as a little white dash.
 const glint = (b: Batch, x: number, y: number, z: number, s: number) => b.boxR(x, y, z, 0.04, s, s * 0.35, SHINE, 0.6, 0, 0);
 // lamp draws a round lamp lit after dark as a car's headlamp is (aux -3, cars.ts headLamp), so the light
-// traffic.ts casts on the road ahead comes from something.
+// trafficview.ts casts on the road ahead comes from something.
 const lamp = (b: Batch, x: number, y: number, z: number, r: number) => { b.aux.set(0, 0, -3); b.ico(x, y, z, r, SB.lamp); b.aux.set(0, 0, -1); };
   const INK = SB.ink, GLASS = 0x9fdcff, SKIN = 0xd8a47f, SHINE = 0xfafafa, CHEEK = 0xff9ab8;
 
@@ -64,7 +68,7 @@ const lamp = (b: Batch, x: number, y: number, z: number, r: number) => { b.aux.s
   // ---- the hamster wheel ----------------------------------------------------------------------------
   const HW_R = 1.45, HW_W = 0.75;
   const hamster: StoryRig = {
-    id: "hamster", len: 3.0, width: 1.8, vmax: 7,
+    ...rigKind("hamster"),
     parts: [
       // The wheel has two rims, rungs between and spokes to a hub, and all of it turns.
       (b) => {
@@ -93,7 +97,7 @@ const lamp = (b: Batch, x: number, y: number, z: number, r: number) => { b.aux.s
   const ST_HIP = 1.35, ST_L1 = 0.78, ST_L2 = 0.82, ST_STRIDE = 1.6, ST_DUTY = 0.55;
   const ST_LEGS: [number, number, number][] = [[0.8, 0.62, 0], [0.8, -0.62, 0.5], [-0.8, 0.62, 0.5], [-0.8, -0.62, 0]];   // each leg is [x, z, phase], and the phases make a trot
   const strider: StoryRig = {
-    id: "strider", len: 3.2, width: 2.2, vmax: 7,
+    ...rigKind("strider"),
     parts: [
       (b) => {   // this is a bubble body with its windscreen bulging out ahead, a little hat, a bumper, lamps and a curly horn
         b.lathe("bulb", SB_BULB, 0, -0.55, 0, 1.25, 1.5, 0xffffff, 12, 0.2);
@@ -134,7 +138,7 @@ const lamp = (b: Batch, x: number, y: number, z: number, r: number) => { b.aux.s
   // ---- the caterpillar bus -------------------------------------------------------------------------
   const CT_N = 6, CT_GAP = 1.3, CT_R = 1.05;
   const caterpillar: StoryRig = {
-    id: "caterpillar", len: 8.6, width: 2.3, vmax: 6,
+    ...rigKind("caterpillar"),
     parts: [
       (b) => {   // the head is a round face with big eyes, a smile and two curly feelers
         b.lathe("bulb", SB_BULB, 0, -1.0, 0, 1.0, 2.0, SB.lime, 12, 0.3);
@@ -167,7 +171,7 @@ const lamp = (b: Batch, x: number, y: number, z: number, r: number) => { b.aux.s
   // ---- the pogo hopper ----------------------------------------------------------------------------
   const PG_SPRING = 1.1, PG_STANCE = 0.22;
   const pogo: StoryRig = {
-    id: "pogo", len: 2.2, width: 1.7, vmax: 7,
+    ...rigKind("pogo"),
     parts: [
       (b) => {   // this draws the bubble and its seat
         b.lathe("bulb", SB_BULB, 0, 0, 0, 0.95, 1.6, 0xffffff, 12, 0.5);
@@ -201,7 +205,7 @@ const lamp = (b: Batch, x: number, y: number, z: number, r: number) => { b.aux.s
   // ---- the unicycle tower ---------------------------------------------------------------------------
   const UC_R = 1.0;
   const unicycle: StoryRig = {
-    id: "unicycle", len: 2.1, width: 1.4, vmax: 6,
+    ...rigKind("unicycle"),
     parts: [
       (b) => {   // the wheel has a fat tyre and a striped hub
         b.cyl(0, 0, 0, UC_R, 0.38, SB.plum, 16, Math.PI / 2);
@@ -231,7 +235,7 @@ const lamp = (b: Batch, x: number, y: number, z: number, r: number) => { b.aux.s
 
   // ---- the balloon ----------------------------------------------------------------------------------
   const balloon: StoryRig = {
-    id: "balloon", len: 3.0, width: 2.4, vmax: 6,
+    ...rigKind("balloon"),
     parts: [
       (b) => {   // this draws the basket (it is at the origin, its bottom 1.2 m up) and the balloon over it
         b.box(0, 0.45, 0, 1.9, 0.9, 1.4, SB.mustard); b.box(0, 0.92, 0, 2.0, 0.1, 1.5, SB.orange);
@@ -260,7 +264,7 @@ const lamp = (b: Batch, x: number, y: number, z: number, r: number) => { b.aux.s
   // these.
   const CUP_IN: readonly (readonly [number, number])[] = [[0.96, 1], [0.93, 1], [0.91, 0.9], [0.87, 0.72]];
   const teacup: StoryRig = {
-    id: "teacup", len: 2.8, width: 2.8, vmax: 6,
+    ...rigKind("teacup"),
     parts: [
       (b) => {   // the saucer glides on hidden wheels
         b.lathe("lens", SB_LENS, 0, 0.1, 0, 1.4, 0.35, 0xffffff, 16);
@@ -285,7 +289,7 @@ const lamp = (b: Batch, x: number, y: number, z: number, r: number) => { b.aux.s
   // ---- the snail ----------------------------------------------------------------------------------
   const SN_N = 5;
   const snail: StoryRig = {
-    id: "snail", len: 4.2, width: 1.8, vmax: 4,
+    ...rigKind("snail"),
     parts: [
       (b) => {   // the shell is a striped spiral coiled on its side, with a door in it
         sbTube(b, sbCurve(48, (t): SbP3 => { const a = t * 2.6 * TAU, r = 1.25 * (1 - t * 0.85); return [Math.cos(a) * r, Math.sin(a) * r, (0.5 - t) * 0.5]; }),

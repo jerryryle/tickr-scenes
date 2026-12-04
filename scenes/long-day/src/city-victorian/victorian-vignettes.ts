@@ -1,13 +1,12 @@
 // The Victorian city's own vignettes (vignettes.ts Kind), in the kinds table (vignettes.ts K) where they stood before.
 import type { Ctx, Kind, Vig } from "../vignettes.ts";
-import { HAIRS, SKINS, walkSwing } from "../figure.ts";
+import { HAIRS, SKINS, walkSwing } from "../bodies.ts";
 import { P, Y0, along, cast, castAt, city, day, extra, faceCorner, frameOf, freeSpot, kerbOf, lerp, monkey, nk, pathPt, ramp, release, roundCorner, sideFace, sideOk, sidePathYaw, spanOf, toBldg, toStreet, vEase, vic, wet, yawTo } from "../vignettekit.ts";
 import { SIM_DT } from "../sim.ts";
 import { angleDiff } from "../citygraph.ts";
 import { pick } from "../rng.ts";
-import { shade } from "../shapes.ts";
-import { PK } from "../decor.ts";
-import { pavementObstacles } from "../city.ts";
+import { shade } from "../colour.ts";
+import { PK, cityPavement } from "../cityprobes.ts";
 
 export type VicVK = "lamplighter" | "sweep" | "newsboy" | "organ" | "punch" | "crossingSweeper" | "flowers" | "muffin";
 
@@ -25,7 +24,7 @@ function nextLamp(c: Ctx, v: Vig, from: number): [number, number] | null {
   if (f < 0) return null;
   const k = kerbOf(f), end = faceCorner(G, f, v.n)[0];
   let best: [number, number] | null = null;
-  for (const o of pavementObstacles(c.plan, v.bx, v.bz)) {
+  for (const o of cityPavement(c.plan, v.bx, v.bz)) {
     if (o.kind !== PK.lamp) continue;
     const [a, n] = G.toFace(f, o.x, o.z);
     if (a > from && a < end - 1 && n < -1.5 && n > -k - 0.5 && (!best || a < best[0])) best = [a, nk(n, k)];

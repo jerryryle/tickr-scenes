@@ -6,7 +6,7 @@
 import * as THREE from "three@0.187.0";
 import { ease } from "./truck.ts";
 import { doorWindow, kerbDoorLeaves, kerbDoorPanel } from "./doors.ts";
-import { shade } from "./shapes.ts";
+import { shade } from "./colour.ts";
 import { applySketchTone } from "./sketch.ts";
 import { STORY_PORTHOLE } from "./city-storybook/storybook-buildings-town.ts";
 import { CURB_H } from "./grid.ts";

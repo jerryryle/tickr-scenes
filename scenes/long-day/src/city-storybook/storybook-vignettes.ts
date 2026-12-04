@@ -1,8 +1,8 @@
 // The storybook city's own vignettes (vignettes.ts Kind), in the kinds table (vignettes.ts K) where they stood before.
 import type { Ctx, Kind, Vig } from "../vignettes.ts";
 import { along, cast, castAt, city, clamp01, day, frameOf, furniture, leash, OLD_HAIR, P, ramp, sideOk, sitting, spanOf, story, toStreet, vEase, wet, Y0 } from "../vignettekit.ts";
-import { PANTS, SHIRTS, SKINS, swingBody, walkSwing } from "../figure.ts";
-import { PK } from "../decor.ts";
+import { PANTS, SHIRTS, SKINS, swingBody, walkSwing } from "../bodies.ts";
+import { PK } from "../cityprobes.ts";
 import { pick } from "../rng.ts";
 import { SIM_DT } from "../sim.ts";
 

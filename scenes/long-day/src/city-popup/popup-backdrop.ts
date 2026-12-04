@@ -13,7 +13,7 @@
 //    torn top has a whiter, denser rim. Their opacity follows the weather's fog.
 import * as THREE from "three@0.187.0";
 import type { Batch } from "../geom.ts";
-import { KG } from "./popup-collage.ts";
+import { KG } from "./popup-palette.ts";
 
 type PbkP2 = number[];
 const PBK_DEG = Math.PI / 180;

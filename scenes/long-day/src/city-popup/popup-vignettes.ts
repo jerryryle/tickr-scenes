@@ -7,14 +7,14 @@
 // clock. Their people are the town's paper dolls (figure.ts, popup-figures.ts), and their props are
 // boxes of the vignettes' mesh in the kindergarten collage's construction paper (popup-collage.ts KG),
 // cut big and plain as a child cuts them.
-import { KG } from "./popup-collage.ts";
-import { walkSwing } from "../figure.ts";
-import type { Figures, V3 } from "../figure.ts";
-import { kerbDoors } from "../city.ts";
+import { KG } from "./popup-palette.ts";
+import { walkSwing } from "../bodies.ts";
+import type { Figures } from "../figure.ts";
+import type { V3 } from "../bodies.ts";
 import { pick } from "../rng.ts";
-import { shade } from "../shapes.ts";
+import { shade } from "../colour.ts";
 import type { GPt } from "../citygraph.ts";
-import { PK } from "../decor.ts";
+import { PK, cityDoors } from "../cityprobes.ts";
 import { SIM_DT } from "../sim.ts";
 import { P, Y0, along, cast, castAt, city, clamp01, day, doorN, extra, faceCorner, frameOf, freeSpot, furniture, graph, lerp, ramp, release, roundCorner, sideFace, sideOk, sitting, spanOf, toStreet, vEase, wet } from "../vignettekit.ts";
 import type { Ctx, Kind, Vig } from "../vignettes.ts";
@@ -338,7 +338,7 @@ export const PVG_KINDS: Record<PvgK, Kind> = {
     w: (d, c) => (pvgTown(c) && city(d, "commercial", "downtown", "residential") && c.w.rain > 0.3 ? 2.4 : 0), trigger: 0,
     place(v, c, r, V) {
       if (!sideOk(c, v.bx, v.bz, v.side)) return false;
-      const door = kerbDoors(c.plan, v.bx, v.bz)[v.side], sp = spanOf(v.bx, v.bz, v.side);
+      const door = cityDoors(c.plan, v.bx, v.bz)[v.side], sp = spanOf(v.bx, v.bz, v.side);
       if (!door || door.y !== undefined || door.a < sp.a0 + 6 || door.a > sp.a1 - 6 || V.clashes(v.bx, v.bz, v.side, door.a - 4, door.a + 4, -2.5, 0)) return false;
       v.a = door.a; v.n = doorN(v, door.n);
       for (let i = 0; i < 3; i++) cast(r, v.c);

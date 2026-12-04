@@ -37,7 +37,8 @@ import { buildInterchange } from "./interchangebuild.ts";
 import { GARAGE_H } from "./route.ts";
 import { buildFreewayStreet } from "./freeway.ts";
 import { FW_HALF } from "./freewaygeom.ts";
-import { buildCableTracks, buildElevated, buildTownSquare, DC, fireEscape, flagpole, PAVEMENT, pavementObstacle, PK, billboardSpot, drawBillboard, shopNeon, waterTower, FURNITURE } from "./decor.ts";
+import { buildCableTracks, buildElevated, buildTownSquare, DC, fireEscape, flagpole, PAVEMENT, pavementObstacle, billboardSpot, drawBillboard, shopNeon, waterTower, FURNITURE } from "./decor.ts";
+import { PK } from "./cityprobes.ts";
 import type { FurnitureItem } from "./decor.ts";
 import { facilityAt, hasSign, LOT_STALL_REAR, LOT_TRACTOR_N, siteLayout, wideDoor } from "./facilities.ts";
 import type { DockLayout, LotLayout, SiteLayout, StandLayout } from "./facilities.ts";
@@ -49,7 +50,8 @@ import { insideCity } from "./citylimits.ts";
 import { C, CS, CT, setCityStyle } from "./palette.ts";
 import { THEME_BUILDS } from "./themebuild.ts";
 import type { Rand } from "./rng.ts";
-import { FRONT_NODE, RIGHT, frontPt, inset, shade, slab } from "./shapes.ts";
+import { FRONT_NODE, RIGHT, frontPt, inset, slab } from "./shapes.ts";
+import { shade } from "./colour.ts";
 import type { Rect } from "./shapes.ts";
 import { CityPlan } from "./cityplan.ts";
 import type { District } from "./cityplan.ts";
@@ -62,6 +64,7 @@ import { popupCardMaterial } from "./citypopup.ts";
 import { buildDockSite } from "./docksite.ts";
 import type { KerbDoor } from "./doors.ts";
 import { SPOT, entranceDoor, overPaintedDoor, paintedDoorWalls, paintedDoorsAlong } from "./doors.ts";
+import type { PavementObstacle } from "./cityprobes.ts";
 
 const LANE_EAST_OUTER = 13.5; // local z of the eastbound kerb lane's centre
 
@@ -1397,7 +1400,6 @@ class LevelProbe {
 // lights, furniture, sign posts, yard trees), as world circles, for the driver's walks
 // (chores.ts): found by building the chunks that hold the block and its four streets with the
 // recorder on. Cached per block, like the doors: a pure function of the city.
-export interface PavementObstacle { x: number; z: number; r: number; kind?: number }   // kind: decor.ts PK
 // A vehicle parked in a dock's yard, axis-aligned: its middle and half its size along x and z.
 export interface ParkedObstacle { x: number; z: number; hx: number; hz: number }
 const PAVEMENT_CACHE = new Map<string, PavementObstacle[]>();

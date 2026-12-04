@@ -12,14 +12,19 @@ import { Journey } from "../src/journey.ts";
 import { StreetLife } from "../src/life.ts";
 import { Traffic, vehicleUnseen } from "../src/traffic.ts";
 import { Crowd } from "../src/crowd.ts";
-import { Ambient } from "../src/ambient.ts";
+import { Blimp } from "../src/blimp.ts";
+import { kerbDoors, pavementObstacles } from "../src/city.ts";
+import { setStreetProbes } from "../src/cityprobes.ts";
+
+// (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
+setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
 {
   const proc = (globalThis as any).process, errs: string[] = [];
   const cases: [number, number, string][] = proc.argv[2] ? [[Number(proc.argv[2]), Number(proc.argv[3] ?? 4700), proc.argv[4] ?? "winter"]] : [[1511948805, 4700, "winter"], [13, 300, "autumn"]];
   for (const [seed, secs, season] of cases) {
-    const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic(scene, mat, null) as any, crowd = new Crowd(scene, mat);
+    const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic() as any, crowd = new Crowd();
     const j = new Journey(readConfig({ seed } as any), 0, season as any);
-    j.attachLife(new StreetLife(traffic, crowd, new Ambient(scene, mat)));
+    j.attachLife(new StreetLife(traffic, crowd, new Blimp()));
     let last = new Map<any, { x: number; z: number; h: number }>(), gone = 0;
     while (j.st.simTime < secs) {
       j.step();

@@ -17,16 +17,21 @@ import { SIM_DT } from "../src/sim.ts";
 import { StreetLife } from "../src/life.ts";
 import { Traffic } from "../src/traffic.ts";
 import { Crowd } from "../src/crowd.ts";
-import { Ambient } from "../src/ambient.ts";
+import { Blimp } from "../src/blimp.ts";
+import { kerbDoors, pavementObstacles } from "../src/city.ts";
+import { setStreetProbes } from "../src/cityprobes.ts";
+
+// (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
+setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
 {
   const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2), HELD_MAX = 75, errs: string[] = [];
   const verbose = argv.length >= 2;
   const cases: number[][] = verbose ? [[Number(argv[0]), Number(argv[1])]] : [[2539665337, 9], [2539665337, 4], [3442198800, 66], [3442198800, 58], [3442198800, 59], [3442198800, 60], [659803215, 15], [11, 19], [7, 7], [11, 10]];
   for (const [seed, city] of cases) {
-    const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic(scene, mat, null), crowd = new Crowd(scene, mat);
+    const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic(), crowd = new Crowd();
     const period = new Journey(readConfig({ seed } as any), 0, "autumn").period;
     const j = new Journey(readConfig({ seed } as any), city * period, "autumn");
-    j.attachLife(new StreetLife(traffic, crowd, new Ambient(scene, mat)));
+    j.attachLife(new StreetLife(traffic, crowd, new Blimp()));
     let held = 0, most = 0, at = 0, sent = 0, lifted = 0, seen = new Map<number, string>();
     while (j.st.simTime < (city + 1) * period - 1) {
       j.step();

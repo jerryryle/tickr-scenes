@@ -199,13 +199,20 @@ Storybrook's roads and pavements are plain paper with no paving pattern (`KG_STR
 
 `src/main.ts` is the entry; the other modules in `src/` are pulled in through its imports.
 
-The journey (`src/journey.ts` and everything it imports) runs without drawing anything, so tests
-and tools can play it in Node. `make headless`, which `make check` runs, bundles it with three.js
-cut down to its maths classes (`../../scripts/three-math.ts`) and fails if its imports reach any
-rendering code. What the journey and the drawing code both read lives in modules of its own. The
-trucks' dimensions are in `src/truckspec.ts`, each cargo's shape is in `CARGO_SHAPES`
-(`src/cargo.ts`), the freeway's geometry is in `src/freewaygeom.ts`, and the lights' timing is in
-`src/signals.ts`, which `src/signallamps.ts` draws.
+The journey (`src/journey.ts`) and its street life (`src/life.ts`), with everything they import,
+run without drawing anything, so tests and tools can play them in Node. `make headless`, which
+`make check` runs, bundles each with three.js cut down to its maths classes
+(`../../scripts/three-math.ts`) and fails if its imports reach any rendering code. What the
+simulation and the drawing code both read lives in modules of its own. The trucks' dimensions are
+in `src/truckspec.ts`, each cargo's shape is in `CARGO_SHAPES` (`src/cargo.ts`), the freeway's
+geometry is in `src/freewaygeom.ts`, and the lights' timing is in `src/signals.ts`, which
+`src/signallamps.ts` draws. The kinds of vehicle in traffic are in `src/vehiclekinds.ts`, and
+people's poses and clothes are in `src/bodies.ts`. Main makes each part of street life and its
+view apart and draws one with the other every frame: `src/trafficview.ts` draws the traffic, the
+crowd draws into the figures `src/crowdview.ts` makes, and `src/ambient.ts` draws the blimp that
+`src/blimp.ts` steps. The front doors and pavement furniture that the city's builder finds reach
+the vignettes through probes the scene sets (`src/cityprobes.ts`), as they reach the journey's
+driver through its own (`setDoorProbe` in `src/journey.ts`).
 `src/grid.ts` and `src/facadetiles.ts` hold constants that other modules use while loading, so
 they import nothing (most of the city, journey and rendering modules import each other in a
 cycle, which is fine for code inside functions but not for top-level initializers).
@@ -412,7 +419,7 @@ The trucks become horse-drawn carriages there, and on the drive to or from it ov
 where the road's `period` passes a half (`CountryRoad.themeAt`, `CARRIAGE_BAND` in `src/carriage.ts`).
 Near Ravensgate the country road loses its markings, poles, pylons, turbines and billboards, its
 signs are finger posts, and the oncoming traffic is horse-drawn. Its people dress for the period
-(`FIG_STYLE.theme` in `src/figure.ts`), the crew as carters (`src/character.ts`), and it has
+(`FIG_STYLE.theme` in `src/bodies.ts`), the crew as carters (`src/character.ts`), and it has
 vignettes of its own (a lamplighter, a chimney sweep, an organ grinder and others). It carries
 only period goods (`VIC_CARGO` in `src/cargo.ts`, `test/viccargo.ts`), by hand, sack truck or team
 lift, and the city after it gets the brewery's barrels. To look at it:
@@ -454,7 +461,7 @@ The style's folder holds its parts.
 5. `sketch-sky.ts` draws its skyline round the horizon and its sky: a ringed sun, a crescent moon
    and stars, and clouds drifting low over the horizon.
 
-Its people are drawn for line (`FIG_STYLE.theme` in `src/figure.ts`), and so is the crew
+Its people are drawn for line (`FIG_STYLE.theme` in `src/bodies.ts`), and so is the crew
 (`src/character.ts`). Of the other towns' vignettes it keeps only the couple under a streetlight
 and the snowman, and it has three of its own: a painter at an easel, a child chalking a picture
 and a paperboy (`SKETCH_IN` in `src/vignettes.ts`). Its trades and goods are described in docs/long-day-cities.md, under "The
@@ -580,7 +587,8 @@ pack, a wet-paint bench, window washers, a crossing guard, a food truck's queue,
 scenes and the rest), each chosen for its district, hour, weather and season and placed on real
 pavement furniture or doors. A themed city's own vignettes are in its folder
 (`src/city-<style>/<style>-vignettes.ts`), and the helpers they all share are in
-`src/vignettekit.ts`. `src/figure.ts` draws their people, dogs and props (and the crowd's).
+`src/vignettekit.ts`. `src/figure.ts` draws their people, dogs and props (and the crowd's), posed
+as `src/bodies.ts` describes them.
 To watch one in a test render:
 
 ```bash
