@@ -58,7 +58,7 @@ export function teamLayout(s: TruckSpec): TeamLayout {
   // 4 ft under the dray.)
   const back = s.cargo ? Math.max(1, (s.cargo.floor - 0.05) / (2 * s.wheelR)) : 1;
   // (The dashboard stands far enough ahead of the seat for the coachman's feet and the climb's
-  // footholds (crew.ts cabSpots), behind the door's front, so the climb's grab handles stay.)
+  // footholds (crewmotion.ts cabSpots), behind the door's front, so the climb's grab handles stay.)
   const dash = s.cabFront - 0.5;
   // (The team stands between the front wheels' tracks, a pair as well as a single horse, since it
   // turns with them. A pair's rumps are just ahead of the front axle, with the splinter bar on the

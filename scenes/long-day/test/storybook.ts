@@ -1,4 +1,4 @@
-// Test: the storybook city (styles.ts isStorybookCity) comes round now and then and no more:
+// Test: the storybook city (visits.ts isStorybookCity) comes round now and then and no more:
 // across many journeys it is never one of the first two cities, never within STORYBOOK_GAP cities
 // of the last, takes between one city in ten and one in seven over a long journey, shows up in
 // most journeys of twenty cities, and leaves the real styles' cycle as it was (no two cities in a

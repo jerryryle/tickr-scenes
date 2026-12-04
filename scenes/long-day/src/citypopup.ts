@@ -1,5 +1,5 @@
 // The pop-up town's blocks and cards as the chunks draw them: the panels each city keeps
-// (popupBlocks), the tabs' slots and the card material (city.ts buildPopupBlock lays a block out).
+// (popupBlocks), the tabs' slots and the card material (city-popup/popup-build.ts lays a block out, and DRAW.ppBlock below draws it).
 import * as THREE from "three@0.187.0";
 import { PLACED } from "./geom.ts";
 import { CONTENTS, DRAW } from "./contents.ts";

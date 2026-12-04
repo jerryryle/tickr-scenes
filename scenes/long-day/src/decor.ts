@@ -41,7 +41,7 @@ export function parkedObstacle(x0: number, z0: number, x1: number, z1: number) {
 export const DC = {
   lamps: null as unknown as Batch,     // neon and flags (the lamp material animates them)
   ink: new InkBatch(),                 // the sketch city's ink lines (sketch.ts)
-  pp: null as PpCards | null,          // the pop-up city's cards, made as its first block is drawn (city.ts DRAW.ppBlock)
+  pp: null as PpCards | null,          // the pop-up city's cards, made as its first block is drawn (citypopup.ts DRAW.ppBlock)
   plates: null as PlateSet | null,     // street name and freeway plates (null in probe builds)
   quads: [] as Quad[],                 // sign atlas quads: name signs and billboards
   ads: false,                          // whether `quads` uses billboard ads

@@ -85,12 +85,20 @@ src/
     metro-style.ts                       the metro style
   city-storybook/
     storybook-style.ts                   the storybook style
+    storybook-theme.ts                   its per-frame work: the works' machinery, the cartoon trucks
+    storybook-city.ts                    its landmark, trades, names, freight and traffic
+    storybook-build.ts                   its builder hooks in place of the shared builders' pieces
+    storybook-vignettes.ts               its own street vignettes
     storybook-buildings-town.ts          the town's buildings, trees and lamps
     storybook-landmark-knitting-works.ts the knitting works
     storybook-trades.ts                  the emblems over its trades' doors
     storybook-street.ts                  its signals, street furniture, scarf, balloon and paving
   city-sketch/
     sketch-style.ts                      the sketch style
+    sketch-theme.ts                      its per-frame work: the press, the pencil pass, the inked trucks
+    sketch-city.ts                       its landmark, trades, names, freight and traffic
+    sketch-build.ts                      its builder hooks in place of the shared builders' pieces
+    sketch-vignettes.ts                  its own street vignettes
     sketch-buildings-town.ts             the town's buildings, trees and the pen they are drawn with
     sketch-landmark-printing-works.ts    the printing works
     sketch-trades.ts                     the emblems over its trades' doors
@@ -100,6 +108,9 @@ src/
     sketch-sky.ts                        its skyline, sun, moon and clouds
   city-popup/
     popup-style.ts                       the pop-up style
+    popup-theme.ts                       its per-frame work: the panels, the card trucks, the paper sky
+    popup-city.ts                        its landmark, trades, names, freight and traffic
+    popup-build.ts                       its builder hooks in place of the shared builders' pieces
     popup-blocks.ts                      how far each block has opened and each extra's tab, stepped with the clock
     popup-cards.ts                       the fold mechanisms and the card material that folds them on the GPU
     popup-kit.ts                         the card shapes its buildings are made of
@@ -252,8 +263,9 @@ contents files are left out of the type checker, which they took to 4.5 GB; the 
 A building edited by hand may need its block's doors edited to match, and `test/doors.ts` reports
 a door left on no wall. The rules that once placed the contents still sit behind the same
 builders that make the recipes: lot cutting and infill fitting in `src/city.ts`, and the grid
-builders' splits in `src/districts.ts`. A city whose file lists its contents never runs them; the drafting tools do, through
-`place()` in `src/contents.ts`, which records each recipe as it draws it.
+builders' splits in `src/districts.ts`. A city whose file lists its contents never runs them;
+the drafting tools do, through `place()` in `src/contents.ts`, which records each recipe as it
+draws it.
 
 ## How the scene carries the cities
 

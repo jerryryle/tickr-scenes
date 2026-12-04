@@ -247,7 +247,7 @@ same code. The showroom's last frames line the boats up afloat and ashore, then 
 
 The storybook city is a fantasy town that now and then takes a real city's turn. It is never one
 of the first two cities, and it never comes within `STORYBOOK_GAP` cities of the last one; past
-that, each city is one with `STORYBOOK_ODDS` (`isStorybookCity` in `src/styles.ts`). Its town is
+that, each city is one with `STORYBOOK_ODDS` (`isStorybookCity` in `src/visits.ts`). Its town is
 built in `src/city-storybook/storybook-buildings-town.ts` and its knitting works in `src/city-storybook/storybook-landmark-knitting-works.ts`.
 
 Its roads are candy cobbles in herringbone with polka-dot centre lines and pink zebras, its
@@ -367,7 +367,7 @@ The Victorian city is Ravensgate, a gaslit town of about 1850 to 1900 (`victoria
 `src/styles.ts`, `src/city-victorian/`). Nothing in it is modern: every block is lotted with period
 buildings and every facility but its brewery is a kerb stop, so it has no docks, yards, garages,
 containers, car parks, painted lines, cars or modern signs. Its trades and streets have period
-names (`VIC_LABEL` in `src/facilities.ts`, the city file).
+names (`VIC_LABEL` in `src/city-victorian/victorian-city.ts`, the city file).
 
 1. `victorian-buildings-town.ts` draws its buildings: terraces with bays and area railings, shop
    rows and pubs, banks, a department store and Gothic chambers downtown, chapels and merchants'
@@ -557,8 +557,8 @@ tab. It lies flat far ahead, folds up about its foot with a spring as the truck 
 from the truck's place on the road (`PRD_AT`), so the tabs keep no state and replay exactly under
 scrubbing. The pylons, turbines, farms and fences go, and the welcome sign and distance boards are
 a child's paper boards on lolly sticks, hand-lettered in crayon. The outskirts round the town are
-the same green paper with paper-panel fields (`ppOutskirtCell` in `src/outskirts.ts`). The truck turns
-to card once the town's reach passes `PTK_SWAP` (`src/city-popup/popup-theme.ts`). To look at it:
+the same green paper with paper-panel fields (`ppOutskirtCell` in `src/city-popup/popup-build.ts`). The truck turns
+to card once the town's reach passes `PTK_SWAP` (`src/truck.ts`). To look at it:
 
 ```bash
 make debug DEFINE="DEBUG_STYLE=popup DEBUG_VIEW=street"

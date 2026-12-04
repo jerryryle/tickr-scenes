@@ -383,7 +383,7 @@ export const teamSpan = (length: number) => length + 2 * TEAM_CLEAR;
 export const RAMP_HW = 0.47;
 const RAMP_WHEELS = 0.6;
 // At the roll-up door the driver steps up to stand this far behind its plane, square to its
-// middle, where both hands reach this high above the feet (crew.ts reachPose, arms straight).
+// middle, where both hands reach this high above the feet (crewmotion.ts reachPose, arms straight).
 export const DOOR_STAND = 0.5, DOOR_REACH = 1.78;
 // Closing: one pull on the strap takes this long, and the rest of the chore DOOR_CLOSE_BASE.
 export const STRAP_PULL = 0.55, DOOR_CLOSE_BASE = 2.45;

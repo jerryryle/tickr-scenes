@@ -147,7 +147,7 @@ export function skStopSign(s: Batch, k: InkBatch, px: number, pz: number, ux: nu
 
 // ---- street furniture ----------------------------------------------------------------------------
 // Each piece stands at (x, z) on the kerb's line, in from it towards (ix, iz), on ground y0, as the
-// Victorian city's do (decor.ts VIC_FURNITURE): paper drawn in ink `k` (decor.ts SK_FURNITURE gives
+// Victorian city's do (victorian-build.ts VIC_FURNITURE): paper drawn in ink `k` (sketch-build.ts SK_FURNITURE gives
 // the chunk's).
 // A vertical paper cylinder drawn as its two sides and its rings.
 function skDrum(s: Batch, k: InkBatch, x: number, z: number, y0: number, r: number, h: number, ix: number, iz: number, rings: number[]) {
