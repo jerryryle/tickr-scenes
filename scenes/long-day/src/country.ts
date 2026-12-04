@@ -11,16 +11,16 @@
 import * as THREE from "three@0.187.0";
 import { hash2, hash3 } from "./rng.ts";
 import type { TruckModel } from "./truck.ts";
-import type { CityStyle, StyleId } from "./styles.ts";
+import type { CityStyle, ThemeId } from "./styles.ts";
 import { lerpWeather, weatherMix } from "./climate.ts";
 import type { Climate, WeatherMix } from "./climate.ts";
 import { BLOCK, RING } from "./grid.ts";
 import { LANE_KERB, smooth, smoothD } from "./route.ts";
 import type { Pose } from "./route.ts";
-import { SIM_DT } from "./journey.ts";
+import { SIM_DT } from "./sim.ts";
 import { seaSide } from "./outline.ts";
-import { CityPlan } from "./city.ts";
-import { Frame, freewayGate, freewayMerge, FW_ENTRANCE_SIGN, FW_OFF_D, FW_OFF_V, FW_SHIFT, FW_TOP, onRampN, onRampY } from "./freeway.ts";
+import { CityPlan } from "./cityplan.ts";
+import { Frame, freewayGate, freewayMerge, FW_OFF_D, FW_OFF_V, FW_TOP, onRampN, onRampY } from "./freeway.ts";
 import type { FwCurve } from "./freeway.ts";
 import { drain } from "./slices.ts";
 import { cityHeadOf } from "./visits.ts";
@@ -274,7 +274,7 @@ export function roadMetres(r: WorldRoad) { return roadHead(r).length - ARRIVE_LE
 // Within LAND_SEAM of either end the city's own countryside ring (city.ts) is the land; the road
 // is straight there and well beyond, so the seam is a straight line across it.
 export const LAND_SEAM = (RING - 1) * BLOCK;
-// The sketch city's reach along a road (RoadGeo.sketchAt): metres short of its arrival straight.
+// The sketch city's reach along a road (RoadGeo.themeAt): metres short of its arrival straight.
 export const SKETCH_FROM = 1100, SKETCH_TO = 60;
 export const STRAIGHT_OUT = LAND_SEAM + 120;   // straight out of town
 export const STRAIGHT_IN = 150;                 // straight before the hand-over (and the arrival straight)
@@ -324,8 +324,6 @@ export const BORE_HALF = 5.2, BORE_H = 6.6, CUT_N = 7.6, CUT_RUN = 80;
 export const OVER_DECK = 6.6, OVER_HALF = 7, OVER_ABUT = 10.5;
 export const tunnelTop = (p: RoadPiece) => 11 + 3 * p.variant;   // the hill over a tunnel's portals
 
-export const BIOME_OF: Record<StyleId, BiomeId> = { coastal: "coastal", metro: "forest", desert: "desert", brick: "farmland", mainstreet: "prairie", port: "wetlands", storybook: "storybook", victorian: "farmland", sketch: "prairie", popup: "farmland" };
-
 // City N's hash key: its catalogue city's (visits.ts), what every default rule about the city hashes.
 export function citySeedOf(seed: number, N: number) { return cityHeadOf(seed, N).key; }
 
@@ -349,10 +347,7 @@ export interface RoadView {
   floorAt(s: number, n: number): number;
   tunnelAt(s: number, margin?: number): RoadPiece | null;
   coastAt(s: number): number;
-  storyAt(s: number): number;
-  periodAt(s: number): number;
-  sketchAt(s: number): number;
-  popupAt(s: number): number;
+  themeAt(id: ThemeId, s: number): number;
   biomeAt(s: number, n?: number): BiomeId;
   climateAt(s: number, n?: number): Climate;
   clearAt(s: number, n: number): boolean;
@@ -368,8 +363,8 @@ export class RoadGeo implements RoadView {
   readonly pieces: RoadMapPiece[];
   readonly bioA: BiomeId; readonly bioB: BiomeId;
   climA!: Climate; climB!: Climate;
-  skA = false; skB = false;   // which ends are the sketch city's (sketchAt): set by the drive
-  ppA = false; ppB = false;   // which ends are the pop-up town's (popupAt): set by the drive
+  skA = false; skB = false;   // which ends are the sketch city's (themeAt): set by the drive
+  ppA = false; ppB = false;   // which ends are the pop-up town's (themeAt): set by the drive
   readonly landFrom: number; readonly landTo: number;
   readonly ferry: FerryPlan | null = null;    // the ferry's terminals and water, in map coordinates
   readonly shapes: RoadPiece[];               // tunnels and overpasses (the land they shape)
@@ -486,24 +481,20 @@ export class RoadGeo implements RoadView {
     if (this.ferry && s1 > this.ferry.q0 && s0 < this.ferry.q1) lo = Math.min(lo, this.waterY - 1);
     return lo - 1;
   }
-  // How much of the land at s is coast (its sea on side coastSide); of b's land; of the storybook's;
-  // of the Victorian city's.
+  // How much of the land at s is coast (its sea on side coastSide); of b's land.
   coastAt(s: number) { return this.land(this.coast, s); }
   blendAt(s: number) { return this.land(this.blend, s); }
-  storyAt(s: number) { return this.land(this.story, s); }
-  periodAt(s: number) { return this.land(this.period, s); }
-  // How far the sketch city has turned the land at s to a drawing: none until SKETCH_FROM short of
-  // where its arrival straight begins, all of it from SKETCH_TO short of it. (A map's set pieces may
-  // lie in its outer reach: they stay as they are, among land on its way to paper.)
-  sketchAt(s: number) {
+  // How far a theme (styles.ts ThemeId) has remade the land at s, 0..1. The storybook's and the
+  // Victorian city's reach is drawn into the road's map (map.story, map.period). The sketch city
+  // and the pop-up town each turn the land at an end that is theirs: none until SKETCH_FROM short
+  // of where its arrival straight begins, all of it from SKETCH_TO short of it. (A map's set pieces
+  // may lie in that outer reach: they stay as they are, among land on its way to paper.)
+  themeAt(id: ThemeId, s: number) {
+    if (id === "storybook") return this.land(this.story, s);
+    if (id === "victorian") return this.land(this.period, s);
+    const a = id === "sketch" ? this.skA : this.ppA, b = id === "sketch" ? this.skB : this.ppB;
     const k = (d: number) => smooth(THREE.MathUtils.clamp((SKETCH_FROM - d) / (SKETCH_FROM - SKETCH_TO), 0, 1));
-    return Math.max(this.skA ? k(s - ARRIVE_LEN) : 0, this.skB ? k(this.length - ARRIVE_LEN - s) : 0);
-  }
-  // How far the pop-up town has turned the land at s to collage, over the sketch city's stretch
-  // (SKETCH_FROM to SKETCH_TO short of the arrival straight) at either end that is the town's.
-  popupAt(s: number) {
-    const k = (d: number) => smooth(THREE.MathUtils.clamp((SKETCH_FROM - d) / (SKETCH_FROM - SKETCH_TO), 0, 1));
-    return Math.max(this.ppA ? k(s - ARRIVE_LEN) : 0, this.ppB ? k(this.length - ARRIVE_LEN - s) : 0);
+    return Math.max(a ? k(s - ARRIVE_LEN) : 0, b ? k(this.length - ARRIVE_LEN - s) : 0);
   }
   isA(s: number, n = 0) { return hash2(Math.floor(s / 12), Math.floor(n / 12), this.key, 0xb10) >= this.blendAt(s); }
   biomeAt(s: number, n = 0): BiomeId { return this.isA(s, n) ? this.bioA : this.bioB; }
@@ -630,10 +621,7 @@ export class MirrorView implements RoadView {
   floorAt(s: number, n: number) { return this.base.floorAt(2 * this.c - s, -n); }
   tunnelAt(s: number, margin = 0) { return this.base.tunnelAt(2 * this.c - s, margin); }
   coastAt(s: number) { return this.base.coastAt(2 * this.c - s); }
-  storyAt(s: number) { return this.base.storyAt(2 * this.c - s); }
-  periodAt(s: number) { return this.base.periodAt(2 * this.c - s); }
-  sketchAt(s: number) { return this.base.sketchAt(2 * this.c - s); }
-  popupAt(s: number) { return this.base.popupAt(2 * this.c - s); }
+  themeAt(id: ThemeId, s: number) { return this.base.themeAt(id, 2 * this.c - s); }
   biomeAt(s: number, n = 0) { return this.base.biomeAt(2 * this.c - s, -n); }
   climateAt(s: number, n = 0) { return this.base.climateAt(2 * this.c - s, -n); }
   clearAt(s: number, n: number) { return this.base.clearAt(2 * this.c - s, -n); }
@@ -718,8 +706,8 @@ export class CountryRoad {
     this.v = inp.back ? new MirrorView(geo, geo.length / 2) : geo;
     this.fromBiome = inp.back ? geo.bioB : geo.bioA; this.toBiome = inp.back ? geo.bioA : geo.bioB;
     geo.climA = inp.back ? inp.toClimate : inp.fromClimate; geo.climB = inp.back ? inp.fromClimate : inp.toClimate;
-    geo.skA = !!(inp.back ? inp.toStyle : inp.fromStyle).sketch; geo.skB = !!(inp.back ? inp.fromStyle : inp.toStyle).sketch;
-    geo.ppA = !!(inp.back ? inp.toStyle : inp.fromStyle).popup; geo.ppB = !!(inp.back ? inp.fromStyle : inp.toStyle).popup;
+    geo.skA = (inp.back ? inp.toStyle : inp.fromStyle).theme?.id === "sketch"; geo.skB = (inp.back ? inp.fromStyle : inp.toStyle).theme?.id === "sketch";
+    geo.ppA = (inp.back ? inp.toStyle : inp.fromStyle).theme?.id === "popup"; geo.ppB = (inp.back ? inp.fromStyle : inp.toStyle).theme?.id === "popup";
     // Placed in the world: its start at `frame`, or its gate end at `endFrame`.
     const L = geo.length;
     if (inp.frame) geo.place(inp.back ? L : 0, inp.frame.x, inp.frame.z, inp.frame.h + (inp.back ? Math.PI : 0));
@@ -872,7 +860,7 @@ export class CountryRoad {
     this.meetings = [];
     for (let t = 8 + 10 * h(90), i = 0; t < this.D - 6; t += 7 + 18 * hash2(i++, 3, seed + city, 0xcab)) {
       const s = this.sAt(t);
-      if ((s < 700 || s > this.SB - 260) && !(this.periodAt(s) > 0 && s > this.landFrom + 150 && s < this.SB - 150)) continue;
+      if ((s < 700 || s > this.SB - 260) && !(this.themeAt("victorian", s) > 0 && s > this.landFrom + 150 && s < this.SB - 150)) continue;
       if (this.ferry && s > this.ferry.s - 500 && s < this.ferry.s + FERRY_LEN + 500) continue;   // (they would drive into the water)
       if (this.pieces.some((p) => (p.kind === "cattle" || p.kind === "tractor") && s > p.s - 450 && s < p.s + p.len + 350)) continue;   // (the herd on the road; the lane to pass in)
       if (rail) {
@@ -984,10 +972,7 @@ export class CountryRoad {
   floorAt(s: number, n: number) { return this.v.floorAt(s, n); }
   tunnelAt(s: number, margin = 0) { return this.v.tunnelAt(s, margin); }
   coastAt(s: number) { return this.v.coastAt(s); }
-  storyAt(s: number) { return this.v.storyAt(s); }
-  periodAt(s: number) { return this.v.periodAt(s); }
-  sketchAt(s: number) { return this.v.sketchAt(s); }
-  popupAt(s: number) { return this.v.popupAt(s); }
+  themeAt(id: ThemeId, s: number) { return this.v.themeAt(id, s); }
   biomeAt(s: number, n = 0): BiomeId { return this.v.biomeAt(s, n); }
   climateAt(s: number, n = 0): Climate { return this.v.climateAt(s, n); }
   clearAt(s: number, n: number) { return this.v.clearAt(s, n); }

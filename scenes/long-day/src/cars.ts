@@ -319,3 +319,71 @@ export function iceCreamTruck(b: Batch, paint = 0xf490b8) {
   b.cone(-1.0, ry + 0.6, 0, 0.4, 0.9, CONE, 8, Math.PI);
   b.ico(-1.0, ry + 1.15, 0, 0.44, CREAM, 0.85); b.ico(-1.0, ry + 1.57, 0, 0.1, 0xd0202a);
 }
+
+// ---- the bus and the cable car (traffic.ts), x forward, origin on the ground at the middle ---------
+// Bodies are painted white so instanceColor tints them; glass, tyres and trim stay dark.
+function wheels(b: Batch, L: number, W: number, r = 0.33, front = 0.32, rear = 0.32) {
+  // Set 5 cm inside the body's sides: flush, the tyre's face and the body fought over the same
+  // pixels where they overlap and shimmered.
+  for (const x of [L / 2 - L * front * 0.5 - 0.35, -L / 2 + L * rear * 0.5 + 0.35]) for (const z of [-W / 2 + 0.17, W / 2 - 0.17])
+    b.cyl(x, r, z, r, 0.24, TYRE, 10, Math.PI / 2);
+}
+function lamps(b: Batch, L: number, W: number, y: number) {
+  for (const z of [-W / 2 + 0.25, W / 2 - 0.25]) { headLamp(b, L / 2 + 0.01, y, z, 0.04, 0.14, 0.3); tailLamp(b, -L / 2 - 0.01, y, z, 0.04, 0.14, 0.3); }
+}
+// (Cars, pickups and vans are cars.ts's models.)
+// City bus, 11.5 m low-floor: a two-tone body, a band of side windows split by pillars, the
+// doors on the kerb side (+z), a big windscreen under a lit destination sign, roof pods.
+export function busBody(b: Batch) {
+  const L = 11.5, W = 2.5, H = 3.05, F = L / 2, R = -L / 2;
+  const BODY = 0xf2f2ee, BLUE = 0x1f5fa8, SKIRT = 0x2a2d33, PILLAR = 0x1c2128;
+  b.box(0, 0.62, 0, L, 0.7, W, SKIRT);                                     // skirt with the wheel wells
+  b.box(0, 1.25, 0, L, 0.55, W, BLUE);                                     // livery band (up to the body's foot, not into it: shared planes flicker)
+  b.box(-0.2, 2.25, 0, L - 0.4, 1.45, W, BODY);                            // upper body
+  b.box(0.15, 2.18, 0, L - 2.0, 1.0, W + 0.02, GLASS);                     // side windows
+  for (let x = R + 1.6; x < F - 1.2; x += 1.45) b.box(x, 2.18, 0, 0.14, 1.02, W + 0.04, PILLAR);
+  b.box(0, 2.95, 0, L - 0.5, 0.18, W - 0.1, BODY);                         // roof, rounded in by a step
+  b.box(-1.0, 3.18, 0, 3.4, 0.3, 1.8, 0xd8dad6); b.box(R + 1.4, 3.15, 0, 1.6, 0.25, 1.6, 0xd8dad6);   // AC and battery pods
+  // Front: windscreen, destination sign, bumper, lamps.
+  b.box(F - 0.055, 1.95, 0, 0.12, 1.45, W - 0.18, GLASS);   // (5 mm proud of the livery band: shared planes flicker)
+  b.box(F - 0.04, 2.83, 0, 0.1, 0.28, W - 0.5, 0x101010); b.box(F + 0.005, 2.83, 0, 0.02, 0.16, W - 0.8, 0xffb000);
+  b.box(F - 0.05, 0.5, 0, 0.14, 0.32, W + 0.02, 0x1a1a1a);   // bumper (wrapping a cm round the skirt's sides: shared planes flicker)
+  for (const z of [-W / 2 + 0.3, W / 2 - 0.3]) headLamp(b, F + 0.01, 0.95, z, 0.04, 0.16, 0.34);
+  // Rear: engine grille, tail lamps.
+  b.box(R + 0.03, 1.3, 0, 0.08, 0.5, W - 0.5, 0x3a3d42);
+  for (const z of [-W / 2 + 0.25, W / 2 - 0.25]) tailLamp(b, R - 0.01, 1.0, z, 0.04, 0.4, 0.22);
+  // Doors on the kerb side: glass leaves in dark frames.
+  for (const x of [F - 1.1, -0.6]) { b.box(x, 1.6, W / 2 + 0.02, 1.2, 2.2, 0.04, PILLAR); b.box(x, 1.65, W / 2 + 0.04, 0.5, 1.95, 0.02, GLASS); b.box(x + 0.27, 1.65, W / 2 + 0.04, 0.04, 1.95, 0.03, PILLAR); b.box(x - 0.27, 1.65, W / 2 + 0.04, 0.5, 1.95, 0.02, GLASS); }
+  // Wheels, set into the wells.
+  for (const x of [F - 2.4, R + 2.7]) for (const z of [-W / 2 + 0.2, W / 2 - 0.2]) { b.box(x, 0.62, z * 1.02, 1.25, 0.72, 0.1, 0x111214); b.cyl(x, 0.5, z, 0.5, 0.32, TYRE, 12, Math.PI / 2); b.cyl(x, 0.5, z * 1.03, 0.28, 0.32, 0x8d9296, 8, Math.PI / 2); }
+}
+// San Francisco style cable car: maroon below with gold lines, a cream closed saloon with a grid
+// of small windows in the middle, open bench sections at both ends with brass poles, and a long
+// roof with a raised clerestory.
+export function cableCarBody(b: Batch) {
+  const L = 8.4, W = 2.4, F = L / 2, MAROON = 0x7a1e22, CREAM = 0xf0e3c4, GOLD = 0xd4af37, WOOD = 0x8a5a34, BRASS = 0xc9a24a;
+  b.box(0, 0.45, 0, L - 1.0, 0.3, 1.6, 0x1c1c1c);                          // trucks under the floor
+  b.box(0, 0.7, 0, L, 0.2, W, 0x5a3a24);                                   // floor
+  b.box(0, 1.05, 0, L, 0.5, W, MAROON);                                    // lower body
+  for (const y of [0.85, 1.25]) b.box(0, y, 0, L + 0.02, 0.05, W + 0.02, GOLD);
+  // The saloon: cream walls and small windows.
+  const S = 4.2;
+  b.box(0, 1.95, 0, S, 1.3, W - 0.1, CREAM);
+  for (let i = 0; i < 6; i++) b.box(-S / 2 + 0.38 + i * 0.69, 2.0, 0, 0.5, 0.75, W - 0.06, GLASS);
+  for (const k of [-1, 1]) b.box(k * (S / 2 + 0.02), 2.0, 0, 0.04, 0.8, 1.1, GLASS);       // end windows
+  // Open ends: outward-facing benches along each side and brass grab poles.
+  for (const k of [-1, 1]) {
+    const x0 = k * (S / 2 + (F - S / 2) / 2);
+    for (const z of [-W / 2 + 0.3, W / 2 - 0.3]) { b.box(x0, 1.45, z, F - S / 2 - 0.3, 0.1, 0.45, WOOD); b.box(x0, 1.7, z * 0.75, F - S / 2 - 0.3, 0.45, 0.06, WOOD); }
+    for (const z of [-W / 2 + 0.05, W / 2 - 0.05]) for (const dx of [0.2, F - S / 2 - 0.15]) b.box(k * (S / 2 + dx), 2.05, z, 0.05, 1.5, 0.05, BRASS);
+    b.box(k * (F - 0.1), 1.9, 0, 0.2, 1.2, 0.9, MAROON);                 // end dash with the headlamp
+    headLamp(b, k * (F + 0.01), 2.1, 0, 0.03, 0.22, 0.22);
+  }
+  // Roof: full length, then the clerestory with its little windows, number boards at the ends.
+  b.box(0, 2.82, 0, L + 0.2, 0.12, W + 0.25, MAROON);
+  b.box(0, 2.98, 0, L - 1.2, 0.22, W * 0.55, CREAM);
+  for (let i = 0; i < 8; i++) b.box(-L / 2 + 1.0 + i * 0.88, 2.98, 0, 0.45, 0.12, W * 0.56, GLASS);
+  b.box(0, 3.12, 0, L - 1.0, 0.06, W * 0.6, MAROON);
+  for (const k of [-1, 1]) b.box(k * (F - 0.2), 3.1, 0, 0.06, 0.3, 0.8, 0x101010);
+  for (const x of [-L / 2 + 1.3, L / 2 - 1.3]) for (const z of [-0.65, 0.65]) b.cyl(x, 0.32, z, 0.32, 0.16, TYRE, 10, Math.PI / 2);
+}

@@ -2,6 +2,7 @@
 // size, pigeons and props, every part a scaled unit cube in one InstancedMesh with per-instance
 // colour (one draw call), plus a second, unlit mesh for things that glow (lamps, lit windows).
 // A body's frame: +x forward (yaw as elsewhere: forward is (cos yaw, -sin yaw)), +z its right.
+import type { ThemeId } from "./styles.ts";
 import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
 import { CURB_H } from "./grid.ts";
@@ -13,9 +14,9 @@ export const SHIRTS = [0xc0392b, 0x2e86c1, 0x27ae60, 0xf1c40f, 0x8e44ad, 0xecf0f
 export const PANTS = [0x2c3e50, 0x1f2a44, 0x4a4a4a, 0x7a5a3a, 0x222222, 0x5a6a7a, 0xc8b89a];
 export const SKINS = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac, 0x6b4423];
 export const HAIRS = [0x2a1a10, 0x5a3a1a, 0x111111, 0xc8a050, 0x8a3a1a, 0xaaaaaa];
-// FIG_STYLE marks the storybook city, the Victorian one, the sketch one and the pop-up one (main.ts sets it as each
-// city is built): people dress for it (Figures.person), and in the pop-up town dogs are card too (Figures.dog).
-export const FIG_STYLE = { storybook: false, victorian: false, sketch: false, popup: false };
+// FIG_STYLE.theme is the theme of the city being drawn, null for none (main.ts sets it as each city is
+// built): people dress for it (Figures.person), and in the pop-up town dogs are card too (Figures.dog).
+export const FIG_STYLE: { theme: ThemeId | null } = { theme: null };
 const STORY_CLOTHES = [0xe8333a, 0x1fb5b0, 0x9a6cf0, 0xf2c230, 0xff7fb5, 0x5fd3a0, 0xff9a2e, 0x2b3f8a];
 // The storybook wardrobe's body colours: the town's accents (shirts, smocks, skirts and trousers),
 // with cream for stripes; and its hats, the stovepipe, the floppy brim and the tasselled cap
@@ -46,7 +47,7 @@ export interface Body {
   hat?: number; hatH?: number;      // a cap (or a tall hat with hatH)
   bulk?: number;                    // torso width factor (a bouncer)
   coat?: number;                    // a long coat over the shirt
-  // In Victorian dress (FIG_STYLE.victorian), what they wear: one of VicDress, chosen for them from
+  // In Victorian dress (FIG_STYLE.theme === "victorian"), what they wear: one of VicDress, chosen for them from
   // their colours unless given here. Given, their own colours dress it (vicPerson). "own" keeps
   // the body as drawn, for someone the caller costumes.
   dress?: VicDress | "own";
@@ -197,13 +198,13 @@ export class Figures {
   costumes = true;
   // A person. Afterwards handL/handR, footL/footR, kneeL/kneeR, head and hipC hold where those ended up.
   person(b: Body) {
-    if (FIG_STYLE.victorian && this.costumes && b.dress !== "own") { this.vicPerson(b); return; }
-    if (FIG_STYLE.storybook && this.costumes) { this.storyPerson(b); return; }
-    if (FIG_STYLE.sketch && b.dress !== "own") { this.skPerson(b); return; }
-    if (FIG_STYLE.popup && b.dress !== "own") { pfgPerson(this, b); return; }   // (flat card on split pins: city-popup/popup-figures.ts)
+    if (FIG_STYLE.theme === "victorian" && this.costumes && b.dress !== "own") { this.vicPerson(b); return; }
+    if (FIG_STYLE.theme === "storybook" && this.costumes) { this.storyPerson(b); return; }
+    if (FIG_STYLE.theme === "sketch" && b.dress !== "own") { this.skPerson(b); return; }
+    if (FIG_STYLE.theme === "popup" && b.dress !== "own") { pfgPerson(this, b); return; }   // (flat card on split pins: city-popup/popup-figures.ts)
     this.personBody(b);
   }
-  // The sketch city's people (FIG_STYLE.sketch), drawn as a pen draws passers-by: a paper torso with
+  // The sketch city's people (FIG_STYLE.theme === "sketch"), drawn as a pen draws passers-by: a paper torso with
   // its edges inked, a paper head under ink hair or a hat, arms and legs as strokes of ink (or dark
   // trousers, solid), some in a dark coat. Everything is picked from the person's own colours, so it
   // stays theirs frame to frame and on a scrub.
@@ -315,7 +316,7 @@ export class Figures {
       for (let i = 0; i < 5; i++) this.box(hx - fx * (0.12 + i * 0.07) * s + rx * 0.05 * s, hy - (0.2 + i * 0.09 - 0.03 * i * Math.sin(2 * jig - 0.5 * i)) * s, hz - fz * (0.12 + i * 0.07) * s + rz * 0.05 * s, 0.08 * s, 0.1 * s, 0.12 * s, b.yaw, 0.6, i % 2 ? 0xffffff : c2);
     } else this.box(hx + fx * 0.12 * s, hy - 0.2 * s, hz + fz * 0.12 * s, 0.05 * s, 0.1 * s, 0.3 * s, b.yaw, 0, c2);   // otherwise this is a big bow tie
   }
-  // In the Victorian city (FIG_STYLE.victorian, main.ts sets it with the city) everyone is in
+  // In the Victorian city (FIG_STYLE.theme === "victorian", main.ts sets it with the city) everyone is in
   // period dress. Their dress, hat and colours are picked from their own colours, so they stay
   // theirs frame to frame and on a scrub. When the caller gives `dress`, the caller's colours dress
   // it: the shirt colours the coat or bodice, the pants the trousers or skirt, and the coat (if
@@ -447,7 +448,7 @@ export class Figures {
 
   // A dog: Belle (small, fluffy and cream, with tan floppy ears and a collar) or any other.
   dog(d: DogPose) {
-    if (FIG_STYLE.popup) { pfgDog(this, d); return; }
+    if (FIG_STYLE.theme === "popup") { pfgDog(this, d); return; }
     const S = d.size ?? 1, L = S * (d.legs ?? 1), dh = d.yaw, dfx = Math.cos(dh), dfz = -Math.sin(dh), drx = Math.sin(dh), drz = Math.cos(dh);
     const y0 = (d.y ?? CURB_H) + (L - S) * 0.22 + (d.jump ?? 0), ds = Math.sin(d.phase * 5) * (d.gait ?? 0.6), pitch = d.pitch ?? 0, sp = Math.sin(pitch);
     const at = (ax: number, ay: number): [number, number, number] => [d.x + dfx * ax * Math.cos(pitch), y0 + ay + ax * sp, d.z + dfz * ax * Math.cos(pitch)];
@@ -504,7 +505,7 @@ export function swingBody(w: Swing, s = 1): Partial<Body> {
   if (w.tilt !== undefined) { b.tilt = w.tilt; b.nod = w.nod; }
   return b;
 }
-export function walkSwing(phase: number, run = false, story = FIG_STYLE.storybook): Swing {
+export function walkSwing(phase: number, run = false, story = FIG_STYLE.theme === "storybook"): Swing {
   if (story && !run) {
     const k = phase * 5.4, w = Math.sin(k), c = Math.cos(k), sw = 0.4 * w, am = 0.7 * w;
     return { legs: [-sw, sw], shins: [-sw - 0.9 * Math.max(0, -c), sw - 0.9 * Math.max(0, c)], arms: [am, -am], fore: [am + 0.7, -am + 0.7],
@@ -518,7 +519,7 @@ export function walkSwing(phase: number, run = false, story = FIG_STYLE.storyboo
 // time (`seed`), and their costumes swing as they do.
 export function standIdle(b: Body, t: number, seed: number) {
   b.tilt = 0.05 * Math.sin(t * 1.1 + seed);
-  if (!FIG_STYLE.storybook) return;
+  if (FIG_STYLE.theme !== "storybook") return;
   b.jig = t * 1.5 + seed;
   const tap = (t + seed) % 5, heel = (t + seed * 1.7) % 4;
   if (tap < 1.2) { const k = 0.5 - 0.5 * Math.cos(tap * Math.PI * 2 * 3); b.legs = [0, 0.12 * k]; b.shins = [0, -0.25 * k]; b.hip = 0.88 * (b.s ?? 1); }

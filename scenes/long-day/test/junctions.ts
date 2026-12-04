@@ -7,10 +7,10 @@
 // layouts (warped, organic, roundabouts).
 // Args (all optional): seconds
 import * as THREE from "three@0.187.0";
-import { SIM_DT } from "../src/journey.ts";
-import { CityPlan } from "../src/city.ts";
+import { SIM_DT } from "../src/sim.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { citySeedOf } from "../src/country.ts";
-import { journeyStyle } from "../src/styles.ts";
+import { journeyStyle } from "../src/visits.ts";
 import { Traffic } from "../src/traffic.ts";
 {
   const proc = (globalThis as any).process, secs = Number(proc.argv[2] ?? 300), OVERLAP_MAX = 0.3, errs: string[] = [];

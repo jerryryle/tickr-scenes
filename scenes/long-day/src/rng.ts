@@ -44,3 +44,8 @@ export class Rng {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+export type Rand = () => number;
+export const pick = <T,>(r: Rand, a: readonly T[]) => a[Math.floor(r() * a.length)];
+export const range = (r: Rand, lo: number, hi: number) => lo + (hi - lo) * r();
+export const irange = (r: Rand, lo: number, hi: number) => Math.floor(lo + (hi - lo + 1) * r());

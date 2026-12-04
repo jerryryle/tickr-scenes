@@ -14,12 +14,13 @@
 // Args (all optional): towns (seeds 1..towns, each its first three cities), minutes driven, seeds driven...
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
-import { CityPlan, pavementObstacles } from "../src/city.ts";
+import { pavementObstacles } from "../src/city.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { citySeedOf } from "../src/country.ts";
-import { journeyStyle } from "../src/styles.ts";
+import { journeyStyle } from "../src/visits.ts";
 import { Path, LANE_KERB, LANE_INNER } from "../src/route.ts";
 import { signalPoles, stopSignPosts, POLE_PATH_CLEAR, STOP_POST_CLEAR, STOP_PLATE } from "../src/signals.ts";
-import { SIM_DT } from "../src/journey.ts";
+import { SIM_DT } from "../src/sim.ts";
 import { SPECS, TRAILER, truckExtents } from "../src/truck.ts";
 import type { CityGraph } from "../src/citygraph.ts";
 import { inPoly, polyDist } from "../src/citygraph.ts";
@@ -147,7 +148,7 @@ import { inPoly, polyDist } from "../src/citygraph.ts";
         }
       }
       steps++;
-      const m = j.st.truck, E = truckExtents(m, !!j.plan.style.victorian), h = j.pose.h, fx = Math.cos(h), fz = -Math.sin(h);
+      const m = j.st.truck, E = truckExtents(m, j.plan.style.theme?.id === "victorian"), h = j.pose.h, fx = Math.cos(h), fz = -Math.sin(h);
       // (Boxes: centre, forward, half length, half width.)
       const boxes: [number, number, number, number, number, number][] = [];
       const fw = SPECS[m].fifthWheel;

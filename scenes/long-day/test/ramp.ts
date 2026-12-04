@@ -12,7 +12,7 @@ import { CARGO_BY_ID } from "../src/cargo.ts";
 import { HT_LEAD, RAMP_HW, STYLE } from "../src/chores.ts";
 import type { Chore } from "../src/chores.ts";
 import { buildCrewPath, EMPTY_HOLD } from "../src/crewpath.ts";
-import { handTruckHold, roundAt } from "../src/crew.ts";
+import { handTruckHold, roundAt } from "../src/crewmotion.ts";
 import type { Hold, Nominal } from "../src/crewpath.ts";
 
 const proc = (globalThis as any).process;

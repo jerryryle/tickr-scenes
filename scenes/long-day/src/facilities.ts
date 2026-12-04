@@ -6,8 +6,8 @@
 import { hash2 } from "./rng.ts";
 import { CARGO } from "./cargo.ts";
 import type { TruckModel } from "./truck.ts";
-import { CityPlan } from "./city.ts";
-import type { District } from "./city.ts";
+import type { CityPlan, District } from "./cityplan.ts";
+import type { CityStyle } from "./styles.ts";
 
 export type FacilityId = keyof typeof FAC;
 // `story`: one of the storybook city's own trades, drawn by district only in a storybook city, where
@@ -241,7 +241,7 @@ export const isPopFacility = (id: FacilityId) => (FAC[id] as FacilityDef).pop ==
 // city's, or every other city's.
 export type FacilityTown = "story" | "ink" | "pop" | "modern";
 const townOf = (id: FacilityId): FacilityTown => (isStoryFacility(id) ? "story" : isInkFacility(id) ? "ink" : isPopFacility(id) ? "pop" : "modern");
-export const townOfStyle = (s: { storybook?: boolean; sketch?: boolean; popup?: boolean }): FacilityTown => (s.storybook ? "story" : s.sketch ? "ink" : s.popup ? "pop" : "modern");
+export const townOfStyle = (s: CityStyle): FacilityTown => s.theme?.town ?? "modern";
 // The draw by district: each town's from its own trades.
 type DistrictDraw = Map<District, { ids: FacilityId[]; cum: number[]; total: number }>;
 const drawTable = (town: FacilityTown): DistrictDraw => {
@@ -262,10 +262,8 @@ const BY_DISTRICT: Record<FacilityTown, DistrictDraw> = { modern: drawTable("mod
 export function facilityAt(plan: CityPlan, bx: number, bz: number): FacilityId {
   const own = plan.fileFacility(bx, bz);
   if (own) return own;
-  if (plan.style.storybook && plan.worksBlock >= 0 && plan.blockOf(bx, bz)?.id === plan.worksBlock) return "knittingWorks";
-  if (plan.style.victorian && plan.worksBlock >= 0 && plan.blockOf(bx, bz)?.id === plan.worksBlock) return "steamBrewery";
-  if (plan.style.sketch && plan.worksBlock >= 0 && plan.blockOf(bx, bz)?.id === plan.worksBlock) return "printingWorks";
-  if (plan.style.popup && plan.worksBlock >= 0 && plan.blockOf(bx, bz)?.id === plan.worksBlock) return "boxWorks";
+  const T = plan.style.theme;
+  if (T && plan.worksBlock >= 0 && plan.blockOf(bx, bz)?.id === plan.worksBlock) return T.landmark;
   const park = !!plan.blockOf(bx, bz)?.park, wf = park ? null : waterfrontAt(plan, bx, bz);
   if (wf) return wf;
   return districtFacility(townOfStyle(plan.style), park ? "park" : plan.district(bx, bz), hash2(bx, bz, plan.seed, 0xfac));
@@ -315,122 +313,19 @@ const wrapIndex = (n: number, len: number) => ((n % len) + len) % len;
 export const streetNameEW = (iz: number) => `${ordinal(wrapIndex(iz, 48) + 1)} St`;
 export const streetNameNS = (ix: number) => `${AVENUES[wrapIndex(ix, AVENUES.length)]} Ave`;
 
-// These are the storybook city's names for its trades: a few of each that some of its blocks take,
-// the rest being a proprietor's or a place's name and the trade's label (facilityName).
-const STORY_NAMES: Partial<Record<FacilityId, string[]>> = {
-  sbEmporium: ["Whatnots & Whosits", "The Thingamajiggery", "Oddments Emporium"], sbCornerNook: ["Pickle & Fizz", "The Snack Nook"],
-  sbNoodlery: ["The Wobbly Noodle", "Soup on a Stilt"], sbFizzParlour: ["The Hiccup Inn", "Fizzwhistle Parlour"],
-  sbBakery: ["The Bakery of Bewildering Buns", "Crumplecrust Bakers"], sbTeaHouse: ["Topsy Tea & Toast", "The Kettle Wobble"],
-  sbGadgetry: ["Gizmos & Gadgetry", "Sprocket & Spring"], sbToyShop: ["The Whirligig Shop"], sbScarfShop: ["Scarves for All Weathers"],
-  sbHatStacker: ["Hat Hat Hats", "The Tottering Topper"], sbScoopery: ["Scoop-de-Loop"], sbSnoozery: ["The Forty Winks"],
-  sbDoodads: ["Department of Doodads", "Ministry of Whatsits"], sbTippyTower: ["The Tippy Tower"], sbUpsideInn: ["The Upside Inn"],
-  sbMuseum: ["Museum of Mismatched Mittens"], sbSchool: ["Twiddledee Primary", "Twiddledum Academy"], sbPlayhouse: ["The Tumbledown Playhouse"],
-  sbTinklery: ["Kazoo & Co.", "The Tinklebox"], sbSweetShop: ["The Gobstopper Shoppe", "Sugar Plum Sweets"], sbPartyShop: ["Hullabaloo Party Shop"],
-  sbCloudLaundry: ["Sock Swap Suds", "The Fluff & Fold"], sbClockery: ["Tick-Tock Clockery"], sbGazebo: ["Jubilee Gazebo"],
-};
-const STORY_PEOPLE = ["Grubbleworth's", "Mrs. Fizzlewig's", "Old Snoodle's", "Bumbleby's", "Dr. Dibble's", "Twitchet's", "Nana Wobble's", "Pockle's"];
-const STORY_PLACES = ["Wibbly", "Upper Tuft", "Gumdrop Hill", "Puddleby", "Lower Wobble", "Topsy", "Snorkel Green", "Higgledy"];
-const STORY_STREETS = ["Wobble Way", "Tuftington Lane", "Gumdrop Row", "Curlicue Close", "Snorkberry Rise", "Fiddle Street", "Bumble Bend", "Puddle Lane"];
-// (The public places, which go by their place's name and never a proprietor's.)
-// These are the sketch city's names for its trades, its people, places and streets, as the
-// storybook city's are above.
-const INK_NAMES: Partial<Record<FacilityId, string[]>> = {
-  skPencilWorks: ["Cedar & Lead Pencil Co.", "Sharpwell Pencil Works"], skInkWorks: ["Blackwater Ink Works", "Indigo & Lamp Black Co."],
-  skPaperMill: ["Foolscap Paper Mill", "Deckle Edge Mills"], skTypeFoundry: ["Serif & Sons Type Foundry"], skComicShop: ["Panel & Gutter Comics", "The Speech Bubble"],
-  skCafe: ["The Doodle Café", "Crosshatch Coffee"], skDiner: ["The Sketchpad Diner"], skBookshop: ["Dog-Ear Books", "The Margin Bookshop"],
-  skGazette: ["The Inkwell Gazette"], skStudios: ["Linework Studios", "Storyboard House"], skHotel: ["The Vellum Hotel"], skGallery: ["The Charcoal Gallery"],
-};
-const INK_PEOPLE = ["Quill's", "Mrs. Hatcher's", "Old Graves'", "Penrose's", "Dr. Smudge's", "Inkpen's", "Nib & Daughters'", "Scribner's"];
-const INK_PLACES = ["Cedar Row", "Lamp Black", "Foolscap", "Upper Margin", "Easel Hill", "Graphite Green", "Old Press", "Deckle"];
-const INK_STREETS = ["Pencil Lane", "Nib Street", "Quill Row", "Margin Road", "Easel Way", "Serif Street", "Foolscap Lane", "Crosshatch Close"];
-const INK_PUBLIC = new Set<FacilityId>(["skGazette", "skLibrary", "skArtSchool", "skSchool", "skSketchingGreen", "skBandstand", "skDuckPond", "skGallery"]);
-// These are the pop-up city's names for its trades, its people, places and streets, as the sketch
-// city's are above.
-const POP_NAMES: Partial<Record<FacilityId, string[]>> = {
-  ppLanternMaker: ["The Glowing Pleat", "Lampion & Daughters"], ppUmbrellaMaker: ["Rainfold Umbrellas", "The Painted Fan"],
-  ppOrigamiShop: ["The Paper Crane", "Valley & Mountain Folds"], ppCardShop: ["Many Happy Returns", "The Pop-Up Post"],
-  ppToyTheatre: ["Proscenium & Sons", "The Cardboard Curtain"], ppMapFolder: ["Fold-Along Maps", "The Compass Rose Map Co."],
-  ppConcertinaMaker: ["Squeezebox & Co.", "The Bellows Shop"], ppTentMaker: ["Guy Rope & Peg", "The Striped Awning Co."],
-  ppChairWorks: ["Flip-Seat Chair Works", "Sit & Stow Chairs"], ppFlorist: ["Tissue & Bloom", "The Crepe Paper Rose"],
-  ppConfectioner: ["The Twisted Wrapper", "Humbug & Twist"], ppBakery: ["The Folded Crust"], ppGrocer: ["Pleat & Parcel Grocers"],
-};
-const POP_PEOPLE = ["Crease's", "Mrs. Tuck's", "Old Hinge's", "Pleatworth's", "Dr. Scissors'", "Flapjack's", "Gatefold & Sons'", "Mother Mitre's"];
-const POP_PLACES = ["Tab & Slot", "Gatefold", "Upper Crease", "Spine Hill", "Flap Green", "Old Score", "Valley Fold", "Cut Corner"];
-const POP_STREETS = ["Crease Lane", "Flap Street", "Hinge Row", "Spine Road", "Gatefold Way", "Tuck Street", "Pleat Lane", "Scissor Close"];
-const POP_PUBLIC = new Set<FacilityId>(["ppKiteGreen", "ppBandstand", "ppBoatingPond"]);
-const STORY_PUBLIC = new Set<FacilityId>(["sbDoodads", "sbTippyTower", "sbMuseum", "sbSchool", "sbPlayhouse", "sbTrufflunkGrove", "sbSnorkberryPatch", "sbKiteMeadow", "sbGazebo", "sbUpsideInn"]);
-// These are the Victorian city's trades: every facility a period label in place of its modern one
-// (so no "Data Center" or "Motel" stands in a gaslit street), with a few names of its own for some.
-// (The storybook, sketch and pop-up cities' own trades are never in it, so they have none.)
-const VIC_LABEL: Record<Exclude<FacilityId, `sb${string}` | `sk${string}` | `pp${string}` | "printingWorks" | "boxWorks">, string> = {
-  dc: "Goods Depot", ryderWarehouse: "Ryder & Sons Carriers", parcelHub: "Parcels Office", tireDist: "Wheelwright", bottling: "Mineral Water Works",
-  brewery: "Ale Stores", coldStorage: "Ice House", lumberYard: "Timber Yard", chemPlant: "Alkali Works", factory: "Manufactory", mill: "Corn Mill",
-  paperMill: "Paper Mill", applianceWh: "Ironmongery Stores", furnitureWh: "Cabinet Works", foodServiceWh: "Provision Stores", motoDepot: "Livery Stables",
-  bikeWh: "Velocipede Works", electronicsDC: "Telegraph Stores", plumbingSupply: "Plumber & Glazier", medicalDC: "Druggists' Sundries", outfitterDC: "Drapery Warehouse",
-  vendingDepot: "Sweet Factory", pianoMaker: "Pianoforte Maker", gameDist: "Games & Puzzles", spaWh: "Bath & Hydropathic Supply", marineDealer: "Ship's Chandler",
-  creamery: "Dairy", fitnessDC: "Gymnastic Apparatus", artStorage: "Picture Dealer", partySupply: "Fancy Goods", signShop: "Signwriter", toyImporter: "Toy Importer",
-  gardenDC: "Seedsman", bowlingSupply: "Skittle Alley Supply", aquariumTransfer: "Fishmonger", sanitationDepot: "Vestry Yard", dataCenter: "Telegraph Exchange",
-  ryderService: "Ryder & Sons Smithy", rentalLot: "Ryder & Sons Jobmaster", construction: "Builder's Yard", knittingWorks: "Knitting Works", steamBrewery: "Steam Brewery",
-  retail: "Emporium", bigBox: "Department Store", grocery: "Grocer", cornerStore: "Tobacconist & Sweets", restaurant: "Chop House", diner: "Eating House",
-  bar: "Public House", sportsBar: "Sporting Tavern", autoShop: "Wheelwright & Farrier", dealership: "Carriage Builder", bakery: "Baker", hardware: "Ironmonger",
-  bikeShop: "Velocipedes", electronicsStore: "Scientific Instruments", florist: "Florist", iceCream: "Ices & Confectionery", pharmacy: "Chemist", outfitter: "Outfitter",
-  arcade: "Penny Gaff", deli: "Provisions", gym: "Gymnasium", musicStore: "Music Seller", trophyShop: "Silversmith", toyStore: "Toy Shop", gardenCenter: "Nurseryman",
-  bowlingAlley: "Skittle Alley", doughnutShop: "Pie Shop", goatYoga: "Riding School", cafe: "Coffee House", dentist: "Dentist", motel: "Coaching Inn", barber: "Barber",
-  pawnShop: "Pawnbroker", laundromat: "Washhouse", petGroomer: "Dog Fancier", theater: "Music Hall", office: "Chambers", officeTower: "Exchange Buildings",
-  hotel: "Grand Hotel", concertHall: "Assembly Rooms", museum: "Museum", aquarium: "Aquarium", hospital: "Infirmary", stadium: "Cricket Ground",
-  courthouse: "Assize Court", lawOffice: "Solicitors", ryderOffice: "Ryder & Sons Counting House", residence: "Residence", apartment: "Mansions", school: "Board School",
-  weddingVenue: "Pleasure Gardens", countyFair: "Fairground", pettingZoo: "Menagerie", marina: "Boat House", farm: "Dairy Farm", farmCoop: "Corn Exchange",
-  treeFarm: "Nursery Garden", greenhouse: "Glasshouse", pumpkinPatch: "Market Garden", treeLot: "Christmas Tree Seller", boatyard: "Boatbuilder",
-  fishMarket: "Fish Market", shipChandler: "Ship Chandler", seafood: "Oyster Rooms", surfShop: "Bathing Machines",
-};
-const VIC_NAMES: Partial<Record<FacilityId, string[]>> = {
-  bar: ["The Coach & Horses", "The Gaslight Arms", "The Rose & Crown", "The Lamplighter"], restaurant: ["Simpson's Chop House", "The Cheshire Grill"],
-  retail: ["Bunting & Lace Emporium", "Hargreaves' Fancy Goods"], grocery: ["Pennywhistle & Sons, Grocers", "Mrs. Beadle's Provisions"],
-  bakery: ["Crumpet & Co. Bakers", "Hobb's Steam Bakery"], hardware: ["Cogsworth Ironmongery"], pharmacy: ["Dr. Thistlewood's Remedies"],
-  cafe: ["The Kettle & Lamp Coffee House"], hotel: ["The Grand Midland Hotel"], theater: ["The Alhambra Music Hall"], museum: ["Museum of Curiosities"],
-  school: ["St. Bartholomew's Board School"], officeTower: ["The Corn Exchange Buildings"], bigBox: ["Whiteley & Sons Universal Provider"],
-};
-const VIC_PLACES = ["Kingsgate", "Holborn", "Cheapside", "Ludgate", "Aldgate", "Smithfield", "Clerkenwell", "Blackfriars", "Shoreditch", "Mortlake", "Eastcheap", "Moorfields"];
-const VIC_PEOPLE = ["Hobbs & Sons", "Pickering's", "Mrs. Fairweather's", "Thackeray's", "Brindle & Co.", "Ashworth's", "Plumtree's", "Gubbins'", "Wetherby's", "Marchbanks'"];
-// The public bodies, markets and grand buildings, which are named for their place and never for a proprietor.
-const VIC_PUBLIC = new Set<FacilityId>(["hospital", "courthouse", "school", "museum", "stadium", "theater", "concertHall", "officeTower", "hotel",
-  "weddingVenue", "countyFair", "pettingZoo", "aquarium", "sanitationDepot", "dataCenter", "farmCoop", "fishMarket", "dc", "parcelHub"]);
-const VIC_STREETS = ["High St", "Mill Lane", "Church St", "Market St", "King St", "Queen St", "Station Rd", "Canal St", "Victoria Rd", "Albert St", "Gas St", "Brewery Lane"];
 export function facilityName(plan: CityPlan, id: FacilityId, bx: number, bz: number): string {
   const h = (salt: number) => hash2(bx, bz, plan.seed, salt);
-  if (plan.style.victorian) {
-    if (id === "steamBrewery") return `${plan.name} Steam Brewery`;
-    const own = VIC_NAMES[id];
-    if (own && h(7) < 0.6) return own[Math.floor(h(8) * own.length)];
-    if (id === "residence" || id === "apartment") return `${2 + Math.floor(h(3) * 60)} ${VIC_STREETS[Math.floor(h(9) * VIC_STREETS.length)]}`;
+  const T = plan.style.theme;
+  if (T) {
+    const N = T.names;
+    if (id === T.landmark) return `${plan.name} ${N.works}`;
+    if (isHome(id)) return `${N.house[0] + Math.floor(h(3) * N.house[1])} ${N.streets[Math.floor(h(9) * N.streets.length)]}`;
+    const own = N.own[id];
+    if (own && h(7) < N.ownOdds) return own[Math.floor(h(8) * own.length)];
     // (Ryder's own premises go by the firm's name alone; a public body or a market takes its place's.)
-    const label = VIC_LABEL[id as keyof typeof VIC_LABEL] ?? (FAC[id] as FacilityDef).label;
+    const label = N.label?.[id] ?? (FAC[id] as FacilityDef).label;
     if (isRyderFacility(id)) return label;
-    return h(4) < 0.5 && !VIC_PUBLIC.has(id) ? `${VIC_PEOPLE[Math.floor(h(5) * VIC_PEOPLE.length)]} ${label}` : `${VIC_PLACES[Math.floor(h(6) * VIC_PLACES.length)]} ${label}`;
-  }
-  if (plan.style.sketch) {
-    if (id === "printingWorks") return `${plan.name} Printing Works`;
-    if (isHome(id)) return `${1 + Math.floor(h(3) * 99)} ${INK_STREETS[Math.floor(h(9) * INK_STREETS.length)]}`;
-    const own = INK_NAMES[id], label = (FAC[id] as FacilityDef).label;
-    if (own && h(7) < 0.7) return own[Math.floor(h(8) * own.length)];
-    if (isRyderFacility(id)) return label;
-    return h(4) < 0.5 && !INK_PUBLIC.has(id) ? `${INK_PEOPLE[Math.floor(h(5) * INK_PEOPLE.length)]} ${label}` : `${INK_PLACES[Math.floor(h(6) * INK_PLACES.length)]} ${label}`;
-  }
-  if (plan.style.popup) {
-    if (id === "boxWorks") return `${plan.name} Box Works`;
-    if (isHome(id)) return `${1 + Math.floor(h(3) * 99)} ${POP_STREETS[Math.floor(h(9) * POP_STREETS.length)]}`;
-    const own = POP_NAMES[id], label = (FAC[id] as FacilityDef).label;
-    if (own && h(7) < 0.7) return own[Math.floor(h(8) * own.length)];
-    if (isRyderFacility(id)) return label;
-    return h(4) < 0.5 && !POP_PUBLIC.has(id) ? `${POP_PEOPLE[Math.floor(h(5) * POP_PEOPLE.length)]} ${label}` : `${POP_PLACES[Math.floor(h(6) * POP_PLACES.length)]} ${label}`;
-  }
-  if (plan.style.storybook) {
-    if (id === "knittingWorks") return `${plan.name} Knitting Works`;
-    if (isHome(id)) return `${1 + Math.floor(h(3) * 99)} ${STORY_STREETS[Math.floor(h(9) * STORY_STREETS.length)]}`;
-    const sn = STORY_NAMES[id], label = (FAC[id] as FacilityDef).label;
-    if (sn && h(7) < 0.7) return sn[Math.floor(h(8) * sn.length)];
-    if (isRyderFacility(id)) return label;
-    return h(4) < 0.5 && !STORY_PUBLIC.has(id) ? `${STORY_PEOPLE[Math.floor(h(5) * STORY_PEOPLE.length)]} ${label}` : `${STORY_PLACES[Math.floor(h(6) * STORY_PLACES.length)]} ${label}`;
+    return h(4) < 0.5 && !N.public.has(id) ? `${N.people[Math.floor(h(5) * N.people.length)]} ${label}` : `${N.places[Math.floor(h(6) * N.places.length)]} ${label}`;
   }
   const label = (FAC[id] as FacilityDef).label;
   const jokes = IN_JOKES[id];
@@ -481,7 +376,7 @@ export const dockUsedBays = (L: DockLayout) => L.deep && L.active !== L.activeBo
 export interface LotLayout { kind: "lot"; side: number; stalls: { a: number; model: TruckModel | null }[]; tractorA: number }
 interface KerbLayout { kind: "kerb" }
 // A park facility has no building to deliver to, so it gets a small structure of its own on one
-// side, beside the park's entrance path, with a door at frontage `a` (see city.ts buildStand);
+// side, beside the park's entrance path, with a door at frontage `a` (see districts.ts buildStand);
 // trucks stop on that side. An industrial yard's warehouse is set back behind its yard, so every
 // industrial kerb facility (a Ryder service bay, a lumber yard...) gets a shipping container at
 // the kerb the same way.
@@ -528,16 +423,12 @@ export function siteLayout(plan: CityPlan, bx: number, bz: number): SiteLayout {
   // (Never on the far side of a one-way street, whose kerb the truck can't drive along: the next
   // side round instead, or, anchored there, at the kerb.)
   const blk = plan.blockOf(bx, bz), G = plan.graph, anchored = !!blk && !blk.square && !!blk.anchor;
-  if (blk && (!blk.square || plan.style.storybook || plan.style.victorian || plan.style.sketch) && (!anchored || !G.drivable(blk.anchor!.face))) return { kind: "kerb" };   // (the storybook city's blocks are all lotted: city.ts buildBlockPart)
+  if (blk && (!blk.square || (plan.style.theme && !plan.style.theme.squareWorks)) && (!anchored || !G.drivable(blk.anchor!.face))) return { kind: "kerb" };   // (a themed city's are at the kerb but for a works on a square block: CityTheme.squareWorks)
   const fac = facilityAt(plan, bx, bz);
-  // (In the Victorian city every facility but the brewery is at the kerb: it has no modern yards,
-  // garages, stands or rental lots. So it is in the storybook city, but for the knitting works.)
-  if (plan.style.victorian && fac !== "steamBrewery") return { kind: "kerb" };
-  if (plan.style.storybook && fac !== "knittingWorks") return { kind: "kerb" };
-  if (plan.style.sketch && fac !== "printingWorks") return { kind: "kerb" };
-  // (The pop-up city's blocks are panels that fold: every facility is at the kerb but its box works,
-  // which has the grid block's dock.)
-  if (plan.style.popup && fac !== "boxWorks") return { kind: "kerb" };
+  // (In a themed city every facility but its works is at the kerb. The Victorian city has no modern
+  // yards, garages, stands or rental lots, nor have the storybook and sketch cities; the pop-up
+  // city's blocks are panels that fold, and its box works has the grid block's dock.)
+  if (plan.style.theme && fac !== plan.style.theme.landmark) return { kind: "kerb" };
   const h = (salt: number) => hash2(bx, bz, plan.seed, salt);
   let side = anchored ? blk!.sides.indexOf(blk!.anchor!.face) : Math.floor(h(0x51de) * 4);
   if (blk && !anchored) for (let k = 0; k < 4 && blk.sides[side] !== undefined && !G.drivable(blk.sides[side]); k++) side = (side + 1) % 4;

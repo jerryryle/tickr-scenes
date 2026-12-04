@@ -10,6 +10,7 @@
 import { mulberry32 } from "./rng.ts";
 import type { Batch, Frame2 } from "./geom.ts";
 import { frameApply, PLACED } from "./geom.ts";
+import { CT } from "./palette.ts";
 
 export interface Recipe { k: string; at?: [number, number, number]; s?: number; [field: string]: unknown }
 // A kind's drawer: its recipe's fields in the recipe's own frame, with its own random stream.
@@ -42,7 +43,7 @@ export function place(k: string, fields: Record<string, unknown>, g: Batch, s: B
 }
 // A recipe drawn in the frame being drawn in (place: it was made there).
 function drawHere(r: Recipe, g: Batch, s: Batch) {
-  const d = DRAW[r.k];
+  const d = CT?.draws?.[r.k] ?? DRAW[r.k];   // (a themed city's own drawer for a shared kind: ThemeBuild.draws)
   if (!d) throw new Error(`no drawer for a ${r.k}`);
   d(r, g, s, mulberry32(seedOf(r)));
 }

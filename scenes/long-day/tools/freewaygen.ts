@@ -2,8 +2,8 @@
 // holds what it lays out (cityfile.ts CityFileFreeway), which is all the scene reads.
 import { BLOCK, STREET } from "../src/grid.ts";
 import { hash2 } from "../src/rng.ts";
-import { CITY_HI, CITY_LO } from "../src/city.ts";
-import type { Gate } from "../src/city.ts";
+import { CITY_HI, CITY_LO } from "../src/citylimits.ts";
+import type { Gate } from "../src/citylimits.ts";
 import type { CityStyle } from "../src/styles.ts";
 import { FW_STRAIGHT } from "../src/freeway.ts";
 import type { FwCurve } from "../src/freeway.ts";
@@ -12,7 +12,7 @@ import { entryGateOf } from "./outlinegen.ts";
 // Whether a city has a freeway, and through which gate: about half of them (never in a small
 // Main Street town, nor across a metro's elevated lines). A pure function of the city's seed.
 export function ruleFreewayGate(citySeed: number, style: CityStyle): Gate | null {
-  if (style.id === "mainstreet" || style.storybook || style.victorian) return null;
+  if (style.id === "mainstreet" || style.theme?.id === "storybook" || style.theme?.id === "victorian") return null;
   const g = entryGateOf(citySeed);
   if (style.elevated && (g.dir === 1 || g.dir === 3)) return null;
   return hash2(citySeed, 0xf3e, 0, 0x7a2) < 0.55 ? g : null;

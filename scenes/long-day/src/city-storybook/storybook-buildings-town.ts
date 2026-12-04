@@ -605,7 +605,7 @@ export function storyShed(s: Batch, x: number, y0: number, z: number, wall: numb
 }
 
 // ---- kerb doors -------------------------------------------------------------------------------
-// storyKerbDoor draws a trade's front door the storybook way (city.ts entranceDoor), on a wall facing -z
+// storyKerbDoor draws a trade's front door the storybook way (doors.ts entranceDoor), on a wall facing -z
 // whose face is at z, the door's middle at x: a round-topped frame in cream or ink, the door's panel (its
 // colour, so it matches the leaf FrontDoorFx swings open) with a porthole in it (one in each leaf of a wide
 // door), a fanlight glowing after dark in the arch over it, a cream step, and a lantern

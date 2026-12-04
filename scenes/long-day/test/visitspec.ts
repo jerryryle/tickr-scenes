@@ -7,7 +7,8 @@
 // Args (all optional): seed:visit ... With none, a few visits of a few seeds.
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
-import { Journey, SIM_DT, setDoorProbe, setParkedProbe, setPavementProbe } from "../src/journey.ts";
+import { Journey, setDoorProbe, setParkedProbe, setPavementProbe } from "../src/journey.ts";
+import { SIM_DT } from "../src/sim.ts";
 import type { Pose } from "../src/route.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 import { Truck, TruckKit } from "../src/truck.ts";

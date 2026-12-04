@@ -14,7 +14,7 @@ import { canBakeTextures, makeCanvas } from "./canvas.ts";
 import { keepMaterialWarm, quadGeometry } from "./geom.ts";
 import { BATON_ASPECT, paintBatonWordmark, paintRyderLogo, RYDER_ASPECT } from "./logos.ts";
 import type { Quad } from "./geom.ts";
-import { CityPlan } from "./city.ts";
+import type { CityPlan } from "./cityplan.ts";
 import { FAC, facilityAt, facilityName, hasSign, isRyderFacility } from "./facilities.ts";
 import type { FacilityDef } from "./facilities.ts";
 import { pcrLetters } from "./city-popup/popup-crayon.ts";
@@ -401,15 +401,16 @@ export const AD_VIC_WALL = [ADS.length, ADS.length + 1];
 ADS.push(vicWall("#1e2a22", ["RYDER & CO.", "CARRIERS · REMOVALS BY ROAD & RAIL"]), vicWall("#2a1612", ["STEAM BREWERY", "FINE ALES · PORTER · STOUT"]));
 
 const SIGN_BOARDS = ["#1f4f8f", "#2e6b3a", "#7a2e2e", "#3b3b42", "#8a5a1a", "#1d6f78", "#5b2d77", "#b0522a"];
-const VIC_BOARDS = ["#1e3a2a", "#4a1620", "#1c2640", "#141416", "#3a2418"];
 
 // The sign for the facility on block (bx, bz), or null for homes.
 export function facilitySign(plan: CityPlan, bx: number, bz: number): { text: string; style: SignStyle } | null {
   const id = facilityAt(plan, bx, bz);
   if (!hasSign(id)) return null;
   const name = facilityName(plan, id, bx, bz);
-  // (The Victorian city's are painted boards, a dark ground and gilt letters, Ryder's carriers' too.)
-  if (plan.style.victorian) return { text: name, style: { bg: VIC_BOARDS[Math.floor(hash2(bx, bz, plan.seed, 0x5163) * VIC_BOARDS.length)], fg: "#e0bc5c", logo: false, gilt: true } };
+  // (A themed city's may be painted boards, a dark ground and gilt letters, Ryder's carriers' too:
+  // CityTheme.boards.)
+  const boards = plan.style.theme?.boards;
+  if (boards) return { text: name, style: { bg: boards[Math.floor(hash2(bx, bz, plan.seed, 0x5163) * boards.length)], fg: "#e0bc5c", logo: false, gilt: true } };
   if (/^Baton\b/.test(name)) return { text: name, style: { bg: "#000000", fg: "#e8eaf0", logo: false, baton: true } };
   if (isRyderFacility(id))
     return { text: (FAC[id] as FacilityDef).label.replace("Ryder ", ""), style: { bg: RED, fg: "#ffffff", logo: true } };

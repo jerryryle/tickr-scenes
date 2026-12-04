@@ -11,15 +11,14 @@
 // town is city 2 to 5).
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
-import { journeyStyle } from "../src/styles.ts";
+import { journeyStyle, citiesOfStyle } from "../src/visits.ts";
 import { CARGO, CARGO_BY_ID, pickCargo, STORY_CARGO, STORY_FREIGHT, STORY_FREIGHT_IN, STORY_TOWN } from "../src/cargo.ts";
 import { facilityAt, isStoryFacility } from "../src/facilities.ts";
-import { CityPlan } from "../src/city.ts";
-import { citiesOfStyle } from "../src/visits.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { STYLES } from "../src/styles.ts";
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
-const storyAt = (seed: number) => { for (let N = 0; N < 12; N++) if (journeyStyle(seed, N).storybook) return N; return -1; };
+const storyAt = (seed: number) => { for (let N = 0; N < 12; N++) if (journeyStyle(seed, N).theme?.id === "storybook") return N; return -1; };
 const SEEDS: number[] = argv[0] ? argv[0].split(",").map(Number) : [];
 for (let seed = 0; !argv[0] && SEEDS.length < 3 && seed < 400; seed++) if (storyAt(seed) >= 2 && storyAt(seed) <= 5) SEEDS.push(seed);
 // The goods go by hand, on the hand truck, rolled or between two.

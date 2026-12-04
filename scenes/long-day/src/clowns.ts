@@ -13,7 +13,7 @@
 import { Figures, walkSwing } from "./figure.ts";
 import type { Body } from "./figure.ts";
 import { hash2 } from "./rng.ts";
-import { SIM_DT } from "./journey.ts";
+import { SIM_DT } from "./sim.ts";
 import type { Journey } from "./journey.ts";
 import type { LiftedCar, LiftDraw, Obstacle, Traffic } from "./traffic.ts";
 import type { Crowd, Ped } from "./crowd.ts";

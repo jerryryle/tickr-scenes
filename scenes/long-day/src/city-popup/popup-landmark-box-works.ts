@@ -20,14 +20,13 @@
 import * as THREE from "three@0.187.0";
 import { Batch } from "../geom.ts";
 import type { Quad } from "../geom.ts";
-import type { CityPlan } from "../city.ts";
+import type { CityPlan } from "../cityplan.ts";
 import { DOCK_PLATFORM, dockDoorW, dockStair, dockUsedBays, worksAnchor } from "../facilities.ts";
 import type { DockLayout } from "../facilities.ts";
 import type { PpBlockRef, PpCards } from "./popup-cards.ts";
-import { ppFlapAngle } from "./popup-cards.ts";
 import { ppCard, ppQBox, ppQPrint, PP_EDGE_WHITE } from "./popup-kit.ts";
 import { PP_K, PP_PAGE } from "./popup-buildings-town.ts";
-import { kgCut, kgCutQ, kgDisc, kgDoor, kgGrass, kgPuff, kgRect, kgWindow, KG, KG_STEP, KG_T, KG_T_DOOR, KG_TG, KG_UP } from "./popup-collage.ts";
+import { kgCut, kgCutQ, kgDoor, kgGrass, kgPuff, kgRect, kgWindow, KG, KG_STEP, KG_T, KG_T_DOOR, KG_TG, KG_UP } from "./popup-collage.ts";
 import type { KgFace, KgV3 } from "./popup-collage.ts";
 import { applyCraftPaper, PCF_STICK } from "./popup-craft.ts";
 import { mulberry32 } from "../rng.ts";
@@ -269,7 +268,7 @@ export class BoxWorksFx {
 
   build(plan: CityPlan, _layout: (bx: number, bz: number) => DockLayout | null) {
     this.clear();
-    if (!plan.style.popup) return;
+    if (plan.style.theme?.id !== "popup") return;
     const A = worksAnchor(plan); if (!A) return;
     const G = plan.graph;
     this.buildAt((a, n) => { const p = G.facePt(A.face, a + A.delta, n); return [p.x, p.z]; });

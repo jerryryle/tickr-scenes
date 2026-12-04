@@ -7,19 +7,20 @@
 // in a block side's frontage frame (a face of the street graph, citygraph.ts facePt) and
 // converted to world each step.
 import * as THREE from "three@0.187.0";
-import { Rng } from "./rng.ts";
+import { Rng, pick } from "./rng.ts";
 import { FIG_STYLE, Figures, HAIRS, PANTS, SHIRTS, SKINS, UMBRELLAS, VIC_PARASOLS, VIC_UMBRELLAS, standIdle, swingBody, walkSwing } from "./figure.ts";
 import type { Body } from "./figure.ts";
-import { CLOCK, Vignettes, blockNear, crossing, crossSignal, districtAt, faceCorner, faceRef, sideFace } from "./vignettes.ts";
+import { CLOCK, Vignettes } from "./vignettes.ts";
+import { blockNear, crossing, crossSignal, districtAt, faceCorner, faceRef, sideFace } from "./vignettekit.ts";
 import type { Adopt, KerbParked } from "./vignettes.ts";
 import { weatherMix } from "./climate.ts";
 import { signalState } from "./signals.ts";
 import type { SignalPreempt } from "./signals.ts";
-import { CityPlan, pick } from "./city.ts";
+import { CityPlan } from "./cityplan.ts";
 import { outOfSight } from "./citygraph.ts";
 import type { CityGraph, GPt } from "./citygraph.ts";
 import { CURB_H } from "./grid.ts";
-import { SIM_DT } from "./journey.ts";
+import { SIM_DT } from "./sim.ts";
 import type { Obstacle } from "./traffic.ts";
 import type { Path, Pose } from "./route.ts";
 import { TRAILER } from "./truck.ts";
@@ -175,7 +176,7 @@ export class Crowd {
     const bx = B.kx, bz = B.kz, district = plan.district(bx, bz);
     if (district === "industrial" && r() < 0.6) return;
     // (The Victorian city and the storybook one: nobody jogs, no coffee in paper cups, and children about.)
-    const vic = !!plan.style.victorian, sb = !!plan.style.storybook;
+    const vic = plan.style.theme?.id === "victorian", sb = plan.style.theme?.id === "storybook";
     let kind: PedKind = r() < (district === "park" ? 0.4 : 0.14) ? (vic || sb ? "walk" : "jog") : r() < 0.15 ? "dog" : "walk";
     const fixed = (district === "downtown" || district === "commercial") && this.vendorCount < 2 && r() < 0.08;
     if (fixed) kind = r() < 0.55 ? "vendor" : "musician";
@@ -503,7 +504,7 @@ export class Crowd {
       x: p.x, z: p.z, yaw: h, s, y: (inRoad ? 0.02 : CURB_H) + (moving ? w.bob * s : 0),
       legs: moving ? w.legs : [0, 0], arms: moving ? w.arms : [0, 0], lean: run ? 0.15 : 0,
       shirt: p.shirt, pants: p.pants, skin: p.skin, hair: p.hair, hat: p.hat, parasol: p.parasol,
-      dress: !FIG_STYLE.victorian ? undefined : p.kind === "vendor" ? "cap" : p.kind === "musician" ? "sack" : undefined,
+      dress: FIG_STYLE.theme !== "victorian" ? undefined : p.kind === "vendor" ? "cap" : p.kind === "musician" ? "sack" : undefined,
     };
     if (moving) Object.assign(b, swingBody(w, s));
     else standIdle(b, this.time, (((p.shirt * 7 + p.pants * 13 + p.hair) >>> 0) % 997) * 0.37);
@@ -516,15 +517,15 @@ export class Crowd {
     F.person(b);
     if (p.umbrella !== undefined) { const hd = F.handR; F.umbrella(hd[0] - fx * 0.05, F.head[1] + 0.42 * s, hd[2] - fz * 0.05, hd, p.umbrella, 0, h + Math.PI / 4); }
     else if (p.cup) { const hd = F.handR; F.box(hd[0], hd[1] + 0.06, hd[2], 0.07, 0.12, 0.07, 0, 0, 0xf4f0e8); F.box(hd[0], hd[1] + 0.13, hd[2], 0.075, 0.02, 0.075, 0, 0, 0x3a2a1e); }
-    const vic = FIG_STYLE.victorian;
+    const vic = FIG_STYLE.theme === "victorian";
     if (p.kind === "musician" && vic) {   // a fiddle under the chin, and its bow
       const rx = Math.sin(h), rz = Math.cos(h), hd = F.head, bw = Math.sin(p.phase * 7) * 0.12;
       F.box(hd[0] + fx * 0.18 - rx * 0.12, hd[1] - 0.2, hd[2] + fz * 0.18 - rz * 0.12, 0.34, 0.05, 0.12, h + 0.5, 0.25, 0x7a3a1a);
       F.box(hd[0] + fx * 0.32 + rx * (0.05 + bw), hd[1] - 0.24, hd[2] + fz * 0.32 + rz * (0.05 + bw), 0.02, 0.02, 0.5, h, 0, 0xd8c8a0);
-    } else if (p.kind === "musician" && FIG_STYLE.storybook) tuba(this.F, p, b);
+    } else if (p.kind === "musician" && FIG_STYLE.theme === "storybook") tuba(this.F, p, b);
     else if (p.kind === "musician") this.box(p.x + fx * 0.25, b.y! + 0.86 + 0.25, p.z + fz * 0.25, 0.12, 0.3, 0.8, h + 0.7, 0, 0x8a5a2a);   // guitar
     if (p.kind === "vendor" && vic) this.barrow(p.x + fx * 1.0, p.z + fz * 1.0, h);
-    else if (p.kind === "vendor" && FIG_STYLE.storybook) flossCart(this.F, p.x + fx * 1.0, p.z + fz * 1.0, h);
+    else if (p.kind === "vendor" && FIG_STYLE.theme === "storybook") flossCart(this.F, p.x + fx * 1.0, p.z + fz * 1.0, h);
     else if (p.kind === "vendor") {   // cart with an umbrella, between the vendor and the kerb
       const cx = p.x + fx * 1.0, cz = p.z + fz * 1.0;
       this.box(cx, 0.6 + CURB_H, cz, 0.9, 0.8, 1.6, h, 0, 0xd8dadc);
@@ -604,7 +605,7 @@ function pedObstacle(p: { x: number; z: number; px: number; pz: number }): Obsta
   const vx = (p.x - p.px) / SIM_DT, vz = (p.z - p.pz) / SIM_DT, fast = Math.hypot(vx, vz) > 5;
   return { x: p.x, z: p.z, r: 0.4, vx: fast ? 0 : vx, vz: fast ? 0 : vz };
 }
-// The point of the town's shore (city.ts CityPlan.shore) nearest (x, z) within `reach`, with the way
+// The point of the town's shore (cityplan.ts CityPlan.shore) nearest (x, z) within `reach`, with the way
 // out to sea and the way along it; or null.
 function nearestShore(plan: CityPlan, p: { x: number; z: number }, reach: number) {
   let best: { x: number; z: number; nx: number; nz: number; ex: number; ez: number } | null = null, bd = reach;

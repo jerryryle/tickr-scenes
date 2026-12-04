@@ -5,7 +5,9 @@
 // styles, by mean and by 95th percentile, or this fails.
 // The optional args are seed (default 1) and cities per style (default 2).
 import * as THREE from "three@0.187.0";
-import { CityPlan, makeCityChunkBuilder, cityDistance, CITY_LO, CITY_HI } from "../src/city.ts";
+import { makeCityChunkBuilder } from "../src/city.ts";
+import { CityPlan } from "../src/cityplan.ts";
+import { cityDistance, CITY_LO, CITY_HI } from "../src/citylimits.ts";
 import { citySeedOf } from "../src/country.ts";
 import { STYLES } from "../src/styles.ts";
 import type { StyleId } from "../src/styles.ts";

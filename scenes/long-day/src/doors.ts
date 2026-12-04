@@ -1,0 +1,132 @@
+// A frontage's entrance doors as the chunks draw them (entranceDoor), the painted doors on a wall
+// that a door spot must clear, and the doors' leaves and windows (city.ts kerbDoors finds the doors).
+import { Batch } from "./geom.ts";
+import { SK_INK, SK_PAPER } from "./sketch.ts";
+import { SK_DOOR_WIN, SK_WIDE_DOOR_WIN } from "./city-sketch/sketch-trades.ts";
+import { FACADE_KINDS, PAINTED_DOORS } from "./facadetiles.ts";
+import { STORY_PORTHOLE } from "./city-storybook/storybook-buildings-town.ts";
+import { FACADE_TILE } from "./facadeart.ts";
+import { CURB_H } from "./grid.ts";
+import { CT } from "./palette.ts";
+import { shade } from "./shapes.ts";
+import { AWNING_T, AWNING_Y, DOOR_GLASS, DOOR_WIN, WIDE_DOOR_WIN, fspan } from "./citykit.ts";
+
+// `plain`: a container's cargo doors (locking bars, no windows or light). `wide`: a service door's
+// two leaves (set as it is made: a door widened over a painted one keeps its single leaf).
+export interface KerbDoor { side: number; a: number; n: number; x: number; z: number; nx: number; nz: number; frame: number; panel: number; half: number; h: number; plain: boolean; wide: boolean; y?: number }   // (y: its sill, when not at the kerb's height)   // world centre of its foot, outward normal, colours, half width and height
+
+// The wall quads in a batch's vertices whose tile paints a door (PAINTED_DOORS): corners (a, b) in
+// plan, foot ay and top y1, and its tile coordinates u0..u1 across, v0..v1 up.
+export interface DoorWall { ax: number; ay: number; az: number; bx: number; bz: number; y1: number; u0: number; u1: number; v0: number; v1: number; pd: readonly [number, number, number] }
+export function paintedDoorWalls(v: ReturnType<Batch["view"]>): DoorWall[] {
+  const { pos, aux, count } = v, out: DoorWall[] = [];
+  if (!aux) return out;
+  // (A wall is six vertices, the first three its corners (0,0), (1,0), (1,1); primitives' aux.z < 0.)
+  for (let i = 0; i < count;) {
+    const k = i * 3, tile = aux[k + 2];
+    if (tile < 0) { i++; continue; }
+    i += 6;
+    const pd = PAINTED_DOORS[tile % FACADE_KINDS];
+    if (pd) out.push({ ax: pos[k], ay: pos[k + 1], az: pos[k + 2], bx: pos[k + 3], bz: pos[k + 5], y1: pos[k + 7], u0: aux[k], u1: aux[k + 3], v0: aux[k + 1], v1: aux[k + 7], pd });
+  }
+  return out;
+}
+// A door the facade paints where the real one goes (a house's front door, a shop's, a lobby's:
+// PAINTED_DOORS) would show beside or behind it. Find the nearest on the same wall's ground floor
+// (in `walls`, in the block's tile's coordinates, origin (ox, oz) in the world) within REACH of
+// the real door, and move the real door over it, big enough to hide it: kept inside the
+// painted door's bay where it fits, so it covers no more of the next bay's window than it must.
+// (How far beyond the real door's frame a painted one still reads as a second door beside it.)
+export const REACH = 1.5;
+export function overPaintedDoor(walls: DoorWall[], d: KerbDoor, fp: FacePt, ox: number, oz: number): KerbDoor {
+  const sill = d.y ?? CURB_H, F = d.half + 0.1;   // (F: the frame's half width)
+  let best: PaintedDoor | null = null;
+  for (const p of paintedDoorsAlong(walls, d, fp, ox, oz)) {
+    if (p.r < -F - REACH || p.l > F + REACH) continue;
+    if (!best || Math.abs(p.l + p.r) < Math.abs(best.l + best.r)) best = p;
+  }
+  if (!best) return d;
+  const { l, r, top, b0, b1 } = best, G = Math.max(F, (r - l) / 2 + 0.03), pc = (l + r) / 2;
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  const lo = Math.max(r - G, b0 + G), hi = Math.min(l + G, b1 - G);
+  const c = lo <= hi ? clamp(pc, lo, hi) : clamp(pc, r - G, l + G);
+  const a = d.a + c, P = fp(d.side, a, d.n);
+  return { ...d, a, x: P.x, z: P.z, half: G - 0.1, h: Math.max(d.h, top - sill - 0.1) };
+}
+// The doors painted on the ground floor of door d's wall (in `walls`): each one's span l..r along
+// the frontage from d's middle, its bay's b0..b1, and the height of its top.
+export type FacePt = (side: number, a: number, n: number) => { x: number; z: number };
+export interface PaintedDoor { l: number; r: number; top: number; b0: number; b1: number }
+export function paintedDoorsAlong(walls: DoorWall[], d: KerbDoor, fp: FacePt, ox: number, oz: number): PaintedDoor[] {
+  const P0 = fp(d.side, d.a, d.n), P1 = fp(d.side, d.a + 1, d.n), cx = P0.x - ox, cz = P0.z - oz;
+  const tl = Math.hypot(P1.x - P0.x, P1.z - P0.z) || 1, tx = (P1.x - P0.x) / tl, tz = (P1.z - P0.z) / tl;
+  const along = (x: number, z: number) => (x - cx) * tx + (z - cz) * tz;
+  const sill = d.y ?? CURB_H, out: PaintedDoor[] = [];
+  for (const { ax, ay, az, bx, bz, y1, u0, u1, v0, v1, pd } of walls) {
+    const wx = bx - ax, wz = bz - az, wl = Math.hypot(wx, wz);
+    if (wl < 0.01 || u1 <= u0 || v1 <= v0) continue;
+    // Facing the street as the door does, in its plane, with a row of tiles at its sill.
+    if ((-wz * d.nx + wx * d.nz) / wl < 0.95 || Math.abs((ax - cx) * d.nx + (az - cz) * d.nz) > 0.2) continue;
+    const fh = (y1 - ay) / (v1 - v0), j = Math.ceil(v0 - 1e-6), yb = ay + (j - v0) * fh;
+    if (j >= v1 || Math.abs(yb - sill) > 0.4) continue;
+    const top = yb + fh * (1 - pd[2] / FACADE_TILE);
+    const at = (u: number) => { const s = (u - u0) / (u1 - u0); return along(ax + wx * s, az + wz * s); };
+    for (let m = Math.floor(u0); m < u1; m++) {
+      const p0 = at(m + pd[0] / FACADE_TILE), p1 = at(m + pd[1] / FACADE_TILE), q0 = at(m), q1 = at(m + 1);
+      const l = Math.min(p0, p1), r = Math.max(p0, p1);
+      if (m + pd[1] / FACADE_TILE <= u0 || m + pd[0] / FACADE_TILE >= u1) continue;   // (the tile's door is off this piece of wall)
+      out.push({ l, r, top, b0: Math.min(q0, q1), b1: Math.max(q0, q1) });
+    }
+  }
+  return out;
+}
+export const SPOT = 9;
+// A front door on the wall: frame, panel with a window, a step and a light over it. A wide service
+// door: two leaves with a window each, a flush sill for the forklift instead of the step.
+export function entranceDoor(s: Batch, d: KerbDoor) {
+  const side = d.side, a = d.a, n = d.n, frame = d.frame, panel = d.panel, H = d.half, DH = d.h, wide = d.wide;
+  const y0 = CURB_H;
+  // (A themed city's may be its own: ThemeBuild.kerbDoor.)
+  if (CT?.kerbDoor?.(s, d)) return;
+  fspan(s, side, a - H - 0.087, a + H + 0.087, y0, y0 + DH + 0.12, n - 0.06, n + 0.01, frame);   // (a cm short of a wall's end it may be set against, and off the round places a neighbour's front stands at: shared planes flicker)
+  fspan(s, side, a - H, a + H, y0, y0 + DH, n - 0.09, n - 0.05, panel);
+  if (d.plain) {
+    // Cargo doors: four locking bars with their cams (inside the doorway's own depth, so they go
+    // with the leaves when it opens: FrontDoorFx), no windows, no light.
+    for (const k of [-0.62, -0.22, 0.22, 0.62]) fspan(s, side, a + k * H - 0.025, a + k * H + 0.025, y0 + 0.15, y0 + DH - 0.15, n - 0.1, n - 0.09, 0x8d9296);
+    fspan(s, side, a - 0.025, a + 0.025, y0, y0 + DH, n - 0.1, n - 0.09, shade(panel, 0.6));
+    return;
+  }
+  if (wide) {
+    fspan(s, side, a - 0.03, a + 0.03, y0, y0 + DH, n - 0.1, n - 0.09, shade(panel, 0.6));                        // the leaves' meeting line
+    const W = WIDE_DOOR_WIN;
+    for (const k of [-1, 1]) fspan(s, side, a + k * H / 2 - W.w / 2, a + k * H / 2 + W.w / 2, y0 + W.y - W.h / 2, y0 + W.y + W.h / 2, n - 0.1, n - 0.09, DOOR_GLASS);
+    fspan(s, side, a - H, a + H, y0, y0 + 0.035, n - 0.14, n, 0x9d9a91);                                          // sill (above a garden path's top: shared planes flicker)
+  } else {
+    const W = DOOR_WIN;
+    fspan(s, side, a - H + W.inset, a + H - W.inset, y0 + W.y - W.h / 2, y0 + W.y + W.h / 2, n - 0.1, n - 0.09, DOOR_GLASS);   // window
+    fspan(s, side, a - H - 0.25, a + H + 0.25, 0, y0 + 0.03, n - 0.5, n, 0x9d9a91);                 // step (above a garden path's top: shared planes flicker)
+  }
+  // (Off a shop's awning, 3.3 to 3.42 m up, over a door made tall to hide a painted one: just
+  // under it where the door leaves room, else just over it.)
+  let ly = y0 + DH + 0.3;
+  if (ly + 0.15 > y0 + AWNING_Y && ly < y0 + AWNING_Y + AWNING_T) ly = y0 + (DH + 0.12 + 0.15 <= AWNING_Y ? AWNING_Y - 0.15 : AWNING_Y + AWNING_T + 0.02);
+  fspan(s, side, a - 0.12, a + 0.12, ly, ly + 0.15, n - 0.2, n - 0.005, 0x2a2b2e);                         // light (its back off the wall's plane, which a marquee's shares)
+}
+// How a kerb door looks to FrontDoorFx as the city draws it, in the style given (the stop's city's,
+// or the stage's). kerbDoorLeaves gives its leaves: two on a wide door, and on a sketch city's cargo
+// door, which skKerbDoor draws as a wide one. kerbDoorPanel gives its panel's colour, which is paper
+// in the sketch city. doorWindow gives the window on each leaf, or null when it has none: in the
+// middle of the leaf at height y over the sill, w wide and h tall, in `color`, and either round (a
+// porthole w across, its glass in a ring of `ring`: STORY_PORTHOLE) or square.
+export interface LeafWindow { y: number; w: number; h: number; color: number; round: boolean; ring: number }
+export function kerbDoorLeaves(d: KerbDoor, sketch: boolean) { return d.wide || (sketch && d.plain) ? 2 : 1; }
+export function kerbDoorPanel(d: KerbDoor, sketch: boolean) { return sketch ? SK_PAPER : d.panel; }
+export function doorWindow(d: KerbDoor, storybook: boolean, sketch: boolean): LeafWindow | null {
+  const P = STORY_PORTHOLE, two = kerbDoorLeaves(d, sketch) === 2;
+  if (storybook && !d.plain) return { y: P.y, w: 2 * P.r, h: 2 * P.r, color: P.glass, round: true, ring: P.ring };
+  if (sketch) return two ? { ...SK_WIDE_DOOR_WIN, color: SK_INK, round: false, ring: 0 } : { y: SK_DOOR_WIN.y, w: 2 * (d.half - SK_DOOR_WIN.inset), h: SK_DOOR_WIN.h, color: SK_INK, round: false, ring: 0 };
+  if (d.plain) return null;
+  return two ? { ...WIDE_DOOR_WIN, color: DOOR_GLASS, round: false, ring: 0 } : { y: DOOR_WIN.y, w: 2 * (d.half - DOOR_WIN.inset), h: DOOR_WIN.h, color: DOOR_GLASS, round: false, ring: 0 };
+}
+

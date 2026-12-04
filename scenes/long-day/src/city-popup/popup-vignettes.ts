@@ -10,14 +10,13 @@
 import { KG } from "./popup-collage.ts";
 import { walkSwing } from "../figure.ts";
 import type { Figures, V3 } from "../figure.ts";
-import { kerbDoors, pick, shade } from "../city.ts";
+import { kerbDoors } from "../city.ts";
+import { pick } from "../rng.ts";
+import { shade } from "../shapes.ts";
 import type { GPt } from "../citygraph.ts";
 import { PK } from "../decor.ts";
-import { SIM_DT } from "../journey.ts";
-import {
-  P, Y0, along, cast, castAt, city, clamp01, day, doorN, extra, faceCorner, frameOf, freeSpot, furniture, graph, lerp,
-  ramp, release, roundCorner, sideFace, sideOk, sitting, spanOf, toStreet, vEase, wet,
-} from "../vignettes.ts";
+import { SIM_DT } from "../sim.ts";
+import { P, Y0, along, cast, castAt, city, clamp01, day, doorN, extra, faceCorner, frameOf, freeSpot, furniture, graph, lerp, ramp, release, roundCorner, sideFace, sideOk, sitting, spanOf, toStreet, vEase, wet } from "../vignettekit.ts";
 import type { Ctx, Kind, Vig } from "../vignettes.ts";
 
 export type PvgK = "planeBoy" | "fanDancer" | "chainBusker" | "fortuneTeller" | "craneFlock" | "lanterns" | "paperBrollies" | "birthday";
@@ -47,7 +46,7 @@ const PVG_BROLLY_GAP = 3.2;
 const PVG_PARTY_T = 16;
 const PVG_PT: GPt = { x: 0, z: 0, h: 0 };
 
-const pvgTown = (c: Ctx) => !!c.plan.style.popup;
+const pvgTown = (c: Ctx) => c.plan.style.theme?.id === "popup";
 // A flat bar of card from a to b, `w` across and `h` thick, its broad faces up when h is the thinner.
 function pvgBar(F: Figures, ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number, h: number, col: number) {
   const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dz);

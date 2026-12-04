@@ -16,12 +16,14 @@
 // rolled tires, ramps and docks.
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
-import { Journey, SIM_DT, setDoorProbe, setParkedProbe, setPavementProbe } from "../src/journey.ts";
+import { Journey, setDoorProbe, setParkedProbe, setPavementProbe } from "../src/journey.ts";
+import { SIM_DT } from "../src/sim.ts";
 import type { Pose } from "../src/route.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 import { Truck, TruckKit, truckLayout } from "../src/truck.ts";
 import type { TruckModel } from "../src/truck.ts";
-import { Crew, HEAD_POINTS } from "../src/crew.ts";
+import { Crew } from "../src/crew.ts";
+import { HEAD_POINTS } from "../src/crewmotion.ts";
 import { CARGO_BY_ID } from "../src/cargo.ts";
 import { Character } from "../src/character.ts";
 

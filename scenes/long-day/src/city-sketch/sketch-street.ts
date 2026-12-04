@@ -14,7 +14,7 @@ export const SK_STREET = {
   path: SKP, water: SKP, roof: SKP, roofLight: SKP, metal: SKP, pole: SKK, lampHead: SKP, trunk: SKK, dark: SKK,
 };
 
-// A point in a street's frame: `u` along it, `v` across it, at height y (city.ts buildStreet's axes).
+// A point in a street's frame: `u` along it, `v` across it, at height y (citystreets.ts buildStreet's axes).
 export type SkAt = (u: number, y: number, v: number) => [number, number, number];
 // A line along the street from u0 to u1 at (y, v), in pieces so it wanders as a hand's does.
 function skAlong(k: InkBatch, at: SkAt, u0: number, u1: number, y: number, v: number, step = 5) {
@@ -147,7 +147,7 @@ export function skStopSign(s: Batch, k: InkBatch, px: number, pz: number, ux: nu
 
 // ---- street furniture ----------------------------------------------------------------------------
 // Each piece stands at (x, z) on the kerb's line, in from it towards (ix, iz), on ground y0, as the
-// Victorian city's do (decor.ts VIC_FURNITURE): paper drawn in ink `k` (decor.ts SK_FURNITURE gives
+// Victorian city's do (victorian-build.ts VIC_FURNITURE): paper drawn in ink `k` (sketch-build.ts SK_FURNITURE gives
 // the chunk's).
 // A vertical paper cylinder drawn as its two sides and its rings.
 function skDrum(s: Batch, k: InkBatch, x: number, z: number, y0: number, r: number, h: number, ix: number, iz: number, rings: number[]) {

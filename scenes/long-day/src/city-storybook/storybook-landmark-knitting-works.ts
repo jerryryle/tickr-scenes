@@ -19,7 +19,7 @@ import { FACADE } from "../facadetiles.ts";
 import { SB, SB_GLOW, sbCurve, sbSpot, sbTube, storyTree } from "./storybook-buildings-town.ts";
 import { puffScale } from "../puffs.ts";
 import type { SbP3 } from "./storybook-buildings-town.ts";
-import type { CityPlan } from "../city.ts";
+import type { CityPlan } from "../cityplan.ts";
 import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockStair, dockUsedBays } from "../facilities.ts";
 import type { DockLayout } from "../facilities.ts";
 
@@ -59,7 +59,7 @@ export const worksKnitAt = (L: DockLayout): [number, number, number] => [(L.a0 +
 // ---- the still parts --------------------------------------------------------------------------
 // buildWorksStatic draws the spinning hall over the dock (from its wall back to n = 39.5), its barrel roof and
 // stacks, and the yard's vats, hopper, elevator frame, pipes, water tower, orchard and gantry. It draws in the
-// block's grid frame (city.ts buildDockSite: P is frontPt on the site's side), and returns the hall's top.
+// block's grid frame (docksite.ts buildDockSite: P is frontPt on the site's side), and returns the hall's top.
 export function buildWorksStatic(s: Batch, F: WorksFrame, L: DockLayout): number {
   const W = WORKS, mid = (L.a0 + L.a1) / 2, R = worksRoofR(L), [ax, az] = F.al, [ix, iz] = F.inn;
   // The hall is cream, with two storeys of storybook windows over the dock band.
@@ -176,7 +176,7 @@ export function buildWorksStatic(s: Batch, F: WorksFrame, L: DockLayout): number
     } }
   return top + R;
 }
-// storyDock dresses the works' dock in the storybook's idiom (city.ts buildDockSite draws it in place of the
+// storyDock dresses the works' dock in the storybook's idiom (docksite.ts buildDockSite draws it in place of the
 // modern dressing, as it does the brewery's): a pink platform with a scalloped cream edge, round-topped doors
 // in the town's colours (standing open at the bays trucks use), a lantern on a curled bracket between each pair
 // of bays and at the ends, pink steps with a plum handrail, and baskets of yarn balls on the platform. It

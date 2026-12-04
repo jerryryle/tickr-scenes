@@ -6,10 +6,11 @@ import { Batch, quadGeometry } from "./geom.ts";
 import type { Quad } from "./geom.ts";
 import { ELEVATED_REACH } from "./decor.ts";
 import { elevatedTrackY } from "./elevated.ts";
-import { CITY_HI, CITY_LO, CityPlan } from "./city.ts";
+import { CityPlan } from "./cityplan.ts";
+import { CITY_HI, CITY_LO } from "./citylimits.ts";
 import { BLOCK } from "./grid.ts";
 import { signAtlas } from "./signs.ts";
-import { SIM_DT } from "./journey.ts";
+import { SIM_DT } from "./sim.ts";
 import { GLASS } from "./cars.ts";
 import { storyBalloon } from "./city-storybook/storybook-street.ts";
 
@@ -98,7 +99,7 @@ export class Ambient {
 
   // `time` is journey time, so the trains are where they would be after a scrub too.
   update(time: number, alpha: number, plan: CityPlan, focus: THREE.Vector3, active: boolean) {
-    const flies = active && !Number.isNaN(this.blimpX), story = !!plan.style.storybook;
+    const flies = active && !Number.isNaN(this.blimpX), story = plan.style.theme?.id === "storybook";
     this.blimp.visible = flies && !story; this.balloon.visible = flies && story;
     // Elevated trains on the line nearest the focus: TRAINS of them, evenly spaced round a loop
     // out along one track to the far end of the line (ElevatedReach, well out of sight) and back

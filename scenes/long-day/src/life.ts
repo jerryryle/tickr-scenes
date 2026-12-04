@@ -19,6 +19,7 @@ import type { KerbParked } from "./vignettes.ts";
 import { Ambient } from "./ambient.ts";
 import { DEBUG_AT, DEBUG_BLOCK } from "./debug.ts";
 import { RAMP_HOLD, RAMP_LINEUP } from "./chores.ts";
+import { hitched } from "./styles.ts";
 
 // m/s: a vehicle beside the truck going slower than this, or than the truck, is one it waits for if
 // its body would come into it (truckStop): standing, coming to a stop, or one it would close on
@@ -43,7 +44,7 @@ export class StreetLife implements LifeHook {
   private extents = new Map<string, ReturnType<typeof truckExtents>>();   // (per model and city style: truckExtents makes a new object each call)
   // (In the Victorian city a truck's nose is its team's: truck.ts truckExtents.)
   private ext(j: Journey, m: TruckModel) {
-    const vic = !!j.plan.style.victorian, k = vic ? m + "/v" : m;
+    const vic = hitched(j.plan.style), k = vic ? m + "/v" : m;
     let E = this.extents.get(k);
     if (!E) this.extents.set(k, (E = truckExtents(m, vic)));
     return E;
@@ -134,7 +135,7 @@ export class StreetLife implements LifeHook {
     // The truck, and the second truck (the spare at a swap, or the old one left parked).
     const p = j.pose, obs = this.obs;
     obs.length = 0;
-    truckObstacles(st.truck, p.x, p.z, p.h, j.hitchYaw, obs, !!j.plan.style.victorian);
+    truckObstacles(st.truck, p.x, p.z, p.h, j.hitchYaw, obs, hitched(j.plan.style));
     const truckN = obs.length;
     for (const o of obs) o.body = true;
     // Reversing into a bay: where it will be all the way in (every 2 m), as if parked there, so
@@ -151,7 +152,7 @@ export class StreetLife implements LifeHook {
         W.path = R; W.at.length = 0; W.obs.length = 0;
         for (let s = R.length; s > back - 1; s -= 2) {
           const n0 = W.obs.length, yaw = j.reverseSweepPose(Math.max(s, back), this.spare, R);
-          truckObstacles(st.truck, this.spare.x, this.spare.z, this.spare.h, yaw, W.obs, !!j.plan.style.victorian);
+          truckObstacles(st.truck, this.spare.x, this.spare.z, this.spare.h, yaw, W.obs, hitched(j.plan.style));
           for (let k = n0; k < W.obs.length; k++) { W.obs[k].still = true; W.obs[k].sweep = true; W.at.push(s); }
         }
       }
@@ -191,7 +192,7 @@ export class StreetLife implements LifeHook {
     if (other) {
       const q = st.spare ? j.sparePose(this.spare) : st.parked ? { x: st.parked.x, z: st.parked.z, h: st.parked.h } : null;
       const n0 = obs.length;
-      if (q) truckObstacles(other, q.x, q.z, q.h, 0, obs, !!j.plan.style.victorian);
+      if (q) truckObstacles(other, q.x, q.z, q.h, 0, obs, hitched(j.plan.style));
       for (let k = n0; k < obs.length; k++) obs[k].still = true;
       // (Set down where a car already stood, the spare at a lot, say: that car is gone, turned off
       // somewhere, rather than left standing inside it. Only as it is set down: one found inside it

@@ -9,7 +9,8 @@
 // Args (all optional): seed:minutes ...
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
-import { Journey, SIM_DT, SWAP_RAMP } from "../src/journey.ts";
+import { Journey, SWAP_RAMP } from "../src/journey.ts";
+import { SIM_DT } from "../src/sim.ts";
 import type { Pose } from "../src/route.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
 import type { TruckModel } from "../src/truck.ts";

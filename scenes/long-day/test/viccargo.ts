@@ -9,11 +9,11 @@
 // city 1, 2 or 3).
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
-import { journeyStyle } from "../src/styles.ts";
+import { journeyStyle } from "../src/visits.ts";
 import { CARGO, CARGO_BY_ID, pickCargo, VIC_CARGO, VIC_FREIGHT, VIC_FREIGHT_IN, WHEELED } from "../src/cargo.ts";
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
-const vicAt = (seed: number) => { for (let N = 0; N < 12; N++) if (journeyStyle(seed, N).victorian) return N; return -1; };
+const vicAt = (seed: number) => { for (let N = 0; N < 12; N++) if (journeyStyle(seed, N).theme?.id === "victorian") return N; return -1; };
 const SEEDS: number[] = argv[0] ? argv[0].split(",").map(Number) : [];
 for (let seed = 0; !argv[0] && SEEDS.length < 3 && seed < 400; seed++) if (vicAt(seed) >= 1 && vicAt(seed) <= 3) SEEDS.push(seed);
 // The goods go by hand, on the sack truck, rolled, between two, or wheeled at the driver's side (only those on wheels of their own: WHEELED).

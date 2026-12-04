@@ -6,7 +6,7 @@
 // yields to it instead. Each vehicle type is one InstancedMesh, tinted per vehicle with
 // instanceColor; a Ryder truck is a baked copy of the real model.
 import * as THREE from "three@0.187.0";
-import { Rng } from "./rng.ts";
+import { Rng, pick } from "./rng.ts";
 import { storyRigs } from "./storyvehicles.ts";
 import { skRigs } from "./city-sketch/sketch-vehicles.ts";
 import { vicRigs } from "./city-victorian/victorian-vehicles.ts";
@@ -14,42 +14,27 @@ import { pcarRigs } from "./city-popup/popup-vehicles.ts";
 import type { StoryRig } from "./storyvehicles.ts";
 import { SB } from "./city-storybook/storybook-buildings-town.ts";
 import { Batch, keepWarm } from "./geom.ts";
-import { CAR_SPECS, carModel, GLASS, headLamp, iceCreamTruck, tailLamp, TYRE } from "./cars.ts";
+import { CAR_SPECS, busBody, cableCarBody, carModel, iceCreamTruck } from "./cars.ts";
 import type { CarKind } from "./cars.ts";
 import { SPECS, TRAILER, truckExtents } from "./truck.ts";
 import { KINGPIN_TO_AXLES } from "./hitch.ts";
 import type { TruckModel } from "./truck.ts";
 import { SIGNAL_CYCLE, signalCycle, signalsInStep, signalState } from "./signals.ts";
 import type { SignalPreempt } from "./signals.ts";
-import { CityPlan, pick } from "./city.ts";
+import { CityPlan } from "./cityplan.ts";
 import { angleDiff, outOfSight } from "./citygraph.ts";
 import type { CityGraph } from "./citygraph.ts";
 import { BLOCK } from "./grid.ts";
 import { LANE_INNER, LANE_KERB, Path, STOP_BACK } from "./route.ts";
 import type { Move, Pose, Route } from "./route.ts";
-import { FIRM_BRAKE, SIM_DT } from "./journey.ts";
+import { FIRM_BRAKE } from "./journey.ts";
+import { SIM_DT } from "./sim.ts";
 
 // A vehicle the clowns have lifted out of the town (clowns.ts), as traffic draws it, and where it is.
 export interface LiftedCar { kind: string; color: number; model: TruckModel | null; len: number; width: number; id: number }
 export interface LiftDraw { car: LiftedCar; x: number; y: number; z: number; h: number; roll: number }
 export interface Obstacle { x: number; z: number; r: number; still?: boolean; owner?: number; sweep?: boolean; vx?: number; vz?: number; body?: boolean }   // still: a truck parked in the lane (traffic passes it); owner: the vehicle's id; sweep: where the truck reversing into a bay will be; vx, vz: how it is moving (m/s: someone walking); body: the truck's own body (life.ts), parked or not
 
-// The storybook city's traffic is its own contraptions (storyvehicles.ts) and nothing else but the
-// Ryder trucks, which are cartoonish there as the player's is (fleet.ts, `toon`).
-const STORY_TRAFFIC: Record<string, number> = { hamster: 1.4, strider: 1.4, caterpillar: 0.8, pogo: 1.2, unicycle: 1.0, balloon: 0.8, teacup: 1.2, snail: 0.7, ryder: 0.8 };
-// The Victorian city's traffic is horse-drawn and period (city-victorian/victorian-vehicles.ts),
-// with a steam traction engine now and then, and the Ryder trucks, which are carriages there. Goods
-// carts and vans are about half of it, as in a working town's streets; cabs are most of the rest,
-// and the four-wheeler outnumbers the hansom, as it did outside London.
-const VIC_TRAFFIC: Record<string, number> = { hansom: 1.0, growler: 1.2, omnibus: 0.6, dray: 0.9, coster: 0.9, coalcart: 0.8, horseback: 0.5, pennyfarthing: 0.2, traction: 0.12, ryder: 0.8 };
-// The sketch city's traffic is its own vehicles, drawn for line (city-sketch/sketch-vehicles.ts):
-// cars and vans most of it, the works' lorries now and then, and riders on two wheels. (No Ryder
-// trucks: only the player's is drawn for line, truck.ts sketchLines.)
-const SK_TRAFFIC: Record<string, number> = { skSedan: 2.0, skVan: 1.0, skNewsVan: 0.5, skTanker: 0.3, skRolls: 0.3, skMotorbike: 0.8, skScooter: 0.7, skBicycle: 0.9 };
-// The pop-up town's traffic is its own cut-paper vehicles (city-popup/popup-vehicles.ts): paper
-// cars most of it, then boat taxis and tricycles, and the bus, the lorry and the two carts now
-// and then. (No Ryder trucks: only the player's is cut paper.)
-const PCAR_TRAFFIC: Record<string, number> = { pcarSedan: 2.0, pcarBoat: 0.8, pcarTrike: 0.8, pcarBus: 0.4, pcarLorry: 0.4, pcarLantern: 0.5, pcarUmbrella: 0.5 };
 interface VehicleKind {
   id: string; len: number; width: number; vmax: number; weight: number;
   colors: number[] | null;             // body tints; null keeps the painted colours
@@ -151,7 +136,7 @@ export class Traffic {
     kind("icecream", 5.8, 2.1, 8, 0.5, null, 2, (b) => iceCreamTruck(b));
     kind("ryder", 11.3, 2.5, 10, 0.8, null, 2, null);
     kind("cablecar", 8.6, 2.5, 6, 0, null, 3, cableCarBody);
-    // The storybook city's own kinds (STORY_TRAFFIC) are one to each contraption. Its parts' meshes are made the first
+    // The storybook city's own kinds (storybook-city.ts STORY_TRAFFIC) are one to each contraption. Its parts' meshes are made the first
     // time one is wanted (rigMeshesOf: the start has a budget, and most journeys meet these late).
     const rigCols = [SB.pink, SB.aqua, SB.mustard, SB.violet, SB.mint, SB.orange, SB.coral, SB.lime, SB.teal, SB.magenta];
     for (const rig of storyRigs()) {
@@ -349,7 +334,7 @@ export class Traffic {
   // in sight down a long street).
   private count(id: string, near: { x: number; z: number } | null = null) { let n = 0; for (const c of this.cars) if (c.kind.id === id && (!near || Math.hypot(c.x - near.x, c.z - near.z) <= TRAFFIC_DESPAWN)) n++; return n; }
   private pickKind(plan: CityPlan): VehicleKind | null {
-    const w = (k: VehicleKind) => plan.style.storybook ? STORY_TRAFFIC[k.id] ?? 0 : plan.style.victorian ? VIC_TRAFFIC[k.id] ?? 0 : plan.style.sketch ? SK_TRAFFIC[k.id] ?? 0 : plan.style.popup ? PCAR_TRAFFIC[k.id] ?? 0 : k.weight;
+    const own = plan.style.theme?.traffic, w = (k: VehicleKind) => own ? own[k.id] ?? 0 : k.weight;   // (a themed city's own traffic: citytheme.ts)
     const pool = this.kinds.filter((k) => w(k) > 0 && (k.id !== "icecream" || plan.style.id !== "port"));
     let t = this.rnd() * pool.reduce((a, k) => a + w(k), 0);
     for (const k of pool) { if ((t -= w(k)) < 0) return k; }
@@ -1801,77 +1786,6 @@ export class Traffic {
     if (this.beacons.instanceColor) this.beacons.instanceColor.needsUpdate = true;
   }
 }
-
-// ---- vehicle models (x forward, origin on the ground at the middle) ---------------------------------------
-// Bodies are painted white so instanceColor tints them; glass, tyres and trim stay dark.
-function wheels(b: Batch, L: number, W: number, r = 0.33, front = 0.32, rear = 0.32) {
-  // Set 5 cm inside the body's sides: flush, the tyre's face and the body fought over the same
-  // pixels where they overlap and shimmered.
-  for (const x of [L / 2 - L * front * 0.5 - 0.35, -L / 2 + L * rear * 0.5 + 0.35]) for (const z of [-W / 2 + 0.17, W / 2 - 0.17])
-    b.cyl(x, r, z, r, 0.24, TYRE, 10, Math.PI / 2);
-}
-function lamps(b: Batch, L: number, W: number, y: number) {
-  for (const z of [-W / 2 + 0.25, W / 2 - 0.25]) { headLamp(b, L / 2 + 0.01, y, z, 0.04, 0.14, 0.3); tailLamp(b, -L / 2 - 0.01, y, z, 0.04, 0.14, 0.3); }
-}
-// (Cars, pickups and vans are cars.ts's models.)
-// City bus, 11.5 m low-floor: a two-tone body, a band of side windows split by pillars, the
-// doors on the kerb side (+z), a big windscreen under a lit destination sign, roof pods.
-function busBody(b: Batch) {
-  const L = 11.5, W = 2.5, H = 3.05, F = L / 2, R = -L / 2;
-  const BODY = 0xf2f2ee, BLUE = 0x1f5fa8, SKIRT = 0x2a2d33, PILLAR = 0x1c2128;
-  b.box(0, 0.62, 0, L, 0.7, W, SKIRT);                                     // skirt with the wheel wells
-  b.box(0, 1.25, 0, L, 0.55, W, BLUE);                                     // livery band (up to the body's foot, not into it: shared planes flicker)
-  b.box(-0.2, 2.25, 0, L - 0.4, 1.45, W, BODY);                            // upper body
-  b.box(0.15, 2.18, 0, L - 2.0, 1.0, W + 0.02, GLASS);                     // side windows
-  for (let x = R + 1.6; x < F - 1.2; x += 1.45) b.box(x, 2.18, 0, 0.14, 1.02, W + 0.04, PILLAR);
-  b.box(0, 2.95, 0, L - 0.5, 0.18, W - 0.1, BODY);                         // roof, rounded in by a step
-  b.box(-1.0, 3.18, 0, 3.4, 0.3, 1.8, 0xd8dad6); b.box(R + 1.4, 3.15, 0, 1.6, 0.25, 1.6, 0xd8dad6);   // AC and battery pods
-  // Front: windscreen, destination sign, bumper, lamps.
-  b.box(F - 0.055, 1.95, 0, 0.12, 1.45, W - 0.18, GLASS);   // (5 mm proud of the livery band: shared planes flicker)
-  b.box(F - 0.04, 2.83, 0, 0.1, 0.28, W - 0.5, 0x101010); b.box(F + 0.005, 2.83, 0, 0.02, 0.16, W - 0.8, 0xffb000);
-  b.box(F - 0.05, 0.5, 0, 0.14, 0.32, W + 0.02, 0x1a1a1a);   // bumper (wrapping a cm round the skirt's sides: shared planes flicker)
-  for (const z of [-W / 2 + 0.3, W / 2 - 0.3]) headLamp(b, F + 0.01, 0.95, z, 0.04, 0.16, 0.34);
-  // Rear: engine grille, tail lamps.
-  b.box(R + 0.03, 1.3, 0, 0.08, 0.5, W - 0.5, 0x3a3d42);
-  for (const z of [-W / 2 + 0.25, W / 2 - 0.25]) tailLamp(b, R - 0.01, 1.0, z, 0.04, 0.4, 0.22);
-  // Doors on the kerb side: glass leaves in dark frames.
-  for (const x of [F - 1.1, -0.6]) { b.box(x, 1.6, W / 2 + 0.02, 1.2, 2.2, 0.04, PILLAR); b.box(x, 1.65, W / 2 + 0.04, 0.5, 1.95, 0.02, GLASS); b.box(x + 0.27, 1.65, W / 2 + 0.04, 0.04, 1.95, 0.03, PILLAR); b.box(x - 0.27, 1.65, W / 2 + 0.04, 0.5, 1.95, 0.02, GLASS); }
-  // Wheels, set into the wells.
-  for (const x of [F - 2.4, R + 2.7]) for (const z of [-W / 2 + 0.2, W / 2 - 0.2]) { b.box(x, 0.62, z * 1.02, 1.25, 0.72, 0.1, 0x111214); b.cyl(x, 0.5, z, 0.5, 0.32, TYRE, 12, Math.PI / 2); b.cyl(x, 0.5, z * 1.03, 0.28, 0.32, 0x8d9296, 8, Math.PI / 2); }
-}
-// San Francisco style cable car: maroon below with gold lines, a cream closed saloon with a grid
-// of small windows in the middle, open bench sections at both ends with brass poles, and a long
-// roof with a raised clerestory.
-function cableCarBody(b: Batch) {
-  const L = 8.4, W = 2.4, F = L / 2, MAROON = 0x7a1e22, CREAM = 0xf0e3c4, GOLD = 0xd4af37, WOOD = 0x8a5a34, BRASS = 0xc9a24a;
-  b.box(0, 0.45, 0, L - 1.0, 0.3, 1.6, 0x1c1c1c);                          // trucks under the floor
-  b.box(0, 0.7, 0, L, 0.2, W, 0x5a3a24);                                   // floor
-  b.box(0, 1.05, 0, L, 0.5, W, MAROON);                                    // lower body
-  for (const y of [0.85, 1.25]) b.box(0, y, 0, L + 0.02, 0.05, W + 0.02, GOLD);
-  // The saloon: cream walls and small windows.
-  const S = 4.2;
-  b.box(0, 1.95, 0, S, 1.3, W - 0.1, CREAM);
-  for (let i = 0; i < 6; i++) b.box(-S / 2 + 0.38 + i * 0.69, 2.0, 0, 0.5, 0.75, W - 0.06, GLASS);
-  for (const k of [-1, 1]) b.box(k * (S / 2 + 0.02), 2.0, 0, 0.04, 0.8, 1.1, GLASS);       // end windows
-  // Open ends: outward-facing benches along each side and brass grab poles.
-  for (const k of [-1, 1]) {
-    const x0 = k * (S / 2 + (F - S / 2) / 2);
-    for (const z of [-W / 2 + 0.3, W / 2 - 0.3]) { b.box(x0, 1.45, z, F - S / 2 - 0.3, 0.1, 0.45, WOOD); b.box(x0, 1.7, z * 0.75, F - S / 2 - 0.3, 0.45, 0.06, WOOD); }
-    for (const z of [-W / 2 + 0.05, W / 2 - 0.05]) for (const dx of [0.2, F - S / 2 - 0.15]) b.box(k * (S / 2 + dx), 2.05, z, 0.05, 1.5, 0.05, BRASS);
-    b.box(k * (F - 0.1), 1.9, 0, 0.2, 1.2, 0.9, MAROON);                 // end dash with the headlamp
-    headLamp(b, k * (F + 0.01), 2.1, 0, 0.03, 0.22, 0.22);
-  }
-  // Roof: full length, then the clerestory with its little windows, number boards at the ends.
-  b.box(0, 2.82, 0, L + 0.2, 0.12, W + 0.25, MAROON);
-  b.box(0, 2.98, 0, L - 1.2, 0.22, W * 0.55, CREAM);
-  for (let i = 0; i < 8; i++) b.box(-L / 2 + 1.0 + i * 0.88, 2.98, 0, 0.45, 0.12, W * 0.56, GLASS);
-  b.box(0, 3.12, 0, L - 1.0, 0.06, W * 0.6, MAROON);
-  for (const k of [-1, 1]) b.box(k * (F - 0.2), 3.1, 0, 0.06, 0.3, 0.8, 0x101010);
-  for (const x of [-L / 2 + 1.3, L / 2 - 1.3]) for (const z of [-0.65, 0.65]) b.cyl(x, 0.32, z, 0.32, 0.16, TYRE, 10, Math.PI / 2);
-}
-
-// The truck's body as circles for traffic and pedestrians: along the box, and along a trailer at
-// its articulation.
 // Whether a vehicle `len` by `width` at x, z heading h is out of the truck's sight from `eye`
 // (citygraph.ts outOfSight): its middle, nose and tail, and its four corners (its centre line
 // hidden behind a block's corner, a corner of it can still show past it).
@@ -1881,6 +1795,8 @@ export function vehicleUnseen(G: CityGraph, eye: { x: number; z: number; h: numb
   for (const [u, v] of SIGHT_AT) { const a = u * len, b = v * width; if (!outOfSight(G, eye, x + fx * a + rx * b, z + fz * a + rz * b)) return false; }
   return true;
 }
+// The truck's body as circles for traffic and pedestrians: along the box, and along a trailer at
+// its articulation.
 // (`carriage`: in the Victorian city, its team's nose: truck.ts truckExtents.)
 export function truckObstacles(model: TruckModel, x0: number, z0: number, h: number, trailerYaw: number, out: Obstacle[], carriage = false) {
   const spec = SPECS[model], fx = Math.cos(h), fz = -Math.sin(h);

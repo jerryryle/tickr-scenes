@@ -7,7 +7,8 @@
 // Args (all optional): seed
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
-import { CityPlan, DOOR_CLASHES, fileOf, kerbDoors } from "../src/city.ts";
+import { DOOR_CLASHES, kerbDoors } from "../src/city.ts";
+import { CityPlan, fileOf } from "../src/cityplan.ts";
 import { cityByKey } from "../src/visits.ts";
 import { facilityAt, siteLayout } from "../src/facilities.ts";
 {

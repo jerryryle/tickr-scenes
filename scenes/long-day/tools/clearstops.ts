@@ -7,7 +7,7 @@
 // that carries a cargo the site sends or takes (a tractor only where it can reach), where
 // journey.ts kerbStopAfter stands it. Each item found in a work area is moved along its pavement to
 // the nearest place clear of every work area, of what else stands there, and of the driveways,
-// kept-clear stretches and signs (city.ts buildStreet's keep marks); one with nowhere within
+// kept-clear stretches and signs (citystreets.ts buildStreet's keep marks); one with nowhere within
 // SHIFT_MAX goes. In the pop-up town a lamp standing in a street tree's lollipop moves the same way,
 // and nothing moved comes to stand that close. Signal poles, stop signs and an elevated line's or a freeway's columns stay, and
 // are reported. Run tools/tractorturns.ts again afterwards: the furniture bounds a tractor's turns.
@@ -18,7 +18,9 @@
 // of which repacks the cities first) until both change nothing.
 // Args: a city's id [--dry] [--doors], or --list (every catalogue city's id, one a line).
 import * as THREE from "three@0.187.0";
-import { CityPlan, CITY_HI, CITY_LO, cityDistance, fileOf, kerbDoors, makeCityChunkBuilder } from "../src/city.ts";
+import { kerbDoors, makeCityChunkBuilder } from "../src/city.ts";
+import { CityPlan, fileOf } from "../src/cityplan.ts";
+import { CITY_HI, CITY_LO, cityDistance } from "../src/citylimits.ts";
 import type { Recipe } from "../src/contents.ts";
 import { PAVEMENT, PK } from "../src/decor.ts";
 import { BLOCK, RING } from "../src/grid.ts";
@@ -128,8 +130,8 @@ else {
   // (its *_FREIGHT_IN). Every other city's jobs carry none of those towns' goods. Such a city picks
   // their incoming freight up where that is sent from, and delivers the freight they send on (their
   // *_FREIGHT) where that is taken (journey.ts freightFor).
-  const style = plan.style, ownGoods = style.victorian ? VIC_CARGO : style.storybook ? STORY_TOWN : style.sketch ? INK_TOWN : style.popup ? POP_TOWN : null;
-  const ownIn = style.victorian ? VIC_FREIGHT_IN : style.storybook ? STORY_FREIGHT_IN : style.sketch ? INK_FREIGHT_IN : style.popup ? POP_FREIGHT_IN : [];
+  const style = plan.style, ownGoods = style.theme?.id === "victorian" ? VIC_CARGO : style.theme?.id === "storybook" ? STORY_TOWN : style.theme?.id === "sketch" ? INK_TOWN : style.theme?.id === "popup" ? POP_TOWN : null;
+  const ownIn = style.theme?.id === "victorian" ? VIC_FREIGHT_IN : style.theme?.id === "storybook" ? STORY_FREIGHT_IN : style.theme?.id === "sketch" ? INK_FREIGHT_IN : style.theme?.id === "popup" ? POP_FREIGHT_IN : [];
   const sentOn = new Set([...VIC_FREIGHT, ...STORY_FREIGHT, ...INK_FREIGHT, ...POP_FREIGHT]), sentIn = new Set([...VIC_FREIGHT_IN, ...STORY_FREIGHT_IN, ...INK_FREIGHT_IN, ...POP_FREIGHT_IN]);
   const stopsFor = (c: (typeof CARGO)[number], fac: string) => {
     const from = c.from.includes(fac as never), to = c.to.includes(fac as never);
@@ -150,7 +152,7 @@ else {
       let lo = Infinity, hi = -Infinity;
       for (const m of models) {
         if (m === "tractor" && !reach.has(f)) continue;
-        const L = truckLayout(m), at = kerbStopAfter(G, f, m, 0, !!plan.style.victorian), back = at + L.rear;   // (a Victorian city's carriage stands short by its team: truck.ts truckExtents)
+        const L = truckLayout(m), at = kerbStopAfter(G, f, m, 0, plan.style.theme?.id === "victorian"), back = at + L.rear;   // (a Victorian city's carriage stands short by its team: truck.ts truckExtents)
         // (Where the crew comes up onto the pavement: past the walk ramp's foot, or the lift gate's end.)
         const foot = Math.min(back, at + L.bedRear - (L.loader === "liftgate" ? GATE_LEN + GATE_OFF : L.rampRun));
         const [a, b] = door ? [Math.min(foot - BEHIND, door.a - PAST_DOOR), Math.max(back + 1, door.a + PAST_DOOR)] : [Math.min(back - NO_DOOR, foot - BEHIND), back + 1];
@@ -178,7 +180,7 @@ else {
   // every work area and what else stands there.
   const placed: Item[] = [...fixed, ...[...groups.values()].flat()];
   // (In the pop-up town, whether item o stands in a tree's lollipop or has a lamp in its own, among qs.)
-  const inCanopy = (o: Item, qs: Item[]) => !!plan.style.popup && (o.kind === PK.lamp || o.kind === PK.tree) && qs.some((q) => q !== o && q.kind + o.kind === PK.lamp + PK.tree && Math.hypot(q.x - o.x, q.z - o.z) < POP_LAMP_TREE);
+  const inCanopy = (o: Item, qs: Item[]) => plan.style.theme?.id === "popup" && (o.kind === PK.lamp || o.kind === PK.tree) && qs.some((q) => q !== o && q.kind + o.kind === PK.lamp + PK.tree && Math.hypot(q.x - o.x, q.z - o.z) < POP_LAMP_TREE);
   const moves = new Map<unknown, { dx: number; dz: number } | null>();
   let stuck = 0;
   for (const [key, g] of groups) {

@@ -10,7 +10,7 @@
 // drawn only after dark, since the night leaves the board itself all but black. Both follow the
 // lamps coming on (atmosphere.ts LAMPS_ON) and fade into the fog.
 import * as THREE from "three@0.187.0";
-import { LAMPS_ON } from "./atmosphere.ts";
+import { LAMPS_ON } from "./nightlight.ts";
 
 // A face's lamps: their places across it (its local z), and the height of the edge they light it
 // from.

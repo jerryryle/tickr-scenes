@@ -1,6 +1,7 @@
 // The Victorian style (styles.ts CityStyle): what every Victorian city is built from, and its odds
 // for the generator's street layouts (tools/draftcities.ts).
 import type { CityStyle } from "../styles.ts";
+import { VICTORIAN_CITY } from "./victorian-city.ts";
 import { FACADE } from "../facadetiles.ts";
 
 export const STYLE_VICTORIAN: CityStyle = {
@@ -9,7 +10,7 @@ export const STYLE_VICTORIAN: CityStyle = {
   // lamps over cobbled streets and a steam brewery. Its vehicles are horse-drawn, and the trucks
   // become carriages there (truck.ts, carriage). Its sky is the dun of coal smoke, and its stucco
   // and stone have dulled towards it.
-  id: "victorian", victorian: true, layouts: { grid: 0.2, warp: 0.6, organic: 0.2 },
+  id: "victorian", theme: VICTORIAN_CITY, layouts: { grid: 0.2, warp: 0.6, organic: 0.2 },
   names: ["Ravensgate", "Coalbridge", "Ashcombe", "Blackmoor", "Kingswell"],
   walls: {
     downtown: [0xd9cdb0, 0xc8b48e, 0xdbcfb4, 0xa8624a, 0xbfa57a, 0x9a8a78],

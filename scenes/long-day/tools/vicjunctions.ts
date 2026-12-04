@@ -13,7 +13,7 @@
 // Run tools/clearstops.ts (and with --doors) and then tools/tractorturns.ts afterwards: the poles
 // and posts it takes away stood on the pavements.
 // Args: a city's id, or --list (every Victorian catalogue city's id, one a line).
-import { CityPlan } from "../src/city.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { STYLES } from "../src/styles.ts";
 import { CATALOGUE } from "../src/world.ts";
 import type { CNode } from "../src/citygraph.ts";

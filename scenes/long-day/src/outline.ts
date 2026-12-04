@@ -5,7 +5,7 @@
 // coast into the town's sea. The drafting tools lay the sea out (tools/outlinegen.ts) and cut the
 // town's streets back to it and to its land's edges (tools/citygen.ts trimToOutline).
 import { BLOCK, STREET } from "./grid.ts";
-import { CITY_HI, CITY_LO } from "./city.ts";
+import { CITY_HI, CITY_LO } from "./citylimits.ts";
 import { cityByKey } from "./visits.ts";
 
 const DX = [1, 0, -1, 0], DZ = [0, -1, 0, 1];
@@ -56,7 +56,7 @@ export class CityOutline {
     return this.eLat - inw > COAST_LAT + (D - COAST_LAT) * (1 - smoothStep(0, COAST_BEND, out));
   }
   // The sea round that bend, as a rectangle (x0, x1, z0, z1) out to `far` past the square, for the
-  // sea's surface (main.ts buildSea); or null.
+  // sea's surface (sea.ts TownSea); or null.
   bendSea(far: number): [number, number, number, number] | null {
     if (this.sea === null) return null;
     const s = this.sea, e = this.eDir, sx = DX[s] + DZ[s], ex = DX[e] + DZ[e];   // (+1 or -1 along each's axis)

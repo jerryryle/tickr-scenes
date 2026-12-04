@@ -12,11 +12,11 @@
 // stand in an open box, as a pop-up's would. The livery is glued on the flap and goes down with it.
 import * as THREE from "three@0.187.0";
 import { Batch, quadGeometry } from "../geom.ts";
-import { sharpMipmaps, LIVERIES } from "../truck.ts";
-import type { TruckSpec, LiveryName } from "../truck.ts";
-import { ppEdgeOf, PCF_STICK } from "./popup-craft.ts";
+import { sharpMipmaps, LIVERIES } from "../livery.ts";
+import type { TruckSpec } from "../truck.ts";
+import type { LiveryName } from "../livery.ts";
+import { ppEdgeOf, PCF_STICK, applyCraftPaper } from "./popup-craft.ts";
 import { ppCard, PP_EDGE_DYED } from "./popup-kit.ts";
-import { applyCraftPaper } from "./popup-craft.ts";
 import { kgCut, KG } from "./popup-collage.ts";
 import { makeCanvas } from "../canvas.ts";
 import { mulberry32 } from "../rng.ts";

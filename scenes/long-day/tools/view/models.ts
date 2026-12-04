@@ -22,7 +22,7 @@ import { HORSE_COATS, HORSE_PARTS, horseParts, poseHorse } from "../../src/horse
 import { fruitStand, orchardTree } from "../../src/fruitstand.ts";
 import { SPECS, Truck, TruckKit, truckLayout } from "../../src/truck.ts";
 import { CARTER_DRIVER, Character, DRIVER_LOOK, HIP_Y, restPose, seatedPose, STORY_DRIVER } from "../../src/character.ts";
-import { fitStovepipe } from "../../src/crew.ts";
+import { fitStovepipe } from "../../src/crewmotion.ts";
 import type { TruckModel } from "../../src/truck.ts";
 import { FleetBaker } from "../../src/fleet.ts";
 import { num } from "./subject.ts";

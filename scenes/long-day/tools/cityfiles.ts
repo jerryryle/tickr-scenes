@@ -2,18 +2,19 @@
 // writes a generated city's plan out with cityFileOfPlan, and it and test/catalogue.ts check a
 // city with cityProblems.
 import * as THREE from "three@0.187.0";
-import { CityPlan, CITY_HI, CITY_LO, cityDistance, kerbDoors, makeCityChunkBuilder, streetFrontage } from "../src/city.ts";
+import { kerbDoors, makeCityChunkBuilder } from "../src/city.ts";
+import { streetFrontage } from "../src/citykit.ts";
+import { CityPlan } from "../src/cityplan.ts";
+import { CITY_HI, CITY_LO, cityDistance } from "../src/citylimits.ts";
 import { CONTENTS, rowOf } from "../src/contents.ts";
 import type { Recipe, RecipeRow } from "../src/contents.ts";
-import type { KerbDoor } from "../src/city.ts";
+import type { KerbDoor } from "../src/doors.ts";
 import { FURNITURE, PAVEMENT, PK } from "../src/decor.ts";
-import { angleDiff } from "../src/citygraph.ts";
+import { angleDiff, TILE, inPoly } from "../src/citygraph.ts";
 import { BLOCK, RING } from "../src/grid.ts";
-import { TILE } from "../src/citygraph.ts";
 import { signalPoles, stopSignPosts } from "../src/signals.ts";
 import { insidePoint, STREET_HALF, STREET_KERB } from "../src/cityfile.ts";
 import type { CityFile, CityFileBlock, CityFileContents, CityFileFreeway, CityFileGate, CityFileNode, CityFileStreet, StreetTag } from "../src/cityfile.ts";
-import { inPoly } from "../src/citygraph.ts";
 import { facilityAt, siteLayout } from "../src/facilities.ts";
 import type { StyleId } from "../src/styles.ts";
 

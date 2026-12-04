@@ -15,14 +15,9 @@ import type { CityGraph, CNode } from "./citygraph.ts";
 import { inPoly, polyDist, sidewalkCorner } from "./citygraph.ts";
 import { STOP_BACK, Path, LANE_KERB, LANE_INNER } from "./route.ts";
 import { SPECS } from "./truck.ts";
-import { SB } from "./city-storybook/storybook-buildings-town.ts";
-import { vicConstable, vicSignal } from "./city-victorian/victorian-street.ts";
-import { storySignal } from "./city-storybook/storybook-street.ts";
-import { skSignal, skStopSign } from "./city-sketch/sketch-street.ts";
-import { kgSignal, kgStopSign, KG_TABS, kgTabSignal, kgTabStopSign, PP_GLOW_TAG, PP_SIG_TAG } from "./city-popup/popup-street.ts";
-import type { InkBatch } from "./sketch.ts";
-import { PLATE_STORY } from "./signs.ts";
-import { NIGHT_GLOW } from "./atmosphere.ts";
+import type { ThemeBuild } from "./themebuild.ts";
+import { PP_GLOW_TAG, PP_SIG_TAG } from "./city-popup/popup-street.ts";
+import { NIGHT_GLOW } from "./nightlight.ts";
 
 const SIG_GREEN = 10, SIG_YELLOW = 2.5, SIG_SLOT = 13;
 export const SIGNAL_CYCLE = 2 * SIG_SLOT;            // a two-phase intersection's cycle
@@ -262,24 +257,18 @@ float lampHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }`)
 
 const LAMP_COLORS = [0xff2a1a, 0xffb000, 0x22ff66];
 const POLE = 0x2b2f33, HOUSING = 0x15181a;
-// The storybook city's (`story`) stop signs are iced biscuits on peppermint posts (its signals are
-// lollipops: buildSignals).
-// (A candy pole's stripes are open tubes, `band` long: its top is capped by what stands on it.)
-const candyPole = (b: Batch, x: number, z: number, y0: number, y1: number, r: number, band: number, a: number, c: number) => {
-  for (let y = y0, k = 0; y < y1 - 1e-6; y += band, k++) { const h = Math.min(band, y1 - y); b.tubeSeg(x, y + h / 2, z, r, h, k % 2 ? a : c, 6); }
-};
-
 // An all-way stop's signs for node n (control "stop"), relative to (ox, oz): on each approach, a
 // stop sign on a post on the right-hand sidewalk, just short of the stop line, facing
 // the traffic coming up to it. The sign is a red octagon 75 cm across with a white rim and STOP in
 // white, bolted to the front of its post (the post hidden behind it, seen only below it), with a
 // plain grey back.
 const STOP_GLYPHS = [["###", "#..", "###", "..#", "###"], ["###", ".#.", ".#.", ".#.", ".#."], ["###", "#.#", "#.#", "#.#", "###"], ["###", "#.#", "###", "#..", "#.."]];
-// (Where its posts stand, world (x, z), one per approach: stopSignPosts.) The Victorian city
-// (`vic`) has no signs: its all-way stops are unmarked junctions, where traffic gives way in turn.
-export function buildStopSigns(solid: Batch, G: CityGraph, n: CNode, ox: number, oz: number, story = false, vic = false, ink: InkBatch | null = null, pop = false) {
-  if (n.control !== "stop" || vic) return;
-  const y0 = 2.15, post = 0.04, posts = stopSignPosts(G, n);
+// (Where its posts stand, world (x, z), one per approach: stopSignPosts.) A themed city may draw
+// its own, or none (ThemeBuild.stopSign).
+export const STOP_Y = 2.15, STOP_POST = 0.04;   // m: the plate's middle up, and the post's radius
+export function buildStopSigns(solid: Batch, G: CityGraph, n: CNode, ox: number, oz: number, T: ThemeBuild | null = null) {
+  if (n.control !== "stop") return;
+  const posts = stopSignPosts(G, n);
   n.arms.forEach((arm, i) => {
     const at = posts.get(i);
     if (!at) return;
@@ -287,44 +276,34 @@ export function buildStopSigns(solid: Batch, G: CityGraph, n: CNode, ox: number,
     // traffic's right is (rx, rz).
     const ux = Math.cos(arm.h), uz = -Math.sin(arm.h), rx = -uz, rz = ux;
     const px = at[0] - ox, pz = at[1] - oz;
-    if (ink) { skStopSign(solid, ink, px, pz, ux, uz, rx, rz); return; }   // (the sketch city's, drawn for line: sketch-street.ts)
-    if (pop) {   // (the pop-up town's, of paper on a stick, on a tab in the city: city-popup/popup-street.ts)
-      const T = KG_TABS.tab;
-      if (T) { const [c, slot] = T(px, pz); kgTabStopSign(c, slot, px, pz, ux, uz, CURB_H); } else kgStopSign(solid, px, pz, ux, uz);
-      return;
-    }
-    if (story) { candyPole(solid, px, pz, 0, y0 + 0.45, post + 0.02, 0.6, SB.red, SB.cream); solid.ico(px, y0 + 0.5, pz, 0.08, SB.mustard); }
-    else solid.cyl(px, (y0 + 0.2) / 2, pz, post, y0 + 0.2, POLE, 6);
-    // A polygon of `sides` and circumradius R, d in front of the post's axis, facing (fx, fz). With
-    // `crinkle`, every other corner is that much further in, and the polygon is fanned from its
-    // middle because a fan from a corner would fill the notches beside that corner.
-    const polygon = (sides: number, R: number, d: number, color: number, fx: number, fz: number, crinkle = 0) => {
-      const qx = px + ux * d, qz = pz + uz * d, pts: [number, number, number][] = [];
-      for (let k = 0; k < sides; k++) { const a = Math.PI / sides + k * 2 * Math.PI / sides, r = R - (k % 2) * crinkle; pts.push([qx + rx * r * Math.cos(a), y0 + r * Math.sin(a), qz + rz * r * Math.cos(a)]); }
-      if (crinkle > 0) for (let k = 0; k < sides; k++) solid.tri(qx, y0, qz, ...pts[k], ...pts[(k + 1) % sides], color, [fx, 0, fz]);
-      else for (let k = 1; k + 1 < sides; k++) solid.tri(...pts[0], ...pts[k], ...pts[k + 1], color, [fx, 0, fz]);
-    };
-    if (story) {
-      // (A round biscuit with a crinkled white rim of icing, all within STOP_PLATE of the post.)
-      const R = STOP_PLATE;
-      polygon(24, R, post + 0.01, SB.cream, -ux, -uz, 0.035);
-      polygon(24, R, post + 0.02, SB.white, ux, uz, 0.035);
-      polygon(16, 0.29, post + 0.025, SB.red, ux, uz);
-    } else {
-      const R = 0.375 / Math.cos(Math.PI / 8);   // (75 cm across the flats)
-      polygon(8, R, post + 0.01, 0x8a8f94, -ux, -uz);          // the back
-      polygon(8, R, post + 0.02, 0xf2f2f2, ux, uz);            // the white rim
-      polygon(8, R * 0.88, post + 0.025, 0xc81e1e, ux, uz);    // the red face
-    }
-    // STOP in white, a 3 x 5 block letter each, reading left to right for the traffic facing it
-    // (whose right is (-rx, -rz)).
-    const cell = 0.035, yaw = Math.atan2(-rz, rx);
-    STOP_GLYPHS.forEach((rows, i) => rows.forEach((row, r) => { for (let c = 0; c < 3; c++) {
-      if (row[c] !== "#") continue;
-      const l = -0.2625 + i * 0.14 + (c + 0.5) * cell, y = y0 + 2.5 * cell - (r + 0.5) * cell;
-      solid.box(px + ux * (post + 0.03) - rx * l, y, pz + uz * (post + 0.03) - rz * l, cell, cell, 0.01, 0xf2f2f2, yaw);
-    } }));
+    if (T?.stopSign) { T.stopSign(solid, px, pz, ux, uz, rx, rz); return; }
+    solid.cyl(px, (STOP_Y + 0.2) / 2, pz, STOP_POST, STOP_Y + 0.2, POLE, 6);
+    const R = 0.375 / Math.cos(Math.PI / 8);   // (75 cm across the flats)
+    stopPolygon(solid, px, pz, ux, uz, rx, rz, 8, R, STOP_POST + 0.01, 0x8a8f94, -ux, -uz);          // the back
+    stopPolygon(solid, px, pz, ux, uz, rx, rz, 8, R, STOP_POST + 0.02, 0xf2f2f2, ux, uz);            // the white rim
+    stopPolygon(solid, px, pz, ux, uz, rx, rz, 8, R * 0.88, STOP_POST + 0.025, 0xc81e1e, ux, uz);    // the red face
+    stopLetters(solid, px, pz, ux, uz, rx, rz);
   });
+}
+// A stop sign's plate on its post at (px, pz) facing (ux, uz) (its traffic's right (rx, rz)), STOP_Y
+// up: a polygon of `sides` and circumradius R, d in front of the post's axis, facing (fx, fz). With
+// `crinkle`, every other corner is that much further in, and the polygon is fanned from its middle
+// because a fan from a corner would fill the notches beside that corner.
+export function stopPolygon(solid: Batch, px: number, pz: number, ux: number, uz: number, rx: number, rz: number, sides: number, R: number, d: number, color: number, fx: number, fz: number, crinkle = 0) {
+  const y0 = STOP_Y, qx = px + ux * d, qz = pz + uz * d, pts: [number, number, number][] = [];
+  for (let k = 0; k < sides; k++) { const a = Math.PI / sides + k * 2 * Math.PI / sides, r = R - (k % 2) * crinkle; pts.push([qx + rx * r * Math.cos(a), y0 + r * Math.sin(a), qz + rz * r * Math.cos(a)]); }
+  if (crinkle > 0) for (let k = 0; k < sides; k++) solid.tri(qx, y0, qz, ...pts[k], ...pts[(k + 1) % sides], color, [fx, 0, fz]);
+  else for (let k = 1; k + 1 < sides; k++) solid.tri(...pts[0], ...pts[k], ...pts[k + 1], color, [fx, 0, fz]);
+}
+// STOP in white on the plate, a 3 x 5 block letter each, reading left to right for the traffic
+// facing it (whose right is (-rx, -rz)).
+export function stopLetters(solid: Batch, px: number, pz: number, ux: number, uz: number, rx: number, rz: number) {
+  const cell = 0.035, yaw = Math.atan2(-rz, rx), y0 = STOP_Y, post = STOP_POST;
+  STOP_GLYPHS.forEach((rows, i) => rows.forEach((row, r) => { for (let c = 0; c < 3; c++) {
+    if (row[c] !== "#") continue;
+    const l = -0.2625 + i * 0.14 + (c + 0.5) * cell, y = y0 + 2.5 * cell - (r + 0.5) * cell;
+    solid.box(px + ux * (post + 0.03) - rx * l, y, pz + uz * (post + 0.03) - rz * l, cell, cell, 0.01, 0xf2f2f2, yaw);
+  } }));
 }
 // An all-way stop's sign posts, by approach (arm index): on the right-hand sidewalk STOP_POST_IN
 // in from the kerb, just short of the stop line; or, where a way through the junction passes too near (a
@@ -593,17 +572,11 @@ export function signalPoleOk(G: CityGraph, near: Iterable<number>, x: number, z:
 // The storybook city's (`story`) stand where a pole would too, with no mast arm: a candy pole
 // leaning out over the kerb with a lollipop of three gumball lamps, the cross street's name
 // hand-lettered on a butter board under it (storybook-street.ts storySignal).
-export function buildSignals(solid: Batch, lamps: Batch, G: CityGraph, n: CNode, ox: number, oz: number, seed: number, plates: PlateSet | null = null, story = false, vic = false, ink: InkBatch | null = null, pop = false) {
+export function buildSignals(solid: Batch, lamps: Batch, G: CityGraph, n: CNode, ox: number, oz: number, seed: number, plates: PlateSet | null = null, T: ThemeBuild | null = null) {
   if (n.control !== "signal") return;
   const offset = signalOffset(n, seed), armY = 6.2, poles = signalPoles(G, n), phases = Math.max(2, n.phases);
-  if (vic && !poles.length) {
-    const spot = constableSpot(G, n), bearing = Math.atan2(-(spot.z - n.z), spot.x - n.x), poses = [];
-    const off = (h: number) => Math.abs(Math.atan2(Math.sin(h - bearing), Math.cos(h - bearing)));
-    for (let p = 0; p < phases; p++) {
-      const held = n.arms.filter((_, j) => n.phaseOf[j] !== p).sort((a, b) => off(a.h) - off(b.h))[0];
-      if (held) poses.push({ yaw: held.h, tag: (glow = false) => lamps.aux.set(lampTag(glow ? LAMP_POSE_GLOW : LAMP_POSE, offset), -(n.id + 1), p + 4 * (phases - 2)) });
-    }
-    vicConstable(lamps, spot.x - ox, spot.z - oz, spot.y, poses);
+  if (!poles.length && T?.constable) {
+    T.constable(lamps, G, n, ox, oz, (p, glow = false) => lamps.aux.set(lampTag(glow ? LAMP_POSE_GLOW : LAMP_POSE, offset), -(n.id + 1), p + 4 * (phases - 2)));
     lamps.aux.set(0, 0, -1);
     return;
   }
@@ -612,30 +585,14 @@ export function buildSignals(solid: Batch, lamps: Batch, G: CityGraph, n: CNode,
     const fx = Math.cos(h), fz = -Math.sin(h), reach = toCentre + 0.4;
     // The arm reaches back over the lanes (to the traffic's left).
     const ax = -Math.sin(h), az = -Math.cos(h), armH = Math.atan2(-az, ax);
-    // (The sketch city's (`ink` given) are drawn for line, their lamps in their own colours: sketch-street.ts.)
-    if (ink) {
-      skSignal(solid, lamps, ink, px, pz, fx, fz, ax, az, toCentre, LAMP_COLORS, (j) => lamps.aux.set(lampTag(j, offset), -(n.id + 1), n.phaseOf[i] + 4 * (Math.max(2, n.phases) - 2)));
-      continue;
-    }
-    // (The pop-up town's: a lolly stick holding a black card of paper circles, with no arm: city-popup/popup-street.ts.)
-    if (pop) {
-      const T = KG_TABS.tab, code = n.phaseOf[i] + 4 * (Math.max(2, n.phases) - 2);
-      if (T) { const [c, slot] = T(px, pz); kgTabSignal(c, slot, px, pz, CURB_H, fx, fz, LAMP_COLORS, (k) => [lampTag(k as 0 | 1 | 2, offset), -(n.id + 1), code]); }   // (on a tab in the city: city-popup/popup-street.ts)
-      else kgSignal(solid, lamps, px, pz, 0, fx, fz, LAMP_COLORS, (k) => lamps.aux.set(lampTag(k as 0 | 1 | 2, offset), -(n.id + 1), code));
-      continue;
-    }
-    if (vic) {
-      vicSignal(solid, lamps, px, pz, fx, fz, ax, az, (k, hide) => lamps.aux.set(lampTag(k, offset, hide), -(n.id + 1), n.phaseOf[i] + 4 * (Math.max(2, n.phases) - 2)));
-      continue;
-    }
     // The cross street's name, on a plate facing the traffic: the street of the arm nearest square
     // to this one in another phase.
     let cross = "", best = Infinity;
     if (plates) n.arms.forEach((b, j) => { if (n.phaseOf[j] === n.phaseOf[i]) return; const d = Math.abs(Math.abs(Math.atan2(Math.sin(b.h - arm.h), Math.cos(b.h - arm.h))) - Math.PI / 2); if (d < best) { best = d; cross = G.streets[b.street].name; } });
-    if (story) {
-      const st = G.streets[arm.street];
-      storySignal(solid, lamps, px, pz, fx, fz, ax, az, toCentre - (st.half - st.kerb), (k, hide) => lamps.aux.set(lampTag(k, offset, hide), -(n.id + 1), n.phaseOf[i] + 4 * (Math.max(2, n.phases) - 2)),
-        plates && cross ? (x, y, z, w, h, r) => plates.put(cross, x, y, z, w, h, r, PLATE_STORY) : null);
+    const code = n.phaseOf[i] + 4 * (Math.max(2, n.phases) - 2);
+    if (T?.signal) {
+      T.signal({ solid, lamps, px, pz, fx, fz, ax, az, toCentre, street: G.streets[arm.street], cross, plates, colors: LAMP_COLORS,
+        tag: (k, hide = false) => lamps.aux.set(lampTag(k, offset, hide), -(n.id + 1), code), tagOf: (k) => [lampTag(k, offset), -(n.id + 1), code] });
       continue;
     }
     solid.cyl(px, armY / 2, pz, 0.16, armY, POLE, 6);

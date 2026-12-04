@@ -8,8 +8,8 @@ import { hash2 } from "./rng.ts";
 import { carKindAt, carPaintAt, parkedCar } from "./cars.ts";
 import { GARAGE_H, Path, trackSweep } from "./route.ts";
 import type { Pose } from "./route.ts";
-import { frontPt, FRONT_NODE } from "./city.ts";
-import type { Rand } from "./city.ts";
+import { frontPt, FRONT_NODE } from "./shapes.ts";
+import type { Rand } from "./rng.ts";
 
 // The way in starts at the kerb lane GARAGE_IN_A along the frontage; the truck stops on the roof at
 // GARAGE_STOP (rear axle), and the receiver's door is GARAGE_DOOR (frontage a, n), facing it.

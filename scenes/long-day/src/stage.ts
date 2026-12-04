@@ -8,9 +8,10 @@ import { bedRearX, planChores, slotFrom } from "./chores.ts";
 import type { Chore } from "./chores.ts";
 import { CARGO_MODELS } from "./cargomodels.ts";
 import { KERB } from "./grid.ts";
-import { DWELL, Journey } from "./journey.ts";
+import { Journey } from "./journey.ts";
+import { DWELL } from "./sim.ts";
 import type { Aboard, DwellNow, Stop } from "./journey.ts";
-import type { KerbDoor } from "./city.ts";
+import type { KerbDoor } from "./doors.ts";
 import { truckLayout } from "./truck.ts";
 import type { TruckModel } from "./truck.ts";
 
@@ -80,7 +81,7 @@ export function makeStage(spec: StageSpec): Stage {
     // (The city's clock, for the crew's idle motion: the dwell's time.)
     get clockTime() { return st.simTime; },
     st, frac: 0, country: null, countryU: -1, chores, choreStart, path: null, kerbDoor, stackMode: null, kerbSide: kerbZ,
-    plan: { style: { victorian: !!spec.victorian, storybook: !!spec.storybook } },   // (the city's style, which the crew dresses for: crew.ts)
+    plan: { style: { theme: spec.victorian ? { id: "victorian" } : spec.storybook ? { id: "storybook" } : undefined } },   // (the city's theme, which the crew dresses for: crew.ts)
     isDockStop: () => false, dockPlan: () => null, doorlessAhead: () => null, stackAhead: () => null,
     // (The front door as the journey has it: FrontDoorFx.)
     get frontDoorOpen() { return Object.getOwnPropertyDescriptor(Journey.prototype, "frontDoorOpen")!.get!.call(this); },

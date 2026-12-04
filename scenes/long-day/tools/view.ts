@@ -12,7 +12,7 @@
 // backdrop has it drawn behind it by day. With night=1 the sun is down, the lamps are lit and the
 // sky dark. The scene logs each shot as it starts ("view: shot <i> <label>").
 import * as THREE from "three@0.187.0";
-import { LAMPS_ON, NIGHT_GLOW } from "../src/atmosphere.ts";
+import { LAMPS_ON, NIGHT_GLOW } from "../src/nightlight.ts";
 import { captureCanvasClass } from "../src/canvas.ts";
 import { plateAtlas, signAtlas } from "../src/signs.ts";
 import { makeFacadeMaterial, setFacadeAtlas } from "../src/facade.ts";

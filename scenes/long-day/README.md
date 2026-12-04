@@ -30,6 +30,35 @@ from the generator's rules (`tools/roadgen.ts`):
 make draftroads   # a map for every road that has none (ARGS="r12" drafts r12 again)
 ```
 
+Four styles remake everything near them, the trucks included: the storybook, the Victorian city,
+the sketch and the pop-up town. Each of these **themes** keeps its per-frame work in one module
+(`src/city-<style>/<style>-theme.ts`), and `src/main.ts` calls all four at fixed moments of the
+tick and the frame through the list in `src/theme.ts`. A theme reads how far it has reached the
+truck (`Journey.themeReach`) and sets its looks from that, so a theme that is not near sets them
+back to plain.
+
+Each theme also has a record of what it brings to a city besides its palettes: its landmark, whose
+trades fill it and what they are called, the freight it sends and is sent, and its traffic. The
+record lives in `src/city-<style>/<style>-city.ts`, is typed in `src/citytheme.ts` and hangs off
+its style as `CityStyle.theme`. The plan, the facilities, the journey and the traffic read it, and
+take their plain path in a city whose style has none.
+
+What a theme draws in a city in place of the shared builders' pieces is a set of builder hooks, in
+`src/city-<style>/<style>-build.ts`, typed and listed in `src/themebuild.ts`. A hook is either a
+drawer (a streetlight, a stop sign, a block's back building) or a trait the shared builder asks
+about (no cul-de-sacs, closed garage doors). The chunk builder hands the set for the city it is
+building to `setCityStyle`, and the builders read it as `CT` from `src/palette.ts`, beside the
+style itself (`CS`). A hook a theme leaves out takes the shared builder's own path. The record and
+the hooks are kept apart because the plan, the facilities and the journey read the record without
+importing any builder.
+
+A city is planned by `CityPlan` (`src/cityplan.ts`) and drawn a chunk at a time by `src/city.ts`,
+which lays out each block's lots and asks the builders beside it for the rest. The streets come
+from `src/citystreets.ts`, and the districts' buildings, park stands and warehouses come from
+`src/districts.ts`. A dock site comes from `src/docksite.ts`, the entrance doors from
+`src/doors.ts`, and the countryside round the town from `src/outskirts.ts`. The pieces they all
+share, such as trees, frontages, door spots and paving tags, are in `src/citykit.ts`.
+
 Every road has a roadside attraction of its own (`src/attractions.ts`) with a painted sign for it
 (`src/attsigns.ts`), as docs/long-day-cities.md, "Road maps", describes. The viewer (below) shows
 each road's attraction from its car park, as a driver comes up to it, its sign as a driver reads it,
@@ -218,7 +247,7 @@ same code. The showroom's last frames line the boats up afloat and ashore, then 
 
 The storybook city is a fantasy town that now and then takes a real city's turn. It is never one
 of the first two cities, and it never comes within `STORYBOOK_GAP` cities of the last one; past
-that, each city is one with `STORYBOOK_ODDS` (`isStorybookCity` in `src/styles.ts`). Its town is
+that, each city is one with `STORYBOOK_ODDS` (`isStorybookCity` in `src/visits.ts`). Its town is
 built in `src/city-storybook/storybook-buildings-town.ts` and its knitting works in `src/city-storybook/storybook-landmark-knitting-works.ts`.
 
 Its roads are candy cobbles in herringbone with polka-dot centre lines and pink zebras, its
@@ -338,7 +367,7 @@ The Victorian city is Ravensgate, a gaslit town of about 1850 to 1900 (`victoria
 `src/styles.ts`, `src/city-victorian/`). Nothing in it is modern: every block is lotted with period
 buildings and every facility but its brewery is a kerb stop, so it has no docks, yards, garages,
 containers, car parks, painted lines, cars or modern signs. Its trades and streets have period
-names (`VIC_LABEL` in `src/facilities.ts`, the city file).
+names (`VIC_LABEL` in `src/city-victorian/victorian-city.ts`, the city file).
 
 1. `victorian-buildings-town.ts` draws its buildings: terraces with bays and area railings, shop
    rows and pubs, banks, a department store and Gothic chambers downtown, chapels and merchants'
@@ -372,10 +401,10 @@ written into the city file by `tools/vicjunctions.ts` (`make vicjunctions`), whi
 keeps a junction's poles only where it keeps its semaphores.
 
 The trucks become horse-drawn carriages there, and on the drive to or from it over the 40 m or so
-where the road's `period` passes a half (`CountryRoad.periodAt`, `CARRIAGE_BAND` in `src/carriage.ts`).
+where the road's `period` passes a half (`CountryRoad.themeAt`, `CARRIAGE_BAND` in `src/carriage.ts`).
 Near Ravensgate the country road loses its markings, poles, pylons, turbines and billboards, its
 signs are finger posts, and the oncoming traffic is horse-drawn. Its people dress for the period
-(`FIG_STYLE.victorian` in `src/figure.ts`), the crew as carters (`src/character.ts`), and it has
+(`FIG_STYLE.theme` in `src/figure.ts`), the crew as carters (`src/character.ts`), and it has
 vignettes of its own (a lamplighter, a chimney sweep, an organ grinder and others). It carries
 only period goods (`VIC_CARGO` in `src/cargo.ts`, `test/viccargo.ts`), by hand, sack truck or team
 lift, and the city after it gets the brewery's barrels. To look at it:
@@ -417,7 +446,7 @@ The style's folder holds its parts.
 5. `sketch-sky.ts` draws its skyline round the horizon and its sky: a ringed sun, a crescent moon
    and stars, and clouds drifting low over the horizon.
 
-Its people are drawn for line (`FIG_STYLE.sketch` in `src/figure.ts`), and so is the crew
+Its people are drawn for line (`FIG_STYLE.theme` in `src/figure.ts`), and so is the crew
 (`src/character.ts`). Of the other towns' vignettes it keeps only the couple under a streetlight
 and the snowman, and it has three of its own: a painter at an easel, a child chalking a picture
 and a paperboy (`SKETCH_IN` in `src/vignettes.ts`). Its trades and goods are described in docs/long-day-cities.md, under "The
@@ -519,7 +548,7 @@ and the child's capitals that letter the livery and the road's signs. Parked fle
 same way (`src/fleet.ts`).
 
 The drive to or from it turns the land to collage over the same stretch as the sketch city's, from
-`SKETCH_FROM` to `SKETCH_TO` short of the arrival straight (`popupAt` in `src/country.ts`). The
+`SKETCH_FROM` to `SKETCH_TO` short of the arrival straight (`themeAt` in `src/country.ts`). The
 ground and verges go to the town's green paper, fields become panels of loud paper glued on it,
 and the road becomes the town's black road with crooked yellow dashes (`popup-road.ts`). Each
 roadside tree and utility pole the collage has reached is a lollipop or a lolly stick on a road
@@ -528,8 +557,8 @@ tab. It lies flat far ahead, folds up about its foot with a spring as the truck 
 from the truck's place on the road (`PRD_AT`), so the tabs keep no state and replay exactly under
 scrubbing. The pylons, turbines, farms and fences go, and the welcome sign and distance boards are
 a child's paper boards on lolly sticks, hand-lettered in crayon. The outskirts round the town are
-the same green paper with paper-panel fields (`ppOutskirtCell` in `src/city.ts`). The truck turns
-to card once the town's reach passes `PTK_SWAP` (`popupWeight` in `src/main.ts`). To look at it:
+the same green paper with paper-panel fields (`ppOutskirtCell` in `src/city-popup/popup-build.ts`). The truck turns
+to card once the town's reach passes `PTK_SWAP` (`src/truck.ts`). To look at it:
 
 ```bash
 make debug DEFINE="DEBUG_STYLE=popup DEBUG_VIEW=street"
@@ -541,7 +570,9 @@ make tool TOOL=popuptrucks SECS=15   # every truck as card; also popupmovers, po
 `src/vignettes.ts` holds the street vignettes (a dog at a "no dogs" sign, a dog walker towed by a
 pack, a wet-paint bench, window washers, a crossing guard, a food truck's queue, snow and night
 scenes and the rest), each chosen for its district, hour, weather and season and placed on real
-pavement furniture or doors. `src/figure.ts` draws their people, dogs and props (and the crowd's).
+pavement furniture or doors. A themed city's own vignettes are in its folder
+(`src/city-<style>/<style>-vignettes.ts`), and the helpers they all share are in
+`src/vignettekit.ts`. `src/figure.ts` draws their people, dogs and props (and the crowd's).
 To watch one in a test render:
 
 ```bash

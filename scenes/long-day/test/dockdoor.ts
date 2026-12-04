@@ -10,7 +10,8 @@
 // Args (all optional): seed:minutes ... (the journeys to step; each must reach a dock stop)
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
-import { Journey, SIM_DT } from "../src/journey.ts";
+import { Journey } from "../src/journey.ts";
+import { SIM_DT } from "../src/sim.ts";
 import { parseVisitSpec } from "../src/visits.ts";
 import { DockFx } from "../src/dockfx.ts";
 {

@@ -9,7 +9,8 @@ import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
 import { disposeTree } from "./chunks.ts";
 import { EL_COLUMNS, EL_DECK, EL_RAIL, EL_STEEL, ELEVATED_REACH, ELEVATED_Y, elevatedBent } from "./decor.ts";
-import { CITY_HI, CITY_LO, CityPlan } from "./city.ts";
+import { CityPlan } from "./cityplan.ts";
+import { CITY_HI, CITY_LO } from "./citylimits.ts";
 import { BLOCK, STREET } from "./grid.ts";
 import { CountryRoad } from "./country.ts";
 

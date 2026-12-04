@@ -9,8 +9,8 @@ import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
 import { ElevatedReach, elevatedLift, elevatedTrackY } from "../src/elevated.ts";
 import { elevatedLine, ELEVATED_REACH, ELEVATED_Y } from "../src/decor.ts";
-import { CITY_HI, CITY_LO } from "../src/city.ts";
-import type { CityPlan } from "../src/city.ts";
+import { CITY_HI, CITY_LO } from "../src/citylimits.ts";
+import type { CityPlan } from "../src/cityplan.ts";
 import type { CountryRoad } from "../src/country.ts";
 import { BLOCK } from "../src/grid.ts";
 

@@ -26,7 +26,7 @@ import { CURB_H } from "../../src/grid.ts";
 import { vicRigs } from "../../src/city-victorian/victorian-vehicles.ts";
 import { makeLampMaterial, setSignalTime } from "../../src/signals.ts";
 import { vicBench, vicBollard, vicCabShelter, vicDustBin, vicConstable, vicFingerPost, vicHitchPost, vicLamp, vicNewsStand, vicPillarBox, vicSignal, vicStreetPump, vicTrough } from "../../src/city-victorian/victorian-street.ts";
-import type { VicPiece } from "../../src/city-victorian/victorian-street.ts";
+import type { FurniturePiece } from "../../src/decor.ts";
 import { CARGO_MODELS } from "../../src/cargomodels.ts";
 import { VIC_CARGO } from "../../src/cargo.ts";
 import { num } from "./subject.ts";
@@ -235,10 +235,10 @@ const VV_LINEUP: (Partial<Body> & { dress: VicDress; vicHat?: VicHat })[] = [
   { dress: "bobby", shirt: 0, pants: 0 },
 ];
 const VV_GAP = 1.1;
-// Figures in Victorian dress: FIG_STYLE.victorian is set only while they are drawn.
+// Figures in Victorian dress: FIG_STYLE.theme === "victorian" is set only while they are drawn.
 function vvFigures(F: Figures, draw: () => void) {
-  const was = FIG_STYLE.victorian; FIG_STYLE.victorian = true;
-  try { F.begin(); draw(); F.end_(); } finally { FIG_STYLE.victorian = was; }
+  const was = FIG_STYLE.theme; FIG_STYLE.theme = "victorian";
+  try { F.begin(); draw(); F.end_(); } finally { FIG_STYLE.theme = was; }
 }
 // The line-up's i'th person: standing at (x, z) facing yaw, or walking along it at phase ph.
 function vvLineupPerson(F: Figures, i: number, x: number, z: number, yaw: number, walk: boolean, ph: number, over: Partial<Body> = {}) {
@@ -388,7 +388,7 @@ const vvRide: Subject = {
 // ---- street pieces --------------------------------------------------------------------------------
 
 // The pieces of street furniture, each drawn at the kerb facing the road.
-const VV_PIECES: Record<string, VicPiece> = {
+const VV_PIECES: Record<string, FurniturePiece> = {
   pump: vicStreetPump, bin: vicDustBin, bench: vicBench, pillar: vicPillarBox, news: vicNewsStand,
   hitch: vicHitchPost, shelter: vicCabShelter, trough: vicTrough, bollard: vicBollard,
 };

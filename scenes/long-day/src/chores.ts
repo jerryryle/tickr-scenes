@@ -16,14 +16,13 @@ import type { TruckLayout, TruckModel } from "./truck.ts";
 import { DOCK_DEPTH, DOCK_PLATFORM } from "./facilities.ts";
 import { CARGO_BY_ID, slotAlign, slotEnd, TRUCK_SLOTS, WHEELED } from "./cargo.ts";
 import type { Handling } from "./cargo.ts";
-import { DWELL } from "./journey.ts";
+import { DWELL } from "./sim.ts";
 import type { StackMode, Stop } from "./journey.ts";
 import { CARGO_MODELS } from "./cargomodels.ts";
-import { jackArc, jackCurve, jackFlows, jackMotion, jackSmooth, jackBedJoin, jackBudget, jackLeft, jackSpent, jackDoorWays, jackStreet, jackDriverAt, jackDriverClear, jackPoseClear, jackLead, jackReverse, jackExtents, jackJoin, jackMoveClear, jackMoveLen, jackPivot, JACK_MID } from "./jackplan.ts";
+import { jackArc, jackCurve, jackFlows, jackMotion, jackSmooth, jackBedJoin, jackBudget, jackLeft, jackSpent, jackDoorWays, jackStreet, jackDriverAt, jackDriverClear, jackPoseClear, jackLead, jackReverse, jackExtents, jackJoin, jackMoveClear, jackMoveLen, jackPivot, JACK_MID, jackPoseAt } from "./jackplan.ts";
 import type { JackWorld, JMove, JPose } from "./jackplan.ts";
-import { jackPoseAt } from "./jackplan.ts";
 import { CURB_H, KERB } from "./grid.ts";
-import { END_ON_HALF } from "./city.ts";
+import { END_ON_HALF } from "./citykit.ts";
 
 type ChoreKind =
   | "climbDown" | "climbUp" | "walk" | "doorOpen" | "doorClose" | "rampOut" | "rampIn"
@@ -384,7 +383,7 @@ export const teamSpan = (length: number) => length + 2 * TEAM_CLEAR;
 export const RAMP_HW = 0.47;
 const RAMP_WHEELS = 0.6;
 // At the roll-up door the driver steps up to stand this far behind its plane, square to its
-// middle, where both hands reach this high above the feet (crew.ts reachPose, arms straight).
+// middle, where both hands reach this high above the feet (crewmotion.ts reachPose, arms straight).
 export const DOOR_STAND = 0.5, DOOR_REACH = 1.78;
 // Closing: one pull on the strap takes this long, and the rest of the chore DOOR_CLOSE_BASE.
 export const STRAP_PULL = 0.55, DOOR_CLOSE_BASE = 2.45;

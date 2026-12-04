@@ -10,6 +10,7 @@ import { Batch, BATCH } from "../geom.ts";
 import { hash2 } from "../rng.ts";
 import { Figures, FIG_STYLE, HAIRS, SKINS } from "../figure.ts";
 import { VIC, VIC_GASLIGHT } from "./victorian-buildings-town.ts";
+import type { FurniturePiece } from "../decor.ts";
 
 // The street's iron is painted a dark green, a shade lighter than VIC.iron so that it reads against
 // a dark pavement on the board; its trim is gilt, its pillar boxes are post-office red. Bollards,
@@ -101,10 +102,10 @@ export function vicSignal(solid: Batch, lamps: Batch, px: number, pz: number, fx
 let vsBobby: number[] | null = null;
 function bobbyBoxes(): number[] {
   if (vsBobby) return vsBobby;
-  const F = new Figures(new THREE.Scene(), new THREE.MeshBasicMaterial(), 64), was = FIG_STYLE.victorian;
-  FIG_STYLE.victorian = true;
+  const F = new Figures(new THREE.Scene(), new THREE.MeshBasicMaterial(), 64), was = FIG_STYLE.theme;
+  FIG_STYLE.theme = "victorian";
   try { F.person({ x: 0, z: 0, yaw: 0, y: 0, arms: [0, 2.95], armOut: [Math.PI / 2 - 0.05, 0], shirt: 0, pants: 0, skin: SKINS[0], hair: HAIRS[0], dress: "bobby" }); }
-  finally { FIG_STYLE.victorian = was; }
+  finally { FIG_STYLE.theme = was; }
   // (Each box as its centre, its size, its colour and its turn, in Batch.boxR's terms.)
   const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), e = new THREE.Euler(), c = new THREE.Color(), out: number[] = [];
   for (let i = 0; i < F.n; i++) {
@@ -140,8 +141,7 @@ const VS_BOARD = 0xece4cc;
 // and the way in from it (`inward` unit (ix, iz): from the road towards the buildings), on ground
 // y0, (x, z) on the kerb's face. Each keeps to the footprint of the modern piece it stands in for,
 // which decor.ts records for the walkers, and stands as far in from the kerb (d) as that one does.
-export type VicPiece = (s: Batch, x: number, z: number, ix: number, iz: number, y0: number) => void;
-const vsPiece = (d: number, draw: (s: Batch, y0: number) => void): VicPiece => (s, x, z, ix, iz, y0) => vsLocal(s, x + ix * d, z + iz * d, Math.atan2(ix, iz), () => draw(s, y0));
+const vsPiece = (d: number, draw: (s: Batch, y0: number) => void): FurniturePiece => (s, x, z, ix, iz, y0) => vsLocal(s, x + ix * d, z + iz * d, Math.atan2(ix, iz), () => draw(s, y0));
 
 // A street pump: a tall black iron column on a granite step, its spout over the step on the road
 // side, its long handle raised on the other, and a cap with a knob on top.
@@ -163,7 +163,7 @@ export const vicBollard = vsPiece(0.7, (s, y0) => {
 });
 // For a hydrant: a bollard, as stood along any street, or one time in five a street pump. (A town
 // had a pump to a street or two, where a modern one has a hydrant on every pavement: decor.ts.)
-export const vicPump: VicPiece = (s, x, z, ix, iz, y0) => (hash2(Math.round(x), Math.round(z), 0, 0x9b1) < 0.2 ? vicStreetPump : vicBollard)(s, x, z, ix, iz, y0);
+export const vicPump: FurniturePiece = (s, x, z, ix, iz, y0) => (hash2(Math.round(x), Math.round(z), 0, 0x9b1) < 0.2 ? vicStreetPump : vicBollard)(s, x, z, ix, iz, y0);
 // A street orderly's dust bin (for a trash can): a timber box with a sloped lid and iron bands.
 export const vicDustBin = vsPiece(0.7, (s, y0) => {
   s.box(0, y0 + 0.4, 0, 0.62, 0.8, 0.5, VS_TIMBER);

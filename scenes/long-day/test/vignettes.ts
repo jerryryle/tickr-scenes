@@ -4,14 +4,14 @@
 // or if reloading a save and replaying does not reproduce the street life exactly. Reports which
 // vignettes appeared.
 import * as THREE from "three@0.187.0";
-import { CityPlan } from "../src/city.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { STYLES } from "../src/styles.ts";
 import { citiesOfStyle } from "../src/visits.ts";
 import type { StyleId } from "../src/styles.ts";
 import { Crowd } from "../src/crowd.ts";
 import { CLOCK, VIG_KINDS } from "../src/vignettes.ts";
 import type { KerbParked } from "../src/vignettes.ts";
-import { SIM_DT } from "../src/journey.ts";
+import { SIM_DT } from "../src/sim.ts";
 import { FIG_STYLE } from "../src/figure.ts";
 
 const proc = (globalThis as any).process;
@@ -35,8 +35,7 @@ for (const [i, [style, hour, season, weather, snow]] of runs.entries()) {
   plan.climate = { season: season as any, weather: weather as any, snowCover: snow };
   CLOCK.hourAt = () => hour;
   CLOCK.glowAt = (h) => (h >= 17.5 && h < 19.5 ? 0.4 : h >= 19.5 || h < 6 ? 1 : 0);   // (the street lamps coming on at dusk, as the atmosphere has them in autumn)
-  FIG_STYLE.victorian = style === "victorian"; FIG_STYLE.storybook = style === "storybook"; FIG_STYLE.sketch = style === "sketch";   // (dressed as main.ts dresses them)
-  FIG_STYLE.popup = style === "popup";   // (the pop-up town's card figures: figure.ts FIG_STYLE.popup)
+  FIG_STYLE.theme = plan.style.theme?.id ?? null;   // (dressed as main.ts dresses them)
   const crowd = new Crowd(new THREE.Scene(), new THREE.MeshLambertMaterial({ vertexColors: true }), new THREE.MeshLambertMaterial({ vertexColors: true }));   // (with the props material, as in the scene)
   crowd.reset(77 + i);
   // The focus: along a street's kerb lane, east, a row of blocks at a time; parked for 40 s of

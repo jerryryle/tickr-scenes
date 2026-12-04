@@ -19,7 +19,7 @@ import { freewayGate } from "../src/freeway.ts";
 const wtProc = (globalThis as any).process, wtArgs: string[] = wtProc.argv.slice(2);
 const JOURNEYS = Number(wtArgs[0] ?? 300), LEN = Number(wtArgs[1] ?? 60), fails: string[] = [];
 const fail = (m: string) => { if (fails.length < 30) fails.push(m); };
-const sb = (id: string) => !!STYLES[cityById(id)!.style].storybook;
+const sb = (id: string) => STYLES[cityById(id)!.style].theme?.id === "storybook";
 
 // The graph.
 const usedGates = new Set<string>(), near = new Map<string, Set<string>>(CATALOGUE.map((F) => [F.id, new Set<string>()]));
@@ -79,7 +79,7 @@ if (rate < 1 / 10 || rate > 1 / 7) fail(`storybook towns 1 city in ${(1 / rate).
 for (const style of new Set(CATALOGUE.map((F) => F.style))) {
   const cs = CATALOGUE.filter((F) => F.style === style), ns = cs.map((F) => count.get(F.id) ?? 0), mean = ns.reduce((a, b) => a + b, 0) / ns.length;
   console.log(`  ${style}: ${cs.map((F, i) => `${F.id.slice(style.length + 1)} ${ns[i]}`).join(", ")}`);
-  if (!STYLES[style as keyof typeof STYLES].storybook) cs.forEach((F, i) => { if (Math.abs(ns[i] - mean) > 0.25 * mean) fail(`${F.id}: ${ns[i]} visits, the ${style} mean ${mean.toFixed(0)}`); });
+  if (STYLES[style as keyof typeof STYLES].theme?.id !== "storybook") cs.forEach((F, i) => { if (Math.abs(ns[i] - mean) > 0.25 * mean) fail(`${F.id}: ${ns[i]} visits, the ${style} mean ${mean.toFixed(0)}`); });
 }
 for (const f of fails) console.log(`FAIL ${f}`);
 if (fails.length) wtProc.exit(1);

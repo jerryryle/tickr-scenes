@@ -11,7 +11,7 @@
 //    silhouettes against what lies behind them, heavier near the camera, every colour mapped to
 //    paper or ink, the paper's grain, and after dark the paper turned to slate and the ink to chalk.
 //    Light alone keeps its colour: what is bright and strongly coloured, as a lit signal is.
-//    Its weight blends it in (main.ts sketchWeight).
+//    Its weight blends it in (city-sketch/sketch-theme.ts).
 //
 // The drawing is redrawn SK_DRAWINGS times a second: SK.seed changes, and the lines and the pass's
 // sampling move with it.
@@ -278,7 +278,7 @@ export class Sketch {
   private mat: THREE.ShaderMaterial;
   private quad: THREE.Mesh;
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  weight = 0;   // (how much of the frame is the sketch, 0 to 1: main.ts sketchWeight)
+  weight = 0;   // (how much of the frame is the sketch, 0 to 1: city-sketch/sketch-theme.ts)
   night = 0;    // (how far into the night it is drawn, 0 to 1)
 
   constructor(w: number, h: number) {

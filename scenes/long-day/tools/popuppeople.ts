@@ -38,7 +38,7 @@ export default function createScene({ sys }: SceneInputs): Scene {
       driver.root.position.set(-41.2, 0, 1.4); driver.root.rotation.y = Math.PI / 2 + 0.3;
       scene.add(driver.root, mate.root);
       const b = new Batch(); b.box(0, 0, 0, 0.42, 0.34, 0.4, 0xc89a64); carton = new THREE.Mesh(b.build(mat)!.geometry, mat); scene.add(carton);
-      F = new Figures(scene, mat, 1200); FIG_STYLE.popup = true;
+      F = new Figures(scene, mat, 1200); FIG_STYLE.theme = "popup";
     },
     render(ctx, f) {
       if (first) { captureCanvasClass(ctx); kit.paintLiveries(); truck.popupCard(1); truck.rearDoor = 1; truck.update(0); first = false; }

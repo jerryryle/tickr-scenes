@@ -7,10 +7,12 @@
 // src/world.ts that has one and four signalled crossroads.
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
-import { Journey, SIM_DT } from "../src/journey.ts";
-import { CityPlan } from "../src/city.ts";
+import { Journey } from "../src/journey.ts";
+import { SIM_DT } from "../src/sim.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { citySeedOf } from "../src/country.ts";
-import { journeyStyle, STYLES } from "../src/styles.ts";
+import { STYLES } from "../src/styles.ts";
+import { journeyStyle } from "../src/visits.ts";
 import { CATALOGUE } from "../src/world.ts";
 import { Traffic } from "../src/traffic.ts";
 {

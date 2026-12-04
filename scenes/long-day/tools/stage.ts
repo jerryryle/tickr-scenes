@@ -11,12 +11,11 @@ import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { Crew } from "../src/crew.ts";
 import { SPECS, Truck, TruckKit, truckLayout } from "../src/truck.ts";
-import type { TruckModel } from "../src/truck.ts";
 import { CURB_H } from "../src/grid.ts";
 import { makeStage, stageSpec } from "../src/stage.ts";
 import { captureCanvasClass } from "../src/canvas.ts";
 import { FrontDoorFx } from "../src/dockfx.ts";
-import { doorWindow } from "../src/city.ts";
+import { doorWindow } from "../src/doors.ts";
 import { FIG_STYLE } from "../src/figure.ts";
 import { storyKerbDoor } from "../src/city-storybook/storybook-buildings-town.ts";
 
@@ -58,13 +57,13 @@ export default function createScene({ sys }: SceneInputs): Scene {
         b.box(d.x, CURB_H, W + 4.5, 2 * d.half + 6, 0.02, 9, 0x222222);
         for (const s of [-1, 1]) b.box(d.x + s * (d.half + 3), H / 2, W + 4.5, 0.1, H, 9, 0x111111);
         b.box(d.x, H / 2, W + 8.95, 2 * d.half + 6, H, 0.1, 0x111111);
-        // (A storybook stage draws the city's own door over the doorway, portholes and all, as city.ts entranceDoor does.)
+        // (A storybook stage draws the city's own door over the doorway, portholes and all, as doors.ts entranceDoor does.)
         if (story) storyKerbDoor(b, d.x, W, CURB_H, d.half, d.h, d.panel, d.frame, d.wide);
       } else b.box(0, H / 2, W + T / 2, 80, H, T, WALL);
       scene.add(b.build(mat)!);
       kit = new TruckKit(); truck = new Truck(kit, model, null); scene.add(truck.root);
       if (vic) truck.carriage = 1;
-      if (story) { truck.toon = 1; FIG_STYLE.storybook = true; }
+      if (story) { truck.toon = 1; FIG_STYLE.theme = "storybook"; }
       truck.follow(0, 0, 0, 0, 0);
       crew = new Crew(scene, new THREE.MeshLambertMaterial({ vertexColors: true }));
       // (The front door: swung open as the journey has it (FrontDoorFx), and shut, its panel.)
@@ -74,7 +73,7 @@ export default function createScene({ sys }: SceneInputs): Scene {
         if (!story) {
           shut = new THREE.Mesh(new THREE.BoxGeometry(2 * d.half, d.h, 0.06), new THREE.MeshLambertMaterial({ color: d.panel }));
           shut.position.set(d.x, CURB_H + d.h / 2, W - 0.02); scene.add(shut);
-          // (Its windows sit in the middle of each leaf, as the city draws them: city.ts doorWindow.)
+          // (Its windows sit in the middle of each leaf, as the city draws them: doors.ts doorWindow.)
           const win = doorWindow(d, false, false);
           if (win) for (const cx of d.wide ? [-d.half / 2, d.half / 2] : [0]) {
             const g = new THREE.Mesh(new THREE.PlaneGeometry(win.w, win.h), new THREE.MeshLambertMaterial({ color: win.color }));

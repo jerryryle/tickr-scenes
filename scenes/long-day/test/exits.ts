@@ -8,9 +8,10 @@
 // Args (all optional): seed
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
-import { CityPlan, pavementObstacles } from "../src/city.ts";
+import { pavementObstacles } from "../src/city.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { citySeedOf } from "../src/country.ts";
-import { journeyStyle } from "../src/styles.ts";
+import { journeyStyle } from "../src/visits.ts";
 import { interchangeFace, interchangeTrack } from "../src/interchange.ts";
 {
   const proc = (globalThis as any).process;

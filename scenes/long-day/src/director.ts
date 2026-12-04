@@ -55,9 +55,10 @@ import type { Pose } from "./route.ts";
 import { CountryRoad, CUT_RUN, ONRAMP_SHOT, pieceSigns } from "./country.ts";
 import { FW_OFF_D } from "./freeway.ts";
 import type { RoadSign } from "./country.ts";
-import { bladeSignA } from "./city.ts";
+import { bladeSignA } from "./citykit.ts";
 import { hasSign, siteLayout, worksAnchor } from "./facilities.ts";
-import { DWELL, JAM_SHOT, Journey, SWAP_RAMP } from "./journey.ts";
+import { JAM_SHOT, Journey, SWAP_RAMP } from "./journey.ts";
+import { DWELL } from "./sim.ts";
 import type { DockPlan } from "./journey.ts";
 
 type Beat = "drive" | "arrive" | "curb" | "backup" | "load" | "swap" | "depart" | "country" | "roadside" | "jam" | "clowns" | "works";
@@ -409,9 +410,9 @@ export class Director {
         const P = j.plan, an = worksAnchor(P)!;
         const at = (a: number, n: number, y: number, v: THREE.Vector3) => { const q = P.graph.facePt(an.face, a + an.delta, n); return v.set(q.x, y, q.z); };
         // (The brewery is taller, with its yard further along: the shot looks higher and a little along.)
-        if (P.style.victorian) at(35, 17, 13, this.worksLook); else at(31, 16, 7.5, this.worksLook);
+        if (P.style.theme?.landmark === "steamBrewery") at(35, 17, 13, this.worksLook); else at(31, 16, 7.5, this.worksLook);
         // (Where none is clear, it stands over the middle of the street, which nothing tall ever fills.)
-        const spots = P.style.victorian ? BREWERY_SPOTS : WORKS_SPOTS;
+        const spots = P.style.theme?.landmark === "steamBrewery" ? BREWERY_SPOTS : WORKS_SPOTS;
         at(31, -P.graph.streets[an.face >> 1].half, 8, this.worksPos);
         for (const [a, n, y] of spots) {
           const c = at(a, n, y, this.v4);

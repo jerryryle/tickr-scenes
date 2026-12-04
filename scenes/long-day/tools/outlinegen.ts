@@ -14,8 +14,8 @@
 // the shore keeps clear of the way in.
 import { BLOCK, STREET } from "../src/grid.ts";
 import { hash2 } from "../src/rng.ts";
-import { CITY_HI, CITY_LO, GATE_SLOTS } from "../src/city.ts";
-import type { Gate } from "../src/city.ts";
+import { CITY_HI, CITY_LO, GATE_SLOTS } from "../src/citylimits.ts";
+import type { Gate } from "../src/citylimits.ts";
 import type { CityStyle } from "../src/styles.ts";
 import { DEBUG_SEA } from "../src/debug.ts";
 import { CityOutline, smoothStep } from "../src/outline.ts";

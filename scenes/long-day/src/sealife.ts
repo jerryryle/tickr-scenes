@@ -8,7 +8,7 @@
 // its rock. In a port a crane on the container wharf works the ship moored there, a box at a time,
 // and the boats moored along the quay and the piers (city.ts shoreMoorings) ride the swell. On a
 // beach two lines of foam wash up the sand and back.
-// The sea's surface (main.ts buildSea) and everything on it fog out over a longer way than the land
+// The sea's surface (sea.ts TownSea) and everything on it fog out over a longer way than the land
 // (farFog): out there nothing streams in to be hidden, and the camera's far plane reaches on over it
 // (engine.ts seaFar).
 import * as THREE from "three@0.187.0";
@@ -16,19 +16,21 @@ import { Batch, keepWarm } from "./geom.ts";
 import { hash2 } from "./rng.ts";
 import { boatAt, boatExtent, boatSize, BOAT_PAINTS } from "./boats.ts";
 import type { BoatKind } from "./boats.ts";
-import { BEACH_W, CityPlan, SEA_Y, shoreMoorings, WHARF_SHIP_L } from "./city.ts";
+import { shoreMoorings, WHARF_SHIP_L } from "./city.ts";
+import { BEACH_W, SEA_Y } from "./citykit.ts";
+import { CityPlan } from "./cityplan.ts";
 import { CURB_H } from "./grid.ts";
-import { LAMPS_ON } from "./atmosphere.ts";
+import { LAMPS_ON } from "./nightlight.ts";
 import { ferryModel } from "./countryworld.ts";
 import { WATER_DROP } from "./country.ts";
 import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";
 
 const OUT_X = [1, 0, -1, 0], OUT_Z = [0, -1, 0, 1];   // (out to sea from each side: 0 east, 1 north, 2 west, 3 south)
-const SEA_TOP = SEA_Y;   // the sea's surface (main.ts buildSea)
+const SEA_TOP = SEA_Y;   // the sea's surface (sea.ts TownSea)
 const FOAM = 0xf2f5f4, WHITE_LIGHT = 0xfff4d8, RED_LIGHT = 0xff3020, GREEN_LIGHT = 0x30ff70, WINDOW = 0xffd88a;
 const SHIP_L = WHARF_SHIP_L, SHIP_B = 13;
-// How far along the coast past the town the sea reaches (main.ts buildSea), and the boats ply: out
+// How far along the coast past the town the sea reaches (sea.ts TownSea), and the boats ply: out
 // of sight of the road in along it before they turn.
 export const SEA_ALONG = 1500;
 const LIGHT_OUT = 46;   // the lighthouse's rock: this far out from the headland's shore
@@ -39,7 +41,7 @@ interface Mover { obj: THREE.Object3D; way: Way; bob: number }
 interface Crane { a: number; trolley: THREE.Object3D; cable: THREE.Object3D; spreader: THREE.Object3D; box: THREE.Object3D }
 
 export class SeaLife {
-  readonly surface: THREE.Material;   // (main.ts buildSea too)
+  readonly surface: THREE.Material;   // (sea.ts TownSea too)
   private readonly lights: THREE.Material;
   private movers: Mover[] = [];
   private statics: THREE.Object3D[] = [];

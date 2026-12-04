@@ -35,9 +35,11 @@
 // in its keyframes, so seeking replays it exactly. The journey never reads it back.
 import * as THREE from "three@0.187.0";
 import { hash2, hash3 } from "./rng.ts";
-import { setVisitSpecs, visitOf } from "./visits.ts";
+import { setVisitSpecs, visitOf, cityName, journeyStyle } from "./visits.ts";
 import type { RoadWay, StopBatch, StopSpec, VisitSpec } from "./visits.ts";
 import type { Config } from "./env.ts";
+import type { ThemeId } from "./styles.ts";
+import { hitched, themeFreight, themeOwned } from "./styles.ts";
 import { DEBUG_CARGO } from "./debug.ts";
 import { SPECS, truckExtents, truckLayout } from "./truck.ts";
 import { FIFTH_WHEEL, KINGPIN_TO_AXLES } from "./hitch.ts";
@@ -45,34 +47,32 @@ import { CARGO_MODELS } from "./cargomodels.ts";
 import type { TruckModel } from "./truck.ts";
 import { PREEMPT_CHANCE, PREEMPT_MAX, signalCycleIndex, signalGreenLeft, signalState, signalWait, PREEMPT_CLEAR } from "./signals.ts";
 import type { SignalColor, SignalPreempt } from "./signals.ts";
-import { cityName, journeyStyle } from "./styles.ts";
 import { seaSide } from "./outline.ts";
 import { cargoSeason, cityClimate, seasonalStyle } from "./climate.ts";
 import type { Climate, Season } from "./climate.ts";
-import { CITY_HI, CITY_LO, CityPlan, gateEnd } from "./city.ts";
+import { CityPlan } from "./cityplan.ts";
+import { CITY_HI, CITY_LO, gateEnd } from "./citylimits.ts";
 import { BLOCK, CURB_H, STREET } from "./grid.ts";
-import type { Gate, KerbDoor } from "./city.ts";
+import type { KerbDoor } from "./doors.ts";
 import type { CityGraph, CNode } from "./citygraph.ts";
 import { DOCK_PLATFORM, dockBayFor, dockDoorH, dockDoorW, dockStair, facilityAt, facilityName, hasSign, RENTAL_LOTS, siteLayout } from "./facilities.ts";
-import type { FacilityId } from "./facilities.ts";
-import { CARGO, CARGO_BY_ID, INK_CARGO, INK_FREIGHT, INK_FREIGHT_IN, INK_TOWN, pickCargo, POP_CARGO, POP_FREIGHT, POP_FREIGHT_IN, POP_TOWN, SEA_CARGO, STORY_CARGO, STORY_FREIGHT, STORY_FREIGHT_IN, STORY_TOWN, VIC_CARGO, VIC_FREIGHT, VIC_FREIGHT_IN, slotAlign, slotCompact, slotEnd, slotFind, TRUCK_SLOTS, truckCarries } from "./cargo.ts";
-import { blockGoals, LANE_KERB, Path, planRoute, STOP_BACK } from "./route.ts";
-import type { DockDoor, DockGeom, Goal, Pose, Route } from "./route.ts";
+import type { FacilityId, GarageLayout } from "./facilities.ts";
+import { CARGO, CARGO_BY_ID, pickCargo, SEA_CARGO, slotAlign, slotCompact, slotEnd, slotFind, TRUCK_SLOTS, truckCarries } from "./cargo.ts";
+import { LANE_KERB, Path, planRoute, STOP_BACK, GARAGE_H, HELIX_TOP } from "./route.ts";
+import type { DockDoor, DockGeom, Goal, Pose, Route, GarageGeom } from "./route.ts";
 import { freewayGate, freewayMerge, FW_OFF_V } from "./freeway.ts";
 import { interchangeTrack } from "./interchange.ts";
 import { GARAGE_IN_A } from "./garage.ts";
-import { GARAGE_H, HELIX_TOP } from "./route.ts";
-import type { GarageGeom } from "./route.ts";
-import type { GarageLayout } from "./facilities.ts";
 // Debug builds: every journey log line, from the start (main.ts).
 export const JOURNEY_LOG: { out: ((line: string) => void) | null } = { out: null };
 // Out of a garage, the street leg back towards its node starts this far from it (garage.ts:
 // the way down ends 36 m along the frontage, in the far kerb lane).
 const GARAGE_OUT_BEFORE = 36;
-import { ARRIVE_DUR, ARRIVE_LEN, citySeedOf, CountryRoad, roadMetres, V_GATE, V_JOIN } from "./country.ts";
+import { citySeedOf, CountryRoad, roadMetres, V_GATE, V_JOIN } from "./country.ts";
 import { roadMapOf } from "./roadmap.ts";
 import { bedRearX, fetchSpots, handTrips, jackStays, jackTrial, maxHandUnits, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores } from "./chores.ts";
 import type { Chore, ChoreGroup, WalkBox } from "./chores.ts";
+import { DWELL, SIM_DT } from "./sim.ts";
 
 // Street life is stepped and saved with the journey (keyframes), so the truck may answer to it and a
 // scrub still replays the same: truckStop, where on its path the truck (its rear axle) is to stop
@@ -99,7 +99,7 @@ export interface DockPlan {
   stair: number;                                 // the platform steps, as an offset from the bay (dockStair)
   geom: DockGeom;
   edge: { x: number; z: number }; H: number;   // the platform edge at the bay, and the docked heading
-  // The facility's name sign (city.ts buildDockSite): the centre of its lettering, its size and
+  // The facility's name sign (docksite.ts buildDockSite): the centre of its lettering, its size and
   // the way it faces (out to the street). For the camera, so the destination can be read.
   sign: { x: number; z: number; y: number; w: number; h: number; nx: number; nz: number } | null;
 }
@@ -108,10 +108,6 @@ const YARD_PULL = 2.5;               // how much further a flatbed stops at a ya
 const TRAILER_TRAIL = KINGPIN_TO_AXLES - FIFTH_WHEEL;   // tractor rear axle to the trailer's axles
 const TRAILER_AXLE_TO_REAR = 2.25;
 
-// Dwell timeline: park, then the driver's chores (chores.ts: exit, load, close, enter for a
-// normal stop; exit, walk, enter for a swap), then startup. The ledger changes halfway through
-// the load group; a swap hands over to the new truck at startup.
-export const DWELL = { park: 3, exit: 4.4, enter: 5.0, startup: 1.5 };   // (exit, enter: crew.ts climb, the door opened and shut by hand and the steps taken one at a time)
 type DwellPhase = "park" | ChoreGroup | "startup";
 export interface DwellNow { phase: DwellPhase; t: number; len: number; chore: Chore | null; ct: number }
 const STOP_SIGN_PAUSE = 1.5;     // s the truck stands at a stop sign's line before going on
@@ -156,7 +152,6 @@ interface JourneyState {
 // it (route.ts Route.nose, Route.tail): a tractor's its cab's (its trailer swings on its own: hitch.ts).
 const truckNose = (m: TruckModel) => SPECS[m].noseFront + 0.05;
 const truckTail = (m: TruckModel) => SPECS[m].fifthWheel === undefined ? -truckExtents(m).rear : 1.5;
-export const SIM_DT = 0.1;              // the fixed simulation step
 const KEYFRAME_STEPS = 100;       // a keyframe every 10 s of journey within the current city
 const DRIVE_PACE = 18;          // m/s a drive averages, stops and all (for planning a city's time)
 const COUNTRY_MIN = 45;           // the drive from the gate to the hand-over is never planned shorter than this
@@ -265,7 +260,7 @@ export class Journey {
     setVisitSpecs(cfg.seed, visits);
     this.startSeason = startSeason;
     this.st = this.entryState(this.cityAt(Math.max(0, t)));
-    ({ front: this.frontX, center: this.centerX } = truckExtents(this.st.truck, !!this.plan.style.victorian));
+    ({ front: this.frontX, center: this.centerX } = truckExtents(this.st.truck, hitched(this.plan.style)));
     this.placePose();
     this.advanceTo(Math.max(0, t));
   }
@@ -361,7 +356,7 @@ export class Journey {
         st.loaded = freight.units;   // carried in from the last city
       }
     }
-    ({ front: this.frontX, center: this.centerX } = truckExtents(st.truck, !!this.plan.style.victorian));
+    ({ front: this.frontX, center: this.centerX } = truckExtents(st.truck, hitched(this.plan.style)));
     if (this.life) { this.placePose(); this.life.reset(this); }
     return st;
   }
@@ -395,12 +390,11 @@ export class Journey {
     const given = visitOf(this.cfg.seed, N).spec?.freight;
     if (given) return given === "none" ? null : { ...given };
     if (N <= 0) return null;
-    const pool = CARGO.filter((c) => c.tier === "common" && c.handling !== "walkOn" && !c.season && c.truck !== "flatbed" && !VIC_CARGO.has(c.id) && !STORY_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id));
+    const pool = CARGO.filter((c) => c.tier === "common" && c.handling !== "walkOn" && !c.season && c.truck !== "flatbed" && !themeOwned(c.id));
     const pick = (ids: string[], k: number) => CARGO_BY_ID.get(ids[Math.floor(hash2(N, k, this.cfg.seed, 0xf8e) * ids.length)])!;
-    const c = journeyStyle(this.cfg.seed, N).victorian ? pick(VIC_FREIGHT_IN, 6) : journeyStyle(this.cfg.seed, N - 1).victorian ? pick(VIC_FREIGHT, 7)
-      : journeyStyle(this.cfg.seed, N - 1).storybook ? pick(STORY_FREIGHT, 5) : journeyStyle(this.cfg.seed, N).storybook ? pick(STORY_FREIGHT_IN, 8)
-      : journeyStyle(this.cfg.seed, N - 1).sketch ? pick(INK_FREIGHT, 9) : journeyStyle(this.cfg.seed, N).sketch ? pick(INK_FREIGHT_IN, 10)
-      : journeyStyle(this.cfg.seed, N - 1).popup ? pick(POP_FREIGHT, 11) : journeyStyle(this.cfg.seed, N).popup ? pick(POP_FREIGHT_IN, 12) : pool[Math.floor(hash2(N, 2, this.cfg.seed, 0xf8e) * pool.length)];
+    // (Two themed cities never come one after the other: visits.ts.)
+    const to = journeyStyle(this.cfg.seed, N).theme, from = journeyStyle(this.cfg.seed, N - 1).theme;
+    const c = to ? pick(to.freight.in, to.freight.inSalt) : from ? pick(from.freight.out, from.freight.outSalt) : pool[Math.floor(hash2(N, 2, this.cfg.seed, 0xf8e) * pool.length)];
     const truck: TruckModel = c.truck === "box16" && hash2(N, 3, this.cfg.seed, 0xf8e) < 0.5 ? "box26" : c.truck;
     const units = Math.min(c.units[1], Math.max(c.units[0], Math.round(c.units[0] + (c.units[1] - c.units[0]) * hash2(N, 4, this.cfg.seed, 0xf8e))),
       Math.floor(TRUCK_SLOTS[truck] / c.slots), maxHandUnits(c.id));   // it may be picked up by hand
@@ -451,7 +445,7 @@ export class Journey {
   private restore(json: string) {
     const k = JSON.parse(json);
     this.st = k.st; this.accel = k.accel; this.lastStep = k.lastStep; this.lightAhead = k.lightAhead;
-    ({ front: this.frontX, center: this.centerX } = truckExtents(this.st.truck, !!this.plan.style.victorian));
+    ({ front: this.frontX, center: this.centerX } = truckExtents(this.st.truck, hitched(this.plan.style)));
     this.path = this.st.route ? new Path(this.plan.graph, this.st.route) : null;
     this.dockCache = null; this.chores = [];
     this.placePose();   // (first: planDwell works in the truck's frame, from where it is parked)
@@ -789,11 +783,10 @@ export class Journey {
     // When a swap is due: the cargo another truck is for (a box16 load too, though the box26 could
     // carry it) that has a source within reach. Most of it comes from few kinds of facility,
     // which many cities lack, so drawing it blind mostly misses.
-    // (In a Victorian city, only its own goods: cargo.ts VIC_CARGO; in a storybook city, its own:
-    // STORY_TOWN; in a sketch city, its own: INK_TOWN; in a pop-up city, its own: POP_TOWN.)
-    const here = new Set([`${bx},${bz}`]), vic = !!this.plan.style.victorian, own = vic ? VIC_CARGO : this.plan.style.storybook ? STORY_TOWN : this.plan.style.sketch ? INK_TOWN : this.plan.style.popup ? POP_TOWN : null;
+    // (In a themed city, only its own goods: citytheme.ts CityTheme.cargo.)
+    const here = new Set([`${bx},${bz}`]), own = this.plan.style.theme?.cargo;
     const pool = swapDue && !freight && !DEBUG_CARGO
-      ? new Set(CARGO.filter((c) => c.truck !== st.truck && (own ? own.has(c.id) : !STORY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id)) && this.findNear(c.from, bx, bz, SWAP_SEARCH, here, 2, c.truck).length).map((c) => c.id))
+      ? new Set(CARGO.filter((c) => c.truck !== st.truck && (own ? own.has(c.id) : !themeOwned(c.id)) && this.findNear(c.from, bx, bz, SWAP_SEARCH, here, 2, c.truck).length).map((c) => c.id))
       : null;
     // (The waterfront's cargo with a source near, looked for once: makeJob's shore pick.)
     let seaNear: Set<string> | null = null;
@@ -831,11 +824,10 @@ export class Journey {
       // widening the search only after a few attempts.
       // Rare and humorous cargo comes from rare facilities, so it may look further afield. A
       // swap's cargo looks as far as its pool did.
-      const near = attempt < 14, wide = c.tier === "rare" || c.tier === "humorous" || SEA_CARGO.has(c.id) || STORY_CARGO.has(c.id) || VIC_CARGO.has(c.id) || INK_CARGO.has(c.id) || POP_CARGO.has(c.id);   // (the waterfront's, and the storybook, Victorian, sketch and pop-up cities' own, come from few places each)
-      // (The storybook city has one works, the Victorian city one brewery, the sketch city one
-      // printing works and the pop-up city one box works: its freight is fetched from it wherever it
-      // is in town.)
-      let sources = this.findNear(c.from, bx, bz, reach || ((STORY_FREIGHT.includes(c.id) || VIC_FREIGHT.includes(c.id) || INK_FREIGHT.includes(c.id) || POP_FREIGHT.includes(c.id)) && freight ? 40 : change ? SWAP_SEARCH : freight ? (near ? 9 : 18) : wide ? (near ? 7 : 14) : near ? 5 : SEARCH), avoid, 2, truck);
+      const near = attempt < 14, wide = c.tier === "rare" || c.tier === "humorous" || SEA_CARGO.has(c.id) || themeOwned(c.id);   // (the waterfront's, and each themed city's own, come from few places each)
+      // (A themed city has one works, the landmark: its freight is fetched from it wherever it is in
+      // town.)
+      let sources = this.findNear(c.from, bx, bz, reach || (themeFreight(c.id) && freight ? 40 : change ? SWAP_SEARCH : freight ? (near ? 9 : 18) : wide ? (near ? 7 : 14) : near ? 5 : SEARCH), avoid, 2, truck);
       if (!sources.length) continue;
       // (A load left on the pallet jack: from a dock, or a shop with a door it can come out of,
       // rather than one where it would have to wait on the pavement, if there are any.)
@@ -900,7 +892,7 @@ export class Journey {
       if (dock) goals = [{ d: dock.face, after: dock.pa + dock.R + dock.pull + dock.trail }];
       else if (stop.kind === "swap") {
         // (Nose just short of the stop line ahead.)
-        const front = truckExtents(stop.truck!, !!this.plan.style.victorian).front, L = siteLayout(this.plan, bx, bz);
+        const front = truckExtents(stop.truck!, hitched(this.plan.style)).front, L = siteLayout(this.plan, bx, bz);
         const all = blk.sides.map((f) => ({ d: f, after: G.faceA1(f) - NOSE_BACK - front, straight: true }));
         // (A rental lot's frontage ends at a 51 past its square's start: on a block where the
         // square sits on an anchor, the face can run on past it, the truck must not.)
@@ -913,7 +905,7 @@ export class Journey {
         // (Centred on the side.)
         const L = siteLayout(this.plan, bx, bz);
         // (And a face that holds it so, its tail short of the junction behind, before one that doesn't.)
-        const all = blk.sides.map((f) => ({ d: f, after: kerbStopAfter(G, f, st.truck, this.isYardStand(stop) ? YARD_PULL : 0, !!this.plan.style.victorian) }));
+        const all = blk.sides.map((f) => ({ d: f, after: kerbStopAfter(G, f, st.truck, this.isYardStand(stop) ? YARD_PULL : 0, hitched(this.plan.style)) }));
         const rear = 2 * this.centerX - this.frontX, holds = all.filter((g) => g.after + rear >= G.faceA0(g.d));
         goals = L.kind === "stand" ? [all[L.side]] : this.garageStop(stop) ? [{ d: blk.sides[(L as GarageLayout).side], after: GARAGE_IN_A + this.plan.siteDelta(bx, bz), straight: true }] : fronted(G, holds.length ? holds : all);
       }
@@ -1278,7 +1270,7 @@ export class Journey {
       // the driver has changed trucks partway through (doStop), the old one is the one parked, and a
       // keyframe restored after then plans the same dwell. (Measured from where each truck stood, the
       // walk came out nil there, and the dwell 15 s short.)
-      const old = st.spare === null && st.parked ? st.parked.model : st.truck, spare = truckExtents(stop.truck!), cur = truckExtents(old, !!this.plan.style.victorian);
+      const old = st.spare === null && st.parked ? st.parked.model : st.truck, spare = truckExtents(stop.truck!), cur = truckExtents(old, hitched(this.plan.style));
       const walk = cur.front + SWAP_GAP - spare.rear + spare.doorX - cur.doorX;
       this.chores = swapChores(Math.abs(walk) / WALK_SPEED + SWAP_RAMP);
     } else {
@@ -1735,7 +1727,7 @@ export class Journey {
       this.log(`swap ${st.truck} -> ${stop.truck} at ${stop.site!.name}`);
       st.parked = { model: st.truck, x: this.pose.x, z: this.pose.z, h: this.pose.h };
       st.truck = stop.truck!; st.spare = null; slotCompact(st.aboard); st.swapAt = st.simTime + 60 * (15 + 15 * this.rand(3)); st.jobsSinceSwap = 0;
-      ({ front: this.frontX, center: this.centerX } = truckExtents(st.truck, !!this.plan.style.victorian));
+      ({ front: this.frontX, center: this.centerX } = truckExtents(st.truck, hitched(this.plan.style)));
       st.s = this.path!.length; this.path!.eval(st.s, this.pose);
       // (Drawn there from now: not blended over a step from where the old truck stands, which
       // would slide the new one out of it.)
@@ -1970,6 +1962,12 @@ export class Journey {
   get country(): CountryRoad | null {
     const m = this.st.mode;
     return m === "country" ? this.exitRoad : m === "inbound" ? this.arrivalRoad : null;
+  }
+  // How far a theme has reached the truck (theme.ts): wholly in the theme's city, and out on the
+  // road to or from it as the land nears it (CountryRoad.themeAt).
+  themeReach(id: ThemeId) {
+    if (this.st.mode === "country") return this.country ? this.country.themeAt(id, this.countryS) : 0;
+    return this.plan.style.theme?.id === id ? 1 : 0;
   }
   // Drive time along it.
   get countryU() { const st = this.st; return st.mode === "country" ? st.cityTime - st.departAt : st.mode === "inbound" ? st.cityTime : -1; }

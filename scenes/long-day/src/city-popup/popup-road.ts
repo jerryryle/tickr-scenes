@@ -1,5 +1,5 @@
 // Storybrook's road: the land the pop-up town turns to collage as the truck nears it, over the stretch
-// where its reach runs (CountryRoad.popupAt), drawn by countryworld.ts with these pieces.
+// where its reach runs (CountryRoad.themeAt), drawn by countryworld.ts with these pieces.
 //
 // 1. The ground and verges go to the town's green paper (PP_PAGE.table), and fields become flat
 //    panels of loud construction paper with crooked edges (prdField), glued down with green between.

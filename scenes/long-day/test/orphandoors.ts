@@ -2,7 +2,8 @@
 // left standing on its own on a lawn or a pavement. A door fails when the wall behind it is more
 // than 0.3 m back at any of the probe's three rays across its width.
 // An optional argument, part of a city's id, limits the check to the cities whose ids contain it.
-import { CityPlan, doorWalls, kerbDoors } from "../src/city.ts";
+import { doorWalls, kerbDoors } from "../src/city.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { CATALOGUE } from "../src/world.ts";
 import { STYLES } from "../src/styles.ts";
 import { facilityAt } from "../src/facilities.ts";

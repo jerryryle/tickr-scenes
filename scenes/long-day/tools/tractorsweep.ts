@@ -12,7 +12,7 @@
 // its odd-angled rights, they run over a corner's sidewalk and through what stands there. A
 // tractor goes round those by other ways.
 import { pavementObstacles } from "../src/city.ts";
-import type { CityPlan } from "../src/city.ts";
+import type { CityPlan } from "../src/cityplan.ts";
 import type { CityGraph, CNode } from "../src/citygraph.ts";
 import { Path } from "../src/route.ts";
 import type { Pose } from "../src/route.ts";

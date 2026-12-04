@@ -7,23 +7,23 @@ import type { PlateSet, SignStyle } from "./signs.ts";
 import type { PpCards } from "./city-popup/popup-cards.ts";
 import { Batch } from "./geom.ts";
 import { InkBatch } from "./sketch.ts";
-import { skBin, skHydrant, skMailbox, skManhole, skMeter, skNews, skRack, skShelter, skStreetBench } from "./city-sketch/sketch-street.ts";
 import type { Quad } from "./geom.ts";
 import { PoolBuilder } from "./atmosphere.ts";
 import { facadeBox } from "./facade.ts";
 import { FACADE } from "./facadetiles.ts";
 import { FLAG_WAVE, NEON_BLINK, NEON_CHASE, NEON_STEADY } from "./signals.ts";
 import type { CityStyle } from "./styles.ts";
-import { C, CITY_HI, CITY_LO, CityPlan, cityTree, CS, faceYaw, GATE_SLOTS, inset, irange, pick, range, shade, streetSide } from "./city.ts";
+import { C, CS, CT } from "./palette.ts";
+import { irange, pick, range, hash2 } from "./rng.ts";
+import { faceYaw, inset, shade, streetSide } from "./shapes.ts";
+import { CITY_HI, CITY_LO, GATE_SLOTS } from "./citylimits.ts";
 import { BLOCK, CURB_H, LOT_TOP, STREET } from "./grid.ts";
-import type { District, Rand, Rect, StallPose } from "./city.ts";
+import type { StallPose } from "./city.ts";
+import type { CityPlan, District } from "./cityplan.ts";
+import type { Rand } from "./rng.ts";
+import type { Rect } from "./shapes.ts";
 import type { FacilityId } from "./facilities.ts";
-import { hash2 } from "./rng.ts";
-import { vicBench, vicCabShelter, vicDustBin, vicHitchPost, vicNewsStand, vicPillarBox, vicPump, vicTrough } from "./city-victorian/victorian-street.ts";
-import type { VicPiece } from "./city-victorian/victorian-street.ts";
-import { storyBarrel, storyBench, storyCandyPost, storyHoops, storyKiosk, storyPostPot, storySquirter, storyToadstool } from "./city-storybook/storybook-street.ts";
-import { SB } from "./city-storybook/storybook-buildings-town.ts";
-import { AD_BATON, AD_BATON_MARK, AD_BILLBOARD, AD_GHOST, AD_H, AD_RYDER, AD_VIC_WALL, AD_W, signAtlas, SignAtlas } from "./signs.ts";
+import { AD_BATON, AD_BATON_MARK, AD_BILLBOARD, AD_GHOST, AD_H, AD_RYDER, AD_W, signAtlas, SignAtlas } from "./signs.ts";
 
 interface RoofSpot { r: Rect; top: number }
 // What stands on the pavement, as circles (x, z, radius, chunk-local), recorded while a probe
@@ -41,7 +41,7 @@ export function parkedObstacle(x0: number, z0: number, x1: number, z1: number) {
 export const DC = {
   lamps: null as unknown as Batch,     // neon and flags (the lamp material animates them)
   ink: new InkBatch(),                 // the sketch city's ink lines (sketch.ts)
-  pp: null as PpCards | null,          // the pop-up city's cards, made as its first block is drawn (city.ts DRAW.ppBlock)
+  pp: null as PpCards | null,          // the pop-up city's cards, made as its first block is drawn (citypopup.ts DRAW.ppBlock)
   plates: null as PlateSet | null,     // street name and freeway plates (null in probe builds)
   quads: [] as Quad[],                 // sign atlas quads: name signs and billboards
   ads: false,                          // whether `quads` uses billboard ads
@@ -187,7 +187,7 @@ export function ghostSign(r: Rect, side: number, y: number, rnd: Rand) {
   const [nx, nz] = SIDE_N[side], w = Math.min(10, wallLen(r, side) - 2);
   if (w < 5) return;
   const [x, z] = onWall(r, side, range(rnd, -0.15, 0.15) * (wallLen(r, side) - w), 0.04);
-  DC.quads.push({ x, y, z, w, h: w * 0.375, rotY: faceYaw(nx, nz), ...signAtlas.adUV(pick(rnd, CS.victorian ? AD_VIC_WALL : AD_GHOST)) });
+  DC.quads.push({ x, y, z, w, h: w * 0.375, rotY: faceYaw(nx, nz), ...signAtlas.adUV(pick(rnd, CT?.wallAds ?? AD_GHOST)) });
   DC.ads = true;
 }
 
@@ -233,11 +233,10 @@ export function streetFurniture(s: Batch, g: Batch, district: District, kerbAcro
   const ac = kerbAcross + inward * 0.7, y0 = CURB_H;   // 0.7 m in from the kerb face
   // Each kind drawn at p along, with what it stands in the walkers' way as (a bus shelter, long and
   // set back, as a row of circles along its roof; a bench, long and shallow, as a row along it).
-  // The Victorian, storybook and sketch cities draw their own piece in each one's place, of about its
-  // footprint (VIC_FURNITURE, STORY_FURNITURE, SK_FURNITURE), and record the same obstacles.
-  const period = CS.victorian ? VIC_FURNITURE : CS.storybook ? STORY_FURNITURE : CS.sketch ? SK_FURNITURE : null;
-  // (The pop-up town has none: only the walkers' obstacles are kept, city-popup/popup-street.ts.)
-  const piece: Record<number, (p: number) => void> = CS.popup ? Object.fromEntries(Object.values(PK).map((k) => [k, (p: number) => rec(p, ac, 0.45, k)])) : period ? vicPieces(s, kerbAcross, inward, axis, y0, rec, period) : {
+  // A themed city may draw its own piece in each one's place, of about its footprint, and record the
+  // same obstacles; or have none, where only the walkers' obstacles are kept (ThemeBuild.furniture).
+  const own = CT?.furniture;
+  const piece: Record<number, (p: number) => void> = own === "bare" ? Object.fromEntries(Object.values(PK).map((k) => [k, (p: number) => rec(p, ac, 0.45, k)])) : own ? ownPieces(s, kerbAcross, inward, axis, y0, rec, own) : {
     [PK.hydrant]: (p) => { cyl(p, y0 + 0.35, ac, 0.13, 0.7, 0xc0392b); cyl(p, y0 + 0.74, ac, 0.16, 0.1, 0xc0392b); box(p, y0 + 0.45, ac, 0.42, 0.1, 0.1, 0xd04a3a); rec(p, ac, 0.45, PK.hydrant); },
     [PK.trash]: (p) => { cyl(p, y0 + 0.45, ac, 0.28, 0.9, 0x2e4a3a); cyl(p, y0 + 0.92, ac, 0.3, 0.06, 0x223a2e); rec(p, ac, 0.45, PK.trash); },
     [PK.bench]: (p) => {
@@ -296,9 +295,9 @@ export function streetFurniture(s: Batch, g: Batch, district: District, kerbAcro
     // A manhole cover in the road (where by its street and side, as the stream's draws differ between
     // a city drawn by its rules and one drawn from its file).
     const mh = a0 + 8 + hash2(FURNITURE.street, inward, Math.round(a0 * 10), DC.plan.seed) * Math.max(0, a1 - a0 - 16);
-    // (The storybook city's is mint.)
+    // (A themed city's may be its own: ThemeBuild.manhole.)
     const [mx, mz] = axis === 0 ? [mh, STREET / 2 + inward * -3] : [STREET / 2 + inward * -3, mh];
-    if (CS.sketch) skManhole(DC.ink, mx, mz); else g.cyl(mx, 0.014, mz, 0.38, 0.01, CS.storybook ? SB.mint : 0x3a3b3e, 10);
+    if (CT?.manhole) CT.manhole(g, mx, mz); else g.cyl(mx, 0.014, mz, 0.38, 0.01, 0x3a3b3e, 10);
   }
   for (const [kind, p] of given ?? []) {
     PAVEMENT.tag = { street: FURNITURE.street, kind, p, inward };
@@ -307,24 +306,12 @@ export function streetFurniture(s: Batch, g: Batch, district: District, kerbAcro
   }
 }
 
-// The Victorian city's pieces for streetFurniture, by kind: each drawn at p along the kerb at
-// kerbAcross, standing in from it towards `inward`, and recorded as the modern piece it replaces is.
-const VIC_FURNITURE: Record<number, VicPiece> = {
-  [PK.hydrant]: vicPump, [PK.trash]: vicDustBin, [PK.bench]: vicBench, [PK.mailbox]: vicPillarBox,
-  [PK.news]: vicNewsStand, [PK.meter]: vicHitchPost, [PK.shelter]: vicCabShelter, [PK.rack]: vicTrough,
-};
-// The sketch city's pieces, likewise (sketch-street.ts).
-const skPiece = (f: (s: Batch, k: InkBatch, x: number, z: number, ix: number, iz: number, y0: number) => void): VicPiece => (s, x, z, ix, iz, y0) => f(s, DC.ink, x, z, ix, iz, y0);
-const SK_FURNITURE: Record<number, VicPiece> = {
-  [PK.hydrant]: skPiece(skHydrant), [PK.trash]: skPiece(skBin), [PK.bench]: skPiece(skStreetBench), [PK.mailbox]: skPiece(skMailbox),
-  [PK.news]: skPiece(skNews), [PK.meter]: skPiece(skMeter), [PK.shelter]: skPiece(skShelter), [PK.rack]: skPiece(skRack),
-};
-// The storybook city's pieces, likewise (storybook-street.ts).
-const STORY_FURNITURE: Record<number, VicPiece> = {
-  [PK.hydrant]: storySquirter, [PK.trash]: storyBarrel, [PK.bench]: storyBench, [PK.mailbox]: storyPostPot,
-  [PK.news]: storyKiosk, [PK.meter]: storyCandyPost, [PK.shelter]: storyToadstool, [PK.rack]: storyHoops,
-};
-function vicPieces(s: Batch, kerbAcross: number, inward: number, axis: 0 | 1, y0: number, rec: (p: number, across: number, r: number, kind?: number) => void, table = VIC_FURNITURE): Record<number, (p: number) => void> {
+// A themed city's piece of street furniture (ThemeBuild.furniture): drawn at (x, z) on the kerb's
+// face, standing in from it towards (ix, iz), on the pavement at y0.
+export type FurniturePiece = (s: Batch, x: number, z: number, ix: number, iz: number, y0: number) => void;
+// A themed city's pieces for streetFurniture, by kind: each drawn at p along the kerb at kerbAcross,
+// standing in from it towards `inward`, and recorded as the modern piece it replaces is.
+function ownPieces(s: Batch, kerbAcross: number, inward: number, axis: 0 | 1, y0: number, rec: (p: number, across: number, r: number, kind?: number) => void, table: Record<number, FurniturePiece>): Record<number, (p: number) => void> {
   const ac = kerbAcross + inward * 0.7;
   const at = (kind: number, p: number) => { if (axis === 0) table[kind](s, p, kerbAcross, 0, inward, y0); else table[kind](s, kerbAcross, p, inward, 0, y0); };
   return {
@@ -356,7 +343,7 @@ export function elevatedLine(style: CityStyle, cz: number) {
 
 // One block's length of the line's deck, from x0 (block-local x from 0 to BLOCK otherwise): the
 // track's top is at ELEVATED_Y + 0.5. What holds it up is elevatedBent's, placed by the street
-// beneath (city.ts buildStreet) or out of town (elevated.ts).
+// beneath (citystreets.ts buildStreet) or out of town (elevated.ts).
 export const EL_DECK = 0x5a5e62, EL_STEEL = 0x4a5450, EL_RAIL = 0x8a8f94;
 // The deck from x0 to x1 along the street's frame (a block, on the grid).
 export function buildElevated(s: Batch, x0 = 0, x1 = x0 + BLOCK) {
@@ -454,7 +441,8 @@ export function flagpole(s: Batch, x: number, z: number, h: number, colors: numb
 }
 
 // ---- the town square (Main Street) ------------------------------------------------------------------
-// A courthouse with a clock tower on a lawn, a bandstand, flags and benches.
+// A courthouse with a clock tower on a lawn, a bandstand, flags and benches (its trees: city.ts
+// DRAW.townSquare).
 export function buildTownSquare(g: Batch, s: Batch, B: Rect, rnd: Rand) {
   g.span(B.x0, 0, B.z0, B.x1, LOT_TOP, B.z1, CS.grass);
   const cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2;
@@ -486,7 +474,6 @@ export function buildTownSquare(g: Batch, s: Batch, B: Rect, rnd: Rand) {
   for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; s.cyl(bx + Math.cos(a) * 2.6, CURB_H + 1.9, bz + Math.sin(a) * 2.6, 0.08, 2.6, 0xffffff, 5); }
   s.cone(bx, CURB_H + 4.0, bz, 3.4, 1.8, 0xc0392b, 8);
   for (const k of [-3, 0, 3]) flagpole(s, cx + k, r.z1 + 5, 7, k === 0 ? [0xb22234, 0xffffff, 0xb22234, 0xffffff] : [0x1f4f9f, 0xf2c200], 0);
-  for (const [dx, dz] of [[-1, 1], [1, 1], [1, -1]]) cityTree(s, cx + dx * 16, CURB_H, cz + dz * 14, range(rnd, 6, 8), range(rnd, 1.8, 2.4), pick(rnd, CS.trees.greens), rnd);
 }
 
 // A water tower with the town's name, in a back garden or yard (Main Street).

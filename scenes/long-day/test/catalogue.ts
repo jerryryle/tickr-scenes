@@ -1,7 +1,7 @@
 // Test: every catalogue city (src/world.ts) loads from its file and is fit for normal play
 // (tools/cityfiles.ts cityProblems), its file reads back as written (the loader drops nothing, its
 // contents included), its id is its style and name, and every style has its five cities (WANT gives the exceptions).
-import { CityPlan, fileOf } from "../src/city.ts";
+import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { CityFile } from "../src/cityfile.ts";
 import { STYLES } from "../src/styles.ts";
 import type { StyleId } from "../src/styles.ts";
