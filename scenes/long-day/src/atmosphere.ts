@@ -433,7 +433,7 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
     backdrop.mat.color.lerp(this.tmp2.setRGB(1, 1, 1), w);
   }
 
-  // Storybrook's sky and weather (`on`: the pop-up town has reached the truck; main.ts popupWeight):
+  // Storybrook's sky and weather (`on`: the pop-up town has reached the truck; city-popup/popup-theme.ts):
   // its own paper sun, moon and stars are up (city-popup/popup-street.ts KgSky), so this sky's are
   // hidden; after dark the sky goes to dark blue paper, a little lighter at the horizon; rain falls
   // as fat drops of blue paper and snow as balls of cotton wool. Called after update and paper.

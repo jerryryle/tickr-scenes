@@ -12,7 +12,7 @@
 //
 // The town's own card material (popup-cards.ts ppCardMaterial) always has the finish. The truck's,
 // the traffic's, the people's and the crew's materials, which every town shares, have it by PCF.on,
-// which main.ts sets to how far the pop-up town has reached the trucks (popupWeight): 0 elsewhere,
+// which popup-theme.ts sets to how far the pop-up town has reached the trucks: 0 elsewhere,
 // where the finish adds nothing.
 import * as THREE from "three@0.187.0";
 

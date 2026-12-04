@@ -14,6 +14,9 @@ import { STYLE_SKETCH } from "./city-sketch/sketch-style.ts";
 import { STYLE_POPUP } from "./city-popup/popup-style.ts";
 
 export type StyleId = "coastal" | "metro" | "desert" | "brick" | "mainstreet" | "port" | "storybook" | "victorian" | "sketch" | "popup";
+// The styles that remake everything near them, the trucks too, and reach out along the roads to them
+// (theme.ts).
+export type ThemeId = "storybook" | "victorian" | "sketch" | "popup";
 export type TreeKind = "broad" | "palm" | "conifer" | "tuft" | "pancake" | "droop" | "spiral";
 type BackdropKind = "bridge" | "skyline" | "mesas" | "stacks" | "farmhills" | "evergreens" | "storyhills" | "spires" | "sketch" | "tunnel";
 

@@ -204,11 +204,11 @@ export class Crew {
     this.gagPoint = null;
     d.root.visible = true;
     // In carter's dress in the Victorian city, and on the road while more than half of it has crept
-    // in (CountryRoad.periodAt), as the trucks turn toons by storyAt (main.ts setToon); in
+    // in (CountryRoad.themeAt), as the trucks turn cartoons by the storybook's reach (theme.ts); in
     // storybook dress, walking its springy walk, in the storybook city and likewise on its road.
     const road0 = st.mode === "country" ? j.country : null;
-    const story = road0 ? road0.storyAt(j.countryS) > 0.5 : !!j.plan.style.storybook;
-    d.period = this.helper.period = road0 ? road0.periodAt(j.countryS) > 0.5 : !!j.plan.style.victorian;
+    const story = road0 ? road0.themeAt("storybook", j.countryS) > 0.5 : !!j.plan.style.storybook;
+    d.period = this.helper.period = road0 ? road0.themeAt("victorian", j.countryS) > 0.5 : !!j.plan.style.victorian;
     d.story = this.helper.story = CREW_GAIT.story = story && !d.period;
     // (In the sketch city, drawn for line: character.ts SK_DRIVER, SK_MATE.)
     d.sketch = this.helper.sketch = !road0 && !!j.plan.style.sketch;

@@ -20,9 +20,9 @@ import type { ChunkBuild } from "./chunks.ts";
 import { OCCLUSION } from "./occlusion.ts";
 import { applyCutaway, applyDriverSpot, NO_CUT_BOXES, updateCutaway, updateDriverSpot } from "./cutaway.ts";
 import { Engine } from "./engine.ts";
-import { applySketchTone, SK, sketchDrawing, skFadeInkMaterial, skFillMaterial, skGroundMaterial, skInkMaterial, skLandInkMaterial, skSkyFadeInkMaterial, skSkyInkMaterial, SK_PAPER } from "./sketch.ts";
+import { applySketchTone, skFillMaterial, skGroundMaterial, SK_PAPER } from "./sketch.ts";
 import { applyLampGlow, applyLampLight, Atmosphere, HEAD_LIGHTS, HEAD_Y, INTERIOR_LIGHT, updateHeadDirs, updateLampLights } from "./atmosphere.ts";
-import { LAMPS_ON, NIGHT_GLOW } from "./nightlight.ts";
+import { LAMPS_ON } from "./nightlight.ts";
 import { applyPaintTint } from "./cars.ts";
 import { Hud } from "./hud.ts";
 import { PuffSystem } from "./puffs.ts";
@@ -33,12 +33,10 @@ import { paintFacadeAtlas } from "./facadeart.ts";
 import { makeLampMaterial, setSignalPreempt, setSignalTime } from "./signals.ts";
 import { interchangeTrack } from "./interchange.ts";
 import { realSeason, startClock, weatherMix } from "./climate.ts";
-import { kerbDoors, makeCityChunkBuilder, parkedObstacles, pavementObstacles, popupBlocks, SEA_COLOR, SEA_Y, shoreMoorings } from "./city.ts";
+import { kerbDoors, makeCityChunkBuilder, parkedObstacles, pavementObstacles, SEA_COLOR, SEA_Y, shoreMoorings } from "./city.ts";
 import { CITY_HI, CITY_LO, cityDistance, gateEnd, insideCity } from "./citylimits.ts";
-import { PP } from "./city-popup/popup-cards.ts";
-import { applyCraftPaper, PCF } from "./city-popup/popup-craft.ts";
-import { KgSky, KG_GROUND } from "./city-popup/popup-street.ts";
-import { ppAtlasTexture } from "./city-popup/popup-print.ts";
+import { applyCraftPaper } from "./city-popup/popup-craft.ts";
+import { KG_GROUND } from "./city-popup/popup-street.ts";
 import { elevatedLine } from "./decor.ts";
 import { BLOCK, RING, STREET } from "./grid.ts";
 import type { CityMaterials, CityPlan } from "./city.ts";
@@ -47,7 +45,7 @@ import { ATLAS_UPLOAD, marquee, plateAtlas, signAtlas } from "./signs.ts";
 import { CARGO_BY_ID, TRUCK_SLOTS } from "./cargo.ts";
 import { smooth } from "./route.ts";
 import type { Pose } from "./route.ts";
-import { ARRIVE_LEN, BORE_H, BORE_HALF, citySeedOf, CountryRoad, SKETCH_FROM, SKETCH_TO } from "./country.ts";
+import { ARRIVE_LEN, BORE_H, BORE_HALF, citySeedOf, CountryRoad } from "./country.ts";
 import { BIOME_OF } from "./biomes.ts";
 import { Journey, JOURNEY_LOG, setDoorProbe, setParkedProbe, setPavementProbe } from "./journey.ts";
 import type { Mode } from "./journey.ts";
@@ -65,17 +63,12 @@ import { CLOCK, VIG_LOG } from "./vignettes.ts";
 import { SNAP_SKIPPED } from "./snap.ts";
 import { Ambient } from "./ambient.ts";
 import { SEA_ALONG, SeaLife } from "./sealife.ts";
-import { KnittingWorksFx } from "./city-storybook/storybook-landmark-knitting-works.ts";
-import { TradeSpinners } from "./city-storybook/storybook-trades.ts";
-import { SteamBreweryFx } from "./city-victorian/victorian-landmark-steam-brewery.ts";
-import { PrintingWorksFx } from "./city-sketch/sketch-landmark-printing-works.ts";
-import { BoxWorksFx } from "./city-popup/popup-landmark-box-works.ts";
-import { SketchSky } from "./city-sketch/sketch-sky.ts";
-import { carriageAt } from "./carriage.ts";
 import { applySetts, SETT_WET } from "./city-victorian/victorian-street.ts";
-import { applyCandyPaving, SB_PAVE_TIME } from "./city-storybook/storybook-street.ts";
+import { applyCandyPaving } from "./city-storybook/storybook-street.ts";
 import { applyModernPaving } from "./paving.ts";
 import { FIG_STYLE } from "./figure.ts";
+import { THEMES } from "./theme.ts";
+import type { ThemeStage } from "./theme.ts";
 import { StreetLife } from "./life.ts";
 
 const STREAM_RADIUS = 3;
@@ -100,12 +93,13 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
   let other: Truck | null = null;
   const backdrop = new Backdrop();
   let seekMs = 0;   // the last seek's cost (debug HUD)
-  let ppStepped: CityPlan | null = null, ppPainted = false;   // (the pop-up city whose panels are being stepped, and whether its print is painted: step)
   let worldOff: [number, number] | null = null;   // (worldOffset's, taken afresh after each move of the world and each city built)
-  let traffic: Traffic, crowd: Crowd, ambient: Ambient, seaLife: SeaLife, worksFx: KnittingWorksFx, tradeSpinners: TradeSpinners, breweryFx: SteamBreweryFx, pressFx: PrintingWorksFx, boxFx: BoxWorksFx, countryWorld: CountryWorld, elevatedReach: ElevatedReach;
+  let traffic: Traffic, crowd: Crowd, ambient: Ambient, seaLife: SeaLife, countryWorld: CountryWorld, elevatedReach: ElevatedReach;
   let freewayReach: FreewayReach, cityCars: FreewayTraffic, roadCars: FreewayTraffic;
   let roadFrame: { road: CountryRoad; F: Frame } | null = null;
-  let atmosphere: Atmosphere, sketchSky: SketchSky, kgSky: KgSky;
+  let atmosphere: Atmosphere;
+  // (What the themes draw on: theme.ts. Read as each hook runs, since the trucks change at a Ryder lot.)
+  const stage: ThemeStage = { get engine() { return engine; }, get backdrop() { return backdrop; }, get atmosphere() { return atmosphere; }, get journey() { return journey; }, get truck() { return truck; }, get other() { return other; } };
   let roadShown: CountryRoad | null = null;
   const skyTmp = new THREE.Color(), skyTmp2 = new THREE.Color();
   const headSpots = new HeadSpots();   // (the headlight slots' candidates, reused every frame)
@@ -193,14 +187,10 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     streamer?.clear();
     buildSea();
     seaLife.build(journey.plan);
-    FIG_STYLE.storybook = !!journey.plan.style.storybook; FIG_STYLE.victorian = !!journey.plan.style.victorian; FIG_STYLE.sketch = !!journey.plan.style.sketch;
-    FIG_STYLE.popup = !!journey.plan.style.popup;
+    for (const th of THEMES) FIG_STYLE[th.id] = !!journey.plan.style[th.id];
     if (traffic) { traffic.ryderToon = journey.plan.style.storybook ? 1 : 0; traffic.ryderCarriage = journey.plan.style.victorian ? 1 : 0; }
     const dockOf = (bx: number, bz: number) => { const L = siteLayout(journey.plan, bx, bz); return L.kind === "dock" ? L : null; };
-    if (journey.plan.style.storybook) worksFx.build(journey.plan, dockOf); else worksFx.clear();
-    breweryFx.build(journey.plan, dockOf);
-    pressFx.build(journey.plan, dockOf);   // (the sketch city's printing works: sketch-landmark-printing-works.ts)
-    boxFx.build(journey.plan, dockOf);   // (the pop-up city's box works: city-popup/popup-landmark-box-works.ts)
+    for (const th of THEMES) th.city?.(journey.plan, dockOf);   // (each theme's landmark: theme.ts)
     engine.seaFar = journey.plan.outline.sea === null ? 0 : SEA_FAR;
     engine.setSky(journey.plan.style.sky);
     // (Already up on the road in, as the town's skyline rose: backdropState.)
@@ -313,32 +303,6 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     }
   }
 
-  // The trucks turn cartoonish (truck.ts toonWarp) wholly in the storybook city, and on the
-  // drive to or from it as the land does (CountryRoad.storyAt); and into carriages (truck.ts
-  // makeCarriage) in the Victorian city and on the road as it creeps in (CountryRoad.periodAt).
-  // The carriage comes in over the short stretch carriage.ts carriageAt gives.
-  function setToon() {
-    const road = journey.st.mode === "country" ? journey.country : null;
-    const k = road ? road.storyAt(journey.countryS) : journey.plan.style.storybook ? 1 : 0;
-    const c = road ? carriageAt(road.periodAt(journey.countryS)) : journey.plan.style.victorian ? 1 : 0;
-    truck.toon = k; truck.carriage = c; if (other) { other.toon = k; other.carriage = c; }
-  }
-  // How much of the frame is drawn as a pencil sketch (sketch.ts): wholly in the sketch city, and on
-  // the road as the land nears it (CountryRoad.sketchAt).
-  function sketchWeight() {
-    if (journey.st.mode === "country") return journey.country ? journey.country.sketchAt(journey.countryS) : 0;
-    return journey.plan.style.sketch ? 1 : 0;
-  }
-  // How far the pop-up town has reached the trucks (Truck.popupCard): wholly in the town, and on the
-  // road over the stretch where the sketch city reaches the land (CountryRoad.sketchAt), at either
-  // end that is the town's.
-  function popupWeight() {
-    if (journey.st.mode !== "country") return journey.plan.style.popup ? 1 : 0;
-    const road = journey.country, s = journey.countryS;
-    if (!road) return 0;
-    const k = (d: number) => THREE.MathUtils.clamp((SKETCH_FROM - d) / (SKETCH_FROM - SKETCH_TO), 0, 1);
-    return Math.max(road.inp.fromStyle.popup ? k(s - ARRIVE_LEN) : 0, road.inp.toStyle.popup ? k(road.geo.length - ARRIVE_LEN - s) : 0);
-  }
   function newTruck(model: TruckModel) {
     const t = new Truck(kit, model, puffs);
     engine.scene.add(t.root);
@@ -952,19 +916,11 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     setSignalTime(journey.clockTime + journey.frac);
     setSignalPreempt(inCountry ? [] : journey.st.preempt ?? [], journey.clockTime + journey.frac);
     placeTruck(dt, fresh);
-    // The pop-up city's panels (city-popup/popup-blocks.ts): stepped on whole ticks with the truck's
-    // pose in the city's coordinates, set as they stand near it after a jump, and written at the
-    // moment drawn.
-    if (journey.plan.style.popup) {
-      const B = popupBlocks(journey.plan), P = journey.pose, h: [number, number] = [Math.cos(P.h), -Math.sin(P.h)];
-      if (fresh || ppStepped !== journey.plan) { B.reset(P.x, P.z, h); ppStepped = journey.plan; ppPainted ||= (PP.atlas.value = ppAtlasTexture(), true); }
-      else if (!part && dt > 0) B.step(time, dt, P.x, P.z, h);
-      B.write(time); PP.state.value = B.texture.value; PP.time.value = time;
-    }
+    for (const th of THEMES) th.tick?.(stage, time, dt, fresh, part);   // (the pop-up town's panels: theme.ts)
     stopAnimation();
     updateTablet();
     crew.update(dt, journey, truck, other, engine.camera); dockFx.update(journey); frontDoor.update(journey, crew.workerRoot, crew.forkDoor);
-    setToon();
+    for (const th of THEMES) th.looks?.(stage);   // (the trucks' looks: theme.ts)
     truck.update(dt, time);
     truck.honk(journey.honking);   // (out of a gridlock: journey.ts JAM_HONK)
     other?.update(dt, time);
@@ -1115,16 +1071,10 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       cityCars = new FreewayTraffic(engine.scene, movers); roadCars = new FreewayTraffic(engine.scene, movers);
       ambient = new Ambient(engine.scene, engine.mats.ground);
       seaLife = new SeaLife(engine.world, engine.mats.ground);
-      worksFx = new KnittingWorksFx(engine.world, engine.mats.solid);
-      tradeSpinners = new TradeSpinners(engine.scene, engine.mats.solid);
-      breweryFx = new SteamBreweryFx(engine.world, engine.mats.solid);
-      pressFx = new PrintingWorksFx(engine.world);
-      boxFx = new BoxWorksFx(engine.world);
       // The clock first: attaching street life replays the city so far, and its vignettes and
       // pedestrians keep the hours.
       atmosphere = new Atmosphere(cfg, engine.scene, backdrop.scene);
-      sketchSky = new SketchSky(backdrop.scene);   // (the sketch city's sun, moon and clouds: city-sketch/sketch-sky.ts)
-      kgSky = new KgSky(backdrop.scene);   // (the pop-up town's paper sun and clouds: city-popup/popup-street.ts)
+      for (const th of THEMES) th.setup?.(stage);   // (their landmarks' machinery and skies: theme.ts)
       // (The vignettes keep the hours: they pass the city's clock, the sky runs on scene time. A
       // visit's spec may pin the hour it arrives at, the clock running on from there.)
       CLOCK.hourAt = (t) => atmosphere.hourAt(t - journey.st.clockBase + journey.cityStart(journey.st.city) - base);
@@ -1167,14 +1117,14 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       streamer.fill(truck.root.position);
       if (TOUR_VIEW) { tourCamera(0); streamer.fill(focus); }
       crew.update(0, journey, truck, other, engine.camera); dockFx.update(journey); frontDoor.update(journey, crew.workerRoot, crew.forkDoor);
-      setToon();
+      for (const th of THEMES) th.looks?.(stage);
       truck.update(0);
       placeCamera(0);
       // Compile what only appears later too (rain, snow, stars, the country road and its cars, the
       // horn: truck.ts honk), so its first appearance doesn't stall a frame.
-      countryWorld.group.visible = true; atmosphere.prepare(true); sketchSky.group.visible = true; truck.honk(0);
+      countryWorld.group.visible = true; atmosphere.prepare(true); for (const th of THEMES) th.compile?.(true); truck.honk(0);
       engine.precompile(); engine.renderer.compile(backdrop.scene, backdrop.camera);
-      countryWorld.group.visible = false; atmosphere.prepare(false); sketchSky.group.visible = false; truck.honk(-1);
+      countryWorld.group.visible = false; atmosphere.prepare(false); for (const th of THEMES) th.compile?.(false); truck.honk(-1);
     },
     render(ctx, frame) {
       let { t, dt } = frame;
@@ -1191,10 +1141,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
         signAtlas.warm(engine.renderer, engine.scene); plateAtlas.warm(engine.renderer, engine.scene); marquee.warm(engine.renderer, engine.scene);
         keepMaterialWarm(engine.scene, mats.lamp);
         for (const m of Object.values(cityGround)) keepMaterialWarm(engine.scene, m);
-        keepMaterialWarm(engine.scene, engine.mats.solid, "plain");   // (instanced: the storybook trades' spinners)
-        // (The sketch's fills and inks, which first show on the road in, and its pass and buffer: sketch.ts.)
-        for (const m of [skFillMaterial(), skGroundMaterial(), skInkMaterial(), skLandInkMaterial(), skFadeInkMaterial(), skSkyInkMaterial(), skSkyFadeInkMaterial()]) keepMaterialWarm(engine.scene, m);
-        engine.sketch.warm(engine.renderer);
+        for (const th of THEMES) th.warm?.(stage);
         baked = true;
       }
       const target = Math.max(0, base + t);
@@ -1226,7 +1173,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       crowd.draw(alpha, shown);
       ambient.update(shown, alpha, journey.plan, TOUR_VIEW ? focus : truck.root.position, inCity);
       seaLife.update(shown);
-      worksFx.update(shown); breweryFx.update(shown); pressFx.update(shown); boxFx.update(shown); tradeSpinners.update(shown);
+      for (const th of THEMES) th.life?.(shown);   // (the landmarks' machinery: theme.ts)
       if (!TOUR_VIEW) streamRound(true);
       prepareNextCity();
       fleet.work(FLEET_MS);
@@ -1243,21 +1190,8 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       const weather = road ? road.weatherAt(journey.countryU) : weatherMix(journey.climate.weather);
       const sky = road ? skyTmp.setHex(journey.plan.style.sky).lerp(skyTmp2.setHex(road.inp.toStyle.sky), road.blendAt(journey.countryS)).getHex() : journey.plan.style.sky;
       atmosphere.update(t, engine, backdrop, sky, weather, truck.toon);
-      // (The sketch city is drawn on paper whatever the hour, its sky and haze the paper's; the
-      // pass draws its night: sketch.ts.)
-      // (On the road in, everything comes in together and gradually as the town reaches the land
-      // (reach): the land's colours go to paper and its ink comes in where it lies (countryworld.ts);
-      // the pass, the paper sky and the movers' tones come in over the whole reach; the ink on the
-      // trucks and the sky's sun and clouds fade in over its first half (SK.fade), and the trucks
-      // morph (Truck.sketchLines).)
-      const sk = engine.sketch, reach = sketchWeight(); sk.weight = THREE.MathUtils.smoothstep(reach, 0.1, 1); sk.night = atmosphere.night; sketchDrawing(shown);
-      SK.tone.value = sk.weight; SK.fade.value = THREE.MathUtils.smoothstep(reach, 0.05, 0.6); truck.sketchLines(reach); other?.sketchLines(reach);
-      const pop = popupWeight(); truck.popupCard(pop); other?.popupCard(pop); PCF.on.value = pop;   // (the card truck: Truck.popupCard; the movers' paper: city-popup/popup-craft.ts)
-      atmosphere.paper(sk.weight, engine, backdrop, reach > 0); SK.glow.value = NIGHT_GLOW.value; PP.glow.value = NIGHT_GLOW.value;   // (PP.glow: Storybrook's lit windows, city-popup/popup-cards.ts)
-      sketchSky.update(shown, reach, engine.sunDir, atmosphere.elevation, atmosphere.night, weather.cloud, weather.fog);
-      kgSky.update(pop >= 0.5, engine.camera, shown, atmosphere.night, weather); atmosphere.collage(pop >= 0.5, engine);   // (Storybrook's paper sky, night and weather)
+      for (const th of THEMES) th.frame?.(stage, shown, weather);   // (the trucks' looks, the themes' skies: theme.ts)
       SETT_WET.value = weather.rain;   // (the Victorian city's wet stone: victorian-street.ts; the storybook's and the modern cities' too)
-      SB_PAVE_TIME.value = shown % 600;   // (the storybook's puddles' raindrops: storybook-street.ts)
       truck.headlights = atmosphere.night > 0.3 || weather.fog > 0.5 || weather.rain > 0.5 || !!journey.country?.tunnelAt(journey.countryS, 40);
       LAMPS_ON.value = Math.max(THREE.MathUtils.clamp((atmosphere.night - 0.15) * 1.6, 0, 1), weather.fog > 0.5 || weather.rain > 0.5 ? 0.7 : 0);
       updateLampLights(truck.root.position);

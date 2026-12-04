@@ -38,6 +38,7 @@ import { hash2, hash3 } from "./rng.ts";
 import { setVisitSpecs, visitOf, cityName, journeyStyle } from "./visits.ts";
 import type { RoadWay, StopBatch, StopSpec, VisitSpec } from "./visits.ts";
 import type { Config } from "./env.ts";
+import type { ThemeId } from "./styles.ts";
 import { DEBUG_CARGO } from "./debug.ts";
 import { SPECS, truckExtents, truckLayout } from "./truck.ts";
 import { FIFTH_WHEEL, KINGPIN_TO_AXLES } from "./hitch.ts";
@@ -1964,6 +1965,12 @@ export class Journey {
   get country(): CountryRoad | null {
     const m = this.st.mode;
     return m === "country" ? this.exitRoad : m === "inbound" ? this.arrivalRoad : null;
+  }
+  // How far a theme has reached the truck (theme.ts): wholly in the theme's city, and out on the
+  // road to or from it as the land nears it (CountryRoad.themeAt).
+  themeReach(id: ThemeId) {
+    if (this.st.mode === "country") return this.country ? this.country.themeAt(id, this.countryS) : 0;
+    return this.plan.style[id] ? 1 : 0;
   }
   // Drive time along it.
   get countryU() { const st = this.st; return st.mode === "country" ? st.cityTime - st.departAt : st.mode === "inbound" ? st.cityTime : -1; }

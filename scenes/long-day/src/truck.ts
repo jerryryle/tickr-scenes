@@ -324,7 +324,7 @@ function strapMaterial() { const m = new THREE.MeshLambertMaterial({ color: STRA
 export function keepStrapsWarm(scene: THREE.Object3D) { const b = new Batch(), m = strapMaterial(); b.box(0, 0, 0, 1, 1, 1, 0xffffff); keepWarm(scene, b.build(m)!.geometry, m); }
 
 // ---- The storybook's cartoon look ------------------------------------------------------------
-// In and near the storybook city (CountryRoad.storyAt) every truck goes cartoonish, by `toon`
+// In and near the storybook city (CountryRoad.themeAt) every truck goes cartoonish, by `toon`
 // (0..1): soft and chunky, its cab, hood, box or trailer rounded off at their edges and puffed
 // out (toontruck.ts), its hood shorter, big round headlamps on its nose, its tyres fat on pink
 // rims, its trim in the storybook's colours (frame and grille plum, chrome gold, tank mint), its
@@ -353,7 +353,7 @@ function toonRegions(s: TruckSpec): ToonRegion[] {
   return R;
 }
 // ---- The Victorian city's carriages ---------------------------------------------------------------
-// In and near the Victorian city (CountryRoad.periodAt) every truck becomes a horse-drawn carriage,
+// In and near the Victorian city (CountryRoad.themeAt) every truck becomes a horse-drawn carriage,
 // by `carriage` (0..1), built as morph targets the first time it is wanted (makeCarriage). Its cab is
 // cut down to an open seat: the roof, glass, hood and modern trim shrink away, and what stays (the
 // cab's sides to its belt line, the floor to the dashboard, the steps and grab handles the crew climb

@@ -65,9 +65,10 @@ import { PP_PAGE } from "./city-popup/popup-buildings-town.ts";
 import { PrdCards, prdBoard, prdDash, prdField, PRD_AT, PRD_FIELDS, PRD_SIGN, prdMaterial, prdPole, prdTree } from "./city-popup/popup-road.ts";
 import { BIOMES, CW, landTree } from "./biomes.ts";
 import type { BiomeLook } from "./biomes.ts";
+import type { ThemeId } from "./styles.ts";
 
 const ONCOMING_PAINTS = [0xc0392b, 0x2e6fb2, 0xe8e8e0, 0x2a2b2e, 0x8a9aa6, 0x2e8b57, 0xe0a020];
-// Near a Victorian city (anywhere it has crept in, periodAt, where the truck meets it) what comes
+// Near a Victorian city (anywhere it has crept in, CountryRoad.themeAt, where the truck meets it) what comes
 // the other way is horse-drawn, one of these rigs (city-victorian/victorian-vehicles.ts) at its own
 // pace, a repeat in the list making it likelier. A car met short of its reach runs no more than
 // 200 m into it while in sight, where the road still has its markings (PERIOD_MODERN). Out of town
@@ -76,7 +77,7 @@ const ONCOMING_PAINTS = [0xc0392b, 0x2e6fb2, 0xe8e8e0, 0x2a2b2e, 0x8a9aa6, 0x2e8
 // on the country roads.
 const ONCOMING_RIGS = ["growler", "dray", "coalcart", "horseback", "coster", "growler", "coalcart", "dray", "horseback", "hansom", "pennyfarthing", "traction"];
 
-// Near a storybook city (where its reach, CountryRoad.storyAt, passes STORY_MODERN) what comes the other
+// Near a storybook city (where its reach, CountryRoad.themeAt, passes STORY_MODERN) what comes the other
 // way is one of its contraptions (storyvehicles.ts), painted from STORY_PAINTS.
 const STORY_PAINTS = [SB.red, SB.teal, SB.violet, SB.mustard, SB.pink, SB.lime];
 
@@ -129,26 +130,26 @@ export const TRUCK_STOP_MODELS: TruckModel[] = ["box26", "box16", "tractor"];
 export function truckStopLooks(road: CountryRoad): [number, number][] {
   const R = road.geo, out: [number, number][] = [];
   for (const p of R.pieces) if (p.kind === "truckstop")
-    for (let a = p.s - 110; a <= p.s + 120; a += 3) for (const s of [a, R.length - a]) out.push([R.storyAt(s), carriageAt(R.periodAt(s))]);
+    for (let a = p.s - 110; a <= p.s + 120; a += 3) for (const s of [a, R.length - a]) out.push([R.themeAt("storybook", s), carriageAt(R.themeAt("victorian", s))]);
   return out;
 }
 // A bridge's river runs this far out either side of the road (m): past the land's last column
 // (LAND_N) and the fog, so that no shot sees where it ends. It is drawn in lengths of RIVER_STEP.
 const RIVER_N = 420, RIVER_STEP = 30;
 
-// Where a Victorian city has crept in further than this (CountryRoad.periodAt), the road keeps
+// Where a Victorian city has crept in further than this (CountryRoad.themeAt), the road keeps
 // nothing modern by it: no painted lines, utility poles, pylons, wind turbines, steel silos or
 // billboards, and its signs are finger posts (vicFingerPost). The truck turns into a carriage at the
 // same point: its cab, back doors and exhaust change at half (truck.ts), as the oncoming traffic does.
 const PERIOD_MODERN = 0.5;
-// Where the storybook city has crept in further than this (CountryRoad.storyAt), the road keeps
+// Where the storybook city has crept in further than this (CountryRoad.themeAt), the road keeps
 // nothing modern by it either: it turns the town's plum with its polka-dot centre line, has no
 // utility poles, pylons, wind turbines, steel silos or billboards, its distance boards are the
 // town's magenta, and the traffic met on it is the town's contraptions.
 const STORY_MODERN = 0.5;
 // Whether the road at s is past either city's point of no modern dress.
 const PYLON_GAP = 180;   // the power line's towers' spacing, along the road
-const unmodern = (R: { periodAt(s: number): number; storyAt(s: number): number }, s: number) => R.periodAt(s) > PERIOD_MODERN || R.storyAt(s) > STORY_MODERN;
+const unmodern = (R: { themeAt(id: ThemeId, s: number): number }, s: number) => R.themeAt("victorian", s) > PERIOD_MODERN || R.themeAt("storybook", s) > STORY_MODERN;
 // This mixes colour a k of the way (0..1) to colour b, channel by channel.
 function lerpColor(a: number, b: number, k: number) {
   const ch = (sh: number) => Math.round(((a >> sh) & 255) * (1 - k) + ((b >> sh) & 255) * k) << sh;
@@ -398,7 +399,7 @@ export class CountryWorld {
   private look(road: RoadView, sa: number, n = 0) {
     const id = road.biomeAt(sa, n), c = road.climateAt(sa, n);
     if (id === "storybook") return this.lookOf(id, c);
-    const w = road.storyAt(sa);
+    const w = road.themeAt("storybook", sa);
     return w > 0.04 ? this.storyLook(id, c, Math.min(STORY_STEPS, Math.round(w * STORY_STEPS))) : this.lookOf(id, c);
   }
   // This gives a real biome's look with some of the storybook's in it (q of STORY_STEPS). Its ground and
@@ -545,7 +546,7 @@ export class CountryWorld {
     if (baseToo) {
       road.center(THREE.MathUtils.clamp(sTruck, 0, road.length), this.p);
       const fromG = this.lookOf(road.fromBiome, road.inp.fromClimate).ground, toG = this.lookOf(road.toBiome, road.inp.toClimate).ground;
-      this.tmpC.setHex(fromG).lerp(this.tmpC2.setHex(toG), road.blendAt(sTruck)).lerp(this.tmpC2.setHex(SK_PAPER), road.sketchAt(sTruck)).lerp(this.tmpC2.setHex(PP_PAGE.table), road.popupAt(sTruck));
+      this.tmpC.setHex(fromG).lerp(this.tmpC2.setHex(toG), road.blendAt(sTruck)).lerp(this.tmpC2.setHex(SK_PAPER), road.themeAt("sketch", sTruck)).lerp(this.tmpC2.setHex(PP_PAGE.table), road.themeAt("popup", sTruck));
       this.setBase(this.p.x + this.group.position.x, this.p.z + this.group.position.z, this.tmpC.getHex(), Math.min(-0.3, road.lowBetween(sTruck - 340, sTruck + SEG_AHEAD + 120)));
     }
     this.updateCars(road, u, sTruck);
@@ -599,10 +600,10 @@ export class CountryWorld {
       // (Horse-drawn where the meeting is in the Victorian city's reach, and slow: it still meets
       // the truck at tm.)
       // (And a storybook contraption where the meeting is past STORY_MODERN.)
-      const sm = road.sAt(tm), vic = road.periodAt(sm) > 0 ? vicRigs().find((r) => r.id === ONCOMING_RIGS[Math.floor(hash2(i, 0x0d, 0xa7, 0x52) * ONCOMING_RIGS.length)])! : null;
+      const sm = road.sAt(tm), vic = road.themeAt("victorian", sm) > 0 ? vicRigs().find((r) => r.id === ONCOMING_RIGS[Math.floor(hash2(i, 0x0d, 0xa7, 0x52) * ONCOMING_RIGS.length)])! : null;
       // (And one of the sketch city's own, drawn for line, where its reach has most of the land: sketch-vehicles.ts.)
-      const sk = road.sketchAt(sm) > 0.5 ? skRigs().filter((r) => r.vmax > 6)[Math.floor(hash2(i, 0x0d, 0xa7, 0x54) * skRigs().filter((r) => r.vmax > 6).length)] : null;
-      const rig: StoryRig | null = vic ?? sk ?? (road.storyAt(sm) > STORY_MODERN ? storyRigs()[Math.floor(hash2(i, 0x0d, 0xa7, 0x53) * storyRigs().length)] : null);
+      const sk = road.themeAt("sketch", sm) > 0.5 ? skRigs().filter((r) => r.vmax > 6)[Math.floor(hash2(i, 0x0d, 0xa7, 0x54) * skRigs().filter((r) => r.vmax > 6).length)] : null;
+      const rig: StoryRig | null = vic ?? sk ?? (road.themeAt("storybook", sm) > STORY_MODERN ? storyRigs()[Math.floor(hash2(i, 0x0d, 0xa7, 0x53) * storyRigs().length)] : null);
       const sp = rig ? rig.vmax * 0.9 : ONCOMING_SPEED;
       const s = road.sAt(tm) - sp * (u - tm);
       if (Math.abs(s - sTruck) > 330 || s < road.landFrom || s > road.landTo) continue;
@@ -903,10 +904,10 @@ export class CountryWorld {
             const ys = [prev[A + 1], prev[B + 1], row[A + 1], row[B + 1]], rise = Math.max(...ys) - Math.min(...ys);
             if (rise > 0.75 * Math.min(cols[c + 1] - cols[c], a - pa) && rise > 1.5) color = shade(CW.rock, 0.92 + 0.16 * hash2(Math.floor(pa), c, key, 0x70c));
             // (Near the sketch city, paper as far as the drawing has reached, its field drawn on as faintly.)
-            const rw = R.sketchAt(sm);
+            const rw = R.themeAt("sketch", sm);
             if (rw > 0) { color = lerpColor(color, SK_PAPER, rw); this.skInk.w = rw; this.skCell(pa, a, cols[c], cols[c + 1], prev.slice(A, A + 3), prev.slice(B, B + 3), row.slice(A, A + 3), row.slice(B, B + 3)); }
             // (Near the pop-up town, its green paper as far as the collage has reached.)
-            const pw = R.popupAt(sm);
+            const pw = R.themeAt("popup", sm);
             if (pw > 0) color = lerpColor(color, PP_PAGE.table, pw);
             const pd = pondsHere.filter((P) => P.ps + P.reach > pa && P.ps - P.reach < a && P.pn + P.reach > cols[c] && P.pn - P.reach < cols[c + 1]);
             if (pd.length) { this.pondCell(g, pd, pa, a, cols[c], cols[c + 1], color, prev.slice(A, A + 3), prev.slice(B, B + 3), row.slice(A, A + 3), row.slice(B, B + 3)); continue; }
@@ -942,9 +943,9 @@ export class CountryWorld {
         // and its lines are drawn in as faintly: skRoadLines. Past halfway its asphalt is plain.)
         // (Near the pop-up town, the town's black road and green paper verges as far as the collage
         // has reached; once it has this stretch, crooked yellow dashes and no white lines: prdDash.)
-        const pw = R.popupAt(sm), pop = this.popped(a, 0, 0x9d1), card = (c: number) => (pw > 0 ? lerpColor(c, PP_PAGE.table, pw) : c);
-        const rw = R.sketchAt(sm), drawn = rw > 0.5 || pop, paper = (c: number) => (rw > 0 ? lerpColor(c, SK_PAPER, rw) : c);
-        const period = R.periodAt(sm), story = R.storyAt(sm) > STORY_MODERN && period <= 0, modern = !unmodern(R, sm) && rw < 0.98 && !pop;
+        const pw = R.themeAt("popup", sm), pop = this.popped(a, 0, 0x9d1), card = (c: number) => (pw > 0 ? lerpColor(c, PP_PAGE.table, pw) : c);
+        const rw = R.themeAt("sketch", sm), drawn = rw > 0.5 || pop, paper = (c: number) => (rw > 0 ? lerpColor(c, SK_PAPER, rw) : c);
+        const period = R.themeAt("victorian", sm), story = R.themeAt("storybook", sm) > STORY_MODERN && period <= 0, modern = !unmodern(R, sm) && rw < 0.98 && !pop;
         g.dy = R.heightAt(sm);
         const tar = pw > 0 ? lerpColor(CW.asphalt, PP_PAGE.road, pw) : paper(period > 0 ? lerpColor(CW.asphalt, CW.macadam, period) : story ? SB_STREET.asphalt : CW.asphalt);
         // (Its paving, paving.ts applyModernPaving: asphalt, macadam where the period has crept in, the
@@ -1204,7 +1205,7 @@ export class CountryWorld {
     // (None of the modern land's machinery, farms or herds where the sketch city has reached: it
     // draws its own countryside.)
     // (Nor where the pop-up town's collage has.)
-    const real = (a: number) => R.sketchAt(a) < 0.05 && R.popupAt(a) < 0.05;
+    const real = (a: number) => R.themeAt("sketch", a) < 0.05 && R.themeAt("popup", a) < 0.05;
     for (const i of this.itemsIn(I.turbines, 2, s0, s1)) if (real(I.turbines[i] / 10)) this.drawTurbine(R, s, I.turbines[i] / 10, I.turbines[i + 1] / 10, spins, road);
     for (const i of this.itemsIn(I.pylons, 1, s0, s1)) if (real(I.pylons[i] / 10)) this.drawPylon(R, s, I.pylons[i] / 10);
     for (const i of this.itemsIn(I.farms, 2, s0, s1)) if (real(I.farms[i] / 10)) this.drawFarm(R, s, I.farms[i] / 10, I.farms[i + 1] / 10);
@@ -1313,7 +1314,7 @@ export class CountryWorld {
   // on the line, PYLON_GAP either way, and where it has none, off away from the road into the
   // distance. (Both towers of a span draw it, so it is there while either one's segment is.)
   private drawPylon(R: RoadGeo, s: Batch, a: number) {
-    if (unmodern(R, a) || R.popupAt(a) >= 0.05) return;
+    if (unmodern(R, a) || R.themeAt("popup", a) >= 0.05) return;
     const T = this.pylonAt(R, a);
     s.dy = T.y; pylonTower(s, T.x, T.z, T.yaw);
     if (this.record) return;   // (drafting: the towers alone, their neighbours not yet placed)
@@ -1327,7 +1328,7 @@ export class CountryWorld {
     }
   }
   private hasPylon(R: RoadGeo, a: number) {
-    return !unmodern(R, a) && R.popupAt(a) < 0.05 && this.itemSet(R, "pylons", 1, (v) => `${v[0]}`).has(`${Math.round(a * 10)}`);
+    return !unmodern(R, a) && R.themeAt("popup", a) < 0.05 && this.itemSet(R, "pylons", 1, (v) => `${v[0]}`).has(`${Math.round(a * 10)}`);
   }
   // A tower's place: on the lowest ground under it, its line along from its neighbour behind to
   // its neighbour ahead (where it has neither, along the road).
@@ -1401,7 +1402,7 @@ export class CountryWorld {
     const prev = bay(i - 1), here = bay(i), next = here && bay(i + 1);
     if (here && !bays) this.record?.fences.push(i * 60, side);
     if (this.drawn(a, N, 0x5c4)) { this.skFence(a, N, prev || here, here, broken(i)); return; }
-    if (this.V.popupAt(a) >= 0.05) return;   // (none where the pop-up town's collage has reached)
+    if (this.V.themeAt("popup", a) >= 0.05) return;   // (none where the pop-up town's collage has reached)
     // A broken bay at the end of a run loses its free post; a broken bay inside a run hangs from
     // its posts. Which end gives way: the free one, else a coin toss.
     const dropsAt = (j: number, startFree: boolean, endFree: boolean) =>
@@ -1436,19 +1437,19 @@ export class CountryWorld {
     const [, , h] = this.L(a + 3, N), ox = Math.sin(h) * side * 0.35, oz = Math.cos(h) * side * 0.35;
     s.box((x0 + x1) / 2 + ox, 0.04, (z0 + z1) / 2 + oz, len * 0.96, 0.06, 0.08, CW.wood, yaw + (hash3(i, side, city, seed, 0x10e) - 0.5) * 0.2);
   }
-  // ---- near the sketch city (CountryRoad.sketchAt) -----------------------------------------------
+  // ---- near the sketch city (CountryRoad.themeAt) -----------------------------------------------
   // The land the sketch city's reach has turned to a drawing is drawn as its town is (sketch.ts):
   // paper fills, drawn flat (skFill), and ink lines (skInk). Each thing turns on its own once the
   // reach where it stands passes a hash of its own (drawn), so the drawing creeps over the land as
   // the town nears; from SKETCH_TO short of the arrival straight, all of it is drawn.
   private skFill = new Batch(); private skInk = new InkBatch();
-  // ---- near the pop-up town (CountryRoad.popupAt) ------------------------------------------------
+  // ---- near the pop-up town (CountryRoad.themeAt) ------------------------------------------------
   // The land the pop-up town's reach has turned to collage is drawn with its kit (popup-road.ts).
   // Each thing turns on its own once the reach where it stands passes a hash of its own (popped),
   // as the sketch city's drawing does (drawn).
   private prd = new PrdCards();
   private popped(a: number, n: number, salt: number) {
-    const w = this.record ? 0 : this.V.popupAt(a);   // (drafting places today's land: none)
+    const w = this.record ? 0 : this.V.themeAt("popup", a);   // (drafting places today's land: none)
     return w > 0 && w > 0.04 + 0.92 * hash3(Math.floor(a / 6), Math.floor(n), salt, this.geo!.key, 0x9a1);
   }
   // The fields the collage has reached, as paper panels glued on the land: one per field (96 m along
@@ -1494,7 +1495,7 @@ export class CountryWorld {
   }
   // (When it has, its ink comes in as faintly as the drawing has reached there: the ink's weight.)
   private drawn(a: number, n: number, salt: number) {
-    const w = this.V.sketchAt(a), on = w > 0 && w > 0.04 + 0.92 * hash3(Math.floor(a / 6), Math.floor(n), salt, this.geo!.key, 0x5ce);
+    const w = this.V.themeAt("sketch", a), on = w > 0 && w > 0.04 + 0.92 * hash3(Math.floor(a / 6), Math.floor(n), salt, this.geo!.key, 0x5ce);
     if (on) this.skInk.w = w;
     return on;
   }
@@ -1567,7 +1568,7 @@ export class CountryWorld {
   // drawn posts, lettered in ink on paper.
   private skSign(s: Batch, p: RoadPiece, text: string) {
     const g = pieceSigns(p)[0], f = this.skFill, k = this.skInk, y0 = s.dy, top = g.y - g.h / 2 - 0.25;
-    k.w = this.V.sketchAt(p.s);   // (as faintly as the drawing has reached it)
+    k.w = this.V.themeAt("sketch", p.s);   // (as faintly as the drawing has reached it)
     f.dy = y0;
     this.rbox(f, g.s + 0.1, g.n, g.y, 0.1, g.h + 0.5, g.w + 0.6, SK_PAPER);
     for (const u of [-g.w / 2 + 0.7, g.w / 2 - 0.7]) {
@@ -1659,7 +1660,7 @@ export class CountryWorld {
         // (Asphalt, or a gravel pull-in drawn as macadam: paving.ts applyModernPaving. Near the sketch
         // city it goes to paper as far as the drawing has reached, as the road does, plain past halfway;
         // near the pop-up town, to the town's black road.)
-        const am = (st[i] + st[i + 1]) / 2, rw = this.V.sketchAt(am), pw = this.V.popupAt(am);
+        const am = (st[i] + st[i + 1]) / 2, rw = this.V.themeAt("sketch", am), pw = this.V.themeAt("popup", am);
         const c = rw > 0 ? lerpColor(col, SK_PAPER, rw) : pw > 0 ? lerpColor(col, PP_PAGE.road, pw) : col, skc = rw > 0 ? lerpColor(sk, SK_PAPER, rw) : pw > 0 ? lerpColor(sk, PP_PAGE.road, pw) : sk;
         if (rw > 0.5 || pw > 0.5) g.aux.set(0, 0, -1); else this.paveTag(g, am, v.kind === "gravel" ? PAVE_MACADAM : PAVE_ASPHALT);
         if (hi0 - lo0 > 1e-3) g.tri(l0[0], y, l0[1], h0[0], y, h0[1], h1[0], y, h1[1], c, undefined, true);
@@ -1702,9 +1703,9 @@ export class CountryWorld {
       return;
     }
     // (Near the sketch city, its welcome and the boards in its reach are drawn for line: skSign.)
-    if (this.V.sketchAt(p.s) > 0.5) { this.skSign(s, p, text); return; }
+    if (this.V.themeAt("sketch", p.s) > 0.5) { this.skSign(s, p, text); return; }
     // (Near the pop-up town, its welcome and the boards in its reach are a child's: prdBoard.)
-    if (this.V.popupAt(p.s) > 0.5) {
+    if (this.V.themeAt("popup", p.s) > 0.5) {
       const g = pieceSigns(p)[0], [x, z, h] = this.L(g.s, g.n), uv = this.slot(text, PRD_SIGN);
       prdBoard(s, x, z, [-Math.cos(h), Math.sin(h)], g.y, g.w, g.h, this.itemRnd(Math.round(p.s * 10), 0, 0x9d5, this.geo!.key));
       if (uv) this.signAt(g, uv);
@@ -1712,7 +1713,7 @@ export class CountryWorld {
     }
     // (The storybook city's own signs, welcoming and leaving, are magenta, edged in butter, on striped
     // posts, hand-lettered; and so are the distance boards in its reach.)
-    if (((p.kind === "welcome" || p.kind === "leave") && p.variant === 1) || (p.kind === "distance" && this.V.storyAt(p.s) > STORY_MODERN)) {
+    if (((p.kind === "welcome" || p.kind === "leave") && p.variant === 1) || (p.kind === "distance" && this.V.themeAt("storybook", p.s) > STORY_MODERN)) {
       const n = p.n ?? 11, uv = this.slot(text, { bg: "#d83a9a", fg: "#fff3dc", logo: false, story: true });
       for (const k of [-5.4, 5.4]) for (let i = 0; i < 10; i++) this.rbox(s, p.s + 0.27, n + k, 0.64 * (i + 0.5), 0.26 - (i % 2) * 0.02, 0.64, 0.26 - (i % 2) * 0.02, i % 2 ? 0xffffff : 0xe8333a);
       this.rbox(s, p.s + 0.08, n, 5.2, 0.1, 2.6, 13.4, 0xd83a9a);
@@ -1777,12 +1778,12 @@ export class CountryWorld {
         const stalls: StallPose[] = [];
         for (let k = 0; k < 3; k++) {
           const [x, z, h] = this.L(S + 95 + k * 9, 59);
-          stalls.push({ model: TRUCK_STOP_MODELS[k], x, z, h: h + Math.PI / 2, toon: this.V.storyAt(S + 95 + k * 9), carriage: carriageAt(this.V.periodAt(S + 95 + k * 9)) });
+          stalls.push({ model: TRUCK_STOP_MODELS[k], x, z, h: h + Math.PI / 2, toon: this.V.themeAt("storybook", S + 95 + k * 9), carriage: carriageAt(this.V.themeAt("victorian", S + 95 + k * 9)) });
         }
         const T = TS_STALLS, run = (T.z1 - T.z0) * Math.tan(T.slant);
         for (const k of [1, 2, 4, 7, 8, 10]) {
           const a = S + T.x0 + (k + 0.5) * T.step + run / 2, [x, z, h] = this.L(a, FORECOURT + (T.z0 + T.z1) / 2);
-          stalls.push({ model: "tractor", x, z, h: h + Math.PI / 2 + T.slant, toon: this.V.storyAt(a), carriage: carriageAt(this.V.periodAt(a)) });
+          stalls.push({ model: "tractor", x, z, h: h + Math.PI / 2 + T.slant, toon: this.V.themeAt("storybook", a), carriage: carriageAt(this.V.themeAt("victorian", a)) });
         }
         this.fleetJobs.push({ stalls, y: this.pieceY });
         break;

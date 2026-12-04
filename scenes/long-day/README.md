@@ -30,6 +30,13 @@ from the generator's rules (`tools/roadgen.ts`):
 make draftroads   # a map for every road that has none (ARGS="r12" drafts r12 again)
 ```
 
+Four styles remake everything near them, the trucks included: the storybook, the Victorian city,
+the sketch and the pop-up town. Each of these **themes** keeps its per-frame work in one module
+(`src/city-<style>/<style>-theme.ts`), and `src/main.ts` calls all four at fixed moments of the
+tick and the frame through the list in `src/theme.ts`. A theme reads how far it has reached the
+truck (`Journey.themeReach`) and sets its looks from that, so a theme that is not near sets them
+back to plain.
+
 Every road has a roadside attraction of its own (`src/attractions.ts`) with a painted sign for it
 (`src/attsigns.ts`), as docs/long-day-cities.md, "Road maps", describes. The viewer (below) shows
 each road's attraction from its car park, as a driver comes up to it, its sign as a driver reads it,
@@ -372,7 +379,7 @@ written into the city file by `tools/vicjunctions.ts` (`make vicjunctions`), whi
 keeps a junction's poles only where it keeps its semaphores.
 
 The trucks become horse-drawn carriages there, and on the drive to or from it over the 40 m or so
-where the road's `period` passes a half (`CountryRoad.periodAt`, `CARRIAGE_BAND` in `src/carriage.ts`).
+where the road's `period` passes a half (`CountryRoad.themeAt`, `CARRIAGE_BAND` in `src/carriage.ts`).
 Near Ravensgate the country road loses its markings, poles, pylons, turbines and billboards, its
 signs are finger posts, and the oncoming traffic is horse-drawn. Its people dress for the period
 (`FIG_STYLE.victorian` in `src/figure.ts`), the crew as carters (`src/character.ts`), and it has
@@ -519,7 +526,7 @@ and the child's capitals that letter the livery and the road's signs. Parked fle
 same way (`src/fleet.ts`).
 
 The drive to or from it turns the land to collage over the same stretch as the sketch city's, from
-`SKETCH_FROM` to `SKETCH_TO` short of the arrival straight (`popupAt` in `src/country.ts`). The
+`SKETCH_FROM` to `SKETCH_TO` short of the arrival straight (`themeAt` in `src/country.ts`). The
 ground and verges go to the town's green paper, fields become panels of loud paper glued on it,
 and the road becomes the town's black road with crooked yellow dashes (`popup-road.ts`). Each
 roadside tree and utility pole the collage has reached is a lollipop or a lolly stick on a road
@@ -529,7 +536,7 @@ from the truck's place on the road (`PRD_AT`), so the tabs keep no state and rep
 scrubbing. The pylons, turbines, farms and fences go, and the welcome sign and distance boards are
 a child's paper boards on lolly sticks, hand-lettered in crayon. The outskirts round the town are
 the same green paper with paper-panel fields (`ppOutskirtCell` in `src/city.ts`). The truck turns
-to card once the town's reach passes `PTK_SWAP` (`popupWeight` in `src/main.ts`). To look at it:
+to card once the town's reach passes `PTK_SWAP` (`reachOf` in `src/city-popup/popup-theme.ts`). To look at it:
 
 ```bash
 make debug DEFINE="DEBUG_STYLE=popup DEBUG_VIEW=street"
