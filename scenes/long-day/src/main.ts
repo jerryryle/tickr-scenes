@@ -5,20 +5,17 @@
 import { setWorldBytes } from "./worlddata.ts";
 import { WORLD_ASSET } from "../build/world/world-packed.ts";
 import * as THREE from "three@0.187.0";
-import { Batch, keepMaterialWarm } from "./geom.ts";
-import { SEA_REACH } from "./outline.ts";
+import { keepMaterialWarm } from "./geom.ts";
 import { hash2 } from "./rng.ts";
-import { drain } from "./slices.ts";
-import type { Steps } from "./slices.ts";
 import { readConfig, settingsOff } from "./env.ts";
-import { DEBUG_VISIT, DEBUG_AT, DEBUG_BLOCK, DEBUG_CAMLOG, DEBUG_EYE_SECS, DEBUG_EYES, DEBUG_JAM_SHOT, DEBUG_MEMLOG, DEBUG_SCENARIO, DEBUG_SCRUBTEST, DEBUG_SKIP_MINUTES, DEBUG_STOP, DEBUG_STOP_LEAD, DEBUG_VIEW } from "./debug.ts";
+import { DEBUG_VISIT, DEBUG_CAMLOG, DEBUG_MEMLOG, DEBUG_SCENARIO, DEBUG_SCRUBTEST, DEBUG_SKIP_MINUTES, DEBUG_STOP, DEBUG_STOP_LEAD, DEBUG_VIEW } from "./debug.ts";
 import { parseVisitSpecs, visitOf } from "./visits.ts";
 import { SCENARIOS } from "./scenarios.ts";
 import { captureCanvasClass } from "./canvas.ts";
 import { ChunkStreamer, disposeTree } from "./chunks.ts";
 import type { ChunkBuild } from "./chunks.ts";
 import { OCCLUSION } from "./occlusion.ts";
-import { applyCutaway, applyDriverSpot, NO_CUT_BOXES, updateCutaway, updateDriverSpot } from "./cutaway.ts";
+import { applyCutaway, applyDriverSpot, updateCutaway, updateDriverSpot } from "./cutaway.ts";
 import { Engine } from "./engine.ts";
 import { applySketchTone, skFillMaterial, skGroundMaterial } from "./sketch.ts";
 import { applyLampGlow, applyLampLight, Atmosphere, HEAD_LIGHTS, HEAD_Y, INTERIOR_LIGHT, updateHeadDirs, updateLampLights } from "./atmosphere.ts";
@@ -26,22 +23,18 @@ import { LAMPS_ON } from "./nightlight.ts";
 import { applyPaintTint } from "./cars.ts";
 import { Hud } from "./hud.ts";
 import { PuffSystem } from "./puffs.ts";
-import { keepStrapsWarm, Truck, TruckKit, truckLayout } from "./truck.ts";
+import { keepStrapsWarm, Truck, TruckKit } from "./truck.ts";
 import type { TruckModel } from "./truck.ts";
 import { makeFacadeMaterial, setFacadeAtlas } from "./facade.ts";
 import { paintFacadeAtlas } from "./facadeart.ts";
 import { makeLampMaterial, setSignalPreempt, setSignalTime } from "./signals.ts";
-import { interchangeTrack } from "./interchange.ts";
 import { realSeason, startClock, weatherMix } from "./climate.ts";
-import { kerbDoors, makeCityChunkBuilder, parkedObstacles, pavementObstacles, SEA_COLOR, shoreMoorings } from "./city.ts";
-import { SEA_Y } from "./citykit.ts";
-import { CITY_HI, CITY_LO, cityDistance, gateEnd, insideCity } from "./citylimits.ts";
+import { kerbDoors, makeCityChunkBuilder, parkedObstacles, pavementObstacles } from "./city.ts";
+import { cityDistance } from "./citylimits.ts";
 import { applyCraftPaper } from "./city-popup/popup-craft.ts";
-import { elevatedLine } from "./decor.ts";
-import { BLOCK, RING, STREET } from "./grid.ts";
+import { BLOCK, RING } from "./grid.ts";
 import type { CityMaterials } from "./city.ts";
-import type { CityPlan } from "./cityplan.ts";
-import { DOCK_DEPTH, DOCK_PLATFORM, facilityAt, facilityName, siteLayout, worksAnchor } from "./facilities.ts";
+import { siteLayout } from "./facilities.ts";
 import { ATLAS_UPLOAD, marquee, plateAtlas, signAtlas } from "./signs.ts";
 import { CARGO_BY_ID, TRUCK_SLOTS } from "./cargo.ts";
 import { smooth } from "./route.ts";
@@ -55,7 +48,7 @@ import { Crew } from "./crew.ts";
 import { DockFx, FrontDoorFx } from "./dockfx.ts";
 import { FleetBaker } from "./fleet.ts";
 import { COUNTRY_CLEAR, CountryWorld, TRUCK_STOP_MODELS, truckStopLooks } from "./countryworld.ts";
-import { ElevatedReach, elevatedLift } from "./elevated.ts";
+import { ElevatedReach } from "./elevated.ts";
 import { Frame, FreewayReach, FreewayTraffic, FW_TIP, HeadSpots } from "./freeway.ts";
 import { Backdrop } from "./backdrop.ts";
 import { Traffic } from "./traffic.ts";
@@ -63,17 +56,18 @@ import { Crowd } from "./crowd.ts";
 import { CLOCK, VIG_LOG } from "./vignettes.ts";
 import { SNAP_SKIPPED } from "./snap.ts";
 import { Ambient } from "./ambient.ts";
-import { SEA_ALONG, SeaLife } from "./sealife.ts";
+import { SeaLife } from "./sealife.ts";
 import { applySetts, SETT_WET } from "./city-victorian/victorian-street.ts";
 import { applyCandyPaving } from "./city-storybook/storybook-street.ts";
 import { applyModernPaving } from "./paving.ts";
 import { FIG_STYLE } from "./figure.ts";
 import { parkedLook } from "./styles.ts";
 import { THEMES } from "./theme.ts";
-import type { SceneParts } from "./parts.ts";
+import type { PresPart, SceneParts } from "./parts.ts";
 import { TestViews } from "./testviews.ts";
 import { SEA_FAR, TownSea } from "./sea.ts";
 import { StreetLife } from "./life.ts";
+import { popupBlocks } from "./citypopup.ts";
 
 const STREAM_RADIUS = 3;
 // City chunks that leave the view are kept (ChunkStreamer's cache) up to this much geometry
@@ -448,22 +442,31 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
   const PREVIEW = sys.isPreview || DEBUG_SCRUBTEST > 0;
   let presK = -1, presCity = -1;   // the last tick, and the city the presentation is in
   let lastRoad: RoadPick | null = null;
+  // A snapshot holds the trucks (which presLoad puts back first, swapping in the models it saved)
+  // and one record for each of the parts in presParts, in its order.
   type PresSnap = {
-    k: number; city: number; dir: ReturnType<Director["save"]>; crew: ReturnType<Crew["saveState"]>; puffs: ReturnType<PuffSystem["save"]>; atm: [number, number];
+    k: number; city: number;
     truck: { model: TruckModel; s: ReturnType<Truck["save"]> };
     other: { model: TruckModel | null; s: ReturnType<Truck["save"]> | null };   // (model null: no second truck; its record is kept for reuse)
-    m: { lastX: number; lastZ: number; fogClear: number; lastMode: Mode | ""; tabletKey: string; revFrom: number | null; radius: number };
+    parts: unknown[];
+  };
+  // The parts that carry state from tick to tick besides the trucks (parts.ts PresPart): the
+  // director, the crew, the puffs, the atmosphere's offset, this presentation's own few values and
+  // the themes' state. (Made in setup, once they exist.)
+  let presParts: PresPart<any>[] = [];
+  type PresOwn = { lastX: number; lastZ: number; fogClear: number; lastMode: Mode | ""; tabletKey: string; revFrom: number | null; radius: number };
+  const presOwn: PresPart<PresOwn> = {
+    save(m = {} as PresOwn) { m.lastX = lastX; m.lastZ = lastZ; m.fogClear = fogClear; m.lastMode = lastMode; m.tabletKey = tabletKey; m.revFrom = revFrom; m.radius = streamer.radius; return m; },
+    load(m) { ({ lastX, lastZ, fogClear, lastMode, tabletKey, revFrom } = m); streamer.setRadius(m.radius); },
   };
   const snaps = new Map<number, PresSnap>();
   // (`into`: an earlier snapshot, filled again in place: the frame's part-tick saves one every frame.)
   function presSave(into?: PresSnap): PresSnap {
-    const p = into ?? ({ truck: {}, other: { model: null, s: null }, m: {} } as PresSnap);
+    const p = into ?? ({ truck: {}, other: { model: null, s: null }, parts: [] as unknown[] } as PresSnap);
     p.k = presK; p.city = presCity;
-    p.dir = director.save(p.dir); p.crew = crew.saveState(p.crew); p.puffs = puffs.save(p.puffs); p.atm = atmosphere.offsetInto(p.atm ?? [0, 0]);
     p.truck.model = truck.model; p.truck.s = truck.save(p.truck.s);
     p.other.model = other ? other.model : null; if (other) p.other.s = other.save(p.other.s ?? undefined);
-    const m = p.m;
-    m.lastX = lastX; m.lastZ = lastZ; m.fogClear = fogClear; m.lastMode = lastMode; m.tabletKey = tabletKey; m.revFrom = revFrom; m.radius = streamer.radius;
+    for (let i = 0; i < presParts.length; i++) p.parts[i] = presParts[i].save(p.parts[i]);
     return p;
   }
   let partSnap: PresSnap | undefined;   // the part-tick's, reused (never one of the snapshots kept in `snaps`)
@@ -473,8 +476,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     const changed = placeTrucks(p.truck.model, p.other.model, false);
     truck.load(p.truck.s);
     if (other && p.other.s) other.load(p.other.s);
-    director.load(p.dir); crew.loadState(p.crew); puffs.load(p.puffs); atmosphere.offset = p.atm;
-    ({ lastX, lastZ, fogClear, lastMode, tabletKey, revFrom } = p.m); streamer.setRadius(p.m.radius);
+    for (let i = 0; i < presParts.length; i++) presParts[i].load(p.parts[i]);
     if (changed) tabletKey = "";   // (another driven truck than before: its tablet may not show the saved stop)
     presK = p.k; presCity = p.city;
   }
@@ -623,7 +625,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     scrubLogged = presK;
     for (const f of SNAP_SKIPPED) if (!skipLogged.has(f)) { skipLogged.add(f); sys.log(`SNAP skipped ${f} (not plain data: not saved)`); }
     const c = engine.camera, p = truck.root.position;
-    sys.log(`TICK ${presK} ${c.position.x.toFixed(5)} ${c.position.y.toFixed(5)} ${c.position.z.toFixed(5)} ${c.quaternion.x.toFixed(6)} ${c.quaternion.y.toFixed(6)} ${c.quaternion.z.toFixed(6)} ${c.quaternion.w.toFixed(6)} ${p.x.toFixed(4)} ${p.z.toFixed(4)} ${director.beat}/${director.variant} ${journey.st.mode} ${journey.st.v.toFixed(2)} ${truck.heading.toFixed(4)} ${c.fov.toFixed(2)} ${p.y.toFixed(3)} fog ${fogClear.toFixed(3)} r${streamer.radius} acc ${journey.accel.toFixed(3)} ${truck.model}/${other?.model ?? "-"}`);
+    sys.log(`TICK ${presK} ${c.position.x.toFixed(5)} ${c.position.y.toFixed(5)} ${c.position.z.toFixed(5)} ${c.quaternion.x.toFixed(6)} ${c.quaternion.y.toFixed(6)} ${c.quaternion.z.toFixed(6)} ${c.quaternion.w.toFixed(6)} ${p.x.toFixed(4)} ${p.z.toFixed(4)} ${director.beat}/${director.variant} ${journey.st.mode} ${journey.st.v.toFixed(2)} ${truck.heading.toFixed(4)} ${c.fov.toFixed(2)} ${p.y.toFixed(3)} fog ${fogClear.toFixed(3)} r${streamer.radius} acc ${journey.accel.toFixed(3)}${journey.plan.style.popup ? ` pp ${popupBlocks(journey.plan).digest()}` : ""} ${truck.model}/${other?.model ?? "-"}`);
   }
 
   function backdropState(pr: { road: CountryRoad; s: number } | null): { city: number; p: number } {
@@ -754,6 +756,14 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       // pedestrians keep the hours.
       atmosphere = new Atmosphere(cfg, engine.scene, backdrop.scene);
       for (const th of THEMES) th.setup?.(parts);   // (their landmarks' machinery and skies: theme.ts)
+      presParts = [
+        director,
+        { save: (into?: ReturnType<Crew["saveState"]>) => crew.saveState(into), load: (s: ReturnType<Crew["saveState"]>) => crew.loadState(s) },
+        puffs,
+        { save: (into?: [number, number]) => atmosphere.offsetInto(into ?? [0, 0]), load: (s: [number, number]) => { atmosphere.offset = s; } },
+        presOwn,
+        ...THEMES.flatMap((th) => (th.pres ? [th.pres] : [])),
+      ];
       // (The vignettes keep the hours: they pass the city's clock, the sky runs on scene time. A
       // visit's spec may pin the hour it arrives at, the clock running on from there.)
       CLOCK.hourAt = (t) => atmosphere.hourAt(t - journey.st.clockBase + journey.cityStart(journey.st.city) - base);

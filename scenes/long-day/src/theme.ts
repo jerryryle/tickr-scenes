@@ -6,7 +6,7 @@
 //
 // The trucks' looks (Truck.toon, carriage, sketchLines, popupCard) are not in Truck.SAVED: a theme
 // sets them afresh every tick and frame from where the journey is.
-import type { SceneParts } from "./parts.ts";
+import type { PresPart, SceneParts } from "./parts.ts";
 import type { CityPlan } from "./cityplan.ts";
 import type { DockLayout } from "./facilities.ts";
 import type { ThemeId } from "./styles.ts";
@@ -33,6 +33,8 @@ export interface Theme {
   looks?(S: SceneParts): void;
   // Every frame, with the street life: the landmark's moving parts at the moment shown.
   life?(t: number): void;
+  // What the theme carries from tick to tick, saved with the presentation's snapshots.
+  pres?: PresPart<any>;
   // Every frame, after the atmosphere: the trucks' looks, the theme's sky and its uniforms.
   frame?(S: SceneParts, shown: number, weather: WeatherMix): void;
 }

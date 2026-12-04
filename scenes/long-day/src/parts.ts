@@ -13,6 +13,14 @@ import type { Ambient } from "./ambient.ts";
 import type { Crew } from "./crew.ts";
 import type { ChunkStreamer } from "./chunks.ts";
 
+// A part of the presentation that carries state from tick to tick (main.ts presSave). It saves that
+// state into a record of plain data, filling `into` again in place when given one (the frame's
+// part-tick saves every frame), and loads such a record back.
+export interface PresPart<S> {
+  save(into?: S): S;
+  load(s: S): void;
+}
+
 export interface SceneParts {
   readonly engine: Engine;
   readonly backdrop: Backdrop;

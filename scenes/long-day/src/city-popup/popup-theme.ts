@@ -6,6 +6,7 @@ import type { CityPlan } from "../cityplan.ts";
 import { NIGHT_GLOW } from "../nightlight.ts";
 import type { Theme } from "../theme.ts";
 import { BoxWorksFx } from "./popup-landmark-box-works.ts";
+import type { PbMotion } from "./popup-blocks.ts";
 import { PP } from "./popup-cards.ts";
 import { PCF } from "./popup-craft.ts";
 import { KgSky } from "./popup-street.ts";
@@ -22,11 +23,16 @@ export const POPUP: Theme = {
   // they stand near it after a jump, and written at the moment drawn.
   tick(S, time, dt, fresh, part) {
     const plan = S.journey.plan;
-    if (!plan.style.popup) return;
+    if (!plan.style.popup) { ppStepped = null; return; }
     const B = popupBlocks(plan), P = S.journey.pose, h: [number, number] = [Math.cos(P.h), -Math.sin(P.h)];
     if (fresh || ppStepped !== plan) { B.reset(P.x, P.z, h); ppStepped = plan; ppPainted ||= (PP.atlas.value = ppAtlasTexture(), true); }
     else if (!part && dt > 0) B.step(time, dt, P.x, P.z, h);
     B.write(time); PP.state.value = B.texture.value; PP.time.value = time;
+  },
+  // (The town stepped and its panels' motion: a scrub back lands where playing forward was.)
+  pres: {
+    save(into?: { plan: CityPlan | null; blocks: PbMotion[] }) { const p = into ?? { plan: null, blocks: [] }; p.plan = ppStepped; if (ppStepped) popupBlocks(ppStepped).save(p.blocks); return p; },
+    load(p: { plan: CityPlan | null; blocks: PbMotion[] }) { ppStepped = p.plan; if (p.plan) popupBlocks(p.plan).load(p.blocks); },
   },
   life(t) { boxFx.update(t); },
   frame(S, shown, weather) {

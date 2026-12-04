@@ -36,6 +36,10 @@ const PB_W = 64;   // entries in a row of the state texture
 
 type PbMode = 0 | 1 | 2 | 3;   // folded, opening, open, closing
 interface PbEntry { tab: boolean; slow: number; x: number; z: number; hx: number; hz: number; mode: PbMode; t0: number; hd: number; bPrev: number; flex: number }
+// (What of an entry moves: its motion, saved with the presentation's snapshots.)
+export type PbMotion = Pick<PbEntry, "mode" | "t0" | "hd" | "bPrev" | "flex">;
+
+const PB_ADDED: PbMotion = { mode: 0, t0: -1e9, hd: 0, bPrev: 0, flex: 0 };   // (an entry's motion when added: folded)
 
 // The landing bounce, from its start (s): a few hops decaying to nothing.
 const pbBounce = (s: number) => s < 0 || s > PB.bounceT ? 0 : PB.bounce * Math.abs(Math.sin(s / PB.bounceT * 2.5 * Math.PI)) * (1 - s / PB.bounceT) ** 2;
@@ -53,9 +57,23 @@ export class PpBlocks {
   // Registers a block (its middle and half sizes) or an extra (its place; `slow` times its tab's
   // rise), and gives its slot.
   add(tab: boolean, x: number, z: number, hx = 0, hz = 0, slow = 1): number {
-    this.e.push({ tab, slow, x, z, hx, hz, mode: 0, t0: -1e9, hd: 0, bPrev: 0, flex: 0 });
+    this.e.push({ tab, slow, x, z, hx, hz, ...PB_ADDED });
     return this.e.length - 1;
   }
+  // The entries' motion as plain data (main.ts presSave, through the pop-up theme), and back.
+  save(into: PbMotion[] = []): PbMotion[] {
+    into.length = this.e.length;
+    for (let i = 0; i < this.e.length; i++) { const E = this.e[i], s = into[i] ??= { mode: 0, t0: 0, hd: 0, bPrev: 0, flex: 0 }; s.mode = E.mode; s.t0 = E.t0; s.hd = E.hd; s.bPrev = E.bPrev; s.flex = E.flex; }
+    return into;
+  }
+  // Entries added since the save (a chunk built later, which the chunk cache still holds) go back
+  // to the state `add` gives them.
+  load(s: PbMotion[]) {
+    for (let i = 0; i < this.e.length; i++) { const E = this.e[i], m = s[i] ?? PB_ADDED; E.mode = m.mode; E.t0 = m.t0; E.hd = m.hd; E.bPrev = m.bPrev; E.flex = m.flex; }
+  }
+  // (Scrub tests: the motion of the entries not folded, in one figure, for main.ts scrubTestLog. A
+  // folded entry is left out: one the replay has from the chunk cache before playing forward added it.)
+  digest() { let d = 0; for (let i = 0; i < this.e.length; i++) { const E = this.e[i]; if (E.mode) d += (i + 1) * (E.mode + E.t0 * 1e-3 + E.hd + E.bPrev + E.flex * 1e-3); } return d.toFixed(4); }
   // Sets every entry folded, or open where the truck at (x, z) heading `h` already is near it.
   reset(x: number, z: number, h: [number, number]) {
     for (const E of this.e) { const near = this.dist(E, x, z) < (E.tab ? PB.tabOpen : PB.open); E.mode = near ? 2 : 0; E.t0 = -1e9; E.hd = pbHeading(h); E.bPrev = 0; E.flex = 0; }
