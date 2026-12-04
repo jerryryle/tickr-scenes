@@ -9,7 +9,7 @@
 //       YYYY-MM-DDTHH:MM[:SS]> <seconds before> <seconds after> <out dir>
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
-import { Journey, setDoorProbe, setParkedProbe, setPavementProbe } from "../src/journey.ts";
+import { Journey } from "../src/journey.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 import { StreetLife } from "../src/life.ts";
 import { Traffic } from "../src/traffic.ts";
@@ -47,9 +47,9 @@ if (!(replayScene >= 0)) replayFail(`${replayAt} is before the run began (${repl
 
 // The run, headless, set up as main.ts sets up the scene's: the probes, the clock the street life
 // keeps, then the street life.
-setDoorProbe(kerbDoors); setPavementProbe(pavementObstacles); setParkedProbe(parkedObstacles); setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
+const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles }; setStreetProbes(probes);
 const replayCfg = readConfig(replayEnv as SceneEnv);
-const replayJ = new Journey(replayCfg, replayStart, seasonAt(new Date(replayWall0)));
+const replayJ = new Journey(replayCfg, replayStart, seasonAt(new Date(replayWall0)), { probes });
 CLOCK.hourAt = (t) => clockHour(replayCfg.timeOfDay, replayWall0, t - replayJ.st.clockBase + replayJ.cityStart(replayJ.st.city) - replayStart);
 CLOCK.glowAt = (h, w) => glowAt(replayWall0, h, w);
 const replayEvents: [number, string][] = [];

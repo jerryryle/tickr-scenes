@@ -1,9 +1,10 @@
-// What the city's builder (city.ts) knows that street life reads: a block's front doors and what
-// stands on its pavement. Working these out runs the builder (a probe build), so the scene sets the
-// probes from city.ts before the first journey, and the vignettes read them here without importing
-// the builder. Tests that step the crowd set them as the scene does. (The journey's driver has
-// probes of its own for the same facts, journey.ts setDoorProbe, which tests set only where they
-// want the driver to use the doors.)
+// What the city's builder (city.ts) knows that the simulation reads: a block's front doors, what
+// stands on its pavement and what is parked in its dock yard. Working these out runs the builder (a
+// probe build), so the scene passes them in from city.ts and the simulation never imports the
+// builder. The journey's driver takes them as a Journey option (journey.ts JourneyOptions), which
+// tests give only where they want the driver to use the doors. Street life reads them through
+// setStreetProbes, which the scene sets before the first journey and tests that step the crowd set
+// as the scene does.
 import type { CityPlan } from "./cityplan.ts";
 import type { KerbDoor } from "./doors.ts";
 
@@ -14,6 +15,11 @@ export interface PavementObstacle { x: number; z: number; r: number; kind?: numb
 export interface StreetProbes {
   doors(plan: CityPlan, bx: number, bz: number): (KerbDoor | null)[];   // by the block's side (city.ts kerbDoors)
   pavement(plan: CityPlan, bx: number, bz: number): PavementObstacle[];   // round the block (city.ts pavementObstacles)
+}
+// The driver's: the street's, and the vehicles parked in a dock's yard as axis-aligned boxes
+// (city.ts parkedObstacles), for its walks there to go round.
+export interface DriverProbes extends StreetProbes {
+  parked(plan: CityPlan, bx: number, bz: number): { x: number; z: number; hx: number; hz: number }[];
 }
 const PROBES: { set: StreetProbes | null } = { set: null };
 export function setStreetProbes(probes: StreetProbes | null) { PROBES.set = probes; }

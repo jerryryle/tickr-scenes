@@ -6,17 +6,17 @@
 // Args (all optional): minutes [env-json]. With none, two runs: seed 0 for 30 minutes, and seed
 // 12 for 45, whose Lakeview Grocery dock has its steps past trailers parked in the yard.
 import { readConfig } from "../src/env.ts";
-import { Journey, setDoorProbe, setParkedProbe, setPavementProbe } from "../src/journey.ts";
+import { Journey } from "../src/journey.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 import { siteLayout } from "../src/facilities.ts";
 
 const proc = (globalThis as any).process;
-setDoorProbe(kerbDoors); setPavementProbe(pavementObstacles); setParkedProbe(parkedObstacles);
+const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
 const runs: [number, string][] = proc.argv.length > 2 ? [[Number(proc.argv[2]), proc.argv[3] ?? "{}"]] : [[30, "{}"], [45, '{"seed":12}']];
 let failed = false;
 for (const [minutes, envJson] of runs) {
   const cfg = readConfig(JSON.parse(envJson) as SceneEnv);
-  const j = new Journey(cfg, 0, "autumn");
+  const j = new Journey(cfg, 0, "autumn", { probes });
   const BODY = 0.32;
   // Walk legs on the ground that pass through a parked vehicle (world-axis boxes, in the truck's
   // frame by heading h): sampled every 10 cm, ignoring boxes a leg starts or ends beside.

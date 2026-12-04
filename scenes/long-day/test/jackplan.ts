@@ -7,7 +7,7 @@ import { fetchSpots, planChores, RAMP_HW, tripCount } from "../src/chores.ts";
 import { jackArc, jackBedJoin, jackDoorWays, jackDriverAt, jackJoin, jackMoveClear, jackMoveLen, jackPivot, jackPoseAt, jackReverse } from "../src/jackplan.ts";
 import type { JackWorld, JMove, JPose } from "../src/jackplan.ts";
 import { readConfig } from "../src/env.ts";
-import { Journey, setDoorProbe, setParkedProbe, setPavementProbe } from "../src/journey.ts";
+import { Journey } from "../src/journey.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 import { CARGO_MODELS } from "../src/cargomodels.ts";
 
@@ -113,8 +113,8 @@ function check(name: string, w: JackWorld, ms: JMove[] | null, a: JPose, b: JPos
 // (Seed 6's first 40 minutes: a shop door beside the truck.)
 let stops = 0, planned = 0;
 {
-  setDoorProbe(kerbDoors); setPavementProbe(pavementObstacles); setParkedProbe(parkedObstacles);
-  const j = new Journey(readConfig({ seed: 6 } as any), 0, "autumn");
+  const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
+  const j = new Journey(readConfig({ seed: 6 } as any), 0, "autumn", { probes });
   let last: unknown = null;
   while (j.st.simTime < 40 * 60) {
     j.step();

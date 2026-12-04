@@ -9,7 +9,7 @@ import { keepMaterialWarm } from "./geom.ts";
 import { hash2 } from "./rng.ts";
 import { readConfig, settingsOff } from "./env.ts";
 import { DEBUG_VISIT, DEBUG_CAMLOG, DEBUG_MEMLOG, DEBUG_SCENARIO, DEBUG_SCRUBTEST, DEBUG_SKIP_MINUTES, DEBUG_STOP, DEBUG_STOP_LEAD, DEBUG_VIEW } from "./debug.ts";
-import { parseVisitSpecs, visitOf } from "./visits.ts";
+import { parseVisitSpecs } from "./visits.ts";
 import { SCENARIOS } from "./scenarios.ts";
 import { captureCanvasClass } from "./canvas.ts";
 import { ChunkStreamer, disposeTree } from "./chunks.ts";
@@ -40,9 +40,9 @@ import { ATLAS_UPLOAD, marquee, plateAtlas, signAtlas } from "./signs.ts";
 import { CARGO_BY_ID, TRUCK_SLOTS } from "./cargo.ts";
 import { smooth } from "./route.ts";
 import type { Pose } from "./route.ts";
-import { ARRIVE_LEN, BORE_H, BORE_HALF, citySeedOf, CountryRoad } from "./country.ts";
+import { ARRIVE_LEN, BORE_H, BORE_HALF, CountryRoad } from "./country.ts";
 import { BIOME_OF } from "./biomes.ts";
-import { Journey, JOURNEY_LOG, setDoorProbe, setParkedProbe, setPavementProbe } from "./journey.ts";
+import { Journey, JOURNEY_LOG } from "./journey.ts";
 import type { Mode } from "./journey.ts";
 import { Director } from "./director.ts";
 import { Crew } from "./crew.ts";
@@ -686,20 +686,20 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       const today = new Date();
       const daySeed = Math.floor(hash2(today.getFullYear() * 1000 + today.getMonth() * 40 + today.getDate(), 7, 0, 0x5eed) * 2 ** 31) || 1;
       if (random) cfg.seed = sys.isPreview ? daySeed : ((Math.floor(Math.random() * 2 ** 31) ^ Date.now()) >>> 0 || 1);
-      setDoorProbe(kerbDoors); setPavementProbe(pavementObstacles); setParkedProbe(parkedObstacles);
-      setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
+      const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
+      setStreetProbes(probes);
       const scenario = DEBUG_SCENARIO ? SCENARIOS[DEBUG_SCENARIO] : null;
       if (DEBUG_SCENARIO && !scenario) throw new Error(`no scenario ${DEBUG_SCENARIO} (scenarios.ts)`);
       const visits = scenario ? scenario.visits : DEBUG_VISIT ? parseVisitSpecs(DEBUG_VISIT) : undefined, watch = scenario ? scenario.stop : DEBUG_STOP;
       // (From the start: the skip, or a little before a stop; test renders only.)
       const lifeFor = () => new StreetLife(new Traffic(), new Crowd(), new Blimp());
-      const stopAt = watch >= 0 ? Journey.stopTime(cfg, realSeason(), visits, watch, 0, lifeFor) : null;
+      const stopAt = watch >= 0 ? Journey.stopTime(cfg, realSeason(), { visits, probes }, watch, 0, lifeFor) : null;
       base = stopAt !== null ? Math.max(0, stopAt - DEBUG_STOP_LEAD) : DEBUG_SKIP_MINUTES * 60;
       if (DEBUG_CAMLOG) JOURNEY_LOG.out = (line) => sys.log(`J ${line}`);
       // (Given visits, from the start: the first frame seeks to `base` and plays the first visit up
       // to it with its street life, however long the visit ran past its planned slot (make replay
       // renders one this way). Else at base's planned city, quick however far in.)
-      journey = new Journey(cfg, visits ? 0 : base, realSeason(), visits);
+      journey = new Journey(cfg, visits ? 0 : base, realSeason(), { visits, probes });
       journey.keyframing = journey.keepNeighbours = sys.isPreview || DEBUG_SCRUBTEST > 0;   // (only the preview scrubs)
       // The one line logged (besides debug builds'), from which `make replay` reproduces any moment
       // of the run: the journey, where it starts (journey time = this + scene time), the board's
@@ -779,7 +779,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       CLOCK.hourAt = (t) => atmosphere.hourAt(t - journey.st.clockBase + journey.cityStart(journey.st.city) - base);
       CLOCK.glowAt = (h, w) => atmosphere.glowAt(h, w);
       atmosphere.hourPin = (t) => {
-        const jt = base + t, N = journey.cityAt(jt), h = visitOf(cfg.seed, N).spec?.hour;
+        const jt = base + t, N = journey.cityAt(jt), h = journey.visits.of(N).spec?.hour;
         return h === undefined ? null : (((h + (jt - journey.cityStart(N)) / 3600) % 24) + 24) % 24;
       };
       const tl = performance.now();
@@ -878,7 +878,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       fleet.work(FLEET_MS);
       {
         const bd = backdropState(pr);
-        const bc = bd.city === journey.st.city ? { style: journey.plan.style, seed: journey.st.citySeed } : { style: journey.exitRoad!.inp.toStyle, seed: citySeedOf(cfg.seed, bd.city) };
+        const bc = bd.city === journey.st.city ? { style: journey.plan.style, seed: journey.st.citySeed } : { style: journey.exitRoad!.inp.toStyle, seed: journey.visits.citySeed(bd.city) };
         if (backdrop.built !== `${bc.style.id}/${bc.seed}`) backdrop.build(bc.style, bc.seed);
         backdrop.setPresence(bd.p);
       }

@@ -22,7 +22,7 @@ import { TILE } from "../src/citygraph.ts";
   const TILE_R = 5;
   for (const run of seeds) {
     const [seedS, spec] = [run.split(":")[0], run.split(":").slice(1).join(":")], seed = Number(seedS);
-    const j = new Journey(readConfig({ seed } as any), 0, "autumn", spec ? { 0: parseVisitSpec(spec) } : undefined);
+    const j = new Journey(readConfig({ seed } as any), 0, "autumn", { visits: spec ? { 0: parseVisitSpec(spec) } : undefined });
     let driven = 0, worst = 0, where = "", lastMode = "", prevMode = "", scrubbed = false;
     for (let i = 0; i < minutes * 60 / SIM_DT; i++) {
       j.step();

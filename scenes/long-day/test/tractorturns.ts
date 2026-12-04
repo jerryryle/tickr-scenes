@@ -52,7 +52,7 @@ import { tractorBans } from "../tools/tractorsweep.ts";
   }
   // 3. Driven.
   for (const spec of ["city=metro-midtown,truck=tractor", "city=brick-millbrook,truck=tractor"]) {
-    const j = new Journey(readConfig({ seed: 1 } as SceneEnv), 0, "autumn", { 0: parseVisitSpec(spec) });
+    const j = new Journey(readConfig({ seed: 1 } as SceneEnv), 0, "autumn", { visits: { 0: parseVisitSpec(spec) } });
     let G: CityPlan["graph"] | null = null, posts: { x: number; z: number; r: number; what: string }[] = [], steps = 0, nearest = Infinity, route: unknown = null;
     for (let i = 0; i < 12 * 60 / SIM_DT; i++) {
       j.step();

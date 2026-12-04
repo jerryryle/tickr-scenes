@@ -16,7 +16,7 @@
 // rolled tires, ramps and docks.
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
-import { Journey, setDoorProbe, setParkedProbe, setPavementProbe } from "../src/journey.ts";
+import { Journey } from "../src/journey.ts";
 import { SIM_DT } from "../src/sim.ts";
 import type { Pose } from "../src/route.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
@@ -29,7 +29,7 @@ import { CARGO_BY_ID } from "../src/cargo.ts";
 import { Character } from "../src/character.ts";
 
 const proc = (globalThis as any).process;
-setDoorProbe(kerbDoors); setPavementProbe(pavementObstacles); setParkedProbe(parkedObstacles);
+const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
 // (13, 6, 3 and 4: pallet jacks up and down a walk ramp and through front doors, 6's beside the
 // truck; 15: at docks; 0, 2, 7 and 12: hand trucks, kegs and tires.)
 const runs: string[] = proc.argv.length > 2 ? proc.argv.slice(2) : ["0:40", "2:40", "7:40", "12:45", "13:80", "6:80", "3:90", "4:30", "15:30"];
@@ -95,7 +95,7 @@ class Feet {
 
 for (const run of runs) {
   const [seed, minutes] = run.split(":").map(Number);
-  const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn");
+  const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { probes });
   const crew = new Crew(scene, new THREE.MeshLambertMaterial()), C = crew as any;
   const trucks = new Map<TruckModel, Truck>();
   const trucks2 = new Map<TruckModel, Truck>();   // (a second of a model: a spare or parked one like the driven one)
