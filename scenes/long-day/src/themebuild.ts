@@ -152,7 +152,7 @@ export interface ThemeBuild {
   narrowboats?: boolean;
 }
 
-// A signal at a pole (signals.ts buildSignals): the pole at (px, pz) faces its traffic (fx, fz),
+// A signal at a pole (signallamps.ts buildSignals): the pole at (px, pz) faces its traffic (fx, fz),
 // the lanes are back across (ax, az), toCentre to the centre line. tag(k) tags lamp k's faces (0
 // red, 1 yellow, 2 green; hide: what is drawn only while the lamp is off), tagOf(k) gives the tag's
 // values; colors are the lamps'. cross is the cross street's name, for a plate (plates null: none).

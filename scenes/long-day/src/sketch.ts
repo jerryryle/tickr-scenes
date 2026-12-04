@@ -16,10 +16,10 @@
 // The drawing is redrawn SK_DRAWINGS times a second: SK.seed changes, and the lines and the pass's
 // sampling move with it.
 import * as THREE from "three@0.187.0";
-import type { Frame2 } from "./geom.ts";
+import type { Frame2 } from "./placed.ts";
+import { SK_INK, SK_PAPER } from "./city-sketch/sketch-style.ts";
 
 export const SK_DRAWINGS = 12;
-export const SK_PAPER = 0xd8d2c0, SK_INK = 0x1e1e24;
 // (The drawing's number and the frame's size, shared by the sketch's materials: main.ts sets the seed.)
 // (`glow`: how far the lit windows and lanterns are on, the city's night glow; `fade`: how far the
 // ink that fades in on the road in has come in, the trucks' and the sky's (skFadeInkMaterial): main.ts

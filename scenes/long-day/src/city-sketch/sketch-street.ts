@@ -6,7 +6,8 @@
 // the pass lets their light through (sketch.ts), so a junction's red, amber and green show in the
 // pencil town.
 import type { Batch } from "../geom.ts";
-import { skGlow, skHash, SK_INK, SK_PAPER, type InkBatch } from "../sketch.ts";
+import { skGlow, skHash, type InkBatch } from "../sketch.ts";
+import { SK_INK, SK_PAPER } from "./sketch-style.ts";
 
 const SKP = SK_PAPER, SKK = SK_INK;
 export const SK_STREET = {

@@ -1,7 +1,8 @@
 // The districts' blocks: downtown towers, shops, houses and row houses, industry and parks, the
 // parks' stands and the warehouses (city.ts lays out the lots and calls these).
 import { irange, pick, range } from "./rng.ts";
-import { Batch, PLACED, toTile } from "./geom.ts";
+import { Batch } from "./geom.ts";
+import { PLACED, toTile } from "./placed.ts";
 import { DRAW, place } from "./contents.ts";
 import type { Recipe } from "./contents.ts";
 import { BAY, facadeBox } from "./facade.ts";

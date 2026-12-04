@@ -13,7 +13,7 @@ import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
 import { SIM_DT } from "../src/sim.ts";
 import { parseVisitSpec } from "../src/visits.ts";
-import { SPECS, TRAILER, truckExtents } from "../src/truck.ts";
+import { SPECS, TRAILER, truckExtents } from "../src/truckspec.ts";
 import { TILE } from "../src/citygraph.ts";
 {
   const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2), CUT_MAX = 0.3, errs: string[] = [];

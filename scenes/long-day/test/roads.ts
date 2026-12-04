@@ -13,7 +13,7 @@ import { roadMapOf } from "../src/roadmap.ts";
 import type { RoadItems } from "../src/roadmap.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { gateEnd } from "../src/citylimits.ts";
-import { freewayGate } from "../src/freeway.ts";
+import { freewayGate } from "../src/freewaygeom.ts";
 import { ATTRACTIONS } from "../src/attractions.ts";
 import { ATTRACTION_SIGNS } from "../src/attsigns.ts";
 

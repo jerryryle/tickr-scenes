@@ -31,10 +31,6 @@ import { Batch } from "./geom.ts";
 import { ringLoft } from "./loft.ts";
 import type { LoftRing } from "./loft.ts";
 
-// A horse's size, in its frame: its length from rump to nose (behind and ahead of the origin), its
-// withers' height and its width over the barrel; HITCH is where traces attach on its shoulder.
-// RUMP is how far behind the origin its buttocks are (its tail hangs on to `back`).
-export const HORSE = { back: 1.45, front: 0.95, withers: 1.62, width: 0.62, hitch: [0.1, 1.15] as const, rump: 1.38 };
 // The parts: body (with the collar and saddle, and the croup), neck and head, tail, then the four
 // upper legs (fore left, fore right, hind left, hind right: a hind one is a gaskin), the four lower
 // legs in the same order, and each side's (left, right) thigh, hamstrings, and upper and lower

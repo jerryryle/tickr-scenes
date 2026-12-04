@@ -14,7 +14,7 @@ import { roadMetres } from "../src/country.ts";
 import { WORLD_ROADS } from "../src/world-roads.ts";
 import { cityById, gateIndex, RECENT, visitOf, waysFrom } from "../src/visits.ts";
 import { STORYBOOK_GAP, STYLES } from "../src/styles.ts";
-import { freewayGate } from "../src/freeway.ts";
+import { freewayGate } from "../src/freewaygeom.ts";
 
 const wtProc = (globalThis as any).process, wtArgs: string[] = wtProc.argv.slice(2);
 const JOURNEYS = Number(wtArgs[0] ?? 300), LEN = Number(wtArgs[1] ?? 60), fails: string[] = [];

@@ -19,7 +19,8 @@ import * as THREE from "three@0.187.0";
 import { Batch } from "../geom.ts";
 import type { CityPlan } from "../cityplan.ts";
 import type { DockLayout } from "../facilities.ts";
-import { InkBatch, skFillMaterial, skHash, skInkMaterial, SK_DRAWINGS, SK_INK, SK_PAPER } from "../sketch.ts";
+import { InkBatch, skFillMaterial, skHash, skInkMaterial, SK_DRAWINGS } from "../sketch.ts";
+import { SK_INK, SK_PAPER } from "./sketch-style.ts";
 import { skWaterTower, type SkPen } from "./sketch-buildings-town.ts";
 
 type PwP3 = [number, number, number];

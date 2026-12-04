@@ -4,9 +4,9 @@
 // The truck is a road user in it: it books junctions as the cars do, and the journey's driving asks
 // street life where to stop (truckStop, reverseBlocked), so the two replay together.
 import { hash2 } from "./rng.ts";
-import { SPECS, TRAILER, truckExtents, truckLayout } from "./truck.ts";
-import { KINGPIN_TO_AXLES } from "./hitch.ts";
-import type { TruckModel } from "./truck.ts";
+import { SPECS, TRAILER, truckExtents, truckLayout } from "./truckspec.ts";
+import { KINGPIN_TO_AXLES } from "./truckspec.ts";
+import type { TruckModel } from "./truckspec.ts";
 import { LANE_INNER, LANE_KERB } from "./route.ts";
 import type { Path, Pose } from "./route.ts";
 import { Journey } from "./journey.ts";
@@ -42,7 +42,7 @@ export class StreetLife implements LifeHook {
   private truckPath = { path: null as unknown as Path, s: 0, v: 0, front: 0, rear: 0, yaw: 0, fw: undefined as number | undefined };
   private truckGate = { node: 0, street: 0 };
   private extents = new Map<string, ReturnType<typeof truckExtents>>();   // (per model and city style: truckExtents makes a new object each call)
-  // (In the Victorian city a truck's nose is its team's: truck.ts truckExtents.)
+  // (In the Victorian city a truck's nose is its team's: truckspec.ts truckExtents.)
   private ext(j: Journey, m: TruckModel) {
     const vic = hitched(j.plan.style), k = vic ? m + "/v" : m;
     let E = this.extents.get(k);

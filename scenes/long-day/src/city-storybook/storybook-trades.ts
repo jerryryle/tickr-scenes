@@ -10,7 +10,8 @@
 // TradeSpinners: the chunk records where each is (registerTradeSpins), and one instanced mesh for each
 // kind of part draws every one in the loaded chunks, turned by scene time.
 import * as THREE from "three@0.187.0";
-import { Batch, PLACED, toTile } from "../geom.ts";
+import { Batch } from "../geom.ts";
+import { PLACED, toTile } from "../placed.ts";
 import { SB, SB_BULB, SB_GLOW, SB_LENS, SB_ONION, SB_PUFF, sbCurve, sbTube } from "./storybook-buildings-town.ts";
 import type { SbP3 } from "./storybook-buildings-town.ts";
 import type { FacilityId } from "../facilities.ts";

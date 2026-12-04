@@ -18,7 +18,7 @@ import type { FacilityId } from "./facilities.ts";
 import type { StyleId } from "./styles.ts";
 import type { Steps } from "./slices.ts";
 import type { SeaData } from "./outline.ts";
-import type { FwCurve } from "./freeway.ts";
+import type { FwCurve } from "./freewaygeom.ts";
 import type { ExitKind } from "./route.ts";
 
 export interface CityFile {

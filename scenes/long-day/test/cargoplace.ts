@@ -18,8 +18,9 @@
 // With none, every cargo, then the journeys below (JOURNEYS).
 import * as THREE from "three@0.187.0";
 import { Crew } from "../src/crew.ts";
-import { Truck, TruckKit, truckLayout } from "../src/truck.ts";
-import type { TruckModel } from "../src/truck.ts";
+import { Truck, TruckKit } from "../src/truck.ts";
+import { truckLayout } from "../src/truckspec.ts";
+import type { TruckModel } from "../src/truckspec.ts";
 import { makeStage } from "../src/stage.ts";
 import { bedPieces } from "../src/loads.ts";
 import { bedUnits, handTrips, maxHandUnits } from "../src/chores.ts";

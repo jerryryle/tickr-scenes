@@ -12,7 +12,7 @@
 // least four roads, to cities of at least three styles, and the drafting starts over with the next
 // seed until any city can reach any other in four drives or fewer.
 import { hash2, mulberry32 } from "../src/rng.ts";
-import { freewayGate } from "../src/freeway.ts";
+import { freewayGate } from "../src/freewaygeom.ts";
 import { STYLES } from "../src/styles.ts";
 import { CATALOGUE } from "../src/world.ts";
 import type { WorldRoad } from "../src/world.ts";

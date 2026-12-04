@@ -3,7 +3,9 @@
 import type { CityStyle } from "../styles.ts";
 import { SKETCH_CITY } from "./sketch-city.ts";
 import { FACADE } from "../facadetiles.ts";
-import { SK_PAPER } from "../sketch.ts";
+
+// The paper the sketch is drawn on and the pencil it is drawn in (sketch.ts draws the frame with them).
+export const SK_PAPER = 0xd8d2c0, SK_INK = 0x1e1e24;
 
 export const STYLE_SKETCH: CityStyle = {
   // The pencil town is a town of drawing and printing, drawn in graphite on paper: its pencil

@@ -9,7 +9,8 @@
 // brightly. Primitives in the same batch keep aux.z = -1 and render as plain vertex colour, so a
 // chunk's buildings, roofs and trim are a single draw call.
 import * as THREE from "three@0.187.0";
-import { Batch, PLACED, toTile } from "./geom.ts";
+import { Batch } from "./geom.ts";
+import { PLACED, toTile } from "./placed.ts";
 import { NIGHT_GLOW } from "./nightlight.ts";
 import { hash2 } from "./rng.ts";
 import { FACADE_GRID, FACADE_ROWS, FACADE_TILE, FACADE_VARIANTS } from "./facadeart.ts";

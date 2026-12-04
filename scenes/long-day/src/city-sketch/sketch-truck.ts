@@ -1,13 +1,14 @@
 // The truck as the sketch city draws it (truck.ts Truck.sketchLines), built from scratch for line:
 // paper bodies with their edges inked, the cab's glass spotted black with glints across it, the
 // wheels black tyres on paper hubs. The Ryder logo is the truck's own livery (truck.ts sketchLines). Every model is built
-// from its own measurements (truck.ts SPECS, TRAILER), so its lamps, doors, ramp and lift gate,
+// from its own measurements (truckspec.ts SPECS, TRAILER), so its lamps, doors, ramp and lift gate,
 // which the truck keeps, sit on it where they sat on the truck it replaces. Each part is in the
 // truck's frame (x forward from the rear axle, y up, z across, the street side at -z); the box's
 // street-side wall is a group of its own, for the camera's cutaway.
 import * as THREE from "three@0.187.0";
 import { Batch } from "../geom.ts";
-import { InkBatch, skFillMaterial, skInkMaterial, SK_INK, SK_PAPER } from "../sketch.ts";
+import { InkBatch, skFillMaterial, skInkMaterial } from "../sketch.ts";
+import { SK_INK, SK_PAPER } from "./sketch-style.ts";
 
 // What truck.ts tells the builder of a model: its cab, chassis and cargo's measurements.
 export interface SkTruckSpec {
@@ -134,7 +135,7 @@ export function buildSketchTruck(s: SkTruckSpec): { body: THREE.Group; near: THR
   add(body, f, k); if (near) add(near, nf, nk);
   return { body, near };
 }
-// A trailer's box (truck.ts TRAILER), in the trailer's frame: the box, its landing gear and skirts.
+// A trailer's box (truckspec.ts TRAILER), in the trailer's frame: the box, its landing gear and skirts.
 export function buildSketchTrailer(t: { rear: number; front: number; floor: number; top: number; hw: number; axles: number[]; wheelR: number }): { body: THREE.Group; near: THREE.Group } {
   const f = new Batch(), k = new InkBatch(), nf = new Batch(), nk = new InkBatch();
   skCargoBox(f, k, nf, nk, { x0: t.rear, x1: t.front, floor: t.floor, top: t.top, hw: t.hw }, false);

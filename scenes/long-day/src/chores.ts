@@ -11,18 +11,16 @@
 // climbs the dock stairs, works from the platform through the open door, and a tractor-trailer
 // is loaded by a dock worker's forklift. Forklift trips (`forklift` waits) also load flatbeds.
 import * as THREE from "three@0.187.0";
-import { GATE_LEN, LEAF_HANDLE_Y, LEAF_OPEN, truckLayout } from "./truck.ts";
-import type { TruckLayout, TruckModel } from "./truck.ts";
-import { DOCK_DEPTH, DOCK_PLATFORM } from "./facilities.ts";
-import { CARGO_BY_ID, slotAlign, slotEnd, TRUCK_SLOTS, WHEELED } from "./cargo.ts";
+import { GATE_LEN, LEAF_HANDLE_Y, LEAF_OPEN, truckLayout } from "./truckspec.ts";
+import type { TruckLayout, TruckModel } from "./truckspec.ts";
+import { DOCK_DEPTH, DOCK_PLATFORM, END_ON_HALF } from "./facilities.ts";
+import { CARGO_BY_ID, CARGO_SHAPES, slotAlign, slotEnd, TRUCK_SLOTS, WHEELED } from "./cargo.ts";
 import type { Handling } from "./cargo.ts";
 import { DWELL } from "./sim.ts";
 import type { StackMode, Stop } from "./journey.ts";
-import { CARGO_MODELS } from "./cargomodels.ts";
 import { jackArc, jackCurve, jackFlows, jackMotion, jackSmooth, jackBedJoin, jackBudget, jackLeft, jackSpent, jackDoorWays, jackStreet, jackDriverAt, jackDriverClear, jackPoseClear, jackLead, jackReverse, jackExtents, jackJoin, jackMoveClear, jackMoveLen, jackPivot, JACK_MID, jackPoseAt } from "./jackplan.ts";
 import type { JackWorld, JMove, JPose } from "./jackplan.ts";
 import { CURB_H, KERB } from "./grid.ts";
-import { END_ON_HALF } from "./citykit.ts";
 
 type ChoreKind =
   | "climbDown" | "climbUp" | "walk" | "doorOpen" | "doorClose" | "rampOut" | "rampIn"
@@ -58,7 +56,7 @@ export interface Chore {
   mate?: [[number, number], [number, number]];   // a team lift's walk with the load held rigid: the worker's end from and to (x, z), placed from the driver (crew.ts)
   faceYaw?: [number, number];       // a walk faced so from start to end, whichever way it goes (crewpath.ts): turning a load, side-stepping it
   over?: number;                    // a walk climbing over a load this tall (its top above the floor), on hands and knees (crew.ts)
-  well?: { x0: number; x1: number; floor: number; wall: number; bench: number; footwell: number };   // an open load's well (cargomodels.ts `well`) runs along the truck from x0 to x1, and is climbed into and out of
+  well?: { x0: number; x1: number; floor: number; wall: number; bench: number; footwell: number };   // an open load's well (cargo.ts CargoShape `well`) runs along the truck from x0 to x1, and is climbed into and out of
   leaf?: number;                    // leafOpen / leafClose: which of a trailer's swing doors (-1 the street side's, +1 the kerb side's)
   lay?: [number, number, number];   // the stop's load lies on the floor here meanwhile, on its own (crew.ts): handed over by the forklift, or left by the jack
   handoff?: boolean;                // a forklift wait that hands the load over at the trailer's back (the trip is the stow, not this)
@@ -226,11 +224,11 @@ export type TJStep = { move: JMove; item: boolean; lay?: [number, number, number
   | { chore: "handoff" | "up" | "down" | "stow"; lay?: [number, number, number] } | { get: ToolRest } | { put: ToolRest };
 export function trailerJackPlan(L: TruckLayout, model: TruckModel, stop: Stop, slot0: number, aboard: { cargo: string; slot: number; units: number }[], store: ToolRest, back: ToolRest): TJStep[] | null {
   if (!L.trailer || STYLE[CARGO_BY_ID.get(stop.cargo)!.handling].tool !== "palletJack") return null;
-  const pickup = stop.kind === "pickup", F = L.floor, R = L.bedRear, size = CARGO_MODELS[stop.cargo]?.size ?? [1.2, 1.1, 1.0];
+  const pickup = stop.kind === "pickup", F = L.floor, R = L.bedRear, size = CARGO_SHAPES[stop.cargo]?.size ?? [1.2, 1.1, 1.0];
   const units = bedUnits(L, model, stop.cargo, stop.units, slot0);
   if (!units.length) return null;
   const print = (x: number, z: number, sz: number[]): Print => ({ x0: x - sz[0] / 2, x1: x + sz[0] / 2, z0: z - sz[2] / 2, z1: z + sz[2] / 2 });
-  const lying = aboard.flatMap((a) => { const sz = CARGO_MODELS[a.cargo]?.size ?? [0.5, 0.5, 0.5]; return bedUnits(L, model, a.cargo, a.units, a.slot).map((p) => print(p[0], p[2], sz)); });
+  const lying = aboard.flatMap((a) => { const sz = CARGO_SHAPES[a.cargo]?.size ?? [0.5, 0.5, 0.5]; return bedUnits(L, model, a.cargo, a.units, a.slot).map((p) => print(p[0], p[2], sz)); });
   const mine = units.map((p) => print(p[0], p[2], size));
   if (!pickup) lying.push(...mine);
   const pose = (x: number, z: number, h: number): JPose => ({ x, z, h });
@@ -514,7 +512,7 @@ function boxRoute(a: [number, number, number], b: [number, number, number], all:
 // on the jack, one rolled, one on its dolly, one lifted between two).
 const TRIP_CAP = 4;
 function tripLoad(id: string): number {
-  const c = CARGO_BY_ID.get(id)!, m = CARGO_MODELS[id];
+  const c = CARGO_BY_ID.get(id)!, m = CARGO_SHAPES[id];
   if (!m) return 1;
   const [l, h] = m.size;
   switch (c.handling) {
@@ -527,7 +525,7 @@ export const handTrips = (L: TruckLayout, handling: Handling) => !L.trailer && !
 // slotShape says how units smaller than a pallet slot share one (bedUnits): `perSlot` go to a slot,
 // in `cols` columns side by side, each stacked up to `stack` high.
 function slotShape(L: TruckLayout, cargo: string) {
-  const c = CARGO_BY_ID.get(cargo)!, mh = CARGO_MODELS[cargo]?.size[1] ?? 0.5, perSlot = Math.max(1, Math.round(1 / c.slots));
+  const c = CARGO_BY_ID.get(cargo)!, mh = CARGO_SHAPES[cargo]?.size[1] ?? 0.5, perSlot = Math.max(1, Math.round(1 / c.slots));
   // (Animals stand side by side, never on one another.)
   const roof = L.flatbed ? 4 : 2.45, stack = c.handling === "walkOn" ? 1 : Math.max(1, Math.min(perSlot, Math.floor(roof / mh)));
   return { perSlot, stack, cols: Math.ceil(perSlot / stack) };
@@ -629,7 +627,7 @@ export function bedRearX(L: TruckLayout, model: TruckModel, aboard: { slot: numb
 // slots or more span the bed. The bed mesh
 // (loads.ts), the stow target and the driver's spot all come from this.
 export function bedUnits(L: TruckLayout, model: TruckModel, cargo: string, units: number, slot: number): [number, number, number][] {
-  const m = CARGO_MODELS[cargo], c = CARGO_BY_ID.get(cargo)!, out: [number, number, number][] = [];
+  const m = CARGO_SHAPES[cargo], c = CARGO_BY_ID.get(cargo)!, out: [number, number, number][] = [];
   if (!m) return out;
   const spu = c.slots, slots = TRUCK_SLOTS[model], rows = Math.ceil(slots / 2);
   const x1 = L.bedFront - bedFrontGap(L), x0 = L.bedRear + 0.15, rowLen = (x1 - x0) / rows, half = L.hw - 0.12;
@@ -715,7 +713,7 @@ export function tripUnits(L: TruckLayout, stop: Stop, i: number, slot = stop.slo
 }
 // How far ahead of the driver a stowed load sits (crew.ts props: the load's near edge in reach).
 function stowReach(id: string) {
-  const c = CARGO_BY_ID.get(id)!, m = CARGO_MODELS[id], tool = STYLE[c.handling].tool;
+  const c = CARGO_BY_ID.get(id)!, m = CARGO_SHAPES[id], tool = STYLE[c.handling].tool;
   const len = tool === "palletJack" && m && !m.palletized ? 1.2 : m ? m.size[0] : 0.5;
   if (c.handling === "push" && m) return Math.max(0.55, pushGap(m.size[1]) + 0.05) + len / 2;   // (as far ahead as it is pushed)
   return 0.55 + len / 2 + (tool === "palletJack" ? 0.9 : tool === "handTruck" ? 0.45 : 0);
@@ -741,7 +739,7 @@ function stowSpots(L: TruckLayout, model: TruckModel, stop: Stop, slot0: number,
 // neither, at its far end as near the wall as they can stand.
 // A drop's: at its near end, to lead it out, back to the bed's very edge if need be.
 function teamSpots(L: TruckLayout, model: TruckModel, stop: Stop, slot0: number, trips: number, pickup: boolean): [number, number][] {
-  const pos = bedUnits(L, model, stop.cargo, stop.units, slot0), out: [number, number][] = [], size = CARGO_MODELS[stop.cargo]?.size ?? [0.5, 0.5, 0.5];
+  const pos = bedUnits(L, model, stop.cargo, stop.units, slot0), out: [number, number][] = [], size = CARGO_SHAPES[stop.cargo]?.size ?? [0.5, 0.5, 0.5];
   const [l, , w] = size, room = L.hw - TEAM_WALL;
   for (let i = 0; i < trips; i++) {
     const [u0, u1] = tripUnits(L, stop, i, slot0), ps = pos.slice(u0, u1), others = pos.filter((_, k) => k < u0 || k >= u1);
@@ -871,12 +869,12 @@ export type StackGeom = ReturnType<typeof stackGeom>;
 export function stackGeom(L: TruckLayout, model: TruckModel, stop: Stop, dx: number, front: number, mode: "yard" | "road") {
   // The yard's column: opposite the bed's middle (the truck stops clear of the container:
   // journey.ts YARD_PULL), but never beside the container.
-  const mid = (L.bedRear + L.bedFront) / 2, s = Math.sign(mid - dx) || 1, clear = dx + s * (END_ON_HALF + 0.4 + CARGO_MODELS[stop.cargo].size[0] / 2);
+  const mid = (L.bedRear + L.bedFront) / 2, s = Math.sign(mid - dx) || 1, clear = dx + s * (END_ON_HALF + 0.4 + CARGO_SHAPES[stop.cargo].size[0] / 2);
   const sx = mode === "road" ? L.rear - 2.4 : s > 0 ? Math.max(mid, clear) : Math.min(mid, clear);
   const units = bedUnits(L, model, stop.cargo, stop.units, stop.slot ?? 0), pickup = stop.kind === "pickup";
   const n = units.length ? tripCount(L, stop.cargo, stop.units, stop.slot ?? 0) : 0;
   const trips = Array.from({ length: n }, (_, i) => ({ u: Math.min(units.length - 1, tripUnits(L, stop, i)[0]), layer: pickup ? n - 1 - i : i }));
-  return { mode, s, front, kerb: front - KERB, sx, sz: mode === "yard" ? front + 4.5 : front - 0.55, units, trips, dn: CARGO_MODELS[stop.cargo].dunnage ?? 0 };
+  return { mode, s, front, kerb: front - KERB, sx, sz: mode === "yard" ? front + 4.5 : front - 0.55, units, trips, dn: CARGO_SHAPES[stop.cargo].dunnage ?? 0 };
 }
 // Trip i's legs (mh: a bundle's height, for the stack's layers).
 export function stackTripLegs(L: TruckLayout, P: StackGeom, i: number, mh: number, pickup: boolean) {
@@ -914,7 +912,7 @@ export function pavementFetch(L: TruckLayout, k = 0) {
 export function slotFrom(L: TruckLayout, cargo: string) { return jackStays(L, cargo) ? slotAlign(CARGO_BY_ID.get(cargo)!.slots, 2) : 0; }
 const jackStaysKnown = new Map<string, boolean>();
 export function jackStays(L: TruckLayout, cargo: string): boolean {
-  const c = CARGO_BY_ID.get(cargo), m = CARGO_MODELS[cargo];
+  const c = CARGO_BY_ID.get(cargo), m = CARGO_SHAPES[cargo];
   if (!c || !m || STYLE[c.handling].tool !== "palletJack" || L.trailer || L.flatbed) return false;
   const key = `${cargo}|${L.rear},${L.bedRear},${L.bedFront},${L.hw}`, got = jackStaysKnown.get(key);
   if (got !== undefined) return got;
@@ -976,7 +974,7 @@ function jackRuns(out: Chore[], k: JackCtx, canTurn: boolean): boolean {
   // footprints, a little inside them: packed in their rows, they meet).
   const units = bedUnits(L, k.model, stop.cargo, stop.units, k.slot0), trips = Math.max(1, out.filter((c) => c.kind === "stow").length);
   const print = (p: number[], sz: number[]) => ({ x0: p[0] - sz[0] / 2 + 0.06, x1: p[0] + sz[0] / 2 - 0.06, z0: p[2] - sz[2] / 2 + 0.02, z1: p[2] + sz[2] / 2 - 0.02 });
-  const others = k.aboard.flatMap((a) => { const sz = CARGO_MODELS[a.cargo]?.size ?? [0.5, 0.5, 0.5]; return bedUnits(L, k.model, a.cargo, a.units, a.slot).map((p) => print(p, sz)); });
+  const others = k.aboard.flatMap((a) => { const sz = CARGO_SHAPES[a.cargo]?.size ?? [0.5, 0.5, 0.5]; return bedUnits(L, k.model, a.cargo, a.units, a.slot).map((p) => print(p, sz)); });
   const rest = (c: Chore) => { const r = c.rest!, [fx, fz] = fv(r.yaw); return { x: r.at[0] + fx * JACK_MID, z: r.at[2] + fz * JACK_MID, h: r.yaw }; };
   const held = (d: number[], h: number): JPose => { const [fx, fz] = fv(h); return { x: d[0] + fx * reach, z: d[2] + fz * reach, h }; };
   const foot = L.bedRear - L.rampRun, back = Math.min(L.rear, L.bedRear);
@@ -1246,7 +1244,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
   // in legs.
   // (The walk ramp, once it is down: what's wheeled or rolled goes round it, not across it.)
   let rampBox: WalkBox | null = null;
-  const size = CARGO_MODELS[stop.cargo]?.size ?? [0.5, 0.5, 0.5];
+  const size = CARGO_SHAPES[stop.cargo]?.size ?? [0.5, 0.5, 0.5];
   const teamWidth = size[2];   // (a team lift's, across the way it goes)
   // (A crate on its dolly too wide for the driver to step round it in the bed (a grand piano), on a
   // walk ramp: never turned in the bed, but drawn straight down the ramp and on past its foot
@@ -1432,9 +1430,9 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
   const nearSide = (i: number): [number, number, number] => { const [u0, u1] = tripUnits(L, stop, i, slot0), ps = allUnits.slice(u0, u1); return [Math.min(...ps.map((p) => p[0])) - size[0] / 2 - 0.55, L.floor, jackAt![i][1]]; };
   // (An open one, a hot tub, is climbed into from its near side, nearSide, and is as long as the load.)
   const climbOver = (a: [number, number, number], b: [number, number, number]) => {
-    const w = CARGO_MODELS[stop.cargo]?.well, x0 = Math.min(a[0], b[0]) + 0.55, well = w ? { x0, x1: x0 + size[0], ...w } : null;
+    const w = CARGO_SHAPES[stop.cargo]?.well, x0 = Math.min(a[0], b[0]) + 0.55, well = w ? { x0, x1: x0 + size[0], ...w } : null;
     // (An open one's walls take WELL_OVER each to climb, and the rest is walked at WELL_WALK, wellParts.)
-    add({ kind: "walk", group: "load", len: well ? wellParts(a[0], b[0], well).way / WELL_WALK + 2 * WELL_OVER : dist3(a, b) / 0.5 + 1.2, a, b, linear: true, over: size[1] + (CARGO_MODELS[stop.cargo]?.palletized ? 0.14 : 0), forward: true,
+    add({ kind: "walk", group: "load", len: well ? wellParts(a[0], b[0], well).way / WELL_WALK + 2 * WELL_OVER : dist3(a, b) / 0.5 + 1.2, a, b, linear: true, over: size[1] + (CARGO_SHAPES[stop.cargo]?.palletized ? 0.14 : 0), forward: true,
       ...(well ? { well } : {}) });
   };
   const store = tool ? (stays && !pickup ? under : toolStore(L, tool, rearBefore)) : null, back = tool ? toolStore(L, tool, rearAfter) : null;
@@ -1470,7 +1468,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
   // empty-handed. A drop's first trip: take the tool and go straight to the first load.
   // A team lift's worker follows the driver into the bed and round the load to its far end; the
   // driver waits for them there before they lift it together.
-  const teamWait = () => add({ kind: "wait", group: "load", len: (CARGO_MODELS[stop.cargo]?.size[0] ?? 1) / 1.7 + 1.6, face: FACE_FRONT, gesture: "wave" });
+  const teamWait = () => add({ kind: "wait", group: "load", len: (CARGO_SHAPES[stop.cargo]?.size[0] ?? 1) / 1.7 + 1.6, face: FACE_FRONT, gesture: "wave" });
   const putToolFrom = (from: [number, number, number], sill: [number, number, number]) => {
     walk("load", from, back!.stand, WALK, { linear: true, tool });
     add({ kind: "toolPut", group: "load", len: TOOL_TAKE, face: FACE_FRONT, rest: back! });

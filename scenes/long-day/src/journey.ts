@@ -41,10 +41,9 @@ import type { Config } from "./env.ts";
 import type { ThemeId } from "./styles.ts";
 import { hitched, themeFreight, themeOwned } from "./styles.ts";
 import { DEBUG_CARGO } from "./debug.ts";
-import { SPECS, truckExtents, truckLayout } from "./truck.ts";
-import { FIFTH_WHEEL, KINGPIN_TO_AXLES } from "./hitch.ts";
-import { CARGO_MODELS } from "./cargomodels.ts";
-import type { TruckModel } from "./truck.ts";
+import { SPECS, truckExtents, truckLayout } from "./truckspec.ts";
+import { FIFTH_WHEEL, KINGPIN_TO_AXLES } from "./truckspec.ts";
+import type { TruckModel } from "./truckspec.ts";
 import { PREEMPT_CHANCE, PREEMPT_MAX, signalCycleIndex, signalGreenLeft, signalState, signalWait, PREEMPT_CLEAR } from "./signals.ts";
 import type { SignalColor, SignalPreempt } from "./signals.ts";
 import { seaSide } from "./outline.ts";
@@ -57,12 +56,12 @@ import type { KerbDoor } from "./doors.ts";
 import type { CityGraph, CNode } from "./citygraph.ts";
 import { DOCK_PLATFORM, dockBayFor, dockDoorH, dockDoorW, dockStair, facilityAt, facilityName, hasSign, RENTAL_LOTS, siteLayout } from "./facilities.ts";
 import type { FacilityId, GarageLayout } from "./facilities.ts";
-import { CARGO, CARGO_BY_ID, pickCargo, SEA_CARGO, slotAlign, slotCompact, slotEnd, slotFind, TRUCK_SLOTS, truckCarries } from "./cargo.ts";
+import { CARGO, CARGO_BY_ID, CARGO_SHAPES, pickCargo, SEA_CARGO, slotAlign, slotCompact, slotEnd, slotFind, TRUCK_SLOTS, truckCarries } from "./cargo.ts";
 import { LANE_KERB, Path, planRoute, STOP_BACK, GARAGE_H, HELIX_TOP } from "./route.ts";
 import type { DockDoor, DockGeom, Goal, Pose, Route, GarageGeom } from "./route.ts";
-import { freewayGate, freewayMerge, FW_OFF_V } from "./freeway.ts";
+import { freewayGate, freewayMerge, FW_OFF_V } from "./freewaygeom.ts";
 import { interchangeTrack } from "./interchange.ts";
-import { GARAGE_IN_A } from "./garage.ts";
+import { GARAGE_IN_A } from "./facilities.ts";
 // Debug builds: every journey log line, from the start (main.ts).
 export const JOURNEY_LOG: { out: ((line: string) => void) | null } = { out: null };
 // Out of a garage, the street leg back towards its node starts this far from it (garage.ts:
@@ -149,7 +148,7 @@ interface JourneyState {
 }
 
 // The truck's nose ahead of its rear axle, which its path is drawn for, and its body's tail behind
-// it (route.ts Route.nose, Route.tail): a tractor's its cab's (its trailer swings on its own: hitch.ts).
+// it (route.ts Route.nose, Route.tail): a tractor's its cab's (its trailer swings on its own: hitchStep).
 const truckNose = (m: TruckModel) => SPECS[m].noseFront + 0.05;
 const truckTail = (m: TruckModel) => SPECS[m].fifthWheel === undefined ? -truckExtents(m).rear : 1.5;
 const KEYFRAME_STEPS = 100;       // a keyframe every 10 s of journey within the current city
@@ -196,7 +195,7 @@ export const siteKey = (s: Site) => `${s.bx},${s.bz}`;
 // takes to keep its nose short of the stop line ahead (NOSE_BACK): pulling away from past the line,
 // it would go on through the junction without its turn, red light and all. (Also
 // tools/clearstops.ts, which keeps its stops' pavements clear.)
-// (`carriage`: in the Victorian city, measured to its team's nose: truck.ts truckExtents.)
+// (`carriage`: in the Victorian city, measured to its team's nose: truckspec.ts truckExtents.)
 export function kerbStopAfter(G: CityGraph, d: number, model: TruckModel, pull = 0, carriage = false) {
   const { front, center } = truckExtents(model, carriage);
   return Math.min((G.faceA0(d) + G.faceA1(d)) / 2 - center + pull, G.faceA1(d) - NOSE_BACK - front);
@@ -976,7 +975,7 @@ export class Journey {
       geom: { x: ref.x, z: ref.z, H, Lb, R, door, trail }, edge: at(p, L.edge), H, sign };
   }
   get dock(): DockPlan | null { return this.dockPlan(this.st.stops[0]); }
-  // Whether the truck comes into city N by its freeway (freeway.ts freewayMerge): never a
+  // Whether the truck comes into city N by its freeway (freewaygeom.ts freewayMerge): never a
   // tractor-trailer, whose trailer would cut across the off-ramp's loop. (From the seed alone: the
   // truck it comes in is the one its freight needs.)
   private takesFreeway(N: number) {
@@ -1224,12 +1223,12 @@ export class Journey {
   private doorTakes(site: Site, d: KerbDoor, cargo: string): boolean {
     const pave = PAVEMENT_PROBE?.(this.plan, site.bx, site.bz) ?? [];
     if (pave.some((o) => !o.kind && o.r >= DOOR_BLOCK_R && Math.hypot(o.x - (d.x + d.nx * DOOR_BLOCK_AT), o.z - (d.z + d.nz * DOOR_BLOCK_AT)) < o.r + DOOR_BLOCK_AT)) return false;
-    const pallet = CARGO_BY_ID.get(cargo)?.handling === "palletJack" ? CARGO_MODELS[cargo]?.size[2] ?? 0 : 0;
+    const pallet = CARGO_BY_ID.get(cargo)?.handling === "palletJack" ? CARGO_SHAPES[cargo]?.size[2] ?? 0 : 0;
     return 2 * d.half >= pallet + 0.1;
   }
   // How a stop's bundles are stacked, given it has a front door (stackMode), before the door is known.
   private stackKind(stop: Stop): StackMode {
-    if (!stop.site || stop.kind === "swap" || !truckLayout(this.st.truck).flatbed || !CARGO_MODELS[stop.cargo]?.dunnage) return null;
+    if (!stop.site || stop.kind === "swap" || !truckLayout(this.st.truck).flatbed || !CARGO_SHAPES[stop.cargo]?.dunnage) return null;
     const s = siteLayout(this.plan, stop.site.bx, stop.site.bz);
     return s.kind === "stand" && s.stand === "container" && s.forklift ? "yard" : "road";
   }

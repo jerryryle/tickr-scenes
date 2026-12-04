@@ -13,7 +13,7 @@ import { Journey, SWAP_RAMP } from "../src/journey.ts";
 import { SIM_DT } from "../src/sim.ts";
 import type { Pose } from "../src/route.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
-import type { TruckModel } from "../src/truck.ts";
+import type { TruckModel } from "../src/truckspec.ts";
 import { Crew } from "../src/crew.ts";
 
 const proc = (globalThis as any).process;

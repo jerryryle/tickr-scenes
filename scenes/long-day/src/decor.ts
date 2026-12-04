@@ -11,12 +11,10 @@ import type { Quad } from "./geom.ts";
 import { PoolBuilder } from "./atmosphere.ts";
 import { facadeBox } from "./facade.ts";
 import { FACADE } from "./facadetiles.ts";
-import { FLAG_WAVE, NEON_BLINK, NEON_CHASE, NEON_STEADY } from "./signals.ts";
-import type { CityStyle } from "./styles.ts";
+import { FLAG_WAVE, NEON_BLINK, NEON_CHASE, NEON_STEADY } from "./signallamps.ts";
 import { C, CS, CT } from "./palette.ts";
 import { irange, pick, range, hash2 } from "./rng.ts";
 import { faceYaw, inset, shade, streetSide } from "./shapes.ts";
-import { CITY_HI, CITY_LO, GATE_SLOTS } from "./citylimits.ts";
 import { BLOCK, CURB_H, LOT_TOP, STREET } from "./grid.ts";
 import type { StallPose } from "./city.ts";
 import type { CityPlan, District } from "./cityplan.ts";
@@ -327,19 +325,9 @@ function ownPieces(s: Batch, kerbAcross: number, inward: number, axis: 0 | 1, y0
 }
 
 // ---- signature pieces -------------------------------------------------------------------------------
-// Elevated rail over some east-west streets (metro); cable car tracks down some north-south
-// streets (coastal). Both are functions of the grid so the moving trains find them.
-const elevatedRow = (cz: number) => (((cz % 4) + 4) % 4) === 1;
-export const cableColumn = (cx: number) => (((cx % 3) + 3) % 3) === 1;
 export const ELEVATED_Y = 7.0;
 // How far the elevated lines run on out of town, east and west, into the distance (ElevatedReach).
 export const ELEVATED_REACH = 2500;
-// The rows an elevated line runs along in a metro city: every fourth row, but never within a block
-// of a gate's row on the east or west side (the line runs straight out of town both ways, and
-// there it would run out over or right beside the highway).
-export function elevatedLine(style: CityStyle, cz: number) {
-  return !!style.elevated && elevatedRow(cz) && cz >= CITY_LO && cz <= CITY_HI && !GATE_SLOTS.some((g) => (g.dir === 0 || g.dir === 2) && Math.abs(g.iz - cz) <= 1);
-}
 
 // One block's length of the line's deck, from x0 (block-local x from 0 to BLOCK otherwise): the
 // track's top is at ELEVATED_Y + 0.5. What holds it up is elevatedBent's, placed by the street

@@ -12,8 +12,8 @@ import { Journey } from "./journey.ts";
 import { DWELL } from "./sim.ts";
 import type { Aboard, DwellNow, Stop } from "./journey.ts";
 import type { KerbDoor } from "./doors.ts";
-import { truckLayout } from "./truck.ts";
-import type { TruckModel } from "./truck.ts";
+import { truckLayout } from "./truckspec.ts";
+import type { TruckModel } from "./truckspec.ts";
 
 export interface StageSpec {
   model: TruckModel;

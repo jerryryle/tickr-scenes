@@ -6,7 +6,7 @@
 // the pavement near the junction: a signal pole, a stop sign's post, a streetlight, a street tree or
 // a piece of street furniture, each by its own footprint.
 //
-// A tractor's trailer axles are 10 m behind its kingpin (hitch.ts KINGPIN_TO_AXLES), and on a turn
+// A tractor's trailer axles are 10 m behind its kingpin (truckspec.ts KINGPIN_TO_AXLES), and on a turn
 // they cut inside the path the tractor drives. Round a square corner they clear the kerb's tip;
 // round an organic town's sharp bends (which the route counts as going straight on), and a few of
 // its odd-angled rights, they run over a corner's sidewalk and through what stands there. A
@@ -16,8 +16,8 @@ import type { CityPlan } from "../src/cityplan.ts";
 import type { CityGraph, CNode } from "../src/citygraph.ts";
 import { Path } from "../src/route.ts";
 import type { Pose } from "../src/route.ts";
-import { SPECS, TRAILER, truckExtents } from "../src/truck.ts";
-import { FIFTH_WHEEL, KINGPIN_TO_AXLES } from "../src/hitch.ts";
+import { SPECS, TRAILER, truckExtents } from "../src/truckspec.ts";
+import { FIFTH_WHEEL, KINGPIN_TO_AXLES } from "../src/truckspec.ts";
 
 // m: the most the rig may come past the back of a sidewalk (test/offtrack.ts CUT_MAX).
 const SWEEP_INTO_MAX = 0.3;

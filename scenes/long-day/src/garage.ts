@@ -10,13 +10,8 @@ import { GARAGE_H, Path, trackSweep } from "./route.ts";
 import type { Pose } from "./route.ts";
 import { frontPt, FRONT_NODE } from "./shapes.ts";
 import type { Rand } from "./rng.ts";
+import { GARAGE_DOOR, GARAGE_IN_A, GARAGE_STOP } from "./facilities.ts";
 
-// The way in starts at the kerb lane GARAGE_IN_A along the frontage; the truck stops on the roof at
-// GARAGE_STOP (rear axle), and the receiver's door is GARAGE_DOOR (frontage a, n), facing it.
-export const GARAGE_IN_A = 12;
-export const GARAGE_STOP: [number, number] = [29, 36];
-export const GARAGE_DOOR: [number, number] = [32.5, 40.2];
-export const GARAGE_DRIVE: [number, number] = [13, 50];   // the kerb cut along the frontage (no furniture)
 const DECK = 0x9a978e, DECK_TOP = 0x6f6e6a, RAIL = 0xb5b2a8, COLUMN = 0x8d8a82, STRIPE = 0xe8e2c0;
 
 // The heading of travel along a side (as FRONT_NODE's directions).

@@ -9,7 +9,7 @@ import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { CityFile } from "../src/cityfile.ts";
 import { inPoly, TILE } from "../src/citygraph.ts";
 import { siteLayout } from "../src/facilities.ts";
-import { PLACED } from "../src/geom.ts";
+import { PLACED } from "../src/placed.ts";
 import { STYLES } from "../src/styles.ts";
 import { cityById } from "../src/visits.ts";
 import { cityFileOfPlan } from "../tools/cityfiles.ts";

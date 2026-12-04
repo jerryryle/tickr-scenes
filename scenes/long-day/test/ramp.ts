@@ -7,7 +7,7 @@
 import { readConfig } from "../src/env.ts";
 import { Journey, setDoorProbe, setParkedProbe, setPavementProbe } from "../src/journey.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
-import { truckLayout } from "../src/truck.ts";
+import { truckLayout } from "../src/truckspec.ts";
 import { CARGO_BY_ID } from "../src/cargo.ts";
 import { HT_LEAD, RAMP_HW, STYLE } from "../src/chores.ts";
 import type { Chore } from "../src/chores.ts";

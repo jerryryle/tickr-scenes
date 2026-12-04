@@ -7,12 +7,12 @@ import { shoreMoorings } from "./city.ts";
 import { CITY_HI, CITY_LO, gateEnd } from "./citylimits.ts";
 import { NO_CUT_BOXES, updateCutaway, updateDriverSpot } from "./cutaway.ts";
 import { DEBUG_AT, DEBUG_BLOCK, DEBUG_EYES, DEBUG_EYE_SECS, DEBUG_JAM_SHOT, DEBUG_VIEW } from "./debug.ts";
-import { elevatedLine } from "./decor.ts";
+import { elevatedLine } from "./citylimits.ts";
 import { elevatedLift } from "./elevated.ts";
 import { DOCK_DEPTH, DOCK_PLATFORM, facilityAt, facilityName, worksAnchor } from "./facilities.ts";
 import { BLOCK } from "./grid.ts";
 import { interchangeTrack } from "./interchange.ts";
-import { truckLayout } from "./truck.ts";
+import { truckLayout } from "./truckspec.ts";
 import type { CityPlan } from "./cityplan.ts";
 
 // (Test renders: the stretch of shore nearest the middle of the town's sea side.)

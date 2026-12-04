@@ -24,7 +24,7 @@ import type { Body, VicDress, VicHat } from "../../src/figure.ts";
 import { CARTER_DRIVER, CARTER_MATE, Character, DRIVER_LOOK, HIP_Y, restPose, seatedPose, walkPose, WORKER_LOOK } from "../../src/character.ts";
 import { CURB_H } from "../../src/grid.ts";
 import { vicRigs } from "../../src/city-victorian/victorian-vehicles.ts";
-import { makeLampMaterial, setSignalTime } from "../../src/signals.ts";
+import { makeLampMaterial, setSignalTime } from "../../src/signallamps.ts";
 import { vicBench, vicBollard, vicCabShelter, vicDustBin, vicConstable, vicFingerPost, vicHitchPost, vicLamp, vicNewsStand, vicPillarBox, vicSignal, vicStreetPump, vicTrough } from "../../src/city-victorian/victorian-street.ts";
 import type { FurniturePiece } from "../../src/decor.ts";
 import { CARGO_MODELS } from "../../src/cargomodels.ts";

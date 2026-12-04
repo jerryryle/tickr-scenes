@@ -2,6 +2,7 @@
 // below it can read them without importing it.
 import { BLOCK, STREET } from "./grid.ts";
 import type { CGate } from "./citygraph.ts";
+import type { CityStyle } from "./styles.ts";
 
 // City limits: the city is the square of blocks [CITY_LO, CITY_HI] on both axes, ringed by RING
 // blocks of countryside (the highway's own land takes over beyond). Its streets are those beside
@@ -34,4 +35,15 @@ export function gateEnd(g: CGate): { x: number; z: number; h: number } {
 export function gateEndSlot(g: Gate): { x: number; z: number; h: number } {
   const d = BLOCK - STREET / 2;
   return { x: g.ix * BLOCK + STREET / 2 + [1, 0, -1, 0][g.dir] * d, z: g.iz * BLOCK + STREET / 2 + [0, -1, 0, 1][g.dir] * d, h: g.dir * Math.PI / 2 };
+}
+
+// Elevated rail over some east-west streets (metro); cable car tracks down some north-south
+// streets (coastal). Both are functions of the grid so the moving trains find them.
+const elevatedRow = (cz: number) => (((cz % 4) + 4) % 4) === 1;
+export const cableColumn = (cx: number) => (((cx % 3) + 3) % 3) === 1;
+// The rows an elevated line runs along in a metro city: every fourth row, but never within a block
+// of a gate's row on the east or west side (the line runs straight out of town both ways, and
+// there it would run out over or right beside the highway).
+export function elevatedLine(style: CityStyle, cz: number) {
+  return !!style.elevated && elevatedRow(cz) && cz >= CITY_LO && cz <= CITY_HI && !GATE_SLOTS.some((g) => (g.dir === 0 || g.dir === 2) && Math.abs(g.iz - cz) <= 1);
 }

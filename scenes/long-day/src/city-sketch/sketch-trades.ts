@@ -3,7 +3,8 @@
 // its emblem drawn on it. The chunk draws both in the door's own frame (city.ts
 // makeCityChunkBuilder), the wall at z, the street at -z.
 import type { Batch } from "../geom.ts";
-import { SK_INK, SK_PAPER, type InkBatch } from "../sketch.ts";
+import { type InkBatch } from "../sketch.ts";
+import { SK_INK, SK_PAPER } from "./sketch-style.ts";
 
 // These give the window on each leaf of a kerb door: its middle's height over the sill and its height,
 // and on a one-leaf door its inset from the door's sides, on a two-leaf door its width.

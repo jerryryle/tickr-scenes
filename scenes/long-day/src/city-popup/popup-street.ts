@@ -27,8 +27,6 @@ export const KG_STREET = {
   asphalt: 0x2b2830, sidewalk: 0xf3e7cc, curb: 0xfbf6ea, white: 0xfbf8f0, yellow: 0xffd02a, grass: 0x3fb54a, parkGrass: 0x3fb54a,
   pavers: 0xf3e7cc, plaza: 0xf3e7cc, path: 0xf3e7cc, pole: PCF_STICK, lampHead: 0xffd02a, trunk: 0x8a5528,
 };
-// The country round the town and the ground under it: the same green paper.
-export const KG_GROUND = 0x3fb54a;
 
 // A street tree at (x, y, z), h tall: a lollipop, its own random stream.
 export function kgStreetTree(s: Batch, x: number, y: number, z: number, h: number, rnd: () => number) {
@@ -65,7 +63,7 @@ export function kgStopSign(s: Batch, px: number, pz: number, ux: number, uz: num
 // its two crossed cards are seen coming together.
 export const KG_TABS = { tab: null as ((x: number, z: number, slow?: number) => [PpCards, number]) | null };
 export const KG_TREE_SLOW = 2.2;
-// A card's print tags for the card material (signals.ts applyCardSignals): at or below PP_SIG_TAG
+// A card's print tags for the card material (signallamps.ts applyCardSignals): at or below PP_SIG_TAG
 // a signal lamp, PP_GLOW_TAG a street lamp's head, which glows after dark.
 export const PP_SIG_TAG = -100, PP_GLOW_TAG = -50;
 type KgV = [number, number, number];

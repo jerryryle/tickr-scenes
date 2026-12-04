@@ -1,7 +1,8 @@
 // The pieces the city builders share: the trees, the frontages' spans and sign slots, the doors'
 // spots, the flat roofs and awnings, and the paving tags of the city being built (city.ts).
 import { pick, range } from "./rng.ts";
-import { Batch, PLACED, toTile } from "./geom.ts";
+import { Batch } from "./geom.ts";
+import { PLACED, toTile } from "./placed.ts";
 import { place } from "./contents.ts";
 import type { Quad } from "./geom.ts";
 import { PAVE_ASPHALT, PAVE_CONCRETE } from "./paving.ts";
@@ -17,8 +18,8 @@ import type { Rand } from "./rng.ts";
 import { FRONT_NODE, FWD, faceYaw, frontPt, inset, shade } from "./shapes.ts";
 import type { Rect } from "./shapes.ts";
 import { CityPlan } from "./cityplan.ts";
-import { GARAGE_DRIVE } from "./garage.ts";
-import { dockUsedBays, facilityAt, hasSign, siteLayout } from "./facilities.ts";
+import { GARAGE_DRIVE } from "./facilities.ts";
+import { dockUsedBays, END_ON_HALF, facilityAt, hasSign, siteLayout } from "./facilities.ts";
 import { interchangeDrive, interchangeFace } from "./interchange.ts";
 
 // (The ground shader's tags for a street's road and its sidewalks in the city being built.)
@@ -193,7 +194,6 @@ export function awning(s: Batch, b: Rect, side: number, color: number) {
 }
 // Its footprint in frontage: a shed beside the park path; a 20 ft container (6.06 x 2.44 m) right
 // at the back of the pavement, in front of a warehouse set 2.5 m back.
-export const END_ON_HALF = 1.22;   // half the end-on container's width (crew.ts stackPlan keeps the stack clear of it)
 export const standBox = (L: StandLayout) => L.stand !== "container" ? { a0: 23.2, a1: 28.3, n0: 0.9, n1: L.forklift ? 6.6 : 4.1 }
   : L.forklift ? { a0: L.a - END_ON_HALF, a1: L.a + END_ON_HALF, n0: 0.03, n1: 6.09 } : { a0: 23.0, a1: 29.06, n0: 0.03, n1: 2.47 };
 // ---- frontages ------------------------------------------------------------------------------

@@ -5,8 +5,8 @@ import { hash2 } from "../src/rng.ts";
 import { CITY_HI, CITY_LO } from "../src/citylimits.ts";
 import type { Gate } from "../src/citylimits.ts";
 import type { CityStyle } from "../src/styles.ts";
-import { FW_STRAIGHT } from "../src/freeway.ts";
-import type { FwCurve } from "../src/freeway.ts";
+import { FW_STRAIGHT } from "../src/freewaygeom.ts";
+import type { FwCurve } from "../src/freewaygeom.ts";
 import { entryGateOf } from "./outlinegen.ts";
 
 // Whether a city has a freeway, and through which gate: about half of them (never in a small

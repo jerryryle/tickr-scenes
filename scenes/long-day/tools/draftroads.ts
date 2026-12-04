@@ -13,7 +13,7 @@ import * as THREE from "three@0.187.0";
 import { gateEnd } from "../src/citylimits.ts";
 import { ARRIVE_LEN, CountryRoad } from "../src/country.ts";
 import { CountryWorld } from "../src/countryworld.ts";
-import { freewayGate } from "../src/freeway.ts";
+import { freewayGate } from "../src/freewaygeom.ts";
 import type { Climate } from "../src/climate.ts";
 import { roadHead, roadMapOf } from "../src/roadmap.ts";
 import type { RoadMap } from "../src/roadmap.ts";

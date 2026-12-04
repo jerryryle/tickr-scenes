@@ -17,7 +17,8 @@ import { SK_STREET, skLamp, skMedian, skStreetLines } from "./sketch-street.ts";
 import { DRAW } from "../contents.ts";
 import type { District } from "../cityplan.ts";
 import { Batch } from "../geom.ts";
-import { InkBatch, SK_PAPER, skFillMaterial, skGroundMaterial, skHash } from "../sketch.ts";
+import { InkBatch, skFillMaterial, skGroundMaterial, skHash } from "../sketch.ts";
+import { SK_PAPER } from "./sketch-style.ts";
 import { frontPt } from "../shapes.ts";
 
 // Its street furniture, a piece in each modern one's place, drawn in the city's ink (sketch-street.ts).

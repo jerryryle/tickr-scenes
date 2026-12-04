@@ -15,8 +15,9 @@
 // stageSpec). With none, a set across the truck models, tools and loads.
 import * as THREE from "three@0.187.0";
 import { Crew } from "../src/crew.ts";
-import { Truck, TruckKit, truckLayout } from "../src/truck.ts";
-import type { TruckModel } from "../src/truck.ts";
+import { Truck, TruckKit } from "../src/truck.ts";
+import { truckLayout } from "../src/truckspec.ts";
+import type { TruckModel } from "../src/truckspec.ts";
 import { makeStage, stageSpec } from "../src/stage.ts";
 import { RAMP_HW } from "../src/chores.ts";
 

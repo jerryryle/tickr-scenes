@@ -12,7 +12,8 @@
 // the sun's, so the hatching can be modelled into the town once. A recipe is drawn in its own
 // skFrame, and skPen turns the light into that frame.
 import type { Batch } from "../geom.ts";
-import { skGlow, skHash, SK_INK, SK_PAPER, type InkBatch } from "../sketch.ts";
+import { skGlow, skHash, type InkBatch } from "../sketch.ts";
+import { SK_INK, SK_PAPER } from "./sketch-style.ts";
 
 export interface SkRect { x0: number; z0: number; x1: number; z1: number }
 type SkRand = () => number;

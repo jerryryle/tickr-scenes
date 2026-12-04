@@ -130,7 +130,7 @@ make draft ARGS="metro 40"   # five new metro cities into src_world/city-metro/ 
 Every build that packs a new world draws each city's and each road's layered SVG map
 (`tools/mapsvg.ts`) into `build/world/maps/`, to open in an editor and mark up on its markup layer: the plan's blocks, streets, junctions, sites
 and gates, and the lots, buildings, trees, street furniture, signal poles, stop signs and doors where
-the city's builders put them (`PLACED` in `src/geom.ts`, `PAVEMENT` in `src/decor.ts`). The
+the city's builders put them (`PLACED` in `src/placed.ts`, `PAVEMENT` in `src/decor.ts`). The
 street furniture, signal poles, stop signs and facilities' front doors come from the city file,
 and so does everything else that stands on the layout, as recipes in the city's contents file
 beside it (`src/contents.ts`; docs/long-day-cities.md, "City contents"). The scene carries every city
@@ -198,6 +198,14 @@ Storybrook's roads and pavements are plain paper with no paving pattern (`KG_STR
 `src/city-popup/popup-street.ts`).
 
 `src/main.ts` is the entry; the other modules in `src/` are pulled in through its imports.
+
+The journey (`src/journey.ts` and everything it imports) runs without drawing anything, so tests
+and tools can play it in Node. `make headless`, which `make check` runs, bundles it with three.js
+cut down to its maths classes (`../../scripts/three-math.ts`) and fails if its imports reach any
+rendering code. What the journey and the drawing code both read lives in modules of its own. The
+trucks' dimensions are in `src/truckspec.ts`, each cargo's shape is in `CARGO_SHAPES`
+(`src/cargo.ts`), the freeway's geometry is in `src/freewaygeom.ts`, and the lights' timing is in
+`src/signals.ts`, which `src/signallamps.ts` draws.
 `src/grid.ts` and `src/facadetiles.ts` hold constants that other modules use while loading, so
 they import nothing (most of the city, journey and rendering modules import each other in a
 cycle, which is fine for code inside functions but not for top-level initializers).
@@ -486,7 +494,7 @@ pull tab of its own: street trees, street lights, signals and stop signs (`popup
 drawn into the chunk's cards). A tab rises a little before the block beside it opens and lies down
 a little before it closes (`PB.tabOpen`, `PB.tabClose`), and a street tree rises more slowly, so its
 two crossed cards are seen coming together. A signal's lamps are paper circles that light by the
-signal's phase in the card material (`applyCardSignals` in `src/signals.ts`). `test/popupclip.ts` checks that no two pieces of a block pass
+signal's phase in the card material (`applyCardSignals` in `src/signallamps.ts`). `test/popupclip.ts` checks that no two pieces of a block pass
 through each other at any point of its opening.
 
 A block is packed with buildings (`ppBlock` in `popup-buildings-town.ts`). Its street fronts are

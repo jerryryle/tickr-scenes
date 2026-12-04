@@ -8,7 +8,8 @@
 // with their pots, canted bays, dormers, spires, domes and mill chimneys.
 // The file imports only geometry and the seeded random, so city.ts and the others can import it
 // at load.
-import { Batch, PLACED, toTile } from "../geom.ts";
+import { Batch } from "../geom.ts";
+import { PLACED, toTile } from "../placed.ts";
 import { BAY, facadePrism } from "../facade.ts";
 import { FACADE, FACADE_KINDS } from "../facadetiles.ts";
 import { mulberry32 } from "../rng.ts";

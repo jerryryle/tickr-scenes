@@ -5,7 +5,7 @@
 // the chunk builder (city.ts) to build it and by the journey to drive to it.
 import { hash2 } from "./rng.ts";
 import { CARGO } from "./cargo.ts";
-import type { TruckModel } from "./truck.ts";
+import type { TruckModel } from "./truckspec.ts";
 import type { CityPlan, District } from "./cityplan.ts";
 import type { CityStyle } from "./styles.ts";
 
@@ -400,6 +400,7 @@ export const STAND_DOOR_A = 25;   // the door's frontage: near where a kerb stop
 
 export const DOCK_PLATFORM = 1.25;   // dock height: a trailer's floor
 export const DOCK_DEPTH = 2;         // platform depth in front of the doors
+export const END_ON_HALF = 1.22;   // half the end-on container's width in a forklift dock's yard (citykit.ts; crew.ts stackPlan keeps the stack clear of it)
 const DOCK_STAIR = 2.9;       // stairs up to the platform, this far to the truck's left of the bay
 export const LOT_STALL_REAR = 15;    // n of the parked trucks' rears in a rental lot (noses to the street)
 export const LOT_TRACTOR_N = 33;     // n of the tractor-trailer parked along the back of the lot
@@ -491,3 +492,10 @@ export const RENTAL_LOTS: FacilityId[] = ["rentalLot", "sbTruckRoost", "skRyderD
 // Homes, which have no name sign and are named by their address.
 export const isHome = (id: FacilityId) => id === "residence" || id === "apartment" || id === "sbPodHouse" || id === "sbTeeterFlats" || id === "skHouse" || id === "skFlats" || id === "ppHouse" || id === "ppFlats";
 export const hasSign = (id: FacilityId) => !isHome(id);
+// The parking garage site's fixed spots (garage.ts draws the garage, route.ts drives it). The way
+// in starts at the kerb lane GARAGE_IN_A along the frontage; the truck stops on the roof at
+// GARAGE_STOP (rear axle), and the receiver's door is GARAGE_DOOR (frontage a, n), facing it.
+export const GARAGE_IN_A = 12;
+export const GARAGE_STOP: [number, number] = [29, 36];
+export const GARAGE_DOOR: [number, number] = [32.5, 40.2];
+export const GARAGE_DRIVE: [number, number] = [13, 50];   // the kerb cut along the frontage (no furniture)

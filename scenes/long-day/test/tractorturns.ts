@@ -19,7 +19,7 @@ import { STYLES } from "../src/styles.ts";
 import { CATALOGUE } from "../src/world.ts";
 import { parseVisitSpec } from "../src/visits.ts";
 import { signalPoles, stopSignPosts, STOP_PLATE } from "../src/signals.ts";
-import { SPECS, TRAILER, truckExtents } from "../src/truck.ts";
+import { SPECS, TRAILER, truckExtents } from "../src/truckspec.ts";
 import { tractorBans } from "../tools/tractorsweep.ts";
 {
   const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2), errs: string[] = [];

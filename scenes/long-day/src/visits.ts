@@ -23,7 +23,7 @@ import type { WorldRoad } from "./world.ts";
 import { roadHead } from "./roadmap.ts";
 import { WORLD_ROADS } from "./world-roads.ts";
 import type { Season, WeatherKind } from "./climate.ts";
-import type { TruckModel } from "./truck.ts";
+import type { TruckModel } from "./truckspec.ts";
 
 export const RECENT = 8;   // visits before a city may come back (docs/long-day-cities.md, "The visit planner")
 const LOOKAHEAD = 4;       // visits the planner looks ahead for fresh cities

@@ -418,7 +418,7 @@ function makeVicRigs(): VicRig[] {
   // ---- the gentleman on horseback ---------------------------------------------------------------
   // The rider (the first part: his coat takes the vehicle's tint) sits his saddle, rising to the trot.
   // The part is built about the withers and set HB_SEAT behind them and down, the saddle in the dip
-  // of the horse's back (horse.ts HORSE: its top line falls from the withers). The horse wears a
+  // of the horse's back (truckspec.ts HORSE: its top line falls from the withers). The horse wears a
   // bridle and girth alone (horse.ts HorseLook `ridden`); its saddle is the last part, which rides on its body.
   const HB_L = 2.6, HB_HX = HB_L / 2 - 0.95, HB_SEAT: [number, number] = [-0.2, -0.06];
   const horseback: VicRig = {

@@ -2,7 +2,7 @@
 // paper (popup-collage.ts), each face a card whose cut edges show round it (popup-kit.ts ppCard): a
 // white truck as the Ryder truck is, trimmed in red, with the Ryder livery drawn in crayon on its
 // box sides, back doors and cab doors (ptkCrayonMark), its wheels black paper circles. Every model is built from its own
-// measurements (truck.ts SPECS, TRAILER), so the lamps, doors, ramp and lift gate the truck keeps sit
+// measurements (truckspec.ts SPECS, TRAILER), so the lamps, doors, ramp and lift gate the truck keeps sit
 // on it where they sat on the truck it replaces. Each part is in the truck's frame (x forward from
 // the rear axle, y up, z across, the street side at -z), drawn in the truck's own paint (vertex
 // colours), so the kit's lights and the parked fleet's baking take it as they take the truck.
@@ -13,7 +13,7 @@
 import * as THREE from "three@0.187.0";
 import { Batch, quadGeometry } from "../geom.ts";
 import { sharpMipmaps, LIVERIES } from "../livery.ts";
-import type { TruckSpec } from "../truck.ts";
+import type { TruckSpec } from "../truckspec.ts";
 import type { LiveryName } from "../livery.ts";
 import { ppEdgeOf, PCF_STICK, applyCraftPaper } from "./popup-craft.ts";
 import { ppCard, PP_EDGE_DYED } from "./popup-kit.ts";
@@ -219,7 +219,7 @@ export function buildPopupTruck(s: TruckSpec, paint: THREE.Material): PtkBody {
   return { body, near, flaps };
 }
 
-// A trailer's box (truck.ts TRAILER), in the trailer's frame: the box, its landing legs and skirts.
+// A trailer's box (truckspec.ts TRAILER), in the trailer's frame: the box, its landing legs and skirts.
 export function buildPopupTrailer(t: { rear: number; front: number; floor: number; top: number; hw: number; axles: number[]; wheelR: number },
   paint: THREE.Material): PtkBody {
   const b = new Batch();

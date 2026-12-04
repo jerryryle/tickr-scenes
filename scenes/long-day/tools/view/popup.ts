@@ -5,7 +5,8 @@
 import * as THREE from "three@0.187.0";
 import { Batch } from "../../src/geom.ts";
 import { mulberry32 } from "../../src/rng.ts";
-import { SPECS, Truck, TruckKit } from "../../src/truck.ts";
+import { Truck, TruckKit } from "../../src/truck.ts";
+import { SPECS } from "../../src/truckspec.ts";
 import { PP, PpCards, ppCardMaterial, ppShadowMaterial } from "../../src/city-popup/popup-cards.ts";
 import { PpBlocks } from "../../src/city-popup/popup-blocks.ts";
 import { PP_PAGE, ppBlock, ppTree } from "../../src/city-popup/popup-buildings-town.ts";
