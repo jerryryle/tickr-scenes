@@ -15,10 +15,9 @@ import { CityPlan } from "../src/cityplan.ts";
 import { citySeedOf } from "../src/country.ts";
 import { journeyStyle } from "../src/visits.ts";
 import { kerbDoors, pavementObstacles } from "../src/city.ts";
-import { setStreetProbes } from "../src/cityprobes.ts";
 
 // (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
-setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
+const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
 
 {
   const proc = (globalThis as any).process;
@@ -26,7 +25,7 @@ setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
   const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial();
   const traffic = new Traffic();
   const j = new Journey(readConfig({} as SceneEnv), 0, "autumn");
-  j.attachLife(new StreetLife(traffic, new Crowd(), new Blimp()));
+  j.attachLife(new StreetLife(traffic, new Crowd(streetProbes), new Blimp()));
   const prev = new Map<number, { s: number; path: unknown }>();
   const tally: Record<string, number> = {};
   const errs: string[] = [];

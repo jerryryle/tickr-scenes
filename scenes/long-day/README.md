@@ -213,7 +213,7 @@ crowd draws into the figures `src/crowdview.ts` makes, and `src/ambient.ts` draw
 `src/blimp.ts` steps. The front doors, pavement furniture and parked vehicles that the city's
 builder finds reach the simulation through probes (`src/cityprobes.ts`). The scene passes them to
 each journey as a constructor option, with any visit specs (`JourneyOptions` in `src/journey.ts`),
-and sets them once for the vignettes.
+and to each crowd, whose vignettes read them (`Crowd` in `src/crowd.ts`).
 `src/grid.ts` and `src/facadetiles.ts` hold constants that other modules use while loading, so
 they import nothing (most of the city, journey and rendering modules import each other in a
 cycle, which is fine for code inside functions but not for top-level initializers).

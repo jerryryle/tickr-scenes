@@ -32,6 +32,7 @@ import { CURB_H } from "./grid.ts";
 import { TILE, angleDiff, outOfSight } from "./citygraph.ts";
 import type { CityGraph, CNode } from "./citygraph.ts";
 import { PK, cityDoors } from "./cityprobes.ts";
+import type { StreetProbes } from "./cityprobes.ts";
 import { facilityAt } from "./facilities.ts";
 import { signalGreenLeft, signalState } from "./signals.ts";
 import type { SignalPreempt } from "./signals.ts";
@@ -80,7 +81,8 @@ export interface VigInput {
   parked: KerbParked | null; busy: Set<string>;
   eye?: { x: number; z: number; h: number };   // the truck, for spawning out of its sight (citygraph.ts outOfSight)
 }
-export interface Ctx extends VigInput { hour: number; glow: number; w: WeatherMix; season: string; snow: boolean }
+// (`probes`: what the city's builder knows of each block, as the vignettes were given it.)
+export interface Ctx extends VigInput { hour: number; glow: number; w: WeatherMix; season: string; snow: boolean; probes: StreetProbes | null }
 
 const washSeen = [0, 9, 0, 30, 0], washPt = [0, 0], washF = [1, 0, 0, 1];   // test renders: where the cradle was last drawn (across, height)
 // ---- colours ----------------------------------------------------------------------------------
@@ -131,7 +133,7 @@ function nearFacility(c: Ctx, v: Vig, facs: string[], V: Vignettes, r: () => num
   for (let k = 0; k < 25; k++) for (const id of G.tile(gx + (k % 5) - 2, gz + Math.floor(k / 5) - 2).blocks) {
     const B = G.blocks[id], bx = B.kx, bz = B.kz, nf = B.sides.length, side = (v.side + Math.floor(r() * nf)) % nf;
     if (!B.inCity || !facs.includes(facilityAt(c.plan, bx, bz) as string) || !sideOk(c, bx, bz, side)) continue;
-    const door = cityDoors(c.plan, bx, bz)[side], sp = faceSpan(G, B.sides[side]);
+    const door = cityDoors(c.probes, c.plan, bx, bz)[side], sp = faceSpan(G, B.sides[side]);
     if (!door || door.y !== undefined || door.a < sp.a0 + 7 || door.a > sp.a1 - 7 || V.clashes(bx, bz, side, door.a - 6, door.a + 6, -2.5, 0)) continue;
     v.bx = bx; v.bz = bz; v.side = side;
     return door;
@@ -816,7 +818,7 @@ const K: Record<VK, Kind> = {
     w: (d, c) => (city(d, "residential", "commercial") && !wet(c) && day(c, 8, 18) ? 1.1 : 0), trigger: 0,
     place(v, c, r, V) {
       if (!sideOk(c, v.bx, v.bz, v.side)) return false;
-      const door = cityDoors(c.plan, v.bx, v.bz)[v.side];
+      const door = cityDoors(c.probes, c.plan, v.bx, v.bz)[v.side];
       const sp = spanOf(v.bx, v.bz, v.side);
       if (!door || door.y !== undefined || door.a < sp.a0 + 5 || door.a > sp.a1 - 5 || V.clashes(v.bx, v.bz, v.side, door.a - 3, door.a + 3, -2.5, 0)) return false;
       v.a = door.a; v.n = doorN(v, door.n); cast(r, v.c); cast(r, v.c);
@@ -1350,6 +1352,9 @@ const WANT: Record<District, number> = { downtown: 5, commercial: 5, park: 5, re
 const KINDS = Object.keys(K) as VK[];
 
 export class Vignettes {
+  // (`probes`: the city's front doors and pavement furniture, cityprobes.ts; none in a test that
+  // leaves them out.)
+  constructor(private readonly probes: StreetProbes | null = null) {}
   private list: Vig[] = [];
   private rng = new Rng(0x71c3);
   private rnd = this.rng.next;
@@ -1423,7 +1428,7 @@ export class Vignettes {
   private ctx(inp: VigInput, t: number): Ctx {
     const cl = inp.plan.climate;
     const hour = CLOCK.hourAt(t), w = weatherMix(cl?.weather ?? "clear");
-    return { ...inp, hour, glow: CLOCK.glowAt(hour, w), w, season: cl?.season ?? "summer", snow: !!cl?.snowCover };
+    return { ...inp, hour, glow: CLOCK.glowAt(hour, w), w, season: cl?.season ?? "summer", snow: !!cl?.snowCover, probes: this.probes };
   }
   private where(v: Vig): [number, number] {
     if (v.k === "courier") return [v.st[1], v.st[2]];
@@ -1538,18 +1543,18 @@ export function drawVignette(F: Figures, v: Vig, t: number, D: Partial<DrawCtx> 
 }
 export function placeVignette(v: Vig, c: Partial<Ctx> & { plan: CityPlan }, V: Vignettes) {
   setVigGraph(c.plan.graph);
-  const full: Ctx = { simTime: 0, prs: [], focus: { x: 0, z: 0 }, truck: [], cars: [], peds: [], parked: null, busy: new Set(), hour: 12, glow: 0, w: weatherMix("clear"), season: "summer", snow: false, ...c };
+  const full: Ctx = { simTime: 0, prs: [], focus: { x: 0, z: 0 }, truck: [], cars: [], peds: [], parked: null, busy: new Set(), hour: 12, glow: 0, w: weatherMix("clear"), season: "summer", snow: false, probes: null, ...c };
   return K[v.k].place(v, full, mulberry32(v.seed), V);
 }
 // How likely kind k is on a block of district d, here and now (Kind.w: 0, never there).
 export function vignetteWeight(k: VK, d: District, c: Partial<Ctx> & { plan: CityPlan }) {
   setVigGraph(c.plan.graph);
-  const full: Ctx = { simTime: 0, prs: [], focus: { x: 0, z: 0 }, truck: [], cars: [], peds: [], parked: null, busy: new Set(), hour: 12, glow: 0, w: weatherMix("clear"), season: "summer", snow: false, ...c };
+  const full: Ctx = { simTime: 0, prs: [], focus: { x: 0, z: 0 }, truck: [], cars: [], peds: [], parked: null, busy: new Set(), hour: 12, glow: 0, w: weatherMix("clear"), season: "summer", snow: false, probes: null, ...c };
   return weightOf(k, d, full);
 }
 export function stepVignette(v: Vig, c: Partial<Ctx> & { plan: CityPlan }, V: Vignettes) {
   setVigGraph(c.plan.graph);
-  const full: Ctx = { simTime: v.t, prs: [], focus: { x: 0, z: 0 }, truck: [], cars: [], peds: [], parked: null, busy: new Set(), hour: 12, glow: 0, w: weatherMix("clear"), season: "summer", snow: false, ...c };
+  const full: Ctx = { simTime: v.t, prs: [], focus: { x: 0, z: 0 }, truck: [], cars: [], peds: [], parked: null, busy: new Set(), hour: 12, glow: 0, w: weatherMix("clear"), season: "summer", snow: false, probes: null, ...c };
   for (let i = 0; i < v.st.length; i++) v.pst[i] = v.st[i];
   v.pt = v.t; v.t += SIM_DT; K[v.k].step?.(v, full, V);
 }

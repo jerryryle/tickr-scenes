@@ -2,9 +2,9 @@
 // stands on its pavement and what is parked in its dock yard. Working these out runs the builder (a
 // probe build), so the scene passes them in from city.ts and the simulation never imports the
 // builder. The journey's driver takes them as a Journey option (journey.ts JourneyOptions), which
-// tests give only where they want the driver to use the doors. Street life reads them through
-// setStreetProbes, which the scene sets before the first journey and tests that step the crowd set
-// as the scene does.
+// tests give only where they want the driver to use the doors. The vignettes take the street's
+// through the crowd's constructor (crowd.ts Crowd), which tests that step the crowd give as the scene
+// does.
 import type { CityPlan } from "./cityplan.ts";
 import type { KerbDoor } from "./doors.ts";
 
@@ -21,9 +21,6 @@ export interface StreetProbes {
 export interface DriverProbes extends StreetProbes {
   parked(plan: CityPlan, bx: number, bz: number): { x: number; z: number; hx: number; hz: number }[];
 }
-const PROBES: { set: StreetProbes | null } = { set: null };
-export function setStreetProbes(probes: StreetProbes | null) { PROBES.set = probes; }
-
-// A block's front doors by side, and what stands on its pavement, or none when the probes are unset.
-export function cityDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor | null)[] { return PROBES.set?.doors(plan, bx, bz) ?? []; }
-export function cityPavement(plan: CityPlan, bx: number, bz: number): PavementObstacle[] { return PROBES.set?.pavement(plan, bx, bz) ?? []; }
+// A block's front doors by side, and what stands on its pavement, or none without probes.
+export function cityDoors(P: StreetProbes | null, plan: CityPlan, bx: number, bz: number): (KerbDoor | null)[] { return P?.doors(plan, bx, bz) ?? []; }
+export function cityPavement(P: StreetProbes | null, plan: CityPlan, bx: number, bz: number): PavementObstacle[] { return P?.pavement(plan, bx, bz) ?? []; }

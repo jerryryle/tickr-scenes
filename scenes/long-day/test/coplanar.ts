@@ -61,10 +61,9 @@ import { faceSpan } from "../src/vignettekit.ts";
 import type { Vig } from "../src/vignettes.ts";
 import { weatherMix } from "../src/climate.ts";
 import { mulberry32 } from "../src/rng.ts";
-import { setStreetProbes } from "../src/cityprobes.ts";
 
 // (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
-setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
+const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
 const SEED = argv[0] ? Number(argv[0]) : 1, CITIES = argv[1] ? Number(argv[1]) : 6;
@@ -407,7 +406,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
   // first VIG_T seconds and drawn every VIG_DT, each moment swept with the chunks round it.
   {
     const VIG_T = 70, VIG_DT = 2.5, sc = new THREE.Scene();
-    const F = new Figures(sc, mat.solid, 2400, 0, { material: mat.solid, cap: 64 }), V = new Vignettes();
+    const F = new Figures(sc, mat.solid, 2400, 0, { material: mat.solid, cap: 64 }), V = new Vignettes(streetProbes);
     const ctxs = [{ hour: 12, weather: "clear" }, { hour: 16, weather: "rain" }, { hour: 22, weather: "clear" }, { hour: 9, weather: "snow" }, { hour: 7.5, weather: "clear" }, { hour: 15.2, weather: "clear" }];
     const placed = new Map<string, number>();
     {
@@ -422,7 +421,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
       for (const k of kinds) for (const cx of ctxs) {
         const snow = cx.weather === "snow";
         plan.climate = { season: snow ? "winter" : "summer", weather: cx.weather as any, snowCover: snow };
-        const c = { plan, hour: cx.hour, w: weatherMix(cx.weather as any), season: plan.climate.season, snow };
+        const c = { plan, hour: cx.hour, w: weatherMix(cx.weather as any), season: plan.climate.season, snow, probes: streetProbes };
         let v: Vig | null = null;
         // (A parking ticket comes only for the truck parked at a kerb: stepped for with one there.)
         if (k === "ticket" && cx.hour === 12) {
@@ -430,7 +429,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
             const B = blocks[Math.floor(r() * blocks.length)], f = B.sides[Math.floor(r() * B.sides.length)], sp = faceSpan(G, f);
             const p = G.facePt(f, (sp.a0 + sp.a1) / 2, -sp.kerb - 1.5), H = G.facePt(f, (sp.a0 + sp.a1) / 2 + 1, -sp.kerb - 1.5);
             const parked = { x: p.x, z: p.z, h: Math.atan2(-(H.z - p.z), H.x - p.x), cabX: p.x, cabZ: p.z };
-            const W = new Vignettes(); W.reset(Math.floor(r() * 2 ** 31));
+            const W = new Vignettes(streetProbes); W.reset(Math.floor(r() * 2 ** 31));
             for (let i = 0; i < 3000 && !v; i++) {
               W.step({ plan, simTime: i * 0.1, prs: [], focus: { x: p.x, z: p.z }, truck: [], cars: [], peds: [], parked, busy: new Set() });
               v = ((W as any).list as Vig[]).find((q) => q.k === "ticket") ?? null;

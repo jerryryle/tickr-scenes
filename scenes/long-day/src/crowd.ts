@@ -25,6 +25,7 @@ import type { Obstacle } from "./traffic.ts";
 import type { Path, Pose } from "./route.ts";
 import { TRAILER } from "./truckspec.ts";
 import { Clowns } from "./clowns.ts";
+import type { StreetProbes } from "./cityprobes.ts";
 
 type PedKind = "walk" | "jog" | "dog" | "vendor" | "musician" | "chase";
 export interface Ped {
@@ -76,8 +77,9 @@ export class Crowd {
   readonly vig: Vignettes;
   readonly clowns: Clowns;
   private G: CityGraph | null = null;   // the city's street graph (from the last step)
-  constructor() {
-    this.vig = new Vignettes();
+  // (`probes`: the city's front doors and pavement furniture for the vignettes, cityprobes.ts.)
+  constructor(probes: StreetProbes | null = null) {
+    this.vig = new Vignettes(probes);
     this.vig.adopt = (a) => this.adopt(a);
     this.clowns = new Clowns();
   }

@@ -72,7 +72,6 @@ import type { PresPart, SceneParts } from "./parts.ts";
 import { TestViews } from "./testviews.ts";
 import { SEA_FAR, TownSea } from "./sea.ts";
 import { StreetLife } from "./life.ts";
-import { setStreetProbes } from "./cityprobes.ts";
 import { popupBlocks } from "./citypopup.ts";
 
 const STREAM_RADIUS = 3;
@@ -687,12 +686,11 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       const daySeed = Math.floor(hash2(today.getFullYear() * 1000 + today.getMonth() * 40 + today.getDate(), 7, 0, 0x5eed) * 2 ** 31) || 1;
       if (random) cfg.seed = sys.isPreview ? daySeed : ((Math.floor(Math.random() * 2 ** 31) ^ Date.now()) >>> 0 || 1);
       const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
-      setStreetProbes(probes);
       const scenario = DEBUG_SCENARIO ? SCENARIOS[DEBUG_SCENARIO] : null;
       if (DEBUG_SCENARIO && !scenario) throw new Error(`no scenario ${DEBUG_SCENARIO} (scenarios.ts)`);
       const visits = scenario ? scenario.visits : DEBUG_VISIT ? parseVisitSpecs(DEBUG_VISIT) : undefined, watch = scenario ? scenario.stop : DEBUG_STOP;
       // (From the start: the skip, or a little before a stop; test renders only.)
-      const lifeFor = () => new StreetLife(new Traffic(), new Crowd(), new Blimp());
+      const lifeFor = () => new StreetLife(new Traffic(), new Crowd(probes), new Blimp());
       const stopAt = watch >= 0 ? Journey.stopTime(cfg, realSeason(), { visits, probes }, watch, 0, lifeFor) : null;
       base = stopAt !== null ? Math.max(0, stopAt - DEBUG_STOP_LEAD) : DEBUG_SKIP_MINUTES * 60;
       if (DEBUG_CAMLOG) JOURNEY_LOG.out = (line) => sys.log(`J ${line}`);
@@ -755,7 +753,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       for (const m of [movers, crewMat, people]) applyCraftPaper(m);   // (their paper finish in the pop-up town: city-popup/popup-craft.ts)
       traffic = new Traffic();
       trafficView = new TrafficView(engine.scene, movers, (model, toon, carriage) => fleet.vehicle(model, toon, carriage, parkedLook(journey.plan.style).popup));
-      crowd = new Crowd();
+      crowd = new Crowd(probes);
       crowdView = new CrowdView(engine.scene, people, movers);
       cityCars = new FreewayTraffic(engine.scene, movers); roadCars = new FreewayTraffic(engine.scene, movers);
       ambient = new Ambient(engine.scene, engine.mats.ground);

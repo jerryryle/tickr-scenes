@@ -145,7 +145,7 @@ export function freeSpot(V: Vignettes, c: Ctx, bx: number, bz: number, side: num
   if (!sideOk(c, bx, bz, side)) return null;
   const sp = spanOf(bx, bz, side);
   a0 ??= sp.a0 + 4; a1 ??= sp.a1 - 4;
-  const obs = cityPavement(c.plan, bx, bz);
+  const obs = cityPavement(c.probes, c.plan, bx, bz);
   for (let k = 0; k < 8; k++) {
     const a = a0 + len / 2 + r() * Math.max(0, a1 - a0 - len);
     let ok = true;
@@ -169,7 +169,7 @@ export function sideOk(c: Ctx, bx: number, bz: number, side: number) {
 export function furniture(c: Ctx, bx: number, bz: number, side: number, kind: number, V: Vignettes, len = 4): [number, number][] {
   if (!sideOk(c, bx, bz, side)) return [];
   const G = c.plan.graph, fc = sideFace(G, bx, bz, side), sp = faceSpan(G, fc), out: [number, number][] = [];
-  for (const o of cityPavement(c.plan, bx, bz)) {
+  for (const o of cityPavement(c.probes, c.plan, bx, bz)) {
     if (o.kind !== kind) continue;
     const [a, n] = G.toFace(fc, o.x, o.z);
     if (a > sp.a0 + 4 && a < sp.a1 - 4 && n < -1.5 && n > -sp.kerb && !V.clashes(bx, bz, side, a - len, a + len, -sp.kerb, 0)) out.push([a, n]);
