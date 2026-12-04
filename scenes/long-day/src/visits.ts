@@ -1,7 +1,8 @@
 // The visit planner (docs/long-day-cities.md, "The visit planner"): which catalogue city each city
 // of a journey is, and the country road the truck arrives by. A journey drives the world graph
 // (world-roads.ts): from each city it takes one of that city's roads on to a neighbour. A pure
-// function of the journey seed and the city's number, worked out city by city from the first.
+// function of the journey seed, the city's number and any visit specs the journey was given, worked
+// out city by city from the first.
 //
 // The first city is any real one, entered by one of its roads as if from that road's far end.
 // From each city the planner takes a road other than the one it came in by (never back the same
@@ -97,17 +98,39 @@ export interface StopBatch { stops: StopSpec[]; counter?: number; noSwap?: boole
 // A stop: where (`at`: a site's name, or its block as "bx,bz"), and its cargo and units (a pickup
 // or a drop), or the truck (a swap). `job`: the job it belongs to (by default the batch's counter).
 export interface StopSpec { kind: "pickup" | "drop" | "swap" | "depart"; at?: string; cargo?: string; units?: number; truck?: TruckModel; job?: number }
-interface Plan { visits: Visit[]; count: Map<string, number>; last: Map<string, number>; lastStory: number; due: boolean; specs: Record<number, VisitSpec> }
-// The specs a journey with this seed was given (Journey's constructor sets them, before any visit
-// is planned): the journey's visits are a pure function of its seed and these.
-const visitSpecs = new Map<number, Record<number, VisitSpec>>();
-export function setVisitSpecs(seed: number, specs: Record<number, VisitSpec> | undefined) {
-  const had = visitSpecs.get(seed);
-  if (JSON.stringify(had ?? {}) === JSON.stringify(specs ?? {})) return;
-  if (specs && Object.keys(specs).length) visitSpecs.set(seed, specs); else visitSpecs.delete(seed);
-  visitPlans.delete(seed);
+// A journey's visits, planned city by city from the first as they are asked for: a pure function of
+// the journey seed and the specs it was given (a test's, or captureSpecs's). A journey keeps its own
+// (Journey's constructor); the functions below answer for a journey given no specs.
+export class VisitPlan {
+  private visits: Visit[] = [];
+  count = new Map<string, number>(); last = new Map<string, number>(); lastStory = -Infinity; due = false;
+  constructor(readonly seed: number, readonly specs: Record<number, VisitSpec> = {}) {}
+  // Visit N.
+  of(N: number): Visit {
+    const P = this, seed = this.seed;
+    while (P.visits.length <= N) {
+      const n = P.visits.length, spec = P.specs[n] ?? null;
+      let v = n === 0 ? firstVisit(seed) : nextVisit(seed, P, n);
+      if (spec) { const w = spec.city ? specVisit(seed, n, spec, n ? P.visits[n - 1].city : null) : { city: v.city, arrive: v.arrive }; v = seeded(seed, n, w.city, w.arrive, spec); }
+      P.visits.push(v);
+      P.count.set(v.city.id, (P.count.get(v.city.id) ?? 0) + 1); P.last.set(v.city.id, n);
+      if (STYLES[v.city.style].theme?.id === "storybook") { P.lastStory = n; P.due = false; }
+    }
+    return P.visits[N];
+  }
+  // City N's style: its catalogue city's.
+  style(N: number): CityStyle { return STYLES[this.of(N).city.style]; }
+  // City N's seed: its catalogue city's key.
+  citySeed(N: number): number { return this.of(N).city.key; }
+  prev(n: number) { return this.visits[n - 1]; }
 }
-const visitPlans = new Map<number, Plan>();
+// (The plans of journeys given no specs, by seed: a test or tool may ask after several seeds.)
+const visitPlans = new Map<number, VisitPlan>();
+function planOf(seed: number): VisitPlan {
+  let P = visitPlans.get(seed);
+  if (!P) { if (visitPlans.size > 4) visitPlans.clear(); P = new VisitPlan(seed); visitPlans.set(seed, P); }
+  return P;
+}
 const pickOf = (seed: number, n: number, salt: number, len: number) => Math.floor(hash2(seed, n, 0x715a, salt) * len);
 
 // A visit's seeds: as a spec gives them, else from the journey seed, the city's key and its number.
@@ -151,8 +174,8 @@ function debugWay(from: CityHead, to: CityHead, seed: number, n: number): RoadWa
   return { road: { ...R, id: `debug-${n}`, map: R.map ?? R.id, a: { city: from.id, gate: go!.id }, b: { city: to.id, gate: gi!.id } }, from, out: oi, to, in: ii, back };
 }
 
-function nextVisit(seed: number, P: Plan, n: number): Visit {
-  const cur = P.visits[n - 1], story = (F: CityHead) => STYLES[F.style].theme?.id === "storybook";
+function nextVisit(seed: number, P: VisitPlan, n: number): Visit {
+  const cur = P.prev(n), story = (F: CityHead) => STYLES[F.style].theme?.id === "storybook";
   if (DEBUG_STYLE) {
     const same = citiesOfStyle(DEBUG_STYLE as StyleId).filter((F) => F !== cur.city);
     const to = same.length ? same[pickOf(seed, n, 5, same.length)] : cur.city;
@@ -189,24 +212,8 @@ function nextVisit(seed: number, P: Plan, n: number): Visit {
   return seeded(seed, n, ranked[0].w.to, ranked[0].w, null);
 }
 
-// Visit N of the journey with this seed.
-export function visitOf(seed: number, N: number): Visit {
-  let P = visitPlans.get(seed);
-  if (!P) {
-    if (visitPlans.size > 4) visitPlans.clear();
-    P = { visits: [], count: new Map(), last: new Map(), lastStory: -Infinity, due: false, specs: visitSpecs.get(seed) ?? {} };
-    visitPlans.set(seed, P);
-  }
-  while (P.visits.length <= N) {
-    const n = P.visits.length, spec = P.specs[n] ?? null;
-    let v = n === 0 ? firstVisit(seed) : nextVisit(seed, P, n);
-    if (spec) { const w = spec.city ? specVisit(seed, n, spec, n ? P.visits[n - 1].city : null) : { city: v.city, arrive: v.arrive }; v = seeded(seed, n, w.city, w.arrive, spec); }
-    P.visits.push(v);
-    P.count.set(v.city.id, (P.count.get(v.city.id) ?? 0) + 1); P.last.set(v.city.id, n);
-    if (STYLES[v.city.style].theme?.id === "storybook") { P.lastStory = n; P.due = false; }
-  }
-  return P.visits[N];
-}
+// Visit N of the journey with this seed, given no specs.
+export function visitOf(seed: number, N: number): Visit { return planOf(seed).of(N); }
 // City N's catalogue city.
 export const cityHeadOf = (seed: number, N: number): CityHead => visitOf(seed, N).city;
 // A visit spec written "key=value,..." (debug.ts DEBUG_VISIT): numbers for the seeds and the hour,

@@ -7,7 +7,7 @@
 // Args (all optional): seed:visit ... With none, a few visits of a few seeds.
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
-import { Journey, setDoorProbe, setParkedProbe, setPavementProbe } from "../src/journey.ts";
+import { Journey } from "../src/journey.ts";
 import { SIM_DT } from "../src/sim.ts";
 import type { Pose } from "../src/route.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
@@ -22,7 +22,7 @@ import type { VisitSpec } from "../src/visits.ts";
 import { setStreetProbes } from "../src/cityprobes.ts";
 
 const proc = (globalThis as any).process;
-setDoorProbe(kerbDoors); setPavementProbe(pavementObstacles); setParkedProbe(parkedObstacles); setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
+const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles }; setStreetProbes(probes);
 const CASES = proc.argv.length > 2 ? proc.argv.slice(2) : ["12:1", "7:3", "1:2", "24:4"];
 const CREW_EVERY = 10;   // (steps between comparing the crew's places)
 const kit = new TruckKit();
@@ -32,7 +32,7 @@ class Run {
   readonly j: Journey; private crew: Crew; private trucks = new Map<TruckModel, Truck>(); private scene = new THREE.Scene(); private pose = {} as Pose;
   private dwellKey = "";
   constructor(seed: number, t: number, visits?: Record<number, VisitSpec>) {
-    this.j = new Journey(readConfig({ seed } as SceneEnv), t, "autumn", visits);
+    this.j = new Journey(readConfig({ seed } as SceneEnv), t, "autumn", { visits, probes });
     const mat = new THREE.MeshBasicMaterial();
     this.j.attachLife(new StreetLife(new Traffic(), new Crowd(), new Blimp()));
     this.crew = new Crew(this.scene, new THREE.MeshLambertMaterial());
@@ -71,7 +71,7 @@ class Run {
 let failed = 0;
 for (const cs of CASES) {
   const [seed, N] = cs.split(":").map(Number);
-  const t0 = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn").nominalStart(N);
+  const t0 = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { probes }).nominalStart(N);
   // The visit from its journey: every step's line, and its spec as it leaves town.
   const A = new Run(seed, t0), lines: string[] = [];
   let specs: [VisitSpec, VisitSpec] | null = null;

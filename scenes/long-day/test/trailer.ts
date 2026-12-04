@@ -9,7 +9,7 @@
 // one, keep out of it.
 // Args (all optional): seed minutes, for the journey part (by default Dry Gulch in a tractor, a built visit).
 import { readConfig } from "../src/env.ts";
-import { Journey, setDoorProbe, setPavementProbe, setParkedProbe } from "../src/journey.ts";
+import { Journey } from "../src/journey.ts";
 import { parseVisitSpec } from "../src/visits.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 import { bedRearX, leafAt, toolStore, trailerJackPlan } from "../src/chores.ts";
@@ -163,11 +163,11 @@ for (const split of [[3, 3, 2], [4, 4], [2, 2]]) {
 }
 
 // The journey: at each tractor kerb stop the trailer stands straight behind the tractor.
-setDoorProbe(kerbDoors); setPavementProbe(pavementObstacles); setParkedProbe(parkedObstacles);
+const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
 // (By default Dry Gulch, its first visit built in a tractor and arriving along r75: a kerb stop
 // within two minutes.)
 const seed = Number(proc.argv[2] ?? 1), minutes = Number(proc.argv[3] ?? 6), spec = proc.argv[4] ?? (proc.argv[2] ? "" : "city=desert-dry-gulch,truck=tractor,arriveBy=r75");
-const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", spec ? { 0: parseVisitSpec(spec) } : undefined);
+const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { visits: spec ? { 0: parseVisitSpec(spec) } : undefined, probes });
 let prev = j.st.mode, kerb = 0;
 while (j.st.simTime < minutes * 60) {
   j.step();

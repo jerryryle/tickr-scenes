@@ -8,7 +8,7 @@
 // name, facility and block, for writing a scenario's stops.
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
-import { Journey, setDoorProbe, setParkedProbe, setPavementProbe } from "../src/journey.ts";
+import { Journey } from "../src/journey.ts";
 import { SIM_DT } from "../src/sim.ts";
 import type { Pose } from "../src/route.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
@@ -19,12 +19,12 @@ import { CARGO_MODELS } from "../src/cargomodels.ts";
 import { SCENARIOS } from "../src/scenarios.ts";
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
-setDoorProbe(kerbDoors); setPavementProbe(pavementObstacles); setParkedProbe(parkedObstacles);
+const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
 const SEEDS = [1, 4242];
 const JAMB_SLACK = 0.02;   // (m: a load this close to a jamb counts as clear of it)
 
 if (argv[0] === "--sites") {
-  const j = new Journey(readConfig({ seed: 1 } as SceneEnv), 0, "autumn", { 0: { city: argv[1] } });
+  const j = new Journey(readConfig({ seed: 1 } as SceneEnv), 0, "autumn", { visits: { 0: { city: argv[1] } }, probes });
   for (const s of [...j.sites].sort((a, b) => a.fac.localeCompare(b.fac) || a.name.localeCompare(b.name))) console.log(`${s.fac.padEnd(18)} ${s.name.padEnd(34)} ${s.bx},${s.bz}`);
   proc.exit(0);
 }
@@ -38,9 +38,9 @@ for (const name of argv.length ? argv : Object.keys(SCENARIOS)) {
   let crossing = "";
   // Under each seed: when the dwell begins, and what it is.
   const seen = SEEDS.map((seed) => {
-    const t = Journey.stopTime(readConfig({ seed } as SceneEnv), "autumn", sc.visits, sc.stop);
+    const t = Journey.stopTime(readConfig({ seed } as SceneEnv), "autumn", { visits: sc.visits, probes }, sc.stop);
     if (t === null) return null;
-    const j = new Journey(readConfig({ seed } as SceneEnv), t, "autumn", sc.visits);
+    const j = new Journey(readConfig({ seed } as SceneEnv), t, "autumn", { visits: sc.visits, probes });
     const s = j.st.stops[0];
     return { t, j, key: `${s.kind} ${s.cargo} x${s.units} at ${s.site?.name} (${s.site?.bx},${s.site?.bz})`, chores: JSON.stringify(j.chores) };
   });

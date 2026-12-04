@@ -5,7 +5,7 @@
 // beside it. (Wheeled along the road past it is fine; so is its toe, down at the road.)
 // Args (all optional): minutes [env-json]. With none, seeds 0, 2 and 7 for 40 minutes each.
 import { readConfig } from "../src/env.ts";
-import { Journey, setDoorProbe, setParkedProbe, setPavementProbe } from "../src/journey.ts";
+import { Journey } from "../src/journey.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 import { truckLayout } from "../src/truckspec.ts";
 import { CARGO_BY_ID } from "../src/cargo.ts";
@@ -16,7 +16,7 @@ import { handTruckHold, roundAt } from "../src/crewmotion.ts";
 import type { Hold, Nominal } from "../src/crewpath.ts";
 
 const proc = (globalThis as any).process;
-setDoorProbe(kerbDoors); setPavementProbe(pavementObstacles); setParkedProbe(parkedObstacles);
+const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
 const runs: [number, string][] = proc.argv.length > 2 ? [[Number(proc.argv[2]), proc.argv[3] ?? "{}"]] : [[40, '{"seed":0}'], [40, '{"seed":2}'], [40, '{"seed":7}']];
 // The hand truck as crew.ts holds it: its wheels HT_LEAD ahead of the driver's feet, this far
 // either side of its middle.
@@ -25,7 +25,7 @@ const TOE = 0.3;        // m of the ramp's foot end low enough to roll off sidew
 const errs: string[] = [];
 let stops = 0, samples = 0, worst = -Infinity;
 for (const [minutes, envJson] of runs) {
-  const j = new Journey(readConfig(JSON.parse(envJson) as SceneEnv), 0, "autumn");
+  const j = new Journey(readConfig(JSON.parse(envJson) as SceneEnv), 0, "autumn", { probes });
   let last: Chore[] | null = null;
   while (j.st.simTime < minutes * 60) {
     j.step();

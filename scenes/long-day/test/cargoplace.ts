@@ -26,7 +26,7 @@ import { bedPieces } from "../src/loads.ts";
 import { bedUnits, handTrips, maxHandUnits } from "../src/chores.ts";
 import { CARGO, CARGO_BY_ID, TRUCK_SLOTS } from "../src/cargo.ts";
 import { readConfig } from "../src/env.ts";
-import { Journey, setDoorProbe, setParkedProbe, setPavementProbe } from "../src/journey.ts";
+import { Journey } from "../src/journey.ts";
 import { SIM_DT } from "../src/sim.ts";
 import type { Stop } from "../src/journey.ts";
 import type { Pose } from "../src/route.ts";
@@ -143,11 +143,11 @@ for (const cs of cases()) {
 }
 
 // Whole journeys follow, each stop (bar a swap's) watched as main.ts drives the crew.
-setDoorProbe(kerbDoors); setPavementProbe(pavementObstacles); setParkedProbe(parkedObstacles);
+const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
 const seen = new Map<string, number>();
 for (const run of journeyArgs ? args.slice(1) : args.length ? [] : JOURNEYS) {
   const [seed, minutes] = run.split(":").map(Number);
-  const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn");
+  const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { probes });
   const crew = new Crew(scene, new THREE.MeshLambertMaterial());
   const trucks = new Map<TruckModel, Truck>(), pose = {} as Pose;
   const truckFor = (m: TruckModel) => { let t = trucks.get(m); if (!t) { t = new Truck(kit, m, null); scene.add(t.root); trucks.set(m, t); } return t; };

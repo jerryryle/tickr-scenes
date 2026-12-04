@@ -93,8 +93,8 @@ It writes `build/view/view.png`, each shot's still labelled under it, or `build/
 subject name it does not know stops it with the list of those it does.
  Each city of a journey is a visit:
 its city, its way in, and seeds for its jobs, its dressing (traffic, pedestrians, parked cars and
-boats), its vignettes and its drive out. A test may build any visit (`Journey`'s `visits`
-argument, `VisitSpec` in `src/visits.ts`), and a render its first one:
+boats), its vignettes and its drive out. A test may build any visit (the `visits` option of
+`Journey`, `VisitSpec` in `src/visits.ts`), and a render its first one:
 
 ```bash
 make debug DEFINE="DEBUG_VISIT=city=coastal-seacliff,truck=tractor,season=winter,weather=snow"
@@ -210,9 +210,10 @@ geometry is in `src/freewaygeom.ts`, and the lights' timing is in `src/signals.t
 people's poses and clothes are in `src/bodies.ts`. Main makes each part of street life and its
 view apart and draws one with the other every frame: `src/trafficview.ts` draws the traffic, the
 crowd draws into the figures `src/crowdview.ts` makes, and `src/ambient.ts` draws the blimp that
-`src/blimp.ts` steps. The front doors and pavement furniture that the city's builder finds reach
-the vignettes through probes the scene sets (`src/cityprobes.ts`), as they reach the journey's
-driver through its own (`setDoorProbe` in `src/journey.ts`).
+`src/blimp.ts` steps. The front doors, pavement furniture and parked vehicles that the city's
+builder finds reach the simulation through probes (`src/cityprobes.ts`). The scene passes them to
+each journey as a constructor option, with any visit specs (`JourneyOptions` in `src/journey.ts`),
+and sets them once for the vignettes.
 `src/grid.ts` and `src/facadetiles.ts` hold constants that other modules use while loading, so
 they import nothing (most of the city, journey and rendering modules import each other in a
 cycle, which is fine for code inside functions but not for top-level initializers).

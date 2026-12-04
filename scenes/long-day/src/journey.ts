@@ -35,7 +35,7 @@
 // in its keyframes, so seeking replays it exactly. The journey never reads it back.
 import * as THREE from "three@0.187.0";
 import { hash2, hash3 } from "./rng.ts";
-import { setVisitSpecs, visitOf, cityName, journeyStyle } from "./visits.ts";
+import { VisitPlan, cityName } from "./visits.ts";
 import type { RoadWay, StopBatch, StopSpec, VisitSpec } from "./visits.ts";
 import type { Config } from "./env.ts";
 import type { ThemeId } from "./styles.ts";
@@ -53,6 +53,7 @@ import { CityPlan } from "./cityplan.ts";
 import { CITY_HI, CITY_LO, gateEnd } from "./citylimits.ts";
 import { BLOCK, CURB_H, STREET } from "./grid.ts";
 import type { KerbDoor } from "./doors.ts";
+import type { DriverProbes } from "./cityprobes.ts";
 import type { CityGraph, CNode } from "./citygraph.ts";
 import { DOCK_PLATFORM, dockBayFor, dockDoorH, dockDoorW, dockStair, facilityAt, facilityName, hasSign, RENTAL_LOTS, siteLayout } from "./facilities.ts";
 import type { FacilityId, GarageLayout } from "./facilities.ts";
@@ -67,7 +68,7 @@ export const JOURNEY_LOG: { out: ((line: string) => void) | null } = { out: null
 // Out of a garage, the street leg back towards its node starts this far from it (garage.ts:
 // the way down ends 36 m along the frontage, in the far kerb lane).
 const GARAGE_OUT_BEFORE = 36;
-import { citySeedOf, CountryRoad, roadMetres, V_GATE, V_JOIN } from "./country.ts";
+import { CountryRoad, roadMetres, V_GATE, V_JOIN } from "./country.ts";
 import { roadMapOf } from "./roadmap.ts";
 import { bedRearX, fetchSpots, handTrips, jackStays, jackTrial, maxHandUnits, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores } from "./chores.ts";
 import type { Chore, ChoreGroup, WalkBox } from "./chores.ts";
@@ -204,23 +205,17 @@ export function kerbStopAfter(G: CityGraph, d: number, model: TruckModel, pull =
 const stopSpec = (x: Stop): StopSpec => x.kind === "depart" ? { kind: "depart" } :
   x.kind === "swap" ? { kind: "swap", at: siteKey(x.site!), truck: x.truck, job: x.job } : { kind: x.kind as "pickup" | "drop", at: siteKey(x.site!), cargo: x.cargo, units: x.units, job: x.job };
 
-// The city's front doors (city.ts kerbDoors), set by the scene before the first journey; tests
-// leave it unset and the driver uses a spot on the pavement instead.
-let DOOR_PROBE: ((plan: CityPlan, bx: number, bz: number) => (KerbDoor | null)[]) | null = null;
-export function setDoorProbe(probe: ((plan: CityPlan, bx: number, bz: number) => (KerbDoor | null)[]) | null) { DOOR_PROBE = probe; }
-// What stands on the pavement round a block (city.ts pavementObstacles), for a front door with
-// something big before it to be passed over (doorTakes); set by the scene, absent in tests. The
-// crew's walks take no notice of it: the city files keep each kerb stop's work area clear
-// (tools/clearstops.ts).
-let PAVEMENT_PROBE: ((plan: CityPlan, bx: number, bz: number) => { x: number; z: number; r: number; kind?: number }[]) | null = null;
-export function setPavementProbe(probe: typeof PAVEMENT_PROBE) { PAVEMENT_PROBE = probe; }
 // A front door is no use with something this big (radius, m) on the pavement within this of the
 // spot this far out in front of it (findKerbDoor).
 const DOOR_BLOCK_R = 0.5, DOOR_BLOCK_AT = 1.0;
-// The vehicles parked in a dock's yard (city.ts parkedObstacles: axis-aligned boxes), for the
-// driver's walks there to go round; set by the scene, absent in tests.
-let PARKED_PROBE: ((plan: CityPlan, bx: number, bz: number) => { x: number; z: number; hx: number; hz: number }[]) | null = null;
-export function setParkedProbe(probe: typeof PARKED_PROBE) { PARKED_PROBE = probe; }
+// What a journey is given beside its seed and start (Journey's constructor). `visits`: what a test
+// or captureSpecs gives for some of its visits (visits.ts VisitSpec), the rest planned from the seed
+// as ever. `probes`: what the city's builder knows of each block (cityprobes.ts DriverProbes), which
+// the scene gives; without them the driver uses a spot on the pavement instead of a front door, and
+// walks a dock's yard as if nothing were parked in it. What stands on the pavement only passes over a
+// front door with something big before it (doorTakes). The crew's walks take no notice of it: the
+// city files keep each kerb stop's work area clear (tools/clearstops.ts).
+export interface JourneyOptions { visits?: Record<number, VisitSpec>; probes?: DriverProbes }
 
 export class Journey {
   st!: JourneyState;
@@ -253,10 +248,11 @@ export class Journey {
   readonly startSeason: Season;   // the first city's season (main: saved, or the real month's; always given, so a test can't pick up the month by leaving it out)
   climate!: Climate;
 
-  // `visits`: what a test gives for some of the journey's visits (visits.ts VisitSpec), the rest
-  // planned from the seed as ever.
-  constructor(readonly cfg: Config, t: number, startSeason: Season, visits?: Record<number, VisitSpec>) {
-    setVisitSpecs(cfg.seed, visits);
+  readonly visits: VisitPlan;
+  private readonly probes: DriverProbes | null;
+  constructor(readonly cfg: Config, t: number, startSeason: Season, opts: JourneyOptions = {}) {
+    this.visits = new VisitPlan(cfg.seed, opts.visits);
+    this.probes = opts.probes ?? null;
     this.startSeason = startSeason;
     this.st = this.entryState(this.cityAt(Math.max(0, t)));
     ({ front: this.frontX, center: this.centerX } = truckExtents(this.st.truck, hitched(this.plan.style)));
@@ -266,8 +262,8 @@ export class Journey {
 
   // City N's visit (visits.ts): the way it arrives by and the way it leaves by (the next city's
   // way in), and the drive out's seconds as planned. Its period: cityMinutes in town and that drive.
-  private arriveOf(N: number) { return visitOf(this.cfg.seed, N).arrive; }
-  private leaveOf(N: number) { return visitOf(this.cfg.seed, N + 1).arrive; }
+  private arriveOf(N: number) { return this.visits.of(N).arrive; }
+  private leaveOf(N: number) { return this.visits.of(N + 1).arrive; }
   // (Planned at an average drive's pace, DRIVE_PACE: the drive itself takes as long as its road's
   // length, the truck's speed and its stops make it, country.ts.)
   private driveOf(N: number) { return Math.round(roadMetres(this.leaveOf(N).road) / DRIVE_PACE); }
@@ -306,7 +302,7 @@ export class Journey {
   // City N's starting state, from the seed alone: it enters at the same edge every time, in the
   // truck its freight needs, with that freight bound for a receiver near the entrance.
   private entryState(N: number, at?: number): JourneyState {
-    const citySeed = citySeedOf(this.cfg.seed, N);
+    const citySeed = this.visits.citySeed(N);
     this.climate = this.climateOf(N);
     this.plan = this.planOf(N);
     this.plan.climate = this.climate;
@@ -330,8 +326,8 @@ export class Journey {
       // The first swap falls due 2 to 12 minutes in (each city plays from its own start, so the
       // timer can't carry over from the last one). A swap job may not fit in the time left, and
       // some cities have no source of another truck's cargo, so not every city gets one.
-      swapAt: start + 60 * (2 + 10 * hash2(visitOf(this.cfg.seed, N).index, 1, visitOf(this.cfg.seed, N).jobs, 0x5a9)),
-      clockBase: visitOf(this.cfg.seed, N).spec?.clock ?? start, jobsSinceSwap: 0, noSwap: false, intercity: false,
+      swapAt: start + 60 * (2 + 10 * hash2(this.visits.of(N).index, 1, this.visits.of(N).jobs, 0x5a9)),
+      clockBase: this.visits.of(N).spec?.clock ?? start, jobsSinceSwap: 0, noSwap: false, intercity: false,
       committed: "", stopGo: "", redWait: 0, preempt: [], stopsDone: N * 1000, events: [],
     };
     // By the freeway: the arrival ends at its off-ramp, where the city's route starts: down the
@@ -386,13 +382,13 @@ export class Journey {
   // works' flat-packed boxes, and is brought one of cargo.ts POP_FREIGHT_IN.
   freightFor(N: number): { cargo: string; units: number; truck: TruckModel } | null {
     // (A visit's spec may give it.)
-    const given = visitOf(this.cfg.seed, N).spec?.freight;
+    const given = this.visits.of(N).spec?.freight;
     if (given) return given === "none" ? null : { ...given };
     if (N <= 0) return null;
     const pool = CARGO.filter((c) => c.tier === "common" && c.handling !== "walkOn" && !c.season && c.truck !== "flatbed" && !themeOwned(c.id));
     const pick = (ids: string[], k: number) => CARGO_BY_ID.get(ids[Math.floor(hash2(N, k, this.cfg.seed, 0xf8e) * ids.length)])!;
     // (Two themed cities never come one after the other: visits.ts.)
-    const to = journeyStyle(this.cfg.seed, N).theme, from = journeyStyle(this.cfg.seed, N - 1).theme;
+    const to = this.visits.style(N).theme, from = this.visits.style(N - 1).theme;
     const c = to ? pick(to.freight.in, to.freight.inSalt) : from ? pick(from.freight.out, from.freight.outSalt) : pool[Math.floor(hash2(N, 2, this.cfg.seed, 0xf8e) * pool.length)];
     const truck: TruckModel = c.truck === "box16" && hash2(N, 3, this.cfg.seed, 0xf8e) < 0.5 ? "box26" : c.truck;
     const units = Math.min(c.units[1], Math.max(c.units[0], Math.round(c.units[0] + (c.units[1] - c.units[0]) * hash2(N, 4, this.cfg.seed, 0xf8e))),
@@ -543,14 +539,14 @@ export class Journey {
   // ---- job planning ---------------------------------------------------------------------------
   private rand(salt: number) { return hash3(this.st.jobCounter, this.visit.index, salt, this.visit.jobs, 0x10b); }
   // The visit being played (visits.ts): its city, way in and seeds.
-  get visit() { return visitOf(this.cfg.seed, this.st.city); }
+  get visit() { return this.visits.of(this.st.city); }
 
   private season() { return cargoSeason(this.climate); }
   climateOf(N: number): Climate {
     // (A visit's spec may give its season, as if the journey had started so, and its weather.)
-    const spec = visitOf(this.cfg.seed, N).spec, SEASONS: Season[] = ["winter", "spring", "summer", "autumn"];
+    const spec = this.visits.of(N).spec, SEASONS: Season[] = ["winter", "spring", "summer", "autumn"];
     const start = spec?.season ? SEASONS[(((SEASONS.indexOf(spec.season) - N) % 4) + 4) % 4] : this.startSeason;
-    let c = cityClimate(this.cfg.seed, N, journeyStyle(this.cfg.seed, N), start);
+    let c = cityClimate(this.cfg.seed, N, this.visits.style(N), start);
     if (spec?.weather) c = { ...c, weather: spec.weather, snowCover: c.season === "winter" && (spec.weather === "snow" || c.snowCover) };
     if (spec?.snow !== undefined) c = { ...c, snowCover: c.season === "winter" && spec.snow };
     return this.cfg.weather ? c : { ...c, weather: "clear" };   // (weather off: clear skies; the season stays)
@@ -667,7 +663,7 @@ export class Journey {
   // for Journey's `visits`, as the first two, with any seed. A test runs them against the seeded
   // journey (test/visitspec.ts).
   captureSpecs(): [VisitSpec, VisitSpec] {
-    const N = this.st.city, v = this.visit, next = visitOf(this.cfg.seed, N + 1), c = this.climateOf(N);
+    const N = this.st.city, v = this.visit, next = this.visits.of(N + 1), c = this.climateOf(N);
     const freight = (n: number) => this.freightFor(n) ?? "none";
     const stops = [...this.batchLog.keys()].sort((a, b) => a - b).map((k) => this.batchLog.get(k)!);
     return [
@@ -680,8 +676,8 @@ export class Journey {
   // Journey time when the dwell at stop k (0, the first) of visit N begins, played from the start
   // of that visit; or null if it hasn't by the visit's end. `life`: the street life to play it
   // with, as the journey it is for has (traffic holds the truck up, so it changes when).
-  static stopTime(cfg: Config, startSeason: Season, visits: Record<number, VisitSpec> | undefined, k: number, N = 0, life?: () => LifeHook): number | null {
-    const probe = new Journey(cfg, 0, startSeason, visits);
+  static stopTime(cfg: Config, startSeason: Season, opts: JourneyOptions, k: number, N = 0, life?: () => LifeHook): number | null {
+    const probe = new Journey(cfg, 0, startSeason, opts);
     if (N > 0) probe.seekTo(probe.nominalStart(N));
     if (life) probe.attachLife(life());
     let seen = 0, was = probe.st.mode;
@@ -979,11 +975,11 @@ export class Journey {
   // tractor-trailer, whose trailer would cut across the off-ramp's loop. (From the seed alone: the
   // truck it comes in is the one its freight needs.)
   private takesFreeway(N: number) {
-    return this.arriveOf(N).in === 0 && freewayMerge(citySeedOf(this.cfg.seed, N)) && this.startTruck(N) !== "tractor";
+    return this.arriveOf(N).in === 0 && freewayMerge(this.visits.citySeed(N)) && this.startTruck(N) !== "tractor";
   }
   // The truck city N starts in: its visit spec's, else the one its freight needs.
   private startTruck(N: number): TruckModel {
-    return visitOf(this.cfg.seed, N).spec?.truck ?? this.freightFor(N)?.truck ?? "box26";
+    return this.visits.of(N).spec?.truck ?? this.freightFor(N)?.truck ?? "box26";
   }
   // Whether a stop is up on a garage's roof (a garage site, and a truck that goes up its ramps).
   garageStop(stop: Stop | undefined | null, model: TruckModel = this.st.truck) {
@@ -1094,13 +1090,13 @@ export class Journey {
   // no room on the pavement side); null for neither.
   stackMode: StackMode = null;
   private findKerbDoor(stop: Stop, pose: Pose = this.pose): KerbDoor | null {
-    if (!DOOR_PROBE || !stop.site || stop.kind === "swap") return null;
+    if (!this.probes || !stop.site || stop.kind === "swap") return null;
     const L = truckLayout(this.st.truck);
     if (L.trailer) return null;   // (a flatbed's forklift uses the door: crew.ts)
     if (siteLayout(this.plan, stop.site.bx, stop.site.bz).kind === "garage" && !this.garageStop(stop)) return null;   // (its door is up on the roof)
     const h = pose.h, fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);
     const cands: [number, KerbDoor][] = [];   // anywhere along the block side: a longer walk beats no door
-    for (const d of DOOR_PROBE(this.plan, stop.site.bx, stop.site.bz)) {
+    for (const d of this.probes.doors(this.plan, stop.site.bx, stop.site.bz)) {
       if (!d) continue;
       const px = d.x - pose.x, pz = d.z - pose.z, ax = px * fx + pz * fz, az = px * rx + pz * rz;
       if (az < L.hw + 1.5 || d.nx * rx + d.nz * rz > -0.7) continue;   // on the truck's right, facing it
@@ -1150,10 +1146,10 @@ export class Journey {
   // The nearest door on the truck's side of the site at all, square to it and near its back (where
   // the building's front is: a line through it, so not one round a bend).
   private frontDoor(stop: Stop, pose: Pose): KerbDoor | null {
-    if (!DOOR_PROBE || !stop.site) return null;
+    if (!this.probes || !stop.site) return null;
     const L = truckLayout(this.st.truck), h = pose.h, fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);
     let best: KerbDoor | null = null, bd = 45;
-    for (const d of DOOR_PROBE(this.plan, stop.site.bx, stop.site.bz)) {
+    for (const d of this.probes.doors(this.plan, stop.site.bx, stop.site.bz)) {
       if (!d) continue;
       const px = d.x - pose.x, pz = d.z - pose.z, ax = px * fx + pz * fz, az = px * rx + pz * rz;
       if (az < L.hw + 1.5 || d.nx * rx + d.nz * rz > -0.97) continue;
@@ -1167,7 +1163,7 @@ export class Journey {
   // Whether a site can take a cargo through a door (or has a dock), whichever side it is reached from.
   private siteTakes(site: Site, cargo: string, model: TruckModel = this.st.truck): boolean {
     if (this.makeDockPlan({ kind: "pickup", site, job: 0, cargo, units: 1 }, model)) return true;   // (not through dockPlan: its cache is the stop's)
-    return !DOOR_PROBE || DOOR_PROBE(this.plan, site.bx, site.bz).some((d) => !!d && this.doorTakes(site, d, cargo));
+    return !this.probes || this.probes.doors(this.plan, site.bx, site.bz).some((d) => !!d && this.doorTakes(site, d, cargo));
   }
   // What else is aboard at a stop (its own units excluded, before and after its ledger change).
   private othersAt(stop: Stop) {
@@ -1204,8 +1200,8 @@ export class Journey {
     // At a dock, the vehicles parked in the yard and the truck itself (walks round its nose
     // to steps on the far side), as boxes in its frame.
     const boxes: WalkBox[] = [];
-    if (dp && PARKED_PROBE && stop.site) {
-      for (const o of PARKED_PROBE(this.plan, stop.site.bx, stop.site.bz)) {
+    if (dp && this.probes && stop.site) {
+      for (const o of this.probes.parked(this.plan, stop.site.bx, stop.site.bz)) {
         const px = o.x - pose.x, pz = o.z - pose.z, x = px * fx + pz * fz, z = px * rx + pz * rz;
         if (Math.hypot(x, z) < 80) boxes.push({ x, z, hx: o.hx, hz: o.hz, ax: fx, az: rx });   // (world x in the truck's frame)
       }
@@ -1221,7 +1217,7 @@ export class Journey {
   // not street furniture, a bench, which is low and to one side); nor one too narrow for a pallet
   // to go through flat (a hot tub through a house's front door).
   private doorTakes(site: Site, d: KerbDoor, cargo: string): boolean {
-    const pave = PAVEMENT_PROBE?.(this.plan, site.bx, site.bz) ?? [];
+    const pave = this.probes?.pavement(this.plan, site.bx, site.bz) ?? [];
     if (pave.some((o) => !o.kind && o.r >= DOOR_BLOCK_R && Math.hypot(o.x - (d.x + d.nx * DOOR_BLOCK_AT), o.z - (d.z + d.nz * DOOR_BLOCK_AT)) < o.r + DOOR_BLOCK_AT)) return false;
     const pallet = CARGO_BY_ID.get(cargo)?.handling === "palletJack" ? CARGO_SHAPES[cargo]?.size[2] ?? 0 : 0;
     return 2 * d.half >= pallet + 0.1;
@@ -1356,11 +1352,11 @@ export class Journey {
   private prefetchKey = ""; private prefetchStage = 0;
   private prefetch() {
     const st = this.st, stop = st.stops[0];
-    if (st.mode !== "drive" || !stop?.site || stop.kind === "swap" || (!DOOR_PROBE && !PAVEMENT_PROBE)) return;
+    if (st.mode !== "drive" || !stop?.site || stop.kind === "swap" || !this.probes) return;
     const key = `${st.city}|${stop.site.bx},${stop.site.bz}`;
     if (key !== this.prefetchKey) { this.prefetchKey = key; this.prefetchStage = 0; }
-    if (this.prefetchStage === 0) DOOR_PROBE?.(this.plan, stop.site.bx, stop.site.bz);
-    else if (this.prefetchStage === 1) PAVEMENT_PROBE?.(this.plan, stop.site.bx, stop.site.bz);
+    if (this.prefetchStage === 0) this.probes?.doors(this.plan, stop.site.bx, stop.site.bz);
+    else if (this.prefetchStage === 1) this.probes?.pavement(this.plan, stop.site.bx, stop.site.bz);
     else return;
     this.prefetchStage++;
   }
@@ -1881,11 +1877,11 @@ export class Journey {
   // beside the freeway when that gate is the freeway's way in (g0).
   makeExitRoad(N: number, gate: number, dEst: number, fromTruck: TruckModel, ahead = false): CountryRoad {
     const gt = this.planOf(N).graph.gates[gate]!, e = gateEnd(gt), N1 = N + 1;
-    return new CountryRoad({ ...this.roadInputs(N, N1, this.leaveOf(N)), seed: this.cfg.seed, city: N, kind: "exit", driveSeed: visitOf(this.cfg.seed, N).drive, frame: e, dEst, fromTruck, toTruck: this.startTruck(N1) }, ahead);
+    return new CountryRoad({ ...this.roadInputs(N, N1, this.leaveOf(N)), seed: this.cfg.seed, city: N, kind: "exit", driveSeed: this.visits.of(N).drive, frame: e, dEst, fromTruck, toTruck: this.startTruck(N1) }, ahead);
   }
   // A drive's road and its cities, from city N to city N1 along `way`.
   private roadInputs(N: number, N1: number, way: RoadWay) {
-    const fromKey = citySeedOf(this.cfg.seed, N), toKey = citySeedOf(this.cfg.seed, N1), toStyle = this.styleOf(N1), fromStyle = this.styleOf(N);
+    const fromKey = this.visits.citySeed(N), toKey = this.visits.citySeed(N1), toStyle = this.styleOf(N1), fromStyle = this.styleOf(N);
     const toFreeway = way.in === 0 && !!freewayGate(toKey), toFreewayMerge = toFreeway && this.takesFreeway(N1);
     // (The freeways' curves as the cities were laid out: their graphs built first.)
     const P = freewayGate(fromKey) ? this.planOf(N) : null, fromCurve = P ? (void P.graph, P.fwCurve) : null;
@@ -1919,9 +1915,9 @@ export class Journey {
   // CityPlan falls back to none), kept to be this city's when the journey gets there. (The last
   // few, so a scrub back and forth over a hand-over doesn't build them again and again.)
   private plans = new Map<number, CityPlan>();
-  private styleOf(N: number) { return seasonalStyle(journeyStyle(this.cfg.seed, N), this.climateOf(N)); }
+  private styleOf(N: number) { return seasonalStyle(this.visits.style(N), this.climateOf(N)); }
   private planOf(N: number): CityPlan {
-    const seed = citySeedOf(this.cfg.seed, N), dressing = visitOf(this.cfg.seed, N).dressing, have = this.plans.get(N);
+    const seed = this.visits.citySeed(N), dressing = this.visits.of(N).dressing, have = this.plans.get(N);
     if (have && have.seed === seed && have.dressing === dressing) { this.plans.delete(N); this.plans.set(N, have); return have; }
     const plan = new CityPlan(seed, this.styleOf(N), dressing);
     this.plans.set(N, plan);
@@ -1941,7 +1937,7 @@ export class Journey {
     return P;
   }
   // Whether city N is on the sea: only built out to see when it could be (seaSide).
-  private onSea(N: number) { return seaSide(citySeedOf(this.cfg.seed, N)) !== null && this.planOf(N).outline.sea !== null; }
+  private onSea(N: number) { return seaSide(this.visits.citySeed(N)) !== null && this.planOf(N).outline.sea !== null; }
   // The arrival straight into this city (pure: from the seed alone).
   private arrivalCache: CountryRoad | null = null;
   get arrivalRoad(): CountryRoad {

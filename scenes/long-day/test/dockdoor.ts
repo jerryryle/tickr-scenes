@@ -25,7 +25,7 @@ import { DockFx } from "../src/dockfx.ts";
   const MAX_STEP = 1.0;   // metres of doorway per 0.1 s step: backing in at walking pace moves it ~0.3
   for (const run of runs) {
     const [seedS, minutesS, spec] = run.split(":"), seed = Number(seedS), minutes = Number(minutesS);
-    const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", spec ? { 0: parseVisitSpec(spec) } : undefined);
+    const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { visits: spec ? { 0: parseVisitSpec(spec) } : undefined });
     const fx = new DockFx(new THREE.Scene()), hole = (fx as any).hole as THREE.Mesh, lip = (fx as any).lip as THREE.Object3D;
     let prev = 0, pmode = j.st.mode, top = 0, plip = false, stops = 0;
     const lipAt = new THREE.Vector3();
