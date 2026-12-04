@@ -54,21 +54,25 @@ import { FreewayReach, FreewayTraffic, HeadSpots } from "./freeway.ts";
 import { Frame, FW_TIP } from "./freewaygeom.ts";
 import { Backdrop } from "./backdrop.ts";
 import { Traffic } from "./traffic.ts";
+import { TrafficView } from "./trafficview.ts";
 import { Crowd } from "./crowd.ts";
+import { CrowdView } from "./crowdview.ts";
 import { CLOCK, VIG_LOG } from "./vignettes.ts";
 import { SNAP_SKIPPED } from "./snap.ts";
 import { Ambient } from "./ambient.ts";
+import { Blimp } from "./blimp.ts";
 import { SeaLife } from "./sealife.ts";
 import { applySetts, SETT_WET } from "./city-victorian/victorian-street.ts";
 import { applyCandyPaving } from "./city-storybook/storybook-street.ts";
 import { applyModernPaving } from "./paving.ts";
-import { FIG_STYLE } from "./figure.ts";
+import { FIG_STYLE } from "./bodies.ts";
 import { parkedLook } from "./styles.ts";
 import { THEMES } from "./theme.ts";
 import type { PresPart, SceneParts } from "./parts.ts";
 import { TestViews } from "./testviews.ts";
 import { SEA_FAR, TownSea } from "./sea.ts";
 import { StreetLife } from "./life.ts";
+import { setStreetProbes } from "./cityprobes.ts";
 import { popupBlocks } from "./citypopup.ts";
 
 const STREAM_RADIUS = 3;
@@ -94,14 +98,14 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
   const backdrop = new Backdrop();
   let seekMs = 0;   // the last seek's cost (debug HUD)
   let worldOff: [number, number] | null = null;   // (worldOffset's, taken afresh after each move of the world and each city built)
-  let traffic: Traffic, crowd: Crowd, ambient: Ambient, seaLife: SeaLife, countryWorld: CountryWorld, elevatedReach: ElevatedReach;
+  let traffic: Traffic, trafficView: TrafficView, crowd: Crowd, crowdView: CrowdView, ambient: Ambient, blimp: Blimp, seaLife: SeaLife, countryWorld: CountryWorld, elevatedReach: ElevatedReach;
   let freewayReach: FreewayReach, cityCars: FreewayTraffic, roadCars: FreewayTraffic;
   let roadFrame: { road: CountryRoad; F: Frame } | null = null;
   let atmosphere: Atmosphere;
   // (The parts the themes and the test views draw on: parts.ts.)
   const parts: SceneParts = {
     get engine() { return engine; }, get backdrop() { return backdrop; }, get atmosphere() { return atmosphere; }, get journey() { return journey; },
-    get truck() { return truck; }, get other() { return other; }, get traffic() { return traffic; }, get crowd() { return crowd; }, get ambient() { return ambient; },
+    get truck() { return truck; }, get other() { return other; }, get traffic() { return traffic; }, get trafficView() { return trafficView; }, get crowd() { return crowd; }, get ambient() { return ambient; },
     get crew() { return crew; }, get streamer() { return streamer; }, get focus() { return focus; }, worldOffset: () => worldOffset(),
   };
   const views = new TestViews(parts);
@@ -142,7 +146,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     seaLife.build(journey.plan);
     FIG_STYLE.theme = journey.plan.style.theme?.id ?? null;
     const { toon, carriage, popup } = parkedLook(journey.plan.style);
-    if (traffic) { traffic.ryderToon = toon; traffic.ryderCarriage = carriage; }
+    if (trafficView) { trafficView.ryderToon = toon; trafficView.ryderCarriage = carriage; }
     const dockOf = (bx: number, bz: number) => { const L = siteLayout(journey.plan, bx, bz); return L.kind === "dock" ? L : null; };
     for (const th of THEMES) th.city?.(journey.plan, dockOf);   // (each theme's landmark: theme.ts)
     engine.seaFar = journey.plan.outline.sea === null ? 0 : SEA_FAR;
@@ -683,11 +687,12 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       const daySeed = Math.floor(hash2(today.getFullYear() * 1000 + today.getMonth() * 40 + today.getDate(), 7, 0, 0x5eed) * 2 ** 31) || 1;
       if (random) cfg.seed = sys.isPreview ? daySeed : ((Math.floor(Math.random() * 2 ** 31) ^ Date.now()) >>> 0 || 1);
       setDoorProbe(kerbDoors); setPavementProbe(pavementObstacles); setParkedProbe(parkedObstacles);
+      setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
       const scenario = DEBUG_SCENARIO ? SCENARIOS[DEBUG_SCENARIO] : null;
       if (DEBUG_SCENARIO && !scenario) throw new Error(`no scenario ${DEBUG_SCENARIO} (scenarios.ts)`);
       const visits = scenario ? scenario.visits : DEBUG_VISIT ? parseVisitSpecs(DEBUG_VISIT) : undefined, watch = scenario ? scenario.stop : DEBUG_STOP;
       // (From the start: the skip, or a little before a stop; test renders only.)
-      const lifeFor = () => { const sc = new THREE.Scene(), m = new THREE.MeshBasicMaterial(); return new StreetLife(new Traffic(sc, m, null), new Crowd(sc, m), new Ambient(sc, m)); };
+      const lifeFor = () => new StreetLife(new Traffic(), new Crowd(), new Blimp());
       const stopAt = watch >= 0 ? Journey.stopTime(cfg, realSeason(), visits, watch, 0, lifeFor) : null;
       base = stopAt !== null ? Math.max(0, stopAt - DEBUG_STOP_LEAD) : DEBUG_SKIP_MINUTES * 60;
       if (DEBUG_CAMLOG) JOURNEY_LOG.out = (line) => sys.log(`J ${line}`);
@@ -748,10 +753,13 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       // drawn in the sketch's tones: sketch.ts applySketchTone.)
       for (const m of [movers, engine.mats.ground, crewMat, people]) applySketchTone(m);
       for (const m of [movers, crewMat, people]) applyCraftPaper(m);   // (their paper finish in the pop-up town: city-popup/popup-craft.ts)
-      traffic = new Traffic(engine.scene, movers, (model, toon, carriage) => fleet.vehicle(model, toon, carriage, parkedLook(journey.plan.style).popup));
-      crowd = new Crowd(engine.scene, people, movers);
+      traffic = new Traffic();
+      trafficView = new TrafficView(engine.scene, movers, (model, toon, carriage) => fleet.vehicle(model, toon, carriage, parkedLook(journey.plan.style).popup));
+      crowd = new Crowd();
+      crowdView = new CrowdView(engine.scene, people, movers);
       cityCars = new FreewayTraffic(engine.scene, movers); roadCars = new FreewayTraffic(engine.scene, movers);
       ambient = new Ambient(engine.scene, engine.mats.ground);
+      blimp = new Blimp();
       seaLife = new SeaLife(engine.world, engine.mats.ground);
       sea = new TownSea(engine.world, seaLife.surface);
       // The clock first: attaching street life replays the city so far, and its vignettes and
@@ -775,7 +783,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
         return h === undefined ? null : (((h + (jt - journey.cityStart(N)) / 3600) % 24) + 24) % 24;
       };
       const tl = performance.now();
-      journey.attachLife(new StreetLife(traffic, crowd, ambient));
+      journey.attachLife(new StreetLife(traffic, crowd, blimp));
       seekMs = performance.now() - tl;
 
       const facadeMat = makeFacadeMaterial();
@@ -859,10 +867,10 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       const road = journey.st.mode === "country" ? journey.exitRoad : null;
       // Street life around the truck (none on the open road): simulated with the journey, drawn
       // between its last two steps.
-      traffic.time = shown; traffic.draw(alpha);
-      if (DEBUG_VIEW === "traffic") views.tour(0);   // (the vehicle it follows as drawn this frame: Traffic.vehiclePose)
-      crowd.draw(alpha, shown);
-      ambient.update(shown, alpha, journey.plan, TOUR_VIEW ? focus : truck.root.position, inCity);
+      trafficView.time = shown; trafficView.draw(traffic, alpha, crowd.clowns);
+      if (DEBUG_VIEW === "traffic") views.tour(0);   // (the vehicle it follows as drawn this frame: TrafficView.vehiclePose)
+      crowd.draw(crowdView, alpha, shown);
+      ambient.update(shown, alpha, journey.plan, TOUR_VIEW ? focus : truck.root.position, inCity, blimp);
       seaLife.update(shown);
       for (const th of THEMES) th.life?.(shown);   // (the landmarks' machinery: theme.ts)
       if (!TOUR_VIEW) streamRound(true);
@@ -895,7 +903,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
         if (!on) for (let k = 1; k < HEAD_LIGHTS.value.length; k++) HEAD_LIGHTS.value[k].w = 0;   // the other vehicles' too
         else {
           if (roadShown && journey.st.mode === "country" && journey.countryS > 400) countryWorld.headlights(HEAD_LIGHTS.value, 1, truck.root.position, HEAD_Y.value);
-          else traffic.headlights(HEAD_LIGHTS.value, 1, truck.root.position, HEAD_Y.value);
+          else trafficView.headlights(HEAD_LIGHTS.value, 1, truck.root.position, HEAD_Y.value);
           // Freeway cars' too: the nearest of them and of the vehicles above share the slots.
           const spots = headSpots;
           spots.clear();

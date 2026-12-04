@@ -120,13 +120,13 @@ export class TestViews {
   // A tour camera on the downtown core nearest the start (or the view's own subject): true when
   // one took the frame.
   tour(dt: number): boolean {
-    const { engine, journey, truck, traffic, ambient, streamer, focus } = this.S;
+    const { engine, journey, truck, traffic, trafficView, ambient, streamer, focus } = this.S;
     if (!DEBUG_VIEW || DEBUG_VIEW === "countryTop" || DEBUG_VIEW === "scrub") return false;
     this.t += dt;
     // "traffic" shows the vehicle nearest the truck, from its front quarter, and picks a new one every 8 s.
     if (DEBUG_VIEW === "traffic") {
-      if (this.follow < 0 || this.t - this.followT > 8 || !traffic.vehiclePose(this.follow)) { this.follow = traffic.vehicleNear(truck.root.position.x, truck.root.position.z); this.followT = this.t; }
-      const v = traffic.vehiclePose(this.follow);
+      if (this.follow < 0 || this.t - this.followT > 8 || !trafficView.vehiclePose(traffic, this.follow)) { this.follow = traffic.vehicleNear(truck.root.position.x, truck.root.position.z); this.followT = this.t; }
+      const v = trafficView.vehiclePose(traffic, this.follow);
       if (!v) return false;
       const fx = Math.cos(v.h), fz = -Math.sin(v.h), d = 4 + v.len * 0.8;
       engine.camera.position.set(v.x + fx * d - fz * d * 0.8, 2.6, v.z + fz * d + fx * d * 0.8);

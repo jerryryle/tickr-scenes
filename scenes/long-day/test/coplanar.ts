@@ -31,7 +31,7 @@
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
-import { makeCityChunkBuilder } from "../src/city.ts";
+import { kerbDoors, makeCityChunkBuilder, pavementObstacles } from "../src/city.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { cityDistance, CITY_LO, CITY_HI } from "../src/citylimits.ts";
 import { citySeedOf } from "../src/country.ts";
@@ -52,7 +52,7 @@ import type { Season } from "../src/climate.ts";
 import { Horse, Tractor } from "../src/farm.ts";
 import { Cow } from "../src/cow.ts";
 import { Figures } from "../src/figure.ts";
-import { Traffic } from "../src/traffic.ts";
+import { TrafficView } from "../src/trafficview.ts";
 import { Ambient } from "../src/ambient.ts";
 import { SeaLife } from "../src/sealife.ts";
 import { CountryWorld } from "../src/countryworld.ts";
@@ -61,6 +61,10 @@ import { faceSpan } from "../src/vignettekit.ts";
 import type { Vig } from "../src/vignettes.ts";
 import { weatherMix } from "../src/climate.ts";
 import { mulberry32 } from "../src/rng.ts";
+import { setStreetProbes } from "../src/cityprobes.ts";
+
+// (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
+setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
 const SEED = argv[0] ? Number(argv[0]) : 1, CITIES = argv[1] ? Number(argv[1]) : 6;
@@ -386,7 +390,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
     objs("people", [new Character(mat.solid, DRIVER_LOOK).root, new Character(mat.solid, WORKER_LOOK, true).root,
       ...([0, 1, 2] as const).map((c) => new Cow(mat.solid, c).root), new Horse(mat.solid).root, new Tractor(mat.solid, mat.lamp).root,
       ...fresh((sc) => new Figures(sc, mat.solid, 1))]);
-    objs("traffic", fresh((sc) => new Traffic(sc, mat.solid, null)));
+    objs("traffic", fresh((sc) => new TrafficView(sc, mat.solid, null)));
     objs("trains", fresh((sc) => new Ambient(sc, mat.solid)));
     // (A town on the sea's: the first of the journey's that is.)
     for (let N = 0; N < 12; N++) {
@@ -403,7 +407,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
   // first VIG_T seconds and drawn every VIG_DT, each moment swept with the chunks round it.
   {
     const VIG_T = 70, VIG_DT = 2.5, sc = new THREE.Scene();
-    const F = new Figures(sc, mat.solid, 2400, 0, { material: mat.solid, cap: 64 }), V = new Vignettes(F);
+    const F = new Figures(sc, mat.solid, 2400, 0, { material: mat.solid, cap: 64 }), V = new Vignettes();
     const ctxs = [{ hour: 12, weather: "clear" }, { hour: 16, weather: "rain" }, { hour: 22, weather: "clear" }, { hour: 9, weather: "snow" }, { hour: 7.5, weather: "clear" }, { hour: 15.2, weather: "clear" }];
     const placed = new Map<string, number>();
     {
@@ -426,7 +430,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
             const B = blocks[Math.floor(r() * blocks.length)], f = B.sides[Math.floor(r() * B.sides.length)], sp = faceSpan(G, f);
             const p = G.facePt(f, (sp.a0 + sp.a1) / 2, -sp.kerb - 1.5), H = G.facePt(f, (sp.a0 + sp.a1) / 2 + 1, -sp.kerb - 1.5);
             const parked = { x: p.x, z: p.z, h: Math.atan2(-(H.z - p.z), H.x - p.x), cabX: p.x, cabZ: p.z };
-            const W = new Vignettes(F); W.reset(Math.floor(r() * 2 ** 31));
+            const W = new Vignettes(); W.reset(Math.floor(r() * 2 ** 31));
             for (let i = 0; i < 3000 && !v; i++) {
               W.step({ plan, simTime: i * 0.1, prs: [], focus: { x: p.x, z: p.z }, truck: [], cars: [], peds: [], parked, busy: new Set() });
               v = ((W as any).list as Vig[]).find((q) => q.k === "ticket") ?? null;

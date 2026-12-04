@@ -12,7 +12,7 @@
 //    middle, a leg strip either side of it and an arm strip outside each leg. Seen edge-on, from
 //    ahead or behind, it is a line PFG_SPAN (15 cm) wide.
 // 3. Each limb is two strips joined at the hip and knee or the shoulder and elbow, and the walk
-//    (figure.ts walkSwing, character.ts walkPose) swings them about the joints.
+//    (bodies.ts walkSwing, character.ts walkPose) swings them about the joints.
 // 4. The head is as round as boxes allow (pfgRound).
 //    Its face is drawn on both sides: two dot eyes, a smile and pink cheeks, frontal however the
 //    doll is turned, as a child draws it.
@@ -23,9 +23,11 @@
 // (popup-collage.ts kgCut) instead of boxes.
 import type { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
-import type { Body, DogPose, Figures, V3 } from "../figure.ts";
+import type { Figures } from "../figure.ts";
+import type { Body, DogPose, V3 } from "../bodies.ts";
 import { mulberry32 } from "../rng.ts";
-import { KG, kgCut, kgDisc, kgRect, kgStar } from "./popup-collage.ts";
+import { kgCut, kgDisc, kgRect, kgStar } from "./popup-collage.ts";
+import { KG } from "./popup-palette.ts";
 
 const PFG_T = 0.022;        // a card's thickness (m)
 const PFG_E = 0.022;        // how far the crayon line shows round a card

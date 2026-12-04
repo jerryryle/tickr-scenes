@@ -1,6 +1,7 @@
 // Ambient motion overhead: the elevated train in a metro city, and a blimp drifting over every
 // city with an ad on its side (it is always Frog Week next week). Over a storybook city a patchwork
-// hot-air balloon drifts in the blimp's place (storybook-street.ts storyBalloon).
+// hot-air balloon drifts in the blimp's place (storybook-street.ts storyBalloon). Street life steps
+// the blimp's drift (blimp.ts); this draws it.
 import * as THREE from "three@0.187.0";
 import { Batch, quadGeometry } from "./geom.ts";
 import type { Quad } from "./geom.ts";
@@ -10,7 +11,7 @@ import { CityPlan } from "./cityplan.ts";
 import { CITY_HI, CITY_LO } from "./citylimits.ts";
 import { BLOCK } from "./grid.ts";
 import { signAtlas } from "./signs.ts";
-import { SIM_DT } from "./sim.ts";
+import type { Blimp } from "./blimp.ts";
 import { GLASS } from "./cars.ts";
 import { storyBalloon } from "./city-storybook/storybook-street.ts";
 
@@ -21,7 +22,6 @@ export class Ambient {
   readonly trainX: number[] = [];        // where each train's middle is (test renders follow one)   // each train's cars, placed one by one so they follow the ramps
   private blimp: THREE.Group;
   private balloon: THREE.Mesh;
-  private blimpX = NaN; private blimpZ = 0; private blimpPX = NaN;   // stepped with the journey (StreetLife)
 
   constructor(scene: THREE.Scene, material: THREE.Material) {
     const b = new Batch();
@@ -45,17 +45,6 @@ export class Ambient {
     this.balloon = kb.build(material)!; this.balloon.scale.setScalar(9);
     this.balloon.visible = false; scene.add(this.balloon);
   }
-
-  // The blimp's drift, one journey step at a time: it drifts east high overhead and reappears
-  // upwind once it is well past.
-  resetBlimp() { this.blimpX = this.blimpPX = NaN; }
-  stepBlimp(focus: { x: number; z: number }, simTime: number) {
-    this.blimpPX = this.blimpX;
-    if (Number.isNaN(this.blimpX) || this.blimpX - focus.x > 260) { this.blimpX = this.blimpPX = focus.x - 240; this.blimpZ = focus.z + 60 + (Math.sin(simTime) * 40); }
-    this.blimpX += SIM_DT * 4.5;
-  }
-  saveBlimp() { return Number.isNaN(this.blimpX) ? null : [this.blimpX, this.blimpZ, this.blimpPX]; }
-  loadBlimp(o: number[] | null) { if (o) [this.blimpX, this.blimpZ, this.blimpPX] = o; else this.resetBlimp(); }
 
   // Each elevated line's whole way, out along its west row from the far end of its reach, through
   // town, and on out along its east row: points, the distance along at each, and its rows.
@@ -97,9 +86,10 @@ export class Ambient {
     return { x, z, y, h, slope };
   }
 
-  // `time` is journey time, so the trains are where they would be after a scrub too.
-  update(time: number, alpha: number, plan: CityPlan, focus: THREE.Vector3, active: boolean) {
-    const flies = active && !Number.isNaN(this.blimpX), story = plan.style.theme?.id === "storybook";
+  // `time` is journey time, so the trains are where they would be after a scrub too. The blimp is
+  // drawn `alpha` of the way from its last step to this one.
+  update(time: number, alpha: number, plan: CityPlan, focus: THREE.Vector3, active: boolean, blimp: Blimp) {
+    const flies = active && !Number.isNaN(blimp.x), story = plan.style.theme?.id === "storybook";
     this.blimp.visible = flies && !story; this.balloon.visible = flies && story;
     // Elevated trains on the line nearest the focus: TRAINS of them, evenly spaced round a loop
     // out along one track to the far end of the line (ElevatedReach, well out of sight) and back
@@ -124,10 +114,10 @@ export class Ambient {
       });
     }
     if (!active) return;
-    this.blimp.position.set(this.blimpPX + (this.blimpX - this.blimpPX) * alpha, 62, this.blimpZ);
+    this.blimp.position.set(blimp.px + (blimp.x - blimp.px) * alpha, 62, blimp.z);
     this.blimp.rotation.set(0, 0, 0.04 * Math.sin(time * 0.4));
     // (The balloon rides a little lower, bobbing, its basket swaying and the whole turning slowly.)
-    this.balloon.position.set(this.blimp.position.x, 52 + 1.5 * Math.sin(time * 0.3), this.blimpZ);
+    this.balloon.position.set(this.blimp.position.x, 52 + 1.5 * Math.sin(time * 0.3), blimp.z);
     this.balloon.rotation.set(0.03 * Math.sin(time * 0.5), time * 0.05, 0.03 * Math.cos(time * 0.4));
   }
 }

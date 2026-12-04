@@ -17,7 +17,7 @@ import { makeStage, stageSpec } from "../src/stage.ts";
 import { captureCanvasClass } from "../src/canvas.ts";
 import { FrontDoorFx } from "../src/dockfx.ts";
 import { doorWindow } from "../src/doors.ts";
-import { FIG_STYLE } from "../src/figure.ts";
+import { FIG_STYLE } from "../src/bodies.ts";
 import { storyKerbDoor } from "../src/city-storybook/storybook-buildings-town.ts";
 
 const STAGE_SPEC: string = "box26 boxes drop";

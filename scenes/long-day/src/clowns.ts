@@ -10,8 +10,9 @@
 // they lift it (takeCar, takePed), then theirs: drawn here, a car by traffic.ts (lifted).
 // Stepped with street life (life.ts), on the journey's clock, and saved with the crowd: a scrub
 // replays them as played.
-import { Figures, walkSwing } from "./figure.ts";
-import type { Body } from "./figure.ts";
+import type { Figures } from "./figure.ts";
+import { walkSwing } from "./bodies.ts";
+import type { Body } from "./bodies.ts";
 import { hash2 } from "./rng.ts";
 import { SIM_DT } from "./sim.ts";
 import type { Journey } from "./journey.ts";
@@ -22,7 +23,6 @@ import { SPECS, TRAILER, truckExtents } from "./truckspec.ts";
 import { KINGPIN_TO_AXLES } from "./truckspec.ts";
 import { CURB_H } from "./grid.ts";
 import { DEBUG_CLOWN_AFTER } from "./debug.ts";
-import * as THREE from "three@0.187.0";
 
 const CLOWN_AFTER = DEBUG_CLOWN_AFTER || 30;   // s the truck stands held (journey.ts jamT) before they come (its honk is at 14)
 const CLOWN_AGAIN = 4;    // s still held, the last lot CLOWN_AWAY m off with theirs, before the next lot comes
@@ -69,12 +69,6 @@ export class Clowns {
   private since = 0;     // s held since the last lot were well away
   private came = false;  // a lot has come in this jam
   readonly obstacles: Obstacle[] = [];   // the clowns, for the truck and traffic to wait for (crowd.ts)
-  private F: Figures | null;
-
-  constructor(scene: THREE.Scene | null, material: THREE.Material | null) {
-    this.F = scene && material ? new Figures(scene, material, 1400) : null;
-    if (this.F) this.F.costumes = false;   // (clowns are in costume already)
-  }
 
   clear() { this.waves.length = 0; this.since = 0; this.came = false; this.obstacles.length = 0; }
   reset() { this.clear(); this.nextId = 1; }
@@ -298,9 +292,9 @@ export class Clowns {
     out.length = n;
   }
 
-  draw(alpha: number, time: number) {
-    const F = this.F;
-    if (!F) return;
+  // Draw the clowns and what they carry into F (crowdview.ts), `alpha` of the way from their last
+  // step to this one.
+  draw(F: Figures, alpha: number, time: number) {
     F.begin();
     for (const w of this.waves) {
       const lifting = w.state !== "in", y = w.py + (w.y - w.py) * alpha;

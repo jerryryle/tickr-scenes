@@ -8,6 +8,7 @@ import type { Atmosphere } from "./atmosphere.ts";
 import type { Journey } from "./journey.ts";
 import type { Truck } from "./truck.ts";
 import type { Traffic } from "./traffic.ts";
+import type { TrafficView } from "./trafficview.ts";
 import type { Crowd } from "./crowd.ts";
 import type { Ambient } from "./ambient.ts";
 import type { Crew } from "./crew.ts";
@@ -29,6 +30,7 @@ export interface SceneParts {
   readonly truck: Truck;
   readonly other: Truck | null;
   readonly traffic: Traffic;
+  readonly trafficView: TrafficView;
   readonly crowd: Crowd;
   readonly ambient: Ambient;
   readonly crew: Crew;

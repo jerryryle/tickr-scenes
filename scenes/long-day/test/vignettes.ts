@@ -9,10 +9,16 @@ import { STYLES } from "../src/styles.ts";
 import { citiesOfStyle } from "../src/visits.ts";
 import type { StyleId } from "../src/styles.ts";
 import { Crowd } from "../src/crowd.ts";
+import { CrowdView } from "../src/crowdview.ts";
 import { CLOCK, VIG_KINDS } from "../src/vignettes.ts";
 import type { KerbParked } from "../src/vignettes.ts";
 import { SIM_DT } from "../src/sim.ts";
-import { FIG_STYLE } from "../src/figure.ts";
+import { FIG_STYLE } from "../src/bodies.ts";
+import { kerbDoors, pavementObstacles } from "../src/city.ts";
+import { setStreetProbes } from "../src/cityprobes.ts";
+
+// (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
+setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
 
 const proc = (globalThis as any).process;
 const runs: [StyleId, number, string, string, boolean][] = [
@@ -36,7 +42,7 @@ for (const [i, [style, hour, season, weather, snow]] of runs.entries()) {
   CLOCK.hourAt = () => hour;
   CLOCK.glowAt = (h) => (h >= 17.5 && h < 19.5 ? 0.4 : h >= 19.5 || h < 6 ? 1 : 0);   // (the street lamps coming on at dusk, as the atmosphere has them in autumn)
   FIG_STYLE.theme = plan.style.theme?.id ?? null;   // (dressed as main.ts dresses them)
-  const crowd = new Crowd(new THREE.Scene(), new THREE.MeshLambertMaterial({ vertexColors: true }), new THREE.MeshLambertMaterial({ vertexColors: true }));   // (with the props material, as in the scene)
+  const crowd = new Crowd(), view = new CrowdView(new THREE.Scene(), new THREE.MeshLambertMaterial({ vertexColors: true }), new THREE.MeshLambertMaterial({ vertexColors: true }));   // (with the props material, as in the scene)
   crowd.reset(77 + i);
   // The focus: along a street's kerb lane, east, a row of blocks at a time; parked for 40 s of
   // every 100. (From the node keyed (-8, iz): on the grid, column -8 of row iz.)
@@ -60,9 +66,9 @@ for (const [i, [style, hour, season, weather, snow]] of runs.entries()) {
       step(k);
       if (k === END) end = JSON.stringify(crowd.save());
       if (k % 7 === 0) {
-        crowd.draw(0.5, k * SIM_DT);
+        crowd.draw(view, 0.5, k * SIM_DT);
         // No prop left out for want of room in the big-box mesh (Figures.bigMesh).
-        for (const [who, F] of [["vignettes", crowd.vig.F], ["crowd", (crowd as any).F]] as const) {
+        for (const [who, F] of [["vignettes", view.vig], ["crowd", view.people]] as const) {
           const bm = F.bigMesh!;
           if (F.b >= bm.instanceMatrix.count) fail(`${style} ${hour}h: ${F.b} big boxes fill the ${who} props mesh (${bm.instanceMatrix.count})`);
         }

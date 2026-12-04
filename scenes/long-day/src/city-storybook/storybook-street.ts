@@ -10,7 +10,8 @@
 import * as THREE from "three@0.187.0";
 import { Batch } from "../geom.ts";
 import { hash2 } from "../rng.ts";
-import { SB, SB_BULB, SB_GLOW, SB_LENS, sbCurve, sbTube } from "./storybook-buildings-town.ts";
+import { SB_BULB, SB_GLOW, SB_LENS, sbCurve, sbTube } from "./storybook-buildings-town.ts";
+import { SB } from "./storybook-palette.ts";
 import type { SbP3 } from "./storybook-buildings-town.ts";
 import type { FurniturePiece } from "../decor.ts";
 import { STYLE_STORYBOOK } from "./storybook-style.ts";

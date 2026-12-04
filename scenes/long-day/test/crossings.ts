@@ -11,13 +11,18 @@ import { SIM_DT } from "../src/sim.ts";
 import { StreetLife } from "../src/life.ts";
 import { Traffic } from "../src/traffic.ts";
 import { Crowd } from "../src/crowd.ts";
-import { Ambient } from "../src/ambient.ts";
+import { Blimp } from "../src/blimp.ts";
+import { kerbDoors, pavementObstacles } from "../src/city.ts";
+import { setStreetProbes } from "../src/cityprobes.ts";
+
+// (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
+setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
 {
   const proc = (globalThis as any).process, minutes = Number(proc.argv[2] ?? 6), errs: string[] = [];
   for (const seed of [659803215, 7, 3, 2, 8, 5, 11, 13]) {
-    const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic(scene, mat, null) as any, crowd = new Crowd(scene, mat) as any;
+    const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic() as any, crowd = new Crowd() as any;
     const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn");
-    j.attachLife(new StreetLife(traffic, crowd, new Ambient(scene, mat)));
+    j.attachLife(new StreetLife(traffic, crowd, new Blimp()));
     const was = new Map<unknown, string>(), still = new Map<number, number>();
     let hits = 0, crossings = 0, stuck = 0;
     while (j.st.simTime < minutes * 60) {

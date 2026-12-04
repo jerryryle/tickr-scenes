@@ -29,7 +29,7 @@ import { Traffic } from "../src/traffic.ts";
   const cross = G.nodes.filter((n) => n.control === "signal" && n.arms.length === 4).sort((a, b) => Math.hypot(a.x - rx, a.z - rz) - Math.hypot(b.x - rx, b.z - rz))[3];
   if (!cross) { console.error(`${seed}: fewer than four signalled crossroads`); proc.exit(1); }
   for (const [name, cx, cz] of [["roundabout", rx, rz], ["crossroads", cross.x, cross.z]] as [string, number, number][]) {
-    const T = new Traffic(new THREE.Scene(), new THREE.MeshBasicMaterial(), null), prev = new Map<number, { x: number; z: number; h: number }>();
+    const T = new Traffic(), prev = new Map<number, { x: number; z: number; h: number }>();
     let jump = 0, yaw = 0, samples = 0;
     for (let i = 0; i < 3000; i++) {
       T.step(plan, i * SIM_DT, [], { x: cx, z: cz }, [], 0, []);
@@ -58,7 +58,7 @@ import { Traffic } from "../src/traffic.ts";
     const P = new CityPlan(citySeedOf(gs, 0), journeyStyle(gs, 0)), GG = P.graph;
     let stuck = 0;
     for (const n of GG.nodes.filter((x) => x.control === "signal").filter((_, i) => i % 9 === 0).slice(0, 6)) {
-      const T = new Traffic(new THREE.Scene(), new THREE.MeshBasicMaterial(), null), still = new Map<number, number>();
+      const T = new Traffic(), still = new Map<number, number>();
       for (let i = 0; i < 3000; i++) {
         T.step(P, i * SIM_DT, [], { x: n.x, z: n.z }, [], 0, []);
         for (const c of (T as any).cars) { const t = c.v < 0.2 ? (still.get(c.id) ?? 0) + SIM_DT : 0; still.set(c.id, t); if (t > 60 && t < 60 + SIM_DT * 1.5) stuck++; }

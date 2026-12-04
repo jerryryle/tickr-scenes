@@ -9,19 +9,24 @@ import { Journey } from "../src/journey.ts";
 import { StreetLife } from "../src/life.ts";
 import { Traffic } from "../src/traffic.ts";
 import { Crowd } from "../src/crowd.ts";
-import { Ambient } from "../src/ambient.ts";
+import { Blimp } from "../src/blimp.ts";
 import { signalsInStep, signalState } from "../src/signals.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { citySeedOf } from "../src/country.ts";
 import { journeyStyle } from "../src/visits.ts";
+import { kerbDoors, pavementObstacles } from "../src/city.ts";
+import { setStreetProbes } from "../src/cityprobes.ts";
+
+// (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
+setStreetProbes({ doors: kerbDoors, pavement: pavementObstacles });
 
 {
   const proc = (globalThis as any).process;
   const minutes = Number(proc.argv[2] ?? 15);
   const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial();
-  const traffic = new Traffic(scene, mat, null);
+  const traffic = new Traffic();
   const j = new Journey(readConfig({} as SceneEnv), 0, "autumn");
-  j.attachLife(new StreetLife(traffic, new Crowd(scene, mat), new Ambient(scene, mat)));
+  j.attachLife(new StreetLife(traffic, new Crowd(), new Blimp()));
   const prev = new Map<number, { s: number; path: unknown }>();
   const tally: Record<string, number> = {};
   const errs: string[] = [];

@@ -18,6 +18,7 @@
 // draws each of their parts, and a pair costs no more draw calls than one horse.
 import * as THREE from "three@0.187.0";
 import { Batch } from "../geom.ts";
+import { rigKind } from "../vehiclekinds.ts";
 import { headLamp } from "../cars.ts";
 import { HORSE_COATS, HORSE_PARTS, horseParts, poseHorse } from "../horse.ts";
 import type { HorseLook } from "../horse.ts";
@@ -158,10 +159,9 @@ function makeVicRigs(): VicRig[] {
   // ---- the hansom cab ---------------------------------------------------------------------------
   // The cab sits between two tall wheels with its doors folded across the front; the cabby sits
   // high behind its roof, his reins running over it to the horse.
-  const HS_L = 5.2, HS_HX = HS_L / 2 - 0.95, HS_AX = -1.05, HS_R = 0.86;
+  const HS_L = rigKind("hansom").len, HS_HX = HS_L / 2 - 0.95, HS_AX = -1.05, HS_R = 0.86;
   const hansom: VicRig = {
-    id: "hansom", len: HS_L, width: 1.7, vmax: 5, cap: 6,
-    colors: [0x2a2a2e, 0x5a2228, 0x2e4a36, 0x2a3450, 0x6a4a2a],
+    ...rigKind("hansom"),
     parts: [
       (b) => {
         b.box(-0.95, 1.3, 0, 1.2, 1.5, 1.25, 0xffffff);                       // the body
@@ -194,10 +194,9 @@ function makeVicRigs(): VicRig[] {
   // ---- the growler -------------------------------------------------------------------------------
   // A four-wheeled cab, a box with a door and windows each side, the driver on his box in front
   // and a trunk on the roof.
-  const GR_L = 5.6, GR_HX = GR_L / 2 - 0.95;
+  const GR_L = rigKind("growler").len, GR_HX = GR_L / 2 - 0.95;
   const growler: VicRig = {
-    id: "growler", len: GR_L, width: 1.8, vmax: 4.5, cap: 7,
-    colors: [0x3e3222, 0x2a3450, 0x5a2228, 0x8a7a3a, 0x2e4a36],
+    ...rigKind("growler"),
     parts: [
       (b) => {
         b.box(-1.4, 1.38, 0, 2.1, 1.25, 1.45, 0xffffff);
@@ -233,11 +232,10 @@ function makeVicRigs(): VicRig[] {
   // A pair draws the bus: its saloon below with a row of windows; on the roof, passengers sit back
   // to back on the knifeboard down its middle, behind advertisement boards along each edge; the
   // driver sits up front and the conductor stands on the step at the back.
-  const OB_L = 8.4, OB_HX = OB_L / 2 - 0.95, OB_TOP = 2.45;
+  const OB_L = rigKind("omnibus").len, OB_HX = OB_L / 2 - 0.95, OB_TOP = 2.45;
   const ADS = [[0x8a2222, CREAM], [0x24406a, CREAM], [0xd8b040, INK], [0x2e5a34, CREAM], [CREAM, 0x8a2222], [INK, 0xd8b040]] as const;
   const omnibus: VicRig = {
-    id: "omnibus", len: OB_L, width: 2.1, vmax: 4.2, cap: 4,
-    colors: [0x2e6a3a, 0x8a2222, 0xc8a030, 0x2a4a8a, 0x6a3a20],
+    ...rigKind("omnibus"),
     parts: [
       (b) => {
         b.box(-1.7, 1.2, 0, 3.8, 0.75, 1.85, 0xffffff);                       // the lower panels
@@ -301,7 +299,7 @@ function makeVicRigs(): VicRig[] {
   // ---- the brewer's dray ------------------------------------------------------------------------
   // A pair of heavy horses walks a long low dray with its casks laid on their sides across it, two
   // tiers high, the drayman and his mate up on the seat in leather aprons.
-  const DR_S = 1.12, DR_L = 8.0, DR_HX = DR_L / 2 - 0.95 * DR_S;
+  const DR_S = 1.12, DR_L = rigKind("dray").len, DR_HX = DR_L / 2 - 0.95 * DR_S;
   const BARREL: readonly (readonly [number, number])[] = [[0.84, 0], [0.95, 0.18], [1, 0.5], [0.95, 0.82], [0.84, 1]];
   const barrel = (b: Batch, x: number, y: number, z: number, lying: boolean) => {
     const r = 0.33, h = 0.78;
@@ -316,8 +314,7 @@ function makeVicRigs(): VicRig[] {
     }
   };
   const dray: VicRig = {
-    id: "dray", len: DR_L, width: 2.0, vmax: 2.2, cap: 5,
-    colors: [0x8a2222, 0x2a4a8a, 0x2e5a34, 0xc8a030],
+    ...rigKind("dray"),
     parts: [
       (b) => {
         b.box(-1.7, 1.05, 0, 4.4, 0.16, 1.9, WOOD_D);                          // the bed
@@ -349,7 +346,7 @@ function makeVicRigs(): VicRig[] {
   // ---- the costermonger's cart ------------------------------------------------------------------
   // A donkey draws a little two-wheeled cart heaped with oranges, apples and cabbages, the coster
   // sitting on its front in his cap and neckerchief, his feet clear of the donkey's quarters.
-  const CO_S = 0.62, CO_L = 4.5, CO_HX = CO_L / 2 - 0.95 * CO_S;
+  const CO_S = 0.62, CO_L = rigKind("coster").len, CO_HX = CO_L / 2 - 0.95 * CO_S;
   const heap = (b: Batch, x0: number, x1: number, z0: number, z1: number, y: number, r: number, col: number, col2: number) => {
     let k = 0;
     for (let x = x0 + r; x <= x1 - r + 1e-6; x += r * 1.9) for (let z = z0 + r; z <= z1 - r + 1e-6; z += r * 1.9, k++) {
@@ -358,8 +355,7 @@ function makeVicRigs(): VicRig[] {
     }
   };
   const coster: VicRig = {
-    id: "coster", len: CO_L, width: 1.3, vmax: 2.6, cap: 5,
-    colors: [0x2a6aa0, 0x2e7a3a, 0xa02a22, 0xd0a030],
+    ...rigKind("coster"),
     parts: [
       (b) => {
         b.box(-0.6, 0.62, 0, 1.9, 0.08, 1.1, WOOD_D);
@@ -386,10 +382,9 @@ function makeVicRigs(): VicRig[] {
 
   // ---- the coal cart ----------------------------------------------------------------------------
   // A heavy horse walks a cart of sacks of coal, the coalman in his fantail hat on its front.
-  const CC_S = 1.08, CC_L = 5.2, CC_HX = CC_L / 2 - 0.95 * CC_S;
+  const CC_S = 1.08, CC_L = rigKind("coalcart").len, CC_HX = CC_L / 2 - 0.95 * CC_S;
   const coalcart: VicRig = {
-    id: "coalcart", len: CC_L, width: 1.8, vmax: 2.2, cap: 5,
-    colors: [0x5a3a2a, 0x3a4a30, 0x6a2a22, 0x2a3a4a],
+    ...rigKind("coalcart"),
     parts: [
       (b) => {
         b.box(-1.15, 0.95, 0, 2.4, 0.1, 1.5, WOOD_D);
@@ -420,10 +415,9 @@ function makeVicRigs(): VicRig[] {
   // The part is built about the withers and set HB_SEAT behind them and down, the saddle in the dip
   // of the horse's back (truckspec.ts HORSE: its top line falls from the withers). The horse wears a
   // bridle and girth alone (horse.ts HorseLook `ridden`); its saddle is the last part, which rides on its body.
-  const HB_L = 2.6, HB_HX = HB_L / 2 - 0.95, HB_SEAT: [number, number] = [-0.2, -0.06];
+  const HB_L = rigKind("horseback").len, HB_HX = HB_L / 2 - 0.95, HB_SEAT: [number, number] = [-0.2, -0.06];
   const horseback: VicRig = {
-    id: "horseback", len: HB_L, width: 0.8, vmax: 4.5, cap: 3,
-    colors: [0x1c1c20, 0x222a3a, 0x3a2a1e, 0x4a4a48, 0x7a1a1a],
+    ...rigKind("horseback"),
     parts: [
       (b) => {   // (built in the horse's frame from HB_SEAT: his legs either side of its back)
         b.box(-0.32, 1.95, 0, 0.26, 0.5, 0.38, 0xffffff);
@@ -469,8 +463,7 @@ function makeVicRigs(): VicRig[] {
   const PF_R = 0.7, PF_HUB: [number, number] = [0.3, PF_R], PF_HIP: [number, number] = [0.19, 1.5], PF_CRANK = 0.13, PF_THIGH = 0.46, PF_SHIN = 0.5;
   const PF_TAIL: [number, number] = [-0.72, 0.19];   // (the little wheel's hub)
   const pennyfarthing: VicRig = {
-    id: "pennyfarthing", len: 2.0, width: 0.7, vmax: 4.5, cap: 2,
-    colors: [0x6a5e48, 0x2a3450, 0x7a2a22, 0x3a4a30],
+    ...rigKind("pennyfarthing"),
     parts: [
       (b) => {
         // The frame has the backbone curving from the head down to the little wheel, the fork, the
@@ -534,14 +527,13 @@ function makeVicRigs(): VicRig[] {
   // posts, and its crew of two on the footplate between the hind wheels, the coal bunker behind
   // them: the driver at the regulator and the steersman at his wheel. Puffs of smoke chuff from its
   // chimney and drift behind.
-  const TE_L = 5.8, TE_RR = 0.95, TE_FR = 0.55, TE_CH: [number, number] = [1.85, 3.55], TE_PUFFS = 8;
+  const TE_L = rigKind("traction").len, TE_RR = 0.95, TE_FR = 0.55, TE_CH: [number, number] = [1.85, 3.55], TE_PUFFS = 8;
   // The flywheel is on the crankshaft's end, outside the hornplates and inboard of the near hind
   // wheel, about two thirds of its size. The crankshaft turns TE_GEAR times to the hind wheels' once
   // through the spur gearing, so the flywheel stands still when the engine does.
   const TE_FLY = { x: -0.9, y: 2.05, z: 0.66, r: 0.65 }, TE_GEAR = 10;
   const traction: VicRig = {
-    id: "traction", len: TE_L, width: 2.5, vmax: 1.8, cap: 2,
-    colors: [0x8a1e22, 0x2e5a34, 0x5a1a20, 0x2a3a6a],
+    ...rigKind("traction"),
     parts: [
       (b) => {
         b.cyl(0.4, 1.5, 0, 0.48, 2.4, 0xffffff, 12, 0, Math.PI / 2);                          // the boiler

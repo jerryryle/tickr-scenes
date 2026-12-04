@@ -12,7 +12,8 @@
 import * as THREE from "three@0.187.0";
 import { Batch } from "../geom.ts";
 import { PLACED, toTile } from "../placed.ts";
-import { SB, SB_BULB, SB_GLOW, SB_LENS, SB_ONION, SB_PUFF, sbCurve, sbTube } from "./storybook-buildings-town.ts";
+import { SB_BULB, SB_GLOW, SB_LENS, SB_ONION, SB_PUFF, sbCurve, sbTube } from "./storybook-buildings-town.ts";
+import { SB } from "./storybook-palette.ts";
 import type { SbP3 } from "./storybook-buildings-town.ts";
 import type { FacilityId } from "../facilities.ts";
 

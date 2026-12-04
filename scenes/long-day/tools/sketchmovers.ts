@@ -12,7 +12,8 @@ import { Truck, TruckKit } from "../src/truck.ts";
 import { CARGO_MODELS } from "../src/cargomodels.ts";
 import { INK_CARGO } from "../src/cargo.ts";
 import { Character, DRIVER_LOOK, restPose, SK_DRIVER, SK_MATE, walkPose, WORKER_LOOK } from "../src/character.ts";
-import { FIG_STYLE, Figures, HAIRS, PANTS, SHIRTS, SKINS, walkSwing } from "../src/figure.ts";
+import { Figures } from "../src/figure.ts";
+import { FIG_STYLE, HAIRS, PANTS, SHIRTS, SKINS, walkSwing } from "../src/bodies.ts";
 
 const MV_Y0 = 0;
 export default function createScene({ sys }: SceneInputs): Scene {

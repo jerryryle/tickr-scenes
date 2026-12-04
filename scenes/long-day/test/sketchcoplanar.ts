@@ -20,7 +20,8 @@ import { skRigs } from "../src/city-sketch/sketch-vehicles.ts";
 import { CARGO_MODELS } from "../src/cargomodels.ts";
 import { INK_CARGO } from "../src/cargo.ts";
 import { Character, DRIVER_LOOK, restPose, SK_DRIVER, SK_MATE, WORKER_LOOK } from "../src/character.ts";
-import { FIG_STYLE, Figures, HAIRS, PANTS, SHIRTS, SKINS } from "../src/figure.ts";
+import { Figures } from "../src/figure.ts";
+import { FIG_STYLE, HAIRS, PANTS, SHIRTS, SKINS } from "../src/bodies.ts";
 import { PrintingWorksFx, pwFrameOf } from "../src/city-sketch/sketch-landmark-printing-works.ts";
 
 const proc = (globalThis as any).process;

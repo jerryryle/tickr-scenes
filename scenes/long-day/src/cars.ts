@@ -11,6 +11,8 @@
 import * as THREE from "three@0.187.0";
 import { Batch, BATCH, keepWarm } from "./geom.ts";
 import type { BatchModel } from "./geom.ts";
+import { CAR_SIZE } from "./vehiclekinds.ts";
+import type { CarKind } from "./vehiclekinds.ts";
 
 export const GLASS = 0x26313d, TYRE = 0x161616;
 const GLASS_TOP = 0x33455a;   // windscreen and rear glass, catching the sky
@@ -28,7 +30,6 @@ export function tailLamp(b: Batch, x: number, y: number, z: number, w: number, h
   b.box(x, y, z, w, h, d, 0xc01818); b.aux.set(0, 0, -1);
 }
 
-export type CarKind = "sedan" | "hatch" | "wagon" | "suv" | "pickup" | "van";
 export const CAR_KINDS: CarKind[] = ["sedan", "hatch", "wagon", "suv", "pickup", "van"];
 export const CAR_PAINTS = [0xb22222, 0x1f4fa0, 0xe8e8e8, 0x222428, 0x7a7f86, 0xd4a017, 0x2e7d4f, 0x8a3fa0, 0xe8e0d0, 0x5a2a1a, 0x3a8ac8, 0xc8ccd0];
 
@@ -47,21 +48,21 @@ interface CarSpec {
 
 const F = (L: number) => L / 2;
 export const CAR_SPECS: Record<CarKind, CarSpec> = {
-  sedan: { len: 4.6, width: 1.8, r: 0.33, wheelIn: 0.92, clear: 0.27, sections: ((f) => [
+  sedan: { ...CAR_SIZE.sedan, r: 0.33, wheelIn: 0.92, clear: 0.27, sections: ((f) => [
     [-f, 0.84, 0.80, 0.86, 0.70, 0.90, "b"], [-f + 0.15, 0.89, 0.88, 0.93, 0.78, 0.98, "b"],
     [-f + 0.85, 0.90, 0.90, 0.95, 0.80, 1.00, "r"], [-f + 1.42, 0.90, 0.90, 0.96, 0.70, 1.42, "g"],
     [-0.12, 0.90, 0.90, 0.96, 0.69, 1.45, "p"], [-0.02, 0.90, 0.90, 0.96, 0.69, 1.45, "g"],
     [0.55, 0.90, 0.90, 0.96, 0.70, 1.42, "w"], [f - 1.12, 0.90, 0.90, 0.95, 0.80, 1.00, "b"],
     [f - 0.15, 0.89, 0.87, 0.88, 0.76, 0.91, "b"], [f, 0.84, 0.80, 0.82, 0.68, 0.84, "b"],
   ] as Section[])(F(4.6)) },
-  hatch: { len: 4.0, width: 1.75, r: 0.32, wheelIn: 0.75, clear: 0.27, sections: ((f) => [
+  hatch: { ...CAR_SIZE.hatch, r: 0.32, wheelIn: 0.75, clear: 0.27, sections: ((f) => [
     [-f, 0.83, 0.80, 0.88, 0.70, 0.95, "b"], [-f + 0.08, 0.86, 0.85, 0.94, 0.75, 1.00, "r"],
     [-f + 0.32, 0.875, 0.87, 0.96, 0.69, 1.46, "g"], [-0.32, 0.875, 0.87, 0.96, 0.68, 1.50, "p"],
     [-0.22, 0.875, 0.87, 0.96, 0.68, 1.50, "g"], [0.32, 0.875, 0.87, 0.96, 0.69, 1.47, "w"],
     [f - 0.98, 0.875, 0.87, 0.95, 0.78, 1.00, "b"], [f - 0.14, 0.86, 0.85, 0.88, 0.74, 0.90, "b"],
     [f, 0.82, 0.78, 0.82, 0.66, 0.84, "b"],
   ] as Section[])(F(4.0)) },
-  wagon: { len: 4.7, width: 1.8, r: 0.33, wheelIn: 0.92, clear: 0.27, sections: ((f) => [
+  wagon: { ...CAR_SIZE.wagon, r: 0.33, wheelIn: 0.92, clear: 0.27, sections: ((f) => [
     [-f, 0.84, 0.81, 0.88, 0.71, 0.96, "b"], [-f + 0.1, 0.88, 0.87, 0.94, 0.75, 1.02, "r"],
     [-f + 0.38, 0.90, 0.90, 0.96, 0.70, 1.44, "g"], [-0.95, 0.90, 0.90, 0.96, 0.69, 1.46, "p"],
     [-0.85, 0.90, 0.90, 0.96, 0.69, 1.46, "g"], [-0.12, 0.90, 0.90, 0.96, 0.69, 1.47, "p"],
@@ -69,7 +70,7 @@ export const CAR_SPECS: Record<CarKind, CarSpec> = {
     [f - 1.12, 0.90, 0.90, 0.95, 0.80, 1.00, "b"], [f - 0.15, 0.89, 0.87, 0.88, 0.76, 0.91, "b"],
     [f, 0.84, 0.80, 0.82, 0.68, 0.84, "b"],
   ] as Section[])(F(4.7)) },
-  suv: { len: 4.8, width: 1.95, r: 0.38, wheelIn: 0.95, clear: 0.32, sections: ((f) => [
+  suv: { ...CAR_SIZE.suv, r: 0.38, wheelIn: 0.95, clear: 0.32, sections: ((f) => [
     [-f, 0.93, 0.92, 1.00, 0.82, 1.10, "b"], [-f + 0.1, 0.965, 0.96, 1.06, 0.86, 1.16, "r"],
     [-f + 0.3, 0.975, 0.97, 1.08, 0.80, 1.76, "g"], [-0.95, 0.975, 0.97, 1.08, 0.79, 1.79, "p"],
     [-0.83, 0.975, 0.97, 1.08, 0.79, 1.79, "g"], [-0.14, 0.975, 0.97, 1.08, 0.79, 1.80, "p"],
@@ -79,7 +80,7 @@ export const CAR_SPECS: Record<CarKind, CarSpec> = {
   ] as Section[])(F(4.8)), extra: (b) => {
     for (const z of [-0.7, 0.7]) b.box(-0.55, 1.84, z, 2.3, 0.06, 0.06, TRIM);   // roof rails
   } },
-  pickup: { len: 5.4, width: 2.0, r: 0.38, wheelIn: 1.05, clear: 0.32, sections: ((f) => [
+  pickup: { ...CAR_SIZE.pickup, r: 0.38, wheelIn: 1.05, clear: 0.32, sections: ((f) => [
     [-0.62, 1.0, 1.0, 1.04, 0.84, 1.80, "p"], [-0.50, 1.0, 1.0, 1.04, 0.83, 1.83, "g"],
     [0.10, 1.0, 1.0, 1.04, 0.83, 1.83, "p"], [0.20, 1.0, 1.0, 1.04, 0.83, 1.83, "g"],
     [0.66, 1.0, 1.0, 1.04, 0.84, 1.80, "w"], [f - 1.3, 1.0, 1.0, 1.04, 0.92, 1.13, "b"],
@@ -94,7 +95,7 @@ export const CAR_SPECS: Record<CarKind, CarSpec> = {
     for (const z of [-1, 1]) b.box((bx0 + bx1) / 2, top + 0.015, z * 0.955, bx1 - bx0, 0.03, 0.11, TRIM);   // bed rail caps
     b.box(bx0 - 0.005, top - 0.12, 0, 0.01, 0.06, 0.5, TRIM);                      // tailgate handle
   } },
-  van: { len: 5.6, width: 2.0, r: 0.36, wheelIn: 0.95, clear: 0.3, sections: ((f) => [
+  van: { ...CAR_SIZE.van, r: 0.36, wheelIn: 0.95, clear: 0.3, sections: ((f) => [
     [-f, 0.99, 0.99, 1.10, 0.95, 2.02, "b"], [-f + 0.08, 1.0, 1.0, 1.10, 0.96, 2.07, "b"],
     [f - 1.55, 1.0, 1.0, 1.10, 0.96, 2.07, "g"], [f - 0.95, 1.0, 1.0, 1.10, 0.94, 1.97, "w"],
     [f - 0.36, 1.0, 1.0, 1.08, 0.92, 1.22, "b"], [f - 0.08, 0.99, 0.98, 1.03, 0.90, 1.11, "b"],

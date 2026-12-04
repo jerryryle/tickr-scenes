@@ -14,7 +14,8 @@
 //    backing card, hand-lettered in crayon (prdBoard).
 import * as THREE from "three@0.187.0";
 import { Batch } from "../geom.ts";
-import { kgCut, kgDisc, kgLolly, kgRect, KG } from "./popup-collage.ts";
+import { kgCut, kgDisc, kgLolly, kgRect } from "./popup-collage.ts";
+import { KG } from "./popup-palette.ts";
 import type { KgV3 } from "./popup-collage.ts";
 import { applyCraftPaper, PCF_STICK } from "./popup-craft.ts";
 

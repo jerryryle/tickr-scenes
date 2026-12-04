@@ -16,7 +16,7 @@ import { Traffic, truckObstacles } from "./traffic.ts";
 import type { Obstacle } from "./traffic.ts";
 import { Crowd } from "./crowd.ts";
 import type { KerbParked } from "./vignettes.ts";
-import { Ambient } from "./ambient.ts";
+import { Blimp } from "./blimp.ts";
 import { DEBUG_AT, DEBUG_BLOCK } from "./debug.ts";
 import { RAMP_HOLD, RAMP_LINEUP } from "./chores.ts";
 import { hitched } from "./styles.ts";
@@ -113,9 +113,7 @@ export class StreetLife implements LifeHook {
   }
   private sweep = { path: null as Path | null, obs: [] as Obstacle[], at: [] as number[] };   // (a bay path's sweep, and the s of each obstacle's pose)
 
-  constructor(private traffic: Traffic, private crowd: Crowd, private ambient: Ambient) {
-    traffic.liftedAt = (alpha, out) => crowd.clowns.lifted(alpha, out);
-  }
+  constructor(private traffic: Traffic, private crowd: Crowd, private blimp: Blimp) {}
   private carsClear = (x0: number, z0: number, x1: number, z1: number, secs: number) => this.traffic.crossingClear(x0, z0, x1, z1, secs);
 
   reset(j: Journey) {
@@ -125,13 +123,13 @@ export class StreetLife implements LifeHook {
     this.traffic.reset(Math.floor(hash2(s, 1, 0, 0x7a4f) * 2 ** 32));
     this.crowd.reset(Math.floor(hash2(s, 2, 0, 0xc40d) * 2 ** 32), j.visit.gags);
     this.outGo = false;
-    this.ambient.resetBlimp();
+    this.blimp.reset();
   }
 
   step(j: Journey) {
     const st = j.st;
     // Out on the road: the town carries on behind the truck until it is well out of sight.
-    if (st.mode === "country" && j.countryS > 450) { this.traffic.clear(); this.crowd.clear(); this.ambient.resetBlimp(); return; }
+    if (st.mode === "country" && j.countryS > 450) { this.traffic.clear(); this.crowd.clear(); this.blimp.reset(); return; }
     // The truck, and the second truck (the spare at a swap, or the old one left parked).
     const p = j.pose, obs = this.obs;
     obs.length = 0;
@@ -249,7 +247,7 @@ export class StreetLife implements LifeHook {
     // (Held for good: the clowns, clowns.ts.)
     this.crowd.clowns.step(j, this.traffic, this.crowd, obs);
     this.crowd.refreshClowns();
-    this.ambient.stepBlimp(p, j.clockTime);
+    this.blimp.step(p, j.clockTime);
   }
 
   // Where the truck (its rear axle, on its path) is to stop, or null: short of whatever its body
@@ -453,10 +451,10 @@ export class StreetLife implements LifeHook {
   }
   // The clowns' rescue under way, for the director to film (clowns.ts focus).
   rescue() { return this.crowd.clowns.focus; }
-  save() { return JSON.stringify({ t: this.traffic.save(), c: this.crowd.save(), b: this.ambient.saveBlimp(), d: this.setDown, g: this.outGo }); }
+  save() { return JSON.stringify({ t: this.traffic.save(), c: this.crowd.save(), b: this.blimp.save(), d: this.setDown, g: this.outGo }); }
   load(s: string, j: Journey) {
     const o = JSON.parse(s);
-    this.traffic.load(o.t, j.plan); this.crowd.load(o.c); this.ambient.loadBlimp(o.b); this.setDown = o.d ?? ""; this.outGo = o.g ?? false;
+    this.traffic.load(o.t, j.plan); this.crowd.load(o.c); this.blimp.load(o.b); this.setDown = o.d ?? ""; this.outGo = o.g ?? false;
   }
 }
 
