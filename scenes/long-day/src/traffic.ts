@@ -278,6 +278,10 @@ export class Traffic {
   private gwO: Pose = { x: 0, z: 0, h: 0, k: 0 };
   // (`hold` says the car holds the inner lane against its path easing it back to the kerb lane, as
   // the merge hold in drive does. Where it will be is then moved over by as much as the path eases it.)
+  // (A car already in the inner lane as its path eases over into it is moved back by as much as the
+  // path moves over and kept square to the street, as intoInner in drive does. Judged along the
+  // path's angled heading, a Ryder level with the truck at a drop took its tail for one swinging into
+  // the truck's back and stood beside it for the whole drop.)
   private swingsInto(c: Car, o: Obstacle, half: number, hold = false): boolean {
     if (this.swId !== c.id || this.swS !== c.s || this.swP !== c.path || this.swHold !== hold || this.swC !== c.dodge) {
       this.swId = c.id; this.swS = c.s; this.swP = c.path; this.swHold = hold; this.swC = c.dodge;
@@ -287,6 +291,7 @@ export class Traffic {
         const D = this.chordAt(c, c.path, b);
         c.path.peek(b, this.gwS);
         if (hold) { const o1 = c.path.peekOffset; if (o1 > c.path.lastOffset) { this.swD -= o1 - c.path.lastOffset; this.gwS.h = c.path.peekLineH; } }
+        else { const o1 = c.path.peekOffset, o0 = c.path.lastOffset; if (!c.cable && o1 < o0 && c.dodge < -0.1 && c.dodge + o0 <= LANE_INNER + 0.05) { this.swD = Math.min(0, c.dodge + (o0 - o1)); this.gwS.h = c.path.peekLineH; } }
         this.gwS.x += D.x; this.gwS.z += D.z; this.gwS.h += D.h;
       } else if (c.next && b - c.path.length <= c.next.length) { const D = this.chordAt(c, c.next, b - c.path.length); c.next.peek(b - c.path.length, this.gwS); this.gwS.x += D.x; this.gwS.z += D.z; this.gwS.h += D.h; }
       else this.swOk = false;
