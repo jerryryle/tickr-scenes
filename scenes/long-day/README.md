@@ -536,7 +536,7 @@ from the truck's place on the road (`PRD_AT`), so the tabs keep no state and rep
 scrubbing. The pylons, turbines, farms and fences go, and the welcome sign and distance boards are
 a child's paper boards on lolly sticks, hand-lettered in crayon. The outskirts round the town are
 the same green paper with paper-panel fields (`ppOutskirtCell` in `src/city.ts`). The truck turns
-to card once the town's reach passes `PTK_SWAP` (`reachOf` in `src/city-popup/popup-theme.ts`). To look at it:
+to card once the town's reach passes `PTK_SWAP` (`src/city-popup/popup-theme.ts`). To look at it:
 
 ```bash
 make debug DEFINE="DEBUG_STYLE=popup DEBUG_VIEW=street"
