@@ -55,7 +55,7 @@ import type { Pose } from "./route.ts";
 import { CountryRoad, CUT_RUN, ONRAMP_SHOT, pieceSigns } from "./country.ts";
 import { FW_OFF_D } from "./freeway.ts";
 import type { RoadSign } from "./country.ts";
-import { bladeSignA } from "./city.ts";
+import { bladeSignA } from "./citykit.ts";
 import { hasSign, siteLayout, worksAnchor } from "./facilities.ts";
 import { JAM_SHOT, Journey, SWAP_RAMP } from "./journey.ts";
 import { DWELL } from "./sim.ts";

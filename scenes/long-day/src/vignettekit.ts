@@ -6,7 +6,7 @@ import { hash2, pick } from "./rng.ts";
 import { HAIRS, PANTS, SHIRTS, SKINS } from "./figure.ts";
 import type { Body } from "./figure.ts";
 import { pavementObstacles } from "./city.ts";
-import type { CityPlan, District } from "./city.ts";
+import type { CityPlan, District } from "./cityplan.ts";
 import { CURB_H } from "./grid.ts";
 import { TILE } from "./citygraph.ts";
 import type { CityGraph, CNode, GPt } from "./citygraph.ts";

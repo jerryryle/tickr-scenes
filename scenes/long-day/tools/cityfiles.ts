@@ -2,11 +2,13 @@
 // writes a generated city's plan out with cityFileOfPlan, and it and test/catalogue.ts check a
 // city with cityProblems.
 import * as THREE from "three@0.187.0";
-import { CityPlan, kerbDoors, makeCityChunkBuilder, streetFrontage } from "../src/city.ts";
+import { kerbDoors, makeCityChunkBuilder } from "../src/city.ts";
+import { streetFrontage } from "../src/citykit.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { CITY_HI, CITY_LO, cityDistance } from "../src/citylimits.ts";
 import { CONTENTS, rowOf } from "../src/contents.ts";
 import type { Recipe, RecipeRow } from "../src/contents.ts";
-import type { KerbDoor } from "../src/city.ts";
+import type { KerbDoor } from "../src/doors.ts";
 import { FURNITURE, PAVEMENT, PK } from "../src/decor.ts";
 import { angleDiff, TILE, inPoly } from "../src/citygraph.ts";
 import { BLOCK, RING } from "../src/grid.ts";

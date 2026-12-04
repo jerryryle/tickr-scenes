@@ -250,9 +250,9 @@ contents files are left out of the type checker, which they took to 4.5 GB; the 
 `test/catalogue.ts` read every one.
 
 A building edited by hand may need its block's doors edited to match, and `test/doors.ts` reports
-a door left on no wall. The rules that once placed the contents (lot cutting, the grid builders'
-splits, infill fitting) still sit in `src/city.ts`, behind the same builders that make the
-recipes. A city whose file lists its contents never runs them; the drafting tools do, through
+a door left on no wall. The rules that once placed the contents still sit behind the same
+builders that make the recipes: lot cutting and infill fitting in `src/city.ts`, and the grid
+builders' splits in `src/districts.ts`. A city whose file lists its contents never runs them; the drafting tools do, through
 `place()` in `src/contents.ts`, which records each recipe as it draws it.
 
 ## How the scene carries the cities
@@ -285,7 +285,7 @@ The Makefile copies the world asset in among each build's assets and lists it in
 `scene.json` (`scripts/scenejson.ts`). `main.ts` hands its bytes to `src/worlddata.ts` when the
 scene starts; a test or a tool, run in Node without assets, reads the file the packer wrote.
 
-1. `fileOf` in `src/city.ts` unpacks a city's layout when its plan builds the city's graph, and
+1. `fileOf` in `src/cityplan.ts` unpacks a city's layout when its plan builds the city's graph, and
    the plan unpacks its contents at the same time. The journey keeps the plans of the last three
    cities, so the current city, the next and one before it are unpacked at most.
 2. `roadMapOf` in `src/roadmap.ts` unpacks a road's map when the journey sets up a drive along it,

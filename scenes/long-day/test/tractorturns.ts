@@ -14,7 +14,7 @@
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
 import { SIM_DT } from "../src/sim.ts";
-import { CityPlan } from "../src/city.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { STYLES } from "../src/styles.ts";
 import { CATALOGUE } from "../src/world.ts";
 import { parseVisitSpec } from "../src/visits.ts";

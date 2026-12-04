@@ -21,7 +21,7 @@ import { KINGPIN_TO_AXLES } from "./hitch.ts";
 import type { TruckModel } from "./truck.ts";
 import { SIGNAL_CYCLE, signalCycle, signalsInStep, signalState } from "./signals.ts";
 import type { SignalPreempt } from "./signals.ts";
-import { CityPlan } from "./city.ts";
+import { CityPlan } from "./cityplan.ts";
 import { angleDiff, outOfSight } from "./citygraph.ts";
 import type { CityGraph } from "./citygraph.ts";
 import { BLOCK } from "./grid.ts";

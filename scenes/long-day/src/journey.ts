@@ -49,10 +49,10 @@ import type { SignalColor, SignalPreempt } from "./signals.ts";
 import { seaSide } from "./outline.ts";
 import { cargoSeason, cityClimate, seasonalStyle } from "./climate.ts";
 import type { Climate, Season } from "./climate.ts";
-import { CityPlan } from "./city.ts";
+import { CityPlan } from "./cityplan.ts";
 import { CITY_HI, CITY_LO, gateEnd } from "./citylimits.ts";
 import { BLOCK, CURB_H, STREET } from "./grid.ts";
-import type { KerbDoor } from "./city.ts";
+import type { KerbDoor } from "./doors.ts";
 import type { Gate } from "./citylimits.ts";
 import type { CityGraph, CNode } from "./citygraph.ts";
 import { DOCK_PLATFORM, dockBayFor, dockDoorH, dockDoorW, dockStair, facilityAt, facilityName, hasSign, RENTAL_LOTS, siteLayout } from "./facilities.ts";
@@ -99,7 +99,7 @@ export interface DockPlan {
   stair: number;                                 // the platform steps, as an offset from the bay (dockStair)
   geom: DockGeom;
   edge: { x: number; z: number }; H: number;   // the platform edge at the bay, and the docked heading
-  // The facility's name sign (city.ts buildDockSite): the centre of its lettering, its size and
+  // The facility's name sign (docksite.ts buildDockSite): the centre of its lettering, its size and
   // the way it faces (out to the street). For the camera, so the destination can be read.
   sign: { x: number; z: number; y: number; w: number; h: number; nx: number; nz: number } | null;
 }

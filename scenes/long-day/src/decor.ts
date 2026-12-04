@@ -19,7 +19,8 @@ import { irange, pick, range, hash2 } from "./rng.ts";
 import { faceYaw, inset, shade, streetSide } from "./shapes.ts";
 import { CITY_HI, CITY_LO, GATE_SLOTS } from "./citylimits.ts";
 import { BLOCK, CURB_H, LOT_TOP, STREET } from "./grid.ts";
-import type { CityPlan, District, StallPose } from "./city.ts";
+import type { StallPose } from "./city.ts";
+import type { CityPlan, District } from "./cityplan.ts";
 import type { Rand } from "./rng.ts";
 import type { Rect } from "./shapes.ts";
 import type { FacilityId } from "./facilities.ts";
@@ -360,7 +361,7 @@ export function elevatedLine(style: CityStyle, cz: number) {
 
 // One block's length of the line's deck, from x0 (block-local x from 0 to BLOCK otherwise): the
 // track's top is at ELEVATED_Y + 0.5. What holds it up is elevatedBent's, placed by the street
-// beneath (city.ts buildStreet) or out of town (elevated.ts).
+// beneath (citystreets.ts buildStreet) or out of town (elevated.ts).
 export const EL_DECK = 0x5a5e62, EL_STEEL = 0x4a5450, EL_RAIL = 0x8a8f94;
 // The deck from x0 to x1 along the street's frame (a block, on the grid).
 export function buildElevated(s: Batch, x0 = 0, x1 = x0 + BLOCK) {

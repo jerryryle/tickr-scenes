@@ -16,7 +16,7 @@ import { mulberry32 } from "../rng.ts";
 export type VicRand = () => number;
 export interface VicRect { x0: number; z0: number; x1: number; z1: number }
 export type VicDistrict = "downtown" | "commercial" | "residential" | "industrial" | "park";
-// A lot's front door, recorded for the city's kerb doors (city.ts doorSpot): in the wall from x0 to
+// A lot's front door, recorded for the city's kerb doors (citykit.ts doorSpot): in the wall from x0 to
 // x1 at depth n (the street side's z), its middle bay; `painted` puts it in the bay a facade's
 // painted door is in (facadeBox).
 export type VicDoor = (x0: number, x1: number, n: number, painted?: boolean) => void;
@@ -1060,7 +1060,7 @@ export function vicGate(s: Batch, x: number, z: number, fx: number, fz: number, 
 }
 
 // ---- the town's square ------------------------------------------------------------------------
-// vicMonument draws the middle of the town's square (city.ts buildPlaza) at (x, y, z), R across:
+// vicMonument draws the middle of the town's square (citystreets.ts buildPlaza) at (x, y, z), R across:
 // inside a ring of iron railings, either the Queen in bronze on a tall stepped plinth with lamps at
 // its corners, or a drinking fountain under a Gothic canopy of four columns and a spire.
 export function vicMonument(s: Batch, x: number, y: number, z: number, R: number, rnd: VicRand) {

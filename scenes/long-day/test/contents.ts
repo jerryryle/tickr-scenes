@@ -6,7 +6,8 @@
 // of its triangles; one that differs is built again both ways and compared, within 2 cm.)
 //   Args (optional): city ids
 import * as THREE from "three@0.187.0";
-import { CityPlan, fileOf, makeCityChunkBuilder } from "../src/city.ts";
+import { makeCityChunkBuilder } from "../src/city.ts";
+import { CityPlan, fileOf } from "../src/cityplan.ts";
 import { CITY_HI, CITY_LO, cityDistance } from "../src/citylimits.ts";
 import type { CityFile } from "../src/cityfile.ts";
 import { CONTENTS, recipeOf, rowOf } from "../src/contents.ts";

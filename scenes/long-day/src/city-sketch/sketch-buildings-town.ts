@@ -17,7 +17,7 @@ import { skGlow, skHash, SK_INK, SK_PAPER, type InkBatch } from "../sketch.ts";
 export interface SkRect { x0: number; z0: number; x1: number; z1: number }
 type SkRand = () => number;
 type SkDistrict = "downtown" | "commercial" | "residential" | "industrial" | "park";
-// Where a lot's front door is, along its front (x) and how far in (z): city.ts doorSpot.
+// Where a lot's front door is, along its front (x) and how far in (z): citykit.ts doorSpot.
 export type SkDoor = (x: number, z: number) => void;
 
 // ---- the pen ------------------------------------------------------------------------------------
@@ -26,7 +26,7 @@ const SK_LIGHT = (() => { const v = [-0.5, 0.8, -0.33], l = Math.hypot(v[0], v[1
 // What a drawer draws with: the fills' batch, the ink, the light in the skFrame it draws in, and the
 // ground's height.
 export interface SkPen { s: Batch; k: InkBatch; L: number[]; y0: number }
-// A pen for a skFrame turned `rot` from the world's (city.ts frameRot).
+// A pen for a skFrame turned `rot` from the world's (citykit.ts frameRot).
 // (The turn is rounded as a contents file stores a recipe's frame (contents.ts frameNow): the
 // hatching is hashed from where its strokes start, so a recipe drawn by its rules and drawn again
 // from its file must see the very same light.)

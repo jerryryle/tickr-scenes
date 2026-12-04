@@ -37,6 +37,13 @@ tick and the frame through the list in `src/theme.ts`. A theme reads how far it 
 truck (`Journey.themeReach`) and sets its looks from that, so a theme that is not near sets them
 back to plain.
 
+A city is planned by `CityPlan` (`src/cityplan.ts`) and drawn a chunk at a time by `src/city.ts`,
+which lays out each block's lots and asks the builders beside it for the rest. The streets come
+from `src/citystreets.ts`, and the districts' buildings, park stands and warehouses come from
+`src/districts.ts`. A dock site comes from `src/docksite.ts`, the entrance doors from
+`src/doors.ts`, and the countryside round the town from `src/outskirts.ts`. The pieces they all
+share, such as trees, frontages, door spots and paving tags, are in `src/citykit.ts`.
+
 Every road has a roadside attraction of its own (`src/attractions.ts`) with a painted sign for it
 (`src/attsigns.ts`), as docs/long-day-cities.md, "Road maps", describes. The viewer (below) shows
 each road's attraction from its car park, as a driver comes up to it, its sign as a driver reads it,
@@ -535,7 +542,7 @@ tab. It lies flat far ahead, folds up about its foot with a spring as the truck 
 from the truck's place on the road (`PRD_AT`), so the tabs keep no state and replay exactly under
 scrubbing. The pylons, turbines, farms and fences go, and the welcome sign and distance boards are
 a child's paper boards on lolly sticks, hand-lettered in crayon. The outskirts round the town are
-the same green paper with paper-panel fields (`ppOutskirtCell` in `src/city.ts`). The truck turns
+the same green paper with paper-panel fields (`ppOutskirtCell` in `src/outskirts.ts`). The truck turns
 to card once the town's reach passes `PTK_SWAP` (`src/city-popup/popup-theme.ts`). To look at it:
 
 ```bash

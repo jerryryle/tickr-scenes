@@ -7,7 +7,7 @@
 // The trucks' looks (Truck.toon, carriage, sketchLines, popupCard) are not in Truck.SAVED: a theme
 // sets them afresh every tick and frame from where the journey is.
 import type { SceneParts } from "./parts.ts";
-import type { CityPlan } from "./city.ts";
+import type { CityPlan } from "./cityplan.ts";
 import type { DockLayout } from "./facilities.ts";
 import type { ThemeId } from "./styles.ts";
 import type { WeatherMix } from "./climate.ts";

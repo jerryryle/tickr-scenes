@@ -74,7 +74,7 @@ export function landTree(s: Batch, x: number, z: number, kind: string, green: nu
 }
 // A conifer under snow, the size of landTree's (k): its cone as ever, and over its top
 // SNOW_CAP of it a cap of snow a little wider than the boughs, as the city's conifers wear
-// (city.ts conifer).
+// (citykit.ts conifer).
 const SNOW_CAP = 0.45;
 function snowConifer(s: Batch, x: number, z: number, k: number, green: number) {
   const turn = x * 1.7 + z, y0 = 0.85 * k, H = 5.5 * k, R = 1.7 * k;

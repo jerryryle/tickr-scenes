@@ -1,8 +1,8 @@
 // The pop-up town's theme (theme.ts): the box works' line, the town's panels standing up round the
 // truck (popup-blocks.ts), the card trucks (Truck.popupCard), the movers' paper (popup-craft.ts)
 // and the paper sky (popup-street.ts KgSky).
-import { popupBlocks } from "../city.ts";
-import type { CityPlan } from "../city.ts";
+import { popupBlocks } from "../citypopup.ts";
+import type { CityPlan } from "../cityplan.ts";
 import { NIGHT_GLOW } from "../nightlight.ts";
 import type { Theme } from "../theme.ts";
 import { BoxWorksFx } from "./popup-landmark-box-works.ts";

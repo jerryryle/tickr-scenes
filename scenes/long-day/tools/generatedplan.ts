@@ -2,7 +2,7 @@
 // with no city file, its streets laid out from its seed (citygen.ts) and cut back to its outline
 // (outlinegen.ts), its freeway, sea and layout by the rules here. tools/draftcities.ts writes one
 // out as a city file (cityfiles.ts cityFileOfPlan), which is all the scene reads.
-import { at0, CityPlan, ROUND_NAMES } from "../src/city.ts";
+import { at0, CityPlan, ROUND_NAMES } from "../src/cityplan.ts";
 import { CITY_HI, CITY_LO, GATE_SLOTS } from "../src/citylimits.ts";
 import type { Gate } from "../src/citylimits.ts";
 import { CityGraph } from "../src/citygraph.ts";

@@ -13,7 +13,7 @@ import { Batch } from "./geom.ts";
 import { hash2 } from "./rng.ts";
 import { OFFRAMP_LEN, OFFRAMP_SHIFT, Path, trackSweep } from "./route.ts";
 import type { ExitKind, Pose } from "./route.ts";
-import type { CityPlan } from "./city.ts";
+import type { CityPlan } from "./cityplan.ts";
 import type { CBlock } from "./citygraph.ts";
 import { inPoly } from "./citygraph.ts";
 import { FW_LANE_N, FW_OFF_A } from "./freeway.ts";

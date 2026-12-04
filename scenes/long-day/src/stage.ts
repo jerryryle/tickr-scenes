@@ -11,7 +11,7 @@ import { KERB } from "./grid.ts";
 import { Journey } from "./journey.ts";
 import { DWELL } from "./sim.ts";
 import type { Aboard, DwellNow, Stop } from "./journey.ts";
-import type { KerbDoor } from "./city.ts";
+import type { KerbDoor } from "./doors.ts";
 import { truckLayout } from "./truck.ts";
 import type { TruckModel } from "./truck.ts";
 

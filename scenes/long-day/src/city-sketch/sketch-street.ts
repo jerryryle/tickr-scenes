@@ -14,7 +14,7 @@ export const SK_STREET = {
   path: SKP, water: SKP, roof: SKP, roofLight: SKP, metal: SKP, pole: SKK, lampHead: SKP, trunk: SKK, dark: SKK,
 };
 
-// A point in a street's frame: `u` along it, `v` across it, at height y (city.ts buildStreet's axes).
+// A point in a street's frame: `u` along it, `v` across it, at height y (citystreets.ts buildStreet's axes).
 export type SkAt = (u: number, y: number, v: number) => [number, number, number];
 // A line along the street from u0 to u1 at (y, v), in pieces so it wanders as a hand's does.
 function skAlong(k: InkBatch, at: SkAt, u0: number, u1: number, y: number, v: number, step = 5) {

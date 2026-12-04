@@ -13,7 +13,7 @@ import { STORYBOOK_GAP, STYLES } from "../src/styles.ts";
 import { journeyStyle, isStorybookCity, citiesOfStyle } from "../src/visits.ts";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
-import { CityPlan } from "../src/city.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { facilityAt, siteLayout } from "../src/facilities.ts";
 import { STORY_CARGO, STORY_FREIGHT, STORY_FREIGHT_IN } from "../src/cargo.ts";
 import { FACADE } from "../src/facadetiles.ts";

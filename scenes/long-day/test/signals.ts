@@ -11,7 +11,7 @@ import { Traffic } from "../src/traffic.ts";
 import { Crowd } from "../src/crowd.ts";
 import { Ambient } from "../src/ambient.ts";
 import { signalsInStep, signalState } from "../src/signals.ts";
-import { CityPlan } from "../src/city.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { citySeedOf } from "../src/country.ts";
 import { journeyStyle } from "../src/visits.ts";
 

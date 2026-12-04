@@ -7,7 +7,8 @@
 // where the city's own builders put them: every chunk is built as the scene builds it, and what it
 // recorded in geom.ts PLACED is read back.
 import * as THREE from "three@0.187.0";
-import { CityPlan, kerbDoors, makeCityChunkBuilder, siteSquare } from "../src/city.ts";
+import { kerbDoors, makeCityChunkBuilder, siteSquare } from "../src/city.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { cityDistance, CITY_LO, CITY_HI } from "../src/citylimits.ts";
 import type { CityFile, CityHead } from "../src/cityfile.ts";
 import { facilityAt, facilityName, siteLayout } from "../src/facilities.ts";

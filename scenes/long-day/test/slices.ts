@@ -4,7 +4,7 @@
 // Exits non-zero on a failure. Args (optional): how many journeys (seeds 1..n), 4 by default.
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
-import { CityPlan } from "../src/city.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { citySeedOf } from "../src/country.ts";
 {
   const argv: string[] = (globalThis as any).process.argv.slice(2);

@@ -17,7 +17,7 @@
 // Everything beside the hall stays at a >= 32.8, clear of the truck yard and the truck's swing in.
 import * as THREE from "three@0.187.0";
 import { Batch } from "../geom.ts";
-import type { CityPlan } from "../city.ts";
+import type { CityPlan } from "../cityplan.ts";
 import type { DockLayout } from "../facilities.ts";
 import { InkBatch, skFillMaterial, skHash, skInkMaterial, SK_DRAWINGS, SK_INK, SK_PAPER } from "../sketch.ts";
 import { skWaterTower, type SkPen } from "./sketch-buildings-town.ts";
@@ -162,7 +162,7 @@ export function buildPrintingWorksStatic(p: SkPen, F: PwFrame, L: DockLayout): n
   return top;
 }
 
-// The works' dock (in place of a modern dock's: city.ts buildDockSite), drawn for line: the stone
+// The works' dock (in place of a modern dock's: docksite.ts buildDockSite), drawn for line: the stone
 // platform with its joints, each bay's doors under a lintel (planked when shut, dark when open),
 // bumpers, a gooseneck lamp over each bay (lit at night: where each lamp's light comes from goes
 // into `lamps`), and steps up for each used bay at `flights`.

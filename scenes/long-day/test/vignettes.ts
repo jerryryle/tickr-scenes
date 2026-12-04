@@ -4,7 +4,7 @@
 // or if reloading a save and replaying does not reproduce the street life exactly. Reports which
 // vignettes appeared.
 import * as THREE from "three@0.187.0";
-import { CityPlan } from "../src/city.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { STYLES } from "../src/styles.ts";
 import { citiesOfStyle } from "../src/visits.ts";
 import type { StyleId } from "../src/styles.ts";

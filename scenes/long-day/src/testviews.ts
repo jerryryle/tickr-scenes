@@ -13,7 +13,7 @@ import { DOCK_DEPTH, DOCK_PLATFORM, facilityAt, facilityName, worksAnchor } from
 import { BLOCK } from "./grid.ts";
 import { interchangeTrack } from "./interchange.ts";
 import { truckLayout } from "./truck.ts";
-import type { CityPlan } from "./city.ts";
+import type { CityPlan } from "./cityplan.ts";
 
 // (Test renders: the stretch of shore nearest the middle of the town's sea side.)
 function midShore(plan: CityPlan) {

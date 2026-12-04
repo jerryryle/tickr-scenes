@@ -5,7 +5,7 @@
 import * as THREE from "three@0.187.0";
 import { hash3 } from "../src/rng.ts";
 import { smooth } from "../src/route.ts";
-import { CityPlan } from "../src/city.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { gateEnd } from "../src/citylimits.ts";
 import { Frame, freewayGate, FW_ENTRANCE_SIGN, FW_OFF_D, FW_SHIFT } from "../src/freeway.ts";
 import { ARRIVE_LEN, LAND_DS, CATTLE_LEN, COAST_FADE, CUT_RUN, FERRY_LEN, FW_STRAIGHT_IN, HILL_EASE, HILL_FLAT, HILLS, LAND_SEAM, MAX_GRADE, pieceGround, pieceSpan, ROAD_DS, ROAD_PAD, STRAIGHT_IN, STRAIGHT_OUT, TRACTOR_LEN, TURN_ROOM, WEIGH_LEN } from "../src/country.ts";

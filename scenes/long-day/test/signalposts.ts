@@ -14,7 +14,8 @@
 // Args (all optional): towns (seeds 1..towns, each its first three cities), minutes driven, seeds driven...
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
-import { CityPlan, pavementObstacles } from "../src/city.ts";
+import { pavementObstacles } from "../src/city.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { citySeedOf } from "../src/country.ts";
 import { journeyStyle } from "../src/visits.ts";
 import { Path, LANE_KERB, LANE_INNER } from "../src/route.ts";

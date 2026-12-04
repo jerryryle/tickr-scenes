@@ -20,7 +20,7 @@
 import * as THREE from "three@0.187.0";
 import { Batch } from "../geom.ts";
 import type { Quad } from "../geom.ts";
-import type { CityPlan } from "../city.ts";
+import type { CityPlan } from "../cityplan.ts";
 import { DOCK_PLATFORM, dockDoorW, dockStair, dockUsedBays, worksAnchor } from "../facilities.ts";
 import type { DockLayout } from "../facilities.ts";
 import type { PpBlockRef, PpCards } from "./popup-cards.ts";

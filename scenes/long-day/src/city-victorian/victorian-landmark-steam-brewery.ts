@@ -22,7 +22,7 @@ import { Batch } from "../geom.ts";
 import { BAY, facadeBox } from "../facade.ts";
 import { FACADE } from "../facadetiles.ts";
 import { puffScale } from "../puffs.ts";
-import type { CityPlan } from "../city.ts";
+import type { CityPlan } from "../cityplan.ts";
 import type { DockLayout } from "../facilities.ts";
 import { VIC, VIC_GASLIGHT } from "./victorian-buildings-town.ts";
 
@@ -72,7 +72,7 @@ const BR_COL = {
   smoke: 0x55504a, steam: 0xeeeae2, fire: 0xff9a3a, setts: 0x6c665c,
 };
 
-// BREWERY_DOCK holds the colours city.ts breweryDock dresses the brewery's dock in.
+// BREWERY_DOCK holds the colours docksite.ts breweryDock dresses the brewery's dock in.
 export const BREWERY_DOCK = { stone: 0xa8a090, coping: 0xc4bba8, timber: 0x5e3f26, iron: VIC.black, lamp: VIC.lamp, brick: VIC.red, gilt: VIC.gilt };
 
 const brRot = (F: BreweryFrame) => Math.atan2(-F.al[1], F.al[0]);
@@ -153,7 +153,7 @@ function brCask(s: Batch, F: BreweryFrame, a: number, n: number, y: number, up =
 
 // ---- the still parts --------------------------------------------------------------------------
 // buildBreweryStatic draws the brewery's still parts over and beside the dock in the block's grid
-// frame (city.ts buildDockSite: P is frontPt on the site's side), and returns the brewhouse's top.
+// frame (docksite.ts buildDockSite: P is frontPt on the site's side), and returns the brewhouse's top.
 export function buildBreweryStatic(s: Batch, F: BreweryFrame, L: DockLayout): number {
   const mid = (L.a0 + L.a1) / 2;
   const rect = (a0: number, a1: number, n0: number, n1: number) => {
@@ -209,7 +209,7 @@ export function buildBreweryStatic(s: Batch, F: BreweryFrame, L: DockLayout): nu
     const [x, , z] = brAt(F, mid, nm, 0);
     s.cyl(x, ry + 5.2, z, 0.05, 2.2, BR_COL.black, 4); s.box(x, ry + 5.8, z, 1.4, 0.08, 0.08, BR_COL.gilt, brRot(F)); s.ico(x, ry + 4.6, z, 0.18, BR_COL.gilt);
   }
-  // a gilt frame round the name (city.ts breweryDock draws it on the name band)
+  // a gilt frame round the name (docksite.ts breweryDock draws it on the name band)
   brBox(s, F, mid - 7.6, mid + 7.6, nameY0 + 0.2, louvreY0 - 0.2, L.wall - 0.1, L.wall - 0.02, BR_COL.gilt);
 
   // The copper house has two coppers in it, seen through tall arched openings in its front; its

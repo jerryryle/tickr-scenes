@@ -11,7 +11,7 @@ import { CURB_H, KERB } from "./grid.ts";
 import { loadFields, saveFields } from "./snap.ts";
 import { ease, GATE_LEN, LEAF_OPEN, SPECS, Truck, truckLayout, UNDERRIDE_Y } from "./truck.ts";
 import type { DoorGeom, TruckLayout, TruckModel } from "./truck.ts";
-import type { KerbDoor } from "./city.ts";
+import type { KerbDoor } from "./doors.ts";
 import { CARGO_MODELS } from "./cargomodels.ts";
 import { DOCK_DEPTH, DOCK_PLATFORM } from "./facilities.ts";
 import { CARGO_BY_ID, WHEELED } from "./cargo.ts";

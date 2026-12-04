@@ -4,7 +4,8 @@
 // unchanged; and a file with the lot reads back as written. (A city drafted by its rules, as the
 // drafting tools build it: a city that lists its contents draws them, its lots among them.)
 import * as THREE from "three@0.187.0";
-import { CityPlan, fileOf, makeCityChunkBuilder } from "../src/city.ts";
+import { makeCityChunkBuilder } from "../src/city.ts";
+import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { CityFile } from "../src/cityfile.ts";
 import { inPoly, TILE } from "../src/citygraph.ts";
 import { siteLayout } from "../src/facilities.ts";

@@ -7,7 +7,7 @@
 // that carries a cargo the site sends or takes (a tractor only where it can reach), where
 // journey.ts kerbStopAfter stands it. Each item found in a work area is moved along its pavement to
 // the nearest place clear of every work area, of what else stands there, and of the driveways,
-// kept-clear stretches and signs (city.ts buildStreet's keep marks); one with nowhere within
+// kept-clear stretches and signs (citystreets.ts buildStreet's keep marks); one with nowhere within
 // SHIFT_MAX goes. In the pop-up town a lamp standing in a street tree's lollipop moves the same way,
 // and nothing moved comes to stand that close. Signal poles, stop signs and an elevated line's or a freeway's columns stay, and
 // are reported. Run tools/tractorturns.ts again afterwards: the furniture bounds a tractor's turns.
@@ -18,7 +18,8 @@
 // of which repacks the cities first) until both change nothing.
 // Args: a city's id [--dry] [--doors], or --list (every catalogue city's id, one a line).
 import * as THREE from "three@0.187.0";
-import { CityPlan, fileOf, kerbDoors, makeCityChunkBuilder } from "../src/city.ts";
+import { kerbDoors, makeCityChunkBuilder } from "../src/city.ts";
+import { CityPlan, fileOf } from "../src/cityplan.ts";
 import { CITY_HI, CITY_LO, cityDistance } from "../src/citylimits.ts";
 import type { Recipe } from "../src/contents.ts";
 import { PAVEMENT, PK } from "../src/decor.ts";

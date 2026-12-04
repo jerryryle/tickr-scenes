@@ -3,8 +3,9 @@ import { Batch } from "./geom.ts";
 import { SEA_REACH } from "./outline.ts";
 import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";
-import type { CityPlan } from "./city.ts";
-import { SEA_COLOR, SEA_Y } from "./city.ts";
+import type { CityPlan } from "./cityplan.ts";
+import { SEA_COLOR } from "./city.ts";
+import { SEA_Y } from "./citykit.ts";
 import { SEA_ALONG } from "./sealife.ts";
 
 // The sea off a coastal or port town (outline.ts): one surface under the whole town at the

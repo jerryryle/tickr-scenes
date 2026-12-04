@@ -31,7 +31,8 @@
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
-import { CityPlan, makeCityChunkBuilder } from "../src/city.ts";
+import { makeCityChunkBuilder } from "../src/city.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { cityDistance, CITY_LO, CITY_HI } from "../src/citylimits.ts";
 import { citySeedOf } from "../src/country.ts";
 import { journeyStyle } from "../src/visits.ts";

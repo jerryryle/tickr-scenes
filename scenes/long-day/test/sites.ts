@@ -4,7 +4,8 @@
 // Also: a block's ground (city.ts slab) covers just the block, concave ones too (a warped
 // superblock's T-junction notch).
 // Args (all optional): seed
-import { CityPlan, lotGround, siteSquare } from "../src/city.ts";
+import { lotGround, siteSquare } from "../src/city.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { slab } from "../src/shapes.ts";
 import { inPoly } from "../src/citygraph.ts";
 import { citySeedOf } from "../src/country.ts";

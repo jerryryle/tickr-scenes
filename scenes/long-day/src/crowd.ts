@@ -16,7 +16,7 @@ import type { Adopt, KerbParked } from "./vignettes.ts";
 import { weatherMix } from "./climate.ts";
 import { signalState } from "./signals.ts";
 import type { SignalPreempt } from "./signals.ts";
-import { CityPlan } from "./city.ts";
+import { CityPlan } from "./cityplan.ts";
 import { outOfSight } from "./citygraph.ts";
 import type { CityGraph, GPt } from "./citygraph.ts";
 import { CURB_H } from "./grid.ts";
@@ -605,7 +605,7 @@ function pedObstacle(p: { x: number; z: number; px: number; pz: number }): Obsta
   const vx = (p.x - p.px) / SIM_DT, vz = (p.z - p.pz) / SIM_DT, fast = Math.hypot(vx, vz) > 5;
   return { x: p.x, z: p.z, r: 0.4, vx: fast ? 0 : vx, vz: fast ? 0 : vz };
 }
-// The point of the town's shore (city.ts CityPlan.shore) nearest (x, z) within `reach`, with the way
+// The point of the town's shore (cityplan.ts CityPlan.shore) nearest (x, z) within `reach`, with the way
 // out to sea and the way along it; or null.
 function nearestShore(plan: CityPlan, p: { x: number; z: number }, reach: number) {
   let best: { x: number; z: number; nx: number; nz: number; ex: number; ez: number } | null = null, bd = reach;

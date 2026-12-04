@@ -5,7 +5,8 @@
 // the journey state, so a scrub shows the same thing.
 import * as THREE from "three@0.187.0";
 import { ease } from "./truck.ts";
-import { doorWindow, DOOR_H, kerbDoorLeaves, kerbDoorPanel } from "./city.ts";
+import { doorWindow, kerbDoorLeaves, kerbDoorPanel } from "./doors.ts";
+import { DOOR_H } from "./citykit.ts";
 import { shade } from "./shapes.ts";
 import { applySketchTone } from "./sketch.ts";
 import { STORY_PORTHOLE } from "./city-storybook/storybook-buildings-town.ts";
@@ -102,7 +103,7 @@ export class DockFx {
 // flatbed (`forkOpen`, from the crew). Drawn over the closed door the city draws (city.ts
 // entranceDoor): the dark doorway, and each leaf as it is seen swung in, a narrowing strip of it
 // on its hinge side (the walls are solid, so it is drawn in the doorway). A door with two leaves
-// (city.ts kerbDoorLeaves) has them hinged at either side. A leaf's window (city.ts doorWindow) sits in its middle, so it
+// (doors.ts kerbDoorLeaves) has them hinged at either side. A leaf's window (doors.ts doorWindow) sits in its middle, so it
 // is drawn there on the strip, narrowed as the strip is.
 export class FrontDoorFx {
   private hole: THREE.Mesh;

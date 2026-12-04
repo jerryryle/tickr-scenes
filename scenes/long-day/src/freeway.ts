@@ -25,7 +25,7 @@ import { disposeTree } from "./chunks.ts";
 import { BLOCK, STREET } from "./grid.ts";
 import { CITY_HI, CITY_LO, gateEndSlot } from "./citylimits.ts";
 import { cityByKey } from "./visits.ts";
-import type { CityPlan } from "./city.ts";
+import type { CityPlan } from "./cityplan.ts";
 import type { Gate } from "./citylimits.ts";
 import type { CityStyle } from "./styles.ts";
 import type { CountryRoad } from "./country.ts";
@@ -60,7 +60,7 @@ const FW_CONCRETE = 0x9a978e, FW_GIRDER = 0x6f7276, FW_ASPHALT = 0x3a3b3f, FW_WH
 
 // (The freeway's asphalt is drawn by the ground's shader, paving.ts applyModernPaving: fwPave tags
 // what b draws next as paving of kind `tag` with the way along the road, (dx, dz) in b's frame,
-// which is turned `rot` from the world's as a city's frames turn it (city.ts frameRot). Its caller
+// which is turned `rot` from the world's as a city's frames turn it (citykit.ts frameRot). Its caller
 // sets the aux back after.)
 function fwPave(b: Batch, dx: number, dz: number, rot: number, tag = PAVE_ASPHALT) {
   const c = Math.cos(rot), s = Math.sin(rot);

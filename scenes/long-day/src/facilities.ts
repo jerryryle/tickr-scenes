@@ -6,7 +6,7 @@
 import { hash2 } from "./rng.ts";
 import { CARGO } from "./cargo.ts";
 import type { TruckModel } from "./truck.ts";
-import type { CityPlan, District } from "./city.ts";
+import type { CityPlan, District } from "./cityplan.ts";
 
 export type FacilityId = keyof typeof FAC;
 // `story`: one of the storybook city's own trades, drawn by district only in a storybook city, where
@@ -480,7 +480,7 @@ export const dockUsedBays = (L: DockLayout) => L.deep && L.active !== L.activeBo
 export interface LotLayout { kind: "lot"; side: number; stalls: { a: number; model: TruckModel | null }[]; tractorA: number }
 interface KerbLayout { kind: "kerb" }
 // A park facility has no building to deliver to, so it gets a small structure of its own on one
-// side, beside the park's entrance path, with a door at frontage `a` (see city.ts buildStand);
+// side, beside the park's entrance path, with a door at frontage `a` (see districts.ts buildStand);
 // trucks stop on that side. An industrial yard's warehouse is set back behind its yard, so every
 // industrial kerb facility (a Ryder service bay, a lumber yard...) gets a shipping container at
 // the kerb the same way.

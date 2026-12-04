@@ -14,7 +14,7 @@ import { Journey } from "../src/journey.ts";
 import { journeyStyle, citiesOfStyle } from "../src/visits.ts";
 import { CARGO, CARGO_BY_ID, POP_CARGO, POP_FREIGHT, POP_FREIGHT_IN, POP_TOWN, pickCargo } from "../src/cargo.ts";
 import { facilityAt, isPopFacility } from "../src/facilities.ts";
-import { CityPlan } from "../src/city.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { STYLES } from "../src/styles.ts";
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);

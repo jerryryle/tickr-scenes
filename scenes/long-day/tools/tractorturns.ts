@@ -4,7 +4,7 @@
 // streets it can no longer drive (reached in by every gate and left by one: citygraph.ts
 // tractorReach, which the journey plans a tractor's jobs from) and the stops it can no longer reach. Run it again after a hand edit that moves a junction, a pole or the furniture.
 // Args: a city's id, or --list (every catalogue city's id, one a line).
-import { CityPlan } from "../src/city.ts";
+import { CityPlan } from "../src/cityplan.ts";
 import { STYLES } from "../src/styles.ts";
 import { CATALOGUE } from "../src/world.ts";
 import { siteLayout } from "../src/facilities.ts";

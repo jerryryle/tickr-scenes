@@ -25,9 +25,10 @@
 import { Rng, hash2, mulberry32, pick } from "./rng.ts";
 import { Figures, HAIRS, PANTS, SHIRTS, SKINS, UMBRELLAS, VIC_UMBRELLAS, swingBody, walkSwing } from "./figure.ts";
 import type { Body, V3 } from "./figure.ts";
-import { CityPlan, kerbDoors, pavementObstacles } from "./city.ts";
+import { kerbDoors, pavementObstacles } from "./city.ts";
+import { CityPlan } from "./cityplan.ts";
 import { shade } from "./shapes.ts";
-import type { District } from "./city.ts";
+import type { District } from "./cityplan.ts";
 import { CURB_H } from "./grid.ts";
 import { TILE, angleDiff, outOfSight } from "./citygraph.ts";
 import type { CityGraph, CNode } from "./citygraph.ts";

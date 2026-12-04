@@ -19,7 +19,7 @@ import { LANE_KERB, smooth, smoothD } from "./route.ts";
 import type { Pose } from "./route.ts";
 import { SIM_DT } from "./sim.ts";
 import { seaSide } from "./outline.ts";
-import { CityPlan } from "./city.ts";
+import { CityPlan } from "./cityplan.ts";
 import { Frame, freewayGate, freewayMerge, FW_ENTRANCE_SIGN, FW_OFF_D, FW_OFF_V, FW_SHIFT, FW_TOP, onRampN, onRampY } from "./freeway.ts";
 import type { FwCurve } from "./freeway.ts";
 import { drain } from "./slices.ts";
