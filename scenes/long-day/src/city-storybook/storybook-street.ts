@@ -12,6 +12,7 @@ import { Batch } from "../geom.ts";
 import { hash2 } from "../rng.ts";
 import { SB, SB_BULB, SB_GLOW, SB_LENS, sbCurve, sbTube } from "./storybook-buildings-town.ts";
 import type { SbP3 } from "./storybook-buildings-town.ts";
+import type { FurniturePiece } from "../decor.ts";
 import { STYLE_STORYBOOK } from "./storybook-style.ts";
 
 // sbLocal runs fn, which draws into b about the origin, and then moves what it drew to (x, z) turned
@@ -124,12 +125,11 @@ export function storyTwinLamp(s: Batch, px: number, pz: number, ux: number, uz: 
 
 // ---- street furniture ---------------------------------------------------------------------------
 // Each piece is drawn by decor.ts streetFurniture in the pavement's frame, as the Victorian city's
-// are (victorian-street.ts FurniturePiece): at (x, z) on the kerb's face, `inward` (ix, iz) from the road
+// are (decor.ts FurniturePiece): at (x, z) on the kerb's face, `inward` (ix, iz) from the road
 // towards the buildings, on ground y0. Each keeps to the footprint of the modern piece it stands in
 // for, which decor.ts records for the walkers, and stands as far in from the kerb (d) as that one.
-export type StoryPiece = (s: Batch, x: number, z: number, ix: number, iz: number, y0: number) => void;
 // (In the piece's frame: +z inward, +x along the kerb. `h` hashes where it stands, for its colours.)
-const sbPiece = (d: number, draw: (s: Batch, y0: number, h: number) => void): StoryPiece => (s, x, z, ix, iz, y0) =>
+const sbPiece = (d: number, draw: (s: Batch, y0: number, h: number) => void): FurniturePiece => (s, x, z, ix, iz, y0) =>
   sbLocal(s, x + ix * d, z + iz * d, Math.atan2(ix, iz), () => draw(s, y0, hash2(Math.round(x * 10), Math.round(z * 10), 0, 0x5b7)));
 const pickBy = <T,>(h: number, a: readonly T[]) => a[Math.floor(h * a.length) % a.length];
 

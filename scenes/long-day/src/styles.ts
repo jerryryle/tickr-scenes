@@ -77,7 +77,7 @@ export const STYLES: Record<StyleId, CityStyle> = {
 
 // The themes' records, and whether a cargo is one theme's alone (citytheme.ts CityTheme.own) or a
 // theme's freight out to the next city.
-const THEMED: CityTheme[] = Object.values(STYLES).flatMap((s) => (s.theme ? [s.theme] : []));
+export const THEMED: CityTheme[] = Object.values(STYLES).flatMap((s) => (s.theme ? [s.theme] : []));
 export const themeOwned = (cargo: string) => THEMED.some((t) => t.own.has(cargo));
 export const themeFreight = (cargo: string) => THEMED.some((t) => t.freight.out.includes(cargo));
 

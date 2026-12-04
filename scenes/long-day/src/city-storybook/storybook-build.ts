@@ -45,6 +45,7 @@ const STORY_FURNITURE: Record<number, FurniturePiece> = {
 
 export const STORYBOOK_BUILD: ThemeBuild = {
   street: SB_STREET,
+  groundPaving: "candy",
   furniture: STORY_FURNITURE,
   // (Mint.)
   manhole(g, x, z) { g.cyl(x, 0.014, z, 0.38, 0.01, SB.mint, 10); },

@@ -24,10 +24,10 @@ import { CITY_HI, CITY_LO, cityDistance } from "../src/citylimits.ts";
 import type { Recipe } from "../src/contents.ts";
 import { PAVEMENT, PK } from "../src/decor.ts";
 import { BLOCK, RING } from "../src/grid.ts";
-import { STYLES } from "../src/styles.ts";
+import { hitched, STYLES, THEMED, themeOwned } from "../src/styles.ts";
 import { CATALOGUE } from "../src/world.ts";
 import { facilityAt, siteLayout } from "../src/facilities.ts";
-import { CARGO, INK_CARGO, INK_FREIGHT, INK_FREIGHT_IN, INK_TOWN, POP_CARGO, POP_FREIGHT, POP_FREIGHT_IN, POP_TOWN, STORY_CARGO, STORY_FREIGHT, STORY_FREIGHT_IN, STORY_TOWN, truckCarries, VIC_CARGO, VIC_FREIGHT, VIC_FREIGHT_IN } from "../src/cargo.ts";
+import { CARGO, truckCarries } from "../src/cargo.ts";
 import { kerbStopAfter } from "../src/journey.ts";
 import { GATE_LEN, truckLayout } from "../src/truck.ts";
 import { GATE_OFF } from "../src/chores.ts";
@@ -125,18 +125,17 @@ else {
     for (let i = 0; i < kp.length; i += 3) keep.push({ x: kp[i] + cx * BLOCK, z: kp[i + 1] + cz * BLOCK, r: kp[i + 2], kind: -1 });
   }
   // Whether a truck carrying cargo c stops at facility fac in this city, as journey.ts draws its
-  // jobs and freight. A storybook, Victorian, sketch or pop-up city's jobs carry only its own goods
-  // (cargo.ts STORY_TOWN, VIC_CARGO, INK_TOWN, POP_TOWN), and it is brought freight from the goods every city sends
-  // (its *_FREIGHT_IN). Every other city's jobs carry none of those towns' goods. Such a city picks
-  // their incoming freight up where that is sent from, and delivers the freight they send on (their
-  // *_FREIGHT) where that is taken (journey.ts freightFor).
-  const style = plan.style, ownGoods = style.theme?.id === "victorian" ? VIC_CARGO : style.theme?.id === "storybook" ? STORY_TOWN : style.theme?.id === "sketch" ? INK_TOWN : style.theme?.id === "popup" ? POP_TOWN : null;
-  const ownIn = style.theme?.id === "victorian" ? VIC_FREIGHT_IN : style.theme?.id === "storybook" ? STORY_FREIGHT_IN : style.theme?.id === "sketch" ? INK_FREIGHT_IN : style.theme?.id === "popup" ? POP_FREIGHT_IN : [];
-  const sentOn = new Set([...VIC_FREIGHT, ...STORY_FREIGHT, ...INK_FREIGHT, ...POP_FREIGHT]), sentIn = new Set([...VIC_FREIGHT_IN, ...STORY_FREIGHT_IN, ...INK_FREIGHT_IN, ...POP_FREIGHT_IN]);
+  // jobs and freight. A themed city's jobs carry only its own goods (citytheme.ts CityTheme.cargo),
+  // and it is brought freight from the goods every city sends (its freight.in). Every other city's
+  // jobs carry none of the themes' own goods. Such a city picks their incoming freight up where that
+  // is sent from, and delivers the freight they send on (their freight.out) where that is taken
+  // (journey.ts freightFor).
+  const T = plan.style.theme, ownGoods = T?.cargo ?? null, ownIn = T?.freight.in ?? [];
+  const sentOn = new Set(THEMED.flatMap((t) => t.freight.out)), sentIn = new Set(THEMED.flatMap((t) => t.freight.in));
   const stopsFor = (c: (typeof CARGO)[number], fac: string) => {
     const from = c.from.includes(fac as never), to = c.to.includes(fac as never);
     if (ownGoods) return (ownGoods.has(c.id) && (from || to)) || (ownIn.includes(c.id) && to);
-    if (!STORY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id)) return from || to;
+    if (!themeOwned(c.id)) return from || to;
     return (sentOn.has(c.id) && to) || (sentIn.has(c.id) && from);
   };
   // The work areas, by face: along each stop's side, from behind its ramp's foot to past its door.
@@ -152,7 +151,7 @@ else {
       let lo = Infinity, hi = -Infinity;
       for (const m of models) {
         if (m === "tractor" && !reach.has(f)) continue;
-        const L = truckLayout(m), at = kerbStopAfter(G, f, m, 0, plan.style.theme?.id === "victorian"), back = at + L.rear;   // (a Victorian city's carriage stands short by its team: truck.ts truckExtents)
+        const L = truckLayout(m), at = kerbStopAfter(G, f, m, 0, hitched(plan.style)), back = at + L.rear;   // (a Victorian city's carriage stands short by its team: truck.ts truckExtents)
         // (Where the crew comes up onto the pavement: past the walk ramp's foot, or the lift gate's end.)
         const foot = Math.min(back, at + L.bedRear - (L.loader === "liftgate" ? GATE_LEN + GATE_OFF : L.rampRun));
         const [a, b] = door ? [Math.min(foot - BEHIND, door.a - PAST_DOOR), Math.max(back + 1, door.a + PAST_DOOR)] : [Math.min(back - NO_DOOR, foot - BEHIND), back + 1];

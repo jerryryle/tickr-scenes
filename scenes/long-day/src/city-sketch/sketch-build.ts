@@ -17,7 +17,7 @@ import { SK_STREET, skLamp, skMedian, skStreetLines } from "./sketch-street.ts";
 import { DRAW } from "../contents.ts";
 import type { District } from "../cityplan.ts";
 import { Batch } from "../geom.ts";
-import { InkBatch, SK_PAPER, skHash } from "../sketch.ts";
+import { InkBatch, SK_PAPER, skFillMaterial, skGroundMaterial, skHash } from "../sketch.ts";
 import { frontPt } from "../shapes.ts";
 
 // Its street furniture, a piece in each modern one's place, drawn in the city's ink (sketch-street.ts).
@@ -44,6 +44,9 @@ function skOutskirtCell(k: InkBatch, x: number, z: number, wx: number, wz: numbe
 
 export const SKETCH_BUILD: ThemeBuild = {
   street: SK_STREET,
+  // (Flat paper with ink drawn on: sketch.ts. Its lamps keep their own material, which lights a
+  // signal's lamps by its phase.)
+  chunkMaterials(lamp) { return { ground: skGroundMaterial(), solid: skFillMaterial(), lamp }; },
   furniture: SK_FURNITURE,
   manhole(_g, x, z) { skManhole(DC.ink!, x, z); },
   // (Drawn for line, on side 0: sketch-trades.ts.)
