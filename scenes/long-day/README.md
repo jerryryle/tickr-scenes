@@ -570,7 +570,9 @@ make tool TOOL=popuptrucks SECS=15   # every truck as card; also popupmovers, po
 `src/vignettes.ts` holds the street vignettes (a dog at a "no dogs" sign, a dog walker towed by a
 pack, a wet-paint bench, window washers, a crossing guard, a food truck's queue, snow and night
 scenes and the rest), each chosen for its district, hour, weather and season and placed on real
-pavement furniture or doors. `src/figure.ts` draws their people, dogs and props (and the crowd's).
+pavement furniture or doors. A themed city's own vignettes are in its folder
+(`src/city-<style>/<style>-vignettes.ts`), and the helpers they all share are in
+`src/vignettekit.ts`. `src/figure.ts` draws their people, dogs and props (and the crowd's).
 To watch one in a test render:
 
 ```bash

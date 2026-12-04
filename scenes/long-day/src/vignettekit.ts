@@ -3,8 +3,8 @@
 // the pavement a vignette may stand, and handing people over to the crowd.
 
 import { hash2, pick } from "./rng.ts";
-import { HAIRS, PANTS, SHIRTS, SKINS } from "./figure.ts";
-import type { Body } from "./figure.ts";
+import { Figures, HAIRS, PANTS, SHIRTS, SKINS } from "./figure.ts";
+import type { Body, V3 } from "./figure.ts";
 import { pavementObstacles } from "./city.ts";
 import type { CityPlan, District } from "./cityplan.ts";
 import { CURB_H } from "./grid.ts";
@@ -203,3 +203,37 @@ export function roundCorner(v: Vig) {
   v.side = G.sideOf(g); v.st[1] = start + (v.st[1] - end);
   v.pst = v.st.slice();
 }
+
+export function leash(F: Figures, h: V3, x: number, y: number, z: number) {
+  const mx = (h[0] + x) / 2, mz = (h[2] + z) / 2, my = Math.min(h[1], y) - 0.12;
+  F.seg(h[0], h[1], h[2], mx, my, mz, 0.02, 0x3a3a3a); F.seg(mx, my, mz, x, y, z, 0.02, 0x3a3a3a);
+}
+
+// Whether the city is of each theme: its own vignettes come there, and those it keeps out
+// (vignettes.ts weightOf) do not.
+export const vic = (c: Ctx) => c.plan.style.theme?.id === "victorian";
+
+// The organ grinder's monkey at (x, y, z) facing yaw, in its red jacket and fez; `cup` holds its tin cup up.
+export function monkey(F: Figures, x: number, y: number, z: number, yaw: number, t: number, cup: boolean) {
+  const fx = Math.cos(yaw), fz = -Math.sin(yaw), rx = Math.sin(yaw), rz = Math.cos(yaw), FUR = 0x6a4a2e;
+  for (const k of [-1, 1]) F.box(x + rx * k * 0.05, y + 0.06, z + rz * k * 0.05, 0.05, 0.12, 0.05, yaw, 0, FUR);
+  F.box(x, y + 0.2, z, 0.11, 0.16, 0.14, yaw, -0.1, 0xb82a2a);
+  F.box(x + fx * 0.02, y + 0.33, z + fz * 0.02, 0.1, 0.1, 0.1, yaw, 0, FUR);
+  F.box(x + fx * 0.07, y + 0.32, z + fz * 0.07, 0.03, 0.05, 0.06, yaw, 0, 0xc89a7a);
+  F.box(x, y + 0.41, z, 0.06, 0.06, 0.06, yaw, 0, 0xb82a2a);
+  const ra = cup ? 2.6 : 0.4 + Math.sin(t * 3) * 0.2;
+  for (const k of [-1, 1]) {
+    const e = F.limb(x + rx * k * 0.08, y + 0.26, z + rz * k * 0.08, yaw, k > 0 ? ra : 0.3, 0.14, 0.035, FUR, 0.2, k);
+    if (k > 0 && cup) F.box(e[0], e[1] + 0.03, e[2], 0.05, 0.06, 0.05, 0, 0, 0xb8bcc0);
+  }
+  F.seg(x - fx * 0.06, y + 0.14, z - fz * 0.06, x - fx * 0.2, y + 0.28 + Math.sin(t * 2) * 0.05, z - fz * 0.2, 0.025, FUR);
+}
+// Grey and white hair, for the old.
+export const OLD_HAIR = [0xcfcfcf, 0xe8e8e8, 0xaaaaaa];
+
+export const sketch = (c: Ctx) => c.plan.style.theme?.id === "sketch";
+
+export const story = (c: Ctx) => c.plan.style.theme?.id === "storybook";
+
+// How fast the sketch city's paperboy walks, and how far apart his doorsteps are (m/s, m).
+export const PAPERBOY_PACE = 1.2, PAPERBOY_GAP = 7;
