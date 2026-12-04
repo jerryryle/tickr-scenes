@@ -48,6 +48,7 @@ export interface CityStyle {
   victorian?: boolean;                // it is set for the nineteenth-century city: terraces and spires, gas lamps, horse-drawn traffic, the steam brewery, and the trucks become carriages there
   popup?: boolean;                    // it is set for the pop-up town: every block a panel folded in half that opens as the truck comes, its buildings pop-up cards (src/city-popup/)
   sketch?: boolean;                   // it is set for the pencil town: everything in it modelled for line and drawn as a pencil sketch, its own trades and goods, the printing works, and the trucks drawn in pencil there
+  townGround?: number;                // the land's colour under the whole town, in place of its biome's (main.ts countryWorld.setBase): the sketch city's paper, the pop-up town's green
   snowTufts?: boolean;                // (it is set for a storybook city under snow: its trees keep their colours, capped with snow)
   // How likely each street layout is (city.ts CityPlan.layout): the square grid, a grid bent out
   // of square, an organic town with no grid. Relative weights; organic only where nothing needs a
@@ -55,6 +56,10 @@ export interface CityStyle {
   // the other two.
   layouts: { grid: number; warp: number; organic: number };
 }
+
+// How a city's own trucks look, parked and in traffic: cartoons in the storybook city, carriages in
+// the Victorian city, cards in the pop-up town (truck.ts makeToon, makeCarriage, Truck.popupCard).
+export function parkedLook(s: CityStyle) { return { toon: s.storybook ? 1 : 0, carriage: s.victorian ? 1 : 0, popup: !!s.popup }; }
 
 // Each style is defined in its folder, beside its cities (docs/long-day-cities.md).
 export const STYLES: Record<StyleId, CityStyle> = {

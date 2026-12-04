@@ -20,7 +20,7 @@ import type { ChunkBuild } from "./chunks.ts";
 import { OCCLUSION } from "./occlusion.ts";
 import { applyCutaway, applyDriverSpot, NO_CUT_BOXES, updateCutaway, updateDriverSpot } from "./cutaway.ts";
 import { Engine } from "./engine.ts";
-import { applySketchTone, skFillMaterial, skGroundMaterial, SK_PAPER } from "./sketch.ts";
+import { applySketchTone, skFillMaterial, skGroundMaterial } from "./sketch.ts";
 import { applyLampGlow, applyLampLight, Atmosphere, HEAD_LIGHTS, HEAD_Y, INTERIOR_LIGHT, updateHeadDirs, updateLampLights } from "./atmosphere.ts";
 import { LAMPS_ON } from "./nightlight.ts";
 import { applyPaintTint } from "./cars.ts";
@@ -36,7 +36,6 @@ import { realSeason, startClock, weatherMix } from "./climate.ts";
 import { kerbDoors, makeCityChunkBuilder, parkedObstacles, pavementObstacles, SEA_COLOR, SEA_Y, shoreMoorings } from "./city.ts";
 import { CITY_HI, CITY_LO, cityDistance, gateEnd, insideCity } from "./citylimits.ts";
 import { applyCraftPaper } from "./city-popup/popup-craft.ts";
-import { KG_GROUND } from "./city-popup/popup-street.ts";
 import { elevatedLine } from "./decor.ts";
 import { BLOCK, RING, STREET } from "./grid.ts";
 import type { CityMaterials, CityPlan } from "./city.ts";
@@ -67,6 +66,7 @@ import { applySetts, SETT_WET } from "./city-victorian/victorian-street.ts";
 import { applyCandyPaving } from "./city-storybook/storybook-street.ts";
 import { applyModernPaving } from "./paving.ts";
 import { FIG_STYLE } from "./figure.ts";
+import { parkedLook } from "./styles.ts";
 import { THEMES } from "./theme.ts";
 import type { ThemeStage } from "./theme.ts";
 import { StreetLife } from "./life.ts";
@@ -170,7 +170,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     if (ex && ex !== fleetRoad) { fleetRoad = ex; for (const [toon, carriage] of truckStopLooks(ex)) for (const m of TRUCK_STOP_MODELS) fleet.ahead(m, toon, carriage); }
     const P = journey.prepareNext(2);
     if (!P) return;
-    fleet.aheadCity(P.style.storybook ? 1 : 0, P.style.victorian ? 1 : 0, !!P.style.popup);
+    { const L = parkedLook(P.style); fleet.aheadCity(L.toon, L.carriage, L.popup); }
     if (nextSea?.seed !== P.seed) nextSea = { seed: P.seed, job: seaSteps(P) };
     if (nextSea.mesh === undefined) { const r = nextSea.job.next(); if (r.done) nextSea.mesh = r.value; return; }
     seaLife.prepare(P, 1);
@@ -188,7 +188,8 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     buildSea();
     seaLife.build(journey.plan);
     for (const th of THEMES) FIG_STYLE[th.id] = !!journey.plan.style[th.id];
-    if (traffic) { traffic.ryderToon = journey.plan.style.storybook ? 1 : 0; traffic.ryderCarriage = journey.plan.style.victorian ? 1 : 0; }
+    const { toon, carriage, popup } = parkedLook(journey.plan.style);
+    if (traffic) { traffic.ryderToon = toon; traffic.ryderCarriage = carriage; }
     const dockOf = (bx: number, bz: number) => { const L = siteLayout(journey.plan, bx, bz); return L.kind === "dock" ? L : null; };
     for (const th of THEMES) th.city?.(journey.plan, dockOf);   // (each theme's landmark: theme.ts)
     engine.seaFar = journey.plan.outline.sea === null ? 0 : SEA_FAR;
@@ -196,9 +197,6 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     // (Already up on the road in, as the town's skyline rose: backdropState.)
     if (backdrop.built !== `${journey.plan.style.id}/${journey.st.citySeed}`) backdrop.build(journey.plan.style, journey.st.citySeed);
     // Each chunk's tall parts go into the occlusion map the camera consults (occlusion.ts).
-    // (The storybook's parked trucks are cartoons, the Victorian city's carriages, the pop-up town's
-    // card trucks: truck.ts makeToon, makeCarriage, Truck.popupCard.)
-    const toon = journey.plan.style.storybook ? 1 : 0, carriage = journey.plan.style.victorian ? 1 : 0, popup = !!journey.plan.style.popup;
     fleet.aheadCity(toon, carriage, popup);
     const style = journey.plan.style, ground = style.victorian ? cityGround.victorian : style.storybook ? cityGround.storybook : cityGround.modern;
     // (The sketch city's chunks are flat paper with ink drawn on: sketch.ts. Its lamps keep their
@@ -909,7 +907,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     // The road (its cars and train at this moment), and the far land under everything in the city's
     // own countryside colour in town (below a river's water, in a town with one: city.ts buildRiver).
     if (pr) { countryWorld.update(pr.u, pr.s, switched); if (journey.plan.lowWater) countryWorld.lowerBase(-1.7); }
-    else countryWorld.setBase(truck.root.position.x, truck.root.position.z, journey.plan.style.sketch ? SK_PAPER : journey.plan.style.popup ? KG_GROUND : countryWorld.groundOf(BIOME_OF[journey.plan.style.id], journey.climate), journey.plan.lowWater ? -1.7 : -0.3);   // (the sketch city's paper: sketch.ts)
+    else countryWorld.setBase(truck.root.position.x, truck.root.position.z, journey.plan.style.townGround ?? countryWorld.groundOf(BIOME_OF[journey.plan.style.id], journey.climate), journey.plan.lowWater ? -1.7 : -0.3);
     const inCountry = journey.st.mode === "country";
     syncTrucks();
     // (The lights run on the city's clock, as the journey and street life see them.)
@@ -1066,7 +1064,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       // drawn in the sketch's tones: sketch.ts applySketchTone.)
       for (const m of [movers, engine.mats.ground, crewMat, people]) applySketchTone(m);
       for (const m of [movers, crewMat, people]) applyCraftPaper(m);   // (their paper finish in the pop-up town: city-popup/popup-craft.ts)
-      traffic = new Traffic(engine.scene, movers, (model, toon, carriage) => fleet.vehicle(model, toon, carriage, !!journey.plan.style.popup));
+      traffic = new Traffic(engine.scene, movers, (model, toon, carriage) => fleet.vehicle(model, toon, carriage, parkedLook(journey.plan.style).popup));
       crowd = new Crowd(engine.scene, people, movers);
       cityCars = new FreewayTraffic(engine.scene, movers); roadCars = new FreewayTraffic(engine.scene, movers);
       ambient = new Ambient(engine.scene, engine.mats.ground);
