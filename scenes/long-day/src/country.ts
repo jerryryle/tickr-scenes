@@ -307,7 +307,7 @@ function arriveV(u: number) { return V_GATE + (V_JOIN - V_GATE) * (1 - smooth(TH
 // LEVELLED_ROADS to LEVELLED_GRADE, which test/journey.ts allows on those roads alone.
 export const HILLS: Record<BiomeId, number> = { coastal: 0.9, forest: 1, desert: 0.7, farmland: 0.55, prairie: 0.35, wetlands: 0, storybook: 1 };
 export const MAX_GRADE = 0.055;
-export const LEVELLED_ROADS = ["r14", "r25", "r44"], LEVELLED_GRADE = 0.065;
+export const LEVELLED_ROADS = ["r25", "r44", "r51"], LEVELLED_GRADE = 0.065;
 export const HILL_FLAT = 35, HILL_EASE = 90;   // set pieces sit on the level: this far either side, then eased over this
 // A road's change of grade is spread over up to this far either side of where its map makes it
 // (m, RoadGeo), which rounds each crest and dip into a curve up to twice as long. The drafter

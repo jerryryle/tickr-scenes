@@ -804,6 +804,9 @@ export class Journey {
         ? pickCargo(this.rand(1), this.rand(2), this.cfg.humorFrequency, season, (k) => own.has(k.id) && (swapDue || truckCarries(st.truck, k.truck)) && ownHas(k), own) : null;
       const c = freight ? CARGO_BY_ID.get(freight.cargo)! : (DEBUG_CARGO && CARGO_BY_ID.get(DEBUG_CARGO)) || shore || period ||
         (change && pickCargo(this.rand(1), this.rand(2), this.cfg.humorFrequency, season, (k) => pool!.has(k.id), own)) ||
+        // (The look across the whole town, drawStops' last try, draws what this truck carries: a
+        // tractor-trailer carries one cargo, and a town with no rental lot it can reach has no swap.)
+        (reach > 0 && pickCargo(this.rand(1), this.rand(2), this.cfg.humorFrequency, season, (k) => truckCarries(st.truck, k.truck) && (!own || own.has(k.id)), own)) ||
         pickCargo(this.rand(1), this.rand(2), this.cfg.humorFrequency, season, own ? (k) => own.has(k.id) : undefined, own)!;
       // The final pickup goes in any truck that can carry all of the next city's freight (it
       // changes to the next city's truck at the country truck stop); otherwise swap first.
@@ -1394,7 +1397,8 @@ export class Journey {
         if (!st.stops.length) st.retryAt = st.simTime + 5;
       }
       const next = st.stops[0];
-      if (!next) { this.placePose(); return; }
+      // (Waiting for a job: standing, so the route found next starts from rest.)
+      if (!next) { st.v = 0; st.acc = 0; this.placePose(); return; }
       this.routeTo(next);
       if (!this.path) return;
     }
