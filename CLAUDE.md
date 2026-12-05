@@ -23,6 +23,19 @@ assets, remove with `asset_remove` each scene asset that the build's `scene.json
 and then publish once. Removing an asset changes only the draft, so an old asset stays on boards
 until the next publish.
 
+## Extra worktrees
+
+Every git worktree gets its own `node_modules`, installed with `npm ci` at that worktree's root.
+Never symlink `node_modules` from one worktree into another, not even for a throwaway checkout
+used to render or test another commit.
+
+The build reinstalls the dependencies whenever `package-lock.json` is newer than
+`node_modules/.package-lock.json` (`scripts/deps.mk`). A fresh checkout writes `package-lock.json`
+with the current time, so the first `make` in a new worktree always runs `npm ci`. Through a
+symlink, `npm ci` empties the other worktree's `node_modules` and leaves that worktree unable to
+build. If it happens anyway, run `npm ci` at the root of the worktree that lost its
+`node_modules`.
+
 ## Visual changes
 
 A visual change is made, rendered and shown, and then the work stops until the user says what is
