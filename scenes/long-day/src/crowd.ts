@@ -117,6 +117,10 @@ export class Crowd {
     // truckStop reads each one's flags by its place there before the crowd steps again.)
     this.peds.splice(i, 1);
     if (i < this.clownAt) { this.obstacles.splice(i, 1); this.clownAt--; }
+    // (Their crossing goes too, as a guard. The crowd stops walking someone once the clowns hold
+    // them, so by the time the clowns lift them they are normally no longer crossing.)
+    const c = this.crosserPeds.indexOf(p);
+    if (c >= 0) { this.crosserPeds.splice(c, 1); this.crossers.splice(c * 4, 4); }
     return p;
   }
 

@@ -134,6 +134,6 @@ for (const d of opts.define) {
   const re = new RegExp(`^(const ${name}\\b(?:\\s*:[^=]+)?\\s*=\\s*)[^;]*;`, "gm");
   const hits = code.match(re)?.length ?? 0;
   if (hits !== 1) fail(`--define ${name}: expected one top-level \`const ${name} = ...;\`, found ${hits}`);
-  code = code.replace(re, `$1${value};`);
+  code = code.replace(re, (_, head: string) => `${head}${value};`);   // (a function: a `$` in the value stays as it is)
 }
 process.stdout.write(code);
