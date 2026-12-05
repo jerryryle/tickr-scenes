@@ -534,9 +534,11 @@ cuts it, glued down and drawn on in thick crayon. The style's folder holds its p
    furniture. Its sky (`KgSky`) has a round paper sun with a crayon face low in a corner of the
    view and clouds round the horizon, and at night a sleeping crescent moon and paper stars.
 3. `popup-backdrop.ts` draws its horizon as a tunnel book of four rings of child-cut paper hills,
-   lit from behind after dark, and its fog as sheets of tracing paper with torn tops. `Atmosphere.collage`
-   in `src/atmosphere.ts` turns the night sky to dark blue paper, the rain to fat drops of blue
-   paper and the snow to balls of cotton wool.
+   lit from behind after dark. It also draws its fog. The town, the sky and the book's rings fade
+   with distance into one flat tint of sugar paper, the back rings most. `Atmosphere.collage` in
+   `src/atmosphere.ts` sets the fog's tint and pulls it a little closer than other cities' fog. It
+   also turns the night sky to dark blue paper, the rain to fat drops of blue paper and the snow to
+   balls of cotton wool.
 4. `popup-landmark-box-works.ts` is its landmark, the box works on `CityPlan.worksBlock`. Its
    blue paper dock stands in front of a hall on a panel of its own, the largest in town, and in
    its yard a box line turns a reel of board into boxes that ride a belt to a pallet

@@ -7,10 +7,9 @@
 //    along its hilltops.
 // 2. After dark the book is lit from behind: a soft warm band glows up from behind each ring's top
 //    edge (pbkGlowMat, additive), and the houses' windows light.
-// 3. Fog is sheets of tracing paper with torn tops (pbkSheets). Rings of them stand between the
-//    backdrop's layers, and three rings stand round the camera in the street (Atmosphere.collage), so
-//    the far street and the horizon go behind paper. Overlapping sheets show their seams, and each
-//    torn top has a whiter, denser rim. Their opacity follows the weather's fog.
+// 3. Fog is one flat tint of sugar paper (PBK_FOG_DAY, PBK_FOG_NIGHT) that the town, the sky and the
+//    book's rings fade into with distance, the back rings most (pbkFog), so the book reads as paler
+//    and paler layers of hills. The backlight goes out in full fog.
 import * as THREE from "three@0.187.0";
 import type { Batch } from "../geom.ts";
 import { KG } from "./popup-palette.ts";
@@ -26,19 +25,18 @@ const PBK_LAYERS: { d: number; col: number; lo: number; hi: number; hills: numbe
   { d: 1100, col: 0x1d8a5c, lo: 3.1, hi: 4.5, hills: 6 },
   { d: 1300, col: 0x9a6ad6, lo: 4.1, hi: 6.0, hills: 5 },
 ];
-// The fog's paper: its face, and the whiter rim along a torn top (multiplied by the daylight:
-// Atmosphere.collage).
-const PBK_FOG = 0xdfe5e6, PBK_FOG_RIM = 0xffffff;
-export const PBK_PAPER = 0xf6f7f2;
-// The tracing paper rings standing round the camera in the street: radius (m), top's height (m).
-export const PBK_STREET_FOG: [number, number][] = [[30, 4.6], [48, 6.8], [75, 10]];
-// How opaque one sheet of fog paper is in full fog, in the street and in the backdrop.
-export const PBK_FOG_STREET_A = 0.5, PBK_FOG_FAR_A = 0.55;
+// These are the fog's sugar paper by day and after dark (Atmosphere.collage blends them by the night).
+export const PBK_FOG_DAY = 0xb4bfd4, PBK_FOG_NIGHT = 0x2c3876;
+// In full fog Storybrook's haze comes this fraction closer than other cities' haze (Atmosphere.applyFog).
+export const PBK_FOG_PULL = 0.3;
 
-// After dark (backdrop: the glow; street: lit windows), and the fog's paper (Atmosphere.collage sets
-// their colour and opacity each frame).
+// This material is the backlight after dark (Atmosphere.collage sets its brightness each frame).
 export const pbkGlowMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
-export const pbkFogFarMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
+// This is the backdrop pass's fog in Storybrook, which Backdrop.build gives to the tunnel book's scene. Out of
+// fog it starts beyond the horizon; in full fog it runs from PBK_FOG_NEAR to PBK_FOG_FAR (m), so the
+// front ring keeps about two thirds of its colour and the back ring almost none.
+export const pbkFog = new THREE.Fog(PBK_FOG_DAY, 1e6, 2e6);
+export const PBK_FOG_NEAR = 400, PBK_FOG_FAR = 1400;
 
 // A flat cut-out standing on the ring at angle `a`, d out, facing the middle: polygon pts in (u, v),
 // u metres along the ring and v metres up.
@@ -103,24 +101,4 @@ export function pbkTunnel(b: Batch, glow: Batch, r: () => number, haze: (c: numb
       }
     }
   });
-}
-
-// Tracing paper sheets round a ring of radius R into b, their tops torn at about `top` m (each sheet
-// strays up and down a little) and their feet at y0: flat sheets on chords about `sheet` m wide that
-// overlap their neighbours, each a little nearer or farther than the next, so the seams show. The
-// rim along each torn top is a second, whiter strip over it. Colours: PBK_FOG and PBK_FOG_RIM.
-export function pbkSheets(b: Batch, R: number, top: number, y0: number, sheet: number, r: () => number) {
-  const n = Math.max(8, Math.round((Math.PI * 2 * R) / sheet)), tear = Math.max(0.5, top * 0.05);
-  for (let i = 0; i < n; i++) {
-    const a = ((i + r() * 0.2) / n) * Math.PI * 2, half = Math.tan(Math.PI / n) * 1.12, d = R * (1 + (r() - 0.5) * 0.04);
-    const w = d * half * 2, t0 = top * (0.85 + r() * 0.3), teeth = Math.max(6, Math.round(w / tear)), edge: PbkP2[] = [], ph = r() * 6;
-    for (let k = teeth; k >= 0; k--) {
-      const u = -w / 2 + (k / teeth) * w;
-      edge.push([u, t0 + Math.sin(u / w * 5 + ph) * tear * 1.2 + (r() - 0.5) * tear * 1.6]);
-    }
-    pbkFlat(b, a, d, [[-w / 2, y0], [w / 2, y0], ...edge], PBK_FOG);
-    // (The rim: the torn top and a line a little under it.)
-    const rim = tear * 0.7;
-    pbkFlat(b, a, d - 0.02 * R / 30, [...edge.map(([u, v]) => [u, v - rim]).reverse(), ...edge], PBK_FOG_RIM);
-  }
 }

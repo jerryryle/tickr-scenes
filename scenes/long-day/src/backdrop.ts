@@ -12,7 +12,7 @@ import { shade } from "./colour.ts";
 import { InkBatch, skSkyInkMaterial } from "./sketch.ts";
 import { SK_PAPER } from "./city-sketch/sketch-style.ts";
 import { skSkyline } from "./city-sketch/sketch-sky.ts";
-import { pbkTunnel, pbkSheets, pbkGlowMat, pbkFogFarMat } from "./city-popup/popup-backdrop.ts";
+import { pbkTunnel, pbkGlowMat, pbkFog } from "./city-popup/popup-backdrop.ts";
 import { KG } from "./city-popup/popup-palette.ts";
 
 const BACKDROP_R = 900;
@@ -23,16 +23,19 @@ export function hazeColor(sky: number) { return new THREE.Color(sky).lerp(new TH
 export class Backdrop {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(38, 3, 10, 4000);
-  readonly mat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });   // tinted by the atmosphere
+  // The atmosphere tints this material. It is fogged only where this pass has fog, and only
+  // Storybrook's tunnel book has (city-popup/popup-backdrop.ts pbkFog).
+  readonly mat = new THREE.MeshBasicMaterial({ vertexColors: true });
   private mesh: THREE.Mesh | null = null;
   private ink: THREE.LineSegments | null = null;   // (the sketch city's outlines: city-sketch/sketch-sky.ts skSkyline)
-  private extra: THREE.Mesh[] = [];   // (Storybrook's backlight and fog paper: city-popup/popup-backdrop.ts)
+  private extra: THREE.Mesh[] = [];   // (Storybrook's backlight: city-popup/popup-backdrop.ts)
 
   build(style: CityStyle, seed: number) {
     if (this.mesh) { this.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh = null; }
     if (this.ink) { this.scene.remove(this.ink); this.ink.geometry.dispose(); this.ink = null; }
     for (const m of this.extra) { this.scene.remove(m); m.geometry.dispose(); }
     this.extra = [];
+    this.scene.fog = style.backdrop === "tunnel" ? pbkFog : null;
     const b = new Batch(), r = mulberry32(seed ^ 0xbac4d);
     // (The sketch city's is drawn on its paper: its ground is the paper's colour.)
     const sky = style.backdrop === "sketch" ? new THREE.Color(SK_PAPER) : hazeColor(style.sky), tmp = new THREE.Color();
@@ -197,14 +200,11 @@ export class Backdrop {
         break;
       }
       case "tunnel": {
-        const glow = new Batch(), fog = new Batch();
+        const glow = new Batch();
         pbkTunnel(b, glow, r, haze);
-        // (The fog's sheets between the rings: popup-backdrop.ts PBK_LAYERS.)
-        const rf = mulberry32(seed ^ 0xf06);
-        for (const [R, top] of [[700, 22], [850, 40], [1010, 66], [1190, 125]]) pbkSheets(fog, R, top, -2, R * 0.11, rf);
-        const g = glow.build(pbkGlowMat)!, f = fog.build(pbkFogFarMat)!;
-        g.renderOrder = 1; f.renderOrder = 2;
-        this.extra.push(g, f);
+        const g = glow.build(pbkGlowMat)!;
+        g.renderOrder = 1;
+        this.extra.push(g);
         break;
       }
       case "evergreens": {

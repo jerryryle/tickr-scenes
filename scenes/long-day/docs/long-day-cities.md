@@ -119,7 +119,7 @@ src/
     popup-collage.ts                     the collage kit and every building
     popup-buildings-town.ts              each block's panel and the layout of its buildings
     popup-street.ts                      its street paper, lollipop trees, lolly-stick lamps and signals, and its sky
-    popup-backdrop.ts                    its tunnel-book horizon and tracing-paper fog
+    popup-backdrop.ts                    its tunnel-book horizon and sugar-paper fog
     popup-landmark-box-works.ts          the box works
     popup-vehicles.ts                    its traffic
     popup-figures.ts                     its people, dogs and crew as paper dolls
