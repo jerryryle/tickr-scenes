@@ -12,6 +12,9 @@
 // own: a knitter, a fluff-bird on a crook lamp, a pet on long legs and a stack of hats balanced.
 // The sketch city keeps only the couple and the snowman, and has its own (SKETCH_IN): a painter at
 // an easel, a child chalking a picture on the pavement and a paperboy throwing the morning's papers.
+// Futura keeps only the couple and the snowman too, and has its own (FAIR_IN,
+// city-fair/fair-vignettes.ts): a balloon seller, a tour guide, a marching band, fireworks after
+// dark, a waffle stand's queue, a tourist photographing the family and children with pinwheels.
 // The pop-up town keeps only the couple and the snowman too, and has its own (POP_IN,
 // city-popup/popup-vignettes.ts): a boy throwing a paper plane, a fan dancer, a busker pulling a
 // paper chain from a hat, a child working a fortune teller, origami cranes over the park, a lantern
@@ -46,6 +49,8 @@ import { PVG_KINDS, PVG_VIEW } from "./city-popup/popup-vignettes.ts";
 import { _ga, adoptK, along, alongPts, blockNear, cast, castAt, city, crossing, crossSignal, day, districtAt, doorN, extra, faceRef, faceSpan, frameOf, frameOfFace, freeSpot, furniture, graph, leash, lerp, OLD_HAIR, P, PAPERBOY_PACE, pathPt, ptsLen, ramp, release, roundCorner, setVigGraph, sideFace, sideOk, sidePathYaw, sitting, sketch, spanOf, story, toBldg, toStreet, vEase, vic, wet, Y0 } from "./vignettekit.ts";
 import type { Cast, VFrame } from "./vignettekit.ts";
 import type { PvgK } from "./city-popup/popup-vignettes.ts";
+import { FVG_KINDS, FVG_VIEW } from "./city-fair/fair-vignettes.ts";
+import type { FvgK } from "./city-fair/fair-vignettes.ts";
 import { SKETCH_VIG } from "./city-sketch/sketch-vignettes.ts";
 import { STORY_VIG } from "./city-storybook/storybook-vignettes.ts";
 import { VIC_VIG } from "./city-victorian/victorian-vignettes.ts";
@@ -59,7 +64,7 @@ export type VK = "peeSign" | "dogPack" | "wetPaint" | "pigeons" | "umbrella" | "
   "washers" | "foodTruck" | "courier" | "couch" | "hatch" | "guard" | "coffee" | "couple" | "falafel" | "bouncer" |
   "sled" | "shovel" | "snowman" | "hydrant" | "chess" | "taichi" | "frisbee" | "kite" | "knitter" |
   "lamplighter" | "sweep" | "newsboy" | "organ" | "punch" | "crossingSweeper" | "flowers" | "muffin" |
-  "fluffBird" | "stiltPet" | "hatStack" | "painter" | "chalker" | "paperboy" | PvgK;
+  "fluffBird" | "stiltPet" | "hatStack" | "painter" | "chalker" | "paperboy" | PvgK | FvgK;
 
 export interface Vig {
   k: VK; bx: number; bz: number; side: number; a: number; n: number;
@@ -115,13 +120,15 @@ const night = (h: number) => h >= 20 || h < 5;
 // The Victorian city keeps out the vignettes that read modern (MODERN). The storybook city keeps out
 // those that need a modern street's trades or kit (STORY_OUT). The sketch city keeps only its own
 // and the couple under a streetlight and the snowman (SKETCH_IN), and the pop-up town likewise
-// (POP_IN). Each has vignettes of its own besides (city-<theme>/<theme>-vignettes.ts).
+// (POP_IN), and Futura likewise (FAIR_IN). Each has vignettes of its own besides (city-<theme>/<theme>-vignettes.ts).
 const MODERN = new Set<VK>(["peeSign", "dogPack", "wetPaint", "iceCream", "washers", "foodTruck", "courier", "couch", "hatch", "guard", "coffee", "falafel", "bouncer", "hydrant", "chess", "taichi", "frisbee", "ticket"]);
 const STORY_OUT = new Set<VK>(["ticket", "washers", "coffee", "falafel", "bouncer", "hatch", "courier", "peeSign"]);
 const SKETCH_IN = new Set<VK>(["painter", "chalker", "paperboy", "couple", "snowman"]);
 const popTown = (c: Ctx) => c.plan.style.theme?.id === "popup";
 const POP_IN = new Set<VK>([...Object.keys(PVG_KINDS) as VK[], "couple", "snowman"]);
-const weightOf = (k: VK, d: District, c: Ctx) => ((vic(c) && MODERN.has(k)) || (story(c) && STORY_OUT.has(k)) || (sketch(c) && !SKETCH_IN.has(k)) || (popTown(c) && !POP_IN.has(k)) ? 0 : K[k].w(d, c));
+const fairTown = (c: Ctx) => c.plan.style.theme?.id === "fair";
+const FAIR_IN = new Set<VK>([...Object.keys(FVG_KINDS) as VK[], "couple", "snowman"]);
+const weightOf = (k: VK, d: District, c: Ctx) => ((vic(c) && MODERN.has(k)) || (story(c) && STORY_OUT.has(k)) || (sketch(c) && !SKETCH_IN.has(k)) || (popTown(c) && !POP_IN.has(k)) || (fairTown(c) && !FAIR_IN.has(k)) ? 0 : K[k].w(d, c));
 
 // Move the vignette to a block nearby (within two) whose facility is one of `facs`, on a side
 // whose door it can use; false when there is none.
@@ -1314,6 +1321,7 @@ const K: Record<VK, Kind> = {
 
   ...VIC_VIG,
   ...PVG_KINDS,
+  ...FVG_KINDS,
 };
 
 // The pack's bolts: one every 21 s or so, 3.5 s long (0..1, eased in and out).
@@ -1409,7 +1417,7 @@ export class Vignettes {
       if (v.on) { v.t += SIM_DT; kd.step?.(v, c, this); }
     }
     // The truck parked at the kerb: a ticket, once a stop.
-    if (inp.parked && !vic(c) && !story(c) && !sketch(c) && !popTown(c)) {   // (no parking officers in the Victorian, storybook, sketch or pop-up towns)
+    if (inp.parked && !vic(c) && !story(c) && !sketch(c) && !popTown(c) && !fairTown(c)) {   // (no parking officers in the Victorian, storybook, sketch, pop-up or fair towns)
       const key = `${Math.round(inp.parked.cabX)},${Math.round(inp.parked.cabZ)}`;
       if (key !== this.ticketed && !this.list.some((v) => v.k === "ticket") && (DEBUG_VIGNETTE === "ticket" || this.rnd() < SIM_DT / 9)) { this.ticketed = key; this.spawnTicket(c, inp.parked); }
     }
@@ -1525,7 +1533,7 @@ export class Vignettes {
     if (!v || !this.G) return null;
     setVigGraph(this.G);
     const f = frameOf(v.bx, v.bz, v.side, v.a), [x, z] = this.where(v);
-    const far: Partial<Record<VK, [number, number, number]>> = { punch: [9, 2.2, 1.4], lamplighter: [7, 2.6, 2.2], washers: [13, 4, 9], kite: [24, 3, 6], taichi: [16, 4, 1], frisbee: [18, 4, 1], foodTruck: [14, 3, 1.4], courier: [9, 2.5, 1], dogPack: [9, 2.5, 0.6], fluffBird: [8, 4.5, 6], hatStack: [7, 2, 1.8], stiltPet: [7, 2, 0.8], ...PVG_VIEW };
+    const far: Partial<Record<VK, [number, number, number]>> = { punch: [9, 2.2, 1.4], lamplighter: [7, 2.6, 2.2], washers: [13, 4, 9], kite: [24, 3, 6], taichi: [16, 4, 1], frisbee: [18, 4, 1], foodTruck: [14, 3, 1.4], courier: [9, 2.5, 1], dogPack: [9, 2.5, 0.6], fluffBird: [8, 4.5, 6], hatStack: [7, 2, 1.8], stiltPet: [7, 2, 0.8], ...PVG_VIEW, ...FVG_VIEW };
     const [back, y, look] = far[v.k] ?? [5, 2.0, 0.8];
     if (v.k === "washers" && washPt[0] !== 0) { const [wx, wz] = washPt; return { x: wx, z: wz, fx: washF[0], fz: washF[1], ox: washF[2], oz: washF[3], back: back + washSeen[0], y, look: washSeen[1] }; }
     if (v.k === "ticket") return { x, z, fx: f.fx * v.c[4], fz: f.fz * v.c[4], ox: f.rx * 0.08, oz: f.rz * 0.08, back: 16, y: 2.2, look: 1.4 };   // (along the pavement, behind the officer)
