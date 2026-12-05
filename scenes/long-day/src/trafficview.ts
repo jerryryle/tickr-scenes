@@ -6,6 +6,7 @@ import * as THREE from "three@0.187.0";
 import { storyRigs } from "./storyvehicles.ts";
 import { skRigs } from "./city-sketch/sketch-vehicles.ts";
 import { vicRigs } from "./city-victorian/victorian-vehicles.ts";
+import { fairRigs } from "./city-fair/fair-vehicles.ts";
 import { pcarRigs } from "./city-popup/popup-vehicles.ts";
 import type { StoryRig } from "./storyvehicles.ts";
 import { Batch, keepWarm } from "./geom.ts";
@@ -56,7 +57,7 @@ export class TrafficView {
     // The cities' rigs (storyvehicles.ts and each city's vehicles) have their parts' meshes made the
     // first time one is wanted (rigMeshesOf: the start has a budget, and most journeys meet these late).
     const rigs = new Map<string, StoryRig>();
-    for (const r of [...storyRigs(), ...vicRigs(), ...skRigs(), ...pcarRigs()]) rigs.set(r.id, r);
+    for (const r of [...storyRigs(), ...vicRigs(), ...skRigs(), ...pcarRigs(), ...fairRigs()]) rigs.set(r.id, r);
     for (const spec of VEHICLE_KINDS) {
       const build = KIND_MODELS[spec.id];
       let mesh: THREE.InstancedMesh | null = null;

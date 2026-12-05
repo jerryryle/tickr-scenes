@@ -26,6 +26,7 @@ import { CARTER_DRIVER, Character, DRIVER_LOOK, HIP_Y, restPose, seatedPose, STO
 import { fitStovepipe } from "../../src/crewmotion.ts";
 import type { TruckModel } from "../../src/truckspec.ts";
 import { FleetBaker } from "../../src/fleet.ts";
+import { fairRigs } from "../../src/city-fair/fair-vehicles.ts";
 import { num } from "./subject.ts";
 import type { Subject, View } from "./subject.ts";
 
@@ -441,9 +442,58 @@ const vmCarriageFleet: Subject = {
   },
 };
 
+// Futura's concept cars on a pale street: every one in a row (or id= one of them, copies=n in its
+// tints in turn), standing still or, with go=1, driving by in a loop.
+const vmFairRide: Subject = {
+  about: "Futura's concept cars (fair-vehicles.ts): id= one (else every one), copies=n of it in its tints; go=1 driving by in a loop; cam=row|close|low|pass",
+  make(ctx, p) {
+    const all = fairRigs(), pick = p.id ? all.filter((r) => r.id === p.id) : all;
+    if (!pick.length) throw new Error(`view: no fair rig "${p.id}"; the rigs are: ${all.map((r) => r.id).join(", ")}`);
+    const copies = num(p, "copies", 1), list = pick.flatMap((r) => Array.from({ length: copies }, (_, c) => ({ r, c })));
+    const root = new THREE.Group(), g = new Batch(), go = p.go === "1";
+    g.box(0, 0, 0, 400, 0.04, 8, 0xb8bcc0);
+    for (let x = -200; x < 200; x += 6) g.box(x, 0.025, 0, 3, 0.01, 0.15, 0xf4f1e8);
+    for (const s of [-1, 1]) { g.box(0, 0.08, s * 5, 400, 0.16, 2, 0xe6ecef); g.box(0, 0.09, s * 4, 400, 0.18, 0.15, 0x9fd8d6); }
+    root.add(g.build(ctx.mats.solid)!);
+    const tmp = Array.from({ length: 8 }, () => new THREE.Matrix4()), base = new THREE.Matrix4();
+    let x0 = 0;
+    const rows = list.map(({ r, c }, i) => {
+      const meshes = r.parts.map((build, k) => {
+        const b = new Batch(); build(b); const m = b.build(ctx.mats.solid)!;
+        if (k === 0) {
+          const col = m.geometry.getAttribute("color"), tint = new THREE.Color(r.colors[(i + num(p, "tint", 0)) % r.colors.length]);
+          for (let v = 0; v < col.count; v++) if (col.getX(v) > 0.99 && col.getY(v) > 0.99 && col.getZ(v) > 0.99) col.setXYZ(v, tint.r, tint.g, tint.b);
+        }
+        m.matrixAutoUpdate = false; root.add(m); return m;
+      });
+      const x = x0 + r.len / 2; x0 += r.len + 3;
+      return { r, c, meshes, x };
+    });
+    const span = x0, mid = (span - 3) / 2, speed = 7;
+    return {
+      root, focus: new THREE.Vector3(mid, 1, 0), size: span / 2,
+      frame(t) {
+        for (const { r, c, meshes, x } of rows) {
+          const odo = go ? t * speed : 0, at = go ? ((x + odo) % (span + 30)) - 15 : x;
+          r.pose({ odo, v: go ? speed : 0, t, seed: c * 1.7 }, tmp);
+          base.makeTranslation(at, 0, 0);
+          meshes.forEach((m, k) => { m.matrix.multiplyMatrices(base, tmp[k]); m.matrixWorldNeedsUpdate = true; });
+        }
+      },
+      views: {
+        row: vmView(mid, 3.0, -Math.max(9, span * 0.42), mid, 1.0, 0, 50),
+        close: vmView(rows[0].x + 3.5, 1.7, -5.5, rows[0].x, 0.8, 0, 42),
+        pass: vmView(mid + 4, 1.7, -9, mid - 1, 1.0, 0, 52),
+        low: vmView(mid - 6, 1.4, -9, mid + 4, 1.0, 0, 50),
+      },
+    };
+  },
+};
+
 export const SUBJECTS_MODELS: Record<string, Subject> = {
   car: vmCar, carlot: vmCarLot, garage: vmGarage, boat: vmBoat, cargoboats: vmCargoBoats, ferry: vmFerry,
   cow: vmCow, ranchhorse: vmRanchHorse, herd: vmHerd, herdwalk: vmHerdWalk, bakedcows: vmBakedCows,
   horse: vmHorse, horserow: vmHorseRow, tractor: vmTractor, orchardstand: vmOrchardStand,
   truck: vmTruck, truckrow: vmTruckRow, storydriver: vmStoryDriver, carriageclip: vmCarriageClip, carriagefleet: vmCarriageFleet,
+  fairride: vmFairRide,
 };

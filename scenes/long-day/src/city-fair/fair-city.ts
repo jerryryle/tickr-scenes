@@ -3,7 +3,6 @@
 import type { FacilityId } from "../facilities.ts";
 import type { CityTheme } from "../citytheme.ts";
 import { FAIR_CARGO, FAIR_FREIGHT, FAIR_FREIGHT_IN, FAIR_TOWN } from "../cargo.ts";
-import { VEHICLE_KINDS } from "../vehiclekinds.ts";
 // These are the fair town's names for its trades, its people, places and streets; the public places
 // go by their place's name and never a proprietor's.
 const FAIR_NAMES: Partial<Record<FacilityId, string[]>> = {
@@ -18,8 +17,8 @@ const FAIR_PEOPLE = ["Dr. Zenith's", "Mrs. Orbit's", "Old Sputnik's", "Stellar's
 const FAIR_PLACES = ["Telstar", "Unity Plaza", "Horizon", "Satellite Hill", "Monorail Square", "Atomic Green", "Gemini", "Pavilion Row"];
 const FAIR_STREETS = ["Telstar Way", "Orbit Lane", "Gemini Road", "Monorail Avenue", "Satellite Drive", "Comet Street", "Jetstream Lane", "Zenith Close"];
 const FAIR_PUBLIC = new Set<FacilityId>(["frPavilion", "frPicturephone", "frFountainCourt", "frSculptureGarden", "frBandshell"]);
-// The fair town's traffic is, for now, the modern towns' own (vehiclekinds.ts).
-const FAIR_TRAFFIC: Record<string, number> = Object.fromEntries(VEHICLE_KINDS.filter((k) => k.weight > 0).map((k) => [k.id, k.weight]));
+// The fair town's traffic is its concept cars (fair-vehicles.ts), the family sedan the commonest.
+const FAIR_TRAFFIC: Record<string, number> = { fSedan: 2.0, fBubble: 1.0, fFinned: 0.8, fMicro: 0.9, fTram: 0.3, ryder: 0.8 };
 
 export const FAIR_CITY: CityTheme = {
   id: "fair", landmark: "fairground", town: "fair",
