@@ -25,6 +25,7 @@ import { STORYBOOK_BUILD } from "./city-storybook/storybook-build.ts";
 import { VICTORIAN_BUILD } from "./city-victorian/victorian-build.ts";
 import { SKETCH_BUILD } from "./city-sketch/sketch-build.ts";
 import { POPUP_BUILD } from "./city-popup/popup-build.ts";
+import { FAIR_BUILD } from "./city-fair/fair-build.ts";
 
 export interface ThemeBuild {
   // The street's colours, laid over palette.ts C while the city is built.
@@ -182,4 +183,5 @@ export const THEME_BUILDS: Record<ThemeId, ThemeBuild> = {
   victorian: VICTORIAN_BUILD,
   sketch: SKETCH_BUILD,
   popup: POPUP_BUILD,
+  fair: FAIR_BUILD,
 };

@@ -14,7 +14,7 @@ import { PLACED, toTile } from "./placed.ts";
 import { NIGHT_GLOW } from "./nightlight.ts";
 import { hash2 } from "./rng.ts";
 import { FACADE_GRID, FACADE_ROWS, FACADE_TILE, FACADE_VARIANTS } from "./facadeart.ts";
-import { FACADE, FACADE_KINDS } from "./facadetiles.ts";
+import { FACADE, FACADE_KINDS, FACADE_PALE_GLASS } from "./facadetiles.ts";
 
 // The storybook city's facade kinds, whose windows glow after dark in candle, rose and butter, a
 // little dimmer than other cities' so the hue survives the board; more of them lit, and the shops'
@@ -83,6 +83,9 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
   du *= max(S, min(1.0, FLOOR / max(length(du), 1e-9))); dv *= max(S, min(1.0, FLOOR / max(length(dv), 1e-9)));
   vec2 gx = du * tsz, gy = dv * tsz;
   float tileId = floor(max(vAux.z, 0.0) + 0.5); // interpolation can turn 8.0 into 7.9999
+  // (A tile id past the atlas's tiles is FACADE_PALE_GLASS over a tile: its glass is turned pale aqua.)
+  float pale = step(${glslFloat(FACADE_PALE_GLASS - 0.5)}, tileId);
+  tileId -= pale * ${glslFloat(FACADE_PALE_GLASS)};
   float kind = mod(tileId, ${glslFloat(FACADE_KINDS)});
   // Tile i sits at column i % cols, row i / cols from the top of the image (flipY puts row 0 at the top of v).
   vec2 cell = vec2(mod(tileId, GRID), ROWS - 1.0 - floor(tileId / GRID));
@@ -97,6 +100,9 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
       col += textureGrad(uFacade, sp, gx, gy) / NT;
     }
     fac = vec4(sRGBTransferEOTF(col).rgb, msk.r);
+    // Pale glass keeps the atlas glass's light and shade, carried onto a pale aqua.
+    float lum = dot(fac.rgb, vec3(0.2126, 0.7152, 0.0722));
+    fac.rgb = mix(fac.rgb, min(vec3(0.46, 0.76, 0.74) * (0.82 + 3.0 * lum), 1.0), pale * msk.g);
   }
 #ifdef USE_COLOR
   diffuseColor.rgb *= mix(fac.rgb, fac.rgb * vColor.rgb, fac.a);
@@ -128,7 +134,7 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
     else if (vAux.z < -1.5) totalEmissiveRadiance += uNight * vec3(1.0, 0.86, 0.55) * 1.3;
   }`);
   };
-  mat.customProgramCacheKey = () => "facade-v13";
+  mat.customProgramCacheKey = () => "facade-v14";
   return mat;
 }
 

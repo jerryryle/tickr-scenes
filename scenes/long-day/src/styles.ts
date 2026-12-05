@@ -12,12 +12,13 @@ import { STYLE_STORYBOOK } from "./city-storybook/storybook-style.ts";
 import { STYLE_VICTORIAN } from "./city-victorian/victorian-style.ts";
 import { STYLE_SKETCH } from "./city-sketch/sketch-style.ts";
 import { STYLE_POPUP } from "./city-popup/popup-style.ts";
+import { STYLE_FAIR } from "./city-fair/fair-style.ts";
 import type { CityTheme } from "./citytheme.ts";
 
-export type StyleId = "coastal" | "metro" | "desert" | "brick" | "mainstreet" | "port" | "storybook" | "victorian" | "sketch" | "popup";
+export type StyleId = "coastal" | "metro" | "desert" | "brick" | "mainstreet" | "port" | "storybook" | "victorian" | "sketch" | "popup" | "fair";
 // The styles that remake everything near them, the trucks too, and reach out along the roads to them
 // (theme.ts).
-export type ThemeId = "storybook" | "victorian" | "sketch" | "popup";
+export type ThemeId = "storybook" | "victorian" | "sketch" | "popup" | "fair";
 export type TreeKind = "broad" | "palm" | "conifer" | "tuft" | "pancake" | "droop" | "spiral";
 type BackdropKind = "bridge" | "skyline" | "mesas" | "stacks" | "farmhills" | "evergreens" | "storyhills" | "spires" | "sketch" | "tunnel";
 
@@ -73,6 +74,7 @@ export const STYLES: Record<StyleId, CityStyle> = {
   victorian: STYLE_VICTORIAN,
   sketch: STYLE_SKETCH,
   popup: STYLE_POPUP,
+  fair: STYLE_FAIR,
 };
 
 // The themes' records, and whether a cargo is one theme's alone (citytheme.ts CityTheme.own) or a
@@ -81,7 +83,3 @@ export const THEMED: CityTheme[] = Object.values(STYLES).flatMap((s) => (s.theme
 export const themeOwned = (cargo: string) => THEMED.some((t) => t.own.has(cargo));
 export const themeFreight = (cargo: string) => THEMED.some((t) => t.freight.out.includes(cargo));
 
-// The storybook city comes now and then (visits.ts plans it): never one of the first two cities, never
-// within STORYBOOK_GAP cities of the last one, and past that it comes due with STORYBOOK_ODDS at each
-// city, about one city in eight over a long journey.
-export const STORYBOOK_ODDS = 1 / 2, STORYBOOK_GAP = 6;

@@ -47,7 +47,7 @@ export const CATALOGUE: CityHead[] = [
   "port-puget-point",
   "port-rainier-bay",
   "storybook-fizzlebury",
-  "storybook-higgle-on-the-wobble",
+  "fair-futura",
   "sketch-inkwell",
   "popup-storybrook",
   "victorian-ravensgate",

@@ -6,6 +6,7 @@ import { SK_INK } from "./city-sketch/sketch-style.ts";
 import { skPen } from "./city-sketch/sketch-buildings-town.ts";
 import { buildPrintingWorksStatic, printDock, pwFrameOf, PRINTING_WORKS } from "./city-sketch/sketch-landmark-printing-works.ts";
 import { boxWorksDock, buildBoxWorksStatic } from "./city-popup/popup-landmark-box-works.ts";
+import { buildFairgroundStatic, fairDock } from "./city-fair/fair-landmark-fairground.ts";
 import type { Quad } from "./geom.ts";
 import { facadeBox } from "./facade.ts";
 import { FACADE } from "./facadetiles.ts";
@@ -49,17 +50,19 @@ export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: Distr
   modernPave(g, PAVE_ASPHALT);   // (a modern city's yard is asphalt: paving.ts applyModernPaving)
   fspan(g, side, 9, yardA1, 0, 0.02, 0, L.edge + 0.02, CT?.yardAsphalt ? C.asphalt : 0x66655f);
   g.aux.set(0, 0, -1);
-  if (DC.fac !== "steamBrewery" && DC.fac !== "knittingWorks" && DC.fac !== "printingWorks" && DC.fac !== "boxWorks") for (const b of L.bays) for (const k of [-1.7, 1.7]) fspan(g, side, b + k - 0.06, b + k + 0.06, 0.02, 0.03, 1.5, L.edge, C.yellow);
+  if (DC.fac !== "steamBrewery" && DC.fac !== "knittingWorks" && DC.fac !== "printingWorks" && DC.fac !== "boxWorks" && DC.fac !== "fairground") for (const b of L.bays) for (const k of [-1.7, 1.7]) fspan(g, side, b + k - 0.06, b + k + 0.06, 0.02, 0.03, 1.5, L.edge, C.yellow);
 
   // The dock building: a plinth up to platform height, a band of dock doors on the yard side,
   // then a building of its own (warehouseLook): wall colour and cladding, height, roof, an accent
   // colour and what the business adds (tanks, a stack, a rooftop office, a canopy...).
   const r = frontRect(side, L.a0, L.a1, L.wall, 39.5);
   // (storybook-landmark-knitting-works.ts builds the storybook city's knitting works: its hall and its process beside it.)
-  // (victorian-landmark-steam-brewery.ts builds the Victorian city's steam brewery.)
+  // (victorian-landmark-steam-brewery.ts builds the Victorian city's steam brewery, and
+  // fair-landmark-fairground.ts the fair town's hall, globe and needle.)
   const top = DC.fac === "knittingWorks" ? buildWorksStatic(s, worksFrameOf((a, n) => frontPt(side, a, n)), L)
     : DC.fac === "steamBrewery" ? buildBreweryStatic(s, worksFrameOf((a, n) => frontPt(side, a, n)), L)
     : DC.fac === "boxWorks" ? buildBoxWorksStatic(s, g, side, L, (a, n) => frontPt(side, a, n), popupWorksCards(side), rnd)
+    : DC.fac === "fairground" ? buildFairgroundStatic(s, (a, n) => frontPt(side, a, n), L)
     : DC.fac === "printingWorks" ? buildPrintingWorksStatic(skPen(s, DC.ink, frameRot(), CURB_H), pwFrameOf((a, n) => frontPt(side, a, n)), L) : buildWarehouse(s, side, face, L, r, district, rnd);
   if (DC.fac === "ryderWarehouse" && uv) ryderRoofSign(s, r, top, face, uv);
   if (DC.fac === "steamBrewery") { breweryDock(s, L, quads, uv); return; }
@@ -86,6 +89,18 @@ export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: Distr
       const d = FRONT_NODE[side][2], y = WORKS.hallTop + 3.4, n = L.wall + 0.28;
       fspan(s, side, 15.7, 25.3, y - 0.72, y + 0.72, n - 0.1, n, SB.ink);
       signQuad(quads, uv, side, 20.5, n - 0.11, y, 9.2, 1.15, -RIGHT[d][0], -RIGHT[d][1]);
+    }
+    return;
+  }
+
+  // (fair-landmark-fairground.ts draws the fairground's one door and its short platform, and its name
+  // goes on the podium over that door.)
+  if (DC.fac === "fairground") {
+    DC.lampSites.push(...fairDock(s, (a, n) => frontPt(side, a, n), L));
+    if (uv) {
+      const d = FRONT_NODE[side][2], b = Math.min(Math.max(L.bays[dockUsedBays(L)[0]], L.a0 + 4.6), L.a1 - 4.6), y = P + dockDoorH(L) + 1.4;   // (over the door, kept on the podium's front)
+      fspan(s, side, b - 5, b + 5, y - 0.72, y + 0.72, L.wall - 0.12, L.wall - 0.012, 0x3f7fb8);
+      signQuad(quads, uv, side, b, L.wall - 0.13, y, 9.6, 1.2, -RIGHT[d][0], -RIGHT[d][1]);
     }
     return;
   }

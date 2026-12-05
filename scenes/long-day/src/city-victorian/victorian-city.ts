@@ -5,8 +5,8 @@ import type { CityTheme } from "../citytheme.ts";
 import { VIC_CARGO, VIC_FREIGHT, VIC_FREIGHT_IN } from "../cargo.ts";
 // These are the Victorian city's trades: every facility a period label in place of its modern one
 // (so no "Data Center" or "Motel" stands in a gaslit street), with a few names of its own for some.
-// (The storybook, sketch and pop-up cities' own trades are never in it, so they have none.)
-const VIC_LABEL: Record<Exclude<FacilityId, `sb${string}` | `sk${string}` | `pp${string}` | "printingWorks" | "boxWorks">, string> = {
+// (The storybook, sketch, pop-up and fair cities' own trades are never in it, so they have none.)
+const VIC_LABEL: Record<Exclude<FacilityId, `sb${string}` | `sk${string}` | `pp${string}` | `fr${string}` | "printingWorks" | "boxWorks" | "fairground">, string> = {
   dc: "Goods Depot", ryderWarehouse: "Ryder & Sons Carriers", parcelHub: "Parcels Office", tireDist: "Wheelwright", bottling: "Mineral Water Works",
   brewery: "Ale Stores", coldStorage: "Ice House", lumberYard: "Timber Yard", chemPlant: "Alkali Works", factory: "Manufactory", mill: "Corn Mill",
   paperMill: "Paper Mill", applianceWh: "Ironmongery Stores", furnitureWh: "Cabinet Works", foodServiceWh: "Provision Stores", motoDepot: "Livery Stables",

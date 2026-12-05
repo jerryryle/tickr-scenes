@@ -5,21 +5,18 @@
 // cities of at least three styles, and any city reaches any other in four drives or fewer. The
 // planner, over many journeys: every visit arrives by a road from the city before, no two cities
 // in a row share a style, no city comes back within RECENT visits, it never drives back along the
-// road it came in by, the storybook towns keep their rules (never in the first two cities, never
-// within STORYBOOK_GAP of the last, between one city in ten and one in seven), and each real
-// city's visits stay within 25% of its style's mean, and two visits to one city differ in dressing. It prints the frequencies it saw.
+// road it came in by, each city's visits stay within 25% of its style's mean, and two visits to one
+// city differ in dressing. It prints the frequencies it saw.
 // Args (all optional): journeys (default 300), cities each (default 60).
 import { CATALOGUE } from "../src/world.ts";
 import { roadMetres } from "../src/country.ts";
 import { WORLD_ROADS } from "../src/world-roads.ts";
 import { cityById, gateIndex, RECENT, visitOf, waysFrom } from "../src/visits.ts";
-import { STORYBOOK_GAP, STYLES } from "../src/styles.ts";
 import { freewayGate } from "../src/freewaygeom.ts";
 
 const wtProc = (globalThis as any).process, wtArgs: string[] = wtProc.argv.slice(2);
 const JOURNEYS = Number(wtArgs[0] ?? 300), LEN = Number(wtArgs[1] ?? 60), fails: string[] = [];
 const fail = (m: string) => { if (fails.length < 30) fails.push(m); };
-const sb = (id: string) => STYLES[cityById(id)!.style].theme?.id === "storybook";
 
 // The graph.
 const usedGates = new Set<string>(), near = new Map<string, Set<string>>(CATALOGUE.map((F) => [F.id, new Set<string>()]));
@@ -48,9 +45,8 @@ for (const F of CATALOGUE) {
 
 // The planner.
 const count = new Map<string, number>();
-let story = 0, total = 0, soon = 0;
+let total = 0, soon = 0;
 for (let seed = 1; seed <= JOURNEYS; seed++) {
-  let lastStory = -Infinity;
   const seen = new Map<string, number>();
   for (let N = 0; N < LEN; N++) {
     const v = visitOf(seed, N), id = v.city.id;
@@ -65,21 +61,13 @@ for (let seed = 1; seed <= JOURNEYS; seed++) {
     if (seen.has(id) && N - seen.get(id)! <= RECENT) { soon++; fail(`seed ${seed}: ${id} again ${N - seen.get(id)!} cities on`); }
     if (seen.has(id) && visitOf(seed, seen.get(id)!).dressing === v.dressing) fail(`seed ${seed}: ${id}'s visits ${seen.get(id)} and ${N} share their dressing`);
     seen.set(id, N);
-    if (sb(id)) {
-      story++;
-      if (N < 2) fail(`seed ${seed}: a storybook town as city ${N}`);
-      if (N - lastStory <= STORYBOOK_GAP) fail(`seed ${seed}: storybook towns at ${lastStory} and ${N}`);
-      lastStory = N;
-    }
   }
 }
-const rate = story / total;
-console.log(`world: ${WORLD_ROADS.length} roads; storybook towns 1 city in ${(1 / rate).toFixed(1)}; ${soon} cities back within ${RECENT} of ${total}`);
-if (rate < 1 / 10 || rate > 1 / 7) fail(`storybook towns 1 city in ${(1 / rate).toFixed(1)}: want between 1 in 10 and 1 in 7`);
+console.log(`world: ${WORLD_ROADS.length} roads; ${soon} cities back within ${RECENT} of ${total}`);
 for (const style of new Set(CATALOGUE.map((F) => F.style))) {
   const cs = CATALOGUE.filter((F) => F.style === style), ns = cs.map((F) => count.get(F.id) ?? 0), mean = ns.reduce((a, b) => a + b, 0) / ns.length;
   console.log(`  ${style}: ${cs.map((F, i) => `${F.id.slice(style.length + 1)} ${ns[i]}`).join(", ")}`);
-  if (STYLES[style as keyof typeof STYLES].theme?.id !== "storybook") cs.forEach((F, i) => { if (Math.abs(ns[i] - mean) > 0.25 * mean) fail(`${F.id}: ${ns[i]} visits, the ${style} mean ${mean.toFixed(0)}`); });
+  cs.forEach((F, i) => { if (Math.abs(ns[i] - mean) > 0.25 * mean) fail(`${F.id}: ${ns[i]} visits, the ${style} mean ${mean.toFixed(0)}`); });
 }
 for (const f of fails) console.log(`FAIL ${f}`);
 if (fails.length) wtProc.exit(1);

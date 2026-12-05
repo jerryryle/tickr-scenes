@@ -55,12 +55,13 @@ Three alternatives lost.
 ## The catalogue
 
 The catalogue holds 35 cities: five for each real style (coastal, metro, desert, brick,
-mainstreet and port), two storybook towns, and three towns of a style of their own. Ravensgate,
+mainstreet and port), one storybook town, and four towns of a style of their own. Ravensgate,
 the one Victorian town, took the fifth storybook town's place on its roads. Inkwell, the one
-sketch town, took Tumbledown Tuft's, and Storybrook, the one pop-up town, took Wumbleton's. The
-Victorian, sketch and pop-up styles are real styles to the visit planner, so Ravensgate, Inkwell
-and Storybrook come up as often as any other real city. A city's id is `<style>-<slug>`, where the slug is
-its name in lower-case kebab form, so "Higgle-on-the-Wobble" is `storybook-higgle-on-the-wobble`.
+sketch town, took Tumbledown Tuft's, Storybrook, the one pop-up town, took Wumbleton's, and
+Futura, the one fair town, took Higgle-on-the-Wobble's. The Victorian, sketch, pop-up and fair
+styles are real styles to the visit planner, so Ravensgate, Inkwell, Storybrook and Futura come
+up as often as any other real city. A city's id is `<style>-<slug>`, where the slug is
+its name in lower-case kebab form, so "Golden Hollow" is `coastal-golden-hollow`.
 A city is in the catalogue once its folder is in `src_world/city-<style>/` and `src/world.ts` lists its id.
 The visit planner picks from the list by position, so a new city goes at the end of it.
 
@@ -127,6 +128,10 @@ src/
     popup-truck.ts                       the truck as it folds it
     popup-crayon.ts                      the crayon line and the child's capitals
     popup-road.ts                        the collage on the road in
+  city-fair/
+    fair-style.ts                        the fair style
+    fair-city.ts                         its landmark, trades, names, freight and traffic
+    fair-build.ts                        its builder hooks in place of the shared builders' pieces
 src_world/
   roads/road-r12.ts                      a road map
   city-metro/
@@ -137,6 +142,10 @@ src_world/
     fizzlebury/
       fizzlebury.ts
       fizzlebury-contents.ts
+  city-fair/
+    futura/
+      futura.ts
+      futura-contents.ts
 ```
 
 A city file is `<slug>.ts` and its contents file `<slug>-contents.ts`. An asset for one city alone
@@ -468,24 +477,18 @@ which a render uses to start just before it (`DEBUG_STOP`, or a scenario's stop)
 ## The visit planner
 
 The visit planner picks each next city from the current city's roads, as a pure function of the
-journey seed and the visit's number. The first city is any real city, entered by one of its roads.
-From each city the planner takes a road other than the one it came in by, to a city of another
-style, and among those it prefers, in turn:
+journey seed and the visit's number. It treats every catalogue city alike, whatever its style. The
+first city is any city, entered by one of its roads. From each city the planner takes a road other
+than the one it came in by, to a city of another style, and among those it prefers, in turn:
 
-1. a storybook town when one is due, and no storybook town otherwise;
-2. a city not among the last `RECENT` (8) visited, if there is one;
-3. the city whose onward roads lead to the most cities not visited lately, looking four visits
+1. a city not among the last `RECENT` (8) visited, if there is one;
+2. the city whose onward roads lead to the most cities not visited lately, looking four visits
    on, then the one visited fewest times so far, then the one visited longest ago.
-
-A storybook town is never one of the first two cities and never comes within `STORYBOOK_GAP` (6)
-cities of the last one. Past that it comes due with `STORYBOOK_ODDS` at each city, and once due it
-stays due until the journey reaches one. Both settings are in `src/styles.ts`.
 
 `test/world.ts` runs the planner over many long journeys and fails if a visit breaks these rules:
 two cities in a row share a style, a city comes back within `RECENT` visits, the truck drives back
-along the road it came in by, the storybook towns break their gap or fall outside one city in ten
-to one in seven, a real city's visits stray more than 25% from its style's mean, or two visits to
-one city share their dressing. It prints the frequencies it saw.
+along the road it came in by, a city's visits stray more than 25% from its style's mean, or two
+visits to one city share their dressing. It prints the frequencies it saw.
 
 ## Authoring
 
@@ -516,6 +519,12 @@ on: no tool rewrites a file that exists. Replacing a city means drafting a new o
    until neither changes anything) and run step 4. With `SITES=1` it relots instead only the
    blocks, of any district, whose listed site (a dock, stand, garage or rental lot) the rules no
    longer place, and leaves every other block's recipes as they are.
+6. `make restyle ARGS="<city id> <style> <name>"` runs `tools/restyle.ts`, which drafts a city of
+   another style on a catalogue city's street plan. The new city keeps the old one's nodes,
+   streets, gates, blocks, districts, parks and plaza, so it fits the old one's roads, and its
+   facilities, doors and contents are drawn afresh by the new style's rules. Then put its id in the
+   old one's place in `src/world.ts` and `src/world-roads.ts`, draft those roads' maps again
+   (step 3), redraft the doors and furniture as step 5 says, and run step 4.
 
 ## The storybook city's trades
 
@@ -574,6 +583,27 @@ Storybrook was drafted with `tools/draftcities.ts` onto Wumbleton's five roads (
 and r85), whose maps were then drafted again; it is the a end of every one of them. Its streets
 are a square grid only, since a block folds along its middle lines (`STYLE_POPUP` in
 `src/city-popup/popup-style.ts`). Its look is described in the README, under "Source".
+
+## The fair town's trades
+
+Futura, the fair town, has its own trades and the fairground, and no facility of any other city's,
+in the way Storybrook and Inkwell have theirs. The trades are the facilities in `src/facilities.ts`
+whose ids start with `fr` (each marked `fair`). They are the world of tomorrow as a World's Fair
+of about 1964 showed it: the robot works, the atomic kitchen works, the plastics plant, the colour
+television company and the model rocket works, and the monorail yard, which takes their parts.
+The rest are the town's everyday shops in their space-age dress, such as the automat, the saucer
+diner and the picturephone office, with its houses, apartments, Ryder depot and three parks. Its
+four big works have docks; every other trade is a kerb stop.
+
+Its goods are `FAIR_TOWN` in `src/cargo.ts`, and every job there draws from them alone. The
+fairground sends crates of fair souvenirs on as freight to the next city, and the city before
+Futura brings in drums of plastic pellets, sheets of aluminium or crates of vacuum tubes
+(`FAIR_FREIGHT_IN`, `freightFor` in `src/journey.ts`). `test/faircargo.ts` checks that only those
+goods move there.
+
+Futura was drafted with `tools/restyle.ts` on Higgle-on-the-Wobble's street plan, so it keeps
+that town's five roads (r19, r27, r49, r64 and r87), whose maps were then drafted again, and its
+streets were given names of the period by hand.
 
 ## Tractor-trailers' turns
 

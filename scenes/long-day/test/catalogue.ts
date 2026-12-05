@@ -32,7 +32,7 @@ for (const F of CATALOGUE) {
 }
 // (Five of each, but the storybook's two, and the one Victorian, sketch and pop-up towns that each
 // took a storybook town's place.)
-const WANT: Partial<Record<StyleId, number>> = { storybook: 2, victorian: 1, sketch: 1, popup: 1 };
+const WANT: Partial<Record<StyleId, number>> = { storybook: 1, victorian: 1, sketch: 1, popup: 1, fair: 1 };
 for (const id of Object.keys(STYLES) as StyleId[]) if (citiesOfStyle(id).length !== (WANT[id] ?? 5)) fails.push(`${id}: ${citiesOfStyle(id).length} cities, not ${WANT[id] ?? 5}`);
 for (const f of fails) console.log(`FAIL ${f}`);
 if (fails.length) (globalThis as any).process.exit(1);

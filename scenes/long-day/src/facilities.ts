@@ -12,7 +12,7 @@ import type { CityStyle } from "./styles.ts";
 export type FacilityId = keyof typeof FAC;
 // `story`: one of the storybook city's own trades, drawn by district only in a storybook city, where
 // no other is drawn (facilityAt).
-export interface FacilityDef { label: string; w: Partial<Record<District, number>>; dock?: boolean; story?: true; ink?: true; pop?: true }
+export interface FacilityDef { label: string; w: Partial<Record<District, number>>; dock?: boolean; story?: true; ink?: true; pop?: true; fair?: true }
 
 export const FAC = {
   // Industrial sources and receivers.
@@ -64,6 +64,8 @@ export const FAC = {
   printingWorks: { label: "Printing Works", w: {}, dock: true },
   // The pop-up city's box works (one to a pop-up city: CityPlan.worksBlock) is never drawn by district.
   boxWorks: { label: "Box Works", w: {}, dock: true },
+  // The fair town's fairground (one to a fair town: CityPlan.worksBlock) is never drawn by district.
+  fairground: { label: "Fairground", w: {}, dock: true },
   // Shops, restaurants and services.
   retail: { label: "Retail", w: { commercial: 6 } },
   bigBox: { label: "Big-Box Store", w: { commercial: 3 }, dock: true },
@@ -231,16 +233,40 @@ export const FAC = {
   ppKiteGreen: { label: "Kite Green", w: { park: 1.5 }, pop: true },
   ppBandstand: { label: "Bandstand", w: { park: 1 }, pop: true },
   ppBoatingPond: { label: "Boating Pond", w: { park: 1 }, pop: true },
+  // The fair town's trades (docs/long-day-cities.md, "The fair town's trades"): the world of tomorrow
+  // as the fair showed it, its robots, kitchens, plastics and television, and the town's everyday
+  // shops in their space-age dress. A fair town has these and its fairground, and no others.
+  frRobotWorks: { label: "Robot Works", w: { industrial: 2 }, dock: true, fair: true },
+  frKitchenWorks: { label: "Atomic Kitchen Works", w: { industrial: 2 }, dock: true, fair: true },
+  frPlasticsPlant: { label: "Plastics Plant", w: { industrial: 2 }, dock: true, fair: true },
+  frTelevisionCo: { label: "Colour Television Co.", w: { industrial: 2 }, dock: true, fair: true },
+  frRocketWorks: { label: "Model Rocket Works", w: { industrial: 1.5 }, fair: true },
+  frMonorailYard: { label: "Monorail Yard", w: { industrial: 1 }, fair: true },
+  frRyderDepot: { label: "Ryder Depot", w: { industrial: 2.5 }, fair: true },
+  frAutomat: { label: "Automat", w: { commercial: 2.5, downtown: 1 }, fair: true },
+  frSaucerDiner: { label: "Saucer Diner", w: { commercial: 2, residential: 0.3 }, fair: true },
+  frHiFiShop: { label: "Hi-Fi & Record Shop", w: { commercial: 2, downtown: 1 }, fair: true },
+  frFurnitureShowroom: { label: "Modern Furniture Showroom", w: { commercial: 1.5, downtown: 1 }, fair: true },
+  frSouvenirShop: { label: "Souvenir Shop", w: { commercial: 1.5, downtown: 2 }, fair: true },
+  frPicturephone: { label: "Picturephone Office", w: { downtown: 2, commercial: 0.5 }, fair: true },
+  frSupermarket: { label: "Supermarket", w: { commercial: 2.5, residential: 0.8 }, fair: true },
+  frPavilion: { label: "Exhibition Pavilion", w: { downtown: 2.5 }, fair: true },
+  frHouse: { label: "House", w: { residential: 12 }, fair: true },
+  frApartments: { label: "Apartments", w: { residential: 4, downtown: 1.5 }, fair: true },
+  frFountainCourt: { label: "Fountain Court", w: { park: 1.5 }, fair: true },
+  frSculptureGarden: { label: "Sculpture Garden", w: { park: 1 }, fair: true },
+  frBandshell: { label: "Bandshell", w: { park: 1 }, fair: true },
 } satisfies Record<string, FacilityDef>;
 
 const FAC_IDS = Object.keys(FAC) as FacilityId[];
 export const isStoryFacility = (id: FacilityId) => (FAC[id] as FacilityDef).story === true;
 export const isInkFacility = (id: FacilityId) => (FAC[id] as FacilityDef).ink === true;
 export const isPopFacility = (id: FacilityId) => (FAC[id] as FacilityDef).pop === true;
+export const isFairFacility = (id: FacilityId) => (FAC[id] as FacilityDef).fair === true;
 // Which town a facility belongs to: the storybook city's own trades, the sketch city's, the pop-up
-// city's, or every other city's.
-export type FacilityTown = "story" | "ink" | "pop" | "modern";
-const townOf = (id: FacilityId): FacilityTown => (isStoryFacility(id) ? "story" : isInkFacility(id) ? "ink" : isPopFacility(id) ? "pop" : "modern");
+// city's, the fair town's, or every other city's.
+export type FacilityTown = "story" | "ink" | "pop" | "fair" | "modern";
+const townOf = (id: FacilityId): FacilityTown => (isStoryFacility(id) ? "story" : isInkFacility(id) ? "ink" : isPopFacility(id) ? "pop" : isFairFacility(id) ? "fair" : "modern");
 export const townOfStyle = (s: CityStyle): FacilityTown => s.theme?.town ?? "modern";
 // The draw by district: each town's from its own trades.
 type DistrictDraw = Map<District, { ids: FacilityId[]; cum: number[]; total: number }>;
@@ -257,7 +283,7 @@ const drawTable = (town: FacilityTown): DistrictDraw => {
   }
   return out;
 };
-const BY_DISTRICT: Record<FacilityTown, DistrictDraw> = { modern: drawTable("modern"), story: drawTable("story"), ink: drawTable("ink"), pop: drawTable("pop") };
+const BY_DISTRICT: Record<FacilityTown, DistrictDraw> = { modern: drawTable("modern"), story: drawTable("story"), ink: drawTable("ink"), pop: drawTable("pop"), fair: drawTable("fair") };
 
 export function facilityAt(plan: CityPlan, bx: number, bz: number): FacilityId {
   const own = plan.fileFacility(bx, bz);
@@ -447,8 +473,9 @@ export function siteLayout(plan: CityPlan, bx: number, bz: number): SiteLayout {
     return { kind: "stand", side, a: STAND_DOOR_A, stand: STANDS[fac] ?? "farmStand", look: h(0x57d), forklift: WIDE_DOOR.has(fac) };
   }
   // Stores that take pallets by tractor-trailer have a truck yard as deep as an industrial one.
-  // (The knitting works has a shallow van dock with its process laid out beside it: storybook-buildings-town.ts.)
-  const deep = fac !== "knittingWorks" && fac !== "steamBrewery" && fac !== "printingWorks" && fac !== "boxWorks" && (plan.district(bx, bz) === "industrial" || fac === "bigBox" || fac === "grocery");
+  // (The towns' landmarks have shallow van docks with their works laid out beside them: the knitting
+// works, the brewery, the printing works, the box works and the fairground.)
+  const deep = fac !== "knittingWorks" && fac !== "steamBrewery" && fac !== "printingWorks" && fac !== "boxWorks" && fac !== "fairground" && (plan.district(bx, bz) === "industrial" || fac === "bigBox" || fac === "grocery");
   const edge = deep ? 22.5 : 12;
   const a0 = 11.5, a1 = deep ? 48.5 : 29.5;
   // Bay spacing varies by site: tight van docks to wide truck bays.
@@ -485,12 +512,12 @@ const palletDoor = (id: FacilityId) => {
   return PALLET_DOOR.has(id);
 };
 export const wideDoor = (id: FacilityId) => WIDE_DOOR.has(id) || palletDoor(id);
-export const isRyderFacility = (id: FacilityId) => id === "rentalLot" || id === "ryderWarehouse" || id === "ryderService" || id === "ryderOffice" || id === "sbTruckRoost" || id === "skRyderDepot" || id === "ppRyderDepot";
+export const isRyderFacility = (id: FacilityId) => id === "rentalLot" || id === "ryderWarehouse" || id === "ryderService" || id === "ryderOffice" || id === "sbTruckRoost" || id === "skRyderDepot" || id === "ppRyderDepot" || id === "frRyderDepot";
 // Where trucks are swapped: a city's Ryder rental lots, which in a storybook city are its truck
-// roosts and in a sketch or pop-up city its Ryder depots.
-export const RENTAL_LOTS: FacilityId[] = ["rentalLot", "sbTruckRoost", "skRyderDepot", "ppRyderDepot"];
+// roosts and in a sketch, pop-up or fair town its Ryder depots.
+export const RENTAL_LOTS: FacilityId[] = ["rentalLot", "sbTruckRoost", "skRyderDepot", "ppRyderDepot", "frRyderDepot"];
 // Homes, which have no name sign and are named by their address.
-export const isHome = (id: FacilityId) => id === "residence" || id === "apartment" || id === "sbPodHouse" || id === "sbTeeterFlats" || id === "skHouse" || id === "skFlats" || id === "ppHouse" || id === "ppFlats";
+export const isHome = (id: FacilityId) => id === "residence" || id === "apartment" || id === "sbPodHouse" || id === "sbTeeterFlats" || id === "skHouse" || id === "skFlats" || id === "ppHouse" || id === "ppFlats" || id === "frHouse" || id === "frApartments";
 export const hasSign = (id: FacilityId) => !isHome(id);
 // The parking garage site's fixed spots (garage.ts draws the garage, route.ts drives it). The way
 // in starts at the kerb lane GARAGE_IN_A along the frontage; the truck stops on the roof at

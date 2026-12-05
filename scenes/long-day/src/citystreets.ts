@@ -21,6 +21,7 @@ import { shade } from "./colour.ts";
 import { CityPlan } from "./cityplan.ts";
 import type { District } from "./cityplan.ts";
 import { cityTree, cm2, plantTree, roadTag, walkTag } from "./citykit.ts";
+import { MONO, monorailPylon, monorailStation, STATION } from "./monorail.ts";
 import type { Frontage } from "./citykit.ts";
 
 // ---- streets --------------------------------------------------------------------------------
@@ -112,7 +113,7 @@ export function dot(g: Batch, x: number, y: number, z: number, r: number, spin: 
   }
 }
 export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District, rnd: Rand, loF: Frontage, hiF: Frontage,
-  loAl: (a: number) => number, hiAl: (a: number) => number, a0: number, a1: number, feat: { el: boolean; fw: boolean; icClear: [number, number] | null; oneway?: boolean; ring?: boolean; loading?: (number | null)[]; median?: boolean; wet?: boolean[]; salt?: number; posts?: { right: boolean; s: number; r: number }[]; furniture?: [FurnitureItem[], FurnitureItem[]] | null }) {
+  loAl: (a: number) => number, hiAl: (a: number) => number, a0: number, a1: number, feat: { el: boolean; fw: boolean; icClear: [number, number] | null; oneway?: boolean; ring?: boolean; loading?: (number | null)[]; median?: boolean; wet?: boolean[]; salt?: number; posts?: { right: boolean; s: number; r: number }[]; furniture?: [FurnitureItem[], FurnitureItem[]] | null; mono?: { ac: number; a0: number; a1: number; st: [number, number] | null } | null }) {
   const box = (b: Batch, al: number, y: number, ac: number, lal: number, h: number, lac: number, color: number) =>
     axis === 0 ? b.box(al, y, ac, lal, h, lac, color) : b.box(ac, y, al, lac, h, lal, color);
   const len = a1 - a0, mid = (a0 + a1) / 2, cl = STREET / 2;
@@ -314,6 +315,44 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
         elevatedBent(s, at, ELEVATED_Y + 0.5);
         EL_COLUMNS.forEach((z, i) => { busy[i].push([at - 0.9, at + 0.9]); pavementObstacle(at, z, 0.5); });
       }
+    }
+  }
+  // Under a monorail (monorail.ts), its T-pylons on the beam's pavement, every MONO.pitch metres or
+  // so along the beam's straight: at the first spot near each that is clear of driveways, signs,
+  // streetlights, junction posts and the pavement's furniture. Along a station, three hold up its
+  // platform, and its lift tower stands on the far pavement at the first of the platform's ends (or
+  // its middle) with room for it.
+  const mono = feat.mono;
+  if (mono) {
+    const i = mono.ac < cl ? 0 : 1, out: 1 | -1 = i ? -1 : 1;
+    const clearAt = (j: number, p: number, r: number) => {
+      const d = j ? hiD : loD, sg = j ? hiS : loS, items = feat.furniture?.[j] ?? [];
+      return !inDrive(d, p, r + 0.3) && (sg === null || Math.abs(p - sg) > r + 0.7)
+        && busy[j].every(([b0, b1]) => p < b0 - r || p > b1 + r) && items.every(([, at]) => Math.abs(at - p) > r + 0.4);
+    };
+    const pylon = (at: number, reach: number) => {
+      const [x, z] = axis === 0 ? [at, mono.ac] : [mono.ac, at];
+      monorailPylon(s, x, z, CURB_H, axis === 0 ? 0 : out, axis === 0 ? out : 0, reach);
+      busy[i].push([at - 0.9, at + 0.9]); pavementObstacle(x, z, 0.6);
+    };
+    const near = (base: number, lo: number, hi: number, ok: (p: number) => boolean) => [0, 1, -1, 2, -2, 3, -3, 4, -4].map((o) => base + o).find((p) => p >= lo && p <= hi && ok(p));
+    const S = mono.st;
+    if (S) {
+      for (const base of [S[0] + 1.5, (S[0] + S[1]) / 2, S[1] - 1.5]) { const at = near(base, S[0] + 0.5, S[1] - 0.5, (p) => clearAt(i, p, 0.7)); if (at !== undefined) pylon(at, STATION.reach); }
+      const j = 1 - i, tAc = j ? STREET - 1.5 : 1.5, tAt = [S[0] + 2.2, S[1] - 2.2, (S[0] + S[1]) / 2].find((p) => clearAt(j, p, 1.0));
+      if (tAt !== undefined) {
+        const [x, z] = axis === 0 ? [tAt, tAc] : [tAc, tAt];
+        busy[j].push([tAt - 1.2, tAt + 1.2]); pavementObstacle(x, z, 1.0);
+      }
+      DC.lampSites.push(...monorailStation(s, axis, mono.ac, out, S[0], S[1], tAt === undefined ? null : [tAt, tAc]));
+    }
+    const lo = Math.max(a0 + 2.5, mono.a0 + 1), hi = Math.min(a1 - 2.5, mono.a1 - 1), n = Math.max(1, Math.round((hi - lo) / MONO.pitch));
+    let last = -Infinity;
+    for (let k = 0; k <= n && hi > lo; k++) {
+      const at = near(lo + (hi - lo) * k / n, lo, hi, (p) => p > last + 8 && (!S || p < S[0] - 6 || p > S[1] + 6) && clearAt(i, p, 0.7));
+      if (at === undefined) continue;
+      last = at;
+      pylon(at, 0);
     }
   }
   const wet = feat.wet ?? [false, false], bridge = wet[0] && wet[1];

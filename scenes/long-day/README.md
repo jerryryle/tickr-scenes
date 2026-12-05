@@ -261,9 +261,7 @@ boats moored along a river town's quays, the upturned rowboat by a bait shack, a
 carried as cargo; the car ferry (`ferryModel` in `src/countryworld.ts`) lofts its hull with the
 same code. The showroom's last frames line the boats up afloat and ashore, then show the ferry.
 
-The storybook city is a fantasy town that now and then takes a real city's turn. It is never one
-of the first two cities, and it never comes within `STORYBOOK_GAP` cities of the last one; past
-that, each city is one with `STORYBOOK_ODDS` (`isStorybookCity` in `src/visits.ts`). Its town is
+The storybook city is a fantasy town, visited like any other catalogue city. Its town is
 built in `src/city-storybook/storybook-buildings-town.ts` and its knitting works in `src/city-storybook/storybook-landmark-knitting-works.ts`.
 
 Its roads are candy cobbles in herringbone with polka-dot centre lines and pink zebras, its
@@ -582,6 +580,19 @@ to card once the town's reach passes `PTK_SWAP` (`src/truck.ts`). To look at it:
 make debug DEFINE="DEBUG_STYLE=popup DEBUG_VIEW=street"
 make view VIEW=popup                 # a street of folding blocks (tools/view/popup.ts); also popupmechs, popupbox
 make tool TOOL=popuptrucks SECS=15   # every truck as card; also popupmovers, popuppeople, popupgoods
+```
+
+The fair city is Futura, the world of tomorrow as a World's Fair of about 1964 showed it (`fair` in
+`src/styles.ts`, `src/city-fair/`): white banded slabs with rounded ends, round towers under saucer
+crowns and domed pavilions on green lawns, in white, pale aqua, gold and coral, with its fairground
+for a landmark. It is being built. So far it has its plan, on Higgle-on-the-Wobble's streets, and
+its trades and goods (docs/long-day-cities.md, "The fair town's trades"); its buildings, streets,
+traffic and truck are still the shared ones in its colours. `tools/atomicmood.ts` renders the
+concept shots its look was chosen from.
+
+```bash
+make debug DEFINE="DEBUG_VISIT=city=fair-futura,hour=12,snow=no DEBUG_VIEW=street"
+make tool TOOL=atomicmood SECS=12    # the atomic-age concepts; Futura is the second
 ```
 
 
