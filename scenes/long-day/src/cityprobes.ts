@@ -13,14 +13,14 @@ export const PK = { hydrant: 1, trash: 2, bench: 3, mailbox: 4, news: 5, meter: 
 export interface PavementObstacle { x: number; z: number; r: number; kind?: number }   // kind: PK
 
 export interface StreetProbes {
-  doors(plan: CityPlan, bx: number, bz: number): (KerbDoor | null)[];   // by the block's side (city.ts kerbDoors)
-  pavement(plan: CityPlan, bx: number, bz: number): PavementObstacle[];   // round the block (city.ts pavementObstacles)
+  doors(plan: CityPlan, bx: number, bz: number): (KerbDoor | null)[];   // This gives the block's doors by side (city.ts kerbDoors).
+  pavement(plan: CityPlan, bx: number, bz: number): PavementObstacle[];   // This gives what stands round the block (city.ts pavementObstacles).
 }
-// The driver's: the street's, and the vehicles parked in a dock's yard as axis-aligned boxes
-// (city.ts parkedObstacles), for its walks there to go round.
+// The driver's probes add the vehicles parked in a dock's yard as axis-aligned boxes (city.ts
+// parkedObstacles), which its walks there go round.
 export interface DriverProbes extends StreetProbes {
   parked(plan: CityPlan, bx: number, bz: number): { x: number; z: number; hx: number; hz: number }[];
 }
-// A block's front doors by side, and what stands on its pavement, or none without probes.
+// These return a block's front doors by side and what stands on its pavement, or none without probes.
 export function cityDoors(P: StreetProbes | null, plan: CityPlan, bx: number, bz: number): (KerbDoor | null)[] { return P?.doors(plan, bx, bz) ?? []; }
 export function cityPavement(P: StreetProbes | null, plan: CityPlan, bx: number, bz: number): PavementObstacle[] { return P?.pavement(plan, bx, bz) ?? []; }

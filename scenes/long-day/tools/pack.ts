@@ -12,8 +12,8 @@
 //
 // The Makefile runs this before every build of the scene, a test or a tool (its prebuild target,
 // through the build/world/world-packed.ts rule), and draws the maps into build/world/maps/
-// whenever this writes a new world; this does nothing when the packed files are newer than
-// everything they pack.
+// whenever this writes a new world. This does nothing when no input is newer than the newest one
+// the last pack recorded, and otherwise reads every input afresh.
 //
 //   node tools/pack.ts
 //
@@ -38,8 +38,12 @@ const inputs = [...roads.map((r) => r.file), ...cities.flatMap((c) => [c.file, .
 const listed = `// From ${JSON.stringify(inputs.map((f) => path.relative(sceneDir, f)))}`;
 const last = fs.existsSync(outFile) ? fs.readFileSync(outFile, "utf8") : "";
 const lastAsset = /WORLD_ASSET = "([^"]+)"/.exec(last)?.[1];
-const stale = !last.startsWith(`${listed}\n`) || !lastAsset || !fs.existsSync(path.join(assetDir, lastAsset))
-  || inputs.some((f) => fs.statSync(f).mtimeMs > fs.statSync(outFile).mtimeMs);
+// (The world is stale too when any input is newer than the newest one the last pack read, which
+// world-packed.ts records on its second line. The newest mtime is taken before the inputs are read,
+// so an input saved during the pack is newer than it next time.)
+const newest = Math.max(...inputs.map((f) => fs.statSync(f).mtimeMs));
+const lastNewest = Number(/^\/\/ Newest input: (\d+(?:\.\d+)?)$/m.exec(last)?.[1] ?? NaN);
+const stale = !last.startsWith(`${listed}\n`) || !lastAsset || !fs.existsSync(path.join(assetDir, lastAsset)) || !(newest <= lastNewest);
 if (stale) {
   const heads: string[] = [], roadHeads: string[] = [], chunks: Uint8Array[] = [];
   const index: Record<"layouts" | "contents" | "roads", Record<string, [number, number]>> = { layouts: {}, contents: {}, roads: {} };
@@ -76,6 +80,7 @@ if (stale) {
   fs.renameSync(tmpAsset, path.join(assetDir, name));
   const lines = [
     listed,
+    `// Newest input: ${newest}`,
     `// Every city's and road's head, and where its packed parts lie in the world asset (tools/pack.ts`,
     `// from src_world/city-*/*/ and src_world/roads/). Build output: edit the city files, contents`,
     `// files and road maps, not this.`,
