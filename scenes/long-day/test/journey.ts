@@ -3,7 +3,7 @@
 import { hash2 } from "../src/rng.ts";
 import { readConfig } from "../src/env.ts";
 import { slotEnd, TRUCK_SLOTS } from "../src/cargo.ts";
-import { V_JOIN } from "../src/country.ts";
+import { LEVELLED_GRADE, LEVELLED_ROADS, MAX_GRADE, V_JOIN } from "../src/country.ts";
 import { Journey } from "../src/journey.ts";
 
 {
@@ -52,8 +52,8 @@ import { Journey } from "../src/journey.ts";
         if (!r.inChannel(s) && !inRiver(s) && Math.abs(r.floorAt(s, 3) - (r.tunnelAt(s) ? y : r.baseAt(s))) > 1e-9) { err(`ground under the road is not the road at s${s} (c${j.st.city})`); break; }
       }
       for (const p of r.pieces) for (let s = p.s - 10; s <= p.s + p.len + 10; s += 5)
-        if (Math.abs(r.baseAt(s) - r.baseAt(p.s)) > 0.01) { err(`${p.kind} not level: ${(r.baseAt(s) - r.baseAt(p.s)).toFixed(2)} m at s${s.toFixed(0)} (c${j.st.city})`); break; }
-      if (steep > 0.0551) err(`road too steep: ${(steep * 100).toFixed(1)}% (c${j.st.city})`);
+        if (Math.abs(r.baseAt(s) - r.baseAt(p.s)) > 0.01) { err(`${p.kind} not level: ${(r.baseAt(s) - r.baseAt(p.s)).toFixed(2)} m at s${s.toFixed(0)} (${r.geo.map.id}, c${j.st.city})`); break; }
+      if (steep > (LEVELLED_ROADS.includes(r.geo.map.id) ? LEVELLED_GRADE : MAX_GRADE) + 1e-4) err(`road too steep: ${(steep * 100).toFixed(1)}% (${r.geo.map.id}, c${j.st.city})`);
       // A tractor on the road is caught up, followed at a safe distance and passed.
       if (r.tractor) {
         const tr = r.tractorRun;
