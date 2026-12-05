@@ -39,6 +39,6 @@ export const POPUP: Theme = {
     const pop = S.journey.themeReach("popup");   // (as far as the collage has reached the land)
     S.truck.popupCard(pop); S.other?.popupCard(pop); PCF.on.value = pop;
     PP.glow.value = NIGHT_GLOW.value;   // (the town's lit windows: popup-cards.ts)
-    kgSky.update(pop >= 0.5, S.engine.camera, shown, S.atmosphere.night, weather); S.atmosphere.collage(pop >= 0.5, S.engine);
+    kgSky.update(pop >= 0.5, S.engine.camera, shown, S.atmosphere.night, weather); S.atmosphere.collage(pop, S.engine);
   },
 };
