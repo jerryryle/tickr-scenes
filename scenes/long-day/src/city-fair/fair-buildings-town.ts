@@ -92,7 +92,7 @@ function frBanded(s: Batch, p: FrPt[], y0: number, floors: number, wall: number,
 const FR_SAUCER: readonly (readonly [number, number])[] = [[0, 0], [0.43, 0], [1, 0.39], [0.94, 0.56], [0.36, 0.67], [0, 1]];
 export function frSaucer(s: Batch, x: number, y: number, z: number, r: number, h: number, wall: number, trim: number) {
   s.lathe("frSaucer", FR_SAUCER, x, y, z, r, h, wall, 16);
-  s.cyl(x, y + h * 0.42, z, r * 0.985, h * 0.07, trim, 16);
+  s.aux.set(0, 0, -6); s.cyl(x, y + h * 0.42, z, r * 0.985, h * 0.07, trim, 16); s.aux.set(0, 0, -1);   // (its trim band glows after dark)
 }
 // A dome of radius r on y, smooth.
 const FR_DOME: readonly (readonly [number, number])[] = [[1, 0], [0.97, 0.25], [0.87, 0.5], [0.7, 0.72], [0.45, 0.9], [0, 1]];

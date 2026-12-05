@@ -31,6 +31,8 @@ export const FAIRGROUND = {
   flags: { n: 1.4, a0: 33.5, a1: 50.5, h: 6.5 },
 };
 const FG = FAIRGROUND;
+// The dome's white: a touch below full, as it glows in its own colour after dark (a full white glowed flat).
+const FG_FLOOD = 0xe8ecef;
 
 // buildFairgroundStatic draws the podium over the dock and the pavilion on it, the globe and its pool, the needle,
 // the flags and the trees, in the block's grid frame (docksite.ts buildDockSite: P is frontPt on the
@@ -54,18 +56,23 @@ export function buildFairgroundStatic(s: Batch, P: (a: number, n: number) => [nu
   const V = FG.pavilion, R = Math.min(a1 - a0, n1 - n0) / 2 - 0.4, [px, pz] = at((a0 + a1) / 2, (n0 + n1) / 2), y1 = top + 0.6;
   frWalls(s, frCircle(px, pz, R - V.gap, 16), y1, y1 + V.glass, FR.aqua, FACADE.CURTAIN, 2);
   for (let k = 0; k < V.columns; k++) { const t = k / V.columns * Math.PI * 2; s.cyl(px + Math.cos(t) * R, y1 + V.glass / 2, pz + Math.sin(t) * R, V.column, V.glass, FR.white, 6); }
+  // (The roof ring, the dome and its finial are floodlit after dark: aux -6 glows in their own colour.)
+  s.aux.set(0, 0, -6);
   s.cyl(px, y1 + V.glass + V.ring / 2, pz, R + 0.5, V.ring, FR.gold, 20);
-  frDome(s, px, y1 + V.glass + V.ring, pz, R - 0.6, FR.white, 18);
+  frDome(s, px, y1 + V.glass + V.ring, pz, R - 0.6, FG_FLOOD, 18);
   frFinial(s, px, y1 + V.glass + V.ring + R - 0.6, pz, 3.6);
+  s.aux.set(0, 0, -1);
 
   // The globe in its pool, on its pedestal: rings of latitude and meridians, and a gold orbit.
   const G = FG.globe, [gx, gz] = at(G.a, G.n), gy = y0 + G.pedestal + G.r;
   s.cyl(gx, y0 + 0.25, gz, G.pool, 0.5, FR.white, 20);
   s.cyl(gx, y0 + 0.45, gz, G.pool - 0.4, 0.12, 0x5aa8d8, 20);
   s.lathe("fgPedestal", [[1, 0], [0.55, 0.5], [0.4, 1]], gx, y0 + 0.5, gz, 2.4, G.pedestal - 0.5, FR.white, 10);
+  s.aux.set(0, 0, -6);   // (the globe's rings and orbit floodlit after dark)
   for (const lat of [-60, -30, 0, 30, 60]) { const t = lat * Math.PI / 180; s.tubeSeg(gx, gy + Math.sin(t) * G.r, gz, Math.cos(t) * G.r, 0.32, FR.steel, 20); }
   for (let k = 0; k < 6; k++) s.tubeSeg(gx, gy, gz, G.r, 0.32, FR.steel, 20, 0, Math.PI / 2, k * Math.PI / 6);
   s.tubeSeg(gx, gy, gz, G.r * 1.28, 0.3, FR.gold, 24, 0.38, 0, 0);
+  s.aux.set(0, 0, -1);
   // (Fountain jets round its foot: thin white plumes.)
   for (let k = 0; k < 8; k++) { const t = k / 8 * Math.PI * 2, r = G.pool - 1.6; s.cone(gx + Math.cos(t) * r, y0 + 1.3, gz + Math.sin(t) * r, 0.25, 1.7, 0xeaf6fa, 5); }
 
@@ -80,8 +87,10 @@ export function buildFairgroundStatic(s: Batch, P: (a: number, n: number) => [nu
   s.cyl(nx, y0 + N.top / 2, nz, 0.9, N.top, FR.offWhite, 8);
   frSaucer(s, nx, y0 + N.top, nz, N.saucerR, N.saucerH, FR.white, FR.coral);
   s.aux.set(0, 0, -2); s.tubeSeg(nx, y0 + N.top + N.saucerH * 0.48, nz, N.saucerR * 0.99, N.saucerH * 0.25, FR.lamp, 24); s.aux.set(0, 0, -1);
+  s.aux.set(0, 0, -6);   // (the mast and its ball floodlit after dark)
   s.cone(nx, y0 + N.top + N.saucerH + N.mast / 2, nz, 0.35, N.mast, FR.white, 6);
   s.ico(nx, y0 + N.top + N.saucerH + N.mast, nz, 0.9, FR.gold);
+  s.aux.set(0, 0, -1);
 
   // Flags along the street, the town's trims in turn; lollipop trees at the corner.
   const F = FG.flags, trims = [FR.coral, FR.aqua, FR.gold, FR.navy];

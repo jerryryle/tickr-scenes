@@ -306,12 +306,12 @@ export class TestViews {
       cam.position.set(e[0], e[1], e[2]); cam.lookAt(e[3], e[4], e[5]);
     } else if (DEBUG_AT) {
       // Circling low over a point ("at:x,z"), a junction's poles and its traffic; or, given a
-      // heading too ("at:x,z,h"), from a fixed spot in the street 16 m out that way and 5 m up. The
+      // heading too ("at:x,z,h"), from a fixed spot in the street 16 m out that way and 5 m up (or d m out and 9 m up, "at:x,z,h,d"). The
       // point is in the journey's coordinates, moved to the world's as the jam shot's is.
       const o = this.S.worldOffset();
       cx = DEBUG_AT[0] + o[0]; cz = DEBUG_AT[1] + o[1];
       const a = this.t * 0.25;
-      if (DEBUG_AT.length > 2) { const h = DEBUG_AT[2]; cam.position.set(cx + Math.cos(h) * 16, 5, cz - Math.sin(h) * 16); cam.lookAt(cx, 1.2, cz); }
+      if (DEBUG_AT.length > 2) { const h = DEBUG_AT[2], d = DEBUG_AT[3] ?? 16, far = d > 16; cam.position.set(cx + Math.cos(h) * d, far ? 9 : 5, cz - Math.sin(h) * d); cam.lookAt(cx, far ? 28 : 1.2, cz); }
       else { cam.position.set(cx + Math.cos(a) * 30, 22, cz + Math.sin(a) * 30); cam.lookAt(cx, 0, cz); }
     } else if (DEBUG_VIEW === "street") {
       cam.position.set(cx - 1.5, 3.2, cz + 150 - this.t * 3);

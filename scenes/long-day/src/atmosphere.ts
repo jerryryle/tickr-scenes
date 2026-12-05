@@ -452,6 +452,17 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
     if (k > 0) { engine.fog.color.lerp(paper, k); engine.sky.lerp(paper, k); this.zenith.value.lerp(paper, 0.8 * k); this.horizon.value.lerp(paper, k); }
   }
 
+  // Futura's night (city-fair/fair-theme.ts): after dark the sky goes to the World's Fair's deep
+  // navy, an indigo glow low round the horizon and a blue haze, by `w`, how far the fair has reached
+  // the land. Cloud keeps some of the night's own grey.
+  fairNight(w: number, engine: Engine) {
+    const k = this.night * w * (1 - 0.6 * this.weather.cloud);
+    if (k <= 0) return;
+    engine.sky.lerp(this.tmp.setHex(0x0a1238), k); this.zenith.value.lerp(this.tmp, k);
+    this.horizon.value.lerp(this.tmp.setHex(0x34407a), 0.8 * k);
+    engine.fog.color.lerp(this.tmp.setHex(0x1c2550), 0.7 * k);
+  }
+
   // After the view distance is set for the frame: fog weather pulls the haze in, and Storybrook's
   // fog pulls it in by a further fraction, fogPull (collage).
   private fogPull = 0;
