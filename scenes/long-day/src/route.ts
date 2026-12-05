@@ -342,10 +342,10 @@ export class Path {
       const legRoom = toNode + corner(oIn).u - R * Math.tan(ang / 2), mustIn = wide && m === "R" && legRoom >= WIDE_MUST_CHANGE;
       if (oIn !== laneOf(lo) && legRoom < MIN_CHANGE && !mustIn) oIn = laneOf(lo);
       // (The last turn, a left from the kerb lane with too little room after it to move back to
-      // the kerb before the stop: taken wide, into the kerb lane, so the stop is at the kerb. Into a
-      // garage, whose way in starts in the kerb lane, from the inner lane too, moving over to the
-      // kerb on the leg before it where that has room. On seed 13's city 7 the truck otherwise moved 3 m
-      // across in 4.5 m.)
+      // the kerb before the stop: taken wide, into the kerb lane, so the stop is at the kerb. A garage's
+      // way in starts in the kerb lane, so a last left into one is taken from the kerb lane even from
+      // the inner lane, where the leg before it has room to move over. On seed 13's city 7 the truck
+      // otherwise moved 3 m across in 4.5 m.)
       if (m === "L" && ei === route.edges.length - 1 && oIn === LANE_INNER && (lo === LANE_KERB || !!route.garageIn && legRoom >= MIN_CHANGE) && route.after - corner(oIn).v - R * Math.tan(ang / 2) < MIN_CHANGE) oIn = LANE_KERB;
       // (Still swung out of a wide right just behind: this turn tightens to leave it easeLen
       // to ease back over in first; with too little room even for that, on from where it is.)

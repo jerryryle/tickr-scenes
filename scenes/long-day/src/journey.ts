@@ -1392,17 +1392,37 @@ export class Journey {
     // The old truck stays parked at a swap lot until the new one is well away.
     if (st.parked && Math.hypot(st.parked.x - this.pose.x, st.parked.z - this.pose.z) > 220) st.parked = null;
     if (!this.path) {
-      if (!st.stops.length && st.simTime >= st.retryAt) {
-        this.planStops();
-        if (!st.stops.length) st.retryAt = st.simTime + 5;
+      // (A stop with no route is skipped, and the next one tried in the same step, so a truck
+      // rolling in off the gate street never holds still for a step and then carries on.)
+      for (let tries = 0; !this.path && st.mode === "drive" && tries < 8; tries++) {
+        if (!st.stops.length) {
+          if (st.simTime < st.retryAt) break;
+          this.planStops();
+          if (!st.stops.length) { st.retryAt = st.simTime + 5; break; }
+        }
+        this.routeTo(st.stops[0]);
       }
-      const next = st.stops[0];
-      // (Waiting for a job: standing, so the route found next starts from rest.)
-      if (!next) { st.v = 0; st.acc = 0; this.placePose(); return; }
-      this.routeTo(next);
-      if (!this.path) return;
+      if (st.mode !== "drive") return;
+      if (!this.path) { this.brakeToWait(dt); return; }
     }
     this.drive(dt);
+  }
+  // With no route to drive, the truck waits where it is. Rolling in off the gate street with no job
+  // found yet, it first brakes to a stand along the street it is on, at BRAKE, or harder to stop
+  // short of the junction ahead. The route found next starts from where it stands (st.at).
+  private brakeToWait(dt: number) {
+    const st = this.st;
+    if (st.v > 0) {
+      const G = this.plan.graph, N = G.nodes[G.dedgeTo(st.at.d)];
+      const room = Math.max(0, st.at.before - N.arms[G.armIndexIn(st.at.d)].mouth - STOP_BACK - STOP_GAP - this.frontX);
+      const dec = room > 0 ? Math.min(MAX_DECEL, Math.max(BRAKE, st.v * st.v / (2 * room))) : MAX_DECEL;
+      const v1 = Math.max(0, st.v - dec * dt), ds = Math.min(room, (st.v + v1) / 2 * dt);
+      st.at = { ...st.at, before: st.at.before - ds };
+      this.accel = (v1 - st.v) / dt; this.lastStep = ds;
+      st.v = ds >= room ? 0 : v1;
+    }
+    st.acc = 0;
+    this.placePose();
   }
 
   private drive(dt: number) {

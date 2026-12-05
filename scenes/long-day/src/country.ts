@@ -304,7 +304,7 @@ function arriveV(u: number) { return V_GATE + (V_JOIN - V_GATE) * (1 - smooth(TH
 
 // Hills: HILLS gives how hilly each land is (0 flat to 1), and MAX_GRADE is the steepest grade the
 // drafter gives a road. Levelling the attraction sites placed by hand took the roads in
-// LEVELLED_ROADS to LEVELLED_GRADE, which test/journey.ts allows on those roads alone.
+// LEVELLED_ROADS to LEVELLED_GRADE, which test/roads.ts and test/journey.ts allow on those roads alone.
 export const HILLS: Record<BiomeId, number> = { coastal: 0.9, forest: 1, desert: 0.7, farmland: 0.55, prairie: 0.35, wetlands: 0, storybook: 1 };
 export const MAX_GRADE = 0.055;
 export const LEVELLED_ROADS = ["r25", "r44", "r51"], LEVELLED_GRADE = 0.065;
