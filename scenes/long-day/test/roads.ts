@@ -2,8 +2,10 @@
 // road driven from b to a is the same road as driven from a to b: placed so their gate b ends meet,
 // each point, ground height and land of one is the other's turned half round (to 2 cm: the
 // headings are held to a microradian). Every road has one roadside attraction of its own
-// (attractions.ts), facing a to b.
-import { CountryRoad, roadMetres } from "../src/country.ts";
+// (attractions.ts), facing a to b. Every set piece stands on level road, and no road is steeper than
+// MAX_GRADE (LEVELLED_GRADE on LEVELLED_ROADS): test/journey.ts checks the same on the drives it
+// reaches, which a short run never does for most roads.
+import { CountryRoad, LEVELLED_GRADE, LEVELLED_ROADS, MAX_GRADE, RoadGeo, roadMetres } from "../src/country.ts";
 import { STYLES } from "../src/styles.ts";
 import type { StyleId } from "../src/styles.ts";
 import type { Climate } from "../src/climate.ts";
@@ -36,6 +38,15 @@ import { ATTRACTION_SIGNS } from "../src/attsigns.ts";
       if (p.way !== 1 && p.way !== -1) err(`${r.id}: a ${p.kind} faces no way`);
       if (p.s < 0 || p.s + p.len > M.length + 2000) err(`${r.id}: a ${p.kind} off the road at ${p.s}`);
     }
+    const G = new RoadGeo(M);
+    for (const q of M.pieces) {
+      const p = G.inMap(q);
+      for (let s = p.s - 10; s <= p.s + p.len + 10; s += 1)
+        if (Math.abs(G.baseAt(s) - G.baseAt(p.s)) > 0.01) { err(`${r.id}: its ${p.kind} at s${p.s.toFixed(0)} is not level: ${(G.baseAt(s) - G.baseAt(p.s)).toFixed(2)} m at s${s.toFixed(0)}`); break; }
+    }
+    let steep = 0;
+    for (let s = 0; s < M.length; s += 1) steep = Math.max(steep, Math.abs(G.baseAt(s + 1) - G.baseAt(s)));
+    if (steep > (LEVELLED_ROADS.includes(M.id) ? LEVELLED_GRADE : MAX_GRADE) + 1e-4) err(`${r.id}: ${(steep * 100).toFixed(1)}% is too steep`);
     const att = M.pieces.filter((p) => p.kind === "attraction");
     if (att.length !== 1) err(`${r.id}: ${att.length} attractions, not one`);
     else if (att[0].way !== 1) err(`${r.id}: its attraction faces b to a`);
