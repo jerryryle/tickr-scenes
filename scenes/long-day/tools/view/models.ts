@@ -27,6 +27,8 @@ import { fitStovepipe } from "../../src/crewmotion.ts";
 import type { TruckModel } from "../../src/truckspec.ts";
 import { FleetBaker } from "../../src/fleet.ts";
 import { fairRigs } from "../../src/city-fair/fair-vehicles.ts";
+import { Figures } from "../../src/figure.ts";
+import { FIG_STYLE, HAIRS, PANTS, SHIRTS, SKINS, walkSwing } from "../../src/bodies.ts";
 import { num } from "./subject.ts";
 import type { Subject, View } from "./subject.ts";
 
@@ -490,10 +492,43 @@ const vmFairRide: Subject = {
   },
 };
 
+// Futura's people in early-1960s dress (city-fair/fair-figures.ts): a row of adults and a row of
+// children standing, a row walking by and two sitting on a bench.
+const vmFairPeople: Subject = {
+  about: "Futura's people in early-1960s dress (fair-figures.ts): rows standing, walking and sitting; cam=rows|close|close2|walk",
+  make(ctx) {
+    const root = new THREE.Group(), g = new Batch();
+    g.box(6, -0.05, 0, 30, 0.1, 12, 0xd8dde2); g.box(13.5, 0.22 + 0.15, -3.2, 1.6, 0.06, 0.45, 0xe0b450);
+    root.add(g.build(ctx.mats.solid)!);
+    const F = new Figures(root as unknown as THREE.Scene, ctx.mats.solid, 3000);
+    const who = (i: number) => ({ shirt: SHIRTS[(i * 5 + 1) % SHIRTS.length], pants: PANTS[(i * 3 + 2) % PANTS.length], skin: SKINS[(i * 7) % SKINS.length], hair: HAIRS[(i * 11 + 3) % HAIRS.length] });
+    return {
+      root, focus: new THREE.Vector3(6, 0.9, -1), size: 9,
+      frame(t) {
+        const was = FIG_STYLE.theme; FIG_STYLE.theme = "fair";
+        try {
+          F.begin();
+          for (let i = 0; i < 14; i++) F.person({ x: i * 0.95, z: 0, yaw: Math.PI / 2, ...who(i) });
+          for (let i = 0; i < 8; i++) F.person({ x: 1 + i * 1.1, z: -1.6, s: 0.62, yaw: Math.PI / 2, ...who(40 + i) });
+          for (let i = 0; i < 8; i++) { const w = walkSwing(t * 1.2 + i * 0.4); F.person({ x: ((i * 2.2 + t * 1.2) % 18) - 2, z: -4.6, yaw: 0, y: undefined, legs: w.legs, arms: w.arms, ...who(80 + i) }); }
+          for (let i = 0; i < 2; i++) F.person({ x: 13 + i * 0.8, z: -3.0, yaw: Math.PI / 2, hip: 0.43, legs: [1.45, 1.45], shins: [0.1, 0.1], ...who(120 + i * 3) });
+          F.end_();
+        } finally { FIG_STYLE.theme = was; }
+      },
+      views: {
+        rows: vmView(6, 2.0, -12, 6, 0.9, -2, 50),
+        close: vmView(3.5, 1.3, -3.4, 3.5, 0.9, 0, 54),
+        close2: vmView(10.5, 1.3, -3.4, 11, 0.8, -1.5, 54),
+        walk: vmView(7, 1.6, -9, 7, 0.9, -4.6, 44),
+      },
+    };
+  },
+};
+
 export const SUBJECTS_MODELS: Record<string, Subject> = {
   car: vmCar, carlot: vmCarLot, garage: vmGarage, boat: vmBoat, cargoboats: vmCargoBoats, ferry: vmFerry,
   cow: vmCow, ranchhorse: vmRanchHorse, herd: vmHerd, herdwalk: vmHerdWalk, bakedcows: vmBakedCows,
   horse: vmHorse, horserow: vmHorseRow, tractor: vmTractor, orchardstand: vmOrchardStand,
   truck: vmTruck, truckrow: vmTruckRow, storydriver: vmStoryDriver, carriageclip: vmCarriageClip, carriagefleet: vmCarriageFleet,
-  fairride: vmFairRide,
+  fairride: vmFairRide, fairpeople: vmFairPeople,
 };

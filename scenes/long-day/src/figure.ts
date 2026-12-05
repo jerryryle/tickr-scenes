@@ -7,6 +7,7 @@ import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
 import { CURB_H } from "./grid.ts";
 import { pfgDog, pfgPerson } from "./city-popup/popup-figures.ts";
+import { ffgPerson } from "./city-fair/fair-figures.ts";
 import { FIG_STYLE } from "./bodies.ts";
 import type { Body, DogPose, V3, VicDress, VicHat } from "./bodies.ts";
 
@@ -147,6 +148,7 @@ export class Figures {
     if (FIG_STYLE.theme === "storybook" && this.costumes) { this.storyPerson(b); return; }
     if (FIG_STYLE.theme === "sketch" && b.dress !== "own") { this.skPerson(b); return; }
     if (FIG_STYLE.theme === "popup" && b.dress !== "own") { pfgPerson(this, b); return; }   // (flat card on split pins: city-popup/popup-figures.ts)
+    if (FIG_STYLE.theme === "fair" && this.costumes && b.dress !== "own") { ffgPerson(this, b); return; }   // (early-1960s dress: city-fair/fair-figures.ts)
     this.personBody(b);
   }
   // The sketch city's people (FIG_STYLE.theme === "sketch"), drawn as a pen draws passers-by: a paper torso with
@@ -352,7 +354,8 @@ export class Figures {
     if (woman && hat !== "bonnet") Hd(0.03, -0.13, 0.09, 0.11, 0.13, b.hair);   // the hair up in a bun
     if (parasol) { const hd = this.handR; this.umbrella(hd[0] - fx * 0.05, this.head[1] + 0.45 * s, hd[2] - fz * 0.05, hd, b.parasol!, 0, yaw + Math.PI / 4, 0.4); }
   }
-  private personBody(b: Body) {
+  // The plain body every dress builds on (the costumes call it for the body under their clothes).
+  personBody(b: Body) {
     const s = b.s ?? 1, yaw = b.yaw, fx = Math.cos(yaw), fz = -Math.sin(yaw), rx = Math.sin(yaw), rz = Math.cos(yaw);
     const y0 = b.y ?? CURB_H, H = b.hip ?? 0.86 * s, hy = y0 + H, lean = b.lean ?? 0, tilt = b.tilt ?? 0;
     const legs = b.legs ?? [0, 0], arms = b.arms ?? [0, 0], lo = b.legOut ?? [0, 0], ao = b.armOut ?? [0, 0];

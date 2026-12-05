@@ -92,7 +92,7 @@ export const FVG_KINDS: Record<FvgK, Kind> = {
     draw(v, F, t) {
       const f = frameOf(v.bx, v.bz, v.side, v.a), [x, z] = P(f, v.a, v.n), up = t > FVG_SLIP && t < FVG_SLIP + 4.5 ? vEase(ramp(t, FVG_SLIP + 0.2, FVG_SLIP + 0.9)) : 0;
       const give = vEase(ramp(t, FVG_HAND, FVG_HAND + 0.6)) * (1 - vEase(ramp(t, FVG_HAND + 1, FVG_HAND + 1.6)));
-      F.person({ x, z, yaw: toStreet(f) + 0.5, arms: [0.1 + 1.3 * give, 2.5], armOut: [0, 0.2], nod: -0.5 * up, ...castAt(v, 0), shirt: FV.white, hat: FV.navy });
+      F.person({ x, z, yaw: toStreet(f) + 0.5, arms: [0.1 + 1.3 * give, 2.5], armOut: [0, 0.2], nod: -0.5 * up, ...castAt(v, 0), shirt: FV.white, hat: FV.navy, dress: "own" });
       const hr: V3 = [F.handR[0], F.handR[1], F.handR[2]], hl: V3 = [F.handL[0], F.handL[1], F.handL[2]];
       // The bunch on its strings, swaying; the first goes to the child's hand as he hands it over.
       for (let i = 0; i < FVG_BUNCH; i++) {
@@ -147,7 +147,7 @@ export const FVG_KINDS: Record<FvgK, Kind> = {
         const ws = walkSwing((t * FVG_TOUR_PACE) / s + i * 0.41);
         if (i === 0) {
           // The guide: the pennant's pole up from the right hand; pointing with the left at the buildings.
-          F.person({ x: q.x, z: q.z, yaw: q.h, y: Y0 + ws.bob, legs: ws.legs, arms: [lerp(ws.arms[0], 1.6, point), 1.5], armOut: [-0.9 * point, 0], fore: [lerp(ws.arms[0], 1.6, point), 2.4], turn: -0.8 * point, shirt: FV.navy, pants: FV.navy, skin: extra(v, 0).skin, hair: extra(v, 0).hair, hat: FV.white });
+          F.person({ x: q.x, z: q.z, yaw: q.h, y: Y0 + ws.bob, legs: ws.legs, arms: [lerp(ws.arms[0], 1.6, point), 1.5], armOut: [-0.9 * point, 0], fore: [lerp(ws.arms[0], 1.6, point), 2.4], turn: -0.8 * point, shirt: FV.navy, pants: FV.navy, skin: extra(v, 0).skin, hair: extra(v, 0).hair, hat: FV.white, dress: "own" });
           const h = F.handR, top: V3 = [h[0], h[1] + 1.2, h[2]];
           F.seg(h[0], h[1] - 0.1, h[2], top[0], top[1], top[2], 0.025, FV.chrome);
           const fl = Math.sin(t * 2.2) * 0.15, bx = -Math.cos(q.h), bz = Math.sin(q.h);
@@ -170,7 +170,7 @@ export const FVG_KINDS: Record<FvgK, Kind> = {
     step(v) { v.st[1] += FVG_BAND_PACE * SIM_DT; roundCorner(v); },
     draw(v, F, t, D) {
       const ws = walkSwing(t * FVG_BAND_PACE), legs: [number, number] = [ws.legs[0] * 1.7, ws.legs[1] * 1.7], skin = (i: number) => extra(v, i).skin;
-      const dress = (i: number): Body => ({ x: 0, z: 0, yaw: 0, shirt: FV.white, pants: FV.navy, skin: skin(i), hair: FV.dark, hat: FV.white, hatH: 0.24 });
+      const dress = (i: number): Body => ({ x: 0, z: 0, yaw: 0, shirt: FV.white, pants: FV.navy, skin: skin(i), hair: FV.dark, hat: FV.white, hatH: 0.24, dress: "own" });
       // The majorette: the baton spinning in her right hand, held out in front.
       const m = fvgTrail(v, D.st[1], 0, v.n);
       F.person({ ...dress(0), x: m.x, z: m.z, yaw: m.h, y: Y0 + ws.bob, legs, arms: [ws.arms[0], 1.5], fore: [ws.arms[0], 1.6], pants: FV.white, shirt: FV.coral });
@@ -268,7 +268,7 @@ export const FVG_KINDS: Record<FvgK, Kind> = {
       // The vendor behind the counter, handing the waffle over as the one in front is served.
       const k = Math.floor(t / FVG_WAFFLE_T), ph = t - k * FVG_WAFFLE_T, hand = Math.sin(Math.PI * ramp(ph, 4.6, 6.2));
       const [vx, vz] = P(f, v.a - 0.2, v.n + 0.6);
-      F.person({ x: vx, z: vz, yaw: toStreet(f), arms: [0.4 + 0.9 * hand, 0.6 + 0.5 * Math.sin(t * 2)], fore: [0.8 + 0.8 * hand, 1.4], nod: 0.3 - 0.3 * hand, ...castAt(v, 1), shirt: FV.white, hat: FV.white, hatH: 0.18 });
+      F.person({ x: vx, z: vz, yaw: toStreet(f), arms: [0.4 + 0.9 * hand, 0.6 + 0.5 * Math.sin(t * 2)], fore: [0.8 + 0.8 * hand, 1.4], nod: 0.3 - 0.3 * hand, ...castAt(v, 1), shirt: FV.white, hat: FV.white, hatH: 0.18, dress: "own" });
       if (hand > 0.2) { const h = F.handL; F.box(h[0], h[1], h[2], 0.2, 0.04, 0.2, f.h0, 0, FV.waffle); }
       // The queue: the front at the counter, the rest along the pavement, shuffling up as each is
       // served; the newcomer walking up to the back.
