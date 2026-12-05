@@ -313,10 +313,10 @@ const vmTrail = (m: TruckModel) => m === "tractor" ? -6 : 0;
 // from out ahead and up, front from a front quarter, side from its left, low from ahead, rear from
 // a rear quarter.
 const vmTruck: Subject = {
-  about: "a truck (truck.ts): model= (box16 box26 reefer flatbed tractor), toon=0..1, carriage=0..1, honk= seconds into a horn blast (running on through a video), street=1 a dark street under it; cam=jam|front|side|low|rear",
+  about: "a truck (truck.ts): model= (box16 box26 reefer flatbed tractor), toon=0..1, carriage=0..1, atomic=0..1, honk= seconds into a horn blast (running on through a video), street=1 a dark street under it; cam=jam|front|side|low|rear",
   make(ctx, p) {
     const kit = vmKit(), model = vmKind(p.model, VM_TRUCKS, "truck model"), t = new Truck(kit, model), root = new THREE.Group();
-    t.toon = num(p, "toon", 0); t.carriage = num(p, "carriage", 0);
+    t.toon = num(p, "toon", 0); t.carriage = num(p, "carriage", 0); t.atomic = num(p, "atomic", 0);
     t.root.position.set(-SPECS[model].noseFront, 0, 0); t.update(0, 0); root.add(t.root);
     const honk = num(p, "honk", -1), B = vmBounds(t.root), street = p.street === "1";
     if (street) {
@@ -357,18 +357,18 @@ const vmStoryDriver: Subject = {
 };
 // One model three times side by side along +x at none, half and all of a morph, on a lot.
 const vmTruckRow: Subject = {
-  about: "a truck model three times at none, half and all of a morph: model=, morph=carriage|toon; cam=side (all three broadside), quarter (the whole morph close), seat (a carriage's seat from the kerb side)",
+  about: "a truck model three times at none, half and all of a morph: model=, morph=carriage|toon|atomic; cam=side (all three broadside), quarter (the whole morph close), seat (a carriage's seat from the kerb side)",
   make(ctx, p) {
     const kit = vmKit(), model = vmKind(p.model, VM_TRUCKS, "truck model"), toon = p.morph === "toon", root = new THREE.Group(), G = vmGap(model);
     const trucks = [0, 0.5, 1].map((k, j) => {
       const t = new Truck(kit, model);
-      if (toon) t.toon = k; else t.carriage = k;
+      if (toon) t.toon = k; else if (p.morph === "atomic") t.atomic = k; else t.carriage = k;
       t.setPose(j * G, 0, 0); t.update(0); root.add(t.root); return t;
     });
     const B = vmBounds(root), lot = new Batch(); lot.box(0, -0.05, 0, 600, 0.1, 600, VM_ASPHALT); vmAdd(root, lot, ctx.mats.solid);
     const sx = 1.5 * G + 2 + vmTrail(model), X = 2 * G;
     const side = vmView(sx, 2.4, -26 - (G - 16), sx, 2, 0, 42);
-    const views: Record<string, View> = toon
+    const views: Record<string, View> = toon || p.morph === "atomic"
       ? { side, quarter: vmView(X + 14, 4.5, -12, X + 1, 1.8, 0, 34) }
       : { side, quarter: vmView(X + 15, 3.2, -9, X + 5, 1.8, 0, 30), seat: vmView(X + 6.5, 1.6, -5.5, X + 6, 1.1, 0, 40) };
     return { root, ...B, ground: false, frame() { kit.paintLiveries(); for (const t of trucks) t.update(0); }, views };
@@ -383,10 +383,11 @@ function vmKerb(root: THREE.Object3D, mat: THREE.Material) {
   vmAdd(root, b, mat);
 }
 const vmCarriageClip: Subject = {
-  about: "a truck as a carriage trotting past, slowing to a walk, pulling up and standing (12 s): model=, view=side|front|key (close on a cartoon's roof), toon=1 a storybook cartoon in place of the carriage, morph=1 growing from none of it to all over its first 12 s; its own camera follows",
+  about: "a truck as a carriage trotting past, slowing to a walk, pulling up and standing (12 s): model=, view=side|front|key (close on a cartoon's roof)|wide (the whole truck from its left), toon=1 a storybook cartoon in place of the carriage, atomic=1 an atomic truck in its place, morph=1 growing from none of it to all over its first 12 s; its own camera follows",
   make(ctx, p) {
-    const kit = vmKit(), root = new THREE.Group(), t = new Truck(kit, vmKind(p.model, VM_TRUCKS, "truck model")), morph = p.morph === "1", toon = p.toon === "1";
-    if (toon) t.toon = 1; else t.carriage = 1;
+    const kit = vmKit(), root = new THREE.Group(), t = new Truck(kit, vmKind(p.model, VM_TRUCKS, "truck model")), morph = p.morph === "1", toon = p.toon === "1", atomic = p.atomic === "1";
+    const look = (k: number) => { if (toon) t.toon = k; else if (atomic) t.atomic = k; else t.carriage = k; };
+    look(1);
     root.add(t.root); vmKerb(root, ctx.mats.solid);
     let cs = 0, ct = 0;
     return {
@@ -398,13 +399,14 @@ const vmCarriageClip: Subject = {
         for (; ct < time; ct += 0.01) cs += vmClipV(ct) * 0.01;
         const v = vmClipV(time), s0 = -30;
         t.speed = v; t.accel = (vmClipV(time + 0.05) - v) / 0.05;
-        if (morph) { const k = THREE.MathUtils.clamp((time - 0.5) / 12, 0, 1); if (toon) t.toon = k; else t.carriage = k; }
+        if (morph) look(THREE.MathUtils.clamp((time - 0.5) / 12, 0, 1));
         t.follow(s0 + cs, 0, 0, 0, s0 + cs - t.root.position.x);
         t.update(1 / 10, time);
       },
       camera(cam, s) {
         const hx = t.root.position.x + 8.4;
         if (s.params.view === "front") { cam.fov = 34; cam.position.set(hx + 8, 2.4, -6); cam.lookAt(hx, 1.2, 0); }
+        else if (s.params.view === "wide") { cam.fov = 30; cam.position.set(hx - 9, 4.5, -21); cam.lookAt(hx - 7, 1.8, 0); }
         else if (s.params.view === "key") { cam.fov = 12; cam.position.set(hx - 10, 5.2, -6); cam.lookAt(hx - 10, 4.3, 0); }
         else { cam.fov = 26; cam.position.set(hx, 1.3, -6.5); cam.lookAt(hx, 1.0, 0); }
         cam.up.set(0, 1, 0);
@@ -421,7 +423,7 @@ const vmCarriageFleet: Subject = {
     const kit = vmKit(), baker = new FleetBaker(kit), root = new THREE.Group();
     vmKerb(root, ctx.mats.solid);
     root.add(baker.build(VM_TRUCKS.map((model, i) => ({ model, x: i * 14 - 10, z: 9, h: 0, carriage: 1 })))!);
-    const walkers = (["box16", "box26"] as TruckModel[]).map((m, i) => { const g = baker.vehicle(m, 0, 1)!; root.add(g); return { g, x: i * 16 }; });
+    const walkers = (["box16", "box26"] as TruckModel[]).map((m, i) => { const g = baker.vehicle(m, 0, 1, 0)!; root.add(g); return { g, x: i * 16 }; });
     let time = 0;
     return {
       root, focus: new THREE.Vector3(), size: 10, ground: false,

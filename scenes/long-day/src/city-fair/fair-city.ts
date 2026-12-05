@@ -29,5 +29,5 @@ export const FAIR_CITY: CityTheme = {
     public: FAIR_PUBLIC, house: [1, 99],
   },
   freight: { out: FAIR_FREIGHT, outSalt: 13, in: FAIR_FREIGHT_IN, inSalt: 14 },
-  cargo: FAIR_TOWN, own: FAIR_CARGO, traffic: FAIR_TRAFFIC, parked: null,
+  cargo: FAIR_TOWN, own: FAIR_CARGO, traffic: FAIR_TRAFFIC, parked: "atomic",
 };

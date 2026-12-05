@@ -135,7 +135,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     if (ex && ex !== fleetRoad) { fleetRoad = ex; for (const [toon, carriage] of truckStopLooks(ex)) for (const m of TRUCK_STOP_MODELS) fleet.ahead(m, toon, carriage); }
     const P = journey.prepareNext(2);
     if (!P) return;
-    { const L = parkedLook(P.style); fleet.aheadCity(L.toon, L.carriage, L.popup); }
+    { const L = parkedLook(P.style); fleet.aheadCity(L.toon, L.carriage, L.atomic, L.popup); }
     if (!sea.prepare(P)) return;
     seaLife.prepare(P, 1);
   }
@@ -145,8 +145,8 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     sea.build(journey.plan);
     seaLife.build(journey.plan);
     FIG_STYLE.theme = journey.plan.style.theme?.id ?? null;
-    const { toon, carriage, popup } = parkedLook(journey.plan.style);
-    if (trafficView) { trafficView.ryderToon = toon; trafficView.ryderCarriage = carriage; }
+    const { toon, carriage, atomic, popup } = parkedLook(journey.plan.style);
+    if (trafficView) { trafficView.ryderToon = toon; trafficView.ryderCarriage = carriage; trafficView.ryderAtomic = atomic; }
     const dockOf = (bx: number, bz: number) => { const L = siteLayout(journey.plan, bx, bz); return L.kind === "dock" ? L : null; };
     for (const th of THEMES) th.city?.(journey.plan, dockOf);   // (each theme's landmark: theme.ts)
     engine.seaFar = journey.plan.outline.sea === null ? 0 : SEA_FAR;
@@ -154,12 +154,12 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     // (Already up on the road in, as the town's skyline rose: backdropState.)
     if (backdrop.built !== `${journey.plan.style.id}/${journey.st.citySeed}`) backdrop.build(journey.plan.style, journey.st.citySeed);
     // Each chunk's tall parts go into the occlusion map the camera consults (occlusion.ts).
-    fleet.aheadCity(toon, carriage, popup);
+    fleet.aheadCity(toon, carriage, atomic, popup);
     // (A themed city's ground draws its own paving, and the sketch city has materials of its own:
     // themebuild.ts ThemeBuild.groundPaving, chunkMaterials.)
     const theme = journey.plan.style.theme, TB = theme ? THEME_BUILDS[theme.id] : null;
     const chunkMats = TB?.chunkMaterials?.(mats.lamp) ?? { ...mats, ground: cityGround[TB?.groundPaving ?? "modern"] };
-    const build = makeCityChunkBuilder(chunkMats, journey.plan, (st) => fleet.build(toon || carriage ? st.map((x) => ({ ...x, toon, carriage })) : st, popup));
+    const build = makeCityChunkBuilder(chunkMats, journey.plan, (st) => fleet.build(toon || carriage || atomic ? st.map((x) => ({ ...x, toon, carriage, atomic })) : st, popup));
     const withOcclusion = function* (cx: number, cz: number): ChunkBuild {
       const g = yield* build(cx, cz);
       // (The block holds its sign slots and lamp sites from here: dropped at this yield, as
@@ -753,7 +753,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       for (const m of [movers, engine.mats.ground, crewMat, people]) applySketchTone(m);
       for (const m of [movers, crewMat, people]) applyCraftPaper(m);   // (their paper finish in the pop-up town: city-popup/popup-craft.ts)
       traffic = new Traffic();
-      trafficView = new TrafficView(engine.scene, movers, (model, toon, carriage) => fleet.vehicle(model, toon, carriage, parkedLook(journey.plan.style).popup));
+      trafficView = new TrafficView(engine.scene, movers, (model, toon, carriage, atomic) => fleet.vehicle(model, toon, carriage, atomic, parkedLook(journey.plan.style).popup));
       crowd = new Crowd(probes);
       crowdView = new CrowdView(engine.scene, people, movers);
       cityCars = new FreewayTraffic(engine.scene, movers); roadCars = new FreewayTraffic(engine.scene, movers);
