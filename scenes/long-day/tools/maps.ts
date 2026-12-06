@@ -4,7 +4,7 @@
 //   make maps [ARGS="<city or road id> ..."]
 //
 // Run from the scene's folder.
-import { CATALOGUE } from "../src/world.ts";
+import { catalogue } from "../src/world.ts";
 import { citySvg, mapPath, roadMapPath, roadSvg, worldMapPath, worldSvg } from "./mapsvg.ts";
 import { WORLD_ROADS } from "../src/world-roads.ts";
 
@@ -12,10 +12,10 @@ const mapsProc = (globalThis as any).process, mapsFs = mapsProc.getBuiltinModule
 const mapsWant: string[] = mapsProc.argv.slice(2);
 // (--list: the cities' ids, one a line, for make maps to share out.)
 const mapsList = mapsWant[0] === "--list";
-if (mapsList) mapsProc.stdout.write(["world", ...CATALOGUE.map((F) => F.id), ...WORLD_ROADS.map((r) => r.id)].join("\n") + "\n");
+if (mapsList) mapsProc.stdout.write(["world", ...catalogue().map((F) => F.id), ...WORLD_ROADS.map((r) => r.id)].join("\n") + "\n");
 // (The world map with every run of all the cities, or when "world" is named.)
 if (!mapsList && (!mapsWant.length || mapsWant.includes("world"))) { mapsFs.mkdirSync("build/world/maps", { recursive: true }); mapsFs.writeFileSync(worldMapPath, worldSvg()); console.log(worldMapPath); }
-for (const F of mapsList ? [] : CATALOGUE) {
+for (const F of mapsList ? [] : catalogue()) {
   if (mapsWant.length && !mapsWant.includes(F.id)) continue;
   const t0 = Date.now(), svg = citySvg(F);
   mapsFs.mkdirSync(mapPath(F).replace(/\/[^/]*$/, ""), { recursive: true });

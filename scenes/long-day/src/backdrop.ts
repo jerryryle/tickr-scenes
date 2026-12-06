@@ -1,5 +1,5 @@
 // The skyline backdrop: distant silhouettes for the city's style (a suspension bridge across the
-// bay, a far skyline, mesas, smokestacks, farm hills, evergreen hills under a snowy peak). It is
+// bay, a far skyline, a World's Fair city, mesas, smokestacks, farm hills, evergreen hills under a snowy peak). It is
 // drawn in its own pass before the world, from a camera at the origin that shares the main
 // camera's rotation, so it never moves with the truck and sits beyond the fogged edge of the
 // streamed city. Colours are hazed towards the sky; it is unlit (MeshBasic).
@@ -80,6 +80,23 @@ export class Backdrop {
           const a = r() * Math.PI * 2, d = BACKDROP_R + r() * 200, [x, z] = at(a, d), h = 30 + Math.pow(r(), 2) * 190, w = 16 + r() * 30;
           b.box(x, h / 2, z, w, h, w, haze(shade(col, 0.8 + r() * 0.4), 0.3 + (d - BACKDROP_R) / 600), -a);
           if (h > 150) b.box(x, h + 15, z, 1.5, 30, 1.5, haze(0x3a4050, 0.3));
+        }
+        break;
+      }
+      case "fair": {
+        // Futura's is a far World's Fair city: low white blocks along the horizon, and over them
+        // slender white and aqua towers under saucers, some with a needle on top.
+        ridge(8, 22, col, BACKDROP_R + 250);
+        for (let i = 0; i < 90; i++) {
+          const a = r() * Math.PI * 2, d = BACKDROP_R + r() * 200, [x, z] = at(a, d), h = 14 + r() * 30, w = 30 + r() * 50, k = 0.25 + (d - BACKDROP_R) / 700;
+          b.box(x, h / 2, z, w, h, w * 0.5, haze(r() < 0.75 ? 0xf8f6f0 : 0x9fd8d6, k), -a);
+        }
+        for (let i = 0; i < 34; i++) {
+          const a = r() * Math.PI * 2, d = BACKDROP_R + r() * 180, [x, z] = at(a, d), h = 60 + r() * 140, rad = 4 + r() * 6, k = 0.2 + (d - BACKDROP_R) / 700;
+          b.cyl(x, h / 2, z, rad, h, haze(r() < 0.6 ? 0xf8f6f0 : 0x9fd8d6, k), 10);
+          b.cyl(x, h + 3, z, rad * 3.2, 6, haze(0xf8f6f0, k), 14);
+          b.cyl(x, h + 1.4, z, rad * 3.25, 1.4, haze([0xe0b450, 0xf08a6e, 0x4fb8c0][i % 3], k), 14);
+          if (r() < 0.5) b.cone(x, h + 6 + 20, z, 1.6, 40, haze(0xe0b450, k), 6);
         }
         break;
       }

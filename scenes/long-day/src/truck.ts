@@ -34,7 +34,7 @@ import type { ToonRegion } from "./toontruck.ts";
 import { CC, HorseTeam, drayParts, rearLamp, seatParts, spokedWheel, teamGear, vanTrim } from "./carriage.ts";
 import { teamLayout } from "./truckspec.ts";
 import { HORSE_COATS } from "./horse.ts";
-import { paintRyderLogo } from "./logos.ts";
+import { RYDER_ASPECT, paintRyderLogo } from "./logos.ts";
 import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";
 import { LIVERIES, LIVERY_NAMES, sharpMipmaps } from "./livery.ts";
@@ -62,6 +62,7 @@ class PartBatch extends Batch {
   boxR(...a: Parameters<Batch["boxR"]>) { this.starts.push(this.vertexCount); super.boxR(...a); }
   cyl(...a: Parameters<Batch["cyl"]>) { this.starts.push(this.vertexCount); super.cyl(...a); }
   cone(...a: Parameters<Batch["cone"]>) { this.starts.push(this.vertexCount); super.cone(...a); }
+  prim() { this.starts.push(this.vertexCount); }   // (a primitive drawn from triangles: tri)
   build(material: THREE.Material) {
     const starts = this.starts, m = super.build(material);
     this.starts = [];
@@ -149,6 +150,7 @@ export class TruckKit {
   // Paint the liveries into their textures, once canvases exist (canvas.ts): the scene calls this
   // on its first frame, before the first render.
   paintLiveries() {
+    this.paintSwoops();
     if (this.liveriesPainted || !canBakeTextures()) return;
     for (const name of LIVERY_NAMES) {
       const [w, h, lx, ly, lh] = LIVERIES[name], { canvas, g } = makeCanvas(w, h);
@@ -159,12 +161,54 @@ export class TruckKit {
     }
     this.liveriesPainted = true;
   }
+  // The atomic truck's liveries (Truck.applyLivery): each panel's Ryder livery as it always is, with
+  // an aqua swoop over it along the panel's foot that sweeps up at the far end, clear of the logo.
+  // The swoop is drawn in along its length as the truck turns atomic, from the panel's left edge,
+  // in ATOMIC_SWOOP_STEPS steps, each a material shared by every truck at that step (so the baked
+  // trucks still share them). Each draws the livery's own texture with the swoop's over it
+  // (applySwoop). The swoops' textures are painted once canvases exist (paintSwoops, from
+  // paintLiveries too).
+  private swoopTex = {} as Record<LiveryName, THREE.Texture>;
+  private swoopMats = new Map<string, THREE.MeshLambertMaterial>();
+  private swoopsPainted = false;
+  swoopLivery(name: LiveryName, step: number) {
+    const key = `${name}/${step}`;
+    let m = this.swoopMats.get(key);
+    if (m) return m;
+    let tex = this.swoopTex[name];
+    if (!tex) { tex = this.swoopTex[name] = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; }
+    m = sharpMipmaps(new THREE.MeshLambertMaterial({ map: this.livery[name].map }));
+    applySwoop(m, tex, step / ATOMIC_SWOOP_STEPS);
+    applyDriverSpot(m); applyLampLight(m); applySketchTone(m); applyCraftPaper(m);
+    this.swoopMats.set(key, m);
+    this.paintSwoops();
+    return m;
+  }
+  private paintSwoops() {
+    if (this.swoopsPainted || !canBakeTextures() || !Object.keys(this.swoopTex).length) return;
+    this.swoopsPainted = true;
+    const hex = (c: number) => "#" + c.toString(16).padStart(6, "0");
+    for (const name of LIVERY_NAMES) {
+      const [w, h, lx, ly, lh] = LIVERIES[name], { canvas, g } = makeCanvas(w, h);
+      // (The swoop keeps clear of the logo by a margin: along the panel's foot below it, sweeping up
+      // the far end only beyond its right edge.)
+      const mg = 0.06 * h, right = lx + lh * RYDER_ASPECT + mg, top = Math.max(0.8 * h, ly + lh + mg), bot = Math.min(h, top + 0.1 * h);
+      const x0 = Math.max(right, 0.68 * w), up = x0 > 0.9 * w ? top : 0.25 * h;   // (no room past the logo: level to the end)
+      g.clearRect(0, 0, w, h);
+      g.beginPath(); g.moveTo(0, top); g.lineTo(x0, top); g.quadraticCurveTo(w - 0.1 * (w - x0), top, w, up);
+      g.lineTo(w, up + (bot - top)); g.quadraticCurveTo(w - 0.1 * (w - x0), bot, x0, bot); g.lineTo(0, bot); g.closePath();
+      g.fillStyle = hex(ATOMIC_FIN); g.fill();
+      let tex = this.swoopTex[name];
+      if (!tex) { tex = this.swoopTex[name] = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; }
+      tex.image = canvas; tex.needsUpdate = true;
+    }
+  }
   // On the first frame, after paintLiveries (main.ts): the liveries sent to the GPU, and the
   // materials only another truck shows (a parked one's doors, a van's, the baked trucks' glass, which
   // the truck's own glass doesn't warm where it is a cartoon or a carriage) kept warm (geom.ts keepWarm).
   warm(r: THREE.WebGLRenderer, parent: THREE.Object3D) {
     for (const m of Object.values(this.livery)) if (m.map?.image) r.initTexture(m.map);
-    for (const m of [this.doorInside, this.slatInside, this.vanPaint, Object.values(this.livery)[0], glassMaterial()]) keepMaterialWarm(parent, m);
+    for (const m of [this.doorInside, this.slatInside, this.vanPaint, Object.values(this.livery)[0], glassMaterial(), this.swoopLivery(LIVERY_NAMES[0], ATOMIC_SWOOP_STEPS)]) keepMaterialWarm(parent, m);
   }
   // The carriages' spoked wheel (carriage.ts spokedWheel) and the plain paint of a van's back doors,
   // made the first time a truck is a carriage.
@@ -281,6 +325,92 @@ interface PrimBox { x0: number; y0: number; z0: number; x1: number; y1: number; 
 type CarriageCut = [number, number] | null;
 const KEEP: CarriageCut = [Infinity, Infinity];
 
+// ---- The fair town's atomic truck -----------------------------------------------------------------
+// In and near the fair town (CountryRoad.themeAt) every truck turns into an atomic-age truck, by
+// `atomic` (0..1), built as morph targets as the cartoon is (makeAtomic). Its cab rounds into a
+// bubble, glass and all; a hood rounds into a bullet nose; the front edges of its box or trailer
+// round off; its trim takes the fair's colours (ATOMIC_TRIM) and its rims turn aqua. Tail fins sweep
+// up out of the roof's edges towards the back of its box or trailer, skirts cover its rear wheels,
+// and a gold rocket stands on a hood (atomicParts). An aqua swoop is drawn in along its liveries
+// (TruckKit.swoopLivery). The box's back stays square and nothing stands behind it, so it docks and
+// loads the same.
+const ATOMIC_TRIM: [number, number][] = [
+  [TC.frame, 0x2a3440], [TC.mud, 0x1c2228], [TC.chrome, 0xeef2f6], [TC.tank, 0xeef2f6], [TC.grille, 0xeef2f6],
+  [TC.step, 0x2a3440], [TC.black, 0x22282e], [TC.skirt, 0x6ec8c4], [TC.alu, 0xf4f4f0],
+];
+// The atomic cab's and hood's roundings (atomicRegions): the cab's as fractions of its height, the
+// hood's in metres. Larger ones fold the door's edge, the mirrors and the hood into creases.
+const ATOMIC_CAB = { top: 0.55, front: 0.5, side: 0.45 }, ATOMIC_HOOD = { top: 0.35, bottom: 0.2, front: 0.45, side: 0.35 };
+const ATOMIC_STRIPS = [0, 0.2, 0.4, 0.6, 0.8];   // (where its bands are cut, finer than the cartoon's: toonCuts)
+const ROCKET = 0.45, ROCKET_PITCH = 0.2;   // the hood rocket's length nose to tail (m), and how far its nose points up (rad): atomicParts
+// The hood rocket's profile, tail to nose: [along it, as a fraction of its length; its radius, as a
+// fraction of the widest]. A chrome ring at the tail, a long swelling body, an ogive nose.
+const ROCKET_PROFILE: [number, number][] = [[0, 0.5], [0.05, 0.62], [0.06, 0.7], [0.2, 0.92], [0.38, 1], [0.55, 0.96], [0.7, 0.82], [0.82, 0.6], [0.91, 0.36], [0.97, 0.14], [1, 0]];
+const ATOMIC_RIM = 0x6ec8c4, ATOMIC_FIN = 0x6ec8c4, ATOMIC_GOLD = 0xe0b450, ATOMIC_CORAL = 0xf08a6e;   // (aqua trim, the rocket's gold, the fins' lamps' coral)
+// The tail fins (atomicParts). A fin's section, outer side first: [in from the body's side (m), up
+// (a fraction of its height)]. Its outer face rises from the upper half of the roof's rounded edge,
+// above the livery, and its inner face sweeps down onto the roof in a concave flank. FIN_BANDS
+// colours the faces between those points: white with an aqua cap on the outer face and the crest.
+const FIN_SECTION: [number, number][] = [[0.12, 0], [0.13, 0.6], [0.15, 1], [0.3, 1], [0.34, 0.6], [0.42, 0.25], [0.65, 0]];
+const FIN_BANDS = [TC.white, ATOMIC_FIN, ATOMIC_FIN, TC.white, TC.white, TC.white];
+// A fin's height at its back (m), on a 16 ft box, a longer box and a trailer; how
+// steeply it rises towards the back (its height goes as this power of the way along it); how far
+// behind the body's front it starts (m: past the front's rounding, atomicRegions).
+const FIN_H = { short: 0.7, long: 0.8, trailer: 0.85 }, FIN_RISE = 2.2, FIN_FRONT = 0.9;
+// The fin's end cap: how far its aqua bevel draws the outline in, and how far inside that the
+// lamp's lens stands (m).
+const FIN_CAP = { bevel: 0.045, lens: 0.035 };
+// The swoop is drawn in over `atomic` from ATOMIC_SWOOP_FROM to ATOMIC_SWOOP_TO, in ATOMIC_SWOOP_STEPS
+// steps (TruckKit.swoopLivery).
+const ATOMIC_SWOOP_STEPS = 16, ATOMIC_SWOOP_FROM = 0.15, ATOMIC_SWOOP_TO = 0.85;
+// applySwoop draws the swoop's texture `tex` over the material's map, as far along the panel from its
+// left edge as `reveal` (0..1) says, its front edge a soft fifth of the panel.
+function applySwoop(mat: THREE.MeshLambertMaterial, tex: THREE.Texture, reveal: number) {
+  const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (shader, renderer) => {
+    prev(shader, renderer);
+    shader.uniforms.swoopMap = { value: tex }; shader.uniforms.swoopReveal = { value: reveal };
+    shader.fragmentShader = shader.fragmentShader.replace("void main() {", "uniform sampler2D swoopMap;\nuniform float swoopReveal;\nvoid main() {")
+      .replace("#include <color_fragment>", `#include <color_fragment>
+  #ifdef USE_MAP
+    vec4 sw = texture2D( swoopMap, vMapUv );
+    diffuseColor.rgb = mix( diffuseColor.rgb, sw.rgb, sw.a * clamp( ( swoopReveal * 1.2 - vMapUv.x ) / 0.2, 0.0, 1.0 ) );
+  #endif`);
+  };
+  mat.customProgramCacheKey = () => prevKey() + "|swoop";
+  return mat;
+}
+// atomicRegions gives the shells the atomic truck rounds off, as toonRegions does the cartoon's:
+// the cab's top and front by most of its height, so the windscreen bends back over it.
+function atomicRegions(s: TruckSpec): ToonRegion[] {
+  const R: ToonRegion[] = [], conv = s.cab !== "cabover", h = s.cabTop - s.cabFloor;
+  R.push({ x0: s.cabBack, x1: s.cabFront, y0: s.cabFloor - 0.1, y1: s.cabTop + 0.06, hw: s.cabHW, top: ATOMIC_CAB.top * h, bottom: 0, front: ATOMIC_CAB.front * h, back: 0.3, side: ATOMIC_CAB.side,
+    frontFrom: conv ? s.hoodTop : s.cabFloor + 0.6, pillow: 0.02 });
+  if (conv) R.push({ x0: s.cabFront, x1: s.noseFront + 0.12, y0: 0.3, y1: s.hoodTop, hw: s.cabHW + 0.08, ...ATOMIC_HOOD, back: 0, pillow: 0.02 });
+  const c = s.cargo;
+  if (c?.kind === "box") R.push({ x0: c.x0, x1: c.x1, y0: c.floor - 0.12, y1: c.top, hw: c.hw, top: 0.4, bottom: 0, front: 0.9, back: 0, side: 0.4, pillow: 0, reach: REAR_REACH });
+  return R;
+}
+const ATOMIC_TRAILER: ToonRegion[] = [{ x0: TRAILER.rear, x1: TRAILER.front, y0: 1.25 - 0.12, y1: 4.1, hw: 1.3, top: 0.4, bottom: 0, front: 0.9, back: 0, side: 0.4, pillow: 0, reach: REAR_REACH }];
+// A look made as morph targets (morphLook): the cartoon or the atomic truck. `warp` moves a point
+// of the truck's frame (or the trailer's) to where the look has it; `keep` holds a vertex in place
+// (raised by `lift`); `trim` recolours; `out` collects each mesh and its morph target's index.
+interface LookSpec {
+  tag: "toon" | "atomic";
+  warp: (p: THREE.Vector3, trailer: boolean) => THREE.Vector3;
+  keep: (v: THREE.Vector3, C: THREE.BufferAttribute | undefined, i: number, trailer: boolean) => boolean;
+  lift: number;
+  trim: [number, number][];
+  out: [THREE.Mesh, number][];
+}
+
+// A look's keep for the reefer's fridge unit, over the cab: it holds its place (a vertex of its
+// colours just in front of the box's top).
+function fridgeKeep(s: TruckSpec, fridge: THREE.Color[]) {
+  const cg = s.cargo;
+  return (v: THREE.Vector3, C: THREE.BufferAttribute | undefined, i: number, trailer: boolean) =>
+    !trailer && !!cg && s.reefer === true && v.x > cg.x1 - 0.01 && v.x < cg.x1 + 0.5 && v.y > cg.top - 1.0 && !!C && fridge.some((u) => Math.abs(u.r - C.getX(i)) + Math.abs(u.g - C.getY(i)) + Math.abs(u.b - C.getZ(i)) < 2e-3);
+}
 const TRAILER_REGION: ToonRegion[] = [{ x0: TRAILER.rear, x1: TRAILER.front, y0: 1.25 - 0.12, y1: 4.1, hw: 1.3, top: 0.95, bottom: 0, front: 1.2, back: 0, side: 0.85, pillow: 0.08, reach: REAR_REACH }];
 
 // (These are cabPlace's scratch rows, per axis: where each rounded band starts, its radius, the point,
@@ -319,7 +449,18 @@ export class Truck {
   toon = 0;
   private toonShown = 0;
   private toonMade = false;
-  private toonMeshes: THREE.Mesh[] = [];
+  private toonMeshes: [THREE.Mesh, number][] = [];
+  // atomic is how much the truck is the fair town's atomic truck (0..1; see makeAtomic), and the
+  // scene sets it each frame; atomicMeshes holds each mesh with an atomic shape and its target's index.
+  atomic = 0;
+  private atomicShown = 0;
+  private atomicMade = false;
+  private atomicMeshes: [THREE.Mesh, number][] = [];
+  private atomicR: ToonRegion[];   // (the shells the atomic truck rounds off: atomicRegions)
+  private liveryMeshes: [THREE.Mesh, LiveryName][] = [];   // (the panels the atomic livery swaps onto: applyLivery)
+  private liveryStep = 0;
+  // The parts are cut into strips once, for every look that bends them (sliceParts).
+  private sliced = false;
   // In the sketch city the truck is drawn in ink (sketchLines): each of its parts' creased edges, a
   // child of the part, so it swings with a door or a ramp. Its paint is toned by the kit (sketch.ts
   // applySketchTone). sketchInk holds the lines, made the first time they are wanted.
@@ -336,7 +477,8 @@ export class Truck {
   private popupParts: THREE.Object3D[] = [];
   private popupNear: THREE.Group | null = null;
   private popupFlaps: THREE.Group[] = [];
-  private toonAnchors: [THREE.Object3D, THREE.Vector3, THREE.Vector3][] = [];
+  // The crew's places in the cab as each look moves them (lookAnchor, poseAnchors).
+  private lookAnchors: { a: THREE.Object3D; p0: THREE.Vector3; toon: THREE.Vector3 | null; atomic: THREE.Vector3 | null }[] = [];
   private toonCol = new THREE.Color();
   private toonR: ToonRegion[];   // (the shells the cartoon rounds off: toonRegions)
   private windKey: THREE.Object3D | null = null;   // (the cartoon's wind-up key on its roof: toonKey)
@@ -360,7 +502,7 @@ export class Truck {
   private trailerBody: THREE.Group | null = null;
   private trailerLeaves: THREE.Group[] = [];
   private slats: { geo: THREE.BufferGeometry; n: number; x: number; floor: number; track: number; open: number; halfW: number; last: number;
-    lastToon: number; strap: THREE.Mesh; strapLen: number; region: ToonRegion | null } | null = null;
+    lastToon: number; lastAtomic: number; strap: THREE.Mesh; strapLen: number; region: ToonRegion | null; atomicRegion: ToonRegion | null } | null = null;
   private wheelPivot = new THREE.Group();
   private steeringWheel: THREE.Mesh | null = null;
   private needle = new THREE.Group();
@@ -381,6 +523,7 @@ export class Truck {
     this.spec = SPECS[model];
     const s = this.spec;
     this.toonR = toonRegions(s);
+    this.atomicR = atomicRegions(s);
     this.root.add(this.body);
     const paint = new PartBatch();
     const lights = this.lightBatches();
@@ -658,7 +801,7 @@ export class Truck {
     this.time = time ?? this.time + dt;
     const s = this.spec;
     // (The cartoon is made the first time it is wanted: most trucks never meet a storybook city.)
-    if ((this.toon > 0 && !this.toonMade) || (this.carriage > 0 && !this.carriageMade)) drain(this.shapeSteps());
+    if ((this.toon > 0 && !this.toonMade) || (this.atomic > 0 && !this.atomicMade) || (this.carriage > 0 && !this.carriageMade)) drain(this.shapeSteps());
     // Wheels (trailer pose first, so its wheels use this frame's articulation).
     let i = 0;
     if (this.trailer) { this.trailer.rotation.y = this.trailerYaw; this.trailer.updateMatrix(); }
@@ -684,13 +827,16 @@ export class Truck {
       this.strapMat.color.setHex(STRAP_COLOR).lerp(this.puffVel2.setHex(CC.leather), KC);
     }
     if (this.team) this.poseTeam();
-    if (K !== this.toonShown) {
-      this.toonShown = K;
-      this.toonCol.setHex(0xffffff).lerp(new THREE.Color(TOON_RIM), K);
+    const KA = this.atomic;
+    if (K !== this.toonShown || KA !== this.atomicShown) {
+      if (K !== this.toonShown) for (const [m, i] of this.toonMeshes) m.morphTargetInfluences![i] = K;
+      if (KA !== this.atomicShown) for (const [m, i] of this.atomicMeshes) m.morphTargetInfluences![i] = KA;
+      this.toonShown = K; this.atomicShown = KA;
+      this.toonCol.setHex(0xffffff).lerp(this.puffVel2.setHex(TOON_RIM), K).lerp(this.puffVel2.setHex(ATOMIC_RIM), KA);
       for (let j = 0; j < this.wheelSlots.length; j++) this.wheels.setColorAt(j, this.toonCol);
       this.wheels.instanceColor!.needsUpdate = true;
-      for (const m of this.toonMeshes) m.morphTargetInfluences![0] = K;
-      for (const [a, p0, p1] of this.toonAnchors) a.position.lerpVectors(p0, p1, K);
+      this.poseAnchors();
+      this.applyLivery();
     }
 
     // Suspension: a little bounce with speed, pitch with acceleration (nose dips when braking). A cartoon
@@ -714,7 +860,7 @@ export class Truck {
 
     // Moving parts.
     this.driverDoor.rotation.y = -1.25 * ease(this.cabDoor);
-    if (this.slats && (Math.abs(this.slats.last - this.rearDoor) > 1e-4 || this.slats.lastToon !== K)) this.layoutSlats(this.rearDoor);
+    if (this.slats && (Math.abs(this.slats.last - this.rearDoor) > 1e-4 || this.slats.lastToon !== K || this.slats.lastAtomic !== this.atomic)) this.layoutSlats(this.rearDoor);
     if (this.rampGroup && s.cargo) {
       const a = THREE.MathUtils.clamp(this.ramp / 0.65, 0, 1), b = THREE.MathUtils.clamp((this.ramp - 0.65) / 0.35, 0, 1);
       const len = this.rampGroup.userData.len as number, pivotY = s.cargo.floor - 0.16;
@@ -778,22 +924,27 @@ export class Truck {
     }
   }
 
-  // The cartoon shape and colours of every mesh of the truck that has them go in as a morph target:
-  // each vertex goes where toonWarp puts it in the body's frame (a door or ramp in its own group as
-  // it stands built: shut, stowed), and the trim's colours (TOON_TRIM) become the storybook's. (It
-  // leaves out the roll-up door's slats, rebuilt as they move, and kit geometry shared between trucks.)
-  // makeToon puts the cartoon as a morph target on every mesh of the truck (relative: it holds the change),
-  // worked out in the frame of the truck (or its trailer): each part near a shell is cut into strips
-  // across the bands that curve (toonSlice), every vertex goes where the rounded shell puts it (toonRound;
-  // the hood is shortened after), the normals are worked out afresh, and the trim's colours become the
-  // storybook's. The reefer's fridge unit, over the cab, keeps its place; the headlamps (toonEyes) grow
-  // from nothing. (It leaves out the roll-up door's slats, rebuilt as they move, and shared kit geometry.)
-  // shapeSteps makes the cartoon and the carriage as far as `toon` and `carriage` want them, a part
-  // of the truck at a step (FleetBaker builds its templates over several frames with it); update
-  // makes them at once.
+  // shapeSteps makes the cartoon, the atomic truck and the carriage as far as `toon`, `atomic` and
+  // `carriage` want them, a part of the truck at a step (FleetBaker builds its templates over
+  // several frames with it); update makes them at once. Each is a morph target on every mesh it
+  // changes, relative (it holds the change), worked out in the frame of the truck (or its trailer)
+  // with the parts as they were built (the driver's door shut, the trailer straight). The parts are
+  // first cut into strips across every look's curving bands (sliceParts), since slicing replaces a
+  // geometry and its morph targets with it. (Each leaves out the roll-up door's slats, rebuilt as
+  // they move, and kit geometry shared between trucks.)
   *shapeSteps(): Steps<void> {
-    if (this.toon > 0 && !this.toonMade) { this.toonMade = true; yield* this.makeToon(); }
-    if (this.carriage > 0 && !this.carriageMade) { this.carriageMade = true; yield* this.makeCarriage(); }
+    const toon = this.toon > 0 && !this.toonMade, atomic = this.atomic > 0 && !this.atomicMade, carriage = this.carriage > 0 && !this.carriageMade;
+    if ((toon || atomic || carriage) && !this.sliced) { this.sliced = true; yield* this.sliceParts(); }
+    if (toon) { this.toonMade = true; yield* this.makeToon(); }
+    if (atomic) { this.atomicMade = true; yield* this.makeAtomic(); }
+    if (carriage) { this.carriageMade = true; yield* this.makeCarriage(); }
+  }
+  // (The truck as it was built, for the looks to be worked out on: update() sets it back after.)
+  private asBuilt() {
+    this.driverDoor.rotation.y = 0;
+    if (this.trailer) this.trailer.rotation.y = 0;
+    for (const l of this.trailerLeaves) l.rotation.y = 0;
+    this.root.updateMatrixWorld(true);
   }
   // The truck's parts as the cartoon and the carriage visit them: each under the body, and whether it
   // is on the trailer, then the trailer's own when it hangs elsewhere.
@@ -803,52 +954,47 @@ export class Truck {
     if (this.trailer && !isUnder(this.trailer, this.body)) this.trailer.traverse((o) => { out.push([o, true]); });
     return out;
   }
-  private *makeToon(): Steps<void> {
-    this.toonEyes();
-    // (It is worked out with the driver's door shut and the trailer straight, as the parts were built;
-    // update() sets them back after.)
-    this.driverDoor.rotation.y = 0;
-    if (this.trailer) this.trailer.rotation.y = 0;
-    for (const l of this.trailerLeaves) l.rotation.y = 0;
-    this.root.updateMatrixWorld(true);
-    const s = this.spec, bodyRegions = this.toonR;
+  // sliceParts cuts each part near a shell into strips across the bands that curve, the cartoon's
+  // and the atomic truck's together (toonSlice), so the looks can bend them, and carries its
+  // primitives on (keepPrims) for the carriage.
+  private *sliceParts(): Steps<void> {
+    this.asBuilt();
     const invB = new THREE.Matrix4().copy(this.body.matrixWorld).invert(), invT = this.trailer ? new THREE.Matrix4().copy(this.trailer.matrixWorld).invert() : null;
-    const M = new THREE.Matrix4(), Mi = new THREE.Matrix4(), v = new THREE.Vector3(), w = new THREE.Vector3();
-    const trim = TOON_TRIM.map(([a, b]) => [new THREE.Color(a), new THREE.Color(b)] as const);
-    const fridge = [TC.reefer, TC.grille, TC.black].map((h) => new THREE.Color(h)), cg = s.cargo;
-    // (The cab and hood get taller, and the hood gets shorter.)
-    // (The lift blends in behind the cab's back, so what spans it, a day cab's side extenders, stays straight.)
-    const cabFrom = s.cargo ? s.cargo.x1 + 0.03 : s.cabBack - 0.3;
-    const cabShape = (p: THREE.Vector3) => {
-      if (p.y > s.cabFloor) p.y = s.cabFloor + (p.y - s.cabFloor) * (1 + (TOON_CAB - 1) * THREE.MathUtils.smoothstep(p.x, cabFrom, s.cabBack));
-      if (s.cab !== "cabover" && p.x > s.cabFront) p.x = s.cabFront + (p.x - s.cabFront) * TOON_HOOD;
-    };
-    const lift = (TOON_CAB - 1) * (s.cabTop - s.cabFloor);   // (the reefer's fridge unit rises with the cab's roof)
-    const isColour = (C: THREE.BufferAttribute | undefined, i: number, cs: THREE.Color[]) => !!C && cs.some((u) => Math.abs(u.r - C.getX(i)) + Math.abs(u.g - C.getY(i)) + Math.abs(u.b - C.getZ(i)) < 2e-3);
-    // toon moves a point of the truck's frame (or the trailer's) to where the cartoon has it.
-    const toon = (p: THREE.Vector3, regions: ToonRegion[], trailer: boolean) => {
-      const R = regionAt(regions, p);
-      if (R) toonRound(R, p);
-      if (!trailer) cabShape(p);
-      return p;
-    };
-    const visit = function* (this: Truck, o: any, trailer: boolean): Steps<void> {
-      if (!o.isMesh || o.isInstancedMesh || o.geometry.userData?.shared || o.geometry === this.slats?.geo || o === this.slats?.strap) return;
-      const regions = trailer ? TRAILER_REGION : bodyRegions;
-      M.multiplyMatrices(trailer ? invT! : invB, o.matrixWorld); Mi.copy(M).invert();
-      const grow: ToonPart[] | undefined = o.userData.toonGrow, shrink: ToonPart[] | undefined = o.userData.toonShrink;
-      // (The parts are cut across each region's curving bands, axis by axis.)
-      if (!grow && !shrink) keepPrims(o.geometry);
-      if (!grow && !shrink) for (const R of regions) {
-        const cuts = toonCuts(R);
+    const M = new THREE.Matrix4();
+    const pairs = (trailer: boolean) => trailer ? [[TRAILER_REGION[0], ATOMIC_TRAILER[0]]] : this.toonR.map((R, i) => [R, this.atomicR[i]]);
+    for (const [o, trailer] of this.shapeParts()) {
+      const m = o as any;
+      if (!m.isMesh || m.isInstancedMesh || m.geometry.userData?.shared || m.geometry === this.slats?.geo || m === this.slats?.strap) continue;
+      if (m.userData.toonGrow || m.userData.toonShrink) continue;   // (its vertex ranges stay as built)
+      M.multiplyMatrices(trailer ? invT! : invB, m.matrixWorld);
+      keepPrims(m.geometry);
+      for (const [R, RA] of pairs(trailer)) {
+        const c0 = toonCuts(R), c1 = toonCuts(RA, ATOMIC_STRIPS);
         for (const axis of [0, 1, 2] as const) {
-          const P0 = o.geometry.getAttribute("position") as THREE.BufferAttribute;
-          const sliced = toonSlice(o.geometry, (i, out) => out.fromBufferAttribute(P0, i).applyMatrix4(M), axis, cuts[axis],
+          const P0 = m.geometry.getAttribute("position") as THREE.BufferAttribute;
+          const sliced = toonSlice(m.geometry, (i, out) => out.fromBufferAttribute(P0, i).applyMatrix4(M), axis, [...c0[axis], ...c1[axis]],
             (c) => c.x > R.x0 - 0.1 && c.x < R.x1 + 0.1 && c.y > R.y0 - 0.1 && c.y < R.y1 + 0.3 && Math.abs(c.z) < R.hw + 0.3);
-          if (sliced.getAttribute("position").count !== P0.count) { o.geometry.dispose(); o.geometry = sliced; } else if (sliced !== o.geometry) sliced.dispose();
+          if (sliced.getAttribute("position").count !== P0.count) { m.geometry.dispose(); m.geometry = sliced; } else if (sliced !== m.geometry) sliced.dispose();
           yield;
         }
       }
+      yield;
+    }
+  }
+  // morphLook puts a look (LookSpec) as a morph target on every mesh it changes: every vertex goes
+  // where its warp puts it, the normals are worked out afresh, and the trim's colours change. A
+  // part another look grew is left alone, as is one this look grew in its own shape; a part this
+  // look grows from nothing (userData.toonGrow) moves whole as its middle does.
+  private *morphLook(L: LookSpec): Steps<void> {
+    this.asBuilt();
+    const invB = new THREE.Matrix4().copy(this.body.matrixWorld).invert(), invT = this.trailer ? new THREE.Matrix4().copy(this.trailer.matrixWorld).invert() : null;
+    const M = new THREE.Matrix4(), Mi = new THREE.Matrix4(), v = new THREE.Vector3(), w = new THREE.Vector3();
+    const trim = L.trim.map(([a, b]) => [new THREE.Color(a), new THREE.Color(b)] as const);
+    const visit = function* (this: Truck, o: any, trailer: boolean): Steps<void> {
+      if (!o.isMesh || o.isInstancedMesh || o.geometry.userData?.shared || o.geometry === this.slats?.geo || o === this.slats?.strap) return;
+      const grow: ToonPart[] | undefined = o.userData.toonGrow, shrink: ToonPart[] | undefined = o.userData.toonShrink;
+      if (o.userData.look && (o.userData.look !== L.tag || (!grow && !shrink))) return;
+      M.multiplyMatrices(trailer ? invT! : invB, o.matrixWorld); Mi.copy(M).invert();
       const g = o.geometry as THREE.BufferGeometry, P = g.getAttribute("position") as THREE.BufferAttribute, C = g.getAttribute("color") as THREE.BufferAttribute | undefined;
       const N = g.getAttribute("normal") as THREE.BufferAttribute | undefined;
       const full = new Float32Array(P.count * 3);
@@ -857,26 +1003,30 @@ export class Truck {
         v.fromBufferAttribute(P, i);
         const x = v.x, y = v.y, z = v.z;
         v.applyMatrix4(M);
-        const keep = !trailer && !!cg && s.reefer === true && v.x > cg.x1 - 0.01 && v.x < cg.x1 + 0.5 && v.y > cg.top - 1.0 && isColour(C, i, fridge);
-        if (!keep) toon(v, regions, trailer); else v.y += lift;
+        if (!L.keep(v, C, i, trailer)) L.warp(v, trailer); else v.y += L.lift;
         v.applyMatrix4(Mi);
         full[i * 3] = v.x; full[i * 3 + 1] = v.y; full[i * 3 + 2] = v.z;
         if (Math.abs(v.x - x) + Math.abs(v.y - y) + Math.abs(v.z - z) > 1e-5) moved = true;
         if ((i & STEP_VERTS) === STEP_VERTS) yield;
       }
-      // (The headlamps move whole, as their middles do, and grow from nothing at their middles.)
+      // (A part grown from nothing moves whole, as its middle does, and grows from nothing there.)
       if (grow) for (const e of grow) {
-        w.copy(e.c).applyMatrix4(M); toon(w, regions, trailer); w.applyMatrix4(Mi).sub(e.c);
+        w.copy(e.c).applyMatrix4(M); L.warp(w, trailer); w.applyMatrix4(Mi).sub(e.c);
         for (let i = e.start; i < e.start + e.count; i++) {
           full[i * 3] = P.getX(i) + w.x; full[i * 3 + 1] = P.getY(i) + w.y; full[i * 3 + 2] = P.getZ(i) + w.z;
           P.setXYZ(i, e.c.x, e.c.y, e.c.z);
         }
         P.needsUpdate = true; moved = true;
       }
-      // (The truck's own headlamps shrink away to their middles.)
+      // (The truck's own headlamps shrink away to their middles in the cartoon, whose own lamps take
+      // their place. On the atomic truck each moves whole, as its middle does.)
       if (shrink) for (const e of shrink) {
-        w.copy(e.c).applyMatrix4(M); toon(w, regions, trailer); w.applyMatrix4(Mi);
-        for (let i = e.start; i < e.start + e.count; i++) { full[i * 3] = w.x; full[i * 3 + 1] = w.y; full[i * 3 + 2] = w.z; }
+        w.copy(e.c).applyMatrix4(M); L.warp(w, trailer); w.applyMatrix4(Mi);
+        if (L.tag !== "toon") w.sub(e.c);
+        for (let i = e.start; i < e.start + e.count; i++) {
+          if (L.tag === "toon") { full[i * 3] = w.x; full[i * 3 + 1] = w.y; full[i * 3 + 2] = w.z; }
+          else { full[i * 3] = P.getX(i) + w.x; full[i * 3 + 1] = P.getY(i) + w.y; full[i * 3 + 2] = P.getZ(i) + w.z; }
+        }
         moved = true;
       }
       const pos = new Float32Array(P.count * 3);
@@ -899,23 +1049,240 @@ export class Truck {
         }
       }
       if (!moved && !recol) return;
-      g.morphAttributes.position = [new THREE.BufferAttribute(pos, 3)];
-      if (nrm) g.morphAttributes.normal = [new THREE.BufferAttribute(nrm, 3)];
-      if (col) g.morphAttributes.color = [new THREE.BufferAttribute(col, 3)];
-      g.morphTargetsRelative = true;
-      g.computeBoundingSphere(); if (g.boundingSphere) g.boundingSphere.radius += 1;   // (this leaves room for the cartoon)
-      o.updateMorphTargets(); o.morphTargetInfluences[0] = 0;
-      this.toonMeshes.push(o);
+      L.out.push([o, addMorph(o, pos, recol ? col : null, nrm)]);
     };
     for (const [o, trailer] of this.shapeParts()) { yield* visit.call(this, o, trailer); if ((o as THREE.Mesh).isMesh) yield; }
-    // (The crew's places in the cab move with it: its eyes, the tablet.)
+  }
+  // The crew's places in the cab (its eyes, the tablet) as a look moves them, and posed as far as
+  // each look is shown.
+  private lookAnchor(look: "toon" | "atomic", warp: (p: THREE.Vector3) => THREE.Vector3) {
     for (const a of [this.anchors.driverEye, this.anchors.passengerEye, this.anchors.tablet]) {
-      const p0 = a.position.clone(), p1 = toon(a.position.clone(), bodyRegions, false);
-      this.toonAnchors.push([a, p0, p1]);
+      let e = this.lookAnchors.find((q) => q.a === a);
+      if (!e) this.lookAnchors.push(e = { a, p0: a.position.clone(), toon: null, atomic: null });
+      e[look] = warp(e.p0.clone());
     }
+  }
+  private poseAnchors() {
+    for (const e of this.lookAnchors) {
+      e.a.position.copy(e.p0);
+      if (e.toon) e.a.position.addScaledVector(this.ivTmp.subVectors(e.toon, e.p0), this.toon);
+      if (e.atomic) e.a.position.addScaledVector(this.ivTmp.subVectors(e.atomic, e.p0), this.atomic);
+    }
+  }
+  // makeToon makes the cartoon (morphLook): every vertex goes where the rounded shell puts it
+  // (toonRound), the cab taller and the hood shorter after; the trim takes the storybook's colours.
+  // The reefer's fridge unit, over the cab, keeps its place, rising with the roof; the headlamps
+  // (toonEyes) grow from nothing; the wind-up key stands on the roof (toonKey).
+  private *makeToon(): Steps<void> {
+    this.toonEyes();
+    const s = this.spec, bodyRegions = this.toonR;
+    const fridge = [TC.reefer, TC.grille, TC.black].map((h) => new THREE.Color(h));
+    // (The cab and hood get taller, and the hood gets shorter.)
+    // (The lift blends in behind the cab's back, so what spans it, a day cab's side extenders, stays straight.)
+    const cabFrom = s.cargo ? s.cargo.x1 + 0.03 : s.cabBack - 0.3;
+    const cabShape = (p: THREE.Vector3) => {
+      if (p.y > s.cabFloor) p.y = s.cabFloor + (p.y - s.cabFloor) * (1 + (TOON_CAB - 1) * THREE.MathUtils.smoothstep(p.x, cabFrom, s.cabBack));
+      if (s.cab !== "cabover" && p.x > s.cabFront) p.x = s.cabFront + (p.x - s.cabFront) * TOON_HOOD;
+    };
+    const warp = (p: THREE.Vector3, trailer: boolean) => {
+      const R = regionAt(trailer ? TRAILER_REGION : bodyRegions, p);
+      if (R) toonRound(R, p);
+      if (!trailer) cabShape(p);
+      return p;
+    };
+    yield* this.morphLook({ tag: "toon", warp, keep: fridgeKeep(s, fridge), lift: (TOON_CAB - 1) * (s.cabTop - s.cabFloor), trim: TOON_TRIM, out: this.toonMeshes });
+    this.lookAnchor("toon", (p) => warp(p, false));
     this.toonKey();   // (after the parts are morphed: the key keeps its own shape)
-    this.wheels.setColorAt(0, this.toonCol.setHex(0xffffff));   // (the instance colours stay white until a cartoon)
-    for (let j = 1; j < this.wheelSlots.length; j++) this.wheels.setColorAt(j, this.toonCol);
+    this.rimColours();
+    this.toonShown = -1;
+  }
+  // makeAtomic makes the atomic truck (morphLook): every vertex goes where the atomic shells put it
+  // (atomicRegions, toonRound), and the trim takes the fair's colours; the reefer's fridge unit keeps
+  // its place. Then its own parts grow (atomicParts) and its livery panels are noted (applyLivery).
+  private *makeAtomic(): Steps<void> {
+    const s = this.spec, fridge = [TC.reefer, TC.grille, TC.black].map((h) => new THREE.Color(h));
+    // (The sun visor, standing out over the windscreen, folds back into the bubble. A tractor's roof
+    // fairing and the tops of its side extenders fold down into the cab, under its roof.)
+    const tractor = s.fifthWheel !== undefined;
+    const warp = (p: THREE.Vector3, trailer: boolean) => {
+      if (!trailer && p.x > s.cabFront && p.y > s.cabTop - 0.5 && Math.abs(p.z) < s.cabHW) p.x = s.cabFront - 0.05;
+      if (!trailer && tractor && p.y > s.cabTop + 0.065 && p.x > s.cabBack - EXTENDER_LEN - 0.05 && p.x < s.cabFront - 0.3 && Math.abs(p.z) < s.cabHW + 0.01) p.y = s.cabTop - 0.03;
+      const R = regionAt(trailer ? ATOMIC_TRAILER : this.atomicR, p); if (R) toonRound(R, p); return p;
+    };
+    yield* this.morphLook({ tag: "atomic", warp, keep: fridgeKeep(s, fridge), lift: 0, trim: ATOMIC_TRIM, out: this.atomicMeshes });
+    this.lookAnchor("atomic", (p) => warp(p, false));
+    yield;
+    this.atomicParts(warp);
+    this.rimColours();
+    const livery = new Map<THREE.Material, LiveryName>(LIVERY_NAMES.map((n) => [this.kit.livery[n], n]));
+    this.root.traverse((o) => { if (o instanceof THREE.Mesh && livery.has(o.material as THREE.Material)) this.liveryMeshes.push([o, livery.get(o.material as THREE.Material)!]); });
+    this.atomicShown = -1;
+  }
+  // atomicParts grows the atomic truck's own parts, each in the atomic shape (`warp` finds where its
+  // shell's surface is): tail fins swept up out of the roof's edges at the back of a box or trailer,
+  // skirts over the rear wheels, and a gold rocket with aqua fins on a hood.
+  private atomicParts(warp: (p: THREE.Vector3, trailer: boolean) => THREE.Vector3) {
+    const s = this.spec, c = s.cargo, box = c?.kind === "box", B = new PartBatch(), Bt = new PartBatch(), L = new PartBatch(), Lt = new PartBatch(), p = new THREE.Vector3();
+    // (Each fin is the body's side carried up past the roof. It is lofted along the roof's edge from
+    // xf, where it is a bead on the rounded edge, back to FIN_CAP.bevel short of xb, just inside the
+    // body's back, rising as it goes to H there. Its section is FIN_SECTION, and it narrows to a
+    // quarter of that width at the front. Its end cap closes it at xb: an aqua bevel all round, drawn
+    // in from the fin's outline, and inside it a white face with a coral lamp lens across its top.)
+    const fin = (b: PartBatch, lamp: PartBatch, xb: number, xf: number, y: number, hw: number, k: number, H: number, trailer: boolean) => {
+      const N = 12, st: [number, number, number][][] = [], tEnd = 1 - FIN_CAP.bevel / (xf - xb);
+      const hAt = (t: number) => Math.max(0.01, H * Math.pow(t, FIN_RISE));
+      const zOf = (off: number, t: number) => k * (hw - (FIN_SECTION[0][0] + (off - FIN_SECTION[0][0]) * (0.25 + 0.75 * t)));
+      for (let i = 0; i <= N; i++) {
+        const t = i / N * tEnd, x = xf + (xb - xf) * t, base = warp(p.set(x, y, zOf(0.14, t)), trailer).y;
+        // (The root's points sit just under the roof, wherever the shell puts it; the rest stand on the crest's base.)
+        st.push(FIN_SECTION.map(([off, v]) => [x, v === 0 ? warp(p.set(x, y, zOf(off, t)), trailer).y - 0.02 : base + v * hAt(t), zOf(off, t)]));
+      }
+      b.prim();
+      for (let i = 0; i < N; i++) for (let j = 0; j + 1 < FIN_SECTION.length; j++) {
+        const A = st[i][j], Bq = st[i][j + 1], C = st[i + 1][j + 1], D = st[i + 1][j], o: [number, number, number] = [0, k * (A[2] - Bq[2]), k * (Bq[1] - A[1])];
+        b.tri(...A, ...Bq, ...C, FIN_BANDS[j], o); b.tri(...A, ...C, ...D, FIN_BANDS[j], o);
+      }
+      // (The end cap. Its outline is the last section's, drawn in by `d` towards the section's middle,
+      // at xb; the root's points move only sideways, so the cap stands on the roof.)
+      const E = st[N], cy = E.reduce((a, q) => a + q[1], 0) / E.length, cz = E.reduce((a, q) => a + q[2], 0) / E.length;
+      const inset = (q: [number, number, number], d: number, x: number, root: boolean): [number, number, number] => {
+        const dy = root ? 0 : cy - q[1], dz = cz - q[2], l = Math.max(1e-6, Math.hypot(dy, dz));
+        return [x, q[1] + dy / l * d, q[2] + dz / l * d];
+      };
+      const ring = E.map((q, j) => inset(q, FIN_CAP.bevel, xb, FIN_SECTION[j][1] === 0));
+      for (let j = 0; j + 1 < E.length; j++) {
+        const oy = (E[j][1] + E[j + 1][1]) / 2 - cy, oz = (E[j][2] + E[j + 1][2]) / 2 - cz, l = Math.hypot(oy, oz) || 1, o: [number, number, number] = [-1, oy / l, oz / l];
+        b.tri(...E[j], ...E[j + 1], ...ring[j + 1], ATOMIC_FIN, o); b.tri(...E[j], ...ring[j + 1], ...ring[j], ATOMIC_FIN, o);
+      }
+      const mid: [number, number, number] = [xb, cy, cz];
+      for (let j = 0; j < ring.length; j++) b.tri(...mid, ...ring[j], ...ring[(j + 1) % ring.length], TC.white, [-1, 0, 0]);   // (the last closes it along the roof)
+      // (The lens: the cap's outline above three fifths of its height, drawn in again, a few
+      // millimetres proud of the face. It is a primitive of the tail lamps' mesh, its low point at
+      // the fin's root by a degenerate triangle, so it rises as the fin does.)
+      const lens = [1, 2, 3, 4].map((j) => inset(ring[j], FIN_CAP.lens, xb - 0.004, false));
+      lamp.prim();
+      lamp.tri(...lens[0], ...lens[1], ...lens[2], ATOMIC_CORAL, [-1, 0, 0]); lamp.tri(...lens[0], ...lens[2], ...lens[3], ATOMIC_CORAL, [-1, 0, 0]);
+      lamp.tri(xb, E[0][1], E[0][2], xb, E[0][1], E[0][2], xb, E[0][1], E[0][2], ATOMIC_CORAL, [-1, 0, 0]);
+    };
+    const fins = (b: PartBatch, lamp: PartBatch, xb: number, xf: number, top: number, hw: number, H: number, trailer: boolean) => { for (const k of [-1, 1]) fin(b, lamp, xb, xf, top, hw, k, H, trailer); };
+    // (The fins start behind the box's or trailer's rounded front, FIN_FRONT back from it. A flatbed
+    // has none: with no body behind its cab for them to grow from, they would stand on the cab's
+    // bubble as add-ons.)
+    if (this.trailer) fins(Bt, Lt, TRAILER.rear + 0.02, TRAILER.front - FIN_FRONT, TRAILER.top, TRAILER.hw, FIN_H.trailer, true);
+    else if (box) fins(B, L, c!.x0 + 0.02, c!.x1 - FIN_FRONT, c!.top, c!.hw, c!.x1 - c!.x0 > 6 ? FIN_H.long : FIN_H.short, false);
+    // (A skirt on each side over the rear wheels, as wide as them and from just under the body's
+    // side, clear of its livery, down to a little over their axles. It stands a little proud of the
+    // side, outside the tyres; its lower corners are rounded, and an aqua strip runs round its foot.
+    // It unfolds from the middle of its top. The mudflaps behind and the exhaust ahead stay clear.)
+    const skirt = (parent: THREE.Object3D, xa: number, xb: number, top: number, bot: number, z: number) => {
+      const b = new PartBatch(), sz = Math.sign(z), rr = Math.min(0.3, (top - bot) * 0.6), M = 4, zi = z - sz * 0.05, zs = z + sz * 0.004;
+      const outline: [number, number][] = [[xb, top]];
+      for (let i = 0; i <= M; i++) { const f = Math.PI / 2 * i / M; outline.push([xb - rr + rr * Math.cos(f), bot + rr - rr * Math.sin(f)]); }
+      for (let i = 0; i <= M; i++) { const f = Math.PI / 2 * i / M; outline.push([xa + rr - rr * Math.sin(f), bot + rr - rr * Math.cos(f)]); }
+      outline.push([xa, top], [xb, top]);
+      const cx = (xa + xb) / 2, cy = (top + bot) / 2, low = bot + rr + 0.01;
+      // (A point of the outline drawn in 0.1 m towards the middle: the strip's inner edge.)
+      const inset = ([x, y]: [number, number]): [number, number] => { const k = 0.1 / Math.max(0.1, Math.hypot(x - cx, y - cy)); return [x + (cx - x) * k, y + (cy - y) * k]; };
+      b.prim();
+      for (let i = 0; i + 1 < outline.length; i++) {
+        const [ax, ay] = outline[i], [bx, by] = outline[i + 1], foot = ay < low && by < low, edge: [number, number, number] = [ay - by, bx - ax, 0];
+        b.tri(cx, cy, z, ax, ay, z, bx, by, z, TC.white, [0, 0, sz]);
+        b.tri(ax, ay, z, bx, by, z, bx, by, zi, foot ? ATOMIC_FIN : TC.white, edge); b.tri(ax, ay, z, bx, by, zi, ax, ay, zi, foot ? ATOMIC_FIN : TC.white, edge);
+        if (!foot) continue;
+        const [ix, iy] = inset(outline[i]), [jx, jy] = inset(outline[i + 1]);
+        b.tri(ax, ay, zs, bx, by, zs, jx, jy, zs, ATOMIC_FIN, [0, 0, sz]); b.tri(ax, ay, zs, jx, jy, zs, ix, iy, zs, ATOMIC_FIN, [0, 0, sz]);
+      }
+      this.growMesh(b.build(this.kit.paint), parent, this.atomicMeshes, "atomic", new THREE.Vector3(cx, top, z));
+    };
+    if (this.trailerBody) for (const k of [-1, 1]) skirt(this.trailerBody, Math.min(...TRAILER.axles) - 0.62, Math.max(...TRAILER.axles) + 0.62, TRAILER.floor - 0.125, TRAILER.wheelR, k * (TRAILER.hw + 0.03));
+    else if (c) for (const k of [-1, 1]) skirt(this.body, Math.min(...s.rearAxles) - s.wheelR - 0.05, Math.max(...s.rearAxles) + s.wheelR + 0.12, c.floor - 0.125, s.wheelR + 0.04, k * (c.hw + 0.03));
+    const Br = new PartBatch();
+    let foot: THREE.Vector3 | null = null;   // (where the rocket's stand meets the hood: it grows from there)
+    // (The rocket on a hood: a slender gold body turned on a lathe (ROCKET_PROFILE), its pointed
+    // nose ahead and a little up, a chrome ring at its tail, three swept aqua fins whose tips trail
+    // past it, on a chrome swan-neck stand that curves up to it from the hood: a hood ornament,
+    // ROCKET metres long.)
+    if (s.cab !== "cabover") {
+      // (The hood's top, sloping down 0.2 m from the cab to the nose (buildCab), where the look puts it.)
+      const hood = (x: number) => warp(p.set(x, s.hoodTop - 0.2 * (x - s.cabFront) / (s.noseFront - s.cabFront), 0), false).y;
+      const L = ROCKET, R = 0.1 * L, fr = 0.2 * L, th = ROCKET_PITCH, ux = Math.cos(th), uy = Math.sin(th), nx = -uy, ny = ux;
+      // (Its tail, placed so that it and the fins' tips clear the hood.)
+      const tx = s.noseFront - 0.2 - L * ux;
+      const ty = Math.max(hood(tx - 0.1), hood(tx + L * ux)) + 0.04 + R + fr * 0.5;
+      // (A point given along the rocket from its tail, a, and out from its axis, r up and z across.)
+      const at = (a: number, r: number, z: number): [number, number, number] => [tx + ux * a + nx * r, ty + uy * a + ny * r, z];
+      const ring = (a: number, r: number, f: number) => at(a, r * Math.sin(f), r * Math.cos(f));
+      const N = 12, P = ROCKET_PROFILE;
+      Br.prim();
+      for (let i = 0; i + 1 < P.length; i++) for (let j = 0; j < N; j++) {
+        const f0 = j * 2 * Math.PI / N, f1 = (j + 1) * 2 * Math.PI / N, fm = (f0 + f1) / 2, col = i === 0 ? TC.chrome : ATOMIC_GOLD;
+        const out: [number, number, number] = [nx * Math.sin(fm), ny * Math.sin(fm), Math.cos(fm)];
+        const [a0, r0] = P[i], [a1, r1] = P[i + 1];
+        const A = ring(a0 * L, r0 * R, f0), Bq = ring(a0 * L, r0 * R, f1), C = ring(a1 * L, r1 * R, f1), D = ring(a1 * L, r1 * R, f0);
+        Br.tri(...A, ...Bq, ...C, col, out);
+        if (r1 > 0) Br.tri(...A, ...C, ...D, col, out);
+      }
+      for (let j = 0; j < N; j++) {   // (the tail's end, a dark nozzle)
+        const f0 = j * 2 * Math.PI / N, f1 = (j + 1) * 2 * Math.PI / N, r = P[0][1] * R;
+        Br.tri(...at(-0.005, 0, 0), ...ring(0, r, f0), ...ring(0, r, f1), TC.black, [-ux, -uy, 0]);
+      }
+      // (Each fin swept back from its root along the body, its leading edge curving out to a tip past
+      // the tail and its trailing edge curving in, drawn on both faces.)
+      const rootF = 0.46 * L, rootB = 0.06 * L, tipA = -0.1 * L, tipR = R + fr;
+      const q = (t: number, p0: number, p1: number, p2: number) => (1 - t) * (1 - t) * p0 + 2 * t * (1 - t) * p1 + t * t * p2;
+      for (let k = 0; k < 3; k++) {
+        const f = Math.PI / 2 + k * 2 * Math.PI / 3, cr = Math.sin(f), cz = Math.cos(f), n: [number, number, number] = [-nx * cz, -ny * cz, cr];
+        const S = 6, lead: [number, number][] = [], trail: [number, number][] = [];
+        for (let i = 0; i <= S; i++) {
+          const t = i / S;
+          lead.push([q(t, rootF, 0.08 * L, tipA), q(t, R * 0.85, tipR * 0.95, tipR)]);
+          trail.push([q(t, rootB, -0.02 * L, tipA), q(t, R * 0.85, R + fr * 0.3, tipR)]);
+        }
+        Br.prim();
+        for (const sd of [-1, 1]) {
+          const o = 0.004 * sd, pt = ([a, r]: [number, number]) => at(a, cr * r - cz * o, cz * r + cr * o);
+          for (let i = 0; i < S; i++) {
+            Br.tri(...pt(lead[i]), ...pt(trail[i]), ...pt(trail[i + 1]), ATOMIC_FIN, [n[0] * sd, n[1] * sd, n[2] * sd]);
+            if (i + 1 < S) Br.tri(...pt(lead[i]), ...pt(trail[i + 1]), ...pt(lead[i + 1]), ATOMIC_FIN, [n[0] * sd, n[1] * sd, n[2] * sd]);
+          }
+        }
+      }
+      // (The stand: a chrome bar curving from a foot on the hood, behind, up and forward to the
+      // rocket's belly, in short straight pieces along the curve.)
+      const [bx, by] = at(0.62 * L, -R * 0.8, 0), ax = bx - 0.13, ay = hood(ax);
+      Br.cyl(ax, ay + 0.01, 0, 0.03, 0.02, TC.chrome, 8);
+      foot = new THREE.Vector3(ax, ay, 0);
+      let px = ax, py = ay;
+      for (let i = 1; i <= 6; i++) {
+        const t = i / 6, qx = q(t, ax, ax, bx), qy = q(t, ay, by, by);
+        Br.boxR((px + qx) / 2, (py + qy) / 2, 0, Math.hypot(qx - px, qy - py) + 0.01, 0.018, 0.018, TC.chrome, 0, 0, Math.atan2(qy - py, qx - px));
+        px = qx; py = qy;
+      }
+    }
+    // (The fins rise from the roof they stand on; the rocket grows from its stand's foot.)
+    this.growMesh(B.build(this.kit.paint), this.body, this.atomicMeshes, "atomic", "rise");
+    this.growMesh(L.build(this.lights.mats.tail), this.body, this.atomicMeshes, "atomic", "rise");
+    if (foot) this.growMesh(Br.build(this.kit.paint), this.body, this.atomicMeshes, "atomic", foot);
+    if (this.trailerBody) { this.growMesh(Bt.build(this.kit.paint), this.trailerBody, this.atomicMeshes, "atomic", "rise"); this.growMesh(Lt.build(this.lights.mats.tail), this.trailerBody, this.atomicMeshes, "atomic", "rise"); }
+  }
+  // (The wheels' instance colours, tinted for a look's rims, stay white until a look is made.)
+  private rimColours() {
+    if (this.wheels.instanceColor) return;
+    for (let j = 0; j < this.wheelSlots.length; j++) this.wheels.setColorAt(j, this.toonCol.setHex(0xffffff));
+  }
+  // applyLivery puts the atomic truck's liveries (TruckKit.swoopLivery) on its panels, the swoop
+  // drawn in as far as `atomic` has come, and the plain livery before it starts; a back door painted as a
+  // carriage's or drawn in crayon is left.
+  private applyLivery() {
+    const t = THREE.MathUtils.clamp((this.atomic - ATOMIC_SWOOP_FROM) / (ATOMIC_SWOOP_TO - ATOMIC_SWOOP_FROM), 0, 1);
+    const step = Math.ceil(t * ATOMIC_SWOOP_STEPS);
+    if (step === this.liveryStep || !this.liveryMeshes.length) return;
+    this.liveryStep = step;
+    for (const [m, name] of this.liveryMeshes) {
+      if (this.carriage >= 0.5 && this.rearOuter.includes(m)) continue;
+      if (this.popupShown && (this.rearOuter.includes(m) || name === "liveryCabDoor")) continue;
+      m.material = step > 0 ? this.kit.swoopLivery(name, step) : this.kit.livery[name];
+    }
   }
   // toonKey builds the cartoon's wind-up key, a gold shaft and a two-lobed bow standing on the roof near
   // its back (the box's, the trailer's, or the cab's on a flatbed), where the cartoon's rounded roof is
@@ -929,6 +1296,7 @@ export class Truck {
     b.box(0, 0.74, 0, 0.22, 0.34, 0.12, 0xffc94a); b.cyl(0, 0.86, 0, 0.17, 0.13, 0xffc94a, 12, Math.PI / 2);
     for (const x of [-0.42, 0.42]) { b.cyl(x, 0.86, 0, 0.38, 0.1, 0xffc94a, 14, Math.PI / 2); b.cyl(x, 0.86, 0, 0.17, 0.12, 0x6a3a8a, 10, Math.PI / 2); }
     const key = b.build(this.kit.paint)!, host = this.trailer ?? this.body;
+    key.userData.look = "toon";
     const p = this.trailer ? new THREE.Vector3(TRAILER.rear + 1.4, TRAILER.top, 0) : box ? new THREE.Vector3(c!.x0 + 1.0, c!.top, 0) : new THREE.Vector3(s.cabBack + 0.5, s.cabTop, 0);
     const R = regionAt(this.trailer ? TRAILER_REGION : this.toonR, p);
     if (R) toonRound(R, p);
@@ -952,7 +1320,7 @@ export class Truck {
       lens.push({ start: l0, count: Ln.view().count - l0, c: new THREE.Vector3(x + 0.03, y, zc) });
     }
     const pm = P.build(this.kit.paint)!, lm = Ln.build(this.lights.mats.head)!;
-    pm.userData.toonGrow = grow; lm.userData.toonGrow = lens;
+    pm.userData.toonGrow = grow; lm.userData.toonGrow = lens; pm.userData.look = lm.userData.look = "toon";
     this.body.add(pm, lm);
   }
 
@@ -963,11 +1331,7 @@ export class Truck {
   // leaves out the roll-up door's slats, rebuilt as they move, whose outside is repainted instead,
   // and kit geometry shared between trucks.)
   private *makeCarriage(): Steps<void> {
-    if (!this.toonMade) { this.toonMade = true; yield* this.makeToon(); }
-    this.driverDoor.rotation.y = 0;
-    if (this.trailer) this.trailer.rotation.y = 0;
-    for (const l of this.trailerLeaves) l.rotation.y = 0;
-    this.root.updateMatrixWorld(true);
+    this.asBuilt();
     const s = this.spec, T = teamLayout(s), kit = this.kit;
     const invB = new THREE.Matrix4().copy(this.body.matrixWorld).invert(), invT = this.trailer ? new THREE.Matrix4().copy(this.trailer.matrixWorld).invert() : null;
     const M = new THREE.Matrix4(), Mi = new THREE.Matrix4(), v = new THREE.Vector3(), col = new THREE.Color();
@@ -975,6 +1339,7 @@ export class Truck {
     const recolor = CARRIAGE_RECOLOR.map(([a, b]) => [a, new THREE.Color(b)] as const);
     const visit = function* (this: Truck, o: any, trailer: boolean): Steps<void> {
       if (!o.isMesh || o.isInstancedMesh || o.geometry.userData?.shared || o.geometry === this.slats?.geo || o === this.slats?.strap) return;
+      if (o.userData.look) return;   // (a part another look grew)
       if (o.material === kit.livery.liveryRear || o.material === kit.doorInside) return;   // (a trailer's doors: repainted, update)
       const kind = lit.has(o.material) ? "drop" : isUnder(o, this.driverDoor) ? "door"
         : (this.rampGroup && isUnder(o, this.rampGroup)) || (this.liftGroup && isUnder(o, this.liftGroup)) ? "loader" : "paint";
@@ -1066,21 +1431,24 @@ export class Truck {
     this.carriageShown = -1;
   }
   // growMesh adds a grown part's mesh to `parent`, each primitive shrunk to its middle, to grow from
-  // nothing with the carriage (a morph target).
-  private growMesh(m: THREE.Mesh | null, parent: THREE.Object3D) {
+  // nothing with a look (a morph target, in `out`): the carriage's unless given.
+  // (`from` "rise": each primitive flattened down to its lowest point instead, so it grows up from
+  // what it stands on; a point: the whole mesh grows from there.)
+  private growMesh(m: THREE.Mesh | null, parent: THREE.Object3D, out = this.carriageMeshes, look = "carriage", from: "rise" | THREE.Vector3 | null = null) {
     if (!m) return;
     const g = m.geometry, P = g.getAttribute("position") as THREE.BufferAttribute, ids = primIds(g), n = P.count;
     let np = 0; for (let i = 0; i < n; i++) np = Math.max(np, ids[i] + 1);
-    const mid = new Float32Array(np * 3), cnt = new Float32Array(np);
-    for (let i = 0; i < n; i++) { const k = ids[i]; mid[k * 3] += P.getX(i); mid[k * 3 + 1] += P.getY(i); mid[k * 3 + 2] += P.getZ(i); cnt[k]++; }
+    const mid = new Float32Array(np * 3), cnt = new Float32Array(np), low = new Float32Array(np).fill(Infinity);
+    for (let i = 0; i < n; i++) { const k = ids[i]; mid[k * 3] += P.getX(i); mid[k * 3 + 1] += P.getY(i); mid[k * 3 + 2] += P.getZ(i); cnt[k]++; low[k] = Math.min(low[k], P.getY(i)); }
     const d = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
-      const k = ids[i], x = mid[k * 3] / cnt[k], y = mid[k * 3 + 1] / cnt[k], z = mid[k * 3 + 2] / cnt[k];
+      const k = ids[i];
+      const x = from === "rise" ? P.getX(i) : from ? from.x : mid[k * 3] / cnt[k], y = from === "rise" ? low[k] : from ? from.y : mid[k * 3 + 1] / cnt[k], z = from === "rise" ? P.getZ(i) : from ? from.z : mid[k * 3 + 2] / cnt[k];
       d[i * 3] = P.getX(i) - x; d[i * 3 + 1] = P.getY(i) - y; d[i * 3 + 2] = P.getZ(i) - z;
       P.setXYZ(i, x, y, z);
     }
-    m.frustumCulled = false;
-    this.carriageMeshes.push([m, addMorph(m, d, null)]);
+    m.frustumCulled = false; m.userData.look = look;
+    out.push([m, addMorph(m, d, null)]);
     parent.add(m);
   }
   // carriageCut says what becomes of a primitive (its box b, its colour h, a TC colour or -1) of the
@@ -1315,9 +1683,13 @@ export class Truck {
       X.w = 1.01 * Math.max(1, sx, sy) ** 2 * (H.x ** 2 + (H.y * (1 + 2 * Math.max(1, X.y) * (1 + 0.6 * puff))) ** 2 + (H.z * (1 + puff)) ** 2) + 0.01;
     };
     const c = this.boxSpec, s = this.spec, K = this.toon;
+    // (The cartoon's region while it shows, else the atomic truck's in its place: toonR and atomicR
+    // pair up.)
+    const shape = (toon: ToonRegion | null, atomic: ToonRegion | null) => K > 0 ? toon : atomic;
+    const ib = this.toonR.findIndex((R) => R.x0 === c?.x0);
     if (c && this.boxParent) box(0, this.boxParent, c.x0 + 0.12, c.x1 - 0.07,   // starts behind the closed rear door (x0 + 0.09), which is one sheet
-       c.floor - 0.01, c.top - 0.07, c.hw - 0.06, cargoOn, this.trailer ? TRAILER_REGION[0] : this.toonR.find((R) => R.x0 === c.x0) ?? null, 1); else out[1].w = 0;
-    box(7, this.body, s.cabBack + 0.06, s.cabFront - 0.03, s.cabFloor - 0.01, s.cabTop - 0.06, s.cabHW - 0.06, cabOn && this.carriage < 0.5, this.toonR[0], 1 + (TOON_CAB - 1) * K);   // (a carriage's seat is open)
+       c.floor - 0.01, c.top - 0.07, c.hw - 0.06, cargoOn, this.trailer ? shape(TRAILER_REGION[0], ATOMIC_TRAILER[0]) : ib >= 0 ? shape(this.toonR[ib], this.atomicR[ib]) : null, 1); else out[1].w = 0;
+    box(7, this.body, s.cabBack + 0.06, s.cabFront - 0.03, s.cabFloor - 0.01, s.cabTop - 0.06, s.cabHW - 0.06, cabOn && this.carriage < 0.5, shape(this.toonR[0], this.atomicR[0]), 1 + (TOON_CAB - 1) * K);   // (a carriage's seat is open)
   }
   // cabInverse writes the inverse of the body's world matrix into `m`, which cabPlace takes.
   cabInverse(m: THREE.Matrix4): THREE.Matrix4 {
@@ -1326,20 +1698,21 @@ export class Truck {
   }
   // cabPlace says where a world point is in the cab's inside, the box the cab's dome light fills
   // (interiorLight), as it was built: the body's frame and its squash and stretch undone (by `inv`,
-  // from cabInverse), then the cartoon's (atmosphere.ts domeLit undoes them in the same order). The
-  // point comes back measured from the box's middle (p itself, changed), and the box's half sizes go
-  // in `half`, so the point is inside when each of its coordinates is within its half size.
+  // from cabInverse), then the cartoon's or the atomic truck's rounding (domeShape; atmosphere.ts
+  // domeLit undoes them in the same order). The point comes back measured from the box's middle (p
+  // itself, changed), and the box's half sizes go in `half`, so the point is inside when each of its
+  // coordinates is within its half size.
   cabPlace(p: THREE.Vector3, half: THREE.Vector3, inv: THREE.Matrix4): THREE.Vector3 {
-    const s = this.spec, R = this.toonR[0], k = this.toon;
+    const s = this.spec, toon = this.toon > 0, R = toon ? this.toonR[0] : this.atomicR[0], k = toon ? this.toon : this.atomic;
     const x0 = s.cabBack + 0.06, x1 = s.cabFront - 0.03, y0 = s.cabFloor - 0.01, y1 = s.cabTop - 0.06, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     half.set((x1 - x0) / 2, (y1 - y0) / 2, s.cabHW - 0.06);
     const m = p.applyMatrix4(inv).sub(this.ivTmp.set(cx, cy, 0)), H = half;
-    m.y = (m.y + H.y) / (1 + (TOON_CAB - 1) * k) - H.y;
+    m.y = (m.y + H.y) / (1 + (TOON_CAB - 1) * this.toon) - H.y;
     if (k <= 0) return m;
     const bx = 1 - Math.min(m.x * m.x / (H.x * H.x), 1), by = 1 - Math.min(m.y * m.y / (H.y * H.y), 1), bz = 1 - Math.min(m.z * m.z / (H.z * H.z), 1);
     m.z /= 1 + R.pillow * k * bx * by;
     m.y = (m.y + H.y) / (1 + 0.6 * R.pillow * k * bx * bz) - H.y;
-    // (The rounding's bands start where domeShape has them, its radii shrunk by `toon` as the morph does.)
+    // (The rounding's bands start where domeShape has them, its radii shrunk by `k` as the morph does.)
     const st = PLACE_ST, rd = PLACE_RD, am = PLACE_AM, d = PLACE_D;
     const fr = R.frontFrom === undefined ? 1 : THREE.MathUtils.smoothstep(m.y, R.frontFrom - cy - 0.05, R.frontFrom - cy + 0.25);
     st[0] = m.x > 0 ? R.x1 - R.front * k - cx : cx - R.x0 - R.back * k; st[1] = R.y1 - R.top * k - cy; st[2] = R.hw - R.side * k;
@@ -1354,14 +1727,15 @@ export class Truck {
     }
     return m;
   }
-  // domeShape writes a dome-lit box's cartoon shape, by `toon`, into out[i..i+2], measured from the
-  // box's middle (cx, cy): where each rounded band of its shell's region R starts (top, side, front,
-  // back), each band's radius, then the height above which the front is rounded, how far the cab
+  // domeShape writes a dome-lit box's cartoon shape, by `toon`, into out[i..i+2], or the atomic
+  // truck's, by `atomic`, while the cartoon is not showing. It is measured from the box's middle
+  // (cx, cy): where each rounded band of its shell's region R starts (top, side, front, back), each
+  // band's radius, then the height above which the front is rounded, how far the cab
   // is stretched up (stretch) and how much it is puffed out. The shader undoes the cartoon before it
   // tests the box (atmosphere.ts), so what the rounding pulls in past the box's walls, the shell
   // and the door's posts, stays out of the light.
   private domeShape(out: THREE.Vector4[], i: number, cx: number, cy: number, R: ToonRegion | null, stretch: number) {
-    const k = R ? this.toon : 0;
+    const k = R ? this.toon > 0 ? this.toon : this.atomic : 0;
     if (!R || k <= 0) { out[i].set(0, 0, 0, 0); out[i + 1].set(0, 0, 0, 0); out[i + 2].set(-1e3, 1, 0, 0); return; }
     out[i].set(R.y1 - R.top * k - cy, R.hw - R.side * k, R.x1 - R.front * k - cx, cx - R.x0 - R.back * k);
     out[i + 1].set(R.top * k, R.side * k, R.front * k, R.back * k);
@@ -1649,8 +2023,8 @@ export class Truck {
       SB.span(-0.006, -1, -0.04, 0.006, 0, 0.04, 0xffffff);
       const strap = SB.build(this.strapMat)!;
       parent.add(strap);
-      this.slats = { geo, n, x: x0 + 0.09, floor: yfl, track: yt - 0.12, open: openH, halfW: hw - 0.12, last: NaN, lastToon: NaN, strap, strapLen,
-        region: this.toonR.find((R) => R.x0 === x0) ?? null };
+      this.slats = { geo, n, x: x0 + 0.09, floor: yfl, track: yt - 0.12, open: openH, halfW: hw - 0.12, last: NaN, lastToon: NaN, lastAtomic: NaN, strap, strapLen,
+        region: this.toonR.find((R) => R.x0 === x0) ?? null, atomicRegion: this.atomicR.find((R) => R.x0 === x0) ?? null };
       this.layoutSlats(0);
     }
     this.anchors.rearGround.position.set(x0 - 0.9, 0, 0);
@@ -1672,7 +2046,7 @@ export class Truck {
   // its top corners come in to fit the rounded frame, and rolled up it follows the roof. Its normals
   // are worked out from its faces: up under the roof they face down into the box.
   private layoutSlats(f: number) {
-    const S = this.slats!, K = this.toon, R = K > 0 ? S.region : null; S.last = f; S.lastToon = K;
+    const S = this.slats!, K = this.toon, R = K > 0 ? S.region : null, KA = this.atomic, RA = KA > 0 ? S.atomicRegion : null; S.last = f; S.lastToon = K; S.lastAtomic = KA;
     const pos = S.geo.attributes.position.array as Float32Array, P = this.v3, Q = this.s3;
     const h = S.open / S.n, lv = S.track - S.floor, m = SLAT_COLS;
     const pt = (s: number): [number, number] => (s <= lv ? [S.x, S.floor + s] : [S.x + (s - lv), S.track]);
@@ -1680,6 +2054,7 @@ export class Truck {
     const put = (x: number, y: number, z: number) => {
       P.set(x, y, z);
       if (R && regionAt([R], P)) P.lerp(toonRound(R, Q.copy(P)), K);
+      else if (RA && regionAt([RA], P)) P.lerp(toonRound(RA, Q.copy(P)), KA);
       pos[o++] = P.x; pos[o++] = P.y; pos[o++] = P.z;
     };
     for (let i = 0; i < S.n; i++) {
@@ -1822,10 +2197,13 @@ function fitText(g: CanvasRenderingContext2D, text: string, max: number) {
 }
 // addMorph puts relative position (and colour) deltas on a mesh as one more morph target, after any
 // it has (zero normals and colours for it where the others have those), and gives its index.
-function addMorph(o: THREE.Mesh, pos: Float32Array, col: Float32Array | null) {
+function addMorph(o: THREE.Mesh, pos: Float32Array, col: Float32Array | null, nrm: Float32Array | null = null) {
   const g = o.geometry, M = g.morphAttributes, n = M.position?.length ?? 0, zero = () => new THREE.BufferAttribute(new Float32Array(pos.length), 3);
   (M.position ??= []).push(new THREE.BufferAttribute(pos, 3));
-  if (M.normal) M.normal.push(zero());
+  if (nrm || M.normal) {
+    if (!M.normal) M.normal = Array.from({ length: n }, zero);
+    M.normal.push(nrm ? new THREE.BufferAttribute(nrm, 3) : zero());
+  }
   if (col || M.color) {
     if (!M.color) M.color = Array.from({ length: n }, zero);
     M.color.push(col ? new THREE.BufferAttribute(col, 3) : zero());

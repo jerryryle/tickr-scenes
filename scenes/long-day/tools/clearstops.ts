@@ -26,7 +26,7 @@ import { PAVEMENT } from "../src/decor.ts";
 import { PK } from "../src/cityprobes.ts";
 import { BLOCK, RING } from "../src/grid.ts";
 import { hitched, STYLES, THEMED, themeOwned } from "../src/styles.ts";
-import { CATALOGUE } from "../src/world.ts";
+import { catalogue } from "../src/world.ts";
 import { facilityAt, siteLayout } from "../src/facilities.ts";
 import { CARGO, truckCarries } from "../src/cargo.ts";
 import { kerbStopAfter } from "../src/journey.ts";
@@ -53,8 +53,8 @@ const FURNITURE_NAME = Object.fromEntries(Object.entries(PK).map(([k, v]) => [v,
 interface Item { x: number; z: number; r: number; kind: number }
 interface Zone { face: number; lo: number; hi: number }
 const csArg: string = csProc.argv[2] ?? "", csDry = csProc.argv.includes("--dry"), csDoors = csProc.argv.includes("--doors");
-const csCity = CATALOGUE.find((c) => c.id === csArg);
-if (csArg === "--list") for (const F of CATALOGUE) console.log(F.id);
+const csCity = catalogue().find((c) => c.id === csArg);
+if (csArg === "--list") for (const F of catalogue()) console.log(F.id);
 else if (!csCity) { console.error(`usage: clearstops <city id> [--dry] [--doors] | --list (no city ${csArg})`); csProc.exit(2); }
 else if (csDoors) {
   // Each facility block's doors are worked out from its buildings and written over the file's where

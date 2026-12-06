@@ -3,9 +3,8 @@
 import { Batch } from "./geom.ts";
 import { SK_INK, SK_PAPER } from "./city-sketch/sketch-style.ts";
 import { SK_DOOR_WIN, SK_WIDE_DOOR_WIN } from "./city-sketch/sketch-trades.ts";
-import { FACADE_KINDS, PAINTED_DOORS } from "./facadetiles.ts";
+import { FACADE_KINDS, FACADE_TILE, PAINTED_DOORS } from "./facadetiles.ts";
 import { STORY_PORTHOLE } from "./city-storybook/storybook-buildings-town.ts";
-import { FACADE_TILE } from "./facadeart.ts";
 import { CURB_H } from "./grid.ts";
 import { CT } from "./palette.ts";
 import { shade } from "./colour.ts";

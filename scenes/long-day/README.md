@@ -60,7 +60,7 @@ from `src/citystreets.ts`, and the districts' buildings, park stands and warehou
 share, such as trees, frontages, door spots and paving tags, are in `src/citykit.ts`.
 
 Every road has a roadside attraction of its own (`src/attractions.ts`) with a painted sign for it
-(`src/attsigns.ts`), as docs/long-day-cities.md, "Road maps", describes. The viewer (below) shows
+(`src_world/art/attsigns.ts`), as docs/long-day-cities.md, "Road maps", describes. The viewer (below) shows
 each road's attraction from its car park, as a driver comes up to it, its sign as a driver reads it,
 and its sign's painting alone:
 
@@ -261,9 +261,7 @@ boats moored along a river town's quays, the upturned rowboat by a bait shack, a
 carried as cargo; the car ferry (`ferryModel` in `src/countryworld.ts`) lofts its hull with the
 same code. The showroom's last frames line the boats up afloat and ashore, then show the ferry.
 
-The storybook city is a fantasy town that now and then takes a real city's turn. It is never one
-of the first two cities, and it never comes within `STORYBOOK_GAP` cities of the last one; past
-that, each city is one with `STORYBOOK_ODDS` (`isStorybookCity` in `src/visits.ts`). Its town is
+The storybook city is a fantasy town, visited like any other catalogue city. Its town is
 built in `src/city-storybook/storybook-buildings-town.ts` and its knitting works in `src/city-storybook/storybook-landmark-knitting-works.ts`.
 
 Its roads are candy cobbles in herringbone with polka-dot centre lines and pink zebras, its
@@ -390,7 +388,7 @@ names (`VIC_LABEL` in `src/city-victorian/victorian-city.ts`, the city file).
    warehouses in the block middles, walled yards with stables behind the shops, warehouses with
    hoists, mills with chimneys, back yards, railed parks and a toll lodge on every road out. A
    church, a town hall or a grand block is drawn only on a block middle of 26 by 14 m or more,
-   which no catalogue city has (`vicTower`). Its facade tiles are the `VICT_` ones in `src/facadeart.ts`,
+   which no catalogue city has (`vicTower`). Its facade tiles are the `VICT_` ones in `src_world/art/facade.ts`,
    and its skyline is the `spires` backdrop. Its streets are built up to their corners
    (`buildLots` in `src/city.ts`). A corner holds one building fronting both streets
    (`vicCorner`). It is a pub, shop or bank with its door in a canted corner, or, where people
@@ -584,6 +582,67 @@ make view VIEW=popup                 # a street of folding blocks (tools/view/po
 make tool TOOL=popuptrucks SECS=15   # every truck as card; also popupmovers, popuppeople, popupgoods
 ```
 
+The fair city is Futura, the world of tomorrow as a World's Fair of about 1964 showed it (`fair` in
+`src/styles.ts`, `src/city-fair/`, its city file in `src_world/city-fair/futura/`). It took
+Higgle-on-the-Wobble's place on that town's five roads. The fair style is a real style to the visit
+planner, as the pop-up style is, so Futura comes up as often as any other real city. Its look
+follows the second of the concept shots that `tools/atomicmood.ts` renders. The style's folder
+holds its parts.
+
+1. `fair-buildings-town.ts` draws its buildings: low white banded slabs with rounded ends, round
+   banded towers under saucer crowns, pylons with a saucer on a tall stalk, houses on pedestals,
+   glass-fronted shops under cantilevered roofs and works under rows of small white barrel vaults,
+   in white, blue glass, gold and coral, most of them on lawns. Their walls are facade tiles, so the
+   ribbon windows light a warm gold after dark. It also draws the town's boomerang lamps and
+   lollipop trees, and `fair-street.ts` draws its signals and pavement furniture in white fibreglass
+   and chrome.
+2. `fair-landmark-fairground.ts` is its landmark, the fairground on `CityPlan.worksBlock`. The truck
+   backs into a dock under the Pavilion of Progress, a round glass hall under a white dome, and
+   beside it stand a lattice globe under three gold orbits in a pool whose fountains rise and fall,
+   and a needle with a saucer 58 m up.
+3. `src/monorail.ts` runs a monorail on a white beam round the loop of streets the city file tags
+   `monorail`, its trains stopping at stations whose footbridges cross the road.
+4. `fair-vehicles.ts` holds its traffic, the fair's concept cars. Each body is one lofted shell
+   whose fins, canopy and wheel arches are bends in its sections: a turbine coupe under a glass
+   bubble, an open dream car with tall fins, a family sedan under a glass roof, a three-wheeled
+   teardrop and the fair's open sightseeing tram, the only one with people aboard. Ryder trucks
+   drive among them.
+5. `fair-figures.ts` dresses its people in early-1960s clothes: suits and narrow ties, swing skirts
+   and shifts, bouffants and hats.
+6. `Atmosphere.fairLight` in `src/atmosphere.ts` gives it a bright, high-key day under a clear blue
+   sky, and with `fair-searchlights.ts` it makes its night: a deep blue sky with four searchlights
+   sweeping it from the fairground's roof, and the fairground's rings, dome and saucer lit in their
+   own colours. `fair-searchlights.ts` also poses the globe's fountains.
+7. Its backdrop is a far fair city of white blocks and slender towers under saucers (`"fair"` in
+   `src/backdrop.ts`).
+
+Of the other towns' vignettes it keeps only the couple under a streetlight and the snowman, and it
+has seven of its own (`FAIR_IN` in `src/vignettes.ts`, `fair-vignettes.ts`), from a balloon seller
+whose customer lets a balloon slip away to fireworks over the park after dark. Its trades and goods
+are described in docs/long-day-cities.md, under "The fair town's trades".
+
+Every truck in and near the town becomes an atomic truck by `atomic`, built as morph targets as the
+cartoon is (`makeAtomic` in `src/truck.ts`). The cab rounds into a glass bubble, the hood into a
+bullet nose with a gold rocket, and the box's or trailer's sides sweep up into tail fins, each
+closed by an end cap with a lamp in it, with skirts over the rear wheels. A flatbed has no fins. An aqua swoop is drawn in
+along the Ryder livery, which is otherwise left as it is. The box's back stays square, so the truck
+docks and loads the same. Parked fleets are baked the same way (`src/fleet.ts`).
+
+The drive to it turns into the fair over the same stretch as the sketch city's, from `SKETCH_FROM`
+to `SKETCH_TO` short of the arrival straight (`themeAt` in `src/country.ts`). The truck turns atomic
+by that reach, and so does an oncoming car's chance of being one of the concept cars. The roadside
+trees give way one by one to lollipop trees, and the welcome sign is a coral board on a teal pylon
+under a gold starburst (`drawTree` and `greenSign` in `src/countryworld.ts`). A truck stop's parked
+trucks are atomic when it stands on the half of the road nearer Futura (`halfOf` in
+`src/country.ts`), since the reach ends short of every stop on Futura's roads. To look at it:
+
+```bash
+make debug DEFINE="DEBUG_VISIT=city=fair-futura,hour=12,snow=no DEBUG_VIEW=street"
+make view VIEW="fairride cam=row"    # the concept cars (tools/view/models.ts); also fairpeople
+make tool TOOL=fairgoods SECS=11     # the town's goods
+make tool TOOL=atomicmood SECS=12    # the atomic-age concepts; Futura is the second
+```
+
 
 `src/vignettes.ts` holds the street vignettes (a dog at a "no dogs" sign, a dog walker towed by a
 pack, a wet-paint bench, window washers, a crossing guard, a food truck's queue, snow and night
@@ -616,7 +675,8 @@ kept compiled and warm from the start by specks far under the ground, drawn once
 long frame. `test/slices.ts` checks that a graph or road built ahead is the same
 as one built at once.
 
-`src/facadeart.ts` paints the facade atlas on the first frame: the 16 facade kinds in
+`src_world/art/facade.ts` paints the facade atlas, which `tools/pack.ts` records into the world asset
+and `src/facadeart.ts` plays back on the first frame (docs/long-day-cities.md, "The 2D art"): the 16 facade kinds in
 `src/facadetiles.ts`, four variants of each (each building gets one), at 128 px a tile, with a
 mask saying which pixels take the building's colour, which are glass lit from inside after dark,
 and how brightly. To look at the atlas, bundle a script that captures a

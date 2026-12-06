@@ -114,7 +114,8 @@ tickr stores a scene as one `scene.ts` that may import only npm packages, and st
 emit JavaScript. So the one custom step is `scripts/flatten.ts`: from `src/main.ts` it follows
 the imports in the order ES modules run (each module after what it imports), drops the local
 imports and `export` keywords, and joins the modules into one readable TypeScript file, with
-the package imports at the top. Everything else is standard: `tsc` checks the modules and the
+the package imports at the top. The scene's own build leaves the comments out, because tickr
+saves at most 4 MB of a scene's source; the test, debug and tool builds keep them. Everything else is standard: `tsc` checks the modules and the
 result, esbuild bundles for Node, Make ties it together and rebuilds only when sources change.
 
 Because the modules end up in one scope:

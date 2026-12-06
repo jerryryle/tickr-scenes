@@ -43,7 +43,7 @@
 
 include ../../scripts/scene.mk
 
-.PHONY: view stage crest replay citymap draft draftworld draftroads relot clearstops tractorturns vicjunctions maps
+.PHONY: view stage crest replay citymap draft draftworld draftroads relot restyle clearstops tractorturns vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -86,6 +86,12 @@ relot: | prebuild $(DEPS)
 	@test -n "$(ARGS)" || { echo "usage: make relot ARGS='<city id> ...'" >&2; exit 2; }
 	@$(call node-program,tools/relot.ts,build/relot)
 	@printf '%s\n' $(ARGS) | xargs -P $(TEST_JOBS) -I{} node build/relot/relot.mjs {} $(if $(SITES),--sites)
+
+# A new city of another style drafted on a catalogue city's street plan (tools/restyle.ts).
+restyle: | prebuild $(DEPS)
+	@test -n "$(ARGS)" || { echo "usage: make restyle ARGS='<city id> <style> <name>'" >&2; exit 2; }
+	@$(call node-program,tools/restyle.ts,build/restyle)
+	@node build/restyle/restyle.mjs $(ARGS)
 
 # The moves a tractor-trailer never takes (tools/tractorturns.ts), written into each catalogue
 # city's file, each city in a process of its own, TEST_JOBS at a time; ARGS names the cities, all

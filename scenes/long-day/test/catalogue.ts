@@ -5,13 +5,13 @@ import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { CityFile } from "../src/cityfile.ts";
 import { STYLES } from "../src/styles.ts";
 import type { StyleId } from "../src/styles.ts";
-import { CATALOGUE } from "../src/world.ts";
+import { catalogue } from "../src/world.ts";
 import { citiesOfStyle } from "../src/visits.ts";
 import { cityFileOfPlan, cityProblems, contentsRowsOf, slugOf } from "../tools/cityfiles.ts";
 import { unpackWorld } from "../src/worlddata.ts";
 
 const fails: string[] = [], ids = new Set<string>();
-for (const F of CATALOGUE) {
+for (const F of catalogue()) {
   if (F.id !== `${F.style}-${slugOf(F.name)}`) fails.push(`${F.id}: its id should be ${F.style}-${slugOf(F.name)}`);
   if (ids.has(F.id)) fails.push(`${F.id}: two cities with this id`);
   ids.add(F.id);
@@ -32,8 +32,8 @@ for (const F of CATALOGUE) {
 }
 // (Five of each, but the storybook's two, and the one Victorian, sketch and pop-up towns that each
 // took a storybook town's place.)
-const WANT: Partial<Record<StyleId, number>> = { storybook: 2, victorian: 1, sketch: 1, popup: 1 };
+const WANT: Partial<Record<StyleId, number>> = { storybook: 1, victorian: 1, sketch: 1, popup: 1, fair: 1 };
 for (const id of Object.keys(STYLES) as StyleId[]) if (citiesOfStyle(id).length !== (WANT[id] ?? 5)) fails.push(`${id}: ${citiesOfStyle(id).length} cities, not ${WANT[id] ?? 5}`);
 for (const f of fails) console.log(`FAIL ${f}`);
 if (fails.length) (globalThis as any).process.exit(1);
-console.log(`ok: ${CATALOGUE.length} cities`);
+console.log(`ok: ${catalogue().length} cities`);

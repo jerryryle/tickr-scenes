@@ -14,12 +14,12 @@ import { applyCutaway, applyDriverSpot } from "./cutaway.ts";
 import { applyLampGlow, applyLampLight } from "./atmosphere.ts";
 import { LAMPS_ON } from "./nightlight.ts";
 import type { TruckModel } from "./truckspec.ts";
-import { seasonGreens, seasonGround } from "./climate.ts";
+import { BARE, seasonGreens, seasonGround } from "./climate.ts";
 import type { Climate } from "./climate.ts";
 import { DC, waterTower } from "./decor.ts";
 import { excavator, roadRoller, roadStockpile } from "./roadworks.ts";
 import { ATTRACTIONS } from "./attractions.ts";
-import { ATTRACTION_SIGNS } from "./attsigns.ts";
+import { attractionSigns } from "./attsigns.ts";
 import { shade } from "./colour.ts";
 import type { CityMaterials, FleetBuilder, StallPose } from "./city.ts";
 import type { Rand } from "./rng.ts";
@@ -63,6 +63,10 @@ import { applySketchTone, InkBatch, skFillMaterial, skHash, skLandInkMaterial } 
 import { SK_PAPER } from "./city-sketch/sketch-style.ts";
 import { skPen, skTree } from "./city-sketch/sketch-buildings-town.ts";
 import { skRigs } from "./city-sketch/sketch-vehicles.ts";
+import { fairRigs } from "./city-fair/fair-vehicles.ts";
+import { FR, frStarburst, frTree } from "./city-fair/fair-buildings-town.ts";
+import { STYLE_FAIR } from "./city-fair/fair-style.ts";
+const FAIR_GREENS = STYLE_FAIR.trees.greens;
 import type { Station } from "./boats.ts";
 import { PP_PAGE } from "./city-popup/popup-buildings-town.ts";
 import { PrdCards, prdBoard, prdDash, prdField, PRD_AT, PRD_FIELDS, PRD_SIGN, prdMaterial, prdPole, prdTree } from "./city-popup/popup-road.ts";
@@ -125,15 +129,15 @@ const LAND_N = [0, 6.8, 11, 14, 20, 28, 37, 47, -COAST_N, 66, -SEA_N, 88, 106, 1
 const LAND_ROW = 6;
 const LAND_COLS = [...LAND_N.slice(1).reverse().map((n) => -n), ...LAND_N];   // (the land's columns across the road)
 export const COUNTRY_CLEAR = 300;       // view distance in the country
-// The looks (toon, carriage) a road's truck stops park their Ryder trucks and semis in, for
+// The looks (toon, carriage, atomic) a road's truck stops park their Ryder trucks and semis in, for
 // FleetBaker.ahead: the stalls' (piece "truckstop") lie within 110 m behind the stop's place and
 // 120 m ahead of it, and every look there is taken, the stretch read both ways along the road (a
 // piece the map lays the other way round is built mirrored: inWay).
 export const TRUCK_STOP_MODELS: TruckModel[] = ["box26", "box16", "tractor"];
-export function truckStopLooks(road: CountryRoad): [number, number][] {
-  const R = road.geo, out: [number, number][] = [];
+export function truckStopLooks(road: CountryRoad): [number, number, number][] {
+  const R = road.geo, out: [number, number, number][] = [];
   for (const p of R.pieces) if (p.kind === "truckstop")
-    for (let a = p.s - 110; a <= p.s + 120; a += 3) for (const s of [a, R.length - a]) out.push([R.themeAt("storybook", s), carriageAt(R.themeAt("victorian", s))]);
+    for (let a = p.s - 110; a <= p.s + 120; a += 3) for (const s of [a, R.length - a]) out.push([R.themeAt("storybook", s), carriageAt(R.themeAt("victorian", s)), R.halfOf("fair", s)]);
   return out;
 }
 // A bridge's river runs this far out either side of the road (m): past the land's last column
@@ -606,14 +610,16 @@ export class CountryWorld {
       const sm = road.sAt(tm), vic = road.themeAt("victorian", sm) > 0 ? vicRigs().find((r) => r.id === ONCOMING_RIGS[Math.floor(hash2(i, 0x0d, 0xa7, 0x52) * ONCOMING_RIGS.length)])! : null;
       // (And one of the sketch city's own, drawn for line, where its reach has most of the land: sketch-vehicles.ts.)
       const sk = road.themeAt("sketch", sm) > 0.5 ? skRigs().filter((r) => r.vmax > 6)[Math.floor(hash2(i, 0x0d, 0xa7, 0x54) * skRigs().filter((r) => r.vmax > 6).length)] : null;
-      const rig: StoryRig | null = vic ?? sk ?? (road.themeAt("storybook", sm) > STORY_MODERN ? storyRigs()[Math.floor(hash2(i, 0x0d, 0xa7, 0x53) * storyRigs().length)] : null);
+      // (And one of Futura's concept cars, more of them the nearer the fair: fair-vehicles.ts.)
+      const fr = road.themeAt("fair", sm) > hash2(i, 0x0d, 0xa7, 0x56) ? fairRigs().filter((r) => r.vmax > 6)[Math.floor(hash2(i, 0x0d, 0xa7, 0x55) * fairRigs().filter((r) => r.vmax > 6).length)] : null;
+      const rig: StoryRig | null = vic ?? sk ?? fr ?? (road.themeAt("storybook", sm) > STORY_MODERN ? storyRigs()[Math.floor(hash2(i, 0x0d, 0xa7, 0x53) * storyRigs().length)] : null);
       const sp = rig ? rig.vmax * 0.9 : ONCOMING_SPEED;
       const s = road.sAt(tm) - sp * (u - tm);
       if (Math.abs(s - sTruck) > 330 || s < road.landFrom || s > road.landTo) continue;
       road.point(s, -LANE, this.p);
       this.quat.setFromEuler(this.eul.set(0, this.p.h + Math.PI, -Math.atan(road.gradeAt(s))));   // (it drives down the road: its nose dips where the road climbs)
       this.m4.compose(this.v.set(this.p.x, road.heightAt(s), this.p.z), this.quat, this.one);
-      if (rig) { this.rigs.add(rig, this.m4, { odo: 1000 + sp * (u - tm), v: sp, t: u, seed: i }, vic ? vic.colors[i % vic.colors.length] : sk ? sk.colors[i % sk.colors.length] : STORY_PAINTS[i % STORY_PAINTS.length]); n++; continue; }
+      if (rig) { this.rigs.add(rig, this.m4, { odo: 1000 + sp * (u - tm), v: sp, t: u, seed: i }, vic ? vic.colors[i % vic.colors.length] : sk ? sk.colors[i % sk.colors.length] : fr ? fr.colors[i % fr.colors.length] : STORY_PAINTS[i % STORY_PAINTS.length]); n++; continue; }
       this.cars.add(carKindAt(hash2(i, 0x0c, 0xa7, 0x51)), this.m4, ONCOMING_PAINTS[i % ONCOMING_PAINTS.length]);
       this.carPoses.push(this.p.x, this.p.z, this.p.h + Math.PI, road.heightAt(s));
       n++;
@@ -1231,6 +1237,14 @@ export class CountryWorld {
     }
     if (this.popped(sa, n, 0x5c5)) return this.prdLolly(R, sa, n);   // (near the pop-up town: a lollipop on a road tab)
     s.dy = gy - 0.25;
+    // (Near Futura, in the last stretch before town, the fair's lollipop trees take the land's place
+    // one by one: fair-buildings-town.ts frTree. Bare in winter, as the town's are.)
+    const fw = this.record ? 0 : this.V.themeAt("fair", sa), c = greens[green % greens.length];
+    if (fw > 0.3 && !BARE.includes(c) && fw > 0.3 + 0.65 * hash3(Math.floor(sa / 6), Math.floor(n), 0x5c5, R.key, 0xfa1)) {
+      const r = this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 1, R.key);
+      frTree(s, x, 0.25, z, 5 + r() * 2, 1.4 + r() * 0.5, FAIR_GREENS[Math.floor(r() * FAIR_GREENS.length)]);
+      return true;
+    }
     return this.tree(s, x, z, k, greens[green % greens.length], this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 1, R.key), R.climateAt(sa, n).snowCover && R.biomeAt(sa, n) !== "storybook");
   }
   // A boulder and the stones round it (rocks.ts), none in a pond.
@@ -1714,6 +1728,22 @@ export class CountryWorld {
       if (uv) this.signAt(g, uv);
       return;
     }
+    // (Futura's welcome is Googie: a coral board edged in white on a short post and a tall teal
+    // pylon that rises past it to a gold starburst. The boards in the fair's reach stay modern.)
+    if (p.kind === "welcome" && this.V.themeAt("fair", p.s) > 0.5) {
+      // (The board's white edge is a sign quad too, lit as its lettering is whichever way the board
+      // faces the sun.)
+      const n = p.n ?? 11, g = pieceSigns(p)[0], uv = this.slot(text, { bg: "#f08a6e", fg: "#f8f6f0", logo: false }), rim = this.slot(" ", { bg: "#f8f6f0", fg: "#f8f6f0", logo: false });
+      this.rbox(s, p.s + 0.08, n, 5.2, 0.1, g.h + 0.5, g.w + 0.5, FR.coral);
+      if (rim) this.sign(g.s + 0.03, g.n, g.y, g.w + 0.5, g.h + 0.5, rim);
+      this.rbox(s, p.s + 0.3, n - 5.4, 2.2, 0.3, 4.4, 0.3, FR.white);
+      this.rbox(s, p.s + 0.3, n + 6.4, 5.5, 0.4, 11, 0.9, FR.teal);
+      this.rbox(s, p.s + 0.3, n + 6.4, 8.6, 0.5, 0.18, 2.2, FR.gold);
+      const [x, z] = this.L(p.s + 0.3, n + 6.4);
+      frStarburst(s, x, 12.2, z, 1.8, this.itemRnd(Math.round(p.s * 10), 0, 0xfa5, this.geo!.key));
+      if (uv) this.signAt(g, uv);
+      return;
+    }
     // (The storybook city's own signs, welcoming and leaving, are magenta, edged in butter, on striped
     // posts, hand-lettered; and so are the distance boards in its reach.)
     if (((p.kind === "welcome" || p.kind === "leave") && p.variant === 1) || (p.kind === "distance" && this.V.themeAt("storybook", p.s) > STORY_MODERN)) {
@@ -1781,12 +1811,12 @@ export class CountryWorld {
         const stalls: StallPose[] = [];
         for (let k = 0; k < 3; k++) {
           const [x, z, h] = this.L(S + 95 + k * 9, 59);
-          stalls.push({ model: TRUCK_STOP_MODELS[k], x, z, h: h + Math.PI / 2, toon: this.V.themeAt("storybook", S + 95 + k * 9), carriage: carriageAt(this.V.themeAt("victorian", S + 95 + k * 9)) });
+          stalls.push({ model: TRUCK_STOP_MODELS[k], x, z, h: h + Math.PI / 2, toon: this.V.themeAt("storybook", S + 95 + k * 9), carriage: carriageAt(this.V.themeAt("victorian", S + 95 + k * 9)), atomic: this.V.halfOf("fair", S + 95 + k * 9) });
         }
         const T = TS_STALLS, run = (T.z1 - T.z0) * Math.tan(T.slant);
         for (const k of [1, 2, 4, 7, 8, 10]) {
           const a = S + T.x0 + (k + 0.5) * T.step + run / 2, [x, z, h] = this.L(a, FORECOURT + (T.z0 + T.z1) / 2);
-          stalls.push({ model: "tractor", x, z, h: h + Math.PI / 2 + T.slant, toon: this.V.themeAt("storybook", a), carriage: carriageAt(this.V.themeAt("victorian", a)) });
+          stalls.push({ model: "tractor", x, z, h: h + Math.PI / 2 + T.slant, toon: this.V.themeAt("storybook", a), carriage: carriageAt(this.V.themeAt("victorian", a)), atomic: this.V.halfOf("fair", a) });
         }
         this.fleetJobs.push({ stalls, y: this.pieceY });
         break;
@@ -1828,7 +1858,7 @@ export class CountryWorld {
         const g0 = pieceSigns(p)[0], ns = side * 15, top = g0.y + g0.h / 2 + 0.1;
         for (const k of [-2.8, 2.8]) this.rbox(s, S + 0.17, ns + k, top / 2, 0.16, top, 0.16, CW.wood);   // behind the board
         this.rbox(s, S + 0.05, ns, g0.y, 0.06, g0.h + 0.2, g0.w + 0.2, 0x3a2a1c);
-        const art = this.artSlot(ATTRACTION_SIGNS[p.variant] ?? ATTRACTION_SIGNS[0]);
+        const art = this.artSlot(attractionSigns()[p.variant] ?? attractionSigns()[0]);
         if (art) this.signAt(g0, art);
         else { const uv = this.slot(A.name, { bg: "#f5c542", fg: "#5a1a0a", logo: false }); if (uv) this.sign(g0.s, g0.n, g0.y, g0.w, 0.85, uv); }
         break;

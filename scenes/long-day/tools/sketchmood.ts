@@ -9,6 +9,8 @@
 import * as THREE from "three@0.187.0";
 import { captureCanvasClass, makeCanvas } from "../src/canvas.ts";
 import { mulberry32 } from "../src/rng.ts";
+import { setWorldBytes } from "../src/worlddata.ts";
+import { WORLD_ASSET } from "../build/world/world-packed.ts";
 
 const SM_SPEED = 8, SM_DRAWINGS = 12, SM_TRUCK_Z = 2.2, SM_FRONT = -9;
 const SM_PAPER = new THREE.Color(0.80, 0.78, 0.71), SM_INK = new THREE.Color(0.12, 0.12, 0.15);
@@ -333,7 +335,8 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-export default function createScene({ sys }: SceneInputs): Scene {
+export default function createScene({ sys, assets }: SceneInputs): Scene {
+  setWorldBytes(assets[WORLD_ASSET].bytes);   // (the cities, the roads and the 2D art: worlddata.ts)
   const W = sys.width, H = sys.height;
   let r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera;
   let rt: THREE.WebGLRenderTarget, post: THREE.ShaderMaterial, quad: THREE.Mesh, qcam: THREE.OrthographicCamera;

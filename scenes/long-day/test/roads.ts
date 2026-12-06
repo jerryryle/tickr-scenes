@@ -9,7 +9,7 @@ import { CountryRoad, LEVELLED_GRADE, LEVELLED_ROADS, MAX_GRADE, RoadGeo, roadMe
 import { STYLES } from "../src/styles.ts";
 import type { StyleId } from "../src/styles.ts";
 import type { Climate } from "../src/climate.ts";
-import { CATALOGUE } from "../src/world.ts";
+import { catalogue } from "../src/world.ts";
 import { WORLD_ROADS } from "../src/world-roads.ts";
 import { roadMapOf } from "../src/roadmap.ts";
 import type { RoadItems } from "../src/roadmap.ts";
@@ -17,7 +17,9 @@ import { CityPlan } from "../src/cityplan.ts";
 import { gateEnd } from "../src/citylimits.ts";
 import { freewayGate } from "../src/freewaygeom.ts";
 import { ATTRACTIONS } from "../src/attractions.ts";
-import { ATTRACTION_SIGNS } from "../src/attsigns.ts";
+import { attractionSigns } from "../src/attsigns.ts";
+import { AD_VIC_WALL } from "../src/signs.ts";
+import { artItem } from "../src/artplay.ts";
 
 {
   const proc = (globalThis as any).process, errs: string[] = [];
@@ -26,9 +28,12 @@ import { ATTRACTION_SIGNS } from "../src/attsigns.ts";
   const STRIDE: Record<keyof RoadItems, number> = { trees: 4, rocks: 2, ponds: 2, turbines: 2, pylons: 1, farms: 2, cows: 2, poles: 1, fences: 2 };
   let pts = 0;
   const plans = new Map<string, CityPlan>();
-  if (ATTRACTION_SIGNS.length !== ATTRACTIONS.length) err(`${ATTRACTIONS.length} attractions but ${ATTRACTION_SIGNS.length} signs`);
+  if (attractionSigns().length !== ATTRACTIONS.length) err(`${ATTRACTIONS.length} attractions but ${attractionSigns().length} signs`);
+  // (The ads in the world asset, src_world/art/ads.ts, are as many as signs.ts lays out.)
+  const ads = artItem<unknown[]>("ads").length;
+  if (ads !== AD_VIC_WALL[1] + 1) err(`${ads} ads in the world asset but signs.ts lays out ${AD_VIC_WALL[1] + 1}`);
   for (const r of WORLD_ROADS) {
-    const M = roadMapOf(r), A = CATALOGUE.find((F) => F.id === r.a.city)!, B = CATALOGUE.find((F) => F.id === r.b.city)!;
+    const M = roadMapOf(r), A = catalogue().find((F) => F.id === r.a.city)!, B = catalogue().find((F) => F.id === r.b.city)!;
     if (M.id !== r.id) err(`${r.id}: its map is ${M.id}'s`);
     if (M.heading.length !== M.height.length || M.hill.length !== M.heading.length) err(`${r.id}: its samples disagree in number`);
     if ((M.heading.length - 1) * 2 < M.length + 80) err(`${r.id}: its samples stop short of gate b`);

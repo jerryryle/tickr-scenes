@@ -12,7 +12,7 @@ import { makeCityChunkBuilder } from "../src/city.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { cityDistance, CITY_LO, CITY_HI } from "../src/citylimits.ts";
 import { STYLES } from "../src/styles.ts";
-import { CATALOGUE } from "../src/world.ts";
+import { catalogue } from "../src/world.ts";
 import { Batch } from "../src/geom.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
 import { SPECS, TRUCK_MODELS } from "../src/truckspec.ts";
@@ -136,7 +136,7 @@ for (const [name, c] of [["driver", new Character(new THREE.MeshBasicMaterial({ 
 // Every chunk of the catalogue's sketch cities.
 const mat = { ground: new THREE.MeshBasicMaterial({ vertexColors: true }), solid: new THREE.MeshBasicMaterial({ vertexColors: true }), lamp: new THREE.MeshBasicMaterial({ vertexColors: true }) };
 let chunks = 0;
-for (const F of CATALOGUE.filter((c) => c.style === "sketch")) {
+for (const F of catalogue().filter((c) => c.style === "sketch")) {
   const plan = new CityPlan(F.key, STYLES.sketch);
   plan.climate = { season: "autumn", weather: "clear", snowCover: false };
   const build = makeCityChunkBuilder(mat, plan);

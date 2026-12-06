@@ -49,7 +49,7 @@ export interface CStreet {
   gate: number;                 // index into gates, or -1
   oneway: boolean;              // driven only from n0 to n1 (a roundabout's ring, or a one-way street downtown)
   ring?: boolean;               // a roundabout's ring (one-way, and round it is straight on)
-  tags: { elevated?: boolean; cable?: boolean; freeway?: boolean };
+  tags: { elevated?: boolean; cable?: boolean; freeway?: boolean; monorail?: boolean };
 }
 export interface CBlock {
   id: number; faces: number[];  // in order round the block (each to the right of its dedge)

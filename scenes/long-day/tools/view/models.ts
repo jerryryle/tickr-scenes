@@ -21,11 +21,15 @@ import { Horse, Tractor } from "../../src/farm.ts";
 import { HORSE_COATS, HORSE_PARTS, horseParts, poseHorse } from "../../src/horse.ts";
 import { fruitStand, orchardTree } from "../../src/fruitstand.ts";
 import { Truck, TruckKit } from "../../src/truck.ts";
-import { SPECS, truckLayout } from "../../src/truckspec.ts";
+import { SPECS, truckExtents, truckLayout } from "../../src/truckspec.ts";
 import { CARTER_DRIVER, Character, DRIVER_LOOK, HIP_Y, restPose, seatedPose, STORY_DRIVER } from "../../src/character.ts";
 import { fitStovepipe } from "../../src/crewmotion.ts";
 import type { TruckModel } from "../../src/truckspec.ts";
 import { FleetBaker } from "../../src/fleet.ts";
+import { fairRigs } from "../../src/city-fair/fair-vehicles.ts";
+import { Figures } from "../../src/figure.ts";
+import { ffgDress } from "../../src/city-fair/fair-figures.ts";
+import { FIG_STYLE, HAIRS, PANTS, SHIRTS, SKINS, walkSwing } from "../../src/bodies.ts";
 import { num } from "./subject.ts";
 import type { Subject, View } from "./subject.ts";
 
@@ -311,13 +315,17 @@ const vmTrail = (m: TruckModel) => m === "tractor" ? -6 : 0;
 
 // A truck, its nose at the origin. The views are the horn tool's, each looking at the cab: jam
 // from out ahead and up, front from a front quarter, side from its left, low from ahead, rear from
-// a rear quarter.
+// a rear quarter. The rest look at the body: tail from a high rear quarter, fin closer on the roof's
+// back, wheel low on the rear wheels, and whole at the whole truck broadside.
 const vmTruck: Subject = {
-  about: "a truck (truck.ts): model= (box16 box26 reefer flatbed tractor), toon=0..1, carriage=0..1, honk= seconds into a horn blast (running on through a video), street=1 a dark street under it; cam=jam|front|side|low|rear",
+  about: "a truck (truck.ts): model= (box16 box26 reefer flatbed tractor), toon=0..1, carriage=0..1, atomic=0..1, honk= seconds into a horn blast (running on through a video), street=1 a dark street under it, door=0..1 its rear door, ramp, gate or swing doors open; cam=jam|front|side|low|rear|tail (a high rear quarter on the body's back)|fin (closer on the roof's back corners)|wheel (low on the rear wheels)|whole (the whole truck broadside)",
   make(ctx, p) {
     const kit = vmKit(), model = vmKind(p.model, VM_TRUCKS, "truck model"), t = new Truck(kit, model), root = new THREE.Group();
-    t.toon = num(p, "toon", 0); t.carriage = num(p, "carriage", 0);
+    t.toon = num(p, "toon", 0); t.carriage = num(p, "carriage", 0); t.atomic = num(p, "atomic", 0);
+    const door = num(p, "door", 0); t.rearDoor = t.trailerLeafL = t.trailerLeafR = door; t.ramp = t.liftgate = door;
     t.root.position.set(-SPECS[model].noseFront, 0, 0); t.update(0, 0); root.add(t.root);
+    // (The tail, fin, wheel and whole views are placed from the truck's back, rx, and its length.)
+    const E = truckExtents(model), rx = E.rear - SPECS[model].noseFront, len = -rx;
     const honk = num(p, "honk", -1), B = vmBounds(t.root), street = p.street === "1";
     if (street) {
       const st = new Batch(); st.box(0, -0.05, 0, 200, 0.1, 200, 0x2a2c30);
@@ -329,7 +337,8 @@ const vmTruck: Subject = {
     return {
       root, ...B, sky: street ? 0x101828 : undefined,
       frame(time) { kit.paintLiveries(); t.update(0, 0); t.honk(honk < 0 ? -1 : (honk + time) % 0.8); },
-      views: { jam: v(18, 6, -5, 40), front: v(6, 2.2, 5, 44), side: v(2, 2, 9, 44), low: v(10, 2, -3, 30), rear: v(-26, 3, 6, 40) },
+      views: { jam: v(18, 6, -5, 40), front: v(6, 2.2, 5, 44), side: v(2, 2, 9, 44), low: v(10, 2, -3, 30), rear: v(-26, 3, 6, 40),
+        tail: vmView(rx - 6.5, 5.5, 6.5, rx + 2.6, 2.6, 0, 38), fin: vmView(rx - 5, 5.6, 5, rx + 1.8, 3.4, 0, 20), fin2: vmView(rx - 5, 5.6, -5, rx + 1.8, 3.4, 0, 20), back: vmView(rx - 9, 4.4, 0, rx, 3.4, 0, 24), wheel: vmView(rx + 1, 1.2, 6, rx + 2.5, 0.7, 0, 30), whole: vmView(-len / 2, 2.4, 1.15 * len + 3, -len / 2, 2, 0, 44) },
     };
   },
 };
@@ -357,18 +366,18 @@ const vmStoryDriver: Subject = {
 };
 // One model three times side by side along +x at none, half and all of a morph, on a lot.
 const vmTruckRow: Subject = {
-  about: "a truck model three times at none, half and all of a morph: model=, morph=carriage|toon; cam=side (all three broadside), quarter (the whole morph close), seat (a carriage's seat from the kerb side)",
+  about: "a truck model three times at none, half and all of a morph: model=, morph=carriage|toon|atomic; cam=side (all three broadside), quarter (the whole morph close), seat (a carriage's seat from the kerb side)",
   make(ctx, p) {
     const kit = vmKit(), model = vmKind(p.model, VM_TRUCKS, "truck model"), toon = p.morph === "toon", root = new THREE.Group(), G = vmGap(model);
     const trucks = [0, 0.5, 1].map((k, j) => {
       const t = new Truck(kit, model);
-      if (toon) t.toon = k; else t.carriage = k;
+      if (toon) t.toon = k; else if (p.morph === "atomic") t.atomic = k; else t.carriage = k;
       t.setPose(j * G, 0, 0); t.update(0); root.add(t.root); return t;
     });
     const B = vmBounds(root), lot = new Batch(); lot.box(0, -0.05, 0, 600, 0.1, 600, VM_ASPHALT); vmAdd(root, lot, ctx.mats.solid);
     const sx = 1.5 * G + 2 + vmTrail(model), X = 2 * G;
     const side = vmView(sx, 2.4, -26 - (G - 16), sx, 2, 0, 42);
-    const views: Record<string, View> = toon
+    const views: Record<string, View> = toon || p.morph === "atomic"
       ? { side, quarter: vmView(X + 14, 4.5, -12, X + 1, 1.8, 0, 34) }
       : { side, quarter: vmView(X + 15, 3.2, -9, X + 5, 1.8, 0, 30), seat: vmView(X + 6.5, 1.6, -5.5, X + 6, 1.1, 0, 40) };
     return { root, ...B, ground: false, frame() { kit.paintLiveries(); for (const t of trucks) t.update(0); }, views };
@@ -383,10 +392,11 @@ function vmKerb(root: THREE.Object3D, mat: THREE.Material) {
   vmAdd(root, b, mat);
 }
 const vmCarriageClip: Subject = {
-  about: "a truck as a carriage trotting past, slowing to a walk, pulling up and standing (12 s): model=, view=side|front|key (close on a cartoon's roof), toon=1 a storybook cartoon in place of the carriage, morph=1 growing from none of it to all over its first 12 s; its own camera follows",
+  about: "a truck as a carriage trotting past, slowing to a walk, pulling up and standing (12 s): model=, view=side|front|key (close on a cartoon's roof)|wide (the whole truck from its left), toon=1 a storybook cartoon in place of the carriage, atomic=1 an atomic truck in its place, morph=1 growing from none of it to all over its first 12 s; its own camera follows",
   make(ctx, p) {
-    const kit = vmKit(), root = new THREE.Group(), t = new Truck(kit, vmKind(p.model, VM_TRUCKS, "truck model")), morph = p.morph === "1", toon = p.toon === "1";
-    if (toon) t.toon = 1; else t.carriage = 1;
+    const kit = vmKit(), root = new THREE.Group(), t = new Truck(kit, vmKind(p.model, VM_TRUCKS, "truck model")), morph = p.morph === "1", toon = p.toon === "1", atomic = p.atomic === "1";
+    const look = (k: number) => { if (toon) t.toon = k; else if (atomic) t.atomic = k; else t.carriage = k; };
+    look(1);
     root.add(t.root); vmKerb(root, ctx.mats.solid);
     let cs = 0, ct = 0;
     return {
@@ -398,13 +408,14 @@ const vmCarriageClip: Subject = {
         for (; ct < time; ct += 0.01) cs += vmClipV(ct) * 0.01;
         const v = vmClipV(time), s0 = -30;
         t.speed = v; t.accel = (vmClipV(time + 0.05) - v) / 0.05;
-        if (morph) { const k = THREE.MathUtils.clamp((time - 0.5) / 12, 0, 1); if (toon) t.toon = k; else t.carriage = k; }
+        if (morph) look(THREE.MathUtils.clamp((time - 0.5) / 12, 0, 1));
         t.follow(s0 + cs, 0, 0, 0, s0 + cs - t.root.position.x);
         t.update(1 / 10, time);
       },
       camera(cam, s) {
         const hx = t.root.position.x + 8.4;
         if (s.params.view === "front") { cam.fov = 34; cam.position.set(hx + 8, 2.4, -6); cam.lookAt(hx, 1.2, 0); }
+        else if (s.params.view === "wide") { cam.fov = 30; cam.position.set(hx - 9, 4.5, -21); cam.lookAt(hx - 7, 1.8, 0); }
         else if (s.params.view === "key") { cam.fov = 12; cam.position.set(hx - 10, 5.2, -6); cam.lookAt(hx - 10, 4.3, 0); }
         else { cam.fov = 26; cam.position.set(hx, 1.3, -6.5); cam.lookAt(hx, 1.0, 0); }
         cam.up.set(0, 1, 0);
@@ -421,7 +432,7 @@ const vmCarriageFleet: Subject = {
     const kit = vmKit(), baker = new FleetBaker(kit), root = new THREE.Group();
     vmKerb(root, ctx.mats.solid);
     root.add(baker.build(VM_TRUCKS.map((model, i) => ({ model, x: i * 14 - 10, z: 9, h: 0, carriage: 1 })))!);
-    const walkers = (["box16", "box26"] as TruckModel[]).map((m, i) => { const g = baker.vehicle(m, 0, 1)!; root.add(g); return { g, x: i * 16 }; });
+    const walkers = (["box16", "box26"] as TruckModel[]).map((m, i) => { const g = baker.vehicle(m, 0, 1, 0)!; root.add(g); return { g, x: i * 16 }; });
     let time = 0;
     return {
       root, focus: new THREE.Vector3(), size: 10, ground: false,
@@ -439,9 +450,98 @@ const vmCarriageFleet: Subject = {
   },
 };
 
+// Futura's concept cars on a pale street: every one in a row (or id= one of them, copies=n in its
+// tints in turn), standing still or, with go=1, driving by in a loop.
+const vmFairRide: Subject = {
+  about: "Futura's concept cars (fair-vehicles.ts): id= one (else every one), copies=n of it in its tints; go=1 driving by in a loop; cam=row|close|low|pass",
+  make(ctx, p) {
+    const all = fairRigs(), pick = p.id ? all.filter((r) => r.id === p.id) : all;
+    if (!pick.length) throw new Error(`view: no fair rig "${p.id}"; the rigs are: ${all.map((r) => r.id).join(", ")}`);
+    const copies = num(p, "copies", 1), list = pick.flatMap((r) => Array.from({ length: copies }, (_, c) => ({ r, c })));
+    const root = new THREE.Group(), g = new Batch(), go = p.go === "1";
+    g.box(0, 0, 0, 400, 0.04, 8, 0xb8bcc0);
+    for (let x = -200; x < 200; x += 6) g.box(x, 0.025, 0, 3, 0.01, 0.15, 0xf4f1e8);
+    for (const s of [-1, 1]) { g.box(0, 0.08, s * 5, 400, 0.16, 2, 0xe6ecef); g.box(0, 0.09, s * 4, 400, 0.18, 0.15, 0x9fd8d6); }
+    root.add(g.build(ctx.mats.solid)!);
+    const tmp = Array.from({ length: 8 }, () => new THREE.Matrix4()), base = new THREE.Matrix4();
+    let x0 = 0;
+    const rows = list.map(({ r, c }, i) => {
+      const meshes = r.parts.map((build, k) => {
+        const b = new Batch(); build(b); const m = b.build(ctx.mats.solid)!;
+        if (k === 0) {
+          const col = m.geometry.getAttribute("color"), tint = new THREE.Color(r.colors[(i + num(p, "tint", 0)) % r.colors.length]);
+          for (let v = 0; v < col.count; v++) if (col.getX(v) > 0.99 && col.getY(v) > 0.99 && col.getZ(v) > 0.99) col.setXYZ(v, tint.r, tint.g, tint.b);
+        }
+        m.matrixAutoUpdate = false; root.add(m); return m;
+      });
+      const x = x0 + r.len / 2; x0 += r.len + 3;
+      return { r, c, meshes, x };
+    });
+    const span = x0, mid = (span - 3) / 2, speed = 7;
+    return {
+      root, focus: new THREE.Vector3(mid, 1, 0), size: span / 2,
+      frame(t) {
+        for (const { r, c, meshes, x } of rows) {
+          const odo = go ? t * speed : 0, at = go ? ((x + odo) % (span + 30)) - 15 : x;
+          r.pose({ odo, v: go ? speed : 0, t, seed: c * 1.7 }, tmp);
+          base.makeTranslation(at, 0, 0);
+          meshes.forEach((m, k) => { m.matrix.multiplyMatrices(base, tmp[k]); m.matrixWorldNeedsUpdate = true; });
+        }
+      },
+      views: {
+        row: vmView(mid, 3.0, -Math.max(9, span * 0.42), mid, 1.0, 0, 50),
+        close: vmView(rows[0].x + 3.5, 1.7, -5.5, rows[0].x, 0.8, 0, 42),
+        pass: vmView(mid + 4, 1.7, -9, mid - 1, 1.0, 0, 52),
+        low: vmView(mid - 6, 1.4, -9, mid + 4, 1.0, 0, 50),
+      },
+    };
+  },
+};
+
+// Futura's people in early-1960s dress (city-fair/fair-figures.ts): a row of adults and a row of
+// children standing, a row walking by and two sitting on a bench.
+const vmFairPeople: Subject = {
+  about: "Futura's people in early-1960s dress (fair-figures.ts): rows standing, walking and sitting, and skirted walkers and runners walking in place; cam=rows|close|close2|walk|skirts|skirtsQ",
+  make(ctx) {
+    const root = new THREE.Group(), g = new Batch();
+    g.box(6, -0.05, 0, 30, 0.1, 12, 0xd8dde2); g.box(13.5, 0.22 + 0.15, -3.2, 1.6, 0.06, 0.45, 0xe0b450);
+    root.add(g.build(ctx.mats.solid)!);
+    const F = new Figures(root as unknown as THREE.Scene, ctx.mats.solid, 3000);
+    const who = (i: number) => ({ shirt: SHIRTS[(i * 5 + 1) % SHIRTS.length], pants: PANTS[(i * 3 + 2) % PANTS.length], skin: SKINS[(i * 7) % SKINS.length], hair: HAIRS[(i * 11 + 3) % HAIRS.length] });
+    // (The skirted: two swing skirts, two shifts and two girls, the last of each pair running.)
+    const skirted: [number, number][] = [];
+    for (const [want, s] of [["swing", 1], ["swing", 1], ["shift", 1], ["shift", 1], ["girl", 0.62], ["girl", 0.62]] as const)
+      for (let i = 200 + skirted.length * 50; ; i++) if (ffgDress({ ...who(i), s, x: 0, z: 0, yaw: 0 }) === want) { skirted.push([i, s]); break; }
+    return {
+      root, focus: new THREE.Vector3(6, 0.9, -1), size: 9,
+      frame(t) {
+        const was = FIG_STYLE.theme; FIG_STYLE.theme = "fair";
+        try {
+          F.begin();
+          for (let i = 0; i < 14; i++) F.person({ x: i * 0.95, z: 0, yaw: Math.PI / 2, ...who(i) });
+          for (let i = 0; i < 8; i++) F.person({ x: 1 + i * 1.1, z: -1.6, s: 0.62, yaw: Math.PI / 2, ...who(40 + i) });
+          for (let i = 0; i < 8; i++) { const w = walkSwing(t * 1.2 + i * 0.4); F.person({ x: ((i * 2.2 + t * 1.2) % 18) - 2, z: -4.6, yaw: 0, y: undefined, legs: w.legs, arms: w.arms, ...who(80 + i) }); }
+          for (let i = 0; i < 2; i++) F.person({ x: 13 + i * 0.8, z: -3.0, yaw: Math.PI / 2, hip: 0.43, legs: [1.45, 1.45], shins: [0.1, 0.1], ...who(120 + i * 3) });
+          skirted.forEach(([w, s], i) => { const g = walkSwing(t * 1.2 + i * 0.3, i % 2 === 1); F.person({ x: 2 + i * 1.6, z: -11, s, yaw: 0, legs: g.legs, arms: g.arms, ...who(w) }); });
+          F.end_();
+        } finally { FIG_STYLE.theme = was; }
+      },
+      views: {
+        rows: vmView(6, 2.0, -12, 6, 0.9, -2, 50),
+        close: vmView(3.5, 1.3, -3.4, 3.5, 0.9, 0, 54),
+        close2: vmView(10.5, 1.3, -3.4, 11, 0.8, -1.5, 54),
+        walk: vmView(7, 1.6, -9, 7, 0.9, -4.6, 44),
+        skirts: vmView(6.8, 0.8, -6.2, 6.8, 0.7, -11, 40),
+        skirtsQ: vmView(13, 1.3, -13.5, 6.5, 0.6, -11, 40),
+      },
+    };
+  },
+};
+
 export const SUBJECTS_MODELS: Record<string, Subject> = {
   car: vmCar, carlot: vmCarLot, garage: vmGarage, boat: vmBoat, cargoboats: vmCargoBoats, ferry: vmFerry,
   cow: vmCow, ranchhorse: vmRanchHorse, herd: vmHerd, herdwalk: vmHerdWalk, bakedcows: vmBakedCows,
   horse: vmHorse, horserow: vmHorseRow, tractor: vmTractor, orchardstand: vmOrchardStand,
   truck: vmTruck, truckrow: vmTruckRow, storydriver: vmStoryDriver, carriageclip: vmCarriageClip, carriagefleet: vmCarriageFleet,
+  fairride: vmFairRide, fairpeople: vmFairPeople,
 };

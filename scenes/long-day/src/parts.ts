@@ -11,6 +11,7 @@ import type { Traffic } from "./traffic.ts";
 import type { TrafficView } from "./trafficview.ts";
 import type { Crowd } from "./crowd.ts";
 import type { Ambient } from "./ambient.ts";
+import type { Monorail } from "./monorail.ts";
 import type { Crew } from "./crew.ts";
 import type { ChunkStreamer } from "./chunks.ts";
 
@@ -33,6 +34,7 @@ export interface SceneParts {
   readonly trafficView: TrafficView;
   readonly crowd: Crowd;
   readonly ambient: Ambient;
+  readonly monorail: Monorail;
   readonly crew: Crew;
   readonly streamer: ChunkStreamer;
   // The point the view distance and the driver spotlight are taken from (main.ts placeCamera sets it).

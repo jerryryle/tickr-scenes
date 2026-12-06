@@ -4,14 +4,13 @@
 // country.ts RoadGeo reads it; tools/draftroads.ts drafts it from today's rules.
 import type { RoadPiece } from "./country.ts";
 import type { WorldRoad } from "./world.ts";
-import { ROAD_HEADS } from "../build/world/world-packed.ts";
-import { unpackWorld } from "./worlddata.ts";
+import { unpackWorld, worldHeads } from "./worlddata.ts";
 
 // What the scene reads of a road it is not driving (tools/pack.ts packs the rest): its length, and
 // its heading at gate b (its map's last `heading`), which says which way it turns.
 export interface RoadHead { length: number; end: number }
 export function roadHead(r: WorldRoad): RoadHead {
-  const H = ROAD_HEADS[r.map ?? r.id];
+  const H = worldHeads<RoadHead>("roads")[r.map ?? r.id];
   if (!H) throw new Error(`road ${r.id}: no map in src_world/roads/`);
   return H;
 }

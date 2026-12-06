@@ -14,7 +14,7 @@ import type { BiomeId, PieceKind, RoadPiece } from "../src/country.ts";
 import type { RoadMap, RoadMapPiece } from "../src/roadmap.ts";
 import type { WorldRoad } from "../src/world.ts";
 import { cityByKey } from "../src/visits.ts";
-import { CATALOGUE } from "../src/world.ts";
+import { catalogue } from "../src/world.ts";
 import { STYLES } from "../src/styles.ts";
 import type { StyleId } from "../src/styles.ts";
 
@@ -31,7 +31,7 @@ export interface RoadEnd { plan: CityPlan; gate: string }
 // A road's ends as the drafting needs them: each city's plan (its graph built) and gate.
 export function roadEnds(r: WorldRoad): [RoadEnd, RoadEnd] {
   const end = (e: { city: string; gate: string }): RoadEnd => {
-    const F = CATALOGUE.find((c) => c.id === e.city)!, plan = new CityPlan(F.key, STYLES[F.style as StyleId]);
+    const F = catalogue().find((c) => c.id === e.city)!, plan = new CityPlan(F.key, STYLES[F.style as StyleId]);
     void plan.graph;
     return { plan, gate: e.gate };
   };

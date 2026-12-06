@@ -350,6 +350,7 @@ export interface RoadView {
   tunnelAt(s: number, margin?: number): RoadPiece | null;
   coastAt(s: number): number;
   themeAt(id: ThemeId, s: number): number;
+  halfOf(id: ThemeId, s: number): number;
   biomeAt(s: number, n?: number): BiomeId;
   climateAt(s: number, n?: number): Climate;
   clearAt(s: number, n: number): boolean;
@@ -496,6 +497,9 @@ export class RoadGeo implements RoadView {
     const k = (d: number) => smooth(THREE.MathUtils.clamp((SKETCH_FROM - d) / (SKETCH_FROM - SKETCH_TO), 0, 1));
     return Math.max(this.endA === id ? k(s - ARRIVE_LEN) : 0, this.endB === id ? k(this.length - ARRIVE_LEN - s) : 0);
   }
+  // 1 where s lies in the half of the road nearer an end whose city's theme is id, else 0: a
+  // wider reach than themeAt's, for the trucks parked at the stops on the way (countryworld.ts).
+  halfOf(id: ThemeId, s: number) { return (this.endA === id && s < this.length / 2) || (this.endB === id && s > this.length / 2) ? 1 : 0; }
   isA(s: number, n = 0) { return hash2(Math.floor(s / 12), Math.floor(n / 12), this.key, 0xb10) >= this.blendAt(s); }
   biomeAt(s: number, n = 0): BiomeId { return this.isA(s, n) ? this.bioA : this.bioB; }
   climateAt(s: number, n = 0): Climate { return this.isA(s, n) ? this.climA : this.climB; }
@@ -622,6 +626,7 @@ export class MirrorView implements RoadView {
   tunnelAt(s: number, margin = 0) { return this.base.tunnelAt(2 * this.c - s, margin); }
   coastAt(s: number) { return this.base.coastAt(2 * this.c - s); }
   themeAt(id: ThemeId, s: number) { return this.base.themeAt(id, 2 * this.c - s); }
+  halfOf(id: ThemeId, s: number) { return this.base.halfOf(id, 2 * this.c - s); }
   biomeAt(s: number, n = 0) { return this.base.biomeAt(2 * this.c - s, -n); }
   climateAt(s: number, n = 0) { return this.base.climateAt(2 * this.c - s, -n); }
   clearAt(s: number, n: number) { return this.base.clearAt(2 * this.c - s, -n); }
@@ -972,6 +977,7 @@ export class CountryRoad {
   tunnelAt(s: number, margin = 0) { return this.v.tunnelAt(s, margin); }
   coastAt(s: number) { return this.v.coastAt(s); }
   themeAt(id: ThemeId, s: number) { return this.v.themeAt(id, s); }
+  halfOf(id: ThemeId, s: number) { return this.v.halfOf(id, s); }
   biomeAt(s: number, n = 0): BiomeId { return this.v.biomeAt(s, n); }
   climateAt(s: number, n = 0): Climate { return this.v.climateAt(s, n); }
   clearAt(s: number, n: number) { return this.v.clearAt(s, n); }

@@ -19,13 +19,16 @@ import { FrontDoorFx } from "../src/dockfx.ts";
 import { doorWindow } from "../src/doors.ts";
 import { FIG_STYLE } from "../src/bodies.ts";
 import { storyKerbDoor } from "../src/city-storybook/storybook-buildings-town.ts";
+import { setWorldBytes } from "../src/worlddata.ts";
+import { WORLD_ASSET } from "../build/world/world-packed.ts";
 
 const STAGE_SPEC: string = "box26 boxes drop";
 const STAGE_VIEW: string = "quarter";
 const STAGE_FROM: number = 0;
 const STAGE_SPEED: number = 1;
 
-export default function createScene({ sys }: SceneInputs): Scene {
+export default function createScene({ sys, assets }: SceneInputs): Scene {
+  setWorldBytes(assets[WORLD_ASSET].bytes);   // (the cities, the roads and the 2D art: worlddata.ts)
   let r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, crew: Crew, truck: Truck, kit: TruckKit;
   let door: FrontDoorFx | null = null, shut: THREE.Mesh | null = null;
   const words = STAGE_SPEC.split(/\s+/), vic = words.includes("vic"), story = words.includes("story");

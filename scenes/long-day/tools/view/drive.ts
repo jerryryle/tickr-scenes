@@ -15,15 +15,13 @@ import * as THREE from "three@0.187.0";
 import { Batch, quadGeometry } from "../../src/geom.ts";
 import { readConfig } from "../../src/env.ts";
 import { Journey } from "../../src/journey.ts";
-import { setWorldBytes } from "../../src/worlddata.ts";
-import { WORLD_ASSET } from "../../build/world/world-packed.ts";
 import { COUNTRY_CLEAR, CountryWorld, turbineRotor, turbineRotorAt, turbineTower } from "../../src/countryworld.ts";
 import { CountryRoad } from "../../src/country.ts";
 import { roadMapOf } from "../../src/roadmap.ts";
 import { STYLES } from "../../src/styles.ts";
-import { CATALOGUE } from "../../src/world.ts";
+import { catalogue } from "../../src/world.ts";
 import { WORLD_ROADS } from "../../src/world-roads.ts";
-import { ATTRACTION_SIGNS } from "../../src/attsigns.ts";
+import { attractionSigns } from "../../src/attsigns.ts";
 import type { Climate } from "../../src/climate.ts";
 import { mulberry32 } from "../../src/rng.ts";
 import { AD_BILLBOARD, signAtlas } from "../../src/signs.ts";
@@ -53,7 +51,6 @@ let dvWorld: CountryWorld | null = null;
 const dvRoot = new THREE.Group(), dvRoads = new Map<string, CountryRoad>();
 function dvWorldOf(ctx: ViewCtx) {
   if (!dvWorld) {
-    setWorldBytes(ctx.assets[WORLD_ASSET].bytes);
     // (The fleet's trucks as plain boxes, nose to +x, to see where they stand.)
     dvWorld = new CountryWorld(dvRoot as unknown as THREE.Scene, { ground: ctx.mats.solid, solid: ctx.mats.solid, lamp: ctx.mats.solid } as never, (stalls) => {
       const g = new THREE.Group();
@@ -73,7 +70,7 @@ function dvWorldRoad(id: string) {
   if (!r) {
     const w = WORLD_ROADS.find((q) => q.id === id);
     if (!w) throw new Error(`view: no world road "${id}"`);
-    const A = CATALOGUE.find((c) => c.id === w.a.city)!, B = CATALOGUE.find((c) => c.id === w.b.city)!, summer: Climate = { season: "summer", weather: "clear", snowCover: false };
+    const A = catalogue().find((c) => c.id === w.a.city)!, B = catalogue().find((c) => c.id === w.b.city)!, summer: Climate = { season: "summer", weather: "clear", snowCover: false };
     r = new CountryRoad({
       seed: 0, city: 0, kind: "exit", map: roadMapOf(w), back: false, driveSeed: 1, frame: { x: 0, z: 0, h: 0 }, dEst: 0,
       fromTruck: "box16", toTruck: "box16", fromStyle: STYLES[A.style], toStyle: STYLES[B.style], fromName: A.name, toName: B.name,
@@ -182,7 +179,7 @@ export const SUBJECTS_DRIVE: Record<string, Subject> = {
         draw(c, s) {
           const sc = 128 / 96; c.fillStyle = "#222"; c.fillRect(0, 0, 384, 128);
           c.save(); c.translate((384 - 256 * sc) / 2, 0); c.scale(sc, sc); c.beginPath(); c.rect(0, 0, 256, 96); c.clip();
-          ATTRACTION_SIGNS[num(s.params, "variant", 0) % ATTRACTION_SIGNS.length](c); c.restore();
+          attractionSigns()[num(s.params, "variant", 0) % attractionSigns().length](c); c.restore();
           return true;
         },
       };

@@ -105,6 +105,11 @@ export class Batch {
   lathe(key: string, profile: readonly (readonly [number, number])[], x: number, y: number, z: number, r: number, h: number, color: number, seg = 10, rotY = 0, rotX = 0, rotZ = 0) {
     this.emit(batchTemplate(`lathe:${key}:${seg}`, () => latheGeometry(profile, seg)), x, y, z, color, rotY, rotX, rotZ, r, h, r);
   }
+  // A turned shape laid along x, for a streamlined body: `profile` as lathe's, its foot (height 0) at
+  // x and its tip `len` ahead, `h` the half-height and `w` the half-width its radius 1 comes to.
+  pod(key: string, profile: readonly (readonly [number, number])[], x: number, y: number, z: number, len: number, h: number, w: number, color: number, seg = 14) {
+    this.emit(batchTemplate(`lathe:${key}:${seg}`, () => latheGeometry(profile, seg)), x, y, z, color, 0, 0, -Math.PI / 2, h, len, w);
+  }
   // Low-poly ball (tree crowns, bushes): an icosahedron of radius r, squashed by `sy`.
   ico(x: number, y: number, z: number, r: number, color: number, sy = 1, rotY = 0) {
     this.emit(batchTemplate("ico", () => new THREE.IcosahedronGeometry(1, 0)), x, y, z, color, rotY, 0, 0, r, r * sy, r);

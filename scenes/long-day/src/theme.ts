@@ -15,6 +15,7 @@ import { STORYBOOK } from "./city-storybook/storybook-theme.ts";
 import { VICTORIAN } from "./city-victorian/victorian-theme.ts";
 import { SKETCH } from "./city-sketch/sketch-theme.ts";
 import { POPUP } from "./city-popup/popup-theme.ts";
+import { FAIR } from "./city-fair/fair-theme.ts";
 
 export interface Theme {
   readonly id: ThemeId;
@@ -40,4 +41,4 @@ export interface Theme {
 }
 
 // (The sketch's frame runs before the pop-up town's: each draws on the atmosphere after the other.)
-export const THEMES: readonly Theme[] = [STORYBOOK, VICTORIAN, SKETCH, POPUP];
+export const THEMES: readonly Theme[] = [STORYBOOK, VICTORIAN, SKETCH, POPUP, FAIR];

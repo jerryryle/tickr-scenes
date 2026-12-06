@@ -4,22 +4,19 @@
 // function of the journey seed, the city's number and any visit specs the journey was given, worked
 // out city by city from the first.
 //
-// The first city is any real one, entered by one of its roads as if from that road's far end.
-// From each city the planner takes a road other than the one it came in by (never back the same
-// way), to a city of another style (every road joins two), and among those it takes, in turn:
-//   1. a storybook town when one is due, and no storybook town otherwise;
-//   2. a city not among the last RECENT visited, if there is one;
-//   3. the city whose onward roads lead to the most cities not visited lately (LOOKAHEAD visits
+// Every catalogue city is planned alike, whatever its style. The first city is any one, entered by
+// one of its roads as if from that road's far end. From each city the planner takes a road other
+// than the one it came in by (never back the same way), to a city of another style (every road
+// joins two), and among those it takes, in turn:
+//   1. a city not among the last RECENT visited, if there is one;
+//   2. the city whose onward roads lead to the most cities not visited lately (LOOKAHEAD visits
 //      on), then the one visited fewest times so far, then the one longest since, then by hash.
-// A storybook town comes due as the old rule had it: never in the first two cities nor within
-// STORYBOOK_GAP cities of the last one, and past that with STORYBOOK_ODDS at each city; once due it
-// stays due until the journey reaches one, and on the way it prefers a city next to one.
 import { hash2 } from "./rng.ts";
 import { DEBUG_STYLE } from "./debug.ts";
-import { STORYBOOK_GAP, STORYBOOK_ODDS, STYLES } from "./styles.ts";
+import { STYLES } from "./styles.ts";
 import type { CityStyle, StyleId } from "./styles.ts";
 import type { CityHead } from "./cityfile.ts";
-import { CATALOGUE } from "./world.ts";
+import { catalogue } from "./world.ts";
 import type { WorldRoad } from "./world.ts";
 import { roadHead } from "./roadmap.ts";
 import { WORLD_ROADS } from "./world-roads.ts";
@@ -35,7 +32,7 @@ let byId: Map<string, CityHead> | null = null;
 function index() {
   if (!byStyle) {
     byStyle = new Map(); byKey = new Map(); byId = new Map();
-    for (const F of CATALOGUE) {
+    for (const F of catalogue()) {
       if (byKey.has(F.key)) throw new Error(`world.ts: ${F.id} and ${byKey.get(F.key)!.id} share key ${F.key}`);
       byKey.set(F.key, F); byId.set(F.id, F); byStyle.set(F.style, [...(byStyle.get(F.style) ?? []), F]);
     }
@@ -103,7 +100,7 @@ export interface StopSpec { kind: "pickup" | "drop" | "swap" | "depart"; at?: st
 // (Journey's constructor); the functions below answer for a journey given no specs.
 export class VisitPlan {
   private visits: Visit[] = [];
-  count = new Map<string, number>(); last = new Map<string, number>(); lastStory = -Infinity; due = false;
+  count = new Map<string, number>(); last = new Map<string, number>();
   constructor(readonly seed: number, readonly specs: Record<number, VisitSpec> = {}) {}
   // Visit N.
   of(N: number): Visit {
@@ -114,7 +111,6 @@ export class VisitPlan {
       if (spec) { const w = spec.city ? specVisit(seed, n, spec, n ? P.visits[n - 1].city : null) : { city: v.city, arrive: v.arrive }; v = seeded(seed, n, w.city, w.arrive, spec); }
       P.visits.push(v);
       P.count.set(v.city.id, (P.count.get(v.city.id) ?? 0) + 1); P.last.set(v.city.id, n);
-      if (STYLES[v.city.style].theme?.id === "storybook") { P.lastStory = n; P.due = false; }
     }
     return P.visits[N];
   }
@@ -146,7 +142,7 @@ function seeded(seed: number, n: number, city: CityHead, arrive: RoadWay, spec: 
 function specVisit(seed: number, n: number, spec: VisitSpec, prev: CityHead | null): { city: CityHead; arrive: RoadWay } {
   const city = (spec.city && cityById(spec.city)) || null;
   if (!city) throw new Error(`visit ${n}: no catalogue city ${spec.city}`);
-  const into = CATALOGUE.flatMap((F) => waysFrom(F).filter((w) => w.to === city));
+  const into = catalogue().flatMap((F) => waysFrom(F).filter((w) => w.to === city));
   const named = spec.arriveBy ? into.find((w) => w.road.id === spec.arriveBy) : undefined;
   if (spec.arriveBy && !named) throw new Error(`visit ${n}: no road ${spec.arriveBy} into ${city.id}`);
   const arrive = named ?? into.find((w) => w.from === prev) ?? into[pickOf(seed, n, 2, into.length)] ?? debugWay(city, city, seed, n);
@@ -154,9 +150,8 @@ function specVisit(seed: number, n: number, spec: VisitSpec, prev: CityHead | nu
 }
 
 function firstVisit(seed: number): Visit {
-  const real = CATALOGUE.filter((F) => STYLES[F.style].theme?.id !== "storybook" && (!DEBUG_STYLE || F.style === DEBUG_STYLE));
-  const pool = real.length ? real : CATALOGUE.filter((F) => !DEBUG_STYLE || F.style === DEBUG_STYLE), city = pool[pickOf(seed, 0, 1, pool.length)];
-  const into = DEBUG_STYLE ? [] : CATALOGUE.flatMap((F) => waysFrom(F).filter((w) => w.to === city));
+  const pool = catalogue().filter((F) => !DEBUG_STYLE || F.style === DEBUG_STYLE), city = pool[pickOf(seed, 0, 1, pool.length)];
+  const into = DEBUG_STYLE ? [] : catalogue().flatMap((F) => waysFrom(F).filter((w) => w.to === city));
   return seeded(seed, 0, city, into.length ? into[pickOf(seed, 0, 2, into.length)] : debugWay(city, city, seed, 0), null);
 }
 // (Under DEBUG_STYLE every city is of one style, so no road joins two in a row: a road made up
@@ -175,31 +170,23 @@ function debugWay(from: CityHead, to: CityHead, seed: number, n: number): RoadWa
 }
 
 function nextVisit(seed: number, P: VisitPlan, n: number): Visit {
-  const cur = P.prev(n), story = (F: CityHead) => STYLES[F.style].theme?.id === "storybook";
+  const cur = P.prev(n);
   if (DEBUG_STYLE) {
     const same = citiesOfStyle(DEBUG_STYLE as StyleId).filter((F) => F !== cur.city);
     const to = same.length ? same[pickOf(seed, n, 5, same.length)] : cur.city;
     return seeded(seed, n, to, debugWay(cur.city, to, seed, n), null);
   }
-  // (A storybook town comes due: STORYBOOK_GAP cities after the last, by STORYBOOK_ODDS a city.)
-  if (!P.due && n >= 2 && n - P.lastStory > STORYBOOK_GAP && hash2(seed, n, 0x5b, 0x5e055) < STORYBOOK_ODDS) P.due = true;
   let ways = waysFrom(cur.city).filter((w) => w.road !== cur.arrive.road);
   if (!ways.length) ways = [...waysFrom(cur.city)];
-  // (A town visited lately waits: the next due may be another, or this one later.)
-  const towns = ways.filter((w) => story(w.to) && n - (P.last.get(w.to.id) ?? -Infinity) > RECENT), real = ways.filter((w) => !story(w.to));
-  if (P.due && n >= 2 && towns.length) ways = towns;
-  else if (real.length) ways = real;
   const fresh = ways.filter((w) => n - (P.last.get(w.to.id) ?? -Infinity) > RECENT);
   if (fresh.length) ways = fresh;
-  // (On the way to a storybook town that is due, a city next to one first.)
-  const nearStory = (w: RoadWay) => P.due && waysFrom(w.to).some((x) => story(x.to)) ? 0 : 1;
-  // (And the way that leaves the most fresh cities ahead: how many visits on it can go without
+  // (The way that leaves the most fresh cities ahead: how many visits on it can go without
   // one coming back too soon, looking LOOKAHEAD on.)
   const freshRun = (w: RoadWay, depth: number, path: string[]): number => {
     if (depth === 0) return 0;
     let best = 0;
     for (const x of waysFrom(w.to)) {
-      if (x.road === w.road || story(x.to)) continue;
+      if (x.road === w.road) continue;
       const k = n + path.length;
       if (path.includes(x.to.id) || k - (P.last.get(x.to.id) ?? -Infinity) <= RECENT) continue;
       best = Math.max(best, 1 + freshRun(x, depth - 1, [...path, x.to.id]));
@@ -207,8 +194,8 @@ function nextVisit(seed: number, P: VisitPlan, n: number): Visit {
     }
     return best;
   };
-  const ranked = ways.map((w) => ({ w, k: [nearStory(w), -freshRun(w, LOOKAHEAD, [w.to.id]), P.count.get(w.to.id) ?? 0, P.last.get(w.to.id) ?? -Infinity, hash2(seed, n, 0x7a1, w.road.key)] }))
-    .sort((p, q) => p.k[0] - q.k[0] || p.k[1] - q.k[1] || p.k[2] - q.k[2] || p.k[3] - q.k[3] || p.k[4] - q.k[4]);
+  const ranked = ways.map((w) => ({ w, k: [-freshRun(w, LOOKAHEAD, [w.to.id]), P.count.get(w.to.id) ?? 0, P.last.get(w.to.id) ?? -Infinity, hash2(seed, n, 0x7a1, w.road.key)] }))
+    .sort((p, q) => p.k[0] - q.k[0] || p.k[1] - q.k[1] || p.k[2] - q.k[2] || p.k[3] - q.k[3]);
   return seeded(seed, n, ranked[0].w.to, ranked[0].w, null);
 }
 
@@ -241,8 +228,6 @@ export function parseVisitSpecs(text: string): Record<number, VisitSpec> {
   return Object.fromEntries(t.split("+").map((x, i) => [i, parseVisitSpec(x)]));
 }
 
-// Whether city number `city` of a journey is the storybook city.
-export function isStorybookCity(seed: number, city: number): boolean { return STYLES[visitOf(seed, city).city.style].theme?.id === "storybook"; }
 // The style of city number `city` of a journey: its catalogue city's.
 export function journeyStyle(seed: number, city: number): CityStyle { return STYLES[visitOf(seed, city).city.style]; }
 // A city's name: a catalogue city's own, else one of its style's by hash.

@@ -18,7 +18,7 @@ import { signalPoles, stopSignPosts } from "../src/signals.ts";
 import { PLACED } from "../src/placed.ts";
 import { BLOCK, RING } from "../src/grid.ts";
 import { STYLES } from "../src/styles.ts";
-import { CATALOGUE } from "../src/world.ts";
+import { catalogue } from "../src/world.ts";
 import { roadMetres, RoadGeo } from "../src/country.ts";
 import { WORLD_PLACES, WORLD_ROADS } from "../src/world-roads.ts";
 import { cityById } from "../src/visits.ts";
@@ -196,7 +196,7 @@ const STYLE_FILL: Record<string, string> = { coastal: "#2f78b8", metro: "#6b6b8a
 export function worldSvg(): string {
   // (Scaled to fit 1400 units across, the places' own units being arbitrary.)
   const span = Math.max(1, ...Object.values(WORLD_PLACES).flat()), S = 1400 / span, at = (id: string) => WORLD_PLACES[id].map((v) => v * S + 80) as [number, number];
-  const xs = CATALOGUE.map((F) => at(F.id)[0]), zs = CATALOGUE.map((F) => at(F.id)[1]), w = Math.max(...xs) + 80, h = Math.max(...zs) + 80;
+  const xs = catalogue().map((F) => at(F.id)[0]), zs = catalogue().map((F) => at(F.id)[1]), w = Math.max(...xs) + 80, h = Math.max(...zs) + 80;
   const out = [`<?xml version="1.0" encoding="UTF-8"?>`, `<!-- The world graph, drawn from src/world-roads.ts by tools/maps.ts (make maps). Build output. -->`,
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`,
     `<rect id="backdrop" width="${w}" height="${h}" fill="#f4f1e8"/>`, `<g id="roads" inkscape:groupmode="layer" inkscape:label="Roads">`];
@@ -206,7 +206,7 @@ export function worldSvg(): string {
     out.push(`<text id="${r.id}-label" x="${(ax + bx) / 2}" y="${(az + bz) / 2 - 3}" font-size="9" text-anchor="middle" fill="#333">${r.id} ${(roadMetres(r) / 1000).toFixed(1)} km</text>`);
   }
   out.push(`</g>`, `<g id="cities" inkscape:groupmode="layer" inkscape:label="Cities">`);
-  for (const F of CATALOGUE) {
+  for (const F of catalogue()) {
     const [x, z] = at(F.id);
     out.push(`<circle id="${F.id}" cx="${x}" cy="${z}" r="14" fill="${STYLE_FILL[F.style] ?? "#777"}" stroke="#000" stroke-width="1"><title>${esc(F.name)} (${F.style})</title></circle>`);
     out.push(`<text id="${F.id}-label" x="${x}" y="${z + 27}" font-size="11" text-anchor="middle" fill="#000">${esc(F.name)}</text>`);

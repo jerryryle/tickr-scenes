@@ -50,6 +50,7 @@ import { DockFx, FrontDoorFx } from "./dockfx.ts";
 import { FleetBaker } from "./fleet.ts";
 import { COUNTRY_CLEAR, CountryWorld, TRUCK_STOP_MODELS, truckStopLooks } from "./countryworld.ts";
 import { ElevatedReach } from "./elevated.ts";
+import { Monorail } from "./monorail.ts";
 import { FreewayReach, FreewayTraffic, HeadSpots } from "./freeway.ts";
 import { Frame, FW_TIP } from "./freewaygeom.ts";
 import { Backdrop } from "./backdrop.ts";
@@ -97,14 +98,14 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
   const backdrop = new Backdrop();
   let seekMs = 0;   // the last seek's cost (debug HUD)
   let worldOff: [number, number] | null = null;   // (worldOffset's, taken afresh after each move of the world and each city built)
-  let traffic: Traffic, trafficView: TrafficView, crowd: Crowd, crowdView: CrowdView, ambient: Ambient, blimp: Blimp, seaLife: SeaLife, countryWorld: CountryWorld, elevatedReach: ElevatedReach;
+  let traffic: Traffic, trafficView: TrafficView, crowd: Crowd, crowdView: CrowdView, ambient: Ambient, blimp: Blimp, seaLife: SeaLife, countryWorld: CountryWorld, elevatedReach: ElevatedReach, monorail: Monorail;
   let freewayReach: FreewayReach, cityCars: FreewayTraffic, roadCars: FreewayTraffic;
   let roadFrame: { road: CountryRoad; F: Frame } | null = null;
   let atmosphere: Atmosphere;
   // (The parts the themes and the test views draw on: parts.ts.)
   const parts: SceneParts = {
     get engine() { return engine; }, get backdrop() { return backdrop; }, get atmosphere() { return atmosphere; }, get journey() { return journey; },
-    get truck() { return truck; }, get other() { return other; }, get traffic() { return traffic; }, get trafficView() { return trafficView; }, get crowd() { return crowd; }, get ambient() { return ambient; },
+    get truck() { return truck; }, get other() { return other; }, get traffic() { return traffic; }, get trafficView() { return trafficView; }, get crowd() { return crowd; }, get ambient() { return ambient; }, get monorail() { return monorail; },
     get crew() { return crew; }, get streamer() { return streamer; }, get focus() { return focus; }, worldOffset: () => worldOffset(),
   };
   const views = new TestViews(parts);
@@ -131,10 +132,10 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
   function prepareNextCity() {
     // (The fleet's templates for the road ahead's truck stops and the next city, baked ahead: fleet.ts.)
     const ex = journey.exitRoadAhead;
-    if (ex && ex !== fleetRoad) { fleetRoad = ex; for (const [toon, carriage] of truckStopLooks(ex)) for (const m of TRUCK_STOP_MODELS) fleet.ahead(m, toon, carriage); }
+    if (ex && ex !== fleetRoad) { fleetRoad = ex; for (const [toon, carriage, atomic] of truckStopLooks(ex)) for (const m of TRUCK_STOP_MODELS) fleet.ahead(m, toon, carriage, atomic); }
     const P = journey.prepareNext(2);
     if (!P) return;
-    { const L = parkedLook(P.style); fleet.aheadCity(L.toon, L.carriage, L.popup); }
+    { const L = parkedLook(P.style); fleet.aheadCity(L.toon, L.carriage, L.atomic, L.popup); }
     if (!sea.prepare(P)) return;
     seaLife.prepare(P, 1);
   }
@@ -144,8 +145,8 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     sea.build(journey.plan);
     seaLife.build(journey.plan);
     FIG_STYLE.theme = journey.plan.style.theme?.id ?? null;
-    const { toon, carriage, popup } = parkedLook(journey.plan.style);
-    if (trafficView) { trafficView.ryderToon = toon; trafficView.ryderCarriage = carriage; }
+    const { toon, carriage, atomic, popup } = parkedLook(journey.plan.style);
+    if (trafficView) { trafficView.ryderToon = toon; trafficView.ryderCarriage = carriage; trafficView.ryderAtomic = atomic; }
     const dockOf = (bx: number, bz: number) => { const L = siteLayout(journey.plan, bx, bz); return L.kind === "dock" ? L : null; };
     for (const th of THEMES) th.city?.(journey.plan, dockOf);   // (each theme's landmark: theme.ts)
     engine.seaFar = journey.plan.outline.sea === null ? 0 : SEA_FAR;
@@ -153,12 +154,12 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     // (Already up on the road in, as the town's skyline rose: backdropState.)
     if (backdrop.built !== `${journey.plan.style.id}/${journey.st.citySeed}`) backdrop.build(journey.plan.style, journey.st.citySeed);
     // Each chunk's tall parts go into the occlusion map the camera consults (occlusion.ts).
-    fleet.aheadCity(toon, carriage, popup);
+    fleet.aheadCity(toon, carriage, atomic, popup);
     // (A themed city's ground draws its own paving, and the sketch city has materials of its own:
     // themebuild.ts ThemeBuild.groundPaving, chunkMaterials.)
     const theme = journey.plan.style.theme, TB = theme ? THEME_BUILDS[theme.id] : null;
     const chunkMats = TB?.chunkMaterials?.(mats.lamp) ?? { ...mats, ground: cityGround[TB?.groundPaving ?? "modern"] };
-    const build = makeCityChunkBuilder(chunkMats, journey.plan, (st) => fleet.build(toon || carriage ? st.map((x) => ({ ...x, toon, carriage })) : st, popup));
+    const build = makeCityChunkBuilder(chunkMats, journey.plan, (st) => fleet.build(toon || carriage || atomic ? st.map((x) => ({ ...x, toon, carriage, atomic })) : st, popup));
     const withOcclusion = function* (cx: number, cz: number): ChunkBuild {
       const g = yield* build(cx, cz);
       // (The block holds its sign slots and lamp sites from here: dropped at this yield, as
@@ -752,7 +753,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       for (const m of [movers, engine.mats.ground, crewMat, people]) applySketchTone(m);
       for (const m of [movers, crewMat, people]) applyCraftPaper(m);   // (their paper finish in the pop-up town: city-popup/popup-craft.ts)
       traffic = new Traffic();
-      trafficView = new TrafficView(engine.scene, movers, (model, toon, carriage) => fleet.vehicle(model, toon, carriage, parkedLook(journey.plan.style).popup));
+      trafficView = new TrafficView(engine.scene, movers, (model, toon, carriage, atomic) => fleet.vehicle(model, toon, carriage, atomic, parkedLook(journey.plan.style).popup));
       crowd = new Crowd(probes);
       crowdView = new CrowdView(engine.scene, people, movers);
       cityCars = new FreewayTraffic(engine.scene, movers); roadCars = new FreewayTraffic(engine.scene, movers);
@@ -807,6 +808,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       countryWorld = new CountryWorld(engine.scene, mats, (st) => fleet.build(st));
       countryWorld.exact = PREVIEW;   // (a scrubbed frame shows the same road pieces as the played one)
       elevatedReach = new ElevatedReach(engine.world, mats.solid);
+      monorail = new Monorail(engine.world, engine.scene, mats.solid);
       freewayReach = new FreewayReach(engine.world, mats.ground, mats.solid);   // (not the solid material: the truck's see-through spotlight leaves the freeway be)
       VIG_LOG.out = (line) => sys.log(line);
       atmosphere.update(0, engine, backdrop, journey.plan.style.sky, weatherMix(journey.climate.weather), journey.plan.style.theme?.id === "storybook" ? 1 : 0);
@@ -869,6 +871,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       if (DEBUG_VIEW === "traffic") views.tour(0);   // (the vehicle it follows as drawn this frame: TrafficView.vehiclePose)
       crowd.draw(crowdView, alpha, shown);
       ambient.update(shown, alpha, journey.plan, TOUR_VIEW ? focus : truck.root.position, inCity, blimp);
+      monorail.update(shown, journey.plan);
       seaLife.update(shown);
       for (const th of THEMES) th.life?.(shown);   // (the landmarks' machinery: theme.ts)
       if (!TOUR_VIEW) streamRound(true);

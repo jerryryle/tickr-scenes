@@ -15,7 +15,7 @@
 // Args: a city's id, or --list (every Victorian catalogue city's id, one a line).
 import { CityPlan } from "../src/cityplan.ts";
 import { STYLES } from "../src/styles.ts";
-import { CATALOGUE } from "../src/world.ts";
+import { catalogue } from "../src/world.ts";
 import type { CNode } from "../src/citygraph.ts";
 import { cityPath } from "./cityfiles.ts";
 
@@ -23,9 +23,9 @@ const vjProc = (globalThis as any).process, vjFs = vjProc.getBuiltinModule("node
 const vjArg: string = vjProc.argv[2] ?? "";
 // How many semaphores a city keeps, and the least distance (m) between two of them.
 const SEMAPHORES = 4, SEMAPHORE_GAP = 150;
-if (vjArg === "--list") { for (const F of CATALOGUE) if (F.style === "victorian") console.log(F.id); }
+if (vjArg === "--list") { for (const F of catalogue()) if (F.style === "victorian") console.log(F.id); }
 else {
-  const F = CATALOGUE.find((c) => c.id === vjArg && c.style === "victorian");
+  const F = catalogue().find((c) => c.id === vjArg && c.style === "victorian");
   if (!F) { console.error(`usage: vicjunctions <Victorian city id> | --list (no Victorian city ${vjArg})`); vjProc.exit(2); }
   const plan = new CityPlan(F!.key, STYLES[F!.style]), G = plan.graph;
   const gateNodes = new Set(G.gates.flatMap((g) => (g ? [g.node] : [])));

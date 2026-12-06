@@ -163,6 +163,31 @@ export const CARGO: CargoType[] = [
   cargoType("boardReels", "Reels of board", "common", "roll", ["paperMill", "dc", "lumberYard"], ["boxWorks", "ppMapFolder", "ppCardShop", "ppToyTheatre"], "box26", [3, 8], 0.5),
   cargoType("tissueBales", "Bales of tissue paper", "common", "handTruck", ["paperMill", "dc", "ryderWarehouse"], ["ppLanternMaker", "ppFlorist", "ppOrigamiShop", "ppUmbrellaMaker"], "box26", [4, 10], 0.5),
   cargoType("canvasBolts", "Bolts of canvas", "common", "carry", ["factory", "dc", "ryderWarehouse"], ["ppTentMaker", "ppUmbrellaMaker", "ppChairWorks"], "box26", [4, 10], 0.5),
+  // The fair town's goods (FAIR_CARGO) are drawn only there, and carried by hand, on the hand truck
+  // or rolled. Each goes between its trades (facilities.ts, the fr ids) and its fairground. The
+  // fairground's souvenirs go on as freight to the next city, so they also go to that city's
+  // facilities.
+  cargoType("souvenirCrates", "Crates of fair souvenirs", "common", "handTruck", ["fairground"], ["frSouvenirShop", "frSupermarket", "frAutomat", "frPavilion", "frSaucerDiner",
+    "retail", "grocery", "cornerStore", "toyStore", "partySupply"], "box26", [4, 10], 0.5),
+  cargoType("robotVacuums", "Robot vacuums", "common", "carry", ["frRobotWorks"], ["frHouse", "frApartments", "frSupermarket", "frFurnitureShowroom"], "box16", [3, 8], 0.25),
+  cargoType("tulipChairs", "Stacks of tulip chairs", "common", "handTruck", ["frPlasticsPlant"], ["frFurnitureShowroom", "frSaucerDiner", "frAutomat", "frPavilion", "frApartments"], "box26", [3, 8], 0.5),
+  cargoType("tvSets", "Colour TV sets", "common", "handTruck", ["frTelevisionCo"], ["frHiFiShop", "frHouse", "frApartments", "frFurnitureShowroom", "frPicturephone"], "box26", [2, 6], 0.5),
+  cargoType("rocketKits", "Model rocket kits", "common", "carry", ["frRocketWorks"], ["frSouvenirShop", "frSupermarket", "frPavilion", "frHouse", "frSculptureGarden"], "box16", [3, 8], 0.25),
+  cargoType("recordCrates", "Crates of records", "common", "carry", ["frHiFiShop"], ["frHouse", "frApartments", "frSaucerDiner", "frBandshell", "frAutomat"], "box16", [3, 8], 0.25),
+  cargoType("pieTrays", "Trays of pies", "common", "carry", ["frAutomat"], ["frSaucerDiner", "frPavilion", "frFountainCourt", "frPicturephone", "frSupermarket"], "box16", [3, 8], 0.25),
+  cargoType("snowGlobes", "Boxes of snow globes", "common", "carry", ["frSouvenirShop"], ["frSupermarket", "frPavilion", "frAutomat", "frHouse", "frApartments"], "box16", [3, 8], 0.25),
+  cargoType("toasters", "Space-age toasters", "common", "carry", ["frKitchenWorks"], ["frSupermarket", "frHouse", "frApartments", "frAutomat", "frSaucerDiner"], "box16", [3, 8], 0.25),
+  cargoType("robotButlers", "Robot butlers", "uncommon", "handTruck", ["frRobotWorks"], ["frHouse", "frApartments", "frPavilion", "frAutomat"], "box26", [2, 5], 1),
+  cargoType("kitchens", "Push-button kitchens", "uncommon", "handTruck", ["frKitchenWorks"], ["frHouse", "frApartments", "frSaucerDiner", "frAutomat"], "box26", [1, 4], 1),
+  cargoType("hifiConsoles", "Hi-fi consoles", "uncommon", "handTruck", ["frTelevisionCo"], ["frHiFiShop", "frHouse", "frApartments", "frBandshell"], "box26", [1, 4], 1),
+  cargoType("picturephones", "Picturephones", "uncommon", "carry", ["frPicturephone"], ["frHouse", "frApartments", "frPavilion", "frSaucerDiner"], "box16", [2, 6], 0.25),
+  cargoType("monorailParts", "Crates of monorail parts", "uncommon", "handTruck", ["frRobotWorks", "frPlasticsPlant"], ["frMonorailYard"], "box26", [2, 6], 0.5),
+  cargoType("needleModel", "A scale model of the needle", "rare", "teamLift", ["frRocketWorks"], ["frPavilion", "frSouvenirShop", "frFountainCourt"], "box26", [1, 1], 2),
+  cargoType("robotDog", "A robot dog", "humorous", "carry", ["frRobotWorks"], ["frHouse", "frSculptureGarden"], "box16", [1, 2], 0.5),
+  // (The fair town's freight in, FAIR_FREIGHT_IN: picked up in the city before, from what every city has.)
+  cargoType("plasticPellets", "Drums of plastic pellets", "common", "roll", ["chemPlant", "factory", "dc"], ["frPlasticsPlant", "frRocketWorks", "frKitchenWorks"], "box26", [4, 10], 0.5),
+  cargoType("aluminiumSheets", "Sheets of aluminium", "common", "handTruck", ["factory", "dc", "ryderWarehouse"], ["frRobotWorks", "frKitchenWorks", "frMonorailYard", "frRocketWorks"], "box26", [4, 10], 0.5),
+  cargoType("vacuumTubes", "Crates of vacuum tubes", "common", "carry", ["electronicsDC", "dc", "parcelHub"], ["frTelevisionCo", "frRobotWorks", "frHiFiShop", "frPicturephone"], "box26", [6, 14], 0.25),
   // The Victorian city's goods (VIC_CARGO) are drawn only there, and carried by hand, on the sack
   // truck, rolled or lifted between two: its brewery's ale and stout, the grocer's and baker's
   // staples, and a household's treasures. Each comes from and goes to facilities Ravensgate has.
@@ -279,14 +304,23 @@ export const POP_FREIGHT_IN = ["boardReels", "tissueBales", "canvasBolts"];
 export const POP_TOWN = new Set(["flatPackBoxes", "lanternCrates", "umbrellaBundles", "fanBoxes", "craneBoxes", "mapCartons", "cardCartons", "twistSweets", "gluePots",
   "tentRolls", "foldingChairs", "toyTheatres", "concertinas", "paperBouquets", "ribbonSpools", "splitPins"]);
 export const POP_CARGO = new Set([...POP_TOWN, ...POP_FREIGHT_IN]);
+// The fair town's goods are likewise drawn only there, and in a fair town every job draws from
+// FAIR_TOWN alone (journey.ts makeJob). The fairground's souvenirs are what it sends on as freight,
+// and the city before it brings in one of FAIR_FREIGHT_IN, which come from facilities every city has
+// (journey.ts freightFor).
+export const FAIR_FREIGHT = ["souvenirCrates"];
+export const FAIR_FREIGHT_IN = ["plasticPellets", "aluminiumSheets", "vacuumTubes"];
+export const FAIR_TOWN = new Set(["souvenirCrates", "robotVacuums", "tulipChairs", "tvSets", "rocketKits", "recordCrates", "pieTrays", "snowGlobes", "toasters",
+  "robotButlers", "kitchens", "hifiConsoles", "picturephones", "monorailParts", "needleModel", "robotDog"]);
+export const FAIR_CARGO = new Set([...FAIR_TOWN, ...FAIR_FREIGHT_IN]);
 export const VIC_FREIGHT_IN = ["teaChests", "flourSacks", "soapCrates"];
 // Of the pushed goods, those on wheels of their own are wheeled at the driver's side by the bars
 // (crew.ts pushLoad); the rest ride a dolly pushed ahead (loads.ts).
 export const WHEELED = new Set(["motorcycles", "pennyFarthing"]);
-// (Whatever `allow` says, a city's own goods (STORY_CARGO, VIC_CARGO, INK_CARGO, POP_CARGO) are drawn only when `own` names
+// (Whatever `allow` says, a city's own goods (STORY_CARGO, VIC_CARGO, INK_CARGO, POP_CARGO, FAIR_CARGO) are drawn only when `own` names
 // that set, which only that city's own job picks pass.)
 export function pickCargo(r1: number, r2: number, humor: number, season: "winter" | "autumn" | null, allow?: (c: CargoType) => boolean, own: Set<string> | null = null): CargoType | null {
-  const ok = (c: CargoType) => (!c.season || c.season === season) && ((own?.has(c.id) ?? false) || (!STORY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id))) && (!allow || allow(c));
+  const ok = (c: CargoType) => (!c.season || c.season === season) && ((own?.has(c.id) ?? false) || (!STORY_CARGO.has(c.id) && !VIC_CARGO.has(c.id) && !INK_CARGO.has(c.id) && !POP_CARGO.has(c.id) && !FAIR_CARGO.has(c.id))) && (!allow || allow(c));
   const tiers = (["common", "uncommon", "rare", "humorous"] as Tier[]).filter((t) => CARGO.some((c) => c.tier === t && ok(c)));
   const w = { ...TIER_WEIGHT, humorous: humor };
   const total = tiers.reduce((a, t) => a + w[t], 0);
@@ -387,6 +421,26 @@ export const CARGO_SHAPES: Record<string, CargoShape> = {
   boardReels: { size: [0.9, 0.9, 0.62], round: true },
   tissueBales: { size: [0.62, 0.46, 0.47] },
   canvasBolts: { size: [1.0, 0.3, 0.33] },
+  // ---- the fair town's goods (cargo.ts FAIR_CARGO): cartons and the goods of tomorrow ----
+  souvenirCrates: { size: [0.6, 0.44, 0.46] },
+  robotVacuums: { size: [0.42, 0.3, 0.42] },
+  tulipChairs: { size: [0.52, 1.0, 0.52] },
+  tvSets: { size: [0.62, 0.66, 0.46] },
+  rocketKits: { size: [0.62, 0.16, 0.24] },
+  recordCrates: { size: [0.36, 0.34, 0.36] },
+  pieTrays: { size: [0.56, 0.3, 0.4] },
+  snowGlobes: { size: [0.4, 0.34, 0.3] },
+  toasters: { size: [0.34, 0.26, 0.24] },
+  robotButlers: { size: [0.56, 1.36, 0.5] },
+  kitchens: { size: [0.9, 0.92, 0.62] },
+  hifiConsoles: { size: [1.1, 0.66, 0.42] },
+  picturephones: { size: [0.32, 0.4, 0.28] },
+  monorailParts: { size: [0.7, 0.46, 0.5] },
+  needleModel: { size: [0.9, 2.0, 0.9] },
+  robotDog: { size: [0.56, 0.42, 0.24] },
+  plasticPellets: { size: [0.58, 0.58, 0.82], round: true },
+  aluminiumSheets: { size: [1.0, 0.24, 0.62] },
+  vacuumTubes: { size: [0.5, 0.32, 0.4] },
   // ---- the Victorian city's goods (cargo.ts VIC_CARGO) ----
   teaChests: { size: [0.5, 0.5, 0.5] },
   aleBarrels: { size: [0.5, 0.64, 0.5] },

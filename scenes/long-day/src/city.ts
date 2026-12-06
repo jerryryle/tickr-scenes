@@ -46,6 +46,7 @@ import type { SignMesh, SignStyle } from "./signs.ts";
 import { BLOCK, STREET, CURB_H, LOT_TOP } from "./grid.ts";
 import { angleDiff, CityGraph, clipHalf, inPoly, polyDist, sidewalkCorner } from "./citygraph.ts";
 import type { CBlock, CNode, CStreet } from "./citygraph.ts";
+import { MONO, monorailWay } from "./monorail.ts";
 import { insideCity } from "./citylimits.ts";
 import { C, CS, CT, setCityStyle } from "./palette.ts";
 import { THEME_BUILDS } from "./themebuild.ts";
@@ -71,7 +72,7 @@ const LANE_EAST_OUTER = 13.5; // local z of the eastbound kerb lane's centre
 export interface CityMaterials { ground: THREE.Material; solid: THREE.Material; lamp: THREE.Material }
 // Parked trucks for a rental lot, in chunk-local coordinates (main.ts bakes them from the real
 // truck models; absent in tests).
-export interface StallPose { model: TruckModel; x: number; z: number; h: number; toon?: number; carriage?: number }   // (fleet.ts describes toon and carriage)
+export interface StallPose { model: TruckModel; x: number; z: number; h: number; toon?: number; carriage?: number; atomic?: number }   // (fleet.ts describes the looks)
 export type FleetBuilder = (stalls: StallPose[]) => THREE.Object3D | null;
 
 // Everything a city tile is made of, as batches (`takeSlot` null: no sign atlas use, for
@@ -260,6 +261,16 @@ function junctionPosts(G: CityGraph, st: CStreet): { right: boolean; s: number; 
   }
   return out;
 }
+// Where a monorail's beam runs over street st's pavement (monorail.ts), in the street's frame: the
+// pavement's across (on the right of the way the trains run, which is `hi` from n0 to n1, or `lo`
+// on a north-south grid street), the stretch of its straight, and its station's stretch, if it has
+// one; null off the monorail.
+function monoFeat(plan: CityPlan, st: CStreet, axis: 0 | 1): { ac: number; a0: number; a1: number; st: [number, number] | null } | null {
+  const m = st.tags.monorail ? monorailWay(plan)?.streets.get(st.id) : undefined;
+  if (!m) return null;
+  const hi = (m.dir === 1) === (axis === 0);
+  return { ac: hi ? 9 + MONO.off : 9 - MONO.off, a0: 9 + m.s0, a1: 9 + m.s1, st: m.station ? [9 + m.station[0], 9 + m.station[1]] : null };
+}
 // A street's furniture as its city file lists it (cityfile.ts), for each side in the street's
 // frame (lo: across < 9, the street's right looking from its first node to its second on a
 // north-south grid street, its left on any other), each piece at 9 + its distance along; null for
@@ -307,7 +318,7 @@ function buildStreetPart(g: Batch, s: Batch, plan: CityPlan, st: CStreet, ox: nu
   inFrame(f, [g, s, DC.lamps], () => {
     buildStreet(g, s, axis, district, rnd, front(loFace), front(hiFace), along(loFace), along(hiFace), 9 + mA, 9 + st.len - mB,
       { el: !!st.tags.elevated && axis === 0, fw: !!fw || fwCurve, icClear: ic?.clear ?? null, oneway: st.oneway, ring: !!st.ring, loading: [zone(loFace), zone(hiFace)], wet: [water(loFace), water(hiFace)], median: plan.avenueMedian(st, district) && !front(loFace).drive && !front(hiFace).drive, salt: st.id * 31 + plan.seed,
-        posts: junctionPosts(G, st), furniture: fileFurniture(plan, st, axis) });
+        posts: junctionPosts(G, st), furniture: fileFurniture(plan, st, axis), mono: monoFeat(plan, st, axis) });
     // (Node to node, a little on past each end where the line bends on along the next street, so the
     // two close up on the outside of the bend; at the line's end, on over the junction as on the grid.)
     if (st.tags.elevated && axis === 0) buildElevated(s, 9 - lineExt(G, st, 0, "elevated", 4.6), 9 + st.len + lineExt(G, st, 1, "elevated", 4.6));

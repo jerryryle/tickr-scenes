@@ -97,12 +97,14 @@ all: $(OUT)/scene.ts
 # The built scene.ts is regenerated on every build (flattening takes well under a second) and
 # replaced only when its content changes. Timestamps can't be trusted here: `tickr-scene pull`
 # into build/scene/ rewrites scene.ts with the published source and a newer mtime, which would
-# otherwise leave that published source in place and get it published again.
+# otherwise leave that published source in place and get it published again. The scene's source
+# leaves the comments out (flatten.ts --strip-comments), to fit under tickr's cap on a scene's
+# source; the test, debug and tool builds keep them.
 replace-if-changed = if cmp -s $(1).tmp $(1); then rm -f $(1).tmp; else mv -f $(1).tmp $(1); fi
 ifneq ($(wildcard src/main.ts),)
 $(OUT)/scene.ts: FORCE | prebuild $(DEPS)
 	@mkdir -p $(@D)
-	@$(FLATTEN) src/main.ts --root src > $@.tmp
+	@$(FLATTEN) src/main.ts --root src --strip-comments > $@.tmp
 	@$(call replace-if-changed,$@)
 else
 $(OUT)/scene.ts: scene.ts FORCE

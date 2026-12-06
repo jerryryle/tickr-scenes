@@ -16,7 +16,7 @@ import { Journey } from "../src/journey.ts";
 import { SIM_DT } from "../src/sim.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { STYLES } from "../src/styles.ts";
-import { CATALOGUE } from "../src/world.ts";
+import { catalogue } from "../src/world.ts";
 import { parseVisitSpec } from "../src/visits.ts";
 import { signalPoles, stopSignPosts, STOP_PLATE } from "../src/signals.ts";
 import { SPECS, TRAILER, truckExtents } from "../src/truckspec.ts";
@@ -26,7 +26,7 @@ import { tractorBans } from "../tools/tractorsweep.ts";
   const named = argv.length ? argv : ["metro-midtown", "coastal-golden-hollow", "desert-dry-gulch", "brick-millbrook", "mainstreet-cedar-junction", "port-rainier-bay", "storybook-fizzlebury", "popup-storybrook"];
   // 1. The file's bans are the sweep's.
   for (const id of named) {
-    const F = CATALOGUE.find((c) => c.id === id);
+    const F = catalogue().find((c) => c.id === id);
     if (!F) { errs.push(`no city ${id}`); continue; }
     const plan = new CityPlan(F.key, STYLES[F.style]), G = plan.graph, swept = tractorBans(plan);
     const missing = [...swept].filter((k) => !G.noTractor.has(k)), extra = [...G.noTractor].filter((k) => !swept.has(k));
@@ -36,7 +36,7 @@ import { tractorBans } from "../tools/tractorsweep.ts";
     console.log(`tractorturns: ${id}: ${swept.size} moves banned, ${missing.length + extra.length} out of step with its file`);
   }
   // 2. In by any gate, a tractor reaches all it is left; and it leaves by any gate from there.
-  for (const F of CATALOGUE) {
+  for (const F of catalogue()) {
     const G = new CityPlan(F.key, STYLES[F.style]).graph, reach = G.tractorReach();
     const ok = (d: number) => { const st = G.streets[d >> 1]; return (st.inCity || st.gate >= 0) && !(st.oneway && (d & 1)); };
     G.gates.forEach((g, i) => {

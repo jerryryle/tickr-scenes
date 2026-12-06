@@ -10,9 +10,12 @@ import { Truck, TruckKit } from "../src/truck.ts";
 import type { TruckModel } from "../src/truckspec.ts";
 import { PP_PAGE } from "../src/city-popup/popup-buildings-town.ts";
 import { PCF } from "../src/city-popup/popup-craft.ts";
+import { setWorldBytes } from "../src/worlddata.ts";
+import { WORLD_ASSET } from "../build/world/world-packed.ts";
 
 const PTK_MODELS: TruckModel[] = ["box16", "box26", "reefer", "tractor", "flatbed"];
-export default function createScene({ sys }: SceneInputs): Scene {
+export default function createScene({ sys, assets }: SceneInputs): Scene {
+  setWorldBytes(assets[WORLD_ASSET].bytes);   // (the cities, the roads and the 2D art: worlddata.ts)
   let r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, kit: TruckKit, first = true;
   const trucks: Truck[] = [];
   return {

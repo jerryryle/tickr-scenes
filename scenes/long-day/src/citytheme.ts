@@ -29,7 +29,7 @@ export interface CityTheme {
   traffic: Record<string, number>;
   // How its own trucks look, parked and in traffic (truck.ts): cartoons, carriages, cards, or as
   // anywhere else.
-  parked: "toon" | "carriage" | "card" | null;
+  parked: "toon" | "carriage" | "atomic" | "card" | null;
   // Whether its trees keep their colours through the seasons, capped with snow under snow
   // (climate.ts).
   evergreen?: boolean;

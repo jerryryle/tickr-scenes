@@ -63,7 +63,7 @@ export interface CityFileNode {
   // works them out.)
   noTractor?: [number, number][];
 }
-export type StreetTag = "elevated" | "cable" | "freeway";
+export type StreetTag = "elevated" | "cable" | "freeway" | "monorail";
 export interface CityFileStreet {
   id: number; a: number; b: number;
   name?: string;

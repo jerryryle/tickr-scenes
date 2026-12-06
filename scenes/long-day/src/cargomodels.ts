@@ -43,6 +43,23 @@ const SB_PUFF_P = [[0, 0], [0.8, 0.12], [1, 0.42], [0.9, 0.66], [0.62, 0.9], [0,
 const HORN =[[0.08, 0], [0.1, 0.3], [0.18, 0.6], [0.4, 0.82], [1, 1]] as const;
 const TRAILER_SAILER = { scale: 0.5, mastDown: true }, JETSKI = { scale: 0.8 };
 const vpick = <T,>(a: T[], i: number) => a[((i % a.length) + a.length) % a.length];
+// The fair town's goods' palette, and the turned profiles of a dome, a ball, a tulip chair's cup, a
+// robot's barrel body, a saucer and a vacuum tube's glass (Batch.lathe).
+const FCG = { white: 0xf8f6f0, cream: 0xf4e8d0, aqua: 0x6ec8c4, paleAqua: 0x9fd8d6, gold: 0xe0b450, coral: 0xf08a6e, navy: 0x2f4a6e, red: 0xd8463a,
+  chrome: 0xd8dde2, dark: 0x30343a, teak: 0xa8703f, screen: 0x3a4a48, grille: 0xd9c58a };
+const FC_DOME = [[1, 0], [0.96, 0.3], [0.8, 0.6], [0.5, 0.88], [0, 1]] as const;
+const FC_BALL = [[0, 0], [0.5, 0.067], [0.866, 0.25], [1, 0.5], [0.866, 0.75], [0.5, 0.933], [0, 1]] as const;
+const FC_TULIP = [[0.12, 0], [0.45, 0.15], [0.8, 0.45], [0.95, 0.75], [1, 1]] as const;
+const FC_BARREL = [[0.85, 0], [1, 0.25], [1, 0.75], [0.8, 0.95], [0.5, 1]] as const;
+const FC_SAUCER = [[0, 0], [0.3, 0], [1, 0.45], [0.95, 0.6], [0.35, 0.8], [0, 1]] as const;
+const FC_TUBE = [[1, 0], [1, 0.7], [0.7, 0.92], [0, 1]] as const;
+// A carton of the fair town's, w by h by d with its bottom centre at (x, y, z): its body, a band round
+// its middle and the fair's gold star on both its long sides.
+function fcCarton(b: Batch, x: number, y: number, z: number, w: number, h: number, d: number, body: number, band: number) {
+  b.box(x, y + h / 2, z, w, h, d, body);
+  b.box(x, y + h * 0.5, z, w + 0.004, h * 0.22, d + 0.004, band);
+  for (const s of [-1, 1]) b.ico(x, y + h * 0.5, z + s * (d / 2 + 0.004), Math.min(w, h) * 0.12, FCG.gold, 1);
+}
 
 // A giant lollipop k of a tub (the storybook's) whose bottom centre is (x, y, z): its stick from
 // the tub's top, the three fanning out, the middle one tallest and the others leaning away from it.
@@ -596,6 +613,176 @@ const CARGO_BUILDS: Record<string, CargoBuild> = {
     pcBox(b, x, y + 0.15, z, 0.96, 0.14, 0.3, PCG.trim);
     for (const dz of [-0.09, 0, 0.09]) b.box(x, y + 0.292, z + dz, 0.92, 0.004, 0.04, vpick([PCG.red, PCG.blue], i));
     b.box(x - 0.3, y + 0.148, z, 0.12, 0.3, 0.33, PCG.wine);
+  } },
+  // ---- the fair town's goods (cargo.ts FAIR_CARGO): white cartons with a coloured band and a gold
+  // star, and the goods of tomorrow in enamel, chrome and teak (FCG; fcCarton and the profiles beside it) ----
+  // A crate of fair souvenirs is a white carton under a coral band with the fair's gold star on its sides.
+  souvenirCrates: { build: (b, x, y, z, i) => fcCarton(b, x, y, z, 0.6, 0.44, 0.46, FCG.white, vpick([FCG.coral, FCG.aqua], i)) },
+  // A robot vacuum sits on its carton: a chrome disc under an enamel dome with one red eye.
+  robotVacuums: { build: (b, x, y, z, i) => {
+    fcCarton(b, x, y, z, 0.42, 0.2, 0.42, FCG.white, FCG.aqua);
+    b.cyl(x, y + 0.225, z, 0.18, 0.05, FCG.chrome, 16);
+    b.lathe("frDome", FC_DOME, x, y + 0.25, z, 0.16, 0.05, vpick([FCG.aqua, FCG.coral, FCG.gold], i), 16);
+    b.ico(x + 0.15, y + 0.235, z, 0.025, FCG.red);
+  } },
+  // A stack of tulip chairs is three moulded chairs nested one in the next: a disc foot, a stem and
+  // a white cup of a seat with a cushion in it.
+  tulipChairs: { build: (b, x, y, z, i) => {
+    for (let k = 0; k < 3; k++) {
+      const y0 = y + k * 0.14;
+      if (k === 0) { b.cyl(x, y0 + 0.01, z, 0.22, 0.02, FCG.white, 16); b.cyl(x, y0 + 0.18, z, 0.035, 0.34, FCG.white, 10); }
+      b.lathe("frTulip", FC_TULIP, x, y0 + 0.34, z, 0.26, 0.38, FCG.white, 16);
+      b.cyl(x, y0 + 0.4, z, 0.17, 0.04, vpick([FCG.coral, FCG.aqua, FCG.gold], i + k), 16);
+    }
+  } },
+  // A colour TV set is a teak cabinet on four splayed legs, its rounded screen and gold knobs on one side.
+  tvSets: { build: (b, x, y, z, i) => {
+    const wood = vpick([FCG.teak, FCG.white], i);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.boxR(x + sx * 0.25, y + 0.08, z + sz * 0.17, 0.03, 0.17, 0.03, FCG.dark, sz * 0.2, 0, -sx * 0.2);
+    b.box(x, y + 0.41, z, 0.62, 0.5, 0.46, wood);
+    b.box(x - 0.06, y + 0.42, z + 0.232, 0.38, 0.32, 0.01, FCG.screen);
+    b.box(x - 0.06, y + 0.42, z + 0.236, 0.3, 0.24, 0.006, 0x6f8a88);
+    for (const dy of [0.08, -0.04]) b.cyl(x + 0.22, y + 0.42 + dy, z + 0.235, 0.03, 0.02, FCG.gold, 10, Math.PI / 2);
+  } },
+  // A model rocket kit is a flat coral box with a white rocket lying on its lid, fins and red nose.
+  rocketKits: { build: (b, x, y, z, i) => {
+    b.box(x, y + 0.05, z, 0.62, 0.1, 0.24, vpick([FCG.coral, FCG.navy], i));
+    b.box(x, y + 0.101, z, 0.5, 0.002, 0.08, FCG.gold);
+    b.cyl(x - 0.04, y + 0.13, z, 0.03, 0.36, FCG.white, 10, 0, Math.PI / 2);
+    b.cone(x + 0.19, y + 0.13, z, 0.03, 0.08, FCG.red, 10, 0, 0, -Math.PI / 2);
+    for (const s of [-1, 1]) b.boxR(x - 0.2, y + 0.13, z + s * 0.04, 0.08, 0.012, 0.05, FCG.red, 0, 0, 0);
+  } },
+  // A crate of records is an open teak crate of long-players standing in their bright sleeves.
+  recordCrates: { build: (b, x, y, z, i) => {
+    b.box(x, y + 0.015, z, 0.36, 0.03, 0.36, FCG.teak);
+    for (const s of [-1, 1]) { b.box(x + s * 0.17, y + 0.14, z, 0.02, 0.25, 0.36, FCG.teak); b.box(x, y + 0.14, z + s * 0.17, 0.36, 0.25, 0.02, FCG.teak); }
+    const cols = [FCG.coral, FCG.aqua, FCG.gold, FCG.navy, FCG.white, FCG.red];
+    for (let k = 0; k < 7; k++) b.box(x - 0.13 + k * 0.043, y + 0.18, z, 0.012, 0.31, 0.31, vpick(cols, i + k));
+  } },
+  // Trays of pies are three chrome trays stacked on posts, six pies on each.
+  pieTrays: { build: (b, x, y, z, i) => {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.cyl(x + sx * 0.26, y + 0.15, z + sz * 0.18, 0.01, 0.3, FCG.chrome, 6);
+    for (let k = 0; k < 3; k++) {
+      const y0 = y + 0.01 + k * 0.1;
+      b.box(x, y0, z, 0.56, 0.015, 0.4, FCG.chrome);
+      for (let j = 0; j < 6; j++) {
+        const px = x - 0.17 + (j % 3) * 0.17, pz = z + (j < 3 ? -0.1 : 0.1);
+        b.cyl(px, y0 + 0.03, pz, 0.065, 0.035, 0xd9a05a, 12);
+        b.cyl(px, y0 + 0.049, pz, 0.05, 0.004, vpick([FCG.cream, 0xc0392b, 0x7a3a8a], i + k), 12);
+      }
+    }
+  } },
+  // A box of snow globes is an aqua box with two globes on its lid, each a gold base under clear
+  // glass with the needle standing in the snow.
+  snowGlobes: { build: (b, x, y, z, i) => {
+    b.box(x, y + 0.09, z, 0.4, 0.18, 0.3, vpick([FCG.aqua, FCG.paleAqua], i));
+    b.box(x, y + 0.09, z, 0.402, 0.03, 0.302, FCG.gold);
+    for (const dx of [-0.09, 0.09]) {
+      b.cyl(x + dx, y + 0.2, z, 0.06, 0.04, FCG.gold, 12);
+      b.lathe("frBall", FC_BALL, x + dx, y + 0.21, z, 0.065, 0.13, 0xd8eef4, 12);
+      b.cyl(x + dx, y + 0.225, z, 0.05, 0.01, FCG.white, 12);
+      b.cone(x + dx, y + 0.27, z, 0.012, 0.08, FCG.white, 6);
+    }
+  } },
+  // A space-age toaster is an enamel body on a black foot, chrome along its top, two slices of toast up.
+  toasters: { build: (b, x, y, z, i) => {
+    b.box(x, y + 0.01, z, 0.32, 0.02, 0.22, FCG.dark);
+    b.box(x, y + 0.11, z, 0.3, 0.18, 0.2, vpick([FCG.coral, FCG.aqua, FCG.cream], i));
+    b.box(x, y + 0.205, z, 0.3, 0.01, 0.2, FCG.chrome);
+    for (const dz of [-0.045, 0.045]) b.box(x, y + 0.23, z + dz, 0.2, 0.06, 0.02, 0xd8a868);
+    b.box(x + 0.155, y + 0.12, z, 0.02, 0.04, 0.04, FCG.dark);
+  } },
+  // A robot butler stands on its wheeled foot: an enamel barrel of a body with an aqua panel, arms
+  // held out, and a domed head with two eyes and an antenna.
+  robotButlers: { build: (b, x, y, z, i) => {
+    const body = vpick([FCG.white, FCG.cream], i), trim = vpick([FCG.aqua, FCG.coral], i);
+    b.cyl(x, y + 0.08, z, 0.2, 0.16, FCG.dark, 16);
+    b.lathe("frBarrel", FC_BARREL, x, y + 0.16, z, 0.22, 0.66, body, 16);
+    b.box(x + 0.17, y + 0.52, z, 0.1, 0.2, 0.22, trim);
+    for (let k = 0; k < 3; k++) b.ico(x + 0.22, y + 0.46 + k * 0.05, z - 0.06 + k * 0.06, 0.018, [FCG.red, FCG.gold, 0x4fc0e8][k]);
+    for (const s of [-1, 1]) { b.cyl(x + 0.08, y + 0.6, z + s * 0.24, 0.035, 0.3, FCG.chrome, 8, Math.PI / 2 - s * 0.3); b.ico(x + 0.08, y + 0.6, z + s * 0.38, 0.05, FCG.chrome); }
+    b.cyl(x, y + 0.86, z, 0.08, 0.06, FCG.chrome, 10);
+    b.lathe("frDome", FC_DOME, x, y + 0.89, z, 0.17, 0.26, body, 16);
+    for (const s of [-1, 1]) b.ico(x + 0.15, y + 1.0, z + s * 0.06, 0.03, FCG.red);
+    b.cyl(x, y + 1.22, z, 0.008, 0.16, FCG.chrome, 4); b.ico(x, y + 1.32, z, 0.03, FCG.gold);
+  } },
+  // A push-button kitchen is an enamel cabinet on a chrome plinth, a row of coloured push-buttons
+  // and chrome handles on its front.
+  kitchens: { build: (b, x, y, z, i) => {
+    const enamel = vpick([FCG.paleAqua, FCG.coral, FCG.cream], i);
+    b.box(x, y + 0.03, z, 0.86, 0.06, 0.58, FCG.chrome);
+    b.box(x, y + 0.48, z, 0.9, 0.84, 0.62, enamel);
+    b.box(x, y + 0.905, z, 0.92, 0.03, 0.64, FCG.white);
+    const cols = [FCG.red, FCG.gold, 0x4fc0e8, FCG.white, 0x5fc060];
+    for (let k = 0; k < 5; k++) b.cyl(x - 0.3 + k * 0.15, y + 0.8, z + 0.312, 0.03, 0.02, cols[k], 10, Math.PI / 2);
+    for (const dx of [-0.22, 0.22]) b.box(x + dx, y + 0.55, z + 0.315, 0.2, 0.025, 0.02, FCG.chrome);
+    b.box(x, y + 0.46, z + 0.311, 0.004, 0.62, 0.004, FCG.dark);
+  } },
+  // A hi-fi console is a long teak cabinet on splayed legs, its two ends gold grille cloth, a chrome strip along its lid.
+  hifiConsoles: { build: (b, x, y, z) => {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.boxR(x + sx * 0.47, y + 0.09, z + sz * 0.15, 0.03, 0.19, 0.03, FCG.dark, sz * 0.2, 0, -sx * 0.2);
+    b.box(x, y + 0.42, z, 1.1, 0.48, 0.42, FCG.teak);
+    for (const s of [-1, 1]) b.box(x + s * 0.33, y + 0.41, z + 0.212, 0.36, 0.36, 0.006, FCG.grille);
+    b.box(x, y + 0.665, z, 1.1, 0.01, 0.04, FCG.chrome);
+    for (let k = 0; k < 3; k++) b.cyl(x - 0.05 + k * 0.05, y + 0.5, z + 0.214, 0.018, 0.012, FCG.gold, 8, Math.PI / 2);
+  } },
+  // A picturephone is a white foot on which stands a stalk and its round-cornered screen unit, the
+  // dark screen in its face.
+  picturephones: { build: (b, x, y, z, i) => {
+    b.box(x, y + 0.04, z, 0.28, 0.08, 0.24, FCG.white);
+    b.cyl(x, y + 0.13, z, 0.02, 0.1, FCG.chrome, 8);
+    b.box(x, y + 0.29, z, 0.3, 0.22, 0.14, vpick([FCG.cream, FCG.paleAqua], i));
+    b.box(x, y + 0.29, z + 0.071, 0.2, 0.15, 0.006, FCG.screen);
+    b.ico(x + 0.12, y + 0.36, z + 0.072, 0.01, FCG.red);
+  } },
+  // A crate of monorail parts is a slatted teak crate with a running wheel lying on its lid.
+  monorailParts: { build: (b, x, y, z) => {
+    b.box(x, y + 0.18, z, 0.7, 0.36, 0.5, FCG.teak);
+    for (const dy of [0.06, 0.18, 0.3]) b.box(x, y + dy, z, 0.71, 0.03, 0.51, 0x8a6238);
+    b.box(x, y + 0.18, z + 0.252, 0.4, 0.07, 0.004, FCG.navy);
+    b.cyl(x, y + 0.4, z, 0.2, 0.08, FCG.dark, 16);
+    b.cyl(x, y + 0.405, z, 0.1, 0.09, FCG.chrome, 12);
+  } },
+  // A scale model of the needle stands on a gold plinth: three white legs leaning in to a saucer,
+  // a coral band round the saucer's rim and a gold spire above.
+  needleModel: { build: (b, x, y, z) => {
+    b.cyl(x, y + 0.03, z, 0.42, 0.06, FCG.gold, 16);
+    for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3; b.boxR(x + Math.cos(a) * 0.16, y + 0.86, z + Math.sin(a) * 0.16, 0.04, 1.62, 0.04, FCG.white, -Math.sin(a) * 0.17, 0, Math.cos(a) * 0.17); }
+    b.lathe("frSaucer", FC_SAUCER, x, y + 1.6, z, 0.42, 0.2, FCG.white, 16);
+    b.cyl(x, y + 1.7, z, 0.415, 0.025, FCG.coral, 16);
+    b.cone(x, y + 1.9, z, 0.02, 0.2, FCG.gold, 6);
+  } },
+  // A robot dog is a chrome body on four stiff legs, a boxy head with ears and a red eye, and an
+  // antenna for a tail.
+  robotDog: { build: (b, x, y, z) => {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.cyl(x + sx * 0.14, y + 0.08, z + sz * 0.07, 0.02, 0.16, FCG.chrome, 6);
+    b.box(x, y + 0.22, z, 0.38, 0.13, 0.18, FCG.chrome);
+    b.box(x + 0.21, y + 0.32, z, 0.14, 0.12, 0.14, FCG.chrome);
+    for (const s of [-1, 1]) b.boxR(x + 0.2, y + 0.4, z + s * 0.05, 0.03, 0.06, 0.02, FCG.coral, s * 0.3, 0, 0);
+    b.ico(x + 0.28, y + 0.33, z, 0.02, FCG.red);
+    b.cyl(x - 0.22, y + 0.3, z, 0.006, 0.16, FCG.chrome, 4, 0, 0.6); b.ico(x - 0.27, y + 0.37, z, 0.02, FCG.gold);
+  } },
+  // A drum of plastic pellets stands on edge to be rolled: an aqua drum with chrome rims and a white label band.
+  plasticPellets: { build: (b, x, y, z, i) => {
+    const yc = y + 0.29;
+    b.cyl(x, yc, z, 0.29, 0.82, vpick([FCG.aqua, FCG.coral], i), 16, Math.PI / 2);
+    b.cyl(x, yc, z, 0.292, 0.22, FCG.white, 16, Math.PI / 2);
+    for (const s of [-1, 1]) b.cyl(x, yc, z + s * 0.395, 0.3, 0.05, FCG.chrome, 16, Math.PI / 2);   // (the rims stand past the drum's ends)
+  } },
+  // Sheets of aluminium are six bright sheets stacked on two teak skids, strapped twice in navy.
+  aluminiumSheets: { build: (b, x, y, z) => {
+    for (const dx of [-0.35, 0.35]) b.box(x + dx, y + 0.04, z, 0.08, 0.08, 0.62, FCG.teak);
+    for (let k = 0; k < 6; k++) b.box(x, y + 0.095 + k * 0.024, z, 1.0, 0.02, 0.6, k % 2 ? FCG.chrome : 0xc4cad0);
+    for (const dx of [-0.25, 0.25]) b.box(x + dx, y + 0.16, z, 0.03, 0.17, 0.62, FCG.navy);
+  } },
+  // A crate of vacuum tubes is a cream carton under a red band, a grid of glass tubes standing out of its open top.
+  vacuumTubes: { build: (b, x, y, z) => {
+    fcCarton(b, x, y, z, 0.5, 0.22, 0.4, FCG.cream, FCG.red);
+    for (let a = 0; a < 4; a++) for (let c = 0; c < 3; c++) {
+      const tx = x - 0.18 + a * 0.12, tz = z - 0.12 + c * 0.12;
+      b.cyl(tx, y + 0.24, tz, 0.03, 0.02, FCG.dark, 8);
+      b.lathe("frTube", FC_TUBE, tx, y + 0.25, tz, 0.03, 0.07, 0xc8e4ec, 8);
+    }
   } },
   // ---- the Victorian city's goods (cargo.ts VIC_CARGO) ----
   // A tea chest is a plywood cube edged in tin, stencilled with the merchant's red roundel and mark.

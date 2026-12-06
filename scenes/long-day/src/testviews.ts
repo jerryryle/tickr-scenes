@@ -27,6 +27,7 @@ export class TestViews {
   private readonly siteEdgeAt = new THREE.Vector3();   // (the siteEdge view's streaming centre)
   private follow = -1; private followT = 0;   // ("traffic": the vehicle followed, and since when)
   private t = 0; private train = -1; private bend: { x: number; z: number; nx: number; nz: number; ex: number; ez: number } | null = null;   // (the tour's time; bend: lineBend's shot)
+  private pass: { x: number; z: number; h: number } | null = null;   // ("monorailPass": the fixed spot, once set)
   private jamShot: { x: number; y: number; z: number; lx: number; lz: number } | null = null;   // ("jam": the fixed shot, once set up)
   constructor(private readonly S: SceneParts) {}
   // A fixed shot of the truck, its crew, its stop or a gridlock, for the views that ask for one:
@@ -120,7 +121,7 @@ export class TestViews {
   // A tour camera on the downtown core nearest the start (or the view's own subject): true when
   // one took the frame.
   tour(dt: number): boolean {
-    const { engine, journey, truck, traffic, trafficView, ambient, streamer, focus } = this.S;
+    const { engine, journey, truck, traffic, trafficView, ambient, monorail, streamer, focus } = this.S;
     if (!DEBUG_VIEW || DEBUG_VIEW === "countryTop" || DEBUG_VIEW === "scrub") return false;
     this.t += dt;
     // "traffic" shows the vehicle nearest the truck, from its front quarter, and picks a new one every 8 s.
@@ -221,6 +222,22 @@ export class TestViews {
         cam.position.set(x - 30, DEBUG_VIEW === "elevatedHigh" ? 30 : 9, lz + 40); cam.lookAt(x, 3, lz);
       }
       cx = cam.position.x; cz = lz;
+    } else if (/^station\d$/.test(DEBUG_VIEW) && monorail.station(+DEBUG_VIEW[7])) {
+      // A monorail's station (by its number round the loop), from low on the far side of its street
+      // and along a little.
+      const P = monorail.station(+DEBUG_VIEW[7])!, fx = Math.cos(P.h), fz = -Math.sin(P.h), lx = -Math.sin(P.h), lz = -Math.cos(P.h);
+      cam.position.set(P.x + lx * 11 - fx * 24, 4, P.z + lz * 11 - fz * 24); cam.lookAt(P.x, 10.5, P.z);
+      cx = P.x; cz = P.z;
+    } else if ((DEBUG_VIEW === "monorail" || DEBUG_VIEW === "monorailPass") && monorail.trainPose(0)) {
+      // A monorail's first train: from above the street beside it and behind, keeping pace; or
+      // ("monorailPass") from a fixed spot beside the beam 90 m ahead of where it starts, as it
+      // comes by.
+      if (DEBUG_VIEW === "monorailPass") this.pass ??= monorail.trainPose(0, 90);
+      const P = DEBUG_VIEW === "monorailPass" ? this.pass! : monorail.trainPose(0)!, fx = Math.cos(P.h), fz = -Math.sin(P.h), lx = -Math.sin(P.h), lz = -Math.cos(P.h);
+      const back = DEBUG_VIEW === "monorailPass" ? -10 : 12, out = DEBUG_VIEW === "monorailPass" ? 15 : 16;
+      cam.position.set(P.x + lx * out - fx * back, DEBUG_VIEW === "monorailPass" ? 7 : 14, P.z + lz * out - fz * back);
+      cam.lookAt(P.x, 10.5, P.z);
+      cx = P.x; cz = P.z;
     } else if (DEBUG_VIEW === "exit" && plan.interchange) {
       // Over where the freeway's off-ramp comes down to the street: high, then low from the street.
       const t = interchangeTrack(plan), q = { x: 0, z: 0, h: 0, k: 0 };
@@ -289,12 +306,12 @@ export class TestViews {
       cam.position.set(e[0], e[1], e[2]); cam.lookAt(e[3], e[4], e[5]);
     } else if (DEBUG_AT) {
       // Circling low over a point ("at:x,z"), a junction's poles and its traffic; or, given a
-      // heading too ("at:x,z,h"), from a fixed spot in the street 16 m out that way and 5 m up. The
+      // heading too ("at:x,z,h"), from a fixed spot in the street 16 m out that way and 5 m up (or d m out and 9 m up, "at:x,z,h,d"). The
       // point is in the journey's coordinates, moved to the world's as the jam shot's is.
       const o = this.S.worldOffset();
       cx = DEBUG_AT[0] + o[0]; cz = DEBUG_AT[1] + o[1];
       const a = this.t * 0.25;
-      if (DEBUG_AT.length > 2) { const h = DEBUG_AT[2]; cam.position.set(cx + Math.cos(h) * 16, 5, cz - Math.sin(h) * 16); cam.lookAt(cx, 1.2, cz); }
+      if (DEBUG_AT.length > 2) { const h = DEBUG_AT[2], d = DEBUG_AT[3] ?? 16, far = d > 16; cam.position.set(cx + Math.cos(h) * d, far ? 9 : 5, cz - Math.sin(h) * d); cam.lookAt(cx, far ? 28 : 1.2, cz); }
       else { cam.position.set(cx + Math.cos(a) * 30, 22, cz + Math.sin(a) * 30); cam.lookAt(cx, 0, cz); }
     } else if (DEBUG_VIEW === "street") {
       cam.position.set(cx - 1.5, 3.2, cz + 150 - this.t * 3);

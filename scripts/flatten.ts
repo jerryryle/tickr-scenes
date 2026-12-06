@@ -1,6 +1,6 @@
 // Flatten a scene's ES modules into the single scene.ts that tickr runs, keeping it TypeScript.
 //
-//   node scripts/flatten.ts <entry.ts> [--root <dir>] [--define NAME=VALUE ...] [--define-file <file>] > scene.ts
+//   node scripts/flatten.ts <entry.ts> [--root <dir>] [--define NAME=VALUE ...] [--define-file <file>] [--strip-comments] > scene.ts
 //
 // tickr stores a scene as one source file that may import only npm packages, and every standard
 // bundler emits JavaScript. This does the one thing they don't: starting at the entry, it
@@ -12,7 +12,9 @@
 // top-level name; local imports name things as declared (no `as`, `* as` or default imports);
 // only the entry has `export default`. --define replaces the value of a top-level
 // `const NAME = ...;` (for test builds); --define-file reads one NAME=VALUE a line from a file, for
-// values a shell would mangle (JSON). --root sets the directory banners are relative to. Sources
+// values a shell would mangle (JSON). --root sets the directory banners are relative to.
+// --strip-comments leaves the modules' comments out, and the lines that held nothing else, for a
+// scene that must fit tickr's cap on its source; the banners stay. Sources
 // a build step writes (long-day's packed world) are the Makefile's to have written first.
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -26,7 +28,7 @@ const fail = (msg: string): never => {
 
 const { values: opts, positionals } = parseArgs({
   allowPositionals: true,
-  options: { root: { type: "string" }, define: { type: "string", multiple: true, default: [] }, "define-file": { type: "string" } },
+  options: { root: { type: "string" }, define: { type: "string", multiple: true, default: [] }, "define-file": { type: "string" }, "strip-comments": { type: "boolean", default: false } },
 });
 if (positionals.length !== 1) fail("usage: node scripts/flatten.ts <entry.ts> [--root dir] [--define NAME=VALUE] [--define-file file]");
 if (opts["define-file"]) opts.define.push(...fs.readFileSync(opts["define-file"], "utf8").split("\n").filter((l) => l.trim()));
@@ -97,13 +99,57 @@ function visit(file: string, from?: string) {
     }
   }
 
-  let out = text;
+  let out = opts["strip-comments"] ? blankComments(sf, text) : text;
   for (const [a, b] of cuts.sort((x, y) => y[0] - x[0])) out = out.slice(0, a) + out.slice(b);
   const lines = out.split("\n");
   for (const l of [...dropLines].filter((l) => !dropLines.has(l + 1)))
     if (lines[l + 1] === "") dropLines.add(l + 1);   // the blank line after an import block
-  order.push({ file, body: lines.filter((_, i) => !dropLines.has(i)).join("\n").trimEnd() });
+  let kept = lines.filter((_, i) => !dropLines.has(i));
+  if (opts["strip-comments"]) {
+    // (A line a string or template literal spans is part of its text, so it stays as it is.)
+    const inLiteral = literalLines(kept.join("\n"));
+    kept = kept.map((l, i) => inLiteral.has(i) ? l : l.trimEnd()).filter((l, i) => l || inLiteral.has(i));
+  }
+  order.push({ file, body: kept.join("\n").trimEnd() });
   state.set(file, "done");
+}
+
+// blankComments turns every comment in a module into spaces, keeping its line breaks, so that
+// positions and line numbers stay as parsed. The comments are the trivia before each token, those
+// ending the previous token's line and those on the lines after, as the parser found them (so a
+// `//` in a string, a template or a regex is left alone).
+function blankComments(sf: ts.SourceFile, text: string): string {
+  const ranges = new Map<number, number>();
+  const leaf = (n: ts.Node) => {
+    if (n.kind >= ts.SyntaxKind.FirstJSDocNode && n.kind <= ts.SyntaxKind.LastJSDocNode) return;
+    const kids = n.getChildren(sf);
+    if (kids.length) { kids.forEach(leaf); return; }
+    for (const r of [...ts.getTrailingCommentRanges(text, n.pos) ?? [], ...ts.getLeadingCommentRanges(text, n.pos) ?? []]) ranges.set(r.pos, r.end);
+  };
+  leaf(sf);
+  let out = "", at = 0;
+  for (const [a, b] of [...ranges].sort((x, y) => x[0] - y[0])) {
+    out += text.slice(at, a) + text.slice(a, b).replace(/[^\n]/g, " ");
+    at = b;
+  }
+  return out + text.slice(at);
+}
+
+// literalLines gives the numbers of the lines that a string or template literal spanning more than
+// one line covers, from its first line to its last.
+function literalLines(text: string): Set<number> {
+  const sf = ts.createSourceFile("lines.ts", text, ts.ScriptTarget.Latest, true), lines = new Set<number>();
+  const literal = new Set([ts.SyntaxKind.StringLiteral, ts.SyntaxKind.NoSubstitutionTemplateLiteral, ts.SyntaxKind.TemplateHead,
+    ts.SyntaxKind.TemplateMiddle, ts.SyntaxKind.TemplateTail]);
+  const visit = (n: ts.Node) => {
+    if (literal.has(n.kind)) {
+      const a = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line, b = sf.getLineAndCharacterOfPosition(n.end).line;
+      for (let l = a; l <= b && b > a; l++) lines.add(l);
+    }
+    n.getChildren(sf).forEach(visit);
+  };
+  visit(sf);
+  return lines;
 }
 
 function declaredNames(s: ts.Statement): string[] {

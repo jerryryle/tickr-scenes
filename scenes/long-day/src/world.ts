@@ -2,7 +2,7 @@
 // (world-roads.ts). This list is the catalogue: a city is in it once its folder is in
 // src_world/city-<style>/ and its id is listed here.
 import type { CityHead } from "./cityfile.ts";
-import { CITY_HEADS } from "../build/world/world-packed.ts";
+import { worldHeads } from "./worlddata.ts";
 
 // A country road (docs/long-day-cities.md, "The world graph"): it joins gate `a.gate` of city `a.city` to gate `b.gate`
 // of `b.city`, each gate serving this road alone. Its map, src_world/roads/road-<id>.ts, is the road
@@ -13,9 +13,10 @@ import { CITY_HEADS } from "../build/world/world-packed.ts";
 export interface WorldRoad { id: string; a: { city: string; gate: string }; b: { city: string; gate: string }; key: number; map?: string }
 
 // The catalogue in its fixed order, by id: the visit planner picks from it by position, so a
-// city added goes at the end. Each is a city's head (cityfile.ts CityHead) as tools/pack.ts packs
-// it, its layout and contents left packed until the city is planned.
-export const CATALOGUE: CityHead[] = [
+// city added goes at the end. catalogue() gives each one's head (cityfile.ts CityHead) as
+// tools/pack.ts packs it into the world asset, its layout and contents left packed until the city
+// is planned. It is read on first use, after main.ts gives the asset, so no module reads it as it loads.
+const CATALOGUE_IDS = [
   "coastal-bayview",
   "coastal-fogcrest",
   "coastal-golden-hollow",
@@ -47,12 +48,16 @@ export const CATALOGUE: CityHead[] = [
   "port-puget-point",
   "port-rainier-bay",
   "storybook-fizzlebury",
-  "storybook-higgle-on-the-wobble",
+  "fair-futura",
   "sketch-inkwell",
   "popup-storybrook",
   "victorian-ravensgate",
-].map((id) => {
-  const F = CITY_HEADS[id];
-  if (!F) throw new Error(`world.ts: no city ${id} in src_world/city-*/`);
-  return F;
-});
+];
+let catalogueHeads: CityHead[] | null = null;
+export function catalogue(): CityHead[] {
+  return catalogueHeads ??= CATALOGUE_IDS.map((id) => {
+    const F = worldHeads<CityHead>("cities")[id];
+    if (!F) throw new Error(`world.ts: no city ${id} in src_world/city-*/`);
+    return F;
+  });
+}

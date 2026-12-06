@@ -8,9 +8,12 @@ import { Batch } from "../src/geom.ts";
 import { captureCanvasClass } from "../src/canvas.ts";
 import { pcarRigs } from "../src/city-popup/popup-vehicles.ts";
 import { applyCraftPaper, PCF, PCF_TINT_EDGE } from "../src/city-popup/popup-craft.ts";
+import { setWorldBytes } from "../src/worlddata.ts";
+import { WORLD_ASSET } from "../build/world/world-packed.ts";
 
 const PCAR_LANE = 4.5, PCAR_V = 3;
-export default function createScene({ sys }: SceneInputs): Scene {
+export default function createScene({ sys, assets }: SceneInputs): Scene {
+  setWorldBytes(assets[WORLD_ASSET].bytes);   // (the cities, the roads and the 2D art: worlddata.ts)
   let r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, first = true;
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); applyCraftPaper(mat); PCF.on.value = 1;   // (the town's paper, as main.ts gives the traffic)
   const rigs = pcarRigs(), meshes: THREE.Mesh[][] = [], poses = Array.from({ length: 24 }, () => new THREE.Matrix4()), base = new THREE.Matrix4();

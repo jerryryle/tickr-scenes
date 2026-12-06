@@ -783,7 +783,7 @@ export class Traffic {
     // The rules: a light must be green (or it was too close to stop on the change: committed); a
     // stop sign stopped at first; a roundabout entered with a gap.
     const N = G.nodes[n.node], dLine = line - 0.8 - half - c.s;
-    let sigOk = true, first = false;
+    let sigOk = true, first = false, yellowLeft = -1;
     if (N.control === "signal") {
       const k = P.signals.findIndex((x) => x.node === n.node), sg = P.signals[k];
       const key = P === c.path ? k : c.path.signals.length;
@@ -791,8 +791,11 @@ export class Traffic {
       sigOk = state === "green" || c.committed === key;
       first = sigOk && n.move !== "L" && c.committed !== key;   // (on a green; right on red gives way)
       // (A left turn waiting at its line through the green, with the oncoming stream that never
-      // left it a gap: on the yellow, as that stops, it goes, as drivers do.)
-      if (state === "yellow" && n.move === "L" && dLine < 2.5 && c.v < 1) sigOk = true;
+      // left it a gap: on the yellow, as that stops, it goes, as drivers do. It books at once and
+      // pulls into the junction, short of where the oncoming cars still booked through it cross its
+      // way (zoneStop), and turns as they clear, out of the junction on the red: committed to the
+      // light, as a car too close to stop is. Not with its way out blocked, nor queued: it waits.)
+      if (state === "yellow" && n.move === "L" && dLine < 2.5 && c.v < 1) { sigOk = true; yellowLeft = key; }
     } else if (N.control === "stop") sigOk = c.stopOk === n.node || c.bk != null;
     else first = P.yields.length === 0 && !!G.streets[n.from >> 1].ring && !!G.streets[n.to >> 1].ring;   // (on round a roundabout)
     // (A booking lapses while the car is still short of its line if the light turns against it,
@@ -842,8 +845,10 @@ export class Traffic {
     const fp = () => this.footprint(P, n, c.dodge < -1 && !(n.move !== "S" && c.passStill) ? c.dodge : 0, n.move !== "S");
     if (sigOk && !exitBlocked && !queued && first && dLine < Math.max(30, c.v * 4)) { this.book(c, n, fp()); return this.zoneStop(c, rel, line); }
     if (sigOk && !exitBlocked && !queued && dLine < 2.5 && c.v < 4) { const f = fp(); if (!(N.control === "stop" && this.pedFirst(c, f)) && this.gapOk(c, n, f, rel, c.gapT ?? 2)) { this.book(c, n, f); return this.zoneStop(c, rel, line); } }
-    // (Too close to stop and not booked, as on a light changing: in it goes, last in line.)
-    if (tooClose && sigOk) { this.book(c, n, fp()); return this.zoneStop(c, rel, line); }
+    // (Too close to stop and not booked, as on a light changing, or turning left on the yellow: in
+    // it goes, last in line.)
+    if ((tooClose && sigOk) || (yellowLeft >= 0 && !exitBlocked && !queued)) {
+      if (yellowLeft >= 0 && !tooClose) c.committed = yellowLeft; this.book(c, n, fp()); return this.zoneStop(c, rel, line); }
     return line;
   }
   // Where car c is to wait (an s, as giveWay's) short of where the truck reversing into a bay will

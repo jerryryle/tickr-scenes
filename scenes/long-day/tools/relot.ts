@@ -20,12 +20,12 @@ import type { CityFile, CityFileContents } from "../src/cityfile.ts";
 import { rowOf } from "../src/contents.ts";
 import { siteLayout } from "../src/facilities.ts";
 import { STYLES } from "../src/styles.ts";
-import { CATALOGUE } from "../src/world.ts";
+import { catalogue } from "../src/world.ts";
 import { unpackWorld } from "../src/worlddata.ts";
 import { cityContentsOf, contentsFileText, contentsPath } from "./cityfiles.ts";
 
 const rlProc = (globalThis as any).process, rlFs = rlProc.getBuiltinModule("node:fs");
-const rlCity = CATALOGUE.find((c) => c.id === rlProc.argv[2]);
+const rlCity = catalogue().find((c) => c.id === rlProc.argv[2]);
 if (!rlCity) { console.error(`usage: relot <city id> (no city ${rlProc.argv[2]})`); rlProc.exit(2); }
 const rlSites = rlProc.argv.includes("--sites"), RL_SITES = new Set(["dock", "stand", "garage", "rentalLot"]);
 const rlFile = fileOf(rlCity!), rlListed = JSON.parse(unpackWorld("contents", rlFile.id)!) as CityFileContents;

@@ -11,11 +11,14 @@ import { RoadGeo, ROAD_DS } from "../src/country.ts";
 import type { Pose } from "../src/route.ts";
 import { captureCanvasClass } from "../src/canvas.ts";
 import { ROAD_R24 } from "../src_world/roads/road-r24.ts";
+import { setWorldBytes } from "../src/worlddata.ts";
+import { WORLD_ASSET } from "../build/world/world-packed.ts";
 
 const CREST_FROM: number = 1960, CREST_LEN: number = 270, CREST_V: number = 20;
 const CREST_MODEL: TruckModel = "box26";
 
-export default function createScene({ sys }: SceneInputs): Scene {
+export default function createScene({ sys, assets }: SceneInputs): Scene {
+  setWorldBytes(assets[WORLD_ASSET].bytes);   // (the cities, the roads and the 2D art: worlddata.ts)
   let r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, truck: Truck, kit: TruckKit;
   const road = new RoadGeo(ROAD_R24), pose: Pose = { x: 0, z: 0, h: 0, k: 0 };
   let last = -1, lastS = CREST_FROM;

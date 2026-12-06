@@ -16,8 +16,11 @@ import type { Body } from "../src/bodies.ts";
 import { PP_PAGE } from "../src/city-popup/popup-buildings-town.ts";
 import { applyCraftPaper, PCF } from "../src/city-popup/popup-craft.ts";
 import { PFG_DRIVER, PFG_MATE } from "../src/city-popup/popup-figures.ts";
+import { setWorldBytes } from "../src/worlddata.ts";
+import { WORLD_ASSET } from "../build/world/world-packed.ts";
 
-export default function createScene({ sys }: SceneInputs): Scene {
+export default function createScene({ sys, assets }: SceneInputs): Scene {
+  setWorldBytes(assets[WORLD_ASSET].bytes);   // (the cities, the roads and the 2D art: worlddata.ts)
   let r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, kit: TruckKit, truck: Truck, first = true, F: Figures;
   let driver: Character, mate: Character, carton: THREE.Mesh;
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), hl = new THREE.Vector3(), hr = new THREE.Vector3();

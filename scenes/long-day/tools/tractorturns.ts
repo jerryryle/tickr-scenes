@@ -6,16 +6,16 @@
 // Args: a city's id, or --list (every catalogue city's id, one a line).
 import { CityPlan } from "../src/cityplan.ts";
 import { STYLES } from "../src/styles.ts";
-import { CATALOGUE } from "../src/world.ts";
+import { catalogue } from "../src/world.ts";
 import { siteLayout } from "../src/facilities.ts";
 import { cityPath } from "./cityfiles.ts";
 import { tractorClashes } from "./tractorsweep.ts";
 
 const ttProc = (globalThis as any).process, ttFs = ttProc.getBuiltinModule("node:fs");
 const ttArg: string = ttProc.argv[2] ?? "";
-if (ttArg === "--list") for (const F of CATALOGUE) console.log(F.id);
+if (ttArg === "--list") for (const F of catalogue()) console.log(F.id);
 else {
-  const F = CATALOGUE.find((c) => c.id === ttArg);
+  const F = catalogue().find((c) => c.id === ttArg);
   if (!F) { console.error(`usage: tractorturns <city id> | --list (no city ${ttArg})`); ttProc.exit(2); }
   const t0 = Date.now(), plan = new CityPlan(F!.key, STYLES[F!.style]), G = plan.graph;
   const byNode = new Map<number, [number, number][]>(), tally: Record<string, number> = { R: 0, L: 0, S: 0 };

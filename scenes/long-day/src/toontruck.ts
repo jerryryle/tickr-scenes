@@ -59,12 +59,13 @@ function band(v: number, lo: number, hi: number, rLo: number, rHi: number) {
   return { d: 0, q: v, r: 0 };
 }
 
-// toonCuts says where to cut a region's parts so its rounding and puffing can bend them: three strips
-// across each rounded band, and every metre or so along its faces.
-export function toonCuts(R: ToonRegion): [number[], number[], number[]] {
+// toonCuts says where to cut a region's parts so its rounding and puffing can bend them: strips across
+// each rounded band (three unless `strips` gives where each starts, as fractions of the band), and every
+// metre or so along its faces.
+export function toonCuts(R: ToonRegion, strips: readonly number[] = [0, 0.35, 0.7]): [number[], number[], number[]] {
   const bands = (lo: number, hi: number, rLo: number, rHi: number, step: number) => {
     const c: number[] = [];
-    for (const f of [0, 0.35, 0.7]) { if (rHi > 0) c.push(hi - rHi * (1 - f)); if (rLo > 0) c.push(lo + rLo * (1 - f)); }
+    for (const f of strips) { if (rHi > 0) c.push(hi - rHi * (1 - f)); if (rLo > 0) c.push(lo + rLo * (1 - f)); }
     const n = Math.max(1, Math.round((hi - lo) / step));
     for (let i = 1; i < n; i++) c.push(lo + (hi - lo) * i / n);
     return c;

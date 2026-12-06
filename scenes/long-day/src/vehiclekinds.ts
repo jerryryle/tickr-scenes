@@ -28,6 +28,9 @@ const rig = (id: string, len: number, width: number, vmax: number, cap: number, 
 // The storybook city's contraptions share one set of tints.
 const STORY_TINTS = [SB.pink, SB.aqua, SB.mustard, SB.violet, SB.mint, SB.orange, SB.coral, SB.lime, SB.teal, SB.magenta];
 
+// Futura's concept cars share the fair's pastels: coral, aqua, pale yellow, pink, turquoise, sky, teal and a deeper coral.
+const FAIR_TINTS = [0xf08a6e, 0x9fd8d6, 0xf2dc8a, 0xf2b0bc, 0x4fb8c0, 0x8ab8e0, 0x2fb3a8, 0xe8604c];
+
 // (Kept in this order: a city picks among them in it.)
 const RIG_KINDS: RigKind[] = [
   // The storybook city's (storybook-city.ts STORY_TRAFFIC).
@@ -44,6 +47,9 @@ const RIG_KINDS: RigKind[] = [
   rig("horseback", 2.6, 0.8, 4.5, 3, [0x1c1c20, 0x222a3a, 0x3a2a1e, 0x4a4a48, 0x7a1a1a]),
   rig("pennyfarthing", 2.0, 0.7, 4.5, 2, [0x6a5e48, 0x2a3450, 0x7a2a22, 0x3a4a30]),
   rig("traction", 5.8, 2.5, 1.8, 2, [0x8a1e22, 0x2e5a34, 0x5a1a20, 0x2a3a6a]),
+  // Futura's concept cars (fair-city.ts FAIR_TRAFFIC), in the fair's pastels.
+  rig("fBubble", 5.2, 1.9, 12, 6, FAIR_TINTS), rig("fFinned", 5.8, 2.0, 12, 5, FAIR_TINTS), rig("fSedan", 5.0, 1.9, 11, 10, FAIR_TINTS),
+  rig("fMicro", 3.0, 1.5, 9, 6, FAIR_TINTS), rig("fTram", 7.6, 2.2, 5, 3, FAIR_TINTS),
   // The sketch city's (sketch-city.ts SK_TRAFFIC): all of them plain paper.
   rig("skSedan", 4.2, 1.7, 11, 12, [SK_PAPER]), rig("skVan", 4.9, 1.9, 10, 6, [SK_PAPER]), rig("skNewsVan", 4.9, 1.9, 10, 3, [SK_PAPER]),
   rig("skTanker", 7.0, 2.2, 8, 2, [SK_PAPER]), rig("skRolls", 7.0, 2.2, 8, 2, [SK_PAPER]), rig("skMotorbike", 2.1, 0.8, 13, 3, [SK_PAPER]),

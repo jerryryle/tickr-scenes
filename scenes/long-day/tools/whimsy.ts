@@ -9,6 +9,8 @@ import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { Figures } from "../src/figure.ts";
 import { mulberry32 } from "../src/rng.ts";
+import { setWorldBytes } from "../src/worlddata.ts";
+import { WORLD_ASSET } from "../build/world/world-packed.ts";
 
 type P3 = [number, number, number];
 const rnd = mulberry32(0x5e055);
@@ -431,7 +433,8 @@ const WHIMSY_CLIP = 0;   // 1: only the works' views, three seconds each (a clip
 const CLIP_VIEWS = [2, 3, 4, 5, 6, 9];
 const VIEWS: [number, number, number, number, number, number, number, boolean][] = [];
 
-export default function createScene({ sys }: SceneInputs): Scene {
+export default function createScene({ sys, assets }: SceneInputs): Scene {
+  setWorldBytes(assets[WORLD_ASSET].bytes);   // (the cities, the roads and the 2D art: worlddata.ts)
   let r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera;
   let works: Works, glowMesh: THREE.Mesh, sun: THREE.DirectionalLight, hemi: THREE.HemisphereLight;
   let skyDay: THREE.Mesh, skyDusk: THREE.Mesh;

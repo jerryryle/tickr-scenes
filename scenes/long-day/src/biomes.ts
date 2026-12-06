@@ -9,7 +9,7 @@ import type { TreeKind, StyleId } from "./styles.ts";
 import type { BiomeId } from "./country.ts";
 import { storyTree } from "./city-storybook/storybook-buildings-town.ts";
 
-export const BIOME_OF: Record<StyleId, BiomeId> = { coastal: "coastal", metro: "forest", desert: "desert", brick: "farmland", mainstreet: "prairie", port: "wetlands", storybook: "storybook", victorian: "farmland", sketch: "prairie", popup: "farmland" };
+export const BIOME_OF: Record<StyleId, BiomeId> = { coastal: "coastal", metro: "forest", desert: "desert", brick: "farmland", mainstreet: "prairie", port: "wetlands", storybook: "storybook", victorian: "farmland", sketch: "prairie", popup: "farmland", fair: "farmland" };
 
 export interface BiomeLook {
   ground: number; ground2: number; trees: (TreeKind | "cactus" | "shrub" | "cypress")[]; greens: number[];

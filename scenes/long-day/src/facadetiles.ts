@@ -1,5 +1,9 @@
-// Tile numbers in the facade atlas (see facade.ts). A module of its own with no imports, so the
-// city styles can use them while modules are still loading.
+// Tile numbers in the facade atlas (see facade.ts), and the atlas's layout. A module of its own with
+// no imports, so the city styles can use them while modules are still loading, and so can
+// src_world/art/facade.ts, which tools/pack.ts runs to paint the atlas.
+// The atlas holds tiles of FACADE_TILE pixels square in a grid FACADE_GRID wide and FACADE_ROWS tall,
+// each kind in FACADE_VARIANTS variants.
+export const FACADE_TILE = 128, FACADE_GRID = 8, FACADE_ROWS = 16, FACADE_VARIANTS = 4;
 export const FACADE = {
   OFFICE: 0, PUNCHED: 1, DECO: 2, RESIDENTIAL: 3, STOREFRONT: 4, INDUSTRIAL: 5, DOCK: 6, BLANK: 7,
   BRICK: 8, BRUTALIST: 9, CURTAIN: 10, APARTMENT: 11, SIDING: 12, DOOR: 13, LOBBY: 14, RIBBON: 15,
@@ -22,9 +26,13 @@ export const FACADE = {
   // fence's run of palings, leaning one way or the other by variant (STORY_PICKET).
   STORY_WORKS: 28, STORY_SHOPWIN: 29, STORY_ALT: 30, STORY_PICKET: 31,
 } as const;
-// The atlas has room for this many kinds (a tile's kind is its id modulo this; facadeart.ts).
+// The atlas has room for this many kinds (a tile's kind is its id modulo this; src_world/art/facade.ts).
 export const FACADE_KINDS = 32;
-// The tiles that paint a ground-floor door (facadeart.ts), and where in the tile (pixels of
+// A wall's tile plus FACADE_PALE_GLASS draws the tile with its glass turned the fair's blue (facade.ts), as
+// the fair town's walls are. It is the atlas's tile count (FACADE_KINDS in four variants), so every
+// real tile id stays below it.
+export const FACADE_PALE_GLASS = FACADE_KINDS * 4;
+// The tiles that paint a ground-floor door (src_world/art/facade.ts), and where in the tile (pixels of
 // FACADE_TILE, y from the top) it is: [left, right, top], down to the tile's foot. (A lobby's
 // doors are glass on glass: only their push bars and below read as a door.)
 export const PAINTED_DOORS: Partial<Record<number, readonly [number, number, number]>> = {
