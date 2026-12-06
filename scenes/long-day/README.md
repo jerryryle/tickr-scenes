@@ -583,15 +583,55 @@ make tool TOOL=popuptrucks SECS=15   # every truck as card; also popupmovers, po
 ```
 
 The fair city is Futura, the world of tomorrow as a World's Fair of about 1964 showed it (`fair` in
-`src/styles.ts`, `src/city-fair/`): white banded slabs with rounded ends, round towers under saucer
-crowns and domed pavilions on green lawns, in white, pale aqua, gold and coral, with its fairground
-for a landmark. It is being built. So far it has its plan, on Higgle-on-the-Wobble's streets, and
-its trades and goods (docs/long-day-cities.md, "The fair town's trades"); its buildings, streets,
-traffic and truck are still the shared ones in its colours. `tools/atomicmood.ts` renders the
-concept shots its look was chosen from.
+`src/styles.ts`, `src/city-fair/`, its city file in `src_world/city-fair/futura/`). It took
+Higgle-on-the-Wobble's place on that town's five roads. The fair style is a real style to the visit
+planner, as the pop-up style is, so Futura comes up as often as any other real city. Its look
+follows the second of the concept shots that `tools/atomicmood.ts` renders. The style's folder
+holds its parts.
+
+1. `fair-buildings-town.ts` draws its buildings: white banded slabs with rounded ends, round banded
+   towers under saucer crowns, houses on pedestals, shops under cantilevered roofs and works under
+   barrel vaults, in white, pale aqua, gold and coral. Their walls are facade tiles, so the ribbon
+   windows light after dark as every city's do. It also draws the town's boomerang lamps and
+   lollipop trees, and `fair-street.ts` draws its signals and pavement furniture in white fibreglass
+   and chrome.
+2. `fair-landmark-fairground.ts` is its landmark, the fairground on `CityPlan.worksBlock`. The truck
+   backs into a dock under the Pavilion of Progress, a round glass hall under a white dome, and
+   beside it stand a lattice globe in a fountain pool and a needle with a saucer 40 m up.
+3. `src/monorail.ts` runs a monorail on a white beam round the loop of streets the city file tags
+   `monorail`, its trains stopping at stations whose footbridges cross the road.
+4. `fair-vehicles.ts` holds its traffic, the fair's concept cars: a turbine coupe under a glass
+   bubble, an open dream car with tall fins, a family sedan under a glass roof, a three-wheeled
+   teardrop and the fair's open sightseeing tram. Ryder trucks drive among them.
+5. `fair-figures.ts` dresses its people in early-1960s clothes: suits and narrow ties, swing skirts
+   and shifts, bouffants and hats.
+6. `fair-searchlights.ts` and `Atmosphere.fairNight` in `src/atmosphere.ts` make its night: a
+   deep blue sky with four searchlights sweeping it from the fairground's roof, and the fairground's
+   rings, dome and saucer lit in their own colours.
+
+Of the other towns' vignettes it keeps only the couple under a streetlight and the snowman, and it
+has seven of its own (`FAIR_IN` in `src/vignettes.ts`, `fair-vignettes.ts`), from a balloon seller
+whose customer lets a balloon slip away to fireworks over the park after dark. Its trades and goods
+are described in docs/long-day-cities.md, under "The fair town's trades".
+
+Every truck in and near the town becomes an atomic truck by `atomic`, built as morph targets as the
+cartoon is (`makeAtomic` in `src/truck.ts`). The cab rounds into a glass bubble, the hood into a
+bullet nose with a gold rocket, and tail fins grow on the box or trailer. An aqua swoop is drawn in
+along the Ryder livery, which is otherwise left as it is. The box's back stays square, so the truck
+docks and loads the same. Parked fleets are baked the same way (`src/fleet.ts`).
+
+The drive to it turns into the fair over the same stretch as the sketch city's, from `SKETCH_FROM`
+to `SKETCH_TO` short of the arrival straight (`themeAt` in `src/country.ts`). The truck turns atomic
+by that reach, and so does an oncoming car's chance of being one of the concept cars. The roadside
+trees give way one by one to lollipop trees, and the welcome sign is a coral board on a teal pylon
+under a gold starburst (`drawTree` and `greenSign` in `src/countryworld.ts`). A truck stop's parked
+trucks are atomic when it stands on the half of the road nearer Futura (`halfOf` in
+`src/country.ts`), since the reach ends short of every stop on Futura's roads. To look at it:
 
 ```bash
 make debug DEFINE="DEBUG_VISIT=city=fair-futura,hour=12,snow=no DEBUG_VIEW=street"
+make view VIEW="fairride cam=row"    # the concept cars (tools/view/models.ts); also fairpeople
+make tool TOOL=fairgoods SECS=11     # the town's goods
 make tool TOOL=atomicmood SECS=12    # the atomic-age concepts; Futura is the second
 ```
 

@@ -132,6 +132,14 @@ src/
     fair-style.ts                        the fair style
     fair-city.ts                         its landmark, trades, names, freight and traffic
     fair-build.ts                        its builder hooks in place of the shared builders' pieces
+    fair-buildings-town.ts               its buildings, lamps and trees
+    fair-street.ts                       its signals and pavement furniture
+    fair-landmark-fairground.ts          the fairground, its landmark
+    fair-vehicles.ts                     its traffic, the concept cars
+    fair-figures.ts                      its people's dress
+    fair-vignettes.ts                    its own street vignettes
+    fair-theme.ts                        the atomic truck's reach, and its night
+    fair-searchlights.ts                 the searchlights over the fair
 src_world/
   roads/road-r12.ts                      a road map
   city-metro/
