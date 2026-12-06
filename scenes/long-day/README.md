@@ -23,8 +23,13 @@ which city comes next, by which road, and so which gate the truck leaves and ent
 its own in `src_world/roads/` (`src/roadmap.ts`): its shape, heights, land, set pieces and every tree,
 rock, pole and fence beside it, the same whichever way it is driven. `CountryRoad` in
 `src/country.ts` drives a road's map from either end, and `src/countryworld.ts` draws it in the
-map's coordinates (docs/long-day-cities.md, "Road maps"). `tools/draftroads.ts` drafts a road's map
-from the generator's rules (`tools/roadgen.ts`):
+map's coordinates (docs/long-day-cities.md, "Road maps"). A visit's spec can change the events of
+the drive out of it (`driveOut` in `src/visits.ts`): it can drop the map's herds, tractors, work
+zones, weigh stations and rail crossings, add its own under the drafter's rules for each kind,
+open or shut a weigh station, and fix when oncoming cars meet the truck. `editDrive` in
+`src/country.ts` applies it to that drive's copy of the map, and `make run TEST=scenarios
+ARGS="--roads <city id>"` lists a city's roads with their pieces. `tools/draftroads.ts` drafts a
+road's map from the generator's rules (`tools/roadgen.ts`):
 
 ```bash
 make draftroads   # a map for every road that has none (ARGS="r12" drafts r12 again)

@@ -5,7 +5,8 @@
 // doorway's jambs, beside its own half width. (Taken up, a load still comes out cutting the corner
 // as the pavement's way to the ramp has it: a warning only, for now.)
 // Args: scenario names (all of them with none); or "--sites <city id>" to list a city's sites by
-// name, facility and block, for writing a scenario's stops.
+// name, facility and block, for writing a scenario's stops; or "--roads <city id>" to list the
+// roads out of a city with their pieces, in metres along the drive, for writing a drive spec.
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
@@ -17,6 +18,9 @@ import { Crew } from "../src/crew.ts";
 import { CARGO_BY_ID } from "../src/cargo.ts";
 import { CARGO_MODELS } from "../src/cargomodels.ts";
 import { SCENARIOS } from "../src/scenarios.ts";
+import { cityById, waysFrom } from "../src/visits.ts";
+import { roadMapOf } from "../src/roadmap.ts";
+import { ARRIVE_LEN } from "../src/country.ts";
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
 const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
@@ -26,6 +30,18 @@ const JAMB_SLACK = 0.02;   // (m: a load this close to a jamb counts as clear of
 if (argv[0] === "--sites") {
   const j = new Journey(readConfig({ seed: 1 } as SceneEnv), 0, "autumn", { visits: { 0: { city: argv[1] } }, probes });
   for (const s of [...j.sites].sort((a, b) => a.fac.localeCompare(b.fac) || a.name.localeCompare(b.name))) console.log(`${s.fac.padEnd(18)} ${s.name.padEnd(34)} ${s.bx},${s.bz}`);
+  proc.exit(0);
+}
+
+if (argv[0] === "--roads") {
+  const F = cityById(argv[1]);
+  if (!F) { console.log(`no city ${argv[1]}`); proc.exit(1); }
+  for (const w of waysFrom(F!)) {
+    const M = roadMapOf(w.road), L = M.length, way = w.back ? -1 : 1;
+    console.log(`${w.road.id} to ${w.to.id}: ${L.toFixed(0)} m, hand-over at ${(L - ARRIVE_LEN).toFixed(0)} m, ${w.back ? M.biomes[1] : M.biomes[0]} to ${w.back ? M.biomes[0] : M.biomes[1]}${M.freeway && !w.back ? ", up beside a freeway" : ""}`);
+    for (const q of M.pieces.map((q) => q.way === way ? { ...q, away: false } : { ...q, s: L - q.s - q.len, away: true }).sort((x, y) => x.s - y.s))
+      console.log(`  ${q.s.toFixed(0).padStart(6)} m  ${q.kind}${q.away ? " (facing the other way)" : ""}`);
+  }
   proc.exit(0);
 }
 

@@ -67,7 +67,7 @@ import { GARAGE_IN_A } from "./facilities.ts";
 // Out of a garage, the street leg back towards its node starts this far from it (garage.ts:
 // the way down ends 36 m along the frontage, in the far kerb lane).
 const GARAGE_OUT_BEFORE = 36;
-import { CountryRoad, roadMetres, V_GATE, V_JOIN } from "./country.ts";
+import { CountryRoad, editDrive, roadMetres, V_GATE, V_JOIN } from "./country.ts";
 import { roadMapOf } from "./roadmap.ts";
 import { bedRearX, fetchSpots, handTrips, jackStays, jackTrial, maxHandUnits, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores } from "./chores.ts";
 import type { Chore, ChoreGroup, WalkBox } from "./chores.ts";
@@ -1935,8 +1935,10 @@ export class Journey {
     const P = freewayGate(fromKey) ? this.planOf(N) : null, fromCurve = P ? (void P.graph, P.fwCurve) : null;
     const fromFreeway = way.out === 0 && !!P;
     const Q = freewayGate(toKey) && !toFreeway ? this.planOf(N1) : null;
+    const driveSpec = N1 === N + 1 ? this.visits.of(N).spec?.driveOut : undefined, map = roadMapOf(way.road);
+    if (driveSpec) editDrive(map, driveSpec, way.back);
     return {
-      map: roadMapOf(way.road), back: way.back, toFreeway, toFreewayMerge, fromCurve, fromFreeway, fromKey, toKey,
+      map, driveSpec, back: way.back, toFreeway, toFreewayMerge, fromCurve, fromFreeway, fromKey, toKey,
       toGateEnd: Q ? gateEnd(Q.graph.gates[way.in]!) : null, toCurve: Q ? Q.fwCurve : null,
       fromStyle, toStyle, fromClimate: this.climateOf(N), toClimate: this.climateOf(N1),
       fromName: cityName(fromKey, fromStyle), toName: cityName(toKey, toStyle),
