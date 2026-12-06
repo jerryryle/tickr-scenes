@@ -60,7 +60,7 @@ from `src/citystreets.ts`, and the districts' buildings, park stands and warehou
 share, such as trees, frontages, door spots and paving tags, are in `src/citykit.ts`.
 
 Every road has a roadside attraction of its own (`src/attractions.ts`) with a painted sign for it
-(`src/attsigns.ts`), as docs/long-day-cities.md, "Road maps", describes. The viewer (below) shows
+(`src_world/art/attsigns.ts`), as docs/long-day-cities.md, "Road maps", describes. The viewer (below) shows
 each road's attraction from its car park, as a driver comes up to it, its sign as a driver reads it,
 and its sign's painting alone:
 
@@ -388,7 +388,7 @@ names (`VIC_LABEL` in `src/city-victorian/victorian-city.ts`, the city file).
    warehouses in the block middles, walled yards with stables behind the shops, warehouses with
    hoists, mills with chimneys, back yards, railed parks and a toll lodge on every road out. A
    church, a town hall or a grand block is drawn only on a block middle of 26 by 14 m or more,
-   which no catalogue city has (`vicTower`). Its facade tiles are the `VICT_` ones in `src/facadeart.ts`,
+   which no catalogue city has (`vicTower`). Its facade tiles are the `VICT_` ones in `src_world/art/facade.ts`,
    and its skyline is the `spires` backdrop. Its streets are built up to their corners
    (`buildLots` in `src/city.ts`). A corner holds one building fronting both streets
    (`vicCorner`). It is a pub, shop or bank with its door in a canted corner, or, where people
@@ -675,7 +675,8 @@ kept compiled and warm from the start by specks far under the ground, drawn once
 long frame. `test/slices.ts` checks that a graph or road built ahead is the same
 as one built at once.
 
-`src/facadeart.ts` paints the facade atlas on the first frame: the 16 facade kinds in
+`src_world/art/facade.ts` paints the facade atlas, which `tools/pack.ts` records into the world asset
+and `src/facadeart.ts` plays back on the first frame (docs/long-day-cities.md, "The 2D art"): the 16 facade kinds in
 `src/facadetiles.ts`, four variants of each (each building gets one), at 128 px a tile, with a
 mask saying which pixels take the building's colour, which are glass lit from inside after dark,
 and how brightly. To look at the atlas, bundle a script that captures a

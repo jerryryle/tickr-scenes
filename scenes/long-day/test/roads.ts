@@ -17,7 +17,7 @@ import { CityPlan } from "../src/cityplan.ts";
 import { gateEnd } from "../src/citylimits.ts";
 import { freewayGate } from "../src/freewaygeom.ts";
 import { ATTRACTIONS } from "../src/attractions.ts";
-import { ATTRACTION_SIGNS } from "../src/attsigns.ts";
+import { attractionSigns } from "../src/attsigns.ts";
 
 {
   const proc = (globalThis as any).process, errs: string[] = [];
@@ -26,7 +26,7 @@ import { ATTRACTION_SIGNS } from "../src/attsigns.ts";
   const STRIDE: Record<keyof RoadItems, number> = { trees: 4, rocks: 2, ponds: 2, turbines: 2, pylons: 1, farms: 2, cows: 2, poles: 1, fences: 2 };
   let pts = 0;
   const plans = new Map<string, CityPlan>();
-  if (ATTRACTION_SIGNS.length !== ATTRACTIONS.length) err(`${ATTRACTIONS.length} attractions but ${ATTRACTION_SIGNS.length} signs`);
+  if (attractionSigns().length !== ATTRACTIONS.length) err(`${ATTRACTIONS.length} attractions but ${attractionSigns().length} signs`);
   for (const r of WORLD_ROADS) {
     const M = roadMapOf(r), A = catalogue().find((F) => F.id === r.a.city)!, B = catalogue().find((F) => F.id === r.b.city)!;
     if (M.id !== r.id) err(`${r.id}: its map is ${M.id}'s`);

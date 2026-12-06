@@ -8,8 +8,7 @@ import * as THREE from "three@0.187.0";
 import { Batch } from "../../src/geom.ts";
 import { mulberry32 } from "../../src/rng.ts";
 import { BAY } from "../../src/facade.ts";
-import { FACADE_GRID, FACADE_TILE } from "../../src/facadeart.ts";
-import { FACADE, FACADE_KINDS } from "../../src/facadetiles.ts";
+import { FACADE, FACADE_GRID, FACADE_KINDS, FACADE_TILE } from "../../src/facadetiles.ts";
 import { FAC, isStoryFacility } from "../../src/facilities.ts";
 import type { FacilityId } from "../../src/facilities.ts";
 import { STYLE_STORYBOOK } from "../../src/city-storybook/storybook-style.ts";
@@ -226,7 +225,7 @@ function vyRide(ctx: ViewCtx, p: Record<string, string>): Built {
   };
 }
 
-// ---- The storybook facade tiles (facadeart.ts), shown flat ----
+// ---- The storybook facade tiles (src_world/art/facade.ts), shown flat ----
 
 const VY_TILE_KINDS: Record<string, number> = { window: FACADE.STORYBOOK, shop: FACADE.STORY_SHOP, door: FACADE.STORY_DOOR };
 // Draws a variant's tiles at their own size on a blue ground: its window tile, shop front and
@@ -311,7 +310,7 @@ export const SUBJECTS_STORY: Record<string, Subject> = {
     make: (ctx, p) => vyRide(ctx, p),
   },
   storytiles: {
-    about: "a storybook facade variant's tiles, flat (facadeart.ts): variant=0..3, mask=1 its mask, kind=window, shop or door alone",
+    about: "a storybook facade variant's tiles, flat (src_world/art/facade.ts): variant=0..3, mask=1 its mask, kind=window, shop or door alone",
     make(ctx) {
       ctx.atlas();   // (asks for the atlas, so the viewer paints it on the first frame)
       return { root: new THREE.Group(), focus: new THREE.Vector3(), size: 1, draw(c, s) { vyTiles(c, s.params, ctx.atlas()!); return true; } };

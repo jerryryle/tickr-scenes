@@ -19,7 +19,7 @@ import type { Climate } from "./climate.ts";
 import { DC, waterTower } from "./decor.ts";
 import { excavator, roadRoller, roadStockpile } from "./roadworks.ts";
 import { ATTRACTIONS } from "./attractions.ts";
-import { ATTRACTION_SIGNS } from "./attsigns.ts";
+import { attractionSigns } from "./attsigns.ts";
 import { shade } from "./colour.ts";
 import type { CityMaterials, FleetBuilder, StallPose } from "./city.ts";
 import type { Rand } from "./rng.ts";
@@ -1858,7 +1858,7 @@ export class CountryWorld {
         const g0 = pieceSigns(p)[0], ns = side * 15, top = g0.y + g0.h / 2 + 0.1;
         for (const k of [-2.8, 2.8]) this.rbox(s, S + 0.17, ns + k, top / 2, 0.16, top, 0.16, CW.wood);   // behind the board
         this.rbox(s, S + 0.05, ns, g0.y, 0.06, g0.h + 0.2, g0.w + 0.2, 0x3a2a1c);
-        const art = this.artSlot(ATTRACTION_SIGNS[p.variant] ?? ATTRACTION_SIGNS[0]);
+        const art = this.artSlot(attractionSigns()[p.variant] ?? attractionSigns()[0]);
         if (art) this.signAt(g0, art);
         else { const uv = this.slot(A.name, { bg: "#f5c542", fg: "#5a1a0a", logo: false }); if (uv) this.sign(g0.s, g0.n, g0.y, g0.w, 0.85, uv); }
         break;

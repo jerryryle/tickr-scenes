@@ -2,9 +2,10 @@
 // cities"). From each city's folder, src_world/city-<style>/<city>/, it takes its city file's head
 // (all but its layout: cityfile.ts CityHead), its layout (nodes, streets and blocks) and its
 // contents file's rows; from each road map in src_world/roads/, its head (roadmap.ts RoadHead) and
-// the map. All of it goes as JSON packed by src/pack.ts, one item after another, into the world
-// asset: the cities' heads as one item and the roads' heads as another, then each layout, contents
-// and map. The asset, build/world/<WORLD_ASSET>, which the Makefile copies in
+// the map; and from src_world/art/, the 2D art, each painting recorded as calls on a canvas
+// (docs/long-day-cities.md, "The 2D art"). All of it goes as JSON packed by src/pack.ts, one item
+// after another, into the world asset: the cities' heads as one item and the roads' heads as
+// another, then each layout, contents and map, and the art. The asset, build/world/<WORLD_ASSET>, which the Makefile copies in
 // among the scene's assets and which is named after its contents' hash, so a new one never
 // replaces one a published version reads; build/world/world-packed.ts records its name and where
 // each item lies in it. The scene reads that asset (worlddata.ts) in place of the city files, contents files and
@@ -25,6 +26,7 @@ import * as path from "node:path";
 import * as crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { packBytes, unpackBytes } from "../src/pack.ts";
+import { artRecorder, recordArt } from "./artrec.ts";
 
 const sceneDir = path.resolve(import.meta.dirname, ".."), src = path.join(sceneDir, "src_world");
 const assetDir = path.join(sceneDir, "build", "world"), outFile = path.join(assetDir, "world-packed.ts");
@@ -33,7 +35,10 @@ const cities = fs.readdirSync(src).filter((d) => d.startsWith("city-")).flatMap(
   .filter((e) => e.isDirectory()).map((e) => ({ id: `${d.slice("city-".length)}-${e.name}`, file: path.join(src, d, e.name, `${e.name}.ts`), contents: path.join(src, d, e.name, `${e.name}-contents.ts`) })))
   .filter((c) => fs.existsSync(c.file)).sort((a, b) => (a.id < b.id ? -1 : 1));
 const roads = fs.readdirSync(path.join(src, "roads")).filter((f) => /^road-.*\.ts$/.test(f)).sort().map((f) => ({ id: f.slice("road-".length, -".ts".length), file: path.join(src, "roads", f) }));
-const inputs = [...roads.map((r) => r.file), ...cities.flatMap((c) => [c.file, ...(fs.existsSync(c.contents) ? [c.contents] : [])]), path.join(sceneDir, "src", "pack.ts"), import.meta.filename];
+// (The 2D art's paintings, and what they import.)
+const art = ["attsigns", "logos", "facade", "ads"].map((a) => path.join(src, "art", `${a}.ts`));
+const inputs = [...roads.map((r) => r.file), ...cities.flatMap((c) => [c.file, ...(fs.existsSync(c.contents) ? [c.contents] : [])]), ...art,
+  ...["pack.ts", "rng.ts", "facadetiles.ts"].map((f) => path.join(sceneDir, "src", f)), path.join(sceneDir, "tools", "artrec.ts"), import.meta.filename];
 // (Stale, too, when the files packed are not those it packed last, as its first line lists them: a
 // city or road renamed or deleted keeps its files' times; or when its asset is gone.)
 const listed = `// From ${JSON.stringify(inputs.map((f) => path.relative(sceneDir, f)))}`;
@@ -46,11 +51,14 @@ const newest = Math.max(...inputs.map((f) => fs.statSync(f).mtimeMs));
 const lastNewest = Number(/^\/\/ Newest input: (\d+(?:\.\d+)?)$/m.exec(last)?.[1] ?? NaN);
 const stale = !last.startsWith(`${listed}\n`) || !lastAsset || !fs.existsSync(path.join(assetDir, lastAsset)) || !(newest <= lastNewest);
 if (stale) {
-  const index: Record<"heads" | "layouts" | "contents" | "roads", Record<string, [number, number]>> = { heads: {}, layouts: {}, contents: {}, roads: {} };
+  const index: Record<"heads" | "layouts" | "contents" | "roads" | "art", Record<string, [number, number]>> = { heads: {}, layouts: {}, contents: {}, roads: {}, art: {} };
   const heads: Record<string, unknown> = {}, roadHeads: Record<string, unknown> = {}, items: [keyof typeof index, string, string, string][] = [], chunks: Uint8Array[] = [];
   let raw = 0, at = 0;
   // (Packed into the asset, and where it lies there.)
+  // (Its JSON with every character past ASCII escaped, as packBytes takes only ASCII: a sign's
+  // lettering may have one.)
   const put = (kind: keyof typeof index, id: string, f: string, json: string) => {
+    json = json.replace(/[^\x00-\x7f]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
     const p = packBytes(json);
     if (unpackBytes(p) !== json) throw new Error(`${f}: did not unpack as it was packed`);
     index[kind][id] = [at, p.length]; chunks.push(p); at += p.length; raw += json.length;
@@ -69,6 +77,17 @@ if (stale) {
     roadHeads[r.id] = { length: M.length, end: M.heading[M.heading.length - 1] };
     items.push(["roads", r.id, r.file, JSON.stringify(M)]);
   }
+  // (The 2D art, recorded as calls on a canvas, src/artplay.ts: the attraction signs, the logos'
+  // outlines as they are, the facade atlas's two canvases and the billboard ads.)
+  const { ATTRACTION_SIGNS } = await import(pathToFileURL(art[0]).href);
+  items.push(["art", "attsigns", art[0], JSON.stringify(ATTRACTION_SIGNS.map((p: (g: CanvasRenderingContext2D) => void) => recordArt(p)))]);
+  const { RYDER, BATON } = await import(pathToFileURL(art[1]).href);
+  items.push(["art", "logos", art[1], JSON.stringify({ RYDER, BATON })]);
+  const { paintFacadeAtlas } = await import(pathToFileURL(art[2]).href), colour = artRecorder(), mask = artRecorder();
+  paintFacadeAtlas(colour.g, mask.g);
+  items.push(["art", "facade", art[2], JSON.stringify({ colour: colour.ops, mask: mask.ops })]);
+  const { ADS } = await import(pathToFileURL(art[3]).href);
+  items.push(["art", "ads", art[3], JSON.stringify(ADS.map((ad: (g: CanvasRenderingContext2D) => void) => recordArt(ad, ["atlasText", "ryderLogo", "batonMark"])))]);
   // (The heads first, which the scene reads as it starts: worlddata.ts worldHeads.)
   put("heads", "cities", "the cities' heads", JSON.stringify(heads));
   put("heads", "roads", "the roads' heads", JSON.stringify(roadHeads));
@@ -91,10 +110,10 @@ if (stale) {
     `// and road maps, not this.`,
     `export const WORLD_ASSET = ${JSON.stringify(name)};`,
     `export const WORLD_FILE = ${JSON.stringify(path.relative(sceneDir, path.join(assetDir, name)))};   // (where Node finds it: from the scene's folder)`,
-    `export const WORLD_INDEX: Record<"heads" | "layouts" | "contents" | "roads", Record<string, [number, number]>> = ${JSON.stringify(index)};`, ``,
+    `export const WORLD_INDEX: Record<"heads" | "layouts" | "contents" | "roads" | "art", Record<string, [number, number]>> = ${JSON.stringify(index)};`, ``,
   ];
   const tmp = `${outFile}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, lines.join("\n"));
   fs.renameSync(tmp, outFile);
-  console.error(`${path.relative(process.cwd(), outFile)} and ${name}: ${cities.length} cities' heads, layouts and contents and ${roads.length} roads' heads and maps, ${(raw / 1048576).toFixed(1)} MB packed to ${(at / 1048576).toFixed(1)} MB`);
+  console.error(`${path.relative(process.cwd(), outFile)} and ${name}: ${cities.length} cities' heads, layouts and contents and ${roads.length} roads' heads and maps, and the 2D art, ${(raw / 1048576).toFixed(1)} MB packed to ${(at / 1048576).toFixed(1)} MB`);
 }

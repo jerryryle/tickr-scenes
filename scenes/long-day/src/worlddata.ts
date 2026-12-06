@@ -17,7 +17,7 @@ function worldData(): Uint8Array {
 }
 // An item's JSON, unpacked: a city's layout or contents, or a road's map, by its id; null when the
 // asset holds none.
-export function unpackWorld(kind: "heads" | "layouts" | "contents" | "roads", id: string): string | null {
+export function unpackWorld(kind: "heads" | "layouts" | "contents" | "roads" | "art", id: string): string | null {
   const at = WORLD_INDEX[kind][id];
   return at ? unpackBytes(worldData().subarray(at[0], at[0] + at[1])) : null;
 }

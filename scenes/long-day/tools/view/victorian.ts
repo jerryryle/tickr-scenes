@@ -13,8 +13,7 @@ import "../../src/city-storybook/storybook-landmark-knitting-works.ts";   // (fi
 import * as THREE from "three@0.187.0";
 import { Batch } from "../../src/geom.ts";
 import { mulberry32 } from "../../src/rng.ts";
-import { FACADE_GRID, FACADE_TILE } from "../../src/facadeart.ts";
-import { FACADE, FACADE_KINDS } from "../../src/facadetiles.ts";
+import { FACADE, FACADE_GRID, FACADE_KINDS, FACADE_TILE } from "../../src/facadetiles.ts";
 import { Backdrop } from "../../src/backdrop.ts";
 import { STYLE_VICTORIAN } from "../../src/city-victorian/victorian-style.ts";
 import { VIC, VIC_STREET, vicBackYard, vicCorner, vicGate, vicLot, vicPlanter, vicShed, vicSquare, vicTower, vicWorks, vicYard } from "../../src/city-victorian/victorian-buildings-town.ts";
@@ -201,7 +200,7 @@ const vvSpiresSubject: Subject = {
 // The facade atlas's Victorian tiles, flat: each kind's four variants at half size, twelve a page.
 const VV_TILE_KINDS = [FACADE.VICT_SASH, FACADE.VICT_DOOR, FACADE.VICT_SHOP, FACADE.VICT_SHOPWIN, FACADE.VICT_GOTHIC, FACADE.VICT_GRAND, FACADE.VICT_MILL, FACADE.VICT_WAREHOUSE];
 const vvFacades: Subject = {
-  about: "the facade atlas's Victorian tiles, flat (facadeart.ts): page=0..2 (twelve tiles each), mask=1 their masks",
+  about: "the facade atlas's Victorian tiles, flat (src_world/art/facade.ts): page=0..2 (twelve tiles each), mask=1 their masks",
   make(ctx) {
     ctx.atlas();   // (asked for now, so the viewer paints it before the first frame's draw)
     return {

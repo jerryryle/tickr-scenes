@@ -72,9 +72,10 @@ the time the truck spends in a city, through the number of jobs and the length o
 ## Files and folders
 
 The scene's code and the world's data live in two trees. `src/` holds the code the scene runs,
-including each style's folder, `src/city-<style>/`. `src_world/` holds the data the packer packs
+including each style's folder, `src/city-<style>/`. `src_world/` holds what the packer packs
 and nothing else: each style has a folder there too, `src_world/city-<style>/`, with a folder of
-its own for each of its cities, and the road maps are in `src_world/roads/`. Every file's name
+its own for each of its cities, the road maps are in `src_world/roads/`, and the 2D art's
+paintings are in `src_world/art/`. Every file's name
 starts with what it belongs to: the city's slug for a city's files, the style's id for the
 style's.
 
@@ -142,6 +143,7 @@ src/
     fair-searchlights.ts                 the searchlights over the fair
 src_world/
   roads/road-r12.ts                      a road map
+  art/attsigns.ts                        a painting of the 2D art: the attraction signs
   city-metro/
     grand-central/
       grand-central.ts                   a city file
@@ -295,8 +297,8 @@ head, its length and its heading at gate b (`RoadHead` in `src/roadmap.ts`), whi
 city's time and the planner read of it.
 
 The world asset keeps the packed data out of the scene's source. tickr saves at most 4 MB of a
-scene's source, and with the data in the source it was 20.8 MB. With the data in the asset and the
-comments stripped (`scripts/flatten.ts --strip-comments`), it is 3.0 MB.
+scene's source, and with the data in the source it was 20.8 MB. With the data and the 2D art in the asset
+and the comments stripped (`scripts/flatten.ts --strip-comments`), it is 2.9 MB.
 
 The scene never imports the city files, the contents files or the road maps. Before every build of
 the scene, a test or a tool, the Makefile runs `tools/pack.ts`, which reads every city's folder and
@@ -306,8 +308,8 @@ committed. It writes them only when something they pack has changed.
 1. `build/world/world-packed.ts` holds the world asset's name and where each packed item lies in
    it (`WORLD_INDEX`). The scene's modules import it from there.
 2. `build/world/<name>` is the world asset: the cities' heads and the roads' heads, then each
-   city's layout and contents and each road's map, as JSON compressed by `src/pack.ts`, one after
-   another, 49.9 MB packed to 13.2 MB. Its name is
+   city's layout and contents, each road's map and the 2D art (described in "The 2D art"), as JSON
+   compressed by `src/pack.ts`, one after another, 51.2 MB packed to 13.3 MB. Its name is
    `world_` and a hash of its bytes, so a new world asset is added beside an old one and never
    replaces one that a published version reads.
 
@@ -335,6 +337,31 @@ Measured by a 60 s render of the default build (2026-11-25), the scene holds 36.
 the start, peaks at 598 MB resident and starts in 2.6 s. With everything packed into the source it
 held 136.0 MB and peaked at 833 MB; before the layouts and road maps were packed, with only the
 contents packed, it held 334.8 MB and peaked at 1716 MB.
+
+## The 2D art
+
+The scene's fixed 2D paintings are in the world asset as recordings of the calls that paint them,
+so their code stays out of the scene's source. They are the roadside attractions' signs, the
+billboard ads, the facade atlas and the logos' outlines, and their paintings are in
+`src_world/art/`.
+
+`tools/pack.ts` runs each painting against a stand-in canvas (`artRecorder` in `tools/artrec.ts`),
+which records every call and property set as an op, and packs each kind of art's ops as one item
+under `art` in `WORLD_INDEX`. In the scene, `playArt` in `src/artplay.ts` makes the same calls on a
+real canvas, so a painting played back comes out the same, pixel for pixel, as the painting run on
+that canvas. The logos are packed as their outlines alone, since `src/logos.ts` paints them at
+every size the signs and liveries ask for.
+
+A **live part** is a piece of a painting drawn as it plays back, in place of being recorded.
+Lettering shrunk to fit a width must be one, because the fit is measured on the canvas's own fonts,
+and a board's fonts may measure differently from those of the machine that packed the asset. The
+signs' lettering (`fitText`, built into the player) and the ads' lettering and logos (`atlasText`,
+`ryderLogo` and `batonMark`, which `src/signs.ts` gives the player) are the live parts. A painting
+that measures text itself fails to record.
+
+A painting runs in plain Node, as `tools/pack.ts` does, so it uses only TypeScript that Node can
+strip, and it imports from `src/` only modules that are the same (`src/rng.ts` and
+`src/facadetiles.ts`).
 
 ## What varies between visits
 
@@ -418,7 +445,7 @@ Every road has one roadside attraction, and no two roads share one. The attracti
 `variant` picks it from the list in `src/attractions.ts`, which runs in road order, so road rN's
 attraction is entry N. `test/roads.ts` checks that each road has exactly one attraction and that
 it is the road's own entry. Each attraction's sign is a painting of its own, the entry of the
-same number in `src/attsigns.ts`, and the test checks that the two lists are the same length.
+same number in `src_world/art/attsigns.ts`, and the test checks that the two lists are the same length.
 
 A road's coast is on one side for its whole length. It is on the right looking from a to b when a
 is on the sea and the road meets it at a's way in (`g0`), where a's shore bends in to meet it,

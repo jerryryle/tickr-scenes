@@ -13,8 +13,7 @@ import { Batch } from "./geom.ts";
 import { PLACED, toTile } from "./placed.ts";
 import { NIGHT_GLOW } from "./nightlight.ts";
 import { hash2 } from "./rng.ts";
-import { FACADE_GRID, FACADE_ROWS, FACADE_TILE, FACADE_VARIANTS } from "./facadeart.ts";
-import { FACADE, FACADE_KINDS, FACADE_PALE_GLASS } from "./facadetiles.ts";
+import { FACADE, FACADE_GRID, FACADE_KINDS, FACADE_PALE_GLASS, FACADE_ROWS, FACADE_TILE, FACADE_VARIANTS } from "./facadetiles.ts";
 
 // The storybook city's facade kinds, whose windows glow after dark in candle, rose and butter, a
 // little dimmer than other cities' so the hue survives the board; more of them lit, and the shops'

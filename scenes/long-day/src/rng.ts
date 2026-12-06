@@ -35,7 +35,8 @@ export function hash3(x: number, y: number, z: number, seed = 0, salt = 0): numb
 
 // mulberry32 with its state in the open, so a simulation using it can be saved and restored.
 export class Rng {
-  constructor(public s: number) { this.s >>>= 0; }
+  s: number;
+  constructor(s: number) { this.s = s >>> 0; }
   readonly next = () => {
     this.s = (this.s + 0x6d2b79f5) >>> 0;
     let t = this.s;

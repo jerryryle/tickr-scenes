@@ -3,7 +3,7 @@
 // mills, back yards, garden squares, industrial yards and the toll gate on the road in. city.ts
 // places each as a recipe (vicLot, vicTower, vicWorks, vicYard, vicSquare; garden, shed and
 // planter drawn the Victorian way) and calls these to draw them.
-// Walls are facade tiles (facadeart.ts, the VICT_ kinds): windows, doors and shopfronts are paint,
+// Walls are facade tiles (src_world/art/facade.ts, the VICT_ kinds): windows, doors and shopfronts are paint,
 // and the geometry is spent on what makes the silhouette on the board: slate roofs, chimney stacks
 // with their pots, canted bays, dormers, spires, domes and mill chimneys.
 // The file imports only geometry and the seeded random, so city.ts and the others can import it
@@ -47,7 +47,7 @@ const vClamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, 
 export const vicShade = (c: number, f: number) => ((Math.min(255, Math.round(((c >> 16) & 255) * f)) << 16) | (Math.min(255, Math.round(((c >> 8) & 255) * f)) << 8) | Math.min(255, Math.round((c & 255) * f))) >>> 0;
 const VIC_SLATES = [VIC.slate, VIC.slateDark, 0x52585f];
 // (Brick and stone tell apart by how warm they are: a wall's tiles are the brick variants or the
-// rendered ones, facadeart.ts.)
+// rendered ones, src_world/art/facade.ts.)
 const vIsRender = (c: number) => ((c >> 16) & 255) > 0xd0 && ((c >> 8) & 255) > 0xc0;
 
 // A facade band: `floors` storeys of `tile` in variant `v`, `floorH` each, in its own colour or the

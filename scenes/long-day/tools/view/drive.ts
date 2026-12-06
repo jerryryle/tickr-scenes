@@ -23,7 +23,7 @@ import { roadMapOf } from "../../src/roadmap.ts";
 import { STYLES } from "../../src/styles.ts";
 import { catalogue } from "../../src/world.ts";
 import { WORLD_ROADS } from "../../src/world-roads.ts";
-import { ATTRACTION_SIGNS } from "../../src/attsigns.ts";
+import { attractionSigns } from "../../src/attsigns.ts";
 import type { Climate } from "../../src/climate.ts";
 import { mulberry32 } from "../../src/rng.ts";
 import { AD_BILLBOARD, signAtlas } from "../../src/signs.ts";
@@ -182,7 +182,7 @@ export const SUBJECTS_DRIVE: Record<string, Subject> = {
         draw(c, s) {
           const sc = 128 / 96; c.fillStyle = "#222"; c.fillRect(0, 0, 384, 128);
           c.save(); c.translate((384 - 256 * sc) / 2, 0); c.scale(sc, sc); c.beginPath(); c.rect(0, 0, 256, 96); c.clip();
-          ATTRACTION_SIGNS[num(s.params, "variant", 0) % ATTRACTION_SIGNS.length](c); c.restore();
+          attractionSigns()[num(s.params, "variant", 0) % attractionSigns().length](c); c.restore();
           return true;
         },
       };
