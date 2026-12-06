@@ -12,7 +12,7 @@ import { FIG_STYLE, HAIRS, PANTS, SHIRTS, SKINS, UMBRELLAS, VIC_PARASOLS, VIC_UM
 import type { Body } from "./bodies.ts";
 import { Vignettes } from "./vignettes.ts";
 import { blockNear, crossing, crossSignal, districtAt, faceCorner, faceRef, sideFace } from "./vignettekit.ts";
-import type { Adopt, KerbParked } from "./vignettes.ts";
+import type { Adopt, KerbParked, VigPlace } from "./vignettes.ts";
 import { weatherMix } from "./climate.ts";
 import type { WeatherMix } from "./climate.ts";
 import { signalState } from "./signals.ts";
@@ -46,7 +46,7 @@ export interface Ped {
 // What else street life needs from the journey this step (vignettes.ts).
 // truckPath: the truck driving its path (its s, speed, and its body's reach about s), or null.
 // carsClear: whether no vehicle would come over the crossing from (x0, z0) to (x1, z1) within secs s.
-export interface CrowdMore { cars: Obstacle[]; parked: KerbParked | null; busy: Set<string>; truckPath?: { path: Path; s: number; v: number; front: number; rear: number; yaw?: number; fw?: number } | null; carsClear?: (x0: number, z0: number, x1: number, z1: number, secs: number) => boolean; truckYieldsAt?: number; eye?: { x: number; z: number; h: number }; hour?: number; glowAt?: (h: number, w: WeatherMix) => number }   // eye: the truck, for what may be spawned out of its sight (citygraph.ts outOfSight); hour and glowAt: the day's clock (journey.ts hourAt, glowAt)
+export interface CrowdMore { cars: Obstacle[]; parked: KerbParked | null; busy: Set<string>; truckPath?: { path: Path; s: number; v: number; front: number; rear: number; yaw?: number; fw?: number } | null; carsClear?: (x0: number, z0: number, x1: number, z1: number, secs: number) => boolean; truckYieldsAt?: number; eye?: { x: number; z: number; h: number }; hour?: number; glowAt?: (h: number, w: WeatherMix) => number; vigCast?: VigPlace[]; ticketCast?: boolean }   // eye: the truck, for what may be spawned out of its sight (citygraph.ts outOfSight); hour and glowAt: the day's clock (journey.ts hourAt, glowAt); vigCast and ticketCast: the visit's cast due this step (life.ts)
 interface Flock { cx: number; cz: number; y: number; r: number; w: number; a: number; pa: number; gull: boolean; n: number }
 
 const PED_SPAWN = [35, 105], PED_DESPAWN = 130;
@@ -169,7 +169,7 @@ export class Crowd {
     this.crossers.length = 0; this.crosserPeds.length = 0; this.waiters.length = 0;
     for (const p of this.peds) if (p.cid === undefined) this.walk(G, p, dt, plan, simTime, prs, truck);
     for (const p of this.peds) this.obstacles.push(pedObstacle(p));
-    this.vig.step({ plan, simTime, prs, focus, truck, cars: more.cars, parked: more.parked, busy: more.busy, eye: more.eye, peds: this.peds.map((p) => ({ x: p.x, z: p.z, run: p.kind === "jog" || p.kind === "chase" })), hour: this.hour, glowAt: more.glowAt });
+    this.vig.step({ plan, simTime, prs, focus, truck, cars: more.cars, parked: more.parked, busy: more.busy, eye: more.eye, peds: this.peds.map((p) => ({ x: p.x, z: p.z, run: p.kind === "jog" || p.kind === "chase" })), hour: this.hour, glowAt: more.glowAt, cast: more.vigCast, ticketCast: more.ticketCast });
     this.obstacles.push(...this.vig.obstacles);
     this.clownAt = this.obstacles.length;
     this.obstacles.push(...this.clowns.obstacles);   // (the clowns as last stepped: life.ts steps them after traffic, then refreshClowns)

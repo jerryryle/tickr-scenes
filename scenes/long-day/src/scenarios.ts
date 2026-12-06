@@ -46,4 +46,5 @@ export const SCENARIOS: Record<string, Scenario> = {
   "mattress-drop": { note: "mattresses into an apartment's front door from along the pavement, team lift", visits: { 0: grandCentralMattresses }, stop: 1 },
   "mattress-door-pickup": { note: "mattresses out of a furniture warehouse's front door, team lift", visits: { 0: saguaroMattresses }, stop: 0 },
   "mattress-curve-in": { note: "mattresses into a house's front door, the team lift curving in round from along the pavement", visits: { 0: seacliffMattresses }, stop: 2 },
+  "hydrant": { note: "an open fire hydrant across the street from where the mattresses go in (a cast vignette: DEBUG_VIEW=vignette watches it)", visits: { 0: { ...seacliffMattresses, season: "summer", hour: 13, cast: [{ vignette: "hydrant", at: "10,1" }] } }, stop: 2 },
 };

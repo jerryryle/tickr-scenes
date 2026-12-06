@@ -15,7 +15,9 @@ import type { LifeHook } from "./journey.ts";
 import { Traffic, truckObstacles } from "./traffic.ts";
 import type { Obstacle } from "./traffic.ts";
 import { Crowd } from "./crowd.ts";
-import type { KerbParked } from "./vignettes.ts";
+import type { KerbParked, VigPlace, VK } from "./vignettes.ts";
+import { isTicketCast } from "./visits.ts";
+import type { CastEntry } from "./visits.ts";
 import type { WeatherMix } from "./climate.ts";
 import { Blimp } from "./blimp.ts";
 import { RAMP_HOLD, RAMP_LINEUP } from "./chores.ts";
@@ -34,11 +36,18 @@ const OUT_CRAWL = 0.3;   // m/s: slower than this, pulling out, it stops where i
 const CUT_IN_LOOK = 1.5, FINE_STEP = 0.25, FINE_NEAR = 4;
 const MOVE_LOOK = 1;   // s: how far ahead it looks at where those on foot and vehicles about are going (truckStop)
 const CAR_BRAKE = 5;   // m/s^2: the hardest a car ahead could brake (how far one pulling away would still go: truckStop)
+// m: how near the crowd's focus comes to a cast vignette's block before it is placed: inside the
+// vignettes' spawn ring (VIG_SPAWN, 105 m) and their despawn distance (140 m), vignettes.ts.
+const CAST_NEAR = 100;
 export type LifeFocus = { at: "point"; x: number; z: number } | { at: "block"; bx: number; bz: number };
 export class StreetLife implements LifeHook {
   private obs: Obstacle[] = [];
   private spare: Pose = { x: 0, z: 0, h: 0, k: 0 };
   private setDown = "";   // (the other truck where it was last set down: dropInside)
+  // The visit's cast (placeCast): the entries placed so far (bits, by their place in the cast), the
+  // dwells begun so far (its stops, counted as Journey.stopTime counts them), and whether the last
+  // step was in a dwell.
+  private castMask = 0; private dwells = 0; private wasDwell = false;
   private busy = new Set<string>();
   // (The journey's lamp glow for the vignettes, one function kept across steps: no garbage on a step.)
   private glowOf: Journey | null = null;
@@ -131,10 +140,13 @@ export class StreetLife implements LifeHook {
     this.crowd.reset(Math.floor(hash2(s, 2, 0, 0xc40d) * 2 ** 32), j.visit.gags);
     this.outGo = false;
     this.blimp.reset();
+    this.castMask = 0; this.dwells = 0; this.wasDwell = false;
   }
 
   step(j: Journey) {
     const st = j.st;
+    const dwellBegun = st.mode === "dwell" && !this.wasDwell && st.stops[0]?.kind !== "depart", stopK = dwellBegun ? this.dwells++ : -1;
+    this.wasDwell = st.mode === "dwell";
     // Out on the road: the town carries on behind the truck until it is well out of sight.
     if (st.mode === "country" && j.countryS > 450) { this.traffic.clear(); this.crowd.clear(); this.blimp.reset(); return; }
     // The truck, and the second truck (the spare at a swap, or the old one left parked).
@@ -237,7 +249,8 @@ export class StreetLife implements LifeHook {
     const tp = st.mode === "drive" && j.path ? this.truckPath : null;
     if (tp) { const E = this.ext(j, st.truck); tp.path = j.path!; tp.s = st.s; tp.v = st.v; tp.front = E.front; tp.rear = E.rear; tp.yaw = j.hitchYaw; tp.fw = SPECS[st.truck].fifthWheel; }
     this.glowOf = j;
-    this.crowd.step(j.plan, j.clockTime, prs, cf, obs, { eye: p, cars: this.traffic.obstacles, parked: parkedAt, busy: this.busy, truckPath: tp, carsClear: this.carsClear, truckYieldsAt: this.traffic.truckYieldsAt, hour: j.hourAt(st.simTime), glowAt: this.glowAt });
+    const cast = j.visit.spec?.cast, due = cast ? this.placeCast(j, cast, cf, stopK) : null;
+    this.crowd.step(j.plan, j.clockTime, prs, cf, obs, { eye: p, cars: this.traffic.obstacles, parked: parkedAt, busy: this.busy, truckPath: tp, carsClear: this.carsClear, truckYieldsAt: this.traffic.truckYieldsAt, hour: j.hourAt(st.simTime), glowAt: this.glowAt, vigCast: due?.vigs, ticketCast: due?.ticket });
     const g = st.mode === "inbound" && j.arrivalRoad.arriveDur - st.cityTime < 8 ? j.plan.graph.gates[j.entryGate] : null;
     const gate = g ? this.truckGate : null;
     if (gate) { gate.node = g!.node; gate.street = g!.street; }
@@ -458,12 +471,32 @@ export class StreetLife implements LifeHook {
     }
     return false;
   }
+  // The entries of the visit's cast due this step (visits.ts CastEntry), each once: a vignette once
+  // the crowd's focus is within CAST_NEAR of its block, a ticket as the dwell at its stop begins
+  // (stopK: the stop whose dwell began this step, else -1). Placed before the systems step, so
+  // keyframes and scrubbing carry them.
+  private placeCast(j: Journey, cast: CastEntry[], focus: { x: number; z: number }, stopK: number) {
+    if (cast.length > 31) throw new Error(`a cast of ${cast.length} entries: at most 31`);
+    let vigs: VigPlace[] | undefined, ticket = false;
+    for (let i = 0; i < cast.length; i++) {
+      const e = cast[i];
+      if (this.castMask & (1 << i)) continue;
+      if (isTicketCast(e)) { if (e.stop === stopK) { ticket = true; this.castMask |= 1 << i; } continue; }
+      const [bx, bz] = j.blockAt(e.at), B = j.plan.graph.block(bx, bz);
+      if (!B) throw new Error(`cast vignette ${e.vignette}: no block ${bx},${bz} in ${j.visit.city.id}`);
+      if (Math.hypot(B.cx - focus.x, B.cz - focus.z) > CAST_NEAR) continue;
+      (vigs ??= []).push({ k: e.vignette as VK, bx, bz, side: e.side ?? 0, seed: e.seed ?? Math.floor(hash2(j.visit.gags, i, 0, 0xca57) * 2 ** 31) });
+      this.castMask |= 1 << i;
+    }
+    return { vigs, ticket };
+  }
   // The clowns' rescue under way, for the director to film (clowns.ts focus).
   rescue() { return this.crowd.clowns.focus; }
-  save() { return JSON.stringify({ t: this.traffic.save(), c: this.crowd.save(), b: this.blimp.save(), d: this.setDown, g: this.outGo }); }
+  save() { return JSON.stringify({ t: this.traffic.save(), c: this.crowd.save(), b: this.blimp.save(), d: this.setDown, g: this.outGo, cm: this.castMask, cd: this.dwells, cw: this.wasDwell }); }
   load(s: string, j: Journey) {
     const o = JSON.parse(s);
     this.traffic.load(o.t, j.plan); this.crowd.load(o.c); this.blimp.load(o.b); this.setDown = o.d ?? ""; this.outGo = o.g ?? false;
+    this.castMask = o.cm ?? 0; this.dwells = o.cd ?? 0; this.wasDwell = o.cw ?? false;
   }
 }
 

@@ -650,10 +650,12 @@ pavement furniture or doors. A themed city's own vignettes are in its folder
 (`src/city-<style>/<style>-vignettes.ts`), and the helpers they all share are in
 `src/vignettekit.ts`. `src/figure.ts` draws their people, dogs and props (and the crowd's), posed
 as `src/bodies.ts` describes them.
-To watch one in a test render:
+A visit's spec can place one (`cast` in `src/visits.ts`): the vignette is set down on its block as
+the truck comes within 100 m, stays until its kind is done or the visit ends, and throws where it
+does not fit. To watch one in a test render, the `hydrant` scenario in `src/scenarios.ts` casts one:
 
 ```bash
-make debug DEFINE="DEBUG_VIEW=vignette DEBUG_VIGNETTE=hydrant DEBUG_VISIT=hour=14,season=summer,weather=clear DEBUG_SKIP_MINUTES=1"
+make debug DEFINE="DEBUG_VIEW=vignette DEBUG_SCENARIO=hydrant"
 ```
 
 `src/chunks.ts` streams the city's blocks round the truck. City chunks that leave the view are

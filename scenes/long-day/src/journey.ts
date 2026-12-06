@@ -670,6 +670,14 @@ export class Journey {
     if (found.length > 1) throw new Error(`"${at}" is ${found.length} sites in ${this.visit.city.id}: give one by its block, ${found.map(siteKey).join(" or ")}`);
     return found[0] ?? null;
   }
+  // The block a cast entry names (visits.ts CastEntry `at`): "bx,bz", or a site's name in this city.
+  blockAt(at: string): [number, number] {
+    const m = /^(-?\d+),(-?\d+)$/.exec(at.trim());
+    if (m) return [Number(m[1]), Number(m[2])];
+    const s = this.siteAt(at);
+    if (!s) throw new Error(`no site "${at}" in ${this.visit.city.id}`);
+    return [s.bx, s.bz];
+  }
 
   // The specs that play visit N (the current city) as it has played so far, and the next visit's
   // way in (which sets this one's way out and drive, and its freight what this one picks up last):

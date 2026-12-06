@@ -8,7 +8,7 @@ import * as THREE from "three@0.187.0";
 import { keepMaterialWarm } from "./geom.ts";
 import { hash2 } from "./rng.ts";
 import { readConfig, settingsOff } from "./env.ts";
-import { DEBUG_AT, DEBUG_BLOCK, DEBUG_SEED, DEBUG_VISIT, DEBUG_CAMLOG, DEBUG_MEMLOG, DEBUG_SCENARIO, DEBUG_SCRUBTEST, DEBUG_SKIP_MINUTES, DEBUG_STOP, DEBUG_STOP_LEAD, DEBUG_VIEW, DEBUG_VIGNETTE } from "./debug.ts";
+import { DEBUG_AT, DEBUG_BLOCK, DEBUG_SEED, DEBUG_VISIT, DEBUG_CAMLOG, DEBUG_MEMLOG, DEBUG_SCENARIO, DEBUG_SCRUBTEST, DEBUG_SKIP_MINUTES, DEBUG_STOP, DEBUG_STOP_LEAD, DEBUG_VIEW } from "./debug.ts";
 import { parseVisitSpecs } from "./visits.ts";
 import { SCENARIOS } from "./scenarios.ts";
 import { captureCanvasClass } from "./canvas.ts";
@@ -72,6 +72,7 @@ import type { PresPart, SceneParts } from "./parts.ts";
 import { TestViews } from "./testviews.ts";
 import { SEA_FAR, TownSea } from "./sea.ts";
 import { StreetLife } from "./life.ts";
+import { watchedVignette } from "./vignettes.ts";
 import type { LifeFocus } from "./life.ts";
 import { popupBlocks } from "./citypopup.ts";
 
@@ -358,7 +359,8 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
   function streamRound(ahead: boolean) {
     // (Outside town only as it comes in: the town it is coming to, round its gate.)
     if (ahead) { aheadDir.x = Math.cos(truck.heading); aheadDir.z = -Math.sin(truck.heading); if (!truckOutside() || journey.st.mode === "inbound") updatePrefetch(); }
-    if (!((DEBUG_VIEW as string) === "vignette" && crowd.vig.view())) streamer.update(truck.root.position, ahead ? aheadDir : null);   // (test renders: streamed round the vignette instead)
+    const vk = (DEBUG_VIEW as string) === "vignette" ? watchedVignette(journey.visits.of(0).spec) : null;
+    if (!(vk && crowd.vig.view(vk))) streamer.update(truck.root.position, ahead ? aheadDir : null);   // (test renders: streamed round the vignette instead)
   }
 
   function placeCamera(dt: number) {
@@ -760,7 +762,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       for (const m of [movers, crewMat, people]) applyCraftPaper(m);   // (their paper finish in the pop-up town: city-popup/popup-craft.ts)
       traffic = new Traffic();
       trafficView = new TrafficView(engine.scene, movers, (model, toon, carriage, atomic) => fleet.vehicle(model, toon, carriage, atomic, parkedLook(journey.plan.style).popup));
-      crowd = new Crowd(probes, DEBUG_VIGNETTE ? (line) => sys.log(line) : null);
+      crowd = new Crowd(probes, (DEBUG_VIEW as string) === "vignette" ? (line) => sys.log(line) : null);   // (test renders watching a cast vignette: VIG lines)
       crowdView = new CrowdView(engine.scene, people, movers);
       cityCars = new FreewayTraffic(engine.scene, movers); roadCars = new FreewayTraffic(engine.scene, movers);
       ambient = new Ambient(engine.scene, engine.mats.ground);

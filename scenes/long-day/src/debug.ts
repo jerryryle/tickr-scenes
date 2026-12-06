@@ -11,7 +11,6 @@ export const DEBUG_STOP_LEAD: number = 5;
 export const DEBUG_SCENARIO: string = "";  // test renders: a named scenario (scenarios.ts), its visits and its stop to watch, as DEBUG_VISIT and DEBUG_STOP would give them
 export const DEBUG_SEED: number = 0;       // test renders: this journey seed instead of the env's (0: the env's)
 export const DEBUG_SCRUBTEST: number = 0;  // test renders: play forward this many seconds, scrub back half way and play again, logging every tick
-export const DEBUG_VIGNETTE: string = "";  // test renders: spawn this street vignette (vignettes.ts VK) near the truck; DEBUG_VIEW "vignette" watches it
 // (DEBUG_VIEW "block:kx,kz": that block's key, parsed once.)
 export const DEBUG_BLOCK: number[] | null = DEBUG_VIEW.startsWith("block:") ? DEBUG_VIEW.slice(6).split(",").map(Number) : null;
 // (DEBUG_VIEW "at:x,z": circling low over that point, a junction say, its traffic about it; "at:x,z,h": from

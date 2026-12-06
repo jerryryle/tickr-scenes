@@ -86,7 +86,19 @@ export interface VisitSpec {
   index?: number;   // (Its draws are keyed by this visit number, which is its own otherwise.)
   clock?: number;   // (Its clock, which the lights and street life run on, starts from this journey time, which is its arrival otherwise.)
   stops?: StopBatch[];   // (The journey plans its stops from these batches in turn, and draws the rest once they run out.)
+  cast?: CastEntry[];    // (Things placed in it, in turn: life.ts StreetLife.placeCast.)
 }
+// A thing a visit places (docs/scenario-refactor-plan.md, "The placement API"). `at` is a site's
+// name or a block as "bx,bz"; `side` a side of that block (0 by default); `seed` what the rest of
+// it is drawn from (by default hashed from the visit's gags seed and the entry's place in the cast).
+// 1. A street vignette, placed when the crowd's focus (the truck, or the town's nearest gate) comes
+//    within CAST_NEAR (life.ts) of its block; it stays until its kind is done or the visit ends.
+// 2. A parking ticket at the visit's stop k (counted as Journey.stopTime counts), given as its
+//    dwell begins.
+export interface VignetteCast { vignette: string; at: string; side?: number; seed?: number }   // (vignette: a kind, vignettes.ts VK)
+export interface TicketCast { ticket: true; stop: number }
+export type CastEntry = VignetteCast | TicketCast;
+export const isTicketCast = (e: CastEntry): e is TicketCast => (e as TicketCast).ticket === true;
 export interface FreightSpec { cargo: string; units: number; truck: TruckModel }
 // One planning of the journey's stops (journey.ts planStops): the stops it adds, and the job
 // counter and the two flags as it leaves them (a batch written by hand may leave these out).

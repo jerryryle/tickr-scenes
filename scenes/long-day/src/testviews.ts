@@ -4,6 +4,7 @@
 import * as THREE from "three@0.187.0";
 import type { SceneParts } from "./parts.ts";
 import { shoreMoorings } from "./city.ts";
+import { watchedVignette } from "./vignettes.ts";
 import { CITY_HI, CITY_LO, gateEnd } from "./citylimits.ts";
 import { NO_CUT_BOXES, updateCutaway, updateDriverSpot } from "./cutaway.ts";
 import { DEBUG_AT, DEBUG_BLOCK, DEBUG_EYES, DEBUG_EYE_SECS, DEBUG_JAM_SHOT, DEBUG_VIEW } from "./debug.ts";
@@ -40,7 +41,7 @@ export class TestViews {
       focus.copy(p); engine.setViewDistance(400, 160); return true;
     }
     if (DEBUG_VIEW === "vignette") {   // test renders: watching the debug vignette from the street
-      const w = crowd?.vig.view();
+      const k = watchedVignette(journey.visits.of(0).spec), w = k ? crowd?.vig.view(k) : null;
       if (w) {
         engine.camera.position.set(w.x + w.ox * w.back - w.fx * w.back * 0.45, w.y, w.z + w.oz * w.back - w.fz * w.back * 0.45);
         engine.camera.lookAt(w.x, w.look, w.z); focus.copy(truck.root.position); updateDriverSpot(engine.camera, null);
