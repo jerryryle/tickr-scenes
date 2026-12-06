@@ -656,6 +656,7 @@ export type DrivePiece = RoadPiece & { away?: boolean; way: 1 | -1 };
 // last city's).
 interface CountryInput {
   seed: number; city: number; kind: "exit" | "arrival";
+  index: number;     // the visit's index (visits.ts), which its drive's oncoming cars and wind hash; city stays the journey position
   map: RoadMap; back: boolean;
   driveSeed: number; // what this drive's events hash (oncoming cars, cattle, the weather on the way): its visit's (visits.ts)
   frame?: { x: number; z: number; h: number };
@@ -860,7 +861,7 @@ export class CountryRoad {
     // within sight of either city (they would drive into its gate street). In a Victorian city's
     // reach they are horse-drawn (countryworld.ts updateCars) and meet it as near as 150 m from
     // its edge: at a walk or a trot, one goes no more than 60 m while it is in sight.
-    const seed = this.inp.driveSeed, city = this.inp.city, h = (k: number) => hash3(city, k, 0, seed, 0xc0a7);
+    const seed = this.inp.driveSeed, city = this.inp.index, h = (k: number) => hash3(city, k, 0, seed, 0xc0a7);
     this.meetings = [];
     for (let t = 8 + 10 * h(90), i = 0; t < this.D - 6; t += 7 + 18 * hash2(i++, 3, seed + city, 0xcab)) {
       const s = this.sAt(t);

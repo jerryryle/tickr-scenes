@@ -1901,7 +1901,7 @@ export class Journey {
   // beside the freeway when that gate is the freeway's way in (g0).
   makeExitRoad(N: number, gate: number, dEst: number, fromTruck: TruckModel, ahead = false): CountryRoad {
     const gt = this.planOf(N).graph.gates[gate]!, e = gateEnd(gt), N1 = N + 1;
-    return new CountryRoad({ ...this.roadInputs(N, N1, this.leaveOf(N)), seed: this.cfg.seed, city: N, kind: "exit", driveSeed: this.visits.of(N).drive, frame: e, dEst, fromTruck, toTruck: this.startTruck(N1) }, ahead);
+    return new CountryRoad({ ...this.roadInputs(N, N1, this.leaveOf(N)), seed: this.cfg.seed, city: N, index: this.visits.of(N).index, kind: "exit", driveSeed: this.visits.of(N).drive, frame: e, dEst, fromTruck, toTruck: this.startTruck(N1) }, ahead);
   }
   // A drive's road and its cities, from city N to city N1 along `way`.
   private roadInputs(N: number, N1: number, way: RoadWay) {
@@ -1970,7 +1970,7 @@ export class Journey {
       const e = gateEnd(this.plan.graph.gates[this.entry]!), N0 = Math.max(0, st.city - 1);
       // (Its last stretch: the drive before it is the last city's. Placed by its end, at this gate.)
       this.arrivalCache = new CountryRoad({
-        ...this.roadInputs(N0, st.city, this.arriveOf(st.city)), seed: this.cfg.seed, city: st.city, kind: "arrival", driveSeed: this.visit.drive,
+        ...this.roadInputs(N0, st.city, this.arriveOf(st.city)), seed: this.cfg.seed, city: st.city, index: this.visit.index, kind: "arrival", driveSeed: this.visit.drive,
         endFrame: { x: e.x, z: e.z, h: e.h + Math.PI }, dEst: 0, fromTruck: st.truck, toTruck: st.truck,
         toStyle: this.plan.style, toClimate: this.climate, toName: this.plan.name,
       });

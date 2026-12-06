@@ -61,7 +61,7 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
   for (const [s, truck] of [[13, "box26"], [9, "tractor"], [21, "box16"], [1, "tractor"]] as const) runs.push([s, { 0: { ...VIC[0], truck } }]);
   for (const [seed, visits] of runs) {
     const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic();
-    const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", visits);
+    const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { visits });
     const crowd = new Crowd(streetProbes);
     j.attachLife(new StreetLife(traffic, crowd, new Blimp()));
     let worst = 0, checks = 0, hits = 0, held = 0, heldMost = 0;

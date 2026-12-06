@@ -72,7 +72,7 @@ function dvWorldRoad(id: string) {
     if (!w) throw new Error(`view: no world road "${id}"`);
     const A = catalogue().find((c) => c.id === w.a.city)!, B = catalogue().find((c) => c.id === w.b.city)!, summer: Climate = { season: "summer", weather: "clear", snowCover: false };
     r = new CountryRoad({
-      seed: 0, city: 0, kind: "exit", map: roadMapOf(w), back: false, driveSeed: 1, frame: { x: 0, z: 0, h: 0 }, dEst: 0,
+      seed: 0, city: 0, index: 0, kind: "exit", map: roadMapOf(w), back: false, driveSeed: 1, frame: { x: 0, z: 0, h: 0 }, dEst: 0,
       fromTruck: "box16", toTruck: "box16", fromStyle: STYLES[A.style], toStyle: STYLES[B.style], fromName: A.name, toName: B.name,
       fromClimate: summer, toClimate: summer, toFreeway: false, fromCurve: null, fromKey: 0, toKey: 0,
     });

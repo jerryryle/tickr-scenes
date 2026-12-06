@@ -36,6 +36,8 @@
 // left turn, the merge hold starting with something parked ahead, were snapped up to 2.8 m back into
 // the inner lane, and then, kept in place against the easing, swung up to 19 degrees (traffic.ts,
 // the merge hold and heldIn). A corner taken at speed turns about 8 degrees in a step.
+// Each case starts where it always has, at its slot (the city it was found in) times city 0's
+// period, and is named by the city that time falls in, the city it replays.
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
@@ -50,10 +52,11 @@ import { kerbDoors, pavementObstacles } from "../src/city.ts";
 const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
 {
   const proc = (globalThis as any).process, STILL_MAX = 20, JUMP_MAX = 0.25, TURN_MAX = 10, errs: string[] = [];
-  for (const [seed, city] of [[1, 0], [1, 4], [1, 5], [2, 1], [2, 4], [5, 3], [11, 0], [4, 2], [5, 1], [4, 5], [5, 5], [3442198800, 2], [34, 4]]) {
+  for (const [seed, city, slot] of [[1, 0, 0], [1, 4, 4], [1, 5, 5], [2, 1, 1], [2, 3, 4], [5, 3, 3], [11, 0, 0], [4, 2, 2], [5, 1, 1], [4, 4, 5], [5, 4, 5], [3442198800, 2, 2], [34, 4, 4]]) {
     const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic();
     const period = new Journey(readConfig({ seed } as any), 0, "autumn").period;
-    const j = new Journey(readConfig({ seed } as any), city * period, "autumn");
+    const t0 = slot * period, j = new Journey(readConfig({ seed } as any), t0, "autumn");
+    if (j.st.city !== city) errs.push(`seed ${seed}: slot ${slot} starts in city ${j.st.city}, not ${city}`);
     j.attachLife(new StreetLife(traffic, new Crowd(streetProbes), new Blimp()));
     // (Whether car c waits at a junction's line, or at the line of the light it stops for (traffic.ts
     // drive: its front 0.8 m short), itself or queued behind a few cars. Stopping for a light further
@@ -68,16 +71,16 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
     };
     const held = new Map<number, number>(), last = new Map<number, [number, number, unknown, number]>();
     let most = 0, jumps = 0;
-    while (j.st.simTime < (city + 1) * period - 1) {
+    while (j.st.simTime < t0 + period - 1) {
       j.step();
       for (const c of (traffic as any).cars) {
         const l = last.get(c.id);
         if (l && l[2] === c.path && !c.cable) {
           const lat = Math.abs((c.x - l[0]) * Math.sin(c.h) + (c.z - l[1]) * Math.cos(c.h));
           const turn = Math.abs(Math.atan2(Math.sin(c.h - l[3]), Math.cos(c.h - l[3]))) * 180 / Math.PI;
-          if (lat > JUMP_MAX && jumps++ < 3) errs.push(`seed ${seed} city ${city}: a ${c.kind.id} jumped ${lat.toFixed(2)} m sideways (at ${(j.st.simTime - city * period).toFixed(0)} s)`);
+          if (lat > JUMP_MAX && jumps++ < 3) errs.push(`seed ${seed} city ${city}: a ${c.kind.id} jumped ${lat.toFixed(2)} m sideways (at ${(j.st.simTime - t0).toFixed(0)} s)`);
           // (Not one turned round end for end, drawn so at once: drive.)
-          if (turn > TURN_MAX && turn < 170 && jumps++ < 3) errs.push(`seed ${seed} city ${city}: a ${c.kind.id} swung ${turn.toFixed(0)} degrees in a step (at ${(j.st.simTime - city * period).toFixed(0)} s)`);
+          if (turn > TURN_MAX && turn < 170 && jumps++ < 3) errs.push(`seed ${seed} city ${city}: a ${c.kind.id} swung ${turn.toFixed(0)} degrees in a step (at ${(j.st.simTime - t0).toFixed(0)} s)`);
         }
         last.set(c.id, [c.x, c.z, c.path, c.h]);
       }
@@ -89,7 +92,7 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
         const t = near && c.v < 0.05 && !atLine(c) && !(c.byTruck && !c.passStill) ? (held.get(c.id) ?? 0) + SIM_DT : 0;
         held.set(c.id, t);
         if (t > most) most = t;
-        if (t > STILL_MAX && t - SIM_DT <= STILL_MAX) errs.push(`seed ${seed} city ${city}: a ${c.kind.id} stood ${STILL_MAX} s by the parked truck (at ${(j.st.simTime - city * period).toFixed(0)} s, ${along.toFixed(1)} m along it, ${side.toFixed(1)} m to the side)`);
+        if (t > STILL_MAX && t - SIM_DT <= STILL_MAX) errs.push(`seed ${seed} city ${city}: a ${c.kind.id} stood ${STILL_MAX} s by the parked truck (at ${(j.st.simTime - t0).toFixed(0)} s, ${along.toFixed(1)} m along it, ${side.toFixed(1)} m to the side)`);
       }
     }
     console.log(`passing: seed ${seed} city ${city}, longest stand by the parked truck ${most.toFixed(0)} s`);

@@ -20,6 +20,8 @@
 // traffic.ts clearWay's finer circles against the truck fix, but which this no longer reaches).
 // Seed 2539665337's city 16 again: a van in the kerb lane moving over into the truck's lane to turn,
 // across its nose as it came up behind, its tail swinging into it (traffic.ts TRUCK_CUT_ROOM).
+// Each case starts where it always has, at its slot (the city it was found in) times city 0's
+// period, and is named by the city that time falls in, the city it replays.
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
@@ -54,13 +56,14 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
     }
     return deep;
   };
-  for (const [seed, city] of [[7, 7], [11, 5], [3, 20], [3442198800, 63], [7, 20], [11, 6], [2539665337, 16], [11, 24], [1399257032, 0]]) {
+  for (const [seed, city, slot] of [[7, 7, 7], [11, 5, 5], [3, 20, 20], [3442198800, 65, 63], [7, 20, 20], [11, 6, 6], [2539665337, 15, 16], [11, 25, 24], [1399257032, 0, 0]]) {
     const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic();
     const period = new Journey(readConfig({ seed } as any), 0, "autumn").period;
-    const j = new Journey(readConfig({ seed } as any), city * period, "autumn");
+    const t0 = slot * period, j = new Journey(readConfig({ seed } as any), t0, "autumn");
+    if (j.st.city !== city) errs.push(`seed ${seed}: slot ${slot} starts in city ${j.st.city}, not ${city}`);
     j.attachLife(new StreetLife(traffic, new Crowd(streetProbes), new Blimp()));
     let deep = 0, deepAt = 0;
-    while (j.st.simTime < (city + 1) * period - 1) {
+    while (j.st.simTime < t0 + period - 1) {
       j.step();
       if (j.st.mode === "country" || j.st.mode === "inbound") continue;
       for (const c of (traffic as any).cars as any[]) {
@@ -68,7 +71,7 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
         if (Math.hypot(c.x - j.pose.x, c.z - j.pose.z) > 30) continue;
         if (!(Math.abs(j.st.v) > 0.3 && Math.abs(c.v) < 0.1 && c.stillT >= 1) && !(Math.abs(c.v) > 0.3)) continue;
         const d = overlap(j, c);
-        if (d > 0.3 && d > deep) { deep = d; deepAt = j.st.simTime - city * period; }
+        if (d > 0.3 && d > deep) { deep = d; deepAt = j.st.simTime - t0; }
       }
     }
     console.log(`sideswipe: seed ${seed} city ${city}, deepest contact ${deep.toFixed(2)} m`);
