@@ -40,7 +40,6 @@ import type { RoadWay, StopBatch, StopSpec, VisitSpec } from "./visits.ts";
 import type { Config } from "./env.ts";
 import type { ThemeId } from "./styles.ts";
 import { hitched, themeFreight, themeOwned } from "./styles.ts";
-import { DEBUG_HOUR } from "./debug.ts";
 import { clockHour, glowAt } from "./dayclock.ts";
 import type { WeatherMix } from "./climate.ts";
 import { SPECS, truckExtents, truckLayout } from "./truckspec.ts";
@@ -478,7 +477,6 @@ export class Journey {
   // The hour of day (0..24) at journey time t: the hour a visit's spec pins at its arrival, running
   // on from there, else the day's clock's, else 12.5. The street life spawns and the sky is drawn by it.
   hourAt(t: number) {
-    if (DEBUG_HOUR >= 0) return DEBUG_HOUR;
     const N = this.cityAt(t), h = this.visits.of(N).spec?.hour;
     if (h !== undefined) return (((h + (t - this.cityStart(N)) / 3600) % 24) + 24) % 24;
     return this.clock ? clockHour(this.clock.timeOfDay, this.clock.wall0, t) : 12.5;

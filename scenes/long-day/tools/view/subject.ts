@@ -16,6 +16,7 @@ export interface ViewCtx {
   atlas(): { colour: CanvasImageSource; mask: CanvasImageSource } | null;
   night: { value: number };
   assets: SceneInputs["assets"];
+  season: string | null;   // "season/weather" for the drives' cities (make view SEASON=), else their own
 }
 // A named view: the camera's eye and the point it looks at, both in the subject's root's own
 // frame, and its field of view (the shot's fov= wins).

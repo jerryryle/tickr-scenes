@@ -8,7 +8,7 @@ import * as THREE from "three@0.187.0";
 import { keepMaterialWarm } from "./geom.ts";
 import { hash2 } from "./rng.ts";
 import { readConfig, settingsOff } from "./env.ts";
-import { DEBUG_VISIT, DEBUG_CAMLOG, DEBUG_MEMLOG, DEBUG_SCENARIO, DEBUG_SCRUBTEST, DEBUG_SKIP_MINUTES, DEBUG_STOP, DEBUG_STOP_LEAD, DEBUG_VIEW, DEBUG_VIGNETTE } from "./debug.ts";
+import { DEBUG_AT, DEBUG_BLOCK, DEBUG_SEED, DEBUG_VISIT, DEBUG_CAMLOG, DEBUG_MEMLOG, DEBUG_SCENARIO, DEBUG_SCRUBTEST, DEBUG_SKIP_MINUTES, DEBUG_STOP, DEBUG_STOP_LEAD, DEBUG_VIEW, DEBUG_VIGNETTE } from "./debug.ts";
 import { parseVisitSpecs } from "./visits.ts";
 import { SCENARIOS } from "./scenarios.ts";
 import { captureCanvasClass } from "./canvas.ts";
@@ -72,6 +72,7 @@ import type { PresPart, SceneParts } from "./parts.ts";
 import { TestViews } from "./testviews.ts";
 import { SEA_FAR, TownSea } from "./sea.ts";
 import { StreetLife } from "./life.ts";
+import type { LifeFocus } from "./life.ts";
 import { popupBlocks } from "./citypopup.ts";
 
 const STREAM_RADIUS = 3;
@@ -91,6 +92,7 @@ const TOUR_VIEW = DEBUG_VIEW !== "" && DEBUG_VIEW !== "scrub" && DEBUG_VIEW !== 
 export default function createScene({ sys, env, assets }: SceneInputs): Scene {
   setWorldBytes(assets[WORLD_ASSET].bytes);   // (every city and road, packed: worlddata.ts)
   const cfg = readConfig(env);
+  if (DEBUG_SEED) cfg.seed = DEBUG_SEED >>> 0;   // (a test render's seed, over the env's)
   let engine: Engine, streamer: ChunkStreamer, hud: Hud;
   let puffs: PuffSystem, kit: TruckKit, fleet: FleetBaker, truck: Truck, journey: Journey, mats: CityMaterials, director: Director, crew: Crew, dockFx: DockFx, frontDoor: FrontDoorFx;
   let other: Truck | null = null;
@@ -691,7 +693,9 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       if (DEBUG_SCENARIO && !scenario) throw new Error(`no scenario ${DEBUG_SCENARIO} (scenarios.ts)`);
       const visits = scenario ? scenario.visits : DEBUG_VISIT ? parseVisitSpecs(DEBUG_VISIT) : undefined, watch = scenario ? scenario.stop : DEBUG_STOP;
       // (From the start: the skip, or a little before a stop; test renders only.)
-      const lifeFor = () => new StreetLife(new Traffic(), new Crowd(probes), new Blimp());
+      // (A test render watching one place: the traffic round it.)
+      const trafficFocus: LifeFocus | null = DEBUG_AT ? { at: "point", x: DEBUG_AT[0], z: DEBUG_AT[1] } : DEBUG_BLOCK ? { at: "block", bx: DEBUG_BLOCK[0], bz: DEBUG_BLOCK[1] } : null;
+      const lifeFor = () => new StreetLife(new Traffic(), new Crowd(probes), new Blimp(), trafficFocus);
       // (The day's clock reads the board's clock at journey time 0, so a probe for a stop keeps the
       // same hours as the run it starts.)
       const clock = { wall0: startClock().getTime(), timeOfDay: cfg.timeOfDay };
@@ -780,7 +784,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       atmosphere.wall0 = clock.wall0 + base * 1000;
       atmosphere.hourOf = (t) => journey.hourAt(base + t);
       const tl = performance.now();
-      journey.attachLife(new StreetLife(traffic, crowd, blimp));
+      journey.attachLife(new StreetLife(traffic, crowd, blimp, trafficFocus));
       seekMs = performance.now() - tl;
 
       const facadeMat = makeFacadeMaterial();

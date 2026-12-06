@@ -22,9 +22,8 @@ import type { Pose } from "./route.ts";
 import { SPECS, TRAILER, truckExtents } from "./truckspec.ts";
 import { KINGPIN_TO_AXLES } from "./truckspec.ts";
 import { CURB_H } from "./grid.ts";
-import { DEBUG_CLOWN_AFTER } from "./debug.ts";
 
-const CLOWN_AFTER = DEBUG_CLOWN_AFTER || 30;   // s the truck stands held (journey.ts jamT) before they come (its honk is at 14)
+const CLOWN_AFTER = 30;   // s the truck stands held (journey.ts jamT) before they come (its honk is at 14)
 const CLOWN_AGAIN = 4;    // s still held, the last lot CLOWN_AWAY m off with theirs, before the next lot comes
 const CLOWN_AWAY = 15;          // m
 const CLOWN_REACH = 55;         // m: how far along its way ahead they come from, and take it (out of sight)

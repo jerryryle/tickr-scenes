@@ -18,7 +18,6 @@ import { Crowd } from "./crowd.ts";
 import type { KerbParked } from "./vignettes.ts";
 import type { WeatherMix } from "./climate.ts";
 import { Blimp } from "./blimp.ts";
-import { DEBUG_AT, DEBUG_BLOCK } from "./debug.ts";
 import { RAMP_HOLD, RAMP_LINEUP } from "./chores.ts";
 import { hitched } from "./styles.ts";
 
@@ -35,6 +34,7 @@ const OUT_CRAWL = 0.3;   // m/s: slower than this, pulling out, it stops where i
 const CUT_IN_LOOK = 1.5, FINE_STEP = 0.25, FINE_NEAR = 4;
 const MOVE_LOOK = 1;   // s: how far ahead it looks at where those on foot and vehicles about are going (truckStop)
 const CAR_BRAKE = 5;   // m/s^2: the hardest a car ahead could brake (how far one pulling away would still go: truckStop)
+export type LifeFocus = { at: "point"; x: number; z: number } | { at: "block"; bx: number; bz: number };
 export class StreetLife implements LifeHook {
   private obs: Obstacle[] = [];
   private spare: Pose = { x: 0, z: 0, h: 0, k: 0 };
@@ -117,7 +117,10 @@ export class StreetLife implements LifeHook {
   }
   private sweep = { path: null as Path | null, obs: [] as Obstacle[], at: [] as number[] };   // (a bay path's sweep, and the s of each obstacle's pose)
 
-  constructor(private traffic: Traffic, private crowd: Crowd, private blimp: Blimp) {}
+  // `focus`, which only a test render gives, is where the traffic spawns round in place of the
+  // truck: a point, or a block of the city played (by its key), as a camera watching one place
+  // needs its streets busy.
+  constructor(private traffic: Traffic, private crowd: Crowd, private blimp: Blimp, private readonly focus: LifeFocus | null = null) {}
   private carsClear = (x0: number, z0: number, x1: number, z1: number, secs: number) => this.traffic.crossingClear(x0, z0, x1, z1, secs);
 
   reset(j: Journey) {
@@ -224,9 +227,10 @@ export class StreetLife implements LifeHook {
       for (const g of G.gates) if (g) { const n = G.nodes[g.node], d = Math.hypot(n.x - p.x, n.z - p.z); if (d < bd) { bd = d; tf = n; } }
     }
     const cf = tf;
-    // (Test renders watching one block, "block:kx,kz": the traffic round that block instead.)
-    if (DEBUG_BLOCK) { const B = j.plan.graph.block(DEBUG_BLOCK[0], DEBUG_BLOCK[1]); if (B) tf = { x: B.cx, z: B.cz }; }
-    if (DEBUG_AT) tf = { x: DEBUG_AT[0], z: DEBUG_AT[1] };
+    // (A test render's focus: the traffic round that place instead.)
+    const F = this.focus;
+    if (F?.at === "block") { const B = j.plan.graph.block(F.bx, F.bz); if (B) tf = { x: B.cx, z: B.cz }; }
+    else if (F?.at === "point") tf = { x: F.x, z: F.z };
     // (Driving on its path, the truck has traffic give way where their ways cross. Arriving, in
     // its last 8 s before the gate, traffic gives way at the junction inside it: the truck's first.)
     // (The objects handed on are kept and refilled: no garbage on a step, as seeks replay thousands.)

@@ -152,7 +152,7 @@ FROM  ?= 0
 # Long Day's viewer (tools/view.ts): any of its things built by name and filmed, the shots listed
 # in VIEW (tools/view/spec.ts), each a still labelled in build/view/view.png, or with VIDEO=1 a
 # clip at 10 frames a second labelled shot by shot, build/view/view.mp4. SEASON ("winter/snow")
-# sets every city's season and weather (debug.ts DEBUG_CLIMATE). VIEW_OUT puts it in a folder of
+# sets the season and weather of the drives' cities (tools/view.ts VIEW_SEASON). VIEW_OUT puts it in a folder of
 # its own, for renders side by side.
 VIDEO ?= 0
 VIEW_OUT ?= build/view
@@ -162,7 +162,7 @@ view: | prebuild $(DEPS)
 	@rm -rf $(VIEW_OUT) && mkdir -p $(VIEW_OUT)/plan
 	@$(call node-program,tools/viewplan.ts,$(VIEW_OUT)/plan)
 	@secs=$$(node $(VIEW_OUT)/plan/viewplan.mjs secs '$(VIEW)' $(VIDEO)) && \
-	 $(call scene-dir,tools/view.ts,$(VIEW_OUT)/scene,--define 'VIEW_SPEC=$(VIEW)' --define VIEW_VIDEO=$(VIDEO) $(if $(SEASON),--define 'DEBUG_CLIMATE=$(SEASON)') $(DEFINES)) && \
+	 $(call scene-dir,tools/view.ts,$(VIEW_OUT)/scene,--define 'VIEW_SPEC=$(VIEW)' --define VIEW_VIDEO=$(VIDEO) $(if $(SEASON),--define 'VIEW_SEASON=$(SEASON)') $(DEFINES)) && \
 	 $(TICKR) render $(VIEW_OUT)/scene --steps "timeout none; render $$secs png $(if $(filter 1,$(VIDEO)),0.1,1) to frames/" --out view | grep -E '^step: render|rror' || true
 	@node $(VIEW_OUT)/plan/viewplan.mjs finish '$(VIEW)' $(VIDEO) $(VIEW_OUT)/scene/dist/view/frames $(VIEW_OUT)
 

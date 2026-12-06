@@ -79,7 +79,7 @@ no camera it is shown from four sides. The `drive` subject is a place on a count
 drive with everything the drive builds round it. A preset's name stands for a list of shots, and
 the parameters written after it apply to each. `tools/view/spec.ts` defines the grammar, and each
 area's module in `tools/view/` lists its subjects and its presets' file beside it. `night=1` lights
-the lamps, `SEASON` sets every city's season and weather, and `VIDEO=1` renders a clip, each shot
+the lamps, `SEASON` sets the season and weather of a drive's cities, and `VIDEO=1` renders a clip, each shot
 running `secs` seconds:
 
 ```bash
@@ -252,8 +252,7 @@ crowd round whatever holds it up (a car, a bus, someone on foot: what comes into
 the car its junction booking waits for), lift it over their heads and carry it off along the
 pavement and out of sight, where it is gone; still held, they come back for the next thing. They
 and their load go through anything in their way. The director films the rescue in one held shot
-(`director.ts`, beat "clowns"). `test/gridlock.ts` replays cities that once held the truck for good;
-`DEBUG_CLOWN_AFTER` brings them sooner in a test render.
+(`director.ts`, beat "clowns"). `test/gridlock.ts` replays cities that once held the truck for good.
 
 `src/boats.ts` holds the boat models in the same way (a motor cruiser, a narrowboat, a sailing
 yacht, a rowing boat, a canoe, a kayak and a jet ski, their hulls lofted through stations): the
@@ -654,7 +653,7 @@ as `src/bodies.ts` describes them.
 To watch one in a test render:
 
 ```bash
-make debug DEFINE="DEBUG_VIEW=vignette DEBUG_VIGNETTE=hydrant DEBUG_HOUR=14 DEBUG_CLIMATE=summer/clear DEBUG_SKIP_MINUTES=1"
+make debug DEFINE="DEBUG_VIEW=vignette DEBUG_VIGNETTE=hydrant DEBUG_VISIT=hour=14,season=summer,weather=clear DEBUG_SKIP_MINUTES=1"
 ```
 
 `src/chunks.ts` streams the city's blocks round the truck. City chunks that leave the view are
@@ -683,7 +682,7 @@ and how brightly. To look at the atlas, bundle a script that captures a
 canvas class with `captureCanvasClass` and writes `paintFacadeAtlas()`'s canvases to PNG.
 
 `src/debug.ts` holds build-time debug constants (`DEBUG_SKIP_MINUTES`, `DEBUG_VISIT`,
-`DEBUG_VIEW`, `DEBUG_HOUR`, `DEBUG_CLIMATE`, `DEBUG_MEMLOG`, `DEBUG_SCRUBTEST`, `DEBUG_CAMLOG`).
+`DEBUG_VIEW`, `DEBUG_SEED`, `DEBUG_MEMLOG`, `DEBUG_SCRUBTEST`, `DEBUG_CAMLOG`).
 Shipping builds use its defaults; a debug build overrides them, since the board only passes env
 keys that are in the scene's schema:
 

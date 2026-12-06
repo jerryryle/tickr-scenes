@@ -22,7 +22,7 @@ import { STYLES } from "../../src/styles.ts";
 import { catalogue } from "../../src/world.ts";
 import { WORLD_ROADS } from "../../src/world-roads.ts";
 import { attractionSigns } from "../../src/attsigns.ts";
-import type { Climate } from "../../src/climate.ts";
+import type { Climate, Season, WeatherKind } from "../../src/climate.ts";
 import { mulberry32 } from "../../src/rng.ts";
 import { AD_BILLBOARD, signAtlas } from "../../src/signs.ts";
 import { pylonTower } from "../../src/pylon.ts";
@@ -80,10 +80,16 @@ function dvWorldRoad(id: string) {
   }
   return r;
 }
-function dvRoad(seed: number, minute: number) {
+// (The drive at that minute of a seed's journey; in a season and weather, every city's visit spec
+// gives them, as many visits as the minute could reach.)
+function dvRoad(seed: number, minute: number, season: string | null) {
   const key = `${seed}:${minute}`;
   let r = dvRoads.get(key);
-  if (!r) { r = new Journey(readConfig({ seed } as SceneEnv), minute * 60, "autumn").country!; dvRoads.set(key, r); }
+  if (!r) {
+    const [s, w] = season ? season.split("/") as [Season, WeatherKind] : [undefined, undefined];
+    const visits = s ? Object.fromEntries(Array.from({ length: Math.ceil(minute / 5) + 2 }, (_, i) => [i, { season: s, weather: w }])) : undefined;
+    r = new Journey(readConfig({ seed } as SceneEnv), minute * 60, "autumn", { visits }).country!; dvRoads.set(key, r);
+  }
   return r;
 }
 
@@ -91,7 +97,7 @@ const dvDrive: Subject = {
   about: "a place on a country drive: drive=A..G or seed= minute=; piece= variant= | item= variant= end= run=; da dn side d h ly az top train fog",
   make(ctx, p) {
     const world = dvWorldOf(ctx), [seed, minute] = p.drive ? DV_DRIVES[p.drive] : [num(p, "seed", 1), num(p, "minute", 53)];
-    const road = p.road ? dvWorldRoad(p.road) : dvRoad(seed, minute), geo = road.geo;
+    const road = p.road ? dvWorldRoad(p.road) : dvRoad(seed, minute, ctx.season), geo = road.geo;
     // The place, in the map's own coordinates (the frame countryworld.ts builds pieces in).
     let sm = 600, nm = 0, side = 1;
     if (p.piece) {
