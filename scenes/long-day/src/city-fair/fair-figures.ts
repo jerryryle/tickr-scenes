@@ -10,7 +10,7 @@ import type { Figures } from "../figure.ts";
 import type { Body } from "../bodies.ts";
 import { CURB_H } from "../grid.ts";
 
-type FairDress = "suit" | "sport" | "sleeves" | "swing" | "shift" | "boy" | "girl";
+export type FairDress = "suit" | "sport" | "sleeves" | "swing" | "shift" | "boy" | "girl";
 const FF_SUIT = [0x8a9bb0, 0xc8c0a8, 0xa8aeb4, 0x6a7f96, 0x3a4a62];
 const FF_SPORT = [0xc8b48a, 0x9fb8c8, 0x8aa890, 0xd8c8a8];
 const FF_SLACKS = [0x4a4e56, 0x6a6458, 0x2e3440, 0x8a8a84];
@@ -23,15 +23,29 @@ const FF_DRESS = [0xf08a6e, 0x9fd8d6, 0xf2dc8a, 0xb8e0c0, 0xf2b0bc, 0x4fb8c0, 0x
 const FF_BELT = [0xf8f6f0, 0xe0b450, 0x26282c];
 const FF_SHORTS = [0x2f5f98, 0x8a7a5a, 0x4a4e56];
 const FF_BAND = 0x26282c;
+// How far each thigh may swing from the thighs' mean line in a skirt (radians), so that it stays
+// inside the skirt's box: a shift's straight skirt allows the shortest steps.
+const SKIRT_STRIDE = { swing: 0.33, shift: 0.22, girl: 0.4 };
+const stride = ([a, b]: [number, number], lim: number): [number, number] => {
+  const m = (a + b) / 2, c = (v: number) => m + Math.max(-lim, Math.min(lim, v - m));
+  return [c(a), c(b)];
+};
+
+// ffgDress is what a person wears, from their colours and size.
+export function ffgDress(b: Body): FairDress {
+  const s = b.s ?? 1, k = ffgKey(b), h = Math.imul(k + 1, 2654435761) >>> 0;
+  return s < 0.8 ? (k % 2 ? "boy" : "girl") : k % 20 < 11 ? ((h >>> 7) % 3 ? "swing" : "shift") : (["suit", "suit", "sport", "sleeves", "sleeves"] as const)[(h >>> 7) % 5];
+}
+const ffgKey = (b: Body) => ((b.shirt * 7 + b.pants * 13 + b.skin * 3 + b.hair) >>> 0) % 997;
 
 export function ffgPerson(F: Figures, b: Body) {
-  const s = b.s ?? 1, k = ((b.shirt * 7 + b.pants * 13 + b.skin * 3 + b.hair) >>> 0) % 997, h = Math.imul(k + 1, 2654435761) >>> 0;
+  const s = b.s ?? 1, k = ffgKey(b), h = Math.imul(k + 1, 2654435761) >>> 0;
   const pk = <T>(a: readonly T[], i: number) => a[(h >>> (i * 3)) % a.length];
-  const dress: FairDress = s < 0.8 ? (k % 2 ? "boy" : "girl") : k % 20 < 11 ? ((h >>> 7) % 3 ? "swing" : "shift") : (["suit", "suit", "sport", "sleeves", "sleeves"] as const)[(h >>> 7) % 5];
+  const dress = ffgDress(b);
   const woman = dress === "swing" || dress === "shift", frock = pk(FF_DRESS, 1), legs = b.legs ?? [0, 0];
   const q: Body = { ...b, hat: undefined, hatH: undefined, coat: undefined };
-  if (woman) { q.shirt = frock; q.pants = b.skin; q.legs = [legs[0] * 0.7, legs[1] * 0.7]; }
-  else if (dress === "girl") { q.shirt = frock; q.pants = b.skin; }
+  if (woman) { q.shirt = frock; q.pants = b.skin; q.legs = stride([legs[0] * 0.7, legs[1] * 0.7], SKIRT_STRIDE[dress]); }
+  else if (dress === "girl") { q.shirt = frock; q.pants = b.skin; q.legs = stride(legs, SKIRT_STRIDE.girl); }
   else if (dress === "boy") { q.shirt = pk(FF_DRESS, 2); q.pants = b.skin; }
   else if (dress === "sleeves") { q.shirt = pk(FF_SLEEVES, 1); q.pants = pk(FF_LIGHT, 2); }
   else { q.shirt = dress === "suit" ? pk(FF_SUIT, 1) : pk(FF_SPORT, 1); q.pants = dress === "suit" ? q.shirt : pk(FF_SLACKS, 2); }

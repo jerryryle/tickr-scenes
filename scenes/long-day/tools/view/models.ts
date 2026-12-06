@@ -28,6 +28,7 @@ import type { TruckModel } from "../../src/truckspec.ts";
 import { FleetBaker } from "../../src/fleet.ts";
 import { fairRigs } from "../../src/city-fair/fair-vehicles.ts";
 import { Figures } from "../../src/figure.ts";
+import { ffgDress } from "../../src/city-fair/fair-figures.ts";
 import { FIG_STYLE, HAIRS, PANTS, SHIRTS, SKINS, walkSwing } from "../../src/bodies.ts";
 import { num } from "./subject.ts";
 import type { Subject, View } from "./subject.ts";
@@ -500,13 +501,17 @@ const vmFairRide: Subject = {
 // Futura's people in early-1960s dress (city-fair/fair-figures.ts): a row of adults and a row of
 // children standing, a row walking by and two sitting on a bench.
 const vmFairPeople: Subject = {
-  about: "Futura's people in early-1960s dress (fair-figures.ts): rows standing, walking and sitting; cam=rows|close|close2|walk",
+  about: "Futura's people in early-1960s dress (fair-figures.ts): rows standing, walking and sitting, and skirted walkers and runners walking in place; cam=rows|close|close2|walk|skirts|skirtsQ",
   make(ctx) {
     const root = new THREE.Group(), g = new Batch();
     g.box(6, -0.05, 0, 30, 0.1, 12, 0xd8dde2); g.box(13.5, 0.22 + 0.15, -3.2, 1.6, 0.06, 0.45, 0xe0b450);
     root.add(g.build(ctx.mats.solid)!);
     const F = new Figures(root as unknown as THREE.Scene, ctx.mats.solid, 3000);
     const who = (i: number) => ({ shirt: SHIRTS[(i * 5 + 1) % SHIRTS.length], pants: PANTS[(i * 3 + 2) % PANTS.length], skin: SKINS[(i * 7) % SKINS.length], hair: HAIRS[(i * 11 + 3) % HAIRS.length] });
+    // (The skirted: two swing skirts, two shifts and two girls, the last of each pair running.)
+    const skirted: [number, number][] = [];
+    for (const [want, s] of [["swing", 1], ["swing", 1], ["shift", 1], ["shift", 1], ["girl", 0.62], ["girl", 0.62]] as const)
+      for (let i = 200 + skirted.length * 50; ; i++) if (ffgDress({ ...who(i), s, x: 0, z: 0, yaw: 0 }) === want) { skirted.push([i, s]); break; }
     return {
       root, focus: new THREE.Vector3(6, 0.9, -1), size: 9,
       frame(t) {
@@ -517,6 +522,7 @@ const vmFairPeople: Subject = {
           for (let i = 0; i < 8; i++) F.person({ x: 1 + i * 1.1, z: -1.6, s: 0.62, yaw: Math.PI / 2, ...who(40 + i) });
           for (let i = 0; i < 8; i++) { const w = walkSwing(t * 1.2 + i * 0.4); F.person({ x: ((i * 2.2 + t * 1.2) % 18) - 2, z: -4.6, yaw: 0, y: undefined, legs: w.legs, arms: w.arms, ...who(80 + i) }); }
           for (let i = 0; i < 2; i++) F.person({ x: 13 + i * 0.8, z: -3.0, yaw: Math.PI / 2, hip: 0.43, legs: [1.45, 1.45], shins: [0.1, 0.1], ...who(120 + i * 3) });
+          skirted.forEach(([w, s], i) => { const g = walkSwing(t * 1.2 + i * 0.3, i % 2 === 1); F.person({ x: 2 + i * 1.6, z: -11, s, yaw: 0, legs: g.legs, arms: g.arms, ...who(w) }); });
           F.end_();
         } finally { FIG_STYLE.theme = was; }
       },
@@ -525,6 +531,8 @@ const vmFairPeople: Subject = {
         close: vmView(3.5, 1.3, -3.4, 3.5, 0.9, 0, 54),
         close2: vmView(10.5, 1.3, -3.4, 11, 0.8, -1.5, 54),
         walk: vmView(7, 1.6, -9, 7, 0.9, -4.6, 44),
+        skirts: vmView(6.8, 0.8, -6.2, 6.8, 0.7, -11, 40),
+        skirtsQ: vmView(13, 1.3, -13.5, 6.5, 0.6, -11, 40),
       },
     };
   },
