@@ -663,6 +663,11 @@ does not fit. To watch one in a test render, the `hydrant` scenario in `src/scen
 make debug DEFINE="DEBUG_VIEW=vignette DEBUG_SCENARIO=hydrant"
 ```
 
+The same `cast` places a person of the crowd's kinds on a block side, walking or waiting at the
+kerb, with a script that says at each corner whether they cross or turn (`Crowd.place` in
+`src/crowd.ts`). `make run TEST=scenarios ARGS="--sites <city id>"` lists the sides of a city's
+blocks with their streets.
+
 `src/chunks.ts` streams the city's blocks round the truck. City chunks that leave the view are
 kept, detached, in a cache (up to `CHUNK_CACHE_BYTES` of geometry, `src/main.ts`) instead of being
 disposed, so streets driven again come straight back, and the blocks round the rest of the truck's

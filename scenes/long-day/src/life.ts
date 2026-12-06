@@ -15,8 +15,9 @@ import type { LifeHook } from "./journey.ts";
 import { Traffic, truckObstacles } from "./traffic.ts";
 import type { Obstacle } from "./traffic.ts";
 import { Crowd } from "./crowd.ts";
+import type { PedKind, PedPlace } from "./crowd.ts";
 import type { KerbParked, VigPlace, VK } from "./vignettes.ts";
-import { isTicketCast } from "./visits.ts";
+import { isPersonCast, isTicketCast } from "./visits.ts";
 import type { CastEntry } from "./visits.ts";
 import type { WeatherMix } from "./climate.ts";
 import { Blimp } from "./blimp.ts";
@@ -250,7 +251,7 @@ export class StreetLife implements LifeHook {
     if (tp) { const E = this.ext(j, st.truck); tp.path = j.path!; tp.s = st.s; tp.v = st.v; tp.front = E.front; tp.rear = E.rear; tp.yaw = j.hitchYaw; tp.fw = SPECS[st.truck].fifthWheel; }
     this.glowOf = j;
     const cast = j.visit.spec?.cast, due = cast ? this.placeCast(j, cast, cf, stopK) : null;
-    this.crowd.step(j.plan, j.clockTime, prs, cf, obs, { eye: p, cars: this.traffic.obstacles, parked: parkedAt, busy: this.busy, truckPath: tp, carsClear: this.carsClear, truckYieldsAt: this.traffic.truckYieldsAt, hour: j.hourAt(st.simTime), glowAt: this.glowAt, vigCast: due?.vigs, ticketCast: due?.ticket });
+    this.crowd.step(j.plan, j.clockTime, prs, cf, obs, { eye: p, cars: this.traffic.obstacles, parked: parkedAt, busy: this.busy, truckPath: tp, carsClear: this.carsClear, truckYieldsAt: this.traffic.truckYieldsAt, hour: j.hourAt(st.simTime), glowAt: this.glowAt, vigCast: due?.vigs, ticketCast: due?.ticket, pedCast: due?.peds });
     const g = st.mode === "inbound" && j.arrivalRoad.arriveDur - st.cityTime < 8 ? j.plan.graph.gates[j.entryGate] : null;
     const gate = g ? this.truckGate : null;
     if (gate) { gate.node = g!.node; gate.street = g!.street; }
@@ -473,22 +474,29 @@ export class StreetLife implements LifeHook {
   }
   // The entries of the visit's cast due this step (visits.ts CastEntry), each once: a vignette once
   // the crowd's focus is within CAST_NEAR of its block, a ticket as the dwell at its stop begins
-  // (stopK: the stop whose dwell began this step, else -1). Placed before the systems step, so
-  // keyframes and scrubbing carry them.
+  // (stopK: the stop whose dwell began this step, else -1), and a person by their `when`. Placed
+  // before the systems step, so keyframes and scrubbing carry them.
   private placeCast(j: Journey, cast: CastEntry[], focus: { x: number; z: number }, stopK: number) {
     if (cast.length > 31) throw new Error(`a cast of ${cast.length} entries: at most 31`);
-    let vigs: VigPlace[] | undefined, ticket = false;
+    let vigs: VigPlace[] | undefined, peds: PedPlace[] | undefined, ticket = false;
     for (let i = 0; i < cast.length; i++) {
       const e = cast[i];
       if (this.castMask & (1 << i)) continue;
       if (isTicketCast(e)) { if (e.stop === stopK) { ticket = true; this.castMask |= 1 << i; } continue; }
-      const [bx, bz] = j.blockAt(e.at), B = j.plan.graph.block(bx, bz);
-      if (!B) throw new Error(`cast vignette ${e.vignette}: no block ${bx},${bz} in ${j.visit.city.id}`);
-      if (Math.hypot(B.cx - focus.x, B.cz - focus.z) > CAST_NEAR) continue;
-      (vigs ??= []).push({ k: e.vignette as VK, bx, bz, side: e.side ?? 0, seed: e.seed ?? Math.floor(hash2(j.visit.gags, i, 0, 0xca57) * 2 ** 31) });
+      const [bx, bz] = j.blockAt(e.at), B = j.plan.graph.block(bx, bz), seed = e.seed ?? Math.floor(hash2(j.visit.gags, i, 0, 0xca57) * 2 ** 31);
+      if (!B) throw new Error(`cast ${isPersonCast(e) ? e.person : e.vignette}: no block ${bx},${bz} in ${j.visit.city.id}`);
+      const far = Math.hypot(B.cx - focus.x, B.cz - focus.z);
+      if (isPersonCast(e)) {
+        const at = e.when?.stop;
+        if (at !== undefined ? at !== stopK : far > (e.when?.near ?? CAST_NEAR)) continue;
+        (peds ??= []).push({ k: e.person as PedKind, bx, bz, side: e.side ?? 0, a: e.a, dir: e.dir ?? 1, waiting: !!e.waiting, script: e.script, seed });
+      } else {
+        if (far > CAST_NEAR) continue;
+        (vigs ??= []).push({ k: e.vignette as VK, bx, bz, side: e.side ?? 0, seed });
+      }
       this.castMask |= 1 << i;
     }
-    return { vigs, ticket };
+    return { vigs, peds, ticket };
   }
   // The clowns' rescue under way, for the director to film (clowns.ts focus).
   rescue() { return this.crowd.clowns.focus; }

@@ -687,6 +687,12 @@ remaining consts, and their shipping defaults stay no-ops. Sizes are rough judge
       The round-trip test answers this; any that are not get saved.
    6. Pin a frame for scrub case 3, whose start depends on visit 0's history. The frame sits at
       1640 s, the boundary before today's 1642.2 s start.
+   7. Add `test/pedcast.ts` here (commit 6, item 4, fell back to this). Commit 6's probe cast a
+      walker at every block side within 45 m of the truck's way to its first stop in the four
+      mattress scenarios. It tried them waiting at the corner (placed 20 m to 120 m off) and
+      walking with a script of "cross", and in no run did the truck wait on its cast person. The test
+      pins a frame of `gridlock.ts` seed 3442198800 city 66 instead. `test/personcast.ts` checks
+      the cast person's placement, script and despawn exemption meanwhile.
 10. **Delete `src/debug.ts`** (about 40 lines removed). Fix the stale comments at `test/coplanar.ts:30`,
     `src/visits.ts:206, 218` and `Makefile:155`.
 11. **Write the themed-city scans as specs** (five test files). `storycargo.ts`, `faircargo.ts`,

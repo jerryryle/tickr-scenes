@@ -46,7 +46,7 @@ import { SIM_DT } from "./sim.ts";
 import type { Obstacle } from "./traffic.ts";
 import { PVG_KINDS, PVG_VIEW } from "./city-popup/popup-vignettes.ts";
 import { _ga, adoptK, along, alongPts, blockNear, cast, castAt, city, crossing, crossSignal, day, districtAt, doorN, extra, faceRef, faceSpan, frameOf, frameOfFace, freeSpot, furniture, graph, leash, lerp, OLD_HAIR, P, PAPERBOY_PACE, pathPt, ptsLen, ramp, release, roundCorner, setVigGraph, sideFace, sideOk, sidePathYaw, sitting, sketch, spanOf, story, toBldg, toStreet, vEase, vic, wet, Y0 } from "./vignettekit.ts";
-import { isTicketCast } from "./visits.ts";
+import { isPersonCast, isTicketCast } from "./visits.ts";
 import type { VisitSpec } from "./visits.ts";
 import type { Cast, VFrame } from "./vignettekit.ts";
 import type { PvgK } from "./city-popup/popup-vignettes.ts";
@@ -1570,7 +1570,7 @@ export class Vignettes {
 // Test renders, view "vignette": the kind of the first visit's first cast vignette (visits.ts
 // CastEntry), the one watched.
 export function watchedVignette(spec: VisitSpec | null): VK | null {
-  for (const e of spec?.cast ?? []) if (!isTicketCast(e)) return e.vignette as VK;
+  for (const e of spec?.cast ?? []) if (!isTicketCast(e) && !isPersonCast(e)) return e.vignette as VK;
   return null;
 }
 

@@ -5,7 +5,7 @@
 // doorway's jambs, beside its own half width. (Taken up, a load still comes out cutting the corner
 // as the pavement's way to the ramp has it: a warning only, for now.)
 // Args: scenario names (all of them with none); or "--sites <city id>" to list a city's sites by
-// name, facility and block, for writing a scenario's stops; or "--roads <city id>" to list the
+// name, facility and block, and their blocks' sides, for writing a scenario's stops and cast; or "--roads <city id>" to list the
 // roads out of a city with their pieces, in metres along the drive, for writing a drive spec.
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
@@ -30,6 +30,15 @@ const JAMB_SLACK = 0.02;   // (m: a load this close to a jamb counts as clear of
 if (argv[0] === "--sites") {
   const j = new Journey(readConfig({ seed: 1 } as SceneEnv), 0, "autumn", { visits: { 0: { city: argv[1] } }, probes });
   for (const s of [...j.sites].sort((a, b) => a.fac.localeCompare(b.fac) || a.name.localeCompare(b.name))) console.log(`${s.fac.padEnd(18)} ${s.name.padEnd(34)} ${s.bx},${s.bz}`);
+  // (Each site's block's sides, for a cast's `side` and `a`: the street each faces and its frontage.)
+  const G = j.plan.graph, seen = new Set<string>();
+  console.log("\nblock sides (side: street, frontage):");
+  for (const s of j.sites) {
+    const k = `${s.bx},${s.bz}`, B = G.block(s.bx, s.bz);
+    if (seen.has(k) || !B) continue;
+    seen.add(k);
+    console.log(`${k.padEnd(8)} ${B.sides.map((f, i) => `${i}: ${G.streets[f >> 1].name || "(unnamed)"}, ${(G.faceA1(f) - G.faceA0(f)).toFixed(0)} m`).join("; ")}`);
+  }
   proc.exit(0);
 }
 

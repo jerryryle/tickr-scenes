@@ -110,10 +110,22 @@ export interface DriveSpec {
 //    within CAST_NEAR (life.ts) of its block; it stays until its kind is done or the visit ends.
 // 2. A parking ticket at the visit's stop k (counted as Journey.stopTime counts), given as its
 //    dwell begins.
+// 3. A person (crowd.ts Crowd.place), `a` metres along the block's side (its middle by default),
+//    walking way `dir` (1 by default) or `waiting` at the kerb at the corner ahead. At each corner
+//    they reach, `script` says in turn whether they cross or turn with the block, and once it runs
+//    out they choose as anyone does. `when` places them once the crowd's focus is within `near`
+//    metres of the block (CAST_NEAR by default) or as the dwell at the visit's stop `stop` begins.
+//    They stay until the visit ends.
 export interface VignetteCast { vignette: string; at: string; side?: number; seed?: number }   // (vignette: a kind, vignettes.ts VK)
 export interface TicketCast { ticket: true; stop: number }
-export type CastEntry = VignetteCast | TicketCast;
+export interface PersonCast {
+  person: string;   // (a kind of person, crowd.ts PedKind)
+  at: string; side?: number; a?: number; dir?: 1 | -1; waiting?: boolean;
+  script?: ("cross" | "turn")[]; when?: { near?: number; stop?: number }; seed?: number;
+}
+export type CastEntry = VignetteCast | TicketCast | PersonCast;
 export const isTicketCast = (e: CastEntry): e is TicketCast => (e as TicketCast).ticket === true;
+export const isPersonCast = (e: CastEntry): e is PersonCast => typeof (e as PersonCast).person === "string";
 export interface FreightSpec { cargo: string; units: number; truck: TruckModel }
 // One planning of the journey's stops (journey.ts planStops): the stops it adds, and the job
 // counter and the two flags as it leaves them (a batch written by hand may leave these out).
