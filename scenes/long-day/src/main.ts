@@ -132,7 +132,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
   function prepareNextCity() {
     // (The fleet's templates for the road ahead's truck stops and the next city, baked ahead: fleet.ts.)
     const ex = journey.exitRoadAhead;
-    if (ex && ex !== fleetRoad) { fleetRoad = ex; for (const [toon, carriage] of truckStopLooks(ex)) for (const m of TRUCK_STOP_MODELS) fleet.ahead(m, toon, carriage); }
+    if (ex && ex !== fleetRoad) { fleetRoad = ex; for (const [toon, carriage, atomic] of truckStopLooks(ex)) for (const m of TRUCK_STOP_MODELS) fleet.ahead(m, toon, carriage, atomic); }
     const P = journey.prepareNext(2);
     if (!P) return;
     { const L = parkedLook(P.style); fleet.aheadCity(L.toon, L.carriage, L.atomic, L.popup); }
