@@ -8,9 +8,12 @@ import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { CARGO_MODELS } from "../src/cargomodels.ts";
 import { FAIR_CARGO } from "../src/cargo.ts";
+import { setWorldBytes } from "../src/worlddata.ts";
+import { WORLD_ASSET } from "../build/world/world-packed.ts";
 
 const FGS_COLS = 2, FGS_STEP = 2.8, FGS_ROW = 6, FGS_VAR = 1.3;
-export default function createScene({ sys }: SceneInputs): Scene {
+export default function createScene({ sys, assets }: SceneInputs): Scene {
+  setWorldBytes(assets[WORLD_ASSET].bytes);   // (the cities, the roads and the 2D art: worlddata.ts)
   let r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera;
   const goods = [...FAIR_CARGO], rows = Math.ceil(goods.length / FGS_COLS);
   return {

@@ -226,7 +226,7 @@ const faBlank: FaKind = (p, v, rnd) => {
 
 const faBrick: FaKind = (p, v, rnd) => {
   p.wall(0, 0, FA_S, FA_S, "#f4f2ee");
-  // Courses of 16x8 bricks, running bond (seamless at 128).
+  // Courses of 16x8 bricks, running bond, which tiles at 128.
   for (let r = 0; r < 16; r++) {
     p.paint(0, r * 8 + 7, FA_S, 1, "rgba(0,0,0,0.18)");
     for (let x = (r % 2) * 8; x < FA_S; x += 16) p.paint(x, r * 8, 1, 7, "rgba(0,0,0,0.14)");

@@ -474,7 +474,7 @@ export function siteLayout(plan: CityPlan, bx: number, bz: number): SiteLayout {
   }
   // Stores that take pallets by tractor-trailer have a truck yard as deep as an industrial one.
   // (The towns' landmarks have shallow van docks with their works laid out beside them: the knitting
-// works, the brewery, the printing works, the box works and the fairground.)
+  // works, the brewery, the printing works, the box works and the fairground.)
   const deep = fac !== "knittingWorks" && fac !== "steamBrewery" && fac !== "printingWorks" && fac !== "boxWorks" && fac !== "fairground" && (plan.district(bx, bz) === "industrial" || fac === "bigBox" || fac === "grocery");
   const edge = deep ? 22.5 : 12;
   const a0 = 11.5, a1 = deep ? 48.5 : 29.5;

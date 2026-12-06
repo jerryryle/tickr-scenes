@@ -7,6 +7,8 @@
 import * as THREE from "three@0.187.0";
 import { captureCanvasClass, makeCanvas } from "../src/canvas.ts";
 import { mulberry32 } from "../src/rng.ts";
+import { setWorldBytes } from "../src/worlddata.ts";
+import { WORLD_ASSET } from "../build/world/world-packed.ts";
 
 type Rnd = () => number;
 const PI = Math.PI, Y_UP = new THREE.Vector3(0, 1, 0);
@@ -446,7 +448,8 @@ const AM_CONCEPTS = [AM_GOOGIE, AM_FAIR, AM_ROCKET, AM_SUBURB];
 
 interface Built { c: Concept; scene: THREE.Scene; k: AMKit; sky: THREE.ShaderMaterial; sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight; points: THREE.PointLight[] }
 
-export default function createScene({ sys }: SceneInputs): Scene {
+export default function createScene({ sys, assets }: SceneInputs): Scene {
+  setWorldBytes(assets[WORLD_ASSET].bytes);   // (the cities, the roads and the 2D art: worlddata.ts)
   const W = sys.width, H = sys.height;
   let r: THREE.WebGLRenderer, cam: THREE.PerspectiveCamera, painted = false;
   const built: Built[] = [];

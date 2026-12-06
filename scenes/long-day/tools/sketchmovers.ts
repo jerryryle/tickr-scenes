@@ -14,9 +14,12 @@ import { INK_CARGO } from "../src/cargo.ts";
 import { Character, DRIVER_LOOK, restPose, SK_DRIVER, SK_MATE, walkPose, WORKER_LOOK } from "../src/character.ts";
 import { Figures } from "../src/figure.ts";
 import { FIG_STYLE, HAIRS, PANTS, SHIRTS, SKINS, walkSwing } from "../src/bodies.ts";
+import { setWorldBytes } from "../src/worlddata.ts";
+import { WORLD_ASSET } from "../build/world/world-packed.ts";
 
 const MV_Y0 = 0;
-export default function createScene({ sys }: SceneInputs): Scene {
+export default function createScene({ sys, assets }: SceneInputs): Scene {
+  setWorldBytes(assets[WORLD_ASSET].bytes);   // (the cities, the roads and the 2D art: worlddata.ts)
   let r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, sketch: Sketch, kit: TruckKit, truck: Truck, first = true, F: Figures, crew: Character[] = [];
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true }); applySketchTone(mat);
   const rigs = skRigs(), rigMeshes: THREE.Mesh[][] = [], poses = Array.from({ length: 24 }, () => new THREE.Matrix4()), base = new THREE.Matrix4();

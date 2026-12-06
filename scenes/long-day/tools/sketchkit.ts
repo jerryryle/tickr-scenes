@@ -12,6 +12,8 @@ import { skCourt, skGarden, skLot, skPark, skPen, skShed, skTower, skTree, skWor
 import type { SkPen } from "../src/city-sketch/sketch-buildings-town.ts";
 import { skEmblem, skKerbDoor } from "../src/city-sketch/sketch-trades.ts";
 import { skBin, skHydrant, skLamp, skMailbox, skManhole, skMeter, skNews, skRack, skShelter, skSignal, skStopSign, skStreetBench, skStreetLines } from "../src/city-sketch/sketch-street.ts";
+import { setWorldBytes } from "../src/worlddata.ts";
+import { WORLD_ASSET } from "../build/world/world-packed.ts";
 
 const KT_Y0 = 0.15, KT_W = 14;
 type KtShot = { label: string; w: number; draw: (p: SkPen, x0: number) => void };
@@ -52,7 +54,8 @@ function ktAt(p: SkPen, x: number, z: number, fn: () => void) {
   p.s.transformFrom(m, { ox: x, oz: z, rot: 0 }); p.k.transformFrom(i, { ox: x, oz: z, rot: 0 });
 }
 
-export default function createScene({ sys }: SceneInputs): Scene {
+export default function createScene({ sys, assets }: SceneInputs): Scene {
+  setWorldBytes(assets[WORLD_ASSET].bytes);   // (the cities, the roads and the 2D art: worlddata.ts)
   let r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, sketch: Sketch, last = -1;
   const starts: number[] = [];
   return {

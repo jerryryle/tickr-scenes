@@ -1018,10 +1018,15 @@ export class Truck {
         }
         P.needsUpdate = true; moved = true;
       }
-      // (A part that shrinks away goes to its middle.)
+      // (The truck's own headlamps shrink away to their middles in the cartoon, whose own lamps take
+      // their place. On the atomic truck each moves whole, as its middle does.)
       if (shrink) for (const e of shrink) {
         w.copy(e.c).applyMatrix4(M); L.warp(w, trailer); w.applyMatrix4(Mi);
-        for (let i = e.start; i < e.start + e.count; i++) { full[i * 3] = w.x; full[i * 3 + 1] = w.y; full[i * 3 + 2] = w.z; }
+        if (L.tag !== "toon") w.sub(e.c);
+        for (let i = e.start; i < e.start + e.count; i++) {
+          if (L.tag === "toon") { full[i * 3] = w.x; full[i * 3 + 1] = w.y; full[i * 3 + 2] = w.z; }
+          else { full[i * 3] = P.getX(i) + w.x; full[i * 3 + 1] = P.getY(i) + w.y; full[i * 3 + 2] = P.getZ(i) + w.z; }
+        }
         moved = true;
       }
       const pos = new Float32Array(P.count * 3);

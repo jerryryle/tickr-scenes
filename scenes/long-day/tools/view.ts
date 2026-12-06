@@ -17,6 +17,8 @@ import { captureCanvasClass } from "../src/canvas.ts";
 import { plateAtlas, signAtlas } from "../src/signs.ts";
 import { makeFacadeMaterial, setFacadeAtlas } from "../src/facade.ts";
 import { paintFacadeAtlas } from "../src/facadeart.ts";
+import { setWorldBytes } from "../src/worlddata.ts";
+import { WORLD_ASSET } from "../build/world/world-packed.ts";
 import { viewShots } from "./view/spec.ts";
 import type { ShotSpec } from "./view/spec.ts";
 import { num } from "./view/subject.ts";
@@ -35,6 +37,7 @@ const VW_SUBJECTS: Record<string, Subject> = { ...SUBJECTS_DRIVE, ...SUBJECTS_MO
 const VW_KEYS = new Set(["az", "d", "h", "lx", "ly", "lz", "fov", "top", "cam", "up", "night", "secs", "t"]);
 
 export default function createScene({ sys, assets }: SceneInputs): Scene {
+  setWorldBytes(assets[WORLD_ASSET].bytes);   // (the cities, the roads and the 2D art: worlddata.ts)
   const shots = viewShots(VIEW_SPEC), built = new Map<string, Built>(), starts: number[] = [];
   { let t = 0; for (const s of shots) { starts.push(t); t += VIEW_VIDEO ? s.secs : 1; } }
   let r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, sun: THREE.DirectionalLight, hemi: THREE.HemisphereLight;

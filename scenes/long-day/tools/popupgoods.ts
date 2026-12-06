@@ -10,9 +10,12 @@ import { CARGO_MODELS } from "../src/cargomodels.ts";
 import { POP_CARGO } from "../src/cargo.ts";
 import { PP_PAGE } from "../src/city-popup/popup-buildings-town.ts";
 import { applyCraftPaper, PCF } from "../src/city-popup/popup-craft.ts";
+import { setWorldBytes } from "../src/worlddata.ts";
+import { WORLD_ASSET } from "../build/world/world-packed.ts";
 
 const PGS_COLS = 2, PGS_STEP = 2.8, PGS_ROW = 6, PGS_VAR = 1.3;
-export default function createScene({ sys }: SceneInputs): Scene {
+export default function createScene({ sys, assets }: SceneInputs): Scene {
+  setWorldBytes(assets[WORLD_ASSET].bytes);   // (the cities, the roads and the 2D art: worlddata.ts)
   let r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera;
   const goods = [...POP_CARGO], rows = Math.ceil(goods.length / PGS_COLS);
   return {

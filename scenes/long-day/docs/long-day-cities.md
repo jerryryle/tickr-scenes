@@ -315,7 +315,8 @@ committed. It writes them only when something they pack has changed.
 
 The Makefile copies the world asset in among each build's assets and lists it in the build's
 `scene.json` (`scripts/scenejson.ts`). `main.ts` hands its bytes to `src/worlddata.ts` when the
-scene starts; a test or a tool, run in Node without assets, reads the file the packer wrote.
+scene starts, and so does each tool scene in `tools/` that the toolkit renders. A test or a tool
+run as a Node program has no assets, and reads the file the packer wrote.
 
 1. `worldHeads` in `src/worlddata.ts` unpacks the heads on their first use, which is after `main.ts`
    has handed over the asset: the catalogue (`catalogue()` in `src/world.ts`) and `roadHead` in

@@ -15,8 +15,6 @@ import * as THREE from "three@0.187.0";
 import { Batch, quadGeometry } from "../../src/geom.ts";
 import { readConfig } from "../../src/env.ts";
 import { Journey } from "../../src/journey.ts";
-import { setWorldBytes } from "../../src/worlddata.ts";
-import { WORLD_ASSET } from "../../build/world/world-packed.ts";
 import { COUNTRY_CLEAR, CountryWorld, turbineRotor, turbineRotorAt, turbineTower } from "../../src/countryworld.ts";
 import { CountryRoad } from "../../src/country.ts";
 import { roadMapOf } from "../../src/roadmap.ts";
@@ -53,7 +51,6 @@ let dvWorld: CountryWorld | null = null;
 const dvRoot = new THREE.Group(), dvRoads = new Map<string, CountryRoad>();
 function dvWorldOf(ctx: ViewCtx) {
   if (!dvWorld) {
-    setWorldBytes(ctx.assets[WORLD_ASSET].bytes);
     // (The fleet's trucks as plain boxes, nose to +x, to see where they stand.)
     dvWorld = new CountryWorld(dvRoot as unknown as THREE.Scene, { ground: ctx.mats.solid, solid: ctx.mats.solid, lamp: ctx.mats.solid } as never, (stalls) => {
       const g = new THREE.Group();
