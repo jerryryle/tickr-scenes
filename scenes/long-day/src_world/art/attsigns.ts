@@ -89,7 +89,7 @@ function sgFrame(g: G, c: string, lw = 4, inset = 4, r = 8) { sgPanel(g, inset, 
 // size thick) and a drop shadow go under it.
 function sgText(g: G, text: string, cx: number, cy: number, w: number, size: number, fill: string, outline: string | null = null,
   font = "sans-serif", style = "bold", ol = 0.2, shadow: string | null = null) {
-  // (Measured as it plays, on the board's own fonts: src/artplay.ts artFitText.)
+  // (The player measures it on the board's own fonts: src/artplay.ts artFitText.)
   (g as any).fitText(text, cx, cy, w, size, fill, outline, font, style, ol, shadow);
 }
 // sgRibbon draws a ribbon banner across (cx, cy) with folded tails, and its words.

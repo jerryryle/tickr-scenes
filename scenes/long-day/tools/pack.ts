@@ -5,10 +5,10 @@
 // the map; and from src_world/art/, the 2D art, each painting recorded as calls on a canvas
 // (docs/long-day-cities.md, "The 2D art"). All of it goes as JSON packed by src/pack.ts, one item
 // after another, into the world asset: the cities' heads as one item and the roads' heads as
-// another, then each layout, contents and map, and the art. The asset, build/world/<WORLD_ASSET>, which the Makefile copies in
-// among the scene's assets and which is named after its contents' hash, so a new one never
-// replaces one a published version reads; build/world/world-packed.ts records its name and where
-// each item lies in it. The scene reads that asset (worlddata.ts) in place of the city files, contents files and
+// another, then each layout, contents and map, and the art. The asset is build/world/<WORLD_ASSET>,
+// which the Makefile copies in among the scene's assets. It is named after its contents' hash, so a
+// new one never replaces one a published version reads, and build/world/world-packed.ts records its
+// name and where each item lies in it. The scene reads that asset (worlddata.ts) in place of the city files, contents files and
 // road maps, so it holds a city's layout and contents only while it has the city planned, and a
 // road's map only while it has a drive along it. Both are build output, not committed.
 //
@@ -35,7 +35,7 @@ const cities = fs.readdirSync(src).filter((d) => d.startsWith("city-")).flatMap(
   .filter((e) => e.isDirectory()).map((e) => ({ id: `${d.slice("city-".length)}-${e.name}`, file: path.join(src, d, e.name, `${e.name}.ts`), contents: path.join(src, d, e.name, `${e.name}-contents.ts`) })))
   .filter((c) => fs.existsSync(c.file)).sort((a, b) => (a.id < b.id ? -1 : 1));
 const roads = fs.readdirSync(path.join(src, "roads")).filter((f) => /^road-.*\.ts$/.test(f)).sort().map((f) => ({ id: f.slice("road-".length, -".ts".length), file: path.join(src, "roads", f) }));
-// (The 2D art's paintings, and what they import.)
+// (The 2D art's paintings are inputs, and so is what they import.)
 const art = ["attsigns", "logos", "facade", "ads"].map((a) => path.join(src, "art", `${a}.ts`));
 const inputs = [...roads.map((r) => r.file), ...cities.flatMap((c) => [c.file, ...(fs.existsSync(c.contents) ? [c.contents] : [])]), ...art,
   ...["pack.ts", "rng.ts", "facadetiles.ts"].map((f) => path.join(sceneDir, "src", f)), path.join(sceneDir, "tools", "artrec.ts"), import.meta.filename];
@@ -55,8 +55,8 @@ if (stale) {
   const heads: Record<string, unknown> = {}, roadHeads: Record<string, unknown> = {}, items: [keyof typeof index, string, string, string][] = [], chunks: Uint8Array[] = [];
   let raw = 0, at = 0;
   // (Packed into the asset, and where it lies there.)
-  // (Its JSON with every character past ASCII escaped, as packBytes takes only ASCII: a sign's
-  // lettering may have one.)
+  // (Each item's JSON has every character past ASCII escaped, as packBytes takes only ASCII and a
+  // sign's lettering may have one.)
   const put = (kind: keyof typeof index, id: string, f: string, json: string) => {
     json = json.replace(/[^\x00-\x7f]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
     const p = packBytes(json);
@@ -77,8 +77,8 @@ if (stale) {
     roadHeads[r.id] = { length: M.length, end: M.heading[M.heading.length - 1] };
     items.push(["roads", r.id, r.file, JSON.stringify(M)]);
   }
-  // (The 2D art, recorded as calls on a canvas, src/artplay.ts: the attraction signs, the logos'
-  // outlines as they are, the facade atlas's two canvases and the billboard ads.)
+  // (The 2D art is recorded as calls on a canvas, src/artplay.ts: the attraction signs, the facade
+  // atlas's two canvases and the billboard ads. The logos' outlines go as they are.)
   const { ATTRACTION_SIGNS } = await import(pathToFileURL(art[0]).href);
   items.push(["art", "attsigns", art[0], JSON.stringify(ATTRACTION_SIGNS.map((p: (g: CanvasRenderingContext2D) => void) => recordArt(p)))]);
   const { RYDER, BATON } = await import(pathToFileURL(art[1]).href);

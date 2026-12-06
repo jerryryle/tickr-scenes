@@ -105,7 +105,11 @@ function visit(file: string, from?: string) {
   for (const l of [...dropLines].filter((l) => !dropLines.has(l + 1)))
     if (lines[l + 1] === "") dropLines.add(l + 1);   // the blank line after an import block
   let kept = lines.filter((_, i) => !dropLines.has(i));
-  if (opts["strip-comments"]) kept = kept.map((l) => l.trimEnd()).filter((l) => l);
+  if (opts["strip-comments"]) {
+    // (A line a string or template literal spans is part of its text, so it stays as it is.)
+    const inLiteral = literalLines(kept.join("\n"));
+    kept = kept.map((l, i) => inLiteral.has(i) ? l : l.trimEnd()).filter((l, i) => l || inLiteral.has(i));
+  }
   order.push({ file, body: kept.join("\n").trimEnd() });
   state.set(file, "done");
 }
@@ -129,6 +133,23 @@ function blankComments(sf: ts.SourceFile, text: string): string {
     at = b;
   }
   return out + text.slice(at);
+}
+
+// literalLines gives the numbers of the lines that a string or template literal spanning more than
+// one line covers, from its first line to its last.
+function literalLines(text: string): Set<number> {
+  const sf = ts.createSourceFile("lines.ts", text, ts.ScriptTarget.Latest, true), lines = new Set<number>();
+  const literal = new Set([ts.SyntaxKind.StringLiteral, ts.SyntaxKind.NoSubstitutionTemplateLiteral, ts.SyntaxKind.TemplateHead,
+    ts.SyntaxKind.TemplateMiddle, ts.SyntaxKind.TemplateTail]);
+  const visit = (n: ts.Node) => {
+    if (literal.has(n.kind)) {
+      const a = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line, b = sf.getLineAndCharacterOfPosition(n.end).line;
+      for (let l = a; l <= b && b > a; l++) lines.add(l);
+    }
+    n.getChildren(sf).forEach(visit);
+  };
+  visit(sf);
+  return lines;
 }
 
 function declaredNames(s: ts.Statement): string[] {

@@ -18,6 +18,8 @@ import { gateEnd } from "../src/citylimits.ts";
 import { freewayGate } from "../src/freewaygeom.ts";
 import { ATTRACTIONS } from "../src/attractions.ts";
 import { attractionSigns } from "../src/attsigns.ts";
+import { AD_VIC_WALL } from "../src/signs.ts";
+import { artItem } from "../src/artplay.ts";
 
 {
   const proc = (globalThis as any).process, errs: string[] = [];
@@ -27,6 +29,9 @@ import { attractionSigns } from "../src/attsigns.ts";
   let pts = 0;
   const plans = new Map<string, CityPlan>();
   if (attractionSigns().length !== ATTRACTIONS.length) err(`${ATTRACTIONS.length} attractions but ${attractionSigns().length} signs`);
+  // (The ads in the world asset, src_world/art/ads.ts, are as many as signs.ts lays out.)
+  const ads = artItem<unknown[]>("ads").length;
+  if (ads !== AD_VIC_WALL[1] + 1) err(`${ads} ads in the world asset but signs.ts lays out ${AD_VIC_WALL[1] + 1}`);
   for (const r of WORLD_ROADS) {
     const M = roadMapOf(r), A = catalogue().find((F) => F.id === r.a.city)!, B = catalogue().find((F) => F.id === r.b.city)!;
     if (M.id !== r.id) err(`${r.id}: its map is ${M.id}'s`);

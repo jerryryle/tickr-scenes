@@ -25,5 +25,10 @@ export function unpackWorld(kind: "heads" | "layouts" | "contents" | "roads" | "
 // once, on first use: so not while modules load, before main.ts gives the asset.
 const unpackedHeads: Record<string, Record<string, unknown>> = {};
 export function worldHeads<T>(which: "cities" | "roads"): Record<string, T> {
-  return (unpackedHeads[which] ??= JSON.parse(unpackWorld("heads", which) ?? "{}")) as Record<string, T>;
+  if (!unpackedHeads[which]) {
+    const json = unpackWorld("heads", which);
+    if (json === null) throw new Error(`the world asset ${WORLD_ASSET} holds no ${which}' heads`);
+    unpackedHeads[which] = JSON.parse(json);
+  }
+  return unpackedHeads[which] as Record<string, T>;
 }

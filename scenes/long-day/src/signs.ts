@@ -1,7 +1,7 @@
 // Signs, billboards and the marquee.
 // Facility name signs and billboard ads share one atlas texture (1024 wide): the top holds 256
 // name slots of 256x32 that chunks take when built and give back when disposed (cached chunks
-// keep theirs); below them, up to 24 billboard ads of 256x96, drawn once; and below those, eight art
+// keep theirs); below them, AD_COLS x AD_ROWS slots for billboard ads of 256x96, drawn once; and below those, eight art
 // slots of the same size for the paintings roadside attractions bring (attsigns.ts), taken and given
 // back like the name slots. So a chunk's signs and billboards are a single quad mesh with a single
 // material. Everything is drawn lazily (bake(), called from

@@ -34,6 +34,9 @@ export function artRecorder(live: string[] = []): { g: CanvasRenderingContext2D;
       return { artGradient: id, addColorStop: (o: number, c: string) => { ops.push(["stop", id, o, c]); } };
     },
     measureText: () => { throw new Error("a recorded painting measures no text: letter it with a live part"); },
+    // (A call whose result the painting would use, which a recording cannot give.)
+    ...Object.fromEntries(["createRadialGradient", "createConicGradient", "createPattern", "getImageData", "getLineDash", "getTransform",
+      "isPointInPath", "isPointInStroke"].map((m) => [m, () => { throw new Error(`a recorded painting cannot call ${m}`); }])),
   };
   const g = new Proxy({}, {
     get: (_t, name: string) => special[name] ?? ((...a: unknown[]) => {

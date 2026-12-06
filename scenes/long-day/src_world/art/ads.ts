@@ -10,7 +10,7 @@
 // (Plain Node: pack.ts imports this as it is.)
 type Ad = (g: CanvasRenderingContext2D) => void;
 const AD_W = 256, AD_H = 96;
-// (Centred bold text, shrunk to fit `width`, in the fill colour.)
+// (fitAtlasText letters centred bold text in the fill colour, shrunk to fit `width`.)
 const fitAtlasText = (g: CanvasRenderingContext2D, text: string, cx: number, cy: number, width: number, size: number, weight = "bold", family = "sans-serif") =>
   (g as any).atlasText(text, cx, cy, width, size, weight, family);
 const RED = "#ce1126";
