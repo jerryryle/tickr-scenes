@@ -6,7 +6,6 @@ import * as THREE from "three@0.187.0";
 import { keepMaterialWarm } from "./geom.ts";
 import type { Config } from "./env.ts";
 import type { Season } from "./climate.ts";
-import type { VisitSpec } from "./visits.ts";
 import { captureCanvasClass } from "./canvas.ts";
 import { ChunkStreamer, disposeTree } from "./chunks.ts";
 import type { ChunkBuild } from "./chunks.ts";
@@ -65,12 +64,10 @@ import { FIG_STYLE } from "./bodies.ts";
 import { parkedLook } from "./styles.ts";
 import { THEMES } from "./theme.ts";
 import type { PresPart, SceneParts } from "./parts.ts";
-import { TestViews } from "./testviews.ts";
 import { SEA_FAR, TownSea } from "./sea.ts";
 import { StreetLife } from "./life.ts";
-import { watchedVignette } from "./vignettes.ts";
-import type { LifeFocus } from "./life.ts";
-import type { JourneyClock } from "./journey.ts";
+import type { Scenario } from "./scenario.ts";
+import { newJourney } from "./simrun.ts";
 import { popupBlocks } from "./citypopup.ts";
 
 const STREAM_RADIUS = 3;
@@ -86,20 +83,39 @@ const FORK_SPOT_RADIUS = 1.8;   // the spotlight on the forklift in a docked tra
 // round the next stops, at most PREFETCH_MAX of them.
 const PREFETCH_STEP = 20, PREFETCH_MAX = 320, PREFETCH_STOPS = 3, ENTRY_PREFETCH = 3;   // ENTRY_PREFETCH: blocks on in from the gate built coming in to town
 
-// What the board host (main.ts) settles before the scene is built: the journey's config with its seed
-// resolved, the day's clock at journey time 0 and the first city's season, any visits given, the
-// journey time at scene time 0, whether to keep snapshots for scrubbing (the preview), the place
-// traffic spawns round, and the test renders' camera view and logs.
+// What the host settles before the scene is built: the board's (main.ts) or the test entry's
+// (tools/run.ts). The journey's config with its seed resolved, the wall clock at journey time 0 and
+// the first city's season, the scenario ({} on the board), the journey time at scene time 0
+// (simrun.ts startTime), whether to keep snapshots for scrubbing (the preview, or a scrub run), and
+// a test render's hooks.
 export interface LongDayOptions {
-  cfg: Config; clock: JourneyClock; season: Season;
-  visits?: Record<number, VisitSpec>;
-  base: number; snapshots: boolean; focus: LifeFocus | null;
-  view: string; camLog: boolean; scrubTest: number; memLog: number;
+  cfg: Config; wall0: number; season: Season; scenario: Scenario; base: number; snapshots: boolean;
+  test?: TestHooks;
 }
+// A test render's hooks into the scene (tools/run.ts), none of them set on the board. `camera`
+// makes a camera asked after the director each tick; `frameTime` warps the frames' scene time (a
+// scrub run's timeline); `onTick` is called at every presentation tick, `onRoad` as the road shown
+// switches, `onFrame` after each frame is drawn; `journeyLog` and `vigLog` take the journey's and a
+// cast vignette's log lines, and `snapSkipped` collects the snapshot fields left unsaved (snap.ts).
+export interface TestHooks {
+  camera?: (parts: SceneParts) => TestCamera;
+  frameTime?: (t: number) => number;
+  onTick?: (parts: SceneParts) => void;
+  onRoad?: (pr: RoadPick) => void;
+  onFrame?: (parts: SceneParts, t: number) => void;
+  journeyLog?: (line: string) => void;
+  vigLog?: (line: string) => void;
+  snapSkipped?: Set<string>;
+}
+// A test camera (tools/run/views.ts). `frame` places the camera and returns true when it takes the
+// frame, after the director has updated; `streams` says whether it streams the city round its own
+// view this tick; `drawn` is called after the street life is drawn.
+export interface TestCamera { frame(dt: number): boolean; streams(): boolean; drawn?(): void }
+// The road the country world draws, and how far along it the truck is (pickRoad).
+export type RoadPick = { road: CountryRoad; u: number; s: number; dx: number; dz: number };
 
 export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
-  const cfg = o.cfg, VIEW = o.view;
-  const TOUR_VIEW = VIEW !== "" && VIEW !== "scrub" && VIEW !== "countryTop" && VIEW !== "rear" && VIEW !== "door" && VIEW !== "yard" && VIEW !== "dock" && VIEW !== "dockIn" && VIEW !== "dockSide" && VIEW !== "siteEdge" && VIEW !== "jam" && VIEW !== "top" && !VIEW.startsWith("crew");   // test renders with a tour camera
+  const cfg = o.cfg, T = o.test;
   let engine: Engine, streamer: ChunkStreamer, hud: Hud;
   let puffs: PuffSystem, kit: TruckKit, fleet: FleetBaker, truck: Truck, journey: Journey, mats: CityMaterials, director: Director, crew: Crew, dockFx: DockFx, frontDoor: FrontDoorFx;
   let other: Truck | null = null;
@@ -115,19 +131,19 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     get engine() { return engine; }, get backdrop() { return backdrop; }, get atmosphere() { return atmosphere; }, get journey() { return journey; },
     get truck() { return truck; }, get other() { return other; }, get traffic() { return traffic; }, get trafficView() { return trafficView; }, get crowd() { return crowd; }, get ambient() { return ambient; }, get monorail() { return monorail; },
     get crew() { return crew; }, get streamer() { return streamer; }, get focus() { return focus; }, worldOffset: () => worldOffset(),
+    get director() { return director; }, get tick() { return presK; }, get fogClear() { return fogClear; },
   };
-  const views = new TestViews(parts);
+  const testCam = T?.camera?.(parts) ?? null;
   let sea: TownSea;
   let roadShown: CountryRoad | null = null;
   const skyTmp = new THREE.Color(), skyTmp2 = new THREE.Color();
   const headSpots = new HeadSpots();   // (the headlight slots' candidates, reused every frame)
-  let memLogSlot = -1;
   let baked = false, cityShown = -1, tabletKey = "";
   let lastMode: Mode | "" = "";
   const focus = new THREE.Vector3(), aheadDir = { x: 0, z: 0 };
   const pose: Pose = { x: 0, z: 0, h: 0, k: 0 };
   const spotSeat = new THREE.Vector3(), spotChest = new THREE.Vector3();
-  let base = 0, scrubPrev = 0;          // journey time at scene time 0
+  let base = 0;          // journey time at scene time 0
   let lastX = NaN, lastZ = 0;   // the truck's last rendered position, for wheel travel
 
 
@@ -365,13 +381,12 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   function streamRound(ahead: boolean) {
     // (Outside town only as it comes in: the town it is coming to, round its gate.)
     if (ahead) { aheadDir.x = Math.cos(truck.heading); aheadDir.z = -Math.sin(truck.heading); if (!truckOutside() || journey.st.mode === "inbound") updatePrefetch(); }
-    const vk = VIEW === "vignette" ? watchedVignette(journey.visits.of(0).spec) : null;
-    if (!(vk && crowd.vig.view(vk))) streamer.update(truck.root.position, ahead ? aheadDir : null);   // (test renders: streamed round the vignette instead)
+    streamer.update(truck.root.position, ahead ? aheadDir : null);
   }
 
   function placeCamera(dt: number) {
     director.update({ journey, truck, other, dt, gag: crew.gagPoint, driver: crew.inSeat ? null : driverChest.copy(crew.driver.root.position).setY(crew.driver.root.position.y + 1.1) });
-    if (views.fixed() || views.tour(dt)) return;   // (the test renders' own views: testviews.ts)
+    if (testCam?.frame(dt)) return;   // (a test render's camera: tools/run/views.ts)
     const cam = engine.camera;
     truck.interiorView = director.interior;
     focus.copy(truck.root.position);
@@ -402,7 +417,6 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   // the new city's coordinates (continuous playback) or, after a seek, the arrival straight alone;
   // none once the truck is well into town (or the way out is still far off).
   const tmpPose: Pose = { x: 0, z: 0, h: 0, k: 0 }, tmpPose2: Pose = { x: 0, z: 0, h: 0, k: 0 };
-  type RoadPick = { road: CountryRoad; u: number; s: number; dx: number; dz: number };
   function pickRoad(): RoadPick | null {
     const r = pickRoad0();
     if (!r) return null;
@@ -508,7 +522,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     presK++;
     step(presK / TICK_HZ, 1 / TICK_HZ, false);
     if (!PREVIEW) while (idleTrucks.length) idleTrucks.pop()!.dispose();   // (only a part-tick's undo needs them)
-    if (o.scrubTest || o.camLog) scrubTestLog();
+    T?.onTick?.(parts);
     if (PREVIEW && onBoundary(presK)) {
       snaps.set(presK, presSave());
       for (const [k, sn] of snaps) if (Math.abs(sn.city - presCity) > 1) snaps.delete(k);
@@ -541,7 +555,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     presCity = -1; presK = k;
     step(k / TICK_HZ, 0, true);
     if (PREVIEW && onBoundary(k) && !snaps.has(k)) snaps.set(k, presSave());
-    if (o.scrubTest || o.camLog) scrubTestLog();
+    T?.onTick?.(parts);
   }
   // One update of the presentation at journey time `time`, `dt` after the last (0 and `fresh` when
   // starting from scratch; `part` for a frame's part-tick, which is undone after drawing).
@@ -575,7 +589,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     if (!pr) { if (roadShown) { countryWorld.setRoad(null); roadShown = null; } }
     else if (pr.road !== roadShown) {
       countryWorld.setRoad(pr.road); roadShown = pr.road; countryWorld.setOffset(pr.dx, pr.dz); switched = true;
-      if (o.camLog) sys.log(`ROAD ${pr.road.inp.kind}${pr.road.inp.toFreeway ? " to-freeway" : ""} c${pr.road.inp.city} at u${pr.u.toFixed(1)} s${pr.s.toFixed(0)}: ${pr.road.pieces.map((p) => `${p.kind}${p.open ? "(open)" : ""}@${p.s.toFixed(0)}`).join(" ")} stops ${pr.road.stops.map((x) => `${x.kind}@u${x.arrive.toFixed(1)}`).join(" ")}${pr.road.tractorRun ? ` tractor appear@u${pr.road.tractorRun.appear.toFixed(1)} pass@s${pr.road.tractorRun.pass0.toFixed(0)}-${pr.road.tractorRun.pass1.toFixed(0)}` : ""}`);
+      T?.onRoad?.(pr);
     }
     else {
       const o = countryWorld.offset;
@@ -623,26 +637,10 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     // (The preview also streams exactly what is round the truck at every tick, not only when a frame
     // is drawn: the view distance follows what is built, so it then depends only on the tick, and a
     // scrub's catch-up ticks see what playing forward saw. A part-tick leaves both to the frame.)
-    if (!TOUR_VIEW && !part) { streamRadius(); if (streamer.exact) streamRound(false); }
+    if (!testCam?.streams() && !part) { streamRadius(); if (streamer.exact) streamRound(false); }
     placeCamera(dt);
   }
-  // Test renders (scrubTest): the camera and truck at every tick, to compare a scrub with playing forward.
-  // Its timeline: forward to scrubTest seconds at one uneven frame rate, then back to half
-  // way and forward again at another.
-  function scrubTestTime(t: number) {
-    const S = o.scrubTest;
-    return t < S ? t : Math.min(S, S / 2 + (t - S) * 2.1 + 0.004);
-  }
-  let scrubLogged = -1;
-  const skipLogged = new Set<string>(), snapSkipped = o.scrubTest || o.camLog ? new Set<string>() : null;
-  recordSkipped(snapSkipped);
-  function scrubTestLog() {
-    if (presK === scrubLogged) return;
-    scrubLogged = presK;
-    if (snapSkipped) for (const f of snapSkipped) if (!skipLogged.has(f)) { skipLogged.add(f); sys.log(`SNAP skipped ${f} (not plain data: not saved)`); }
-    const c = engine.camera, p = truck.root.position;
-    sys.log(`TICK ${presK} ${c.position.x.toFixed(5)} ${c.position.y.toFixed(5)} ${c.position.z.toFixed(5)} ${c.quaternion.x.toFixed(6)} ${c.quaternion.y.toFixed(6)} ${c.quaternion.z.toFixed(6)} ${c.quaternion.w.toFixed(6)} ${p.x.toFixed(4)} ${p.z.toFixed(4)} ${director.beat}/${director.variant} ${journey.st.mode} ${journey.st.v.toFixed(2)} ${truck.heading.toFixed(4)} ${c.fov.toFixed(2)} ${p.y.toFixed(3)} fog ${fogClear.toFixed(3)} r${streamer.radius} acc ${journey.accel.toFixed(3)}${journey.plan.style.theme?.id === "popup" ? ` pp ${popupBlocks(journey.plan).digest()}` : ""} ${truck.model}/${other?.model ?? "-"}`);
-  }
+  recordSkipped(T?.snapSkipped ?? null);
 
   function backdropState(pr: { road: CountryRoad; s: number } | null): { city: number; p: number } {
     const st = journey.st, ex = journey.exitRoadAhead;
@@ -689,12 +687,14 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       engine.backdrop = backdrop;
       ATLAS_UPLOAD.renderer = engine.renderer;   // (the sign and plate atlases upload just what they draw)
       hud = new Hud();
-      const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles }, clock = o.clock;
+      const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
       base = o.base;
       // (Given visits, from the start: the first frame seeks to `base` and plays the first visit up
-      // to it with its street life, however long the visit ran past its planned slot (make replay
-      // renders one this way). Else at base's planned city, quick however far in.)
-      journey = new Journey(cfg, o.visits ? 0 : base, o.season, { visits: o.visits, probes, clock, onEvent: o.camLog ? (line) => sys.log(`J ${line}`) : undefined });
+      // to it with its street life, however long the visit ran past its planned slot. Else at base's
+      // planned city, quick however far in: simrun.ts newJourney.)
+      const tl = performance.now(), run = newJourney({ cfg, season: o.season, scenario: o.scenario, wall0: o.wall0, probes, journeyLog: T?.journeyLog, vigLog: T?.vigLog }, base);
+      seekMs = performance.now() - tl;
+      journey = run.journey;
       journey.keyframing = journey.keepNeighbours = o.snapshots;   // (only the preview scrubs)
       puffs = new PuffSystem(engine.scene);
       kit = new TruckKit();
@@ -739,17 +739,15 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // drawn in the sketch's tones: sketch.ts applySketchTone.)
       for (const m of [movers, engine.mats.ground, crewMat, people]) applySketchTone(m);
       for (const m of [movers, crewMat, people]) applyCraftPaper(m);   // (their paper finish in the pop-up town: city-popup/popup-craft.ts)
-      traffic = new Traffic();
+      traffic = run.life.traffic;
       trafficView = new TrafficView(engine.scene, movers, (model, toon, carriage, atomic) => fleet.vehicle(model, toon, carriage, atomic, parkedLook(journey.plan.style).popup));
-      crowd = new Crowd(probes, VIEW === "vignette" ? (line) => sys.log(line) : null);   // (test renders watching a cast vignette: VIG lines)
+      crowd = run.life.crowd;
       crowdView = new CrowdView(engine.scene, people, movers);
       cityCars = new FreewayTraffic(engine.scene, movers); roadCars = new FreewayTraffic(engine.scene, movers);
       ambient = new Ambient(engine.scene, engine.mats.ground);
-      blimp = new Blimp();
+      blimp = run.life.blimp;
       seaLife = new SeaLife(engine.world, engine.mats.ground);
       sea = new TownSea(engine.world, seaLife.surface);
-      // The clock first: attaching street life replays the city so far, and its vignettes and
-      // pedestrians keep the hours.
       atmosphere = new Atmosphere(engine.scene, backdrop.scene);
       for (const th of THEMES) th.setup?.(parts);   // (their landmarks' machinery and skies: theme.ts)
       presParts = [
@@ -762,11 +760,8 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       ];
       // (The journey keeps the hours, a visit's pinned hour among them; the sky runs on scene time,
       // which is journey time less base.)
-      atmosphere.wall0 = clock.wall0 + base * 1000;
+      atmosphere.wall0 = o.wall0 + base * 1000;
       atmosphere.hourOf = (t) => journey.hourAt(base + t);
-      const tl = performance.now();
-      journey.attachLife(new StreetLife(traffic, crowd, blimp, o.focus));
-      seekMs = performance.now() - tl;
 
       const facadeMat = makeFacadeMaterial();
       applyCutaway(facadeMat); applyDriverSpot(facadeMat);
@@ -796,7 +791,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       atmosphere.update(0, engine, backdrop, journey.plan.style.sky, weatherMix(journey.climate.weather), journey.plan.style.theme?.id === "storybook" ? 1 : 0);
       setSignalTime(journey.clockTime + journey.frac);
       streamer.fill(truck.root.position);
-      if (TOUR_VIEW) { views.tour(0); streamer.fill(focus); }
+      if (testCam?.streams()) { testCam.frame(0); streamer.fill(focus); }
       crew.update(0, journey, truck, other, engine.camera); dockFx.update(journey); frontDoor.update(journey, crew.workerRoot, crew.forkDoor);
       for (const th of THEMES) th.looks?.(parts);
       truck.update(0);
@@ -809,8 +804,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     },
     render(ctx, frame) {
       let { t, dt } = frame;
-      if (o.scrubTest) t = scrubTestTime(t);
-      if (VIEW === "scrub") { const t2 = t < 6 ? t : t - 4; dt = t2 - scrubPrev; scrubPrev = t2; t = t2; }   // test renders: a scrub back
+      if (T?.frameTime) t = T.frameTime(t);   // (a scrub run's timeline)
       if (!baked) {
         captureCanvasClass(ctx);
         // Canvases exist now: paint the facade atlas (the city's buildings have none until then;
@@ -850,13 +844,13 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // Street life around the truck (none on the open road): simulated with the journey, drawn
       // between its last two steps.
       trafficView.time = shown; trafficView.draw(traffic, alpha, crowd.clowns);
-      if (VIEW === "traffic") views.tour(0);   // (the vehicle it follows as drawn this frame: TrafficView.vehiclePose)
+      testCam?.drawn?.();   // (the "traffic" view follows a vehicle as drawn this frame: TrafficView.vehiclePose)
       crowd.draw(crowdView, alpha, shown, journey.hourAt(shown));
-      ambient.update(shown, alpha, journey.plan, TOUR_VIEW ? focus : truck.root.position, inCity, blimp);
+      ambient.update(shown, alpha, journey.plan, testCam?.streams() ? focus : truck.root.position, inCity, blimp);
       monorail.update(shown, journey.plan);
       seaLife.update(shown);
       for (const th of THEMES) th.life?.(shown);   // (the landmarks' machinery: theme.ts)
-      if (!TOUR_VIEW) streamRound(true);
+      if (!testCam?.streams()) streamRound(true);
       prepareNextCity();
       fleet.work(FLEET_MS);
       {
@@ -910,18 +904,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       crew.firstPerson(engine.camera);
       engine.draw(ctx);
       if (held) presLoad(held);
-      if (o.memLog > 0 && Math.floor(t / o.memLog) !== memLogSlot) {
-        memLogSlot = Math.floor(t / o.memLog);
-        (globalThis as any).gc?.();   // test builds: measure what is actually retained
-        let objs = 0, sceneAB = 0; const seenG = new Set<any>(), seenA = new Set<any>();
-        engine.scene.traverse((o: any) => {
-          objs++;
-          const g = o.geometry; if (!g || seenG.has(g)) return; seenG.add(g);
-          for (const a of [...Object.values(g.attributes), g.index] as any[]) { const arr = a?.array; if (arr && !seenA.has(arr.buffer)) { seenA.add(arr.buffer); sceneAB += arr.buffer.byteLength; } }
-        });
-        const mi = engine.renderer.info.memory, pm = (globalThis as any).process?.memoryUsage?.();
-        sys.log("MEMLOG " + JSON.stringify({ t: Math.round(t), city: journey.st.city, mode: journey.st.mode, geo: mi.geometries, tex: mi.textures, prog: engine.renderer.info.programs?.length ?? 0, objs, heap: pm ? Math.round(pm.heapUsed / 1e6) : -1, ext: pm ? Math.round(pm.external / 1e6) : -1, ab: pm ? Math.round(pm.arrayBuffers / 1e6) : -1, sceneAB: Math.round(sceneAB / 1e6), gc: typeof (globalThis as any).gc, rss: pm ? Math.round(pm.rss / 1e6) : -1, chunks: streamer.chunks.size, cached: streamer.cache.size, cacheMB: Math.round(streamer.cacheBytes / 1e6), restored: streamer.restored, prefetched: streamer.prefetched, pfPending: streamer.prefetchPending, plateFree: plateAtlas.freeSlots, built: streamer.built, signsFree: signAtlas.freeSlots }));
-      }
+      T?.onFrame?.(parts, t);
       if (cfg.debugHud) {
         const st = journey.st, ns = journey.nextStop;
         const t = st.cityTime;

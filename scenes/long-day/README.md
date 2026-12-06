@@ -99,12 +99,13 @@ subject name it does not know stops it with the list of those it does.
  Each city of a journey is a visit:
 its city, its way in, and seeds for its jobs, its dressing (traffic, pedestrians, parked cars and
 boats), its vignettes and its drive out. A test may build any visit (the `visits` option of
-`Journey`, `VisitSpec` in `src/visits.ts`), and a render its first one:
+`Journey`, `VisitSpec` in `src/visits.ts`), and a test render its first ones (`make shot`, whose
+run spec is described in `tools/run/spec.ts`):
 
 ```bash
-make debug DEFINE="DEBUG_VISIT=city=coastal-seacliff,truck=tractor,season=winter,weather=snow"
-make debug DEFINE="DEBUG_VISIT=city=metro-midtown+city=brick-ironworks,arriveBy=r40"   # two visits: midtown, then along r40
-make debug DEFINE="DEBUG_SCENARIO=mattress-drop DEBUG_VIEW=crewQ"   # a named scenario (src/scenarios.ts), from just before its stop
+make shot RUN='visit=city=coastal-seacliff,truck=tractor,season=winter,weather=snow'
+make shot RUN='visit=city=metro-midtown+city=brick-ironworks,arriveBy=r40'   # two visits: midtown, then along r40
+make shot RUN='scenario=mattress-drop view=crewQ' VIDEO=1   # a named scenario (src/scenarios.ts), from just before its stop
 ```
 
 A spec can also fix the visit's stops, freight, snow and hour, and a visit captured from any seed
@@ -341,7 +342,7 @@ tower, a balloon, a spinning teacup and a snail (`src/storyvehicles.ts`). Each i
 far it has come, so scrubbing replays them. The legged ones keep their feet planted on the road
 while the body goes over them (the strider's legs reach by two-bone IK), and each rig carries a lamp
 that lights after dark as a car's headlamp does. `make view VIEW=storyrides`
-shows them, and `DEBUG_VIEW=traffic` follows them in the scene.
+shows them, and a test render's `view=traffic` follows them in the scene.
 
 One block is the knitting works (`CityPlan.worksBlock`). It is a shallow van dock under a
 barrel-roofed spinning hall, with its process laid out in the yard beside it. The process runs from
@@ -377,7 +378,7 @@ drop, and `make view VIEW=wonders` shows the models.
 `test/storybook.ts` checks the frequency and the works; to look at it:
 
 ```bash
-make debug DEFINE="DEBUG_VISIT=city=storybook-fizzlebury DEBUG_VIEW=worksHigh DEBUG_SKIP_MINUTES=2"
+make shot RUN='visit=city=storybook-fizzlebury view=works at=120'
 make tool TOOL=whimsy SECS=14   # the art-direction sketch it started from
 ```
 
@@ -428,7 +429,7 @@ only period goods (`VIC_CARGO` in `src/cargo.ts`, `test/viccargo.ts`), by hand, 
 lift, and the city after it gets the brewery's barrels. To look at it:
 
 ```bash
-make debug DEFINE="DEBUG_VISIT=city=victorian-ravensgate DEBUG_VIEW=street"
+make shot RUN='visit=city=victorian-ravensgate view=street'
 make view VIEW=vicbuildings   # also vicstreets, vicrides, vicpeople, vicwonders, carriages
 ```
 
@@ -478,7 +479,7 @@ over the whole stretch. The truck takes on ink as it starts, and swaps to the dr
 already reads as paper and ink (`SK_TRUCK_SWAP`). To look at it:
 
 ```bash
-make debug DEFINE="DEBUG_VISIT=city=sketch-inkwell DEBUG_VIEW=street DEBUG_SKIP_MINUTES=5"
+make shot RUN='visit=city=sketch-inkwell view=street at=300'
 make tool TOOL=sketchkit SECS=21     # its buildings and street pieces; also sketchmovers, sketchtrucks
 ```
 
@@ -581,7 +582,7 @@ the same green paper with paper-panel fields (`ppOutskirtCell` in `src/city-popu
 to card once the town's reach passes `PTK_SWAP` (`src/truck.ts`). To look at it:
 
 ```bash
-make debug DEFINE="DEBUG_VISIT=city=popup-storybrook DEBUG_VIEW=street"
+make shot RUN='visit=city=popup-storybrook view=street'
 make view VIEW=popup                 # a street of folding blocks (tools/view/popup.ts); also popupmechs, popupbox
 make tool TOOL=popuptrucks SECS=15   # every truck as card; also popupmovers, popuppeople, popupgoods
 ```
@@ -641,7 +642,7 @@ trucks are atomic when it stands on the half of the road nearer Futura (`halfOf`
 `src/country.ts`), since the reach ends short of every stop on Futura's roads. To look at it:
 
 ```bash
-make debug DEFINE="DEBUG_VISIT=city=fair-futura,hour=12,snow=no DEBUG_VIEW=street"
+make shot RUN='visit=city=fair-futura,hour=12,snow=no view=street'
 make view VIEW="fairride cam=row"    # the concept cars (tools/view/models.ts); also fairpeople
 make tool TOOL=fairgoods SECS=11     # the town's goods
 make tool TOOL=atomicmood SECS=12    # the atomic-age concepts; Futura is the second
@@ -660,7 +661,7 @@ the truck comes within 100 m, stays until its kind is done or the visit ends, an
 does not fit. To watch one in a test render, the `hydrant` scenario in `src/scenarios.ts` casts one:
 
 ```bash
-make debug DEFINE="DEBUG_VIEW=vignette DEBUG_SCENARIO=hydrant"
+make shot RUN='scenario=hydrant view=vignette' VIDEO=1
 ```
 
 The same `cast` places a person of the crowd's kinds on a block side, walking or waiting at the
@@ -673,7 +674,7 @@ kept, detached, in a cache (up to `CHUNK_CACHE_BYTES` of geometry, `src/main.ts`
 disposed, so streets driven again come straight back, and the blocks round the rest of the truck's
 route and its next stops are built ahead into that cache in otherwise idle frames. A kept chunk
 holds its sign and plate atlas slots, so the cache sheds its oldest chunks when either atlas runs
-low. `DEBUG_MEMLOG` reports the cache's size and hits.
+low. A test render's `memlog=<s>` reports the cache's size and hits.
 
 `src/slices.ts` runs work a piece at a time. While the truck is in a city, the next city's street
 graph (`CityPlan.prepare`), then its sea and the boats on it, are built a few pieces a frame
@@ -693,14 +694,17 @@ mask saying which pixels take the building's colour, which are glass lit from in
 and how brightly. To look at the atlas, bundle a script that captures a
 canvas class with `captureCanvasClass` and writes `paintFacadeAtlas()`'s canvases to PNG.
 
-`src/debug.ts` holds build-time debug constants (`DEBUG_SKIP_MINUTES`, `DEBUG_VISIT`,
-`DEBUG_VIEW`, `DEBUG_SEED`, `DEBUG_MEMLOG`, `DEBUG_SCRUBTEST`, `DEBUG_CAMLOG`).
-Shipping builds use its defaults; a debug build overrides them, since the board only passes env
-keys that are in the scene's schema:
+A test render builds the scene from `tools/run.ts` in place of the board host (`src/main.ts`). It
+takes one run spec, which names a scenario or gives the visits, the start, the camera and the log
+lines (`tools/run/spec.ts`), and `make shot` renders it:
 
 ```bash
-make debug DEFINE="DEBUG_SKIP_MINUTES=4 DEBUG_VISIT=city=metro-midtown,hour=18"
+make shot RUN='visit=city=metro-midtown,hour=18 at=240' SECS=20
+make shot RUN='scenario=mattress-drop camlog' VIDEO=1   # with the TICK, ROAD and J lines in build/shot/log.txt
 ```
+
+The scrub check renders each line of `scrub.txt` the same way. `make replay` writes the moment it
+reproduces as a run spec, and with `SCENARIO=<name>` as an entry for `src/scenarios.ts`.
 
 ## Tests
 

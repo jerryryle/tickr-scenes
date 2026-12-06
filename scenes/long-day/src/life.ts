@@ -130,7 +130,7 @@ export class StreetLife implements LifeHook {
   // `focus`, which only a test render gives, is where the traffic spawns round in place of the
   // truck: a point, or a block of the city played (by its key), as a camera watching one place
   // needs its streets busy.
-  constructor(private traffic: Traffic, private crowd: Crowd, private blimp: Blimp, private readonly focus: LifeFocus | null = null) {}
+  constructor(readonly traffic: Traffic, readonly crowd: Crowd, readonly blimp: Blimp, private readonly focus: LifeFocus | null = null) {}
   private carsClear = (x0: number, z0: number, x1: number, z1: number, secs: number) => this.traffic.crossingClear(x0, z0, x1, z1, secs);
 
   reset(j: Journey) {

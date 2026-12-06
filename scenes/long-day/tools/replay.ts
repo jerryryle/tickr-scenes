@@ -1,25 +1,35 @@
 // Reproduces a moment a board showed (make replay). From the run's start line, which main.ts logs
 // once as the scene starts, and the board's local time of the moment, it plays the run headless
-// with its street life up to then, and finds the visit the moment falls in. For a test render of
-// that visit from its spec (debug.ts DEBUG_VISIT), from shortly before the moment to shortly after,
-// it writes the defines (defines.txt), tickr-scene's --clock, --tz and --env (render-args.txt) and
-// the seconds to render (secs.txt). A visit plays the same from its spec as in the run
-// (test/visitspec.ts), so the render shows what the board did, from the director's own camera.
-// Args: "<start line>" <moment, the board's local time: HH:MM[:SS] on the run's day, or
-//       YYYY-MM-DDTHH:MM[:SS]> <seconds before> <seconds after> <out dir>
-import * as THREE from "three@0.187.0";
+// with its street life up to then (simrun.ts), and finds the visit the moment falls in. It writes
+// that visit, from its spec, as a run spec for tools/run.ts (defines.txt) that renders from
+// shortly before the moment to shortly after, with tickr-scene's --clock, --tz and --env
+// (render-args.txt) and the seconds to render (secs.txt). A visit plays the same from its spec as
+// in the run (test/visitspec.ts), so the render shows what the board did, from the director's own
+// camera. The specs carry each visit's arrival hour, which sets its street life.
+//
+// With --scenario <name> it also writes the moment as an entry for src/scenarios.ts
+// (scenario.txt), started at the moment itself. --no-hour leaves the hours out of the specs, for a
+// case that plays at the constant 12.5 of a journey without a clock. To capture from a seed and a
+// journey time with no board, write the start line by hand.
+// Args: [--scenario <name>] [--no-hour] "<start line>" <moment, the board's local time: HH:MM[:SS]
+//       on the run's day, or YYYY-MM-DDTHH:MM[:SS]> <seconds before> <seconds after> <out dir>
 import { readConfig } from "../src/env.ts";
-import { Journey } from "../src/journey.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
-import { StreetLife } from "../src/life.ts";
-import { Traffic } from "../src/traffic.ts";
-import { Crowd } from "../src/crowd.ts";
-import { Blimp } from "../src/blimp.ts";
 import { seasonAt } from "../src/climate.ts";
+import { newJourney } from "../src/simrun.ts";
+import type { Journey } from "../src/journey.ts";
 
 const replayProc = (globalThis as any).process, replayFs = replayProc.getBuiltinModule("node:fs");
 const replayFail = (msg: string): never => { console.error(`replay: ${msg}`); replayProc.exit(2); throw new Error(msg); };
-const [replayLine = "", replayAt = "", replayBefore = "30", replayAfter = "60", replayOut = "."] = replayProc.argv.slice(2);
+const replayArgv: string[] = replayProc.argv.slice(2);
+let replayName = "", replayNoHour = false;
+while (replayArgv[0]?.startsWith("--")) {
+  const f = replayArgv.shift();
+  if (f === "--scenario") replayName = replayArgv.shift() ?? replayFail("--scenario needs a name");
+  else if (f === "--no-hour") replayNoHour = true;
+  else replayFail(`no flag ${f}`);
+}
+const [replayLine = "", replayAt = "", replayBefore = "30", replayAfter = "60", replayOut = "."] = replayArgv;
 
 // The start line: "Long Day: seed S, starting at journey time Xs, clock C ZONE[, settings {...}]",
 // C with its UTC offset. The tool keeps the board's time zone, as the render does (--tz).
@@ -42,17 +52,14 @@ const replayMoment = (() => {
 const replayScene = (replayMoment - replayWall0) / 1000, replayT = replayStart + replayScene;
 if (!(replayScene >= 0)) replayFail(`${replayAt} is before the run began (${replayClock})`);
 
-// The run, headless, set up as main.ts sets up the scene's: the probes, the clock the street life
-// keeps, then the street life.
+// The run, headless, as the board plays it: the probes, the clock the street life keeps (the
+// board's at journey time 0: the start line gives it at its start), then the street life.
 const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
 const replayCfg = readConfig(replayEnv as SceneEnv);
-// (The day's clock reads the board's at journey time 0: the run's start line gives it at its start.)
-const replayClockOpt = { wall0: replayWall0 - replayStart * 1000, timeOfDay: replayCfg.timeOfDay };
-const replayJ = new Journey(replayCfg, replayStart, seasonAt(new Date(replayWall0)), { probes, clock: replayClockOpt });
 const replayEvents: [number, string][] = [];
-replayJ.onEvent = (line) => replayEvents.push([replayJ.st.simTime, line]);
-const replayScn = new THREE.Scene(), replayMat = new THREE.MeshBasicMaterial();
-replayJ.attachLife(new StreetLife(new Traffic(), new Crowd(probes), new Blimp()));
+let replayJ: Journey | null = null;
+replayJ = newJourney({ cfg: replayCfg, season: seasonAt(new Date(replayWall0)), scenario: {}, wall0: replayWall0 - replayStart * 1000, probes,
+  journeyLog: (line) => replayEvents.push([replayJ?.st.simTime ?? replayStart, line]) }, replayStart).journey;
 replayJ.advanceTo(replayT);
 
 // The visit the moment falls in, as its spec, and the next one's as the run draws it: the render
@@ -61,19 +68,29 @@ replayJ.advanceTo(replayT);
 const replayN = replayJ.st.city, replayT0 = replayJ.cityStart(replayN), replayInto = replayT - replayT0;
 const [replayVisit, replayNext] = replayJ.captureSpecs(), replayNextC = replayJ.climateOf(replayN + 1);
 Object.assign(replayNext, { index: replayN + 1, season: replayNextC.season, weather: replayNextC.weather, snow: replayNextC.snowCover });
-// From shortly before the moment, so that the render's clock (--clock: the board's at the same
-// moment of the run) falls on a whole second, as the scene keeps its clock (climate.ts).
-const replayOff0 = Math.round((replayT0 - replayStart) * 1000);
-const replayFromMs = Math.ceil((replayOff0 + Math.max(0, Math.round((replayInto - Number(replayBefore)) * 1000))) / 1000) * 1000 - replayOff0;
-const replayFrom = replayFromMs / 1000, replaySecs = Math.ceil(replayInto + Number(replayAfter) - replayFrom);
-const replayDefines = [
-  `DEBUG_VISIT=${JSON.stringify([replayVisit, replayNext])}`,
-  `DEBUG_SKIP_MINUTES=${(replayFrom / 60).toFixed(9)}`,
-];
+if (replayNoHour) delete replayVisit.hour;
+// The board's clock at the visit's start, which is journey time 0 in the render, written as the
+// scenario's clock: its local time with its UTC offset, then its time zone. The next visit keeps
+// the board's hours by it.
+const replayVisitWall = replayWall0 + Math.round((replayT0 - replayStart) * 1000);
+const replayClockText = (ms: number) => {
+  const c = new Date(ms), two = (n: number) => String(n).padStart(2, "0"), off = -c.getTimezoneOffset();
+  return `${c.getFullYear()}-${two(c.getMonth() + 1)}-${two(c.getDate())}T${two(c.getHours())}:${two(c.getMinutes())}:${two(c.getSeconds())}${c.getMilliseconds() ? `.${String(c.getMilliseconds()).padStart(3, "0")}` : ""}` +
+    `${off < 0 ? "-" : "+"}${two(Math.floor(Math.abs(off) / 60))}:${two(Math.abs(off) % 60)} ${replayZone}`;
+};
+// From shortly before the moment, on a whole second of the visit.
+const replayFrom = Math.max(0, Math.floor(replayInto - Number(replayBefore))), replaySecs = Math.ceil(replayInto + Number(replayAfter) - replayFrom);
+const replayVisits = JSON.stringify([replayVisit, replayNext]);
+const replaySpec = `seed=${replaySeed} visit=${replayVisits} at=${replayFrom} clock="${replayClockText(replayVisitWall)}"`;
 replayFs.writeFileSync(`${replayOut}/env.json`, JSON.stringify(replayEnv) + "\n");
-replayFs.writeFileSync(`${replayOut}/render-args.txt`, `--clock ${new Date(replayWall0 + replayOff0 + replayFromMs).toISOString()} --tz ${replayZone} --env-file ${replayOut}/env.json\n`);
-replayFs.writeFileSync(`${replayOut}/defines.txt`, replayDefines.join("\n") + "\n");
+replayFs.writeFileSync(`${replayOut}/render-args.txt`, `--clock ${new Date(replayVisitWall + replayFrom * 1000).toISOString()} --tz ${replayZone} --env-file ${replayOut}/env.json\n`);
+replayFs.writeFileSync(`${replayOut}/defines.txt`, `RUN_SPEC=${replaySpec}\n`);
 replayFs.writeFileSync(`${replayOut}/secs.txt`, `${replaySecs}\n`);
+if (replayName) {
+  const at = Math.round(replayInto * 10) / 10;
+  replayFs.writeFileSync(`${replayOut}/scenario.txt`, `  ${JSON.stringify(replayName)}: { note: "captured from ${replayLine.trim().replace(/"/g, "'")} at ${replayAt}", seed: ${replaySeed}, ` +
+    `visits: { 0: ${JSON.stringify(replayVisit)}, 1: ${JSON.stringify(replayNext)} }, start: { at: ${at} }, clock: ${JSON.stringify(replayClockText(replayVisitWall))} },\n`);
+}
 
 const replayMs = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 const replayPose = replayJ.pose;
@@ -82,3 +99,4 @@ console.log(`visit ${replayN}: ${replayJ.plan.name} (${replayVisit.city}), in by
 console.log(`the truck: ${replayJ.st.truck}, ${replayJ.st.mode}, at ${replayPose.x.toFixed(1)}, ${replayPose.z.toFixed(1)} heading ${replayPose.h.toFixed(2)}`);
 for (const [t, line] of replayEvents) if (t >= replayT0 - 1e-6) console.log(`  ${line}`);
 console.log(`rendering ${replayMs(replayFrom)} to ${replayMs(replayFrom + replaySecs)} into the visit (the moment at ${replayMs(replayInto - replayFrom)} into the video)`);
+if (replayName) console.log(`scenario ${replayName} -> ${replayOut}/scenario.txt`);

@@ -1,38 +1,11 @@
-# Scrub-test cases (make scrub in this folder, part of make check): one a line, the constants to
-# build with (flatten --define), and `swap` when the trucks must change during the test. DEBUG_SCRUBTEST
-# is the seconds played before scrubbing back half way.
-# Every case gives its visits' specs (visits.ts VisitSpec, as DEBUG_VISIT takes them) with the hour
-# at arrival, the season and the weather, as well as the seed: otherwise they come from the
-# machine's clock (journey.ts hourAt, climate.ts realSeason), the street life with them, and a case
-# can pass at 10:15 and fail at 9:55. Given visits, a case replays its first visit from journey
-# time 0 to its skip.
-
-# The start of the first city: the way in from the country. (A seed of its own: the preview's random
-# journey is the day's, so without one this would test a different journey every day.)
-DEBUG_SCRUBTEST=20 DEBUG_SEED=659803215 DEBUG_VISIT=hour=12,season=autumn,weather=clear
-
-# A truck swap at a Ryder lot: a first visit written by hand, to North Harbor in a box26 with a swap
-# for a box16 as its first stop, hands the truck over about 137.7 s into the journey, 25 s into this
-# run and after its scrub point (15 s). If the journey changes and this stops covering a swap, the
-# check says so: find the hand-over again in a DEBUG_CAMLOG render's TICK lines (their first field
-# is the journey's tick, at 30 a second, and their last the trucks) and move the skip.
-DEBUG_SCRUBTEST=30 DEBUG_SEED=1 DEBUG_VISIT={"city":"port-north-harbor","arriveBy":"r26","truck":"box26","hour":10.3,"season":"autumn","weather":"clear","stops":[{"stops":[{"kind":"swap","at":"6,-2","truck":"box16"}]}]} DEBUG_SKIP_MINUTES=1.88 swap
-
-# A hand-over from one city to the next, which starts when the truck gets there (journey.ts
-# cityStart; about 2145.4 s in): from 33:51.6 in the first city, played across it, 114 s in, to
-# 160 s, then scrubbed back across it to 80 s. If the journey changes and the hand-over moves, find
-# it again in a DEBUG_CAMLOG render ("arrived in city 1") and move the skip.
-DEBUG_SCRUBTEST=160 DEBUG_SEED=659803215 DEBUG_VISIT=hour=12,season=autumn,weather=clear+hour=12.5,season=autumn,weather=clear DEBUG_SKIP_MINUTES=33.86
-
-# The storybook city (Fizzlebury, given as the first visit): its own traffic (bubble cars, the puff
-# bus), costumed street life and the knitting works' trade (every job its bolts of knitting), played
-# and scrubbed back a few minutes in.
-DEBUG_SCRUBTEST=40 DEBUG_SEED=3 DEBUG_VISIT=city=storybook-fizzlebury,cargo=knitwear,hour=13,season=summer,weather=clear DEBUG_SKIP_MINUTES=4
-
-# The pop-up town (Storybrook, given as the first visit): its panels fold up and down as the truck
-# drives by (popup-blocks.ts), and their motion is carried in the snapshots (the pop-up theme's pres
-# part). The truck drives through the scrub point (20 s), so panels are moving there; the TICK lines
-# carry the moving panels' motion (`pp`). If the journey changes and the truck is parked across it,
-# move the skip so it drives from about 12 s to 28 s (a DEBUG_CAMLOG render's TICK lines give the
-# truck's mode and speed).
-DEBUG_SCRUBTEST=40 DEBUG_SEED=3 DEBUG_VISIT=city=popup-storybrook,hour=13,season=summer,weather=clear DEBUG_SKIP_MINUTES=4.5
+# Scrub-test cases (make scrub in this folder, part of make check): one a line, each a run spec
+# (tools/run/spec.ts) naming a scenario in src/scenarios.ts, with `scrub=<s>`, the seconds played
+# before scrubbing back half way, and `swap` when the trucks must change during the test. Each
+# scenario gives its visits' specs with the hour at arrival, the season and the weather, its seed
+# and its clock: otherwise they come from the machine's clock, the street life with them, and a
+# case can pass at 10:15 and fail at 9:55. What each case covers is written beside its scenario.
+scenario=scrub-start scrub=20
+scenario=scrub-swap scrub=30 swap
+scenario=scrub-handover scrub=160
+scenario=scrub-storybook scrub=40
+scenario=scrub-popup scrub=40

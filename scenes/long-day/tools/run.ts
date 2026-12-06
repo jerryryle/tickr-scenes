@@ -1,0 +1,71 @@
+// The test entry: Long Day built from a run spec (tools/run/spec.ts) for a test render, in place of
+// the board host (src/main.ts). It resolves the scenario's seed, clock and start (src/simrun.ts),
+// sets the test camera and the log lines the spec asks for, and builds the scene as the board does
+// (src/longday.ts buildLongDay). Render it with make shot RUN='...'; make scrub renders each line
+// of scrub.txt with it.
+//
+// The views (view=, tools/run/views.ts): "jam" (one fixed shot out in front of the cab, set up as
+// the truck is first held up, or at jam=x,z,h from the first frame), "sea" (low on the shore of a
+// town on the sea), "wharf" (beside a port's container wharf), "exit" (over the freeway off-ramp's
+// foot), "aerial" (high over downtown), "fwBend" (an organic town's freeway round its curve),
+// "lineBend" (the sharpest bend on the first elevated line, or a cable car's avenue), "monorail"
+// (keeping pace with a monorail's first train), "monorailPass" (that train coming by a fixed spot),
+// "station0" to "station5" (a monorail's station), "block:kx,kz" (circling low over that block),
+// "at:x,z" (circling low over that point; "at:x,z,h" from 16 m out along heading h, "at:x,z,h,d"
+// from d m out and 9 m up, looking up over it), "eye:x,y,z,tx,ty,tz;..." (fixed shots, each a
+// camera place and the point it looks at, 3 s apiece in turn), "orbit" or "street" (a tour of the
+// nearest downtown); at a stop "rear", "door", "yard", "dock", "dockIn", "dockSide", "top" and
+// "siteEdge", and "crewSide", "crewBack", "crewFront", "crewQ" (close on the driver on foot with a
+// long lens); "works", "worksVats", "worksSpools" (the storybook city's knitting works); "gate"
+// (from the road in, outside the entry gate); "traffic" (following the vehicle nearest the truck,
+// a new one every 8 s); "vignette" (the cast vignette, from the street: its VIG lines are logged);
+// "countryTop" (over the truck on a country road).
+import { setWorldBytes } from "../src/worlddata.ts";
+import { WORLD_ASSET } from "../build/world/world-packed.ts";
+import { hash2 } from "../src/rng.ts";
+import { readConfig, settingsOff } from "../src/env.ts";
+import { realSeason, seasonAt, startClock } from "../src/climate.ts";
+import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
+import { buildLongDay } from "../src/longday.ts";
+import type { TestHooks } from "../src/longday.ts";
+import { startTime } from "../src/simrun.ts";
+import { parseRunSpec, runClock } from "./run/spec.ts";
+import { TestViews } from "./run/views.ts";
+import { RunLogs } from "./run/logs.ts";
+
+const RUN_SPEC: string = "";
+
+export default function createScene(inputs: SceneInputs): Scene {
+  const { sys, env, assets } = inputs;
+  setWorldBytes(assets[WORLD_ASSET].bytes);
+  const spec = parseRunSpec(RUN_SPEC), sc = spec.scenario;
+  const cfg = readConfig(env);
+  if (sc.seed !== undefined) cfg.seed = sc.seed;
+  if (cfg.seed === 0) {   // (as on the board: the preview's random journey is the day's)
+    const d = new Date();
+    cfg.seed = sys.isPreview ? Math.floor(hash2(d.getFullYear() * 1000 + d.getMonth() * 40 + d.getDate(), 7, 0, 0x5eed) * 2 ** 31) || 1 : ((Math.floor(Math.random() * 2 ** 31) ^ Date.now()) >>> 0 || 1);
+  }
+  // The scenario's clock, else the machine's (make shot passes the scenario's to the render as
+  // --clock and --tz, so the two agree).
+  const clock = sc.clock ? runClock(sc.clock) : null;
+  const wall0 = clock ? clock.wall0 : startClock().getTime(), season = clock ? seasonAt(new Date(wall0)) : realSeason();
+  const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
+  const start = startTime({ cfg, season, scenario: sc, wall0, probes });
+  const changed = settingsOff(cfg);
+  sys.log(`Long Day: seed ${cfg.seed}, starting at journey time ${start.base.toFixed(1)}s, clock ${sc.clock ?? new Date(wall0).toISOString()}${Object.keys(changed).length ? `, settings ${JSON.stringify(changed)}` : ""}`);
+  const logs = spec.camLog || spec.scrub > 0 || spec.memLog > 0 ? new RunLogs((line) => sys.log(line), spec.memLog) : null;
+  const ticks = spec.camLog || spec.scrub > 0, S = spec.scrub;
+  const test: TestHooks = {
+    camera: spec.view ? (parts) => new TestViews(parts, spec.view, spec.jam) : undefined,
+    // (A scrub check's timeline: forward to S seconds at one uneven frame rate, then back to half
+    // way and forward again at another.)
+    frameTime: S > 0 ? (t) => t < S ? t : Math.min(S, S / 2 + (t - S) * 2.1 + 0.004) : undefined,
+    onTick: logs && ticks ? (parts) => logs.tick(parts) : undefined,
+    onRoad: logs && spec.camLog ? (pr) => logs.road(pr) : undefined,
+    onFrame: logs && spec.memLog > 0 ? (parts, t) => logs.frame(parts, t) : undefined,
+    journeyLog: spec.camLog ? (line) => sys.log(`J ${line}`) : undefined,
+    vigLog: spec.view === "vignette" ? (line) => sys.log(line) : undefined,
+    snapSkipped: logs && ticks ? logs.snapSkipped : undefined,
+  };
+  return buildLongDay(inputs, { cfg, wall0, season, scenario: start.setup.scenario, base: start.base, snapshots: sys.isPreview || S > 0, test });
+}

@@ -1,5 +1,5 @@
 // Test: fast-forwards the journey and checks invariants; exits non-zero on a failure.
-// Args (all optional): minutes [env-json] [visit specs, as DEBUG_VISIT takes them (visits.ts parseVisitSpecs)]
+// Args (all optional): minutes [env-json] [visit specs, as a run spec's visit= takes them (visits.ts parseVisitSpecs)]
 import { hash2 } from "../src/rng.ts";
 import { readConfig } from "../src/env.ts";
 import { slotEnd, TRUCK_SLOTS } from "../src/cargo.ts";

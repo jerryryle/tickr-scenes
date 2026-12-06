@@ -1,5 +1,6 @@
-// Test: the named scenarios (src/scenarios.ts) play as written, whatever the journey's seed. Each
-// is played under two seeds to the dwell at its stop to watch, which must begin at the same moment,
+// Test: the named scenarios (src/scenarios.ts) play as written, whatever the journey's seed. A
+// scenario that sets the hour at its start must have that hour there (simrun.ts startTime). Each
+// that starts at a stop is played under two seeds to the dwell there, which must begin at the same moment,
 // be the stop written, and plan the same chores. Then through that dwell with the crew: a team
 // lift's load (held between the two) must cross the line of the building's front inside the
 // doorway's jambs, beside its own half width. (Taken up, a load still comes out cutting the corner
@@ -18,6 +19,7 @@ import { Crew } from "../src/crew.ts";
 import { CARGO_BY_ID } from "../src/cargo.ts";
 import { CARGO_MODELS } from "../src/cargomodels.ts";
 import { SCENARIOS } from "../src/scenarios.ts";
+import { newJourney, startTime } from "../src/simrun.ts";
 import { cityById, waysFrom } from "../src/visits.ts";
 import { roadMapOf } from "../src/roadmap.ts";
 import { ARRIVE_LEN } from "../src/country.ts";
@@ -59,23 +61,31 @@ let failed = 0;
 for (const name of argv.length ? argv : Object.keys(SCENARIOS)) {
   const sc = SCENARIOS[name];
   if (!sc) { console.log(`FAIL ${name}: no such scenario`); failed++; continue; }
+  // The hour at the start, on a clock at noon on the scenario's day (or a fixed day).
+  if (sc.hour !== undefined) {
+    const cfg = readConfig({ seed: SEEDS[0] } as SceneEnv), setup = { cfg, season: "autumn" as const, scenario: sc, wall0: Date.UTC(2026, 9, 14, 12), probes };
+    const st = startTime(setup), { journey } = newJourney(st.setup, st.base), h = journey.hourAt(st.base);
+    if (Math.abs(h - sc.hour) > 1e-6) { console.log(`FAIL ${name}: the hour at the start is ${h.toFixed(4)}, not ${sc.hour}`); failed++; continue; }
+  }
+  const watch = sc.start?.stop, visits = sc.visits;
+  if (watch === undefined || !visits) { console.log(`ok   ${name}`); continue; }
   const errs: string[] = [], warns: string[] = [];
   let crossing = "";
   // Under each seed: when the dwell begins, and what it is.
   const seen = SEEDS.map((seed) => {
-    const t = Journey.stopTime(readConfig({ seed } as SceneEnv), "autumn", { visits: sc.visits, probes }, sc.stop);
+    const t = Journey.stopTime(readConfig({ seed } as SceneEnv), "autumn", { visits: visits, probes }, watch);
     if (t === null) return null;
-    const j = new Journey(readConfig({ seed } as SceneEnv), t, "autumn", { visits: sc.visits, probes });
+    const j = new Journey(readConfig({ seed } as SceneEnv), t, "autumn", { visits: visits, probes });
     const s = j.st.stops[0];
     return { t, j, key: `${s.kind} ${s.cargo} x${s.units} at ${s.site?.name} (${s.site?.bx},${s.site?.bz})`, chores: JSON.stringify(j.chores) };
   });
-  if (seen.some((x) => !x)) { console.log(`FAIL ${name}: the journey never stops at stop ${sc.stop}`); failed++; continue; }
+  if (seen.some((x) => !x)) { console.log(`FAIL ${name}: the journey never stops at stop ${watch}`); failed++; continue; }
   const [a, b] = seen as NonNullable<typeof seen[number]>[];
   if (a.t !== b.t || a.key !== b.key || a.chores !== b.chores) errs.push(`differs between seeds ${SEEDS.join(" and ")}: ${a.t.toFixed(1)} s ${a.key} / ${b.t.toFixed(1)} s ${b.key}`);
   // The stop as written in the first batches of stops (after the drop of any freight it arrives with).
-  const freight = sc.visits[0].freight && sc.visits[0].freight !== "none" ? 1 : 0;
-  const written = (sc.visits[0].stops ?? []).flatMap((x) => x.stops).filter((x) => x.kind !== "depart")[sc.stop - freight];
-  if (written && (written.kind !== a.j.st.stops[0].kind || written.cargo !== a.j.st.stops[0].cargo)) errs.push(`stop ${sc.stop} is ${a.key}, not the ${written.kind} of ${written.cargo} written`);
+  const freight = visits[0].freight && visits[0].freight !== "none" ? 1 : 0;
+  const written = (visits[0].stops ?? []).flatMap((x) => x.stops).filter((x) => x.kind !== "depart")[watch - freight];
+  if (written && (written.kind !== a.j.st.stops[0].kind || written.cargo !== a.j.st.stops[0].cargo)) errs.push(`stop ${watch} is ${a.key}, not the ${written.kind} of ${written.cargo} written`);
   // Through the dwell with the crew: where the team lift's load crosses the building's front.
   const j = a.j, stop = j.st.stops[0], cargo = CARGO_BY_ID.get(stop.cargo), D = j.kerbDoor;
   if (cargo?.handling === "teamLift" && D) {

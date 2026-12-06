@@ -1573,7 +1573,7 @@ export class Traffic {
     return true;
   }
 
-  // For test renders (main.ts DEBUG_VIEW "traffic") these give the vehicle (not a Ryder truck) nearest (x, z),
+  // For test renders (tools/run/views.ts, view=traffic) these give the vehicle (not a Ryder truck) nearest (x, z),
   // or one by its id, as it stands: where it is, its heading and its length.
   vehicleNear(x: number, z: number): number { let best = -1, bd = Infinity; for (const c of this.cars) { if (c.model) continue; const d = Math.hypot(c.x - x, c.z - z); if (d < bd) { bd = d; best = c.id; } } return best; }
 }

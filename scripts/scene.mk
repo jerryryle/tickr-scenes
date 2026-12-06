@@ -15,9 +15,9 @@
 # The other targets every scene has, run in the scene's folder:
 #
 #   make render                build, then render with tickr-scene
-#   make scrub [SCRUB=20]      render a scrub test (needs the toolkit): play, scrub back half way,
-#                              play on, and check every replayed tick matches playing forward
-#   make debug DEFINE="DEBUG_SKIP_MINUTES=2"
+#   make scrub                 render the scrub tests in scrub.txt (needs the toolkit): play, scrub
+#                              back half way, play on, and check every replayed tick matches playing forward
+#   make debug [DEFINE="NAME=VALUE"]
 #                              a build with constants overridden, in build/debug/
 #   make run TEST=journey ARGS=30 [DEFINE=...]
 #                              run one test with arguments, showing its output
@@ -29,8 +29,8 @@
 # A modular scene's entry is src/main.ts; scripts/flatten.ts follows its imports into one
 # TypeScript scene.ts. A scene with a scene.ts beside its scene.json instead is copied as is.
 # A test is a Node program in test/ that exits non-zero when it fails.
-# check also runs scrub when the toolkit is installed and the scene has a DEBUG_SCRUBTEST
-# constant (src/debug.ts), and headless when the scene lists HEADLESS modules.
+# check also runs scrub when the toolkit is installed and the scene has a scrub.txt, and headless
+# when the scene lists HEADLESS modules.
 
 ROOT  := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))..)
 SCENE := $(notdir $(CURDIR))
@@ -134,8 +134,8 @@ toolkit-check:
 	   else cat build/toolkit-check.txt; echo "FAIL $(SCENE): tickr-scene check"; exit 1; fi; \
 	 else echo "skip $(SCENE): tickr-scene check (no toolkit in $(TICKR_HOME); see README)"; fi
 scrub-if:
-	@if [ -x "$(TICKR_BIN)" ] && grep -qs '^export const DEBUG_SCRUBTEST\b' src/debug.ts; then $(MAKE) --no-print-directory -s scrub; \
-	 else echo "skip $(SCENE): scrub check (needs the toolkit and DEBUG_SCRUBTEST)"; fi
+	@if [ -x "$(TICKR_BIN)" ] && [ -f scrub.txt ]; then $(MAKE) --no-print-directory -s scrub; \
+	 else echo "skip $(SCENE): scrub check (needs the toolkit and scrub.txt)"; fi
 
 # The modules a scene runs without drawing (HEADLESS, which its Makefile sets: Long Day's journey),
 # each bundled with three.js cut down to its maths classes (scripts/three-math.ts). esbuild fails
@@ -167,28 +167,33 @@ run-test/%: FORCE | $(DEPS)
 	@out=build/test/$*; mkdir -p $$out; echo running > $$out/status; \
 	{ $(call node-program,test/$*.ts,$$out) && node $$out/$*.mjs; } > $$out/output.txt 2>&1; echo $$? > $$out/status
 
-# Scrub tests: a build with DEBUG_SCRUBTEST=<s> plays s seconds, scrubs back to half way and plays
-# on at 2.1x (main.ts scrubTestTime), logging every presentation tick; every tick played again
-# after the scrub must log what it did the first time (scripts/scrubcheck.awk). The cases are the
-# lines of scrub.txt (the constants to build with, and `swap` when the trucks must change on the
-# way), into build/scrub/<n>/; without that file, DEBUG_SCRUBTEST=$(SCRUB). A case's render lifts
-# the deadline on each call with `timeout none`. Its first call catches up any DEBUG_SKIP_MINUTES,
-# which takes longer than the preview's deadline while the tests run beside it.
-SCRUB ?= 20
+# Scrub tests: each line of scrub.txt is a run spec for the scene's test entry (SCRUB_ENTRY, which
+# the scene's Makefile sets), with `scrub=<s>`: the build plays s seconds, scrubs back to half way
+# and plays on at 2.1x, logging every presentation tick; every tick played again after the scrub
+# must log what it did the first time (scripts/scrubcheck.awk). `swap` says the trucks must change
+# on the way. A case builds into build/scrub/<n>/, and SCRUB_ARGS, given the line, prints the
+# render arguments it needs (SCRUB_PREP builds it first). A case's render lifts the deadline on each
+# call with `timeout none`. Its first call catches up the start, which takes longer than the
+# preview's deadline while the tests run beside it.
+SCRUB_ENTRY ?= src/main.ts
+SCRUB_PREP  ?= true
+SCRUB_ARGS  ?= true
 scrub: | prebuild $(DEPS)
 	@$(need-toolkit)
 	@$(call copy-assets,build/scrub/assets)
-	@cn=0; { if [ -f scrub.txt ]; then grep -Ev '^[[:space:]]*(#|$$)' scrub.txt; else echo "DEBUG_SCRUBTEST=$(SCRUB)"; fi; } | \
+	@$(SCRUB_PREP)
+	@cn=0; grep -Ev '^[[:space:]]*(#|$$)' scrub.txt | \
 	{ while read -r line; do \
 	  cn=$$((cn + 1)); out=build/scrub/$$cn; mkdir -p $$out; echo "FAIL $(SCENE): scrub check $$cn (did not finish)" > $$out/result.txt; \
-	  { swap=0; defs=""; \
-	    for w in $$line; do if [ "$$w" = swap ]; then swap=1; else defs="$$defs --define $$w"; fi; done; \
-	    secs=$$(echo "$$line" | sed -nE 's/.*DEBUG_SCRUBTEST=([0-9]+).*/\1/p'); \
-	    if [ -z "$$secs" ]; then echo "scenes/$(SCENE)/scrub.txt: no DEBUG_SCRUBTEST in: $$line"; echo "FAIL $(SCENE): scrub check $$cn"; \
-	    elif ! { $(FLATTEN) src/main.ts --root src $$defs > $$out/scene.ts && \
-	             $(call scene-json,$$out) && mkdir -p $$out/assets && cp build/scrub/assets/* $$out/assets/; }; then \
+	  { swap=0; for w in $$line; do [ "$$w" = swap ] && swap=1; done; \
+	    secs=$$(echo "$$line" | sed -nE 's/(^|.* )scrub=([0-9]+).*/\2/p'); \
+	    printf 'RUN_SPEC=%s\n' "$$line" > $$out/defines.txt; \
+	    if [ -z "$$secs" ]; then echo "scenes/$(SCENE)/scrub.txt: no scrub= in: $$line"; echo "FAIL $(SCENE): scrub check $$cn"; \
+	    elif ! { $(FLATTEN) $(SCRUB_ENTRY) --root src --define-file $$out/defines.txt > $$out/scene.ts && \
+	             $(call scene-json,$$out) && mkdir -p $$out/assets && cp build/scrub/assets/* $$out/assets/ && \
+	             rargs=$$($(SCRUB_ARGS) "$$line"); }; then \
 	      echo "FAIL $(SCENE): scrub check $$cn, building $$line"; \
-	    elif ! $(TICKR) render $$out --steps "timeout none; render $$(( secs * 5 / 4 + 1 ))" > $$out/log.txt 2>&1; then \
+	    elif ! $(TICKR) render $$out --steps "timeout none; render $$(( secs * 5 / 4 + 1 ))" $$rargs > $$out/log.txt 2>&1; then \
 	      tail -5 $$out/log.txt; echo "FAIL $(SCENE): scrub check $$cn, $$line (log: $$out/log.txt)"; \
 	    elif r=$$(awk -v swap=$$swap -f $(ROOT)/scripts/scrubcheck.awk $$out/log.txt); then echo "ok   $(SCENE): scrub check $$cn ($$r)"; \
 	    else echo "$$r"; echo "FAIL $(SCENE): scrub check $$cn, $$line (log: $$out/log.txt)"; fi; \

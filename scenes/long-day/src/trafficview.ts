@@ -103,7 +103,7 @@ export class TrafficView {
   }
 
   // Where vehicle `id` of `traffic` is drawn: between its last two steps as draw last placed it, for
-  // test renders (main.ts DEBUG_VIEW "traffic"). A camera that follows it moves with it smoothly;
+  // test renders (tools/run/views.ts, view=traffic). A camera that follows it moves with it smoothly;
   // its simulated place steps ten times a second.
   vehiclePose(traffic: Traffic, id: number): { x: number; z: number; h: number; len: number } | null {
     const c = traffic.cars.find((o) => o.id === id), a = this.drawnAlpha;

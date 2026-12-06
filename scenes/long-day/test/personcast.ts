@@ -23,7 +23,7 @@ const errs: string[] = [];
 const CAST: PersonCast = { person: "dog", at: "-3,-11", side: 0, dir: -1, a: 10, script: ["turn", "cross"], when: { near: 120 } };
 
 {
-  const crowd = new Crowd(probes), j = new Journey(readConfig({ seed: 1 } as SceneEnv), 0, "autumn", { visits: { 0: { ...SCENARIOS["mattress-dock-pickup"].visits[0], cast: [CAST] } }, probes });
+  const crowd = new Crowd(probes), j = new Journey(readConfig({ seed: 1 } as SceneEnv), 0, "autumn", { visits: { 0: { ...SCENARIOS["mattress-dock-pickup"].visits![0], cast: [CAST] } }, probes });
   j.attachLife(new StreetLife(new Traffic(), crowd, new Blimp()));
   const peds = (crowd as unknown as { peds: Ped[] }).peds;
   let placed = -1, turned = -1, waited = -1, crossed = -1, side = -1, far = 0, p: Ped | undefined;

@@ -215,9 +215,11 @@ const DOOR_BLOCK_R = 0.5, DOOR_BLOCK_AT = 1.0;
 // front door with something big before it (doorTakes). The crew's walks take no notice of it: the
 // city files keep each kerb stop's work area clear (tools/clearstops.ts).
 // `clock` is the day's clock: the wall clock at journey time 0 and the time-of-day setting (env.ts).
-// A journey without one keeps the hour at 12.5 and the lamps off, as most tests want.
+// A journey without one keeps the hour at 12.5 and the lamps off, as most tests want. `onEvent`
+// takes every log line, and `life` is the street life it plays with from the start (attachLife
+// attaches one later, replaying the city).
 export interface JourneyClock { wall0: number; timeOfDay: Config["timeOfDay"] }
-export interface JourneyOptions { visits?: Record<number, VisitSpec>; probes?: DriverProbes; clock?: JourneyClock; onEvent?: (line: string) => void }
+export interface JourneyOptions { visits?: Record<number, VisitSpec>; probes?: DriverProbes; clock?: JourneyClock; onEvent?: (line: string) => void; life?: LifeHook }
 
 export class Journey {
   st!: JourneyState;
@@ -258,11 +260,13 @@ export class Journey {
     this.probes = opts.probes ?? null;
     this.clock = opts.clock ?? null;
     this.onEvent = opts.onEvent ?? null;   // (before entryState, which already logs)
+    this.life = opts.life ?? null;         // (likewise: the street life plays from the city's entry, as attachLife replays it)
     this.startSeason = startSeason;
     this.st = this.entryState(this.cityAt(Math.max(0, t)));
     ({ front: this.frontX, center: this.centerX } = truckExtents(this.st.truck, hitched(this.plan.style)));
     this.placePose();
     this.advanceTo(Math.max(0, t));
+    if (this.life) this.settlePrev();
   }
 
   // City N's visit (visits.ts): the way it arrives by and the way it leaves by (the next city's
@@ -682,14 +686,15 @@ export class Journey {
   // The specs that play visit N (the current city) as it has played so far, and the next visit's
   // way in (which sets this one's way out and drive, and its freight what this one picks up last):
   // for Journey's `visits`, as the first two, with any seed. A test runs them against the seeded
-  // journey (test/visitspec.ts).
+  // journey (test/visitspec.ts). A journey with a day's clock writes the visit's arrival hour too,
+  // since the hour sets the street life; one without keeps the constant 12.5 wherever it plays.
   captureSpecs(): [VisitSpec, VisitSpec] {
     const N = this.st.city, v = this.visit, next = this.visits.of(N + 1), c = this.climateOf(N);
     const freight = (n: number) => this.freightFor(n) ?? "none";
     const stops = [...this.batchLog.keys()].sort((a, b) => a - b).map((k) => this.batchLog.get(k)!);
     return [
       { city: v.city.id, arriveBy: v.arrive.road.id, truck: this.startTruck(N), season: c.season, weather: c.weather, snow: c.snowCover, freight: freight(N),
-        index: v.index, clock: this.st.clockBase, jobs: v.jobs, dressing: v.dressing, gags: v.gags, drive: v.drive, stops },
+        ...(this.clock ? { hour: this.hourAt(this.cityStart(N)) } : {}), index: v.index, clock: this.st.clockBase, jobs: v.jobs, dressing: v.dressing, gags: v.gags, drive: v.drive, stops },
       { city: next.city.id, arriveBy: next.arrive.road.id, freight: freight(N + 1) },
     ];
   }
