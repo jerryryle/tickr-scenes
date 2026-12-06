@@ -8,7 +8,7 @@
 // road it came in by, each city's visits stay within 25% of its style's mean, and two visits to one
 // city differ in dressing. It prints the frequencies it saw.
 // Args (all optional): journeys (default 300), cities each (default 60).
-import { CATALOGUE } from "../src/world.ts";
+import { catalogue } from "../src/world.ts";
 import { roadMetres } from "../src/country.ts";
 import { WORLD_ROADS } from "../src/world-roads.ts";
 import { cityById, gateIndex, RECENT, visitOf, waysFrom } from "../src/visits.ts";
@@ -19,7 +19,7 @@ const JOURNEYS = Number(wtArgs[0] ?? 300), LEN = Number(wtArgs[1] ?? 60), fails:
 const fail = (m: string) => { if (fails.length < 30) fails.push(m); };
 
 // The graph.
-const usedGates = new Set<string>(), near = new Map<string, Set<string>>(CATALOGUE.map((F) => [F.id, new Set<string>()]));
+const usedGates = new Set<string>(), near = new Map<string, Set<string>>(catalogue().map((F) => [F.id, new Set<string>()]));
 for (const r of WORLD_ROADS) {
   const A = cityById(r.a.city), B = cityById(r.b.city);
   if (!A || !B) { fail(`${r.id}: joins a city not in the catalogue`); continue; }
@@ -32,13 +32,13 @@ for (const r of WORLD_ROADS) {
   if (roadMetres(r) < 600) fail(`${r.id}: ${roadMetres(r)} m is too short a drive`);
   near.get(A.id)!.add(B.id); near.get(B.id)!.add(A.id);
 }
-for (const F of CATALOGUE) {
+for (const F of catalogue()) {
   const n = near.get(F.id)!, styles = new Set([...n].map((id) => cityById(id)!.style));
   if (n.size < 4) fail(`${F.id}: ${n.size} roads`);
   if (styles.size < 3) fail(`${F.id}: roads to ${styles.size} styles`);
   const dist = new Map([[F.id, 0]]), todo = [F.id];
   while (todo.length) { const c = todo.shift()!; for (const m of near.get(c)!) if (!dist.has(m)) { dist.set(m, dist.get(c)! + 1); todo.push(m); } }
-  if (dist.size !== CATALOGUE.length) fail(`${F.id}: reaches ${dist.size} of ${CATALOGUE.length} cities`);
+  if (dist.size !== catalogue().length) fail(`${F.id}: reaches ${dist.size} of ${catalogue().length} cities`);
   else if (Math.max(...dist.values()) > 4) fail(`${F.id}: ${Math.max(...dist.values())} drives to the furthest city`);
   if (!waysFrom(F).length) fail(`${F.id}: no road out`);
 }
@@ -64,8 +64,8 @@ for (let seed = 1; seed <= JOURNEYS; seed++) {
   }
 }
 console.log(`world: ${WORLD_ROADS.length} roads; ${soon} cities back within ${RECENT} of ${total}`);
-for (const style of new Set(CATALOGUE.map((F) => F.style))) {
-  const cs = CATALOGUE.filter((F) => F.style === style), ns = cs.map((F) => count.get(F.id) ?? 0), mean = ns.reduce((a, b) => a + b, 0) / ns.length;
+for (const style of new Set(catalogue().map((F) => F.style))) {
+  const cs = catalogue().filter((F) => F.style === style), ns = cs.map((F) => count.get(F.id) ?? 0), mean = ns.reduce((a, b) => a + b, 0) / ns.length;
   console.log(`  ${style}: ${cs.map((F, i) => `${F.id.slice(style.length + 1)} ${ns[i]}`).join(", ")}`);
   cs.forEach((F, i) => { if (Math.abs(ns[i] - mean) > 0.25 * mean) fail(`${F.id}: ${ns[i]} visits, the ${style} mean ${mean.toFixed(0)}`); });
 }

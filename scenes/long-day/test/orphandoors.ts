@@ -4,14 +4,14 @@
 // An optional argument, part of a city's id, limits the check to the cities whose ids contain it.
 import { doorWalls, kerbDoors } from "../src/city.ts";
 import { CityPlan } from "../src/cityplan.ts";
-import { CATALOGUE } from "../src/world.ts";
+import { catalogue } from "../src/world.ts";
 import { STYLES } from "../src/styles.ts";
 import { facilityAt } from "../src/facilities.ts";
 const proc = (globalThis as any).process;
 const only: string | undefined = proc.argv[2];
 let doors = 0;
 const errs: string[] = [];
-for (const C of CATALOGUE) {
+for (const C of catalogue()) {
   if (only && !C.id.includes(only)) continue;
   const plan = new CityPlan(C.key, STYLES[C.style]);
   for (const B of plan.graph.blocks) {

@@ -294,19 +294,20 @@ and the country roads read of it. Every other road is its entry in `src/world-ro
 head, its length and its heading at gate b (`RoadHead` in `src/roadmap.ts`), which is all a
 city's time and the planner read of it.
 
-The world asset keeps the packed data out of the scene's source. tickr takes an editor draft of at
-most 6 MB, and with the data in the source it was 20.8 MB; with the data in the asset it is
-2.4 MB.
+The world asset keeps the packed data out of the scene's source. tickr saves at most 4 MB of a
+scene's source, and with the data in the source it was 20.8 MB. With the data in the asset and the
+comments stripped (`scripts/flatten.ts --strip-comments`), it is 3.0 MB.
 
 The scene never imports the city files, the contents files or the road maps. Before every build of
 the scene, a test or a tool, the Makefile runs `tools/pack.ts`, which reads every city's folder and
 every road map in `src_world/` and writes two files into `build/world/`, both build output and not
 committed. It writes them only when something they pack has changed.
 
-1. `build/world/world-packed.ts` holds each city's and road's head, the world asset's name, and
-   where each packed item lies in it (`WORLD_INDEX`). The scene's modules import it from there.
-2. `build/world/<name>` is the world asset: each city's layout and contents and each road's map
-   as JSON compressed by `src/pack.ts`, one after another, 49.9 MB packed to 13.2 MB. Its name is
+1. `build/world/world-packed.ts` holds the world asset's name and where each packed item lies in
+   it (`WORLD_INDEX`). The scene's modules import it from there.
+2. `build/world/<name>` is the world asset: the cities' heads and the roads' heads, then each
+   city's layout and contents and each road's map, as JSON compressed by `src/pack.ts`, one after
+   another, 49.9 MB packed to 13.2 MB. Its name is
    `world_` and a hash of its bytes, so a new world asset is added beside an old one and never
    replaces one that a published version reads.
 
@@ -314,12 +315,15 @@ The Makefile copies the world asset in among each build's assets and lists it in
 `scene.json` (`scripts/scenejson.ts`). `main.ts` hands its bytes to `src/worlddata.ts` when the
 scene starts; a test or a tool, run in Node without assets, reads the file the packer wrote.
 
-1. `fileOf` in `src/cityplan.ts` unpacks a city's layout when its plan builds the city's graph, and
+1. `worldHeads` in `src/worlddata.ts` unpacks the heads on their first use, which is after `main.ts`
+   has handed over the asset: the catalogue (`catalogue()` in `src/world.ts`) and `roadHead` in
+   `src/roadmap.ts` read them there, and no module reads them as it loads.
+2. `fileOf` in `src/cityplan.ts` unpacks a city's layout when its plan builds the city's graph, and
    the plan unpacks its contents at the same time. The journey keeps the plans of the last three
    cities, so the current city, the next and one before it are unpacked at most.
-2. `roadMapOf` in `src/roadmap.ts` unpacks a road's map when the journey sets up a drive along it,
+3. `roadMapOf` in `src/roadmap.ts` unpacks a road's map when the journey sets up a drive along it,
    and the drive (`CountryRoad` in `src/country.ts`) holds it as long as it lives.
-3. Nothing keeps an unpacked layout or map on its head, since a long day would then come to hold
+4. Nothing keeps an unpacked layout or map on its head, since a long day would then come to hold
    every city's and every road's.
 
 To put a build in the editor or publish it, upload its world asset first (`asset_add` under its

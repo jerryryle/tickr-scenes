@@ -14,7 +14,7 @@
 import { hash2, mulberry32 } from "../src/rng.ts";
 import { freewayGate } from "../src/freewaygeom.ts";
 import { STYLES } from "../src/styles.ts";
-import { CATALOGUE } from "../src/world.ts";
+import { catalogue } from "../src/world.ts";
 import type { WorldRoad } from "../src/world.ts";
 
 const dwProc = (globalThis as any).process, dwFs = dwProc.getBuiltinModule("node:fs");
@@ -22,7 +22,7 @@ const dwSeed0 = Number(dwProc.argv[2] ?? 1);
 const MIN_ROADS = 5, MIN_STYLES = 3, MAX_HOPS = 4, MAX_ROADS = 7;
 
 interface Town { id: string; style: string; gates: { id: string; dir: number }[]; freeway: boolean }
-const towns: Town[] = CATALOGUE.map((F) => ({ id: F.id, style: F.style, freeway: !!freewayGate(F.key),
+const towns: Town[] = catalogue().map((F) => ({ id: F.id, style: F.style, freeway: !!freewayGate(F.key),
   gates: F.gates.flatMap((g) => g ? [{ id: g.id, dir: g.dir }] : []) }));
 
 function draft(seed: number): WorldRoad[] | null {

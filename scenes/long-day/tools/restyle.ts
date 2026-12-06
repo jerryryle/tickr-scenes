@@ -12,12 +12,12 @@ import type { CityFile, CityFileContents } from "../src/cityfile.ts";
 import { unpackWorld } from "../src/worlddata.ts";
 import { STYLES } from "../src/styles.ts";
 import type { StyleId } from "../src/styles.ts";
-import { CATALOGUE } from "../src/world.ts";
+import { catalogue } from "../src/world.ts";
 import { cityContentsOf, cityFileOfPlan, cityFileText, cityPath, contentsFileText, contentsPath, contentsRowsOf, cityProblems, slugOf } from "./cityfiles.ts";
 
 const rsProc = (globalThis as any).process, rsFs = rsProc.getBuiltinModule("node:fs"), rsPath = rsProc.getBuiltinModule("node:path");
 const [rsFrom, rsStyle, rsName] = rsProc.argv.slice(2) as [string, StyleId, string];
-const rsCity = CATALOGUE.find((c) => c.id === rsFrom);
+const rsCity = catalogue().find((c) => c.id === rsFrom);
 if (!rsCity || !(rsStyle in STYLES) || !rsName) { console.error(`usage: restyle <city id> <style> <name>`); rsProc.exit(2); }
 const rsOld = fileOf(rsCity!);
 // (The old plan with only what a style decides left out: the blocks' facilities, doors and lots, and

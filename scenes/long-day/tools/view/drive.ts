@@ -21,7 +21,7 @@ import { COUNTRY_CLEAR, CountryWorld, turbineRotor, turbineRotorAt, turbineTower
 import { CountryRoad } from "../../src/country.ts";
 import { roadMapOf } from "../../src/roadmap.ts";
 import { STYLES } from "../../src/styles.ts";
-import { CATALOGUE } from "../../src/world.ts";
+import { catalogue } from "../../src/world.ts";
 import { WORLD_ROADS } from "../../src/world-roads.ts";
 import { ATTRACTION_SIGNS } from "../../src/attsigns.ts";
 import type { Climate } from "../../src/climate.ts";
@@ -73,7 +73,7 @@ function dvWorldRoad(id: string) {
   if (!r) {
     const w = WORLD_ROADS.find((q) => q.id === id);
     if (!w) throw new Error(`view: no world road "${id}"`);
-    const A = CATALOGUE.find((c) => c.id === w.a.city)!, B = CATALOGUE.find((c) => c.id === w.b.city)!, summer: Climate = { season: "summer", weather: "clear", snowCover: false };
+    const A = catalogue().find((c) => c.id === w.a.city)!, B = catalogue().find((c) => c.id === w.b.city)!, summer: Climate = { season: "summer", weather: "clear", snowCover: false };
     r = new CountryRoad({
       seed: 0, city: 0, kind: "exit", map: roadMapOf(w), back: false, driveSeed: 1, frame: { x: 0, z: 0, h: 0 }, dEst: 0,
       fromTruck: "box16", toTruck: "box16", fromStyle: STYLES[A.style], toStyle: STYLES[B.style], fromName: A.name, toName: B.name,

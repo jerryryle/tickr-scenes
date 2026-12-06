@@ -13,13 +13,13 @@ import { CityPlan } from "../src/cityplan.ts";
 import { citySeedOf } from "../src/country.ts";
 import { STYLES } from "../src/styles.ts";
 import { journeyStyle } from "../src/visits.ts";
-import { CATALOGUE } from "../src/world.ts";
+import { catalogue } from "../src/world.ts";
 import { Traffic } from "../src/traffic.ts";
 {
   const proc = (globalThis as any).process, TURN_MAX = 1.5, errs: string[] = [];
   void new Journey(readConfig({ seed: 3 } as SceneEnv), 0, "autumn");
   const crossroads = (P: CityPlan) => P.graph.nodes.filter((n) => n.control === "signal" && n.arms.length === 4).length;
-  const town = CATALOGUE.find((F) => proc.argv[2] ? F.id === proc.argv[2] : (() => { const P = new CityPlan(F.key, STYLES[F.style]); return P.graph.streets.some((s) => s.ring) && crossroads(P) >= 4; })());
+  const town = catalogue().find((F) => proc.argv[2] ? F.id === proc.argv[2] : (() => { const P = new CityPlan(F.key, STYLES[F.style]); return P.graph.streets.some((s) => s.ring) && crossroads(P) >= 4; })());
   if (!town) { console.error(`no catalogue city ${proc.argv[2] ?? "with a roundabout and four signalled crossroads"}`); proc.exit(1); }
   const seed = town!.id, plan = new CityPlan(town!.key, STYLES[town!.style]), G = plan.graph;
   console.log(`traffic: ${seed}`);

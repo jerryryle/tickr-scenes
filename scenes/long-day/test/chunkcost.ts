@@ -12,7 +12,7 @@ import { citySeedOf } from "../src/country.ts";
 import { STYLES } from "../src/styles.ts";
 import type { StyleId } from "../src/styles.ts";
 import { BLOCK, RING } from "../src/grid.ts";
-import { CATALOGUE } from "../src/world.ts";
+import { catalogue } from "../src/world.ts";
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
 const SEED = argv[0] ? Number(argv[0]) : 1, PER = argv[1] ? Number(argv[1]) : 2;
@@ -24,7 +24,7 @@ const rows: { id: string; mean: number; p95: number; max: number; meshes: number
 // (Each style over the journey's first cities, which are catalogue cities of other styles drawn in
 // its; and each of the Victorian city's own catalogue cities, drawn from their files, as "vic:<id>".)
 const runs: [string, CityPlan[]][] = (Object.keys(STYLES) as StyleId[]).map((id) => [id, Array.from({ length: PER }, (_, k) => new CityPlan(citySeedOf(SEED, 1 + k * 7), STYLES[id]))]);
-for (const F of CATALOGUE.filter((c) => c.style === "victorian")) runs.push([`vic:${F.id.replace(/^victorian-/, "")}`, [new CityPlan(F.key, STYLES.victorian)]]);
+for (const F of catalogue().filter((c) => c.style === "victorian")) runs.push([`vic:${F.id.replace(/^victorian-/, "")}`, [new CityPlan(F.key, STYLES.victorian)]]);
 for (const [id, plans] of runs) {
   const tris: number[] = [], meshes: number[] = [];
   for (const plan of plans) {

@@ -2,11 +2,12 @@
 // cities"). From each city's folder, src_world/city-<style>/<city>/, it takes its city file's head
 // (all but its layout: cityfile.ts CityHead), its layout (nodes, streets and blocks) and its
 // contents file's rows; from each road map in src_world/roads/, its head (roadmap.ts RoadHead) and
-// the map. The heads go into build/world/world-packed.ts as they are, with where each packed item
-// lies in the world asset. The layouts, contents and maps go as JSON packed by src/pack.ts, one
-// after another, into the world asset, build/world/<WORLD_ASSET>, which the Makefile copies in
+// the map. All of it goes as JSON packed by src/pack.ts, one item after another, into the world
+// asset: the cities' heads as one item and the roads' heads as another, then each layout, contents
+// and map. The asset, build/world/<WORLD_ASSET>, which the Makefile copies in
 // among the scene's assets and which is named after its contents' hash, so a new one never
-// replaces one a published version reads. The scene reads that asset (worlddata.ts) in place of the city files, contents files and
+// replaces one a published version reads; build/world/world-packed.ts records its name and where
+// each item lies in it. The scene reads that asset (worlddata.ts) in place of the city files, contents files and
 // road maps, so it holds a city's layout and contents only while it has the city planned, and a
 // road's map only while it has a drive along it. Both are build output, not committed.
 //
@@ -45,8 +46,8 @@ const newest = Math.max(...inputs.map((f) => fs.statSync(f).mtimeMs));
 const lastNewest = Number(/^\/\/ Newest input: (\d+(?:\.\d+)?)$/m.exec(last)?.[1] ?? NaN);
 const stale = !last.startsWith(`${listed}\n`) || !lastAsset || !fs.existsSync(path.join(assetDir, lastAsset)) || !(newest <= lastNewest);
 if (stale) {
-  const heads: string[] = [], roadHeads: string[] = [], chunks: Uint8Array[] = [];
-  const index: Record<"layouts" | "contents" | "roads", Record<string, [number, number]>> = { layouts: {}, contents: {}, roads: {} };
+  const index: Record<"heads" | "layouts" | "contents" | "roads", Record<string, [number, number]>> = { heads: {}, layouts: {}, contents: {}, roads: {} };
+  const heads: Record<string, unknown> = {}, roadHeads: Record<string, unknown> = {}, items: [keyof typeof index, string, string, string][] = [], chunks: Uint8Array[] = [];
   let raw = 0, at = 0;
   // (Packed into the asset, and where it lies there.)
   const put = (kind: keyof typeof index, id: string, f: string, json: string) => {
@@ -58,16 +59,20 @@ if (stale) {
   for (const c of cities) {
     const { nodes, streets, blocks, ...head } = await exported(c.file);
     if (head.id !== c.id) throw new Error(`${c.file}: its id is ${head.id}, not ${c.id}`);
-    heads.push(`  ${JSON.stringify(c.id)}: ${JSON.stringify(head)},`);
-    put("layouts", c.id, c.file, JSON.stringify({ nodes, streets, blocks }));
-    if (fs.existsSync(c.contents)) put("contents", c.id, c.contents, JSON.stringify(await exported(c.contents)));
+    heads[c.id] = head;
+    items.push(["layouts", c.id, c.file, JSON.stringify({ nodes, streets, blocks })]);
+    if (fs.existsSync(c.contents)) items.push(["contents", c.id, c.contents, JSON.stringify(await exported(c.contents))]);
   }
   for (const r of roads) {
     const M = await exported(r.file) as { id: string; length: number; heading: number[] };
     if (M.id !== r.id) throw new Error(`${r.file}: its id is ${M.id}, not ${r.id}`);
-    roadHeads.push(`  ${JSON.stringify(r.id)}: ${JSON.stringify({ length: M.length, end: M.heading[M.heading.length - 1] })},`);
-    put("roads", r.id, r.file, JSON.stringify(M));
+    roadHeads[r.id] = { length: M.length, end: M.heading[M.heading.length - 1] };
+    items.push(["roads", r.id, r.file, JSON.stringify(M)]);
   }
+  // (The heads first, which the scene reads as it starts: worlddata.ts worldHeads.)
+  put("heads", "cities", "the cities' heads", JSON.stringify(heads));
+  put("heads", "roads", "the roads' heads", JSON.stringify(roadHeads));
+  for (const it of items) put(...it);
   const bytes = new Uint8Array(at);
   for (let k = 0, o = 0; k < chunks.length; o += chunks[k].length, k++) bytes.set(chunks[k], o);
   const name = `world_${crypto.createHash("sha256").update(bytes).digest("hex").slice(0, 12)}`;
@@ -81,19 +86,15 @@ if (stale) {
   const lines = [
     listed,
     `// Newest input: ${newest}`,
-    `// Every city's and road's head, and where its packed parts lie in the world asset (tools/pack.ts`,
-    `// from src_world/city-*/*/ and src_world/roads/). Build output: edit the city files, contents`,
-    `// files and road maps, not this.`,
-    `import type { CityHead } from "../../src/cityfile.ts";`,
-    `import type { RoadHead } from "../../src/roadmap.ts";`,
+    `// The world asset's name, and where each packed item lies in it (tools/pack.ts from`,
+    `// src_world/city-*/*/ and src_world/roads/). Build output: edit the city files, contents files`,
+    `// and road maps, not this.`,
     `export const WORLD_ASSET = ${JSON.stringify(name)};`,
     `export const WORLD_FILE = ${JSON.stringify(path.relative(sceneDir, path.join(assetDir, name)))};   // (where Node finds it: from the scene's folder)`,
-    `export const WORLD_INDEX: Record<"layouts" | "contents" | "roads", Record<string, [number, number]>> = ${JSON.stringify(index)};`,
-    `export const CITY_HEADS: Record<string, CityHead> = {`, ...heads, `};`,
-    `export const ROAD_HEADS: Record<string, RoadHead> = {`, ...roadHeads, `};`, ``,
+    `export const WORLD_INDEX: Record<"heads" | "layouts" | "contents" | "roads", Record<string, [number, number]>> = ${JSON.stringify(index)};`, ``,
   ];
   const tmp = `${outFile}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, lines.join("\n"));
   fs.renameSync(tmp, outFile);
-  console.error(`${path.relative(process.cwd(), outFile)} and ${name}: ${cities.length} cities' layouts and contents and ${roads.length} roads' maps, ${(raw / 1048576).toFixed(1)} MB packed to ${(at / 1048576).toFixed(1)} MB`);
+  console.error(`${path.relative(process.cwd(), outFile)} and ${name}: ${cities.length} cities' heads, layouts and contents and ${roads.length} roads' heads and maps, ${(raw / 1048576).toFixed(1)} MB packed to ${(at / 1048576).toFixed(1)} MB`);
 }

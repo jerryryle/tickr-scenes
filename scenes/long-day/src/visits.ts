@@ -16,7 +16,7 @@ import { DEBUG_STYLE } from "./debug.ts";
 import { STYLES } from "./styles.ts";
 import type { CityStyle, StyleId } from "./styles.ts";
 import type { CityHead } from "./cityfile.ts";
-import { CATALOGUE } from "./world.ts";
+import { catalogue } from "./world.ts";
 import type { WorldRoad } from "./world.ts";
 import { roadHead } from "./roadmap.ts";
 import { WORLD_ROADS } from "./world-roads.ts";
@@ -32,7 +32,7 @@ let byId: Map<string, CityHead> | null = null;
 function index() {
   if (!byStyle) {
     byStyle = new Map(); byKey = new Map(); byId = new Map();
-    for (const F of CATALOGUE) {
+    for (const F of catalogue()) {
       if (byKey.has(F.key)) throw new Error(`world.ts: ${F.id} and ${byKey.get(F.key)!.id} share key ${F.key}`);
       byKey.set(F.key, F); byId.set(F.id, F); byStyle.set(F.style, [...(byStyle.get(F.style) ?? []), F]);
     }
@@ -142,7 +142,7 @@ function seeded(seed: number, n: number, city: CityHead, arrive: RoadWay, spec: 
 function specVisit(seed: number, n: number, spec: VisitSpec, prev: CityHead | null): { city: CityHead; arrive: RoadWay } {
   const city = (spec.city && cityById(spec.city)) || null;
   if (!city) throw new Error(`visit ${n}: no catalogue city ${spec.city}`);
-  const into = CATALOGUE.flatMap((F) => waysFrom(F).filter((w) => w.to === city));
+  const into = catalogue().flatMap((F) => waysFrom(F).filter((w) => w.to === city));
   const named = spec.arriveBy ? into.find((w) => w.road.id === spec.arriveBy) : undefined;
   if (spec.arriveBy && !named) throw new Error(`visit ${n}: no road ${spec.arriveBy} into ${city.id}`);
   const arrive = named ?? into.find((w) => w.from === prev) ?? into[pickOf(seed, n, 2, into.length)] ?? debugWay(city, city, seed, n);
@@ -150,8 +150,8 @@ function specVisit(seed: number, n: number, spec: VisitSpec, prev: CityHead | nu
 }
 
 function firstVisit(seed: number): Visit {
-  const pool = CATALOGUE.filter((F) => !DEBUG_STYLE || F.style === DEBUG_STYLE), city = pool[pickOf(seed, 0, 1, pool.length)];
-  const into = DEBUG_STYLE ? [] : CATALOGUE.flatMap((F) => waysFrom(F).filter((w) => w.to === city));
+  const pool = catalogue().filter((F) => !DEBUG_STYLE || F.style === DEBUG_STYLE), city = pool[pickOf(seed, 0, 1, pool.length)];
+  const into = DEBUG_STYLE ? [] : catalogue().flatMap((F) => waysFrom(F).filter((w) => w.to === city));
   return seeded(seed, 0, city, into.length ? into[pickOf(seed, 0, 2, into.length)] : debugWay(city, city, seed, 0), null);
 }
 // (Under DEBUG_STYLE every city is of one style, so no road joins two in a row: a road made up

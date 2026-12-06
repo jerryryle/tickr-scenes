@@ -15,12 +15,12 @@ import type { Recipe } from "../src/contents.ts";
 import { RING } from "../src/grid.ts";
 import { STYLES } from "../src/styles.ts";
 import type { StyleId } from "../src/styles.ts";
-import { CATALOGUE } from "../src/world.ts";
+import { catalogue } from "../src/world.ts";
 
 {
   const proc = (globalThis as any).process, errs: string[] = [];
   const want: string[] = proc.argv.slice(2);
-  const ids = want.length ? want : [...new Set(CATALOGUE.map((F) => F.style))].map((st) => CATALOGUE.find((F) => F.style === st)!.id);
+  const ids = want.length ? want : [...new Set(catalogue().map((F) => F.style))].map((st) => catalogue().find((F) => F.style === st)!.id);
   const mats = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshLambertMaterial(), lamp: new THREE.MeshBasicMaterial() };
   type Tri = { key: string; p: number[] };
   // A chunk's triangles: each a key (its material's, and its corners and colour to the centimetre)
@@ -64,7 +64,7 @@ import { CATALOGUE } from "../src/world.ts";
   let chunks = 0, recipes = 0;
   for (const id of ids) {
     // (The city by its rules: its file's own contents and doors left out.)
-    const F0 = fileOf(CATALOGUE.find((c) => c.id === id)!), style = STYLES[F0.style as StyleId];
+    const F0 = fileOf(catalogue().find((c) => c.id === id)!), style = STYLES[F0.style as StyleId];
     const F: CityFile = { ...F0, contents: () => null, blocks: F0.blocks.map(({ doors: _d, ...b }) => b) };
     const ruledPlan = new CityPlan(F.key, style, F.key, F), ruled = new Map<string, number>(), recorded = new Map<string, Recipe[]>();
     CONTENTS.out = recorded;
