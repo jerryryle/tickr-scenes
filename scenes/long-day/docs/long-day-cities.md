@@ -455,9 +455,7 @@ unless b's does the same; otherwise it is on the left.
 The land's noise, its colour bands and fields, the ferry water's wave streaks and the broken ends
 of utility wires stay hashed from the map's key, because they are the land's surface. Weather,
 season, oncoming cars, the herd crossing, the tractor's run, the train, the turbines' speeds and
-whether a weigh station is open belong to the drive and hash the visit's drive seed. Under
-`DEBUG_STYLE`, the made-up road between two cities of one style borrows a catalogue road's map
-that turns the same way, so its signs name that road's cities.
+whether a weigh station is open belong to the drive and hash the visit's drive seed.
 
 ## Visits
 

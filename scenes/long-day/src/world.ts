@@ -8,9 +8,8 @@ import { worldHeads } from "./worlddata.ts";
 // of `b.city`, each gate serving this road alone. Its map, src_world/roads/road-<id>.ts, is the road
 // itself, its length among it (roadmap.ts roadHead, roadMapOf); how long the drive takes follows
 // from the truck's speed and its stops on the way (country.ts). `key`: what the drafting tool's
-// rules hashed. Every road is driven both ways. `map`: the road whose map it drives, when not its
-// own (a road made up under DEBUG_STYLE: visits.ts debugWay).
-export interface WorldRoad { id: string; a: { city: string; gate: string }; b: { city: string; gate: string }; key: number; map?: string }
+// rules hashed. Every road is driven both ways.
+export interface WorldRoad { id: string; a: { city: string; gate: string }; b: { city: string; gate: string }; key: number }
 
 // The catalogue in its fixed order, by id: the visit planner picks from it by position, so a
 // city added goes at the end. catalogue() gives each one's head (cityfile.ts CityHead) as

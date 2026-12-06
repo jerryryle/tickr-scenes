@@ -40,7 +40,7 @@ import type { RoadWay, StopBatch, StopSpec, VisitSpec } from "./visits.ts";
 import type { Config } from "./env.ts";
 import type { ThemeId } from "./styles.ts";
 import { hitched, themeFreight, themeOwned } from "./styles.ts";
-import { DEBUG_CARGO, DEBUG_HOUR } from "./debug.ts";
+import { DEBUG_HOUR } from "./debug.ts";
 import { clockHour, glowAt } from "./dayclock.ts";
 import type { WeatherMix } from "./climate.ts";
 import { SPECS, truckExtents, truckLayout } from "./truckspec.ts";
@@ -795,7 +795,10 @@ export class Journey {
     // which many cities lack, so drawing it blind mostly misses.
     // (In a themed city, only its own goods: citytheme.ts CityTheme.cargo.)
     const here = new Set([`${bx},${bz}`]), own = this.plan.style.theme?.cargo;
-    const pool = swapDue && !freight && !DEBUG_CARGO
+    // (A visit spec's cargo: every job the visit draws carries it.)
+    const forceId = this.visit.spec?.cargo, forced = forceId ? CARGO_BY_ID.get(forceId) : undefined;
+    if (forceId && !forced) throw new Error(`visit spec: no cargo ${forceId} (cargo.ts)`);
+    const pool = swapDue && !freight && !forced
       ? new Set(CARGO.filter((c) => c.truck !== st.truck && (own ? own.has(c.id) : !themeOwned(c.id)) && this.findNear(c.from, bx, bz, SWAP_SEARCH, here, 2, c.truck).length).map((c) => c.id))
       : null;
     // (The waterfront's cargo with a source near, looked for once: makeJob's shore pick.)
@@ -811,13 +814,13 @@ export class Journey {
       // (In a town on the sea, half the first attempts try the waterfront's cargo, where it has a
       // source near and this truck can carry it (or a swap is due): its fish markets, chandlers and
       // surf shops, facilities.ts waterfrontAt. About one job in ten comes out the waterfront's.)
-      const shore = !freight && !DEBUG_CARGO && !change && !own && attempt < 12 && this.plan.outline.sea !== null && this.rand(9) < 0.5
+      const shore = !freight && !forced && !change && !own && attempt < 12 && this.plan.outline.sea !== null && this.rand(9) < 0.5
         ? pickCargo(this.rand(1), this.rand(2), 0, season, (k) => SEA_CARGO.has(k.id) && (swapDue || truckCarries(st.truck, k.truck)) && seaHas(k)) : null;
       // (In a Victorian, storybook, sketch or pop-up city, the first attempts are its goods with a source near that
       // this truck can carry; the rest any of its goods.)
-      const period = own && !freight && !DEBUG_CARGO && !change && attempt < 16
+      const period = own && !freight && !forced && !change && attempt < 16
         ? pickCargo(this.rand(1), this.rand(2), this.cfg.humorFrequency, season, (k) => own.has(k.id) && (swapDue || truckCarries(st.truck, k.truck)) && ownHas(k), own) : null;
-      const c = freight ? CARGO_BY_ID.get(freight.cargo)! : (DEBUG_CARGO && CARGO_BY_ID.get(DEBUG_CARGO)) || shore || period ||
+      const c = freight ? CARGO_BY_ID.get(freight.cargo)! : forced || shore || period ||
         (change && pickCargo(this.rand(1), this.rand(2), this.cfg.humorFrequency, season, (k) => pool!.has(k.id), own)) ||
         // (The look across the whole town, drawStops' last try, draws what this truck carries: a
         // tractor-trailer carries one cargo, and a town with no rental lot it can reach has no swap.)

@@ -17,7 +17,7 @@
 #   make render                build, then render with tickr-scene
 #   make scrub [SCRUB=20]      render a scrub test (needs the toolkit): play, scrub back half way,
 #                              play on, and check every replayed tick matches playing forward
-#   make debug DEFINE="DEBUG_STYLE=metro DEBUG_HOUR=18"
+#   make debug DEFINE="DEBUG_SKIP_MINUTES=2"
 #                              a build with constants overridden, in build/debug/
 #   make run TEST=journey ARGS=30 [DEFINE=...]
 #                              run one test with arguments, showing its output

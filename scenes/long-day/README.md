@@ -373,7 +373,7 @@ drop, and `make view VIEW=wonders` shows the models.
 `test/storybook.ts` checks the frequency and the works; to look at it:
 
 ```bash
-make debug DEFINE="DEBUG_STYLE=storybook DEBUG_VIEW=worksHigh DEBUG_SKIP_MINUTES=2"
+make debug DEFINE="DEBUG_VISIT=city=storybook-fizzlebury DEBUG_VIEW=worksHigh DEBUG_SKIP_MINUTES=2"
 make tool TOOL=whimsy SECS=14   # the art-direction sketch it started from
 ```
 
@@ -474,7 +474,7 @@ over the whole stretch. The truck takes on ink as it starts, and swaps to the dr
 already reads as paper and ink (`SK_TRUCK_SWAP`). To look at it:
 
 ```bash
-make debug DEFINE="DEBUG_STYLE=sketch DEBUG_VIEW=street DEBUG_SKIP_MINUTES=20"
+make debug DEFINE="DEBUG_VISIT=city=sketch-inkwell DEBUG_VIEW=street DEBUG_SKIP_MINUTES=5"
 make tool TOOL=sketchkit SECS=21     # its buildings and street pieces; also sketchmovers, sketchtrucks
 ```
 
@@ -577,7 +577,7 @@ the same green paper with paper-panel fields (`ppOutskirtCell` in `src/city-popu
 to card once the town's reach passes `PTK_SWAP` (`src/truck.ts`). To look at it:
 
 ```bash
-make debug DEFINE="DEBUG_STYLE=popup DEBUG_VIEW=street"
+make debug DEFINE="DEBUG_VISIT=city=popup-storybrook DEBUG_VIEW=street"
 make view VIEW=popup                 # a street of folding blocks (tools/view/popup.ts); also popupmechs, popupbox
 make tool TOOL=popuptrucks SECS=15   # every truck as card; also popupmovers, popuppeople, popupgoods
 ```
@@ -682,13 +682,13 @@ mask saying which pixels take the building's colour, which are glass lit from in
 and how brightly. To look at the atlas, bundle a script that captures a
 canvas class with `captureCanvasClass` and writes `paintFacadeAtlas()`'s canvases to PNG.
 
-`src/debug.ts` holds build-time debug constants (`DEBUG_SKIP_MINUTES`, `DEBUG_STYLE`,
-`DEBUG_VIEW`, `DEBUG_HOUR`, `DEBUG_CLIMATE`, `DEBUG_CARGO`, `DEBUG_MEMLOG`, `DEBUG_SCRUBTEST`, `DEBUG_LAYOUT`, `DEBUG_EXIT`, `DEBUG_CAMLOG`, `DEBUG_ONEWAY`).
+`src/debug.ts` holds build-time debug constants (`DEBUG_SKIP_MINUTES`, `DEBUG_VISIT`,
+`DEBUG_VIEW`, `DEBUG_HOUR`, `DEBUG_CLIMATE`, `DEBUG_MEMLOG`, `DEBUG_SCRUBTEST`, `DEBUG_CAMLOG`).
 Shipping builds use its defaults; a debug build overrides them, since the board only passes env
 keys that are in the scene's schema:
 
 ```bash
-make debug DEFINE="DEBUG_SKIP_MINUTES=40 DEBUG_STYLE=metro DEBUG_HOUR=18"
+make debug DEFINE="DEBUG_SKIP_MINUTES=4 DEBUG_VISIT=city=metro-midtown,hour=18"
 ```
 
 ## Tests
@@ -713,7 +713,7 @@ underride guard, or the forklift's tines and load). To run it with other argumen
 
 ```bash
 make run TEST=journey ARGS="30 '{\"seed\":2}'"
-make run TEST=journey ARGS=30 DEFINE=DEBUG_CARGO=kegs
+make run TEST=journey ARGS="30 '{}' cargo=kegs"
 ```
 
 `test/sketchcoplanar.ts` checks that no two faces overlap in one plane, which would flicker, in

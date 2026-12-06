@@ -1,12 +1,14 @@
 // Test: every catalogue city (src/world.ts) loads from its file and is fit for normal play
 // (tools/cityfiles.ts cityProblems), its file reads back as written (the loader drops nothing, its
-// contents included), its id is its style and name, and every style has its five cities (WANT gives the exceptions).
+// contents included), its id is its style and name, a road leads into it (the visit planner enters
+// a first visit or a spec's city by one), and every style has its five cities (WANT gives the exceptions).
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { CityFile } from "../src/cityfile.ts";
 import { STYLES } from "../src/styles.ts";
 import type { StyleId } from "../src/styles.ts";
 import { catalogue } from "../src/world.ts";
 import { citiesOfStyle } from "../src/visits.ts";
+import { WORLD_ROADS } from "../src/world-roads.ts";
 import { cityFileOfPlan, cityProblems, contentsRowsOf, slugOf } from "../tools/cityfiles.ts";
 import { unpackWorld } from "../src/worlddata.ts";
 
@@ -20,6 +22,7 @@ for (const F of catalogue()) {
   catch (e) { fails.push(`${F.id}: ${(e as Error).message}`); continue; }
   if (plan.file !== F) { fails.push(`${F.id}: its key ${F.key} is not read as this city`); continue; }
   for (const p of cityProblems(plan)) fails.push(`${F.id}: ${p}`);
+  if (!WORLD_ROADS.some((r) => r.a.city === F.id || r.b.city === F.id)) fails.push(`${F.id}: no road into it`);
   // (Its labels' points are where they were drafted; the loader checks each lies in its block.)
   // (Its whole file: its head, and its layout unpacked after it, so its fields compared in any order.)
   const strip = (f: CityFile) => JSON.stringify(Object.entries({ ...f, blocks: f.blocks.map(({ at: _, ...b }) => b) }).sort(([p], [q]) => (p < q ? -1 : 1)));

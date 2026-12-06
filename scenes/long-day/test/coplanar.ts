@@ -26,8 +26,7 @@
 // side in worker threads, up to half the cores (COPLANAR_SERIAL: one after another, here).
 // The street vignettes (vignettes.ts) are placed in one city (COPLANAR_VIG_CITIES for more),
 // run through their first minute, and swept at moments through it.
-// COPLANAR_SEASON in the environment ("winter/snow") builds the cities and roads in that season;
-// built with --define DEBUG_LAYOUT=..., DEBUG_ONEWAY, DEBUG_EXIT or DEBUG_SEA, in that layout.
+// COPLANAR_SEASON in the environment ("winter/snow") builds the cities and roads in that season.
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";

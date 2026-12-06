@@ -7,7 +7,7 @@
 // (route.ts), from the inner lane round onto the inner lane's far side. A spare tractor parked for
 // a swap stands back from the corner by the leg its wide right out needs (journey.ts). (Not covered
 // here: pulling away from a kerb stop just short of a right, and a swing carried on through a close
-// turn after; no natural seed found yet. DEBUG_CARGO=pallets sweeps over seeds 1-24 and 39 hit them.)
+// turn after; no natural seed found yet. Sweeps with every job forced to pallets, over seeds 1-24 and 39, hit them.)
 // Args (all optional): minutes seed...
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";

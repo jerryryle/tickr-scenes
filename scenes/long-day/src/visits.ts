@@ -12,13 +12,11 @@
 //   2. the city whose onward roads lead to the most cities not visited lately (LOOKAHEAD visits
 //      on), then the one visited fewest times so far, then the one longest since, then by hash.
 import { hash2 } from "./rng.ts";
-import { DEBUG_STYLE } from "./debug.ts";
 import { STYLES } from "./styles.ts";
 import type { CityStyle, StyleId } from "./styles.ts";
 import type { CityHead } from "./cityfile.ts";
 import { catalogue } from "./world.ts";
 import type { WorldRoad } from "./world.ts";
-import { roadHead } from "./roadmap.ts";
 import { WORLD_ROADS } from "./world-roads.ts";
 import type { Season, WeatherKind } from "./climate.ts";
 import type { TruckModel } from "./truckspec.ts";
@@ -83,6 +81,7 @@ export interface VisitSpec {
   snow?: boolean;   // (Whether snow lies, in winter. The seed draws it otherwise.)
   freight?: FreightSpec | "none";   // (It arrives with this, which the visit before picks up last.)
   hour?: number;    // (It arrives at this hour of day, and the clock runs on from there. The board's clock sets it otherwise.)
+  cargo?: string;   // (Every job it draws carries this cargo id, cargo.ts. Its stops written in `stops` keep their own.)
   jobs?: number; dressing?: number; gags?: number; drive?: number;
   index?: number;   // (Its draws are keyed by this visit number, which is its own otherwise.)
   clock?: number;   // (Its clock, which the lights and street life run on, starts from this journey time, which is its arrival otherwise.)
@@ -145,37 +144,20 @@ function specVisit(seed: number, n: number, spec: VisitSpec, prev: CityHead | nu
   const into = catalogue().flatMap((F) => waysFrom(F).filter((w) => w.to === city));
   const named = spec.arriveBy ? into.find((w) => w.road.id === spec.arriveBy) : undefined;
   if (spec.arriveBy && !named) throw new Error(`visit ${n}: no road ${spec.arriveBy} into ${city.id}`);
-  const arrive = named ?? into.find((w) => w.from === prev) ?? into[pickOf(seed, n, 2, into.length)] ?? debugWay(city, city, seed, n);
+  const arrive = named ?? into.find((w) => w.from === prev) ?? into[pickOf(seed, n, 2, into.length)];
+  if (!arrive) throw new Error(`visit ${n}: no road into ${city.id}`);
   return { city, arrive };
 }
 
 function firstVisit(seed: number): Visit {
-  const pool = catalogue().filter((F) => !DEBUG_STYLE || F.style === DEBUG_STYLE), city = pool[pickOf(seed, 0, 1, pool.length)];
-  const into = DEBUG_STYLE ? [] : catalogue().flatMap((F) => waysFrom(F).filter((w) => w.to === city));
-  return seeded(seed, 0, city, into.length ? into[pickOf(seed, 0, 2, into.length)] : debugWay(city, city, seed, 0), null);
-}
-// (Under DEBUG_STYLE every city is of one style, so no road joins two in a row: a road made up
-// between them, from a gate of one to a gate of the other facing another way.)
-function debugWay(from: CityHead, to: CityHead, seed: number, n: number): RoadWay {
-  const ins = to.gates.map((g, i) => [g, i] as const).filter(([g, i]) => g && i > 0), [gi, ii] = ins[pickOf(seed, n, 3, ins.length)] ?? [to.gates[0]!, 0];
-  const outs = from.gates.map((g, i) => [g, i] as const).filter(([g, i]) => g && i > 0 && g.dir !== gi!.dir), [go, oi] = outs[pickOf(seed, n, 4, outs.length)] ?? [from.gates[0]!, 0];
-  // (Along a catalogue road's map that turns the same way, driven whichever way does: its signs
-  // name its own cities. A map into a freeway city's way in is drafted to arrive beside the freeway,
-  // so it is driven only from that city.)
-  const want = Math.round((((gi!.dir + 2) % 4) - go!.dir + 8) % 4), turnOf = (r: WorldRoad) => Math.round(((roadHead(r).end / (Math.PI / 2)) % 4 + 4) % 4);   // (the road runs straight on past gate b)
-  const fwIn = (r: WorldRoad) => r.b.gate === "g0" && !!cityById(r.b.city)?.freeway;
-  const fits = WORLD_ROADS.flatMap((r) => fwIn(r) ? [[r, true] as const] : [[r, false], [r, true]] as const).filter(([r, back]) => (back ? (4 - turnOf(r)) % 4 : turnOf(r)) === want);
-  const [R, back] = fits[pickOf(seed, n, 6, fits.length)] ?? [WORLD_ROADS.find((r) => !fwIn(r))!, false];
-  return { road: { ...R, id: `debug-${n}`, map: R.map ?? R.id, a: { city: from.id, gate: go!.id }, b: { city: to.id, gate: gi!.id } }, from, out: oi, to, in: ii, back };
+  const pool = catalogue(), city = pool[pickOf(seed, 0, 1, pool.length)];
+  const into = catalogue().flatMap((F) => waysFrom(F).filter((w) => w.to === city));
+  if (!into.length) throw new Error(`visit 0: no road into ${city.id}`);
+  return seeded(seed, 0, city, into[pickOf(seed, 0, 2, into.length)], null);
 }
 
 function nextVisit(seed: number, P: VisitPlan, n: number): Visit {
   const cur = P.prev(n);
-  if (DEBUG_STYLE) {
-    const same = citiesOfStyle(DEBUG_STYLE as StyleId).filter((F) => F !== cur.city);
-    const to = same.length ? same[pickOf(seed, n, 5, same.length)] : cur.city;
-    return seeded(seed, n, to, debugWay(cur.city, to, seed, n), null);
-  }
   let ways = waysFrom(cur.city).filter((w) => w.road !== cur.arrive.road);
   if (!ways.length) ways = [...waysFrom(cur.city)];
   const fresh = ways.filter((w) => n - (P.last.get(w.to.id) ?? -Infinity) > RECENT);

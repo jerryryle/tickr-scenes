@@ -23,14 +23,15 @@ DEBUG_SCRUBTEST=30 DEBUG_SEED=1 DEBUG_SKIP_MINUTES=42.47 DEBUG_HOUR=10.3 DEBUG_C
 # again in a DEBUG_CAMLOG render ("arrived in city 1") and move the skip.
 DEBUG_SCRUBTEST=160 DEBUG_SEED=659803215 DEBUG_SKIP_MINUTES=27.37 DEBUG_HOUR=12 DEBUG_CLIMATE=autumn/clear
 
-# The storybook city (styles.ts storybook, forced): its own traffic (bubble cars, the puff bus),
-# costumed street life and the knitting works' trade (every job its bolts of knitting), played and
-# scrubbed back a few minutes in.
-DEBUG_SCRUBTEST=40 DEBUG_SEED=3 DEBUG_STYLE=storybook DEBUG_CARGO=knitwear DEBUG_SKIP_MINUTES=4 DEBUG_HOUR=13 DEBUG_CLIMATE=summer/clear
+# The storybook city (Fizzlebury, given as the first visit): its own traffic (bubble cars, the puff
+# bus), costumed street life and the knitting works' trade (every job its bolts of knitting), played
+# and scrubbed back a few minutes in.
+DEBUG_SCRUBTEST=40 DEBUG_SEED=3 DEBUG_VISIT=city=storybook-fizzlebury,cargo=knitwear DEBUG_SKIP_MINUTES=4 DEBUG_HOUR=13 DEBUG_CLIMATE=summer/clear
 
-# The pop-up town (styles.ts popup, forced): its panels fold up and down as the truck drives by
-# (popup-blocks.ts), and their motion is carried in the snapshots (the pop-up theme's pres part).
-# The truck drives through the scrub point (20 s), so panels are moving there; the TICK lines carry
-# the moving panels' motion (`pp`). If the journey changes and the truck is parked across it, move
-# the skip so it drives from about 12 s to 28 s.
-DEBUG_SCRUBTEST=40 DEBUG_SEED=3 DEBUG_STYLE=popup DEBUG_SKIP_MINUTES=3.8 DEBUG_HOUR=13 DEBUG_CLIMATE=summer/clear
+# The pop-up town (Storybrook, given as the first visit): its panels fold up and down as the truck
+# drives by (popup-blocks.ts), and their motion is carried in the snapshots (the pop-up theme's pres
+# part). The truck drives through the scrub point (20 s), so panels are moving there; the TICK lines
+# carry the moving panels' motion (`pp`). If the journey changes and the truck is parked across it,
+# move the skip so it drives from about 12 s to 28 s (a DEBUG_CAMLOG render's TICK lines give the
+# truck's mode and speed).
+DEBUG_SCRUBTEST=40 DEBUG_SEED=3 DEBUG_VISIT=city=popup-storybrook DEBUG_SKIP_MINUTES=4.5 DEBUG_HOUR=13 DEBUG_CLIMATE=summer/clear
