@@ -55,9 +55,6 @@ import { SKETCH_VIG } from "./city-sketch/sketch-vignettes.ts";
 import { STORY_VIG } from "./city-storybook/storybook-vignettes.ts";
 import { VIC_VIG } from "./city-victorian/victorian-vignettes.ts";
 
-// The hour of day (0..24) at journey time t, and how far the lamps are on at hour h in a weather
-// (atmosphere.ts glowAt): main.ts points these at the atmosphere's clock.
-export const CLOCK = { hourAt: (_t: number) => 12.5, glowAt: (_h: number, _w: WeatherMix) => 0 };
 export const VIG_LOG: { out: ((line: string) => void) | null } = { out: null };   // test renders (DEBUG_VIGNETTE)
 
 export type VK = "peeSign" | "dogPack" | "wetPaint" | "pigeons" | "umbrella" | "iceCream" | "ticket" | "chalk" |
@@ -85,9 +82,11 @@ export interface VigInput {
   truck: Obstacle[]; cars: Obstacle[]; peds: { x: number; z: number; run: boolean }[];
   parked: KerbParked | null; busy: Set<string>;
   eye?: { x: number; z: number; h: number };   // the truck, for spawning out of its sight (citygraph.ts outOfSight)
+  hour: number;                                // the hour of day this step (journey.ts hourAt)
+  glowAt?: (h: number, w: WeatherMix) => number;   // how far the lamps are on (journey.ts glowAt); off without
 }
 // `probes` are the probes the vignettes were given: what the city's builder knows of each block.
-export interface Ctx extends VigInput { hour: number; glow: number; w: WeatherMix; season: string; snow: boolean; probes: StreetProbes | null }
+export interface Ctx extends VigInput { glow: number; w: WeatherMix; season: string; snow: boolean; probes: StreetProbes | null }
 
 const washSeen = [0, 9, 0, 30, 0], washPt = [0, 0], washF = [1, 0, 0, 1];   // test renders: where the cradle was last drawn (across, height)
 // ---- colours ----------------------------------------------------------------------------------
@@ -1402,7 +1401,7 @@ export class Vignettes {
 
   step(inp: VigInput) {
     this.G = inp.plan.graph; setVigGraph(this.G);
-    const c = this.ctx(inp, inp.simTime);
+    const c = this.ctx(inp);
     for (const v of this.list) { v.pt = v.t; for (let i = 0; i < v.st.length; i++) v.pst[i] = v.st[i]; }
     // Gone: out of range or done.
     for (let i = this.list.length - 1; i >= 0; i--) {
@@ -1433,10 +1432,10 @@ export class Vignettes {
     }
   }
 
-  private ctx(inp: VigInput, t: number): Ctx {
+  private ctx(inp: VigInput): Ctx {
     const cl = inp.plan.climate;
-    const hour = CLOCK.hourAt(t), w = weatherMix(cl?.weather ?? "clear");
-    return { ...inp, hour, glow: CLOCK.glowAt(hour, w), w, season: cl?.season ?? "summer", snow: !!cl?.snowCover, probes: this.probes };
+    const hour = inp.hour, w = weatherMix(cl?.weather ?? "clear");
+    return { ...inp, hour, glow: inp.glowAt?.(hour, w) ?? 0, w, season: cl?.season ?? "summer", snow: !!cl?.snowCover, probes: this.probes };
   }
   private where(v: Vig): [number, number] {
     if (v.k === "courier") return [v.st[1], v.st[2]];
@@ -1507,11 +1506,12 @@ export class Vignettes {
     }
   }
 
-  // Draw every vignette into F (crowdview.ts), `alpha` of the way from its last step to this one.
-  draw(F: Figures, alpha: number, time: number) {
+  // Draw every vignette into F (crowdview.ts), `alpha` of the way from its last step to this one,
+  // at the hour of day shown.
+  draw(F: Figures, alpha: number, time: number, hour: number) {
     if (!this.G) return;
     setVigGraph(this.G);
-    const hour = CLOCK.hourAt(time), dc: DrawCtx = { time, hour, night: night(hour) || hour < 6.5 || hour > 19.5, st: [] };
+    const dc: DrawCtx = { time, hour, night: night(hour) || hour < 6.5 || hour > 19.5, st: [] };
     F.begin();
     for (const v of this.list) {
       if (!F.room(120)) break;

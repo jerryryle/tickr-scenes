@@ -58,7 +58,7 @@ import { Traffic } from "./traffic.ts";
 import { TrafficView } from "./trafficview.ts";
 import { Crowd } from "./crowd.ts";
 import { CrowdView } from "./crowdview.ts";
-import { CLOCK, VIG_LOG } from "./vignettes.ts";
+import { VIG_LOG } from "./vignettes.ts";
 import { SNAP_SKIPPED } from "./snap.ts";
 import { Ambient } from "./ambient.ts";
 import { Blimp } from "./blimp.ts";
@@ -692,23 +692,26 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       const visits = scenario ? scenario.visits : DEBUG_VISIT ? parseVisitSpecs(DEBUG_VISIT) : undefined, watch = scenario ? scenario.stop : DEBUG_STOP;
       // (From the start: the skip, or a little before a stop; test renders only.)
       const lifeFor = () => new StreetLife(new Traffic(), new Crowd(probes), new Blimp());
-      const stopAt = watch >= 0 ? Journey.stopTime(cfg, realSeason(), { visits, probes }, watch, 0, lifeFor) : null;
+      // (The day's clock reads the board's clock at journey time 0, so a probe for a stop keeps the
+      // same hours as the run it starts.)
+      const clock = { wall0: startClock().getTime(), timeOfDay: cfg.timeOfDay };
+      const stopAt = watch >= 0 ? Journey.stopTime(cfg, realSeason(), { visits, probes, clock }, watch, 0, lifeFor) : null;
       base = stopAt !== null ? Math.max(0, stopAt - DEBUG_STOP_LEAD) : DEBUG_SKIP_MINUTES * 60;
       if (DEBUG_CAMLOG) JOURNEY_LOG.out = (line) => sys.log(`J ${line}`);
       // (Given visits, from the start: the first frame seeks to `base` and plays the first visit up
       // to it with its street life, however long the visit ran past its planned slot (make replay
       // renders one this way). Else at base's planned city, quick however far in.)
-      journey = new Journey(cfg, visits ? 0 : base, realSeason(), { visits, probes });
+      journey = new Journey(cfg, visits ? 0 : base, realSeason(), { visits, probes, clock });
       journey.keyframing = journey.keepNeighbours = sys.isPreview || DEBUG_SCRUBTEST > 0;   // (only the preview scrubs)
       // The one line logged (besides debug builds'), from which `make replay` reproduces any moment
       // of the run: the journey, where it starts (journey time = this + scene time), the board's
       // local clock it starts at with its UTC offset and time zone, whose hours the street life
       // follows, and any setting off its default.
       const c = startClock(), two = (n: number) => String(n).padStart(2, "0"), off = -c.getTimezoneOffset();
-      const clock = `${c.getFullYear()}-${two(c.getMonth() + 1)}-${two(c.getDate())}T${two(c.getHours())}:${two(c.getMinutes())}:${two(c.getSeconds())}` +
+      const clockText = `${c.getFullYear()}-${two(c.getMonth() + 1)}-${two(c.getDate())}T${two(c.getHours())}:${two(c.getMinutes())}:${two(c.getSeconds())}` +
         `${off < 0 ? "-" : "+"}${two(Math.floor(Math.abs(off) / 60))}:${two(Math.abs(off) % 60)} ${Intl.DateTimeFormat().resolvedOptions().timeZone}`;
       const changed = settingsOff(cfg);
-      sys.log(`Long Day: seed ${cfg.seed}, starting at journey time ${base.toFixed(1)}s, clock ${clock}${Object.keys(changed).length ? `, settings ${JSON.stringify(changed)}` : ""}`);
+      sys.log(`Long Day: seed ${cfg.seed}, starting at journey time ${base.toFixed(1)}s, clock ${clockText}${Object.keys(changed).length ? `, settings ${JSON.stringify(changed)}` : ""}`);
       puffs = new PuffSystem(engine.scene);
       kit = new TruckKit();
       fleet = new FleetBaker(kit);
@@ -763,7 +766,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       sea = new TownSea(engine.world, seaLife.surface);
       // The clock first: attaching street life replays the city so far, and its vignettes and
       // pedestrians keep the hours.
-      atmosphere = new Atmosphere(cfg, engine.scene, backdrop.scene);
+      atmosphere = new Atmosphere(engine.scene, backdrop.scene);
       for (const th of THEMES) th.setup?.(parts);   // (their landmarks' machinery and skies: theme.ts)
       presParts = [
         director,
@@ -773,14 +776,10 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
         presOwn,
         ...THEMES.flatMap((th) => (th.pres ? [th.pres] : [])),
       ];
-      // (The vignettes keep the hours: they pass the city's clock, the sky runs on scene time. A
-      // visit's spec may pin the hour it arrives at, the clock running on from there.)
-      CLOCK.hourAt = (t) => atmosphere.hourAt(t - journey.st.clockBase + journey.cityStart(journey.st.city) - base);
-      CLOCK.glowAt = (h, w) => atmosphere.glowAt(h, w);
-      atmosphere.hourPin = (t) => {
-        const jt = base + t, N = journey.cityAt(jt), h = journey.visits.of(N).spec?.hour;
-        return h === undefined ? null : (((h + (jt - journey.cityStart(N)) / 3600) % 24) + 24) % 24;
-      };
+      // (The journey keeps the hours, a visit's pinned hour among them; the sky runs on scene time,
+      // which is journey time less base.)
+      atmosphere.wall0 = clock.wall0 + base * 1000;
+      atmosphere.hourOf = (t) => journey.hourAt(base + t);
       const tl = performance.now();
       journey.attachLife(new StreetLife(traffic, crowd, blimp));
       seekMs = performance.now() - tl;
@@ -869,7 +868,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       // between its last two steps.
       trafficView.time = shown; trafficView.draw(traffic, alpha, crowd.clowns);
       if (DEBUG_VIEW === "traffic") views.tour(0);   // (the vehicle it follows as drawn this frame: TrafficView.vehiclePose)
-      crowd.draw(crowdView, alpha, shown);
+      crowd.draw(crowdView, alpha, shown, journey.hourAt(shown));
       ambient.update(shown, alpha, journey.plan, TOUR_VIEW ? focus : truck.root.position, inCity, blimp);
       monorail.update(shown, journey.plan);
       seaLife.update(shown);

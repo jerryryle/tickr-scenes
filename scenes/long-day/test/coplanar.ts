@@ -431,7 +431,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
             const parked = { x: p.x, z: p.z, h: Math.atan2(-(H.z - p.z), H.x - p.x), cabX: p.x, cabZ: p.z };
             const W = new Vignettes(streetProbes); W.reset(Math.floor(r() * 2 ** 31));
             for (let i = 0; i < 3000 && !v; i++) {
-              W.step({ plan, simTime: i * 0.1, prs: [], focus: { x: p.x, z: p.z }, truck: [], cars: [], peds: [], parked, busy: new Set() });
+              W.step({ plan, simTime: i * 0.1, prs: [], focus: { x: p.x, z: p.z }, truck: [], cars: [], peds: [], parked, busy: new Set(), hour: 12.5 });
               v = ((W as any).list as Vig[]).find((q) => q.k === "ticket") ?? null;
             }
           }

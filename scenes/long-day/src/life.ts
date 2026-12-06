@@ -16,6 +16,7 @@ import { Traffic, truckObstacles } from "./traffic.ts";
 import type { Obstacle } from "./traffic.ts";
 import { Crowd } from "./crowd.ts";
 import type { KerbParked } from "./vignettes.ts";
+import type { WeatherMix } from "./climate.ts";
 import { Blimp } from "./blimp.ts";
 import { DEBUG_AT, DEBUG_BLOCK } from "./debug.ts";
 import { RAMP_HOLD, RAMP_LINEUP } from "./chores.ts";
@@ -39,6 +40,9 @@ export class StreetLife implements LifeHook {
   private spare: Pose = { x: 0, z: 0, h: 0, k: 0 };
   private setDown = "";   // (the other truck where it was last set down: dropInside)
   private busy = new Set<string>();
+  // (The journey's lamp glow for the vignettes, one function kept across steps: no garbage on a step.)
+  private glowOf: Journey | null = null;
+  private glowAt = (h: number, w: WeatherMix) => this.glowOf!.glowAt(h, w);
   private truckPath = { path: null as unknown as Path, s: 0, v: 0, front: 0, rear: 0, yaw: 0, fw: undefined as number | undefined };
   private truckGate = { node: 0, street: 0 };
   private extents = new Map<string, ReturnType<typeof truckExtents>>();   // (per model and city style: truckExtents makes a new object each call)
@@ -228,7 +232,8 @@ export class StreetLife implements LifeHook {
     // (The objects handed on are kept and refilled: no garbage on a step, as seeks replay thousands.)
     const tp = st.mode === "drive" && j.path ? this.truckPath : null;
     if (tp) { const E = this.ext(j, st.truck); tp.path = j.path!; tp.s = st.s; tp.v = st.v; tp.front = E.front; tp.rear = E.rear; tp.yaw = j.hitchYaw; tp.fw = SPECS[st.truck].fifthWheel; }
-    this.crowd.step(j.plan, j.clockTime, prs, cf, obs, { eye: p, cars: this.traffic.obstacles, parked: parkedAt, busy: this.busy, truckPath: tp, carsClear: this.carsClear, truckYieldsAt: this.traffic.truckYieldsAt });
+    this.glowOf = j;
+    this.crowd.step(j.plan, j.clockTime, prs, cf, obs, { eye: p, cars: this.traffic.obstacles, parked: parkedAt, busy: this.busy, truckPath: tp, carsClear: this.carsClear, truckYieldsAt: this.traffic.truckYieldsAt, hour: j.hourAt(st.simTime), glowAt: this.glowAt });
     const g = st.mode === "inbound" && j.arrivalRoad.arriveDur - st.cityTime < 8 ? j.plan.graph.gates[j.entryGate] : null;
     const gate = g ? this.truckGate : null;
     if (gate) { gate.node = g!.node; gate.street = g!.street; }

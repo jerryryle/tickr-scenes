@@ -10,10 +10,11 @@ import { Rng, pick } from "./rng.ts";
 import type { Figures } from "./figure.ts";
 import { FIG_STYLE, HAIRS, PANTS, SHIRTS, SKINS, UMBRELLAS, VIC_PARASOLS, VIC_UMBRELLAS, standIdle, swingBody, walkSwing } from "./bodies.ts";
 import type { Body } from "./bodies.ts";
-import { CLOCK, Vignettes } from "./vignettes.ts";
+import { Vignettes } from "./vignettes.ts";
 import { blockNear, crossing, crossSignal, districtAt, faceCorner, faceRef, sideFace } from "./vignettekit.ts";
 import type { Adopt, KerbParked } from "./vignettes.ts";
 import { weatherMix } from "./climate.ts";
+import type { WeatherMix } from "./climate.ts";
 import { signalState } from "./signals.ts";
 import type { SignalPreempt } from "./signals.ts";
 import { CityPlan } from "./cityplan.ts";
@@ -45,7 +46,7 @@ export interface Ped {
 // What else street life needs from the journey this step (vignettes.ts).
 // truckPath: the truck driving its path (its s, speed, and its body's reach about s), or null.
 // carsClear: whether no vehicle would come over the crossing from (x0, z0) to (x1, z1) within secs s.
-export interface CrowdMore { cars: Obstacle[]; parked: KerbParked | null; busy: Set<string>; truckPath?: { path: Path; s: number; v: number; front: number; rear: number; yaw?: number; fw?: number } | null; carsClear?: (x0: number, z0: number, x1: number, z1: number, secs: number) => boolean; truckYieldsAt?: number; eye?: { x: number; z: number; h: number } }   // eye: the truck, for what may be spawned out of its sight (citygraph.ts outOfSight)
+export interface CrowdMore { cars: Obstacle[]; parked: KerbParked | null; busy: Set<string>; truckPath?: { path: Path; s: number; v: number; front: number; rear: number; yaw?: number; fw?: number } | null; carsClear?: (x0: number, z0: number, x1: number, z1: number, secs: number) => boolean; truckYieldsAt?: number; eye?: { x: number; z: number; h: number }; hour?: number; glowAt?: (h: number, w: WeatherMix) => number }   // eye: the truck, for what may be spawned out of its sight (citygraph.ts outOfSight); hour and glowAt: the day's clock (journey.ts hourAt, glowAt)
 interface Flock { cx: number; cz: number; y: number; r: number; w: number; a: number; pa: number; gull: boolean; n: number }
 
 const PED_SPAWN = [35, 105], PED_DESPAWN = 130;
@@ -72,7 +73,7 @@ export class Crowd {
   private time = 0;   // render time (tails, wings)
   readonly obstacles: Obstacle[] = [];
   private vendorCount = 0;
-  private time0 = 0;   // journey time this step
+  private hour = 12.5;   // the hour of day this step (CrowdMore)
 
   readonly vig: Vignettes;
   readonly clowns: Clowns;
@@ -148,7 +149,7 @@ export class Crowd {
   // One fixed step (the journey's), around `focus`; `prs` are the signals the truck has held.
   step(plan: CityPlan, simTime: number, prs: SignalPreempt[], focus: { x: number; z: number }, truck: Obstacle[], more: CrowdMore = { cars: [], parked: null, busy: new Set() }) {
     const dt = SIM_DT, G = this.G = plan.graph;
-    this.time0 = simTime;
+    this.hour = more.hour ?? 12.5;
     for (const p of this.peds) { p.px = p.x; p.pz = p.z; p.ph = p.h; p.pphase = p.phase; if (p.balloon) p.balloon.py = p.balloon.y; }
     for (const f of this.flocks) f.pa = f.a;
     for (let i = this.peds.length - 1; i >= 0; i--) {
@@ -167,7 +168,7 @@ export class Crowd {
     this.crossers.length = 0; this.crosserPeds.length = 0; this.waiters.length = 0;
     for (const p of this.peds) if (p.cid === undefined) this.walk(G, p, dt, plan, simTime, prs, truck);
     for (const p of this.peds) this.obstacles.push(pedObstacle(p));
-    this.vig.step({ plan, simTime, prs, focus, truck, cars: more.cars, parked: more.parked, busy: more.busy, eye: more.eye, peds: this.peds.map((p) => ({ x: p.x, z: p.z, run: p.kind === "jog" || p.kind === "chase" })) });
+    this.vig.step({ plan, simTime, prs, focus, truck, cars: more.cars, parked: more.parked, busy: more.busy, eye: more.eye, peds: this.peds.map((p) => ({ x: p.x, z: p.z, run: p.kind === "jog" || p.kind === "chase" })), hour: this.hour, glowAt: more.glowAt });
     this.obstacles.push(...this.vig.obstacles);
     this.clownAt = this.obstacles.length;
     this.obstacles.push(...this.clowns.obstacles);   // (the clowns as last stepped: life.ts steps them after traffic, then refreshClowns)
@@ -209,11 +210,11 @@ export class Crowd {
     const wm = weatherMix(plan.climate?.weather ?? "clear");
     if ((kind === "walk" || kind === "dog") && wm.rain > 0.3 && r() < 0.65) p.umbrella = pick(r, vic ? VIC_UMBRELLAS : UMBRELLAS);
     else if (vic) {
-      const hr = CLOCK.hourAt(this.time0), season = plan.climate?.season ?? "summer";
+      const hr = this.hour, season = plan.climate?.season ?? "summer";
       if (kind === "walk" && wm.cloud < 0.6 && hr >= 10 && hr < 18 && season !== "winter" && r() < 0.5) p.parasol = pick(r, VIC_PARASOLS);
       if (kind === "walk" && r() < 0.12) { p.s = 0.62; p.speed = 1.0 + r() * 0.3; }
     } else if (sb) { if (kind === "walk" && r() < 0.12) { p.s = 0.62; p.speed = 1.0 + r() * 0.3; } }
-    else if (kind === "walk" && district !== "park" && district !== "residential") { const hr = CLOCK.hourAt(this.time0); if (hr >= 6.5 && hr < 10 && r() < 0.35) p.cup = true; }
+    else if (kind === "walk" && district !== "park" && district !== "residential") { const hr = this.hour; if (hr >= 6.5 && hr < 10 && r() < 0.35) p.cup = true; }
     this.place(G, p);
     p.px = p.x; p.pz = p.z; p.ph = p.h; p.pphase = p.phase;
     if (Math.hypot(p.x - focus.x, p.z - focus.z) < PED_SPAWN[0] - 5) return;
@@ -478,7 +479,7 @@ export class Crowd {
 
   // Draw everyone `alpha` of the way from the last step to this one, into the figures of `into`
   // (crowdview.ts); `time` drives tails and wings.
-  draw(into: CrowdFigures, alpha: number, time: number) {
+  draw(into: CrowdFigures, alpha: number, time: number, hour = 12.5) {
     this.time = time;
     const F = this.F = into.people;
     F.begin();
@@ -499,7 +500,7 @@ export class Crowd {
     }
     this.drawFlocks(alpha);
     F.end_();
-    this.vig.draw(into.vig, alpha, time);
+    this.vig.draw(into.vig, alpha, time, hour);
     this.clowns.draw(into.clowns, alpha, time);
   }
 

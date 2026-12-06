@@ -10,8 +10,7 @@
 // (stateless: every drop's position is a function of t), and storms flash.
 import * as THREE from "three@0.187.0";
 import { hash2, mulberry32 } from "./rng.ts";
-import type { Config } from "./env.ts";
-import { DEBUG_HOUR } from "./debug.ts";
+import { elevationAt, glowAt, sunTimes } from "./dayclock.ts";
 import { Engine } from "./engine.ts";
 import { startClock, weatherMix } from "./climate.ts";
 import type { WeatherMix } from "./climate.ts";
@@ -238,45 +237,11 @@ const STORY_SKY_KEYS: [number, number][] = [
 ];
 const HAZE_DAY = new THREE.Color(0xa8c2ec);
 
-// Hours (0..24) at scene time t of a run whose clock started at wall0 (climate.ts startClock), as
-// its time-of-day setting gives them (tools/replay.ts works out a board's hours with it too).
-export function clockHour(timeOfDay: Config["timeOfDay"], wall0: number, t: number) {
-  switch (timeOfDay) {
-    case "day": return 12.5;
-    case "dusk": return sunTimes(wall0).set - 0.1;
-    case "night": return 23;
-  }
-  const d = new Date(wall0 + t * 1000);
-  return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
-}
-// Sunrise and sunset for the date at wall0 (a mid-latitude day: about 9.5 h in December, 14.5 h
-// in June), and the sun's highest elevation.
-function sunTimes(wall0: number) {
-  const now = new Date(wall0);
-  const doy = (now.getTime() - new Date(now.getFullYear(), 0, 1).getTime()) / 86400000;
-  const k = Math.cos(2 * Math.PI * (doy - 172) / 365);
-  const len = 12 + 2.5 * k, noon = 12.6 + (k > 0 ? 0.5 : 0);   // summer time pushes noon later
-  return { rise: noon - len / 2, set: noon + len / 2, max: 0.75 + 0.2 * k };
-}
-
-// The sun's elevation at hour h on the date at wall0, as a sine: up through the day, down through
-// the night.
-function elevationAt(wall0: number, h: number) {
-  const { rise, set, max } = sunTimes(wall0);
-  return h >= rise && h <= set ? Math.sin(Math.PI * (h - rise) / (set - rise)) * max
-    : -Math.sin(Math.PI * (((h - set + 24) % 24) / (24 - (set - rise)))) * 0.6;
-}
-// NIGHT_GLOW at hour h in `weather`: the night, or a dark day of rain or fog. (The vignettes ask
-// it of their own clock, vignettes.ts CLOCK, and so does tools/replay.ts.)
-export function glowAt(wall0: number, h: number, weather: WeatherMix) {
-  const e = elevationAt(wall0, h), dayK = THREE.MathUtils.smoothstep(e, -0.06, 0.2), night = 1 - THREE.MathUtils.smoothstep(e, -0.08, 0.06);
-  return Math.max(night, 0.5 * weather.cloud * (1 - dayK * 0.6) * (weather.rain + weather.fog > 0.5 ? 1 : 0));
-}
-
 export class Atmosphere {
-  private wall0 = startClock().getTime();
-  // The hour at scene time t where the visit being played pins it (main.ts: its spec's), else null.
-  hourPin: ((t: number) => number | null) | null = null;
+  // The wall clock at scene time 0, which dates the sun's day, and the hour at scene time t, which
+  // the journey keeps (main.ts points it at journey.hourAt, so a visit's pinned hour holds here too).
+  wall0 = startClock().getTime();
+  hourOf: (t: number) => number = () => 12.5;
   readonly sky = new THREE.Color(); readonly haze = new THREE.Color();
   elevation = 1; night = 0; weather: WeatherMix = weatherMix("clear");
   private tmp = new THREE.Color(); private tmp2 = new THREE.Color();
@@ -292,7 +257,7 @@ export class Atmosphere {
   private kgRainGeo = new THREE.LatheGeometry([[0, -0.2], [0.07, -0.15], [0.085, -0.07], [0.05, 0.06], [0, 0.22]].map(([x, y]) => new THREE.Vector2(x, y)), 6);
   private kgSnowGeo = new THREE.IcosahedronGeometry(0.14, 0);
 
-  constructor(private cfg: Config, private scene: THREE.Scene, backdropScene: THREE.Scene) {
+  constructor(private scene: THREE.Scene, backdropScene: THREE.Scene) {
     this.rain = new THREE.InstancedMesh(this.rainGeo, new THREE.MeshBasicMaterial({ color: 0xaab8cc, fog: false }), 900);
     this.snow = new THREE.InstancedMesh(this.snowGeo, new THREE.MeshBasicMaterial({ color: 0xf4f7fa, fog: false }), 700);
     for (const m of [this.rain, this.snow]) { m.count = 0; m.frustumCulled = false; scene.add(m); }
@@ -327,12 +292,7 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
   }
 
   // Hours (0..24) at scene time t.
-  hourAt(t: number) {
-    if (DEBUG_HOUR >= 0) return DEBUG_HOUR;
-    const pinned = this.hourPin?.(t);
-    if (pinned != null) return pinned;
-    return clockHour(this.cfg.timeOfDay, this.wall0, t);
-  }
+  hourAt(t: number) { return this.hourOf(t); }
   private sunTimes() { return sunTimes(this.wall0); }
   elevationAt(h: number) { return elevationAt(this.wall0, h); }
   glowAt(h: number, weather: WeatherMix) { return glowAt(this.wall0, h, weather); }

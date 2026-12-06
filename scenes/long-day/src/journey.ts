@@ -40,7 +40,9 @@ import type { RoadWay, StopBatch, StopSpec, VisitSpec } from "./visits.ts";
 import type { Config } from "./env.ts";
 import type { ThemeId } from "./styles.ts";
 import { hitched, themeFreight, themeOwned } from "./styles.ts";
-import { DEBUG_CARGO } from "./debug.ts";
+import { DEBUG_CARGO, DEBUG_HOUR } from "./debug.ts";
+import { clockHour, glowAt } from "./dayclock.ts";
+import type { WeatherMix } from "./climate.ts";
 import { SPECS, truckExtents, truckLayout } from "./truckspec.ts";
 import { FIFTH_WHEEL, KINGPIN_TO_AXLES } from "./truckspec.ts";
 import type { TruckModel } from "./truckspec.ts";
@@ -215,7 +217,10 @@ const DOOR_BLOCK_R = 0.5, DOOR_BLOCK_AT = 1.0;
 // walks a dock's yard as if nothing were parked in it. What stands on the pavement only passes over a
 // front door with something big before it (doorTakes). The crew's walks take no notice of it: the
 // city files keep each kerb stop's work area clear (tools/clearstops.ts).
-export interface JourneyOptions { visits?: Record<number, VisitSpec>; probes?: DriverProbes }
+// `clock` is the day's clock: the wall clock at journey time 0 and the time-of-day setting (env.ts).
+// A journey without one keeps the hour at 12.5 and the lamps off, as most tests want.
+export interface JourneyClock { wall0: number; timeOfDay: Config["timeOfDay"] }
+export interface JourneyOptions { visits?: Record<number, VisitSpec>; probes?: DriverProbes; clock?: JourneyClock }
 
 export class Journey {
   st!: JourneyState;
@@ -250,9 +255,11 @@ export class Journey {
 
   readonly visits: VisitPlan;
   private readonly probes: DriverProbes | null;
+  readonly clock: JourneyClock | null;
   constructor(readonly cfg: Config, t: number, startSeason: Season, opts: JourneyOptions = {}) {
     this.visits = new VisitPlan(cfg.seed, opts.visits);
     this.probes = opts.probes ?? null;
+    this.clock = opts.clock ?? null;
     this.startSeason = startSeason;
     this.st = this.entryState(this.cityAt(Math.max(0, t)));
     ({ front: this.frontX, center: this.centerX } = truckExtents(this.st.truck, hitched(this.plan.style)));
@@ -469,6 +476,16 @@ export class Journey {
   // The city's clock, which its lights and street life run on: its time since it began, from
   // clockBase. (A visit captured at one place in a journey keeps its clock wherever it is played.)
   get clockTime() { return this.st.clockBase + this.st.cityTime; }
+  // The hour of day (0..24) at journey time t: the hour a visit's spec pins at its arrival, running
+  // on from there, else the day's clock's, else 12.5. The street life spawns and the sky is drawn by it.
+  hourAt(t: number) {
+    if (DEBUG_HOUR >= 0) return DEBUG_HOUR;
+    const N = this.cityAt(t), h = this.visits.of(N).spec?.hour;
+    if (h !== undefined) return (((h + (t - this.cityStart(N)) / 3600) % 24) + 24) % 24;
+    return this.clock ? clockHour(this.clock.timeOfDay, this.clock.wall0, t) : 12.5;
+  }
+  // How far the lamps are on at hour h in a weather (dayclock.ts): 0 without a clock.
+  glowAt(h: number, weather: WeatherMix) { return this.clock ? glowAt(this.clock.wall0, h, weather) : 0; }
 
   get aboardUnits() { return this.st.aboard.reduce((a, b) => a + b.units, 0); }
   get aboardSlots() { return this.st.aboard.reduce((a, b) => a + b.units * b.slotsPerUnit, 0); }
