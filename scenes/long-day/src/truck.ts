@@ -329,12 +329,13 @@ const KEEP: CarriageCut = [Infinity, Infinity];
 // In and near the fair town (CountryRoad.themeAt) every truck turns into an atomic-age truck, by
 // `atomic` (0..1), built as morph targets as the cartoon is (makeAtomic). Its cab rounds into a
 // bubble, glass and all; a hood rounds into a bullet nose; the front edges of its box or trailer
-// round off; its trim takes the fair's colours (ATOMIC_TRIM) and its rims turn aqua. Tail fins grow
-// on the back of its box or trailer (a flatbed's on its cab's back), and a gold rocket on a hood
-// (atomicParts). An aqua swoop is drawn in along its liveries (TruckKit.swoopLivery). The box's
-// back stays square, so it docks and loads the same.
+// round off; its trim takes the fair's colours (ATOMIC_TRIM) and its rims turn aqua. Tail fins sweep
+// up out of the roof's edges towards the back of its box or trailer, skirts cover its rear wheels,
+// and a gold rocket stands on a hood (atomicParts). An aqua swoop is drawn in along its liveries
+// (TruckKit.swoopLivery). The box's back stays square and nothing stands behind it, so it docks and
+// loads the same.
 const ATOMIC_TRIM: [number, number][] = [
-  [TC.frame, 0x2a3440], [TC.mud, 0x1c2228], [TC.chrome, 0xeef2f6], [TC.tank, 0xeef2f6], [TC.grille, 0xe0b450],
+  [TC.frame, 0x2a3440], [TC.mud, 0x1c2228], [TC.chrome, 0xeef2f6], [TC.tank, 0xeef2f6], [TC.grille, 0xeef2f6],
   [TC.step, 0x2a3440], [TC.black, 0x22282e], [TC.skirt, 0x6ec8c4], [TC.alu, 0xf4f4f0],
 ];
 // The atomic cab's and hood's roundings (atomicRegions): the cab's as fractions of its height, the
@@ -345,7 +346,20 @@ const ROCKET = 0.45, ROCKET_PITCH = 0.2;   // the hood rocket's length nose to t
 // The hood rocket's profile, tail to nose: [along it, as a fraction of its length; its radius, as a
 // fraction of the widest]. A chrome ring at the tail, a long swelling body, an ogive nose.
 const ROCKET_PROFILE: [number, number][] = [[0, 0.5], [0.05, 0.62], [0.06, 0.7], [0.2, 0.92], [0.38, 1], [0.55, 0.96], [0.7, 0.82], [0.82, 0.6], [0.91, 0.36], [0.97, 0.14], [1, 0]];
-const ATOMIC_RIM = 0x6ec8c4, ATOMIC_FIN = 0x6ec8c4, ATOMIC_GOLD = 0xe0b450;
+const ATOMIC_RIM = 0x6ec8c4, ATOMIC_FIN = 0x6ec8c4, ATOMIC_GOLD = 0xe0b450, ATOMIC_CORAL = 0xf08a6e;   // (aqua trim, the rocket's gold, the fins' lamps' coral)
+// The tail fins (atomicParts). A fin's section, outer side first: [in from the body's side (m), up
+// (a fraction of its height)]. Its outer face rises from the upper half of the roof's rounded edge,
+// above the livery, and its inner face sweeps down onto the roof in a concave flank. FIN_BANDS
+// colours the faces between those points: white with an aqua cap on the outer face and the crest.
+const FIN_SECTION: [number, number][] = [[0.12, 0], [0.13, 0.6], [0.15, 1], [0.3, 1], [0.34, 0.6], [0.42, 0.25], [0.65, 0]];
+const FIN_BANDS = [TC.white, ATOMIC_FIN, ATOMIC_FIN, TC.white, TC.white, TC.white];
+// A fin's height at its back (m), on a 16 ft box, a longer box and a trailer; how
+// steeply it rises towards the back (its height goes as this power of the way along it); how far
+// behind the body's front it starts (m: past the front's rounding, atomicRegions).
+const FIN_H = { short: 0.7, long: 0.8, trailer: 0.85 }, FIN_RISE = 2.2, FIN_FRONT = 0.9;
+// The fin's end cap: how far its aqua bevel draws the outline in, and how far inside that the
+// lamp's lens stands (m).
+const FIN_CAP = { bevel: 0.045, lens: 0.035 };
 // The swoop is drawn in over `atomic` from ATOMIC_SWOOP_FROM to ATOMIC_SWOOP_TO, in ATOMIC_SWOOP_STEPS
 // steps (TruckKit.swoopLivery).
 const ATOMIC_SWOOP_STEPS = 16, ATOMIC_SWOOP_FROM = 0.15, ATOMIC_SWOOP_TO = 0.85;
@@ -1100,26 +1114,83 @@ export class Truck {
     this.atomicShown = -1;
   }
   // atomicParts grows the atomic truck's own parts, each in the atomic shape (`warp` finds where its
-  // shell's surface is): a pair of aqua tail fins on the back of the box or trailer (a flatbed's on
-  // the back of its cab, smaller), and a gold rocket with aqua fins on a hood.
+  // shell's surface is): tail fins swept up out of the roof's edges at the back of a box or trailer,
+  // skirts over the rear wheels, and a gold rocket with aqua fins on a hood.
   private atomicParts(warp: (p: THREE.Vector3, trailer: boolean) => THREE.Vector3) {
-    const s = this.spec, c = s.cargo, box = c?.kind === "box", B = new PartBatch(), Bt = new PartBatch(), p = new THREE.Vector3();
-    // A fin standing on the roof at z, its foot from xb (back) to xf, its back edge upright to h over it.
-    const fin = (b: PartBatch, xb: number, xf: number, y: number, z: number, h: number, trailer: boolean) => {
-      const yb = warp(p.set(xb, y, z), trailer).y, yf = warp(p.set(xf, y, z), trailer).y, t = 0.05, sg = Math.sign(z);
-      const A: [number, number] = [xf, yf - 0.02], Bk: [number, number] = [xb, yb - 0.02], T: [number, number] = [xb + 0.08, yb + h];
-      b.prim();
-      for (const k of [-1, 1]) b.tri(A[0], A[1], z + k * t, Bk[0], Bk[1], z + k * t, T[0], T[1], z + k * t, ATOMIC_FIN, [0, 0, k]);
-      for (const [P, Q] of [[Bk, T], [T, A]] as const) {
-        const nx = Q[1] - P[1], ny = -(Q[0] - P[0]), o: [number, number, number] = [nx * (P === Bk ? -1 : 1), ny * (P === Bk ? -1 : 1), 0];
-        b.tri(P[0], P[1], z - t, Q[0], Q[1], z - t, Q[0], Q[1], z + t, ATOMIC_FIN, P === Bk ? [-1, 0, 0] : o);
-        b.tri(P[0], P[1], z - t, Q[0], Q[1], z + t, P[0], P[1], z + t, ATOMIC_FIN, P === Bk ? [-1, 0, 0] : o);
+    const s = this.spec, c = s.cargo, box = c?.kind === "box", B = new PartBatch(), Bt = new PartBatch(), L = new PartBatch(), Lt = new PartBatch(), p = new THREE.Vector3();
+    // (Each fin is the body's side carried up past the roof. It is lofted along the roof's edge from
+    // xf, where it is a bead on the rounded edge, back to FIN_CAP.bevel short of xb, just inside the
+    // body's back, rising as it goes to H there. Its section is FIN_SECTION, and it narrows to a
+    // quarter of that width at the front. Its end cap closes it at xb: an aqua bevel all round, drawn
+    // in from the fin's outline, and inside it a white face with a coral lamp lens across its top.)
+    const fin = (b: PartBatch, lamp: PartBatch, xb: number, xf: number, y: number, hw: number, k: number, H: number, trailer: boolean) => {
+      const N = 12, st: [number, number, number][][] = [], tEnd = 1 - FIN_CAP.bevel / (xf - xb);
+      const hAt = (t: number) => Math.max(0.01, H * Math.pow(t, FIN_RISE));
+      const zOf = (off: number, t: number) => k * (hw - (FIN_SECTION[0][0] + (off - FIN_SECTION[0][0]) * (0.25 + 0.75 * t)));
+      for (let i = 0; i <= N; i++) {
+        const t = i / N * tEnd, x = xf + (xb - xf) * t, base = warp(p.set(x, y, zOf(0.14, t)), trailer).y;
+        // (The root's points sit just under the roof, wherever the shell puts it; the rest stand on the crest's base.)
+        st.push(FIN_SECTION.map(([off, v]) => [x, v === 0 ? warp(p.set(x, y, zOf(off, t)), trailer).y - 0.02 : base + v * hAt(t), zOf(off, t)]));
       }
-      void sg;
+      b.prim();
+      for (let i = 0; i < N; i++) for (let j = 0; j + 1 < FIN_SECTION.length; j++) {
+        const A = st[i][j], Bq = st[i][j + 1], C = st[i + 1][j + 1], D = st[i + 1][j], o: [number, number, number] = [0, k * (A[2] - Bq[2]), k * (Bq[1] - A[1])];
+        b.tri(...A, ...Bq, ...C, FIN_BANDS[j], o); b.tri(...A, ...C, ...D, FIN_BANDS[j], o);
+      }
+      // (The end cap. Its outline is the last section's, drawn in by `d` towards the section's middle,
+      // at xb; the root's points move only sideways, so the cap stands on the roof.)
+      const E = st[N], cy = E.reduce((a, q) => a + q[1], 0) / E.length, cz = E.reduce((a, q) => a + q[2], 0) / E.length;
+      const inset = (q: [number, number, number], d: number, x: number, root: boolean): [number, number, number] => {
+        const dy = root ? 0 : cy - q[1], dz = cz - q[2], l = Math.max(1e-6, Math.hypot(dy, dz));
+        return [x, q[1] + dy / l * d, q[2] + dz / l * d];
+      };
+      const ring = E.map((q, j) => inset(q, FIN_CAP.bevel, xb, FIN_SECTION[j][1] === 0));
+      for (let j = 0; j + 1 < E.length; j++) {
+        const oy = (E[j][1] + E[j + 1][1]) / 2 - cy, oz = (E[j][2] + E[j + 1][2]) / 2 - cz, l = Math.hypot(oy, oz) || 1, o: [number, number, number] = [-1, oy / l, oz / l];
+        b.tri(...E[j], ...E[j + 1], ...ring[j + 1], ATOMIC_FIN, o); b.tri(...E[j], ...ring[j + 1], ...ring[j], ATOMIC_FIN, o);
+      }
+      const mid: [number, number, number] = [xb, cy, cz];
+      for (let j = 0; j < ring.length; j++) b.tri(...mid, ...ring[j], ...ring[(j + 1) % ring.length], TC.white, [-1, 0, 0]);   // (the last closes it along the roof)
+      // (The lens: the cap's outline above three fifths of its height, drawn in again, a few
+      // millimetres proud of the face. It is a primitive of the tail lamps' mesh, its low point at
+      // the fin's root by a degenerate triangle, so it rises as the fin does.)
+      const lens = [1, 2, 3, 4].map((j) => inset(ring[j], FIN_CAP.lens, xb - 0.004, false));
+      lamp.prim();
+      lamp.tri(...lens[0], ...lens[1], ...lens[2], ATOMIC_CORAL, [-1, 0, 0]); lamp.tri(...lens[0], ...lens[2], ...lens[3], ATOMIC_CORAL, [-1, 0, 0]);
+      lamp.tri(xb, E[0][1], E[0][2], xb, E[0][1], E[0][2], xb, E[0][1], E[0][2], ATOMIC_CORAL, [-1, 0, 0]);
     };
-    if (this.trailer) for (const z of [-1, 1]) fin(Bt, TRAILER.rear + 0.02, TRAILER.rear + 2.2, TRAILER.top, z * (TRAILER.hw - 0.4), 1.1, true);
-    else if (box) for (const z of [-1, 1]) fin(B, c!.x0 + 0.02, c!.x0 + 1.9, c!.top, z * (c!.hw - 0.35), 1.0, false);
-    else for (const z of [-1, 1]) fin(B, s.cabBack + 0.02, s.cabBack + 1.0, s.cabTop, z * (s.cabHW - 0.45), 0.6, false);
+    const fins = (b: PartBatch, lamp: PartBatch, xb: number, xf: number, top: number, hw: number, H: number, trailer: boolean) => { for (const k of [-1, 1]) fin(b, lamp, xb, xf, top, hw, k, H, trailer); };
+    // (The fins start behind the box's or trailer's rounded front, FIN_FRONT back from it. A flatbed
+    // has none: with no body behind its cab for them to grow from, they would stand on the cab's
+    // bubble as add-ons.)
+    if (this.trailer) fins(Bt, Lt, TRAILER.rear + 0.02, TRAILER.front - FIN_FRONT, TRAILER.top, TRAILER.hw, FIN_H.trailer, true);
+    else if (box) fins(B, L, c!.x0 + 0.02, c!.x1 - FIN_FRONT, c!.top, c!.hw, c!.x1 - c!.x0 > 6 ? FIN_H.long : FIN_H.short, false);
+    // (A skirt on each side over the rear wheels, as wide as them and from just under the body's
+    // side, clear of its livery, down to a little over their axles. It stands a little proud of the
+    // side, outside the tyres; its lower corners are rounded, and an aqua strip runs round its foot.
+    // It unfolds from the middle of its top. The mudflaps behind and the exhaust ahead stay clear.)
+    const skirt = (parent: THREE.Object3D, xa: number, xb: number, top: number, bot: number, z: number) => {
+      const b = new PartBatch(), sz = Math.sign(z), rr = Math.min(0.3, (top - bot) * 0.6), M = 4, zi = z - sz * 0.05, zs = z + sz * 0.004;
+      const outline: [number, number][] = [[xb, top]];
+      for (let i = 0; i <= M; i++) { const f = Math.PI / 2 * i / M; outline.push([xb - rr + rr * Math.cos(f), bot + rr - rr * Math.sin(f)]); }
+      for (let i = 0; i <= M; i++) { const f = Math.PI / 2 * i / M; outline.push([xa + rr - rr * Math.sin(f), bot + rr - rr * Math.cos(f)]); }
+      outline.push([xa, top], [xb, top]);
+      const cx = (xa + xb) / 2, cy = (top + bot) / 2, low = bot + rr + 0.01;
+      // (A point of the outline drawn in 0.1 m towards the middle: the strip's inner edge.)
+      const inset = ([x, y]: [number, number]): [number, number] => { const k = 0.1 / Math.max(0.1, Math.hypot(x - cx, y - cy)); return [x + (cx - x) * k, y + (cy - y) * k]; };
+      b.prim();
+      for (let i = 0; i + 1 < outline.length; i++) {
+        const [ax, ay] = outline[i], [bx, by] = outline[i + 1], foot = ay < low && by < low, edge: [number, number, number] = [ay - by, bx - ax, 0];
+        b.tri(cx, cy, z, ax, ay, z, bx, by, z, TC.white, [0, 0, sz]);
+        b.tri(ax, ay, z, bx, by, z, bx, by, zi, foot ? ATOMIC_FIN : TC.white, edge); b.tri(ax, ay, z, bx, by, zi, ax, ay, zi, foot ? ATOMIC_FIN : TC.white, edge);
+        if (!foot) continue;
+        const [ix, iy] = inset(outline[i]), [jx, jy] = inset(outline[i + 1]);
+        b.tri(ax, ay, zs, bx, by, zs, jx, jy, zs, ATOMIC_FIN, [0, 0, sz]); b.tri(ax, ay, zs, jx, jy, zs, ix, iy, zs, ATOMIC_FIN, [0, 0, sz]);
+      }
+      this.growMesh(b.build(this.kit.paint), parent, this.atomicMeshes, "atomic", new THREE.Vector3(cx, top, z));
+    };
+    if (this.trailerBody) for (const k of [-1, 1]) skirt(this.trailerBody, Math.min(...TRAILER.axles) - 0.62, Math.max(...TRAILER.axles) + 0.62, TRAILER.floor - 0.125, TRAILER.wheelR, k * (TRAILER.hw + 0.03));
+    else if (c) for (const k of [-1, 1]) skirt(this.body, Math.min(...s.rearAxles) - s.wheelR - 0.05, Math.max(...s.rearAxles) + s.wheelR + 0.12, c.floor - 0.125, s.wheelR + 0.04, k * (c.hw + 0.03));
     const Br = new PartBatch();
     let foot: THREE.Vector3 | null = null;   // (where the rocket's stand meets the hood: it grows from there)
     // (The rocket on a hood: a slender gold body turned on a lathe (ROCKET_PROFILE), its pointed
@@ -1131,7 +1202,7 @@ export class Truck {
       const hood = (x: number) => warp(p.set(x, s.hoodTop - 0.2 * (x - s.cabFront) / (s.noseFront - s.cabFront), 0), false).y;
       const L = ROCKET, R = 0.1 * L, fr = 0.2 * L, th = ROCKET_PITCH, ux = Math.cos(th), uy = Math.sin(th), nx = -uy, ny = ux;
       // (Its tail, placed so that it and the fins' tips clear the hood.)
-      const tx = s.noseFront - 0.42 - L * ux;
+      const tx = s.noseFront - 0.2 - L * ux;
       const ty = Math.max(hood(tx - 0.1), hood(tx + L * ux)) + 0.04 + R + fr * 0.5;
       // (A point given along the rocket from its tail, a, and out from its axis, r up and z across.)
       const at = (a: number, r: number, z: number): [number, number, number] => [tx + ux * a + nx * r, ty + uy * a + ny * r, z];
@@ -1185,8 +1256,9 @@ export class Truck {
     }
     // (The fins rise from the roof they stand on; the rocket grows from its stand's foot.)
     this.growMesh(B.build(this.kit.paint), this.body, this.atomicMeshes, "atomic", "rise");
+    this.growMesh(L.build(this.lights.mats.tail), this.body, this.atomicMeshes, "atomic", "rise");
     if (foot) this.growMesh(Br.build(this.kit.paint), this.body, this.atomicMeshes, "atomic", foot);
-    if (this.trailerBody) this.growMesh(Bt.build(this.kit.paint), this.trailerBody, this.atomicMeshes, "atomic", "rise");
+    if (this.trailerBody) { this.growMesh(Bt.build(this.kit.paint), this.trailerBody, this.atomicMeshes, "atomic", "rise"); this.growMesh(Lt.build(this.lights.mats.tail), this.trailerBody, this.atomicMeshes, "atomic", "rise"); }
   }
   // (The wheels' instance colours, tinted for a look's rims, stay white until a look is made.)
   private rimColours() {

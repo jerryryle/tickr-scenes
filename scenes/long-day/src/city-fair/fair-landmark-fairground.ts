@@ -5,14 +5,15 @@
 //   where the truck backs up to a short platform, and on it, set back, stands the Pavilion of
 //   Progress: a round glass hall in a ring of white columns under a gold roof ring and a white dome
 //   with a gold finial;
-//   in front beside the yard the lattice globe stands in a round pool on a tapering pedestal, a gold
-//   orbit tilted round it, with fountains playing at its foot;
-//   behind it the needle stands on its tripod, its saucer 40 m up with a lit band round its rim, a
+//   in front beside the yard the lattice globe stands in a round pool on a lawn, on a tapering
+//   pedestal, three gold orbits tilted round it, with fountains playing at its foot
+//   (fair-searchlights.ts FairSearchlights poses them);
+//   behind it the needle stands on its tripod, its saucer 58 m up with a lit band round its rim, a
 //   mast and a gold ball over it;
 //   flags fly along the street, and lollipop trees stand at the corner.
 // Positions are in the site's frame (facilities.ts: `a` along the frontage, `n` in from the
 // pavement's back, y up), as the other landmarks' are. Everything but the hall stays at a >= 32.8,
-// clear of the truck's yard and its swing in. Nothing here moves.
+// clear of the truck's yard and its swing in, or stands well above it as the globe's orbits do.
 import type { Batch } from "../geom.ts";
 import type { DockLayout } from "../facilities.ts";
 import { PLACED, toTile } from "../placed.ts";
@@ -26,8 +27,8 @@ export const FAIRGROUND = {
   y0: 0.13,                                    // the block's raised base (grid.ts LOT_TOP)
   hall: { over: 0.6, back: 39.5, above: 2.3 },   // (over: past the dock's ends; above: the podium over the doors)
   pavilion: { glass: 6.0, ring: 0.5, column: 0.18, columns: 20, gap: 1.6 },   // (gap: from the glass out to the columns)
-  globe: { a: 42, n: 13, pedestal: 3.2, r: 6.4, pool: 8.4 },
-  needle: { a: 42.5, n: 32, foot: 6.5, top: 40, saucerR: 8.5, saucerH: 3.6, mast: 10 },
+  globe: { a: 42, n: 14, pedestal: 4.0, r: 8, pool: 8.6, jets: 12, jetH: 3.5 },   // (the pool fills the 18 m from a = 32.8 to the site's end at a = 51)
+  needle: { a: 42.5, n: 32, foot: 8.5, top: 58, saucerR: 10, saucerH: 3.8, mast: 12 },
   flags: { n: 1.4, a0: 33.5, a1: 50.5, h: 6.5 },
 };
 const FG = FAIRGROUND;
@@ -65,26 +66,24 @@ export function buildFairgroundStatic(s: Batch, P: (a: number, n: number) => [nu
 
   // The globe in its pool, on its pedestal: rings of latitude and meridians, and a gold orbit.
   const G = FG.globe, [gx, gz] = at(G.a, G.n), gy = y0 + G.pedestal + G.r;
+  s.cyl(gx, y0 + 0.02, gz, G.pool + 2.2, 0.04, 0x8cc47a, 24);
   s.cyl(gx, y0 + 0.25, gz, G.pool, 0.5, FR.white, 20);
   s.cyl(gx, y0 + 0.45, gz, G.pool - 0.4, 0.12, 0x5aa8d8, 20);
-  s.lathe("fgPedestal", [[1, 0], [0.55, 0.5], [0.4, 1]], gx, y0 + 0.5, gz, 2.4, G.pedestal - 0.5, FR.white, 10);
-  s.aux.set(0, 0, -6);   // (the globe's rings and orbit floodlit after dark)
-  for (const lat of [-60, -30, 0, 30, 60]) { const t = lat * Math.PI / 180; s.tubeSeg(gx, gy + Math.sin(t) * G.r, gz, Math.cos(t) * G.r, 0.32, FR.steel, 20); }
-  for (let k = 0; k < 6; k++) s.tubeSeg(gx, gy, gz, G.r, 0.32, FR.steel, 20, 0, Math.PI / 2, k * Math.PI / 6);
-  s.tubeSeg(gx, gy, gz, G.r * 1.28, 0.3, FR.gold, 24, 0.38, 0, 0);
+  s.lathe("fgPedestal", [[1, 0], [0.55, 0.5], [0.4, 1]], gx, y0 + 0.5, gz, 2.8, G.pedestal - 0.5, FR.white, 10);
+  s.aux.set(0, 0, -6);   // (the globe's rings and orbits floodlit after dark)
+  for (let lat = -75; lat <= 75; lat += 15) { const t = lat * Math.PI / 180; s.tubeSeg(gx, gy + Math.sin(t) * G.r, gz, Math.cos(t) * G.r, 0.26, FR.steel, 24); }
+  for (let k = 0; k < 12; k++) s.tubeSeg(gx, gy, gz, G.r, 0.26, FR.steel, 24, 0, Math.PI / 2, k * Math.PI / 12);
+  for (const [tilt, yaw] of [[0.38, 0], [0.62, 2.1], [-0.5, 4.2]]) s.tubeSeg(gx, gy, gz, G.r * 1.28, 0.3, FR.gold, 28, tilt, 0, yaw);
   s.aux.set(0, 0, -1);
-  // (Fountain jets round its foot: thin white plumes.)
-  for (let k = 0; k < 8; k++) { const t = k / 8 * Math.PI * 2, r = G.pool - 1.6; s.cone(gx + Math.cos(t) * r, y0 + 1.3, gz + Math.sin(t) * r, 0.25, 1.7, 0xeaf6fa, 5); }
 
-  // The needle: three legs from the ground to the saucer's foot, a lift shaft up its middle, the
-  // saucer, its lit band, and the mast.
+  // The needle: three legs from the ground to the saucer's foot, the saucer, its lit band, and the
+  // mast. (One leg points back from the street and two forward, clear of the pool.)
   const N = FG.needle, [nx, nz] = at(N.a, N.n);
   for (let k = 0; k < 3; k++) {
-    const t = k / 3 * Math.PI * 2 + Math.PI / 6;
-    frRod(s, [nx + Math.cos(t) * N.foot, y0, nz + Math.sin(t) * N.foot], [nx, y0 + N.top, nz], 0.55, FR.white);
-    s.cyl(nx + Math.cos(t) * N.foot, y0 + 0.4, nz + Math.sin(t) * N.foot, 1.0, 0.8, FR.offWhite, 8);
+    const t = k / 3 * Math.PI * 2 + Math.PI / 2, [fx, fz] = at(N.a + Math.cos(t) * N.foot, N.n + Math.sin(t) * N.foot);
+    frRod(s, [fx, y0, fz], [nx, y0 + N.top, nz], 0.6, FR.white);
+    s.cyl(fx, y0 + 0.4, fz, 1.0, 0.8, FR.offWhite, 8);
   }
-  s.cyl(nx, y0 + N.top / 2, nz, 0.9, N.top, FR.offWhite, 8);
   frSaucer(s, nx, y0 + N.top, nz, N.saucerR, N.saucerH, FR.white, FR.coral);
   s.aux.set(0, 0, -2); s.tubeSeg(nx, y0 + N.top + N.saucerH * 0.48, nz, N.saucerR * 0.99, N.saucerH * 0.25, FR.lamp, 24); s.aux.set(0, 0, -1);
   s.aux.set(0, 0, -6);   // (the mast and its ball floodlit after dark)
@@ -99,7 +98,7 @@ export function buildFairgroundStatic(s: Batch, P: (a: number, n: number) => [nu
     s.cyl(fx, y0 + F.h / 2, fz, 0.06, F.h, FR.steel, 6);
     s.box(fx + (ux - fx) * 0.6, y0 + F.h - 0.6, fz + (uz - fz) * 0.6, 1.2, 0.8, 0.04, trims[i % 4], yaw);
   }
-  for (const [a, n] of [[50, 22], [50, 27], [34, 23]] as const) { const [tx, tz] = at(a, n); frTree(s, tx, y0, tz, 5.5, 1.6, 0x7cc06e); }
+  for (const [a, n] of [[50, 24], [50, 36], [34, 22]] as const) { const [tx, tz] = at(a, n); frTree(s, tx, y0, tz, 5.5, 1.6, 0x7cc06e); }
   return top + 0.6;
 }
 

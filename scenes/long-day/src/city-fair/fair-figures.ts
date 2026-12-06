@@ -1,6 +1,7 @@
 // Futura's people (FIG_STYLE.theme === "fair", figure.ts Figures.person) are in early-1960s dress.
 // Men wear a suit or a sport coat over a white shirt and a narrow tie, and most suits have a
-// short-brimmed hat. Women wear a full swing skirt with a belt or a straight shift to the knee, their
+// short-brimmed hat; on a fair day as many again are in shirtsleeves and a straw hat, and the suits
+// are summer greys and tans. Women wear a full swing skirt with a belt or a straight shift to the knee, their
 // hair up in a bouffant and now and then a pillbox hat. Boys wear shorts and girls a skirt with a bow
 // in the hair. Each one's dress and colours are picked from their own colours, as the Victorian
 // city's are (figure.ts vicPerson), so they stay theirs frame to frame and on a scrub, and the
@@ -9,13 +10,15 @@ import type { Figures } from "../figure.ts";
 import type { Body } from "../bodies.ts";
 import { CURB_H } from "../grid.ts";
 
-type FairDress = "suit" | "sport" | "swing" | "shift" | "boy" | "girl";
-const FF_SUIT = [0x3a4a62, 0x5a5e66, 0x8a8478, 0x6a7f96, 0x2f3a4e];
+type FairDress = "suit" | "sport" | "sleeves" | "swing" | "shift" | "boy" | "girl";
+const FF_SUIT = [0x8a9bb0, 0xc8c0a8, 0xa8aeb4, 0x6a7f96, 0x3a4a62];
 const FF_SPORT = [0xc8b48a, 0x9fb8c8, 0x8aa890, 0xd8c8a8];
 const FF_SLACKS = [0x4a4e56, 0x6a6458, 0x2e3440, 0x8a8a84];
 const FF_SHIRT = [0xf6f4ee, 0xdfeaf2];
+const FF_SLEEVES = [0xf6f4ee, 0xdfeaf2, 0xf2dc8a, 0x9fd8d6, 0xf2b0bc];
+const FF_LIGHT = [0xc8b48a, 0xd8d0b8, 0x8a8a84];
 const FF_TIE = [0xf08a6e, 0xe0b450, 0x2f5f98, 0x4fb8c0, 0xc8423a];
-const FF_HAT = [0x5a5e66, 0x8a7a5a, 0xd8c890, 0x3a3e44];
+const FF_HAT = [0xe8d8a0, 0xd8c890, 0xf4f1e8, 0x5a5e66];
 const FF_DRESS = [0xf08a6e, 0x9fd8d6, 0xf2dc8a, 0xb8e0c0, 0xf2b0bc, 0x4fb8c0, 0xf4f1e8, 0x8ab8e0, 0x2f5f98];
 const FF_BELT = [0xf8f6f0, 0xe0b450, 0x26282c];
 const FF_SHORTS = [0x2f5f98, 0x8a7a5a, 0x4a4e56];
@@ -24,12 +27,13 @@ const FF_BAND = 0x26282c;
 export function ffgPerson(F: Figures, b: Body) {
   const s = b.s ?? 1, k = ((b.shirt * 7 + b.pants * 13 + b.skin * 3 + b.hair) >>> 0) % 997, h = Math.imul(k + 1, 2654435761) >>> 0;
   const pk = <T>(a: readonly T[], i: number) => a[(h >>> (i * 3)) % a.length];
-  const dress: FairDress = s < 0.8 ? (k % 2 ? "boy" : "girl") : k % 20 < 9 ? ((h >>> 7) % 3 ? "swing" : "shift") : (["suit", "suit", "suit", "sport"] as const)[(h >>> 7) % 4];
+  const dress: FairDress = s < 0.8 ? (k % 2 ? "boy" : "girl") : k % 20 < 11 ? ((h >>> 7) % 3 ? "swing" : "shift") : (["suit", "suit", "sport", "sleeves", "sleeves"] as const)[(h >>> 7) % 5];
   const woman = dress === "swing" || dress === "shift", frock = pk(FF_DRESS, 1), legs = b.legs ?? [0, 0];
   const q: Body = { ...b, hat: undefined, hatH: undefined, coat: undefined };
   if (woman) { q.shirt = frock; q.pants = b.skin; q.legs = [legs[0] * 0.7, legs[1] * 0.7]; }
   else if (dress === "girl") { q.shirt = frock; q.pants = b.skin; }
   else if (dress === "boy") { q.shirt = pk(FF_DRESS, 2); q.pants = b.skin; }
+  else if (dress === "sleeves") { q.shirt = pk(FF_SLEEVES, 1); q.pants = pk(FF_LIGHT, 2); }
   else { q.shirt = dress === "suit" ? pk(FF_SUIT, 1) : pk(FF_SPORT, 1); q.pants = dress === "suit" ? q.shirt : pk(FF_SLACKS, 2); }
   F.personBody(q);
   const yaw = b.yaw, fx = Math.cos(yaw), fz = -Math.sin(yaw), tilt = b.tilt ?? 0;
@@ -63,6 +67,10 @@ export function ffgPerson(F: Figures, b: Body) {
     Hd(0.12, -0.1, 0.05, 0.07, 0.2, pk(FF_DRESS, 4));   // a bow in the hair
   } else if (dress === "boy") {
     L(0.1, 0, 0.27, 0.22, 0.38, pk(FF_SHORTS, 3));
+  } else if (dress === "sleeves") {
+    // Shirtsleeves on a hot day, and a straw hat.
+    const hat = b.hat ?? 0xe8d8a0;
+    Hd(0.125, 0, 0.32, 0.02, 0.3, hat); Hd(0.18, -0.005, 0.21, 0.08, 0.2, hat); Hd(0.15, -0.005, 0.215, 0.03, 0.205, pk(FF_TIE, 5));
   } else {
     // The shirt front and a narrow tie, the jacket's hem over the hips, and most suits a short-brimmed hat.
     T(0.53, 0.122, 0.01, 0.15, 0.1, pk(FF_SHIRT, 4)); T(0.46, 0.128, 0.01, 0.26, 0.03, pk(FF_TIE, 5));

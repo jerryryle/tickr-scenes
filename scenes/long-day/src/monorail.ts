@@ -28,13 +28,13 @@ import type { CityPlan } from "./cityplan.ts";
 // and depth; how far from a junction's centre a turn leaves the straight; the pylons' spacing; the
 // trains' top speed, their acceleration and braking, and the most sideways acceleration a curve may
 // give them (all in metres and seconds); and their number, cars and the cars' pitch.
-export const MONO = { off: 6.5, top: 10, beamW: 0.9, beamH: 1.2, trim: 14, pitch: 22, speed: 14, accel: 0.8, lateral: 1.0, trains: 6, cars: 3, carPitch: 6.9 };
+export const MONO = { off: 6.5, top: 8.5, beamW: 0.9, beamH: 0.75, trim: 14, pitch: 22, speed: 14, accel: 0.8, lateral: 1.0, trains: 6, cars: 3, carPitch: 6.6 };
 // STATION holds the stations' sizes: the platform's length, how many round the loop, the trains'
 // stop at each in seconds, and how far the platform reaches out from the beam's centre.
 export const STATION = { len: 26, count: 6, dwell: 20, reach: 3.9 };
 const MONO_WHITE = 0xf8f6f0, MONO_AQUA = 0x6ec8c4, MONO_GOLD = 0xe0b450, MONO_STEP = 4, MONO_PIECE = 240;
 // (The deck's top and depth: level with the cars' floors.)
-const MONO_DECK = MONO.top + 0.2, MONO_DECK_H = 0.35, MONO_CANOPY = 13.3;
+const MONO_DECK = MONO.top + 0.2, MONO_DECK_H = 0.35, MONO_CANOPY = MONO.top + 3.3;
 
 // A tagged street's part of the way: the way it is run (1 from n0 to n1, -1 back), the stretch of
 // it, in its own s from n0, where the beam runs straight over its pavement, the distance round the
@@ -203,10 +203,10 @@ function wayPt(W: MonoWay, s: number): [number, number] {
 export function monorailPylon(s: Batch, x: number, z: number, y0: number, ax: number, az: number, reach = 0) {
   const head = MONO.top - MONO.beamH, yaw = Math.atan2(-az, ax), r = Math.max(1.2, reach);
   s.cyl(x, y0 + 0.15, z, 0.55, 0.3, MONO_WHITE, 10);
-  s.cyl(x, (y0 + head - 0.5) / 2, z, 0.3, head - 0.5 - y0, MONO_WHITE, 10);
+  s.cyl(x, (y0 + head - 0.35) / 2, z, 0.3, head - 0.35 - y0, MONO_WHITE, 10);
   const c = (r - 1.2) / 2;
-  s.box(x + ax * c, head - 0.25, z + az * c, r + 1.2, 0.5, 0.7, MONO_WHITE, yaw);
-  s.box(x + ax * c, head - 0.52, z + az * c, r + 0.8, 0.06, 0.72, MONO_AQUA, yaw);
+  s.box(x + ax * c, head - 0.175, z + az * c, r + 1.2, 0.35, 0.7, MONO_WHITE, yaw);
+  s.box(x + ax * c, head - 0.37, z + az * c, r + 0.8, 0.06, 0.72, MONO_AQUA, yaw);
   if (reach > 0) {
     // (The brace from the column up to the crosshead's far end, and the post from there to the deck.)
     const u0 = 0.3, y0b = head - 3.2, u1 = reach * 0.75, y1b = head - 0.5, L = Math.hypot(u1 - u0, y1b - y0b), m = (u0 + u1) / 2;
@@ -236,7 +236,7 @@ export function monorailStation(s: Batch, axis: 0 | 1, ac: number, out: 1 | -1, 
   // The canopy on three posts at the platform's road edge: a white slab out over the train, a gold
   // edge along the road side and lamps under it.
   for (const al of [a0 + 1, (a0 + a1) / 2, a1 - 1]) { const [x, z] = P(al, R - 0.35); s.cyl(x, (MONO_DECK + MONO_CANOPY) / 2, z, 0.12, MONO_CANOPY - MONO_DECK, MONO_WHITE, 8); }
-  box(a0 - 0.6, a1 + 0.6, -1.7, R + 0.4, MONO_CANOPY, MONO_CANOPY + 0.22, MONO_WHITE);
+  box(a0 - 0.6, a1 + 0.6, -1.7, R + 0.4, MONO_CANOPY, MONO_CANOPY + 0.12, MONO_WHITE);
   box(a0 - 0.6, a1 + 0.6, R + 0.38, R + 0.46, MONO_CANOPY - 0.15, MONO_CANOPY + 0.4, MONO_GOLD);
   s.aux.set(0, 0, -2);
   for (const al of [a0 + 4, (a0 + a1) / 2, a1 - 4]) { box(al - 1.5, al + 1.5, R - 1.6, R - 1.2, MONO_CANOPY - 0.06, MONO_CANOPY, 0xfff0c0); const [x, z] = P(al, R - 1.4); lamps.push(x, MONO_CANOPY - 0.3, z); }
@@ -263,18 +263,15 @@ export function monorailStation(s: Batch, axis: 0 | 1, ac: number, out: 1 | -1, 
 // a band of windows each side that lights after dark, an aqua skirt straddling the beam, and a dark
 // gangway at its back end to the next car.
 function monorailCar(b: Batch, i: number) {
-  const L = MONO.carPitch - 0.4, R = 1.2, y = 1.05;
-  const nose: readonly (readonly [number, number])[] = [[0, 0], [0.82, 0.002], [0.97, 0.05], [1, 0.12], [1, 0.62], [0.93, 0.78], [0.72, 0.9], [0.4, 0.97], [0, 1]];
-  const plain: readonly (readonly [number, number])[] = [[0, 0], [0.8, 0.002], [0.97, 0.04], [1, 0.1], [1, 0.9], [0.97, 0.96], [0.8, 0.998], [0, 1]];
-  if (i === 0) b.lathe("monoNose", nose, -L / 2, y, 0, R, L, MONO_WHITE, 16, 0, 0, -Math.PI / 2);
-  else if (i === MONO.cars - 1) b.lathe("monoNose", nose, L / 2, y, 0, R, L, MONO_WHITE, 16, 0, 0, Math.PI / 2);
-  else b.lathe("monoPlain", plain, -L / 2, y, 0, R, L, MONO_WHITE, 16, 0, 0, -Math.PI / 2);
+  // (Every car a fat capsule with round ends, the cars nearly touching, and a band of glass round it.)
+  const L = MONO.carPitch - 0.1, R = 1.2, y = 1.05;
+  const capsule: readonly (readonly [number, number])[] = [[0, 0], [0.5, 0.025], [0.87, 0.092], [1, 0.185], [1, 0.815], [0.87, 0.908], [0.5, 0.975], [0, 1]];
+  b.lathe("monoCapsule", capsule, -L / 2, y, 0, R, L, MONO_WHITE, 16, 0, 0, -Math.PI / 2);
   b.aux.set(0, 0, -2);
-  for (const z of [-1, 1]) b.box(i === 0 ? -0.3 : i === MONO.cars - 1 ? 0.3 : 0, y + 0.3, z * (R - 0.08), L - 2.2, 0.55, 0.2, 0x9fd8d6);
+  for (const z of [-1, 1]) b.box(0, y + 0.3, z * (R - 0.08), L - 1.2, 0.6, 0.2, 0x6aa6c8);
   b.aux.set(0, 0, -1);
   for (const z of [-1, 1]) b.box(0, y - 1.15, z * (MONO.beamW / 2 + 0.12), L - 1.6, 0.8, 0.12, MONO_AQUA);
   b.box(0, y - 0.95, 0, L - 1.2, 0.2, MONO.beamW + 0.36, MONO_AQUA);
-  if (i < MONO.cars - 1) b.box(-(L / 2 + 0.1), y, 0, 0.45, 1.7, 1.5, 0x2a2d33);
 }
 
 // Where a train's cars are, from its middle s round the way: the first car's front on the beam, and

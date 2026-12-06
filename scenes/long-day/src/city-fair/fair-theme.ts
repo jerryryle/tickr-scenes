@@ -1,5 +1,5 @@
 // The fair town's theme (theme.ts): the trucks turning into atomic-age trucks (truck.ts makeAtomic)
-// as the fair comes near, and its night: a deep blue sky (atmosphere.ts Atmosphere.fairNight) and
+// as the fair comes near, and its night: a deep blue sky (atmosphere.ts Atmosphere.fairLight) and
 // searchlights sweeping it from the fairground (fair-searchlights.ts).
 import type { Theme } from "../theme.ts";
 import { FairSearchlights } from "./fair-searchlights.ts";
@@ -13,7 +13,7 @@ export const FAIR: Theme = {
   looks(S) { const k = S.journey.themeReach("fair"); S.truck.atomic = k; if (S.other) S.other.atomic = k; },
   frame(S, shown, weather) {
     const k = S.journey.themeReach("fair"), A = S.atmosphere;
-    A.fairNight(k, S.engine);
+    A.fairLight(k, S.engine);
     lights.update(shown, A.night * k * (1 - 0.6 * weather.cloud) * (1 - 0.8 * weather.fog), S.engine.camera.position);
   },
 };

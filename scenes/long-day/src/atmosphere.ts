@@ -455,13 +455,32 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
   // Futura's night (city-fair/fair-theme.ts): after dark the sky goes to the World's Fair's deep
   // navy, an indigo glow low round the horizon and a blue haze, by `w`, how far the fair has reached
   // the land. Cloud keeps some of the night's own grey.
-  fairNight(w: number, engine: Engine) {
+  // Futura's light, by the fair's reach w: by day (clear and the sun well up) a high-key light as
+  // concept B's, white walls lit from a bright sky and a pale bounce, a pale horizon under a deep
+  // zenith and the haze pushed back; by night a deep blue sky and a dim ambient, so the lit bands
+  // (facade.ts, pale) carry the frame.
+  fairLight(w: number, engine: Engine) {
+    if (w <= 0) return;
+    const d = w * THREE.MathUtils.smoothstep(this.elevation, 0.08, 0.3) * (1 - this.weather.cloud);
+    if (d > 0) {
+      engine.hemi.color.lerp(this.tmp.setHex(0xeef6ff), d);
+      engine.hemi.groundColor.lerp(this.tmp.setHex(0xe0dcc8), d);
+      engine.hemi.intensity += (2.6 - engine.hemi.intensity) * d;
+      engine.sun.intensity += (1.6 - engine.sun.intensity) * d;
+      engine.fog.color.lerp(this.tmp.setHex(0xe6f2f6), d);
+      this.horizon.value.lerp(this.tmp.setHex(0xeaf6fa), d);
+      this.zenith.value.lerp(this.tmp.setHex(0x58aef0), d); engine.sky.lerp(this.tmp, d);
+      engine.fog.near += (engine.fog.far * 0.8 - engine.fog.near) * d;
+    }
     const k = this.night * w * (1 - 0.6 * this.weather.cloud);
     if (k <= 0) return;
     engine.sky.lerp(this.tmp.setHex(0x0a1238), k); this.zenith.value.lerp(this.tmp, k);
     this.horizon.value.lerp(this.tmp.setHex(0x34407a), 0.8 * k);
     engine.fog.color.lerp(this.tmp.setHex(0x1c2550), 0.7 * k);
+    engine.hemi.intensity *= 1 - 0.55 * k; engine.hemi.color.lerp(this.tmp.setHex(0x34449a), k);
+    if (this.elevation <= -0.02) engine.sun.intensity *= 1 - 0.6 * k;   // (the moon, not the sun at dusk)
   }
+
 
   // After the view distance is set for the frame: fog weather pulls the haze in, and Storybrook's
   // fog pulls it in by a further fraction, fogPull (collage).

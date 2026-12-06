@@ -83,7 +83,7 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
   du *= max(S, min(1.0, FLOOR / max(length(du), 1e-9))); dv *= max(S, min(1.0, FLOOR / max(length(dv), 1e-9)));
   vec2 gx = du * tsz, gy = dv * tsz;
   float tileId = floor(max(vAux.z, 0.0) + 0.5); // interpolation can turn 8.0 into 7.9999
-  // (A tile id past the atlas's tiles is FACADE_PALE_GLASS over a tile: its glass is turned pale aqua.)
+  // (A tile id past the atlas's tiles is FACADE_PALE_GLASS over a tile: its glass is turned the fair's blue.)
   float pale = step(${glslFloat(FACADE_PALE_GLASS - 0.5)}, tileId);
   tileId -= pale * ${glslFloat(FACADE_PALE_GLASS)};
   float kind = mod(tileId, ${glslFloat(FACADE_KINDS)});
@@ -100,9 +100,12 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
       col += textureGrad(uFacade, sp, gx, gy) / NT;
     }
     fac = vec4(sRGBTransferEOTF(col).rgb, msk.r);
-    // Pale glass keeps the atlas glass's light and shade, carried onto a pale aqua.
+    // Pale glass (the fair's) keeps the atlas glass's light and shade, carried onto concept B's blue;
+    // a ribbon's frames and mullions turn to glass too, so each band is one stripe, and its walls are
+    // a flat white for the tint.
     float lum = dot(fac.rgb, vec3(0.2126, 0.7152, 0.0722));
-    fac.rgb = mix(fac.rgb, min(vec3(0.46, 0.76, 0.74) * (0.82 + 3.0 * lum), 1.0), pale * msk.g);
+    fac.rgb = mix(fac.rgb, min(vec3(0.144, 0.381, 0.578) * (0.82 + 3.0 * lum), 1.0), pale * max(msk.g, step(abs(kind - 15.0), 0.5) * (1.0 - msk.r)));
+    fac.rgb = mix(fac.rgb, vec3(1.0), pale * step(0.5, msk.r));
   }
 #ifdef USE_COLOR
   diffuseColor.rgb *= mix(fac.rgb, fac.rgb * vColor.rgb, fac.a);
@@ -128,13 +131,16 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
     vec3 sc = r2 < 0.34 ? vec3(1.0, 0.4, 0.08) : r2 < 0.67 ? vec3(1.0, 0.3, 0.26) : vec3(1.0, 0.68, 0.19);
     lc = mix(lc, sc * 0.9, story);
     float bright = 0.7 + 0.45 * fract(r2 * 7.0);
+    // (The fair's bands nearly all lit in cream, and its walls floodlit from the foot, brightest low.)
+    lit = max(lit, pale * step(0.1, r1)); lc = mix(lc, vec3(1.0, 0.78, 0.46), pale); bright = mix(bright, 1.05 + 0.15 * fract(r2 * 7.0), pale);
+    totalEmissiveRadiance += uNight * pale * fac.a * diffuseColor.rgb * vec3(1.0, 0.88, 0.7) * (0.08 + 0.30 * (1.0 - smoothstep(0.0, 2.5, vAux.y)));
     totalEmissiveRadiance += uNight * glass * lit * lc * 0.85 * bright;
     if (vAux.z < -5.5) totalEmissiveRadiance += uNight * diffuseColor.rgb;
     else if (vAux.z < -4.5) totalEmissiveRadiance += uNight * vec3(1.0, 0.66, 0.2) * 1.05;
     else if (vAux.z < -1.5) totalEmissiveRadiance += uNight * vec3(1.0, 0.86, 0.55) * 1.3;
   }`);
   };
-  mat.customProgramCacheKey = () => "facade-v14";
+  mat.customProgramCacheKey = () => "facade-v15";
   return mat;
 }
 

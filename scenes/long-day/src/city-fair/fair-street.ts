@@ -16,9 +16,8 @@ function frLocal(b: Batch, x: number, z: number, rot: number, fn: () => void) {
 // A piece d in from the kerb, drawn in its own frame.
 const frPiece = (d: number, draw: (s: Batch, y0: number) => void): FurniturePiece => (s, x, z, ix, iz, y0) => frLocal(s, x + ix * d, z + iz * d, Math.atan2(ix, iz), () => draw(s, y0));
 
-// The turned shapes the pieces share: a tulip bin, a pod, a dome and a bowl.
+// The turned shapes the pieces share: a tulip bin, a dome and a bowl.
 const FRS_TULIP: readonly (readonly [number, number])[] = [[0.45, 0], [0.62, 0.3], [0.9, 0.7], [1, 1]];
-const FRS_POD: readonly (readonly [number, number])[] = [[0, 0], [0.7, 0.08], [0.98, 0.3], [1, 0.6], [0.8, 0.88], [0, 1]];
 const FRS_DOME: readonly (readonly [number, number])[] = [[1, 0], [0.9, 0.4], [0.6, 0.8], [0, 1]];
 const FRS_BOWL: readonly (readonly [number, number])[] = [[0.2, 0], [0.7, 0.2], [1, 0.7], [0.96, 1]];
 
@@ -41,24 +40,6 @@ const frBench = frPiece(0.7, (s, y0) => {
   s.box(0, y0 + 0.44, 0.1, 1.7, 0.07, 0.46, FR.white);
   s.boxR(0, y0 + 0.72, 0.38, 1.7, 0.5, 0.07, FR.aqua, -0.25, 0, 0);
 });
-// A mailbox: a navy pillar under a white dome, a gold band round its slot.
-const frMailbox = frPiece(0.6, (s, y0) => {
-  s.cyl(0, y0 + 0.55, 0, 0.24, 1.1, FR.navy, 10);
-  s.lathe("fsDome", FRS_DOME, 0, y0 + 1.1, 0, 0.25, 0.22, FR.white, 10);
-  s.cyl(0, y0 + 0.92, 0, 0.245, 0.08, FR.gold, 10);
-});
-// A newspaper kiosk: a little white pod on a pedestal, its window band in aqua and a coral top.
-const frKiosk = frPiece(0.9, (s, y0) => {
-  s.cyl(0, y0 + 0.3, 0, 0.18, 0.6, FR.steel, 8);
-  s.lathe("fsPod", FRS_POD, 0, y0 + 0.5, 0, 0.6, 1.7, FR.white, 12);
-  s.cyl(0, y0 + 1.35, 0, 0.6, 0.35, FR.aqua, 12);
-  s.cone(0, y0 + 2.35, 0, 0.12, 0.4, FR.coral, 6);
-});
-// A parking meter: a chrome post and its domed head.
-const frMeter = frPiece(0.5, (s, y0) => {
-  s.cyl(0, y0 + 0.55, 0, 0.035, 1.1, FR.steel, 6);
-  s.lathe("fsPod", FRS_POD, 0, y0 + 1.1, 0, 0.13, 0.3, FR.white, 8);
-});
 // A bus shelter: a white roof shell cantilevered from one column at the back, its seat under it.
 const frShelter = frPiece(1.2, (s, y0) => {
   s.box(0, y0 + 1.3, 0.75, 0.25, 2.6, 0.25, FR.white);
@@ -72,9 +53,12 @@ const frPlanter = frPiece(0.7, (s, y0) => {
   s.lathe("fsBowl", FRS_BOWL, 0, y0 + 0.35, 0, 0.45, 0.35, FR.white, 10);
   s.ico(0, y0 + 0.85, 0, 0.34, 0x6aae5e);
 });
+// (No mailboxes, newspaper boxes or meters: the concept's pavements hold lamps and trees, and at the
+// board's size these read as clutter. Their places are still kept clear for walkers: decor.ts.)
+const none: FurniturePiece = () => {};
 export const FAIR_FURNITURE: Record<number, FurniturePiece> = {
-  [PK.hydrant]: frHydrant, [PK.trash]: frBin, [PK.bench]: frBench, [PK.mailbox]: frMailbox,
-  [PK.news]: frKiosk, [PK.meter]: frMeter, [PK.shelter]: frShelter, [PK.rack]: frPlanter,
+  [PK.hydrant]: frHydrant, [PK.trash]: frBin, [PK.bench]: frBench, [PK.mailbox]: none,
+  [PK.news]: none, [PK.meter]: none, [PK.shelter]: frShelter, [PK.rack]: frPlanter,
 };
 
 // frSignal draws a signal where a pole stands (signallamps.ts buildSignals), with no mast arm: a

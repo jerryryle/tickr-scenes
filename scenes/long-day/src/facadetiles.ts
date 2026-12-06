@@ -24,7 +24,7 @@ export const FACADE = {
 } as const;
 // The atlas has room for this many kinds (a tile's kind is its id modulo this; facadeart.ts).
 export const FACADE_KINDS = 32;
-// A wall's tile plus FACADE_PALE_GLASS draws the tile with its glass turned pale aqua (facade.ts), as
+// A wall's tile plus FACADE_PALE_GLASS draws the tile with its glass turned the fair's blue (facade.ts), as
 // the fair town's walls are. It is the atlas's tile count (FACADE_KINDS in four variants), so every
 // real tile id stays below it.
 export const FACADE_PALE_GLASS = FACADE_KINDS * 4;

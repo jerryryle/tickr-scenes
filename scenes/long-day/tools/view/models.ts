@@ -21,7 +21,7 @@ import { Horse, Tractor } from "../../src/farm.ts";
 import { HORSE_COATS, HORSE_PARTS, horseParts, poseHorse } from "../../src/horse.ts";
 import { fruitStand, orchardTree } from "../../src/fruitstand.ts";
 import { Truck, TruckKit } from "../../src/truck.ts";
-import { SPECS, truckLayout } from "../../src/truckspec.ts";
+import { SPECS, truckExtents, truckLayout } from "../../src/truckspec.ts";
 import { CARTER_DRIVER, Character, DRIVER_LOOK, HIP_Y, restPose, seatedPose, STORY_DRIVER } from "../../src/character.ts";
 import { fitStovepipe } from "../../src/crewmotion.ts";
 import type { TruckModel } from "../../src/truckspec.ts";
@@ -314,13 +314,17 @@ const vmTrail = (m: TruckModel) => m === "tractor" ? -6 : 0;
 
 // A truck, its nose at the origin. The views are the horn tool's, each looking at the cab: jam
 // from out ahead and up, front from a front quarter, side from its left, low from ahead, rear from
-// a rear quarter.
+// a rear quarter. The rest look at the body: tail from a high rear quarter, fin closer on the roof's
+// back, wheel low on the rear wheels, and whole at the whole truck broadside.
 const vmTruck: Subject = {
-  about: "a truck (truck.ts): model= (box16 box26 reefer flatbed tractor), toon=0..1, carriage=0..1, atomic=0..1, honk= seconds into a horn blast (running on through a video), street=1 a dark street under it; cam=jam|front|side|low|rear",
+  about: "a truck (truck.ts): model= (box16 box26 reefer flatbed tractor), toon=0..1, carriage=0..1, atomic=0..1, honk= seconds into a horn blast (running on through a video), street=1 a dark street under it, door=0..1 its rear door, ramp, gate or swing doors open; cam=jam|front|side|low|rear|tail (a high rear quarter on the body's back)|fin (closer on the roof's back corners)|wheel (low on the rear wheels)|whole (the whole truck broadside)",
   make(ctx, p) {
     const kit = vmKit(), model = vmKind(p.model, VM_TRUCKS, "truck model"), t = new Truck(kit, model), root = new THREE.Group();
     t.toon = num(p, "toon", 0); t.carriage = num(p, "carriage", 0); t.atomic = num(p, "atomic", 0);
+    const door = num(p, "door", 0); t.rearDoor = t.trailerLeafL = t.trailerLeafR = door; t.ramp = t.liftgate = door;
     t.root.position.set(-SPECS[model].noseFront, 0, 0); t.update(0, 0); root.add(t.root);
+    // (The tail, fin, wheel and whole views are placed from the truck's back, rx, and its length.)
+    const E = truckExtents(model), rx = E.rear - SPECS[model].noseFront, len = -rx;
     const honk = num(p, "honk", -1), B = vmBounds(t.root), street = p.street === "1";
     if (street) {
       const st = new Batch(); st.box(0, -0.05, 0, 200, 0.1, 200, 0x2a2c30);
@@ -332,7 +336,8 @@ const vmTruck: Subject = {
     return {
       root, ...B, sky: street ? 0x101828 : undefined,
       frame(time) { kit.paintLiveries(); t.update(0, 0); t.honk(honk < 0 ? -1 : (honk + time) % 0.8); },
-      views: { jam: v(18, 6, -5, 40), front: v(6, 2.2, 5, 44), side: v(2, 2, 9, 44), low: v(10, 2, -3, 30), rear: v(-26, 3, 6, 40) },
+      views: { jam: v(18, 6, -5, 40), front: v(6, 2.2, 5, 44), side: v(2, 2, 9, 44), low: v(10, 2, -3, 30), rear: v(-26, 3, 6, 40),
+        tail: vmView(rx - 6.5, 5.5, 6.5, rx + 2.6, 2.6, 0, 38), fin: vmView(rx - 5, 5.6, 5, rx + 1.8, 3.4, 0, 20), fin2: vmView(rx - 5, 5.6, -5, rx + 1.8, 3.4, 0, 20), back: vmView(rx - 9, 4.4, 0, rx, 3.4, 0, 24), wheel: vmView(rx + 1, 1.2, 6, rx + 2.5, 0.7, 0, 30), whole: vmView(-len / 2, 2.4, 1.15 * len + 3, -len / 2, 2, 0, 44) },
     };
   },
 };

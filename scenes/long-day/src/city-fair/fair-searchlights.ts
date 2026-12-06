@@ -5,6 +5,8 @@
 // stand in the world; the beams are drawn in the backdrop's pass (backdrop.ts), whose far plane
 // reaches past the view distance, placed each frame about its camera, so a beam shows over the
 // roofs from anywhere in town and the nearer buildings draw over it.
+// The globe's fountains are posed here too, from the time alone: two rings of jets round the pool,
+// rising and falling in turn, day and night.
 import * as THREE from "three@0.187.0";
 import { Batch } from "../geom.ts";
 import type { CityPlan } from "../cityplan.ts";
@@ -14,7 +16,7 @@ import { FAIRGROUND } from "./fair-landmark-fairground.ts";
 
 // A beam's length and its radius at the far end (m), how bright it is at full night, and each
 // beam's sweep: its speed (rad/s) and how far from upright it leans, between the two tilts.
-const SL = { len: 320, far: 10, peak: 0.3, speed: [0.21, -0.17, 0.15, -0.24], tilt: [0.25, 0.6] };
+const SL = { len: 320, far: 14, peak: 0.45, speed: [0.21, -0.17, 0.15, -0.24], tilt: [0.25, 0.6] };
 
 export class FairSearchlights {
   private group = new THREE.Group();
@@ -23,6 +25,7 @@ export class FairSearchlights {
   private v = new THREE.Vector3();
   private mat = new THREE.MeshBasicMaterial({ color: 0xc8dcff, vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
   private geo: THREE.BufferGeometry;
+  private jets: THREE.Mesh[] = [];
 
   constructor(private readonly world: THREE.Object3D, private readonly back: THREE.Object3D, private readonly solid: THREE.Material) {
     world.add(this.group);
@@ -40,7 +43,7 @@ export class FairSearchlights {
   build(plan: CityPlan, layout: (bx: number, bz: number) => DockLayout | null) {
     for (const o of [...this.group.children]) { this.group.remove(o); (o as THREE.Mesh).geometry.dispose(); }
     for (const m of this.beams) this.back.remove(m);
-    this.beams = []; this.bases = [];
+    this.beams = []; this.bases = []; this.jets = [];
     const id = plan.worksBlock;
     if (id < 0 || plan.style.theme?.id !== "fair") return;
     const Bk = plan.graph.blocks[id], L = layout(Bk.kx, Bk.kz);
@@ -56,10 +59,23 @@ export class FairSearchlights {
       this.back.add(m); this.beams.push(m); this.bases.push(new THREE.Vector3(x, y + 0.65, z));
     }
     const lm = lamps.build(this.solid); if (lm) this.group.add(lm);
+    // (The jets: alternate ones in each of two meshes about the pool's centre, each jet a thin plume
+    // standing on the water, scaled up and down by update.)
+    const Gl = FAIRGROUND.globe, [gx, gz] = at(Gl.a, Gl.n);
+    for (let half = 0; half < 2; half++) {
+      const b = new Batch();
+      for (let k = half; k < Gl.jets; k += 2) {
+        const t = k / Gl.jets * Math.PI * 2, r = Gl.pool - 1.4;
+        b.cone(Math.cos(t) * r, Gl.jetH / 2, Math.sin(t) * r, 0.3, Gl.jetH, 0xeaf6fa, 6);
+      }
+      const m = b.build(this.solid);
+      if (m) { m.position.set(gx, FAIRGROUND.y0 + 0.5, gz); this.group.add(m); this.jets.push(m); }
+    }
   }
 
   // The beams at time t, as bright as `k` (0 to 1) makes them, about the main camera at `cam`.
   update(t: number, k: number, cam: THREE.Vector3) {
+    this.jets.forEach((m, i) => { m.scale.y = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * 1.6 + i * Math.PI)); });
     const on = k > 0.02;
     this.mat.opacity = SL.peak * k;
     this.beams.forEach((m, i) => {

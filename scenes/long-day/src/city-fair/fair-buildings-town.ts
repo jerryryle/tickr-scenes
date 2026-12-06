@@ -61,7 +61,7 @@ function frFoot(p: FrPt[]) {
 
 // ---- solids -------------------------------------------------------------------------------------
 // The walls round outline p from y0 to y1, of facade `tile` (variant v) `floors` storeys high, its
-// windows running on round the corners, their glass pale aqua (facadetiles.ts FACADE_PALE_GLASS).
+// windows running on round the corners, their glass the fair's blue (facadetiles.ts FACADE_PALE_GLASS).
 export function frWalls(s: Batch, p: FrPt[], y0: number, y1: number, color: number, tile: number, floors: number, v = 0) {
   let u = 0;
   for (let i = 0; i < p.length; i++) {
@@ -125,13 +125,14 @@ export function frLot(s: Batch, b: FrRect, y0: number, district: FrDistrict, hs:
 // A downtown lot: a slab with round ends along the street, its floors by downtown's height there;
 // on a lot deep and wide enough, now and then a round tower under a saucer crown.
 function frDowntown(s: Batch, b: FrRect, y0: number, hs: number, walls: readonly number[], towerScale: number, rnd: FrRand, door: FrDoor) {
-  const W = b.x1 - b.x0, D = Math.min(b.z1 - b.z0, 14), wall = frPick(rnd, walls), trim = frPick(rnd, FR_TRIMS), v = Math.floor(rnd() * 4);
-  const floors = Math.max(3, Math.round((3 + hs * frRange(rnd, 4, 12)) * towerScale));
+  const W = b.x1 - b.x0, D = Math.min(b.z1 - b.z0, 9), wall = frPick(rnd, walls), trim = frPick(rnd, FR_TRIMS), v = Math.floor(rnd() * 4);
+  // (The slabs stay low, three to seven floors, so the round towers and pylons stand above them.)
+  const floors = Math.max(3, Math.round((3 + hs * frRange(rnd, 1, 4)) * towerScale));
   const cx = (b.x0 + b.x1) / 2;
   if (W >= 9 && b.z1 - b.z0 >= 9 && rnd() < 0.3) {
-    const r = Math.min(W, b.z1 - b.z0) / 2 - 0.2, rz = b.z0 + r + 0.2;
+    const r = Math.min(5, Math.min(W, b.z1 - b.z0) / 2 - 0.2), rz = b.z0 + r + 0.2;
     door(cx - 1, cx + 1, rz - r * Math.cos(Math.PI / 14));   // (in its front facet: frCircle)
-    frRound(s, cx, rz, r, y0, floors + 2, wall, trim, v); return;
+    frRound(s, cx, rz, r, y0, Math.round((8 + hs * frRange(rnd, 4, 12)) * towerScale), wall, trim, v); return;
   }
   const cz = b.z0 + D / 2;
   // (A ground floor of shop glass set back under the slab, on round columns, the door in its
@@ -152,13 +153,28 @@ function frRound(s: Batch, x: number, z: number, r: number, y0: number, floors: 
   frSaucer(s, x, top, z, r * 1.5, r * 0.7, FR.white, trim);
   frFinial(s, x, top + r * 0.7, z, 3.5);
 }
-// frTower draws a block middle's tower downtown (city.ts buildInfill): a round banded tower under
-// a saucer crown, as tall as downtown's height there allows, in the middle of b.
+// frTower draws a block middle's tower downtown (city.ts buildInfill), in the middle of b: half the
+// time a round banded tower under a saucer crown, as tall as downtown's height there allows, and
+// otherwise a pylon.
 export function frTower(s: Batch, b: FrRect, y0: number, hs: number, walls: readonly number[], towerScale: number, rnd: FrRand) {
-  const r = Math.min(9, (Math.min(b.x1 - b.x0, b.z1 - b.z0)) / 2 - 0.5);
+  const r = Math.min(5, (Math.min(b.x1 - b.x0, b.z1 - b.z0)) / 2 - 0.5);
   if (r < 3) return;
-  const floors = Math.max(5, Math.round((5 + hs * frRange(rnd, 6, 16)) * towerScale));
-  frRound(s, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, r, y0, floors, frPick(rnd, walls), frPick(rnd, FR_TRIMS), Math.floor(rnd() * 4));
+  const x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2, trim = frPick(rnd, FR_TRIMS);
+  if (rnd() < 0.5) { frPylon(s, x, z, y0, hs, trim, rnd); return; }
+  const floors = Math.max(8, Math.round((8 + hs * frRange(rnd, 4, 12)) * towerScale));
+  frRound(s, x, z, r, y0, floors, frPick(rnd, walls), trim, Math.floor(rnd() * 4));
+}
+// A pylon: a glass lobby drum, a white stalk 20 to 40 m tall by downtown's height there, and a
+// saucer under a finial at its top, as the fair's observation towers.
+function frPylon(s: Batch, x: number, z: number, y0: number, hs: number, trim: number, rnd: FrRand) {
+  const H = 20 + 20 * Math.min(1, hs * frRange(rnd, 0.7, 1.2)), sr = frRange(rnd, 1.2, 1.6), R = frRange(rnd, 5, 6);
+  const lobby = frCircle(x, z, 3);
+  frFoot(lobby);
+  frWalls(s, lobby, y0, y0 + 4.2, FR.aqua, FACADE.CURTAIN, 1);
+  frSlab(s, frCircle(x, z, 3.3), y0 + 4.2, y0 + 4.5, trim);
+  s.cyl(x, y0 + 4.5 + (H - 4.5) / 2, z, sr, H - 4.5, FR.white, 12);
+  frSaucer(s, x, y0 + H, z, R, 2.5, FR.white, trim);
+  frFinial(s, x, y0 + H + 2.5, z, 4);
 }
 
 // A shop: one or two floors, shop glass at the street and ribbon windows over it, under a roof slab
@@ -169,7 +185,7 @@ function frShop(s: Batch, b: FrRect, y0: number, walls: readonly number[], rnd: 
   const two = rnd() < 0.45, top = y0 + 4.2 + (two ? FR_FLOOR : 0);
   const box: FrPt[] = [[b.x0, z1], [b.x1, z1], [b.x1, b.z0], [b.x0, b.z0]];
   frFoot(box);
-  frWalls(s, box, y0, y0 + 4.2, wall, FACADE.STOREFRONT, 1, v);
+  frWalls(s, box, y0, y0 + 4.2, FR.aqua, FACADE.CURTAIN, 1, v);   // (a glass ground floor, as the fair's pavilions)
   if (two) frWalls(s, box, y0 + 4.2, top, wall, FACADE.RIBBON, 1, v);
   door(b.x0, b.x1, b.z0);
   // (The roof slab, out 1.8 m over the pavement and 0.4 m out at the back. It stops 5 cm short of
@@ -218,19 +234,24 @@ function frHouse(s: Batch, b: FrRect, y0: number, walls: readonly number[], rnd:
 }
 
 // frWorks draws a works (city.ts DRAW.lotBuilding works, buildInfill): a white shed of ribbon
-// windows under an aqua barrel vault, with its loading doors' band in a trim colour.
+// windows under a row of small white barrel vaults, with its loading doors' band in aqua.
 export function frWorks(s: Batch, b: FrRect, y0: number, floorH: number, wall: number, rnd: FrRand, door: FrDoor | null = null) {
-  const W = b.x1 - b.x0, D = b.z1 - b.z0, box: FrPt[] = [[b.x0, b.z1], [b.x1, b.z1], [b.x1, b.z0], [b.x0, b.z0]], trim = frPick(rnd, FR_TRIMS);
+  const W = b.x1 - b.x0, D = b.z1 - b.z0, box: FrPt[] = [[b.x0, b.z1], [b.x1, b.z1], [b.x1, b.z0], [b.x0, b.z0]];
   if (W < 2 || D < 2) return;
   frFoot(box);
   frWalls(s, box, y0, y0 + floorH, wall, FACADE.INDUSTRIAL, 1);
-  s.box((b.x0 + b.x1) / 2, y0 + floorH - 0.3, b.z0 - 0.03, W, 0.6, 0.06, trim);
+  s.box((b.x0 + b.x1) / 2, y0 + floorH - 0.3, b.z0 - 0.03, W, 0.6, 0.06, FR.teal);
   door?.(b.x0, b.x1, b.z0);
-  // (The vault runs the long way, its springing on the walls. Its ends stand a centimetre inside
-  // the end walls, which hide its lower half.)
+  // (The vaults stand side by side along the long way, each spanning the short way with its
+  // springing on the walls. Their ends stand a centimetre inside the side walls, which hide their
+  // lower halves, and they are as low as their radius, about 3.5 m.)
   const along = W >= D, span = along ? D : W, len = along ? W : D;
-  s.cyl((b.x0 + b.x1) / 2, y0 + floorH, (b.z0 + b.z1) / 2, span / 2, len - 0.02, FR.aqua, 12, along ? 0 : Math.PI / 2, along ? Math.PI / 2 : 0);
-  if (rnd() < 0.5) s.cyl(b.x0 + 1.4, y0 + floorH + span * 0.5, b.z1 - 1.4, 0.5, 4, FR.white, 8);
+  const n = Math.max(1, Math.round(len / 7)), r = len / n / 2;
+  for (let i = 0; i < n; i++) {
+    const t = -len / 2 + (i + 0.5) * 2 * r, x = (b.x0 + b.x1) / 2 + (along ? t : 0), z = (b.z0 + b.z1) / 2 + (along ? 0 : t);
+    s.cyl(x, y0 + floorH, z, r - 0.01, span - 0.02, FR.white, 12, along ? Math.PI / 2 : 0, along ? 0 : Math.PI / 2);
+  }
+  if (rnd() < 0.5) s.cyl(b.x0 + 1.4, y0 + floorH + r, b.z1 - 1.4, 0.5, 4, FR.white, 8);
 }
 
 // A park's pavilion: a small dome in a ring of columns on a round step.
@@ -261,9 +282,12 @@ export function frLamp(s: Batch, px: number, pz: number, hx: number, hz: number,
   s.aux.set(0, 0, -2); s.cyl(hx, y + 6.12, hz, 0.45, 0.05, FR.lamp, 10); s.aux.set(0, 0, -1);
   return [hx, y + 5.9, hz];
 }
-// frTree draws a lollipop tree at (x, y, z): a straight trunk and a round crown on it.
+// frTree draws a lollipop tree at (x, y, z): a straight trunk and a round crown on it, no taller than
+// FR_TREE_H with a crown no wider than FR_TREE_R, so it stays under the monorail's beam.
 const FR_BALL: readonly (readonly [number, number])[] = [[0, 0], [0.62, 0.1], [0.92, 0.3], [1, 0.5], [0.92, 0.7], [0.62, 0.9], [0, 1]];
+const FR_TREE_H = 5.2, FR_TREE_R = 1.25;
 export function frTree(s: Batch, x: number, y: number, z: number, h: number, r: number, color: number) {
+  h = Math.min(h, FR_TREE_H); r = Math.min(r, FR_TREE_R);
   s.cyl(x, y + h * 0.33, z, 0.12, h * 0.66, 0x8a6a4a, 6, 0, 0, x * 1.7 + z);
   s.lathe("frBall", FR_BALL, x, y + h * 0.6, z, r * 0.95, r * 1.9, color, 10, x * 1.7 + z);
 }

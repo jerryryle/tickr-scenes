@@ -1,12 +1,16 @@
-// Futura's traffic is the World's Fair's concept cars: streamlined, finned and glass-topped, every
-// one of them on its wheels and driven by an engine of its day. Each is a rig in the storybook's
-// shape (storyvehicles.ts StoryRig): rigid parts built once and posed from odo, v, t and seed alone.
-//   fBubble: a turbine coupe under a glass bubble, twin fins and a turbine's nozzle behind.
-//   fFinned: an open dream car, two aboard behind a wraparound screen, tall fins over its tail.
-//   fSedan:  a family sedan under a panoramic glass roof with a pale cap.
-//   fMicro:  a three-wheeled teardrop runabout, two wheels in front and one behind.
-//   fTram:   the fair's open sightseeing tram, visitors on its benches under a striped canopy.
-// Their bodies are Batch.pod's turned shapes laid along x; part 0's pure white takes each car's tint.
+// Futura's traffic is the World's Fair's concept cars: long, low and wide, wheels tucked under
+// skirts, fins that grow out of the rear fenders, glass blended into the body and a jet intake for a
+// nose. Each is a rig in the storybook's shape (storyvehicles.ts StoryRig): rigid parts built once
+// and posed from odo, v, t and seed alone.
+//   fBubble: a turbine coupe under a glass bubble whose spine runs back between twin fins.
+//   fFinned: an open dream car with the tallest fins, its two seats behind a wraparound screen.
+//   fSedan:  a family sedan under a panoramic glass greenhouse with a pale roof, its fins modest.
+//   fMicro:  a three-wheeled teardrop runabout, nearly all glass on top, two wheels in front.
+//   fTram:   the fair's open sightseeing tram, a streamlined tub of benches behind a bubble cab.
+// Every body is one lofted shell (`shell`), its cross-sections laid along x: the fins, the canopy, the
+// open cockpit and the wheel arches are all bends in those sections, so the body reads as one form.
+// Part 0's pure white takes each car's tint; its ivory sweep and chrome keep their own colours.
+// Only the tram's benches carry people: a head under a car's low glass would stand through it.
 import * as THREE from "three@0.187.0";
 import { Batch } from "../geom.ts";
 import { rigKind } from "../vehiclekinds.ts";
@@ -20,16 +24,76 @@ export function fairRigs(): VicRig[] { return fairRigsMade ??= makeFairRigs(); }
 
 function makeFairRigs(): VicRig[] {
   type Build = (b: Batch) => void;
-  const PAINT = 0xffffff, TYRE = 0x1c1d20, WALL = 0xeeebe2, CHROME = 0xdfe4ea, CHROME_D = 0x9aa2aa, GLASS = 0x4f86aa, GLASS_D = 0x2c3e50;
+  const PAINT = 0xffffff, TYRE = 0x1c1d20, WALL = 0xeeebe2, CHROME = 0xdfe4ea, GLASS = 0x8fcbe0, WELL = 0x26282c;
   const SEAT = 0xc8423a, IVORY = 0xf4f1e8, GOLD = 0xe0b450, SKIN = 0xe0b08a, SKIN2 = 0xb07850, HAIR = 0x3a2a1e, NOZZLE = 0x202224;
   const COATS = [0x3f7fb8, 0xf08a6e, 0x6ec8c4, 0xe0b450, 0xf2b0bc, 0x5a6a7a, 0xf4f1e8];
 
-  // The bodies' profiles, [radius, height] from the tail (0) to the nose (1).
-  const COUPE: [number, number][] = [[0, 0], [0.62, 0], [0.86, 0.05], [0.97, 0.16], [1, 0.38], [0.99, 0.62], [0.93, 0.8], [0.8, 0.91], [0.55, 0.98], [0, 1]];
-  const SEDAN: [number, number][] = [[0, 0], [0.7, 0], [0.92, 0.04], [0.99, 0.14], [1, 0.4], [1, 0.7], [0.96, 0.85], [0.84, 0.95], [0.6, 0.995], [0, 1]];
-  const BUBBLE: [number, number][] = [[0, 0], [0.5, 0.04], [0.8, 0.16], [0.97, 0.36], [1, 0.55], [0.94, 0.74], [0.76, 0.9], [0.44, 0.98], [0, 1]];
-  const TEAR: [number, number][] = [[0, 0], [0.22, 0.04], [0.48, 0.16], [0.72, 0.32], [0.9, 0.5], [0.99, 0.68], [0.97, 0.82], [0.84, 0.93], [0.56, 0.99], [0, 1]];
-  const NOSE: [number, number][] = [[0, 0], [0.9, 0], [1, 0.2], [0.98, 0.5], [0.85, 0.78], [0.55, 0.95], [0, 1]];
+  // A body section at `x` (m along the car, the nose at +x). The body's half-width is w; its
+  // underside is at yU, raised over a wheel to make the arch; its side runs up to the belt at yB,
+  // and the outer edge of the top rises from there by `fin` into a fin. The deck inboard of the
+  // fins is at yD, and the middle of the top rises (or sinks, for an open cockpit) to yT over a
+  // width cw. An ivory sweep runs along the side from s0 up to s1 where s1 > s0, edged above by a
+  // thin chrome spear. The flag paints the stretch from here to the next section: its canopy "g"
+  // glass, "c" glass under a pale roof or "o" the upholstery of an open cockpit, or "x" all of it
+  // chrome (the lip of the intake).
+  type Sec = [x: number, w: number, yU: number, yB: number, fin: number, yD: number, cw: number, yT: number, s0: number, s1: number, f: string];
+
+  // The section's outline from the middle of the underside up the +z side to the middle of the top,
+  // as [z, y] points. The -z side is its mirror.
+  function outline(s: Sec): [number, number][] {
+    const [, w, yU, yB, fin, yD, cw, yT, s0, s1] = s;
+    const yS = Math.min(yU + 0.1, yB), lo = Math.min(Math.max(s0, yS), yB), hi = Math.min(Math.max(s1, lo), yB);
+    const side = (y: number) => w * (0.95 + 0.05 * (y - yS) / Math.max(0.01, yB - yS));   // (a slight tumble-under)
+    const yF = yB + fin + 0.03, c = Math.min(cw, 0.78 * w), top = Math.min(hi + 0.03, yB);
+    return [[0, yU], [0.8 * w, yU], [0.95 * w, yS], [side(lo), lo], [side(hi), hi], [side(top), top], [w, yB],
+      [0.96 * w, yF], [0.96 * w - 0.06 - 0.06 * fin, yF], [0.8 * w, yD], [c, yD], [0.72 * c, yD + 0.8 * (yT - yD)], [0, yT]];
+  }
+  // A band's colour: band k runs from point k to k + 1 of the outline.
+  function bandColor(s: Sec, k: number): number {
+    const f = s[10], sweep = s[9] > s[8] + 0.005;
+    if (f === "x" || (k === 4 && sweep)) return CHROME;
+    if (k === 3 && sweep) return IVORY;
+    if (k < 10) return PAINT;
+    return f === "g" || (f === "c" && k === 10) ? GLASS : f === "c" ? IVORY : f === "o" ? SEAT : PAINT;
+  }
+  // One triangle of the shell on the +z side, or its mirror on the -z side, facing outward.
+  const n = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3();
+  function tri(b: Batch, a: number[], c: number[], d: number[], col: number, mirror: boolean) {
+    u.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]); v.set(d[0] - a[0], d[1] - a[1], d[2] - a[2]);
+    n.crossVectors(v, u);   // (outward, as the outline runs round the +x axis tail to nose)
+    if (n.lengthSq() < 1e-10) return;
+    const m = mirror ? -1 : 1;
+    b.tri(a[0], a[1], m * a[2], c[0], c[1], m * c[2], d[0], d[1], m * d[2], col, [n.x, n.y, m * n.z]);
+  }
+  // The shell lofted through `secs` (tail first), each end closed by a fan: the tail in paint, the
+  // nose in `noseCol` (a dark intake for a jet nose).
+  function shell(b: Batch, secs: Sec[], noseCol: number) {
+    const rings = secs.map(outline);
+    for (let i = 0; i + 1 < secs.length; i++) {
+      const xa = secs[i][0], xc = secs[i + 1][0], A = rings[i], C = rings[i + 1];
+      for (let k = 0; k + 1 < A.length; k++) {
+        const p = [xa, A[k][1], A[k][0]], q = [xa, A[k + 1][1], A[k + 1][0]], p2 = [xc, C[k][1], C[k][0]], q2 = [xc, C[k + 1][1], C[k + 1][0]];
+        const col = bandColor(secs[i], k);
+        for (const mirror of [false, true]) { tri(b, p, q, q2, col, mirror); tri(b, p, q2, p2, col, mirror); }
+      }
+    }
+    for (const [i, dir, col] of [[0, -1, PAINT], [secs.length - 1, 1, noseCol]] as const) {
+      const r = rings[i], x = secs[i][0], mid = [x, (secs[i][2] + secs[i][5]) / 2, 0];
+      for (let k = 0; k + 1 < r.length; k++) for (const m of [1, -1]) {
+        b.tri(mid[0], mid[1], 0, x, r[k][1], m * r[k][0], x, r[k + 1][1], m * r[k + 1][0], col, [dir, 0, 0]);
+      }
+    }
+  }
+  // The sections of a wheel arch over a wheel at x of radius r, its top at `top` (a skirted arch
+  // stops low over the wheel), the body's other values as `s`.
+  const arch = (x: number, r: number, s: Sec, top = 2 * r + 0.04): Sec[] => [
+    [x - r - 0.14, ...s.slice(1)] as Sec,
+    [x - r - 0.06, s[1], top - 0.08, ...s.slice(3)] as Sec, [x - r + 0.06, s[1], top, ...s.slice(3)] as Sec,
+    [x + r - 0.06, s[1], top, ...s.slice(3)] as Sec, [x + r + 0.06, s[1], top - 0.08, ...s.slice(3)] as Sec,
+    [x + r + 0.14, s[1], s[2] + 0.04, ...s.slice(3)] as Sec,
+  ];
+  // A dark well inside an arch, so it reads as an opening with the tyre in it.
+  const well = (b: Batch, x: number, r: number, w: number) => b.box(x, r + 0.1, 0, 2 * r + 0.1, 2 * r - 0.16, 2 * w - 0.5, WELL);
 
   // A pair of whitewall wheels `track` apart on one axle, a spinner on each hub so they read as rolling.
   const pair = (r: number, w: number, track: number): Build => (b) => { for (const s of [-1, 1]) wheelAt(b, r, w, s * track / 2, s); };
@@ -39,7 +103,7 @@ function makeFairRigs(): VicRig[] {
     const f = z + s * (w / 2 + 0.004);
     b.cyl(0, 0, f, r * 0.74, 0.012, WALL, 14, Math.PI / 2);
     b.cyl(0, 0, f + s * 0.01, r * 0.46, 0.03, CHROME, 12, Math.PI / 2);
-    b.box(0, 0, f + s * 0.03, r * 0.72, 0.05, 0.025, CHROME_D);
+    b.box(0, 0, f + s * 0.03, r * 0.72, 0.05, 0.025, WELL);
   }
   // A seated figure from the waist up at (x, y, z): a coat, a head and a crop of hair.
   function sitter(b: Batch, x: number, y: number, z: number, k: number) {
@@ -47,122 +111,155 @@ function makeFairRigs(): VicRig[] {
     b.ico(x + 0.02, y + 0.58, z, 0.12, k % 3 === 2 ? SKIN2 : SKIN, 1.15);
     b.ico(x - 0.02, y + 0.65, z, 0.115, k % 4 === 1 ? GOLD : HAIR, 0.8);
   }
-  // A fin, a thin swept plate along x: its root from x0 to x1 at height y0 and its tip `h` above,
-  // raked back `rake` (m) and canted out `cant` (rad).
-  function fin(b: Batch, x0: number, x1: number, y0: number, z: number, h: number, rake: number, cant: number, col: number) {
-    const n = 6;
-    for (let i = 0; i < n; i++) {
-      const a = (i + 0.5) / n, len = (x1 - x0) * (1 - 0.75 * a), back = x0 - rake * a;
-      b.boxR(back + len / 2, y0 + h * a, z + Math.sin(cant) * h * a, len, h / n + 0.01, 0.05, col, cant, 0, 0);
+  // A tail lamp in the trailing edge of each fin, and a headlamp either side of the intake, set in
+  // the chrome lip (the section before the last of `body`) and standing a little proud of the nose.
+  function lamps(b: Batch, body: Sec[]) {
+    const [x, w, , yB, fin] = body[0], [xN, wN, yU, yN] = body[body.length - 2];
+    for (const s of [-1, 1]) {
+      tailLamp(b, x - 0.012, yB + 0.06 + fin * 0.45, s * (0.96 * w - 0.04), 0.03, 0.1 + fin * 0.5, 0.08);
+      headLamp(b, xN + 0.06, (yU + yN) / 2 + 0.03, s * 0.74 * wN, 0.16, 0.11, 0.14);
     }
   }
 
   const qq = new THREE.Quaternion(), ee = new THREE.Euler(), vv = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   const at = (out: THREE.Matrix4, x: number, y: number, z: number, rz = 0) => out.compose(vv.set(x, y, z), qq.setFromEuler(ee.set(0, 0, rz)), one);
   // A car's pose: its body (part 0) riding a little on its springs, its axles (parts 1 and 2) rolling.
-  const axles = (xF: number, rF: number, xR: number, rR: number, k = 0.01) => (st: RigState, out: THREE.Matrix4[]) => {
+  const axles = (xF: number, rF: number, xR: number, rR: number, k = 0.03) => (st: RigState, out: THREE.Matrix4[]) => {
     at(out[0], 0, k * Math.min(1, st.v / 3) * Math.sin(st.t * 7 + st.seed), 0);
     at(out[1], xF, rF, 0, -st.odo / rF); at(out[2], xR, rR, 0, -st.odo / rR);
   };
 
   // ---- the turbine bubble-top --------------------------------------------------------------------
+  const BUBBLE_BODY: Sec[] = [
+    [-2.6, 0.72, 0.52, 0.72, 0.6, 0.76, 0.1, 0.9, 0.56, 0.7, ""],
+    [-2.48, 0.84, 0.32, 0.75, 0.56, 0.79, 0.12, 0.94, 0.48, 0.71, ""],
+    ...arch(-1.6, 0.31, [0, 0.91, 0.22, 0.77, 0.38, 0.81, 0.15, 1.0, 0.47, 0.68, ""], 0.42),
+    [-0.8, 0.92, 0.22, 0.77, 0.1, 0.81, 0.22, 1.08, 0.5, 0.64, ""],
+    [-0.45, 0.92, 0.22, 0.77, 0.02, 0.81, 0.34, 1.16, 0.52, 0.62, "g"],
+    [0, 0.92, 0.22, 0.76, 0, 0.8, 0.5, 1.27, 0.54, 0.6, "g"],
+    [0.5, 0.91, 0.22, 0.75, 0, 0.79, 0.52, 1.26, 0.56, 0.59, "g"],
+    [0.9, 0.9, 0.22, 0.74, 0, 0.77, 0.46, 1.1, 0.57, 0.58, "g"],
+    ...arch(1.6, 0.31, [0, 0.89, 0.22, 0.73, 0.04, 0.72, 0.5, 0.64, 0, 0, ""]),
+    [2.3, 0.72, 0.28, 0.68, 0.04, 0.66, 0.4, 0.6, 0, 0, ""],
+    [2.5, 0.5, 0.34, 0.62, 0.02, 0.62, 0.3, 0.57, 0, 0, "x"],
+    [2.6, 0.38, 0.38, 0.6, 0, 0.61, 0.2, 0.58, 0, 0, ""],
+  ];
   const bubble: VicRig = {
     ...rigKind("fBubble"),
     parts: [(b) => {
-      b.pod("fairCoupe", COUPE, -2.6, 0.58, 0, 5.2, 0.36, 0.92, PAINT);
-      b.pod("fairBubble", BUBBLE, -1.0, 0.82, 0, 2.1, 0.44, 0.64, GLASS);
-      b.ico(0.15, 1.04, 0.3, 0.12, SKIN, 1.15); b.ico(0.11, 1.1, 0.3, 0.115, HAIR, 0.8);
-      for (const s of [-1, 1]) {
-        fin(b, -2.55, -1.4, 0.72, s * 0.62, 0.55, 0.35, s * 0.12, PAINT);
-        b.box(-1.95, 0.64, s * 0.9, 2.9, 0.04, 0.04, CHROME);   // (the side spear)
-        headLamp(b, 2.38, 0.62, s * 0.42, 0.06, 0.1, 0.2);
-        tailLamp(b, -2.56, 0.66, s * 0.48, 0.05, 0.08, 0.22);
-      }
-      b.cyl(-2.62, 0.6, 0, 0.2, 0.12, CHROME, 14, 0, Math.PI / 2);   // (the turbine's nozzle)
-      b.cyl(-2.66, 0.6, 0, 0.15, 0.06, NOZZLE, 14, 0, Math.PI / 2);
-      b.box(2.46, 0.44, 0, 0.06, 0.06, 1.2, CHROME);   // (the front bumper)
-    }, pair(0.33, 0.2, 1.56), pair(0.33, 0.2, 1.56)],
-    pose: axles(1.55, 0.33, -1.6, 0.33),
+      shell(b, BUBBLE_BODY, NOZZLE); well(b, 1.6, 0.31, 0.89); well(b, -1.6, 0.31, 0.91);
+      lamps(b, BUBBLE_BODY);
+    }, pair(0.31, 0.18, 1.42), pair(0.31, 0.18, 1.42)],
+    pose: axles(1.6, 0.31, -1.6, 0.31),
   };
 
   // ---- the finned dream car -----------------------------------------------------------------------
+  // A headrest fairing's profile, [radius, height] from its tail (0) to its rounded front (1).
+  const HEADREST: [number, number][] = [[0, 0], [0.3, 0.2], [0.62, 0.5], [0.88, 0.76], [1, 0.9], [0.7, 0.98], [0, 1]];
+  const FINNED_BODY: Sec[] = [
+    [-2.9, 0.76, 0.5, 0.68, 0.74, 0.72, 0.1, 0.82, 0.52, 0.66, ""],
+    [-2.78, 0.86, 0.3, 0.72, 0.7, 0.76, 0.12, 0.86, 0.46, 0.69, ""],
+    ...arch(-1.75, 0.31, [0, 0.95, 0.22, 0.75, 0.42, 0.79, 0.15, 0.9, 0.47, 0.66, ""], 0.42),
+    [-1.0, 0.95, 0.22, 0.75, 0.16, 0.79, 0.18, 0.92, 0.5, 0.6, ""],
+    [-0.9, 0.95, 0.22, 0.75, 0.12, 0.79, 0.7, 0.5, 0.51, 0.59, "o"],
+    [0.5, 0.95, 0.22, 0.74, 0, 0.78, 0.7, 0.5, 0.56, 0.58, "o"],
+    [0.62, 0.95, 0.22, 0.74, 0, 0.78, 0.16, 0.86, 0.57, 0.575, ""],
+    ...arch(1.8, 0.31, [0, 0.93, 0.22, 0.72, 0, 0.76, 0.14, 0.82, 0, 0, ""]),
+    [2.55, 0.74, 0.3, 0.66, 0, 0.7, 0.12, 0.76, 0, 0, ""],
+    [2.78, 0.5, 0.36, 0.62, 0, 0.66, 0.1, 0.68, 0, 0, "x"],
+    [2.9, 0.38, 0.4, 0.6, 0, 0.63, 0.08, 0.64, 0, 0, ""],
+  ];
   const finned: VicRig = {
     ...rigKind("fFinned"),
     parts: [(b) => {
-      b.pod("fairCoupe", COUPE, -2.8, 0.56, 0, 5.6, 0.33, 0.98, PAINT);
-      b.box(-0.35, 0.84, 0, 1.7, 0.1, 1.36, SEAT);   // (the cockpit)
-      for (const z of [-0.36, 0.36]) b.box(-0.75, 0.98, z, 0.18, 0.36, 0.5, SEAT);
-      sitter(b, -0.45, 0.8, 0.36, 0); sitter(b, -0.45, 0.8, -0.36, 1);
-      b.boxR(0.62, 1.02, 0, 0.04, 0.34, 1.34, GLASS, 0, 0, 0.55);   // (the wraparound screen)
-      for (const s of [-1, 1]) {
-        b.boxR(0.42, 1.0, s * 0.7, 0.4, 0.3, 0.04, GLASS, 0, s * 0.35, 0);
-        b.pod("fairTear", TEAR, -2.3, 0.88, s * 0.38, 1.3, 0.15, 0.17, PAINT);   // (a headrest fairing behind each seat)
-        fin(b, -2.85, -1.0, 0.7, s * 0.82, 0.62, 0.55, s * 0.05, PAINT);
-        b.cone(-3.0, 1.18, s * 0.86, 0.06, 0.24, 0xc01818, 10, 0, 0, Math.PI / 2);
-        tailLamp(b, -2.86, 0.66, s * 0.62, 0.05, 0.08, 0.2);
-        headLamp(b, 2.6, 0.58, s * 0.46, 0.06, 0.1, 0.18);
-      }
-      b.cyl(2.78, 0.56, 0, 0.17, 0.08, CHROME, 14, 0, Math.PI / 2);   // (the nose's intake ring)
-      b.cyl(2.8, 0.56, 0, 0.12, 0.06, NOZZLE, 14, 0, Math.PI / 2);
-      b.box(-0.2, 0.64, 0, 4.8, 0.03, 2.0, CHROME);   // (the chrome belt round it)
-    }, pair(0.33, 0.2, 1.62), pair(0.33, 0.2, 1.62)],
-    pose: axles(1.75, 0.33, -1.7, 0.33),
+      shell(b, FINNED_BODY, NOZZLE); well(b, 1.8, 0.31, 0.93); well(b, -1.75, 0.31, 0.95);
+      for (const z of [-0.34, 0.34]) b.box(-0.72, 0.82, z, 0.18, 0.5, 0.5, SEAT);
+      for (const z of [-0.34, 0.34]) b.pod("fairHeadrest", HEADREST, -2.5, 0.8, z, 1.75, 0.22, 0.2, PAINT);   // (a headrest fairing behind each seat)
+      b.boxR(0.6, 0.98, 0, 0.03, 0.3, 1.1, GLASS, 0, 0, 0.6);   // (the wraparound screen)
+      for (const s of [-1, 1]) b.boxR(0.48, 0.96, s * 0.6, 0.26, 0.24, 0.03, GLASS, 0, s * 0.5, 0);
+      lamps(b, FINNED_BODY);
+    }, pair(0.31, 0.18, 1.5), pair(0.31, 0.18, 1.5)],
+    pose: axles(1.8, 0.31, -1.75, 0.31),
   };
 
   // ---- the glass-roofed sedan ---------------------------------------------------------------------
+  const SEDAN_BODY: Sec[] = [
+    [-2.5, 0.8, 0.46, 0.76, 0.26, 0.8, 0.2, 0.9, 0.5, 0.7, ""],
+    [-2.38, 0.88, 0.3, 0.78, 0.26, 0.82, 0.24, 0.94, 0.44, 0.72, ""],
+    ...arch(-1.55, 0.32, [0, 0.93, 0.22, 0.8, 0.18, 0.84, 0.4, 1.05, 0.42, 0.7, ""], 0.44),
+    [-1.25, 0.93, 0.22, 0.8, 0.08, 0.84, 0.68, 1.36, 0.43, 0.68, "c"],
+    [-0.6, 0.93, 0.22, 0.8, 0.02, 0.84, 0.72, 1.42, 0.44, 0.64, "c"],
+    [0.4, 0.93, 0.22, 0.79, 0, 0.83, 0.72, 1.42, 0.46, 0.6, "g"],
+    ...arch(1.5, 0.32, [0, 0.92, 0.22, 0.77, 0, 0.81, 0.3, 0.92, 0.48, 0.56, ""]),
+    [2.2, 0.82, 0.28, 0.72, 0, 0.76, 0.2, 0.8, 0, 0, ""],
+    [2.42, 0.66, 0.34, 0.68, 0, 0.72, 0.14, 0.74, 0, 0, "x"],
+    [2.5, 0.56, 0.38, 0.66, 0, 0.7, 0.12, 0.72, 0, 0, ""],
+  ];
   const sedan: VicRig = {
     ...rigKind("fSedan"),
     parts: [(b) => {
-      b.pod("fairSedan", SEDAN, -2.5, 0.6, 0, 5.0, 0.38, 0.94, PAINT);
-      b.pod("fairBubble", BUBBLE, -1.35, 0.9, 0, 2.6, 0.34, 0.78, GLASS);
-      b.pod("fairBubble", BUBBLE, -1.2, 1.17, 0, 2.1, 0.1, 0.6, IVORY);   // (the roof)
-      sitter(b, 0.15, 0.56, 0.34, 2); sitter(b, 0.15, 0.56, -0.34, 3); sitter(b, -0.85, 0.56, 0.3, 4);
-      for (const s of [-1, 1]) {
-        fin(b, -2.45, -1.6, 0.8, s * 0.72, 0.28, 0.2, s * 0.1, PAINT);
-        b.box(-0.2, 0.52, s * 0.93, 4.2, 0.06, 0.03, CHROME);
-        b.box(-1.6, 0.45, s * 0.86, 0.9, 0.24, 0.05, PAINT);   // (the rear wheel's skirt)
-        headLamp(b, 2.4, 0.66, s * 0.5, 0.06, 0.12, 0.22);
-        tailLamp(b, -2.46, 0.72, s * 0.56, 0.05, 0.1, 0.24);
-      }
-      b.box(2.48, 0.44, 0, 0.08, 0.08, 1.5, CHROME); b.box(-2.5, 0.46, 0, 0.08, 0.08, 1.5, CHROME);
-    }, pair(0.34, 0.2, 1.6), pair(0.34, 0.2, 1.6)],
-    pose: axles(1.5, 0.34, -1.6, 0.34),
+      shell(b, SEDAN_BODY, NOZZLE); well(b, 1.5, 0.32, 0.92); well(b, -1.55, 0.32, 0.93);
+      lamps(b, SEDAN_BODY);
+    }, pair(0.32, 0.18, 1.48), pair(0.32, 0.18, 1.48)],
+    pose: axles(1.5, 0.32, -1.55, 0.32),
   };
 
   // ---- the three-wheeled teardrop -----------------------------------------------------------------
+  const MICRO_BODY: Sec[] = [
+    [-1.5, 0.36, 0.44, 0.7, 0.16, 0.72, 0.08, 0.82, 0.54, 0.64, ""],
+    [-1.38, 0.48, 0.32, 0.74, 0.18, 0.76, 0.12, 0.9, 0.48, 0.68, ""],
+    [-1.0, 0.6, 0.24, 0.76, 0.14, 0.78, 0.22, 1.02, 0.46, 0.68, ""],
+    [-0.6, 0.68, 0.22, 0.76, 0.06, 0.78, 0.4, 1.2, 0.47, 0.64, "g"],
+    [-0.1, 0.72, 0.22, 0.76, 0, 0.78, 0.56, 1.36, 0.49, 0.6, "g"],
+    [0.35, 0.72, 0.22, 0.75, 0, 0.77, 0.54, 1.3, 0.51, 0.56, "g"],
+    // (The front arch's sections each take their own canopy, so the glass runs down over it to the hood.)
+    ...arch(0.85, 0.26, [0, 0.72, 0.22, 0.75, 0, 0.77, 0.5, 1.2, 0, 0, "g"]).map((s, i) => [...s.slice(0, 6), [0.5, 0.44, 0.38, 0.12, 0.1, 0.1][i], [1.2, 1.1, 1.0, 0.78, 0.74, 0.72][i], 0, 0, i < 3 ? "g" : ""] as Sec),
+    [1.4, 0.42, 0.36, 0.64, 0, 0.67, 0.08, 0.68, 0, 0, "x"],
+    [1.5, 0.3, 0.4, 0.62, 0, 0.64, 0.06, 0.64, 0, 0, ""],
+  ];
   const micro: VicRig = {
     ...rigKind("fMicro"),
     parts: [(b) => {
-      b.pod("fairTear", TEAR, -1.5, 0.72, 0, 3.0, 0.5, 0.72, PAINT);
-      b.pod("fairBubble", BUBBLE, -0.15, 0.92, 0, 1.5, 0.42, 0.6, GLASS);
-      b.ico(0.4, 1.0, 0, 0.12, SKIN, 1.15); b.ico(0.36, 1.07, 0, 0.115, HAIR, 0.8);
-      b.box(0.3, 0.42, 0, 1.6, 0.04, 1.36, CHROME);   // (the rubbing strake)
-      for (const s of [-1, 1]) headLamp(b, 1.42, 0.62, s * 0.34, 0.05, 0.1, 0.16);
-      tailLamp(b, -1.46, 0.72, 0, 0.05, 0.1, 0.16);
-    }, pair(0.27, 0.16, 1.24), single(0.25, 0.14)],
-    pose: axles(0.8, 0.27, -1.05, 0.25),
+      shell(b, MICRO_BODY, NOZZLE); well(b, 0.85, 0.26, 0.72);
+      lamps(b, MICRO_BODY);
+    }, pair(0.26, 0.16, 1.24), single(0.24, 0.14)],
+    pose: axles(0.85, 0.26, -1.0, 0.24),
   };
 
   // ---- the sightseeing tram ----------------------------------------------------------------------
+  const TRAM_BODY: Sec[] = [
+    [-3.8, 0.9, 0.46, 0.82, 0.32, 0.86, 0.2, 0.9, 0.52, 0.72, ""],
+    [-3.68, 1.0, 0.3, 0.84, 0.32, 0.88, 0.24, 0.92, 0.46, 0.74, ""],
+    [-3.45, 1.04, 0.22, 0.85, 0.28, 0.89, 0.3, 0.94, 0.45, 0.72, ""],
+    [-3.35, 1.04, 0.22, 0.85, 0.26, 0.89, 0.82, 0.55, 0.45, 0.72, "o"],
+    ...arch(-2.9, 0.3, [0, 1.04, 0.22, 0.85, 0.2, 0.89, 0.82, 0.55, 0.46, 0.7, "o"], 0.42),
+    [1.85, 1.04, 0.22, 0.84, 0, 0.88, 0.82, 0.55, 0.56, 0.6, "o"],
+    [1.95, 1.04, 0.22, 0.84, 0, 0.88, 0.3, 0.94, 0.57, 0.59, ""],
+    [2.05, 1.03, 0.22, 0.83, 0, 0.87, 0.36, 1.2, 0, 0, "g"],
+    [2.2, 1.02, 0.22, 0.83, 0, 0.87, 0.5, 1.42, 0, 0, "g"],
+    [2.28, 1.02, 0.56, 0.83, 0, 0.87, 0.52, 1.45, 0, 0, "g"],
+    [2.38, 1.01, 0.64, 0.82, 0, 0.86, 0.52, 1.45, 0, 0, "g"],
+    [2.82, 0.98, 0.64, 0.8, 0, 0.84, 0.4, 1.2, 0, 0, "g"],
+    [2.92, 0.94, 0.56, 0.8, 0, 0.84, 0.2, 0.92, 0, 0, ""],
+    [3.0, 0.9, 0.26, 0.78, 0, 0.82, 0.16, 0.88, 0, 0, ""],
+    [3.4, 0.66, 0.32, 0.72, 0, 0.76, 0.12, 0.8, 0, 0, "x"],
+    [3.62, 0.5, 0.38, 0.68, 0, 0.7, 0.1, 0.72, 0, 0, ""],
+  ];
   const tram: VicRig = {
     ...rigKind("fTram"),
     parts: [(b) => {
-      b.box(-0.5, 0.5, 0, 6.6, 0.3, 2.1, IVORY);   // (the deck)
-      b.box(-0.5, 0.4, 0, 6.6, 0.12, 2.12, PAINT);   // (its valance)
-      b.pod("fairNose", NOSE, 2.2, 0.62, 0, 1.1, 0.34, 1.06, PAINT);   // (the driver's rounded cab)
-      b.pod("fairBubble", BUBBLE, 2.1, 0.95, 0.4, 1.0, 0.5, 0.42, GLASS);
-      sitter(b, 2.45, 0.8, 0.4, 6);
+      shell(b, TRAM_BODY, NOZZLE); well(b, 2.6, 0.3, 1.0); well(b, -2.9, 0.3, 1.04);
       for (let r = 0; r < 4; r++) {
-        const x = 1.6 - r * 1.35;
-        b.box(x - 0.2, 0.78, 0, 0.5, 0.26, 1.9, SEAT); b.box(x - 0.42, 1.05, 0, 0.08, 0.5, 1.9, SEAT);
-        for (const z of [-0.5, 0.5]) sitter(b, x - 0.15, 0.88, z, r * 2 + (z > 0 ? 1 : 0));
+        const x = 1.3 - r * 1.3;
+        b.box(x - 0.2, 0.68, 0, 0.5, 0.26, 1.5, SEAT); b.box(x - 0.42, 0.95, 0, 0.08, 0.54, 1.5, SEAT);
+        for (const z of [-0.42, 0.42]) sitter(b, x - 0.15, 0.78, z, r * 2 + (z > 0 ? 1 : 0));
       }
-      for (const x of [2.4, -3.6]) for (const s of [-1, 1]) b.cyl(x, 1.6, s * 0.98, 0.035, 2.2, CHROME, 6);
-      for (let i = 0; i < 9; i++) b.box(2.55 - (i + 0.5) * 6.5 / 9, 2.72, 0, 6.5 / 9, 0.08, 2.2, i % 2 ? IVORY : PAINT);   // (the canopy)
-      for (let i = 0; i < 18; i++) for (const s of [-1, 1]) b.box(2.5 - (i + 0.5) * 6.4 / 18, 2.6, s * 1.1, 0.24, 0.16, 0.03, GOLD);   // (its scallops)
-      for (const s of [-1, 1]) { headLamp(b, 3.25, 0.66, s * 0.5, 0.05, 0.1, 0.18); tailLamp(b, -3.72, 0.55, s * 0.8, 0.04, 0.1, 0.2); }
-    }, pair(0.3, 0.2, 1.8), pair(0.3, 0.2, 1.8)],
-    pose: axles(2.5, 0.3, -2.9, 0.3, 0.006),
+      for (const x of [1.9, -3.4]) for (const s of [-1, 1]) b.cyl(x, 1.75, s * 0.9, 0.035, 1.9, CHROME, 6);
+      for (let i = 0; i < 9; i++) b.box(1.95 - (i + 0.5) * 5.4 / 9, 2.72, 0, 5.4 / 9, 0.08, 2.1, i % 2 ? IVORY : PAINT);   // (the canopy)
+      for (let i = 0; i < 15; i++) for (const s of [-1, 1]) b.box(1.95 - (i + 0.5) * 5.4 / 15, 2.6, s * 1.05, 0.26, 0.16, 0.03, GOLD);   // (its scallops)
+      lamps(b, TRAM_BODY);
+    }, pair(0.3, 0.18, 1.7), pair(0.3, 0.18, 1.7)],
+    pose: axles(2.6, 0.3, -2.9, 0.3, 0.006),
   };
 
   return [bubble, finned, sedan, micro, tram];

@@ -589,25 +589,32 @@ planner, as the pop-up style is, so Futura comes up as often as any other real c
 follows the second of the concept shots that `tools/atomicmood.ts` renders. The style's folder
 holds its parts.
 
-1. `fair-buildings-town.ts` draws its buildings: white banded slabs with rounded ends, round banded
-   towers under saucer crowns, houses on pedestals, shops under cantilevered roofs and works under
-   barrel vaults, in white, pale aqua, gold and coral. Their walls are facade tiles, so the ribbon
-   windows light after dark as every city's do. It also draws the town's boomerang lamps and
+1. `fair-buildings-town.ts` draws its buildings: low white banded slabs with rounded ends, round
+   banded towers under saucer crowns, pylons with a saucer on a tall stalk, houses on pedestals,
+   glass-fronted shops under cantilevered roofs and works under rows of small white barrel vaults,
+   in white, blue glass, gold and coral, most of them on lawns. Their walls are facade tiles, so the
+   ribbon windows light a warm gold after dark. It also draws the town's boomerang lamps and
    lollipop trees, and `fair-street.ts` draws its signals and pavement furniture in white fibreglass
    and chrome.
 2. `fair-landmark-fairground.ts` is its landmark, the fairground on `CityPlan.worksBlock`. The truck
    backs into a dock under the Pavilion of Progress, a round glass hall under a white dome, and
-   beside it stand a lattice globe in a fountain pool and a needle with a saucer 40 m up.
+   beside it stand a lattice globe under three gold orbits in a pool whose fountains rise and fall,
+   and a needle with a saucer 58 m up.
 3. `src/monorail.ts` runs a monorail on a white beam round the loop of streets the city file tags
    `monorail`, its trains stopping at stations whose footbridges cross the road.
-4. `fair-vehicles.ts` holds its traffic, the fair's concept cars: a turbine coupe under a glass
+4. `fair-vehicles.ts` holds its traffic, the fair's concept cars. Each body is one lofted shell
+   whose fins, canopy and wheel arches are bends in its sections: a turbine coupe under a glass
    bubble, an open dream car with tall fins, a family sedan under a glass roof, a three-wheeled
-   teardrop and the fair's open sightseeing tram. Ryder trucks drive among them.
+   teardrop and the fair's open sightseeing tram, the only one with people aboard. Ryder trucks
+   drive among them.
 5. `fair-figures.ts` dresses its people in early-1960s clothes: suits and narrow ties, swing skirts
    and shifts, bouffants and hats.
-6. `fair-searchlights.ts` and `Atmosphere.fairNight` in `src/atmosphere.ts` make its night: a
-   deep blue sky with four searchlights sweeping it from the fairground's roof, and the fairground's
-   rings, dome and saucer lit in their own colours.
+6. `Atmosphere.fairLight` in `src/atmosphere.ts` gives it a bright, high-key day under a clear blue
+   sky, and with `fair-searchlights.ts` it makes its night: a deep blue sky with four searchlights
+   sweeping it from the fairground's roof, and the fairground's rings, dome and saucer lit in their
+   own colours. `fair-searchlights.ts` also poses the globe's fountains.
+7. Its backdrop is a far fair city of white blocks and slender towers under saucers (`"fair"` in
+   `src/backdrop.ts`).
 
 Of the other towns' vignettes it keeps only the couple under a streetlight and the snowman, and it
 has seven of its own (`FAIR_IN` in `src/vignettes.ts`, `fair-vignettes.ts`), from a balloon seller
@@ -616,7 +623,8 @@ are described in docs/long-day-cities.md, under "The fair town's trades".
 
 Every truck in and near the town becomes an atomic truck by `atomic`, built as morph targets as the
 cartoon is (`makeAtomic` in `src/truck.ts`). The cab rounds into a glass bubble, the hood into a
-bullet nose with a gold rocket, and tail fins grow on the box or trailer. An aqua swoop is drawn in
+bullet nose with a gold rocket, and the box's or trailer's sides sweep up into tail fins, each
+closed by an end cap with a lamp in it, with skirts over the rear wheels. A flatbed has no fins. An aqua swoop is drawn in
 along the Ryder livery, which is otherwise left as it is. The box's back stays square, so the truck
 docks and loads the same. Parked fleets are baked the same way (`src/fleet.ts`).
 

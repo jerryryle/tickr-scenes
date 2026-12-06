@@ -20,7 +20,7 @@ export type StyleId = "coastal" | "metro" | "desert" | "brick" | "mainstreet" | 
 // (theme.ts).
 export type ThemeId = "storybook" | "victorian" | "sketch" | "popup" | "fair";
 export type TreeKind = "broad" | "palm" | "conifer" | "tuft" | "pancake" | "droop" | "spiral";
-type BackdropKind = "bridge" | "skyline" | "mesas" | "stacks" | "farmhills" | "evergreens" | "storyhills" | "spires" | "sketch" | "tunnel";
+type BackdropKind = "bridge" | "skyline" | "fair" | "mesas" | "stacks" | "farmhills" | "evergreens" | "storyhills" | "spires" | "sketch" | "tunnel";
 
 export interface CityStyle {
   id: StyleId;

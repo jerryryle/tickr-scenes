@@ -13,7 +13,7 @@ import { CURB_H } from "../grid.ts";
 import { BARE } from "../climate.ts";
 import { BAY } from "../facade.ts";
 import { FAIR_FURNITURE, frSignal } from "./fair-street.ts";
-import { frLamp, frLot, frPlazaPiece, frTower, frTree, frWorks } from "./fair-buildings-town.ts";
+import { FR, frLamp, frLot, frPlazaPiece, frTower, frTree, frWorks } from "./fair-buildings-town.ts";
 
 // These are the street's colours, laid over palette.ts C while the fair town is built: pale grey
 // asphalt, cream paving and kerbs, white poles and warm lamps.
@@ -35,7 +35,9 @@ export const FAIR_BUILD: ThemeBuild = {
   parapetLamp(s, x, z, hx, hz) { const l = frLamp(s, x, z, hx, hz, CURB_H + 1.07); DC.lampSites.push(l[0], l[1], l[2]); },
   // (Lollipop trees, bare in winter as every town's broadleaves are.)
   tree(s, x, y, z, h, r, _kind, color) {
-    pavementObstacle(x, z, 0.45, PK.tree);
+    // (In a white tub, as the concept's street trees stand.)
+    pavementObstacle(x, z, 0.65, PK.tree);
+    s.cyl(x, y + 0.3, z, 0.6, 0.6, FR.white, 10);
     if (BARE.includes(color)) tree(s, x, y, z, h, r, color);
     else frTree(s, x, y, z, h, r, color);
   },
@@ -43,7 +45,19 @@ export const FAIR_BUILD: ThemeBuild = {
   // (Its own pavement furniture and signals, white fibreglass and chrome: fair-street.ts.)
   furniture: FAIR_FURNITURE,
   signal(c) { frSignal(c); },
+  draws: {
+    // (A yard's shipping containers, each repainted in the fair's colours: its baked colour, one of
+    // city.ts CONTAINER_COLORS, picks the fair colour in the same place in FR_CONTAINERS.)
+    containers(R, g, s, rnd) {
+      const stacks = (R.stacks as number[][]).map((st) => st.map((c) => FR_CONTAINERS[DRAB_CONTAINERS.indexOf(c)] ?? FR.white));
+      DRAW.containers({ ...R, stacks }, g, s, rnd);
+    },
+  },
 };
+// The shared builders' container colours (city.ts CONTAINER_COLORS), and the fair's in their place:
+// coral, aqua, gold, white, teal and pink.
+const DRAB_CONTAINERS = [0x9b2f24, 0x2f5d8a, 0x3f7a4a, 0xc78a2c, 0x6d6f73, 0x8a4f2a];
+const FR_CONTAINERS = [FR.coral, FR.aqua, FR.gold, FR.white, 0x4fb8c0, 0xf2b0bc];
 
 // ---- its recipes (contents.ts DRAW), which the shared builders place by name ----
 // A fair lot's building (frLot), on `rect` in its face's frame, by its district (a park's pavilion
