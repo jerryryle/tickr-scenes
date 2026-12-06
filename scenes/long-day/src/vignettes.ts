@@ -55,8 +55,6 @@ import { SKETCH_VIG } from "./city-sketch/sketch-vignettes.ts";
 import { STORY_VIG } from "./city-storybook/storybook-vignettes.ts";
 import { VIC_VIG } from "./city-victorian/victorian-vignettes.ts";
 
-export const VIG_LOG: { out: ((line: string) => void) | null } = { out: null };   // test renders (DEBUG_VIGNETTE)
-
 export type VK = "peeSign" | "dogPack" | "wetPaint" | "pigeons" | "umbrella" | "iceCream" | "ticket" | "chalk" |
   "washers" | "foodTruck" | "courier" | "couch" | "hatch" | "guard" | "coffee" | "couple" | "falafel" | "bouncer" |
   "sled" | "shovel" | "snowman" | "hydrant" | "chess" | "taichi" | "frisbee" | "kite" | "knitter" |
@@ -1360,8 +1358,9 @@ const KINDS = Object.keys(K) as VK[];
 
 export class Vignettes {
   // `probes` are the city's front doors and pavement furniture (cityprobes.ts). A test may leave
-  // them out.
-  constructor(private readonly probes: StreetProbes | null = null) {}
+  // them out. `log`, which only a test render sets, takes a VIG line of the vignettes alive every
+  // 20 ticks.
+  constructor(private readonly probes: StreetProbes | null = null, private readonly log: ((line: string) => void) | null = null) {}
   private list: Vig[] = [];
   private rng = new Rng(0x71c3);
   private rnd = this.rng.next;
@@ -1421,7 +1420,7 @@ export class Vignettes {
       if (key !== this.ticketed && !this.list.some((v) => v.k === "ticket") && (DEBUG_VIGNETTE === "ticket" || this.rnd() < SIM_DT / 9)) { this.ticketed = key; this.spawnTicket(c, inp.parked); }
     }
     if ((this.tryT += SIM_DT) >= (DEBUG_VIGNETTE ? SIM_DT : VIG_TRY)) { this.tryT = 0; this.spawn(c); }
-    if (DEBUG_VIGNETTE && VIG_LOG.out && (this.logK = (this.logK + 1) % 20) === 0) VIG_LOG.out(`VIG t=${inp.simTime.toFixed(1)} focus=${c.focus.x.toFixed(0)},${c.focus.z.toFixed(0)} d=${districtAt(c.plan, c.focus.x, c.focus.z)} hour=${c.hour.toFixed(1)} parked=${inp.parked ? 1 : 0} list=${this.list.map((v) => `${v.k}@${v.bx},${v.bz}/${v.side} a=${v.a.toFixed(1)} t=${v.t.toFixed(1)}`).join(" ")}`);
+    if (this.log && (this.logK = (this.logK + 1) % 20) === 0) this.log(`VIG t=${inp.simTime.toFixed(1)} focus=${c.focus.x.toFixed(0)},${c.focus.z.toFixed(0)} d=${districtAt(c.plan, c.focus.x, c.focus.z)} hour=${c.hour.toFixed(1)} parked=${inp.parked ? 1 : 0} list=${this.list.map((v) => `${v.k}@${v.bx},${v.bz}/${v.side} a=${v.a.toFixed(1)} t=${v.t.toFixed(1)}`).join(" ")}`);
     // People in the road, for the traffic to wait for (the crossing).
     this.obstacles.length = 0;
     for (const v of this.list) {

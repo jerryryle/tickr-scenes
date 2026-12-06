@@ -65,8 +65,6 @@ import type { DockDoor, DockGeom, Goal, Pose, Route, GarageGeom } from "./route.
 import { freewayGate, freewayMerge, FW_OFF_V } from "./freewaygeom.ts";
 import { interchangeTrack } from "./interchange.ts";
 import { GARAGE_IN_A } from "./facilities.ts";
-// Debug builds: every journey log line, from the start (main.ts).
-export const JOURNEY_LOG: { out: ((line: string) => void) | null } = { out: null };
 // Out of a garage, the street leg back towards its node starts this far from it (garage.ts:
 // the way down ends 36 m along the frontage, in the far kerb lane).
 const GARAGE_OUT_BEFORE = 36;
@@ -220,7 +218,7 @@ const DOOR_BLOCK_R = 0.5, DOOR_BLOCK_AT = 1.0;
 // `clock` is the day's clock: the wall clock at journey time 0 and the time-of-day setting (env.ts).
 // A journey without one keeps the hour at 12.5 and the lamps off, as most tests want.
 export interface JourneyClock { wall0: number; timeOfDay: Config["timeOfDay"] }
-export interface JourneyOptions { visits?: Record<number, VisitSpec>; probes?: DriverProbes; clock?: JourneyClock }
+export interface JourneyOptions { visits?: Record<number, VisitSpec>; probes?: DriverProbes; clock?: JourneyClock; onEvent?: (line: string) => void }
 
 export class Journey {
   st!: JourneyState;
@@ -260,6 +258,7 @@ export class Journey {
     this.visits = new VisitPlan(cfg.seed, opts.visits);
     this.probes = opts.probes ?? null;
     this.clock = opts.clock ?? null;
+    this.onEvent = opts.onEvent ?? null;   // (before entryState, which already logs)
     this.startSeason = startSeason;
     this.st = this.entryState(this.cityAt(Math.max(0, t)));
     ({ front: this.frontX, center: this.centerX } = truckExtents(this.st.truck, hitched(this.plan.style)));
@@ -491,11 +490,10 @@ export class Journey {
   get aboardSlots() { return this.st.aboard.reduce((a, b) => a + b.units * b.slotsPerUnit, 0); }
   get nextStop(): Stop | null { return this.st.stops[0] ?? null; }
 
-  onEvent: ((line: string) => void) | null = null;
+  onEvent: ((line: string) => void) | null = null;   // every log line (JourneyOptions.onEvent sets it from the start)
   private log(msg: string) {
     const t = this.st.cityTime;
     const line = `c${this.st.city} ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")} ${msg}`;
-    JOURNEY_LOG.out?.(line);
     this.st.events.push(line);
     if (this.st.events.length > 12) this.st.events.shift();   // recent lines for the debug HUD
     this.onEvent?.(line);

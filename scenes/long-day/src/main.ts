@@ -8,7 +8,7 @@ import * as THREE from "three@0.187.0";
 import { keepMaterialWarm } from "./geom.ts";
 import { hash2 } from "./rng.ts";
 import { readConfig, settingsOff } from "./env.ts";
-import { DEBUG_VISIT, DEBUG_CAMLOG, DEBUG_MEMLOG, DEBUG_SCENARIO, DEBUG_SCRUBTEST, DEBUG_SKIP_MINUTES, DEBUG_STOP, DEBUG_STOP_LEAD, DEBUG_VIEW } from "./debug.ts";
+import { DEBUG_VISIT, DEBUG_CAMLOG, DEBUG_MEMLOG, DEBUG_SCENARIO, DEBUG_SCRUBTEST, DEBUG_SKIP_MINUTES, DEBUG_STOP, DEBUG_STOP_LEAD, DEBUG_VIEW, DEBUG_VIGNETTE } from "./debug.ts";
 import { parseVisitSpecs } from "./visits.ts";
 import { SCENARIOS } from "./scenarios.ts";
 import { captureCanvasClass } from "./canvas.ts";
@@ -42,7 +42,7 @@ import { smooth } from "./route.ts";
 import type { Pose } from "./route.ts";
 import { ARRIVE_LEN, BORE_H, BORE_HALF, CountryRoad } from "./country.ts";
 import { BIOME_OF } from "./biomes.ts";
-import { Journey, JOURNEY_LOG } from "./journey.ts";
+import { Journey } from "./journey.ts";
 import type { Mode } from "./journey.ts";
 import { Director } from "./director.ts";
 import { Crew } from "./crew.ts";
@@ -58,8 +58,7 @@ import { Traffic } from "./traffic.ts";
 import { TrafficView } from "./trafficview.ts";
 import { Crowd } from "./crowd.ts";
 import { CrowdView } from "./crowdview.ts";
-import { VIG_LOG } from "./vignettes.ts";
-import { SNAP_SKIPPED } from "./snap.ts";
+import { recordSkipped } from "./snap.ts";
 import { Ambient } from "./ambient.ts";
 import { Blimp } from "./blimp.ts";
 import { SeaLife } from "./sealife.ts";
@@ -625,11 +624,12 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
     return t < S ? t : Math.min(S, S / 2 + (t - S) * 2.1 + 0.004);
   }
   let scrubLogged = -1;
-  const skipLogged = new Set<string>();
+  const skipLogged = new Set<string>(), snapSkipped = DEBUG_SCRUBTEST || DEBUG_CAMLOG ? new Set<string>() : null;
+  recordSkipped(snapSkipped);
   function scrubTestLog() {
     if (presK === scrubLogged) return;
     scrubLogged = presK;
-    for (const f of SNAP_SKIPPED) if (!skipLogged.has(f)) { skipLogged.add(f); sys.log(`SNAP skipped ${f} (not plain data: not saved)`); }
+    if (snapSkipped) for (const f of snapSkipped) if (!skipLogged.has(f)) { skipLogged.add(f); sys.log(`SNAP skipped ${f} (not plain data: not saved)`); }
     const c = engine.camera, p = truck.root.position;
     sys.log(`TICK ${presK} ${c.position.x.toFixed(5)} ${c.position.y.toFixed(5)} ${c.position.z.toFixed(5)} ${c.quaternion.x.toFixed(6)} ${c.quaternion.y.toFixed(6)} ${c.quaternion.z.toFixed(6)} ${c.quaternion.w.toFixed(6)} ${p.x.toFixed(4)} ${p.z.toFixed(4)} ${director.beat}/${director.variant} ${journey.st.mode} ${journey.st.v.toFixed(2)} ${truck.heading.toFixed(4)} ${c.fov.toFixed(2)} ${p.y.toFixed(3)} fog ${fogClear.toFixed(3)} r${streamer.radius} acc ${journey.accel.toFixed(3)}${journey.plan.style.theme?.id === "popup" ? ` pp ${popupBlocks(journey.plan).digest()}` : ""} ${truck.model}/${other?.model ?? "-"}`);
   }
@@ -697,11 +697,10 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       const clock = { wall0: startClock().getTime(), timeOfDay: cfg.timeOfDay };
       const stopAt = watch >= 0 ? Journey.stopTime(cfg, realSeason(), { visits, probes, clock }, watch, 0, lifeFor) : null;
       base = stopAt !== null ? Math.max(0, stopAt - DEBUG_STOP_LEAD) : DEBUG_SKIP_MINUTES * 60;
-      if (DEBUG_CAMLOG) JOURNEY_LOG.out = (line) => sys.log(`J ${line}`);
       // (Given visits, from the start: the first frame seeks to `base` and plays the first visit up
       // to it with its street life, however long the visit ran past its planned slot (make replay
       // renders one this way). Else at base's planned city, quick however far in.)
-      journey = new Journey(cfg, visits ? 0 : base, realSeason(), { visits, probes, clock });
+      journey = new Journey(cfg, visits ? 0 : base, realSeason(), { visits, probes, clock, onEvent: DEBUG_CAMLOG ? (line) => sys.log(`J ${line}`) : undefined });
       journey.keyframing = journey.keepNeighbours = sys.isPreview || DEBUG_SCRUBTEST > 0;   // (only the preview scrubs)
       // The one line logged (besides debug builds'), from which `make replay` reproduces any moment
       // of the run: the journey, where it starts (journey time = this + scene time), the board's
@@ -757,7 +756,7 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       for (const m of [movers, crewMat, people]) applyCraftPaper(m);   // (their paper finish in the pop-up town: city-popup/popup-craft.ts)
       traffic = new Traffic();
       trafficView = new TrafficView(engine.scene, movers, (model, toon, carriage, atomic) => fleet.vehicle(model, toon, carriage, atomic, parkedLook(journey.plan.style).popup));
-      crowd = new Crowd(probes);
+      crowd = new Crowd(probes, DEBUG_VIGNETTE ? (line) => sys.log(line) : null);
       crowdView = new CrowdView(engine.scene, people, movers);
       cityCars = new FreewayTraffic(engine.scene, movers); roadCars = new FreewayTraffic(engine.scene, movers);
       ambient = new Ambient(engine.scene, engine.mats.ground);
@@ -809,7 +808,6 @@ export default function createScene({ sys, env, assets }: SceneInputs): Scene {
       elevatedReach = new ElevatedReach(engine.world, mats.solid);
       monorail = new Monorail(engine.world, engine.scene, mats.solid);
       freewayReach = new FreewayReach(engine.world, mats.ground, mats.solid);   // (not the solid material: the truck's see-through spotlight leaves the freeway be)
-      VIG_LOG.out = (line) => sys.log(line);
       atmosphere.update(0, engine, backdrop, journey.plan.style.sky, weatherMix(journey.climate.weather), journey.plan.style.theme?.id === "storybook" ? 1 : 0);
       setSignalTime(journey.clockTime + journey.frac);
       streamer.fill(truck.root.position);
