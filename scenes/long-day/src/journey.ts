@@ -56,7 +56,7 @@ import { BLOCK, CURB_H, STREET } from "./grid.ts";
 import type { KerbDoor } from "./doors.ts";
 import type { DriverProbes } from "./cityprobes.ts";
 import type { CityGraph, CNode } from "./citygraph.ts";
-import { DOCK_PLATFORM, dockBayFor, dockDoorH, dockDoorW, dockStair, facilityAt, facilityName, hasSign, RENTAL_LOTS, siteLayout } from "./facilities.ts";
+import { DOCK_PLATFORM, dockBayFor, dockDoorH, dockDoorW, dockStair, facilityAt, facilityName, hasSign, onTownSquare, RENTAL_LOTS, siteLayout } from "./facilities.ts";
 import type { FacilityId, GarageLayout } from "./facilities.ts";
 import { CARGO, CARGO_BY_ID, CARGO_SHAPES, pickCargo, SEA_CARGO, slotAlign, slotCompact, slotEnd, slotFind, TRUCK_SLOTS, truckCarries } from "./cargo.ts";
 import { LANE_KERB, Path, planRoute, STOP_BACK, GARAGE_H, HELIX_TOP } from "./route.ts";
@@ -578,7 +578,8 @@ export class Journey {
     return out.map((o) => o.s);
   }
   // The city's blocks a stop may be at, by key, north to south and west to east (findNear's order
-  // among blocks as near as each other): in town, not the plaza (with no building to deliver to),
+  // among blocks as near as each other): in town, not the plaza or a town square (with no building
+  // to deliver to: facilities.ts onTownSquare),
   // nor an interchange's, nor one whose every kerb is the wrong way up a one-way street. For a
   // tractor-trailer, only those it can drive to and away from, keeping to its moves (citygraph.ts
   // tractorReach): at a site, along the site's kerb; elsewhere, along any the truck can stop at.
@@ -589,7 +590,7 @@ export class Journey {
     if (this.delivCache?.plan !== P) {
       const G = P.graph, keys: [number, number][] = [];
       for (const b of G.blocks) {
-        if (!b.inCity || b.id === P.plaza || P.blockOf(b.kx, b.kz) !== b || P.interchangeAt(b.kx, b.kz) || !b.faces.some((f) => G.drivable(f))) continue;
+        if (!b.inCity || b.id === P.plaza || onTownSquare(P, b.kx, b.kz) || P.blockOf(b.kx, b.kz) !== b || P.interchangeAt(b.kx, b.kz) || !b.faces.some((f) => G.drivable(f))) continue;
         keys.push([b.kx, b.kz]);
       }
       keys.sort((p, q) => p[1] - q[1] || p[0] - q[0]);

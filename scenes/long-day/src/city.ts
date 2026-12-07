@@ -40,7 +40,7 @@ import { FW_HALF } from "./freewaygeom.ts";
 import { buildCableTracks, buildElevated, buildTownSquare, DC, fireEscape, flagpole, PAVEMENT, pavementObstacle, billboardSpot, drawBillboard, shopNeon, waterTower, FURNITURE } from "./decor.ts";
 import { PK } from "./cityprobes.ts";
 import type { FurnitureItem } from "./decor.ts";
-import { facilityAt, hasSign, LOT_STALL_REAR, LOT_TRACTOR_N, siteLayout, wideDoor } from "./facilities.ts";
+import { facilityAt, hasSign, LOT_STALL_REAR, LOT_TRACTOR_N, onTownSquare, siteLayout, wideDoor } from "./facilities.ts";
 import type { DockLayout, LotLayout, SiteLayout, StandLayout } from "./facilities.ts";
 import type { SignMesh, SignStyle } from "./signs.ts";
 import { BLOCK, STREET, CURB_H, LOT_TOP } from "./grid.ts";
@@ -1140,7 +1140,7 @@ function buildBlockPart(ground: Batch, solid: Batch, plan: CityPlan, blk: CBlock
     if (site.kind === "garage") place("garage", { side: site.side, open: !CT?.closedGarages }, ground, solid, rnd);
     else if (site.kind === "dock") place("dock", { L: plainOf(site), district, hs: cm2(plan.downtownHeight(cx, cz)) }, ground, solid, rnd);
     else if (site.kind === "lot") place("rentalLot", { L: plainOf(site) }, ground, solid, rnd);
-    else if (CS.townSquare && district === "downtown" && plan.coreDistance(cx, cz) < 0.8) place("townSquare", { rect: rectOf(B) }, ground, solid, rnd);
+    else if (onTownSquare(plan, cx, cz)) place("townSquare", { rect: rectOf(B) }, ground, solid, rnd);
     else if (plan.graph.block(cx, cz)?.id === plan.plaza) { place("ground", { pts: square, top: LOT_TOP, c: "pavers" }, ground, solid, rnd); place("plaza", { pts: square }, ground, solid, rnd); }
     else {
       switch (district) {
@@ -1368,6 +1368,8 @@ const KERB_DOORS = new Map<string, (KerbDoor | null)[]>();
 // real one. Only blocks worked out while it is set: the doors are cached.)
 export const DOOR_CLASHES: { out: string[] | null } = { out: null };
 let kerbDoorsSeed = NaN;
+// (Tools that work out one city's doors again under other contents: tools/redoor.ts.)
+export function forgetKerbDoors() { KERB_DOORS.clear(); }
 const DOOR_PROBE_MAT = new THREE.MeshBasicMaterial();
 // The probe's rays, all level: the same test three.js's raycaster makes against a front-side mesh
 // (ray.intersectTriangle with back faces culled, hits in order of distance, the face's normal),

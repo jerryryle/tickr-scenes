@@ -961,7 +961,10 @@ These wait until a test or render asks for them.
    `sideswipe.ts`'s seed 11 city 5, seed 7 city 20 and seed 1399257032 city 0; `deadline.ts`'s seed 3
    city 3 and seed 500 city 11; `roadstops.ts`'s seed 500 city 2; and both of `vanish.ts`'s
    incidents.
-8. The kerb facility sides with no front door in ten catalogue cities, which `doors.ts` found once it
-   swept the catalogue in commit 13: Golden Hollow, Saguaro Springs, Millbrook, Cedar Junction,
-   Maple Falls, Willow Creek, Puget Point, Futura, Inkwell and Storybrook. Their files need redrafting
-   (`make clearstops`, `make relot`), and `doors.ts` leaves them out until then.
+8. Ten catalogue cities had kerb facility sides with no front door, which `doors.ts` found once it
+   swept the catalogue in commit 13. `make redoor` (`tools/redoor.ts`) redrew the blocks whose buildings could be drawn
+   with a door, and the Main Street towns' squares hold no stop (`facilities.ts` onTownSquare), so
+   six of the ten cities pass. Four remain, and `doors.ts` leaves them out until then. Golden
+   Hollow has six blocks and Saguaro Springs and Futura one and two whose rules never front a
+   building onto the side, in 2,000 draws each. Storybrook's 33 blocks have a park centre, whose
+   rows hold park lots with no doors.

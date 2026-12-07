@@ -11,12 +11,12 @@ import { CityPlan, fileOf } from "../src/cityplan.ts";
 import { cityById } from "../src/visits.ts";
 import { STYLES } from "../src/styles.ts";
 import { catalogue } from "../src/world.ts";
-import { facilityAt, siteLayout } from "../src/facilities.ts";
+import { facilityAt, onTownSquare, siteLayout } from "../src/facilities.ts";
 {
   const proc = (globalThis as any).process;
   DOOR_CLASHES.out = [];
   let sides = 0;
-  const DEFERRED = new Set(["coastal-golden-hollow", "desert-saguaro-springs", "brick-millbrook", "mainstreet-cedar-junction", "mainstreet-maple-falls", "mainstreet-willow-creek", "port-puget-point", "fair-futura", "sketch-inkwell", "popup-storybrook"]);
+  const DEFERRED = new Set(["coastal-golden-hollow", "desert-saguaro-springs", "fair-futura", "popup-storybrook"]);
   const errs: string[] = [], cities = proc.argv[2] ? [cityById(proc.argv[2])!] : catalogue().filter((F) => !DEFERRED.has(F.id));
   for (const head of cities) {
     const F = fileOf(head), filed = new CityPlan(F.key, STYLES[F.style]);
@@ -24,7 +24,7 @@ import { facilityAt, siteLayout } from "../src/facilities.ts";
     const j = { plan: bare };
     for (const blk of j.plan.graph.blocks) {
       const bx = blk.kx, bz = blk.kz;
-      if (!blk.inCity || ((bx + bz) & 1) || blk.id === j.plan.plaza) continue;   // (every other block; not the town's plaza, all paving and trees, where no job goes: journey.ts)
+      if (!blk.inCity || ((bx + bz) & 1) || blk.id === j.plan.plaza || onTownSquare(j.plan, bx, bz)) continue;   // (every other block; not the town's plaza, all paving and trees, nor a town square, where no job goes: journey.ts)
       const L = siteLayout(j.plan, bx, bz);
       if (L.kind !== "kerb" && L.kind !== "stand") continue;
       const ds = kerbDoors(j.plan, bx, bz);

@@ -10655,7 +10655,7 @@ export const CONTENTS_MAINSTREET_CEDAR_JUNCTION: CityFileContents = {
       ["lamp", 0, [6, 7], 49, 15.6, 49, 14],
       ["tree", 0, [6, 7], 24.5, 1.6, 6.74, 1.82, 0, 1, null, null, true],
       ["tree", 0, [6, 7], 33.5, 1.6, 7.74, 1.9, 0, 1, null, null, true],
-      ["tree", 0, [6, 7], 42.5, 1.6, 7.33, 1.66, 2, 0, null, null, true],
+      ["tree", 0, [6, 7], 35.5, 1.6, 7.33, 1.66, 2, 0, null, null, true],
       ["tree", 0, [6, 7], 51.5, 1.6, 7.01, 1.57, 0, 1, null, null, true],
       ["tree", 0, [6, 7], 46.5, 16.4, 7.15, 1.77, 0, 0, null, null, true],
     ],

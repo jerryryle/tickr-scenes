@@ -285,6 +285,18 @@ const drawTable = (town: FacilityTown): DistrictDraw => {
 };
 const BY_DISTRICT: Record<FacilityTown, DistrictDraw> = { modern: drawTable("modern"), story: drawTable("story"), ink: drawTable("ink"), pop: drawTable("pop"), fair: drawTable("fair") };
 
+// Whether block bx,bz is one of a Main Street town's squares, a lawn round the courthouse. A city
+// that lists its contents has one where they list it; by the rules, a square is a downtown block near
+// the middle of a town in a style with them (styles.ts townSquare) whose site is at the kerb
+// (city.ts draws it). A square has no building to deliver to, so no stop goes there, as none goes
+// to the plaza (journey.ts deliverable).
+export function onTownSquare(plan: CityPlan, bx: number, bz: number): boolean {
+  if (!plan.style.townSquare) return false;
+  if (plan.contents) { const B = plan.blockOf(bx, bz); return !!B && !!plan.contents.blocks.get(B.id)?.some((r) => r.k === "townSquare"); }
+  if (plan.district(bx, bz) !== "downtown" || plan.coreDistance(bx, bz) >= 0.8) return false;
+  const k = siteLayout(plan, bx, bz).kind;
+  return k !== "garage" && k !== "dock" && k !== "lot";
+}
 export function facilityAt(plan: CityPlan, bx: number, bz: number): FacilityId {
   const own = plan.fileFacility(bx, bz);
   if (own) return own;

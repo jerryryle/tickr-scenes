@@ -32,6 +32,9 @@
 #                              write a catalogue city's lotted blocks' contents afresh from the rules
 #                              into its contents file (tools/relot.ts); with SITES=1, only the blocks
 #                              whose listed site the rules no longer place; then clearstops and tractorturns
+#   make redoor ARGS="<city id> ..." [DRY=1]
+#                              redraw the blocks whose kerb facility lacks a front door, under other
+#                              seeds, until each has one (tools/redoor.ts); then clearstops and tractorturns
 #   make clearstops [ARGS="<city id> ..."] [DOORS=1]
 #                              move the pavements' furniture, trees and lamps out of every kerb
 #                              stop's work area in the catalogue cities' files (tools/clearstops.ts);
@@ -58,7 +61,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: view stage crest shot replay capture citymap draft draftworld draftroads relot restyle clearstops tractorturns vicjunctions maps
+.PHONY: view stage crest shot replay capture citymap draft draftworld draftroads relot redoor restyle clearstops tractorturns vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -94,6 +97,12 @@ draftroads: | prebuild $(DEPS)
 clearstops: | prebuild $(DEPS)
 	@$(call node-program,tools/clearstops.ts,build/clearstops)
 	@$(call each-id,build/clearstops/clearstops.mjs,$(ARGS),-P $(TEST_JOBS),$(if $(DOORS),--doors))
+
+# A catalogue city's blocks whose kerb facility lacks a front door, redrawn by the rules under
+# other seeds until each has one (tools/redoor.ts), each city named in ARGS in a process of its own.
+redoor: | prebuild $(DEPS)
+	@$(call node-program,tools/redoor.ts,build/redoor)
+	@$(call each-id,build/redoor/redoor.mjs,$(ARGS),-P $(TEST_JOBS),$(if $(DRY),--dry))
 
 # A catalogue city's lotted blocks relotted from the rules (tools/relot.ts), each city named in
 # ARGS in a process of its own, TEST_JOBS at a time.

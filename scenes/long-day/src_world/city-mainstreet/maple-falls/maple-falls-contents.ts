@@ -7714,7 +7714,7 @@ export const CONTENTS_MAINSTREET_MAPLE_FALLS: CityFileContents = {
       ["lamp", 0, [5, -4], 49, 15.6, 49, 14],
       ["tree", 0, [5, -4], 24.5, 1.6, 6.52, 1.73, 0, 1, null, null, true],
       ["tree", 0, [5, -4], 33.5, 1.6, 6.69, 1.56, 0, 1, null, null, true],
-      ["tree", 0, [5, -4], 42.5, 1.6, 6.6, 1.65, 2, 1, null, null, true],
+      ["tree", 0, [5, -4], 32, 1.6, 6.6, 1.65, 2, 1, null, null, true],
       ["tree", 0, [5, -4], 51.5, 1.6, 6.67, 1.67, 0, 1, null, null, true],
       ["tree", 0, [5, -4], 46.5, 16.4, 6.66, 1.84, 0, 0, null, null, true],
     ],
