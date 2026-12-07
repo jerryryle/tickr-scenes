@@ -104,9 +104,9 @@ export interface DriveSpec {
   weigh?: "open" | "shut";
   oncoming?: "none" | number[];
 }
-// A thing a visit places. `at` is a site's
-// name or a block as "bx,bz"; `side` a side of that block (0 by default); `seed` what the rest of
-// it is drawn from (by default hashed from the visit's gags seed and the entry's place in the cast).
+// A thing a visit places. `at` is a site's name or a block as "bx,bz"; `side` a side of that block
+// (0 by default); `seed` what the rest of it is drawn from (by default hashed from the visit's gags
+// seed and the entry's place in the cast).
 // 1. A street vignette, placed when the crowd's focus (the truck, or the town's nearest gate) comes
 //    within CAST_NEAR (life.ts) of its block; it stays until its kind is done or the visit ends.
 // 2. A parking ticket at the visit's stop k (counted as Journey.stopTime counts), given as its

@@ -487,8 +487,9 @@ export class StreetLife implements LifeHook {
       if (isTicketCast(e)) { if (e.stop === stopK) { ticket = true; this.castMask |= 1 << i; } continue; }
       const seed = e.seed ?? Math.floor(hash2(j.visit.gags, i, 0, 0xca57) * 2 ** 31);
       if (isCarCast(e)) {
+        // (Due from its stop's dwell on, not only the step it begins: it waits for room.)
         const n = j.nodeAt(e.at), N = j.plan.graph.nodes[n], at = e.when?.stop;
-        if (at !== undefined ? at !== stopK : Math.hypot(N.x - focus.x, N.z - focus.z) > (e.when?.near ?? CAST_NEAR)) continue;
+        if (at !== undefined ? this.dwells <= at : Math.hypot(N.x - focus.x, N.z - focus.z) > (e.when?.near ?? CAST_NEAR)) continue;
         (cars ??= []).push(this.carPlace(j, e, i, n, seed));
         continue;
       }
