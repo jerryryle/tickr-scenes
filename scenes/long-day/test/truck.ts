@@ -57,9 +57,14 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
   // truck's nose, box16's and the tractor's most. Seed 1's tractor once stood 72 s at 1.6 min, with
   // a horse-drawn van beside it on the side it was to turn to, each waiting on the other.)
   const VIC: Record<number, VisitSpec> = { 0: { city: "victorian-ravensgate" } };
-  const runs: [number, Record<number, VisitSpec> | undefined][] = [659803215, 7, 8, 5, 11, 1, 2, 3, 4, 6, 9, 10, 12, 13, 14].map((s) => [s, undefined]);
-  for (const [s, truck] of [[13, "box26"], [9, "tractor"], [21, "box16"], [1, "tractor"]] as const) runs.push([s, { 0: { ...VIC[0], truck } }]);
-  for (const [seed, visits] of runs) {
+  const runs: [number, Record<number, VisitSpec> | undefined, string][] = [659803215, 7, 8, 5, 11, 1, 2, 3, 4, 6, 9, 10, 12, 13, 14].map((s) => [s, undefined, ""]);
+  for (const [s, truck] of [[13, "box26"], [9, "tractor"], [21, "box16"], [1, "tractor"]] as const) runs.push([s, { 0: { ...VIC[0], truck } }, ` in Ravensgate (${truck})`]);
+  // (And the two moments named above, their first visits written down as seeds 7 and 11 played them,
+  // so they keep their stops whatever the visit planner draws: Storybrook to 8.9 min, and the
+  // reverse into a bay at 9.97 min.)
+  runs.push([7, { 0: {"city":"popup-storybrook","arriveBy":"r85","truck":"box26","season":"autumn","weather":"clear","snow":false,"freight":"none","index":0,"clock":0,"jobs":7,"dressing":4174250462,"gags":1054171635,"drive":7,"stops":[{"stops":[{"kind":"pickup","at":"-7,1","cargo":"fanBoxes","units":4,"job":4},{"kind":"drop","at":"-7,2","cargo":"fanBoxes","units":1,"job":4},{"kind":"drop","at":"-5,1","cargo":"fanBoxes","units":2,"job":4},{"kind":"drop","at":"-6,1","cargo":"fanBoxes","units":1,"job":4}],"counter":4,"noSwap":false,"intercity":false},{"stops":[{"kind":"pickup","at":"-5,1","cargo":"craneBoxes","units":4,"job":7},{"kind":"pickup","at":"-4,-1","cargo":"ribbonSpools","units":6,"job":9},{"kind":"drop","at":"-3,0","cargo":"ribbonSpools","units":6,"job":9},{"kind":"drop","at":"-6,1","cargo":"craneBoxes","units":4,"job":7}],"counter":9,"noSwap":true,"intercity":false}]} }, " (its first visit written down)"]);
+  runs.push([11, { 0: {"city":"mainstreet-willow-creek","arriveBy":"r85","truck":"box26","season":"autumn","weather":"clear","snow":false,"freight":"none","index":0,"clock":0,"jobs":11,"dressing":1468887689,"gags":724749465,"drive":11,"stops":[{"stops":[{"kind":"pickup","at":"4,3","cargo":"restaurantSupply","units":9,"job":17},{"kind":"drop","at":"1,1","cargo":"restaurantSupply","units":9,"job":17}],"counter":17,"noSwap":false,"intercity":false},{"stops":[{"kind":"swap","at":"-11,7","truck":"box16","job":18},{"kind":"pickup","at":"4,3","cargo":"restaurantSupply","units":10,"job":18},{"kind":"drop","at":"1,7","cargo":"restaurantSupply","units":10,"job":18}],"counter":18,"noSwap":false,"intercity":false}]} }, " (its first visit written down)"]);
+  for (const [seed, visits, label] of runs) {
     const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic();
     const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { visits });
     const crowd = new Crowd(streetProbes);
@@ -118,7 +123,7 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
         if (-gap > OVERLAP_MAX && errs.length < 10) errs.push(`seed ${seed} at ${(j.st.simTime / 60).toFixed(2)} min: the truck (${j.st.mode}) overlaps a ${c.kind.id} by ${(-gap).toFixed(2)} m`);
       }
     }
-    console.log(`truck: seed ${seed}${visits ? ` in Ravensgate (${visits[0].truck})` : ""}, ${minutes} min, ${checks} vehicle checks near it, deepest overlap ${worst.toFixed(2)} m; pedestrians hit ${hits}; longest stand ${heldMost.toFixed(0)} s`);
+    console.log(`truck: seed ${seed}${label}, ${minutes} min, ${checks} vehicle checks near it, deepest overlap ${worst.toFixed(2)} m; pedestrians hit ${hits}; longest stand ${heldMost.toFixed(0)} s`);
   }
   if (errs.length) { for (const e of errs) console.error(e); proc.exit(1); }
 }

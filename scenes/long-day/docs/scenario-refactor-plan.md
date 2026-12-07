@@ -790,6 +790,18 @@ remaining consts, and their shipping defaults stay no-ops. Sizes are rough judge
     moments (seed 7 at 8.9 minutes, seed 11 at 9.97) become scenarios; its 15-seed run stays a sweep.
     Each test's assertions pass on its written scenario, with a precondition guard where commit 12's
     rule applies.
+    1. As built: each case is one batch of stops the journey once planned, captured with the visit
+       it was in and played as the first visit of a journey through as many stops as the batch makes
+       (`StopWatch`, `tools/run/stops.ts`). The batches were chosen from the stops the old runs
+       played, one for each kind of stop a test is about: for `crewmotion.ts`, each truck, tool,
+       dock or kerb and pickup or drop the runs had, with tires and the walk ramp's pallet jack added.
+       Several old header claims no longer held (no pallet jack in seeds 3 and 4, no Christmas trees
+       or pipe in `cargoplace.ts`'s runs, seed 16's swap into a box truck), so the headers name what
+       the cases now hold.
+    2. `crewmotion.ts` runs in seconds. `truck.ts`'s two moments are seeds 7's and 11's first visits
+       written down, played beside its sweep. `offtrack.ts`'s case is a Puget Point visit in a
+       tractor whose kerb drop at Old Town Grocery pulls away into a right turn 20 m on; no catalogue
+       city cut a corner in 25 minutes of tractor pallets.
 15. **Move the tools off seeds** (about 60 lines). The drive viewer's `DV_DRIVES`
     (`tools/view/drive.ts:45`, `:83-88`) and `presets-drive.ts:7, 45-48` take a world road id, a
     drive seed and a direction. Each drive is built from a two-visit spec, visit 0's city and visit

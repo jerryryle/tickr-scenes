@@ -3,13 +3,14 @@
 // it out of the old truck: journey.ts doStop), with its trailer, if any, straight; and the driver's
 // facing never snaps round from the climb down, through the walk, into the climb up (crew.ts
 // walkBetween ends facing where the climb in starts), nor stops short of the new door on the
-// walk, its start and end ramps apart (director.ts swapWalkU). Seed 0 swaps in Metropolis Heights
-// from about 534 s in, into a tractor and back to a box truck; seed 16 about 597 s in, for a
-// tractor (whose trailer is the one to stand straight).
-// Args (all optional): seed:minutes ...
+// walk, its start and end ramps apart (director.ts swapWalkU). The cases (CASES) swap into a
+// tractor (whose trailer is the one to stand straight) and back to a box truck, and into a smaller
+// box truck.
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
 import { Journey, SWAP_RAMP } from "../src/journey.ts";
+import type { VisitSpec } from "../src/visits.ts";
+import { StopWatch } from "../tools/run/stops.ts";
 import { SIM_DT } from "../src/sim.ts";
 import type { Pose } from "../src/route.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
@@ -17,7 +18,14 @@ import type { TruckModel } from "../src/truckspec.ts";
 import { Crew } from "../src/crew.ts";
 
 const proc = (globalThis as any).process;
-const runs: string[] = proc.argv.length > 2 ? proc.argv.slice(2) : ["0:72", "16:11"];
+// The cases: a visit with its stops written down (visits.ts VisitSpec), each one batch the journey
+// once planned, played as the first visit of a journey through its first `n` stops (StopWatch,
+// tools/run/stops.ts). `what` names the stops it is here for.
+type StopCase = { what: string; n: number; visit: VisitSpec };
+const CASES: StopCase[] = [
+  { what: "a swap into a tractor, its pallets, and swaps back", n: 8, visit: {"city":"metro-metropolis-heights","arriveBy":"r14","truck":"box26","season":"autumn","weather":"clear","snow":false,"freight":"none","index":0,"clock":0,"jobs":0,"dressing":1163695800,"gags":1330303543,"drive":0,"stops":[{"stops":[{"kind":"swap","at":"1,-3","truck":"tractor","job":18},{"kind":"pickup","at":"-1,-11","cargo":"pallets","units":4,"job":18},{"kind":"drop","at":"-1,-6","cargo":"pallets","units":4,"job":18}],"counter":18,"noSwap":false,"intercity":false}]} },
+  { what: "a swap into a 16-foot box truck", n: 1, visit: {"city":"coastal-seacliff","arriveBy":"r59","truck":"box26","season":"autumn","weather":"overcast","snow":false,"freight":"none","index":0,"clock":0,"jobs":16,"dressing":3451267537,"gags":3953096323,"drive":16,"stops":[{"stops":[{"kind":"swap","at":"9,-3","truck":"box16","job":4},{"kind":"pickup","at":"-4,-4","cargo":"parcels","units":8,"job":4},{"kind":"drop","at":"-3,-5","cargo":"parcels","units":8,"job":4}],"counter":4,"noSwap":false,"intercity":false}]} },
+];
 const errs: string[] = [];
 const fail = (m: string) => { if (errs.length < 20) errs.push(m); };
 const TURN = 0.3;   // rad in a step (0.1 s): a snap round, not a turn on foot
@@ -27,17 +35,16 @@ const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera();
 const turnBy = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 let handovers = 0, walked = 0, intoTractor = 0;
 
-for (const run of runs) {
-  const [seed, minutes] = run.split(":").map(Number);
-  const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn");
+for (const [ci, c] of CASES.entries()) {
+  const j = new Journey(readConfig({} as SceneEnv), 0, "autumn", { visits: { 0: c.visit } }), watch = new StopWatch(j, c.n);
   const crew = new Crew(scene, new THREE.MeshLambertMaterial());
   const trucks = new Map<TruckModel, Truck>(), trucks2 = new Map<TruckModel, Truck>();
   const truckFor = (m: TruckModel, map = trucks) => { let t = map.get(m); if (!t) { t = new Truck(kit, m, null); scene.add(t.root); map.set(m, t); } return t; };
   const pose = {} as Pose, rp = {} as Pose;
   let lastYaw: number | null = null, lastKind = "", lastAt: THREE.Vector3 | null = null, runHandovers = 0;
-  for (let i = 0, n = Math.round(minutes * 60 / SIM_DT); i < n; i++) {
+  while (!watch.over) {
     const before = j.st.truck;
-    j.step();
+    j.step(); watch.see();
     const st = j.st;
     // The hand-over: half a step on, the new truck is drawn where it stands, its trailer straight.
     if (st.truck !== before && st.mode === "dwell") {
@@ -47,8 +54,8 @@ for (const run of runs) {
       j.renderPose(rp);
       const off = Math.hypot(rp.x - j.pose.x, rp.z - j.pose.z), hitch = j.renderHitchYaw();
       j.frac = frac;
-      if (off > 1e-6) fail(`seed ${seed} t${st.simTime.toFixed(1)} ${before}->${st.truck}: drawn ${off.toFixed(2)} m from where it stands half a step after the hand-over`);
-      if (Math.abs(hitch) > 1e-6) fail(`seed ${seed} t${st.simTime.toFixed(1)} ${before}->${st.truck}: trailer drawn at ${hitch.toFixed(3)} rad off straight after the hand-over`);
+      if (off > 1e-6) fail(`case ${ci} t${st.simTime.toFixed(1)} ${before}->${st.truck}: drawn ${off.toFixed(2)} m from where it stands half a step after the hand-over`);
+      if (Math.abs(hitch) > 1e-6) fail(`case ${ci} t${st.simTime.toFixed(1)} ${before}->${st.truck}: trailer drawn at ${hitch.toFixed(3)} rad off straight after the hand-over`);
     }
     const stop = st.stops[0];
     // (A doors dwell on the way to the swap, closing a trailer's swing doors, is an ordinary chore:
@@ -69,18 +76,17 @@ for (const run of runs) {
       walked++;
       const v = lastAt && lastKind === "walk" ? Math.hypot(at.x - lastAt.x, at.z - lastAt.z) / SIM_DT : Infinity;
       if (ph.ct > SWAP_RAMP + SIM_DT && ph.ct < ph.chore.len - SWAP_RAMP && v < STROLL)
-        fail(`seed ${seed} t${st.simTime.toFixed(1)} walk (${ph.ct.toFixed(2)}/${ph.chore.len.toFixed(2)} s): the driver stands about (${v.toFixed(2)} m/s) short of the new truck`);
+        fail(`case ${ci} t${st.simTime.toFixed(1)} walk (${ph.ct.toFixed(2)}/${ph.chore.len.toFixed(2)} s): the driver stands about (${v.toFixed(2)} m/s) short of the new truck`);
     }
     lastAt = at;
     // (The walk, and its joins with the climbs: the climbs' own turns are their keys'.)
     const yaw = new THREE.Euler().setFromQuaternion(crew.driver.root.getWorldQuaternion(new THREE.Quaternion()), "YXZ").y;
     if (lastYaw !== null && (ph.chore.kind === "walk" || lastKind === "walk") && Math.abs(turnBy(yaw - lastYaw)) > TURN)
-      fail(`seed ${seed} t${st.simTime.toFixed(1)} ${lastKind}->${ph.chore.kind} (${ph.phase} ${ph.t.toFixed(2)}/${ph.len.toFixed(2)} s): the driver turns ${turnBy(yaw - lastYaw).toFixed(2)} rad in a step`);
+      fail(`case ${ci} t${st.simTime.toFixed(1)} ${lastKind}->${ph.chore.kind} (${ph.phase} ${ph.t.toFixed(2)}/${ph.len.toFixed(2)} s): the driver turns ${turnBy(yaw - lastYaw).toFixed(2)} rad in a step`);
     lastYaw = yaw; lastKind = ph.chore.kind;
   }
-  // (Each run is here for its swap: if the journey changes and one moves out of its minutes, find it again.)
-  if (!runHandovers) fail(`seed ${seed}: no swap hand-over in ${minutes} min: find it again (test/journey.ts with JTLOG lists them) and move the run`);
+  if (!runHandovers) fail(`case ${ci}: no swap hand-over`);
 }
 console.log(`swap: ${handovers} hand-overs, ${(walked * SIM_DT).toFixed(0)} s of walks between trucks watched`);
-if (!proc.argv[2] && !intoTractor) fail("no swap into a tractor in the runs (its trailer straight at the hand-over): find one again (test/journey.ts with JTLOG lists them) and move the run");
+if (!intoTractor) fail("no swap into a tractor in the cases (its trailer straight at the hand-over)");
 if (errs.length) { for (const e of errs) console.error(e); proc.exit(1); }

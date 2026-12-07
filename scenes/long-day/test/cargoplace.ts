@@ -14,8 +14,8 @@
 //  - a unit that changes colour as it goes into or comes out of the bed (a warning only).
 // Then the same through whole journeys, every stop of them (with the forklift's stacks beside a
 // flatbed, and docks, which a staged stop has not).
-// Args (all optional): model:cargo:kind:units ... (staged stops), or "journey" seed:minutes ...
-// With none, every cargo, then the journeys below (JOURNEYS).
+// Args (all optional): model:cargo:kind:units ... (staged stops), or "journey" (the journeys alone).
+// With none, every cargo, then the journeys (JOURNEYS).
 import * as THREE from "three@0.187.0";
 import { Crew } from "../src/crew.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
@@ -27,6 +27,8 @@ import { bedUnits, handTrips, maxHandUnits } from "../src/chores.ts";
 import { CARGO, CARGO_BY_ID, TRUCK_SLOTS } from "../src/cargo.ts";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
+import type { VisitSpec } from "../src/visits.ts";
+import { StopWatch } from "../tools/run/stops.ts";
 import { SIM_DT } from "../src/sim.ts";
 import type { Stop } from "../src/journey.ts";
 import type { Pose } from "../src/route.ts";
@@ -41,9 +43,15 @@ const proc = (globalThis as any).process;
 const DT = 0.05, SET = 0.06, STILL = 0.005, STEP = 6, TURN = 0.1, STOW_TURN = 2;
 type Case = { model: TruckModel; cargo: string; kind: "pickup" | "drop"; units: number };
 const args: string[] = proc.argv.slice(2), journeyArgs = args[0] === "journey";
-// (Trailers at docks (4, 27), lumber and pipe stacked in a yard and on the pavement beside a
-// flatbed (27, 60), Christmas trees on a flatbed (44), box trucks at docks and the kerb (all).)
-const JOURNEYS = ["4:30", "27:85", "60:25", "44:60"];
+// The journeys: a visit with its stops written down (visits.ts VisitSpec), each one batch the journey
+// once planned, played as the first visit of a journey through its first `n` stops (StopWatch,
+// tools/run/stops.ts). `what` names the stops it is here for.
+type StopCase = { what: string; n: number; visit: VisitSpec };
+const JOURNEYS: StopCase[] = [
+  { what: "a swap into a tractor, its trailer at docks for pallets", n: 8, visit: {"city":"metro-metropolis-heights","arriveBy":"r14","truck":"box26","season":"autumn","weather":"clear","snow":false,"freight":"none","index":0,"clock":0,"jobs":0,"dressing":1163695800,"gags":1330303543,"drive":0,"stops":[{"stops":[{"kind":"swap","at":"1,-3","truck":"tractor","job":18},{"kind":"pickup","at":"-1,-11","cargo":"pallets","units":4,"job":18},{"kind":"drop","at":"-1,-6","cargo":"pallets","units":4,"job":18}],"counter":18,"noSwap":false,"intercity":false}]} },
+  { what: "a flatbed with lumber stacked in a yard and at a construction site", n: 4, visit: {"city":"metro-midtown","arriveBy":"r28","truck":"box26","season":"spring","weather":"overcast","snow":false,"freight":"none","index":2,"clock":3588.7000000000003,"jobs":3,"dressing":722465638,"gags":3649904323,"drive":3,"stops":[{"stops":[{"kind":"swap","at":"-7,11","truck":"flatbed","job":14},{"kind":"pickup","at":"0,-2","cargo":"lumber","units":4,"job":14},{"kind":"drop","at":"0,4","cargo":"lumber","units":4,"job":14}],"counter":14,"noSwap":false,"intercity":false}]} },
+  { what: "a box truck at docks for boxes and restaurant supply, and at the kerb", n: 8, visit: {"city":"desert-red-rock","arriveBy":"r22","truck":"box26","season":"autumn","weather":"overcast","snow":false,"freight":"none","index":0,"clock":0,"jobs":4,"dressing":1843293042,"gags":831753981,"drive":4,"stops":[{"stops":[{"kind":"pickup","at":"11,-7","cargo":"boxes","units":8,"job":2},{"kind":"pickup","at":"11,-9","cargo":"restaurantSupply","units":6,"job":4},{"kind":"drop","at":"9,-9","cargo":"boxes","units":4,"job":2},{"kind":"drop","at":"8,-10","cargo":"boxes","units":4,"job":2},{"kind":"drop","at":"9,-7","cargo":"restaurantSupply","units":3,"job":4},{"kind":"drop","at":"8,-4","cargo":"restaurantSupply","units":3,"job":4}],"counter":4,"noSwap":false,"intercity":false}]} },
+];
 function cases(): Case[] {
   if (journeyArgs) return [];
   if (args.length) return args.map((a: string) => { const [model, cargo, kind, units] = a.split(":"); return { model, cargo, kind, units: Number(units) } as Case; });
@@ -145,15 +153,14 @@ for (const cs of cases()) {
 // Whole journeys follow, each stop (bar a swap's) watched as main.ts drives the crew.
 const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
 const seen = new Map<string, number>();
-for (const run of journeyArgs ? args.slice(1) : args.length ? [] : JOURNEYS) {
-  const [seed, minutes] = run.split(":").map(Number);
-  const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { probes });
+for (const [ci, c] of (journeyArgs || !args.length ? JOURNEYS : []).entries()) {
+  const j = new Journey(readConfig({} as SceneEnv), 0, "autumn", { visits: { 0: c.visit }, probes }), watch = new StopWatch(j, c.n);
   const crew = new Crew(scene, new THREE.MeshLambertMaterial());
   const trucks = new Map<TruckModel, Truck>(), pose = {} as Pose;
   const truckFor = (m: TruckModel) => { let t = trucks.get(m); if (!t) { t = new Truck(kit, m, null); scene.add(t.root); trucks.set(m, t); } return t; };
   let w: Watch | null = null, name = "";
-  for (let i = 0, n = Math.round(minutes * 60 / SIM_DT); i < n; i++) {
-    j.step();
+  while (!watch.over) {
+    j.step(); watch.see();
     const st = j.st, stop = st.stops[0];
     if (st.mode !== "dwell" || !stop || stop.kind === "swap" || stop.kind === "depart") { if (w) { tallyUp(w.report(name)); w = null; } continue; }
     const truck = truckFor(st.truck);
@@ -161,7 +168,7 @@ for (const run of journeyArgs ? args.slice(1) : args.length ? [] : JOURNEYS) {
     crew.update(SIM_DT, j, truck, null, cam);
     if (!w) {
       const how = j.isDockStop(stop) ? " at a dock" : j.stackMode ? ` stacked (${j.stackMode})` : "";
-      name = `seed ${seed} t${st.simTime.toFixed(0)} ${st.truck}:${stop.cargo}:${stop.kind}:${stop.units}${how}`;
+      name = `journey ${ci} t${st.simTime.toFixed(0)} ${st.truck}:${stop.cargo}:${stop.kind}:${stop.units}${how}`;
       seen.set(`${st.truck}${how}`, (seen.get(`${st.truck}${how}`) ?? 0) + 1);
       w = new Watch(crew, truck, SIM_DT);
     }

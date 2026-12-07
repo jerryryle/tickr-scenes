@@ -5,24 +5,27 @@
 // to kerb lane, on the 6.5 m radius a box truck takes, the trailer's axles (13 m back then) off-tracking
 // across the corner's sidewalk and into the building on it. Its right turns are now wide ones
 // (route.ts), from the inner lane round onto the inner lane's far side. A spare tractor parked for
-// a swap stands back from the corner by the leg its wide right out needs (journey.ts). (Not covered
-// here: pulling away from a kerb stop just short of a right, and a swing carried on through a close
-// turn after; no natural seed found yet. Sweeps with every job forced to pallets, over seeds 1-24 and 39, hit them.)
+// a swap stands back from the corner by the leg its wide right out needs (journey.ts). And it drives
+// a visit to Puget Point with its stops written down (PUGET), whose drop at Old Town Grocery is a
+// kerb stop it pulls away from into a right turn 20 m on.
 // Args (all optional): minutes seed...
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
 import { SIM_DT } from "../src/sim.ts";
 import { parseVisitSpec } from "../src/visits.ts";
+import type { VisitSpec } from "../src/visits.ts";
 import { SPECS, TRAILER, truckExtents } from "../src/truckspec.ts";
 import { TILE } from "../src/citygraph.ts";
 {
   const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2), CUT_MAX = 0.3, errs: string[] = [];
   // (Each run a seed, or "seed:spec" with its first visit built (visits.ts parseVisitSpec).)
-  const minutes = Number(argv[0] ?? 15), seeds: string[] = argv.length > 1 ? argv.slice(1) : ["1:city=metro-midtown,truck=tractor", "1:city=desert-dry-gulch,truck=tractor"];
+  const PUGET: VisitSpec = {"city":"port-puget-point","arriveBy":"r65","truck":"tractor","season":"autumn","weather":"clear","snow":false,"freight":"none","index":0,"clock":0,"jobs":1,"dressing":1849033403,"gags":1252721544,"drive":1,"stops":[{"stops":[{"kind":"pickup","at":"7,1","cargo":"pallets","units":5,"job":15},{"kind":"drop","at":"7,-2","cargo":"pallets","units":3,"job":15},{"kind":"drop","at":"5,2","cargo":"pallets","units":2,"job":15}],"counter":15,"noSwap":false,"intercity":false}]};
+  const minutes = Number(argv[0] ?? 15), seeds: (string | VisitSpec)[] = argv.length > 1 ? argv.slice(1) : ["1:city=metro-midtown,truck=tractor", "1:city=desert-dry-gulch,truck=tractor", PUGET];
   const TILE_R = 5;
   for (const run of seeds) {
-    const [seedS, spec] = [run.split(":")[0], run.split(":").slice(1).join(":")], seed = Number(seedS);
-    const j = new Journey(readConfig({ seed } as any), 0, "autumn", { visits: spec ? { 0: parseVisitSpec(spec) } : undefined });
+    const [seedS, spec] = typeof run === "string" ? [run.split(":")[0], run.split(":").slice(1).join(":")] : ["1", ""], seed = Number(seedS);
+    const visit = typeof run === "string" ? (spec ? parseVisitSpec(spec) : undefined) : run;
+    const j = new Journey(readConfig({ seed } as any), 0, "autumn", { visits: visit ? { 0: visit } : undefined });
     let driven = 0, worst = 0, where = "", lastMode = "", prevMode = "", scrubbed = false;
     for (let i = 0; i < minutes * 60 / SIM_DT; i++) {
       j.step();

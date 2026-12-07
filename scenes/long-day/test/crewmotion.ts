@@ -12,11 +12,12 @@
 // swung round), nor passes through the truck's sides. And the driver's head is never inside what
 // they carry or push, nor do they stand in it (a pallet on the jack: more than CLIP_FOOT in from its edge), and neither they nor it ever jump from place to place; nor does what two
 // carry between them go out through the truck's sides.
-// Args (all optional): seed:minutes ... With none, a few journeys with hand trucks, pallet jacks,
-// rolled tires, ramps and docks.
+// Args (all optional): the cases to play, by number (all of them by default).
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
+import type { VisitSpec } from "../src/visits.ts";
+import { StopWatch } from "../tools/run/stops.ts";
 import { SIM_DT } from "../src/sim.ts";
 import type { Pose } from "../src/route.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
@@ -30,9 +31,31 @@ import { Character } from "../src/character.ts";
 
 const proc = (globalThis as any).process;
 const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
-// (13, 6, 3 and 4: pallet jacks up and down a walk ramp and through front doors, 6's beside the
-// truck; 15: at docks; 0, 2, 7 and 12: hand trucks, kegs and tires.)
-const runs: string[] = proc.argv.length > 2 ? proc.argv.slice(2) : ["0:40", "2:40", "7:40", "12:45", "13:80", "6:80", "3:90", "4:30", "15:30"];
+// The cases: a visit with its stops written down (visits.ts VisitSpec), each one batch the journey
+// once planned, played as the first visit of a journey through its first `n` stops (StopWatch,
+// tools/run/stops.ts). `what` names the stops it is here for.
+type StopCase = { what: string; n: number; visit: VisitSpec };
+// Pallet jacks at docks, up and down a walk ramp and through front doors, a tractor-trailer's
+// beside the truck; hand trucks with kegs, paper and appliances; tires rolled; drums, mattresses and
+// parcels carried; a flatbed's lumber.
+const CASES: StopCase[] = [
+  { what: "box26 pickup kegs at Union Brewery (dock); box26 drop kegs at Elm Park Stadium", n: 2, visit: {"city":"metro-metropolis-heights","arriveBy":"r14","truck":"box26","season":"autumn","weather":"clear","snow":false,"freight":"none","index":0,"clock":0,"jobs":0,"dressing":1163695800,"gags":1330303543,"drive":0,"stops":[{"stops":[{"kind":"pickup","at":"-6,-11","cargo":"kegs","units":6,"job":17},{"kind":"drop","at":"-5,-9","cargo":"kegs","units":6,"job":17}],"counter":17,"noSwap":false,"intercity":false}]} },
+  { what: "tractor pickup pallets at Summit Distribution Center (dock); tractor drop pallets at Harbor Big-Box Store (dock)", n: 8, visit: {"city":"metro-metropolis-heights","arriveBy":"r14","truck":"box26","season":"autumn","weather":"clear","snow":false,"freight":"none","index":0,"clock":0,"jobs":0,"dressing":1163695800,"gags":1330303543,"drive":0,"stops":[{"stops":[{"kind":"swap","at":"1,-3","truck":"tractor","job":18},{"kind":"pickup","at":"-1,-11","cargo":"pallets","units":4,"job":18},{"kind":"drop","at":"-1,-6","cargo":"pallets","units":4,"job":18}],"counter":18,"noSwap":false,"intercity":false}]} },
+  { what: "box26 drop mattresses at 924 Willow Ave", n: 1, visit: {"city":"port-north-harbor","arriveBy":"r70","truck":"box26","season":"winter","weather":"snow","snow":true,"freight":{"cargo":"mattresses","units":4,"truck":"box26"},"index":1,"clock":1663.6000000000001,"jobs":0,"dressing":3775459975,"gags":1928852895,"drive":0,"stops":[]} },
+  { what: "box26 pickup appliances at Sunset Appliance Warehouse", n: 3, visit: {"city":"mainstreet-elm-grove","arriveBy":"r65","truck":"box26","season":"autumn","weather":"rain","snow":false,"freight":"none","index":0,"clock":0,"jobs":2,"dressing":1458180349,"gags":3059081374,"drive":2,"stops":[{"stops":[{"kind":"pickup","at":"-1,5","cargo":"appliances","units":2,"job":21},{"kind":"drop","at":"-1,7","cargo":"appliances","units":1,"job":21},{"kind":"drop","at":"0,7","cargo":"appliances","units":1,"job":21}],"counter":21,"noSwap":false,"intercity":false}]} },
+  { what: "box16 pickup restaurantSupply at Dogpatch Food Service Warehouse; box16 drop restaurantSupply at Union Diner", n: 4, visit: {"city":"mainstreet-elm-grove","arriveBy":"r65","truck":"box26","season":"autumn","weather":"rain","snow":false,"freight":"none","index":0,"clock":0,"jobs":2,"dressing":1458180349,"gags":3059081374,"drive":2,"stops":[{"stops":[{"kind":"swap","at":"0,-1","truck":"box16","job":23},{"kind":"pickup","at":"3,2","cargo":"restaurantSupply","units":8,"job":23},{"kind":"drop","at":"0,-4","cargo":"restaurantSupply","units":8,"job":23}],"counter":23,"noSwap":false,"intercity":false}]} },
+  { what: "box26 pickup parcels at Potrero Parcel Hub", n: 2, visit: {"city":"mainstreet-elm-grove","arriveBy":"r65","truck":"box26","season":"autumn","weather":"rain","snow":false,"freight":"none","index":0,"clock":0,"jobs":2,"dressing":1458180349,"gags":3059081374,"drive":2,"stops":[{"stops":[{"kind":"swap","at":"0,-1","truck":"box26","job":34},{"kind":"pickup","at":"0,0","cargo":"parcels","units":8,"job":34},{"kind":"depart"}],"counter":34,"noSwap":false,"intercity":true}]} },
+  { what: "box26 pickup bagged at Sunset Mill & Garden Supply (dock)", n: 3, visit: {"city":"coastal-fogcrest","arriveBy":"r42","truck":"box26","season":"winter","weather":"cloudy","snow":false,"freight":{"cargo":"parcels","units":8,"truck":"box26"},"index":1,"clock":1849.5,"jobs":2,"dressing":4178746348,"gags":3453845308,"drive":2,"stops":[{"stops":[{"kind":"pickup","at":"-1,10","cargo":"bagged","units":3,"job":18},{"kind":"drop","at":"-3,9","cargo":"bagged","units":3,"job":18}],"counter":18,"noSwap":false,"intercity":false}]} },
+  { what: "box26 drop paper at Baton Tower (dock)", n: 3, visit: {"city":"metro-metropolis-heights","arriveBy":"r66","truck":"box26","season":"autumn","weather":"rain","snow":false,"freight":"none","index":0,"clock":0,"jobs":12,"dressing":1896524825,"gags":1585079933,"drive":12,"stops":[{"stops":[{"kind":"pickup","at":"-8,-1","cargo":"paper","units":11,"job":15},{"kind":"drop","at":"-7,-5","cargo":"paper","units":6,"job":15},{"kind":"drop","at":"-7,-8","cargo":"paper","units":5,"job":15}],"counter":15,"noSwap":false,"intercity":false}]} },
+  { what: "box26 pickup mattresses at Cedar Hill Furniture Warehouse (dock)", n: 2, visit: {"city":"port-north-harbor","arriveBy":"r70","truck":"box26","season":"winter","weather":"snow","snow":true,"freight":"none","index":1,"clock":1681.6000000000001,"jobs":12,"dressing":2964255010,"gags":1849885444,"drive":12,"stops":[{"stops":[{"kind":"pickup","at":"11,10","cargo":"mattresses","units":2,"job":16},{"kind":"drop","at":"9,10","cargo":"mattresses","units":2,"job":16}],"counter":16,"noSwap":true,"intercity":false}]} },
+  { what: "tractor drop pallets at Riverside Grocery; tractor drop pallets at Riverside Grocery", n: 6, visit: {"city":"port-rainier-bay","arriveBy":"r58","truck":"box26","season":"autumn","weather":"rain","snow":false,"freight":"none","index":0,"clock":0,"jobs":13,"dressing":914327283,"gags":1166562043,"drive":13,"stops":[{"stops":[{"kind":"swap","at":"9,6","truck":"tractor","job":17},{"kind":"pickup","at":"2,4","cargo":"pallets","units":7,"job":17},{"kind":"drop","at":"5,4","cargo":"pallets","units":7,"job":17}],"counter":17,"noSwap":false,"intercity":false}]} },
+  { what: "box26 drop drums at Riverside Factory (dock)", n: 4, visit: {"city":"mainstreet-cedar-junction","arriveBy":"r14","truck":"box26","season":"autumn","weather":"fog","snow":false,"freight":"none","index":0,"clock":0,"jobs":6,"dressing":2509103072,"gags":2170831811,"drive":6,"stops":[{"stops":[{"kind":"pickup","at":"-2,6","cargo":"drums","units":4,"job":18},{"kind":"drop","at":"-1,6","cargo":"drums","units":1,"job":18},{"kind":"drop","at":"1,5","cargo":"drums","units":2,"job":18},{"kind":"drop","at":"1,3","cargo":"drums","units":1,"job":18}],"counter":18,"noSwap":false,"intercity":false}]} },
+  { what: "box16 pickup restaurantSupply at Hayes Valley Food Service Warehouse (dock)", n: 3, visit: {"city":"mainstreet-cedar-junction","arriveBy":"r14","truck":"box26","season":"autumn","weather":"fog","snow":false,"freight":"none","index":0,"clock":0,"jobs":6,"dressing":2509103072,"gags":2170831811,"drive":6,"stops":[{"stops":[{"kind":"swap","at":"1,-2","truck":"box16","job":19},{"kind":"pickup","at":"-1,-3","cargo":"restaurantSupply","units":7,"job":19},{"kind":"drop","at":"-4,-5","cargo":"restaurantSupply","units":7,"job":19}],"counter":19,"noSwap":false,"intercity":false}]} },
+  { what: "flatbed pickup lumber at Lakeview Lumber Yard; flatbed drop lumber at Westside Construction Site", n: 4, visit: {"city":"metro-midtown","arriveBy":"r28","truck":"box26","season":"spring","weather":"overcast","snow":false,"freight":"none","index":2,"clock":3588.7000000000003,"jobs":3,"dressing":722465638,"gags":3649904323,"drive":3,"stops":[{"stops":[{"kind":"swap","at":"-7,11","truck":"flatbed","job":14},{"kind":"pickup","at":"0,-2","cargo":"lumber","units":4,"job":14},{"kind":"drop","at":"0,4","cargo":"lumber","units":4,"job":14}],"counter":14,"noSwap":false,"intercity":false}]} },
+  { what: "box26 drop bagged at Dogpatch Construction Site", n: 2, visit: {"city":"brick-brickport","arriveBy":"r50","truck":"box26","season":"autumn","weather":"clear","snow":false,"freight":"none","index":0,"clock":0,"jobs":15,"dressing":3903959219,"gags":2999743906,"drive":15,"stops":[{"stops":[{"kind":"pickup","at":"3,-7","cargo":"bagged","units":3,"job":16},{"kind":"drop","at":"3,-5","cargo":"bagged","units":3,"job":16}],"counter":16,"noSwap":false,"intercity":false}]} },
+  { what: "box26 pickup carTires at Hank\u0027s Tire Distributor (dock); box26 drop carTires at Sunset Dealership", n: 6, visit: {"city":"coastal-bayview","arriveBy":"r71","truck":"box26","season":"winter","weather":"clear","snow":false,"freight":{"cargo":"beverages","units":16,"truck":"box26"},"index":1,"clock":1835.4,"jobs":13,"dressing":1780191474,"gags":3083245576,"drive":13,"stops":[{"stops":[{"kind":"pickup","at":"7,-12","cargo":"carTires","units":4,"job":8},{"kind":"pickup","at":"11,-12","cargo":"sofa","units":1,"job":15},{"kind":"drop","at":"11,-11","cargo":"carTires","units":2,"job":8},{"kind":"drop","at":"10,-11","cargo":"carTires","units":2,"job":8},{"kind":"drop","at":"10,-10","cargo":"sofa","units":1,"job":15}],"counter":15,"noSwap":false,"intercity":false}]} },
+  { what: "box26 pickup pumpkins at Westside Farm", n: 5, visit: {"city":"brick-millbrook","arriveBy":"r19","truck":"box26","season":"autumn","weather":"rain","snow":false,"freight":"none","index":0,"clock":0,"jobs":27,"dressing":4116205682,"gags":3570033748,"drive":27,"stops":[{"stops":[{"kind":"pickup","at":"6,-6","cargo":"pumpkins","units":4,"job":22},{"kind":"pickup","at":"10,1","cargo":"pumpkins","units":4,"job":38},{"kind":"drop","at":"7,3","cargo":"pumpkins","units":2,"job":38},{"kind":"drop","at":"6,3","cargo":"pumpkins","units":2,"job":38},{"kind":"drop","at":"2,-7","cargo":"pumpkins","units":4,"job":22}],"counter":38,"noSwap":false,"intercity":false}]} },
+];
 const errs: string[] = [];
 let problems = 0, walked = 0, jackFrames = 0, worstJack = 0, worstWall = 0, worstSlip = 0;
 const fail = (m: string) => { problems++; if (errs.length < 20) errs.push(m); };
@@ -93,9 +116,9 @@ class Feet {
   }
 }
 
-for (const run of runs) {
-  const [seed, minutes] = run.split(":").map(Number);
-  const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { probes });
+for (const [ci, c] of CASES.entries()) {
+  if (proc.argv.length > 2 && !proc.argv.slice(2).map(Number).includes(ci)) continue;
+  const j = new Journey(readConfig({} as SceneEnv), 0, "autumn", { visits: { 0: c.visit }, probes }), watch = new StopWatch(j, c.n);
   const crew = new Crew(scene, new THREE.MeshLambertMaterial()), C = crew as any;
   const trucks = new Map<TruckModel, Truck>();
   const trucks2 = new Map<TruckModel, Truck>();   // (a second of a model: a spare or parked one like the driven one)
@@ -118,8 +141,8 @@ for (const run of runs) {
   let jackBad = false, wallBad = false, slipBad = false, sideBad = false, prevR: THREE.Vector3 | null = null;
   let sideOut = false;
   let lastAt: THREE.Vector3 | null = null, lastKind: string | undefined, lastLoad: THREE.Vector3 | null = null, lastW: THREE.Vector3 | null = null;   // (the driver last step, what they were doing, and the load)
-  for (let i = 0, n = Math.round(minutes * 60 / SIM_DT); i < n; i++) {
-    j.step();
+  while (!watch.over) {
+    j.step(); watch.see();
     const st = j.st, truck = truckFor(st.truck);
     if (st.mode !== "dwell") { for (const f of feet) f.reset(); jackBad = wallBad = slipBad = sideBad = false; prevR = null; lastAt = null; lastLoad = null; lastW = null; continue; }
     const p = j.renderPose(pose);
@@ -129,7 +152,7 @@ for (const run of runs) {
     if (om) { other = om === st.truck ? truckFor(om, trucks2) : truckFor(om); if (st.spare) j.sparePose(pose); else if (st.parked) { pose.x = st.parked.x; pose.z = st.parked.z; pose.h = st.parked.h; } other.follow(pose.x, pose.z, pose.h, 0, 0); }
     crew.update(SIM_DT, j, truck, other, cam);
     const stop = st.stops[0], ph = j.dwellPhase();
-    const what = () => `seed ${seed} t${st.simTime.toFixed(1)} ${st.truck} ${stop?.kind ?? ""} ${stop?.cargo ?? ""} at ${stop?.site?.name ?? "?"} (${ph.chore ? ph.chore.kind + (ph.chore.item ? " " + ph.chore.item : "") + (ph.chore.tool ? " " + ph.chore.tool : "") : ph.phase})`;
+    const what = () => `case ${ci} t${st.simTime.toFixed(1)} ${st.truck} ${stop?.kind ?? ""} ${stop?.cargo ?? ""} at ${stop?.site?.name ?? "?"} (${ph.chore ? ph.chore.kind + (ph.chore.item ? " " + ph.chore.item : "") + (ph.chore.tool ? " " + ph.chore.tool : "") : ph.phase})`;
     {
       const kb = C.kerb as { x: number; z: number; nx: number; nz: number } | null, inv = truck.root.matrixWorld.clone().invert();
       nearKerb = (p) => { if (!kb) return false; const q = p.clone().applyMatrix4(inv); return Math.abs((q.x - kb.x) * kb.nx + (q.z - kb.z) * kb.nz) < 0.4; };
