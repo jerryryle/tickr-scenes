@@ -14,13 +14,19 @@ import { newJourney, startTime } from "../src/simrun.ts";
 import type { Journey } from "../src/journey.ts";
 import type { StreetLife } from "../src/life.ts";
 import type { Scenario } from "../src/scenario.ts";
+import { seasonAt } from "../src/climate.ts";
+import { runClock } from "../tools/run/spec.ts";
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
 const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
 const FOLLOW = 180;   // s: how long the two journeys are stepped side by side
 const WALL0 = Date.UTC(2026, 9, 14, 19);   // (noon on the US west coast: a clock for the street life's hours)
 const errs: string[] = [];
-const setupOf = (sc: Scenario) => ({ cfg: readConfig({ seed: sc.seed ?? 1 } as SceneEnv), season: "autumn" as const, scenario: sc, wall0: WALL0, probes });
+// (A scenario with a clock plays on it, as a test render does: tools/run.ts.)
+const setupOf = (sc: Scenario) => {
+  const wall0 = sc.clock ? runClock(sc.clock).wall0 : WALL0;
+  return { cfg: readConfig({ seed: sc.seed ?? 1 } as SceneEnv), season: sc.clock ? seasonAt(new Date(wall0)) : "autumn" as const, scenario: sc, wall0, probes };
+};
 
 // The journey's state and the street life's, as a keyframe saves them, with every object's keys
 // sorted: a field the state gains after a restore comes last in its object.

@@ -266,7 +266,7 @@ export class Journey {
   private framesOf(N: number) { let f = this.frames.get(N); if (!f) { f = { k: new Map(), l: new Map() }; this.frames.set(N, f); } return f; }
   life: LifeHook | null = null;
 
-  readonly startSeason: Season;   // the first city's season (main: saved, or the real month's; always given, so a test can't pick up the month by leaving it out)
+  readonly startSeason: Season;   // the first city's season (the board clock's, or a test render's scenario clock's; always given, so a test can't pick up the month by leaving it out)
   climate!: Climate;
 
   readonly visits: VisitPlan;
