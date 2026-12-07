@@ -29,9 +29,16 @@
 // past a left turn and still on the turn's curve, counted as turning and could not move over
 // (traffic.ts, `tail`). Traffic has shifted since several of these were found, and four of the
 // cases no longer arise with their fix switched off: seed 4's city 5 for zoneStop, seed 5's city 5
-// for `holdTurn`, and seed 3442198800's city 2 for the hatch and the ice cream van. Only a staged
-// case would guard those fixes again. Seed 4's city 5 and seed 5's city 5 are dropped from the cases
-// (docs/scenario-refactor-plan.md, section 9, "Deferred", item 1).
+// for `holdTurn`, and seed 3442198800's city 2 for the hatch and the ice cream van. Seed 4's city 5
+// and seed 5's city 5 are dropped from the cases. Two staged cases at seed 18's second stop, where
+// the truck's ramp room reaches back to the corner, take their place. In the first, a Ryder turning
+// left in stood in its turn without `holdTurn`, and past it, held in the inner lane, it was drawn on
+// the chord of its path easing back to the kerb, 0.35 m toward the truck and too close to pass
+// (traffic.ts, where a car drawn square takes no chord). In the second, a Ryder turning right in,
+// pulled into the junction before its wide swing, took the ramp room for in its lane and stood
+// there (traffic.ts turnAhead). Each fails unless its cast Ryder passes the truck. zoneStop stays
+// unguarded until a cast car can stand in a chosen lane (docs/scenario-refactor-plan.md, section 9,
+// "Deferred", item 1).
 // It also fails if a car's middle moves more than JUMP_MAX across its heading in one step, or its
 // heading turns more than TURN_MAX. Seed 5's city 1: cars part way back to the kerb lane after a
 // left turn, the merge hold starting with something parked ahead, were snapped up to 2.8 m back into
@@ -55,8 +62,9 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
 // Each case is a city where it happened as the journey once played it, captured as visit specs
 // (visits.ts VisitSpec) for that city and the next and played as visits 0 and 1: `city` is the
 // city's index when it was found, `from` the seconds into the visit its run starts and `secs` how
-// long it runs.
-type Case = { seed: number; city: number; from: number; secs?: number; visits: [VisitSpec, VisitSpec] };
+// long it runs. A staged case gives visit 0 alone, its city the seed's first, with cars cast into it
+// (visits.ts CarCast).
+type Case = { seed: number; city: number; from: number; secs?: number; visits: [VisitSpec, VisitSpec?] };
 const CASES: Case[] = [
   {"seed":1,"city":0,"from":0,"secs":1909,"visits":[{"city":"coastal-twin-peaks-bay","arriveBy":"r57","truck":"box26","season":"autumn","weather":"clear","snow":false,"freight":"none","index":0,"clock":0,"jobs":1,"dressing":605305889,"gags":3049890883,"drive":1,"stops":[]},{"city":"port-north-harbor","arriveBy":"r26","freight":{"cargo":"drums","units":4,"truck":"box26"},"index":1,"season":"winter","weather":"snow","snow":true}]},
   {"seed":1,"city":4,"from":13.7,"secs":1909,"visits":[{"city":"coastal-seacliff","arriveBy":"r83","truck":"box26","season":"autumn","weather":"overcast","snow":false,"freight":{"cargo":"comicBundles","units":5,"truck":"box26"},"index":4,"clock":7626.3,"jobs":1,"dressing":2423433980,"gags":86789780,"drive":1,"stops":[]},{"city":"fair-futura","arriveBy":"r49","freight":{"cargo":"plasticPellets","units":4,"truck":"box26"},"index":5,"season":"winter","weather":"snow","snow":true}]},
@@ -69,12 +77,16 @@ const CASES: Case[] = [
   {"seed":5,"city":1,"from":0,"secs":1940,"visits":[{"city":"desert-saguaro-springs","arriveBy":"r60","truck":"box26","season":"winter","weather":"overcast","snow":false,"freight":{"cargo":"aleBarrels","units":4,"truck":"box26"},"index":1,"clock":1941,"jobs":5,"dressing":52665795,"gags":4047671132,"drive":5,"stops":[]},{"city":"mainstreet-maple-falls","arriveBy":"r34","freight":{"cargo":"kegs","units":6,"truck":"box26"},"index":2,"season":"spring","weather":"cloudy","snow":false}]},
   {"seed":3442198800,"city":2,"from":154,"secs":2063,"visits":[{"city":"port-north-harbor","arriveBy":"r26","truck":"box26","season":"spring","weather":"rain","snow":false,"freight":{"cargo":"kegs","units":8,"truck":"box26"},"index":2,"clock":3974,"jobs":3442198800,"dressing":1702128717,"gags":2603764643,"drive":3442198800,"stops":[{"stops":[{"kind":"pickup","at":"5,2","cargo":"carTires","units":4,"job":16},{"kind":"drop","at":"6,2","cargo":"carTires","units":2,"job":16},{"kind":"drop","at":"10,3","cargo":"carTires","units":2,"job":16}],"counter":16,"noSwap":false,"intercity":false}]},{"city":"mainstreet-cedar-junction","arriveBy":"r73","freight":{"cargo":"truckTires","units":4,"truck":"box26"},"index":3,"season":"summer","weather":"clear","snow":false}]},
   {"seed":34,"city":4,"from":118.1,"secs":1882,"visits":[{"city":"fair-futura","arriveBy":"r49","truck":"box26","season":"autumn","weather":"rain","snow":false,"freight":{"cargo":"vacuumTubes","units":6,"truck":"box26"},"index":4,"clock":7413.9,"jobs":34,"dressing":2489039941,"gags":3101306192,"drive":34,"stops":[]},{"city":"port-puget-point","arriveBy":"r87","freight":{"cargo":"souvenirCrates","units":8,"truck":"box26"},"index":5,"season":"winter","weather":"snow","snow":true}]},
+  // Staged: a Ryder turning left, then one turning right, into the street just behind the truck at
+  // seed 18's second stop, its ramp room reaching back to the corner.
+  {"seed":18,"city":0,"from":0,"secs":470,"visits":[{"cast":[{"car":"ryder","at":"-2,1009","from":"-2,9","moves":["L"],"when":{"stop":1},"before":25}]}]},
+  {"seed":18,"city":0,"from":0,"secs":470,"visits":[{"cast":[{"car":"ryder","at":"-2,1009","from":"-2,10","moves":["R"],"when":{"stop":1},"before":25}]}]},
 ];
 {
   const proc = (globalThis as any).process, STILL_MAX = 20, JUMP_MAX = 0.25, TURN_MAX = 10, errs: string[] = [];
   for (const { seed, city, from, secs, visits } of CASES) {
     const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic();
-    const j = new Journey(readConfig({ seed } as any), 0, "autumn", { visits: { 0: visits[0], 1: visits[1] } });
+    const j = new Journey(readConfig({ seed } as any), 0, "autumn", { visits: visits[1] ? { 0: visits[0], 1: visits[1] } : { 0: visits[0] } });
     j.attachLife(new StreetLife(traffic, new Crowd(streetProbes), new Blimp()));
     // (Whether car c waits at a junction's line, or at the line of the light it stops for (traffic.ts
     // drive: its front 0.8 m short), itself or queued behind a few cars. Stopping for a light further
@@ -88,8 +100,8 @@ const CASES: Case[] = [
       return false;
     };
     const held = new Map<number, number>(), last = new Map<number, [number, number, unknown, number]>();
-    let most = 0, jumps = 0, passed = 0;
-    const behind = new Set<number>();
+    let most = 0, jumps = 0, passed = 0, castPassed = false;
+    const behind = new Set<number>(), cast = new Set<number>();
     while (j.st.simTime < from - 1e-6) j.step();
     const t0 = j.st.simTime;
     while (j.st.simTime < from + secs!) {
@@ -113,13 +125,15 @@ const CASES: Case[] = [
         const t = near && c.v < 0.05 && !atLine(c) && !(c.byTruck && !c.passStill) ? (held.get(c.id) ?? 0) + SIM_DT : 0;
         held.set(c.id, t);
         // (A car going its way passes it: from behind it to ahead of it in one stop.)
-        if (!c.cable && Math.cos(c.h - h) > 0.7 && Math.abs(side) < 5) { if (along < -5 && along > -30) behind.add(c.id); else if (along > 5 && behind.delete(c.id)) passed++; }
+        if (c.way) cast.add(c.id);
+        if (!c.cable && Math.cos(c.h - h) > 0.7 && Math.abs(side) < 5) { if (along < -5 && along > -30) behind.add(c.id); else if (along > 5 && behind.delete(c.id)) { passed++; if (cast.has(c.id)) castPassed = true; } }
         if (t > most) most = t;
         if (t > STILL_MAX && t - SIM_DT <= STILL_MAX) errs.push(`seed ${seed} city ${city}: a ${c.kind.id} stood ${STILL_MAX} s by the parked truck (at ${(j.st.simTime - t0).toFixed(0)} s, ${along.toFixed(1)} m along it, ${side.toFixed(1)} m to the side)`);
       }
     }
     console.log(`passing: seed ${seed} city ${city}, longest stand by the parked truck ${most.toFixed(0)} s, ${passed} cars passed it`);
     if (!passed) errs.push(`seed ${seed} city ${city}: no car passed the parked truck, so the case no longer reaches its stop`);
+    if (visits[0].cast && !castPassed) errs.push(`seed ${seed} city ${city}: the cast car never passed the parked truck`);
   }
   if (errs.length) { for (const e of errs) console.error(e); proc.exit(1); }
 }

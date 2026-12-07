@@ -940,10 +940,14 @@ visit's position for every drawn visit.
 
 These wait until a test or render asks for them.
 
-1. The `passing.ts` cases that its header (`passing.ts:30-33`) says no longer arise even with their
-   fix off, to be set up again with cast cars (`visits.ts` CarCast). Seed 4's city 5 (`zoneStop`)
-   and seed 5's city 5 (`holdTurn`) are dropped from the test in commit 12. The hatch and ice cream van fixes in seed
-   3442198800's city 2 stay unguarded, while that captured case still covers the bus `tail` fix.
+1. The `zoneStop` case of `passing.ts`, seed 4's city 5, dropped from the test in commit 12. It waits
+   for a cast car (`visits.ts` CarCast) that can stand in a chosen lane. Its situation needs a car
+   standing behind the parked truck with its tail in the junction, kept from moving over by
+   something in the lane beside it. 54 timings of two cast cars at seed 18's second stop never
+   reached it. The `holdTurn` case, seed 5's city 5, is staged again as a Ryder turning left in
+   behind the truck at seed 18's second stop, beside one turning right in. The hatch and ice cream
+   van fixes in seed 3442198800's city 2 stay unguarded, while that captured case still covers the
+   bus `tail` fix.
 2. An `ambient` density per system on `VisitSpec`, to turn other street life off around a cast.
 3. Event-relative starts such as "the first honk" or "arrived in city 1"; `start.at` covers today's
    cases.
@@ -956,4 +960,7 @@ These wait until a test or render asks for them.
    3442198800 cities 66, 58, 59 and 60, seed 11 cities 19 and 10 and seed 7 city 7;
    `sideswipe.ts`'s seed 11 city 5, seed 7 city 20 and seed 1399257032 city 0; `deadline.ts`'s seed 3
    city 3 and seed 500 city 11; `roadstops.ts`'s seed 500 city 2; and both of `vanish.ts`'s
-   incidents.
+   incidents. Two more were dropped once traffic judged its way into a turn along its path
+   (`traffic.ts` turnAhead): `sideswipe.ts`'s seed 3442198800 city 65, and `deadline.ts`'s last case,
+   seed 1457485684 city 9, whose truck now leaves on time. `deadline.ts` is deleted with it; a cast
+   car that holds the truck up could stage a late city again.

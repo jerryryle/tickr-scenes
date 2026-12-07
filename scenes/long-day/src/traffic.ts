@@ -1146,6 +1146,7 @@ export class Traffic {
     }
     return D;
   }
+  private noChord = { x: 0, z: 0, h: 0 };
   private axA: Pose = { x: 0, z: 0, h: 0, k: 0 }; private axB: Pose = { x: 0, z: 0, h: 0, k: 0 }; private axM: Pose = { x: 0, z: 0, h: 0, k: 0 };
   // How far car c is moved over at s on along its way: as now, or, holding the inner lane against
   // its path easing it back to the kerb lane (`hold`: the merge hold in drive), as much further as
@@ -1316,6 +1317,11 @@ export class Traffic {
     // left turn, is let back as any car is and is not held across the centre line.)
     const latPath = pe ? (pe.x - c.x) * lx + (pe.z - c.z) * lz + c.dodgeTarget : 0;
     const offAhead = pe && !Number.isNaN(p.lastOffset) ? p.peekOffset : NaN;
+    // (With a turn begun by dAhead, its way is judged along its path, as in a turn, onWay below. The
+    // sideways move to that point, latPath, spread evenly along the way there, cut the corner: a Ryder
+    // pulled into the junction before its wide right took the truck's ramp room at the corner for in
+    // its lane, its path clear of it, and stood there: seed 18's second stop.)
+    const turnAhead = !!pe && Number.isNaN(p.peekOffset);
     const mergeAhead = offAhead > p.lastOffset + 0.05;
     const heldOver = c.dodge < -0.1 && Math.abs(c.dodge - (LANE_INNER - p.lastOffset)) <= 0.05;
     const holdLane = mergeAhead && (!!c.passStill || heldOver) && !c.cable, latAhead = holdLane ? latPath - (offAhead - p.lastOffset) : latPath;
@@ -1325,8 +1331,8 @@ export class Traffic {
     const holdTurn = turningNow && !!c.passStill && !c.cable && p.nodes.some((n) => n.move === "L" && c.s >= n.sLine && c.s <= n.sOut);
     // (sqIn says the car is in the inner lane and was drawn square to the street last step. It is kept
     // so as its path comes over into the inner lane, as intoInner below moves it, and is judged so
-    // against the truck. A long vehicle square to the street is turned by its chord too: chordAt.)
-    const sqIn = !c.cable && !Number.isNaN(p.lastOffset) && c.dodge < -0.1 && c.dodge + p.lastOffset <= LANE_INNER + 0.05 && Math.abs(angleDiff(c.h - p.lastLineH - this.chordAt(c, p, c.s).h)) < 0.01;
+    // against the truck. Drawn square, it has no chord: see where it is drawn, below.)
+    const sqIn = !c.cable && !Number.isNaN(p.lastOffset) && c.dodge < -0.1 && c.dodge + p.lastOffset <= LANE_INNER + 0.05 && Math.abs(angleDiff(c.h - p.lastLineH)) < 0.01;
     const sameDirT = Math.cos(truckHeading - c.h) > 0.7;
     // (Caught inside where the truck will reverse already: none of that sweep holds it, ahead or
     // not; it drives on out, and the truck waits for it.)
@@ -1381,7 +1387,7 @@ export class Traffic {
       // (Turning, judged along the car's own way round, not its heading: a car stopped further
       // round the curve sits off to the side of the heading, but on the way.)
       let onWay = false;
-      if (turningNow && !ped && along > half && along < look + o.r) {
+      if ((turningNow || turnAhead) && !ped && along > half && along < look + o.r) {
         const q = p.peek(Math.min(c.s + along, p.length), this.gw1), d = holdTurn && p.peekOffset > LANE_INNER ? c.dodge - (p.peekOffset - LANE_INNER) : c.dodge;
         onWay = Math.hypot(o.x - q.x - Math.sin(q.h) * d, o.z - q.z - Math.cos(q.h) * d) < rLat + c.kind.width * 0.5;
       }
@@ -1397,7 +1403,7 @@ export class Traffic {
       // (Turning, straight ahead of its heading is off its way but for just in front of it. The truck
       // parked counts only on its way: pointed across the street it turns into, the car took it parked
       // in the lane beside its own for just in front of it, and stopped in the turn.)
-      const inLine = (Math.abs(sideEff) < rLat + c.kind.width * 0.5 || Math.abs(sideLane) < rLat + c.kind.width * 0.5) && (!turningNow || ped || (along < half + o.r + 1.5 && !(isTruck && o.still)));
+      const inLine = (Math.abs(sideEff) < rLat + c.kind.width * 0.5 || (!turnAhead && Math.abs(sideLane) < rLat + c.kind.width * 0.5)) && (!turningNow || ped || (along < half + o.r + 1.5 && !(isTruck && o.still)));
       if (along > half && along < look + o.r && (onWay || inLine) && o.owner !== ignoreId) {
         const g = along - half - o.r;
         if (g < gap) { gap = g; gapOwner = o.owner ?? -1; gapPed = ped; gapV = ped || o.still ? 0 : isTruck ? Math.abs(this.truckPath?.v ?? 0) : (this.byId.get(o.owner ?? -1)?.v ?? 0); }
@@ -1634,8 +1640,12 @@ export class Traffic {
     // its path, as a car moving over is. Square to the street, it swung round by up to 10 degrees
     // there. One already in the inner lane, drawn square, as the easing begins stays square, as sqIn
     // marks it. Drawn along its path, its tail swung into the truck parked beside it.)
+    // (Drawn square, it is set straight in its lane, with no chord, chordAt, of a path it doesn't
+    // follow. A long vehicle placed on the chord of its path easing back to the kerb lane stood up to
+    // 0.35 m out of the inner lane toward the kerb, too close to pass the truck parked there: seed 18's
+    // second stop.)
     const square = !Number.isNaN(c.path.lastOffset) && c.path === p && sq;
-    const D = this.chordAt(c, c.path, c.s);
+    const D = square ? this.noChord : this.chordAt(c, c.path, c.s);
     let h = (square ? c.path.lastLineH : this.pose.h) + D.h;
     // (One caught by the hold part way through a steep easing turns square over a few steps, at most
     // HELD_TURN a step. Squared at once, it swung 18 degrees in a step. Drawn along its path until the
