@@ -693,6 +693,21 @@ remaining consts, and their shipping defaults stay no-ops. Sizes are rough judge
       walking with a script of "cross", and in no run did the truck wait on its cast person. The test
       pins a frame of `gridlock.ts` seed 3442198800 city 66 instead. `test/personcast.ts` checks
       the cast person's placement, script and despawn exemption meanwhile.
+   8. As built: frames are captured by `make capture` alone (`tools/capture.ts`, with the capture
+      shared with `make replay` in `tools/capture/moment.ts`), which writes `src/pinned.ts`; `make
+      replay` has no `--frame`. A frame carries the batches of stops planned before it as played
+      (`StartFrame.batches`), so `captureSpecs` writes the same stops from a journey started from it.
+      The fingerprint is checked once the frame is restored, since a frame on the country road
+      includes the road. Scrub case 3's frame sits at 2030 s, the boundary before its 2031.6 s start,
+      because visit 0 now starts at journey time 0.
+   9. As found for item 5: the traffic's answers for the journey's next step were not caches. Its
+      save now holds the truck's way, its booking car and its line (`truckZoneStop`) and the
+      vehicles' circles, and its load rebuilds the lookup by id. The other memo fields behave as
+      caches: a frame plays as its source for 180 s in `mattress-dock-pickup`, `hydrant` and
+      `mattress-door-pickup`.
+   10. Item 7 is deferred. None of `test/gridlock.ts`'s ten cases reaches its deadlock today (one
+      sends a lot of clowns, none for someone on foot), so there is no moment to pin. A sweep that
+      finds a person holding the truck as it holds them would supply one.
 10. **Delete `src/debug.ts`** (about 40 lines removed). Fix the stale comments at `test/coplanar.ts:30`,
     `src/visits.ts:206, 218` and `Makefile:155`.
 11. **Write the themed-city scans as specs** (five test files). `storycargo.ts`, `faircargo.ts`,

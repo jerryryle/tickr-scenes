@@ -4,6 +4,7 @@
 // ARGS="--sites <city id>"), or capture one from a seeded visit (journey.ts captureSpecs).
 import type { VisitSpec } from "./visits.ts";
 import type { Scenario } from "./scenario.ts";
+import { PINNED } from "./pinned.ts";
 
 // A box truck in Grand Central on a snowy winter evening: two mattresses from the Lakeview
 // furniture warehouse, a team lift through each front door.
@@ -39,11 +40,6 @@ const seacliffMattresses: VisitSpec = {
 // The scrub check's cases (scrub.txt), each with a clock of its own, since the sun's path and an
 // unspecified visit's season follow the date.
 const AUTUMN_NOON = "2026-10-14T12:00:00-07:00 America/Los_Angeles", SUMMER_AFTERNOON = "2026-07-15T13:00:00-07:00 America/Los_Angeles";
-// Visit 0 of seed 659803215 as it played under AUTUMN_NOON, and the next visit's way in, captured
-// with make replay SCENARIO=... (tools/replay.ts) at 33:51.6 in.
-const handoverVisit0: VisitSpec = {"city":"mainstreet-cedar-junction","arriveBy":"r35","truck":"box26","season":"autumn","weather":"clear","snow":false,"freight":"none","hour":12,"index":0,"clock":0,"jobs":659803215,"dressing":2346366478,"gags":3211064200,"drive":659803215,"stops":[{"stops":[{"kind":"pickup","at":"-10,-9","cargo":"mattresses","units":3,"job":25},{"kind":"drop","at":"-10,-12","cargo":"mattresses","units":3,"job":25}],"counter":25,"noSwap":false,"intercity":false},{"stops":[{"kind":"swap","at":"-6,-10","truck":"tractor","job":26},{"kind":"pickup","at":"-11,-10","cargo":"pallets","units":7,"job":26},{"kind":"drop","at":"-6,-8","cargo":"pallets","units":7,"job":26}],"counter":26,"noSwap":false,"intercity":false},{"stops":[{"kind":"swap","at":"-6,-10","truck":"box26","job":28},{"kind":"depart"}],"counter":28,"noSwap":false,"intercity":true}]};
-const handoverVisit1: VisitSpec = {"city":"fair-futura","arriveBy":"r64","freight":{"cargo":"plasticPellets","units":4,"truck":"box26"},"index":1,"season":"winter","weather":"snow","snow":true};
-
 export const SCENARIOS: Record<string, Scenario> = {
   "mattress-dock-pickup": { note: "mattresses taken up at a furniture warehouse's loading dock, team lift", visits: { 0: grandCentralMattresses }, start: { stop: 0 } },
   "mattress-drop": { note: "mattresses into an apartment's front door from along the pavement, team lift", visits: { 0: grandCentralMattresses }, start: { stop: 1 } },
@@ -63,10 +59,13 @@ export const SCENARIOS: Record<string, Scenario> = {
     visits: { 0: { city: "port-north-harbor", arriveBy: "r26", truck: "box26", hour: 10.3, season: "autumn", weather: "clear", stops: [{ stops: [{ kind: "swap", at: "6,-2", truck: "box16" }] }] } },
   },
   // A hand-over from one city to the next, which starts when the truck gets there (journey.ts
-  // cityStart; about 2145.4 s in): from 33:51.6 in the first city, played across it, 114 s in, to
-  // 160 s, then scrubbed back across it to 80 s. If the journey changes and the hand-over moves,
-  // find it again in a camlog render ("arrived in city 1") and move the start.
-  "scrub-handover": { note: "a hand-over from one city to the next", seed: 659803215, visits: { 0: handoverVisit0, 1: handoverVisit1 }, start: { at: 2031.6 }, clock: AUTUMN_NOON },
+  // cityStart; about 2145.4 s in), from a start frame pinned at 2030 s in the first city (seed
+  // 659803215 under AUTUMN_NOON, at 33:51.6): played across it, 115 s in, to 160 s, then scrubbed
+  // back across it to 80 s. If the journey changes and the hand-over moves, the frame still holds
+  // the moment; once the frame no longer loads, recapture it (make capture SCENARIO=scrub-handover)
+  // and check the hand-over in a camlog render ("arrived in city 1").
+  "scrub-handover": { note: "a hand-over from one city to the next", ...PINNED["scrub-handover"],
+    expect: { what: "the truck arrives in the next city", within: 130, holds: (j) => j.st.city === 1 } },
   // The storybook city: its own traffic (bubble cars, the puff bus), costumed street life and the
   // knitting works' trade (every job its bolts of knitting), a few minutes in.
   "scrub-storybook": { note: "the storybook city's traffic, street life and knitting trade", seed: 3, visits: { 0: { city: "storybook-fizzlebury", cargo: "knitwear", hour: 13, season: "summer", weather: "clear" } }, start: { at: 240 }, clock: SUMMER_AFTERNOON },

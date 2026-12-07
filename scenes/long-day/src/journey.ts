@@ -217,9 +217,16 @@ const DOOR_BLOCK_R = 0.5, DOOR_BLOCK_AT = 1.0;
 // `clock` is the day's clock: the wall clock at journey time 0 and the time-of-day setting (env.ts).
 // A journey without one keeps the hour at 12.5 and the lamps off, as most tests want. `onEvent`
 // takes every log line, and `life` is the street life it plays with from the start (attachLife
-// attaches one later, replaying the city).
+// attaches one later, replaying the city). `frame` starts the journey from a pinned start frame
+// in place of its run-up (StartFrame), with `life` given.
 export interface JourneyClock { wall0: number; timeOfDay: Config["timeOfDay"] }
-export interface JourneyOptions { visits?: Record<number, VisitSpec>; probes?: DriverProbes; clock?: JourneyClock; onEvent?: (line: string) => void; life?: LifeHook }
+export interface JourneyOptions { visits?: Record<number, VisitSpec>; probes?: DriverProbes; clock?: JourneyClock; onEvent?: (line: string) => void; life?: LifeHook; frame?: StartFrame }
+// A pinned start frame (docs/scenario-refactor-plan.md, "Starts and capture"): the keyframe of a
+// moment in visit 0, taken on a keyframe boundary (`step`, a multiple of KEYFRAME_STEPS), with its
+// street life. `journey` and `life` are the JSON strings a keyframe holds, kept as strings so that
+// doubles keep every bit, and `batches` the batches of stops planned before it (captureSpecs
+// writes them). `fingerprint` is the city layout's (Journey.fingerprint), checked on load.
+export interface StartFrame { format: 1; step: number; fingerprint: string; journey: string; life: string; batches: string }
 
 export class Journey {
   st!: JourneyState;
@@ -262,11 +269,49 @@ export class Journey {
     this.onEvent = opts.onEvent ?? null;   // (before entryState, which already logs)
     this.life = opts.life ?? null;         // (likewise: the street life plays from the city's entry, as attachLife replays it)
     this.startSeason = startSeason;
-    this.st = this.entryState(this.cityAt(Math.max(0, t)));
+    const F = opts.frame;
+    if (F) {
+      if (F.format !== 1) throw new Error(`a start frame of format ${F.format}: this journey reads format 1`);
+      if (!this.life) throw new Error("a journey started from a frame needs its street life");
+      // (Pinned before entryState, which puts the frame among city 0's keyframes and the batches
+      // before it into the batch log.)
+      this.pinned = { frame: F, batches: JSON.parse(F.batches) };
+    }
+    this.st = this.entryState(F ? 0 : this.cityAt(Math.max(0, t)), F ? 0 : undefined);
     ({ front: this.frontX, center: this.centerX } = truckExtents(this.st.truck, hitched(this.plan.style)));
     this.placePose();
-    this.advanceTo(Math.max(0, t));
+    if (F) {
+      // (Checked once restored, out on the country road the frame may be on.)
+      const stale = (fp: string) => new Error(`a start frame taken in a layout of fingerprint ${F.fingerprint}, not this one's ${fp}: recapture it (make capture SCENARIO=<name>)`);
+      try { this.restore(F.journey); } catch { throw stale("(it does not restore)"); }
+      const fp = this.fingerprint();
+      if (fp !== F.fingerprint) throw stale(fp);
+      this.life!.load(F.life, this);
+    }
+    this.advanceTo(Math.max(0, t, this.frameTime));
     if (this.life) this.settlePrev();
+  }
+  // The pinned start frame, and the batches of stops planned before it (seeds the batch log).
+  private pinned: { frame: StartFrame; batches: [number, StopBatch][] } | null = null;
+  // Journey time of the pinned start frame (0 without one): seeks before it are clamped to it.
+  get frameTime() { return this.pinned ? this.pinned.frame.step * SIM_DT : 0; }
+  // The moment as a start frame: at a keyframe boundary of visit 0, with the street life.
+  frame(): StartFrame {
+    const st = this.st;
+    if (st.city !== 0 || st.step % KEYFRAME_STEPS !== 0 || Math.abs(this.frac) > 1e-9 || !this.life) throw new Error(`a start frame is taken in visit 0 on a ${KEYFRAME_STEPS * SIM_DT} s boundary with street life (city ${st.city}, step ${st.step})`);
+    return { format: 1, step: st.step, fingerprint: this.fingerprint(), journey: JSON.stringify({ st, accel: this.accel, lastStep: this.lastStep, lightAhead: this.lightAhead }), life: this.life.save(),
+      batches: JSON.stringify([...this.batchLog].filter(([k]) => k < st.batch)) };
+  }
+  // A hash of what a frame's numbers refer to: the order of the city's nodes, each street's id and
+  // ends and the gates (cityfile.ts numbers them by their order in the city file), and out on the
+  // country road its id and length.
+  fingerprint(): string {
+    const G = this.plan.graph, parts = [`n${G.nodes.length}`, ...G.streets.map((e) => `${e.id}:${e.n0}-${e.n1}`), ...G.gates.map((g) => g ? `g${g.node}/${g.street}/${g.out}` : "g-")];
+    const road = this.st.mode === "country" ? this.exitRoad : null;
+    if (road) parts.push(`r${road.inp.map.id}/${road.inp.map.length.toFixed(3)}`);
+    let h = 0x811c9dc5;
+    for (const ch of parts.join(" ")) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16).padStart(8, "0");
   }
 
   // City N's visit (visits.ts): the way it arrives by and the way it leaves by (the next city's
@@ -317,6 +362,13 @@ export class Journey {
     this.plan.climate = this.climate;
     this.facCache.clear(); this.dockCache = null; this.batchLog.clear(); this.byName = null;
     for (const c of [...this.frames.keys()]) if (this.keepNeighbours ? Math.abs(c - N) > 1 : c !== N) this.frames.delete(c);
+    // (A pinned start frame stays among city 0's keyframes, so seekTo lands on it after a prune,
+    // and the batches of stops before it, which this journey never played, come from the frame.)
+    if (this.pinned) {
+      const P = this.pinned, f = this.framesOf(0);
+      f.k.set(P.frame.step, P.frame.journey); f.l.set(P.frame.step, P.frame.life);
+      if (N === 0) for (const [k, b] of P.batches) this.batchLog.set(k, b);
+    }
     this.path = null; this.chores = [];
     this.accel = 0; this.lastStep = 0; this.lightAhead = "-";   // (as a journey starting here has them)
     const start = at ?? this.cityStart(N);
@@ -416,7 +468,7 @@ export class Journey {
   // Jump to journey time t, in either direction: from a keyframe of this city if there is one at
   // or before t, else from the start of t's city.
   seekTo(t: number) {
-    t = Math.max(0, t);
+    t = Math.max(0, t, this.frameTime);
     const N = this.cityAt(t);
     if (N === this.st.city && t >= this.st.simTime - 1e-9) { this.advanceTo(t); this.settlePrev(); return; }
     const f = this.frames.get(N), target = Math.floor((t - this.cityStart(N)) / SIM_DT + 1e-6);
@@ -433,6 +485,7 @@ export class Journey {
 
   // Attach street life: replay this city up to now so it is in the state it would have had.
   attachLife(life: LifeHook) {
+    if (this.pinned) throw new Error("attachLife on a journey started from a frame: give its street life as JourneyOptions.life");
     const t = this.st.simTime + this.frac;
     this.life = life;
     this.frames.clear();   // (keyframes so far have no street life)

@@ -13,6 +13,7 @@ import { Crowd } from "./crowd.ts";
 import { Blimp } from "./blimp.ts";
 import type { Scenario } from "./scenario.ts";
 import type { VisitSpec } from "./visits.ts";
+import { SIM_DT } from "./sim.ts";
 
 const START_LEAD = 5;   // s: a stop start's lead before the dwell, by default
 const HOUR_PROBES = 4;  // how many probes startTime makes for a stop start's hour before it gives up
@@ -52,6 +53,10 @@ function withHour(s: RunSetup, hour: number): RunSetup {
 // start").
 export function startTime(setup: RunSetup): { base: number; setup: RunSetup } {
   const sc = setup.scenario, st = sc.start ?? {}, hour = sc.hour;
+  if (sc.frame) {
+    if (sc.start || hour !== undefined) throw new Error("a scenario gives a start frame and a start or an hour both");
+    return { base: sc.frame.step * SIM_DT, setup };
+  }
   if (hour !== undefined && sc.visits?.[0]?.hour !== undefined) throw new Error("a scenario gives its hour and visit 0's arrival hour both");
   if (st.stop === undefined) {
     const base = st.at ?? 0;
@@ -77,10 +82,11 @@ export function startTime(setup: RunSetup): { base: number; setup: RunSetup } {
 }
 
 // The scenario's journey, at journey time `base` (from startTime, with the setup it returned), with
-// its street life. Given visits, it plays from journey time 0 and is advanced to `base` by the
-// caller's first seek; otherwise it starts at base's planned city.
+// its street life. Given a start frame, it starts there; given visits, it plays from journey time 0
+// and is advanced to `base` by the caller's first seek; otherwise it starts at base's planned city.
 export function newJourney(setup: RunSetup, base: number): { journey: Journey; life: StreetLife } {
   const life = lifeOf(setup), visits = setup.scenario.visits;
-  const journey = new Journey(setup.cfg, visits ? 0 : base, setup.season, { visits, probes: setup.probes, clock: clockOf(setup), onEvent: setup.journeyLog, life });
+  const frame = setup.scenario.frame;
+  const journey = new Journey(setup.cfg, frame ? base : visits ? 0 : base, setup.season, { visits, probes: setup.probes, clock: clockOf(setup), onEvent: setup.journeyLog, life, frame });
   return { journey, life };
 }

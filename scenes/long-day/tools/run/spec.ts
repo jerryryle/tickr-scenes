@@ -50,7 +50,7 @@ export function parseRunSpec(spec: string): RunSpec {
   const name = words.find(([k]) => k === "scenario")?.[1];
   const named: Scenario | undefined = name === undefined ? {} : SCENARIOS[name];
   if (!named) throw new Error(`run spec: no scenario "${name}" (src/scenarios.ts)`);
-  const sc: Scenario = { ...named, start: { ...named.start } };
+  const sc: Scenario = { ...named };
   const out: RunSpec = { scenario: sc, view: "", jam: "", scrub: 0, camLog: false, memLog: 0 };
   for (const [k, v] of words) {
     if (k === "seed") sc.seed = runNum(k, v) >>> 0;

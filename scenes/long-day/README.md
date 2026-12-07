@@ -706,6 +706,14 @@ make shot RUN='scenario=mattress-drop camlog' VIDEO=1   # with the TICK, ROAD an
 The scrub check renders each line of `scrub.txt` the same way. `make replay` writes the moment it
 reproduces as a run spec, and with `SCENARIO=<name>` as an entry for `src/scenarios.ts`.
 
+A scenario can start from a pinned start frame (`StartFrame` in `src/journey.ts`) in place of its
+run-up. A frame is the journey's keyframe and its street life at a 10 s boundary of visit 0, and it
+carries a moment over intact whatever later changes to the simulation would make of the run-up.
+`make capture SCENARIO=<name> RECIPE='...'` pins one into `src/pinned.ts` from a board start line
+and moment, or a seed and journey time, and `make capture` recaptures every pinned frame from its
+recipe. `test/frames.ts` checks that a journey from a frame plays as its source, and that each
+pinned scenario still comes to what it `expect`s.
+
 ## Tests
 
 `test/journey.ts` fast-forwards the journey (70 minutes, seed 0 by default) and checks its

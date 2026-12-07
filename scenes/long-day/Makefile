@@ -17,6 +17,9 @@
 #                              headless, rendered round the moment to build/replay/replay.mp4
 #                              (tools/replay.ts); with SCENARIO, also written as a scenario entry
 #                              to build/replay/scenario.txt
+#   make capture [SCENARIO=<name> RECIPE='<JSON>']
+#                              pin a scenario's start frame, or recapture every pinned one, into
+#                              src/pinned.ts (tools/capture.ts); RECIPE for a first pin
 #   make citymap [SEED=1 CITIES=4 DEFINE=...]
 #                              draw the street graphs of a journey's first cities, top down, to
 #                              build/citymap/city<N>.png (needs ffmpeg)
@@ -55,7 +58,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: view stage crest shot replay citymap draft draftworld draftroads relot restyle clearstops tractorturns vicjunctions maps
+.PHONY: view stage crest shot replay capture citymap draft draftworld draftroads relot restyle clearstops tractorturns vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -239,6 +242,14 @@ replay: | prebuild $(DEPS)
 	@$(TICKR) render build/replay --steps "timeout none; render $$(cat build/replay/secs.txt) png 0.1 to frames/" --out replay $$(cat build/replay/render-args.txt) | grep '^step: render'
 	@$(call clip,build/replay/dist/replay/frames,build/replay/replay.mp4)
 	@echo "replay -> scenes/long-day/build/replay/replay.mp4"
+
+# Pinned start frames (tools/capture.ts): the named scenario's, or with no name every pinned
+# scenario's, captured afresh from its recipe into src/pinned.ts. A scenario pinned for the first
+# time gives its recipe (src/scenario.ts Recipe) as RECIPE.
+capture: | prebuild $(DEPS)
+	@mkdir -p build/capture
+	@$(call node-program,tools/capture.ts,build/capture)
+	@node build/capture/capture.mjs $(SCENARIO) $(if $(RECIPE),'$(RECIPE)')
 
 # Top-down maps of a journey's cities (tools/citymap.ts).
 SEED   ?= 1

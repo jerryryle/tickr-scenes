@@ -90,8 +90,14 @@ export class Traffic {
   // A new city: no vehicles, and the random stream from the city's seed.
   reset(seed: number) { this.clear(); this.rng.s = seed >>> 0; this.nextId = 0; this.bookSeq = 0; }
 
+  // (With what the last step left for the journey's next one to read before this steps again:
+  // the truck's way, its booking car and its line, which truckZoneStop answers from, and the
+  // vehicles' circles as the step drew them. The lookup by id is the step's, rebuilt.)
   save() {
-    return { rng: this.rng.s, id: this.nextId, seq: this.bookSeq, truckBk: this.truckBk, truckStill: this.truckStillT, truckYields: this.truckYieldsAt, cars: this.cars.map((c) => ({ ...c, kind: c.kind.id, path: c.path.route, next: c.next?.route ?? null })) };
+    const T = this.truckPath, tc = this.truckCar;
+    return { rng: this.rng.s, id: this.nextId, seq: this.bookSeq, truckBk: this.truckBk, truckStill: this.truckStillT, truckYields: this.truckYieldsAt, cars: this.cars.map((c) => ({ ...c, kind: c.kind.id, path: c.path.route, next: c.next?.route ?? null })),
+      truckPath: T ? { ...T, path: T.path.route } : null, truckLine: this.truckLine, truckCar: tc ? { ...tc, kind: { ...tc.kind }, path: tc.path.route, next: null } : null,
+      obstacles: this.obstacles };
   }
   load(o: ReturnType<Traffic["save"]>, plan: CityPlan) {
     this.rng.s = o.rng; this.nextId = o.id; this.bookSeq = o.seq ?? 0; this.truckBk = o.truckBk ?? null; this.truckStillT = o.truckStill ?? 0; this.truckYieldsAt = o.truckYields ?? -1; this.truckCar = null;
@@ -99,7 +105,15 @@ export class Traffic {
     // dead end, no way on: drive.)
     this.cars = o.cars.map((c) => { const path = new Path(plan.graph, c.path); return { ...c, kind: this.kinds.find((k) => k.id === c.kind)!, path, next: c.next ? new Path(plan.graph, c.next) : (c as { next?: unknown }).next === undefined ? this.planOn(plan.graph, path, !!c.cable, path.endA) : null }; });
     for (const c of this.cars) c.path.eval(c.s, this.pose);   // the path remembers its last lane offset
+    const T = o.truckPath ?? null, tc = o.truckCar ?? null;
+    this.truckPath = T ? { ...T, path: new Path(plan.graph, T.path) } : null;
+    this.truckLine = o.truckLine ?? null;
+    this.truckCar = tc ? { ...tc, path: this.truckPath?.path ?? new Path(plan.graph, tc.path) } as unknown as Car : null;
     this.obstacles.length = 0;
+    if (o.obstacles) this.obstacles.push(...o.obstacles);
+    this.byId.clear();
+    for (const c of this.cars) this.byId.set(c.id, c);
+    if (this.truckCar) this.byId.set(-2, this.truckCar);
   }
 
   // `truck` is the truck's body as circles; `peds` the pedestrians. `density` scales how many.
