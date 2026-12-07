@@ -90,13 +90,13 @@ export interface VisitSpec {
   cast?: CastEntry[];    // (Things placed in it, in turn: life.ts StreetLife.placeCast.)
   driveOut?: DriveSpec;  // (The events of the drive out of it, to the next visit: country.ts editDrive.)
 }
-// The events of a drive (docs/scenario-refactor-plan.md, "The placement API", item 5), which the
-// road's map gives otherwise. `drop` leaves the map's pieces of these kinds off the drive ("all":
-// every kind `add` takes). `add` puts pieces on, `at` metres along the drive the way it is driven,
-// on side `side` (1 by default); a herd's `variant` is its number of cows (8 to 11, 10 by default),
-// and the other kinds take none. `weigh` opens or shuts a weigh station facing the drive, which the
-// drive seed decides otherwise. `oncoming` gives the seconds into the drive at which oncoming cars
-// meet the truck ("none": no cars), which the drive seed draws otherwise.
+// The events of a drive (country.ts editDrive), which the road's map gives otherwise. `drop` leaves
+// the map's pieces of these kinds off the drive ("all": every kind `add` takes). `add` puts pieces
+// on, `at` metres along the drive the way it is driven, on side `side` (1 by default); a herd's
+// `variant` is its number of cows (8 to 11, 10 by default), and the other kinds take none. `weigh`
+// opens or shuts a weigh station facing the drive, which the drive seed decides otherwise.
+// `oncoming` gives the seconds into the drive at which oncoming cars meet the truck ("none": no
+// cars), which the drive seed draws otherwise.
 export type AddKind = "cattle" | "tractor" | "construction" | "weigh" | "rail";
 export interface DriveSpec {
   add?: { kind: AddKind; at: number; side?: 1 | -1; variant?: number }[];
@@ -104,7 +104,7 @@ export interface DriveSpec {
   weigh?: "open" | "shut";
   oncoming?: "none" | number[];
 }
-// A thing a visit places (docs/scenario-refactor-plan.md, "The placement API"). `at` is a site's
+// A thing a visit places. `at` is a site's
 // name or a block as "bx,bz"; `side` a side of that block (0 by default); `seed` what the rest of
 // it is drawn from (by default hashed from the visit's gags seed and the entry's place in the cast).
 // 1. A street vignette, placed when the crowd's focus (the truck, or the town's nearest gate) comes

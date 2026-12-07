@@ -37,8 +37,7 @@
 // (traffic.ts, where a car drawn square takes no chord). In the second, a Ryder turning right in,
 // pulled into the junction before its wide swing, took the ramp room for in its lane and stood
 // there (traffic.ts turnAhead). Each fails unless its cast Ryder passes the truck. zoneStop stays
-// unguarded until a cast car can stand in a chosen lane (docs/scenario-refactor-plan.md, section 9,
-// "Deferred", item 1).
+// unguarded: staging it needs a cast car standing in the inner lane, which no cast car can yet.
 // It also fails if a car's middle moves more than JUMP_MAX across its heading in one step, or its
 // heading turns more than TURN_MAX. Seed 5's city 1: cars part way back to the kerb lane after a
 // left turn, the merge hold starting with something parked ahead, were snapped up to 2.8 m back into

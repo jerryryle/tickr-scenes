@@ -49,8 +49,8 @@ function withHour(s: RunSetup, hour: number): RunSetup {
 // which has visit 0's arrival hour solved for the scenario's `hour`. A stop start is found by playing
 // visit 0 with the same street life and clock as the run. Its hour needs repeated probes, since the
 // street life follows the hour and the hour follows the time from arrival to the start; they stop
-// once two agree, and give up after HOUR_PROBES (docs/scenario-refactor-plan.md, "The hour at the
-// start").
+// once two agree, and give up after HOUR_PROBES. They can disagree when an hour at which the crowd's
+// or the vignettes' draws change lies between the two arrival hours.
 export function startTime(setup: RunSetup): { base: number; setup: RunSetup } {
   const sc = setup.scenario, st = sc.start ?? {}, hour = sc.hour;
   if (sc.frame) {

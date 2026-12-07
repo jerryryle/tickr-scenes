@@ -231,7 +231,7 @@ const DOOR_BLOCK_R = 0.5, DOOR_BLOCK_AT = 1.0;
 // in place of its run-up (StartFrame), with `life` given.
 export interface JourneyClock { wall0: number; timeOfDay: Config["timeOfDay"] }
 export interface JourneyOptions { visits?: Record<number, VisitSpec>; probes?: DriverProbes; clock?: JourneyClock; onEvent?: (line: string) => void; life?: LifeHook; frame?: StartFrame }
-// A pinned start frame (docs/scenario-refactor-plan.md, "Starts and capture"): the keyframe of a
+// A pinned start frame (scenario.ts Scenario.frame): the keyframe of a
 // moment in visit 0, taken on a keyframe boundary (`step`, a multiple of KEYFRAME_STEPS), with its
 // street life. `journey` and `life` are the JSON strings a keyframe holds, kept as strings so that
 // doubles keep every bit, and `batches` the batches of stops planned before it (captureSpecs

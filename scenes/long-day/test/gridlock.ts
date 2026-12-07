@@ -2,7 +2,7 @@
 // street: seed 659803215's city 15, a tractor whose trailer would swing in across a car standing in
 // the next lane. Nine more cases (seed 2539665337's cities 9 and 4, seed 3442198800's 66, 58, 59
 // and 60, seed 11's 19 and 10 and seed 7's 7) were dropped once none of them reached its deadlock
-// (docs/scenario-refactor-plan.md, commit 12). A case is kept only while a lot of clowns is sent out
+// (commit 61ac6c4). A case is kept only while a lot of clowns is sent out
 // in it, and the test fails when none is.
 // Held so (journey.ts JAM_HONK) the truck honks, to no avail; then the clowns come and carry off
 // whatever holds it up (clowns.ts), as often as it takes. Fails if it stands still in the street

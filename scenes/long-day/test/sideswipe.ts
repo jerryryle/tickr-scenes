@@ -22,7 +22,7 @@
 // across its nose as it came up behind, its tail swinging into it (traffic.ts TRUCK_CUT_ROOM).
 // A case is kept only while a vehicle still comes within NEAR_MIN of the truck in it, and the test
 // fails when none does. Seed 11's city 5, seed 7's city 20 and seed 1399257032's city 0 were dropped
-// once none came that close (docs/scenario-refactor-plan.md, commit 12), and seed 3442198800's city 63
+// once none came that close (commit 61ac6c4), and seed 3442198800's city 63
 // (captured as its city 65) once traffic judged its way into a turn along its path (traffic.ts
 // turnAhead).
 import * as THREE from "three@0.187.0";

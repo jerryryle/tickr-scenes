@@ -1,6 +1,5 @@
-// A scenario: a situation set up exactly, to test or to film (docs/scenario-refactor-plan.md, "The
-// scenario value"). The named ones are in scenarios.ts; tools/run.ts builds one from its run spec,
-// and simrun.ts plays one headless. The type lives apart from the data, because flatten bundles a
+// A scenario: a situation set up exactly, to test or to film. The named ones are in scenarios.ts;
+// tools/run.ts builds one from its run spec, and simrun.ts plays one headless. The type lives apart from the data, because flatten bundles a
 // module imported for its types too, and the board build (longday.ts) needs only the type.
 import type { VisitSpec } from "./visits.ts";
 import type { StartFrame, Journey } from "./journey.ts";

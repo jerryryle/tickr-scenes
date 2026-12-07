@@ -2,7 +2,11 @@
 // drive out of the visit. Each kind it adds is put on a road with the map's own pieces of those kinds
 // dropped, at the first place along the drive (in 50 m steps) where the drafter's rules allow it, and
 // the drive must then do what that kind does: the truck stops for a herd, a rail crossing and an open
-// weigh station, keeps to the work zone's speed through it, and passes a tractor. The test also checks
+// weigh station, keeps to the work zone's speed through it, and passes a tractor. Each stop is made
+// where it was planned, the truck within a metre of it from its arrival to the end of its dwell, also
+// on a road with a rail crossing and a herd: the drive takes as long as its stops need (country.ts
+// fitDuration), where seed 500's road out of city 2 was once laid 592 m too long for its 222 s and the
+// truck was eased on through the rail crossing, 450 m past it, as the train went by. It also checks
 // that `drop: "all"` leaves none of the kinds, that given oncoming cars replace the drawn ones, and
 // that a misplaced piece and a weigh station opened where there is none each throw.
 import { CountryRoad, editDrive, ZONE_V } from "../src/country.ts";
@@ -28,6 +32,14 @@ function fit(id: string, back: boolean, kind: AddKind): number {
   }
   throw new Error(`no place for a ${kind} on ${id}`);
 }
+// Whether each of the drive's stops is made where it was planned: the truck within a metre of it
+// from its arrival to the end of its dwell.
+function stopsKept(what: string, road: CountryRoad) {
+  for (const x of road.stops) for (let t = x.arrive; t <= x.arrive + x.dwell; t += 1) {
+    const d = road.sAt(t) - x.s;
+    if (Math.abs(d) > 1) { err(`${what}: the truck is ${d.toFixed(0)} m off its ${x.kind} stop ${(t - x.arrive).toFixed(0)} s into it`); return; }
+  }
+}
 const thrown = (f: () => unknown) => { try { f(); return ""; } catch (e) { return (e as Error).message; } };
 
 // Each kind on a road it fits on (test/scenarios.ts --roads lists a city's roads).
@@ -41,6 +53,7 @@ for (const [kind, id, back] of CASES) {
   if (kind === "cattle" || kind === "rail" || kind === "weigh") {
     if (!stops.includes(kind)) err(`${kind} on ${id}: the truck does not stop for it (its stops: ${stops.join(", ") || "none"})`);
     if (kind === "weigh" && !road.weighOpen) err(`weigh on ${id}: the weigh station is not open`);
+    stopsKept(`${kind} on ${id}`, road);
     what = `the truck stops for it`;
   } else if (kind === "construction") {
     let vmax = 0, n = 0;   // (The braking curve lands a little over ZONE_V at the zone's start: 12.06 m/s on r1.)
@@ -55,6 +68,14 @@ for (const [kind, id, back] of CASES) {
   console.log(`ok   ${kind} on ${id} at ${at} m: ${what}`);
 }
 
+// A rail crossing and a herd on one road, whose stops the road's time at cruising pace leaves no room
+// for: without fitDuration the truck is eased on through both, over a kilometre past them.
+{
+  const road = drive("r16", false, { drop: "all", add: [{ kind: "rail", at: 900 }, { kind: "cattle", at: 2050 }] });
+  if (road.stops.length !== 2) err(`r16 with a rail crossing and a herd: its stops are ${road.stops.map((x) => x.kind).join(", ") || "none"}`);
+  stopsKept("r16 with a rail crossing and a herd", road);
+  console.log(`ok   r16: a rail crossing and a herd, each stop made where it was planned in its ${road.duration.toFixed(0)} s`);
+}
 // Dropping every kind from a road that has some.
 {
   const before = drive("r32", false, {}).pieces.filter((p) => KINDS.includes(p.kind as AddKind)).length;

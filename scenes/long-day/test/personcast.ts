@@ -3,8 +3,7 @@
 // with the block at the first corner they reach and wait to cross at the second, as their script
 // says, cross on their green, and still be about once the truck has gone on far past them (a cast
 // person is exempt from the despawn distance). A jogger cast in the storybook town, an unknown kind
-// and a side the block lacks must each throw. (A person cast to hold up the truck at a corner, as
-// docs/scenario-refactor-plan.md has test/pedcast.ts do, waits for pinned start frames: no
+// and a side the block lacks must each throw. (No test casts a person to hold up the truck at a corner: no
 // placement along the named scenarios' routes made the truck wait on its cast person.)
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
