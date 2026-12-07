@@ -7,20 +7,21 @@
 // begun loads all its units, and the freight either side (journey.ts freightFor). It also checks
 // that the picker never draws the storybook goods unless asked, whatever its caller allows, and
 // that no catalogue storybook town has a facility of any other city's.
-// The optional args are seeds (comma separated; default: the first three whose first storybook
-// town is city 2 to 5).
+// The optional args are seeds (comma separated; default: 1, 2, 3), each played with the next town
+// of the style as its visit 1.
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
-import { journeyStyle, citiesOfStyle } from "../src/visits.ts";
+import { citiesOfStyle } from "../src/visits.ts";
 import { CARGO, CARGO_BY_ID, pickCargo, STORY_CARGO, STORY_FREIGHT, STORY_FREIGHT_IN, STORY_TOWN } from "../src/cargo.ts";
 import { facilityAt, isStoryFacility } from "../src/facilities.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { STYLES } from "../src/styles.ts";
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
-const storyAt = (seed: number) => { for (let N = 0; N < 12; N++) if (journeyStyle(seed, N).theme?.id === "storybook") return N; return -1; };
-const SEEDS: number[] = argv[0] ? argv[0].split(",").map(Number) : [];
-for (let seed = 0; !argv[0] && SEEDS.length < 3 && seed < 400; seed++) if (storyAt(seed) >= 2 && storyAt(seed) <= 5) SEEDS.push(seed);
+// The cases: each seed's journey with visit 1 set to a catalogue storybook town (visits.ts VisitSpec), the
+// catalogue's towns of the style in turn, after a city the seed draws.
+const R = 1, TOWNS = citiesOfStyle("storybook");
+const SEEDS: number[] = argv[0] ? argv[0].split(",").map(Number) : [1, 2, 3];
 // The goods go by hand, on the hand truck, rolled or between two.
 const PERIOD = new Set(["carry", "handTruck", "roll", "teamLift"]);
 const fails: string[] = [];
@@ -35,9 +36,8 @@ for (const F of citiesOfStyle("storybook")) {
 const kinds = new Set<string>();
 let pickups = 0, drops = 0, made = 0, steps = 0;
 for (const seed of SEEDS) {
-  const R = storyAt(seed);
-  if (R < 1) { fails.push(`seed ${seed}: no storybook city in its first 12`); continue; }
-  const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn"), seen = new Set<string>();
+  const town = TOWNS[SEEDS.indexOf(seed) % TOWNS.length].id;
+  const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { visits: { [R]: { city: town } } }), seen = new Set<string>();
   const fail = (m: string) => fails.push(`seed ${seed} city ${j.st.city} t${j.st.cityTime.toFixed(0)}: ${m}`);
   // The freight either side.
   const fin = j.freightFor(R)?.cargo ?? "none", fout = j.freightFor(R + 1)?.cargo ?? "none";
@@ -93,7 +93,7 @@ for (let i = 0; i < 4000; i++) {
   drawn.add(c.id);
 }
 if (drawn.size !== STORY_TOWN.size) fails.push(`pickCargo drew only ${drawn.size} of the ${STORY_TOWN.size} storybook goods`);
-console.log(`seeds ${SEEDS.join(",")}: ${steps} steps; in the storybook towns ${pickups} pickups (${made} made) and ${drops} drops of ${kinds.size} kinds (${[...kinds].join(", ")})`);
+console.log(`seeds ${SEEDS.join(",")} (${SEEDS.map((_, i) => TOWNS[i % TOWNS.length].id).join(", ")}): ${steps} steps; in the storybook towns ${pickups} pickups (${made} made) and ${drops} drops of ${kinds.size} kinds (${[...kinds].join(", ")})`);
 if (pickups < 6) fails.push(`only ${pickups} pickups in the storybook towns`);
 if (kinds.size < 5) fails.push(`only ${kinds.size} kinds of storybook goods moved`);
 for (const f of fails.slice(0, 20)) console.log("FAIL " + f);
