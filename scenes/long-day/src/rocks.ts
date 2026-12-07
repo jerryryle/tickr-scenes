@@ -7,10 +7,12 @@ import { Batch } from "./geom.ts";
 
 type RkRand = () => number;
 const RK_LICHEN = [0x9aa05a, 0xc8b870, 0x7a8a52];
-// The icosphere's corners, three to a face (made once).
+// The icosphere's corners, three to a face (made once). IcosahedronGeometry is built without an
+// index, so its positions are read as they are: toNonIndexed() on it logs a warning, which the board
+// treats as the scene crashing.
 let rkSphere: Float32Array | null = null;
 function rkFaces() {
-  return rkSphere ??= new THREE.IcosahedronGeometry(1, 1).toNonIndexed().getAttribute("position").array as Float32Array;
+  return rkSphere ??= new THREE.IcosahedronGeometry(1, 1).getAttribute("position").array as Float32Array;
 }
 function rkShade(c: number, k: number) {
   const r = Math.min(255, ((c >> 16) & 255) * k), g = Math.min(255, ((c >> 8) & 255) * k), b = Math.min(255, (c & 255) * k);
