@@ -1,5 +1,5 @@
 // Test: traffic passes the truck parked at its stop. Replays cities where cars once stood behind it
-// or beside it for good while it worked a stop, to the end of the city's slot, and fails if a car
+// or beside it for good while it worked a stop, and fails if a car
 // going its way stands still within 30 m behind it and 12 m ahead of it, within a lane either side,
 // for longer than STILL_MAX while it is parked. Not counted is one holding at a junction's line,
 // where it waits its turn, or at a red light's line, or queued behind one that is. Nor is one held
@@ -30,17 +30,19 @@
 // (traffic.ts, `tail`). Traffic has shifted since several of these were found, and four of the
 // cases no longer arise with their fix switched off: seed 4's city 5 for zoneStop, seed 5's city 5
 // for `holdTurn`, and seed 3442198800's city 2 for the hatch and the ice cream van. Only a staged
-// case would guard those fixes again.
+// case would guard those fixes again. Seed 4's city 5 and seed 5's city 5 are dropped from the cases
+// (docs/scenario-refactor-plan.md, section 9, "Deferred", item 2).
 // It also fails if a car's middle moves more than JUMP_MAX across its heading in one step, or its
 // heading turns more than TURN_MAX. Seed 5's city 1: cars part way back to the kerb lane after a
 // left turn, the merge hold starting with something parked ahead, were snapped up to 2.8 m back into
 // the inner lane, and then, kept in place against the easing, swung up to 19 degrees (traffic.ts,
 // the merge hold and heldIn). A corner taken at speed turns about 8 degrees in a step.
-// Each case starts where it always has, at its slot (the city it was found in) times city 0's
-// period, and is named by the city that time falls in, the city it replays.
+// A case is kept only while a car going the truck's way passes it parked, from behind it to ahead of
+// it, and the test fails when none does.
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
+import type { VisitSpec } from "../src/visits.ts";
 import { SIM_DT } from "../src/sim.ts";
 import { StreetLife } from "../src/life.ts";
 import { Traffic } from "../src/traffic.ts";
@@ -50,13 +52,29 @@ import { kerbDoors, pavementObstacles } from "../src/city.ts";
 
 // (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
 const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
+// Each case is a city where it happened as the journey once played it, captured as visit specs
+// (visits.ts VisitSpec) for that city and the next and played as visits 0 and 1: `city` is the
+// city's index when it was found, `from` the seconds into the visit its run starts and `secs` how
+// long it runs.
+type Case = { seed: number; city: number; from: number; secs?: number; visits: [VisitSpec, VisitSpec] };
+const CASES: Case[] = [
+  {"seed":1,"city":0,"from":0,"secs":1909,"visits":[{"city":"coastal-twin-peaks-bay","arriveBy":"r57","truck":"box26","season":"autumn","weather":"clear","snow":false,"freight":"none","index":0,"clock":0,"jobs":1,"dressing":605305889,"gags":3049890883,"drive":1,"stops":[]},{"city":"port-north-harbor","arriveBy":"r26","freight":{"cargo":"drums","units":4,"truck":"box26"},"index":1,"season":"winter","weather":"snow","snow":true}]},
+  {"seed":1,"city":4,"from":13.7,"secs":1909,"visits":[{"city":"coastal-seacliff","arriveBy":"r83","truck":"box26","season":"autumn","weather":"overcast","snow":false,"freight":{"cargo":"comicBundles","units":5,"truck":"box26"},"index":4,"clock":7626.3,"jobs":1,"dressing":2423433980,"gags":86789780,"drive":1,"stops":[]},{"city":"fair-futura","arriveBy":"r49","freight":{"cargo":"plasticPellets","units":4,"truck":"box26"},"index":5,"season":"winter","weather":"snow","snow":true}]},
+  {"seed":1,"city":5,"from":65.5,"secs":1909,"visits":[{"city":"fair-futura","arriveBy":"r49","truck":"box26","season":"winter","weather":"snow","snow":true,"freight":{"cargo":"plasticPellets","units":4,"truck":"box26"},"index":5,"clock":9484.5,"jobs":1,"dressing":1750964675,"gags":1788265175,"drive":1,"stops":[]},{"city":"metro-empire-point","arriveBy":"r27","freight":{"cargo":"souvenirCrates","units":8,"truck":"box26"},"index":6,"season":"spring","weather":"clear","snow":false}]},
+  {"seed":2,"city":1,"from":0,"secs":2017,"visits":[{"city":"coastal-fogcrest","arriveBy":"r42","truck":"box26","season":"winter","weather":"cloudy","snow":false,"freight":{"cargo":"parcels","units":8,"truck":"box26"},"index":1,"clock":2018,"jobs":2,"dressing":4178746348,"gags":3453845308,"drive":2,"stops":[]},{"city":"metro-grand-central","arriveBy":"r24","freight":{"cargo":"boxes","units":8,"truck":"box26"},"index":2,"season":"spring","weather":"clear","snow":false}]},
+  {"seed":2,"city":3,"from":1871,"secs":2017,"visits":[{"city":"desert-palm-vista","arriveBy":"r68","truck":"box26","season":"summer","weather":"clear","snow":false,"freight":{"cargo":"appliances","units":3,"truck":"box26"},"index":3,"clock":6201,"jobs":2,"dressing":381437790,"gags":3971942911,"drive":2,"stops":[{"stops":[{"kind":"pickup","at":"-7,10","cargo":"kegs","units":8,"job":16},{"kind":"drop","at":"-6,6","cargo":"kegs","units":4,"job":16},{"kind":"drop","at":"-3,4","cargo":"kegs","units":4,"job":16}],"counter":19,"noSwap":false,"intercity":false},{"stops":[{"kind":"pickup","at":"-5,1","cargo":"bagged","units":2,"job":24},{"kind":"drop","at":"-6,-2","cargo":"bagged","units":2,"job":24}],"counter":24,"noSwap":true,"intercity":false},{"stops":[{"kind":"pickup","at":"-10,4","cargo":"produce","units":9,"job":27},{"kind":"depart"}],"counter":27,"noSwap":true,"intercity":true}]},{"city":"mainstreet-willow-creek","arriveBy":"r29","freight":{"cargo":"produce","units":9,"truck":"box26"},"index":4,"season":"autumn","weather":"overcast","snow":false}]},
+  {"seed":5,"city":3,"from":170.2,"secs":1940,"visits":[{"city":"brick-ironworks","arriveBy":"r62","truck":"box26","season":"summer","weather":"clear","snow":false,"freight":{"cargo":"appliances","units":4,"truck":"box26"},"index":3,"clock":5652.8,"jobs":5,"dressing":3752608673,"gags":2011887867,"drive":5,"stops":[]},{"city":"metro-midtown","arriveBy":"r40","freight":{"cargo":"kegs","units":8,"truck":"box26"},"index":4,"season":"autumn","weather":"rain","snow":false}]},
+  {"seed":11,"city":0,"from":0,"secs":2066,"visits":[{"city":"mainstreet-willow-creek","arriveBy":"r85","truck":"box26","season":"autumn","weather":"clear","snow":false,"freight":"none","index":0,"clock":0,"jobs":11,"dressing":1468887689,"gags":724749465,"drive":11,"stops":[]},{"city":"desert-palm-vista","arriveBy":"r29","freight":{"cargo":"appliances","units":4,"truck":"box26"},"index":1,"season":"winter","weather":"cloudy","snow":false}]},
+  {"seed":4,"city":2,"from":336.6,"secs":1877,"visits":[{"city":"victorian-ravensgate","arriveBy":"r20","truck":"box26","season":"spring","weather":"clear","snow":false,"freight":{"cargo":"teaChests","units":8,"truck":"box26"},"index":2,"clock":3419.4,"jobs":4,"dressing":3667643682,"gags":4294901935,"drive":4,"stops":[{"stops":[{"kind":"pickup","at":"6,0","cargo":"milkChurns","units":4,"job":1},{"kind":"pickup","at":"11,2","cargo":"grandfatherClock","units":1,"job":4},{"kind":"drop","at":"9,5","cargo":"grandfatherClock","units":1,"job":4},{"kind":"drop","at":"5,1","cargo":"milkChurns","units":4,"job":1}],"counter":4,"noSwap":false,"intercity":false}]},{"city":"desert-saguaro-springs","arriveBy":"r60","freight":{"cargo":"stoutCasks","units":4,"truck":"box26"},"index":3,"season":"summer","weather":"clear","snow":false}]},
+  {"seed":5,"city":1,"from":0,"secs":1940,"visits":[{"city":"desert-saguaro-springs","arriveBy":"r60","truck":"box26","season":"winter","weather":"overcast","snow":false,"freight":{"cargo":"aleBarrels","units":4,"truck":"box26"},"index":1,"clock":1941,"jobs":5,"dressing":52665795,"gags":4047671132,"drive":5,"stops":[]},{"city":"mainstreet-maple-falls","arriveBy":"r34","freight":{"cargo":"kegs","units":6,"truck":"box26"},"index":2,"season":"spring","weather":"cloudy","snow":false}]},
+  {"seed":3442198800,"city":2,"from":154,"secs":2063,"visits":[{"city":"port-north-harbor","arriveBy":"r26","truck":"box26","season":"spring","weather":"rain","snow":false,"freight":{"cargo":"kegs","units":8,"truck":"box26"},"index":2,"clock":3974,"jobs":3442198800,"dressing":1702128717,"gags":2603764643,"drive":3442198800,"stops":[{"stops":[{"kind":"pickup","at":"5,2","cargo":"carTires","units":4,"job":16},{"kind":"drop","at":"6,2","cargo":"carTires","units":2,"job":16},{"kind":"drop","at":"10,3","cargo":"carTires","units":2,"job":16}],"counter":16,"noSwap":false,"intercity":false}]},{"city":"mainstreet-cedar-junction","arriveBy":"r73","freight":{"cargo":"truckTires","units":4,"truck":"box26"},"index":3,"season":"summer","weather":"clear","snow":false}]},
+  {"seed":34,"city":4,"from":118.1,"secs":1882,"visits":[{"city":"fair-futura","arriveBy":"r49","truck":"box26","season":"autumn","weather":"rain","snow":false,"freight":{"cargo":"vacuumTubes","units":6,"truck":"box26"},"index":4,"clock":7413.9,"jobs":34,"dressing":2489039941,"gags":3101306192,"drive":34,"stops":[]},{"city":"port-puget-point","arriveBy":"r87","freight":{"cargo":"souvenirCrates","units":8,"truck":"box26"},"index":5,"season":"winter","weather":"snow","snow":true}]},
+];
 {
   const proc = (globalThis as any).process, STILL_MAX = 20, JUMP_MAX = 0.25, TURN_MAX = 10, errs: string[] = [];
-  for (const [seed, city, slot] of [[1, 0, 0], [1, 4, 4], [1, 5, 5], [2, 1, 1], [2, 3, 4], [5, 3, 3], [11, 0, 0], [4, 2, 2], [5, 1, 1], [4, 4, 5], [5, 4, 5], [3442198800, 2, 2], [34, 4, 4]]) {
+  for (const { seed, city, from, secs, visits } of CASES) {
     const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic();
-    const period = new Journey(readConfig({ seed } as any), 0, "autumn").period;
-    const t0 = slot * period, j = new Journey(readConfig({ seed } as any), t0, "autumn");
-    if (j.st.city !== city) errs.push(`seed ${seed}: slot ${slot} starts in city ${j.st.city}, not ${city}`);
+    const j = new Journey(readConfig({ seed } as any), 0, "autumn", { visits: { 0: visits[0], 1: visits[1] } });
     j.attachLife(new StreetLife(traffic, new Crowd(streetProbes), new Blimp()));
     // (Whether car c waits at a junction's line, or at the line of the light it stops for (traffic.ts
     // drive: its front 0.8 m short), itself or queued behind a few cars. Stopping for a light further
@@ -70,8 +88,11 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
       return false;
     };
     const held = new Map<number, number>(), last = new Map<number, [number, number, unknown, number]>();
-    let most = 0, jumps = 0;
-    while (j.st.simTime < t0 + period - 1) {
+    let most = 0, jumps = 0, passed = 0;
+    const behind = new Set<number>();
+    while (j.st.simTime < from - 1e-6) j.step();
+    const t0 = j.st.simTime;
+    while (j.st.simTime < from + secs!) {
       j.step();
       for (const c of (traffic as any).cars) {
         const l = last.get(c.id);
@@ -84,18 +105,21 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
         }
         last.set(c.id, [c.x, c.z, c.path, c.h]);
       }
-      if (j.st.mode !== "dwell") { held.clear(); continue; }
+      if (j.st.mode !== "dwell") { held.clear(); behind.clear(); continue; }
       const h = j.pose.h, fx = Math.cos(h), fz = -Math.sin(h);
       for (const c of (traffic as any).cars) {
         const rx = c.x - j.pose.x, rz = c.z - j.pose.z, along = rx * fx + rz * fz, side = rx * -fz + rz * fx;
         const near = !c.cable && Math.cos(c.h - h) > 0.7 && along > -30 && along < 12 && Math.abs(side) < 5;
         const t = near && c.v < 0.05 && !atLine(c) && !(c.byTruck && !c.passStill) ? (held.get(c.id) ?? 0) + SIM_DT : 0;
         held.set(c.id, t);
+        // (A car going its way passes it: from behind it to ahead of it in one stop.)
+        if (!c.cable && Math.cos(c.h - h) > 0.7 && Math.abs(side) < 5) { if (along < -5 && along > -30) behind.add(c.id); else if (along > 5 && behind.delete(c.id)) passed++; }
         if (t > most) most = t;
         if (t > STILL_MAX && t - SIM_DT <= STILL_MAX) errs.push(`seed ${seed} city ${city}: a ${c.kind.id} stood ${STILL_MAX} s by the parked truck (at ${(j.st.simTime - t0).toFixed(0)} s, ${along.toFixed(1)} m along it, ${side.toFixed(1)} m to the side)`);
       }
     }
-    console.log(`passing: seed ${seed} city ${city}, longest stand by the parked truck ${most.toFixed(0)} s`);
+    console.log(`passing: seed ${seed} city ${city}, longest stand by the parked truck ${most.toFixed(0)} s, ${passed} cars passed it`);
+    if (!passed) errs.push(`seed ${seed} city ${city}: no car passed the parked truck, so the case no longer reaches its stop`);
   }
   if (errs.length) { for (const e of errs) console.error(e); proc.exit(1); }
 }

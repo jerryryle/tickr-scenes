@@ -6,8 +6,8 @@ anything placed in it. A scenario starts from a recipe or a pinned start frame, 
 vignettes, people and drive events. Cameras and logging stop being scene behaviour and become hooks that
 only the test entry installs. When the plan is done, `src/debug.ts` is deleted, the published scene
 imports no test code, and every scrub case, test render, themed-city scan, regression test, feature run,
-catalogue sweep and tool sets up its situation directly. The exceptions are two `test/passing.ts` cases
-that no longer arise and wait for traffic placement (section 9, "Deferred", item 2). Only the variety
+catalogue sweep and tool sets up its situation directly. The exceptions are the regression cases
+that no longer arise and wait for traffic placement (section 9, "Deferred", items 2 and 7). Only the variety
 sweeps keep their seeds, because ranging over seeds is their purpose (section 5.2, "Tests that keep
 their seeds").
 
@@ -746,6 +746,17 @@ remaining consts, and their shipping defaults stay no-ops. Sizes are rough judge
        2.8, "Starts and capture", last paragraph).
     6. The acceptance check is each test's per-case summary line (for example `gridlock.ts:47`,
        `sideswipe.ts:74`), unchanged before and after. `ticket.ts` already moved in commit 6.
+    7. As built: a case whose guard fails today is dropped, decided on 2026-12-06, and waits for
+       traffic placement (section 9, "Deferred", item 7). Each case is captured at the moment its old
+       run started, as `from` seconds into its visit, and plays the same length. The guards are a lot
+       of clowns sent out (`gridlock.ts`), a vehicle within 0.5 m of the truck (`sideswipe.ts`), a car
+       passing the parked truck (`passing.ts`) and the truck leaving town late (`deadline.ts`, which
+       now plays its city with street life, without which the truck leaves on time). One of
+       `gridlock.ts`'s ten cases is kept, six of `sideswipe.ts`'s nine, all eleven of `passing.ts`'s
+       and one of `deadline.ts`'s three. `roadstops.ts` is deleted, because its one case makes no
+       stop on the road. `vanish.ts` is deleted, because the item 3 probe found neither incident: no
+       car stood 55 s behind the parked truck in seed 1511948805's 4700 s run, and no cable car
+       reached the end of its line in seed 13's first 5 minutes.
 13. **Replace catalogue sweeps that pass through seeds with city and road ids** (about ten files).
     `citySeedOf(seed, N)` is only `cityHeadOf(seed, N).key` (`country.ts:329`), so these loop the
     catalogue or take ids: `signals.ts:51`, `signalposts.ts:36` (its driven part at `:137` stays a
@@ -914,3 +925,9 @@ These wait until a test or render asks for them.
    leave room for it.
 6. The other module globals that tests set (`FIG_STYLE`, `DOOR_CLASHES`, `CONTENTS`) and the render
    singletons. They are presentation state, and one presentation runs per process.
+7. The regression cases dropped in commit 12 because their situation no longer arises, to be
+   written again with traffic placement: `gridlock.ts`'s seed 2539665337 cities 9 and 4, seed
+   3442198800 cities 66, 58, 59 and 60, seed 11 cities 19 and 10 and seed 7 city 7;
+   `sideswipe.ts`'s seed 11 city 5, seed 7 city 20 and seed 1399257032 city 0; `deadline.ts`'s seed 3
+   city 3 and seed 500 city 11; `roadstops.ts`'s seed 500 city 2; and both of `vanish.ts`'s
+   incidents.

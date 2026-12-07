@@ -1,20 +1,17 @@
-// Test: no gridlock ever holds the truck for good. Replays cities where it once stood still in the
-// street to the end of the city's slot (two boards' overnight runs): seed 2539665337's city 9, a
-// car at its junction line waiting on one stuck behind the truck, and city 4; seed 3442198800's
-// city 66, someone crossing in front of the truck waiting on it as it waited on them, and 58,
-// where they rocked back and forth giving the crossing up; 59, an oncoming car waiting its turn
-// through the junction on the truck as the truck waited on it, and 60; seed 659803215's city 15
-// and seed 11's 19, a tractor whose trailer would swing in across a car standing in the next lane;
-// seed 7's city 7; and seed 11's city 10, a street vendor in its way back into a bay.
+// Test: no gridlock ever holds the truck for good. Replays a city where it once stood still in the
+// street: seed 659803215's city 15, a tractor whose trailer would swing in across a car standing in
+// the next lane. Nine more cases (seed 2539665337's cities 9 and 4, seed 3442198800's 66, 58, 59
+// and 60, seed 11's 19 and 10 and seed 7's 7) were dropped once none of them reached its deadlock
+// (docs/scenario-refactor-plan.md, commit 12). A case is kept only while a lot of clowns is sent out
+// in it, and the test fails when none is.
 // Held so (journey.ts JAM_HONK) the truck honks, to no avail; then the clowns come and carry off
 // whatever holds it up (clowns.ts), as often as it takes. Fails if it stands still in the street
 // (not at its stop) longer than HELD_MAX, or if a lot of clowns sent out finds nothing to lift.
-// Each case starts where it always has, at its slot (the city it was found in) times city 0's
-// period, and is named by the city that time falls in, the city it replays.
-// Run with arguments (seed, slot) it replays that slot's city alone, reporting each lot as it goes.
+// Run with any argument it reports each lot as it goes.
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
+import type { VisitSpec } from "../src/visits.ts";
 import { SIM_DT } from "../src/sim.ts";
 import { StreetLife } from "../src/life.ts";
 import { Traffic } from "../src/traffic.ts";
@@ -24,19 +21,25 @@ import { kerbDoors, pavementObstacles } from "../src/city.ts";
 
 // (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
 const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
+// Each case is a city where it happened as the journey once played it, captured as visit specs
+// (visits.ts VisitSpec) for that city and the next and played as visits 0 and 1: `city` is the
+// city's index when it was found, `from` the seconds into the visit its run starts and `secs` how
+// long it runs.
+type Case = { seed: number; city: number; from: number; secs?: number; visits: [VisitSpec, VisitSpec] };
+const CASES: Case[] = [
+  {"seed":659803215,"city":15,"from":94.7,"secs":1956,"visits":[{"city":"port-rainier-bay","arriveBy":"r58","truck":"tractor","season":"summer","weather":"overcast","snow":false,"freight":{"cargo":"pallets","units":4,"truck":"tractor"},"index":15,"clock":29260.3,"jobs":659803215,"dressing":2218431125,"gags":795702215,"drive":659803215,"stops":[]},{"city":"coastal-bayview","arriveBy":"r71","freight":{"cargo":"restaurantSupply","units":8,"truck":"box26"},"index":16,"season":"autumn","weather":"overcast","snow":false}]},
+];
 {
   const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2), HELD_MAX = 75, errs: string[] = [];
-  const verbose = argv.length >= 2;
-  const cases: number[][] = verbose ? [[Number(argv[0]), NaN, Number(argv[1])]] : [[2539665337, 8, 9], [2539665337, 4, 4], [3442198800, 68, 66], [3442198800, 60, 58], [3442198800, 61, 59], [3442198800, 62, 60], [659803215, 15, 15], [11, 20, 19], [7, 7, 7], [11, 10, 10]];
-  for (const [seed, label, slot] of cases) {
+  const verbose = argv.length >= 1;
+  for (const { seed, city, from, secs, visits } of CASES) {
     const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic(), crowd = new Crowd(streetProbes);
-    const period = new Journey(readConfig({ seed } as any), 0, "autumn").period;
-    const t0 = slot * period, j = new Journey(readConfig({ seed } as any), t0, "autumn");
-    const city = Number.isNaN(label) ? j.st.city : label;
-    if (j.st.city !== city) errs.push(`seed ${seed}: slot ${slot} starts in city ${j.st.city}, not ${city}`);
+    const j = new Journey(readConfig({ seed } as any), 0, "autumn", { visits: { 0: visits[0], 1: visits[1] } });
     j.attachLife(new StreetLife(traffic, crowd, new Blimp()));
     let held = 0, most = 0, at = 0, sent = 0, lifted = 0, seen = new Map<number, string>();
-    while (j.st.simTime < t0 + period - 1) {
+    while (j.st.simTime < from - 1e-6) j.step();
+    const t0 = j.st.simTime;
+    while (j.st.simTime < from + secs!) {
       j.step();
       const t = j.st.simTime - t0, lots = (crowd.clowns as any).waves as any[];   // (afresh: a load replaces it)
       for (const w of lots) if (seen.get(w.id) !== w.state) {
@@ -49,6 +52,7 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
       if (held > most) { most = held; at = j.st.simTime - t0; }
     }
     console.log(`gridlock: seed ${seed} city ${city}, longest stand ${most.toFixed(0)} s (to ${at.toFixed(0)} s into the city), ${sent} lots of clowns sent, ${lifted} lifted something`);
+    if (!sent) errs.push(`seed ${seed} city ${city}: no lot of clowns was sent out, so the case no longer reaches its deadlock`);
     if (most > HELD_MAX) errs.push(`seed ${seed} city ${city}: the truck stood still in the street ${most.toFixed(0)} s (to ${at.toFixed(0)} s)`);
   }
   if (errs.length) { for (const e of errs) console.error(e); proc.exit(1); }
