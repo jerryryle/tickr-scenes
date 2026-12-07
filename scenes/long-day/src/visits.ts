@@ -224,8 +224,9 @@ function nextVisit(seed: number, P: VisitPlan, n: number): Visit {
 export function visitOf(seed: number, N: number): Visit { return planOf(seed).of(N); }
 // City N's catalogue city.
 export const cityHeadOf = (seed: number, N: number): CityHead => visitOf(seed, N).city;
-// A visit spec written "key=value,..." (debug.ts DEBUG_VISIT): numbers for the seeds and the hour,
-// "snow" yes or no, text for the rest. (Stops and freight only in JSON: parseVisitSpecs.)
+// A visit spec written "key=value,..." (a run spec's visit=, tools/run/spec.ts): numbers for the
+// seeds and the hour, "snow" yes or no, text for the rest. (Stops and freight only in JSON:
+// parseVisitSpecs.)
 export function parseVisitSpec(text: string): VisitSpec {
   const out: Record<string, string | number | boolean> = {};
   for (const part of text.split(",")) {
@@ -236,8 +237,9 @@ export function parseVisitSpec(text: string): VisitSpec {
   }
   return out as VisitSpec;
 }
-// The first visits' specs (debug.ts DEBUG_VISIT): JSON, an array of them in turn (as captureSpecs
-// writes) or one for the first visit; or "key=value,..." each, the next visit's after a "+".
+// The first visits' specs (a run spec's visit=, tools/run/spec.ts): JSON, an array of them in turn
+// (as captureSpecs writes) or one for the first visit; or "key=value,..." each, the next visit's
+// after a "+".
 export function parseVisitSpecs(text: string): Record<number, VisitSpec> {
   const t = text.trim();
   if (t.startsWith("[") || t.startsWith("{")) {
