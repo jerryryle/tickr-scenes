@@ -9,17 +9,24 @@
 // town on the sea), "wharf" (beside a port's container wharf), "exit" (over the freeway off-ramp's
 // foot), "aerial" (high over downtown), "fwBend" (an organic town's freeway round its curve),
 // "lineBend" (the sharpest bend on the first elevated line, or a cable car's avenue), "monorail"
-// (keeping pace with a monorail's first train), "monorailPass" (that train coming by a fixed spot),
-// "station0" to "station5" (a monorail's station), "block:kx,kz" (circling low over that block),
-// "at:x,z" (circling low over that point; "at:x,z,h" from 16 m out along heading h, "at:x,z,h,d"
-// from d m out and 9 m up, looking up over it), "eye:x,y,z,tx,ty,tz;..." (fixed shots, each a
-// camera place and the point it looks at, 3 s apiece in turn), "orbit" or "street" (a tour of the
-// nearest downtown); at a stop "rear", "door", "yard", "dock", "dockIn", "dockSide", "top" and
-// "siteEdge", and "crewSide", "crewBack", "crewFront", "crewQ" (close on the driver on foot with a
-// long lens); "works", "worksVats", "worksSpools" (the storybook city's knitting works); "gate"
-// (from the road in, outside the entry gate); "traffic" (following the vehicle nearest the truck,
-// a new one every 8 s); "vignette" (the cast vignette, from the street: its VIG lines are logged);
-// "countryTop" (over the truck on a country road).
+// (keeping pace with a monorail's first train), "monorailPass" (that train coming by a fixed
+// spot), "station0" to "station5" (a monorail's station), "block:kx,kz" (circling low over that
+// block), "at:x,z" (circling low over that point; "at:x,z,h" from 16 m out along heading h,
+// "at:x,z,h,d" from d m out and 9 m up, looking up over it), "eye:x,y,z,tx,ty,tz;..." (fixed
+// shots, each a camera place and the point it looks at, 3 s apiece in turn), "orbit" or "street"
+// (a tour of the nearest downtown); at a stop "rear", "door", "yard", "dock", "dockIn",
+// "dockSide", "top" and "siteEdge", and "crewSide", "crewBack", "crewFront", "crewQ" (close on the
+// driver on foot with a long lens); "elevated" (panning along the first elevated line out over its
+// ramp to the country; "elevatedHigh" from higher up), "elevatedStreet" (east along the street
+// beneath it), "elevatedBridge" (a bridge over a road out of town, where a line climbs again),
+// "elevatedTrain" (the train nearest the ramp east of town); "baton" (circling Baton Tower;
+// "batonNear" close round its crown); "works" and "worksHigh" (the storybook city's knitting works
+// or the Victorian city's brewery, from across its street or circling high), "worksVats",
+// "worksSpools", "worksKettle" and "worksClaw" (close on the knitting works), "worksEngine",
+// "worksYard", "worksDock" and "worksTop" (close on the brewery); "gate" (from the road in,
+// outside the entry gate); "traffic" (following the vehicle nearest the truck, a new one every
+// 8 s); "vignette" (the cast vignette, from the street: its VIG lines are logged); "countryTop"
+// (over the truck on a country road).
 import { setWorldBytes } from "../src/worlddata.ts";
 import { WORLD_ASSET } from "../build/world/world-packed.ts";
 import { hash2 } from "../src/rng.ts";

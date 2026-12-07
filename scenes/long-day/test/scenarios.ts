@@ -23,6 +23,7 @@ import { newJourney, startTime } from "../src/simrun.ts";
 import { cityById, waysFrom } from "../src/visits.ts";
 import { roadMapOf } from "../src/roadmap.ts";
 import { ARRIVE_LEN } from "../src/country.ts";
+import { runClock } from "../tools/run/spec.ts";
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
 const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
@@ -61,9 +62,11 @@ let failed = 0;
 for (const name of argv.length ? argv : Object.keys(SCENARIOS)) {
   const sc = SCENARIOS[name];
   if (!sc) { console.log(`FAIL ${name}: no such scenario`); failed++; continue; }
-  // The hour at the start, on a clock at noon on the scenario's day (or a fixed day).
+  // The hour at the start, on the scenario's clock (or at noon on a fixed day), as a test render
+  // plays it (tools/run.ts).
   if (sc.hour !== undefined) {
-    const cfg = readConfig({ seed: SEEDS[0] } as SceneEnv), setup = { cfg, season: "autumn" as const, scenario: sc, wall0: Date.UTC(2026, 9, 14, 12), probes };
+    const wall0 = sc.clock ? runClock(sc.clock).wall0 : Date.UTC(2026, 9, 14, 12);
+    const cfg = readConfig({ seed: SEEDS[0] } as SceneEnv), setup = { cfg, season: "autumn" as const, scenario: sc, wall0, probes };
     const st = startTime(setup), { journey } = newJourney(st.setup, st.base), h = journey.hourAt(st.base);
     if (Math.abs(h - sc.hour) > 1e-6) { console.log(`FAIL ${name}: the hour at the start is ${h.toFixed(4)}, not ${sc.hour}`); failed++; continue; }
   }
