@@ -3,27 +3,27 @@
 // The storybook city (styles.ts) is built from curved, bulging parts, and the Victorian city from
 // roofs, stacks and spires; each must cost no more than BUDGET times the dearest of the other
 // styles, by mean and by 95th percentile, or this fails.
-// The optional args are seed (default 1) and cities per style (default 2).
+// The optional args are the catalogue cities to draw in each style (by id; by default North Harbor
+// and Palm Vista).
 import * as THREE from "three@0.187.0";
 import { makeCityChunkBuilder } from "../src/city.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { cityDistance, CITY_LO, CITY_HI } from "../src/citylimits.ts";
-import { citySeedOf } from "../src/country.ts";
 import { STYLES } from "../src/styles.ts";
 import type { StyleId } from "../src/styles.ts";
 import { BLOCK, RING } from "../src/grid.ts";
 import { catalogue } from "../src/world.ts";
+import { cityById } from "../src/visits.ts";
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
-const SEED = argv[0] ? Number(argv[0]) : 1, PER = argv[1] ? Number(argv[1]) : 2;
+const CITIES = (argv.length ? argv : ["port-north-harbor", "desert-palm-vista"]).map((id) => cityById(id)!);
 const BUDGET = 1.2;
 
 const mat = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshLambertMaterial(), lamp: new THREE.MeshBasicMaterial() };
 const pct = (a: number[], p: number) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
 const rows: { id: string; mean: number; p95: number; max: number; meshes: number }[] = [];
-// (Each style over the journey's first cities, which are catalogue cities of other styles drawn in
-// its; and each of the Victorian city's own catalogue cities, drawn from their files, as "vic:<id>".)
-const runs: [string, CityPlan[]][] = (Object.keys(STYLES) as StyleId[]).map((id) => [id, Array.from({ length: PER }, (_, k) => new CityPlan(citySeedOf(SEED, 1 + k * 7), STYLES[id]))]);
+// (Each style over CITIES, catalogue cities of other styles drawn in its; and each of the Victorian city's own catalogue cities, drawn from their files, as "vic:<id>".)
+const runs: [string, CityPlan[]][] = (Object.keys(STYLES) as StyleId[]).map((id) => [id, CITIES.map((F) => new CityPlan(F.key, STYLES[id]))]);
 for (const F of catalogue().filter((c) => c.style === "victorian")) runs.push([`vic:${F.id.replace(/^victorian-/, "")}`, [new CityPlan(F.key, STYLES.victorian)]]);
 for (const [id, plans] of runs) {
   const tris: number[] = [], meshes: number[] = [];

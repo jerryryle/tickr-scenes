@@ -768,6 +768,15 @@ remaining consts, and their shipping defaults stay no-ops. Sizes are rough judge
     road from a two-visit spec, as commit 15 does, so the freeway way-ins keep their `toFreeway`
     roads. Each sweep is accepted when it covers the same cities or roads as before, compared by its
     summary line.
+    1. As built: each sweep names the catalogue cities or world roads its seeds once reached, or
+       loops the whole catalogue where that costs little more (`sites.ts`, `signalposts.ts`'s still
+       part, `doors.ts` and `exits.ts`). A drive on one world road is built by `worldDrive` in
+       `tools/run/drive.ts` from a two-visit spec, which `drivespec.ts` shares; it takes the visit the
+       drive leaves, which dresses the road's scenery, and both cities' season.
+    2. The wider sweeps found defects the seeds never reached. `doors.ts` leaves out the ten
+       catalogue cities whose files lack doors it requires (section 9, "Deferred", item 8), and
+       `coplanar.ts` builds r73 in winter, as seed 1 once drove it, because its pond lays two lily pads
+       flush in the other seasons (item 9).
 14. **Write the feature runs as scenarios with pinned stops** (eight files). `crewmotion.ts:35`,
     `cargoplace.ts:46`, `jackplan.ts:117`, `swap.ts:20` (its precondition guard becomes unnecessary),
     `dockdoor.ts:20` and `ramp.ts:20` (scenarios only, decided on 2026-12-06: one kerb stop with a walk
@@ -931,3 +940,10 @@ These wait until a test or render asks for them.
    `sideswipe.ts`'s seed 11 city 5, seed 7 city 20 and seed 1399257032 city 0; `deadline.ts`'s seed 3
    city 3 and seed 500 city 11; `roadstops.ts`'s seed 500 city 2; and both of `vanish.ts`'s
    incidents.
+8. The kerb facility sides with no front door in ten catalogue cities, which `doors.ts` found once it
+   swept the catalogue in commit 13: Golden Hollow, Saguaro Springs, Millbrook, Cedar Junction,
+   Maple Falls, Willow Creek, Puget Point, Futura, Inkwell and Storybrook. Their files need redrafting
+   (`make clearstops`, `make relot`), and `doors.ts` leaves them out until then.
+9. Lily pads drawn flush on each other (`pond.ts` pondWater, all at one height), which
+   `coplanar.ts` found on r73's pond driven from visit 1 in summer or autumn. Raising each pad a
+   little above the last is a visual change that waits for a render.

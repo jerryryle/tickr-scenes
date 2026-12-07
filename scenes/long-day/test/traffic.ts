@@ -6,18 +6,14 @@
 // Args (all optional): a catalogue city's id (it must have a roundabout); by default the first in
 // src/world.ts that has one and four signalled crossroads.
 import * as THREE from "three@0.187.0";
-import { readConfig } from "../src/env.ts";
-import { Journey } from "../src/journey.ts";
 import { SIM_DT } from "../src/sim.ts";
 import { CityPlan } from "../src/cityplan.ts";
-import { citySeedOf } from "../src/country.ts";
 import { STYLES } from "../src/styles.ts";
-import { journeyStyle } from "../src/visits.ts";
+import { cityById } from "../src/visits.ts";
 import { catalogue } from "../src/world.ts";
 import { Traffic } from "../src/traffic.ts";
 {
   const proc = (globalThis as any).process, TURN_MAX = 1.5, errs: string[] = [];
-  void new Journey(readConfig({ seed: 3 } as SceneEnv), 0, "autumn");
   const crossroads = (P: CityPlan) => P.graph.nodes.filter((n) => n.control === "signal" && n.arms.length === 4).length;
   const town = catalogue().find((F) => proc.argv[2] ? F.id === proc.argv[2] : (() => { const P = new CityPlan(F.key, STYLES[F.style]); return P.graph.streets.some((s) => s.ring) && crossroads(P) >= 4; })());
   if (!town) { console.error(`no catalogue city ${proc.argv[2] ?? "with a roundabout and four signalled crossroads"}`); proc.exit(1); }
@@ -53,9 +49,8 @@ import { Traffic } from "../src/traffic.ts";
   // is red for more than 27 s, but a car that won't enter a junction it can't get out of, with the
   // next light along a short street red, rightly misses a green: about 45 s. A gridlock never
   // clears.)
-  for (const gs of [3, 11]) {
-    void new Journey(readConfig({ seed: gs } as SceneEnv), 0, "autumn");
-    const P = new CityPlan(citySeedOf(gs, 0), journeyStyle(gs, 0)), GG = P.graph;
+  for (const id of ["metro-metropolis-heights", "mainstreet-willow-creek"]) {
+    const F = cityById(id)!, P = new CityPlan(F.key, STYLES[F.style]), GG = P.graph;
     let stuck = 0;
     for (const n of GG.nodes.filter((x) => x.control === "signal").filter((_, i) => i % 9 === 0).slice(0, 6)) {
       const T = new Traffic(), still = new Map<number, number>();
@@ -64,8 +59,8 @@ import { Traffic } from "../src/traffic.ts";
         for (const c of (T as any).cars) { const t = c.v < 0.2 ? (still.get(c.id) ?? 0) + SIM_DT : 0; still.set(c.id, t); if (t > 60 && t < 60 + SIM_DT * 1.5) stuck++; }
       }
     }
-    console.log(`traffic, seed ${gs}: ${stuck} cars stood still 60 s round six signalled junctions`);
-    if (stuck) errs.push(`seed ${gs}: ${stuck} cars stood still for 60 s (gridlock)`);
+    console.log(`traffic, ${id}: ${stuck} cars stood still 60 s round six signalled junctions`);
+    if (stuck) errs.push(`${id}: ${stuck} cars stood still for 60 s (gridlock)`);
   }
   if (errs.length) { for (const e of errs) console.error(e); proc.exit(1); }
 }

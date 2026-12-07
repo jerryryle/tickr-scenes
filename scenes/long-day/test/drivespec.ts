@@ -5,12 +5,11 @@
 // weigh station, keeps to the work zone's speed through it, and passes a tractor. The test also checks
 // that `drop: "all"` leaves none of the kinds, that given oncoming cars replace the drawn ones, and
 // that a misplaced piece and a weigh station opened where there is none each throw.
-import { readConfig } from "../src/env.ts";
-import { Journey } from "../src/journey.ts";
 import { CountryRoad, editDrive, ZONE_V } from "../src/country.ts";
 import type { AddKind, DriveSpec } from "../src/visits.ts";
 import { roadMapOf } from "../src/roadmap.ts";
 import { WORLD_ROADS } from "../src/world-roads.ts";
+import { worldDrive } from "../tools/run/drive.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 
 const proc = (globalThis as any).process;
@@ -19,15 +18,8 @@ const KINDS: AddKind[] = ["cattle", "tractor", "construction", "weigh", "rail"];
 const errs: string[] = [];
 const err = (m: string) => errs.push(m);
 
-// The drive out of a first visit to `from`, to the road's other city by road `id`, with `spec` set on
-// it: the road as the journey builds it, with its motion from a standing start.
-function drive(id: string, back: boolean, spec: DriveSpec): CountryRoad {
-  const r = WORLD_ROADS.find((x) => x.id === id)!, from = back ? r.b.city : r.a.city, to = back ? r.a.city : r.b.city;
-  const j = new Journey(readConfig({ seed: 1 } as SceneEnv), 0, "autumn", { visits: { 0: { city: from, season: "autumn", weather: "clear", driveOut: spec }, 1: { city: to, arriveBy: id } }, probes });
-  const road = j.makeExitRoad(0, j.visits.of(1).arrive.out, 0, "box16");
-  road.setMotion(road.fitDuration(road.plannedSeconds, 0, 0), 0, 0);
-  return road;
-}
+// The drive out by road `id` with `spec` set on it (tools/run/drive.ts).
+const drive = (id: string, back: boolean, spec: DriveSpec): CountryRoad => worldDrive(id, back, { spec, probes });
 // The first place along road `id`'s drive where a `kind` fits.
 function fit(id: string, back: boolean, kind: AddKind): number {
   const r = WORLD_ROADS.find((x) => x.id === id)!, L = roadMapOf(r).length;

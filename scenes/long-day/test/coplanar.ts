@@ -16,25 +16,26 @@
 // inside a building's walls) is listed as hidden and passes (see hidden()).
 // Reported grouped by the pair of functions and colours, with the clash's area, how far apart the
 // planes are, and a place (world x, y, z) to look.
-// Args (all optional): seed (default 1), cities (default 6: one of each style), gap in metres
-// (default 0.001: flush; larger lists near-coplanar faces too, for review, without failing),
-// a city's index to sweep just that one (-1 or "": all; given, the models and roads are left
-// out), a piece of a clash's description ("buildPark", "#f2c200") to print the triangles of the
-// first few such clashes ("each": the first in sight of each pair of functions; with a
-// description, also what each ray met), and how many country roads (default 3).
+// Args (all optional): the catalogue cities, by id with commas between (CITIES by default), gap in
+// metres (default 0.001: flush; larger lists near-coplanar faces too, for review, without failing),
+// a city's index among them to sweep just that one (-1 or "": all; given, the models and roads are
+// left out), a piece of a clash's description ("buildPark", "#f2c200") to print the triangles of
+// the first few such clashes ("each": the first in sight of each pair of functions; with a
+// description, also what each ray met), and how many of ROADS' drives to sweep (default all).
 // The parts (each city, the models, the vignettes a few kinds at a time, each road) run side by
 // side in worker threads, up to half the cores (COPLANAR_SERIAL: one after another, here).
 // The street vignettes (vignettes.ts) are placed in one city (COPLANAR_VIG_CITIES for more),
 // run through their first minute, and swept at moments through it.
 // COPLANAR_SEASON in the environment ("winter/snow") builds the cities and roads in that season.
 import * as THREE from "three@0.187.0";
-import { readConfig } from "../src/env.ts";
-import { Journey } from "../src/journey.ts";
 import { kerbDoors, makeCityChunkBuilder, pavementObstacles } from "../src/city.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { cityDistance, CITY_LO, CITY_HI } from "../src/citylimits.ts";
-import { citySeedOf } from "../src/country.ts";
-import { journeyStyle } from "../src/visits.ts";
+import { cityById } from "../src/visits.ts";
+import { STYLES } from "../src/styles.ts";
+import type { CityHead } from "../src/cityfile.ts";
+import { catalogue } from "../src/world.ts";
+import { worldDrive } from "../tools/run/drive.ts";
 import { Batch } from "../src/geom.ts";
 import { CAR_KINDS, carModel } from "../src/cars.ts";
 import { boatAt } from "../src/boats.ts";
@@ -65,13 +66,19 @@ import { mulberry32 } from "../src/rng.ts";
 const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
-const SEED = argv[0] ? Number(argv[0]) : 1, CITIES = argv[1] ? Number(argv[1]) : 6;
-const GAP = argv[2] ? Number(argv[2]) : 0.001, FAIL_GAP = 0.001;
+// (The catalogue cities that seed 1's journey once drew first, and the drives it once made first,
+// by world road, whether from its b end, the visit it left, which dresses its scenery, and the
+// season to build it in (COPLANAR_SEASON given, that season instead). r73 is built in winter, when
+// a pond grows no lily pads, because two of its pond's pads lie flush in every other season:
+// docs/scenario-refactor-plan.md, section 9, "Deferred", item 9.)
+const CITIES: CityHead[] = (argv[0] ? argv[0].split(",") : ["coastal-twin-peaks-bay", "port-north-harbor", "mainstreet-cedar-junction", "sketch-inkwell", "coastal-seacliff", "fair-futura"]).map((id) => cityById(id)!);
+const ROADS: [string, boolean, number, Season][] = [["r73", true, 1, "winter"], ["r45", false, 6, "autumn"], ["r77", false, 7, "autumn"]];
+const GAP = argv[1] ? Number(argv[1]) : 0.001, FAIL_GAP = 0.001;
 // (Environment: COPLANAR_SEASON, e.g. "winter/snow", builds the cities and roads in that season
 // and weather instead of autumn's.)
 const SEASON = ((proc.env.COPLANAR_SEASON as string | undefined) ?? "autumn/clear").split("/") as [Season, string];
-const ONLY = argv[3] ? Number(argv[3]) : -1;   // just this city (0-based), to look closer
-const DETAIL = argv[4] ?? "";                  // print the triangles of the first few clashes whose key has this in it
+const ONLY = argv[2] ? Number(argv[2]) : -1;   // just this city (0-based), to look closer
+const DETAIL = argv[3] ?? "";                  // print the triangles of the first few clashes whose key has this in it
 let detailed = 0, DEBUG_RAYS = false;
 const shown = new Set<string>();               // (DETAIL "each": one of each pair of functions)
 const AREA = 0.01;           // m²: smaller overlaps (a sliver where two edges meet; 10 cm square is about a pixel
@@ -324,7 +331,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
   const [what, a, b] = part.split(":"), N = Number(a);
   if (what === "city") {
   {
-    const style = journeyStyle(SEED, N), plan = new CityPlan(citySeedOf(SEED, N), style), sid = (style as any).id ?? `city${N}`;
+    const F = CITIES[N], style = STYLES[F.style], plan = new CityPlan(F.key, style), sid = style.id;
     plan.climate = { season: SEASON[0], weather: SEASON[1] as any, snowCover: /snow/.test(SEASON[1]) };
     const build = makeCityChunkBuilder(mat, plan);
     const tris: Tri[] = [];
@@ -390,9 +397,9 @@ function runPart(part: string, clashes: Map<string, Clash>) {
       ...fresh((sc) => new Figures(sc, mat.solid, 1))]);
     objs("traffic", fresh((sc) => new TrafficView(sc, mat.solid, null)));
     objs("trains", fresh((sc) => new Ambient(sc, mat.solid)));
-    // (A town on the sea's: the first of the journey's that is.)
-    for (let N = 0; N < 12; N++) {
-      const plan = new CityPlan(citySeedOf(SEED, N), journeyStyle(SEED, N));
+    // (A town on the sea's: the first of CITIES that is, else of the catalogue.)
+    for (const F of [...CITIES, ...catalogue()]) {
+      const plan = new CityPlan(F.key, STYLES[F.style]);
       if (plan.outline.sea === null) continue;
       const w = new THREE.Group(), sl = new SeaLife(w, mat.solid); sl.build(plan);
       objs("sea", [...w.children]); break;
@@ -409,14 +416,14 @@ function runPart(part: string, clashes: Map<string, Clash>) {
     const ctxs = [{ hour: 12, weather: "clear" }, { hour: 16, weather: "rain" }, { hour: 22, weather: "clear" }, { hour: 9, weather: "snow" }, { hour: 7.5, weather: "clear" }, { hour: 15.2, weather: "clear" }];
     const placed = new Map<string, number>();
     {
-      const style = journeyStyle(SEED, N), plan = new CityPlan(citySeedOf(SEED, N), style), G = plan.graph, sid = (style as any).id ?? `city${N}`;
+      const C = CITIES[N], style = STYLES[C.style], plan = new CityPlan(C.key, style), G = plan.graph, sid = style.id;
       const chunks = new Map<string, Tri[]>(), build = makeCityChunkBuilder(mat, plan);
       const chunkTris = (cx: number, cz: number) => {
         const key = `${cx},${cz}`; let t = chunks.get(key);
         if (!t) { t = []; const gen = build(cx, cz); let r = gen.next(); while (!r.done) r = gen.next(); if (r.value) { r.value.position.set(cx * BLOCK, 0, cz * BLOCK); trianglesOf(r.value, t); } chunks.set(key, t); }
         return t;
       };
-      const r = mulberry32(SEED * 977 + N), blocks = G.blocks.filter((b) => b.inCity);
+      const r = mulberry32(977 + N), blocks = G.blocks.filter((b) => b.inCity);
       for (const k of kinds) for (const cx of ctxs) {
         const snow = cx.weather === "snow";
         plan.climate = { season: snow ? "winter" : "summer", weather: cx.weather as any, snowCover: snow };
@@ -478,18 +485,14 @@ function runPart(part: string, clashes: Map<string, Clash>) {
   }
   } else if (what === "road") {
     const R = N;
-  // The country roads between the cities (countryworld.ts): each of the journey's first drives,
+  // The country roads between the cities (countryworld.ts): drive R of ROADS,
   // built a stretch at a time along its length as the truck would see it, and swept a stretch at
   // a time.
   {
-    const sc = new THREE.Scene(), world = new CountryWorld(sc, mat, null), seen = new Set<string>();
+    const sc = new THREE.Scene(), world = new CountryWorld(sc, mat, null), n = R;
     world.exact = true;
-    let n = 0;
-    for (let m = 5; m < 1500 && n < R; m += 7) {
-      const road = new Journey(readConfig({ seed: SEED } as SceneEnv), m * 60, SEASON[0]).country;
-      if (!road || seen.has(road.key)) continue;
-      seen.add(road.key); n++;
-      if (n < R) continue;
+    {
+      const road = worldDrive(ROADS[R - 1][0], ROADS[R - 1][1], { season: proc.env.COPLANAR_SEASON ? SEASON[0] : ROADS[R - 1][3], visit: ROADS[R - 1][2] });
       world.setRoad(road);
       let segs = 0, tris0 = 0;
       for (let s = 0; s < road.length; s += 300) {
@@ -521,11 +524,11 @@ if (!wt.isMainThread) {
   const clashes = new Map<string, Clash>();
   const VIG_ONLY = !!proc.env.COPLANAR_ONLY_VIG;   // (just the vignettes: for working on them)
   const parts: string[] = [];
-  if (!VIG_ONLY) for (let N = 0; N < CITIES; N++) if (ONLY < 0 || N === ONLY) parts.push(`city:${N}`);
+  if (!VIG_ONLY) for (let N = 0; N < CITIES.length; N++) if (ONLY < 0 || N === ONLY) parts.push(`city:${N}`);
   if (ONLY < 0 && !VIG_ONLY) parts.push("models");
   // (The vignettes in one city by default; COPLANAR_VIG_CITIES for more, one style each.)
   if (ONLY < 0 && !proc.env.COPLANAR_NO_VIG) for (let N = 0; N < Number(proc.env.COPLANAR_VIG_CITIES ?? 1); N++) for (let g = 0; g * VIG_GROUP < VIG_KINDS.length; g++) parts.push(`vig:${N}:${g}`);
-  if (ONLY < 0 && !VIG_ONLY) for (let R = 1; R <= (argv[5] ? Number(argv[5]) : 3); R++) parts.push(`road:${R}`);
+  if (ONLY < 0 && !VIG_ONLY) for (let R = 1; R <= (argv[4] ? Number(argv[4]) : ROADS.length); R++) parts.push(`road:${R}`);
   if (ONLY >= 0 || DETAIL || proc.env.COPLANAR_SERIAL) for (const p of parts) runPart(p, clashes);
   else {
     // (A city's build takes a few GB: no more at once than memory allows, nor than half the cores,
