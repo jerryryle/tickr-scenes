@@ -69,7 +69,7 @@ import { GARAGE_IN_A } from "./facilities.ts";
 const GARAGE_OUT_BEFORE = 36;
 import { CountryRoad, editDrive, roadMetres, V_GATE, V_JOIN } from "./country.ts";
 import { roadMapOf } from "./roadmap.ts";
-import { bedRearX, fetchSpots, handTrips, jackStays, jackTrial, maxHandUnits, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores } from "./chores.ts";
+import { bedRearX, fetchSpots, RAMP_ROOM_R, rampRoomEnd, handTrips, jackStays, jackTrial, maxHandUnits, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores } from "./chores.ts";
 import type { Chore, ChoreGroup, WalkBox } from "./chores.ts";
 import { DWELL, SIM_DT } from "./sim.ts";
 
@@ -196,9 +196,19 @@ export const siteKey = (s: Site) => `${s.bx},${s.bz}`;
 // it would go on through the junction without its turn, red light and all. (Also
 // tools/clearstops.ts, which keeps its stops' pavements clear.)
 // (`carriage`: in the Victorian city, measured to its team's nose: truckspec.ts truckExtents.)
+// Where the face is short, it stands on from the centre as far as it takes to keep what traffic is
+// kept back from behind it out of the junction behind (kerbStopBack), so long as its nose stays short
+// of the line ahead. (Its ramp room out in the junction, a car turning in past the truck stood in its
+// turn, and the cars behind and ahead of it waited on one another: seed 18's third stop.)
 export function kerbStopAfter(G: CityGraph, d: number, model: TruckModel, pull = 0, carriage = false) {
   const { front, center } = truckExtents(model, carriage);
-  return Math.min((G.faceA0(d) + G.faceA1(d)) / 2 - center + pull, G.faceA1(d) - NOSE_BACK - front);
+  return Math.min(Math.max((G.faceA0(d) + G.faceA1(d)) / 2 - center + pull, G.faceA0(d) + kerbStopBack(model, carriage)), G.faceA1(d) - NOSE_BACK - front);
+}
+// How far behind its rear axle a truck stopped at the kerb keeps traffic back: its body, or with a
+// walk ramp, its ramp room (chores.ts rampRoomEnd).
+export function kerbStopBack(model: TruckModel, carriage = false) {
+  const L = truckLayout(model), body = -truckExtents(model, carriage).rear;
+  return L.loader === "ramp" ? Math.max(body, RAMP_ROOM_R - rampRoomEnd(L)) : body;
 }
 // A stop as a visit spec writes it (visits.ts StopSpec): its site by block.
 const stopSpec = (x: Stop): StopSpec => x.kind === "depart" ? { kind: "depart" } :
@@ -1001,11 +1011,11 @@ export class Journey {
         // (At a yard stand, a little further on, so the bed clears the container: crew.ts stackPlan.)
         // (Centred on the side.)
         const L = siteLayout(this.plan, bx, bz);
-        // (And a face that holds it so, its tail short of the junction behind, before one that doesn't;
-        // of those, one with a front door before one without, where the crew would leave the load on
-        // the pavement: test/doors.ts asks each block for one.)
+        // (And a face that holds it so, its tail and ramp room short of the junction behind
+        // (kerbStopBack), before one that doesn't; of those, one with a front door before one without,
+        // where the crew would leave the load on the pavement: test/doors.ts asks each block for one.)
         const all = blk.sides.map((f) => ({ d: f, after: kerbStopAfter(G, f, st.truck, this.isYardStand(stop) ? YARD_PULL : 0, hitched(this.plan.style)) }));
-        const rear = 2 * this.centerX - this.frontX, holds = all.filter((g) => g.after + rear >= G.faceA0(g.d));
+        const back = kerbStopBack(st.truck, hitched(this.plan.style)), holds = all.filter((g) => g.after - back >= G.faceA0(g.d));
         const doors = this.probes?.doors(this.plan, bx, bz), doored = doors ? holds.filter((g) => !!doors[blk.sides.indexOf(g.d)]) : [];
         goals = L.kind === "stand" ? [all[L.side]] : this.garageStop(stop) ? [{ d: blk.sides[(L as GarageLayout).side], after: GARAGE_IN_A + this.plan.siteDelta(bx, bz), straight: true }] : fronted(G, doored.length ? doored : holds.length ? holds : all);
         if (doored.length && L.kind !== "stand" && !this.garageStop(stop)) wider = fronted(G, holds);

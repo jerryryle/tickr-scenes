@@ -21,7 +21,7 @@ import { isCarCast, isPersonCast, isTicketCast } from "./visits.ts";
 import type { CarCast, CastEntry } from "./visits.ts";
 import type { WeatherMix } from "./climate.ts";
 import { Blimp } from "./blimp.ts";
-import { RAMP_HOLD, RAMP_LINEUP } from "./chores.ts";
+import { RAMP_ROOM_R, rampRoomEnd } from "./chores.ts";
 import { hitched } from "./styles.ts";
 
 // m/s: a vehicle beside the truck going slower than this, or than the truck, is one it waits for if
@@ -187,8 +187,8 @@ export class StreetLife implements LifeHook {
         const fx = Math.cos(p.h), fz = -Math.sin(p.h);
         // (And, while the driver is out, behind its foot, where they line up on it with a hand
         // truck and turn off it: chores.ts RAMP_LINEUP.)
-        const end = L.bedRear - L.rampRun - (st.mode === "dwell" ? RAMP_HOLD + RAMP_LINEUP + 0.6 : 0.2);
-        for (let a = L.bedRear - 0.6; a > end; a -= 1.0) obs.push({ x: p.x + fx * a, z: p.z + fz * a, r: 0.75 });
+        const end = st.mode === "dwell" ? rampRoomEnd(L) : L.bedRear - L.rampRun - 0.2;
+        for (let a = L.bedRear - 0.6; a > end; a -= 1.0) obs.push({ x: p.x + fx * a, z: p.z + fz * a, r: RAMP_ROOM_R });
       }
       // A tractor-trailer's street-side swing door, walked round to lie along its side (chores.ts
       // leafAt), and its driver out beside it: in the lane behind the trailer's street-side corner,

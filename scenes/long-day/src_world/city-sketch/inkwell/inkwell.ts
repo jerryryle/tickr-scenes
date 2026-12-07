@@ -1620,7 +1620,7 @@ export const CITY_SKETCH_INKWELL: CityFile = {
     { id: 1007, a: 258, b: 580, name: "45th St", furniture: [["hydrant", "l", 15.83], ["hydrant", "r", 22.09]] },
     { id: 1008, a: 581, b: 279, name: "Pine Ave", furniture: [["hydrant", "l", 9.68], ["hydrant", "r", 23.33]] },
     { id: 1009, a: 582, b: 301, name: "Cedar Ave", furniture: [["trash", "l", 8.23], ["bench", "l", 10.13], ["trash", "r", 17.42], ["hydrant", "r", 19.02]] },
-    { id: 1010, a: 583, b: 281, name: "Birch Ave", furniture: [["hydrant", "l", 7.98], ["bench", "l", 9.97], ["trash", "l", 12.17], ["hydrant", "r", 15.77], ["meter", "r", 16.66], ["trash", "r", 18.39], ["news", "r", 20.17], ["bench", "r", 22.97]] },
+    { id: 1010, a: 583, b: 281, name: "Birch Ave", furniture: [["hydrant", "l", 7.98], ["bench", "l", 9.97], ["trash", "l", 12.17], ["meter", "r", 16.66], ["trash", "r", 18.39], ["news", "r", 20.17], ["bench", "r", 22.97], ["hydrant", "r", 24.77]] },
     { id: 1011, a: 584, b: 260, name: "45th St", furniture: [["hydrant", "l", 9.28], ["mailbox", "r", 19.16]] },
     { id: 1012, a: 238, b: 585, name: "Cedar Ave", furniture: [["hydrant", "l", 20.2], ["trash", "l", 23.88]] },
     { id: 1013, a: 237, b: 586, name: "Cedar Ave", furniture: [["trash", "l", 16.8], ["hydrant", "l", 19.24], ["trash", "r", 24.78]] },
