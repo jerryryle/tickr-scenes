@@ -2,10 +2,9 @@
 // country drives with everything the drive builds round it, and the roadside's models, each on
 // the stage on its own.
 //
-// `drive` finds its place on a drive (DV_DRIVES' letter, seed= and minute= for any journey's drive
-// at that minute, or road= a world road's id, driven in summer): a set piece by kind (piece=, its
-// variant=, or the nth= of its kind), or a roadside item by kind
-// (item=, the first well into the drive; for trees variant= picks a kind, TREE_KINDS' index; for
+// `drive` finds its place on a drive (DV_DRIVES' letter, or road= a world road's id, back=1 from its
+// b end): a set piece by kind (piece=, its variant=, or the nth= of its kind), or a roadside item
+// by kind (item=, the first well into the drive; for trees variant= picks a kind, TREE_KINDS' index; for
 // pylons end=1 the last of a run and end=2 the first; for poles run=n the n'th end of a run). Its
 // camera: the focus da metres along the road from the place and dn across it (times the piece's
 // side with side=1), the camera d away from the focus at az degrees off the road (0 back down it),
@@ -13,16 +12,11 @@
 // puts a crossing's train n metres past the crossing, fog=1 the drive's own fog.
 import * as THREE from "three@0.187.0";
 import { Batch, quadGeometry } from "../../src/geom.ts";
-import { readConfig } from "../../src/env.ts";
-import { Journey } from "../../src/journey.ts";
 import { COUNTRY_CLEAR, CountryWorld, turbineRotor, turbineRotorAt, turbineTower } from "../../src/countryworld.ts";
-import { CountryRoad } from "../../src/country.ts";
-import { roadMapOf } from "../../src/roadmap.ts";
-import { STYLES } from "../../src/styles.ts";
-import { catalogue } from "../../src/world.ts";
-import { WORLD_ROADS } from "../../src/world-roads.ts";
+import type { CountryRoad } from "../../src/country.ts";
+import { worldDrive } from "../run/drive.ts";
 import { attractionSigns } from "../../src/attsigns.ts";
-import type { Climate, Season, WeatherKind } from "../../src/climate.ts";
+import type { Season, WeatherKind } from "../../src/climate.ts";
 import { mulberry32 } from "../../src/rng.ts";
 import { AD_BILLBOARD, signAtlas } from "../../src/signs.ts";
 import { pylonTower } from "../../src/pylon.ts";
@@ -41,12 +35,14 @@ import { rockCluster } from "../../src/rocks.ts";
 import { num } from "./subject.ts";
 import type { Built, Subject, ViewCtx } from "./subject.ts";
 
-// The drives the presets visit: [seed, journey minute], each on a drive with the pieces named.
-export const DV_DRIVES: Record<string, [number, number]> = { A: [1, 53], B: [1, 189], C: [1, 253], D: [1, 421], E: [3, 29], F: [1, 93], G: [1, 949] };
+// The drives the presets visit, each a world road and whether it is driven from its b end, chosen
+// for the pieces its shots name: A's signs and roadside, B's road works and rail crossing, C's
+// freeway entrance signs, D's weigh station and E's tunnel.
+export const DV_DRIVES: Record<string, [string, boolean]> = { A: ["r73", true], B: ["r19", false], C: ["r9", false], D: ["r27", false], E: ["r68", false] };
 const DV_SKY = 0x9cc4e8;
 const DV_STRIDE: Record<string, number> = { trees: 4, rocks: 2, ponds: 2, turbines: 2, pylons: 1, farms: 2, cows: 2, poles: 1, fences: 2 };
 
-// The country world every drive shot shares, made on the first, and its drives by seed and minute.
+// The country world every drive shot shares, made on the first, and its drives by road and direction.
 let dvWorld: CountryWorld | null = null;
 const dvRoot = new THREE.Group(), dvRoads = new Map<string, CountryRoad>();
 function dvWorldOf(ctx: ViewCtx) {
@@ -64,45 +60,28 @@ function dvWorldOf(ctx: ViewCtx) {
   }
   return dvWorld;
 }
-// A world road by its id, driven in summer from its a end.
-function dvWorldRoad(id: string) {
-  let r = dvRoads.get(id);
-  if (!r) {
-    const w = WORLD_ROADS.find((q) => q.id === id);
-    if (!w) throw new Error(`view: no world road "${id}"`);
-    const A = catalogue().find((c) => c.id === w.a.city)!, B = catalogue().find((c) => c.id === w.b.city)!, summer: Climate = { season: "summer", weather: "clear", snowCover: false };
-    r = new CountryRoad({
-      seed: 0, city: 0, index: 0, kind: "exit", map: roadMapOf(w), back: false, driveSeed: 1, frame: { x: 0, z: 0, h: 0 }, dEst: 0,
-      fromTruck: "box16", toTruck: "box16", fromStyle: STYLES[A.style], toStyle: STYLES[B.style], fromName: A.name, toName: B.name,
-      fromClimate: summer, toClimate: summer, toFreeway: false, fromCurve: null, fromKey: 0, toKey: 0,
-    });
-    dvRoads.set(id, r);
-  }
-  return r;
-}
-// (The drive at that minute of a seed's journey; in a season and weather, every city's visit spec
-// gives them, as many visits as the minute could reach.)
-function dvRoad(seed: number, minute: number, season: string | null) {
-  const key = `${seed}:${minute}`;
+// A world road's drive as the journey builds it (tools/run/drive.ts), in autumn and clear weather
+// unless the view names a season and weather.
+function dvRoad(id: string, back: boolean, season: string | null) {
+  const key = `${id}:${back}`;
   let r = dvRoads.get(key);
   if (!r) {
     const [s, w] = season ? season.split("/") as [Season, WeatherKind] : [undefined, undefined];
-    const visits = s ? Object.fromEntries(Array.from({ length: Math.ceil(minute / 5) + 2 }, (_, i) => [i, { season: s, weather: w }])) : undefined;
-    r = new Journey(readConfig({ seed } as SceneEnv), minute * 60, "autumn", { visits }).country!; dvRoads.set(key, r);
+    r = worldDrive(id, back, { season: s, weather: w }); dvRoads.set(key, r);
   }
   return r;
 }
 
 const dvDrive: Subject = {
-  about: "a place on a country drive: drive=A..G or seed= minute=; piece= variant= | item= variant= end= run=; da dn side d h ly az top train fog",
+  about: "a place on a country drive: drive=A..E or road= back=; piece= variant= | item= variant= end= run=; da dn side d h ly az top train fog",
   make(ctx, p) {
-    const world = dvWorldOf(ctx), [seed, minute] = p.drive ? DV_DRIVES[p.drive] : [num(p, "seed", 1), num(p, "minute", 53)];
-    const road = p.road ? dvWorldRoad(p.road) : dvRoad(seed, minute, ctx.season), geo = road.geo;
+    const world = dvWorldOf(ctx), [id, back] = p.drive ? DV_DRIVES[p.drive] : [p.road ?? "r73", num(p, "back", 0) === 1];
+    const road = dvRoad(id, back, ctx.season), geo = road.geo;
     // The place, in the map's own coordinates (the frame countryworld.ts builds pieces in).
     let sm = 600, nm = 0, side = 1;
     if (p.piece) {
       const q = geo.map.pieces.filter((x) => x.kind === p.piece && (p.variant === undefined || x.variant === num(p, "variant", 0)))[num(p, "nth", 0)];
-      if (!q) throw new Error(`view: drive ${p.drive ?? `${seed}:${minute}`} has no ${p.piece}`);
+      if (!q) throw new Error(`view: drive ${p.drive ?? `${id}${back ? " back" : ""}`} has no ${p.piece}`);
       sm = q.s; side = q.side;
     } else if (p.item) {
       const I = (geo.map.items as unknown as Record<string, number[]>)[p.item], st = DV_STRIDE[p.item];

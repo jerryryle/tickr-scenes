@@ -812,6 +812,15 @@ remaining consts, and their shipping defaults stay no-ops. Sizes are rough judge
     set (`country.ts:752`), and every preset would move from autumn to summer.
     `tools/citymap.ts:12-17` takes city ids. The drive presets are re-rendered and shown, as any
     visual change is, and the viewer presets must open the same drives as before.
+    1. As built: the drives could not stay the same. Seed 1's journey had moved since the presets
+       were written, so drives C and D and two of the four bridge minutes no longer fell on a drive,
+       and drive B's road had no road works or rail crossing. Each drive letter now names a world
+       road and a direction chosen for the pieces its shots use (`DV_DRIVES`), and the bridge shots
+       name four roads with a covered bridge. Every drive is built by `worldDrive`
+       (`tools/run/drive.ts`), in autumn and clear weather unless the view sets `SEASON`, so `road=`
+       shots moved from summer to autumn. Drives F and G, which no preset used, are gone.
+    2. `make citymap` takes catalogue city ids in `CITIES` and draws every catalogue city when none
+       is named, one `<city id>.png` each.
 
 ## 5. The scrub set and the tests that keep their seeds
 

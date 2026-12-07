@@ -20,9 +20,9 @@
 #   make capture [SCENARIO=<name> RECIPE='<JSON>']
 #                              pin a scenario's start frame, or recapture every pinned one, into
 #                              src/pinned.ts (tools/capture.ts); RECIPE for a first pin
-#   make citymap [SEED=1 CITIES=4 DEFINE=...]
-#                              draw the street graphs of a journey's first cities, top down, to
-#                              build/citymap/city<N>.png (needs ffmpeg)
+#   make citymap [CITIES="<city id> ..." DEFINE=...]
+#                              draw the street graphs of catalogue cities (every one by default),
+#                              top down, to build/citymap/<city id>.png (needs ffmpeg)
 #   make draft ARGS="<style> [candidates]"
 #                              draft five new city files of a style into src/city-<style>/
 #                              (tools/draftcities.ts)
@@ -251,11 +251,10 @@ capture: | prebuild $(DEPS)
 	@$(call node-program,tools/capture.ts,build/capture)
 	@node build/capture/capture.mjs $(SCENARIO) $(if $(RECIPE),'$(RECIPE)')
 
-# Top-down maps of a journey's cities (tools/citymap.ts).
-SEED   ?= 1
-CITIES ?= 4
+# Top-down maps of catalogue cities (tools/citymap.ts).
+CITIES ?=
 citymap: | prebuild $(DEPS)
 	@$(call node-program,tools/citymap.ts,build/citymap,$(DEFINES))
-	@node build/citymap/citymap.mjs build/citymap $(SEED) $(CITIES)
-	@for f in build/citymap/city*.ppm; do ffmpeg -loglevel error -y -i $$f $$(dirname $$f)/$$(basename $$f .ppm).png; done
+	@node build/citymap/citymap.mjs build/citymap $(CITIES)
+	@for f in build/citymap/*.ppm; do ffmpeg -loglevel error -y -i $$f $$(dirname $$f)/$$(basename $$f .ppm).png; done
 	@echo "long-day city maps -> scenes/long-day/build/citymap/"

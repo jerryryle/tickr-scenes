@@ -1,20 +1,18 @@
 // A top-down map of cities' street graphs (citygraph.ts), for looking at layouts without
 // rendering the scene: streets grey, blocks by district (water blue, superblock parks green),
-// signalled intersections red, an elevated line's streets purple, a cable car's red and an organic town's freeway orange. Writes one PPM per city to the directory given (ffmpeg turns them
-// into PNGs: see the Makefile's `citymap` target).
-// Args: outDir seed [cities]
-import { readConfig } from "../src/env.ts";
+// signalled intersections red, an elevated line's streets purple, a cable car's red and an organic town's freeway orange. Writes one PPM per city to the directory given, named after the
+// city's id (ffmpeg turns them into PNGs: see the Makefile's `citymap` target).
+// Args: outDir [city ids], every catalogue city (world.ts) when none is named.
 import { CityPlan } from "../src/cityplan.ts";
-import { citySeedOf } from "../src/country.ts";
-import { journeyStyle } from "../src/visits.ts";
+import { STYLES } from "../src/styles.ts";
+import { catalogue } from "../src/world.ts";
 {
   const proc = (globalThis as any).process, fs = proc.getBuiltinModule("fs");
-  const [outDir, seedArg, nArg] = proc.argv.slice(2);
-  const seed = Number(seedArg ?? 1), n = Number(nArg ?? 4);
-  const cfg = readConfig({ seed } as SceneEnv);
+  const [outDir, ...ids] = proc.argv.slice(2);
+  const cities: ReturnType<typeof catalogue> = ids.length ? ids.map((id: string) => catalogue().find((c) => c.id === id) ?? (() => { throw new Error(`citymap: no city "${id}"`); })()) : catalogue();
   const DIST: Record<string, [number, number, number]> = { downtown: [150, 160, 190], commercial: [215, 190, 150], residential: [170, 210, 150], industrial: [190, 180, 170], park: [90, 170, 90] };
-  for (let N = 0; N < n; N++) {
-    const plan = new CityPlan(citySeedOf(seed, N), journeyStyle(seed, N)), G = plan.graph;
+  for (const F of cities) {
+    const plan = new CityPlan(F.key, STYLES[F.style]), G = plan.graph;
     const S = 0.5, pad = 40, { x0, z0, x1, z1 } = G.bounds;
     const W = Math.ceil((x1 - x0 + 2 * pad) * S), H = Math.ceil((z1 - z0 + 2 * pad) * S);
     const img = new Uint8Array(W * H * 3).fill(235);
@@ -47,7 +45,7 @@ import { journeyStyle } from "../src/visits.ts";
     for (const nd of G.nodes) if (nd.control === "signal") fill([[nd.x - 3, nd.z - 3], [nd.x + 3, nd.z - 3], [nd.x + 3, nd.z + 3], [nd.x - 3, nd.z + 3]], [210, 60, 50]);
     const head = new TextEncoder().encode(`P6\n${W} ${H}\n255\n`), out = new Uint8Array(head.length + img.length);
     out.set(head); out.set(img, head.length);
-    fs.writeFileSync(`${outDir}/city${N}.ppm`, out);
-    console.log(`city ${N}: ${plan.style.id} ${plan.layout}${plan.freeway ? `, freeway ${plan.fwCurve ? plan.fwCurve.kind : "straight"}` : ""}, ${G.nodes.length} nodes, ${G.streets.length} streets, ${G.blocks.length} blocks (${G.blocks.filter((b) => b.water).length} water, ${G.blocks.filter((b) => b.park && b.area > 5000).length} superblock parks, ${G.blocks.filter((b) => !b.square && b.inCity).length} lotted, ${G.blocks.filter((b) => !b.square && b.inCity && b.anchor).length} of them with room for a site; ${G.streets.filter((s) => / Circle$/.test(s.name)).length / 8} circuses, ${new Set(G.streets.filter((s) => s.ring).map((s) => s.name)).size} roundabouts, ${plan.layout === "organic" ? "no" : new Set(G.streets.filter((s) => !/Circle|Roundabout/.test(s.name) && Math.abs(Math.abs(Math.cos(s.h0)) - Math.SQRT1_2) < 0.15).map((s) => s.name)).size} diagonal avenues; industrial blocks able to take a site ${G.blocks.filter((b) => plan.district(b.kx, b.kz) === "industrial" && (b.square || b.anchor)).length}/${G.blocks.filter((b) => plan.district(b.kx, b.kz) === "industrial").length})`);
+    fs.writeFileSync(`${outDir}/${F.id}.ppm`, out);
+    console.log(`${F.id}: ${plan.style.id} ${plan.layout}${plan.freeway ? `, freeway ${plan.fwCurve ? plan.fwCurve.kind : "straight"}` : ""}, ${G.nodes.length} nodes, ${G.streets.length} streets, ${G.blocks.length} blocks (${G.blocks.filter((b) => b.water).length} water, ${G.blocks.filter((b) => b.park && b.area > 5000).length} superblock parks, ${G.blocks.filter((b) => !b.square && b.inCity).length} lotted, ${G.blocks.filter((b) => !b.square && b.inCity && b.anchor).length} of them with room for a site; ${G.streets.filter((s) => / Circle$/.test(s.name)).length / 8} circuses, ${new Set(G.streets.filter((s) => s.ring).map((s) => s.name)).size} roundabouts, ${plan.layout === "organic" ? "no" : new Set(G.streets.filter((s) => !/Circle|Roundabout/.test(s.name) && Math.abs(Math.abs(Math.cos(s.h0)) - Math.SQRT1_2) < 0.15).map((s) => s.name)).size} diagonal avenues; industrial blocks able to take a site ${G.blocks.filter((b) => plan.district(b.kx, b.kz) === "industrial" && (b.square || b.anchor)).length}/${G.blocks.filter((b) => plan.district(b.kx, b.kz) === "industrial").length})`);
   }
 }

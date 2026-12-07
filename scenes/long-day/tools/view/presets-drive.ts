@@ -4,8 +4,8 @@
 // rendering.
 // (The world's roads, r0 to r88: src/world-roads.ts.)
 const PD_ROADS = 89;
-// The covered bridges on seed 1's drives, by journey minute (each drive's first bridge).
-const PD_BRIDGES = [54.4, 192.1, 389.1, 522.5];
+// Four drives with a covered bridge, each a world road and whether it is driven from its b end.
+const PD_BRIDGES: [string, boolean][] = [["r73", true], ["r27", false], ["r23", false], ["r68", false]];
 // The subjects shown once, with no default views, when their shot names no camera (spec.ts).
 export const SINGLE_DRIVE: string[] = ["drive", "attsign"];
 export const PRESETS_DRIVE: Record<string, string[]> = {
@@ -41,11 +41,11 @@ export const PRESETS_DRIVE: Record<string, string[]> = {
   ],
   // Each covered bridge in the drive's fog: from the road's edge at it along the river both
   // ways, from above and behind, and from the bank beside it.
-  "drive-bridges": PD_BRIDGES.flatMap((m) => [
-    `drive seed=1 minute=${m} piece=bridge da=60 dn=120 d=113 az=88.5 h=3.2 fog=1 | bridge at ${m}, up the river`,
-    `drive seed=1 minute=${m} piece=bridge da=60 dn=-120 d=113 az=88.5 h=3.2 fog=1 | bridge at ${m}, down the river`,
-    `drive seed=1 minute=${m} piece=bridge da=60 d=149 az=19.7 h=45 ly=0 fog=1 | bridge at ${m}, from above`,
-    `drive seed=1 minute=${m} piece=bridge da=60 d=61 az=81.5 h=2 ly=2 fog=1 | bridge at ${m}, from the bank`,
+  "drive-bridges": PD_BRIDGES.flatMap(([id, back]) => [
+    `drive road=${id} back=${back ? 1 : 0} piece=bridge da=60 dn=120 d=113 az=88.5 h=3.2 fog=1 | bridge on ${id}, up the river`,
+    `drive road=${id} back=${back ? 1 : 0} piece=bridge da=60 dn=-120 d=113 az=88.5 h=3.2 fog=1 | bridge on ${id}, down the river`,
+    `drive road=${id} back=${back ? 1 : 0} piece=bridge da=60 d=149 az=19.7 h=45 ly=0 fog=1 | bridge on ${id}, from above`,
+    `drive road=${id} back=${back ? 1 : 0} piece=bridge da=60 d=61 az=81.5 h=2 ly=2 fog=1 | bridge on ${id}, from the bank`,
   ]),
   roadside: [
     "drive drive=B piece=construction da=205 dn=13 d=45 h=14 ly=1 | construction zone",
