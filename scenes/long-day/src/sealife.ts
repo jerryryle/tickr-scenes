@@ -80,7 +80,7 @@ export class SeaLife {
     this.next = null;
   }
   // Another town's, built ahead a few pieces at a time (slices.ts) out of the world, and taken in
-  // by build when the journey gets there (main.ts). (Its plan's graph built first: CityPlan.prepare.)
+  // by build when the journey gets there (longday.ts). (Its plan's graph built first: CityPlan.prepare.)
   prepare(plan: CityPlan, pieces: number) {
     if (this.next?.seed !== plan.seed) { const life = new SeaLife(new THREE.Group(), this.surface, this); this.next = { seed: plan.seed, life, job: life.buildSteps(plan), done: false }; }
     const T = this.next;

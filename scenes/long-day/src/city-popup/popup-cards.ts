@@ -63,7 +63,7 @@ export const PP = {
   // inverted, and the drawing buffer's size.)
   vp: { value: new THREE.Matrix4() }, ivp: { value: new THREE.Matrix4() }, res: { value: new THREE.Vector2(384, 128) },
   // (The window tiles whose panes light up after dark, popup-collage.ts sets them, -9 being no tile;
-  // and how far they are lit, the town's glow, which main.ts copies from atmosphere.ts NIGHT_GLOW.)
+  // and how far they are lit, the town's glow, which longday.ts copies from atmosphere.ts NIGHT_GLOW.)
   lit: { value: new THREE.Vector2(-9, -9) }, glow: { value: 0 },
 };
 // The colour a lit pane glows, and how bright.

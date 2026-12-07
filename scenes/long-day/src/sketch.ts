@@ -20,9 +20,9 @@ import type { Frame2 } from "./placed.ts";
 import { SK_INK, SK_PAPER } from "./city-sketch/sketch-style.ts";
 
 export const SK_DRAWINGS = 12;
-// (The drawing's number and the frame's size, shared by the sketch's materials: main.ts sets the seed.)
+// (The drawing's number and the frame's size, shared by the sketch's materials: longday.ts sets the seed.)
 // (`glow`: how far the lit windows and lanterns are on, the city's night glow; `fade`: how far the
-// ink that fades in on the road in has come in, the trucks' and the sky's (skFadeInkMaterial): main.ts
+// ink that fades in on the road in has come in, the trucks' and the sky's (skFadeInkMaterial): longday.ts
 // sets both.)
 export const SK = { seed: { value: 0 }, res: { value: new THREE.Vector2(384, 128) }, tone: { value: 0 }, glow: { value: 0 }, fade: { value: 1 } };
 
@@ -164,8 +164,8 @@ varying float vW;
 void main() { gl_FragColor = vec4(mix(uInk, uPaper, ${sky ? SK_SKY_FADE.toFixed(2) : `smoothstep(${SK_FADE[0].toFixed(1)}, ${SK_FADE[1].toFixed(1)}, vDist) * 0.55`}), ${alpha === "vertex" ? "vW" : alpha === "fade" ? "uFade" : "1.0"}); }`,
   });
 }
-// The movers' materials (the trucks', the traffic's, the crowd's and the crew's: main.ts) drawn in the
-// sketch's tones by SK.tone (main.ts sets it to the sketch's weight): each surface flat paper or
+// The movers' materials (the trucks', the traffic's, the crowd's and the crew's: longday.ts) drawn in the
+// sketch's tones by SK.tone (longday.ts sets it to the sketch's weight): each surface flat paper or
 // ink by how light its own colour is, its lighting dropped, as a pen draws it. A vehicle's lamps
 // (atmosphere.ts applyLampGlow, which defines SK_LAMP_TAG) keep their light after dark, in a colour
 // strong enough for the pass to keep (its colour rule): a headlamp's warm white drawn as SK_LAMP's
@@ -206,7 +206,7 @@ export function skEdges(g: THREE.BufferGeometry): THREE.BufferGeometry | null {
 export const SK_GLOW_TAG = -7, SK_LAMP = [1.0, 0.78, 0.25];
 export function skGlow(b: { aux: { set(x: number, y: number, z: number): unknown } }, on: number, pane: boolean) { b.aux.set(on, pane ? 1 : 0, SK_GLOW_TAG); }
 // (The ground's fills have an instance of their own, skGroundMaterial, the same program, so the
-// camera's occlusion can leave them out as it does every city's ground: main.ts.)
+// camera's occlusion can leave them out as it does every city's ground: longday.ts.)
 let fillMat: THREE.MeshBasicMaterial | null = null, groundMat: THREE.MeshBasicMaterial | null = null;
 export function skFillMaterial(): THREE.MeshBasicMaterial { return fillMat ??= makeFill(); }
 export function skGroundMaterial(): THREE.MeshBasicMaterial { return groundMat ??= makeFill(); }
@@ -301,7 +301,7 @@ export class Sketch {
     SK.res.value.set(w, h);
   }
 
-  // The pass's program compiled and its buffer made on the GPU, at the start (main.ts), so the first
+  // The pass's program compiled and its buffer made on the GPU, at the start (longday.ts), so the first
   // frame drawn as a sketch, out on the road in, isn't a long one.
   warm(r: THREE.WebGLRenderer) {
     r.compile(this.quad, this.cam);

@@ -5,25 +5,25 @@
 // facility among the cargo's sources or receivers, its truck and handling), that every pickup
 // begun loads all its units, and the freight either side (journey.ts freightFor). It also checks
 // that the picker never draws the Victorian goods unless asked, whatever its caller allows.
-// The optional args are seeds (comma separated; default: the first three whose Ravensgate visit is
-// city 1, 2 or 3).
+// The optional args are seeds (comma separated; default: 1, 2, 3), each played with Ravensgate as
+// its visit 1.
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
-import { journeyStyle } from "../src/visits.ts";
+import { citiesOfStyle } from "../src/visits.ts";
 import { CARGO, CARGO_BY_ID, pickCargo, VIC_CARGO, VIC_FREIGHT, VIC_FREIGHT_IN, WHEELED } from "../src/cargo.ts";
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
-const vicAt = (seed: number) => { for (let N = 0; N < 12; N++) if (journeyStyle(seed, N).theme?.id === "victorian") return N; return -1; };
-const SEEDS: number[] = argv[0] ? argv[0].split(",").map(Number) : [];
-for (let seed = 0; !argv[0] && SEEDS.length < 3 && seed < 400; seed++) if (vicAt(seed) >= 1 && vicAt(seed) <= 3) SEEDS.push(seed);
+// The cases: each seed's journey with visit 1 set to a catalogue Victorian town (visits.ts VisitSpec), the
+// catalogue's towns of the style in turn, after a city the seed draws.
+const R = 1, TOWNS = citiesOfStyle("victorian");
+const SEEDS: number[] = argv[0] ? argv[0].split(",").map(Number) : [1, 2, 3];
 // The goods go by hand, on the sack truck, rolled, between two, or wheeled at the driver's side (only those on wheels of their own: WHEELED).
 const PERIOD = new Set(["carry", "handTruck", "roll", "teamLift", "push"]);
 const fails: string[] = [], kinds = new Set<string>();
 let pickups = 0, drops = 0, made = 0, steps = 0;
 for (const seed of SEEDS) {
-  const R = vicAt(seed);
-  if (R < 1) { fails.push(`seed ${seed}: no Victorian city in its first 12`); continue; }
-  const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn"), seen = new Set<string>();
+  const town = TOWNS[SEEDS.indexOf(seed) % TOWNS.length].id;
+  const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { visits: { [R]: { city: town } } }), seen = new Set<string>();
   const fail = (m: string) => fails.push(`seed ${seed} city ${j.st.city} t${j.st.cityTime.toFixed(0)}: ${m}`);
   // The freight either side, and nowhere else Victorian.
   const fin = j.freightFor(R)?.cargo ?? "none", fout = j.freightFor(R + 1)?.cargo ?? "none";
@@ -31,7 +31,9 @@ for (const seed of SEEDS) {
   if (!VIC_FREIGHT.includes(fout)) fails.push(`seed ${seed}: city ${R + 1} after Ravensgate arrives with ${fout}, not the brewery's`);
   for (let N = 1; N < 30; N++) {
     const f = j.freightFor(N)?.cargo;
-    if (N !== R && N !== R + 1 && f && VIC_CARGO.has(f)) fails.push(`seed ${seed}: city ${N} arrives with ${f}`);
+    // (Into a Victorian town or out of one: the seed may draw Ravensgate again further on.)
+    const vic = (n: number) => j.visits.style(n).theme?.id === "victorian";
+    if (!vic(N) && !vic(N - 1) && f && VIC_CARGO.has(f)) fails.push(`seed ${seed}: city ${N} arrives with ${f}`);
   }
   j.seekTo(j.nominalStart(R - 1));
   // (The pickup whose dwell is under way, and what was loaded when it began: it loads part way through.)
@@ -84,7 +86,7 @@ for (let i = 0; i < 4000; i++) {
   drawn.add(c.id);
 }
 if (drawn.size !== VIC_CARGO.size) fails.push(`pickCargo drew only ${drawn.size} of the ${VIC_CARGO.size} Victorian goods`);
-console.log(`seeds ${SEEDS.join(",")}: ${steps} steps; in Ravensgate ${pickups} pickups (${made} made) and ${drops} drops of ${kinds.size} kinds (${[...kinds].join(", ")})`);
+console.log(`seeds ${SEEDS.join(",")} (${SEEDS.map((_, i) => TOWNS[i % TOWNS.length].id).join(", ")}): ${steps} steps; in Ravensgate ${pickups} pickups (${made} made) and ${drops} drops of ${kinds.size} kinds (${[...kinds].join(", ")})`);
 if (pickups < 6) fails.push(`only ${pickups} pickups in Ravensgate`);
 if (kinds.size < 5) fails.push(`only ${kinds.size} kinds of Victorian goods moved`);
 for (const f of fails.slice(0, 20)) console.log("FAIL " + f);

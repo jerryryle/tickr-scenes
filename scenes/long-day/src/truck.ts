@@ -203,7 +203,7 @@ export class TruckKit {
       tex.image = canvas; tex.needsUpdate = true;
     }
   }
-  // On the first frame, after paintLiveries (main.ts): the liveries sent to the GPU, and the
+  // On the first frame, after paintLiveries (longday.ts): the liveries sent to the GPU, and the
   // materials only another truck shows (a parked one's doors, a van's, the baked trucks' glass, which
   // the truck's own glass doesn't warm where it is a cartoon or a carriage) kept warm (geom.ts keepWarm).
   warm(r: THREE.WebGLRenderer, parent: THREE.Object3D) {
@@ -642,7 +642,7 @@ export class Truck {
       (this.signal === -1 || this.hazards) && blink, (this.signal === 1 || this.hazards) && blink, this.toon, this.carriage);
   }
 
-  // The moving parts' state (main.ts: preview snapshots and part-ticks); the meshes follow from it.
+  // The moving parts' state (longday.ts: preview snapshots and part-ticks); the meshes follow from it.
   private static SAVED = ["speed", "accel", "steer", "distance", "heading", "hazards", "signal", "engineOn", "rearDoor", "ramp", "liftgate", "liftgateDrop",
     "cabDoor", "trailerLeafL", "trailerLeafR", "trailerYaw", "interiorView", "cutaway", "bob", "puffTimer", "time"] as const;
   // (`into`: an earlier save, of this truck or another, filled again in place.)
@@ -768,7 +768,7 @@ export class Truck {
     }
   }
 
-  // Back to how a new truck shows what its saved fields leave out (main.ts: a truck brought back
+  // Back to how a new truck shows what its saved fields leave out (longday.ts: a truck brought back
   // into use): headlights off, the dash tablet blank.
   resetLooks() {
     this.headlights = false;
@@ -1572,7 +1572,7 @@ export class Truck {
     }
   }
 
-  // The truck as the sketch city draws it, `reach` of the way (0: not at all, 1: wholly; main.ts:
+  // The truck as the sketch city draws it, `reach` of the way (0: not at all, 1: wholly; longday.ts:
   // on the road in, as far as the town has reached). It morphs in two steps. As soon as the sketch
   // begins, every part's creased edges are inked, fading in by SK.fade (sketch.ts skFadeInkMaterial)
   // while the kit tones its paint towards paper (applySketchTone). At SK_TRUCK_SWAP, when the truck
@@ -1611,7 +1611,7 @@ export class Truck {
     this.applyWheelLook();
     this.applySketchNear();
   }
-  // The truck as the pop-up town folds it, once `reach` (0..1; main.ts: on the road in, as far as the
+  // The truck as the pop-up town folds it, once `reach` (0..1; longday.ts: on the road in, as far as the
   // town has reached) passes PTK_SWAP: its body gives way to one of card (city-popup/popup-truck.ts),
   // its box's side liveries with it (its glass stays, in the card cab's window holes), its wheels card discs, its walk ramp lolly sticks.
   // Its other moving parts (the doors, the lift gate) and its lamps stay. The card truck carries the

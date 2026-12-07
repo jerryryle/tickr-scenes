@@ -1,5 +1,5 @@
 // The night's two shared uniforms: lit windows and streetlights, and vehicle lamps. The frame sets
-// them (atmosphere.ts, main.ts); the facades, signs, signals and vehicles read them. They live
+// them (atmosphere.ts, longday.ts); the facades, signs, signals and vehicles read them. They live
 // apart from atmosphere.ts so that those modules can read them without importing it.
 
 export const NIGHT_GLOW = { value: 0 };     // facade material: lit windows and streetlights (0..1)

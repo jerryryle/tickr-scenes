@@ -15,7 +15,8 @@ targets, and `../../scripts/scene.mk` lists the ones every scene has.
 ## Source
 
 Every city is a catalogue city: a folder in `src_world/city-<style>/` listed in `src/world.ts`
-(`docs/long-day-cities.md` describes how cities work). `src/cityfile.ts` reads a city file into its street
+(`docs/long-day-cities.md` describes how cities work, and `docs/positions.md` the frames a position
+can be given in). `src/cityfile.ts` reads a city file into its street
 graph. Country roads join the cities' gates in a fixed world graph (`src/world-roads.ts`, drafted
 by `tools/draftworld.ts` with `make draftworld`), and `src/visits.ts` plans each journey along it:
 which city comes next, by which road, and so which gate the truck leaves and enters by.
@@ -23,8 +24,13 @@ which city comes next, by which road, and so which gate the truck leaves and ent
 its own in `src_world/roads/` (`src/roadmap.ts`): its shape, heights, land, set pieces and every tree,
 rock, pole and fence beside it, the same whichever way it is driven. `CountryRoad` in
 `src/country.ts` drives a road's map from either end, and `src/countryworld.ts` draws it in the
-map's coordinates (docs/long-day-cities.md, "Road maps"). `tools/draftroads.ts` drafts a road's map
-from the generator's rules (`tools/roadgen.ts`):
+map's coordinates (docs/long-day-cities.md, "Road maps"). A visit's spec can change the events of
+the drive out of it (`driveOut` in `src/visits.ts`): it can drop the map's herds, tractors, work
+zones, weigh stations and rail crossings, add its own under the drafter's rules for each kind,
+open or shut a weigh station, and fix when oncoming cars meet the truck. `editDrive` in
+`src/country.ts` applies it to that drive's copy of the map, and `make run TEST=scenarios
+ARGS="--roads <city id>"` lists a city's roads with their pieces. `tools/draftroads.ts` drafts a
+road's map from the generator's rules (`tools/roadgen.ts`):
 
 ```bash
 make draftroads   # a map for every road that has none (ARGS="r12" drafts r12 again)
@@ -32,7 +38,7 @@ make draftroads   # a map for every road that has none (ARGS="r12" drafts r12 ag
 
 Four styles remake everything near them, the trucks included: the storybook, the Victorian city,
 the sketch and the pop-up town. Each of these **themes** keeps its per-frame work in one module
-(`src/city-<style>/<style>-theme.ts`), and `src/main.ts` calls all four at fixed moments of the
+(`src/city-<style>/<style>-theme.ts`), and `src/longday.ts` calls all four at fixed moments of the
 tick and the frame through the list in `src/theme.ts`. A theme reads how far it has reached the
 truck (`Journey.themeReach`) and sets its looks from that, so a theme that is not near sets them
 back to plain.
@@ -79,7 +85,7 @@ no camera it is shown from four sides. The `drive` subject is a place on a count
 drive with everything the drive builds round it. A preset's name stands for a list of shots, and
 the parameters written after it apply to each. `tools/view/spec.ts` defines the grammar, and each
 area's module in `tools/view/` lists its subjects and its presets' file beside it. `night=1` lights
-the lamps, `SEASON` sets every city's season and weather, and `VIDEO=1` renders a clip, each shot
+the lamps, `SEASON` sets the season and weather of a drive's cities, and `VIDEO=1` renders a clip, each shot
 running `secs` seconds:
 
 ```bash
@@ -94,12 +100,13 @@ subject name it does not know stops it with the list of those it does.
  Each city of a journey is a visit:
 its city, its way in, and seeds for its jobs, its dressing (traffic, pedestrians, parked cars and
 boats), its vignettes and its drive out. A test may build any visit (the `visits` option of
-`Journey`, `VisitSpec` in `src/visits.ts`), and a render its first one:
+`Journey`, `VisitSpec` in `src/visits.ts`), and a test render its first ones (`make shot`, whose
+run spec is described in `tools/run/spec.ts`):
 
 ```bash
-make debug DEFINE="DEBUG_VISIT=city=coastal-seacliff,truck=tractor,season=winter,weather=snow"
-make debug DEFINE="DEBUG_VISIT=city=metro-midtown+city=brick-ironworks,arriveBy=r40"   # two visits: midtown, then along r40
-make debug DEFINE="DEBUG_SCENARIO=mattress-drop DEBUG_VIEW=crewQ"   # a named scenario (src/scenarios.ts), from just before its stop
+make shot RUN='visit=city=coastal-seacliff,truck=tractor,season=winter,weather=snow'
+make shot RUN='visit=city=metro-midtown+city=brick-ironworks,arriveBy=r40'   # two visits: midtown, then along r40
+make shot RUN='scenario=mattress-drop view=crewQ' VIDEO=1   # a named scenario (src/scenarios.ts), from just before its stop
 ```
 
 A spec can also fix the visit's stops, freight, snow and hour, and a visit captured from any seed
@@ -252,8 +259,7 @@ crowd round whatever holds it up (a car, a bus, someone on foot: what comes into
 the car its junction booking waits for), lift it over their heads and carry it off along the
 pavement and out of sight, where it is gone; still held, they come back for the next thing. They
 and their load go through anything in their way. The director films the rescue in one held shot
-(`director.ts`, beat "clowns"). `test/gridlock.ts` replays cities that once held the truck for good;
-`DEBUG_CLOWN_AFTER` brings them sooner in a test render.
+(`director.ts`, beat "clowns"). `test/gridlock.ts` replays cities that once held the truck for good.
 
 `src/boats.ts` holds the boat models in the same way (a motor cruiser, a narrowboat, a sailing
 yacht, a rowing boat, a canoe, a kayak and a jet ski, their hulls lofted through stations): the
@@ -337,7 +343,7 @@ tower, a balloon, a spinning teacup and a snail (`src/storyvehicles.ts`). Each i
 far it has come, so scrubbing replays them. The legged ones keep their feet planted on the road
 while the body goes over them (the strider's legs reach by two-bone IK), and each rig carries a lamp
 that lights after dark as a car's headlamp does. `make view VIEW=storyrides`
-shows them, and `DEBUG_VIEW=traffic` follows them in the scene.
+shows them, and a test render's `view=traffic` follows them in the scene.
 
 One block is the knitting works (`CityPlan.worksBlock`). It is a shallow van dock under a
 barrel-roofed spinning hall, with its process laid out in the yard beside it. The process runs from
@@ -373,7 +379,7 @@ drop, and `make view VIEW=wonders` shows the models.
 `test/storybook.ts` checks the frequency and the works; to look at it:
 
 ```bash
-make debug DEFINE="DEBUG_STYLE=storybook DEBUG_VIEW=worksHigh DEBUG_SKIP_MINUTES=2"
+make shot RUN='visit=city=storybook-fizzlebury view=works at=120'
 make tool TOOL=whimsy SECS=14   # the art-direction sketch it started from
 ```
 
@@ -424,7 +430,7 @@ only period goods (`VIC_CARGO` in `src/cargo.ts`, `test/viccargo.ts`), by hand, 
 lift, and the city after it gets the brewery's barrels. To look at it:
 
 ```bash
-make debug DEFINE="DEBUG_VISIT=city=victorian-ravensgate DEBUG_VIEW=street"
+make shot RUN='visit=city=victorian-ravensgate view=street'
 make view VIEW=vicbuildings   # also vicstreets, vicrides, vicpeople, vicwonders, carriages
 ```
 
@@ -474,7 +480,7 @@ over the whole stretch. The truck takes on ink as it starts, and swaps to the dr
 already reads as paper and ink (`SK_TRUCK_SWAP`). To look at it:
 
 ```bash
-make debug DEFINE="DEBUG_STYLE=sketch DEBUG_VIEW=street DEBUG_SKIP_MINUTES=20"
+make shot RUN='visit=city=sketch-inkwell view=street at=300'
 make tool TOOL=sketchkit SECS=21     # its buildings and street pieces; also sketchmovers, sketchtrucks
 ```
 
@@ -513,7 +519,7 @@ leaves that pair out.
 
 The fold is worked out on the GPU from a small state. `PpBlocks` in `popup-blocks.ts` steps each
 block's state with the clock from the truck's place and heading, on the journey's whole ticks
-(`src/main.ts`), so it saves and replays as the journey's state does, and writes it into a float
+(`src/longday.ts`), so it saves and replays as the journey's state does, and writes it into a float
 texture each frame. As a chunk is built, `PpCards` records for every vertex the piece it belongs
 to and how that piece folds, and the card material (`ppCardMaterial`, reading the `PP` uniforms)
 folds each vertex from its block's state, so a chunk stays one draw call.
@@ -577,7 +583,7 @@ the same green paper with paper-panel fields (`ppOutskirtCell` in `src/city-popu
 to card once the town's reach passes `PTK_SWAP` (`src/truck.ts`). To look at it:
 
 ```bash
-make debug DEFINE="DEBUG_STYLE=popup DEBUG_VIEW=street"
+make shot RUN='visit=city=popup-storybrook view=street'
 make view VIEW=popup                 # a street of folding blocks (tools/view/popup.ts); also popupmechs, popupbox
 make tool TOOL=popuptrucks SECS=15   # every truck as card; also popupmovers, popuppeople, popupgoods
 ```
@@ -637,7 +643,7 @@ trucks are atomic when it stands on the half of the road nearer Futura (`halfOf`
 `src/country.ts`), since the reach ends short of every stop on Futura's roads. To look at it:
 
 ```bash
-make debug DEFINE="DEBUG_VISIT=city=fair-futura,hour=12,snow=no DEBUG_VIEW=street"
+make shot RUN='visit=city=fair-futura,hour=12,snow=no view=street'
 make view VIEW="fairride cam=row"    # the concept cars (tools/view/models.ts); also fairpeople
 make tool TOOL=fairgoods SECS=11     # the town's goods
 make tool TOOL=atomicmood SECS=12    # the atomic-age concepts; Futura is the second
@@ -651,22 +657,35 @@ pavement furniture or doors. A themed city's own vignettes are in its folder
 (`src/city-<style>/<style>-vignettes.ts`), and the helpers they all share are in
 `src/vignettekit.ts`. `src/figure.ts` draws their people, dogs and props (and the crowd's), posed
 as `src/bodies.ts` describes them.
-To watch one in a test render:
+A visit's spec can place one (`cast` in `src/visits.ts`): the vignette is set down on its block as
+the truck comes within 100 m, stays until its kind is done or the visit ends, and throws where it
+does not fit. To watch one in a test render, the `hydrant` scenario in `src/scenarios.ts` casts one:
 
 ```bash
-make debug DEFINE="DEBUG_VIEW=vignette DEBUG_VIGNETTE=hydrant DEBUG_HOUR=14 DEBUG_CLIMATE=summer/clear DEBUG_SKIP_MINUTES=1"
+make shot RUN='scenario=hydrant view=vignette' VIDEO=1
 ```
 
+The same `cast` places a person of the crowd's kinds on a block side, walking or waiting at the
+kerb, with a script that says at each corner whether they cross or turn (`Crowd.place` in
+`src/crowd.ts`). `make run TEST=scenarios ARGS="--sites <city id>"` lists the sides of a city's
+blocks with their streets.
+
+It also places a car of the town's traffic on the street into a junction, facing it, with the
+turns it takes at that junction and the ones after (`Traffic.castCar` in `src/traffic.ts`). A cast
+car told to stand stays where it is placed, holding up whatever comes behind it, the truck
+included, until the clowns carry it off. A junction is named by its streets ("38th St & Bryant
+Ave") or by its node key (`docs/positions.md`).
+
 `src/chunks.ts` streams the city's blocks round the truck. City chunks that leave the view are
-kept, detached, in a cache (up to `CHUNK_CACHE_BYTES` of geometry, `src/main.ts`) instead of being
+kept, detached, in a cache (up to `CHUNK_CACHE_BYTES` of geometry, `src/longday.ts`) instead of being
 disposed, so streets driven again come straight back, and the blocks round the rest of the truck's
 route and its next stops are built ahead into that cache in otherwise idle frames. A kept chunk
 holds its sign and plate atlas slots, so the cache sheds its oldest chunks when either atlas runs
-low. `DEBUG_MEMLOG` reports the cache's size and hits.
+low. A test render's `memlog=<s>` reports the cache's size and hits.
 
 `src/slices.ts` runs work a piece at a time. While the truck is in a city, the next city's street
 graph (`CityPlan.prepare`), then its sea and the boats on it, are built a few pieces a frame
-(`prepareNextCity` in `src/main.ts`), so neither the way out of town nor the hand-over to the next
+(`prepareNextCity` in `src/longday.ts`), so neither the way out of town nor the hand-over to the next
 city builds them all in one frame: on a board a frame that long shows as the truck skipping ahead.
 The road out of town is built the same way, a few pieces a journey step over the 30 steps after
 the way out is planned (`Journey.exitRoadAhead`), and is drawn from then on. A few materials are
@@ -682,14 +701,25 @@ mask saying which pixels take the building's colour, which are glass lit from in
 and how brightly. To look at the atlas, bundle a script that captures a
 canvas class with `captureCanvasClass` and writes `paintFacadeAtlas()`'s canvases to PNG.
 
-`src/debug.ts` holds build-time debug constants (`DEBUG_SKIP_MINUTES`, `DEBUG_STYLE`,
-`DEBUG_VIEW`, `DEBUG_HOUR`, `DEBUG_CLIMATE`, `DEBUG_CARGO`, `DEBUG_MEMLOG`, `DEBUG_SCRUBTEST`, `DEBUG_LAYOUT`, `DEBUG_EXIT`, `DEBUG_CAMLOG`, `DEBUG_ONEWAY`).
-Shipping builds use its defaults; a debug build overrides them, since the board only passes env
-keys that are in the scene's schema:
+A test render builds the scene from `tools/run.ts` in place of the board host (`src/main.ts`). It
+takes one run spec, which names a scenario or gives the visits, the start, the camera and the log
+lines (`tools/run/spec.ts`), and `make shot` renders it:
 
 ```bash
-make debug DEFINE="DEBUG_SKIP_MINUTES=40 DEBUG_STYLE=metro DEBUG_HOUR=18"
+make shot RUN='visit=city=metro-midtown,hour=18 at=240' SECS=20
+make shot RUN='scenario=mattress-drop camlog' VIDEO=1   # with the TICK, ROAD and J lines in build/shot/log.txt
 ```
+
+The scrub check renders each line of `scrub.txt` the same way. `make replay` writes the moment it
+reproduces as a run spec, and with `SCENARIO=<name>` as an entry for `src/scenarios.ts`.
+
+A scenario can start from a pinned start frame (`StartFrame` in `src/journey.ts`) in place of its
+run-up. A frame is the journey's keyframe and its street life at a 10 s boundary of visit 0, and it
+carries a moment over intact whatever later changes to the simulation would make of the run-up.
+`make capture SCENARIO=<name> RECIPE='...'` pins one into `src/pinned.ts` from a board start line
+and moment, or a seed and journey time, and `make capture` recaptures every pinned frame from its
+recipe. `test/frames.ts` checks that a journey from a frame plays as its source, and that each
+pinned scenario still comes to what it `expect`s.
 
 ## Tests
 
@@ -713,7 +743,7 @@ underride guard, or the forklift's tines and load). To run it with other argumen
 
 ```bash
 make run TEST=journey ARGS="30 '{\"seed\":2}'"
-make run TEST=journey ARGS=30 DEFINE=DEBUG_CARGO=kegs
+make run TEST=journey ARGS="30 '{}' cargo=kegs"
 ```
 
 `test/sketchcoplanar.ts` checks that no two faces overlap in one plane, which would flicker, in

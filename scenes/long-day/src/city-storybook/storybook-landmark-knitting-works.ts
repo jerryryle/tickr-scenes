@@ -231,7 +231,7 @@ const SB_KETTLE: readonly (readonly [number, number])[] = [[0, 0], [0.85, 0.05],
 const WORKS_LOT_Y = 0.13;   // (this is the block's raised base, grid.ts LOT_TOP, under the orchard)
 
 // ---- the moving parts -------------------------------------------------------------------------
-// KnittingWorksFx is built in the world when a storybook city is (main.ts buildCity) and posed by scene
+// KnittingWorksFx is built in the world when a storybook city is (longday.ts buildCity) and posed by scene
 // time alone (update), so scrubbing replays it. One angle drives the works, as the steam brewery's
 // crank does: the kettle engine's flywheel turns at WORKS_ENGINE_RATE, and its belt, the spools and
 // their idlers, the stirrers, the knitting head, its governor and the knitted tube all turn by fixed

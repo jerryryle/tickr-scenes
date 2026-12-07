@@ -7,7 +7,6 @@ import { CITY_HI, CITY_LO, GATE_SLOTS } from "../src/citylimits.ts";
 import type { Gate } from "../src/citylimits.ts";
 import { CityGraph } from "../src/citygraph.ts";
 import { cableColumn, elevatedLine } from "../src/citylimits.ts";
-import { DEBUG_LAYOUT, DEBUG_ONEWAY } from "../src/debug.ts";
 import { streetNameEW, streetNameNS } from "../src/facilities.ts";
 import { FW_STRAIGHT } from "../src/freewaygeom.ts";
 import type { FwCurve } from "../src/freewaygeom.ts";
@@ -43,9 +42,6 @@ export class GeneratedPlan extends CityPlan {
   // one, can curve through it (freewaygen.ts freewayCurveOf: the grid kept round its interchange).
   get layout(): "grid" | "warp" | "organic" {
     const organicOk = (!this.freeway || !!this.fwCurveOf()) && !this.organicFailed;
-    if (DEBUG_LAYOUT === "grid" || DEBUG_LAYOUT === "warp") return DEBUG_LAYOUT;
-    if (DEBUG_LAYOUT.startsWith("organic")) return organicOk ? "organic" : "warp";
-    if (DEBUG_LAYOUT === "river" || DEBUG_LAYOUT === "round") return "warp";
     const L = this.style.layouts, o = organicOk ? L.organic : 0, r = hash2(this.seed, 0x1a7, 0, 0) * (L.grid + L.warp + o);
     return r < o ? "organic" : r < o + L.warp ? "warp" : "grid";
   }
@@ -102,8 +98,8 @@ export class GeneratedPlan extends CityPlan {
       // (A river through town in the same styles and odds as a warped one's, and roundabouts as
       // often as a warped town has circuses.)
       const h = (salt: number) => hash2(this.seed, 0x1a7, 0, salt), f = (k: number) => hash2(this.seed, 0xf10, 0, k);
-      const river = DEBUG_LAYOUT === "organicRiver" || (DEBUG_LAYOUT !== "organicRound" && this.riverStyle && h(3) < 0.5);
-      const nr = DEBUG_LAYOUT === "organicRound" ? 2 : f(11) < 0.6 ? (f(12) < 0.4 ? 2 : 1) : 0, names = ROUND_NAMES;
+      const river = this.riverStyle && h(3) < 0.5;
+      const nr = f(11) < 0.6 ? (f(12) < 0.4 ? 2 : 1) : 0, names = ROUND_NAMES;
       const r0 = Math.floor(f(13) * names.length), rounds = Array.from({ length: nr }, (_, i) => names[(r0 + i) % names.length]);
       const SL = this.shoreLine, sea = SL.sea === null ? undefined : { side: SL.sea, inSea: (x: number, z: number) => SL.inSea(x, z) };
       const avenues = this.avenues, fw = this.fwRoute();
@@ -122,13 +118,13 @@ export class GeneratedPlan extends CityPlan {
     if (this.layout === "grid") return yield* cityGraphSteps(opts, this.seed, { cuts });
     // A river across town, in some styles: a row of blocks clear of the freeway's line, elevated
     // lines and gate rows.
-    if (this.riverStyle || DEBUG_LAYOUT === "river") {
+    if (this.riverStyle) {
       const rows = [];
       // (Nor along the shore of a sea to the north or south, which it would run beside: a couple of
       // blocks clear of it. One to the east or west it runs out into: its mouth, below.)
       const SL = this.shoreLine, alongShore = (iz: number) => (SL.sea === 1 || SL.sea === 3) && Array.from({ length: CITY_HI - CITY_LO + 1 }, (_, k) => CITY_LO + k).some((bx) => SL.nearShore(bx, iz, 2.5));
       for (let iz = CITY_LO + 2; iz <= CITY_HI - 2; iz++) if (!alongShore(iz) && ![iz, iz + 1].some((r) => opts.elevatedRow(r) || GATE_SLOTS.some((g) => (g.dir === 0 || g.dir === 2) && g.iz === r) || (this.freeway && (this.freeway.dir === 0 || this.freeway.dir === 2) && Math.abs(this.freeway.iz - r) <= 1))) rows.push(iz);
-      if (rows.length && (DEBUG_LAYOUT === "river" || hash2(this.seed, 0x1a7, 0, 3) < 0.5)) river = rows[Math.floor(hash2(this.seed, 0x1a7, 0, 4) * rows.length)];
+      if (rows.length && hash2(this.seed, 0x1a7, 0, 3) < 0.5) river = rows[Math.floor(hash2(this.seed, 0x1a7, 0, 4) * rows.length)];
     }
     // Kept straight: the freeway's line and the blocks either side of it (its off-ramp's), and the
     // elevated and cable-car lines.
@@ -181,7 +177,7 @@ export class GeneratedPlan extends CityPlan {
   // lattice line one way, the next the other (as downtown grids are), clear of the gate streets'
   // lines, the elevated and cable-car lines, the freeway's line and the river's quays. +1: driven
   // east or south, -1 the other way, 0 two-way (cityGraph decides which it keeps).
-  get oneWays(): boolean { return DEBUG_ONEWAY === "all" || (DEBUG_ONEWAY !== "none" && hash2(this.seed, 0x1e7a, 0, 1) < 0.65); }
+  get oneWays(): boolean { return hash2(this.seed, 0x1e7a, 0, 1) < 0.65; }
   private oneWayDir(ix: number, iz: number, ew: boolean, river: number | undefined): number {
     if (!this.oneWays) return 0;
     const sides = ew ? [[ix, iz - 1], [ix, iz]] : [[ix - 1, iz], [ix, iz]];
@@ -216,13 +212,13 @@ export class GeneratedPlan extends CityPlan {
     // A circus or two first: a node whose whole neighbourhood is free to bend, its four blocks
     // kept off the diagonals.
     // (Some are roundabouts instead: smaller, one way round, four streets in.)
-    const circuses: { ix: number; iz: number; name: string; round?: boolean }[] = [], nc = DEBUG_LAYOUT === "round" ? 2 : h(11) < 0.6 ? (h(12) < 0.4 ? 2 : 1) : 0;
+    const circuses: { ix: number; iz: number; name: string; round?: boolean }[] = [], nc = h(11) < 0.6 ? (h(12) < 0.4 ? 2 : 1) : 0;
     for (let t = 0; t < 40 && circuses.length < nc; t++) {
       const ix = CITY_LO + 3 + Math.floor(h(300 + t) * (span - 5)), iz = CITY_LO + 3 + Math.floor(h(340 + t) * (span - 5));
       let ok = !circuses.some((c) => Math.abs(c.ix - ix) < 5 && Math.abs(c.iz - iz) < 5) && !(river !== undefined && iz >= river - 1 && iz <= river + 2);
       for (let x = ix - 2; x <= ix + 2 && ok; x++) for (let z = iz - 2; z <= iz + 2 && ok; z++) if (straight(x, z) || GATE_SLOTS.some((g) => g.ix === x || g.iz === z)) ok = false;
       if (!ok) continue;
-      const round = DEBUG_LAYOUT === "round" || hash2(ix, iz, this.seed, 0x70d) < 0.5;
+      const round = hash2(ix, iz, this.seed, 0x70d) < 0.5;
       // (Its name by hash, or the next one no other circus in town has.)
       const list = round ? ROUND_NAMES : ["Columbus Circle", "Union Circle", "Dupont Circle", "Logan Circle", "Grand Circle"];
       let ni = Math.floor(h(380 + t) * list.length);

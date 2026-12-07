@@ -1,5 +1,5 @@
 # Compare the ticks a scrub-test render played twice (make scrub-<scene>): a build with
-# DEBUG_SCRUBTEST logs `TICK <k> <camera, truck, shot...>` at every presentation tick, playing
+# scrub=<s> in its run spec (scene.mk scrub) logs `TICK <k> <camera, truck, shot...>` at every presentation tick, playing
 # forward, scrubbing back half way and playing on, so each tick after the scrub point is logged
 # once played forward and once replayed from a snapshot. The two must match exactly.
 #

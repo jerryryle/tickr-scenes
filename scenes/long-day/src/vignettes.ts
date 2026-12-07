@@ -44,9 +44,9 @@ import type { WeatherMix } from "./climate.ts";
 import { OCCLUSION } from "./occlusion.ts";
 import { SIM_DT } from "./sim.ts";
 import type { Obstacle } from "./traffic.ts";
-import { DEBUG_SKIP_MINUTES, DEBUG_VIGNETTE } from "./debug.ts";
 import { PVG_KINDS, PVG_VIEW } from "./city-popup/popup-vignettes.ts";
 import { _ga, adoptK, along, alongPts, blockNear, cast, castAt, city, crossing, crossSignal, day, districtAt, doorN, extra, faceRef, faceSpan, frameOf, frameOfFace, freeSpot, furniture, graph, leash, lerp, OLD_HAIR, P, PAPERBOY_PACE, pathPt, ptsLen, ramp, release, roundCorner, setVigGraph, sideFace, sideOk, sidePathYaw, sitting, sketch, spanOf, story, toBldg, toStreet, vEase, vic, wet, Y0 } from "./vignettekit.ts";
+import type { VisitSpec } from "./visits.ts";
 import type { Cast, VFrame } from "./vignettekit.ts";
 import type { PvgK } from "./city-popup/popup-vignettes.ts";
 import { FVG_KINDS, FVG_VIEW } from "./city-fair/fair-vignettes.ts";
@@ -54,11 +54,6 @@ import type { FvgK } from "./city-fair/fair-vignettes.ts";
 import { SKETCH_VIG } from "./city-sketch/sketch-vignettes.ts";
 import { STORY_VIG } from "./city-storybook/storybook-vignettes.ts";
 import { VIC_VIG } from "./city-victorian/victorian-vignettes.ts";
-
-// The hour of day (0..24) at journey time t, and how far the lamps are on at hour h in a weather
-// (atmosphere.ts glowAt): main.ts points these at the atmosphere's clock.
-export const CLOCK = { hourAt: (_t: number) => 12.5, glowAt: (_h: number, _w: WeatherMix) => 0 };
-export const VIG_LOG: { out: ((line: string) => void) | null } = { out: null };   // test renders (DEBUG_VIGNETTE)
 
 export type VK = "peeSign" | "dogPack" | "wetPaint" | "pigeons" | "umbrella" | "iceCream" | "ticket" | "chalk" |
   "washers" | "foodTruck" | "courier" | "couch" | "hatch" | "guard" | "coffee" | "couple" | "falafel" | "bouncer" |
@@ -72,7 +67,10 @@ export interface Vig {
   seed: number; c: number[];             // its own numbers: cast colours and the like
   st: number[]; pst: number[];           // state (st[0] discrete: never blended), one step ago
   rel: number;                           // who has walked off as a pedestrian (bits)
+  cast?: boolean;                        // placed by a visit's cast (Vignettes.place), not drawn
 }
+// A vignette to place (Vignettes.place): its kind, block, side and seed.
+export interface VigPlace { k: VK; bx: number; bz: number; side: number; seed: number }
 // Someone handed over to the crowd: on a block side's walkway, walking along it.
 export interface Adopt {
   bx: number; bz: number; side: number; a: number; n: number; dir: 1 | -1;
@@ -85,9 +83,13 @@ export interface VigInput {
   truck: Obstacle[]; cars: Obstacle[]; peds: { x: number; z: number; run: boolean }[];
   parked: KerbParked | null; busy: Set<string>;
   eye?: { x: number; z: number; h: number };   // the truck, for spawning out of its sight (citygraph.ts outOfSight)
+  hour: number;                                // the hour of day this step (journey.ts hourAt)
+  glowAt?: (h: number, w: WeatherMix) => number;   // how far the lamps are on (journey.ts glowAt); off without
+  cast?: VigPlace[];                           // the visit's cast vignettes due this step (life.ts)
+  ticketCast?: boolean;                        // a cast ticket is due at this stop (life.ts)
 }
 // `probes` are the probes the vignettes were given: what the city's builder knows of each block.
-export interface Ctx extends VigInput { hour: number; glow: number; w: WeatherMix; season: string; snow: boolean; probes: StreetProbes | null }
+export interface Ctx extends VigInput { glow: number; w: WeatherMix; season: string; snow: boolean; probes: StreetProbes | null }
 
 const washSeen = [0, 9, 0, 30, 0], washPt = [0, 0], washF = [1, 0, 0, 1];   // test renders: where the cradle was last drawn (across, height)
 // ---- colours ----------------------------------------------------------------------------------
@@ -1361,8 +1363,9 @@ const KINDS = Object.keys(K) as VK[];
 
 export class Vignettes {
   // `probes` are the city's front doors and pavement furniture (cityprobes.ts). A test may leave
-  // them out.
-  constructor(private readonly probes: StreetProbes | null = null) {}
+  // them out. `log`, which only a test render sets, takes a VIG line of the vignettes alive every
+  // 20 ticks.
+  constructor(private readonly probes: StreetProbes | null = null, private readonly log: ((line: string) => void) | null = null) {}
   private list: Vig[] = [];
   private rng = new Rng(0x71c3);
   private rnd = this.rng.next;
@@ -1402,27 +1405,32 @@ export class Vignettes {
 
   step(inp: VigInput) {
     this.G = inp.plan.graph; setVigGraph(this.G);
-    const c = this.ctx(inp, inp.simTime);
+    const c = this.ctx(inp);
     for (const v of this.list) { v.pt = v.t; for (let i = 0; i < v.st.length; i++) v.pst[i] = v.st[i]; }
-    // Gone: out of range or done.
+    if (inp.cast) for (const d of inp.cast) this.place(d, c, true);
+    // Gone: out of range (but a cast vignette, which stays for its visit) or done.
     for (let i = this.list.length - 1; i >= 0; i--) {
       const v = this.list[i], [x, z] = this.where(v);
-      if (Math.hypot(x - c.focus.x, z - c.focus.z) > (DEBUG_VIGNETTE ? 1e9 : VIG_DESPAWN) || K[v.k].done?.(v)) this.list.splice(i, 1);
+      if ((!v.cast && Math.hypot(x - c.focus.x, z - c.focus.z) > VIG_DESPAWN) || K[v.k].done?.(v)) this.list.splice(i, 1);
     }
     // Clocks: running, or waiting for the truck to come near.
     for (const v of this.list) {
       const kd = K[v.k];
-      if (!v.on) { const [x, z] = this.where(v); if (kd.trigger <= 0 || DEBUG_VIGNETTE || Math.hypot(x - c.focus.x, z - c.focus.z) < kd.trigger) v.on = true; }
-      if (DEBUG_VIGNETTE && c.simTime < DEBUG_SKIP_MINUTES * 60 + 1) continue;   // (test renders: from when the frames start)
+      if (!v.on) { const [x, z] = this.where(v); if (kd.trigger <= 0 || Math.hypot(x - c.focus.x, z - c.focus.z) < kd.trigger) v.on = true; }
       if (v.on) { v.t += SIM_DT; kd.step?.(v, c, this); }
     }
     // The truck parked at the kerb: a ticket, once a stop.
-    if (inp.parked && !vic(c) && !story(c) && !sketch(c) && !popTown(c) && !fairTown(c)) {   // (no parking officers in the Victorian, storybook, sketch, pop-up or fair towns)
+    // (A cast ticket, due as the dwell begins: life.ts has checked the stop is a kerb stop where
+    // tickets are given. It fails loudly where the officer has no way to the cab.)
+    const ticketTown = !vic(c) && !story(c) && !sketch(c) && !popTown(c) && !fairTown(c);   // (no parking officers in the Victorian, storybook, sketch, pop-up or fair towns)
+    if (inp.ticketCast && !(inp.parked && ticketTown)) throw new Error("a cast ticket at a stop that is not a kerb stop in a town with parking officers");
+    if (inp.parked && ticketTown) {
       const key = `${Math.round(inp.parked.cabX)},${Math.round(inp.parked.cabZ)}`;
-      if (key !== this.ticketed && !this.list.some((v) => v.k === "ticket") && (DEBUG_VIGNETTE === "ticket" || this.rnd() < SIM_DT / 9)) { this.ticketed = key; this.spawnTicket(c, inp.parked); }
+      if (key !== this.ticketed && !this.list.some((v) => v.k === "ticket") && (this.rnd() < SIM_DT / 9 || inp.ticketCast)) { this.ticketed = key; this.spawnTicket(c, inp.parked); }
+      if (inp.ticketCast && !this.list.some((v) => v.k === "ticket")) throw new Error("a cast ticket the officer cannot bring: no side street to come round, a walk too long or a start in sight (Vignettes.spawnTicket)");
     }
-    if ((this.tryT += SIM_DT) >= (DEBUG_VIGNETTE ? SIM_DT : VIG_TRY)) { this.tryT = 0; this.spawn(c); }
-    if (DEBUG_VIGNETTE && VIG_LOG.out && (this.logK = (this.logK + 1) % 20) === 0) VIG_LOG.out(`VIG t=${inp.simTime.toFixed(1)} focus=${c.focus.x.toFixed(0)},${c.focus.z.toFixed(0)} d=${districtAt(c.plan, c.focus.x, c.focus.z)} hour=${c.hour.toFixed(1)} parked=${inp.parked ? 1 : 0} list=${this.list.map((v) => `${v.k}@${v.bx},${v.bz}/${v.side} a=${v.a.toFixed(1)} t=${v.t.toFixed(1)}`).join(" ")}`);
+    if ((this.tryT += SIM_DT) >= VIG_TRY) { this.tryT = 0; this.spawn(c); }
+    if (this.log && (this.logK = (this.logK + 1) % 20) === 0) this.log(`VIG t=${inp.simTime.toFixed(1)} focus=${c.focus.x.toFixed(0)},${c.focus.z.toFixed(0)} d=${districtAt(c.plan, c.focus.x, c.focus.z)} hour=${c.hour.toFixed(1)} parked=${inp.parked ? 1 : 0} list=${this.list.map((v) => `${v.k}@${v.bx},${v.bz}/${v.side} a=${v.a.toFixed(1)} t=${v.t.toFixed(1)}`).join(" ")}`);
     // People in the road, for the traffic to wait for (the crossing).
     this.obstacles.length = 0;
     for (const v of this.list) {
@@ -1433,10 +1441,10 @@ export class Vignettes {
     }
   }
 
-  private ctx(inp: VigInput, t: number): Ctx {
+  private ctx(inp: VigInput): Ctx {
     const cl = inp.plan.climate;
-    const hour = CLOCK.hourAt(t), w = weatherMix(cl?.weather ?? "clear");
-    return { ...inp, hour, glow: CLOCK.glowAt(hour, w), w, season: cl?.season ?? "summer", snow: !!cl?.snowCover, probes: this.probes };
+    const hour = inp.hour, w = weatherMix(cl?.weather ?? "clear");
+    return { ...inp, hour, glow: inp.glowAt?.(hour, w) ?? 0, w, season: cl?.season ?? "summer", snow: !!cl?.snowCover, probes: this.probes };
   }
   private where(v: Vig): [number, number] {
     if (v.k === "courier") return [v.st[1], v.st[2]];
@@ -1444,31 +1452,43 @@ export class Vignettes {
     return P(frameOf(v.bx, v.bz, v.side, v.a), a, v.n);
   }
 
+  // The random spawner: its draws (a block, a kind for here and now, a side and a seed), then place.
   private spawn(c: Ctx) {
-    const d0 = districtAt(c.plan, c.focus.x, c.focus.z), dbg = DEBUG_VIGNETTE as VK | "";
-    if (dbg && this.list.some((v) => v.k === dbg)) return;
-    if (!dbg && this.list.length >= WANT[d0]) return;
-    const r = this.rnd, ang = r() * Math.PI * 2, dist = dbg ? 8 + r() * 260 : VIG_SPAWN[0] + r() * (VIG_SPAWN[1] - VIG_SPAWN[0]);
+    const d0 = districtAt(c.plan, c.focus.x, c.focus.z);
+    if (this.list.length >= WANT[d0]) return;
+    const r = this.rnd, ang = r() * Math.PI * 2, dist = VIG_SPAWN[0] + r() * (VIG_SPAWN[1] - VIG_SPAWN[0]);
     const B = blockNear(c.plan.graph, c.focus.x + Math.cos(ang) * dist, c.focus.z + Math.sin(ang) * dist);
     if (!B) return;
     const bx = B.kx, bz = B.kz, d = c.plan.district(bx, bz);
     // A kind for here and now, not one already about.
-    const ws = KINDS.map((k) => (dbg ? (k === dbg && weightOf(k, d, c) > 0 ? 1 : 0) : this.list.some((v) => v.k === k) ? 0 : weightOf(k, d, c)));
+    const ws = KINDS.map((k) => (this.list.some((v) => v.k === k) ? 0 : weightOf(k, d, c)));
     let tot = ws.reduce((s, w) => s + w, 0);
     if (tot <= 0) return;
     let x = r() * tot, k: VK = KINDS[0];
     for (let i = 0; i < KINDS.length; i++) { x -= ws[i]; if (x < 0) { k = KINDS[i]; break; } }
     const side = Math.floor(r() * B.sides.length), seed = Math.floor(r() * 2 ** 31);
-    const v: Vig = { k, bx, bz, side, a: faceSpan(c.plan.graph, B.sides[side]).mid, n: -1, t: 0, pt: 0, on: false, seed, c: [], st: [0, 0], pst: [0, 0], rel: 0 };
-    if (!K[k].place(v, c, mulberry32(seed), this)) return;
+    this.place({ k, bx, bz, side, seed }, c, false);
+  }
+  // Place a vignette: the random spawner's (dropped where its kind won't fit, or where the truck
+  // can already see it pop in), or a visit's cast vignette, which must fit where it is put, its kind
+  // likely there at this hour and in this weather (Kind.w above 0), and which throws otherwise.
+  place(d: VigPlace, c: Ctx, cast: boolean) {
+    const G = c.plan.graph, B = G.block(d.bx, d.bz), where = `cast vignette ${d.k} at ${d.bx},${d.bz} side ${d.side}`;
+    if (cast && !K[d.k]) throw new Error(`${where}: no such kind (vignettes.ts VK)`);
+    if (cast && !B) throw new Error(`${where}: no such block`);
+    if (cast && !(d.side >= 0 && d.side < B!.sides.length)) throw new Error(`${where}: the block has sides 0 to ${B!.sides.length - 1}`);
+    if (cast && !(weightOf(d.k, c.plan.district(d.bx, d.bz), c) > 0)) throw new Error(`${where}: not one for that district, hour, season or weather (its weight is 0)`);
+    const v: Vig = { k: d.k, bx: d.bx, bz: d.bz, side: d.side, a: faceSpan(G, B!.sides[d.side]).mid, n: -1, t: 0, pt: 0, on: false, seed: d.seed, c: [], st: [0, 0], pst: [0, 0], rel: 0 };
+    if (cast) v.cast = true;
+    if (!K[d.k].place(v, c, mulberry32(d.seed), this)) { if (cast) throw new Error(`${where}: it does not fit there`); return; }
     // Not where the truck can already see it pop in.
     const [vx, vz] = this.where(v);
-    if (!dbg && Math.hypot(vx - c.focus.x, vz - c.focus.z) < VIG_SPAWN[0] - 8) return;
-    if (!dbg && c.eye) {
+    if (!cast && Math.hypot(vx - c.focus.x, vz - c.focus.z) < VIG_SPAWN[0] - 8) return;
+    if (!cast && c.eye) {
       // (All of it: where it stands, and both ends of what it takes up of the pavement.)
-      if (!outOfSight(c.plan.graph, c.eye, vx, vz)) return;
-      const ft = K[k].foot?.(v);
-      if (ft) { const f = frameOf(v.bx, v.bz, v.side, v.a); for (const a of [ft[0], ft[1]]) { const [x, z] = P(f, a, (ft[2] + ft[3]) / 2); if (!outOfSight(c.plan.graph, c.eye, x, z)) return; } }
+      if (!outOfSight(G, c.eye, vx, vz)) return;
+      const ft = K[d.k].foot?.(v);
+      if (ft) { const f = frameOf(v.bx, v.bz, v.side, v.a); for (const a of [ft[0], ft[1]]) { const [x, z] = P(f, a, (ft[2] + ft[3]) / 2); if (!outOfSight(G, c.eye, x, z)) return; } }
     }
     if (v.pst.length !== v.st.length) v.pst = v.st.slice();
     this.list.push(v);
@@ -1507,29 +1527,32 @@ export class Vignettes {
     }
   }
 
-  // Draw every vignette into F (crowdview.ts), `alpha` of the way from its last step to this one.
-  draw(F: Figures, alpha: number, time: number) {
+  // Draw every vignette into F (crowdview.ts), `alpha` of the way from its last step to this one,
+  // at the hour of day shown.
+  draw(F: Figures, alpha: number, time: number, hour: number) {
     if (!this.G) return;
     setVigGraph(this.G);
-    const hour = CLOCK.hourAt(time), dc: DrawCtx = { time, hour, night: night(hour) || hour < 6.5 || hour > 19.5, st: [] };
+    const dc: DrawCtx = { time, hour, night: night(hour) || hour < 6.5 || hour > 19.5, st: [] };
     F.begin();
     for (const v of this.list) {
       if (!F.room(120)) break;
       const t = v.on ? v.pt + (v.t - v.pt) * alpha : 0;
       const st = v.st.map((x, i) => (i === 0 || v.st[0] !== v.pst[0] ? x : v.pst[i] + (x - v.pst[i]) * alpha));
       dc.st = st;
-      if (DEBUG_VIGNETTE && v.k === DEBUG_VIGNETTE) this.viewSt = st;   // (test renders: the debug camera follows it as drawn, not by steps)
+      if (v.k === this.watched) this.viewSt = st;   // (test renders: the camera follows it as drawn, not by steps)
       K[v.k].draw(v, F, t, dc);
     }
     F.end_();
   }
 
-  private viewSt: number[] | null = null;   // (test renders: the debug vignette's state as last drawn, blended between steps)
+  private watched: VK | null = null;        // (test renders: the kind view() was last asked for)
+  private viewSt: number[] | null = null;   // (test renders: its state as last drawn, blended between steps)
   get count() { return this.list.length; }
-  // Test renders: where to watch the debug vignette from (its point, the way along its
+  // Test renders: where to watch the vignette of kind k from (its point, the way along its
   // frontage and the way out to the street), and how far back and how high to look.
-  view(): { x: number; z: number; fx: number; fz: number; ox: number; oz: number; back: number; y: number; look: number } | null {
-    const v = this.list.find((u) => u.k === DEBUG_VIGNETTE) ?? null;
+  view(k: VK): { x: number; z: number; fx: number; fz: number; ox: number; oz: number; back: number; y: number; look: number } | null {
+    if (this.watched !== k) { this.watched = k; this.viewSt = null; }
+    const v = this.list.find((u) => u.k === k) ?? null;
     if (!v || !this.G) return null;
     setVigGraph(this.G);
     const f = frameOf(v.bx, v.bz, v.side, v.a), [x, z] = this.where(v);
@@ -1542,6 +1565,12 @@ export class Vignettes {
     return { x, z, fx: f.fx, fz: f.fz, ox: -f.rx, oz: -f.rz, back: back + Math.max(0, v.n), y, look };
   }
   kinds() { return this.list.map((v) => v.k); }
+}
+// Test renders, view "vignette": the kind of the first visit's first cast vignette (visits.ts
+// CastEntry), the one watched.
+export function watchedVignette(spec: VisitSpec | null): VK | null {
+  for (const e of spec?.cast ?? []) if ("vignette" in e) return e.vignette as VK;
+  return null;
 }
 
 // For the close-up tool (tools/vignettes.ts): draw one kind's vignette on a frontage at a time,

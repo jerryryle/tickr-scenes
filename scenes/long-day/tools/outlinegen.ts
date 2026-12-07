@@ -17,7 +17,6 @@ import { hash2 } from "../src/rng.ts";
 import { CITY_HI, CITY_LO, GATE_SLOTS } from "../src/citylimits.ts";
 import type { Gate } from "../src/citylimits.ts";
 import type { CityStyle } from "../src/styles.ts";
-import { DEBUG_SEA } from "../src/debug.ts";
 import { CityOutline, smoothStep } from "../src/outline.ts";
 import type { SeaData } from "../src/outline.ts";
 
@@ -29,7 +28,7 @@ const OG_DX = [1, 0, -1, 0], OG_DZ = [0, -1, 0, 1];
 export function entryGateOf(citySeed: number): Gate { return GATE_SLOTS[Math.floor(hash2(citySeed, 5, 0, 0x6a7e) * GATE_SLOTS.length)]; }
 // The side of town the sea is on (0 east, 1 north, 2 west, 3 south), or null: from the seed and style.
 export function ruleSeaSide(citySeed: number, style: CityStyle): number | null {
-  if (DEBUG_SEA === "none" || (style.id !== "coastal" && style.id !== "port")) return null;
+  if (style.id !== "coastal" && style.id !== "port") return null;
   return (entryGateOf(citySeed).dir + 3) % 4;
 }
 

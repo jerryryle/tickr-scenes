@@ -12,16 +12,15 @@
 //   2. the city whose onward roads lead to the most cities not visited lately (LOOKAHEAD visits
 //      on), then the one visited fewest times so far, then the one longest since, then by hash.
 import { hash2 } from "./rng.ts";
-import { DEBUG_STYLE } from "./debug.ts";
 import { STYLES } from "./styles.ts";
 import type { CityStyle, StyleId } from "./styles.ts";
 import type { CityHead } from "./cityfile.ts";
 import { catalogue } from "./world.ts";
 import type { WorldRoad } from "./world.ts";
-import { roadHead } from "./roadmap.ts";
 import { WORLD_ROADS } from "./world-roads.ts";
 import type { Season, WeatherKind } from "./climate.ts";
 import type { TruckModel } from "./truckspec.ts";
+import type { Move } from "./route.ts";
 
 export const RECENT = 8;   // visits before a city may come back (docs/long-day-cities.md, "The visit planner")
 const LOOKAHEAD = 4;       // visits the planner looks ahead for fresh cities
@@ -83,11 +82,65 @@ export interface VisitSpec {
   snow?: boolean;   // (Whether snow lies, in winter. The seed draws it otherwise.)
   freight?: FreightSpec | "none";   // (It arrives with this, which the visit before picks up last.)
   hour?: number;    // (It arrives at this hour of day, and the clock runs on from there. The board's clock sets it otherwise.)
+  cargo?: string;   // (Every job it draws carries this cargo id, cargo.ts. Its stops written in `stops` keep their own.)
   jobs?: number; dressing?: number; gags?: number; drive?: number;
   index?: number;   // (Its draws are keyed by this visit number, which is its own otherwise.)
   clock?: number;   // (Its clock, which the lights and street life run on, starts from this journey time, which is its arrival otherwise.)
   stops?: StopBatch[];   // (The journey plans its stops from these batches in turn, and draws the rest once they run out.)
+  cast?: CastEntry[];    // (Things placed in it, in turn: life.ts StreetLife.placeCast.)
+  driveOut?: DriveSpec;  // (The events of the drive out of it, to the next visit: country.ts editDrive.)
 }
+// The events of a drive (country.ts editDrive), which the road's map gives otherwise. `drop` leaves
+// the map's pieces of these kinds off the drive ("all": every kind `add` takes). `add` puts pieces
+// on, `at` metres along the drive the way it is driven, on side `side` (1 by default); a herd's
+// `variant` is its number of cows (8 to 11, 10 by default), and the other kinds take none. `weigh`
+// opens or shuts a weigh station facing the drive, which the drive seed decides otherwise.
+// `oncoming` gives the seconds into the drive at which oncoming cars meet the truck ("none": no
+// cars), which the drive seed draws otherwise.
+export type AddKind = "cattle" | "tractor" | "construction" | "weigh" | "rail";
+export interface DriveSpec {
+  add?: { kind: AddKind; at: number; side?: 1 | -1; variant?: number }[];
+  drop?: AddKind[] | "all";
+  weigh?: "open" | "shut";
+  oncoming?: "none" | number[];
+}
+// A thing a visit places. `at` is a site's name or a block as "bx,bz"; `side` a side of that block
+// (0 by default); `seed` what the rest of it is drawn from (by default hashed from the visit's gags
+// seed and the entry's place in the cast).
+// 1. A street vignette, placed when the crowd's focus (the truck, or the town's nearest gate) comes
+//    within CAST_NEAR (life.ts) of its block; it stays until its kind is done or the visit ends.
+// 2. A parking ticket at the visit's stop k (counted as Journey.stopTime counts), given as its
+//    dwell begins.
+// 3. A person (crowd.ts Crowd.place), `a` metres along the block's side (its middle by default),
+//    walking way `dir` (1 by default) or `waiting` at the kerb at the corner ahead. At each corner
+//    they reach, `script` says in turn whether they cross or turn with the block, and once it runs
+//    out they choose as anyone does. `when` places them once the crowd's focus is within `near`
+//    metres of the block (CAST_NEAR by default) or as the dwell at the visit's stop `stop` begins.
+//    They stay until the visit ends.
+// 4. A vehicle of kind `car` (vehiclekinds.ts; one that drives in the town) on the street from
+//    junction `from` to junction `at`, facing `at`, `before` metres short of its end (30 or half
+//    the street by default). At `at` and each junction after it, `moves` says in turn which way it
+//    goes, and once they run out it chooses as any car does. `stand` holds it where it is placed
+//    for good: a jam on demand. A junction is named by its streets, as "Pine Ave & 3rd St" in
+//    either order, or by its node key "ix,iz" (docs/positions.md), which a name more than one
+//    junction has needs. `when` places it as a person's places them, `near` measured to `at`; and
+//    only once its body has room there (traffic.ts Traffic.castCar), tried again each step till then.
+//    It goes as any car goes: driven far off, or stuck out of sight.
+export interface VignetteCast { vignette: string; at: string; side?: number; seed?: number }   // (vignette: a kind, vignettes.ts VK)
+export interface TicketCast { ticket: true; stop: number }
+export interface PersonCast {
+  person: string;   // (a kind of person, crowd.ts PedKind)
+  at: string; side?: number; a?: number; dir?: 1 | -1; waiting?: boolean;
+  script?: ("cross" | "turn")[]; when?: { near?: number; stop?: number }; seed?: number;
+}
+export interface CarCast {
+  car: string; at: string; from: string; before?: number; moves?: Move[]; stand?: boolean;
+  when?: { near?: number; stop?: number }; seed?: number;
+}
+export type CastEntry = VignetteCast | TicketCast | PersonCast | CarCast;
+export const isTicketCast = (e: CastEntry): e is TicketCast => (e as TicketCast).ticket === true;
+export const isPersonCast = (e: CastEntry): e is PersonCast => typeof (e as PersonCast).person === "string";
+export const isCarCast = (e: CastEntry): e is CarCast => typeof (e as CarCast).car === "string";
 export interface FreightSpec { cargo: string; units: number; truck: TruckModel }
 // One planning of the journey's stops (journey.ts planStops): the stops it adds, and the job
 // counter and the two flags as it leaves them (a batch written by hand may leave these out).
@@ -145,37 +198,20 @@ function specVisit(seed: number, n: number, spec: VisitSpec, prev: CityHead | nu
   const into = catalogue().flatMap((F) => waysFrom(F).filter((w) => w.to === city));
   const named = spec.arriveBy ? into.find((w) => w.road.id === spec.arriveBy) : undefined;
   if (spec.arriveBy && !named) throw new Error(`visit ${n}: no road ${spec.arriveBy} into ${city.id}`);
-  const arrive = named ?? into.find((w) => w.from === prev) ?? into[pickOf(seed, n, 2, into.length)] ?? debugWay(city, city, seed, n);
+  const arrive = named ?? into.find((w) => w.from === prev) ?? into[pickOf(seed, n, 2, into.length)];
+  if (!arrive) throw new Error(`visit ${n}: no road into ${city.id}`);
   return { city, arrive };
 }
 
 function firstVisit(seed: number): Visit {
-  const pool = catalogue().filter((F) => !DEBUG_STYLE || F.style === DEBUG_STYLE), city = pool[pickOf(seed, 0, 1, pool.length)];
-  const into = DEBUG_STYLE ? [] : catalogue().flatMap((F) => waysFrom(F).filter((w) => w.to === city));
-  return seeded(seed, 0, city, into.length ? into[pickOf(seed, 0, 2, into.length)] : debugWay(city, city, seed, 0), null);
-}
-// (Under DEBUG_STYLE every city is of one style, so no road joins two in a row: a road made up
-// between them, from a gate of one to a gate of the other facing another way.)
-function debugWay(from: CityHead, to: CityHead, seed: number, n: number): RoadWay {
-  const ins = to.gates.map((g, i) => [g, i] as const).filter(([g, i]) => g && i > 0), [gi, ii] = ins[pickOf(seed, n, 3, ins.length)] ?? [to.gates[0]!, 0];
-  const outs = from.gates.map((g, i) => [g, i] as const).filter(([g, i]) => g && i > 0 && g.dir !== gi!.dir), [go, oi] = outs[pickOf(seed, n, 4, outs.length)] ?? [from.gates[0]!, 0];
-  // (Along a catalogue road's map that turns the same way, driven whichever way does: its signs
-  // name its own cities. A map into a freeway city's way in is drafted to arrive beside the freeway,
-  // so it is driven only from that city.)
-  const want = Math.round((((gi!.dir + 2) % 4) - go!.dir + 8) % 4), turnOf = (r: WorldRoad) => Math.round(((roadHead(r).end / (Math.PI / 2)) % 4 + 4) % 4);   // (the road runs straight on past gate b)
-  const fwIn = (r: WorldRoad) => r.b.gate === "g0" && !!cityById(r.b.city)?.freeway;
-  const fits = WORLD_ROADS.flatMap((r) => fwIn(r) ? [[r, true] as const] : [[r, false], [r, true]] as const).filter(([r, back]) => (back ? (4 - turnOf(r)) % 4 : turnOf(r)) === want);
-  const [R, back] = fits[pickOf(seed, n, 6, fits.length)] ?? [WORLD_ROADS.find((r) => !fwIn(r))!, false];
-  return { road: { ...R, id: `debug-${n}`, map: R.map ?? R.id, a: { city: from.id, gate: go!.id }, b: { city: to.id, gate: gi!.id } }, from, out: oi, to, in: ii, back };
+  const pool = catalogue(), city = pool[pickOf(seed, 0, 1, pool.length)];
+  const into = catalogue().flatMap((F) => waysFrom(F).filter((w) => w.to === city));
+  if (!into.length) throw new Error(`visit 0: no road into ${city.id}`);
+  return seeded(seed, 0, city, into[pickOf(seed, 0, 2, into.length)], null);
 }
 
 function nextVisit(seed: number, P: VisitPlan, n: number): Visit {
   const cur = P.prev(n);
-  if (DEBUG_STYLE) {
-    const same = citiesOfStyle(DEBUG_STYLE as StyleId).filter((F) => F !== cur.city);
-    const to = same.length ? same[pickOf(seed, n, 5, same.length)] : cur.city;
-    return seeded(seed, n, to, debugWay(cur.city, to, seed, n), null);
-  }
   let ways = waysFrom(cur.city).filter((w) => w.road !== cur.arrive.road);
   if (!ways.length) ways = [...waysFrom(cur.city)];
   const fresh = ways.filter((w) => n - (P.last.get(w.to.id) ?? -Infinity) > RECENT);
@@ -203,8 +239,9 @@ function nextVisit(seed: number, P: VisitPlan, n: number): Visit {
 export function visitOf(seed: number, N: number): Visit { return planOf(seed).of(N); }
 // City N's catalogue city.
 export const cityHeadOf = (seed: number, N: number): CityHead => visitOf(seed, N).city;
-// A visit spec written "key=value,..." (debug.ts DEBUG_VISIT): numbers for the seeds and the hour,
-// "snow" yes or no, text for the rest. (Stops and freight only in JSON: parseVisitSpecs.)
+// A visit spec written "key=value,..." (a run spec's visit=, tools/run/spec.ts): numbers for the
+// seeds and the hour, "snow" yes or no, text for the rest. (Stops and freight only in JSON:
+// parseVisitSpecs.)
 export function parseVisitSpec(text: string): VisitSpec {
   const out: Record<string, string | number | boolean> = {};
   for (const part of text.split(",")) {
@@ -215,8 +252,9 @@ export function parseVisitSpec(text: string): VisitSpec {
   }
   return out as VisitSpec;
 }
-// The first visits' specs (debug.ts DEBUG_VISIT): JSON, an array of them in turn (as captureSpecs
-// writes) or one for the first visit; or "key=value,..." each, the next visit's after a "+".
+// The first visits' specs (a run spec's visit=, tools/run/spec.ts): JSON, an array of them in turn
+// (as captureSpecs writes) or one for the first visit; or "key=value,..." each, the next visit's
+// after a "+".
 export function parseVisitSpecs(text: string): Record<number, VisitSpec> {
   const t = text.trim();
   if (t.startsWith("[") || t.startsWith("{")) {

@@ -392,6 +392,12 @@ export class CityGraph {
   armOut(d: number): Arm { const st = this.streets[d >> 1], e = d & 1; return this.nodes[e ? st.n1 : st.n0].arms.find((a) => a.street === st.id && a.end === e)!; }
   armIn(d: number): Arm { const st = this.streets[d >> 1], e = (d & 1) ^ 1; return this.nodes[e ? st.n1 : st.n0].arms.find((a) => a.street === st.id && a.end === e)!; }
   armIndexIn(d: number) { const st = this.streets[d >> 1], e = (d & 1) ^ 1; return this.nodes[e ? st.n1 : st.n0].arms.findIndex((a) => a.street === st.id && a.end === e); }
+  // A junction's name: the names of the streets that meet at node n, each once, sorted and joined
+  // by " & " ("3rd St & Pine Ave"); "" where they share one name or have none.
+  junctionName(n: number): string {
+    const names = [...new Set(this.nodes[n].arms.map((a) => this.streets[a.street].name).filter((x) => x))].sort();
+    return names.length > 1 ? names.join(" & ") : "";
+  }
   // The ways on from dedge d at its end node: each out dedge, its move (S, L or R by the turn
   // angle), and the angle (positive: left). No U-turns.
   movesFrom(d: number): { to: number; move: GMove; turn: number }[] {

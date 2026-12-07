@@ -11,10 +11,10 @@
 // seeking (and scrubbing backwards) instant. A seek past what has been played plays on to it,
 // every city between included (slow, far ahead in the preview; a board never seeks). A journey
 // started at time t (tests, test renders) takes t's city at its nominal start (nominalStart: the
-// periods before it, end to end); it gets there before street life is attached (main.ts), so where
+// periods before it, end to end); it gets there before street life is attached (simrun.ts newJourney), so where
 // that crosses a hand-over, the next city starts where a run without traffic would put it, not
 // where a board's continuous play does. (A test render given visit specs starts at 0 and seeks
-// instead, so its skip stays in the first visit however long that ran: main.ts.)
+// instead, so its skip stays in the first visit however long that ran: simrun.ts newJourney.)
 //
 // A job picks up one consignment at a source facility and delivers it in one to three drops;
 // every unit loaded is tagged with the drop it belongs to, so loads and unloads always balance
@@ -40,7 +40,8 @@ import type { RoadWay, StopBatch, StopSpec, VisitSpec } from "./visits.ts";
 import type { Config } from "./env.ts";
 import type { ThemeId } from "./styles.ts";
 import { hitched, themeFreight, themeOwned } from "./styles.ts";
-import { DEBUG_CARGO } from "./debug.ts";
+import { clockHour, glowAt } from "./dayclock.ts";
+import type { WeatherMix } from "./climate.ts";
 import { SPECS, truckExtents, truckLayout } from "./truckspec.ts";
 import { FIFTH_WHEEL, KINGPIN_TO_AXLES } from "./truckspec.ts";
 import type { TruckModel } from "./truckspec.ts";
@@ -55,7 +56,7 @@ import { BLOCK, CURB_H, STREET } from "./grid.ts";
 import type { KerbDoor } from "./doors.ts";
 import type { DriverProbes } from "./cityprobes.ts";
 import type { CityGraph, CNode } from "./citygraph.ts";
-import { DOCK_PLATFORM, dockBayFor, dockDoorH, dockDoorW, dockStair, facilityAt, facilityName, hasSign, RENTAL_LOTS, siteLayout } from "./facilities.ts";
+import { DOCK_PLATFORM, dockBayFor, dockDoorH, dockDoorW, dockStair, facilityAt, facilityName, hasSign, holdsNoStop, RENTAL_LOTS, siteLayout } from "./facilities.ts";
 import type { FacilityId, GarageLayout } from "./facilities.ts";
 import { CARGO, CARGO_BY_ID, CARGO_SHAPES, pickCargo, SEA_CARGO, slotAlign, slotCompact, slotEnd, slotFind, TRUCK_SLOTS, truckCarries } from "./cargo.ts";
 import { LANE_KERB, Path, planRoute, STOP_BACK, GARAGE_H, HELIX_TOP } from "./route.ts";
@@ -63,14 +64,12 @@ import type { DockDoor, DockGeom, Goal, Pose, Route, GarageGeom } from "./route.
 import { freewayGate, freewayMerge, FW_OFF_V } from "./freewaygeom.ts";
 import { interchangeTrack } from "./interchange.ts";
 import { GARAGE_IN_A } from "./facilities.ts";
-// Debug builds: every journey log line, from the start (main.ts).
-export const JOURNEY_LOG: { out: ((line: string) => void) | null } = { out: null };
 // Out of a garage, the street leg back towards its node starts this far from it (garage.ts:
 // the way down ends 36 m along the frontage, in the far kerb lane).
 const GARAGE_OUT_BEFORE = 36;
-import { CountryRoad, roadMetres, V_GATE, V_JOIN } from "./country.ts";
+import { CountryRoad, editDrive, roadMetres, V_GATE, V_JOIN } from "./country.ts";
 import { roadMapOf } from "./roadmap.ts";
-import { bedRearX, fetchSpots, handTrips, jackStays, jackTrial, maxHandUnits, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores } from "./chores.ts";
+import { bedRearX, fetchSpots, RAMP_ROOM_R, rampRoomEnd, handTrips, jackStays, jackTrial, maxHandUnits, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores } from "./chores.ts";
 import type { Chore, ChoreGroup, WalkBox } from "./chores.ts";
 import { DWELL, SIM_DT } from "./sim.ts";
 
@@ -197,9 +196,19 @@ export const siteKey = (s: Site) => `${s.bx},${s.bz}`;
 // it would go on through the junction without its turn, red light and all. (Also
 // tools/clearstops.ts, which keeps its stops' pavements clear.)
 // (`carriage`: in the Victorian city, measured to its team's nose: truckspec.ts truckExtents.)
+// Where the face is short, it stands on from the centre as far as it takes to keep what traffic is
+// kept back from behind it out of the junction behind (kerbStopBack), so long as its nose stays short
+// of the line ahead. (Its ramp room out in the junction, a car turning in past the truck stood in its
+// turn, and the cars behind and ahead of it waited on one another: seed 18's third stop.)
 export function kerbStopAfter(G: CityGraph, d: number, model: TruckModel, pull = 0, carriage = false) {
   const { front, center } = truckExtents(model, carriage);
-  return Math.min((G.faceA0(d) + G.faceA1(d)) / 2 - center + pull, G.faceA1(d) - NOSE_BACK - front);
+  return Math.min(Math.max((G.faceA0(d) + G.faceA1(d)) / 2 - center + pull, G.faceA0(d) + kerbStopBack(model, carriage)), G.faceA1(d) - NOSE_BACK - front);
+}
+// How far behind its rear axle a truck stopped at the kerb keeps traffic back: its body, or with a
+// walk ramp, its ramp room (chores.ts rampRoomEnd).
+export function kerbStopBack(model: TruckModel, carriage = false) {
+  const L = truckLayout(model), body = -truckExtents(model, carriage).rear;
+  return L.loader === "ramp" ? Math.max(body, RAMP_ROOM_R - rampRoomEnd(L)) : body;
 }
 // A stop as a visit spec writes it (visits.ts StopSpec): its site by block.
 const stopSpec = (x: Stop): StopSpec => x.kind === "depart" ? { kind: "depart" } :
@@ -215,7 +224,19 @@ const DOOR_BLOCK_R = 0.5, DOOR_BLOCK_AT = 1.0;
 // walks a dock's yard as if nothing were parked in it. What stands on the pavement only passes over a
 // front door with something big before it (doorTakes). The crew's walks take no notice of it: the
 // city files keep each kerb stop's work area clear (tools/clearstops.ts).
-export interface JourneyOptions { visits?: Record<number, VisitSpec>; probes?: DriverProbes }
+// `clock` is the day's clock: the wall clock at journey time 0 and the time-of-day setting (env.ts).
+// A journey without one keeps the hour at 12.5 and the lamps off, as most tests want. `onEvent`
+// takes every log line, and `life` is the street life it plays with from the start (attachLife
+// attaches one later, replaying the city). `frame` starts the journey from a pinned start frame
+// in place of its run-up (StartFrame), with `life` given.
+export interface JourneyClock { wall0: number; timeOfDay: Config["timeOfDay"] }
+export interface JourneyOptions { visits?: Record<number, VisitSpec>; probes?: DriverProbes; clock?: JourneyClock; onEvent?: (line: string) => void; life?: LifeHook; frame?: StartFrame }
+// A pinned start frame (scenario.ts Scenario.frame): the keyframe of a
+// moment in visit 0, taken on a keyframe boundary (`step`, a multiple of KEYFRAME_STEPS), with its
+// street life. `journey` and `life` are the JSON strings a keyframe holds, kept as strings so that
+// doubles keep every bit, and `batches` the batches of stops planned before it (captureSpecs
+// writes them). `fingerprint` is the city layout's (Journey.fingerprint), checked on load.
+export interface StartFrame { format: 1; step: number; fingerprint: string; journey: string; life: string; batches: string }
 
 export class Journey {
   st!: JourneyState;
@@ -238,26 +259,69 @@ export class Journey {
   readonly prevPose: Pose = { x: 0, z: 0, h: 0, k: 0 };
   frac = 0;
   // Keyframes, per city: the current city's only on a board (where they are never used but for a
-  // stall), and the cities either side too in the preview (main.ts), so a scrub back over a
+  // stall), and the cities either side too in the preview (longday.ts), so a scrub back over a
   // hand-over is as quick as one within a city.
   keyframing = true; keepNeighbours = false;
   private frames = new Map<number, { k: Map<number, string>; l: Map<number, string> }>();
   private framesOf(N: number) { let f = this.frames.get(N); if (!f) { f = { k: new Map(), l: new Map() }; this.frames.set(N, f); } return f; }
   life: LifeHook | null = null;
 
-  readonly startSeason: Season;   // the first city's season (main: saved, or the real month's; always given, so a test can't pick up the month by leaving it out)
+  readonly startSeason: Season;   // the first city's season (the board clock's, or a test render's scenario clock's; always given, so a test can't pick up the month by leaving it out)
   climate!: Climate;
 
   readonly visits: VisitPlan;
   private readonly probes: DriverProbes | null;
+  readonly clock: JourneyClock | null;
   constructor(readonly cfg: Config, t: number, startSeason: Season, opts: JourneyOptions = {}) {
     this.visits = new VisitPlan(cfg.seed, opts.visits);
     this.probes = opts.probes ?? null;
+    this.clock = opts.clock ?? null;
+    this.onEvent = opts.onEvent ?? null;   // (before entryState, which already logs)
+    this.life = opts.life ?? null;         // (likewise: the street life plays from the city's entry, as attachLife replays it)
     this.startSeason = startSeason;
-    this.st = this.entryState(this.cityAt(Math.max(0, t)));
+    const F = opts.frame;
+    if (F) {
+      if (F.format !== 1) throw new Error(`a start frame of format ${F.format}: this journey reads format 1`);
+      if (!this.life) throw new Error("a journey started from a frame needs its street life");
+      // (Pinned before entryState, which puts the frame among city 0's keyframes and the batches
+      // before it into the batch log.)
+      this.pinned = { frame: F, batches: JSON.parse(F.batches) };
+    }
+    this.st = this.entryState(F ? 0 : this.cityAt(Math.max(0, t)), F ? 0 : undefined);
     ({ front: this.frontX, center: this.centerX } = truckExtents(this.st.truck, hitched(this.plan.style)));
     this.placePose();
-    this.advanceTo(Math.max(0, t));
+    if (F) {
+      // (Checked once restored, out on the country road the frame may be on.)
+      const stale = (fp: string) => new Error(`a start frame taken in a layout of fingerprint ${F.fingerprint}, not this one's ${fp}: recapture it (make capture SCENARIO=<name>)`);
+      try { this.restore(F.journey); } catch { throw stale("(it does not restore)"); }
+      const fp = this.fingerprint();
+      if (fp !== F.fingerprint) throw stale(fp);
+      this.life!.load(F.life, this);
+    }
+    this.advanceTo(Math.max(0, t, this.frameTime));
+    if (this.life) this.settlePrev();
+  }
+  // The pinned start frame, and the batches of stops planned before it (seeds the batch log).
+  private pinned: { frame: StartFrame; batches: [number, StopBatch][] } | null = null;
+  // Journey time of the pinned start frame (0 without one): seeks before it are clamped to it.
+  get frameTime() { return this.pinned ? this.pinned.frame.step * SIM_DT : 0; }
+  // The moment as a start frame: at a keyframe boundary of visit 0, with the street life.
+  frame(): StartFrame {
+    const st = this.st;
+    if (st.city !== 0 || st.step % KEYFRAME_STEPS !== 0 || Math.abs(this.frac) > 1e-9 || !this.life) throw new Error(`a start frame is taken in visit 0 on a ${KEYFRAME_STEPS * SIM_DT} s boundary with street life (city ${st.city}, step ${st.step})`);
+    return { format: 1, step: st.step, fingerprint: this.fingerprint(), journey: JSON.stringify({ st, accel: this.accel, lastStep: this.lastStep, lightAhead: this.lightAhead }), life: this.life.save(),
+      batches: JSON.stringify([...this.batchLog].filter(([k]) => k < st.batch)) };
+  }
+  // A hash of what a frame's numbers refer to: the order of the city's nodes, each street's id and
+  // ends and the gates (cityfile.ts numbers them by their order in the city file), and out on the
+  // country road its id and length.
+  fingerprint(): string {
+    const G = this.plan.graph, parts = [`n${G.nodes.length}`, ...G.streets.map((e) => `${e.id}:${e.n0}-${e.n1}`), ...G.gates.map((g) => g ? `g${g.node}/${g.street}/${g.out}` : "g-")];
+    const road = this.st.mode === "country" ? this.exitRoad : null;
+    if (road) parts.push(`r${road.inp.map.id}/${road.inp.map.length.toFixed(3)}`);
+    let h = 0x811c9dc5;
+    for (const ch of parts.join(" ")) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16).padStart(8, "0");
   }
 
   // City N's visit (visits.ts): the way it arrives by and the way it leaves by (the next city's
@@ -308,6 +372,13 @@ export class Journey {
     this.plan.climate = this.climate;
     this.facCache.clear(); this.dockCache = null; this.batchLog.clear(); this.byName = null;
     for (const c of [...this.frames.keys()]) if (this.keepNeighbours ? Math.abs(c - N) > 1 : c !== N) this.frames.delete(c);
+    // (A pinned start frame stays among city 0's keyframes, so seekTo lands on it after a prune,
+    // and the batches of stops before it, which this journey never played, come from the frame.)
+    if (this.pinned) {
+      const P = this.pinned, f = this.framesOf(0);
+      f.k.set(P.frame.step, P.frame.journey); f.l.set(P.frame.step, P.frame.life);
+      if (N === 0) for (const [k, b] of P.batches) this.batchLog.set(k, b);
+    }
     this.path = null; this.chores = [];
     this.accel = 0; this.lastStep = 0; this.lightAhead = "-";   // (as a journey starting here has them)
     const start = at ?? this.cityStart(N);
@@ -407,7 +478,7 @@ export class Journey {
   // Jump to journey time t, in either direction: from a keyframe of this city if there is one at
   // or before t, else from the start of t's city.
   seekTo(t: number) {
-    t = Math.max(0, t);
+    t = Math.max(0, t, this.frameTime);
     const N = this.cityAt(t);
     if (N === this.st.city && t >= this.st.simTime - 1e-9) { this.advanceTo(t); this.settlePrev(); return; }
     const f = this.frames.get(N), target = Math.floor((t - this.cityStart(N)) / SIM_DT + 1e-6);
@@ -424,6 +495,7 @@ export class Journey {
 
   // Attach street life: replay this city up to now so it is in the state it would have had.
   attachLife(life: LifeHook) {
+    if (this.pinned) throw new Error("attachLife on a journey started from a frame: give its street life as JourneyOptions.life");
     const t = this.st.simTime + this.frac;
     this.life = life;
     this.frames.clear();   // (keyframes so far have no street life)
@@ -469,16 +541,24 @@ export class Journey {
   // The city's clock, which its lights and street life run on: its time since it began, from
   // clockBase. (A visit captured at one place in a journey keeps its clock wherever it is played.)
   get clockTime() { return this.st.clockBase + this.st.cityTime; }
+  // The hour of day (0..24) at journey time t: the hour a visit's spec pins at its arrival, running
+  // on from there, else the day's clock's, else 12.5. The street life spawns and the sky is drawn by it.
+  hourAt(t: number) {
+    const N = this.cityAt(t), h = this.visits.of(N).spec?.hour;
+    if (h !== undefined) return (((h + (t - this.cityStart(N)) / 3600) % 24) + 24) % 24;
+    return this.clock ? clockHour(this.clock.timeOfDay, this.clock.wall0, t) : 12.5;
+  }
+  // How far the lamps are on at hour h in a weather (dayclock.ts): 0 without a clock.
+  glowAt(h: number, weather: WeatherMix) { return this.clock ? glowAt(this.clock.wall0, h, weather) : 0; }
 
   get aboardUnits() { return this.st.aboard.reduce((a, b) => a + b.units, 0); }
   get aboardSlots() { return this.st.aboard.reduce((a, b) => a + b.units * b.slotsPerUnit, 0); }
   get nextStop(): Stop | null { return this.st.stops[0] ?? null; }
 
-  onEvent: ((line: string) => void) | null = null;
+  onEvent: ((line: string) => void) | null = null;   // every log line (JourneyOptions.onEvent sets it from the start)
   private log(msg: string) {
     const t = this.st.cityTime;
     const line = `c${this.st.city} ${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")} ${msg}`;
-    JOURNEY_LOG.out?.(line);
     this.st.events.push(line);
     if (this.st.events.length > 12) this.st.events.shift();   // recent lines for the debug HUD
     this.onEvent?.(line);
@@ -508,7 +588,8 @@ export class Journey {
     return out.map((o) => o.s);
   }
   // The city's blocks a stop may be at, by key, north to south and west to east (findNear's order
-  // among blocks as near as each other): in town, not the plaza (with no building to deliver to),
+  // among blocks as near as each other): in town, not one with no building to deliver to
+  // (facilities.ts holdsNoStop),
   // nor an interchange's, nor one whose every kerb is the wrong way up a one-way street. For a
   // tractor-trailer, only those it can drive to and away from, keeping to its moves (citygraph.ts
   // tractorReach): at a site, along the site's kerb; elsewhere, along any the truck can stop at.
@@ -519,7 +600,7 @@ export class Journey {
     if (this.delivCache?.plan !== P) {
       const G = P.graph, keys: [number, number][] = [];
       for (const b of G.blocks) {
-        if (!b.inCity || b.id === P.plaza || P.blockOf(b.kx, b.kz) !== b || P.interchangeAt(b.kx, b.kz) || !b.faces.some((f) => G.drivable(f))) continue;
+        if (!b.inCity || holdsNoStop(P, b.kx, b.kz) || P.blockOf(b.kx, b.kz) !== b || P.interchangeAt(b.kx, b.kz) || !b.faces.some((f) => G.drivable(f))) continue;
         keys.push([b.kx, b.kz]);
       }
       keys.sort((p, q) => p[1] - q[1] || p[0] - q[0]);
@@ -657,18 +738,43 @@ export class Journey {
     if (found.length > 1) throw new Error(`"${at}" is ${found.length} sites in ${this.visit.city.id}: give one by its block, ${found.map(siteKey).join(" or ")}`);
     return found[0] ?? null;
   }
+  // A junction in this city by its name (CityGraph junctionName: its streets' names joined by " & ",
+  // in any order), or by its node key "ix,iz". A name more than one junction has must be given by
+  // its key, which the error lists.
+  nodeAt(at: string): number {
+    const G = this.plan.graph, m = /^(-?\d+),(-?\d+)$/.exec(at.trim());
+    if (m) {
+      const n = G.nodes.findIndex((N) => N.kx === Number(m[1]) && N.kz === Number(m[2]));
+      if (n < 0) throw new Error(`no junction ${at.trim()} in ${this.visit.city.id}`);
+      return n;
+    }
+    const want = at.split("&").map((x) => x.trim()).filter((x) => x).sort().join(" & ");
+    const found = G.nodes.map((_, n) => n).filter((n) => G.junctionName(n) === want);
+    if (found.length > 1) throw new Error(`"${at}" is ${found.length} junctions in ${this.visit.city.id}: give one by its key, ${found.map((n) => `${G.nodes[n].kx},${G.nodes[n].kz}`).join(" or ")}`);
+    if (!found.length) throw new Error(`no junction "${at}" in ${this.visit.city.id}`);
+    return found[0];
+  }
+  // The block a cast entry names (visits.ts CastEntry `at`): "bx,bz", or a site's name in this city.
+  blockAt(at: string): [number, number] {
+    const m = /^(-?\d+),(-?\d+)$/.exec(at.trim());
+    if (m) return [Number(m[1]), Number(m[2])];
+    const s = this.siteAt(at);
+    if (!s) throw new Error(`no site "${at}" in ${this.visit.city.id}`);
+    return [s.bx, s.bz];
+  }
 
   // The specs that play visit N (the current city) as it has played so far, and the next visit's
   // way in (which sets this one's way out and drive, and its freight what this one picks up last):
   // for Journey's `visits`, as the first two, with any seed. A test runs them against the seeded
-  // journey (test/visitspec.ts).
+  // journey (test/visitspec.ts). A journey with a day's clock writes the visit's arrival hour too,
+  // since the hour sets the street life; one without keeps the constant 12.5 wherever it plays.
   captureSpecs(): [VisitSpec, VisitSpec] {
     const N = this.st.city, v = this.visit, next = this.visits.of(N + 1), c = this.climateOf(N);
     const freight = (n: number) => this.freightFor(n) ?? "none";
     const stops = [...this.batchLog.keys()].sort((a, b) => a - b).map((k) => this.batchLog.get(k)!);
     return [
       { city: v.city.id, arriveBy: v.arrive.road.id, truck: this.startTruck(N), season: c.season, weather: c.weather, snow: c.snowCover, freight: freight(N),
-        index: v.index, clock: this.st.clockBase, jobs: v.jobs, dressing: v.dressing, gags: v.gags, drive: v.drive, stops },
+        ...(this.clock ? { hour: this.hourAt(this.cityStart(N)) } : {}), index: v.index, clock: this.st.clockBase, jobs: v.jobs, dressing: v.dressing, gags: v.gags, drive: v.drive, stops },
       { city: next.city.id, arriveBy: next.arrive.road.id, freight: freight(N + 1) },
     ];
   }
@@ -780,7 +886,10 @@ export class Journey {
     // which many cities lack, so drawing it blind mostly misses.
     // (In a themed city, only its own goods: citytheme.ts CityTheme.cargo.)
     const here = new Set([`${bx},${bz}`]), own = this.plan.style.theme?.cargo;
-    const pool = swapDue && !freight && !DEBUG_CARGO
+    // (A visit spec's cargo: every job the visit draws carries it.)
+    const forceId = this.visit.spec?.cargo, forced = forceId ? CARGO_BY_ID.get(forceId) : undefined;
+    if (forceId && !forced) throw new Error(`visit spec: no cargo ${forceId} (cargo.ts)`);
+    const pool = swapDue && !freight && !forced
       ? new Set(CARGO.filter((c) => c.truck !== st.truck && (own ? own.has(c.id) : !themeOwned(c.id)) && this.findNear(c.from, bx, bz, SWAP_SEARCH, here, 2, c.truck).length).map((c) => c.id))
       : null;
     // (The waterfront's cargo with a source near, looked for once: makeJob's shore pick.)
@@ -796,13 +905,13 @@ export class Journey {
       // (In a town on the sea, half the first attempts try the waterfront's cargo, where it has a
       // source near and this truck can carry it (or a swap is due): its fish markets, chandlers and
       // surf shops, facilities.ts waterfrontAt. About one job in ten comes out the waterfront's.)
-      const shore = !freight && !DEBUG_CARGO && !change && !own && attempt < 12 && this.plan.outline.sea !== null && this.rand(9) < 0.5
+      const shore = !freight && !forced && !change && !own && attempt < 12 && this.plan.outline.sea !== null && this.rand(9) < 0.5
         ? pickCargo(this.rand(1), this.rand(2), 0, season, (k) => SEA_CARGO.has(k.id) && (swapDue || truckCarries(st.truck, k.truck)) && seaHas(k)) : null;
       // (In a Victorian, storybook, sketch or pop-up city, the first attempts are its goods with a source near that
       // this truck can carry; the rest any of its goods.)
-      const period = own && !freight && !DEBUG_CARGO && !change && attempt < 16
+      const period = own && !freight && !forced && !change && attempt < 16
         ? pickCargo(this.rand(1), this.rand(2), this.cfg.humorFrequency, season, (k) => own.has(k.id) && (swapDue || truckCarries(st.truck, k.truck)) && ownHas(k), own) : null;
-      const c = freight ? CARGO_BY_ID.get(freight.cargo)! : (DEBUG_CARGO && CARGO_BY_ID.get(DEBUG_CARGO)) || shore || period ||
+      const c = freight ? CARGO_BY_ID.get(freight.cargo)! : forced || shore || period ||
         (change && pickCargo(this.rand(1), this.rand(2), this.cfg.humorFrequency, season, (k) => pool!.has(k.id), own)) ||
         // (The look across the whole town, drawStops' last try, draws what this truck carries: a
         // tractor-trailer carries one cargo, and a town with no rental lot it can reach has no swap.)
@@ -886,7 +995,7 @@ export class Journey {
       // truck, parked in front of the lot with its nose just short of the stop line ahead; any
       // other stop centres the truck on a side of the block.
       const { bx, bz } = stop.site!, G = this.plan.graph, blk = this.plan.blockOf(bx, bz)!;
-      let goals: Goal[];
+      let goals: Goal[], wider: Goal[] | null = null;   // (wider: the faces to try when none with a door can be reached)
       if (dock) goals = [{ d: dock.face, after: dock.pa + dock.R + dock.pull + dock.trail }];
       else if (stop.kind === "swap") {
         // (Nose just short of the stop line ahead.)
@@ -902,10 +1011,14 @@ export class Journey {
         // (At a yard stand, a little further on, so the bed clears the container: crew.ts stackPlan.)
         // (Centred on the side.)
         const L = siteLayout(this.plan, bx, bz);
-        // (And a face that holds it so, its tail short of the junction behind, before one that doesn't.)
+        // (And a face that holds it so, its tail and ramp room short of the junction behind
+        // (kerbStopBack), before one that doesn't; of those, one with a front door before one without,
+        // where the crew would leave the load on the pavement: test/doors.ts asks each block for one.)
         const all = blk.sides.map((f) => ({ d: f, after: kerbStopAfter(G, f, st.truck, this.isYardStand(stop) ? YARD_PULL : 0, hitched(this.plan.style)) }));
-        const rear = 2 * this.centerX - this.frontX, holds = all.filter((g) => g.after + rear >= G.faceA0(g.d));
-        goals = L.kind === "stand" ? [all[L.side]] : this.garageStop(stop) ? [{ d: blk.sides[(L as GarageLayout).side], after: GARAGE_IN_A + this.plan.siteDelta(bx, bz), straight: true }] : fronted(G, holds.length ? holds : all);
+        const back = kerbStopBack(st.truck, hitched(this.plan.style)), holds = all.filter((g) => g.after - back >= G.faceA0(g.d));
+        const doors = this.probes?.doors(this.plan, bx, bz), doored = doors ? holds.filter((g) => !!doors[blk.sides.indexOf(g.d)]) : [];
+        goals = L.kind === "stand" ? [all[L.side]] : this.garageStop(stop) ? [{ d: blk.sides[(L as GarageLayout).side], after: GARAGE_IN_A + this.plan.siteDelta(bx, bz), straight: true }] : fronted(G, doored.length ? doored : holds.length ? holds : all);
+        if (doored.length && L.kind !== "stand" && !this.garageStop(stop)) wider = fronted(G, holds);
       }
       // A tractor-trailer pulling away within PULL_RIGHT_MIN of the junction ahead goes on any way
       // but right there, if it can reach the stop so: its trailer, straight behind it at the kerb,
@@ -917,6 +1030,7 @@ export class Journey {
       st.route ??= planRoute(G, st.at.d, st.at.before, goals, 6000, this.drivable, moveOk);
       // (Where no way in comes straight on through the corner before it, as at a Y-junction, any way in.)
       if (!st.route && goals.some((g) => g.straight)) st.route = planRoute(G, st.at.d, st.at.before, goals.map((g) => ({ ...g, straight: false })), 6000, this.drivable, moveOk);
+      if (!st.route && wider) st.route = planRoute(G, st.at.d, st.at.before, wider, 6000, this.drivable, moveOk);
       if (st.route && st.at.lane !== undefined) st.route.lane = st.at.lane;
       if (!st.route) { this.log(`no route to ${stop.site!.name}; skipping`); st.stops.shift(); return; }
       if (this.garageStop(stop)) { st.route.garageIn = true; this.log(`up onto the roof of ${stop.site!.name}`); }
@@ -1037,7 +1151,7 @@ export class Journey {
     return { phase: c.group, t: tc - gs, len: ge - gs, chore: c, ct: tc - this.choreStart[i] };
   }
 
-  // Whether the driver spotlight is on (main.ts): from when the truck's door is open (the driver
+  // Whether the driver spotlight is on (longday.ts): from when the truck's door is open (the driver
   // steps into the back) until it is closed again, at a stop with a door to open; never in the cab.
   get driverSpotOn(): boolean {
     if (this.st.mode !== "dwell" || !this.chores.length) return false;
@@ -1311,7 +1425,7 @@ export class Journey {
   // A tractor's trailer, as it swings behind on a turn (the same tractrix truck.ts draws: its
   // axles dragged along the line to the kingpin), stepped with the journey so that street life
   // and the tests know where it is: its yaw off the tractor's heading. Reversing into a bay, the
-  // bay path's (blended in over the first 4 m back from however it was, as main.ts draws it); anew
+  // bay path's (blended in over the first 4 m back from however it was, as longday.ts draws it); anew
   // (straight) on a jump, as into a new city.
   // (A swap's hand-over is a jump too: another rig, parked straight.)
   private hitchStep(x0: number, z0: number, h0: number, city: number, truck: TruckModel) {
@@ -1893,7 +2007,7 @@ export class Journey {
     if (!st.exit || st.departAt >= 0 || st.step <= (st.exitStep ?? Infinity) || st.step > st.exitStep! + EXIT_AHEAD) return;
     this.exitEntry(true)!.road.prepare(EXIT_PIECES);
   }
-  // The last city's road out, while it is still at hand (continuous playback: main.ts keeps drawing
+  // The last city's road out, while it is still at hand (continuous playback: longday.ts keeps drawing
   // it behind the truck after the hand-over).
   // City N's road out by gate `gate` (a pure function of the seed and these: the gate is its graph's,
   // so the city's plan is built for it, the last city's too after a seek): its world road's map,
@@ -1901,7 +2015,7 @@ export class Journey {
   // beside the freeway when that gate is the freeway's way in (g0).
   makeExitRoad(N: number, gate: number, dEst: number, fromTruck: TruckModel, ahead = false): CountryRoad {
     const gt = this.planOf(N).graph.gates[gate]!, e = gateEnd(gt), N1 = N + 1;
-    return new CountryRoad({ ...this.roadInputs(N, N1, this.leaveOf(N)), seed: this.cfg.seed, city: N, kind: "exit", driveSeed: this.visits.of(N).drive, frame: e, dEst, fromTruck, toTruck: this.startTruck(N1) }, ahead);
+    return new CountryRoad({ ...this.roadInputs(N, N1, this.leaveOf(N)), seed: this.cfg.seed, city: N, index: this.visits.of(N).index, kind: "exit", driveSeed: this.visits.of(N).drive, frame: e, dEst, fromTruck, toTruck: this.startTruck(N1) }, ahead);
   }
   // A drive's road and its cities, from city N to city N1 along `way`.
   private roadInputs(N: number, N1: number, way: RoadWay) {
@@ -1911,14 +2025,16 @@ export class Journey {
     const P = freewayGate(fromKey) ? this.planOf(N) : null, fromCurve = P ? (void P.graph, P.fwCurve) : null;
     const fromFreeway = way.out === 0 && !!P;
     const Q = freewayGate(toKey) && !toFreeway ? this.planOf(N1) : null;
+    const driveSpec = N1 === N + 1 ? this.visits.of(N).spec?.driveOut : undefined, map = roadMapOf(way.road);
+    if (driveSpec) editDrive(map, driveSpec, way.back);
     return {
-      map: roadMapOf(way.road), back: way.back, toFreeway, toFreewayMerge, fromCurve, fromFreeway, fromKey, toKey,
+      map, driveSpec, back: way.back, toFreeway, toFreewayMerge, fromCurve, fromFreeway, fromKey, toKey,
       toGateEnd: Q ? gateEnd(Q.graph.gates[way.in]!) : null, toCurve: Q ? Q.fwCurve : null,
       fromStyle, toStyle, fromClimate: this.climateOf(N), toClimate: this.climateOf(N1),
       fromName: cityName(fromKey, fromStyle), toName: cityName(toKey, toStyle),
     };
   }
-  // The last city's road out, while it is still at hand: main.ts keeps drawing it behind the truck
+  // The last city's road out, while it is still at hand: longday.ts keeps drawing it behind the truck
   // after the hand-over. From the journey state, so a seek within this city finds it too.
   private prevCache: { key: string; road: CountryRoad } | null = null;
   get previousExit(): CountryRoad | null {
@@ -1949,7 +2065,7 @@ export class Journey {
     return plan;
   }
   // The next city's plan, its street graph built ahead a few pieces at a time while the truck is
-  // still in this one (CityPlan.prepare; main.ts calls this every frame), so neither the way out
+  // still in this one (CityPlan.prepare; longday.ts calls this every frame), so neither the way out
   // (its road asks whether that city is on the sea) nor the hand-over builds it all in one step.
   // The plan once its graph is built (with the climate entryState will give it), else null. (The
   // graph is a pure function of the seed, so when it is built changes nothing else.)
@@ -1970,7 +2086,7 @@ export class Journey {
       const e = gateEnd(this.plan.graph.gates[this.entry]!), N0 = Math.max(0, st.city - 1);
       // (Its last stretch: the drive before it is the last city's. Placed by its end, at this gate.)
       this.arrivalCache = new CountryRoad({
-        ...this.roadInputs(N0, st.city, this.arriveOf(st.city)), seed: this.cfg.seed, city: st.city, kind: "arrival", driveSeed: this.visit.drive,
+        ...this.roadInputs(N0, st.city, this.arriveOf(st.city)), seed: this.cfg.seed, city: st.city, index: this.visit.index, kind: "arrival", driveSeed: this.visit.drive,
         endFrame: { x: e.x, z: e.z, h: e.h + Math.PI }, dEst: 0, fromTruck: st.truck, toTruck: st.truck,
         toStyle: this.plan.style, toClimate: this.climate, toName: this.plan.name,
       });

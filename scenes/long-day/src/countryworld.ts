@@ -371,7 +371,7 @@ export class CountryWorld {
     // (Subdivided: fog is computed per vertex.)
     this.base = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000, 40, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x6e9e44 }));
     this.base.position.y = -0.3;
-    scene.add(this.base);   // under the city's countryside too (main.ts colours it there)
+    scene.add(this.base);   // under the city's countryside too (longday.ts colours it there)
     // The crossing lights' and the ferry boat's materials kept warm (geom.ts keepWarm), and the
     // instanced programs of the turbines' rotors and beacons (no instance colours). In the scene,
     // drawn at the start: in the road's group, hidden in town, they were first drawn as the road
@@ -388,7 +388,7 @@ export class CountryWorld {
   exact = false;
   private lightMat = new THREE.MeshBasicMaterial({ vertexColors: true });   // crossing lights, shared
   get active() { return this.road !== null; }
-  // The road's place in the current frame (main.ts: the last city's road, still in view after the
+  // The road's place in the current frame (longday.ts: the last city's road, still in view after the
   // next city takes over, is drawn moved into the new city's coordinates).
   setOffset(x: number, z: number) { this.group.position.set(x, 0, z); }
   get offset() { return this.group.position; }
@@ -983,7 +983,7 @@ export class CountryWorld {
     g.dy = 0;
     // Into a freeway city by its way in, or out of one by it: the freeway, and the flyover the
     // road comes up on (freeway.ts), in 60 m stretches out from the gate end, each drawn with the
-    // segment its middle is beside. The city hides its own (main.ts), so the freeway stays drawn
+    // segment its middle is beside. The city hides its own (longday.ts), so the freeway stays drawn
     // after the hand-over. (A freeway city's way in is the map's b end, at s = gateS either way.)
     const fwF = road.inp.toFreeway ? road.freewayFrame : road.inp.fromFreeway ? road.fromFreewayFrame : null;
     if (fwF) {
@@ -1320,8 +1320,8 @@ export class CountryWorld {
     if (unmodern(R, sa)) return;
     const r = this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 4, R.key), ph = r() * 6.3;
     const [x, z, h] = this.L(sa, n), c = R.climateAt(sa, n), wind = this.windIn(road, c), yaw = this.windYaw(road);
-    const tk = Math.floor(sa / 6), stopped = hash3(tk, road.inp.city, 7, road.inp.driveSeed, 0x3ab3) < 0.08;
-    const rpm = wind < 0.3 || stopped ? 0 : (9 + 8 * Math.min(1, (wind - 0.3) / 0.6)) * (0.94 + 0.12 * hash3(tk, road.inp.city, 8, road.inp.driveSeed, 0x3ab4));
+    const tk = Math.floor(sa / 6), stopped = hash3(tk, road.inp.index, 7, road.inp.driveSeed, 0x3ab3) < 0.08;
+    const rpm = wind < 0.3 || stopped ? 0 : (9 + 8 * Math.min(1, (wind - 0.3) / 0.6)) * (0.94 + 0.12 * hash3(tk, road.inp.index, 8, road.inp.driveSeed, 0x3ab4));
     // (The transformer stands on the ground at its own spot, beside the tower's foot.)
     const [bx, bz] = TURBINE_BOX, cy = Math.cos(yaw), sy = Math.sin(yaw), dx = cy * bx + sy * bz, dz = -sy * bx + cy * bz;
     const bs = sa + dx * Math.cos(h) - dz * Math.sin(h), bn = n + dx * Math.sin(h) + dz * Math.cos(h);
@@ -1641,7 +1641,7 @@ export class CountryWorld {
       road.point(road.landFrom, 0, this.q); const x0 = this.q.x, z0 = this.q.z;
       road.point(road.landTo, 0, this.q);
       const H = Math.atan2(-(this.q.z - z0), this.q.x - x0);
-      this.windFor = road; this.windYawV = H + Math.PI / 2 + (hash2(road.inp.city, 5, road.inp.driveSeed, 0x3ab2) - 0.5) * 1.05;
+      this.windFor = road; this.windYawV = H + Math.PI / 2 + (hash2(road.inp.index, 5, road.inp.driveSeed, 0x3ab2) - 0.5) * 1.05;
     }
     return this.windYawV;
   }
@@ -1649,7 +1649,7 @@ export class CountryWorld {
   // its own for each place (a clear day may be breezy or still; fog comes with still air).
   private windIn(road: CountryRoad, c: Climate) {
     const base = { clear: 0.45, cloudy: 0.6, overcast: 0.6, rain: 0.7, storm: 1.0, snow: 0.55, fog: 0.08 }[c.weather];
-    const r = hash3(road.inp.city, c === road.inp.fromClimate ? 0 : 1, 3, road.inp.driveSeed, 0x3ab1);
+    const r = hash3(road.inp.index, c === road.inp.fromClimate ? 0 : 1, 3, road.inp.driveSeed, 0x3ab1);
     return THREE.MathUtils.clamp(base * (0.25 + r * 1.1), 0, 1);
   }
 

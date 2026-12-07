@@ -256,11 +256,11 @@ export function storyBalloon(b: Batch) {
 // a stone comes to less than about two pixels the longer way. So a far street reads as even paving
 // and never shimmers, and a low look along the street keeps the joints it can still draw.
 export const SB_COBBLES = -9, SB_SCALES = -10;
-// In the rain (applySetts' SETT_WET, set each frame from the weather: main.ts) the paving darkens
+// In the rain (applySetts' SETT_WET, set each frame from the weather: longday.ts) the paving darkens
 // and takes the sky's sheen, strongest at a grazing look, as the setts do. Round puddles of plain
 // dark water stand on it, and each raindrop that falls in one sends out a ring that glows in the
 // shops' candy colours (STYLE_STORYBOOK walls.commercial, in order of hue), stepping on through them
-// as it spreads (SB_PAVE_TIME: the scene's time, s, also set in main.ts).
+// as it spreads (SB_PAVE_TIME: the scene's time, s, also set in longday.ts).
 export const SB_PAVE_TIME = { value: 0 };
 // (A cobble's short side and a tile's width, m; the pixel's share of a stone over which the pattern
 // fades, and past which a joint is left out whatever its way; the puddles' noise, a cycle per so many

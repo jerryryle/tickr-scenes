@@ -60,7 +60,7 @@ export class PpBlocks {
     this.e.push({ tab, slow, x, z, hx, hz, ...PB_ADDED });
     return this.e.length - 1;
   }
-  // The entries' motion as plain data (main.ts presSave, through the pop-up theme), and back.
+  // The entries' motion as plain data (longday.ts presSave, through the pop-up theme), and back.
   save(into: PbMotion[] = []): PbMotion[] {
     into.length = this.e.length;
     for (let i = 0; i < this.e.length; i++) { const E = this.e[i], s = into[i] ??= { mode: 0, t0: 0, hd: 0, bPrev: 0, flex: 0 }; s.mode = E.mode; s.t0 = E.t0; s.hd = E.hd; s.bPrev = E.bPrev; s.flex = E.flex; }
@@ -71,7 +71,7 @@ export class PpBlocks {
   load(s: PbMotion[]) {
     for (let i = 0; i < this.e.length; i++) { const E = this.e[i], m = s[i] ?? PB_ADDED; E.mode = m.mode; E.t0 = m.t0; E.hd = m.hd; E.bPrev = m.bPrev; E.flex = m.flex; }
   }
-  // (Scrub tests: the motion of the entries not folded, in one figure, for main.ts scrubTestLog. A
+  // (Scrub tests: the motion of the entries not folded, in one figure, for longday.ts scrubTestLog. A
   // folded entry is left out: one the replay has from the chunk cache before playing forward added it.)
   digest() { let d = 0; for (let i = 0; i < this.e.length; i++) { const E = this.e[i]; if (E.mode) d += (i + 1) * (E.mode + E.t0 * 1e-3 + E.hd + E.bPrev + E.flex * 1e-3); } return d.toFixed(4); }
   // Sets every entry folded, or open where the truck at (x, z) heading `h` already is near it.

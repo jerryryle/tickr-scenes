@@ -255,7 +255,7 @@ export class ChunkStreamer {
   clear() {
     // An unfinished build is dropped, not finished (return() runs its finally blocks): a builder
     // holding something registered outside its own objects (sign slots, lamp sites, the occlusion
-    // map) at a yield hands it back in a finally (main.ts withOcclusion).
+    // map) at a yield hands it back in a finally (longday.ts withOcclusion).
     if (this.job) { this.job.gen.return(null); this.job = null; }
     for (const c of this.chunks.values()) { this.parent.remove(c.obj); disposeTree(c.obj); }
     for (const c of this.cache.values()) disposeTree(c.obj);

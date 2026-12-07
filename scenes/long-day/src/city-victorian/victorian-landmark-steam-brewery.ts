@@ -385,7 +385,7 @@ export function buildBreweryStatic(s: Batch, F: BreweryFrame, L: DockLayout): nu
 }
 
 // ---- the moving parts -------------------------------------------------------------------------
-// SteamBreweryFx is built in the world when a Victorian city is (main.ts buildCity) and posed by
+// SteamBreweryFx is built in the world when a Victorian city is (longday.ts buildCity) and posed by
 // scene time alone (update), so scrubbing replays it: the beam engine (its beam rocking, flywheel,
 // connecting rod, piston rod and governor), the kiln's cowl, the casks rolling down the ramp, and
 // the smoke and steam from the chimney, the cowl, the coppers and the engine's exhaust.

@@ -10,14 +10,14 @@ import { unpackWorld, worldHeads } from "./worlddata.ts";
 // its heading at gate b (its map's last `heading`), which says which way it turns.
 export interface RoadHead { length: number; end: number }
 export function roadHead(r: WorldRoad): RoadHead {
-  const H = worldHeads<RoadHead>("roads")[r.map ?? r.id];
+  const H = worldHeads<RoadHead>("roads")[r.id];
   if (!H) throw new Error(`road ${r.id}: no map in src_world/roads/`);
   return H;
 }
 // A road's map, unpacked from the world asset (worlddata.ts): for a drive along it, which holds it
 // as long as it lives.
 export function roadMapOf(r: WorldRoad): RoadMap {
-  const M = unpackWorld("roads", r.map ?? r.id);
+  const M = unpackWorld("roads", r.id);
   if (!M) throw new Error(`road ${r.id}: no map in src_world/roads/`);
   return JSON.parse(M) as RoadMap;
 }

@@ -11,7 +11,6 @@ import { cityName, cityByKey } from "./visits.ts";
 import type { CityStyle } from "./styles.ts";
 import type { Climate } from "./climate.ts";
 import { interchangeClear, interchangeFace, interchangeOpen } from "./interchange.ts";
-import { isExitKind } from "./route.ts";
 import type { ExitKind } from "./route.ts";
 import { Frame, FW_OFF_K, FW_STRAIGHT } from "./freewaygeom.ts";
 import type { FwCurve } from "./freewaygeom.ts";
@@ -26,7 +25,6 @@ import type { CStreet } from "./citygraph.ts";
 import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";
 import { CityOutline } from "./outline.ts";
-import { DEBUG_EXIT, DEBUG_SEA } from "./debug.ts";
 import { CITY_HI, CITY_LO, insideCity } from "./citylimits.ts";
 import type { Gate } from "./citylimits.ts";
 
@@ -94,7 +92,7 @@ export class CityPlan {
   get outline(): CityOutline { void this.graph; return this.ol!; }
   get shoreLine(): CityOutline { return this.shoreOl ??= this.outlineAt(1); }
   // The town's sea, as its file holds it (outline.ts).
-  protected outlineAt(_scale: number, _seaOff = false): CityOutline { return new CityOutline(DEBUG_SEA === "none" ? null : this.file?.sea ?? null); }
+  protected outlineAt(_scale: number, _seaOff = false): CityOutline { return new CityOutline(this.file?.sea ?? null); }
   // Whether the town has gate i (its graph's gates: 0 the way in, then the ways out).
   gateOpen(i: number): boolean { return !!this.graph.gates[i]; }
   // Whether the town has a river across it (tools/citygen.ts: its blocks are water).
@@ -231,7 +229,7 @@ export class CityPlan {
     if (!g || !this.freewayMerge) return (this.ic = null);
     const d = (g.dir + 2) % 4, ix = g.ix + [1, 0, -1, 0][d] * FW_OFF_K, iz = g.iz + [0, -1, 0, 1][d] * FW_OFF_K;
     const [bx, bz] = d === 0 ? [ix, iz] : d === 2 ? [ix - 1, iz - 1] : d === 1 ? [ix, iz - 1] : [ix - 1, iz];
-    const kind: ExitKind = isExitKind(DEBUG_EXIT) ? DEBUG_EXIT : this.exitKind();
+    const kind: ExitKind = this.exitKind();
     return (this.ic = { bx, bz, side: [0, 2, 1, 3][d], ix, iz, dir: d, kind });
   }
   // The interchange's block: the grid's own, or the superblock it is part of.

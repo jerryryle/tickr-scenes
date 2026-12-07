@@ -10,10 +10,11 @@ import { Rng, pick } from "./rng.ts";
 import type { Figures } from "./figure.ts";
 import { FIG_STYLE, HAIRS, PANTS, SHIRTS, SKINS, UMBRELLAS, VIC_PARASOLS, VIC_UMBRELLAS, standIdle, swingBody, walkSwing } from "./bodies.ts";
 import type { Body } from "./bodies.ts";
-import { CLOCK, Vignettes } from "./vignettes.ts";
+import { Vignettes } from "./vignettes.ts";
 import { blockNear, crossing, crossSignal, districtAt, faceCorner, faceRef, sideFace } from "./vignettekit.ts";
-import type { Adopt, KerbParked } from "./vignettes.ts";
+import type { Adopt, KerbParked, VigPlace } from "./vignettes.ts";
 import { weatherMix } from "./climate.ts";
+import type { WeatherMix } from "./climate.ts";
 import { signalState } from "./signals.ts";
 import type { SignalPreempt } from "./signals.ts";
 import { CityPlan } from "./cityplan.ts";
@@ -27,7 +28,10 @@ import { TRAILER } from "./truckspec.ts";
 import { Clowns } from "./clowns.ts";
 import type { StreetProbes } from "./cityprobes.ts";
 
-type PedKind = "walk" | "jog" | "dog" | "vendor" | "musician" | "chase";
+export type PedKind = "walk" | "jog" | "dog" | "vendor" | "musician" | "chase";
+const PED_KINDS: readonly string[] = ["walk", "jog", "dog", "vendor", "musician", "chase"];
+// A person a visit casts (life.ts placeCast, visits.ts PersonCast), with its block and the rest resolved.
+export interface PedPlace { k: PedKind; bx: number; bz: number; side: number; a?: number; dir: 1 | -1; waiting: boolean; script?: ("cross" | "turn")[]; seed: number }
 export interface Ped {
   kind: PedKind; bx: number; bz: number; side: number; a: number; dir: 1 | -1; n: number;
   speed: number; phase: number; state: "walk" | "wait" | "cross"; crossA: number; crossLen: number; waitT: number;
@@ -41,11 +45,13 @@ export interface Ped {
   balloon: { x: number; y: number; z: number; free: boolean; t: number; py: number } | null;
   s?: number; hat?: number; umbrella?: number; cup?: boolean;   // a child's scale; a cap; an umbrella's colour; a coffee
   parasol?: number;  // a parasol's colour, up in the Victorian city's sun (a woman's: figure.ts vicPerson)
+  cast?: boolean;    // placed by the visit's cast (place): they stay however far off the focus goes
+  script?: ("cross" | "turn")[]; si?: number;   // a cast person's choices at the corners, and the next to take
 }
 // What else street life needs from the journey this step (vignettes.ts).
 // truckPath: the truck driving its path (its s, speed, and its body's reach about s), or null.
 // carsClear: whether no vehicle would come over the crossing from (x0, z0) to (x1, z1) within secs s.
-export interface CrowdMore { cars: Obstacle[]; parked: KerbParked | null; busy: Set<string>; truckPath?: { path: Path; s: number; v: number; front: number; rear: number; yaw?: number; fw?: number } | null; carsClear?: (x0: number, z0: number, x1: number, z1: number, secs: number) => boolean; truckYieldsAt?: number; eye?: { x: number; z: number; h: number } }   // eye: the truck, for what may be spawned out of its sight (citygraph.ts outOfSight)
+export interface CrowdMore { cars: Obstacle[]; parked: KerbParked | null; busy: Set<string>; truckPath?: { path: Path; s: number; v: number; front: number; rear: number; yaw?: number; fw?: number } | null; carsClear?: (x0: number, z0: number, x1: number, z1: number, secs: number) => boolean; truckYieldsAt?: number; eye?: { x: number; z: number; h: number }; hour?: number; glowAt?: (h: number, w: WeatherMix) => number; vigCast?: VigPlace[]; ticketCast?: boolean; pedCast?: PedPlace[] }   // eye: the truck, for what may be spawned out of its sight (citygraph.ts outOfSight); hour and glowAt: the day's clock (journey.ts hourAt, glowAt); vigCast, ticketCast and pedCast: the visit's cast due this step (life.ts)
 interface Flock { cx: number; cz: number; y: number; r: number; w: number; a: number; pa: number; gull: boolean; n: number }
 
 const PED_SPAWN = [35, 105], PED_DESPAWN = 130;
@@ -72,14 +78,15 @@ export class Crowd {
   private time = 0;   // render time (tails, wings)
   readonly obstacles: Obstacle[] = [];
   private vendorCount = 0;
-  private time0 = 0;   // journey time this step
+  private hour = 12.5;   // the hour of day this step (CrowdMore)
 
   readonly vig: Vignettes;
   readonly clowns: Clowns;
   private G: CityGraph | null = null;   // the city's street graph (from the last step)
-  // `probes` are the city's front doors and pavement furniture, which the vignettes read (cityprobes.ts).
-  constructor(probes: StreetProbes | null = null) {
-    this.vig = new Vignettes(probes);
+  // `probes` are the city's front doors and pavement furniture, which the vignettes read (cityprobes.ts),
+  // and `vigLog` is the vignettes' test log (Vignettes).
+  constructor(probes: StreetProbes | null = null, vigLog: ((line: string) => void) | null = null) {
+    this.vig = new Vignettes(probes, vigLog);
     this.vig.adopt = (a) => this.adopt(a);
     this.clowns = new Clowns();
   }
@@ -139,7 +146,7 @@ export class Crowd {
     const f = faceOf(G, p);
     if (p.dir > 0 && p.a > faceCorner(G, f, p.n)[0]) this.turnCorner(G, p);
     else if (p.dir < 0 && p.a < faceCorner(G, G.prevFace(f), p.n)[1]) this.turnCorner(G, p);
-    this.place(G, p);
+    this.pose(G, p);
     p.px = p.x; p.pz = p.z; p.ph = p.h; p.pphase = p.phase;
     if (p.dog) { const fx = Math.cos(p.h), fz = -Math.sin(p.h), rx = Math.sin(p.h), rz = Math.cos(p.h); p.dog.x = p.x - fx * 1.2 - rx * 0.45; p.dog.z = p.z - fz * 1.2 - rz * 0.45; p.dog.h = p.h; }
     this.peds.push(p);
@@ -148,16 +155,17 @@ export class Crowd {
   // One fixed step (the journey's), around `focus`; `prs` are the signals the truck has held.
   step(plan: CityPlan, simTime: number, prs: SignalPreempt[], focus: { x: number; z: number }, truck: Obstacle[], more: CrowdMore = { cars: [], parked: null, busy: new Set() }) {
     const dt = SIM_DT, G = this.G = plan.graph;
-    this.time0 = simTime;
+    this.hour = more.hour ?? 12.5;
     for (const p of this.peds) { p.px = p.x; p.pz = p.z; p.ph = p.h; p.pphase = p.phase; if (p.balloon) p.balloon.py = p.balloon.y; }
     for (const f of this.flocks) f.pa = f.a;
     for (let i = this.peds.length - 1; i >= 0; i--) {
       const p = this.peds[i];
-      if (Math.hypot(p.x - focus.x, p.z - focus.z) > PED_DESPAWN || (p.balloon?.free && p.balloon.t > 20)) {
+      if ((!p.cast && Math.hypot(p.x - focus.x, p.z - focus.z) > PED_DESPAWN) || (p.balloon?.free && p.balloon.t > 20)) {
         if (p.kind === "vendor" || p.kind === "musician") this.vendorCount--;
         this.peds.splice(i, 1);
       }
     }
+    for (const c of more.pedCast ?? []) this.place(plan, c);
     const d = districtAt(plan, focus.x, focus.z);
     const want = d === "downtown" ? 26 : d === "commercial" ? 20 : d === "park" ? 14 : d === "residential" ? 10 : 5;
     for (let k = 0; k < 3 && this.peds.length < want; k++) this.spawn(plan, focus, more.eye);
@@ -167,7 +175,7 @@ export class Crowd {
     this.crossers.length = 0; this.crosserPeds.length = 0; this.waiters.length = 0;
     for (const p of this.peds) if (p.cid === undefined) this.walk(G, p, dt, plan, simTime, prs, truck);
     for (const p of this.peds) this.obstacles.push(pedObstacle(p));
-    this.vig.step({ plan, simTime, prs, focus, truck, cars: more.cars, parked: more.parked, busy: more.busy, eye: more.eye, peds: this.peds.map((p) => ({ x: p.x, z: p.z, run: p.kind === "jog" || p.kind === "chase" })) });
+    this.vig.step({ plan, simTime, prs, focus, truck, cars: more.cars, parked: more.parked, busy: more.busy, eye: more.eye, peds: this.peds.map((p) => ({ x: p.x, z: p.z, run: p.kind === "jog" || p.kind === "chase" })), hour: this.hour, glowAt: more.glowAt, cast: more.vigCast, ticketCast: more.ticketCast });
     this.obstacles.push(...this.vig.obstacles);
     this.clownAt = this.obstacles.length;
     this.obstacles.push(...this.clowns.obstacles);   // (the clowns as last stepped: life.ts steps them after traffic, then refreshClowns)
@@ -190,8 +198,19 @@ export class Crowd {
     else if (!this.peds.some((p) => p.kind === "chase") && r() < 0.04) kind = "chase";
     const dir: 1 | -1 = r() < 0.5 ? 1 : -1;
     const side = Math.floor(r() * B.sides.length), f = B.sides[side], a0 = G.faceA0(f) + 4, a1 = G.faceA1(f) - 4;   // (4 m clear of the corners)
+    const p = this.person(r, plan, district, kind, bx, bz, side, a0 + r() * Math.max(0, a1 - a0), dir);
+    this.pose(G, p);
+    p.px = p.x; p.pz = p.z; p.ph = p.h; p.pphase = p.phase;
+    if (Math.hypot(p.x - focus.x, p.z - focus.z) < PED_SPAWN[0] - 5) return;
+    if (eye && !outOfSight(G, eye, p.x, p.z)) return;   // (not where it would be seen appearing)
+    this.add(p);
+  }
+  // A person of kind `kind` at (bx, bz, side, a) walking way `dir`, the rest drawn from `r`: their
+  // pace, clothes, dog or balloon, and what they carry for the weather and the hour.
+  private person(r: () => number, plan: CityPlan, district: string, kind: PedKind, bx: number, bz: number, side: number, a: number, dir: 1 | -1): Ped {
+    const fixed = kind === "vendor" || kind === "musician", vic = plan.style.theme?.id === "victorian", sb = plan.style.theme?.id === "storybook";
     const p: Ped = {
-      kind, bx, bz, side, a: a0 + r() * Math.max(0, a1 - a0), dir, n: fixed ? -2.0 : dir > 0 ? -0.65 : -1.1,
+      kind, bx, bz, side, a, dir, n: fixed ? -2.0 : dir > 0 ? -0.65 : -1.1,
       speed: kind === "jog" ? 2.8 + r() * 0.6 : kind === "chase" ? 3.0 : 1.1 + r() * 0.35, phase: r() * 10,
       state: fixed ? "wait" : "walk", crossA: 0, crossLen: 16, waitT: 0,
       shirt: kind === "jog" ? pick(r, [0xff5722, 0x00bcd4, 0xcddc39, 0xe91e63]) : pick(r, SHIRTS), pants: pick(r, PANTS), skin: pick(r, SKINS), hair: pick(r, HAIRS),
@@ -209,20 +228,42 @@ export class Crowd {
     const wm = weatherMix(plan.climate?.weather ?? "clear");
     if ((kind === "walk" || kind === "dog") && wm.rain > 0.3 && r() < 0.65) p.umbrella = pick(r, vic ? VIC_UMBRELLAS : UMBRELLAS);
     else if (vic) {
-      const hr = CLOCK.hourAt(this.time0), season = plan.climate?.season ?? "summer";
+      const hr = this.hour, season = plan.climate?.season ?? "summer";
       if (kind === "walk" && wm.cloud < 0.6 && hr >= 10 && hr < 18 && season !== "winter" && r() < 0.5) p.parasol = pick(r, VIC_PARASOLS);
       if (kind === "walk" && r() < 0.12) { p.s = 0.62; p.speed = 1.0 + r() * 0.3; }
     } else if (sb) { if (kind === "walk" && r() < 0.12) { p.s = 0.62; p.speed = 1.0 + r() * 0.3; } }
-    else if (kind === "walk" && district !== "park" && district !== "residential") { const hr = CLOCK.hourAt(this.time0); if (hr >= 6.5 && hr < 10 && r() < 0.35) p.cup = true; }
-    this.place(G, p);
-    p.px = p.x; p.pz = p.z; p.ph = p.h; p.pphase = p.phase;
-    if (Math.hypot(p.x - focus.x, p.z - focus.z) < PED_SPAWN[0] - 5) return;
-    if (eye && !outOfSight(G, eye, p.x, p.z)) return;   // (not where it would be seen appearing)
-    if (fixed) this.vendorCount++;
+    else if (kind === "walk" && district !== "park" && district !== "residential") { const hr = this.hour; if (hr >= 6.5 && hr < 10 && r() < 0.35) p.cup = true; }
+    return p;
+  }
+  private add(p: Ped) {
+    if (p.kind === "vendor" || p.kind === "musician") this.vendorCount++;
     this.peds.push(p);
   }
+  // A person the visit's cast places (life.ts placeCast), drawn from their own seed as spawn draws
+  // from the crowd's stream. It throws when the town has no such person or the place is not a
+  // block side.
+  place(plan: CityPlan, d: PedPlace) {
+    const G = plan.graph, B = G.block(d.bx, d.bz), where = `cast person ${d.k} at ${d.bx},${d.bz} side ${d.side}`;
+    if (!PED_KINDS.includes(d.k)) throw new Error(`${where}: no such kind (crowd.ts PedKind)`);
+    if (!B) throw new Error(`${where}: no such block`);
+    if (!(Number.isInteger(d.side) && d.side >= 0 && d.side < B.sides.length)) throw new Error(`${where}: the block has sides 0 to ${B.sides.length - 1}`);
+    const district = plan.district(d.bx, d.bz), theme = plan.style.theme?.id, fixed = d.k === "vendor" || d.k === "musician";
+    if (d.k === "jog" && (theme === "victorian" || theme === "storybook")) throw new Error(`${where}: nobody jogs in the ${theme} town`);
+    if (fixed && district !== "downtown" && district !== "commercial") throw new Error(`${where}: a ${d.k} stands only downtown or in a commercial district, not ${district}`);
+    if (fixed && (d.waiting || d.script)) throw new Error(`${where}: a ${d.k} keeps their pitch, and neither waits to cross nor follows a script`);
+    const f = B.sides[d.side], A0 = G.faceA0(f), A1 = G.faceA1(f), a = d.a === undefined ? (A0 + A1) / 2 : A0 + d.a;
+    if (a < A0 || a > A1) throw new Error(`${where}: ${d.a} m along a side ${(A1 - A0).toFixed(1)} m long`);
+    const p = this.person(new Rng(d.seed).next, plan, district, d.k, d.bx, d.bz, d.side, a, d.dir);
+    p.cast = true;
+    if (d.script) { p.script = d.script; p.si = 0; }
+    if (d.waiting) { p.a = d.dir > 0 ? faceCorner(G, f, p.n)[0] : faceCorner(G, G.prevFace(f), p.n)[1]; p.state = "wait"; p.waitT = 0; }
+    this.pose(G, p);
+    p.px = p.x; p.pz = p.z; p.ph = p.h; p.pphase = p.phase;
+    if (p.dog) { const fx = Math.cos(p.h), fz = -Math.sin(p.h), rx = Math.sin(p.h), rz = Math.cos(p.h); p.dog.x = p.x - fx * 1.2 - rx * 0.45; p.dog.z = p.z - fz * 1.2 - rz * 0.45; p.dog.h = p.h; }
+    this.add(p);
+  }
 
-  private place(G: CityGraph, p: Ped) {
+  private pose(G: CityGraph, p: Ped) {
     const q = G.facePt(faceOf(G, p), p.a, p.n, _pt), h = q.h;
     p.x = q.x; p.z = q.z;
     p.h = p.dir > 0 ? h : h + Math.PI;
@@ -330,7 +371,7 @@ export class Crowd {
         // (At the corner they turn back.)
         if (p.a < a0 || p.a > a1) { p.a = Math.min(a1, Math.max(a0, p.a)); p.dir = p.dir > 0 ? -1 : 1; }
       }
-      p.phase += dt; this.place(G, p); return;
+      p.phase += dt; this.pose(G, p); return;
     }
     const f = faceOf(G, p), kerb = G.streets[f >> 1].kerb, fwd = p.dir > 0;
     // The corner ahead: where this walkway line meets the next side's (or the last side's).
@@ -362,7 +403,8 @@ export class Crowd {
       const cn = (p.dir > 0) === fwd ? corner : p.dir > 0 ? faceCorner(G, f, p.n)[0] : faceCorner(G, G.prevFace(f), p.n)[1];
       if ((p.dir > 0 && p.a >= cn) || (p.dir < 0 && p.a <= cn)) {
         p.a = cn;
-        if (this.rnd() < 0.35 && p.kind !== "chase") { p.state = "wait"; p.waitT = 0; }
+        const sc = p.script && p.si! < p.script.length ? p.script[p.si!++] : null;   // (a cast person's script, which draws nothing)
+        if (sc ? sc === "cross" : this.rnd() < 0.35 && p.kind !== "chase") { p.state = "wait"; p.waitT = 0; }
         else this.turnCorner(G, p);
       }
     } else if (p.state === "wait") {
@@ -372,7 +414,7 @@ export class Crowd {
       // pavement, back the way they came, out of it.)
       const here = this.sweepPts; here[0] = p.x; here[1] = p.z;
       // (As far ahead as the truck, stopped, looks for anyone in its way: else each waits on the other.)
-      if (this.truckSweeps(here, 1, 3, 3.5, 1.25 + 1.0)) { p.state = "walk"; p.dir = fwd ? -1 : 1; p.waitT = 0; this.place(G, p); return; }
+      if (this.truckSweeps(here, 1, 3, 3.5, 1.25 + 1.0)) { p.state = "walk"; p.dir = fwd ? -1 : 1; p.waitT = 0; this.pose(G, p); return; }
       const sg = crossSignal(G, f, fwd), cr = crossing(G, f, fwd);
       const green = signalState(sg.node, sg.phase, simTime, plan.seed, prs) === "green";
       // (Nor if the truck is to come over the crosswalk before they could be across.)
@@ -436,7 +478,7 @@ export class Crowd {
       if (!bl.free) { const fx = Math.cos(p.h), fz = -Math.sin(p.h); bl.x = p.x + fx * 2.6; bl.z = p.z + fz * 2.6; bl.y = 2.1 + 0.25 * Math.sin(simTime * 3); }
       else { bl.y += dt * 1.6; bl.x += dt * 0.6; }
     }
-    this.place(G, p);
+    this.pose(G, p);
     if (p.dog) {   // trotting a leash length behind, a little to the street side
       const fx = Math.cos(p.h), fz = -Math.sin(p.h), rx = Math.sin(p.h), rz = Math.cos(p.h);
       p.dog.x = p.x - fx * 1.2 - rx * 0.45; p.dog.z = p.z - fz * 1.2 - rz * 0.45; p.dog.h = p.h; p.dog.phase = p.phase * 1.8;
@@ -478,7 +520,7 @@ export class Crowd {
 
   // Draw everyone `alpha` of the way from the last step to this one, into the figures of `into`
   // (crowdview.ts); `time` drives tails and wings.
-  draw(into: CrowdFigures, alpha: number, time: number) {
+  draw(into: CrowdFigures, alpha: number, time: number, hour = 12.5) {
     this.time = time;
     const F = this.F = into.people;
     F.begin();
@@ -499,7 +541,7 @@ export class Crowd {
     }
     this.drawFlocks(alpha);
     F.end_();
-    this.vig.draw(into.vig, alpha, time);
+    this.vig.draw(into.vig, alpha, time, hour);
     this.clowns.draw(into.clowns, alpha, time);
   }
 

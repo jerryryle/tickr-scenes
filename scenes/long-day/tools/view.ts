@@ -32,6 +32,7 @@ import { SUBJECTS_POPUPWORKS } from "./view/popupworks.ts";
 
 const VIEW_SPEC: string = "pylon";
 const VIEW_VIDEO: number = 0;   // 1: each shot runs `secs` seconds (make view VIDEO=1 renders it at 10 frames a second)
+const VIEW_SEASON: string = "";   // "season/weather", such as "winter/snow" (make view SEASON=): the drives' cities in it
 const VW_SKY = 0x9cc4e8, VW_NIGHT_SKY = 0x0a1020, VW_GRASS = 0x6a9a50;
 const VW_SUBJECTS: Record<string, Subject> = { ...SUBJECTS_DRIVE, ...SUBJECTS_MODELS, ...SUBJECTS_VICTORIAN, ...SUBJECTS_STORY, ...SUBJECTS_POPUP, ...SUBJECTS_POPUPWORKS };
 const VW_KEYS = new Set(["az", "d", "h", "lx", "ly", "lz", "fov", "top", "cam", "up", "night", "secs", "t"]);
@@ -77,7 +78,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
       ground.rotation.x = -Math.PI / 2; ground.position.y = -0.01;
       const stage = new THREE.Group(); scene.add(stage, ground);
       ctx = {
-        sys, renderer: r, scene, stage, night, assets,
+        sys, renderer: r, scene, stage, night, assets, season: VIEW_SEASON || null,
         mats: { solid, glow, facade: () => { wantAtlas = true; return facade ??= makeFacadeMaterial(); } },
         atlas: () => { wantAtlas = true; return atlas; },
       };

@@ -1,8 +1,8 @@
 // A theme is one of the styles that remake everything near them (styles.ts ThemeId): the
 // storybook, the Victorian city, the sketch and the pop-up town. Each keeps its own per-frame work
-// (its landmark's machinery, its sky, the trucks' look as it nears) in one module, and main.ts
+// (its landmark's machinery, its sky, the trucks' look as it nears) in one module, and longday.ts
 // calls every theme at each of the moments below, in THEMES's order. A theme not in play finds its
-// reach 0 and puts its looks back to plain, so main.ts never asks which themes are about.
+// reach 0 and puts its looks back to plain, so longday.ts never asks which themes are about.
 //
 // The trucks' looks (Truck.toon, carriage, sketchLines, popupCard) are not in Truck.SAVED: a theme
 // sets them afresh every tick and frame from where the journey is.

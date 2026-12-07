@@ -54,7 +54,7 @@ const bxvSubject: Subject = {
     root.add(page.build(ctx.mats.solid)!, g.build(ctx.mats.solid)!, s.build(ctx.mats.solid)!, cards.build(ppCardMaterial(), ppShadowMaterial())!);
     const fx = new BoxWorksFx(root); fx.buildAt(bxvP);
     const kit = bxvKit ??= new TruckKit(), model = "box26", truck = new Truck(kit, model);
-    root.add(truck.root); PCF.on.value = 1;   // (the truck's paper, as main.ts gives it in the town: popup-craft.ts)
+    root.add(truck.root); PCF.on.value = 1;   // (the truck's paper, as longday.ts gives it in the town: popup-craft.ts)
     // The truck's rear axle and heading at t (heading 0 is +x, pi/2 is -z: three.js's sense).
     const route = p.route ?? "dock", lane = -(h + BXV_PAVE + BXV_ROAD / 2), [bayX] = bxvP(BXV_LAYOUT.bays[BXV_LAYOUT.activeBox], 0);
     const [, dockZ] = bxvP(0, BXV_LAYOUT.edge), S: [number, number] = [bayX + 13, lane], E: [number, number] = [bayX, dockZ - 2.7], K = 9;

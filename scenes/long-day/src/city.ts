@@ -40,7 +40,7 @@ import { FW_HALF } from "./freewaygeom.ts";
 import { buildCableTracks, buildElevated, buildTownSquare, DC, fireEscape, flagpole, PAVEMENT, pavementObstacle, billboardSpot, drawBillboard, shopNeon, waterTower, FURNITURE } from "./decor.ts";
 import { PK } from "./cityprobes.ts";
 import type { FurnitureItem } from "./decor.ts";
-import { facilityAt, hasSign, LOT_STALL_REAR, LOT_TRACTOR_N, siteLayout, wideDoor } from "./facilities.ts";
+import { facilityAt, hasSign, LOT_STALL_REAR, LOT_TRACTOR_N, onTownSquare, siteLayout, wideDoor } from "./facilities.ts";
 import type { DockLayout, LotLayout, SiteLayout, StandLayout } from "./facilities.ts";
 import type { SignMesh, SignStyle } from "./signs.ts";
 import { BLOCK, STREET, CURB_H, LOT_TOP } from "./grid.ts";
@@ -70,7 +70,7 @@ import type { PavementObstacle } from "./cityprobes.ts";
 const LANE_EAST_OUTER = 13.5; // local z of the eastbound kerb lane's centre
 
 export interface CityMaterials { ground: THREE.Material; solid: THREE.Material; lamp: THREE.Material }
-// Parked trucks for a rental lot, in chunk-local coordinates (main.ts bakes them from the real
+// Parked trucks for a rental lot, in chunk-local coordinates (longday.ts bakes them from the real
 // truck models; absent in tests).
 export interface StallPose { model: TruckModel; x: number; z: number; h: number; toon?: number; carriage?: number; atomic?: number }   // (fleet.ts describes the looks)
 export type FleetBuilder = (stalls: StallPose[]) => THREE.Object3D | null;
@@ -1140,7 +1140,7 @@ function buildBlockPart(ground: Batch, solid: Batch, plan: CityPlan, blk: CBlock
     if (site.kind === "garage") place("garage", { side: site.side, open: !CT?.closedGarages }, ground, solid, rnd);
     else if (site.kind === "dock") place("dock", { L: plainOf(site), district, hs: cm2(plan.downtownHeight(cx, cz)) }, ground, solid, rnd);
     else if (site.kind === "lot") place("rentalLot", { L: plainOf(site) }, ground, solid, rnd);
-    else if (CS.townSquare && district === "downtown" && plan.coreDistance(cx, cz) < 0.8) place("townSquare", { rect: rectOf(B) }, ground, solid, rnd);
+    else if (onTownSquare(plan, cx, cz)) place("townSquare", { rect: rectOf(B) }, ground, solid, rnd);
     else if (plan.graph.block(cx, cz)?.id === plan.plaza) { place("ground", { pts: square, top: LOT_TOP, c: "pavers" }, ground, solid, rnd); place("plaza", { pts: square }, ground, solid, rnd); }
     else {
       switch (district) {
@@ -1293,7 +1293,7 @@ DRAW.pit = (R, g) => {
   g.box(R.x as number, CURB_H + 0.0125, R.z as number, 1.4, 0.025, 1.4, 0x5a4a38); };   // (its top over a path's it can meet: shared planes flicker)
 
 // ---- Ryder rental lot -------------------------------------------------------------------------
-// A lot of rental trucks parked nose to the street (main.ts bakes the real models in), a
+// A lot of rental trucks parked nose to the street (longday.ts bakes the real models in), a
 // tractor-trailer along the back, the rental office on the front corner and a pylon sign. Swaps
 // happen at the kerb in front, where the next truck waits.
 function buildRentalLot(g: Batch, s: Batch, L: LotLayout, rnd: Rand, quads: Quad[], uv: ReturnType<SignAtlas["uv"]> | null): StallPose[] {
@@ -1368,6 +1368,8 @@ const KERB_DOORS = new Map<string, (KerbDoor | null)[]>();
 // real one. Only blocks worked out while it is set: the doors are cached.)
 export const DOOR_CLASHES: { out: string[] | null } = { out: null };
 let kerbDoorsSeed = NaN;
+// (Tools that work out one city's doors again under other contents: tools/redoor.ts.)
+export function forgetKerbDoors() { KERB_DOORS.clear(); }
 const DOOR_PROBE_MAT = new THREE.MeshBasicMaterial();
 // The probe's rays, all level: the same test three.js's raycaster makes against a front-side mesh
 // (ray.intersectTriangle with back faces culled, hits in order of distance, the face's normal),

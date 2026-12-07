@@ -455,9 +455,7 @@ unless b's does the same; otherwise it is on the left.
 The land's noise, its colour bands and fields, the ferry water's wave streaks and the broken ends
 of utility wires stay hashed from the map's key, because they are the land's surface. Weather,
 season, oncoming cars, the herd crossing, the tractor's run, the train, the turbines' speeds and
-whether a weigh station is open belong to the drive and hash the visit's drive seed. Under
-`DEBUG_STYLE`, the made-up road between two cities of one style borrows a catalogue road's map
-that turns the same way, so its signs name that road's cities.
+whether a weigh station is open belong to the drive and hash the visit's drive seed.
 
 ## Visits
 
@@ -481,8 +479,8 @@ replays the same visits.
 
 Any visit can be set up exactly by a **visit spec** (`VisitSpec` in `src/visits.ts`), and one that
 gives everything plays the same under any journey seed and at any place in a journey. A test builds
-the visit its scenario needs through `Journey`'s `visits` argument, and a render does the same
-through `DEBUG_VISIT` or `DEBUG_SCENARIO`, so neither searches seeds for one that happens to
+the visit its scenario needs through `Journey`'s `visits` argument, and a test render does the same
+through its run spec's `visit=` or `scenario=` (`tools/run/spec.ts`), so neither searches seeds for one that happens to
 produce it. A test of variety still runs the planner over many journey seeds, and turns what it
 finds into a spec by capturing it.
 
@@ -512,7 +510,7 @@ the capture as the first visit of a journey with another seed, and requires ever
 each under two journey seeds to that stop, requires the two to agree with each other and with the
 stops written, and checks a team lift's load through the doorway. It also lists a city's sites for
 writing one (`ARGS="--sites <city id>"`). `Journey.stopTime` finds when a stop's dwell begins,
-which a render uses to start just before it (`DEBUG_STOP`, or a scenario's stop).
+which a test render uses to start just before it (a run spec's `stop=`, or a scenario's `start.stop`).
 
 ## The visit planner
 

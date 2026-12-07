@@ -72,7 +72,7 @@ export class Engine {
       this.camera.updateProjectionMatrix();
     }
   }
-  seaFar = 0;   // (main.ts: set with the town's sea)
+  seaFar = 0;   // (longday.ts: set with the town's sea)
 
   // Keep the sun's light direction fixed relative to the camera's neighbourhood.
   followSun(focus: THREE.Vector3) {

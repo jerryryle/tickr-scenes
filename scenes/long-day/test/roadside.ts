@@ -7,9 +7,8 @@
 // with a grass island between the lot and the road. And the price sign stands on that island.
 // On real drives, the paving lies on level ground (the road's level at the piece) that scenery
 // keeps off. Checked on the pieces of real drives, and on each kind on both sides of the road.
-// Args (all optional): seed
-import { readConfig } from "../src/env.ts";
-import { Journey } from "../src/journey.ts";
+// Args (all optional): a world road id, and "back" to drive it from its b end
+import { worldDrive } from "../tools/run/drive.ts";
 import { FORECOURT, GAS_SIGN, PAVE_EDGE, paveAt, pieceSigns, pieceSpan, piecePaving } from "../src/country.ts";
 import type { RoadPave, RoadPiece } from "../src/country.ts";
 
@@ -81,34 +80,32 @@ for (const kind of ["gas", "truckstop", "fruit", "attraction"] as const)
 {
   const proc = (globalThis as any).process;
   let n = 0;
-  for (const seed of proc.argv[2] ? [Number(proc.argv[2])] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) {
-    const seen = new Set<string>();
-    for (const m of [26, 40, 55, 60, 70, 85, 90, 100, 115, 120, 135, 150]) {
-      const road = new Journey(readConfig({ seed } as SceneEnv), m * 60, "autumn").country;
-      if (!road || seen.has(road.key)) continue;
-      seen.add(road.key);
-      // (The road's own pieces, as its map has them: those facing a to b, in its coordinates.)
-      const G = road.geo, own = G.pieces.filter((p) => p.way === 1);
-      for (const p of own) if (p.kind === "gas" || p.kind === "truckstop" || p.kind === "fruit" || p.kind === "attraction") {
-        const where = `seed ${seed} city ${road.inp.city} s${p.s.toFixed(0)}`;
-        check(p, where); n++;
-        // Its paving on level ground, the road's own level, with no scenery on it.
-        let bad = 0, clear = 0;
-        for (const v of piecePaving(p)) for (let s = v.s[0]; s <= v.s[v.s.length - 1]; s += 4) {
-          const x = paveAt(v, s)!;
-          for (let m = x[0]; m <= x[1]; m += 2) {
-            if (Math.abs(G.groundAt(s, v.side * m) - G.baseAt(p.s)) > 0.05) bad++;
-            if (Math.abs(m) >= 11 && G.clearAt(s, v.side * m)) clear++;
-          }
+  // (The drives that seeds 1 to 13 once made in their first 150 minutes, by world road and whether
+  // from its b end: each way, as a road's way in to a freeway city is its own (country.ts toFreeway).)
+  const DRIVES: [string, boolean][] = [["r73", true], ["r42", true], ["r68", true], ["r29", true], ["r41", false], ["r56", false], ["r21", true], ["r77", false], ["r1", false], ["r39", false], ["r29", false], ["r45", true], ["r70", true], ["r20", true], ["r52", true]];
+  for (const [id, back] of proc.argv[2] ? [[proc.argv[2], proc.argv[3] === "back"] as [string, boolean]] : DRIVES) {
+    const road = worldDrive(id, back);
+    // (The road's own pieces, as its map has them: those facing a to b, in its coordinates.)
+    const G = road.geo, own = G.pieces.filter((p) => p.way === 1);
+    for (const p of own) if (p.kind === "gas" || p.kind === "truckstop" || p.kind === "fruit" || p.kind === "attraction") {
+      const where = `${id}${back ? " back" : ""} s${p.s.toFixed(0)}`;
+      check(p, where); n++;
+      // Its paving on level ground, the road's own level, with no scenery on it.
+      let bad = 0, clear = 0;
+      for (const v of piecePaving(p)) for (let s = v.s[0]; s <= v.s[v.s.length - 1]; s += 4) {
+        const x = paveAt(v, s)!;
+        for (let m = x[0]; m <= x[1]; m += 2) {
+          if (Math.abs(G.groundAt(s, v.side * m) - G.baseAt(p.s)) > 0.05) bad++;
+          if (Math.abs(m) >= 11 && G.clearAt(s, v.side * m)) clear++;
         }
-        if (bad) errs.push(`${where}: ${p.kind}'s paving on uneven ground at ${bad} points`);
-        if (clear) errs.push(`${where}: ${p.kind}'s paving open to scenery at ${clear} points`);
       }
-      const biz = own.filter((p) => piecePaving(p).length);
-      for (const p of biz) for (const o of own) if (o !== p) {
-        const [a, b] = pieceSpan(p), [c, d] = pieceSpan(o);
-        if (a < d && c < b && o.kind !== "tractor" && o.kind !== "fwsign") errs.push(`seed ${seed} city ${road.inp.city}: ${p.kind} s${p.s.toFixed(0)} overlaps ${o.kind} s${o.s.toFixed(0)}`);
-      }
+      if (bad) errs.push(`${where}: ${p.kind}'s paving on uneven ground at ${bad} points`);
+      if (clear) errs.push(`${where}: ${p.kind}'s paving open to scenery at ${clear} points`);
+    }
+    const biz = own.filter((p) => piecePaving(p).length);
+    for (const p of biz) for (const o of own) if (o !== p) {
+      const [a, b] = pieceSpan(p), [c, d] = pieceSpan(o);
+      if (a < d && c < b && o.kind !== "tractor" && o.kind !== "fwsign") errs.push(`${id}${back ? " back" : ""}: ${p.kind} s${p.s.toFixed(0)} overlaps ${o.kind} s${o.s.toFixed(0)}`);
     }
   }
   if (n < 10) errs.push(`only ${n} roadside businesses on the drives checked`);

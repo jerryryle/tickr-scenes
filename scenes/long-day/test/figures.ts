@@ -1,4 +1,4 @@
-// Test: with a big material (main.ts gives the crowd the spotlit one), Figures draws people, dogs,
+// Test: with a big material (longday.ts gives the crowd the spotlit one), Figures draws people, dogs,
 // pigeons and umbrellas wholly into its own mesh, which the driver spotlight leaves solid, and
 // only boxes too big to be part of them (a vignette's food truck or couch) into the big mesh,
 // which the spotlight thins.

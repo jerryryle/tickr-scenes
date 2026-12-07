@@ -6,7 +6,6 @@
 // the roofs, and bare broadleaf trees in a snowy winter.
 import * as THREE from "three@0.187.0";
 import { hash2 } from "./rng.ts";
-import { DEBUG_CLIMATE } from "./debug.ts";
 import type { CityStyle } from "./styles.ts";
 
 export type Season = "spring" | "summer" | "autumn" | "winter";
@@ -41,7 +40,6 @@ export function cityClimate(seed: number, N: number, style: CityStyle, start: Se
   let total = w.reduce((a, b) => a + b, 0), x = r * total, weather: WeatherKind = "clear";
   for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) { weather = kinds[i]; break; } }
   const snowCover = season === "winter" && !mild && (weather === "snow" || hash2(N, 6, seed, 0xc11a) < 0.6);
-  if (DEBUG_CLIMATE) { const [ds, dw] = DEBUG_CLIMATE.split("/") as [Season, WeatherKind]; return { season: ds, weather: dw, snowCover: ds === "winter" && !mild }; }
   return { season, weather, snowCover };
 }
 

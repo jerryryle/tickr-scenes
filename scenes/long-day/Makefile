@@ -7,13 +7,22 @@
 #   make crest [CREST_SECS=14]
 #                              film a truck driving over a country road's hill from the side, to
 #                              build/crest/crest.mp4 (tools/crest.ts)
-#   make replay LINE='<the board log's "Long Day: seed ..." line>' AT=19:40 [BEFORE=30 AFTER=60]
+#   make shot RUN='scenario=mattress-drop view=crewQ' [SECS=12 VIDEO=1 SHOT_OUT=build/shot]
+#                              a test render of a run spec (tools/run.ts, tools/run/spec.ts): a
+#                              frame a second tiled into build/shot/shot.png, or with VIDEO=1 a
+#                              clip at 10 frames a second, build/shot/shot.mp4; its log in
+#                              build/shot/log.txt
+#   make replay LINE='<the board log's "Long Day: seed ..." line>' AT=19:40 [BEFORE=30 AFTER=60 SCENARIO=<name> NO_HOUR=1]
 #                              a moment a board showed, reproduced: the visit it falls in, found
 #                              headless, rendered round the moment to build/replay/replay.mp4
-#                              (tools/replay.ts)
-#   make citymap [SEED=1 CITIES=4 DEFINE=...]
-#                              draw the street graphs of a journey's first cities, top down, to
-#                              build/citymap/city<N>.png (needs ffmpeg)
+#                              (tools/replay.ts); with SCENARIO, also written as a scenario entry
+#                              to build/replay/scenario.txt
+#   make capture [SCENARIO=<name> RECIPE='<JSON>']
+#                              pin a scenario's start frame, or recapture every pinned one, into
+#                              src/pinned.ts (tools/capture.ts); RECIPE for a first pin
+#   make citymap [CITIES="<city id> ..." DEFINE=...]
+#                              draw the street graphs of catalogue cities (every one by default),
+#                              top down, to build/citymap/<city id>.png (needs ffmpeg)
 #   make draft ARGS="<style> [candidates]"
 #                              draft five new city files of a style into src/city-<style>/
 #                              (tools/draftcities.ts)
@@ -23,6 +32,9 @@
 #                              write a catalogue city's lotted blocks' contents afresh from the rules
 #                              into its contents file (tools/relot.ts); with SITES=1, only the blocks
 #                              whose listed site the rules no longer place; then clearstops and tractorturns
+#   make redoor ARGS="<city id> ..." [DRY=1]
+#                              redraw the blocks whose kerb facility lacks a front door, under other
+#                              seeds, until each has one (tools/redoor.ts); then clearstops and tractorturns
 #   make clearstops [ARGS="<city id> ..."] [DOORS=1]
 #                              move the pavements' furniture, trees and lamps out of every kerb
 #                              stop's work area in the catalogue cities' files (tools/clearstops.ts);
@@ -43,7 +55,13 @@
 
 include ../../scripts/scene.mk
 
-.PHONY: view stage crest replay citymap draft draftworld draftroads relot restyle clearstops tractorturns vicjunctions maps
+# The scrub check (scene.mk scrub) builds tools/run.ts with each line of scrub.txt as its run spec,
+# and renders it with the clock its scenario sets (tools/runargs.ts).
+SCRUB_ENTRY = tools/run.ts
+SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
+SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
+
+.PHONY: view stage crest shot replay capture citymap draft draftworld draftroads relot redoor restyle clearstops tractorturns vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -79,6 +97,12 @@ draftroads: | prebuild $(DEPS)
 clearstops: | prebuild $(DEPS)
 	@$(call node-program,tools/clearstops.ts,build/clearstops)
 	@$(call each-id,build/clearstops/clearstops.mjs,$(ARGS),-P $(TEST_JOBS),$(if $(DOORS),--doors))
+
+# A catalogue city's blocks whose kerb facility lacks a front door, redrawn by the rules under
+# other seeds until each has one (tools/redoor.ts), each city named in ARGS in a process of its own.
+redoor: | prebuild $(DEPS)
+	@$(call node-program,tools/redoor.ts,build/redoor)
+	@$(call each-id,build/redoor/redoor.mjs,$(ARGS),-P $(TEST_JOBS),$(if $(DRY),--dry))
 
 # A catalogue city's lotted blocks relotted from the rules (tools/relot.ts), each city named in
 # ARGS in a process of its own, TEST_JOBS at a time.
@@ -152,7 +176,7 @@ FROM  ?= 0
 # Long Day's viewer (tools/view.ts): any of its things built by name and filmed, the shots listed
 # in VIEW (tools/view/spec.ts), each a still labelled in build/view/view.png, or with VIDEO=1 a
 # clip at 10 frames a second labelled shot by shot, build/view/view.mp4. SEASON ("winter/snow")
-# sets every city's season and weather (debug.ts DEBUG_CLIMATE). VIEW_OUT puts it in a folder of
+# sets the season and weather of the drives' cities (tools/view.ts VIEW_SEASON). VIEW_OUT puts it in a folder of
 # its own, for renders side by side.
 VIDEO ?= 0
 VIEW_OUT ?= build/view
@@ -162,7 +186,7 @@ view: | prebuild $(DEPS)
 	@rm -rf $(VIEW_OUT) && mkdir -p $(VIEW_OUT)/plan
 	@$(call node-program,tools/viewplan.ts,$(VIEW_OUT)/plan)
 	@secs=$$(node $(VIEW_OUT)/plan/viewplan.mjs secs '$(VIEW)' $(VIDEO)) && \
-	 $(call scene-dir,tools/view.ts,$(VIEW_OUT)/scene,--define 'VIEW_SPEC=$(VIEW)' --define VIEW_VIDEO=$(VIDEO) $(if $(SEASON),--define 'DEBUG_CLIMATE=$(SEASON)') $(DEFINES)) && \
+	 $(call scene-dir,tools/view.ts,$(VIEW_OUT)/scene,--define 'VIEW_SPEC=$(VIEW)' --define VIEW_VIDEO=$(VIDEO) $(if $(SEASON),--define 'VIEW_SEASON=$(SEASON)') $(DEFINES)) && \
 	 $(TICKR) render $(VIEW_OUT)/scene --steps "timeout none; render $$secs png $(if $(filter 1,$(VIDEO)),0.1,1) to frames/" --out view | grep -E '^step: render|rror' || true
 	@node $(VIEW_OUT)/plan/viewplan.mjs finish '$(VIEW)' $(VIDEO) $(VIEW_OUT)/scene/dist/view/frames $(VIEW_OUT)
 
@@ -185,29 +209,61 @@ crest: | prebuild $(DEPS)
 	@$(call clip,build/crest/dist/crest/frames,build/crest/crest.mp4)
 	@echo "crest -> scenes/long-day/build/crest/crest.mp4"
 
+# A test render of a run spec (tools/run.ts): a frame a second for SECS seconds tiled 4 across into
+# build/shot/shot.png, or with VIDEO=1 a clip at 10 frames a second, build/shot/shot.mp4. The
+# render keeps the scenario's clock (tools/runargs.ts). SHOT_OUT puts it in a folder of its own,
+# for renders side by side.
+SHOT_OUT ?= build/shot
+shot: | prebuild $(DEPS)
+	@$(if $(strip $(RUN)),true,{ echo "usage: make shot RUN='<run spec>' [SECS=12 VIDEO=1] (tools/run/spec.ts)" >&2; exit 2; })
+	@$(need-toolkit)
+	@rm -rf $(SHOT_OUT) && mkdir -p $(SHOT_OUT)/args
+	@$(call node-program,tools/runargs.ts,$(SHOT_OUT)/args)
+	@printf 'RUN_SPEC=%s\n' '$(RUN)' > $(SHOT_OUT)/defines.txt
+	@$(call scene-dir,tools/run.ts,$(SHOT_OUT)/scene,--define-file $(SHOT_OUT)/defines.txt)
+	@$(TICKR) render $(SHOT_OUT)/scene --steps "timeout none; render $(SECS) png $(if $(filter 1,$(VIDEO)),0.1,1) to frames/" --out shot \
+	  $$(node $(SHOT_OUT)/args/runargs.mjs '$(RUN)') > $(SHOT_OUT)/log.txt 2>&1 || { tail -5 $(SHOT_OUT)/log.txt; exit 1; }
+	@grep '^step: render' $(SHOT_OUT)/log.txt
+ifeq ($(VIDEO),1)
+	@$(call clip,$(SHOT_OUT)/scene/dist/shot/frames,$(SHOT_OUT)/shot.mp4)
+	@echo "shot -> scenes/long-day/$(SHOT_OUT)/shot.mp4"
+else
+	@$(call frames-in-order,$(SHOT_OUT)/scene/dist/shot/frames) | ffmpeg -loglevel error -y -f image2pipe -i - -frames:v 1 \
+	  -vf "tile=4x$$(( ($(SECS) + 3) / 4 ))" $(SHOT_OUT)/shot.png
+	@echo "shot -> scenes/long-day/$(SHOT_OUT)/shot.png"
+endif
+
 # A moment a board showed, reproduced (tools/replay.ts): from the start line in the board's log
 # and the board's local time of the moment, the tool finds the visit it falls in, playing the run
-# headless, and the scene renders that visit from its spec round the moment, at 10 frames a
-# second, to build/replay/replay.mp4.
+# headless, and writes it as a run spec, which tools/run.ts renders round the moment at 10 frames
+# a second, to build/replay/replay.mp4. SCENARIO=<name> also writes it as a scenarios.ts entry
+# (build/replay/scenario.txt); NO_HOUR=1 leaves the visits' hours out of it.
 BEFORE ?= 30
 AFTER  ?= 60
 replay: | prebuild $(DEPS)
-	@test -n "$(LINE)" -a -n "$(AT)" || { echo "usage: make replay LINE='<the board log's start line>' AT=<HH:MM[:SS], 24-hour> [BEFORE=30 AFTER=60]" >&2; exit 2; }
+	@test -n "$(LINE)" -a -n "$(AT)" || { echo "usage: make replay LINE='<the board log's start line>' AT=<HH:MM[:SS], 24-hour> [BEFORE=30 AFTER=60 SCENARIO=<name> NO_HOUR=1]" >&2; exit 2; }
 	@$(need-toolkit)
 	@rm -rf build/replay
 	@mkdir -p build/replay/tool
 	@$(call node-program,tools/replay.ts,build/replay/tool)
-	@node build/replay/tool/replay.mjs '$(LINE)' '$(AT)' $(BEFORE) $(AFTER) build/replay
-	@$(call scene-dir,src/main.ts,build/replay,--define-file build/replay/defines.txt)
+	@node build/replay/tool/replay.mjs $(if $(SCENARIO),--scenario $(SCENARIO)) $(if $(NO_HOUR),--no-hour) '$(LINE)' '$(AT)' $(BEFORE) $(AFTER) build/replay
+	@$(call scene-dir,tools/run.ts,build/replay,--define-file build/replay/defines.txt)
 	@$(TICKR) render build/replay --steps "timeout none; render $$(cat build/replay/secs.txt) png 0.1 to frames/" --out replay $$(cat build/replay/render-args.txt) | grep '^step: render'
 	@$(call clip,build/replay/dist/replay/frames,build/replay/replay.mp4)
 	@echo "replay -> scenes/long-day/build/replay/replay.mp4"
 
-# Top-down maps of a journey's cities (tools/citymap.ts).
-SEED   ?= 1
-CITIES ?= 4
+# Pinned start frames (tools/capture.ts): the named scenario's, or with no name every pinned
+# scenario's, captured afresh from its recipe into src/pinned.ts. A scenario pinned for the first
+# time gives its recipe (src/scenario.ts Recipe) as RECIPE.
+capture: | prebuild $(DEPS)
+	@mkdir -p build/capture
+	@$(call node-program,tools/capture.ts,build/capture)
+	@node build/capture/capture.mjs $(SCENARIO) $(if $(RECIPE),'$(RECIPE)')
+
+# Top-down maps of catalogue cities (tools/citymap.ts).
+CITIES ?=
 citymap: | prebuild $(DEPS)
 	@$(call node-program,tools/citymap.ts,build/citymap,$(DEFINES))
-	@node build/citymap/citymap.mjs build/citymap $(SEED) $(CITIES)
-	@for f in build/citymap/city*.ppm; do ffmpeg -loglevel error -y -i $$f $$(dirname $$f)/$$(basename $$f .ppm).png; done
+	@node build/citymap/citymap.mjs build/citymap $(CITIES)
+	@for f in build/citymap/*.ppm; do ffmpeg -loglevel error -y -i $$f $$(dirname $$f)/$$(basename $$f .ppm).png; done
 	@echo "long-day city maps -> scenes/long-day/build/citymap/"

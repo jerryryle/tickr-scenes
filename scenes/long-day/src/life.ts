@@ -13,12 +13,15 @@ import { Journey } from "./journey.ts";
 import { JAM_HONK } from "./journey.ts";
 import type { LifeHook } from "./journey.ts";
 import { Traffic, truckObstacles } from "./traffic.ts";
-import type { Obstacle } from "./traffic.ts";
+import type { CarPlace, Obstacle } from "./traffic.ts";
 import { Crowd } from "./crowd.ts";
-import type { KerbParked } from "./vignettes.ts";
+import type { PedKind, PedPlace } from "./crowd.ts";
+import type { KerbParked, VigPlace, VK } from "./vignettes.ts";
+import { isCarCast, isPersonCast, isTicketCast } from "./visits.ts";
+import type { CarCast, CastEntry } from "./visits.ts";
+import type { WeatherMix } from "./climate.ts";
 import { Blimp } from "./blimp.ts";
-import { DEBUG_AT, DEBUG_BLOCK } from "./debug.ts";
-import { RAMP_HOLD, RAMP_LINEUP } from "./chores.ts";
+import { RAMP_ROOM_R, rampRoomEnd } from "./chores.ts";
 import { hitched } from "./styles.ts";
 
 // m/s: a vehicle beside the truck going slower than this, or than the truck, is one it waits for if
@@ -34,11 +37,22 @@ const OUT_CRAWL = 0.3;   // m/s: slower than this, pulling out, it stops where i
 const CUT_IN_LOOK = 1.5, FINE_STEP = 0.25, FINE_NEAR = 4;
 const MOVE_LOOK = 1;   // s: how far ahead it looks at where those on foot and vehicles about are going (truckStop)
 const CAR_BRAKE = 5;   // m/s^2: the hardest a car ahead could brake (how far one pulling away would still go: truckStop)
+// m: how near the crowd's focus comes to a cast vignette's block before it is placed: inside the
+// vignettes' spawn ring (VIG_SPAWN, 105 m) and their despawn distance (140 m), vignettes.ts.
+const CAST_NEAR = 100;
+export type LifeFocus = { at: "point"; x: number; z: number } | { at: "block"; bx: number; bz: number };
 export class StreetLife implements LifeHook {
   private obs: Obstacle[] = [];
   private spare: Pose = { x: 0, z: 0, h: 0, k: 0 };
   private setDown = "";   // (the other truck where it was last set down: dropInside)
+  // The visit's cast (placeCast): the entries placed so far (bits, by their place in the cast), the
+  // dwells begun so far (its stops, counted as Journey.stopTime counts them), and whether the last
+  // step was in a dwell.
+  private castMask = 0; private dwells = 0; private wasDwell = false;
   private busy = new Set<string>();
+  // (The journey's lamp glow for the vignettes, one function kept across steps: no garbage on a step.)
+  private glowOf: Journey | null = null;
+  private glowAt = (h: number, w: WeatherMix) => this.glowOf!.glowAt(h, w);
   private truckPath = { path: null as unknown as Path, s: 0, v: 0, front: 0, rear: 0, yaw: 0, fw: undefined as number | undefined };
   private truckGate = { node: 0, street: 0 };
   private extents = new Map<string, ReturnType<typeof truckExtents>>();   // (per model and city style: truckExtents makes a new object each call)
@@ -113,7 +127,10 @@ export class StreetLife implements LifeHook {
   }
   private sweep = { path: null as Path | null, obs: [] as Obstacle[], at: [] as number[] };   // (a bay path's sweep, and the s of each obstacle's pose)
 
-  constructor(private traffic: Traffic, private crowd: Crowd, private blimp: Blimp) {}
+  // `focus`, which only a test render gives, is where the traffic spawns round in place of the
+  // truck: a point, or a block of the city played (by its key), as a camera watching one place
+  // needs its streets busy.
+  constructor(readonly traffic: Traffic, readonly crowd: Crowd, readonly blimp: Blimp, private readonly focus: LifeFocus | null = null) {}
   private carsClear = (x0: number, z0: number, x1: number, z1: number, secs: number) => this.traffic.crossingClear(x0, z0, x1, z1, secs);
 
   reset(j: Journey) {
@@ -124,10 +141,13 @@ export class StreetLife implements LifeHook {
     this.crowd.reset(Math.floor(hash2(s, 2, 0, 0xc40d) * 2 ** 32), j.visit.gags);
     this.outGo = false;
     this.blimp.reset();
+    this.castMask = 0; this.dwells = 0; this.wasDwell = false;
   }
 
   step(j: Journey) {
     const st = j.st;
+    const dwellBegun = st.mode === "dwell" && !this.wasDwell && st.stops[0]?.kind !== "depart", stopK = dwellBegun ? this.dwells++ : -1;
+    this.wasDwell = st.mode === "dwell";
     // Out on the road: the town carries on behind the truck until it is well out of sight.
     if (st.mode === "country" && j.countryS > 450) { this.traffic.clear(); this.crowd.clear(); this.blimp.reset(); return; }
     // The truck, and the second truck (the spare at a swap, or the old one left parked).
@@ -167,8 +187,8 @@ export class StreetLife implements LifeHook {
         const fx = Math.cos(p.h), fz = -Math.sin(p.h);
         // (And, while the driver is out, behind its foot, where they line up on it with a hand
         // truck and turn off it: chores.ts RAMP_LINEUP.)
-        const end = L.bedRear - L.rampRun - (st.mode === "dwell" ? RAMP_HOLD + RAMP_LINEUP + 0.6 : 0.2);
-        for (let a = L.bedRear - 0.6; a > end; a -= 1.0) obs.push({ x: p.x + fx * a, z: p.z + fz * a, r: 0.75 });
+        const end = st.mode === "dwell" ? rampRoomEnd(L) : L.bedRear - L.rampRun - 0.2;
+        for (let a = L.bedRear - 0.6; a > end; a -= 1.0) obs.push({ x: p.x + fx * a, z: p.z + fz * a, r: RAMP_ROOM_R });
       }
       // A tractor-trailer's street-side swing door, walked round to lie along its side (chores.ts
       // leafAt), and its driver out beside it: in the lane behind the trailer's street-side corner,
@@ -220,15 +240,18 @@ export class StreetLife implements LifeHook {
       for (const g of G.gates) if (g) { const n = G.nodes[g.node], d = Math.hypot(n.x - p.x, n.z - p.z); if (d < bd) { bd = d; tf = n; } }
     }
     const cf = tf;
-    // (Test renders watching one block, "block:kx,kz": the traffic round that block instead.)
-    if (DEBUG_BLOCK) { const B = j.plan.graph.block(DEBUG_BLOCK[0], DEBUG_BLOCK[1]); if (B) tf = { x: B.cx, z: B.cz }; }
-    if (DEBUG_AT) tf = { x: DEBUG_AT[0], z: DEBUG_AT[1] };
+    // (A test render's focus: the traffic round that place instead.)
+    const F = this.focus;
+    if (F?.at === "block") { const B = j.plan.graph.block(F.bx, F.bz); if (B) tf = { x: B.cx, z: B.cz }; }
+    else if (F?.at === "point") tf = { x: F.x, z: F.z };
     // (Driving on its path, the truck has traffic give way where their ways cross. Arriving, in
     // its last 8 s before the gate, traffic gives way at the junction inside it: the truck's first.)
     // (The objects handed on are kept and refilled: no garbage on a step, as seeks replay thousands.)
     const tp = st.mode === "drive" && j.path ? this.truckPath : null;
     if (tp) { const E = this.ext(j, st.truck); tp.path = j.path!; tp.s = st.s; tp.v = st.v; tp.front = E.front; tp.rear = E.rear; tp.yaw = j.hitchYaw; tp.fw = SPECS[st.truck].fifthWheel; }
-    this.crowd.step(j.plan, j.clockTime, prs, cf, obs, { eye: p, cars: this.traffic.obstacles, parked: parkedAt, busy: this.busy, truckPath: tp, carsClear: this.carsClear, truckYieldsAt: this.traffic.truckYieldsAt });
+    this.glowOf = j;
+    const cast = j.visit.spec?.cast, due = cast ? this.placeCast(j, cast, cf, stopK) : null;
+    this.crowd.step(j.plan, j.clockTime, prs, cf, obs, { eye: p, cars: this.traffic.obstacles, parked: parkedAt, busy: this.busy, truckPath: tp, carsClear: this.carsClear, truckYieldsAt: this.traffic.truckYieldsAt, hour: j.hourAt(st.simTime), glowAt: this.glowAt, vigCast: due?.vigs, ticketCast: due?.ticket, pedCast: due?.peds });
     const g = st.mode === "inbound" && j.arrivalRoad.arriveDur - st.cityTime < 8 ? j.plan.graph.gates[j.entryGate] : null;
     const gate = g ? this.truckGate : null;
     if (gate) { gate.node = g!.node; gate.street = g!.street; }
@@ -243,7 +266,8 @@ export class StreetLife implements LifeHook {
     // rather than have everyone stop for it; after a while waiting (OUT_NOSE), it noses out and they do.)
     const out = st.mode === "drive" && j.path ? j.path.dockOut : 0;
     if (!landing && this.outWait(j) === null && out > 0 && st.s < out + 10) { landing = this.landing; landing.path = j.path!; landing.s0 = st.s; landing.s1 = out + 25; landing.at = out; }
-    this.traffic.step(j.plan, j.clockTime, prs, tf, obs, p.h, this.crowd.obstacles, tp, gate, landing, this.crowd.crossers, this.crowd.waiters, p);
+    this.traffic.step(j.plan, j.clockTime, prs, tf, obs, p.h, this.crowd.obstacles, tp, gate, landing, this.crowd.crossers, this.crowd.waiters, p, due?.cars ?? null);
+    for (const i of this.traffic.castPlaced) this.castMask |= 1 << i;
     // (Held for good: the clowns, clowns.ts.)
     this.crowd.clowns.step(j, this.traffic, this.crowd, obs);
     this.crowd.refreshClowns();
@@ -449,12 +473,69 @@ export class StreetLife implements LifeHook {
     }
     return false;
   }
+  // The entries of the visit's cast due this step (visits.ts CastEntry), each once: a vignette once
+  // the crowd's focus is within CAST_NEAR of its block, a ticket as the dwell at its stop begins
+  // (stopK: the stop whose dwell began this step, else -1), and a person or a car by their `when`.
+  // Placed before the systems step, so keyframes and scrubbing carry them. A car is due until the
+  // traffic finds it room (traffic.ts castPlaced).
+  private placeCast(j: Journey, cast: CastEntry[], focus: { x: number; z: number }, stopK: number) {
+    if (cast.length > 31) throw new Error(`a cast of ${cast.length} entries: at most 31`);
+    let vigs: VigPlace[] | undefined, peds: PedPlace[] | undefined, cars: CarPlace[] | undefined, ticket = false;
+    for (let i = 0; i < cast.length; i++) {
+      const e = cast[i];
+      if (this.castMask & (1 << i)) continue;
+      if (isTicketCast(e)) { if (e.stop === stopK) { ticket = true; this.castMask |= 1 << i; } continue; }
+      const seed = e.seed ?? Math.floor(hash2(j.visit.gags, i, 0, 0xca57) * 2 ** 31);
+      if (isCarCast(e)) {
+        // (Due from its stop's dwell on, not only the step it begins: it waits for room.)
+        const n = j.nodeAt(e.at), N = j.plan.graph.nodes[n], at = e.when?.stop;
+        if (at !== undefined ? this.dwells <= at : Math.hypot(N.x - focus.x, N.z - focus.z) > (e.when?.near ?? CAST_NEAR)) continue;
+        (cars ??= []).push(this.carPlace(j, e, i, n, seed));
+        continue;
+      }
+      const [bx, bz] = j.blockAt(e.at), B = j.plan.graph.block(bx, bz);
+      if (!B) throw new Error(`cast ${isPersonCast(e) ? e.person : e.vignette}: no block ${bx},${bz} in ${j.visit.city.id}`);
+      const far = Math.hypot(B.cx - focus.x, B.cz - focus.z);
+      if (isPersonCast(e)) {
+        const at = e.when?.stop;
+        if (at !== undefined ? at !== stopK : far > (e.when?.near ?? CAST_NEAR)) continue;
+        (peds ??= []).push({ k: e.person as PedKind, bx, bz, side: e.side ?? 0, a: e.a, dir: e.dir ?? 1, waiting: !!e.waiting, script: e.script, seed });
+      } else {
+        if (far > CAST_NEAR) continue;
+        (vigs ??= []).push({ k: e.vignette as VK, bx, bz, side: e.side ?? 0, seed });
+      }
+      this.castMask |= 1 << i;
+    }
+    return { vigs, peds, cars, ticket };
+  }
+  // Cast car e (its place in the cast i) on this city's streets: on the street from junction e.from
+  // into junction n (e.at), and the dedges its moves take from there in turn.
+  private carPlace(j: Journey, e: CarCast, i: number, n: number, seed: number): CarPlace {
+    const G = j.plan.graph, f = j.nodeAt(e.from), who = `cast car ${e.car}`;
+    // (The dedge into n along an arm: the arm's street driven towards the end that is at n.)
+    const arm = G.nodes[n].arms.find((a) => G.dedgeFrom(a.street * 2 + (a.end ^ 1)) === f && G.streets[a.street].inCity);
+    if (!arm) throw new Error(`${who}: no street from ${e.from} to ${e.at} in ${j.visit.city.id}`);
+    const d = arm.street * 2 + (arm.end ^ 1), len = G.faceLen(d);
+    if (G.streets[arm.street].oneway && (d & 1)) throw new Error(`${who}: the street from ${e.from} to ${e.at} is one way the other way`);
+    const before = e.before ?? Math.min(30, len / 2);
+    if (!(before > 0 && before < len)) throw new Error(`${who}: ${before} m short of ${e.at}, on a street ${len.toFixed(1)} m long`);
+    const way: number[] = [];
+    let cur = d;
+    for (const m of e.moves ?? []) {
+      const o = G.movesFrom(cur).filter((x) => x.move === m && G.streets[x.to >> 1].inCity), k = G.dedgeTo(cur), N = G.nodes[k];
+      if (o.length !== 1) throw new Error(`${who}: ${o.length ? "two ways" : "no way"} ${m} at junction ${G.junctionName(k) || `${N.kx},${N.kz}`}`);
+      way.push(o[0].to);
+      cur = o[0].to;
+    }
+    return { i, car: e.car, d, before, way, stand: !!e.stand, seed };
+  }
   // The clowns' rescue under way, for the director to film (clowns.ts focus).
   rescue() { return this.crowd.clowns.focus; }
-  save() { return JSON.stringify({ t: this.traffic.save(), c: this.crowd.save(), b: this.blimp.save(), d: this.setDown, g: this.outGo }); }
+  save() { return JSON.stringify({ t: this.traffic.save(), c: this.crowd.save(), b: this.blimp.save(), d: this.setDown, g: this.outGo, cm: this.castMask, cd: this.dwells, cw: this.wasDwell }); }
   load(s: string, j: Journey) {
     const o = JSON.parse(s);
     this.traffic.load(o.t, j.plan); this.crowd.load(o.c); this.blimp.load(o.b); this.setDown = o.d ?? ""; this.outGo = o.g ?? false;
+    this.castMask = o.cm ?? 0; this.dwells = o.cd ?? 0; this.wasDwell = o.cw ?? false;
   }
 }
 

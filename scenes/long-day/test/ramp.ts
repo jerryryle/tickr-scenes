@@ -3,9 +3,11 @@
 // hold as crew.ts gives them), and fails if the hand truck is ever half on the ramp (a wheel over
 // its side) or beside it while the driver is on it: turned on the ramp, it would ride up or down
 // beside it. (Wheeled along the road past it is fine; so is its toe, down at the road.)
-// Args (all optional): minutes [env-json]. With none, seeds 0, 2 and 7 for 40 minutes each.
+// It plays one batch of such stops for each truck model with a walk ramp (CASES).
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
+import type { VisitSpec } from "../src/visits.ts";
+import { StopWatch } from "../tools/run/stops.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 import { truckLayout } from "../src/truckspec.ts";
 import { CARGO_BY_ID } from "../src/cargo.ts";
@@ -17,18 +19,25 @@ import type { Hold, Nominal } from "../src/crewpath.ts";
 
 const proc = (globalThis as any).process;
 const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
-const runs: [number, string][] = proc.argv.length > 2 ? [[Number(proc.argv[2]), proc.argv[3] ?? "{}"]] : [[40, '{"seed":0}'], [40, '{"seed":2}'], [40, '{"seed":7}']];
+// The cases: a visit with its stops written down (visits.ts VisitSpec), each one batch the journey
+// once planned, played as the first visit of a journey through its first `n` stops (StopWatch,
+// tools/run/stops.ts). `what` names the stops it is here for.
+type StopCase = { what: string; n: number; visit: VisitSpec };
+const CASES: StopCase[] = [
+  { what: "box26 kerb pickup and drops of appliances by hand truck", n: 3, visit: {"city":"mainstreet-elm-grove","arriveBy":"r65","truck":"box26","season":"autumn","weather":"rain","snow":false,"freight":"none","index":0,"clock":0,"jobs":2,"dressing":1458180349,"gags":3059081374,"drive":2,"stops":[{"stops":[{"kind":"pickup","at":"-1,5","cargo":"appliances","units":2,"job":21},{"kind":"drop","at":"-1,7","cargo":"appliances","units":1,"job":21},{"kind":"drop","at":"0,7","cargo":"appliances","units":1,"job":21}],"counter":21,"noSwap":false,"intercity":false}]} },
+  { what: "box16 kerb pickup and drop of restaurant supply by hand truck, after a swap into it", n: 4, visit: {"city":"mainstreet-elm-grove","arriveBy":"r65","truck":"box26","season":"autumn","weather":"rain","snow":false,"freight":"none","index":0,"clock":0,"jobs":2,"dressing":1458180349,"gags":3059081374,"drive":2,"stops":[{"stops":[{"kind":"swap","at":"0,-1","truck":"box16","job":23},{"kind":"pickup","at":"3,2","cargo":"restaurantSupply","units":8,"job":23},{"kind":"drop","at":"0,-4","cargo":"restaurantSupply","units":8,"job":23}],"counter":23,"noSwap":false,"intercity":false}]} },
+];
 // The hand truck as crew.ts holds it: its wheels HT_LEAD ahead of the driver's feet, this far
 // either side of its middle.
 const LEAD = HT_LEAD, WHEEL_Z = 0.2;
 const TOE = 0.3;        // m of the ramp's foot end low enough to roll off sideways unseen
 const errs: string[] = [];
 let stops = 0, samples = 0, worst = -Infinity;
-for (const [minutes, envJson] of runs) {
-  const j = new Journey(readConfig(JSON.parse(envJson) as SceneEnv), 0, "autumn", { probes });
+for (const c of CASES) {
+  const j = new Journey(readConfig({} as SceneEnv), 0, "autumn", { visits: { 0: c.visit }, probes }), watch = new StopWatch(j, c.n);
   let last: Chore[] | null = null;
-  while (j.st.simTime < minutes * 60) {
-    j.step();
+  while (!watch.over) {
+    j.step(); watch.see();
     const plan = j.chores;
     if (!plan.length || plan === last) continue;
     last = plan;

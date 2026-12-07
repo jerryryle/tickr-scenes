@@ -90,7 +90,7 @@ export class FleetBaker {
     return yield* this.flatten(t);
   }
 
-  // Baking ahead: the templates a city or a road will want, queued as it comes (main.ts), and baked
+  // Baking ahead: the templates a city or a road will want, queued as it comes (longday.ts), and baked
   // a step at a time, for about `ms` a frame (work). A cartoon's or a carriage's template takes tens
   // of milliseconds to bake (truck.ts makeToon, makeCarriage); baked when a truck first wanted it, it
   // stalled a frame, as the first Ryder truck came by in the storybook or Victorian city.

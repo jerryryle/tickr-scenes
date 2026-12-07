@@ -22,7 +22,7 @@ import { doorSpot } from "./citykit.ts";
 // Each block is one panel of card folded in half (city-popup/): a square block of the grid is a
 // ppBlock, laid out by its district, and any other block (cut by the town's edge or a river) is a
 // lawn. The panels' state is the city's, one slot for each block, stepped with the truck
-// (popupBlocks, main.ts), and the cards are drawn in each chunk's own coordinates.
+// (popupBlocks, longday.ts), and the cards are drawn in each chunk's own coordinates.
 
 // Each pop-up city's panels' state, and each block's slot in it by the block's middle.
 export const PP_CITIES = new WeakMap<CityPlan, { blocks: PpBlocks; slots: Map<string, number> }>();

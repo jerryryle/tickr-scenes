@@ -1,10 +1,11 @@
 // Test: fast-forwards the journey and checks invariants; exits non-zero on a failure.
-// Args (all optional): minutes [env-json] [force-cargo]
+// Args (all optional): minutes [env-json] [visit specs, as a run spec's visit= takes them (visits.ts parseVisitSpecs)]
 import { hash2 } from "../src/rng.ts";
 import { readConfig } from "../src/env.ts";
 import { slotEnd, TRUCK_SLOTS } from "../src/cargo.ts";
 import { LEVELLED_GRADE, LEVELLED_ROADS, MAX_GRADE, V_JOIN } from "../src/country.ts";
 import { Journey } from "../src/journey.ts";
+import { parseVisitSpecs } from "../src/visits.ts";
 
 {
   const argv: string[] = (globalThis as any).process.argv.slice(2);
@@ -12,7 +13,7 @@ import { Journey } from "../src/journey.ts";
   const env = JSON.parse(argv[1] ?? "{}");
   const cfg = readConfig(env as SceneEnv);
   const DT = 0.1;
-  const j = new Journey(cfg, 0, "autumn");
+  const j = new Journey(cfg, 0, "autumn", argv[2] ? { visits: parseVisitSpecs(argv[2]) } : {});
   const errs: string[] = [];
   const err = (m: string) => { if (errs.length < 40) errs.push(`t${j.st.simTime.toFixed(1)} ${m}`); };
   let px = j.pose.x, pz = j.pose.z, ph = j.pose.h, pmode = j.st.mode, ptruck = j.st.truck, pcity = j.st.city;

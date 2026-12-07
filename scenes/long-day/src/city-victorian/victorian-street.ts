@@ -279,7 +279,7 @@ export function vicFingerPost(s: Batch, x: number, z: number, y0: number, fx: nu
 // and the pattern fades to the stones' mean tone where a stone comes to less than about two pixels
 // that way, so far streets read as even stone and never shimmer.
 export const VIC_SETT = -7, VIC_FLAGS = -8;
-// In the rain (SETT_WET: how wet, 0..1, set each frame from the weather: main.ts) the stones darken as
+// In the rain (SETT_WET: how wet, 0..1, set each frame from the weather: longday.ts) the stones darken as
 // wet stone does and take a sheen of the sky's colour, strongest at a grazing look (Schlick's
 // Fresnel): over each stone's crown and not in its joints, and most where water stands in a
 // hollow of the setts (puddles at random, a few metres across).
@@ -309,7 +309,7 @@ float stNoise(vec2 q) {
   return mix(mix(stHash2(i), stHash2(i + vec2(1.0, 0.0)), f.x), mix(stHash2(i + vec2(0.0, 1.0)), stHash2(i + vec2(1.0, 1.0)), f.x), f.y);
 }`;
 // `stones` false installs only what the other pavings read (the aux varyings, wetness, sky, hashes
-// and noise), for a ground that never shows setts or flags: main.ts cityGround.
+// and noise), for a ground that never shows setts or flags: longday.ts cityGround.
 export function applySetts(mat: THREE.Material, sky: THREE.Color, stones = true) {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   const S = STONES.sett, F = STONES.flag;

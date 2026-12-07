@@ -56,7 +56,7 @@ const BXW_KRAFT = 0xc9955c, BXW_KRAFT_IN = 0x7a5636, BXW_STONE = 0xf3e7cc;
 const BXW_OX = KG.red, BXW_MUSTARD = KG.yellow, BXW_NAVY = KG.blue, BXW_CHAR = KG.black, BXW_WOOD = PCF_STICK;
 const BXW_INK = KG.black;
 // The dock's doors, one colour after another along its bays, and its wall: the child's paper (KG),
-// flat lit as the cards are (main.ts gives the street's solid batch the paper light).
+// flat lit as the cards are (longday.ts gives the street's solid batch the paper light).
 const BXW_DOORS = [KG.yellow, KG.red, KG.green, KG.orange, KG.pink], BXW_DOCK_WALL = KG.blue;
 
 // ---- The hall: a panel of its own ----------------------------------------------------------------

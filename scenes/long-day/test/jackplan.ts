@@ -8,6 +8,8 @@ import { jackArc, jackBedJoin, jackDoorWays, jackDriverAt, jackJoin, jackMoveCle
 import type { JackWorld, JMove, JPose } from "../src/jackplan.ts";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
+import type { VisitSpec } from "../src/visits.ts";
+import { StopWatch } from "../tools/run/stops.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 import { CARGO_MODELS } from "../src/cargomodels.ts";
 
@@ -110,14 +112,23 @@ function check(name: string, w: JackWorld, ms: JMove[] | null, a: JPose, b: JPos
 
 // Whole stops (chores.ts jackLegs): a pallet jack's walks all planned or none, and on the walk
 // ramp the forks downhill (the driver above them), unless the load can't be turned in the bed.
-// (Seed 6's first 40 minutes: a shop door beside the truck.)
+// The cases: a visit with its stops written down (visits.ts VisitSpec), each one batch the journey
+// once planned, played as the first visit of a journey through its first `n` stops (StopWatch,
+// tools/run/stops.ts). `what` names the stops it is here for.
+type StopCase = { what: string; n: number; visit: VisitSpec };
+// Pallet jacks at a dock, through a front door and up the walk ramp from a farm's yard.
+const CASES: StopCase[] = [
+  { what: "box26 pickup bagged at Hayes Valley Mill & Garden Supply (dock)", n: 2, visit: {"city":"mainstreet-cedar-junction","arriveBy":"r14","truck":"box16","season":"autumn","weather":"fog","snow":false,"freight":"none","index":0,"clock":0,"jobs":6,"dressing":2509103072,"gags":2170831811,"drive":6,"stops":[{"stops":[{"kind":"swap","at":"0,-4","truck":"box26","job":31},{"kind":"pickup","at":"-5,1","cargo":"bagged","units":4,"job":31},{"kind":"depart"}],"counter":31,"noSwap":false,"intercity":true}]} },
+  { what: "box26 drop bagged at Dogpatch Construction Site", n: 2, visit: {"city":"brick-brickport","arriveBy":"r50","truck":"box26","season":"autumn","weather":"clear","snow":false,"freight":"none","index":0,"clock":0,"jobs":15,"dressing":3903959219,"gags":2999743906,"drive":15,"stops":[{"stops":[{"kind":"pickup","at":"3,-7","cargo":"bagged","units":3,"job":16},{"kind":"drop","at":"3,-5","cargo":"bagged","units":3,"job":16}],"counter":16,"noSwap":false,"intercity":false}]} },
+  { what: "box26 pickup pumpkins at Westside Farm", n: 5, visit: {"city":"brick-millbrook","arriveBy":"r19","truck":"box26","season":"autumn","weather":"rain","snow":false,"freight":"none","index":0,"clock":0,"jobs":27,"dressing":4116205682,"gags":3570033748,"drive":27,"stops":[{"stops":[{"kind":"pickup","at":"6,-6","cargo":"pumpkins","units":4,"job":22},{"kind":"pickup","at":"10,1","cargo":"pumpkins","units":4,"job":38},{"kind":"drop","at":"7,3","cargo":"pumpkins","units":2,"job":38},{"kind":"drop","at":"6,3","cargo":"pumpkins","units":2,"job":38},{"kind":"drop","at":"2,-7","cargo":"pumpkins","units":4,"job":22}],"counter":38,"noSwap":false,"intercity":false}]} },
+];
 let stops = 0, planned = 0;
-{
+for (const c of CASES) {
   const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
-  const j = new Journey(readConfig({ seed: 6 } as any), 0, "autumn", { probes });
+  const j = new Journey(readConfig({} as any), 0, "autumn", { visits: { 0: c.visit }, probes }), watch = new StopWatch(j, c.n);
   let last: unknown = null;
-  while (j.st.simTime < 40 * 60) {
-    j.step();
+  while (!watch.over) {
+    j.step(); watch.see();
     const plan = j.chores;
     if (!plan.length || plan === last) continue;
     last = plan;
@@ -138,8 +149,8 @@ let stops = 0, planned = 0;
         errs.push(`t${j.st.simTime.toFixed(0)}: forks uphill on the ramp`);
     }
   }
-  if (!planned) errs.push("seed 6: no pallet jack stop planned");
 }
+if (!planned) errs.push("no pallet jack stop planned");
 
 console.log(`jack plan: ${moves} planned moves checked; ${planned} of ${stops} pallet jack stops planned whole`);
 for (const e of errs.slice(0, 20)) console.log("  " + e);

@@ -10,7 +10,7 @@ export const SHIRTS = [0xc0392b, 0x2e86c1, 0x27ae60, 0xf1c40f, 0x8e44ad, 0xecf0f
 export const PANTS = [0x2c3e50, 0x1f2a44, 0x4a4a4a, 0x7a5a3a, 0x222222, 0x5a6a7a, 0xc8b89a];
 export const SKINS = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac, 0x6b4423];
 export const HAIRS = [0x2a1a10, 0x5a3a1a, 0x111111, 0xc8a050, 0x8a3a1a, 0xaaaaaa];
-// FIG_STYLE.theme is the theme of the city being drawn, null for none (main.ts sets it as each city is
+// FIG_STYLE.theme is the theme of the city being drawn, null for none (longday.ts sets it as each city is
 // built): people dress for it (Figures.person), and in the pop-up town dogs are card too (Figures.dog).
 export const FIG_STYLE: { theme: ThemeId | null } = { theme: null };
 export const UMBRELLAS = [0x1a1a1a, 0xc0392b, 0x2e86c1, 0xf1c40f, 0x16a085, 0x8e44ad, 0xff8fb0];

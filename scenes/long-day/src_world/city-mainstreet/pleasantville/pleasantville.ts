@@ -935,7 +935,7 @@ export const CITY_MAINSTREET_PLEASANTVILLE: CityFile = {
     { id: 320, a: 183, b: 206, name: "Walnut Ave", furniture: [["hydrant", "l", 14.41], ["news", "l", 16.28], ["meter", "r", 22.11], ["trash", "r", 23.02], ["hydrant", "r", 24.99], ["mailbox", "r", 26.74], ["bench", "r", 28.66]] },
     { id: 321, a: 205, b: 206, name: "45th St", furniture: [["hydrant", "l", 25.44], ["hydrant", "r", 26.57]] },
     { id: 322, a: 184, b: 207, name: "Elm Ave", furniture: [["hydrant", "l", 32.3], ["mailbox", "l", 34.52], ["trash", "r", 43.48], ["hydrant", "r", 44.9], ["meter", "r", 46.42], ["mailbox", "r", 47.41]] },
-    { id: 323, a: 206, b: 207, name: "45th St", furniture: [["trash", "l", 31.13], ["trash", "r", 34.88], ["hydrant", "r", 42.69]] },
+    { id: 323, a: 206, b: 207, name: "45th St", furniture: [["trash", "l", 31.13], ["trash", "r", 35.63], ["hydrant", "r", 42.69]] },
     { id: 324, a: 185, b: 208, name: "Spruce Ave", furniture: [["news", "r", 12.9], ["bench", "r", 15.12], ["trash", "r", 17.04], ["news", "l", 24.07], ["meter", "l", 29.37], ["hydrant", "l", 31.43], ["hydrant", "r", 36.99], ["meter", "r", 37.89], ["mailbox", "r", 38.86], ["trash", "l", 40.72], ["shelter", "r", 42.99], ["bench", "l", 43.06]] },
     { id: 325, a: 207, b: 208, name: "45th St", furniture: [["hydrant", "l", 14.8], ["mailbox", "r", 16.65], ["bench", "r", 18.53], ["mailbox", "l", 25.11], ["hydrant", "r", 29.18], ["trash", "r", 36.04], ["trash", "l", 42.04]] },
     { id: 326, a: 186, b: 209, name: "Ash Ave", furniture: [["mailbox", "l", 24.78], ["hydrant", "l", 28.63], ["trash", "r", 34.07], ["hydrant", "r", 37.06], ["trash", "l", 47.99]] },

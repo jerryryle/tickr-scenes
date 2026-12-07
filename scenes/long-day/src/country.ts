@@ -24,7 +24,8 @@ import { Frame, freewayGate, freewayMerge, FW_OFF_D, FW_OFF_V, FW_TOP, onRampN, 
 import type { FwCurve } from "./freewaygeom.ts";
 import { drain } from "./slices.ts";
 import { cityHeadOf } from "./visits.ts";
-import type { RoadMap, RoadMapPiece } from "./roadmap.ts";
+import type { AddKind, DriveSpec } from "./visits.ts";
+import type { RoadItems, RoadMap, RoadMapPiece } from "./roadmap.ts";
 import { roadHead } from "./roadmap.ts";
 import type { WorldRoad } from "./world.ts";
 import type { Steps } from "./slices.ts";
@@ -259,7 +260,8 @@ export const ROAD_DS = 2;               // geometry sample spacing (m)
 export const LANE = 1.85;               // right lane centre from the centre line
 const APRON = 20.5;              // the truck stop's parking lane, from the centre line (FORECOURT + 4.5)
 const SWAP_AHEAD = 15;           // the spare waits this far ahead of where the truck stops
-const COUNTRY_VMAX = 22, COUNTRY_ACCEL = 1.0, COUNTRY_BRAKE = 1.4, ZONE_V = 12;
+const COUNTRY_VMAX = 22, COUNTRY_ACCEL = 1.0, COUNTRY_BRAKE = 1.4;
+export const ZONE_V = 12;   // (m/s through a work zone)
 const RAIL_DWELL = 24;
 export const TRAIN_SPEED = 20, TRAIN_CARS = 8, TRAIN_CAR = 17;
 export const ONCOMING_SPEED = 25;
@@ -600,15 +602,76 @@ export class RoadGeo implements RoadView {
       if (this.corridor?.(this.tmpQ.x, this.tmpQ.z)) return false;   // under the freeway it comes up beside, and its on-ramp
       if (this.fwDist(this.tmpQ.x, this.tmpQ.z) < 11.5) return false;
     }
-    for (const q of this.pieces) {
-      const p = this.inMap(q), [g0, g1] = this.groundOf(q);
-      if (s < g0 - 40 || s > g1 + 40) continue;
-      if (p.kind === "rail" || p.kind === "bridge") return false;
-      if (p.kind === "tunnel" || p.kind === "overpass") { if (Math.abs(n) < (p.kind === "tunnel" ? 18 : 80)) return false; continue; }
-      if (Math.sign(n) === p.side && Math.abs(n) < 75) return false;
-      if (Math.abs(n) < 30 && s > p.s - 20) return false;   // room for a roadside camera
-    }
+    for (const q of this.pieces) if (!clearOfPiece(this.inMap(q), this.groundOf(q), s, n)) return false;
     return true;
+  }
+}
+// Whether piece p (in map coordinates, with its ground g) leaves (s, n) clear for scenery.
+function clearOfPiece(p: RoadPiece, g: [number, number], s: number, n: number) {
+  if (s < g[0] - 40 || s > g[1] + 40) return true;
+  if (p.kind === "rail" || p.kind === "bridge") return false;
+  if (p.kind === "tunnel" || p.kind === "overpass") return Math.abs(n) >= (p.kind === "tunnel" ? 18 : 80);
+  if (Math.sign(n) === p.side && Math.abs(n) < 75) return false;
+  return !(Math.abs(n) < 30 && s > p.s - 20);   // (room for a roadside camera)
+}
+
+// A drive's set pieces as its visit spec gives them (visits.ts DriveSpec). The map's pieces of the
+// dropped kinds are left off, and the added ones put on in the drive's own coordinates, each checked
+// against the drafter's rules for its kind (tools/roadgen.ts); a piece that breaks one throws with
+// the reason. The roadside items that would stand in an added piece's ground are left off too. It
+// edits M, which roadMapOf parses afresh for each drive.
+const ADD_LEN: Record<AddKind, number> = { cattle: CATTLE_LEN, tractor: TRACTOR_LEN, construction: 360, weigh: WEIGH_LEN, rail: 80 };
+const ITEM_N: Partial<Record<keyof RoadItems, (L: number[], i: number) => [number, number][]>> = {
+  trees: (L, i) => [[L[i], L[i + 1]]], rocks: (L, i) => [[L[i], L[i + 1]]], ponds: (L, i) => [[L[i], L[i + 1]]],
+  turbines: (L, i) => [[L[i], L[i + 1]]], farms: (L, i) => [[L[i], L[i + 1]]], cows: (L, i) => [[L[i], L[i + 1]]],
+  poles: (L, i) => [[L[i], 120]], fences: (L, i) => [[L[i], L[i + 1] * 140], [L[i] + 60, L[i + 1] * 140]],   // (as countryworld.ts checks them: decimetres)
+};
+const ITEM_STRIDE: Record<keyof RoadItems, number> = { trees: 4, rocks: 2, ponds: 2, turbines: 2, pylons: 1, farms: 2, cows: 2, poles: 1, fences: 2 };
+export function editDrive(M: RoadMap, spec: DriveSpec, back: boolean) {
+  const L = M.length, SB = L - ARRIVE_LEN, way: 1 | -1 = back ? -1 : 1, kinds = Object.keys(ADD_LEN) as AddKind[];
+  const drop: string[] = spec.drop === "all" ? kinds : spec.drop ?? [];
+  for (const k of drop) if (!(k in ADD_LEN)) throw new Error(`drive spec on ${M.id}: no dropping ${k}, only ${kinds.join(", ")}`);
+  M.pieces = M.pieces.filter((p) => !drop.includes(p.kind));
+  // (Extents in map coordinates: a piece's own, its span with its signs, and its ground.)
+  const toMap = (p: RoadMapPiece, [a, b]: [number, number]): [number, number] => p.way === 1 ? [a, b] : [L - b, L - a];
+  const raw = (p: RoadMapPiece) => toMap(p, [p.s, p.s + p.len]), span = (p: RoadMapPiece) => toMap(p, pieceSpan(p));
+  const landAt = (d: number) => { const x = way === 1 ? d : L - d, b = M.blend[THREE.MathUtils.clamp(Math.round(x / 10), 0, M.blend.length - 1)]; return M.biomes[b < 0.5 ? 0 : 1]; };
+  const added: RoadMapPiece[] = [];
+  for (const a of spec.add ?? []) {
+    const len = ADD_LEN[a.kind], s = a.at, fail = (why: string): never => { throw new Error(`drive spec on ${M.id}: the ${a.kind} at ${s} m ${why}`); };
+    if (len === undefined) fail(`is not a kind it adds (${kinds.join(", ")})`);
+    const herd = a.kind === "cattle", n = herd ? a.variant ?? 10 : a.variant ?? 0;
+    if (herd ? !(Number.isInteger(n) && n >= 8 && n <= 11) : n !== 0) fail(herd ? "needs 8 to 11 cows" : "takes no variant");
+    if (!herd && (a.side ?? 1) !== 1) fail("stands only on side 1");   // (only a herd's side means anything: the side it crosses to)
+    const p: RoadMapPiece = { kind: a.kind, s, side: a.side ?? 1, len, variant: n, way, ...(herd ? { text: "CATTLE XING" } : {}) };
+    const [m0, m1] = raw(p), [a0, a1] = span(p), others = M.pieces;
+    if (M.freeway && m1 > SB - 1150) fail("reaches the freeway's stretch, which begins 1150 m short of the hand-over");
+    for (let x = m0 - 100; x <= m1 + 100; x += 10) if ((M.period?.[Math.round(x / 10)] ?? 0) > 0) fail("lies in a Victorian town's period stretch");
+    const between = (lo: number, hi: number) => { if (s < lo || s + len > hi) fail(`does not lie between ${lo.toFixed(0)} m and ${hi.toFixed(0)} m along the drive`); };
+    const near = (kind: string, d: number) => { if (others.some((q) => q.kind === kind && Math.abs(raw(q)[0] - m0) < d)) fail(`lies within ${d} m of a ${kind}`); };
+    if (herd || a.kind === "tractor") {
+      between(900, SB - 500);
+      for (const q of others) { const [c, d] = raw(q); if (m0 < d + 300 && m1 + 300 > c) fail(`lies within 300 m of the ${q.kind} at ${c.toFixed(0)} m (map)`); }
+      for (const d of [s - 200, s + len + 100]) { const b = landAt(d); if (b !== "farmland" && b !== "prairie") fail(`is in ${b}, not farmland or prairie, at ${d.toFixed(0)} m`); }
+    } else if (a.kind === "rail") {
+      if (s < 900 || s > SB - 700) fail(`does not lie between 900 m and ${(SB - 700).toFixed(0)} m along the drive`);
+      near("truckstop", 400);
+      for (const q of others) if (q.kind === "ferry") { const [c, d] = raw(q); if (m0 < d + 500 && m1 + 500 > c) fail("lies within 500 m of the ferry"); }
+    } else if (a.kind === "construction") between(840, 0.85 * SB - 620);   // (its zone, 60 m in from either end and 80 m short of the far one, from 900 m to 0.85 SB - 700)
+    else { between(900, SB - 500); near("truckstop", 800); }
+    for (const q of others) { const [c, d] = span(q); if (a0 < d + 120 && a1 + 120 > c) fail(`lies within 120 m of the ${q.kind} at ${c.toFixed(0)} m (map)`); }
+    M.pieces.push(p); added.push(p);
+  }
+  M.pieces.sort((x, y) => x.way - y.way || x.s - y.s);
+  if (!added.length) return;
+  const geo = added.map((p) => { const q = p.way === 1 ? p : { ...p, s: L - p.s - p.len, side: -p.side as 1 | -1 }; return { q, g: pieceGround(q) }; });
+  for (const k of Object.keys(ITEM_N) as (keyof RoadItems)[]) {
+    const I = M.items[k], st = ITEM_STRIDE[k], out: number[] = [];
+    for (let i = 0; i < I.length; i += st) {
+      if (ITEM_N[k]!(I, i).some(([s, n]) => geo.some(({ q, g }) => !clearOfPiece(q, g, s / 10, n / 10)))) continue;
+      for (let j = 0; j < st; j++) out.push(I[i + j]);
+    }
+    M.items[k] = out;
   }
 }
 
@@ -656,6 +719,7 @@ export type DrivePiece = RoadPiece & { away?: boolean; way: 1 | -1 };
 // last city's).
 interface CountryInput {
   seed: number; city: number; kind: "exit" | "arrival";
+  index: number;     // the visit's index (visits.ts), which its drive's oncoming cars and wind hash; city stays the journey position
   map: RoadMap; back: boolean;
   driveSeed: number; // what this drive's events hash (oncoming cars, cattle, the weather on the way): its visit's (visits.ts)
   frame?: { x: number; z: number; h: number };
@@ -671,6 +735,7 @@ interface CountryInput {
   fromKey: number; toKey: number;   // the two cities' hash keys
   toGateEnd?: { x: number; z: number } | null;   // arriving in a freeway city by another gate: that gate's street end in the city's coordinates (its freeway's place, for the land)
   toCurve?: FwCurve | null;      // and its freeway's curve
+  driveSpec?: DriveSpec;         // what its visit spec sets of it (its map already edited: editDrive); weigh and oncoming are read here
 }
 
 export class CountryRoad {
@@ -790,7 +855,9 @@ export class CountryRoad {
       this.planStops.push({ s: this.cattle.cross - CATTLE_STOP, dwell: Math.max(4, clear - CATTLE_LEAD + 2), kind: "cattle" });
     }
     const weigh = this.pieces.find((p) => p.kind === "weigh" && !p.away);
-    if (weigh && dur > 150 && hash3(0, 130, 0, inp.driveSeed, 0xc0a7) < 0.5) {
+    const want = inp.driveSpec?.weigh;
+    if (want === "open" && !(weigh && dur > 150)) throw new Error(`drive spec on ${geo.map.id}: no weigh station to open (${weigh ? `the drive is ${dur} s, and one opens only on a drive over 150 s` : "none faces the drive"})`);
+    if (weigh && dur > 150 && (want ? want === "open" : hash3(0, 130, 0, inp.driveSeed, 0xc0a7) < 0.5)) {
       weigh.open = true; this.weighOpen = true;
       this.planStops.push({ s: weigh.s + WEIGH_STOP, dwell: WEIGH_DWELL, kind: "weigh" });
     }
@@ -860,8 +927,14 @@ export class CountryRoad {
     // within sight of either city (they would drive into its gate street). In a Victorian city's
     // reach they are horse-drawn (countryworld.ts updateCars) and meet it as near as 150 m from
     // its edge: at a walk or a trot, one goes no more than 60 m while it is in sight.
-    const seed = this.inp.driveSeed, city = this.inp.city, h = (k: number) => hash3(city, k, 0, seed, 0xc0a7);
+    const seed = this.inp.driveSeed, city = this.inp.index, h = (k: number) => hash3(city, k, 0, seed, 0xc0a7);
     this.meetings = [];
+    const given = this.inp.driveSpec?.oncoming;
+    if (given) {
+      for (const t of given === "none" ? [] : given) if (!(t >= 0 && t <= this.D - 6)) throw new Error(`drive spec on ${this.geo.map.id}: an oncoming car at ${t} s, outside 0 to ${(this.D - 6).toFixed(1)} s`);
+      this.meetings = given === "none" ? [] : [...given].sort((a, b) => a - b);
+      return;
+    }
     for (let t = 8 + 10 * h(90), i = 0; t < this.D - 6; t += 7 + 18 * hash2(i++, 3, seed + city, 0xcab)) {
       const s = this.sAt(t);
       if ((s < 700 || s > this.SB - 260) && !(this.themeAt("victorian", s) > 0 && s > this.landFrom + 150 && s < this.SB - 150)) continue;

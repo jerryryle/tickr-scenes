@@ -1,9 +1,9 @@
-// Test: the parking officer (vignettes.ts ticket). At a journey's first ticketed kerb stop, starts
+// Test: the parking officer (vignettes.ts ticket). A visit's cast gives a ticket at a kerb stop (seed
+// 777's first visit, its fourth stop, a corner store in Willow Creek), and at that stop the test starts
 // the ticket afresh three times: with the truck staying, when the officer must come round the corner
 // to the cab and write it (vignette time past 18 s); with the truck leaving as they set off, when they
 // must be gone while still round the corner, out of sight (never at the cab); and with the truck
 // leaving to where it can see down their side street, when they must not vanish in its view.
-// Args (all optional): seed
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
@@ -29,13 +29,14 @@ function onWay(c: number[], back: number): [number, number] {
   return [c[5], c[6]];
 }
 {
-  const proc = (globalThis as any).process, seed = Number(proc.argv[2] ?? 777), errs: string[] = [];
+  const proc = (globalThis as any).process, seed = 777, errs: string[] = [];
   const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), crowd = new Crowd(streetProbes);
-  const j = new Journey(readConfig({ seed } as any), 0, "autumn");
+  const j = new Journey(readConfig({ seed } as any), 0, "autumn", { visits: { 0: { cast: [{ ticket: true, stop: 3 }] } } });
   j.attachLife(new StreetLife(new Traffic(), crowd, new Blimp()));
   let tk: any = null;
-  while (!tk && j.st.simTime < 3600) { j.step(); tk = ((crowd as any).vig.list as any[]).find((v) => v.k === "ticket"); }
-  if (!tk) { console.error(`seed ${seed}: no ticket in the first hour`); proc.exit(1); }
+  while (!tk && j.st.city === 0) { j.step(); tk = ((crowd as any).vig.list as any[]).find((v) => v.k === "ticket"); }
+  if (!tk) { console.error(`seed ${seed}: no ticket in the first visit`); proc.exit(1); }
+  if (j.st.mode !== "dwell" || j.st.stops[0]?.site?.name !== "Hank's Corner Store") errs.push(`seed ${seed}: the cast ticket came at ${j.st.mode} ${j.st.stops[0]?.site?.name}, not as the dwell at Hank's Corner Store began`);
   const parked: KerbParked = { x: j.pose.x, z: j.pose.z, h: j.pose.h, cabX: tk.st[2], cabZ: tk.st[3] };
   const eye = { x: j.pose.x, z: j.pose.z, h: j.pose.h };
   for (const run of ["staying", "leaving", "leaving, in view"] as const) {
@@ -43,7 +44,7 @@ function onWay(c: number[], back: number): [number, number] {
     // (Pulled away: 20 m on along the street; or, for the officer in view, as if it stood down the
     // side street they come from, 15 m beyond where they set off, looking up it at them.)
     let away = { x: eye.x + Math.cos(eye.h) * 20, z: eye.z - Math.sin(eye.h) * 20, h: eye.h };
-    const inp = (t: number, p: KerbParked | null) => ({ plan: j.plan, simTime: t, prs: [], focus: eye, truck: [], cars: [], peds: [], parked: p, busy: new Set<string>(), eye: p ? eye : away });
+    const inp = (t: number, p: KerbParked | null) => ({ plan: j.plan, simTime: t, prs: [], focus: eye, truck: [], cars: [], peds: [], parked: p, busy: new Set<string>(), eye: p ? eye : away, hour: 12.5 });
     V.G = j.plan.graph;
     V.spawnTicket(V.ctx(inp(t0, parked), t0), parked);
     const v = V.list.find((x: any) => x.k === "ticket");

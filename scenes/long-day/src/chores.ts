@@ -320,6 +320,12 @@ const BACKING = 0.8;
 // Taking something wheeled up it, the driver lines up on the ramp this far short of its foot, walks
 // round it there, and backs up the ramp drawing it after them.
 export const RAMP_LINEUP = 3.6;
+// How far behind the rear axle traffic is kept back from a truck dwelling at the kerb with its walk
+// ramp out (life.ts lays circles of RAMP_ROOM_R to here): the ramp, and behind its foot the room the
+// driver lines up in with a hand truck. Kerb stops keep it out of the junction behind
+// (journey.ts kerbStopAfter).
+export const RAMP_ROOM_R = 0.75;
+export const rampRoomEnd = (L: TruckLayout) => L.bedRear - L.rampRun - (RAMP_HOLD + RAMP_LINEUP + 0.6);
 // Pushing an empty hand truck up it, the driver lines up on the ramp's middle this far short of
 // its foot, so the hand truck is square to it before its wheels reach it.
 const HT_PUSH_LINEUP = 1.0;
