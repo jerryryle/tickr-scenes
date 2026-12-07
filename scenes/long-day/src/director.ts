@@ -235,12 +235,12 @@ export class Director {
   private jamPos = new THREE.Vector3(); private jamLook = new THREE.Vector3();   // (the jam's shot)
   private worksPos = new THREE.Vector3(); private worksLook = new THREE.Vector3();   // (these hold the knitting works' or the steam brewery's shot)
   private clownPos = new THREE.Vector3(); private clownLook = new THREE.Vector3(); private clownId = -1; private clownH = 0; private clownDone = -1;   // (the clowns' shot, and the lot it was set up on)
-  // The world moved by (dx, dz) under the camera (main.ts: the next city takes over out on the
+  // The world moved by (dx, dz) under the camera (longday.ts: the next city takes over out on the
   // road): move with it, so nothing on screen changes.
   rebase(dx: number, dz: number) {
     for (const v of [this.pos, this.anchorPos, this.anchorLook, this.signPos, this.signLook, this.loadPos, this.loadLook, this.backSpot, this.holdPos, this.pushPos, this.curbSignPos, this.curbCam, this.curbAim, this.curbOpen, this.backLook, this.backDocked, this.jamPos, this.jamLook, this.clownPos, this.clownLook]) { v.x += dx; v.z += dz; }
   }
-  // The director's whole state and the camera's (main.ts: preview snapshots and part-ticks).
+  // The director's whole state and the camera's (longday.ts: preview snapshots and part-ticks).
   // (`into`: an earlier save, filled again in place.)
   save(into?: DirectorSave): DirectorSave {
     const c = this.cam, s = into ?? { f: {}, p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 0 };
@@ -526,7 +526,7 @@ export class Director {
     // stop's camera (or cuts once, itself); depart and the road coverage carry on from it.
     if (beatChanged && (beat === "arrive" || beat === "curb" || beat === "backup" || beat === "roadside" || beat === "swap" || beat === "jam" || beat === "clowns" || beat === "works")) shot.cut = true;
     this.keepInView(shot, inp);
-    // Never under the hills, nor through a tunnel's walls (main.ts knows where they are).
+    // Never under the hills, nor through a tunnel's walls (longday.ts knows where they are).
     if (this.confine && !this.interior) this.confine(shot.pos);
     if (this.tunnelAhead(j)) shot.cutaway = false;   // (in a bore, the spotlight would only dapple its walls)
     this.apply(shot, dt);

@@ -24,7 +24,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
   let r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, kit: TruckKit, truck: Truck, first = true, F: Figures;
   let driver: Character, mate: Character, carton: THREE.Mesh;
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), hl = new THREE.Vector3(), hr = new THREE.Vector3();
-  applyCraftPaper(mat); PCF.on.value = 1;   // (the town's paper, as main.ts gives the people, the crew and the trucks)
+  applyCraftPaper(mat); PCF.on.value = 1;   // (the town's paper, as longday.ts gives the people, the crew and the trucks)
   return {
     setup() {
       const gl = sys.gl({ antialias: true });

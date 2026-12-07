@@ -1,7 +1,7 @@
 // Test: a metro city's elevated lines out of town (elevated.ts) come down to the ground, and
 // cross every road the truck uses there as high over the road as the town's deck is over a street,
 // even where the road is up on a hill. Every city of the journey
-// is treated as a metro city, with the roads main.ts keeps clear (the way in, the way out and the
+// is treated as a metro city, with the roads longday.ts keeps clear (the way in, the way out and the
 // last city's way out).
 // Args (all optional): minutes
 import * as THREE from "three@0.187.0";

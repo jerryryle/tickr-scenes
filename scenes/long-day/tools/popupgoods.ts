@@ -27,7 +27,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
       const sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.position.set(40, 60, 50);
       scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x4a4030, 2.0), sun);
       const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), b = new Batch();
-      applyCraftPaper(mat); PCF.on.value = 1;   // (the town's paper, as main.ts gives the crew's loads)
+      applyCraftPaper(mat); PCF.on.value = 1;   // (the town's paper, as longday.ts gives the crew's loads)
       b.box(0, -0.05, 0, 200, 0.1, 200, PP_PAGE.table);
       // (Good k in row k / PGS_COLS, column k % PGS_COLS, the rows going away from the camera: its first
       // variant at x, its second PGS_VAR to its right.)

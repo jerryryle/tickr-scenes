@@ -33,7 +33,7 @@ export interface ThemeBuild {
   // The ground shader's tags for its roads and pavements (citykit.ts roadTag, walkTag; -1 for none),
   // and whether it paves its lots and lanes its own way in place of the modern city's (modernPave).
   paving?: { road: number; walk: number; own: boolean; plaza?: number };
-  // The extra paving its blocks' ground material draws, beside the modern pavings (main.ts
+  // The extra paving its blocks' ground material draws, beside the modern pavings (longday.ts
   // cityGround): the setts and flags, or the candy stripes.
   groundPaving?: "setts" | "candy";
   // Its chunks' materials in place of the shared ones, given the shared lamp material it keeps.

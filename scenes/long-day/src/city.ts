@@ -70,7 +70,7 @@ import type { PavementObstacle } from "./cityprobes.ts";
 const LANE_EAST_OUTER = 13.5; // local z of the eastbound kerb lane's centre
 
 export interface CityMaterials { ground: THREE.Material; solid: THREE.Material; lamp: THREE.Material }
-// Parked trucks for a rental lot, in chunk-local coordinates (main.ts bakes them from the real
+// Parked trucks for a rental lot, in chunk-local coordinates (longday.ts bakes them from the real
 // truck models; absent in tests).
 export interface StallPose { model: TruckModel; x: number; z: number; h: number; toon?: number; carriage?: number; atomic?: number }   // (fleet.ts describes the looks)
 export type FleetBuilder = (stalls: StallPose[]) => THREE.Object3D | null;
@@ -1293,7 +1293,7 @@ DRAW.pit = (R, g) => {
   g.box(R.x as number, CURB_H + 0.0125, R.z as number, 1.4, 0.025, 1.4, 0x5a4a38); };   // (its top over a path's it can meet: shared planes flicker)
 
 // ---- Ryder rental lot -------------------------------------------------------------------------
-// A lot of rental trucks parked nose to the street (main.ts bakes the real models in), a
+// A lot of rental trucks parked nose to the street (longday.ts bakes the real models in), a
 // tractor-trailer along the back, the rental office on the front corner and a pylon sign. Swaps
 // happen at the kerb in front, where the next truck waits.
 function buildRentalLot(g: Batch, s: Batch, L: LotLayout, rnd: Rand, quads: Quad[], uv: ReturnType<SignAtlas["uv"]> | null): StallPose[] {

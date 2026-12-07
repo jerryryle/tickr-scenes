@@ -254,6 +254,6 @@ export const PLAIN_FRONT = (side: number): Frontage => ({ side, drive: null, sig
 // port's: a stone quay wall down to the water, boats moored along it, and here and there a pier
 // out into the sea on piles with boats along both sides. A coastal town's: a sandy beach sloping
 // from the promenade's kerb down under the water, lifeguard towers along it, and in summer (not in
-// rain) umbrellas and towels. The sea itself is one plane under the whole town (main.ts).
+// rain) umbrellas and towels. The sea itself is one plane under the whole town (longday.ts).
 export const SAND = 0xe2cf9a, SAND_WET = 0xc9b27a, PIER = 0x8a6a48, PILE = 0x4a3a2c;
 export const BEACH_W = 18, SEA_Y = -1.5;   // (sealife.ts: its surf runs up this beach)

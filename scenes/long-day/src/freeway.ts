@@ -361,7 +361,7 @@ export class FreewayTraffic {
   }
 }
 
-// Candidate headlight patches for the shader's few slots (main.ts), nearest taken first; the
+// Candidate headlight patches for the shader's few slots (longday.ts), nearest taken first; the
 // records are reused from frame to frame, so a night frame allocates nothing for them.
 // A record: [distance, x, z, heading, strength, surface y, taken].
 export class HeadSpots {

@@ -156,7 +156,7 @@ export class SignAtlas {
     return { u0: (x + 0.5) / ATLAS_W, u1: (x + w - 0.5) / ATLAS_W, v0: 1 - (y + h - 0.5) / ATLAS_H, v1: 1 - (y + 0.5) / ATLAS_H };
   }
 
-  // On the first frame (main.ts): the atlas painted with its ads, sent to the GPU, and its shader
+  // On the first frame (longday.ts): the atlas painted with its ads, sent to the GPU, and its shader
   // kept warm (geom.ts keepWarm). The first sign to come into view, minutes in on a road, would
   // otherwise compile the shader and send the whole atlas in one long frame.
   warm(r: THREE.WebGLRenderer, parent: THREE.Object3D) {

@@ -40,7 +40,7 @@ for (const [i, [style, hour, season, weather, snow]] of runs.entries()) {
   const towns = citiesOfStyle(style), plan = new CityPlan(towns[i % towns.length].key, STYLES[style]);   // (the catalogue's cities of the style in turn)
   plan.climate = { season: season as any, weather: weather as any, snowCover: snow };
   const glowAt = (h: number) => (h >= 17.5 && h < 19.5 ? 0.4 : h >= 19.5 || h < 6 ? 1 : 0);   // (the street lamps coming on at dusk, as the atmosphere has them in autumn)
-  FIG_STYLE.theme = plan.style.theme?.id ?? null;   // (dressed as main.ts dresses them)
+  FIG_STYLE.theme = plan.style.theme?.id ?? null;   // (dressed as longday.ts dresses them)
   const crowd = new Crowd(streetProbes), view = new CrowdView(new THREE.Scene(), new THREE.MeshLambertMaterial({ vertexColors: true }), new THREE.MeshLambertMaterial({ vertexColors: true }));   // (with the props material, as in the scene)
   crowd.reset(77 + i);
   // The focus: along a street's kerb lane, east, a row of blocks at a time; parked for 40 s of

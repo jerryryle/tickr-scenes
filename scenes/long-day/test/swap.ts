@@ -61,7 +61,7 @@ for (const [ci, c] of CASES.entries()) {
     // (A doors dwell on the way to the swap, closing a trailer's swing doors, is an ordinary chore:
     // only the swap's own dwell is watched.)
     if (st.mode !== "dwell" || stop?.kind !== "swap" || st.doors) { lastYaw = null; lastKind = ""; lastAt = null; continue; }
-    // The driver through the stop, as main.ts animates it (the spare ahead, then the old truck parked).
+    // The driver through the stop, as longday.ts animates it (the spare ahead, then the old truck parked).
     const truck = truckFor(st.truck), p = j.renderPose(pose);
     truck.follow(p.x, p.z, p.h, p.k, 0);
     const om = st.spare ?? st.parked?.model ?? null;

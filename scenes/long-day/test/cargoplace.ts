@@ -150,7 +150,7 @@ for (const cs of cases()) {
   tallyUp(w.report(`${cs.model}:${cs.cargo}:${cs.kind}:${cs.units} (${CARGO_BY_ID.get(cs.cargo)!.handling})`));
 }
 
-// Whole journeys follow, each stop (bar a swap's) watched as main.ts drives the crew.
+// Whole journeys follow, each stop (bar a swap's) watched as longday.ts drives the crew.
 const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
 const seen = new Map<string, number>();
 for (const [ci, c] of (journeyArgs || !args.length ? JOURNEYS : []).entries()) {

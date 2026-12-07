@@ -91,12 +91,12 @@ export function updateCutaway(camera: THREE.Camera, boxes: readonly CutBox[], on
 
 // The driver spotlight: a see-through hole, clear in the middle with a screen-door rim, on
 // everything big that can hide the driver (the trucks, buildings and street furniture, cars, and
-// the street vignettes' big props, but not passers-by: main.ts), in a narrow cone from the camera
+// the street vignettes' big props, but not passers-by: longday.ts), in a narrow cone from the camera
 // to the driver whenever the driver is out of the seat, so the driver stays in view working
 // inside the box or walking behind the truck. A second spot, the same shape, follows the
 // teammate on a team lift. The first follows the forklift instead while it is in a docked
 // trailer and the driver directs it from the platform, at a radius that takes in the forklift and
-// its load (main.ts).
+// its load (longday.ts).
 const spotUniforms = {
   uSpotFocus: { value: [new THREE.Vector3(), new THREE.Vector3()] },  // the spots' middles in view space
   uSpotRadius: { value: [0, 0] },   // (0: that spot is off)

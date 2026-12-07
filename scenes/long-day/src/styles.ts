@@ -47,7 +47,7 @@ export interface CityStyle {
   rail?: boolean;                     // rail spurs through industrial yards
   townSquare?: boolean;               // courthouse clock tower and a water tower with the town name
   theme?: CityTheme;                  // a themed style's record: which theme it is, its landmark, trades, freight and traffic (citytheme.ts); its builders are themebuild.ts THEME_BUILDS[theme.id]
-  townGround?: number;                // the land's colour under the whole town, in place of its biome's (main.ts countryWorld.setBase): the sketch city's paper, the pop-up town's green
+  townGround?: number;                // the land's colour under the whole town, in place of its biome's (longday.ts countryWorld.setBase): the sketch city's paper, the pop-up town's green
   snowTufts?: boolean;                // (it is set for a storybook city under snow: its trees keep their colours, capped with snow)
   // How likely each street layout is (cityplan.ts CityPlan.layout): the square grid, a grid bent out
   // of square, an organic town with no grid. Relative weights; organic only where nothing needs a

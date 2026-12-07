@@ -1,5 +1,5 @@
 // Saving and restoring the state of the presentation (the camera director, the trucks' moving
-// parts, the crew's springs, the puffs): main.ts keeps a snapshot every 10 s of journey in the
+// parts, the crew's springs, the puffs): longday.ts keeps a snapshot every 10 s of journey in the
 // preview, so a scrub back restores the nearest one and replays the fixed ticks from there; every
 // frame it also saves and restores around the part-tick that draws the moment between two ticks.
 //
@@ -8,7 +8,7 @@
 // (meshes, materials, functions, maps, other objects) is a reference the snapshot leaves alone.
 // That is silent, so a new stateful field that isn't plain data (an Rng, a Map) would drop out of
 // the snapshots unnoticed: a test build installs a set with recordSkipped, which then collects every
-// field left out (main.ts logs each once), to check against what is meant to be a reference.
+// field left out (a test render logs each once: tools/run/logs.ts), to check against what is meant to be a reference.
 //
 // The part-tick's save and restore run every frame, so both can work in place: a save given the
 // last one (`into`) fills its vectors, arrays and objects again instead of making new ones, and a

@@ -177,8 +177,8 @@ export class Crew {
   private mateSpotV = new THREE.Vector3();
   private fp = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];   // its path out of the door
   inSeat = true;   // the driver is sitting in the cab (seat() this frame); main turns the driver spotlight on otherwise
-  indoors = false;   // the driver is in a facility's doorway or past it (work() this frame): no spotlight then (main.ts)
-  // The springs and per-stop state that carry over between frames (main.ts: preview snapshots and
+  indoors = false;   // the driver is in a facility's doorway or past it (work() this frame): no spotlight then (longday.ts)
+  // The springs and per-stop state that carry over between frames (longday.ts: preview snapshots and
   // part-ticks); everything else follows from the journey each frame.
   private static SAVED = ["yaw", "yawV", "walkPhase", "time", "feetY", "drv", "mate", "doorNow", "toolHeld", "inSeat", "indoors", "pose", "tmpPose", "yard", "pave"] as const;
   // (`into`: an earlier save, filled again in place.)
@@ -2248,7 +2248,7 @@ export class Crew {
     this.driver.root.rotation.set(0, truck.heading + yaw, 0);
   }
 
-  // Hide the driver's head when the camera is looking out through their eyes. (main.ts calls this
+  // Hide the driver's head when the camera is looking out through their eyes. (longday.ts calls this
   // again just before drawing, with the camera where this frame has it: update runs before the
   // camera moves, so on its own it would go by wherever the last frame left the camera.)
   firstPerson(cam: THREE.Camera) {

@@ -371,7 +371,7 @@ export class CountryWorld {
     // (Subdivided: fog is computed per vertex.)
     this.base = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000, 40, 40).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x6e9e44 }));
     this.base.position.y = -0.3;
-    scene.add(this.base);   // under the city's countryside too (main.ts colours it there)
+    scene.add(this.base);   // under the city's countryside too (longday.ts colours it there)
     // The crossing lights' and the ferry boat's materials kept warm (geom.ts keepWarm), and the
     // instanced programs of the turbines' rotors and beacons (no instance colours). In the scene,
     // drawn at the start: in the road's group, hidden in town, they were first drawn as the road
@@ -388,7 +388,7 @@ export class CountryWorld {
   exact = false;
   private lightMat = new THREE.MeshBasicMaterial({ vertexColors: true });   // crossing lights, shared
   get active() { return this.road !== null; }
-  // The road's place in the current frame (main.ts: the last city's road, still in view after the
+  // The road's place in the current frame (longday.ts: the last city's road, still in view after the
   // next city takes over, is drawn moved into the new city's coordinates).
   setOffset(x: number, z: number) { this.group.position.set(x, 0, z); }
   get offset() { return this.group.position; }
@@ -983,7 +983,7 @@ export class CountryWorld {
     g.dy = 0;
     // Into a freeway city by its way in, or out of one by it: the freeway, and the flyover the
     // road comes up on (freeway.ts), in 60 m stretches out from the gate end, each drawn with the
-    // segment its middle is beside. The city hides its own (main.ts), so the freeway stays drawn
+    // segment its middle is beside. The city hides its own (longday.ts), so the freeway stays drawn
     // after the hand-over. (A freeway city's way in is the map's b end, at s = gateS either way.)
     const fwF = road.inp.toFreeway ? road.freewayFrame : road.inp.fromFreeway ? road.fromFreewayFrame : null;
     if (fwF) {

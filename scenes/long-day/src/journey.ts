@@ -11,10 +11,10 @@
 // seeking (and scrubbing backwards) instant. A seek past what has been played plays on to it,
 // every city between included (slow, far ahead in the preview; a board never seeks). A journey
 // started at time t (tests, test renders) takes t's city at its nominal start (nominalStart: the
-// periods before it, end to end); it gets there before street life is attached (main.ts), so where
+// periods before it, end to end); it gets there before street life is attached (simrun.ts newJourney), so where
 // that crosses a hand-over, the next city starts where a run without traffic would put it, not
 // where a board's continuous play does. (A test render given visit specs starts at 0 and seeks
-// instead, so its skip stays in the first visit however long that ran: main.ts.)
+// instead, so its skip stays in the first visit however long that ran: simrun.ts newJourney.)
 //
 // A job picks up one consignment at a source facility and delivers it in one to three drops;
 // every unit loaded is tagged with the drop it belongs to, so loads and unloads always balance
@@ -259,7 +259,7 @@ export class Journey {
   readonly prevPose: Pose = { x: 0, z: 0, h: 0, k: 0 };
   frac = 0;
   // Keyframes, per city: the current city's only on a board (where they are never used but for a
-  // stall), and the cities either side too in the preview (main.ts), so a scrub back over a
+  // stall), and the cities either side too in the preview (longday.ts), so a scrub back over a
   // hand-over is as quick as one within a city.
   keyframing = true; keepNeighbours = false;
   private frames = new Map<number, { k: Map<number, string>; l: Map<number, string> }>();
@@ -1151,7 +1151,7 @@ export class Journey {
     return { phase: c.group, t: tc - gs, len: ge - gs, chore: c, ct: tc - this.choreStart[i] };
   }
 
-  // Whether the driver spotlight is on (main.ts): from when the truck's door is open (the driver
+  // Whether the driver spotlight is on (longday.ts): from when the truck's door is open (the driver
   // steps into the back) until it is closed again, at a stop with a door to open; never in the cab.
   get driverSpotOn(): boolean {
     if (this.st.mode !== "dwell" || !this.chores.length) return false;
@@ -1425,7 +1425,7 @@ export class Journey {
   // A tractor's trailer, as it swings behind on a turn (the same tractrix truck.ts draws: its
   // axles dragged along the line to the kingpin), stepped with the journey so that street life
   // and the tests know where it is: its yaw off the tractor's heading. Reversing into a bay, the
-  // bay path's (blended in over the first 4 m back from however it was, as main.ts draws it); anew
+  // bay path's (blended in over the first 4 m back from however it was, as longday.ts draws it); anew
   // (straight) on a jump, as into a new city.
   // (A swap's hand-over is a jump too: another rig, parked straight.)
   private hitchStep(x0: number, z0: number, h0: number, city: number, truck: TruckModel) {
@@ -2007,7 +2007,7 @@ export class Journey {
     if (!st.exit || st.departAt >= 0 || st.step <= (st.exitStep ?? Infinity) || st.step > st.exitStep! + EXIT_AHEAD) return;
     this.exitEntry(true)!.road.prepare(EXIT_PIECES);
   }
-  // The last city's road out, while it is still at hand (continuous playback: main.ts keeps drawing
+  // The last city's road out, while it is still at hand (continuous playback: longday.ts keeps drawing
   // it behind the truck after the hand-over).
   // City N's road out by gate `gate` (a pure function of the seed and these: the gate is its graph's,
   // so the city's plan is built for it, the last city's too after a seek): its world road's map,
@@ -2034,7 +2034,7 @@ export class Journey {
       fromName: cityName(fromKey, fromStyle), toName: cityName(toKey, toStyle),
     };
   }
-  // The last city's road out, while it is still at hand: main.ts keeps drawing it behind the truck
+  // The last city's road out, while it is still at hand: longday.ts keeps drawing it behind the truck
   // after the hand-over. From the journey state, so a seek within this city finds it too.
   private prevCache: { key: string; road: CountryRoad } | null = null;
   get previousExit(): CountryRoad | null {
@@ -2065,7 +2065,7 @@ export class Journey {
     return plan;
   }
   // The next city's plan, its street graph built ahead a few pieces at a time while the truck is
-  // still in this one (CityPlan.prepare; main.ts calls this every frame), so neither the way out
+  // still in this one (CityPlan.prepare; longday.ts calls this every frame), so neither the way out
   // (its road asks whether that city is on the sea) nor the hand-over builds it all in one step.
   // The plan once its graph is built (with the climate entryState will give it), else null. (The
   // graph is a pure function of the seed, so when it is built changes nothing else.)

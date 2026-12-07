@@ -21,7 +21,7 @@
 import * as THREE from "three@0.187.0";
 
 export const PAVE_ASPHALT = -11, PAVE_CONCRETE = -12, PAVE_MACADAM = -13;
-// In the rain (applySetts' SETT_WET, set each frame from the weather: main.ts) both darken as wet
+// In the rain (applySetts' SETT_WET, set each frame from the weather: longday.ts) both darken as wet
 // paving does and take a sheen of the sky's colour, strongest at a grazing look as the setts' is.
 // Water stands in shallow puddles on the asphalt, dark and glassy, which mirror the sky from overhead
 // too; the concrete has only a few small ones.

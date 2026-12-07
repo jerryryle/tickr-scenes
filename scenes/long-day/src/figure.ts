@@ -39,7 +39,7 @@ export class Figures {
   readonly glowMesh: THREE.InstancedMesh | null;
   // Boxes bigger than BIG_BOX in any direction (a food truck, a couch, a cradle: props, not
   // people) go here when there is a big material, so they can thin in the driver spotlight while
-  // the people round them stay solid (main.ts).
+  // the people round them stay solid (longday.ts).
   readonly bigMesh: THREE.InstancedMesh | null;
   n = 0; g = 0; b = 0;
   readonly handL: V3 = [0, 0, 0]; readonly handR: V3 = [0, 0, 0]; readonly head: V3 = [0, 0, 0];
@@ -139,7 +139,7 @@ export class Figures {
     return e;
   }
 
-  // In the storybook city (FIG_STYLE, main.ts sets it with the city), people are dressed for the
+  // In the storybook city (FIG_STYLE, longday.ts sets it with the city), people are dressed for the
   // place (storyPerson). It is off for figures that are in costume already.
   costumes = true;
   // A person. Afterwards handL/handR, footL/footR, kneeL/kneeR, head and hipC hold where those ended up.
@@ -263,7 +263,7 @@ export class Figures {
       for (let i = 0; i < 5; i++) this.box(hx - fx * (0.12 + i * 0.07) * s + rx * 0.05 * s, hy - (0.2 + i * 0.09 - 0.03 * i * Math.sin(2 * jig - 0.5 * i)) * s, hz - fz * (0.12 + i * 0.07) * s + rz * 0.05 * s, 0.08 * s, 0.1 * s, 0.12 * s, b.yaw, 0.6, i % 2 ? 0xffffff : c2);
     } else this.box(hx + fx * 0.12 * s, hy - 0.2 * s, hz + fz * 0.12 * s, 0.05 * s, 0.1 * s, 0.3 * s, b.yaw, 0, c2);   // otherwise this is a big bow tie
   }
-  // In the Victorian city (FIG_STYLE.theme === "victorian", main.ts sets it with the city) everyone is in
+  // In the Victorian city (FIG_STYLE.theme === "victorian", longday.ts sets it with the city) everyone is in
   // period dress. Their dress, hat and colours are picked from their own colours, so they stay
   // theirs frame to frame and on a scrub. When the caller gives `dress`, the caller's colours dress
   // it: the shirt colours the coat or bodice, the pants the trousers or skirt, and the coat (if

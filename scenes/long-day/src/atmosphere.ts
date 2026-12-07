@@ -239,7 +239,7 @@ const HAZE_DAY = new THREE.Color(0xa8c2ec);
 
 export class Atmosphere {
   // The wall clock at scene time 0, which dates the sun's day, and the hour at scene time t, which
-  // the journey keeps (main.ts points it at journey.hourAt, so a visit's pinned hour holds here too).
+  // the journey keeps (longday.ts points it at journey.hourAt, so a visit's pinned hour holds here too).
   wall0 = startClock().getTime();
   hourOf: (t: number) => number = () => 12.5;
   readonly sky = new THREE.Color(); readonly haze = new THREE.Color();
@@ -305,7 +305,7 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
     return out.setHex(c0).lerp(this.tmp.setHex(c1), THREE.MathUtils.clamp((e - e0) / (e1 - e0), 0, 1));
   }
   // Work out the sky, light and haze for scene time t and the weather, and apply them. `story` is
-  // how far the storybook city's own light is blended in (main.ts: the trucks' toon weight).
+  // how far the storybook city's own light is blended in (longday.ts: the trucks' toon weight).
   update(t: number, engine: Engine, backdrop: Backdrop, daySky: number, weather: WeatherMix, story = 0) {
     this.weather = weather;
     const h = this.hourAt(t), { rise, set } = this.sunTimes(), e = this.elevationAt(h);

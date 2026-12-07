@@ -1,6 +1,6 @@
 // Test: the driver and the dock worker never moonwalk, and the pallet jack never sinks into the
 // floor, goes through a wall or is swung round. Steps journeys with the crew animating every stop
-// (crew.ts, as main.ts drives it) and watches each figure's feet: walking, the foot on the ground
+// (crew.ts, as longday.ts drives it) and watches each figure's feet: walking, the foot on the ground
 // should stay about where it is put down while the body passes over it. A walk cycle run the wrong way for the direction of travel
 // (legs striding forwards while the body goes backwards, or the reverse) slides that foot along
 // with the body instead, faster than it. Fails on any stretch of 0.5 s or more where it does.

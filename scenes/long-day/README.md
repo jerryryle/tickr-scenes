@@ -38,7 +38,7 @@ make draftroads   # a map for every road that has none (ARGS="r12" drafts r12 ag
 
 Four styles remake everything near them, the trucks included: the storybook, the Victorian city,
 the sketch and the pop-up town. Each of these **themes** keeps its per-frame work in one module
-(`src/city-<style>/<style>-theme.ts`), and `src/main.ts` calls all four at fixed moments of the
+(`src/city-<style>/<style>-theme.ts`), and `src/longday.ts` calls all four at fixed moments of the
 tick and the frame through the list in `src/theme.ts`. A theme reads how far it has reached the
 truck (`Journey.themeReach`) and sets its looks from that, so a theme that is not near sets them
 back to plain.
@@ -519,7 +519,7 @@ leaves that pair out.
 
 The fold is worked out on the GPU from a small state. `PpBlocks` in `popup-blocks.ts` steps each
 block's state with the clock from the truck's place and heading, on the journey's whole ticks
-(`src/main.ts`), so it saves and replays as the journey's state does, and writes it into a float
+(`src/longday.ts`), so it saves and replays as the journey's state does, and writes it into a float
 texture each frame. As a chunk is built, `PpCards` records for every vertex the piece it belongs
 to and how that piece folds, and the card material (`ppCardMaterial`, reading the `PP` uniforms)
 folds each vertex from its block's state, so a chunk stays one draw call.
@@ -677,7 +677,7 @@ included, until the clowns carry it off. A junction is named by its streets ("38
 Ave") or by its node key (`docs/positions.md`).
 
 `src/chunks.ts` streams the city's blocks round the truck. City chunks that leave the view are
-kept, detached, in a cache (up to `CHUNK_CACHE_BYTES` of geometry, `src/main.ts`) instead of being
+kept, detached, in a cache (up to `CHUNK_CACHE_BYTES` of geometry, `src/longday.ts`) instead of being
 disposed, so streets driven again come straight back, and the blocks round the rest of the truck's
 route and its next stops are built ahead into that cache in otherwise idle frames. A kept chunk
 holds its sign and plate atlas slots, so the cache sheds its oldest chunks when either atlas runs
@@ -685,7 +685,7 @@ low. A test render's `memlog=<s>` reports the cache's size and hits.
 
 `src/slices.ts` runs work a piece at a time. While the truck is in a city, the next city's street
 graph (`CityPlan.prepare`), then its sea and the boats on it, are built a few pieces a frame
-(`prepareNextCity` in `src/main.ts`), so neither the way out of town nor the hand-over to the next
+(`prepareNextCity` in `src/longday.ts`), so neither the way out of town nor the hand-over to the next
 city builds them all in one frame: on a board a frame that long shows as the truck skipping ahead.
 The road out of town is built the same way, a few pieces a journey step over the 30 steps after
 the way out is planned (`Journey.exitRoadAhead`), and is drawn from then on. A few materials are
