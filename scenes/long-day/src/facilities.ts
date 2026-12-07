@@ -288,14 +288,23 @@ const BY_DISTRICT: Record<FacilityTown, DistrictDraw> = { modern: drawTable("mod
 // Whether block bx,bz is one of a Main Street town's squares, a lawn round the courthouse. A city
 // that lists its contents has one where they list it; by the rules, a square is a downtown block near
 // the middle of a town in a style with them (styles.ts townSquare) whose site is at the kerb
-// (city.ts draws it). A square has no building to deliver to, so no stop goes there, as none goes
-// to the plaza (journey.ts deliverable).
+// (city.ts draws it). A square has no building to deliver to, so it holds no stop (holdsNoStop).
 export function onTownSquare(plan: CityPlan, bx: number, bz: number): boolean {
   if (!plan.style.townSquare) return false;
   if (plan.contents) { const B = plan.blockOf(bx, bz); return !!B && !!plan.contents.blocks.get(B.id)?.some((r) => r.k === "townSquare"); }
   if (plan.district(bx, bz) !== "downtown" || plan.coreDistance(bx, bz) >= 0.8) return false;
   const k = siteLayout(plan, bx, bz).kind;
   return k !== "garage" && k !== "dock" && k !== "lot";
+}
+// Whether block bx,bz holds no stop, having no building to deliver to: the town's plaza, a Main
+// Street town's square, or a block whose listed contents build nothing, as a small traffic island
+// that only paving fits (journey.ts deliverable; test/doors.ts asks every other block for a door).
+const BARE_RECIPES = new Set(["ground", "lamp", "tree"]);
+export function holdsNoStop(plan: CityPlan, bx: number, bz: number): boolean {
+  const B = plan.blockOf(bx, bz);
+  if (!B || B.id === plan.plaza || onTownSquare(plan, bx, bz)) return !!B;
+  const rs = plan.contents?.blocks.get(B.id);
+  return !!rs && rs.every((r) => BARE_RECIPES.has(r.k));
 }
 export function facilityAt(plan: CityPlan, bx: number, bz: number): FacilityId {
   const own = plan.fileFacility(bx, bz);

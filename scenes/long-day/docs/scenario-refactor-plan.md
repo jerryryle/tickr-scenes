@@ -964,7 +964,9 @@ These wait until a test or render asks for them.
 8. Ten catalogue cities had kerb facility sides with no front door, which `doors.ts` found once it
    swept the catalogue in commit 13. `make redoor` (`tools/redoor.ts`) redrew the blocks whose buildings could be drawn
    with a door, and the Main Street towns' squares hold no stop (`facilities.ts` onTownSquare), so
-   six of the ten cities pass. Four remain, and `doors.ts` leaves them out until then. Golden
-   Hollow has six blocks and Saguaro Springs and Futura one and two whose rules never front a
-   building onto the side, in 2,000 draws each. Storybrook's 33 blocks have a park centre, whose
-   rows hold park lots with no doors.
+   six of the ten cities pass. A block now needs a door on one side only, since the truck stops
+   along a side with a door when it can reach one (`journey.ts` kerb stop goals), and a block with
+   only paving, lamps and trees holds no stop (`facilities.ts` holdsNoStop). Three more cities pass
+   with those rules. Storybrook remains, and `doors.ts` leaves it out until then: its 33 blocks
+   have a park centre, whose rows hold park lots with no doors, or are a park facility with no
+   building at all.

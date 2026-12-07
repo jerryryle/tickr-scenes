@@ -56,7 +56,7 @@ import { BLOCK, CURB_H, STREET } from "./grid.ts";
 import type { KerbDoor } from "./doors.ts";
 import type { DriverProbes } from "./cityprobes.ts";
 import type { CityGraph, CNode } from "./citygraph.ts";
-import { DOCK_PLATFORM, dockBayFor, dockDoorH, dockDoorW, dockStair, facilityAt, facilityName, hasSign, onTownSquare, RENTAL_LOTS, siteLayout } from "./facilities.ts";
+import { DOCK_PLATFORM, dockBayFor, dockDoorH, dockDoorW, dockStair, facilityAt, facilityName, hasSign, holdsNoStop, RENTAL_LOTS, siteLayout } from "./facilities.ts";
 import type { FacilityId, GarageLayout } from "./facilities.ts";
 import { CARGO, CARGO_BY_ID, CARGO_SHAPES, pickCargo, SEA_CARGO, slotAlign, slotCompact, slotEnd, slotFind, TRUCK_SLOTS, truckCarries } from "./cargo.ts";
 import { LANE_KERB, Path, planRoute, STOP_BACK, GARAGE_H, HELIX_TOP } from "./route.ts";
@@ -578,8 +578,8 @@ export class Journey {
     return out.map((o) => o.s);
   }
   // The city's blocks a stop may be at, by key, north to south and west to east (findNear's order
-  // among blocks as near as each other): in town, not the plaza or a town square (with no building
-  // to deliver to: facilities.ts onTownSquare),
+  // among blocks as near as each other): in town, not one with no building to deliver to
+  // (facilities.ts holdsNoStop),
   // nor an interchange's, nor one whose every kerb is the wrong way up a one-way street. For a
   // tractor-trailer, only those it can drive to and away from, keeping to its moves (citygraph.ts
   // tractorReach): at a site, along the site's kerb; elsewhere, along any the truck can stop at.
@@ -590,7 +590,7 @@ export class Journey {
     if (this.delivCache?.plan !== P) {
       const G = P.graph, keys: [number, number][] = [];
       for (const b of G.blocks) {
-        if (!b.inCity || b.id === P.plaza || onTownSquare(P, b.kx, b.kz) || P.blockOf(b.kx, b.kz) !== b || P.interchangeAt(b.kx, b.kz) || !b.faces.some((f) => G.drivable(f))) continue;
+        if (!b.inCity || holdsNoStop(P, b.kx, b.kz) || P.blockOf(b.kx, b.kz) !== b || P.interchangeAt(b.kx, b.kz) || !b.faces.some((f) => G.drivable(f))) continue;
         keys.push([b.kx, b.kz]);
       }
       keys.sort((p, q) => p[1] - q[1] || p[0] - q[0]);
@@ -969,7 +969,7 @@ export class Journey {
       // truck, parked in front of the lot with its nose just short of the stop line ahead; any
       // other stop centres the truck on a side of the block.
       const { bx, bz } = stop.site!, G = this.plan.graph, blk = this.plan.blockOf(bx, bz)!;
-      let goals: Goal[];
+      let goals: Goal[], wider: Goal[] | null = null;   // (wider: the faces to try when none with a door can be reached)
       if (dock) goals = [{ d: dock.face, after: dock.pa + dock.R + dock.pull + dock.trail }];
       else if (stop.kind === "swap") {
         // (Nose just short of the stop line ahead.)
@@ -985,10 +985,14 @@ export class Journey {
         // (At a yard stand, a little further on, so the bed clears the container: crew.ts stackPlan.)
         // (Centred on the side.)
         const L = siteLayout(this.plan, bx, bz);
-        // (And a face that holds it so, its tail short of the junction behind, before one that doesn't.)
+        // (And a face that holds it so, its tail short of the junction behind, before one that doesn't;
+        // of those, one with a front door before one without, where the crew would leave the load on
+        // the pavement: test/doors.ts asks each block for one.)
         const all = blk.sides.map((f) => ({ d: f, after: kerbStopAfter(G, f, st.truck, this.isYardStand(stop) ? YARD_PULL : 0, hitched(this.plan.style)) }));
         const rear = 2 * this.centerX - this.frontX, holds = all.filter((g) => g.after + rear >= G.faceA0(g.d));
-        goals = L.kind === "stand" ? [all[L.side]] : this.garageStop(stop) ? [{ d: blk.sides[(L as GarageLayout).side], after: GARAGE_IN_A + this.plan.siteDelta(bx, bz), straight: true }] : fronted(G, holds.length ? holds : all);
+        const doors = this.probes?.doors(this.plan, bx, bz), doored = doors ? holds.filter((g) => !!doors[blk.sides.indexOf(g.d)]) : [];
+        goals = L.kind === "stand" ? [all[L.side]] : this.garageStop(stop) ? [{ d: blk.sides[(L as GarageLayout).side], after: GARAGE_IN_A + this.plan.siteDelta(bx, bz), straight: true }] : fronted(G, doored.length ? doored : holds.length ? holds : all);
+        if (doored.length && L.kind !== "stand" && !this.garageStop(stop)) wider = fronted(G, holds);
       }
       // A tractor-trailer pulling away within PULL_RIGHT_MIN of the junction ahead goes on any way
       // but right there, if it can reach the stop so: its trailer, straight behind it at the kerb,
@@ -1000,6 +1004,7 @@ export class Journey {
       st.route ??= planRoute(G, st.at.d, st.at.before, goals, 6000, this.drivable, moveOk);
       // (Where no way in comes straight on through the corner before it, as at a Y-junction, any way in.)
       if (!st.route && goals.some((g) => g.straight)) st.route = planRoute(G, st.at.d, st.at.before, goals.map((g) => ({ ...g, straight: false })), 6000, this.drivable, moveOk);
+      if (!st.route && wider) st.route = planRoute(G, st.at.d, st.at.before, wider, 6000, this.drivable, moveOk);
       if (st.route && st.at.lane !== undefined) st.route.lane = st.at.lane;
       if (!st.route) { this.log(`no route to ${stop.site!.name}; skipping`); st.stops.shift(); return; }
       if (this.garageStop(stop)) { st.route.garageIn = true; this.log(`up onto the roof of ${stop.site!.name}`); }

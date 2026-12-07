@@ -1,7 +1,7 @@
-// This tool redraws the blocks of a catalogue city whose kerb facility lacks a front door on a side
+// This tool redraws the blocks of a catalogue city whose kerb facility has no front door on any side
 // a truck stops along (city.ts kerbDoors finds none in their buildings: test/doors.ts). Each such
 // block's contents are drawn again by the rules under another seed, one after another, until its
-// buildings give a door on every such side, and that draw is written into the city's contents file
+// buildings give a door on one of those sides, and that draw is written into the city's contents file
 // in place of the block's listed contents. Every other block keeps its listed contents.
 // A **variant draw** is the rules' draw of the block's tile by a plan of the city's own file under
 // another seed (city.ts draws a tile's contents from the plan's seed), so the block keeps its shape,
@@ -15,7 +15,7 @@ import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { CityFile, CityFileContents } from "../src/cityfile.ts";
 import { CONTENTS, rowOf } from "../src/contents.ts";
 import type { Recipe } from "../src/contents.ts";
-import { facilityAt, onTownSquare, siteLayout } from "../src/facilities.ts";
+import { facilityAt, holdsNoStop, siteLayout } from "../src/facilities.ts";
 import { BLOCK } from "../src/grid.ts";
 import { STYLES } from "../src/styles.ts";
 import { catalogue } from "../src/world.ts";
@@ -34,16 +34,18 @@ function rdBare(blocks: CityFileContents["blocks"]) {
   forgetKerbDoors();
   return new CityPlan(F.key, STYLES[F.style], F.key, F);
 }
-// The sides of block i that a truck stops along and that have no door, as test/doors.ts counts them.
+// The sides of block i that a truck stops along, when none of them has a door (test/doors.ts asks
+// each block for one), else none.
 function rdMissing(plan: CityPlan, i: number): number[] {
   const G = plan.graph, B = G.blockAt(rdFile.blocks[i].at[0], rdFile.blocks[i].at[1]);
-  if (!B || !B.inCity || ((B.kx + B.kz) & 1) || B.id === plan.plaza || onTownSquare(plan, B.kx, B.kz)) return [];
+  if (!B || !B.inCity || ((B.kx + B.kz) & 1) || holdsNoStop(plan, B.kx, B.kz)) return [];
   const L = siteLayout(plan, B.kx, B.kz);
   if (L.kind !== "kerb" && L.kind !== "stand") return [];
   const ds = kerbDoors(plan, B.kx, B.kz), out: number[] = [];
   for (let side = 0; side < B.sides.length; side++) {
     if (!G.hasFrontage(B.sides[side]) || (L.kind === "stand" && side !== L.side)) continue;
-    if (!ds[side]) out.push(side);
+    if (ds[side]) return [];
+    out.push(side);
   }
   return out;
 }
@@ -79,9 +81,9 @@ function rdVariant(i: number, seed: number, listed: CityPlan): Recipe[] {
       const trial = { ...blocks, [i]: rows };
       if (rdMissing(rdBare(trial), i).length) continue;
       blocks[i] = rows; done = true; fixed++;
-      console.log(`${rdFile.id}: block ${i} (at ${at}) redrawn on try ${t}: doors on sides ${was.join(", ")}`);
+      console.log(`${rdFile.id}: block ${i} (at ${at}) redrawn on try ${t}: a door on one of sides ${was.join(", ")}`);
     }
-    if (!done) console.log(`${rdFile.id}: block ${i} (at ${at}): no draw in ${RD_TRIES} tries gives sides ${was.join(", ")} a door`);
+    if (!done) console.log(`${rdFile.id}: block ${i} (at ${at}): no draw in ${RD_TRIES} tries gives any of sides ${was.join(", ")} a door`);
   }
   if (fixed && !rdDry) rdFs.writeFileSync(contentsPath(rdFile), contentsFileText(rdFile, { blocks, streets: rdListed.streets, outskirts: rdListed.outskirts }));
   console.log(`${rdFile.id}: ${fixed} of ${todo.length} blocks redrawn${rdDry ? " (dry)" : fixed ? ` (${contentsPath(rdFile)})` : ""}`);
