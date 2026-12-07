@@ -105,11 +105,12 @@ export function pondWater(g: Batch, s: Batch, P: PondSite, r: PdRand, clim: Clim
       if (r() < S.heads && h > 0.7) s.boxR(px, level + h - 0.35, pz, 0.11, 0.32, 0.11, S.cattail, lean, yaw + 0.785, 0);   // (turned off its stem's faces)
     }
   }
-  // Lily pads in a cluster (none in winter), a few in flower in summer.
+  // Lily pads in a cluster (none in winter), a few in flower in summer. Each pad floats 6 mm above
+  // the one before, so two that overlap never draw flush.
   const lt = r() * 6.283;
   for (let k = 0, m = S.padN[0] + Math.floor(r() * (S.padN[1] + 1)); k < m && !frozen; k++) {
     const [a, n] = pt(0.35 + r() * 0.4, lt + (r() - 0.5) * 1.2), [x, , z] = at(a, n), pr = 0.3 + r() * 0.25;
-    s.cyl(x, level + 0.012, z, pr, 0.02, S.pads[k % 2], 9);
+    s.cyl(x, level + 0.012 + k * 0.006, z, pr, 0.02, S.pads[k % 2], 9);
     if (S.flowers && r() < 0.3) s.ico(x + pr * 0.3, level + 0.08, z, 0.1, r() < 0.5 ? 0xf4f0e8 : 0xe8a0b8, 0.6);
   }
   // Stones at its edge.

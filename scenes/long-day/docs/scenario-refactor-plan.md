@@ -965,6 +965,3 @@ These wait until a test or render asks for them.
    swept the catalogue in commit 13: Golden Hollow, Saguaro Springs, Millbrook, Cedar Junction,
    Maple Falls, Willow Creek, Puget Point, Futura, Inkwell and Storybrook. Their files need redrafting
    (`make clearstops`, `make relot`), and `doors.ts` leaves them out until then.
-9. Lily pads drawn flush on each other (`pond.ts` pondWater, all at one height), which
-   `coplanar.ts` found on r73's pond driven from visit 1 in summer or autumn. Raising each pad a
-   little above the last is a visual change that waits for a render.

@@ -68,11 +68,10 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
 // (The catalogue cities that seed 1's journey once drew first, and the drives it once made first,
 // by world road, whether from its b end, the visit it left, which dresses its scenery, and the
-// season to build it in (COPLANAR_SEASON given, that season instead). r73 is built in winter, when
-// a pond grows no lily pads, because two of its pond's pads lie flush in every other season:
-// docs/scenario-refactor-plan.md, section 9, "Deferred", item 9.)
+// season to build it in (COPLANAR_SEASON given, that season instead). r73 is built in summer, when
+// its pond grows the most lily pads, two of which overlap.)
 const CITIES: CityHead[] = (argv[0] ? argv[0].split(",") : ["coastal-twin-peaks-bay", "port-north-harbor", "mainstreet-cedar-junction", "sketch-inkwell", "coastal-seacliff", "fair-futura"]).map((id) => cityById(id)!);
-const ROADS: [string, boolean, number, Season][] = [["r73", true, 1, "winter"], ["r45", false, 6, "autumn"], ["r77", false, 7, "autumn"]];
+const ROADS: [string, boolean, number, Season][] = [["r73", true, 1, "summer"], ["r45", false, 6, "autumn"], ["r77", false, 7, "autumn"]];
 const GAP = argv[1] ? Number(argv[1]) : 0.001, FAIL_GAP = 0.001;
 // (Environment: COPLANAR_SEASON, e.g. "winter/snow", builds the cities and roads in that season
 // and weather instead of autumn's.)
