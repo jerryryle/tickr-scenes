@@ -20,6 +20,7 @@ import type { WorldRoad } from "./world.ts";
 import { WORLD_ROADS } from "./world-roads.ts";
 import type { Season, WeatherKind } from "./climate.ts";
 import type { TruckModel } from "./truckspec.ts";
+import type { Move } from "./route.ts";
 
 export const RECENT = 8;   // visits before a city may come back (docs/long-day-cities.md, "The visit planner")
 const LOOKAHEAD = 4;       // visits the planner looks ahead for fresh cities
@@ -116,6 +117,15 @@ export interface DriveSpec {
 //    out they choose as anyone does. `when` places them once the crowd's focus is within `near`
 //    metres of the block (CAST_NEAR by default) or as the dwell at the visit's stop `stop` begins.
 //    They stay until the visit ends.
+// 4. A vehicle of kind `car` (vehiclekinds.ts; one that drives in the town) on the street from
+//    junction `from` to junction `at`, facing `at`, `before` metres short of its end (30 or half
+//    the street by default). At `at` and each junction after it, `moves` says in turn which way it
+//    goes, and once they run out it chooses as any car does. `stand` holds it where it is placed
+//    for good: a jam on demand. A junction is named by its streets, as "Pine Ave & 3rd St" in
+//    either order, or by its node key "ix,iz" (docs/positions.md), which a name more than one
+//    junction has needs. `when` places it as a person's places them, `near` measured to `at`; and
+//    only once its body has room there (traffic.ts Traffic.castCar), tried again each step till then.
+//    It goes as any car goes: driven far off, or stuck out of sight.
 export interface VignetteCast { vignette: string; at: string; side?: number; seed?: number }   // (vignette: a kind, vignettes.ts VK)
 export interface TicketCast { ticket: true; stop: number }
 export interface PersonCast {
@@ -123,9 +133,14 @@ export interface PersonCast {
   at: string; side?: number; a?: number; dir?: 1 | -1; waiting?: boolean;
   script?: ("cross" | "turn")[]; when?: { near?: number; stop?: number }; seed?: number;
 }
-export type CastEntry = VignetteCast | TicketCast | PersonCast;
+export interface CarCast {
+  car: string; at: string; from: string; before?: number; moves?: Move[]; stand?: boolean;
+  when?: { near?: number; stop?: number }; seed?: number;
+}
+export type CastEntry = VignetteCast | TicketCast | PersonCast | CarCast;
 export const isTicketCast = (e: CastEntry): e is TicketCast => (e as TicketCast).ticket === true;
 export const isPersonCast = (e: CastEntry): e is PersonCast => typeof (e as PersonCast).person === "string";
+export const isCarCast = (e: CastEntry): e is CarCast => typeof (e as CarCast).car === "string";
 export interface FreightSpec { cargo: string; units: number; truck: TruckModel }
 // One planning of the journey's stops (journey.ts planStops): the stops it adds, and the job
 // counter and the two flags as it leaves them (a batch written by hand may leave these out).

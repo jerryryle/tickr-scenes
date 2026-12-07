@@ -728,6 +728,22 @@ export class Journey {
     if (found.length > 1) throw new Error(`"${at}" is ${found.length} sites in ${this.visit.city.id}: give one by its block, ${found.map(siteKey).join(" or ")}`);
     return found[0] ?? null;
   }
+  // A junction in this city by its name (CityGraph junctionName: its streets' names joined by " & ",
+  // in any order), or by its node key "ix,iz". A name more than one junction has must be given by
+  // its key, which the error lists.
+  nodeAt(at: string): number {
+    const G = this.plan.graph, m = /^(-?\d+),(-?\d+)$/.exec(at.trim());
+    if (m) {
+      const n = G.nodes.findIndex((N) => N.kx === Number(m[1]) && N.kz === Number(m[2]));
+      if (n < 0) throw new Error(`no junction ${at.trim()} in ${this.visit.city.id}`);
+      return n;
+    }
+    const want = at.split("&").map((x) => x.trim()).filter((x) => x).sort().join(" & ");
+    const found = G.nodes.map((_, n) => n).filter((n) => G.junctionName(n) === want);
+    if (found.length > 1) throw new Error(`"${at}" is ${found.length} junctions in ${this.visit.city.id}: give one by its key, ${found.map((n) => `${G.nodes[n].kx},${G.nodes[n].kz}`).join(" or ")}`);
+    if (!found.length) throw new Error(`no junction "${at}" in ${this.visit.city.id}`);
+    return found[0];
+  }
   // The block a cast entry names (visits.ts CastEntry `at`): "bx,bz", or a site's name in this city.
   blockAt(at: string): [number, number] {
     const m = /^(-?\d+),(-?\d+)$/.exec(at.trim());

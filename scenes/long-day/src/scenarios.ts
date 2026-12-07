@@ -46,6 +46,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   "mattress-door-pickup": { note: "mattresses out of a furniture warehouse's front door, team lift", visits: { 0: saguaroMattresses }, start: { stop: 0 } },
   "mattress-curve-in": { note: "mattresses into a house's front door, the team lift curving in round from along the pavement", visits: { 0: seacliffMattresses }, start: { stop: 2 } },
   "mattress-drop-dusk": { note: "the mattress drop as the lamps come on: the hour at the start set by the scenario", visits: { 0: { ...grandCentralMattresses, hour: undefined } }, hour: 18.25, start: { stop: 1 } },
+  "jam": { note: "a car cast to stand on the truck's way along 38th St, holding it up till the clowns carry it off (view=jam films it)", visits: { 0: { ...grandCentralMattresses, cast: [{ car: "sedan", at: "38th St & Octavia Ave", from: "38th St & Fillmore Ave", stand: true }] } }, start: { at: 95 } },
   "hydrant": { note: "an open fire hydrant across the street from where the mattresses go in (a cast vignette: view=vignette watches it)", visits: { 0: { ...seacliffMattresses, season: "summer", hour: 13, cast: [{ vignette: "hydrant", at: "10,1" }] } }, start: { stop: 2 } },
   // The scrub cases. The start of the first city: the way in from the country.
   "scrub-start": { note: "the way into the first city from the country", seed: 659803215, visits: { 0: { hour: 12, season: "autumn", weather: "clear" } }, start: { at: 0 }, clock: AUTUMN_NOON },

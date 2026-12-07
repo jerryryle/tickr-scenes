@@ -31,7 +31,7 @@
 // cases no longer arise with their fix switched off: seed 4's city 5 for zoneStop, seed 5's city 5
 // for `holdTurn`, and seed 3442198800's city 2 for the hatch and the ice cream van. Only a staged
 // case would guard those fixes again. Seed 4's city 5 and seed 5's city 5 are dropped from the cases
-// (docs/scenario-refactor-plan.md, section 9, "Deferred", item 2).
+// (docs/scenario-refactor-plan.md, section 9, "Deferred", item 1).
 // It also fails if a car's middle moves more than JUMP_MAX across its heading in one step, or its
 // heading turns more than TURN_MAX. Seed 5's city 1: cars part way back to the kerb lane after a
 // left turn, the merge hold starting with something parked ahead, were snapped up to 2.8 m back into

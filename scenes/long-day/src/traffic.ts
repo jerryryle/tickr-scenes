@@ -6,7 +6,7 @@
 // yields to it instead. The kinds of vehicle are data (vehiclekinds.ts), and the vehicles are
 // drawn by trafficview.ts, so traffic steps without the drawing code.
 import * as THREE from "three@0.187.0";
-import { Rng, pick } from "./rng.ts";
+import { Rng, hash2, pick } from "./rng.ts";
 import { VEHICLE_KINDS } from "./vehiclekinds.ts";
 import type { VehicleKindSpec } from "./vehiclekinds.ts";
 import { SPECS, TRAILER, truckExtents } from "./truckspec.ts";
@@ -28,6 +28,12 @@ export interface LiftedCar { kind: string; color: number; model: TruckModel | nu
 export interface LiftDraw { car: LiftedCar; x: number; y: number; z: number; h: number; roll: number }
 export interface Obstacle { x: number; z: number; r: number; still?: boolean; owner?: number; sweep?: boolean; vx?: number; vz?: number; body?: boolean }   // still: a truck parked in the lane (traffic passes it); owner: the vehicle's id; sweep: where the truck reversing into a bay will be; vx, vz: how it is moving (m/s: someone walking); body: the truck's own body (life.ts), parked or not
 
+// A car a visit casts (visits.ts CarCast), as life.ts resolves it: `i` its place in the cast, `car`
+// its kind (vehiclekinds.ts), `d` the dedge it is placed on and `before` how far short of that
+// dedge's end, `way` the dedges its pinned moves take from there in turn, and `seed` what its colour
+// is drawn from.
+export interface CarPlace { i: number; car: string; d: number; before: number; way: number[]; stand: boolean; seed: number }
+
 interface Car {
   kind: VehicleKindSpec; path: Path; s: number; v: number;
   next: Path | null;                   // the plan after this one, from its end (its move picked already): braked for ahead of time
@@ -38,6 +44,10 @@ interface Car {
   byTruck?: boolean;                   // whether the truck set its gap last step, stopping it short (waitsOnTruck)
   passId?: number; passT?: number;      // a car it was let through past out of a deadlock, and for how much longer
   clownHold?: boolean;                 // held where it stands for the clowns coming to carry it off (clowns.ts)
+  stand?: boolean;                     // a cast car standing where it was placed for good, as one the clowns hold stands (visits.ts CarCast)
+  // A cast car's pinned way (visits.ts CarCast moves): the dedge it takes at each junction in turn
+  // from its first, way[wayAt] its path's. Past the last, it draws its moves as any car does.
+  way?: number[]; wayAt?: number;
   held?: boolean;                      // holding at a junction's line last step (for a car with priority, or the way out blocked)
   truckHold?: boolean;                 // holding last step for the truck to go by (giveWay, landingWay)
   stopOk?: number;                     // the all-way stop it has stopped at and may now go on from
@@ -128,7 +138,7 @@ export class Traffic {
   private landing: number[] = [];
   private landingAt = 0;   // (where on the way the ramp meets the street)
   private landingS: number[] = [];
-  step(plan: CityPlan, simTime: number, prs: SignalPreempt[], focus: { x: number; z: number }, truck: Obstacle[], truckHeading: number, peds: Obstacle[], truckPath: { path: Path; s: number; v: number; front: number; rear: number; yaw?: number; fw?: number } | null = null, truckGate: { node: number; street: number } | null = null, landing: { path: Path; s0: number; s1: number; at: number } | null = null, crossers: number[] = [], waiters: number[] = [], eye: { x: number; z: number; h: number } | null = null) {
+  step(plan: CityPlan, simTime: number, prs: SignalPreempt[], focus: { x: number; z: number }, truck: Obstacle[], truckHeading: number, peds: Obstacle[], truckPath: { path: Path; s: number; v: number; front: number; rear: number; yaw?: number; fw?: number } | null = null, truckGate: { node: number; street: number } | null = null, landing: { path: Path; s0: number; s1: number; at: number } | null = null, crossers: number[] = [], waiters: number[] = [], eye: { x: number; z: number; h: number } | null = null, cast: CarPlace[] | null = null) {
     this.truckPath = truckPath; this.truckGate = truckGate; this.crossers = crossers; this.waiters = waiters; this.eye = eye;
     // (Its body at each place on that way, from rear to nose along its heading every 1.5 m: pulling
     // out of a bay or off a ramp, its nose swings wide of the way its rear wheels take. landingS:
@@ -158,6 +168,10 @@ export class Traffic {
       // once it is out of sight. In sight it stands on in the knot.)
       else if (c.stillT > STUCK_GONE && this.unseen(plan.graph, c)) this.cars.splice(i, 1);
     }
+    // (The visit's cast cars due, each where it fits: castPlaced lists those placed, by their place
+    // in the cast, and one that does not fit yet is tried again the next step.)
+    this.castPlaced.length = 0;
+    if (cast) for (const P of cast) if (this.castCar(plan, P, simTime, prs, truck)) this.castPlaced.push(P.i);
     const bx = Math.floor(focus.x / BLOCK), bz = Math.floor(focus.z / BLOCK);
     const d = plan.district(bx, bz);
     const want = d === "downtown" ? 30 : d === "commercial" ? 26 : d === "residential" ? 15 : 12;
@@ -192,62 +206,22 @@ export class Traffic {
     bks.sort(Traffic.bySeq);
     for (const c of bks) this.listAt(c.bk!.node).push(c);
     this.truckBook(plan.graph, simTime, plan.seed, prs);
-    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.clownHold) { c.v = 0; c.acc = 0; c.stillT = 0; c.blockedBy = -1; c.slowT = 0; } else this.drive(c, dt, plan, simTime, prs, truck, truckHeading, peds, i, ignore[i]); }
+    for (let i = this.cars.length - 1; i >= 0; i--) { const c = this.cars[i]; if (c.clownHold || c.stand) { c.v = 0; c.acc = 0; c.stillT = 0; c.blockedBy = -1; c.slowT = 0; } else this.drive(c, dt, plan, simTime, prs, truck, truckHeading, peds, i, ignore[i]); }
   }
 
 
+  // A vehicle drawn at random round `focus` and placed where it fits (fits), or none this time. Its
+  // draws keep their order: where and what (drawPlace), its way on (planOn) and its driver.
   private spawn(plan: CityPlan, focus: { x: number; z: number }, truck: Obstacle[], simTime: number, prs: SignalPreempt[], peds: Obstacle[], eye: { x: number; z: number; h: number } | null) {
-    const r = this.rnd;
-    const ang = r() * Math.PI * 2, dist = TRAFFIC_SPAWN[0] + r() * (TRAFFIC_SPAWN[1] - TRAFFIC_SPAWN[0]);
-    const px = focus.x + Math.cos(ang) * dist, pz = focus.z + Math.sin(ang) * dist;
-    // Onto the nearest street (a cable car: the nearest with tracks), one way or the other,
-    // `before` metres short of the node it runs to.
-    const G = plan.graph, fwd = r() < 0.5, before0 = 15 + r() * 35;
-    let kind = this.pickKind(plan);
-    let cable = false;
-    if (plan.style.cableCar && r() < 0.25 && this.count("cablecar", focus) < 2) { kind = this.kinds.find((k) => k.id === "cablecar")!; cable = true; }
-    if (!kind || this.count(kind.id) >= kind.cap) return;
-    const sid = nearestStreet(G, px, pz, cable);
-    // Only on the city's own streets (none out of town).
-    if (sid < 0 || !G.streets[sid].inCity) return;
-    const d = sid * 2 + (fwd || G.streets[sid].oneway ? 0 : 1), before = Math.min(before0, G.streets[sid].len - 6);
-    if (before < 8) return;
-    const mv = this.validMove(G, d, cable);
-    if (mv < 0) return;
-    // (On along the next street half its length at most, where the next plan picks up: short of
-    // the corner after it, leaving that turn its room.)
-    const route: Route = { d, before, edges: [mv], after: Math.min(30, G.faceLen(mv) / 2) };
-    const path = new Path(G, route);
-    path.eval(0, this.pose);
-    // Not on top of anything.
-    for (const o of truck) if (Math.hypot(o.x - this.pose.x, o.z - this.pose.z) < 14) return;
-    for (const o of this.obstacles) if (Math.hypot(o.x - this.pose.x, o.z - this.pose.z) < 14) return;
-    for (const c of this.cars) if (Math.hypot(c.x - this.pose.x, c.z - this.pose.z) < 14) return;
-    // Nor where it would be seen appearing: nose, middle or tail.
-    if (eye && !vehicleUnseen(G, eye, this.pose.x, this.pose.z, this.pose.h, kind.len, kind.width)) return;
-    // (Nor on anyone in the road, nor just short of someone crossing it.)
-    const fx = Math.cos(this.pose.h), fz = -Math.sin(this.pose.h);
-    for (const o of peds) { const dx = o.x - this.pose.x, dz = o.z - this.pose.z, a = dx * fx + dz * fz; if (a > -8 && a < 14 && Math.abs(dx * fz - dz * fx) < 4) return; }
-    for (let i = 0; i < this.crossers.length; i += 4) if (segDist(this.pose.x, this.pose.z, this.crossers[i], this.crossers[i + 1], this.crossers[i + 2], this.crossers[i + 3]) < 16) return;
-    // Short of a light that isn't green: not past its stop line, and stopped there if it is too
-    // close to stop from speed.
-    let v = kind.vmax * 0.7;
-    // (No faster than it can stop from, 6 m short of the first junction's line: it may have to
-    // give way there, to a car already crossing.)
-    // (Nor too close to it to stop: never past its line, in the junction, unbooked.)
-    const n0 = path.nodes[0];
-    if (n0 && n0.sLine - 0.8 - kind.len / 2 < 6) return;
-    if (n0) v = Math.min(v, Math.sqrt(9 * Math.max(0, n0.sLine - 0.8 - kind.len / 2 - 6)));
-    const sg = path.signals[0];
-    if (sg && signalState(G.nodes[sg.node], sg.phase, simTime, plan.seed, prs) !== "green") {
-      const dist = sg.sLine - 0.8 - kind.len / 2;
-      if (dist < 0.5) return;
-      if (dist < v * v / 9 + 1) v = 0;
-    }
-    const next = this.planOn(G, path, cable, path.endA);
+    const G = plan.graph, at = this.drawPlace(plan, focus);
+    if (!at) return;
+    const fit = this.fits(G, at.route, at.kind, simTime, plan.seed, prs, { truck, peds, eye });
+    if (!fit) return;
+    const next = this.planOn(G, fit.path, at.cable, fit.path.endA);
     // (Not on a way that leads nowhere, nor on into one: it would only drive on into sight and stand
     // at its end. A cable car, at the end of its line, turns round: turnRound.)
-    if (!cable && (!next || !this.wayOn(G, next.endEdge, cable, 1))) return;
+    if (!at.cable && (!next || !this.wayOn(G, next.endEdge, at.cable, 1))) return;
+    const r = this.rnd, kind = at.kind;
     const color = kind.colors ? pick(r, kind.colors) : 0xffffff;
     // The driver: one number for how bold, and a little of each on its own.
     const bold = r(), mix = (a: number, b: number) => a + (b - a) * (0.7 * bold + 0.3 * r());
@@ -255,9 +229,108 @@ export class Traffic {
     const dT = mix(1.8, 1.0), dS0 = mix(2.6, 1.6), dA = big ? 1.1 : mix(1.3, 2.4), dB = big ? 1.6 : mix(1.8, 3.0), dV = mix(0.88, 1.08), gapT = mix(3.4, 1.8);
     const model: TruckModel | null = kind.id === "ryder" ? (r() < 0.5 ? "box16" : "box26") : null;
     const odo = kind.rig ? r() * 10 : 0;   // (a rig starts part way through its stride, the same at its first draw)
-    this.cars.push({ kind, path, next, s: 0, v, dodge: cable ? -3 : 0, dodgeTarget: cable ? -3 : 0, dodgeV: 0, holdT: 0, stillT: 0, committed: -1, stopFor: -1, blockedBy: -1, slowT: 0, pedT: 0, acc: 0,
-      color, x: this.pose.x, z: this.pose.z, h: this.pose.h, px: this.pose.x, pz: this.pose.z, ph: this.pose.h, cable, id: this.nextId++, model, dT, dS0, dA, dB, dV, gapT,
-      odo, podo: odo });
+    this.place({ kind, path: fit.path, next, v: fit.v, cable: at.cable, color, model, odo, dT, dS0, dA, dB, dV, gapT });
+  }
+  // Where a vehicle drawn round `focus` would go, and what it is: a random point 70 to 150 m off, the
+  // nearest of the city's streets to it, one way or the other, 15 to 50 m short of the node it runs
+  // to, and its move there; or null where the draw leads nowhere.
+  private drawPlace(plan: CityPlan, focus: { x: number; z: number }): { kind: VehicleKindSpec; cable: boolean; route: Route } | null {
+    const r = this.rnd;
+    const ang = r() * Math.PI * 2, dist = TRAFFIC_SPAWN[0] + r() * (TRAFFIC_SPAWN[1] - TRAFFIC_SPAWN[0]);
+    const px = focus.x + Math.cos(ang) * dist, pz = focus.z + Math.sin(ang) * dist;
+    // (A cable car goes onto the nearest street with tracks.)
+    const G = plan.graph, fwd = r() < 0.5, before0 = 15 + r() * 35;
+    let kind = this.pickKind(plan);
+    let cable = false;
+    if (plan.style.cableCar && r() < 0.25 && this.count("cablecar", focus) < 2) { kind = this.kinds.find((k) => k.id === "cablecar")!; cable = true; }
+    if (!kind || this.count(kind.id) >= kind.cap) return null;
+    const sid = nearestStreet(G, px, pz, cable);
+    // Only on the city's own streets (none out of town).
+    if (sid < 0 || !G.streets[sid].inCity) return null;
+    const d = sid * 2 + (fwd || G.streets[sid].oneway ? 0 : 1), before = Math.min(before0, G.streets[sid].len - 6);
+    if (before < 8) return null;
+    const mv = this.validMove(G, d, cable);
+    if (mv < 0) return null;
+    // (On along the next street half its length at most, where the next plan picks up: short of
+    // the corner after it, leaving that turn its room.)
+    return { kind, cable, route: { d, before, edges: [mv], after: Math.min(30, G.faceLen(mv) / 2) } };
+  }
+  // Whether a vehicle of `kind` fits on route r now, and the path and the speed it starts at; null
+  // where it does not. A drawn one keeps 14 m from everything, is out of the truck's sight (`eye`),
+  // clear of anyone in the road, and far enough short of its first junction's line to stop there.
+  // A cast one (o.cast) needs only room for its body, and starts standing where it could not stop
+  // in time (o.stand: standing in any case).
+  private fits(G: CityGraph, route: Route, kind: VehicleKindSpec, simTime: number, seed: number, prs: SignalPreempt[], o: { truck: Obstacle[]; peds: Obstacle[]; eye: { x: number; z: number; h: number } | null; cast?: boolean; stand?: boolean }): { path: Path; v: number } | null {
+    const path = new Path(G, route), P = this.pose;
+    path.eval(0, P);
+    if (o.cast) {
+      // (Its body's circles clear of the truck's and every vehicle's.)
+      const fx = Math.cos(P.h), fz = -Math.sin(P.h), R = circleRow(kind.len, kind.width), C = this.castC;
+      C.length = 0;
+      for (const c of this.cars) this.carCircles(c, C);
+      for (let i = 0; i < R.n; i++) {
+        const q = -R.e + R.d * i, x = P.x + fx * q, z = P.z + fz * q;
+        for (const b of o.truck) if (Math.hypot(b.x - x, b.z - z) < b.r + R.r) return null;
+        for (const b of C) if (Math.hypot(b.x - x, b.z - z) < b.r + R.r) return null;
+      }
+    } else {
+      // Not on top of anything.
+      for (const b of o.truck) if (Math.hypot(b.x - P.x, b.z - P.z) < 14) return null;
+      for (const b of this.obstacles) if (Math.hypot(b.x - P.x, b.z - P.z) < 14) return null;
+      for (const c of this.cars) if (Math.hypot(c.x - P.x, c.z - P.z) < 14) return null;
+      // Nor where it would be seen appearing: nose, middle or tail.
+      if (o.eye && !vehicleUnseen(G, o.eye, P.x, P.z, P.h, kind.len, kind.width)) return null;
+      // (Nor on anyone in the road, nor just short of someone crossing it.)
+      const fx = Math.cos(P.h), fz = -Math.sin(P.h);
+      for (const b of o.peds) { const dx = b.x - P.x, dz = b.z - P.z, a = dx * fx + dz * fz; if (a > -8 && a < 14 && Math.abs(dx * fz - dz * fx) < 4) return null; }
+      for (let i = 0; i < this.crossers.length; i += 4) if (segDist(P.x, P.z, this.crossers[i], this.crossers[i + 1], this.crossers[i + 2], this.crossers[i + 3]) < 16) return null;
+    }
+    // Short of a light that isn't green: not past its stop line, and stopped there if it is too
+    // close to stop from speed.
+    let v = o.stand ? 0 : kind.vmax * 0.7;
+    // (No faster than it can stop from, 6 m short of the first junction's line: it may have to
+    // give way there, to a car already crossing.)
+    // (Nor too close to it to stop: never past its line, in the junction, unbooked. A cast one
+    // stands there.)
+    const n0 = path.nodes[0];
+    if (n0 && n0.sLine - 0.8 - kind.len / 2 < 6) { if (!o.cast) return null; v = 0; }
+    if (n0) v = Math.min(v, Math.sqrt(9 * Math.max(0, n0.sLine - 0.8 - kind.len / 2 - 6)));
+    const sg = path.signals[0];
+    if (sg && signalState(G.nodes[sg.node], sg.phase, simTime, seed, prs) !== "green") {
+      const dist = sg.sLine - 0.8 - kind.len / 2;
+      if (dist < 0.5 && !o.cast) return null;
+      if (dist < v * v / 9 + 1) v = 0;
+    }
+    return { path, v };
+  }
+  private castC: Obstacle[] = [];   // (fits's, reused)
+  readonly castPlaced: number[] = [];   // (the cast cars the last step placed, by their place in the cast)
+  // Cast car P placed on its dedge, if it fits there now: whether it was. Its kind must drive in this
+  // city, as the drawn traffic's kinds do. Its move at its first junction is its way's first, or
+  // drawn as any car's where its way pins none. It draws nothing from the traffic's stream for itself:
+  // its colour comes from its seed, and its driver is the middle one.
+  private castCar(plan: CityPlan, P: CarPlace, simTime: number, prs: SignalPreempt[], truck: Obstacle[]): boolean {
+    const G = plan.graph, kind = this.kinds.find((k) => k.id === P.car);
+    if (!kind) throw new Error(`cast car ${P.car}: no such kind (${this.kinds.map((k) => k.id).join(", ")})`);
+    const own = plan.style.theme?.traffic, cable = kind.id === "cablecar";
+    if (cable ? !plan.style.cableCar : !(own ? own[kind.id] ?? 0 : kind.weight) || (kind.id === "icecream" && plan.style.id === "port"))
+      throw new Error(`cast car ${P.car}: none drives in a ${plan.style.id} town`);
+    const mv = P.way[0] ?? this.validMove(G, P.d, cable);
+    if (mv < 0) throw new Error(`cast car ${P.car}: no way on from street ${P.d >> 1}`);
+    const route: Route = { d: P.d, before: P.before, edges: [mv], after: Math.min(30, G.faceLen(mv) / 2) };
+    const fit = this.fits(G, route, kind, simTime, plan.seed, prs, { truck, peds: [], eye: null, cast: true, stand: P.stand });
+    if (!fit) return false;
+    const next = this.planOn(G, fit.path, cable, fit.path.endA, P.way[1]);
+    const color = kind.colors ? kind.colors[Math.floor(hash2(P.seed, 1) * kind.colors.length)] : 0xffffff;
+    const model: TruckModel | null = kind.id === "ryder" ? (hash2(P.seed, 2) < 0.5 ? "box16" : "box26") : null;
+    this.place({ kind, path: fit.path, next, v: fit.v, cable, color, model, odo: 0, ...(P.stand ? { stand: true } : {}), ...(P.way.length ? { way: P.way } : {}) });
+    return true;
+  }
+  // A vehicle onto its path, where fits found room for it (its pose there in this.pose).
+  private place(c: { kind: VehicleKindSpec; path: Path; next: Path | null; v: number; cable: boolean; color: number; model: TruckModel | null; odo: number; dT?: number; dS0?: number; dA?: number; dB?: number; dV?: number; gapT?: number; stand?: boolean; way?: number[] }) {
+    const P = this.pose;
+    this.cars.push({ ...c, s: 0, dodge: c.cable ? -3 : 0, dodgeTarget: c.cable ? -3 : 0, dodgeV: 0, holdT: 0, stillT: 0, committed: -1, stopFor: -1, blockedBy: -1, slowT: 0, pedT: 0, acc: 0,
+      x: P.x, z: P.z, h: P.h, px: P.x, pz: P.z, ph: P.h, id: this.nextId++, podo: c.odo, ...(c.way ? { wayAt: 0 } : {}) });
   }
   // How many of kind `id` there are (within TRAFFIC_DESPAWN of `near`, if given: not far ones kept on
   // in sight down a long street).
@@ -666,6 +739,8 @@ export class Traffic {
     // from the first undo the way it came.)
     const r = c.path.route, d = r.edges.length === 1 ? r.d : -1;
     if (d < 0) return false;
+    // (Nor a cast car's way through a junction its way pins.)
+    if (c.way && c.wayAt! < c.way.length) return false;
     const ok = (e: number) => G.streets[e >> 1].inCity && (!c.cable || !!G.streets[e >> 1].tags.cable);
     // (Not into a street with no way on from its far end, two streets deep: validMove.)
     const mv = G.movesFrom(d).find((x) => x.move === "S" && ok(x.to) && this.wayOn(G, x.to, c.cable, 2));
@@ -1539,7 +1614,9 @@ export class Traffic {
         if (c.cable && c.stillT > CABLE_LAYOVER && Math.floor((c.stillT - CABLE_LAYOVER) / 2) !== Math.floor((c.stillT - dt - CABLE_LAYOVER) / 2) && this.turnRound(G, c)) turned = true;
       } else {
         const next = p.signals.length;   // the next node's signal, already judged from this path
-        c.path = now; c.next = this.planOn(G, now, c.cable, now.endA);
+        c.path = now;
+        if (c.way) c.wayAt!++;
+        c.next = this.planOn(G, now, c.cable, now.endA, c.way?.[c.wayAt! + 1]);
         c.s = 0; c.committed = c.committed === next ? 0 : -1; c.stopFor = c.stopFor === next ? 0 : -1;
       }
     }

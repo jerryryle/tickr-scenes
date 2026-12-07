@@ -46,6 +46,14 @@ only roughly, so use the centroid whenever the plan is to hand.
 The door test and `make redoor` look at blocks whose `kx + kz` is even and skip the rest. That
 filter samples every other block to save time. Odd keys are real blocks, not streets.
 
+### Node keys and junction names
+
+A **node key** (kx, kz) names a junction, the graph's node, as a block key names a block. It is
+the old grid's line pair (ix, iz), a key space of its own: node `-3,-11` and block `-3,-11` are
+different places. A **junction name** joins the names of the streets that meet there with " & ",
+as "38th St & Bryant Ave" (`CityGraph.junctionName`). Many junctions share a name with another,
+and `Journey.nodeAt`, which takes either form, asks for the key where a name is ambiguous.
+
 ### Block ids and file indices
 
 Two other integers also number blocks, and neither is a block key.
@@ -107,6 +115,8 @@ frames' `rot`. Panel slots are keyed by the world middle of the block in decimet
 | --- | --- |
 | A stop's `at` and a cast entry's `at` (`src/visits.ts`) | A site name, or a block key `"bx,bz"` |
 | A cast entry's `side`, `a` | Side index, metres along it |
+| A cast car's `at` and `from` | A junction name, or a node key `"ix,iz"` |
+| A cast car's `before` | Metres short of `at` along the street from `from` |
 | `arriveBy` | A road id such as `r73` |
 | `driveOut.add[].at` | Metres along the drive |
 | Run spec `at=<s>` (`tools/run/spec.ts`) | Seconds into the journey, not a place |

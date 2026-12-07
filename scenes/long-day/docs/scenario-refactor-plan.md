@@ -7,7 +7,7 @@ vignettes, people and drive events. Cameras and logging stop being scene behavio
 only the test entry installs. When the plan is done, `src/debug.ts` is deleted, the published scene
 imports no test code, and every scrub case, test render, themed-city scan, regression test, feature run,
 catalogue sweep and tool sets up its situation directly. The exceptions are the regression cases
-that no longer arise and wait for traffic placement (section 9, "Deferred", items 2 and 7). Only the variety
+that no longer arise and wait to be set up again with cast cars (section 9, "Deferred", items 1 and 6). Only the variety
 sweeps keep their seeds, because ranging over seeds is their purpose (section 5.2, "Tests that keep
 their seeds").
 
@@ -370,8 +370,8 @@ together with `start` or `hour` is an error. `simrun.newJourney` passes the fram
 
 A recipe start remains the default. A case is pinned when it depends on history that a recipe could
 lose: a deep street-life moment, or a regression case whose precondition guard fails after a traffic
-change. Until traffic placement exists (section 9, "Deferred", item 1), every such regression case is
-pinned.
+change. Cast cars (`visits.ts` CarCast) can now set such a case up again, and until one is written
+so, it is pinned.
 
 ### 2.9 The placement API
 
@@ -455,7 +455,9 @@ their draws.
    a point. Without it, the `at:` and `block:` tours of a far junction show empty streets. The
    alternative, filming far junctions only in scenarios whose truck stops nearby, would remove the
    option and the place resolution in the entry, but it would rule out the junction tours.
-4. **Traffic placement waits for a case** (section 9, "Deferred", item 1).
+4. **Traffic placement waited for a case.** It came after the plan's commits, at the user's request:
+   `Traffic.spawn` draws, then fits and places (`traffic.ts` drawPlace, fits and place), and a visit
+   casts cars (`visits.ts` CarCast).
 5. **A `DriveSpec` sets the events of the drive out of a visit.** A drive's set pieces are baked into
    its road map (`pieces`, `roadmap.ts:60`), and the drive reads them all from its own `RoadGeo`,
    which `CountryRoad` builds from the map for each drive (`country.ts:710`). Its stops, the herd,
@@ -718,7 +720,7 @@ remaining consts, and their shipping defaults stay no-ops. Sizes are rough judge
     1. The cases are `gridlock.ts` (10), `sideswipe.ts` (9), `passing.ts` (11), `deadline.ts` (3),
        `roadstops.ts` (1) and `vanish.ts` (2). `passing.ts` has 13 entries. Seed 4's city 5 and seed
        5's city 5 no longer arise with their fixes off (`passing.ts:30-33`), so they are dropped from
-       the list and wait for traffic placement (section 9, "Deferred", item 2). Seed 3442198800's
+       the list and wait to be set up again with cast cars (section 9, "Deferred", item 1). Seed 3442198800's
        city 2 is captured, because it still covers the bus `tail` case (`passing.ts:28-29`).
     2. Each case starts a fresh journey at a city's start, so `tools/replay.ts
        --scenario --no-hour` given a hand-written start line for (seed, time) captures each case's
@@ -747,7 +749,7 @@ remaining consts, and their shipping defaults stay no-ops. Sizes are rough judge
     6. The acceptance check is each test's per-case summary line (for example `gridlock.ts:47`,
        `sideswipe.ts:74`), unchanged before and after. `ticket.ts` already moved in commit 6.
     7. As built: a case whose guard fails today is dropped, decided on 2026-12-06, and waits for
-       traffic placement (section 9, "Deferred", item 7). Each case is captured at the moment its old
+       cast cars (section 9, "Deferred", item 6). Each case is captured at the moment its old
        run started, as `from` seconds into its visit, and plays the same length. The guards are a lot
        of clowns sent out (`gridlock.ts`), a vehicle within 0.5 m of the truck (`sideswipe.ts`), a car
        passing the parked truck (`passing.ts`) and the truck leaving town late (`deadline.ts`, which
@@ -938,25 +940,19 @@ visit's position for every drawn visit.
 
 These wait until a test or render asks for them.
 
-1. Traffic placement. It would split `Traffic.spawn` (`traffic.ts:185-245`) into draws,
-   `fits(route, kind, opts)` and `place(car)`, keeping every `r()` call in today's order, and add a
-   `stand` flag folded into the `clownHold` branch (`traffic.ts:181`) for a jam on demand. Cast cars
-   with pinned moves and named junctions ("Pine Ave & 3rd St") come with it. About one junction in
-   five shares its pair of street names in its city, so names fall back to node keys, as site names
-   fall back to block keys in `Journey.siteAt` (`journey.ts:646-658`).
-2. The `passing.ts` cases that its header (`passing.ts:30-33`) says no longer arise even with their
-   fix off, to be written again with traffic placement. Seed 4's city 5 (`zoneStop`) and seed 5's city
-   5 (`holdTurn`) are dropped from the test in commit 12. The hatch and ice cream van fixes in seed
+1. The `passing.ts` cases that its header (`passing.ts:30-33`) says no longer arise even with their
+   fix off, to be set up again with cast cars (`visits.ts` CarCast). Seed 4's city 5 (`zoneStop`)
+   and seed 5's city 5 (`holdTurn`) are dropped from the test in commit 12. The hatch and ice cream van fixes in seed
    3442198800's city 2 stay unguarded, while that captured case still covers the bus `tail` fix.
-3. An `ambient` density per system on `VisitSpec`, to turn other street life off around a cast.
-4. Event-relative starts such as "the first honk" or "arrived in city 1"; `start.at` covers today's
+2. An `ambient` density per system on `VisitSpec`, to turn other street life off around a cast.
+3. Event-relative starts such as "the first honk" or "arrived in city 1"; `start.at` covers today's
    cases.
-5. A decider interface for a dispatch-only game. The draw-then-place split and constructor options
-   leave room for it.
-6. The other module globals that tests set (`FIG_STYLE`, `DOOR_CLASHES`, `CONTENTS`) and the render
+4. A decider interface for a dispatch-only game. The draw-then-place split (`traffic.ts` drawPlace,
+   fits and place) and constructor options leave room for it.
+5. The other module globals that tests set (`FIG_STYLE`, `DOOR_CLASHES`, `CONTENTS`) and the render
    singletons. They are presentation state, and one presentation runs per process.
-7. The regression cases dropped in commit 12 because their situation no longer arises, to be
-   written again with traffic placement: `gridlock.ts`'s seed 2539665337 cities 9 and 4, seed
+6. The regression cases dropped in commit 12 because their situation no longer arises, to be set
+   up again with cast cars: `gridlock.ts`'s seed 2539665337 cities 9 and 4, seed
    3442198800 cities 66, 58, 59 and 60, seed 11 cities 19 and 10 and seed 7 city 7;
    `sideswipe.ts`'s seed 11 city 5, seed 7 city 20 and seed 1399257032 city 0; `deadline.ts`'s seed 3
    city 3 and seed 500 city 11; `roadstops.ts`'s seed 500 city 2; and both of `vanish.ts`'s

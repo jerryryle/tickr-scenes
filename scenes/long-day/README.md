@@ -670,6 +670,12 @@ kerb, with a script that says at each corner whether they cross or turn (`Crowd.
 `src/crowd.ts`). `make run TEST=scenarios ARGS="--sites <city id>"` lists the sides of a city's
 blocks with their streets.
 
+It also places a car of the town's traffic on the street into a junction, facing it, with the
+turns it takes at that junction and the ones after (`Traffic.castCar` in `src/traffic.ts`). A cast
+car told to stand stays where it is placed, holding up whatever comes behind it, the truck
+included, until the clowns carry it off. A junction is named by its streets ("38th St & Bryant
+Ave") or by its node key (`docs/positions.md`).
+
 `src/chunks.ts` streams the city's blocks round the truck. City chunks that leave the view are
 kept, detached, in a cache (up to `CHUNK_CACHE_BYTES` of geometry, `src/main.ts`) instead of being
 disposed, so streets driven again come straight back, and the blocks round the rest of the truck's
