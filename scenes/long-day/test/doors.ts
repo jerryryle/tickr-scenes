@@ -1,32 +1,31 @@
 // Test: a kerb facility's block has a front door for the driver on at least one side (city.ts
 // kerbDoors), and a park's stand or an industrial yard's container has one on its own side, so
-// no load appears from, or vanishes into, thin air. The truck stops along a side with a door when
+// no load appears from, or vanishes into, thin air. A park with no building, such as Storybrook's
+// Bandstand, has no door, and its loads go on the pavement (facilities.ts doorlessPark). The truck stops along a side with a door when
 // it can reach one (journey.ts, a kerb stop's goals). Checks every other block of the city, of any
 // shape, with at most one door a side.
 // And that no door the facades paint is left showing within a metre of one (DOOR_CLASHES).
 // The doors are worked out from the city's buildings, as the drafting tool does (its file's own
 // left out), and each must be where the file lists it.
-// Args (all optional): a catalogue city id (by default every catalogue city but those in DEFERRED,
-// whose files lack doors this finds: docs/scenario-refactor-plan.md, section 9, "Deferred", item 8).
+// Args (all optional): a catalogue city id (by default every catalogue city).
 import { DOOR_CLASHES, kerbDoors } from "../src/city.ts";
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import { cityById } from "../src/visits.ts";
 import { STYLES } from "../src/styles.ts";
 import { catalogue } from "../src/world.ts";
-import { facilityAt, holdsNoStop, siteLayout } from "../src/facilities.ts";
+import { doorlessPark, facilityAt, holdsNoStop, siteLayout } from "../src/facilities.ts";
 {
   const proc = (globalThis as any).process;
   DOOR_CLASHES.out = [];
   let sides = 0;
-  const DEFERRED = new Set(["popup-storybrook"]);
-  const errs: string[] = [], cities = proc.argv[2] ? [cityById(proc.argv[2])!] : catalogue().filter((F) => !DEFERRED.has(F.id));
+  const errs: string[] = [], cities = proc.argv[2] ? [cityById(proc.argv[2])!] : catalogue();
   for (const head of cities) {
     const F = fileOf(head), filed = new CityPlan(F.key, STYLES[F.style]);
     const bare = new CityPlan(F.key, filed.style, filed.dressing, { ...F, blocks: F.blocks.map(({ doors: _d, ...b }) => b) });
     const j = { plan: bare };
     for (const blk of j.plan.graph.blocks) {
       const bx = blk.kx, bz = blk.kz;
-      if (!blk.inCity || ((bx + bz) & 1) || holdsNoStop(j.plan, bx, bz)) continue;   // (every other block; not one with no building, where no job goes: facilities.ts holdsNoStop)
+      if (!blk.inCity || ((bx + bz) & 1) || holdsNoStop(j.plan, bx, bz) || doorlessPark(j.plan, bx, bz)) continue;   // (every other block; not one with no building, where no job goes, nor a park, which has no door: facilities.ts)
       const L = siteLayout(j.plan, bx, bz);
       if (L.kind !== "kerb" && L.kind !== "stand") continue;
       const ds = kerbDoors(j.plan, bx, bz), bare: number[] = [];

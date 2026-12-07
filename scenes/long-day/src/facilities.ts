@@ -306,6 +306,13 @@ export function holdsNoStop(plan: CityPlan, bx: number, bz: number): boolean {
   const rs = plan.contents?.blocks.get(B.id);
   return !!rs && rs.every((r) => BARE_RECIPES.has(r.k));
 }
+// Whether block bx,bz is a park with no building, as Storybrook's Bandstand and Boating Pond are
+// (a pop-up block whose centre is a park lays out park lots in its rows): a stop there leaves its
+// load on the pavement, since no door faces the street (test/doors.ts asks every other site for one).
+export function doorlessPark(plan: CityPlan, bx: number, bz: number): boolean {
+  const B = plan.blockOf(bx, bz), rs = B ? plan.contents?.blocks.get(B.id) : undefined;
+  return !!rs && rs.some((r) => r.k === "ppBlock" && r.centre === "park");
+}
 export function facilityAt(plan: CityPlan, bx: number, bz: number): FacilityId {
   const own = plan.fileFacility(bx, bz);
   if (own) return own;

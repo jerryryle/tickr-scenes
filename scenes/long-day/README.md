@@ -15,7 +15,8 @@ targets, and `../../scripts/scene.mk` lists the ones every scene has.
 ## Source
 
 Every city is a catalogue city: a folder in `src_world/city-<style>/` listed in `src/world.ts`
-(`docs/long-day-cities.md` describes how cities work). `src/cityfile.ts` reads a city file into its street
+(`docs/long-day-cities.md` describes how cities work, and `docs/positions.md` the frames a position
+can be given in). `src/cityfile.ts` reads a city file into its street
 graph. Country roads join the cities' gates in a fixed world graph (`src/world-roads.ts`, drafted
 by `tools/draftworld.ts` with `make draftworld`), and `src/visits.ts` plans each journey along it:
 which city comes next, by which road, and so which gate the truck leaves and enters by.

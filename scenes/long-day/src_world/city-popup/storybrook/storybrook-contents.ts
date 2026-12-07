@@ -27,7 +27,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [-300, -720, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
     ],
     7: [
-      ["ppBlock", [-240, -720, 0], 0, [18, 18, 60, 60], "terrace", "fire", "park"],
+      ["ppBlock", [-240, -720, 0], 0, [18, 18, 60, 60], "terrace", 1, "school"],
     ],
     8: [
       ["ppBlock", [480, -720, 0], 0, [18, 18, 60, 60], "mixed", 1, "church"],
@@ -39,7 +39,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [600, -720, 0], 0, [18, 18, 60, 60], "terrace", 1],
     ],
     11: [
-      ["ppBlock", [-660, -660, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
+      ["ppBlock", [-660, -660, 0], 0, [18, 18, 60, 60], "terrace", 1],
     ],
     12: [
       ["ppBlock", [-600, -660, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
@@ -51,7 +51,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [-480, -660, 0], 0, [18, 18, 60, 60], "mixed", "fire", "school"],
     ],
     15: [
-      ["ppBlock", [-420, -660, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
+      ["ppBlock", [-420, -660, 0], 0, [18, 18, 60, 60], "terrace", "fire", "church"],
     ],
     16: [
       ["ppBlock", [-360, -660, 0], 0, [18, 18, 60, 60], "mixed", 1, "school"],
@@ -174,7 +174,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [-720, -540, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
     ],
     56: [
-      ["ppBlock", [-660, -540, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
+      ["ppBlock", [-660, -540, 0], 0, [18, 18, 60, 60], "mixed", 1],
     ],
     57: [
       ["ppBlock", [-600, -540, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
@@ -234,7 +234,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [480, -540, 0], 0, [18, 18, 60, 60], "terrace", 1, "church"],
     ],
     76: [
-      ["ppBlock", [540, -540, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
+      ["ppBlock", [540, -540, 0], 0, [18, 18, 60, 60], "terrace", 1],
     ],
     77: [
       ["ppBlock", [600, -540, 0], 0, [18, 18, 60, 60], "mixed", 1],
@@ -384,7 +384,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [600, -420, 0], 0, [18, 18, 60, 60], "mixed", 1],
     ],
     126: [
-      ["ppBlock", [660, -420, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
+      ["ppBlock", [660, -420, 0], 0, [18, 18, 60, 60], "mixed", 1],
     ],
     127: [
       ["ppBlock", [-720, -360, 0], 0, [18, 18, 60, 60], "mixed", 1, "school"],
@@ -573,7 +573,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [60, -240, 0], 0, [18, 18, 60, 60], "terrace", 1, "school"],
     ],
     189: [
-      ["ppBlock", [120, -240, 0], 0, [18, 18, 60, 60], "terrace", "fire", "park"],
+      ["ppBlock", [120, -240, 0], 0, [18, 18, 60, 60], "terrace", "fire"],
     ],
     190: [
       ["ppBlock", [180, -240, 0], 0, [18, 18, 60, 60], "terrace", 1],
@@ -651,13 +651,13 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [240, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, "theatre"],
     ],
     215: [
-      ["ppBlock", [300, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
+      ["ppBlock", [300, -180, 0], 0, [18, 18, 60, 60], "mixed", 1, "school"],
     ],
     216: [
       ["ppBlock", [360, -180, 0], 0, [18, 18, 60, 60], "terrace", 1],
     ],
     217: [
-      ["ppBlock", [420, -180, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
+      ["ppBlock", [420, -180, 0], 0, [18, 18, 60, 60], "mixed", 1],
     ],
     218: [
       ["ppBlock", [480, -180, 0], 0, [18, 18, 60, 60], "terrace", "fire"],
@@ -945,7 +945,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [600, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
     ],
     313: [
-      ["ppBlock", [660, 60, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
+      ["ppBlock", [660, 60, 0], 0, [18, 18, 60, 60], "mixed", 1, "church"],
     ],
     314: [
       ["ppBlock", [-660, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
@@ -987,7 +987,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [60, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, "church"],
     ],
     327: [
-      ["ppBlock", [120, 120, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
+      ["ppBlock", [120, 120, 0], 0, [18, 18, 60, 60], "terrace", 1],
     ],
     328: [
       ["ppBlock", [180, 120, 0], 0, [18, 18, 60, 60], "mixed", 1],
@@ -1053,7 +1053,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [0, 180, 0], 0, [18, 18, 60, 60], "mixed", 1],
     ],
     349: [
-      ["ppBlock", [60, 180, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
+      ["ppBlock", [60, 180, 0], 0, [18, 18, 60, 60], "terrace", 1],
     ],
     350: [
       ["ppBlock", [120, 180, 0], 0, [18, 18, 60, 60], "mixed", 1],
@@ -1234,7 +1234,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [-540, 360, 0], 0, [18, 18, 60, 60], "mixed", 1],
     ],
     409: [
-      ["ppBlock", [-480, 360, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
+      ["ppBlock", [-480, 360, 0], 0, [18, 18, 60, 60], "terrace", 1, "church"],
     ],
     410: [
       ["ppBlock", [-420, 360, 0], 0, [18, 18, 60, 60], "mixed", 1],
@@ -1294,7 +1294,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [660, 360, 0], 0, [18, 18, 60, 60], "mixed", "fire", "school"],
     ],
     429: [
-      ["ppBlock", [-660, 420, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
+      ["ppBlock", [-660, 420, 0], 0, [18, 18, 60, 60], "terrace", 1],
     ],
     430: [
       ["ppBlock", [-600, 420, 0], 0, [18, 18, 60, 60], "mixed", 1],
@@ -1396,7 +1396,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [-60, 480, 0], 0, [18, 18, 60, 60], "terrace", 1, "church"],
     ],
     463: [
-      ["ppBlock", [0, 480, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
+      ["ppBlock", [0, 480, 0], 0, [18, 18, 60, 60], "mixed", 1, "school"],
     ],
     464: [
       ["ppBlock", [60, 480, 0], 0, [18, 18, 60, 60], "mixed", 1],
@@ -1459,7 +1459,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [-120, 540, 0], 0, [18, 18, 60, 60], null, 0, "park"],
     ],
     484: [
-      ["ppBlock", [-60, 540, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
+      ["ppBlock", [-60, 540, 0], 0, [18, 18, 60, 60], "terrace", 1],
     ],
     485: [
       ["ppBlock", [0, 540, 0], 0, [18, 18, 60, 60], null, 0, "park"],
@@ -1483,7 +1483,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [360, 540, 0], 0, [18, 18, 60, 60], "mixed", 1, "school"],
     ],
     492: [
-      ["ppBlock", [420, 540, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
+      ["ppBlock", [420, 540, 0], 0, [18, 18, 60, 60], "terrace", 1, "church"],
     ],
     493: [
       ["ppBlock", [480, 540, 0], 0, [18, 18, 60, 60], "mixed", "fire"],
@@ -1504,19 +1504,19 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["ppBlock", [-540, 600, 0], 0, [18, 18, 60, 60], "terrace", 1, "school"],
     ],
     499: [
-      ["ppBlock", [-480, 600, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
+      ["ppBlock", [-480, 600, 0], 0, [18, 18, 60, 60], "mixed", 1],
     ],
     500: [
       ["ppBlock", [-420, 600, 0], 0, [18, 18, 60, 60], "terrace", "fire"],
     ],
     501: [
-      ["ppBlock", [-360, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
+      ["ppBlock", [-360, 600, 0], 0, [18, 18, 60, 60], "terrace", 1],
     ],
     502: [
       ["ppBlock", [-300, 600, 0], 0, [18, 18, 60, 60], "terrace", 1],
     ],
     503: [
-      ["ppBlock", [-240, 600, 0], 0, [18, 18, 60, 60], "mixed", 1, "park"],
+      ["ppBlock", [-240, 600, 0], 0, [18, 18, 60, 60], "terrace", 1, "church"],
     ],
     504: [
       ["ppBlock", [-180, 600, 0], 0, [18, 18, 60, 60], "terrace", 1, "park"],
@@ -1752,7 +1752,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [-4, -11], 24.5, 1.6, 7.69, 2, 0, 1, null, null, true],
       ["tree", 0, [-4, -11], 33.5, 1.6, 7.12, 1.86, 0, 2, null, null, true],
       ["tree", 0, [-4, -11], 41, 1.6, 7.35, 1.5, 0, 0, null, null, true],
-      ["tree", 0, [-4, -11], 51.5, 1.6, 7.87, 1.67, 0, 2, null, null, true],
+      ["tree", 0, [-4, -11], 56.5, 1.6, 7.87, 1.67, 0, 2, null, null, true],
       ["tree", 0, [-4, -11], 46.5, 16.4, 6.75, 1.97, 0, 1, null, null, true],
     ],
     19: [
@@ -3658,7 +3658,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [5, -2], 24.5, 1.6, 7.48, 1.8, 0, 1, null, null, true],
       ["tree", 0, [5, -2], 33.5, 1.6, 7.85, 1.86, 0, 0, null, null, true],
       ["tree", 0, [5, -2], 39.25, 1.6, 7.98, 1.96, 0, 2, null, null, true],
-      ["tree", 0, [5, -2], 51.5, 1.6, 7.56, 1.95, 0, 2, null, null, true],
+      ["tree", 0, [5, -2], 53.75, 1.6, 7.56, 1.95, 0, 2, null, null, true],
       ["tree", 0, [5, -2], 46.5, 16.4, 7.2, 1.72, 0, 2, null, null, true],
     ],
     240: [
@@ -5804,7 +5804,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["lamp", 0, [0, 9], 49, 15.6, 49, 14],
       ["tree", 0, [0, 9], 33.5, 1.6, 7.94, 1.75, 0, 2, null, null, true],
       ["tree", 0, [0, 9], 41, 1.6, 6.88, 1.59, 0, 2, null, null, true],
-      ["tree", 0, [0, 9], 51.5, 1.6, 6.62, 1.62, 0, 2, null, null, true],
+      ["tree", 0, [0, 9], 55, 1.6, 6.62, 1.62, 0, 2, null, null, true],
       ["tree", 0, [0, 9], 46.5, 16.4, 7.69, 1.92, 0, 0, null, null, true],
     ],
     488: [
@@ -7172,7 +7172,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
     ],
     654: [
       ["lamp", 0, [-7, -11], 2.4, 22, 4, 22],
-      ["lamp", 0, [-7, -11], 15.6, 49.75, 14, 49.75],
+      ["lamp", 0, [-7, -11], 15.6, 53.75, 14, 53.75],
       ["tree", 0, [-7, -11], 1.6, 24.5, 7.48, 1.72, 0, 1, null, null, true],
       ["tree", 0, [-7, -11], 1.6, 38, 6.87, 1.86, 0, 2, null, null, true],
       ["tree", 0, [-7, -11], 1.6, 51.5, 7.97, 1.72, 0, 1, null, null, true],
@@ -7307,7 +7307,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["lamp", 0, [-7, 6], 2.4, 22, 4, 22],
       ["lamp", 0, [-7, 6], 15.6, 53.5, 14, 53.5],
       ["tree", 0, [-7, 6], 1.6, 24.5, 7.93, 1.97, 0, 0, null, null, true],
-      ["tree", 0, [-7, 6], 1.6, 28, 6.6, 1.92, 0, 1, null, null, true],
+      ["tree", 0, [-7, 6], 1.6, 19.5, 6.6, 1.92, 0, 1, null, null, true],
       ["tree", 0, [-7, 6], 1.6, 42.5, 6.52, 1.98, 0, 1, null, null, true],
       ["tree", 0, [-7, 6], 1.6, 51.5, 6.8, 1.99, 0, 1, null, null, true],
       ["tree", 0, [-7, 6], 16.4, 51, 6.58, 1.93, 0, 2, null, null, true],
@@ -7373,7 +7373,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["lamp", 0, [-6, -11], 2.4, 22, 4, 22],
       ["lamp", 0, [-6, -11], 15.6, 56.25, 14, 56.25],
       ["tree", 0, [-6, -11], 1.6, 24.5, 7.89, 1.82, 0, 1, null, null, true],
-      ["tree", 0, [-6, -11], 1.6, 28, 7.79, 1.58, 0, 2, null, null, true],
+      ["tree", 0, [-6, -11], 1.6, 19.5, 7.79, 1.58, 0, 2, null, null, true],
       ["tree", 0, [-6, -11], 1.6, 42.5, 7.67, 1.61, 0, 1, null, null, true],
       ["tree", 0, [-6, -11], 1.6, 51.5, 7.74, 1.71, 0, 0, null, null, true],
       ["tree", 0, [-6, -11], 16.4, 52.25, 7.86, 1.84, 0, 1, null, null, true],
@@ -7936,7 +7936,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["lamp", 0, [-3, -12], 2.4, 22, 4, 22],
       ["lamp", 0, [-3, -12], 15.6, 49, 14, 49],
       ["tree", 0, [-3, -12], 1.6, 24.5, 7.88, 1.74, 0, 0, null, null, true],
-      ["tree", 0, [-3, -12], 1.6, 28, 6.68, 1.59, 0, 0, null, null, true],
+      ["tree", 0, [-3, -12], 1.6, 19.5, 6.68, 1.59, 0, 0, null, null, true],
       ["tree", 0, [-3, -12], 1.6, 42.5, 7.03, 1.51, 0, 0, null, null, true],
       ["tree", 0, [-3, -12], 1.6, 51.5, 6.62, 1.78, 0, 1, null, null, true],
       ["tree", 0, [-3, -12], 16.4, 37.5, 7.69, 1.9, 0, 2, null, null, true],
@@ -8721,7 +8721,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [0, 8], 1.6, 42.5, 7.03, 1.55, 0, 0, null, null, true],
       ["tree", 0, [0, 8], 1.6, 51.5, 7.48, 1.73, 0, 2, null, null, true],
       ["tree", 0, [0, 8], 16.4, 37.5, 6.77, 1.57, 0, 2, null, null, true],
-      ["tree", 0, [0, 8], 16.4, 50, 7.75, 1.57, 0, 0, null, null, true],
+      ["tree", 0, [0, 8], 16.4, 55.5, 7.75, 1.57, 0, 0, null, null, true],
     ],
     837: [
       ["lamp", 0, [0, 9], 2.4, 20.25, 4, 20.25],
@@ -8926,7 +8926,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["lamp", 0, [1, 8], 2.4, 22, 4, 22],
       ["lamp", 0, [1, 8], 15.6, 53.25, 14, 53.25],
       ["tree", 0, [1, 8], 1.6, 24.5, 6.72, 1.75, 0, 2, null, null, true],
-      ["tree", 0, [1, 8], 1.6, 28, 7.81, 1.65, 0, 0, null, null, true],
+      ["tree", 0, [1, 8], 1.6, 25.75, 7.81, 1.65, 0, 0, null, null, true],
       ["tree", 0, [1, 8], 1.6, 42.5, 7.46, 1.59, 0, 0, null, null, true],
       ["tree", 0, [1, 8], 1.6, 51.5, 7.12, 1.8, 0, 1, null, null, true],
       ["tree", 0, [1, 8], 16.4, 37.5, 6.81, 1.91, 0, 0, null, null, true],
@@ -9789,7 +9789,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["tree", 0, [6, -4], 16.4, 41, 6.93, 1.82, 0, 0, null, null, true],
     ],
     959: [
-      ["lamp", 0, [6, -3], 2.4, 28, 4, 28],
+      ["lamp", 0, [6, -3], 2.4, 22, 4, 22],
       ["lamp", 0, [6, -3], 15.6, 35, 14, 35],
       ["tree", 0, [6, -3], 1.6, 24.5, 7.45, 1.69, 0, 0, null, null, true],
       ["tree", 0, [6, -3], 1.6, 37, 7.32, 1.94, 0, 2, null, null, true],
@@ -10281,7 +10281,7 @@ export const CONTENTS_POPUP_STORYBROOK: CityFileContents = {
       ["lamp", 0, [8, 9], 2.4, 22, 4, 22],
       ["lamp", 0, [8, 9], 15.6, 53.5, 14, 53.5],
       ["tree", 0, [8, 9], 1.6, 24.5, 7.2, 1.74, 0, 2, null, null, true],
-      ["tree", 0, [8, 9], 1.6, 28, 6.59, 1.57, 0, 2, null, null, true],
+      ["tree", 0, [8, 9], 1.6, 19.5, 6.59, 1.57, 0, 2, null, null, true],
       ["tree", 0, [8, 9], 1.6, 42.5, 7.61, 1.67, 0, 0, null, null, true],
       ["tree", 0, [8, 9], 1.6, 51.5, 6.82, 1.85, 0, 2, null, null, true],
       ["tree", 0, [8, 9], 16.4, 50, 6.93, 1.75, 0, 1, null, null, true],

@@ -15,7 +15,7 @@ import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { CityFile, CityFileContents } from "../src/cityfile.ts";
 import { CONTENTS, rowOf } from "../src/contents.ts";
 import type { Recipe } from "../src/contents.ts";
-import { facilityAt, holdsNoStop, siteLayout } from "../src/facilities.ts";
+import { doorlessPark, facilityAt, holdsNoStop, siteLayout } from "../src/facilities.ts";
 import { BLOCK } from "../src/grid.ts";
 import { STYLES } from "../src/styles.ts";
 import { catalogue } from "../src/world.ts";
@@ -38,7 +38,7 @@ function rdBare(blocks: CityFileContents["blocks"]) {
 // each block for one), else none.
 function rdMissing(plan: CityPlan, i: number): number[] {
   const G = plan.graph, B = G.blockAt(rdFile.blocks[i].at[0], rdFile.blocks[i].at[1]);
-  if (!B || !B.inCity || ((B.kx + B.kz) & 1) || holdsNoStop(plan, B.kx, B.kz)) return [];
+  if (!B || !B.inCity || ((B.kx + B.kz) & 1) || holdsNoStop(plan, B.kx, B.kz) || doorlessPark(plan, B.kx, B.kz)) return [];
   const L = siteLayout(plan, B.kx, B.kz);
   if (L.kind !== "kerb" && L.kind !== "stand") return [];
   const ds = kerbDoors(plan, B.kx, B.kz), out: number[] = [];
@@ -73,7 +73,7 @@ function rdVariant(i: number, seed: number, listed: CityPlan): Recipe[] {
   const listed = rdBare(blocks), todo = rdFile.blocks.map((_, i) => i).filter((i) => rdMissing(listed, i).length);
   let fixed = 0;
   for (const i of todo) {
-    const was = rdMissing(rdBare(blocks), i), at = rdFile.blocks[i].at;
+    const was = rdMissing(rdBare(blocks), i), K = listed.graph.blockAt(rdFile.blocks[i].at[0], rdFile.blocks[i].at[1])!, at = `${K.kx},${K.kz}`;
     let done = false;
     for (let t = 1; t <= RD_TRIES && !done; t++) {
       const rows = rdVariant(i, (rdFile.key + t * 0x9e3779b1) >>> 0, listed).map(rowOf);
@@ -81,9 +81,9 @@ function rdVariant(i: number, seed: number, listed: CityPlan): Recipe[] {
       const trial = { ...blocks, [i]: rows };
       if (rdMissing(rdBare(trial), i).length) continue;
       blocks[i] = rows; done = true; fixed++;
-      console.log(`${rdFile.id}: block ${i} (at ${at}) redrawn on try ${t}: a door on one of sides ${was.join(", ")}`);
+      console.log(`${rdFile.id}: block ${i} (${at}) redrawn on try ${t}: a door on one of sides ${was.join(", ")}`);
     }
-    if (!done) console.log(`${rdFile.id}: block ${i} (at ${at}): no draw in ${RD_TRIES} tries gives any of sides ${was.join(", ")} a door`);
+    if (!done) console.log(`${rdFile.id}: block ${i} (${at}): no draw in ${RD_TRIES} tries gives any of sides ${was.join(", ")} a door`);
   }
   if (fixed && !rdDry) rdFs.writeFileSync(contentsPath(rdFile), contentsFileText(rdFile, { blocks, streets: rdListed.streets, outskirts: rdListed.outskirts }));
   console.log(`${rdFile.id}: ${fixed} of ${todo.length} blocks redrawn${rdDry ? " (dry)" : fixed ? ` (${contentsPath(rdFile)})` : ""}`);

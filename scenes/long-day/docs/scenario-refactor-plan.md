@@ -774,9 +774,9 @@ remaining consts, and their shipping defaults stay no-ops. Sizes are rough judge
        `tools/run/drive.ts` from a two-visit spec, which `drivespec.ts` shares; it takes the visit the
        drive leaves, which dresses the road's scenery, and both cities' season.
     2. The wider sweeps found defects the seeds never reached. `doors.ts` leaves out the ten
-       catalogue cities whose files lack doors it requires (section 9, "Deferred", item 8), and
-       `coplanar.ts` builds r73 in winter, as seed 1 once drove it, because its pond lays two lily pads
-       flush in the other seasons (item 9).
+       catalogue cities whose files lack doors it requires, and `coplanar.ts` builds r73 in winter, as
+       seed 1 once drove it, because its pond lays two lily pads flush in the other seasons. Both have
+       since been fixed, and both tests cover every case again.
 14. **Write the feature runs as scenarios with pinned stops** (eight files). `crewmotion.ts:35`,
     `cargoplace.ts:46`, `jackplan.ts:117`, `swap.ts:20` (its precondition guard becomes unnecessary),
     `dockdoor.ts:20` and `ramp.ts:20` (scenarios only, decided on 2026-12-06: one kerb stop with a walk
@@ -961,12 +961,3 @@ These wait until a test or render asks for them.
    `sideswipe.ts`'s seed 11 city 5, seed 7 city 20 and seed 1399257032 city 0; `deadline.ts`'s seed 3
    city 3 and seed 500 city 11; `roadstops.ts`'s seed 500 city 2; and both of `vanish.ts`'s
    incidents.
-8. Ten catalogue cities had kerb facility sides with no front door, which `doors.ts` found once it
-   swept the catalogue in commit 13. `make redoor` (`tools/redoor.ts`) redrew the blocks whose buildings could be drawn
-   with a door, and the Main Street towns' squares hold no stop (`facilities.ts` onTownSquare), so
-   six of the ten cities pass. A block now needs a door on one side only, since the truck stops
-   along a side with a door when it can reach one (`journey.ts` kerb stop goals), and a block with
-   only paving, lamps and trees holds no stop (`facilities.ts` holdsNoStop). Three more cities pass
-   with those rules. Storybrook remains, and `doors.ts` leaves it out until then: its 33 blocks
-   have a park centre, whose rows hold park lots with no doors, or are a park facility with no
-   building at all.
