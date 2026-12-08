@@ -239,7 +239,7 @@ export function vicLot(s: Batch, b: VicRect, y0: number, district: VicDistrict, 
 // railings on it. Over it a slate roof with its ridge along the street, a chimney stack astride
 // each party wall with its pots in a row along the ridge, and now and then a dormer.
 // The row's design comes from `rs` (vicLot), the lot's own detail from `rnd`.
-// (A lot stands VIC_SET in from the back of the pavement, city.ts buildLots; the area, its railings
+// (A lot stands VIC_SET in from the back of the pavement, tools/ruleblocks.ts buildLots; the area, its railings
 // and the steps reach out over that strip, so no verge shows between them and the pavement.)
 const VIC_SET = 0.38;
 // A row's design, drawn from its seed's stream: two or three storeys and their height, the brick
@@ -393,7 +393,7 @@ function vicShopRow(s: Batch, b: VicRect, y0: number, walls: readonly number[], 
 }
 
 // ---- corners ----------------------------------------------------------------------------------
-// vicCorner draws a corner lot's building (city.ts buildLots), which fronts two streets as a
+// vicCorner draws a corner lot's building (tools/ruleblocks.ts buildLots), which fronts two streets as a
 // Victorian street's corner plot did. Its outline q is four points in the frame of the street the
 // lot is counted along, f (the street at -z): the back corner, where the rows on both streets end
 // against it; the end of its front on the other street, g; the street corner; and the end of its
@@ -983,7 +983,7 @@ export function vicSquare(s: Batch, g: Batch, w: number, d: number, y0: number, 
 // flower bed in the middle, and stone piers at its gates. Its trees and pavilions are drawn by
 // city.ts as any park's. (Its lawn is the block's ground, just under y0, the pavement's top.)
 // (Each side's railings leave a gate at both of its ends and, on a long side, one in its middle,
-// where a park with a facility has its pavilion: city.ts buildLots puts one mid-side.)
+// where a park with a facility has its pavilion: tools/ruleblocks.ts buildLots puts one mid-side.)
 export function vicPark(s: Batch, g: Batch, pts: readonly (readonly [number, number])[], y0: number, rnd: VicRand) {
   const n = pts.length, cx = pts.reduce((a, p) => a + p[0], 0) / n, cz = pts.reduce((a, p) => a + p[1], 0) / n;
   const strip = (ax: number, az: number, bx: number, bz: number, w: number, y: number, col: number) => {

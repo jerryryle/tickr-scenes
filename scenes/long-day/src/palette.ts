@@ -6,6 +6,9 @@ import type { CityStyle } from "./styles.ts";
 import type { ThemeBuild } from "./themebuild.ts";
 
 // ---- palette (sRGB; LED-friendly, saturated but not neon) ---------------------------------
+// A yard's shipping containers take these colours (tools/ruleblocks.ts). A themed city may repaint
+// each by its place in the list (city-fair/fair-build.ts).
+export const CONTAINER_COLORS = [0x9b2f24, 0x2f5d8a, 0x3f7a4a, 0xc78a2c, 0x6d6f73, 0x8a4f2a];
 export const C = {
   asphalt: 0x2e2f33, sidewalk: 0xb0ada2, curb: 0xd4d1c6, white: 0xe8e8e0, yellow: 0xf2c200,
   pavers: 0x9e978a, plaza: 0xb9b2a2, grass: 0x4f8a3a, parkGrass: 0x4c9a3c, concrete: 0x77766f,

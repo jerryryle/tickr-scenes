@@ -352,7 +352,7 @@ export class CityPlan {
       if (L.facility) this.facilities.set(key, L.facility);
     }
   }
-  // A hand-shaped block's lots, as its file lists them (buildLots), or undefined.
+  // A hand-shaped block's lots, as its file lists them (tools/ruleblocks.ts buildLots), or undefined.
   fileLots(block: number): CityFileLot[] | undefined { void this.graph; return this.lotsOf.get(block); }
   // A block's facility's doors, as its file lists them (kerbDoors), or undefined.
   fileDoors(block: number): CityFileDoor[] | undefined { void this.graph; return this.doorsOf.get(block); }

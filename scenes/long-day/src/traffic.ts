@@ -1531,7 +1531,6 @@ export class Traffic {
     // in a step.)
     const heldIn = mergeHold && Math.abs(c.dodge - (LANE_INNER - p.lastOffset)) <= 0.1;
     const sq = heldIn || sqIn;
-    if ((globalThis as any).TRAFFIC_DEBUG && gap < 4 && gapOwner < 0 && !gapPed && c.stillT > 4 && Math.floor(c.stillT * 10) % 20 === 0) (globalThis as any).TRAFFIC_DEBUG({ id: c.id, stillT: c.stillT, stillAhead, rightSoon, laneChanging, turning, merging, otherLaneBlocked, dodge: c.dodge, dodgeTarget: c.dodgeTarget, cable: c.cable, signal: hardStop < (c.next ? Infinity : p.length - 0.5), gap, cx: c.x, cz: c.z, ch: c.h, v: c.v, s: c.s, plen: p.length });
     // Speed, as a driver keeps it (the Intelligent Driver Model): towards the limit (the road's, a
     // turn's, a stop ahead's), easing off as it nears it, and behind whatever is ahead keeping its
     // own time gap and standing gap, closing slower on one going slower. Each driver has their own

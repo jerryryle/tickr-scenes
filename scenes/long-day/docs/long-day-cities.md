@@ -280,11 +280,11 @@ contents files are left out of the type checker, which they took to 4.5 GB; the 
 `test/catalogue.ts` read every one.
 
 A building edited by hand may need its block's doors edited to match, and `test/doors.ts` reports
-a door left on no wall. The rules that once placed the contents still sit behind the same
-builders that make the recipes: lot cutting and infill fitting in `src/city.ts`, and the grid
-builders' splits in `src/districts.ts`. A city whose file lists its contents never runs them;
-the drafting tools do, through `place()` in `src/contents.ts`, which records each recipe as it
-draws it.
+a door left on no wall. The rules that once placed the contents are in `tools/ruleblocks.ts`:
+lot cutting, infill fitting and the grid builders' splits. The scene never runs them, because every
+catalogue city's file lists its contents. The drafting tools import them, which installs them in
+`RULES` in `src/city.ts`, and they draw through `place()` in `src/contents.ts`, which records each
+recipe as it draws it.
 
 ## How the scene carries the cities
 

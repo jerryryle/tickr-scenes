@@ -1,5 +1,5 @@
 // This tool relots a catalogue city: it writes its lotted blocks' contents afresh into its contents
-// file from today's rules (city.ts buildLots and what it builds behind the lots) and leaves
+// file from today's rules (tools/ruleblocks.ts buildLots and what it builds behind the lots) and leaves
 // everything else on file as it is. A **lotted block** is one of the city's shopping, downtown or residential blocks
 // with its facility, if any, at the kerb, other than the town's plaza: its lots, their buildings,
 // its ground and what stands behind the lots (back yards, garden squares, courts) are its contents.

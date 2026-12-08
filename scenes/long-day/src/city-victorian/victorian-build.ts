@@ -126,7 +126,7 @@ DRAW.vicCorner = (R, _g, s, rnd) => {
   const d = R.district as "downtown" | "commercial" | "residential";
   vicCorner(s, R.pts as [number, number][], CURB_H, d, R.hs as number, CS.walls[d], rnd, vicDoor(R.side as number), R.at ? seedOf({ k: "row", at: R.at }) : undefined);
 };
-// A Victorian block middle's buildings and yards (buildInfill): a grand building downtown
+// A Victorian block middle's buildings and yards (tools/ruleblocks.ts buildInfill): a grand building downtown
 // (vicTower), a warehouse or mill elsewhere (vicWorks), an industrial yard's stacks (vicYard) and
 // a garden square in place of a car park (vicSquare).
 DRAW.vicTower = (R, _g, s, rnd) => { const [x0, z0, x1, z1] = R.rect as number[]; vicTower(s, { x0, z0, x1, z1 }, CURB_H, R.hs as number, CS.walls.downtown, rnd); };

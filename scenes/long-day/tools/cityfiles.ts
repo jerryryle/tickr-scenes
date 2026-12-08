@@ -18,6 +18,7 @@ import { insidePoint, STREET_HALF, STREET_KERB } from "../src/cityfile.ts";
 import type { CityFile, CityFileBlock, CityFileContents, CityFileFreeway, CityFileGate, CityFileNode, CityFileStreet, StreetTag } from "../src/cityfile.ts";
 import { facilityAt, siteLayout } from "../src/facilities.ts";
 import type { StyleId } from "../src/styles.ts";
+import "./ruleblocks.ts";   // (the rules, for a city drawn without its contents file)
 
 const cm = (v: number) => Math.round(v * 100) / 100;
 

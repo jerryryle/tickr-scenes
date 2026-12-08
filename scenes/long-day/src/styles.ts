@@ -57,7 +57,8 @@ export interface CityStyle {
 }
 
 // How a city's own trucks look, parked and in traffic: cartoons in the storybook city, carriages in
-// the Victorian city, cards in the pop-up town (truck.ts makeToon, makeCarriage, Truck.popupCard).
+// the Victorian city, atomic-age trucks in the fair town, cards in the pop-up town (truck.ts
+// makeToon, makeCarriage, makeAtomic, Truck.popupCard).
 // Whether a city's trucks are carriages behind a team, whose nose is the team's (truckspec.ts truckExtents).
 export const hitched = (s: CityStyle) => s.theme?.parked === "carriage";
 export function parkedLook(s: CityStyle) { const p = s.theme?.parked; return { toon: p === "toon" ? 1 : 0, carriage: p === "carriage" ? 1 : 0, atomic: p === "atomic" ? 1 : 0, popup: p === "card" }; }

@@ -313,8 +313,18 @@ const FW_GATE_KEY = (g: Gate) => `${g.ix},${g.iz},${g.dir}`;
 // Cars on the freeway: two lanes each way, at steady speeds, where they are a pure function of the
 // journey's time. Only the ones near the camera are drawn.
 const FW_CAR_COLORS = [0xc0392b, 0x2e6fb2, 0xe8e8e0, 0x2a2b2e, 0x8a9aa6, 0x2e8b57, 0xe0a020, 0xd8d8d0];
-const FW_LANES = [{ n: 2.0, v: 27, dir: -1 }, { n: 5.4, v: 24, dir: -1 }, { n: -2.0, v: 29, dir: 1 }, { n: -5.4, v: 25, dir: 1 }];
-const FW_PER_LANE = 16, FW_MAX_CARS = 40;
+// Each lane's cars run round one loop of FW_LOOP, which ends at the entry side's tip and reaches
+// past the far side's in every catalogue city, so a car is in the same place whichever view draws
+// it (the road coming in or the city). They are spread evenly round it with a little jitter, so no
+// two are ever closer than 0.4 of their spacing.
+export const FW_LANES = [{ n: 2.0, v: 27, dir: -1 }, { n: 5.4, v: 24, dir: -1 }, { n: -2.0, v: 29, dir: 1 }, { n: -5.4, v: 25, dir: 1 }];
+export const FW_PER_LANE = 50, FW_LOOP = FW_TIP * 2 + 3000, FW_CARS_HI = FW_TIP - 10;
+const FW_MAX_CARS = 40;
+// fwCarD gives car k of lane li its d at journey time t, in (FW_CARS_HI - FW_LOOP, FW_CARS_HI].
+export function fwCarD(li: number, k: number, t: number) {
+  const L = FW_LANES[li], raw = (k + 0.2 + 0.6 * hash2(k, li, 0x5ca, 0xf00)) / FW_PER_LANE * FW_LOOP + L.dir * L.v * t;
+  return FW_CARS_HI - FW_LOOP + (((raw % FW_LOOP) + FW_LOOP) % FW_LOOP);
+}
 export class FreewayTraffic {
   private cars: CarFleet;
   private poses: number[] = [];   // the cars drawn: x, z, heading, road height
@@ -328,13 +338,13 @@ export class FreewayTraffic {
     let n = 0;
     this.cars.begin(); this.poses.length = 0;
     if (F) {
-      const lo = (entryOnly ? -40 : F.far - FW_TIP_FAR + 10), hi = FW_TIP - 10, span = hi - lo;
+      const lo = (entryOnly ? -40 : F.far - FW_TIP_FAR + 10);
       for (let li = 0; li < FW_LANES.length; li++) {
         const L = FW_LANES[li];
         if (F.merge && L.n === FW_LANE_N) continue;   // (the lane the truck takes)
         for (let k = 0; k < FW_PER_LANE && n < FW_MAX_CARS; k++) {
-          const phase = (k + hash2(k, li, 0x5ca, 0xf00)) / FW_PER_LANE * (FW_TIP * 2 + 3000);
-          const raw = phase + L.dir * L.v * t, d = lo + (((raw % span) + span) % span);
+          const d = fwCarD(li, k, t);
+          if (d < lo) continue;
           const nn = F.m(d) + L.n;
           const x = F.px(d, nn), z = F.pz(d, nn);
           if (Math.hypot(x - near.x, z - near.z) > 360) continue;

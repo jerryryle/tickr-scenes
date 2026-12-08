@@ -1127,7 +1127,6 @@ export class Journey {
 
   // Pose of the spare truck waiting at a swap stop (at the end of the path).
   sparePose(out: Pose): Pose | null {
-    if (this.st.mode === "country") { const r = this.country; return r && this.st.spare ? r.sparePose(out) : null; }
     if (!this.st.spare || !this.path) return null;
     return this.path.eval(this.path.length, out);
   }

@@ -36,10 +36,10 @@ road's map from the generator's rules (`tools/roadgen.ts`):
 make draftroads   # a map for every road that has none (ARGS="r12" drafts r12 again)
 ```
 
-Four styles remake everything near them, the trucks included: the storybook, the Victorian city,
-the sketch and the pop-up town. Each of these **themes** keeps its per-frame work in one module
-(`src/city-<style>/<style>-theme.ts`), and `src/longday.ts` calls all four at fixed moments of the
-tick and the frame through the list in `src/theme.ts`. A theme reads how far it has reached the
+Five styles remake everything near them, the trucks included: the storybook, the Victorian city,
+the sketch, the pop-up town and the World's Fair. Each of these **themes** keeps its per-frame
+work in one module (`src/city-<style>/<style>-theme.ts`), and `src/longday.ts` calls all five at
+fixed moments of the tick and the frame through the list in `src/theme.ts`. A theme reads how far it has reached the
 truck (`Journey.themeReach`) and sets its looks from that, so a theme that is not near sets them
 back to plain.
 
@@ -59,11 +59,13 @@ the hooks are kept apart because the plan, the facilities and the journey read t
 importing any builder.
 
 A city is planned by `CityPlan` (`src/cityplan.ts`) and drawn a chunk at a time by `src/city.ts`,
-which lays out each block's lots and asks the builders beside it for the rest. The streets come
-from `src/citystreets.ts`, and the districts' buildings, park stands and warehouses come from
-`src/districts.ts`. A dock site comes from `src/docksite.ts`, the entrance doors from
-`src/doors.ts`, and the countryside round the town from `src/outskirts.ts`. The pieces they all
-share, such as trees, frontages, door spots and paving tags, are in `src/citykit.ts`.
+which draws each block from the recipes its city's contents file lists, except the freeway's
+interchange block (`src/interchangebuild.ts`). The streets come from `src/citystreets.ts`, and the
+districts' buildings, park stands and warehouses come from `src/districts.ts`. The rules that
+drafted the contents, lot cutting among them, are in `tools/ruleblocks.ts`, which only the drafting
+tools load. A dock site comes from `src/docksite.ts`, the entrance doors from `src/doors.ts`, and
+the countryside round the town from `src/outskirts.ts`. The pieces they all share, such as trees,
+frontages, door spots and paving tags, are in `src/citykit.ts`.
 
 Every road has a roadside attraction of its own (`src/attractions.ts`) with a painted sign for it
 (`src_world/art/attsigns.ts`), as docs/long-day-cities.md, "Road maps", describes. The viewer (below) shows
@@ -396,7 +398,7 @@ names (`VIC_LABEL` in `src/city-victorian/victorian-city.ts`, the city file).
    church, a town hall or a grand block is drawn only on a block middle of 26 by 14 m or more,
    which no catalogue city has (`vicTower`). Its facade tiles are the `VICT_` ones in `src_world/art/facade.ts`,
    and its skyline is the `spires` backdrop. Its streets are built up to their corners
-   (`buildLots` in `src/city.ts`). A corner holds one building fronting both streets
+   (`buildLots` in `tools/ruleblocks.ts`). A corner holds one building fronting both streets
    (`vicCorner`). It is a pub, shop or bank with its door in a canted corner, or, where people
    live, mostly an end house of the row turned to face both streets.
 2. `victorian-street.ts` draws its street pieces: gas lamps, the signalled junctions' Westminster

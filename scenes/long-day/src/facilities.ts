@@ -472,7 +472,7 @@ export function worksAnchor(plan: CityPlan): { face: number; delta: number } | n
 }
 export function siteLayout(plan: CityPlan, bx: number, bz: number): SiteLayout {
   if (plan.interchangeAt(bx, bz)) return { kind: "interchange", side: plan.interchange!.side };
-  // A block not of the old grid's shape is lotted (city.ts buildLots): its facility is at the
+  // A block not of the old grid's shape is lotted (tools/ruleblocks.ts buildLots): its facility is at the
   // kerb, unless the grid's square block fits against one of its faces (its anchor), where a
   // site laid out for the grid's block goes, on that side.
   // (Never on the far side of a one-way street, whose kerb the truck can't drive along: the next

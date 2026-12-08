@@ -19,6 +19,7 @@ import { cityGraphSteps, trimToOutlineSteps } from "./citygen.ts";
 import type { OrganicAvenue } from "./citygen.ts";
 import { entryGateOf, ruleSeaSide, TrimOutline } from "./outlinegen.ts";
 import { freewayCurveOf, ruleFreewayGate, ruleFreewayMerge } from "./freewaygen.ts";
+import "./ruleblocks.ts";   // (the rules, for a city drawn without its contents file)
 
 export class GeneratedPlan extends CityPlan {
   private organicFailed = false;   // (an organic town was tried and lost a gate: see graph)

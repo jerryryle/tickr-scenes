@@ -52,12 +52,17 @@ const pbTabDown = (s: number) => s >= PB.tabDown ? 1 : (s / PB.tabDown) ** 2;
 export class PpBlocks {
   private e: PbEntry[] = [];
   private data: Float32Array | null = null;
+  // (`write` writes every entry when `all` is set, and otherwise the ones the last step left moving
+  // or changed. A folded or open entry's pose stays as written until a step changes it.)
+  private all = true;
+  private live: number[] = [];
   readonly texture: { value: THREE.DataTexture | null } = { value: null };
 
   // Registers a block (its middle and half sizes) or an extra (its place; `slow` times its tab's
   // rise), and gives its slot.
   add(tab: boolean, x: number, z: number, hx = 0, hz = 0, slow = 1): number {
     this.e.push({ tab, slow, x, z, hx, hz, ...PB_ADDED });
+    this.all = true;
     return this.e.length - 1;
   }
   // The entries' motion as plain data (longday.ts presSave, through the pop-up theme), and back.
@@ -70,6 +75,7 @@ export class PpBlocks {
   // to the state `add` gives them.
   load(s: PbMotion[]) {
     for (let i = 0; i < this.e.length; i++) { const E = this.e[i], m = s[i] ?? PB_ADDED; E.mode = m.mode; E.t0 = m.t0; E.hd = m.hd; E.bPrev = m.bPrev; E.flex = m.flex; }
+    this.all = true;
   }
   // (Scrub tests: the motion of the entries not folded, in one figure, for longday.ts scrubTestLog. A
   // folded entry is left out: one the replay has from the chunk cache before playing forward added it.)
@@ -77,10 +83,14 @@ export class PpBlocks {
   // Sets every entry folded, or open where the truck at (x, z) heading `h` already is near it.
   reset(x: number, z: number, h: [number, number]) {
     for (const E of this.e) { const near = this.dist(E, x, z) < (E.tab ? PB.tabOpen : PB.open); E.mode = near ? 2 : 0; E.t0 = -1e9; E.hd = pbHeading(h); E.bPrev = 0; E.flex = 0; }
+    this.all = true;
   }
-  // Steps every entry to time t with the truck at (x, z) heading h (a unit vector on the page).
+  // Steps every entry to time t with the truck at (x, z) heading h (a unit vector on the page), and
+  // notes the ones moving or changed for `write`.
   step(t: number, dt: number, x: number, z: number, h: [number, number]) {
-    for (const E of this.e) {
+    this.live.length = 0;
+    for (let i = 0; i < this.e.length; i++) {
+      const E = this.e[i], mode0 = E.mode, hd0 = E.hd, flex0 = E.flex;
       const d = this.dist(E, x, z), near = d < (E.tab ? PB.tabOpen : PB.open), far = d > (E.tab ? PB.tabClose : PB.close);
       if (E.mode === 0 && d > PB.repick) E.hd = pbHeading(h);
       if (near && (E.mode === 0 || E.mode === 3)) this.turn(E, t, 1, h);
@@ -88,6 +98,7 @@ export class PpBlocks {
       if (E.mode === 1 && t - E.t0 > (E.tab ? PB.tab * 3 * E.slow : PB.swing + PB.overT)) E.mode = 2;
       if (E.mode === 3 && t - E.t0 > (E.tab ? PB.tabDown : PB.swing + PB.bounceT)) E.mode = 0;
       if (!E.tab) { const b = this.pose(E, t)[1]; E.flex = (b - E.bPrev) / dt; E.bPrev = b; }
+      if (E.mode === 1 || E.mode === 3 || E.mode !== mode0 || E.hd !== hd0 || E.flex !== flex0) this.live.push(i);
     }
   }
   // Starts entry E moving the other way (1 opening, 3 closing) from the pose it is in at t.
@@ -114,7 +125,8 @@ export class PpBlocks {
   // How far (x, z) is from entry E's nearest edge.
   private dist(E: PbEntry, x: number, z: number) { return Math.hypot(Math.max(0, Math.abs(x - E.x) - E.hx), Math.max(0, Math.abs(z - E.z) - E.hz)); }
 
-  // Writes every entry's pose at t into the state texture: θ, b (an extra's folded fraction), the
+  // Writes the poses at t that may have changed (every entry's after a jump, a load or a new
+  // chunk) into the state texture, and uploads it only when it wrote any: θ, b (an extra's folded fraction), the
   // way its half flips (0 +x, 1 -x, 2 +z, 3 -z) and its flex.
   write(t: number) {
     const n = this.e.length, rows = Math.max(1, Math.ceil(n / PB_W));
@@ -123,8 +135,12 @@ export class PpBlocks {
       this.texture.value?.dispose();
       const tx = new THREE.DataTexture(this.data, PB_W, rows, THREE.RGBAFormat, THREE.FloatType);
       tx.minFilter = tx.magFilter = THREE.NearestFilter; this.texture.value = tx;
+      this.all = true;
     }
-    this.e.forEach((E, i) => { const [th, b] = this.pose(E, t); this.data!.set([th, b, E.hd, Math.max(-3, Math.min(3, E.flex))], i * 4); });
+    const D = this.data, one = (i: number) => { const E = this.e[i], [th, b] = this.pose(E, t), o = i * 4; D[o] = th; D[o + 1] = b; D[o + 2] = E.hd; D[o + 3] = Math.max(-3, Math.min(3, E.flex)); };
+    if (this.all) { for (let i = 0; i < n; i++) one(i); this.all = false; }
+    else if (this.live.length) for (const i of this.live) one(i);
+    else return;
     this.texture.value!.needsUpdate = true;
   }
 }

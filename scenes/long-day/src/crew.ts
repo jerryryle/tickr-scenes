@@ -21,7 +21,6 @@ import { buildCrewPath, EASE_T, EMPTY_HOLD, flipHandTruck, jackIntoDoor, sampleP
 import type { CrewPath, Hold, Nominal } from "./crewpath.ts";
 import type { Chore, StackGeom, ToolRest } from "./chores.ts";
 import { Journey, siteKey } from "./journey.ts";
-import { DWELL } from "./sim.ts";
 import type { Aboard, DwellNow, Stop } from "./journey.ts";
 import { swapClear, swapWalkPace, swapWalkPoint, swapWalkU } from "./director.ts";
 import { BedLoad, buildCarried, Herd } from "./loads.ts";
@@ -228,15 +227,6 @@ export class Crew {
     this.pavementProps(j, truck);
 
     this.toolHeld = null;
-    // The country truck stop: out of the old truck, along to the spare, up into it.
-    const road = j.country, cstop = road && j.countryU >= 0 ? road.stoppedAt(j.countryU) : null;
-    if (cstop && cstop.kind === "truckstop" && road!.swapU >= 0) {
-      this.truckStopSwap(j.countryU - cstop.arrive, road!.swapU - cstop.arrive, truck, other, controls);
-      this.applyTruck(truck, other, controls);
-      fitStovepipe(this.driver, [truck, other]);
-      this.firstPerson(cam);
-      return;
-    }
     // (A trailer's swing doors open from before it backs into a dock's bay until they are closed
     // again once it has pulled out.)
     controls.leafL = controls.leafR = st.leaves ? 1 : 0;
@@ -847,24 +837,6 @@ export class Crew {
   private footUnder(truck: Truck, x: number, y: number, z: number, yaw: number, lat: number, out: THREE.Vector3) {
     const p = this.footAt(x, y, z, yaw, lat);
     return out.set(p[0], p[1], p[2]).applyMatrix4(truck.root.matrixWorld);
-  }
-
-  // The truck change at a country truck stop, `t` seconds into the stop; the journey hands over
-  // to the spare at `half`. Before it, `truck` is the old one and `other` the spare; after it,
-  // `truck` is the new one.
-  private truckStopSwap(t: number, half: number, truck: Truck, other: Truck | null, k: { cab: number; otherCab: number }) {
-    const CL = DWELL.exit, CU = DWELL.enter;
-    if (t < CL) { k.cab = this.climb(truck, t, CL, false); return; }
-    if (t < half) {
-      if (!other) { this.climb(truck, CL, CL, false); return; }
-      const p = truck.anchors.cabDoorGround.getWorldPosition(this.v), b = other.anchors.cabDoorGround.getWorldPosition(this.v2);
-      const len = Math.max(0.5, half - CL), u = swapWalkU(t - CL, len);
-      swapClear(p.lerp(b, u), truck, other, u);
-      this.walkBetween(truck, other, p, t - CL, len);
-      return;
-    }
-    if (t < half + CU) { k.cab = this.climb(truck, t - half, CU, true); return; }
-    this.seat(truck, seatedPose(this.pose, 0));
   }
 
   // Walking from the old truck's door to the new one's (world space; the camera follows the

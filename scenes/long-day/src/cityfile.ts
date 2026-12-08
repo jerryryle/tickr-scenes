@@ -90,7 +90,7 @@ export interface CityFileBlock {
   facility?: FacilityId;          // (Water and the outskirts have none.)
   water?: true; park?: true;
   outside?: true;                 // (The block is not part of the town.)
-  lots?: CityFileLot[];           // (Its lots, when it is hand-shaped: in place of those the rules pick, city.ts buildLots.)
+  lots?: CityFileLot[];           // (Its lots, when it is hand-shaped: in place of those the rules pick, tools/ruleblocks.ts buildLots.)
   doors?: CityFileDoor[];         // (Its facility's front doors, at most one a side; an empty list when it has none: city.ts kerbDoors.)
 }
 // A facility's front door on side `side` of its block (the side's index in the block's faces, as
