@@ -86,7 +86,7 @@ copy-assets = rm -rf $(1) && mkdir -p $(1) && \
 scene-dir = mkdir -p $(2) && $(FLATTEN) $(1) --root src $(3) > $(2)/scene.ts && \
   $(call scene-json,$(2)) && $(call copy-assets,$(2)/assets)
 
-.PHONY: all check test clean render scrub debug run tool toolkit-check scrub-if headless prebuild FORCE
+.PHONY: all check test clean render scrub debug run tool modules toolkit-check scrub-if headless prebuild FORCE
 .DELETE_ON_ERROR:
 
 all: $(OUT)/scene.ts
@@ -119,14 +119,18 @@ clean:
 	rm -rf build
 
 # (The built scene.ts alone, as tickr will see it: not the test, debug and tool builds beside it,
-# which may be left over from older sources. The last three steps run side by side.)
+# which may be left over from older sources. The last step runs the modules' type check, the
+# tests and the other checks side by side.)
 check: all
-	@if [ -f tsconfig.json ]; then $(BIN)/tsc -p . && echo "ok   $(SCENE): modules"; fi
 	@printf '{ "extends": "$(ROOT)/tsconfig.base.json", "include": ["scene/scene.ts", "$(ROOT)/types/tickr-scene.d.ts"] }\n' > build/tsconfig.json
 	@$(BIN)/tsc -p build/tsconfig.json && echo "ok   $(SCENE): $(OUT)/scene.ts"
 	@$(call node-bundle,$(OUT)/scene.ts,$(OUT)/load.mjs) && \
 	 node --input-type=module -e 'await import("./$(OUT)/load.mjs")' && echo "ok   $(SCENE): loads (top-level code runs in order)"
-	@$(MAKE) --no-print-directory -s $(if $(findstring jobserver,$(MAKEFLAGS)),,-j$$(( $(TEST_JOBS) + 2 ))) test toolkit-check scrub-if headless
+	@$(MAKE) --no-print-directory -s $(if $(findstring jobserver,$(MAKEFLAGS)),,-j$$(( $(TEST_JOBS) + 2 ))) modules test toolkit-check scrub-if headless
+
+# The type check of the scene's modules (its tsconfig.json), for check.
+modules:
+	@if [ -f tsconfig.json ]; then $(BIN)/tsc -p . && echo "ok   $(SCENE): modules"; fi
 
 toolkit-check:
 	@if [ -x "$(TICKR_BIN)" ]; then \

@@ -24,11 +24,10 @@ import "../tools/ruleblocks.ts";   // (the rules, for a city drawn without its c
   const ids = want.length ? want : [...new Set(catalogue().map((F) => F.style))].map((st) => catalogue().find((F) => F.style === st)!.id);
   const mats = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshLambertMaterial(), lamp: new THREE.MeshBasicMaterial() };
   type Tri = { key: string; p: number[] };
-  // A chunk's triangles: each a key (its material's, and its corners and colour to the centimetre)
-  // and its corners.
-  const trisOf = (plan: CityPlan, cx: number, cz: number) => {
+  // A chunk's triangles, each handed to `each` as its material's letter, its corners and its colour
+  // (0 to 255 a channel; none for a line).
+  const eachTri = (plan: CityPlan, cx: number, cz: number, each: (m: string, p: number[], c: number[]) => void) => {
     const gen = makeCityChunkBuilder(mats as any, plan)(cx, cz); let r = gen.next(); while (!r.done) r = gen.next();
-    const tris: Tri[] = [];
     (r.value as THREE.Group).traverse((o: any) => {
       if (!o.geometry) return;
       // (The sketch city's ink, line segments: each its two ends, in either order, drawn in any order.)
@@ -39,8 +38,7 @@ import "../tools/ruleblocks.ts";   // (the rules, for a city drawn without its c
           // (Its ends in order by their centimetres; the match within 2 cm takes it either way round.)
           const ka = a.map((x) => Math.round(x * 100)), kb = b.map((x) => Math.round(x * 100));
           if (ka[0] > kb[0] || (ka[0] === kb[0] && (ka[1] > kb[1] || (ka[1] === kb[1] && ka[2] > kb[2])))) [a, b] = [b, a];
-          // (Its key ends with "|", as a triangle's ends with its colour: none.)
-          tris.push({ key: `k|${[...a, ...b].map((x) => Math.round(x * 100)).join(",")}|`, p: [...a, ...b] });
+          each("k", [...a, ...b], []);
         }
         return;
       }
@@ -49,17 +47,33 @@ import "../tools/ruleblocks.ts";   // (the rules, for a city drawn without its c
       for (let t = 0; t + 2 < n; t += 3) {
         const p: number[] = [], c: number[] = [];
         for (let k = 0; k < 3; k++) { const v = ix ? ix[t + k] : t + k; p.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); if (Cc) c.push(Math.round(Cc[v * 3] * 255), Math.round(Cc[v * 3 + 1] * 255), Math.round(Cc[v * 3 + 2] * 255)); }
-        tris.push({ key: `${m}|${p.map((v) => Math.round(v * 100)).join(",")}|${c.join(",")}`, p });
+        each(m, p, c);
       }
     });
     (r.value as THREE.Group).userData.onDispose?.();   // (its sign slots back: the city is built twice)
+  };
+  // A chunk's triangles, each with a key: its material's letter, and its corners to the centimetre
+  // and its colour.
+  const trisOf = (plan: CityPlan, cx: number, cz: number) => {
+    const tris: Tri[] = [];
+    eachTri(plan, cx, cz, (m, p, c) => tris.push({ key: `${m}|${p.map((v) => Math.round(v * 100)).join(",")}|${c.join(",")}`, p }));
     return tris;
   };
-  // (Its triangles in any order, as one number.)
-  const digest = (tris: Tri[]) => {
-    let h = 2166136261;
-    for (const k of tris.map((t) => t.key).sort()) for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return h >>> 0;
+  // A chunk's triangles in any order, as a digest: each triangle hashed twice (FNV-1a from two
+  // seeds) over its material's letter, its corners to the centimetre and its colour, and the hashes
+  // summed. A sum is the same in any order, and hashing the numbers saves building a key for each.
+  const digestOf = (plan: CityPlan, cx: number, cz: number) => {
+    let s1 = 0, s2 = 0;
+    eachTri(plan, cx, cz, (m, p, c) => {
+      let h1 = 2166136261, h2 = 3735928559;
+      const mix = (x: number) => { h1 = Math.imul(h1 ^ x, 16777619); h2 = Math.imul(h2 ^ x, 16777619); };
+      mix(m.charCodeAt(0));
+      for (const v of p) mix(Math.round(v * 100));
+      mix(-1);   // (The corners end here, so a line's six ends never pass for a triangle's.)
+      for (const v of c) mix(v);
+      s1 = (s1 + (h1 >>> 0)) >>> 0; s2 = (s2 + (h2 >>> 0)) >>> 0;
+    });
+    return `${s1},${s2}`;
   };
   const chunksOf = () => { const out: [number, number][] = []; for (let cx = CITY_LO - RING; cx <= CITY_HI + RING; cx++) for (let cz = CITY_LO - RING; cz <= CITY_HI + RING; cz++) if (cityDistance(cx, cz) <= 0) out.push([cx, cz]); return out; };
   let chunks = 0, recipes = 0;
@@ -67,9 +81,9 @@ import "../tools/ruleblocks.ts";   // (the rules, for a city drawn without its c
     // (The city by its rules: its file's own contents and doors left out.)
     const F0 = fileOf(catalogue().find((c) => c.id === id)!), style = STYLES[F0.style as StyleId];
     const F: CityFile = { ...F0, contents: () => null, blocks: F0.blocks.map(({ doors: _d, ...b }) => b) };
-    const ruledPlan = new CityPlan(F.key, style, F.key, F), ruled = new Map<string, number>(), recorded = new Map<string, Recipe[]>();
+    const ruledPlan = new CityPlan(F.key, style, F.key, F), ruled = new Map<string, string>(), recorded = new Map<string, Recipe[]>();
     CONTENTS.out = recorded;
-    try { for (const [cx, cz] of chunksOf()) ruled.set(`${cx},${cz}`, digest(trisOf(ruledPlan, cx, cz))); }
+    try { for (const [cx, cz] of chunksOf()) ruled.set(`${cx},${cz}`, digestOf(ruledPlan, cx, cz)); }
     finally { CONTENTS.out = null; }
     // The file listing what was recorded, as a contents file's rows: each block's, each street's (all
     // its tiles'), the ring's.
@@ -90,10 +104,10 @@ import "../tools/ruleblocks.ts";   // (the rules, for a city drawn without its c
     let diffs = 0;
     for (const [cx, cz] of chunksOf()) {
       chunks++;
-      const key = `${cx},${cz}`, B = trisOf(listedPlan, cx, cz);
-      if (digest(B) === ruled.get(key)) continue;
+      const key = `${cx},${cz}`;
+      if (digestOf(listedPlan, cx, cz) === ruled.get(key)) continue;
       // Built again by the rules, the two compared: what the centimetre's rounding split, matched within 2 cm.
-      const A = trisOf(ruledPlan, cx, cz), count = new Map<string, number>();
+      const A = trisOf(ruledPlan, cx, cz), B = trisOf(listedPlan, cx, cz), count = new Map<string, number>();
       for (const t of A) count.set(t.key, (count.get(t.key) ?? 0) + 1);
       const extra: Tri[] = [];
       for (const t of B) { const n = count.get(t.key) ?? 0; if (n > 0) count.set(t.key, n - 1); else extra.push(t); }

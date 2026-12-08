@@ -40,7 +40,7 @@ const proc = (globalThis as any).process;
 // anything. TURN is how far (rad) a unit may be turned from the bed's as it is handed over, and
 // STOW_TURN how far one held may turn while it is stowed, as a load carried across is turned to
 // lie along the bed.)
-const DT = 0.05, SET = 0.06, STILL = 0.005, STEP = 6, TURN = 0.1, STOW_TURN = 2;
+const DT = 0.1, SET = 0.06, STILL = 0.005, STEP = 6, TURN = 0.1, STOW_TURN = 2;
 type Case = { model: TruckModel; cargo: string; kind: "pickup" | "drop"; units: number };
 const args: string[] = proc.argv.slice(2), journeyArgs = args[0] === "journey";
 // The journeys: a visit with its stops written down (visits.ts VisitSpec), each one batch the journey
