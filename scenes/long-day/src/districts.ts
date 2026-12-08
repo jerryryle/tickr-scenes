@@ -1,70 +1,30 @@
-// The districts' blocks: downtown towers, shops, houses and row houses, industry and parks, the
-// parks' stands and the warehouses (city.ts lays out the lots and calls these).
-import { irange, pick, range } from "./rng.ts";
+// This module draws the districts' buildings from their recipes: downtown towers, shops, houses and
+// row houses, warehouses and parks. It also builds the parks' stands and the dock sites'
+// warehouses. The rules that split a grid block into these are in tools/ruleblocks.ts.
+import { pick, range } from "./rng.ts";
 import { Batch } from "./geom.ts";
-import { PLACED, toTile } from "./placed.ts";
-import { DRAW, place } from "./contents.ts";
-import type { Recipe } from "./contents.ts";
-import { BAY, facadeBox } from "./facade.ts";
-import { FACADE, FACADE_TILE, PAINTED_DOORS } from "./facadetiles.ts";
+import { DRAW } from "./contents.ts";
+import type {} from "./contents.ts";
+import { facadeBox } from "./facade.ts";
+import { FACADE } from "./facadetiles.ts";
 import type { FacadeBand } from "./facade.ts";
 import { carKindAt, carPaintAt, parkedCar } from "./cars.ts";
 import { boatAt, boatExtent } from "./boats.ts";
 import { chessStatues, DC, fireEscape, ghostSign, marqueeCanopy, pavementObstacle, portCrane, railSpur, shopNeon } from "./decor.ts";
-import { DOCK_PLATFORM, facilityName, siteLayout, wideDoor } from "./facilities.ts";
+import { DOCK_PLATFORM, facilityName, wideDoor } from "./facilities.ts";
 import type { DockLayout, StandLayout } from "./facilities.ts";
 import { CURB_H, LOT_TOP } from "./grid.ts";
 import { C, CS } from "./palette.ts";
 import type { Rand } from "./rng.ts";
-import { FRONT_NODE, FWD, RIGHT, frontPt, inset, streetSide } from "./shapes.ts";
+import { FRONT_NODE, FWD, RIGHT, frontPt, inset } from "./shapes.ts";
 import { shade } from "./colour.ts";
 import type { Rect } from "./shapes.ts";
 import type { District } from "./cityplan.ts";
-import { DOOR_H, DOOR_HALF, FACE_OF, WIDE_DOOR_H, WIDE_DOOR_HALF, awning, cityTree, cm2, conifer, doorSpot, flatRoof, frontRect, fspan, plantTree, sbPave, standBox } from "./citykit.ts";
+import { DOOR_H, DOOR_HALF, FACE_OF, WIDE_DOOR_H, WIDE_DOOR_HALF, awning, cityTree, cm2, conifer, doorSpot, flatRoof, frontRect, fspan, sbPave, standBox } from "./citykit.ts";
 
-// ---- districts ------------------------------------------------------------------------------
-export function buildDowntown(g: Batch, s: Batch, B: Rect, hs: number, rnd: Rand) {
-  place("paving", { rect: rectOf(B), c: "pavers" }, g, s, rnd);
-  const lots = splitLots(B, rnd() < 0.35 ? 1 : rnd() < 0.6 ? 2 : 4, rnd);
-  let marqueeDone = false, plazaDone = false;
-  const towers: Recipe[] = [];
-  for (const lot of lots) {
-    // A plaza takes one corner lot at most: a whole block side without a building has no front
-    // door for a delivery (kerbDoors).
-    if (lots.length > 1 && rnd() < 0.12 && lots.length === 4 && !plazaDone) { place("cornerPlaza", { rect: rectOf(lot) }, g, s, rnd); plazaDone = true; continue; }
-    const r = inset(lot, 0.4);
-    const wall = pick(rnd, CS.walls.downtown);
-    const pod = irange(rnd, 2, 4);
-    const ground = rnd() < 0.5 ? FACADE.LOBBY : FACADE.STOREFRONT, podTile = pick(rnd, [FACADE.PUNCHED, FACADE.BRICK, FACADE.DECO]);
-    const front = streetSide(r, B, 3);
-    let sign: string | undefined;
-    if (front >= 0 && !marqueeDone && wantsMarquee()) { sign = "marquee"; marqueeDone = true; }
-    else if (front >= 0 && rnd() < CS.neon * 0.5) sign = "neon";
-    const twIn = range(rnd, 2.2, 4.5), tw = inset(r, twIn);
-    const floors = Math.round((5 + hs * range(rnd, 5, 14)) * CS.towerScale);
-    const fields: Record<string, unknown> = { rect: rectOf(r), wall, pod, ground, podTile, front, ...(sign ? { sign } : {}) };
-    if (!(tw.x1 - tw.x0 < 6 || tw.z1 - tw.z0 < 6 || floors < 6)) {
-      const towerWall = rnd() < 0.5 ? wall : pick(rnd, CS.walls.downtown), tile = pick(rnd, CS.towerTiles);
-      Object.assign(fields, { inset: cm2(twIn), floors, towerWall, tile });
-      if (rnd() < 0.35 && tw.x1 - tw.x0 > 12) fields.crown = irange(rnd, 2, 4);   // a setback crown
-    }
-    towers.push(place("podiumTower", fields, g, s, rnd));
-  }
-  // An antenna with a red tip on the block's tallest tower, over 45 m (its recipe's `antenna`).
-  let tallest = 45, top: Recipe | null = null;
-  for (const t of towers) { const h = podiumTop(t); if (h > tallest) { tallest = h; top = t; } }
-  if (top) place("antenna", { x: cm2(podiumRoof(top)[0]), z: cm2(podiumRoof(top)[1]), y: cm2(tallest) }, g, s, rnd);
-}
-// A podium tower's top, from its recipe: its podium's floors, its tower's and its crown's.
-export function podiumTop(R: Recipe) {
-  const pod = CURB_H + 5 + ((R.pod as number) - 1) * 3.6;
-  return R.floors === undefined ? pod : pod + (R.floors as number) * 3.6 + ((R.crown as number | undefined) ?? 0) * 3.6;
-}
-// The middle of its roof.
-export function podiumRoof(R: Recipe): [number, number] { const [x0, z0, x1, z1] = R.rect as number[]; return [(x0 + x1) / 2, (z0 + z1) / 2]; }
 export const rectOf = (r: Rect) => [cm2(r.x0), cm2(r.z0), cm2(r.x1), cm2(r.z1)];
 export const rectFrom = (a: unknown): Rect => { const [x0, z0, x1, z1] = a as number[]; return { x0, z0, x1, z1 }; };
-// A downtown block's tower on its podium (buildDowntown), `rect` the podium's footprint: its wall,
+// A downtown block's tower on its podium (tools/ruleblocks.ts buildDowntown), `rect` the podium's footprint: its wall,
 // the podium's floors (`pod`, the first its `ground` tile, the rest `podTile`), a marquee or
 // neon (`sign`) on its street side (`front`); the tower set in by `inset`, its floors, wall and
 // tile, perhaps a setback `crown` of more floors; or no tower (no `floors`).
@@ -119,51 +79,9 @@ export function plaza(g: Batch, s: Batch, r: Rect, rnd: Rand) {
     cityTree(s, cx + dx * (r.x1 - r.x0) * 0.32, CURB_H, cz + dz * (r.z1 - r.z0) * 0.32, range(rnd, 6, 8), range(rnd, 1.6, 2.2), pick(rnd, CS.trees.greens), rnd);
 }
 
-// Split a block into 1, 2 or 4 lots.
-export function splitLots(B: Rect, n: number, rnd: Rand): Rect[] {
-  if (n === 1) return [B];
-  const fx = range(rnd, 0.4, 0.6), fz = range(rnd, 0.4, 0.6);
-  const mx = B.x0 + (B.x1 - B.x0) * fx, mz = B.z0 + (B.z1 - B.z0) * fz;
-  if (n === 2) return rnd() < 0.5
-    ? [{ ...B, x1: mx }, { ...B, x0: mx }]
-    : [{ ...B, z1: mz }, { ...B, z0: mz }];
-  return [{ x0: B.x0, z0: B.z0, x1: mx, z1: mz }, { x0: mx, z0: B.z0, x1: B.x1, z1: mz },
-          { x0: B.x0, z0: mz, x1: mx, z1: B.z1 }, { x0: mx, z0: mz, x1: B.x1, z1: B.z1 }];
-}
 
-// Grid lots along the block's edges; the interior cells (not touching a street) come back flagged.
-export function gridLots(B: Rect, nx: number, nz: number): { r: Rect; edge: boolean }[] {
-  const out: { r: Rect; edge: boolean }[] = [];
-  const w = (B.x1 - B.x0) / nx, d = (B.z1 - B.z0) / nz;
-  for (let i = 0; i < nx; i++)
-    for (let j = 0; j < nz; j++)
-      out.push({ r: { x0: B.x0 + i * w, z0: B.z0 + j * d, x1: B.x0 + (i + 1) * w, z1: B.z0 + (j + 1) * d },
-                 edge: i === 0 || j === 0 || i === nx - 1 || j === nz - 1 });
-  for (const { r } of out) for (const [x, z] of [[r.x0, r.z1], [r.x1, r.z1], [r.x1, r.z0], [r.x0, r.z0]]) PLACED.lots.push(...toTile(x, z));   // (for the city maps)
-  return out;
-}
 
-export function buildCommercial(g: Batch, s: Batch, B: Rect, rnd: Rand) {
-  place("paving", { rect: rectOf(B), c: "pavers" }, g, s, rnd);
-  const nx = irange(rnd, 2, 3), nz = irange(rnd, 2, 3);
-  for (const { r, edge } of gridLots(B, nx, nz)) {
-    if (!edge) {
-      // (A few parked cars, nose in or backed in: each its side of the aisle and its look, one draw.)
-      const cars: (number[] | 0)[] = [];
-      for (let i = 0; i < 4; i++) if (rnd() < 0.6) { const side = rnd() < 0.5 ? -2 : 2; cars.push([side, Math.round(rnd() * 1e6) / 1e6]); } else cars.push(0);
-      place("parkingLot", { rect: rectOf(r), cars }, g, s, rnd);
-      continue;
-    }
-    const floors = Math.min(CS.maxShopFloors, Math.max(CS.id === "mainstreet" ? 2 : 1, 1 + Math.floor(rnd() * rnd() * 5)));
-    const wall = pick(rnd, CS.walls.commercial), b = inset(r, 0.15);
-    const tile = floors > 1 ? pick(rnd, CS.upperTiles) : undefined;
-    // Awning over the storefront on the street side; neon; a fire escape up a tall one.
-    const side = streetSide(b, B, 1), awn = side >= 0 && rnd() < 0.7 ? pick(rnd, CS.awnings) : undefined;
-    const neon = side >= 0 && rnd() < CS.neon, esc = side >= 0 && CS.fireEscapes && floors >= 3 && rnd() < 0.5;
-    place("shop", { rect: rectOf(b), floors, wall, side, ...(tile !== undefined ? { tile } : {}), ...(awn !== undefined ? { awning: awn } : {}), ...(neon ? { neon: true } : {}), ...(esc ? { fireEscape: true } : {}) }, g, s, rnd);
-  }
-}
-// A grid block's shop (buildCommercial) on `rect`: its floors (above its storefront, the upper
+// A grid block's shop (tools/ruleblocks.ts buildCommercial) on `rect`: its floors (above its storefront, the upper
 // floors' `tile`), its wall, its street side (`side`, -1 none) and there an awning's colour,
 // neon and a fire escape.
 DRAW.shop = (R, _g, s, rnd) => {
@@ -191,57 +109,7 @@ DRAW.parkingLot = (R, g, s) => {
   }
 };
 
-export function buildResidential(g: Batch, s: Batch, B: Rect, rnd: Rand) {
-  place("paving", { rect: rectOf(B), c: "grass" }, g, s, rnd);
-  if (rnd() < 0.25) { // apartment courts
-    for (const { r } of gridLots(B, 2, 2)) {
-      const b = inset(r, 2.2);
-      const wall = pick(rnd, CS.walls.residential.concat(CS.walls.commercial.slice(0, 3)));
-      const floors = irange(rnd, 3, 5), side = streetSide(b, B, 4);
-      place("court", { rect: rectOf(b), wall, floors, side, tile: pick(rnd, [FACADE.APARTMENT, FACADE.BRICK, FACADE.RESIDENTIAL]) }, g, s, rnd);
-      plantTree(s, (r.x0 + r.x1) / 2 + range(rnd, -6, 6), CURB_H, side % 2 ? (r.z0 + r.z1) / 2 : (side === 0 ? r.z1 - 1.2 : r.z0 + 1.2), range(rnd, 5, 7), 1.6, pick(rnd, CS.trees.greens), rnd);
-    }
-    return;
-  }
-  if (CS.houses === "row") { buildRowHouses(g, s, rnd); return; }
-  // Houses on a 4x4 lot grid; the middle four cells are back gardens.
-  const lots = gridLots(B, 4, 4);
-  for (const { r, edge } of lots) {
-    if (!edge) {
-      if (rnd() < 0.6) plantTree(s, range(rnd, r.x0 + 2, r.x1 - 2), CURB_H, range(rnd, r.z0 + 2, r.z1 - 2), range(rnd, 5, 8), range(rnd, 1.5, 2.3), pick(rnd, CS.trees.greens), rnd);
-      else if (rnd() < 0.3) place("pool", { rect: rectOf({ x0: r.x0 + 3, z0: r.z0 + 3, x1: r.x1 - 3, z1: r.z1 - 4 }) }, g, s, rnd);
-      else place("shed", { x: cm2((r.x0 + r.x1) / 2), z: cm2((r.z0 + r.z1) / 2), wall: pick(rnd, CS.walls.residential) }, g, s, rnd);
-      continue;
-    }
-    const front = streetSide(r, B, 1);
-    const lw = r.x1 - r.x0, ld = r.z1 - r.z0;
-    // House footprint: wide along the frontage, set back from it.
-    const along = Math.min(range(rnd, 6.5, 8.5), (front % 2 ? ld : lw) - 1.6);
-    const deep = range(rnd, 6.5, 8);
-    const setback = range(rnd, 2.2, 3.2);
-    const ca = front % 2 ? (r.z0 + r.z1) / 2 + range(rnd, -0.6, 0.6) : (r.x0 + r.x1) / 2 + range(rnd, -0.6, 0.6);
-    let h: Rect;
-    if (front === 0) h = { x0: ca - along / 2, x1: ca + along / 2, z1: r.z1 - setback, z0: r.z1 - setback - deep };
-    else if (front === 2) h = { x0: ca - along / 2, x1: ca + along / 2, z0: r.z0 + setback, z1: r.z0 + setback + deep };
-    else if (front === 1) h = { z0: ca - along / 2, z1: ca + along / 2, x1: r.x1 - setback, x0: r.x1 - setback - deep };
-    else h = { z0: ca - along / 2, z1: ca + along / 2, x0: r.x0 + setback, x1: r.x0 + setback + deep };
-    const wall = pick(rnd, CS.walls.residential);
-    const bungalow = CS.houses === "bungalow";
-    const floors = bungalow ? 1 : rnd() < 0.55 ? 2 : 1;
-    const fields: Record<string, unknown> = { rect: rectOf(h), lot: rectOf(r), front, wall, floors };
-    if (bungalow) { fields.bungalow = true; if (rnd() < 0.6) fields.gravel = true; }
-    else { fields.gable = pick(rnd, CS.gables); if (rnd() < 0.5) fields.chimney = true; }
-    place("house", fields, g, s, rnd);
-    // A yard tree.
-    if (rnd() < 0.45) {
-      const fx = (h.x0 + h.x1) / 2, fz = (h.z0 + h.z1) / 2;
-      const tz = front % 2 ? (rnd() < 0.5 ? r.z0 + 1.3 : r.z1 - 1.3) : fz, tx = front % 2 ? fx : (rnd() < 0.5 ? r.x0 + 1.3 : r.x1 - 1.3);
-      if (rnd() < 0.3) place("conifer", { x: cm2(tx), z: cm2(tz), h: cm2(range(rnd, 5, 7)) }, g, s, rnd);
-      else plantTree(s, tx, CURB_H, tz, range(rnd, 4.5, 6), range(rnd, 1.2, 1.7), pick(rnd, CS.trees.greens), rnd);
-    }
-  }
-}
-// An apartment court (buildResidential) on `rect`: its wall, floors (the first PUNCHED, the rest
+// An apartment court (tools/ruleblocks.ts buildResidential) on `rect`: its wall, floors (the first PUNCHED, the rest
 // `tile`), its door on its street side (`side`).
 DRAW.court = (R, _g, s, rnd) => {
   const b = rectFrom(R.rect), wall = R.wall as number;
@@ -249,7 +117,7 @@ DRAW.court = (R, _g, s, rnd) => {
     [{ tile: FACADE.PUNCHED, floors: 1, floorH: 3.4 }, { tile: R.tile as number, floors: (R.floors as number) - 1, floorH: 3.2 }], wall, R.side as number, FACADE.DOOR);
   flatRoof(s, b, top, wall, rnd, 2);
 };
-// A detached house (buildResidential) on `rect` in its `lot`, facing `front`: its wall and floors;
+// A detached house (tools/ruleblocks.ts buildResidential) on `rect` in its `lot`, facing `front`: its wall and floors;
 // a flat-roofed bungalow (perhaps a gravel yard) or a gable roof (its colour, perhaps a chimney)
 // with its ridge along the street; a path from its door to the street.
 DRAW.house = (R, g, s, rnd) => {
@@ -280,52 +148,8 @@ DRAW.pool = (R, g) => { const r = rectFrom(R.rect); g.span(r.x0, CURB_H, r.z0, r
 // A dark conifer (a yard's), `h` tall.
 DRAW.conifer = (R, _g, s) => { conifer(s, R.x as number, CURB_H, R.z as number, R.h as number, (R.c as number | undefined) ?? 0x1f5a34); };
 
-// Row houses along every street side, touching, with gardens behind: painted Victorians with
-// bay windows and street-facing gables in a coastal city, brick and brownstone with flat roofs
-// and cornices elsewhere.
-export function buildRowHouses(g: Batch, s: Batch, rnd: Rand) {
-  const victorian = CS.id === "coastal";
-  const depth = 10, setback = victorian ? 1.2 : 0.6;
-  for (let side = 0; side < 4; side++) {
-    // The north and south rows run the full block; east and west rows fill between them.
-    const [lo, hi] = side < 2 ? [9.4, 50.6] : [9 + setback + depth + 0.6, 51 - setback - depth - 0.6];
-    const n0 = setback, n1 = setback + depth;
-    let a = lo, alt = 0;
-    const stoops: number[] = [];   // (door a, bay width) of each
-    let doorAt = -1, doorD = Infinity;
-    while (hi - a > 4.2) {
-      const w = Math.min(hi - a, hi - a < 9 ? hi - a : range(rnd, 4.8, 6.4));
-      const wall = pick(rnd, CS.walls.residential);
-      const floors = victorian ? irange(rnd, 2, 3) : irange(rnd, 3, 4);
-      const tile = victorian ? FACADE.SIDING : pick(rnd, [FACADE.BRICK, FACADE.RESIDENTIAL, FACADE.APARTMENT]);
-      // The painted door's bay (facadeBox: the middle bay of the street wall, in its corner order).
-      { const da = doorBayA(side, a, w); if (Math.abs(da - 25) < doorD) { doorD = Math.abs(da - 25); doorAt = da; } }
-      // (Its two ends, each to the centimetre, so its wall and its neighbour's meet exactly.)
-      const e0 = cm2(a), e1 = cm2(a + w);
-      place("rowHouse", { side, a0: e0, a1: e1, n0: cm2(n0), wall, floors, tile, ...(victorian ? { gable: pick(rnd, CS.gables), alt: alt++ & 1 } : {}) }, g, s, rnd);
-      if (!victorian) stoops.push(doorBayA(side, e0, e1 - e0), (e1 - e0) / Math.max(1, Math.round((e1 - e0) / BAY)));
-      a += w;
-    }
-    // A step at each painted door, as entranceDoor gives the real one (its half width from the
-    // painted frame's: PAINTED_DOORS), but not at the house whose door the driver uses, on a block
-    // that has one (kerbDoors: a facility's, at a kerb or a stand), which has its own step.
-    const pd = PAINTED_DOORS[FACADE.DOOR]!, kind = siteLayout(DC.plan, DC.cx, DC.cz).kind;
-    const real = doorAt >= 0 && !!DC.fac && (kind === "kerb" || kind === "stand"), steps: number[] = [];
-    for (let i = 0; i < stoops.length; i += 2) {
-      const sa = stoops[i], hw = stoops[i + 1] * (pd[1] - pd[0]) / 2 / FACADE_TILE + 0.15;
-      if (!real || Math.abs(sa - doorAt) > 0.5) steps.push(cm2(sa - hw), cm2(sa + hw));
-    }
-    if (steps.length) place("stoops", { side, n0: cm2(n0), steps }, g, s, rnd);
-    if (doorAt >= 0) place("doorSpot", { side, a: cm2(doorAt), n: cm2(n0) }, g, s, rnd);
-  }
-  // Back gardens.
-  for (let i = 0; i < 4; i++) {
-    const [x, z] = frontPt(0, range(rnd, 22, 38), range(rnd, 13, 29));
-    if (rnd() < 0.7) plantTree(s, x, CURB_H, z, range(rnd, 5, 7), range(rnd, 1.4, 2), pick(rnd, CS.trees.greens), rnd);
-  }
-}
 
-// A row house (buildRowHouses) on block side `side`, from `a0` to `a1` along it, its front `n0` in:
+// A row house (tools/ruleblocks.ts buildRowHouses) on block side `side`, from `a0` to `a1` along it, its front `n0` in:
 // its wall, floors and tile; a Victorian's gable (its colour; `alt` keeps neighbours' end faces
 // apart) and bay window, or else a flat roof and a cornice.
 DRAW.rowHouse = (R, _g, s, rnd) => {
@@ -350,60 +174,7 @@ DRAW.stoops = (R, _g, s) => {
   for (let i = 0; i < st.length; i += 2) fspan(s, side, st[i], st[i + 1], 0, CURB_H + 0.03, n0 - 0.5, n0, 0x9d9a91);
 };
 
-// `stand`: a service bay's container at the kerb (buildStand); no yard faces it.
-export function buildIndustrial(g: Batch, s: Batch, B: Rect, rnd: Rand, stand: StandLayout | null = null) {
-  place("paving", { rect: rectOf(B), c: "concrete" }, g, s, rnd);
-  const two = rnd() < 0.45;
-  const lots = two ? splitLots(B, 2, rnd) : [B];
-  for (const lot of lots) {
-    // Warehouse set back from the streets with a yard on one side for the docks.
-    let yardSide = irange(rnd, 0, 3);
-    if (stand && yardSide === FACE_OF[stand.side]) yardSide = (yardSide + 1) % 4;
-    const yard = range(rnd, 11, 15);
-    const r = inset(lot, 2.5);
-    // (Further back behind an end-on container, on its side of the block.)
-    if (stand?.forklift) {
-      const f = FACE_OF[stand.side], gap = END_ON_DEPTH + 0.6;
-      if (f === 0 && lot.z1 === B.z1) r.z1 = B.z1 - gap; else if (f === 1 && lot.x1 === B.x1) r.x1 = B.x1 - gap;
-      else if (f === 2 && lot.z0 === B.z0) r.z0 = B.z0 + gap; else if (f === 3 && lot.x0 === B.x0) r.x0 = B.x0 + gap;
-    }
-    if (yardSide === 0) r.z1 -= yard; else if (yardSide === 1) r.x1 -= yard; else if (yardSide === 2) r.z0 += yard; else r.x0 += yard;
-    // (Clear of a side-on container by 20 cm, its corner posts and rails included: where the
-    // building's end met them, the two shared planes and flickered.)
-    if (stand && !stand.forklift) {
-      const b = standBox(stand), c = frontRect(stand.side, b.a0 - 0.25, b.a1 + 0.25, b.n0 - 0.25, b.n1 + 0.25);
-      if (r.x0 < c.x1 && r.x1 > c.x0 && r.z0 < c.z1 && r.z1 > c.z0) {
-        const cut = [c.x1 - r.x0, r.x1 - c.x0, c.z1 - r.z0, r.z1 - c.z0], k = cut.indexOf(Math.min(...cut));
-        if (k === 0) r.x0 = c.x1; else if (k === 1) r.x1 = c.x0; else if (k === 2) r.z0 = c.z1; else r.z1 = c.z0;
-      }
-    }
-    if (r.x1 - r.x0 < 8 || r.z1 - r.z0 < 8) continue;
-    const wall = pick(rnd, CS.walls.industrial), height = range(rnd, 9, 12);
-    const street = streetSide(r, lot, 6), ghost = street >= 0 && street !== yardSide && rnd() < CS.ghostSigns;
-    const along = yardSide % 2 === 0; // dock wall runs along x
-    // A port yard holds containers under a gantry crane; an old brick one has a rail spur.
-    // (More often on the waterfront: outline.ts.)
-    const quay = !!DC.plan?.shoreLine.nearShore(DC.cx, DC.cz);
-    let special = CS.cranes && rnd() < (quay ? 0.85 : 0.45) ? "crane" : CS.rail && rnd() < 0.45 ? "rail" : "";
-    if (stand) special = "";   // a yard can reach the kerb at the block's corners
-    // (Its parked trailers: a colour for each dock, 0 for none.)
-    const n = special ? 0 : Math.floor(((along ? r.x1 - r.x0 : r.z1 - r.z0) - 2) / 4.5), trailers: number[] = [];
-    for (let i = 0; i < n; i++) trailers.push(rnd() > 0.45 ? 0 : pick(rnd, [0xeeeeea, 0xeeeeea, 0xb03a2e, 0x2d5f9a, 0x8a8f94]));
-    const extra = rnd() < 0.35 ? "tanks" : rnd() < 0.3 ? "stack" : "";
-    // A small office annex with a ribbon window at one end of the street side.
-    let annex: Record<string, unknown> | null = null;
-    if (rnd() < 0.6) {
-      const side = streetSide(r, lot, 4);
-      const o: Rect = side === 2 ? { x0: r.x0 + 1, x1: r.x0 + 9, z0: r.z0 - 4.5, z1: r.z0 }
-        : side === 0 ? { x0: r.x0 + 1, x1: r.x0 + 9, z0: r.z1, z1: r.z1 + 4.5 }
-        : side === 3 ? { z0: r.z0 + 1, z1: r.z0 + 9, x0: r.x0 - 4.5, x1: r.x0 }
-        : side === 1 ? { z0: r.z0 + 1, z1: r.z0 + 9, x0: r.x1, x1: r.x1 + 4.5 } : null as unknown as Rect;
-      if (o && o.x0 >= lot.x0 && o.z0 >= lot.z0 && o.x1 <= lot.x1 && o.z1 <= lot.z1 && side !== yardSide) annex = { rect: rectOf(o), wall: pick(rnd, CS.walls.downtown), side };
-    }
-    place("warehouse", { lot: rectOf(lot), rect: rectOf(r), yardSide, wall, height: cm2(height), ...(ghost ? { ghost: street } : {}), ...(special ? { special } : {}), trailers, ...(extra ? { extra } : {}), ...(annex ? { annex } : {}) }, g, s, rnd);
-  }
-}
-// An industrial grid block's warehouse (buildIndustrial) on `rect` in its `lot`, its docks' yard on
+// An industrial grid block's warehouse (tools/ruleblocks.ts buildIndustrial) on `rect` in its `lot`, its docks' yard on
 // side `yardSide`: its wall and height, a ghost sign on its street side (`ghost`), a gantry crane
 // or a rail spur in its yard (`special`) or else trailers at its docks (a colour each, 0 none),
 // storage tanks or a brick stack (`extra`), an office `annex`.
@@ -437,22 +208,7 @@ DRAW.warehouse = (R, g, s, rnd) => {
   if (A) { const o = rectFrom(A.rect), ot = facadeBox(s, o.x0, o.z0, o.x1, o.z1, CURB_H, [{ tile: FACADE.RIBBON, floors: 2, floorH: 3.3 }], A.wall, A.side, FACADE.LOBBY); flatRoof(s, o, ot, A.wall, rnd, 0); }
 };
 
-export function buildPark(g: Batch, s: Batch, B: Rect, rnd: Rand, keep: Rect | null = null) {
-  const cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2, w = B.x1 - B.x0;
-  // (No pond where it would reach a deep stand's back.)
-  const pond = rnd() < 0.4 && !(keep && Math.max(keep.x0 - (cx + w * 0.22), 0, (cx + w * 0.22) - keep.x1) ** 2 + Math.max(keep.z0 - (cz + w * 0.22), 0, (cz + w * 0.22) - keep.z1) ** 2 < 6.3 ** 2);
-  place("park", { rect: rectOf(B), ...(pond ? { pond: true } : {}) }, g, s, rnd);
-  const n = irange(rnd, 16, 26);
-  for (let i = 0; i < n; i++) {
-    const x = range(rnd, B.x0 + 2, B.x1 - 2), z = range(rnd, B.z0 + 2, B.z1 - 2);
-    if (Math.abs(x - cx) < 2.6 || Math.abs(z - cz) < 2.6) continue;
-    if (pond && Math.hypot(x - (cx + w * 0.22), z - (cz + w * 0.22)) < 7.5) continue;
-    if (keep && x > keep.x0 && x < keep.x1 && z > keep.z0 && z < keep.z1) continue;   // the stand's corner of the park
-    if (rnd() < 0.25) { const h = range(rnd, 6, 9); place("conifer", { x: cm2(x), z: cm2(z), h: cm2(h), c: pick(rnd, [0x1f5a34, 0x24663a]) }, g, s, rnd); }
-    else plantTree(s, x, CURB_H, z, range(rnd, 5.5, 9), range(rnd, 1.6, 2.6), pick(rnd, CS.trees.greens), rnd);
-  }
-}
-// A park on a grid block's `rect` (buildPark): its grass, cross paths, a pond or a fountain in the
+// A park on a grid block's `rect` (tools/ruleblocks.ts buildPark): its grass, cross paths, a pond or a fountain in the
 // middle, two benches (its trees are trees of their own).
 DRAW.park = (R, g, s) => {
   const B = rectFrom(R.rect), cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2, w = B.x1 - B.x0;
@@ -473,15 +229,6 @@ DRAW.park = (R, g, s) => {
   for (const [bx, bz, rot] of [[cx - 6, cz + 1.9, 0], [cx + 6, cz - 1.9, 0]] as const) s.box(bx, CURB_H + 0.45, bz, 1.8, 0.1, 0.5, 0x7a5232, rot);   // benches
 };
 
-// The frontage `a` of the painted door on a row house spanning [a, a + w] (facadeBox puts it in
-// bay floor(bays / 2) of the street wall, counted along the wall's corner order).
-export function doorBayA(side: number, a: number, w: number): number {
-  const bays = Math.max(1, Math.round(w / BAY)), f = (Math.floor(bays / 2) + 0.5) / bays;
-  // Corner order runs +z x0->x1, +x z1->z0, -z x1->x0, -x z0->z1: with the frontage or against it.
-  const face = FACE_OF[side], dirs: [number, number][] = [[1, 0], [0, -1], [-1, 0], [0, 1]];
-  const [fx, fz] = FWD[FRONT_NODE[side][2]], along = dirs[face][0] * fx + dirs[face][1] * fz > 0;
-  return along ? a + w * f : a + w * (1 - f);
-}
 
 // ---- park stands ---------------------------------------------------------------------------
 // A park facility's own small building (facilities.ts StandLayout): on one side, just behind the
@@ -489,7 +236,6 @@ export function doorBayA(side: number, a: number, w: number): number {
 // for the driver (kerbDoors finds it through doorSpot; the chunk draws the door, entranceDoor).
 // Each kind dresses it for the business: a farm stand, a potting shed, a pumpkin or tree-lot
 // hut, a fair's ticket booth, a marina's bait shack, a wedding venue's caterer's cottage.
-export const END_ON_DEPTH = 6.06;   // room behind an end-on container's doors (crew.ts parks the forklift in it)
 export const standKeepOut = (L: StandLayout): Rect => { const b = standBox(L); return frontRect(L.side, b.a0 - 3.5, b.a1 + 2.5, -1, b.n1 + 3); };
 export interface StandLook { wall: number; trim: number; roof: number; win: number; pitch: number }
 export const STAND_LOOKS: Record<StandLayout["stand"], StandLook[]> = {

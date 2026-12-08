@@ -207,7 +207,7 @@ export function pieceSpan(p: RoadPiece): [number, number] {
   for (const g of pieceSigns(p)) { a = Math.min(a, g.s - 1); b = Math.max(b, g.s + 1); }
   return [a, b];
 }
-type RoadStopKind = "truckstop" | "rail" | "weigh" | "ferry" | "cattle";
+type RoadStopKind = "rail" | "weigh" | "ferry" | "cattle";
 interface CountryStop { s: number; dwell: number; kind: RoadStopKind; arrive: number }
 // A weigh station (piece "weigh", from its s): its lane beside the road, the scale on it and the
 // signal at the scale's far end. When it is open (`open`) every truck has to cross the scale: the
@@ -252,14 +252,13 @@ const herdTime = (m: HerdMember, d: number) => { let lo = 0, hi = 400; for (let 
 // The truck catches it up, follows for a while and passes it in the other lane (the oncoming lane
 // is kept clear), back in its own once well past (TractorRun records where, from the motion).
 export const TRACTOR_V = 6.2, TRACTOR_B = 700, TRACTOR_LEN = 1000, TRACTOR_R = 14.15, TRACTOR_PULL = 5;
+export const TRACTOR_GAP = 120;   // m: a tractor's run keeps this clear of the other pieces (a herd keeps 300)
 export const TRACTOR_FRONT = 3.1, TRACTOR_TAIL = 5.7;   // its nose and its wagon's tail, from its rear axle
 export interface TractorRun { appear: number; follow: number; pass0: number; pass1: number }
 export interface FerryPlan { s: number; booth: number; q0: number; q1: number; board: number; land: number }   // (the light goes green this long before the truck pulls off)
 
 export const ROAD_DS = 2;               // geometry sample spacing (m)
 export const LANE = 1.85;               // right lane centre from the centre line
-const APRON = 20.5;              // the truck stop's parking lane, from the centre line (FORECOURT + 4.5)
-const SWAP_AHEAD = 15;           // the spare waits this far ahead of where the truck stops
 const COUNTRY_VMAX = 22, COUNTRY_ACCEL = 1.0, COUNTRY_BRAKE = 1.4;
 export const ZONE_V = 12;   // (m/s through a work zone)
 const RAIL_DWELL = 24;
@@ -651,8 +650,11 @@ export function editDrive(M: RoadMap, spec: DriveSpec, back: boolean) {
     const near = (kind: string, d: number) => { if (others.some((q) => q.kind === kind && Math.abs(raw(q)[0] - m0) < d)) fail(`lies within ${d} m of a ${kind}`); };
     if (herd || a.kind === "tractor") {
       between(900, SB - 500);
-      for (const q of others) { const [c, d] = raw(q); if (m0 < d + 300 && m1 + 300 > c) fail(`lies within 300 m of the ${q.kind} at ${c.toFixed(0)} m (map)`); }
-      for (const d of [s - 200, s + len + 100]) { const b = landAt(d); if (b !== "farmland" && b !== "prairie") fail(`is in ${b}, not farmland or prairie, at ${d.toFixed(0)} m`); }
+      const gap = herd ? 300 : TRACTOR_GAP, farm = (d: number) => { const b = landAt(d); return b === "farmland" || b === "prairie"; };
+      for (const q of others) { const [c, d] = raw(q); if (m0 < d + gap && m1 + gap > c) fail(`lies within ${gap} m of the ${q.kind} at ${c.toFixed(0)} m (map)`); }
+      // (A herd crosses from farm land to farm land; a tractor needs a field at one of its gates.)
+      if (herd) { for (const d of [s - 200, s + len + 100]) if (!farm(d)) fail(`is in ${landAt(d)}, not farmland or prairie, at ${d.toFixed(0)} m`); }
+      else if (!farm(s) && !farm(s + TRACTOR_B)) fail(`has neither of its field gates (${s.toFixed(0)} m, ${(s + TRACTOR_B).toFixed(0)} m) in farmland or prairie`);
     } else if (a.kind === "rail") {
       if (s < 900 || s > SB - 700) fail(`does not lie between 900 m and ${(SB - 700).toFixed(0)} m along the drive`);
       near("truckstop", 400);
@@ -749,8 +751,6 @@ export class CountryRoad {
   readonly length!: number;         // to the next city's gate street (on into town, along a freeway the truck takes)
   readonly gateS!: number;          // where the next city's gate street begins
   readonly SB!: number;             // where the next city takes over (the arrival straight begins)
-  readonly swapU: number = -1;     // drive time of a truck change (none: trucks change in town)
-  readonly swapS: number = 0;
   readonly landFrom!: number; readonly landTo!: number;   // the road's own land (the city rings' outside)
   private S: Float64Array = new Float64Array(1); private V: Float32Array = new Float32Array(1);   // per motion step, to the hand-over
   private zone: [number, number] | null = null;
@@ -1168,9 +1168,6 @@ export class CountryRoad {
     out.h -= Math.atan(dn);   // a positive dn moves right, which turns the heading clockwise
     return out;
   }
-  // Where the spare waits, and where the old truck is left (no truck changes on the road now).
-  sparePose(out: Pose) { this.point(this.swapS + SWAP_AHEAD, APRON, out); return out; }
-  parkedPose(out: Pose) { this.point(this.swapS, APRON, out); return out; }
   // Turn signal: on while the lane offset changes ahead.
   indicator(t: number): -1 | 0 | 1 {
     const s = this.sAt(t), d = this.laneAt(s + 30) - this.laneAt(s);
@@ -1198,7 +1195,7 @@ export class CountryRoad {
       if (p.away && (isSign || p.kind === "fwsign" || p.kind === "weigh" || p.kind === "tractor")) continue;   // (facing the other way)
       if (!stop && !isSign && hash2(i, Math.floor(p.s), this.geo.key, 0x5a0) > 0.7) continue;
       const F: Record<PieceKind, [number, number, number]> = {
-        leave: fp ? [0, fp.n, fp.y] : [0, 11, 5], distance: fp ? [0, fp.n, fp.y] : [0, 11, 5], welcome: fp ? [0, fp.n, fp.y] : [0, p.n ?? 11, 5], truckstop: [stop ? SWAP_AHEAD / 2 : 70, stop ? APRON : 45, 2],
+        leave: fp ? [0, fp.n, fp.y] : [0, 11, 5], distance: fp ? [0, fp.n, fp.y] : [0, 11, 5], welcome: fp ? [0, fp.n, fp.y] : [0, p.n ?? 11, 5], truckstop: [70, p.side * 45, 2],
         rail: [0, 0, 2.5], construction: [p.len / 2, 10, 1.5], billboards: [140, -22, 8], attraction: [50, p.side * 40, 7],
         weigh: [100, 22, 2], fruit: [40, p.side * 13, 2], watertower: [45, p.side * 32, 14], bridge: [60, 0, 4], gas: [40, p.side * (FORECOURT + 6), 3],
         tunnel: [0, 0, 4], overpass: [p.len / 2, 0, 2], fwsign: [0, p.n ?? 0, 4], ferry: [0, 0, 0], cattle: [0, 0, 0], tractor: [0, 0, 0],
@@ -1245,8 +1242,11 @@ export class CountryRoad {
         if (s < p.s + 64 || s > p.s + 125) continue;
         return { key: i, cam: [p.s + 80, -6.5, 3.0], look: [p.s + 106, WEIGH_N + 1.5, 2.0], fixed: true };
       }
+      // (An offset along a piece is from its own start: on a drive the other way, which has the
+      // piece from its far end, it is taken from there. A two-way sign's mirrored copy is already
+      // where the drive's way has it.)
       const [fa, fn, fy] = F[p.kind];
-      const fs = p.s + fa;
+      const fs = p.away && !TWO_WAY_SIGNS.has(p.kind) ? p.s + p.len - fa : p.s + fa;
       const side = fn === 0 ? -1 : -Math.sign(fn);
       // Signs and billboards face the oncoming truck, so their camera waits before them on the far
       // side, looking ahead: the shot starts as the truck comes past the camera and follows it on
@@ -1263,7 +1263,6 @@ export class CountryRoad {
       const cam: [number, number, number] = p.kind === "rail" ? [fs + 32, -6.8, 1.9]
        
         : facesBack ? [camS, fn > 0 ? -7 : 7, 3.2]
-        : p.kind === "truckstop" && stop ? [fs + 26, -7, 4.5]
         : [fs + 32, side * 14, 4.5];
       return { key: i, cam, look: [fs, fn, fy], fixed: facesBack };
     }

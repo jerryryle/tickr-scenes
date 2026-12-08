@@ -8,7 +8,7 @@ import { pick, range } from "../rng.ts";
 import { DRAW, place } from "../contents.ts";
 import { DC, pavementObstacle } from "../decor.ts";
 import { PK } from "../cityprobes.ts";
-import { CS } from "../palette.ts";
+import { CONTAINER_COLORS, CS } from "../palette.ts";
 import { CURB_H } from "../grid.ts";
 import { BARE } from "../climate.ts";
 import { BAY } from "../facade.ts";
@@ -47,16 +47,15 @@ export const FAIR_BUILD: ThemeBuild = {
   signal(c) { frSignal(c); },
   draws: {
     // (A yard's shipping containers, each repainted in the fair's colours: its baked colour, one of
-    // city.ts CONTAINER_COLORS, picks the fair colour in the same place in FR_CONTAINERS.)
+    // palette.ts CONTAINER_COLORS, picks the fair colour in the same place in FR_CONTAINERS.)
     containers(R, g, s, rnd) {
-      const stacks = (R.stacks as number[][]).map((st) => st.map((c) => FR_CONTAINERS[DRAB_CONTAINERS.indexOf(c)] ?? FR.white));
+      const stacks = (R.stacks as number[][]).map((st) => st.map((c) => FR_CONTAINERS[CONTAINER_COLORS.indexOf(c)] ?? FR.white));
       DRAW.containers({ ...R, stacks }, g, s, rnd);
     },
   },
 };
-// The shared builders' container colours (city.ts CONTAINER_COLORS), and the fair's in their place:
-// coral, aqua, gold, white, teal and pink.
-const DRAB_CONTAINERS = [0x9b2f24, 0x2f5d8a, 0x3f7a4a, 0xc78a2c, 0x6d6f73, 0x8a4f2a];
+// The fair repaints the containers coral, aqua, gold, white, teal and pink, each colour in the place
+// of the palette.ts CONTAINER_COLORS colour it replaces.
 const FR_CONTAINERS = [FR.coral, FR.aqua, FR.gold, FR.white, 0x4fb8c0, 0xf2b0bc];
 
 // ---- its recipes (contents.ts DRAW), which the shared builders place by name ----

@@ -92,7 +92,7 @@ export interface ThemeBuild {
   // A junction's sidewalk corner, its outline `pts` at kerb height, after it is paved.
   cornerKerb?(pts: [number, number][]): void;
 
-  // ---- a block's (city.ts buildBlockPart, buildLots, buildInfill) ----
+  // ---- a block's (city.ts buildBlockPart; tools/ruleblocks.ts buildLots, buildInfill) ----
   // Whether every block is built by its lots, square or not (the grid's square block is not used).
   lotsEverywhere?: boolean;
   // A block of its own, in place of the shared builders' (its works' block excepted, which keeps the

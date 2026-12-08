@@ -16,6 +16,7 @@ import { RING } from "../src/grid.ts";
 import { STYLES } from "../src/styles.ts";
 import type { StyleId } from "../src/styles.ts";
 import { catalogue } from "../src/world.ts";
+import "../tools/ruleblocks.ts";   // (the rules, for a city drawn without its contents file)
 
 {
   const proc = (globalThis as any).process, errs: string[] = [];

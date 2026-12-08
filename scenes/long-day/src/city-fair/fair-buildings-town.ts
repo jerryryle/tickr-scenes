@@ -111,7 +111,7 @@ export function frStarburst(s: Batch, x: number, y: number, z: number, r: number
 }
 
 // ---- lots ---------------------------------------------------------------------------------------
-// frLot draws a lot's building (city.ts buildLots) on b in its face's frame, the street at z < b.z0,
+// frLot draws a lot's building (tools/ruleblocks.ts buildLots) on b in its face's frame, the street at z < b.z0,
 // by its district: downtown a banded slab or a round tower, shops a pavilion under a cantilevered
 // roof, homes a house of tomorrow, industry a vaulted works and a park's lot a domed pavilion.
 export function frLot(s: Batch, b: FrRect, y0: number, district: FrDistrict, hs: number, walls: readonly number[], towerScale: number, rnd: FrRand, door: FrDoor) {
@@ -153,7 +153,7 @@ function frRound(s: Batch, x: number, z: number, r: number, y0: number, floors: 
   frSaucer(s, x, top, z, r * 1.5, r * 0.7, FR.white, trim);
   frFinial(s, x, top + r * 0.7, z, 3.5);
 }
-// frTower draws a block middle's tower downtown (city.ts buildInfill), in the middle of b: half the
+// frTower draws a block middle's tower downtown (tools/ruleblocks.ts buildInfill), in the middle of b: half the
 // time a round banded tower under a saucer crown, as tall as downtown's height there allows, and
 // otherwise a pylon.
 export function frTower(s: Batch, b: FrRect, y0: number, hs: number, walls: readonly number[], towerScale: number, rnd: FrRand) {
@@ -233,7 +233,7 @@ function frHouse(s: Batch, b: FrRect, y0: number, walls: readonly number[], rnd:
   if (rnd() < 0.4 && b.x1 - b.x0 - W > 0) s.box(cx + W / 2 + 0.5, y0 + 2.6, z0 + 2.1, 1.2, 0.15, 4, trim);
 }
 
-// frWorks draws a works (city.ts DRAW.lotBuilding works, buildInfill): a white shed of ribbon
+// frWorks draws a works (city.ts DRAW.lotBuilding works, tools/ruleblocks.ts buildInfill): a white shed of ribbon
 // windows under a row of small white barrel vaults, with its loading doors' band in aqua.
 export function frWorks(s: Batch, b: FrRect, y0: number, floorH: number, wall: number, rnd: FrRand, door: FrDoor | null = null) {
   const W = b.x1 - b.x0, D = b.z1 - b.z0, box: FrPt[] = [[b.x0, b.z1], [b.x1, b.z1], [b.x1, b.z0], [b.x0, b.z0]];

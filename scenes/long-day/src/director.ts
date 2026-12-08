@@ -53,7 +53,7 @@ import { truckExtents, truckLayout } from "./truckspec.ts";
 import type { TruckModel } from "./truckspec.ts";
 import { CARGO_BY_ID } from "./cargo.ts";
 import type { Pose } from "./route.ts";
-import { CountryRoad, CUT_RUN, ONRAMP_SHOT, pieceSigns } from "./country.ts";
+import { CountryRoad, CUT_RUN, ONRAMP_SHOT, pieceSigns, TWO_WAY_SIGNS } from "./country.ts";
 import { FW_OFF_D } from "./freewaygeom.ts";
 import type { RoadSign } from "./country.ts";
 import { bladeSignA } from "./citykit.ts";
@@ -834,6 +834,7 @@ export class Director {
     for (let i = 0; i < r.pieces.length; i++) {
       const p = r.pieces[i];
       if (p.kind === "truckstop") continue;   // (its sign is up a pylon, out of any frame with the truck)
+      if (p.away && !TWO_WAY_SIGNS.has(p.kind)) continue;   // (its sign faces the other way)
       const signs = pieceSigns(p);
       if (!signs.length) continue;
       const idx = p.kind === "billboards" ? Math.floor(hash2(i, Math.floor(p.s), r.geo.key, 0xb1b) * signs.length) : 0;
