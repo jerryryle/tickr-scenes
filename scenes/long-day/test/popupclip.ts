@@ -77,23 +77,25 @@ function ppArch(s0: number, H0: number, sg: number, o: number, side: number, th:
 }
 // A block's state as the texture holds it: θ, b and the flip code (0 +x, 1 -x, 2 +z, 3 -z).
 interface PpState { th: number; b: number; code: number }
-// The vertex attributes PpCards.build writes, each 4 floats per vertex.
-interface PpAttrs { aBld: Float32Array; aMech: Float32Array; aPar: Float32Array; aFlap: Float32Array; aPp: Float32Array }
+// The vertex attributes PpCards.build writes, each 4 floats per vertex (the half floats read back
+// as floats).
+interface PpAttrs { aBld: Float32Array; aPk: Float32Array; aPar: Float32Array; aFlap: Float32Array }
 // Vertex i's folded position and normal at state st.
 function posePP(p: V3, n: V3, A: PpAttrs, i: number, st: PpState): [V3, V3] {
-  const o = i * 4, aBld = A.aBld.subarray(o, o + 4), aMech = A.aMech.subarray(o, o + 4), aPar = A.aPar.subarray(o, o + 4), aFlap = A.aFlap.subarray(o, o + 4), aPp = A.aPp.subarray(o, o + 4);
-  const code = Math.trunc(st.code + 0.5), lineX = code < 2;
-  const mech = Math.trunc((lineX ? aMech[0] : aMech[1]) + 0.5);
-  const k = lineX ? aMech[2] : aMech[3], th = mech === 7 ? 0 : st.th, b = 0.5 * th;
+  const o = i * 4, aBld = A.aBld.subarray(o, o + 4), aPk = A.aPk.subarray(o, o + 4), aPar = A.aPar.subarray(o, o + 4), aFlap = A.aFlap.subarray(o, o + 4);
+  const pc = Math.trunc(aBld[3] + 0.5), code = Math.trunc(st.code + 0.5), lineX = code < 2;
+  const mech = lineX ? (pc >> 5) & 7 : (pc >> 2) & 7;
+  const k = lineX ? aPk[0] : aPk[1], th = mech === 7 ? 0 : st.th, b = 0.5 * th;
+  const C: V3 = [aBld[0], aBld[2], aBld[1]];
   // The flap.
-  const kind = Math.trunc(aPp[1] + 0.5), uPpTime = 0;
-  const fa = aPp[0] * (kind === 1 ? st.b : Math.min(1, Math.max(-0.3, b / (0.8 * PP_HALF)))) + (kind === 2 ? aPp[2] * uPpTime : 0);
-  const fx: V3 = [Math.cos(aFlap[3]), 0, -Math.sin(aFlap[3])], F: V3 = [aFlap[0], aFlap[1], aFlap[2]];
+  const kind = pc & 3, uPpTime = 0;
+  const fa = aPk[2] * (kind === 1 ? st.b : Math.min(1, Math.max(-0.3, b / (0.8 * PP_HALF)))) + (kind === 2 ? aPk[3] * uPpTime : 0);
+  const fx: V3 = [Math.cos(aFlap[3]), 0, -Math.sin(aFlap[3])], F = add3(C, [aFlap[0], aFlap[1], aFlap[2]]);
   p = add3(F, ppRot(sub3(p, F), fx, fa)); n = ppRot(n, fx, fa);
   if (mech === 7) return [p, norm3(n)];
   // The section.
   const d: V3 = code === 0 ? [1, 0, 0] : code === 1 ? [-1, 0, 0] : code === 2 ? [0, 0, 1] : [0, 0, -1];
-  const up: V3 = [0, 1, 0], ax = cross3(d, up), C: V3 = [aBld[0], aBld[2], aBld[1]];
+  const up: V3 = [0, 1, 0], ax = cross3(d, up);
   const r = sub3(p, C);
   const s = dot3(r, d), h = r[1];
   let t = dot3(r, ax), q: V2, nq: V2 = [dot3(n, d), n[1]], nt = dot3(n, ax);
@@ -123,7 +125,7 @@ function posePP(p: V3, n: V3, A: PpAttrs, i: number, st: PpState): [V3, V3] {
     const fw: V3 = lineX ? [0, 0, 1] : [1, 0, 0];
     const al = mech === 6 ? 0.7853982 : Math.abs(aPar[2]), be = mech === 6 ? PP_HALF : aPar[3];
     const sa = mech === 6 ? (dot3(r, fw) >= 0 ? 1 : -1) : (aPar[2] >= 0 ? 1 : -1);
-    const O: V3 = mech === 6 ? C : [aPar[0], C[1], aPar[1]], axp = mul3(fw, sa);
+    const O: V3 = mech === 6 ? C : add3(C, [aPar[0], 0, aPar[1]]), axp = mul3(fw, sa);
     const g1 = sub3(mul3(axp, Math.cos(al)), mul3(d, Math.sin(al))), g20 = add3(mul3(axp, Math.cos(al)), mul3(d, Math.sin(al))), g2 = ppRot(g20, ax, th);
     const Rr = Math.sqrt(Math.cos(al) * Math.cos(al) + Math.sin(al) * Math.sin(al) * Math.sin(b) * Math.sin(b));
     const kk = Math.atan2(Math.sin(al) * Math.sin(b), Math.cos(al)) + Math.acos(clamp(Math.cos(be) / Rr, -1, 1)), k0 = Math.acos(clamp(Math.cos(be) / Math.cos(al), -1, 1));
@@ -215,7 +217,13 @@ function makeBlock(layout: PpLayout, seed: number): Block {
   const runs = priv.runs.slice(), pieces = priv.pieces.slice();
   const g = cards.build(new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial())!;
   const geo = (g.children[1] as THREE.Mesh).geometry, n = geo.getAttribute("position").count;
-  const arr = (k: string) => geo.getAttribute(k).array as Float32Array;
+  // (Half floats and byte normals read back as floats.)
+  const arr = (k: string) => {
+    const a = geo.getAttribute(k) as THREE.BufferAttribute, src = a.array;
+    if (a instanceof THREE.Float16BufferAttribute) return Float32Array.from(src as Uint16Array, (h) => THREE.DataUtils.fromHalfFloat(h));
+    if (src instanceof Int8Array) return Float32Array.from(src, (x) => Math.max(x / 127, -1));
+    return src as Float32Array;
+  };
   const pieceOf = new Int32Array(n);
   runs.forEach((r, i) => pieceOf.fill(r.piece, r.from, i + 1 < runs.length ? runs[i + 1].from : n));
   const labels = pieces.map((p, i) => `${callers[i] || "?"} #${i} (${p.mech[0]}/${p.mech[1]})`);
@@ -241,7 +249,7 @@ function makeBlock(layout: PpLayout, seed: number): Block {
   }));
   return {
     name: `${layout.centre ?? "no centre"}, ${layout.rows ?? "plain"} rows${layout.corners ? ", corners" : ""}, seed ${seed}`, n, pos, nrm: arr("normal"),
-    A: { aBld: arr("aBld"), aMech: arr("aMech"), aPar: arr("aPar"), aFlap: arr("aFlap"), aPp: arr("aPp") },
+    A: { aBld: arr("aBld"), aPk: arr("aPk"), aPar: arr("aPar"), aFlap: arr("aFlap") },
     pieceOf, labels, mechs: pieces.map((p) => p.mech), skip,
   };
 }

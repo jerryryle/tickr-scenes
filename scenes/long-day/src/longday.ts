@@ -74,8 +74,9 @@ const STREAM_RADIUS = 3;
 // City chunks that leave the view are kept (ChunkStreamer's cache) up to this much geometry
 // (about as much again in GPU buffers), so streets driven again come straight back, and the
 // cells round the truck's route are built ahead into it. Kept chunks hold their sign and plate
-// slots, so the cache sheds its oldest when either atlas runs low.
-const CHUNK_CACHE_BYTES = 512e6;
+// slots, so the cache sheds its oldest when either atlas runs low. The limit keeps Storybrook,
+// whose blocks are the heaviest, inside a board's memory: at 512 MB it ran out within a minute.
+const CHUNK_CACHE_BYTES = 128e6;
 const SIGN_RESERVE = 64, PLATE_RESERVE = 48;
 const FLEET_MS = 2;   // the fleet's templates are baked ahead for about this long a frame (fleet.ts FleetBaker.work)
 const FORK_SPOT_RADIUS = 1.8;   // the spotlight on the forklift in a docked trailer (m): it and its load, from the side

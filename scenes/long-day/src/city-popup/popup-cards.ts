@@ -132,7 +132,9 @@ export class PpCards {
     const n = this.b.view().count;
     if (!n) return null;
     const pos = this.b.view().pos, P = this.pieces;
-    const bld = new Float32Array(n * 4), mech = new Float32Array(n * 4), par = new Float32Array(n * 4), flp = new Float32Array(n * 4), pp = new Float32Array(n * 4);
+    // (The block and the piece's codes stay full floats; the rest, all small numbers near the block,
+    // are half floats. PP_GLSL lists what each attribute holds.)
+    const bld = new Float32Array(n * 4), pk = new Float32Array(n * 4), par = new Float32Array(n * 4), flp = new Float32Array(n * 4);
     // (Each piece's vertex ranges.)
     const ranges: [number, number][][] = P.map(() => []);
     this.runs.forEach((r, i) => ranges[r.piece].push([r.from, i + 1 < this.runs.length ? this.runs[i + 1].from : n]));
@@ -154,25 +156,34 @@ export class PpCards {
     this.runs.forEach((r, i) => {
       const to = i + 1 < this.runs.length ? this.runs[i + 1].from : n, p = P[r.piece], B = p.block, H = r.flap;
       const archLine = p.mech[0] === "arch" ? 0 : p.mech[1] === "arch" ? 1 : -1, a = p.par ?? [];
+      // (A V-fold's point on the fold is kept from the block's middle.)
+      const vf = p.mech[0] === "vfold" || p.mech[1] === "vfold", a0 = (a[0] ?? 0) - (vf ? B.x : 0), a1 = (a[1] ?? 0) - (vf ? B.z : 0);
+      if (B.slot >= PP_SLOTS) throw new Error(`PpCards: block slot ${B.slot} is past the ${PP_SLOTS} the codes hold`);
+      const code = B.slot * 256 + PP_CODE[p.mech[0]] * 32 + PP_CODE[p.mech[1]] * 4 + (H ? H.kind ?? PP_WITH : 0);
+      const k0 = kOf(r.piece, 0), k1 = kOf(r.piece, 1);
       for (let v = r.from; v < to; v++) {
-        bld.set([B.x, B.z, B.y0, B.slot], v * 4);
-        mech.set([PP_CODE[p.mech[0]], PP_CODE[p.mech[1]], kOf(r.piece, 0), kOf(r.piece, 1)], v * 4);
+        bld.set([B.x, B.z, B.y0, code], v * 4);
+        pk.set([k0, k1, H ? H.fold : 0, H ? H.rate ?? 0 : 0], v * 4);
         if (archLine >= 0) {
           // (The vertex's arc length from its half's foot and its offset from the arc, on the open
           // arch: a circle through both feet and the crown.)
           const s0 = a[0], H0 = a[1], r0 = (s0 * s0 + H0 * H0) / (2 * H0), cy = H0 - r0;
           const s = Math.abs(sOf(v, B, archLine)), h = pos[v * 3 + 1] - B.y0 - (a[2] ?? 0);
           par.set([s0, H0, r0 * (Math.atan2(h - cy, s) - Math.atan2(-cy, s0)), Math.hypot(s, h - cy) - r0], v * 4);
-        } else par.set([a[0] ?? 0, a[1] ?? 0, a[2] ?? 0, a[3] ?? 0], v * 4);
-        flp.set(H ? [H.x, H.y, H.z, H.axis] : [0, 0, 0, 0], v * 4);
-        pp.set([H ? H.fold : 0, H ? H.kind ?? PP_WITH : 0, H ? H.rate ?? 0 : 0, 0], v * 4);
+        } else par.set([a0, a1, a[2] ?? 0, a[3] ?? 0], v * 4);
+        flp.set(H ? [H.x - B.x, H.y - B.y0, H.z - B.z, H.axis] : [0, 0, 0, 0], v * 4);
       }
     });
     const mesh = this.b.build(card)!, g = mesh.geometry;
     // (Every vertex needs an aux, untextured (z -1) where nothing printed.)
     if (!g.getAttribute("aAux")) { const ax = new Float32Array(n * 3); for (let v = 0; v < n; v++) ax[v * 3 + 2] = -1; g.setAttribute("aAux", new THREE.BufferAttribute(ax, 3)); }
-    g.setAttribute("aBld", new THREE.BufferAttribute(bld, 4)); g.setAttribute("aMech", new THREE.BufferAttribute(mech, 4)); g.setAttribute("aPar", new THREE.BufferAttribute(par, 4));
-    g.setAttribute("aFlap", new THREE.BufferAttribute(flp, 4)); g.setAttribute("aPp", new THREE.BufferAttribute(pp, 4));
+    g.setAttribute("aBld", new THREE.BufferAttribute(bld, 4)); g.setAttribute("aPk", half(pk, 4)); g.setAttribute("aPar", half(par, 4)); g.setAttribute("aFlap", half(flp, 4));
+    // (The normals as bytes and the colours as half floats: a block's cards are millions of
+    // vertices, and Storybrook's blocks are the heaviest in the catalogue.)
+    const nrm = g.getAttribute("normal").array as Float32Array, n8 = new Int8Array(nrm.length);
+    for (let i = 0; i < nrm.length; i++) n8[i] = Math.round(Math.max(-1, Math.min(1, nrm[i])) * 127);
+    g.setAttribute("normal", new THREE.BufferAttribute(n8, 3, true));
+    g.setAttribute("color", half(g.getAttribute("color").array as Float32Array, 3));
     // (Folding moves vertices well outside where they were authored: the bounds grow to cover it.)
     g.boundingSphere!.radius += 30; mesh.frustumCulled = false;
     const sh = new THREE.Mesh(g, shadow); sh.frustumCulled = false;
@@ -185,12 +196,24 @@ export class PpCards {
   }
 }
 
+// A float attribute stored as half floats.
+function half(a: Float32Array, size: number) {
+  const h = new Uint16Array(a.length);   // (Float16BufferAttribute copies a Float32Array's numbers in unconverted)
+  for (let i = 0; i < a.length; i++) h[i] = THREE.DataUtils.toHalfFloat(a[i]);
+  return new THREE.Float16BufferAttribute(h, size);
+}
+// How many state slots a vertex's code holds: the code is slot * 256 plus the mechanisms and the
+// flap's kind, and a float holds it exactly below 2^24.
+const PP_SLOTS = 65536;
+
 // The fold, in GLSL: ppPose sets ppP (the vertex) and ppN (its normal) from position and normal.
-// aBld is the block's middle x, z, the panel's top and the state slot; aMech the mechanism under
-// each line and the edge clearance k under each; aPar the mechanism's numbers; aFlap and aPp the
-// flap's hinge, fold, kind and rate.
+// aBld is the block's middle x, z, the panel's top, and a code: the state slot times 256, plus the
+// mechanism under the first line times 32, under the second times 4, and the flap's kind. aPk holds
+// the edge clearance k under each line and the flap's fold and rate; aPar the mechanism's numbers
+// (a V-fold's point on the fold from the block's middle); aFlap the flap's hinge from the block's
+// middle at the panel's top, and its axis.
 const PP_GLSL = /* glsl */ `
-attribute vec4 aBld; attribute vec4 aMech; attribute vec4 aPar; attribute vec4 aFlap; attribute vec4 aPp;
+attribute vec4 aBld; attribute vec4 aPk; attribute vec4 aPar; attribute vec4 aFlap;
 uniform sampler2D uPpState; uniform float uPpTime;
 const float PP_PI = 3.14159265, PP_HALF = 1.5707963;
 // (How far under the panel's top a nearly folded piece sinks (m), and between which fractions of the
@@ -220,24 +243,25 @@ void ppArch(float s0, float H0, float sg, float o, float side, float th, out vec
 }
 vec3 ppP; vec3 ppN;
 void ppPose(vec3 p, vec3 n) {
-  int slot = int(aBld.w + 0.5), w = textureSize(uPpState, 0).x;
+  int pc = int(aBld.w + 0.5), slot = pc >> 8, w = textureSize(uPpState, 0).x;
   vec4 st = texelFetch(uPpState, ivec2(slot % w, slot / w), 0);
   int code = int(st.z + 0.5);
   bool lineX = code < 2;
-  int mech = int((lineX ? aMech.x : aMech.y) + 0.5);
-  float k = lineX ? aMech.z : aMech.w, th = mech == 7 ? 0.0 : st.x, b = 0.5 * th;
+  int mech = lineX ? (pc >> 5) & 7 : (pc >> 2) & 7;
+  float k = lineX ? aPk.x : aPk.y, th = mech == 7 ? 0.0 : st.x, b = 0.5 * th;
+  vec3 C = vec3(aBld.x, aBld.z, aBld.y);
   // The flap.
-  int kind = int(aPp.y + 0.5);
+  int kind = pc & 3;
   // (A flap lies flat by the time b is four-fifths of the way to folded, so nothing it carries
   // sticks out of its piece while the halves close on each other.)
-  float fa = aPp.x * (kind == 1 ? st.y : clamp(b / (0.8 * PP_HALF), -0.3, 1.0)) + (kind == 2 ? aPp.z * uPpTime : 0.0);
-  vec3 fx = vec3(cos(aFlap.w), 0.0, -sin(aFlap.w));
-  p = aFlap.xyz + ppRot(p - aFlap.xyz, fx, fa); n = ppRot(n, fx, fa);
+  float fa = aPk.z * (kind == 1 ? st.y : clamp(b / (0.8 * PP_HALF), -0.3, 1.0)) + (kind == 2 ? aPk.w * uPpTime : 0.0);
+  vec3 fx = vec3(cos(aFlap.w), 0.0, -sin(aFlap.w)), hinge = C + aFlap.xyz;
+  p = hinge + ppRot(p - hinge, fx, fa); n = ppRot(n, fx, fa);
   if (mech == 7) { ppP = p; ppN = normalize(n); return; }
   // The section: d points into the flipping half, across the fold; ax runs along it (ppRot about ax
   // by θ turns d up).
   vec3 d = code == 0 ? vec3(1.0, 0.0, 0.0) : code == 1 ? vec3(-1.0, 0.0, 0.0) : code == 2 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 0.0, -1.0);
-  vec3 up = vec3(0.0, 1.0, 0.0), ax = cross(d, up), C = vec3(aBld.x, aBld.z, aBld.y);
+  vec3 up = vec3(0.0, 1.0, 0.0), ax = cross(d, up);
   vec3 r = p - C;
   float s = dot(r, d), h = r.y, t = dot(r, ax);
   vec2 q, nq = vec2(dot(n, d), n.y);
@@ -272,7 +296,7 @@ void ppPose(vec3 p, vec3 n) {
     vec3 fw = lineX ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
     float al = mech == 6 ? 0.7853982 : abs(aPar.z), be = mech == 6 ? PP_HALF : aPar.w;
     float sa = mech == 6 ? (dot(r, fw) >= 0.0 ? 1.0 : -1.0) : (aPar.z >= 0.0 ? 1.0 : -1.0);
-    vec3 O = mech == 6 ? C : vec3(aPar.x, C.y, aPar.y), axp = sa * fw;
+    vec3 O = mech == 6 ? C : C + vec3(aPar.x, 0.0, aPar.y), axp = sa * fw;
     vec3 g1 = cos(al) * axp - sin(al) * d, g20 = cos(al) * axp + sin(al) * d, g2 = ppRot(g20, ax, th);
     float Rr = sqrt(cos(al) * cos(al) + sin(al) * sin(al) * sin(b) * sin(b));
     float kk = atan(sin(al) * sin(b), cos(al)) + acos(clamp(cos(be) / Rr, -1.0, 1.0)), k0 = acos(clamp(cos(be) / cos(al), -1.0, 1.0));
