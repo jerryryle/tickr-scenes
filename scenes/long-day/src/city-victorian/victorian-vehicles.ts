@@ -23,6 +23,7 @@ import { headLamp } from "../cars.ts";
 import { HORSE_COATS, HORSE_PARTS, horseParts, poseHorse } from "../horse.ts";
 import type { HorseLook } from "../horse.ts";
 import type { RigState, StoryRig } from "../storyvehicles.ts";
+import { rigAt } from "../storyvehicles.ts";
 
 // A Victorian rig carries its body's tints (the pure white of its first part takes one per
 // vehicle) and how many of it traffic keeps at once.
@@ -142,14 +143,12 @@ function makeVicRigs(): VicRig[] {
     }));
   }
 
-  const m4 = new THREE.Matrix4(), hb = new THREE.Matrix4(), qq = new THREE.Quaternion(), ee = new THREE.Euler(), vv = new THREE.Vector3(), sc = new THREE.Vector3();
-  const at = (out: THREE.Matrix4, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, s = 1) =>
-    out.compose(vv.set(x, y, z), qq.setFromEuler(ee.set(rx, ry, rz)), sc.set(s, s, s));
+  const hb = new THREE.Matrix4(), at = rigAt;
   // poseTeam poses a team whose withers are at x, scaled by `s` (a donkey is a small horse, a dray
   // horse a big one, and a small horse takes short strides), into out[i..i + HORSE_PARTS); a pair
   // (`pair`) shares its parts, so it is posed abreast (horse.ts poseHorse).
   const poseTeam = (st: RigState, x: number, s: number, out: THREE.Matrix4[], i: number, pair = false) => {
-    hb.compose(vv.set(x, 0, 0), qq.identity(), sc.set(s, s, s));
+    rigAt(hb, x, 0, 0, 0, 0, 0, s);
     poseHorse({ odo: st.odo / s, v: st.v / s, t: st.t, seed: st.seed }, hb, out, i, pair);
   };
   // trot is how a horse-drawn body rides on its springs: a little bounce at the horse's stride, and a sway.

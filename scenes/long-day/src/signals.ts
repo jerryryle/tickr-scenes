@@ -71,8 +71,8 @@ function cycleColor(n: CNode, phase: number, time: number, seed: number): [Signa
 // `ext`: the truck's green is held (it would have turned yellow before the truck got there).
 // (x, z): the node's centre, for the lamps.
 // `from`: the phase that was showing green or yellow when it was asked for (it goes yellow, then
-// red; every other phase stays red), or absent (older saves: `was`, then, for all the others).
-export interface SignalPreempt { node: number; x: number; z: number; phase: number; p0: number; p1: number; was: SignalColor; from?: number; ext?: boolean }
+// red; every other phase stays red). An `ext` request has none.
+export interface SignalPreempt { node: number; x: number; z: number; phase: number; p0: number; p1: number; from?: number; ext?: boolean }
 export const PREEMPT_CHANCE = 0.8;
 export const PREEMPT_MAX = 3;            // requests held at once (the next lights come up fast)
 export const PREEMPT_CLEAR = 5;   // s from a priority request to the truck's green: 2.5 s yellow, 2.5 s all-red
@@ -85,7 +85,7 @@ export function preemptState(prs: SignalPreempt[] | null, node: number, phase: n
   // (The truck's own phase turns green PREEMPT_CLEAR after the request: the others' yellow, then
   // an all-red while what crossed on the yellow clears the junction.)
   if (phase === pr.phase) return time < pr.p0 + PREEMPT_CLEAR ? "red" : time < pr.p1 ? "green" : time < pr.p1 + 2.5 ? "yellow" : "red";
-  return time < pr.p0 + 2.5 && (pr.from === undefined ? pr.was !== "red" : phase === pr.from) ? "yellow" : "red";
+  return time < pr.p0 + 2.5 && phase === pr.from ? "yellow" : "red";
 }
 
 export function signalState(n: CNode, phase: number, time: number, seed: number, pr: SignalPreempt[] | null): SignalColor {

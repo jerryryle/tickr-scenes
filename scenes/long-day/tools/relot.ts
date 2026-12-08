@@ -7,9 +7,9 @@
 // A rule's recipe takes its frame from the city file's layout, which is written to the centimetre,
 // so every recipe of a lotted block comes out a little apart from the drafted one and draws its
 // detail (contents.ts seedOf) afresh.
-// With --sites it relots instead only the blocks, of any district, whose listed contents hold a
-// site (a dock, a stand, a garage or a rental lot) where the rules now put a kerb stop, as when a
-// city's facilities change, and leaves every other block's contents as listed.
+// With --sites it relots instead only the blocks, of any district, whose listed site (a dock, a
+// stand, a garage or a rental lot, or none) is not the one the rules now place, as when a city's
+// facilities change, and leaves every other block's contents as listed.
 // Then redraft the facilities' doors and the pavements' furniture, and the tractors' turns
 // (docs/long-day-cities.md, "Authoring"):
 //   make relot ARGS=<city id> [SITES=1]
@@ -37,12 +37,14 @@ const rlPlan = new CityPlan(rlRuled.key, STYLES[rlRuled.style], rlRuled.key, rlR
 const rlNow = cityContentsOf(rlPlan);
 const rlBlocks: CityFileContents["blocks"] = { ...rlListed.blocks };
 let rlCount = 0;
+// (The site a block's rows hold, if any.)
+const rlSiteOf = (rows: unknown[][]) => (rows.find((r) => RL_SITES.has(r[0] as string))?.[0] as string | undefined) ?? null;
 rlFile.blocks.forEach((L, i) => {
   const B = rlPlan.graph.blockAt(L.at[0], L.at[1])!, d = rlPlan.district(B.kx, B.kz);
-  if (B.id === rlPlan.plaza || siteLayout(rlPlan, B.kx, B.kz).kind !== "kerb") return;
-  if (rlSites ? !(rlListed.blocks[i] ?? []).some((r) => RL_SITES.has(r[0] as string)) : d !== "residential" && d !== "commercial" && d !== "downtown") return;
-  // (A block with nothing on it, as a river's, is left out, as tools/cityfiles.ts contentsRowsOf leaves it.)
+  if (B.id === rlPlan.plaza) return;
   const rows = (rlNow.blocks.get(B.id) ?? []).map(rowOf);
+  if (rlSites ? rlSiteOf(rlListed.blocks[i] ?? []) === rlSiteOf(rows) : siteLayout(rlPlan, B.kx, B.kz).kind !== "kerb" || (d !== "residential" && d !== "commercial" && d !== "downtown")) return;
+  // (A block with nothing on it, as a river's, is left out, as tools/cityfiles.ts contentsRowsOf leaves it.)
   if (rows.length) rlBlocks[i] = rows; else delete rlBlocks[i];
   rlCount++;
 });

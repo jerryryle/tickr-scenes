@@ -56,13 +56,13 @@ interface Car {
   // earlier bookings (each: that car's id and booking, where this car's middle is as its front
   // comes to the zone and as its back leaves, the same for the other) and where it is clear of it.
   bk?: { node: number; from: number; seq: number; pts: number[]; at?: number[]; zones: number[]; end: number; wide?: boolean; dodge?: number; turn?: boolean; also?: number[] } | null;   // wide: turning from the next lane over; dodge: how far over it booked from (below -1, the next lane over: a cable car on its tracks, a car passing); turn: it turns; also: the nodes on past it booked with it (the truck's, where their lines are inside this one: truckBook)
-  gapT?: number;                       // the gap (s) it wants in the bookings ahead before it goes, giving way
+  gapT: number;                        // the gap (s) it wants in the bookings ahead before it goes, giving way
   waitFor?: number;                    // the car whose booking it is waiting short of a zone for (-1: none)
   passStill?: boolean;                 // passing something parked in its lane (last step)
   // Its driver (spawn): the time gap kept to the car ahead (s), the gap left standing behind it
   // (m), how hard it pulls away and how hard it likes to brake (m/s^2), and its pace (of the
-  // vehicle's top speed). Missing (older saves): the middle of each.
-  dT?: number; dS0?: number; dA?: number; dB?: number; dV?: number;
+  // vehicle's top speed). A cast car's are the middle of each (DRIVER_MID).
+  dT: number; dS0: number; dA: number; dB: number; dV: number;
   lastO?: number; mergeUp?: boolean;   // the path's lane offset last step, and which way it last moved   // pedT: how long a pedestrian has held it up   // the vehicle it is held up close behind (-1: none, or not a vehicle), and how long it has crawled (< 0.5 m/s)
   x: number; z: number; h: number; px: number; pz: number; ph: number;   // pose now and one step ago
   odo?: number; podo?: number;         // this is how far it has come (m), now and one step ago (a rig's stride follows it: storyvehicles.ts)
@@ -71,6 +71,8 @@ interface Car {
 
 const TRAFFIC_SPAWN = [70, 150], TRAFFIC_DESPAWN = 175;
 const STUCK_GONE = 55;   // s a vehicle may stand before it is gone (longer than a red light lasts: signals.ts, five phases at most)
+// A driver in the middle of each range spawn draws from: a cast car's.
+const DRIVER_MID = { dT: 1.4, dS0: 2, dA: 1.8, dB: 2.4, dV: 1, gapT: 2 };
 const CABLE_LAYOVER = 8;   // s: how long a cable car stands at the end of its line before it turns round (turnRound)
 const TRUCK_CUT_ROOM = 4;   // m: the least room a car leaves before the truck's nose, moving over in front of it (and a second and a half at its speed)
 const TRUCK_ROOM = 0.1;   // m: the least a car's circles leave the truck's, moving (truckGap)
@@ -110,17 +112,15 @@ export class Traffic {
       obstacles: this.obstacles };
   }
   load(o: ReturnType<Traffic["save"]>, plan: CityPlan) {
-    this.rng.s = o.rng; this.nextId = o.id; this.bookSeq = o.seq ?? 0; this.truckBk = o.truckBk ?? null; this.truckStillT = o.truckStill ?? 0; this.truckYieldsAt = o.truckYields ?? -1; this.truckCar = null;
-    // (`next` absent in older saves, from before cars planned ahead: planned now. A saved null is a
-    // dead end, no way on: drive.)
-    this.cars = o.cars.map((c) => { const path = new Path(plan.graph, c.path); return { ...c, kind: this.kinds.find((k) => k.id === c.kind)!, path, next: c.next ? new Path(plan.graph, c.next) : (c as { next?: unknown }).next === undefined ? this.planOn(plan.graph, path, !!c.cable, path.endA) : null }; });
+    this.rng.s = o.rng; this.nextId = o.id; this.bookSeq = o.seq; this.truckBk = o.truckBk; this.truckStillT = o.truckStill; this.truckYieldsAt = o.truckYields; this.truckCar = null;
+    // (A saved null `next` is a dead end, no way on: drive.)
+    this.cars = o.cars.map((c) => ({ ...c, kind: this.kinds.find((k) => k.id === c.kind)!, path: new Path(plan.graph, c.path), next: c.next ? new Path(plan.graph, c.next) : null }));
     for (const c of this.cars) c.path.eval(c.s, this.pose);   // the path remembers its last lane offset
-    const T = o.truckPath ?? null, tc = o.truckCar ?? null;
+    const T = o.truckPath, tc = o.truckCar;
     this.truckPath = T ? { ...T, path: new Path(plan.graph, T.path) } : null;
-    this.truckLine = o.truckLine ?? null;
+    this.truckLine = o.truckLine;
     this.truckCar = tc ? { ...tc, path: this.truckPath?.path ?? new Path(plan.graph, tc.path) } as unknown as Car : null;
-    this.obstacles.length = 0;
-    if (o.obstacles) this.obstacles.push(...o.obstacles);
+    this.obstacles.length = 0; this.obstacles.push(...o.obstacles);
     this.byId.clear();
     for (const c of this.cars) this.byId.set(c.id, c);
     if (this.truckCar) this.byId.set(-2, this.truckCar);
@@ -323,11 +323,11 @@ export class Traffic {
     const next = this.planOn(G, fit.path, cable, fit.path.endA, P.way[1]);
     const color = kind.colors ? kind.colors[Math.floor(hash2(P.seed, 1) * kind.colors.length)] : 0xffffff;
     const model: TruckModel | null = kind.id === "ryder" ? (hash2(P.seed, 2) < 0.5 ? "box16" : "box26") : null;
-    this.place({ kind, path: fit.path, next, v: fit.v, cable, color, model, odo: 0, ...(P.stand ? { stand: true } : {}), ...(P.way.length ? { way: P.way } : {}) });
+    this.place({ kind, path: fit.path, next, v: fit.v, cable, color, model, odo: 0, ...DRIVER_MID, ...(P.stand ? { stand: true } : {}), ...(P.way.length ? { way: P.way } : {}) });
     return true;
   }
   // A vehicle onto its path, where fits found room for it (its pose there in this.pose).
-  private place(c: { kind: VehicleKindSpec; path: Path; next: Path | null; v: number; cable: boolean; color: number; model: TruckModel | null; odo: number; dT?: number; dS0?: number; dA?: number; dB?: number; dV?: number; gapT?: number; stand?: boolean; way?: number[] }) {
+  private place(c: { kind: VehicleKindSpec; path: Path; next: Path | null; v: number; cable: boolean; color: number; model: TruckModel | null; odo: number; dT: number; dS0: number; dA: number; dB: number; dV: number; gapT: number; stand?: boolean; way?: number[] }) {
     const P = this.pose;
     this.cars.push({ ...c, s: 0, dodge: c.cable ? -3 : 0, dodgeTarget: c.cable ? -3 : 0, dodgeV: 0, holdT: 0, stillT: 0, committed: -1, stopFor: -1, blockedBy: -1, slowT: 0, pedT: 0, acc: 0,
       x: P.x, z: P.z, h: P.h, px: P.x, pz: P.z, ph: P.h, id: this.nextId++, podo: c.odo, ...(c.way ? { wayAt: 0 } : {}) });
@@ -735,10 +735,7 @@ export class Traffic {
   // Car c's way through the junction on its path, replanned straight on (and the plan after it),
   // if there is one: whether it was.
   private straightOn(c: Car, G: CityGraph): boolean {
-    // (A way through one junction only: one through two (from older saves) would have straight on
-    // from the first undo the way it came.)
-    const r = c.path.route, d = r.edges.length === 1 ? r.d : -1;
-    if (d < 0) return false;
+    const r = c.path.route, d = r.d;
     // (Nor a cast car's way through a junction its way pins.)
     if (c.way && c.wayAt! < c.way.length) return false;
     const ok = (e: number) => G.streets[e >> 1].inCity && (!c.cable || !!G.streets[e >> 1].tags.cable);
@@ -933,7 +930,7 @@ export class Traffic {
     // But one swinging wide round something parked at the corner, from its lane.)
     const fp = () => this.footprint(P, n, c.dodge < -1 && !(n.move !== "S" && c.passStill) ? c.dodge : 0, n.move !== "S");
     if (sigOk && !exitBlocked && !queued && first && dLine < Math.max(30, c.v * 4)) { this.book(c, n, fp()); return this.zoneStop(c, rel, line); }
-    if (sigOk && !exitBlocked && !queued && dLine < 2.5 && c.v < 4) { const f = fp(); if (!(N.control === "stop" && this.pedFirst(c, f)) && this.gapOk(c, n, f, rel, c.gapT ?? 2)) { this.book(c, n, f); return this.zoneStop(c, rel, line); } }
+    if (sigOk && !exitBlocked && !queued && dLine < 2.5 && c.v < 4) { const f = fp(); if (!(N.control === "stop" && this.pedFirst(c, f)) && this.gapOk(c, n, f, rel, c.gapT)) { this.book(c, n, f); return this.zoneStop(c, rel, line); } }
     // (Too close to stop and not booked, as on a light changing, or turning left on the yellow: in
     // it goes, last in line.)
     if ((tooClose && sigOk) || (yellowLeft >= 0 && !exitBlocked && !queued)) {
@@ -1203,7 +1200,7 @@ export class Traffic {
     // from where the car will be in 0.6 s too, as its speed follows the limit that far behind; and
     // from where it is, so a turn it is in still holds it to the end.)
     const sa = c.s + c.v * 0.6;
-    let limit = Math.min(c.kind.vmax * (c.dV ?? 1), p.speedLimit(c.s, 2.5), p.speedLimit(sa, 2.5), c.next ? c.next.speedLimit(sa - p.length, 2.5) : Infinity);
+    let limit = Math.min(c.kind.vmax * c.dV, p.speedLimit(c.s, 2.5), p.speedLimit(sa, 2.5), c.next ? c.next.speedLimit(sa - p.length, 2.5) : Infinity);
     let hardStop = Infinity, signalBrake = 0;
     // (No way on past the end of its way, a rare dead end (validMove): it stops there, braking to
     // it, not driving on into nothing.)
@@ -1277,13 +1274,8 @@ export class Traffic {
       let busy = false;
       for (const o of this.cars) {
         if (o === c || o.v <= 1 || Math.hypot(o.x - N.x, o.z - N.z) >= 16) continue;
-        // (By the junction it is at or coming to: on a way through more than one (from older
-        // saves), not necessarily its first.)
-        const r = o.path.route, ns = o.path.nodes;
-        let k = ns.findIndex((q) => q.sOut > o.s);
-        if (k < 0) k = ns.length - 1;
-        const from = k > 0 ? ns[k].from : r.d, to = k > 0 ? ns[k].to : r.edges.length ? r.edges[0] : -1;
-        const into = k > 0 ? ns[k].sLine + (r.before - ns[0].sLine) : r.before;   // (where it is into the junction: as far past its line as the first's mouth is)
+        // (By the junction its path goes through: every car's path goes through one.)
+        const r = o.path.route, from = r.d, to = r.edges.length ? r.edges[0] : -1, into = r.before;
         const onRing = !!G.streets[from >> 1].ring, joining = to >= 0 && !!G.streets[to >> 1].ring;
         if (!onRing && !joining) continue;                       // out on an approach street
         if (G.dedgeTo(from) === y.node && (!joining || o.s > into)) continue;   // coming off the ring here, or gone on past
@@ -1536,11 +1528,11 @@ export class Traffic {
     // own time gap and standing gap, closing slower on one going slower. Each driver has their own
     // (spawn). Only an overlap stops a car dead.
     {
-      const A = c.dA ?? 1.8, B = c.dB ?? 2.4, v0 = Math.max(0.1, limit);
+      const A = c.dA, B = c.dB, v0 = Math.max(0.1, limit);
       let want = A * (1 - (c.v / v0) ** 4);
       if (gap < Infinity) {
         if (gap < -1) hardStop = Math.min(hardStop, c.s);
-        const sStar = (c.dS0 ?? 2) + Math.max(0, c.v * (c.dT ?? 1.4) + c.v * (c.v - gapV) / (2 * Math.sqrt(A * B)));
+        const sStar = c.dS0 + Math.max(0, c.v * c.dT + c.v * (c.v - gapV) / (2 * Math.sqrt(A * B)));
         want -= A * (sStar / Math.max(gap, 0.2)) ** 2;
       }
       want = THREE.MathUtils.clamp(want, -8, A);

@@ -73,9 +73,14 @@ export class PpBlocks {
   }
   // Entries added since the save (a chunk built later, which the chunk cache still holds) go back
   // to the state `add` gives them.
+  // (Every entry is written again only when the load changed one: a seek. Undoing a frame's
+  // part-tick, which steps nothing, leaves them as they were.)
   load(s: PbMotion[]) {
-    for (let i = 0; i < this.e.length; i++) { const E = this.e[i], m = s[i] ?? PB_ADDED; E.mode = m.mode; E.t0 = m.t0; E.hd = m.hd; E.bPrev = m.bPrev; E.flex = m.flex; }
-    this.all = true;
+    for (let i = 0; i < this.e.length; i++) {
+      const E = this.e[i], m = s[i] ?? PB_ADDED;
+      if (E.mode === m.mode && E.t0 === m.t0 && E.hd === m.hd && E.bPrev === m.bPrev && E.flex === m.flex) continue;
+      E.mode = m.mode; E.t0 = m.t0; E.hd = m.hd; E.bPrev = m.bPrev; E.flex = m.flex; this.all = true;
+    }
   }
   // (Scrub tests: the motion of the entries not folded, in one figure, for longday.ts scrubTestLog. A
   // folded entry is left out: one the replay has from the chunk cache before playing forward added it.)

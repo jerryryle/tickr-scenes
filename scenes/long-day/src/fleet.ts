@@ -10,6 +10,7 @@ import { HorseTeam } from "./carriage.ts";
 import { teamLayout } from "./truckspec.ts";
 import { HORSE_COATS } from "./horse.ts";
 import type { TruckModel } from "./truckspec.ts";
+import type { ParkedLook } from "./styles.ts";
 import type { StallPose } from "./city.ts";
 import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";
@@ -102,7 +103,7 @@ export class FleetBaker {
   }
   // The templates a city's trucks take, in its look: every model parked in its lots, and the Ryder
   // trucks in its traffic (traffic.ts: hitched, as carriages).
-  aheadCity(toon: number, carriage: number, atomic: number, popup = false) {
+  aheadCity({ toon, carriage, atomic, popup }: ParkedLook) {
     for (const model of TRUCK_MODELS) this.ahead(model, toon, carriage, atomic, false, popup);
     if (carriage > 0) for (const model of RYDER_TRAFFIC) this.ahead(model, toon, carriage, atomic, true);
   }
@@ -122,7 +123,7 @@ export class FleetBaker {
 
   // A Ryder truck in traffic (traffic.ts): baked as a parked one is, and as a carriage, hitched to
   // its team, whose horses are drawn live (userData.team: pose them from how far it has come).
-  vehicle(model: TruckModel, toon: number, carriage: number, atomic: number, popup = false): THREE.Object3D | null {
+  vehicle(model: TruckModel, { toon, carriage, atomic, popup }: ParkedLook): THREE.Object3D | null {
     if (carriage <= 0) return this.build([{ model, x: 0, z: 0, h: 0, toon, atomic }], popup);
     const parts = this.partsFor(model, toon, carriage, atomic, true, false);
     const g = new THREE.Group();

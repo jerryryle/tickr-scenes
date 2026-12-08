@@ -1,5 +1,5 @@
 // This tool redraws the blocks of a catalogue city whose kerb facility has no front door on any side
-// a truck stops along (city.ts kerbDoors finds none in their buildings: test/doors.ts). Each such
+// a truck stops along (tools/doorprobe.ts finds none in their buildings: test/doors.ts). Each such
 // block's contents are drawn again by the rules under another seed, one after another, until its
 // buildings give a door on one of those sides, and that draw is written into the city's contents file
 // in place of the block's listed contents. Every other block keeps its listed contents.
@@ -10,7 +10,8 @@
 // (tools/relot.ts gives the order).
 // Args: a city's id [--dry]
 import * as THREE from "three@0.187.0";
-import { forgetKerbDoors, kerbDoors, makeCityChunkBuilder } from "../src/city.ts";
+import { makeCityChunkBuilder } from "../src/city.ts";
+import { doorsOf, forgetWorkedDoors } from "./doorprobe.ts";
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { CityFile, CityFileContents } from "../src/cityfile.ts";
 import { CONTENTS, rowOf } from "../src/contents.ts";
@@ -31,7 +32,7 @@ const rdMats = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshL
 // (The city with the given contents and its file's doors left out, as test/doors.ts works them out.)
 function rdBare(blocks: CityFileContents["blocks"]) {
   const F: CityFile = { ...rdFile, blocks: rdFile.blocks.map(({ doors: _d, ...b }) => b), contents: () => ({ blocks, streets: rdListed.streets, outskirts: rdListed.outskirts }) };
-  forgetKerbDoors();
+  forgetWorkedDoors();
   return new CityPlan(F.key, STYLES[F.style], F.key, F);
 }
 // The sides of block i that a truck stops along, when none of them has a door (test/doors.ts asks
@@ -41,7 +42,7 @@ function rdMissing(plan: CityPlan, i: number): number[] {
   if (!B || !B.inCity || ((B.kx + B.kz) & 1) || holdsNoStop(plan, B.kx, B.kz) || doorlessPark(plan, B.kx, B.kz)) return [];
   const L = siteLayout(plan, B.kx, B.kz);
   if (L.kind !== "kerb" && L.kind !== "stand") return [];
-  const ds = kerbDoors(plan, B.kx, B.kz), out: number[] = [];
+  const ds = doorsOf(plan, B.kx, B.kz), out: number[] = [];
   for (let side = 0; side < B.sides.length; side++) {
     if (!G.hasFrontage(B.sides[side]) || (L.kind === "stand" && side !== L.side)) continue;
     if (ds[side]) return [];

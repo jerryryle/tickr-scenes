@@ -16,7 +16,7 @@ import { Batch } from "../geom.ts";
 import { rigKind } from "../vehiclekinds.ts";
 import { headLamp, tailLamp } from "../cars.ts";
 import type { VicRig } from "../city-victorian/victorian-vehicles.ts";
-import type { RigState } from "../storyvehicles.ts";
+import { rigAxles } from "../storyvehicles.ts";
 
 // (The rigs are made at first use, all in a closure: its names are its own when the modules are flattened.)
 let fairRigsMade: VicRig[] | null = null;
@@ -121,13 +121,8 @@ function makeFairRigs(): VicRig[] {
     }
   }
 
-  const qq = new THREE.Quaternion(), ee = new THREE.Euler(), vv = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
-  const at = (out: THREE.Matrix4, x: number, y: number, z: number, rz = 0) => out.compose(vv.set(x, y, z), qq.setFromEuler(ee.set(0, 0, rz)), one);
-  // A car's pose: its body (part 0) riding a little on its springs, its axles (parts 1 and 2) rolling.
-  const axles = (xF: number, rF: number, xR: number, rR: number, k = 0.03) => (st: RigState, out: THREE.Matrix4[]) => {
-    at(out[0], 0, k * Math.min(1, st.v / 3) * Math.sin(st.t * 7 + st.seed), 0);
-    at(out[1], xF, rF, 0, -st.odo / rF); at(out[2], xR, rR, 0, -st.odo / rR);
-  };
+  // A car's pose: its body riding a little on its springs, its axles rolling (rigAxles).
+  const axles = (xF: number, rF: number, xR: number, rR: number, k = 0.03) => rigAxles(xF, rF, xR, rR, k, 7);
 
   // ---- the turbine bubble-top --------------------------------------------------------------------
   const BUBBLE_BODY: Sec[] = [

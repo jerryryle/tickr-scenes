@@ -19,6 +19,7 @@ import * as THREE from "three@0.187.0";
 import { Batch } from "../geom.ts";
 import type { CityPlan } from "../cityplan.ts";
 import type { DockLayout } from "../facilities.ts";
+import { worksSite } from "../facilities.ts";
 import { InkBatch, skFillMaterial, skHash, skInkMaterial, SK_DRAWINGS } from "../sketch.ts";
 import { SK_INK, SK_PAPER } from "./sketch-style.ts";
 import { skWaterTower, type SkPen } from "./sketch-buildings-town.ts";
@@ -223,11 +224,8 @@ export class PrintingWorksFx {
 
   build(plan: CityPlan, layout: (bx: number, bz: number) => DockLayout | null) {
     this.clear();
-    const id = plan.worksBlock; if (id < 0 || plan.style.theme?.id !== "sketch") return;
-    const Bk = plan.graph.blocks[id], L = layout(Bk.kx, Bk.kz);
-    if (!L || !Bk.anchor) return;
-    const G = plan.graph, face = Bk.anchor.face, delta = Bk.anchor.delta;
-    this.buildAt(pwFrameOf((a, n) => { const p = G.facePt(face, a + delta, n); return [p.x, p.z]; }));
+    const site = worksSite(plan, "sketch", layout); if (!site) return;
+    this.buildAt(pwFrameOf(site.P));
   }
 
   // buildAt builds the moving parts in frame F (a tool scene builds them here directly).

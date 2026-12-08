@@ -432,7 +432,7 @@ const vmCarriageFleet: Subject = {
     const kit = vmKit(), baker = new FleetBaker(kit), root = new THREE.Group();
     vmKerb(root, ctx.mats.solid);
     root.add(baker.build(VM_TRUCKS.map((model, i) => ({ model, x: i * 14 - 10, z: 9, h: 0, carriage: 1 })))!);
-    const walkers = (["box16", "box26"] as TruckModel[]).map((m, i) => { const g = baker.vehicle(m, 0, 1, 0)!; root.add(g); return { g, x: i * 16 }; });
+    const walkers = (["box16", "box26"] as TruckModel[]).map((m, i) => { const g = baker.vehicle(m, { toon: 0, carriage: 1, atomic: 0, popup: false })!; root.add(g); return { g, x: i * 16 }; });
     let time = 0;
     return {
       root, focus: new THREE.Vector3(), size: 10, ground: false,

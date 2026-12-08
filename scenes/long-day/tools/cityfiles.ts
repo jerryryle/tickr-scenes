@@ -2,7 +2,8 @@
 // writes a generated city's plan out with cityFileOfPlan, and it and test/catalogue.ts check a
 // city with cityProblems.
 import * as THREE from "three@0.187.0";
-import { kerbDoors, makeCityChunkBuilder } from "../src/city.ts";
+import { makeCityChunkBuilder } from "../src/city.ts";
+import { doorsOf } from "./doorprobe.ts";
 import { streetFrontage } from "../src/citykit.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { CITY_HI, CITY_LO, cityDistance } from "../src/citylimits.ts";
@@ -16,7 +17,7 @@ import { BLOCK, RING } from "../src/grid.ts";
 import { signalPoles, stopSignPosts } from "../src/signals.ts";
 import { insidePoint, STREET_HALF, STREET_KERB } from "../src/cityfile.ts";
 import type { CityFile, CityFileBlock, CityFileContents, CityFileFreeway, CityFileGate, CityFileNode, CityFileStreet, StreetTag } from "../src/cityfile.ts";
-import { facilityAt, siteLayout } from "../src/facilities.ts";
+import { facilityAt, holdsNoStop, RENTAL_LOTS, siteLayout } from "../src/facilities.ts";
 import type { StyleId } from "../src/styles.ts";
 import "./ruleblocks.ts";   // (the rules, for a city drawn without its contents file)
 
@@ -30,10 +31,6 @@ const cm = (v: number) => Math.round(v * 100) / 100;
 export function streetFurnitureOf(plan: CityPlan, pavement: { x: number; z: number; r: number; kind: number }[] | null = null): Map<number, [string, "l" | "r", number][]> {
   const G = plan.graph, mats = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshLambertMaterial(), lamp: new THREE.MeshBasicMaterial() };
   const build = makeCityChunkBuilder(mats, plan), rec: number[] = [], pseen = new Set<string>();
-  // Every block's doors are worked out first. A chunk asks for its blocks' doors, and for a city
-  // without them on file that runs probe builds of other tiles, which would record what stands on
-  // their pavements in their own coordinates.
-  if (pavement) for (const B of G.blocks) if (B.inCity) kerbDoors(plan, B.kx, B.kz);
   FURNITURE.out = rec;
   try {
     for (let cx = CITY_LO - RING; cx <= CITY_HI + RING; cx++) for (let cz = CITY_LO - RING; cz <= CITY_HI + RING; cz++) {
@@ -101,7 +98,7 @@ function tractorBansAt(G: CityPlan["graph"], N: CityPlan["graph"]["nodes"][numbe
   return out.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
 }
 
-// A street's furniture slid out from in front of the city's front doors (city.ts kerbDoors): each
+// A street's furniture slid out from in front of the city's front doors (tools/doorprobe.ts doorsOf): each
 // piece within a door's width (and DOOR_GAP either side) moves along its sidewalk to the nearest
 // spot clear of the door, the other pieces, what else stands there (`pavement`: lights, trees,
 // posts) and a stand's own stretch, and no nearer its corners than the placing allows
@@ -118,7 +115,7 @@ function clearDoors(plan: CityPlan, furniture: Map<number, [string, "l" | "r", n
   const push = (m: Map<string, [number, number][]>, k: string, s: [number, number]) => (m.get(k) ?? m.set(k, []).get(k)!).push(s);
   for (const B of G.blocks) {
     if (!B.inCity || B.water) continue;
-    const ds = kerbDoors(plan, B.kx, B.kz);
+    const ds = doorsOf(plan, B.kx, B.kz);
     B.sides.forEach((f, side) => {
       const d = ds[side], st = G.streets[f >> 1], at = (a: number) => (f & 1 ? st.len - a : a), key = `${st.id}${f & 1 ? "l" : "r"}`;
       if (d && d.y === undefined) push(doors, key, [at(d.a) - d.half - DOOR_GAP, at(d.a) + d.half + DOOR_GAP]);
@@ -152,10 +149,10 @@ function clearDoors(plan: CityPlan, furniture: Map<number, [string, "l" | "r", n
   return furniture;
 }
 
-// A facility block's doors as its city file lists them (kerbDoors: the file's own when it has
+// A facility block's doors as its city file lists them (doorsOf: the file's own when it has
 // them, else worked out from its buildings), or undefined for a block that lists none.
 export function fileDoorsOf(plan: CityPlan, bx: number, bz: number): CityFileBlock["doors"] {
-  const ds = kerbDoors(plan, bx, bz).filter((d): d is KerbDoor => !!d);
+  const ds = doorsOf(plan, bx, bz).filter((d): d is KerbDoor => !!d);
   if (!ds.length && siteLayout(plan, bx, bz).kind !== "kerb") return undefined;
   return ds.map((d) => ({ side: d.side, a: cm(d.a), n: cm(d.n), frame: d.frame, panel: d.panel, half: cm(d.half), h: cm(d.h),
     ...(d.plain ? { plain: true as const } : {}), ...(d.wide ? { wide: true as const } : {}), ...(d.y !== undefined ? { y: cm(d.y) } : {}) }));
@@ -203,8 +200,7 @@ export function cityFileOfPlan(plan: CityPlan, id: string, name: string): CityFi
     if (!B.inCity) out.outside = true;
     const lots = plan.fileLots(B.id);
     if (lots) out.lots = lots;
-    // (Its facility's doors, as the scene would find them on its buildings: kerbDoors, which reads
-    // a file's own when it has them.)
+    // (Its facility's doors: a file's own when it has them, else as its buildings put them.)
     if (out.facility) { const ds = fileDoorsOf(plan, B.kx, B.kz); if (ds) out.doors = ds; }
     return out;
   });
@@ -262,6 +258,9 @@ export function cityProblems(plan: CityPlan): string[] {
     const f = plan.face(B.kx, B.kz, L.side);
     if (f < 0 || !G.drivable(f)) out.push(`block ${B.kx},${B.kz}: its ${L.kind}'s kerb cannot be driven along`);
   }
+  // (A truck changes only at a rental lot: in a city with none, the next city's truck would take
+  // its place at the hand-over, out on the road.)
+  if (!G.blocks.some((B) => B.inCity && RENTAL_LOTS.includes(facilityAt(plan, B.kx, B.kz)) && !holdsNoStop(plan, B.kx, B.kz))) out.push("no rental lot");
   return out;
 }
 

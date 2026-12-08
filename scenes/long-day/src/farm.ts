@@ -16,7 +16,7 @@ function parts(key: string, mat: THREE.Material, build: (add: (name: string, f: 
   let p = cache.get(key);
   if (!p) {
     const out: Parts = {};
-    build((name, f) => { const b = new Batch(); f(b); out[name] = b.build(mat)!.geometry; });
+    build((name, f) => { const b = new Batch(); f(b); const g = out[name] = b.build(mat)!.geometry; g.userData.shared = true; });
     cache.set(key, p = out);
   }
   return p;
@@ -26,7 +26,7 @@ function parts(key: string, mat: THREE.Material, build: (add: (name: string, f: 
 const animalGeo = new Map<string, THREE.BufferGeometry[]>();
 function animalMeshes(key: string, builders: ((b: Batch) => void)[], mat: THREE.Material, root: THREE.Object3D) {
   let g = animalGeo.get(key);
-  if (!g) { g = builders.map((f) => { const b = new Batch(); f(b); return b.build(mat)!.geometry; }); animalGeo.set(key, g); }
+  if (!g) { g = builders.map((f) => { const b = new Batch(); f(b); const geo = b.build(mat)!.geometry; geo.userData.shared = true; return geo; }); animalGeo.set(key, g); }
   return g.map((geo) => { const m = new THREE.Mesh(geo, mat); m.matrixAutoUpdate = false; root.add(m); return m; });
 }
 
@@ -62,7 +62,7 @@ export class Horse {
     this.meshes = animalMeshes("ranchHorse", horseParts(RANCH_HORSE), mat, this.root);
     this.seat.matrixAutoUpdate = false; this.root.add(this.seat);
     let g = animalGeo.get("westernSaddle");
-    if (!g) { const b = new Batch(); westernSaddle(b); g = [b.build(mat)!.geometry]; animalGeo.set("westernSaddle", g); }
+    if (!g) { const b = new Batch(); westernSaddle(b); g = [b.build(mat)!.geometry]; g[0].userData.shared = true; animalGeo.set("westernSaddle", g); }
     this.seat.add(new THREE.Mesh(g[0], mat));
     const rider = new Character(mat, RANCHER), p = restPose();
     p.hipL = p.hipR = 0.4; p.knL = p.knR = -0.6;            // astride: thighs forward and out over the barrel, shins hanging down its sides

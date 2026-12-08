@@ -21,7 +21,7 @@ import { SB } from "./storybook-palette.ts";
 import { puffScale } from "../puffs.ts";
 import type { SbP3 } from "./storybook-buildings-town.ts";
 import type { CityPlan } from "../cityplan.ts";
-import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockStair, dockUsedBays } from "../facilities.ts";
+import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockStair, dockUsedBays, worksSite } from "../facilities.ts";
 import type { DockLayout } from "../facilities.ts";
 
 // WORKS holds the layout, in the site frame.
@@ -290,11 +290,8 @@ export class KnittingWorksFx {
 
   build(plan: CityPlan, layout: (bx: number, bz: number) => DockLayout | null) {
     this.clear();
-    const id = plan.worksBlock; if (id < 0) return;
-    const B = plan.graph.blocks[id], L = layout(B.kx, B.kz);
-    if (!L || !B.anchor) return;
-    const G = plan.graph, face = B.anchor.face, delta = B.anchor.delta;
-    const F = worksFrameOf((a, n) => { const p = G.facePt(face, a + delta, n); return [p.x, p.z]; });
+    const site = worksSite(plan, "storybook", layout); if (!site) return;
+    const L = site.L, F = worksFrameOf(site.P);
     this.F = F; this.L = L; this.built = `${plan.seed}`;
     const W = WORKS, R = worksRates(), al = new THREE.Vector3(F.al[0], 0, F.al[1]).normalize();
     this.axis.crossVectors(al, WORKS_UP).normalize();

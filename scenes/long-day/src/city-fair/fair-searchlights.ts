@@ -11,7 +11,7 @@ import * as THREE from "three@0.187.0";
 import { Batch } from "../geom.ts";
 import type { CityPlan } from "../cityplan.ts";
 import type { DockLayout } from "../facilities.ts";
-import { DOCK_PLATFORM, dockDoorH } from "../facilities.ts";
+import { DOCK_PLATFORM, dockDoorH, worksSite } from "../facilities.ts";
 import { FAIRGROUND } from "./fair-landmark-fairground.ts";
 
 // A beam's length and its radius at the far end (m), how bright it is at full night, and each
@@ -44,12 +44,8 @@ export class FairSearchlights {
     for (const o of [...this.group.children]) { this.group.remove(o); (o as THREE.Mesh).geometry.dispose(); }
     for (const m of this.beams) this.back.remove(m);
     this.beams = []; this.bases = []; this.jets = [];
-    const id = plan.worksBlock;
-    if (id < 0 || plan.style.theme?.id !== "fair") return;
-    const Bk = plan.graph.blocks[id], L = layout(Bk.kx, Bk.kz);
-    if (!L || !Bk.anchor) return;
-    const G = plan.graph, face = Bk.anchor.face, delta = Bk.anchor.delta, H = FAIRGROUND.hall;
-    const at = (a: number, n: number) => { const p = G.facePt(face, a + delta, n); return [p.x, p.z]; };
+    const site = worksSite(plan, "fair", layout); if (!site) return;
+    const L = site.L, at = site.P, H = FAIRGROUND.hall;
     const y = FAIRGROUND.y0 + DOCK_PLATFORM + dockDoorH(L) + H.above + 0.6, a0 = L.a0 - H.over + 1.2, a1 = L.a1 + H.over - 1.2, n0 = L.wall + 1.2, n1 = H.back - 1.2;
     const lamps = new Batch();
     for (const [a, n] of [[a0, n0], [a1, n0], [a0, n1], [a1, n1]]) {

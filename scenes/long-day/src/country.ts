@@ -5,12 +5,10 @@
 // so the drive can be entered at any moment (seeking) and always plays out the same way.
 // The world is in its own coordinates (the road starts at the origin); country world.ts draws it.
 //
-// The truck pulls into a truck stop (Ryder keeps a rental counter at each) when the next city needs a different truck (the
-// spare waits in the apron; the driver changes trucks), and waits at a railroad crossing for a
-// train on longer drives. The drive ends at about city speed, entering the next city's edge.
+// The truck waits at a railroad crossing for a train on longer drives. The drive ends at about city
+// speed, entering the next city's edge.
 import * as THREE from "three@0.187.0";
 import { hash2, hash3 } from "./rng.ts";
-import type { TruckModel } from "./truckspec.ts";
 import type { CityStyle, ThemeId } from "./styles.ts";
 import { lerpWeather, weatherMix } from "./climate.ts";
 import type { Climate, WeatherMix } from "./climate.ts";
@@ -247,13 +245,23 @@ export function herdDist(m: HerdMember, tau: number) {
 }
 const herdTime = (m: HerdMember, d: number) => { let lo = 0, hi = 400; for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (herdDist(m, mid) < d) lo = mid; else hi = mid; } return hi; };
 // A farm tractor towing a hay wagon (piece "tractor", in farm country): it pulls out of a field
-// gate on the right at the piece's s (along an arc from TRACTOR_R back up the field track) as
-// the truck comes up, drives on at TRACTOR_V, and turns off into another field at s + TRACTOR_B.
+// gate on the right TRACTOR_IN past the piece's s (along an arc from TRACTOR_R back up the field
+// track) as the truck comes up, drives on at TRACTOR_V, and turns off into another field
+// TRACTOR_B further on (tractorGates).
 // The truck catches it up, follows for a while and passes it in the other lane (the oncoming lane
 // is kept clear), back in its own once well past (TractorRun records where, from the motion).
 export const TRACTOR_V = 6.2, TRACTOR_B = 700, TRACTOR_LEN = 1000, TRACTOR_R = 14.15, TRACTOR_PULL = 5;
+export const TRACTOR_IN = 260;   // m: where its run starts, past the piece's s
 export const TRACTOR_GAP = 120;   // m: a tractor's run keeps this clear of the other pieces (a herd keeps 300)
 export const TRACTOR_FRONT = 3.1, TRACTOR_TAIL = 5.7;   // its nose and its wagon's tail, from its rear axle
+// Where a tractor piece at s has the gates of its two fields, along the road.
+export const tractorGates = (s: number): [number, number] => [s + TRACTOR_IN - TRACTOR_R + 1, s + TRACTOR_IN + TRACTOR_B + TRACTOR_R - 1];
+// Where a herd or a tractor at s (len long) needs farm land (farmland or prairie), for the drafter
+// (tools/roadgen.ts) and a visit's spec (editDrive): a herd at all of these places, as it crosses
+// from field to field, and a tractor at one of its gates at least.
+export function farmPlaces(kind: "cattle" | "tractor", s: number, len: number): { at: number[]; all: boolean } {
+  return kind === "cattle" ? { at: [s - 200, s + len + 100], all: true } : { at: tractorGates(s), all: false };
+}
 export interface TractorRun { appear: number; follow: number; pass0: number; pass1: number }
 export interface FerryPlan { s: number; booth: number; q0: number; q1: number; board: number; land: number }   // (the light goes green this long before the truck pulls off)
 
@@ -652,9 +660,8 @@ export function editDrive(M: RoadMap, spec: DriveSpec, back: boolean) {
       between(900, SB - 500);
       const gap = herd ? 300 : TRACTOR_GAP, farm = (d: number) => { const b = landAt(d); return b === "farmland" || b === "prairie"; };
       for (const q of others) { const [c, d] = raw(q); if (m0 < d + gap && m1 + gap > c) fail(`lies within ${gap} m of the ${q.kind} at ${c.toFixed(0)} m (map)`); }
-      // (A herd crosses from farm land to farm land; a tractor needs a field at one of its gates.)
-      if (herd) { for (const d of [s - 200, s + len + 100]) if (!farm(d)) fail(`is in ${landAt(d)}, not farmland or prairie, at ${d.toFixed(0)} m`); }
-      else if (!farm(s) && !farm(s + TRACTOR_B)) fail(`has neither of its field gates (${s.toFixed(0)} m, ${(s + TRACTOR_B).toFixed(0)} m) in farmland or prairie`);
+      const F = farmPlaces(a.kind as "cattle" | "tractor", s, len), at = F.at.map((d) => `${landAt(d)} at ${d.toFixed(0)} m`).join(", ");
+      if (F.all ? !F.at.every(farm) : !F.at.some(farm)) fail(`needs farmland or prairie at ${F.all ? "each" : "one"} of ${at}`);
     } else if (a.kind === "rail") {
       if (s < 900 || s > SB - 700) fail(`does not lie between 900 m and ${(SB - 700).toFixed(0)} m along the drive`);
       near("truckstop", 400);
@@ -727,7 +734,6 @@ interface CountryInput {
   frame?: { x: number; z: number; h: number };
   endFrame?: { x: number; z: number; h: number };
   dEst: number;      // (the journey's plan for it: only in keys)
-  fromTruck: TruckModel; toTruck: TruckModel;
   fromStyle: CityStyle; toStyle: CityStyle; fromName: string; toName: string;
   fromClimate: Climate; toClimate: Climate;
   toFreeway?: boolean;   // the next city has a freeway and this is its way in: the road comes up onto a flyover beside it
@@ -839,7 +845,7 @@ export class CountryRoad {
         const cross = this.dc(p, p.s + CATTLE_X), sideA = (p.way === this.dir ? -p.side : p.side) as 1 | -1;
         this.cattle = { s: cross - CATTLE_X, cross, sideA, n: p.variant };
       }
-      if (p.kind === "tractor" && p.way === this.dir) this.tractor = { s: p.s + 260 };
+      if (p.kind === "tractor" && p.way === this.dir) this.tractor = { s: p.s + TRACTOR_IN };
     }
     // How long the drive takes at cruising pace with no stops, to the hand-over (its stops make it
     // longer: fitDuration).
@@ -1060,7 +1066,6 @@ export class CountryRoad {
   point(s: number, n: number, out: Pose): Pose { return this.v.point(s, n, out); }
   // How much of the land at s is the next city's (0 the last city's, 1 the next's).
   blendAt(s: number) { const b = this.geo.blendAt(this.ds(s)); return this.dir > 0 ? b : 1 - b; }
-  isFrom(s: number, n = 0) { const a = this.geo.isA(this.ds(s), this.dir * n); return this.dir > 0 ? a : !a; }
   // The truck's height and grade at s: the road's, or up the on-ramp and on the freeway.
   truckY(s: number) { return this.baseAt(s) + (this.inp.toFreewayMerge ? (s > this.gateS ? FW_TOP : onRampY(this.gateS - s)) : 0); }
   truckGrade(s: number, wb = 5) { return (this.truckY(s + wb) - this.truckY(s)) / wb; }   // (rear axle to front)
@@ -1083,8 +1088,6 @@ export class CountryRoad {
   boatRear(s: number) { const F = this.ferry!; return THREE.MathUtils.clamp(s - FERRY_BOARD, F.q0 + BOAT_GAP, F.q1 - BOAT_L - BOAT_GAP); }
   // The truck is on the boat at drive time t.
   aboardAt(t: number) { const F = this.ferry; if (!F) return false; const s = this.sAt(t); return s > F.board - 0.3 && s < F.land + 0.3; }
-  // A piece's span of ground, in this drive's coordinates.
-  groundOf(p: RoadPiece) { return pieceGround(p); }
   // The truck's lane offset: the right lane, easing to and from a city street's kerb lane at the
   // gates at both ends.
   laneAt(s: number) { return this.baseLane(s) + this.weighOffset(s) + this.passOffset(s); }
@@ -1177,10 +1180,6 @@ export class CountryRoad {
   weatherAt(t: number): WeatherMix {
     const k = this.inp.kind === "arrival" || t >= this.D ? 1 : smooth(THREE.MathUtils.clamp((t / this.D - 0.33) / 0.34, 0, 1));
     return lerpWeather(weatherMix(this.inp.fromClimate.weather), weatherMix(this.inp.toClimate.weather), k);
-  }
-  pieceNear(s: number, ahead: number, behind: number): RoadPiece | null {
-    for (const p of this.pieces) if (p.s + p.len > s - behind && p.s < s + ahead) return p;
-    return null;
   }
   // A set piece worth a roadside shot while the truck (at s) approaches it: where to put the
   // camera and what to frame with the truck. Stops always get one; other pieces most of the time.

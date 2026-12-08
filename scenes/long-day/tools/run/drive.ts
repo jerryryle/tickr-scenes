@@ -18,7 +18,7 @@ export function worldDrive(id: string, back: boolean, opts: { spec?: DriveSpec; 
   if (!r) throw new Error(`no world road ${id}`);
   const from = back ? r.b.city : r.a.city, to = back ? r.a.city : r.b.city;
   const j = new Journey(readConfig({ seed: 1 } as SceneEnv), 0, season, { visits: { [n]: { city: from, season, weather, driveOut: spec }, [n + 1]: { city: to, arriveBy: id, season, weather } }, probes });
-  const road = j.makeExitRoad(n, j.visits.of(n + 1).arrive.out, 0, "box16");
+  const road = j.makeExitRoad(n, j.visits.of(n + 1).arrive.out, 0);
   road.setMotion(road.fitDuration(road.plannedSeconds, 0, 0), 0, 0);
   return road;
 }
