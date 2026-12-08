@@ -61,7 +61,10 @@ export interface CityStyle {
 // makeToon, makeCarriage, makeAtomic, Truck.popupCard).
 // Whether a city's trucks are carriages behind a team, whose nose is the team's (truckspec.ts truckExtents).
 export const hitched = (s: CityStyle) => s.theme?.parked === "carriage";
-export function parkedLook(s: CityStyle) { const p = s.theme?.parked; return { toon: p === "toon" ? 1 : 0, carriage: p === "carriage" ? 1 : 0, atomic: p === "atomic" ? 1 : 0, popup: p === "card" }; }
+// How a city's own Ryder trucks look, parked and in traffic (CityTheme.parked), as the truck's
+// looks take it (truck.ts toon, carriage, atomic and popupCard).
+export interface ParkedLook { toon: number; carriage: number; atomic: number; popup: boolean }
+export function parkedLook(s: CityStyle): ParkedLook { const p = s.theme?.parked; return { toon: p === "toon" ? 1 : 0, carriage: p === "carriage" ? 1 : 0, atomic: p === "atomic" ? 1 : 0, popup: p === "card" }; }
 
 // Each style is defined in its folder, beside its cities (docs/long-day-cities.md).
 export const STYLES: Record<StyleId, CityStyle> = {

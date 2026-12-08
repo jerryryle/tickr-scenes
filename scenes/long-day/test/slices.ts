@@ -49,7 +49,7 @@ import { citySeedOf } from "../src/country.ts";
       const key = `${st.city}/${st.exit.gate}/${st.exit.dEst}`;
       if (key !== seen) {
         seen = key; roads++;
-        const A = j.makeExitRoad(st.city, st.exit.gate, st.exit.dEst, st.truck, true), B = j.makeExitRoad(st.city, st.exit.gate, st.exit.dEst, st.truck);
+        const A = j.makeExitRoad(st.city, st.exit.gate, st.exit.dEst, true), B = j.makeExitRoad(st.city, st.exit.gate, st.exit.dEst);
         let n = 0; while (!A.prepare(1)) n++;
         if (n < 4) errs.push(`seed ${seed} city ${st.city}: the road out in only ${n} pieces`);
         if (roadSig(A) !== roadSig(B)) errs.push(`seed ${seed} city ${st.city}: the road out built ahead differs`);

@@ -32,6 +32,9 @@ import { BACK_BEND, BACK_CARRY, CARRY_TOP, CLIMB_UP, DOOR_STEP, DRIVER_INSET, FL
 
 
 type CrewSave = { f: Record<string, unknown>; gag: THREE.Vector3; gagOn: boolean };   // (the vector kept when there is no gag)
+// A chore that moves one trip's load into or out of the bed: a stow (by hand) or a forklift's wait.
+const isTrip = (c: Chore | null | undefined) => !!c && (c.kind === "stow" || (c.kind === "wait" && !!c.forklift && !c.handoff));
+
 export class Crew {
   readonly driver: Character;
   readonly helper: Character;
@@ -352,8 +355,6 @@ export class Crew {
     const ph = j.dwellPhase(), ch = j.chores;
     let trips = 0, before = 0;
     const idx = ph.chore ? ch.indexOf(ph.chore) : ph.phase === "startup" ? ch.length : -1;
-    // A trip is a stow (by hand) or a forklift wait.
-    const isTrip = (c: Chore | null | undefined) => !!c && (c.kind === "stow" || (c.kind === "wait" && !!c.forklift && !c.handoff));
     for (let k = 0; k < ch.length; k++) if (isTrip(ch[k])) { trips++; if (k < idx) before++; }
     const i = isTrip(ph.chore) || stop.kind === "pickup" ? before : before - 1;
     return { i: THREE.MathUtils.clamp(i, 0, Math.max(0, trips - 1)), trips };
@@ -1312,9 +1313,9 @@ export class Crew {
     // (What stays on the pavement once the truck has gone: a drop's every load, a pickup's none.)
     const tp = truck.root.position;
     const key = Crew.paveKey(stop);
-    if (stop.kind === "drop" && !this.pave.some((q) => q.key === key)) {
-      // (Where the chores set it down: the walk to the first fetch ends at its spot.)
-      this.paveSet(key, this.paveFor(stop, truck.model, tp.x, tp.y, tp.z, truck.heading, j.st.city, 0, fetchSpots(j.chores)));
+    if (stop.kind === "drop") {
+      // (Where the chores set it down: the walk to the first fetch ends at its spot. Recorded once.)
+      if (!this.pave.some((q) => q.key === key)) this.paveSet(key, this.paveFor(stop, truck.model, tp.x, tp.y, tp.z, truck.heading, j.st.city, 0, fetchSpots(j.chores)));
     }
     else this.paveSet(key, null);
     const ph = j.dwellPhase(), ch = j.chores, idx = ph.chore ? ch.indexOf(ph.chore) : ph.phase === "startup" ? ch.length : -1;
@@ -1662,7 +1663,7 @@ export class Crew {
   // ledger changes halfway through.
   private bedView(j: Journey, truck: Truck, stop: Stop): Aboard[] {
     const ph = j.dwellPhase();
-    const steps = j.chores.filter((c) => c.kind === "stow" || (c.kind === "wait" && !!c.forklift && !c.handoff));
+    const steps = j.chores.filter(isTrip);
     let done = 0;
     if (ph.phase === "close" || ph.phase === "enter" || ph.phase === "startup") done = steps.length;
     else if (ph.chore) {

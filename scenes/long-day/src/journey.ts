@@ -127,10 +127,10 @@ interface JourneyState {
   clockBase: number;                // the journey time the city's clock starts from (clockTime): its start, unless its visit's spec gives another
   retryAt: number;                  // after a failed job search, when to look again
   departAt: number;                 // city time the truck left town (the end of its gate street), or -1
-  departV: number; departS0: number; departTruck: TruckModel;   // its speed, how far onto the road it already was, and its truck
+  departV: number; departS0: number;   // its speed, and how far onto the road it already was
   exit: { gate: number; dEst: number } | null;   // the gate it is leaving by (its graph's gates) and the planned drive to the hand-over
   exitStep?: number;   // the step the way out was planned on (its road is built from the next: exitRoadAhead)
-  prev?: { gate: number; dEst: number; fromTruck: TruckModel; departAt: number; departV: number; departS0: number; countryD?: number } | null;   // the last city's road out, to keep drawing it after the hand-over
+  prev?: { gate: number; dEst: number; departAt: number; departV: number; departS0: number; countryD?: number } | null;   // the last city's road out, to keep drawing it after the hand-over
   truck: TruckModel; mode: Mode; modeTime: number; dwellTotal: number; dwellDone: boolean;
   route: Route | null; s: number; v: number; at: { d: number; before: number; lane?: number };   // the dedge the truck is on, how far short of its end, and its lane (kerb unless said)
   stopS: number; backS: number;     // where the truck stops, and where it reverses to (dock stops)
@@ -389,7 +389,7 @@ export class Journey {
     // In through the gate its way in arrives at: the slot starts on the highway, ARRIVE_DUR seconds out.
     this.entry = this.arriveOf(N).in;
     const st: JourneyState = {
-      city: N, citySeed, cityTime: 0, simTime: start, cityStart: start, step: 0, retryAt: 0, departAt: -1, departV: 0, departS0: 0, departTruck: "box26", exit: null,
+      city: N, citySeed, cityTime: 0, simTime: start, cityStart: start, step: 0, retryAt: 0, departAt: -1, departV: 0, departS0: 0, exit: null,
       truck, mode: "inbound", modeTime: 0,
       dwellTotal: 0, dwellDone: false, route: null, s: 0, v: V_JOIN, at: this.gateIn(),
       stopS: 0, backS: 0, dockExit: null, spare: null, parked: null,
@@ -808,8 +808,8 @@ export class Journey {
         if (st.cityTime + this.estimate(job, this.fromTruck()) + this.gateTime(this.fromBlock(last.bx, last.bz)) + this.driveOf(st.city) + 20 > this.period) { this.log("no time for a final pickup"); job = null; }
       }
       // Without it, the truck still has to be the one the next city starts with.
-      const want = this.freightFor(st.city + 1)?.truck;
-      if (!job && want && want !== st.truck) {
+      const want = this.startTruck(st.city + 1);
+      if (!job && want !== st.truck) {
         const lot = this.findNear(RENTAL_LOTS, bx, bz, LOT_SEARCH, new Set(), 1, this.lotTruck(want))[0];
         if (lot) job = [{ kind: "swap", site: lot, job: ++st.jobCounter, cargo: "", units: 0, truck: want }];
       }
@@ -1481,9 +1481,10 @@ export class Journey {
     this.settlePrev();
     // The drive out over: the next city starts, exactly as its seed says, now.
     if (this.st.mode === "country" && this.st.cityTime + 1e-6 >= this.st.departAt + this.countryLength) {
-      const old = this.st, fromTruck = this.exitRoad?.inp.fromTruck ?? old.truck;
+      const old = this.st, driven = this.exitRoad;
       this.entryState(this.st.city + 1, old.simTime);
-      if (old.exit && old.departAt >= 0) this.st.prev = { gate: old.exit.gate, dEst: old.exit.dEst, fromTruck, departAt: old.departAt, departV: old.departV, departS0: old.departS0, countryD: old.countryD };
+      if (old.exit && old.departAt >= 0) this.st.prev = { gate: old.exit.gate, dEst: old.exit.dEst, departAt: old.departAt, departV: old.departV, departS0: old.departS0, countryD: old.countryD };
+      this.prevRoad = driven && this.st.prev ? { key: this.prevKey(), road: driven } : null;
       this.log(`arrived in city ${this.st.city}`);
       this.placePose();
       this.settlePrev();
@@ -1558,14 +1559,14 @@ export class Journey {
             && signalWait(N, sg.phase, this.clockTime, seed) > 4
             && hash3(N.kx, N.kz, signalCycleIndex(N, this.clockTime), seed, 0x9e1) < PREEMPT_CHANCE) {
           st.preempt.push({ node: sg.node, x: N.x, z: N.z, phase: sg.phase, p0: this.clockTime, p1: this.clockTime + PREEMPT_CLEAR + Math.max(6, dist / 5 + 6),
-            was: signalState(N, (sg.phase + 1) % Math.max(2, N.phases), this.clockTime, seed, null), from: this.liveOther(N, sg.phase, seed) });
+            from: this.liveOther(N, sg.phase, seed) });
         }
         // Or hold a green that would change before the truck gets there.
         if (state === "green" && dist < 90 && st.preempt.length < PREEMPT_MAX && !st.preempt.some((p) => p.node === sg.node)) {
           const eta = dist / Math.max(st.v, 4);
           if (signalGreenLeft(N, sg.phase, this.clockTime, seed) < eta + 2
               && hash3(N.kx, N.kz, signalCycleIndex(N, this.clockTime), seed, 0x9e2) < PREEMPT_CHANCE)
-            st.preempt.push({ node: sg.node, x: N.x, z: N.z, phase: sg.phase, p0: this.clockTime, p1: this.clockTime + eta + 5, was: "red", ext: true });
+            st.preempt.push({ node: sg.node, x: N.x, z: N.z, phase: sg.phase, p0: this.clockTime, p1: this.clockTime + eta + 5, ext: true });
         }
         this.lightAhead = state;
         if (state === "green" || st.committed === key) break;
@@ -1907,12 +1908,12 @@ export class Journey {
     const n = this.aboardUnits - keep.reduce((a, k) => a + (k.kind === "drop" ? k.units : 0), 0);
     if (n > 0) { st.unloaded += n; st.aboard = st.aboard.filter((a) => keep.some((k) => k.kind === "drop" && a.job === k.job && a.dest === siteKey(k.site!))); }
     this.log(`out of time; ${Math.max(0, n)} units handed off, leaving`);
-    // The truck the next city starts with, if there is time to change to it on the way.
-    const want = this.freightFor(st.city + 1)?.truck, swap: Stop[] = [];
-    if (want && want !== st.truck && !keep.some((k) => k.kind === "swap")) {
+    // The truck the next city starts with, changed to on the way even when that runs over time: the
+    // next city starts in it, and without the swap the truck would change at the hand-over.
+    const want = this.startTruck(st.city + 1), swap: Stop[] = [];
+    if (want !== st.truck && !keep.some((k) => k.kind === "swap")) {
       const lot = this.findNear(RENTAL_LOTS, bx, bz, LOT_SEARCH, new Set(), 1, this.lotTruck(want))[0];
-      if (lot && st.cityTime + this.estimate([...keep, { kind: "swap", site: lot, job: 0, cargo: "", units: 0 }], this.fromTruck()) + this.gateTime(this.fromBlock(lot.bx, lot.bz)) + this.driveOf(st.city) < this.period)
-        swap.push({ kind: "swap", site: lot, job: ++st.jobCounter, cargo: "", units: 0, truck: want });
+      if (lot) swap.push({ kind: "swap", site: lot, job: ++st.jobCounter, cargo: "", units: 0, truck: want });
     }
     st.stops = [...keep, ...swap, { kind: "depart", site: null, job: -1, cargo: "", units: 0 }]; st.intercity = true;
   }
@@ -1951,7 +1952,7 @@ export class Journey {
   // metres along it already.
   private leave(s0: number) {
     const st = this.st;
-    st.mode = "country"; st.modeTime = 0; st.departAt = st.cityTime; st.departTruck = st.truck;
+    st.mode = "country"; st.modeTime = 0; st.departAt = st.cityTime;
     st.departV = st.v; st.departS0 = s0;
     // (As long as the road was laid for, or as long as it takes: country.ts fitDuration.)
     const road = this.exitEntry(false)?.road;
@@ -1990,7 +1991,7 @@ export class Journey {
     const st = this.st;
     if (!st.exit) return null;
     const key = `${this.cfg.seed}/${st.city}/${st.exit.gate}/${st.exit.dEst}`;
-    if (!this.exitCache || this.exitCache.key !== key) this.exitCache = { key, road: this.makeExitRoad(st.city, st.exit.gate, st.exit.dEst, st.truck, ahead), motion: "" };
+    if (!this.exitCache || this.exitCache.key !== key) this.exitCache = { key, road: this.makeExitRoad(st.city, st.exit.gate, st.exit.dEst, ahead), motion: "" };
     return this.exitCache;
   }
   // The road out for what is drawn ahead of the drive: EXIT_AHEAD steps after the way out is
@@ -2012,9 +2013,9 @@ export class Journey {
   // so the city's plan is built for it, the last city's too after a seek): its world road's map,
   // driven this way (from b to a when the road's b is this city), on to the next city's gate, up
   // beside the freeway when that gate is the freeway's way in (g0).
-  makeExitRoad(N: number, gate: number, dEst: number, fromTruck: TruckModel, ahead = false): CountryRoad {
+  makeExitRoad(N: number, gate: number, dEst: number, ahead = false): CountryRoad {
     const gt = this.planOf(N).graph.gates[gate]!, e = gateEnd(gt), N1 = N + 1;
-    return new CountryRoad({ ...this.roadInputs(N, N1, this.leaveOf(N)), seed: this.cfg.seed, city: N, index: this.visits.of(N).index, kind: "exit", driveSeed: this.visits.of(N).drive, frame: e, dEst, fromTruck, toTruck: this.startTruck(N1) }, ahead);
+    return new CountryRoad({ ...this.roadInputs(N, N1, this.leaveOf(N)), seed: this.cfg.seed, city: N, index: this.visits.of(N).index, kind: "exit", driveSeed: this.visits.of(N).drive, frame: e, dEst }, ahead);
   }
   // A drive's road and its cities, from city N to city N1 along `way`.
   private roadInputs(N: number, N1: number, way: RoadWay) {
@@ -2034,21 +2035,20 @@ export class Journey {
     };
   }
   // The last city's road out, while it is still at hand: longday.ts keeps drawing it behind the truck
-  // after the hand-over. From the journey state, so a seek within this city finds it too.
-  private prevCache: { key: string; road: CountryRoad } | null = null;
+  // after the hand-over. The road just driven, handed on at the hand-over (stepJourney); after a
+  // seek, built again from the journey state.
+  private prevRoad: { key: string; road: CountryRoad } | null = null;
+  private prevKey() { const p = this.st.prev!; return `${this.cfg.seed}/${this.st.city - 1}/${p.gate}/${p.dEst}/${p.departAt}/${p.departV}/${p.departS0}`; }
   get previousExit(): CountryRoad | null {
-    const c = this.exitCache, st = this.st, p = st.prev;
+    const p = this.st.prev;
     if (!p) return null;
-    // (The road this journey drove, if it is that one: built, and with the motion it was driven
-    // with. After a seek it may be one built ahead and never driven.)
-    if (c && c.road.built && c.key === `${this.cfg.seed}/${st.city - 1}/${p.gate}/${p.dEst}` && c.motion === `${p.departAt.toFixed(1)}/${p.departV}/${p.departS0}`) return c.road;
-    const key = `${this.cfg.seed}/${st.city - 1}/${p.gate}/${p.dEst}/${p.fromTruck}/${p.departAt}/${p.departV}/${p.departS0}`;
-    if (!this.prevCache || this.prevCache.key !== key) {
-      const road = this.makeExitRoad(st.city - 1, p.gate, p.dEst, p.fromTruck);
+    const key = this.prevKey();
+    if (this.prevRoad?.key !== key) {
+      const road = this.makeExitRoad(this.st.city - 1, p.gate, p.dEst);
       road.setMotion(p.countryD ?? Math.max(COUNTRY_MIN, p.dEst), p.departV, p.departS0);
-      this.prevCache = { key, road };
+      this.prevRoad = { key, road };
     }
-    return this.prevCache.road;
+    return this.prevRoad.road;
   }
   // City N's plan: this city's, or the next's as its road out needs it (whether it has its sea:
   // CityPlan falls back to none), kept to be this city's when the journey gets there. (The last
@@ -2086,7 +2086,7 @@ export class Journey {
       // (Its last stretch: the drive before it is the last city's. Placed by its end, at this gate.)
       this.arrivalCache = new CountryRoad({
         ...this.roadInputs(N0, st.city, this.arriveOf(st.city)), seed: this.cfg.seed, city: st.city, index: this.visit.index, kind: "arrival", driveSeed: this.visit.drive,
-        endFrame: { x: e.x, z: e.z, h: e.h + Math.PI }, dEst: 0, fromTruck: st.truck, toTruck: st.truck,
+        endFrame: { x: e.x, z: e.z, h: e.h + Math.PI }, dEst: 0,
         toStyle: this.plan.style, toClimate: this.climate, toName: this.plan.name,
       });
     }

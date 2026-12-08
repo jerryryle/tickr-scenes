@@ -463,6 +463,16 @@ const FLEET: TruckModel[] = ["box16", "box26", "box26", "reefer", "flatbed", "bo
 // The face a city's works fronts, and how far along it the grid's 60 m frame starts (citygraph.ts
 // CBlock.anchor): its block's anchor, or for one of the grid's square blocks (the pop-up city's box
 // works) its site's side framed as an anchor would be. Null when the city has no works.
+// A theme's works site in a plan: its dock's layout and the map from the site's (a, n) to the
+// world's (x, z). None where the plan's works is not theme `theme`'s or stands on no square block's
+// anchor.
+export function worksSite(plan: CityPlan, theme: string, layout: (bx: number, bz: number) => DockLayout | null): { L: DockLayout; P: (a: number, n: number) => [number, number] } | null {
+  if (plan.worksBlock < 0 || plan.style.theme?.id !== theme) return null;
+  const G = plan.graph, B = G.blocks[plan.worksBlock], L = layout(B.kx, B.kz);
+  if (!L || !B.anchor) return null;
+  const { face, delta } = B.anchor;
+  return { L, P: (a, n) => { const p = G.facePt(face, a + delta, n); return [p.x, p.z]; } };
+}
 export function worksAnchor(plan: CityPlan): { face: number; delta: number } | null {
   if (plan.worksBlock < 0) return null;
   const G = plan.graph, B = G.blocks[plan.worksBlock];

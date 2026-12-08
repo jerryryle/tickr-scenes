@@ -24,6 +24,7 @@ import { FACADE } from "../facadetiles.ts";
 import { puffScale } from "../puffs.ts";
 import type { CityPlan } from "../cityplan.ts";
 import type { DockLayout } from "../facilities.ts";
+import { worksSite } from "../facilities.ts";
 import { VIC, VIC_GASLIGHT } from "./victorian-buildings-town.ts";
 
 type BrP3 = [number, number, number];
@@ -423,11 +424,8 @@ export class SteamBreweryFx {
 
   build(plan: CityPlan, layout: (bx: number, bz: number) => DockLayout | null) {
     this.clear();
-    const id = plan.worksBlock; if (id < 0 || plan.style.theme?.id !== "victorian") return;
-    const Bk = plan.graph.blocks[id], L = layout(Bk.kx, Bk.kz);
-    if (!L || !Bk.anchor) return;
-    const G = plan.graph, face = Bk.anchor.face, delta = Bk.anchor.delta;
-    this.buildAt(breweryFrameOf((a, n) => { const p = G.facePt(face, a + delta, n); return [p.x, p.z]; }));
+    const site = worksSite(plan, "victorian", layout); if (!site) return;
+    this.buildAt(breweryFrameOf(site.P));
     this.built = `${plan.seed}`;
   }
 

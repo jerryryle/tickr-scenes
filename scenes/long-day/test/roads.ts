@@ -68,7 +68,7 @@ import { artItem } from "../src/artplay.ts";
     const PA = plan(A), PB = plan(B), ga = PA.graph.gates[A.gates.findIndex((g) => g?.id === r.a.gate)]!, gb = PB.graph.gates[B.gates.findIndex((g) => g?.id === r.b.gate)]!;
     const fw = (P: CityPlan) => freewayGate(P.seed) ? P.fwCurve : null;
     const inp = (back: boolean) => ({
-      seed: 0, city: 0, index: 0, kind: "exit" as const, map: M, back, driveSeed: 1, dEst: 0, fromTruck: "box16" as const, toTruck: "box16" as const,
+      seed: 0, city: 0, index: 0, kind: "exit" as const, map: M, back, driveSeed: 1, dEst: 0, 
       fromStyle: STYLES[(back ? B : A).style as StyleId], toStyle: STYLES[(back ? A : B).style as StyleId], fromName: "", toName: "",
       fromClimate: c, toClimate: c, fromCurve: fw(back ? PB : PA), toCurve: fw(back ? PA : PB), toGateEnd: freewayGate((back ? PA : PB).seed) ? gateEnd(back ? ga : gb) : null,
       fromKey: (back ? B : A).key, toKey: (back ? A : B).key, toFreeway: false,

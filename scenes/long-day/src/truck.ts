@@ -175,14 +175,19 @@ export class TruckKit {
     const key = `${name}/${step}`;
     let m = this.swoopMats.get(key);
     if (m) return m;
-    let tex = this.swoopTex[name];
-    if (!tex) { tex = this.swoopTex[name] = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; }
+    const tex = this.swoopTexture(name);
     m = sharpMipmaps(new THREE.MeshLambertMaterial({ map: this.livery[name].map }));
     applySwoop(m, tex, step / ATOMIC_SWOOP_STEPS);
     applyDriverSpot(m); applyLampLight(m); applySketchTone(m); applyCraftPaper(m);
     this.swoopMats.set(key, m);
     this.paintSwoops();
     return m;
+  }
+  // A livery's swoop texture, made at first use and painted once there are any (paintSwoops).
+  private swoopTexture(name: LiveryName) {
+    let tex = this.swoopTex[name];
+    if (!tex) { tex = this.swoopTex[name] = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; }
+    return tex;
   }
   private paintSwoops() {
     if (this.swoopsPainted || !canBakeTextures() || !Object.keys(this.swoopTex).length) return;
@@ -198,8 +203,7 @@ export class TruckKit {
       g.beginPath(); g.moveTo(0, top); g.lineTo(x0, top); g.quadraticCurveTo(w - 0.1 * (w - x0), top, w, up);
       g.lineTo(w, up + (bot - top)); g.quadraticCurveTo(w - 0.1 * (w - x0), bot, x0, bot); g.lineTo(0, bot); g.closePath();
       g.fillStyle = hex(ATOMIC_FIN); g.fill();
-      let tex = this.swoopTex[name];
-      if (!tex) { tex = this.swoopTex[name] = new THREE.Texture(); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; }
+      const tex = this.swoopTexture(name);
       tex.image = canvas; tex.needsUpdate = true;
     }
   }

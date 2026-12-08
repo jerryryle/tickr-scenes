@@ -1,8 +1,9 @@
-// Test: every door in every catalogue city stands in a wall (city.ts doorWalls), so that no door is
+// Test: every door in every catalogue city stands in a wall (tools/doorprobe.ts doorWalls), so that no door is
 // left standing on its own on a lawn or a pavement. A door fails when the wall behind it is more
 // than 0.3 m back at any of the probe's three rays across its width.
 // An optional argument, part of a city's id, limits the check to the cities whose ids contain it.
-import { doorWalls, kerbDoors } from "../src/city.ts";
+import { kerbDoors } from "../src/city.ts";
+import { doorWalls } from "../tools/doorprobe.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { catalogue } from "../src/world.ts";
 import { STYLES } from "../src/styles.ts";

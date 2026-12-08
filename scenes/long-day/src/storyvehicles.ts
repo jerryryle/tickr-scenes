@@ -19,6 +19,19 @@ import { SB } from "./city-storybook/storybook-palette.ts";
 import type { SbP3 } from "./city-storybook/storybook-buildings-town.ts";
 
 export interface RigState { odo: number; v: number; t: number; seed: number }
+// The pose helpers every themed city's rigs share. rigAt sets a part's matrix: placed at (x, y, z),
+// turned by (rx, ry, rz) and scaled by (sx, sy, sz).
+const rigQ = new THREE.Quaternion(), rigE = new THREE.Euler(), rigV = new THREE.Vector3(), rigS = new THREE.Vector3();
+export function rigAt(out: THREE.Matrix4, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
+  return out.compose(rigV.set(x, y, z), rigQ.setFromEuler(rigE.set(rx, ry, rz)), rigS.set(sx, sy, sz));
+}
+// How far a body riding on its springs is lifted: up to k, at hz, as it gets up to walking pace.
+export const rigBob = (st: RigState, k: number, hz: number) => k * Math.min(1, st.v / 3) * Math.sin(st.t * hz + st.seed);
+// A four-wheeled vehicle's pose: its body (part 0) bobbing (rigBob), its front and rear axles (parts 1
+// and 2, at xF and xR, their wheels' radii rF and rR) rolling.
+export const rigAxles = (xF: number, rF: number, xR: number, rR: number, k: number, hz: number) => (st: RigState, out: THREE.Matrix4[]) => {
+  rigAt(out[0], 0, rigBob(st, k, hz), 0); rigAt(out[1], xF, rF, 0, 0, 0, -st.odo / rF); rigAt(out[2], xR, rR, 0, 0, 0, -st.odo / rR);
+};
 // A rig takes its size, top speed and tints from its kind (vehiclekinds.ts rigKind), which traffic
 // steps by; its parts and their pose are its own.
 export interface StoryRig {
@@ -33,9 +46,7 @@ let rigsMade: StoryRig[] | null = null;
 export function storyRigs(): StoryRig[] { return rigsMade ??= makeRigs(); }
 function makeRigs(): StoryRig[] {
   const TAU = Math.PI * 2;
-  const m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), qq = new THREE.Quaternion(), ee = new THREE.Euler(), vv = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
-  const at = (out: THREE.Matrix4, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) =>
-    out.compose(vv.set(x, y, z), qq.setFromEuler(ee.set(rx, ry, rz)), one.set(sx, sy, sz));
+  const m4 = new THREE.Matrix4(), m5 = new THREE.Matrix4(), at = rigAt;
   const gait = (v: number, full = 2.5) => Math.min(1, v / full);   // this is how much of its stride it puts into it, by speed
 // eye draws a friendly cartoon eye looking ahead (+x) from (x, y, z): it is white, with a big dark pupil and a glint.
 const eye = (b: Batch, x: number, y: number, z: number, r: number) => {

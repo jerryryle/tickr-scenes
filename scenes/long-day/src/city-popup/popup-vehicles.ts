@@ -22,6 +22,7 @@ import { headLamp, tailLamp } from "../cars.ts";
 import { ppEdgeOf, PCF_STICK } from "./popup-craft.ts";
 import { ppTriCard } from "./popup-kit.ts";
 import { KG } from "./popup-palette.ts";
+import { rigAt, rigAxles, rigBob } from "../storyvehicles.ts";
 
 // A pop-up rig has the shape of the other towns' (storyvehicles.ts StoryRig, victorian-vehicles.ts
 // VicRig), written out here so that this file does not import those towns. It is posed from how far
@@ -111,13 +112,9 @@ function makePcarRigs(): PcarRig[] {
     if (boot) sideCard(b, 0.06, -len, 0, 0.2, 0.08, INK, 0, 0.05);
   };
 
-  const qq = new THREE.Quaternion(), ee = new THREE.Euler(), vv = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), mm = new THREE.Matrix4();
-  const at = (out: THREE.Matrix4, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => out.compose(vv.set(x, y, z), qq.setFromEuler(ee.set(rx, ry, rz)), one);
-  const bob = (st: PcarState, k = 0.015) => k * Math.min(1, st.v / 3) * Math.sin(st.t * 8 + st.seed);
-  // A four-wheeled vehicle's pose: its body (part 0) riding a little, its axles (parts 1 and 2) rolling.
-  const fourWheel = (xF: number, xR: number, r: number) => (st: PcarState, out: THREE.Matrix4[]) => {
-    at(out[0], 0, bob(st), 0); at(out[1], xF, r, 0, 0, 0, -st.odo / r); at(out[2], xR, r, 0, 0, 0, -st.odo / r);
-  };
+  const mm = new THREE.Matrix4(), at = rigAt, bob = (st: PcarState, k = 0.015) => rigBob(st, k, 8);
+  // A four-wheeled vehicle's pose: its body riding a little, its axles rolling (rigAxles).
+  const fourWheel = (xF: number, xR: number, r: number) => rigAxles(xF, r, xR, r, 0.015, 8);
   // A pedalled leg pair from hip (hx, hy) to pedals on a crank `crank` long about (bx, by), turned
   // `turn`: thigh and shin of each side (parts k..k+3), posed by the two-bone solution.
   function pedal(out: THREE.Matrix4[], k: number, hip: [number, number], bb: [number, number], crank: number, th: number, sh: number, turn: number) {

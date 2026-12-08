@@ -1,5 +1,5 @@
-// Test: a kerb facility's block has a front door for the driver on at least one side (city.ts
-// kerbDoors), and a park's stand or an industrial yard's container has one on its own side, so
+// Test: a kerb facility's block has a front door for the driver on at least one side (tools/
+// doorprobe.ts), and a park's stand or an industrial yard's container has one on its own side, so
 // no load appears from, or vanishes into, thin air. A park with no building, such as Storybrook's
 // Bandstand, has no door, and its loads go on the pavement (facilities.ts doorlessPark). The truck stops along a side with a door when
 // it can reach one (journey.ts, a kerb stop's goals). Checks every other block of the city, of any
@@ -8,7 +8,8 @@
 // The doors are worked out from the city's buildings, as the drafting tool does (its file's own
 // left out), and each must be where the file lists it.
 // Args (all optional): a catalogue city id (by default every catalogue city).
-import { DOOR_CLASHES, kerbDoors } from "../src/city.ts";
+import { kerbDoors } from "../src/city.ts";
+import { DOOR_CLASHES, doorsOf } from "../tools/doorprobe.ts";
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import { cityById } from "../src/visits.ts";
 import { STYLES } from "../src/styles.ts";
@@ -28,7 +29,7 @@ import { doorlessPark, facilityAt, holdsNoStop, siteLayout } from "../src/facili
       if (!blk.inCity || ((bx + bz) & 1) || holdsNoStop(j.plan, bx, bz) || doorlessPark(j.plan, bx, bz)) continue;   // (every other block; not one with no building, where no job goes, nor a park, which has no door: facilities.ts)
       const L = siteLayout(j.plan, bx, bz);
       if (L.kind !== "kerb" && L.kind !== "stand") continue;
-      const ds = kerbDoors(j.plan, bx, bz), bare: number[] = [];
+      const ds = doorsOf(j.plan, bx, bz), bare: number[] = [];
       let doored = 0;
       for (let side = 0; side < blk.sides.length; side++) {
         if (!j.plan.graph.hasFrontage(blk.sides[side])) continue;   // (a sliver between close intersections: no frontage)

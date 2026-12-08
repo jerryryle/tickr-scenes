@@ -8,7 +8,7 @@ import { smooth } from "../src/route.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { gateEnd } from "../src/citylimits.ts";
 import { Frame, freewayGate, FW_ENTRANCE_SIGN, FW_OFF_D, FW_SHIFT } from "../src/freewaygeom.ts";
-import { ARRIVE_LEN, LAND_DS, CATTLE_LEN, COAST_FADE, CUT_RUN, FERRY_LEN, FW_STRAIGHT_IN, HILL_EASE, HILL_FLAT, HILLS, LAND_SEAM, MAX_GRADE, pieceGround, pieceSpan, ROAD_DS, ROAD_PAD, STRAIGHT_IN, STRAIGHT_OUT, TRACTOR_B, TRACTOR_GAP, TRACTOR_LEN, TURN_ROOM, WEIGH_LEN } from "../src/country.ts";
+import { ARRIVE_LEN, LAND_DS, CATTLE_LEN, farmPlaces, COAST_FADE, CUT_RUN, FERRY_LEN, FW_STRAIGHT_IN, HILL_EASE, HILL_FLAT, HILLS, LAND_SEAM, MAX_GRADE, pieceGround, pieceSpan, ROAD_DS, ROAD_PAD, STRAIGHT_IN, STRAIGHT_OUT, TRACTOR_GAP, TRACTOR_LEN, TURN_ROOM, WEIGH_LEN } from "../src/country.ts";
 import { BIOME_OF } from "../src/biomes.ts";
 import type { BiomeId, PieceKind, RoadPiece } from "../src/country.ts";
 import type { RoadMap, RoadMapPiece } from "../src/roadmap.ts";
@@ -125,11 +125,11 @@ export function draftRoad(r: WorldRoad, metres: number, A: RoadEnd, B: RoadEnd, 
   // Farm country: a cattle crossing and a tractor to pass, now and then. A herd tries a dozen
   // places with farm land at both ends. A tractor takes the first place clear of the other pieces
   // in 25 m steps from one the hash picks, keeps TRACTOR_GAP from them and needs a field at one of
-  // its two gates (country.ts, at s and s + TRACTOR_B): its whole run rarely lies in farm land
-  // clear of a truck stop and a rail crossing.
+  // its two gates (country.ts farmPlaces): its whole run rarely lies in farm land clear of a truck
+  // stop and a rail crossing.
   const lo = 900, hi = SB - (toFreeway ? 1150 : 500);
   const farmAt = (x: number) => { const b = landAt(x); return b === "farmland" || b === "prairie"; };
-  const farm: [PieceKind, number][] = [];
+  const farm: ["cattle" | "tractor", number][] = [];
   if (dur > 150 && h(150) < 0.55) farm.push(["cattle", CATTLE_LEN]);
   if (h(151) < 0.5) farm.push(["tractor", TRACTOR_LEN]);
   let fk = 0;
@@ -138,7 +138,8 @@ export function draftRoad(r: WorldRoad, metres: number, A: RoadEnd, B: RoadEnd, 
     for (let tries = 0; tries < steps && hi - len > lo; tries++) {
       const fs = tractor ? lo + ((Math.floor(h(160 + fk * 9) * steps) + tries) % steps) * 25 : lo + h(160 + fk * 9 + tries) * (hi - len - lo);
       if (pieces.some((p) => fs < p.s + p.len + gap && fs + len + gap > p.s)) continue;
-      if (tractor ? !farmAt(fs) && !farmAt(fs + TRACTOR_B) : !farmAt(fs - 200) || !farmAt(fs + len + 100)) continue;
+      const F = farmPlaces(kind, fs, len);
+      if (F.all ? !F.at.every(farmAt) : !F.at.some(farmAt)) continue;
       if (kind === "cattle") {
         const sideA: 1 | -1 = h(170) < 0.5 ? 1 : -1, n = 8 + Math.floor(h(171) * 4);
         add({ kind, s: fs, side: (-sideA) as 1 | -1, len, variant: n, text: "CATTLE XING" });

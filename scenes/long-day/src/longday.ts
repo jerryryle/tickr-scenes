@@ -159,7 +159,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     if (ex && ex !== fleetRoad) { fleetRoad = ex; for (const [toon, carriage, atomic] of truckStopLooks(ex)) for (const m of TRUCK_STOP_MODELS) fleet.ahead(m, toon, carriage, atomic); }
     const P = journey.prepareNext(2);
     if (!P) return;
-    { const L = parkedLook(P.style); fleet.aheadCity(L.toon, L.carriage, L.atomic, L.popup); }
+    fleet.aheadCity(parkedLook(P.style));
     if (!sea.prepare(P)) return;
     seaLife.prepare(P, 1);
   }
@@ -169,8 +169,8 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     sea.build(journey.plan);
     seaLife.build(journey.plan);
     FIG_STYLE.theme = journey.plan.style.theme?.id ?? null;
-    const { toon, carriage, atomic, popup } = parkedLook(journey.plan.style);
-    if (trafficView) { trafficView.ryderToon = toon; trafficView.ryderCarriage = carriage; trafficView.ryderAtomic = atomic; }
+    const look = parkedLook(journey.plan.style);
+    if (trafficView) trafficView.ryder = look;
     const dockOf = (bx: number, bz: number) => { const L = siteLayout(journey.plan, bx, bz); return L.kind === "dock" ? L : null; };
     for (const th of THEMES) th.city?.(journey.plan, dockOf);   // (each theme's landmark: theme.ts)
     engine.seaFar = journey.plan.outline.sea === null ? 0 : SEA_FAR;
@@ -178,12 +178,12 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     // (Already up on the road in, as the town's skyline rose: backdropState.)
     if (backdrop.built !== `${journey.plan.style.id}/${journey.st.citySeed}`) backdrop.build(journey.plan.style, journey.st.citySeed);
     // Each chunk's tall parts go into the occlusion map the camera consults (occlusion.ts).
-    fleet.aheadCity(toon, carriage, atomic, popup);
+    fleet.aheadCity(look);
     // (A themed city's ground draws its own paving, and the sketch city has materials of its own:
     // themebuild.ts ThemeBuild.groundPaving, chunkMaterials.)
     const theme = journey.plan.style.theme, TB = theme ? THEME_BUILDS[theme.id] : null;
     const chunkMats = TB?.chunkMaterials?.(mats.lamp) ?? { ...mats, ground: cityGround[TB?.groundPaving ?? "modern"] };
-    const build = makeCityChunkBuilder(chunkMats, journey.plan, (st) => fleet.build(toon || carriage || atomic ? st.map((x) => ({ ...x, toon, carriage, atomic })) : st, popup));
+    const build = makeCityChunkBuilder(chunkMats, journey.plan, (st) => fleet.build(look.toon || look.carriage || look.atomic ? st.map((x) => ({ ...x, toon: look.toon, carriage: look.carriage, atomic: look.atomic })) : st, look.popup));
     const withOcclusion = function* (cx: number, cz: number): ChunkBuild {
       const g = yield* build(cx, cz);
       // (The block holds its sign slots and lamp sites from here: dropped at this yield, as
@@ -456,6 +456,8 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   function rebase(dx: number, dz: number) {
     director.rebase(dx, dz); puffs.rebase(dx, dz); atmosphere.rebase(dx, dz); worldOff = null;
     lastX += dx; lastZ += dz;
+    // (The trucks too: the next placeTruck drags a trailer from where its tractor stood.)
+    for (const t of [truck, other]) if (t) { t.root.position.x += dx; t.root.position.z += dz; }
   }
   // The skyline's height and whose it is: the city's own in town, sinking away on the road out and
   // the next city's rising on the road in.
@@ -740,7 +742,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       for (const m of [movers, engine.mats.ground, crewMat, people]) applySketchTone(m);
       for (const m of [movers, crewMat, people]) applyCraftPaper(m);   // (their paper finish in the pop-up town: city-popup/popup-craft.ts)
       traffic = run.life.traffic;
-      trafficView = new TrafficView(engine.scene, movers, (model, toon, carriage, atomic) => fleet.vehicle(model, toon, carriage, atomic, parkedLook(journey.plan.style).popup));
+      trafficView = new TrafficView(engine.scene, movers, (model, look) => fleet.vehicle(model, look));
       crowd = run.life.crowd;
       crowdView = new CrowdView(engine.scene, people, movers);
       cityCars = new FreewayTraffic(engine.scene, movers); roadCars = new FreewayTraffic(engine.scene, movers);

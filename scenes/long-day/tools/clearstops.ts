@@ -12,13 +12,14 @@
 // and nothing moved comes to stand that close. Signal poles, stop signs and an elevated line's or a freeway's columns stay, and
 // are reported. Run tools/tractorturns.ts again afterwards: the furniture bounds a tractor's turns.
 // With --doors it redrafts the city's facility doors instead: each block's doors as its buildings
-// put them with the file's own left out (city.ts kerbDoors, as test/doors.ts checks them), since
+// put them with the file's own left out (tools/doorprobe.ts, as test/doors.ts checks them), since
 // what stands on the pavement steers where a door goes. The clearing and the redrafting each move
 // what the other reads, so they are run in turn (make clearstops, then make clearstops DOORS=1, each
 // of which repacks the cities first) until both change nothing.
 // Args: a city's id [--dry] [--doors], or --list (every catalogue city's id, one a line).
 import * as THREE from "three@0.187.0";
-import { kerbDoors, makeCityChunkBuilder } from "../src/city.ts";
+import { makeCityChunkBuilder } from "../src/city.ts";
+import { doorsOf } from "./doorprobe.ts";
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import { CITY_HI, CITY_LO, cityDistance } from "../src/citylimits.ts";
 import type { Recipe } from "../src/contents.ts";
@@ -105,7 +106,7 @@ else {
   const t0 = Date.now(), plan = new CityPlan(F!.key, STYLES[F!.style]), G = plan.graph;
   // What stands on the pavements, by what drew it, and where nothing may go (world).
   const mats = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshLambertMaterial(), lamp: new THREE.MeshBasicMaterial() };
-  for (const B of G.blocks) if (B.inCity) kerbDoors(plan, B.kx, B.kz);
+  for (const B of G.blocks) if (B.inCity) doorsOf(plan, B.kx, B.kz);
   // (Each street's listed trees and lamps, by recipe: the street and its place in the list.)
   const streetOf = new Map<Recipe, [number, number]>();
   for (const [id, rows] of plan.contents?.streets ?? []) rows.forEach((r, i) => streetOf.set(r, [id, i]));
@@ -143,7 +144,7 @@ else {
   const zones: Zone[] = [], reach = G.tractorReach();
   for (const B of G.blocks) {
     if (!B.inCity || B.water || siteLayout(plan, B.kx, B.kz).kind !== "kerb") continue;
-    const doors = kerbDoors(plan, B.kx, B.kz), fac = facilityAt(plan, B.kx, B.kz);
+    const doors = doorsOf(plan, B.kx, B.kz), fac = facilityAt(plan, B.kx, B.kz);
     // (The trucks that stop there: those that carry a cargo it sends or takes in this city.)
     const models = MODELS.filter((m) => CARGO.some((c) => stopsFor(c, fac) && truckCarries(m, c.truck)));
     B.sides.forEach((f, side) => {

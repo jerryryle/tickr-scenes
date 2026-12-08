@@ -70,7 +70,7 @@ else for (const r of WORLD_ROADS) {
   const toFreeway = !!M.freeway, fwA = freewayGate(A.plan.seed), fwB = freewayGate(B.plan.seed);
   const road = new CountryRoad({
     seed: 0, city: 0, index: 0, kind: "exit", map: M, back: false, driveSeed: 1, frame: gateEnd(gA), dEst: 0,
-    fromTruck: "box16", toTruck: "box16", fromStyle: A.plan.style, toStyle: B.plan.style, fromName: A.plan.name, toName: B.plan.name,
+    fromStyle: A.plan.style, toStyle: B.plan.style, fromName: A.plan.name, toName: B.plan.name,
     fromClimate: summer, toClimate: summer, toFreeway, toFreewayMerge: false, fromCurve: fwA ? A.plan.fwCurve : null,
     fromKey: A.plan.seed, toKey: B.plan.seed, toGateEnd: fwB && !toFreeway ? gateEnd(gB) : null, toCurve: fwB ? B.plan.fwCurve : null,
   });

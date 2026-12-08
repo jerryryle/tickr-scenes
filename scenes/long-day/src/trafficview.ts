@@ -14,6 +14,7 @@ import { busBody, cableCarBody, carModel, iceCreamTruck } from "./cars.ts";
 import { VEHICLE_KINDS } from "./vehiclekinds.ts";
 import type { VehicleKindSpec } from "./vehiclekinds.ts";
 import type { TruckModel } from "./truckspec.ts";
+import type { ParkedLook } from "./styles.ts";
 import type { Pose } from "./route.ts";
 import type { LiftDraw, Traffic } from "./traffic.ts";
 
@@ -45,15 +46,14 @@ export class TrafficView {
   private groups = new Map<number, THREE.Object3D>();   // Ryder trucks' models, by car id
   private spare = new Map<string, THREE.Object3D[]>();   // these are models of Ryder trucks that left, kept for reuse (each is new GPU geometry)
   time = 0;   // render time (the police lights)
-  ryderToon = 0;   // this is how cartoonish Ryder trucks in traffic are drawn (1 in the storybook city: truck.ts makeToon)
-  ryderCarriage = 0;   // and this how much they are carriages (1 in the Victorian city: truck.ts makeCarriage; their teams walk: draw)
-  ryderAtomic = 0;   // and this how much they are atomic trucks (1 in the fair town: truck.ts makeAtomic)
-  private get ryderLook() { return `${this.ryderToon}/${this.ryderCarriage}/${this.ryderAtomic}`; }
+  // How the city's Ryder trucks in traffic are drawn (styles.ts parkedLook): a carriage's team walks (draw).
+  ryder: ParkedLook = { toon: 0, carriage: 0, atomic: 0, popup: false };
+  private get ryderLook() { const L = this.ryder; return `${L.toon}/${L.carriage}/${L.atomic}/${L.popup}`; }
   private drawn: number[] = [];   // per vehicle as last drawn: x, z, heading, half length
   private liftList: LiftDraw[] = [];
   private liftE = new THREE.Euler();
 
-  constructor(private scene: THREE.Scene, private material: THREE.Material, private ryder: ((model: TruckModel, toon: number, carriage: number, atomic: number) => THREE.Object3D | null) | null) {
+  constructor(private scene: THREE.Scene, private material: THREE.Material, private makeRyder: ((model: TruckModel, look: ParkedLook) => THREE.Object3D | null) | null) {
     // The cities' rigs (storyvehicles.ts and each city's vehicles) have their parts' meshes made the
     // first time one is wanted (rigMeshesOf: the start has a budget, and most journeys meet these late).
     const rigs = new Map<string, StoryRig>();
@@ -161,7 +161,7 @@ export class TrafficView {
         let g = this.groups.get(c.id);
         if (g && g.userData.model !== c.model) { this.release(g); this.groups.delete(c.id); g = undefined; }   // ids restart in each city
         if (g && g.userData.look !== this.ryderLook) { this.release(g); this.groups.delete(c.id); g = undefined; }
-        if (!g) { g = this.spare.get(`${c.model}/${this.ryderLook}`)?.pop() ?? this.ryder?.(c.model, this.ryderToon, this.ryderCarriage, this.ryderAtomic) ?? undefined; if (!g) continue; g.userData.model = c.model; g.userData.look = this.ryderLook; this.scene.add(g); this.groups.set(c.id, g); }
+        if (!g) { g = this.spare.get(`${c.model}/${this.ryderLook}`)?.pop() ?? this.makeRyder?.(c.model, this.ryder) ?? undefined; if (!g) continue; g.userData.model = c.model; g.userData.look = this.ryderLook; this.scene.add(g); this.groups.set(c.id, g); }
         live.add(c.id);
         g.position.set(x, 0, z); g.rotation.set(0, h, 0); g.position.addScaledVector(this.v3.set(Math.cos(h), 0, -Math.sin(h)), -3.0);   // the model's origin is its rear axle
         g.userData.team?.((c.podo ?? 0) + ((c.odo ?? 0) - (c.podo ?? 0)) * alpha, c.v, this.time, c.id * 0.37);   // (a carriage's horses: fleet.ts vehicle)
@@ -196,7 +196,7 @@ export class TrafficView {
         let g = this.groups.get(key);
         if (g && g.userData.model !== L.car.model) { this.release(g); this.groups.delete(key); g = undefined; }
         if (g && g.userData.look !== this.ryderLook) { this.release(g); this.groups.delete(key); g = undefined; }
-        if (!g) { g = this.spare.get(`${L.car.model}/${this.ryderLook}`)?.pop() ?? this.ryder?.(L.car.model, this.ryderToon, this.ryderCarriage, this.ryderAtomic) ?? undefined; if (!g) continue; g.userData.model = L.car.model; g.userData.look = this.ryderLook; this.scene.add(g); this.groups.set(key, g); }
+        if (!g) { g = this.spare.get(`${L.car.model}/${this.ryderLook}`)?.pop() ?? this.makeRyder?.(L.car.model, this.ryder) ?? undefined; if (!g) continue; g.userData.model = L.car.model; g.userData.look = this.ryderLook; this.scene.add(g); this.groups.set(key, g); }
         g.userData.team?.(0, 0, this.time, L.car.id * 0.37);
         live.add(key);
         g.position.set(L.x, L.y, L.z); g.quaternion.copy(this.q); g.position.addScaledVector(this.v3.set(Math.cos(L.h), 0, -Math.sin(L.h)), -3.0);

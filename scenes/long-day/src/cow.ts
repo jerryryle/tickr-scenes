@@ -322,7 +322,7 @@ export class Cow {
   private meshes: THREE.Mesh[];
   constructor(mat: THREE.Material, coat: Coat) {
     let g = cowGeo.get(coat);
-    if (!g) { g = cowParts(coat).map((f) => { const b = new Batch(); f(b); return b.build(mat)!.geometry; }); cowGeo.set(coat, g); }
+    if (!g) { g = cowParts(coat).map((f) => { const b = new Batch(); f(b); const geo = b.build(mat)!.geometry; geo.userData.shared = true; return geo; }); cowGeo.set(coat, g); }
     this.meshes = g.map((geo) => { const m = new THREE.Mesh(geo, mat); m.matrixAutoUpdate = false; this.root.add(m); return m; });
   }
   // Walking at its pace (odo: how far it has come, v its speed) at time t, its head lowered

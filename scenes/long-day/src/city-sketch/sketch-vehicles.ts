@@ -19,6 +19,8 @@ import { rigKind } from "../vehiclekinds.ts";
 import { headLamp, tailLamp } from "../cars.ts";
 import { SK_INK, SK_PAPER } from "./sketch-style.ts";
 import type { VicRig } from "../city-victorian/victorian-vehicles.ts";
+import { rigAt, rigAxles, rigBob } from "../storyvehicles.ts";
+import type { RigState } from "../storyvehicles.ts";
 
 // (The rigs are made at first use, all in a closure: its names are its own when the modules are flattened.)
 let skRigsMade: VicRig[] | null = null;
@@ -74,14 +76,9 @@ function makeSkRigs(): VicRig[] {
     for (const z of [-0.2, 0.2]) { stroke(b, [sx, sy - 0.05, z], [(sx + hx) / 2, (sy + hy) / 2 - 0.1, z], 0.08); stroke(b, [(sx + hx) / 2, (sy + hy) / 2 - 0.1, z], [hx, hy, z], 0.07); }
     if (legs) for (const z of [-0.12, 0.12]) { stroke(b, [x, y, z], [x + 0.42, y - 0.08, z], 0.11); stroke(b, [x + 0.42, y - 0.08, z], [x + 0.38, y - 0.5, z], 0.09); b.box(x + 0.44, y - 0.53, z, 0.2, 0.06, 0.1, K); }
   }
-  const qq = new THREE.Quaternion(), ee = new THREE.Euler(), vv = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
-  const at = (out: THREE.Matrix4, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => out.compose(vv.set(x, y, z), qq.setFromEuler(ee.set(rx, ry, rz)), one);
-  const bob = (st: { t: number; seed: number; v: number }, k = 0.012) => k * Math.min(1, st.v / 3) * Math.sin(st.t * 9 + st.seed);
-
-  // A four-wheeled vehicle's pose: its body (part 0) riding a little, its axles (parts 1 and 2) rolling.
-  const fourWheel = (xF: number, xR: number, r: number) => (st: { odo: number; v: number; t: number; seed: number }, out: THREE.Matrix4[]) => {
-    at(out[0], 0, bob(st), 0); at(out[1], xF, r, 0, 0, 0, -st.odo / r); at(out[2], xR, r, 0, 0, 0, -st.odo / r);
-  };
+  const at = rigAt, bob = (st: RigState, k = 0.012) => rigBob(st, k, 9);
+  // A four-wheeled vehicle's pose: its body riding a little, its axles rolling (rigAxles).
+  const fourWheel = (xF: number, xR: number, r: number) => rigAxles(xF, r, xR, r, 0.012, 9);
 
   // ---- the sedan ---------------------------------------------------------------------------------
   const sedan: VicRig = {

@@ -25,7 +25,7 @@ import type { CityMaterials, FleetBuilder, StallPose } from "./city.ts";
 import type { Rand } from "./rng.ts";
 import { AD_BATON, AD_BILLBOARD, AD_RYDER, PlateSet, signAtlas, SignAtlas } from "./signs.ts";
 import type { SignMesh, SignPaint, SignStyle } from "./signs.ts";
-import { BORE_H, BORE_HALF, COAST_N, CountryRoad, FERRY_LEN, LANE, MirrorView, PIECE_KINDS, TWO_WAY_SIGNS, CATTLE_X, ROAD_PAD, ONCOMING_SPEED, OVER_ABUT, OVER_DECK, OVER_HALF, pieceSigns, SEA_N, TRAIN_CAR, TRAIN_CARS, TRAIN_SPEED, tunnelTop, WEIGH_BACK, WEIGH_GREEN, FORECOURT, RIVER_BANK, RIVER_BED, RIVER_WATER, GAS_SIGN, GAS_SIGN_N, TS_SIGN_N, paveAt, piecePaving, WEIGH_LEN, WEIGH_LIGHT, WEIGH_N, WEIGH_OUT, WEIGH_SCALE, BOAT_L, BOAT_W, WATER_DROP, COW_GATE, herdDist, PAVE_EDGE, TRACTOR_B, TRACTOR_R } from "./country.ts";
+import { BORE_H, BORE_HALF, COAST_N, CountryRoad, tractorGates, FERRY_LEN, LANE, MirrorView, PIECE_KINDS, TWO_WAY_SIGNS, CATTLE_X, ROAD_PAD, ONCOMING_SPEED, OVER_ABUT, OVER_DECK, OVER_HALF, pieceSigns, SEA_N, TRAIN_CAR, TRAIN_CARS, TRAIN_SPEED, tunnelTop, WEIGH_BACK, WEIGH_GREEN, FORECOURT, RIVER_BANK, RIVER_BED, RIVER_WATER, GAS_SIGN, GAS_SIGN_N, TS_SIGN_N, paveAt, piecePaving, WEIGH_LEN, WEIGH_LIGHT, WEIGH_N, WEIGH_OUT, WEIGH_SCALE, BOAT_L, BOAT_W, WATER_DROP, COW_GATE, herdDist, PAVE_EDGE } from "./country.ts";
 import type { FerryPlan, CattlePlan, HerdMember, BiomeId, RoadGeo, RoadPiece, RoadSign, RoadView } from "./country.ts";
 import { Cow, stampCow } from "./cow.ts";
 import type { Coat } from "./cow.ts";
@@ -517,9 +517,10 @@ export class CountryWorld {
     for (const g of this.segs.values()) { this.group.remove(g); disposeTree(g); }
     this.segs.clear();
     if (this.train) { this.group.remove(this.train); disposeTree(this.train); this.train = null; }
-    // (The herd's and the tractor's geometry is shared between drives: removed, not disposed.)
-    for (const h of this.herd) this.group.remove(h.m.root);
-    if (this.tractorObj) this.group.remove(this.tractorObj.root);
+    // (The animals' and the tractor's parts are shared between drives and kept; the riders and the
+    // beacon are their own.)
+    for (const h of this.herd) { this.group.remove(h.m.root); disposeTree(h.m.root); }
+    if (this.tractorObj) { this.group.remove(this.tractorObj.root); disposeTree(this.tractorObj.root); }
     this.herd = []; this.tractorObj = null;
     for (const g of [...this.gates, ...this.lights, ...this.weighLamps, ...this.ramps, ...(this.boat ? [this.boat] : [])]) { this.group.remove(g); disposeTree(g); }
     this.gates = []; this.lights = []; this.weighLamps = []; this.ramps = []; this.boat = null; this.foam = null;
@@ -1085,7 +1086,7 @@ export class CountryWorld {
     // stretch is long).
     for (const p of R.pieces) if (p.kind === "tractor") inWay(p, (a0, a1) => {
       if (p.s >= a1 || p.s + p.len <= a0) return;
-      const ts = p.s + 260, gA = ts - TRACTOR_R + 1, gB = ts + TRACTOR_B + TRACTOR_R - 1, N = 14.6;
+      const [gA, gB] = tractorGates(p.s), N = 14.6;
       this.railFence(s, Math.max(a0, p.s), Math.min(a1, p.s + p.len) - 0.01, N, [[gA - 3.6, gA + 3.6], [gB - 3.6, gB + 3.6]]);
       for (const ga of [gA, gB]) if (ga >= a0 && ga < a1) {
         g.dy = s.dy = this.V.groundAt(ga, N);

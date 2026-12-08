@@ -5747,7 +5747,7 @@ export const CONTENTS_DESERT_DRY_GULCH: CityFileContents = {
       ["lotBuilding", [-225.12, 53.2, 3.126206], 0, "works", 4, [11.66, 0.4, 23.66, 13.38], 14207144, null, null, null, null, 6.18],
       ["lotBuilding", [-225.73, 36.16, -3.077017], 0, "works", -1, [-4.13, -3.31, 4.13, 3.31], 14207144, null, null, null, null, 7.31],
       ["asphalt", [-154.78, 66.66, 3.206168], 0],
-      ["dock", [-154.78, 66.66, 3.206168], 0, { kind: "dock", side: 0, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.8125, 18.4375, 23.0625, 27.6875, 32.3125, 36.9375, 41.5625, 46.1875], active: 0, activeBox: 3, stair: "right", look: 0.11945110675878823 }, "industrial", 0],
+      ["rentalLot", [-154.78, 66.66, 3.206168], 0, { kind: "lot", side: 0, stalls: [{ a: 14.5, model: "reefer" }, { a: 18.7, model: "box26" }, { a: 22.9, model: "box16" }, { a: 27.1, model: "box16" }, { a: 31.3, model: null }, { a: 35.5, model: "flatbed" }], tractorA: 33 }],
     ],
     226: [
       ["ground", [-180, 0, 0], 0, [[76.98, 11.97], [70.01, 51.56], [27.41, 49.59], [32.2, 7.19]], 0.12000000000000001, "grass"],

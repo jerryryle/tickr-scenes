@@ -206,7 +206,7 @@ export class Director {
   private refYaw = 0; private refYawV = 0;
   private anchorPos = new THREE.Vector3(); private anchorLook = new THREE.Vector3(); private anchorH = 0;
   private gag = false; private gagStart = -1;
-  private skipFeature = -1; private roadsideEnd = -1e9;
+  private skipSign = -1; private skipPiece = -1; private roadsideEnd = -1e9;   // (skipSign, skipPiece: the sign and the set piece last passed over, each kept passed over while it is ahead)
   // A road sign being filmed (its piece and sign), and the lens; a kerb stop's name sign.
   private signPiece = -1; private signIdx = 0; private eventFov = FOV;
   private signPos = new THREE.Vector3(); private signLook = new THREE.Vector3(); private signFov = FOV;   // (planSign's)
@@ -308,10 +308,10 @@ export class Director {
       // A sign the truck is about to pass: filmed going by it, so it can be read (see planSign).
       for (const sg of j.country && j.countryU >= 0 ? this.signsAhead(j) : []) {
         const id = 500000 + sg.piece * 10 + sg.idx + 1000 * Math.round(sg.sign.s);
-        if (id !== this.featureKey && id !== this.skipFeature && (this.time - this.roadsideEnd < ROADSIDE_GAP || (this.road && this.time - this.roadStart < 6))) this.skipFeature = id;
+        if (id !== this.featureKey && id !== this.skipSign && (this.time - this.roadsideEnd < ROADSIDE_GAP || (this.road && this.time - this.roadStart < 6))) this.skipSign = id;
         // (A sign with nowhere to film it going by from is passed over.)
-        if (id !== this.featureKey && id !== this.skipFeature && !this.planSign(j, sg.piece, sg.sign)) this.skipFeature = id;
-        if (id !== this.skipFeature) { if (this.beat !== "roadside" || id !== this.featureKey) { this.feature = null; this.signPiece = sg.piece; this.signIdx = sg.idx; this.pendingKey = id; } return "roadside"; }
+        if (id !== this.featureKey && id !== this.skipSign && !this.planSign(j, sg.piece, sg.sign)) this.skipSign = id;
+        if (id !== this.skipSign) { if (this.beat !== "roadside" || id !== this.featureKey) { this.feature = null; this.signPiece = sg.piece; this.signIdx = sg.idx; this.pendingKey = id; } return "roadside"; }
       }
       // (A piece with a sign is filmed only by its sign's shot, which reads; except a truck stop
       // or an open weigh station, whose set piece is the stop: its sign's shot comes first.)
@@ -325,10 +325,10 @@ export class Director {
       // (A set piece the truck stops at, a level crossing or a truck stop, is the event of the
       // drive: always filmed.)
       const stopsThere = !!f && !!road && (f.key === ONRAMP_SHOT || road.stops.some((x) => Math.abs(x.s - f.look[0]) < 160));   // (or the way onto a freeway)
-      if (f && id !== this.featureKey && id !== this.skipFeature && !stopsThere) {
-        if (this.time - this.roadsideEnd < ROADSIDE_GAP || (this.road && this.time - this.roadStart < 8) || this.featureSeconds(j, f.key) < ROADSIDE_MIN) this.skipFeature = id;
+      if (f && id !== this.featureKey && id !== this.skipPiece && !stopsThere) {
+        if (this.time - this.roadsideEnd < ROADSIDE_GAP || (this.road && this.time - this.roadStart < 8) || this.featureSeconds(j, f.key) < ROADSIDE_MIN) this.skipPiece = id;
       }
-      if (f && id !== this.skipFeature) { if (this.beat !== "roadside" || id !== this.featureKey) { this.feature = f; this.pendingKey = id; } return "roadside"; }
+      if (f && id !== this.skipPiece) { if (this.beat !== "roadside" || id !== this.featureKey) { this.feature = f; this.pendingKey = id; } return "roadside"; }
       return "country";
     }
     // (The clowns come for what holds it: their rescue, from setting out to well off with it. A next
