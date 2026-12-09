@@ -8,6 +8,8 @@
 import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
 import { disposeTree } from "./chunks.ts";
+import { drain } from "./slices.ts";
+import type { Steps } from "./slices.ts";
 import { EL_COLUMNS, EL_DECK, EL_RAIL, EL_STEEL, ELEVATED_REACH, ELEVATED_Y, elevatedBent } from "./decor.ts";
 import { CityPlan } from "./cityplan.ts";
 import { CITY_HI, CITY_LO } from "./citylimits.ts";
@@ -38,29 +40,40 @@ export function elevatedLift(cz: number, x: number) {
   return f;
 }
 // The height of line `cz`'s rail tops' seat (the deck's top, or the ballast's) at world x.
-export function elevatedTrackY(cz: number, x: number) {
+export function elevatedTrackY(cz: number, x: number) { return trackY(EL_FLATS.get(cz) ?? [], x); }
+function trackY(flats: [number, number, number][], x: number) {
   const [a, b] = townFlat();
   let y = EL_GRADE + (EL_TOP - EL_GRADE) * liftFrom(a, b, x);
-  for (const r of EL_FLATS.get(cz) ?? []) y = Math.max(y, EL_GRADE + (r[2] - EL_GRADE) * liftFrom(r[0], r[1], x));
+  for (const r of flats) y = Math.max(y, EL_GRADE + (r[2] - EL_GRADE) * liftFrom(r[0], r[1], x));
   return y;
 }
 
+// (A piece a frame, set aside until the last is built, and then shown in place of the last set,
+// the trains' heights with it: a new city's out at once. At a jump, or exact, all at once, as
+// CountryWorld.exact.)
 export class ElevatedReach {
   readonly group = new THREE.Group();
+  exact = false;
   private key = "";
+  private plan: CityPlan | null = null;
+  private pending: Steps<void> | null = null;
   constructor(scene: THREE.Object3D, private material: THREE.Material) { scene.add(this.group); }
 
   // `roads`: the roads to keep clear, each with the offset it is drawn at in this city.
-  update(plan: CityPlan, roads: { road: CountryRoad; dx: number; dz: number }[]) {
+  update(plan: CityPlan, roads: { road: CountryRoad; dx: number; dz: number }[], now = false) {
     // (Each line's row out of town on each side it leaves by: plan.elevatedLines.)
     const lines: number[] = [];
     for (let cz = CITY_LO; cz <= CITY_HI; cz++) if (plan.elevatedSides(cz).length) lines.push(cz);
     const key = lines.length ? `${plan.seed}/${plan.style.id}/${CITY_LO}/${lines.map((cz) => `${cz}:${plan.elevatedSides(cz).join("")}`).join(",")}|${roads.map((r) => `${r.road.inp.city}:${r.road.inp.kind}:${r.road.inp.dEst}:${r.dx.toFixed(1)}:${r.dz.toFixed(1)}`).join(";")}` : "";
-    if (key === this.key) return;
-    this.key = key;
-    this.clear();
-    EL_FLATS.clear();
-    if (!lines.length) return;
+    if (key !== this.key) {
+      this.key = key;
+      this.pending?.return();
+      if (plan !== this.plan || !lines.length) { this.plan = plan; this.clear(); EL_FLATS.clear(); }
+      this.pending = lines.length ? this.build(plan, lines, roads) : null;
+    }
+    if (this.pending && (now || this.exact ? (drain(this.pending), true) : this.pending.next().done)) this.pending = null;
+  }
+  private *build(plan: CityPlan, lines: number[], roads: { road: CountryRoad; dx: number; dz: number }[]): Steps<void> {
     // Where the roads are: their centre lines in 16 m cells, each point with the road's height there.
     const CELL = 16, cells = new Map<number, number[]>(), q = { x: 0, z: 0, h: 0, k: 0 };
     const zMin = CITY_LO * BLOCK - 40, zMax = (CITY_HI + 1) * BLOCK + 40;
@@ -87,41 +100,52 @@ export class ElevatedReach {
     const clearOfRoads = (x: number, z: number, r: number) => roadTop(x, z, r) === -Infinity;
     const blocks = Math.ceil(ELEVATED_REACH / BLOCK);
     const W = CITY_LO * BLOCK, E = (CITY_HI + 1) * BLOCK;
-    for (const cz of lines) {
-      const z0 = cz * BLOCK;
-      // A bridge over each road that crosses the line's path: full height over it and 8 m beyond,
-      // raised by the highest road under it (a road up on a hill).
-      const flats: [number, number, number][] = [];
-      for (const [x0, x1] of [[W - blocks * BLOCK, W], [E, E + blocks * BLOCK]]) {
-        let run: [number, number, number] | null = null;
-        for (let x = x0; x <= x1; x += 2) {
-          const top = roadTop(x, z0 + 9, 15);
-          if (top === -Infinity) continue;
-          if (run && x - run[1] <= 6) { run[1] = x; run[2] = Math.max(run[2], top); }
-          else { if (run) flats.push([run[0] - 8, run[1] + 8, EL_TOP + Math.max(0, run[2])]); run = [x, x, top]; }
-        }
-        if (run) flats.push([run[0] - 8, run[1] + 8, EL_TOP + Math.max(0, run[2])]);
-      }
-      EL_FLATS.set(cz, flats);
-      const y = (x: number) => elevatedTrackY(cz, x);
-      // The bents, every EL_BENT_STEP metres on out from the town's own (the first one east past the
-      // edge street), wherever the deck is high enough and neither column stands on a road.
-      const bents: number[] = [];
-      for (let k = 0; k * EL_BENT_STEP < blocks * BLOCK; k++) bents.push(E + STREET + 4 + k * EL_BENT_STEP, W - 4 - k * EL_BENT_STEP);
-      for (const side of plan.elevatedSides(cz)) {
-        // The blocks beyond the edge on this side, in pieces, each built in its own frame of reference.
-        const first = side < 0 ? CITY_LO - blocks : CITY_HI + 1;
-        for (let p = 0; p < blocks; p += REACH_PIECE) {
-          const n = Math.min(REACH_PIECE, blocks - p), ox = (first + p) * BLOCK, b = new Batch();
-          buildReach(b, ox, ox + n * BLOCK, y);
-          for (const x of bents) {
-            if (x < ox || x >= ox + n * BLOCK || y(x) < 1.4) continue;   // (below that its girders are nearly on the ground)
-            if (EL_COLUMNS.every((c) => clearOfRoads(x, z0 + c, 9))) elevatedBent(b, x - ox, y(x));
+    const set = new THREE.Group(), allFlats = new Map<number, [number, number, number][]>();
+    let shown = false;
+    try {
+      for (const cz of lines) {
+        const z0 = cz * BLOCK;
+        // A bridge over each road that crosses the line's path: full height over it and 8 m beyond,
+        // raised by the highest road under it (a road up on a hill).
+        const flats: [number, number, number][] = [];
+        for (const [x0, x1] of [[W - blocks * BLOCK, W], [E, E + blocks * BLOCK]]) {
+          let run: [number, number, number] | null = null;
+          for (let x = x0; x <= x1; x += 2) {
+            const top = roadTop(x, z0 + 9, 15);
+            if (top === -Infinity) continue;
+            if (run && x - run[1] <= 6) { run[1] = x; run[2] = Math.max(run[2], top); }
+            else { if (run) flats.push([run[0] - 8, run[1] + 8, EL_TOP + Math.max(0, run[2])]); run = [x, x, top]; }
           }
-          const mesh = b.build(this.material);
-          if (mesh) { mesh.position.set(ox, 0, z0); this.group.add(mesh); }
+          if (run) flats.push([run[0] - 8, run[1] + 8, EL_TOP + Math.max(0, run[2])]);
+        }
+        allFlats.set(cz, flats);
+        const y = (x: number) => trackY(flats, x);
+        // The bents, every EL_BENT_STEP metres on out from the town's own (the first one east past the
+        // edge street), wherever the deck is high enough and neither column stands on a road.
+        const bents: number[] = [];
+        for (let k = 0; k * EL_BENT_STEP < blocks * BLOCK; k++) bents.push(E + STREET + 4 + k * EL_BENT_STEP, W - 4 - k * EL_BENT_STEP);
+        for (const side of plan.elevatedSides(cz)) {
+          // The blocks beyond the edge on this side, in pieces, each built in its own frame of reference.
+          const first = side < 0 ? CITY_LO - blocks : CITY_HI + 1;
+          for (let p = 0; p < blocks; p += REACH_PIECE) {
+            const n = Math.min(REACH_PIECE, blocks - p), ox = (first + p) * BLOCK, b = new Batch();
+            buildReach(b, ox, ox + n * BLOCK, y);
+            for (const x of bents) {
+              if (x < ox || x >= ox + n * BLOCK || y(x) < 1.4) continue;   // (below that its girders are nearly on the ground)
+              if (EL_COLUMNS.every((c) => clearOfRoads(x, z0 + c, 9))) elevatedBent(b, x - ox, y(x));
+            }
+            const mesh = b.build(this.material);
+            if (mesh) { mesh.position.set(ox, 0, z0); set.add(mesh); }
+            yield;
+          }
         }
       }
+      this.clear();
+      for (const m of [...set.children]) this.group.add(m);
+      EL_FLATS.clear(); for (const [cz, f] of allFlats) EL_FLATS.set(cz, f);
+      shown = true;
+    } finally {
+      if (!shown) disposeTree(set);   // (dropped for a newer set)
     }
   }
 

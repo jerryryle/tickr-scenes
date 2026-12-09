@@ -607,8 +607,8 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       const rr = [{ road: journey.arrivalRoad, dx: 0, dz: 0 }], ex = journey.exitRoadAhead, pv = journey.previousExit;
       if (ex) rr.push({ road: ex, dx: 0, dz: 0 });
       if (pv && pv !== ex) { pv.center(pv.SB, tmpPose); journey.arrivalRoad.center(journey.arrivalRoad.SB, tmpPose2); rr.push({ road: pv, dx: tmpPose2.x - tmpPose.x, dz: tmpPose2.z - tmpPose.z }); }
-      elevatedReach.update(journey.plan, rr);
-      freewayReach.update(journey.plan, rr);
+      elevatedReach.update(journey.plan, rr, fresh);   // (a piece a frame, all at once after a jump)
+      freewayReach.update(journey.plan, rr, fresh);
     }
     // A freeway city's freeway: hidden on the entry side where the road coming in, or the road out
     // by the way in, draws it; its cars (and those on the next city's, out on the road to it).
@@ -793,8 +793,10 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       countryWorld = new CountryWorld(engine.scene, mats, (st) => fleet.build(st));
       countryWorld.exact = PREVIEW;   // (a scrubbed frame shows the same road pieces as the played one)
       elevatedReach = new ElevatedReach(engine.world, mats.solid);
+      elevatedReach.exact = PREVIEW;   // (as countryWorld's)
       monorail = new Monorail(engine.world, engine.scene, mats.solid);
       freewayReach = new FreewayReach(engine.world, mats.ground, mats.solid);   // (not the solid material: the truck's see-through spotlight leaves the freeway be)
+      freewayReach.exact = PREVIEW;
       atmosphere.update(0, engine, backdrop, journey.plan.style.sky, weatherMix(journey.climate.weather), journey.plan.style.theme?.id === "storybook" ? 1 : 0);
       setSignalTime(journey.clockTime + journey.frac);
       streamer.fill(truck.root.position);

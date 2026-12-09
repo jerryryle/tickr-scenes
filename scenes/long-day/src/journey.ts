@@ -595,11 +595,16 @@ export class Journey {
   // nor an interchange's, nor one whose every kerb is the wrong way up a one-way street. For a
   // tractor-trailer, only those it can drive to and away from, keeping to its moves (citygraph.ts
   // tractorReach): at a site, along the site's kerb; elsewhere, along any the truck can stop at.
-  // (Fixed for the city, so worked out once: job planning asks it over and over.)
-  private delivCache: { plan: CityPlan; keys: [number, number][]; tractor: [number, number][] } | null = null;
+  // (Fixed for the city, so worked out once: job planning asks it over and over. The next city's
+  // ahead of the hand-over: prepareNext.)
+  private delivCache = new WeakMap<CityPlan, { keys: [number, number][]; tractor: [number, number][] }>();
   private deliverable(tractor = false): [number, number][] {
-    const P = this.plan;
-    if (this.delivCache?.plan !== P) {
+    const d = this.deliverableOf(this.plan);
+    return tractor ? d.tractor : d.keys;
+  }
+  private deliverableOf(P: CityPlan) {
+    let d = this.delivCache.get(P);
+    if (!d) {
       const G = P.graph, keys: [number, number][] = [];
       for (const b of G.blocks) {
         if (!b.inCity || holdsNoStop(P, b.kx, b.kz) || P.blockOf(b.kx, b.kz) !== b || P.interchangeAt(b.kx, b.kz) || !b.faces.some((f) => G.drivable(f))) continue;
@@ -611,9 +616,9 @@ export class Journey {
         const b = P.blockOf(kx, kz)!, L = siteLayout(P, kx, kz);
         return L.kind === "kerb" ? b.faces.some((f) => G.hasFrontage(f) && G.drivable(f) && reach.has(f)) : reach.has(P.face(kx, kz, L.side));
       };
-      this.delivCache = { plan: P, keys, tractor: keys.filter(served) };
+      this.delivCache.set(P, d = { keys, tractor: keys.filter(served) });
     }
-    return tractor ? this.delivCache.tractor : this.delivCache.keys;
+    return d;
   }
   private truckBlock(): [number, number] {
     return [Math.floor(this.pose.x / BLOCK), Math.floor(this.pose.z / BLOCK)];
@@ -2108,6 +2113,9 @@ export class Journey {
     const N = this.st.city + 1, P = this.planOf(N);
     if (!P.prepare(pieces)) return null;
     P.climate = this.climateOf(N);
+    // (Then, on a frame of their own, the blocks a truck can stop at, which the hand-over's first
+    // job asks for: deliverable.)
+    if (!this.delivCache.has(P)) { this.deliverableOf(P); return null; }
     return P;
   }
   // Whether city N is on the sea: only built out to see when it could be (seaSide).
