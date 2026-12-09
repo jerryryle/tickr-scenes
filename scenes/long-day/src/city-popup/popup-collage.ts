@@ -30,6 +30,7 @@
 //    beds lying flat on the panel's quarters.
 import * as THREE from "three@0.187.0";
 import type { Batch } from "../geom.ts";
+import { BATCH } from "../geom.ts";
 import type { PpBlockRef, PpCards } from "./popup-cards.ts";
 import { PP, PP_VOLVELLE } from "./popup-cards.ts";
 import { pcfSheet, ppEdgeOf } from "./popup-craft.ts";
@@ -64,8 +65,10 @@ export function kgNewBlock() { kgLast = -1; }
 // A cut-out: polygon pts (u, v) in the plane through o spanned by U and V (unit vectors; its front
 // faces U x V), `t` thick, its faces in `col` toned as a sheet and its cut edge dyed, or in `edge`.
 // `tagged`: its faces carry the batch's aux (a lamp's glow, as Batch.tri's tagged does).
+// A dry build (BATCH.dry, city.ts pavementObstacles) writes nothing, so the cut-out returns before
+// it triangulates.
 export function kgCut(b: Batch, o: KgV3, U: KgV3, V: KgV3, pts: KgP2[], t: number, col: number, edge = -1, tagged = false) {
-  if (pts.length < 3) return;
+  if (pts.length < 3 || BATCH.dry) return;
   col = pcfSheet(col, o[0], o[1], o[2]); if (edge < 0) edge = ppEdgeOf(col);
   let area = 0;
   for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; area += p[0] * q[1] - q[0] * p[1]; }
