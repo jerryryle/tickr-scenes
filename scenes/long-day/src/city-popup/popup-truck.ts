@@ -11,6 +11,7 @@
 // flaps fold down outside the walls at a stop (truck.ts popupCard poses them), so the goods inside
 // stand in an open box, as a pop-up's would. The livery is glued on the flap and goes down with it.
 import * as THREE from "three@0.187.0";
+import { applyDriverSpot } from "../cutaway.ts";
 import { Batch, quadGeometry } from "../geom.ts";
 import { sharpMipmaps, LIVERIES } from "../livery.ts";
 import type { TruckSpec } from "../truckspec.ts";
@@ -299,11 +300,12 @@ const PTK_WHITE_CSS = "#" + KG.white.toString(16).padStart(6, "0");
 // A livery canvas's material, sampled as the truck's own liveries are (truck.ts sharpMipmaps), so
 // the thin crayon lines don't blur away into the white. Every livery canvas is opaque, so the GPU's
 // filtering blends the crayon into the white behind it; a cut-out (alphaTest) breaks the strokes
-// into jagged pixels once they shrink.
+// into jagged pixels once they shrink. The driver spotlight cuts it, as it does the truck's own
+// liveries (cutaway.ts).
 function ptkLiveryMaterial(canvas: any): THREE.MeshLambertMaterial {
   const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const m = sharpMipmaps(new THREE.MeshLambertMaterial({ map: t }));
-  applyCraftPaper(m);
+  applyDriverSpot(m); applyCraftPaper(m);
   return m;
 }
 // A box's side livery (truck.ts LIVERIES: the canvas and where the logo sits on it, as on the truck's

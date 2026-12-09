@@ -16,6 +16,7 @@
 // The drawing is redrawn SK_DRAWINGS times a second: SK.seed changes, and the lines and the pass's
 // sampling move with it.
 import * as THREE from "three@0.187.0";
+import { applyDriverSpot } from "./cutaway.ts";
 import { BATCH } from "./geom.ts";
 import type { Frame2 } from "./placed.ts";
 import { SK_INK, SK_PAPER } from "./city-sketch/sketch-style.ts";
@@ -138,7 +139,13 @@ export function skHash(a: number, b: number) { const t = Math.sin(a * 127.1 + b 
 const SK_BOIL = 1.1, SK_FADE = [30, 120], SK_SKY_FADE = 0.3;
 type InkAlpha = "none" | "vertex" | "fade";
 const inkMats = new Map<string, THREE.ShaderMaterial>();
-const ink = (sky: boolean, alpha: InkAlpha) => { const k = `${sky}/${alpha}`; let m = inkMats.get(k); if (!m) inkMats.set(k, m = makeInk(sky, alpha)); return m; };
+// The ink of the town and the trucks (not the land's, which lies on the ground, nor the sky's) is cut by
+// the driver spotlight, as the fills it is drawn on are (cutaway.ts applyDriverSpot).
+const ink = (sky: boolean, alpha: InkAlpha) => {
+  const k = `${sky}/${alpha}`; let m = inkMats.get(k);
+  if (!m) { inkMats.set(k, m = makeInk(sky, alpha)); if (!sky && alpha !== "vertex") applyDriverSpot(m); }
+  return m;
+};
 export function skInkMaterial(): THREE.ShaderMaterial { return ink(false, "none"); }
 export function skLandInkMaterial(): THREE.ShaderMaterial { return ink(false, "vertex"); }
 export function skFadeInkMaterial(): THREE.ShaderMaterial { return ink(false, "fade"); }
@@ -149,6 +156,7 @@ function makeInk(sky: boolean, alpha: InkAlpha): THREE.ShaderMaterial {
     uniforms: { uSeed: SK.seed, uRes: SK.res, uInk: { value: new THREE.Color(SK_INK) }, uPaper: { value: new THREE.Color(SK_PAPER) }, uFade: SK.fade },
     transparent: alpha !== "none", depthWrite: alpha === "none",
     vertexShader: `
+#include <common>
 uniform float uSeed;
 uniform vec2 uRes;
 attribute float aW;
@@ -156,12 +164,14 @@ varying float vDist;
 varying float vW;
 float skh(vec3 p, float k) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719)) + uSeed * 17.13 + k) * 43758.5453); }
 void main() {
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  vDist = -mv.z; vW = aW;
-  gl_Position = projectionMatrix * mv;
+  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+  // <spot_view>
+  vDist = -mvPosition.z; vW = aW;
+  gl_Position = projectionMatrix * mvPosition;
   gl_Position.xy += (vec2(skh(position, 0.0), skh(position, 7.31)) - 0.5) * ${SK_BOIL.toFixed(2)} * 2.0 / uRes * gl_Position.w;
 }`,
     fragmentShader: `
+#include <common>
 uniform vec3 uInk, uPaper;
 uniform float uFade;
 varying float vDist;
@@ -213,7 +223,8 @@ export function skGlow(b: { aux: { set(x: number, y: number, z: number): unknown
 // (The ground's fills have an instance of their own, skGroundMaterial, the same program, so the
 // camera's occlusion can leave them out as it does every city's ground: longday.ts.)
 let fillMat: THREE.MeshBasicMaterial | null = null, groundMat: THREE.MeshBasicMaterial | null = null;
-export function skFillMaterial(): THREE.MeshBasicMaterial { return fillMat ??= makeFill(); }
+// The fills of the town and the trucks are cut by the driver spotlight; the ground's are not.
+export function skFillMaterial(): THREE.MeshBasicMaterial { if (!fillMat) { fillMat = makeFill(); applyDriverSpot(fillMat); } return fillMat; }
 export function skGroundMaterial(): THREE.MeshBasicMaterial { return groundMat ??= makeFill(); }
 function makeFill(): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });

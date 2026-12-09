@@ -109,7 +109,7 @@ export function applyDriverSpot(mat: THREE.Material) {
     Object.assign(shader.uniforms, spotUniforms);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vSpotView;")
-      .replace("#include <project_vertex>", "#include <project_vertex>\nvSpotView = mvPosition.xyz;");
+      .replace(/#include <project_vertex>|\/\/ <spot_view>/, "$&\nvSpotView = mvPosition.xyz;");   // (the sketch's ink marks the spot by hand: sketch.ts)
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>
 varying vec3 vSpotView;
