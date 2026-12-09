@@ -16,6 +16,7 @@
 // The drawing is redrawn SK_DRAWINGS times a second: SK.seed changes, and the lines and the pass's
 // sampling move with it.
 import * as THREE from "three@0.187.0";
+import { BATCH } from "./geom.ts";
 import type { Frame2 } from "./placed.ts";
 import { SK_INK, SK_PAPER } from "./city-sketch/sketch-style.ts";
 
@@ -32,6 +33,7 @@ export const SK = { seed: { value: 0 }, res: { value: new THREE.Vector2(384, 128
 // it was written (1 unless a drawer sets it): how far in its line has come, for skLandInkMaterial.
 // (The weights go into the geometry only when one of them isn't 1, or the material reads them: the
 // town's ink has none.)
+// A dry build (BATCH.dry, city.ts pavementObstacles) writes no lines, as it writes no Batch faces.
 export class InkBatch {
   private pos = new Float32Array(3 * 2 * 256);
   private wt = new Float32Array(2 * 256);
@@ -48,6 +50,7 @@ export class InkBatch {
   // A segment from a to b, overshooting each end by up to `over` metres (a hand's line runs past
   // its corner): how far is hashed from the ends, so a rebuilt chunk draws the same.
   seg(ax: number, ay: number, az: number, bx: number, by: number, bz: number, over = 0) {
+    if (BATCH.dry) return;
     if (over) {
       const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz) || 1;
       const o0 = over * (0.3 + 0.7 * skHash(ax + bz * 3.1, ay + bx * 1.7 + az * 0.3)), o1 = over * (0.3 + 0.7 * skHash(bx + az, by - ax));
@@ -74,6 +77,7 @@ export class InkBatch {
   // sides (`s` 1 or -1) `gap` metres apart, each trimmed a little at its ends, a few left out. Its
   // draws are hashed from where it is, so it needs no stream.
   hatch(o: readonly number[], u: readonly number[], v: readonly number[], gap: number, s = 1, drop = 0.08) {
+    if (BATCH.dry) return;
     const lu = Math.hypot(u[0], u[1], u[2]), lv = Math.hypot(v[0], v[1], v[2]), dc = gap * Math.SQRT2;
     if (lu < 0.2 || lv < 0.2) return;
     const c0 = s > 0 ? -lv : 0, c1 = s > 0 ? lu : lu + lv;
@@ -94,6 +98,7 @@ export class InkBatch {
   // Squiggle lettering along +x from (x, y, z), `len` long and `h` tall, in the plane z: the hand's
   // shorthand for a sign's words.
   squiggle(x: number, y: number, z: number, len: number, h: number) {
+    if (BATCH.dry) return;
     let a = 0, k = 0, px = x, py = y + 0.05 * h;
     while (a < len) {
       const r = skHash(x + k * 0.71, y + z + k * 1.3), tall = r < 0.3 ? 1 : 0.55, w = 0.12 + skHash(k, x) * 0.1;
