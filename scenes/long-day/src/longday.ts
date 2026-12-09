@@ -161,6 +161,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     // (The fleet's templates for the road ahead's truck stops and the next city, baked ahead: fleet.ts.)
     const ex = journey.exitRoadAhead;
     if (ex && ex !== fleetRoad) { fleetRoad = ex; for (const [toon, carriage, atomic] of truckStopLooks(ex)) for (const m of TRUCK_STOP_MODELS) fleet.ahead(m, toon, carriage, atomic); }
+    journey.prepareKerb();   // (the door search for the kerb stop ahead: journey.ts)
     const P = journey.prepareNext(2);
     if (!P) return;
     fleet.aheadCity(parkedLook(P.style));
