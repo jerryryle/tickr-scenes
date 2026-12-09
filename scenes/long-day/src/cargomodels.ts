@@ -3,7 +3,6 @@
 // truck's stack, a pallet, the truck bed) merges into one mesh. Models face +x (length along x,
 // width along z). Round loads (`round`) stand on edge with their axle along z so they roll
 // forward. `variant` varies colours between units.
-import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
 import { boatAt, boatExtent } from "./boats.ts";
 import { stampCow } from "./cow.ts";
@@ -1343,17 +1342,3 @@ const CARGO_BUILDS: Record<string, CargoBuild> = {
 };
 // Each model: its shape (cargo.ts CARGO_SHAPES) and how it is built.
 export const CARGO_MODELS: Record<string, CargoModel> = Object.fromEntries(Object.entries(CARGO_BUILDS).map(([id, m]) => [id, { ...CARGO_SHAPES[id], ...m }]));
-
-// One mesh per model (cached), for single-object use (carried loads, gag props).
-const singleCache = new Map<string, THREE.BufferGeometry>();
-function cargoMesh(id: string, material: THREE.Material, variant = 0): THREE.Mesh {
-  const key = `${id}:${variant}`;
-  let g = singleCache.get(key);
-  if (!g) {
-    const b = new Batch();
-    CARGO_MODELS[id].build(b, 0, 0, 0, variant);
-    g = b.build(material)!.geometry; g.userData.shared = true;
-    singleCache.set(key, g);
-  }
-  return new THREE.Mesh(g, material);
-}
