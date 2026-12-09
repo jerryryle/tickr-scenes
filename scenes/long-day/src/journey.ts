@@ -2103,6 +2103,12 @@ export class Journey {
     if (this.st.mode === "country") return this.country ? this.country.themeAt(id, this.countryS) : 0;
     return this.plan.style.theme?.id === id ? 1 : 0;
   }
+  // themeReach `ahead` seconds of driving on, out on the road (in town, as now).
+  themeReachAhead(id: ThemeId, ahead: number) {
+    const r = this.country;
+    if (this.st.mode !== "country" || !r) return this.themeReach(id);
+    return r.themeAt(id, r.sAt(Math.max(0, this.countryU) + ahead));
+  }
   // Drive time along it.
   get countryU() { const st = this.st; return st.mode === "country" ? st.cityTime - st.departAt : st.mode === "inbound" ? st.cityTime : -1; }
   get countryS() { const r = this.country; return r ? r.sAt(Math.max(0, this.countryU)) : 0; }

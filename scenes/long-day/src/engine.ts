@@ -7,6 +7,8 @@ import { applyCutaway, applyDriverSpot } from "./cutaway.ts";
 import { Backdrop, hazeColor } from "./backdrop.ts";
 import { Sketch } from "./sketch.ts";
 
+const AHEAD_DRAWS = 12;   // (stand-ins compileStep draws a frame, at most: each that needs no new program costs little)
+
 THREE.ShaderChunk.fog_vertex = "#ifdef USE_FOG\n\tvFogDepth = length( mvPosition.xyz );\n#endif\n";
 
 // Renderer, scene graph, camera and lighting shared by every system.
@@ -80,8 +82,61 @@ export class Engine {
     this.sun.target.position.copy(focus);
   }
 
-  // Compile every material currently in the scene (call in setup, so the first frame doesn't).
-  precompile() { this.renderer.compile(this.scene, this.camera); }
+  // Compile every material currently in the scene and the backdrop (call in setup, so the first
+  // frame doesn't), once for the canvas and once for the sketch's target. three.js builds a separate
+  // program for a material drawn into a render target (its output stays in linear light), so without
+  // the second pass the first frame the sketch blends in compiles one for everything in sight.
+  precompile() {
+    const r = this.renderer;
+    for (const target of [null, this.sketch.target]) {
+      r.setRenderTarget(target);
+      r.compile(this.scene, this.camera);
+      if (this.backdrop) r.compile(this.backdrop.scene, this.backdrop.camera);
+    }
+    r.setRenderTarget(null);
+  }
+
+  // Drawing ahead: each material the scene and the backdrop hold, drawn once for drawing into the
+  // sketch's target (sketch) or out of it again, a frame before the frame is drawn that way.
+  // three.js builds a separate program for drawing into a render target (see precompile), and the
+  // driver finishes a program for a target only at its first draw there. compileAhead lists one
+  // object for each material and vertex layout; compileStep, every frame, draws a tiny stand-in of
+  // up to AHEAD_DRAWS of them (warmDraw) and stops at the first that needed a new program, so a
+  // frame compiles at most one.
+  private ahead: { o: THREE.Object3D; scene: THREE.Scene }[] = [];
+  private aheadTarget: THREE.WebGLRenderTarget | null = null;
+  private warmScenes = new Map<THREE.Scene, THREE.Scene>();
+  compileAhead(sketch: boolean) {
+    const seen = new Set<string>(), list: typeof this.ahead = [];
+    this.warmScenes.clear();
+    const add = (scene: THREE.Scene) => {
+      // (The stand-ins are drawn with the scene's own kinds of light and its fog: so with its programs.)
+      const warm = new THREE.Scene();
+      warm.fog = scene.fog;
+      scene.traverse((o: any) => {
+        if (o.isLight) { warm.add(o.clone()); return; }
+        if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite) || !o.material) return;
+        const M = o.geometry?.morphAttributes ?? {}, mats = Array.isArray(o.material) ? o.material : [o.material];
+        const key = `${mats.map((m: THREE.Material) => m.id).join(",")}|${o.type}|${o.instanceColor ? 1 : 0}|${M.position?.length ?? 0}${M.normal ? 1 : 0}${M.color ? 1 : 0}`;
+        if (!seen.has(key)) { seen.add(key); list.push({ o, scene }); }
+      });
+      this.warmScenes.set(scene, warm);
+    };
+    add(this.scene);
+    if (this.backdrop) add(this.backdrop.scene);
+    this.ahead = list; this.aheadTarget = sketch ? this.sketch.target : null;
+  }
+  compileStep() {
+    if (!this.ahead.length) return;
+    const r = this.renderer, ps = r.info.programs!, n = ps.length;
+    r.setRenderTarget(this.aheadTarget);
+    for (let k = 0; k < AHEAD_DRAWS && this.ahead.length && ps.length === n; k++) {
+      const { o, scene } = this.ahead.pop()!;
+      let top = o; while (top.parent) top = top.parent;
+      if (top === scene) warmDraw(r, o, this.warmScenes.get(scene)!, this.camera);   // (not one taken out of the scene since: a block streamed away)
+    }
+    r.setRenderTarget(null);
+  }
 
   // The sky (clear colour) and the horizon haze the world fades into (fog), which the backdrop's
   // ground shares, so the streamed city's edge melts into the distance below the skyline.
@@ -100,4 +155,19 @@ export class Engine {
     if (sketch) this.sketch.finish(r, this.camera);
     ctx.drawImage(this.gl.canvas, 0, 0);
   }
+}
+
+// A stand-in of `o` (its geometry and material, tiny and far under the ground, never culled) drawn
+// once in `warm` (Engine.compileStep), into the renderer's current target, over the last frame:
+// the next frame's draw clears it.
+function warmDraw(r: THREE.WebGLRenderer, o: any, warm: THREE.Scene, camera: THREE.Camera) {
+  const s: any = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, o.material, 1) : o.isSprite ? new THREE.Sprite(o.material)
+    : o.isLineSegments ? new THREE.LineSegments(o.geometry, o.material) : o.isLineLoop ? new THREE.LineLoop(o.geometry, o.material) : o.isLine ? new THREE.Line(o.geometry, o.material)
+    : o.isPoints ? new THREE.Points(o.geometry, o.material) : new THREE.Mesh(o.geometry, o.material);
+  if (s.isInstancedMesh) { s.setMatrixAt(0, new THREE.Matrix4()); if (o.instanceColor) s.setColorAt(0, new THREE.Color(0xffffff)); }
+  s.position.y = -60; s.scale.setScalar(1e-3); s.frustumCulled = false;
+  warm.add(s);
+  r.render(warm, camera);
+  warm.remove(s);
+  if (s.isInstancedMesh) s.dispose();
 }

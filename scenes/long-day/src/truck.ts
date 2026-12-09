@@ -45,6 +45,8 @@ import type { CargoSpec, TruckModel, TruckSpec } from "./truckspec.ts";
 
 // (shapeSteps takes a step at least every this many vertices plus one of a part: a power of two less one.)
 const STEP_VERTS = 16383;
+// (Steps of a look made ahead (Truck.lookAhead) taken a frame: about 2 ms of a few hundred.)
+const LOOK_AHEAD_STEPS = 4;
 
 const TC = {
   white: 0xf4f4f0, frame: 0x1c1c1f, chrome: 0xb9bdc3, black: 0x121214, grille: 0x2b2d31,
@@ -805,6 +807,10 @@ export class Truck {
     this.time = time ?? this.time + dt;
     const s = this.spec;
     // (The cartoon is made the first time it is wanted: most trucks never meet a storybook city.)
+    // (Looks being made ahead are finished first if this frame wants them or any look not yet made:
+    // lookAhead.)
+    const A = this.aheadLooks;
+    if (this.ahead && ((this.toon > 0 && (A[0] || !this.toonMade)) || (this.atomic > 0 && (A[1] || !this.atomicMade)) || (this.carriage > 0 && (A[2] || !this.carriageMade)))) this.stepAhead(Infinity);
     if ((this.toon > 0 && !this.toonMade) || (this.atomic > 0 && !this.atomicMade) || (this.carriage > 0 && !this.carriageMade)) drain(this.shapeSteps());
     // Wheels (trailer pose first, so its wheels use this frame's articulation).
     let i = 0;
@@ -936,12 +942,40 @@ export class Truck {
   // first cut into strips across every look's curving bands (sliceParts), since slicing replaces a
   // geometry and its morph targets with it. (Each leaves out the roll-up door's slats, rebuilt as
   // they move, and kit geometry shared between trucks.)
-  *shapeSteps(): Steps<void> {
-    const toon = this.toon > 0 && !this.toonMade, atomic = this.atomic > 0 && !this.atomicMade, carriage = this.carriage > 0 && !this.carriageMade;
+  *shapeSteps(wantToon = this.toon > 0, wantAtomic = this.atomic > 0, wantCarriage = this.carriage > 0): Steps<void> {
+    const toon = wantToon && !this.toonMade, atomic = wantAtomic && !this.atomicMade, carriage = wantCarriage && !this.carriageMade;
     if ((toon || atomic || carriage) && !this.sliced) { this.sliced = true; yield* this.sliceParts(); }
     if (toon) { this.toonMade = true; yield* this.makeToon(); }
     if (atomic) { this.atomicMade = true; yield* this.makeAtomic(); }
     if (carriage) { this.carriageMade = true; yield* this.makeCarriage(); }
+  }
+  // lookAhead makes the looks wanted soon (the cartoon, the atomic truck, the carriage) a few steps
+  // a frame (LOOK_AHEAD_STEPS) before update wants them, so neither the making nor the compiling of
+  // the shaders their morph targets need lands in one frame. The making carries on across frames
+  // in the pose it began in (aheadPose: each part's position, rotation and scale, as built), and
+  // the truck is put back as it was after each frame's steps.
+  private ahead: Steps<void> | null = null;
+  private aheadLooks: [boolean, boolean, boolean] = [false, false, false];
+  private aheadPose: { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3; p1: THREE.Vector3; q1: THREE.Quaternion; s1: THREE.Vector3 }[] = [];
+  lookAhead(toon: boolean, atomic: boolean, carriage: boolean) {
+    if (!this.ahead && ((toon && !this.toonMade) || (atomic && !this.atomicMade) || (carriage && !this.carriageMade))) {
+      this.aheadPose.length = 0;
+      this.root.traverse((o) => { this.aheadPose.push({ o, p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), p1: new THREE.Vector3(), q1: new THREE.Quaternion(), s1: new THREE.Vector3() }); });
+      for (const P of this.aheadPose) { P.p1.copy(P.o.position); P.q1.copy(P.o.quaternion); P.s1.copy(P.o.scale); }
+      this.asBuilt();
+      for (const P of this.aheadPose) { P.p.copy(P.o.position); P.q.copy(P.o.quaternion); P.s.copy(P.o.scale); P.o.position.copy(P.p1); P.o.quaternion.copy(P.q1); P.o.scale.copy(P.s1); }
+      this.root.updateMatrixWorld(true);
+      this.ahead = this.shapeSteps(toon, atomic, carriage); this.aheadLooks = [toon, atomic, carriage];
+    }
+    if (this.ahead) this.stepAhead(LOOK_AHEAD_STEPS);
+  }
+  private stepAhead(n: number) {
+    for (const P of this.aheadPose) { P.p1.copy(P.o.position); P.q1.copy(P.o.quaternion); P.s1.copy(P.o.scale); P.o.position.copy(P.p); P.o.quaternion.copy(P.q); P.o.scale.copy(P.s); }
+    this.root.updateMatrixWorld(true);
+    for (let i = 0; i < n; i++) if (this.ahead!.next().done) { this.ahead = null; break; }
+    for (const P of this.aheadPose) { P.o.position.copy(P.p1); P.o.quaternion.copy(P.q1); P.o.scale.copy(P.s1); }
+    this.root.updateMatrixWorld(true);
+    if (!this.ahead) this.aheadPose.length = 0;
   }
   // (The truck as it was built, for the looks to be worked out on: update() sets it back after.)
   private asBuilt() {
