@@ -140,9 +140,24 @@ export class Engine {
     r.setRenderTarget(null);
     this.ahead = [];
   }
+  // Stand-ins of what a coming city will draw that the scene doesn't hold yet (theme.ts samples),
+  // drawn by compileStep for the canvas once what compileAhead listed is drawn, so that a frame
+  // compiles at most one program of them. Each stand-in keeps its material, and with it the
+  // program, which the city's own material then finds compiled.
+  private samples: THREE.Object3D[] = [];
+  private sampleScene = new THREE.Scene();
+  sampleAhead(objs: THREE.Object3D[]) {
+    const S = this.sampleScene;
+    S.clear(); S.fog = this.scene.fog;
+    this.scene.traverse((o: any) => { if (o.isLight) S.add(o.clone()); });
+    this.samples.push(...objs);
+  }
   compileStep() {
-    if (!this.ahead.length) return;
     const r = this.renderer, ps = r.info.programs!, n = ps.length;
+    if (!this.ahead.length) {
+      for (let k = 0; k < AHEAD_DRAWS && this.samples.length && ps.length === n; k++) warmDraw(r, this.samples.pop()!, this.sampleScene, this.camera);
+      return;
+    }
     r.setRenderTarget(this.aheadTarget);
     for (let k = 0; k < AHEAD_DRAWS && this.ahead.length && ps.length === n; k++) {
       const { o, scene } = this.ahead.pop()!;

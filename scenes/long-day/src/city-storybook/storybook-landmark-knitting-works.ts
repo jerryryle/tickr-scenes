@@ -13,7 +13,7 @@
 // pavement's back, y up), so the chunk draws the still parts (buildWorksStatic, in the block's
 // grid frame) and KnittingWorksFx the moving ones (in the world) from one layout.
 import * as THREE from "three@0.187.0";
-import { Batch } from "../geom.ts";
+import { Batch, speck } from "../geom.ts";
 import { facadeBox } from "../facade.ts";
 import { FACADE } from "../facadetiles.ts";
 import { SB_GLOW, sbCurve, sbSpot, sbTube, storyTree } from "./storybook-buildings-town.ts";
@@ -254,7 +254,9 @@ function worksRates() {
 const worksEase = (u: number) => { const k = Math.min(1, Math.max(0, u)); return k * k * (3 - 2 * k); };
 interface WorksSpin { m: THREE.Object3D; axis: THREE.Vector3; rate: number; phase: number }
 interface WorksPuffSource { o: THREE.Vector3; k: number; rate: number; size: number; rise: number; drift: number; color: THREE.Color; phase: number }
+const puffMaterial = () => new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
 export class KnittingWorksFx {
+  samples() { return [speck(new THREE.IcosahedronGeometry(0.5, 1), puffMaterial(), true)]; }
   private group = new THREE.Group();
   private spins: WorksSpin[] = [];
   private buckets: { g: THREE.Object3D; tuft: THREE.Object3D }[] = [];
@@ -441,7 +443,7 @@ export class KnittingWorksFx {
     const dead = Math.atan2(En.pivotY - En.wheelY, En.pivotA - En.wheelA);
     src(at(En.spoutA, En.kettleN, En.spoutY), 3, R.engine / (3 * Math.PI), 0.35, 1.8, 0.8, 0xffffff, -dead / (3 * Math.PI));
     const n = this.sources.reduce((s, x) => s + x.k, 0);
-    this.puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), n);
+    this.puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 1), puffMaterial(), n);
     this.puffs.frustumCulled = false;
     let pi = 0;
     for (const s of this.sources) for (let k = 0; k < s.k; k++) this.puffs.setColorAt(pi++, s.color);

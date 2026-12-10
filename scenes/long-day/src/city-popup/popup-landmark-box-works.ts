@@ -18,7 +18,7 @@
 // The box line keeps to a >= 32.8, clear of the truck's yard and its swing in, and to n < 14, clear
 // of the hall's panel, which never reaches outside its own ground as it folds.
 import * as THREE from "three@0.187.0";
-import { Batch } from "../geom.ts";
+import { Batch, materialSpeck } from "../geom.ts";
 import type { Quad } from "../geom.ts";
 import type { CityPlan } from "../cityplan.ts";
 import { DOCK_PLATFORM, dockDoorW, dockStair, dockUsedBays, worksAnchor } from "../facilities.ts";
@@ -249,6 +249,7 @@ const BXW_FLAT = 2, BXW_FOLD = 1, BXW_RIDE = 3, BXW_DROP = 0.25, BXW_STAY = 1.0;
 const BXW_LIFE = BXW_FLAT + BXW_FOLD + BXW_RIDE + BXW_DROP + BXW_STAY;
 export class BoxWorksFx {
   private group = new THREE.Group();
+  samples() { return [materialSpeck(this.mat)]; }
   private mat = (() => { const m = new THREE.MeshLambertMaterial({ vertexColors: true }); applyCraftPaper(m); return m; })();   // (the town's paper, by PCF.on: popup-craft.ts)
   private reel: THREE.Object3D | null = null;
   private wheels: THREE.Object3D[] = [];

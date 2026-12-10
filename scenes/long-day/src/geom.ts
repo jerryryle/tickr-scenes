@@ -353,16 +353,28 @@ export function quadGeometry(quads: Quad[]): THREE.BufferGeometry {
 // material hidden at the start, as the sea's lights by day, is drawn the first time it shows.) The
 // geometry is shared, not copied: pass one that lives as long as `parent`.
 export function keepWarm(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, instanced: boolean | "plain" = false): THREE.Mesh {
+  const k = speck(geometry, material, instanced);
+  k.onAfterRender = () => { k.visible = false; };
+  parent.add(k);
+  return k;
+}
+// The speck keepWarm draws, in no parent: also a stand-in for Engine.sampleAhead (theme.ts samples).
+export function speck(geometry: THREE.BufferGeometry, material: THREE.Material, instanced: boolean | "plain" = false): THREE.Mesh {
   const k = instanced ? new THREE.InstancedMesh(geometry, material, 1) : new THREE.Mesh(geometry, material);
   if (k instanceof THREE.InstancedMesh) { k.setMatrixAt(0, new THREE.Matrix4()); if (instanced !== "plain") k.setColorAt(0, new THREE.Color(0xffffff)); }
   k.position.y = -60; k.scale.setScalar(1e-3); k.frustumCulled = false;
-  k.onAfterRender = () => { k.visible = false; };
-  parent.add(k);
   return k;
 }
 // keepWarm for a material alone, on a small box of a Batch's vertex layout (shared by all of them).
 let warmBox: THREE.BufferGeometry | null = null;
 export function keepMaterialWarm(parent: THREE.Object3D, material: THREE.Material, instanced: boolean | "plain" = false): THREE.Mesh {
+  const k = materialSpeck(material, instanced);
+  k.onAfterRender = () => { k.visible = false; };
+  parent.add(k);
+  return k;
+}
+// A speck of a material on that box, in no parent.
+export function materialSpeck(material: THREE.Material, instanced: boolean | "plain" = false): THREE.Mesh {
   if (!warmBox) { const b = new Batch(); b.box(0, 0, 0, 1, 1, 1, 0xffffff); warmBox = b.build(material)!.geometry; warmBox.userData.shared = true; }
-  return keepWarm(parent, warmBox, material, instanced);
+  return speck(warmBox, material, instanced);
 }

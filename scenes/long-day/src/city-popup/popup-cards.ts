@@ -45,7 +45,7 @@
 // time. After the mechanism, the pieces' overshoot once the half has landed (the state's b less
 // θ / 2) is one shear of the whole block along the flip, which keeps every piece clear of the rest.
 import * as THREE from "three@0.187.0";
-import { Batch } from "../geom.ts";
+import { Batch, speck } from "../geom.ts";
 import type { PpBlocks } from "./popup-blocks.ts";
 import { applyCraftPaper } from "./popup-craft.ts";
 import { PP_ATLAS_COLS, PP_ATLAS_ROWS, PP_TILE } from "./popup-print.ts";
@@ -178,7 +178,7 @@ export class PpCards {
     // (Every vertex needs an aux, untextured (z -1) where nothing printed.)
     if (!g.getAttribute("aAux")) { const ax = new Float32Array(n * 3); for (let v = 0; v < n; v++) ax[v * 3 + 2] = -1; g.setAttribute("aAux", new THREE.BufferAttribute(ax, 3)); }
     g.setAttribute("aBld", new THREE.BufferAttribute(bld, 4)); g.setAttribute("aPk", half(pk, 4)); g.setAttribute("aPar", half(par, 4)); g.setAttribute("aFlap", half(flp, 4));
-    // (The normals as bytes and the colours as half floats: a block's cards are millions of
+    // (The normals as bytes and the colours as half floats, as ppCardSamples has them: a block's cards are millions of
     // vertices, and Storybrook's blocks are the heaviest in the catalogue.)
     const nrm = g.getAttribute("normal").array as Float32Array, n8 = new Int8Array(nrm.length);
     for (let i = 0; i < nrm.length; i++) n8[i] = Math.round(Math.max(-1, Math.min(1, nrm[i])) * 127);
@@ -197,6 +197,14 @@ export class PpCards {
 }
 
 // A float attribute stored as half floats.
+// Specks of the cards and their shadows with build's vertex layout (popup-theme.ts samples).
+export function ppCardSamples(card: THREE.Material, shadow: THREE.Material): THREE.Mesh[] {
+  const g = new THREE.BufferGeometry(), f3 = () => new Float32Array(9), f4 = () => new Float32Array(12);
+  g.setAttribute("position", new THREE.BufferAttribute(f3(), 3)); g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(9), 3, true));
+  g.setAttribute("color", half(f3(), 3)); g.setAttribute("aAux", new THREE.BufferAttribute(f3(), 3));
+  g.setAttribute("aBld", new THREE.BufferAttribute(f4(), 4)); g.setAttribute("aPk", half(f4(), 4)); g.setAttribute("aPar", half(f4(), 4)); g.setAttribute("aFlap", half(f4(), 4));
+  return [speck(g, card), speck(g, shadow)];
+}
 function half(a: Float32Array, size: number) {
   const h = new Uint16Array(a.length);   // (Float16BufferAttribute copies a Float32Array's numbers in unconverted)
   for (let i = 0; i < a.length; i++) h[i] = THREE.DataUtils.toHalfFloat(a[i]);
