@@ -14,7 +14,10 @@ THREE.ShaderChunk.fog_vertex = "#ifdef USE_FOG\n\tvFogDepth = length( mvPosition
 // Renderer, scene graph, camera and lighting shared by every system.
 // Rendering is at native LED resolution (1 canvas pixel = 1 LED), antialiased (4x MSAA on the
 // board) to calm edge shimmer as the camera moves; nothing is scaled between the buffer and the
-// wall.
+// wall. Every frame is drawn into the sketch's target, in linear light, and its pass puts it on the
+// canvas (sketch.ts): three.js builds a separate program for drawing into a render target, so
+// drawing the frame one way only means a material has one program, and the sketch coming in
+// compiles none.
 export class Engine {
   gl: WebGL2RenderingContext;
   renderer: THREE.WebGLRenderer;
@@ -30,7 +33,7 @@ export class Engine {
   readonly sunDir = Engine.DAY.sunDir.clone();   // set by the atmosphere
   readonly sky = new THREE.Color();
   backdrop: Backdrop | null = null;      // drawn first, behind the world (backdrop.ts)
-  readonly sketch: Sketch;               // the sketch city's drawing, drawn over the frame by its weight (sketch.ts)
+  readonly sketch: Sketch;               // the target every frame is drawn into, and its pass to the canvas: the sketch city's drawing by its weight (sketch.ts)
   // Shared vertex-coloured materials for Batch meshes, so a chunk costs one draw call each.
   // `solid` can be thinned out by the cutaway (buildings and anything tall); `ground` cannot
   // (terrain, roads, kerbs, markings), which keeps `discard` out of most of the screen.
@@ -40,7 +43,7 @@ export class Engine {
   };
 
   constructor(public sys: SceneSys) {
-    this.gl = sys.gl({ antialias: true });
+    this.gl = sys.gl({ antialias: false });   // (the sketch's target is multisampled: the canvas only takes its pass)
     this.renderer = new THREE.WebGLRenderer({ canvas: this.gl.canvas as any, context: this.gl });
     this.renderer.setSize(sys.width, sys.height, false);
     this.renderer.info.autoReset = false;   // (draw resets it once a frame, for the HUD)
@@ -82,88 +85,45 @@ export class Engine {
     this.sun.target.position.copy(focus);
   }
 
-  // Compile every material currently in the scene and the backdrop (call in setup, so the first
-  // frame doesn't), once for the canvas and once for the sketch's target. three.js builds a separate
-  // program for a material drawn into a render target (its output stays in linear light), so without
-  // the second pass the first frame the sketch blends in compiles one for everything in sight.
+  // Compile every material currently in the scene and the backdrop, for the target every frame is
+  // drawn into (call in setup, so the first frame doesn't).
   precompile() {
     const r = this.renderer;
-    for (const target of [null, this.sketch.target]) {
-      r.setRenderTarget(target);
-      r.compile(this.scene, this.camera);
-      if (this.backdrop) r.compile(this.backdrop.scene, this.backdrop.camera);
-    }
+    r.setRenderTarget(this.sketch.target);
+    r.compile(this.scene, this.camera);
+    if (this.backdrop) r.compile(this.backdrop.scene, this.backdrop.camera);
     r.setRenderTarget(null);
   }
 
-  // Drawing ahead: each material the scene and the backdrop hold, drawn once for drawing into the
-  // sketch's target (sketch) or out of it again, a frame before the frame is drawn that way.
-  // three.js builds a separate program for drawing into a render target (see precompile), and the
-  // driver finishes a program for a target only at its first draw there. compileAhead lists one
-  // object for each material and vertex layout; compileStep, every frame, draws a tiny stand-in of
-  // up to AHEAD_DRAWS of them (warmDraw) and stops at the first that needed a new program, so a
-  // frame compiles at most one.
-  private ahead: { o: THREE.Object3D; scene: THREE.Scene }[] = [];
-  private aheadTarget: THREE.WebGLRenderTarget | null = null;
-  private warmScenes = new Map<THREE.Scene, THREE.Scene>();
-  compileAhead(sketch: boolean) {
-    const seen = new Set<string>(), list: typeof this.ahead = [];
-    this.warmScenes.clear();
-    const add = (scene: THREE.Scene) => {
-      // (The stand-ins are drawn with the scene's own kinds of light and its fog: so with its programs.)
-      const warm = new THREE.Scene();
-      warm.fog = scene.fog;
-      scene.traverse((o: any) => {
-        if (o.isLight) { warm.add(o.clone()); return; }
-        if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite) || !o.material) return;
-        const M = o.geometry?.morphAttributes ?? {}, mats = Array.isArray(o.material) ? o.material : [o.material];
-        const key = `${mats.map((m: THREE.Material) => m.id).join(",")}|${o.type}|${o.instanceColor ? 1 : 0}|${M.position?.length ?? 0}${M.normal ? 1 : 0}${M.color ? 1 : 0}|${Object.keys(o.geometry?.attributes ?? {}).join("+")}`;
-        if (!seen.has(key)) { seen.add(key); list.push({ o, scene }); }
-      });
-      this.warmScenes.set(scene, warm);
-    };
-    add(this.scene);
-    if (this.backdrop) add(this.backdrop.scene);
-    this.ahead = list; this.aheadTarget = sketch ? this.sketch.target : null;
-  }
-  // A stand-in of each that `pick` takes, drawn at once for the canvas and for the sketch's target
-  // (in setup, after precompile): the driver finishes a program for a vertex layout and a target
-  // only at its first draw there, which stalls the frame it comes in. (Not every one: drawing all
-  // of them adds over a second to setup on a Mac, mostly for what the first frame draws anyway.)
+  // A stand-in of each material and vertex layout that `pick` takes (warmDraw), drawn at once (in
+  // setup, after precompile): the driver finishes a program for a vertex layout only at its first
+  // draw, which stalls the frame it comes in. (Not every one: drawing all of them adds over a
+  // second to setup on a Mac, mostly for what the first frame draws anyway.)
   warm(pick: (o: THREE.Object3D) => boolean) {
     const r = this.renderer;
-    this.compileAhead(false);
-    for (const target of [null, this.sketch.target]) {
-      r.setRenderTarget(target);
-      for (const { o, scene } of this.ahead) if (pick(o)) warmDraw(r, o, this.warmScenes.get(scene)!, this.camera);
+    r.setRenderTarget(this.sketch.target);
+    for (const scene of [this.scene, this.backdrop?.scene]) {
+      if (!scene) continue;
+      const warm = lightsOf(scene), seen = new Set<string>();
+      scene.traverse((o) => { const k = kindKey(o); if (k && !seen.has(k) && pick(o)) { seen.add(k); warmDraw(r, o, warm, this.camera); } });
     }
     r.setRenderTarget(null);
-    this.ahead = [];
   }
   // Stand-ins of what a coming city will draw that the scene doesn't hold yet (theme.ts samples),
-  // drawn by compileStep for the canvas once what compileAhead listed is drawn, so that a frame
-  // compiles at most one program of them. Each stand-in keeps its material, and with it the
-  // program, which the city's own material then finds compiled.
+  // drawn by compileStep, every frame, up to AHEAD_DRAWS of them, stopping at the first that needed
+  // a new program, so that a frame compiles at most one. Each stand-in keeps its material, and with
+  // it the program, which the city's own material then finds compiled.
   private samples: THREE.Object3D[] = [];
   private sampleScene = new THREE.Scene();
   sampleAhead(objs: THREE.Object3D[]) {
-    const S = this.sampleScene;
-    S.clear(); S.fog = this.scene.fog;
-    this.scene.traverse((o: any) => { if (o.isLight) S.add(o.clone()); });
+    this.sampleScene = lightsOf(this.scene);
     this.samples.push(...objs);
   }
   compileStep() {
+    if (!this.samples.length) return;
     const r = this.renderer, ps = r.info.programs!, n = ps.length;
-    if (!this.ahead.length) {
-      for (let k = 0; k < AHEAD_DRAWS && this.samples.length && ps.length === n; k++) warmDraw(r, this.samples.pop()!, this.sampleScene, this.camera);
-      return;
-    }
-    r.setRenderTarget(this.aheadTarget);
-    for (let k = 0; k < AHEAD_DRAWS && this.ahead.length && ps.length === n; k++) {
-      const { o, scene } = this.ahead.pop()!;
-      let top = o; while (top.parent) top = top.parent;
-      if (top === scene) warmDraw(r, o, this.warmScenes.get(scene)!, this.camera);   // (not one taken out of the scene since: a block streamed away)
-    }
+    r.setRenderTarget(this.sketch.target);
+    for (let k = 0; k < AHEAD_DRAWS && this.samples.length && ps.length === n; k++) warmDraw(r, this.samples.pop()!, this.sampleScene, this.camera);
     r.setRenderTarget(null);
   }
 
@@ -175,15 +135,31 @@ export class Engine {
     const r = this.renderer;
     r.info.reset();   // (counted over the frame's passes, backdrop and world: autoReset is off)
     r.autoClear = false;
-    const sketch = this.sketch.weight > 0;
-    if (sketch) r.setRenderTarget(this.sketch.target);
+    r.setRenderTarget(this.sketch.target);
+    this.sketch.target.resolveDepthBuffer = this.sketch.weight > 0;   // (the pass reads depth only to draw the sketch)
     r.setClearColor(this.sky, 1);
     r.clear();
     if (this.backdrop) { this.backdrop.sync(this.camera); r.render(this.backdrop.scene, this.backdrop.camera); r.clearDepth(); }
     r.render(this.scene, this.camera);
-    if (sketch) this.sketch.finish(r, this.camera);
+    this.sketch.finish(r, this.camera);
     ctx.drawImage(this.gl.canvas, 0, 0);
   }
+}
+
+// The kind of object `o` is, as a program and its vertex layout go (its materials, its kind of
+// draw, its instance colours, morph targets and attributes); null for one never drawn.
+function kindKey(o: any): string | null {
+  if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite) || !o.material) return null;
+  const M = o.geometry?.morphAttributes ?? {}, mats = Array.isArray(o.material) ? o.material : [o.material];
+  return `${mats.map((m: THREE.Material) => m.id).join(",")}|${o.type}|${o.instanceColor ? 1 : 0}|${M.position?.length ?? 0}${M.normal ? 1 : 0}${M.color ? 1 : 0}|${Object.keys(o.geometry?.attributes ?? {}).join("+")}`;
+}
+
+// A scene of `scene`'s kinds of light and its fog, to draw stand-ins in: so with its programs.
+function lightsOf(scene: THREE.Scene) {
+  const warm = new THREE.Scene();
+  warm.fog = scene.fog;
+  scene.traverse((o: any) => { if (o.isLight) warm.add(o.clone()); });
+  return warm;
 }
 
 // A stand-in of `o` (its geometry and material, tiny and far under the ground, never culled) drawn
