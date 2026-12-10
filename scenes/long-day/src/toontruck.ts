@@ -7,6 +7,7 @@
 // lamp, a mirror, a handle) moves with it. The result is a morph target, its normals worked out
 // afresh, so the rounding shades as curves and fades in and out with `toon`.
 import * as THREE from "three@0.187.0";
+import type { Steps } from "./slices.ts";
 
 const clamp = THREE.MathUtils.clamp, smoothstep = THREE.MathUtils.smoothstep;
 
@@ -78,7 +79,9 @@ export function toonCuts(R: ToonRegion, strips: readonly number[] = [0, 0.35, 0.
 // middle is near enough a region `keep` says. When no triangle is cut, a non-indexed geometry comes
 // back itself. (A cartoon truck's build is mostly this, run on every part for every region and axis:
 // the copy goes straight into typed arrays, a vertex only made an object where a triangle is cut.)
-export function toonSlice(g: THREE.BufferGeometry, at: (i: number, out: THREE.Vector3) => THREE.Vector3, axis: 0 | 1 | 2, cuts: number[], keep: (c: THREE.Vector3) => boolean): THREE.BufferGeometry {
+// It yields every SLICE_TRIS triangles, so a large part's slicing spreads over frames (slices.ts).
+const SLICE_TRIS = 2048;
+export function* toonSlice(g: THREE.BufferGeometry, at: (i: number, out: THREE.Vector3) => THREE.Vector3, axis: 0 | 1 | 2, cuts: number[], keep: (c: THREE.Vector3) => boolean): Steps<THREE.BufferGeometry> {
   const sorted = [...cuts].sort((a, b) => a - b);
   const tmp = new THREE.Vector3(), c = new THREE.Vector3(), ts = [0, 0, 0];
   // The triangle at i: its vertices' places along the axis (ts) and its middle (c), and the cuts
@@ -93,7 +96,7 @@ export function toonSlice(g: THREE.BufferGeometry, at: (i: number, out: THREE.Ve
   if (!g.index) {
     const n = g.getAttribute("position").count;
     let cut = false;
-    for (let i = 0; i + 2 < n && !cut; i += 3) cut = cutsThrough(i).length > 0;
+    for (let i = 0; i + 2 < n && !cut; i += 3) { cut = cutsThrough(i).length > 0; if (i % (3 * SLICE_TRIS) === 3 * SLICE_TRIS - 3) yield; }
     if (!cut) return g;
   }
   const src = g.index ? g.toNonIndexed() : g, names = Object.keys(src.attributes);
@@ -127,6 +130,7 @@ export function toonSlice(g: THREE.BufferGeometry, at: (i: number, out: THREE.Ve
     for (let j = 0; j < sizes.length; j++) { room(j, sizes[j]); for (let k = 0; k < sizes[j]; k++) out[j][used[j]++] = v.a[o + k]; o += sizes[j]; }
   };
   for (let i = 0; i + 2 < count; i += 3) {
+    if (i % (3 * SLICE_TRIS) === 3 * SLICE_TRIS - 3) yield;
     const inside = cutsThrough(i);
     if (!inside.length) {   // (the triangle as it is: a plain attribute's values read straight from its array)
       for (let j = 0; j < attrs.length; j++) {

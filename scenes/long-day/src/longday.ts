@@ -800,6 +800,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       monorail = new Monorail(engine.world, engine.scene, mats.solid);
       freewayReach = new FreewayReach(engine.world, mats.ground, mats.solid);   // (not the solid material: the truck's see-through spotlight leaves the freeway be)
       freewayReach.exact = PREVIEW;
+      fleet.exact = PREVIEW;   // (as countryWorld's)
       atmosphere.update(0, engine, backdrop, journey.plan.style.sky, weatherMix(journey.climate.weather), journey.plan.style.theme?.id === "storybook" ? 1 : 0);
       setSignalTime(journey.clockTime + journey.frac);
       streamer.fill(truck.root.position);

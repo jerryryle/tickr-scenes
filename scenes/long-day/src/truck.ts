@@ -1018,7 +1018,7 @@ export class Truck {
         const c0 = toonCuts(R), c1 = toonCuts(RA, ATOMIC_STRIPS);
         for (const axis of [0, 1, 2] as const) {
           const P0 = m.geometry.getAttribute("position") as THREE.BufferAttribute;
-          const sliced = toonSlice(m.geometry, (i, out) => out.fromBufferAttribute(P0, i).applyMatrix4(M), axis, [...c0[axis], ...c1[axis]],
+          const sliced = yield* toonSlice(m.geometry, (i, out) => out.fromBufferAttribute(P0, i).applyMatrix4(M), axis, [...c0[axis], ...c1[axis]],
             (c) => c.x > R.x0 - 0.1 && c.x < R.x1 + 0.1 && c.y > R.y0 - 0.1 && c.y < R.y1 + 0.3 && Math.abs(c.z) < R.hw + 0.3);
           if (sliced.getAttribute("position").count !== P0.count) { m.geometry.dispose(); m.geometry = sliced; } else if (sliced !== m.geometry) sliced.dispose();
           yield;
@@ -1076,7 +1076,7 @@ export class Truck {
         moved = true;
       }
       const pos = new Float32Array(P.count * 3);
-      for (let i = 0; i < P.count; i++) { pos[i * 3] = full[i * 3] - P.getX(i); pos[i * 3 + 1] = full[i * 3 + 1] - P.getY(i); pos[i * 3 + 2] = full[i * 3 + 2] - P.getZ(i); }
+      for (let i = 0; i < P.count; i++) { pos[i * 3] = full[i * 3] - P.getX(i); pos[i * 3 + 1] = full[i * 3 + 1] - P.getY(i); pos[i * 3 + 2] = full[i * 3 + 2] - P.getZ(i); if ((i & STEP_VERTS) === STEP_VERTS) yield; }
       yield;
       let nrm: Float32Array | null = null;
       if (N && moved && !g.index) {
@@ -1092,6 +1092,7 @@ export class Truck {
           const r = C.getX(i), gg = C.getY(i), b = C.getZ(i);
           const hit = trim.find(([a]) => Math.abs(a.r - r) + Math.abs(a.g - gg) + Math.abs(a.b - b) < 2e-3);
           if (hit) { recol = true; col[i * 3] = hit[1].r - r; col[i * 3 + 1] = hit[1].g - gg; col[i * 3 + 2] = hit[1].b - b; }
+          if ((i & STEP_VERTS) === STEP_VERTS) yield;
         }
       }
       if (!moved && !recol) return;

@@ -19,6 +19,7 @@ interface FleetPart { material: THREE.Material; names: string[]; arrays: Float32
 // (A stall's look is baked in quarters: fleet trucks between two looks take the nearest.)
 const qLook = (k: number) => Math.round(THREE.MathUtils.clamp(k, 0, 1) * 4) / 4;
 const partsKey = (model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean) => `${model}/${qLook(toon)}/${qLook(carriage)}/${qLook(atomic)}/${hitched}/${popup}`;
+const WANTED_MS = 8;   // (a frame's baking while traffic waits for a template: FleetBaker.vehicle)
 const RYDER_TRAFFIC: TruckModel[] = ["box16", "box26"];   // (traffic.ts: a Ryder truck in traffic is one of these)
 
 export class FleetBaker {
@@ -107,7 +108,21 @@ export class FleetBaker {
     for (const model of TRUCK_MODELS) this.ahead(model, toon, carriage, atomic, false, popup);
     if (carriage > 0) for (const model of RYDER_TRAFFIC) this.ahead(model, toon, carriage, atomic, true);
   }
+  exact = false;   // (as CountryWorld.exact: a scrub shows what play does, so nothing waits)
+  private wanted = false;
+  private ready(model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean) {
+    const key = partsKey(model, toon, carriage, atomic, hitched, popup);
+    if (this.exact || this.parts.has(key)) return true;
+    this.wanted = true;
+    const i = this.queue.findIndex((j) => j.key === key);
+    if (this.job?.key !== key && i !== 0) {
+      if (i > 0) this.queue.splice(i, 1);
+      this.queue.unshift({ key, model, toon, carriage, atomic, hitched, popup });
+    }
+    return false;
+  }
   work(ms: number) {
+    if (this.wanted) { ms = Math.max(ms, WANTED_MS); this.wanted = false; }
     const t0 = performance.now();
     do {
       if (!this.job) {
@@ -123,7 +138,10 @@ export class FleetBaker {
 
   // A Ryder truck in traffic (traffic.ts): baked as a parked one is, and as a carriage, hitched to
   // its team, whose horses are drawn live (userData.team: pose them from how far it has come).
+  // (One whose template is not baked yet waits: null, its template first in line and baked for
+  // WANTED_MS a frame (work), so a frame never bakes a whole one. In exact mode it is baked at once.)
   vehicle(model: TruckModel, { toon, carriage, atomic, popup }: ParkedLook): THREE.Object3D | null {
+    if (!this.ready(model, toon, carriage, atomic, carriage > 0, carriage > 0 ? false : popup)) return null;
     if (carriage <= 0) return this.build([{ model, x: 0, z: 0, h: 0, toon, atomic }], popup);
     const parts = this.partsFor(model, toon, carriage, atomic, true, false);
     const g = new THREE.Group();
@@ -148,55 +166,76 @@ export class FleetBaker {
   private *flatten(t: Truck): Steps<FleetPart[]> {
     t.root.updateMatrixWorld(true);
     const byMat = new Map<THREE.Material, { names: string[]; chunks: Float32Array[][]; count: number }>();
-    const m = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
+    const m = new THREE.Matrix4(), nm = new THREE.Matrix3();
     const keep = (mat: THREE.Material) => mat instanceof THREE.MeshLambertMaterial || (mat instanceof THREE.MeshBasicMaterial && mat.transparent && !mat.map);
     const tint = new THREE.Color();
-    const add = (geo: THREE.BufferGeometry, mat: THREE.Material, world: THREE.Matrix4, infl: number[] | null = null, inst: THREE.Color | null = null) => {
+    // (A step an attribute, and one every SPAN values of it: a cartoon's sliced body runs to a couple
+    // of hundred thousand vertices.)
+    const SPAN = 3 * 65536;
+    const glass = (mat: THREE.Material) => this.glass ??= mat;
+    function* add(geo: THREE.BufferGeometry, mat: THREE.Material, world: THREE.Matrix4, infl: number[] | null = null, inst: THREE.Color | null = null): Steps<void> {
       // (Every template's glass is the same see-through tint: one material is shared by all, so a lot whose
       // trucks come from different templates, as a country stop's cartoons do, draws its glass at once.)
-      if (mat instanceof THREE.MeshBasicMaterial && mat.transparent && !mat.map) mat = this.glass ??= mat;
+      if (mat instanceof THREE.MeshBasicMaterial && mat.transparent && !mat.map) mat = glass(mat);
       const g = geo.index ? geo.toNonIndexed() : geo;
-      // (A cartoon's or a carriage's shape and colours come from its morph targets, as far as the truck has each.)
-      const morph = (n: string, a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, i: number, k: number) => {
-        const ms = (g.morphAttributes as Record<string, THREE.BufferAttribute[] | undefined>)[n];
-        let b = a.getComponent(i, k);
-        if (infl && ms) for (let j = 0; j < ms.length; j++) if (infl[j]) b += ms[j].getComponent(i, k) * infl[j];   // (the targets are relative)
-        return b;
-      };
       const names = ["position", "normal", "color", "uv"].filter((n) => g.getAttribute(n));
       if (!names.includes("position") || !names.includes("normal")) return;
       let entry = byMat.get(mat);
       if (!entry) byMat.set(mat, (entry = { names, chunks: names.map(() => []), count: 0 }));
       if (entry.names.some((n) => !g.getAttribute(n))) return;   // a stray part with fewer attributes
       nm.getNormalMatrix(world);
-      const count = g.getAttribute("position").count;
-      entry.names.forEach((n, ai) => {
-        const a = g.getAttribute(n), size = n === "uv" ? 2 : 3, arr = new Float32Array(count * size);
-        for (let i = 0; i < count; i++) {
-          if (n === "position") { v.set(morph(n, a, i, 0), morph(n, a, i, 1), morph(n, a, i, 2)).applyMatrix4(world); arr.set([v.x, v.y, v.z], i * 3); }
-          else if (n === "normal") { v.set(morph(n, a, i, 0), morph(n, a, i, 1), morph(n, a, i, 2)).applyMatrix3(nm).normalize(); arr.set([v.x, v.y, v.z], i * 3); }
-          else for (let k = 0; k < size; k++) arr[i * size + k] = morph(n, a, i, k) * (inst && n === "color" ? (k === 0 ? inst.r : k === 1 ? inst.g : inst.b) : 1);   // (an instance's colour makes a cartoon's rims pink)
+      const count = g.getAttribute("position").count, e = world.elements, q = nm.elements;
+      for (let ai = 0; ai < entry.names.length; ai++) {
+        const n = entry.names[ai];
+        // (A cartoon's or a carriage's shape and colours come from its morph targets, as far as the
+        // truck has each: the targets are relative, added in at their influence.)
+        const size = n === "uv" ? 2 : 3, arr = new Float32Array(count * size);
+        const plain = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => !(a as any).isInterleavedBufferAttribute && !a.normalized && a.itemSize === size ? a.array as Float32Array : null;
+        const a = g.getAttribute(n), A = plain(a);
+        if (A) arr.set(A.subarray(0, count * size));
+        else for (let i = 0; i < count; i++) for (let k = 0; k < size; k++) arr[i * size + k] = a.getComponent(i, k);
+        const ms = (g.morphAttributes as Record<string, THREE.BufferAttribute[] | undefined>)[n];
+        if (infl && ms) for (let j = 0; j < ms.length; j++) if (infl[j]) {
+          const w = infl[j], M = ms[j], P = plain(M);
+          if (P) for (let o = 0; o < arr.length; o++) { arr[o] += P[o] * w; if (o % SPAN === SPAN - 1) yield; }
+          else for (let i = 0; i < count; i++) for (let k = 0; k < size; k++) arr[i * size + k] += M.getComponent(i, k) * w;
         }
-        entry!.chunks[ai].push(arr);
-      });
+        if (n === "position") for (let o = 0; o < arr.length; o += 3) {
+          const x = arr[o], y = arr[o + 1], z = arr[o + 2];
+          arr[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; arr[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; arr[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+          if (o % SPAN === SPAN - 3) yield;
+        } else if (n === "normal") for (let o = 0; o < arr.length; o += 3) {
+          const x = arr[o], y = arr[o + 1], z = arr[o + 2];
+          const X = q[0] * x + q[3] * y + q[6] * z, Y = q[1] * x + q[4] * y + q[7] * z, Z = q[2] * x + q[5] * y + q[8] * z, l = Math.sqrt(X * X + Y * Y + Z * Z) || 1;
+          arr[o] = X / l; arr[o + 1] = Y / l; arr[o + 2] = Z / l;
+          if (o % SPAN === SPAN - 3) yield;
+        } else if (inst && n === "color") for (let o = 0; o < arr.length; o += 3) { arr[o] *= inst.r; arr[o + 1] *= inst.g; arr[o + 2] *= inst.b; }   // (an instance's colour makes a cartoon's rims pink)
+        entry.chunks[ai].push(arr);
+        yield;
+      }
       entry.count += count;
       if (g !== geo) g.dispose();
-    };
+    }
     const meshes: any[] = [];
     t.root.traverseVisible((o: any) => { if (o.isMesh && !Array.isArray(o.material) && keep(o.material) && !o.userData.noBake) meshes.push(o); });
     for (const o of meshes) {
       if (o.isInstancedMesh) {
-        for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); if (o.instanceColor) o.getColorAt(i, tint); add(o.geometry, o.material, m.premultiply(o.matrixWorld), null, o.instanceColor ? tint : null); }
-      } else add(o.geometry, o.material, o.matrixWorld, o.morphTargetInfluences ?? null);
+        // (Its geometry made non-indexed once for all its instances.)
+        const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
+        for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); if (o.instanceColor) o.getColorAt(i, tint); yield* add(g, o.material, m.premultiply(o.matrixWorld), null, o.instanceColor ? tint : null); }
+        if (g !== o.geometry) g.dispose();
+      } else yield* add(o.geometry, o.material, o.matrixWorld, o.morphTargetInfluences ?? null);
       yield;
     }
     const out: FleetPart[] = [];
     for (const [material, e] of byMat) {
-      const arrays = e.names.map((_, ai) => {
-        const parts = e.chunks[ai], len = parts.reduce((s, a) => s + a.length, 0), arr = new Float32Array(len);
+      const arrays: Float32Array[] = [];
+      for (const parts of e.chunks) {
+        const arr = new Float32Array(parts.reduce((s, a) => s + a.length, 0));
         let o = 0; for (const a of parts) { arr.set(a, o); o += a.length; }
-        return arr;
-      });
+        arrays.push(arr);
+        yield;
+      }
       out.push({ material, names: e.names, arrays, count: e.count });
     }
     return out;
