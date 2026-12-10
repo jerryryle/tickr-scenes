@@ -117,7 +117,7 @@ export class Engine {
         if (o.isLight) { warm.add(o.clone()); return; }
         if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite) || !o.material) return;
         const M = o.geometry?.morphAttributes ?? {}, mats = Array.isArray(o.material) ? o.material : [o.material];
-        const key = `${mats.map((m: THREE.Material) => m.id).join(",")}|${o.type}|${o.instanceColor ? 1 : 0}|${M.position?.length ?? 0}${M.normal ? 1 : 0}${M.color ? 1 : 0}`;
+        const key = `${mats.map((m: THREE.Material) => m.id).join(",")}|${o.type}|${o.instanceColor ? 1 : 0}|${M.position?.length ?? 0}${M.normal ? 1 : 0}${M.color ? 1 : 0}|${Object.keys(o.geometry?.attributes ?? {}).join("+")}`;
         if (!seen.has(key)) { seen.add(key); list.push({ o, scene }); }
       });
       this.warmScenes.set(scene, warm);
@@ -125,6 +125,20 @@ export class Engine {
     add(this.scene);
     if (this.backdrop) add(this.backdrop.scene);
     this.ahead = list; this.aheadTarget = sketch ? this.sketch.target : null;
+  }
+  // A stand-in of each that `pick` takes, drawn at once for the canvas and for the sketch's target
+  // (in setup, after precompile): the driver finishes a program for a vertex layout and a target
+  // only at its first draw there, which stalls the frame it comes in. (Not every one: drawing all
+  // of them adds over a second to setup on a Mac, mostly for what the first frame draws anyway.)
+  warm(pick: (o: THREE.Object3D) => boolean) {
+    const r = this.renderer;
+    this.compileAhead(false);
+    for (const target of [null, this.sketch.target]) {
+      r.setRenderTarget(target);
+      for (const { o, scene } of this.ahead) if (pick(o)) warmDraw(r, o, this.warmScenes.get(scene)!, this.camera);
+    }
+    r.setRenderTarget(null);
+    this.ahead = [];
   }
   compileStep() {
     if (!this.ahead.length) return;

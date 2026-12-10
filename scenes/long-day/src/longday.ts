@@ -809,10 +809,13 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       for (const th of THEMES) th.looks?.(parts);
       truck.update(0);
       placeCamera(0);
-      // Compile what only appears later too (rain, snow, stars, the country road and its cars, the
-      // horn: truck.ts honk), so its first appearance doesn't stall a frame.
+      // Compile and draw once what only appears later too (rain, snow, stars, the country road and
+      // its cars, the horn: truck.ts honk), so its first appearance doesn't stall a frame.
       countryWorld.group.visible = true; atmosphere.prepare(true); for (const th of THEMES) th.compile?.(true); truck.honk(0);
       engine.precompile();
+      // (And the town's traffic and passers-by drawn once: after a start out on the road, their
+      // first draw came at the first hand-over, 60 ms each on a Mac.)
+      engine.warm((o: any) => o.material === movers || o.material === people);
       countryWorld.group.visible = false; atmosphere.prepare(false); for (const th of THEMES) th.compile?.(false); truck.honk(-1);
     },
     render(ctx, frame) {
