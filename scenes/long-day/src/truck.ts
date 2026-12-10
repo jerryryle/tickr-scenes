@@ -809,9 +809,11 @@ export class Truck {
     // (The cartoon is made the first time it is wanted: most trucks never meet a storybook city.)
     // (Looks being made ahead are finished first if this frame wants them or any look not yet made:
     // lookAhead.)
-    const A = this.aheadLooks;
-    if (this.ahead && ((this.toon > 0 && (A[0] || !this.toonMade)) || (this.atomic > 0 && (A[1] || !this.atomicMade)) || (this.carriage > 0 && (A[2] || !this.carriageMade)))) this.stepAhead(Infinity);
-    if ((this.toon > 0 && !this.toonMade) || (this.atomic > 0 && !this.atomicMade) || (this.carriage > 0 && !this.carriageMade)) drain(this.shapeSteps());
+    // (A hidden truck's wait: longday.ts keeps a second truck out of sight until they are made.)
+    if (this.root.visible && this.looksPending) {
+      if (this.ahead) this.stepAhead(Infinity);
+      if (this.looksPending) drain(this.shapeSteps());
+    }
     // Wheels (trailer pose first, so its wheels use this frame's articulation).
     let i = 0;
     if (this.trailer) { this.trailer.rotation.y = this.trailerYaw; this.trailer.updateMatrix(); }
@@ -948,6 +950,12 @@ export class Truck {
     if (toon) { this.toonMade = true; yield* this.makeToon(); }
     if (atomic) { this.atomicMade = true; yield* this.makeAtomic(); }
     if (carriage) { this.carriageMade = true; yield* this.makeCarriage(); }
+  }
+  // Whether a look this frame wants is not made yet, or still being made ahead (update would
+  // finish it at once).
+  get looksPending() {
+    const A = this.ahead ? this.aheadLooks : null;
+    return (this.toon > 0 && (!this.toonMade || !!A?.[0])) || (this.atomic > 0 && (!this.atomicMade || !!A?.[1])) || (this.carriage > 0 && (!this.carriageMade || !!A?.[2]));
   }
   // lookAhead makes the looks wanted soon (the cartoon, the atomic truck, the carriage) a few steps
   // a frame (LOOK_AHEAD_STEPS) before update wants them, so neither the making nor the compiling of

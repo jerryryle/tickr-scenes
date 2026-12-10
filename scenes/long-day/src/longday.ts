@@ -311,7 +311,6 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     while (i >= 0 && idleTrucks[i].model !== model) i--;
     if (i < 0) return newTruck(model);
     const t = idleTrucks.splice(i, 1)[0];
-    t.root.visible = true;
     if (fresh) { t.load(freshTruck.get(t)!); t.resetLooks(); }
     return t;
   }
@@ -325,6 +324,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     const o = om ? fits(prevOther, om, t) ?? fits(prev, om, t) ?? wakeTruck(om, fresh) : null;
     for (const x of [prev, prevOther]) if (x && x !== t && x !== o) idleTruck(x);
     truck = t; other = o;
+    t.root.visible = true;   // (a second truck's is step's to set: it may wait for its look)
     return t !== prev;
   }
 
@@ -639,6 +639,9 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     for (const th of THEMES) th.looks?.(parts);   // (the trucks' looks: theme.ts)
     truck.update(dt, time);
     truck.honk(journey.honking);   // (out of a gridlock: journey.ts JAM_HONK)
+    // (A second truck new to a themed city waits out of sight while lookAhead makes its look, a few
+    // steps a frame, rather than having update make it in one: at a jump, or in the preview, at once.)
+    if (other) other.root.visible = fresh || PREVIEW || !other.looksPending;
     other?.update(dt, time);
     puffs.update(dt);
     // (The preview also streams exactly what is round the truck at every tick, not only when a frame
