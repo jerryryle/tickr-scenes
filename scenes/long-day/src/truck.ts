@@ -45,6 +45,8 @@ import type { CargoSpec, TruckModel, TruckSpec } from "./truckspec.ts";
 
 // (shapeSteps takes a step at least every this many vertices plus one of a part: a power of two less one.)
 const STEP_VERTS = 16383;
+// (Steps of a look made ahead (Truck.lookAhead) taken a frame: about 2 ms of a few hundred.)
+const LOOK_AHEAD_STEPS = 4;
 
 const TC = {
   white: 0xf4f4f0, frame: 0x1c1c1f, chrome: 0xb9bdc3, black: 0x121214, grille: 0x2b2d31,
@@ -805,7 +807,13 @@ export class Truck {
     this.time = time ?? this.time + dt;
     const s = this.spec;
     // (The cartoon is made the first time it is wanted: most trucks never meet a storybook city.)
-    if ((this.toon > 0 && !this.toonMade) || (this.atomic > 0 && !this.atomicMade) || (this.carriage > 0 && !this.carriageMade)) drain(this.shapeSteps());
+    // (Looks being made ahead are finished first if this frame wants them or any look not yet made:
+    // lookAhead.)
+    // (A hidden truck's wait: longday.ts keeps a second truck out of sight until they are made.)
+    if (this.root.visible && this.looksPending) {
+      if (this.ahead) this.stepAhead(Infinity);
+      if (this.looksPending) drain(this.shapeSteps());
+    }
     // Wheels (trailer pose first, so its wheels use this frame's articulation).
     let i = 0;
     if (this.trailer) { this.trailer.rotation.y = this.trailerYaw; this.trailer.updateMatrix(); }
@@ -936,12 +944,46 @@ export class Truck {
   // first cut into strips across every look's curving bands (sliceParts), since slicing replaces a
   // geometry and its morph targets with it. (Each leaves out the roll-up door's slats, rebuilt as
   // they move, and kit geometry shared between trucks.)
-  *shapeSteps(): Steps<void> {
-    const toon = this.toon > 0 && !this.toonMade, atomic = this.atomic > 0 && !this.atomicMade, carriage = this.carriage > 0 && !this.carriageMade;
+  *shapeSteps(wantToon = this.toon > 0, wantAtomic = this.atomic > 0, wantCarriage = this.carriage > 0): Steps<void> {
+    const toon = wantToon && !this.toonMade, atomic = wantAtomic && !this.atomicMade, carriage = wantCarriage && !this.carriageMade;
     if ((toon || atomic || carriage) && !this.sliced) { this.sliced = true; yield* this.sliceParts(); }
     if (toon) { this.toonMade = true; yield* this.makeToon(); }
     if (atomic) { this.atomicMade = true; yield* this.makeAtomic(); }
     if (carriage) { this.carriageMade = true; yield* this.makeCarriage(); }
+  }
+  // Whether a look this frame wants is not made yet, or still being made ahead (update would
+  // finish it at once).
+  get looksPending() {
+    const A = this.ahead ? this.aheadLooks : null;
+    return (this.toon > 0 && (!this.toonMade || !!A?.[0])) || (this.atomic > 0 && (!this.atomicMade || !!A?.[1])) || (this.carriage > 0 && (!this.carriageMade || !!A?.[2]));
+  }
+  // lookAhead makes the looks wanted soon (the cartoon, the atomic truck, the carriage) a few steps
+  // a frame (LOOK_AHEAD_STEPS) before update wants them, so neither the making nor the compiling of
+  // the shaders their morph targets need lands in one frame. The making carries on across frames
+  // in the pose it began in (aheadPose: each part's position, rotation and scale, as built), and
+  // the truck is put back as it was after each frame's steps.
+  private ahead: Steps<void> | null = null;
+  private aheadLooks: [boolean, boolean, boolean] = [false, false, false];
+  private aheadPose: { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3; p1: THREE.Vector3; q1: THREE.Quaternion; s1: THREE.Vector3 }[] = [];
+  lookAhead(toon: boolean, atomic: boolean, carriage: boolean) {
+    if (!this.ahead && ((toon && !this.toonMade) || (atomic && !this.atomicMade) || (carriage && !this.carriageMade))) {
+      this.aheadPose.length = 0;
+      this.root.traverse((o) => { this.aheadPose.push({ o, p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), p1: new THREE.Vector3(), q1: new THREE.Quaternion(), s1: new THREE.Vector3() }); });
+      for (const P of this.aheadPose) { P.p1.copy(P.o.position); P.q1.copy(P.o.quaternion); P.s1.copy(P.o.scale); }
+      this.asBuilt();
+      for (const P of this.aheadPose) { P.p.copy(P.o.position); P.q.copy(P.o.quaternion); P.s.copy(P.o.scale); P.o.position.copy(P.p1); P.o.quaternion.copy(P.q1); P.o.scale.copy(P.s1); }
+      this.root.updateMatrixWorld(true);
+      this.ahead = this.shapeSteps(toon, atomic, carriage); this.aheadLooks = [toon, atomic, carriage];
+    }
+    if (this.ahead) this.stepAhead(LOOK_AHEAD_STEPS);
+  }
+  private stepAhead(n: number) {
+    for (const P of this.aheadPose) { P.p1.copy(P.o.position); P.q1.copy(P.o.quaternion); P.s1.copy(P.o.scale); P.o.position.copy(P.p); P.o.quaternion.copy(P.q); P.o.scale.copy(P.s); }
+    this.root.updateMatrixWorld(true);
+    for (let i = 0; i < n; i++) if (this.ahead!.next().done) { this.ahead = null; break; }
+    for (const P of this.aheadPose) { P.o.position.copy(P.p1); P.o.quaternion.copy(P.q1); P.o.scale.copy(P.s1); }
+    this.root.updateMatrixWorld(true);
+    if (!this.ahead) this.aheadPose.length = 0;
   }
   // (The truck as it was built, for the looks to be worked out on: update() sets it back after.)
   private asBuilt() {
@@ -976,7 +1018,7 @@ export class Truck {
         const c0 = toonCuts(R), c1 = toonCuts(RA, ATOMIC_STRIPS);
         for (const axis of [0, 1, 2] as const) {
           const P0 = m.geometry.getAttribute("position") as THREE.BufferAttribute;
-          const sliced = toonSlice(m.geometry, (i, out) => out.fromBufferAttribute(P0, i).applyMatrix4(M), axis, [...c0[axis], ...c1[axis]],
+          const sliced = yield* toonSlice(m.geometry, (i, out) => out.fromBufferAttribute(P0, i).applyMatrix4(M), axis, [...c0[axis], ...c1[axis]],
             (c) => c.x > R.x0 - 0.1 && c.x < R.x1 + 0.1 && c.y > R.y0 - 0.1 && c.y < R.y1 + 0.3 && Math.abs(c.z) < R.hw + 0.3);
           if (sliced.getAttribute("position").count !== P0.count) { m.geometry.dispose(); m.geometry = sliced; } else if (sliced !== m.geometry) sliced.dispose();
           yield;
@@ -1034,7 +1076,7 @@ export class Truck {
         moved = true;
       }
       const pos = new Float32Array(P.count * 3);
-      for (let i = 0; i < P.count; i++) { pos[i * 3] = full[i * 3] - P.getX(i); pos[i * 3 + 1] = full[i * 3 + 1] - P.getY(i); pos[i * 3 + 2] = full[i * 3 + 2] - P.getZ(i); }
+      for (let i = 0; i < P.count; i++) { pos[i * 3] = full[i * 3] - P.getX(i); pos[i * 3 + 1] = full[i * 3 + 1] - P.getY(i); pos[i * 3 + 2] = full[i * 3 + 2] - P.getZ(i); if ((i & STEP_VERTS) === STEP_VERTS) yield; }
       yield;
       let nrm: Float32Array | null = null;
       if (N && moved && !g.index) {
@@ -1050,6 +1092,7 @@ export class Truck {
           const r = C.getX(i), gg = C.getY(i), b = C.getZ(i);
           const hit = trim.find(([a]) => Math.abs(a.r - r) + Math.abs(a.g - gg) + Math.abs(a.b - b) < 2e-3);
           if (hit) { recol = true; col[i * 3] = hit[1].r - r; col[i * 3 + 1] = hit[1].g - gg; col[i * 3 + 2] = hit[1].b - b; }
+          if ((i & STEP_VERTS) === STEP_VERTS) yield;
         }
       }
       if (!moved && !recol) return;

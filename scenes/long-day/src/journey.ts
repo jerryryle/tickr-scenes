@@ -72,6 +72,8 @@ import { roadMapOf } from "./roadmap.ts";
 import { bedRearX, fetchSpots, RAMP_ROOM_R, rampRoomEnd, handTrips, jackStays, jackTrial, maxHandUnits, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores } from "./chores.ts";
 import type { Chore, ChoreGroup, WalkBox } from "./chores.ts";
 import { DWELL, SIM_DT } from "./sim.ts";
+import { drain } from "./slices.ts";
+import type { Steps } from "./slices.ts";
 
 // Street life is stepped and saved with the journey (keyframes), so the truck may answer to it and a
 // scrub still replays the same: truckStop, where on its path the truck (its rear axle) is to stop
@@ -593,11 +595,16 @@ export class Journey {
   // nor an interchange's, nor one whose every kerb is the wrong way up a one-way street. For a
   // tractor-trailer, only those it can drive to and away from, keeping to its moves (citygraph.ts
   // tractorReach): at a site, along the site's kerb; elsewhere, along any the truck can stop at.
-  // (Fixed for the city, so worked out once: job planning asks it over and over.)
-  private delivCache: { plan: CityPlan; keys: [number, number][]; tractor: [number, number][] } | null = null;
+  // (Fixed for the city, so worked out once: job planning asks it over and over. The next city's
+  // ahead of the hand-over: prepareNext.)
+  private delivCache = new WeakMap<CityPlan, { keys: [number, number][]; tractor: [number, number][] }>();
   private deliverable(tractor = false): [number, number][] {
-    const P = this.plan;
-    if (this.delivCache?.plan !== P) {
+    const d = this.deliverableOf(this.plan);
+    return tractor ? d.tractor : d.keys;
+  }
+  private deliverableOf(P: CityPlan) {
+    let d = this.delivCache.get(P);
+    if (!d) {
       const G = P.graph, keys: [number, number][] = [];
       for (const b of G.blocks) {
         if (!b.inCity || holdsNoStop(P, b.kx, b.kz) || P.blockOf(b.kx, b.kz) !== b || P.interchangeAt(b.kx, b.kz) || !b.faces.some((f) => G.drivable(f))) continue;
@@ -609,9 +616,9 @@ export class Journey {
         const b = P.blockOf(kx, kz)!, L = siteLayout(P, kx, kz);
         return L.kind === "kerb" ? b.faces.some((f) => G.hasFrontage(f) && G.drivable(f) && reach.has(f)) : reach.has(P.face(kx, kz, L.side));
       };
-      this.delivCache = { plan: P, keys, tractor: keys.filter(served) };
+      this.delivCache.set(P, d = { keys, tractor: keys.filter(served) });
     }
-    return tractor ? this.delivCache.tractor : this.delivCache.keys;
+    return d;
   }
   private truckBlock(): [number, number] {
     return [Math.floor(this.pose.x / BLOCK), Math.floor(this.pose.z / BLOCK)];
@@ -1206,6 +1213,18 @@ export class Journey {
   // no room on the pavement side); null for neither.
   stackMode: StackMode = null;
   private findKerbDoor(stop: Stop, pose: Pose = this.pose): KerbDoor | null {
+    const cands = this.kerbDoorCands(stop, pose);
+    if (!cands) return null;
+    if (STYLE[CARGO_BY_ID.get(stop.cargo)!.handling].tool !== "palletJack") return cands[0]?.[1] ?? null;
+    // (A load moved with a pallet jack: the door picked by trying to plan its moves, doorPickSteps,
+    // looked ahead to a try a frame as the truck drives to the stop, prepareKerb.)
+    const key = this.pickKey(stop, pose);
+    if (!this.doorPick.has(key)) drain(this.pickAhead?.key === key ? this.pickAhead.steps : this.doorPickSteps(stop, pose, cands, key));
+    return this.doorPick.get(key)!.door;
+  }
+  // The doors a kerb stop's loads could go through from where the truck stands, nearest first, or
+  // null where none is looked for.
+  private kerbDoorCands(stop: Stop, pose: Pose): [number, KerbDoor][] | null {
     if (!this.probes || !stop.site || stop.kind === "swap") return null;
     const L = truckLayout(this.st.truck);
     if (L.trailer) return null;   // (a flatbed's forklift uses the door: crew.ts)
@@ -1220,28 +1239,29 @@ export class Journey {
       if (dd < 45 && this.doorTakes(stop.site, d, stop.cargo)) cands.push([dd, d]);
     }
     cands.sort((p, q) => p[0] - q[0]);
-    // A load moved with a pallet jack: through the nearest door its moves can be planned to from
-    // where the truck stands (one level with the cab is too far along the truck's side to reach
-    // clear of it); else to a spot on the pavement behind the truck it can be planned to. Only a
-    // load that may leave the jack (not jackStays) falls back to the nearest door, walked
-    // unplanned. A load moved any other way goes through the nearest door.
-    // (Worked out once for the stop and where it stands: asked as the truck nears it, too.)
-    if (STYLE[CARGO_BY_ID.get(stop.cargo)!.handling].tool !== "palletJack") return cands[0]?.[1] ?? null;
-    const key = this.pickKey(stop, pose);
-    const got = this.doorPick.get(key);
-    if (got) return got.door;
-    const stays = jackStays(L, stop.cargo);
+    return cands;
+  }
+  // A load moved with a pallet jack: through the nearest door its moves can be planned to from
+  // where the truck stands (one level with the cab is too far along the truck's side to reach
+  // clear of it); else to a spot on the pavement behind the truck it can be planned to. Only a
+  // load that may leave the jack (not jackStays) falls back to the nearest door, walked
+  // unplanned. A load moved any other way goes through the nearest door. The pick is kept in
+  // doorPick under `key`, worked out once for the stop and where it stands, a planning try a step.
+  private *doorPickSteps(stop: Stop, pose: Pose, cands: [number, KerbDoor][], key: string): Steps<void> {
+    const L = truckLayout(this.st.truck), stays = jackStays(L, stop.cargo);
     let pick: { door: KerbDoor | null; chores: Chore[] | null; pave: number } = { door: null, chores: null, pave: 0 };
     const jackWalks = (ch: Chore[]) => ch.filter((c) => c.kind === "walk" && c.tool === "palletJack");
     const planned = (ch: Chore[]) => { const walks = jackWalks(ch); return walks.length > 0 && walks.every((c) => c.jack); };
     for (const [, d] of cands.slice(0, 2)) {
       const ch = this.kerbChores(stop, d, pose, true);
       if (planned(ch)) { pick = { door: d, chores: ch, pave: 0 }; break; }
+      yield;
     }
     // (No door: a spot on the pavement behind the truck it can be planned to, further back if need be.)
     for (let k = 0; !pick.chores && k < PAVE_SPOTS; k++) {
       const ch = this.kerbChores(stop, null, pose, true, k);
       if (planned(ch)) pick = { door: null, chores: ch, pave: k };
+      yield;
     }
     // (Nothing planned on a quick look: those doors again, then the pavement spots, planned in full
     // with the brushes past the bed's loads the last tries allow, before the nearest door walked
@@ -1249,14 +1269,34 @@ export class Journey {
     if (!pick.chores && !stays) for (const [, d] of cands.slice(0, 2)) {
       const ch = this.kerbChores(stop, d, pose, true, 0, true);
       if (planned(ch)) { pick = { door: d, chores: ch, pave: 0 }; break; }
+      yield;
     }
     for (let k = 0; !pick.chores && !stays && k < PAVE_SPOTS; k++) {
       const ch = this.kerbChores(stop, null, pose, true, k, true);
       if (planned(ch)) pick = { door: null, chores: ch, pave: k };
+      yield;
     }
     if (!pick.chores && !stays) pick.door = cands[0]?.[1] ?? null;
     this.doorPick.set(key, pick);
-    return pick.door;
+    if (this.pickAhead?.key === key) this.pickAhead = null;
+  }
+  // prepareKerb, every frame: the door search (doorPickSteps) for the kerb stop the truck is
+  // driving to, a try a frame, so the frame that first asks for it (crew.ts pavementProps, as the
+  // truck nears the stop, or the stop itself) finds it done. The truck's route ends where it will
+  // stand, so the search is the same whenever it is made.
+  private pickAhead: { key: string; steps: Steps<void> } | null = null;
+  prepareKerb() {
+    const st = this.st, stop = st.stops[0];
+    if (st.mode !== "drive" || !this.path || !stop || (stop.kind !== "pickup" && stop.kind !== "drop") || this.dockPlan(stop)) return;
+    if (STYLE[CARGO_BY_ID.get(stop.cargo)!.handling].tool !== "palletJack") return;
+    const pose = { ...this.path.peek(this.path.length, this.tmpPose) }, key = this.pickKey(stop, pose);
+    if (this.doorPick.has(key)) return;
+    if (this.pickAhead?.key !== key) {
+      const cands = this.kerbDoorCands(stop, pose);
+      if (!cands) return;
+      this.pickAhead = { key, steps: this.doorPickSteps(stop, pose, cands, key) };
+    }
+    this.pickAhead.steps.next();
   }
   private pickKey(stop: Stop, pose: Pose) { return `${stop.job}|${stop.kind}|${stop.site ? siteKey(stop.site) : ""}|${pose.x.toFixed(1)},${pose.z.toFixed(1)},${pose.h.toFixed(2)}`; }   // (as looked ahead to, as stood at: the same)
   // The nearest door on the truck's side of the site at all, square to it and near its back (where
@@ -2073,6 +2113,9 @@ export class Journey {
     const N = this.st.city + 1, P = this.planOf(N);
     if (!P.prepare(pieces)) return null;
     P.climate = this.climateOf(N);
+    // (Then, on a frame of their own, the blocks a truck can stop at, which the hand-over's first
+    // job asks for: deliverable.)
+    if (!this.delivCache.has(P)) { this.deliverableOf(P); return null; }
     return P;
   }
   // Whether city N is on the sea: only built out to see when it could be (seaSide).
@@ -2102,6 +2145,12 @@ export class Journey {
   themeReach(id: ThemeId) {
     if (this.st.mode === "country") return this.country ? this.country.themeAt(id, this.countryS) : 0;
     return this.plan.style.theme?.id === id ? 1 : 0;
+  }
+  // themeReach `ahead` seconds of driving on, out on the road (in town, as now).
+  themeReachAhead(id: ThemeId, ahead: number) {
+    const r = this.country;
+    if (this.st.mode !== "country" || !r) return this.themeReach(id);
+    return r.themeAt(id, r.sAt(Math.max(0, this.countryU) + ahead));
   }
   // Drive time along it.
   get countryU() { const st = this.st; return st.mode === "country" ? st.cityTime - st.departAt : st.mode === "inbound" ? st.cityTime : -1; }

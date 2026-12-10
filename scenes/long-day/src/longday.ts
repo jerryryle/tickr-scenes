@@ -62,6 +62,7 @@ import { applyCandyPaving } from "./city-storybook/storybook-street.ts";
 import { applyModernPaving } from "./paving.ts";
 import { FIG_STYLE } from "./bodies.ts";
 import { parkedLook } from "./styles.ts";
+import type { ThemeId } from "./styles.ts";
 import { THEMES } from "./theme.ts";
 import type { PresPart, SceneParts } from "./parts.ts";
 import { SEA_FAR, TownSea } from "./sea.ts";
@@ -78,6 +79,7 @@ const STREAM_RADIUS = 3;
 // whose blocks are the heaviest, inside a board's memory: at 512 MB it ran out within a minute.
 const CHUNK_CACHE_BYTES = 128e6;
 const SIGN_RESERVE = 64, PLATE_RESERVE = 48;
+const LOOK_AHEAD = 10;   // how far ahead on the road (s) a themed land's looks and programs are readied
 const FLEET_MS = 2;   // the fleet's templates are baked ahead for about this long a frame (fleet.ts FleetBaker.work)
 const FORK_SPOT_RADIUS = 1.8;   // the spotlight on the forklift in a docked trailer (m): it and its load, from the side
 // Prefetch: the cells within STREAM_RADIUS of the route ahead (sampled every PREFETCH_STEP m) and
@@ -149,6 +151,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
 
 
 
+  let sketchQueued = false;   // (the programs for the sketch's coming change are queued: Engine.compileAhead)
   let fleetRoad: CountryRoad | null = null;   // (the road whose truck stops' templates are queued: prepareNextCity)
   let cityGround: Record<"modern" | "setts" | "candy", THREE.Material>;   // (the city's blocks' ground, by the paving it adds: setup)
   // The next city, ahead of the hand-over, a few pieces of it a frame, so no one frame does it all:
@@ -158,6 +161,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     // (The fleet's templates for the road ahead's truck stops and the next city, baked ahead: fleet.ts.)
     const ex = journey.exitRoadAhead;
     if (ex && ex !== fleetRoad) { fleetRoad = ex; for (const [toon, carriage, atomic] of truckStopLooks(ex)) for (const m of TRUCK_STOP_MODELS) fleet.ahead(m, toon, carriage, atomic); }
+    journey.prepareKerb();   // (the door search for the kerb stop ahead: journey.ts)
     const P = journey.prepareNext(2);
     if (!P) return;
     fleet.aheadCity(parkedLook(P.style));
@@ -307,7 +311,6 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     while (i >= 0 && idleTrucks[i].model !== model) i--;
     if (i < 0) return newTruck(model);
     const t = idleTrucks.splice(i, 1)[0];
-    t.root.visible = true;
     if (fresh) { t.load(freshTruck.get(t)!); t.resetLooks(); }
     return t;
   }
@@ -321,6 +324,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     const o = om ? fits(prevOther, om, t) ?? fits(prev, om, t) ?? wakeTruck(om, fresh) : null;
     for (const x of [prev, prevOther]) if (x && x !== t && x !== o) idleTruck(x);
     truck = t; other = o;
+    t.root.visible = true;   // (a second truck's is step's to set: it may wait for its look)
     return t !== prev;
   }
 
@@ -603,8 +607,8 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       const rr = [{ road: journey.arrivalRoad, dx: 0, dz: 0 }], ex = journey.exitRoadAhead, pv = journey.previousExit;
       if (ex) rr.push({ road: ex, dx: 0, dz: 0 });
       if (pv && pv !== ex) { pv.center(pv.SB, tmpPose); journey.arrivalRoad.center(journey.arrivalRoad.SB, tmpPose2); rr.push({ road: pv, dx: tmpPose2.x - tmpPose.x, dz: tmpPose2.z - tmpPose.z }); }
-      elevatedReach.update(journey.plan, rr);
-      freewayReach.update(journey.plan, rr);
+      elevatedReach.update(journey.plan, rr, fresh);   // (a piece a frame, all at once after a jump)
+      freewayReach.update(journey.plan, rr, fresh);
     }
     // A freeway city's freeway: hidden on the entry side where the road coming in, or the road out
     // by the way in, draws it; its cars (and those on the next city's, out on the road to it).
@@ -635,6 +639,9 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     for (const th of THEMES) th.looks?.(parts);   // (the trucks' looks: theme.ts)
     truck.update(dt, time);
     truck.honk(journey.honking);   // (out of a gridlock: journey.ts JAM_HONK)
+    // (A second truck new to a themed city waits out of sight while lookAhead makes its look, a few
+    // steps a frame, rather than having update make it in one: at a jump, or in the preview, at once.)
+    if (other) other.root.visible = fresh || PREVIEW || !other.looksPending;
     other?.update(dt, time);
     puffs.update(dt);
     // (The preview also streams exactly what is round the truck at every tick, not only when a frame
@@ -789,8 +796,11 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       countryWorld = new CountryWorld(engine.scene, mats, (st) => fleet.build(st));
       countryWorld.exact = PREVIEW;   // (a scrubbed frame shows the same road pieces as the played one)
       elevatedReach = new ElevatedReach(engine.world, mats.solid);
+      elevatedReach.exact = PREVIEW;   // (as countryWorld's)
       monorail = new Monorail(engine.world, engine.scene, mats.solid);
       freewayReach = new FreewayReach(engine.world, mats.ground, mats.solid);   // (not the solid material: the truck's see-through spotlight leaves the freeway be)
+      freewayReach.exact = PREVIEW;
+      fleet.exact = PREVIEW;   // (as countryWorld's)
       atmosphere.update(0, engine, backdrop, journey.plan.style.sky, weatherMix(journey.climate.weather), journey.plan.style.theme?.id === "storybook" ? 1 : 0);
       setSignalTime(journey.clockTime + journey.frac);
       streamer.fill(truck.root.position);
@@ -802,7 +812,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // Compile what only appears later too (rain, snow, stars, the country road and its cars, the
       // horn: truck.ts honk), so its first appearance doesn't stall a frame.
       countryWorld.group.visible = true; atmosphere.prepare(true); for (const th of THEMES) th.compile?.(true); truck.honk(0);
-      engine.precompile(); engine.renderer.compile(backdrop.scene, backdrop.camera);
+      engine.precompile();
       countryWorld.group.visible = false; atmosphere.prepare(false); for (const th of THEMES) th.compile?.(false); truck.honk(-1);
     },
     render(ctx, frame) {
@@ -870,6 +880,16 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       const sky = road ? skyTmp.setHex(journey.plan.style.sky).lerp(skyTmp2.setHex(road.inp.toStyle.sky), road.blendAt(journey.countryS)).getHex() : journey.plan.style.sky;
       atmosphere.update(t, engine, backdrop, sky, weather, truck.toon);
       for (const th of THEMES) th.frame?.(parts, shown, weather);   // (the trucks' looks, the themes' skies: theme.ts)
+      // What a themed land will want LOOK_AHEAD s on, readied a little a frame: the trucks' looks
+      // (Truck.lookAhead), and the programs for drawing into the sketch's target or out of it again
+      // (Engine.compileAhead; its weight is above 0 past a reach of 0.1: sketch-theme.ts).
+      {
+        const soon = (id: ThemeId) => journey.themeReachAhead(id, LOOK_AHEAD) > 0;
+        for (const t of [truck, other]) t?.lookAhead(soon("storybook"), soon("fair"), soon("victorian"));
+        const sketchSoon = journey.themeReachAhead("sketch", LOOK_AHEAD) > 0.1;
+        if (sketchSoon === engine.sketch.weight > 0) sketchQueued = false;
+        else if (!sketchQueued) { engine.compileAhead(sketchSoon); sketchQueued = true; }
+      }
       SETT_WET.value = weather.rain;   // (the Victorian city's wet stone: victorian-street.ts; the storybook's and the modern cities' too)
       truck.headlights = atmosphere.night > 0.3 || weather.fog > 0.5 || weather.rain > 0.5 || !!journey.country?.tunnelAt(journey.countryS, 40);
       LAMPS_ON.value = Math.max(THREE.MathUtils.clamp((atmosphere.night - 0.15) * 1.6, 0, 1), weather.fog > 0.5 || weather.rain > 0.5 ? 0.7 : 0);
@@ -905,6 +925,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       atmosphere.precipitation(t, engine.camera);
       engine.followSun(focus);
       crew.firstPerson(engine.camera);
+      engine.compileStep();
       engine.draw(ctx);
       if (held) presLoad(held);
       T?.onFrame?.(parts, t);

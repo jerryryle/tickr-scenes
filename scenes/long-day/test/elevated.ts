@@ -35,7 +35,7 @@ import { BLOCK } from "../src/grid.ts";
     const key = `${j.st.city}|${rr.map((r) => `${r.road.inp.city}:${r.road.inp.kind}:${r.road.inp.dEst}:${r.dx.toFixed(1)}`).join(";")}`;
     if (key === lastKey) continue;
     lastKey = key;
-    reach.update(plan, rr);
+    reach.update(plan, rr, true);   // (all at once, as after a jump)
     checks++;
     let verts = 0;
     for (const m of reach.group.children) verts += ((m as THREE.Mesh).geometry.attributes.position.count);

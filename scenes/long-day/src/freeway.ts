@@ -22,6 +22,8 @@ import { Batch } from "./geom.ts";
 import { GD_ENTRANCE, guideFace, guideSign } from "./guidesign.ts";
 import { SignNight } from "./signlight.ts";
 import { disposeTree } from "./chunks.ts";
+import { drain } from "./slices.ts";
+import type { Steps } from "./slices.ts";
 import { BLOCK, STREET } from "./grid.ts";
 import { CITY_LO } from "./citylimits.ts";
 import type { CityPlan } from "./cityplan.ts";
@@ -263,42 +265,61 @@ export function freewayStreetBent(b: Batch, axis: number, at: number) {
 // The freeway out of town either side of a city with one: built in pieces when the city starts
 // (and when the roads it must keep clear of change). The pieces on the entry side are hidden while
 // the road coming in draws them itself (cover).
+// (A piece a frame, set aside until the last is built, and then shown in place of the last set:
+// a new city's out at once. At a jump, or exact, all at once, as CountryWorld.exact.)
 export class FreewayReach {
   readonly group = new THREE.Group();
   frame: Frame | null = null;
+  exact = false;
   private key = "";
+  private plan: CityPlan | null = null;
+  private pending: Steps<void> | null = null;
   private entry: { d0: number; d1: number; mesh: THREE.Object3D }[] = [];
   private disposers: (() => void)[] = [];
   // (`signMaterial` the solid one, which lights its entrance sign's lamps after dark.)
   constructor(scene: THREE.Object3D, private material: THREE.Material, private signMaterial: THREE.Material) { scene.add(this.group); }
 
-  update(plan: CityPlan, roads: { road: CountryRoad; dx: number; dz: number }[]) {
+  update(plan: CityPlan, roads: { road: CountryRoad; dx: number; dz: number }[], now = false) {
     const g = plan.freeway;
     const key = g ? `${plan.seed}/${CITY_LO}/${FW_GATE_KEY(g)}|${roads.map((r) => `${r.road.inp.city}:${r.road.inp.kind}:${r.road.inp.dEst}:${r.dx.toFixed(1)}:${r.dz.toFixed(1)}`).join(";")}` : "";
-    if (key === this.key) return;
-    this.key = key;
-    this.clear();
-    if (!g) { this.frame = null; return; }
-    const F = this.frame = Frame.ofCity(plan, g);
+    if (key !== this.key) {
+      this.key = key;
+      this.pending?.return();
+      if (plan !== this.plan || !g) { this.plan = plan; this.clear(); }
+      this.frame = g ? Frame.ofCity(plan, g) : null;
+      this.pending = g ? this.build(this.frame!, roads) : null;
+    }
+    if (this.pending && (now || this.exact ? (drain(this.pending), true) : this.pending.next().done)) this.pending = null;
+  }
+  private *build(F: Frame, roads: { road: CountryRoad; dx: number; dz: number }[]): Steps<void> {
     // Where the roads are (the far side keeps its columns off them, and comes down only where clear).
     const pts: number[] = [], q = { x: 0, z: 0, h: 0, k: 0 };
     for (const { road, dx, dz } of roads) for (let s = 0; s <= road.gateS; s += 4) { road.center(s, q); const x = q.x + dx, z = q.z + dz; if (F.dAt(x, z) < F.far + 40) pts.push(x, z); }
     const clear = (x: number, z: number, r: number) => { for (let i = 0; i < pts.length; i += 2) if (Math.hypot(pts[i] - x, pts[i + 1] - z) < r) return false; return true; };
-    const piece = (d0: number, d1: number, entry: boolean) => {
+    const set = new THREE.Group(), entry: typeof this.entry = [], disposers: (() => void)[] = [];
+    const piece = (d0: number, d1: number, entry2: boolean) => {
       const b = new Batch(), ax = F.px(d0, 0), az = F.pz(d0, 0), plates = new PlateSet(), sb = new Batch(), night = new SignNight();
-      buildFreeway(b, F, d0, d1, ax, az, { main: true, ramp: entry, surface: entry }, entry ? null : (x, z) => clear(x, z, 7.9), plates, 0, { b: sb, night });
+      buildFreeway(b, F, d0, d1, ax, az, { main: true, ramp: entry2, surface: entry2 }, entry2 ? null : (x, z) => clear(x, z, 7.9), plates, 0, { b: sb, night });
       const mesh = b.build(this.material);
       if (!mesh) { plates.discard(); return; }
       const g = new THREE.Group(); g.add(mesh);
       const sm = sb.build(this.signMaterial); if (sm) g.add(sm);   // (its entrance sign: guidesign.ts)
       for (const m of night.build()) g.add(m);
-      const pm = plates.build(); if (pm) { g.add(pm.mesh); this.disposers.push(pm.dispose); }
-      g.position.set(ax, 0, az); this.group.add(g);
-      if (entry) this.entry.push({ d0, d1, mesh: g });
+      const pm = plates.build(); if (pm) { g.add(pm.mesh); disposers.push(pm.dispose); }
+      g.position.set(ax, 0, az); set.add(g);
+      if (entry2) entry.push({ d0, d1, mesh: g });
     };
-    piece(F.near, 0, true);
-    for (let d = 0; d < FW_TIP; d += 60) piece(d, Math.min(FW_TIP, d + 60), true);
-    for (let d = F.far; d > F.far - FW_TIP_FAR; d -= 60) piece(Math.max(F.far - FW_TIP_FAR, d - 60), d, false);
+    let shown = false;
+    try {
+      piece(F.near, 0, true); yield;
+      for (let d = 0; d < FW_TIP; d += 60) { piece(d, Math.min(FW_TIP, d + 60), true); yield; }
+      for (let d = F.far; d > F.far - FW_TIP_FAR; d -= 60) { piece(Math.max(F.far - FW_TIP_FAR, d - 60), d, false); yield; }
+      this.clear();
+      for (const g of [...set.children]) this.group.add(g);
+      this.entry = entry; this.disposers = disposers; shown = true;
+    } finally {
+      if (!shown) { disposeTree(set); for (const f of disposers) f(); }   // (dropped for a newer set)
+    }
   }
   // The road coming in or going out draws the entry side out to `d` itself (0: it doesn't).
   cover(d: number) { for (const p of this.entry) p.mesh.visible = !(p.d0 >= 0 && p.d1 <= d + 0.01); }
