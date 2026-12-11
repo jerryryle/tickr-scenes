@@ -4,13 +4,13 @@ import * as THREE from "three@0.187.0";
 import { PLACED } from "./placed.ts";
 import { CONTENTS, DRAW } from "./contents.ts";
 import { PpBlocks } from "./city-popup/popup-blocks.ts";
-import { PpCards, ppCardMaterial } from "./city-popup/popup-cards.ts";
+import { PpCards, ppCardMaterial, ppShadowMaterials, ppVariant } from "./city-popup/popup-cards.ts";
 import { ppBlock } from "./city-popup/popup-buildings-town.ts";
 import { KG_TABS } from "./city-popup/popup-street.ts";
 import type { BoxWorksCards } from "./city-popup/popup-landmark-box-works.ts";
 import type { PpCentre, PpLayout, PpRows } from "./city-popup/popup-buildings-town.ts";
 import { applyLampLight } from "./atmosphere.ts";
-import { applyCutaway, applyDriverSpot } from "./cutaway.ts";
+import { applyCutaway, applyDriverSpot, cutReaches } from "./cutaway.ts";
 import { applyCardSignals } from "./signallamps.ts";
 import { DC } from "./decor.ts";
 import { frontPt } from "./shapes.ts";
@@ -61,11 +61,23 @@ export function popupWorksCards(side: number): BoxWorksCards {
     at: (a, n) => { const [x, z] = frontPt(side, a, n); return [x + fx, z + fz]; },
   };
 }
-// The card material, lit and cut away round the truck as the city's solid material is.
-export let popupMat: THREE.Material | null = null;
-export function popupCardMaterial() {
-  if (!popupMat) { popupMat = ppCardMaterial(); applyCutaway(popupMat); applyDriverSpot(popupMat); applyLampLight(popupMat); applyCardSignals(popupMat); }
-  return popupMat;
+// The card material, lit and cut away round the truck as the city's solid material is, in its four
+// programs: [cut, free][moving, still]. A free one leaves out the cutaway and the spot (cutaway.ts
+// CUT_FREE), and a still one the folding blocks' motion (popup-cards.ts ppStill).
+let popupMats: THREE.Material[][] | null = null;
+export function popupCardMaterials(): THREE.Material[][] {
+  if (!popupMats) {
+    const m = ppCardMaterial(); applyCutaway(m); applyDriverSpot(m); applyLampLight(m); applyCardSignals(m);
+    const free = ppVariant(m, "CUT_FREE");
+    popupMats = [[m, ppVariant(m, "PP_STILL")], [free, ppVariant(free, "PP_STILL")]];
+  }
+  return popupMats;
+}
+// A batch of cards, drawn without the cutaway and the spot while neither can reach it (cutaway.ts
+// cutReaches).
+export function popupCards(): THREE.Group | null {
+  const M = popupCardMaterials(), shadow = ppShadowMaterials(), S = new THREE.Sphere();
+  return DC.pp?.build((mesh, still) => M[cutReaches(S.copy(mesh.geometry.boundingSphere!).applyMatrix4(mesh.matrixWorld)) ? 0 : 1][still ? 1 : 0], (_m, still) => shadow[still ? 1 : 0]) ?? null;
 }
 // What a block of each district holds: its rows, corners and centre piece, by a draw from its seed.
 export function popupLayout(district: District, r: number, r2: number): PpLayout {

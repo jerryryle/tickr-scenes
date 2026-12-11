@@ -49,7 +49,6 @@ export function applyLampGlow(mat: THREE.Material) {
 export const LAMP_SITES = new Map<THREE.Object3D, number[]>();
 const LAMP_N = 32;
 const LAMP_LIGHTS = { value: Array.from({ length: LAMP_N }, () => new THREE.Vector4(0, -100, 0, 0)) };
-const LAMP_COUNT = { value: 0 };   // how many of LAMP_LIGHTS are lamps (the rest are off)
 // How far below a lamp its pool still lights (m). In a hill town 10, so a lamp on a terrace's edge
 // leaves the ground a step or more below dark; elsewhere unbounded, as it always was (setLampReach).
 const LAMP_REACH = { value: 1e9 };
@@ -91,13 +90,15 @@ export function updateLampLights(at: THREE.Vector3) {
     const b = best[i];
     LAMP_LIGHTS.value[i].set(b ? b.x : 0, b ? b.y : -100, b ? b.z : 0, b ? b.w : 0);
   }
-  LAMP_COUNT.value = Math.min(best.length, LAMP_N);
 }
-// The light's shader code: a function for a lamp, a headlight and a dome-lit box, each called in a
-// loop over its uniform array. Each light skips its arithmetic where it adds exactly nothing: the
-// lamps past LAMP_COUNT (updateLampLights fills them in order), outside a headlight's oval, outside a
-// dome-lit box's bounding sphere. (Unrolled into a call apiece, the night got cheaper rendered in
-// software, SwiftShader, but the day dearer there: it ran the unrolled code with the lamps off.)
+// The light's shader code: a function for a lamp, a headlight and a dome-lit box, each called once
+// for every slot of its uniform array. The lamps are written out a call apiece, each slot at a fixed
+// index: the board's GPU reads a uniform array at an index that varies through its texture unit, a
+// memory read per lamp per pixel, which cost Storybrook's cards a third of their frame at night. A slot
+// past the lamps has no strength, so its pool is 0. The headlights and the domes stay in loops: written
+// out too, they made every lit program compile so much slower that the board's setup grew by 5 s, past
+// the 15 s it allows a scene before its first frame. A headlight skips its arithmetic outside its oval,
+// and a dome light outside its box's bounding sphere.
 const LAMP_GLSL = `
 float lampPool(vec4 L) {   // a streetlight's pool: its reach, below the lamp and no further down than uLampReach
   return L.w * (1.0 - smoothstep(0.5, 8.0, length(vLampWP.xz - L.xz))) * step(vLampWP.y, L.y) * step(L.y - uLampReach, vLampWP.y);
@@ -143,10 +144,7 @@ float domeLit(vec4 C, vec4 H, vec4 S, vec4 R, vec4 X, vec4 T, vec4 W) {
 }`;
 const LAMP_BODY = `
     float lit = 0.0;
-    for (int i = 0; i < ${LAMP_N}; i++) {
-      if (i >= uLampCount) break;
-      lit += lampPool(uLampPos[i]);
-    }
+    ${Array.from({ length: LAMP_N }, (_, i) => `lit += lampPool(uLampPos[${i}]);`).join("\n    ")}
     float head = 0.0;
     for (int i = 0; i < ${HEAD_N}; i++) head += headPatch(uHeadLights[i], uHeadDir[i], uHeadY[i]);
     // (Never on what faces down, nor on the sides of what hangs below the road: a freeway deck's
@@ -162,7 +160,7 @@ export function applyLampLight(mat: THREE.Material) {
   mat.onBeforeCompile = (shader, renderer) => {
     prev(shader, renderer);
     shader.uniforms.uLampLightOn = LAMPS_ON;
-    shader.uniforms.uLampPos = LAMP_LIGHTS; shader.uniforms.uLampCount = LAMP_COUNT; shader.uniforms.uLampReach = LAMP_REACH;
+    shader.uniforms.uLampPos = LAMP_LIGHTS; shader.uniforms.uLampReach = LAMP_REACH;
     shader.uniforms.uHeadLights = HEAD_LIGHTS; shader.uniforms.uHeadY = HEAD_Y; shader.uniforms.uHeadDir = HEAD_DIR;
     shader.uniforms.uInterior = INTERIOR_LIGHT;
     shader.vertexShader = shader.vertexShader
@@ -180,7 +178,6 @@ varying vec3 vLampWP;
 varying vec3 vLampWN;
 uniform float uLampLightOn;
 uniform vec4 uLampPos[${LAMP_N}];
-uniform int uLampCount;
 uniform float uLampReach;
 uniform vec4 uHeadLights[${HEAD_N}];
 uniform float uHeadY[${HEAD_N}];

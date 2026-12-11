@@ -33,9 +33,10 @@ export function chunkKey(cx: number, cz: number) { return (cx + CHUNK_KEY_OFFSET
 // Bytes of vertex and index data a subtree owns (shared geometry not counted).
 function geometryBytes(root: THREE.Object3D): number {
   let n = 0;
+  const seen = new Set<unknown>();   // (an attribute two geometries share counts once: popup-cards.ts's shadows)
   root.traverse((o: any) => {
     const g = o.geometry; if (!g || g.userData?.shared) return;
-    for (const a of Object.values(g.attributes) as any[]) n += a?.array?.byteLength ?? 0;
+    for (const a of Object.values(g.attributes) as any[]) if (!seen.has(a)) { seen.add(a); n += a?.array?.byteLength ?? 0; }
     n += g.index?.array?.byteLength ?? 0;
   });
   return n;

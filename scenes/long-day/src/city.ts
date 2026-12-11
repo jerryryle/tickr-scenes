@@ -14,7 +14,6 @@ import { frameApply, frameY, PLACED, toTile } from "./placed.ts";
 import { BANK_CELL, parkCell } from "./ground.ts";
 import { InkBatch } from "./sketch.ts";
 import { CONTENTS, DRAW, drawRecipe } from "./contents.ts";
-import { ppShadowMaterial } from "./city-popup/popup-cards.ts";
 import type { Recipe } from "./contents.ts";
 import type { Quad } from "./geom.ts";
 import type { Frame2 } from "./placed.ts";
@@ -60,7 +59,7 @@ import type { Frontage } from "./citykit.ts";
 import { buildPlaza, buildStreet } from "./citystreets.ts";
 import { buildStand, rectFrom } from "./districts.ts";
 import { buildOutskirts } from "./outskirts.ts";
-import { popupCardMaterial } from "./citypopup.ts";
+import { popupCards } from "./citypopup.ts";
 import { buildDockSite } from "./docksite.ts";
 import type { KerbDoor } from "./doors.ts";
 import { entranceDoor } from "./doors.ts";
@@ -978,7 +977,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     }
     const ink = DC.ink.build();   // (the sketch city's lines: sketch.ts)
     if (ink) group.add(ink);
-    const cards = DC.pp?.build(popupCardMaterial(), ppShadowMaterial());   // (the pop-up city's cards: city-popup/popup-cards.ts)
+    const cards = popupCards();   // (the pop-up city's cards: city-popup/popup-cards.ts)
     if (cards) group.add(cards);
     let signMesh: SignMesh | null = null;
     if (DC.quads.length) {

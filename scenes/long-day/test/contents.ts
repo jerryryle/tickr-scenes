@@ -42,11 +42,12 @@ import "../tools/ruleblocks.ts";   // (the rules, for a city drawn without its c
         }
         return;
       }
-      const m = o.material === mats.ground ? "g" : o.material === mats.solid ? "s" : o.material === mats.lamp ? "l" : "o", P = o.geometry.getAttribute("position").array, Cc = o.geometry.getAttribute("color")?.array;
-      const ix = o.geometry.index?.array, n = ix ? ix.length : P.length / 3;
+      const m = o.material === mats.ground ? "g" : o.material === mats.solid ? "s" : o.material === mats.lamp ? "l" : "o", P = o.geometry.getAttribute("position").array, CA = o.geometry.getAttribute("color"), Cc = CA?.array;
+      // (A colour may be padded to four components: the pop-up city's cards are, popup-cards.ts.)
+      const ix = o.geometry.index?.array, n = ix ? ix.length : P.length / 3, cw = CA?.itemSize ?? 3;
       for (let t = 0; t + 2 < n; t += 3) {
         const p: number[] = [], c: number[] = [];
-        for (let k = 0; k < 3; k++) { const v = ix ? ix[t + k] : t + k; p.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); if (Cc) c.push(Math.round(Cc[v * 3] * 255), Math.round(Cc[v * 3 + 1] * 255), Math.round(Cc[v * 3 + 2] * 255)); }
+        for (let k = 0; k < 3; k++) { const v = ix ? ix[t + k] : t + k; p.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); if (Cc) c.push(Math.round(Cc[v * cw] * 255), Math.round(Cc[v * cw + 1] * 255), Math.round(Cc[v * cw + 2] * 255)); }
         each(m, p, c);
       }
     });

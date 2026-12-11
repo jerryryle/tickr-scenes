@@ -6,6 +6,7 @@
 //
 // The trucks' looks (Truck.toon, carriage, sketchLines, popupCard, atomic) are not in Truck.SAVED: a theme
 // sets them afresh every tick and frame from where the journey is.
+import * as THREE from "three@0.187.0";
 import type { PresPart, SceneParts } from "./parts.ts";
 import type { CityPlan } from "./cityplan.ts";
 import type { DockLayout } from "./facilities.ts";
@@ -25,6 +26,10 @@ export interface Theme {
   warm?(S: SceneParts): void;
   // Around the setup's precompile: shows (on) and hides again what is hidden until the theme is near.
   compile?(on: boolean): void;
+  // Once, when the theme's land is LOOK_AHEAD s ahead (longday.ts): stand-ins (geom.ts speck) of
+  // what only the theme's city draws and the road doesn't, such as its landmark, compiled a
+  // program a frame on the road before the hand-over (Engine.sampleAhead).
+  samples?(): THREE.Object3D[];
   // As each city is built: its landmark, built in the theme's own city and cleared elsewhere.
   city?(plan: CityPlan, dockOf: (bx: number, bz: number) => DockLayout | null): void;
   // Every tick, once the truck is placed and before the crew (fresh: set afresh after a jump; part:

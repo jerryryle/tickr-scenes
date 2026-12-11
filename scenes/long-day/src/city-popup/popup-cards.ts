@@ -45,7 +45,8 @@
 // time. After the mechanism, the pieces' overshoot once the half has landed (the state's b less
 // θ / 2) is one shear of the whole block along the flip, which keeps every piece clear of the rest.
 import * as THREE from "three@0.187.0";
-import { Batch } from "../geom.ts";
+import { Batch, speck } from "../geom.ts";
+import { PB } from "./popup-blocks.ts";
 import type { PpBlocks } from "./popup-blocks.ts";
 import { applyCraftPaper } from "./popup-craft.ts";
 import { PP_ATLAS_COLS, PP_ATLAS_ROWS, PP_TILE } from "./popup-print.ts";
@@ -127,14 +128,17 @@ export class PpCards {
     if (!this.pieces.length) throw new Error("PpCards: a flap needs a piece first");
     this.runs.push({ from: this.b.view().count, piece: this.pieces.length - 1, flap: h });
   }
-  // Builds the cards with the card material, and their shadows with the shadow material.
-  build(card: THREE.Material, shadow: THREE.Material): THREE.Group | null {
+  // Builds the cards and their shadows, with the materials given, or picked by `card` and `shadow`
+  // each time three.js reads them, given the mesh and whether every block of the batch is at rest.
+  build(card: THREE.Material | PpPick, shadow: THREE.Material | PpPick): THREE.Group | null {
     const n = this.b.view().count;
     if (!n) return null;
     const pos = this.b.view().pos, P = this.pieces;
     // (The block and the piece's codes stay full floats; the rest, all small numbers near the block,
     // are half floats. PP_GLSL lists what each attribute holds.)
     const bld = new Float32Array(n * 4), pk = new Float32Array(n * 4), par = new Float32Array(n * 4), flp = new Float32Array(n * 4);
+    // (Each vertex's part, which decides when the batch draws it: ppPart.)
+    const part = new Uint8Array(n);
     // (Each piece's vertex ranges.)
     const ranges: [number, number][][] = P.map(() => []);
     this.runs.forEach((r, i) => ranges[r.piece].push([r.from, i + 1 < this.runs.length ? this.runs[i + 1].from : n]));
@@ -161,6 +165,7 @@ export class PpCards {
       if (B.slot >= PP_SLOTS) throw new Error(`PpCards: block slot ${B.slot} is past the ${PP_SLOTS} the codes hold`);
       const code = B.slot * 256 + PP_CODE[p.mech[0]] * 32 + PP_CODE[p.mech[1]] * 4 + (H ? H.kind ?? PP_WITH : 0);
       const k0 = kOf(r.piece, 0), k1 = kOf(r.piece, 1);
+      part.fill(ppPart(p), r.from, to);
       for (let v = r.from; v < to; v++) {
         bld.set([B.x, B.z, B.y0, code], v * 4);
         pk.set([k0, k1, H ? H.fold : 0, H ? H.rate ?? 0 : 0], v * 4);
@@ -174,20 +179,49 @@ export class PpCards {
         flp.set(H ? [H.x - B.x, H.y - B.y0, H.z - B.z, H.axis] : [0, 0, 0, 0], v * 4);
       }
     });
-    const mesh = this.b.build(card)!, g = mesh.geometry;
+    const cast = this.b.castIndex(), mesh = this.b.build(card instanceof THREE.Material ? card : ppPlaceholder)!, g = mesh.geometry;
     // (Every vertex needs an aux, untextured (z -1) where nothing printed.)
     if (!g.getAttribute("aAux")) { const ax = new Float32Array(n * 3); for (let v = 0; v < n; v++) ax[v * 3 + 2] = -1; g.setAttribute("aAux", new THREE.BufferAttribute(ax, 3)); }
     g.setAttribute("aBld", new THREE.BufferAttribute(bld, 4)); g.setAttribute("aPk", half(pk, 4)); g.setAttribute("aPar", half(par, 4)); g.setAttribute("aFlap", half(flp, 4));
-    // (The normals as bytes and the colours as half floats: a block's cards are millions of
-    // vertices, and Storybrook's blocks are the heaviest in the catalogue.)
-    const nrm = g.getAttribute("normal").array as Float32Array, n8 = new Int8Array(nrm.length);
-    for (let i = 0; i < nrm.length; i++) n8[i] = Math.round(Math.max(-1, Math.min(1, nrm[i])) * 127);
-    g.setAttribute("normal", new THREE.BufferAttribute(n8, 3, true));
-    g.setAttribute("color", half(g.getAttribute("color").array as Float32Array, 3));
-    // (Folding moves vertices well outside where they were authored: the bounds grow to cover it.)
-    g.boundingSphere!.radius += 30; mesh.frustumCulled = false;
-    const sh = new THREE.Mesh(g, shadow); sh.frustumCulled = false;
+    // (The normals as bytes and the colours as half floats, as ppCardSamples has them: a block's cards are millions of
+    // vertices, and Storybrook's blocks are the heaviest in the catalogue. Each takes four components, so a vertex's
+    // normal is 4 bytes and its colour 8: the board's GPU (V3D) reads only attributes whose stride is a multiple of 4
+    // bytes, and Mesa copies any other attribute out on the CPU at every draw, which held the board to a frame a second.)
+    const nrm = g.getAttribute("normal").array as Float32Array, n8 = new Int8Array(n * 4);
+    for (let v = 0; v < n; v++) for (let c = 0; c < 3; c++) n8[v * 4 + c] = Math.round(Math.max(-1, Math.min(1, nrm[v * 3 + c])) * 127);
+    g.setAttribute("normal", new THREE.BufferAttribute(n8, 4, true));
+    const col = g.getAttribute("color").array as Float32Array, c4 = new Float32Array(n * 4).fill(1);
+    for (let v = 0; v < n; v++) c4.set(col.subarray(v * 3, v * 3 + 3), v * 4);
+    g.setAttribute("color", half(c4, 4));
+    // (Folding moves vertices well outside where they were authored, and a shadow falls up to its
+    // card's height times the sun's slant from it: the bounds grow to cover both, so a block out of
+    // view is culled, its cards and shadows each a large share of a frame's vertices.)
+    let lo = Infinity, hi = -Infinity;
+    for (let v = 0; v < n; v++) { lo = Math.min(lo, pos[v * 3 + 1]); hi = Math.max(hi, pos[v * 3 + 1]); }
+    const sun = PP.sun.value, slant = Math.hypot(sun.x, sun.z) / sun.y;
+    g.boundingSphere!.radius += 30 + (hi - lo) * slant;
+    // (The shadow draws only the vertices that cast one, Batch.castIndex: a cut-out casts from its
+    // front face alone, popup-collage.ts kgCut. Its geometry shares the cards' attributes.)
+    const idx = ppShare(g, n);
+    const cards = ppByPart(idx.map((_, v) => v), part, idx), shadows = cast ? ppByPart(cast, part, idx) : cards;
+    g.setIndex(new THREE.BufferAttribute(cards.index, 1));
+    let sg = g;
+    if (cast) { sg = new THREE.BufferGeometry(); for (const k in g.attributes) sg.setAttribute(k, g.attributes[k]); sg.setIndex(new THREE.BufferAttribute(shadows.index, 1)); sg.boundingSphere = g.boundingSphere; }
+    const sh = new THREE.Mesh(sg, shadow instanceof THREE.Material ? shadow : ppPlaceholder);
+    const slots = [...new Set(P.map((p) => p.block.slot))], B = this.blocks, still = () => !slots.some((s) => B.moving(s));
+    // (How much of an index the batch draws this frame, by the rules at ppPart.)
+    const slotsOf = (k: number) => [...new Set(P.filter((p) => ppPart(p) === k).map((p) => p.block.slot))];
+    const standing = slotsOf(2), extras = slotsOf(1), C = new THREE.Vector3();
+    const upto = (c: { ends: number[] }, cam: THREE.Camera) => {
+      if (!standing.every((s) => B.shut(s))) return Infinity;
+      if (!extras.every((s) => B.down(s))) return c.ends[1];
+      return C.copy(g.boundingSphere!.center).applyMatrix4(mesh.matrixWorld).distanceTo(cam.position) > PP_FAR_EXTRAS ? c.ends[0] : c.ends[1];
+    };
+    mesh.onBeforeRender = (_r, _s, cam) => g.setDrawRange(0, upto(cards, cam));
+    if (!(card instanceof THREE.Material)) Object.defineProperty(mesh, "material", { get: () => card(mesh, still()) });
+    if (!(shadow instanceof THREE.Material)) Object.defineProperty(sh, "material", { get: () => shadow(sh, still()) });
     sh.onBeforeRender = (r, _s, cam) => {
+      sg.setDrawRange(0, upto(shadows, cam));
       PP.vp.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); PP.ivp.value.copy(PP.vp.value).invert(); r.getDrawingBufferSize(PP.res.value);
     };
     const root = new THREE.Group(); root.add(sh, mesh);
@@ -196,7 +230,71 @@ export class PpCards {
   }
 }
 
+// Keeps each of geometry g's n vertices once: a vertex equal in every attribute to one of the last
+// few thousand is dropped. Gives each old vertex's new index, for the index that draws g.
+function ppShare(g: THREE.BufferGeometry, n: number): Uint32Array {
+  const names = Object.keys(g.attributes), W = names.map((k) => new Uint32Array((g.attributes[k].array as ArrayLike<number> & { buffer: ArrayBuffer }).buffer));
+  const per = W.map((w) => w.length / n), words = per.reduce((a, b) => a + b, 0);
+  const TB = 1 << 14, table = new Int32Array(TB).fill(-1), keep = new Uint32Array(n), map = new Uint32Array(n);
+  let u = 0;
+  for (let v = 0; v < n; v++) {
+    let h = 2166136261;
+    for (let a = 0; a < W.length; a++) for (let j = 0, o = v * per[a]; j < per[a]; j++) h = Math.imul(h ^ W[a][o + j], 16777619);
+    const slot = (h >>> 0) & (TB - 1), c = table[slot];
+    let same = c >= 0 && v - keep[c] < TB;
+    if (same) for (let a = 0; a < W.length && same; a++) for (let j = 0, o = v * per[a], p = keep[c] * per[a]; j < per[a]; j++) if (W[a][o + j] !== W[a][p + j]) { same = false; break; }
+    if (same) map[v] = c;
+    else { table[slot] = u; keep[u] = v; map[v] = u++; }
+  }
+  for (let a = 0; a < names.length; a++) {
+    const A = g.attributes[names[a]] as THREE.BufferAttribute, w = per[a], out = new Uint32Array(u * w);
+    for (let i = 0; i < u; i++) for (let j = 0; j < w; j++) out[i * w + j] = W[a][keep[i] * w + j];
+    const Ctor = (A.array as unknown as { constructor: new (b: ArrayBuffer) => ArrayLike<number> }).constructor;
+    const B = new THREE.BufferAttribute(new Ctor(out.buffer) as unknown as THREE.TypedArray, A.itemSize, A.normalized);
+    g.setAttribute(names[a], A instanceof THREE.Float16BufferAttribute ? new THREE.Float16BufferAttribute(B.array as Uint16Array, A.itemSize) : B);
+  }
+  return map;
+}
+// A batch's indices list its triangles by **part**: first the pieces that lie flat on either fold
+// line (panels, lawns and paths), then the extras on tabs, then the standing pieces, each part in
+// the order drawn. A batch draws only the start of that list, by two rules:
+// 1. While every block under its standing pieces lies shut, PP_GLSL sinks those pieces to a point,
+//    so the batch leaves them out. Most batches in view lie shut, and their standing pieces were
+//    about three quarters of the card triangles drawn in a frame of seed 7.
+// 2. While its extras' tabs are all down as well and its middle is over PP_FAR_EXTRAS from the
+//    camera, it leaves the extras out too. An extra lying down that far off covers a fraction of a
+//    pixel, close to the fog; seed 7's replays differ from drawing them by at most a pixel a frame.
+const PP_FAR_EXTRAS = 150;   // m
+export function ppPart(p: PpPiece) { return p.mech.includes("flat") ? 0 : p.mech.includes("extra") ? 1 : 2; }
+// The triangles of `tris`, an index into a batch's vertices, ordered by their vertices' parts in
+// `part`, each vertex put through `to` (ppShare's map), and the index at which each part ends.
+function ppByPart(tris: Uint32Array, part: Uint8Array, to: Uint32Array): { index: Uint32Array; ends: number[] } {
+  const out = new Uint32Array(tris.length), ends: number[] = [];
+  let o = 0;
+  for (const k of [0, 1, 2]) {
+    for (let i = 0; i < tris.length; i += 3) if (part[tris[i]] === k) for (let j = 0; j < 3; j++) out[o++] = to[tris[i + j]];
+    ends.push(o);
+  }
+  return { index: out, ends };
+}
+// A card mesh's material for the mesh and whether its blocks are all at rest (PpCards.build).
+export type PpPick = (mesh: THREE.Mesh, still: boolean) => THREE.Material;
+const ppPlaceholder = new THREE.MeshBasicMaterial();
+// A twin of material m that compiles with `define` set, otherwise the same.
+export function ppVariant(m: THREE.Material, define: string): THREE.Material {
+  const v = m.clone(), key = m.customProgramCacheKey.bind(m);
+  v.defines = { ...m.defines, [define]: "" }; v.onBeforeCompile = m.onBeforeCompile; v.customProgramCacheKey = () => `${key()}|${define}`;
+  return v;
+}
 // A float attribute stored as half floats.
+// Specks of the cards and their shadows with build's vertex layout (popup-theme.ts samples).
+export function ppCardSamples(mats: THREE.Material[]): THREE.Mesh[] {
+  const g = new THREE.BufferGeometry(), f3 = () => new Float32Array(9), f4 = () => new Float32Array(12);
+  g.setAttribute("position", new THREE.BufferAttribute(f3(), 3)); g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(12), 4, true));
+  g.setAttribute("color", half(f4(), 4)); g.setAttribute("aAux", new THREE.BufferAttribute(f3(), 3));
+  g.setAttribute("aBld", new THREE.BufferAttribute(f4(), 4)); g.setAttribute("aPk", half(f4(), 4)); g.setAttribute("aPar", half(f4(), 4)); g.setAttribute("aFlap", half(f4(), 4));
+  return mats.map((m) => speck(g, m));
+}
 function half(a: Float32Array, size: number) {
   const h = new Uint16Array(a.length);   // (Float16BufferAttribute copies a Float32Array's numbers in unconverted)
   for (let i = 0; i < a.length; i++) h[i] = THREE.DataUtils.toHalfFloat(a[i]);
@@ -207,6 +305,9 @@ function half(a: Float32Array, size: number) {
 const PP_SLOTS = 65536;
 
 // The fold, in GLSL: ppPose sets ppP (the vertex) and ppN (its normal) from position and normal.
+// With PP_STILL defined it poses only blocks at rest, open or folded, and leaves out every
+// mechanism's motion: what is left of a folded block is its panel, whose flipping half turns as a
+// flat piece does. PpCards.build draws a batch with it while none of its blocks is moving.
 // aBld is the block's middle x, z, the panel's top, and a code: the state slot times 256, plus the
 // mechanism under the first line times 32, under the second times 4, and the flap's kind. aPk holds
 // the edge clearance k under each line and the flap's fold and rate; aPar the mechanism's numbers
@@ -219,6 +320,8 @@ const float PP_PI = 3.14159265, PP_HALF = 1.5707963;
 // (How far under the panel's top a nearly folded piece sinks (m), and between which fractions of the
 // way to flat its angle b sinks it.)
 const float PP_SINK = -0.12, PP_SINK0 = 0.72, PP_SINK1 = 0.9;
+// (The angle θ past which a block's half lies shut: a hair short of PB.folded, where it settles.)
+const float PP_SHUT = ${(PB.folded - 0.005).toFixed(4)};
 vec3 ppRot(vec3 v, vec3 a, float t) { float c = cos(t), s = sin(t); return v * c + cross(a, v) * s + a * dot(a, v) * (1.0 - c); }
 vec2 ppRot2(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
 float ppAng2(vec2 a, vec2 b) { return atan(a.x * b.y - a.y * b.x, dot(a, b)); }
@@ -250,6 +353,9 @@ void ppPose(vec3 p, vec3 n) {
   int mech = lineX ? (pc >> 5) & 7 : (pc >> 2) & 7;
   float k = lineX ? aPk.x : aPk.y, th = mech == 7 ? 0.0 : st.x, b = 0.5 * th;
   vec3 C = vec3(aBld.x, aBld.z, aBld.y);
+  // (A folded block's standing pieces lie sunk inside its shut panel, out of sight: every vertex of
+  // them goes to one point, so their triangles have no area and the GPU drops them before binning.)
+  if (mech != 0 && th > PP_SHUT) { ppP = vec3(0.0); ppN = vec3(0.0, 1.0, 0.0); return; }
   // The flap.
   int kind = pc & 3;
   // (A flap lies flat by the time b is four-fifths of the way to folded, so nothing it carries
@@ -257,7 +363,10 @@ void ppPose(vec3 p, vec3 n) {
   float fa = aPk.z * (kind == 1 ? st.y : clamp(b / (0.8 * PP_HALF), -0.3, 1.0)) + (kind == 2 ? aPk.w * uPpTime : 0.0);
   vec3 fx = vec3(cos(aFlap.w), 0.0, -sin(aFlap.w)), hinge = C + aFlap.xyz;
   p = hinge + ppRot(p - hinge, fx, fa); n = ppRot(n, fx, fa);
-  if (mech == 7) { ppP = p; ppN = normalize(n); return; }
+  // (An open block, θ and b both 0, stands as authored, so the fold is skipped: a block's vertices
+  // all read one state, so the branch costs nothing where a block folds, and most blocks in view are
+  // open.)
+  if (mech == 7 || (th == 0.0 && st.y == 0.0)) { ppP = p; ppN = normalize(n); return; }
   // The section: d points into the flipping half, across the fold; ax runs along it (ppRot about ax
   // by θ turns d up).
   vec3 d = code == 0 ? vec3(1.0, 0.0, 0.0) : code == 1 ? vec3(-1.0, 0.0, 0.0) : code == 2 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 0.0, -1.0);
@@ -269,14 +378,18 @@ void ppPose(vec3 p, vec3 n) {
   vec2 e = vec2(cos(th), sin(th));
   if (mech <= 2) {
     // Flat, spine and edge are each one linear map of the section, (s, h) -> s m1 + h m2.
-    vec2 m1 = s < 0.0 ? vec2(1.0, 0.0) : e, m2;
+    vec2 m1 = s < 0.0 ? vec2(1.0, 0.0) : e, m2 = vec2(0.0, 1.0);
     if (mech == 0) m2 = s < 0.0 ? vec2(0.0, 1.0) : vec2(-sin(th), cos(th));
+#ifndef PP_STILL
     else if (mech == 1) m2 = vec2(-sin(b), cos(b));
     else { float lam = ppLean(k, b); m2 = s < 0.0 ? vec2(sin(lam), cos(lam)) : ppRot2(vec2(-sin(lam), cos(lam)), th); }
+#endif
     q = s * m1 + h * m2;
     // (Normals take the map's inverse transpose, unnormalised: no division.)
     nq = vec2(m2.y * nq.x - m1.y * nq.y, -m2.x * nq.x + m1.x * nq.y); nt *= m1.x * m2.y - m2.x * m1.y;
-  } else if (mech == 3) {
+  }
+#ifndef PP_STILL
+  else if (mech == 3) {
     float s0 = aPar.x, L = aPar.y;
     vec2 R = ppRidge(s0, L, b), R0 = vec2(0.0, sqrt(max(L * L - s0 * s0, 0.0)));
     vec2 B0 = s < 0.0 ? vec2(-s0, 0.0) : vec2(s0, 0.0), B = s < 0.0 ? B0 : s0 * e;
@@ -316,6 +429,7 @@ void ppPose(vec3 p, vec3 n) {
   // (Nearly folded, a standing piece sinks into its half's panel: its cards, collapsed almost flat onto
   // each other, would flicker where they meet. It rises out again as the half lifts.)
   if (mech != 0) { vec2 hn = s < 0.0 ? vec2(0.0, 1.0) : vec2(-e.y, e.x); q -= hn * (dot(q, hn) - PP_SINK) * smoothstep(PP_SINK0 * PP_HALF, PP_SINK1 * PP_HALF, b); }
+#endif
   // The overshoot once landed: one shear of the whole block along d.
   q.x += (st.y - b) * q.y;
   ppP = C + q.x * d + q.y * up + t * ax;
@@ -337,7 +451,7 @@ vec4 ppPrint() {
 }
 `;
 
-let cardMat: THREE.MeshLambertMaterial | null = null, shadowMat: THREE.MeshBasicMaterial | null = null;
+let cardMat: THREE.MeshLambertMaterial | null = null, shadowMats: THREE.Material[] | null = null;
 // The cards' material: lit, vertex-coloured, printed, folded by PP_GLSL, with the paper's finish.
 export function ppCardMaterial(): THREE.MeshLambertMaterial {
   if (cardMat) return cardMat;
@@ -367,16 +481,21 @@ totalEmissiveRadiance += ppPane * ${PP_LIT} * ${PP_LIT_GAIN};`);
 // Where two shadows overlap the page must darken only once. Each shadow fragment takes its depth
 // from where its pixel's ray meets the page, worked out from the pixel alone, so every shadow on a
 // pixel has exactly the same depth, and the strict depth test passes only the first.
-export function ppShadowMaterial(): THREE.MeshBasicMaterial {
-  if (shadowMat) return shadowMat;
-  const m = new THREE.MeshBasicMaterial({ color: 0x3a3048, transparent: true, opacity: 0.3, depthFunc: THREE.LessDepth });
+export const ppShadowMaterial = () => ppShadowMaterials()[0];
+// Its two programs: [moving, still] (PP_STILL).
+export function ppShadowMaterials(): THREE.Material[] {
+  if (shadowMats) return shadowMats;
+  // (Double-sided: a cut-out casts from one face, and squashed onto the page that face winds either way.)
+  const m = new THREE.MeshBasicMaterial({ color: 0x3a3048, transparent: true, opacity: 0.3, depthFunc: THREE.LessDepth, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uPpState: PP.state, uPpTime: PP.time, uPpSun: PP.sun, uPpPage: PP.page, uPpVP: PP.vp, uPpIVP: PP.ivp, uPpRes: PP.res });
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + PP_GLSL + "uniform vec3 uPpSun; uniform float uPpPage;")
       .replace("#include <begin_vertex>", `ppPose(position, normal);
-vec4 ppW = modelMatrix * vec4(ppP, 1.0);
-ppW.xz -= uPpSun.xz * (ppW.y - uPpPage) / uPpSun.y; ppW.y = uPpPage;
-vec3 transformed = (inverse(modelMatrix) * ppW).xyz;`);
+// (Moved along the sun to the page in the object's own frame, where the sun is (mat3(viewMatrix) *
+// sun) * normalMatrix: three.js's normalMatrix is the inverse transpose of the model-view's 3x3, so
+// this takes no 4x4 inverse for every vertex.)
+float ppY = dot(vec4(modelMatrix[0].y, modelMatrix[1].y, modelMatrix[2].y, modelMatrix[3].y), vec4(ppP, 1.0));
+vec3 transformed = ppP - (ppY - uPpPage) / uPpSun.y * ((mat3(viewMatrix) * uPpSun) * normalMatrix);`);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform mat4 uPpVP; uniform mat4 uPpIVP; uniform vec2 uPpRes; uniform float uPpPage;")
       .replace("#include <dithering_fragment>", `#include <dithering_fragment>
 vec2 ppNdc = gl_FragCoord.xy / uPpRes * 2.0 - 1.0;
@@ -385,5 +504,5 @@ vec4 ppC = uPpVP * vec4(mix(ppA.xyz, ppB.xyz, (uPpPage - ppA.y) / (ppB.y - ppA.y
 gl_FragDepth = ppC.z / ppC.w * 0.5 + 0.5;`);
   };
   m.customProgramCacheKey = () => "pp-shadow";
-  return shadowMat = m;
+  return shadowMats = [m, ppVariant(m, "PP_STILL")];
 }

@@ -66,6 +66,8 @@ export class Batch {
   // Added to the height of every primitive (box, cyl, ...) emitted: the ground under it.
   dy = 0;
   private n = 0; // vertices written
+  // Vertex ranges [from, to) that cast no shadow, as flat pairs (unshaded, castIndex).
+  private bare: number[] = [];
   private m = new THREE.Matrix4();
   private nm = new THREE.Matrix3();
   private q = new THREE.Quaternion();
@@ -200,7 +202,7 @@ export class Batch {
   take(): BatchModel {
     const k = this.n * 3;
     const m: BatchModel = { pos: this.pos.slice(0, k), nrm: this.nrm.slice(0, k), col: this.col.slice(0, k), aux: this.auxUsed ? this.auxArr.slice(0, k) : null, count: this.n };
-    this.n = 0; this.auxUsed = false;
+    this.n = 0; this.auxUsed = false; this.bare = [];
     return m;
   }
   // A model (from take) turned by `rotY` and set down at (x, y + dy, z). Pure white in it (paint
@@ -255,6 +257,24 @@ export class Batch {
     this.n += 6;
   }
 
+  // The vertices written since mark n0 cast no shadow: the pop-up city draws its cards' shadows from
+  // the rest (city-popup/popup-cards.ts PpCards.build).
+  unshaded(n0: number) {
+    const B = this.bare, k = B.length;
+    if (n0 >= this.n) return;
+    if (k && B[k - 1] === n0) B[k - 1] = this.n; else B.push(n0, this.n);
+  }
+  // The vertices that cast a shadow, as an index into the batch, or null when every vertex does.
+  castIndex(): Uint32Array | null {
+    const B = this.bare;
+    if (!B.length) return null;
+    let bare = 0;
+    for (let i = 0; i < B.length; i += 2) bare += B[i + 1] - B[i];
+    const out = new Uint32Array(this.n - bare);
+    let o = 0, v = 0;
+    for (let i = 0; i <= B.length; i += 2) { const end = i < B.length ? B[i] : this.n; for (; v < end; v++) out[o++] = v; if (i < B.length) v = B[i + 1]; }
+    return out;
+  }
   get empty() { return this.n === 0; }
   get vertexCount() { return this.n; }
   // Vertices written so far (a mark for transformFrom).
@@ -368,7 +388,7 @@ export class Batch {
     g.setAttribute("color", new THREE.BufferAttribute(this.col.slice(0, k), 3));
     if (this.auxUsed) g.setAttribute("aAux", new THREE.BufferAttribute(this.auxArr.slice(0, k), 3));
     g.computeBoundingSphere();
-    this.n = 0; this.auxUsed = false;
+    this.n = 0; this.auxUsed = false; this.bare = [];
     return new THREE.Mesh(g, material);
   }
 }
@@ -433,16 +453,28 @@ export function quadGeometry(quads: Quad[]): THREE.BufferGeometry {
 // material hidden at the start, as the sea's lights by day, is drawn the first time it shows.) The
 // geometry is shared, not copied: pass one that lives as long as `parent`.
 export function keepWarm(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, instanced: boolean | "plain" = false): THREE.Mesh {
+  const k = speck(geometry, material, instanced);
+  k.onAfterRender = () => { k.visible = false; };
+  parent.add(k);
+  return k;
+}
+// The speck keepWarm draws, in no parent: also a stand-in for Engine.sampleAhead (theme.ts samples).
+export function speck(geometry: THREE.BufferGeometry, material: THREE.Material, instanced: boolean | "plain" = false): THREE.Mesh {
   const k = instanced ? new THREE.InstancedMesh(geometry, material, 1) : new THREE.Mesh(geometry, material);
   if (k instanceof THREE.InstancedMesh) { k.setMatrixAt(0, new THREE.Matrix4()); if (instanced !== "plain") k.setColorAt(0, new THREE.Color(0xffffff)); }
   k.position.y = -60; k.scale.setScalar(1e-3); k.frustumCulled = false;
-  k.onAfterRender = () => { k.visible = false; };
-  parent.add(k);
   return k;
 }
 // keepWarm for a material alone, on a small box of a Batch's vertex layout (shared by all of them).
 let warmBox: THREE.BufferGeometry | null = null;
 export function keepMaterialWarm(parent: THREE.Object3D, material: THREE.Material, instanced: boolean | "plain" = false): THREE.Mesh {
+  const k = materialSpeck(material, instanced);
+  k.onAfterRender = () => { k.visible = false; };
+  parent.add(k);
+  return k;
+}
+// A speck of a material on that box, in no parent.
+export function materialSpeck(material: THREE.Material, instanced: boolean | "plain" = false): THREE.Mesh {
   if (!warmBox) { const b = new Batch(); b.box(0, 0, 0, 1, 1, 1, 0xffffff); warmBox = b.build(material)!.geometry; warmBox.userData.shared = true; }
-  return keepWarm(parent, warmBox, material, instanced);
+  return speck(warmBox, material, instanced);
 }

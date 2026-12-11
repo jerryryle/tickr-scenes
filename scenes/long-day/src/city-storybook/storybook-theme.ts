@@ -12,6 +12,7 @@ export const STORYBOOK: Theme = {
   id: "storybook",
   setup(S) { knitWorks = new KnittingWorksFx(S.engine.world, S.engine.mats.solid); tradeSpinners = new TradeSpinners(S.engine.scene, S.engine.mats.solid); },
   warm(S) { keepMaterialWarm(S.engine.scene, S.engine.mats.solid, "plain"); },   // (instanced: the trades' spinners)
+  samples() { return knitWorks.samples(); },
   city(plan, dockOf) { if (plan.style.theme?.id === "storybook") knitWorks.build(plan, dockOf); else knitWorks.clear(); },
   looks(S) { const k = S.journey.themeReach("storybook"); S.truck.toon = k; if (S.other) S.other.toon = k; },
   life(t) { knitWorks.update(t); tradeSpinners.update(t); },

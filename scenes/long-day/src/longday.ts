@@ -155,7 +155,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
 
 
 
-  let sketchQueued = false;   // (the programs for the sketch's coming change are queued: Engine.compileAhead)
+  const sampled = new Set<ThemeId>();   // (the themes whose samples are queued: Engine.sampleAhead)
   let fleetRoad: CountryRoad | null = null;   // (the road whose truck stops' templates are queued: prepareNextCity)
   let cityGround: Record<"modern" | "setts" | "candy", THREE.Material>;   // (the city's blocks' ground, by the paving it adds: setup)
   // The next city, ahead of the hand-over, a few pieces of it a frame, so no one frame does it all:
@@ -843,10 +843,13 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       for (const th of THEMES) th.looks?.(parts);
       truck.update(0);
       placeCamera(0);
-      // Compile what only appears later too (rain, snow, stars, the country road and its cars, the
-      // horn: truck.ts honk), so its first appearance doesn't stall a frame.
+      // Compile and draw once what only appears later too (rain, snow, stars, the country road and
+      // its cars, the horn: truck.ts honk), so its first appearance doesn't stall a frame.
       countryWorld.group.visible = true; atmosphere.prepare(true); for (const th of THEMES) th.compile?.(true); truck.honk(0);
       engine.precompile();
+      // (And the town's traffic and passers-by drawn once: after a start out on the road, their
+      // first draw came at the first hand-over, 60 ms each on a Mac.)
+      engine.warm((o: any) => o.material === movers || o.material === people);
       countryWorld.group.visible = false; atmosphere.prepare(false); for (const th of THEMES) th.compile?.(false); truck.honk(-1);
     },
     render(ctx, frame) {
@@ -915,14 +918,11 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       atmosphere.update(t, engine, backdrop, sky, weather, truck.toon);
       for (const th of THEMES) th.frame?.(parts, shown, weather);   // (the trucks' looks, the themes' skies: theme.ts)
       // What a themed land will want LOOK_AHEAD s on, readied a little a frame: the trucks' looks
-      // (Truck.lookAhead), and the programs for drawing into the sketch's target or out of it again
-      // (Engine.compileAhead; its weight is above 0 past a reach of 0.1: sketch-theme.ts).
+      // (Truck.lookAhead) and the programs of what only its city draws (Theme.samples).
       {
         const soon = (id: ThemeId) => journey.themeReachAhead(id, LOOK_AHEAD) > 0;
         for (const t of [truck, other]) t?.lookAhead(soon("storybook"), soon("fair"), soon("victorian"));
-        const sketchSoon = journey.themeReachAhead("sketch", LOOK_AHEAD) > 0.1;
-        if (sketchSoon === engine.sketch.weight > 0) sketchQueued = false;
-        else if (!sketchQueued) { engine.compileAhead(sketchSoon); sketchQueued = true; }
+        for (const th of THEMES) if (th.samples && !sampled.has(th.id) && soon(th.id)) { sampled.add(th.id); engine.sampleAhead(th.samples()); }
       }
       SETT_WET.value = weather.rain;   // (the Victorian city's wet stone: victorian-street.ts; the storybook's and the modern cities' too)
       truck.headlights = atmosphere.night > 0.3 || weather.fog > 0.5 || weather.rain > 0.5 || !!journey.country?.tunnelAt(journey.countryS, 40);

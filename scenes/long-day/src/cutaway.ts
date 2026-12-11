@@ -52,6 +52,7 @@ bool cutHides(vec3 p, int i) {
   return s1 >= s0 && s0 > 1.0;
 }`)
       .replace("void main() {", `void main() {
+#ifndef CUT_FREE
   if (uCutOn > 0.5) {
     bool hides = false;
     for (int i = 0; i < ${CUT_BOXES}; i++) {
@@ -62,7 +63,9 @@ bool cutHides(vec3 p, int i) {
       vec2 cell = mod(floor(gl_FragCoord.xy), 2.0);
       if (cell.x == cell.y) discard;   // one even checkerboard: half the pixels, no rings
     }
-  }`);
+  }
+#endif
+`);
   };
   mat.customProgramCacheKey = () => prevKey() + "|cutaway-v9";
   mat.needsUpdate = true;
@@ -75,7 +78,7 @@ const cutTmp = new THREE.Vector3(), cutM = new THREE.Matrix4();
 // Call after the camera is placed for the frame, with the truck's boxes. `on` = false for shots
 // inside or beside the truck (dashboard, side view), where nothing should be thinned out.
 export function updateCutaway(camera: THREE.Camera, boxes: readonly CutBox[], on = true) {
-  camera.updateMatrixWorld();
+  camera.updateMatrixWorld(); cutCamera = camera;
   const U = cutUniforms, n = on ? Math.min(boxes.length, CUT_BOXES) : 0;
   for (let i = 0; i < n; i++) {
     const b = boxes[i];
@@ -133,7 +136,10 @@ bool spotCut(vec3 f, float rad) {
   return c3.x != 1.0 || c3.y != 1.0;
 }`)
       .replace("void main() {", `void main() {
-  if (spotCut(uSpotFocus[0], uSpotRadius[0]) || spotCut(uSpotFocus[1], uSpotRadius[1])) discard;`);
+#ifndef CUT_FREE
+  if (spotCut(uSpotFocus[0], uSpotRadius[0]) || spotCut(uSpotFocus[1], uSpotRadius[1])) discard;
+#endif
+`);
   };
   mat.customProgramCacheKey = () => prevKey() + "|spot-v6";
   mat.needsUpdate = true;
@@ -144,4 +150,23 @@ export function updateDriverSpot(camera: THREE.Camera, first: THREE.Vector3 | nu
   R[0] = first ? radius : 0; R[1] = mate ? 1.0 : 0;
   if (first) F[0].copy(first).applyMatrix4(camera.matrixWorldInverse);
   if (mate) F[1].copy(mate).applyMatrix4(camera.matrixWorldInverse);
+}
+
+// A material with the cutaway and the spot can be drawn without either (defines CUT_FREE) where
+// neither can reach: a program that may discard a pixel loses the GPU's early depth test, and on the
+// board's GPU (V3D) that shades every hidden card behind the front one. cutReaches says whether a
+// cut or a spot this frame could touch anything inside world-space sphere S: whether S comes within
+// reach of the line from the camera to a cut box's middle or to a spot's middle.
+let cutCamera: THREE.Camera | null = null;
+const reachP = new THREE.Vector3(), reachQ = new THREE.Vector3();
+function nearLine(p: THREE.Vector3, c: THREE.Vector3, r: number) {
+  const t = Math.max(0, Math.min(1, p.dot(c) / Math.max(c.lengthSq(), 1e-9)));
+  return reachQ.copy(c).multiplyScalar(t).distanceToSquared(p) < r * r;
+}
+export function cutReaches(S: THREE.Sphere): boolean {
+  if (!cutCamera) return true;
+  const p = reachP.copy(S.center).applyMatrix4(cutCamera.matrixWorldInverse), U = cutUniforms, F = spotUniforms.uSpotFocus.value, R = spotUniforms.uSpotRadius.value;
+  for (let i = 0; i < U.uCutN.value; i++) if (nearLine(p, U.uCutC.value[i], S.radius + U.uCutH.value[i].length())) return true;
+  for (let i = 0; i < 2; i++) if (R[i] > 0 && nearLine(p, F[i], S.radius + R[i])) return true;
+  return false;
 }
