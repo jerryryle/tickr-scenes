@@ -17,6 +17,8 @@ import type { TruckModel } from "./truckspec.ts";
 import type { ParkedLook } from "./styles.ts";
 import type { Pose } from "./route.ts";
 import type { LiftDraw, Traffic } from "./traffic.ts";
+import { FLAT } from "./ground.ts";
+import type { Ground } from "./ground.ts";
 
 const LIFT_CAP = 3;   // instances kept over each kind's cap for those the clowns carry (lifted)
 
@@ -52,6 +54,21 @@ export class TrafficView {
   private drawn: number[] = [];   // per vehicle as last drawn: x, z, heading, half length
   private liftList: LiftDraw[] = [];
   private liftE = new THREE.Euler();
+  // The city's ground (ground.ts) as the last draw had it: a hill town's vehicles ride it.
+  private ground: Ground = FLAT;
+  private lift = { y: 0, pitch: 0, roll: 0 };
+  // A vehicle at (x, z) on heading h in a hill town: the height of its origin and its pitch, from
+  // the ground under two points `back` and `front` metres along it (its wheels, or for a Ryder truck
+  // its rear axle, its origin, and a point ahead), with its origin `at` metres along from (x, z).
+  // Its roll is the ground's slope across it, a metre either side of its middle: a car turned
+  // across a climbing street leans with it (Euler order YXZ, as the truck's trailer).
+  private rideAt(x: number, z: number, h: number, back: number, front: number, at: number) {
+    const gr = this.ground, fx = Math.cos(h), fz = -Math.sin(h), mx = x + fx * (back + front) / 2, mz = z + fz * (back + front) / 2;
+    const yb = gr.at(x + fx * back, z + fz * back), yf = gr.at(x + fx * front, z + fz * front), t = (yf - yb) / (front - back);
+    this.lift.y = yb + t * (at - back); this.lift.pitch = Math.atan(t);
+    this.lift.roll = Math.atan((gr.at(mx + fz, mz - fx) - gr.at(mx - fz, mz + fx)) / 2);
+    return this.lift;
+  }
 
   constructor(private scene: THREE.Scene, private material: THREE.Material, private makeRyder: ((model: TruckModel, look: ParkedLook) => THREE.Object3D | null) | null) {
     // The cities' rigs (storyvehicles.ts and each city's vehicles) have their parts' meshes made the
@@ -98,16 +115,19 @@ export class TrafficView {
       const i = order[k - from];
       if (i === undefined) { out[k].w = 0; continue; }
       const h = d[i + 2], ahead = d[i + 3] + 5;
-      out[k].set(d[i] + Math.cos(h) * ahead, d[i + 1] - Math.sin(h) * ahead, h, 0.7); ys[k] = 0;   // (town traffic keeps to the streets)
+      out[k].set(d[i] + Math.cos(h) * ahead, d[i + 1] - Math.sin(h) * ahead, h, 0.7);
+      ys[k] = this.ground.flat ? 0 : this.ground.at(out[k].x, out[k].y);   // (town traffic keeps to the streets: the patch's ground)
     }
   }
 
   // Where vehicle `id` of `traffic` is drawn: between its last two steps as draw last placed it, for
   // test renders (tools/run/views.ts, view=traffic). A camera that follows it moves with it smoothly;
   // its simulated place steps ten times a second.
-  vehiclePose(traffic: Traffic, id: number): { x: number; z: number; h: number; len: number } | null {
+  vehiclePose(traffic: Traffic, id: number): { x: number; y: number; z: number; h: number; len: number } | null {
     const c = traffic.cars.find((o) => o.id === id), a = this.drawnAlpha;
-    return c ? { x: c.px + (c.x - c.px) * a, z: c.pz + (c.z - c.pz) * a, h: c.ph + Math.atan2(Math.sin(c.h - c.ph), Math.cos(c.h - c.ph)) * a, len: c.kind.len } : null;
+    if (!c) return null;
+    const x = c.px + (c.x - c.px) * a, z = c.pz + (c.z - c.pz) * a;
+    return { x, y: this.ground.flat ? 0 : this.ground.at(x, z), z, h: c.ph + Math.atan2(Math.sin(c.h - c.ph), Math.cos(c.h - c.ph)) * a, len: c.kind.len };
   }
   private drawnAlpha = 1;
 
@@ -145,7 +165,9 @@ export class TrafficView {
 
   // Write instance matrices and colours, `alpha` of the way from the last step's poses to these.
   // `clowns` fills in the vehicles they carry (clowns.ts lifted).
-  draw(traffic: Traffic, alpha: number, clowns: { lifted(alpha: number, out: LiftDraw[]): void } | null) {
+  // In a hill town (`ground`, the city's) each rides the ground under its wheels, pitched to it.
+  draw(traffic: Traffic, alpha: number, clowns: { lifted(alpha: number, out: LiftDraw[]): void } | null, ground: Ground = FLAT) {
+    this.ground = ground;
     for (const k of this.kinds) { if (k.mesh) k.mesh.count = 0; if (k.rigMeshes) for (const r of k.rigMeshes) r.mesh.count = 0; }
     let beacon = 0;
     const live = new Set<number>();
@@ -156,32 +178,37 @@ export class TrafficView {
       // Drawn pointing where it is going: angled into a lane change (the lane's heading is kept for driving).
       const h = c.ph + Math.atan2(Math.sin(c.h - c.ph), Math.cos(c.h - c.ph)) * alpha + THREE.MathUtils.clamp(Math.atan2(-c.dodgeV, Math.max(c.v, 1.5)), -0.25, 0.25);
       if (!c.cable) this.drawn.push(x, z, h, c.kind.len / 2);
-      this.q.setFromEuler(this.e.set(0, h, 0));
+      // (A hill town's: on the ground under its wheels, a third of its length either side of its
+      // middle, or a Ryder truck's under its rear axle, its origin, and 6 m on.)
+      const hl = c.kind.len / 2, ride = ground.flat ? null : c.model ? this.rideAt(x, z, h, -3, 3, -3) : this.rideAt(x, z, h, -0.62 * hl, 0.62 * hl, 0);
+      const y = ride ? ride.y : 0;
+      this.q.setFromEuler(this.e.set(ride ? ride.roll : 0, h, ride ? ride.pitch : 0, "YXZ"));
       if (c.model) {
         let g = this.groups.get(c.id);
         if (g && g.userData.model !== c.model) { this.release(g); this.groups.delete(c.id); g = undefined; }   // ids restart in each city
         if (g && g.userData.look !== this.ryderLook) { this.release(g); this.groups.delete(c.id); g = undefined; }
         if (!g) { g = this.spare.get(`${c.model}/${this.ryderLook}`)?.pop() ?? this.makeRyder?.(c.model, this.ryder) ?? undefined; if (!g) continue; g.userData.model = c.model; g.userData.look = this.ryderLook; this.scene.add(g); this.groups.set(c.id, g); }
         live.add(c.id);
-        g.position.set(x, 0, z); g.rotation.set(0, h, 0); g.position.addScaledVector(this.v3.set(Math.cos(h), 0, -Math.sin(h)), -3.0);   // the model's origin is its rear axle
+        g.position.set(x, y, z); g.rotation.set(ride ? ride.roll : 0, h, ride ? ride.pitch : 0, "YXZ"); g.position.addScaledVector(this.v3.set(Math.cos(h), 0, -Math.sin(h)), -3.0);   // the model's origin is its rear axle
         g.userData.team?.((c.podo ?? 0) + ((c.odo ?? 0) - (c.podo ?? 0)) * alpha, c.v, this.time, c.id * 0.37);   // (a carriage's horses: fleet.ts vehicle)
         continue;
       }
       if (vk.rig) {
         const odo = (c.podo ?? 0) + ((c.odo ?? 0) - (c.podo ?? 0)) * alpha;
         const k = c.kind.bends ? c.path.peek(c.s, this.bendPose).k : 0;   // (a bus's bend: popup-vehicles.ts)
-        this.drawRig(vk, this.m4.compose(this.v3.set(x, 0, z), this.q, this.one), { odo, v: c.v, t: this.time, seed: c.id * 0.37, k }, c.color);
+        this.drawRig(vk, this.m4.compose(this.v3.set(x, y, z), this.q, this.one), { odo, v: c.v, t: this.time, seed: c.id * 0.37, k }, c.color);
         continue;
       }
       const mesh = vk.mesh!;
       const i = mesh.count++;
-      mesh.setMatrixAt(i, this.m4.compose(this.v3.set(x, 0, z), this.q, this.one));
+      mesh.setMatrixAt(i, this.m4.compose(this.v3.set(x, y, z), this.q, this.one));
       mesh.setColorAt(i, this.col.set(c.color));
       if (c.kind.id === "police" && beacon < 4) {
         for (const side of [-0.32, 0.32]) {
           const on = Math.floor(this.time * 6 + (side > 0 ? 1 : 0)) % 2 === 0;
           const off = this.v3.set(-0.35, 1.6, side).applyQuaternion(this.q);
-          this.beacons.setMatrixAt(beacon, this.m4.compose(off.add(new THREE.Vector3(x, 0, z)), this.q, this.one));
+          off.x += x; off.y += y; off.z += z;
+          this.beacons.setMatrixAt(beacon, this.m4.compose(off, this.q, this.one));
           this.beacons.setColorAt(beacon++, this.col.set(on ? (side < 0 ? 0xff2020 : 0x2a6bff) : 0x202024));
         }
       }
@@ -190,7 +217,7 @@ export class TrafficView {
     // model, kept under its id turned negative.)
     clowns?.lifted(alpha, this.liftList);
     for (const L of this.liftList) {
-      this.q.setFromEuler(this.liftE.set(L.roll, L.h, 0, "YXZ"));
+      this.q.setFromEuler(this.liftE.set(L.roll, L.h, L.pitch, "YXZ"));
       if (L.car.model) {
         const key = -1 - L.car.id;
         let g = this.groups.get(key);
@@ -199,7 +226,7 @@ export class TrafficView {
         if (!g) { g = this.spare.get(`${L.car.model}/${this.ryderLook}`)?.pop() ?? this.makeRyder?.(L.car.model, this.ryder) ?? undefined; if (!g) continue; g.userData.model = L.car.model; g.userData.look = this.ryderLook; this.scene.add(g); this.groups.set(key, g); }
         g.userData.team?.(0, 0, this.time, L.car.id * 0.37);
         live.add(key);
-        g.position.set(L.x, L.y, L.z); g.quaternion.copy(this.q); g.position.addScaledVector(this.v3.set(Math.cos(L.h), 0, -Math.sin(L.h)), -3.0);
+        g.position.set(L.x, L.y - 3.0 * Math.tan(L.pitch), L.z); g.quaternion.copy(this.q); g.position.addScaledVector(this.v3.set(Math.cos(L.h), 0, -Math.sin(L.h)), -3.0);   // (its middle at L.y: the model's origin is its rear axle)
         continue;
       }
       const k = this.byKind.get(L.car.kind), mesh = k?.mesh;

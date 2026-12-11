@@ -18,7 +18,9 @@ import { elevatedLine } from "./citylimits.ts";
 import { siteLayout } from "./facilities.ts";
 import type { FacilityId } from "./facilities.ts";
 import { graphOfFile } from "./cityfile.ts";
-import type { CityFile, CityFileContents, CityFileDoor, CityFileLot, CityHead, CityLayout } from "./cityfile.ts";
+import type { CityFile, CityFileContents, CityFileDoor, CityFileLot, CityFilePad, CityHead, CityLayout } from "./cityfile.ts";
+import { FLAT, groundLots, HillGround } from "./ground.ts";
+import type { Ground } from "./ground.ts";
 import { BLOCK, STREET } from "./grid.ts";
 import { CityGraph } from "./citygraph.ts";
 import type { CStreet } from "./citygraph.ts";
@@ -76,6 +78,9 @@ export class CityPlan {
           const G = F ? yield* graphOfFile(F) : yield* self.generate();
           if (F) { self.g = G; self.ol = self.outlineAt(F.outline.scale, !!F.outline.seaOff); if (F.outline.seaOff) self.shoreOl = self.ol; self.fileBlocks(G, F); }
           linkSignals(G);
+          // (A hill town's ground, with its index: ground.ts. Built with the graph, before `g` is
+          // read by anyone: it is set above in this same piece.)
+          if (F?.format === 2) G.ground = self.groundOf = new HillGround(G, { lots: groundLots(G, (b) => self.lotsOf.get(b)), pads: self.padsOf, seed: self.seed });
           return G;
         } finally { self.job = null; }   // (done, or thrown: a throw is thrown again at the next use, as it was)
       })();
@@ -90,6 +95,9 @@ export class CityPlan {
   // the scene has none.
   protected *generate(): Steps<CityGraph> { throw new Error(`city ${this.seed}: no city file, and no generator in the scene`); }
   get outline(): CityOutline { void this.graph; return this.ol!; }
+  // The city's ground (ground.ts): a hill town's, from its file's heights, or FLAT.
+  private groundOf: Ground = FLAT;
+  get ground(): Ground { void this.graph; return this.groundOf; }
   get shoreLine(): CityOutline { return this.shoreOl ??= this.outlineAt(1); }
   // The town's sea, as its file holds it (outline.ts).
   protected outlineAt(_scale: number, _seaOff = false): CityOutline { return new CityOutline(this.file?.sea ?? null); }
@@ -328,16 +336,20 @@ export class CityPlan {
   private facilities: Map<number, FacilityId> | null = null;
   private lotsOf = new Map<number, CityFileLot[]>();
   private doorsOf = new Map<number, CityFileDoor[]>();
+  private padsOf = new Map<number, CityFilePad[]>();
   // A city that lists its contents: each block's items, and the streets' and the countryside's by
   // the tile each stands in (contents.ts). Null for a city drawn by the rules.
-  contents: { blocks: Map<number, Recipe[]>; tiles: Map<string, Recipe[]>; streets: Map<number, Recipe[]>; outskirts: Recipe[] } | null = null;
+  // (rowStreet: in a hill town, the street each of the streets' items belongs to, for its drape:
+  // city.ts cityBatches.)
+  contents: { blocks: Map<number, Recipe[]>; tiles: Map<string, Recipe[]>; streets: Map<number, Recipe[]>; outskirts: Recipe[]; rowStreet: Map<Recipe, number> } | null = null;
   private fileBlocks(G: CityGraph, F: CityFile) {
     this.facilities = new Map();
     // (A city's contents as its contents file lists them, packed into the scene: unpacked here,
     // when the city is planned.)
     const packed = F.contents ? null : unpackWorld("contents", F.id), listed = F.contents ? F.contents() : packed ? JSON.parse(packed) as CityFileContents : null;
     if (listed) {
-      const C = this.contents = { blocks: new Map<number, Recipe[]>(), tiles: new Map<string, Recipe[]>(), streets: new Map(F.streets.map((st) => [st.id, (listed.streets[st.id] ?? []).map(recipeOf)])), outskirts: listed.outskirts.map(recipeOf) };
+      const C = this.contents = { blocks: new Map<number, Recipe[]>(), tiles: new Map<string, Recipe[]>(), streets: new Map(F.streets.map((st) => [st.id, (listed.streets[st.id] ?? []).map(recipeOf)])), outskirts: listed.outskirts.map(recipeOf), rowStreet: new Map<Recipe, number>() };
+      if (F.format === 2) for (const [id, rs] of C.streets) for (const r of rs) C.rowStreet.set(r, id);
       for (const r of [...[...C.streets.values()].flat(), ...C.outskirts]) {
         const t = r.t as [number, number], key = `${t[0]},${t[1]}`;
         let a = C.tiles.get(key); if (!a) C.tiles.set(key, a = []); a.push(r);
@@ -347,6 +359,7 @@ export class CityPlan {
       const B = G.blockAt(L.at[0], L.at[1])!, key = (B.kx + 4096) * 1e7 + (B.kz + 5e6);
       if (L.lots) this.lotsOf.set(B.id, L.lots);
       if (L.doors) this.doorsOf.set(B.id, L.doors);
+      if (L.pads && F.format === 2) this.padsOf.set(B.id, L.pads);
       if (this.contents) this.contents.blocks.set(B.id, (listed!.blocks[F.blocks.indexOf(L)] ?? []).map(recipeOf));
       this.districts.set(key, L.district);
       if (L.facility) this.facilities.set(key, L.facility);
@@ -354,6 +367,8 @@ export class CityPlan {
   }
   // A hand-shaped block's lots, as its file lists them (tools/ruleblocks.ts buildLots), or undefined.
   fileLots(block: number): CityFileLot[] | undefined { void this.graph; return this.lotsOf.get(block); }
+  // A hill town's park's level pads, as its file lists them (cityfile.ts CityFilePad), or undefined.
+  filePads(block: number): CityFilePad[] | undefined { void this.graph; return this.padsOf.get(block); }
   // A block's facility's doors, as its file lists them (kerbDoors), or undefined.
   fileDoors(block: number): CityFileDoor[] | undefined { void this.graph; return this.doorsOf.get(block); }
   // A catalogue city's facility on block (bx, bz), as its file has it (facilities.ts facilityAt).

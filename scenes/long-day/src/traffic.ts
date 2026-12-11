@@ -25,7 +25,7 @@ import { SIM_DT } from "./sim.ts";
 
 // A vehicle the clowns have lifted out of the town (clowns.ts), as traffic draws it, and where it is.
 export interface LiftedCar { kind: string; color: number; model: TruckModel | null; len: number; width: number; id: number }
-export interface LiftDraw { car: LiftedCar; x: number; y: number; z: number; h: number; roll: number }
+export interface LiftDraw { car: LiftedCar; x: number; y: number; z: number; h: number; roll: number; pitch: number }   // pitch: nose up, as a car in traffic is (trafficview.ts)
 export interface Obstacle { x: number; z: number; r: number; still?: boolean; owner?: number; sweep?: boolean; vx?: number; vz?: number; body?: boolean }   // still: a truck parked in the lane (traffic passes it); owner: the vehicle's id; sweep: where the truck reversing into a bay will be; vx, vz: how it is moving (m/s: someone walking); body: the truck's own body (life.ts), parked or not
 
 // A car a visit casts (visits.ts CarCast), as life.ts resolves it: `i` its place in the cast, `car`
@@ -1692,7 +1692,10 @@ export function truckObstacles(model: TruckModel, x0: number, z0: number, h: num
   if (a - 2.2 < front - 1.05) out.push({ x: x0 + fx * (front - 1.0), z: z0 + fz * (front - 1.0), r: 1.5 });
   if (trailer) {
     const th = h + trailerYaw, tx = Math.cos(th), tz = -Math.sin(th), kx = x0 + fx * (spec.fifthWheel ?? 0), kz = z0 + fz * (spec.fifthWheel ?? 0);
-    for (let a = -1; a >= -14.5; a -= 2.2) out.push({ x: kx + tx * a, z: kz + tz * a, r: 1.5 });
+    // (Every 1.1 m: a car judges them at 1.3 m, the trailer's half width (truckGap), and at 2.2 m
+    // apart the trailer's side between two stood 0.6 m outside both. A bus turning out of the lane
+    // beside a tractor turning the other way swung its tail that far into the trailer.)
+    for (let a = -1; a >= -14.5; a -= 1.1) out.push({ x: kx + tx * a, z: kz + tz * a, r: 1.5 });
   }
 }
 

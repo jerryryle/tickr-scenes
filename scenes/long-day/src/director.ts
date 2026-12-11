@@ -201,7 +201,9 @@ export class Director {
   private yaw = 0; private yawV = 0; private pitch = -0.4; private pitchV = 0;
   private started = false;
   avoidBuildings: ((pos: THREE.Vector3, truck: THREE.Vector3, rise: boolean) => boolean) | null = null;   // main: keeps a camera out of buildings
-  confine: ((pos: THREE.Vector3) => void) | null = null;   // main: keeps the camera out of the ground, inside a tunnel's bore, under a deck
+  // main: keeps the camera out of the ground, inside a tunnel's bore, under a deck. `from` is where
+  // the camera stood last frame, `dt` the frame's length, `cut` true where the shot cuts.
+  confine: ((pos: THREE.Vector3, from: THREE.Vector3, dt: number, cut: boolean) => void) | null = null;
   // The truck's heading, smoothed, for rigs that turn with the truck (a corner is a turn, not a jolt).
   private refYaw = 0; private refYawV = 0;
   private anchorPos = new THREE.Vector3(); private anchorLook = new THREE.Vector3(); private anchorH = 0;
@@ -408,8 +410,9 @@ export class Director {
       }
       case "clowns": this.variant = "clowns"; break;
       case "works": {
+        // (Heights over the ground at each point.)
         const P = j.plan, an = worksAnchor(P)!;
-        const at = (a: number, n: number, y: number, v: THREE.Vector3) => { const q = P.graph.facePt(an.face, a + an.delta, n); return v.set(q.x, y, q.z); };
+        const at = (a: number, n: number, y: number, v: THREE.Vector3) => { const q = P.graph.facePt(an.face, a + an.delta, n); return v.set(q.x, y + P.ground.at(q.x, q.z), q.z); };
         // (The brewery is taller, with its yard further along: the shot looks higher and a little along.)
         if (P.style.theme?.landmark === "steamBrewery") at(35, 17, 13, this.worksLook); else at(31, 16, 7.5, this.worksLook);
         // (Where none is clear, it stands over the middle of the street, which nothing tall ever fills.)
@@ -425,13 +428,14 @@ export class Director {
       case "backup": {
         this.variant = "bay"; this.backSpot.copy(this.backupSpot(inp));
         // The settled frame: the docked truck and the bay, and the name sign readable over them.
+        // (Heights over the dock's ground: in a hill town its site's plateau.)
         const dk = j.dock, ex = this.ext(st.truck);
         this.backFov = 34; this.backLook.copy(this.backSpot);
         if (dk) {
-          const p = this.dockedPose(dk), fx = Math.cos(p.h), fz = -Math.sin(p.h), rx = Math.sin(p.h), rz = Math.cos(p.h);
-          this.backDocked.set(p.x, 0, p.z);
+          const p = this.dockedPose(dk), fx = Math.cos(p.h), fz = -Math.sin(p.h), rx = Math.sin(p.h), rz = Math.cos(p.h), gy = j.plan.ground.at(p.x, p.z);
+          this.backDocked.set(p.x, gy, p.z);
           const pts: THREE.Vector3[] = [];
-          for (const x of [ex.rear, ex.front]) for (const z of [-1.3, 1.3]) for (const y of [0, 3.8]) pts.push(new THREE.Vector3(p.x + fx * x + rx * z, y, p.z + fz * x + rz * z));
+          for (const x of [ex.rear, ex.front]) for (const z of [-1.3, 1.3]) for (const y of [0, 3.8]) pts.push(new THREE.Vector3(p.x + fx * x + rx * z, gy + y, p.z + fz * x + rz * z));
           let sign: THREE.Vector3[] = [];
           if (dk.sign) { const g = dk.sign, ax = -g.nz, az = g.nx; sign = [-1, 1].flatMap((k) => [-1, 1].map((m) => new THREE.Vector3(g.x + ax * k * g.w / 2, g.y + m * g.h / 2, g.z + az * k * g.w / 2))); }
           this.backFov = this.frameFit(this.backSpot, [...pts, ...sign], this.backLook, dk.sign ? { at: new THREE.Vector3(dk.sign.x, dk.sign.y, dk.sign.z), h: dk.sign.h, pts: sign } : null);
@@ -527,7 +531,7 @@ export class Director {
     if (beatChanged && (beat === "arrive" || beat === "curb" || beat === "backup" || beat === "roadside" || beat === "swap" || beat === "jam" || beat === "clowns" || beat === "works")) shot.cut = true;
     this.keepInView(shot, inp);
     // Never under the hills, nor through a tunnel's walls (longday.ts knows where they are).
-    if (this.confine && !this.interior) this.confine(shot.pos);
+    if (this.confine && !this.interior) this.confine(shot.pos, this.pos, dt, !!shot.cut || !this.started);
     if (this.tunnelAhead(j)) shot.cutaway = false;   // (in a bore, the spotlight would only dapple its walls)
     this.apply(shot, dt);
     truck.cutaway = false;
@@ -573,6 +577,8 @@ export class Director {
   }
   private pose2: Pose = { x: 0, z: 0, h: 0, k: 0 };
 
+  private v5 = new THREE.Vector3(); private v6 = new THREE.Vector3();
+
   // Turns on the city path between ds0 and ds1 metres from the truck.
   private turnWithin(j: Journey, ds0: number, ds1: number) {
     if (!j.path || j.st.mode !== "drive") return false;
@@ -601,7 +607,8 @@ export class Director {
         const cf = inp.journey.life?.rescue?.() ?? null;
         if (cf && this.clownId < 0) {
           this.clownId = cf.id; this.clownH = cf.h;
-          const fx = Math.cos(cf.h), fz = -Math.sin(cf.h), rx = Math.sin(cf.h), rz = Math.cos(cf.h), y = this.T.y;
+          // (Over the ground where what they came for stood.)
+          const fx = Math.cos(cf.h), fz = -Math.sin(cf.h), rx = Math.sin(cf.h), rz = Math.cos(cf.h), y = j.plan.ground.at(cf.x, cf.z);
           this.clownLook.set(cf.x + fx * 2 + rx * cf.side * 1.5, y + 1.6, cf.z + fz * 2 + rz * cf.side * 1.5);
           // (The first of these clear of buildings, with a clear look at it (occlusion.ts); else the first.)
           for (let i = 0; i < CLOWN_SPOTS.length; i++) {
@@ -661,7 +668,8 @@ export class Director {
           const hood = this.v3.copy(this.eye).addScaledVector(F, 2.4).setY(this.eye.y + 0.55);
           pov();
           s.pos.lerpVectors(hood, this.v4.copy(s.pos), u);
-          const far = this.v4.copy(this.eye).addScaledVector(F, 22).setY(1.4);
+          const far = this.v4.copy(this.eye).addScaledVector(F, 22);
+          far.y = j.plan.ground.at(far.x, far.z) + 1.4;   // (over the street there, a hill town's)
           s.look.lerpVectors(far, this.v3.copy(s.look), u);
           s.cut = t < 0.05;
         } else if (v === "passenger") {
@@ -745,9 +753,10 @@ export class Director {
           if (handed) this.at(s.look, ne.center, 1.6, 0); else this.at(s.look, ne.doorX, 1.8, ne.doorZ * 0.5);
           return s;
         }
-        const D = swapWalkPoint(j, oldT, newT, this.v3);
-        s.pos.copy(D).addScaledVector(R, -3.2).addScaledVector(F, -1.4).setY(1.8);
-        s.look.copy(D).addScaledVector(F, 3).setY(1.3);
+        // (Heights over the ground under the driver, which a hill town's lot may raise.)
+        const D = swapWalkPoint(j, oldT, newT, this.v3), gy = j.plan.ground.at(D.x, D.z);
+        s.pos.copy(D).addScaledVector(R, -3.2).addScaledVector(F, -1.4).setY(gy + 1.8);
+        s.look.copy(D).addScaledVector(F, 3).setY(gy + 1.3);
         this.loadPos.copy(s.pos);
         return s;
       }
@@ -912,13 +921,15 @@ export class Director {
       const { x, z } = G.facePt(f, a, -1.45);
       const along = (x - P.x) * fx + (z - P.z) * fz, lat = (x - P.x) * rx + (z - P.z) * rz;
       if (lat < 1 || lat > 6) continue;
-      if (Math.abs(along) < best) { best = Math.abs(along); B = new THREE.Vector3(x, 4.55, z); }
+      if (Math.abs(along) < best) { best = Math.abs(along); B = new THREE.Vector3(x, 4.55 + j.plan.ground.at(x, z), z); }
     }
     if (!B) return false;
     // Up the street from it (the truck coming towards the camera), across on the far sidewalk or
-    // over the far side of the street, above the street trees if it has to be.
+    // over the far side of the street, above the street trees if it has to be (over the ground
+    // there, a hill town's).
     for (const y of [3.2, 5, 6.8]) for (const along of [22, 18, 26, 30, 15, 35]) for (const lat of [-14.5, -12, -9.5]) {
-      const c = new THREE.Vector3(B.x + fx * along + rx * lat, y, B.z + fz * along + rz * lat);
+      const c = new THREE.Vector3(B.x + fx * along + rx * lat, 0, B.z + fz * along + rz * lat);
+      c.y = y + j.plan.ground.at(c.x, c.z);
       // (The last metre and a half, the sign's own post and the building behind it, don't count.)
       if (OCCLUSION.clearance(c, 1.2) < 1.2 || OCCLUSION.blocked(c, B, [], 1.5) > 0.1) continue;
       // The sign (2.1 m by 0.4 m, seen at an angle; the blade hangs out from the building line, so
@@ -946,7 +957,7 @@ export class Director {
       j.path.eval(st.s, this.pose2);   // (leave the path's cursor where the journey keeps it)
       if (enter < 0) continue;
       this.curbCam.copy(c); this.curbSignPos.copy(B); this.curbOpen.copy(this.v4); this.curbTele = fov; this.curbEnter = enter;
-      this.curbAim.set(P.x + fx * ex.center, 1.5, P.z + fz * ex.center);
+      this.curbAim.set(P.x + fx * ex.center, j.pathY(st.stopS) + 1.5, P.z + fz * ex.center);
       return true;
     }
     j.path.eval(st.s, this.pose2);
@@ -1007,8 +1018,11 @@ export class Director {
     const fw = this.freewayPhase(j);
     if (fw === "under") return ["chase"];
     if (fw === "up") return j.country ? ["high", "aerial"] : ["high"];
+    // In a hill town, none whose spot stands over raised ground (raisedAt).
+    if (!j.plan.ground.flat) return out.filter((o) => { this.rigShot(inp, o, 0, this.optShot); return !this.raisedAt(j, this.optShot.pos, ex); });
     return out;
   }
+  private optShot: Shot = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
   // Start a road setup (`kind`, or the next in the rotation), gliding there over `blend` seconds
   // from where the camera is now (0: a cut).
   private startRoad(inp: DirectorInput, kind: RoadShot | null, blend = 0) {
@@ -1065,10 +1079,92 @@ export class Director {
       if (done && !(this.blendLen !== 0 && this.time - this.blendStart < Math.abs(this.blendLen))) this.startRoad(inp, null, GLIDE);
     }
     this.variant = this.road;
-    const e = this.time - this.roadStart, u = this.roadLen > 0 ? e / this.roadLen : 0;
+    let e = this.time - this.roadStart, u = this.roadLen > 0 ? e / this.roadLen : 0;
+    let onRoute = this.rigShot(inp, this.road as RoadShot, u, s);
+    // In a hill town a rig whose spot stands over raised ground would film the lot's edge, its
+    // grass and its trees from beside or above the truck (raisedAt): a cut to a setup clear of it,
+    // where there is one.
+    if (!j.plan.ground.flat && !cut && this.raisedAt(j, s.pos, ex) && this.roadOptions(inp).some((o) => o !== this.road)) {
+      this.startRoad(inp, null); cut = true;
+      this.variant = this.road; e = 0; u = 0;
+      onRoute = this.rigShot(inp, this.road as RoadShot, u, s);
+    }
+    // In town a truck-relative rig can swing over a block at a corner: keep it out of buildings.
+    if (!onRoute && st.mode === "drive" && this.avoidBuildings) this.avoidBuildings(s.pos, truck.root.position, true);
+    // The glide in from the last setup (or the stop's camera): travelling with the truck, it
+    // swings round it (angle, distance and height eased together), never through or over it, and
+    // takes longer the further round it goes, so the view turns at an easy pace.
+    const rel = (p: THREE.Vector3, out: THREE.Vector3) => {
+      const c = this.at(this.v4, ex.center, 0, 0), h = this.refYaw, dx = p.x - c.x, dz = p.z - c.z;
+      return out.set(dx * Math.cos(h) - dz * Math.sin(h), p.y - this.T.y, dx * Math.sin(h) + dz * Math.cos(h));
+    };
+    // (If the rig's spot jumps, as when the truck's route is replaced at a stop, glide there.)
+    {
+      const to = rel(s.pos, this.v1b);
+      const jumped = this.haveRig && to.distanceTo(this.lastRig) > 2;
+      this.lastRig.copy(to); this.haveRig = true;
+      if (jumped && !cut) { this.glideFrom(ex); this.blendLen = -1.5; this.blendStart = this.time; }
+    }
+    const eb = this.time - this.blendStart;
+    if (this.blendLen < 0) {
+      // Which way round, settled now and kept (a half turn could go either way): by the truck's
+      // left, the street side the coverage keeps to.
+      const to = rel(s.pos, this.v1b), b = this.blendPos, a0 = Math.atan2(b.z, b.x);
+      let d = wrapAngle(Math.atan2(to.z, to.x) - a0);
+      if (Math.abs(d) > 0.6 * Math.PI && Math.sin(a0 + d / 2) > 0) d -= Math.sign(d) * 2 * Math.PI;
+      this.blendA1 = a0 + d;
+      this.blendLen = -this.blendLen + 6 * Math.abs(d) / Math.PI;   // (+6 s for a half turn)
+      // In a hill town a swing that would pass over raised ground, or behind it from the truck
+      // (raisedAt), is a cut instead, decided here so the move is never cut off part way. (The
+      // swing is sampled as planned now, toward the rig's spot as it is now.)
+      if (!j.plan.ground.flat) {
+        const r0 = Math.hypot(b.x, b.z), r1 = Math.hypot(to.x, to.z);
+        this.v6.copy(this.pos);
+        for (const k of [0.1, 0.25, 0.5, 0.75, 1]) {
+          const a = a0 + d * k, r = r0 + (r1 - r0) * k;
+          this.atRef(this.v5, ex.center, Math.cos(a) * r, b.y + (to.y - b.y) * k, Math.sin(a) * r);
+          if (this.raisedAt(j, this.v5, ex, this.v6)) { this.blendLen = 0; cut = true; break; }
+          this.v6.copy(this.v5);
+        }
+      }
+    }
+    if (this.blendLen > 0 && eb < this.blendLen) {
+      const k = smoother(eb / this.blendLen), b = this.blendPos, l = this.blendLook;
+      const to = rel(s.pos, this.v1b);
+      // (The target's angle, kept continuous with last frame's: never a jump to the other way round.)
+      const a0 = Math.atan2(b.z, b.x), a1 = this.blendA1 = this.blendA1 + wrapAngle(Math.atan2(to.z, to.x) - this.blendA1);
+      const r0 = Math.hypot(b.x, b.z), r1 = Math.hypot(to.x, to.z);
+      const a = a0 + (a1 - a0) * k, r = r0 + (r1 - r0) * k, y = b.y + (to.y - b.y) * k;
+      // (In a hill town a swing over raised ground cuts to the rig instead: raisedAt.)
+      this.atRef(this.v5, ex.center, Math.cos(a) * r, y, Math.sin(a) * r);
+      if (!j.plan.ground.flat && this.raisedAt(j, this.v5, ex, this.pos)) { this.blendLen = 0; s.cut = true; return s; }
+      s.pos.copy(this.v5);
+      const lt = rel(s.look, this.v1b);
+      this.atRef(s.look, ex.center, l.x + (lt.x - l.x) * k, l.y + (lt.y - l.y) * k, l.z + (lt.z - l.z) * k);
+      s.sx = (s.sx ?? 0) * k; s.sy = (s.sy ?? 0) * k;
+      s.fov = this.blendFov + ((s.fov ?? FOV) - this.blendFov) * k;
+    } else if (cut) s.cut = true;
+
+    return s;
+  }
+  private blendFov = FOV;
+
+  // A follow rig `back` metres behind the truck's centre, `lat` to its right, at height y: on the
+  // route where it can be (it stays over the street round corners; true), else in the smoothed
+  // heading's frame. (Leaving a dock, the route behind the truck is inside the building.)
+  private rig(j: Journey, back: number, lat: number, y: number, out: THREE.Vector3, ex: ReturnType<typeof truckExtents>) {
+    if (this.onRoute(j, ex.center - back, lat, y, out, !this.atDock)) return true;
+    this.atRef(out, ex.center, -back, y, lat);
+    return false;
+  }
+
+  // A road setup's rig, `u` of the way through it: its spot and framing into s; false where its
+  // spot is off the route (in the smoothed heading's frame).
+  private rigShot(inp: DirectorInput, kind: RoadShot, u: number, s: Shot): boolean {
+    const j = inp.journey, st = j.st, ex = this.ext(inp.truck.model), L = ex.front - ex.rear;
     const C = this.at(this.v3, ex.center, 1.5, 0);
     let onRoute = true;
-    switch (this.road as RoadShot) {
+    switch (kind) {
       case "chase": {
         // Follow car: low behind and a little left, the truck in the lower middle, the road ahead
         // above it; a slow push in over the shot.
@@ -1109,58 +1205,23 @@ export class Director {
         break;
       }
     }
-    // In town a truck-relative rig can swing over a block at a corner: keep it out of buildings.
-    if (!onRoute && st.mode === "drive" && this.avoidBuildings) this.avoidBuildings(s.pos, truck.root.position, true);
-    // The glide in from the last setup (or the stop's camera): travelling with the truck, it
-    // swings round it (angle, distance and height eased together), never through or over it, and
-    // takes longer the further round it goes, so the view turns at an easy pace.
-    const rel = (p: THREE.Vector3, out: THREE.Vector3) => {
-      const c = this.at(this.v4, ex.center, 0, 0), h = this.refYaw, dx = p.x - c.x, dz = p.z - c.z;
-      return out.set(dx * Math.cos(h) - dz * Math.sin(h), p.y - this.T.y, dx * Math.sin(h) + dz * Math.cos(h));
-    };
-    // (If the rig's spot jumps, as when the truck's route is replaced at a stop, glide there.)
-    {
-      const to = rel(s.pos, this.v1b);
-      const jumped = this.haveRig && to.distanceTo(this.lastRig) > 2;
-      this.lastRig.copy(to); this.haveRig = true;
-      if (jumped && !cut) { this.glideFrom(ex); this.blendLen = -1.5; this.blendStart = this.time; }
-    }
-    const eb = this.time - this.blendStart;
-    if (this.blendLen < 0) {
-      // Which way round, settled now and kept (a half turn could go either way): by the truck's
-      // left, the street side the coverage keeps to.
-      const to = rel(s.pos, this.v1b), b = this.blendPos, a0 = Math.atan2(b.z, b.x);
-      let d = wrapAngle(Math.atan2(to.z, to.x) - a0);
-      if (Math.abs(d) > 0.6 * Math.PI && Math.sin(a0 + d / 2) > 0) d -= Math.sign(d) * 2 * Math.PI;
-      this.blendA1 = a0 + d;
-      this.blendLen = -this.blendLen + 6 * Math.abs(d) / Math.PI;   // (+6 s for a half turn)
-    }
-    if (this.blendLen > 0 && eb < this.blendLen) {
-      const k = smoother(eb / this.blendLen), b = this.blendPos, l = this.blendLook;
-      const to = rel(s.pos, this.v1b);
-      // (The target's angle, kept continuous with last frame's: never a jump to the other way round.)
-      const a0 = Math.atan2(b.z, b.x), a1 = this.blendA1 = this.blendA1 + wrapAngle(Math.atan2(to.z, to.x) - this.blendA1);
-      const r0 = Math.hypot(b.x, b.z), r1 = Math.hypot(to.x, to.z);
-      const a = a0 + (a1 - a0) * k, r = r0 + (r1 - r0) * k, y = b.y + (to.y - b.y) * k;
-      this.atRef(s.pos, ex.center, Math.cos(a) * r, y, Math.sin(a) * r);
-      const lt = rel(s.look, this.v1b);
-      this.atRef(s.look, ex.center, l.x + (lt.x - l.x) * k, l.y + (lt.y - l.y) * k, l.z + (lt.z - l.z) * k);
-      s.sx = (s.sx ?? 0) * k; s.sy = (s.sy ?? 0) * k;
-      s.fov = this.blendFov + ((s.fov ?? FOV) - this.blendFov) * k;
-    } else if (cut) s.cut = true;
-
-    return s;
+    return onRoute;
   }
-  private blendFov = FOV;
-
-  // A follow rig `back` metres behind the truck's centre, `lat` to its right, at height y: on the
-  // route where it can be (it stays over the street round corners; true), else in the smoothed
-  // heading's frame. (Leaving a dock, the route behind the truck is inside the building.)
-  private rig(j: Journey, back: number, lat: number, y: number, out: THREE.Vector3, ex: ReturnType<typeof truckExtents>) {
-    if (this.onRoute(j, ex.center - back, lat, y, out, !this.atDock)) return true;
-    this.atRef(out, ex.center, -back, y, lat);
+  // In a hill town, whether ground near a camera at p would lift it (longday.ts confine) or stand
+  // in its view of the truck. It would lift it where, somewhere in the 8 m the camera moves next,
+  // the ground stands within 1.2 m of p's height less the distance there. The camera moves from
+  // `from` (its last place), or with the truck where that is no move. The ground stands in the
+  // view where it rises above the line from p to the truck's middle, 1.5 m up, at a fifth, two
+  // fifths, three fifths or four fifths of the way.
+  private raisedAt(j: Journey, p: THREE.Vector3, ex: ReturnType<typeof truckExtents>, from: THREE.Vector3 | null = null) {
+    const gr = j.plan.ground, d = from ? Math.hypot(p.x - from.x, p.z - from.z) : 0;
+    const fx = d > 1e-3 ? (p.x - from!.x) / d : this.F.x, fz = d > 1e-3 ? (p.z - from!.z) / d : this.F.z;
+    for (let k = 0; k <= 8; k += 2) if (gr.at(p.x + fx * k, p.z + fz * k) - k > p.y - 1.2) return true;
+    const c = this.at(this.sightC, ex.center, 1.5, 0);
+    for (let k = 0.2; k < 0.9; k += 0.2) if (gr.at(p.x + (c.x - p.x) * k, p.z + (c.z - p.z) * k) > p.y + (c.y - p.y) * k) return true;
     return false;
   }
+  private sightC = new THREE.Vector3();
 
   // ---- load coverage --------------------------------------------------------------------------
   // The whole stop in one setup, locked off, the operator panning with the driver: the camera that
@@ -1248,10 +1309,12 @@ export class Director {
     this.at(look, back + dock - 0.5, 1.3, 0);
   }
 
-  // The truck (and the other one) as boxes that hide whatever is behind them.
+  // The truck (and the other one) as boxes that hide whatever is behind them. In a hill town each
+  // stands on the truck's own ground; a flat city's stay on the street's, as they always have, so
+  // its shots are unchanged (on a garage's roof they reach no higher than 3.8 m).
   private truckBoxes(inp: DirectorInput): OccluderBox[] {
-    const out: OccluderBox[] = [];
-    for (const t of [inp.truck, inp.other]) if (t) { const e = this.ext(t.model); out.push({ x: t.root.position.x, z: t.root.position.z, h: t.heading, ax0: e.rear, ax1: e.front, hw: 1.3, top: 3.8 }); }
+    const out: OccluderBox[] = [], hill = !inp.journey.plan.ground.flat;
+    for (const t of [inp.truck, inp.other]) if (t) { const e = this.ext(t.model); out.push({ x: t.root.position.x, z: t.root.position.z, h: t.heading, ax0: e.rear, ax1: e.front, hw: 1.3, top: (hill ? t.root.position.y : 0) + 3.8 }); }
     return out;
   }
 
@@ -1289,7 +1352,8 @@ export class Director {
     const j = inp.journey, dk = j.dock, ex = this.ext(inp.truck.model);
     const p = dk ? this.dockedPose(dk) : j.path!.eval(j.st.stopS, this.pose);
     const fx = Math.cos(p.h), fz = -Math.sin(p.h), rx = Math.sin(p.h), rz = Math.cos(p.h);
-    const px = p.x, pz = p.z;
+    // (Heights over the dock's ground, and each spot's over the ground under it: a hill town's.)
+    const px = p.x, pz = p.z, gr = j.plan.ground, gy = gr.at(px, pz);
     // The sweep: the truck's centre line at points along the bay path.
     const sweep: [number, number, number, number][] = [];
     if (j.path) for (let s = 0; s <= j.path.length; s += 1) {
@@ -1312,12 +1376,13 @@ export class Director {
       const cx = px + fx * x + rx * z, cz = pz + fz * x + rz * z;
       let near = 1e9; for (const a of sweep) near = Math.min(near, segDist(cx, cz, a));
       if (near < 12) continue;
-      this.v4.set(cx, 3, cz);
+      const sy = 3 + gr.at(cx, cz);
+      this.v4.set(cx, sy, cz);
       const clear = OCCLUSION.clearance(this.v4, LOAD_CLEARANCE);
       const d = Math.hypot(x - cxd, z);
       // It has to see the truck once it is in the bay (not from round a corner of the building),
       // and if it can, the facility's name sign, face on enough to read.
-      this.v3.set(px + fx * cxd, 1.8, pz + fz * cxd);
+      this.v3.set(px + fx * cxd, gy + 1.8, pz + fz * cxd);
       const hidden = OCCLUSION.blocked(this.v4, this.v3, []);
       let signSc = 0;
       if (dk?.sign) {
@@ -1326,9 +1391,9 @@ export class Director {
         signSc = (facing > 0.55 ? 1.5 : facing > 0.3 ? 0.5 : -1) - 3 * OCCLUSION.blocked(this.v4, this.v3, [], 0.5) - Math.max(0, vl - 30) * 0.1;
       }
       const sc = signSc - hidden * 6 + Math.min(near, 14) * 0.3 - Math.max(0, Math.abs(d - 22) - 4) * 0.4 + (z < 0 ? 0.8 : 0) - (clear < LOAD_CLEARANCE ? 5 : 0);
-      if (sc > best) { best = sc; out.set(cx, 3.0, cz); }
+      if (sc > best) { best = sc; out.set(cx, sy, cz); }
     }
-    if (best === -1e9) out.set(px + fx * (ex.front + 12) - rx * 8, 3.5, pz + fz * (ex.front + 12) - rz * 8);
+    if (best === -1e9) out.set(px + fx * (ex.front + 12) - rx * 8, gy + 3.5, pz + fz * (ex.front + 12) - rz * 8);
     return out;
   }
 

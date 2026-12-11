@@ -51,6 +51,15 @@ const laneOf = (o: number) => o === LANE_KERB ? LANE_KERB : LANE_INNER;
 // that bends a little at every node (a bowed avenue, an organic town's) drives as one smooth curve
 // rather than a straight run and a quick flick at each node. (At most this radius.)
 const R_BEND = 1000, BEND_MIN = 40;
+// A bend in a hill town is no wider than keeps the kerb lane's truck BEND_CLEAR m short of the
+// pavement's back on the inside of the bend, where a terrace's raised lots begin (ground.ts). The
+// arc's middle stands R (sec(a / 2) - 1) inside its lanes' corner, which stands (half - LANE_KERB)
+// sec(a / 2) from the pavement's corner, for a bend through angle a between streets half wide.
+const BEND_CLEAR = 2;
+const hillBend = (a: number, half: number) => {
+  const sec = 1 / Math.cos(a / 2);
+  return sec - 1 < 1e-9 ? R_BEND : Math.min(R_BEND, Math.max(0, (half - LANE_KERB) * sec - BEND_CLEAR) / (sec - 1));
+};
 // The stop line, short of where the street's mouth opens into the intersection: far enough
 // back that a vehicle waiting there is clear of the truck's swing through a turn (city.ts paints
 // it there).
@@ -69,8 +78,10 @@ const SPEED_RIGHT = 4.2, SPEED_LEFT = 5.2, SPEED_BEND = 10, DOCK_TURN_SPEED = 2.
 // starts (a tractor's trailer axles behind its own; journey.ts DockPlan).
 export interface DockGeom { x: number; z: number; H: number; Lb: number; R: number; door?: DockDoor; trail: number }
 // The bay's roll-up door in world space (centre of its foot on the wall, half-width, height) and
-// the leveller lip's hinge at the platform edge: what DockFx opens and lowers.
-export interface DockDoor { x: number; z: number; w: number; h: number; lx: number; lz: number }
+// the leveller lip's hinge at the platform edge: what DockFx opens and lowers. `y` is the ground
+// the dock stands on (a hill town's plateau, ground.ts; 0 elsewhere), which its platform's height
+// is measured from.
+export interface DockDoor { x: number; z: number; y: number; w: number; h: number; lx: number; lz: number }
 // `lane`: the lane it starts in (the kerb lane unless the last route ended in the inner one).
 // `wide`: a tractor-trailer's (its right turns wide ones), kept with the route so that rebuilding
 // its path (journey.ts restore) gives the same path whatever truck the journey has by then.
@@ -231,8 +242,19 @@ export class Path {
     this.ramps.push({ s0: rs0, s1: rs1, y0, y1 });
     return { x, z, h };
   }
-  // The height of the path at s (0 but on a garage's ramps and roof), and its grade.
+  // The height of the path at s, and its grade: a hill town's ground under it (ground.ts), plus
+  // the height up a garage's ramps and on its roof. (Its place at s is found without moving the
+  // search cursor or the offsets traffic reads, as peek does.)
+  private yPose: Pose = { x: 0, z: 0, h: 0, k: 0 };
   yAt(s: number) {
+    const gr = this.graph?.ground;
+    if (!gr || gr.flat) return this.rampAt(s);
+    const cursor = this.cursor, lo = this.lastOffset, lh = this.lastLineH;
+    this.eval(s, this.yPose);
+    this.cursor = cursor; this.lastOffset = lo; this.lastLineH = lh;
+    return gr.at(this.yPose.x, this.yPose.z) + this.rampAt(s);
+  }
+  private rampAt(s: number) {
     if (!this.ramps.length) return 0;
     let y = this.ramps[0].y0;
     for (const r of this.ramps) {
@@ -242,7 +264,7 @@ export class Path {
     }
     return y;
   }
-  gradeAt(s: number) { return this.ramps.length ? (this.yAt(s + 1) - this.yAt(s - 1)) / 2 : 0; }
+  gradeAt(s: number) { return this.ramps.length || (this.graph?.ground && !this.graph.ground.flat) ? (this.yAt(s + 1) - this.yAt(s - 1)) / 2 : 0; }
   // Just a garage's way in (from the kerb lane at x, z on heading h) or out (from the stop): for
   // drawing its ramps (garage.ts).
   static garageTrack(out: boolean, x: number, z: number, h: number, kind?: ExitKind): Path {
@@ -334,7 +356,7 @@ export class Path {
         const uu = ((ox - ix) * fo[1] - (oz - iz) * fo[0]) / den, cx = ix + fi[0] * uu, cz = iz + fi[1] * uu;
         return { u: uu, v: (cx - ox) * fo[0] + (cz - oz) * fo[1], cx, cz };
       };
-      const R = m === "R" ? R_RIGHT : m === "L" ? R_LEFT : R_BEND;
+      const R = m === "R" ? R_RIGHT : m === "L" ? R_LEFT : m === "S" && G.ground && !G.ground.flat ? hillBend(ang, Math.min(G.streets[d >> 1].half, G.streets[e >> 1].half)) : R_BEND;
       const RIGHT_LANE = wide ? LANE_INNER : LANE_KERB;
       let oIn = m === "R" ? RIGHT_LANE : m === "L" ? LANE_INNER : laneOf(lo);
       // (A wide right goes over to the inner lane in what room there is, down to WIDE_MUST_CHANGE:

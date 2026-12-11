@@ -23,6 +23,7 @@
 
 import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";
+import type { Ground } from "./ground.ts";
 
 export const TILE = 60;
 export const MIN_FRONTAGE = 12;
@@ -32,6 +33,7 @@ export type Control = "signal" | "stop" | "none";
 export interface Arm { street: number; end: 0 | 1; h: number; mouth: number }
 export interface CNode {
   id: number; x: number; z: number;
+  y: number;                    // its height above the datum: 0 but in a hill town (ground.ts)
   arms: Arm[];                  // by heading out of the node, anticlockwise from east
   control: Control;
   kx: number; kz: number;       // a key for seeded hashes (the old grid's ix, iz)
@@ -119,11 +121,14 @@ export class CityGraph {
   private tiles = new Map<number, { nodes: number[]; streets: number[]; blocks: number[] }>();
   private blockGrid = new Map<number, number[]>();
   bounds = { x0: 0, z0: 0, x1: 0, z1: 0 };
+  // A hill town's ground (ground.ts), set by its plan as it builds the graph, for what has the graph
+  // and no plan: a Path's height (route.ts yAt). Null in a flat city.
+  ground: Ground | null = null;
 
   // ---- building (tools/citygen.ts) -------------------------------------------------------------
-  addNode(x: number, z: number, kx: number, kz: number): number {
+  addNode(x: number, z: number, kx: number, kz: number, y = 0): number {
     const id = this.nodes.length;
-    this.nodes.push({ id, x, z, arms: [], control: "signal", kx, kz, phaseOf: [], phases: 1 });
+    this.nodes.push({ id, x, z, y, arms: [], control: "signal", kx, kz, phaseOf: [], phases: 1 });
     this.nodeKey.set(`${kx},${kz}`, id);
     return id;
   }
@@ -323,7 +328,7 @@ export class CityGraph {
   block(kx: number, kz: number): CBlock | null { const i = this.blockKey.get(`${kx},${kz}`); return i === undefined ? null : this.blocks[i]; }
   tile(cx: number, cz: number) { return this.tiles.get(tileKey(cx, cz)) ?? EMPTY_TILE; }
   // The blocks whose bounds overlap tile (cx, cz) (a big block's, or a river's, are in several).
-  blocksOver(cx: number, cz: number): readonly number[] { return this.blockGrid.get(tileKey(cx, cz)) ?? []; }
+  blocksOver(cx: number, cz: number): readonly number[] { return this.blockGrid.get(tileKey(cx, cz)) ?? NO_BLOCKS; }
   // The block whose edge encloses (x, z), if any.
   blockAt(x: number, z: number): CBlock | null {
     for (const id of this.blockGrid.get(tileKey(Math.floor(x / TILE), Math.floor(z / TILE))) ?? []) if (inPoly(this.blocks[id].poly, x, z)) return this.blocks[id];
@@ -551,6 +556,8 @@ export function sidewalkCorner(G: CityGraph, n: CNode, j: number): { corner: boo
     return { corner: true, pts: [pt(j, A[j].mouth, -rj), pt(j, A[j].mouth, -sj.half), P, pt(k, A[k].mouth, sk.half), pt(k, A[k].mouth, rk), kc] };
   return { corner: false, pts: [pt(j, A[j].mouth, -rj), pt(j, A[j].mouth, -sj.half), pt(k, A[k].mouth, sk.half), pt(k, A[k].mouth, rk)] };
 }
+// (What blocksOver gives for a tile with no block, shared so a call allocates nothing: ground.ts at.)
+const NO_BLOCKS: readonly number[] = [];
 export const tileKey = (cx: number, cz: number) => (cx + 4096) * 8192 + (cz + 4096);
 // The part of a polygon (convex, or else its pieces come out joined by zero-width seams) where nx*x + nz*z <= c.
 export function clipHalf(poly: [number, number][], nx: number, nz: number, c: number): [number, number][] {
@@ -568,15 +575,17 @@ export function clipHalf(poly: [number, number][], nx: number, nz: number, c: nu
 // ride (director.ts). What is spawned, or set down, where it would be seen would appear from nowhere.
 // (Past the fog, it is out of sight anyway. Ahead or behind, round a corner from it, the point
 // 25 m off is brought back towards the truck out of the block it would be in: inside one, every
-// line from it would count as hidden.)
+// line from it would count as hidden. In a hill town, from more than 4 m above the point, the eye
+// sees over the nearer roofs, so twice as much block has to stand between them.)
 export function outOfSight(G: CityGraph, eye: { x: number; z: number; h: number }, x: number, z: number): boolean {
   if (Math.hypot(x - eye.x, z - eye.z) > SIGHT_FOG) return true;
-  if (!G.sightBlocked(eye.x, eye.z, x, z)) return false;
+  const gr = G.ground, need = gr && !gr.flat && gr.at(eye.x, eye.z) - gr.at(x, z) > 4 ? 12 : 6;
+  if (!G.sightBlocked(eye.x, eye.z, x, z, need)) return false;
   const fx = Math.cos(eye.h), fz = -Math.sin(eye.h);
   for (const k of [1, -1]) {
     let d = 25;
     while (d > 0 && built(G.blockAt(eye.x + fx * k * d, eye.z + fz * k * d))) d -= 2.5;
-    if (d > 0 && !G.sightBlocked(eye.x + fx * k * d, eye.z + fz * k * d, x, z)) return false;
+    if (d > 0 && !G.sightBlocked(eye.x + fx * k * d, eye.z + fz * k * d, x, z, need)) return false;
   }
   return true;
 }

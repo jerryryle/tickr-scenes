@@ -10,6 +10,24 @@ import { Sketch } from "./sketch.ts";
 const AHEAD_DRAWS = 12;   // (stand-ins compileStep draws a frame, at most: each that needs no new program costs little)
 
 THREE.ShaderChunk.fog_vertex = "#ifdef USE_FOG\n\tvFogDepth = length( mvPosition.xyz );\n#endif\n";
+// That distance is a vertex's, interpolated across each triangle, which overstates it inside a
+// long one. A hill town's level streets and long blocks are drawn as quads up to a few hundred
+// metres long, and a street a few metres from the camera fogged to the haze's pale blue. So in a
+// hill town (EXACT_FOG on: longday.ts) the world's materials (applyExactFog) take the distance
+// again at each pixel. A flat city keeps the corners' distances, as it always has.
+export const EXACT_FOG = { value: 0 };
+export function applyExactFog(mat: THREE.Material) {
+  const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (shader, renderer) => {
+    prev(shader, renderer);
+    shader.uniforms.uExactFog = EXACT_FOG;
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float uExactFog;")
+      .replace("#include <fog_fragment>", "#ifdef USE_FOG\n  float exactFogDepth = mix(vFogDepth, length(vViewPosition), uExactFog);\n  #define vFogDepth exactFogDepth\n#endif\n#include <fog_fragment>");
+  };
+  mat.customProgramCacheKey = () => prevKey() + "|exactfog-v1";
+  mat.needsUpdate = true;
+}
 
 // Renderer, scene graph, camera and lighting shared by every system.
 // Rendering is at native LED resolution (1 canvas pixel = 1 LED), antialiased (4x MSAA on the

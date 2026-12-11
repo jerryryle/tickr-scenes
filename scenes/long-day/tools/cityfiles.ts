@@ -21,7 +21,7 @@ import { facilityAt, holdsNoStop, RENTAL_LOTS, siteLayout } from "../src/facilit
 import type { StyleId } from "../src/styles.ts";
 import "./ruleblocks.ts";   // (the rules, for a city drawn without its contents file)
 
-const cm = (v: number) => Math.round(v * 100) / 100;
+const toCm = (v: number) => Math.round(v * 100) / 100;
 
 // Every street's furniture as the city's chunks are built (decor.ts streetFurniture records each
 // piece it places, or draws from a file): each street's pieces as [kind, side looking from its
@@ -57,7 +57,7 @@ export function streetFurnitureOf(plan: CityPlan, pavement: { x: number; z: numb
     // (Its lo side, inward -1, is the street's right on a north-south grid street, its left on any other: city.ts fileFurniture.)
     const lo = rec[i + 3] < 0, side: "l" | "r" = (axis === 1) === lo ? "r" : "l";
     const list = out.get(st.id) ?? [];
-    list.push([name[rec[i + 1]], side, cm(rec[i + 2] - 9)]);
+    list.push([name[rec[i + 1]], side, toCm(rec[i + 2] - 9)]);
     out.set(st.id, list);
   }
   return out;
@@ -141,7 +141,7 @@ function clearDoors(plan: CityPlan, furniture: Map<number, [string, "l" | "r", n
       for (let k = 1; k * 0.25 <= DOOR_SLIDE && Number.isNaN(to); k++) {
         // (Towards the middle of the street first: away from the junctions' corners.)
         const dir = at < (a0 + a1) / 2 ? 1 : -1;
-        for (const p of [cm(at + dir * k * 0.25), cm(at - dir * k * 0.25)]) if (fits(p)) { to = p; break; }   // (Each spot is rounded as the file holds it, then tested.)
+        for (const p of [toCm(at + dir * k * 0.25), toCm(at - dir * k * 0.25)]) if (fits(p)) { to = p; break; }   // (Each spot is rounded as the file holds it, then tested.)
       }
       if (Number.isNaN(to)) { list.splice(i, 1); i--; } else list[i] = [kind, side, to];
     }
@@ -154,17 +154,18 @@ function clearDoors(plan: CityPlan, furniture: Map<number, [string, "l" | "r", n
 export function fileDoorsOf(plan: CityPlan, bx: number, bz: number): CityFileBlock["doors"] {
   const ds = doorsOf(plan, bx, bz).filter((d): d is KerbDoor => !!d);
   if (!ds.length && siteLayout(plan, bx, bz).kind !== "kerb") return undefined;
-  return ds.map((d) => ({ side: d.side, a: cm(d.a), n: cm(d.n), frame: d.frame, panel: d.panel, half: cm(d.half), h: cm(d.h),
-    ...(d.plain ? { plain: true as const } : {}), ...(d.wide ? { wide: true as const } : {}), ...(d.y !== undefined ? { y: cm(d.y) } : {}) }));
+  return ds.map((d) => ({ side: d.side, a: toCm(d.a), n: toCm(d.n), frame: d.frame, panel: d.panel, half: toCm(d.half), h: toCm(d.h),
+    ...(d.plain ? { plain: true as const } : {}), ...(d.wide ? { wide: true as const } : {}), ...(d.y !== undefined ? { y: toCm(d.y) } : {}) }));
 }
 
 export function cityFileOfPlan(plan: CityPlan, id: string, name: string): CityFile {
-  const G = plan.graph, O = plan.outline;
+  // (A hill town's file is format 2: its junctions' heights and its parks' pads, cityfile.ts.)
+  const G = plan.graph, O = plan.outline, hill = !plan.ground.flat;
   const nodes: CityFileNode[] = G.nodes.map((N) => {
-    const out: CityFileNode = { id: N.id, x: cm(N.x), z: cm(N.z), k: [N.kx, N.kz], ...(N.control !== "signal" ? { control: N.control } : {}) };
+    const out: CityFileNode = { id: N.id, x: toCm(N.x), z: toCm(N.z), ...(hill && N.y !== 0 ? { y: N.y } : {}), k: [N.kx, N.kz], ...(N.control !== "signal" ? { control: N.control } : {}) };
     const poles = signalPoles(G, N), stops = [...stopSignPosts(G, N)].sort((a, b) => a[0] - b[0]);
-    if (poles.length) out.poles = poles.map((p) => [p.i, cm(p.px), cm(p.pz), Math.round(p.h * 1e4) / 1e4, cm(p.toCentre)]);
-    if (stops.length) out.stops = stops.map(([arm, [x, z]]) => [arm, cm(x), cm(z)]);
+    if (poles.length) out.poles = poles.map((p) => [p.i, toCm(p.px), toCm(p.pz), Math.round(p.h * 1e4) / 1e4, toCm(p.toCentre)]);
+    if (stops.length) out.stops = stops.map(([arm, [x, z]]) => [arm, toCm(x), toCm(z)]);
     const bans = tractorBansAt(G, N);
     if (bans.length) out.noTractor = bans;
     return out;
@@ -176,11 +177,11 @@ export function cityFileOfPlan(plan: CityPlan, id: string, name: string): CityFi
     if (st.name) out.name = st.name;
     if (st.k !== 0) {
       const M = G.streetPt(st.id, st.len / 2, 0), hc = Math.atan2(-(B.z - A.z), B.x - A.x);
-      const bend = cm((M.x - (A.x + B.x) / 2) * -Math.sin(hc) + (M.z - (A.z + B.z) / 2) * -Math.cos(hc));
+      const bend = toCm((M.x - (A.x + B.x) / 2) * -Math.sin(hc) + (M.z - (A.z + B.z) / 2) * -Math.cos(hc));
       if (bend !== 0) out.bend = bend;
     }
-    if (st.half !== STREET_HALF) out.half = cm(st.half);
-    if (st.kerb !== STREET_KERB) out.kerb = cm(st.kerb);
+    if (st.half !== STREET_HALF) out.half = toCm(st.half);
+    if (st.kerb !== STREET_KERB) out.kerb = toCm(st.kerb);
     if (!st.inCity) out.outside = true;
     if (st.oneway) out.oneway = true;
     if (st.ring) out.ring = true;
@@ -190,9 +191,9 @@ export function cityFileOfPlan(plan: CityPlan, id: string, name: string): CityFi
     if (f?.length) out.furniture = f.sort((p, q) => p[2] - q[2] || (p[1] < q[1] ? -1 : 1));
     return out;
   });
-  const gates: (CityFileGate | null)[] = G.gates.map((g, i) => g ? { id: `g${i}`, street: g.street, out: g.out ? "b" : "a", dir: g.dir, x: cm(g.x), z: cm(g.z) } : null);
+  const gates: (CityFileGate | null)[] = G.gates.map((g, i) => g ? { id: `g${i}`, street: g.street, out: g.out ? "b" : "a", dir: g.dir, x: toCm(g.x), z: toCm(g.z) } : null);
   const blocks: CityFileBlock[] = G.blocks.map((B) => {
-    const p = insidePoint(B.poly, B.cx, B.cz), q: [number, number] = [cm(p[0]), cm(p[1])];
+    const p = insidePoint(B.poly, B.cx, B.cz), q: [number, number] = [toCm(p[0]), toCm(p[1])];
     const out: CityFileBlock = { at: inPoly(B.poly, q[0], q[1]) ? q : p, k: [B.kx, B.kz], district: plan.district(B.kx, B.kz) };
     if (B.inCity && !B.water) out.facility = facilityAt(plan, B.kx, B.kz);
     if (B.water) out.water = true;
@@ -202,6 +203,8 @@ export function cityFileOfPlan(plan: CityPlan, id: string, name: string): CityFi
     if (lots) out.lots = lots;
     // (Its facility's doors: a file's own when it has them, else as its buildings put them.)
     if (out.facility) { const ds = fileDoorsOf(plan, B.kx, B.kz); if (ds) out.doors = ds; }
+    const pads = hill ? plan.filePads(B.id) : undefined;
+    if (pads) out.pads = pads;
     return out;
   });
   // (Its sea as the outline holds it; its freeway's gate slot, whether the truck comes in on it and
@@ -210,7 +213,7 @@ export function cityFileOfPlan(plan: CityPlan, id: string, name: string): CityFi
   const freeway: CityFileFreeway | undefined = fw ? { gate: { ix: fw.ix, iz: fw.iz, dir: fw.dir }, merge: plan.freewayMerge,
     ...(plan.interchange ? { exit: plan.interchange.kind } : {}),
     ...(c ? { curve: { ...c, pts: c.pts.map(([x, z]) => [r3(x), r3(z)] as [number, number]), cum: c.cum.map(r3), len: r3(c.len), ex: r3(c.ex), ez: r3(c.ez), dx: r3(c.dx), dz: r3(c.dz) } } : {}) } : undefined;
-  return { format: 1, id, name, style: plan.style.id, key: plan.seed, layout: plan.layout,
+  return { format: hill ? 2 : 1, id, name, style: plan.style.id, key: plan.seed, layout: plan.layout,
     outline: { scale: cut.scale, ...(cut.seaOff ? { seaOff: true as const } : {}) }, sea: O.data, ...(freeway ? { freeway } : {}), nodes, streets, gates, blocks };
 }
 // A city's contents as its contents file lists them: each block's rows by its place in the city
@@ -313,7 +316,7 @@ export function cityFileText(F: CityFile, header: string[]): string {
     `import type { CityFile } from "../../../src/cityfile.ts";`,
     ``,
     `export const ${constOf(F.style, F.name)}: CityFile = {`,
-    `  format: 1, id: ${item(F.id)}, name: ${item(F.name)}, style: ${item(F.style)}, key: ${F.key},`,
+    `  format: ${F.format}, id: ${item(F.id)}, name: ${item(F.name)}, style: ${item(F.style)}, key: ${F.key},`,
     `  layout: ${item(F.layout)}, outline: ${item(F.outline)},`,
     `  sea: ${F.sea ? item(F.sea) : "null"},`,
     ...(F.freeway ? [`  freeway: ${item(F.freeway)},`] : []),

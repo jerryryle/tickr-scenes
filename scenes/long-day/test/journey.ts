@@ -117,14 +117,16 @@ import { parseVisitSpecs } from "../src/visits.ts";
     if (st.mode === "dwell" && pmode !== "dwell" && (globalThis as any).process.env.JTFIND && stop) console.log(`FIND dwell ${stop.kind} ${st.truck} ${j.dock ? "dock" : "kerb"} t=${(st.simTime / 60).toFixed(2)}min ${stop.cargo} ${stop.site?.name}`);
     if (st.mode === "dwell" && pmode !== "dwell" && stop) {
       kinds[stop.kind] = (kinds[stop.kind] ?? 0) + 1;
+      // Every stop is level: the truck's grade there exactly 0, a hill town's included.
+      if (j.truckLift().grade !== 0) err(`a ${stop.kind} at ${stop.site?.name ?? "?"} with the truck on a grade of ${j.truckLift().grade}`);
       if (stop.kind === "swap") swaps++;
       else if (j.dock) { docks++; dockBy[st.truck] = (dockBy[st.truck] ?? 0) + 1; }
       else { kerbs++; kerbBy[st.truck] = (kerbBy[st.truck] ?? 0) + 1; }
       // Up on a garage's roof: level, at its height.
       if (j.garageStop(stop)) {
         garages++;
-        const l = j.truckLift();
-        if (Math.abs(l.y - 4.8) > 1e-6 || Math.abs(l.grade) > 1e-6) err(`not on the garage roof at its stop: y${l.y.toFixed(2)} grade ${l.grade.toFixed(3)}`);
+        const l = j.truckLift(), base = j.plan.ground.at(j.pose.x, j.pose.z);   // (in a hill town, over the garage's ground)
+        if (Math.abs(l.y - base - 4.8) > 1e-6 || Math.abs(l.grade) > 1e-6) err(`not on the garage roof at its stop: y${l.y.toFixed(2)} over ground ${base.toFixed(2)}, grade ${l.grade.toFixed(3)}`);
         if ((globalThis as any).process.env.JTFIND) console.log(`FIND garage ${st.truck} t=${(st.simTime / 60).toFixed(2)}min ${stop.site?.name}`);
       }
     }
@@ -173,7 +175,7 @@ import { parseVisitSpecs } from "../src/visits.ts";
   // Seek test: a fresh journey jumping to the checkpoints in a scrambled order, and the original
   // seeking backwards within its own city, must land on exactly what linear playback saw.
   const order = [...checks.keys()].sort((a, b) => hash2(a, 3, 5, 7) - hash2(b, 3, 5, 7));
-  const q = new Journey(cfg, 0, "autumn");
+  const q = new Journey(cfg, 0, "autumn", argv[2] ? { visits: parseVisitSpecs(argv[2]) } : {});   // (the same visits as the one played)
   let seekBad = 0; const t0 = Date.now();
   let seekMax = 0;
   for (const i of order) { const a = Date.now(); q.seekTo(i * DT); seekMax = Math.max(seekMax, Date.now() - a); if (sig(q) !== checks.get(i)) { seekBad++; err(`seek ${(i * DT).toFixed(1)}: ${sig(q)} != ${checks.get(i)}`); } }

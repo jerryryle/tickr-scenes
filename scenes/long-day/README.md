@@ -196,6 +196,21 @@ from above:
 make citymap SEED=11 CITIES=4   # -> build/citymap/city<N>.png
 ```
 
+Millbrook is the one hill town, a terraced hill whose ground climbs. Its level contour streets step
+up the hill to a summit plaza 38 m above the rim, with climbing streets between them, and each
+block between two terraces is a grass bank with a row of shops and houses along each street. Its city file
+(format 2) gives each junction a height, its streets ease between their junctions, and the
+countryside round it rises into hills. Every stop stands on level ground. `CityPlan.ground`
+(`src/ground.ts`) answers the ground's height anywhere in a city, and in every other city it is
+flat. `tools/hilldraft.ts` draws Millbrook from a spec it holds, the one drafting tool that
+redraws a catalogue city whole. docs/long-day-cities.md, "Hill towns", describes the town, the height
+model, how heights reach the drawing and the vehicles, the drafting tool and the tests:
+
+```bash
+make hilldraft           # draw Millbrook from its spec into build/hilldraft/draft/, with its report
+make hilldraft WRITE=1   # the same over its files in src_world/ (then docs "Authoring", step 7)
+```
+
 Every road is paved by the ground's shader. A modern city's roads, lots and freeway ramps are
 asphalt, and its sidewalks and driveways are concrete laid in slabs (`applyModernPaving` in
 `src/paving.ts`). The asphalt is worn in patches and grained, with now and then a repair patch and,
@@ -746,6 +761,14 @@ underride guard, or the forklift's tines and load). To run it with other argumen
 ```bash
 make run TEST=journey ARGS="30 '{\"seed\":2}'"
 make run TEST=journey ARGS="30 '{}' cargo=kegs"
+```
+
+`test/hills.ts` checks the hill town (docs/long-day-cities.md, "Hill towns"): its ground, its
+stops, and everything drawn or moving on it, against the same city flat. Its sweep plays one whole
+Millbrook visit with the trucks checked on the ground every frame and the traffic every tenth:
+
+```bash
+make run TEST=hills ARGS="sweep 3 tractor"   # journey seed 3, starting in a tractor-trailer
 ```
 
 `test/sketchcoplanar.ts` checks that no two faces overlap in one plane, which would flicker, in

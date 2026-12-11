@@ -20,6 +20,9 @@ import * as THREE from "three@0.187.0";
 import { Crew } from "../src/crew.ts";
 import { DWELL } from "../src/sim.ts";
 import { CARGO_BY_ID } from "../src/cargo.ts";
+import { SCENARIOS } from "../src/scenarios.ts";
+import type { VisitSpec } from "../src/visits.ts";
+import type { Pose } from "../src/route.ts";
 
 const proc = (globalThis as any).process;
 const errs: string[] = [];
@@ -162,23 +165,37 @@ for (const split of [[3, 3, 2], [4, 4], [2, 2]]) {
   }
 }
 
-// The journey: at each tractor kerb stop the trailer stands straight behind the tractor.
+// The journey: at each tractor kerb stop the trailer stands straight behind the tractor, and in a
+// hill town (Millbrook's pallets to Sunset Grocery on Third Terrace, 22 m up: src/scenarios.ts hillCrest) the
+// truck stood on the ground there as longday.ts stands it (Truck.standOn) is level, its trailer too.
 const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
 // (By default Dry Gulch, its first visit built in a tractor and arriving along r75: a kerb stop
-// within two minutes.)
+// within two minutes; and Millbrook through its drop, about 13 minutes in.)
 const seed = Number(proc.argv[2] ?? 1), minutes = Number(proc.argv[3] ?? 6), spec = proc.argv[4] ?? (proc.argv[2] ? "" : "city=desert-dry-gulch,truck=tractor,arriveBy=r75");
-const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { visits: spec ? { 0: parseVisitSpec(spec) } : undefined, probes });
-let prev = j.st.mode, kerb = 0;
-while (j.st.simTime < minutes * 60) {
-  j.step();
-  const st = j.st, stop = st.stops[0];
-  if (st.mode === "dwell" && prev !== "dwell" && st.truck === "tractor" && stop && !j.isDockStop(stop)) {
-    kerb++;
-    if (Math.abs(j.hitchYaw) > 0.005) errs.push(`seed ${seed} t${st.simTime.toFixed(0)}: pulled up at the kerb with the trailer ${(j.hitchYaw * 180 / Math.PI).toFixed(1)} degrees off straight`);
+const plays: { what: string; visits?: Record<number, VisitSpec>; minutes: number }[] = [{ what: `seed ${seed}`, visits: spec ? { 0: parseVisitSpec(spec) } : undefined, minutes }];
+if (!proc.argv[2]) plays.push({ what: "Millbrook", visits: { 0: SCENARIOS.hillCrest.visits![0] }, minutes: 15 });
+const kit = new TruckKit(), tractor = new Truck(kit, "tractor", null), pose = {} as Pose;
+let kerb = 0, raised = 0;
+for (const play of plays) {
+  const j = new Journey(readConfig({ seed } as SceneEnv), 0, "autumn", { visits: play.visits, probes });
+  let prev = j.st.mode, n = 0;
+  while (j.st.simTime < play.minutes * 60) {
+    j.step();
+    const st = j.st, stop = st.stops[0];
+    if (st.mode === "dwell" && prev !== "dwell" && st.truck === "tractor" && stop && !j.isDockStop(stop)) {
+      n++;
+      if (Math.abs(j.hitchYaw) > 0.005) errs.push(`${play.what} t${st.simTime.toFixed(0)}: pulled up at the kerb with the trailer ${(j.hitchYaw * 180 / Math.PI).toFixed(1)} degrees off straight`);
+      const p = j.renderPose(pose), l = j.truckLift(tractor.wheelbase);
+      tractor.follow(p.x, p.z, p.h, p.k, 0); tractor.trailerYaw = j.renderHitchYaw(); tractor.standOn(l.y, l.grade, j.plan.ground);
+      if (l.y > 0) raised++;
+      if (tractor.root.rotation.z !== 0 || tractor.trailerPitch !== 0) errs.push(`${play.what} t${st.simTime.toFixed(0)}: at the kerb ${l.y.toFixed(2)} m up, the tractor pitched ${tractor.root.rotation.z}, its trailer ${tractor.trailerPitch}`);
+    }
+    prev = st.mode;
   }
-  prev = st.mode;
+  if (!n) errs.push(`${play.what}: no tractor kerb stop in ${play.minutes} minutes to check`);
+  kerb += n;
 }
-if (!kerb) errs.push(`seed ${seed}: no tractor kerb stop in ${minutes} minutes to check`);
+if (plays.length > 1 && !raised) errs.push("Millbrook: no tractor kerb stop above 0");
 
 if (errs.length) { for (const e of errs) console.error(e); proc.exit(1); }
-console.log(`trailer: doors, jack plans for 8 loads, ${kerb} kerb stop(s) straight`);
+console.log(`trailer: doors, jack plans for 8 loads, ${kerb} kerb stop(s) straight, ${raised} of them above 0 and level`);

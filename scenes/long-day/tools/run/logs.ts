@@ -9,6 +9,20 @@ import type { RoadPick } from "../../src/longday.ts";
 import { popupBlocks } from "../../src/citypopup.ts";
 import { plateAtlas, signAtlas } from "../../src/signs.ts";
 
+// memGc returns the isolate's collector, which the scene's own context lacks. It reaches Node's
+// collector as the harness's report does (v8 --expose-gc, then gc read from a new context), and it
+// returns null where the host has no process.getBuiltinModule.
+let gcFn: (() => void) | null | undefined;
+function memGc(): (() => void) | null {
+  if (gcFn !== undefined) return gcFn;
+  try {
+    const get = (globalThis as any).process?.getBuiltinModule;
+    get("node:v8").setFlagsFromString("--expose-gc");
+    gcFn = get("node:vm").runInNewContext("gc");
+  } catch { gcFn = null; }
+  return gcFn ?? null;
+}
+
 export class RunLogs {
   readonly snapSkipped = new Set<string>();
   private tickLogged = -1; private skipLogged = new Set<string>(); private memSlot = -1;
@@ -27,7 +41,7 @@ export class RunLogs {
     if (!(this.memLog > 0) || Math.floor(t / this.memLog) === this.memSlot) return;
     this.memSlot = Math.floor(t / this.memLog);
     const { engine, journey, streamer } = S;
-    (globalThis as any).gc?.();   // (measure what is actually retained)
+    memGc()?.();   // (measure what is actually retained)
     let objs = 0, sceneAB = 0; const seenG = new Set<any>(), seenA = new Set<any>();
     engine.scene.traverse((o: any) => {
       objs++;
@@ -35,6 +49,6 @@ export class RunLogs {
       for (const a of [...Object.values(g.attributes), g.index] as any[]) { const arr = a?.array; if (arr && !seenA.has(arr.buffer)) { seenA.add(arr.buffer); sceneAB += arr.buffer.byteLength; } }
     });
     const mi = engine.renderer.info.memory, pm = (globalThis as any).process?.memoryUsage?.();
-    this.log("MEMLOG " + JSON.stringify({ t: Math.round(t), city: journey.st.city, mode: journey.st.mode, geo: mi.geometries, tex: mi.textures, prog: engine.renderer.info.programs?.length ?? 0, objs, heap: pm ? Math.round(pm.heapUsed / 1e6) : -1, ext: pm ? Math.round(pm.external / 1e6) : -1, ab: pm ? Math.round(pm.arrayBuffers / 1e6) : -1, sceneAB: Math.round(sceneAB / 1e6), gc: typeof (globalThis as any).gc, rss: pm ? Math.round(pm.rss / 1e6) : -1, chunks: streamer.chunks.size, cached: streamer.cache.size, cacheMB: Math.round(streamer.cacheBytes / 1e6), restored: streamer.restored, prefetched: streamer.prefetched, pfPending: streamer.prefetchPending, plateFree: plateAtlas.freeSlots, built: streamer.built, signsFree: signAtlas.freeSlots }));
+    this.log("MEMLOG " + JSON.stringify({ t: Math.round(t), city: journey.st.city, mode: journey.st.mode, geo: mi.geometries, tex: mi.textures, prog: engine.renderer.info.programs?.length ?? 0, objs, heap: pm ? Math.round(pm.heapUsed / 1e6) : -1, ext: pm ? Math.round(pm.external / 1e6) : -1, ab: pm ? Math.round(pm.arrayBuffers / 1e6) : -1, sceneAB: Math.round(sceneAB / 1e6), gc: typeof memGc(), rss: pm ? Math.round(pm.rss / 1e6) : -1, chunks: streamer.chunks.size, cached: streamer.cache.size, cacheMB: Math.round(streamer.cacheBytes / 1e6), restored: streamer.restored, prefetched: streamer.prefetched, pfPending: streamer.prefetchPending, plateFree: plateAtlas.freeSlots, built: streamer.built, signsFree: signAtlas.freeSlots }));
   }
 }

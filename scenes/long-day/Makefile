@@ -4,9 +4,10 @@
 #   make stage [STAGE="reefer frozen drop door=0.2" VIEW=quarter FROM=0 SECS=12 SPEED=1]
 #                              one stop staged on its own, its crew filmed from a fixed camera, to
 #                              build/stage/stage.mp4 in seconds (tools/stage.ts)
-#   make crest [CREST_SECS=14]
+#   make crest [CREST_SECS=14] [CREST_HILL=1]
 #                              film a truck driving over a country road's hill from the side, to
-#                              build/crest/crest.mp4 (tools/crest.ts)
+#                              build/crest/crest.mp4 (tools/crest.ts); with CREST_HILL=1, a
+#                              tractor-trailer up Alder Rise, Millbrook's steepest street, instead
 #   make shot RUN='scenario=mattress-drop view=crewQ' [SECS=12 VIDEO=1 SHOT_OUT=build/shot]
 #                              a test render of a run spec (tools/run.ts, tools/run/spec.ts): a
 #                              frame a second tiled into build/shot/shot.png, or with VIDEO=1 a
@@ -45,6 +46,17 @@
 #   make vicjunctions [ARGS="<city id> ..."]
 #                              decide which of a Victorian city's junctions keep semaphores, have
 #                              a constable or are all-way stops, into its file (tools/vicjunctions.ts)
+#   make hilldraft [WRITE=1] [ARGS="--check"]
+#                              draw Millbrook, the hill town, from tools/hilldraft.ts's spec into
+#                              build/hilldraft/draft/, or with WRITE=1 over its files in src_world/;
+#                              it writes its report to build/hilldraft/hilldraft-brick-millbrook.txt.
+#                              It runs only the drafting tool: after WRITE=1, run make redoor, make clearstops
+#                              with and without DOORS=1, and make tractorturns. --check runs its
+#                              refusal checks on the catalogue's Millbrook instead.
+#   make flatsame [ARGS="[--write] <file>"]
+#                              hash every format-1 city's chunks, kerb doors and three journeys and
+#                              compare them with a baseline, by default build/hill/baseline/flatsame.json;
+#                              with --write, write the baseline instead (tools/flatsame.ts)
 #   make draftworld [ARGS="<seed>"]
 #                              draft the world graph's roads into src/world-roads.ts
 #                              (tools/draftworld.ts)
@@ -61,7 +73,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: view stage crest shot replay capture citymap draft draftworld draftroads relot redoor restyle clearstops tractorturns vicjunctions maps
+.PHONY: view stage crest shot replay capture citymap draft hilldraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -76,6 +88,17 @@ draft: | prebuild $(DEPS)
 	@test -n "$(ARGS)" || { echo "usage: make draft ARGS='<style> [candidates]'" >&2; exit 2; }
 	@$(call node-program,tools/draftcities.ts,build/draft-$(firstword $(ARGS)),$(DEFINES))
 	@node build/draft-$(firstword $(ARGS))/draftcities.mjs $(ARGS)
+
+# Millbrook drawn from its spec (tools/hilldraft.ts), into build/hilldraft/draft/ or with WRITE=1 into
+# src_world/.
+hilldraft: | prebuild $(DEPS)
+	@$(call node-program,tools/hilldraft.ts,build/hilldraft)
+	@node build/hilldraft/hilldraft.mjs $(if $(WRITE),--write) $(ARGS)
+
+# The format-1 comparison (tools/flatsame.ts), run with its arguments.
+flatsame: | prebuild $(DEPS)
+	@$(call node-program,tools/flatsame.ts,build/flatsame)
+	@node build/flatsame/flatsame.mjs $(ARGS)
 
 # The world graph's drafting tool (tools/draftworld.ts).
 draftworld: | prebuild $(DEPS)
@@ -200,11 +223,11 @@ stage: | prebuild $(DEPS)
 
 # This target films a truck driving over a country road's hill on its own (tools/crest.ts), side
 # on, at 10 frames a second, to build/crest/crest.mp4. It shows how the truck's pitch follows
-# the road.
+# the road. CREST_HILL=1 films a tractor-trailer up Alder Rise, Millbrook's steepest street, instead.
 CREST_SECS ?= 14
 crest: | prebuild $(DEPS)
 	@$(need-toolkit)
-	@$(call scene-dir,tools/crest.ts,build/crest,$(DEFINES))
+	@$(call scene-dir,tools/crest.ts,build/crest,$(if $(CREST_HILL),--define CREST_HILL=$(CREST_HILL)) $(DEFINES))
 	@$(TICKR) render build/crest --steps "timeout none; render $(CREST_SECS) png 0.1 to frames/" --out crest | grep '^step: render'
 	@$(call clip,build/crest/dist/crest/frames,build/crest/crest.mp4)
 	@echo "crest -> scenes/long-day/build/crest/crest.mp4"

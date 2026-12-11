@@ -28,6 +28,7 @@ import { loadFields, saveFields } from "./snap.ts";
 import { applyDriverSpot } from "./cutaway.ts";
 import type { CutBox } from "./cutaway.ts";
 import { applyLampLight } from "./atmosphere.ts";
+import type { Ground } from "./ground.ts";
 import { PuffSystem } from "./puffs.ts";
 import { faceNormals, regionAt, toonCuts, toonRound, toonSlice } from "./toontruck.ts";
 import type { ToonRegion } from "./toontruck.ts";
@@ -112,6 +113,10 @@ export function pipeMouth(s: TruckSpec): [number, number, number] {
 
 // The pieces each roll-up door slat is cut into across the door (layoutSlats).
 const SLAT_COLS = 12;
+// m: the trailer's upper coupler plate, which turns and pitches on the fifth wheel (poseTrailer), and
+// how far a trailer axle rides up or down on its springs (standOn).
+export const KINGPIN_Y = TRAILER.floor - 0.18;
+const AXLE_TRAVEL = 0.1;
 
 // Shared across every truck: materials, livery textures, the unit wheel geometry.
 export class TruckKit {
@@ -266,7 +271,7 @@ interface WheelSlot { x: number; z: number; steer: boolean; trailer: boolean; r:
 interface ToonPart { start: number; count: number; c: THREE.Vector3 }
 
 
-type TruckSave = { f: Record<string, unknown>; x: number; z: number };
+type TruckSave = { f: Record<string, unknown>; x: number; z: number; y: number; pitch: number };
 // The straps over a load (each truck its own: it glows with the truck's headlights). One kept
 // warm in the scene from the start (keepStrapsWarm; geom.ts keepWarm): the first load strapped
 // down would otherwise draw them for the first time.
@@ -441,6 +446,9 @@ export class Truck {
   set headlights(on: boolean) { if (on !== this.head) { this.head = on; this.applyLights(); } }
   rearDoor = 0; ramp = 0; liftgate = 0; liftgateDrop = 0; cabDoor = 0; trailerLeafL = 0; trailerLeafR = 0;   // (the swing doors: 0 shut .. 1 round against the side, LEAF_OPEN)
   trailerYaw = 0;
+  trailerPitch = 0;   // (the trailer's pitch off the tractor's, about its kingpin: standOn)
+  trailerRoll = 0;    // (the trailer's roll about its length that holds it level across: standOn)
+  trailerLift = [0, 0];   // (each trailer axle's lift on its springs, in TRAILER.axles' order: standOn)
   interiorView = false;
   private boxParent: THREE.Object3D | null = null; private boxSpec: CargoSpec | null = null;
   private ivTmp = new THREE.Vector3(); private ivTmp2 = new THREE.Vector3();
@@ -590,6 +598,54 @@ export class Truck {
 
   // The road's height under the rear axle and its grade (out of town: country.ts hills).
   setGrade(y: number, grade: number) { this.root.position.y = y; this.root.rotation.z = Math.atan(grade); }
+  // The truck stood at height y under its rear axle and pitched to `grade` (setGrade), its trailer
+  // pitched about its kingpin's plate (KINGPIN_Y) so that the middle of its tandem stands on
+  // `ground` (a hill town's, ground.ts) where its yaw (trailerYaw) has swung it, and each of its two
+  // axles lifted on its springs to the ground under it (trailerLift). With no ground, or a flat
+  // one, the trailer keeps the tractor's pitch, as on the country road's hills.
+  //
+  // A trailer point X along it from the kingpin, at the road (y 0), stands at height
+  // y + (fw + u cos(yaw)) sin t + (k (1 - cos p) + X sin p) cos t, with u = X cos p + k sin p, t the
+  // tractor's pitch and k the plate's height. For the tandem's middle (X = -Lk) that height is the
+  // ground's when A sin p + B cos p = -C, which is solved in closed form. At a level stop t and the
+  // ground's offset are 0, so p is exactly 0. The trailer is then rolled so that it stands level
+  // across where the tractor's pitch would tip it (trailerRoll, poseTrailer). The middle's ground is
+  // read first where it stands unpitched and then where the first solve's pitch puts it, which is
+  // solved a second time. Each axle's lift takes up the difference with the vertical curve's own
+  // bend (test/hills.ts check 13 and its turns at the steepest connector).
+  standOn(y: number, grade: number, ground: Ground | null) {
+    this.setGrade(y, grade);
+    this.trailerPitch = this.trailerRoll = this.trailerLift[0] = this.trailerLift[1] = 0;
+    if (!this.trailer || !ground || ground.flat) return;
+    const fw = this.spec.fifthWheel ?? 0, Lk = TRAILER.kingpinToAxles, k = KINGPIN_Y, h = this.heading, th = h + this.trailerYaw, P = this.root.position;
+    let off = ground.at(P.x + Math.cos(h) * fw - Math.cos(th) * Lk, P.z - Math.sin(h) * fw + Math.sin(th) * Lk) - y;
+    const t = Math.atan(grade), st = Math.sin(t), ct = Math.cos(t), cy = Math.cos(this.trailerYaw);
+    if (st === 0 && off === 0) return;
+    const A = Lk * ct - k * cy * st, B = Lk * cy * st + k * ct, R = Math.hypot(A, B), phi = Math.atan2(B, A);
+    this.trailerPitch = Math.asin(THREE.MathUtils.clamp(-(off - fw * st - k * ct) / R, -1, 1)) - phi;
+    this.trailerRoll = Math.atan(grade * Math.sin(this.trailerYaw));
+    this.poseTrailer(); this.root.updateMatrix();
+    // (Solved again with the ground where the pitched middle stands: pitching moves it along the
+    // street by up to a few centimetres, enough on a steep vertical curve to put it 3 cm off.)
+    const m = this.v3.set(-Lk, 0, 0).applyMatrix4(this.trailer.matrix).applyMatrix4(this.root.matrix);
+    off = ground.at(m.x, m.z) - y;
+    this.trailerPitch = Math.asin(THREE.MathUtils.clamp(-(off - fw * st - k * ct) / R, -1, 1)) - phi;
+    this.poseTrailer(); this.root.updateMatrix();
+    for (let i = 0; i < 2; i++) {
+      const v = this.v3.set(TRAILER.axles[i], 0, 0).applyMatrix4(this.trailer.matrix).applyMatrix4(this.root.matrix);
+      this.trailerLift[i] = THREE.MathUtils.clamp(ground.at(v.x, v.z) - v.y, -AXLE_TRAVEL, AXLE_TRAVEL);
+    }
+  }
+  // The trailer turned to its yaw, rolled about its length and pitched about the plate it turns
+  // on, KINGPIN_Y over the fifth wheel, so the kingpin stays on the fifth wheel (update; the hill
+  // test). Its rotation's order is YXZ (buildTrailer).
+  poseTrailer() {
+    const T = this.trailer!, fw = this.spec.fifthWheel ?? 0;
+    T.rotation.set(this.trailerRoll, this.trailerYaw, this.trailerPitch);
+    const v = this.v3.set(0, KINGPIN_Y, 0).applyEuler(T.rotation);
+    T.position.set(fw - v.x, KINGPIN_Y - v.y, -v.z);
+    T.updateMatrix();
+  }
 
   setPose(x: number, z: number, heading: number) {
     this.root.position.set(x, this.root.position.y, z); this.heading = heading; this.root.rotation.y = heading;
@@ -650,14 +706,14 @@ export class Truck {
 
   // The moving parts' state (longday.ts: preview snapshots and part-ticks); the meshes follow from it.
   private static SAVED = ["speed", "accel", "steer", "distance", "heading", "hazards", "signal", "engineOn", "rearDoor", "ramp", "liftgate", "liftgateDrop",
-    "cabDoor", "trailerLeafL", "trailerLeafR", "trailerYaw", "interiorView", "cutaway", "bob", "puffTimer", "time"] as const;
+    "cabDoor", "trailerLeafL", "trailerLeafR", "trailerYaw", "trailerPitch", "trailerRoll", "trailerLift", "interiorView", "cutaway", "bob", "puffTimer", "time"] as const;
   // (`into`: an earlier save, of this truck or another, filled again in place.)
   save(into?: TruckSave): TruckSave {
-    const s = into ?? { f: {}, x: 0, z: 0 };
-    s.f = saveFields(this, Truck.SAVED, [], s.f); s.x = this.root.position.x; s.z = this.root.position.z;
+    const s = into ?? { f: {}, x: 0, z: 0, y: 0, pitch: 0 };
+    s.f = saveFields(this, Truck.SAVED, [], s.f); s.x = this.root.position.x; s.z = this.root.position.z; s.y = this.root.position.y; s.pitch = this.root.rotation.z;
     return s;
   }
-  load(s: TruckSave) { loadFields(this, s.f); this.setPose(s.x, s.z, this.heading); this.update(0, this.time); }
+  load(s: TruckSave) { loadFields(this, s.f); this.setPose(s.x, s.z, this.heading); this.root.position.y = s.y; this.root.rotation.z = s.pitch; this.update(0, this.time); }
 
   // Free GPU resources (truck swaps). Shared kit geometry and materials are kept.
   dispose() {
@@ -816,7 +872,7 @@ export class Truck {
     }
     // Wheels (trailer pose first, so its wheels use this frame's articulation).
     let i = 0;
-    if (this.trailer) { this.trailer.rotation.y = this.trailerYaw; this.trailer.updateMatrix(); }
+    if (this.trailer) this.poseTrailer();
     const tmat = this.trailer ? this.trailer.matrix : null;
     // (Cartoon tyres are a little bigger and much fatter, and a dual pair spreads to fit.)
     // (A carriage's tyres thin away to nothing, and its spoked wheels show through.)
@@ -825,7 +881,7 @@ export class Truck {
       const r = w.r * R, dual = w.steer ? 0 : Math.sign(Math.abs(w.z) - (w.trailer ? TRAILER.rearZ : s.rearZ)) * Math.sign(w.z) * spread;
       this.e.set(0, w.steer ? this.steer : 0, -this.distance / r);
       this.q.setFromEuler(this.e);
-      this.m4.compose(this.v3.set(w.x, r, w.z + dual), this.q, this.s3.set(r, r, fat));
+      this.m4.compose(this.v3.set(w.x, r + this.axleLift(w), w.z + dual), this.q, this.s3.set(r, r, fat));
       if (w.trailer && tmat) this.m4.premultiply(tmat);
       this.wheels.setMatrixAt(i++, this.m4);
     }
@@ -988,7 +1044,7 @@ export class Truck {
   // (The truck as it was built, for the looks to be worked out on: update() sets it back after.)
   private asBuilt() {
     this.driverDoor.rotation.y = 0;
-    if (this.trailer) this.trailer.rotation.y = 0;
+    if (this.trailer) { this.trailer.rotation.set(0, 0, 0); this.trailer.position.set(this.spec.fifthWheel ?? 0, 0, 0); }
     for (const l of this.trailerLeaves) l.rotation.y = 0;
     this.root.updateMatrixWorld(true);
   }
@@ -1531,6 +1587,7 @@ export class Truck {
   // middle; the inner one left out), the front ones smaller, growing out of the tyres with the carriage.
   // A tandem keeps one axle, the tractor's forward one and the trailer's back one, so a pantechnicon
   // stands on wheels at its two ends.
+  private axleLift(w: WheelSlot) { return !w.trailer ? 0 : this.trailerLift[w.x === TRAILER.axles[0] ? 0 : 1]; }
   private poseSpokes(tmat: THREE.Matrix4 | null) {
     const s = this.spec, T = teamLayout(s), KC = this.carriage;
     let i = 0;
@@ -1540,7 +1597,7 @@ export class Truck {
       const r = w.steer ? w.r * T.front : w.trailer ? TRAILER.floor / 2 - 0.025 : w.r * T.back, z = w.steer ? w.z : Math.sign(w.z) * base;
       this.e.set(0, w.steer ? this.steer : 0, -this.distance / r);
       this.q.setFromEuler(this.e);
-      this.m4.compose(this.v3.set(w.x, r, z), this.q, unused ? this.s3.set(0, 0, 0) : this.s3.set(r, r, KC));
+      this.m4.compose(this.v3.set(w.x, r + this.axleLift(w), z), this.q, unused ? this.s3.set(0, 0, 0) : this.s3.set(r, r, KC));
       if (w.trailer && tmat) this.m4.premultiply(tmat);
       this.spokes!.setMatrixAt(i++, this.m4);
     }
@@ -2203,6 +2260,7 @@ export class Truck {
     const t = TRAILER, P = new PartBatch(), L = this.lightBatches();
     this.trailer = new THREE.Group();
     this.trailer.position.set(fifthWheel, 0, 0);
+    this.trailer.rotation.order = "YXZ";   // (turned, then rolled about its length, then pitched: poseTrailer)
     this.trailerBody = new THREE.Group();
     this.trailer.add(this.trailerBody);
     const c: CargoSpec = { kind: "box", x0: t.rear, x1: t.front, floor: t.floor, top: t.top, hw: t.hw, livery: "liverySideTrailer" };

@@ -6,17 +6,18 @@
 // has its back; a row house or a park stand places its own (citykit.ts doorSpot), and a garage's is
 // its stair tower's.
 import * as THREE from "three@0.187.0";
-import { cityBatches, kerbDoors } from "../src/city.ts";
+import { cityBatches, doorBase, kerbDoors } from "../src/city.ts";
 import type { CityPlan } from "../src/cityplan.ts";
+import { lotFace } from "../src/cityfile.ts";
 import { BAY } from "../src/facade.ts";
 import { facilityAt, GARAGE_DOOR, siteLayout, wideDoor } from "../src/facilities.ts";
-import { BLOCK, CURB_H } from "../src/grid.ts";
+import { BLOCK } from "../src/grid.ts";
 import { hash2 } from "../src/rng.ts";
 import { GARAGE_H } from "../src/route.ts";
 import { DC } from "../src/decor.ts";
 import { DOOR_H, DOOR_HALF, DOOR_SPOTS, WIDE_DOOR_H, WIDE_DOOR_HALF } from "../src/citykit.ts";
 import type { KerbDoor } from "../src/doors.ts";
-import { SPOT, overPaintedDoor, paintedDoorWalls, paintedDoorsAlong } from "../src/doors.ts";
+import { SPOT, doorSill, overPaintedDoor, paintedDoorWalls, paintedDoorsAlong } from "../src/doors.ts";
 
 // A block's doors: its file's when it lists them (city.ts kerbDoors), else worked out (workedDoors).
 export function doorsOf(plan: CityPlan, bx: number, bz: number): (KerbDoor | null)[] {
@@ -25,7 +26,7 @@ export function doorsOf(plan: CityPlan, bx: number, bz: number): (KerbDoor | nul
 }
 
 const WORKED = new Map<string, (KerbDoor | null)[]>();
-let workedSeed = NaN;
+let workedPlan: CityPlan | null = null;
 // (Tools that work out one city's doors again under other contents: tools/redoor.ts.)
 export function forgetWorkedDoors() { WORKED.clear(); }
 // (Tests: when `out` is set, workedDoors adds a line for each painted door it leaves showing beside
@@ -35,7 +36,7 @@ const DOOR_PROBE_MAT = new THREE.MeshBasicMaterial();
 
 // A block's doors worked out from its buildings, whatever its file lists. Cached per block.
 export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor | null)[] {
-  if (plan.seed !== workedSeed) { WORKED.clear(); workedSeed = plan.seed; }   // one city's doors at a time
+  if (plan !== workedPlan) { WORKED.clear(); workedPlan = plan; }   // one plan's doors at a time (a hill town's and its flat twin's differ: KerbDoor.base)
   const key = `${plan.style.id}|${bx},${bz}`, hit = WORKED.get(key);
   if (hit) return hit;
   const G = plan.graph, blk = plan.blockOf(bx, bz);
@@ -48,7 +49,7 @@ export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor |
   if (fac && site.kind === "garage") {
     // On the roof: the stair tower's door, beside the lane where trucks stop.
     const [a0, n] = GARAGE_DOOR, a = a0 + plan.siteDelta(bx, bz), P = fp(site.side, a, n), [nx, nz] = outward(site.side, a), out = none.slice();
-    out[site.side] = { side: site.side, a, n, x: P.x, z: P.z, nx, nz, frame: 0xf2efe8, panel: 0x23365e, half: DOOR_HALF, h: DOOR_H, plain: false, wide: false, y: GARAGE_H };
+    out[site.side] = { side: site.side, a, n, x: P.x, z: P.z, nx, nz, frame: 0xf2efe8, panel: 0x23365e, half: DOOR_HALF, h: DOOR_H, plain: false, wide: false, base: doorBase(plan, blk.sides[site.side], a, n), y: GARAGE_H };
     WORKED.set(key, out); return out;
   }
   if (!fac || (site.kind !== "kerb" && site.kind !== "stand")) { WORKED.set(key, none); return none; }
@@ -66,14 +67,18 @@ export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor |
     const P = fp(side, a, n), [nx, nz] = outward(side, a);
     const r = (salt: number) => hash2(bx * 7 + side, bz, plan.seed, salt);
     return { side, a, n, x: P.x, z: P.z, nx, nz,
-      frame: [0xf2efe8, 0x2a2b2e, 0x5b4636][Math.floor(r(1) * 3)], panel: [0x7a2b22, 0x23365e, 0x2e5a3a, 0x5b4636, 0xd8d2c4, 0x3a3c40][Math.floor(r(2) * 6)], half, h: dh, plain: false, wide: half > DOOR_HALF };
+      frame: [0xf2efe8, 0x2a2b2e, 0x5b4636][Math.floor(r(1) * 3)], panel: [0x7a2b22, 0x23365e, 0x2e5a3a, 0x5b4636, 0xd8d2c4, 0x3a3c40][Math.floor(r(2) * 6)], half, h: dh, plain: false, wide: half > DOOR_HALF, base: doorBase(plan, blk.sides[side], a, n) };
   };
+  // A block whose file shapes its lots (a hill town's tier block) has doors only on the faces its
+  // upper row fronts; its other faces are its lower row's (`back` lots) or climbing streets.
+  const lots = plan.fileLots(blk.id), fronted = lots ? new Set(lots.filter((l) => !l.back).map(lotFace)) : null;
+  const doorless = (side: number) => fronted !== null && !fronted.has(blk.sides[side]);
   // Where the truck's back is, stopped centred on a side.
   const back = (side: number) => (G.faceA0(blk.sides[side]) + G.faceA1(blk.sides[side])) / 2 - 5;
   // Doors the builders placed themselves (row houses, park stands): the one nearest the truck's back.
   for (let i = 0; i < spots.length; i += SPOT) {
     const side = spots[i], a = spots[i + 1], cur = out[side];
-    if (cur && Math.abs(a - back(side)) >= Math.abs(cur.a - back(side))) continue;
+    if (doorless(side) || (cur && Math.abs(a - back(side)) >= Math.abs(cur.a - back(side)))) continue;
     const dd = out[side] = door(side, a, spots[i + 2]), [, , , h, hf, panel, frame, plain, y] = spots.slice(i, i + SPOT);
     if (h) dd.h = h;
     if (hf) { dd.half = hf; dd.wide = hf > DOOR_HALF; }
@@ -91,8 +96,11 @@ export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor |
     const probe = new LevelProbe(mesh.geometry.getAttribute("position").array, 24), o = new THREE.Vector3(), dir = new THREE.Vector3();
     // (In the tile's coordinates, as the probe mesh is.)
     const lp = (side: number, a: number, n: number): [number, number] => { const P = fp(side, a, n); return [P.x - ox, P.z - oz]; };
+    // (Each ray's height is over the ground just in from the pavement where it looks in: in a hill
+    // town, the pad of the lot there.)
+    const gy = (side: number, a: number) => doorBase(plan, blk.sides[side], a, 0.55);
     for (let side = 0; side < out.length; side++) {
-      if (out[side]) continue;
+      if (out[side] || doorless(side)) continue;
       const f = blk.sides[side], A0 = G.faceA0(f), A1 = G.faceA1(f), a25 = back(side);
       for (let k = 0; k <= 30; k++) {
         let a = a25 + (k % 2 ? -1 : 1) * Math.ceil(k / 2);   // 25, 24, 26, 23, ... out to 10 and 40 (on the grid)
@@ -100,7 +108,7 @@ export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor |
         // pavement), in towards the block: the first wall facing the street at or behind the
         // block's edge (trees, poles and signs on the pavement don't count), not too far back.
         const [px, pz] = lp(side, a, -1.8), [onx, onz] = outward(side, a), rx = -onx, rz = -onz;
-        o.set(px, 2.0, pz); dir.set(rx, 0, rz);
+        o.set(px, gy(side, a) + 2.0, pz); dir.set(rx, 0, rz);
         let n = -99;
         for (const h of probe.hits(o, dir)) {
           const nn = -1.8 + h.distance;
@@ -114,7 +122,7 @@ export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor |
         // it into bays as facadeBox does, and take the bay boundary nearest the truck's back.
         const at = (aa: number) => {
           const [qx, qz] = lp(side, aa, -1.8);
-          o.set(qx, 1.0, qz);
+          o.set(qx, gy(side, aa) + 1.0, qz);
           const h2 = probe.first(o, dir);
           return h2 ? -1.8 + h2.distance : 99;
         };
@@ -132,7 +140,7 @@ export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor |
         let wide = true;
         for (const da of [-half - 0.1, half + 0.1]) {
           const [qx, qz] = lp(side, a + da, n - 0.4);
-          o.set(qx, 1.2, qz);
+          o.set(qx, gy(side, a + da) + 1.2, qz);
           const h2 = probe.first(o, dir);
           if (!h2 || h2.distance > 0.6) { wide = false; break; }
         }
@@ -143,7 +151,12 @@ export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor |
     }
     mesh.geometry.dispose();
   }
-  for (let side = 0; side < out.length; side++) { const d = out[side]; if (d && !d.plain) out[side] = overPaintedDoor(walls, d, fp, ox, oz); }
+  for (let side = 0; side < out.length; side++) {
+    const d = out[side];
+    if (!d || d.plain) continue;
+    const o = overPaintedDoor(walls, d, fp, ox, oz);
+    out[side] = o === d ? d : { ...o, base: doorBase(plan, blk.sides[side], o.a, o.n) };
+  }
   // (Tests: a painted door left within a metre of a door it doesn't cover. A wide door can't
   // cover the next shop's door 3.4 m on, and doesn't try.)
   if (DOOR_CLASHES.out) for (const d of out) {
@@ -177,7 +190,7 @@ export function doorWalls(plan: CityPlan, bx: number, bz: number): (number | nul
     let worst = 0;
     for (const k of [-0.7, 0, 0.7]) {
       const tx2 = -d.nz, tz2 = d.nx;   // tx2 and tz2 point along the face.
-      o.set(d.x + d.nx * 1 + tx2 * k * d.half - ox, (d.y ?? CURB_H) + 1.1, d.z + d.nz * 1 + tz2 * k * d.half - oz);
+      o.set(d.x + d.nx * 1 + tx2 * k * d.half - ox, doorSill(d) + 1.1, d.z + d.nz * 1 + tz2 * k * d.half - oz);
       dir.set(-d.nx, 0, -d.nz);
       let dist = Infinity;
       for (const h of probe.hits(o, dir)) if (h.nx * -d.nx + h.nz * -d.nz < -0.5) { dist = h.distance - 1; break; }

@@ -64,7 +64,7 @@ export function makeStage(spec: StageSpec): Stage {
   // doors are: journey.ts doorTakes.)
   const pallet = c.handling === "palletJack" ? CARGO_MODELS[c.id]?.size[2] ?? 0 : 0;
   const dx = spec.doorAt ?? L.bedRear - 2, half = spec.doorHalf ?? Math.max(0.8, pallet / 2 + 0.1);
-  const kerbDoor: KerbDoor | null = door ? { side: 0, a: 0, n: 0, x: dx, z: wallZ, nx: 0, nz: -1, frame: 0xf2efe8, panel: 0x23365e, half, h: 2.3, plain: false, wide: half > 0.7 } : null;
+  const kerbDoor: KerbDoor | null = door ? { side: 0, a: 0, n: 0, x: dx, z: wallZ, nx: 0, nz: -1, frame: 0xf2efe8, panel: 0x23365e, half, h: 2.3, plain: false, wide: half > 0.7, base: 0 } : null;
   // The bed: this stop's loads aboard for a drop, nothing else.
   const aboard: Aboard[] = spec.kind === "drop" ? [{ job: 1, cargo: c.id, units, slotsPerUnit: c.slots, dest: "0,0", slot }] : [];
   const own = [{ slot, slotsPerUnit: c.slots, units }];

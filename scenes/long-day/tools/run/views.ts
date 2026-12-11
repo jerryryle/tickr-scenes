@@ -26,15 +26,18 @@ function midShore(plan: CityPlan) {
 }
 
 const EYE_SECS = 3;   // s: each "eye:" shot held this long in turn
+const FLY_SECS = 8;   // s: each leg of a "fly:" view
+const TOUR_FOV = 38;  // degrees: the tours' lens, the director's own (director.ts FOV)
 
 export class TestViews implements TestCamera {
   // (The "block:bx,bz", "at:x,z[,h[,d]]" and "eye:x,y,z,tx,ty,tz;..." views, parsed once.)
-  private readonly block: number[] | null; private readonly at: number[] | null; private readonly eyes: number[][] | null;
+  private readonly block: number[] | null; private readonly at: number[] | null; private readonly eyes: number[][] | null; private readonly looks: number[][] | null; private readonly fly: number[][] | null;
+  private chaseH = NaN;   // ("chase": the heading its offset follows, eased after the truck's)
   // (The views that tour the town, which stream the city round their own camera.)
   private readonly touring: boolean;
   private readonly siteEdgeAt = new THREE.Vector3();   // (the siteEdge view's streaming centre)
   private follow = -1; private followT = 0;   // ("traffic": the vehicle followed, and since when)
-  private t = 0; private train = -1; private bend: { x: number; z: number; nx: number; nz: number; ex: number; ez: number } | null = null;   // (the tour's time; bend: lineBend's shot)
+  private t = 0; private t0 = NaN; private train = -1; private bend: { x: number; z: number; nx: number; nz: number; ex: number; ez: number } | null = null;   // (the tour's time; bend: lineBend's shot)
   private pass: { x: number; z: number; h: number } | null = null;   // ("monorailPass": the fixed spot, once set)
   private jamShot: { x: number; y: number; z: number; lx: number; lz: number } | null = null;   // ("jam": the fixed shot, once set up)
   // `view`: the view's name; `jamAt`: for "jam", "x,z,h", where the truck will stand held, to set
@@ -44,9 +47,11 @@ export class TestViews implements TestCamera {
     this.block = v.startsWith("block:") ? v.slice(6).split(",").map(Number) : null;
     this.at = v.startsWith("at:") ? v.slice(3).split(",").map(Number) : null;
     this.eyes = v.startsWith("eye:") ? v.slice(4).split(";").map((e) => e.split(",").map(Number)) : null;
-    this.touring = v !== "" && !["countryTop", "vignette", "rear", "door", "yard", "dock", "dockIn", "dockSide", "siteEdge", "jam", "top"].includes(v) && !v.startsWith("crew");
+    this.looks = v.startsWith("look:") ? v.slice(5).split(";").map((e) => e.split(",").map(Number)) : null;
+    this.fly = v.startsWith("fly:") ? v.slice(4).split(";").map((e) => e.split(",").map(Number)) : null;
+    this.touring = v !== "" && !["countryTop", "vignette", "rear", "door", "yard", "dock", "dockIn", "dockSide", "siteEdge", "jam", "top", "chase"].includes(v) && !v.startsWith("crew");
   }
-  frame(dt: number) { return this.fixed() || this.tour(dt); }
+  frame(dt: number) { return this.fixed(dt) || this.tour(dt); }
   // Whether this view streams the city round its own camera: a tour, or a cast vignette in view.
   streams() {
     if (this.touring) return true;
@@ -56,7 +61,7 @@ export class TestViews implements TestCamera {
   drawn() { if (this.view === "traffic") this.tour(0); }
   // A fixed shot of the truck, its crew, its stop or a gridlock, for the views that ask for one:
   // true when one took the frame.
-  fixed(): boolean {
+  fixed(dt = 0): boolean {
     const { engine, journey, truck, crew, crowd, streamer, focus } = this.S;
     if (this.view === "countryTop") {   // test renders: straight down over the truck
       const p = truck.root.position;
@@ -82,9 +87,9 @@ export class TestViews implements TestCamera {
       focus.copy(truck.root.position); updateDriverSpot(engine.camera, null); streamer.update(this.siteEdgeAt.set(c.x, 0, c.z)); return true;
     }
     const dk = this.view === "dock" ? journey.dock : null;
-    if (dk) {   // test renders: high over the street, looking down on the bay the truck backs into
-      const ox = Math.cos(dk.H), oz = -Math.sin(dk.H);
-      engine.camera.position.set(dk.edge.x + ox * 24, 30, dk.edge.z + oz * 24); engine.camera.lookAt(dk.edge.x + ox * 13, 0, dk.edge.z + oz * 13); engine.camera.fov = 62; engine.camera.updateProjectionMatrix();
+    if (dk) {   // test renders: high over the street, looking down on the bay the truck backs into (over the dock's ground)
+      const ox = Math.cos(dk.H), oz = -Math.sin(dk.H), y = dk.geom.door?.y ?? 0;
+      engine.camera.position.set(dk.edge.x + ox * 24, y + 30, dk.edge.z + oz * 24); engine.camera.lookAt(dk.edge.x + ox * 13, y, dk.edge.z + oz * 13); engine.camera.fov = 62; engine.camera.updateProjectionMatrix();
       focus.copy(truck.root.position); updateDriverSpot(engine.camera, null); return true;
     }
     if (this.view === "jam") {
@@ -107,18 +112,35 @@ export class TestViews implements TestCamera {
       focus.copy(p); updateDriverSpot(engine.camera, null); return true;
     }
     if (this.view === "dockIn" || this.view === "dockSide") {   // test renders, at a dock: from the platform's back by the building's wall, out into the truck; or on the platform beside the bay, the street side
-      const L = truckLayout(truck.model), h = truck.heading, p = truck.root.position, P = DOCK_PLATFORM;
+      const L = truckLayout(truck.model), h = truck.heading, p = truck.root.position, P = p.y + DOCK_PLATFORM;   // (over the truck's ground, the dock's)
       const at = (x: number, y: number, z: number) => new THREE.Vector3(p.x + Math.cos(h) * x + Math.sin(h) * z, y, p.z - Math.sin(h) * x + Math.cos(h) * z);
       engine.camera.fov = 50; engine.camera.updateProjectionMatrix();
       if (this.view === "dockIn") { engine.camera.position.copy(at(L.rear - DOCK_DEPTH + 0.3, P + 2.3, 0.6)); engine.camera.lookAt(at(L.rear + 4, P + 0.5, 0)); }
       else { engine.camera.position.copy(at(L.rear - 1.4, P + 2.4, -4.0)); engine.camera.lookAt(at(L.rear + 1.0, P + 0.5, 0)); }
       focus.copy(p); updateDriverSpot(engine.camera, null); return true;
     }
+    if (this.view === "chase") {
+      // Test renders: level with the truck's back, 7 m to its left and 10 m over its ground,
+      // looking 40 m past its front at 1 m over the truck's own ground, so the truck stands in the
+      // frame's lower right with the street ahead past it, and a climb ahead rises in the frame.
+      // The camera stands higher than any truck, so a tractor's trailer, which swings off the
+      // tractor's line on a turn, never reaches it. The offset follows a heading eased after the
+      // truck's (0.05 a tick at 30 Hz); the camera follows the truck's position at once. The
+      // cutaway is off: the director's, set for its own camera, would thin the wrong things.
+      const p = truck.root.position, cam = engine.camera, L = truckLayout(truck.model);
+      if (this.chaseH !== this.chaseH) this.chaseH = truck.heading;
+      else { const d = Math.atan2(Math.sin(truck.heading - this.chaseH), Math.cos(truck.heading - this.chaseH)); this.chaseH += d * (1 - Math.pow(0.95, dt * 30)); }
+      const h = this.chaseH, fx = Math.cos(h), fz = -Math.sin(h), back = Math.min(L.rear, L.bedRear), ahead = L.front + 40;
+      cam.fov = 45; cam.updateProjectionMatrix();
+      cam.position.set(p.x + fx * back - Math.sin(h) * 7, p.y + 10, p.z + fz * back - Math.cos(h) * 7);
+      cam.lookAt(p.x + fx * ahead, p.y + 1, p.z + fz * ahead);
+      focus.copy(p); updateDriverSpot(cam, null); updateCutaway(cam, NO_CUT_BOXES, false); return true;
+    }
     if (this.view === "top") {   // test renders: straight down over the back of the truck and the pavement beside it, the truck along the frame, the pavement below it
       const L = truckLayout(truck.model), h = truck.heading, p = truck.root.position;
       const cx = p.x + Math.cos(h) * (L.bedRear - 3) + Math.sin(h) * 2.4, cz = p.z - Math.sin(h) * (L.bedRear - 3) + Math.cos(h) * 2.4;
       engine.camera.fov = 40; engine.camera.updateProjectionMatrix();
-      engine.camera.position.set(cx, 15, cz); engine.camera.up.set(-Math.sin(h), 0, -Math.cos(h)); engine.camera.lookAt(cx, 0, cz);
+      engine.camera.position.set(cx, p.y + 15, cz); engine.camera.up.set(-Math.sin(h), 0, -Math.cos(h)); engine.camera.lookAt(cx, p.y, cz);
       focus.copy(p); updateDriverSpot(engine.camera, null); return true;
     }
     if (this.view.startsWith("crew") && !crew.inSeat) {   // test renders: close on the driver (crewSide, crewBack, crewFront, crewQ: from the street side, behind the truck, ahead, a rear quarter), a long lens
@@ -130,12 +152,13 @@ export class TestViews implements TestCamera {
       focus.copy(truck.root.position); updateDriverSpot(engine.camera, null); return true;
     }
     if (this.view === "rear" || this.view === "door" || this.view === "yard") {   // test renders: close on the back of the truck (street side), towards the building, or down on the yard beside it
+      // (Heights are over the truck's or the door's ground: a hill town's street or lot is raised.)
       const L = truckLayout(truck.model), h = truck.heading, p = truck.root.position;
-      const at = (x: number, y: number, z: number) => new THREE.Vector3(p.x + Math.cos(h) * x + Math.sin(h) * z, y, p.z - Math.sin(h) * x + Math.cos(h) * z);
+      const at = (x: number, y: number, z: number) => new THREE.Vector3(p.x + Math.cos(h) * x + Math.sin(h) * z, p.y + y, p.z - Math.sin(h) * x + Math.cos(h) * z);
       const kd = journey.kerbDoor;
       if (this.view === "yard") { engine.camera.position.copy(at(L.bedRear - 6, 13, -9)); engine.camera.lookAt(at(L.bedRear + 3, 0.5, 5)); }
       else if (this.view === "door" && kd) {   // facing the front door from across the pavement, a little to one side
-        engine.camera.position.set(kd.x + kd.nx * 3.2 - kd.nz * 7, 2.4, kd.z + kd.nz * 3.2 + kd.nx * 7); engine.camera.lookAt(kd.x + kd.nx * 1.2, 1.3, kd.z + kd.nz * 1.2);
+        engine.camera.position.set(kd.x + kd.nx * 3.2 - kd.nz * 7, kd.base + 2.4, kd.z + kd.nz * 3.2 + kd.nx * 7); engine.camera.lookAt(kd.x + kd.nx * 1.2, kd.base + 1.3, kd.z + kd.nz * 1.2);
       } else if (this.view === "door") { engine.camera.position.copy(at(L.bedRear - 12, 3.2, 0)); engine.camera.lookAt(at(L.bedRear - 2, 1.4, 6)); }
       else { engine.camera.position.copy(at(L.bedRear - 4.5, 2.6, -5.5)); engine.camera.lookAt(at(L.bedRear + 0.3, 1.5, 0)); }
       focus.copy(p); updateDriverSpot(engine.camera, null); return true;
@@ -147,15 +170,24 @@ export class TestViews implements TestCamera {
   tour(dt: number): boolean {
     const { engine, journey, truck, traffic, trafficView, ambient, monorail, streamer, focus } = this.S;
     if (!this.view || this.view === "countryTop") return false;
-    this.t += dt;
+    // (The tour's clock is the journey's time since its first frame. A frame's part-tick steps the
+    // scene and is undone after drawing, so a clock that added each step's dt ran ahead of the
+    // journey: a flight ended at two thirds of its legs' time and held its last point.)
+    const now = journey.st.simTime + journey.frac;
+    if (this.t0 !== this.t0) this.t0 = now - dt;
+    this.t = now - this.t0;
+    // (The lens is the scene's own, TOUR_FOV. The director sets the camera's lens each tick before
+    // a test view takes the frame, and a tour that kept it filmed through the director's long lens
+    // whenever it chose one.)
+    if (engine.camera.fov !== TOUR_FOV) { engine.camera.fov = TOUR_FOV; engine.camera.updateProjectionMatrix(); }
     // "traffic" shows the vehicle nearest the truck, from its front quarter, and picks a new one every 8 s.
     if (this.view === "traffic") {
       if (this.follow < 0 || this.t - this.followT > 8 || !trafficView.vehiclePose(traffic, this.follow)) { this.follow = traffic.vehicleNear(truck.root.position.x, truck.root.position.z); this.followT = this.t; }
       const v = trafficView.vehiclePose(traffic, this.follow);
       if (!v) return false;
       const fx = Math.cos(v.h), fz = -Math.sin(v.h), d = 4 + v.len * 0.8;
-      engine.camera.position.set(v.x + fx * d - fz * d * 0.8, 2.6, v.z + fz * d + fx * d * 0.8);
-      engine.camera.lookAt(v.x, 1.3, v.z);
+      engine.camera.position.set(v.x + fx * d - fz * d * 0.8, v.y + 2.6, v.z + fz * d + fx * d * 0.8);
+      engine.camera.lookAt(v.x, v.y + 1.3, v.z);
       return true;
     }
     const plan = journey.plan;
@@ -274,14 +306,14 @@ export class TestViews implements TestCamera {
     } else if (this.view === "aerial") {
       // High over the downtown nearest the middle of town, circling slowly, looking down at the layout.
       // (Over the river if the city has one, else a roundabout's park, else the residential block
-      // nearest the middle; but the shore before any of them.)
-      const G = plan.graph, ring = G.streets.find((st) => st.ring), pickB = G.blocks.find((b) => b.water) ?? (ring ? [G.faceBlock[ring.id * 2], G.faceBlock[ring.id * 2 + 1]].map((b) => G.blocks[b]).find((b) => b?.park) : undefined) ?? G.blocks.filter((b) => plan.district(b.kx, b.kz) === "residential").sort((p, q) => Math.hypot(p.cx, p.cz) - Math.hypot(q.cx, q.cz))[0];
+      // nearest the middle; but the shore before any of them. A hill town's is its plaza, on its summit.)
+      const G = plan.graph, ring = G.streets.find((st) => st.ring), pickB = G.blocks.find((b) => b.water) ?? (ring ? [G.faceBlock[ring.id * 2], G.faceBlock[ring.id * 2 + 1]].map((b) => G.blocks[b]).find((b) => b?.park) : undefined) ?? (!plan.ground.flat && plan.plaza >= 0 ? G.blocks[plan.plaza] : undefined) ?? G.blocks.filter((b) => plan.district(b.kx, b.kz) === "residential").sort((p, q) => Math.hypot(p.cx, p.cz) - Math.hypot(q.cx, q.cz))[0];
       if (pickB) { cx = pickB.cx; cz = pickB.cz; }
       // (Over the shore first, in a town on the sea: outline.ts.)
       const sh = midShore(plan);
       if (sh) { cx = (sh.ax + sh.bx) / 2 + sh.nx * 10; cz = (sh.az + sh.bz) / 2 + sh.nz * 10; }
-      const a = this.t * 0.05;
-      cam.position.set(cx + Math.cos(a) * 70, 95, cz + Math.sin(a) * 70); cam.lookAt(cx, 0, cz);
+      const a = this.t * 0.05, y = plan.ground.at(cx, cz);   // (over the ground there: a hill town's)
+      cam.position.set(cx + Math.cos(a) * 70, y + 95, cz + Math.sin(a) * 70); cam.lookAt(cx, y, cz);
     } else if (this.view === "wharf" && shoreMoorings(plan).wharf) {
       // From the quay beside a port's container wharf, watching its cranes work (sealife.ts).
       const W = shoreMoorings(plan).wharf!, sw = Math.sin(this.t * 0.05) * 25;
@@ -298,8 +330,8 @@ export class TestViews implements TestCamera {
       // Circling low over one block (its key after the colon: "block:kx,kz"), to see its ground.
       const B = plan.graph.block(this.block[0], this.block[1]);
       if (B) { cx = B.cx; cz = B.cz; }
-      const a = this.t * 0.12;
-      cam.position.set(cx + Math.cos(a) * 55, 38, cz + Math.sin(a) * 55); cam.lookAt(cx, 0, cz);
+      const a = this.t * 0.12, y = plan.ground.at(cx, cz);   // (over the block's ground)
+      cam.position.set(cx + Math.cos(a) * 55, y + 38, cz + Math.sin(a) * 55); cam.lookAt(cx, y, cz);
     } else if (this.view.startsWith("works") && plan.worksBlock >= 0) {
       // These show the storybook city's knitting works or the Victorian city's steam brewery from across its
       // street, drifting along it ("works"), or circling high ("worksHigh"); close on the knitting works' vats
@@ -328,27 +360,43 @@ export class TestViews implements TestCamera {
       const e = this.eyes[Math.min(this.eyes.length - 1, Math.floor(this.t / EYE_SECS))];
       cx = e[3]; cz = e[5];
       cam.position.set(e[0], e[1], e[2]); cam.lookAt(e[3], e[4], e[5]);
+    } else if (this.fly) {
+      // A flight along points in turn ("fly:x,z,y,tx,tz,ty;...", in the journey's coordinates, y
+      // over the world's 0), FLY_SECS from each to the next.
+      const F = this.fly, o = this.S.worldOffset(), s = this.t / FLY_SECS, i = Math.min(Math.floor(s), F.length - 2), w = Math.min(1, s - i);
+      const v = (j: number) => F[i][j] + (F[i + 1][j] - F[i][j]) * w;
+      cam.position.set(v(0) + o[0], v(2), v(1) + o[1]); cx = v(3) + o[0]; cz = v(4) + o[1]; cam.lookAt(cx, v(5), cz);
+    } else if (this.looks) {
+      // Fixed shots in turn ("look:x,z,dy,tx,tz,tdy;..."), as "eye:" but in the journey's coordinates
+      // (as "at:" is) and each height over the ground at its point: a hill town's hills from several
+      // places. The city streams round the camera, so it sees as far as the streamed radius.
+      const e = this.looks[Math.min(this.looks.length - 1, Math.floor(this.t / EYE_SECS))], o = this.S.worldOffset(), gr = journey.plan.ground;
+      cx = e[0] + o[0]; cz = e[1] + o[1];
+      cam.position.set(cx, gr.at(e[0], e[1]) + e[2], cz); cam.lookAt(e[3] + o[0], gr.at(e[3], e[4]) + e[5], e[4] + o[1]);
     } else if (this.at) {
       // Circling low over a point ("at:x,z"), a junction's poles and its traffic; or, given a
       // heading too ("at:x,z,h"), from a fixed spot in the street 16 m out that way and 5 m up (or d m out and 9 m up, "at:x,z,h,d"). The
       // point is in the journey's coordinates, moved to the world's as the jam shot's is.
       const o = this.S.worldOffset();
       cx = this.at[0] + o[0]; cz = this.at[1] + o[1];
-      const a = this.t * 0.25;
-      if (this.at.length > 2) { const h = this.at[2], d = this.at[3] ?? 16, far = d > 16; cam.position.set(cx + Math.cos(h) * d, far ? 9 : 5, cz - Math.sin(h) * d); cam.lookAt(cx, far ? 28 : 1.2, cz); }
-      else { cam.position.set(cx + Math.cos(a) * 30, 22, cz + Math.sin(a) * 30); cam.lookAt(cx, 0, cz); }
+      // (Heights are over the ground at the point: a hill town's.)
+      const a = this.t * 0.25, y = journey.plan.ground.at(this.at[0], this.at[1]);
+      if (this.at.length > 2) { const h = this.at[2], d = this.at[3] ?? 16, far = d > 16; cam.position.set(cx + Math.cos(h) * d, y + (far ? 9 : 5), cz - Math.sin(h) * d); cam.lookAt(cx, y + (far ? 28 : 1.2), cz); }
+      else { cam.position.set(cx + Math.cos(a) * 30, y + 22, cz + Math.sin(a) * 30); cam.lookAt(cx, y, cz); }
     } else if (this.view === "street") {
       cam.position.set(cx - 1.5, 3.2, cz + 150 - this.t * 3);
       cam.lookAt(cx - 1.5, 9, cz - 100);
     } else {
-      const a = this.t * 0.12;
-      cam.position.set(cx + Math.cos(a) * 95, 38, cz + Math.sin(a) * 95);
-      cam.lookAt(cx, 6, cz);
+      const a = this.t * 0.12, y = plan.ground.at(cx, cz);   // (over the ground there)
+      cam.position.set(cx + Math.cos(a) * 95, y + 38, cz + Math.sin(a) * 95);
+      cam.lookAt(cx, y + 6, cz);
     }
     focus.set(cx, 0, cz);
     streamer.update(focus);
     updateCutaway(cam, NO_CUT_BOXES, false);
-    engine.setViewDistance(streamer.clearDistance(cam.position.x, cam.position.z), 30);
+    // (A flight streams the town round the point it looks at, and sees out past it.)
+    if (this.fly) { const d = Math.hypot(cam.position.x - cx, cam.position.z - cz); engine.setViewDistance(streamer.clearDistance(cx, cz) + d, d); }
+    else engine.setViewDistance(streamer.clearDistance(cam.position.x, cam.position.z), 30);
     return true;
   }
 }

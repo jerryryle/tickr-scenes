@@ -43,7 +43,7 @@ import { hitched, themeFreight, themeOwned } from "./styles.ts";
 import { clockHour, glowAt } from "./dayclock.ts";
 import type { WeatherMix } from "./climate.ts";
 import { SPECS, truckExtents, truckLayout } from "./truckspec.ts";
-import { FIFTH_WHEEL, KINGPIN_TO_AXLES } from "./truckspec.ts";
+import { FIFTH_WHEEL, GATE_LEN, KINGPIN_TO_AXLES } from "./truckspec.ts";
 import type { TruckModel } from "./truckspec.ts";
 import { PREEMPT_CHANCE, PREEMPT_MAX, signalCycleIndex, signalGreenLeft, signalState, signalWait, PREEMPT_CLEAR } from "./signals.ts";
 import type { SignalColor, SignalPreempt } from "./signals.ts";
@@ -51,10 +51,12 @@ import { seaSide } from "./outline.ts";
 import { cargoSeason, cityClimate, seasonalStyle } from "./climate.ts";
 import type { Climate, Season } from "./climate.ts";
 import { CityPlan } from "./cityplan.ts";
+import { lotFace } from "./cityfile.ts";
 import { CITY_HI, CITY_LO, gateEnd } from "./citylimits.ts";
 import { BLOCK, CURB_H, STREET } from "./grid.ts";
 import type { KerbDoor } from "./doors.ts";
 import type { DriverProbes } from "./cityprobes.ts";
+import type { Ground } from "./ground.ts";
 import type { CityGraph, CNode } from "./citygraph.ts";
 import { DOCK_PLATFORM, dockBayFor, dockDoorH, dockDoorW, dockStair, facilityAt, facilityName, hasSign, holdsNoStop, RENTAL_LOTS, siteLayout } from "./facilities.ts";
 import type { FacilityId, GarageLayout } from "./facilities.ts";
@@ -104,9 +106,9 @@ export interface DockPlan {
   // the way it faces (out to the street). For the camera, so the destination can be read.
   sign: { x: number; z: number; y: number; w: number; h: number; nx: number; nz: number } | null;
 }
-const DOCK_R: Record<TruckModel, number> = { box16: 6.5, box26: 8, reefer: 8, tractor: 10, flatbed: 0 };
+export const DOCK_R: Record<TruckModel, number> = { box16: 6.5, box26: 8, reefer: 8, tractor: 10, flatbed: 0 };
 const YARD_PULL = 2.5;               // how much further a flatbed stops at a yard stand (crew.ts stackPlan)
-const TRAILER_TRAIL = KINGPIN_TO_AXLES - FIFTH_WHEEL;   // tractor rear axle to the trailer's axles
+export const TRAILER_TRAIL = KINGPIN_TO_AXLES - FIFTH_WHEEL;   // tractor rear axle to the trailer's axles
 const TRAILER_AXLE_TO_REAR = 2.25;
 
 type DwellPhase = "park" | ChoreGroup | "startup";
@@ -211,6 +213,96 @@ export function kerbStopAfter(G: CityGraph, d: number, model: TruckModel, pull =
 export function kerbStopBack(model: TruckModel, carriage = false) {
   const L = truckLayout(model), body = -truckExtents(model, carriage).rear;
   return L.loader === "ramp" ? Math.max(body, RAMP_ROOM_R - rampRoomEnd(L)) : body;
+}
+// The goals of a stop that is not at a dock, by the kind of stop: a pickup or drop ("kerb", or
+// "yard" at a yard stand, where the truck stops YARD_PULL further on so its bed clears the
+// container: crew.ts stackPlan), or a swap to the spare truck `spare`. `truck` is the truck that
+// drives there. The journey, the drafting tool (tools/hilldraft.ts) and test/hills.ts all choose them
+// here.
+//
+// A park's stand is on one side of its block: the truck stops there. A garage: along the side its
+// ramp is on, to where the way in turns off (straight through the node before, to be in the kerb
+// lane), and on up onto its roof. A rental lot of its own (LotLayout) has its spare parked in front,
+// nose just short of the stop line ahead. Each of these is `fixed`. Anywhere else the truck is
+// centred on a side of the block (kerbStopAfter), on a face that holds it so, its tail and ramp
+// room short of the junction behind, before one that doesn't; of those, one with a front door before
+// one without, where the crew would leave the load on the pavement (test/doors.ts asks each block for
+// one). The class says which of these it found: `doored`, `holds` or `all`. `wider` is the faces to
+// try when none with a door can be reached. A swap at the kerb stops on any side, nose short of the
+// stop line ahead.
+//
+// In a hill town (ground.ts) a face is a goal only where the whole stopped footprint stands on level
+// ground. The face is level (both its junctions at one height, so its street and their plates are
+// flat), and the footprint stays on that street or its junctions' plates: from the ramp room or the
+// tail to the nose, and for a swap from the old truck's back to the spare's nose. The cascade then
+// runs on those faces alone, so every fallback is level too. Sites stand on level plateaus
+// (tools/hilldraft.ts refuses a site that does not), so their fixed goals need no test here.
+export type StopGoalKind = "kerb" | "yard" | "swap";
+export type GoalClass = "doored" | "holds" | "all" | "fixed";
+export interface StopGoals { goals: Goal[]; wider: Goal[] | null; cls: GoalClass | null }
+export function stopGoals(P: CityPlan, probes: DriverProbes | null, bx: number, bz: number, kind: StopGoalKind, truck: TruckModel, spare: TruckModel = truck, ground: Ground = P.ground): StopGoals {
+  const G = P.graph, blk = P.blockOf(bx, bz)!, L = siteLayout(P, bx, bz), car = hitched(P.style);
+  // (Level: a level face, and the footprint's back no further back than the node it starts at.)
+  const level = (f: number, after: number, back: number) => ground.flat || (ground.levelFace(f) && after - back >= 0);
+  const none: StopGoals = { goals: [], wider: null, cls: null };
+  if (kind === "swap") {
+    // (Nose just short of the stop line ahead.)
+    const front = truckExtents(spare, car).front;
+    const all = blk.sides.map((f) => ({ d: f, after: G.faceA1(f) - NOSE_BACK - front, straight: true }));
+    // (A rental lot's frontage ends at a 51 past its square's start: on a block where the
+    // square sits on an anchor, the face can run on past it, the truck must not.)
+    if (L.kind === "lot") return { goals: [{ ...all[L.side], after: Math.min(G.faceA1(blk.sides[L.side]) - NOSE_BACK, 51 + P.siteDelta(bx, bz) - 4) - front }], wider: null, cls: "fixed" };
+    const back = truckExtents(truck, car).front + SWAP_GAP - truckExtents(spare).rear + levelBack(truck, car), ok = all.filter((g) => level(g.d, g.after, back));
+    return ok.length ? { goals: fronted(G, ok), wider: null, cls: "all" } : none;
+  }
+  const all = blk.sides.map((f) => ({ d: f, after: kerbStopAfter(G, f, truck, kind === "yard" ? YARD_PULL : 0, car) }));
+  if (L.kind === "stand") return { goals: [all[L.side]], wider: null, cls: "fixed" };
+  if (L.kind === "garage" && truck !== "tractor" && truck !== "flatbed") return { goals: [{ d: blk.sides[L.side], after: GARAGE_IN_A + P.siteDelta(bx, bz), straight: true }], wider: null, cls: "fixed" };
+  // (A block whose file shapes its lots, which only a hill town's tier block does, is stopped at
+  // only along the faces its upper row fronts, on the hill and in its flat twin alike: its other
+  // faces are its lower row's (`back` lots) or climbing streets. A class whose stop there does not
+  // hold, its back out past the face's start, does not deliver to it.)
+  const lots = P.fileLots(blk.id), mine = (g: Goal) => !lots || lots.some((l) => !l.back && lotFace(l) === g.d);
+  const back = kerbStopBack(truck, car), cand = (ground.flat ? all : all.filter((g) => level(g.d, g.after, levelBack(truck, car)))).filter(mine);
+  if (!cand.length) return none;
+  const holds = cand.filter((g) => g.after - back >= G.faceA0(g.d));
+  if (lots && !holds.length) return none;
+  const doors = probes?.doors(P, bx, bz), doored = doors ? holds.filter((g) => !!doors[blk.sides.indexOf(g.d)]) : [];
+  return { goals: fronted(G, doored.length ? doored : holds.length ? holds : cand), wider: doored.length ? fronted(G, holds) : null, cls: doored.length ? "doored" : holds.length ? "holds" : "all" };
+}
+// The truck models a hill town's job planning must find a level stop for at every block it lists
+// (Journey.deliverableOf): every model but the tractor, which is checked against the blocks a
+// tractor-trailer serves.
+export const CLASS_MODELS: TruckModel[] = ["box16", "box26", "reefer", "flatbed"];
+// The city's blocks a stop may be at (Journey.deliverable), by key, north to south and west to
+// east, and those of them a tractor-trailer serves. In a hill town (`ground` not flat) a kerb serves
+// a tractor-trailer only along a face where it stands level, and a block is listed only where every
+// other truck has a level stop, and at a rental lot a level swap from any truck to any (stopGoals).
+// A block whose file shapes its lots is held to the same test in the hill town's flat twin too.
+export function deliverableBlocks(P: CityPlan, ground: Ground = P.ground): { keys: [number, number][]; tractor: [number, number][] } {
+  const G = P.graph, keys: [number, number][] = [];
+  for (const b of G.blocks) {
+    if (!b.inCity || holdsNoStop(P, b.kx, b.kz) || P.blockOf(b.kx, b.kz) !== b || P.interchangeAt(b.kx, b.kz) || !b.faces.some((f) => G.drivable(f))) continue;
+    keys.push([b.kx, b.kz]);
+  }
+  keys.sort((p, q) => p[1] - q[1] || p[0] - q[0]);
+  const reach = G.tractorReach(), car = hitched(P.style);
+  const level = (f: number) => ground.flat || (ground.levelFace(f) && kerbStopAfter(G, f, "tractor", 0, car) - levelBack("tractor", car) >= 0);
+  const served = ([kx, kz]: [number, number]) => {
+    const b = P.blockOf(kx, kz)!, L = siteLayout(P, kx, kz);
+    return L.kind === "kerb" ? b.faces.some((f) => G.hasFrontage(f) && G.drivable(f) && reach.has(f) && level(f)) : reach.has(P.face(kx, kz, L.side));
+  };
+  const all = [...CLASS_MODELS, "tractor" as const];
+  const stops = ([kx, kz]: [number, number]) => (ground.flat && !P.fileLots(P.blockOf(kx, kz)!.id)) || (CLASS_MODELS.every((m) => stopGoals(P, null, kx, kz, "kerb", m, m, ground).goals.length > 0) &&
+    (!RENTAL_LOTS.includes(facilityAt(P, kx, kz)) || all.every((m) => all.every((n) => stopGoals(P, null, kx, kz, "swap", m, n, ground).goals.length > 0))));
+  const listed = keys.filter(stops);
+  return { keys: listed, tractor: listed.filter(served) };
+}
+// How far behind its rear axle a stopped truck's footprint reaches, which a hill town keeps level
+// (stopGoals): its ramp room or its body (kerbStopBack), or its lowered lift gate and a step behind it.
+export function levelBack(model: TruckModel, carriage = false) {
+  const L = truckLayout(model);
+  return Math.max(kerbStopBack(model, carriage), L.loader === "liftgate" ? -(L.bedRear - GATE_LEN) + 1 : 0);
 }
 // A stop as a visit spec writes it (visits.ts StopSpec): its site by block.
 const stopSpec = (x: Stop): StopSpec => x.kind === "depart" ? { kind: "depart" } :
@@ -604,20 +696,7 @@ export class Journey {
   }
   private deliverableOf(P: CityPlan) {
     let d = this.delivCache.get(P);
-    if (!d) {
-      const G = P.graph, keys: [number, number][] = [];
-      for (const b of G.blocks) {
-        if (!b.inCity || holdsNoStop(P, b.kx, b.kz) || P.blockOf(b.kx, b.kz) !== b || P.interchangeAt(b.kx, b.kz) || !b.faces.some((f) => G.drivable(f))) continue;
-        keys.push([b.kx, b.kz]);
-      }
-      keys.sort((p, q) => p[1] - q[1] || p[0] - q[0]);
-      const reach = G.tractorReach();
-      const served = ([kx, kz]: [number, number]) => {
-        const b = P.blockOf(kx, kz)!, L = siteLayout(P, kx, kz);
-        return L.kind === "kerb" ? b.faces.some((f) => G.hasFrontage(f) && G.drivable(f) && reach.has(f)) : reach.has(P.face(kx, kz, L.side));
-      };
-      this.delivCache.set(P, d = { keys, tractor: keys.filter(served) });
-    }
+    if (!d) this.delivCache.set(P, d = deliverableBlocks(P));
     return d;
   }
   private truckBlock(): [number, number] {
@@ -1001,32 +1080,10 @@ export class Journey {
       // A dock stop pulls past its bay, ready to reverse in; a swap's path ends at the spare
       // truck, parked in front of the lot with its nose just short of the stop line ahead; any
       // other stop centres the truck on a side of the block.
-      const { bx, bz } = stop.site!, G = this.plan.graph, blk = this.plan.blockOf(bx, bz)!;
+      const { bx, bz } = stop.site!, G = this.plan.graph;
       let goals: Goal[], wider: Goal[] | null = null;   // (wider: the faces to try when none with a door can be reached)
       if (dock) goals = [{ d: dock.face, after: dock.pa + dock.R + dock.pull + dock.trail }];
-      else if (stop.kind === "swap") {
-        // (Nose just short of the stop line ahead.)
-        const front = truckExtents(stop.truck!, hitched(this.plan.style)).front, L = siteLayout(this.plan, bx, bz);
-        const all = blk.sides.map((f) => ({ d: f, after: G.faceA1(f) - NOSE_BACK - front, straight: true }));
-        // (A rental lot's frontage ends at a 51 past its square's start: on a block where the
-        // square sits on an anchor, the face can run on past it, the truck must not.)
-        goals = L.kind === "lot" ? [{ ...all[L.side], after: Math.min(G.faceA1(blk.sides[L.side]) - NOSE_BACK, 51 + this.plan.siteDelta(bx, bz) - 4) - front }] : fronted(G, all);
-      } else {
-        // A park's stand is on one side of it: stop there. A garage: along the side its ramp is
-        // on, to where the way in turns off (straight through the node before, to be in the kerb
-        // lane), and on up onto its roof.
-        // (At a yard stand, a little further on, so the bed clears the container: crew.ts stackPlan.)
-        // (Centred on the side.)
-        const L = siteLayout(this.plan, bx, bz);
-        // (And a face that holds it so, its tail and ramp room short of the junction behind
-        // (kerbStopBack), before one that doesn't; of those, one with a front door before one without,
-        // where the crew would leave the load on the pavement: test/doors.ts asks each block for one.)
-        const all = blk.sides.map((f) => ({ d: f, after: kerbStopAfter(G, f, st.truck, this.isYardStand(stop) ? YARD_PULL : 0, hitched(this.plan.style)) }));
-        const back = kerbStopBack(st.truck, hitched(this.plan.style)), holds = all.filter((g) => g.after - back >= G.faceA0(g.d));
-        const doors = this.probes?.doors(this.plan, bx, bz), doored = doors ? holds.filter((g) => !!doors[blk.sides.indexOf(g.d)]) : [];
-        goals = L.kind === "stand" ? [all[L.side]] : this.garageStop(stop) ? [{ d: blk.sides[(L as GarageLayout).side], after: GARAGE_IN_A + this.plan.siteDelta(bx, bz), straight: true }] : fronted(G, doored.length ? doored : holds.length ? holds : all);
-        if (doored.length && L.kind !== "stand" && !this.garageStop(stop)) wider = fronted(G, holds);
-      }
+      else ({ goals, wider } = stopGoals(this.plan, this.probes, bx, bz, stop.kind === "swap" ? "swap" : this.isYardStand(stop) ? "yard" : "kerb", st.truck, stop.truck));
       // A tractor-trailer pulling away within PULL_RIGHT_MIN of the junction ahead goes on any way
       // but right there, if it can reach the stop so: its trailer, straight behind it at the kerb,
       // would cut across the corner, signal pole and all.
@@ -1088,9 +1145,11 @@ export class Journey {
     // (Docked facing out to the street: a quarter turn left of the way along the face.)
     const ref = at(p, nRef), H = h + Math.PI / 2;
     const dp = at(p, L.wall), lp = at(p, L.edge);
-    const door: DockDoor = { x: dp.x, z: dp.z, w: dockDoorW(L), h: dockDoorH(L), lx: lp.x, lz: lp.z };
+    // (Its ground: the pavement's at the bay, which in a hill town is its site's plateau.)
+    const y = this.plan.ground.face(face, p + dl);
+    const door: DockDoor = { x: dp.x, z: dp.z, y, w: dockDoorW(L), h: dockDoorH(L), lx: lp.x, lz: lp.z };
     const sp = L.deep ? at(30, L.wall - 0.13) : at(39, 1.87);
-    const sign = hasSign(stop.site!.fac) ? { x: sp.x, z: sp.z, y: L.deep ? DOCK_PLATFORM + 5.7 : CURB_H + 5.5, w: L.deep ? 9.6 : 9.2, h: L.deep ? 1.2 : 1.15, nx: -rx, nz: -rz } : null;
+    const sign = hasSign(stop.site!.fac) ? { x: sp.x, z: sp.z, y: y + (L.deep ? DOCK_PLATFORM + 5.7 : CURB_H + 5.5), w: L.deep ? 9.6 : 9.2, h: L.deep ? 1.2 : 1.15, nx: -rx, nz: -rz } : null;
     return { face, pa: p + dl, p, R, pull: tractor ? 1.5 : 3, trail, stair: dockStair(L, p),
       geom: { x: ref.x, z: ref.z, H, Lb, R, door, trail }, edge: at(p, L.edge), H, sign };
   }
@@ -1110,18 +1169,29 @@ export class Journey {
     if (!stop?.site || (stop.kind !== "pickup" && stop.kind !== "drop") || model === "tractor" || model === "flatbed") return false;
     return siteLayout(this.plan, stop.site.bx, stop.site.bz).kind === "garage";
   }
-  // The truck's height (and grade) where it is drawn: up a garage's ramps or on its roof. The grade
-  // is from the rear axle to the front one `wb` metres on (both wheels on the ramp, through a turn
-  // where it levels off too).
+  // The truck's height (and grade) where it is drawn: up a garage's ramps or on its roof, and on a
+  // hill town's streets (Path.yAt). The grade is from the rear axle to the front one `wb` metres on
+  // (both wheels on the ramp, through a turn where it levels off too). In a hill town the chord
+  // shortens over the path's last `wb` metres, and at its very end is the slope there.
   truckLift(wb = 5): { y: number; grade: number } {
-    const st = this.st;
+    const st = this.st, gr = this.plan.ground;
     if (st.mode === "country" || st.mode === "inbound") return { y: 0, grade: 0 };
+    if (this.path && !gr.flat) {
+      const p = this.path, s = st.s - (1 - this.alpha) * this.lastStep, y = p.yAt(s), s1 = Math.min(s + wb, p.length);
+      return { y, grade: s1 - s > 0.5 ? (p.yAt(s1) - y) / (s1 - s) : p.gradeAt(s) };
+    }
     if (this.path && this.path.ramps.length) { const s = st.s - (1 - this.alpha) * this.lastStep, y = this.path.yAt(s); return { y, grade: (this.path.yAt(s + wb) - y) / wb }; }
-    if (st.garageExit) return { y: st.garageExit.kind ? HELIX_TOP : GARAGE_H, grade: 0 };
-    return { y: 0, grade: 0 };
+    if (st.garageExit) return { y: (st.garageExit.kind ? HELIX_TOP : GARAGE_H) + (gr.flat ? 0 : gr.at(st.garageExit.x, st.garageExit.z)), grade: 0 };
+    // (Between paths, as at the end of a stop: the ground under its rear axle. Every stop is level.)
+    return { y: gr.flat ? 0 : gr.at(this.pose.x, this.pose.z), grade: 0 };
   }
-  // The height of the current path at s (0 off a garage).
-  pathY(s: number) { return this.path ? this.path.yAt(s) : this.st.garageExit ? (this.st.garageExit.kind ? HELIX_TOP : GARAGE_H) : 0; }
+  // The height of the current path at s (off a path, a garage's roof, else the ground under the truck).
+  pathY(s: number) {
+    const gr = this.plan.ground;
+    if (this.path) return this.path.yAt(s);
+    const g = this.st.garageExit, y = g ? (g.kind ? HELIX_TOP : GARAGE_H) : 0;
+    return gr.flat ? y : y + (g ? gr.at(g.x, g.z) : gr.at(this.pose.x, this.pose.z));
+  }
 
   isDockStop(stop: Stop | undefined | null) { return this.dockPlan(stop) !== null; }
 
@@ -1136,6 +1206,16 @@ export class Journey {
   sparePose(out: Pose): Pose | null {
     if (!this.st.spare || !this.path) return null;
     return this.path.eval(this.path.length, out);
+  }
+  // Where the second truck stands, into `out`, and the ground's height under its rear axle: the
+  // spare waiting at a swap stop (sparePose), or the old truck parked where it was swapped out.
+  // Null with neither. A swap's footprint, both trucks', is level (stopGoals), so it stands level.
+  otherPose(out: Pose): number | null {
+    const st = this.st;
+    if (st.spare) return this.sparePose(out) ? this.path!.yAt(this.path!.length) : null;
+    if (!st.parked) return null;
+    out.x = st.parked.x; out.z = st.parked.z; out.h = st.parked.h; out.k = 0;
+    return this.plan.ground.at(out.x, out.z);
   }
 
   // Where the dwell is now: its group (phase), time into the group and its length, and the
@@ -1231,8 +1311,14 @@ export class Journey {
     if (siteLayout(this.plan, stop.site.bx, stop.site.bz).kind === "garage" && !this.garageStop(stop)) return null;   // (its door is up on the roof)
     const h = pose.h, fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);
     const cands: [number, KerbDoor][] = [];   // anywhere along the block side: a longer walk beats no door
+    // (In a hill town, only a door standing on the stop's own ground: the crew's ground is the
+    // truck's, level from the road to the sill. Every door on a level face does. It must also be on
+    // the stop's own street, which the path the truck stops at the end of names (a garage's roof
+    // aside): crew.ts draws the kerb straight, so a door round the corner, on the next face, would
+    // be walked to through the block's corner.)
+    const flat = this.plan.ground.flat, gy = flat ? 0 : this.plan.ground.at(pose.x, pose.z), own = flat || !this.path || this.path.route.garageIn ? -1 : this.path.endEdge >> 1;
     for (const d of this.probes.doors(this.plan, stop.site.bx, stop.site.bz)) {
-      if (!d) continue;
+      if (!d || Math.abs(d.base - gy) > 0.01 || (own >= 0 && this.plan.face(stop.site.bx, stop.site.bz, d.side) >> 1 !== own)) continue;
       const px = d.x - pose.x, pz = d.z - pose.z, ax = px * fx + pz * fz, az = px * rx + pz * rz;
       if (az < L.hw + 1.5 || d.nx * rx + d.nz * rz > -0.7) continue;   // on the truck's right, facing it
       const dd = Math.hypot(ax - L.bedRear, az);

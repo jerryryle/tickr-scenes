@@ -46,12 +46,12 @@ export class FleetBaker {
       let v = 0;
       for (const e of list)
         for (const st of e.stalls) {
-          const c = Math.cos(st.h), s = Math.sin(st.h);
+          const c = Math.cos(st.h), s = Math.sin(st.h), y = st.y ?? 0;   // (y: a hill town's plateau)
           names.forEach((n, ai) => {
             const src = e.part.arrays[ai], dst = out[ai];
             if (n === "position") for (let i = 0, o = v * 3; i < src.length; i += 3, o += 3) {
               const x = src[i], z = src[i + 2];
-              dst[o] = st.x + x * c + z * s; dst[o + 1] = src[i + 1]; dst[o + 2] = st.z - x * s + z * c;
+              dst[o] = st.x + x * c + z * s; dst[o + 1] = src[i + 1] + y; dst[o + 2] = st.z - x * s + z * c;
             } else if (n === "normal") for (let i = 0, o = v * 3; i < src.length; i += 3, o += 3) {
               const x = src[i], z = src[i + 2];
               dst[o] = x * c + z * s; dst[o + 1] = src[i + 1]; dst[o + 2] = -x * s + z * c;

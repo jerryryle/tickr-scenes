@@ -25,7 +25,7 @@ export class GeneratedPlan extends CityPlan {
   private organicFailed = false;   // (an organic town was tried and lost a gate: see graph)
   private avs: OrganicAvenue[] | null = null;
   // The layout, cut back to its outline, with its all-way stops.
-  protected *generate(): Steps<CityGraph> { const G = yield* this.buildGraph(); this.stopSigns(G); return G; }
+  protected *generate(): Steps<CityGraph> { const G = yield* this.buildGraph(); stopSigns(this, G); return G; }
   // The town's outline as the generator lays it out (outlinegen.ts): its sea, and its land's edges
   // standing in `scale` as far as drawn (trimToOutline's retries), or with no sea at all.
   protected outlineAt(scale: number, seaOff = false): CityOutline {
@@ -52,28 +52,6 @@ export class GeneratedPlan extends CityPlan {
   protected exitKind(): ExitKind { return hash2(this.seed, 0x5e7, 0, 0x1c) < 0.5 ? "helix" : "slip"; }
   protected fwCurveOf(): FwCurve | null { if (this.fwc === undefined) this.fwc = this.freeway ? freewayCurveOf(this.seed, this.freeway, GATE_SLOTS, ruleSeaSide(this.seed, this.style) !== null) : null; return this.fwc; }
 
-  // All-way stops: in every town, most junctions of three or more streets that lie wholly among
-  // houses and parks have stop signs instead of lights (not one at a gate, nor on a roundabout,
-  // nor where an elevated line, cable car or freeway runs).
-  private stopSigns(G: CityGraph) {
-    const gateNodes = new Set(G.gates.flatMap((g) => (g ? [g.node] : [])));
-    for (const N of G.nodes) {
-      if (N.control !== "signal" || N.arms.length < 3 || gateNodes.has(N.id)) continue;
-      let quiet = true;
-      for (const a of N.arms) {
-        const st = G.streets[a.street], t = st.tags;
-        if (!st.inCity || st.oneway || t.elevated || t.cable || t.freeway) { quiet = false; break; }
-        for (const f of [a.street * 2 + a.end, (a.street * 2 + a.end) ^ 1]) {
-          const b = G.faceBlock[f];
-          if (b < 0) continue;
-          const B = G.blocks[b], d = this.district(B.kx, B.kz);
-          if (B.water || (d !== "residential" && d !== "park")) { quiet = false; break; }
-        }
-        if (!quiet) break;
-      }
-      if (quiet && hash2(N.kx, N.kz, this.seed, 0x5709) < 0.7) { N.control = "stop"; N.phases = 1; N.phaseOf.fill(0); }
-    }
-  }
   // The layout over the whole square (buildLayout), cut back to the town's outline (outline.ts,
   // citygen.ts trimToOutline): with the land's edges as drawn, then half as far in, then square;
   // and if even that fails (it shouldn't), the whole square and no sea.
@@ -335,5 +313,29 @@ export class GeneratedPlan extends CityPlan {
     const patch = { x0: Math.min(...corners.map((c) => c[0])), x1: Math.max(...corners.map((c) => c[0])), z0: Math.min(...corners.map((c) => c[1])), z1: Math.max(...corners.map((c) => c[1])) };
     const line: [number, number][] = [[N0[0], N0[1]], ...C.pts];
     return { avenue: { ns: g.dir === 1 || g.dir === 3, from: 0, to: 0, tag: "freeway", name: g.dir === 0 || g.dir === 2 ? streetNameEW(g.iz) : streetNameNS(g.ix), line, pairsFrom: FW_STRAIGHT * BLOCK }, patch };
+  }
+}
+
+// All-way stops: in every town, most junctions of three or more streets that lie wholly among
+// houses and parks have stop signs instead of lights (not one at a gate, nor on a roundabout,
+// nor where an elevated line, cable car or freeway runs). tools/hilldraft.ts gives its town them
+// too.
+export function stopSigns(plan: CityPlan, G: CityGraph) {
+  const gateNodes = new Set(G.gates.flatMap((g) => (g ? [g.node] : [])));
+  for (const N of G.nodes) {
+    if (N.control !== "signal" || N.arms.length < 3 || gateNodes.has(N.id)) continue;
+    let quiet = true;
+    for (const a of N.arms) {
+      const st = G.streets[a.street], t = st.tags;
+      if (!st.inCity || st.oneway || t.elevated || t.cable || t.freeway) { quiet = false; break; }
+      for (const f of [a.street * 2 + a.end, (a.street * 2 + a.end) ^ 1]) {
+        const b = G.faceBlock[f];
+        if (b < 0) continue;
+        const B = G.blocks[b], d = plan.district(B.kx, B.kz);
+        if (B.water || (d !== "residential" && d !== "park")) { quiet = false; break; }
+      }
+      if (!quiet) break;
+    }
+    if (quiet && hash2(N.kx, N.kz, plan.seed, 0x5709) < 0.7) { N.control = "stop"; N.phases = 1; N.phaseOf.fill(0); }
   }
 }

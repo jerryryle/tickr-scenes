@@ -27,6 +27,8 @@ import type { Path, Pose } from "./route.ts";
 import { TRAILER } from "./truckspec.ts";
 import { Clowns } from "./clowns.ts";
 import type { StreetProbes } from "./cityprobes.ts";
+import { FaceDrape, FLAT } from "./ground.ts";
+import type { Ground } from "./ground.ts";
 
 export type PedKind = "walk" | "jog" | "dog" | "vendor" | "musician" | "chase";
 const PED_KINDS: readonly string[] = ["walk", "jog", "dog", "vendor", "musician", "chase"];
@@ -83,6 +85,11 @@ export class Crowd {
   readonly vig: Vignettes;
   readonly clowns: Clowns;
   private G: CityGraph | null = null;   // the city's street graph (from the last step)
+  // The city's ground (ground.ts), from the last step. In a hill town each person is drawn on it
+  // through `drape`, set to the face they walk (Figures.drape); a balloon that gets away and the
+  // birds keep heights of their own.
+  private ground: Ground = FLAT;
+  private readonly drape = new FaceDrape();
   // `probes` are the city's front doors and pavement furniture, which the vignettes read (cityprobes.ts),
   // and `vigLog` is the vignettes' test log (Vignettes).
   constructor(probes: StreetProbes | null = null, vigLog: ((line: string) => void) | null = null) {
@@ -155,6 +162,7 @@ export class Crowd {
   // One fixed step (the journey's), around `focus`; `prs` are the signals the truck has held.
   step(plan: CityPlan, simTime: number, prs: SignalPreempt[], focus: { x: number; z: number }, truck: Obstacle[], more: CrowdMore = { cars: [], parked: null, busy: new Set() }) {
     const dt = SIM_DT, G = this.G = plan.graph;
+    this.ground = plan.ground;
     this.hour = more.hour ?? 12.5;
     for (const p of this.peds) { p.px = p.x; p.pz = p.z; p.ph = p.h; p.pphase = p.phase; if (p.balloon) p.balloon.py = p.balloon.y; }
     for (const f of this.flocks) f.pa = f.a;
@@ -474,7 +482,11 @@ export class Crowd {
     // The runaway balloon: just ahead of its chaser, until it gets away and floats up.
     if (p.balloon) {
       const bl = p.balloon; bl.t += dt;
-      if (!bl.free && bl.t > 14) { bl.free = true; bl.t = 0; p.kind = "walk"; p.speed = 1.2; }
+      if (!bl.free && bl.t > 14) {
+        bl.free = true; bl.t = 0; p.kind = "walk"; p.speed = 1.2;
+        // (Off on its own, it keeps its height over the ground where it got away.)
+        if (!this.ground.flat) { const g = this.ground.at(bl.x, bl.z); bl.y += g; bl.py += g; }
+      }
       if (!bl.free) { const fx = Math.cos(p.h), fz = -Math.sin(p.h); bl.x = p.x + fx * 2.6; bl.z = p.z + fz * 2.6; bl.y = 2.1 + 0.25 * Math.sin(simTime * 3); }
       else { bl.y += dt * 1.6; bl.x += dt * 0.6; }
     }
@@ -511,6 +523,15 @@ export class Crowd {
         const out = 6 + r() * 26, along = (r() - 0.5) * 50, x = shore.x + shore.nx * out + shore.ex * along, z = shore.z + shore.nz * out + shore.ez * along;
         if (Math.hypot(x - focus.x, z - focus.z) < 100) { f.cx = x; f.cz = z; f.y = 8 + r() * 8; f.n += 2; }
       }
+      if (!plan.ground.flat) {
+        // (Over the highest ground under its circle, its middle and eight points round it, so a
+        // circle that reaches over the next tier clears that tier's roofs. Between two points the
+        // circle bulges out past their chord by 7.6% of its radius, about 1 m.)
+        const gr = plan.ground, rr = f.r + 1.8;
+        let top = gr.at(f.cx, f.cz);
+        for (let k = 0; k < 8; k++) top = Math.max(top, gr.at(f.cx + rr * Math.cos(k * Math.PI / 4), f.cz + rr * Math.sin(k * Math.PI / 4)));
+        f.y += top;
+      }
     }
     for (const f of this.flocks) f.a += f.w * dt;
   }
@@ -522,10 +543,11 @@ export class Crowd {
   // (crowdview.ts); `time` drives tails and wings.
   draw(into: CrowdFigures, alpha: number, time: number, hour = 12.5) {
     this.time = time;
-    const F = this.F = into.people;
+    const F = this.F = into.people, G = this.G, hill = !this.ground.flat;
     F.begin();
     for (const p of this.peds) {
       if (!F.room(CROWD_PERSON_MAX)) break;
+      if (hill && G) F.drape = this.drape.set(this.ground, G, faceOf(G, p));
       // Drawn at the in-between pose: swap it in for the drawing, then put the step's pose back.
       const sx = p.x, sz = p.z, sh = p.h, sph = p.phase, d0 = p.dog, b0 = p.balloon;
       const dsx = d0?.x ?? 0, dsz = d0?.z ?? 0, dsh = d0?.h ?? 0, dsp = d0?.phase ?? 0, bsx = b0?.x ?? 0, bsy = b0?.y ?? 0, bsz = b0?.z ?? 0;
@@ -539,6 +561,7 @@ export class Crowd {
       if (d0) { d0.x = dsx; d0.z = dsz; d0.h = dsh; d0.phase = dsp; }
       if (b0) { b0.x = bsx; b0.y = bsy; b0.z = bsz; }
     }
+    F.drape = null;
     this.drawFlocks(alpha);
     F.end_();
     this.vig.draw(into.vig, alpha, time, hour);
@@ -585,8 +608,10 @@ export class Crowd {
     }
     if (p.dog) this.F.dog({ x: p.dog.x, z: p.dog.z, yaw: p.dog.h, phase: p.dog.phase, color: p.dog.color, belle: p.dog.color === BELLE, tail: this.time * 12 });
     if (p.balloon) {
-      const bl = p.balloon;
+      const bl = p.balloon, dr = F.drape;
+      if (bl.free) F.drape = null;   // (its own height: walk)
       this.box(bl.x, bl.y, bl.z, 0.42, 0.5, 0.42, 0, 0, 0xe8202a);
+      F.drape = dr;
       if (!bl.free) { const mx = (bl.x + p.x) / 2, mz = (bl.z + p.z) / 2; this.box(mx, (bl.y + 1.5) / 2, mz, 0.02, bl.y - 1.5, 0.02, 0, 0, 0xeeeeee); }
     }
   }

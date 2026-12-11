@@ -18,6 +18,7 @@ import { Backdrop, hazeColor } from "./backdrop.ts";
 import { SK_PAPER } from "./city-sketch/sketch-style.ts";
 import { pbkGlowMat, pbkFog, PBK_FOG_DAY, PBK_FOG_NIGHT, PBK_FOG_NEAR, PBK_FOG_FAR, PBK_FOG_PULL } from "./city-popup/popup-backdrop.ts";
 import { LAMPS_ON, NIGHT_GLOW } from "./nightlight.ts";
+import type { Ground } from "./ground.ts";
 
 // Storybrook's night sky, dark blue construction paper, and its horizon, and its paper raindrops
 // (Atmosphere.collage).
@@ -49,6 +50,10 @@ export const LAMP_SITES = new Map<THREE.Object3D, number[]>();
 const LAMP_N = 32;
 const LAMP_LIGHTS = { value: Array.from({ length: LAMP_N }, () => new THREE.Vector4(0, -100, 0, 0)) };
 const LAMP_COUNT = { value: 0 };   // how many of LAMP_LIGHTS are lamps (the rest are off)
+// How far below a lamp its pool still lights (m). In a hill town 10, so a lamp on a terrace's edge
+// leaves the ground a step or more below dark; elsewhere unbounded, as it always was (setLampReach).
+const LAMP_REACH = { value: 1e9 };
+export function setLampReach(hill: boolean) { LAMP_REACH.value = hill ? 10 : 1e9; }
 // The truck's headlights on the road ahead: (x, z) of the lit patch's centre, heading, strength.
 const HEAD_N = 12;
 export const HEAD_LIGHTS = { value: Array.from({ length: HEAD_N }, () => new THREE.Vector4(0, 0, 0, 0)) };   // [0]: the truck, then the nearest traffic (w: strength, also scales the patch)
@@ -94,8 +99,8 @@ export function updateLampLights(at: THREE.Vector3) {
 // dome-lit box's bounding sphere. (Unrolled into a call apiece, the night got cheaper rendered in
 // software, SwiftShader, but the day dearer there: it ran the unrolled code with the lamps off.)
 const LAMP_GLSL = `
-float lampPool(vec4 L) {   // a streetlight's pool: its reach, below the lamp
-  return L.w * (1.0 - smoothstep(0.5, 8.0, length(vLampWP.xz - L.xz))) * step(vLampWP.y, L.y);
+float lampPool(vec4 L) {   // a streetlight's pool: its reach, below the lamp and no further down than uLampReach
+  return L.w * (1.0 - smoothstep(0.5, 8.0, length(vLampWP.xz - L.xz))) * step(vLampWP.y, L.y) * step(L.y - uLampReach, vLampWP.y);
 }
 // Headlights: an oval ahead of each vehicle, low down over the road it is on (not on what is under
 // it: the street under a freeway). A face standing up in it is lit only where it faces back
@@ -157,7 +162,7 @@ export function applyLampLight(mat: THREE.Material) {
   mat.onBeforeCompile = (shader, renderer) => {
     prev(shader, renderer);
     shader.uniforms.uLampLightOn = LAMPS_ON;
-    shader.uniforms.uLampPos = LAMP_LIGHTS; shader.uniforms.uLampCount = LAMP_COUNT;
+    shader.uniforms.uLampPos = LAMP_LIGHTS; shader.uniforms.uLampCount = LAMP_COUNT; shader.uniforms.uLampReach = LAMP_REACH;
     shader.uniforms.uHeadLights = HEAD_LIGHTS; shader.uniforms.uHeadY = HEAD_Y; shader.uniforms.uHeadDir = HEAD_DIR;
     shader.uniforms.uInterior = INTERIOR_LIGHT;
     shader.vertexShader = shader.vertexShader
@@ -176,6 +181,7 @@ varying vec3 vLampWN;
 uniform float uLampLightOn;
 uniform vec4 uLampPos[${LAMP_N}];
 uniform int uLampCount;
+uniform float uLampReach;
 uniform vec4 uHeadLights[${HEAD_N}];
 uniform float uHeadY[${HEAD_N}];
 uniform vec2 uHeadDir[${HEAD_N}];
@@ -186,7 +192,7 @@ ${LAMP_GLSL}`)
 ${LAMP_BODY}
   }`);
   };
-  mat.customProgramCacheKey = () => prevKey() + "|lamplight-v15";
+  mat.customProgramCacheKey = () => prevKey() + "|lamplight-v16";
   mat.needsUpdate = true;
 }
 
@@ -456,10 +462,12 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
   offsetInto(o: [number, number]) { o[0] = this.ox; o[1] = this.oz; return o; }   // (the same, without a new array)
   set offset(o: [number, number]) { [this.ox, this.oz] = o; }
   rebase(dx: number, dz: number) { this.ox = (this.ox + dx) % 4600; this.oz = (this.oz + dz) % 4600; }
-  precipitation(t: number, cam: THREE.Camera) {
+  // (The box's middle stands over the ground ahead, a hill town's. Flakes stop at 0.05 m, the
+  // water's height, as in a flat city, and the ground hides any that fall below it.)
+  precipitation(t: number, cam: THREE.Camera, ground: Ground) {
     const w = this.weather;
     cam.getWorldDirection(this.fwd);
-    const cx = cam.position.x + this.fwd.x * 18, cz = cam.position.z + this.fwd.z * 18, cy = Math.max(10, cam.position.y * 0.5);
+    const cx = cam.position.x + this.fwd.x * 18, cz = cam.position.z + this.fwd.z * 18, g = ground.flat ? 0 : ground.at(cx, cz), cy = g + Math.max(10, (cam.position.y - g) * 0.5);
     const W = 46, H = 26;
     const wrap = (v: number, lo: number, span: number) => lo + ((((v - lo) % span) + span) % span);
     const fill = (mesh: THREE.InstancedMesh, n: number, speed: number, sway: number, salt: number) => {

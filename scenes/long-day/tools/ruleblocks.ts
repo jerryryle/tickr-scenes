@@ -22,6 +22,7 @@ import type { Rect } from "../src/shapes.ts";
 import type { Rand } from "../src/rng.ts";
 import type { Frame2 } from "../src/placed.ts";
 import type { CityPlan, District } from "../src/cityplan.ts";
+import { lotFace } from "../src/cityfile.ts";
 import type { Recipe } from "../src/contents.ts";
 import type { CBlock, CityGraph } from "../src/citygraph.ts";
 import type { StallPose } from "../src/city.ts";
@@ -278,7 +279,7 @@ function buildLots(g: Batch, s: Batch, plan: CityPlan, blk: CBlock, ox: number, 
   // (A hand-shaped block's lots, as its file lists them, in place of those picked above. The picking
   // still ran, so the random draws after it are as they were.)
   const own = plan.fileLots(blk.id);
-  if (own) lots.splice(0, lots.length, ...own.map((o): Lot => { const f = o.street * 2 + (o.side === "r" ? 0 : 1); return { f, a0: o.a0, a1: o.a1, d: o.depth, pts: corners(f, o.a0, o.a1, o.depth), floors: o.floors, wall: o.wall }; }));
+  if (own) lots.splice(0, lots.length, ...own.map((o): Lot => { const f = lotFace(o); return { f, a0: o.a0, a1: o.a1, d: o.depth, pts: corners(f, o.a0, o.a1, o.depth), floors: o.floors, wall: o.wall }; }));
   // The buildings, each in its face's frame: x along the face, z in from it (the street at z < 0),
   // each a recipe (lotBuilding) with its door.
   for (const L of lots) {
@@ -307,7 +308,8 @@ function buildLots(g: Batch, s: Batch, plan: CityPlan, blk: CBlock, ox: number, 
       }
     });
   }
-  const extra = close ? drawClose(g, s, G, close, poly, ox, oz, lots.map((l) => l.pts), rnd) : [];
+  // (A hand-shaped block has no close: its lots are the file's.)
+  const extra = close && !own ? drawClose(g, s, G, close, poly, ox, oz, lots.map((l) => l.pts), rnd) : [];
   buildInfill(g, s, plan, blk, poly, ox, oz, district, lots, keep, hs, extra);
 }
 

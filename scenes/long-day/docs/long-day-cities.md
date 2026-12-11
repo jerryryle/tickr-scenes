@@ -66,8 +66,9 @@ A city is in the catalogue once its folder is in `src_world/city-<style>/` and `
 The visit planner picks from the list by position, so a new city goes at the end of it.
 
 A city's file decides whether it has a freeway, and each style keeps a mix of cities with and
-without one. A city's size is whatever its file lays out. The `cityMinutes` setting changes only
-the time the truck spends in a city, through the number of jobs and the length of its route.
+without one. It also decides whether the city is a hill town. Millbrook is the only one. A city's
+size is whatever its file lays out. The `cityMinutes` setting changes only the time the truck
+spends in a city, through the number of jobs and the length of its route.
 
 ## Files and folders
 
@@ -197,10 +198,10 @@ export const CITY_METRO_GRAND_CENTRAL: CityFile = {
 
 The file holds these parts.
 
-1. **Nodes** are the junctions, each with its place, its control (signals unless it says `stop` or
-   `none`), its signal poles, its stop signs' posts and the moves through it a tractor-trailer
-   never takes (`noTractor`). Each move is a street in and a street out, as "Tractor-trailers'
-   turns" describes.
+1. **Nodes** are the junctions, each with its place (and in a hill town its height), its control
+   (signals unless it says `stop` or `none`), its signal poles, its stop signs' posts and the
+   moves through it a tractor-trailer never takes (`noTractor`). Each move is a street in and a
+   street out, as "Tractor-trailers' turns" describes.
 2. **Streets** join two nodes. A street may be named, curved, one-way, part of a roundabout's
    ring, tagged as carrying an elevated line, a cable car or the freeway, or lie outside the town.
    Its `furniture` lists its hydrants, bins, benches, mailboxes, newspaper boxes, meters, shelters
@@ -208,7 +209,8 @@ The file holds these parts.
 3. **Gates** are where country roads meet the town: the way in first, then the ways out, each the
    outer end of a street. A gate the sea closed is `null`.
 4. **Blocks** carry their district, their facility, whether they are water or a park, and their
-   facility's front doors, at most one a side. A hand-shaped block may list its own `lots`.
+   facility's front doors, at most one a side. A hand-shaped block may list its own `lots`, and a
+   hill town's park block its level `pads`.
 5. The town's **sea**, if it has one, gives its side and its shore's depth every 5 m, and its
    **freeway**, if it has one, gives the gate it runs out along, whether the truck comes in on it,
    the kind of exit and, in an organic town, its curve.
@@ -226,7 +228,7 @@ The file follows these conventions.
 5. Each node and block carries `k`, its hash key, and the city carries `key`, the seed it was
    drafted from. The key still seeds what the scene derives from the layout, such as the signals'
    timing and the colours of the fields round the town.
-6. Each file carries `format: 1`.
+6. Each file carries `format: 1`, or `format: 2` for a hill town, as "Hill towns" describes.
 
 Some geometry follows from the layout and is never listed: road markings, crosswalks and kerbs
 from the streets, the freeway's, elevated lines' and cable cars' structures from the street tags
@@ -285,6 +287,190 @@ lot cutting, infill fitting and the grid builders' splits. The scene never runs 
 catalogue city's file lists its contents. The drafting tools import them, which installs them in
 `RULES` in `src/city.ts`, and they draw through `place()` in `src/contents.ts`, which records each
 recipe as it draws it.
+
+## Hill towns
+
+A hill town is a city whose ground climbs. Its city file is format 2, each of its junctions
+carries a height, and the rest of the town takes its height from its junctions. Millbrook
+(`brick-millbrook`) is the only hill town, and it was drawn as one from the start by its own
+drafting tool, described under "The drafting tool". Every format-1 city is flat, and it is drawn,
+driven and filmed exactly as it was before hill towns existed.
+
+### Millbrook
+
+Millbrook is a terraced hill: level contour streets stepped up a hill to a summit plaza, with
+climbing streets between them. Its parts are these, and `tools/hilldraft.ts` holds the numbers in
+its spec.
+
+1. **Rings** are the level contour streets round the summit. The top one, Crown St at 38 m, is a
+   box of four straight streets round the plaza, about 97 m on a side. Each ring below it is a
+   twelve-sided polygon of straight streets, and from the top they are Fourth Terrace at 30 m,
+   Third Terrace at 22 m, Second Terrace at 14 m, First Terrace at 7 m and Hillfoot Rd at 0.
+   Every side of a ring is parallel to the same side of the rings above and below it.
+   The summit stands south-east of the town's middle, so the rings lie closer on the steep
+   south-east flank than on the gentle north-west one. The band from Crown St to Fourth Terrace
+   is 72 to 84 m deep, just deep enough for its two rows and their bank. Below it the bands are
+   about 67 to 72 m apart on the steep flank and 85 to 110 m on the gentle one (`hdBand` in the
+   tool), and on the two sides facing west-north-west and north-north-west they are staggered by
+   10 m, wide and narrow in turn. The stagger can be no larger: a connector meets a ring at no
+   less than 60° (refusal check 2), which holds neighbouring sides of a band within about 1.15 of
+   each other, and the step from the steep flank to the gentle one already takes most of that.
+2. **Connectors** are the streets that climb from one ring to the next. One leaves every bend of
+   every ring, and a long side is split by more, square to it. The steepest, Alder Rise and Beech
+   Rise from Second Terrace to Fourth Terrace, climb at 19.4%, under the town's limit of 20%
+   (`HILL_GRADE`).
+3. **Tier blocks** lie between two rings, each a **bank**: a grass slope between two rows of lots.
+   The upper row fronts the upper ring and the lower row the lower ring, both 12 to 20 m deep and
+   standing level at their street's height. The lower row is one storey high and marked `back` in
+   the file, so no truck stops at it and it has no doors. Between the rows the bank falls from one
+   height to the other at 1:1.75 at most, eased at its top and foot, and it meets each climbing
+   street's pavement at the street's own height. A shop fills its lot to the lot's back, so the
+   bare grass between the rows is the bank and a level strip of 4.5 m behind each row
+   (`BANK_HOLD`). Trees stand on the bank wherever it lies 11 m or more from every lot
+   (`HD_TREE` in the tool): along the middle of every bank, and thicker in the wide wedges by the
+   blocks' corners. A block whose upper faces are too short for a row keeps its lower row as its
+   front. Every tier block has rows. Over the shelf the block above
+   it (-4,2) is too shallow for them, and its rows stand on its flanks beside the shelf. The town
+   has no retaining wall.
+4. **The foot** is level, from Hillfoot Rd out to the rim. Its blocks hold the town's docks,
+   garages, stands and a Ryder lot, each on a plateau.
+5. **The shelf** is a level loop at First Terrace's height on the west flank, holding a second
+   Ryder lot above the foot.
+6. **The plaza** is the block inside Crown St. The tier blocks just below Crown St have lots of 4
+   to 7 floors.
+
+The rim, the gate streets and the land outside them stay at 0, and the 13 gates keep the ids,
+places and directions they had before the town was redrawn, so every road map meets Millbrook as it
+met the flat town. The town has no river, no sea and no park block. No junction may stand above
+`HILL_PEAK` (40 m). The blimp and the balloon fly higher over a hill town by its highest junction
+(`src/ambient.ts`), and the drafting tool refuses a town whose tallest roof comes within 10 m of
+the blimp's underside.
+
+### The height model
+
+The ground's height is the **datum**, the height that is 0 in a flat city: the road's surface on a
+street or junction, a lot's door base on its lot, and the block's base elsewhere in a block.
+Everything placed at a fixed height in a flat city (0.02 m on the road, `CURB_H` on the pavement,
+`LOT_TOP` on a lot) is an offset added to the datum. The comment at the top of `src/ground.ts`
+gives the model in full, and its parts are these.
+
+1. A junction is flat at its height over its whole plate. Its height is `y` in the file, 0 when
+   the node has none.
+2. A street is flat out to each junction's mouth, and between the mouths it eases from one height
+   to the other. Each end of the ease is a parabolic vertical curve, and between them the street
+   climbs at a straight grade, which is its steepest. A curve is `VERT_CURVE` long where it fits,
+   and longer on a steep grade, so that none bends tighter than `VERT_RADIUS` (`easeOf`). A street
+   is flat across its width.
+3. A lot stands whole at its **door base**, which is its face's height: every lot fronts a level
+   face, and every door stands level with the pavement in front of it.
+4. In a block whose junctions share one height the ground is the **block base**, that height.
+   Every other land block is a bank (`Ground.draped`). Its ground is level at its upper rows'
+   height out to 4.5 m past each upper lot (`BANK_HOLD`) and at its lower rows' height likewise,
+   and between them it falls in an eased profile. Beside a climbing street it blends linearly
+   from the street's pavement to that profile, over a width set so the two grades together stay
+   within 1:1.5 (`BANK_STEEP`). The bank is drawn as triangles over a 3 m grid (`BANK_CELL`), and
+   `Ground.at` answers that drawn surface.
+5. A park block's ground blends its pavement's heights, each face weighted by the inverse square
+   of the distance to it, and adds a seeded roll that is 0 beside the pavement. It is level over
+   the pads its file entry lists, under its stand, pond or fountain.
+6. The countryside ring rises from the town's rim into hills 6 to 16 m high and falls back to 0
+   at `LAND_SEAM` (`src/country.ts`), where the country road's land begins. It stays at 0 along
+   each gate's road and each river mouth.
+
+A hill town has no sea, no freeway and no tagged street (an elevated line, a cable car or a
+monorail), and `src/cityfile.ts` refuses a format-2 file that has one.
+
+### The ground lookup
+
+Each plan holds one height object, `CityPlan.ground`. A format-1 city's is `FLAT`, whose every
+answer is 0, and a hill town's is a `HillGround`. The journey, the chunk builder, street life and
+the camera all read the plan's object, so a headless run and a drawn one see the same ground.
+`Ground.at(x, z)` answers the datum anywhere in the city's land from the city file's data alone,
+through a 60 m tile index built once with the plan. It holds no height grid, keeps no cache and
+allocates nothing. A caller with a frame of its own reads a cheaper answer: a street's profile or a
+face's pavement. Code that reads the ground tests `ground.flat` first, and on a flat
+plan it takes the path it took before hill towns existed.
+
+### How heights reach the scene
+
+A height reaches what is drawn and what moves through four mechanisms.
+
+1. A chunk's geometry is lifted only in `inFrame` and `buildNode` (`src/city.ts`). A part's frame
+   (`Frame2` in `src/placed.ts`) carries a rigid lift (`oy`) or a per-vertex drape, and `inFrame`
+   applies it to the batches, the ink, the lamp sites and the sign, marquee and plate quads the
+   part wrote. A climbing street's part is cut where its profile bends (`Batch.splitFrom`) and
+   draped by the profile, so the parked cars, furniture and lamps it draws are draped with it and
+   lifted once. A junction is lifted by its height, a block's recipe by the ground under it and a
+   site by its plateau.
+2. The park blocks, the banks and the countryside ring are drawn as triangles over a grid, and their
+   ground is that same surface, so what stands on them stands on what is drawn.
+3. A route's `Path` knows its height (`Path.yAt`). The truck, the second truck and traffic take
+   their height and pitch from their paths, and traffic also rolls to the ground's slope across
+   it. A trailer pitches about its kingpin, to the ground under its tandem (`Truck.standOn`).
+   People, vignettes and clowns are drawn as on flat ground and lifted part by part by the ground
+   under each part (`FaceDrape` in `src/ground.ts`, the drape in `src/figure.ts`).
+4. The director's occlusion map (`src/occlusion.ts`) holds the ground of each 2 m cell, so a hill
+   hides what lies behind it. The camera stays 1.2 m above the ground everywhere in a hill town,
+   and a moving camera starts to climb before it reaches a terrace's edge (`confine` in
+   `src/longday.ts`). The director drops a road shot whose camera would stand over raised ground
+   (`raisedAt` in `src/director.ts`). The fog, the rain, the lamps' pools and the director's shots
+   measure from the ground under their subject.
+
+### Stops on level ground
+
+Every stop stands on level ground, so the truck, its crew and every chore work in the truck's
+frame as they do in a flat town, and the truck's grade at a stop is exactly 0. `stopGoals` in
+`src/journey.ts` chooses each stop's goal faces. In a hill town it keeps only a face whose
+junctions share a height and that holds the whole stopped footprint (the ramp room or lift gate,
+the trailer, and a swap's spare), and the usual cascade of goal classes then runs on those faces
+alone. In a block whose file lists its lots, the truck stops only on the faces those lots front,
+and only where its stop there holds: its ramp room or body reaches back no further than the start
+of the face's frontage. A tier block's lower row is marked `back`, and the truck does not stop
+at it. A block where some
+truck class has no such stop is not delivered to, on the hill or in its flat twin. Of the town's
+153 blocks 149 are delivered to. The four left out are the plaza and three blocks just below
+Fourth Terrace on the north-west flank (0,0, 0,1000 and 0,5), where some truck class has no stop
+on the short faces their lots front. A site other than the kerb (a dock, garage, stand or rental lot)
+stands on a **plateau**: its block's junctions and the far ends of the streets leaving them share
+one height.
+
+### The drafting tool
+
+`make hilldraft` runs `tools/hilldraft.ts`, which draws Millbrook from the spec it holds and writes
+the town's city file and contents file. Without `WRITE=1` it writes them to `build/hilldraft/draft/`,
+with a JSON copy of the city file that `make citymap` can draw; with `WRITE=1` it overwrites
+Millbrook's files in `src_world/city-brick/millbrook/`. Its report goes to
+`build/hilldraft/hilldraft-brick-millbrook.txt`. It is the one tool that redraws a catalogue city
+whole from a spec, as "Authoring" says.
+
+The tool draws the town flat first, as a format-1 twin with the 13 gates copied from the current
+file. On the twin it picks each block's district and facility, shapes the tier blocks' lots, and
+drafts the contents and doors with the same rules as every other city (`tools/ruleblocks.ts`). It
+then writes the file as format 2 with each junction's height, reads it back and checks it. The
+checks are `cityProblems` (`tools/cityfiles.ts`), which every catalogue city passes, and the
+tool's own refusal checks, numbered at `problems` in the tool. Those cover the town's heights,
+grades and plateaus, its tier blocks' lots and its plaza, every block's stops for every truck
+class, its sites, its roofs under the blimp and the file's read-back. On any problem the tool
+prints the report and writes nothing. `make hilldraft ARGS=--check` runs the same checks on the
+catalogue's Millbrook.
+
+After `WRITE=1` the town goes through the rest of a brick city's pipeline, as "Authoring" step 7
+gives it.
+
+### Tests
+
+`test/hills.ts` checks the hill town against its flat twin, the same city file without heights.
+Its comment lists its checks: the heights, grades and plateaus, the stops and their footprints,
+the ground lookup's cost, the streets and junctions, street life, lots and doors, the parks and
+the ring, the trucks at every kind of stop, and the camera's view. With `ARGS="sweep <seed>
+[truck]"` it plays one whole Millbrook visit of that journey seed instead, with the trucks checked
+against the ground on every frame and the traffic on every tenth. `test/chunkcost.ts` holds each
+hill town's chunks within 15% of its flat twin's triangles, by mean and by 95th percentile.
+
+`make flatsame` runs `tools/flatsame.ts`, which hashes format-1 cities' chunks, kerb doors and
+journeys and compares them with a baseline written at an earlier commit (`--write`), to show that a
+change leaves every format-1 city as it was. It is a tool, because its baseline is a local file
+that `make check` could not rely on.
 
 ## How the scene carries the cities
 
@@ -531,7 +717,13 @@ visits to one city share their dressing. It prints the frequencies it saw.
 ## Authoring
 
 A city, the world graph and a road map are each drafted once by a tool and owned by hand from then
-on: no tool rewrites a file that exists. Replacing a city means drafting a new one.
+on: no tool redraws a file that exists. Later tools only fill in their own fields, such as a
+city's tractor turns or its contents' doors. Replacing a city means drafting a new one.
+
+Millbrook is the one exception. `tools/hilldraft.ts` draws it from a spec the tool holds and, with
+`WRITE=1`, overwrites its city file and contents file (step 7). Its heights, its tier blocks' lots
+and its refusal checks all follow from that spec, so the town is changed by changing the spec and
+drafting it again. A hand edit to Millbrook's files is lost at the next `WRITE=1`.
 
 1. `make draft ARGS="<style> [candidates]"` runs `tools/draftcities.ts`. It
    generates candidate cities of one style with the old generator (`tools/generatedplan.ts`,
@@ -563,6 +755,15 @@ on: no tool rewrites a file that exists. Replacing a city means drafting a new o
    facilities, doors and contents are drawn afresh by the new style's rules. Then put its id in the
    old one's place in `src/world.ts` and `src/world-roads.ts`, draft those roads' maps again
    (step 3), redraft the doors and furniture as step 5 says, and run step 4.
+7. `make hilldraft WRITE=1` runs `tools/hilldraft.ts`, which draws Millbrook afresh from its spec,
+   as "Hill towns" describes. These then run in turn, again and again until none changes anything.
+   1. `make redoor ARGS=brick-millbrook` (`tools/redoor.ts`) redraws each block whose kerb
+      facility lacks a front door.
+   2. `make clearstops ARGS=brick-millbrook DOORS=1`, then the same without `DOORS=1`, redraft
+      the doors and furniture as step 5 says.
+   3. `make tractorturns ARGS=brick-millbrook` writes the tractor bans (step 4).
+
+   `make hilldraft ARGS=--check` then runs the tool's refusal checks on the result.
 
 ## The storybook city's trades
 

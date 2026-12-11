@@ -11,8 +11,10 @@ import { shade } from "./colour.ts";
 import { AWNING_T, AWNING_Y, DOOR_GLASS, DOOR_WIN, WIDE_DOOR_WIN, fspan } from "./citykit.ts";
 
 // `plain`: a container's cargo doors (locking bars, no windows or light). `wide`: a service door's
-// two leaves (set as it is made: a door widened over a painted one keeps its single leaf).
-export interface KerbDoor { side: number; a: number; n: number; x: number; z: number; nx: number; nz: number; frame: number; panel: number; half: number; h: number; plain: boolean; wide: boolean; y?: number }   // (y: its sill, when not at the kerb's height)   // world centre of its foot, outward normal, colours, half width and height
+// two leaves (set as it is made: a door widened over a painted one keeps its single leaf). `base`:
+// the ground it stands on (in a hill town its lot's pad, ground.ts; 0 elsewhere), which `y` and
+// every other height of the door are measured from, so its sill stands at base + (y ?? CURB_H).
+export interface KerbDoor { side: number; a: number; n: number; x: number; z: number; nx: number; nz: number; frame: number; panel: number; half: number; h: number; plain: boolean; wide: boolean; base: number; y?: number }   // (y: its sill, when not at the kerb's height)   // world centre of its foot, outward normal, colours, half width and height
 
 // The wall quads in a batch's vertices whose tile paints a door (PAINTED_DOORS): corners (a, b) in
 // plan, foot ay and top y1, and its tile coordinates u0..u1 across, v0..v1 up.
@@ -38,7 +40,7 @@ export function paintedDoorWalls(v: ReturnType<Batch["view"]>): DoorWall[] {
 // (How far beyond the real door's frame a painted one still reads as a second door beside it.)
 export const REACH = 1.5;
 export function overPaintedDoor(walls: DoorWall[], d: KerbDoor, fp: FacePt, ox: number, oz: number): KerbDoor {
-  const sill = d.y ?? CURB_H, F = d.half + 0.1;   // (F: the frame's half width)
+  const sill = doorSill(d), F = d.half + 0.1;   // (F: the frame's half width)
   let best: PaintedDoor | null = null;
   for (const p of paintedDoorsAlong(walls, d, fp, ox, oz)) {
     if (p.r < -F - REACH || p.l > F + REACH) continue;
@@ -60,7 +62,7 @@ export function paintedDoorsAlong(walls: DoorWall[], d: KerbDoor, fp: FacePt, ox
   const P0 = fp(d.side, d.a, d.n), P1 = fp(d.side, d.a + 1, d.n), cx = P0.x - ox, cz = P0.z - oz;
   const tl = Math.hypot(P1.x - P0.x, P1.z - P0.z) || 1, tx = (P1.x - P0.x) / tl, tz = (P1.z - P0.z) / tl;
   const along = (x: number, z: number) => (x - cx) * tx + (z - cz) * tz;
-  const sill = d.y ?? CURB_H, out: PaintedDoor[] = [];
+  const sill = doorSill(d), out: PaintedDoor[] = [];
   for (const { ax, ay, az, bx, bz, y1, u0, u1, v0, v1, pd } of walls) {
     const wx = bx - ax, wz = bz - az, wl = Math.hypot(wx, wz);
     if (wl < 0.01 || u1 <= u0 || v1 <= v0) continue;
@@ -79,10 +81,14 @@ export function paintedDoorsAlong(walls: DoorWall[], d: KerbDoor, fp: FacePt, ox
   }
   return out;
 }
+// A door's sill, its world height.
+export const doorSill = (d: KerbDoor) => d.base + (d.y ?? CURB_H);
 export const SPOT = 9;
 // A front door on the wall: frame, panel with a window, a step and a light over it. A wide service
-// door: two leaves with a window each, a flush sill for the forklift instead of the step.
-export function entranceDoor(s: Batch, d: KerbDoor) {
+// door: two leaves with a window each, a flush sill for the forklift instead of the step. Drawn
+// over its base (the caller's frame lifts it there); `foot`, at or under 0, is how far below it the
+// step's foot reaches, down to a pavement that falls away beside it.
+export function entranceDoor(s: Batch, d: KerbDoor, foot = 0) {
   const side = d.side, a = d.a, n = d.n, frame = d.frame, panel = d.panel, H = d.half, DH = d.h, wide = d.wide;
   const y0 = CURB_H;
   // (A themed city's may be its own: ThemeBuild.kerbDoor.)
@@ -104,7 +110,7 @@ export function entranceDoor(s: Batch, d: KerbDoor) {
   } else {
     const W = DOOR_WIN;
     fspan(s, side, a - H + W.inset, a + H - W.inset, y0 + W.y - W.h / 2, y0 + W.y + W.h / 2, n - 0.1, n - 0.09, DOOR_GLASS);   // window
-    fspan(s, side, a - H - 0.25, a + H + 0.25, 0, y0 + 0.03, n - 0.5, n, 0x9d9a91);                 // step (above a garden path's top: shared planes flicker)
+    fspan(s, side, a - H - 0.25, a + H + 0.25, foot, y0 + 0.03, n - 0.5, n, 0x9d9a91);                 // step (above a garden path's top: shared planes flicker)
   }
   // (Off a shop's awning, 3.3 to 3.42 m up, over a door made tall to hide a painted one: just
   // under it where the door leaves room, else just over it.)
