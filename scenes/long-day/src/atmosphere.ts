@@ -95,7 +95,9 @@ export function updateLampLights(at: THREE.Vector3) {
 // for every slot of its uniform array. The lamps are written out a call apiece, each slot at a fixed
 // index: the board's GPU reads a uniform array at an index that varies through its texture unit, a
 // memory read per lamp per pixel, which cost Storybrook's cards a third of their frame at night. A slot
-// past the lamps has no strength, so its pool is 0. The headlights and the domes stay in loops: written
+// past the lamps has no strength, so its pool is 0. The grounds (longday.ts) take the lamps in a loop
+// all the same (applyLampLight's `loop`): written out, their programs, the largest, compiled several
+// times slower on the board, and a first draw of one stalled its frame for seconds. The headlights and the domes stay in loops: written
 // out too, they made every lit program compile so much slower that the board's setup grew by 5 s, past
 // the 15 s it allows a scene before its first frame. A headlight skips its arithmetic outside its oval,
 // and a dome light outside its box's bounding sphere.
@@ -142,9 +144,9 @@ float domeLit(vec4 C, vec4 H, vec4 S, vec4 R, vec4 X, vec4 T, vec4 W) {
   }
   return all(lessThan(abs(m), H.xyz)) ? 1.0 - 0.35 * (H.y - m.y) / (2.0 * H.y) : 0.0;   // brightest up by the lamp
 }`;
-const LAMP_BODY = `
+const lampBody = (loop: boolean) => `
     float lit = 0.0;
-    ${Array.from({ length: LAMP_N }, (_, i) => `lit += lampPool(uLampPos[${i}]);`).join("\n    ")}
+    ${loop ? `for (int i = 0; i < ${LAMP_N}; i++) lit += lampPool(uLampPos[i]);` : Array.from({ length: LAMP_N }, (_, i) => `lit += lampPool(uLampPos[${i}]);`).join("\n    ")}
     float head = 0.0;
     for (int i = 0; i < ${HEAD_N}; i++) head += headPatch(uHeadLights[i], uHeadDir[i], uHeadY[i]);
     // (Never on what faces down, nor on the sides of what hangs below the road: a freeway deck's
@@ -155,7 +157,7 @@ const LAMP_BODY = `
     for (int b = 0; b < 14; b += 7) dome = max(dome, domeLit(uInterior[b], uInterior[b + 1], uInterior[b + 2], uInterior[b + 3], uInterior[b + 4], uInterior[b + 5], uInterior[b + 6]));
     // Light scales with the surface's own colour (plus a little, so dark asphalt still shows it).
     totalEmissiveRadiance += (diffuseColor.rgb * 1.2 + 0.045) * uLampLightOn * (vec3(1.0, 0.78, 0.5) * min(lit, 1.3) + vec3(1.0, 0.93, 0.8) * head + vec3(1.0, 0.95, 0.85) * dome);`;
-export function applyLampLight(mat: THREE.Material) {
+export function applyLampLight(mat: THREE.Material, loop = false) {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (shader, renderer) => {
     prev(shader, renderer);
@@ -186,10 +188,10 @@ uniform vec4 uInterior[14];
 ${LAMP_GLSL}`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
   if (uLampLightOn > 0.0) {
-${LAMP_BODY}
+${lampBody(loop)}
   }`);
   };
-  mat.customProgramCacheKey = () => prevKey() + "|lamplight-v16";
+  mat.customProgramCacheKey = () => prevKey() + `|lamplight-v16${loop ? "l" : ""}`;
   mat.needsUpdate = true;
 }
 

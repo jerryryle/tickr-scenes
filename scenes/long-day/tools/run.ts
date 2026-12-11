@@ -74,6 +74,7 @@ export default function createScene(inputs: SceneInputs): Scene {
     onTick: logs && ticks ? (parts) => logs.tick(parts) : undefined,
     onRoad: logs && spec.camLog ? (pr) => logs.road(pr) : undefined,
     onFrame: logs && spec.memLog > 0 ? (parts, t) => logs.frame(parts, t) : undefined,
+    holdSecs: spec.hold,
     journeyLog: spec.camLog ? (line) => sys.log(`J ${line}`) : undefined,
     vigLog: spec.view === "vignette" ? (line) => sys.log(line) : undefined,
     snapSkipped: logs && ticks ? logs.snapSkipped : undefined,

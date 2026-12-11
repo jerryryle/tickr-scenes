@@ -137,6 +137,16 @@ export class Engine {
     this.sampleScene = lightsOf(this.scene);
     this.samples.push(...objs);
   }
+  // Stand-ins of every one of `objs`, drawn at once and waited for, so their programs are finished
+  // when this returns (longday.ts: on a road sign's shot, its hold).
+  compileNow(objs: THREE.Object3D[]) {
+    if (!objs.length) return;
+    const r = this.renderer, warm = lightsOf(this.scene);
+    r.setRenderTarget(this.sketch.target);
+    for (const o of objs) warmDraw(r, o, warm, this.camera);
+    r.setRenderTarget(null);
+    this.gl.finish();
+  }
   compileStep() {
     if (!this.samples.length) return;
     const r = this.renderer, ps = r.info.programs!, n = ps.length;
