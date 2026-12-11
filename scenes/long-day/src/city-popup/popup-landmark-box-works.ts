@@ -138,14 +138,14 @@ function bxwFactory(c: PpCards, B: PpBlockRef, r: () => number) {
   for (const nz of [-1, 1]) {
     // (The face's frame: U along it as seen from outside, at(d) on its foot's middle d proud of it.)
     const U: KgV3 = [nz, 0, 0], at = (d: number): KgV3 => [X, Y, Z + nz * (D + d)], F0: KgFace = { o: at(0), U, N: [0, 0, nz] };
-    kgCutQ(b, B, at(0.04), U, bxwTeeth(-A - 0.2, A + 0.2, H - 0.05, F.teeth, F.tooth, nz > 0), KG_T, KG.blue);
+    kgCutQ(b, B, at(0.04), U, bxwTeeth(-A - 0.2, A + 0.2, H - 0.05, F.teeth, F.tooth, nz > 0), KG_T, KG.blue, false, true);
     // The huge door, split at the middle line, its crayon outline and knob printed.
     const dw = 3.6, dh = H * 0.62;
-    kgCutQ(b, B, at(KG_STEP), U, kgRect(r, 0, dh / 2 + 0.02, dw, dh, 0.05), KG_TG, KG.yellow);
+    kgCutQ(b, B, at(KG_STEP), U, kgRect(r, 0, dh / 2 + 0.02, dw, dh, 0.05), KG_TG, KG.yellow, false, true);
     { const [px, , pz] = at(KG_STEP + KG_TG / 2); ppQPrint(b, B, px, Y + dh / 2 + 0.02, pz, dw * 0.94, dh * 0.97, 0, nz, KG_T_DOOR, KG.yellow); }
     // Window squares either side of the door, two rows of two.
     for (const s of [-1, 1]) for (const [cu, cv] of [[2.7, 2.0], [4.6, 2.0], [2.7, 4.9], [4.6, 4.9]]) kgWindow(b, F0, r, s * cu, cv, 1.3, KG.red);
-    kgCutQ(b, B, at(KG_STEP * 2.4), U, bxwGrass(r, 2 * A), KG_TG, KG.grass);
+    kgCutQ(b, B, at(KG_STEP * 2.4), U, bxwGrass(r, 2 * A), KG_TG, KG.grass, true);   // (its front face alone, as kgGrass cuts it)
   }
   // The chimney: a tall box on the roof in one quarter, two white paper stripes round it, and three
   // cotton-wool puffs drifting up from it.

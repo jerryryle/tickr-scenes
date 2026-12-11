@@ -2,14 +2,14 @@
 // truck (popup-blocks.ts), the card trucks (Truck.popupCard), the movers' paper (popup-craft.ts)
 // and the paper sky (popup-street.ts KgSky).
 import * as THREE from "three@0.187.0";
-import { popupBlocks, popupCardMaterial } from "../citypopup.ts";
+import { popupBlocks, popupCardMaterials } from "../citypopup.ts";
 import { speck } from "../geom.ts";
 import type { CityPlan } from "../cityplan.ts";
 import { NIGHT_GLOW } from "../nightlight.ts";
 import type { Theme } from "../theme.ts";
 import { BoxWorksFx } from "./popup-landmark-box-works.ts";
 import type { PbMotion } from "./popup-blocks.ts";
-import { PP, ppCardSamples, ppShadowMaterial } from "./popup-cards.ts";
+import { PP, ppCardSamples, ppShadowMaterials } from "./popup-cards.ts";
 import { PCF } from "./popup-craft.ts";
 import { KgSky } from "./popup-street.ts";
 import { ptkCabDoorMaterial, ptkRearMaterial } from "./popup-truck.ts";
@@ -24,7 +24,7 @@ export const POPUP: Theme = {
   // (The cards and their shadows, the landmark, the sky, and the truck's crayon doors: popupCard.)
   samples() {
     const door = new THREE.BoxGeometry();
-    return [...ppCardSamples(popupCardMaterial(), ppShadowMaterial()), ...boxFx.samples(), ...kgSky.samples(), speck(door, ptkRearMaterial()), speck(door, ptkCabDoorMaterial())];
+    return [...ppCardSamples([...popupCardMaterials().flat(), ...ppShadowMaterials()]), ...boxFx.samples(), ...kgSky.samples(), speck(door, ptkRearMaterial()), speck(door, ptkCabDoorMaterial())];
   },
   city(plan, dockOf) { boxFx.build(plan, dockOf); },
   // The panels are stepped on whole ticks with the truck's pose in the city's coordinates, set as

@@ -3,13 +3,15 @@
 // things, so this one file holds the kit and every building.
 //
 // 1. A **cut-out** (kgCut) is a flat shape of paper with a thickness, cut a little wonky: a wall, a
-//    door, a window square, a zigzag strip of grass, a circle. It stands in a plane (usually upright),
-//    both its faces in its colour and its cut edge dyed darker.
+//    zigzag strip of grass, a circle. It stands in a plane (usually upright), both its faces in its
+//    colour, outlined by a rim in its colour dyed darker that stands in for its cut edge.
 // 2. A **paper box** (kgBox) is a house as a child folds one: four cut-out walls on a footprint that
 //    is not quite square, under a prism roof a little too big and lopsided, the whole leaning a few
 //    degrees (kgLean).
 // 3. **Glued on** means a smaller cut-out a step proud of the one it sits on, so each layer shows its
-//    edge: the door and the windows on a wall, the grass along its foot.
+//    edge: the grass along a wall's foot. A door or a window is a **pane** (kgPane), a wonky square
+//    of print a step proud of the wall with no cut-out under it: at the board's size its edge would
+//    not show.
 // 4. **Crayon** is printed (popup-print.ts PpPaint.crayon): a fat wobbly frame and cross on each
 //    window, the outline and round knob of a door, the numbers' dots on a clock.
 //
@@ -46,8 +48,7 @@ const KG_PANES = [KG.cream, KG.white, KG.sky, KG.yellow];
 // The crayons, as CSS.
 const KGC_INK = "#2a2630", KGC_PINK = "#f47eb8", KGC_ORANGE = "#f7901e", KGC_YELLOW = "#ffd02a";
 // m: a wall card's thickness, a glued-on card's, and each glued layer's step proud of the one under it.
-export const KG_T = 0.16, KG_TG = 0.06, KG_STEP = 0.05;
-// m: the lowest a door the crew walk through may be.
+export const KG_T = 0.16, KG_TG = 0.06, KG_STEP = 0.05;// m: the lowest a door the crew walk through may be.
 const KG_DOOR_H = 1.85;
 
 export type KgV3 = [number, number, number];
@@ -63,11 +64,20 @@ export function kgNewBlock() { kgLast = -1; }
 // ---- The cut-out ---------------------------------------------------------------------------------
 
 // A cut-out: polygon pts (u, v) in the plane through o spanned by U and V (unit vectors; its front
-// faces U x V), `t` thick, its faces in `col` toned as a sheet and its cut edge dyed, or in `edge`.
+// faces U x V), `t` thick, its faces in `col` toned as a sheet. Its cut edge is a rim: the outline
+// grown KG_RIM, lying in the back face's plane and facing the front, in `col` dyed or in `edge`. The
+// rim is a card's corners less two in triangles, where a strip round its edge would be twice its
+// corners, and on the board the outline reads as the edge did. It casts its shadow from its front
+// face alone (Batch.unshaded): squashed onto the page, the back face and the rim fall where the
+// front face's shadow already lies.
 // `tagged`: its faces carry the batch's aux (a lamp's glow, as Batch.tri's tagged does).
+// `one`: the cut-out is its front face alone, for a card whose back and cut edge never show (a
+// box's wall, kgBox, or grass standing in front of its wall, kgGrass).
+// `glued`: the cut-out has no back face, for a card glued flat on another, which hides its back (an
+// awning on a wall, a centre piece's wall card on its box).
 // A dry build (BATCH.dry, city.ts pavementObstacles) writes nothing, so the cut-out returns before
 // it triangulates.
-export function kgCut(b: Batch, o: KgV3, U: KgV3, V: KgV3, pts: KgP2[], t: number, col: number, edge = -1, tagged = false) {
+export function kgCut(b: Batch, o: KgV3, U: KgV3, V: KgV3, pts: KgP2[], t: number, col: number, edge = -1, tagged = false, one = false, glued = false) {
   if (pts.length < 3 || BATCH.dry) return;
   col = pcfSheet(col, o[0], o[1], o[2]); if (edge < 0) edge = ppEdgeOf(col);
   let area = 0;
@@ -77,17 +87,24 @@ export function kgCut(b: Batch, o: KgV3, U: KgV3, V: KgV3, pts: KgP2[], t: numbe
   const P = (p: KgP2, s: number): KgV3 => [o[0] + U[0] * p[0] + V[0] * p[1] + N[0] * s, o[1] + dy + U[1] * p[0] + V[1] * p[1] + N[1] * s, o[2] + U[2] * p[0] + V[2] * p[1] + N[2] * s];
   const tris = THREE.ShapeUtils.triangulateShape(pts.map((p) => new THREE.Vector2(p[0], p[1])), []);
   const h = t / 2, nN: KgV3 = [-N[0], -N[1], -N[2]];
-  for (const [i, j, k] of tris) {
-    b.tri(...P(pts[i], h), ...P(pts[j], h), ...P(pts[k], h), col, N, tagged);
-    b.tri(...P(pts[i], -h), ...P(pts[j], -h), ...P(pts[k], -h), col, nN, tagged);
-  }
-  for (let i = 0; i < pts.length; i++) {
-    const p = pts[i], q = pts[(i + 1) % pts.length], du = q[0] - p[0], dv = q[1] - p[1];
-    const out: KgV3 = [U[0] * dv - V[0] * du, U[1] * dv - V[1] * du, U[2] * dv - V[2] * du];
-    const a = P(p, h), c = P(q, h), a2 = P(p, -h), c2 = P(q, -h);
-    b.tri(...a, ...c, ...c2, edge, out); b.tri(...a, ...c2, ...a2, edge, out);
-  }
+  for (const [i, j, k] of tris) b.tri(...P(pts[i], h), ...P(pts[j], h), ...P(pts[k], h), col, N, tagged);
+  if (one) return;
+  const n0 = b.mark();
+  // (The rim's corners move out along their mitres, KG_RIM from each side.)
+  const rim = pts.map((p, i) => {
+    const a = pts[(i + pts.length - 1) % pts.length], c = pts[(i + 1) % pts.length];
+    const n1 = kgOut(a, p), n2 = kgOut(p, c), mu = n1[0] + n2[0], mv = n1[1] + n2[1], ml = Math.hypot(mu, mv) || 1;
+    const k = KG_RIM / Math.max(0.5, (mu * n1[0] + mv * n1[1]) / ml) / ml;
+    return [p[0] + mu * k, p[1] + mv * k];
+  });
+  for (const [i, j, k] of tris) b.tri(...P(rim[i], -h), ...P(rim[j], -h), ...P(rim[k], -h), edge, N, tagged);
+  if (!glued) for (const [i, j, k] of tris) b.tri(...P(pts[i], -h), ...P(pts[j], -h), ...P(pts[k], -h), col, nN, tagged);
+  b.unshaded(n0);
 }
+// m: how far a cut-out's rim reaches past its outline.
+const KG_RIM = 0.035;
+// (The unit outward normal of the edge from p to q of an anticlockwise outline.)
+function kgOut(p: KgP2, q: KgP2): KgP2 { const du = q[0] - p[0], dv = q[1] - p[1], l = Math.hypot(du, dv) || 1; return [dv / l, -du / l]; }
 // (Polygon pts cut by the line u = uc (or v = uc, axis 1), the part where (u - uc) * side > 0, a few
 // mm short of it.)
 function kgHalf(pts: KgP2[], uc: number, side: number, axis = 0): KgP2[] {
@@ -101,13 +118,13 @@ function kgHalf(pts: KgP2[], uc: number, side: number, axis = 0): KgP2[] {
 }
 // A cut-out on a centre piece of block B: upright (V up), split wherever it crosses a middle line, so
 // no face crosses a fold.
-export function kgCutQ(b: Batch, B: PpBlockRef, o: KgV3, U: KgV3, pts: KgP2[], t: number, col: number) {
+export function kgCutQ(b: Batch, B: PpBlockRef, o: KgV3, U: KgV3, pts: KgP2[], t: number, col: number, one = false, glued = false) {
   const V: KgV3 = [0, 1, 0];
   // (The middle line its plane crosses, as a u on the card: x = B.x if it runs along x, else z = B.z.)
   const uc = Math.abs(U[0]) > 0.5 ? (B.x - o[0]) / U[0] : (B.z - o[2]) / U[2];
   const us = pts.map((p) => p[0]);
-  if (Math.min(...us) < uc && Math.max(...us) > uc) for (const s of [-1, 1]) kgCut(b, o, U, V, kgHalf(pts, uc, s), t, col);
-  else kgCut(b, o, U, V, pts, t, col);
+  if (Math.min(...us) < uc && Math.max(...us) > uc) for (const s of [-1, 1]) kgCut(b, o, U, V, kgHalf(pts, uc, s), t, col, -1, false, one, glued);
+  else kgCut(b, o, U, V, pts, t, col, -1, false, one, glued);
 }
 
 // ---- Shapes, in (u, v): a child's scissors ----------------------------------------------------------
@@ -163,11 +180,14 @@ const KG_T_CLOCK = ppTile("kg clock", (p) => {
   for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, rr = i % 3 ? 40 : 38; p.disc(64 + rr * Math.cos(a), 64 + rr * Math.sin(a), i % 3 ? 4 : 8, KGC_INK); }
 });
 
-// A print of `tile` over a cut-out's rectangle w x h about (cu, cv), turned `ang`, `off` in front.
-function kgPrint(b: Batch, o: KgV3, U: KgV3, V: KgV3, cu: number, cv: number, w: number, h: number, ang: number, off: number, tile: number, col: number) {
-  const c = Math.cos(ang), s = Math.sin(ang);
-  const W = (u: number, v: number) => { const x = cu + c * u - s * v, y = cv + s * u + c * v; return [o[0] + U[0] * x + V[0] * y, o[1] + U[1] * x + V[1] * y, o[2] + U[2] * x + V[2] * y]; };
-  ppPrintQuad(b, W(-w / 2, -h / 2), W(w / 2, -h / 2), W(w / 2, h / 2), W(-w / 2, h / 2), tile, col, 1, 1, off);
+// A glued-on pane: a print of `tile` over `col` on the wonky rectangle q (four corners (u, v) as
+// kgRect gives them) in the upright plane through o along U, lifted `off` in front of it. The pane is
+// one print with no cut-out under it, and it casts no shadow, since the card it is glued on casts
+// one where it lies.
+function kgPane(b: Batch, o: KgV3, U: KgV3, q: KgP2[], off: number, tile: number, col: number) {
+  const W = (p: KgP2) => [o[0] + U[0] * p[0], o[1] + p[1], o[2] + U[2] * p[0]], n0 = b.mark();
+  ppPrintQuad(b, W(q[0]), W(q[1]), W(q[2]), W(q[3]), tile, col, 1, 1, off);
+  b.unshaded(n0);
 }
 
 // ---- Glued-on pieces, on an upright card facing a street ---------------------------------------------
@@ -178,24 +198,23 @@ const kgAt = (F: KgFace, d: number): KgV3 => [F.o[0] + F.N[0] * d, F.o[1], F.o[2
 export const KG_UP: KgV3 = [0, 1, 0];
 // A window square w across at (cu, cv), a bit crooked, printed with its crayon frame.
 export function kgWindow(b: Batch, F: KgFace, r: () => number, cu: number, cv: number, w: number, wall: number, d = KG_STEP) {
-  const ang = kgJ(r, 0.09), col = kgPick(KG_PANES, r, wall), o = kgAt(F, d);
-  kgCut(b, o, F.U, KG_UP, kgRect(r, cu, cv, w, w, 0.04, ang), KG_TG, col);
-  kgPrint(b, o, F.U, KG_UP, cu, cv, w * 0.96, w * 0.96, ang, KG_TG / 2 + 0.006, KG_T_WIN[r() < 0.5 ? 0 : 1], col);
+  const ang = kgJ(r, 0.09), col = kgPick(KG_PANES, r, wall);
+  kgPane(b, kgAt(F, d), F.U, kgRect(r, cu, cv, w, w, 0.04, ang), KG_TG / 2, KG_T_WIN[r() < 0.5 ? 0 : 1], col);
 }
 // A door w x h standing on the card's foot at cu, printed with its outline and knob.
 // It gives the door's width, height and colour (kgDoorPt).
 export function kgDoor(b: Batch, F: KgFace, r: () => number, cu: number, w: number, h: number, wall: number, col = -1, d = KG_STEP): number[] {
-  const ang = kgJ(r, 0.04), o = kgAt(F, d);
+  const ang = kgJ(r, 0.04);
   if (col < 0) col = kgPick(KG_DOORS, r, wall);
-  kgCut(b, o, F.U, KG_UP, kgRect(r, cu, h / 2 + 0.02, w, h, 0.04, ang), KG_TG, col);
-  kgPrint(b, o, F.U, KG_UP, cu, h / 2 + 0.02, w * 0.94, h * 0.97, ang, KG_TG / 2 + 0.006, KG_T_DOOR, col);
+  kgPane(b, kgAt(F, d), F.U, kgRect(r, cu, h / 2 + 0.02, w, h, 0.04, ang), KG_TG / 2, KG_T_DOOR, col);
   return [w, h, col];
 }
 // A strip of zigzag grass w across along the card's foot at cu, h tall. With a door (its middle du
-// and width dw) the strip stops short of it either side, so the door stands clear.
+// and width dw) the strip stops short of it either side, so the door stands clear. The strip is its
+// front face alone (kgCut's `one`): it stands just in front of its wall, which hides its back.
 export function kgGrass(b: Batch, F: KgFace, r: () => number, cu: number, w: number, h: number, door: [number, number] | null = null, d = KG_STEP * 2.4) {
   const col = r() < 0.6 ? KG.grass : KG.lime;
-  for (const [u0, u1] of kgAround(cu, w, door)) kgCut(b, kgAt(F, d), F.U, KG_UP, kgZig(r, (u0 + u1) / 2, 0, u1 - u0, h, 0.42), KG_TG, col);
+  for (const [u0, u1] of kgAround(cu, w, door)) kgCut(b, kgAt(F, d), F.U, KG_UP, kgZig(r, (u0 + u1) / 2, 0, u1 - u0, h, 0.42), KG_TG, col, -1, false, true);
 }
 // The stretches of [cu - w/2, cu + w/2] either side of a door (du, dw) with 0.12 m to spare, each
 // at least 0.3 m long; the whole stretch with no door.
@@ -224,7 +243,8 @@ export function kgPuff(b: Batch, x: number, y: number, z: number, rad: number, r
 
 // A box a child folded from construction paper: four walls standing on a footprint that is not quite
 // square, each wall one cut-out in the box's colour, with a prism roof of one loud colour, a little
-// too big and lopsided, or a flat lid. Its parts:
+// too big and lopsided, or a flat lid. The box is closed, so its walls and lid are their outer faces
+// alone (kgCut's `one`): their insides and cut edges never show. Its parts:
 // 1. The footprint q is four corners (x, z) going round the box, the outer faces' corners; wall i
 //    runs from corner i to corner i + 1, and hs[i] is how tall the box stands at corner i.
 // 2. With a roof, walls `gable` and `gable` + 2 are pentagons whose apexes carry the ridge, and the
@@ -245,15 +265,15 @@ export function kgBox(b: Batch, y0: number, q: KgP2[], hs: number[], col: number
     let N: KgV3 = [-(Q[1] - P[1]) / L, 0, (Q[0] - P[0]) / L];
     if (N[0] * (M[0] - cx) + N[2] * (M[2] - cz) < 0) N = [-N[0], 0, -N[2]];
     const U: KgV3 = [N[2], 0, -N[0]], uP = (P[0] - M[0]) * U[0] + (P[1] - M[2]) * U[2];
-    // (The wall's ends stop a centimetre inside its neighbours' outer faces, so the corners close.)
-    const [uA, hA, uB, hB] = uP < 0 ? [uP + 0.01, hs[i], -uP - 0.01, hs[(i + 1) % 4]] : [-uP + 0.01, hs[(i + 1) % 4], uP - 0.01, hs[i]];
+    // (The wall's ends are the footprint's corners, where its neighbours' outer faces meet it.)
+    const [uA, hA, uB, hB] = uP < 0 ? [uP, hs[i], -uP, hs[(i + 1) % 4]] : [-uP, hs[(i + 1) % 4], uP, hs[i]];
     const pts: KgP2[] = [[uA, 0.002], [uB, 0.002], [uB, hB]];
     if (roof && (i === roof.gable || i === roof.gable + 2)) {
       const au = kgJ(r, L * 0.13), ah = (hA + hB) / 2 + roof.h * (1 + kgJ(r, 0.16));
       pts.push([au, ah]); apex[i] = [M[0] + U[0] * au, y0 + ah, M[2] + U[2] * au];
     }
     pts.push([uA, hA]);
-    kgCut(b, [M[0] - N[0] * t / 2, y0, M[2] - N[2] * t / 2], U, KG_UP, pts, t, col);
+    kgCut(b, [M[0] - N[0] * t / 2, y0, M[2] - N[2] * t / 2], U, KG_UP, pts, t, col, -1, false, true);
     faces.push({ o: M, U, N }); len.push(L);
   }
   const slopes: KgV3[][] = [];
@@ -268,11 +288,32 @@ export function kgBox(b: Batch, y0: number, q: KgP2[], hs: number[], col: number
       const ends = [s, (s + 1) % 4], nearA = ends.map((k) => (k === g || k === (g + 1) % 4 ? A0 : A2)), sign = nearA.map((A) => (A === A0 ? -1 : 1));
       const E = ends.map((k, j): KgV3 => { const A = nearA[j], e: KgV3 = [q[k][0], y0 + hs[k], q[k][1]]; return out([e[0] + (e[0] - A[0]) * over, e[1] + (e[1] - A[1]) * over, e[2] + (e[2] - A[2]) * over], sign[j]); });
       const Ar = nearA.map((A, j) => out([A[0], A[1] + 0.03, A[2]], sign[j]));
-      ppTriCard(b, E[0], E[1], Ar[1], 0.09, roof.col); ppTriCard(b, E[0], Ar[1], Ar[0], 0.09, roof.col);
-      slopes.push([E[0], E[1], Ar[1], Ar[0]]);
+      const sl = [E[0], E[1], Ar[1], Ar[0]];
+      kgSlope(b, sl, 0.09, roof.col); slopes.push(sl);
     }
-  } else kgCut(b, [0, y0 + hs[0] - t / 2, 0], [1, 0, 0], [0, 0, -1], q.map(([x, z]) => [x, -z]), t, col);
+  } else kgCut(b, [0, y0 + hs[0] - t / 2, 0], [1, 0, 0], [0, 0, -1], q.map(([x, z]) => [x, -z]), t, col, -1, false, true);
   return { faces, len, slopes };
+}
+// A roof slope: a card `t` thick on the four corners p, in order round it. Each face is two
+// triangles, so the corners need not lie in one plane. It is toned and edged as a cut-out, and casts
+// its shadow from its top face alone (kgCut). Its rim is the slope grown KG_RIM * 1.4 out at each
+// corner, at its underside, facing up.
+function kgSlope(b: Batch, p: KgV3[], t: number, col: number) {
+  if (BATCH.dry) return;
+  col = pcfSheet(col, p[0][0], p[0][1], p[0][2]);
+  const edge = ppEdgeOf(col), d = (i: number, j: number) => [0, 1, 2].map((k) => p[i][k] - p[j][k]);
+  // (The normal is the diagonals' cross product, turned up and made t / 2 long.)
+  const a = d(2, 0), c = d(3, 1);
+  let n: KgV3 = [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]];
+  const l = (n[1] < 0 ? -2 : 2) * (Math.hypot(...n) || 1) / t; n = [n[0] / l, n[1] / l, n[2] / l];
+  const F = (i: number, s: number): KgV3 => [p[i][0] + n[0] * s, p[i][1] + n[1] * s, p[i][2] + n[2] * s], nN: KgV3 = [-n[0], -n[1], -n[2]];
+  b.tri(...F(0, 1), ...F(1, 1), ...F(2, 1), col, n); b.tri(...F(0, 1), ...F(2, 1), ...F(3, 1), col, n);
+  const n0 = b.mark();
+  b.tri(...F(0, -1), ...F(1, -1), ...F(2, -1), col, nN); b.tri(...F(0, -1), ...F(2, -1), ...F(3, -1), col, nN);
+  const m = [0, 1, 2].map((k) => (p[0][k] + p[1][k] + p[2][k] + p[3][k]) / 4);
+  const G = (i: number): KgV3 => { const q = F(i, -1), d = [0, 1, 2].map((k) => p[i][k] - m[k]), l = Math.hypot(...d) || 1; return [q[0] + d[0] / l * KG_RIM * 1.4, q[1] + d[1] / l * KG_RIM * 1.4, q[2] + d[2] / l * KG_RIM * 1.4]; };
+  b.tri(...G(0), ...G(1), ...G(2), edge, n); b.tri(...G(0), ...G(2), ...G(3), edge, n);
+  b.unshaded(n0);
 }
 // Leans what was drawn since mark n0 as a child's box leans: each point at height h over y0 moves
 // (kx, kz) h sideways and turns tw h radians about the upright line through (cx, cz). (The normals
@@ -412,7 +453,7 @@ export function kgHouse(c: PpCards, B: PpBlockRef, x0: number, x1: number, F: nu
   // The sides: a window or two each, and a round one up in a gable.
   for (const [j, S] of [[1, k.faces[1]], [3, k.faces[3]]] as const) {
     kgWindowRows(b, S, r, k.len[j], Math.min(wH - 1.0, 1.5), Math.min(wH - 1.0, 1.5), Math.min(0.95, pw), 9, wall);
-    if (gable === 1 && rH > 1.5) kgCut(b, kgAt(S, KG_STEP), S.U, KG_UP, kgDisc(r, kgJ(r, 0.2), wH + rH * 0.36, 0.34, 10), KG_TG, kgPick(KG_PANES, r, wall));
+    if (gable === 1 && rH > 1.5) kgCut(b, kgAt(S, KG_STEP), S.U, KG_UP, kgDisc(r, kgJ(r, 0.2), wH + rH * 0.36, 0.34, 10), KG_TG, kgPick(KG_PANES, r, wall), -1, false, true);
     kgGrass(b, S, r, 0, k.len[j], 0.45 + r() * 0.2);
   }
   kgGrass(b, fF, r, 0, L + 0.1, 0.5 + r() * 0.25, [du, dw]);
@@ -461,16 +502,16 @@ export function kgCorner(c: PpCards, B: PpBlockRef, cx: number, cz: number, sx: 
     const door: [number, number] | null = j === shop ? [du, fire ? 3.6 : 1.3] : j === 0 || j === 3 ? [du, 1.2] : null;
     if (fire && j === shop) {
       { const m0 = b.mark(), d = kgDoor(b, F, r, du, 3.6, Math.min(3.3, H * 0.66), wall, KG.black); dm.push([m0, b.mark(), ...d]); }
-      for (const s of [-1, 1]) kgCut(b, kgAt(F, KG_STEP * 2), F.U, KG_UP, kgRect(r, s * 0.7, 1.6, 0.16, 2.7, 0.02), 0.04, KG.yellow);
-      for (let m = 0; m < 4; m++) kgCut(b, kgAt(F, KG_STEP * 2), F.U, KG_UP, kgRect(r, 0, 0.55 + m * 0.7, 1.55, 0.14, 0.02), 0.04, KG.yellow);
-      kgCut(b, kgAt(F, KG_STEP), F.U, KG_UP, kgDisc(r, 0, H - 0.85, 0.55, 10), KG_TG, KG.yellow);
+      for (const s of [-1, 1]) kgCut(b, kgAt(F, KG_STEP * 2), F.U, KG_UP, kgRect(r, s * 0.7, 1.6, 0.16, 2.7, 0.02), 0.04, KG.yellow, -1, false, false, true);
+      for (let m = 0; m < 4; m++) kgCut(b, kgAt(F, KG_STEP * 2), F.U, KG_UP, kgRect(r, 0, 0.55 + m * 0.7, 1.55, 0.14, 0.02), 0.04, KG.yellow, -1, false, false, true);
+      kgCut(b, kgAt(F, KG_STEP), F.U, KG_UP, kgDisc(r, 0, H - 0.85, 0.55, 10), KG_TG, KG.yellow, -1, false, false, true);
     } else if (j === shop) {
       { const m0 = b.mark(), d = kgDoor(b, F, r, du, 1.3, 2.2, wall); dm.push([m0, b.mark(), ...d]); }
       // A kid's awning: a strip of red and white triangles hanging over the door.
       const aw = w - 1.4, n = Math.round(aw / 0.7), tw = aw / n, ya = 2.9, o = kgAt(F, KG_STEP * 3);
-      kgCut(b, o, F.U, KG_UP, kgRect(r, 0, ya + 0.2, aw + 0.2, 0.4, 0.03), KG_TG, KG.red);
-      for (let m = 0; m < n; m++) kgCut(b, o, F.U, KG_UP, [[-aw / 2 + m * tw, ya + 0.02], [-aw / 2 + (m + 1) * tw, ya + 0.02], [-aw / 2 + (m + 0.5) * tw, ya - 0.5]], KG_TG, m % 2 ? KG.white : KG.red);
-      if (H > 4.4) { kgCut(b, kgAt(F, KG_STEP), F.U, KG_UP, kgDisc(r, du, H - 0.9, 0.62, 12), KG_TG, KG.white); kgCut(b, kgAt(F, KG_STEP * 2), F.U, KG_UP, kgStar(du, H - 0.9, 0.5, kgJ(r, 0.3)), KG_TG, kgPick([KG.red, KG.blue, KG.purple], r, wall)); }
+      kgCut(b, o, F.U, KG_UP, kgRect(r, 0, ya + 0.2, aw + 0.2, 0.4, 0.03), KG_TG, KG.red, -1, false, false, true);
+      for (let m = 0; m < n; m++) kgCut(b, o, F.U, KG_UP, [[-aw / 2 + m * tw, ya + 0.02], [-aw / 2 + (m + 1) * tw, ya + 0.02], [-aw / 2 + (m + 0.5) * tw, ya - 0.5]], KG_TG, m % 2 ? KG.white : KG.red, -1, false, false, true);
+      if (H > 4.4) { kgCut(b, kgAt(F, KG_STEP), F.U, KG_UP, kgDisc(r, du, H - 0.9, 0.62, 12), KG_TG, KG.white, -1, false, false, true); kgCut(b, kgAt(F, KG_STEP * 2), F.U, KG_UP, kgStar(du, H - 0.9, 0.5, kgJ(r, 0.3)), KG_TG, kgPick([KG.red, KG.blue, KG.purple], r, wall), -1, false, false, true); }
     } else if (j === 0 || j === 3) {
       { const m0 = b.mark(), d = kgDoor(b, F, r, du, 1.2, 2.2, wall); dm.push([m0, b.mark(), ...d]); }
       for (const s of [-1, 1]) kgWindow(b, F, r, du + s * 2.0, 1.4, 1.15, wall);
@@ -527,7 +568,7 @@ export function kgCentre(c: PpCards, B: PpBlockRef, kind: KgCentre, r: () => num
         const w = T.a + KG_WALL_OVER, f = ti ? y0 - 0.12 : y0 + 0.002, top = T.y1 + KG_WALL_OVER, ang = kgJ(r, 0.02), vm = (y0 + top) / 2;
         const pts = [[-w + kgJ(r, 0.08), f], [w + kgJ(r, 0.08), f], [w + kgJ(r, 0.14), top + kgJ(r, 0.16)], [-w + kgJ(r, 0.14), top + kgJ(r, 0.16)]]
           .map(([u, v]) => [u * Math.cos(ang) - (v - vm) * Math.sin(ang), (ti || v > vm ? vm + u * Math.sin(ang) + (v - vm) * Math.cos(ang) : v)]);
-        kgCutQ(b, B, [X + nx * (T.a + KG_WALL_CARD / 2), Y, Z + nz * (T.a + KG_WALL_CARD / 2)], U, pts, KG_WALL_CARD, T.col);
+        kgCutQ(b, B, [X + nx * (T.a + KG_WALL_CARD / 2), Y, Z + nz * (T.a + KG_WALL_CARD / 2)], U, pts, KG_WALL_CARD, T.col, false, true);
       }
       // Windows: rows of squares, a pair either side of the middle (never across it).
       if (T.wins) {
@@ -537,31 +578,30 @@ export function kgCentre(c: PpCards, B: PpBlockRef, kind: KgCentre, r: () => num
           const cu = s * (0.4 + pw / 2 + i * (T.a - 0.6) / T.wins), cv = y0 + (k + 0.6) * H / (rows + 0.2);
           if (Math.abs(cu) + pw / 2 > T.a - 0.2) continue;
           const ang = kgJ(r, 0.09), col = kgPick(KG_PANES, r, T.col);
-          kgCut(b, at(KG_STEP), U, KG_UP, kgRect(r, cu, cv, pw, pw, 0.04, ang), KG_TG, col);
-          kgPrint(b, at(KG_STEP), U, KG_UP, cu, cv, pw * 0.96, pw * 0.96, ang, KG_TG / 2 + 0.006, KG_T_WIN[i % 2], col);
+          kgPane(b, at(KG_STEP), U, kgRect(r, cu, cv, pw, pw, 0.04, ang), KG_TG / 2, KG_T_WIN[i % 2], col);
         }
       }
       if (ti === 0) {
         // The door, split at the middle line, and the grass along the foot.
         const dw = kind === "market" ? 2.6 : 1.8, dh = Math.min(H * 0.62, kind === "school" ? 2.6 : 3.0), dc = kind === "theatre" ? KG.red : kgPick(KG_DOORS, r, T.col);
-        kgCutQ(b, B, at(KG_STEP), U, kgRect(r, 0, dh / 2, dw, dh, 0.04), KG_TG, dc);
+        kgCutQ(b, B, at(KG_STEP), U, kgRect(r, 0, dh / 2, dw, dh, 0.04), KG_TG, dc, false, true);
         { const [px, , pz] = at(KG_STEP + KG_TG / 2); ppQPrint(b, B, px, Y + dh / 2 + 0.02, pz, dw * 0.94, dh * 0.97, nx, nz, KG_T_DOOR, dc); }
-        for (const [u0, u1] of kgAround(0, 2 * T.a, [0, dw])) kgCutQ(b, B, at(KG_STEP * 2.4), U, kgZig(r, (u0 + u1) / 2, 0, u1 - u0, 0.6, 0.45), KG_TG, KG.grass);
+        for (const [u0, u1] of kgAround(0, 2 * T.a, [0, dw])) kgCutQ(b, B, at(KG_STEP * 2.4), U, kgZig(r, (u0 + u1) / 2, 0, u1 - u0, 0.6, 0.45), KG_TG, KG.grass, true);   // (its front face alone, as kgGrass cuts it)
         if (kind === "theatre") {
           // Red curtains either side of the door, a big yellow star over it.
-          for (const s of [-1, 1]) kgCut(b, at(KG_STEP * 2), U, KG_UP, [[s * (dw / 2 + 0.1), dh + 0.4], [s * (dw / 2 + 1.5), dh + 0.4], [s * (dw / 2 + 1.5), 0.05], [s * (dw / 2 + 0.6), 0.05]], KG_TG, KG.red);
-          kgCutQ(b, B, at(KG_STEP), U, kgStar(0, dh + 1.6, 1.2, kgJ(r, 0.2)), KG_TG, KG.yellow);
+          for (const s of [-1, 1]) kgCut(b, at(KG_STEP * 2), U, KG_UP, [[s * (dw / 2 + 0.1), dh + 0.4], [s * (dw / 2 + 1.5), dh + 0.4], [s * (dw / 2 + 1.5), 0.05], [s * (dw / 2 + 0.6), 0.05]], KG_TG, KG.red, -1, false, false, true);
+          kgCutQ(b, B, at(KG_STEP), U, kgStar(0, dh + 1.6, 1.2, kgJ(r, 0.2)), KG_TG, KG.yellow, false, true);
         }
         if (kind === "market") {
           // Bunting: a string of little triangles across the front.
           const n = 8, w = 2 * T.a - 0.6;
-          for (let k = 0; k < n; k++) { const u0 = -w / 2 + k * w / n; if (u0 < 0 && u0 + w / n > 0) continue; kgCut(b, at(KG_STEP * 2), U, KG_UP, [[u0 + 0.05, H - 0.25], [u0 + w / n - 0.05, H - 0.25], [u0 + w / (2 * n), H - 0.95]], KG_TG, [KG.yellow, KG.blue, KG.green, KG.pink][k % 4]); }
+          for (let k = 0; k < n; k++) { const u0 = -w / 2 + k * w / n; if (u0 < 0 && u0 + w / n > 0) continue; kgCut(b, at(KG_STEP * 2), U, KG_UP, [[u0 + 0.05, H - 0.25], [u0 + w / n - 0.05, H - 0.25], [u0 + w / (2 * n), H - 0.95]], KG_TG, [KG.yellow, KG.blue, KG.green, KG.pink][k % 4], -1, false, false, true); }
         }
       }
       if (kind === "clock" && ti === 1) {
         // The clock: a white circle with its crayon face, its hands volvelles turning with time.
         const cv = y0 + H * 0.55, R = 1.7;
-        kgCutQ(b, B, at(KG_STEP), U, kgDisc(r, 0, cv, R, 16, 0.02), KG_TG, KG.white);
+        kgCutQ(b, B, at(KG_STEP), U, kgDisc(r, 0, cv, R, 16, 0.02), KG_TG, KG.white, false, true);
         { const [px, , pz] = at(KG_STEP + KG_TG / 2); ppQPrint(b, B, px, Y + cv, pz, 2 * R, 2 * R, nx, nz, KG_T_CLOCK, KG.white); }
         const [hx, , hz] = at(KG_STEP + 0.08), axis = Math.atan2(nz, -nx), along = nx === 0;
         for (const [rate, len] of [[2 * Math.PI / 60, 1.25], [2 * Math.PI / 6, 0.9]] as const) {

@@ -48,7 +48,6 @@ export function applyLampGlow(mat: THREE.Material) {
 export const LAMP_SITES = new Map<THREE.Object3D, number[]>();
 const LAMP_N = 32;
 const LAMP_LIGHTS = { value: Array.from({ length: LAMP_N }, () => new THREE.Vector4(0, -100, 0, 0)) };
-const LAMP_COUNT = { value: 0 };   // how many of LAMP_LIGHTS are lamps (the rest are off)
 // The truck's headlights on the road ahead: (x, z) of the lit patch's centre, heading, strength.
 const HEAD_N = 12;
 export const HEAD_LIGHTS = { value: Array.from({ length: HEAD_N }, () => new THREE.Vector4(0, 0, 0, 0)) };   // [0]: the truck, then the nearest traffic (w: strength, also scales the patch)
@@ -86,13 +85,13 @@ export function updateLampLights(at: THREE.Vector3) {
     const b = best[i];
     LAMP_LIGHTS.value[i].set(b ? b.x : 0, b ? b.y : -100, b ? b.z : 0, b ? b.w : 0);
   }
-  LAMP_COUNT.value = Math.min(best.length, LAMP_N);
 }
-// The light's shader code: a function for a lamp, a headlight and a dome-lit box, each called in a
-// loop over its uniform array. Each light skips its arithmetic where it adds exactly nothing: the
-// lamps past LAMP_COUNT (updateLampLights fills them in order), outside a headlight's oval, outside a
-// dome-lit box's bounding sphere. (Unrolled into a call apiece, the night got cheaper rendered in
-// software, SwiftShader, but the day dearer there: it ran the unrolled code with the lamps off.)
+// The light's shader code: a function for a lamp, a headlight and a dome-lit box, each called once
+// for every slot of its uniform array. The lamps are written out a call apiece, each slot at a fixed
+// index: the board's GPU reads a uniform array at an index that varies through its texture unit, a
+// memory read per lamp per pixel, which cost Storybrook's cards a third of their frame at night. A slot
+// past the lamps has no strength, so its pool is 0. A headlight skips its arithmetic outside its oval,
+// and a dome light outside its box's bounding sphere.
 const LAMP_GLSL = `
 float lampPool(vec4 L) {   // a streetlight's pool: its reach, below the lamp
   return L.w * (1.0 - smoothstep(0.5, 8.0, length(vLampWP.xz - L.xz))) * step(vLampWP.y, L.y);
@@ -138,18 +137,15 @@ float domeLit(vec4 C, vec4 H, vec4 S, vec4 R, vec4 X, vec4 T, vec4 W) {
 }`;
 const LAMP_BODY = `
     float lit = 0.0;
-    for (int i = 0; i < ${LAMP_N}; i++) {
-      if (i >= uLampCount) break;
-      lit += lampPool(uLampPos[i]);
-    }
+    ${Array.from({ length: LAMP_N }, (_, i) => `lit += lampPool(uLampPos[${i}]);`).join("\n    ")}
     float head = 0.0;
-    for (int i = 0; i < ${HEAD_N}; i++) head += headPatch(uHeadLights[i], uHeadDir[i], uHeadY[i]);
+    ${Array.from({ length: HEAD_N }, (_, i) => `head += headPatch(uHeadLights[${i}], uHeadDir[${i}], uHeadY[${i}]);`).join("\n    ")}
     // (Never on what faces down, nor on the sides of what hangs below the road: a freeway deck's
     // underside and girders, seen from the street below. The road itself faces up.)
     head = min(head, 1.3) * smoothstep(-0.35, 0.05, vLampWN.y);
     // (The two boxes never overlap: a pixel is in one or the other or neither.)
     float dome = 0.0;
-    for (int b = 0; b < 14; b += 7) dome = max(dome, domeLit(uInterior[b], uInterior[b + 1], uInterior[b + 2], uInterior[b + 3], uInterior[b + 4], uInterior[b + 5], uInterior[b + 6]));
+    ${[0, 7].map((b) => `dome = max(dome, domeLit(${Array.from({ length: 7 }, (_, k) => `uInterior[${b + k}]`).join(", ")}));`).join("\n    ")}
     // Light scales with the surface's own colour (plus a little, so dark asphalt still shows it).
     totalEmissiveRadiance += (diffuseColor.rgb * 1.2 + 0.045) * uLampLightOn * (vec3(1.0, 0.78, 0.5) * min(lit, 1.3) + vec3(1.0, 0.93, 0.8) * head + vec3(1.0, 0.95, 0.85) * dome);`;
 export function applyLampLight(mat: THREE.Material) {
@@ -157,7 +153,7 @@ export function applyLampLight(mat: THREE.Material) {
   mat.onBeforeCompile = (shader, renderer) => {
     prev(shader, renderer);
     shader.uniforms.uLampLightOn = LAMPS_ON;
-    shader.uniforms.uLampPos = LAMP_LIGHTS; shader.uniforms.uLampCount = LAMP_COUNT;
+    shader.uniforms.uLampPos = LAMP_LIGHTS;
     shader.uniforms.uHeadLights = HEAD_LIGHTS; shader.uniforms.uHeadY = HEAD_Y; shader.uniforms.uHeadDir = HEAD_DIR;
     shader.uniforms.uInterior = INTERIOR_LIGHT;
     shader.vertexShader = shader.vertexShader
@@ -175,7 +171,6 @@ varying vec3 vLampWP;
 varying vec3 vLampWN;
 uniform float uLampLightOn;
 uniform vec4 uLampPos[${LAMP_N}];
-uniform int uLampCount;
 uniform vec4 uHeadLights[${HEAD_N}];
 uniform float uHeadY[${HEAD_N}];
 uniform vec2 uHeadDir[${HEAD_N}];

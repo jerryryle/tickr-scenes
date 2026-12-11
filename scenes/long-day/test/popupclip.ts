@@ -16,7 +16,7 @@
 // more than DEPTH.
 import * as THREE from "three@0.187.0";
 import { mulberry32 } from "../src/rng.ts";
-import { PpCards } from "../src/city-popup/popup-cards.ts";
+import { PpCards, ppPart } from "../src/city-popup/popup-cards.ts";
 import type { PpPiece } from "../src/city-popup/popup-cards.ts";
 import { PB, PpBlocks } from "../src/city-popup/popup-blocks.ts";
 import { ppBlock } from "../src/city-popup/popup-buildings-town.ts";
@@ -216,16 +216,20 @@ function makeBlock(layout: PpLayout, seed: number): Block {
   const priv = cards as unknown as { runs: { from: number; piece: number }[]; pieces: PpPiece[] };
   const runs = priv.runs.slice(), pieces = priv.pieces.slice();
   const g = cards.build(new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial())!;
-  const geo = (g.children[1] as THREE.Mesh).geometry, n = geo.getAttribute("position").count;
-  // (Half floats and byte normals read back as floats.)
+  const geo = (g.children[1] as THREE.Mesh).geometry, idx = geo.index!.array, n = idx.length;
+  // (Half floats and byte normals read back as floats, a value for each vertex the index draws. The
+  // index lists the vertices by part, each part in the order drawn: popup-cards.ts ppByPart.)
   const arr = (k: string) => {
-    const a = geo.getAttribute(k) as THREE.BufferAttribute, src = a.array;
-    if (a instanceof THREE.Float16BufferAttribute) return Float32Array.from(src as Uint16Array, (h) => THREE.DataUtils.fromHalfFloat(h));
-    if (src instanceof Int8Array) return Float32Array.from(src, (x) => Math.max(x / 127, -1));
-    return src as Float32Array;
+    const a = geo.getAttribute(k) as THREE.BufferAttribute, src = a.array, w = a.itemSize;
+    const f = a instanceof THREE.Float16BufferAttribute ? Float32Array.from(src as Uint16Array, (h) => THREE.DataUtils.fromHalfFloat(h))
+      : src instanceof Int8Array ? Float32Array.from(src, (x) => Math.max(x / 127, -1)) : src as Float32Array;
+    const out = new Float32Array(n * w);
+    for (let v = 0; v < n; v++) for (let j = 0; j < w; j++) out[v * w + j] = f[idx[v] * w + j];
+    return out;
   };
-  const pieceOf = new Int32Array(n);
-  runs.forEach((r, i) => pieceOf.fill(r.piece, r.from, i + 1 < runs.length ? runs[i + 1].from : n));
+  const drawn = new Int32Array(n);
+  runs.forEach((r, i) => drawn.fill(r.piece, r.from, i + 1 < runs.length ? runs[i + 1].from : n));
+  const pieceOf = Int32Array.from([0, 1, 2].flatMap((k) => [...drawn].filter((p) => ppPart(pieces[p]) === k)));
   const labels = pieces.map((p, i) => `${callers[i] || "?"} #${i} (${p.mech[0]}/${p.mech[1]})`);
   // A panel quarter is not tested against a piece with a foot on it.
   const pos = arr("position"), y0 = pieces[0].block.y0, skip = new Set<string>(), quarters: [number, number, number][] = [];

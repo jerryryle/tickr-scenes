@@ -77,9 +77,11 @@ else if (csDoors) {
     }
     doors += own.length;
     // (A door counts as moved as test/doors.ts judges it: more than 2 cm along or out, or another
-    // panel or height. The centimetre a curved face's rounding gives is let be.)
+    // panel or height. The centimetre a curved face's rounding gives is let be. Both doors here are
+    // rounded to the centimetre, where the test sees the buildings' door unrounded, so 1.5 cm here
+    // stands for the test's 2.)
     type D = (typeof now)[number];
-    const same = (d: D | undefined, e: D | undefined) => !!d && !!e && Math.abs(d.a - e.a) <= 0.02 && Math.abs(d.n - e.n) <= 0.02 && d.panel === e.panel && Math.abs(d.h - e.h) <= 0.02;
+    const same = (d: D | undefined, e: D | undefined) => !!d && !!e && Math.abs(d.a - e.a) <= 0.015 && Math.abs(d.n - e.n) <= 0.015 && d.panel === e.panel && Math.abs(d.h - e.h) <= 0.015;
     const n = [0, 1, 2, 3, 4, 5, 6, 7].filter((side) => (own.some((d) => d.side === side) || now.some((e) => e.side === side)) && !same(own.find((d) => d.side === side), now.find((e) => e.side === side))).length;
     if (!n) return;
     changed += n;
