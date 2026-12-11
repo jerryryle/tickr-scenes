@@ -90,7 +90,9 @@ export function updateLampLights(at: THREE.Vector3) {
 // for every slot of its uniform array. The lamps are written out a call apiece, each slot at a fixed
 // index: the board's GPU reads a uniform array at an index that varies through its texture unit, a
 // memory read per lamp per pixel, which cost Storybrook's cards a third of their frame at night. A slot
-// past the lamps has no strength, so its pool is 0. A headlight skips its arithmetic outside its oval,
+// past the lamps has no strength, so its pool is 0. The headlights and the domes stay in loops: written
+// out too, they made every lit program compile so much slower that the board's setup grew by 5 s, past
+// the 15 s it allows a scene before its first frame. A headlight skips its arithmetic outside its oval,
 // and a dome light outside its box's bounding sphere.
 const LAMP_GLSL = `
 float lampPool(vec4 L) {   // a streetlight's pool: its reach, below the lamp
@@ -139,13 +141,13 @@ const LAMP_BODY = `
     float lit = 0.0;
     ${Array.from({ length: LAMP_N }, (_, i) => `lit += lampPool(uLampPos[${i}]);`).join("\n    ")}
     float head = 0.0;
-    ${Array.from({ length: HEAD_N }, (_, i) => `head += headPatch(uHeadLights[${i}], uHeadDir[${i}], uHeadY[${i}]);`).join("\n    ")}
+    for (int i = 0; i < ${HEAD_N}; i++) head += headPatch(uHeadLights[i], uHeadDir[i], uHeadY[i]);
     // (Never on what faces down, nor on the sides of what hangs below the road: a freeway deck's
     // underside and girders, seen from the street below. The road itself faces up.)
     head = min(head, 1.3) * smoothstep(-0.35, 0.05, vLampWN.y);
     // (The two boxes never overlap: a pixel is in one or the other or neither.)
     float dome = 0.0;
-    ${[0, 7].map((b) => `dome = max(dome, domeLit(${Array.from({ length: 7 }, (_, k) => `uInterior[${b + k}]`).join(", ")}));`).join("\n    ")}
+    for (int b = 0; b < 14; b += 7) dome = max(dome, domeLit(uInterior[b], uInterior[b + 1], uInterior[b + 2], uInterior[b + 3], uInterior[b + 4], uInterior[b + 5], uInterior[b + 6]));
     // Light scales with the surface's own colour (plus a little, so dark asphalt still shows it).
     totalEmissiveRadiance += (diffuseColor.rgb * 1.2 + 0.045) * uLampLightOn * (vec3(1.0, 0.78, 0.5) * min(lit, 1.3) + vec3(1.0, 0.93, 0.8) * head + vec3(1.0, 0.95, 0.85) * dome);`;
 export function applyLampLight(mat: THREE.Material) {
