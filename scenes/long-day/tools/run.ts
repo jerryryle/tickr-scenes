@@ -16,8 +16,8 @@
 // shots, each a camera place and the point it looks at, 3 s apiece in turn;
 // "look:x,z,dy,tx,tz,tdy;..." the same in the journey's coordinates with each height over the
 // ground there), "fly:x,z,y,tx,tz,ty;..." (a flight through camera places in the journey's
-// coordinates, each looking at its point, 8 s from each to the next), "chase" (4 m behind the
-// truck, 6 m to its left and 8 m up, looking 40 m past its nose), "orbit" or "street" (a tour of
+// coordinates, each looking at its point, 8 s from each to the next), "chase" (12 m behind the
+// truck, 4 m to its left and 5.5 m up, looking 30 m past its nose), "orbit" or "street" (a tour of
 // the nearest downtown); at a stop "rear", "door", "yard", "dock", "dockIn", "dockSide", "top"
 // and "siteEdge", and "crewSide", "crewBack", "crewFront", "crewQ" (close on the driver on foot
 // with a long lens); "elevated" (panning along the first elevated line out over its
@@ -67,7 +67,7 @@ export default function createScene(inputs: SceneInputs): Scene {
   const logs = spec.camLog || spec.scrub > 0 || spec.memLog > 0 ? new RunLogs((line) => sys.log(line), spec.memLog) : null;
   const ticks = spec.camLog || spec.scrub > 0, S = spec.scrub;
   const test: TestHooks = {
-    camera: spec.view ? (parts) => new TestViews(parts, spec.view, spec.jam) : undefined,
+    camera: spec.view ? (parts) => new TestViews(parts, spec.view, spec.jam, (line) => sys.log(line)) : undefined,
     // (A scrub check's timeline: forward to S seconds at one uneven frame rate, then back to half
     // way and forward again at another.)
     frameTime: S > 0 ? (t) => t < S ? t : Math.min(S, S / 2 + (t - S) * 2.1 + 0.004) : undefined,

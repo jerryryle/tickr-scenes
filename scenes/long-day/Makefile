@@ -186,6 +186,11 @@ maps: build/world/world-packed.ts | $(DEPS)
 # with nearest neighbour. The toolkit's own mp4 output encodes at the scene's 384x128, where
 # yuv420p halves the colour of every one-pixel detail. The renders that feed a clip have no
 # deadline on a call (`timeout none`), since their first call catches up to where the clip starts.
+# A run spec's render log checked for its view's "VIEW" lines (tools/run/views.ts checkSubject):
+# when the view's truck left the frame or was hidden, the lines are shown and the render fails
+# before its clip or sheet is made. $(call view-check,log file)
+view-check = ! grep 'VIEW ' $(1) || { echo "the view lost the truck: see $(1)" >&2; false; }
+
 # $(call clip,frames dir,out.mp4)
 clip = $(call frames-in-order,$(1)) | ffmpeg -loglevel error -y -f image2pipe -framerate 10 -i - \
   -vf "scale=1152:384:flags=neighbor" -c:v libx264 -pix_fmt yuv420p -crf 18 $(2)
@@ -247,6 +252,7 @@ shot: | prebuild $(DEPS)
 	@$(TICKR) render $(SHOT_OUT)/scene --steps "timeout none; render $(SECS) png $(if $(filter 1,$(VIDEO)),0.1,1) to frames/" --out shot \
 	  $$(node $(SHOT_OUT)/args/runargs.mjs '$(RUN)') > $(SHOT_OUT)/log.txt 2>&1 || { tail -5 $(SHOT_OUT)/log.txt; exit 1; }
 	@grep '^step: render' $(SHOT_OUT)/log.txt
+	@$(call view-check,$(SHOT_OUT)/log.txt)
 ifeq ($(VIDEO),1)
 	@$(call clip,$(SHOT_OUT)/scene/dist/shot/frames,$(SHOT_OUT)/shot.mp4)
 	@echo "shot -> scenes/long-day/$(SHOT_OUT)/shot.mp4"
@@ -271,7 +277,9 @@ replay: | prebuild $(DEPS)
 	@$(call node-program,tools/replay.ts,build/replay/tool)
 	@node build/replay/tool/replay.mjs $(if $(SCENARIO),--scenario $(SCENARIO)) $(if $(NO_HOUR),--no-hour) '$(LINE)' '$(AT)' $(BEFORE) $(AFTER) build/replay
 	@$(call scene-dir,tools/run.ts,build/replay,--define-file build/replay/defines.txt)
-	@$(TICKR) render build/replay --steps "timeout none; render $$(cat build/replay/secs.txt) png 0.1 to frames/" --out replay $$(cat build/replay/render-args.txt) | grep '^step: render'
+	@$(TICKR) render build/replay --steps "timeout none; render $$(cat build/replay/secs.txt) png 0.1 to frames/" --out replay $$(cat build/replay/render-args.txt) > build/replay/log.txt 2>&1 || { tail -5 build/replay/log.txt; exit 1; }
+	@grep '^step: render' build/replay/log.txt
+	@$(call view-check,build/replay/log.txt)
 	@$(call clip,build/replay/dist/replay/frames,build/replay/replay.mp4)
 	@echo "replay -> scenes/long-day/build/replay/replay.mp4"
 
