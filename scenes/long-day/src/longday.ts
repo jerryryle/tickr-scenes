@@ -3,7 +3,7 @@
 // minutes; the camera director films it, and the crew (the driver and a dock worker) does the
 // work at each stop.
 import * as THREE from "three@0.187.0";
-import { keepMaterialWarm } from "./geom.ts";
+import { keepMaterialWarm, materialSpeck } from "./geom.ts";
 import type { Config } from "./env.ts";
 import type { Season } from "./climate.ts";
 import { captureCanvasClass } from "./canvas.ts";
@@ -104,12 +104,15 @@ export interface LongDayOptions {
 // scrub run's timeline); `onTick` is called at every presentation tick, `onRoad` as the road shown
 // switches, `onFrame` after each frame is drawn; `journeyLog` and `vigLog` take the journey's and a
 // cast vignette's log lines, and `snapSkipped` collects the snapshot fields left unsaved (snap.ts).
+// `holdSecs` stands for a sign hold's compile time (a test render's own is nothing: its clock is
+// virtual), so a render shows the hold.
 export interface TestHooks {
   camera?: (parts: SceneParts) => TestCamera;
   frameTime?: (t: number) => number;
   onTick?: (parts: SceneParts) => void;
   onRoad?: (pr: RoadPick) => void;
   onFrame?: (parts: SceneParts, t: number) => void;
+  holdSecs?: number;
   journeyLog?: (line: string) => void;
   vigLog?: (line: string) => void;
   snapSkipped?: Set<string>;
@@ -155,9 +158,19 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
 
 
 
-  const sampled = new Set<ThemeId>();   // (the themes whose samples are queued: Engine.sampleAhead)
+  const readied = new Set<ThemeId>();   // (the themes whose programs are compiled or queued: readyItems)
+  // A road sign's hold (render): the theme to compile for on the next frame, the journey time held
+  // back so far, and while the scene time is under holdTill, the journey time held at holdAt.
+  let holdNext: ThemeId | null = null, holdBy = 0, holdTill = -1, holdAt = 0;
   let fleetRoad: CountryRoad | null = null;   // (the road whose truck stops' templates are queued: prepareNextCity)
   let cityGround: Record<"modern" | "setts" | "candy", THREE.Material>;   // (the city's blocks' ground, by the paving it adds: setup)
+  let roadCandy: THREE.Material;   // (the shared ground with the candy paving too: the country road's stretch by the storybook city)
+  // Stand-ins of what only a theme's land draws, for the programs its city needs: the grounds with
+  // its paving (the country road's candy stretch among them) and the theme's samples (theme.ts).
+  const readyItems = (id: ThemeId): THREE.Object3D[] => [
+    ...(id === "storybook" ? [cityGround.candy, roadCandy] : id === "victorian" ? [cityGround.setts] : []).map((m) => materialSpeck(m)),
+    ...THEMES.flatMap((th) => (th.id === id && th.samples ? th.samples() : [])),
+  ];
   // The next city, ahead of the hand-over, a few pieces of it a frame, so no one frame does it all:
   // its street graph (Journey.prepareNext), then its sea and the life on it. (buildCity takes them
   // in; all pure functions of the seed, so when they are built changes nothing else.)
@@ -804,30 +817,38 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // (The journey keeps the hours, a visit's pinned hour among them; the sky runs on scene time,
       // which is journey time less base.)
       atmosphere.wall0 = o.wall0 + base * 1000;
-      atmosphere.hourOf = (t) => journey.hourAt(base + t);
+      atmosphere.hourOf = (t) => journey.hourAt(base + t - holdBy);   // (less a sign's holds: render)
 
       const facadeMat = makeFacadeMaterial();
       applyCutaway(facadeMat); applyDriverSpot(facadeMat);
       for (const m of [facadeMat, engine.mats.solid]) applyCraftPaper(m);   // (the pop-up town's street furniture, trees and docks are paper too, flat lit: city-popup/popup-craft.ts)
-      for (const m of [facadeMat, engine.mats.ground, engine.mats.solid, seaLife.surface]) applyLampLight(m);   // streetlights and headlights light the world (the sea and the harbour too: their material is the ground's clone, made before this)
-      applySetts(engine.mats.ground, engine.sky);   // (the Victorian city's road: victorian-street.ts)
-      applyCandyPaving(engine.mats.ground);   // (the storybook city's, after it: storybook-street.ts)
-      applyModernPaving(engine.mats.ground);   // (the modern cities' asphalt and concrete, after them: paving.ts)
-      for (const m of [facadeMat, engine.mats.ground, engine.mats.solid]) applyExactFog(m);   // (a hill town's fog: engine.ts EXACT_FOG)
+      for (const m of [facadeMat, engine.mats.solid, seaLife.surface]) applyLampLight(m);   // streetlights and headlights light the world (the sea and the harbour too: their material is the ground's clone, made before this)
+      applyLampLight(engine.mats.ground, true);   // (the grounds' lamps in a loop: atmosphere.ts LAMP_GLSL)
+      // The shared ground (the country road, the freeway, the docks and the rest) has the modern
+      // pavings alone (paving.ts), on what the other pavings read from applySetts. The country road's
+      // stretch by the storybook city is candy cobbles, and its segments with one are drawn with
+      // roadCandy, the same ground with the candy paving too (CountryWorld.candyGround).
+      applySetts(engine.mats.ground, engine.sky, false); applyModernPaving(engine.mats.ground);
+      roadCandy = new THREE.MeshLambertMaterial({ vertexColors: true });
+      applySketchTone(roadCandy); applyLampLight(roadCandy, true); applySetts(roadCandy, engine.sky, false); applyCandyPaving(roadCandy); applyModernPaving(roadCandy);
+      for (const m of [facadeMat, engine.mats.ground, engine.mats.solid, roadCandy]) applyExactFog(m);   // (a hill town's fog: engine.ts EXACT_FOG)
       // A city's own blocks are drawn with a ground that has only the pavings its style lays (city.ts
       // roadTag, walkTag: setts and flags only in the Victorian city, candy only in the storybook's,
-      // the modern pavings anywhere); the road, the freeway and the rest keep the ground with every
-      // one. The pavings it leaves out cost the frame even where no pixel shows them: rendered in
-      // software (SwiftShader), a brick city's frame took 37.6 ms without them, 43.5 ms with.
+      // the modern pavings anywhere). Each paving a ground leaves out makes its program quicker to
+      // compile: on the board (Raspberry Pi 5, V3D) the ground with all three took 4.2 s at its first
+      // draw, and the city grounds 0.8 s (modern), 1.4 s (setts) and 2.9 s (candy). The pavings also
+      // cost the frame where no pixel shows them: rendered in software (SwiftShader), a brick city's
+      // frame took 37.6 ms without them, 43.5 ms with.
       const groundOf = (setts: boolean, candy: boolean) => {
         const m = new THREE.MeshLambertMaterial({ vertexColors: true });
-        applyLampLight(m); applySetts(m, engine.sky, setts); if (candy) applyCandyPaving(m); applyModernPaving(m); applyExactFog(m);
+        applyLampLight(m, true); applySetts(m, engine.sky, setts); if (candy) applyCandyPaving(m); applyModernPaving(m); applyExactFog(m);
         return m;
       };
       cityGround = { modern: groundOf(false, false), setts: groundOf(true, false), candy: groundOf(false, true) };
       mats = { ground: engine.mats.ground, solid: facadeMat, lamp: makeLampMaterial() };
       buildCity();
       countryWorld = new CountryWorld(engine.scene, mats, (st) => fleet.build(st));
+      countryWorld.candyGround = roadCandy;
       countryWorld.exact = PREVIEW;   // (a scrubbed frame shows the same road pieces as the played one)
       elevatedReach = new ElevatedReach(engine.world, mats.solid);
       elevatedReach.exact = PREVIEW;   // (as countryWorld's)
@@ -865,11 +886,23 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
         kit.warm(engine.renderer, engine.scene);
         signAtlas.warm(engine.renderer, engine.scene); plateAtlas.warm(engine.renderer, engine.scene); marquee.warm(engine.renderer, engine.scene);
         keepMaterialWarm(engine.scene, mats.lamp);
-        for (const m of Object.values(cityGround)) keepMaterialWarm(engine.scene, m);
+        // (The modern city ground, and the first city's own paving: another city's is readied on the
+        // road before it, readyItems.)
+        const paving = journey.plan.style.theme ? THEME_BUILDS[journey.plan.style.theme.id]?.groundPaving : undefined;
+        for (const m of [cityGround.modern, ...(paving ? [cityGround[paving]] : []), ...(paving === "candy" ? [roadCandy] : [])]) keepMaterialWarm(engine.scene, m);
         for (const th of THEMES) th.warm?.(parts);
         baked = true;
       }
-      const target = Math.max(0, base + t);
+      // A road sign's hold. The programs the next city's theme needs compile on the frame after the
+      // first of a sign's shot (set below), which the board shows the while: the journey time stops
+      // for as long as they take, so the truck drives into the shot as if it was held for the sign.
+      const target = t < holdTill ? holdAt : Math.max(0, base + t - holdBy);
+      if (holdNext) {
+        const a = performance.now();
+        engine.compileNow(readyItems(holdNext));
+        const took = T?.holdSecs ?? (performance.now() - a) / 1000;
+        holdNext = null; holdAt = target; holdTill = t + took; holdBy += took;
+      }
       // The presentation runs on fixed ticks of journey time (see step); a scrub, a long jump ahead
       // or the first frame lands on a tick from a snapshot or from scratch, and replays from there.
       const K = Math.floor(target * TICK_HZ + 1e-6);
@@ -918,11 +951,12 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       atmosphere.update(t, engine, backdrop, sky, weather, truck.toon);
       for (const th of THEMES) th.frame?.(parts, shown, weather);   // (the trucks' looks, the themes' skies: theme.ts)
       // What a themed land will want LOOK_AHEAD s on, readied a little a frame: the trucks' looks
-      // (Truck.lookAhead) and the programs of what only its city draws (Theme.samples).
+      // (Truck.lookAhead) and the programs of what only its city draws (readyItems).
       {
         const soon = (id: ThemeId) => journey.themeReachAhead(id, LOOK_AHEAD) > 0;
         for (const t of [truck, other]) t?.lookAhead(soon("storybook"), soon("fair"), soon("victorian"));
-        for (const th of THEMES) if (th.samples && !sampled.has(th.id) && soon(th.id)) { sampled.add(th.id); engine.sampleAhead(th.samples()); }
+        // (Those not compiled on a sign's hold, a program a frame.)
+        for (const th of THEMES) if (!readied.has(th.id) && soon(th.id)) { readied.add(th.id); const s = readyItems(th.id); if (s.length) engine.sampleAhead(s); }
       }
       SETT_WET.value = weather.rain;   // (the Victorian city's wet stone: victorian-street.ts; the storybook's and the modern cities' too)
       truck.headlights = atmosphere.night > 0.3 || weather.fog > 0.5 || weather.rain > 0.5 || !!journey.country?.tunnelAt(journey.countryS, 40);
@@ -964,6 +998,12 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       crew.firstPerson(engine.camera);
       engine.compileStep();
       engine.draw(ctx);
+      // (This frame the first of a sign's shot on the road to a themed city not readied yet: the next
+      // compiles for it. The preview, which scrubs, has no holds, unless a test render asks for one.)
+      if ((!PREVIEW || T?.holdSecs !== undefined) && director.beat === "roadside" && director.variant === "sign" && journey.st.mode === "country") {
+        const id = journey.exitRoad?.inp.toStyle.theme?.id;
+        if (id && !readied.has(id)) { readied.add(id); holdNext = id; }
+      }
       if (held) presLoad(held);
       T?.onFrame?.(parts, t);
       if (cfg.debugHud) {

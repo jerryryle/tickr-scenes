@@ -354,6 +354,10 @@ export class CountryWorld {
   private m4 = new THREE.Matrix4(); private quat = new THREE.Quaternion(); private one = new THREE.Vector3(1, 1, 1); private v = new THREE.Vector3();
   // Per segment build state.
   private ox = 0; private oz = 0; private signNight = new SignNight(); private quads: Quad[] = []; private slots: number[] = []; private ads = false;
+  private story = false;   // (whether the segment has candy cobbles: candyGround)
+  // The ground for a segment with the storybook city's candy cobbles, which the shared ground
+  // leaves out (longday.ts roadCandy); the shared one when unset (in tests).
+  candyGround: THREE.Material | null = null;
 
   constructor(scene: THREE.Scene, private mats: CityMaterials, private fleet: FleetBuilder | null) {
     scene.add(this.group);
@@ -881,7 +885,7 @@ export class CountryWorld {
     this.treesHere.length = 0;
     R.center(s0, this.p);
     this.ox = this.p.x; this.oz = this.p.z;
-    this.quads = []; this.slots = []; this.ads = false; this.plates = new PlateSet();
+    this.quads = []; this.slots = []; this.ads = false; this.story = false; this.plates = new PlateSet();
     const g = new Batch(), s = new Batch(), glow = this.glow, spins: TurbineSpin[] = [];
     this.skFill = new Batch(); this.skInk = new InkBatch();   // (near the sketch city: drawn)
     this.prd = new PrdCards();   // (near the pop-up town: popped)
@@ -960,7 +964,7 @@ export class CountryWorld {
         const tar = pw > 0 ? lerpColor(CW.asphalt, PP_PAGE.road, pw) : paper(period > 0 ? lerpColor(CW.asphalt, CW.macadam, period) : story ? SB_STREET.asphalt : CW.asphalt);
         // (Its paving, paving.ts applyModernPaving: asphalt, macadam where the period has crept in, the
         // storybook's candy cobbles; the shoulders gravel, drawn as macadam. The sketch's is plain.)
-        if (drawn) g.aux.set(0, 0, -1); else this.paveTag(g, sm, period > 0 ? PAVE_MACADAM : story ? SB_COBBLES : PAVE_ASPHALT);
+        if (drawn) g.aux.set(0, 0, -1); else { this.paveTag(g, sm, period > 0 ? PAVE_MACADAM : story ? SB_COBBLES : PAVE_ASPHALT); if (story) this.story = true; }
         this.rbox(g, sm, 0, story ? -0.066 : -0.064, ln, 0.12, half * 2, tar, 0, gr);   // 4 mm under a city street's asphalt, which it meets at the gate
         if (!drawn) this.paveTag(g, sm, PAVE_MACADAM);
         for (const k of [-1, 1]) this.rbox(g, sm, k * (half + 0.9), -0.075, ln, 0.1, 1.8, card(paper(CW.shoulder)), 0, gr);
@@ -1116,7 +1120,8 @@ export class CountryWorld {
     // Assemble.
     const group = new THREE.Group();
     group.position.set(this.ox, 0, this.oz);
-    for (const [b, m] of [[g, this.mats.ground], [s, this.mats.solid], [glow, this.lightMat]] as const) { const mesh = b.build(m); if (mesh) group.add(mesh); }
+    const ground = this.story && this.candyGround ? this.candyGround : this.mats.ground;
+    for (const [b, m] of [[g, ground], [s, this.mats.solid], [glow, this.lightMat]] as const) { const mesh = b.build(m); if (mesh) group.add(mesh); }
     { const f = this.skFill.build(skFillMaterial()), k = this.skInk.build(skLandInkMaterial(), true); if (f) group.add(f); if (k) group.add(k); }
     { const t = this.prd.build(prdMaterial()); if (t) group.add(t); }
     let turbines: SegTurbines | null = null;
@@ -1139,7 +1144,7 @@ export class CountryWorld {
     for (const f of this.fleetJobs) { const o = this.fleet?.(f.stalls); if (o) { o.position.y += f.y; group.add(o); } }
     this.fleetJobs = [];
     const pm = this.plates.build(); if (pm) group.add(pm.mesh);
-    const hf = OCCLUSION.add(group, this.ox + this.group.position.x, this.oz + this.group.position.z, [this.mats.ground, prdMaterial()], "road");   // for the camera (occlusion.ts)
+    const hf = OCCLUSION.add(group, this.ox + this.group.position.x, this.oz + this.group.position.z, [ground, prdMaterial()], "road");   // for the camera (occlusion.ts)
     group.userData.onDispose = () => { for (const k of slots) signAtlas.release(k); if (sm) signAtlas.detach(sm); pm?.dispose(); OCCLUSION.remove(hf); turbines?.rotors.dispose(); turbines?.beacons.dispose(); };
     return group;
   }
