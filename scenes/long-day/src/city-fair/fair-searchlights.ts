@@ -8,7 +8,7 @@
 // The globe's fountains are posed here too, from the time alone: two rings of jets round the pool,
 // rising and falling in turn, day and night.
 import * as THREE from "three@0.187.0";
-import { Batch } from "../geom.ts";
+import { Batch, speck } from "../geom.ts";
 import type { CityPlan } from "../cityplan.ts";
 import type { DockLayout } from "../facilities.ts";
 import { DOCK_PLATFORM, dockDoorH, worksSite } from "../facilities.ts";
@@ -25,6 +25,7 @@ export class FairSearchlights {
   private v = new THREE.Vector3();
   private mat = new THREE.MeshBasicMaterial({ color: 0xc8dcff, vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
   private geo: THREE.BufferGeometry;
+  samples() { return [speck(this.geo, this.mat)]; }
   private jets: THREE.Mesh[] = [];
 
   constructor(private readonly world: THREE.Object3D, private readonly back: THREE.Object3D, private readonly solid: THREE.Material) {

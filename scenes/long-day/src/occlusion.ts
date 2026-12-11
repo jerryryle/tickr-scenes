@@ -25,13 +25,16 @@ class OcclusionMap {
     obj.traverse((o: any) => {
       if (!o.isMesh || o.isInstancedMesh || skip.includes(o.material)) return;
       const pos = o.geometry?.attributes?.position;
-      if (!pos || o.geometry.index) return;
+      if (!pos) return;
       m.multiplyMatrices(inv, o.matrixWorld);   // in obj's own frame
-      const ident = m.equals(IDENT4), a = pos.array as Float32Array;
-      for (let i = 0; i + 8 < pos.count * 3; i += 9) {
+      // (An indexed geometry, such as the pop-up city's cards, names its triangles' corners by index.)
+      const ident = m.equals(IDENT4), a = pos.array as Float32Array, ix = o.geometry.index?.array as ArrayLike<number> | undefined;
+      const corners = ix ? ix.length : pos.count;
+      for (let c = 0; c + 2 < corners; c += 3) {
         let ty0 = Infinity, ty1 = -Infinity, tx0 = Infinity, tx1 = -Infinity, tz0 = Infinity, tz1 = -Infinity;
-        for (let k = 0; k < 9; k += 3) {
-          let x = a[i + k], y = a[i + k + 1], z = a[i + k + 2];
+        for (let k = 0; k < 3; k++) {
+          const j = (ix ? ix[c + k] : c + k) * 3;
+          let x = a[j], y = a[j + 1], z = a[j + 2];
           if (!ident) { v.set(x, y, z).applyMatrix4(m); x = v.x; y = v.y; z = v.z; }
           if (y < ty0) ty0 = y; if (y > ty1) ty1 = y; if (x < tx0) tx0 = x; if (x > tx1) tx1 = x; if (z < tz0) tz0 = z; if (z > tz1) tz1 = z;
         }

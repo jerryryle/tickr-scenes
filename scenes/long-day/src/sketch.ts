@@ -267,8 +267,9 @@ float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 // drawn straight to the screen, encoded to sRGB.
 vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 void main() {
-  vec2 px = 1.0 / uRes, frag = vUv * uRes;
   vec3 orig = texture2D(uColor, vUv).rgb;
+  if (uWeight <= 0.0) { gl_FragColor = vec4(srgb(orig), 1.0); return; }   // (no sketch: the frame as drawn)
+  vec2 px = 1.0 / uRes, frag = vUv * uRes;
   // The boil: a smooth field of nudges under a pixel and a half wide, new for each drawing.
   vec2 uv = vUv + (vec2(vnoise(frag / 7.0), vnoise(frag / 7.0 + 31.7)) - 0.5) * 1.3 * px;
   vec3 col = texture2D(uColor, uv).rgb;
@@ -299,7 +300,8 @@ export class Sketch {
 
   constructor(w: number, h: number) {
     const depth = new THREE.DepthTexture(w, h, THREE.FloatType);
-    this.target = new THREE.WebGLRenderTarget(w, h, { samples: 4, depthTexture: depth, depthBuffer: true });
+    // (Half floats: every frame is drawn here in linear light, whose darks 8 bits would band.)
+    this.target = new THREE.WebGLRenderTarget(w, h, { samples: 4, depthTexture: depth, depthBuffer: true, type: THREE.HalfFloatType });
     this.target.texture.minFilter = this.target.texture.magFilter = THREE.LinearFilter;
     // (The pass writes its colours to the canvas as they are: they are the hexes as shown, unconverted.)
     const C = (x: number) => ({ value: new THREE.Color().setHex(x, THREE.LinearSRGBColorSpace) });
@@ -317,13 +319,13 @@ export class Sketch {
     SK.res.value.set(w, h);
   }
 
-  // The pass's program compiled and its buffer made on the GPU, at the start (longday.ts), so the first
-  // frame drawn as a sketch, out on the road in, isn't a long one.
+  // The pass's program compiled and its buffer made on the GPU, at the start (sketch-theme.ts warm).
   warm(r: THREE.WebGLRenderer) {
     r.compile(this.quad, this.cam);
     r.setRenderTarget(this.target); r.clear(); r.setRenderTarget(null);
   }
-  // The pass, from the target the frame was drawn into to the canvas.
+  // The pass, from the target the frame was drawn into to the canvas: the frame encoded to sRGB, and
+  // the sketch over it by its weight.
   finish(r: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera) {
     const u = this.mat.uniforms;
     u.uNear.value = camera.near; u.uFar.value = camera.far;

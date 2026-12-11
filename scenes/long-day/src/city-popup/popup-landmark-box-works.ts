@@ -18,7 +18,7 @@
 // The box line keeps to a >= 32.8, clear of the truck's yard and its swing in, and to n < 14, clear
 // of the hall's panel, which never reaches outside its own ground as it folds.
 import * as THREE from "three@0.187.0";
-import { Batch } from "../geom.ts";
+import { Batch, materialSpeck } from "../geom.ts";
 import type { Quad } from "../geom.ts";
 import type { CityPlan } from "../cityplan.ts";
 import { DOCK_PLATFORM, dockDoorW, dockStair, dockUsedBays, worksAnchor } from "../facilities.ts";
@@ -138,14 +138,14 @@ function bxwFactory(c: PpCards, B: PpBlockRef, r: () => number) {
   for (const nz of [-1, 1]) {
     // (The face's frame: U along it as seen from outside, at(d) on its foot's middle d proud of it.)
     const U: KgV3 = [nz, 0, 0], at = (d: number): KgV3 => [X, Y, Z + nz * (D + d)], F0: KgFace = { o: at(0), U, N: [0, 0, nz] };
-    kgCutQ(b, B, at(0.04), U, bxwTeeth(-A - 0.2, A + 0.2, H - 0.05, F.teeth, F.tooth, nz > 0), KG_T, KG.blue);
+    kgCutQ(b, B, at(0.04), U, bxwTeeth(-A - 0.2, A + 0.2, H - 0.05, F.teeth, F.tooth, nz > 0), KG_T, KG.blue, false, true);
     // The huge door, split at the middle line, its crayon outline and knob printed.
     const dw = 3.6, dh = H * 0.62;
-    kgCutQ(b, B, at(KG_STEP), U, kgRect(r, 0, dh / 2 + 0.02, dw, dh, 0.05), KG_TG, KG.yellow);
+    kgCutQ(b, B, at(KG_STEP), U, kgRect(r, 0, dh / 2 + 0.02, dw, dh, 0.05), KG_TG, KG.yellow, false, true);
     { const [px, , pz] = at(KG_STEP + KG_TG / 2); ppQPrint(b, B, px, Y + dh / 2 + 0.02, pz, dw * 0.94, dh * 0.97, 0, nz, KG_T_DOOR, KG.yellow); }
     // Window squares either side of the door, two rows of two.
     for (const s of [-1, 1]) for (const [cu, cv] of [[2.7, 2.0], [4.6, 2.0], [2.7, 4.9], [4.6, 4.9]]) kgWindow(b, F0, r, s * cu, cv, 1.3, KG.red);
-    kgCutQ(b, B, at(KG_STEP * 2.4), U, bxwGrass(r, 2 * A), KG_TG, KG.grass);
+    kgCutQ(b, B, at(KG_STEP * 2.4), U, bxwGrass(r, 2 * A), KG_TG, KG.grass, true);   // (its front face alone, as kgGrass cuts it)
   }
   // The chimney: a tall box on the roof in one quarter, two white paper stripes round it, and three
   // cotton-wool puffs drifting up from it.
@@ -249,6 +249,7 @@ const BXW_FLAT = 2, BXW_FOLD = 1, BXW_RIDE = 3, BXW_DROP = 0.25, BXW_STAY = 1.0;
 const BXW_LIFE = BXW_FLAT + BXW_FOLD + BXW_RIDE + BXW_DROP + BXW_STAY;
 export class BoxWorksFx {
   private group = new THREE.Group();
+  samples() { return [materialSpeck(this.mat)]; }
   private mat = (() => { const m = new THREE.MeshLambertMaterial({ vertexColors: true }); applyCraftPaper(m); return m; })();   // (the town's paper, by PCF.on: popup-craft.ts)
   private reel: THREE.Object3D | null = null;
   private wheels: THREE.Object3D[] = [];

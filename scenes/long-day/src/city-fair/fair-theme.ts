@@ -10,6 +10,7 @@ const LIGHTS_FADE = 5;   // (The searchlights take this many seconds to come up 
 export const FAIR: Theme = {
   id: "fair",
   setup(S) { lights = new FairSearchlights(S.engine.world, S.backdrop.scene, S.engine.mats.solid); },
+  samples() { return lights.samples(); },
   city(plan, dockOf) { lights.build(plan, dockOf); },
   looks(S) { const k = S.journey.themeReach("fair"); S.truck.atomic = k; if (S.other) S.other.atomic = k; },
   frame(S, shown, weather) {

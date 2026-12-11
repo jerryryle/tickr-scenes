@@ -14,7 +14,7 @@
 //    paper cloud hung with blue drops takes the sun's place and the clouds go grey; in snow or fog
 //    the sun stays away and the clouds stay white.
 import * as THREE from "three@0.187.0";
-import type { Batch } from "../geom.ts";
+import { speck, type Batch } from "../geom.ts";
 import { makeCanvas } from "../canvas.ts";
 import { mulberry32 } from "../rng.ts";
 import { kgCut, kgDisc, kgLolly } from "./popup-collage.ts";
@@ -207,7 +207,9 @@ export class KgSky {
     this.group.add(this.clouds, this.stars);
     scene.add(this.group);
   }
-  // (Made the first time it is shown, once the board's canvas class is known: canvas.ts.)
+  // A speck of its material (popup-theme.ts samples): one program serves all its pieces.
+  samples() { if (!this.sun) this.make(); return [speck(this.sun!.geometry, this.sun!.material as THREE.Material)]; }
+  // (Made the first time it is shown or sampled, once the board's canvas class is known: canvas.ts.)
   private make() {
     const tex = (cv: any) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
     const mat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false, depthWrite: false, side: THREE.DoubleSide });

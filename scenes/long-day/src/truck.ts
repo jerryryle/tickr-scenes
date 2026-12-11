@@ -980,7 +980,13 @@ export class Truck {
   private stepAhead(n: number) {
     for (const P of this.aheadPose) { P.p1.copy(P.o.position); P.q1.copy(P.o.quaternion); P.s1.copy(P.o.scale); P.o.position.copy(P.p); P.o.quaternion.copy(P.q); P.o.scale.copy(P.s); }
     this.root.updateMatrixWorld(true);
-    for (let i = 0; i < n; i++) if (this.ahead!.next().done) { this.ahead = null; break; }
+    // (Stopping after a step that gave a mesh a morph layout not drawn before: the truck's next
+    // draw compiles a program for it, so a frame compiles about one, not a whole truck's.)
+    for (let i = 0; i < n; i++) {
+      newMorphKind = false;
+      if (this.ahead!.next().done) { this.ahead = null; break; }
+      if (newMorphKind && n !== Infinity) break;
+    }
     for (const P of this.aheadPose) { P.o.position.copy(P.p1); P.o.quaternion.copy(P.q1); P.o.scale.copy(P.s1); }
     this.root.updateMatrixWorld(true);
     if (!this.ahead) this.aheadPose.length = 0;
@@ -2242,6 +2248,10 @@ function fitText(g: CanvasRenderingContext2D, text: string, max: number) {
   while (s.length > 1 && g.measureText(s).width > max) s = s.slice(0, -1);
   return s === text ? s : s.slice(0, -1) + "…";
 }
+// The morph layouts given out so far (a mesh's materials and its count of each kind of morph
+// target, which pick its program), and whether the last step gave out a new one (stepAhead).
+const morphKinds = new Set<string>();
+let newMorphKind = false;
 // addMorph puts relative position (and colour) deltas on a mesh as one more morph target, after any
 // it has (zero normals and colours for it where the others have those), and gives its index.
 function addMorph(o: THREE.Mesh, pos: Float32Array, col: Float32Array | null, nrm: Float32Array | null = null) {
@@ -2261,6 +2271,9 @@ function addMorph(o: THREE.Mesh, pos: Float32Array, col: Float32Array | null, nr
   o.updateMorphTargets();
   was.forEach((w, i) => { o.morphTargetInfluences![i] = w; });
   o.morphTargetInfluences![n] = 0;
+  const mats = Array.isArray(o.material) ? o.material : [o.material];
+  const kind = `${mats.map((m) => m.id).join(",")}|${n + 1}|${M.normal ? 1 : 0}${M.color ? 1 : 0}|${Object.keys(g.attributes).join("+")}|${(o as any).isInstancedMesh ? 1 : 0}`;
+  if (!morphKinds.has(kind)) { morphKinds.add(kind); newMorphKind = true; }
   return n;
 }
 function isUnder(o: THREE.Object3D, p: THREE.Object3D) { for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q === p) return true; return false; }

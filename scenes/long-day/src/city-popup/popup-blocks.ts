@@ -85,6 +85,13 @@ export class PpBlocks {
   // (Scrub tests: the motion of the entries not folded, in one figure, for longday.ts scrubTestLog. A
   // folded entry is left out: one the replay has from the chunk cache before playing forward added it.)
   digest() { let d = 0; for (let i = 0; i < this.e.length; i++) { const E = this.e[i]; if (E.mode) d += (i + 1) * (E.mode + E.t0 * 1e-3 + E.hd + E.bPrev + E.flex * 1e-3); } return d.toFixed(4); }
+  // Whether the block in `slot` is opening or closing (an extra's tab is never: it turns as a flap).
+  moving(slot: number) { const E = this.e[slot]; return !E.tab && (E.mode === 1 || E.mode === 3); }
+  // Whether the block in `slot` lies folded at rest, its standing pieces sunk out of sight (an
+  // extra's tab is never shut: it lies down as a flap).
+  shut(slot: number) { const E = this.e[slot]; return !E.tab && E.mode === 0; }
+  // Whether the extra's tab in `slot` lies down at rest.
+  down(slot: number) { const E = this.e[slot]; return E.tab && E.mode === 0; }
   // Sets every entry folded, or open where the truck at (x, z) heading `h` already is near it.
   reset(x: number, z: number, h: [number, number]) {
     for (const E of this.e) { const near = this.dist(E, x, z) < (E.tab ? PB.tabOpen : PB.open); E.mode = near ? 2 : 0; E.t0 = -1e9; E.hd = pbHeading(h); E.bPrev = 0; E.flex = 0; }
