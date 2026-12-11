@@ -73,11 +73,11 @@ export function popupCardMaterials(): THREE.Material[][] {
   }
   return popupMats;
 }
-// A batch of cards, drawn without the cutaway and the spot while neither can reach it (cutaway.ts
-// cutReaches).
-export function popupCards(): THREE.Group | null {
+// The chunk's batch of cards, drawn without the cutaway and the spot while neither can reach it
+// (cutaway.ts cutReaches), built a pass at a time (PpCards.steps); null for a chunk with none.
+export function popupCards(): Generator<void, THREE.Group | null, void> | null {
   const M = popupCardMaterials(), shadow = ppShadowMaterials(), S = new THREE.Sphere();
-  return DC.pp?.build((mesh, still) => M[cutReaches(S.copy(mesh.geometry.boundingSphere!).applyMatrix4(mesh.matrixWorld)) ? 0 : 1][still ? 1 : 0], (_m, still) => shadow[still ? 1 : 0]) ?? null;
+  return DC.pp?.steps((mesh, still) => M[cutReaches(S.copy(mesh.geometry.boundingSphere!).applyMatrix4(mesh.matrixWorld)) ? 0 : 1][still ? 1 : 0], (_m, still) => shadow[still ? 1 : 0]) ?? null;
 }
 // What a block of each district holds: its rows, corners and centre piece, by a draw from its seed.
 export function popupLayout(district: District, r: number, r2: number): PpLayout {
