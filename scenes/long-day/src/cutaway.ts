@@ -64,7 +64,8 @@ bool cutHides(vec3 p, int i) {
       if (cell.x == cell.y) discard;   // one even checkerboard: half the pixels, no rings
     }
   }
-#endif`);
+#endif
+`);
   };
   mat.customProgramCacheKey = () => prevKey() + "|cutaway-v9";
   mat.needsUpdate = true;
@@ -137,7 +138,8 @@ bool spotCut(vec3 f, float rad) {
       .replace("void main() {", `void main() {
 #ifndef CUT_FREE
   if (spotCut(uSpotFocus[0], uSpotRadius[0]) || spotCut(uSpotFocus[1], uSpotRadius[1])) discard;
-#endif`);
+#endif
+`);
   };
   mat.customProgramCacheKey = () => prevKey() + "|spot-v6";
   mat.needsUpdate = true;
