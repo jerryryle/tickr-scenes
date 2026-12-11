@@ -40,9 +40,10 @@ export class TestViews implements TestCamera {
   private t = 0; private t0 = NaN; private train = -1; private bend: { x: number; z: number; nx: number; nz: number; ex: number; ez: number } | null = null;   // (the tour's time; bend: lineBend's shot)
   private pass: { x: number; z: number; h: number } | null = null;   // ("monorailPass": the fixed spot, once set)
   private jamShot: { x: number; y: number; z: number; lx: number; lz: number } | null = null;   // ("jam": the fixed shot, once set up)
+  private subjectState = ""; private readonly subjectAt = new THREE.Vector3();   // (checkSubject's last report, "" in frame, and its scratch point)
   // `view`: the view's name; `jamAt`: for "jam", "x,z,h", where the truck will stand held, to set
-  // the shot up there from the first frame.
-  constructor(private readonly S: SceneParts, private readonly view: string, private readonly jamAt = "") {
+  // the shot up there from the first frame; `log`: where checkSubject reports.
+  constructor(private readonly S: SceneParts, private readonly view: string, private readonly jamAt = "", private readonly log: ((line: string) => void) | null = null) {
     const v = view;
     this.block = v.startsWith("block:") ? v.slice(6).split(",").map(Number) : null;
     this.at = v.startsWith("at:") ? v.slice(3).split(",").map(Number) : null;
@@ -51,7 +52,33 @@ export class TestViews implements TestCamera {
     this.fly = v.startsWith("fly:") ? v.slice(4).split(";").map((e) => e.split(",").map(Number)) : null;
     this.touring = v !== "" && !["countryTop", "vignette", "rear", "door", "yard", "dock", "dockIn", "dockSide", "siteEdge", "jam", "top", "chase"].includes(v) && !v.startsWith("crew");
   }
-  frame(dt: number) { return this.fixed(dt) || this.tour(dt); }
+  frame(dt: number) {
+    const took = this.fixed(dt) || this.tour(dt);
+    if (took) this.checkSubject();
+    return took;
+  }
+  // The views that film the truck report each time it leaves their frame or is hidden, and each
+  // time it is back, as "VIEW" log lines, which make shot and make replay turn into a failed
+  // render (Makefile view-check). The truck's points: both ends of a chase's truck, its back for
+  // "rear", its middle for the others; each is in the frame when it projects inside the frame's
+  // middle 96%.
+  private checkSubject() {
+    const v = this.view;
+    if (!this.log || !["chase", "countryTop", "top", "rear", "jam"].includes(v)) return;
+    const { engine, journey, truck } = this.S, cam = engine.camera, L = truckLayout(truck.model), p = truck.root.position, h = truck.heading;
+    const xs = v === "chase" ? [Math.min(L.rear, L.bedRear), L.front] : v === "rear" ? [L.bedRear] : [(L.rear + L.front) / 2];
+    cam.updateMatrixWorld();
+    let state = truck.root.visible ? "" : "hidden";
+    for (const x of xs) {
+      if (state) break;
+      const q = this.subjectAt.set(p.x + Math.cos(h) * x, p.y + 1.5, p.z - Math.sin(h) * x).project(cam);
+      if (q.z > 1 || Math.abs(q.x) > 0.96 || Math.abs(q.y) > 0.96) state = "out of frame";
+    }
+    if (state === this.subjectState) return;
+    const t = (journey.st.simTime + journey.frac).toFixed(1);
+    this.log(state ? `VIEW ${v}: the truck is ${state} from journey time ${t}s` : `VIEW ${v}: the truck is back in frame at journey time ${t}s`);
+    this.subjectState = state;
+  }
   // Whether this view streams the city round its own camera: a tour, or a cast vignette in view.
   streams() {
     if (this.touring) return true;
@@ -120,19 +147,19 @@ export class TestViews implements TestCamera {
       focus.copy(p); updateDriverSpot(engine.camera, null); return true;
     }
     if (this.view === "chase") {
-      // Test renders: level with the truck's back, 7 m to its left and 10 m over its ground,
-      // looking 40 m past its front at 1 m over the truck's own ground, so the truck stands in the
-      // frame's lower right with the street ahead past it, and a climb ahead rises in the frame.
-      // The camera stands higher than any truck, so a tractor's trailer, which swings off the
-      // tractor's line on a turn, never reaches it. The offset follows a heading eased after the
-      // truck's (0.05 a tick at 30 Hz); the camera follows the truck's position at once. The
-      // cutaway is off: the director's, set for its own camera, would thin the wrong things.
+      // Test renders: 12 m behind the truck's back, 4 m to its left and 5.5 m over its ground,
+      // looking 30 m past its front at 1 m over the truck's own ground, so the whole truck stands
+      // a little right of and below the frame's middle with the street ahead past it. (Higher and
+      // closer, the truck fell below the frame's bottom edge: the lens is 45 degrees tall.) The
+      // offset follows a heading eased after the truck's (0.05 a tick at 30 Hz); the camera
+      // follows the truck's position at once. The cutaway is off: the director's, set for its
+      // own camera, would thin the wrong things.
       const p = truck.root.position, cam = engine.camera, L = truckLayout(truck.model);
       if (this.chaseH !== this.chaseH) this.chaseH = truck.heading;
       else { const d = Math.atan2(Math.sin(truck.heading - this.chaseH), Math.cos(truck.heading - this.chaseH)); this.chaseH += d * (1 - Math.pow(0.95, dt * 30)); }
-      const h = this.chaseH, fx = Math.cos(h), fz = -Math.sin(h), back = Math.min(L.rear, L.bedRear), ahead = L.front + 40;
+      const h = this.chaseH, fx = Math.cos(h), fz = -Math.sin(h), back = Math.min(L.rear, L.bedRear) - 12, ahead = L.front + 30;
       cam.fov = 45; cam.updateProjectionMatrix();
-      cam.position.set(p.x + fx * back - Math.sin(h) * 7, p.y + 10, p.z + fz * back - Math.cos(h) * 7);
+      cam.position.set(p.x + fx * back - Math.sin(h) * 4, p.y + 5.5, p.z + fz * back - Math.cos(h) * 4);
       cam.lookAt(p.x + fx * ahead, p.y + 1, p.z + fz * ahead);
       focus.copy(p); updateDriverSpot(cam, null); updateCutaway(cam, NO_CUT_BOXES, false); return true;
     }

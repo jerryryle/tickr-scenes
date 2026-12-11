@@ -473,8 +473,10 @@ export class Truck {
   private atomicR: ToonRegion[];   // (the shells the atomic truck rounds off: atomicRegions)
   private liveryMeshes: [THREE.Mesh, LiveryName][] = [];   // (the panels the atomic livery swaps onto: applyLivery)
   private liveryStep = 0;
-  // The parts are cut into strips once, for every look that bends them (sliceParts).
-  private sliced = false;
+  // The parts are cut into strips for the looks that bend them (sliceParts): cut says for which
+  // ([cartoon, atomic]), null while they are as built. unsliced holds each cut part's geometry as built.
+  private cut: [boolean, boolean] | null = null;
+  private unsliced: [THREE.Mesh, THREE.BufferGeometry][] = [];
   // In the sketch city the truck is drawn in ink (sketchLines): each of its parts' creased edges, a
   // child of the part, so it swings with a door or a ramp. Its paint is toned by the kit (sketch.ts
   // applySketchTone). sketchInk holds the lines, made the first time they are wanted.
@@ -996,13 +998,19 @@ export class Truck {
   // `carriage` want them, a part of the truck at a step (FleetBaker builds its templates over
   // several frames with it); update makes them at once. Each is a morph target on every mesh it
   // changes, relative (it holds the change), worked out in the frame of the truck (or its trailer)
-  // with the parts as they were built (the driver's door shut, the trailer straight). The parts are
-  // first cut into strips across every look's curving bands (sliceParts), since slicing replaces a
-  // geometry and its morph targets with it. (Each leaves out the roll-up door's slats, rebuilt as
-  // they move, and kit geometry shared between trucks.)
+  // with the parts as they were built (the driver's door shut, the trailer straight). Before the
+  // cartoon or the atomic truck, the parts are cut into strips across that look's curving bands
+  // (sliceParts); the carriage needs no cut. A look the parts are not cut for, once a look is made,
+  // undoes them all (unmake) and makes them again on parts cut for every one, since slicing
+  // replaces a geometry and its morph targets with it. (Each leaves out the roll-up door's slats,
+  // rebuilt as they move, and kit geometry shared between trucks.)
   *shapeSteps(wantToon = this.toon > 0, wantAtomic = this.atomic > 0, wantCarriage = this.carriage > 0): Steps<void> {
-    const toon = wantToon && !this.toonMade, atomic = wantAtomic && !this.atomicMade, carriage = wantCarriage && !this.carriageMade;
-    if ((toon || atomic || carriage) && !this.sliced) { this.sliced = true; yield* this.sliceParts(); }
+    let toon = wantToon && !this.toonMade, atomic = wantAtomic && !this.atomicMade, carriage = wantCarriage && !this.carriageMade;
+    if (this.needsRecut(toon, atomic)) {
+      toon = wantToon || this.toonMade; atomic = wantAtomic || this.atomicMade; carriage = wantCarriage || this.carriageMade;
+      this.unmake();
+    }
+    if ((toon || atomic) && !this.cut) { this.cut = [toon, atomic]; yield* this.sliceParts(toon, atomic); }
     if (toon) { this.toonMade = true; yield* this.makeToon(); }
     if (atomic) { this.atomicMade = true; yield* this.makeAtomic(); }
     if (carriage) { this.carriageMade = true; yield* this.makeCarriage(); }
@@ -1023,8 +1031,13 @@ export class Truck {
   private ahead: Steps<void> | null = null;
   private aheadLooks: [boolean, boolean, boolean] = [false, false, false];
   private aheadPose: { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Euler; s: THREE.Vector3; p1: THREE.Vector3; q1: THREE.Euler; s1: THREE.Vector3 }[] = [];
+  // With no look shown or wanted soon, the looks made are undone (unmake), so a truck out of a
+  // themed land draws its parts as built. A look the parts must be cut again for waits while a look
+  // made on them still shows: update then makes them all at once.
   lookAhead(toon: boolean, atomic: boolean, carriage: boolean) {
-    if (!this.ahead && ((toon && !this.toonMade) || (atomic && !this.atomicMade) || (carriage && !this.carriageMade))) {
+    const shown = this.toon > 0 || this.atomic > 0 || this.carriage > 0;
+    if (!this.ahead && !toon && !atomic && !carriage && !shown && this.made) this.unmake();
+    if (!this.ahead && ((toon && !this.toonMade) || (atomic && !this.atomicMade) || (carriage && !this.carriageMade)) && !(shown && this.needsRecut(toon && !this.toonMade, atomic && !this.atomicMade))) {
       this.aheadPose.length = 0;
       this.root.traverse((o) => { this.aheadPose.push({ o, p: new THREE.Vector3(), q: new THREE.Euler(), s: new THREE.Vector3(), p1: new THREE.Vector3(), q1: new THREE.Euler(), s1: new THREE.Vector3() }); });
       for (const P of this.aheadPose) { P.p1.copy(P.o.position); P.q1.copy(P.o.rotation); P.s1.copy(P.o.scale); }
@@ -1064,10 +1077,56 @@ export class Truck {
     if (this.trailer && !isUnder(this.trailer, this.body)) this.trailer.traverse((o) => { out.push([o, true]); });
     return out;
   }
+  private get made() { return this.toonMade || this.atomicMade || this.carriageMade; }
+  // Whether making the cartoon (toon) or the atomic truck (atomic) needs the parts cut again: they
+  // are cut for other looks, or a look is made on them as built.
+  private needsRecut(toon: boolean, atomic: boolean) {
+    if (!toon && !atomic) return false;
+    return this.cut ? (toon && !this.cut[0]) || (atomic && !this.cut[1]) : this.made;
+  }
+  // unmake undoes every look made: each cut part gets its geometry as built back, a part morphed as
+  // built gets a copy of its geometry without the morph targets, and what the looks grew (the parts
+  // they mark with userData.look, the carriage's spoked wheels and team) is taken off.
+  private unmake() {
+    for (const [m, g] of this.unsliced) { m.geometry.dispose(); m.geometry = g; }
+    this.unsliced = [];
+    const plain = new Map<THREE.BufferGeometry, THREE.BufferGeometry>();
+    for (const [m] of [...this.toonMeshes, ...this.atomicMeshes, ...this.carriageMeshes]) {
+      if (m.userData.look) continue;
+      const g = m.geometry;
+      if (Object.keys(g.morphAttributes).length) {
+        // (A fresh geometry: the renderer keeps a geometry's morph targets in a texture until it is disposed.)
+        let c = plain.get(g);
+        if (!c) {
+          c = new THREE.BufferGeometry();
+          for (const [n, a] of Object.entries(g.attributes)) c.setAttribute(n, a);
+          c.setIndex(g.index); c.groups = g.groups.map((q) => ({ ...q })); c.userData = g.userData; c.computeBoundingSphere();
+          plain.set(g, c);
+        }
+        m.geometry = c;
+      }
+      m.morphTargetInfluences = undefined; m.morphTargetDictionary = undefined;
+    }
+    for (const g of plain.keys()) g.dispose();
+    const grown: THREE.Object3D[] = [];
+    this.root.traverse((o) => { if (o.userData.look && !grown.some((q) => isUnder(o, q))) grown.push(o); });
+    for (const o of grown) {
+      o.removeFromParent();
+      o.traverse((q: any) => {
+        if (q.isInstancedMesh) q.dispose();
+        if (q.isMesh && !q.geometry.userData?.shared && q.geometry !== this.kit.spokeGeo) q.geometry.dispose();
+      });
+    }
+    for (const e of this.lookAnchors) e.a.position.copy(e.p0);
+    this.toonMeshes = []; this.atomicMeshes = []; this.carriageMeshes = []; this.liveryMeshes = []; this.lookAnchors = [];
+    this.windKey = null; this.spokes = null; this.team = null;
+    this.toonMade = this.atomicMade = this.carriageMade = false; this.cut = null;
+    this.toonShown = this.atomicShown = this.carriageShown = 0; this.liveryStep = 0;
+  }
   // sliceParts cuts each part near a shell into strips across the bands that curve, the cartoon's
-  // and the atomic truck's together (toonSlice), so the looks can bend them, and carries its
-  // primitives on (keepPrims) for the carriage.
-  private *sliceParts(): Steps<void> {
+  // (toon) or the atomic truck's (atomic) or both (toonSlice), so the looks can bend them, and
+  // carries its primitives on (keepPrims) for the carriage.
+  private *sliceParts(toon: boolean, atomic: boolean): Steps<void> {
     this.asBuilt();
     const invB = new THREE.Matrix4().copy(this.body.matrixWorld).invert(), invT = this.trailer ? new THREE.Matrix4().copy(this.trailer.matrixWorld).invert() : null;
     const M = new THREE.Matrix4();
@@ -1079,12 +1138,17 @@ export class Truck {
       M.multiplyMatrices(trailer ? invT! : invB, m.matrixWorld);
       keepPrims(m.geometry);
       for (const [R, RA] of pairs(trailer)) {
-        const c0 = toonCuts(R), c1 = toonCuts(RA, ATOMIC_STRIPS);
+        // (The parts near the cartoon's shell, unless only the atomic truck's is wanted.)
+        const c0 = toon ? toonCuts(R) : [[], [], []], c1 = atomic ? toonCuts(RA, ATOMIC_STRIPS) : [[], [], []], K = toon ? R : RA;
         for (const axis of [0, 1, 2] as const) {
           const P0 = m.geometry.getAttribute("position") as THREE.BufferAttribute;
           const sliced = yield* toonSlice(m.geometry, (i, out) => out.fromBufferAttribute(P0, i).applyMatrix4(M), axis, [...c0[axis], ...c1[axis]],
-            (c) => c.x > R.x0 - 0.1 && c.x < R.x1 + 0.1 && c.y > R.y0 - 0.1 && c.y < R.y1 + 0.3 && Math.abs(c.z) < R.hw + 0.3);
-          if (sliced.getAttribute("position").count !== P0.count) { m.geometry.dispose(); m.geometry = sliced; } else if (sliced !== m.geometry) sliced.dispose();
+            (c) => c.x > K.x0 - 0.1 && c.x < K.x1 + 0.1 && c.y > K.y0 - 0.1 && c.y < K.y1 + 0.3 && Math.abs(c.z) < K.hw + 0.3);
+          if (sliced.getAttribute("position").count !== P0.count) {
+            const built = this.unsliced.find(([q]) => q === m);
+            if (built) m.geometry.dispose(); else this.unsliced.push([m, m.geometry]);
+            m.geometry = sliced;
+          } else if (sliced !== m.geometry) sliced.dispose();
           yield;
         }
       }
@@ -1521,7 +1585,7 @@ export class Truck {
     yield;
     // The spoked wheels, in the truck's wheels' slots (poseSpokes).
     this.spokes = new THREE.InstancedMesh(kit.spokeGeo, kit.paint, this.wheelSlots.length);
-    this.spokes.frustumCulled = false;
+    this.spokes.frustumCulled = false; this.spokes.userData.look = "carriage";
     this.root.add(this.spokes);
 
     // The team: its axle bed, shafts or pole and harness, and the horses, turning with the front
@@ -1534,6 +1598,7 @@ export class Truck {
     root.add(A.build(kit.paint)!, shafts, harness);
     const horses = new HorseTeam(kit.paint, HORSE_COATS[[2, 0, 3, 0, 1][TRUCK_MODELS.indexOf(this.model)]], T.horses.length);
     root.add(...horses.meshes);
+    root.userData.look = "carriage";
     this.root.add(root);
     // (Unhitched, the shafts or pole tip forward about their back ends until their tips touch the ground.)
     const len = Math.hypot(T.tip[0] - T.rear[0], T.tip[1] - T.rear[1]);
