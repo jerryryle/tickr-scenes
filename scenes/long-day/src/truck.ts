@@ -1017,24 +1017,26 @@ export class Truck {
   // a frame (LOOK_AHEAD_STEPS) before update wants them, so neither the making nor the compiling of
   // the shaders their morph targets need lands in one frame. The making carries on across frames
   // in the pose it began in (aheadPose: each part's position, rotation and scale, as built), and
-  // the truck is put back as it was after each frame's steps.
+  // the truck is put back as it was after each frame's steps. (The rotations are kept as Euler
+  // angles: setPose turns the truck by its y angle alone, which a round trip through a quaternion
+  // can leave as x and z at pi, the truck upside down.)
   private ahead: Steps<void> | null = null;
   private aheadLooks: [boolean, boolean, boolean] = [false, false, false];
-  private aheadPose: { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3; p1: THREE.Vector3; q1: THREE.Quaternion; s1: THREE.Vector3 }[] = [];
+  private aheadPose: { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Euler; s: THREE.Vector3; p1: THREE.Vector3; q1: THREE.Euler; s1: THREE.Vector3 }[] = [];
   lookAhead(toon: boolean, atomic: boolean, carriage: boolean) {
     if (!this.ahead && ((toon && !this.toonMade) || (atomic && !this.atomicMade) || (carriage && !this.carriageMade))) {
       this.aheadPose.length = 0;
-      this.root.traverse((o) => { this.aheadPose.push({ o, p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), p1: new THREE.Vector3(), q1: new THREE.Quaternion(), s1: new THREE.Vector3() }); });
-      for (const P of this.aheadPose) { P.p1.copy(P.o.position); P.q1.copy(P.o.quaternion); P.s1.copy(P.o.scale); }
+      this.root.traverse((o) => { this.aheadPose.push({ o, p: new THREE.Vector3(), q: new THREE.Euler(), s: new THREE.Vector3(), p1: new THREE.Vector3(), q1: new THREE.Euler(), s1: new THREE.Vector3() }); });
+      for (const P of this.aheadPose) { P.p1.copy(P.o.position); P.q1.copy(P.o.rotation); P.s1.copy(P.o.scale); }
       this.asBuilt();
-      for (const P of this.aheadPose) { P.p.copy(P.o.position); P.q.copy(P.o.quaternion); P.s.copy(P.o.scale); P.o.position.copy(P.p1); P.o.quaternion.copy(P.q1); P.o.scale.copy(P.s1); }
+      for (const P of this.aheadPose) { P.p.copy(P.o.position); P.q.copy(P.o.rotation); P.s.copy(P.o.scale); P.o.position.copy(P.p1); P.o.rotation.copy(P.q1); P.o.scale.copy(P.s1); }
       this.root.updateMatrixWorld(true);
       this.ahead = this.shapeSteps(toon, atomic, carriage); this.aheadLooks = [toon, atomic, carriage];
     }
     if (this.ahead) this.stepAhead(LOOK_AHEAD_STEPS);
   }
   private stepAhead(n: number) {
-    for (const P of this.aheadPose) { P.p1.copy(P.o.position); P.q1.copy(P.o.quaternion); P.s1.copy(P.o.scale); P.o.position.copy(P.p); P.o.quaternion.copy(P.q); P.o.scale.copy(P.s); }
+    for (const P of this.aheadPose) { P.p1.copy(P.o.position); P.q1.copy(P.o.rotation); P.s1.copy(P.o.scale); P.o.position.copy(P.p); P.o.rotation.copy(P.q); P.o.scale.copy(P.s); }
     this.root.updateMatrixWorld(true);
     // (Stopping after a step that gave a mesh a morph layout not drawn before: the truck's next
     // draw compiles a program for it, so a frame compiles about one, not a whole truck's.)
@@ -1043,7 +1045,7 @@ export class Truck {
       if (this.ahead!.next().done) { this.ahead = null; break; }
       if (newMorphKind && n !== Infinity) break;
     }
-    for (const P of this.aheadPose) { P.o.position.copy(P.p1); P.o.quaternion.copy(P.q1); P.o.scale.copy(P.s1); }
+    for (const P of this.aheadPose) { P.o.position.copy(P.p1); P.o.rotation.copy(P.q1); P.o.scale.copy(P.s1); }
     this.root.updateMatrixWorld(true);
     if (!this.ahead) this.aheadPose.length = 0;
   }
