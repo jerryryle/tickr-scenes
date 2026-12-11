@@ -131,6 +131,13 @@ export class PpCards {
   // Builds the cards and their shadows, with the materials given, or picked by `card` and `shadow`
   // each time three.js reads them, given the mesh and whether every block of the batch is at rest.
   build(card: THREE.Material | PpPick, shadow: THREE.Material | PpPick): THREE.Group | null {
+    const g = this.steps(card, shadow);
+    for (;;) { const r = g.next(); if (r.done) return r.value; }
+  }
+  // build, a pass over the vertices at a time: a generator that yields between passes (a
+  // ChunkStreamer stage each). A Storybrook block's cards are about 28k vertices, and built at
+  // once they took 25 to 70 ms on the board.
+  *steps(card: THREE.Material | PpPick, shadow: THREE.Material | PpPick): Generator<void, THREE.Group | null, void> {
     const n = this.b.view().count;
     if (!n) return null;
     const pos = this.b.view().pos, P = this.pieces;
@@ -179,10 +186,12 @@ export class PpCards {
         flp.set(H ? [H.x - B.x, H.y - B.y0, H.z - B.z, H.axis] : [0, 0, 0, 0], v * 4);
       }
     });
+    yield;
     const cast = this.b.castIndex(), mesh = this.b.build(card instanceof THREE.Material ? card : ppPlaceholder)!, g = mesh.geometry;
     // (Every vertex needs an aux, untextured (z -1) where nothing printed.)
     if (!g.getAttribute("aAux")) { const ax = new Float32Array(n * 3); for (let v = 0; v < n; v++) ax[v * 3 + 2] = -1; g.setAttribute("aAux", new THREE.BufferAttribute(ax, 3)); }
     g.setAttribute("aBld", new THREE.BufferAttribute(bld, 4)); g.setAttribute("aPk", half(pk, 4)); g.setAttribute("aPar", half(par, 4)); g.setAttribute("aFlap", half(flp, 4));
+    yield;
     // (The normals as bytes and the colours as half floats, as ppCardSamples has them: a block's cards are millions of
     // vertices, and Storybrook's blocks are the heaviest in the catalogue. Each takes four components, so a vertex's
     // normal is 4 bytes and its colour 8: the board's GPU (V3D) reads only attributes whose stride is a multiple of 4
@@ -193,6 +202,7 @@ export class PpCards {
     const col = g.getAttribute("color").array as Float32Array, c4 = new Float32Array(n * 4).fill(1);
     for (let v = 0; v < n; v++) c4.set(col.subarray(v * 3, v * 3 + 3), v * 4);
     g.setAttribute("color", half(c4, 4));
+    yield;
     // (Folding moves vertices well outside where they were authored, and a shadow falls up to its
     // card's height times the sun's slant from it: the bounds grow to cover both, so a block out of
     // view is culled, its cards and shadows each a large share of a frame's vertices.)
@@ -203,6 +213,7 @@ export class PpCards {
     // (The shadow draws only the vertices that cast one, Batch.castIndex: a cut-out casts from its
     // front face alone, popup-collage.ts kgCut. Its geometry shares the cards' attributes.)
     const idx = ppShare(g, n);
+    yield;
     const cards = ppByPart(idx.map((_, v) => v), part, idx), shadows = cast ? ppByPart(cast, part, idx) : cards;
     g.setIndex(new THREE.BufferAttribute(cards.index, 1));
     let sg = g;
@@ -320,6 +331,10 @@ const float PP_PI = 3.14159265, PP_HALF = 1.5707963;
 // (How far under the panel's top a nearly folded piece sinks (m), and between which fractions of the
 // way to flat its angle b sinks it.)
 const float PP_SINK = -0.12, PP_SINK0 = 0.72, PP_SINK1 = 0.9;
+// (How far a sinking piece's depth moves away from the camera by the time it lies sunk (m), and
+// how far along its sinking the vertex is, which ppPose sets: ppCardMaterial.)
+const float PP_PUSH = 8.0;
+float ppSinking = 0.0;
 // (The angle θ past which a block's half lies shut: a hair short of PB.folded, where it settles.)
 const float PP_SHUT = ${(PB.folded - 0.005).toFixed(4)};
 vec3 ppRot(vec3 v, vec3 a, float t) { float c = cos(t), s = sin(t); return v * c + cross(a, v) * s + a * dot(a, v) * (1.0 - c); }
@@ -428,7 +443,7 @@ void ppPose(vec3 p, vec3 n) {
   }
   // (Nearly folded, a standing piece sinks into its half's panel: its cards, collapsed almost flat onto
   // each other, would flicker where they meet. It rises out again as the half lifts.)
-  if (mech != 0) { vec2 hn = s < 0.0 ? vec2(0.0, 1.0) : vec2(-e.y, e.x); q -= hn * (dot(q, hn) - PP_SINK) * smoothstep(PP_SINK0 * PP_HALF, PP_SINK1 * PP_HALF, b); }
+  if (mech != 0) { vec2 hn = s < 0.0 ? vec2(0.0, 1.0) : vec2(-e.y, e.x); ppSinking = smoothstep(PP_SINK0 * PP_HALF, PP_SINK1 * PP_HALF, b); q -= hn * (dot(q, hn) - PP_SINK) * ppSinking; }
 #endif
   // The overshoot once landed: one shear of the whole block along d.
   q.x += (st.y - b) * q.y;
@@ -460,7 +475,11 @@ export function ppCardMaterial(): THREE.MeshLambertMaterial {
     sh.uniforms.uPpState = PP.state; sh.uniforms.uPpTime = PP.time; sh.uniforms.uPpAtlas = PP.atlas; sh.uniforms.uPpLit = PP.lit; sh.uniforms.uPpGlow = PP.glow;
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + PP_GLSL + "attribute vec3 aAux; varying vec3 vPpAux;")
       .replace("#include <beginnormal_vertex>", "ppPose(position, normal);\nvec3 objectNormal = ppN;\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3( tangent.xyz );\n#endif")
-      .replace("#include <begin_vertex>", "vec3 transformed = ppP; vPpAux = aAux;");
+      .replace("#include <begin_vertex>", "vec3 transformed = ppP; vPpAux = aAux;")
+      // (A sinking piece's depth moves away from the camera along its own ray, PP_PUSH at the most,
+      // which leaves where it falls on the screen as it was. Its panel then hides it while it lies
+      // low and squashed, where its cards would otherwise fight the panel and each other.)
+      .replace("#include <project_vertex>", "#include <project_vertex>\nif (ppSinking > 0.0) { mvPosition.xyz *= 1.0 + PP_PUSH * ppSinking / length(mvPosition.xyz); gl_Position = projectionMatrix * mvPosition; }");
     // (A lit window's pane is where its tile leaves the card's own colour showing: after dark it
     // turns to lamplight and glows.)
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\n" + PP_PRINT_GLSL + "uniform vec2 uPpLit; uniform float uPpGlow;")

@@ -17,6 +17,7 @@ import { CONTENTS, DRAW, drawRecipe } from "./contents.ts";
 import type { Recipe } from "./contents.ts";
 import type { Quad } from "./geom.ts";
 import type { Frame2 } from "./placed.ts";
+import { disposeTree } from "./chunks.ts";
 import type { ChunkBuild } from "./chunks.ts";
 import { LAMP_SITES, PoolBuilder } from "./atmosphere.ts";
 import { truckExtents } from "./truckspec.ts";
@@ -931,10 +932,13 @@ DRAW.waterTower = (R, _g, s) => { waterTower(s, R.x as number, R.z as number, DC
 // A billboard on the roof `r` (its top `top`), facing side `side`, its ad (decor.ts AD_POOLS).
 DRAW.billboard = (R, _g, s) => { drawBillboard(s, rectFrom(R.r), R.top as number, R.side as number, R.ad as [string, number]); };
 
-// A generator (see ChunkStreamer): the doors in one stage, the block in the next. (Each stage
-// runs whole: cityBatches works through module state, CS and DC, that a stage leaves as it found
-// it for whatever runs between stages. Sign slots and lamp sites are taken only in the last stage,
-// after the last yield, so a build dropped at a yield, ChunkStreamer.clear, holds nothing.)
+// A generator (see ChunkStreamer): the doors in one stage, the block in the next, and the pop-up
+// city's cards a pass at a time after it (popupCards). (Each stage runs whole: cityBatches works
+// through module state, CS and DC, that a stage leaves as it found it for whatever runs between
+// stages, so the block's stage takes from DC all the rest needs. Sign slots are taken in the
+// block's stage, and a build dropped at a later yield, ChunkStreamer.clear, hands them back
+// through the group's onDispose. Lamp sites go in after the last yield: until then the group has
+// no place.)
 export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet: FleetBuilder | null = null): (cx: number, cz: number) => ChunkBuild {
   return function* (cx, cz) {
     // The entrance doors of the tile's kerb facilities (one per side, where kerbDoors found the building).
@@ -977,8 +981,10 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     }
     const ink = DC.ink.build();   // (the sketch city's lines: sketch.ts)
     if (ink) group.add(ink);
-    const cards = popupCards();   // (the pop-up city's cards: city-popup/popup-cards.ts)
-    if (cards) group.add(cards);
+    // (The pop-up city's cards, built after the rest, into a place kept for them among the rest:
+    // city-popup/popup-cards.ts.)
+    const cards = popupCards(), cardsAt = cards ? new THREE.Group() : null;
+    if (cardsAt) group.add(cardsAt);
     let signMesh: SignMesh | null = null;
     if (DC.quads.length) {
       const mesh = new THREE.Mesh(quadGeometry(DC.quads), signAtlas.material);
@@ -989,7 +995,6 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     if (plateMesh) group.add(plateMesh.mesh);
     const pools = DC.pools.build(); if (pools) group.add(pools);
     const lampSites = DC.lampSites.slice();
-    if (lampSites.length) LAMP_SITES.set(group, lampSites);   // their light: applyLampLight
     if (CT?.lampPool) group.userData.lampPool = CT.lampPool;
     group.userData.onDispose = () => { for (const k of slots) signAtlas.release(k); if (signMesh) signAtlas.detach(signMesh); plateMesh?.dispose(); LAMP_SITES.delete(group); };
     // Kept out of the scene (ChunkStreamer's cache): its lamps light nothing meanwhile. Its sign and
@@ -999,6 +1004,11 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     if (stalls.length && fleet) { const f = fleet(stalls); if (f) group.add(f); }
     group.userData.district = district;
     registerTradeSpins(group);   // (the emblems' moving parts: storybook-trades.ts TradeSpinners)
+    if (cards) {
+      let dropped = true;
+      try { const g = yield* cards; if (g) cardsAt!.add(g); dropped = false; } finally { if (dropped) disposeTree(group); }
+    }
+    if (lampSites.length) LAMP_SITES.set(group, lampSites);   // their light: applyLampLight
     return group;
   };
 }
