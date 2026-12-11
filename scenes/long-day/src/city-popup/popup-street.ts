@@ -193,6 +193,25 @@ function kgRainCanvas() {
 const KGS_STARS = 64, KGS_STAR_EL = [3.5, 15], KGS_STAR_R = 1.3;
 // The clouds' colour in rain, multiplying their white paper.
 const KGS_RAIN_GREY = 0x9aa4b4;
+// kgsMerge copies `base` n times into one geometry, each copy where `place` poses an object (its
+// position, rotation and scale) for piece i.
+function kgsMerge(base: THREE.BufferGeometry, n: number, place: (o: THREE.Object3D, i: number) => void) {
+  const o = new THREE.Object3D(), v = new THREE.Vector3(), P = base.getAttribute("position"), U = base.getAttribute("uv"), I = base.index!;
+  const pos = new Float32Array(n * P.count * 3), uv = new Float32Array(n * P.count * 2), idx: number[] = [];
+  for (let i = 0; i < n; i++) {
+    o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1);
+    place(o, i); o.updateMatrix();
+    for (let k = 0; k < P.count; k++) {
+      v.fromBufferAttribute(P, k).applyMatrix4(o.matrix).toArray(pos, (i * P.count + k) * 3);
+      uv[(i * P.count + k) * 2] = U.getX(k); uv[(i * P.count + k) * 2 + 1] = U.getY(k);
+    }
+    for (let k = 0; k < I.count; k++) idx.push(i * P.count + I.getX(k));
+  }
+  base.dispose();
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
+  return g;
+}
 export class KgSky {
   readonly group = new THREE.Group();
   private sun: THREE.Mesh | null = null;
@@ -212,27 +231,29 @@ export class KgSky {
   // (Made the first time it is shown or sampled, once the board's canvas class is known: canvas.ts.)
   private make() {
     const tex = (cv: any) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
-    const mat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false, depthWrite: false, side: THREE.DoubleSide });
+    // (Single-sided passes: each piece faces the backdrop's camera, so a double-sided material's back pass would draw nothing.)
+    const mat = (t: THREE.Texture) => { const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, fog: false, depthWrite: false, side: THREE.DoubleSide }); m.forceSinglePass = true; return m; };
     const S = 2 * KGS_D * Math.tan(KGS_SUN_R * KGS_DEG) * (256 / 172);
     const disc = new THREE.PlaneGeometry(S, S);
     this.sun = new THREE.Mesh(disc, mat(tex(kgSunCanvas())));
     this.moon = new THREE.Mesh(disc, mat(tex(kgMoonCanvas())));
     this.rain = new THREE.Mesh(new THREE.PlaneGeometry(S * 1.3, S * 1.3), mat(tex(kgRainCanvas())));
     for (const m of [this.sun, this.moon, this.rain]) { m.renderOrder = 2; this.group.add(m); }
-    const sm = mat(tex(kgStarCanvas())), sg = new THREE.PlaneGeometry(1, 1), rs = mulberry32(0x57a3);
-    for (let i = 0; i < KGS_STARS; i++) {
+    // The stars and the clouds are each one mesh, every piece placed in its geometry. (They draw
+    // before the hills' backlight, which is nearer: renderOrder -1.)
+    const rs = mulberry32(0x57a3);
+    const stars = new THREE.Mesh(kgsMerge(new THREE.PlaneGeometry(1, 1), KGS_STARS, (o, i) => {
       const a = (i / KGS_STARS + rs() * 0.02) * Math.PI * 2, e = (KGS_STAR_EL[0] + rs() * (KGS_STAR_EL[1] - KGS_STAR_EL[0])) * KGS_DEG, d = KGS_D * 1.1;
-      const w = 2 * d * Math.tan(KGS_STAR_R * (0.7 + rs() * 0.6) * KGS_DEG / 2), m = new THREE.Mesh(sg, sm);
-      m.scale.set(w, w, 1); m.position.set(Math.cos(a) * Math.cos(e) * d, Math.sin(e) * d, Math.sin(a) * Math.cos(e) * d); m.lookAt(0, 0, 0); m.rotateZ((rs() - 0.5) * 0.8);
-      this.stars.add(m);
-    }
-    const cm = this.cloudMat = mat(tex(kgCloudCanvas())), r = mulberry32(0xc10d), geo = new THREE.PlaneGeometry(1, 0.5);
-    for (let i = 0; i < KGS_CLOUDS; i++) {
+      const w = 2 * d * Math.tan(KGS_STAR_R * (0.7 + rs() * 0.6) * KGS_DEG / 2);
+      o.scale.set(w, w, 1); o.position.set(Math.cos(a) * Math.cos(e) * d, Math.sin(e) * d, Math.sin(a) * Math.cos(e) * d); o.lookAt(0, 0, 0); o.rotateZ((rs() - 0.5) * 0.8);
+    }), mat(tex(kgStarCanvas())));
+    const cm = this.cloudMat = mat(tex(kgCloudCanvas())), r = mulberry32(0xc10d);
+    const clouds = new THREE.Mesh(kgsMerge(new THREE.PlaneGeometry(1, 0.5), KGS_CLOUDS, (o, i) => {
       const a = (i / KGS_CLOUDS + r() * 0.05) * Math.PI * 2, e = (KGS_CLOUD_EL + (r() - 0.5) * 4) * KGS_DEG, d = KGS_D * 1.05, w = d * (0.1 + r() * 0.06);
-      const m = new THREE.Mesh(geo, cm); m.scale.set(w, w, 1);
-      m.position.set(Math.cos(a) * Math.cos(e) * d, Math.sin(e) * d, Math.sin(a) * Math.cos(e) * d); m.lookAt(0, 0, 0);
-      this.clouds.add(m);
-    }
+      o.scale.set(w, w, 1); o.position.set(Math.cos(a) * Math.cos(e) * d, Math.sin(e) * d, Math.sin(a) * Math.cos(e) * d); o.lookAt(0, 0, 0);
+    }), cm);
+    stars.renderOrder = clouds.renderOrder = -1;
+    this.stars.add(stars); this.clouds.add(clouds);
     this.group.traverse((o) => { o.frustumCulled = false; });
   }
   // Shown in Storybrook (`on`): the sun, the moon or the rain cloud placed for the camera's heading

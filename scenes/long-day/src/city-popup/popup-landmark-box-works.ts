@@ -287,7 +287,7 @@ export class BoxWorksFx {
     const part = (make: (b: Batch) => void, px: number, py: number, pz: number, parent: THREE.Object3D = this.group) => {
       const b = new Batch(); make(b);
       const o = new THREE.Object3D(), m = b.build(this.mat);
-      if (m) { m.geometry.translate(-px, -py, -pz); m.frustumCulled = false; o.add(m); }
+      if (m) { m.geometry.translate(-px, -py, -pz); o.add(m); }
       o.position.set(px, py, pz); parent.add(o); return o;
     };
     const Ln = BXW.line, Y0 = BXW.y0, nL = Ln.n, T = Ln.table, X = BXW.box, webW = X.d + 2 * X.h;
