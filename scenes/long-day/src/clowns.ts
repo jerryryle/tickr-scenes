@@ -10,7 +10,7 @@
 // they lift it (takeCar, takePed), then theirs: drawn here, a car by traffic.ts (lifted).
 // Stepped with street life (life.ts), on the journey's clock, and saved with the crowd: a scrub
 // replays them as played.
-import type { Figures } from "./figure.ts";
+import type { Drape, Figures } from "./figure.ts";
 import { walkSwing } from "./bodies.ts";
 import type { Body } from "./bodies.ts";
 import { hash2 } from "./rng.ts";
@@ -22,6 +22,8 @@ import type { Pose } from "./route.ts";
 import { SPECS, TRAILER, truckExtents } from "./truckspec.ts";
 import { KINGPIN_TO_AXLES } from "./truckspec.ts";
 import { CURB_H } from "./grid.ts";
+import { FLAT } from "./ground.ts";
+import type { Ground } from "./ground.ts";
 
 const CLOWN_AFTER = 30;   // s the truck stands held (journey.ts jamT) before they come (its honk is at 14)
 const CLOWN_AGAIN = 4;    // s still held, the last lot CLOWN_AWAY m off with theirs, before the next lot comes
@@ -68,6 +70,11 @@ export class Clowns {
   private since = 0;     // s held since the last lot were well away
   private came = false;  // a lot has come in this jam
   readonly obstacles: Obstacle[] = [];   // the clowns, for the truck and traffic to wait for (crowd.ts)
+  // The city's ground (ground.ts), from the last step. Every height here (a clown's feet, what they
+  // lift) is over the ground, which draw and lifted add: in a hill town, the plane of the ground
+  // under each clown, and the ground along what they carry, which is pitched to it.
+  private ground: Ground = FLAT;
+  private readonly plane = new GroundPlane();   // (the ground under the clown being drawn)
 
   clear() { this.waves.length = 0; this.since = 0; this.came = false; this.obstacles.length = 0; }
   reset() { this.clear(); this.nextId = 1; }
@@ -94,6 +101,7 @@ export class Clowns {
   // One step. `body`: the truck's own circles where it stands.
   step(j: Journey, traffic: Traffic, crowd: Crowd, body: Obstacle[]) {
     const st = j.st, dt = SIM_DT;
+    this.ground = j.plan.ground;
     for (const w of this.waves) {
       w.px = w.x; w.pz = w.z; w.ph = w.h; w.py = w.y;
       for (const c of w.clowns) { c.px = c.x; c.pz = c.z; c.ph = c.h; c.pphase = c.phase; }
@@ -279,14 +287,26 @@ export class Clowns {
 
   // The cars they carry, for traffic.ts to draw `alpha` of the way from the last step to this one.
   // (Its records kept and filled in again each frame: no garbage on a frame.)
+  // In a hill town it is pitched to the ground along it for the whole carry, as traffic had it on
+  // its wheels (trafficview.ts rideAt), so it rests on the hands of clowns standing on the grade.
   lifted(alpha: number, out: LiftDraw[]) {
     let n = 0;
+    const gr = this.ground;
     for (const w of this.waves) {
       if (!w.load || !("car" in w.load)) continue;
-      const L = out[n] ?? (out[n] = { car: w.load.car, x: 0, y: 0, z: 0, h: 0, roll: 0 });
+      const L = out[n] ?? (out[n] = { car: w.load.car, x: 0, y: 0, z: 0, h: 0, roll: 0, pitch: 0 });
       n++;
       L.car = w.load.car; L.x = w.px + (w.x - w.px) * alpha; L.z = w.pz + (w.z - w.pz) * alpha; L.h = clownLerpAng(w.ph, w.h, alpha) + w.flip; L.y = w.py + (w.y - w.py) * alpha;
       L.roll = w.state === "out" ? Math.sin(w.t * 6.5) * 0.05 : 0;
+      L.pitch = 0;
+      if (gr.flat) continue;
+      // (The chord of the ground under its wheels as traffic takes it: a Ryder truck's at its rear
+      // axle and 6 m on, any other's a third of its length either side of its middle. Its middle
+      // rides that chord.)
+      const fx = Math.cos(L.h), fz = -Math.sin(L.h), hl = w.load.car.len / 2, [b, f] = w.load.car.model ? [-3, 3] : [-0.62 * hl, 0.62 * hl];
+      const yb = gr.at(L.x + fx * b, L.z + fz * b), t = (gr.at(L.x + fx * f, L.z + fz * f) - yb) / (f - b);
+      L.pitch = Math.atan(t);
+      L.y += yb - t * b;
     }
     out.length = n;
   }
@@ -301,11 +321,20 @@ export class Clowns {
         if (!F.room(30)) break;
         const x = c.px + (c.x - c.px) * alpha, z = c.pz + (c.z - c.pz) * alpha, h = clownLerpAng(c.ph, c.h, alpha), ph = c.pphase + (c.phase - c.pphase) * alpha;
         const moving = Math.hypot(c.x - c.px, c.z - c.pz) > 0.01;
+        F.drape = this.ground.flat ? null : this.plane.set(this.ground, x, z);
         this.clown(F, c, x, z, h, ph, moving, lifting ? Math.min(1, y / 1.2) : 0);
+        F.drape = null;
       }
       if (w.load && "ped" in w.load && F.room(30)) {
         const x = w.px + (w.x - w.px) * alpha, z = w.pz + (w.z - w.pz) * alpha, h = clownLerpAng(w.ph, w.h, alpha);
-        clownLoad(F, w.load.ped, x, y, z, h, time);
+        // (In a hill town, on the chord of the ground under the two pairs carrying them, a quarter
+        // of their length either side of their middle.)
+        let gy = 0, t = 0;
+        if (!this.ground.flat) {
+          const a = w.L / 4, fx = Math.cos(h) * a, fz = -Math.sin(h) * a, yb = this.ground.at(x - fx, z - fz), yf = this.ground.at(x + fx, z + fz);
+          gy = (yb + yf) / 2; t = (yf - yb) / (2 * a);
+        }
+        clownLoad(F, w.load.ped, x, y + gy, z, h, time, t);
       }
     }
     F.end_();
@@ -313,6 +342,7 @@ export class Clowns {
 
   // A clown: white face, red nose, a wig in tufts, a ruff, pompoms down a baggy suit, long shoes;
   // sometimes a little hat. Running (arms pumping), or with arms up (`up` 0..1) to lift and carry.
+  // It is drawn as on flat ground, and in a hill town the drape `draw` sets stands it on the ground.
   private clown(F: Figures, c: ClownBody, x: number, z: number, h: number, phase: number, moving: boolean, up: number) {
     const w = walkSwing(phase, true), run = moving ? 1 : 0;
     const arms: [number, number] = up > 0 ? [2.95 * up + w.arms[0] * run * (1 - up), 2.95 * up + w.arms[1] * run * (1 - up)] : [w.arms[0] * run, w.arms[1] * run];
@@ -337,11 +367,28 @@ export class Clowns {
   }
 }
 
-// Someone carried flat on their back over the clowns' heads (along heading h, middle at y), legs
-// and arms kicking (and their dog, cart or balloon with them).
-function clownLoad(F: Figures, p: Ped, x: number, y: number, z: number, h: number, time: number) {
+// The ground under one clown as a plane (figure.ts Drape), so that its feet stand on a climbing
+// street: the height at the clown, and the slope from two more samples a quarter metre along x and
+// along z. A slope steeper than PLANE_MAX means a sample fell off the street onto a lot or a
+// junction's corner, and that way is taken as level.
+const PLANE_D = 0.25, PLANE_MAX = 0.2;
+class GroundPlane implements Drape {
+  private x = 0; private z = 0; private y = 0; private sx = 0; private sz = 0;
+  set(gr: Ground, x: number, z: number): this {
+    const y = gr.at(x, z), sx = (gr.at(x + PLANE_D, z) - y) / PLANE_D, sz = (gr.at(x, z + PLANE_D) - y) / PLANE_D;
+    this.x = x; this.z = z; this.y = y; this.sx = Math.abs(sx) > PLANE_MAX ? 0 : sx; this.sz = Math.abs(sz) > PLANE_MAX ? 0 : sz;
+    return this;
+  }
+  at(x: number, z: number, out: [number, number, number]) {
+    out[0] = this.y + this.sx * (x - this.x) + this.sz * (z - this.z); out[1] = this.sx; out[2] = this.sz;
+  }
+}
+
+// Someone carried flat on their back over the clowns' heads (along heading h, middle at y, rising
+// `grade` a metre along h), legs and arms kicking (and their dog, cart or balloon with them).
+function clownLoad(F: Figures, p: Ped, x: number, y: number, z: number, h: number, time: number, grade: number) {
   const s = p.s ?? 1, fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);
-  const at = (a: number, b: number, up: number): [number, number, number] => [x + fx * a + rx * b, y + up, z + fz * a + rz * b];
+  const at = (a: number, b: number, up: number): [number, number, number] => [x + fx * a + rx * b, y + up + grade * a, z + fz * a + rz * b];
   let q = at(0.1 * s, 0, 0); F.box(q[0], q[1], q[2], 0.24 * s, 0.62 * s, 0.36 * s, h, -Math.PI / 2, p.shirt);   // torso, head forward
   q = at(0.56 * s, 0, 0.02); F.box(q[0], q[1], q[2], 0.24 * s, 0.21 * s, 0.2 * s, h, -Math.PI / 2, p.skin);
   q = at(0.69 * s, 0, 0.02); F.box(q[0], q[1], q[2], 0.07 * s, 0.22 * s, 0.22 * s, h, -Math.PI / 2, p.hat ?? p.hair);

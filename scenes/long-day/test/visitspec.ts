@@ -47,15 +47,14 @@ class Run {
       const key = `${st.stopsDone}`;
       if (key !== this.dwellKey) { this.dwellKey = key; line += ` chores ${JSON.stringify(j.chores)}`; }
       const truck = this.truckFor(st.truck); truck.follow(p.x, p.z, p.h, p.k, 0);
-      { const l = j.truckLift(truck.wheelbase); truck.setGrade(l.y, l.grade); }
+      { const l = j.truckLift(truck.wheelbase); truck.standOn(l.y, l.grade, j.plan.ground); }
       // (The spare at a swap, or the old truck parked there: as crewmotion.ts has them.)
       let other: Truck | null = null;
       const om = st.spare ?? st.parked?.model ?? null;
       if (om) {
         other = om === st.truck ? this.truckFor(om, this.spares) : this.truckFor(om);
-        const q = {} as Pose;
-        if (st.spare) j.sparePose(q); else { q.x = st.parked!.x; q.z = st.parked!.z; q.h = st.parked!.h; }
-        other.follow(q.x, q.z, q.h, 0, 0);
+        const q = {} as Pose, oy = j.otherPose(q);
+        if (oy !== null) { other.follow(q.x, q.z, q.h, 0, 0); other.standOn(oy, 0, null); }
       }
       this.crew.update(SIM_DT, j, truck, other, new THREE.PerspectiveCamera());
       if (k % CREW_EVERY === 0) {

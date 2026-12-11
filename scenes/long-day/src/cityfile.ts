@@ -8,6 +8,12 @@
 // a label point inside it, so moving streets does not misattach them. A curved street stores its
 // bend: how far its middle lies to the left of the line from its first node to its second, driving
 // that way (negative: to the right), in metres. Coordinates are world metres.
+//
+// A format-2 file is a hill town (src/ground.ts): each node may carry its height `y` above the
+// datum, and each park block its level pads. tools/hilldraft.ts writes Millbrook's heights.
+// Millbrook has no park block, so its file has no pads. A format-1 file is flat, and a format-2
+// file has no sea and no tagged street (an elevated line, cable car, freeway or monorail), which
+// the loader checks.
 import { CityGraph, inPoly } from "./citygraph.ts";
 import type { RecipeRow } from "./contents.ts";
 import type { Control } from "./citygraph.ts";
@@ -22,7 +28,7 @@ import type { FwCurve } from "./freewaygeom.ts";
 import type { ExitKind } from "./route.ts";
 
 export interface CityFile {
-  format: 1;
+  format: 1 | 2;
   id: string;                     // (It is <style>-<slug>, as in the file's name.)
   name: string;
   style: StyleId;
@@ -54,6 +60,7 @@ export interface CityFileContents { blocks: Record<number, RecipeRow[]>; streets
 export interface CityFileFreeway { gate: { ix: number; iz: number; dir: number }; merge: boolean; exit?: ExitKind; curve?: FwCurve }
 export interface CityFileNode {
   id: number; x: number; z: number;
+  y?: number;                     // (It is the junction's height in a format-2 file, when not 0.)
   k: [number, number];            // (It is the node's hash key, the old grid's ix and iz.)
   control?: Control;              // (It is "stop" or "none" where the junction has no signals.)
   poles?: [number, number, number, number, number][];   // (Its signal poles: each [arm, x, z, heading, mast reach], signals.ts SignalPole. A Victorian signalled junction without them has a constable instead: tools/vicjunctions.ts.)
@@ -92,7 +99,11 @@ export interface CityFileBlock {
   outside?: true;                 // (The block is not part of the town.)
   lots?: CityFileLot[];           // (Its lots, when it is hand-shaped: in place of those the rules pick, tools/ruleblocks.ts buildLots.)
   doors?: CityFileDoor[];         // (Its facility's front doors, at most one a side; an empty list when it has none: city.ts kerbDoors.)
+  pads?: CityFilePad[];           // (A format-2 park's level pads: ground.ts Ground.park.)
 }
+// A level pad in a hill town's park, for what must stand level there (its stand, pond or fountain):
+// a disc of radius r round (x, z) at height y above the datum.
+export type CityFilePad = [number, number, number, number];
 // A facility's front door on side `side` of its block (the side's index in the block's faces, as
 // the city's graph numbers them): `a` metres along that side's frontage and `n` metres in from its
 // edge, its frame's and panel's colours, its half width and height, whether its facade paints it
@@ -102,8 +113,12 @@ export interface CityFileDoor { side: number; a: number; n: number; frame: numbe
 // A lot of a hand-shaped block: on the face along `street` on its `side` looking from its first node
 // to its second, from `a0` to `a1` metres along that face's frontage (from the node it starts at:
 // the first node for the right side, the second for the left) and `depth` metres in. Its building
-// may give its floors and its walls' colour; the rest is its district's, as on any lot.
-export interface CityFileLot { street: number; side: "l" | "r"; a0: number; a1: number; depth: number; floors?: number; wall?: number }
+// may give its floors and its walls' colour; the rest is its district's, as on any lot. A `back` lot
+// is a hill town's lower row (tools/hilldraft.ts): its block's facility has no door on its face and no
+// stop is made at it (journey.ts stopGoals, tools/doorprobe.ts).
+export interface CityFileLot { street: number; side: "l" | "r"; a0: number; a1: number; depth: number; floors?: number; wall?: number; back?: true }
+// The face a lot fronts (citygraph.ts: a street's right face is 2 street, its left 2 street + 1).
+export function lotFace(l: CityFileLot): number { return l.street * 2 + (l.side === "r" ? 0 : 1); }
 
 export const STREET_HALF = 9, STREET_KERB = 3;
 
@@ -117,8 +132,9 @@ export function arcOf(ax: number, az: number, bx: number, bz: number, bend: numb
 // The city's street graph, a few pieces at a time (slices.ts). It throws on a file whose blocks
 // and labels do not pair one to one.
 export function* graphOfFile(F: CityFile): Steps<CityGraph> {
+  if (F.format === 2 && (F.sea || F.freeway || F.streets.some((s) => s.tags?.length))) throw new Error(`${F.id}: a hill town (format 2) has no sea, freeway or tagged street`);
   const G = new CityGraph(), node = new Map<number, number>(), street = new Map<number, number>();
-  for (const n of F.nodes) node.set(n.id, G.addNode(n.x, n.z, n.k[0], n.k[1]));
+  for (const n of F.nodes) node.set(n.id, G.addNode(n.x, n.z, n.k[0], n.k[1], F.format === 2 ? n.y ?? 0 : 0));
   for (const s of F.streets) {
     const a = node.get(s.a)!, b = node.get(s.b)!, A = G.nodes[a], B = G.nodes[b];
     const arc = s.bend ? arcOf(A.x, A.z, B.x, B.z, s.bend) : {};

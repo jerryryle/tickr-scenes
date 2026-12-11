@@ -12,6 +12,13 @@
 // swung round), nor passes through the truck's sides. And the driver's head is never inside what
 // they carry or push, nor do they stand in it (a pallet on the jack: more than CLIP_FOOT in from its edge), and neither they nor it ever jump from place to place; nor does what two
 // carry between them go out through the truck's sides.
+// In a hill town (Millbrook's cases, from its scenarios) the truck stands on the ground as
+// longday.ts places it (Truck.standOn), and everything the crew puts down is on the stop's own
+// ground: under the driver's and the worker's feet, the pallet jack, what they hold, the forklift,
+// the yard stack and the loads staged on the pavement the ground is the stop's within 1 cm, and
+// none of them is below it. The forklift stands where it stands in a flat town, within 1 cm: over
+// the road under the truck by 0, by DOCK_PLATFORM on a dock's platform, or by anything up to
+// CURB_H as it climbs the kerb. The parked forklift stands so over the stop's ground.
 // Args (all optional): the cases to play, by number (all of them by default).
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
@@ -23,11 +30,14 @@ import type { Pose } from "../src/route.ts";
 import { kerbDoors, parkedObstacles, pavementObstacles } from "../src/city.ts";
 import { Truck, TruckKit } from "../src/truck.ts";
 import { truckLayout } from "../src/truckspec.ts";
+import { CURB_H } from "../src/grid.ts";
+import { DOCK_PLATFORM } from "../src/facilities.ts";
 import type { TruckModel } from "../src/truckspec.ts";
 import { Crew } from "../src/crew.ts";
 import { HEAD_POINTS } from "../src/crewmotion.ts";
 import { CARGO_BY_ID } from "../src/cargo.ts";
 import { Character } from "../src/character.ts";
+import { SCENARIOS } from "../src/scenarios.ts";
 
 const proc = (globalThis as any).process;
 const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
@@ -54,10 +64,14 @@ const CASES: StopCase[] = [
   { what: "flatbed pickup lumber at Lakeview Lumber Yard; flatbed drop lumber at Westside Construction Site", n: 4, visit: {"city":"metro-midtown","arriveBy":"r28","truck":"box26","season":"spring","weather":"overcast","snow":false,"freight":"none","index":2,"clock":3588.7000000000003,"jobs":3,"dressing":722465638,"gags":3649904323,"drive":3,"stops":[{"stops":[{"kind":"swap","at":"-7,11","truck":"flatbed","job":14},{"kind":"pickup","at":"0,-2","cargo":"lumber","units":4,"job":14},{"kind":"drop","at":"0,4","cargo":"lumber","units":4,"job":14}],"counter":14,"noSwap":false,"intercity":false}]} },
   { what: "box26 drop bagged at Dogpatch Construction Site", n: 2, visit: {"city":"brick-brickport","arriveBy":"r50","truck":"box26","season":"autumn","weather":"clear","snow":false,"freight":"none","index":0,"clock":0,"jobs":15,"dressing":3903959219,"gags":2999743906,"drive":15,"stops":[{"stops":[{"kind":"pickup","at":"3,-7","cargo":"bagged","units":3,"job":16},{"kind":"drop","at":"3,-5","cargo":"bagged","units":3,"job":16}],"counter":16,"noSwap":false,"intercity":false}]} },
   { what: "box26 pickup carTires at Hank\u0027s Tire Distributor (dock); box26 drop carTires at Sunset Dealership", n: 6, visit: {"city":"coastal-bayview","arriveBy":"r71","truck":"box26","season":"winter","weather":"clear","snow":false,"freight":{"cargo":"beverages","units":16,"truck":"box26"},"index":1,"clock":1835.4,"jobs":13,"dressing":1780191474,"gags":3083245576,"drive":13,"stops":[{"stops":[{"kind":"pickup","at":"7,-12","cargo":"carTires","units":4,"job":8},{"kind":"pickup","at":"11,-12","cargo":"sofa","units":1,"job":15},{"kind":"drop","at":"11,-11","cargo":"carTires","units":2,"job":8},{"kind":"drop","at":"10,-11","cargo":"carTires","units":2,"job":8},{"kind":"drop","at":"10,-10","cargo":"sofa","units":1,"job":15}],"counter":15,"noSwap":false,"intercity":false}]} },
-  { what: "box26 pickup pumpkins at Westside Farm", n: 5, visit: {"city":"brick-millbrook","arriveBy":"r19","truck":"box26","season":"autumn","weather":"rain","snow":false,"freight":"none","index":0,"clock":0,"jobs":27,"dressing":4116205682,"gags":3570033748,"drive":27,"stops":[{"stops":[{"kind":"pickup","at":"6,-6","cargo":"pumpkins","units":4,"job":22},{"kind":"pickup","at":"10,1","cargo":"pumpkins","units":4,"job":38},{"kind":"drop","at":"7,3","cargo":"pumpkins","units":2,"job":38},{"kind":"drop","at":"6,3","cargo":"pumpkins","units":2,"job":38},{"kind":"drop","at":"2,-7","cargo":"pumpkins","units":4,"job":22}],"counter":38,"noSwap":false,"intercity":false}]} },
 ];
+// Millbrook's: a hand truck at a kerb stop 22 m up, a tractor-trailer at a dock and its pallet jack
+// at a kerb stop 22 m up, a swap 7 m up, a lift gate 7 m up, a garage's roof, a cow, tires into a
+// container stand's yard and a flatbed's lumber stacked on the road, 7 m up.
+for (const [name, n] of [["hillKerb", 2], ["hillDock", 1], ["hillCrest", 2], ["hillSwap", 1], ["hillGate", 1], ["hillGarage", 1], ["hillStand", 1], ["hillYard", 1], ["hillFlatbed", 2]] as const)
+  CASES.push({ what: `${name} (Millbrook)`, n, visit: SCENARIOS[name].visits![0] });
 const errs: string[] = [];
-let problems = 0, walked = 0, jackFrames = 0, worstJack = 0, worstWall = 0, worstSlip = 0;
+let problems = 0, walked = 0, jackFrames = 0, worstJack = 0, worstWall = 0, worstSlip = 0, grounded = 0, worstGround = 0, rested = 0, worstRest = 0, stackN = 0, liftN = 0, stagedN = 0;
 const fail = (m: string) => { problems++; if (errs.length < 20) errs.push(m); };
 const JUMP = 6;   // m/s: faster than the driver ever goes on foot
 const W_DROP = 0.25;   // m up or down in a step: more than a kerb
@@ -147,9 +161,15 @@ for (const [ci, c] of CASES.entries()) {
     if (st.mode !== "dwell") { for (const f of feet) f.reset(); jackBad = wallBad = slipBad = sideBad = false; prevR = null; lastAt = null; lastLoad = null; lastW = null; continue; }
     const p = j.renderPose(pose);
     truck.follow(p.x, p.z, p.h, p.k, 0);
+    { const l = j.truckLift(truck.wheelbase); truck.standOn(l.y, l.grade, j.plan.ground); }
+    const gr = j.plan.ground, stopG = gr.at(p.x, p.z);   // (the stop's ground: under its rear axle, a garage's roof's included)
     let other: Truck | null = null;
     const om = st.spare ?? st.parked?.model ?? null;
-    if (om) { other = om === st.truck ? truckFor(om, trucks2) : truckFor(om); if (st.spare) j.sparePose(pose); else if (st.parked) { pose.x = st.parked.x; pose.z = st.parked.z; pose.h = st.parked.h; } other.follow(pose.x, pose.z, pose.h, 0, 0); }
+    if (om) {
+      other = om === st.truck ? truckFor(om, trucks2) : truckFor(om);
+      const oy = j.otherPose(pose);
+      if (oy !== null) { other.follow(pose.x, pose.z, pose.h, 0, 0); other.standOn(oy, 0, null); }
+    }
     crew.update(SIM_DT, j, truck, other, cam);
     const stop = st.stops[0], ph = j.dwellPhase();
     const what = () => `case ${ci} t${st.simTime.toFixed(1)} ${st.truck} ${stop?.kind ?? ""} ${stop?.cargo ?? ""} at ${stop?.site?.name ?? "?"} (${ph.chore ? ph.chore.kind + (ph.chore.item ? " " + ph.chore.item : "") + (ph.chore.tool ? " " + ph.chore.tool : "") : ph.phase})`;
@@ -158,6 +178,34 @@ for (const [ci, c] of CASES.entries()) {
       nearKerb = (p) => { if (!kb) return false; const q = p.clone().applyMatrix4(inv); return Math.abs((q.x - kb.x) * kb.nx + (q.z - kb.z) * kb.nz) < 0.4; };
     }
     feet[0].see(crew.driver, what);
+    // On the stop's ground: what lies under each thing, and the thing not below it.
+    {
+      const on = (who: string, x: number, y: number, z: number) => {
+        const e = Math.abs(gr.at(x, z) - stopG);
+        grounded++; worstGround = Math.max(worstGround, e);
+        if (e > 0.01) fail(`${what()}: the ground under the ${who} at (${x.toFixed(1)}, ${z.toFixed(1)}) is ${gr.at(x, z).toFixed(2)} m, the stop's ${stopG.toFixed(2)}`);
+        if (y < stopG - 0.01) fail(`${what()}: the ${who} is ${(stopG - y).toFixed(2)} m below the stop's ground`);
+      };
+      // (Its height over `base`, against the heights it has in a flat town.)
+      const rest = (who: string, y: number, base: number) => {
+        const r = y - base, e = r >= 0 && r <= CURB_H ? 0 : Math.min(Math.abs(r), Math.abs(r - CURB_H), Math.abs(r - DOCK_PLATFORM));
+        rested++; worstRest = Math.max(worstRest, e);
+        if (e > 0.01) fail(`${what()}: the ${who} stands ${r.toFixed(3)} m over its ground`);
+      };
+      for (const [who, ch] of [["driver", crew.driver], ["worker", crew.helper]] as const) if (ch.root.visible) { const f = soles(ch); const lo = f[0].y < f[1].y ? f[0] : f[1]; on(`${who}'s foot`, lo.x, lo.y + 0.03, lo.z); }
+      const wp = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
+      if (jack.visible) { const q = wp(jack); on("pallet jack", q.x, q.y, q.z); }
+      const lg = (C.load as { group: THREE.Object3D } | null)?.group;
+      if (lg?.visible) { const q = wp(lg); on("load held", q.x, q.y + 0.03, q.z); }
+      if (C.forklift.visible) { liftN++; const q = wp(C.forklift); on("forklift", q.x, q.y, q.z); rest("forklift", q.y, truck.root.position.y); }
+      if (C.stack) { stackN++; const q = C.stack.position as THREE.Vector3; on("yard stack", q.x, q.y, q.z); if (Math.abs(q.y - stopG) > 0.01) fail(`${what()}: the yard stack at ${q.y.toFixed(2)} m, the stop's ground ${stopG.toFixed(2)}`); }
+      if (C.parkedForklift.visible) { const q = C.parkedForklift.position as THREE.Vector3; on("parked forklift", q.x, q.y, q.z); rest("parked forklift", q.y, stopG); }
+      for (const P of C.pave as { items: { x: number; y: number; z: number }[] }[]) for (const it of P.items) {
+        const g = gr.at(it.x, it.z);
+        grounded++; stagedN++;
+        if (it.y < g - 0.01 || it.y > g + 1.5) fail(`${what()}: a load staged on the pavement at (${it.x.toFixed(1)}, ${it.z.toFixed(1)}) stands at ${it.y.toFixed(2)} m over ground at ${g.toFixed(2)}`);
+      }
+    }
     // Never from one place to another in a step faster than a run (not climbing in or out of the cab).
     {
       const at = crew.driver.root.getWorldPosition(new THREE.Vector3()), k = ph.chore?.kind;
@@ -273,5 +321,5 @@ for (const [ci, c] of CASES.entries()) {
     } else { jackBad = wallBad = slipBad = sideBad = false; prevR = null; }
   }
 }
-console.log(`crew motion: ${(walked * SIM_DT).toFixed(0)} s walking watched; pallet jack out ${(jackFrames * SIM_DT).toFixed(0)} s, at worst ${(worstJack * 100).toFixed(1)} cm into the ground, ${(worstWall * 100).toFixed(1)} cm into a wall, sliding sideways at ${worstSlip.toFixed(2)} m/s`);
+console.log(`crew motion: ${grounded} things checked on their stop's ground (${liftN} frames of the forklift, ${stackN} of a stack, ${stagedN} staged loads), the worst ${(worstGround * 1000).toFixed(1)} mm off; ${rested} at a flat town's height over it, the worst ${(worstRest * 1000).toFixed(1)} mm off; ${(walked * SIM_DT).toFixed(0)} s walking watched; pallet jack out ${(jackFrames * SIM_DT).toFixed(0)} s, at worst ${(worstJack * 100).toFixed(1)} cm into the ground, ${(worstWall * 100).toFixed(1)} cm into a wall, sliding sideways at ${worstSlip.toFixed(2)} m/s`);
 if (errs.length) { for (const e of errs) console.error(e); console.error(`${problems} problems`); proc.exit(1); }

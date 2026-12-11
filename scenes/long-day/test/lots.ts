@@ -1,5 +1,6 @@
 // Test: a hand-shaped block (cityfile.ts CityFileLot) is built from the lots its file lists, in place
-// of those the rules pick (tools/ruleblocks.ts buildLots): one block of Millbrook, given one lot of its own with
+// of those the rules pick (tools/ruleblocks.ts buildLots): one block of Steelton, a flat brick city whose
+// blocks the rules lot (Millbrook's tier blocks list their lots already), given one lot of its own with
 // its floors and wall colour, has that lot and no other, a building on it, and its neighbours
 // unchanged; and a file with the lot reads back as written. (A city drafted by its rules, as the
 // drafting tools build it: a city that lists its contents draws them, its lots among them.)
@@ -16,7 +17,7 @@ import { cityFileOfPlan } from "../tools/cityfiles.ts";
 import "../tools/ruleblocks.ts";   // (the rules, for a city drawn without its contents file)
 
 const ltProc = (globalThis as any).process, ltFails: string[] = [];
-const F0: CityFile = { ...fileOf(cityById("brick-millbrook")!), contents: () => null }, P0 = new CityPlan(F0.key, STYLES.brick, F0.key, F0), G0 = P0.graph;
+const F0: CityFile = { ...fileOf(cityById("brick-steelton")!), contents: () => null }, P0 = new CityPlan(F0.key, STYLES.brick, F0.key, F0), G0 = P0.graph;
 // (A residential block with no site, its longest face 30 m or more.)
 const B = G0.blocks.find((b) => b.inCity && !b.water && !b.park && P0.district(b.kx, b.kz) === "residential" && siteLayout(P0, b.kx, b.kz).kind === "kerb"
   && b.faces.some((f) => G0.faceA1(f) - G0.faceA0(f) >= 30))!;

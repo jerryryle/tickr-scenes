@@ -13,6 +13,7 @@ import { CT } from "./palette.ts";
 import type { Rand } from "./rng.ts";
 import { CityPlan } from "./cityplan.ts";
 import { SAND, SEA_Y, cm2 } from "./citykit.ts";
+import { RING_CELL } from "./ground.ts";
 
 // ---- the countryside round the city -------------------------------------------------------------
 // Chunks outside the town's land (outline.ts), out to RING blocks past the square: the land under
@@ -49,6 +50,10 @@ export function buildOutskirts(ground: Batch, solid: Batch, plan: CityPlan, cx: 
   // it or out in the sea; beside the sea a cell goes down to the water, a solid edge. A few cm below
   // the country road's land (countryworld.ts), which overlaps this ring where they meet: at the
   // same height the two flickered against each other.
+  // In a hill town (ground.ts) each cell is four squares of the ring's grid at the ring's heights,
+  // each cut corner to corner as Ground.ring cuts it, so the land is where the ground says.
+  const gr = plan.ground, gn = BLOCK / RING_CELL + 1, ys = gr.flat ? null : new Float64Array(gn * gn);
+  if (ys) for (let i = 0; i < gn; i++) for (let j = 0; j < gn; j++) ys[j * gn + i] = gr.ring(ox + i * RING_CELL, oz + j * RING_CELL) - 0.11;
   let land = 0;
   for (let x = 0; x < BLOCK - 0.01; x += 12) for (let z = 0; z < BLOCK - 0.01; z += 12) {
     const wx = ox + x + 6, wz = oz + z + 6;
@@ -60,7 +65,12 @@ export function buildOutskirts(ground: Batch, solid: Batch, plan: CityPlan, cx: 
     // (A coastal town's coast is sand, as the country road's is: countryworld.ts.)
     if (CT?.outskirtCell) { CT.outskirtCell(ground, x, z, wx, wz, plan.seed); continue; }   // (a themed city's own land: ThemeBuild.outskirtCell)
     if (coast) ground.box(x + 6, (-0.11 + SEA_Y - 0.1) / 2, z + 6, 12, -0.11 - SEA_Y + 0.1, 12, plan.style.id === "coastal" ? SAND : col);
-    else ground.box(x + 6, -0.16, z + 6, 12, 0.1, 12, col);
+    else if (ys) {
+      for (let i = x / RING_CELL; i < (x + 12) / RING_CELL; i++) for (let j = z / RING_CELL; j < (z + 12) / RING_CELL; j++) {
+        const x0 = i * RING_CELL, z0 = j * RING_CELL, x1 = x0 + RING_CELL, z1 = z0 + RING_CELL, y00 = ys[j * gn + i], y10 = ys[j * gn + i + 1], y01 = ys[(j + 1) * gn + i], y11 = ys[(j + 1) * gn + i + 1];
+        ground.tri(x0, y00, z0, x1, y10, z0, x1, y11, z1, col); ground.tri(x0, y00, z0, x1, y11, z1, x0, y01, z1, col);
+      }
+    } else ground.box(x + 6, -0.16, z + 6, 12, 0.1, 12, col);
   }
   if (!land || plan.contents) return;   // (a city whose file lists its contents: its own trees and rocks, drawn with the tile's)
   // Trees and rocks, clear of the highway out of town (nor under an elevated line, nor the

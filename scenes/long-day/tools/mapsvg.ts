@@ -39,7 +39,7 @@ const LAYERS = [
   ["ground", "Ground and districts"], ["water", "Water and shore"], ["streets", "Streets and pavements"],
   ["names", "Street names"], ["controls", "Junction controls"], ["lots", "Lots"], ["buildings", "Buildings"],
   ["sites", "Sites"], ["doors", "Doors"], ["trees", "Trees and parks"], ["furniture", "Street furniture"], ["lines", "Freeway and elevated lines"], ["gates", "Gates"],
-  ["pins", "Pinned dressing"], ["markup", "Markup"],
+  ["heights", "Junction heights"], ["pins", "Pinned dressing"], ["markup", "Markup"],
 ] as const;
 type LayerId = typeof LAYERS[number][0];
 
@@ -123,6 +123,18 @@ export function citySvg(F: CityHead): string {
     if (N.control === "signal") add("controls", `<circle id="node-${N.id}" cx="${cmOf(N.x)}" cy="${cmOf(N.z)}" r="3" fill="#2e9e3e"><title>node ${N.id}: signals</title></circle>`);
     else if (N.control === "stop") add("controls", `<rect id="node-${N.id}" x="${cmOf(N.x - 2.5)}" y="${cmOf(N.z - 2.5)}" width="5" height="5" fill="#c0392b"><title>node ${N.id}: all-way stop</title></rect>`);
     else add("controls", `<circle id="node-${N.id}" cx="${cmOf(N.x)}" cy="${cmOf(N.z)}" r="2" fill="none" stroke="#fff" stroke-width="1"><title>node ${N.id}: no control</title></circle>`);
+  }
+
+  // A hill town's junction heights (ground.ts), each a label just north of its junction, and each
+  // climbing street's rise, from its first junction to its second, a third of the way along it.
+  if (!plan.ground.flat) {
+    for (const N of G.nodes) add("heights", `<text id="height-${N.id}" x="${cmOf(N.x)}" y="${cmOf(N.z - 4)}" font-size="${N.y ? 9 : 5}" font-weight="bold" text-anchor="middle" fill="${N.y ? "#a01c1c" : "#555"}" stroke="#fff" stroke-width="1.6" paint-order="stroke">${N.y}</text>`);
+    for (const st of G.streets) {
+      const y0 = G.nodes[st.n0].y, y1 = G.nodes[st.n1].y;
+      if (y0 === y1) continue;
+      const M = G.streetPt(st.id, st.len * 0.3, 0);
+      add("heights", `<text id="rise-${st.id}" x="${cmOf(M.x)}" y="${cmOf(M.z)}" font-size="5" text-anchor="middle" dominant-baseline="middle" fill="#ffb347">${y1 > y0 ? "+" : ""}${y1 - y0} m<title>street ${st.id}: ${(Math.max(...[0.3, 0.5, 0.7].map((u) => Math.abs(plan.ground.grade(st.id, st.len * u)))) * 100).toFixed(1)}%</title></text>`);
+    }
   }
 
   // Sites, and each block's facility.

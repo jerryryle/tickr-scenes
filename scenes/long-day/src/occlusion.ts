@@ -3,24 +3,36 @@
 // the country road's scenery), in 2 m cells, kept per chunk or road segment as they are built.
 // A line of sight is sampled against it, so a shot can be chosen (and nudged) to see the driver
 // and the truck without the see-through spotlight (cutaway.ts) having to cut through much.
+//
+// In a hill town (ground.ts) a chunk's field also holds the ground under each cell, taken once a
+// cell after its tall parts are mapped, and a cell's tall parts count only where they stand
+// HF_MIN_Y over that ground. A line of sight is then blocked by the ground too, so a hill or a
+// terrace's edge hides what is behind it, and a kerb or a bench on a raised street is not a wall.
 import * as THREE from "three@0.187.0";
+import type { Ground } from "./ground.ts";
 
 const HF_CELL = 2;
 const HF_TILE = 60;                // lookup tiles
 const HF_MIN_Y = 0.9;              // lower things (kerbs, sidewalks, low walls) never block a view
-interface HeightField { x0: number; z0: number; nx: number; nz: number; h: Float32Array; tiles: number[]; tag: string }
+// (g: a hill town's ground under each cell, null in a flat city.)
+interface HeightField { x0: number; z0: number; nx: number; nz: number; h: Float32Array; g: Float32Array | null; tiles: number[]; tag: string }
 // A truck or other solid box that moves (checked as an oriented box).
 export interface OccluderBox { x: number; z: number; h: number; ax0: number; ax1: number; hw: number; top: number }
 
-class OcclusionMap {
+export class OcclusionMap {
   private byTile = new Map<number, HeightField[]>();
   private tileKey(tx: number, tz: number) { return (tx + 32768) * 65536 + (tz + 32768); }
 
   // Map the tall parts of `obj` (its meshes, except in `skip` materials) once it is placed at (ox, oz).
-  add(obj: THREE.Object3D, ox: number, oz: number, skip: THREE.Material[], tag = ""): HeightField | null {
+  // In a hill town (`ground` not flat) the field covers the whole `size` m square of a city chunk
+  // at (ox, oz), so its ground blocks where nothing tall stands, and each cell takes the highest
+  // point of each triangle over it (clipTop) instead of the triangle's top: a long climbing skirt
+  // or plinth front is as high over each cell as it is there, not as high as its uphill end.
+  add(obj: THREE.Object3D, ox: number, oz: number, skip: THREE.Material[], tag = "", ground: Ground | null = null, size = 0): HeightField | null {
     obj.updateMatrixWorld(true);
-    const tris: number[] = [];
-    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    const hill = !!ground && !ground.flat;
+    const tris: number[] = [], clip: number[] = [];   // (clip: a hill town's triangles over more than one cell, their corners)
+    let x0 = hill ? ox : Infinity, z0 = hill ? oz : Infinity, x1 = hill ? ox + size : -Infinity, z1 = hill ? oz + size : -Infinity;
     const m = new THREE.Matrix4(), inv = new THREE.Matrix4().copy(obj.matrixWorld).invert(), v = new THREE.Vector3();
     obj.traverse((o: any) => {
       if (!o.isMesh || o.isInstancedMesh || skip.includes(o.material)) return;
@@ -37,13 +49,16 @@ class OcclusionMap {
           let x = a[j], y = a[j + 1], z = a[j + 2];
           if (!ident) { v.set(x, y, z).applyMatrix4(m); x = v.x; y = v.y; z = v.z; }
           if (y < ty0) ty0 = y; if (y > ty1) ty1 = y; if (x < tx0) tx0 = x; if (x > tx1) tx1 = x; if (z < tz0) tz0 = z; if (z > tz1) tz1 = z;
+          if (hill) CORNER[3 * k] = x + ox, CORNER[3 * k + 1] = y, CORNER[3 * k + 2] = z + oz;
         }
+        // (The ground is never below 0, so a triangle under HF_MIN_Y is low over it in a hill town too.)
         if (ty1 < HF_MIN_Y || tx1 - tx0 > 80 || tz1 - tz0 > 80) continue;
-        tris.push(tx0 + ox, tz0 + oz, tx1 + ox, tz1 + oz, ty1);
+        if (hill && (Math.floor(tx1 / HF_CELL) > Math.floor(tx0 / HF_CELL) + 1 || Math.floor(tz1 / HF_CELL) > Math.floor(tz0 / HF_CELL) + 1)) for (let k = 0; k < 9; k++) clip.push(CORNER[k]);
+        else tris.push(tx0 + ox, tz0 + oz, tx1 + ox, tz1 + oz, ty1);
         if (tx0 + ox < x0) x0 = tx0 + ox; if (tz0 + oz < z0) z0 = tz0 + oz; if (tx1 + ox > x1) x1 = tx1 + ox; if (tz1 + oz > z1) z1 = tz1 + oz;
       }
     });
-    if (!tris.length) return null;
+    if (!tris.length && !clip.length && !hill) return null;
     x0 = Math.floor(x0 / HF_CELL) * HF_CELL; z0 = Math.floor(z0 / HF_CELL) * HF_CELL;
     const nx = Math.ceil((x1 - x0) / HF_CELL) + 1, nz = Math.ceil((z1 - z0) / HF_CELL) + 1;
     if (nx * nz > 40000) return null;
@@ -53,7 +68,17 @@ class OcclusionMap {
       const k0 = Math.floor((tris[i + 1] - z0) / HF_CELL), k1 = Math.floor((tris[i + 3] - z0) / HF_CELL), top = tris[i + 4];
       for (let k = k0; k <= k1; k++) for (let j = i0; j <= i1; j++) { const c = k * nx + j; if (top > h[c]) h[c] = top; }
     }
-    const f: HeightField = { x0, z0, nx, nz, h, tiles: [], tag };
+    let g: Float32Array | null = null;
+    if (hill) {
+      for (let i = 0; i < clip.length; i += 9) clipTop(clip, i, x0, z0, nx, h);
+      // The ground, once a cell at its middle; what stands under HF_MIN_Y over it is not tall.
+      g = new Float32Array(nx * nz);
+      for (let k = 0, c = 0; k < nz; k++) for (let j = 0; j < nx; j++, c++) {
+        const y = g[c] = ground!.at(x0 + (j + 0.5) * HF_CELL, z0 + (k + 0.5) * HF_CELL);
+        if (h[c] < y + HF_MIN_Y) h[c] = 0;
+      }
+    }
+    const f: HeightField = { x0, z0, nx, nz, h, g, tiles: [], tag };
     this.place(f);
     return f;
   }
@@ -82,14 +107,22 @@ class OcclusionMap {
   }
   clear(tag?: string) { if (tag === undefined) { this.byTile.clear(); return; } for (const l of [...this.byTile.values()]) for (const f of [...l]) if (f.tag === tag) this.remove(f); }
 
-  heightAt(x: number, z: number): number {
+  // How high what stands at (x, z) reaches (in a hill town, the ground itself where nothing tall
+  // stands there): a line of sight lower than this is blocked.
+  heightAt(x: number, z: number): number { return this.cell(x, z, 0); }
+  // The ground under (x, z) in a hill town (0 in a flat city): what heightAt measures a tower from.
+  groundAt(x: number, z: number): number { return this.cell(x, z, 1); }
+  // The top of whatever tall stands at (x, z), 0 where nothing does (the ground left out).
+  private tallAt(x: number, z: number): number { return this.cell(x, z, 2); }
+  // (what: 0 heightAt, 1 groundAt, 2 tallAt; the highest over the fields covering the cell.)
+  private cell(x: number, z: number, what: number): number {
     const l = this.byTile.get(this.tileKey(Math.floor(x / HF_TILE), Math.floor(z / HF_TILE)));
     if (!l) return 0;
     let best = 0;
     for (const f of l) {
       const j = Math.floor((x - f.x0) / HF_CELL), k = Math.floor((z - f.z0) / HF_CELL);
       if (j < 0 || k < 0 || j >= f.nx || k >= f.nz) continue;
-      const hh = f.h[k * f.nx + j];
+      const c = k * f.nx + j, g = f.g ? f.g[c] : 0, hh = what === 1 ? g : what === 2 || f.h[c] > g ? f.h[c] : g;
       if (hh > best) best = hh;
     }
     return best;
@@ -97,11 +130,11 @@ class OcclusionMap {
 
   // Roughly how far `p` is from the nearest mapped tall thing (each sample a column from the
   // ground to its height), up to `r`: a camera kept this clear has no wall or tree crown against
-  // its lens.
+  // its lens. (The ground of a hill town is left to the camera's clamp: longday.ts confine.)
   clearance(p: THREE.Vector3, r: number): number {
     let best = r;
     for (let x = Math.floor(p.x - r); x <= Math.ceil(p.x + r); x++) for (let z = Math.floor(p.z - r); z <= Math.ceil(p.z + r); z++) {
-      const h = this.heightAt(x + 0.5, z + 0.5);
+      const h = this.tallAt(x + 0.5, z + 0.5);
       if (h < HF_MIN_Y) continue;
       const dh = Math.max(0, Math.hypot(p.x - x - 0.5, p.z - z - 0.5) - 0.5), dy = Math.max(0, p.y - h);
       best = Math.min(best, Math.hypot(dh, dy));
@@ -131,4 +164,37 @@ class OcclusionMap {
   }
 }
 const IDENT4 = new THREE.Matrix4();
+const CORNER = new Float64Array(9);   // (add's: a triangle's corners in the map's frame)
+// Clip triangle `i` of `t` (its corners x, y, z) to each cell its square spans, and raise the cell
+// to the triangle's highest point over it (the highest corner of what is left of it there).
+const CA = new Float64Array(27), CB = new Float64Array(27);
+function clipTop(t: number[], i: number, x0: number, z0: number, nx: number, h: Float32Array) {
+  let ax = Infinity, bx = -Infinity, az = Infinity, bz = -Infinity;
+  for (let k = 0; k < 9; k += 3) { ax = Math.min(ax, t[i + k]); bx = Math.max(bx, t[i + k]); az = Math.min(az, t[i + k + 2]); bz = Math.max(bz, t[i + k + 2]); }
+  const i0 = Math.floor((ax - x0) / HF_CELL), i1 = Math.floor((bx - x0) / HF_CELL), k0 = Math.floor((az - z0) / HF_CELL), k1 = Math.floor((bz - z0) / HF_CELL);
+  for (let k = k0; k <= k1; k++) for (let j = i0; j <= i1; j++) {
+    for (let q = 0; q < 9; q++) CA[q] = t[i + q];
+    let n = 3;
+    const cx = x0 + j * HF_CELL, cz = z0 + k * HF_CELL;
+    n = clipPlane(CA, n, CB, 0, 1, cx); n = clipPlane(CB, n, CA, 0, -1, -cx - HF_CELL);
+    n = clipPlane(CA, n, CB, 2, 1, cz); n = clipPlane(CB, n, CA, 2, -1, -cz - HF_CELL);
+    let top = -Infinity;
+    for (let q = 0; q < n; q++) if (CA[q * 3 + 1] > top) top = CA[q * 3 + 1];
+    const c = k * nx + j;
+    if (n && top > h[c]) h[c] = top;
+  }
+}
+// The polygon of `n` corners in `a` where s * p[axis] >= c (Sutherland-Hodgman), into `b`; its corner count.
+function clipPlane(a: Float64Array, n: number, b: Float64Array, axis: number, s: number, c: number): number {
+  let m = 0;
+  for (let q = 0; q < n; q++) {
+    const p = q * 3, r = ((q + 1) % n) * 3, dp = s * a[p + axis] - c, dr = s * a[r + axis] - c;
+    if (dp >= 0) { b[m * 3] = a[p]; b[m * 3 + 1] = a[p + 1]; b[m * 3 + 2] = a[p + 2]; m++; }
+    if ((dp < 0 && dr > 0) || (dp > 0 && dr < 0)) {
+      const u = dp / (dp - dr);
+      b[m * 3] = a[p] + (a[r] - a[p]) * u; b[m * 3 + 1] = a[p + 1] + (a[r + 1] - a[p + 1]) * u; b[m * 3 + 2] = a[p + 2] + (a[r + 2] - a[p + 2]) * u; m++;
+    }
+  }
+  return m;
+}
 export const OCCLUSION = new OcclusionMap();

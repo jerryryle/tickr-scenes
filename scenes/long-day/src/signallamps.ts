@@ -157,24 +157,31 @@ const STOP_GLYPHS = [["###", "#..", "###", "..#", "###"], ["###", ".#.", ".#.", 
 // (Where its posts stand, world (x, z), one per approach: stopSignPosts.) A themed city may draw
 // its own, or none (ThemeBuild.stopSign).
 export const STOP_Y = 2.15, STOP_POST = 0.04;   // m: the plate's middle up, and the post's radius
-export function buildStopSigns(solid: Batch, G: CityGraph, n: CNode, ox: number, oz: number, T: ThemeBuild | null = null) {
+// (`rise`: in a hill town, the ground at a world point less the node's, which each post is lifted
+// by, its node's frame lifting the rest: city.ts buildNode.)
+export function buildStopSigns(solid: Batch, G: CityGraph, n: CNode, ox: number, oz: number, T: ThemeBuild | null = null, rise: ((x: number, z: number) => number) | null = null) {
   if (n.control !== "stop") return;
   const posts = stopSignPosts(G, n);
   n.arms.forEach((arm, i) => {
     const at = posts.get(i);
     if (!at) return;
-    // Out along the arm: (ux, uz), towards the traffic coming in, is the way the sign faces; that
-    // traffic's right is (rx, rz).
-    const ux = Math.cos(arm.h), uz = -Math.sin(arm.h), rx = -uz, rz = ux;
-    const px = at[0] - ox, pz = at[1] - oz;
-    if (T?.stopSign) { T.stopSign(solid, px, pz, ux, uz, rx, rz); return; }
-    solid.cyl(px, (STOP_Y + 0.2) / 2, pz, STOP_POST, STOP_Y + 0.2, POLE, 6);
-    const R = 0.375 / Math.cos(Math.PI / 8);   // (75 cm across the flats)
-    stopPolygon(solid, px, pz, ux, uz, rx, rz, 8, R, STOP_POST + 0.01, 0x8a8f94, -ux, -uz);          // the back
-    stopPolygon(solid, px, pz, ux, uz, rx, rz, 8, R, STOP_POST + 0.02, 0xf2f2f2, ux, uz);            // the white rim
-    stopPolygon(solid, px, pz, ux, uz, rx, rz, 8, R * 0.88, STOP_POST + 0.025, 0xc81e1e, ux, uz);    // the red face
-    stopLetters(solid, px, pz, ux, uz, rx, rz);
+    const m = solid.mark();
+    stopSign(solid, arm, at, ox, oz, T);
+    if (rise) solid.liftFrom(m, rise(at[0], at[1]));
   });
+}
+function stopSign(solid: Batch, arm: CNode["arms"][number], at: [number, number], ox: number, oz: number, T: ThemeBuild | null) {
+  // Out along the arm: (ux, uz), towards the traffic coming in, is the way the sign faces; that
+  // traffic's right is (rx, rz).
+  const ux = Math.cos(arm.h), uz = -Math.sin(arm.h), rx = -uz, rz = ux;
+  const px = at[0] - ox, pz = at[1] - oz;
+  if (T?.stopSign) { T.stopSign(solid, px, pz, ux, uz, rx, rz); return; }
+  solid.cyl(px, (STOP_Y + 0.2) / 2, pz, STOP_POST, STOP_Y + 0.2, POLE, 6);
+  const R = 0.375 / Math.cos(Math.PI / 8);   // (75 cm across the flats)
+  stopPolygon(solid, px, pz, ux, uz, rx, rz, 8, R, STOP_POST + 0.01, 0x8a8f94, -ux, -uz);          // the back
+  stopPolygon(solid, px, pz, ux, uz, rx, rz, 8, R, STOP_POST + 0.02, 0xf2f2f2, ux, uz);            // the white rim
+  stopPolygon(solid, px, pz, ux, uz, rx, rz, 8, R * 0.88, STOP_POST + 0.025, 0xc81e1e, ux, uz);    // the red face
+  stopLetters(solid, px, pz, ux, uz, rx, rz);
 }
 // A stop sign's plate on its post at (px, pz) facing (ux, uz) (its traffic's right (rx, rz)), STOP_Y
 // up: a polygon of `sides` and circumradius R, d in front of the post's axis, facing (fx, fz). With
@@ -212,7 +219,9 @@ export function stopLetters(solid: Batch, px: number, pz: number, ux: number, uz
 // The storybook city's (`story`) stand where a pole would too, with no mast arm: a candy pole
 // leaning out over the kerb with a lollipop of three gumball lamps, the cross street's name
 // hand-lettered on a butter board under it (storybook-street.ts storySignal).
-export function buildSignals(solid: Batch, lamps: Batch, G: CityGraph, n: CNode, ox: number, oz: number, seed: number, plates: PlateSet | null = null, T: ThemeBuild | null = null) {
+// In a hill town each pole, with its arm, heads and plate, is lifted by `rise` at its foot (as
+// buildStopSigns' posts are), so a pole past its junction's mouth stands on the street there.
+export function buildSignals(solid: Batch, lamps: Batch, G: CityGraph, n: CNode, ox: number, oz: number, seed: number, plates: PlateSet | null = null, T: ThemeBuild | null = null, rise: ((x: number, z: number) => number) | null = null) {
   if (n.control !== "signal") return;
   const offset = signalOffset(n, seed), armY = 6.2, poles = signalPoles(G, n), phases = Math.max(2, n.phases);
   if (!poles.length && T?.constable) {
@@ -221,38 +230,44 @@ export function buildSignals(solid: Batch, lamps: Batch, G: CityGraph, n: CNode,
     return;
   }
   for (const { i, px: wx, pz: wz, h, toCentre } of poles) {
-    const arm = n.arms[i], px = wx - ox, pz = wz - oz;
-    const fx = Math.cos(h), fz = -Math.sin(h), reach = toCentre + 0.4;
-    // The arm reaches back over the lanes (to the traffic's left).
-    const ax = -Math.sin(h), az = -Math.cos(h), armH = Math.atan2(-az, ax);
-    // The cross street's name, on a plate facing the traffic: the street of the arm nearest square
-    // to this one in another phase.
-    let cross = "", best = Infinity;
-    if (plates) n.arms.forEach((b, j) => { if (n.phaseOf[j] === n.phaseOf[i]) return; const d = Math.abs(Math.abs(Math.atan2(Math.sin(b.h - arm.h), Math.cos(b.h - arm.h))) - Math.PI / 2); if (d < best) { best = d; cross = G.streets[b.street].name; } });
-    const code = n.phaseOf[i] + 4 * (Math.max(2, n.phases) - 2);
-    if (T?.signal) {
-      T.signal({ solid, lamps, px, pz, fx, fz, ax, az, toCentre, street: G.streets[arm.street], cross, plates, colors: LAMP_COLORS,
-        tag: (k, hide = false) => lamps.aux.set(lampTag(k, offset, hide), -(n.id + 1), code), tagOf: (k) => [lampTag(k, offset), -(n.id + 1), code] });
-      continue;
-    }
-    solid.cyl(px, armY / 2, pz, 0.16, armY, POLE, 6);
-    solid.box(px + ax * reach / 2, armY - 0.01, pz + az * reach / 2, reach + 0.16, 0.18, 0.16, POLE, armH);
-    if (cross && plates) {   // (over the arm, near the pole)
-      const sx = px + ax * 2.3, sz = pz + az * 2.3, y = armY + 0.42;
-      solid.box(sx, y, sz, 2.5, 0.42, 0.05, 0x1e6b3a, armH);
-      solid.box(sx, armY + 0.12, sz, 0.06, 0.12, 0.06, POLE);
-      plates.put(cross.toUpperCase(), sx - fx * 0.035, y, sz - fz * 0.035, 2.4, 0.3, Math.atan2(-fx, -fz));
-    }
-    // One head over each lane centre (1.5 m and 4.5 m from the centre line), lamps facing the
-    // approaching traffic: red on top, then yellow, then green.
-    for (const lane of [1.5, 4.5]) {
-      const hx = px + ax * (toCentre - lane), hz = pz + az * (toCentre - lane);
-      solid.box(hx, armY - 0.75, hz, 0.36, 1.25, 0.44, HOUSING, h);
-      for (const k of [0, 1, 2] as const) {
-        lamps.aux.set(lampTag(k, offset), -(n.id + 1), n.phaseOf[i] + 4 * (Math.max(2, n.phases) - 2));
-        lamps.box(hx - fx * 0.22, armY - 0.36 - k * 0.38, hz - fz * 0.22, 0.16, 0.3, 0.3, LAMP_COLORS[k], h);
-      }
-    }
+    const ms = solid.mark(), ml = lamps.mark(), mp = plates?.quads.length ?? 0;
+    signalPole(solid, lamps, G, n, i, wx - ox, wz - oz, h, toCentre, offset, armY, plates, T);
+    const dy = rise ? rise(wx, wz) : 0;
+    if (dy) { solid.liftFrom(ms, dy); lamps.liftFrom(ml, dy); if (plates) for (let k = mp; k < plates.quads.length; k++) plates.quads[k].y += dy; }
   }
   lamps.aux.set(0, 0, -1);
+}
+function signalPole(solid: Batch, lamps: Batch, G: CityGraph, n: CNode, i: number, px: number, pz: number, h: number, toCentre: number, offset: number, armY: number, plates: PlateSet | null, T: ThemeBuild | null) {
+  const arm = n.arms[i];
+  const fx = Math.cos(h), fz = -Math.sin(h), reach = toCentre + 0.4;
+  // The arm reaches back over the lanes (to the traffic's left).
+  const ax = -Math.sin(h), az = -Math.cos(h), armH = Math.atan2(-az, ax);
+  // The cross street's name, on a plate facing the traffic: the street of the arm nearest square
+  // to this one in another phase.
+  let cross = "", best = Infinity;
+  if (plates) n.arms.forEach((b, j) => { if (n.phaseOf[j] === n.phaseOf[i]) return; const d = Math.abs(Math.abs(Math.atan2(Math.sin(b.h - arm.h), Math.cos(b.h - arm.h))) - Math.PI / 2); if (d < best) { best = d; cross = G.streets[b.street].name; } });
+  const code = n.phaseOf[i] + 4 * (Math.max(2, n.phases) - 2);
+  if (T?.signal) {
+    T.signal({ solid, lamps, px, pz, fx, fz, ax, az, toCentre, street: G.streets[arm.street], cross, plates, colors: LAMP_COLORS,
+      tag: (k, hide = false) => lamps.aux.set(lampTag(k, offset, hide), -(n.id + 1), code), tagOf: (k) => [lampTag(k, offset), -(n.id + 1), code] });
+    return;
+  }
+  solid.cyl(px, armY / 2, pz, 0.16, armY, POLE, 6);
+  solid.box(px + ax * reach / 2, armY - 0.01, pz + az * reach / 2, reach + 0.16, 0.18, 0.16, POLE, armH);
+  if (cross && plates) {   // (over the arm, near the pole)
+    const sx = px + ax * 2.3, sz = pz + az * 2.3, y = armY + 0.42;
+    solid.box(sx, y, sz, 2.5, 0.42, 0.05, 0x1e6b3a, armH);
+    solid.box(sx, armY + 0.12, sz, 0.06, 0.12, 0.06, POLE);
+    plates.put(cross.toUpperCase(), sx - fx * 0.035, y, sz - fz * 0.035, 2.4, 0.3, Math.atan2(-fx, -fz));
+  }
+  // One head over each lane centre (1.5 m and 4.5 m from the centre line), lamps facing the
+  // approaching traffic: red on top, then yellow, then green.
+  for (const lane of [1.5, 4.5]) {
+    const hx = px + ax * (toCentre - lane), hz = pz + az * (toCentre - lane);
+    solid.box(hx, armY - 0.75, hz, 0.36, 1.25, 0.44, HOUSING, h);
+    for (const k of [0, 1, 2] as const) {
+      lamps.aux.set(lampTag(k, offset), -(n.id + 1), n.phaseOf[i] + 4 * (Math.max(2, n.phases) - 2));
+      lamps.box(hx - fx * 0.22, armY - 0.36 - k * 0.38, hz - fz * 0.22, 0.16, 0.3, 0.3, LAMP_COLORS[k], h);
+    }
+  }
 }

@@ -13,10 +13,14 @@
 // spot), "station0" to "station5" (a monorail's station), "block:kx,kz" (circling low over that
 // block), "at:x,z" (circling low over that point; "at:x,z,h" from 16 m out along heading h,
 // "at:x,z,h,d" from d m out and 9 m up, looking up over it), "eye:x,y,z,tx,ty,tz;..." (fixed
-// shots, each a camera place and the point it looks at, 3 s apiece in turn), "orbit" or "street"
-// (a tour of the nearest downtown); at a stop "rear", "door", "yard", "dock", "dockIn",
-// "dockSide", "top" and "siteEdge", and "crewSide", "crewBack", "crewFront", "crewQ" (close on the
-// driver on foot with a long lens); "elevated" (panning along the first elevated line out over its
+// shots, each a camera place and the point it looks at, 3 s apiece in turn;
+// "look:x,z,dy,tx,tz,tdy;..." the same in the journey's coordinates with each height over the
+// ground there), "fly:x,z,y,tx,tz,ty;..." (a flight through camera places in the journey's
+// coordinates, each looking at its point, 8 s from each to the next), "chase" (4 m behind the
+// truck, 6 m to its left and 8 m up, looking 40 m past its nose), "orbit" or "street" (a tour of
+// the nearest downtown); at a stop "rear", "door", "yard", "dock", "dockIn", "dockSide", "top"
+// and "siteEdge", and "crewSide", "crewBack", "crewFront", "crewQ" (close on the driver on foot
+// with a long lens); "elevated" (panning along the first elevated line out over its
 // ramp to the country; "elevatedHigh" from higher up), "elevatedStreet" (east along the street
 // beneath it), "elevatedBridge" (a bridge over a road out of town, where a line climbs again),
 // "elevatedTrain" (the train nearest the ramp east of town); "baton" (circling Baton Tower;

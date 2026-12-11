@@ -1,15 +1,18 @@
 // Test: a tractor-trailer never drives its trailer across a corner (citygraph.ts noTractor,
 // tools/tractorsweep.ts). Three parts.
-//  1. Each city named (by default one of each style, the grid's and an organic town's among them)
+//  1. Each city named (by default one of each style, the grid's and the hill town's among them)
 //     lists the moves the sweep bans, no more and no fewer: a hand edit that moved a pole, a piece
 //     of furniture or a junction since tools/tractorturns.ts wrote them shows here.
 //  2. In every catalogue city, the tractor can drive in by any gate to every street it is left
 //     (citygraph.ts tractorReach) and out by any gate from each.
-//  3. A tractor driven through two towns (Midtown, a grid; Millbrook, an organic town) never takes a
+//  3. A tractor driven through two towns (Midtown, a grid; Millbrook, the hill town) never takes a
 //     banned move, and its body (its trailer at its own angle) never comes to a signal pole or a
 //     stop sign's post. The 13 m trailer it had went through the corner's pole on nearly every right
 //     turn, 10 times in Midtown's first 15 minutes. Midtown now bans no move, so its run checks the
-//     shorter trailer, and Millbrook's checks the bans. test/signalposts.ts drives no tractor.
+//     shorter trailer. Millbrook's run is hillCrest's visit (src/scenarios.ts): from a dock on the
+//     foot through its signalled junctions and up the climbing streets to Third Terrace, its drop
+//     about 13 minutes in. A run that never comes within 25 m of a pole or post fails, since it
+//     checks no clearance. test/signalposts.ts drives no tractor.
 // Args (optional): city ids, for part 1.
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
@@ -18,6 +21,8 @@ import { CityPlan } from "../src/cityplan.ts";
 import { STYLES } from "../src/styles.ts";
 import { catalogue } from "../src/world.ts";
 import { parseVisitSpec } from "../src/visits.ts";
+import type { VisitSpec } from "../src/visits.ts";
+import { SCENARIOS } from "../src/scenarios.ts";
 import { signalPoles, stopSignPosts, STOP_PLATE } from "../src/signals.ts";
 import { SPECS, TRAILER, truckExtents } from "../src/truckspec.ts";
 import { tractorBans } from "../tools/tractorsweep.ts";
@@ -51,10 +56,11 @@ import { tractorBans } from "../tools/tractorsweep.ts";
     });
   }
   // 3. Driven.
-  for (const spec of ["city=metro-midtown,truck=tractor", "city=brick-millbrook,truck=tractor"]) {
-    const j = new Journey(readConfig({ seed: 1 } as SceneEnv), 0, "autumn", { visits: { 0: parseVisitSpec(spec) } });
+  const runs: [string, VisitSpec, number][] = [["city=metro-midtown,truck=tractor", parseVisitSpec("city=metro-midtown,truck=tractor"), 12], ["hillCrest", SCENARIOS.hillCrest.visits![0], 15]];
+  for (const [spec, visit, minutes] of runs) {
+    const j = new Journey(readConfig({ seed: 1 } as SceneEnv), 0, "autumn", { visits: { 0: visit } });
     let G: CityPlan["graph"] | null = null, posts: { x: number; z: number; r: number; what: string }[] = [], steps = 0, nearest = Infinity, route: unknown = null;
-    for (let i = 0; i < 12 * 60 / SIM_DT; i++) {
+    for (let i = 0; i < minutes * 60 / SIM_DT; i++) {
       j.step();
       if (j.st.mode !== "drive" || !j.path || j.st.truck !== "tractor") continue;
       if (j.plan.graph !== G) {
@@ -84,6 +90,7 @@ import { tractorBans } from "../tools/tractorsweep.ts";
     }
     console.log(`tractorturns: ${spec}: ${steps} tractor steps driven, nearest a pole or post came ${nearest.toFixed(2)} m`);
     if (!steps) errs.push(`${spec}: no tractor drove`);
+    else if (nearest === Infinity) errs.push(`${spec}: the tractor came within 25 m of no signal pole or stop sign's post, so no clearance was checked`);
   }
   if (errs.length) { for (const e of errs) console.error(e); proc.exit(1); }
   console.log("tractorturns ok");

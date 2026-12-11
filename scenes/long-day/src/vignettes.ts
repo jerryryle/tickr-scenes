@@ -47,6 +47,8 @@ import type { Obstacle } from "./traffic.ts";
 import { PVG_KINDS, PVG_VIEW } from "./city-popup/popup-vignettes.ts";
 import { _ga, adoptK, along, alongPts, blockNear, cast, castAt, city, crossing, crossSignal, day, districtAt, doorN, extra, faceRef, faceSpan, frameOf, frameOfFace, freeSpot, furniture, graph, leash, lerp, OLD_HAIR, P, PAPERBOY_PACE, pathPt, ptsLen, ramp, release, roundCorner, setVigGraph, sideFace, sideOk, sidePathYaw, sitting, sketch, spanOf, story, toBldg, toStreet, vEase, vic, wet, Y0 } from "./vignettekit.ts";
 import type { VisitSpec } from "./visits.ts";
+import { FaceDrape, FLAT } from "./ground.ts";
+import type { Ground } from "./ground.ts";
 import type { Cast, VFrame } from "./vignettekit.ts";
 import type { PvgK } from "./city-popup/popup-vignettes.ts";
 import { FVG_KINDS, FVG_VIEW } from "./city-fair/fair-vignettes.ts";
@@ -91,7 +93,7 @@ export interface VigInput {
 // `probes` are the probes the vignettes were given: what the city's builder knows of each block.
 export interface Ctx extends VigInput { glow: number; w: WeatherMix; season: string; snow: boolean; probes: StreetProbes | null }
 
-const washSeen = [0, 9, 0, 30, 0], washPt = [0, 0], washF = [1, 0, 0, 1];   // test renders: where the cradle was last drawn (across, height)
+const washSeen = [0, 9, 0, 30, 0, 0], washPt = [0, 0], washF = [1, 0, 0, 1];   // test renders: where the cradle was last drawn (across, height, ..., the ground under it)
 // ---- colours ----------------------------------------------------------------------------------
 // Where a dog pack's dogs walk across the pavement (n): clear of the furniture row, 0.7 m in from
 // the kerb (decor.ts streetFurniture), to the buildings.
@@ -640,8 +642,9 @@ const K: Record<VK, Kind> = {
     },
     draw(v, F, t) {
       // The wall: a tower's face across the pavement (or a plaza), near the spot or round the block.
+      // (Its heights over the ground there, a hill town's, which the occlusion map holds.)
       const B = graph().block(v.bx, v.bz)!, nf = B.sides.length;
-      let f = frameOf(v.bx, v.bz, v.side, v.a), A = v.a, wallN = 99, top = 0;
+      let f = frameOf(v.bx, v.bz, v.side, v.a), A = v.a, wallN = 99, top = 0, base = 0;
       search: for (let k = 0; k < nf; k++) {
         const fc = B.sides[(v.side + k) % nf], sp = faceSpan(graph(), fc);
         for (const da of [0, 5, -5, 10, -10, 15, -15]) {
@@ -650,19 +653,23 @@ const K: Record<VK, Kind> = {
           const ff = frameOfFace(fc, a);
           // (Across open ground, a plaza, to the first thing that stands: a tower, or give up.)
           for (let n = -0.5; n <= 34; n += 0.5) {
-            let hmin = Infinity, hmax = 0;
-            for (const d2 of [-1.4, 0, 1.4]) { const [x, z] = P(ff, a + d2, n + 0.25), h = OCCLUSION.heightAt(x, z); hmin = Math.min(hmin, h); hmax = Math.max(hmax, h); }
-            if (hmin > 11) { f = ff; A = a; wallN = n; top = hmin; break search; }
+            let hmin = Infinity, hmax = 0, tmin = Infinity, g0 = 0;
+            for (const d2 of [-1.4, 0, 1.4]) {
+              const [x, z] = P(ff, a + d2, n + 0.25), t = OCCLUSION.heightAt(x, z), g = OCCLUSION.groundAt(x, z), h = t - g;
+              hmin = Math.min(hmin, h); hmax = Math.max(hmax, h); tmin = Math.min(tmin, t);
+              if (d2 === 0) g0 = g;
+            }
+            if (hmin > 11) { f = ff; A = a; wallN = n; top = tmin; base = g0; break search; }
             if (n > 0.5 && hmax > 2.5) break;
           }
         }
       }
       if (wallN > 50) return;
       washSeen[2] = v.side; washSeen[3] = A; washSeen[4] = f.h0;
-      const lo = 4.5, hi = top - 2.5, span = hi - lo, down = span / 0.12, upT = span / 0.5, cyc = (t + Math.max(0, hi - 12) / 0.12) % (down + upT + 20);
+      const lo = base + 4.5, hi = top - 2.5, span = hi - lo, down = span / 0.12, upT = span / 0.5, cyc = (t + Math.max(0, hi - (lo + 7.5)) / 0.12) % (down + upT + 20);
       const y = cyc < down ? hi - cyc * 0.12 : cyc < down + 10 ? lo : cyc < down + 10 + upT ? lo + (cyc - down - 10) * 0.5 : hi;
       const yaw = toBldg(f), wn = wallN - 0.7;
-      washSeen[0] = wn; washSeen[1] = y; [washPt[0], washPt[1]] = P(f, A, wn); washF[0] = f.fx; washF[1] = f.fz; washF[2] = -f.rx; washF[3] = -f.rz;
+      washSeen[0] = wn; washSeen[1] = y; washSeen[5] = base; [washPt[0], washPt[1]] = P(f, A, wn); washF[0] = f.fx; washF[1] = f.fz; washF[2] = -f.rx; washF[3] = -f.rz;
       { const [x, z] = P(f, A, wn); F.box(x, y, z, 3.4, 0.1, 0.7, f.h0, 0, 0x9aa0a6); F.box(x, y + 0.55, z - 0, 3.4, 0.05, 0.7, f.h0, 0, 0xb8bcc0);
         for (const k of [-1.65, 1.65]) { const [px, pz] = P(f, A + k, wn); F.box(px, y + 0.28, pz, 0.05, 0.55, 0.7, f.h0, 0, 0xb8bcc0); }
         const [ox, oz] = P(f, A, wn - 0.33); F.box(ox, y + 0.28, oz, 3.4, 0.05, 0.03, f.h0, 0, 0xb8bcc0); }
@@ -685,6 +692,8 @@ const K: Record<VK, Kind> = {
   foodTruck: {
     w: (d, c) => (d === "park" && !c.snow && c.plan.style.theme?.id !== "storybook" && c.plan.style.theme?.id !== "victorian" && day(c, 10, 20) && c.w.storm < 0.5 ? 2.2 : 0), trigger: 0,   // (it is not in the storybook city nor the Victorian, which have their own vehicles only)
     place(v, c, r, V) {
+      // (Only along a level street: its body is not pitched to a climbing one.)
+      if (!c.plan.ground.levelFace(sideFace(c.plan.graph, v.bx, v.bz, v.side))) return false;
       const sp = spanOf(v.bx, v.bz, v.side), a = freeSpot(V, c, v.bx, v.bz, v.side, 7, -1.2, 3.4, r, sp.a0 + 3, sp.mid - 4) ?? freeSpot(V, c, v.bx, v.bz, v.side, 7, -1.2, 3.4, r, sp.mid + 4, sp.a1 - 3);
       if (a === null) return false;
       v.a = a; v.n = 1.7;
@@ -1375,6 +1384,8 @@ export class Vignettes {
   readonly obstacles: Obstacle[] = [];   // people in the road (the crossing), for traffic
   adopt: ((p: Adopt) => void) | null = null;
   private G: CityGraph | null = null;   // the city's graph, from the last step (for drawing)
+  private ground: Ground = FLAT;        // and its ground (ground.ts), which a hill town's are drawn on through `drape`
+  private readonly drape = new FaceDrape();
 
   clear() { this.list.length = 0; this.obstacles.length = 0; this.tryT = 0; }
   reset(seed: number) { this.clear(); this.rng.s = seed >>> 0; this.ticketed = ""; }
@@ -1404,7 +1415,7 @@ export class Vignettes {
   }
 
   step(inp: VigInput) {
-    this.G = inp.plan.graph; setVigGraph(this.G);
+    this.G = inp.plan.graph; this.ground = inp.plan.ground; setVigGraph(this.G);
     const c = this.ctx(inp);
     for (const v of this.list) { v.pt = v.t; for (let i = 0; i < v.st.length; i++) v.pst[i] = v.st[i]; }
     if (inp.cast) for (const d of inp.cast) this.place(d, c, true);
@@ -1529,9 +1540,15 @@ export class Vignettes {
 
   // Draw every vignette into F (crowdview.ts), `alpha` of the way from its last step to this one,
   // at the hour of day shown.
+  // In a hill town each is drawn on the ground through the drape (ground.ts FaceDrape), set to the
+  // face it stands on: the courier's, the face it rides. The food truck's parts past the pavement's
+  // back stand at one height, its level face's own, since `place` puts it only on a level face. The
+  // window washers' cradle is not draped: it hangs from its tower's roof, at heights it measures
+  // from the ground the occlusion map holds under the tower (occlusion.ts groundAt).
   draw(F: Figures, alpha: number, time: number, hour: number) {
     if (!this.G) return;
-    setVigGraph(this.G);
+    const G = this.G, gr = this.ground;
+    setVigGraph(G);
     const dc: DrawCtx = { time, hour, night: night(hour) || hour < 6.5 || hour > 19.5, st: [] };
     F.begin();
     for (const v of this.list) {
@@ -1540,7 +1557,13 @@ export class Vignettes {
       const st = v.st.map((x, i) => (i === 0 || v.st[0] !== v.pst[0] ? x : v.pst[i] + (x - v.pst[i]) * alpha));
       dc.st = st;
       if (v.k === this.watched) this.viewSt = st;   // (test renders: the camera follows it as drawn, not by steps)
+      if (!gr.flat && v.k !== "washers") {
+        const f = v.k === "courier" ? v.st[5] : sideFace(G, v.bx, v.bz, v.side);
+        F.drape = this.drape.set(gr, G, f);
+        if (v.k === "foodTruck") this.drape.hold = gr.face(f, v.a);
+      }
       K[v.k].draw(v, F, t, dc);
+      F.drape = null;
     }
     F.end_();
   }
@@ -1557,10 +1580,10 @@ export class Vignettes {
     setVigGraph(this.G);
     const f = frameOf(v.bx, v.bz, v.side, v.a), [x, z] = this.where(v);
     const far: Partial<Record<VK, [number, number, number]>> = { punch: [9, 2.2, 1.4], lamplighter: [7, 2.6, 2.2], washers: [13, 4, 9], kite: [24, 3, 6], taichi: [16, 4, 1], frisbee: [18, 4, 1], foodTruck: [14, 3, 1.4], courier: [9, 2.5, 1], dogPack: [9, 2.5, 0.6], fluffBird: [8, 4.5, 6], hatStack: [7, 2, 1.8], stiltPet: [7, 2, 0.8], ...PVG_VIEW, ...FVG_VIEW };
-    const [back, y, look] = far[v.k] ?? [5, 2.0, 0.8];
-    if (v.k === "washers" && washPt[0] !== 0) { const [wx, wz] = washPt; return { x: wx, z: wz, fx: washF[0], fz: washF[1], ox: washF[2], oz: washF[3], back: back + washSeen[0], y, look: washSeen[1] }; }
-    if (v.k === "ticket") return { x, z, fx: f.fx * v.c[4], fz: f.fz * v.c[4], ox: f.rx * 0.08, oz: f.rz * 0.08, back: 16, y: 2.2, look: 1.4 };   // (along the pavement, behind the officer)
-    if (v.k === "paperboy") { const a = Math.min(v.c[4], v.a + v.t * PAPERBOY_PACE), g = frameOf(v.bx, v.bz, v.side, a), [px, pz] = P(g, a, v.n); return { x: px, z: pz, fx: g.fx, fz: g.fz, ox: -g.rx, oz: -g.rz, back: 7, y: 2.2, look: 0.8 }; }   // (with him along the pavement)
+    const [back, y0, look0] = far[v.k] ?? [5, 2.0, 0.8], g = this.ground.flat ? 0 : this.drape.set(this.ground, this.G, v.k === "courier" ? v.st[5] : f.f).exact(x, z), y = y0 + g, look = look0 + g;
+    if (v.k === "washers" && washPt[0] !== 0) { const [wx, wz] = washPt; return { x: wx, z: wz, fx: washF[0], fz: washF[1], ox: washF[2], oz: washF[3], back: back + washSeen[0], y: y0 + washSeen[5], look: washSeen[1] }; }
+    if (v.k === "ticket") return { x, z, fx: f.fx * v.c[4], fz: f.fz * v.c[4], ox: f.rx * 0.08, oz: f.rz * 0.08, back: 16, y: 2.2 + g, look: 1.4 + g };   // (along the pavement, behind the officer)
+    if (v.k === "paperboy") { const a = Math.min(v.c[4], v.a + v.t * PAPERBOY_PACE), pf = frameOf(v.bx, v.bz, v.side, a), [px, pz] = P(pf, a, v.n), pg = this.ground.flat ? 0 : this.drape.set(this.ground, this.G, pf.f).exact(px, pz); return { x: px, z: pz, fx: pf.fx, fz: pf.fz, ox: -pf.rx, oz: -pf.rz, back: 7, y: 2.2 + pg, look: 0.8 + pg }; }   // (with him along the pavement)
     if (v.k === "courier") { const S = this.viewSt?.length === v.st.length ? this.viewSt : v.st, h = S[3]; return { x: S[1], z: S[2], fx: Math.cos(h), fz: -Math.sin(h), ox: Math.sin(h), oz: Math.cos(h), back, y, look }; }
     return { x, z, fx: f.fx, fz: f.fz, ox: -f.rx, oz: -f.rz, back: back + Math.max(0, v.n), y, look };
   }

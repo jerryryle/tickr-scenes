@@ -32,6 +32,10 @@ const V_TRIM = [0xc0303a, 0x3a5a9a, 0xe8d8a0, 0x6a2a6a, 0xf0e8e0, 0x2a6a4a];
 const V_BOOT = 0x2a221e, V_APRON = [0xe8e4d8, 0x7a5a3a, 0xd8d2c0], V_BOBBY = 0x1a2034, V_SILVER = 0xc8ccd0;
 
 const DOWN = new THREE.Vector3(0, -1, 0);
+
+// The ground a hill town's street life stands on (ground.ts FaceDrape): at(x, z, out) sets out[0]
+// to the ground's height under (x, z), and out[1] and out[2] to its slope along x and along z.
+export interface Drape { at(x: number, z: number, out: V3): void }
 const BIG_BOX = 1.5;   // m: bigger than any part of a person, an umbrella or a dog
 
 export class Figures {
@@ -48,6 +52,22 @@ export class Figures {
   private m4 = new THREE.Matrix4(); private q = new THREE.Quaternion(); private q2 = new THREE.Quaternion(); private e = new THREE.Euler();
   private p3 = new THREE.Vector3(); private s3 = new THREE.Vector3(); private d3 = new THREE.Vector3(); private col = new THREE.Color();
   private end: V3 = [0, 0, 0];
+  // In a hill town, the ground everything drawn stands on (null when flat). The caller draws as on
+  // flat ground, and each part is lifted by the ground under its centre and sheared to its slope,
+  // as a street's parts are (city.ts inFrame). Its hands, head and feet (handL and the rest) stay
+  // where they would be on flat ground, so whatever is drawn from them is lifted by the same rule.
+  drape: Drape | null = null;
+  private dr: V3 = [0, 0, 0];
+  // (The matrix just composed for a part centred on (x, z), lifted and sheared by the drape.)
+  private draped(x: number, z: number) {
+    const D = this.drape;
+    if (!D) return this.m4;
+    const r = this.dr, e = this.m4.elements;
+    D.at(x, z, r);
+    for (let j = 0; j < 12; j += 4) e[j + 1] += r[1] * e[j] + r[2] * e[j + 2];
+    e[13] += r[0];
+    return this.m4;
+  }
 
   constructor(scene: THREE.Scene, material: THREE.Material, cap: number, glowCap = 0, big: { material: THREE.Material; cap: number } | null = null) {
     const b = new Batch(); b.box(0, 0, 0, 1, 1, 1, 0xffffff);
@@ -95,7 +115,8 @@ export class Figures {
     const m = big ? this.bigMesh! : this.mesh, i = big ? this.b : this.n;
     if (i >= m.instanceMatrix.count) return;
     this.q.setFromEuler(this.e.set(roll, yaw, pitch, "YXZ"));
-    m.setMatrixAt(i, this.m4.compose(this.p3.set(x, y, z), this.q, this.s3.set(sx, sy, sz)));
+    this.m4.compose(this.p3.set(x, y, z), this.q, this.s3.set(sx, sy, sz));
+    m.setMatrixAt(i, this.draped(x, z));
     m.setColorAt(i, this.col.set(color));
     if (big) this.b++; else this.n++;
   }
@@ -104,7 +125,8 @@ export class Figures {
     const m = this.glowMesh;
     if (!m || this.g >= m.instanceMatrix.count) return;
     this.q.setFromEuler(this.e.set(0, yaw, 0, "YXZ"));
-    m.setMatrixAt(this.g, this.m4.compose(this.p3.set(x, y, z), this.q, this.s3.set(sx, sy, sz)));
+    this.m4.compose(this.p3.set(x, y, z), this.q, this.s3.set(sx, sy, sz));
+    m.setMatrixAt(this.g, this.draped(x, z));
     m.setColorAt(this.g++, this.col.set(color));
   }
   // A bar of width w from a to b.
@@ -113,7 +135,8 @@ export class Figures {
     const dx = bx - ax, dy = by - ay, dz = bz - az, len = Math.hypot(dx, dy, dz);
     if (len < 1e-5) return;
     this.q.setFromUnitVectors(DOWN, this.d3.set(dx / len, dy / len, dz / len));
-    this.mesh.setMatrixAt(this.n, this.m4.compose(this.p3.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), this.q, this.s3.set(w, len, w)));
+    this.m4.compose(this.p3.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), this.q, this.s3.set(w, len, w));
+    this.mesh.setMatrixAt(this.n, this.draped((ax + bx) / 2, (az + bz) / 2));
     this.mesh.setColorAt(this.n++, this.col.set(color));
   }
   // A stroke of ink over a limb from a to b: a bar run a cm past both ends, so its ends don't lie in
@@ -132,7 +155,8 @@ export class Figures {
     if (this.n < this.cap) {
       this.q2.setFromEuler(this.e.set(0, yaw, 0, "YXZ"));
       this.q.setFromUnitVectors(DOWN, this.d3.set(lx, ly, lz)).premultiply(this.q2);
-      this.mesh.setMatrixAt(this.n, this.m4.compose(this.p3.set(x + dx * half, y + ly * half, z + dz * half), this.q, this.s3.set(w, len, d)));
+      this.m4.compose(this.p3.set(x + dx * half, y + ly * half, z + dz * half), this.q, this.s3.set(w, len, d));
+      this.mesh.setMatrixAt(this.n, this.draped(x + dx * half, z + dz * half));
       this.mesh.setColorAt(this.n++, this.col.set(color));
     }
     const e = this.end; e[0] = x + dx * len; e[1] = y + ly * len; e[2] = z + dz * len;

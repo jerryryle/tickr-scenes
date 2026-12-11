@@ -2,11 +2,11 @@
 // several hours, seasons and weathers, stopping at the kerb now and then (a parked truck), with
 // the crowd stepping and drawing as in the scene. Fails on an exception, a non-finite position,
 // or if reloading a save and replaying does not reproduce the street life exactly. Reports which
-// vignettes appeared.
+// vignettes appeared. One run is in Millbrook, the hill town (test/hills.ts checks its ground).
 import * as THREE from "three@0.187.0";
 import { CityPlan } from "../src/cityplan.ts";
 import { STYLES } from "../src/styles.ts";
-import { citiesOfStyle } from "../src/visits.ts";
+import { cityById, citiesOfStyle } from "../src/visits.ts";
 import type { StyleId } from "../src/styles.ts";
 import { Crowd } from "../src/crowd.ts";
 import { CrowdView } from "../src/crowdview.ts";
@@ -20,7 +20,7 @@ import { kerbDoors, pavementObstacles } from "../src/city.ts";
 const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
 
 const proc = (globalThis as any).process;
-const runs: [StyleId, number, string, string, boolean][] = [
+const runs: [StyleId, number, string, string, boolean, string?][] = [
   ["coastal", 12, "summer", "clear", false], ["metro", 11, "spring", "cloudy", false], ["brick", 8.2, "autumn", "clear", false],
   ["mainstreet", 22, "summer", "clear", false], ["metro", 21.5, "autumn", "cloudy", false], ["port", 14, "summer", "rain", false],
   ["brick", 12, "winter", "snow", true], ["mainstreet", 15, "summer", "clear", false], ["coastal", 7, "summer", "clear", false],
@@ -31,13 +31,14 @@ const runs: [StyleId, number, string, string, boolean][] = [
   ["sketch", 7.5, "spring", "clear", false], ["sketch", 12, "summer", "clear", false], ["sketch", 15, "autumn", "cloudy", false],
   ["popup", 11, "summer", "clear", false], ["popup", 16, "spring", "cloudy", false], ["popup", 21.5, "autumn", "clear", false], ["popup", 14, "autumn", "rain", false],
   ["fair", 11, "summer", "clear", false], ["fair", 15, "spring", "cloudy", false], ["fair", 21, "summer", "clear", false],
+  ["brick", 13, "summer", "clear", false, "brick-millbrook"],
 ];
 const seen = new Map<string, number>();
 let failed = false;
 const fail = (m: string) => { console.log("FAIL " + m); failed = true; };
 
-for (const [i, [style, hour, season, weather, snow]] of runs.entries()) {
-  const towns = citiesOfStyle(style), plan = new CityPlan(towns[i % towns.length].key, STYLES[style]);   // (the catalogue's cities of the style in turn)
+for (const [i, [style, hour, season, weather, snow, id]] of runs.entries()) {
+  const towns = citiesOfStyle(style), plan = new CityPlan((id ? cityById(id)! : towns[i % towns.length]).key, STYLES[style]);   // (the catalogue's cities of the style in turn, or the one named)
   plan.climate = { season: season as any, weather: weather as any, snowCover: snow };
   const glowAt = (h: number) => (h >= 17.5 && h < 19.5 ? 0.4 : h >= 19.5 || h < 6 ? 1 : 0);   // (the street lamps coming on at dusk, as the atmosphere has them in autumn)
   FIG_STYLE.theme = plan.style.theme?.id ?? null;   // (dressed as longday.ts dresses them)

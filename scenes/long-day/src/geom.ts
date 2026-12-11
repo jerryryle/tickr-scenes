@@ -293,6 +293,86 @@ export class Batch {
       N[o] = c * nx + s * nz; N[o + 2] = -s * nx + c * nz;
     }
   }
+  // Lift the vertices written since mark n0 by oy, and each by drape at its own (x, z) (a hill
+  // town's ground: city.ts inFrame, before transformFrom). Positions only: a drape shears, so
+  // what stands upright stays upright.
+  liftFrom(n0: number, oy: number, drape?: (x: number, z: number) => number) {
+    const P = this.pos;
+    for (let o = n0 * 3; o < this.n * 3; o += 3) P[o + 1] += oy + (drape ? drape(P[o], P[o + 2]) : 0);
+  }
+  // Cut what was written since mark n0 at each plane x = c (axis 0) or z = c (axis 2) that crosses
+  // it, `cuts` ascending, so that a drape bent at those planes follows the bend. Two triangles in a
+  // row that make one flat quad, every attribute affine over it (a box's face, a wall), are cut as
+  // the quad: each piece is fanned from its first corner, its corners' attributes interpolated along
+  // the cut edges. The triangles facing straight down with no corner above `under` (the undersides
+  // of what lies on the ground, never seen) are left out.
+  splitFrom(n0: number, axis: 0 | 2, cuts: readonly number[], under = -Infinity) {
+    if (!cuts.length || this.n === n0) return;
+    const k0 = n0 * 3, k1 = this.n * 3, E = 1e-4;
+    const src = [this.pos.slice(k0, k1), this.nrm.slice(k0, k1), this.col.slice(k0, k1), this.auxArr.slice(k0, k1)];
+    const count = this.n - n0;
+    this.n = n0;
+    // (A polygon is a list of vertices, each its 12 attributes: position, normal, colour, aux.)
+    type V = number[];
+    const vert = (i: number): V => { const o = i * 3, v: V = []; for (const a of src) v.push(a[o], a[o + 1], a[o + 2]); return v; };
+    const same = (a: V, b: V) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+    const cross = (a: V, b: V, c: number): V => { const t = (c - a[axis]) / (b[axis] - a[axis]); return a.map((x, j) => x + (b[j] - x) * t); };
+    // (The part of polygon p on one side of the plane at c: below it, or above.)
+    const clip = (p: V[], c: number, below: boolean): V[] => {
+      const out: V[] = [];
+      for (let i = 0; i < p.length; i++) {
+        const a = p[i], b = p[(i + 1) % p.length], da = below ? c - a[axis] : a[axis] - c, db = below ? c - b[axis] : b[axis] - c;
+        if (da >= 0) out.push(a);
+        if ((da > 0 && db < 0) || (da < 0 && db > 0)) out.push(cross(a, b, c));
+      }
+      return out;
+    };
+    const emit = (p: V[]) => {
+      if (p.length < 3) return;
+      this.reserve(3 * (p.length - 2));
+      const arr = [this.pos, this.nrm, this.col, this.auxArr];
+      for (let i = 1; i + 1 < p.length; i++) for (const v of [p[0], p[i], p[i + 1]]) {
+        const o = this.n * 3;
+        for (let a = 0; a < 4; a++) { arr[a][o] = v[a * 3]; arr[a][o + 1] = v[a * 3 + 1]; arr[a][o + 2] = v[a * 3 + 2]; }
+        this.n++;
+      }
+    };
+    // (Triangles a and b as one quad, in a's winding, or null: b has two of a's corners, the edge
+    // between them reversed, and its third corner's attributes are what a's give it affinely.)
+    const quad = (a: V[], b: V[]): V[] | null => {
+      for (let i = 0; i < 3; i++) {
+        const p = a[i], q = a[(i + 1) % 3], r = a[(i + 2) % 3];
+        for (let j = 0; j < 3; j++) {
+          if (!same(b[j], q) || !same(b[(j + 1) % 3], p)) continue;
+          const w = b[(j + 2) % 3];
+          // (w = p + q - r for every attribute: a parallelogram, affine across it.)
+          for (let k = 0; k < 12; k++) if (Math.abs(p[k] + q[k] - r[k] - w[k]) > 1e-5) return null;
+          return [r, p, w, q];
+        }
+      }
+      return null;
+    };
+    const down = (p: V[]) => {
+      const ux = p[1][0] - p[0][0], uy = p[1][1] - p[0][1], uz = p[1][2] - p[0][2], vx = p[2][0] - p[0][0], vy = p[2][1] - p[0][1], vz = p[2][2] - p[0][2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      return ny < -0.999 * Math.hypot(nx, ny, nz) && Math.max(p[0][1], p[1][1], p[2][1]) <= under;
+    };
+    for (let t = 0; t + 2 < count; t += 3) {
+      const a = [vert(t), vert(t + 1), vert(t + 2)];
+      if (down(a)) continue;
+      const b = t + 5 < count ? [vert(t + 3), vert(t + 4), vert(t + 5)] : null, q = b && quad(a, b);
+      let p: V[] = q ?? a;
+      if (q) t += 3;
+      let lo = Infinity, hi = -Infinity;
+      for (const v of p) { lo = Math.min(lo, v[axis]); hi = Math.max(hi, v[axis]); }
+      for (const c of cuts) {
+        if (c <= lo + E || c >= hi - E) continue;
+        emit(clip(p, c, true));
+        p = clip(p, c, false);
+      }
+      emit(p);
+    }
+  }
   // The vertices written so far, in place: no copy, so read it before the batch is built or
   // written to again. `aux` is null when no wall was written.
   view(): { pos: Float32Array; aux: Float32Array | null; count: number } {

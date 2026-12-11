@@ -11,10 +11,10 @@ import { ChunkStreamer, disposeTree } from "./chunks.ts";
 import type { ChunkBuild } from "./chunks.ts";
 import { OCCLUSION } from "./occlusion.ts";
 import { applyCutaway, applyDriverSpot, updateCutaway, updateDriverSpot } from "./cutaway.ts";
-import { Engine } from "./engine.ts";
+import { Engine, EXACT_FOG, applyExactFog } from "./engine.ts";
 import { applySketchTone } from "./sketch.ts";
 import { THEME_BUILDS } from "./themebuild.ts";
-import { applyLampGlow, applyLampLight, Atmosphere, HEAD_LIGHTS, HEAD_Y, INTERIOR_LIGHT, updateHeadDirs, updateLampLights } from "./atmosphere.ts";
+import { applyLampGlow, applyLampLight, Atmosphere, HEAD_LIGHTS, HEAD_Y, INTERIOR_LIGHT, setLampReach, updateHeadDirs, updateLampLights } from "./atmosphere.ts";
 import { LAMPS_ON } from "./nightlight.ts";
 import { applyPaintTint } from "./cars.ts";
 import { Hud } from "./hud.ts";
@@ -81,6 +81,10 @@ const CHUNK_CACHE_BYTES = 128e6;
 const SIGN_RESERVE = 64, PLATE_RESERVE = 48;
 const LOOK_AHEAD = 10;   // how far ahead on the road (s) a themed land's looks and programs are readied
 const FLEET_MS = 2;   // the fleet's templates are baked ahead for about this long a frame (fleet.ts FleetBaker.work)
+// The camera's floor in a hill town (director.confine): the cone ahead of a moving camera looks
+// CONE_S seconds of its motion ahead, at most CONE_M metres, sampled CONE_N times; a camera comes
+// down at most CONE_DROP m/s (the load cameras' own lifts in keepInView move at about 6.6).
+const CONE_S = 1, CONE_M = 8, CONE_N = 32, CONE_DROP = 8;
 const FORK_SPOT_RADIUS = 1.8;   // the spotlight on the forklift in a docked trailer (m): it and its load, from the side
 // Prefetch: the cells within STREAM_RADIUS of the route ahead (sampled every PREFETCH_STEP m) and
 // round the next stops, at most PREFETCH_MAX of them.
@@ -179,6 +183,8 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     const dockOf = (bx: number, bz: number) => { const L = siteLayout(journey.plan, bx, bz); return L.kind === "dock" ? L : null; };
     for (const th of THEMES) th.city?.(journey.plan, dockOf);   // (each theme's landmark: theme.ts)
     engine.seaFar = journey.plan.outline.sea === null ? 0 : SEA_FAR;
+    setLampReach(!journey.plan.ground.flat);
+    EXACT_FOG.value = journey.plan.ground.flat ? 0 : 1;
     engine.setSky(journey.plan.style.sky);
     // (Already up on the road in, as the town's skyline rose: backdropState.)
     if (backdrop.built !== `${journey.plan.style.id}/${journey.st.citySeed}`) backdrop.build(journey.plan.style, journey.st.citySeed);
@@ -189,6 +195,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     const theme = journey.plan.style.theme, TB = theme ? THEME_BUILDS[theme.id] : null;
     const chunkMats = TB?.chunkMaterials?.(mats.lamp) ?? { ...mats, ground: cityGround[TB?.groundPaving ?? "modern"] };
     const build = makeCityChunkBuilder(chunkMats, journey.plan, (st) => fleet.build(look.toon || look.carriage || look.atomic ? st.map((x) => ({ ...x, toon: look.toon, carriage: look.carriage, atomic: look.atomic })) : st, look.popup));
+    const ground = journey.plan.ground;
     const withOcclusion = function* (cx: number, cz: number): ChunkBuild {
       const g = yield* build(cx, cz);
       // (The block holds its sign slots and lamp sites from here: dropped at this yield, as
@@ -196,7 +203,8 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       let dropped = true;
       try { yield; dropped = false; } finally { if (dropped && g) disposeTree(g); }
       if (g) {
-        const f = OCCLUSION.add(g, cx * BLOCK, cz * BLOCK, [chunkMats.ground], "city"), u = g.userData;
+        // (A hill town's ground goes in under the whole chunk: occlusion.ts.)
+        const f = OCCLUSION.add(g, cx * BLOCK, cz * BLOCK, [chunkMats.ground], "city", ground, BLOCK), u = g.userData;
         const prev = u.onDispose, stash = u.onStash, restore = u.onRestore;
         u.onDispose = () => { prev?.(); OCCLUSION.remove(f); };
         u.onStash = () => { stash?.(); OCCLUSION.remove(f); };
@@ -264,11 +272,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     const moved = jumped || Number.isNaN(lastX) ? 0 : Math.hypot(p.x - lastX, p.z - lastZ) * (journey.st.mode === "reverse" ? -1 : 1);
     lastX = p.x; lastZ = p.z;
     truck.follow(p.x, p.z, p.h, p.k, moved);
-    // Out of town, the road's hills (and up an on-ramp onto a freeway); in town, up a garage's
-    // ramps and on its roof, or down a freeway's off-ramp.
     const m = journey.st.mode, pr = m === "country" || m === "inbound" ? pickRoad0() : null;
-    if (pr && pr.s > 0) truck.setGrade(pr.road.truckY(pr.s), pr.road.truckGrade(pr.s, truck.wheelbase));
-    else { const lift = journey.truckLift(truck.wheelbase); truck.setGrade(lift.y, lift.grade); }
     const aboard = journey.countryAboard;
     truck.speed = aboard ? 0 : journey.st.v; truck.accel = aboard ? 0 : journey.accel;
     // Reversing into a bay, the trailer's axles follow the bay path (journey.ts reversePose);
@@ -285,6 +289,11 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       if (m === "drive" || m === "dwell") truck.trailerYaw = journey.renderHitchYaw();
       else if (jumped) truck.trailerYaw = 0;
     }
+    // Out of town, the road's hills (and up an on-ramp onto a freeway); in town, up a garage's
+    // ramps and on its roof, down a freeway's off-ramp, and a hill town's streets, where a trailer
+    // swung to its yaw above pitches to stand on the ground (Truck.standOn).
+    if (pr && pr.s > 0) truck.standOn(pr.road.truckY(pr.s), pr.road.truckGrade(pr.s, truck.wheelbase), null);
+    else { const lift = journey.truckLift(truck.wheelbase); truck.standOn(lift.y, lift.grade, m === "country" || m === "inbound" ? null : journey.plan.ground); }
   }
 
   function newTruck(model: TruckModel) {
@@ -335,9 +344,8 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     // (A new driven truck, somewhere else: its wheels and trailer don't travel from where the last one stood.)
     if (placeTrucks(st.truck, st.spare ?? st.parked?.model ?? null)) { truck.engineOn = true; tabletKey = ""; lastX = NaN; }
     if (other) {
-      if (st.spare) journey.sparePose(pose);
-      else if (st.parked) { pose.x = st.parked.x; pose.z = st.parked.z; pose.h = st.parked.h; pose.k = 0; }
-      other.follow(pose.x, pose.z, pose.h, 0, 0);
+      const y = journey.otherPose(pose) ?? 0;
+      other.follow(pose.x, pose.z, pose.h, 0, 0); other.standOn(y, 0, null);
       other.speed = 0; other.accel = 0; other.engineOn = false; other.hazards = false; other.signal = 0; other.headlights = false;
     }
   }
@@ -348,9 +356,10 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   const chaseTmp = new THREE.Vector3(), driverChest = new THREE.Vector3();
   // The drive camera's target, moved out of the buildings (Director.avoidBuildings): over low
   // roofs it rises above the roofline; among towers it comes in over the street towards the truck.
+  // (Heights are over the ground at the point: a hill town's lots stand on it.)
   function chaseTargetOutOfBuildings(c: THREE.Vector3, t: THREE.Vector3, rise: boolean) {
     const plan = journey.plan;
-    let roof = 0;
+    let roof = 0, base = 0;
     const inBuildings = (x: number, z: number) => {
       // Lots fill each block right to its sidewalks; keep five metres clear of them (closer, a
       // wall fills half the frame).
@@ -360,10 +369,11 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       const d = plan.district(bx, bz);
       if (d === "park") return false;
       roof = d === "downtown" ? 22 + 90 * plan.downtownHeight(bx, bz) * plan.style.towerScale : 17;
-      return c.y < roof + 3;
+      base = plan.ground.at(x, z);
+      return c.y < base + roof + 3;
     };
     if (!inBuildings(c.x, c.z)) return false;
-    if (rise && roof + 6 <= 40) { c.y = roof + 6; return true; }
+    if (rise && roof + 6 <= 40) { c.y = base + roof + 6; return true; }
     chaseTmp.set(t.x - c.x, 0, t.z - c.z);
     const len = chaseTmp.length();
     if (len < 1) return false;
@@ -408,7 +418,10 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     else updateDriverSpot(cam, director.interior ? null : crew.forkSpot, FORK_SPOT_RADIUS, mate);
     // The view: as far as the city is built round the camera (never further, so nothing is seen
     // popping in), and out on the open land the country's longer view; eased across the edge of town.
-    const hard = Math.hypot(streamer.clearDistance(cam.position.x, cam.position.z), cam.position.y);
+    // (The camera's height is over the ground under it: a hill town's high street sees no further
+    // past what is built than a low one.)
+    const gr = journey.plan.ground, up = gr.flat ? cam.position.y : Math.max(0, cam.position.y - gr.at(cam.position.x, cam.position.z));
+    const hard = Math.hypot(streamer.clearDistance(cam.position.x, cam.position.z), up);
     const outside = cityDistance(Math.floor(focus.x / BLOCK), Math.floor(focus.z / BLOCK)) > 0;
     const want = outside ? Math.min(COUNTRY_CLEAR, hard) : streamer.radius > STREAM_RADIUS ? Math.min(hard, (STREAM_RADIUS + 0.5) * BLOCK) : hard;
     fogClear = fogClear < 0 || dt === 0 ? want : Math.min(hard, fogClear + (want - fogClear) * (1 - Math.exp(-dt / 1.5)));
@@ -715,7 +728,27 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       syncTrucks();
       director = new Director(engine.camera, cfg.seed);
       director.avoidBuildings = chaseTargetOutOfBuildings;
-      director.confine = (pos) => {
+      director.confine = (pos, from, dt, cut) => {
+        // In a hill town, over its ground everywhere in its land: its streets, lots, parks and the
+        // countryside's hills (the country road's land is 0 there: ground.ts ring).
+        const gr = journey.plan.ground;
+        if (!gr.flat) {
+          // The floor is the ground lifted 1.2 m, raised ahead of a moving camera by a cone along
+          // its motion: over the next CONE_S seconds of it, at most CONE_M metres, the ground less
+          // CONE_M metres for each such span. A camera crossing a terrace's edge upwards then
+          // climbs a tier over at most CONE_S seconds, in steps of CONE_M / CONE_N metres, and a
+          // camera starting or stopping fades the cone in and out with its speed.
+          let floor = gr.at(pos.x, pos.z);
+          const dx = pos.x - from.x, dz = pos.z - from.z, d = Math.hypot(dx, dz);
+          const L = cut || dt <= 0 ? 0 : Math.min(CONE_M, d / dt * CONE_S);
+          if (L > 1e-3) for (let i = 1; i <= CONE_N; i++) {
+            const k = L * i / CONE_N;
+            floor = Math.max(floor, gr.at(pos.x + dx / d * k, pos.z + dz / d * k) - CONE_M * i / CONE_N);
+          }
+          // Coming down (off a raised lot, or once the cone has passed) it sinks at most CONE_DROP
+          // metres a second.
+          pos.y = Math.max(pos.y, floor + 1.2, cut ? -1e9 : from.y - CONE_DROP * dt);
+        }
         // Under a freeway's deck with the truck: below it.
         for (const F of [journey.plan.freewayFrame, roadFrame && roadShown === roadFrame.road ? roadFrame.F : null]) {
           const c = F?.under(pos.x, pos.z);
@@ -780,6 +813,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       applySetts(engine.mats.ground, engine.sky);   // (the Victorian city's road: victorian-street.ts)
       applyCandyPaving(engine.mats.ground);   // (the storybook city's, after it: storybook-street.ts)
       applyModernPaving(engine.mats.ground);   // (the modern cities' asphalt and concrete, after them: paving.ts)
+      for (const m of [facadeMat, engine.mats.ground, engine.mats.solid]) applyExactFog(m);   // (a hill town's fog: engine.ts EXACT_FOG)
       // A city's own blocks are drawn with a ground that has only the pavings its style lays (city.ts
       // roadTag, walkTag: setts and flags only in the Victorian city, candy only in the storybook's,
       // the modern pavings anywhere); the road, the freeway and the rest keep the ground with every
@@ -787,7 +821,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // software (SwiftShader), a brick city's frame took 37.6 ms without them, 43.5 ms with.
       const groundOf = (setts: boolean, candy: boolean) => {
         const m = new THREE.MeshLambertMaterial({ vertexColors: true });
-        applyLampLight(m); applySetts(m, engine.sky, setts); if (candy) applyCandyPaving(m); applyModernPaving(m);
+        applyLampLight(m); applySetts(m, engine.sky, setts); if (candy) applyCandyPaving(m); applyModernPaving(m); applyExactFog(m);
         return m;
       };
       cityGround = { modern: groundOf(false, false), setts: groundOf(true, false), candy: groundOf(false, true) };
@@ -859,7 +893,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       const road = journey.st.mode === "country" ? journey.exitRoad : null;
       // Street life around the truck (none on the open road): simulated with the journey, drawn
       // between its last two steps.
-      trafficView.time = shown; trafficView.draw(traffic, alpha, crowd.clowns);
+      trafficView.time = shown; trafficView.draw(traffic, alpha, crowd.clowns, journey.plan.ground);
       testCam?.drawn?.();   // (the "traffic" view follows a vehicle as drawn this frame: TrafficView.vehiclePose)
       crowd.draw(crowdView, alpha, shown, journey.hourAt(shown));
       ambient.update(shown, alpha, journey.plan, testCam?.streams() ? focus : truck.root.position, inCity, blimp);
@@ -899,7 +933,10 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
         // (A carriage's oil lamps throw only a faint, short glow round its team.)
         const h = truck.heading, ahead = truck.frontX + 7.5 - 5 * truck.carriage, on = truck.headlights && atmosphere.night > 0.15;
         HEAD_LIGHTS.value[0].set(truck.root.position.x + Math.cos(h) * ahead, truck.root.position.z - Math.sin(h) * ahead, h, on ? 1 - 0.85 * truck.carriage : 0);
-        HEAD_Y.value[0] = truck.root.position.y;   // (up on a freeway, a garage roof, a hill)
+        // The patch is held at the truck's own height (up on a freeway or a garage roof) plus the
+        // hill town's rise from the truck to the patch, which lies 13 to 16 m ahead of the axle.
+        const gr = journey.plan.ground, V = HEAD_LIGHTS.value[0], P = truck.root.position;
+        HEAD_Y.value[0] = P.y + (gr.flat ? 0 : gr.at(V.x, V.y) - gr.at(P.x, P.z));
         if (!on) for (let k = 1; k < HEAD_LIGHTS.value.length; k++) HEAD_LIGHTS.value[k].w = 0;   // the other vehicles' too
         else {
           if (roadShown && journey.st.mode === "country" && journey.countryS > 400) countryWorld.headlights(HEAD_LIGHTS.value, 1, truck.root.position, HEAD_Y.value);
@@ -922,7 +959,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       updateHeadDirs();
       truck.interiorLight(INTERIOR_LIGHT.value, LAMPS_ON.value > 0, LAMPS_ON.value > 0 && journey.st.mode === "dwell");
       atmosphere.applyFog(engine);
-      atmosphere.precipitation(t, engine.camera);
+      atmosphere.precipitation(t, engine.camera, journey.plan.ground);
       engine.followSun(focus);
       crew.firstPerson(engine.camera);
       engine.compileStep();

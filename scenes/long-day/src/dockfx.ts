@@ -5,11 +5,10 @@
 // the journey state, so a scrub shows the same thing.
 import * as THREE from "three@0.187.0";
 import { ease } from "./truck.ts";
-import { doorWindow, kerbDoorLeaves, kerbDoorPanel } from "./doors.ts";
+import { doorSill, doorWindow, kerbDoorLeaves, kerbDoorPanel } from "./doors.ts";
 import { shade } from "./colour.ts";
 import { applySketchTone } from "./sketch.ts";
 import { STORY_PORTHOLE } from "./city-storybook/storybook-buildings-town.ts";
-import { CURB_H } from "./grid.ts";
 import { DOCK_PLATFORM } from "./facilities.ts";
 import type { DockDoor, Path, Pose } from "./route.ts";
 import { Journey } from "./journey.ts";
@@ -85,11 +84,11 @@ export class DockFx {
     }
     this.lip.visible = !!lipDoor;
     if (lipDoor) {
-      this.lip.position.set(lipDoor.lx, DOCK_PLATFORM - 0.02, lipDoor.lz);
+      this.lip.position.set(lipDoor.lx, lipDoor.y + DOCK_PLATFORM - 0.02, lipDoor.lz);
       this.lip.rotation.set(0, lipH, -Math.PI / 2 + (Math.PI / 2 - 0.2) * ease(lip), "YXZ");   // hanging, then out onto the truck's floor
     }
     if (!door || !this.hole.visible) return;
-    const fx = Math.cos(H), fz = -Math.sin(H), P = DOCK_PLATFORM, h = door.h * ease(open);
+    const fx = Math.cos(H), fz = -Math.sin(H), P = door.y + DOCK_PLATFORM, h = door.h * ease(open);
     this.hole.position.set(door.x + fx * 0.12, P + h / 2, door.z + fz * 0.12);
     this.hole.rotation.set(0, H, 0);
     this.hole.scale.set(0.04, h, door.w * 2);
@@ -142,7 +141,7 @@ export class FrontDoorFx {
     const win = show ? doorWindow(d, style?.theme?.id === "storybook", sketch) : null;
     this.windows[0].root.visible = !!win; this.windows[1].root.visible = !!win && two;
     if (!d || !show) return;
-    const tx = -d.nz, tz = d.nx, yaw = Math.atan2(-tz, tx), y0 = d.y ?? CURB_H, W = d.half * 2, H = d.h;   // t: along the wall
+    const tx = -d.nz, tz = d.nx, yaw = Math.atan2(-tz, tx), y0 = doorSill(d), W = d.half * 2, H = d.h;   // t: along the wall
     this.hole.position.set(d.x + d.nx * 0.1, y0 + H / 2, d.z + d.nz * 0.1);
     this.hole.rotation.set(0, yaw, 0);
     this.hole.scale.set(W, H, 0.02);

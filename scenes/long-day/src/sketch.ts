@@ -114,6 +114,11 @@ export class InkBatch {
     const c = Math.cos(f.rot), s = Math.sin(f.rot), P = this.pos;
     for (let o = n0 * 3; o < this.n * 3; o += 3) { const x = P[o], z = P[o + 2]; P[o] = f.ox + c * x + s * z; P[o + 2] = f.oz - s * x + c * z; }
   }
+  // Lift the vertices written since mark n0, as Batch.liftFrom does.
+  liftFrom(n0: number, oy: number, drape?: (x: number, z: number) => number) {
+    const P = this.pos;
+    for (let o = n0 * 3; o < this.n * 3; o += 3) P[o + 1] += oy + (drape ? drape(P[o], P[o + 2]) : 0);
+  }
   // (`weights`: write them even when every one is 1, for a material that reads them, skLandInkMaterial.)
   build(material: THREE.Material = skInkMaterial(), weights = this.weighted): THREE.LineSegments | null {
     if (!this.n) return null;

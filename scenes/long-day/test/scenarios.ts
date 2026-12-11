@@ -88,7 +88,7 @@ for (const name of argv.length ? argv : Object.keys(SCENARIOS)) {
   // The stop as written in the first batches of stops (after the drop of any freight it arrives with).
   const freight = visits[0].freight && visits[0].freight !== "none" ? 1 : 0;
   const written = (visits[0].stops ?? []).flatMap((x) => x.stops).filter((x) => x.kind !== "depart")[watch - freight];
-  if (written && (written.kind !== a.j.st.stops[0].kind || written.cargo !== a.j.st.stops[0].cargo)) errs.push(`stop ${watch} is ${a.key}, not the ${written.kind} of ${written.cargo} written`);
+  if (written && (written.kind !== a.j.st.stops[0].kind || (written.cargo ?? "") !== a.j.st.stops[0].cargo)) errs.push(`stop ${watch} is ${a.key}, not the ${written.kind} of ${written.cargo} written`);
   // Through the dwell with the crew: where the team lift's load crosses the building's front.
   const j = a.j, stop = j.st.stops[0], cargo = CARGO_BY_ID.get(stop.cargo), D = j.kerbDoor;
   if (cargo?.handling === "teamLift" && D) {
@@ -102,14 +102,13 @@ for (const name of argv.length ? argv : Object.keys(SCENARIOS)) {
     while (j.st.stopsDone === done && j.st.mode === "dwell") {
       j.step();
       const p = j.renderPose(pose); truck.follow(p.x, p.z, p.h, p.k, 0);
-      { const l = j.truckLift(truck.wheelbase); truck.setGrade(l.y, l.grade); }
+      { const l = j.truckLift(truck.wheelbase); truck.standOn(l.y, l.grade, j.plan.ground); }
       // (The spare at a swap, or the old truck parked there: as crewmotion.ts has them.)
       const om = j.st.spare ?? j.st.parked?.model ?? null;
       let other: Truck | null = null;
       if (om) {
-        other = spare(om); const q = {} as Pose;
-        if (j.st.spare) j.sparePose(q); else { q.x = j.st.parked!.x; q.z = j.st.parked!.z; q.h = j.st.parked!.h; }
-        other.follow(q.x, q.z, q.h, 0, 0);
+        other = spare(om); const q = {} as Pose, oy = j.otherPose(q);
+        if (oy !== null) { other.follow(q.x, q.z, q.h, 0, 0); other.standOn(oy, 0, null); }
       }
       crew.update(SIM_DT, j, truck, other, cam);
       if (!crew.helper.root.visible || !K.mate.attached || !K.load?.group.visible) continue;

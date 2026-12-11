@@ -485,9 +485,11 @@ export function siteLayout(plan: CityPlan, bx: number, bz: number): SiteLayout {
   // A block not of the old grid's shape is lotted (tools/ruleblocks.ts buildLots): its facility is at the
   // kerb, unless the grid's square block fits against one of its faces (its anchor), where a
   // site laid out for the grid's block goes, on that side.
+  // A hand-shaped block (its file lists its lots: a hill town's tier block) is always at the kerb.
   // (Never on the far side of a one-way street, whose kerb the truck can't drive along: the next
   // side round instead, or, anchored there, at the kerb.)
   const blk = plan.blockOf(bx, bz), G = plan.graph, anchored = !!blk && !blk.square && !!blk.anchor;
+  if (blk && plan.fileLots(blk.id)) return { kind: "kerb" };
   if (blk && (!blk.square || (plan.style.theme && !plan.style.theme.squareWorks)) && (!anchored || !G.drivable(blk.anchor!.face))) return { kind: "kerb" };   // (a themed city's are at the kerb but for a works on a square block: CityTheme.squareWorks)
   const fac = facilityAt(plan, bx, bz);
   // (In a themed city every facility but its works is at the kerb. The Victorian city has no modern

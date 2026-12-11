@@ -12,7 +12,7 @@ import { loadFields, saveFields } from "./snap.ts";
 import { ease, Truck } from "./truck.ts";
 import { GATE_LEN, LEAF_OPEN, truckLayout } from "./truckspec.ts";
 import type { TruckLayout, TruckModel } from "./truckspec.ts";
-import type { KerbDoor } from "./doors.ts";
+import { doorSill, type KerbDoor } from "./doors.ts";
 import { CARGO_MODELS } from "./cargomodels.ts";
 import { DOCK_DEPTH, DOCK_PLATFORM } from "./facilities.ts";
 import { CARGO_BY_ID, WHEELED } from "./cargo.ts";
@@ -328,7 +328,7 @@ export class Crew {
     // How it must shrink: under the head of the doorway (from its sill: a garage roof's is up
     // there), and between the jambs.
     const midY = load.round ? g.position.y : g.position.y + axes[1][1] * size[1] / 2;
-    const bottom = midY - tall / 2, top = (d.y ?? CURB_H) + d.h - 0.05;
+    const bottom = midY - tall / 2, top = doorSill(d) + d.h - 0.05;
     let fy = Math.min(1, Math.max(0.15, (top - bottom) / tall)), fw = Math.min(1, (d.half * 2 - 0.1) / across);
     if (fy >= 1 && fw >= 1) return;
     // More than it needs, and always enough to see (a load only just too big still gets squeezed).
@@ -1394,7 +1394,7 @@ export class Crew {
       const ox = Math.cos(dock.H), oz = -Math.sin(dock.H), rx = Math.sin(dock.H), rz = Math.cos(dock.H);
       const ax = marshal[0] - L.rear, az = marshal[2];
       hp.root.visible = true;
-      hp.root.position.set(dock.edge.x + ox * ax + rx * az, P, dock.edge.z + oz * ax + rz * az);
+      hp.root.position.set(dock.edge.x + ox * ax + rx * az, dock.geom.door!.y + P, dock.edge.z + oz * ax + rz * az);
       hp.root.rotation.set(0, dock.H, 0);
       hp.apply(gesturePose("wave", this.time, this.tmpPose));
       return;
@@ -1442,7 +1442,7 @@ export class Crew {
       p0.set(kd.x - kd.nx * out, 0, kd.z - kd.nz * out);
       p1.set(kd.x + kd.nx * 1.5, 0, kd.z + kd.nz * 1.5);
       const m = 1 - k, b0 = m * m * m, b1 = 3 * m * m * k, b2 = 3 * m * k * k, b3 = k * k * k;
-      fl.position.set(p0.x * b0 + p1.x * b1 + p2.x * b2 + p3.x * b3, 0, p0.z * b0 + p1.z * b1 + p2.z * b2 + p3.z * b3);
+      fl.position.set(p0.x * b0 + p1.x * b1 + p2.x * b2 + p3.x * b3, p3.y, p0.z * b0 + p1.z * b1 + p2.z * b2 + p3.z * b3);   // (at the road's height under the truck: its stop is level)
       const t0 = 3 * m * m, t1 = 6 * m * k, t2 = 3 * k * k;
       const dx = (p1.x - p0.x) * t0 + (p2.x - p1.x) * t1 + (p3.x - p2.x) * t2, dz = (p1.z - p0.z) * t0 + (p2.z - p1.z) * t1 + (p3.z - p2.z) * t2;
       fl.rotation.set(0, Math.atan2(-dz, dx), 0);   // forks along the way it goes out
