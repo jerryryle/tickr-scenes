@@ -45,6 +45,42 @@ crew chore or a puff of smoke, is shown as a video of it moving (`make -C scenes
 makes one of a stop), and stills are added only where they help. The user often iterates on a look several times before
 committing, so `make check-<scene>` runs only when they ask for it or the work moves to a commit.
 
+## Look decisions need renders
+
+No question that changes the picture goes to the user until every option has been rendered and
+sent with it. A **look decision** is any choice whose answer changes what the board shows: cutting
+or dimming lights, dropping or simplifying objects, swapping an effect for a cheaper one, or
+changing a count, a distance or a resolution. The rule has no exceptions for small changes, for
+speed work, or for an option judged too slight to notice. The user decides from what they see,
+and a description is not something they can see.
+
+A look decision is sent only with all four of these:
+
+1. **Every option rendered**, the current look included, from the same seed, hour and camera,
+   side by side in one image or video. Anything that moves is shown as a video.
+2. **The moments where the options differ most**, found by diffing the options' frames over the
+   whole render. If the diff finds no visible difference, the change is invisible: it is made and
+   reported, and no question is asked. If the render holds too little of what the change affects
+   (no traffic for a headlight change, no crowd for a crowd change), more visits are rendered until
+   it does, and the report says which visits were rendered.
+3. **Every frame looked at** before it is sent, so the renders show what the question claims.
+4. **A plain account of each option**: what the viewer sees and what they lose, and its cost or
+   saving on the board in milliseconds, measured and with the measurement named.
+
+A question sent without all four is broken work, like a build that fails. It is withdrawn, and the
+missing renders are made before it is asked again. When renders cannot be made, the report says why
+and asks nothing about the look.
+
+## Board performance
+
+A scene's design, and above all a new world, material or effect, is checked against what a board can
+draw: `docs/board-performance.md` holds the budgets (draw calls, triangles, attached objects,
+programs, shadows, antialiasing, texture uploads) and what each WebGL and three.js construct costs
+on the board. A frame's CPU and GPU time add up there, a draw call costs about 20 µs of CPU, and a
+new program's first draw costs from about 1 ms for a short shader to about 270 ms for a long one.
+`scripts/boardbench/` holds the tools that measured them, and its README says how to run them again
+on a board.
+
 ## Correct, simple and fast enough is the bar
 
 Designs, code and reviews all aim at the same three things: a scene that behaves correctly in the

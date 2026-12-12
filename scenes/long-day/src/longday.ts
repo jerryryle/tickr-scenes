@@ -823,14 +823,14 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       applyCutaway(facadeMat); applyDriverSpot(facadeMat);
       for (const m of [facadeMat, engine.mats.solid]) applyCraftPaper(m);   // (the pop-up town's street furniture, trees and docks are paper too, flat lit: city-popup/popup-craft.ts)
       for (const m of [facadeMat, engine.mats.solid, seaLife.surface]) applyLampLight(m);   // streetlights and headlights light the world (the sea and the harbour too: their material is the ground's clone, made before this)
-      applyLampLight(engine.mats.ground, true);   // (the grounds' lamps in a loop: atmosphere.ts LAMP_GLSL)
+      applyLampLight(engine.mats.ground);
       // The shared ground (the country road, the freeway, the docks and the rest) has the modern
       // pavings alone (paving.ts), on what the other pavings read from applySetts. The country road's
       // stretch by the storybook city is candy cobbles, and its segments with one are drawn with
       // roadCandy, the same ground with the candy paving too (CountryWorld.candyGround).
       applySetts(engine.mats.ground, engine.sky, false); applyModernPaving(engine.mats.ground);
       roadCandy = new THREE.MeshLambertMaterial({ vertexColors: true });
-      applySketchTone(roadCandy); applyLampLight(roadCandy, true); applySetts(roadCandy, engine.sky, false); applyCandyPaving(roadCandy); applyModernPaving(roadCandy);
+      applySketchTone(roadCandy); applyLampLight(roadCandy); applySetts(roadCandy, engine.sky, false); applyCandyPaving(roadCandy); applyModernPaving(roadCandy);
       for (const m of [facadeMat, engine.mats.ground, engine.mats.solid, roadCandy]) applyExactFog(m);   // (a hill town's fog: engine.ts EXACT_FOG)
       // A city's own blocks are drawn with a ground that has only the pavings its style lays (city.ts
       // roadTag, walkTag: setts and flags only in the Victorian city, candy only in the storybook's,
@@ -841,7 +841,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // frame took 37.6 ms without them, 43.5 ms with.
       const groundOf = (setts: boolean, candy: boolean) => {
         const m = new THREE.MeshLambertMaterial({ vertexColors: true });
-        applyLampLight(m, true); applySetts(m, engine.sky, setts); if (candy) applyCandyPaving(m); applyModernPaving(m); applyExactFog(m);
+        applyLampLight(m); applySetts(m, engine.sky, setts); if (candy) applyCandyPaving(m); applyModernPaving(m); applyExactFog(m);
         return m;
       };
       cityGround = { modern: groundOf(false, false), setts: groundOf(true, false), candy: groundOf(false, true) };

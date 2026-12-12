@@ -458,6 +458,14 @@ export function keepWarm(parent: THREE.Object3D, geometry: THREE.BufferGeometry,
   parent.add(k);
   return k;
 }
+// An instanced mesh refilled this frame: its first `count` instances go to the GPU. (three.js sends
+// the whole buffer of a mesh marked without a range, and a crowd's is sized for thousands while it
+// draws tens.)
+export function markInstances(m: THREE.InstancedMesh) {
+  if (m.count === 0) return;
+  m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true;
+  if (m.instanceColor) { m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, m.count * 3); m.instanceColor.needsUpdate = true; }
+}
 // The speck keepWarm draws, in no parent: also a stand-in for Engine.sampleAhead (theme.ts samples).
 export function speck(geometry: THREE.BufferGeometry, material: THREE.Material, instanced: boolean | "plain" = false): THREE.Mesh {
   const k = instanced ? new THREE.InstancedMesh(geometry, material, 1) : new THREE.Mesh(geometry, material);

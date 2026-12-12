@@ -31,7 +31,7 @@ export const PBK_FOG_DAY = 0xb4bfd4, PBK_FOG_NIGHT = 0x2c3876;
 export const PBK_FOG_PULL = 0.3;
 
 // This material is the backlight after dark (Atmosphere.collage sets its brightness each frame).
-export const pbkGlowMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+export const pbkGlowMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true });
 // This is the backdrop pass's fog in Storybrook, which Backdrop.build gives to the tunnel book's scene. Out of
 // fog it starts beyond the horizon; in full fog it runs from PBK_FOG_NEAR to PBK_FOG_FAR (m), so the
 // front ring keeps about two thirds of its colour and the back ring almost none.

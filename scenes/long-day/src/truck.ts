@@ -121,6 +121,10 @@ const AXLE_TRAVEL = 0.1;
 // Shared across every truck: materials, livery textures, the unit wheel geometry.
 export class TruckKit {
   paint = new THREE.MeshLambertMaterial({ vertexColors: true });
+  // The same paint for the instanced parts (the wheels, the spokes, a team's horses). three.js picks
+  // a material's program again whenever the material moves between an instanced and a plain mesh,
+  // which one shared material did twice a frame.
+  paintInstanced = new THREE.MeshLambertMaterial({ vertexColors: true });
   livery = {} as Record<LiveryName, THREE.MeshLambertMaterial>;
   // The rear doors carry the livery outside and are plain inside. doorInside is the face turned
   // into the box, which a trailer's swing doors also show lying open against its side. A roll-up
@@ -139,9 +143,9 @@ export class TruckKit {
     }
     this.doorInside = new THREE.MeshLambertMaterial({ color: TC.doorIn, side: THREE.BackSide });
     this.slatInside = new THREE.MeshLambertMaterial({ color: TC.doorIn, side: THREE.BackSide });
-    for (const m of [this.paint, this.doorInside, ...Object.values(this.livery)]) { applyDriverSpot(m); applyLampLight(m); }   // cutaway.ts, atmosphere.ts
+    for (const m of [this.paint, this.paintInstanced, this.doorInside, ...Object.values(this.livery)]) { applyDriverSpot(m); applyLampLight(m); }   // cutaway.ts, atmosphere.ts
     applyDriverSpot(this.slatInside);
-    for (const m of [this.paint, this.doorInside, this.slatInside, ...Object.values(this.livery)]) { applySketchTone(m); applyCraftPaper(m); }   // (in the sketch city: sketch.ts; in the pop-up town: city-popup/popup-craft.ts)
+    for (const m of [this.paint, this.paintInstanced, this.doorInside, this.slatInside, ...Object.values(this.livery)]) { applySketchTone(m); applyCraftPaper(m); }   // (in the sketch city: sketch.ts; in the pop-up town: city-popup/popup-craft.ts)
     // Unit wheel (radius 1, real width), axis along z; scaled per truck by the instance matrix.
     const w = new Batch();
     w.cyl(0, 0, 0, 1, 0.28, TC.tire, 14, Math.PI / 2);
@@ -277,7 +281,7 @@ type TruckSave = { f: Record<string, unknown>; x: number; z: number; y: number; 
 // down would otherwise draw them for the first time.
 // The windows' see-through tint (every truck's own; the parked and traffic trucks' baked glass
 // shares one: fleet.ts).
-function glassMaterial() { return new THREE.MeshBasicMaterial({ color: 0x1d2a3a, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide }); }
+function glassMaterial() { return new THREE.MeshBasicMaterial({ color: 0x1d2a3a, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }); }
 function strapMaterial() { const m = new THREE.MeshLambertMaterial({ color: STRAP_COLOR }); applyDriverSpot(m); applyLampLight(m); return m; }
 export function keepStrapsWarm(scene: THREE.Object3D) { const b = new Batch(), m = strapMaterial(); b.box(0, 0, 0, 1, 1, 1, 0xffffff); keepWarm(scene, b.build(m)!.geometry, m); }
 
@@ -567,7 +571,7 @@ export class Truck {
       this.wheelSlots.push({ x, z, steer: false, trailer: false, r: s.wheelR });
     if (this.trailer) for (const x of TRAILER.axles) for (const z of [-TRAILER.rearZ - 0.17, -TRAILER.rearZ + 0.17, TRAILER.rearZ - 0.17, TRAILER.rearZ + 0.17])
       this.wheelSlots.push({ x, z, steer: false, trailer: true, r: TRAILER.wheelR });
-    this.wheels = new THREE.InstancedMesh(kit.wheelGeo, kit.paint, this.wheelSlots.length);
+    this.wheels = new THREE.InstancedMesh(kit.wheelGeo, kit.paintInstanced, this.wheelSlots.length);
     this.wheels.frustumCulled = false;
     this.root.add(this.wheels);
     for (const a of Object.values(this.anchors)) this.body.add(a);
@@ -1584,7 +1588,7 @@ export class Truck {
 
     yield;
     // The spoked wheels, in the truck's wheels' slots (poseSpokes).
-    this.spokes = new THREE.InstancedMesh(kit.spokeGeo, kit.paint, this.wheelSlots.length);
+    this.spokes = new THREE.InstancedMesh(kit.spokeGeo, kit.paintInstanced, this.wheelSlots.length);
     this.spokes.frustumCulled = false; this.spokes.userData.look = "carriage";
     this.root.add(this.spokes);
 
@@ -1596,7 +1600,7 @@ export class Truck {
     root.position.set(T.pivot, 0, 0);
     const sm = Sh.build(kit.paint)!; sm.position.set(-T.rear[0], -T.rear[1], 0); shafts.position.set(T.rear[0], T.rear[1], 0); shafts.add(sm);
     root.add(A.build(kit.paint)!, shafts, harness);
-    const horses = new HorseTeam(kit.paint, HORSE_COATS[[2, 0, 3, 0, 1][TRUCK_MODELS.indexOf(this.model)]], T.horses.length);
+    const horses = new HorseTeam(kit.paintInstanced, HORSE_COATS[[2, 0, 3, 0, 1][TRUCK_MODELS.indexOf(this.model)]], T.horses.length);
     root.add(...horses.meshes);
     root.userData.look = "carriage";
     this.root.add(root);

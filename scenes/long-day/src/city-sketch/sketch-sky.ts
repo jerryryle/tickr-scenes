@@ -118,7 +118,7 @@ export class SketchSky {
 
   constructor(scene: THREE.Scene) {
     // (They fade in on the road in, ink and paper alike, by SK.fade: sketch.ts skSkyFadeInkMaterial.)
-    const ink = skSkyFadeInkMaterial(), paper = this.paper = new THREE.MeshBasicMaterial({ color: SK_PAPER, fog: false, side: THREE.DoubleSide, transparent: true, depthWrite: false });
+    const ink = skSkyFadeInkMaterial(), paper = this.paper = new THREE.MeshBasicMaterial({ color: SK_PAPER, fog: false, side: THREE.DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true });
     // (Each is drawn facing the middle from out along +x at no height, in degrees across (u) and up
     // (v), then turned into place: by its azimuth about y and its height about z.)
     const pt = (u: number, v: number, d = SKY_D): [number, number, number] => [d * Math.cos(v * DEG) * Math.cos(u * DEG), d * Math.sin(v * DEG), d * Math.cos(v * DEG) * Math.sin(u * DEG)];
