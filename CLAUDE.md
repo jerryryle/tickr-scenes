@@ -47,12 +47,13 @@ committing, so `make check-<scene>` runs only when they ask for it or the work m
 
 ## Board performance
 
-A design for Long Day, and above all a new city or a new material, is checked against what a board
-can draw: `scenes/long-day/docs/board-performance.md` holds the budgets (draw calls, triangles,
-attached objects, programs, texture uploads) and the measurements behind them. A frame's CPU and
-GPU time add up on the board, a draw call costs about 20 µs of CPU there, and a new program's first
-draw stalls a frame for about a third of a second. `scripts/boardbench/` holds the tools that
-measured them, and its README says how to run them again on a board.
+A scene's design, and above all a new world, material or effect, is checked against what a board can
+draw: `docs/board-performance.md` holds the budgets (draw calls, triangles, attached objects,
+programs, shadows, antialiasing, texture uploads) and what each WebGL and three.js construct costs
+on the board. A frame's CPU and GPU time add up there, a draw call costs about 20 µs of CPU, and a
+new program's first draw costs from about 1 ms for a short shader to about 270 ms for a long one.
+`scripts/boardbench/` holds the tools that measured them, and its README says how to run them again
+on a board.
 
 ## Correct, simple and fast enough is the bar
 

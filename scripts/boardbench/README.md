@@ -2,9 +2,9 @@
 
 These tools measure what a board's graphics chip and CPU can do, by running scenes in the board's
 own harness on a board. The results and the guidelines drawn from them are in
-`scenes/long-day/docs/board-performance.md`; this file says how to run the tools again.
+`docs/board-performance.md`; this file says how to run the tools again.
 
-The three files are these.
+The five files are these.
 
 1. `host.ts` runs on the board with the release's own Node. It stands in for the board's player:
    it spawns the release's harness (`/opt/tickr/current/app/apps/scene-runtime/harness.ts`) with
@@ -13,14 +13,28 @@ The three files are these.
    throttle flags. `--snap 30,60` writes the frame at each of those seconds as raw RGBA, and
    `--cpuprof <dir>` writes a V8 CPU profile of the harness.
 2. `bench.ts` is a scene that runs a list of synthetic cases (`CASES` in its env, JSON) and logs one
-   `BENCH {...}` line per case. Each case draws through Long Day's pipeline: a 4x multisampled
+   `BENCH {...}` line per case. Each case draws through a common 3D pipeline: a 4x multisampled
    half-float target, a pass onto the canvas, and `drawImage(gl.canvas)`. The case kinds are
-   `field` (triangles and draw calls), `fill` (overdraw), `objects` (scene-graph size), `compile`
-   (program links) and `upload` (buffers and textures); the options of each are read at the top of
-   its builder.
-3. `instrument.ts` wraps a real scene's factory. It counts draw calls and triangles and times
+   `field` (triangles, draw calls, materials, point lights, shadows, `InstancedMesh` and
+   `BatchedMesh`), `sprites` (sprites and points), `fill` (overdraw), `objects` (scene-graph size),
+   `compile` (program links) and `upload` (buffers and textures); the options of each are read at
+   the top of its builder. After each case it logs a `PROGRESS [i/n]` line with the time left.
+3. `glbench.ts` is a scene that calls WebGL2 directly, without three.js, to time single constructs:
+   the cost of individual calls, primitives and vertex formats, fragment work, render-target
+   formats, antialiasing methods, transfers, and shader compiles and recompiles. It runs every case
+   with no env, logs one `GL {...}` line and one `PROGRESS` line per case, and takes about 15 s.
+   `GROUPS` in its env (such as `"aa,compile"`) picks groups, and `CTX_AA=1` asks for an
+   antialiased canvas.
+4. `overhead.ts` is a scene that draws the same grid of lit boxes through three.js and through
+   WebGL2 calls made directly, in several sizes and variants, to measure what three.js adds to a
+   frame. It logs one `OH {...}` line and one `PROGRESS` line per case. By default it runs the
+   whole list three times, round after round, in about 50 s. `REPEAT`, `ONLY` (a substring of the
+   case names) and `FRAMES` in its env change that, for example to run one case long enough for a
+   CPU profile with `--cpuprof`.
+5. `instrument.ts` wraps a real scene's factory. It counts draw calls and triangles and times
    program links, buffer and texture uploads and the GPU wait in `readPixels`, and logs a `PERF`
-   line each second and a `SLOW` line for any frame over 50 ms.
+   line each second, a `SLOW` line for any frame over 50 ms, and a `FIRSTDRAW` line for any
+   program's first draw over 20 ms.
 
 ## Running them
 
@@ -36,7 +50,7 @@ ssh baton@baton-tickr-03.local 'sudo systemctl stop tickr-recovery tickr-board'
 ssh baton@baton-tickr-03.local 'sudo systemctl start tickr-board tickr-recovery'
 ```
 
-The bench scene is bundled with three.js and copied over with the host:
+A bench scene is bundled (`bench.ts` with three.js) and copied over with the host:
 
 ```bash
 node_modules/.bin/esbuild scripts/boardbench/bench.ts --bundle --format=esm --platform=neutral --outfile=/tmp/bench.js
@@ -45,17 +59,19 @@ ssh baton@baton-tickr-03.local 'cd boardbench && /opt/tickr/current/node/bin/nod
   --env "{\"CASES\":\"[{\\\"kind\\\":\\\"field\\\",\\\"tris\\\":200000,\\\"draws\\\":100}]\"}"'
 ```
 
-A Long Day build is instrumented by bundling an entry that wraps its factory, and run with the
-world asset in a folder of its own, named as the build's `scene.json` lists it:
+`glbench.ts` and `overhead.ts` are bundled and run the same way, with no `--env`.
+
+A scene's build is instrumented by bundling an entry that wraps its factory, and run with its packed
+assets in a folder of their own, named as the build's `scene.json` lists them:
 
 ```ts
-import createScene from "./scene.ts";   // a flattened src/main.ts, or tools/run.ts with a RUN_SPEC
+import createScene from "./scene.ts";
 import { instrument } from "<repo>/scripts/boardbench/instrument.ts";
 export default instrument(createScene);
 ```
 
 ```bash
-ssh baton@baton-tickr-03.local 'cd boardbench && /opt/tickr/current/node/bin/node host.ts --code ld.js --assets assets --secs 150'
+ssh baton@baton-tickr-03.local 'cd boardbench && /opt/tickr/current/node/bin/node host.ts --code scene.js --assets assets --secs 150'
 ```
 
 The bundle needs esbuild's `--alias:three@0.187.0=three` (the pinned specifier the scene imports)

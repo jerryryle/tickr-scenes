@@ -1,6 +1,6 @@
 // The board benchmark scene (README.md beside it). It runs a list of cases, one after another, in
 // the board's own harness, and logs one JSON line per case. Each case builds a three.js scene, draws
-// it through the same pipeline Long Day uses (a 4x multisampled half-float target, a pass onto the
+// it through a common pipeline for a 3D scene (a 4x multisampled half-float target, a pass onto the
 // canvas, `drawImage(gl.canvas)`), and times its frames.
 import * as THREE from "three";
 
@@ -19,7 +19,7 @@ export default function createScene({ sys, env }: { sys: Sys; env: Record<string
   renderer.info.autoReset = false;
   const now = () => performance.now();
 
-  // The pass: the target onto the canvas, as Long Day's sketch pass does at weight 0.
+  // The pass: the target onto the canvas.
   const makeTarget = (samples: number) => new THREE.WebGLRenderTarget(W, H, {
     samples, depthBuffer: true, type: THREE.HalfFloatType,
     depthTexture: new THREE.DepthTexture(W, H),
@@ -34,6 +34,13 @@ export default function createScene({ sys, env }: { sys: Sys; env: Record<string
   passScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), passMat));
 
   let dot: THREE.Texture | null = null;
+  const started = performance.now();
+  // One result line, then where the run stands.
+  function logResult(r: any) {
+    sys.log("BENCH " + JSON.stringify(r));
+    const done = ci + 1, el = (performance.now() - started) / 1000;
+    sys.log(`PROGRESS [${done}/${cases.length}] ${r.case?.name ?? r.case?.kind}  elapsed ${el.toFixed(0)} s, about ${((el / done) * (cases.length - done)).toFixed(0)} s left`);
+  }
   let ci = 0, frame = 0, phase: "build" | "warm" | "real" | "split" = "build";
   let cur: { scene: THREE.Scene; camera: THREE.Camera; target: THREE.WebGLRenderTarget | null; tick?: (f: number) => void; dispose: () => void; info: Record<string, any> } | null = null;
   let lastT = 0, intervals: number[] = [], works: number[] = [], cpu: number[] = [], gpu: number[] = [], read: number[] = [];
@@ -77,13 +84,13 @@ export default function createScene({ sys, env }: { sys: Sys; env: Record<string
         try {
           cur = build(c);
         } catch (e) {
-          sys.log("BENCH " + JSON.stringify({ case: c, error: String((e as Error)?.stack ?? e) }));
+          logResult({ case: c, error: String((e as Error)?.stack ?? e) });
           ci++; return;
         }
         Object.assign(result, { case: c, buildMs: +(now() - t0).toFixed(1), ...cur.info });
         phase = c.kind === "compile" || c.kind === "upload" ? "build" : "warm";
         if (phase === "build") { // a one-shot case: its build is its measurement
-          sys.log("BENCH " + JSON.stringify(result)); for (const k in result) delete result[k];
+          logResult(result); for (const k in result) delete result[k];
           cur.dispose(); cur = null; ci++; return;
         }
         frame = 0; lastT = now(); intervals = []; works = []; cpu = []; gpu = []; read = [];
@@ -107,7 +114,7 @@ export default function createScene({ sys, env }: { sys: Sys; env: Record<string
         result.cpu = stats(cpu); result.gpu = stats(gpu); result.read = stats(read);
         if (cur!.info.pipe) result.work = stats(works);
         result.fps = +(1000 / Math.max(1000 / 60, result.interval.mean)).toFixed(1);
-        sys.log("BENCH " + JSON.stringify(result)); for (const k in result) delete result[k];
+        logResult(result); for (const k in result) delete result[k];
         cur!.dispose(); cur = null; renderer.renderLists.dispose();
         phase = "build"; ci++;
       }
@@ -122,6 +129,7 @@ export default function createScene({ sys, env }: { sys: Sys; env: Record<string
       case "objects": return objects(c);
       case "compile": return compile(c);
       case "upload": return upload(c);
+      case "sprites": return sprites(c);
       default: throw new Error("unknown kind " + c.kind);
     }
   }
@@ -135,12 +143,16 @@ export default function createScene({ sys, env }: { sys: Sys; env: Record<string
     const sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.position.set(40, 60, 50);
     scene.add(sun, new THREE.HemisphereLight(0xcfe6ff, 0x4a4030, 2));
     if (fog) scene.fog = new THREE.Fog(0x0b4fc4, 60, 130);
+    return sun;
   }
   function material(kind: string): THREE.Material {
     switch (kind) {
       case "basic": return new THREE.MeshBasicMaterial({ vertexColors: true });
       case "phong": return new THREE.MeshPhongMaterial({ vertexColors: true });
       case "standard": return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
+      case "physical": return new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.8, clearcoat: 0.5 });
+      case "toon": return new THREE.MeshToonMaterial({ vertexColors: true });
+      case "normal": return new THREE.MeshNormalMaterial();
       default: return new THREE.MeshLambertMaterial({ vertexColors: true });
     }
   }
@@ -182,8 +194,18 @@ export default function createScene({ sys, env }: { sys: Sys; env: Record<string
   // camera, so most fall behind or beside it (frustum culling by mesh decides what is drawn).
   // `size`: a box's edge in metres (small boxes are small, many-pixel-less triangles).
   function field(c: Case) {
-    const scene = new THREE.Scene(); lit(scene, c.fog !== false);
+    const scene = new THREE.Scene(); const sun = lit(scene, c.fog !== false);
     const cam = camera();
+    // `points`: that many point lights over the field; `shadow`: the sun casts shadows into a map
+    // of that size (`shadowType` "pcf", "pcfsoft", "vsm" or "basic")
+    for (let i = 0; i < (c.points ?? 0); i++) { const l = new THREE.PointLight(0xffcc88, 30, 40); l.position.set((i % 4) * 20 - 30, 6, -20 - Math.floor(i / 4) * 25); scene.add(l); }
+    if (c.shadow) {
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = ({ basic: THREE.BasicShadowMap, pcf: THREE.PCFShadowMap, pcfsoft: THREE.PCFSoftShadowMap, vsm: THREE.VSMShadowMap } as any)[c.shadowType ?? "pcf"];
+      sun.castShadow = true; sun.shadow.mapSize.set(c.shadow, c.shadow);
+      Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 200 }); sun.shadow.camera.updateProjectionMatrix();
+      sun.target.position.set(0, 0, -50); scene.add(sun.target);
+    }
     const boxes = Math.max(1, Math.round(c.tris / 12)), draws = Math.max(1, c.draws ?? 1);
     const per = Math.ceil(boxes / draws), size = c.size ?? 2;
     const mats = Array.from({ length: c.materials ?? 1 }, (_, i) => { const m = material(c.mat ?? "lambert"); if (i) (m as any).customProgramCacheKey = () => "v" + i; return m; });
@@ -197,7 +219,14 @@ export default function createScene({ sys, env }: { sys: Sys; env: Record<string
       m.makeScale(size * (0.6 + rnd()), h, size * (0.6 + rnd())).setPosition(x, h / 2, z);
     };
     let made = 0;
-    if (c.instanced) {
+    if (c.transparent) for (const m of mats) { m.transparent = true; m.opacity = 0.7; }
+    if (c.batched) {
+      // `draws` geometries in one BatchedMesh, drawn with WEBGL_multi_draw
+      const n = Math.min(per, boxes);
+      const bm = new THREE.BatchedMesh(draws, n * 36 * draws, 0, mats[0]);
+      for (let d = 0; d < draws && boxes - d * per > 0; d++) { const gid = bm.addGeometry(boxGeometry(Math.min(per, boxes - d * per), box, d + 1)); bm.addInstance(gid); }
+      scene.add(bm); made = 1;
+    } else if (c.instanced) {
       const g = boxGeometry(1, (_, m) => m.identity());
       const mesh = new THREE.InstancedMesh(g, mats[0], boxes);
       const m = new THREE.Matrix4();
@@ -210,13 +239,32 @@ export default function createScene({ sys, env }: { sys: Sys; env: Record<string
         if (c.indexed) { /* the non-indexed box has no shared vertices; keep it as is */ }
         const mesh = new THREE.Mesh(g, mats[d % mats.length]);
         mesh.matrixAutoUpdate = c.auto === true; mesh.updateMatrix();
+        if (c.shadow) { mesh.castShadow = true; mesh.receiveShadow = true; }
         scene.add(mesh); made++;
       }
     }
-    // a ground plane, as every Long Day frame has
+    // a ground plane
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x557744 }));
+    if (c.shadow) ground.receiveShadow = true;
     scene.add(ground);
-    return { scene, camera: cam, target: c.msaa === false ? null : makeTarget(c.msaa ?? 4), dispose: disposeScene(scene), info: { meshes: made, pipe: c.pipe === true } };
+    const dispose = disposeScene(scene);
+    return { scene, camera: cam, target: c.msaa === false ? null : makeTarget(c.msaa ?? 4),
+      dispose: () => { dispose(); if (c.shadow) { sun.shadow.map?.dispose(); renderer.shadowMap.enabled = false; } }, info: { meshes: made, pipe: c.pipe === true } };
+  }
+
+  // `count` sprites (each its own draw), or `count` points in one Points object
+  function sprites(c: Case) {
+    const scene = new THREE.Scene(); lit(scene);
+    const cam = camera();
+    if (c.points) {
+      const pos = new Float32Array(c.count * 3); for (let i = 0; i < c.count; i++) pos.set([((i * 7919) % 200) - 100, (i % 13), -5 - ((i * 104729) % 110)], i * 3);
+      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 0.5, color: 0xffffff })));
+    } else {
+      const mat = new THREE.SpriteMaterial({ color: 0xffffff });
+      for (let i = 0; i < c.count; i++) { const s = new THREE.Sprite(mat); s.position.set(((i * 7919) % 200) - 100, (i % 13), -5 - ((i * 104729) % 110)); scene.add(s); }
+    }
+    return { scene, camera: cam, target: makeTarget(4), dispose: disposeScene(scene), info: {} };
   }
 
   // Overdraw: `layers` full-screen quads, front to back or back to front, opaque, blended or
@@ -312,7 +360,7 @@ export default function createScene({ sys, env }: { sys: Sys; env: Record<string
       firstDraw: stats(draws), warmDraw: stats(again), programs: renderer.info.programs?.length };
     return { scene, camera: cam, target, dispose: disposeScene(scene, [target]), info };
   }
-  // Long Day's cutaway, in kind: a uniform-driven discard in the fragment shader.
+  // A cutaway: a uniform-driven discard in the fragment shader.
   function cutaway(m: THREE.Material) {
     m.onBeforeCompile = (s) => {
       s.uniforms.uCut = { value: new THREE.Vector4() };
