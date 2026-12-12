@@ -45,6 +45,15 @@ crew chore or a puff of smoke, is shown as a video of it moving (`make -C scenes
 makes one of a stop), and stills are added only where they help. The user often iterates on a look several times before
 committing, so `make check-<scene>` runs only when they ask for it or the work moves to a commit.
 
+## Board performance
+
+A design for Long Day, and above all a new city or a new material, is checked against what a board
+can draw: `scenes/long-day/docs/board-performance.md` holds the budgets (draw calls, triangles,
+attached objects, programs, texture uploads) and the measurements behind them. A frame's CPU and
+GPU time add up on the board, a draw call costs about 20 µs of CPU there, and a new program's first
+draw stalls a frame for about a third of a second. `scripts/boardbench/` holds the tools that
+measured them, and its README says how to run them again on a board.
+
 ## Correct, simple and fast enough is the bar
 
 Designs, code and reviews all aim at the same three things: a scene that behaves correctly in the
