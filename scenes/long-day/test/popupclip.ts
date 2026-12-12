@@ -56,8 +56,9 @@ const ppRot2 = (v: V2, a: number): V2 => { const c = Math.cos(a), s = Math.sin(a
 const ppAng2 = (a: V2, b: V2) => Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]);
 const ppSinc = (x: number) => Math.abs(x) < 1e-4 ? 1 - x * x / 6 : Math.sin(x) / x;
 function ppLean(k: number, b: number): number {
-  const bs = Math.acos(1 / Math.max(k, 1.001)), ramp = b * Math.max(1, (PP_HALF - bs) / bs), kc = k * Math.cos(b);
-  return Math.min(PP_HALF, Math.max(ramp, kc >= 1 ? 0 : PP_PI - b - Math.asin(kc)));
+  const bs = Math.acos(1 / Math.max(k, 1.001));
+  if (b <= bs) return b * Math.max(1, (PP_HALF - bs) / bs);
+  return Math.min(PP_HALF, Math.max(b, PP_PI - b - Math.asin(Math.min(k * Math.cos(b), 1))));
 }
 function ppRidge(s0: number, L: number, b: number): V2 {
   const m = s0 * Math.sin(b) + Math.sqrt(Math.max(L * L - s0 * s0 * Math.cos(b) * Math.cos(b), 0));
@@ -145,7 +146,7 @@ function posePP(p: V3, n: V3, A: PpAttrs, i: number, st: PpState): [V3, V3] {
   }
   // The overshoot once landed.
   { // (PP_GLSL's sink into the half's panel when nearly folded.)
-    const u = Math.min(1, Math.max(0, (b - 0.72 * PP_HALF) / (0.18 * PP_HALF))), k = u * u * (3 - 2 * u), hn: V2 = s < 0 ? [0, 1] : [-e[1], e[0]];
+    const u = Math.min(1, Math.max(0, (b - 0.93 * PP_HALF) / (0.055 * PP_HALF))), k = u * u * (3 - 2 * u), hn: V2 = s < 0 ? [0, 1] : [-e[1], e[0]];
     if (mech !== 0) { const el = (q[0] * hn[0] + q[1] * hn[1] + 0.12) * k; q = [q[0] - hn[0] * el, q[1] - hn[1] * el]; }
   }
   q[0] += (st.b - b) * q[1];
