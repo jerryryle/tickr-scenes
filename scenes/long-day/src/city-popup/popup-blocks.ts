@@ -130,7 +130,8 @@ export class PpBlocks {
     if (E.tab) return [0, E.mode === 0 ? 1 : E.mode === 2 ? 0 : E.mode === 1 ? Math.max(pbTabUp(s / E.slow), -0.3) : pbTabDown(s)];
     if (E.mode === 0) return [PB.folded, PB.folded / 2];
     if (E.mode === 2) return [0, 0];
-    const p = Math.min(1, s / PB.swing), land = s - PB.swing;
+    // (A step can start the swing a hair after t, and a negative p to the power PB.fall is NaN.)
+    const p = Math.max(0, Math.min(1, s / PB.swing)), land = s - PB.swing;
     if (E.mode === 1) { const th = PB.folded * (1 - p ** PB.fall) + pbBounce(land); return [th, p < 1 ? th / 2 : pbOver(land)]; }
     const th = PB.folded * p ** PB.fall - pbBounce(land); return [th, th / 2];
   }

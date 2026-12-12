@@ -328,9 +328,9 @@ const PP_GLSL = /* glsl */ `
 attribute vec4 aBld; attribute vec4 aPk; attribute vec4 aPar; attribute vec4 aFlap;
 uniform sampler2D uPpState; uniform float uPpTime;
 const float PP_PI = 3.14159265, PP_HALF = 1.5707963;
-// (How far under the panel's top a nearly folded piece sinks (m), and between which fractions of the
-// way to flat its angle b sinks it.)
-const float PP_SINK = -0.12, PP_SINK0 = 0.72, PP_SINK1 = 0.9;
+// (How far under the panel's top a nearly shut piece sinks (m), and between which fractions of the
+// way to flat its angle b sinks it: from about 167 to 177 degrees of the half's angle θ.)
+const float PP_SINK = -0.12, PP_SINK0 = 0.93, PP_SINK1 = 0.985;
 // (How far a sinking piece's depth moves away from the camera by the time it lies sunk (m), and
 // how far along its sinking the vertex is, which ppPose sets: ppCardMaterial.)
 const float PP_PUSH = 8.0;
@@ -341,10 +341,14 @@ vec3 ppRot(vec3 v, vec3 a, float t) { float c = cos(t), s = sin(t); return v * c
 vec2 ppRot2(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
 float ppAng2(vec2 a, vec2 b) { return atan(a.x * b.y - a.y * b.x, dot(a, b)); }
 float ppSinc(float x) { return abs(x) < 1e-4 ? 1.0 - x * x / 6.0 : sin(x) / x; }
-// The edge lean λ for clearance k at piece angle b.
+// The edge lean λ for clearance k at piece angle b. Up to bs, where the bisector reaches the
+// building's top inner corner, λ ramps to the lean that keeps the corner under it; past bs it leans
+// only as far as that keeps it there. A building lies quite flat only as the half shuts, since one
+// lying flat has all its cards in one plane, and they flicker against each other.
 float ppLean(float k, float b) {
-  float bs = acos(1.0 / max(k, 1.001)), ramp = b * max(1.0, (PP_HALF - bs) / bs), kc = k * cos(b);
-  return min(PP_HALF, max(ramp, kc >= 1.0 ? 0.0 : PP_PI - b - asin(kc)));
+  float bs = acos(1.0 / max(k, 1.001));
+  if (b <= bs) return b * max(1.0, (PP_HALF - bs) / bs);
+  return min(PP_HALF, max(b, PP_PI - b - asin(min(k * cos(b), 1.0))));
 }
 // A tent's ridge for feet s0 from the fold and cards of length L.
 vec2 ppRidge(float s0, float L, float b) { return (s0 * sin(b) + sqrt(max(L * L - s0 * s0 * cos(b) * cos(b), 0.0))) * vec2(-sin(b), cos(b)); }
@@ -441,8 +445,9 @@ void ppPose(vec3 p, vec3 n) {
     }
     vec3 rp = P - C; q = vec2(dot(rp, d), rp.y); t = dot(rp, ax); nq = vec2(dot(N, d), N.y); nt = dot(N, ax);
   }
-  // (Nearly folded, a standing piece sinks into its half's panel: its cards, collapsed almost flat onto
-  // each other, would flicker where they meet. It rises out again as the half lifts.)
+  // (In the last few degrees before its half shuts, a standing piece sinks into the half's panel: its
+  // cards, collapsed almost flat onto each other, would flicker where they meet. Until then it lies
+  // flattened on the panel, and it rises out again as the half lifts.)
   if (mech != 0) { vec2 hn = s < 0.0 ? vec2(0.0, 1.0) : vec2(-e.y, e.x); ppSinking = smoothstep(PP_SINK0 * PP_HALF, PP_SINK1 * PP_HALF, b); q -= hn * (dot(q, hn) - PP_SINK) * ppSinking; }
 #endif
   // The overshoot once landed: one shear of the whole block along d.
