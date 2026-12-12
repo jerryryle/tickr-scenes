@@ -520,11 +520,12 @@ pieces overshoot upright and settle. Past `PB.close` the block shuts the same wa
 the pieces on it lie flattened on its panel and rise with it. In the last few degrees before a half
 shuts, they sink into its panel, since cards collapsed almost flat onto each other would flicker.
 Everything on the pavement stands on a pull tab of its own: street trees, street lights, signals
-and stop signs (`popup-street.ts`, drawn into the chunk's cards). A tab rises a little before the block beside it opens and lies down
-a little before it closes (`PB.tabOpen`, `PB.tabClose`), and a street tree rises more slowly, so its
-two crossed cards are seen coming together. A signal's lamps are paper circles that light by the
-signal's phase in the card material (`applyCardSignals` in `src/signallamps.ts`). `test/popupclip.ts` checks that no two pieces of a block pass
-through each other at any point of its opening.
+and stop signs (`popup-street.ts`, drawn into the chunk's cards). A tab rises a little before the
+block beside it opens and lies down a little before it closes (`PB.tabOpen`, `PB.tabClose`), and a
+street tree rises more slowly, so its two crossed cards are seen coming together. A signal's lamps
+are paper circles that light by the signal's phase in the card material (`applyCardSignals` in
+`src/signallamps.ts`). `test/popupclip.ts` checks that no two pieces of a block pass through each
+other at any point of its opening.
 
 A block is packed with buildings (`ppBlock` in `popup-buildings-town.ts`). Its street fronts are
 narrow lots built on end to end, with a low hedge in the gap at the middle of each side, where
