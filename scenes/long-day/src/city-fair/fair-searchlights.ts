@@ -23,7 +23,7 @@ export class FairSearchlights {
   private beams: THREE.Mesh[] = [];
   private bases: THREE.Vector3[] = [];
   private v = new THREE.Vector3();
-  private mat = new THREE.MeshBasicMaterial({ color: 0xc8dcff, vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+  private mat = new THREE.MeshBasicMaterial({ color: 0xc8dcff, vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true });
   private geo: THREE.BufferGeometry;
   samples() { return [speck(this.geo, this.mat)]; }
   private jets: THREE.Mesh[] = [];

@@ -4,7 +4,7 @@
 // A body's frame: +x forward (yaw as elsewhere: forward is (cos yaw, -sin yaw)), +z its right.
 import type { ThemeId } from "./styles.ts";
 import * as THREE from "three@0.187.0";
-import { Batch } from "./geom.ts";
+import { Batch, markInstances } from "./geom.ts";
 import { CURB_H } from "./grid.ts";
 import { pfgDog, pfgPerson } from "./city-popup/popup-figures.ts";
 import { ffgPerson } from "./city-fair/fair-figures.ts";
@@ -94,19 +94,9 @@ export class Figures {
   room(k: number) { return this.n + k <= this.cap; }
   begin() { this.n = 0; this.g = 0; this.b = 0; }
   end_() {
-    this.mesh.count = this.n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
-    if (this.glowMesh) {
-      this.glowMesh.count = this.g;
-      this.glowMesh.instanceMatrix.needsUpdate = true;
-      if (this.glowMesh.instanceColor) this.glowMesh.instanceColor.needsUpdate = true;
-    }
-    if (this.bigMesh) {
-      this.bigMesh.count = this.b;
-      this.bigMesh.instanceMatrix.needsUpdate = true;
-      if (this.bigMesh.instanceColor) this.bigMesh.instanceColor.needsUpdate = true;
-    }
+    this.mesh.count = this.n; markInstances(this.mesh);
+    if (this.glowMesh) { this.glowMesh.count = this.g; markInstances(this.glowMesh); }
+    if (this.bigMesh) { this.bigMesh.count = this.b; markInstances(this.bigMesh); }
   }
 
   // A box centred on (x, y, z), turned by yaw, then pitched (top forward for -pitch) and rolled.

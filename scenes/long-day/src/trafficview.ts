@@ -9,7 +9,7 @@ import { vicRigs } from "./city-victorian/victorian-vehicles.ts";
 import { fairRigs } from "./city-fair/fair-vehicles.ts";
 import { pcarRigs } from "./city-popup/popup-vehicles.ts";
 import type { StoryRig } from "./storyvehicles.ts";
-import { Batch, keepWarm } from "./geom.ts";
+import { Batch, keepWarm, markInstances } from "./geom.ts";
 import { busBody, cableCarBody, carModel, iceCreamTruck } from "./cars.ts";
 import { VEHICLE_KINDS } from "./vehiclekinds.ts";
 import type { VehicleKindSpec } from "./vehiclekinds.ts";
@@ -239,13 +239,11 @@ export class TrafficView {
     for (const [id, g] of this.groups) if (!live.has(id)) {
       this.release(g); this.groups.delete(id);
     }
-    for (const k of this.kinds) if (k.mesh) { k.mesh.instanceMatrix.needsUpdate = true; if (k.mesh.instanceColor) k.mesh.instanceColor.needsUpdate = true; }
+    for (const k of this.kinds) if (k.mesh) markInstances(k.mesh);
     for (const k of this.kinds) if (k.rigMeshes) for (const { mesh } of k.rigMeshes) {
-      mesh.visible = mesh.count > 0; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.visible = mesh.count > 0; markInstances(mesh);
     }
-    this.beacons.count = beacon;
-    this.beacons.instanceMatrix.needsUpdate = true;
-    if (this.beacons.instanceColor) this.beacons.instanceColor.needsUpdate = true;
+    this.beacons.count = beacon; markInstances(this.beacons);
   }
 }
 

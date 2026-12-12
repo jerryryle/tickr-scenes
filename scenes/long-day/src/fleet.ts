@@ -151,7 +151,7 @@ export class FleetBaker {
       geo.computeBoundingSphere();
       g.add(new THREE.Mesh(geo, part.material));
     }
-    const L = teamLayout(SPECS[model]), team = new HorseTeam(this.kit.paint, HORSE_COATS[(model.length * 3) % HORSE_COATS.length], L.horses.length);
+    const L = teamLayout(SPECS[model]), team = new HorseTeam(this.kit.paintInstanced, HORSE_COATS[(model.length * 3) % HORSE_COATS.length], L.horses.length);
     g.add(...team.meshes);
     const base = new THREE.Matrix4(), sc = L.scale * carriage;
     g.userData.team = (odo: number, v: number, t: number, seed: number) => {

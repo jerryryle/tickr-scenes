@@ -9,7 +9,7 @@
 // and an instanced car's material (applyPaintTint) repaint only the pure white, and glass, tyres,
 // wheels, lamps and trim keep their own colours.
 import * as THREE from "three@0.187.0";
-import { Batch, BATCH, keepWarm } from "./geom.ts";
+import { Batch, BATCH, keepWarm, markInstances } from "./geom.ts";
 import type { BatchModel } from "./geom.ts";
 import { CAR_SIZE } from "./vehiclekinds.ts";
 import type { CarKind } from "./vehiclekinds.ts";
@@ -259,7 +259,7 @@ export class CarFleet {
     m.setMatrixAt(m.count, matrix); m.setColorAt(m.count, this.col.set(paint)); m.count++;
   }
   end() {
-    for (const m of this.meshes.values()) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    for (const m of this.meshes.values()) markInstances(m);
   }
 }
 

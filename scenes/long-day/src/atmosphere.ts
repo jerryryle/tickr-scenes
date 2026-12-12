@@ -10,6 +10,7 @@
 // (stateless: every drop's position is a function of t), and storms flash.
 import * as THREE from "three@0.187.0";
 import { hash2, mulberry32 } from "./rng.ts";
+import { markInstances } from "./geom.ts";
 import { elevationAt, glowAt, sunTimes } from "./dayclock.ts";
 import { Engine } from "./engine.ts";
 import { startClock, weatherMix } from "./climate.ts";
@@ -45,16 +46,63 @@ export function applyLampGlow(mat: THREE.Material) {
 // standing in one (the driver, a load, pedestrians) gets the same warm light from the nearest
 // lamps through this. City chunks register their lamp heads (LAMP_SITES: an object and its lamps
 // in its own coordinates, and how strong their light is, userData.lampPool, 1 if unset);
-// updateLampLights picks the few nearest a point each frame.
+// updateLampLights picks the few nearest a point each frame and paints their pools into the lamp map.
 export const LAMP_SITES = new Map<THREE.Object3D, number[]>();
 const LAMP_N = 32;
-const LAMP_LIGHTS = { value: Array.from({ length: LAMP_N }, () => new THREE.Vector4(0, -100, 0, 0)) };
 // How far below a lamp its pool still lights (m). In a hill town 10, so a lamp on a terrace's edge
 // leaves the ground a step or more below dark; elsewhere unbounded, as it always was (setLampReach).
-const LAMP_REACH = { value: 1e9 };
-export function setLampReach(hill: boolean) { LAMP_REACH.value = hill ? 10 : 1e9; }
+let lampReach = 1e9;
+export function setLampReach(hill: boolean) { lampReach = hill ? 10 : 1e9; }
+// The lamp map is a texture laid flat over the ground round the truck, with the lamps' pools
+// painted into it on the CPU, so a pixel reads its streetlight in one texture fetch. (Testing every
+// lamp at every pixel cost Storybrook's nights 3.5 ms of the board's GPU a frame.) A texel is
+// LM_TEXEL metres square. R holds the pools' sum over LM_LIT_MAX, G the height of the highest lamp
+// lighting the texel and B the lowest height its light reaches, both as a fraction of LM_RANGE over
+// the map's floor (LAMP_MAP_Y). Heights go a little past a pool's rim, so a pixel there filters
+// between heights only where its light is nothing. The map's corner and floor snap to LM_SNAP
+// metres, so its texels stay put as the truck moves and it is painted again only when a lamp, the
+// corner or the floor changes.
+const LM_SIZE = 256, LM_TEXEL = 1, LM_SNAP = 8, LM_RANGE = 128, LM_LIT_MAX = 1.3, LM_POOL = 8;
+const lmData = new Uint8Array(LM_SIZE * LM_SIZE * 4);
+const lmLit = new Float32Array(LM_SIZE * LM_SIZE), lmHi = new Float32Array(LM_SIZE * LM_SIZE).fill(-Infinity), lmLo = new Float32Array(LM_SIZE * LM_SIZE).fill(Infinity);
+const LAMP_MAP = { value: (() => { const t = new THREE.DataTexture(lmData, LM_SIZE, LM_SIZE); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })() };
+const LAMP_MAP_BOX = { value: new THREE.Vector4(0, 0, 1 / (LM_SIZE * LM_TEXEL), 0) };   // the map's corner (x, z), and 1 over its width
+const LAMP_MAP_Y = { value: new THREE.Vector2(0, LM_RANGE) };   // its floor, and LM_RANGE
+const lmBoxes: number[] = [];   // the texel boxes painted last (first column, first row, last column, last row)
+const lmKey: number[] = [];   // what the map was painted from: its corner, floor and reach, then each lamp
+type Lamp = { d: number; x: number; y: number; z: number; w: number };
+function paintLampMap(lamps: Lamp[], x0: number, z0: number, y0: number) {
+  const N = LM_SIZE, D = lmData;
+  for (let k = 0; k < lmBoxes.length; k += 4) for (let j = lmBoxes[k + 1]; j <= lmBoxes[k + 3]; j++) for (let i = lmBoxes[k]; i <= lmBoxes[k + 2]; i++) {
+    const t = j * N + i; lmLit[t] = 0; lmHi[t] = -Infinity; lmLo[t] = Infinity; D[t * 4] = D[t * 4 + 1] = D[t * 4 + 2] = 0;
+  }
+  lmBoxes.length = 0;
+  const R = LM_POOL + 2 * LM_TEXEL, cell = (v: number) => Math.min(N - 1, Math.max(0, Math.floor(v / LM_TEXEL)));
+  for (const L of lamps) {
+    const i0 = cell(L.x - R - x0), i1 = cell(L.x + R - x0), j0 = cell(L.z - R - z0), j1 = cell(L.z + R - z0);
+    lmBoxes.push(i0, j0, i1, j1);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const d = Math.hypot(x0 + (i + 0.5) * LM_TEXEL - L.x, z0 + (j + 0.5) * LM_TEXEL - L.z);
+      if (d >= R) continue;
+      const t = j * N + i;
+      lmHi[t] = Math.max(lmHi[t], L.y); lmLo[t] = Math.min(lmLo[t], L.y - lampReach);
+      if (d < LM_POOL) lmLit[t] += L.w * (1 - THREE.MathUtils.smoothstep(d, 0.5, LM_POOL));
+    }
+  }
+  const byte = (v: number) => Math.min(255, Math.max(0, Math.round(v * 255)));
+  for (let k = 0; k < lmBoxes.length; k += 4) for (let j = lmBoxes[k + 1]; j <= lmBoxes[k + 3]; j++) for (let i = lmBoxes[k]; i <= lmBoxes[k + 2]; i++) {
+    const t = j * N + i;
+    if (lmHi[t] === -Infinity) continue;
+    D[t * 4] = byte(lmLit[t] / LM_LIT_MAX); D[t * 4 + 1] = byte((lmHi[t] - y0) / LM_RANGE); D[t * 4 + 2] = byte((lmLo[t] - y0) / LM_RANGE);
+  }
+  LAMP_MAP_BOX.value.x = x0; LAMP_MAP_BOX.value.y = z0; LAMP_MAP_Y.value.x = y0;
+  LAMP_MAP.value.needsUpdate = true;
+}
 // The truck's headlights on the road ahead: (x, z) of the lit patch's centre, heading, strength.
-const HEAD_N = 12;
+// Six slots: the truck and the five nearest vehicles. Every lit pixel loops over the slots, and the
+// sixth to twelfth vehicles' patches are rarely in view, while dropping them saved 2-3.5 ms of a
+// night frame on the board.
+const HEAD_N = 6;
 export const HEAD_LIGHTS = { value: Array.from({ length: HEAD_N }, () => new THREE.Vector4(0, 0, 0, 0)) };   // [0]: the truck, then the nearest traffic (w: strength, also scales the patch)
 // The height of the surface each vehicle's lights fall on (the road it is on: up on a freeway,
 // a garage's roof, a hill), set with HEAD_LIGHTS.
@@ -72,7 +120,7 @@ export function updateHeadDirs() {
 export const INTERIOR_LIGHT = { value: Array.from({ length: 14 }, () => new THREE.Vector4()) };
 const lampTmp = new THREE.Vector3();
 export function updateLampLights(at: THREE.Vector3) {
-  const best: { d: number; x: number; y: number; z: number; w: number }[] = [];
+  const best: Lamp[] = [];
   if (LAMPS_ON.value > 0) for (const [obj, lamps] of LAMP_SITES) {
     if (!obj.parent) continue;
     obj.updateWorldMatrix(true, false);
@@ -86,24 +134,28 @@ export function updateLampLights(at: THREE.Vector3) {
   // (Ties broken by position: LAMP_SITES's order depends on which chunks were built when, and a
   // scrubbed frame must light the same lamps as the played one.)
   best.sort((a, b) => a.d - b.d || a.x - b.x || a.z - b.z || a.y - b.y);
-  for (let i = 0; i < LAMP_N; i++) {
-    const b = best[i];
-    LAMP_LIGHTS.value[i].set(b ? b.x : 0, b ? b.y : -100, b ? b.z : 0, b ? b.w : 0);
-  }
+  if (best.length > LAMP_N) best.length = LAMP_N;
+  // (The map's middle within LM_SNAP / 2 of the point, so a lamp's pool, 110 m from it at most, stays inside the map.)
+  const half = (LM_SIZE * LM_TEXEL) / 2, x0 = Math.round(at.x / LM_SNAP) * LM_SNAP - half, z0 = Math.round(at.z / LM_SNAP) * LM_SNAP - half;
+  const y0 = Math.round(at.y / LM_SNAP) * LM_SNAP - 48;
+  const key = [x0, z0, y0, lampReach];
+  for (const b of best) key.push(b.x, b.y, b.z, b.w);
+  if (key.length === lmKey.length && key.every((v, i) => v === lmKey[i])) return;
+  lmKey.length = 0; lmKey.push(...key);
+  paintLampMap(best, x0, z0, y0);
 }
-// The light's shader code: a function for a lamp, a headlight and a dome-lit box, each called once
-// for every slot of its uniform array. The lamps are written out a call apiece, each slot at a fixed
-// index: the board's GPU reads a uniform array at an index that varies through its texture unit, a
-// memory read per lamp per pixel, which cost Storybrook's cards a third of their frame at night. A slot
-// past the lamps has no strength, so its pool is 0. The grounds (longday.ts) take the lamps in a loop
-// all the same (applyLampLight's `loop`): written out, their programs, the largest, compiled several
-// times slower on the board, and a first draw of one stalled its frame for seconds. The headlights and the domes stay in loops: written
-// out too, they made every lit program compile so much slower that the board's setup grew by 5 s, past
-// the 15 s it allows a scene before its first frame. A headlight skips its arithmetic outside its oval,
-// and a dome light outside its box's bounding sphere.
+// The light's shader code: the streetlights' pools read from the lamp map, and a function for a
+// headlight and for a dome-lit box, each called once for every slot of its uniform array in a loop.
+// The board's GPU reads a uniform array at an index that varies through its texture unit, a memory
+// read per slot per pixel; written out a call apiece, though, they made every lit program compile so
+// much slower that the board's setup grew by 5 s, past the 15 s it allows a scene before its first
+// frame. A headlight skips its arithmetic outside its oval, and a dome light outside its box's
+// bounding sphere.
 const LAMP_GLSL = `
-float lampPool(vec4 L) {   // a streetlight's pool: its reach, below the lamp and no further down than uLampReach
-  return L.w * (1.0 - smoothstep(0.5, 8.0, length(vLampWP.xz - L.xz))) * step(vLampWP.y, L.y) * step(L.y - uLampReach, vLampWP.y);
+float lampPools() {   // the pools at this pixel: lit below the highest lamp and no lower than its light reaches
+  vec4 m = texture2D(uLampMap, (vLampWP.xz - uLampMapBox.xy) * uLampMapBox.z);
+  float y = (vLampWP.y - uLampMapY.x) / uLampMapY.y;
+  return m.r * ${LM_LIT_MAX.toFixed(2)} * step(y, m.g) * step(m.b, y);
 }
 // Headlights: an oval ahead of each vehicle, low down over the road it is on (not on what is under
 // it: the street under a freeway). A face standing up in it is lit only where it faces back
@@ -144,9 +196,8 @@ float domeLit(vec4 C, vec4 H, vec4 S, vec4 R, vec4 X, vec4 T, vec4 W) {
   }
   return all(lessThan(abs(m), H.xyz)) ? 1.0 - 0.35 * (H.y - m.y) / (2.0 * H.y) : 0.0;   // brightest up by the lamp
 }`;
-const lampBody = (loop: boolean) => `
-    float lit = 0.0;
-    ${loop ? `for (int i = 0; i < ${LAMP_N}; i++) lit += lampPool(uLampPos[i]);` : Array.from({ length: LAMP_N }, (_, i) => `lit += lampPool(uLampPos[${i}]);`).join("\n    ")}
+const LAMP_BODY = `
+    float lit = lampPools();
     float head = 0.0;
     for (int i = 0; i < ${HEAD_N}; i++) head += headPatch(uHeadLights[i], uHeadDir[i], uHeadY[i]);
     // (Never on what faces down, nor on the sides of what hangs below the road: a freeway deck's
@@ -157,12 +208,12 @@ const lampBody = (loop: boolean) => `
     for (int b = 0; b < 14; b += 7) dome = max(dome, domeLit(uInterior[b], uInterior[b + 1], uInterior[b + 2], uInterior[b + 3], uInterior[b + 4], uInterior[b + 5], uInterior[b + 6]));
     // Light scales with the surface's own colour (plus a little, so dark asphalt still shows it).
     totalEmissiveRadiance += (diffuseColor.rgb * 1.2 + 0.045) * uLampLightOn * (vec3(1.0, 0.78, 0.5) * min(lit, 1.3) + vec3(1.0, 0.93, 0.8) * head + vec3(1.0, 0.95, 0.85) * dome);`;
-export function applyLampLight(mat: THREE.Material, loop = false) {
+export function applyLampLight(mat: THREE.Material) {
   const prev = mat.onBeforeCompile.bind(mat), prevKey = mat.customProgramCacheKey.bind(mat);
   mat.onBeforeCompile = (shader, renderer) => {
     prev(shader, renderer);
     shader.uniforms.uLampLightOn = LAMPS_ON;
-    shader.uniforms.uLampPos = LAMP_LIGHTS; shader.uniforms.uLampReach = LAMP_REACH;
+    shader.uniforms.uLampMap = LAMP_MAP; shader.uniforms.uLampMapBox = LAMP_MAP_BOX; shader.uniforms.uLampMapY = LAMP_MAP_Y;
     shader.uniforms.uHeadLights = HEAD_LIGHTS; shader.uniforms.uHeadY = HEAD_Y; shader.uniforms.uHeadDir = HEAD_DIR;
     shader.uniforms.uInterior = INTERIOR_LIGHT;
     shader.vertexShader = shader.vertexShader
@@ -179,8 +230,9 @@ export function applyLampLight(mat: THREE.Material, loop = false) {
 varying vec3 vLampWP;
 varying vec3 vLampWN;
 uniform float uLampLightOn;
-uniform vec4 uLampPos[${LAMP_N}];
-uniform float uLampReach;
+uniform sampler2D uLampMap;
+uniform vec4 uLampMapBox;
+uniform vec2 uLampMapY;
 uniform vec4 uHeadLights[${HEAD_N}];
 uniform float uHeadY[${HEAD_N}];
 uniform vec2 uHeadDir[${HEAD_N}];
@@ -188,10 +240,10 @@ uniform vec4 uInterior[14];
 ${LAMP_GLSL}`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
   if (uLampLightOn > 0.0) {
-${lampBody(loop)}
+${LAMP_BODY}
   }`);
   };
-  mat.customProgramCacheKey = () => prevKey() + `|lamplight-v16${loop ? "l" : ""}`;
+  mat.customProgramCacheKey = () => prevKey() + `|lamplight-v17`;
   mat.needsUpdate = true;
 }
 
@@ -199,7 +251,7 @@ ${lampBody(loop)}
 // discs added on top of what is there, bright in the middle and fading to nothing at the rim,
 // drawn only when it is dark enough to see them.
 function makePoolMaterial() {
-  return new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide,
+  return new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, forceSinglePass: true,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 }
 const poolMat = makePoolMaterial();
@@ -480,7 +532,7 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
         this.m4.compose(this.v.set(x, Math.max(0.05, y), z), this.q, this.sc.set(1, 1, 1));
         mesh.setMatrixAt(i, this.m4);
       }
-      mesh.instanceMatrix.needsUpdate = true;
+      markInstances(mesh);
     };
     fill(this.rain, Math.round(900 * Math.min(1, w.rain)), 16, 0, 0x2a1);
     fill(this.snow, Math.round(700 * Math.min(1, w.snow)), 1.6, 0.6, 0x5a0);

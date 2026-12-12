@@ -452,6 +452,37 @@ The time `renderer.compile` takes per program, for three.js's built-in materials
 
 The first draws of these programs cost 1.5 ms at the median and 10–27 ms at the worst.
 
+### Hidden work each frame
+
+Four three.js and shader habits cost a scene of about 200 draws about 10 ms of a night frame on the
+board between them, without adding a draw call or a triangle to its counts. A CPU profile shows
+the first three as `getProgram`, `getParameters` and `getProgramCacheKey` called from `setProgram`,
+and as `bufferSubData` under `WebGLAttributes.update`. A `gl.finish()` wait that grows with lit
+pixels shows the fourth.
+
+A material that is both transparent and `DoubleSide` is drawn twice for each object, back faces
+then front. Each pass marks the material for update, so three.js works out its program again
+before both draws. Setting `forceSinglePass: true` draws it once. The picture stays the same
+wherever the blending does not depend on order: additive blending, or one colour and opacity with
+`depthWrite` off. Removing this and the next habit saved 5–6 ms a frame.
+
+A material shared between an `InstancedMesh` and a plain `Mesh` switches between its instanced
+and plain programs at every change of mesh, and each switch works its program out again. A second
+material with the same settings for the instanced meshes links no extra programs, since both
+variants already exist.
+
+An `InstancedMesh` marked with `instanceMatrix.needsUpdate` uploads its whole instance buffer,
+whatever its `count`. A crowd sized for 2,400 instances that draws 50 sends 150 KB a frame.
+`addUpdateRange(0, count * 16)` before the mark uploads only the drawn instances, and a mesh with
+a `count` of 0 needs no upload. This saved about 0.5 ms a frame.
+
+A fragment shader that loops over a uniform array reads each element from memory through the
+texture unit, because the index varies. A loop over 32 lamps at every lit pixel cost 3.5 ms of GPU
+time a frame, and a loop over 12 headlights 2.8 ms. Painting the lamps' light into a 256x256
+texture on the CPU, and reading it once per pixel, took the 3.5 ms down to about 0.5 ms of CPU
+painting and upload. Writing the loop out with a constant index avoids the memory read but makes
+the program link several times slower (see "Programs").
+
 ### Uploads
 
 | Upload | ms |

@@ -4,6 +4,7 @@
 // puff in the world, so each costs one draw call. Puffs live in world space, so they stay behind a
 // moving truck.
 import * as THREE from "three@0.187.0";
+import { markInstances } from "./geom.ts";
 
 export interface Puff { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; color: THREE.Color; cloud: boolean }
 
@@ -89,9 +90,7 @@ export class PuffSystem {
       M.setColorAt(i, p.color);
     }
     for (const [M, count] of [[this.mesh, n], [this.clouds, c]] as const) {
-      M.count = count;
-      M.instanceMatrix.needsUpdate = true;
-      if (M.instanceColor) M.instanceColor.needsUpdate = true;
+      M.count = count; markInstances(M);
     }
   }
 }

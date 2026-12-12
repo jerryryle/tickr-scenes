@@ -6,7 +6,7 @@
 // so a seek simply rebuilds around the new position.
 import * as THREE from "three@0.187.0";
 import { hash2, hash3, mulberry32 } from "./rng.ts";
-import { Batch, keepWarm, quadGeometry } from "./geom.ts";
+import { Batch, keepWarm, markInstances, quadGeometry } from "./geom.ts";
 import type { Quad } from "./geom.ts";
 import { disposeTree } from "./chunks.ts";
 import { OCCLUSION } from "./occlusion.ts";
@@ -113,7 +113,7 @@ class RoadRigs {
   }
   // (A kind none of which is met now is hidden: it draws nothing, and its model is not left standing
   // at the road's origin.)
-  end() { for (const ms of this.meshes.values()) for (const m of ms) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
+  end() { for (const ms of this.meshes.values()) for (const m of ms) { m.visible = m.count > 0; markInstances(m); } }
 }
 const SEG = 60;                  // segment length along the road (m); short, so building one never stalls a frame for long
 const SEG_AHEAD = 480, SEG_BEHIND = 300;

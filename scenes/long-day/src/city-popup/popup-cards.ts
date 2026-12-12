@@ -504,8 +504,10 @@ export const ppShadowMaterial = () => ppShadowMaterials()[0];
 // Its two programs: [moving, still] (PP_STILL).
 export function ppShadowMaterials(): THREE.Material[] {
   if (shadowMats) return shadowMats;
-  // (Double-sided: a cut-out casts from one face, and squashed onto the page that face winds either way.)
-  const m = new THREE.MeshBasicMaterial({ color: 0x3a3048, transparent: true, opacity: 0.3, depthFunc: THREE.LessDepth, side: THREE.DoubleSide });
+  // (Double-sided: a cut-out casts from one face, and squashed onto the page that face winds either way.
+  // One pass: every fragment of a shadow lies on the page, so the depth test keeps the first at each
+  // pixel whichever face it is, and three.js's back-then-front passes would only double the draws.)
+  const m = new THREE.MeshBasicMaterial({ color: 0x3a3048, transparent: true, opacity: 0.3, depthFunc: THREE.LessDepth, side: THREE.DoubleSide, forceSinglePass: true });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uPpState: PP.state, uPpTime: PP.time, uPpSun: PP.sun, uPpPage: PP.page, uPpVP: PP.vp, uPpIVP: PP.ivp, uPpRes: PP.res });
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + PP_GLSL + "uniform vec3 uPpSun; uniform float uPpPage;")
