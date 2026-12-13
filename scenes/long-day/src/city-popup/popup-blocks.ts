@@ -14,6 +14,11 @@
 // block, a tab rises a little before the block opens and lies down a little before it closes. An
 // extra's rise can be slowed (a street tree's, so its two cards are seen coming together).
 //
+// The light of an extra on a tab, a street lamp's or a signal's, comes on PB.tabLit after its tab
+// has settled upright and goes out when the truck leaves it (`lit`). A share PB.flicker of the
+// lamps flicker as they light and as they go out, and such a lamp's tab stands PB_OFF_HOLD longer,
+// so it goes out before it lies down.
+//
 // A block's pose is two angles: the flipping half's angle θ (0 open, PB.folded folded) and the
 // pieces' angle b. While the half swings, b is θ / 2, since the pieces are linked to the two halves
 // as in a real pop-up book. The half lifts slowly and falls open faster and faster (θ follows
@@ -22,6 +27,7 @@
 // bounces. A block that turns round partway takes up the new motion from the pose it is in.
 // `flex` is how fast b is changing, so tall cards can lag and bend as they swing.
 import * as THREE from "three@0.187.0";
+import { hash2 } from "../rng.ts";
 
 export const PB = {
   open: 20, close: 34, repick: 70, tabOpen: 25, tabClose: 30,
@@ -30,12 +36,24 @@ export const PB = {
   bounce: 0.035, bounceT: 0.32,     // the landing bounce's height (rad) and how long it lasts (s)
   over: 0.07, overT: 0.9, overHz: 2.3,   // the pieces' overshoot past upright (rad), how long it lasts (s) and how fast it swings (Hz)
   tab: 0.55, tabDown: 0.4,          // seconds an extra's tab takes to rise and to lie down
+  tabLit: 0.2,            // seconds a risen tab's lamp waits, standing, before it lights
+  flicker: 0.25,          // the share of the street lamps that flicker (the header)
   folded: Math.PI - 0.018,          // the folded half's angle, a degree short of flat on the base half
 };
 const PB_W = 64;   // entries in a row of the state texture
+// A flickering lamp's switch times are in seconds. As it lights, counted from PB.tabLit after its tab
+// settles, it turns on at the first time and toggles at each after, so it ends on. As it goes out,
+// counted from when the truck leaves it, it toggles at each time, so it ends off. Each lamp that
+// flickers takes one of the lighting patterns.
+const PB_FLICKER_ON = [[0, 0.06, 0.13, 0.19, 0.36], [0, 0.04, 0.22, 0.27, 0.31, 0.36, 0.5]];
+const PB_FLICKER_OFF = [0.05, 0.12, 0.17, 0.3, 0.34];
+// A flickering lamp's tab stands this long (s) after the truck leaves it (the header).
+const PB_OFF_HOLD = 0.42;
+// (pbPast counts how many of a pattern's times are past s.)
+const pbPast = (ts: number[], s: number) => { let n = 0; while (n < ts.length && ts[n] <= s) n++; return n; };
 
 type PbMode = 0 | 1 | 2 | 3;   // folded, opening, open, closing
-interface PbEntry { tab: boolean; slow: number; x: number; z: number; hx: number; hz: number; mode: PbMode; t0: number; hd: number; bPrev: number; flex: number }
+interface PbEntry { tab: boolean; flick: number; slow: number; x: number; z: number; hx: number; hz: number; mode: PbMode; t0: number; hd: number; bPrev: number; flex: number }
 // (What of an entry moves: its motion, saved with the presentation's snapshots.)
 export type PbMotion = Pick<PbEntry, "mode" | "t0" | "hd" | "bPrev" | "flex">;
 
@@ -56,12 +74,13 @@ export class PpBlocks {
   // or changed. A folded or open entry's pose stays as written until a step changes it.)
   private all = true;
   private live: number[] = [];
+  private t = 0;   // (`write` keeps the time it last wrote here.)
   readonly texture: { value: THREE.DataTexture | null } = { value: null };
 
   // Registers a block (its middle and half sizes) or an extra (its place; `slow` times its tab's
   // rise), and gives its slot.
   add(tab: boolean, x: number, z: number, hx = 0, hz = 0, slow = 1): number {
-    this.e.push({ tab, slow, x, z, hx, hz, ...PB_ADDED });
+    this.e.push({ tab, flick: -1, slow, x, z, hx, hz, ...PB_ADDED });
     this.all = true;
     return this.e.length - 1;
   }
@@ -90,6 +109,22 @@ export class PpBlocks {
   // Whether the block in `slot` lies folded at rest, its standing pieces sunk out of sight (an
   // extra's tab is never shut: it lies down as a flap).
   shut(slot: number) { const E = this.e[slot]; return !E.tab && E.mode === 0; }
+  // Whether the lamp on the extra's tab in `slot` is lit at the time last written (the header says when).
+  lit(slot: number) { return this.tabLit(this.e[slot], this.t); }
+  private tabLit(E: PbEntry, t: number) {
+    if (E.mode === 0) return false;
+    if (E.mode === 2) return true;
+    if (E.mode === 1) return pbPast(E.flick < 0 ? [0] : PB_FLICKER_ON[E.flick], t - E.t0 - (PB.tab + PB.tabLit) * E.slow) % 2 === 1;
+    return E.flick >= 0 && pbPast(PB_FLICKER_OFF, t - E.t0) % 2 === 0;
+  }
+  // Marks the extra in `slot` as a street lamp (popup-build.ts popupLamp). Whether it flickers, and
+  // which lighting pattern it takes, go by its place, so a scrubbed frame matches the played one.
+  lamp(slot: number) {
+    const E = this.e[slot], h = hash2(Math.round(E.x * 10), Math.round(E.z * 10), 0, 0x1a4);
+    E.flick = h < PB.flicker ? (h < PB.flicker / 2 ? 0 : 1) : -1;
+  }
+  // (The tab of entry E stands this long after the truck leaves it before it starts to lie down.)
+  private hold(E: PbEntry) { return E.flick >= 0 ? PB_OFF_HOLD : 0; }
   // Whether the extra's tab in `slot` lies down at rest.
   down(slot: number) { const E = this.e[slot]; return E.tab && E.mode === 0; }
   // Sets every entry folded, or open where the truck at (x, z) heading `h` already is near it.
@@ -108,7 +143,7 @@ export class PpBlocks {
       if (near && (E.mode === 0 || E.mode === 3)) this.turn(E, t, 1, h);
       else if (far && (E.mode === 2 || E.mode === 1)) this.turn(E, t, 3, h);
       if (E.mode === 1 && t - E.t0 > (E.tab ? PB.tab * 3 * E.slow : PB.swing + PB.overT)) E.mode = 2;
-      if (E.mode === 3 && t - E.t0 > (E.tab ? PB.tabDown : PB.swing + PB.bounceT)) E.mode = 0;
+      if (E.mode === 3 && t - E.t0 > (E.tab ? this.hold(E) + PB.tabDown : PB.swing + PB.bounceT)) E.mode = 0;
       if (!E.tab) { const b = this.pose(E, t)[1]; E.flex = (b - E.bPrev) / dt; E.bPrev = b; }
       if (E.mode === 1 || E.mode === 3 || E.mode !== mode0 || E.hd !== hd0 || E.flex !== flex0) this.live.push(i);
     }
@@ -116,7 +151,11 @@ export class PpBlocks {
   // Starts entry E moving the other way (1 opening, 3 closing) from the pose it is in at t.
   private turn(E: PbEntry, t: number, mode: 1 | 3, h: [number, number]) {
     if (E.tab) {
-      const f = this.pose(E, t)[1], s = mode === 1 ? 0 : PB.tabDown * Math.sqrt(Math.max(0, Math.min(1, f)));
+      // A tab still standing in its hold stays up. A tab whose lamp is lit stands through the hold
+      // while its lamp goes out. Any other tab lies down on from the pose it is in, past the hold, so
+      // its lamp stays dark.
+      if (mode === 1 && E.mode === 3 && t - E.t0 < this.hold(E)) { E.mode = 2; return; }
+      const f = Math.max(0, Math.min(1, this.pose(E, t)[1])), s = mode === 1 || this.tabLit(E, t) ? 0 : this.hold(E) + PB.tabDown * Math.sqrt(f);
       E.mode = mode; E.t0 = t - s; return;
     }
     const th = this.pose(E, t)[0], q = Math.max(0, Math.min(1, th / PB.folded));
@@ -127,7 +166,7 @@ export class PpBlocks {
   // PbEntry E's pose at t: [θ, b] for a block, [0, folded fraction] for an extra.
   private pose(E: PbEntry, t: number): [number, number] {
     const s = t - E.t0;
-    if (E.tab) return [0, E.mode === 0 ? 1 : E.mode === 2 ? 0 : E.mode === 1 ? Math.max(pbTabUp(s / E.slow), -0.3) : pbTabDown(s)];
+    if (E.tab) return [0, E.mode === 0 ? 1 : E.mode === 2 ? 0 : E.mode === 1 ? Math.max(pbTabUp(s / E.slow), -0.3) : pbTabDown(Math.max(0, s - this.hold(E)))];
     if (E.mode === 0) return [PB.folded, PB.folded / 2];
     if (E.mode === 2) return [0, 0];
     // (A step can start the swing a hair after t, and a negative p to the power PB.fall is NaN.)
@@ -140,7 +179,8 @@ export class PpBlocks {
 
   // Writes the poses at t that may have changed (every entry's after a jump, a load or a new
   // chunk) into the state texture, and uploads it only when it wrote any: θ, b (an extra's folded fraction), the
-  // way its half flips (0 +x, 1 -x, 2 +z, 3 -z) and its flex.
+  // way its half flips (0 +x, 1 -x, 2 +z, 3 -z) and its flex. An extra has no flex, and its fourth
+  // value is 1 while its light is lit (`lit`).
   write(t: number) {
     const n = this.e.length, rows = Math.max(1, Math.ceil(n / PB_W));
     if (!this.data || this.data.length !== PB_W * rows * 4) {
@@ -150,7 +190,8 @@ export class PpBlocks {
       tx.minFilter = tx.magFilter = THREE.NearestFilter; this.texture.value = tx;
       this.all = true;
     }
-    const D = this.data, one = (i: number) => { const E = this.e[i], [th, b] = this.pose(E, t), o = i * 4; D[o] = th; D[o + 1] = b; D[o + 2] = E.hd; D[o + 3] = Math.max(-3, Math.min(3, E.flex)); };
+    const D = this.data, one = (i: number) => { const E = this.e[i], [th, b] = this.pose(E, t), o = i * 4; D[o] = th; D[o + 1] = b; D[o + 2] = E.hd; D[o + 3] = E.tab ? +this.tabLit(E, t) : Math.max(-3, Math.min(3, E.flex)); };
+    this.t = t;
     if (this.all) { for (let i = 0; i < n; i++) one(i); this.all = false; }
     else if (this.live.length) for (const i of this.live) one(i);
     else return;

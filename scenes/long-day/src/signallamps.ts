@@ -81,8 +81,10 @@ vec2 sigState(float off, float node, float code, vec2 wxz) {
 // In the pop-up town the signals stand on tabs, so their lamps are cards (popup-street.ts
 // kgTabSignal), told apart by their print tag: aux.z at or below PP_SIG_TAG is a signal lamp, aux.x
 // its lampTag, aux.y its node's tag and PP_SIG_TAG - aux.z its phase code. A lamp lit by its state
-// glows; one that is not is dimmed. A tag of PP_GLOW_TAG is a street lamp's head, which glows after
-// dark (uPpGlow, popup-cards.ts). This chains onto the card material's own compile.
+// glows once its tab has stood up, and is dimmed before then and whenever its state leaves it
+// unlit. A tag of PP_GLOW_TAG is a street lamp's head, which glows after dark (uPpGlow,
+// popup-cards.ts) once its tab has stood up. ppTabLit says whether a tab's light is lit (PpBlocks.lit).
+// This chains onto the card material's own compile.
 export function applyCardSignals(m: THREE.Material) {
   const prev = m.onBeforeCompile.bind(m), prevKey = m.customProgramCacheKey.bind(m);
   m.onBeforeCompile = (sh, r) => {
@@ -91,11 +93,11 @@ export function applyCardSignals(m: THREE.Material) {
     sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>
 ${SIG_STATE_GLSL}
 varying float vPpSig; varying float vPpHead;`)
-      .replace("#include <project_vertex>", `vPpSig = -1.0; vPpHead = abs(aAux.z - ${PP_GLOW_TAG.toFixed(1)}) < 0.5 ? 1.0 : 0.0;
+      .replace("#include <project_vertex>", `vPpSig = -1.0; vPpHead = abs(aAux.z - ${PP_GLOW_TAG.toFixed(1)}) < 0.5 ? ppTabLit : 0.0;
 if (aAux.z < ${(PP_SIG_TAG + 0.5).toFixed(1)}) {
   float lamp = floor(aAux.x / 64.0);
   vec2 sst = sigState(aAux.x - lamp * 64.0, aAux.y, ${PP_SIG_TAG.toFixed(1)} - aAux.z, (modelMatrix * vec4(position, 1.0)).xz);
-  vPpSig = abs(sst.x - lamp) < 0.5 ? 1.0 : 0.0;
+  vPpSig = abs(sst.x - lamp) < 0.5 ? ppTabLit : 0.0;
 }
 #include <project_vertex>`);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vPpSig; varying float vPpHead;")

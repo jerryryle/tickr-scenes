@@ -124,7 +124,9 @@ export function updateLampLights(at: THREE.Vector3) {
   if (LAMPS_ON.value > 0) for (const [obj, lamps] of LAMP_SITES) {
     if (!obj.parent) continue;
     obj.updateWorldMatrix(true, false);
+    const lit = obj.userData.lampLit as ((i: number) => boolean) | undefined;
     for (let i = 0; i < lamps.length; i += 3) {
+      if (lit && !lit(i / 3)) continue;
       lampTmp.set(lamps[i], lamps[i + 1], lamps[i + 2]).applyMatrix4(obj.matrixWorld);
       const d = Math.hypot(lampTmp.x - at.x, lampTmp.z - at.z);
       if (d > 110) continue;
