@@ -29,10 +29,10 @@ let bxvKit: TruckKit | null = null, bxvPainted = false;
 // past its bay and backs into it; route=pass drives past; route=side drives along the side street
 // towards +z (the hall folds along its other line); route=back drives along the back street towards
 // -x. Cameras (cam=): wide (across the dock's street, the director's wide shot), dock (nearer,
-// level with the platform), line (the box line up close), drop (the belt's end and the pallet it drops onto), carton (the carton over the sheds), top,
+// level with the platform), line (the box line up close), drop (the belt's end and the pallet it drops onto), carton (the carton over the sheds), top, west and east (the hall from either end),
 // back (from the back street), chase (behind the truck).
 const bxvSubject: Subject = {
-  about: "the pop-up box works on its block with the truck: route=dock|pass|side|back; cam=wide|dock|line|drop|carton|top|back|chase",
+  about: "the pop-up box works on its block with the truck: route=dock|pass|side|back; cam=wide|dock|line|drop|carton|top|west|east|back|chase",
   make(ctx, p) {
     const root = new THREE.Group(), blocks = new PpBlocks(), cards = new PpCards(blocks), page = new Batch(), s = new Batch(), g = new Batch(), y = PP_PAGE.y, h = 21;
     // The table, the streets round the block and their pavements, the yard and the raised base.
@@ -93,6 +93,8 @@ const bxvSubject: Subject = {
         else if (view === "drop") { cam.position.set(2.0, 4.6, -18); at.set(4.8, 0.7, -12.5); }
         else if (view === "carton") { cam.position.set(14, 13, -24); at.set(0, 6, 6); }
         else if (view === "top") { cam.position.set(0, 70, 0.01); at.set(0, 0, 0); }
+        else if (view === "west") { cam.position.set(-40, 16, 6); at.set(0, 6, 6); }
+        else if (view === "east") { cam.position.set(44, 16, 6); at.set(0, 6, 6); }
         else if (view === "back") { cam.position.set(8, 12, 46); at.set(0, 5, 4); }
         else if (view === "chase") { const [dx, dz] = hv(a); cam.position.set(x - dx * 16, 9, z - dz * 16); at.set(x + dx * 20, 2, z + dz * 20); }
         else { cam.position.set(-4, 10, -45); at.set(2, 4.5, 0); }

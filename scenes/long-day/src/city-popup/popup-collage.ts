@@ -298,7 +298,7 @@ export function kgBox(b: Batch, y0: number, q: KgP2[], hs: number[], col: number
 // triangles, so the corners need not lie in one plane. It is toned and edged as a cut-out, and casts
 // its shadow from its top face alone (kgCut). Its rim is the slope grown KG_RIM * 1.4 out at each
 // corner, at its underside, facing up.
-function kgSlope(b: Batch, p: KgV3[], t: number, col: number) {
+export function kgSlope(b: Batch, p: KgV3[], t: number, col: number) {
   if (BATCH.dry) return;
   col = pcfSheet(col, p[0][0], p[0][1], p[0][2]);
   const edge = ppEdgeOf(col), d = (i: number, j: number) => [0, 1, 2].map((k) => p[i][k] - p[j][k]);
