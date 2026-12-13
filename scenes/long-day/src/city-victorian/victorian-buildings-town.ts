@@ -1093,3 +1093,65 @@ export function vicMonument(s: Batch, x: number, y: number, z: number, R: number
     s.box(x, y + 11.4, z, 0.08, 0.8, 0.08, VIC.gilt); s.box(x, y + 11.55, z, 0.4, 0.08, 0.08, VIC.gilt);
   }
 }
+
+// ---- the keep ---------------------------------------------------------------------------------
+// vicKeep draws a hill town's castle on its rock (tools/ravensdraft.ts holds the level pad it
+// stands on) at (x, y, z): a twelve-sided curtain wall R across with battlements, round towers at
+// every other corner, a gatehouse of two taller towers facing `gate` (radians from +x towards +z),
+// and inside it a square keep set back from the gate, with corner turrets and the town's flag.
+export const VIC_KEEP = { stone: 0x9c958a, wallH: 6.5, wallT: 1.4, towerR: 1.6, towerH: 8.6, gateH: 10.5, keep: 10, keepH: 20, back: 2 };
+export function vicKeep(s: Batch, x: number, y: number, z: number, R: number, gate: number) {
+  const K = VIC_KEEP, st = K.stone, dark = vicShade(st, 0.86), foot = y - 0.8, side = 2 * R * Math.sin(Math.PI / 12);
+  const at = (a: number, r: number): [number, number] => [x + Math.cos(a) * r, z + Math.sin(a) * r];
+  // (A battlement's merlons along a line from (ax, az) to (bx, bz) at height top, n of them.)
+  const merlons = (ax: number, az: number, bx: number, bz: number, top: number, n: number, t: number) => {
+    const rot = -Math.atan2(bz - az, bx - ax);
+    for (let i = 0; i < n; i++) { const f = (i + 0.5) / n; s.box(ax + (bx - ax) * f, top + 0.5, az + (bz - az) * f, 0.9, 1.0, t, dark, rot); }
+  };
+  const tower = (a: number, r: number, h: number, tr: number) => {
+    const [tx, tz] = at(a, r);
+    s.cyl(tx, (foot + y + h) / 2, tz, tr, y + h - foot, st, 10);
+    s.cyl(tx, y + h + 0.15, tz, tr + 0.25, 0.3, dark, 10);
+    for (let k = 0; k < 5; k++) { const b = k * Math.PI * 2 / 5; s.box(tx + Math.cos(b) * (tr + 0.05), y + h + 0.8, tz + Math.sin(b) * (tr + 0.05), 0.7, 1.0, 0.5, dark, -b); }
+  };
+  // The curtain: side 0 is the gatehouse's, centred on `gate`; towers at every other corner.
+  for (let i = 0; i < 12; i++) {
+    const m = gate + i * Math.PI / 6, [cx, cz] = at(m, R * Math.cos(Math.PI / 12)), rot = -(m + Math.PI / 2);
+    const a0 = m - Math.PI / 12, a1 = m + Math.PI / 12, [x0, z0] = at(a0, R), [x1, z1] = at(a1, R);
+    if (i === 0) {
+      // The gatehouse: a block over the gate between two towers, its arch dark on the outer face.
+      s.box(cx, (foot + y + K.gateH - 1.5) / 2, cz, side, y + K.gateH - 1.5 - foot, K.wallT + 1.6, st, rot);
+      const [ox, oz] = at(m, R * Math.cos(Math.PI / 12) + K.wallT / 2 + 0.82);
+      s.box(ox, y + 1.9, oz, 3.0, 3.8, 0.1, VIC.black, rot);
+      s.cyl(ox, y + 3.8, oz, 1.5, 0.1, VIC.black, 10, Math.PI / 2, 0, rot);
+      merlons(x0, z0, x1, z1, y + K.gateH - 1.5, 4, K.wallT + 1.6);
+      tower(a0, R, K.gateH, K.towerR + 0.3); tower(a1, R, K.gateH, K.towerR + 0.3);
+      continue;
+    }
+    s.box(cx, (foot + y + K.wallH) / 2, cz, side + 0.4, y + K.wallH - foot, K.wallT, st, rot);
+    merlons(x0, z0, x1, z1, y + K.wallH, 3, K.wallT - 0.3);
+    if (i % 2 === 0) tower(a1, R, K.towerH, K.towerR);
+  }
+  // The courtyard's gravel, and the keep, set back from the gate.
+  s.cyl(x, y + 0.06, z, R - 0.6, 0.12, VIC.gravel, 12);
+  const [kx, kz] = at(gate + Math.PI, K.back), h = K.keep / 2, rot = -gate, c = Math.cos(gate), sn = Math.sin(gate);
+  const P = (u: number, v: number): [number, number] => [kx + c * u - sn * v, kz + sn * u + c * v];
+  s.box(kx, (foot + y + K.keepH) / 2, kz, K.keep, y + K.keepH - foot, K.keep, st, rot);
+  s.box(kx, y + 12, kz, K.keep + 0.3, 0.4, K.keep + 0.3, dark, rot);
+  s.box(kx, y + K.keepH + 0.2, kz, K.keep + 0.5, 0.4, K.keep + 0.5, dark, rot);
+  const corners = [P(-h, -h), P(h, -h), P(h, h), P(-h, h)];
+  for (let i = 0; i < 4; i++) {
+    const [ax, az] = corners[i], [bx, bz] = corners[(i + 1) % 4];
+    merlons(ax, az, bx, bz, y + K.keepH + 0.4, 5, 0.7);
+    // (Two arrow slits and a window up each face.)
+    const mx = (ax + bx) / 2, mz = (az + bz) / 2, fr = -Math.atan2(bz - az, bx - ax), nx = mx - kx, nz = mz - kz, nl = Math.hypot(nx, nz);
+    const ox = mx + nx / nl * 0.03, oz = mz + nz / nl * 0.03;
+    s.box(ox, y + 7, oz, 0.35, 1.8, 0.1, VIC.black, fr);
+    s.box(ox, y + 15.5, oz, 1.1, 2.0, 0.1, VIC.black, fr);
+    s.cyl(ax, y + K.keepH + 1.2, az, 1.1, 3.2, st, 8);
+    s.cone(ax, y + K.keepH + 3.6, az, 1.35, 1.8, VIC.slate, 8);
+  }
+  // The flag on its pole.
+  s.cyl(kx, y + K.keepH + 3, kz, 0.08, 6, VIC.black, 5);
+  s.box(kx + c * 1.1, y + K.keepH + 5.2, kz + sn * 1.1, 2.0, 1.2, 0.06, VIC.maroon, rot);
+}

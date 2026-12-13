@@ -201,7 +201,8 @@ its level contour streets step up to a summit plaza 38 m above the rim, with cli
 between them, and each block between two terraces has a row of shops and houses along each street
 and houses on stone foundation storeys on the slope between. Ravensgate is a crag over its river,
 with a level esplanade along the crest at 30 m, Undercliff at 8 m under the rock face, rows
-stepping down the south flank, and a level pad on the rock for its keep. A hill town's city file
+stepping down the south flank, a castle on a level pad on the rock among boulders, and downtown on
+the level foot. A hill town's city file
 (format 2) gives each junction a height and carries the land's height field, which its drafting
 tool bakes. Its streets ease between their junctions, and the countryside round it rises into
 hills. Every stop stands on level ground. `CityPlan.ground` (`src/ground.ts`) answers the ground's
@@ -436,7 +437,8 @@ names (`VIC_LABEL` in `src/city-victorian/victorian-city.ts`, the city file).
 
 Ravensgate's junctions are controlled as a town of about 1870's were. A few of the most central
 downtown crossroads keep a semaphore column for each approach, after the one-off signal at Westminster
-in 1868. The other busy junctions have a police constable on point duty in the middle: those at a
+in 1868. As a hill town (`tools/ravensdraft.ts`) its downtown lies on the level foot under the crag,
+and two of its crossroads keep semaphores. The other busy junctions have a police constable on point duty in the middle: those at a
 gate, those with downtown on a corner, and crossroads on a street that runs out of town with shops
 on two corners. He works the same signal phases the columns do and is posed by the same lamp tags,
 facing the traffic he holds with his right arm raised and waving the rest on with his left. Every
@@ -774,7 +776,7 @@ make run TEST=journey ARGS="30 '{\"seed\":2}'"
 make run TEST=journey ARGS="30 '{}' cargo=kegs"
 ```
 
-`test/hills.ts` checks the hill town (docs/long-day-cities.md, "Hill towns"): its ground, its
+`test/hills.ts` checks Millbrook, the first hill town (docs/long-day-cities.md, "Hill towns"): its ground, its
 stops, and everything drawn or moving on it, against the same city flat. Its sweep plays one whole
 Millbrook visit with the trucks checked on the ground every frame and the traffic every tenth:
 

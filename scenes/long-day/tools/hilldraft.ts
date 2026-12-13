@@ -40,36 +40,22 @@
 // (`problems`); on any problem it prints the report and writes nothing.
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { District } from "../src/cityplan.ts";
-import { CityGraph, inPoly, polyDist } from "../src/citygraph.ts";
+import { CityGraph, inPoly } from "../src/citygraph.ts";
 import type { CBlock } from "../src/citygraph.ts";
 import { insidePoint, lotFace } from "../src/cityfile.ts";
-import type { CityFile, CityFileBlock, CityFileGate, CityFileLot, CityFileNode, CityFileStreet } from "../src/cityfile.ts";
+import type { CityFile, CityFileBlock, CityFileGate, CityFileNode, CityFileStreet } from "../src/cityfile.ts";
 import { STYLES } from "../src/styles.ts";
 import { cityById } from "../src/visits.ts";
-import { FIELD_STEEP, FIELD_ZERO, FLAT, HillGround, maxRise } from "../src/ground.ts";
-import { BANK_HOLD, BankGround, bankBlend, bankMin, groundLots } from "./hillbank.ts";
-import type { FieldGrid, Ground } from "../src/ground.ts";
-import { BLOCK, LOT_TOP } from "../src/grid.ts";
-import { districtFacility, FAC, facilityAt, RENTAL_LOTS, siteLayout } from "../src/facilities.ts";
-import type { FacilityDef, FacilityId } from "../src/facilities.ts";
+import { FLAT, HillGround, maxRise } from "../src/ground.ts";
+import { BANK_HOLD, bankMin } from "./hillbank.ts";
+import { facilityAt, RENTAL_LOTS, siteLayout } from "../src/facilities.ts";
+import type { FacilityId } from "../src/facilities.ts";
 import { hash2 } from "../src/rng.ts";
-import { frameApply } from "../src/placed.ts";
-import type { Recipe } from "../src/contents.ts";
-import { cityContentsOf, cityFileOfPlan, cityFileText, cityPath, cityProblems, contentsFileText, contentsPath, contentsRowsOf, fieldOf, fieldText } from "./cityfiles.ts";
-import { stopSigns } from "./generatedplan.ts";
-import { presetJunctionPosts } from "../src/signals.ts";
-import { CLASS_MODELS, deliverableBlocks, stopGoals } from "../src/journey.ts";
-import type { GoalClass } from "../src/journey.ts";
-import type { DriverProbes } from "../src/cityprobes.ts";
-import { cityBatches, FOOT_IN, HILL_CLEAR, HILL_SINK, hillSpan, kerbDoors, lotGround, parkedObstacles, pavementObstacles, siteSquare } from "../src/city.ts";
-import { FACADE } from "../src/facadetiles.ts";
-import type { TruckModel } from "../src/truckspec.ts";
+import { cityProblems } from "./cityfiles.ts";
+import { deliverableBlocks } from "../src/journey.ts";
 import type { CityFileContents } from "../src/cityfile.ts";
-import type { CityContents } from "./cityfiles.ts";
-import { TILE } from "../src/citygraph.ts";
-import { unpackWorld } from "../src/worlddata.ts";
 import "./ruleblocks.ts";   // (the rules, for drafting the twin's contents)
-import { HD_HOUSE, HD_RIM, HD_ROW, HILL_GRADE, HILL_PEAK, HdLayout, hdBankHouses, hdClearStrips, hdCm, hdFacility, hdField, hdFieldChecks, hdFieldSpec, hdFieldTrees, hdHouseChecks, hdIsDock, hdReadBack, hdRoofs, hdSites, hdSloped, hdTierLots, hdTreeByHouse, hdUnlevel, isPlateau, runHillTool } from "./hilltown.ts";
+import { HD_RIM, HD_ROW, HILL_GRADE, HILL_PEAK, HdLayout, hdCm, hdFacility, hdFieldChecks, hdHouseChecks, hdIsDock, hdReadBack, hdRoofs, hdSites, hdSloped, hdTierLots, hdUnlevel, isPlateau, runHillTool } from "./hilltown.ts";
 import type { HdBlock, HdPt, HdSeg } from "./hilltown.ts";
 
 
@@ -283,7 +269,7 @@ function hdClassify(G: CityGraph, D: HdDraft, y: (n: number) => number): HdBlock
 
 
 // ---- The twin, the file and the checks -------------------------------------------------------
-const hdProc = (globalThis as any).process, hdFs = hdProc.getBuiltinModule("node:fs");
+const hdProc = (globalThis as any).process;
 
 // The town drawn flat, as a format-1 city file with its districts, facilities and lots, and the
 // blocks' places; its heights by node.

@@ -356,7 +356,7 @@ the blimp's underside.
 ### Ravensgate
 
 Ravensgate is a crag over its river: a rock rising south of the river to a level esplanade along
-its crest, with a keep's pad on the rock at its east end and a flank stepping down to the south.
+its crest, with a castle on the rock at its east end and a flank stepping down to the south.
 Its parts are these, and `tools/ravensdraft.ts` holds the numbers in its spec (`RG`, `RG_COLS`).
 
 1. **The north bank** is level at 0, the river's quays and the wharves beyond them. The steam
@@ -370,18 +370,24 @@ Its parts are these, and `tools/ravensdraft.ts` holds the numbers in its spec (`
    wynds farther east climb only from the crest south. The west columns cross the river by
    bridges.
 5. **The south flank** steps down from the crest in level rows at 22, 14 and 7 m to Victoria Road
-   at the foot, and the foot is level at 0 out to the rim.
-6. **The keep's pad** is a level round of land on the rock at 36 m, held level by the field and
+   at the foot, and the foot is level at 0 out to the rim. Downtown is the foot's blocks between
+   Victoria Road and Queen Street (`RG_DOWNTOWN`), with the town's grand buildings, and two of its
+   crossroads keep semaphores (`tools/vicjunctions.ts`).
+6. **The keep** stands on a level round of land on the rock at 36 m, held level by the field and
    ringed by a slope no steeper than the field allows (`rgKeepHold`, `HdHold` in
-   `tools/hilltown.ts`). Nothing is drawn on it yet.
+   `tools/hilltown.ts`). The castle is a curtain wall with round towers, a gatehouse facing the
+   Esplanade's east end, and a square keep with corner turrets and a flag
+   (`src/city-victorian/victorian-buildings-town.ts` vicKeep), carried by the hold as its recipe.
+7. **The castle's block** is left a crag (`HillTown.crag`): the field sets sparser trees on it
+   than elsewhere, none of the rules' trees stand on its slopes, and rocks lie on its steeps
+   (`tools/hilltown.ts` hdFieldTrees).
 
 Every block between two heights is a tier block, as in Millbrook, with its rows on its level faces
 at its highest and lowest heights and bank houses on the slope between. The rock between
 Undercliff and the Esplanade is one block 600 m long, which the stream builds from its centroid's
 chunk wherever it reaches near the truck (README, `CityGraph.homesOver`). The town has 174
 junctions, 298 streets and 125 blocks, 9 of them the river's. Its 29 tier blocks hold 485 lots,
-every one of its 116 land blocks is delivered to, and its steepest street climbs at 18.9%. Its
-districts have no downtown, so it keeps no semaphore (`tools/vicjunctions.ts`).
+every one of its 116 land blocks is delivered to, and its steepest street climbs at 18.9%.
 
 ### The height model
 
@@ -464,7 +470,7 @@ alone. In a block whose file lists its lots, the truck stops only on the faces t
 and only where its stop there holds: its ramp room or body reaches back no further than the start
 of the face's frontage. A tier block's lower row is marked `back`, and the truck does not stop
 at it. A block where some
-truck class has no such stop is not delivered to, on the hill or in its flat twin. Of the town's
+truck class has no such stop is not delivered to, on the hill or in its flat twin. Of Millbrook's
 153 blocks 149 are delivered to. The four left out are the plaza and three blocks just below
 Fourth Terrace on the north-west flank (0,0, 0,1000 and 0,5), where some truck class has no stop
 on the short faces their lots front. A site other than the kerb (a dock, garage, stand or rental lot)
@@ -508,7 +514,9 @@ gives it.
 
 ### Tests
 
-`test/hills.ts` checks the hill town against its flat twin, the same city file without heights.
+`test/hills.ts` checks Millbrook against its flat twin, the same city file without heights.
+Ravensgate's stops and ground are checked by its drafting tool's refusal checks, and the cost of
+every hill town's chunks by `test/chunkcost.ts`.
 Its comment lists its checks: the heights, grades and plateaus, the stops and their footprints,
 the ground lookup's cost, the streets and junctions, street life, lots and doors, the height
 field, the park recipe and the ring, the trucks at every kind of stop, and the camera's view. With `ARGS="sweep <seed>

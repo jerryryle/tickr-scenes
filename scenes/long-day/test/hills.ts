@@ -1,5 +1,5 @@
 // Test: a hill town's heights (src/ground.ts) and the stops it keeps (journey.ts stopGoals), with
-// Millbrook as the hill town and every other catalogue city flat:
+// Millbrook as the hill town checked (Ravensgate, the other, is its drafting tool's to check):
 //
 // 1. Every format-1 catalogue city's plan holds FLAT.
 // 2. Millbrook's junction heights are whole metres from 0 to HILL_PEAK (tools/hilldraft.ts), and

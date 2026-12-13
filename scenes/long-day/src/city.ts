@@ -842,13 +842,13 @@ function slopeGreen(c: number): number {
 // (a numbered `side` and a `rect`) at its lot's pad, its face's datum at its front's middle on a
 // sloped block and the ground 0.1 m in behind its front's middle elsewhere; a hill house at its
 // foundation's foot, HILL_SINK under the lowest ground under it (hillSpan); a thing that stands at
-// one point (a tree, a planter, a car park, a yard's containers) at the ground under that point, a
+// one point (a tree, a planter, a car park, a yard's containers, a rock, a hill town's keep) at the ground under that point, a
 // tree on a sloped block's field let down TREE_SINK times its triangle's slope so its trunk meets
 // the grass on its downhill side; a garden at the ground under its middle (tools/hilldraft.ts keeps
 // one on a sloped block only on a lot's level pad); anything else, a site and the block's own
 // ground included, at the block's base. A site's block is a plateau (tools/hilldraft.ts refuses one
 // that is not), so its base is the plateau's height.
-const POINT_KINDS = new Set(["tree", "conifer", "planter", "shed", "carPark", "containers", "waterTower"]);
+const POINT_KINDS = new Set(["tree", "conifer", "planter", "shed", "carPark", "containers", "waterTower", "vicKeep", "rock"]);
 export const TREE_SINK = 0.3;
 export function recipeLift(plan: CityPlan, blk: CBlock, r: Recipe): number {
   const gr = plan.ground, at = r.at;

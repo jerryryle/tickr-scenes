@@ -13,8 +13,8 @@
 // their turn behind its ramp's work area until they could move over (traffic.ts, `tail`).
 // Seed 11's city 0: an SUV turning right into the kerb lane past it, parked in the inner lane, was
 // pointed across the street and took it for just in front of it (traffic.ts, `inLine`). Seed 4's
-// city 5: a wagon booked through a junction waited for a sedan that had turned in round the corner and stood behind it, its tail in
-// the junction, while the sedan waited for the wagon to clear the lane beside it (traffic.ts
+// city 5: a wagon booked through a junction waited for a sedan that had turned in round the corner
+// and stood behind it, its tail in the junction, while the sedan waited for the wagon to clear the lane beside it (traffic.ts
 // zoneStop). Seed 5's city 5: a Ryder truck finishing a left turn just behind it found it on its
 // way, judged along its path easing back to the kerb lane, and stood in the turn (traffic.ts
 // `holdTurn`). Seed 3442198800's city 2: a pickup behind it waited for the lane beside it to clear

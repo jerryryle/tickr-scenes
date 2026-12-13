@@ -69,6 +69,11 @@ const RG_COLS: { x: number; crest: number | null; crestNorth: boolean; under: bo
 // The steam brewery stands on the north bank's wharves, on the level block nearest this point.
 const RG_BREWERY: HdPt = [200, -575];
 const RG_RENTAL: HdPt[] = [[-120, -575], [530, 87]];
+// Downtown: the foot's blocks between Victoria Road and Queen Street, from Raven Wynd's west
+// neighbour to Gate Wynd, whose inner crossroads keep semaphores (tools/vicjunctions.ts).
+// The castle block's tree pass (tools/hilltown.ts HD_TREE.pass is the rest's).
+const RG_CRAG_PASS = 0.9;
+const RG_DOWNTOWN = { x0: -229.64, x1: 240, z0: 10, z1: 250 };
 // The north bank's own columns, from the rim to North Quay only.
 const RG_BANK_COLS = [-475, -229.64, 0, 240];
 // Each line's name: a gate's street keeps its old name along its line (the gates' streets in the
@@ -79,7 +84,9 @@ const RG_ROW_NAMES = { north: "Moor Lane", mid: "Fish Street", nquay: "North Qua
 
 // The keep's bailey, held level on its rock (the field's holds, tools/hilltown.ts hdFieldSpec).
 // The bailey as the field holds it, the rock falling from it at RG.keep.fall down to RG.keep.foot.
-const rgKeepHold = () => ({ poly: rgKeepPad(), y: RG.keep.y, fall: RG.keep.fall, foot: RG.keep.foot });
+// (Its castle, vicKeep, with the gatehouse facing the Esplanade's east end.)
+const rgKeepHold = () => ({ poly: rgKeepPad(), y: RG.keep.y, fall: RG.keep.fall, foot: RG.keep.foot,
+  recipe: { k: "vicKeep", at: [RG.keep.x, RG.keep.z, 0] as [number, number, number], x: 0, z: 0, r: RG.keep.r - 1.5, gate: hdCm(Math.atan2(RG.crest - RG.keep.z, RG.esp.x1 - RG.keep.x)) } });
 // (Round, as a crag's top is: a square pad's corners stand out further than the slope can fall.)
 const rgKeepPad = (): HdPt[] => { const { x, z, r } = RG.keep; return Array.from({ length: 16 }, (_, k) => [hdCm(x + r * Math.cos(k * Math.PI / 8)), hdCm(z + r * Math.sin(k * Math.PI / 8))] as HdPt); };
 
@@ -201,12 +208,14 @@ function rgTown() {
   const info = rgClassify(G, D, y), heights = new HillGround(G, { heights: ys });
   const h = (B: CBlock, salt: number) => hash2(B.kx, B.kz, key, salt);
   // Districts: the crag's terraces houses with shops among them, shops along the Esplanade and the
-  // quays, the north bank's wharves industrial, and the foot shops and houses with a park or two.
+  // quays, the north bank's wharves industrial, downtown on the foot under the crag (RG_DOWNTOWN),
+  // and the rest of the foot shops and houses with a park or two.
   const district: District[] = G.blocks.map((B, i) => {
     const I = info[i];
     if (water[i]) return "industrial";
     if (I.kind === "tier") return I.upper.some((f) => D.streets[f >> 1].name === RG_ROW_NAMES.esp) ? "commercial" : h(B, 0xd15) < 0.25 ? "commercial" : "residential";
     if (B.cz < RG.nquay) return h(B, 0xd15) < 0.6 ? "industrial" : "commercial";
+    if (I.kind === "foot" && B.cx > RG_DOWNTOWN.x0 && B.cx < RG_DOWNTOWN.x1 && B.cz > RG_DOWNTOWN.z0 && B.cz < RG_DOWNTOWN.z1) return "downtown";
     if (B.cz < RG.foot + 120 && h(B, 0xd15) < 0.4) return "commercial";
     return h(B, 0xd16) < 0.1 ? "park" : h(B, 0xd15) < 0.3 ? "commercial" : "residential";
   });
@@ -321,6 +330,8 @@ if (/ravensdraft\.mjs$/.test(rgProc.argv[1] ?? "")) {
     header: [`// Ravensgate, a Victorian hill town (docs/long-day-cities.md). Written by tools/ravensdraft.ts from its spec, which`, `// overwrites it (make ravensdraft WRITE=1): change the spec there.`],
     draft: town,
     holds: [rgKeepHold()],
+    // (The castle's block, its rock under the keep, is left a crag: few trees, and rocks on its steeps.)
+    crag: (B) => inPoly(B.poly, RG.keep.x, RG.keep.z) ? RG_CRAG_PASS : null,
     check: (P, written) => rgCheck(P, town(), written),
     summary: (P, check) => { const G = P.graph; return `${town().F0.name} (${RG_ID}) ${check ? "in the catalogue, checked" : "as drafted"} by tools/ravensdraft.ts: ${G.nodes.length} junctions, ${G.streets.length} streets, ${G.blocks.length} blocks, the Esplanade at ${RG.esp.y} m.`; },
   });

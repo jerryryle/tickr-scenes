@@ -6,21 +6,20 @@ import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { District } from "../src/cityplan.ts";
 import { CityGraph, inPoly, polyDist } from "../src/citygraph.ts";
 import type { CBlock } from "../src/citygraph.ts";
-import { insidePoint, lotFace } from "../src/cityfile.ts";
-import type { CityFile, CityFileBlock, CityFileGate, CityFileLot, CityFileNode, CityFileStreet } from "../src/cityfile.ts";
-import { STYLES } from "../src/styles.ts";
+import { lotFace } from "../src/cityfile.ts";
+import type { CityFile, CityFileLot } from "../src/cityfile.ts";
 import type { CityStyle } from "../src/styles.ts";
 import { cityById } from "../src/visits.ts";
-import { FIELD_STEEP, FIELD_ZERO, FLAT, HillGround, maxRise } from "../src/ground.ts";
+import { FIELD_STEEP, FIELD_ZERO } from "../src/ground.ts";
 import { BANK_HOLD, BankGround, bankBlend, bankMin, groundLots } from "./hillbank.ts";
 import type { FieldGrid, Ground } from "../src/ground.ts";
 import { BLOCK, LOT_TOP } from "../src/grid.ts";
-import { districtFacility, FAC, facilityAt, RENTAL_LOTS, siteLayout } from "../src/facilities.ts";
+import { districtFacility, FAC, facilityAt, RENTAL_LOTS } from "../src/facilities.ts";
 import type { FacilityDef, FacilityId } from "../src/facilities.ts";
 import { hash2 } from "../src/rng.ts";
 import { frameApply } from "../src/placed.ts";
 import type { Recipe } from "../src/contents.ts";
-import { cityContentsOf, cityFileOfPlan, cityFileText, cityPath, cityProblems, contentsFileText, contentsPath, contentsRowsOf, fieldOf, fieldText } from "./cityfiles.ts";
+import { cityContentsOf, cityFileOfPlan, cityFileText, cityPath, contentsFileText, contentsPath, contentsRowsOf, fieldOf, fieldText } from "./cityfiles.ts";
 import { stopSigns } from "./generatedplan.ts";
 import { presetJunctionPosts } from "../src/signals.ts";
 import { CLASS_MODELS, deliverableBlocks, stopGoals } from "../src/journey.ts";
@@ -385,8 +384,9 @@ export interface HdFieldSpec {
 // more off it. With `fall`, the field round it is bounded from below by a cone falling 1 m for every
 // `fall` m out from it, down to `foot` m, so the land falls away from the hold no steeper than that
 // (a held top with the slope limit's own fall all round has drawn triangles steeper than the limit
-// at its edge, where the slope turns).
-export interface HdHold { poly: HdPt[]; y: number; fall?: number; foot?: number }
+// at its edge, where the slope turns). With `recipe`, the hold carries something drawn on it (as
+// Ravensgate's keep), in the contents of the block holding the hold's first point.
+export interface HdHold { poly: HdPt[]; y: number; fall?: number; foot?: number; recipe?: Recipe }
 export const HD_HOLD_CLEAR = 6;
 export const hdSampleX = (k: number, W: number) => FIELD_BOX.x0 + (k % W) * FIELD_CELL, hdSampleZ = (k: number, W: number) => FIELD_BOX.z0 + Math.floor(k / W) * FIELD_CELL;
 export function hdFieldSpec(P: CityPlan, holds: readonly HdHold[] = []): HdFieldSpec {
@@ -610,8 +610,17 @@ export function hdFieldAt(g: FieldGrid, x: number, z: number): number {
 // under its ring HD_TREE.ring m round passes HD_TREE.pass, HD_TREE.lot m or more from every lot,
 // HD_TREE.edge m in from the block's pavement backs and HD_TREE.apart m from every tree already
 // there, and HD_HOUSE.tree m from every bank house. Land lower than its surroundings therefore takes more trees.
-export const HD_TREE = { step: 5, jitter: 1.5, lot: 3, edge: 5, apart: 5, clump: 40, ring: 10, low: 0.25, pass: 0.6, h: [5, 8], r: [1.4, 2.2] };
-export function hdFieldTrees(P: CityPlan, B: CBlock, rows: Recipe[], S: HdFieldSpec, g: FieldGrid, houses: HdPt[][]): Recipe[] {
+// A town may set its own pass for a block (HillTown.crag), and on such a block a point that takes no
+// tree, where the land is steeper than HD_TREE.rockSlope, takes a rock with odds HD_TREE.rockOdds,
+// on the slopes the field bounds round a hold too.
+// Whether (x, z) is on block B's free land: a sample the field neither holds nor (unless `bounded`
+// counts too) bounds from below.
+export function hdFree(S: HdFieldSpec, B: CBlock, x: number, z: number, bounded = false): boolean {
+  const W = S.W, i = Math.round((x - FIELD_BOX.x0) / FIELD_CELL), j = Math.round((z - FIELD_BOX.z0) / FIELD_CELL), k = j * W + i;
+  return S.block[k] === B.id && !S.held[k] && (bounded || S.lo[k] === -Infinity);
+}
+export const HD_TREE = { step: 5, jitter: 1.5, lot: 3, edge: 5, apart: 5, clump: 40, ring: 10, low: 0.25, pass: 0.6, h: [5, 8], r: [1.4, 2.2], rockSlope: 0.3, rockOdds: 0.6, rock: [1.8, 3.6] };
+export function hdFieldTrees(P: CityPlan, B: CBlock, rows: Recipe[], S: HdFieldSpec, g: FieldGrid, houses: HdPt[][], crag: number | null = null): Recipe[] {
   const G = P.graph, kinds = P.style.trees.kinds.length, greens = P.style.trees.greens.length, out: Recipe[] = [];
   const lots = (P.fileLots(B.id) ?? []).map((l) => ({ f: lotFace(l), a0: l.a0, a1: l.a1, d: l.depth }));
   const trees: HdPt[] = rows.filter((r) => r.k === "tree" || r.k === "conifer").map((r) => { const at = r.at ?? [0, 0, 0]; return frameApply({ ox: at[0], oz: at[1], rot: at[2] }, r.x as number, r.z as number); });
@@ -624,10 +633,7 @@ export function hdFieldTrees(P: CityPlan, B: CBlock, rows: Recipe[], S: HdFieldS
     }
     return d;
   };
-  const free = (x: number, z: number) => {
-    const W = S.W, i = Math.round((x - FIELD_BOX.x0) / FIELD_CELL), j = Math.round((z - FIELD_BOX.z0) / FIELD_CELL), k = j * W + i;
-    return S.block[k] === B.id && !S.held[k] && S.lo[k] === -Infinity;
-  };
+  const free = (x: number, z: number) => hdFree(S, B, x, z);
   const low = (x: number, z: number) => {
     let m = 0;
     for (let a = 0; a < 8; a++) m += hdFieldAt(g, x + HD_TREE.ring * Math.cos(a * Math.PI / 4), z + HD_TREE.ring * Math.sin(a * Math.PI / 4)) / 8;
@@ -636,8 +642,17 @@ export function hdFieldTrees(P: CityPlan, B: CBlock, rows: Recipe[], S: HdFieldS
   const xs = B.poly.map((p) => p[0]), zs = B.poly.map((p) => p[1]), T = HD_TREE.step;
   for (let gx = Math.floor(Math.min(...xs) / T); gx * T <= Math.max(...xs); gx++) for (let gz = Math.floor(Math.min(...zs) / T); gz * T <= Math.max(...zs); gz++) {
     const h = (k: number) => hash2(gx, gz, B.id, 0x7ee5 + k), x = gx * T + (h(0) * 2 - 1) * HD_TREE.jitter, z = gz * T + (h(1) * 2 - 1) * HD_TREE.jitter;
-    if (!inPoly(B.poly, x, z) || !free(x, z) || (hdNoise(x, z, HD_TREE.clump, P.seed, 0xc1) + 1) / 2 + HD_TREE.low * low(x, z) < HD_TREE.pass) continue;
+    const open = free(x, z);
+    if (!inPoly(B.poly, x, z) || !(open || (crag !== null && hdFree(S, B, x, z, true)))) continue;
     if (edge(x, z) < HD_TREE.edge || fromLot(x, z) < HD_TREE.lot || houses.some((q) => inPoly(q, x, z) || polyDist(q, x, z) < HD_HOUSE.tree) || trees.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < HD_TREE.apart)) continue;
+    if (!open || (hdNoise(x, z, HD_TREE.clump, P.seed, 0xc1) + 1) / 2 + HD_TREE.low * low(x, z) < (crag ?? HD_TREE.pass)) {
+      const e = 1, slope = Math.hypot(hdFieldAt(g, x + e, z) - hdFieldAt(g, x - e, z), hdFieldAt(g, x, z + e) - hdFieldAt(g, x, z - e)) / (2 * e);
+      if (crag !== null && slope > HD_TREE.rockSlope && h(6) < HD_TREE.rockOdds) {
+        trees.push([x, z]);
+        out.push({ k: "rock", at: [hdCm(x), hdCm(z), 0], x: 0, z: 0, r: hdCm(HD_TREE.rock[0] + (HD_TREE.rock[1] - HD_TREE.rock[0]) * h(7)) });
+      }
+      continue;
+    }
     trees.push([x, z]);
     out.push({ k: "tree", at: [hdCm(x), hdCm(z), 0], x: 0, z: 0, h: hdCm(HD_TREE.h[0] + (HD_TREE.h[1] - HD_TREE.h[0]) * h(2)), r: hdCm(HD_TREE.r[0] + (HD_TREE.r[1] - HD_TREE.r[0]) * h(3)), kind: Math.floor(h(4) * kinds), g: Math.floor(h(5) * greens) });
   }
@@ -879,6 +894,8 @@ export interface HillTown {
   // (Land the field holds level besides the lots and pavements, which the bank houses and the
   // field's trees keep clear of: Ravensgate's keep.)
   holds?: HdHold[];
+  // (The tree pass of a block left as a crag, sparser trees among rocks: hdFieldTrees.)
+  crag?: (B: CBlock) => number | null;
 }
 // Draft a town and write it (--write over its files in src_world/, else into build/<tool>/draft/),
 // or with --check run its refusal checks on the catalogue's file as it stands. Without --write the
@@ -914,25 +931,35 @@ export function runHillTool(town: HillTown) {
       const P0 = readBack(F2, contentsRowsOf(twin, drafted)), S = hdFieldSpec(P0, town.holds), K = hdField(S, T.key), avoid = (town.holds ?? []).map((H) => H.poly);
       // (The bank houses read the baked field, on a plan that has it; the trees keep clear of them.)
       const PF = readBack({ ...F2, field: fieldOf(K.grid) }, contentsRowsOf(twin, drafted));
-      let trees = 0, houses = 0, felled = 0;
+      let trees = 0, rocks = 0, houses = 0, felled = 0;
       for (const B of twin.graph.blocks) {
         const rows = drafted.blocks.get(B.id);
         if (T.info[B.id].kind !== "tier" || !rows) continue;
         // (The trees the rules drafted on the bank are kept only HD_HOUSE.tree m or more from every
-        // house, as the field's own trees are.)
-        const H = hdBankHouses(PF, PF.graph.blocks[B.id], avoid), kept = rows.filter((r) => !hdTreeByHouse(r, H.quads));
-        const add = hdFieldTrees(P0, P0.graph.blocks[B.id], kept, S, K.grid, [...H.quads, ...avoid]);
-        trees += add.length; houses += H.rows.length; felled += rows.length - kept.length;
+        // house and every hold, as the field's own trees are.)
+        // (On a crag, the field's own trees alone stand on the land it does not hold, the slopes
+        // round a hold included.)
+        const crag = town.crag?.(B) ?? null, onCrag = (r: Recipe) => {
+          if (crag === null || (r.k !== "tree" && r.k !== "conifer")) return false;
+          const at = r.at ?? [0, 0, 0], [x, z] = frameApply({ ox: at[0], oz: at[1], rot: at[2] }, (r.x as number | undefined) ?? 0, (r.z as number | undefined) ?? 0);
+          return hdFree(S, B, x, z, true);
+        };
+        const H = hdBankHouses(PF, PF.graph.blocks[B.id], avoid), kept = rows.filter((r) => !hdTreeByHouse(r, [...H.quads, ...avoid]) && !onCrag(r));
+        const add = hdFieldTrees(P0, P0.graph.blocks[B.id], kept, S, K.grid, [...H.quads, ...avoid], crag);
+        rocks += add.filter((r) => r.k === "rock").length; trees += add.length - add.filter((r) => r.k === "rock").length; houses += H.rows.length; felled += rows.length - kept.length;
         drafted.blocks.set(B.id, [...kept, ...H.rows, ...add]);
       }
-      T.notes.push(`${cleared} gardens, sheds and planters cleared off tier land outside the lots' open areas; ${houses} bank houses and ${trees} trees set on the field's free land, and ${felled} drafted trees cleared from round the houses`);
+      for (const H of town.holds ?? []) {
+        const B = H.recipe && twin.graph.blocks.find((C) => inPoly(C.poly, H.poly[0][0], H.poly[0][1]));
+        if (B) drafted.blocks.set(B.id, [...drafted.blocks.get(B.id) ?? [], H.recipe!]);
+      }
+      T.notes.push(`${cleared} gardens, sheds and planters cleared off tier land outside the lots' open areas; ${houses} bank houses and ${trees} trees set on the field's free land${rocks ? ` and ${rocks} rocks on its crags` : ""}, and ${felled} drafted trees cleared from round the houses`);
       C = contentsRowsOf(twin, drafted);
       F2 = { ...F2, field: fieldOf(K.grid) };
       P = readBack(F2, C);
       ({ problems, facts } = town.check(P, { F: F2, C: C! }));
     }
   }
-  const G = P.graph;
   const report = [
     town.summary(P, check), ...facts,
     ...T.notes.map((n) => `Note: ${n}.`),
