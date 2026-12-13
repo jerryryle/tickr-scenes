@@ -9,7 +9,8 @@
 //   saw-tooth roofs of their own stand along the panel's front and back;
 //   beside the yard the box line runs in the open, left to right as seen from the street: a reel of
 //   board turns, a cutter rises and falls and cuts a blank from the web, creasing wheels score it,
-//   four arms fold it up into a box under a plunger, and the box rides a belt to a pallet; stacks
+//   four arms fold it up into a box under a plunger, and the box rides a belt and falls off its end,
+//   folding its sides in flat as it falls, onto a stack of flat boxes on a pallet; stacks
 //   of boxes and flat-packed bundles stand along the pavement. Its machines are paper of the
 //   child's colours on lolly-stick pallets; the boxes are brown paper.
 // Positions are in the site's frame (facilities.ts: `a` along the frontage, `n` in from the
@@ -244,8 +245,15 @@ export function boxWorksDock(s: Batch, g: Batch, side: number, L: DockLayout, P:
 // A blank's life, from the moment the cutter cuts it from the web: it rides flat to the folder over
 // two periods, past the creasing wheels; at the folder the arms fold its four sides up over most of a
 // period while the plunger presses its floor; then the box rides the belt to the pallet over three
-// periods, and drops onto it, where it stands until the next one is about to land.
-const BXW_FLAT = 2, BXW_FOLD = 1, BXW_RIDE = 3, BXW_DROP = 0.25, BXW_STAY = 1.0;
+// periods, and falls off its end onto the flat stack on the pallet, folding its sides in over its
+// floor as it falls. It lies on top of the stack until the next one lands on it, and then the next
+// one takes its place, a flat box just like it.
+const BXW_FLAT = 2, BXW_FOLD = 1, BXW_RIDE = 3, BXW_DROP = 0.5, BXW_STAY = 1.0;
+// The flat stack: BXW_STACK flat boxes on the pallet, each BXW_FLAT_H thick (the floor and the three
+// layers of sides folded in over it), with the falling one landing on top. A folded side lies at
+// its own height over the floor: the two sides along a meet in the middle on the first layer, and
+// the two along n, which overlap in the middle, lie one over the other above them.
+const BXW_STACK = 3, BXW_FLAT_H = 0.16, BXW_LAYER = [0.08, 0.12, 0.04, 0.04];
 const BXW_LIFE = BXW_FLAT + BXW_FOLD + BXW_RIDE + BXW_DROP + BXW_STAY;
 export class BoxWorksFx {
   private group = new THREE.Group();
@@ -320,8 +328,9 @@ export class BoxWorksFx {
       b.box((b0 + b1) / 2, T - 0.06, nL, b0 - b1, 0.12, X.d + 0.4, BXW_CHAR);
       for (const dn of [-1, 1]) ppCard(b, (b0 + b1) / 2, T + 0.02, nL + dn * (X.d / 2 + 0.28), b0 - b1 + 0.2, 0.3, 0.12, BXW_MUSTARD);
       for (let a = b1 + 0.3; a < b0; a += 1.4) for (const dn of [-1, 1]) leg(a, nL + dn * (X.d / 2 + 0.2), T - 0.12 - Y0);
-      // The pallet at the belt's end.
+      // The pallet at the belt's end, and its stack of flat boxes, every other one a lighter brown.
       bxwPallet(b, Ln.pallet, nL, Y0);
+      for (let l = 0; l < BXW_STACK; l++) ppCard(b, Ln.pallet, Y0 + 0.15 + (l + 0.5) * BXW_FLAT_H, nL, X.w, BXW_FLAT_H - 0.01, X.d, l % 2 ? 0xd6a870 : BXW_KRAFT);
       // Stacks along the pavement: boxes on pallets, and flat-packed bundles strapped in ink.
       const stacks: [number, number, number][] = [[34.6, 2.6, 3], [37.4, 2.6, 2], [42.2, 2.8, 0], [45.2, 2.6, 3], [48.2, 2.8, 0]];
       for (const [a, n, k] of stacks) {
@@ -405,15 +414,22 @@ export class BoxWorksFx {
     let fold = 0;
     this.items.forEach((it, j) => {
       const k = k0 - ((k0 - j) % n + n) % n, age = t / Tp - k;
-      let a = Ln.folder, y = T, f = 0;
+      let a = Ln.folder, y = T, f = 0, q = 0;
       if (age < BXW_FLAT) a = Ln.cutter - (Ln.cutter - Ln.folder) * age / BXW_FLAT;
       else if (age < BXW_FLAT + BXW_FOLD) { const s = (age - BXW_FLAT) / BXW_FOLD; f = Math.min(1, s / 0.7); fold = s; }
       else if (age < BXW_FLAT + BXW_FOLD + BXW_RIDE) { f = 1; a = Ln.folder - (Ln.folder - Ln.belt[1]) * (age - BXW_FLAT - BXW_FOLD) / BXW_RIDE; }
-      else { f = 1; const s = Math.min(1, (age - BXW_FLAT - BXW_FOLD - BXW_RIDE) / BXW_DROP); a = Ln.belt[1] + (Ln.pallet - Ln.belt[1]) * s; y = T + (BXW.y0 + 0.15 - T) * s * s; }
+      else {
+        // (Off the belt's end in a short arc down to the stack's top, the sides folding in on the way.)
+        f = 1; const s = Math.min(1, (age - BXW_FLAT - BXW_FOLD - BXW_RIDE) / BXW_DROP), top = BXW.y0 + 0.15 + BXW_STACK * BXW_FLAT_H;
+        a = Ln.belt[1] + (Ln.pallet - Ln.belt[1]) * s; y = T + 0.25 * Math.sin(Math.PI * s) * (1 - s) + (top - T) * s * s;
+        q = Math.min(1, s / 0.8); q = q * q * (3 - 2 * q);
+      }
       it.o.visible = age >= 0 && age < BXW_LIFE;
       it.o.position.set(a, y, nL);
-      const ph = f * f * (3 - 2 * f) * Math.PI / 2;
+      // (Up to upright as the arms fold it; then on over the floor, flat, each side raised to its layer.)
+      const ph = (f * f * (3 - 2 * f) + q) * Math.PI / 2;
       it.sides[0].rotation.z = -ph; it.sides[1].rotation.z = ph; it.sides[2].rotation.x = ph; it.sides[3].rotation.x = -ph;
+      it.sides.forEach((sd, i) => { sd.position.y = 0.02 + q * BXW_LAYER[i]; });
     });
     // The arms lift with the sides and drop back as the box leaves; the plunger presses meanwhile.
     const lift = fold < 0.7 ? fold / 0.7 : fold < 0.8 ? 1 : Math.max(0, 1 - (fold - 0.8) / 0.2), ph = lift * lift * (3 - 2 * lift) * Math.PI / 2;
