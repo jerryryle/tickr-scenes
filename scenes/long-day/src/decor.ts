@@ -57,6 +57,7 @@ export const DC = {
   cx: 0, cz: 0,
   pools: null as unknown as PoolBuilder,   // light pools under the streetlights
   lampSites: [] as number[],   // streetlight heads (x, y, z), for applyLampLight
+  lampTabs: [] as number[],   // pairs hold a pop-up lamp's index in lampSites and its tab's slot; its light waits for the tab (PpBlocks.lit)
 };
 
 // Outward normals of facadeBox sides (+z, +x, -z, -x), and the reading direction (left to right

@@ -4,7 +4,8 @@ import type { ThemeBuild } from "../themebuild.ts";
 import { BLOCK, STREET } from "../grid.ts";
 import { cm2 } from "../citykit.ts";
 import { place } from "../contents.ts";
-import { popupLayout } from "../citypopup.ts";
+import { popupBlocks, popupLayout } from "../citypopup.ts";
+import type { CityPlan } from "../cityplan.ts";
 import { kgSignal, kgStopSign, kgStreetTree, kgTabLamp, kgTabSignal, kgTabStopSign } from "./popup-street.ts";
 import { DC, pavementObstacle } from "../decor.ts";
 import { PK } from "../cityprobes.ts";
@@ -42,7 +43,7 @@ function ppOutskirtCell(g: Batch, x: number, z: number, wx: number, wz: number, 
 // tab (popup-street.ts kgTabLamp), its light where its paper circle is.
 function popupLamp(x: number, z: number, y: number) {
   const [tx, tz] = popupTilePt(x, z), [c, slot] = KG_TABS.tab!(tx, tz);
-  kgTabLamp(c, slot, tx, tz, y); DC.lampSites.push(x, y + 4.9, z);
+  kgTabLamp(c, slot, tx, tz, y); popupBlocks(DC.plan as CityPlan).lamp(slot); DC.lampTabs.push(DC.lampSites.length / 3, slot); DC.lampSites.push(x, y + 4.9, z);
 }
 // A point of the frame being drawn in its tile, to the centimetre: a card's paper tone is keyed by
 // where it stands (popup-craft.ts pcfSheet), so a thing drawn by the rules and from its file comes

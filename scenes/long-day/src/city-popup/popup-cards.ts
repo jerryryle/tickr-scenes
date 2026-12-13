@@ -335,6 +335,9 @@ const float PP_SINK = -0.12, PP_SINK0 = 0.93, PP_SINK1 = 0.985;
 // how far along its sinking the vertex is, which ppPose sets: ppCardMaterial.)
 const float PP_PUSH = 8.0;
 float ppSinking = 0.0;
+// ppPose sets this to 1 while an extra's light is lit, from its state's w (PpBlocks.lit), and
+// signallamps.ts applyCardSignals reads it.
+float ppTabLit = 0.0;
 // (The angle θ past which a block's half lies shut: a hair short of PB.folded, where it settles.)
 const float PP_SHUT = ${(PB.folded - 0.005).toFixed(4)};
 vec3 ppRot(vec3 v, vec3 a, float t) { float c = cos(t), s = sin(t); return v * c + cross(a, v) * s + a * dot(a, v) * (1.0 - c); }
@@ -367,6 +370,7 @@ vec3 ppP; vec3 ppN;
 void ppPose(vec3 p, vec3 n) {
   int pc = int(aBld.w + 0.5), slot = pc >> 8, w = textureSize(uPpState, 0).x;
   vec4 st = texelFetch(uPpState, ivec2(slot % w, slot / w), 0);
+  ppTabLit = st.w;
   int code = int(st.z + 0.5);
   bool lineX = code < 2;
   int mech = lineX ? (pc >> 5) & 7 : (pc >> 2) & 7;

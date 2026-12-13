@@ -61,7 +61,7 @@ import type { Frontage } from "./citykit.ts";
 import { buildPlaza, buildStreet } from "./citystreets.ts";
 import { buildStand, rectFrom } from "./districts.ts";
 import { buildOutskirts } from "./outskirts.ts";
-import { popupCards } from "./citypopup.ts";
+import { popupBlocks, popupCards } from "./citypopup.ts";
 import { buildDockSite } from "./docksite.ts";
 import type { KerbDoor } from "./doors.ts";
 import { entranceDoor } from "./doors.ts";
@@ -91,7 +91,7 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
   const plates = takeSlot ? new PlateSet() : null;
   const city = T.blocks.map((b) => G.blocks[b]).filter((b) => b.inCity), water = T.blocks.map((b) => G.blocks[b]).filter((b) => b.water);
   PLACED.frames.length = 0; PLACED.trees.length = 0; PLACED.foot.length = 0; PLACED.lots.length = 0;
-  Object.assign(DC, { takeSlot, stalls: [], plates, lamps, ink: new InkBatch(), pp: null, quads: [], ads: false, mquads: [], roofs: [], tankRoofs: [], fac: city.length ? facilityAt(plan, city[0].kx, city[0].kz) : "residence", plan, cx, cz, pools: new PoolBuilder(), lampSites: [] as number[] });
+  Object.assign(DC, { takeSlot, stalls: [], plates, lamps, ink: new InkBatch(), pp: null, quads: [], ads: false, mquads: [], roofs: [], tankRoofs: [], fac: city.length ? facilityAt(plan, city[0].kx, city[0].kz) : "residence", plan, cx, cz, pools: new PoolBuilder(), lampSites: [] as number[], lampTabs: [] as number[] });
   CONTENTS.ox = ox; CONTENTS.oz = oz;
   for (const n of T.nodes) buildNode(ground, solid, lamps, plan, G.nodes[n], ox, oz, plates);
   // (Each owner's recipes afresh each time its tile is built: a probe build of the tile makes the same.)
@@ -1020,6 +1020,12 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     const pools = DC.pools.build(); if (pools) group.add(pools);
     const lampSites = DC.lampSites.slice();
     if (CT?.lampPool) group.userData.lampPool = CT.lampPool;
+    // A pop-up lamp lights only once its tab has stood up, and updateLampLights asks lampLit whether it has.
+    if (DC.lampTabs.length) {
+      const B = popupBlocks(DC.plan as CityPlan), tabSlots = new Map<number, number>();
+      for (let i = 0; i < DC.lampTabs.length; i += 2) tabSlots.set(DC.lampTabs[i], DC.lampTabs[i + 1]);
+      group.userData.lampLit = (i: number) => { const s = tabSlots.get(i); return s === undefined || B.lit(s); };
+    }
     group.userData.onDispose = () => { for (const k of slots) signAtlas.release(k); if (signMesh) signAtlas.detach(signMesh); plateMesh?.dispose(); LAMP_SITES.delete(group); };
     // Kept out of the scene (ChunkStreamer's cache): its lamps light nothing meanwhile. Its sign and
     // plate slots stay held, so it comes back as it was.
