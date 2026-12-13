@@ -1,5 +1,6 @@
 // A city's contents (docs/long-day-cities.md, "City contents"): a city drawn from its listed recipes
-// is the city its rules draw. Each city named (by default one of each style) is built chunk by
+// is the city its rules draw. Each city named (by default the first flat city of each style that
+// has one: a hill town's contents are its drafting tool's, tools/hilltown.ts) is built chunk by
 // chunk by its rules with the recipes recorded (contents.ts CONTENTS), then again from a file that
 // lists those recipes and nothing else, through the same rows a contents file holds; every chunk
 // must draw the same triangles, to the centimetre and in colour. (Each chunk is kept as a digest
@@ -21,7 +22,8 @@ import "../tools/ruleblocks.ts";   // (the rules, for a city drawn without its c
 {
   const proc = (globalThis as any).process, errs: string[] = [];
   const want: string[] = proc.argv.slice(2);
-  const ids = want.length ? want : [...new Set(catalogue().map((F) => F.style))].map((st) => catalogue().find((F) => F.style === st)!.id);
+  const flat = catalogue().filter((F) => F.format !== 2);
+  const ids = want.length ? want : [...new Set(flat.map((F) => F.style))].map((st) => flat.find((F) => F.style === st)!.id);
   const mats = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshLambertMaterial(), lamp: new THREE.MeshBasicMaterial() };
   type Tri = { key: string; p: number[] };
   // A chunk's triangles, each handed to `each` as its material's letter, its corners and its colour

@@ -196,21 +196,27 @@ from above:
 make citymap SEED=11 CITIES=4   # -> build/citymap/city<N>.png
 ```
 
-Millbrook is the one hill town, a terraced hill whose ground climbs. Its level contour streets step
-up the hill to a summit plaza 38 m above the rim, with climbing streets between them, and each
-block between two terraces has a row of shops and houses along each street and houses on stone
-foundation storeys on the slope between. Its city file (format 2) gives each junction a height and
-carries the land's height field, which `tools/hilldraft.ts` bakes. Its streets ease between their
-junctions, and the countryside round it rises into hills. Every stop stands on level ground.
-`CityPlan.ground` (`src/ground.ts`) answers the ground's height anywhere in a city, and in every
-other city it is flat. `tools/hilldraft.ts` draws Millbrook from a spec it holds, the one drafting
-tool that redraws a catalogue city whole. docs/long-day-cities.md, "Hill towns", describes the
-town, the height model, how heights reach the drawing and the vehicles, the drafting tool and the
-tests:
+Millbrook and Ravensgate are the hill towns, whose ground climbs. Millbrook is a terraced hill:
+its level contour streets step up to a summit plaza 38 m above the rim, with climbing streets
+between them, and each block between two terraces has a row of shops and houses along each street
+and houses on stone foundation storeys on the slope between. Ravensgate is a crag over its river,
+with a level esplanade along the crest at 30 m, Undercliff at 8 m under the rock face, rows
+stepping down the south flank, a castle on a level pad on the rock among boulders, and downtown on
+the level foot. A hill town's city file
+(format 2) gives each junction a height and carries the land's height field, which its drafting
+tool bakes. Its streets ease between their junctions, and the countryside round it rises into
+hills. Every stop stands on level ground. `CityPlan.ground` (`src/ground.ts`) answers the ground's
+height anywhere in a city, and in every other city it is flat. Each hill town is drawn whole from
+a spec by its own drafting tool, `tools/hilldraft.ts` for Millbrook and `tools/ravensdraft.ts` for
+Ravensgate, on machinery they share in `tools/hilltown.ts`. docs/long-day-cities.md, "Hill towns",
+describes the towns, the height model, how heights reach the drawing and the vehicles, the drafting
+tools and the tests:
 
 ```bash
 make hilldraft           # draw Millbrook from its spec into build/hilldraft/draft/, with its report
 make hilldraft WRITE=1   # the same over its files in src_world/ (then docs "Authoring", step 7)
+make ravensdraft         # draw Ravensgate from its spec into build/ravensdraft/draft/, with its report
+make ravensdraft WRITE=1 # the same over its files in src_world/
 ```
 
 Every road is paved by the ground's shader. A modern city's roads, lots and freeway ramps are
@@ -431,7 +437,8 @@ names (`VIC_LABEL` in `src/city-victorian/victorian-city.ts`, the city file).
 
 Ravensgate's junctions are controlled as a town of about 1870's were. A few of the most central
 downtown crossroads keep a semaphore column for each approach, after the one-off signal at Westminster
-in 1868. The other busy junctions have a police constable on point duty in the middle: those at a
+in 1868. As a hill town (`tools/ravensdraft.ts`) its downtown lies on the level foot under the crag,
+and two of its crossroads keep semaphores. The other busy junctions have a police constable on point duty in the middle: those at a
 gate, those with downtown on a corner, and crossroads on a street that runs out of town with shops
 on two corners. He works the same signal phases the columns do and is posed by the same lamp tags,
 facing the traffic he holds with his right arm raised and waving the rest on with his left. Every
@@ -699,7 +706,10 @@ Ave") or by its node key (`docs/positions.md`).
 `src/chunks.ts` streams the city's blocks round the truck. City chunks that leave the view are
 kept, detached, in a cache (up to `CHUNK_CACHE_BYTES` of geometry, `src/longday.ts`) instead of being
 disposed, so streets driven again come straight back, and the blocks round the rest of the truck's
-route and its next stops are built ahead into that cache in otherwise idle frames. A kept chunk
+route and its next stops are built ahead into that cache in otherwise idle frames. A block is
+drawn whole by the chunk that holds its centroid, so wherever a chunk within two of the truck's is
+built, the chunks that draw the wide blocks reaching into it (`CityGraph.homesOver`) are built and
+kept too: Ravensgate's rock reaches over 370 m from its centroid. A kept chunk
 holds its sign and plate atlas slots, so the cache sheds its oldest chunks when either atlas runs
 low. A test render's `memlog=<s>` reports the cache's size and hits.
 
@@ -766,7 +776,7 @@ make run TEST=journey ARGS="30 '{\"seed\":2}'"
 make run TEST=journey ARGS="30 '{}' cargo=kegs"
 ```
 
-`test/hills.ts` checks the hill town (docs/long-day-cities.md, "Hill towns"): its ground, its
+`test/hills.ts` checks Millbrook, the first hill town (docs/long-day-cities.md, "Hill towns"): its ground, its
 stops, and everything drawn or moving on it, against the same city flat. Its sweep plays one whole
 Millbrook visit with the trucks checked on the ground every frame and the traffic every tenth:
 

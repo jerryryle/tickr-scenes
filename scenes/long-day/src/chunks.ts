@@ -19,6 +19,12 @@
 // whatever came before: exactly the cells within `radius` (no hysteresis), all built before
 // update returns, nothing built ahead into the scene (into the cache instead). Costs a hitch
 // whenever the focus crosses into a new cell and something in range is not cached.
+// Homes (homes): a cell may hold part of something drawn whole by another cell (a city block
+// drawn from the cell that holds its centroid). Each cell within a ring inside the radius, and
+// each round the camera, wants those cells too, and each stays in the scene while a cell a ring
+// further out names it (hysteresis, as the radius has). The outermost ring's homes are left out:
+// a wide block's part out there stands at the fog's edge, and in the catalogue's organic cities
+// they would add about six chunks to the 49 in range, where the inner rings add under one.
 // Prefetch (setPrefetch): cells the caller expects to want soon (the cells round the truck's
 // route) are built in frames with nothing in range left to build, straight into the cache.
 import * as THREE from "three@0.187.0";
@@ -65,7 +71,9 @@ export class ChunkStreamer {
     public radius = 3,
     public budget = 2,
     private voidCell: ((cx: number, cz: number) => boolean) | null = null,   // cells that are always empty (they never limit the view)
+    private homes: ((cx: number, cz: number) => readonly number[]) | null = null,   // the other cells drawing over a cell, flat [cx, cz, ...] pairs
   ) {}
+  private held = new Set<number>();   // the homes of the cells a ring inside the keep radius, kept in the scene (homes)
 
   // Build everything in range at once (for setup, before the first frame).
   fill(focus: THREE.Vector3) {
@@ -106,6 +114,12 @@ export class ChunkStreamer {
     const fx = Math.floor(focus.x / this.size), fz = Math.floor(focus.z / this.size);
     if (fx !== this.fx || fz !== this.fz || this.dirty || (this.camOn && (this.camX !== this.cx0 || this.camZ !== this.cz0))) {
       this.fx = fx; this.fz = fz; this.cx0 = this.camX; this.cz0 = this.camZ; this.dirty = false;
+      this.held.clear();
+      if (this.homes) {
+        const K = this.keepRadius - 1, hold = (cx: number, cz: number) => { const h = this.homes!(cx, cz); for (let i = 0; i < h.length; i += 2) this.held.add(chunkKey(h[i], h[i + 1])); };
+        for (let dz = -K; dz <= K; dz++) for (let dx = -K; dx <= K; dx++) hold(fx + dx, fz + dz);
+        if (this.camOn) for (let dz = -CAM_KEEP; dz <= CAM_KEEP; dz++) for (let dx = -CAM_KEEP; dx <= CAM_KEEP; dx++) hold(this.camX + dx, this.camZ + dz);
+      }
       for (const [key, c] of this.chunks) if (!this.near(c.cx, c.cz)) this.retire(key, c);
       this.queue.length = 0;
       const want = (cx: number, cz: number) => {
@@ -117,6 +131,13 @@ export class ChunkStreamer {
       if (this.camOn) for (let dz = -CAM_KEEP; dz <= CAM_KEEP; dz++) for (let dx = -CAM_KEEP; dx <= CAM_KEEP; dx++) want(this.camX + dx, this.camZ + dz);
       for (let dz = -this.radius; dz <= this.radius; dz++)
         for (let dx = -this.radius; dx <= this.radius; dx++) want(fx + dx, fz + dz);
+      // (And the homes of the cells round the camera and a ring inside the radius.)
+      if (this.homes) {
+        const home = (cx: number, cz: number) => { const h = this.homes!(cx, cz); for (let i = 0; i < h.length; i += 2) want(h[i], h[i + 1]); };
+        if (this.camOn) for (let dz = -CAM_KEEP; dz <= CAM_KEEP; dz++) for (let dx = -CAM_KEEP; dx <= CAM_KEEP; dx++) home(this.camX + dx, this.camZ + dz);
+        const R = this.radius - 1;
+        for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) home(fx + dx, fz + dz);
+      }
       // (Nearest the camera or the truck first, whichever it is nearer.)
       const d2 = (q: [number, number]) => Math.min((q[0] - fx) ** 2 + (q[1] - fz) ** 2, !this.camOn ? Infinity : (q[0] - this.camX) ** 2 + (q[1] - this.camZ) ** 2);
       this.queue.sort((a, b) => d2(a) - d2(b));
@@ -160,7 +181,7 @@ export class ChunkStreamer {
     }
   }
   private get keepRadius() { return this.exact ? this.radius : this.radius + 1; }
-  private near(cx: number, cz: number) { return Math.max(Math.abs(cx - this.fx), Math.abs(cz - this.fz)) <= this.keepRadius || (this.camOn && this.nearCam(cx, cz)); }
+  private near(cx: number, cz: number) { return Math.max(Math.abs(cx - this.fx), Math.abs(cz - this.fz)) <= this.keepRadius || (this.camOn && this.nearCam(cx, cz)) || this.held.has(chunkKey(cx, cz)); }
   // A finished chunk: into the scene if it is in range, else (prefetched) into the cache.
   private place(cx: number, cz: number, obj: THREE.Object3D | null, ms: number) {
     const o = obj ?? new THREE.Group();
@@ -260,7 +281,7 @@ export class ChunkStreamer {
     if (this.job) { this.job.gen.return(null); this.job = null; }
     for (const c of this.chunks.values()) { this.parent.remove(c.obj); disposeTree(c.obj); }
     for (const c of this.cache.values()) disposeTree(c.obj);
-    this.chunks.clear(); this.cache.clear(); this.cacheBytes = 0; this.queue.length = 0; this.fx = this.fz = NaN;
+    this.chunks.clear(); this.cache.clear(); this.cacheBytes = 0; this.queue.length = 0; this.held.clear(); this.fx = this.fz = NaN;
     // (And the camera's cell, in the old coordinates: until it is set again, round the truck alone.)
     this.camX = this.camZ = this.cx0 = this.cz0 = NaN; this.dirty = false;
     this.setPrefetch([]);

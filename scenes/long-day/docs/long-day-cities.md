@@ -293,10 +293,10 @@ recipe as it draws it.
 
 A hill town is a city whose ground climbs. Its city file is format 2, each of its junctions
 carries a height, and its streets and level blocks take their heights from the junctions. Its
-sloped blocks take theirs from the file's baked height field. Millbrook
-(`brick-millbrook`) is the only hill town, and it was drawn as one from the start by its own
-drafting tool, described under "The drafting tool". Every format-1 city is flat, and it is drawn,
-driven and filmed exactly as it was before hill towns existed.
+sloped blocks take theirs from the file's baked height field. Millbrook (`brick-millbrook`) and
+Ravensgate (`victorian-ravensgate`) are the hill towns, and each is drawn whole by its own drafting
+tool, as "The drafting tools" describes. Every format-1 city is flat, and it is drawn, driven and
+filmed exactly as it was before hill towns existed.
 
 ### Millbrook
 
@@ -352,6 +352,42 @@ met the flat town. The town has no river, no sea and no park block. No junction 
 `HILL_PEAK` (40 m). The blimp and the balloon fly higher over a hill town by its highest ground,
 its highest junction or field sample (`Ground.peak`, read in `src/ambient.ts`), and the drafting tool refuses a town whose tallest roof comes within 10 m of
 the blimp's underside.
+
+### Ravensgate
+
+Ravensgate is a crag over its river: a rock rising south of the river to a level esplanade along
+its crest, with a castle on the rock at its east end and a flank stepping down to the south.
+Its parts are these, and `tools/ravensdraft.ts` holds the numbers in its spec (`RG`, `RG_COLS`).
+
+1. **The north bank** is level at 0, the river's quays and the wharves beyond them. The steam
+   brewery, the town's only site, stands on a wharf block.
+2. **The crest** runs east and west along the top of the rock. Castle Hill climbs to it from the
+   west rim, the Esplanade runs level along it at 30 m with shops on both sides, and Castle Wynd
+   comes down from its east end to Hanover Square's line.
+3. **Undercliff** runs level at 8 m along the foot of the rock face, with a row of shops on its
+   rock side. At Gate Wynd it turns down to South Quay, clear of the keep's rock.
+4. **The columns** climb from the north bank over the rock where the crest is low enough, and the
+   wynds farther east climb only from the crest south. The west columns cross the river by
+   bridges.
+5. **The south flank** steps down from the crest in level rows at 22, 14 and 7 m to Victoria Road
+   at the foot, and the foot is level at 0 out to the rim. Downtown is the foot's blocks between
+   Victoria Road and Queen Street (`RG_DOWNTOWN`), with the town's grand buildings, and two of its
+   crossroads keep semaphores (`tools/vicjunctions.ts`).
+6. **The keep** stands on a level round of land on the rock at 36 m, held level by the field and
+   ringed by a slope no steeper than the field allows (`rgKeepHold`, `HdHold` in
+   `tools/hilltown.ts`). The castle is a curtain wall with round towers, a gatehouse facing the
+   Esplanade's east end, and a square keep with corner turrets and a flag
+   (`src/city-victorian/victorian-buildings-town.ts` vicKeep), carried by the hold as its recipe.
+7. **The castle's block** is left a crag (`HillTown.crag`): the field sets sparser trees on it
+   than elsewhere, none of the rules' trees stand on its slopes, and rocks lie on its steeps
+   (`tools/hilltown.ts` hdFieldTrees).
+
+Every block between two heights is a tier block, as in Millbrook, with its rows on its level faces
+at its highest and lowest heights and bank houses on the slope between. The rock between
+Undercliff and the Esplanade is one block 600 m long, which the stream builds from its centroid's
+chunk wherever it reaches near the truck (README, `CityGraph.homesOver`). The town has 174
+junctions, 298 streets and 125 blocks, 9 of them the river's. Its 29 tier blocks hold 485 lots,
+every one of its 116 land blocks is delivered to, and its steepest street climbs at 18.9%.
 
 ### The height model
 
@@ -434,14 +470,23 @@ alone. In a block whose file lists its lots, the truck stops only on the faces t
 and only where its stop there holds: its ramp room or body reaches back no further than the start
 of the face's frontage. A tier block's lower row is marked `back`, and the truck does not stop
 at it. A block where some
-truck class has no such stop is not delivered to, on the hill or in its flat twin. Of the town's
+truck class has no such stop is not delivered to, on the hill or in its flat twin. Of Millbrook's
 153 blocks 149 are delivered to. The four left out are the plaza and three blocks just below
 Fourth Terrace on the north-west flank (0,0, 0,1000 and 0,5), where some truck class has no stop
 on the short faces their lots front. A site other than the kerb (a dock, garage, stand or rental lot)
 stands on a **plateau**: its block's junctions and the far ends of the streets leaving them share
 one height.
 
-### The drafting tool
+### The drafting tools
+
+Each hill town has its own drafting tool, which holds the town's spec, draws its layout and sorts
+its blocks. The tools share the rest, the lots, field, bank houses, trees and checks below, in
+`tools/hilltown.ts`, whose `runHillTool` runs a town through them. `make ravensdraft` runs
+`tools/ravensdraft.ts` for Ravensgate as `make hilldraft` runs Millbrook's, with its report in
+`build/ravensdraft/`. Ravensgate's tool adds the keep's pad as land the field holds level, and
+measures a climbing street's blend only beside its own length, since the rock's block is not
+convex. The rest of this section describes Millbrook's tool, and Ravensgate's differs only where
+this paragraph says.
 
 `make hilldraft` runs `tools/hilldraft.ts`, which draws Millbrook from the spec it holds and writes
 the town's city file and contents file. Without `WRITE=1` it writes them to `build/hilldraft/draft/`,
@@ -464,12 +509,14 @@ file's read-back. On any problem the tool
 prints the report and writes nothing. `make hilldraft ARGS=--check` runs the same checks on the
 catalogue's Millbrook.
 
-After `WRITE=1` the town goes through the rest of a brick city's pipeline, as "Authoring" step 7
+After `WRITE=1` the town goes through the rest of its style's pipeline, as "Authoring" step 7
 gives it.
 
 ### Tests
 
-`test/hills.ts` checks the hill town against its flat twin, the same city file without heights.
+`test/hills.ts` checks Millbrook against its flat twin, the same city file without heights.
+Ravensgate's stops and ground are checked by its drafting tool's refusal checks, and the cost of
+every hill town's chunks by `test/chunkcost.ts`.
 Its comment lists its checks: the heights, grades and plateaus, the stops and their footprints,
 the ground lookup's cost, the streets and junctions, street life, lots and doors, the height
 field, the park recipe and the ring, the trucks at every kind of stop, and the camera's view. With `ARGS="sweep <seed>
@@ -731,10 +778,11 @@ A city, the world graph and a road map are each drafted once by a tool and owned
 on: no tool redraws a file that exists. Later tools only fill in their own fields, such as a
 city's tractor turns or its contents' doors. Replacing a city means drafting a new one.
 
-Millbrook is the one exception. `tools/hilldraft.ts` draws it from a spec the tool holds and, with
-`WRITE=1`, overwrites its city file and contents file (step 7). Its heights, its tier blocks' lots
-and its refusal checks all follow from that spec, so the town is changed by changing the spec and
-drafting it again. A hand edit to Millbrook's files is lost at the next `WRITE=1`.
+The hill towns are the exception. `tools/hilldraft.ts` draws Millbrook and `tools/ravensdraft.ts`
+draws Ravensgate from a spec the tool holds and, with `WRITE=1`, overwrites the town's city file
+and contents file (step 7). Its heights, its tier blocks' lots and its refusal checks all follow
+from that spec, so the town is changed by changing the spec and drafting it again. A hand edit to
+a hill town's files is lost at the next `WRITE=1`.
 
 1. `make draft ARGS="<style> [candidates]"` runs `tools/draftcities.ts`. It
    generates candidate cities of one style with the old generator (`tools/generatedplan.ts`,
@@ -767,14 +815,17 @@ drafting it again. A hand edit to Millbrook's files is lost at the next `WRITE=1
    old one's place in `src/world.ts` and `src/world-roads.ts`, draft those roads' maps again
    (step 3), redraft the doors and furniture as step 5 says, and run step 4.
 7. `make hilldraft WRITE=1` runs `tools/hilldraft.ts`, which draws Millbrook afresh from its spec,
-   as "Hill towns" describes. These then run in turn, again and again until none changes anything.
-   1. `make redoor ARGS=brick-millbrook` (`tools/redoor.ts`) redraws each block whose kerb
-      facility lacks a front door.
-   2. `make clearstops ARGS=brick-millbrook DOORS=1`, then the same without `DOORS=1`, redraft
-      the doors and furniture as step 5 says.
-   3. `make tractorturns ARGS=brick-millbrook` writes the tractor bans (step 4).
+   as "Hill towns" describes, and `make ravensdraft WRITE=1` does the same for Ravensgate. For
+   Ravensgate `make vicjunctions ARGS=victorian-ravensgate` then writes its junctions' controls.
+   These then run in turn, with the town's id, again and again until none changes anything.
+   1. `make redoor ARGS=<id>` (`tools/redoor.ts`) redraws each block whose kerb facility lacks a
+      front door.
+   2. `make clearstops ARGS=<id> DOORS=1`, then the same without `DOORS=1`, redraft the doors and
+      furniture as step 5 says.
+   3. `make tractorturns ARGS=<id>` writes the tractor bans (step 4).
 
-   `make hilldraft ARGS=--check` then runs the tool's refusal checks on the result.
+   `make hilldraft ARGS=--check` (or `make ravensdraft ARGS=--check`) then runs the tool's
+   refusal checks on the result.
 
 ## The storybook city's trades
 
@@ -798,7 +849,9 @@ to its moves and clear of every pole.
 the truck and traffic get from every node to every other, and every site's kerb is drivable),
 reads back as written with its contents, and has an id matching its style and name.
 `test/contents.ts` checks that a city drawn from its listed recipes is the city the rules draw,
-chunk by chunk and triangle for triangle (to 2 cm), for a city of each style. `test/roads.ts`
+chunk by chunk and triangle for triangle (to 2 cm), for a flat city of each style that has one.
+A hill town's contents are its drafting tool's, so the Victorian style, whose only city is
+Ravensgate, goes unchecked there. `test/roads.ts`
 checks every road map, and `test/world.ts` the world graph and the planner.
 
 ## The sketch city's trades

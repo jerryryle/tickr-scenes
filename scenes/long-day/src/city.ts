@@ -378,6 +378,9 @@ function buildStreetPart(g: Batch, s: Batch, plan: CityPlan, st: CStreet, ox: nu
 // in the desert, else a brick or apartment front under a cornice; a shop may have neon and, three
 // floors up or more, a fire escape (CityStyle neon, fireEscapes); a tall, wide tower may step in
 // to a crown of a few floors.
+// The recipes that draw a lot's building over its lot's rect: the shared one, and the Victorian
+// city's (victorian-build.ts lot), which a hill town's field and checks treat alike.
+export const LOT_BUILDINGS: ReadonlySet<string> = new Set(["lotBuilding", "vicLot"]);
 DRAW.lotBuilding = (R, _g, s, rnd) => {
   const [x0, z0, x1, z1] = R.rect as number[], b: Rect = { x0, z0, x1, z1 }, wall = R.wall as number, side = R.side as number;
   const door = (dx0: number, dx1: number, n: number, painted = false) => {
@@ -813,7 +816,7 @@ export function fieldGround(g: Batch, plan: CityPlan, cx: number, cz: number) {
     }
     for (const r of plan.contents?.blocks.get(b) ?? []) {
       const rect = r.rect as number[] | undefined, at = r.at;
-      if (r.k !== "lotBuilding" || typeof r.side !== "number" || r.side < 0 || !rect || !at) continue;
+      if (!LOT_BUILDINGS.has(r.k) || typeof r.side !== "number" || r.side < 0 || !rect || !at) continue;
       const fr = { ox: at[0], oz: at[1], rot: at[2] }, q = [[rect[0] + FOOT_IN, rect[1] + FOOT_IN], [rect[2] - FOOT_IN, rect[1] + FOOT_IN], [rect[2] - FOOT_IN, rect[3] - FOOT_IN], [rect[0] + FOOT_IN, rect[3] - FOOT_IN]].map(([x, z]) => frameApply(fr, x, z) as [number, number]);
       const id = fid++;
       fill(q, (k) => { foot[k] = id; });
@@ -842,13 +845,13 @@ function slopeGreen(c: number): number {
 // (a numbered `side` and a `rect`) at its lot's pad, its face's datum at its front's middle on a
 // sloped block and the ground 0.1 m in behind its front's middle elsewhere; a hill house at its
 // foundation's foot, HILL_SINK under the lowest ground under it (hillSpan); a thing that stands at
-// one point (a tree, a planter, a car park, a yard's containers) at the ground under that point, a
+// one point (a tree, a planter, a car park, a yard's containers, a rock, a hill town's keep) at the ground under that point, a
 // tree on a sloped block's field let down TREE_SINK times its triangle's slope so its trunk meets
 // the grass on its downhill side; a garden at the ground under its middle (tools/hilldraft.ts keeps
 // one on a sloped block only on a lot's level pad); anything else, a site and the block's own
 // ground included, at the block's base. A site's block is a plateau (tools/hilldraft.ts refuses one
 // that is not), so its base is the plateau's height.
-const POINT_KINDS = new Set(["tree", "conifer", "planter", "shed", "carPark", "containers", "waterTower"]);
+const POINT_KINDS = new Set(["tree", "conifer", "planter", "shed", "carPark", "containers", "waterTower", "vicKeep", "rock"]);
 export const TREE_SINK = 0.3;
 export function recipeLift(plan: CityPlan, blk: CBlock, r: Recipe): number {
   const gr = plan.ground, at = r.at;

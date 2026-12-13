@@ -26,6 +26,7 @@ import type { Steps } from "./slices.ts";
 import type { Ground } from "./ground.ts";
 
 export const TILE = 60;
+const HOME_REACH = 1;   // m (CityGraph.homesOver)
 export const MIN_FRONTAGE = 12;
 export type GMove = "S" | "L" | "R";
 export type Control = "signal" | "stop" | "none";
@@ -329,6 +330,32 @@ export class CityGraph {
   tile(cx: number, cz: number) { return this.tiles.get(tileKey(cx, cz)) ?? EMPTY_TILE; }
   // The blocks whose bounds overlap tile (cx, cz) (a big block's, or a river's, are in several).
   blocksOver(cx: number, cz: number): readonly number[] { return this.blockGrid.get(tileKey(cx, cz)) ?? NO_BLOCKS; }
+  // The home tiles (the tiles holding their centroids) of the land blocks reaching into tile
+  // (cx, cz) whose home is another tile, as flat [cx, cz, ...] pairs. A land block is drawn whole
+  // from its home tile, so the stream builds these too wherever it builds this tile (longday.ts,
+  // ChunkStreamer homes). A block counts as reaching a tile only HOME_REACH past its edge, so a
+  // grid block whose edge lies on a tile's line names no neighbour. (Worked out on first use, once
+  // the plan has marked its river's blocks.)
+  homesOver(cx: number, cz: number): readonly number[] {
+    if (!this.homeGrid) {
+      const grid = this.homeGrid = new Map<number, number[]>();
+      for (const b of this.blocks) {
+        if (b.water) continue;
+        const hx = Math.floor(b.cx / TILE), hz = Math.floor(b.cz / TILE), xs = b.poly.map((p) => p[0]), zs = b.poly.map((p) => p[1]);
+        for (let gx = Math.floor((Math.min(...xs) + HOME_REACH) / TILE); gx <= Math.floor((Math.max(...xs) - HOME_REACH) / TILE); gx++)
+          for (let gz = Math.floor((Math.min(...zs) + HOME_REACH) / TILE); gz <= Math.floor((Math.max(...zs) - HOME_REACH) / TILE); gz++) {
+            if (gx === hx && gz === hz) continue;
+            const k = tileKey(gx, gz); let l = grid.get(k);
+            if (!l) grid.set(k, l = []);
+            let seen = false;
+            for (let i = 0; i < l.length; i += 2) if (l[i] === hx && l[i + 1] === hz) seen = true;
+            if (!seen) l.push(hx, hz);
+          }
+      }
+    }
+    return this.homeGrid.get(tileKey(cx, cz)) ?? NO_BLOCKS;
+  }
+  private homeGrid: Map<number, number[]> | null = null;
   // The block whose edge encloses (x, z), if any.
   blockAt(x: number, z: number): CBlock | null {
     for (const id of this.blockGrid.get(tileKey(Math.floor(x / TILE), Math.floor(z / TILE))) ?? []) if (inPoly(this.blocks[id].poly, x, z)) return this.blocks[id];

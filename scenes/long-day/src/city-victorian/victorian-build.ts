@@ -14,7 +14,7 @@ import { DC } from "../decor.ts";
 import { C, CS } from "../palette.ts";
 import { shade } from "../colour.ts";
 import { CURB_H, KERB, STREET } from "../grid.ts";
-import { VIC_STREET, vicCorner, vicLot, vicMonument, vicPark, vicSquare, vicTower, vicWorks, vicYard } from "./victorian-buildings-town.ts";
+import { VIC_STREET, vicCorner, vicLot, vicMonument, vicPark, vicSquare, vicKeep, vicTower, vicWorks, vicYard } from "./victorian-buildings-town.ts";
 import { VIC_FLAGS, VIC_SETT, vicBench, vicLamp } from "./victorian-street.ts";
 import { DRAW, seedOf } from "../contents.ts";
 import type { District } from "../cityplan.ts";
@@ -135,6 +135,8 @@ DRAW.vicYard = (R, _g, s, rnd) => { vicYard(s, R.w as number, R.d as number, CUR
 DRAW.vicSquare = (R, g, s, rnd) => { vicSquare(s, g, R.w as number, R.d as number, CURB_H, !!R.big, CS.grass, rnd); };
 // A Victorian park's railings, walks and flower bed round its outline (tile-local): vicPark.
 DRAW.vicPark = (R, g, s, rnd) => { vicPark(s, g, R.pts as [number, number][], CURB_H, rnd); };
+// A hill town's castle on its rock (vicKeep), at its point on the level pad that holds it.
+DRAW.vicKeep = (R, _g, s) => { vicKeep(s, R.x as number, CURB_H, R.z as number, R.r as number, R.gate as number); };
 // (A Victorian lot's front door, from x0 to x1 at depth n in its face's frame, recorded for kerbDoors.)
 const vicDoor = (side: number) => (dx0: number, dx1: number, n: number, painted = false) => {
   const bays = Math.max(1, Math.round((dx1 - dx0) / BAY));

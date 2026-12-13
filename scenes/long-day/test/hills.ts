@@ -1,5 +1,5 @@
 // Test: a hill town's heights (src/ground.ts) and the stops it keeps (journey.ts stopGoals), with
-// Millbrook as the hill town and every other catalogue city flat:
+// Millbrook as the hill town checked (Ravensgate, the other, is its drafting tool's to check):
 //
 // 1. Every format-1 catalogue city's plan holds FLAT.
 // 2. Millbrook's junction heights are whole metres from 0 to HILL_PEAK (tools/hilldraft.ts), and
@@ -103,14 +103,14 @@ import type { CityFile } from "../src/cityfile.ts";
 import { STYLES, hitched } from "../src/styles.ts";
 import { catalogue } from "../src/world.ts";
 import { cityById } from "../src/visits.ts";
-import { BURY_MAX } from "../tools/hilldraft.ts";
+import { BURY_MAX } from "../tools/hilltown.ts";
 import { easeOf, FIELD_STEEP, FIELD_TOP, FLAT, maxRise, VERT_RADIUS } from "../src/ground.ts";
 import type { Ground } from "../src/ground.ts";
 import { CLASS_MODELS, DOCK_R, levelBack, stopGoals, TRAILER_TRAIL } from "../src/journey.ts";
 import { dockBayFor, facilityAt, RENTAL_LOTS, siteLayout } from "../src/facilities.ts";
 import { truckExtents } from "../src/truckspec.ts";
 import type { TruckModel } from "../src/truckspec.ts";
-import { cityProbes, fieldStops, HILL_GRADE, HILL_PEAK, isPlateau, lotMap, stopTable } from "../tools/hilldraft.ts";
+import { cityProbes, fieldStops, HILL_GRADE, HILL_PEAK, isPlateau, lotMap, stopTable } from "../tools/hilltown.ts";
 import * as THREE from "three@0.187.0";
 import { cityBatches, fieldGround, HILL_CLEAR, recipeLift, TREE_SINK } from "../src/city.ts";
 import { buildOutskirts, nearStreet } from "../src/outskirts.ts";

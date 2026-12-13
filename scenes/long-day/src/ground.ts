@@ -1,7 +1,8 @@
 // The ground of a hill town (a format-2 city file, cityfile.ts): one height object per plan,
 // CityPlan.ground, which answers the height of the datum anywhere in the city's land. Every other
-// city is flat and holds FLAT. Millbrook is the only hill town, and tools/hilldraft.ts draws it with
-// its junctions' heights and bakes its height field.
+// city is flat and holds FLAT. Millbrook and Ravensgate are the hill towns, and their drafting tools
+// (tools/hilldraft.ts, tools/ravensdraft.ts) draw them with their junctions' heights and bake their
+// height fields.
 //
 // The datum is the height that is 0 in a flat city: the road's surface on a street or junction, a
 // lot's door base on its pad, the block base elsewhere in a block. Everything the code puts at a

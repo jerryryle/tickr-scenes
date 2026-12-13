@@ -47,12 +47,16 @@
 #                              decide which of a Victorian city's junctions keep semaphores, have
 #                              a constable or are all-way stops, into its file (tools/vicjunctions.ts)
 #   make hilldraft [WRITE=1] [ARGS="--check"]
-#                              draw Millbrook, the hill town, from tools/hilldraft.ts's spec into
+#                              draw Millbrook, a hill town, from tools/hilldraft.ts's spec into
 #                              build/hilldraft/draft/, or with WRITE=1 over its files in src_world/;
 #                              it writes its report to build/hilldraft/hilldraft-brick-millbrook.txt.
 #                              It runs only the drafting tool: after WRITE=1, run make redoor, make clearstops
 #                              with and without DOORS=1, and make tractorturns. --check runs its
 #                              refusal checks on the catalogue's Millbrook instead.
+#   make ravensdraft [WRITE=1] [ARGS="--check"]
+#                              the same for Ravensgate, the Victorian hill town, from
+#                              tools/ravensdraft.ts, into build/ravensdraft/; after WRITE=1, run make
+#                              vicjunctions first, then the same tools as for Millbrook.
 #   make flatsame [ARGS="[--write] <file>"]
 #                              hash every format-1 city's chunks, kerb doors and three journeys and
 #                              compare them with a baseline, by default build/hill/baseline/flatsame.json;
@@ -73,7 +77,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: view stage crest shot replay capture citymap draft hilldraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns vicjunctions maps
+.PHONY: view stage crest shot replay capture citymap draft hilldraft ravensdraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -94,6 +98,11 @@ draft: | prebuild $(DEPS)
 hilldraft: | prebuild $(DEPS)
 	@$(call node-program,tools/hilldraft.ts,build/hilldraft)
 	@node build/hilldraft/hilldraft.mjs $(if $(WRITE),--write) $(ARGS)
+# Ravensgate drawn from its spec (tools/ravensdraft.ts), into build/ravensdraft/draft/ or with WRITE=1
+# into src_world/.
+ravensdraft: | prebuild $(DEPS)
+	@$(call node-program,tools/ravensdraft.ts,build/ravensdraft)
+	@node build/ravensdraft/ravensdraft.mjs $(if $(WRITE),--write) $(ARGS)
 
 # The director's camera in render logs (tools/run/camstats.ts), run with its arguments.
 camstats: | prebuild $(DEPS)
