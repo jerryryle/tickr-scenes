@@ -904,11 +904,11 @@ DRAW.hillHouse = (R, _g, s, rnd) => {
     ? [{ tile: [blank, blank, FACADE.RESIDENTIAL, blank], floors: 1, floorH: plinth / n }, ...(n > 1 ? [{ tile: [blank, blank, FACADE.RESIDENTIAL, blank], floors: n - 1, floorH: plinth / n }] : [])]
     : [{ tile: blank, floors: 1, floorH: plinth }];
   const floor = facadeBox(s, x0, z0, x1, z1, 0, bands, HILL_STONE, n >= 1 ? 2 : -1, FACADE.DOOR);
-  // (A stone course where the house meets its foundation.)
+  // (A stone course runs round the house where it meets its foundation.)
   s.span(x0 - 0.12, floor - 0.12, z0 - 0.12, x1 + 0.12, floor + 0.12, z1 + 0.12, shade(HILL_STONE, 0.85));
   const top = facadeBox(s, x0, z0, x1, z1, floor, [{ tile, floors: R.floors as number, floorH: 3.1 }], wall, 0, FACADE.DOOR);
   flatRoof(s, b, top, wall, rnd, 0);
-  s.span(x0, top - 0.35, z0 - 0.35, x1, top + 0.1, z0, shade(wall, 0.7));   // a cornice along its front
+  s.span(x0, top - 0.35, z0 - 0.35, x1, top + 0.1, z0, shade(wall, 0.7));   // (A cornice runs along its front.)
 };
 // The facility's sign's slot in the sign atlas (null in probe builds, or with no sign).
 function facilityUV() {

@@ -333,11 +333,12 @@ its spec.
    `HD_HOUSE` in the tool, `DRAW.hillHouse` in src/city.ts). Refusal check F9 holds every
    foundation to its ground. The land between the rows is the height field: level within 2.83 m of
    each lot's open area and each pavement's back (`FIELD_HOLD`), and free between them, seeded with
-   relief, at no more than 1:1.5 (`FIELD_STEEP`). Trees stand on its free land in clumps, more in
-   hollows, 3 m or more from the lots, 5 m from pavement backs and 1.5 m from every bank house
-   (`HD_TREE` in the tool). A block whose upper faces are too short for a row keeps its lower row
-   as its front. Every tier block has rows. Over the shelf the block above it (-4,2) is too shallow
-   for them, and its rows stand on its flanks beside the shelf. The town has no retaining wall.
+   relief, at no more than 1:1.5 (`FIELD_STEEP`). The tool adds trees on its free land in clumps,
+   more in hollows, 3 m or more from the lots and 5 m from pavement backs (`HD_TREE` in the tool).
+   The trees the rules drafted on tier land keep their places. Every tree stands 1.5 m or more from
+   every bank house. A block whose upper faces are too short for a row keeps its lower row as its
+   front. Every tier block has rows. Over the shelf the block above it (-4,2) is too shallow for
+   them, and its rows stand on its flanks beside the shelf. The town has no retaining wall.
 4. **The foot** is level, from Hillfoot Rd out to the rim. Its blocks hold the town's docks,
    garages, stands and a Ryder lot, each on a plateau.
 5. **The shelf** is a level loop at First Terrace's height on the west flank, holding a second
