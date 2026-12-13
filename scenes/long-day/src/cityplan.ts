@@ -18,8 +18,8 @@ import { elevatedLine } from "./citylimits.ts";
 import { siteLayout } from "./facilities.ts";
 import type { FacilityId } from "./facilities.ts";
 import { graphOfFile } from "./cityfile.ts";
-import type { CityFile, CityFileContents, CityFileDoor, CityFileLot, CityFilePad, CityHead, CityLayout } from "./cityfile.ts";
-import { FLAT, groundLots, HillGround } from "./ground.ts";
+import type { CityFile, CityFileContents, CityFileDoor, CityFileLot, CityHead, CityLayout } from "./cityfile.ts";
+import { decodeField, FLAT, HillGround } from "./ground.ts";
 import type { Ground } from "./ground.ts";
 import { BLOCK, STREET } from "./grid.ts";
 import { CityGraph } from "./citygraph.ts";
@@ -74,13 +74,17 @@ export class CityPlan {
       const self = this;
       this.job = (function* () {
         try {
-          const F = self.file ? self.fullFile = fileOf(self.file) : null;
+          const F = self.file ? fileOf(self.file) : null;
+          // (A hill town's height field, decoded in pieces of its own before the graph is built. The
+          // plan keeps the decoded grid on its ground and lets the text go.)
+          const field = F?.format === 2 && F.field ? yield* decodeField(F.field) : undefined;
+          if (F) { const { field: _text, ...rest } = F; self.fullFile = rest; }
           const G = F ? yield* graphOfFile(F) : yield* self.generate();
           if (F) { self.g = G; self.ol = self.outlineAt(F.outline.scale, !!F.outline.seaOff); if (F.outline.seaOff) self.shoreOl = self.ol; self.fileBlocks(G, F); }
           linkSignals(G);
           // (A hill town's ground, with its index: ground.ts. Built with the graph, before `g` is
           // read by anyone: it is set above in this same piece.)
-          if (F?.format === 2) G.ground = self.groundOf = new HillGround(G, { lots: groundLots(G, (b) => self.lotsOf.get(b)), pads: self.padsOf, seed: self.seed });
+          if (F?.format === 2) G.ground = self.groundOf = new HillGround(G, { seed: self.seed, field });
           return G;
         } finally { self.job = null; }   // (done, or thrown: a throw is thrown again at the next use, as it was)
       })();
@@ -336,7 +340,6 @@ export class CityPlan {
   private facilities: Map<number, FacilityId> | null = null;
   private lotsOf = new Map<number, CityFileLot[]>();
   private doorsOf = new Map<number, CityFileDoor[]>();
-  private padsOf = new Map<number, CityFilePad[]>();
   // A city that lists its contents: each block's items, and the streets' and the countryside's by
   // the tile each stands in (contents.ts). Null for a city drawn by the rules.
   // (rowStreet: in a hill town, the street each of the streets' items belongs to, for its drape:
@@ -359,7 +362,6 @@ export class CityPlan {
       const B = G.blockAt(L.at[0], L.at[1])!, key = (B.kx + 4096) * 1e7 + (B.kz + 5e6);
       if (L.lots) this.lotsOf.set(B.id, L.lots);
       if (L.doors) this.doorsOf.set(B.id, L.doors);
-      if (L.pads && F.format === 2) this.padsOf.set(B.id, L.pads);
       if (this.contents) this.contents.blocks.set(B.id, (listed!.blocks[F.blocks.indexOf(L)] ?? []).map(recipeOf));
       this.districts.set(key, L.district);
       if (L.facility) this.facilities.set(key, L.facility);
@@ -367,8 +369,6 @@ export class CityPlan {
   }
   // A hand-shaped block's lots, as its file lists them (tools/ruleblocks.ts buildLots), or undefined.
   fileLots(block: number): CityFileLot[] | undefined { void this.graph; return this.lotsOf.get(block); }
-  // A hill town's park's level pads, as its file lists them (cityfile.ts CityFilePad), or undefined.
-  filePads(block: number): CityFilePad[] | undefined { void this.graph; return this.padsOf.get(block); }
   // A block's facility's doors, as its file lists them (kerbDoors), or undefined.
   fileDoors(block: number): CityFileDoor[] | undefined { void this.graph; return this.doorsOf.get(block); }
   // A catalogue city's facility on block (bx, bz), as its file has it (facilities.ts facilityAt).

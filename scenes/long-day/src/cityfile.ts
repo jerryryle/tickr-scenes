@@ -10,8 +10,9 @@
 // that way (negative: to the right), in metres. Coordinates are world metres.
 //
 // A format-2 file is a hill town (src/ground.ts): each node may carry its height `y` above the
-// datum, and each park block its level pads. tools/hilldraft.ts writes Millbrook's heights.
-// Millbrook has no park block, so its file has no pads. A format-1 file is flat, and a format-2
+// datum, and the file its land's height field (CityFileField). tools/hilldraft.ts writes
+// Millbrook's heights and bakes its field. A format-1 file is flat, and the
+// loader reads no field from it (a test's flat twin of a hill town keeps the hill's). A format-2
 // file has no sea and no tagged street (an elevated line, cable car, freeway or monorail), which
 // the loader checks.
 import { CityGraph, inPoly } from "./citygraph.ts";
@@ -41,13 +42,14 @@ export interface CityFile {
   streets: CityFileStreet[];
   gates: (CityFileGate | null)[]; // (The way in comes first, then the ways out; null stands for a gate the sea closed.)
   blocks: CityFileBlock[];
+  field?: CityFileField;          // (A hill town's height field, when its file has one.)
   // Its contents in place of those its own contents file lists (docs/long-day-cities.md, "City
   // contents"), or (null) none: tests and the drafting tools give a city by its rules this way.
   contents?: () => CityFileContents | null;
 }
 // A city's layout: the part of its file that only a plan of it reads (cityplan.ts CityPlan). The scene
 // carries it packed and unpacks it when the city is planned (cityplan.ts fileOf).
-export interface CityLayout { nodes: CityFileNode[]; streets: CityFileStreet[]; blocks: CityFileBlock[] }
+export interface CityLayout { nodes: CityFileNode[]; streets: CityFileStreet[]; blocks: CityFileBlock[]; field?: CityFileField }
 // A city's head: its file without its layout, as the catalogue the scene carries has it (world.ts),
 // or the whole file, as a test or a drafting tool may give it.
 export type CityHead = Omit<CityFile, keyof CityLayout> & Partial<CityLayout>;
@@ -99,11 +101,11 @@ export interface CityFileBlock {
   outside?: true;                 // (The block is not part of the town.)
   lots?: CityFileLot[];           // (Its lots, when it is hand-shaped: in place of those the rules pick, tools/ruleblocks.ts buildLots.)
   doors?: CityFileDoor[];         // (Its facility's front doors, at most one a side; an empty list when it has none: city.ts kerbDoors.)
-  pads?: CityFilePad[];           // (A format-2 park's level pads: ground.ts Ground.park.)
 }
-// A level pad in a hill town's park, for what must stand level there (its stand, pond or fountain):
-// a disc of radius r round (x, z) at height y above the datum.
-export type CityFilePad = [number, number, number, number];
+// A hill town's height field: a square grid of n by n cells, each `cell` m across, from (x0, z0), so
+// (n + 1) by (n + 1) samples. `h` is the samples' heights as text, which ground.ts decodeField reads
+// and gives the codec.
+export interface CityFileField { x0: number; z0: number; cell: number; n: number; h: string }
 // A facility's front door on side `side` of its block (the side's index in the block's faces, as
 // the city's graph numbers them): `a` metres along that side's frontage and `n` metres in from its
 // edge, its frame's and panel's colours, its half width and height, whether its facade paints it

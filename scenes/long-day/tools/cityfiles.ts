@@ -16,7 +16,9 @@ import { angleDiff, TILE, inPoly } from "../src/citygraph.ts";
 import { BLOCK, RING } from "../src/grid.ts";
 import { signalPoles, stopSignPosts } from "../src/signals.ts";
 import { insidePoint, STREET_HALF, STREET_KERB } from "../src/cityfile.ts";
-import type { CityFile, CityFileBlock, CityFileContents, CityFileFreeway, CityFileGate, CityFileNode, CityFileStreet, StreetTag } from "../src/cityfile.ts";
+import type { CityFile, CityFileBlock, CityFileContents, CityFileField, CityFileFreeway, CityFileGate, CityFileNode, CityFileStreet, StreetTag } from "../src/cityfile.ts";
+import { FIELD_ALPHA, FIELD_ESC, FIELD_RUN, FIELD_ZERO } from "../src/ground.ts";
+import type { FieldGrid } from "../src/ground.ts";
 import { facilityAt, holdsNoStop, RENTAL_LOTS, siteLayout } from "../src/facilities.ts";
 import type { StyleId } from "../src/styles.ts";
 import "./ruleblocks.ts";   // (the rules, for a city drawn without its contents file)
@@ -159,7 +161,7 @@ export function fileDoorsOf(plan: CityPlan, bx: number, bz: number): CityFileBlo
 }
 
 export function cityFileOfPlan(plan: CityPlan, id: string, name: string): CityFile {
-  // (A hill town's file is format 2: its junctions' heights and its parks' pads, cityfile.ts.)
+  // (A hill town's file is format 2: its junctions' heights and its height field, cityfile.ts.)
   const G = plan.graph, O = plan.outline, hill = !plan.ground.flat;
   const nodes: CityFileNode[] = G.nodes.map((N) => {
     const out: CityFileNode = { id: N.id, x: toCm(N.x), z: toCm(N.z), ...(hill && N.y !== 0 ? { y: N.y } : {}), k: [N.kx, N.kz], ...(N.control !== "signal" ? { control: N.control } : {}) };
@@ -203,8 +205,6 @@ export function cityFileOfPlan(plan: CityPlan, id: string, name: string): CityFi
     if (lots) out.lots = lots;
     // (Its facility's doors: a file's own when it has them, else as its buildings put them.)
     if (out.facility) { const ds = fileDoorsOf(plan, B.kx, B.kz); if (ds) out.doors = ds; }
-    const pads = hill ? plan.filePads(B.id) : undefined;
-    if (pads) out.pads = pads;
     return out;
   });
   // (Its sea as the outline holds it; its freeway's gate slot, whether the truck comes in on it and
@@ -213,9 +213,36 @@ export function cityFileOfPlan(plan: CityPlan, id: string, name: string): CityFi
   const freeway: CityFileFreeway | undefined = fw ? { gate: { ix: fw.ix, iz: fw.iz, dir: fw.dir }, merge: plan.freewayMerge,
     ...(plan.interchange ? { exit: plan.interchange.kind } : {}),
     ...(c ? { curve: { ...c, pts: c.pts.map(([x, z]) => [r3(x), r3(z)] as [number, number]), cum: c.cum.map(r3), len: r3(c.len), ex: r3(c.ex), ez: r3(c.ez), dx: r3(c.dx), dz: r3(c.dz) } } : {}) } : undefined;
+  // (A hill town's height field, coded again from the grid its plan decoded.)
+  const grid = plan.ground.grid;
   return { format: hill ? 2 : 1, id, name, style: plan.style.id, key: plan.seed, layout: plan.layout,
-    outline: { scale: cut.scale, ...(cut.seaOff ? { seaOff: true as const } : {}) }, sea: O.data, ...(freeway ? { freeway } : {}), nodes, streets, gates, blocks };
+    outline: { scale: cut.scale, ...(cut.seaOff ? { seaOff: true as const } : {}) }, sea: O.data, ...(freeway ? { freeway } : {}), nodes, streets, gates, blocks,
+    ...(grid ? { field: fieldOf(grid) } : {}) };
 }
+
+// A height field's text (ground.ts gives the code, and decodeField reads it). It throws on a
+// residual the code cannot hold.
+export function fieldText(g: FieldGrid): string {
+  const W = g.n + 1, out: string[] = [], A = FIELD_ALPHA, v = (i: number, j: number) => (i < 0 || j < 0 ? 0 : g.h[j * W + i] - FIELD_ZERO);
+  let zeros = 0;
+  const flush = () => {
+    if (zeros === 1) out.push(A[31]);
+    for (; zeros >= 2; ) { const k = Math.min(zeros, 4097); out.push(FIELD_RUN + A[(k - 2) >> 6] + A[(k - 2) & 63]); zeros -= k; if (zeros === 1) { out.push(A[31]); zeros = 0; } }
+    zeros = 0;
+  };
+  for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+    const r = v(i, j) - v(i - 1, j) - v(i, j - 1) + v(i - 1, j - 1);
+    if (r === 0) { zeros++; continue; }
+    flush();
+    if (r >= -31 && r <= 31) { out.push(A[r + 31]); continue; }
+    const b = r + FIELD_ESC;
+    if (b < 0 || b >= 64 ** 3) throw new Error(`height field: a residual of ${r} cm at sample ${i}, ${j}`);
+    out.push(A[63] + A[b >> 12] + A[(b >> 6) & 63] + A[b & 63]);
+  }
+  flush();
+  return out.join("");
+}
+export const fieldOf = (g: FieldGrid): CityFileField => ({ x0: g.x0, z0: g.z0, cell: g.cell, n: g.n, h: fieldText(g) });
 // A city's contents as its contents file lists them: each block's rows by its place in the city
 // file's blocks, each street's by its id, the ring's (`contents`: cityContentsOf's, or else the
 // plan's own, as read).
@@ -321,6 +348,7 @@ export function cityFileText(F: CityFile, header: string[]): string {
     `  sea: ${F.sea ? item(F.sea) : "null"},`,
     ...(F.freeway ? [`  freeway: ${item(F.freeway)},`] : []),
     list("nodes", F.nodes), list("streets", F.streets), list("gates", F.gates), list("blocks", F.blocks),
+    ...(F.field ? [`  field: ${item(F.field)},`] : []),
     `};`, ``,
   ].join("\n");
 }

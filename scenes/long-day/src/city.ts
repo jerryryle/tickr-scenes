@@ -11,7 +11,8 @@ import * as THREE from "three@0.187.0";
 import { hash2, mulberry32, irange, pick, range } from "./rng.ts";
 import { Batch, BATCH, quadGeometry } from "./geom.ts";
 import { frameApply, frameY, PLACED, toTile } from "./placed.ts";
-import { BANK_CELL, parkCell } from "./ground.ts";
+import { FIELD_TOP } from "./ground.ts";
+import type { Ground } from "./ground.ts";
 import { InkBatch } from "./sketch.ts";
 import { CONTENTS, DRAW, drawRecipe } from "./contents.ts";
 import type { Recipe } from "./contents.ts";
@@ -77,11 +78,13 @@ export type FleetBuilder = (stalls: StallPose[]) => THREE.Object3D | null;
 
 // Everything a city tile is made of, as batches (`takeSlot` null: no sign atlas use, for
 // probes): the intersections, streets and blocks the street graph anchors in it (citygraph.ts),
-// each drawn in its own frame, and the countryside's land where the tile has no city block.
-export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((text: string, style: SignStyle) => ReturnType<SignAtlas["uv"]> | null) | null) {
+// each drawn in its own frame, and the countryside's land where the tile has no city block. Its
+// ground batch starts as `ground`, which holds a hill town's height field over the tile
+// (fieldGround) unless a chunk's builder drew that in a stage of its own and passes it in.
+export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((text: string, style: SignStyle) => ReturnType<SignAtlas["uv"]> | null) | null, ground = fieldBatch(plan, cx, cz)) {
   const seed = plan.seed, G = plan.graph, T = G.tile(cx, cz), ox = cx * BLOCK, oz = cz * BLOCK;
   setCityStyle(plan.style, plan.style.theme ? THEME_BUILDS[plan.style.theme.id] : null);
-  const ground = new Batch(), solid = new Batch(), lamps = new Batch();
+  const solid = new Batch(), lamps = new Batch();
   const rnd = mulberry32(Math.floor(hash2(cx, cz, seed, 99) * 4294967296));
   setFacadeChunk(cx, cz, seed);
   const district = plan.district(cx, cz);
@@ -190,25 +193,11 @@ export function lotGround(poly: [number, number][], keep: [number, number][]) {
 
 // An intersection (tile-local, about its node): its asphalt, sidewalk corners between its arms
 // (the sidewalk running on straight across where no street leaves), and its signals. A hill town's
-// is lifted whole to its node's height (ground.ts), and each corner's back has a skirt down to the
-// block's base behind it.
+// is lifted whole to its node's height (ground.ts).
 function buildNode(g: Batch, solid: Batch, lamps: Batch, plan: CityPlan, n: CNode, ox: number, oz: number, plates: PlateSet | null) {
   const gr = plan.ground;
   if (gr.flat) { nodeBody(g, solid, lamps, plan, n, ox, oz, plates); return; }
   inFrame({ ox: 0, oz: 0, rot: 0, oy: gr.node(n.id) }, [g, solid, lamps], () => nodeBody(g, solid, lamps, plan, n, ox, oz, plates));
-}
-// A skirt (in a hill town) down the face from (ax, az) to (bx, bz) (tile-local), from heights ya and
-// yb at its two ends down to y0, facing (nx, nz): where a pavement's back stands above what lies
-// behind it.
-// Where its top dips below y0 (a street's asphalt box at the block's own height) only the part above
-// is drawn, since the box's side covers the rest.
-function skirt(g: Batch, ax: number, az: number, bx: number, bz: number, ya: number, yb: number, y0: number, nx: number, nz: number) {
-  if (ya - y0 < 1e-3 && yb - y0 < 1e-3) return;
-  if (ya < y0 || yb < y0) {
-    const t = (y0 - ya) / (yb - ya), mx = ax + (bx - ax) * t, mz = az + (bz - az) * t;
-    if (ya < y0) { ax = mx; az = mz; ya = y0; } else { bx = mx; bz = mz; yb = y0; }
-  }
-  g.tri(ax, y0, az, bx, y0, bz, bx, yb, bz, PLINTH_WALL, [nx, 0, nz]); g.tri(ax, y0, az, bx, yb, bz, ax, ya, az, PLINTH_WALL, [nx, 0, nz]);
 }
 function nodeBody(g: Batch, solid: Batch, lamps: Batch, plan: CityPlan, n: CNode, ox: number, oz: number, plates: PlateSet | null) {
   const G = plan.graph, A = n.arms, cx = n.x - ox, cz = n.z - oz, gr = plan.ground;
@@ -230,20 +219,6 @@ function nodeBody(g: Batch, solid: Batch, lamps: Batch, plan: CityPlan, n: CNode
       // concrete slabs: paving.ts applyModernPaving.)
       g.aux.set(Math.cos(A[i].h), -Math.sin(A[i].h), walkTag());
       CT?.cornerKerb?.(local);
-      // (Its back's skirt, in the node's lifted frame: down to the base of the block beyond its
-      // back's middle, if one.)
-      if (!gr.flat) {
-        const back = sc.corner ? [local[1], local[2], local[3]] : [local[1], local[2]];
-        const m = sc.corner ? local[2] : [(local[1][0] + local[2][0]) / 2, (local[1][1] + local[2][1]) / 2], ux = m[0] - cx, uz = m[1] - cz;
-        const ul = Math.hypot(ux, uz) || 1, B = G.blockAt(m[0] + ox + ux / ul * 0.5, m[1] + oz + uz / ul * 0.5);
-        const drop = B && !B.water ? gr.blockBase(B.id) - gr.node(n.id) : 0;
-        for (let k = 0; k + 1 < back.length; k++) {
-          const [ax, az] = back[k], [bx, bz] = back[k + 1], l = Math.hypot(bx - ax, bz - az) || 1;
-          let nx = (bz - az) / l, nz = -(bx - ax) / l;
-          if (nx * ((ax + bx) / 2 - cx) + nz * ((az + bz) / 2 - cz) < 0) { nx = -nx; nz = -nz; }
-          skirt(g, ax, az, bx, bz, 0, 0, drop, nx, nz);
-        }
-      }
       if (sc.corner) {
         ring.push(local[5]);
         slab(g, local, 0, CURB_H, C.sidewalk, true);
@@ -386,21 +361,6 @@ function buildStreetPart(g: Batch, s: Batch, plan: CityPlan, st: CStreet, ox: nu
     }   // (the ground batch: the truck's see-through spotlight leaves it be)
     if (cuts.length) [g, s, DC.lamps].forEach((b, i) => b.splitFrom(marks[i], axis ? 2 : 0, cuts, CURB_H + 0.03));
   });
-  // (A hill town's: each sidewalk's back has a skirt from under its asphalt down to the base of the
-  // block behind it, bent where the profile is.)
-  if (!gr.flat) {
-    const a0 = 9 + mA, a1 = 9 + st.len - mB, at = [a0, ...cuts.filter((c) => c > a0 + 1e-6 && c < a1 - 1e-6), a1];
-    const P = (al: number, ac: number) => frameApply(f, axis ? ac : al, axis ? al : ac);
-    for (const [face, ac] of [[loFace, 0], [hiFace, STREET]] as const) {
-      const b = G.faceBlock[face];
-      if (b < 0 || G.blocks[b].water) continue;
-      const base = gr.blockBase(b), [nx, nz] = frameApply({ ox: 0, oz: 0, rot }, axis ? (ac ? 1 : -1) : 0, axis ? 0 : (ac ? 1 : -1));
-      for (let k = 0; k + 1 < at.length; k++) {
-        const [px, pz] = P(at[k], ac), [qx, qz] = P(at[k + 1], ac), ya = gr.street(st.id, at[k] - 9), yb = gr.street(st.id, at[k + 1] - 9);
-        skirt(g, px, pz, qx, qz, ya - 0.1, yb - 0.1, base, nx, nz);
-      }
-    }
-  }
 }
 
 // A lot's building (tools/ruleblocks.ts buildLots), in its face's frame (x along the face, z in from it), on `rect`
@@ -788,8 +748,11 @@ function buildBlockPart(ground: Batch, solid: Batch, plan: CityPlan, blk: CBlock
     // (In a hill town each stands at its height there: recipeLift. A probe's build, which records
     // only where things stand in plan, BATCH.dry, leaves the heights out.)
     const hill = !plan.ground.flat && !BATCH.dry;
+    // (A sloped block's ground is the height field's, which fieldGround draws tile by tile in place
+    // of its ground recipe.)
+    const sloped = hill && plan.ground.sloped(blk.id);
     for (const r of plan.contents.blocks.get(blk.id) ?? []) {
-      if (hill && (blk.park || plan.ground.draped(blk.id)) && r.k === "ground") { parkGround(ground, plan, blk, r, ox, oz); continue; }
+      if (sloped && r.k === "ground") continue;
       DOOR_SPOTS.map = inSite(r) ? map : null;
       try { drawRecipe(r, ground, solid, (fr, fn) => inFrame(hill ? { ...fr, oy: recipeLift(plan, blk, r) } : fr, [ground, solid, DC.lamps], fn)); } finally { DOOR_SPOTS.map = null; }
     }
@@ -800,101 +763,153 @@ function buildBlockPart(ground: Batch, solid: Batch, plan: CityPlan, blk: CBlock
   return RULES.block(ground, solid, plan, blk, ox, oz, district, rnd);
 }
 
-// A hill town's park block's or draped block's ground (ground.ts HillGround.park and bank), for its
-// ground recipe `r` (its polygon and top), tile-local in the tile at (ox, oz). It is the block's grid
-// (parkCell, or BANK_CELL for a bank): each square cut corner to corner as the ground cuts it, each
-// half drawn whole where it lies inside the polygon and clipped to it where the polygon's edge
-// crosses it, every point at the ground there plus the recipe's top. Each triangle carries its own
-// face's normal, so the ground is shaded by its slope. A bank is all grass, whatever its recipe's
-// colour: a level triangle in the lawn's green and a sloping one in a darker green (bankGreen), so a
-// bank's crest and toe read from afar.
-export function parkGround(g: Batch, plan: CityPlan, blk: CBlock, r: Recipe, ox: number, oz: number) {
-  const gr = plan.ground, at = r.at ?? [ox, oz, 0], top = r.top as number, dr = gr.draped(blk.id), col = dr || r.c === "grass" ? CS.grass : CS.pavers;
-  const poly = (r.pts as [number, number][]).map(([x, z]) => frameApply({ ox: at[0], oz: at[1], rot: at[2] }, x, z));
-  const c = dr ? BANK_CELL : parkCell(blk.area), Y = (x: number, z: number) => (dr ? gr.bank(blk.id, x, z) : gr.park(blk.id, x, z)) + top, slope = dr ? bankGreen(col) : col;
-  const tri = (a: [number, number], ya: number, b: [number, number], yb: number, d: [number, number], yd: number) =>
-    g.tri(a[0] - ox, ya, a[1] - oz, b[0] - ox, yb, b[1] - oz, d[0] - ox, yd, d[1] - oz, Math.max(ya, yb, yd) - Math.min(ya, yb, yd) > 0.02 ? slope : col);
-  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
-  for (const [x, z] of poly) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
-  // (Each grid corner's height is asked once: the heights down the grid column at gx in lo and
-  // down the next in hi, NaN until asked, hi becoming lo at the next column. A point the clipping
-  // leaves off the corners is asked on its own.)
-  const gz0 = Math.floor(z0 / c), nz = Math.ceil(z1 / c) - gz0 + 2;
-  let lo = new Float64Array(nz).fill(NaN), hi = new Float64Array(nz).fill(NaN), X = 0, Z = 0, gz = 0;
-  const yAt = (p: [number, number]) => {
-    const col = p[0] === X ? lo : p[0] === X + c ? hi : null, k = p[1] === Z ? gz - gz0 : p[1] === Z + c ? gz + 1 - gz0 : -1;
-    if (!col || k < 0) return Y(p[0], p[1]);
-    if (col[k] !== col[k]) col[k] = Y(p[0], p[1]);
-    return col[k];
+// A hill town's height field over the sloped blocks that tile (cx, cz) overlaps (ground.ts
+// HillGround.field), tile-local. It draws each cell of the field's grid inside the tile that touches
+// a sloped block, cut from (X, Z) to (X + cell, Z + cell) as the ground cuts it, every corner at its
+// sample's height plus FIELD_TOP. A cell touches a block where one of its corners lies in the block
+// or one of the block's corners lies in it. A cell with all four corners in one building's
+// footprint, shrunk by FOOT_IN, lies under the building and is left out. Each triangle carries its
+// face's normal: a level one in the lawn's green and a sloping one (its corners more than 2 cm apart
+// in height) in a darker green (slopeGreen). A cell's corners off the block lie under its pavement,
+// which the field holds at the pavement's datum there (tools/hilldraft.ts), so the grass meets every
+// pavement 3 cm under its top and needs no clipping to the block.
+export const FOOT_IN = 0.1;
+// A new ground batch holding tile (cx, cz)'s height field (none in a flat city or a probe's build).
+export function fieldBatch(plan: CityPlan, cx: number, cz: number): Batch {
+  const g = new Batch();
+  if (!plan.ground.flat && !BATCH.dry) fieldGround(g, plan, cx, cz);
+  return g;
+}
+export function fieldGround(g: Batch, plan: CityPlan, cx: number, cz: number) {
+  const gr = plan.ground, F = gr.grid, G = plan.graph;
+  if (!F) return;
+  const blocks = G.blocksOver(cx, cz).filter((b) => gr.sloped(b));
+  if (!blocks.length) return;
+  // (The tile's samples, i0 to i1 across and j0 to j1 down the grid, held W across from (i0, j0).)
+  const ox = cx * BLOCK, oz = cz * BLOCK, c = F.cell;
+  const i0 = Math.max(0, Math.ceil((ox - F.x0) / c)), i1 = Math.min(F.n, Math.floor((ox + BLOCK - F.x0) / c));
+  const j0 = Math.max(0, Math.ceil((oz - F.z0) / c)), j1 = Math.min(F.n, Math.floor((oz + BLOCK - F.z0) / c));
+  if (i1 <= i0 || j1 <= j0) return;
+  const W = i1 - i0 + 1, Hn = j1 - j0 + 1, inB = new Uint8Array(W * Hn), touch = new Uint8Array(W * Hn), foot = new Int32Array(W * Hn).fill(-1);
+  const X = (i: number) => F.x0 + (i0 + i) * c, Z = (j: number) => F.z0 + (j0 + j) * c;
+  // (Each sample inside a polygon within its box, marked by `mark`.)
+  const fill = (poly: [number, number][], mark: (k: number) => void) => {
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const [x, z] of poly) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+    for (let j = Math.max(0, Math.ceil((z0 - Z(0)) / c)); j <= Math.min(Hn - 1, Math.floor((z1 - Z(0)) / c)); j++)
+      for (let i = Math.max(0, Math.ceil((x0 - X(0)) / c)); i <= Math.min(W - 1, Math.floor((x1 - X(0)) / c)); i++) if (inPoly(poly, X(i), Z(j))) mark(j * W + i);
   };
-  const put = (a: [number, number], b: [number, number], d: [number, number]) => {
-    // (A sliver the clipping leaves, with two corners within 2 cm or next to no area, is left out:
-    // its normal, from single-float corners, would be off its face's.)
-    const near = (p: [number, number], q: [number, number]) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) < 0.02;
-    if (near(a, b) || near(b, d) || near(a, d) || Math.abs((b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0])) < 1e-3) return;
-    tri(a, yAt(a), b, yAt(b), d, yAt(d));
-  };
-  for (let gx = Math.floor(x0 / c); gx * c < x1; gx++) {
-    for (gz = gz0; gz * c < z1; gz++) {
-      X = gx * c; Z = gz * c;
-      const q00: [number, number] = [X, Z], q10: [number, number] = [X + c, Z], q01: [number, number] = [X, Z + c], q11: [number, number] = [X + c, Z + c];
-      // (Whole where its four corners are inside and no corner of the polygon is in it.)
-      if ([q00, q10, q01, q11].every(([x, z]) => inPoly(poly, x, z)) && !poly.some(([x, z]) => x > X && x < X + c && z > Z && z < Z + c)) {
-        const y00 = yAt(q00), y11 = yAt(q11);
-        tri(q00, y00, q10, yAt(q10), q11, y11); tri(q00, y00, q11, y11, q01, yAt(q01));
-        continue;
-      }
-      for (const T of [[q00, q10, q11], [q00, q11, q01]]) {
-        const piece = clipConvex(poly, T);
-        if (piece.length < 3) continue;
-        for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(piece.map(([x, z]) => new THREE.Vector2(x, z)), [])) put(piece[i], piece[j], piece[k]);
-      }
+  let fid = 0;
+  for (const b of blocks) {
+    const B = G.blocks[b];
+    fill(B.poly, (k) => { inB[k] = 1; });
+    // (A corner of the block marks every cell whose square holds it, its edges included.)
+    for (const [x, z] of B.poly) {
+      const u = (x - X(0)) / c, v = (z - Z(0)) / c;
+      for (let j = Math.ceil(v) - 1; j <= Math.floor(v); j++) for (let i = Math.ceil(u) - 1; i <= Math.floor(u); i++) if (i >= 0 && j >= 0 && i < W - 1 && j < Hn - 1) touch[j * W + i] = 1;
     }
-    [lo, hi] = [hi, lo.fill(NaN)];
+    for (const r of plan.contents?.blocks.get(b) ?? []) {
+      const rect = r.rect as number[] | undefined, at = r.at;
+      if (r.k !== "lotBuilding" || typeof r.side !== "number" || r.side < 0 || !rect || !at) continue;
+      const fr = { ox: at[0], oz: at[1], rot: at[2] }, q = [[rect[0] + FOOT_IN, rect[1] + FOOT_IN], [rect[2] - FOOT_IN, rect[1] + FOOT_IN], [rect[2] - FOOT_IN, rect[3] - FOOT_IN], [rect[0] + FOOT_IN, rect[3] - FOOT_IN]].map(([x, z]) => frameApply(fr, x, z) as [number, number]);
+      const id = fid++;
+      fill(q, (k) => { foot[k] = id; });
+    }
+  }
+  const Y = new Float64Array(W * Hn);
+  for (let j = 0; j < Hn; j++) for (let i = 0; i < W; i++) Y[j * W + i] = gr.field(X(i), Z(j)) + FIELD_TOP;
+  const lawn = CS.grass, slope = slopeGreen(lawn);
+  const tri = (ka: number, kb: number, kc: number) => {
+    const ya = Y[ka], yb = Y[kb], yc = Y[kc], col = Math.max(ya, yb, yc) - Math.min(ya, yb, yc) > 0.02 ? slope : lawn;
+    g.tri(X(ka % W) - ox, ya, Z(Math.floor(ka / W)) - oz, X(kb % W) - ox, yb, Z(Math.floor(kb / W)) - oz, X(kc % W) - ox, yc, Z(Math.floor(kc / W)) - oz, col);
+  };
+  for (let j = 0; j < Hn - 1; j++) for (let i = 0; i < W - 1; i++) {
+    const k00 = j * W + i, k10 = k00 + 1, k01 = k00 + W, k11 = k01 + 1;
+    if (!inB[k00] && !inB[k10] && !inB[k01] && !inB[k11] && !touch[k00]) continue;
+    if (foot[k00] >= 0 && foot[k00] === foot[k10] && foot[k00] === foot[k01] && foot[k00] === foot[k11]) continue;
+    tri(k00, k10, k11); tri(k00, k11, k01);
   }
 }
-// A bank's green: the lawn's, a fifth darker.
-function bankGreen(c: number): number {
+// The sloping field's green: the lawn's, a fifth darker.
+function slopeGreen(c: number): number {
   return (Math.round(((c >> 16) & 255) * 0.8) << 16) | (Math.round(((c >> 8) & 255) * 0.8) << 8) | Math.round((c & 255) * 0.8);
-}
-// The part of polygon `poly` inside the convex polygon `clip` (Sutherland and Hodgman's clipping).
-function clipConvex(poly: [number, number][], clip: [number, number][]): [number, number][] {
-  let area = 0;
-  for (let i = 0; i < clip.length; i++) { const [ax, az] = clip[i], [bx, bz] = clip[(i + 1) % clip.length]; area += ax * bz - bx * az; }
-  let out = poly;
-  for (let i = 0; i < clip.length && out.length; i++) {
-    const [ax, az] = clip[i], [bx, bz] = clip[(i + 1) % clip.length], side = (x: number, z: number) => Math.sign(area) * ((bx - ax) * (z - az) - (bz - az) * (x - ax));
-    const was = out;
-    out = [];
-    for (let j = 0; j < was.length; j++) {
-      const P = was[j], Q = was[(j + 1) % was.length], sp = side(P[0], P[1]), sq = side(Q[0], Q[1]);
-      if (sp >= 0) out.push(P);
-      if ((sp >= 0) !== (sq >= 0)) { const t = sp / (sp - sq); out.push([P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t]); }
-    }
-  }
-  return out;
 }
 
 // In a hill town (ground.ts), how high a block's recipe `r` stands: a building that fronts a side
-// (a numbered `side` and a `rect`) at its lot's base, read at its front's middle; a thing that stands
-// at one point (a tree, a planter, a car park, a yard's containers) at the ground under that point;
-// a garden at the ground under its middle (tools/hilldraft.ts keeps one on a tier block only where
-// its ground is level); anything else, a site and the block's own ground included, at the block's
-// base. A site's block is
-// a plateau (tools/hilldraft.ts refuses one that is not), so its base is the plateau's height.
+// (a numbered `side` and a `rect`) at its lot's pad, its face's datum at its front's middle on a
+// sloped block and the ground 0.1 m in behind its front's middle elsewhere; a hill house at its
+// foundation's foot, HILL_SINK under the lowest ground under it (hillSpan); a thing that stands at
+// one point (a tree, a planter, a car park, a yard's containers) at the ground under that point, a
+// tree on a sloped block's field let down TREE_SINK times its triangle's slope so its trunk meets
+// the grass on its downhill side; a garden at the ground under its middle (tools/hilldraft.ts keeps
+// one on a sloped block only on a lot's level pad); anything else, a site and the block's own
+// ground included, at the block's base. A site's block is a plateau (tools/hilldraft.ts refuses one
+// that is not), so its base is the plateau's height.
 const POINT_KINDS = new Set(["tree", "conifer", "planter", "shed", "carPark", "containers", "waterTower"]);
+export const TREE_SINK = 0.3;
 export function recipeLift(plan: CityPlan, blk: CBlock, r: Recipe): number {
   const gr = plan.ground, at = r.at;
   if (!at) return gr.blockBase(blk.id);
-  const P = (x: number, z: number) => { const [wx, wz] = frameApply({ ox: at[0], oz: at[1], rot: at[2] }, x, z); return gr.at(wx, wz); };
+  const W = (x: number, z: number) => frameApply({ ox: at[0], oz: at[1], rot: at[2] }, x, z), P = (x: number, z: number) => { const [wx, wz] = W(x, z); return gr.at(wx, wz); };
   const rect = r.rect as number[] | undefined;
-  if (typeof r.side === "number" && r.side >= 0 && rect) return P((rect[0] + rect[2]) / 2, rect[1] + 0.1);
-  if (POINT_KINDS.has(r.k)) return P((r.x as number | undefined) ?? 0, (r.z as number | undefined) ?? 0);
+  if (r.k === "hillHouse" && rect) return hillSpan(gr, { ox: at[0], oz: at[1], rot: at[2] }, rect)[0] - HILL_SINK;
+  if (typeof r.side === "number" && r.side >= 0 && rect) {
+    if (!gr.sloped(blk.id)) return P((rect[0] + rect[2]) / 2, rect[1] + 0.1);
+    const f = blk.sides[r.side], [fx, fz] = W((rect[0] + rect[2]) / 2, rect[1]);
+    return gr.face(f, plan.graph.toFace(f, fx, fz)[0]);
+  }
+  if (POINT_KINDS.has(r.k)) {
+    const [wx, wz] = W((r.x as number | undefined) ?? 0, (r.z as number | undefined) ?? 0), y = gr.at(wx, wz);
+    return (r.k === "tree" || r.k === "conifer") && gr.sloped(blk.id) ? y - TREE_SINK * gr.slope(wx, wz) : y;
+  }
   if (r.k === "garden" && rect) return P((rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2);
   return gr.blockBase(blk.id);
 }
-// A pavement's skirt is a dark brick.
-const PLINTH_WALL = 0x7e4c3c;
+// A hill house (tools/hilldraft.ts hdBankHouses) stands on a slope on a foundation storey of stone: its floor
+// HILL_CLEAR above the highest ground under its footprint, and the foundation from HILL_SINK below
+// the lowest ground up to the floor, `plinth` m (both found by hillSpan when it is drafted). On its
+// downhill front the foundation is a walk-out storey with windows and a door, where it stands a
+// storey high; elsewhere it is plain stone that the slope buries. The house's own door is on its
+// uphill back, at the ground there.
+export const HILL_SINK = 0.2, HILL_CLEAR = 0.15, HILL_STONE = 0x8d8578;
+// The lowest and highest ground under a footprint, `rect` in frame fr: the field is flat on each
+// triangle of its grid, so its extremes over the footprint lie on the footprint's edges (sampled
+// every 0.25 m, where the grid's lines cross them to within the sampling) or at the grid's vertices
+// inside it.
+export function hillSpan(gr: Ground, fr: Frame2, rect: number[]): [number, number] {
+  let lo = Infinity, hi = -Infinity;
+  const take = (y: number) => { if (y < lo) lo = y; if (y > hi) hi = y; };
+  const [x0, z0, x1, z1] = rect, edge = (ax: number, az: number, bx: number, bz: number) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25));
+    for (let i = 0; i <= n; i++) { const [x, z] = frameApply(fr, ax + (bx - ax) * i / n, az + (bz - az) * i / n); take(gr.at(x, z)); }
+  };
+  edge(x0, z0, x1, z0); edge(x1, z0, x1, z1); edge(x1, z1, x0, z1); edge(x0, z1, x0, z0);
+  const g = gr.grid;
+  if (g) {
+    const c = Math.cos(fr.rot), s = Math.sin(fr.rot), pts = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([x, z]) => frameApply(fr, x, z));
+    const wx0 = Math.min(...pts.map((p) => p[0])), wx1 = Math.max(...pts.map((p) => p[0])), wz0 = Math.min(...pts.map((p) => p[1])), wz1 = Math.max(...pts.map((p) => p[1]));
+    for (let gx = g.x0 + Math.ceil((wx0 - g.x0) / g.cell) * g.cell; gx <= wx1; gx += g.cell) for (let gz = g.z0 + Math.ceil((wz0 - g.z0) / g.cell) * g.cell; gz <= wz1; gz += g.cell) {
+      const dx = gx - fr.ox, dz = gz - fr.oz, lx = c * dx - s * dz, lz = s * dx + c * dz;
+      if (lx >= x0 && lx <= x1 && lz >= z0 && lz <= z1) take(gr.at(gx, gz));
+    }
+  }
+  return [lo, hi];
+}
+DRAW.hillHouse = (R, _g, s, rnd) => {
+  const [x0, z0, x1, z1] = R.rect as number[], b: Rect = { x0, z0, x1, z1 }, wall = R.wall as number, plinth = R.plinth as number, tile = R.tile as number;
+  // (The foundation: a walk-out storey on the front (side 2) where it is a storey high, its door in
+  // its lowest storey; blank stone on the other sides, and all round where it is lower.)
+  const n = Math.floor(plinth / 2.7), blank = FACADE.BLANK;
+  const bands: FacadeBand[] = n >= 1
+    ? [{ tile: [blank, blank, FACADE.RESIDENTIAL, blank], floors: 1, floorH: plinth / n }, ...(n > 1 ? [{ tile: [blank, blank, FACADE.RESIDENTIAL, blank], floors: n - 1, floorH: plinth / n }] : [])]
+    : [{ tile: blank, floors: 1, floorH: plinth }];
+  const floor = facadeBox(s, x0, z0, x1, z1, 0, bands, HILL_STONE, n >= 1 ? 2 : -1, FACADE.DOOR);
+  // (A stone course where the house meets its foundation.)
+  s.span(x0 - 0.12, floor - 0.12, z0 - 0.12, x1 + 0.12, floor + 0.12, z1 + 0.12, shade(HILL_STONE, 0.85));
+  const top = facadeBox(s, x0, z0, x1, z1, floor, [{ tile, floors: R.floors as number, floorH: 3.1 }], wall, 0, FACADE.DOOR);
+  flatRoof(s, b, top, wall, rnd, 0);
+  s.span(x0, top - 0.35, z0 - 0.35, x1, top + 0.1, z0, shade(wall, 0.7));   // a cornice along its front
+};
 // The facility's sign's slot in the sign atlas (null in probe builds, or with no sign).
 function facilityUV() {
   const sign = DC.takeSlot ? facilitySign(DC.plan, DC.cx, DC.cz) : null;
@@ -944,6 +959,9 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     // The entrance doors of the tile's kerb facilities (one per side, where kerbDoors found the building).
     const G = plan.graph, doors = G.tile(cx, cz).blocks.map((b) => G.blocks[b]).filter((b) => b.inCity).flatMap((b) => kerbDoors(plan, b.kx, b.kz).map((d, side) => d && { d, f: b.sides[side], b }));
     yield;
+    // (A hill town's height field over the tile, in a stage of its own.)
+    const field = fieldBatch(plan, cx, cz);
+    if (!plan.ground.flat) yield;
     // (A chunk's signs of one text and style share a slot: a Victorian trade's doors all carry its
     // board.)
     const slots: number[] = [], slotOf = new Map<string, number>();
@@ -953,7 +971,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
       if (k < 0) { k = signAtlas.alloc(text, style); if (k >= 0) { slots.push(k); slotOf.set(key, k); } }
       return k >= 0 ? signAtlas.uv(k) : null;
     };
-    const { ground, solid, lamps, stalls, district } = cityBatches(plan, cx, cz, takeSlot);
+    const { ground, solid, lamps, stalls, district } = cityBatches(plan, cx, cz, takeSlot, field);
     // (Each drawn as on the grid's side 0, in a frame on its face: local (a + 9, n + 18) is the face's (a, n).)
     doors.forEach((e) => {
       if (!e) return;

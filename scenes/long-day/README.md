@@ -198,13 +198,15 @@ make citymap SEED=11 CITIES=4   # -> build/citymap/city<N>.png
 
 Millbrook is the one hill town, a terraced hill whose ground climbs. Its level contour streets step
 up the hill to a summit plaza 38 m above the rim, with climbing streets between them, and each
-block between two terraces is a grass bank with a row of shops and houses along each street. Its city file
-(format 2) gives each junction a height, its streets ease between their junctions, and the
-countryside round it rises into hills. Every stop stands on level ground. `CityPlan.ground`
-(`src/ground.ts`) answers the ground's height anywhere in a city, and in every other city it is
-flat. `tools/hilldraft.ts` draws Millbrook from a spec it holds, the one drafting tool that
-redraws a catalogue city whole. docs/long-day-cities.md, "Hill towns", describes the town, the height
-model, how heights reach the drawing and the vehicles, the drafting tool and the tests:
+block between two terraces has a row of shops and houses along each street and houses on stone
+foundation storeys on the slope between. Its city file (format 2) gives each junction a height and
+carries the land's height field, which `tools/hilldraft.ts` bakes. Its streets ease between their
+junctions, and the countryside round it rises into hills. Every stop stands on level ground.
+`CityPlan.ground` (`src/ground.ts`) answers the ground's height anywhere in a city, and in every
+other city it is flat. `tools/hilldraft.ts` draws Millbrook from a spec it holds, the one drafting
+tool that redraws a catalogue city whole. docs/long-day-cities.md, "Hill towns", describes the
+town, the height model, how heights reach the drawing and the vehicles, the drafting tool and the
+tests:
 
 ```bash
 make hilldraft           # draw Millbrook from its spec into build/hilldraft/draft/, with its report
