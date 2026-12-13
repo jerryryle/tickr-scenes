@@ -9,6 +9,7 @@ import { PAVE_ASPHALT, PAVE_CONCRETE } from "./paving.ts";
 import { BARE, SNOW } from "./climate.ts";
 import { SignAtlas } from "./signs.ts";
 import { DC, pavementObstacle } from "./decor.ts";
+import type { TankRoof } from "./decor.ts";
 import { PK } from "./cityprobes.ts";
 import type { StandLayout } from "./facilities.ts";
 import { bareTree } from "./biomes.ts";
@@ -145,6 +146,9 @@ export function conifer(s: Batch, x: number, y: number, z: number, h: number, co
   s.cone(x, y + 0.8 + h * 0.4, z, h * 0.28, h * 0.8, color, 7, 0, x * 1.7 + z);
   if (snow) s.cone(x, y + 0.8 + h * 0.62, z, h * 0.15, h * 0.36, SNOW, 7, 0, x * 1.7 + z);
 }
+// m: a water tank's odds by roof height, from none on a three-storey roof to full on a six-storey one,
+// unless the style gives its own (CityStyle.tankHeights).
+const TANK_HEIGHTS: [number, number] = [12, 22];
 // Flat roof cap, parapet and rooftop clutter for a box ending at `top`.
 export function flatRoof(s: Batch, r: Rect, top: number, wall: number, rnd: Rand, clutter = 2) {
   DC.roofs.push({ r, top });
@@ -153,12 +157,14 @@ export function flatRoof(s: Batch, r: Rect, top: number, wall: number, rnd: Rand
   // a podium's edge, and the parapet of the row house next door.)
   const ci = inset(r, 0.04);
   s.span(ci.x0, top - 0.05, ci.z0, ci.x1, top + 0.05, ci.z1, pick(rnd, CS.roofs));
-  const tank = rnd() < CS.waterTanks && r.x1 - r.x0 > 7 && r.z1 - r.z0 > 7;
-  if (tank) {   // a wooden water tank on legs
-    const ux = r.x0 + 2.4, uz = r.z1 - 2.4;
-    s.cyl(ux, top + 3.2, uz, 1.3, 2.4, 0x7a5236, 10); s.cone(ux, top + 4.9, uz, 1.4, 1.0, 0x4a3424, 10);
-    for (const [lx, lz] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) s.box(ux + lx, top + 1, uz + lz, 0.14, 2, 0.14, C.dark);
-  }
+  // (A water tank's odds grow with the building's height over the kerb, `top` here being local:
+  // none up to the first of the style's tank heights, its full `waterTanks` from the second up.)
+  const [th0, th1] = CS.tankHeights ?? TANK_HEIGHTS;
+  // (The roll is the roof's, but the tank goes up on the highest roof of the row it stands in, once
+  // the tile is drawn: waterTanks. Every roof that could carry one keeps its corner clear for it.)
+  const tank = rnd() < CS.waterTanks * Math.min(1, Math.max(0, (top - CURB_H - th0) / (th1 - th0)));
+  const tankRoom = r.x1 - r.x0 > 7 && r.z1 - r.z0 > 7 && top - CURB_H > th0;
+  if (tankRoom) DC.tankRoofs.push({ pts: [[r.x0, r.z0], [r.x1, r.z0], [r.x1, r.z1], [r.x0, r.z1]], spot: [r.x0 + 2.4, top, r.z1 - 2.4], rolled: tank });
   // (The parapet's height a little different on each building, by where it stands: neighbours
   // whose walls overlap a few cm had their parapets' tops in one plane, and flickered.)
   const hv = Math.sin(r.x0 * 12.9898 + r.z0 * 78.233) * 43758.5453;
@@ -177,13 +183,29 @@ export function flatRoof(s: Batch, r: Rect, top: number, wall: number, rnd: Rand
     const k = rnd();
     // (Not in the water tank's corner, nor in another piece: they stood in each other, and their
     // faces could share planes.)
-    if (tank && ux < r.x0 + 5 && uz > r.z1 - 5) continue;
+    if (tankRoom && ux < r.x0 + 5 && uz > r.z1 - 5) continue;
     if (placed.some(([px, pz]) => Math.abs(px - ux) < 2.8 && Math.abs(pz - uz) < 2.8)) continue;
     placed.push([ux, uz]);
+    // (The rest of the draws leave the spot bare. A roof's one water tank is the style's
+    // `waterTanks`, above: a tank among the clutter as well crowded the roofs with them.)
     if (k < 0.55) s.box(ux, top + 0.6, uz, range(rnd, 1.2, 2.4), 1.2, range(rnd, 1.2, 2.4), C.metal);  // AC unit
     else if (k < 0.8) s.box(ux, top + 1.2, uz, 2.2, 2.4, 2.6, shade(wall, 0.7));                       // stair bulkhead
-    else { s.cyl(ux, top + 2.6, uz, 1.1, 2.2, 0x6b4a32, 8); s.cone(ux, top + 4.1, uz, 1.2, 0.8, 0x4a3424, 8); // water tank
-      for (const [lx, lz] of [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) s.box(ux + lx, top + 0.75, uz + lz, 0.12, 1.5, 0.12, C.dark); }
+  }
+}
+// The tile's water tanks (flatRoof records the roofs that could carry one, tile-local): roofs that
+// touch make a row, and a row with a roof that rolled a tank gets one tank, on its highest roof.
+export function waterTanks(s: Batch) {
+  const R = DC.tankRoofs, row = R.map((_, i) => i);
+  const head = (i: number): number => (row[i] === i ? i : (row[i] = head(row[i])));
+  const touch = (a: TankRoof, b: TankRoof) => a.pts.some(([x, z]) => inPoly(b.pts, x, z) || polyDist(b.pts, x, z) < 0.5);
+  for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) if (touch(R[i], R[j]) || touch(R[j], R[i])) row[head(j)] = head(i);
+  const top = new Map<number, number>();
+  for (let i = 0; i < R.length; i++) { const h = head(i), t = top.get(h); if (t === undefined || R[i].spot[1] > R[t].spot[1]) top.set(h, i); }
+  for (const [h, t] of top) {
+    if (!R.some((T, i) => T.rolled && head(i) === h)) continue;
+    const [ux, y, uz] = R[t].spot;   // a wooden water tank on legs
+    s.cyl(ux, y + 3.2, uz, 1.3, 2.4, 0x7a5236, 10); s.cone(ux, y + 4.9, uz, 1.4, 1.0, 0x4a3424, 10);
+    for (const [lx, lz] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) s.box(ux + lx, y + 1, uz + lz, 0.14, 2, 0.14, C.dark);
   }
 }
 export const AWNING_Y = 3.3, AWNING_T = 0.12;   // (above the kerb)

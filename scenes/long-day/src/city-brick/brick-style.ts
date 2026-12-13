@@ -17,6 +17,6 @@ export const STYLE_BRICK: CityStyle = {
   grass: 0x56803e, pavers: 0x8e877c,
   core: 2.0, towerScale: 0.8, maxShopFloors: 4, industrial: 0.55,
   towerTiles: [FACADE.BRICK, FACADE.DECO, FACADE.PUNCHED], upperTiles: [FACADE.BRICK, FACADE.PUNCHED],
-  houses: "row", neon: 0.12, billboards: 0.15, ghostSigns: 0.5, waterTanks: 0.35, fireEscapes: true,
+  houses: "row", neon: 0.12, billboards: 0.15, ghostSigns: 0.5, waterTanks: 0.6, fireEscapes: true,
   backdrop: "stacks", backdropColor: 0x6a5a58, sky: 0x0b4fc4, rail: true,
 };
