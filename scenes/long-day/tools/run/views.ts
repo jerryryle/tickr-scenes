@@ -37,7 +37,7 @@ export class TestViews implements TestCamera {
   private readonly touring: boolean;
   private readonly siteEdgeAt = new THREE.Vector3();   // (the siteEdge view's streaming centre)
   private follow = -1; private followT = 0;   // ("traffic": the vehicle followed, and since when)
-  private t = 0; private t0 = NaN; private train = -1; private bend: { x: number; z: number; nx: number; nz: number; ex: number; ez: number } | null = null;   // (the tour's time; bend: lineBend's shot)
+  private t = 0; private t0 = NaN; private tLast = NaN; private train = -1; private bend: { x: number; z: number; nx: number; nz: number; ex: number; ez: number } | null = null;   // (the tour's time; bend: lineBend's shot)
   private pass: { x: number; z: number; h: number } | null = null;   // ("monorailPass": the fixed spot, once set)
   private jamShot: { x: number; y: number; z: number; lx: number; lz: number } | null = null;   // ("jam": the fixed shot, once set up)
   private subjectState = ""; private readonly subjectAt = new THREE.Vector3();   // (checkSubject's last report, "" in frame, and its scratch point)
@@ -201,7 +201,11 @@ export class TestViews implements TestCamera {
     // scene and is undone after drawing, so a clock that added each step's dt ran ahead of the
     // journey: a flight ended at two thirds of its legs' time and held its last point.)
     const now = journey.st.simTime + journey.frac;
+    // (A jump forward of more than a second, such as the start's skip to its stop, does not move the
+    // tour on, so a flight starts at its first point on the first frame drawn.)
     if (this.t0 !== this.t0) this.t0 = now - dt;
+    else if (now - this.tLast > 1) this.t0 += now - this.tLast - dt;
+    this.tLast = now;
     this.t = now - this.t0;
     // (The lens is the scene's own, TOUR_FOV. The director sets the camera's lens each tick before
     // a test view takes the frame, and a tour that kept it filmed through the director's long lens
