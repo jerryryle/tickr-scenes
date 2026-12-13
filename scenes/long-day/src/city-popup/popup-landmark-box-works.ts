@@ -103,7 +103,7 @@ export function buildBoxWorksStatic(s: Batch, g: Batch, side: number, L: DockLay
     // The front row (e -1, towards the dock) and the back row (e 1, towards the back street): a tall
     // shed at each end, and a low one inside the east one; the back row's west end has its low
     // shed too. (The dock wall hides the west end of the front's low shed: it has none.)
-    // (deep: a shed's box, BXW_SHED_D deep behind its front, and a margin.)
+    // (deep is how far a shed reaches in from its front: its box, BXW_SHED_D deep, and a margin.)
     const deep = BXW_SHED_D + 0.6, uLow = 7.6, uTall = 12.2;
     for (const sgn of [-1, 1] as const) {
       bxwShed(c, B, sgn, uTall, hu - 0.3, e * vf, -e as 1 | -1, tall(uTall, vf - deep), true, r);
@@ -130,10 +130,13 @@ function bxwTeeth(u0: number, u1: number, v0: number, n: number, R: number, flip
 
 // The factory at the panel's middle: one spine piece. A big red square box, split at the middle
 // lines, with a blue saw-tooth roof: the teeth's outline cut on its front (towards the dock) and
-// back walls, and for each tooth a sloping sheet and an upright strip of glass at its high end
-// (bxwSawRoof). On its front and back each are two rows of window squares, a huge door to two-thirds of its height and grass
-// along its foot; and a striped chimney on its roof, puffing cotton wool. Everything keeps to one
-// side of each middle line or is split there, and within the reach of the panel's half under both.
+// back walls, and for each tooth a sloping sheet and an upright strip of glass at its high end. On
+// its front and back each are two rows of window squares, a huge door to two-thirds of its height
+// and grass along its foot; and a striped chimney on its roof, puffing cotton wool. Everything keeps to one
+// side of each middle line or is split there. Under the line along u, the roof's teeth and the
+// chimney reach about 1.3 m past the panel's half (11.2 m) since the warehouse took the panel's
+// front. They are left so on purpose: renders of the fold show nothing past the panel's edge, and the
+// folded panel hides its pieces.
 function bxwFactory(c: PpCards, B: PpBlockRef, r: () => number) {
   const b = c.b, F = BXW.factory, X = B.x, Z = B.z, Y = B.y0, A = F.a, D = F.d, H = F.h;
   c.piece({ block: B, mech: ["spine", "spine"] });
@@ -193,7 +196,7 @@ function bxwShed(c: PpCards, B: PpBlockRef, sgn: 1 | -1, uIn: number, uOut: numb
   const wall = big ? KG.yellow : KG.sky, roof = big ? KG.purple : KG.red;
   const q = [[-w2, d0], [w2, d0], [w2, d0 + D], [-w2, d0 + D]].map(([u, d]): [number, number] => { const p = at(u, 0, d); return [p[0], p[2]]; });
   const k = kgBox(b, y0, q, [Hw, Hw, Hw, Hw], wall, r, null), fr = k.faces[0];
-  // The saw-tooth roof: its outline on the front and back walls, then each tooth's slope and glass.
+  // The saw-tooth roof has its outline on the front and back walls, then each tooth's slope and glass.
   const n = Math.max(2, Math.round(w / 2.7)), u0 = -w2 + 0.05, u1 = w2 - 0.05, tw = (u1 - u0) / n;
   for (const d of [d0 + KG_T / 2 - 0.02, d0 + D - KG_T / 2 + 0.02]) kgCut(b, at(0, 0, d), U, KG_UP, bxwTeeth(u0, u1, Hw - 0.05, n, R, out < 0), KG_T, roof);
   for (let i = 0; i < n; i++) {
@@ -213,7 +216,7 @@ function bxwShed(c: PpCards, B: PpBlockRef, sgn: 1 | -1, uIn: number, uOut: numb
     for (let i = 0; i < m; i++) kgWindow(b, fr, r, -w / 2 + 0.3 + (w - 0.6) * (i + 0.5) / m, Math.min(Hw * 0.55, 2.2), 1.0, wall);
   }
   kgGrass(b, fr, r, 0, w - 0.2, 0.55, door);
-  // (The outer end: the side wall whose outward normal points outward along u.)
+  // (The outer end is the side wall whose outward normal points outward along u.)
   for (const j of [1, 3]) {
     const S = k.faces[j];
     if ((S.N[0] * -e) * out <= 0) continue;
@@ -233,7 +236,7 @@ function bxwShed(c: PpCards, B: PpBlockRef, sgn: 1 | -1, uIn: number, uOut: numb
 // lolly sticks on the roof over its middle. Each used bay has its steps.
 export function boxWorksDock(s: Batch, g: Batch, side: number, L: DockLayout, P: (a: number, n: number) => [number, number], doorH: number, lamps: number[], quads: Quad[], uv: unknown) {
   void g; void side;
-  // (W: 0.25 m behind the dock wall, from which the wall's pieces are placed.)
+  // (W lies 0.25 m behind the dock wall, and the wall's pieces are placed from it.)
   const Pf = DOCK_PLATFORM, E = L.edge, W = L.wall + 0.25, D = BXW.warehouse, dw = dockDoorW(L), Hd = Pf + doorH + 0.6;
   const span = (a0: number, a1: number, y0: number, y1: number, n0: number, n1: number, col: number) => {
     const [xa, za] = P(a0, n0), [xb, zb] = P(a1, n1);
@@ -241,7 +244,7 @@ export function boxWorksDock(s: Batch, g: Batch, side: number, L: DockLayout, P:
   };
   span(L.a0, L.a1, 0, Pf, E, L.wall, BXW_STONE);
   span(L.a0, L.a1, Pf - 0.2, Pf + 0.01, E - 0.02, E + 0.2, PP_EDGE_WHITE);
-  // The warehouse, its roof's white edge and its red roof.
+  // The warehouse stands behind the platform, with a white edge round its red roof.
   span(L.a0 - 0.3, L.a1 + 0.3, 0, Hd, W - 0.25, L.wall + D, BXW_DOCK_WALL);
   span(L.a0 - 0.32, L.a1 + 0.32, Hd - 0.02, Hd + 0.2, W - 0.27, L.wall + D + 0.02, PP_EDGE_WHITE);
   span(L.a0 - 0.2, L.a1 + 0.2, Hd + 0.2, Hd + 0.23, W - 0.15, L.wall + D - 0.1, BXW_OX);
