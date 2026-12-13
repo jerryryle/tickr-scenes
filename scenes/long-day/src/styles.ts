@@ -38,7 +38,8 @@ export interface CityStyle {
   neon: number;                       // chance a shop gets a neon sign
   billboards: number;                 // chance a block gets a billboard
   ghostSigns: number;                 // chance a blank side wall gets a painted ghost sign
-  waterTanks: number;                 // chance of a rooftop water tank on a flat roof
+  waterTanks: number;                 // chance of a rooftop water tank on a tall flat roof (citykit.ts flatRoof scales it by height)
+  tankHeights?: [number, number];     // m over the kerb: no tank up to the first, the full chance from the second (citykit.ts TANK_HEIGHTS by default)
   fireEscapes: boolean;
   backdrop: BackdropKind; backdropColor: number; sky: number;
   elevated?: boolean;                 // an elevated train line along some streets

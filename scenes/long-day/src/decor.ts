@@ -26,6 +26,9 @@ import { AD_BATON, AD_BATON_MARK, AD_BILLBOARD, AD_GHOST, AD_H, AD_RYDER, AD_W, 
 import { PK } from "./cityprobes.ts";
 
 interface RoofSpot { r: Rect; top: number }
+// A flat roof that could carry a water tank (citykit.ts flatRoof): its corners (x, z), the tank's
+// spot on it (x, y, z) and whether the roof rolled a tank. Tile-local once inFrame has placed it.
+export interface TankRoof { pts: [number, number][]; spot: [number, number, number]; rolled: boolean }
 // What stands on the pavement, as circles (x, z, radius, chunk-local), recorded while a probe
 // build (city.ts pavementObstacles) runs, so the driver can walk round it; null otherwise.
 // (`src`, when a tool asks: beside each obstacle in `out`, `tag`, what in the city file drew it, as
@@ -45,6 +48,7 @@ export const DC = {
   ads: false,                          // whether `quads` uses billboard ads
   mquads: [] as Quad[],                // marquee quads
   roofs: [] as RoofSpot[],             // flat roofs built in this chunk (for billboards)
+  tankRoofs: [] as TankRoof[],         // flat roofs that could carry a water tank (citykit.ts waterTanks)
   fac: "residence" as FacilityId,
   plan: null as unknown as CityPlan,
   // (The chunk's sign slots, and a rental lot's stalls as it is drawn, tile-local: city.ts.)

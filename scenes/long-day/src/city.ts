@@ -56,7 +56,7 @@ import { shade } from "./colour.ts";
 import type { Rect } from "./shapes.ts";
 import { CityPlan } from "./cityplan.ts";
 import type { District } from "./cityplan.ts";
-import { BEACH_W, DOOR_SPOTS, FACE_OF, PIER, PILE, PLAIN_FRONT, SAND, SAND_WET, SEA_Y, awning, bladeSign, cityTree, doorSpot, drawTree, flatRoof, frameRot, frontRect, fspan, inTile, modernPave, roadTag, signQuad, streetFrontage, walkTag } from "./citykit.ts";
+import { BEACH_W, DOOR_SPOTS, FACE_OF, PIER, PILE, PLAIN_FRONT, SAND, SAND_WET, SEA_Y, awning, bladeSign, cityTree, doorSpot, drawTree, flatRoof, frameRot, waterTanks, frontRect, fspan, inTile, modernPave, roadTag, signQuad, streetFrontage, walkTag } from "./citykit.ts";
 import type { Frontage } from "./citykit.ts";
 import { buildPlaza, buildStreet } from "./citystreets.ts";
 import { buildStand, rectFrom } from "./districts.ts";
@@ -91,7 +91,7 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
   const plates = takeSlot ? new PlateSet() : null;
   const city = T.blocks.map((b) => G.blocks[b]).filter((b) => b.inCity), water = T.blocks.map((b) => G.blocks[b]).filter((b) => b.water);
   PLACED.frames.length = 0; PLACED.trees.length = 0; PLACED.foot.length = 0; PLACED.lots.length = 0;
-  Object.assign(DC, { takeSlot, stalls: [], plates, lamps, ink: new InkBatch(), pp: null, quads: [], ads: false, mquads: [], roofs: [], fac: city.length ? facilityAt(plan, city[0].kx, city[0].kz) : "residence", plan, cx, cz, pools: new PoolBuilder(), lampSites: [] as number[] });
+  Object.assign(DC, { takeSlot, stalls: [], plates, lamps, ink: new InkBatch(), pp: null, quads: [], ads: false, mquads: [], roofs: [], tankRoofs: [], fac: city.length ? facilityAt(plan, city[0].kx, city[0].kz) : "residence", plan, cx, cz, pools: new PoolBuilder(), lampSites: [] as number[] });
   CONTENTS.ox = ox; CONTENTS.oz = oz;
   for (const n of T.nodes) buildNode(ground, solid, lamps, plan, G.nodes[n], ox, oz, plates);
   // (Each owner's recipes afresh each time its tile is built: a probe build of the tile makes the same.)
@@ -125,6 +125,7 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
   // outer edge, citygraph.ts outer, and off the sea.)
   const O = plan.outline, outer = plan.graph.outer, inLand = (x: number, z: number) => !!outer && inPoly(outer, x, z) && !O.inSea(x, z);
   if (!insideCity(cx, cz) || ![[1, 1], [BLOCK - 1, 1], [1, BLOCK - 1], [BLOCK - 1, BLOCK - 1], [BLOCK / 2, BLOCK / 2]].every(([x, z]) => inLand(ox + x, oz + z))) buildOutskirts(ground, solid, plan, cx, cz, rnd);
+  waterTanks(solid);
   return { ground, solid, lamps, stalls, district, site };
 }
 
@@ -137,7 +138,7 @@ export function inFrame(f: Frame2, bs: Batch[], fn: () => void) {
   const oy = f.oy ?? 0, drape = f.drape, lift = oy !== 0 || !!drape;
   if (!lift && f.ox === 0 && f.oz === 0 && f.rot === 0) { fn(); return; }
   const marks = bs.map((b) => b.mark()), i0 = DC.ink.mark(), q0 = DC.quads.length, m0 = DC.mquads.length, p0 = DC.plates?.quads.length ?? 0, l0 = DC.lampSites.length;
-  const pl0 = DC.pools.mark(), r0 = PAVEMENT.out?.length ?? 0, x0 = PAVEMENT.boxes?.length ?? 0, k0 = PAVEMENT.keep?.length ?? 0, roofs0 = DC.roofs.length;
+  const pl0 = DC.pools.mark(), r0 = PAVEMENT.out?.length ?? 0, x0 = PAVEMENT.boxes?.length ?? 0, k0 = PAVEMENT.keep?.length ?? 0, roofs0 = DC.roofs.length, t0 = DC.tankRoofs.length;
   PLACED.frames.push(f);
   try { fn(); } finally { PLACED.frames.pop(); }
   if (lift) {
@@ -148,6 +149,7 @@ export function inFrame(f: Frame2, bs: Batch[], fn: () => void) {
     for (let i = m0; i < DC.mquads.length; i++) lq(DC.mquads[i]);
     if (DC.plates) for (let i = p0; i < DC.plates.quads.length; i++) lq(DC.plates.quads[i]);
     for (let i = l0; i < DC.lampSites.length; i += 3) DC.lampSites[i + 1] += oy + (drape ? drape(DC.lampSites[i], DC.lampSites[i + 2]) : 0);
+    for (let i = t0; i < DC.tankRoofs.length; i++) { const p = DC.tankRoofs[i].spot; p[1] += oy + (drape ? drape(p[0], p[2]) : 0); }
   }
   bs.forEach((b, i) => b.transformFrom(marks[i], f));
   DC.ink.transformFrom(i0, f);
@@ -156,6 +158,7 @@ export function inFrame(f: Frame2, bs: Batch[], fn: () => void) {
   for (let i = m0; i < DC.mquads.length; i++) tq(DC.mquads[i]);
   if (DC.plates) for (let i = p0; i < DC.plates.quads.length; i++) tq(DC.plates.quads[i]);
   for (let i = l0; i < DC.lampSites.length; i += 3) [DC.lampSites[i], DC.lampSites[i + 2]] = frameApply(f, DC.lampSites[i], DC.lampSites[i + 2]);
+  for (let i = t0; i < DC.tankRoofs.length; i++) { const T = DC.tankRoofs[i]; T.pts = T.pts.map(([x, z]) => frameApply(f, x, z)); [T.spot[0], T.spot[2]] = frameApply(f, T.spot[0], T.spot[2]); }
   DC.pools.transformFrom(pl0, f);
   const R = PAVEMENT.out;
   if (R) for (let i = r0; i < R.length; i += 4) [R[i], R[i + 1]] = frameApply(f, R[i], R[i + 1]);

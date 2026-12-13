@@ -17,6 +17,6 @@ export const STYLE_METRO: CityStyle = {
   grass: 0x4f8a3a, pavers: 0x9e978a,
   core: 3.3, towerScale: 1.6, maxShopFloors: 6, industrial: 0.3,
   towerTiles: [FACADE.CURTAIN, FACADE.OFFICE, FACADE.RIBBON, FACADE.CURTAIN, FACADE.BRUTALIST], upperTiles: [FACADE.BRICK, FACADE.APARTMENT, FACADE.PUNCHED],
-  houses: "row", neon: 0.3, billboards: 0.35, ghostSigns: 0.1, waterTanks: 0.45, fireEscapes: true,
+  houses: "row", neon: 0.3, billboards: 0.35, ghostSigns: 0.1, waterTanks: 0.45, tankHeights: [6, 9], fireEscapes: true,
   backdrop: "skyline", backdropColor: 0x5a6f8f, sky: 0x0a49b8, elevated: true,
 };
