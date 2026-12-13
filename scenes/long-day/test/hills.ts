@@ -14,20 +14,23 @@
 //    every dock's street from its turn into the bay to the nose of the truck pulled past it. A
 //    site's whole block, and the full width of every street along it, stand at one height.
 // 6. The street profile is continuous, C1 and flat over the mouths, `at` is continuous off the
-//    blocks, and it equals `face` on the pavement, each lot's base on its lot (sampled over it) and
-//    each park pad's height on it. A hill town with no lot above its block's base fails, and so does
-//    a land block whose junctions are not at one height and which is not a bank (Ground.draped).
-// 7. A microbench of `at` over 10^6 points in the town and around it, and over 10^6 points on the
-//    banks alone, reports its time per call, fails above 10 µs, and allocates nothing of its own
-//    (the comment at the bench says what counts).
+//    blocks, and it equals `face` on the pavement and each lot's base on its lot (sampled over it).
+//    A hill town with no lot above its block's base fails, and so does a land block whose junctions
+//    are not at one height and which the height field does not answer (Ground.sloped).
+// 7. A microbench of `at` over 10^6 points in the town and around it, and over 10^6 points in the
+//    sloped blocks alone, reports its time per call, the least of three runs, and fails above
+//    0.5 µs in either; it makes no object of its own (the comment at the bench says what counts).
+//    The height field's samples are at most 1.1 MB.
 // 8. Streets and junctions. Every tile a raised street is drawn in is
 //    built for the hill town and for flat Millbrook. Every vertex of flat Millbrook's in a climbing
 //    street's part is in the hill town's draped over the street's profile (by streetAt), or lifted
 //    to the junction it reaches past the mouth from; each of its level top faces stays level over
 //    the profile within 2 cm at its middle; every lamp's head, sign, marquee and plate is lifted by
-//    the ground under it, or by its lot's base where it reaches over the pavement from a lot; every
-//    sidewalk's and junction corner's back is closed by a skirt down to the block's base, sampled
-//    every metre. (A climbing part's triangles against level are reported; the whole city's cost
+//    the ground under it, or by its lot's base where it reaches over the pavement from a lot; the
+//    ground within each lamp's 8 m pool lies under its head and over its head less the lamp's 10 m
+//    reach (atmosphere.ts setLampReach); behind every sidewalk's and junction corner's back beside
+//    a sloped block, every metre and 5 cm in, the ground drawn lies from the pavement's datum plus
+//    FIELD_TOP less 2 cm up to the pavement's top, so the field closes the pavement's side. (A climbing part's triangles against level are reported; the whole city's cost
 //    against its flat twin is test/chunkcost.ts's budget.)
 // 9. Every path of 300 routes across the town has its height (Path.yAt) the ground under it within
 //    1 mm and climbs at most the grade limit between samples; the truck's height in a Millbrook
@@ -46,23 +49,24 @@
 //    stands at the ground under its footprint (city.ts recipeLift), sampled 5 cm in from its
 //    edges. In every tile built for check 8, the ground drawn over each lot above its block's base
 //    is flat Millbrook's lifted by that base within 1 mm, and each of its building's walls below
-//    2.5 m is lifted by the base. In each bank, every triangle the ground batch draws is the ground
-//    under its centroid within 1 mm, and 5 cm in from each pavement's back, every metre, the ground
-//    drawn is the pavement's height within BACK_GAP (25 cm), so no back stands as a wall. Every door's base is
+//    2.5 m is lifted by the base. In each tile, every triangle of the field (city.ts fieldGround)
+//    whose centroid lies in a block is the ground under its centroid plus FIELD_TOP within 1 mm,
+//    and every point of a sloped block outside its buildings, every 2 m, has field drawn over it.
+//    Over each building of a sloped block the field lies within its envelope: under the base plus
+//    BURY_MAX over its footprint, and at most 3 cm under the base along its walls, since the scene
+//    draws no foundation under a lot's building. Every door's base is
 //    its lot's, its other fields are flat Millbrook's, and the walk from the pavement to its sill
 //    lies on drawn ground: the pavement at its station is at its base, and over its lot the top
 //    drawn is flat Millbrook's lifted by the base within 1 cm. A rental lot's parked trucks stand on
-//    its ground.
-// 12. Park ground, banks and the countryside ring. A bank is checked as a park is, with
-//    Ground.bank for Ground.park, at most 4,500 triangles, and no triangle steeper than BANK_STEEP
-//    (with a hundredth for rounding). Every vertex of each park
-//    block's ground and of each outskirts tile's land is drawn at the ground's height there
-//    (Ground.park plus the recipe's top, Ground.ring less 0.11), so neighbouring tiles share their
-//    edges, and each triangle carries its face's normal. A park meets its pavement within 1 cm,
-//    is level over its pads within 1 mm, and what stands in it is on its ground within 2 cm; a park
-//    recipe stands on a level block. Millbrook has no park block, so the park half finds nothing
-//    to check there and reports 0 parks. A park is at most 1,500 triangles and an outskirts tile's land
-//    300. The ring is 0 within 25 m of the rim, of each gate's road and of each river mouth, and
+//    its ground. Each hill house (a bank house) stands on its foundation: the field along its walls
+//    and at the grid's vertices inside it lies over its foundation's foot and at least HILL_CLEAR
+//    less 1 cm under its floor.
+// 12. The field, park recipes and the countryside ring. Over every chunk of the town the field
+//    draws at most 1,800 triangles, none steeper than FIELD_STEEP (with a hundredth for rounding),
+//    each with its face's normal. A park recipe stands on a level block. Every vertex of each
+//    outskirts tile's land is drawn at the ring's height there less 0.11, so neighbouring tiles
+//    share their edges, and each triangle carries its face's normal; a tile's land is at most 300
+//    triangles. The ring is 0 within 25 m of the rim, of each gate's road and of each river mouth, and
 //    from LAND_SEAM out, the country road's land included; its hills are 5 m high at least and
 //    climb 60% at most; the countryside's trees and rocks stand on it within 2 cm.
 // 13. Stops, docks and the trucks on them. Every dock's door, for
@@ -80,7 +84,7 @@
 //    hill town and for flat Millbrook and mapped for the director (occlusion.ts). Mapping a hill
 //    town's tile asks the ground once a cell at most, and a flat city's never. A cell the hill
 //    town maps as tall is tall in flat Millbrook too, unless the ground steps within it (a kerb, a
-//    bench or a climbing skirt is no wall). From 1.2 m over the foot of each climbing street, the
+//    bench or a slope of the height field is no wall). From 1.2 m over the foot of each climbing street, the
 //    street 20 m and 40 m up it is in view, as it is in flat Millbrook, and from 1.2 m over its top
 //    the street 20 m and 40 m down it, past the crest; the ring's highest hill
 //    hides the rim road from the country behind it. Each truck's occluder box stands on the
@@ -89,31 +93,40 @@
 //    it, from and onto every level street at its two ends; its trailer's wheels on both sides and
 //    its tandem's middle stay on the ground within 3 cm. (Checks 9, 10 and 15 find that street
 //    themselves, by its grade.)
+// 16. The height field's code (ground.ts decodeField, tools/cityfiles.ts fieldText) gives back every
+//    sample of a made-up field: a tilted plane with relief, level ground, long runs at 0 and steps too
+//    large for one letter. Millbrook's field is 0 along its grid's edge and meets the ring within
+//    1 cm across the rim.
 // Args (optional): "sweep <seed> [truck]" runs only the seed sweep (below).
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { CityFile } from "../src/cityfile.ts";
 import { STYLES, hitched } from "../src/styles.ts";
 import { catalogue } from "../src/world.ts";
 import { cityById } from "../src/visits.ts";
-import { BANK_STEEP, easeOf, FLAT, maxRise, VERT_RADIUS } from "../src/ground.ts";
+import { BURY_MAX } from "../tools/hilldraft.ts";
+import { easeOf, FIELD_STEEP, FIELD_TOP, FLAT, maxRise, VERT_RADIUS } from "../src/ground.ts";
 import type { Ground } from "../src/ground.ts";
 import { CLASS_MODELS, DOCK_R, levelBack, stopGoals, TRAILER_TRAIL } from "../src/journey.ts";
 import { dockBayFor, facilityAt, RENTAL_LOTS, siteLayout } from "../src/facilities.ts";
 import { truckExtents } from "../src/truckspec.ts";
 import type { TruckModel } from "../src/truckspec.ts";
-import { cityProbes, HILL_GRADE, HILL_PEAK, isPlateau, lotMap, stopTable } from "../tools/hilldraft.ts";
+import { cityProbes, fieldStops, HILL_GRADE, HILL_PEAK, isPlateau, lotMap, stopTable } from "../tools/hilldraft.ts";
 import * as THREE from "three@0.187.0";
-import { cityBatches, parkGround, recipeLift } from "../src/city.ts";
+import { cityBatches, fieldGround, HILL_CLEAR, recipeLift, TREE_SINK } from "../src/city.ts";
 import { buildOutskirts, nearStreet } from "../src/outskirts.ts";
 import { mulberry32 } from "../src/rng.ts";
-import { RING_CELL } from "../src/ground.ts";
+import { decodeField, FIELD_ZERO, RING_CELL } from "../src/ground.ts";
+import type { FieldGrid } from "../src/ground.ts";
+import { fieldText } from "../tools/cityfiles.ts";
+import { drain } from "../src/slices.ts";
 import { CITY_HI, CITY_LO, gateEnd } from "../src/citylimits.ts";
 import { LAND_SEAM } from "../src/country.ts";
 import { Batch } from "../src/geom.ts";
-import type { GroundLot } from "../src/ground.ts";
+import type { GroundLot } from "../tools/hillbank.ts";
 import { frameApply } from "../src/placed.ts";
 import { DC } from "../src/decor.ts";
-import { sidewalkCorner, TILE } from "../src/citygraph.ts";
+import { inPoly, polyDist, sidewalkCorner, TILE } from "../src/citygraph.ts";
+import type { Recipe } from "../src/contents.ts";
 import { signalPoles, stopSignPosts } from "../src/signals.ts";
 import { Path, planRoute } from "../src/route.ts";
 import { Journey } from "../src/journey.ts";
@@ -164,12 +177,6 @@ function trailerContacts(truck: Truck, gr: Ground, each: (mid: boolean, x: numbe
   }
 }
 type TruckStats = Record<"frames" | "worstRoot" | "axlePts" | "worstAxle" | "worstMid" | "worstPin" | "worstLift" | "onGrade" | "dwells" | "others" | "worstOther" | "saves" | "fxN", number>;
-// How far a bank's ground may lie off the back of its pavement. The bank is drawn on BANK_CELL's
-// 3 m grid, which cuts across a climbing street's back in chords, and near its ends, where the
-// street's blend turns round them, a chord misses the back by up to about a quarter of a metre. The
-// pavement's skirt closes what shows, and a render of the worst place shows no step at the board's
-// resolution.
-const BACK_GAP = 0.25;
 // Block b's lots (tools/hilldraft.ts lotMap's) with their bases: the pavement's height at its
 // facility's door on the lot, or at the middle of its frontage where the lot has no door.
 type BasedLot = GroundLot & { y: number };
@@ -298,9 +305,49 @@ if ((globalThis as any).process.argv[2] === "sweep") {
     if (F.format === 2 && P.ground.flat) fail(`${F.id}: format 2 but flat`);
   }
 
+  // 16. The height field's code, on a made-up field of 150 by 150 cells.
+  const codec = (() => {
+    const n = 150, W = n + 1, h = new Uint16Array(W * W), rnd = mulberry32(16);
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+      const y = j < 40 ? 0 : i < 50 ? 7 : 0.16 * (i - 50) * 2 + 0.6 * Math.sin(i / 7) * Math.cos(j / 5) + (rnd() < 0.01 ? 30 * rnd() - 9 : 0);
+      h[j * W + i] = Math.round(y * 100) + FIELD_ZERO;
+    }
+    const g: FieldGrid = { x0: -10, z0: 4, cell: 2, n, h }, text = fieldText(g), back = drain(decodeField({ x0: g.x0, z0: g.z0, cell: g.cell, n, h: text }));
+    let wrong = 0;
+    for (let k = 0; k < h.length; k++) if (back.h[k] !== h[k]) wrong++;
+    if (wrong || back.n !== n || back.x0 !== g.x0 || back.z0 !== g.z0) fail(`16. the height field's code gives back ${wrong} of ${h.length} samples wrong`);
+    return `16. The height field's code gives back all ${h.length} samples of a made-up field from ${text.length} letters.`;
+  })();
+
   // 2 and 3 on Millbrook's file.
   const F = fileOf(cityById(ID)!), P = new CityPlan(F.key, STYLES[F.style]), G = P.graph, gr = P.ground, car = hitched(P.style);
   if (F.format !== 2 || gr.flat) fail(`${ID}: not a hill town`);
+  // 16 (the rest). Millbrook's field is 0 along its grid's edge, and meets the ring within 1 cm
+  // across the rim: every 2 m along the town's outer edge, 1 m out, where the ring is drawn.
+  let edge16 = 0, rim16 = 0, worstRim16 = 0;
+  {
+    const K = gr.grid;
+    if (!K) fail("16. Millbrook has no height field");
+    else {
+      const W = K.n + 1;
+      for (let k = 0; k < W; k++) for (const q of [k, (W - 1) * W + k, k * W, k * W + W - 1]) { edge16++; if (K.h[q] !== FIELD_ZERO) { fail(`16. the field's edge sample ${q} is ${(K.h[q] - FIELD_ZERO) / 100}, not 0`); break; } }
+      const O = G.outer ?? [];
+      for (let e = 0; e < O.length; e++) {
+        const [ax, az] = O[e], [bx, bz] = O[(e + 1) % O.length], len = Math.hypot(bx - ax, bz - az);
+        for (let t = 1; t < len - 1; t += 2) {
+          const x = ax + (bx - ax) * t / len, z = az + (bz - az) * t / len, nx = (bz - az) / len, nz = -(bx - ax) / len;
+          for (const s of [1, -1]) {
+            const px = x + s * nx, pz = z + s * nz;
+            if (inPoly(O, px, pz) || G.blockAt(px, pz)) continue;
+            rim16++;
+            const d = Math.abs(gr.field(px, pz) - gr.ring(px, pz));
+            worstRim16 = Math.max(worstRim16, d);
+            if (d > 0.01) fail(`16. at (${px.toFixed(1)}, ${pz.toFixed(1)}) past the rim the field is ${gr.field(px, pz).toFixed(3)}, the ring ${gr.ring(px, pz).toFixed(3)}`);
+          }
+        }
+      }
+    }
+  }
   const pinned = new Set<number>(), ends = (f: number) => [G.streets[f >> 1].n0, G.streets[f >> 1].n1];
   for (let f = 0; f < G.streets.length * 2; f++) if (G.faceBlock[f] < 0) ends(f).forEach((n) => pinned.add(n));
   for (const st of G.streets) if (st.gate >= 0 || !st.inCity) { pinned.add(st.n0); pinned.add(st.n1); }
@@ -345,7 +392,7 @@ if ((globalThis as any).process.argv[2] === "sweep") {
   const steep = climbs[0].street, steepMid = G.streetPt(steep, G.streets[steep].len / 2, 0);
 
   // 4. The stops of flat Millbrook.
-  const flatF: CityFile = { ...F, format: 1, nodes: F.nodes.map(({ y: _y, ...n }) => n), blocks: F.blocks.map(({ pads: _p, ...b }) => b) };
+  const flatF: CityFile = { ...F, format: 1, nodes: F.nodes.map(({ y: _y, ...n }) => n) };
   const flatP = new CityPlan(F.key, STYLES[F.style], F.key, flatF);
   if (flatP.ground !== FLAT) fail("flat Millbrook is not FLAT");
   const flat = stopTable(flatP, cityProbes, FLAT), hill = stopTable(P, cityProbes, gr);
@@ -435,6 +482,24 @@ if ((globalThis as any).process.argv[2] === "sweep") {
   // pavement's heights at its ends.)
   let lots = 0, lotPts = 0, terraced = 0;
   const GL = lotMap(P), based = (b: number) => basedLots(P, GL, b);
+  // (Each sloped block's lot buildings, as world corners in their footprint's order, with the
+  // recipe and its base. The field under a building lies within its envelope, not at its base:
+  // check 11.)
+  type Foot = { r: Recipe; q: [number, number][]; base: number };
+  const feet = new Map<number, Foot[]>();
+  for (const B of G.blocks) {
+    if (!gr.sloped(B.id)) continue;
+    const fs: Foot[] = [];
+    for (const r of P.contents?.blocks.get(B.id) ?? []) {
+      const rect = r.rect as number[] | undefined;
+      if (r.k !== "lotBuilding" || typeof r.side !== "number" || r.side < 0 || !rect || !r.at) continue;
+      const fr = { ox: r.at[0], oz: r.at[1], rot: r.at[2] };
+      fs.push({ r, base: recipeLift(P, B, r), q: [[rect[0], rect[1]], [rect[2], rect[1]], [rect[2], rect[3]], [rect[0], rect[3]]].map(([x, z]) => frameApply(fr, x, z) as [number, number]) });
+    }
+    feet.set(B.id, fs);
+  }
+  // (Whether (x, z) lies in a sloped block's building, or within 5 cm of one.)
+  const underBuilding = (b: number, x: number, z: number) => (feet.get(b) ?? []).some((f) => inPoly(f.q, x, z) || polyDist(f.q, x, z) < 0.05);
   for (const B of G.blocks) {
     const ls = GL.get(B.id) ?? [], bs = based(B.id);
     for (let i = 0; i < ls.length; i++) for (let j = 0; j < i; j++) if (ls[i].f === ls[j].f && Math.min(ls[i].a1, ls[j].a1) - Math.max(ls[i].a0, ls[j].a0) > 0.02) fail(`block ${B.kx},${B.kz}: lots ${j} and ${i} overlap`);
@@ -444,19 +509,20 @@ if ((globalThis as any).process.argv[2] === "sweep") {
       if (y < Math.min(e0, e1) - 1e-9 || y > Math.max(e0, e1) + 1e-9) fail(`block ${B.kx},${B.kz} lot ${i}: base ${y} outside its pavement's ${e0} to ${e1}`);
       for (let u = 0; u <= 4; u++) for (let v = 0; v <= 3; v++) {
         const p = G.facePt(L.f, L.a0 + 0.1 + (L.a1 - L.a0 - 0.2) * u / 4, 0.1 + (L.d - 0.2) * v / 3);
-        if (G.blockAt(p.x, p.z) !== B) continue;
+        if (G.blockAt(p.x, p.z) !== B || underBuilding(B.id, p.x, p.z)) continue;
         lotPts++;
         if (gr.at(p.x, p.z) !== y) { fail(`block ${B.kx},${B.kz} lot ${i}: ground ${gr.at(p.x, p.z)} at (${p.x.toFixed(2)}, ${p.z.toFixed(2)}), base ${y}`); return; }
       }
     });
-    for (const [x, z, , y] of P.filePads(B.id) ?? []) if (gr.at(x, z) !== y) fail(`block ${B.kx},${B.kz}: pad at ${x},${z} at ${gr.at(x, z)}, not ${y}`);
   }
   if (!lots || !terraced) fail(`${lots} lots, ${terraced} above their block's base: a hill town's raised lots go untested`);
-  // (Every land block whose junctions are not at one height is a bank.)
+  // (Every land block whose junctions are not at one height is answered by the height field.)
+  let slopedN = 0;
   for (const B of G.blocks) {
-    if (!B.inCity || B.water || B.park) continue;
+    if (!B.inCity || B.water) continue;
     const hs = B.faces.flatMap((f) => [gr.node(G.streets[f >> 1].n0), gr.node(G.streets[f >> 1].n1)]);
-    if (Math.max(...hs) !== Math.min(...hs) && !gr.draped(B.id)) fail(`block ${B.kx},${B.kz}: sloping, and not a bank`);
+    if (Math.max(...hs) !== Math.min(...hs) && !gr.sloped(B.id)) fail(`block ${B.kx},${B.kz}: sloping, and the height field does not answer it`);
+    if (gr.sloped(B.id)) slopedN++;
   }
   let rnd = 12345;
   const next = () => { rnd = (rnd * 1103515245 + 12345) >>> 0; return rnd / 4294967296; };
@@ -489,8 +555,8 @@ if ((globalThis as any).process.argv[2] === "sweep") {
     const poles: number[][] = [];
     for (const N of G.nodes) { for (const p of signalPoles(G, N)) poles.push([p.px, p.pz, gr.at(p.px, p.pz)]); for (const [x, z] of stopSignPosts(G, N).values()) poles.push([x, z, gr.at(x, z)]); }
     const onPole = (x: number, z: number, dy: number) => poles.some(([px, pz, y]) => Math.hypot(px - x, pz - z) < 14 && Math.abs(dy - y) <= 0.01);
-    let tiles = 0, vMatched = 0, vNode = 0, vLot = 0, vBuried = 0, faces = 0, lampN = 0, quadN = 0, skirtPts = 0, worstChord = 0, worstRatio = 0, worstPart = "";
-    let padPts = 0, backPts = 0, worstBack = 0, worstBackAt = "", wallVs = 0, doorN = 0, doorLot = 0, walkPts = 0, worstWalk = 0, stallN = 0;
+    let poolLow = Infinity, poolHigh = Infinity, tiles = 0, vMatched = 0, vNode = 0, vLot = 0, vBuried = 0, faces = 0, lampN = 0, quadN = 0, worstChord = 0, worstRatio = 0, worstPart = "";
+    let padPts = 0, backPts = 0, worstBack = 0, worstBackAt = "", buildings = 0, wallLow = 0, wallVs = 0, doorN = 0, doorLot = 0, walkPts = 0, worstWalk = 0, stallN = 0;
     // (Every lot with its base, by the tile its front's middle is in: what stands on a lot, or reaches
     // over its pavement from it, is lifted by its base.)
     const allLots: BasedLot[] = [], lotTiles = new Map<string, number[]>();
@@ -507,14 +573,14 @@ if ((globalThis as any).process.argv[2] === "sweep") {
       }
       return out;
     };
-    // (A batch's faces turned up, and its upright faces, each by the 1 m cells its plan covers. The
-    // cells reach 1 cm past it, so a face that lies on a cell's edge is found from either side.)
-    const cells = (b: Float32Array, ox: number, oz: number, up: boolean) => {
+    // (A batch's faces turned up, each by the 1 m cells its plan covers. The cells reach 1 cm past
+    // it, so a face that lies on a cell's edge is found from either side.)
+    const cells = (b: Float32Array, ox: number, oz: number, minUp = 0.98) => {
       const m = new Map<string, number[]>();
       for (let o = 0; o < b.length; o += 9) {
         const ux = b[o + 3] - b[o], uy = b[o + 4] - b[o + 1], uz = b[o + 5] - b[o + 2], vx = b[o + 6] - b[o], vy = b[o + 7] - b[o + 1], vz = b[o + 8] - b[o + 2];
         const ny = uz * vx - ux * vz, nl = Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx);
-        if (nl < 1e-9 || (up ? ny / nl < 0.98 : Math.abs(ny) / nl > 1e-3)) continue;
+        if (nl < 1e-9 || ny / nl < minUp) continue;
         const xs = [b[o], b[o + 3], b[o + 6]].map((v) => v + ox), zs = [b[o + 2], b[o + 5], b[o + 8]].map((v) => v + oz);
         for (let i = Math.floor(Math.min(...xs) - 0.01); i <= Math.floor(Math.max(...xs) + 0.01); i++) for (let j = Math.floor(Math.min(...zs) - 0.01); j <= Math.floor(Math.max(...zs) + 0.01); j++) {
           const k = `${i},${j}`; let a = m.get(k); if (!a) m.set(k, a = []); a.push(o);
@@ -536,16 +602,6 @@ if ((globalThis as any).process.argv[2] === "sweep") {
       }
       return best;
     };
-    // (Whether an upright face of b passes within 2 mm of (x, y, z) and covers it.)
-    const uprightAt = (b: Float32Array, m: Map<string, number[]>, ox: number, oz: number, x: number, y: number, z: number) => (m.get(`${Math.floor(x)},${Math.floor(z)}`) ?? []).some((o) => {
-      const t = [b[o] + ox, b[o + 1], b[o + 2] + oz, b[o + 3] + ox, b[o + 4], b[o + 5] + oz, b[o + 6] + ox, b[o + 7], b[o + 8] + oz];
-      const ex = t[3] - t[0], ez = t[5] - t[2], el = Math.hypot(ex, ez) || Math.hypot(t[6] - t[0], t[8] - t[2]);
-      const dx = ex || t[6] - t[0], dz = ez || t[8] - t[2], hx = dx / el, hz = dz / el;
-      if (Math.abs((x - t[0]) * hz - (z - t[2]) * hx) > 0.002) return false;
-      const u = (q: number) => (t[q] - t[0]) * hx + (t[q + 2] - t[2]) * hz, pu = (x - t[0]) * hx + (z - t[2]) * hz;
-      const A = [0, t[1]], B = [u(3), t[4]], C = [u(6), t[7]], s1 = (B[0] - A[0]) * (y - A[1]) - (B[1] - A[1]) * (pu - A[0]), s2 = (C[0] - B[0]) * (y - B[1]) - (C[1] - B[1]) * (pu - B[0]), s3 = (A[0] - C[0]) * (y - C[1]) - (A[1] - C[1]) * (pu - C[0]);
-      return (s1 >= -1e-6 && s2 >= -1e-6 && s3 >= -1e-6) || (s1 <= 1e-6 && s2 <= 1e-6 && s3 <= 1e-6);
-    });
     const partTris = new Map<number, [number, number]>();
     const { x0: bx0, z0: bz0, x1: bx1, z1: bz1 } = G.bounds;
     for (let cx = Math.floor(bx0 / TILE); cx <= Math.floor(bx1 / TILE); cx++) for (let cz = Math.floor(bz0 / TILE); cz <= Math.floor(bz1 / TILE); cz++) {
@@ -561,6 +617,13 @@ if ((globalThis as any).process.argv[2] === "sweep") {
         const x = H.lamps[i] + ox, z = H.lamps[i + 2] + oz, d = H.lamps[i + 1] - L.lamps[i + 1];
         lampN++;
         if (!liftedBy(x, z, d)) fail(`tile ${cx},${cz}: lamp head at (${x.toFixed(1)}, ${z.toFixed(1)}) lifted ${d.toFixed(3)} m, its ground ${gr.at(x, z).toFixed(3)}`);
+        // (Its pool, LM_POOL 8 m round it, lights the ground from its head down LAMP_REACH 10 m
+        // (atmosphere.ts setLampReach): all of it lies in that band.)
+        const head = H.lamps[i + 1];
+        for (let r = 2; r <= 8; r += 2) for (let q = 0; q < 8; q++) {
+          const y = gr.at(x + r * Math.cos(q * Math.PI / 4), z + r * Math.sin(q * Math.PI / 4));
+          poolLow = Math.min(poolLow, y - (head - 10)); poolHigh = Math.min(poolHigh, head - y);
+        }
       }
       if (H.quads.length !== L.quads.length) fail(`tile ${cx},${cz}: ${H.quads.length} quads, flat ${L.quads.length}`);
       else H.quads.forEach((q, i) => {
@@ -627,54 +690,51 @@ if ((globalThis as any).process.argv[2] === "sweep") {
         const was = partTris.get(sid) ?? [0, 0];
         partTris.set(sid, [was[0] + h, was[1] + l]);
       }
-      // (e) Skirts: every metre along each sidewalk back and junction corner back here, at heights
-      // between the block's base and the pavement's foot, on a vertical face of the ground batch.
-      const vert: number[][] = [];
-      for (let o = 0; o < hg.length; o += 9) {
-        const a = [hg[o] + ox, hg[o + 1], hg[o + 2] + oz], b = [hg[o + 3] + ox, hg[o + 4], hg[o + 5] + oz], c = [hg[o + 6] + ox, hg[o + 7], hg[o + 8] + oz];
-        const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
-        if (Math.abs(ny) < 1e-6 && Math.max(a[1], b[1], c[1]) - Math.min(a[1], b[1], c[1]) > 0.01) vert.push([...a, ...b, ...c]);
-      }
-      const covered = (x: number, y: number, z: number) => vert.some((t) => {
-        // (Within 2 mm of the triangle's plane and inside it, in its plane's own coordinates.)
-        const ex = t[3] - t[0], ez = t[5] - t[2], el = Math.hypot(ex, ez) || Math.hypot(t[6] - t[0], t[8] - t[2]);
-        const dx = ex || t[6] - t[0], dz = ez || t[8] - t[2], hx = dx / el, hz = dz / el;
-        if (Math.abs((x - t[0]) * hz - (z - t[2]) * hx) > 0.002) return false;
-        const u = (q: number) => (t[q] - t[0]) * hx + (t[q + 2] - t[2]) * hz, pu = (x - t[0]) * hx + (z - t[2]) * hz;
-        const A = [0, t[1]], B = [u(3), t[4]], C = [u(6), t[7]], s1 = (B[0] - A[0]) * (y - A[1]) - (B[1] - A[1]) * (pu - A[0]), s2 = (C[0] - B[0]) * (y - B[1]) - (C[1] - B[1]) * (pu - B[0]), s3 = (A[0] - C[0]) * (y - C[1]) - (A[1] - C[1]) * (pu - C[0]);
-        return (s1 >= -1e-6 && s2 >= -1e-6 && s3 >= -1e-6) || (s1 <= 1e-6 && s2 <= 1e-6 && s3 <= 1e-6);
-      });
-      const probe = (x: number, z: number, top: number, base: number, what: string) => {
-        if (top - base < 0.06) return;
-        for (const y of [base + 0.02, (base + top) / 2, top - 0.02]) { skirtPts++; if (!covered(x, y, z)) { fail(`tile ${cx},${cz}: ${what} open at (${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)})`); return; } }
+      // (e) The field closes each pavement's side: every metre along each sidewalk back and junction
+      // corner back here beside a sloped block, 5 cm in and inside this tile, the ground batch's top
+      // lies from the pavement's datum plus FIELD_TOP less 2 cm up to the pavement's top (where the
+      // pavement's own slab reaches over the point).
+      const hgF = cells(hg, ox, oz, 0.5);
+      const closes = (x: number, z: number, y: number, what: string) => {
+        if (Math.floor(x / TILE) !== cx || Math.floor(z / TILE) !== cz) return true;
+        const t = topAt([[hg, hgF]], ox, oz, x, z, y + 0.5), d = t - y < FIELD_TOP ? FIELD_TOP - (t - y) : Math.max(0, t - y - CURB_H);
+        backPts++;
+        if (d > worstBack && Number.isFinite(d)) { worstBack = d; worstBackAt = `${what} at (${x.toFixed(1)}, ${z.toFixed(1)}), drawn ${(t - y).toFixed(3)} over its datum`; }
+        if (d <= 0.02 && t - y <= CURB_H + 1e-3) return true;
+        fail(`tile ${cx},${cz}: the ground behind ${what} at (${x.toFixed(2)}, ${z.toFixed(2)}) is drawn ${Number.isFinite(t) ? (t - y).toFixed(3) : "nowhere"} over its datum ${y.toFixed(3)}`);
+        return false;
       };
-      for (const sid of T.streets) {
-        const st = G.streets[sid];
-        if (!raised(st)) continue;
-        for (const f of [sid * 2, sid * 2 + 1]) {
-          const b = G.faceBlock[f];
-          if (b < 0 || G.blocks[b].water) continue;
-          for (let a = G.faceA0(f) + 0.3; a < G.faceA1(f) - 0.3; a += 1) { const p = G.facePt(f, a, 0); probe(p.x, p.z, gr.face(f, a) - 0.1, gr.blockBase(b), `street ${sid}'s sidewalk back`); }
+      for (const sid of T.streets) for (const f of [sid * 2, sid * 2 + 1]) {
+        const b = G.faceBlock[f];
+        if (b < 0 || !gr.sloped(b)) continue;
+        for (let a = G.faceA0(f) + 0.5; a < G.faceA1(f) - 0.5; a += 1) {
+          const p = G.facePt(f, a, 0.05);
+          if (G.blockAt(p.x, p.z)?.id === b && !closes(p.x, p.z, gr.face(f, a), `street ${sid}'s sidewalk back`)) break;
         }
       }
       for (const n of T.nodes) {
         const N = G.nodes[n];
-        if (gr.node(n) === 0 || N.arms.length < 2) continue;
+        if (N.arms.length < 2) continue;
         N.arms.forEach((_, j) => {
           const sc = sidewalkCorner(G, N, j), back = sc.corner ? [sc.pts[1], sc.pts[2], sc.pts[3]] : [sc.pts[1], sc.pts[2]];
           const m = sc.corner ? sc.pts[2] : [(sc.pts[1][0] + sc.pts[2][0]) / 2, (sc.pts[1][1] + sc.pts[2][1]) / 2], ul = Math.hypot(m[0] - N.x, m[1] - N.z) || 1;
           const B = G.blockAt(m[0] + (m[0] - N.x) / ul * 0.5, m[1] + (m[1] - N.z) / ul * 0.5);
-          if (!B || B.water) return;
+          if (!B || !gr.sloped(B.id)) return;
           for (let k = 0; k + 1 < back.length; k++) {
             const [ax, az] = back[k], [qx, qz] = back[k + 1], len = Math.hypot(qx - ax, qz - az);
-            for (let t = 0.3; t < len - 0.3; t += 1) probe(ax + (qx - ax) * t / len, az + (qz - az) * t / len, gr.node(n), gr.blockBase(B.id), `junction ${n}'s corner ${j}`);
+            for (let t = 0.3; t < len - 0.3; t += 1) {
+              // (5 cm in from the back, away from the junction.)
+              const x = ax + (qx - ax) * t / len, z = az + (qz - az) * t / len, ux = x - N.x, uz = z - N.z, ul2 = Math.hypot(ux, uz) || 1;
+              const px = x + ux / ul2 * 0.05, pz = z + uz / ul2 * 0.05;
+              if (G.blockAt(px, pz) === B && !closes(px, pz, gr.node(n), `junction ${n}'s corner ${j}`)) return;
+            }
           }
         });
       }
       // Stage 4 (check 11): the lots, their pads, walls and doors of the blocks drawn here. (A
       // front's foot is sampled 2 cm over the profile: the pavement and the front both follow it in
       // chords, ground.ts CHORD.)
-      const hG = cells(H.b[0], ox, oz, true), hS = cells(H.b[1], ox, oz, true), lG = cells(L.b[0], ox, oz, true), lS = cells(L.b[1], ox, oz, true), hV = cells(H.b[1], ox, oz, false);
+      const hG = cells(H.b[0], ox, oz), hS = cells(H.b[1], ox, oz), lG = cells(L.b[0], ox, oz), lS = cells(L.b[1], ox, oz);
       const hTop = (x: number, z: number, below: number) => topAt([[H.b[0], hG], [H.b[1], hS]], ox, oz, x, z, below), lTop = (x: number, z: number, below: number) => topAt([[L.b[0], lG], [L.b[1], lS]], ox, oz, x, z, below);
       const hs = new Map<string, number[]>();
       for (let o = 0; o < H.b[1].length; o += 3) { const k = `${H.b[1][o]},${H.b[1][o + 2]}`; let a = hs.get(k); if (!a) hs.set(k, a = []); a.push(H.b[1][o + 1]); }
@@ -696,7 +756,7 @@ if ((globalThis as any).process.argv[2] === "sweep") {
           // The ground drawn over the lot: flat Millbrook's, lifted by its base.
           for (let u = 0; u <= 4; u++) for (let v = 0; v <= 3; v++) {
             const p = G.facePt(f, Lt.a0 + 0.1 + (Lt.a1 - Lt.a0 - 0.2) * u / 4, 0.1 + (Lt.d - 0.2) * v / 3);
-            if (G.blockAt(p.x, p.z) !== B) continue;
+            if (G.blockAt(p.x, p.z) !== B || underBuilding(b, p.x, p.z)) continue;
             const t = topAt([[H.b[0], hG]], ox, oz, p.x, p.z, y + 0.5), l = topAt([[L.b[0], lG]], ox, oz, p.x, p.z, 0.5);
             if (!Number.isFinite(t) || !Number.isFinite(l)) continue;
             padPts++;
@@ -711,20 +771,22 @@ if ((globalThis as any).process.argv[2] === "sweep") {
             if (!(hs.get(`${lb[o]},${lb[o + 2]}`) ?? []).some((yh) => Math.abs(yh - lb[o + 1] - y) <= 1e-3 || byTree(x, z, yh - lb[o + 1]))) { fail(`tile ${cx},${cz} block ${B.kx},${B.kz}: a vertex at (${x.toFixed(2)}, ${lb[o + 1].toFixed(2)}, ${z.toFixed(2)}) on a lot at ${y} not lifted by it`); break; }
           }
         }
-        // A bank's ground: every metre along each pavement's back, 5 cm in, the ground drawn is the
-        // pavement's height within BACK_GAP, so no back stands as a wall over it. (That the bank is
-        // drawn as `at` says is check 12's.)
-        if (gr.draped(b)) {
-          for (const f of B.sides) for (let a = G.faceA0(f) + 0.5; a < G.faceA1(f) - 0.5; a += 1) {
-            const p = G.facePt(f, a, 0.05);
-            if (G.blockAt(p.x, p.z) !== B || Math.floor(p.x / TILE) !== cx || Math.floor(p.z / TILE) !== cz) continue;
-            const t = topAt([[H.b[0], hG]], ox, oz, p.x, p.z, gr.face(f, a) + 0.5), l = topAt([[L.b[0], lG]], ox, oz, p.x, p.z, 0.5);
-            if (!Number.isFinite(t) || !Number.isFinite(l)) continue;
-            backPts++;
-            const d = Math.abs(t - l - gr.face(f, a));
-            if (d > worstBack) { worstBack = d; worstBackAt = `block ${B.kx},${B.kz} face ${f} at ${a.toFixed(1)} (${p.x.toFixed(1)}, ${p.z.toFixed(1)}), drawn ${(t - l - gr.face(f, a)).toFixed(3)}`; }
-            if (d > BACK_GAP) { fail(`tile ${cx},${cz} block ${B.kx},${B.kz}: the ground behind face ${f}'s pavement at ${a.toFixed(1)} is drawn ${d.toFixed(3)} m off it`); break; }
+        // A sloped block's buildings: the field along each wall, read at every stop of fieldStops, lies
+        // at most 3 cm under the base, since the scene draws no foundation, and inside the footprint
+        // under the base plus BURY_MAX.
+        for (const { q, base } of feet.get(b) ?? []) {
+          buildings++;
+          for (let e = 0; e < 4; e++) {
+            const [ax, az] = q[e], [qx, qz] = q[(e + 1) % 4];
+            for (const t of fieldStops(gr.grid!, ax, az, qx, qz)) {
+              const y = gr.field(ax + (qx - ax) * t, az + (qz - az) * t);
+              wallLow = Math.max(wallLow, base - y);
+              if (y < base - 0.03) { fail(`block ${B.kx},${B.kz}: the field along a wall falls to ${y.toFixed(3)}, more than 3 cm under its base ${base}`); break; }
+            }
           }
+          let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+          for (const [x, z] of q) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+          for (let x = x0 + 0.5; x < x1; x += 1) for (let z = z0 + 0.5; z < z1; z += 1) if (inPoly(q, x, z) && gr.field(x, z) > base + BURY_MAX + 1e-3) { fail(`block ${B.kx},${B.kz}: the field inside a building at (${x.toFixed(1)}, ${z.toFixed(1)}) is ${gr.field(x, z).toFixed(3)}, over its base ${base} plus BURY_MAX`); x = Infinity; break; }
         }
         // Its doors: the base of their lot, flat Millbrook's otherwise, and the walk in to the sill on drawn ground.
         const hd = kerbDoors(P, B.kx, B.kz), fd = kerbDoors(flatP, B.kx, B.kz);
@@ -746,16 +808,20 @@ if ((globalThis as any).process.argv[2] === "sweep") {
       }
       for (const st of H.stalls) { stallN++; if (Math.abs((st.y ?? 0) - gr.at(st.x + ox, st.z + oz)) > 1e-3) fail(`tile ${cx},${cz}: a parked truck at (${(st.x + ox).toFixed(1)}, ${(st.z + oz).toFixed(1)}) stands at ${st.y ?? 0}, its ground ${gr.at(st.x + ox, st.z + oz)}`); }
     }
+    if (poolLow < 0 || poolHigh < 0) fail(`a lamp's pool reaches ground ${poolLow < 0 ? `${(-poolLow).toFixed(2)} m under its reach` : `${(-poolHigh).toFixed(2)} m over its head`}`);
+    const allFeet = [...feet.values()].reduce((n, fs) => n + fs.length, 0);
+    if (buildings !== allFeet) fail(`check 11 looked at ${buildings} of the sloped blocks' ${allFeet} buildings`);
     for (const [sid, [h, l]] of partTris) {
       const r = h / Math.max(1, l);
       if (r > worstRatio) { worstRatio = r; worstPart = `street ${sid} (${h} against ${l})`; }
     }
-    extra.push(`11. ${padPts} points of raised lots' drawn ground, ${wallVs} of their buildings' vertices lifted with them; ${backPts} points behind pavements' backs, the worst ${(worstBack * 1000).toFixed(1)} mm off (${worstBackAt}); ${doorN} doors (${doorLot} on a lot), ${walkPts} points of their walks on drawn ground, the worst ${(worstWalk * 1000).toFixed(1)} mm off; ${stallN} parked trucks.`);
-    extra.push(`8. ${tiles} tiles built both ways; ${vMatched} vertices draped, ${vNode} lifted with a signal pole or stop sign past its junction's mouth, ${vLot} of lots reaching over the pavement lifted by their lot, ${vBuried} door steps' feet under it; ${faces} level faces, the worst ${(worstChord * 100).toFixed(2)} cm off; ${lampN} lamp heads and ${quadN} quads on their ground; ${skirtPts} skirt points closed; the dearest climbing part ${worstPart}, ${((worstRatio - 1) * 100).toFixed(0)}% over level.`);
+    extra.push(`11. ${padPts} points of raised lots' drawn ground, ${wallVs} of their buildings' vertices lifted with them; ${buildings} buildings on sloped blocks within their envelope, the field along their walls at most ${(wallLow * 1000).toFixed(1)} mm under their bases; ${doorN} doors (${doorLot} on a lot), ${walkPts} points of their walks on drawn ground, the worst ${(worstWalk * 1000).toFixed(1)} mm off; ${stallN} parked trucks.`);
+    extra.push(`8. ${tiles} tiles built both ways; ${vMatched} vertices draped, ${vNode} lifted with a signal pole or stop sign past its junction's mouth, ${vLot} of lots reaching over the pavement lifted by their lot, ${vBuried} door steps' feet under it; ${faces} level faces, the worst ${(worstChord * 100).toFixed(2)} cm off; ${lampN} lamp heads and ${quadN} quads on their ground, every lamp's pool on ground from ${poolHigh.toFixed(2)} m under its head to ${poolLow.toFixed(2)} m over its reach; ${backPts} points behind pavements' backs on the field, the worst ${(worstBack * 1000).toFixed(1)} mm off (${worstBackAt || "none"}); the dearest climbing part ${worstPart}, ${((worstRatio - 1) * 100).toFixed(0)}% over level.`);
   }
 
   // 11 (the rest). Every block recipe stands at the ground under its footprint, 5 cm in from its
-  // edges.
+  // edges. On a sloped block a building stands at its lot's pad (its envelope is checked above), and
+  // a tree at the ground under its trunk less TREE_SINK times the slope there.
   {
     let recipes = 0;
     const kinds = new Map<string, number>();
@@ -771,16 +837,42 @@ if ((globalThis as any).process.argv[2] === "sweep") {
         else if (r.k === "carPark") pts = box(-(r.w as number) / 2, -(r.d as number) / 2, (r.w as number) / 2, (r.d as number) / 2);
         else if (r.k === "containers") pts = box(-(r.n as number) * 1.3, -(r.rows as number) * 3.15, (r.n as number) * 1.3, (r.rows as number) * 3.15);
         else continue;
+        const sl = gr.sloped(B.id), tree = r.k === "tree" || r.k === "conifer";
+        if (sl && r.k === "lotBuilding" && typeof r.side === "number" && r.side >= 0) continue;
         recipes++; kinds.set(r.k, (kinds.get(r.k) ?? 0) + 1);
         const want = recipeLift(P, B, r);
         for (const [x, z] of pts) {
           const [wx, wz] = frameApply(fr, x, z);
           if (G.blockAt(wx, wz) !== B) continue;
-          if (Math.abs(gr.at(wx, wz) - want) > 1e-3) { fail(`block ${B.kx},${B.kz}: a ${r.k} stands at ${want}, its ground at (${wx.toFixed(2)}, ${wz.toFixed(2)}) is ${gr.at(wx, wz)}`); break; }
+          if (Math.abs(gr.at(wx, wz) - (sl && tree ? TREE_SINK * gr.slope(wx, wz) : 0) - want) > 1e-3) { fail(`block ${B.kx},${B.kz}: a ${r.k} stands at ${want}, its ground at (${wx.toFixed(2)}, ${wz.toFixed(2)}) is ${gr.at(wx, wz)}`); break; }
         }
       }
     }
     extra.push(`11. ${recipes} block recipes (${[...kinds].map(([k, n]) => `${n} ${k}`).join(", ")}) stand on the ground under them.`);
+  }
+  // 11 (bank houses). Each hill house stands on its foundation (city.ts DRAW.hillHouse): the field
+  // along its walls, at every stop of fieldStops, and at the grid's vertices inside it lies over its
+  // foundation's foot and at least HILL_CLEAR less 1 cm under its floor.
+  {
+    let houses = 0, worstFoot = Infinity, worstFloor = Infinity;
+    for (const B of G.blocks) for (const r of P.contents?.blocks.get(B.id) ?? []) {
+      if (r.k !== "hillHouse") continue;
+      houses++;
+      const at = r.at!, fr = { ox: at[0], oz: at[1], rot: at[2] }, rect = r.rect as number[], foot = recipeLift(P, B, r), floor = foot + (r.plinth as number);
+      const q = [[rect[0], rect[1]], [rect[2], rect[1]], [rect[2], rect[3]], [rect[0], rect[3]]].map(([x, z]) => frameApply(fr, x, z));
+      const ys: number[] = [];
+      for (let e = 0; e < 4; e++) { const [ax, az] = q[e], [bx, bz] = q[(e + 1) % 4]; for (const t of fieldStops(gr.grid!, ax, az, bx, bz)) ys.push(gr.field(ax + (bx - ax) * t, az + (bz - az) * t)); }
+      const g = gr.grid!;
+      for (let gx = g.x0 + Math.ceil((Math.min(...q.map((p) => p[0])) - g.x0) / g.cell) * g.cell; gx <= Math.max(...q.map((p) => p[0])); gx += g.cell)
+        for (let gz = g.z0 + Math.ceil((Math.min(...q.map((p) => p[1])) - g.z0) / g.cell) * g.cell; gz <= Math.max(...q.map((p) => p[1])); gz += g.cell)
+          if (inPoly(q as [number, number][], gx, gz)) ys.push(gr.field(gx, gz));
+      const f = Math.min(...ys) - foot, c = floor - Math.max(...ys);
+      worstFoot = Math.min(worstFoot, f); worstFloor = Math.min(worstFloor, c);
+      if (f < 0) { fail(`block ${B.kx},${B.kz}: a hill house's ground falls ${(-f).toFixed(3)} m under its foundation's foot`); break; }
+      if (c < HILL_CLEAR - 0.01) { fail(`block ${B.kx},${B.kz}: a hill house's ground rises within ${c.toFixed(3)} m of its floor`); break; }
+    }
+    if (!houses) fail("no hill houses: the bank houses go untested");
+    extra.push(`11. ${houses} hill houses stand on their foundations: the ground at least ${worstFoot.toFixed(2)} m over their foundations' feet and ${worstFloor.toFixed(2)} m under their floors.`);
   }
 
   // 12. Park ground and the countryside ring.
@@ -795,70 +887,62 @@ if ((globalThis as any).process.argv[2] === "sweep") {
       }
     };
     const nrm = (b: Batch) => (b as unknown as { nrm: Float32Array }).nrm;
-    // Parks: drawn as the ground says, every vertex; on the pavement's height at every edge; level
-    // over every pad; what stands in them on the ground; within their budget.
-    let parks = 0, banks = 0, parkTris = 0, bankTris = 0, steepest = 0, steepAt = "", edgePts = 0, worstEdge = 0, padN = 0, padPts = 0, standing = 0, worstStand = 0, rolled = 0;
-    for (const B of G.blocks) {
-      const dr = gr.draped(B.id), pk = (x: number, z: number) => (dr ? gr.bank(B.id, x, z) : gr.park(B.id, x, z));
-      if (!(B.park || dr) || !B.inCity || B.water) continue;
-      if (dr) banks++; else parks++;
-      const rs = P.contents?.blocks.get(B.id) ?? [], g = new Batch();
-      for (const r of rs) if (r.k === "ground") {
-        const m = g.mark();
-        parkGround(g, P, B, r, 0, 0);
-        const v = g.view();
-        for (let i = m; i < v.count; i++) {
-          const x = v.pos[i * 3], y = v.pos[i * 3 + 1], z = v.pos[i * 3 + 2];
-          if (Math.abs(y - pk(x, z) - (r.top as number)) > 1e-5) { fail(`park ${B.kx},${B.kz}: drawn at ${y.toFixed(4)} at (${x.toFixed(2)}, ${z.toFixed(2)}), its ground ${(pk(x, z) + (r.top as number)).toFixed(4)}`); break; }
-          if (!dr && gr.park(B.id, x, z) - gr.blockBase(B.id) > 0.05) rolled++;
-        }
+    // The field, chunk by chunk: every triangle whose centroid lies in a block is the ground under
+    // its centroid plus FIELD_TOP; every point of a sloped block outside its buildings, every 2 m,
+    // has a triangle drawn over it at the ground there plus FIELD_TOP; off the blocks, every 0.5 m,
+    // the field drawn lies under the pavement's top; at most 1,800 triangles a chunk; none steeper
+    // than FIELD_STEEP; each with its face's normal.
+    let offPts = 0, worstOff = -Infinity, fieldTiles = 0, fieldTris = 0, fieldMax = 0, fieldMaxAt = "", centroids = 0, worstCentroid = 0, covPts = 0, steepest = 0, steepAt = "";
+    const { x0: fx0, z0: fz0, x1: fx1, z1: fz1 } = G.bounds;
+    for (let cx = Math.floor(fx0 / TILE); cx <= Math.floor(fx1 / TILE); cx++) for (let cz = Math.floor(fz0 / TILE); cz <= Math.floor(fz1 / TILE); cz++) {
+      const g = new Batch(), ox = cx * TILE, oz = cz * TILE;
+      fieldGround(g, P, cx, cz);
+      const v = g.view(), p = v.pos, n = v.count / 3;
+      if (!n) continue;
+      fieldTiles++; fieldTris += n;
+      if (n > fieldMax) { fieldMax = n; fieldMaxAt = `${cx},${cz}`; }
+      if (n > 1800) fail(`tile ${cx},${cz}: ${n} field triangles`);
+      normals(v, nrm(g), `the field in tile ${cx},${cz}`);
+      // (The triangles by the 2 m cell their centroid lies in.)
+      const byCell = new Map<number, number[]>();
+      for (let t = 0; t < n; t++) {
+        const o = t * 9, x = (p[o] + p[o + 3] + p[o + 6]) / 3 + ox, y = (p[o + 1] + p[o + 4] + p[o + 7]) / 3, z = (p[o + 2] + p[o + 5] + p[o + 8]) / 3 + oz;
+        const k = Math.floor(x / 2) * 100003 + Math.floor(z / 2);
+        let a = byCell.get(k); if (!a) byCell.set(k, a = []); a.push(o);
+        const ux = p[o + 3] - p[o], uy = p[o + 4] - p[o + 1], uz = p[o + 5] - p[o + 2], wx = p[o + 6] - p[o], wy = p[o + 7] - p[o + 1], wz = p[o + 8] - p[o + 2];
+        const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, sl = Math.hypot(nx, nz) / Math.max(1e-12, Math.abs(ny));
+        if (sl > steepest) { steepest = sl; steepAt = `(${x.toFixed(1)}, ${z.toFixed(1)})`; }
+        if (!G.blockAt(x, z)) continue;
+        centroids++;
+        const d = Math.abs(y - gr.at(x, z) - FIELD_TOP);
+        worstCentroid = Math.max(worstCentroid, d);
+        if (d > 1e-3) { fail(`tile ${cx},${cz}: a field triangle at (${x.toFixed(2)}, ${z.toFixed(2)}) is drawn at ${y.toFixed(4)}, its ground ${(gr.at(x, z) + FIELD_TOP).toFixed(4)}`); break; }
       }
-      const tris = g.mark() / 3;
-      if (dr) bankTris = Math.max(bankTris, tris); else parkTris = Math.max(parkTris, tris);
-      if (!tris) fail(`park ${B.kx},${B.kz}: no ground drawn`);
-      // (The largest bank, the block on First Terrace split by a junction across its upper face,
-      // draws about 4,100: a bank's 3 m grid draws about 2 triangles for each 9 m² of it.)
-      if (tris > (dr ? 4500 : 1500)) fail(`${dr ? "bank" : "park"} ${B.kx},${B.kz}: ${tris} triangles`);
-      // (A bank's every triangle is no steeper than BANK_STEEP, with a hundredth for rounding.)
-      if (dr) {
-        const v = g.view();
-        for (let i = 0; i < v.count; i += 3) {
-          const p = v.pos, o = i * 3, ux = p[o + 3] - p[o], uy = p[o + 4] - p[o + 1], uz = p[o + 5] - p[o + 2], wx = p[o + 6] - p[o], wy = p[o + 7] - p[o + 1], wz = p[o + 8] - p[o + 2];
-          const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, sl = Math.hypot(nx, nz) / Math.max(1e-12, Math.abs(ny));
-          if (Math.abs(ny) < 1e-9) continue;
-          if (sl > steepest) { steepest = sl; steepAt = `${B.kx},${B.kz} at (${p[o].toFixed(1)}, ${p[o + 2].toFixed(1)})`; }
+      // (Each sample point's height on the triangle over it, from the triangles of its cell.)
+      const drawnAt = (x: number, z: number) => {
+        for (const o of byCell.get(Math.floor(x / 2) * 100003 + Math.floor(z / 2)) ?? []) {
+          const ax = p[o] + ox, az = p[o + 2] + oz, bx = p[o + 3] + ox, bz = p[o + 5] + oz, qx = p[o + 6] + ox, qz = p[o + 8] + oz;
+          const d = (bz - qz) * (ax - qx) + (qx - bx) * (az - qz), l1 = ((bz - qz) * (x - qx) + (qx - bx) * (z - qz)) / d, l2 = ((qz - az) * (x - qx) + (ax - qx) * (z - qz)) / d, l3 = 1 - l1 - l2;
+          if (l1 >= -1e-6 && l2 >= -1e-6 && l3 >= -1e-6) return l1 * p[o + 1] + l2 * p[o + 4] + l3 * p[o + 7];
         }
+        return NaN;
+      };
+      for (let x = ox + 0.25; x < ox + TILE; x += 0.5) for (let z = oz + 0.25; z < oz + TILE; z += 0.5) {
+        if (G.blockAt(x, z)) continue;
+        const y = drawnAt(x, z);
+        if (Number.isNaN(y)) continue;
+        offPts++; worstOff = Math.max(worstOff, y - gr.at(x, z) - CURB_H);
+        if (y > gr.at(x, z) + CURB_H + 1e-3) { fail(`tile ${cx},${cz}: the field at (${x.toFixed(2)}, ${z.toFixed(2)}) is drawn at ${y.toFixed(3)}, over the pavement's top ${(gr.at(x, z) + CURB_H).toFixed(3)}`); x = Infinity; break; }
       }
-      normals(g.view(), nrm(g), `park ${B.kx},${B.kz}`);
-      for (const f of B.sides) for (let a = G.faceA0(f); a <= G.faceA1(f); a += 0.5) {
-        const p = G.facePt(f, a, 0.02);
-        if (G.blockAt(p.x, p.z) !== B) continue;
-        edgePts++;
-        const d = Math.abs(pk(p.x, p.z) - gr.face(f, a));
-        worstEdge = Math.max(worstEdge, d);
-        if (d > (dr ? BACK_GAP : 0.01)) { fail(`park ${B.kx},${B.kz}: ${d.toFixed(3)} m off its pavement at face ${f} a ${a}`); break; }
-      }
-      for (const [px, pz, pr, py] of P.filePads(B.id) ?? []) {
-        padN++;
-        for (let dx = -pr; dx <= pr; dx += 0.5) for (let dz = -pr; dz <= pr; dz += 0.5) {
-          if (dx * dx + dz * dz > pr * pr) continue;
-          padPts++;
-          if (Math.abs(pk(px + dx, pz + dz) - py) > 1e-3) { fail(`park ${B.kx},${B.kz}: pad at ${px},${pz} not level at (${dx}, ${dz})`); dx = Infinity; break; }
-        }
-      }
-      // (Each recipe's own points on the drawn ground: a building's footprint 5 cm in from its
-      // corners, a tree's trunk.)
-      for (const r of rs) {
-        if (r.k === "ground" || !r.at) continue;
-        const lift = recipeLift(P, B, r), fr = { ox: r.at[0], oz: r.at[1], rot: r.at[2] }, rect = r.rect as number[] | undefined;
-        const pts = rect ? [[rect[0] + 0.05, rect[1] + 0.05], [rect[2] - 0.05, rect[1] + 0.05], [rect[0] + 0.05, rect[3] - 0.05], [rect[2] - 0.05, rect[3] - 0.05]] : [[(r.x as number) ?? 0, (r.z as number) ?? 0]];
-        for (const [x, z] of pts) {
-          const [wx, wz] = frameApply(fr, x, z), d = Math.abs(pk(wx, wz) - lift);
-          standing++; worstStand = Math.max(worstStand, d);
-          if (d > 0.02) fail(`park ${B.kx},${B.kz}: its ${r.k} stands ${d.toFixed(3)} m off the ground at (${wx.toFixed(1)}, ${wz.toFixed(1)})`);
-        }
+      for (let x = ox + 0.5; x < ox + TILE; x += 2) for (let z = oz + 0.5; z < oz + TILE; z += 2) {
+        const B = G.blockAt(x, z);
+        if (!B || !gr.sloped(B.id) || underBuilding(B.id, x, z)) continue;
+        covPts++;
+        const y = drawnAt(x, z);
+        if (!(Math.abs(y - gr.at(x, z) - FIELD_TOP) <= 1e-3)) { fail(`tile ${cx},${cz}: block ${B.kx},${B.kz} at (${x.toFixed(1)}, ${z.toFixed(1)}) has ${Number.isNaN(y) ? "no field drawn" : `its field drawn at ${y.toFixed(4)}, its ground ${(gr.at(x, z) + FIELD_TOP).toFixed(4)}`}`); x = Infinity; break; }
       }
     }
+    if (steepest > FIELD_STEEP + 0.01) fail(`the field: a triangle at ${steepAt} is 1:${(1 / steepest).toFixed(2)}, steeper than 1:${(1 / FIELD_STEEP).toFixed(2)}`);
     // (A park recipe's paths, benches, pond or fountain and trees stand on a level block: in a hill
     // town that is a stand's plateau, drawn flat at its base.)
     let parkRecipes = 0;
@@ -939,8 +1023,7 @@ if ((globalThis as any).process.argv[2] === "sweep") {
       worstThing = Math.max(worstThing, d);
       if (d > 0.02) fail(`a ${r.k} at (${x.toFixed(1)}, ${z.toFixed(1)}) stands ${d.toFixed(3)} m off the ring`);
     }
-    if (steepest > BANK_STEEP + 0.01) fail(`bank ${steepAt}: a triangle 1:${(1 / steepest).toFixed(2)}, steeper than 1:${(1 / BANK_STEEP).toFixed(2)}`);
-    extra.push(`12. ${banks} banks, the dearest ${bankTris} triangles, the steepest 1:${(1 / steepest).toFixed(2)} (${steepAt}); ${parks} parks, the dearest ${parkTris} triangles, ${rolled} of their vertices rolled above their base; ${edgePts} points by their pavement, the worst ${(worstEdge * 1000).toFixed(2)} mm off; ${padN} pads level over ${padPts} points; ${standing} points of what stands in them, the worst ${(worstStand * 1000).toFixed(2)} mm off; ${parkRecipes} park recipes on level blocks. ${ringTiles} outskirts tiles, ${ringVs} vertices on the ring's ground, the dearest ${ringTris} triangles; the hills ${ringTop.toFixed(1)} m high at most, climbing ${(ringGrade * 100).toFixed(0)}% at most; ${zeroPts} points held at 0 (the rim, ${G.gates.filter((q) => q).length} gates and their country land, ${mouths} river mouths, past LAND_SEAM); ${landThings} countryside trees and rocks on the ring, the worst ${(worstThing * 1000).toFixed(2)} mm off.`);
+    extra.push(`12. The field: ${fieldTris} triangles over ${fieldTiles} tiles, the dearest ${fieldMax} (${fieldMaxAt}), the steepest 1:${(1 / steepest).toFixed(2)} at ${steepAt}; ${centroids} centroids in blocks on the ground, the worst ${(worstCentroid * 1000).toFixed(3)} mm off; ${covPts} points of sloped blocks covered; ${offPts} points of it off the blocks, at most ${(worstOff * 1000).toFixed(1)} mm against the pavement's top. ${parkRecipes} park recipes on level blocks. ${ringTiles} outskirts tiles, ${ringVs} vertices on the ring's ground, the dearest ${ringTris} triangles; the hills ${ringTop.toFixed(1)} m high at most, climbing ${(ringGrade * 100).toFixed(0)}% at most; ${zeroPts} points held at 0 (the rim, ${G.gates.filter((q) => q).length} gates and their country land, ${mouths} river mouths, past LAND_SEAM); ${landThings} countryside trees and rocks on the ring, the worst ${(worstThing * 1000).toFixed(2)} mm off.`);
   }
 
   // 9. Paths, the truck and traffic.
@@ -1339,22 +1422,30 @@ if ((globalThis as any).process.argv[2] === "sweep") {
   // 7. The microbench. Its allocations are V8's sampling heap profiler's count of what `at` and the
   // functions it calls allocate, the collected objects included. (V8 boxes a double that crosses a
   // call it has not inlined: the bench's own arguments, which the count leaves out, and `at`'s
-  // result where it is not a whole number, on a climbing street or a lot beside one, which it keeps
+  // result where it is not a whole number (on a climbing street, a lot beside one, or the field), which it keeps
   // at 16 bytes a box. The check allows that box on each such result and a quarter byte a call of
   // sampling noise; an object made on every call, at 12 bytes or more, exceeds it.)
   const insp = hlProc.getBuiltinModule("node:inspector");
+  // (The height field's samples.)
+  const fieldBytes = gr.grid?.h.byteLength ?? 0;
+  if (fieldBytes > 1_100_000) fail(`the height field holds ${fieldBytes} bytes`);
   const NPT = 1_000_000, M = 300, pts = new Float64Array(NPT * 2);
   for (let i = 0; i < NPT; i++) { pts[2 * i] = x0 - M + (x1 - x0 + 2 * M) * next(); pts[2 * i + 1] = z0 - M + (z1 - z0 + 2 * M) * next(); }
   const bench = (g: Ground) => { let s = 0; for (let i = 0; i < NPT; i++) s += g.at(pts[2 * i], pts[2 * i + 1]); return s; };
   bench(gr); bench(gr);   // (warm up)
   let boxed = 0; for (let i = 0; i < NPT; i++) if (!Number.isInteger(gr.at(pts[2 * i], pts[2 * i + 1]))) boxed++;
-  const b0 = performance.now(), sum = bench(gr), us = (performance.now() - b0) * 1000 / NPT;
-  // (And over points on the banks alone, the dearest of the ground's cases.)
+  // (The least of three timed runs, in µs a call. The bench reads about 0.1 µs on an idle dev
+  // machine and about 0.26 µs under `make check`'s parallel load, which lasts the whole test and so
+  // slows all three runs. The limit, 0.5 µs, is about twice the loaded reading, so it fails on a
+  // slowdown of that order.)
+  const timed = (run: () => number) => { let best = Infinity, s = 0; for (let k = 0; k < 3; k++) { const t = performance.now(); s = run(); best = Math.min(best, (performance.now() - t) * 1000 / NPT); } return [best, s]; };
+  const [us, sum] = timed(() => bench(gr));
+  // (And over points in the sloped blocks alone, which read the height field.)
   const dpts = new Float64Array(NPT * 2);
-  for (let i = 0, k = 0; i < NPT; k++) { const x = pts[2 * (k % NPT)] + (k >= NPT ? next() : 0), z = pts[2 * (k % NPT) + 1]; const B = G.blockAt(x, z); if (B && gr.draped(B.id)) { dpts[2 * i] = x; dpts[2 * i + 1] = z; i++; } }
+  for (let i = 0, k = 0; i < NPT; k++) { const x = pts[2 * (k % NPT)] + (k >= NPT ? next() : 0), z = pts[2 * (k % NPT) + 1]; const B = G.blockAt(x, z); if (B && gr.sloped(B.id)) { dpts[2 * i] = x; dpts[2 * i + 1] = z; i++; } }
   const dbench = () => { let s = 0; for (let i = 0; i < NPT; i++) s += gr.at(dpts[2 * i], dpts[2 * i + 1]); return s; };
   dbench();
-  const d0 = performance.now(); dbench(); const dus = (performance.now() - d0) * 1000 / NPT;
+  const [dus] = timed(dbench);
   const ses = new insp.Session();
   ses.connect();
   ses.post("HeapProfiler.startSampling", { samplingInterval: 64, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }, () => {
@@ -1370,8 +1461,8 @@ if ((globalThis as any).process.argv[2] === "sweep") {
       walk(r.profile.head, false, "");
       ses.disconnect();
       const perCall = own / NPT;
-      if (us > 10) fail(`ground.at takes ${us.toFixed(3)} µs a call`);
-      if (dus > 10) fail(`ground.at takes ${dus.toFixed(3)} µs a call on the banks`);
+      if (us > 0.5) fail(`ground.at takes ${us.toFixed(3)} µs a call`);
+      if (dus > 0.5) fail(`ground.at takes ${dus.toFixed(3)} µs a call in the sloped blocks`);
       if (perCall > 16 * boxed / NPT + 0.25) fail(`ground.at allocates ${perCall.toFixed(2)} bytes a call, more than boxing its ${boxed} fractional results`);
       console.log([
         `hills: ${ID} checked in ${((Date.now() - t0) / 1000).toFixed(0)} s.`,
@@ -1379,9 +1470,11 @@ if ((globalThis as any).process.argv[2] === "sweep") {
         `2-3. ${G.nodes.length} junctions; steepest grade ${(steepest * 100).toFixed(2)}%.`,
         `4. ${hill.keys.length} deliverable blocks, ${hill.tractor.length} to a tractor-trailer, ${flat.goals.size} goal classes compared; tractor-trailer kerb stops at ${[...tractorAt].sort((a, b) => a - b).join(", ")} m; ${doored} of them with a box truck's stop at a front door.`,
         `5. ${footprints} footprints, the widest spanning ${(worst * 1000).toFixed(3)} mm, of them ${fixed} fixed goals (stands, garages, rental lots) and ${docks} docks; ${sites} site blocks and their streets.`,
-        `6. ${lots} lots, ${lotPts} points on them, ${terraced} standing above their block's base; ${pairs} pairs 5 cm apart off the blocks, the largest step ${(jump * 1000).toFixed(2)} mm.`,
-        `7. ground.at: ${us.toFixed(3)} µs a call over ${NPT} points (sum ${sum.toFixed(0)}), ${dus.toFixed(3)} µs on the banks alone; ${(boxed / NPT * 100).toFixed(1)}% of results not whole; it allocates ${(own / 1024).toFixed(0)} kB over the run, ${perCall.toFixed(2)} bytes a call.`,
+        `6. ${slopedN} sloped blocks on the height field; ${lots} lots, ${lotPts} points on them outside their buildings, ${terraced} standing above their block's base; ${pairs} pairs 5 cm apart off the blocks, the largest step ${(jump * 1000).toFixed(2)} mm.`,
+        `7. The height field holds ${fieldBytes} bytes of samples. ground.at: ${us.toFixed(3)} µs a call over ${NPT} points (sum ${sum.toFixed(0)}), ${dus.toFixed(3)} µs in the sloped blocks alone; ${(boxed / NPT * 100).toFixed(1)}% of results not whole; it allocates ${(own / 1024).toFixed(0)} kB over the run, ${perCall.toFixed(2)} bytes a call.`,
         ...extra,
+        codec,
+        `16. Millbrook's field is 0 at all ${edge16} edge samples, and within ${(worstRim16 * 1000).toFixed(2)} mm of the ring at ${rim16} points past the rim.`,
       ].join("\n"));
       if (fails.length) { console.error(`FAIL (${fails.length}):\n${fails.join("\n")}`); hlProc.exit(1); }
       console.log("PASS");

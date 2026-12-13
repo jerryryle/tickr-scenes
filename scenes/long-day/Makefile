@@ -95,6 +95,11 @@ hilldraft: | prebuild $(DEPS)
 	@$(call node-program,tools/hilldraft.ts,build/hilldraft)
 	@node build/hilldraft/hilldraft.mjs $(if $(WRITE),--write) $(ARGS)
 
+# The director's camera in render logs (tools/run/camstats.ts), run with its arguments.
+camstats: | prebuild $(DEPS)
+	@$(call node-program,tools/run/camstats.ts,build/camstats)
+	@node build/camstats/camstats.mjs $(ARGS)
+
 # The format-1 comparison (tools/flatsame.ts), run with its arguments.
 flatsame: | prebuild $(DEPS)
 	@$(call node-program,tools/flatsame.ts,build/flatsame)

@@ -98,6 +98,7 @@ export const FIELDS: Record<string, string[]> = {
   frTower: ["rect", "hs"],
   frWorks: ["rect", "wall", "floorH"],
   lotBuilding: ["use", "side", "rect", "wall", "floors", "ground", "tile", "awning", "floorH"],
+  hillHouse: ["rect", "wall", "floors", "plinth", "tile"],
   garden: ["rect", "fence", "patio", "shed"],
   storyGarden: ["w", "d", "fountain"],
   carPark: ["w", "d", "cars"],

@@ -49,8 +49,6 @@ export class Ambient {
   // Each elevated line's whole way, out along its west row from the far end of its reach, through
   // town, and on out along its east row: points, the distance along at each, and its rows.
   private lineWays: { plan: CityPlan; ways: LineWay[] } | null = null;
-  // (The plan's highest junction, worked out once a plan: the blimp's lift.)
-  private peakOf: { plan: CityPlan; y: number } | null = null;
   private lineNear(plan: CityPlan, fx: number, fz: number) {
     if (this.lineWays?.plan !== plan) {
       const lo = CITY_LO * BLOCK - ELEVATED_REACH + 80, hi = (CITY_HI + 1) * BLOCK + ELEVATED_REACH - 80;
@@ -116,10 +114,9 @@ export class Ambient {
       });
     }
     if (!active) return;
-    // (Over a hill town both fly higher by its highest junction, so they clear its crown's roofs:
-    // tools/hilldraft.ts HILL_PEAK.)
-    if (this.peakOf?.plan !== plan) this.peakOf = { plan, y: plan.ground.flat ? 0 : Math.max(0, ...plan.graph.nodes.map((n) => plan.ground.node(n.id))) };
-    const lift = this.peakOf.y;
+    // (Over a hill town both fly higher by its highest ground, a junction or the height field, so
+    // they clear its crown's roofs: tools/hilldraft.ts HILL_PEAK and its check F8.)
+    const lift = plan.ground.peak;
     this.blimp.position.set(blimp.px + (blimp.x - blimp.px) * alpha, 62 + lift, blimp.z);
     this.blimp.rotation.set(0, 0, 0.04 * Math.sin(time * 0.4));
     // (The balloon rides a little lower, bobbing, its basket swaying and the whole turning slowly.)

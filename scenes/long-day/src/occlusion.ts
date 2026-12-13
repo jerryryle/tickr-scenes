@@ -24,10 +24,10 @@ export class OcclusionMap {
   private tileKey(tx: number, tz: number) { return (tx + 32768) * 65536 + (tz + 32768); }
 
   // Map the tall parts of `obj` (its meshes, except in `skip` materials) once it is placed at (ox, oz).
-  // In a hill town (`ground` not flat) the field covers the whole `size` m square of a city chunk
+  // In a hill town (`ground` not flat) the map covers the whole `size` m square of a city chunk
   // at (ox, oz), so its ground blocks where nothing tall stands, and each cell takes the highest
-  // point of each triangle over it (clipTop) instead of the triangle's top: a long climbing skirt
-  // or plinth front is as high over each cell as it is there, not as high as its uphill end.
+  // point of each triangle over it (clipTop) instead of the triangle's top: a pavement's side along a
+  // climbing street is as high over each cell as it is there, not as high as its uphill end.
   add(obj: THREE.Object3D, ox: number, oz: number, skip: THREE.Material[], tag = "", ground: Ground | null = null, size = 0): HeightField | null {
     obj.updateMatrixWorld(true);
     const hill = !!ground && !ground.flat;

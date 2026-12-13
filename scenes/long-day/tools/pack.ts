@@ -1,6 +1,7 @@
 // Packs every city and road for the scene (docs/long-day-cities.md, "How the scene carries the
 // cities"). From each city's folder, src_world/city-<style>/<city>/, it takes its city file's head
-// (all but its layout: cityfile.ts CityHead), its layout (nodes, streets and blocks) and its
+// (all but its layout: cityfile.ts CityHead), its layout (nodes, streets, blocks and a hill town's
+// height field) and its
 // contents file's rows; from each road map in src_world/roads/, its head (roadmap.ts RoadHead) and
 // the map; and from src_world/art/, the 2D art, each painting recorded as calls on a canvas
 // (docs/long-day-cities.md, "The 2D art"). All of it goes as JSON packed by src/pack.ts, one item
@@ -65,10 +66,10 @@ if (stale) {
   };
   const exported = async (f: string) => Object.values(await import(pathToFileURL(f).href))[0] as Record<string, unknown>;
   for (const c of cities) {
-    const { nodes, streets, blocks, ...head } = await exported(c.file);
+    const { nodes, streets, blocks, field, ...head } = await exported(c.file);
     if (head.id !== c.id) throw new Error(`${c.file}: its id is ${head.id}, not ${c.id}`);
     heads[c.id] = head;
-    items.push(["layouts", c.id, c.file, JSON.stringify({ nodes, streets, blocks })]);
+    items.push(["layouts", c.id, c.file, JSON.stringify({ nodes, streets, blocks, ...(field ? { field } : {}) })]);
     if (fs.existsSync(c.contents)) items.push(["contents", c.id, c.contents, JSON.stringify(await exported(c.contents))]);
   }
   for (const r of roads) {

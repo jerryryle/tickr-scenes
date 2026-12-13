@@ -1,15 +1,15 @@
 // The ground of a hill town (a format-2 city file, cityfile.ts): one height object per plan,
 // CityPlan.ground, which answers the height of the datum anywhere in the city's land. Every other
 // city is flat and holds FLAT. Millbrook is the only hill town, and tools/hilldraft.ts draws it with
-// its junctions' heights.
+// its junctions' heights and bakes its height field.
 //
 // The datum is the height that is 0 in a flat city: the road's surface on a street or junction, a
 // lot's door base on its pad, the block base elsewhere in a block. Everything the code puts at a
 // fixed height today (0.02 on the road, CURB_H on the pavement, LOT_TOP on a lot) stays an offset
 // added to it.
 //
-// The heights come from the graph alone, so a headless journey, a probe build and a drawn chunk all
-// read the same ground:
+// The heights come from the graph and the file's height field alone, so a headless journey, a probe
+// build and a drawn chunk all read the same ground:
 //
 // 1. Each junction has the height its file gives (CNode.y), flat over its whole plate.
 // 2. A street is flat at its first junction's height out to that junction's mouth, flat at its
@@ -18,34 +18,31 @@
 //    between the mouths and g = (y1 - y0) / (E - c). The curve is min(VERT_CURVE, E / 2) long, or
 //    longer on a steep grade, so none bends tighter than VERT_RADIUS (easeOf). The profile is C1 and
 //    its steepest grade is g. Across the street it is flat.
-// 3. A lot (groundLots) stands on level ground at its face's height: every lot fronts a level face,
-//    and item 4 holds its ground level at that face's height.
-// 4. A block whose junctions share one height is level at it (its base). A park block (CBlock.park)
-//    is draped (HillGround.park): a blend of its pavement's heights with a seeded roll, and level
-//    over its pads (cityfile.ts CityFilePad). Every other land block, a tier block whose junctions
-//    differ in height, is draped as a bank (HillGround.bankHill). Its rows of lots hold their
-//    streets' heights, the ground between them is a grass bank, and the bank meets each climbing
-//    street's pavement through a blend.
+// 3. A block whose junctions share one height is level at it (its base).
+// 4. A sloped block, a land block whose junctions differ in height, is the height field's (FieldGrid,
+//    HillGround.field): a grid of heights the drafting tool bakes, which holds every lot's open area and the
+//    land behind every pavement's back level with them and runs free between. It is flat across
+//    each triangle of its grid, cut as city.ts fieldGround draws it.
 // 5. Outside the town it is the countryside ring's (HillGround.ring): hills that rise from the
 //    town's rim and fall back to 0 before the country road's own land begins.
 //
-// The park, the bank and the ring are drawn as triangles over a square grid of world points, and the
-// ground there is that same surface: each grid point's height from its formula, flat across each triangle.
-// What stands on the ground (Ground.at) therefore stands on what is drawn.
+// The field and the ring are drawn as triangles over a square grid of world points, and the ground
+// there is that same surface. What stands on the ground (Ground.at) therefore stands on what is drawn.
 //
 // `at(x, z)` finds which of these holds a point through an index of its own, built once with the
 // plan: each 60 m tile lists the streets whose bands cross it and the junctions whose plates reach
-// it. A call looks in its own tile, allocates nothing and keeps no cache.
+// it. A call looks in its own tile, makes no object and keeps no cache.
 import { angleDiff, TILE } from "./citygraph.ts";
 import type { CityGraph } from "./citygraph.ts";
-import type { CityFileLot, CityFilePad } from "./cityfile.ts";
-import { lotFace } from "./cityfile.ts";
+import type { CityFileField } from "./cityfile.ts";
 import { hash2 } from "./rng.ts";
-import { BLOCK, RING } from "./grid.ts";
+import { BLOCK, LOT_TOP, RING } from "./grid.ts";
 import { gateEnd } from "./citylimits.ts";
+import type { Steps } from "./slices.ts";
 
 export interface Ground {
   readonly flat: boolean;                      // true for every format-1 city
+  readonly peak: number;                       // the highest ground in the town: its highest junction or field sample
   at(x: number, z: number): number;            // the datum anywhere in the city's land
   street(id: number, s: number): number;       // street id's profile at s from its first node
   streetAt(id: number, x: number, z: number): number;   // its profile at the station (x, z) faces
@@ -56,22 +53,26 @@ export interface Ground {
   levelFace(f: number): boolean;               // whether face f's junctions are at one height
   blockBase(b: number): number;                // block b's lowest junction
   ring(x: number, z: number): number;          // the countryside ring's ground (0 inside the town)
-  park(b: number, x: number, z: number): number;   // park block b's ground, its lots left out
-  draped(b: number): boolean;                  // whether block b is a bank (HillGround.bankHill)
-  bank(b: number, x: number, z: number): number;   // draped block b's ground on its grid, in or out of it
+  sloped(b: number): boolean;                  // whether block b is the height field's (header item 4)
+  field(x: number, z: number): number;         // the height field's surface, in or out of a sloped block (0 off the grid)
+  slope(x: number, z: number): number;         // the steepness of the field's triangle there, rise over run
+  readonly grid: FieldGrid | null;             // the height field's samples (null in a town without one)
 }
 
 export const FLAT: Ground = {
-  flat: true,
+  flat: true, peak: 0,
   at: () => 0, street: () => 0, streetAt: () => 0, grade: () => 0, cuts: () => [], node: () => 0, face: () => 0,
-  levelFace: () => true, blockBase: () => 0, ring: () => 0, park: () => 0, draped: () => false, bank: () => 0,
+  levelFace: () => true, blockBase: () => 0, ring: () => 0, sloped: () => false, field: () => 0, slope: () => 0, grid: null,
 };
 
-// A park block's grid: 2 m squares up to PARK_FINE m² of block, else 4 m (HillGround.park).
-const PARK_FINE = 2500;
-export const parkCell = (area: number) => area <= PARK_FINE ? 2 : 4;
 // The countryside ring's grid (m), a tenth of a tile, so neighbouring chunks share their edges.
 export const RING_CELL = 6;
+// The steepest the land of a sloped block may be between neighbouring field samples (rise over
+// run): tools/hilldraft.ts limits every triangle of the field to it.
+export const FIELD_STEEP = 1 / 1.5;
+// How far over the field its grass is drawn (city.ts fieldGround): the top of a block's ground slab
+// elsewhere, so the grass lies 3 cm under every pavement's top as it does in a flat city.
+export const FIELD_TOP = LOT_TOP - 0.01;
 
 export const VERT_CURVE = 10;   // the length of a street's vertical curve at each end of its grade, at least where it fits (m)
 // The tightest vertical curve's radius (m): a 15% grade eased over VERT_CURVE. A vehicle's rigid
@@ -98,47 +99,63 @@ export function maxRise(E: number, gmax: number): number {
 }
 const CHORD = 0.02;             // how far a drape's straight piece may miss a vertical curve, at most (m: cuts)
 
-// A lot as the ground holds it: along face f from a0 to a1, d deep from the pavement's back.
-export interface GroundLot { f: number; a0: number; a1: number; d: number }
-
-// A draped block's bank (HillGround.bankHill). It is drawn over a BANK_CELL grid, as a park is over
-// its own. Each row of lots holds its street's height BANK_HOLD past its back and past each end,
-// which is wider than a grid cell's diagonal (4.24 m), so no triangle that touches a lot slopes.
-// The bank between two holds is a straight slope of at most
-// BANK_SLOPE eased over BANK_CURVE at each end, the street profile's shape, so it needs bankMin(rise)
-// m between them (tools/hilldraft.ts lays the rows to leave that). A climbing street's pavement
-// back meets the bank through a blend bankBlend(delta, g) wide, delta the street's height there
-// less the bank's and g the bank's slope there, so the blend's and the bank's grades together stay
-// within BANK_STEEP, less a twentieth for the grid's triangles. BANK_SLOPE leaves the blend room:
-// at 1:1.6 a blend beside the steepest bank had to be twelve times the difference wide.
-export const BANK_CELL = 3, BANK_HOLD = 4.5, BANK_CURVE = 4, BANK_SLOPE = 1 / 1.75, BANK_STEEP = 1 / 1.5;
-export const bankMin = (rise: number) => rise / BANK_SLOPE + BANK_CURVE;
-// A climbing face's blend widths (HillGround.bankHill): set every BLEND_STEP m along it from the
-// section at BLEND_IN m in from its back and BLEND_NEAR stations either side, and changing by at
-// most BLEND_EASE a metre along it.
-const BLEND_STEP = 2, BLEND_IN = [0.5, 2, 4, 6, 9, 12, 16, 20], BLEND_NEAR = 2, BLEND_EASE = 0.25;
-export const bankBlend = (delta: number, g: number) => Math.min(40, Math.max(4, Math.abs(delta) / Math.sqrt(Math.max(1e-4, (0.95 * BANK_STEEP) ** 2 - g * g))));
-
-// Each hand-shaped block's lots (cityfile.ts CityFileLot), by block id, as the ground holds them.
-// Only a draped block's lots shape the ground (HillGround.bankHill), and every draped block's lots
-// are its file's.
-export function groundLots(G: CityGraph, file: (b: number) => readonly CityFileLot[] | undefined): Map<number, GroundLot[]> {
-  const out = new Map<number, GroundLot[]>();
-  for (const B of G.blocks) {
-    const own = file(B.id);
-    if (own?.length) out.set(B.id, own.map((L) => ({ f: lotFace(L), a0: L.a0, a1: L.a1, d: L.depth })));
-  }
-  return out;
+// What a hill town's ground is made from beside its graph: the junctions' heights when not the
+// graph's own (the drafting tool tries heights out on a flat plan's graph), the city's seed (the
+// shapes of its ring's hills) and its height field, decoded.
+export interface GroundData {
+  heights?: ArrayLike<number>;
+  seed?: number;
+  field?: FieldGrid;
 }
 
-// What a hill town's ground is made from beside its graph: each block's lots (groundLots) and each
-// park's pads (by block id), and the junctions' heights when not the graph's own (the drafting tool
-// tries heights out on a flat plan's graph).
-export interface GroundData {
-  lots: ReadonlyMap<number, readonly GroundLot[]>;
-  pads: ReadonlyMap<number, readonly CityFilePad[]>;
-  heights?: ArrayLike<number>;
-  seed?: number;   // (the city's: the shapes of its ring's hills and its parks' rolls)
+// A hill town's height field, decoded (decodeField): (n + 1) by (n + 1) samples `cell` m apart from
+// (x0, z0), row by row along x, z growing from row to row. Sample q is (q - FIELD_ZERO) centimetres
+// above the datum, so every height from -10 m to 645 m is a whole centimetre.
+export interface FieldGrid { x0: number; z0: number; cell: number; n: number; h: Uint16Array }
+export const FIELD_ZERO = 1000;
+// The field's text (cityfile.ts CityFileField `h`), one sample after another in the grid's order.
+// Each sample is coded as its residual: its height in centimetres less the planar prediction from
+// its neighbours, left + up - up-left, a neighbour off the grid counting as 0. A plane, a level
+// block and a street's straight grade therefore code as runs of zero residuals.
+// 1. A letter of FIELD_ALPHA at index i < 63 is the residual i - 31 (-31 to 31 cm).
+// 2. FIELD_ALPHA's last letter, the escape, is followed by three letters, a base-64 number b, and
+//    the residual is b - FIELD_ESC.
+// 3. FIELD_RUN is followed by two letters, a base-64 number b, and stands for b + 2 zero residuals.
+// The text needs no escaping in a JSON or TypeScript string. tools/cityfiles.ts fieldText writes it.
+export const FIELD_ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", FIELD_RUN = "~", FIELD_ESC = 131072;
+// The field decoded from its text, in four pieces of rows (slices.ts). It throws on text that does
+// not fill the grid exactly.
+export function* decodeField(F: CityFileField): Steps<FieldGrid> {
+  const W = F.n + 1, h = new Uint16Array(W * W), t = F.h, digit = new Int8Array(128).fill(-1), run = FIELD_RUN.charCodeAt(0);
+  for (let i = 0; i < 64; i++) digit[FIELD_ALPHA.charCodeAt(i)] = i;
+  const read = (at: number) => { const d = at < t.length ? digit[t.charCodeAt(at)] : -1; if (d < 0) throw new Error(`height field: no letter at ${at}`); return d; };
+  // (v holds the signed centimetres of the row before and of this one, so the prediction needs no
+  // offset; zeros counts the zero residuals of a run still to be laid.)
+  const v = new Int32Array(W * 2);
+  let p = 0, zeros = 0;
+  for (let j = 0; j < W; j++) {
+    const cur = (j & 1) * W, up = W - cur;
+    for (let i = 0; i < W; i++) {
+      let r = 0;
+      if (zeros > 0) zeros--;
+      else {
+        const c = p < t.length ? t.charCodeAt(p) : -1;
+        if (c === run) { zeros = read(p + 1) * 64 + read(p + 2) + 1; p += 3; }
+        else {
+          const d = read(p++);
+          r = d < 63 ? d - 31 : read(p) * 4096 + read(p + 1) * 64 + read(p + 2) - FIELD_ESC;
+          if (d === 63) p += 3;
+        }
+      }
+      const left = i > 0 ? v[cur + i - 1] : 0, above = j > 0 ? v[up + i] : 0, diag = i > 0 && j > 0 ? v[up + i - 1] : 0;
+      const y = r + left + above - diag;
+      v[cur + i] = y;
+      h[j * W + i] = y + FIELD_ZERO;
+    }
+    if ((j + 1) % Math.ceil(W / 4) === 0) yield;
+  }
+  if (p !== t.length || zeros) throw new Error(`height field: ${t.length - p} letters and ${zeros} zeros left over`);
+  return { x0: F.x0, z0: F.z0, cell: F.cell, n: F.n, h };
 }
 
 // The countryside ring's hills (HillGround.ring). Out from the rim, the box round the backs of the
@@ -151,14 +168,11 @@ export interface GroundData {
 // itself is held at 0 that much further: the drawn ring is 0 exactly where these say.
 const RING_SLOP = RING_CELL * Math.SQRT2;
 const RING_IN = 25, RING_OUT = (RING - 1) * BLOCK, RING_LO = 6, RING_HI = 16, CORR_HOLD = 25, CORR_FULL = 90;
-// A park's roll (HillGround.park) is up to ROLL m high, 0 within ROLL_IN of its pavement and full from
-// ROLL_FULL in. A pad holds its height out to PAD_HOLD grid squares past its radius, so every
-// triangle drawn over the pad is level, and blends back to the park over PAD_SKIRT.
-const ROLL = 1.5, ROLL_IN = 3, ROLL_FULL = 12, PAD_HOLD = 1.5, PAD_SKIRT = 4;
 const groundEase = (t: number) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
 
 export class HillGround implements Ground {
   readonly flat = false;
+  readonly peak: number;
   private readonly ny: Float64Array;
   // (Per street: its profile's y0, y1, first mouth m0, eased length E, curve c and grade g; and its
   // line for projecting a point onto it: straight, its start and direction; an arc, its centre, its
@@ -167,36 +181,31 @@ export class HillGround implements Ground {
   private readonly E: Float64Array; private readonly c: Float64Array; private readonly g: Float64Array;
   private readonly sx: Float64Array; private readonly sz: Float64Array; private readonly sc: Float64Array; private readonly ss: Float64Array;
   private readonly sk: Float64Array; private readonly sr: Float64Array; private readonly sa: Float64Array;
-  private readonly len: Float64Array; private readonly band: Float64Array; private readonly mEnd: Float64Array;
+  protected readonly len: Float64Array; protected readonly band: Float64Array; private readonly mEnd: Float64Array;
   private readonly base: Float64Array;
-  // (Each draped block's faces, dfAt[b] to dfAt[b + 1] in dfF, each with its kind in dfK (0 at the
-  // block's top height yU[b], 1 at its bottom yL[b], 2 climbing); and each level face's rows of lots
-  // as holds, drAt[j] to drAt[j + 1]: from drA0 to drA1 along the face, drH deep from its pavement
-  // back. No faces for a block that is not draped.)
-  private readonly dfAt: Int32Array; private readonly dfF: Int32Array; private readonly dfK: Uint8Array;
-  private readonly drAt: Int32Array; private readonly drA0: Float64Array; private readonly drA1: Float64Array; private readonly drH: Float64Array;
-  private readonly yU: Float64Array; private readonly yL: Float64Array;
-  // (Each climbing face of a draped block's blend widths at its stations, dcAt[j] to dcAt[j + 1] in dcW.)
-  private readonly dcAt: Int32Array; private readonly dcW: Float64Array;
-  private readonly pads: ReadonlyMap<number, readonly CityFilePad[]>;
+  // (Each block: 1 where it is sloped and the field answers it.)
+  private readonly sl: Uint8Array;
   // (The index: tiles from (tx0, tz0), tw across; tile t's streets are tStreet[tsAt[t]..tsAt[t + 1]]
   // and its nodes tNode[tnAt[t]..tnAt[t + 1]], each node with its plate's squared radius.)
   private readonly tx0: number; private readonly tz0: number; private readonly tw: number; private readonly th: number;
   private readonly tsAt: Int32Array; private readonly tStreet: Int32Array; private readonly tnAt: Int32Array; private readonly tNode: Int32Array;
   private readonly plate2: Float64Array;
-  // (The last projection's station and offset: scratch, so a projection allocates nothing.)
-  private ps = 0; private po = 0;
+  // (The last projection's station and offset: scratch, so a projection makes no object.)
+  protected ps = 0; protected po = 0;
   // (The ring: the rim's box (x0, z0, x1, z1) and its middle; A(θ)'s three waves, each its count
   // round the town, its phase and its weight; and each corridor's axis, its start, its direction
   // out and its half width.)
   private readonly rim = new Float64Array(4); private readonly mx: number; private readonly mz: number;
   private readonly waves = new Float64Array(9); private readonly corr: Float64Array;
-  // (Each park block's roll, 5 to a block: its height, its two waves' numbers along x and z, and
-  // their phases; 0 high off the parks.)
-  private readonly roll: Float64Array;
+  // The file's height field, decoded (decodeField), or null; and its grid's corner, cell and cells
+  // across (n, or -1 with no field) and samples, which `field` reads.
+  readonly grid: FieldGrid | null;
+  private readonly fx0: number; private readonly fz0: number; private readonly fc: number; private readonly fn: number; private readonly fh: Uint16Array;
 
-  constructor(private readonly G: CityGraph, D: GroundData) {
-    const N = G.nodes.length, S = G.streets.length;
+  constructor(protected readonly G: CityGraph, D: GroundData) {
+    const N = G.nodes.length, S = G.streets.length, F = D.field ?? null;
+    this.grid = F;
+    this.fx0 = F?.x0 ?? 0; this.fz0 = F?.z0 ?? 0; this.fc = F?.cell ?? 1; this.fn = F ? F.n : -1; this.fh = F?.h ?? new Uint16Array(0);
     this.ny = Float64Array.from({ length: N }, (_, i) => D.heights ? D.heights[i] : G.nodes[i].y);
     this.y0 = new Float64Array(S); this.y1 = new Float64Array(S); this.m0 = new Float64Array(S);
     this.E = new Float64Array(S); this.c = new Float64Array(S); this.g = new Float64Array(S);
@@ -216,13 +225,21 @@ export class HillGround implements Ground {
         this.sr[i] = Math.abs(r); this.sa[i] = Math.atan2(st.z0 - this.sz[i], st.x0 - this.sx[i]);
       }
     }
-    this.base = new Float64Array(G.blocks.length);
+    // Each block's base, and whether it is sloped: a land block whose junctions differ in height,
+    // answered by the field where the field's grid holds the whole block (tools/hilldraft.ts refuses
+    // a block outside it, its check F6).
+    this.base = new Float64Array(G.blocks.length); this.sl = new Uint8Array(G.blocks.length);
+    const gx1 = this.fx0 + this.fn * this.fc, gz1 = this.fz0 + this.fn * this.fc;
     for (const B of G.blocks) {
-      let lo = Infinity;
-      for (const f of B.faces) { const st = G.streets[f >> 1]; lo = Math.min(lo, this.ny[st.n0], this.ny[st.n1]); }
+      let lo = Infinity, hi = -Infinity;
+      for (const f of B.faces) { const st = G.streets[f >> 1]; lo = Math.min(lo, this.ny[st.n0], this.ny[st.n1]); hi = Math.max(hi, this.ny[st.n0], this.ny[st.n1]); }
       this.base[B.id] = Number.isFinite(lo) ? lo : 0;
+      this.sl[B.id] = F && !B.water && hi > lo && B.poly.every(([x, z]) => x >= this.fx0 && x <= gx1 && z >= this.fz0 && z <= gz1) ? 1 : 0;
     }
-    this.pads = D.pads;
+    let peak = 0;
+    for (let i = 0; i < N; i++) peak = Math.max(peak, this.ny[i]);
+    for (let k = 0; k < this.fh.length; k++) peak = Math.max(peak, (this.fh[k] - FIELD_ZERO) / 100);
+    this.peak = peak;
     // The index: each street under every tile its band crosses (sampled every 4 m), each node under
     // every tile its plate reaches.
     const { x0, z0, x1, z1 } = G.bounds, M = 3 * 27 + 10;
@@ -277,70 +294,13 @@ export class HillGround implements Ground {
       }
     }
     this.corr = Float64Array.from(cs);
-    // The draped blocks: every land block whose junctions differ in height and which has a level
-    // face at its top height and one at its bottom. Each level face's lots run on in one row while
-    // the gap to the next is under a metre, and each row's hold is the strip from BANK_HOLD before
-    // its first lot to BANK_HOLD past its last, BANK_HOLD deeper than its deepest.
-    const dfAt = new Int32Array(G.blocks.length + 1), dF: number[] = [], dK: number[] = [], drAt: number[] = [0], rA0: number[] = [], rA1: number[] = [], rH: number[] = [];
-    this.yU = new Float64Array(G.blocks.length); this.yL = new Float64Array(G.blocks.length);
-    for (const B of G.blocks) {
-      dfAt[B.id] = dF.length;
-      if (B.park || B.water) continue;
-      let hi = -Infinity, lo = Infinity;
-      for (const f of B.faces) { const st = G.streets[f >> 1]; hi = Math.max(hi, this.ny[st.n0], this.ny[st.n1]); lo = Math.min(lo, this.ny[st.n0], this.ny[st.n1]); }
-      const kind = (f: number) => { const i = f >> 1; return this.y0[i] !== this.y1[i] ? 2 : this.y0[i] === hi ? 0 : this.y0[i] === lo ? 1 : 2; };
-      if (!(hi > lo) || !B.faces.some((f) => kind(f) === 0) || !B.faces.some((f) => kind(f) === 1)) continue;
-      this.yU[B.id] = hi; this.yL[B.id] = lo;
-      for (const f of B.faces) {
-        dF.push(f); dK.push(kind(f));
-        const ks = (D.lots.get(B.id) ?? []).filter((L) => L.f === f).sort((p, q) => p.a0 - q.a0);
-        for (let i = 0; i < ks.length;) {
-          let j = i, d = ks[i].d;
-          while (j + 1 < ks.length && ks[j + 1].a0 - ks[j].a1 < 1) { j++; d = Math.max(d, ks[j].d); }
-          rA0.push(ks[i].a0 - BANK_HOLD); rA1.push(ks[j].a1 + BANK_HOLD); rH.push(d + BANK_HOLD);
-          i = j + 1;
-        }
-        drAt.push(rA0.length);
-      }
-    }
-    dfAt[G.blocks.length] = dF.length;
-    this.dfAt = dfAt; this.dfF = Int32Array.from(dF); this.dfK = Uint8Array.from(dK);
-    this.drAt = Int32Array.from(drAt); this.drA0 = Float64Array.from(rA0); this.drA1 = Float64Array.from(rA1); this.drH = Float64Array.from(rH);
-    // Each climbing face's blend widths, by station (bankHill).
-    const dcAt = new Int32Array(dF.length + 1), W: number[] = [], P = { x: 0, z: 0, h: 0 };
-    for (const B of G.blocks) for (let j = dfAt[B.id]; j < dfAt[B.id + 1]; j++) {
-      dcAt[j] = W.length;
-      if (this.dfK[j] !== 2) continue;
-      const f = this.dfF[j], L = G.faceLen(f), m = Math.max(1, Math.ceil(L / BLEND_STEP)), o = W.length, ds: number[] = [], gs: number[] = [];
-      for (let q = 0; q <= m; q++) {
-        const a = Math.min(L, q * BLEND_STEP), cy = this.face(f, a);
-        let d = 0, g = Math.abs(this.grade(f >> 1, f & 1 ? L - a : a));
-        for (const n of BLEND_IN) { G.facePt(f, a, n, P); this.section(B.id, P.x, P.z); d = Math.max(d, Math.abs(cy - this.sy)); g = Math.max(g, this.sg); }
-        ds.push(d); gs.push(g);
-      }
-      for (let q = 0; q <= m; q++) {
-        let g = 0;
-        for (let r = Math.max(0, q - BLEND_NEAR); r <= Math.min(m, q + BLEND_NEAR); r++) g = Math.max(g, gs[r]);
-        W.push(bankBlend(ds[q], g));
-      }
-      for (let q = o + 1; q < W.length; q++) W[q] = Math.max(W[q], W[q - 1] - BLEND_EASE * BLEND_STEP);
-      for (let q = W.length - 2; q >= o; q--) W[q] = Math.max(W[q], W[q + 1] - BLEND_EASE * BLEND_STEP);
-    }
-    dcAt[dF.length] = W.length;
-    this.dcAt = dcAt; this.dcW = Float64Array.from(W);
-    this.roll = new Float64Array(G.blocks.length * 5);
-    for (const B of G.blocks) {
-      if (!B.park || B.water) continue;
-      const h = (k: number) => hash2(B.id, k, seed, 0x9a7c);
-      this.roll.set([ROLL * (0.5 + 0.5 * h(0)), 2 * Math.PI / (40 + 30 * h(1)), 2 * Math.PI / (40 + 30 * h(2)), 2 * Math.PI * h(3), 2 * Math.PI * h(4)], B.id * 5);
-    }
   }
   private tileOf(tx: number, tz: number) {
     const i = tx - this.tx0, j = tz - this.tz0;
     return i < 0 || j < 0 || i >= this.tw || j >= this.th ? -1 : j * this.tw + i;
   }
   // (x, z) projected onto street i's centre line: ps its station (unclamped), po its offset to the right.
-  private project(i: number, x: number, z: number) {
+  protected project(i: number, x: number, z: number) {
     const k = this.sk[i];
     if (k === 0) {
       const dx = x - this.sx[i], dz = z - this.sz[i];
@@ -354,7 +314,7 @@ export class HillGround implements Ground {
 
   at(x: number, z: number): number {
     const G = this.G, tx = Math.floor(x / TILE), tz = Math.floor(z / TILE);
-    // In a block: its lots' pads, a park's pads, else its base.
+    // In a block: the field in a sloped one, else its base.
     const bl = G.blocksOver(tx, tz);
     for (let i = 0; i < bl.length; i++) if (groundInPoly(G.blocks[bl[i]].poly, x, z)) return this.inBlock(bl[i], x, z);
     const t = this.tileOf(tx, tz);
@@ -377,10 +337,7 @@ export class HillGround implements Ground {
     const r = this.rim;
     return near >= 0 && x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3] ? this.ny[near] : this.ring(x, z);
   }
-  private inBlock(b: number, x: number, z: number): number {
-    if (this.dfAt[b + 1] > this.dfAt[b]) return this.onGrid(b, BANK_CELL, x, z);
-    return this.G.blocks[b].park ? this.park(b, x, z) : this.base[b];
-  }
+  protected inBlock(b: number, x: number, z: number): number { return this.sl[b] ? this.field(x, z) : this.base[b]; }
   street(i: number, s: number): number {
     const u = s - this.m0[i], E = this.E[i], c = this.c[i], g = this.g[i];
     if (g === 0) return this.y0[i];
@@ -414,106 +371,42 @@ export class HillGround implements Ground {
   face(f: number, a: number): number { const i = f >> 1; return this.street(i, f & 1 ? this.len[i] - a : a); }
   levelFace(f: number): boolean { const i = f >> 1; return this.y0[i] === this.y1[i]; }
   blockBase(b: number): number { return this.base[b]; }
-  draped(b: number): boolean { return this.dfAt[b + 1] > this.dfAt[b]; }
+  sloped(b: number): boolean { return this.sl[b] === 1; }
+  // The field's surface at (x, z): each cell cut from its corner (X, Z) to (X + cell, Z + cell), the
+  // height flat across each half between its corners' samples, as city.ts fieldGround draws it; 0
+  // off the grid. (Summed in centimetres and divided last, so a level cell answers its samples'
+  // height exactly, as a lot's pad or a level face's datum has it.)
+  field(x: number, z: number): number {
+    const n = this.fn, u = (x - this.fx0) / this.fc, v = (z - this.fz0) / this.fc;
+    if (!(u >= 0 && v >= 0 && u <= n && v <= n)) return 0;
+    const i = u < n ? Math.floor(u) : n - 1, j = v < n ? Math.floor(v) : n - 1, fu = u - i, fv = v - j, h = this.fh, k = j * (n + 1) + i, a = h[k];
+    if (fu >= fv) return (a - FIELD_ZERO + (h[k + 1] - a) * fu + (h[k + n + 2] - h[k + 1]) * fv) / 100;
+    return (a - FIELD_ZERO + (h[k + n + 2] - h[k + n + 1]) * fu + (h[k + n + 1] - a) * fv) / 100;
+  }
+  // The rise over run of the field's triangle at (x, z) (`field`'s cut), 0 off the grid.
+  slope(x: number, z: number): number {
+    const n = this.fn, u = (x - this.fx0) / this.fc, v = (z - this.fz0) / this.fc;
+    if (!(u >= 0 && v >= 0 && u <= n && v <= n)) return 0;
+    const i = u < n ? Math.floor(u) : n - 1, j = v < n ? Math.floor(v) : n - 1, h = this.fh, k = j * (n + 1) + i;
+    const up = u - i >= v - j, dx = up ? h[k + 1] - h[k] : h[k + n + 2] - h[k + n + 1], dz = up ? h[k + n + 2] - h[k + 1] : h[k + n + 1] - h[k];
+    return Math.sqrt(dx * dx + dz * dz) / (100 * this.fc);
+  }
   // The countryside ring's ground: its hill (ringHill) at the corners of the RING_CELL grid, flat
   // across each triangle as outskirts.ts draws it. (Well inside the rim and past RING_OUT, 0 at once.)
   ring(x: number, z: number): number {
     const r = this.rim, dx = Math.max(r[0] - x, 0, x - r[2]), dz = Math.max(r[1] - z, 0, z - r[3]), d2 = dx * dx + dz * dz;
     if (d2 < (RING_IN - 2 * RING_CELL) ** 2 || d2 > (RING_OUT + 2 * RING_CELL) ** 2) return 0;
-    return this.onGrid(-1, RING_CELL, x, z);
-  }
-  // Park block b's ground: its hill (parkHill) at the corners of its grid (parkCell), flat across
-  // each triangle as city.ts parkGround draws it.
-  park(b: number, x: number, z: number): number { return this.onGrid(b, parkCell(this.G.blocks[b].area), x, z); }
-  // Draped block b's ground: its bank (bankHill) at the corners of its BANK_CELL grid, flat across
-  // each triangle as city.ts parkGround draws it, at any point whether in the block or not.
-  bank(b: number, x: number, z: number): number { return this.onGrid(b, BANK_CELL, x, z); }
-  // A grid's surface at (x, z): each c-square cut from its corner (X, Z) to (X + c, Z + c), the
-  // height flat across each half between its corners' heights. b is the park or draped block, or -1
-  // for the ring.
-  // (The corners' heights go through hy, which keeps V8 from boxing each one it returns. A grid
-  // corner itself is its own height, which parkGround asks for each cell's corners.)
-  private onGrid(b: number, c: number, x: number, z: number): number {
-    const gx = Math.floor(x / c), gz = Math.floor(z / c), u = x / c - gx, v = z / c - gz, X = gx * c, Z = gz * c, H = this.hy;
-    this.hill(b, X, Z, 0);
+    const c = RING_CELL, gx = Math.floor(x / c), gz = Math.floor(z / c), u = x / c - gx, v = z / c - gz, X = gx * c, Z = gz * c, H = this.hy;
+    this.ringHill(X, Z, 0);
     if (u === 0 && v === 0) return H[0];
-    this.hill(b, X + c, Z + c, 1);
-    if (u >= v) { this.hill(b, X + c, Z, 2); return H[0] + u * (H[2] - H[0]) + v * (H[1] - H[2]); }
-    this.hill(b, X, Z + c, 2);
+    this.ringHill(X + c, Z + c, 1);
+    if (u >= v) { this.ringHill(X + c, Z, 2); return H[0] + u * (H[2] - H[0]) + v * (H[1] - H[2]); }
+    this.ringHill(X, Z + c, 2);
     return H[0] + v * (H[2] - H[0]) + u * (H[1] - H[2]);
   }
+  // (The ring's grid corners' heights go through hy, which keeps V8 from boxing each one it returns.
+  // A grid corner itself is its own height, which outskirts.ts asks for each cell's corners.)
   private readonly hy = new Float64Array(3);
-  private hill(b: number, x: number, z: number, k: number) { if (b < 0) this.ringHill(x, z, k); else if (this.dfAt[b + 1] > this.dfAt[b]) this.bankHill(b, x, z, k); else this.parkHill(b, x, z, k); }
-  // Draped block b's bank (the comment at BANK_CELL), written to hy[k]. A is the point's distance
-  // from the nearest of the block's top faces' pavement backs and their rows' holds (each a strip
-  // along its face in from its pavement back: `outside`), less than 0 inside a hold; B is the same
-  // over its bottom faces, so round a row's end the bank turns on a circle about its hold's corner.
-  // Where A is 0 or less the ground is the top height yU, where B is, the bottom height yL, and
-  // elsewhere the eased profile (the street profile's shape, with BANK_CURVE in place of its curve)
-  // A m down a bank A + B wide (`section`). Then each climbing face pulls it to its own profile's
-  // height at its pavement back: the ground runs linearly from that height there to the bank's, the
-  // face's blend width in (past either end of the street, from the back's nearer end). That distance
-  // is signed and unclamped, so a grid triangle across the back is planar across it. The width is
-  // set at stations BLEND_STEP m apart along the face: bankBlend of the largest difference between
-  // the street and the section at points BLEND_IN in from the back there, against the steepest of
-  // the street's grade and the section's slope at those points and BLEND_NEAR stations either side,
-  // since the blend's grade along the street mixes the two. No station's width is narrower than its
-  // neighbour's less BLEND_EASE a metre: a width that followed each point's own section would change
-  // fast along the face where the bank is steep, and the blend with it.
-  private bankHill(b: number, x: number, z: number, k: number): void {
-    this.section(b, x, z);
-    const j0 = this.dfAt[b], j1 = this.dfAt[b + 1], y = this.sy;
-    let t = 1, out = y;
-    for (let j = j0; j < j1; j++) {
-      if (this.dfK[j] !== 2) continue;
-      const f = this.dfF[j], i = f >> 1, L = this.len[i];
-      this.project(i, x, z);
-      const a = f & 1 ? L - this.ps : this.ps, over = a < 0 ? -a : a > L ? a - L : 0;
-      let n = (f & 1 ? -this.po : this.po) - (this.band[i] - 1);
-      if (over > 0) n = Math.sqrt((n > 0 ? n * n : 0) + over * over);
-      if (n >= 40) continue;
-      // (The blend's width at a: between its stations' widths, each BLEND_STEP m apart.)
-      const o = this.dcAt[j], m = this.dcAt[j + 1] - o - 1, q = Math.min(m, Math.max(0, a / BLEND_STEP)), q0 = Math.min(m - 1, Math.floor(q));
-      const u = n / (this.dcW[o + q0] + (this.dcW[o + q0 + 1] - this.dcW[o + q0]) * (q - q0));
-      if (u < t) { t = u; out = this.street(i, this.ps) + (y - this.street(i, this.ps)) * u; }
-    }
-    this.hy[k] = Math.min(this.yU[b], Math.max(this.yL[b], out));   // (a grid point past a climbing back extrapolates its blend)
-  }
-  // The bank's section at (x, z) in draped block b, before the climbing streets' blends: its height
-  // to sy and its slope to sg.
-  private sy = 0; private sg = 0;
-  private section(b: number, x: number, z: number): void {
-    const j0 = this.dfAt[b], j1 = this.dfAt[b + 1], yU = this.yU[b], yL = this.yL[b], R = yU - yL;
-    let A = Infinity, Bd = Infinity;
-    for (let j = j0; j < j1; j++) {
-      const kd = this.dfK[j];
-      if (kd === 2) continue;
-      const f = this.dfF[j], i = f >> 1;
-      this.project(i, x, z);
-      const a = f & 1 ? this.len[i] - this.ps : this.ps, n = (f & 1 ? -this.po : this.po) - (this.band[i] - 1);
-      let d = this.outside(a, n, 0, this.len[i], 0);
-      for (let r = this.drAt[j]; r < this.drAt[j + 1]; r++) { const e = this.outside(a, n, this.drA0[r], this.drA1[r], this.drH[r]); if (e < d) d = e; }
-      if (kd === 0) { if (d < A) A = d; } else if (d < Bd) Bd = d;
-    }
-    let y = yU, g = 0;
-    if (A > 0) {
-      if (Bd <= 0) y = yL;
-      else {
-        const w = A + Bd, c = Math.min(BANK_CURVE, w / 2), s = R / (w - c);
-        if (A < c) { y = yU - s * A * A / (2 * c); g = s * A / c; }
-        else if (A <= w - c) { y = yU - s * (A - c / 2); g = s; }
-        else { y = yL + s * (w - A) * (w - A) / (2 * c); g = s * (w - A) / c; }
-      }
-    }
-    this.sy = y; this.sg = g;
-  }
-  // How far the point (a, n) of a face's frame lies outside the strip from a0 to a1 along it and
-  // from its pavement back to h in: its distance to the strip, or less than 0 inside it, by its
-  // distance in from the far side.
-  private outside(a: number, n: number, a0: number, a1: number, h: number): number {
-    const ea = a < a0 ? a0 - a : a > a1 ? a - a1 : 0, en = n - h;
-    return ea > 0 ? Math.sqrt(ea * ea + (en > 0 ? en * en : 0)) : en;
-  }
   // The ring's hill (the comment at RING_IN): A(θ) sin² of π across the span from RING_IN to
   // RING_OUT, less RING_SLOP at each end, at d, the distance out from the rim; times each corridor's
   // rise. It is written to hy[k].
@@ -535,38 +428,6 @@ export class HillGround implements Ground {
     for (let k = 0; k < 9; k += 3) { w += W[k + 2] * Math.cos(W[k] * t + W[k + 1]); ws += W[k + 2]; }
     const s = Math.sin(Math.PI * (d - RING_IN - RING_SLOP) / (RING_OUT - RING_IN - 2 * RING_SLOP));
     this.hy[k] = ((RING_LO + RING_HI) / 2 + (RING_HI - RING_LO) / 2 * w / ws) * s * s * m;
-  }
-  // Park block b's hill: its faces' pavement heights blended by the inverse square of the distance
-  // to each face's back, which is each face's own height on its edge, plus a roll that is 0 within
-  // ROLL_IN of the edges, and level over each pad out past its radius (PAD_HOLD, PAD_SKIRT). It is
-  // written to hy[k].
-  private parkHill(b: number, x: number, z: number, k: number): void {
-    const B = this.G.blocks[b], fs = B.faces;
-    let sw = 0, sh = 0, dm = Infinity, y = NaN;
-    for (let j = 0; j < fs.length; j++) {
-      const i = fs[j] >> 1, L = this.len[i];
-      this.project(i, x, z);
-      const s = this.ps < 0 ? 0 : this.ps > L ? L : this.ps, over = this.ps - s, n = Math.max(0, Math.abs(this.po) - (this.band[i] - 1));
-      const d2 = n * n + over * over, h = this.street(i, s);
-      if (d2 < 1e-12) { y = h; break; }
-      sw += 1 / d2; sh += h / d2; if (d2 < dm) dm = d2;
-    }
-    if (y !== y) {
-      const R = this.roll, o = 5 * b;
-      y = sh / sw + R[o] * (0.5 + 0.25 * Math.cos(R[o + 1] * x + R[o + 3]) + 0.25 * Math.cos(R[o + 2] * z + R[o + 4])) * groundEase((Math.sqrt(dm) - ROLL_IN) / (ROLL_FULL - ROLL_IN));
-    }
-    const pads = this.pads.get(b);
-    this.hy[k] = y;
-    if (!pads) return;
-    const hold = PAD_HOLD * parkCell(B.area);
-    let w = 0, py = 0;
-    for (let q = 0; q < pads.length; q++) {
-      const p = pads[q], d = Math.sqrt((x - p[0]) * (x - p[0]) + (z - p[1]) * (z - p[1])) - p[2] - hold;
-      if (d <= 0) { this.hy[k] = p[3]; return; }
-      const e = 1 - groundEase(d / PAD_SKIRT);
-      if (e > w) { w = e; py = p[3]; }
-    }
-    this.hy[k] = y + (py - y) * w;
   }
 }
 
