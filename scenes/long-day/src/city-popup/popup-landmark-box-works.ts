@@ -44,9 +44,9 @@ export interface BoxWorksCards { cards: PpCards; slot: (x: number, z: number, hx
 // a given for each.
 export const BOX_WORKS = {
   y0: 0.13,                                   // the block's raised base (grid.ts LOT_TOP)
-  warehouse: 5.0,                             // the warehouse's depth behind its dock wall
+  warehouse: 5.0,                             // metres: the warehouse runs this deep behind its dock wall
   panel: { a0: 9.4, a1: 50.6, back: 41.7, gap: 0.3 },   // (gap: behind the warehouse)
-  factory: { a: 6.0, d: 2.3, h: 7.4, teeth: 4, tooth: 2.4, chimney: { u: 3.6, v: 1.0, w: 1.3, h: 3.4 } },   // (half-widths along u and v; heights)
+  factory: { a: 6.0, d: 2.3, h: 7.4, teeth: 4, tooth: 2.4, chimney: { u: 3.6, v: 1.0, w: 1.3, h: 3.4 } },   // (half-widths along u and v; heights; teeth must be even, bxwFactory)
   line: { n: 8.5, table: 1.18, reel: 48.9, reelR: 1.25, cutter: 45.3, crease: 43.0, folder: 40.4, belt: [39.6, 35.2] as const, pallet: 34.3 },
   box: { w: 1.0, d: 1.2, h: 0.6 },            // a box: along a, along n, its sides' height
   period: 2.0,                                // seconds between blanks
@@ -133,10 +133,10 @@ function bxwTeeth(u0: number, u1: number, v0: number, n: number, R: number, flip
 // back walls, and for each tooth a sloping sheet and an upright strip of glass at its high end. On
 // its front and back each are two rows of window squares, a huge door to two-thirds of its height
 // and grass along its foot; and a striped chimney on its roof, puffing cotton wool. Everything keeps to one
-// side of each middle line or is split there. Under the line along u, the roof's teeth and the
-// chimney reach about 1.3 m past the panel's half (11.2 m) since the warehouse took the panel's
-// front. They are left so on purpose: renders of the fold show nothing past the panel's edge, and the
-// folded panel hides its pieces.
+// side of each middle line or is split there. Under the line along u, the roof's teeth reach
+// 0.85 m and the chimney 1.25 m past the panel's half (11.2 m), since the warehouse took the
+// panel's front. They are left so on purpose: the viewer's popupworks route=side shots show nothing past the
+// panel's edge as it folds, and the folded panel hides its pieces.
 function bxwFactory(c: PpCards, B: PpBlockRef, r: () => number) {
   const b = c.b, F = BXW.factory, X = B.x, Z = B.z, Y = B.y0, A = F.a, D = F.d, H = F.h;
   c.piece({ block: B, mech: ["spine", "spine"] });
@@ -154,8 +154,8 @@ function bxwFactory(c: PpCards, B: PpBlockRef, r: () => number) {
     for (const s of [-1, 1]) for (const [cu, cv] of [[2.7, 2.0], [4.6, 2.0], [2.7, 4.9], [4.6, 4.9]]) kgWindow(b, F0, r, s * cu, cv, 1.3, KG.red);
     kgCutQ(b, B, at(KG_STEP * 2.4), U, bxwGrass(r, 2 * A), KG_TG, KG.grass, true);   // (its front face alone, as kgGrass cuts it)
   }
-  // (The teeth rise towards -x on both walls, so a tooth's high end is its -x end. The teeth's
-  // ends fall on x = X, so no sheet crosses that line; each is split at z = Z.)
+  // (The teeth rise towards -x on both walls, so a tooth's high end is its -x end. F.teeth is even,
+  // so the teeth's ends fall on x = X and no sheet crosses that line; each is split at z = Z.)
   const tw = (2 * A + 0.4) / F.teeth;
   for (let i = 0; i < F.teeth; i++) {
     const hi = X - A - 0.2 + i * tw, lo = hi + tw;
