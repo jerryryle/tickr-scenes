@@ -375,6 +375,9 @@ function buildStreetPart(g: Batch, s: Batch, plan: CityPlan, st: CStreet, ox: nu
 // in the desert, else a brick or apartment front under a cornice; a shop may have neon and, three
 // floors up or more, a fire escape (CityStyle neon, fireEscapes); a tall, wide tower may step in
 // to a crown of a few floors.
+// The recipes that draw a lot's building over its lot's rect: the shared one, and the Victorian
+// city's (victorian-build.ts lot), which a hill town's field and checks treat alike.
+export const LOT_BUILDINGS: ReadonlySet<string> = new Set(["lotBuilding", "vicLot"]);
 DRAW.lotBuilding = (R, _g, s, rnd) => {
   const [x0, z0, x1, z1] = R.rect as number[], b: Rect = { x0, z0, x1, z1 }, wall = R.wall as number, side = R.side as number;
   const door = (dx0: number, dx1: number, n: number, painted = false) => {
@@ -810,7 +813,7 @@ export function fieldGround(g: Batch, plan: CityPlan, cx: number, cz: number) {
     }
     for (const r of plan.contents?.blocks.get(b) ?? []) {
       const rect = r.rect as number[] | undefined, at = r.at;
-      if (r.k !== "lotBuilding" || typeof r.side !== "number" || r.side < 0 || !rect || !at) continue;
+      if (!LOT_BUILDINGS.has(r.k) || typeof r.side !== "number" || r.side < 0 || !rect || !at) continue;
       const fr = { ox: at[0], oz: at[1], rot: at[2] }, q = [[rect[0] + FOOT_IN, rect[1] + FOOT_IN], [rect[2] - FOOT_IN, rect[1] + FOOT_IN], [rect[2] - FOOT_IN, rect[3] - FOOT_IN], [rect[0] + FOOT_IN, rect[3] - FOOT_IN]].map(([x, z]) => frameApply(fr, x, z) as [number, number]);
       const id = fid++;
       fill(q, (k) => { foot[k] = id; });

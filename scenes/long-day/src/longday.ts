@@ -225,7 +225,10 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       }
       return g;
     };
-    streamer = new ChunkStreamer(engine.world, BLOCK, withOcclusion, STREAM_RADIUS, 1, (cx, cz) => cityDistance(cx, cz) > RING);
+    // (A city block is drawn whole from the tile holding its centroid, which a wide one, such as a
+    // hill town's bank, can put past the stream's radius: those tiles are built too.)
+    const G = journey.plan.graph;
+    streamer = new ChunkStreamer(engine.world, BLOCK, withOcclusion, STREAM_RADIUS, 1, (cx, cz) => cityDistance(cx, cz) > RING, (cx, cz) => G.homesOver(cx, cz));
     streamer.cacheLimit = CHUNK_CACHE_BYTES;
     streamer.exact = PREVIEW;   // a scrubbed frame shows the same blocks as the played one
     streamer.keepCached = () => signAtlas.freeSlots >= SIGN_RESERVE && plateAtlas.freeSlots >= PLATE_RESERVE;
