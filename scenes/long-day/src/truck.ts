@@ -532,7 +532,7 @@ export class Truck {
   private tabletMat = new THREE.MeshBasicMaterial({ map: placeholderTexture() });
   private strapMat = strapMaterial();
   private tabletCanvas: { canvas: any; g: CanvasRenderingContext2D } | null = null;
-  private exhaust: THREE.Vector3[] = [];
+  readonly exhaust: THREE.Vector3[] = [];   // (These are the exhaust's mouths in the body's frame. tools/run/views.ts films them.)
   private puffTimer = 0;
   private time = 0;
   private m4 = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler();

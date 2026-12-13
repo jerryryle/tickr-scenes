@@ -17,7 +17,8 @@
 // "look:x,z,dy,tx,tz,tdy;..." the same in the journey's coordinates with each height over the
 // ground there), "fly:x,z,y,tx,tz,ty;..." (a flight through camera places in the journey's
 // coordinates, each looking at its point, 8 s from each to the next), "chase" (12 m behind the
-// truck, 4 m to its left and 5.5 m up, looking 30 m past its nose), "orbit" or "street" (a tour of
+// truck, 4 m to its left and 5.5 m up, looking 30 m past its nose), "exhaust" (following the
+// truck, on its exhaust's first mouth as the puffs leave it), "orbit" or "street" (a tour of
 // the nearest downtown); at a stop "rear", "door", "yard", "dock", "dockIn", "dockSide", "top"
 // and "siteEdge", and "crewSide", "crewBack", "crewFront", "crewQ" (close on the driver on foot
 // with a long lens); "elevated" (panning along the first elevated line out over its
