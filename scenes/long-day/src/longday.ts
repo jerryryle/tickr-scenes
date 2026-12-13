@@ -872,8 +872,10 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       countryWorld.group.visible = true; atmosphere.prepare(true); for (const th of THEMES) th.compile?.(true); truck.honk(0);
       engine.precompile();
       // (And the town's traffic and passers-by drawn once: after a start out on the road, their
-      // first draw came at the first hand-over, 60 ms each on a Mac.)
-      engine.warm((o: any) => o.material === movers || o.material === people);
+      // first draw came at the first hand-over, 60 ms each on a Mac. The exhaust's puffs are drawn
+      // too: their streetlight makes the puffs' program a long one, and the first puff comes in the
+      // first seconds.)
+      engine.warm((o: any) => o.material === movers || o.material === people || o.material === puffs.mesh.material);
       countryWorld.group.visible = false; atmosphere.prepare(false); for (const th of THEMES) th.compile?.(false); truck.honk(-1);
     },
     render(ctx, frame) {

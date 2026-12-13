@@ -50,7 +50,7 @@ export class TestViews implements TestCamera {
     this.eyes = v.startsWith("eye:") ? v.slice(4).split(";").map((e) => e.split(",").map(Number)) : null;
     this.looks = v.startsWith("look:") ? v.slice(5).split(";").map((e) => e.split(",").map(Number)) : null;
     this.fly = v.startsWith("fly:") ? v.slice(4).split(";").map((e) => e.split(",").map(Number)) : null;
-    this.touring = v !== "" && !["countryTop", "vignette", "rear", "door", "yard", "dock", "dockIn", "dockSide", "siteEdge", "jam", "top", "chase"].includes(v) && !v.startsWith("crew");
+    this.touring = v !== "" && !["countryTop", "vignette", "rear", "door", "yard", "dock", "dockIn", "dockSide", "siteEdge", "jam", "top", "chase", "exhaust"].includes(v) && !v.startsWith("crew");
   }
   frame(dt: number) {
     const took = this.fixed(dt) || this.tour(dt);
@@ -177,6 +177,14 @@ export class TestViews implements TestCamera {
       engine.camera.position.set(d.x + Math.cos(h) * o[0] + Math.sin(h) * o[1], d.y + 1.5, d.z - Math.sin(h) * o[0] + Math.cos(h) * o[1]);
       engine.camera.lookAt(d.x, d.y + 0.95, d.z);
       focus.copy(truck.root.position); updateDriverSpot(engine.camera, null); return true;
+    }
+    if (this.view === "exhaust" && truck.exhaust.length) {   // Test renders look at the exhaust's first mouth: a stack from behind on the street side, a pipe from behind the truck along the side it blows out to.
+      const m = truck.exhaust[0], h = truck.heading, p = truck.root.position, stack = m.y > 3;
+      const at = (x: number, y: number, z: number) => new THREE.Vector3(p.x + Math.cos(h) * x + Math.sin(h) * z, p.y + y, p.z - Math.sin(h) * x + Math.cos(h) * z);
+      engine.camera.fov = stack ? 40 : 26; engine.camera.updateProjectionMatrix();
+      if (stack) { engine.camera.position.copy(at(m.x - 8, m.y + 1.6, -7)); engine.camera.lookAt(at(m.x, m.y + 0.6, 0)); }
+      else { engine.camera.position.copy(at(m.x - 11, 2.4, m.z + 2)); engine.camera.lookAt(at(m.x, 1, m.z + 1)); }
+      focus.copy(p); updateDriverSpot(engine.camera, null); return true;
     }
     if (this.view === "rear" || this.view === "door" || this.view === "yard") {   // test renders: close on the back of the truck (street side), towards the building, or down on the yard beside it
       // (Heights are over the truck's or the door's ground: a hill town's street or lot is raised.)
