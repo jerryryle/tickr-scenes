@@ -158,6 +158,9 @@ function buildingVariant(x: number, z: number): number {
   return Math.floor(hash2(Math.round(x * 2), Math.round(z * 2), FACADE_SALT, 0xfacade) * FACADE_VARIANTS);
 }
 const withVariant = (tile: number, v: number) => tile < 0 ? tile : tile % FACADE_KINDS + FACADE_KINDS * v;
+// boxTile returns tile `tile` in the variant that facadeBox uses for the box over x0..x1, z0..z1, so
+// that a piece added to the box's walls shows the same windows.
+export const boxTile = (tile: number, x0: number, z0: number, x1: number, z1: number) => withVariant(tile, buildingVariant(x0 + x1, z0 + z1));
 
 // A band of identical storeys. `tile` may instead list one tile per side (+z, +x, -z, -x), e.g.
 // dock doors on a warehouse's yard side only.

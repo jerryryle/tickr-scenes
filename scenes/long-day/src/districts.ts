@@ -5,7 +5,7 @@ import { pick, range } from "./rng.ts";
 import { Batch } from "./geom.ts";
 import { DRAW } from "./contents.ts";
 import type {} from "./contents.ts";
-import { facadeBox } from "./facade.ts";
+import { BAY, boxTile, facadeBox } from "./facade.ts";
 import { FACADE } from "./facadetiles.ts";
 import type { FacadeBand } from "./facade.ts";
 import { carKindAt, carPaintAt, parkedCar } from "./cars.ts";
@@ -149,6 +149,64 @@ DRAW.pool = (R, g) => { const r = rectFrom(R.rect); g.span(r.x0, CURB_H, r.z0, r
 DRAW.conifer = (R, _g, s) => { conifer(s, R.x as number, CURB_H, R.z as number, R.h as number, (R.c as number | undefined) ?? 0x1f5a34); };
 
 
+// bayWindow draws a canted bay window on block side `side`, across a0..a1 of a front wall at n0 and
+// `out` proud of it, `floors` storeys of 3.1 m tall from y0. Its front and two canted cheeks are in
+// white trim, and each storey has a sash window on each face (two on a wide front) over a panel in
+// the wall's colour `color`. Its glass is cropped from the glass of the house's tile `tile`, in the
+// rooms of the house's column `col` from storey `v` up, so it lights after dark as the house's other
+// windows do.
+function bayWindow(s: Batch, side: number, a0: number, a1: number, n0: number, out: number, y0: number, floors: number, color: number, tile: number, col: number, v: number) {
+  const k = Math.min(out * 0.6, (a1 - a0) * 0.25), n = n0 - out, panel = shade(color, 0.92);
+  // Each face runs from p to q, swapped where needed so that it faces the street at lower n.
+  // Its parts stand e in front of it, from t0 to t1 of its length.
+  const face = (pa: number, pn: number, qa: number, qn: number, panes: number) => {
+    let [px, pz] = frontPt(side, pa, pn), [qx, qz] = frontPt(side, qa, qn);
+    const [sx, sz] = frontPt(side, (pa + qa) / 2, (pn + qn) / 2 - 1), [mx, mz] = frontPt(side, (pa + qa) / 2, (pn + qn) / 2);
+    if (-(qz - pz) * (sx - mx) + (qx - px) * (sz - mz) < 0) [px, pz, qx, qz] = [qx, qz, px, pz];
+    const L = Math.hypot(qx - px, qz - pz), nx = -(qz - pz) / L, nz = (qx - px) / L;
+    const part = (t0: number, t1: number, ya: number, yb: number, c: number, e: number, tl: number, u0 = 0, uLen = 0, v0 = 0, vLen = 0) =>
+      s.wall(px + (qx - px) * t0 + nx * e, pz + (qz - pz) * t0 + nz * e, px + (qx - px) * t1 + nx * e, pz + (qz - pz) * t1 + nz * e, ya, yb, c, tl, u0, uLen, v0, vLen);
+    part(0, 1, y0, y0 + floors * 3.1 - 0.3, 0xf2f2ea, 0, -1);
+    const m = 0.13 / L, pw = (1 - 2 * m - (panes - 1) * 0.1 / L) / panes;
+    for (let f = 0; f < floors; f++) {
+      const fy = y0 + f * 3.1;
+      part(m, 1 - m, fy + 0.3, fy + 0.85, panel, 0.02, -1);
+      for (let i = 0; i < panes; i++) {
+        const t0 = m + i * (pw + 0.1 / L);
+        part(t0, t0 + pw, fy + 1.0, fy + 2.75, 0xffffff, 0.02, tile, col + 0.38, 0.05, v + f + 0.45, 0.1);
+      }
+    }
+  };
+  face(a0 + k, n, a1 - k, n, a1 - a0 - 2 * k > 1.6 ? 2 : 1);
+  face(a0, n0, a0 + k, n, 1);
+  face(a1 - k, n, a1, n0, 1);
+}
+
+// plainWall draws a wall quad on block side `side` across a0..a1 at n, from y0 to y1, facing the
+// street at lower n. It shows tile `tile` from u0 by uLen across and from v0 by vLen up (Batch.wall).
+function plainWall(s: Batch, side: number, a0: number, a1: number, n: number, y0: number, y1: number, color: number, tile: number, u0: number, uLen: number, v0: number, vLen: number) {
+  let [px, pz] = frontPt(side, a0, n), [qx, qz] = frontPt(side, a1, n);
+  const [sx, sz] = frontPt(side, a0, n - 1);
+  if (-(qz - pz) * (sx - px) + (qx - px) * (sz - pz) < 0) [px, pz, qx, qz] = [qx, qz, px, pz];
+  s.wall(px, pz, qx, qz, y0, y1, color, tile, u0, uLen, v0, vLen);
+}
+
+// orielBrackets draws the tapered brackets under an oriel's sill on block side `side`, one `w` wide
+// at each end of a0..a1, clear of the door between them. Each slopes back from the sill's underside
+// at y, `out` proud of the front wall at n0, to the wall h lower. Each is a sloped front and two
+// side triangles.
+function orielBrackets(s: Batch, side: number, a0: number, a1: number, n0: number, out: number, y: number, h: number, w: number, color: number) {
+  const P = (a: number, n: number, yy: number): [number, number, number] => { const [x, z] = frontPt(side, a, n); return [x, yy, z]; };
+  const [ox, , oz] = P(a0, n0, 0), [sx, , sz] = P(a0, n0 - 1, 0), [ax, , az] = P(a0 + 1, n0, 0);
+  const front: [number, number, number] = [sx - ox, -out / h, sz - oz];
+  for (const e0 of [a0 + 0.05, a1 - 0.05 - w]) {
+    const e1 = e0 + w, F0 = P(e0, n0 - out, y), F1 = P(e1, n0 - out, y), W0 = P(e0, n0, y), W1 = P(e1, n0, y), B0 = P(e0, n0, y - h), B1 = P(e1, n0, y - h);
+    s.tri(...F0, ...F1, ...B1, color, front); s.tri(...F0, ...B1, ...B0, color, front);
+    s.tri(...W0, ...F0, ...B0, color, [ox - ax, 0, oz - az]);
+    s.tri(...W1, ...F1, ...B1, color, [ax - ox, 0, az - oz]);
+  }
+}
+
 // A row house (tools/ruleblocks.ts buildRowHouses) on block side `side`, from `a0` to `a1` along it, its front `n0` in:
 // its wall, floors and tile; a Victorian's gable (its colour; `alt` keeps neighbours' end faces
 // apart) and bay window, or else a flat roof and a cornice.
@@ -159,8 +217,24 @@ DRAW.rowHouse = (R, _g, s, rnd) => {
   if (R.gable !== undefined) {
     const d = FRONT_NODE[side][2], ridgeAlongX = RIGHT[d][0] !== 0;
     s.prism((r.x0 + r.x1) / 2, top + w * 0.27, (r.z0 + r.z1) / 2, depth + 0.4 + (R.alt as number) * 0.04, w * 0.54, w + 0.25, R.gable as number, ridgeAlongX ? 0 : Math.PI / 2);
-    fspan(s, side, a + w * 0.25, a + w * 0.75, CURB_H + 3.3, CURB_H + 3.1 * floors - 0.3, n0 - 0.7, n0, shade(wall, 1.06));
-    fspan(s, side, a + w * 0.2, a + w * 0.8, CURB_H + 3.1 * floors - 0.3, CURB_H + 3.1 * floors - 0.1, n0 - 0.8, n0, 0xf2f2ea);
+    // The bay window stands from the ground over a column of the wall's windows (facadeBox's bays)
+    // other than the door's. On a house one column wide, it stands over the door from the second storey.
+    // (facadeBox puts the door in the middle bay in its corner order, which runs with the frontage
+    // or against it, as tools/ruleblocks.ts doorBayA works out.)
+    const bays = Math.max(1, Math.round(w / BAY)), cw = w / bays, [fx, fz] = FWD[FRONT_NODE[side][2]];
+    const dirs: [number, number][] = [[1, 0], [0, -1], [-1, 0], [0, 1]], along = dirs[FACE_OF[side]][0] * fx + dirs[FACE_OF[side]][1] * fz > 0;
+    const doorCol = along ? Math.floor(bays / 2) : bays - 1 - Math.floor(bays / 2), c = bays === 1 ? 0 : doorCol === 0 ? bays - 1 : 0;
+    const bw = Math.min(cw - 0.3, 2.6), b0 = a + c * cw + (cw - bw) / 2, b1 = b0 + bw, out = 0.7, f0 = bays === 1 ? 1 : 0;
+    const y0 = CURB_H + f0 * 3.1, y1 = CURB_H + 3.1 * floors - 0.3, tile = boxTile(R.tile as number, r.x0, r.z0, r.x1, r.z1);
+    // Behind the bay, plain siding covers the column's own windows. The siding is a strip of the
+    // tile's wall beside its window, stretched across the column a cm proud of the wall.
+    plainWall(s, side, a + c * cw, a + (c + 1) * cw, n0 - 0.01, y0, CURB_H + 3.1 * floors, wall, tile, (along ? c : bays - 1 - c) + 0.02, 0.04, f0, floors - f0);
+    bayWindow(s, side, b0, b1, n0, out, y0, floors - f0, wall, tile, along ? c : bays - 1 - c, f0);
+    if (f0) {
+      fspan(s, side, b0, b1, y0 - 0.25, y0, n0 - out - 0.05, n0, 0xf2f2ea);
+      orielBrackets(s, side, b0, b1, n0, out + 0.05, y0 - 0.25, 0.9, 0.3, 0xf2f2ea);
+    }
+    fspan(s, side, b0 - 0.12, b1 + 0.12, y1, y1 + 0.35, n0 - out - 0.15, n0, 0xf2f2ea);
   } else {
     flatRoof(s, r, top, wall, rnd, 0);
     fspan(s, side, a, a1, top - 0.35, top + 0.1, n0 - 0.35, n0, shade(wall, 0.7));   // cornice
