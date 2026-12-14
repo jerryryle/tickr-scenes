@@ -20,7 +20,8 @@ import { FRONT_NODE, FWD, RIGHT, frontPt, inset } from "./shapes.ts";
 import { shade } from "./colour.ts";
 import type { Rect } from "./shapes.ts";
 import type { District } from "./cityplan.ts";
-import { DOOR_H, DOOR_HALF, FACE_OF, WIDE_DOOR_H, WIDE_DOOR_HALF, awning, cityTree, cm2, conifer, doorSpot, flatRoof, frontRect, fspan, sbPave, standBox } from "./citykit.ts";
+import { DOOR_H, DOOR_HALF, FACE_OF, WIDE_DOOR_H, WIDE_DOOR_HALF, awning, cityTree, cm2, conifer, doorSpot, flatRoof, frontRect, fspan, parkedTrailer, sbPave, standBox } from "./citykit.ts";
+import type { TrailerSpan } from "./citykit.ts";
 
 export const rectOf = (r: Rect) => [cm2(r.x0), cm2(r.z0), cm2(r.x1), cm2(r.z1)];
 export const rectFrom = (a: unknown): Rect => { const [x0, z0, x1, z1] = a as number[]; return { x0, z0, x1, z1 }; };
@@ -268,13 +269,16 @@ DRAW.warehouse = (R, g, s, rnd) => {
   const along = yardSide % 2 === 0;
   if (R.special === "crane") portCrane(s, Y, along, rnd);
   else if (R.special === "rail") railSpur(g, s, Y, along, rnd);
+  // Each trailer stands backed onto its dock (citykit.ts parkedTrailer). `a` runs along the dock
+  // wall, and `n` runs out from it.
+  const wallAt = [r.z1, r.x1, r.z0, r.x0][yardSide], out = yardSide < 2 ? 1 : -1, room = Math.abs([Y.z1, Y.x1, Y.z0, Y.x0][yardSide] - wallAt) - 0.5;
+  const pt = (a: number, n: number): [number, number] => along ? [a, wallAt + out * n] : [wallAt + out * n, a];
+  const tspan: TrailerSpan = (a0, a1, y0, y1, n0, n1, col) => {
+    const [x0, z0] = pt(a0, n0), [x1, z1] = pt(a1, n1);
+    s.span(Math.min(x0, x1), y0, Math.min(z0, z1), Math.max(x0, x1), y1, Math.max(z0, z1), col);
+  };
   (R.trailers as number[]).forEach((col, i) => {
-    if (!col) return;
-    const p = (along ? r.x0 : r.z0) + 2.5 + i * 4.5, L = 12;
-    if (yardSide === 0) s.span(p - 1.25, CURB_H + 1.1, r.z1 + 0.3, p + 1.25, CURB_H + 4.0, r.z1 + 0.3 + Math.min(L, Y.z1 - r.z1 - 0.5), col);
-    else if (yardSide === 2) s.span(p - 1.25, CURB_H + 1.1, r.z0 - 0.3 - Math.min(L, r.z0 - Y.z0 - 0.5), p + 1.25, CURB_H + 4.0, r.z0 - 0.3, col);
-    else if (yardSide === 1) s.span(r.x1 + 0.3, CURB_H + 1.1, p - 1.25, r.x1 + 0.3 + Math.min(L, Y.x1 - r.x1 - 0.5), CURB_H + 4.0, p + 1.25, col);
-    else s.span(r.x0 - 0.3 - Math.min(L, r.x0 - Y.x0 - 0.5), CURB_H + 1.1, p - 1.25, r.x0 - 0.3, CURB_H + 4.0, p + 1.25, col);
+    if (col) parkedTrailer(s, tspan, pt, along, (along ? r.x0 : r.z0) + 2.5 + i * 4.5, 0.3, 0.3 + Math.min(12, room), CURB_H, col);
   });
   if (R.extra === "tanks") { const tx = r.x0 + 3, tz = r.z0 + 3; for (let k = 0; k < 2; k++) s.cyl(tx + k * 5, top + 2.5, tz, 2, 5, 0xd8d8d0, 10); }
   else if (R.extra === "stack") { s.cyl(r.x1 - 2.5, top + 6, r.z1 - 2.5, 0.9, 12, 0x8a4a3a, 8); s.cyl(r.x1 - 2.5, top + 11.5, r.z1 - 2.5, 0.95, 0.6, 0xf2f2ea, 8); }

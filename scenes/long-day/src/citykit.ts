@@ -64,6 +64,45 @@ export function fspan(b: Batch, side: number, a0: number, a1: number, y0: number
   const r = frontRect(side, a0, a1, n0, n1);
   b.span(r.x0, y0, r.z0, r.x1, y1, r.z1, color);
 }
+
+// parkedTrailer draws a semi-trailer standing unhitched (a warehouse's yard, districts.ts; a deep
+// dock, docksite.ts) in its site's own frame: `a` across it (its middle at `a`), `n` along it from
+// its rear at `rear` to its nose at `front`, `y0` the ground's height. `span` draws a box over those
+// ranges (in either order) and `at` turns (a, n) into world x, z; `aAlongX` says whether `a` runs
+// along x. Its van body sits on a dark rail and has a lighter rim along the roof, logistic posts
+// down its sides, corner posts at both ends and amber and red marker lamps. Under it stand the
+// chassis rails, a slider with two axles of dual wheels, mud flaps, the rear bumper and the landing gear.
+export type TrailerSpan = (a0: number, a1: number, y0: number, y1: number, n0: number, n1: number, color: number) => void;
+export function parkedTrailer(s: Batch, span: TrailerSpan, at: (a: number, n: number) => [number, number], aAlongX: boolean,
+                              a: number, rear: number, front: number, y0: number, col: number) {
+  const u = Math.sign(front - rear), len = Math.abs(front - rear), n = (k: number) => rear + u * k;
+  const sp = (a0: number, a1: number, ya: number, yb: number, k0: number, k1: number, c: number) => span(a + a0, a + a1, y0 + ya, y0 + yb, n(k0), n(k1), c);
+  const DARK = 0x2a2b2e, STEEL = 0x55585c, POST = 0x9a9ea3, AMBER = 0xf0a020, RED = 0xc01818;
+  sp(-1.25, 1.25, 1.27, 3.92, 0, len, col);   // (This is the van body.)
+  sp(-1.27, 1.27, 3.92, 4.08, 0, len, shade(col, 0.82));   // (This is its roof rim.)
+  sp(-1.27, 1.27, 1.12, 1.27, 0, len, 0x45484c);   // (This is its bottom rail.)
+  for (let k = 0.9; k < len - 0.4; k += 1.2) for (const e of [-1, 1]) sp(e * 1.25, e * 1.28, 1.27, 3.92, k - 0.05, k + 0.05, shade(col, 0.9));
+  for (const e of [-1, 1]) for (const [k0, k1] of [[-0.04, 0.12], [len - 0.12, len + 0.03]]) sp(e * 1.13, e * 1.29, 1.1, 4.1, k0, k1, POST);   // (They reach a little past the rails' top and foot: shared planes flicker.)
+  for (const o of [-0.9, 0, 0.9]) sp(o - 0.06, o + 0.06, 3.8, 3.9, len + 0.03, len + 0.07, AMBER);
+  for (const e of [-1, 1]) { sp(e * 1.28, e * 1.31, 1.35, 1.47, len - 0.5, len - 0.38, AMBER); sp(e * 1.28, e * 1.31, 1.35, 1.47, 0.3, 0.42, RED); }
+  for (const o of [-0.5, 0.5]) sp(o - 0.08, o + 0.08, 0.95, 1.12, 0.2, len - 0.4, DARK);   // (These are the chassis rails.)
+  sp(-1.2, 1.2, 1.0, 1.12, len - 1.2, len, DARK);   // (This is the kingpin plate.)
+  sp(-0.55, 0.55, 0.85, 1.12, 0.8, 3.6, DARK);   // (This is the slider.)
+  for (const k of [1.6, 2.85]) {
+    for (const e of [-1, 1]) {
+      const [wx, wz] = at(a + e * 0.93, n(k)), [hx, hz] = at(a + e * 1.215, n(k));
+      s.cyl(wx, y0 + 0.5, wz, 0.5, 0.56, 0x1b1b1b, 8, aAlongX ? 0 : Math.PI / 2, aAlongX ? Math.PI / 2 : 0);
+      s.cyl(hx, y0 + 0.5, hz, 0.24, 0.02, 0xa0a4a8, 6, aAlongX ? 0 : Math.PI / 2, aAlongX ? Math.PI / 2 : 0);
+    }
+  }
+  for (const e of [-1, 1]) sp(e * 0.66, e * 1.2, 0.2, 0.95, 0.96, 1.0, 0x151515);   // (These are the mud flaps.)
+  sp(-1.15, 1.15, 0.45, 0.62, 0.05, 0.2, DARK);   // (This is the rear bumper with its two stays.)
+  for (const o of [-0.7, 0.7]) sp(o - 0.05, o + 0.05, 0.62, 1.12, 0.22, 0.32, DARK);
+  const g = len - 3.5;   // (The landing gear stands g along it.)
+  for (const e of [-1, 1]) { sp(e * 0.9 - 0.08, e * 0.9 + 0.08, 0.12, 1.12, g - 0.08, g + 0.08, STEEL); sp(e * 0.9 - 0.16, e * 0.9 + 0.16, 0, 0.12, g - 0.16, g + 0.16, 0x3a3c40); }
+  sp(-0.9, 0.9, 0.55, 0.65, g - 0.03, g + 0.03, STEEL);
+  sp(1.0, 1.12, 0.82, 0.92, g - 0.02, g + 0.28, STEEL);   // (This is its crank.)
+}
 // A sign quad on side `side` at frontage (a, n), facing (dx, dz) in chunk axes.
 export function signQuad(quads: Quad[], uv: ReturnType<SignAtlas["uv"]>, side: number, a: number, n: number, y: number, w: number, h: number, dx: number, dz: number) {
   const [x, z] = frontPt(side, a, n);

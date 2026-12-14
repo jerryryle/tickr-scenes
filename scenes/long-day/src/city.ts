@@ -60,6 +60,7 @@ import { BEACH_W, DOOR_SPOTS, FACE_OF, PIER, PILE, PLAIN_FRONT, SAND, SAND_WET, 
 import type { Frontage } from "./citykit.ts";
 import { buildPlaza, buildStreet } from "./citystreets.ts";
 import { buildStand, rectFrom } from "./districts.ts";
+import { carKindAt, parkedCar } from "./cars.ts";
 import { buildOutskirts } from "./outskirts.ts";
 import { popupBlocks, popupCards } from "./citypopup.ts";
 import { buildDockSite } from "./docksite.ts";
@@ -70,10 +71,13 @@ import type { PavementObstacle } from "./cityprobes.ts";
 const LANE_EAST_OUTER = 13.5; // local z of the eastbound kerb lane's centre
 
 export interface CityMaterials { ground: THREE.Material; solid: THREE.Material; lamp: THREE.Material }
-// Parked trucks for a rental lot, in chunk-local coordinates (longday.ts bakes them from the real
-// truck models; absent in tests).
+// A StallPose places a parked truck for a rental lot or a dock, in chunk-local coordinates. longday.ts
+// bakes the trucks from the real truck models, and tests have none.
 // (y: the ground it stands on, in a hill town: its site's plateau.)
-export interface StallPose { model: TruckModel; x: number; z: number; h: number; y?: number; toon?: number; carriage?: number; atomic?: number }   // (fleet.ts describes the looks)
+// (`plain` marks another firm's truck at a dock and gives its colour, since it has no Ryder livery and
+// its white is repainted. `cab` gives that truck's cab colour, which repaints the cab's off-white:
+// fleet.ts CAB_WHITE.)
+export interface StallPose { model: TruckModel; x: number; z: number; h: number; y?: number; toon?: number; carriage?: number; atomic?: number; plain?: number; cab?: number }   // (fleet.ts describes the looks)
 export type FleetBuilder = (stalls: StallPose[]) => THREE.Object3D | null;
 
 // Everything a city tile is made of, as batches (`takeSlot` null: no sign atlas use, for
@@ -487,8 +491,13 @@ DRAW.shed = (R, _g, s, rnd) => {
 };
 // A car park w by d: rows of bays 5 m deep, 2.6 m wide, with 6 m aisles between, each row facing
 // its aisle (rows 0, 2... have it on their +z side, rows 1, 3... on their -z side, so their cars
-// are mirrored, cabin set back from the aisle); `cars` a colour for each bay with a car in.
+// are mirrored, each parked nose in); `cars` holds a colour for each bay with a car in (cars.ts parkedCar).
+// `park` (a themed city's own drawer passes it: ThemeBuild.draws) parks a car in a bay: its index,
+// its place, its heading and its colour. Without it, the bay gets a shared parked car (cars.ts parkedCar).
+export type ParkCar = (s: Batch, bay: number, x: number, y: number, z: number, yaw: number, paint: number) => void;
+const parkShared: ParkCar = (b, bay, x, y, z, yaw, paint) => parkedCar(b, carKindAt((bay * 0.618034) % 1, false), x, y, z, yaw, paint);
 DRAW.carPark = (R, g, s) => {
+  const car = (R.park as ParkCar | undefined) ?? parkShared;
   const w = R.w as number, d = R.d as number, cars = R.cars as number[], b: Rect = { x0: -w / 2, z0: -d / 2, x1: w / 2, z1: d / 2 };
   modernPave(g, PAVE_ASPHALT);
   slab(g, [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]], CURB_H, CURB_H + 0.02, C.asphalt, true);
@@ -499,8 +508,9 @@ DRAW.carPark = (R, g, s) => {
     let xx = b.x0 + 0.3;
     for (; xx + 2.6 <= b.x1 - 0.3; xx += 2.6) {
       g.box(xx, CURB_H + 0.03, zz + 2.5, 0.12, 0.01, 5, C.white);
-      const cc = cars[bay++] ?? 0;
-      if (cc) { const cx = xx + 1.3, cz = zz + 2.5; s.box(cx, CURB_H + 0.62, cz, 1.8, 0.75, 4.3, cc); s.box(cx, CURB_H + 1.25, cz - 0.2 * back, 1.6, 0.55, 2.2, cc); s.box(cx, CURB_H + 1.25, cz - 0.2 * back, 1.62, 0.4, 1.4, 0x2a3440); }
+      const cc = cars[bay] ?? 0;
+      if (cc) car(s, bay, xx + 1.3, CURB_H + 0.02, zz + 2.5, back * Math.PI / 2, cc);
+      bay++;
     }
     g.box(xx, CURB_H + 0.03, zz + 2.5, 0.12, 0.01, 5, C.white);   // (the last bay's other line)
   }
@@ -930,7 +940,11 @@ DRAW.asphalt = (_R, g) => {
 // A parking garage (garage.ts), its ramp on side `side`; `open`, its top deck open.
 DRAW.garage = (R, g, s, rnd) => { buildGarage(g, s, R.side as number, rnd, DC.plan.seed, !!R.open); };
 // A dock site (facilities.ts DockLayout `L`): its warehouse (or the knitting works) and yard.
-DRAW.dock = (R, g, s, rnd) => { buildDockSite(g, s, R.L as DockLayout, R.district as District, R.hs as number, rnd, DC.quads, facilityUV()); };
+DRAW.dock = (R, g, s, rnd) => {
+  const rot = frameRot(), y = frameY(), stalls: StallPose[] = [];
+  buildDockSite(g, s, R.L as DockLayout, R.district as District, R.hs as number, rnd, DC.quads, facilityUV(), stalls);
+  for (const p of stalls) { [p.x, p.z] = toTile(p.x, p.z); p.h += rot; if (y) p.y = y; DC.stalls.push(p); }
+};
 // A rental lot (facilities.ts LotLayout `L`): its office and stalls; the stalls' trucks' places,
 // tile-local, for the fleet.
 DRAW.rentalLot = (R, g, s, rnd) => {

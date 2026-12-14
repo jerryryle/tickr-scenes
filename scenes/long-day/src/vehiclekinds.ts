@@ -29,7 +29,7 @@ const rig = (id: string, len: number, width: number, vmax: number, cap: number, 
 const STORY_TINTS = [SB.pink, SB.aqua, SB.mustard, SB.violet, SB.mint, SB.orange, SB.coral, SB.lime, SB.teal, SB.magenta];
 
 // Futura's concept cars share the fair's pastels: coral, aqua, pale yellow, pink, turquoise, sky, teal and a deeper coral.
-const FAIR_TINTS = [0xf08a6e, 0x9fd8d6, 0xf2dc8a, 0xf2b0bc, 0x4fb8c0, 0x8ab8e0, 0x2fb3a8, 0xe8604c];
+export const FAIR_TINTS = [0xf08a6e, 0x9fd8d6, 0xf2dc8a, 0xf2b0bc, 0x4fb8c0, 0x8ab8e0, 0x2fb3a8, 0xe8604c];
 
 // (Kept in this order: a city picks among them in it.)
 const RIG_KINDS: RigKind[] = [

@@ -12,14 +12,17 @@
 // Part 0's pure white takes each car's tint; its ivory sweep and chrome keep their own colours.
 // Only the tram's benches carry people: a head under a car's low glass would stand through it.
 import * as THREE from "three@0.187.0";
-import { Batch } from "../geom.ts";
-import { rigKind } from "../vehiclekinds.ts";
+import { Batch, BATCH } from "../geom.ts";
+import type { BatchModel } from "../geom.ts";
+import { FAIR_TINTS, rigKind } from "../vehiclekinds.ts";
 import { headLamp, tailLamp } from "../cars.ts";
 import type { VicRig } from "../city-victorian/victorian-vehicles.ts";
 import { rigAxles } from "../storyvehicles.ts";
 
 // (The rigs are made at first use, all in a closure: its names are its own when the modules are flattened.)
 let fairRigsMade: VicRig[] | null = null;
+// (fairParkedCar sets this while it builds a parked car light.)
+let fairLite = false;
 export function fairRigs(): VicRig[] { return fairRigsMade ??= makeFairRigs(); }
 
 function makeFairRigs(): VicRig[] {
@@ -67,11 +70,11 @@ function makeFairRigs(): VicRig[] {
   }
   // The shell lofted through `secs` (tail first), each end closed by a fan: the tail in paint, the
   // nose in `noseCol` (a dark intake for a jet nose).
-  function shell(b: Batch, secs: Sec[], noseCol: number) {
-    const rings = secs.map(outline);
+  function shell(b: Batch, secs0: Sec[], noseCol: number) {
+    const secs = fairLite ? secs0.filter((s) => !ARCH_STEP.has(s)) : secs0, rings = secs.map(outline);
     for (let i = 0; i + 1 < secs.length; i++) {
       const xa = secs[i][0], xc = secs[i + 1][0], A = rings[i], C = rings[i + 1];
-      for (let k = 0; k + 1 < A.length; k++) {
+      for (let k = fairLite ? 1 : 0; k + 1 < A.length; k++) {   // (A parked car's underside is never seen.)
         const p = [xa, A[k][1], A[k][0]], q = [xa, A[k + 1][1], A[k + 1][0]], p2 = [xc, C[k][1], C[k][0]], q2 = [xc, C[k + 1][1], C[k + 1][0]];
         const col = bandColor(secs[i], k);
         for (const mirror of [false, true]) { tri(b, p, q, q2, col, mirror); tri(b, p, q2, p2, col, mirror); }
@@ -86,12 +89,18 @@ function makeFairRigs(): VicRig[] {
   }
   // The sections of a wheel arch over a wheel at x of radius r, its top at `top` (a skirted arch
   // stops low over the wheel), the body's other values as `s`.
-  const arch = (x: number, r: number, s: Sec, top = 2 * r + 0.04): Sec[] => [
-    [x - r - 0.14, ...s.slice(1)] as Sec,
-    [x - r - 0.06, s[1], top - 0.08, ...s.slice(3)] as Sec, [x - r + 0.06, s[1], top, ...s.slice(3)] as Sec,
-    [x + r - 0.06, s[1], top, ...s.slice(3)] as Sec, [x + r + 0.06, s[1], top - 0.08, ...s.slice(3)] as Sec,
-    [x + r + 0.14, s[1], s[2] + 0.04, ...s.slice(3)] as Sec,
-  ];
+  // (A parked car built light leaves out the arch's two easing steps, ARCH_STEP: its sides slope.)
+  const ARCH_STEP = new WeakSet<Sec>();
+  const arch = (x: number, r: number, s: Sec, top = 2 * r + 0.04): Sec[] => {
+    const out: Sec[] = [
+      [x - r - 0.14, ...s.slice(1)] as Sec,
+      [x - r - 0.06, s[1], top - 0.08, ...s.slice(3)] as Sec, [x - r + 0.06, s[1], top, ...s.slice(3)] as Sec,
+      [x + r - 0.06, s[1], top, ...s.slice(3)] as Sec, [x + r + 0.06, s[1], top - 0.08, ...s.slice(3)] as Sec,
+      [x + r + 0.14, s[1], s[2] + 0.04, ...s.slice(3)] as Sec,
+    ];
+    ARCH_STEP.add(out[1]); ARCH_STEP.add(out[4]);
+    return out;
+  };
   // A dark well inside an arch, so it reads as an opening with the tyre in it.
   const well = (b: Batch, x: number, r: number, w: number) => b.box(x, r + 0.1, 0, 2 * r + 0.1, 2 * r - 0.16, 2 * w - 0.5, WELL);
 
@@ -99,6 +108,8 @@ function makeFairRigs(): VicRig[] {
   const pair = (r: number, w: number, track: number): Build => (b) => { for (const s of [-1, 1]) wheelAt(b, r, w, s * track / 2, s); };
   const single = (r: number, w: number): Build => (b) => { wheelAt(b, r, w, 0, 1); wheelAt(b, r, 0, 0, -1); };
   function wheelAt(b: Batch, r: number, w: number, z: number, s: number) {
+    // (A parked car's wheel, built light, is a tyre and its whitewall at 8 sides, without the spinner.)
+    if (fairLite) { if (w > 0) b.cyl(0, 0, z, r, w, TYRE, 8, Math.PI / 2); b.cyl(0, 0, z + s * (w / 2 + 0.004), r * 0.74, 0.012, WALL, 8, Math.PI / 2); return; }
     if (w > 0) b.cyl(0, 0, z, r, w, TYRE, 14, Math.PI / 2);
     const f = z + s * (w / 2 + 0.004);
     b.cyl(0, 0, f, r * 0.74, 0.012, WALL, 14, Math.PI / 2);
@@ -258,4 +269,39 @@ function makeFairRigs(): VicRig[] {
   };
 
   return [bubble, finned, sedan, micro, tram];
+}
+
+// fairParkedCar parks a concept car: the family sedan most often, then the bubble coupe and the teardrop
+// runabout, as `h` in [0, 1) picks (the open dream car is too long for a bay). Each is its rig's
+// parts posed at rest and baked once into one model; part 0's pure white takes `paint`, as a moving
+// one's takes its tint. `yaw` turns its nose from +x, as Batch.stamp's rotY. It is built light
+// (fairLite: no underside, plainer wheels, simpler arches), as a parked car is seen.
+const fairParked = new Map<number, BatchModel>();
+export function fairParkedCar(b: Batch, h: number, x: number, y: number, z: number, yaw: number, paint: number) {
+  const k = h < 0.55 ? 2 : h < 0.8 ? 0 : 3;
+  let m = fairParked.get(k);
+  if (!m) {
+    const rig = fairRigs()[k], out = rig.parts.map(() => new THREE.Matrix4()), t = new Batch(), p = new THREE.Vector3(), nm = new THREE.Matrix3();
+    rig.pose({ odo: 0, v: 0, t: 0, seed: 0 }, out);
+    const models = rig.parts.map((part, i) => {
+      // (The model is built for real even in a dry run, as parkedCar's is: cars.ts.)
+      const dry = BATCH.dry; BATCH.dry = false; fairLite = true; part(t); fairLite = false; BATCH.dry = dry;
+      const pm = t.take(); nm.getNormalMatrix(out[i]);
+      for (let o = 0; o < pm.count * 3; o += 3) {
+        p.set(pm.pos[o], pm.pos[o + 1], pm.pos[o + 2]).applyMatrix4(out[i]); pm.pos[o] = p.x; pm.pos[o + 1] = p.y; pm.pos[o + 2] = p.z;
+        p.set(pm.nrm[o], pm.nrm[o + 1], pm.nrm[o + 2]).applyMatrix3(nm).normalize(); pm.nrm[o] = p.x; pm.nrm[o + 1] = p.y; pm.nrm[o + 2] = p.z;
+        if (i > 0 && pm.col[o] === 1 && pm.col[o + 1] === 1 && pm.col[o + 2] === 1) pm.col.fill(0.999, o, o + 3);   // (only the body takes the paint)
+      }
+      return pm;
+    });
+    const n = models.reduce((s, q) => s + q.count, 0), cat = (f: (q: BatchModel) => Float32Array) => { const a = new Float32Array(n * 3); let o = 0; for (const q of models) { a.set(f(q), o); o += q.count * 3; } return a; };
+    m = { pos: cat((q) => q.pos), nrm: cat((q) => q.nrm), col: cat((q) => q.col), aux: null, count: n };
+    fairParked.set(k, m);
+  }
+  b.stamp(m, x, y, z, yaw, paint, false);
+}
+// fairParkCar parks a car in the fair town's car park (city.ts DRAW.carPark's `park`). Its bay's
+// index and its baked colour pick which concept car it is and its tint.
+export function fairParkCar(b: Batch, bay: number, x: number, y: number, z: number, yaw: number, paint: number) {
+  fairParkedCar(b, (bay * 0.618034 + paint * 1e-7) % 1, x, y, z, yaw, FAIR_TINTS[(bay * 5 + (paint & 7)) % FAIR_TINTS.length]);
 }
