@@ -29,6 +29,7 @@ export interface CityStyle {
   roofs: number[]; gables: number[]; awnings: number[];
   trees: { kinds: TreeKind[]; greens: number[] };
   grass: number; pavers: number;
+  rock?: number;                      // a hill town's rock faces (city.ts fieldGround); CW.rock when unset
   core: number;                       // downtown radius in blocks (default 2.4)
   towerScale: number;                 // downtown height multiplier
   maxShopFloors: number;              // commercial buildings top out here

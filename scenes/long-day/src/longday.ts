@@ -196,7 +196,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     const dockOf = (bx: number, bz: number) => { const L = siteLayout(journey.plan, bx, bz); return L.kind === "dock" ? L : null; };
     for (const th of THEMES) th.city?.(journey.plan, dockOf);   // (each theme's landmark: theme.ts)
     engine.seaFar = journey.plan.outline.sea === null ? 0 : SEA_FAR;
-    setLampReach(!journey.plan.ground.flat);
+    setLampReach(!journey.plan.ground.flat, journey.plan.ground.peak);
     EXACT_FOG.value = journey.plan.ground.flat ? 0 : 1;
     engine.setSky(journey.plan.style.sky);
     // (Already up on the road in, as the town's skyline rose: backdropState.)

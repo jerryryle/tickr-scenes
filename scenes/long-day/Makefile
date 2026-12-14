@@ -57,6 +57,9 @@
 #                              the same for Ravensgate, the Victorian hill town, from
 #                              tools/ravensdraft.ts, into build/ravensdraft/; after WRITE=1, run make
 #                              vicjunctions first, then the same tools as for Millbrook.
+#   make gulchdraft [WRITE=1] [ARGS="--check"]
+#                              the same for Dry Gulch, the desert hill town, from tools/gulchdraft.ts,
+#                              into build/gulchdraft/; after WRITE=1, run the same tools as for Millbrook.
 #   make flatsame [ARGS="[--write] <file>"]
 #                              hash every format-1 city's chunks, kerb doors and three journeys and
 #                              compare them with a baseline, by default build/hill/baseline/flatsame.json;
@@ -77,7 +80,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: view stage crest shot replay capture citymap draft hilldraft ravensdraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns vicjunctions maps
+.PHONY: view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -103,6 +106,11 @@ hilldraft: | prebuild $(DEPS)
 ravensdraft: | prebuild $(DEPS)
 	@$(call node-program,tools/ravensdraft.ts,build/ravensdraft)
 	@node build/ravensdraft/ravensdraft.mjs $(if $(WRITE),--write) $(ARGS)
+# Dry Gulch drawn from its spec (tools/gulchdraft.ts), into build/gulchdraft/draft/ or with WRITE=1
+# over its files in src_world/.
+gulchdraft: | prebuild $(DEPS)
+	@$(call node-program,tools/gulchdraft.ts,build/gulchdraft)
+	@node build/gulchdraft/gulchdraft.mjs $(if $(WRITE),--write) $(ARGS)
 
 # The director's camera in render logs (tools/run/camstats.ts), run with its arguments.
 camstats: | prebuild $(DEPS)

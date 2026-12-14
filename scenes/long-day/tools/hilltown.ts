@@ -10,7 +10,7 @@ import { lotFace } from "../src/cityfile.ts";
 import type { CityFile, CityFileLot } from "../src/cityfile.ts";
 import type { CityStyle } from "../src/styles.ts";
 import { cityById } from "../src/visits.ts";
-import { FIELD_STEEP, FIELD_ZERO } from "../src/ground.ts";
+import { CLIFF_STEEP, FIELD_STEEP, FIELD_ZERO, RING_CELL, VERT_RADIUS } from "../src/ground.ts";
 import { BANK_HOLD, BankGround, bankBlend, bankMin, groundLots } from "./hillbank.ts";
 import type { FieldGrid, Ground } from "../src/ground.ts";
 import { BLOCK, LOT_TOP } from "../src/grid.ts";
@@ -35,7 +35,7 @@ import { unpackWorld } from "../src/worlddata.ts";
 import "./ruleblocks.ts";   // (the rules, for drafting the twin's contents)
 export type HdPt = [number, number];
 const htProc = (globalThis as any).process, htFs = htProc.getBuiltinModule("node:fs");
-export const HILL_PEAK = 40;     // every junction stays at or under this (m); the blimp flies over it (ambient.ts)
+export const HILL_PEAK = 70;     // every junction stays at or under this (m); the blimp flies over it (ambient.ts)
 export const HILL_GRADE = 0.2;   // the steepest grade a street may have (ground.ts maxRise)
 export const HD_RIM = { x0: -711, x1: 729, z0: -711, z1: 729 };
 export const HD_ROW = [12, 20];             // a tier block's rows' depth: none under the first, at most the second (m)
@@ -352,8 +352,9 @@ export function hdQuadDist(q: HdPt[], x: number, z: number): number {
 // 3. A harmonic surface over the free samples between the holds (successive over-relaxation,
 //    HD_SOR), with seeded relief (HD_NOISE) faded in from HD_NOISE.fade[0] to HD_NOISE.fade[1] m
 //    from the nearest hold.
-// 4. A slope limit of FIELD_STEEP. Each sample's lowest and highest heights that the holds and
-//    bounds leave it at that slope (L and U) come from two raster passes each, over the chamfer
+// 4. A slope limit of FIELD_STEEP, or a sample's own steeper `lim` in a town's rock-face zones
+//    (HdFieldSpec), between each pair of samples the least of their two. Each sample's lowest and
+//    highest heights that the holds and bounds leave it at that slope (L and U) come from two raster passes each, over the chamfer
 //    metric of a cell (2 m along x or z, 2.83 m across). The surface is clamped between them and
 //    lowered to the largest function under it that keeps that slope between neighbours, so it
 //    keeps every hold and bound. A triangle can still be steeper than FIELD_STEEP where the slope
@@ -376,8 +377,11 @@ export const hdSloped = (G: CityGraph, gr: Ground, B: CBlock) => !B.water && new
 // in (or -1), whether it is held, and its bounds (lo = hi = its hold where held); holds that
 // disagree at one sample; and for the checks, each lot's pad with its open area's points, each
 // building's footprint, and each kept garden, shed and planter with its lot's pad.
+// Each sample also has its slope limit, `lim`: FIELD_STEEP, or in a town's rock-face zones
+// (HillTown.cliff) as steep as the zone allows, up to CLIFF_STEEP. A pair of samples or a triangle
+// takes the least limit of its samples.
 export interface HdFieldSpec {
-  W: number; block: Int32Array; held: Uint8Array; lo: Float64Array; hi: Float64Array; clash: string[];
+  W: number; block: Int32Array; held: Uint8Array; lo: Float64Array; hi: Float64Array; lim: Float64Array; clash: string[];
   pads: { y: number; pts: number[] }[]; feet: HdFoot[]; kept: { y: number; pts: HdPt[] }[];
 }
 // A polygon of land a town holds level at y (HillTown.holds); bank houses stand HD_HOLD_CLEAR m or
@@ -387,10 +391,14 @@ export interface HdFieldSpec {
 // at its edge, where the slope turns). With `recipe`, the hold carries something drawn on it (as
 // Ravensgate's keep), in the contents of the block holding the hold's first point.
 export interface HdHold { poly: HdPt[]; y: number; fall?: number; foot?: number; recipe?: Recipe }
+// A town's rock faces: the slope limit at (x, z), FIELD_STEEP outside them (HillTown.cliff).
+export type HdCliff = (x: number, z: number) => number;
 export const HD_HOLD_CLEAR = 6;
 export const hdSampleX = (k: number, W: number) => FIELD_BOX.x0 + (k % W) * FIELD_CELL, hdSampleZ = (k: number, W: number) => FIELD_BOX.z0 + Math.floor(k / W) * FIELD_CELL;
-export function hdFieldSpec(P: CityPlan, holds: readonly HdHold[] = []): HdFieldSpec {
+export function hdFieldSpec(P: CityPlan, holds: readonly HdHold[] = [], cliff?: HdCliff): HdFieldSpec {
   const G = P.graph, gr = P.ground, n = FIELD_BOX.n, W = n + 1, N = W * W, c = FIELD_CELL, x0 = FIELD_BOX.x0, z0 = FIELD_BOX.z0;
+  const lim = new Float64Array(N).fill(FIELD_STEEP);
+  if (cliff) for (let k = 0; k < N; k++) lim[k] = Math.min(CLIFF_STEEP, Math.max(FIELD_STEEP, cliff(hdSampleX(k, W), hdSampleZ(k, W))));
   const block = new Int32Array(N).fill(-1), held = new Uint8Array(N), lo = new Float64Array(N).fill(-Infinity), hi = new Float64Array(N).fill(Infinity);
   const clash: string[] = [], pads: HdFieldSpec["pads"] = [], feet: HdFoot[] = [], kept: HdFieldSpec["kept"] = [];
   const hold = (k: number, y: number, what: string) => {
@@ -472,7 +480,7 @@ export function hdFieldSpec(P: CityPlan, holds: readonly HdHold[] = []): HdField
       lo[k] = Math.max(lo[k], q.base - FOUND_MAX); hi[k] = Math.min(hi[k], q.base + BURY_MAX);
     });
   }
-  return { W, block, held, lo, hi, clash, pads, feet, kept };
+  return { W, block, held, lo, hi, lim, clash, pads, feet, kept };
 }
 // Seeded value noise in -1 to 1 at wavelength `wl` m (HD_NOISE).
 export function hdNoise(x: number, z: number, wl: number, key: number, salt: number): number {
@@ -485,11 +493,12 @@ export function hdNoise(x: number, z: number, wl: number, key: number, salt: num
 // passes came to.
 export interface HdBaked { grid: FieldGrid; f: Float64Array; L: Float64Array; U: Float64Array; Ls: Int32Array; Us: Int32Array; free: number; bounded: number; sweeps: number; fixRounds: number }
 export function hdField(S: HdFieldSpec, key: number): HdBaked {
-  const { W, block, held, lo, hi } = S, N = W * W, ca = FIELD_STEEP * FIELD_CELL, cd = ca * Math.SQRT2;
+  const { W, block, held, lo, hi, lim } = S, N = W * W, ca = FIELD_CELL, cd = ca * Math.SQRT2;
   // L and U, each from two raster passes, which find the chamfer metric's cone exactly.
   const L = Float64Array.from(lo), U = Float64Array.from(hi), Ls = new Int32Array(N), Us = new Int32Array(N);
   for (let k = 0; k < N; k++) { Ls[k] = L[k] > -Infinity ? k : -1; Us[k] = U[k] < Infinity ? k : -1; }
-  const relax = (k: number, m: number, c: number) => {
+  const relax = (k: number, m: number, d: number) => {
+    const c = d * Math.min(lim[k], lim[m]);
     if (U[m] + c < U[k]) { U[k] = U[m] + c; Us[k] = Us[m]; }
     if (L[m] - c > L[k]) { L[k] = L[m] - c; Ls[k] = Ls[m]; }
   };
@@ -540,7 +549,7 @@ export function hdField(S: HdFieldSpec, key: number): HdBaked {
   // the next).
   for (let round = 0; round < 50; round++) {
     let moved = 0;
-    const lower = (k: number, m: number, c: number) => { if (f[m] + c < f[k]) { moved = Math.max(moved, f[k] - f[m] - c); f[k] = f[m] + c; } };
+    const lower = (k: number, m: number, d: number) => { const c = d * Math.min(lim[k], lim[m]); if (f[m] + c < f[k]) { moved = Math.max(moved, f[k] - f[m] - c); f[k] = f[m] + c; } };
     for (const k of free) { lower(k, k - 1, ca); lower(k, k - W - 1, cd); lower(k, k - W, ca); lower(k, k - W + 1, cd); }
     for (let i = free.length - 1; i >= 0; i--) { const k = free[i]; lower(k, k + 1, ca); lower(k, k + W + 1, cd); lower(k, k + W, ca); lower(k, k + W - 1, cd); }
     if (moved < 1e-9) break;
@@ -549,7 +558,7 @@ export function hdField(S: HdFieldSpec, key: number): HdBaked {
   // d2 = h2 - h1 are its rises along x and z (or z and x) over a cell, and it is too steep where
   // |(d1, d2)| exceeds r. Its free corners move the least that scales (d1, d2) to r; with one free
   // corner, the least that brings it to r. Each move is then clamped to the corner's bounds.
-  const isFree = new Uint8Array(N), r = 2 * (FIELD_STEEP - HD_SLOPE_FIX.margin), C = [[-1, 0], [1, -1], [0, 1]];
+  const isFree = new Uint8Array(N), C = [[-1, 0], [1, -1], [0, 1]];
   for (const k of free) isFree[k] = 1;
   const cells = new Set<number>();
   for (const k of free) for (const m of [k, k - 1, k - W, k - W - 1]) cells.add(m);
@@ -560,6 +569,7 @@ export function hdField(S: HdFieldSpec, key: number): HdBaked {
     let worst = 0;
     for (let t = 0; t < tris.length; t += 3) {
       const v = [tris[t], tris[t + 1], tris[t + 2]], d1 = f[v[1]] - f[v[0]], d2 = f[v[2]] - f[v[1]], g = Math.hypot(d1, d2);
+      const r = FIELD_CELL * (Math.min(lim[v[0]], lim[v[1]], lim[v[2]]) - HD_SLOPE_FIX.margin);
       if (g <= r) continue;
       worst = Math.max(worst, g - r);
       const F = [0, 1, 2].filter((i) => isFree[v[i]]);
@@ -612,7 +622,9 @@ export function hdFieldAt(g: FieldGrid, x: number, z: number): number {
 // there, and HD_HOUSE.tree m from every bank house. Land lower than its surroundings therefore takes more trees.
 // A town may set its own pass for a block (HillTown.crag), and on such a block a point that takes no
 // tree, where the land is steeper than HD_TREE.rockSlope, takes a rock with odds HD_TREE.rockOdds,
-// on the slopes the field bounds round a hold too.
+// on the slopes the field bounds round a hold too. A pass of Infinity leaves such a block no field
+// trees, only its rocks (Dry Gulch's mesa). No tree or rock stands where the land is steeper than
+// FIELD_STEEP, on a rock face (HdCliff), which city.ts fieldGround draws as bare rock.
 // Whether (x, z) is on block B's free land: a sample the field neither holds nor (unless `bounded`
 // counts too) bounds from below.
 export function hdFree(S: HdFieldSpec, B: CBlock, x: number, z: number, bounded = false): boolean {
@@ -645,8 +657,9 @@ export function hdFieldTrees(P: CityPlan, B: CBlock, rows: Recipe[], S: HdFieldS
     const open = free(x, z);
     if (!inPoly(B.poly, x, z) || !(open || (crag !== null && hdFree(S, B, x, z, true)))) continue;
     if (edge(x, z) < HD_TREE.edge || fromLot(x, z) < HD_TREE.lot || houses.some((q) => inPoly(q, x, z) || polyDist(q, x, z) < HD_HOUSE.tree) || trees.some(([tx, tz]) => Math.hypot(tx - x, tz - z) < HD_TREE.apart)) continue;
+    const e = 1, slope = Math.hypot(hdFieldAt(g, x + e, z) - hdFieldAt(g, x - e, z), hdFieldAt(g, x, z + e) - hdFieldAt(g, x, z - e)) / (2 * e);
+    if (slope > FIELD_STEEP + 0.02) continue;   // (a rock face, drawn bare: city.ts fieldGround)
     if (!open || (hdNoise(x, z, HD_TREE.clump, P.seed, 0xc1) + 1) / 2 + HD_TREE.low * low(x, z) < (crag ?? HD_TREE.pass)) {
-      const e = 1, slope = Math.hypot(hdFieldAt(g, x + e, z) - hdFieldAt(g, x - e, z), hdFieldAt(g, x, z + e) - hdFieldAt(g, x, z - e)) / (2 * e);
       if (crag !== null && slope > HD_TREE.rockSlope && h(6) < HD_TREE.rockOdds) {
         trees.push([x, z]);
         out.push({ k: "rock", at: [hdCm(x), hdCm(z), 0], x: 0, z: 0, r: hdCm(HD_TREE.rock[0] + (HD_TREE.rock[1] - HD_TREE.rock[0]) * h(7)) });
@@ -719,11 +732,11 @@ export function hdSites(P: CityPlan, problems: string[]) {
 
 // 10. What the town draws stays HD_ROOM under the blimp's underside, which flies HD_BLIMP_UNDER over
 //     the town's highest ground (ambient.ts lifts it by Ground.peak, the highest junction or field
-//     sample). The cap is taken from the highest junction, which is never higher than Ground.peak.
+//     sample). The cap is taken from Ground.peak itself, the higher of the junctions and the field.
 // F8. So does the height field's highest sample (`field`), with its grass's top.
 export const HD_BLIMP_UNDER = 57.4, HD_ROOM = 10;
 export function hdRoofs(P: CityPlan, problems: string[], facts: string[], field: number) {
-  const G = P.graph, peak = Math.max(0, ...G.nodes.map((n) => n.y)), cap = HD_BLIMP_UNDER + peak - HD_ROOM;
+  const G = P.graph, peak = Math.max(0, field, ...G.nodes.map((n) => n.y)), cap = HD_BLIMP_UNDER + peak - HD_ROOM;
   P.climate = { season: "summer", weather: "clear", snowCover: false };
   let top = -Infinity, at = "";
   for (let cx = Math.floor(HD_RIM.x0 / TILE); cx <= Math.floor(HD_RIM.x1 / TILE); cx++) for (let cz = Math.floor(HD_RIM.z0 / TILE); cz <= Math.floor(HD_RIM.z1 / TILE); cz++) {
@@ -787,10 +800,10 @@ export function hdHouseChecks(P: CityPlan, problems: string[], facts: string[]) 
 // F1 to F7 and the rest of check 11: the plan's height field (`stored`, decoded from its file) is
 // the one its spec bakes, sample for sample, and holds what the spec asks of it. F8 is in hdRoofs.
 // It returns the field's highest point, for hdRoofs.
-export function hdFieldChecks(P: CityPlan, problems: string[], facts: string[], holds: readonly HdHold[] = []): number {
+export function hdFieldChecks(P: CityPlan, problems: string[], facts: string[], holds: readonly HdHold[] = [], cliff?: HdCliff): number {
   const G = P.graph, gr = P.ground, stored = gr.grid;
   if (!stored) { problems.push("the file has no height field"); return -Infinity; }
-  const S = hdFieldSpec(P, holds), K = hdField(S, P.seed), g = stored, W = S.W, N = W * W, n = FIELD_BOX.n, c = FIELD_CELL;
+  const S = hdFieldSpec(P, holds, cliff), K = hdField(S, P.seed), g = stored, W = S.W, N = W * W, n = FIELD_BOX.n, c = FIELD_CELL;
   const y = (k: number) => (g.h[k] - FIELD_ZERO) * 0.01, at = (k: number) => `${hdSampleX(k, W)}, ${hdSampleZ(k, W)}`;
   const where = (k: number) => { const b = S.block[k] >= 0 ? S.block[k] : -1; return b >= 0 ? ` in block ${G.blocks[b].kx},${G.blocks[b].kz}` : ""; };
   // 11 (the field). The stored field is the baked one.
@@ -803,9 +816,10 @@ export function hdFieldChecks(P: CityPlan, problems: string[], facts: string[], 
   const pairs: string[] = [];
   for (let k = 0; k < N; k++) if (K.L[k] > K.U[k] + 0.005 && nearSloped(k)) { tight++; if (pairs.length < 8) pairs.push(`${at(K.Ls[k])} at ${S.lo[K.Ls[k]].toFixed(2)} m and ${at(K.Us[k])} at ${S.hi[K.Us[k]].toFixed(2)} m, met at ${at(k)}${where(k)}`); }
   for (const s of S.clash) problems.push(`F1: two holds at one sample, ${s}`);
-  if (tight) problems.push(`F1: ${tight} samples between holds or bounds closer than 1:${(1 / FIELD_STEEP).toFixed(1)} allows, as ${pairs.join("; ")}`);
+  if (tight) problems.push(`F1: ${tight} samples between holds or bounds closer than the slope limit allows, as ${pairs.join("; ")}`);
   facts.push(`F1. ${S.clash.length} samples held at two heights; ${tight} samples between holds or bounds the slope cannot join.`);
-  // F2. Every triangle 1:1.5 or gentler in the cells with a corner in a sloped block, unless all four
+  // F2. Every triangle 1:1.5 or gentler in the cells with a corner in a sloped block, or in a rock
+  //     face no steeper than its corners' least limit (HdFieldSpec lim), unless all four
   // lie in one building's footprint shrunk by FOOT_IN, as city.ts fieldGround leaves those out.
   // fieldGround also draws the cells that hold a block's corner, which hills check 12 covers.
   const inFoot = new Int32Array(N);
@@ -815,17 +829,21 @@ export function hdFieldChecks(P: CityPlan, problems: string[], facts: string[], 
       for (let i = Math.max(0, Math.ceil((Math.min(...xs) - FIELD_BOX.x0) / c)); i <= Math.min(n, Math.floor((Math.max(...xs) - FIELD_BOX.x0) / c)); i++)
         if (inPoly(foot, FIELD_BOX.x0 + i * c, FIELD_BOX.z0 + j * c)) inFoot[j * W + i] = q + 1;
   }
-  let cells = 0, steepest = 0, steepAt = "", top = -Infinity;
+  let cells = 0, steepest = 0, steepAt = "", top = -Infinity, past = 0, pastAt = "", rock = 0;
   for (let k = 0; k < N; k++) top = Math.max(top, y(k));
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const k = j * W + i, ks = [k, k + 1, k + W + 1, k + W];
     if (!ks.some((m) => S.block[m] >= 0) || (inFoot[k] && ks.every((m) => inFoot[m] === inFoot[k]))) continue;
     cells++;
-    const h00 = y(k), h10 = y(k + 1), h11 = y(k + W + 1), h01 = y(k + W);
-    for (const s of [Math.hypot(h10 - h00, h11 - h10) / c, Math.hypot(h11 - h01, h01 - h00) / c]) if (s > steepest) { steepest = s; steepAt = at(k); }
+    const h00 = y(k), h10 = y(k + 1), h11 = y(k + W + 1), h01 = y(k + W), L = S.lim;
+    for (const [s, l] of [[Math.hypot(h10 - h00, h11 - h10) / c, Math.min(L[k], L[k + 1], L[k + W + 1])], [Math.hypot(h11 - h01, h01 - h00) / c, Math.min(L[k], L[k + W + 1], L[k + W])]]) {
+      if (s > steepest) { steepest = s; steepAt = at(k); }
+      if (s - l > past) { past = s - l; pastAt = `${at(k)}, 1:${(1 / s).toFixed(2)}`; }
+      if (s > FIELD_STEEP + 0.02) rock++;
+    }
   }
-  if (steepest > FIELD_STEEP + 0.01) problems.push(`F2: a drawn triangle of the field climbs 1:${(1 / steepest).toFixed(2)} at ${steepAt}`);
-  facts.push(`F2. ${cells} cells drawn (${2 * cells} triangles), the steepest 1:${(1 / steepest).toFixed(2)} at ${steepAt}.`);
+  if (past > 0.01) problems.push(`F2: a drawn triangle of the field climbs past its slope limit at ${pastAt}`);
+  facts.push(`F2. ${cells} cells drawn (${2 * cells} triangles), the steepest 1:${(1 / steepest).toFixed(2)} at ${steepAt}; ${rock} triangles of rock face.`);
   // F3. Every lot's open area and every kept garden, shed and planter on triangles level at the pad.
   let pts = 0, worst = 0, worstAt = "";
   const level = (x: number, z: number, pad: number) => {
@@ -851,16 +869,31 @@ export function hdFieldChecks(P: CityPlan, problems: string[], facts: string[], 
   // base can read a rounding error past it.)
   if (under < -HD_WALL_GAP - 1e-6 || over > BURY_MAX + 0.005) problems.push(`F4: the field under a building's walls runs from ${under.toFixed(3)} to ${over.toFixed(3)} m about its base`);
   facts.push(`F4. ${walls} walls of ${S.feet.length} buildings: the field under them from ${under.toFixed(2)} to +${over.toFixed(2)} m about their bases.`);
-  // F5. 0 within 30 m of the rim; the countryside ring met across it within 1 cm.
-  let rimPts = 0, ringPts = 0, rimOff = 0, ringOff = 0;
-  for (let k = 0; k < N; k++) {
+  // F5. In a town whose rim is all at 0, 0 within 30 m of the rim wherever the countryside ring is
+  //     at 0 there (its gates' and river mouths' corridors, ground.ts Ground.ring). In every town,
+  //     the ring met across the rim within 1 cm: the ring just outside the box round the town's
+  //     outermost pavement backs (the ground's rim) against the town's ground just inside it, every
+  //     2 m round it. Where the rim climbs, the ring's flat RING_CELL triangles meet a street's
+  //     vertical curve within that curve's sag over a cell, RING_CELL² / (8 VERT_RADIUS), 7 cm, which
+  //     the check allows besides the 1 cm.
+  const rim = (gr as unknown as { rim: Float64Array }).rim, edge: [number, number, number, number][] = [];
+  for (let t = rim[0]; t <= rim[2]; t += 2) edge.push([t, rim[1] - 0.01, t, rim[1] + 0.01], [t, rim[3] + 0.01, t, rim[3] - 0.01]);
+  for (let t = rim[1]; t <= rim[3]; t += 2) edge.push([rim[0] - 0.01, t, rim[0] + 0.01, t], [rim[2] + 0.01, t, rim[2] - 0.01, t]);
+  const flatRim = edge.every(([, , x, z]) => Math.abs(gr.at(x, z)) < 0.005);
+  let rimPts = 0, rimOff = 0, ringOff = 0, rimAt = "", ringAt = "";
+  if (flatRim) for (let k = 0; k < N; k++) {
     const x = hdSampleX(k, W), z = hdSampleZ(k, W);
-    if (Math.min(x - HD_RIM.x0, HD_RIM.x1 - x, z - HD_RIM.z0, HD_RIM.z1 - z) <= 30) { rimPts++; rimOff = Math.max(rimOff, Math.abs(y(k))); }
-    if (x < HD_RIM.x0 || x > HD_RIM.x1 || z < HD_RIM.z0 || z > HD_RIM.z1) { ringPts++; ringOff = Math.max(ringOff, Math.abs(y(k) - gr.ring(x, z))); }
+    // (The nearest point on the rim, to sample samples inside it as well as out.)
+    const dW = x - HD_RIM.x0, dN = z - HD_RIM.z0, dE = HD_RIM.x1 - x, dS = HD_RIM.z1 - z, m = Math.min(dW, dN, dE, dS);
+    const rx = m === dW ? HD_RIM.x0 : m === dE ? HD_RIM.x1 : Math.min(HD_RIM.x1, Math.max(HD_RIM.x0, x));
+    const rz = m === dN ? HD_RIM.z0 : m === dS ? HD_RIM.z1 : Math.min(HD_RIM.z1, Math.max(HD_RIM.z0, z));
+    if (m <= 30 && gr.ring(rx, rz) === 0) { rimPts++; if (Math.abs(y(k)) > rimOff) { rimOff = Math.abs(y(k)); rimAt = `${x}, ${z}`; } }
   }
-  if (rimOff > 0) problems.push(`F5: the field is ${rimOff.toFixed(2)} m off 0 within 30 m of the rim`);
-  if (ringOff > 0.01) problems.push(`F5: the field meets the countryside ring ${(ringOff * 100).toFixed(1)} cm off`);
-  facts.push(`F5. ${rimPts} samples within 30 m of the rim at 0 (the worst ${rimOff.toFixed(2)} m off); ${ringPts} past it within ${(ringOff * 100).toFixed(1)} cm of the ring.`);
+  for (const [ox, oz, ix, iz] of edge) { const d = Math.abs(gr.ring(ox, oz) - gr.at(ix, iz)); if (d > ringOff) { ringOff = d; ringAt = `${ix.toFixed(1)}, ${iz.toFixed(1)}`; } }
+  if (rimOff > 0) problems.push(`F5: the field is ${rimOff.toFixed(2)} m off 0 within 30 m of the rim, at ${rimAt}`);
+  const ringTol = 0.01 + (flatRim ? 0 : RING_CELL ** 2 / (8 * VERT_RADIUS));
+  if (ringOff > ringTol) problems.push(`F5: the countryside ring meets the town's edge ${(ringOff * 100).toFixed(1)} cm off, at ${ringAt}`);
+  facts.push(`F5. ${flatRim ? `The rim all at 0, and ${rimPts} samples within 30 m of it where the ring is at 0, at 0 (the worst ${rimOff.toFixed(2)} m off)` : "The rim not all at 0"}; the ring meets the town's edge at ${edge.length} points within ${(ringOff * 100).toFixed(1)} cm.`);
   // F6. Every block of the town inside the grid, and the grid's samples on every tile's edges, so
   // the field's chunks (city.ts fieldGround) share their edge samples: its corner and a tile's side
   // whole multiples of the cell.
@@ -896,6 +929,8 @@ export interface HillTown {
   holds?: HdHold[];
   // (The tree pass of a block left as a crag, sparser trees among rocks: hdFieldTrees.)
   crag?: (B: CBlock) => number | null;
+  // (Where the field may climb as a rock face, and how steeply: HdCliff.)
+  cliff?: HdCliff;
 }
 // Draft a town and write it (--write over its files in src_world/, else into build/<tool>/draft/),
 // or with --check run its refusal checks on the catalogue's file as it stands. Without --write the
@@ -928,7 +963,7 @@ export function runHillTool(town: HillTown) {
       // The contents cleared off the tier blocks' land outside their lots, the height field baked
       // from the plan that holds them, and trees set on the field's free land.
       const drafted = cityContentsOf(twin), cleared = hdClearStrips(twin, drafted, T.info);
-      const P0 = readBack(F2, contentsRowsOf(twin, drafted)), S = hdFieldSpec(P0, town.holds), K = hdField(S, T.key), avoid = (town.holds ?? []).map((H) => H.poly);
+      const P0 = readBack(F2, contentsRowsOf(twin, drafted)), S = hdFieldSpec(P0, town.holds, town.cliff), K = hdField(S, T.key), avoid = (town.holds ?? []).map((H) => H.poly);
       // (The bank houses read the baked field, on a plan that has it; the trees keep clear of them.)
       const PF = readBack({ ...F2, field: fieldOf(K.grid) }, contentsRowsOf(twin, drafted));
       let trees = 0, rocks = 0, houses = 0, felled = 0;
@@ -944,7 +979,8 @@ export function runHillTool(town: HillTown) {
           const at = r.at ?? [0, 0, 0], [x, z] = frameApply({ ox: at[0], oz: at[1], rot: at[2] }, (r.x as number | undefined) ?? 0, (r.z as number | undefined) ?? 0);
           return hdFree(S, B, x, z, true);
         };
-        const H = hdBankHouses(PF, PF.graph.blocks[B.id], avoid), kept = rows.filter((r) => !hdTreeByHouse(r, [...H.quads, ...avoid]) && !onCrag(r));
+        // (A tier block with no lots, a rock face, has no bank houses.)
+        const H = (PF.fileLots(B.id) ?? []).length ? hdBankHouses(PF, PF.graph.blocks[B.id], avoid) : { rows: [], quads: [] }, kept = rows.filter((r) => !hdTreeByHouse(r, [...H.quads, ...avoid]) && !onCrag(r));
         const add = hdFieldTrees(P0, P0.graph.blocks[B.id], kept, S, K.grid, [...H.quads, ...avoid], crag);
         rocks += add.filter((r) => r.k === "rock").length; trees += add.length - add.filter((r) => r.k === "rock").length; houses += H.rows.length; felled += rows.length - kept.length;
         drafted.blocks.set(B.id, [...kept, ...H.rows, ...add]);
