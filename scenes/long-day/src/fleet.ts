@@ -5,7 +5,7 @@
 // and other unlit details are left out; parked trucks have their lights off anyway.
 import * as THREE from "three@0.187.0";
 import { Truck, TruckKit } from "./truck.ts";
-import { SPECS, TRUCK_MODELS } from "./truckspec.ts";
+import { DOCK_TRUCK, SPECS, TRUCK_MODELS } from "./truckspec.ts";
 import { HorseTeam } from "./carriage.ts";
 import { teamLayout } from "./truckspec.ts";
 import { HORSE_COATS } from "./horse.ts";
@@ -18,7 +18,9 @@ import type { Steps } from "./slices.ts";
 interface FleetPart { material: THREE.Material; names: string[]; arrays: Float32Array[]; count: number }
 // (A stall's look is baked in quarters: fleet trucks between two looks take the nearest.)
 const qLook = (k: number) => Math.round(THREE.MathUtils.clamp(k, 0, 1) * 4) / 4;
-const partsKey = (model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean) => `${model}/${qLook(toon)}/${qLook(carriage)}/${qLook(atomic)}/${hitched}/${popup}`;
+// CAB_WHITE is the Ryder truck's cab off-white (truck.ts TC.white), which a plain stall's `cab` repaints.
+const CAB_WHITE = 0xf4f4f0;
+const partsKey = (model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean, plain = false) => `${model}/${qLook(toon)}/${qLook(carriage)}/${qLook(atomic)}/${hitched}/${popup}${plain ? "/plain" : ""}`;
 const WANTED_MS = 8;   // (a frame's baking while traffic waits for a template: FleetBaker.vehicle)
 const RYDER_TRAFFIC: TruckModel[] = ["box16", "box26"];   // (traffic.ts: a Ryder truck in traffic is one of these)
 
@@ -30,13 +32,13 @@ export class FleetBaker {
   build(stalls: StallPose[], popup = false): THREE.Object3D | null {
     const groups = new Map<THREE.Material, { part: FleetPart; stalls: StallPose[] }[]>();
     for (const st of stalls)
-      for (const part of this.partsFor(st.model, st.toon ?? 0, st.carriage ?? 0, st.atomic ?? 0, false, popup)) {
+      for (const part of this.partsFor(st.model, st.toon ?? 0, st.carriage ?? 0, st.atomic ?? 0, false, popup, st.plain !== undefined)) {
         let list = groups.get(part.material);
         if (!list) groups.set(part.material, (list = []));
         const entry = list.find((e) => e.part === part);
         if (entry) entry.stalls.push(st); else list.push({ part, stalls: [st] });
       }
-    const root = new THREE.Group();
+    const root = new THREE.Group(), repaint = new THREE.Color(), recab = new THREE.Color(), CAB = new THREE.Color(CAB_WHITE);
     for (const [material, list] of groups) {
       // Every part sharing a material has the same attributes (see flatten).
       const names = list[0].part.names;
@@ -47,6 +49,10 @@ export class FleetBaker {
       for (const e of list)
         for (const st of e.stalls) {
           const c = Math.cos(st.h), s = Math.sin(st.h), y = st.y ?? 0;   // (y: a hill town's plateau)
+          // (Another firm's truck has its pure white repainted in its own colour.)
+          if (st.plain !== undefined) repaint.setHex(st.plain);
+          const pr = repaint.r, pg = repaint.g, pb = repaint.b, cab = st.cab !== undefined;
+          if (cab) recab.setHex(st.cab!);
           names.forEach((n, ai) => {
             const src = e.part.arrays[ai], dst = out[ai];
             if (n === "position") for (let i = 0, o = v * 3; i < src.length; i += 3, o += 3) {
@@ -55,6 +61,11 @@ export class FleetBaker {
             } else if (n === "normal") for (let i = 0, o = v * 3; i < src.length; i += 3, o += 3) {
               const x = src[i], z = src[i + 2];
               dst[o] = x * c + z * s; dst[o + 1] = src[i + 1]; dst[o + 2] = -x * s + z * c;
+            } else if (n === "color" && st.plain !== undefined) for (let i = 0, o = v * 3; i < src.length; i += 3, o += 3) {
+              const white = src[i] > 0.999 && src[i + 1] > 0.999 && src[i + 2] > 0.999;
+              // (With `cab`, its cab's off-white, CAB_WHITE, is repainted too.)
+              const cw = cab && Math.abs(src[i] - CAB.r) < 2e-3 && Math.abs(src[i + 1] - CAB.g) < 2e-3 && Math.abs(src[i + 2] - CAB.b) < 2e-3;
+              dst[o] = white ? pr : cw ? recab.r : src[i]; dst[o + 1] = white ? pg : cw ? recab.g : src[i + 1]; dst[o + 2] = white ? pb : cw ? recab.b : src[i + 2];
             } else dst.set(src, v * (n === "uv" ? 2 : 3));
           });
           v += e.part.count;
@@ -75,37 +86,40 @@ export class FleetBaker {
   // A template wanted before it is baked ahead (ahead, below) is baked at once, from as far as the
   // baking ahead got with it: the steps are the same either way, so it comes out the same.
   private parts = new Map<string, FleetPart[]>();
-  private partsFor(model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean): FleetPart[] {
-    const key = partsKey(model, toon, carriage, atomic, hitched, popup);
+  private partsFor(model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean, plain = false): FleetPart[] {
+    const key = partsKey(model, toon, carriage, atomic, hitched, popup, plain);
     let p = this.parts.get(key);
     if (!p) {
-      p = drain(this.job?.key === key ? this.job.steps : this.bake(model, toon, carriage, atomic, hitched, popup));
+      p = drain(this.job?.key === key ? this.job.steps : this.bake(model, toon, carriage, atomic, hitched, popup, plain));
       if (this.job?.key === key) this.job = null;
       this.parts.set(key, p);
     }
     return p;
   }
-  private *bake(model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean): Steps<FleetPart[]> {
+  // (`plain` marks another firm's truck, whose liveries are baked as plain white paint: flatten.)
+  private *bake(model: TruckModel, toon: number, carriage: number, atomic: number, hitched: boolean, popup: boolean, plain = false): Steps<FleetPart[]> {
     const t = new Truck(this.kit, model); t.toon = qLook(toon); t.carriage = qLook(carriage); t.atomic = qLook(atomic); t.hitched = hitched; t.popupCard(popup ? 1 : 0);
     yield* t.shapeSteps();
     t.update(0);
-    return yield* this.flatten(t);
+    return yield* this.flatten(t, plain);
   }
 
   // Baking ahead: the templates a city or a road will want, queued as it comes (longday.ts), and baked
   // a step at a time, for about `ms` a frame (work). A cartoon's or a carriage's template takes tens
   // of milliseconds to bake (truck.ts makeToon, makeCarriage); baked when a truck first wanted it, it
   // stalled a frame, as the first Ryder truck came by in the storybook or Victorian city.
-  private queue: { key: string; model: TruckModel; toon: number; carriage: number; atomic: number; hitched: boolean; popup: boolean }[] = [];
+  private queue: { key: string; model: TruckModel; toon: number; carriage: number; atomic: number; hitched: boolean; popup: boolean; plain?: boolean }[] = [];
   private job: { key: string; steps: Steps<FleetPart[]> } | null = null;
-  ahead(model: TruckModel, toon: number, carriage: number, atomic = 0, hitched = false, popup = false) {
-    const key = partsKey(model, toon, carriage, atomic, hitched, popup);
-    if (!this.parts.has(key) && this.job?.key !== key && !this.queue.some((j) => j.key === key)) this.queue.push({ key, model, toon, carriage, atomic, hitched, popup });
+  ahead(model: TruckModel, toon: number, carriage: number, atomic = 0, hitched = false, popup = false, plain = false) {
+    const key = partsKey(model, toon, carriage, atomic, hitched, popup, plain);
+    if (!this.parts.has(key) && this.job?.key !== key && !this.queue.some((j) => j.key === key)) this.queue.push({ key, model, toon, carriage, atomic, hitched, popup, plain });
   }
-  // The templates a city's trucks take, in its look: every model parked in its lots, and the Ryder
-  // trucks in its traffic (traffic.ts: hitched, as carriages).
+  // aheadCity queues the templates a city's trucks take, in its look: every model parked in its lots, another firm's
+  // box truck parked at its docks (docksite.ts), and the Ryder trucks in its traffic (traffic.ts:
+  // hitched, as carriages).
   aheadCity({ toon, carriage, atomic, popup }: ParkedLook) {
     for (const model of TRUCK_MODELS) this.ahead(model, toon, carriage, atomic, false, popup);
+    this.ahead(DOCK_TRUCK, toon, carriage, atomic, false, popup, true);
     if (carriage > 0) for (const model of RYDER_TRAFFIC) this.ahead(model, toon, carriage, atomic, true);
   }
   exact = false;   // (as CountryWorld.exact: a scrub shows what play does, so nothing waits)
@@ -129,7 +143,7 @@ export class FleetBaker {
         const j = this.queue.shift();
         if (!j) return;
         if (this.parts.has(j.key)) continue;
-        this.job = { key: j.key, steps: this.bake(j.model, j.toon, j.carriage, j.atomic, j.hitched, j.popup) };
+        this.job = { key: j.key, steps: this.bake(j.model, j.toon, j.carriage, j.atomic, j.hitched, j.popup, j.plain) };
       }
       const r = this.job.steps.next();
       if (r.done) { this.parts.set(this.job.key, r.value); this.job = null; }
@@ -163,7 +177,9 @@ export class FleetBaker {
 
   // One vertex array per material, in the truck's frame (origin at the rear axle, x forward), a mesh
   // of the truck at a step.
-  private *flatten(t: Truck): Steps<FleetPart[]> {
+  // With `unbranded`, the liveries are baked as the paint in plain white, and build repaints a stall's white.
+  private *flatten(t: Truck, unbranded = false): Steps<FleetPart[]> {
+    const kit = this.kit, liveries = new Set<THREE.Material>(Object.values(kit.livery)), paint = kit.paint, CAB = new THREE.Color(CAB_WHITE);
     t.root.updateMatrixWorld(true);
     const byMat = new Map<THREE.Material, { names: string[]; chunks: Float32Array[][]; count: number }>();
     const m = new THREE.Matrix4(), nm = new THREE.Matrix3();
@@ -177,12 +193,14 @@ export class FleetBaker {
       // (Every template's glass is the same see-through tint: one material is shared by all, so a lot whose
       // trucks come from different templates, as a country stop's cartoons do, draws its glass at once.)
       if (mat instanceof THREE.MeshBasicMaterial && mat.transparent && !mat.map) mat = glass(mat);
+      const asPaint = unbranded && liveries.has(mat), cabDoor = asPaint && mat === kit.livery.liveryCabDoor;
+      if (asPaint) mat = paint;
       const g = geo.index ? geo.toNonIndexed() : geo;
-      const names = ["position", "normal", "color", "uv"].filter((n) => g.getAttribute(n));
+      const names = asPaint ? ["position", "normal", "color"] : ["position", "normal", "color", "uv"].filter((n) => g.getAttribute(n));
       if (!names.includes("position") || !names.includes("normal")) return;
       let entry = byMat.get(mat);
       if (!entry) byMat.set(mat, (entry = { names, chunks: names.map(() => []), count: 0 }));
-      if (entry.names.some((n) => !g.getAttribute(n))) return;   // a stray part with fewer attributes
+      if (!asPaint && entry.names.some((n) => !g.getAttribute(n))) return;   // (This skips a stray part with fewer attributes.)
       nm.getNormalMatrix(world);
       const count = g.getAttribute("position").count, e = world.elements, q = nm.elements;
       for (let ai = 0; ai < entry.names.length; ai++) {
@@ -190,6 +208,8 @@ export class FleetBaker {
         // (A cartoon's or a carriage's shape and colours come from its morph targets, as far as the
         // truck has each: the targets are relative, added in at their influence.)
         const size = n === "uv" ? 2 : 3, arr = new Float32Array(count * size);
+        // (The cab doors' panel takes the cab's off-white, as the cab does, and the rest take the box's white.)
+        if (asPaint && n === "color") { if (cabDoor) for (let i = 0; i < arr.length; i += 3) { arr[i] = CAB.r; arr[i + 1] = CAB.g; arr[i + 2] = CAB.b; } else arr.fill(1); entry.chunks[ai].push(arr); yield; continue; }
         const plain = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => !(a as any).isInterleavedBufferAttribute && !a.normalized && a.itemSize === size ? a.array as Float32Array : null;
         const a = g.getAttribute(n), A = plain(a);
         if (A) arr.set(A.subarray(0, count * size));

@@ -2,7 +2,10 @@
 // and the most of any chunk) and meshes (draw calls), over every chunk of a city of each style.
 // The storybook city (styles.ts) is built from curved, bulging parts, and the Victorian city from
 // roofs, stacks and spires; each must cost no more than BUDGET times the dearest of the other
-// styles, by mean and by 95th percentile, or this fails.
+// styles, by mean and by 95th percentile, or this fails. That comparison prices each chunk in
+// estimated board milliseconds, its triangles at TRI_MS and its meshes at CALL_MS
+// (docs/board-performance.md: 1.0 ms per 100k unindexed triangles, and about 20 us a draw call),
+// since a chunk of few meshes and many triangles can cost the board less than one of many meshes.
 // Each hill town (a format-2 city file, docs/long-day-cities.md "Hill towns") is drawn twice in its
 // own style, as itself and as its flat twin (the same file without heights), over the city's own
 // chunks and over every chunk of its land, the countryside ring included. Over each, the hill town
@@ -39,18 +42,19 @@ import { cityById } from "../src/visits.ts";
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
 const CITIES = (argv.length ? argv : ["port-north-harbor", "desert-palm-vista"]).map((id) => cityById(id)!);
+const TRI_MS = 1.0 / 100000, CALL_MS = 0.020;   // (These are the ms a triangle and the ms a draw call cost: header.)
 const BUDGET = 1.2, HILL_MEAN = 2.0, HILL_P95 = 1.3, HILL_MEAN_CAP = 5400, HILL_TIME = 2.0;
 
 const mat = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshLambertMaterial(), lamp: new THREE.MeshBasicMaterial() };
 const pct = (a: number[], p: number) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
-const rows: { id: string; mean: number; p95: number; max: number; meshes: number }[] = [];
+const rows: { id: string; mean: number; p95: number; max: number; meshes: number; ms: number; ms95: number }[] = [];
 // (Each style over CITIES, catalogue cities of other styles drawn in its; and each of the Victorian city's own catalogue cities, drawn from their files, as "vic:<id>".)
 const runs: [string, CityPlan[]][] = (Object.keys(STYLES) as StyleId[]).map((id) => [id, CITIES.map((F) => new CityPlan(F.key, STYLES[id]))]);
 for (const F of catalogue().filter((c) => c.style === "victorian")) runs.push([`vic:${F.id.replace(/^victorian-/, "")}`, [new CityPlan(F.key, STYLES.victorian)]]);
 // (Every chunk of the plans' cities, or with `ring` of their whole land, the countryside ring
 // included: its triangles and meshes.)
 function cost(id: string, plans: CityPlan[], ring = false) {
-  const tris: number[] = [], meshes: number[] = [];
+  const tris: number[] = [], meshes: number[] = [], ms: number[] = [];
   for (const plan of plans) {
     const build = makeCityChunkBuilder(mat, plan);
     plan.climate = { season: "autumn", weather: "clear", snowCover: false };
@@ -60,12 +64,12 @@ function cost(id: string, plans: CityPlan[], ring = false) {
       const g = r.value; if (!g) continue;
       let t = 0, m = 0;
       g.traverse((o: any) => { if (!o.isMesh) return; m++; const geo = o.geometry as THREE.BufferGeometry; t += (geo.index ? geo.index.count : geo.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); });
-      tris.push(t); meshes.push(m);
+      tris.push(t); meshes.push(m); ms.push(t * TRI_MS + m * CALL_MS);
       void BLOCK;
     }
   }
   const mean = tris.reduce((a, b) => a + b, 0) / tris.length;
-  return { id, mean, p95: pct(tris, 0.95), max: Math.max(...tris), meshes: meshes.reduce((a, b) => a + b, 0) / meshes.length };
+  return { id, mean, p95: pct(tris, 0.95), max: Math.max(...tris), meshes: meshes.reduce((a, b) => a + b, 0) / meshes.length, ms: ms.reduce((a, b) => a + b, 0) / ms.length, ms95: pct(ms, 0.95) };
 }
 // (The city's own chunks of a hill town and of its flat twin timed in pairs, header.)
 function timeTwins(hillOf: () => CityPlan, flatOf: () => CityPlan) {
@@ -101,16 +105,16 @@ function timeTwins(hillOf: () => CityPlan, flatOf: () => CityPlan) {
   return { hillMs, flatMs, worstStage, worstAt, field, sliceHill, sliceFlat };
 }
 for (const [id, plans] of runs) rows.push(cost(id, plans));
-for (const r of rows) console.log(`${r.id.padEnd(15)} triangles/chunk mean ${r.mean.toFixed(0).padStart(6)}  p95 ${String(r.p95).padStart(6)}  max ${String(r.max).padStart(6)}  meshes ${r.meshes.toFixed(1)}`);
+for (const r of rows) console.log(`${r.id.padEnd(15)} triangles/chunk mean ${r.mean.toFixed(0).padStart(6)}  p95 ${String(r.p95).padStart(6)}  max ${String(r.max).padStart(6)}  meshes ${r.meshes.toFixed(1)}  board ms mean ${r.ms.toFixed(3)}  p95 ${r.ms95.toFixed(3)}`);
 // (The fantasy and period cities, storybook and the Victorian ones, are held to the dearest of the others.)
 const real = rows.filter((r) => r.id !== "storybook" && !r.id.startsWith("vic"));
 let failed = false;
 for (const id of ["storybook", ...rows.filter((r) => r.id.startsWith("vic")).map((r) => r.id)]) {
   const sb = rows.find((r) => r.id === id);
   if (!sb) continue;
-  const mean = Math.max(...real.map((r) => r.mean)), p95 = Math.max(...real.map((r) => r.p95));
-  const ok = sb.mean <= BUDGET * mean && sb.p95 <= BUDGET * p95;
-  console.log(`${id}: mean ${(sb.mean / mean).toFixed(2)}x, p95 ${(sb.p95 / p95).toFixed(2)}x the dearest real style (budget ${BUDGET}x)`);
+  const mean = Math.max(...real.map((r) => r.ms)), p95 = Math.max(...real.map((r) => r.ms95));
+  const ok = sb.ms <= BUDGET * mean && sb.ms95 <= BUDGET * p95;
+  console.log(`${id}: board ms mean ${(sb.ms / mean).toFixed(2)}x, p95 ${(sb.ms95 / p95).toFixed(2)}x the dearest real style (budget ${BUDGET}x)`);
   if (!ok) { console.log(`FAIL: the ${id} city costs too much`); failed = true; }
 }
 // (Each hill town against its flat twin.)

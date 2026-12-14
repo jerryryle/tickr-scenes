@@ -11,6 +11,8 @@ export const KINGPIN_TO_AXLES = 10.0;   // the trailer's kingpin to its axles
 
 export type TruckModel = "box16" | "box26" | "reefer" | "tractor" | "flatbed";
 export const TRUCK_MODELS: TruckModel[] = ["box16", "box26", "reefer", "tractor", "flatbed"];
+// The model another firm's box truck parked at a shallow dock is baked from (docksite.ts, fleet.ts).
+export const DOCK_TRUCK: TruckModel = "box16";
 export interface CargoSpec { kind: "box" | "flatbed"; x0: number; x1: number; floor: number; top: number; hw: number; livery: LiveryName }
 export interface TruckSpec {
   cab: "conventional" | "cabover" | "daycab";

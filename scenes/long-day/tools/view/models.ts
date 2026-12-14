@@ -7,21 +7,25 @@
 // the spot through a video, and a still shows the moment t= of that motion.
 import * as THREE from "three@0.187.0";
 import { Batch } from "../../src/geom.ts";
-import { applyPaintTint, CAR_KINDS, CAR_PAINTS, CarFleet, parkedCar } from "../../src/cars.ts";
+import { applyPaintTint, busBody, cableCarBody, CAR_KINDS, CAR_PAINTS, CarFleet, carModel, iceCreamTruck, parkedCar } from "../../src/cars.ts";
 import { buildGarage } from "../../src/garage.ts";
 import { boatAt, boatExtent, boatSize } from "../../src/boats.ts";
 import type { BoatKind } from "../../src/boats.ts";
 import { CARGO_MODELS } from "../../src/cargomodels.ts";
 import { ferryModel } from "../../src/countryworld.ts";
 import { WATER_DROP } from "../../src/country.ts";
-import { mulberry32 } from "../../src/rng.ts";
+import { hash2, mulberry32 } from "../../src/rng.ts";
+import { frontPt } from "../../src/shapes.ts";
+import type { DockLayout } from "../../src/facilities.ts";
+import { buildDockSite, DOCK_LIVERIES, dockTruckBand } from "../../src/docksite.ts";
+import type { StallPose } from "../../src/city.ts";
 import { Cow, stampCow } from "../../src/cow.ts";
 import type { Coat } from "../../src/cow.ts";
 import { Horse, Tractor } from "../../src/farm.ts";
 import { HORSE_COATS, HORSE_PARTS, horseParts, poseHorse } from "../../src/horse.ts";
 import { fruitStand, orchardTree } from "../../src/fruitstand.ts";
 import { Truck, TruckKit } from "../../src/truck.ts";
-import { SPECS, truckExtents, truckLayout } from "../../src/truckspec.ts";
+import { DOCK_TRUCK, SPECS, truckExtents, truckLayout } from "../../src/truckspec.ts";
 import { CARTER_DRIVER, Character, DRIVER_LOOK, HIP_Y, restPose, seatedPose, STORY_DRIVER } from "../../src/character.ts";
 import { fitStovepipe } from "../../src/crewmotion.ts";
 import type { TruckModel } from "../../src/truckspec.ts";
@@ -30,6 +34,14 @@ import { fairRigs } from "../../src/city-fair/fair-vehicles.ts";
 import { Figures } from "../../src/figure.ts";
 import { ffgDress } from "../../src/city-fair/fair-figures.ts";
 import { FIG_STYLE, HAIRS, PANTS, SHIRTS, SKINS, walkSwing } from "../../src/bodies.ts";
+import { DRAW } from "../../src/contents.ts";
+import type { Recipe } from "../../src/contents.ts";
+import type { ParkCar } from "../../src/city.ts";
+import { CS, CT, setCityStyle } from "../../src/palette.ts";
+import { STYLE_FAIR } from "../../src/city-fair/fair-style.ts";
+import { FAIR_BUILD } from "../../src/city-fair/fair-build.ts";
+import { CURB_H } from "../../src/grid.ts";
+import "../../src/city.ts";
 import { num } from "./subject.ts";
 import type { Subject, View } from "./subject.ts";
 
@@ -538,10 +550,125 @@ const vmFairPeople: Subject = {
   },
 };
 
+
+// vmYards shows every lot and yard that parks a vehicle in a modern city, side by side: the car park in a block's
+// corner (city.ts carPark), the car park in a grid block's middle (districts.ts parkingLot), a
+// warehouse's yard with its trailers (districts.ts warehouse), and traffic's own models in a row.
+const vmYards: Subject = {
+  about: "the modern city's car parks, a warehouse yard's trailers and traffic's models; cam=wide|park|lot|yard|yardlow|traffic|under (the trailers close)|parkclose",
+  make(ctx) {
+    const root = new THREE.Group(), g = new Batch(), s = new Batch(), rnd = mulberry32(7);
+    const at = (ox: number, oz: number, f: () => void) => { const m0 = g.mark(), m1 = s.mark(); f(); g.transformFrom(m0, { ox, oz, rot: 0 }); s.transformFrom(m1, { ox, oz, rot: 0 }); };
+    const cols = [0xb22222, 0x1f4fa0, 0xe8e8e8, 0, 0x222428, 0xd4a017, 0x2e7d4f, 0, 0x8a3fa0, 0x7a7f86];
+    at(-40, 0, () => DRAW.carPark({ k: "carPark", w: 26, d: 22, cars: [...cols, ...cols, ...cols] }, g, s, rnd));
+    at(-8, 0, () => DRAW.parkingLot({ k: "parkingLot", rect: [-10, -8, 10, 8], cars: [[1.5, 0.1], [-1.5, 0.35], [1.5, 0.6], [-1.5, 0.85]] }, g, s, rnd));
+    at(14, -6, () => DRAW.warehouse({ k: "warehouse", lot: [0, -16, 32, 16], rect: [0, -16, 32, -2], yardSide: 0, wall: 0x9a6a4a, height: 9, trailers: [0xeeeeea, 0xb03a2e, 0x2d5f9a, 0, 0x8a8f94, 0xeeeeea] }, g, s, rnd));
+    const kinds: [string, (b: Batch) => void][] = [["sedan", (b) => carModel(b, "sedan")], ["hatch", (b) => carModel(b, "hatch")], ["wagon", (b) => carModel(b, "wagon")], ["suv", (b) => carModel(b, "suv")], ["pickup", (b) => carModel(b, "pickup")], ["van", (b) => carModel(b, "van")], ["bus", busBody], ["icecream", (b) => iceCreamTruck(b)], ["cablecar", cableCarBody]];
+    kinds.forEach(([, f], i) => { const m = s.mark(); f(s); s.transformFrom(m, { ox: -40 + i * 7, oz: 30, rot: 0 }); });
+    g.box(0, -0.05, 5, 140, 0.1, 80, 0x55585c);
+    const gm = g.build(ctx.mats.solid), sm = s.build(ctx.mats.facade()); if (gm) root.add(gm); if (sm) root.add(sm);
+    return { root, focus: new THREE.Vector3(0, 1, 5), size: 50, views: {
+      wide: vmView(-5, 45, 75, -5, 0, 5, 40), park: vmView(-40, 16, 30, -40, 0, 0, 40), lot: vmView(-8, 12, 22, -8, 0, 0, 40),
+      yard: vmView(30, 10, 34, 30, 1.5, 4, 40), yardlow: vmView(4, 2.2, 24, 20, 1.8, 3, 40), traffic: vmView(-12, 6, 46, -12, 1, 30, 46), under: vmView(8, 1.4, 8, 18, 1.2, -1, 46), parkclose: vmView(-46, 4, 14, -40, 0.6, 4, 44) } };
+  },
+};
+
+
+// The docks subject lays out dock sites (docksite.ts) from the catalogue's own layouts in a row: two deep industrial yards
+// (their parked trailers) and two shallow downtown docks whose looks park another firm's box truck.
+const VM_DEEP: DockLayout = { kind: "dock", side: 0, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.56, 17.67, 21.78, 25.89, 30, 34.11, 38.22, 42.33, 46.44], active: 0, activeBox: 4, stair: "end", look: 0.7867 };
+const VM_SHALLOW: DockLayout = { kind: "dock", side: 0, deep: false, edge: 12, wall: 14, a0: 11.5, a1: 29.5, bays: [13.3, 16.9, 20.5, 24.1, 27.7], active: 0, activeBox: 0, stair: "end", look: 0.5 };
+const vmDocks: Subject = {
+  about: "dock sites (docksite.ts): two deep yards with parked trailers, two shallow docks with a parked box truck; cam=d0..d3 (yard), c0..c3 (close, low), f0..f3",
+  make(ctx) {
+    const root = new THREE.Group(), g = new Batch(), s = new Batch(), views: Record<string, View> = {}, stalls: StallPose[] = [], kit = vmKit();
+    // (These shallow looks park a box truck in their unused bays: docksite.ts lr(500 + i) < 0.3.)
+    const shallow: number[] = [];
+    for (let k = 1; shallow.length < 2 && k < 500; k++) {
+      const look = k / 997, lr = (salt: number) => hash2(Math.floor(look * 1e6), salt, 0x77, 0);
+      if ([3, 4].filter((i) => lr(500 + i) < 0.3).length === 2) shallow.push(look);
+    }
+    const docks: [DockLayout, string][] = [[VM_DEEP, "industrial"], [{ ...VM_DEEP, look: 0.1495 }, "industrial"], [{ ...VM_SHALLOW, look: shallow[0] }, "downtown"], [{ ...VM_SHALLOW, look: shallow[1] }, "downtown"]];
+    docks.forEach(([L, d], i) => {
+      const ox = i * 90, m0 = g.mark(), m1 = s.mark();
+      const own: StallPose[] = [];
+      buildDockSite(g, s, L, d as "industrial", 0, mulberry32(11 + i), [], null, own);
+      for (const st of own) stalls.push({ ...st, x: st.x + ox });
+      g.transformFrom(m0, { ox, oz: 0, rot: 0 }); s.transformFrom(m1, { ox, oz: 0, rot: 0 });
+      const mid = (L.a0 + L.a1) / 2, [ex, ez] = frontPt(0, mid, -16), [ax, az] = frontPt(0, mid, L.edge - 5);
+      views[`d${i}`] = vmView(ex + ox, 9, ez, ax + ox, 1.5, az, 50);
+      const [cx, cz] = L.deep ? frontPt(0, L.a1 - 16, L.edge - 20) : frontPt(0, L.a1 + 9, L.edge - 6), [tx, tz] = L.deep ? frontPt(0, L.a1 - 4, L.edge - 8) : frontPt(0, L.a1 - 3, L.edge - 3);
+      views[`c${i}`] = vmView(cx + ox, 2.0, cz, tx + ox, 1.4, tz, 50);
+      const [fx, fz] = frontPt(0, L.a1 - 1, L.edge - 20), [gx, gz] = frontPt(0, L.a1 - 4, L.edge - 4);
+      views[`f${i}`] = vmView(fx + ox, 2.4, fz, gx + ox, 1.6, gz, 46);
+    });
+    const gm = g.build(ctx.mats.solid), sm = s.build(ctx.mats.facade()); if (gm) root.add(gm); if (sm) root.add(sm);
+    const fleet = new FleetBaker(kit).build(stalls); if (fleet) root.add(fleet);
+    return { root, ...vmBounds(root), views, frame() { kit.paintLiveries(); } };
+  },
+};
+
+
+// vmFairParks shows the fair town's car parks three ways, side by side (x = -45, 0, 45): the box cars the city drew
+// before (three boxes each), the shared parked cars (cars.ts), and its own concept cars (fair-vehicles.ts, as it parks them now),
+// each in one of Futura's own car parks (13 by 11, three cars) and in a full one (26 by 22).
+const vmFairParks: Subject = {
+  about: "the fair town's car parks three ways: the old box cars, shared cars, concept cars; cam=all|a|b|c (each column)|ca|cb|cc (close)|la|lb|lc (low, the wheels)",
+  make(ctx) {
+    // (The fair's style holds while its car parks are drawn, and the one before it returns after, so later subjects keep theirs.)
+    const style = CS, build = CT;
+    setCityStyle(STYLE_FAIR, FAIR_BUILD);
+    const root = new THREE.Group(), g = new Batch(), s = new Batch();
+    const boxes: ParkCar = (b, _bay, x, y, z, yaw, cc) => {
+      const back = yaw > 0 ? 1 : -1, cz = z, y0 = y - 0.02 - CURB_H;
+      b.box(x, y0 + CURB_H + 0.62, cz, 1.8, 0.75, 4.3, cc); b.box(x, y0 + CURB_H + 1.25, cz - 0.2 * back, 1.6, 0.55, 2.2, cc); b.box(x, y0 + CURB_H + 1.25, cz - 0.2 * back, 1.62, 0.4, 1.4, 0x2a3440);
+    };
+    const real: Recipe = { k: "carPark", w: 13, d: 11, cars: [12106946, 2763824, 9051682, 0] };
+    const full: Recipe = { k: "carPark", w: 26, d: 22, cars: [0xb22222, 0x1f4fa0, 0xe8e8e8, 0, 0x222428, 0xd4a017, 0x2e7d4f, 0, 0x8a3fa0, 0x7a7f86, 0x1f4fa0, 0xe8e8e8, 0xb22222, 0, 0x2e7d4f, 0xd4a017, 0x222428, 0x7a7f86, 0xe8e8e8, 0, 0x1f4fa0, 0xb22222, 0x8a3fa0, 0, 0x2e7d4f, 0xd4a017, 0xe8e8e8, 0x222428, 0, 0x1f4fa0] };
+    // (B and C are drawn as the cities draw them, by the shared drawer and by the fair town's own, FAIR_BUILD.draws.)
+    const drawers = [(R: Recipe) => DRAW.carPark({ ...R, park: boxes }, g, s, Math.random), (R: Recipe) => DRAW.carPark(R, g, s, Math.random), (R: Recipe) => FAIR_BUILD.draws!.carPark!(R, g, s, Math.random)];
+    drawers.forEach((draw, i) => {
+      for (const [R, oz] of [[real, -12], [full, 10]] as [Recipe, number][]) {
+        const m0 = g.mark(), m1 = s.mark();
+        draw(R);
+        g.transformFrom(m0, { ox: (i - 1) * 45, oz, rot: 0 }); s.transformFrom(m1, { ox: (i - 1) * 45, oz, rot: 0 });
+      }
+    });
+    setCityStyle(style, build);
+    g.box(0, -0.05, 0, 160, 0.1, 80, 0x9aa09a);
+    const gm = g.build(ctx.mats.solid), sm = s.build(ctx.mats.solid); if (gm) root.add(gm); if (sm) root.add(sm);
+    const views: Record<string, View> = { all: vmView(0, 55, 70, 0, 0, 0, 40) };
+    ["a", "b", "c"].forEach((k, i) => {
+      const x = (i - 1) * 45;
+      views[k] = vmView(x, 15, 30, x, 0, 1, 50);
+      views["c" + k] = vmView(x - 5, 2.4, -3.5, x + 0.5, 0.8, -12, 46);
+      views["l" + k] = vmView(x - 1.5, 0.9, -5.2, x + 2.5, 0.5, -12, 46);
+    });
+    return { root, focus: new THREE.Vector3(0, 1, 0), size: 40, views };
+  },
+};
+
+const vmDockTrucks: Subject = {
+  about: "the dock box trucks' liveries (docksite.ts DOCK_LIVERIES) in a row, nose out from a warehouse wall; cam=side (three-quarter), far (40 m), front",
+  make(ctx) {
+    const root = new THREE.Group(), g = new Batch(), s = new Batch(), stalls: StallPose[] = [], kit = vmKit();
+    DOCK_LIVERIES.forEach((lv, i) => {
+      const x = i * 6;   // (Its rear axle stands at (x, 0) and its nose points to +z, so h = -pi/2.)
+      stalls.push({ model: DOCK_TRUCK, x, z: 0, h: -Math.PI / 2, plain: lv.box, cab: lv.cab });
+      if (lv.band) dockTruckBand((x0, x1, y0, y1, z0, z1, c) => s.span(Math.min(x - z0, x - z1), y0, x0, Math.max(x - z0, x - z1), y1, x1, c), lv.cab);
+    });
+    g.box(12, 4, -3.2, 40, 8, 0.5, 0x9ea3a8);   // (This is the warehouse wall behind.)
+    g.box(12, -0.05, 10, 120, 0.1, 100, 0x55585c);
+    const gm = g.build(ctx.mats.solid), sm = s.build(ctx.mats.solid); if (gm) root.add(gm); if (sm) root.add(sm);
+    const fleet = new FleetBaker(kit).build(stalls); if (fleet) root.add(fleet);
+    const views: Record<string, View> = { side: vmView(-7, 2.6, 10, 9, 1.4, 0.5, 42), far: vmView(-22, 4, 38, 12, 1.6, 1, 18), front: vmView(12, 2.2, 22, 12, 1.7, 2, 34) };
+    return { root, focus: new THREE.Vector3(12, 1.5, 0), size: 30, views, frame() { kit.paintLiveries(); } };
+  },
+};
 export const SUBJECTS_MODELS: Record<string, Subject> = {
   car: vmCar, carlot: vmCarLot, garage: vmGarage, boat: vmBoat, cargoboats: vmCargoBoats, ferry: vmFerry,
   cow: vmCow, ranchhorse: vmRanchHorse, herd: vmHerd, herdwalk: vmHerdWalk, bakedcows: vmBakedCows,
   horse: vmHorse, horserow: vmHorseRow, tractor: vmTractor, orchardstand: vmOrchardStand,
   truck: vmTruck, truckrow: vmTruckRow, storydriver: vmStoryDriver, carriageclip: vmCarriageClip, carriagefleet: vmCarriageFleet,
-  fairride: vmFairRide, fairpeople: vmFairPeople,
+  fairride: vmFairRide, fairpeople: vmFairPeople, yards: vmYards, docks: vmDocks, fairparks: vmFairParks, docktrucks: vmDockTrucks,
 };

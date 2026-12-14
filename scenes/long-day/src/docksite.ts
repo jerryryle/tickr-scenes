@@ -19,24 +19,50 @@ import { SignAtlas } from "./signs.ts";
 import { batonCrown, DC, marqueeCanopy, parkedObstacle, ryderRoofSign } from "./decor.ts";
 import { DOCK_PLATFORM, dockDoorH, dockStair, dockUsedBays, facilityName } from "./facilities.ts";
 import type { DockLayout } from "./facilities.ts";
+import type { StallPose } from "./city.ts";
+import { DOCK_TRUCK, SPECS, truckExtents } from "./truckspec.ts";
 import { CURB_H, LOT_TOP } from "./grid.ts";
 import { C, CS, CT } from "./palette.ts";
 import type { Rand } from "./rng.ts";
 import { FRONT_NODE, FWD, RIGHT, frontPt, inset } from "./shapes.ts";
 import { shade } from "./colour.ts";
 import type { District } from "./cityplan.ts";
-import { FACE_OF, awning, flatRoof, frameRot, frontRect, fspan, modernPave, signQuad } from "./citykit.ts";
+import { FACE_OF, awning, flatRoof, frameRot, frontRect, fspan, modernPave, parkedTrailer, signQuad } from "./citykit.ts";
 import { buildWarehouse, wantsMarquee } from "./districts.ts";
 import { popupWorksCards } from "./citypopup.ts";
+
+// DOCK_LIVERIES lists the looks of another firm's box truck at a dock (DOCK_TRUCK, baked by the
+// fleet: fleet.ts): its box's colour, its cab's, and whether a band of the cab's colour runs along
+// the box's lower sides, as a fleet's livery. Most trucks are light boxes with the firm's colour on
+// the cab; `w` is each one's share.
+export const DOCK_LIVERIES = [
+  { box: 0xecece7, cab: 0xecece7, band: false, w: 0.25 },   // (This is plain fleet white.)
+  { box: 0xe9e9e4, cab: 0x1f7f88, band: true, w: 0.20 },    // (This has a white box and a teal cab.)
+  { box: 0xf0ece0, cab: 0xd8682a, band: true, w: 0.20 },    // (This has a warm white box and an orange cab.)
+  { box: 0xe4dbc2, cab: 0x2a6440, band: true, w: 0.15 },    // (This has a cream box and a bottle green cab.)
+  { box: 0x3a9088, cab: 0xe9e9e4, band: false, w: 0.20 },   // (This has a teal-green box and a white cab.)
+];
+export function dockLivery(h: number) {
+  for (const lv of DOCK_LIVERIES) { if (h < lv.w) return lv; h -= lv.w; }
+  return DOCK_LIVERIES[DOCK_LIVERIES.length - 1];
+}
+// dockTruckBand draws the band along both sides of the truck's box, 0.3 m tall and 0.2 m up from its foot, standing just
+// proud of its sides: `span` draws a box over truck-frame ranges (x forward from the rear axle, z
+// to the right).
+export function dockTruckBand(span: (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: number) => void, col: number) {
+  const c = SPECS[DOCK_TRUCK].cargo!, y0 = c.floor - 0.12 + 0.2;
+  for (const e of [-1, 1]) span(c.x0, c.x1, y0, y0 + 0.3, e * (c.hw + 0.004), e * (c.hw + 0.02), col);
+}
 
 // ---- loading docks --------------------------------------------------------------------------
 // A dock facility (facilities.ts siteLayout): a yard at street level on one side of the block,
 // a platform at trailer-floor height along the building's dock wall, and doors on bays. Trucks
 // use the active bay (its door stands open); in a deep industrial yard some other bays have
 // trailers parked. Commercial and downtown docks are shallow (box trucks only) beside a store
-// or tower that fronts the rest of the street.
+// or tower that fronts the rest of the street; another firm's box truck parked at one goes into
+// `stalls`, for the fleet to bake (fleet.ts).
 export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: District, hs: number, rnd: Rand,
-                       quads: Quad[], uv: ReturnType<SignAtlas["uv"]> | null) {
+                       quads: Quad[], uv: ReturnType<SignAtlas["uv"]> | null, stalls: StallPose[] = []) {
   const side = L.side, face = FACE_OF[side], P = DOCK_PLATFORM;
   const bw = L.bays.length > 1 ? L.bays[1] - L.bays[0] : L.a1 - L.a0;
   const yardA1 = L.deep ? 51 : 31;
@@ -204,8 +230,6 @@ export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: Distr
     const d = FRONT_NODE[side][2], alongX = FWD[d][0] !== 0;
     // (Recorded for the driver's walks, who goes round them: parkedObstacles.)
     const parked = (a0: number, a1: number, n0: number, n1: number) => { const r = frontRect(side, a0, a1, n0, n1); parkedObstacle(r.x0, r.z0, r.x1, r.z1); };
-    // (The wheels' outer faces just past the chassis's sides: shared planes flicker.)
-    const wheel = (b: number, n: number) => { const [wx, wz] = frontPt(side, b, n); s.cyl(wx, 0.5, wz, 0.5, 2.32, 0x1b1b1b, 10, alongX ? 0 : Math.PI / 2, alongX ? Math.PI / 2 : 0); };
     L.bays.forEach((b, i) => {
       if (used.some((u) => i >= u - 1 && i <= u + 2)) return;
       if (Math.abs(b - dumpA) < 3.2) return;   // (not into the dumpster)
@@ -214,19 +238,16 @@ export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: Distr
         const col = pick(rnd, [0xeeeeea, 0xeeeeea, 0xb03a2e, 0x2d5f9a, 0x8a8f94]);
         const rear = L.edge - 0.25, front = rear - 14.6;
         parked(b - 1.3, b + 1.3, front - 0.3, rear);   // (and its landing gear)
-        fspan(s, side, b - 1.3, b + 1.3, 1.15, 4.1, front, rear, col);
-        fspan(s, side, b - 1.25, b + 1.25, 0.95, 1.15, front, rear, C.dark);
-        for (const n of [rear - 1.9, rear - 3.1]) wheel(b, n);
-        for (const k of [-0.9, 0.9]) fspan(s, side, b + k - 0.08, b + k + 0.08, 0, 1.0, front + 3.4, front + 3.6, 0x55585c);
+        parkedTrailer(s, (a0, a1, y0, y1, n0, n1, c) => fspan(s, side, a0, a1, y0, y1, n0, n1, c), (a, n) => frontPt(side, a, n), alongX, b, rear, front, 0, col);
       } else if (lr(500 + i) < 0.3) {
-        const col = pick(rnd, [0xf2f2ee, 0xf2f2ee, 0x2d5f9a, 0xc8a020, 0x3d6b3a]), cab = pick(rnd, [0xf2f2ee, 0x2a2b2e, col]);
-        const rear = L.edge - 0.15, boxF = rear - 6.2;
-        parked(b - 1.2, b + 1.2, boxF - 2.4, rear);
-        fspan(s, side, b - 1.2, b + 1.2, 1.0, 3.6, boxF, rear, col);                       // box
-        fspan(s, side, b - 1.1, b + 1.1, 0.7, 1.0, boxF - 2.4, rear, C.dark);              // chassis (inside the cab's sides)
-        fspan(s, side, b - 1.15, b + 1.15, 0.8, 2.9, boxF - 2.3, boxF - 0.05, cab);       // cab
-        fspan(s, side, b - 1.0, b + 1.0, 2.0, 2.7, boxF - 2.32, boxF - 2.25, 0x2a3644);    // windscreen
-        for (const n of [rear - 1.4, boxF - 1.6]) wheel(b, n);
+        // (The fleet bakes it from the Ryder model, unbranded and repainted: fleet.ts.)
+        const lv = dockLivery(rnd()), ext = truckExtents(DOCK_TRUCK);
+        rnd();   // (The old drawing took a draw here, so the site's later draws keep their values.)
+        const rear = L.edge - 0.15, axle = rear + ext.rear, [x, z] = frontPt(side, b, axle);
+        parked(b - 1.25, b + 1.25, axle - ext.front, rear);
+        stalls.push({ model: DOCK_TRUCK, x, z, h: ((d + 1) % 4) * Math.PI / 2, plain: lv.box, cab: lv.cab });
+        // (Its band is drawn in the truck's frame, x forward from the rear axle, so n = axle - x.)
+        if (lv.band) dockTruckBand((x0, x1, y0, y1, z0, z1, c) => fspan(s, side, b + z0, b + z1, y0, y1, axle - x1, axle - x0, c), lv.cab);
       }
     });
   }

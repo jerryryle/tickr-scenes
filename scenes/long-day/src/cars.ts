@@ -153,9 +153,9 @@ function lower(b: Batch, s: CarSpec, paint: number) {
   piece(-f + 0.15, wr - arch, W); piece(-f, -f + 0.15, W - 0.12);
   for (const x of [wf, wr]) for (const z of [-1, 1]) {
     b.box(x, y0 - 0.12, z * (hw - 0.25), arch * 2, 0.26, 0.4, WELL);                     // the well, in shadow
-    b.cyl(x, r, z * (hw - 0.14), r, 0.2, TYRE, 12, Math.PI / 2);   // (just proud of the well: shared planes flicker)
-    b.cyl(x, r, z * (hw - 0.045), r * 0.58, 0.02, CHROME, 10, Math.PI / 2);              // wheel
-    b.cyl(x, r, z * (hw - 0.04), r * 0.2, 0.02, TRIM, 6, Math.PI / 2);                   // hub
+    b.cyl(x, r, z * (hw - 0.14), r, 0.2, TYRE, LITE ? 8 : 12, Math.PI / 2);   // (The tyre stands just proud of the well: shared planes flicker.)
+    b.cyl(x, r, z * (hw - 0.045), r * 0.58, 0.02, CHROME, LITE ? 6 : 10, Math.PI / 2);   // (This is the wheel.)
+    if (!LITE) b.cyl(x, r, z * (hw - 0.04), r * 0.2, 0.02, TRIM, 6, Math.PI / 2);        // (This is the hub cap.)
   }
   for (const z of [-1, 1]) b.box(0, yr + 0.055, z * (hw + 0.004), wf - wr - 2 * arch, 0.09, 0.01, PLASTIC);   // sills
   // (Sills and bumpers stop short of the body's underside: shared planes flicker.)
@@ -176,6 +176,7 @@ function lower(b: Batch, s: CarSpec, paint: number) {
   const ws = s.sections.find((q) => q[6] === "w")!;
   for (const z of [-1, 1]) {
     b.box(ws[0] + 0.12, ws[3] + 0.09, z * (ws[2] + 0.07), 0.12, 0.11, 0.14, paint);
+    if (LITE) continue;   // (A parked car leaves out its door shut lines.)
     b.box(ws[0] + 0.04, (yr + 0.1 + ws[3]) / 2, z * (hw + 0.004), 0.02, ws[3] - yr - 0.12, 0.01, TRIM);
     for (const p of s.sections) if (p[6] === "p" && p !== first) b.box(p[0] + 0.05, (yr + 0.1 + p[3]) / 2, z * (hw + 0.004), 0.02, p[3] - yr - 0.12, 0.01, TRIM);
   }
@@ -196,14 +197,17 @@ export function applyPaintTint(mat: THREE.Material) {
   mat.customProgramCacheKey = () => prevKey() + "|painttint-v1";
 }
 
-// One car of `kind` at the origin into `b`. `lit`: lamps tagged for the night glow.
-export function carModel(b: Batch, kind: CarKind, paint = 0xffffff, lit = true) {
+// carModel builds one car of `kind` at the origin into `b`. With `lit`, its lamps are tagged for the
+// night glow. With `lite`, it is built with fewer triangles for a parked car (LITE: plainer wheels,
+// no hub caps or door shut lines).
+let LITE = false;
+export function carModel(b: Batch, kind: CarKind, paint = 0xffffff, lit = true, lite = false) {
   const s = CAR_SPECS[kind];
-  LIT = lit;
+  LIT = lit; LITE = lite;
   lower(b, s, paint);
   loft(b, s.sections, 2 * s.r + 0.02, paint);
   s.extra?.(b, s, paint);
-  LIT = true;
+  LIT = true; LITE = false;
 }
 
 // A car's geometry for an InstancedMesh, painted white for instanceColor (applyPaintTint).
@@ -212,7 +216,7 @@ export function carGeometry(kind: CarKind, material: THREE.Material): THREE.Buff
   return b.build(material)!.geometry;
 }
 
-// A parked car (lamps unlit) baked into a static batch: `x, y, z` the middle of it on the ground,
+// parkedCar bakes a parked car (lamps unlit, built light) into a static batch: `x, y, z` the middle of it on the ground,
 // `yaw` its heading (its nose along +x turned by yaw, as Batch.box's rotY).
 const parkedModels = new Map<CarKind, BatchModel>();
 export function parkedCar(b: Batch, kind: CarKind, x: number, y: number, z: number, yaw: number, paint: number) {
@@ -220,7 +224,7 @@ export function parkedCar(b: Batch, kind: CarKind, x: number, y: number, z: numb
   if (!m) {
     // (Built for real even in a dry run: a probe build can be the first to ask, and the model is kept.)
     const dry = BATCH.dry, t = new Batch();
-    BATCH.dry = false; carModel(t, kind, 0xffffff, false); BATCH.dry = dry;
+    BATCH.dry = false; carModel(t, kind, 0xffffff, false, true); BATCH.dry = dry;
     m = t.take(); parkedModels.set(kind, m);
   }
   b.stamp(m, x, y, z, yaw, paint, false);

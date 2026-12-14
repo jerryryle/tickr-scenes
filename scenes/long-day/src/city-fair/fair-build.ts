@@ -13,6 +13,7 @@ import { CURB_H } from "../grid.ts";
 import { BARE } from "../climate.ts";
 import { BAY } from "../facade.ts";
 import { FAIR_FURNITURE, frSignal } from "./fair-street.ts";
+import { fairParkCar } from "./fair-vehicles.ts";
 import { FR, frLamp, frLot, frPlazaPiece, frTower, frTree, frWorks } from "./fair-buildings-town.ts";
 
 // These are the street's colours, laid over palette.ts C while the fair town is built: pale grey
@@ -52,6 +53,8 @@ export const FAIR_BUILD: ThemeBuild = {
       const stacks = (R.stacks as number[][]).map((st) => st.map((c) => FR_CONTAINERS[CONTAINER_COLORS.indexOf(c)] ?? FR.white));
       DRAW.containers({ ...R, stacks }, g, s, rnd);
     },
+    // (Its car parks hold its own concept cars, as its traffic does: fair-vehicles.ts.)
+    carPark(R, g, s, rnd) { DRAW.carPark({ ...R, park: fairParkCar }, g, s, rnd); },
   },
 };
 // The fair repaints the containers coral, aqua, gold, white, teal and pink, each colour in the place
