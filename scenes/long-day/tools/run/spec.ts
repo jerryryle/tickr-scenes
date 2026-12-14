@@ -72,6 +72,7 @@ export function parseRunSpec(spec: string): RunSpec {
   // (A view circling a block or a point spawns traffic round it, unless the spec says otherwise.)
   if (sc.focus === undefined && out.view.startsWith("block:")) sc.focus = `block ${out.view.slice(6)}`;
   if (sc.focus === undefined && out.view.startsWith("at:")) sc.focus = out.view.slice(3).split(",").slice(0, 2).join(",");
+  if (sc.focus === undefined && out.view.startsWith("over:")) sc.focus = out.view.slice(5).split(",").slice(0, 2).join(",");
   return out;
 }
 

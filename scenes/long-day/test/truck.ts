@@ -107,7 +107,7 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
       for (const c of (traffic as any).cars as any[]) {
         if (Math.hypot(c.x - j.pose.x, c.z - j.pose.z) > 25) continue;
         checks++;
-        const cfx = Math.cos(c.h), cfz = -Math.sin(c.h), crx = Math.sin(c.h), crz = Math.cos(c.h), L2 = c.kind.len / 2, W2 = c.kind.width / 2;
+        const cfx = Math.cos(c.yaw), cfz = -Math.sin(c.yaw), crx = Math.sin(c.yaw), crz = Math.cos(c.yaw), L2 = c.kind.len / 2, W2 = c.kind.width / 2;
         const cb = [[-L2, -W2], [L2, -W2], [L2, W2], [-L2, W2]].map(([a, b]) => [c.x + cfx * a + crx * b, c.z + cfz * a + crz * b]);
         let gap = Infinity;   // (the boxes' separation along their axes: negative, how deep they overlap)
         for (const T of boxes) {
