@@ -64,13 +64,13 @@ export function makeStage(spec: StageSpec): Stage {
   // doors are: journey.ts doorTakes.)
   const pallet = c.handling === "palletJack" ? CARGO_MODELS[c.id]?.size[2] ?? 0 : 0;
   const dx = spec.doorAt ?? L.bedRear - 2, half = spec.doorHalf ?? Math.max(0.8, pallet / 2 + 0.1);
-  const kerbDoor: KerbDoor | null = door ? { side: 0, a: 0, n: 0, x: dx, z: wallZ, nx: 0, nz: -1, frame: 0xf2efe8, panel: 0x23365e, half, h: 2.3, plain: false, wide: half > 0.7, base: 0 } : null;
+  const kerbDoor: KerbDoor | null = door ? { side: 0, a: 0, n: 0, x: dx, z: wallZ, nx: 0, nz: -1, frame: 0xf2efe8, panel: 0x23365e, half, h: 2.3, plain: false, wide: half > 0.7, base: 0, kerb: wallZ - kerbZ } : null;
   // The bed: this stop's loads aboard for a drop, nothing else.
   const aboard: Aboard[] = spec.kind === "drop" ? [{ job: 1, cargo: c.id, units, slotsPerUnit: c.slots, dest: "0,0", slot }] : [];
   const own = [{ slot, slotsPerUnit: c.slots, units }];
   const before = bedRearX(L, spec.model, spec.kind === "pickup" ? [] : own), after = bedRearX(L, spec.model, spec.kind === "pickup" ? own : []);
   // (In the truck's frame, half a metre out from the door, facing it: as the journey has it.)
-  const doorFrame = kerbDoor ? { x: kerbDoor.x, z: kerbDoor.z - 0.5, yaw: -Math.PI / 2, half } : null;
+  const doorFrame = kerbDoor ? { x: kerbDoor.x, z: kerbDoor.z - 0.5, yaw: -Math.PI / 2, half, kerb: kerbDoor.kerb } : null;
   const chores = planChores(spec.model, stop, null, slot, before, after, doorFrame, [], null, [], true, 0, null);
   const choreStart: number[] = [];
   let s = 0;

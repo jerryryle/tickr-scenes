@@ -14,7 +14,9 @@ import { AWNING_T, AWNING_Y, DOOR_GLASS, DOOR_WIN, WIDE_DOOR_WIN, fspan } from "
 // two leaves (set as it is made: a door widened over a painted one keeps its single leaf). `base`:
 // the ground it stands on (in a hill town its lot's pad, ground.ts; 0 elsewhere), which `y` and
 // every other height of the door are measured from, so its sill stands at base + (y ?? CURB_H).
-export interface KerbDoor { side: number; a: number; n: number; x: number; z: number; nx: number; nz: number; frame: number; panel: number; half: number; h: number; plain: boolean; wide: boolean; base: number; y?: number }   // (y: its sill, when not at the kerb's height)   // world centre of its foot, outward normal, colours, half width and height
+// `kerb`: how far out along the normal from the door's foot the kerb's edge is (m), its setback
+// behind the sidewalk (n) plus the sidewalk's width. The crew step up over that edge (crew.ts kerbLine).
+export interface KerbDoor { side: number; a: number; n: number; x: number; z: number; nx: number; nz: number; frame: number; panel: number; half: number; h: number; plain: boolean; wide: boolean; base: number; kerb: number; y?: number }   // (y: its sill, when not at the kerb's height)   // world centre of its foot, outward normal, colours, half width and height
 
 // The wall quads in a batch's vertices whose tile paints a door (PAINTED_DOORS): corners (a, b) in
 // plan, foot ay and top y1, and its tile coordinates u0..u1 across, v0..v1 up.

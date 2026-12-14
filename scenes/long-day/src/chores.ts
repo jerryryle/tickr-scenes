@@ -20,7 +20,7 @@ import { DWELL } from "./sim.ts";
 import type { StackMode, Stop } from "./journey.ts";
 import { jackArc, jackCurve, jackFlows, jackMotion, jackSmooth, jackBedJoin, jackBudget, jackLeft, jackSpent, jackDoorWays, jackStreet, jackDriverAt, jackDriverClear, jackPoseClear, jackLead, jackReverse, jackExtents, jackJoin, jackMoveClear, jackMoveLen, jackPivot, JACK_MID, jackPoseAt } from "./jackplan.ts";
 import type { JackWorld, JMove, JPose } from "./jackplan.ts";
-import { CURB_H, KERB } from "./grid.ts";
+import { CURB_H } from "./grid.ts";
 
 type ChoreKind =
   | "climbDown" | "climbUp" | "walk" | "doorOpen" | "doorClose" | "rampOut" | "rampIn"
@@ -872,7 +872,7 @@ function roadLegs(L: TruckLayout, F: { front: number; sx: number; sz: number; ke
 // (tripCount, tripUnits: one bundle each): drops take the bed's last unit first, onto the stack;
 // pickups fill the bed in order, from the top of a stack that starts full.
 export type StackGeom = ReturnType<typeof stackGeom>;
-export function stackGeom(L: TruckLayout, model: TruckModel, stop: Stop, dx: number, front: number, mode: "yard" | "road") {
+export function stackGeom(L: TruckLayout, model: TruckModel, stop: Stop, dx: number, front: number, kerb: number, mode: "yard" | "road") {
   // The yard's column: opposite the bed's middle (the truck stops clear of the container:
   // journey.ts YARD_PULL), but never beside the container.
   const mid = (L.bedRear + L.bedFront) / 2, s = Math.sign(mid - dx) || 1, clear = dx + s * (END_ON_HALF + 0.4 + CARGO_SHAPES[stop.cargo].size[0] / 2);
@@ -880,7 +880,7 @@ export function stackGeom(L: TruckLayout, model: TruckModel, stop: Stop, dx: num
   const units = bedUnits(L, model, stop.cargo, stop.units, stop.slot ?? 0), pickup = stop.kind === "pickup";
   const n = units.length ? tripCount(L, stop.cargo, stop.units, stop.slot ?? 0) : 0;
   const trips = Array.from({ length: n }, (_, i) => ({ u: Math.min(units.length - 1, tripUnits(L, stop, i)[0]), layer: pickup ? n - 1 - i : i }));
-  return { mode, s, front, kerb: front - KERB, sx, sz: mode === "yard" ? front + 4.5 : front - 0.55, units, trips, dn: CARGO_SHAPES[stop.cargo].dunnage ?? 0 };
+  return { mode, s, front, kerb: front - kerb, sx, sz: mode === "yard" ? front + 4.5 : front - 0.55, units, trips, dn: CARGO_SHAPES[stop.cargo].dunnage ?? 0 };
 }
 // Trip i's legs (mh: a bundle's height, for the stack's layers).
 export function stackTripLegs(L: TruckLayout, P: StackGeom, i: number, mh: number, pickup: boolean) {
@@ -956,7 +956,7 @@ let jackTrying = false;
 let jackLast = 0;
 export function jackTrial<T>(f: () => T): T { jackTrying = true; try { return f(); } finally { jackTrying = false; } }   // (about 60 ms in node, all told, for a stop that uses it up)
 interface JackCtx { L: TruckLayout; model: TruckModel; stop: Stop; slot0: number; aboard: { cargo: string; slot: number; units: number }[];
-  kerbDoor: { x: number; z: number; yaw: number; half?: number } | null; size: number[]; speed: number; dock?: boolean;
+  kerbDoor: { x: number; z: number; yaw: number; half?: number; kerb: number } | null; size: number[]; speed: number; dock?: boolean;
   facade?: { x: number; z: number; yaw: number } | null;   // (with no door to go through: the building's front, from one that won't do, all wall)
   dockDoor?: number | null }   // (at a dock: its door's half width, on the bay's line, in the building's wall behind the platform)
 function jackLegs(out: Chore[], k: JackCtx): boolean {
@@ -1237,7 +1237,7 @@ function jackRoute(a: [number, number, number], b: [number, number, number], w: 
 // it backs in, or closed once it has pulled out of it (journey.ts doorDwell): out of the cab, a
 // leaf at a time as at the kerb, and back in.
 export function planChores(model: TruckModel, stop: Stop, dockStair: number | null = null, slot0 = 0, rearBefore: number | null = null, rearAfter: number | null = null,
-                    kerbDoor: { x: number; z: number; yaw: number; half?: number } | null = null, boxes: WalkBox[] = [], stack: StackMode = null,
+                    kerbDoor: { x: number; z: number; yaw: number; half?: number; kerb: number } | null = null, boxes: WalkBox[] = [], stack: StackMode = null,
                     aboard: { cargo: string; slot: number; units: number }[] = [], jackPlan = true, pave = 0,
                     facade: { x: number; z: number; yaw: number } | null = null, dockDoor: number | null = null, doors: "open" | "close" | null = null): Chore[] {
   const L = truckLayout(model);
@@ -1654,7 +1654,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
     // (To and from a stack: as long as the trip's legs take, each as long as its way, crew.ts
     // stackTrip playing them; the door's place in the truck's frame from where the driver stands
     // at it, half a metre out.)
-    const geom = stack && kerbDoor ? stackGeom(L, model, stop, kerbDoor.x + Math.cos(kerbDoor.yaw) * 0.5, kerbDoor.z - Math.sin(kerbDoor.yaw) * 0.5, stack) : null;
+    const geom = stack && kerbDoor ? stackGeom(L, model, stop, kerbDoor.x + Math.cos(kerbDoor.yaw) * 0.5, kerbDoor.z - Math.sin(kerbDoor.yaw) * 0.5, kerbDoor.kerb, stack) : null;
     const tripLen = (i: number) => geom && geom.trips.length ? stackTripLegs(L, geom, Math.min(i, geom.trips.length - 1), size[1], pickup).reduce((a, g) => a + g.d, 0) + STACK_SLACK : 11.5;
     const len = (i: number) => stack ? tripLen(i) : kerbDoor ? Math.max(9.5, doorRun / FORK_V / 0.4) : 7;
     for (let i = 0; i < trips; i++) add({ kind: "wait", group: "load", len: len(i), face: -Math.PI / 2, gesture: i % 2 ? "wave" : "clipboard", forklift: true });
