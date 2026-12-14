@@ -43,7 +43,7 @@ import type { FurnitureItem } from "./decor.ts";
 import { facilityAt, LOT_STALL_REAR, LOT_TRACTOR_N, siteLayout } from "./facilities.ts";
 import type { DockLayout, LotLayout, SiteLayout, StandLayout } from "./facilities.ts";
 import type { SignMesh, SignStyle } from "./signs.ts";
-import { BLOCK, STREET, CURB_H } from "./grid.ts";
+import { BLOCK, STREET, CURB_H, KERB } from "./grid.ts";
 import { angleDiff, CityGraph, clipHalf, inPoly, sidewalkCorner } from "./citygraph.ts";
 import type { CBlock, CNode, CStreet } from "./citygraph.ts";
 import { MONO, monorailWay } from "./monorail.ts";
@@ -1158,6 +1158,12 @@ export function doorBase(plan: CityPlan, f: number, a: number, n: number): numbe
   const P = plan.graph.facePt(f, a, Math.max(0.05, n - 0.05));
   return plan.ground.at(P.x, P.z);
 }
+// How far out in front of a door at depth n on a block's side the kerb's edge is (KerbDoor.kerb):
+// the street's, its sidewalk's width out from the frontage. A garage roof's door has a kerb of its
+// own, KERB out in front of it on the roof.
+export function doorKerb(plan: CityPlan, site: SiteLayout, blk: CBlock, side: number, n: number): number {
+  return site.kind === "garage" && site.side === side ? KERB : n + plan.graph.streets[blk.sides[side] >> 1].kerb;
+}
 // A kerb facility's front door on each side of its block, as its city file lists them (drafted
 // from its buildings by tools/doorprobe.ts), or none. The chunk draws a door there
 // (entranceDoor), the driver walks to it (journey.ts DOOR_PROBE), and FrontDoorFx opens it.
@@ -1167,12 +1173,12 @@ export function kerbDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor | n
   if (!doors) KERB_DOORS.set(plan, doors = new Map());
   const key = `${plan.style.id}|${bx},${bz}`, hit = doors.get(key);
   if (hit) return hit;
-  const G = plan.graph, blk = plan.blockOf(bx, bz), own = blk ? plan.fileDoors(blk.id) : undefined;
+  const G = plan.graph, blk = plan.blockOf(bx, bz), own = blk ? plan.fileDoors(blk.id) : undefined, site = siteLayout(plan, bx, bz);
   const out: (KerbDoor | null)[] = (blk?.sides ?? [0, 0, 0, 0]).map((_, side) => {
     const d = own?.find((o) => o.side === side);
     if (!blk || !d) return null;
-    const P = G.facePt(blk.sides[side], d.a, d.n), h = G.facePt(blk.sides[side], d.a, 0).h;
-    return { side, a: d.a, n: d.n, x: P.x, z: P.z, nx: -Math.sin(h), nz: -Math.cos(h), frame: d.frame, panel: d.panel, half: d.half, h: d.h, plain: !!d.plain, wide: !!d.wide, base: doorBase(plan, blk.sides[side], d.a, d.n), ...(d.y !== undefined ? { y: d.y } : {}) };
+    const f = blk.sides[side], P = G.facePt(f, d.a, d.n), h = G.facePt(f, d.a, 0).h;
+    return { side, a: d.a, n: d.n, x: P.x, z: P.z, nx: -Math.sin(h), nz: -Math.cos(h), frame: d.frame, panel: d.panel, half: d.half, h: d.h, plain: !!d.plain, wide: !!d.wide, base: doorBase(plan, f, d.a, d.n), kerb: doorKerb(plan, site, blk, side, d.n), ...(d.y !== undefined ? { y: d.y } : {}) };
   });
   doors.set(key, out);
   return out;

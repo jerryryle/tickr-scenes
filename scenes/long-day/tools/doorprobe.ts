@@ -6,7 +6,7 @@
 // has its back; a row house or a park stand places its own (citykit.ts doorSpot), and a garage's is
 // its stair tower's.
 import * as THREE from "three@0.187.0";
-import { cityBatches, doorBase, kerbDoors } from "../src/city.ts";
+import { cityBatches, doorBase, doorKerb, kerbDoors } from "../src/city.ts";
 import type { CityPlan } from "../src/cityplan.ts";
 import { lotFace } from "../src/cityfile.ts";
 import { BAY } from "../src/facade.ts";
@@ -49,7 +49,7 @@ export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor |
   if (fac && site.kind === "garage") {
     // On the roof: the stair tower's door, beside the lane where trucks stop.
     const [a0, n] = GARAGE_DOOR, a = a0 + plan.siteDelta(bx, bz), P = fp(site.side, a, n), [nx, nz] = outward(site.side, a), out = none.slice();
-    out[site.side] = { side: site.side, a, n, x: P.x, z: P.z, nx, nz, frame: 0xf2efe8, panel: 0x23365e, half: DOOR_HALF, h: DOOR_H, plain: false, wide: false, base: doorBase(plan, blk.sides[site.side], a, n), y: GARAGE_H };
+    out[site.side] = { side: site.side, a, n, x: P.x, z: P.z, nx, nz, frame: 0xf2efe8, panel: 0x23365e, half: DOOR_HALF, h: DOOR_H, plain: false, wide: false, base: doorBase(plan, blk.sides[site.side], a, n), kerb: doorKerb(plan, site, blk, site.side, n), y: GARAGE_H };
     WORKED.set(key, out); return out;
   }
   if (!fac || (site.kind !== "kerb" && site.kind !== "stand")) { WORKED.set(key, none); return none; }
@@ -67,7 +67,7 @@ export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor |
     const P = fp(side, a, n), [nx, nz] = outward(side, a);
     const r = (salt: number) => hash2(bx * 7 + side, bz, plan.seed, salt);
     return { side, a, n, x: P.x, z: P.z, nx, nz,
-      frame: [0xf2efe8, 0x2a2b2e, 0x5b4636][Math.floor(r(1) * 3)], panel: [0x7a2b22, 0x23365e, 0x2e5a3a, 0x5b4636, 0xd8d2c4, 0x3a3c40][Math.floor(r(2) * 6)], half, h: dh, plain: false, wide: half > DOOR_HALF, base: doorBase(plan, blk.sides[side], a, n) };
+      frame: [0xf2efe8, 0x2a2b2e, 0x5b4636][Math.floor(r(1) * 3)], panel: [0x7a2b22, 0x23365e, 0x2e5a3a, 0x5b4636, 0xd8d2c4, 0x3a3c40][Math.floor(r(2) * 6)], half, h: dh, plain: false, wide: half > DOOR_HALF, base: doorBase(plan, blk.sides[side], a, n), kerb: doorKerb(plan, site, blk, side, n) };
   };
   // A block whose file shapes its lots (a hill town's tier block) has doors only on the faces its
   // upper row fronts; its other faces are its lower row's (`back` lots) or climbing streets.

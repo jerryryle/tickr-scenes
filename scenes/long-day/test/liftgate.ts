@@ -19,7 +19,9 @@ const reach = (cargo: string) => {
   const tool = STYLE[c.handling].tool;
   return tool === "handTruck" ? HT_LEAD + 0.04 + l : c.handling === "push" ? pushGap(h) + l : 0.35 + l;
 };
-const doors: ({ x: number; z: number; yaw: number } | null)[] = [null, { x: rear + 2, z: L.hw + 3, yaw: Math.PI / 2 }, { x: rear + 2, z: -L.hw - 3, yaw: -Math.PI / 2 }];
+// (Each door stands half a metre behind its frame, and its kerb is 0.45 m out from the truck's side,
+// as on the stage: stage.ts kerbZ.)
+const doors: ({ x: number; z: number; yaw: number; kerb: number } | null)[] = [null, { x: rear + 2, z: L.hw + 3, yaw: Math.PI / 2, kerb: 3.5 - 0.45 }, { x: rear + 2, z: -L.hw - 3, yaw: -Math.PI / 2, kerb: 3.5 - 0.45 }];
 for (const cargo of CARGO.filter((c) => c.truck === "reefer").map((c) => c.id)) {
   const c = CARGO_BY_ID.get(cargo)!, units = Math.max(1, Math.min(8, c.units[1]));
   for (const kind of ["pickup", "drop"] as const) for (const door of doors) for (const pave of door ? [0] : [0, 1, 2]) {

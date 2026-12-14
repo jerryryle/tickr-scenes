@@ -1434,10 +1434,10 @@ export class Journey {
     const before = bedRearX(L, st.truck, stop.kind === "pickup" ? others : [...others, ...own]);
     const after = bedRearX(L, st.truck, stop.kind === "pickup" ? [...others, ...own] : others);
     const dp = this.dockPlan(stop);
-    let door: { x: number; z: number; yaw: number; half: number } | null = null;
+    let door: { x: number; z: number; yaw: number; half: number; kerb: number } | null = null;
     const h = pose.h, fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);
     // In the truck's frame: half a metre out from a door, facing it.
-    const frame = (d: KerbDoor) => { const px = d.x + d.nx * 0.5 - pose.x, pz = d.z + d.nz * 0.5 - pose.z; return { x: px * fx + pz * fz, z: px * rx + pz * rz, yaw: Math.atan2(-(-d.nx * rx - d.nz * rz), -d.nx * fx - d.nz * fz), half: d.half }; };
+    const frame = (d: KerbDoor) => { const px = d.x + d.nx * 0.5 - pose.x, pz = d.z + d.nz * 0.5 - pose.z; return { x: px * fx + pz * fz, z: px * rx + pz * rz, yaw: Math.atan2(-(-d.nx * rx - d.nz * rz), -d.nx * fx - d.nz * fz), half: d.half, kerb: d.kerb }; };
     if (kd && !dp) door = frame(kd);
     // At a dock, the vehicles parked in the yard and the truck itself (walks round its nose
     // to steps on the far side), as boxes in its frame.

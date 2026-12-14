@@ -7,7 +7,7 @@
 // trailer doors) so they open and close exactly when the driver works them.
 import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
-import { CURB_H, KERB } from "./grid.ts";
+import { CURB_H } from "./grid.ts";
 import { loadFields, saveFields } from "./snap.ts";
 import { ease, Truck } from "./truck.ts";
 import { GATE_LEN, LEAF_OPEN, truckLayout } from "./truckspec.ts";
@@ -70,7 +70,8 @@ export class Crew {
   // the road) when the stop has a front door to place it by.
   private ctl = { ramp: 0, gate: 0, drop: 0 };
   private docked = false;
-  private kerb: { x: number; z: number; nx: number; nz: number } | null = null;
+  // (`out` is how far the door's wall stands behind the edge, KerbDoor.kerb.)
+  private kerb: { x: number; z: number; nx: number; nz: number; out: number } | null = null;
   // The kerb's edge the crew step up over: the front door's kerb, or with no door, the one along
   // the truck's right where its lane leaves it (Journey.kerbSide).
   private kerbEdge: { x: number; z: number; nx: number; nz: number } | null = null;
@@ -985,10 +986,10 @@ export class Crew {
     this.drv[0] = x; this.drv[1] = y; this.drv[2] = z; this.drv[3] = yaw;
     // In through a facility's doorway (a flip fetch: not just a lean into it), from when the front
     // of the body, 0.3 m ahead, is at its wall (the dock's behind its platform, or a kerb door's,
-    // KERB in from the kerb's edge): the buildings stay solid.
+    // KerbDoor.kerb in from the kerb's edge): the buildings stay solid.
     if (c.kind === "fetch" && c.flip) {
       const k = this.kerb;
-      const out = this.docked ? x - (L.rear - DOCK_DEPTH) : k ? (x - k.x) * k.nx + (z - k.z) * k.nz + KERB : Infinity;
+      const out = this.docked ? x - (L.rear - DOCK_DEPTH) : k ? (x - k.x) * k.nx + (z - k.z) * k.nz + k.out : Infinity;
       this.indoors = out < 0.3;
     }
     this.feetY = y;
@@ -1356,15 +1357,16 @@ export class Crew {
     if (!k) return 0;
     return CURB_H * (1 - THREE.MathUtils.smoothstep((x - k.x) * k.nx + (z - k.z) * k.nz, -0.06, 0.06));
   }
-  // The kerb's edge in the truck's frame, from the stop's front door (KERB in front of its wall).
+  // The kerb's edge in the truck's frame, from the stop's front door (KerbDoor.kerb in front of it).
   // (`street`: a stop in a city street, whose kerb runs along the truck's right with no door.)
   private kerbLine(j: Journey, truck: Truck, street: boolean) {
     const d = j.kerbDoor, side = street && !this.docked ? j.kerbSide : null;
     this.kerbEdge = !d && side !== null && side !== undefined ? { x: 0, z: side, nx: 0, nz: -1 } : null;
     if (!d || this.docked) { this.kerb = null; return; }
     const h = truck.heading, p = truck.root.position, fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);
-    const kx = d.x + d.nx * KERB - p.x, kz = d.z + d.nz * KERB - p.z;
-    this.kerb = this.kerbEdge = { x: kx * fx + kz * fz, z: kx * rx + kz * rz, nx: d.nx * fx + d.nz * fz, nz: d.nx * rx + d.nz * rz };
+    const kx = d.x + d.nx * d.kerb - p.x, kz = d.z + d.nz * d.kerb - p.z;
+    this.kerb = { x: kx * fx + kz * fz, z: kx * rx + kz * rz, nx: d.nx * fx + d.nz * fz, nz: d.nx * rx + d.nz * rz, out: d.kerb };
+    this.kerbEdge = this.kerb;
   }
   // Both hands on the ramp's end while it slides out and is set down (or lifted and pushed in),
   // and off it as it settles.
@@ -1534,7 +1536,7 @@ export class Crew {
   private stackPlan(L: TruckLayout, model: TruckModel, stop: Stop, door: KerbDoor, x: number, z: number, h: number, mode: "yard" | "road") {
     const fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);
     const px = door.x - x, pz = door.z - z;
-    return stackGeom(L, model, stop, px * fx + pz * fz, px * rx + pz * rz, mode);
+    return stackGeom(L, model, stop, px * fx + pz * fz, px * rx + pz * rz, door.kerb, mode);
   }
   private stackLegs(L: TruckLayout, P: StackGeom, i: number, mh: number, pickup: boolean) { return stackTripLegs(L, P, i, mh, pickup); }
   private stackTrip(j: Journey, truck: Truck, stop: Stop, L: TruckLayout, door: KerbDoor, ph: DwellNow, mode: "yard" | "road") {
