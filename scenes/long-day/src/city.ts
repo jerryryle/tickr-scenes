@@ -11,7 +11,8 @@ import * as THREE from "three@0.187.0";
 import { hash2, mulberry32, irange, pick, range } from "./rng.ts";
 import { Batch, BATCH, quadGeometry } from "./geom.ts";
 import { frameApply, frameY, PLACED, toTile } from "./placed.ts";
-import { FIELD_TOP } from "./ground.ts";
+import { FIELD_STEEP, FIELD_TOP } from "./ground.ts";
+import { CW } from "./biomes.ts";
 import type { Ground } from "./ground.ts";
 import { InkBatch } from "./sketch.ts";
 import { CONTENTS, DRAW, drawRecipe } from "./contents.ts";
@@ -113,6 +114,7 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
     const drape = (f: Frame2): Frame2 => {
       if (!gr.flat && (r.k === "landTree" || r.k === "rock")) { const [x, z] = frameApply(f, r.x as number, r.z as number); return { ...f, oy: gr.at(ox + x, oz + z) }; }
       if (sid === undefined) return f;
+      if (gr.levelFace(2 * sid)) return { ...f, oy: gr.street(sid, 0) };   // (a level street's profile is one height)
       const c = Math.cos(f.rot), sn = Math.sin(f.rot);
       return { ...f, drape: (x, z) => gr.streetAt(sid, ox + f.ox + c * x + sn * z, oz + f.oz - sn * x + c * z) };
     };
@@ -782,13 +784,15 @@ function buildBlockPart(ground: Batch, solid: Batch, plan: CityPlan, blk: CBlock
 // A hill town's height field over the sloped blocks that tile (cx, cz) overlaps (ground.ts
 // HillGround.field), tile-local. It draws each cell of the field's grid inside the tile that touches
 // a sloped block, cut from (X, Z) to (X + cell, Z + cell) as the ground cuts it, every corner at its
-// sample's height plus FIELD_TOP. A cell touches a block where one of its corners lies in the block
-// or one of the block's corners lies in it. A cell with all four corners in one building's
-// footprint, shrunk by FOOT_IN, lies under the building and is left out. Each triangle carries its
-// face's normal: a level one in the lawn's green and a sloping one (its corners more than 2 cm apart
-// in height) in a darker green (slopeGreen). A cell's corners off the block lie under its pavement,
-// which the field holds at the pavement's datum there (tools/hilldraft.ts), so the grass meets every
-// pavement 3 cm under its top and needs no clipping to the block.
+// sample's height plus FIELD_TOP, and level cells at one height merged into rectangles. A cell
+// touches a block where one of its corners lies in the block or one of the block's corners lies in
+// it. A cell with all four corners in one building's footprint, shrunk by FOOT_IN, lies under the
+// building and is left out. Each triangle carries its face's normal: a level one in the lawn's green,
+// a sloping one (its corners more than 2 cm apart in height) in a darker green (slopeGreen), and one
+// steeper than FIELD_STEEP in the style's rock colour (CityStyle.rock, CW.rock when unset). A
+// cell's corners off the block lie under its pavement, which the field holds at the pavement's datum
+// there (tools/hilldraft.ts), so the grass meets every pavement 3 cm under its top and needs no
+// clipping to the block.
 export const FOOT_IN = 0.1;
 // A new ground batch holding tile (cx, cz)'s height field (none in a flat city or a probe's build).
 export function fieldBatch(plan: CityPlan, cx: number, cz: number): Batch {
@@ -834,16 +838,42 @@ export function fieldGround(g: Batch, plan: CityPlan, cx: number, cz: number) {
   }
   const Y = new Float64Array(W * Hn);
   for (let j = 0; j < Hn; j++) for (let i = 0; i < W; i++) Y[j * W + i] = gr.field(X(i), Z(j)) + FIELD_TOP;
-  const lawn = CS.grass, slope = slopeGreen(lawn);
-  const tri = (ka: number, kb: number, kc: number) => {
-    const ya = Y[ka], yb = Y[kb], yc = Y[kc], col = Math.max(ya, yb, yc) - Math.min(ya, yb, yc) > 0.02 ? slope : lawn;
+  // (A triangle steeper than FIELD_STEEP is a rock face, bare rock of the style's colour shaded a
+  // little from triangle to triangle as the country road's cuttings are; rise is its rise over run.)
+  const lawn = CS.grass, slope = slopeGreen(lawn), rock = CS.rock ?? CW.rock;
+  const tri = (ka: number, kb: number, kc: number, rise: number) => {
+    const ya = Y[ka], yb = Y[kb], yc = Y[kc];
+    const col = rise > FIELD_STEEP + 0.02 ? shade(rock, 0.9 + 0.2 * hash2(i0 + (ka % W), j0 + Math.floor(ka / W), kc - ka, 0x70c)) : Math.max(ya, yb, yc) - Math.min(ya, yb, yc) > 0.02 ? slope : lawn;
     g.tri(X(ka % W) - ox, ya, Z(Math.floor(ka / W)) - oz, X(kb % W) - ox, yb, Z(Math.floor(kb / W)) - oz, X(kc % W) - ox, yc, Z(Math.floor(kc / W)) - oz, col);
   };
-  for (let j = 0; j < Hn - 1; j++) for (let i = 0; i < W - 1; i++) {
+  // (Each cell drawn, 1, or drawn and level, 2: its four corners at one height.)
+  const cw = W - 1, cell = new Uint8Array(cw * (Hn - 1));
+  for (let j = 0; j < Hn - 1; j++) for (let i = 0; i < cw; i++) {
     const k00 = j * W + i, k10 = k00 + 1, k01 = k00 + W, k11 = k01 + 1;
     if (!inB[k00] && !inB[k10] && !inB[k01] && !inB[k11] && !touch[k00]) continue;
     if (foot[k00] >= 0 && foot[k00] === foot[k10] && foot[k00] === foot[k01] && foot[k00] === foot[k11]) continue;
-    tri(k00, k10, k11); tri(k00, k11, k01);
+    cell[j * cw + i] = Y[k00] === Y[k10] && Y[k00] === Y[k01] && Y[k00] === Y[k11] ? 2 : 1;
+  }
+  // (Level cells at one height merge into rectangles, each grown across its row as far as it goes and
+  // then down while the whole span below matches, and drawn as two triangles. Its edges' inner grid
+  // points lie on its plane, where its neighbours' corners meet it.)
+  const lv = (i: number, j: number, y: number) => cell[j * cw + i] === 2 && Y[j * W + i] === y;
+  for (let j = 0; j < Hn - 1; j++) for (let i = 0; i < cw; i++) {
+    const t = cell[j * cw + i], k00 = j * W + i;
+    if (t === 0) continue;
+    if (t === 1) {
+      const k10 = k00 + 1, k01 = k00 + W, k11 = k01 + 1;
+      tri(k00, k10, k11, Math.hypot(Y[k10] - Y[k00], Y[k11] - Y[k10]) / c); tri(k00, k11, k01, Math.hypot(Y[k11] - Y[k01], Y[k01] - Y[k00]) / c);
+      continue;
+    }
+    const y = Y[k00];
+    let i1 = i;
+    while (i1 + 1 < cw && lv(i1 + 1, j, y)) i1++;
+    let j1 = j;
+    for (; j1 + 1 < Hn - 1; j1++) { let all = true; for (let q = i; q <= i1 && all; q++) all = lv(q, j1 + 1, y); if (!all) break; }
+    for (let r = j; r <= j1; r++) cell.fill(0, r * cw + i, r * cw + i1 + 1);
+    const k10 = j * W + i1 + 1, k01 = (j1 + 1) * W + i, k11 = (j1 + 1) * W + i1 + 1;
+    tri(k00, k10, k11, 0); tri(k00, k11, k01, 0);
   }
 }
 // The sloping field's green: the lawn's, a fifth darker.

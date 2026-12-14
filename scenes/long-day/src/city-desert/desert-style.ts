@@ -14,7 +14,7 @@ export const STYLE_DESERT: CityStyle = {
   roofs: [0xc9b49a, 0xd8c8b0, 0xb06a4a], gables: [0xb0583a, 0xc06a40, 0x9a4a30],
   awnings: [0x2aa198, 0xe0a020, 0xc0392b, 0x1f6fb2],
   trees: { kinds: ["palm", "palm", "broad"], greens: [0x5a8a3a, 0x6a9a3a, 0x4a7a3a] },
-  grass: 0xb8a070, pavers: 0xc4b294,
+  grass: 0xb8a070, pavers: 0xc4b294, rock: 0xa85a3a,
   core: 1.9, towerScale: 0.75, maxShopFloors: 2, industrial: 0.36,
   towerTiles: [FACADE.RIBBON, FACADE.OFFICE, FACADE.PUNCHED], upperTiles: [FACADE.PUNCHED, FACADE.RESIDENTIAL],
   houses: "bungalow", neon: 0.45, billboards: 0.25, ghostSigns: 0.05, waterTanks: 0.05, fireEscapes: false,

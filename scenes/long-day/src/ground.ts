@@ -71,6 +71,12 @@ export const RING_CELL = 6;
 // The steepest the land of a sloped block may be between neighbouring field samples (rise over
 // run): tools/hilldraft.ts limits every triangle of the field to it.
 export const FIELD_STEEP = 1 / 1.5;
+// A rock face, which a town's drafting tool lets the field climb inside the zones it names
+// (tools/hilltown.ts HillTown.cliff), may climb as steeply as 2.5 in 1. The camera's confine
+// (longday.ts) and the director's raisedAt take the ground as no steeper than 1:1, so near a face
+// they lift the camera early or drop the shot. The scene draws a triangle steeper than FIELD_STEEP
+// as bare rock (city.ts fieldGround).
+export const CLIFF_STEEP = 2.5;
 // How far over the field its grass is drawn (city.ts fieldGround): the top of a block's ground slab
 // elsewhere, so the grass lies 3 cm under every pavement's top as it does in a flat city.
 export const FIELD_TOP = LOT_TOP - 0.01;
@@ -159,7 +165,14 @@ export function* decodeField(F: CityFileField): Steps<FieldGrid> {
   return { x0: F.x0, z0: F.z0, cell: F.cell, n: F.n, h };
 }
 
-// The countryside ring's hills (HillGround.ring). Out from the rim, the box round the backs of the
+// The countryside ring's ground (HillGround.ring) is the higher of two shapes: the town's own edge
+// falling away, and the ring's hills. The edge is the rim's height, the town's ground at the nearest
+// point of the rim (rimH), eased down to 0 at RING_OUT less RING_SLOP; within RING_CELL inside the
+// rim the ground is the rim's height too, so the ring's cells that cross the rim meet the town's
+// edge. A town whose rim is all at 0 has no edge, and its ring is its hills alone. A town keeps its
+// rim at 0 within CORR_HOLD + RING_SLOP of each gate's and river mouth's axis, so the corridors
+// below stay at 0 (tools/hilltown.ts check F5).
+// The ring's hills: out from the rim, the box round the backs of the
 // town's outermost pavements, the ground is 0 for RING_IN, rises to a crest A(θ) high and falls back
 // to 0 at RING_OUT, which is LAND_SEAM in country.ts, where the country road's land begins (that
 // module imports this one's, so the value is repeated here). A(θ), round the town's middle, is
@@ -198,6 +211,9 @@ export class HillGround implements Ground {
   // out and its half width.)
   private readonly rim = new Float64Array(4); private readonly mx: number; private readonly mz: number;
   private readonly waves = new Float64Array(9); private readonly corr: Float64Array;
+  // (The rim's height along each side, west, north, east and south, every RING_CELL from its low
+  // end, sampled from the town's ground half a metre inside the rim; null where the rim is all at 0.)
+  private readonly rimSide: Float64Array[] | null;
   // The file's height field, decoded (decodeField), or null; and its grid's corner, cell and cells
   // across (n, or -1 with no field) and samples, which `field` reads.
   readonly grid: FieldGrid | null;
@@ -295,6 +311,27 @@ export class HillGround implements Ground {
       }
     }
     this.corr = Float64Array.from(cs);
+    this.rimSide = null;
+    const sides: Float64Array[] = [];
+    let high = false;
+    for (let sd = 0; sd < 4; sd++) {
+      const alongX = sd % 2 === 1, lo = alongX ? rx0 : rz0, hi = alongX ? rx1 : rz1, n = Math.ceil((hi - lo) / RING_CELL) + 1, a = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        const t = Math.min(hi, lo + i * RING_CELL);
+        a[i] = alongX ? this.at(t, sd === 1 ? rz0 + 0.5 : rz1 - 0.5) : this.at(sd === 0 ? rx0 + 0.5 : rx1 - 0.5, t);
+        if (Math.abs(a[i]) > 0.005) high = true;
+      }
+      sides.push(a);
+    }
+    if (high) this.rimSide = sides;
+  }
+  // The rim's height at (x, z), a point on the rim: its side's samples, interpolated.
+  private rimH(x: number, z: number): number {
+    const r = this.rim, S = this.rimSide!;
+    const dW = Math.abs(x - r[0]), dN = Math.abs(z - r[1]), dE = Math.abs(r[2] - x), dS = Math.abs(r[3] - z), m = Math.min(dW, dN, dE, dS);
+    const sd = m === dW ? 0 : m === dN ? 1 : m === dE ? 2 : 3, a = S[sd], u = (sd % 2 ? x - r[0] : z - r[1]) / RING_CELL;
+    const i = Math.max(0, Math.min(a.length - 2, Math.floor(u))), f = Math.max(0, Math.min(1, u - i));
+    return a[i] + (a[i + 1] - a[i]) * f;
   }
   private tileOf(tx: number, tz: number) {
     const i = tx - this.tx0, j = tz - this.tz0;
@@ -396,7 +433,8 @@ export class HillGround implements Ground {
   // across each triangle as outskirts.ts draws it. (Well inside the rim and past RING_OUT, 0 at once.)
   ring(x: number, z: number): number {
     const r = this.rim, dx = Math.max(r[0] - x, 0, x - r[2]), dz = Math.max(r[1] - z, 0, z - r[3]), d2 = dx * dx + dz * dz;
-    if (d2 < (RING_IN - 2 * RING_CELL) ** 2 || d2 > (RING_OUT + 2 * RING_CELL) ** 2) return 0;
+    if (d2 > (RING_OUT + 2 * RING_CELL) ** 2) return 0;
+    if (!this.rimSide ? d2 < (RING_IN - 2 * RING_CELL) ** 2 : d2 === 0 && Math.min(x - r[0], z - r[1], r[2] - x, r[3] - z) > 2 * RING_CELL) return 0;
     const c = RING_CELL, gx = Math.floor(x / c), gz = Math.floor(z / c), u = x / c - gx, v = z / c - gz, X = gx * c, Z = gz * c, H = this.hy;
     this.ringHill(X, Z, 0);
     if (u === 0 && v === 0) return H[0];
@@ -410,10 +448,16 @@ export class HillGround implements Ground {
   private readonly hy = new Float64Array(3);
   // The ring's hill (the comment at RING_IN): A(θ) sin² of π across the span from RING_IN to
   // RING_OUT, less RING_SLOP at each end, at d, the distance out from the rim; times each corridor's
-  // rise. It is written to hy[k].
+  // rise; or the town's edge falling away (the comment at RING_IN), where that is higher. It is
+  // written to hy[k].
   private ringHill(x: number, z: number, k: number): void {
     const r = this.rim, dx = Math.max(r[0] - x, 0, x - r[2]), dz = Math.max(r[1] - z, 0, z - r[3]), d = Math.sqrt(dx * dx + dz * dz);
-    this.hy[k] = 0;
+    let edge = 0;
+    if (this.rimSide) {
+      if (d === 0) edge = Math.min(x - r[0], z - r[1], r[2] - x, r[3] - z) <= RING_CELL ? this.rimH(x, z) : 0;
+      else edge = this.rimH(Math.min(r[2], Math.max(r[0], x)), Math.min(r[3], Math.max(r[1], z))) * (1 - groundEase(d / (RING_OUT - RING_SLOP)));
+    }
+    this.hy[k] = edge;
     if (d <= RING_IN + RING_SLOP || d >= RING_OUT - RING_SLOP) return;
     const C = this.corr;
     let m = 1;
@@ -421,14 +465,14 @@ export class HillGround implements Ground {
       const ax = x - C[i], az = z - C[i + 1];
       if (ax * C[i + 2] + az * C[i + 3] < -BLOCK) continue;   // (behind its start: the town, or the far side of it)
       const across = Math.abs(az * C[i + 2] - ax * C[i + 3]) - C[i + 4];
-      if (across <= CORR_HOLD + RING_SLOP) return;
+      if (across <= CORR_HOLD + RING_SLOP) return;   // (hy[k] keeps the edge)
       m *= groundEase((across - CORR_HOLD - RING_SLOP) / (CORR_FULL - CORR_HOLD - RING_SLOP));
     }
     const W = this.waves, t = Math.atan2(z - this.mz, x - this.mx);
     let w = 0, ws = 0;
     for (let k = 0; k < 9; k += 3) { w += W[k + 2] * Math.cos(W[k] * t + W[k + 1]); ws += W[k + 2]; }
     const s = Math.sin(Math.PI * (d - RING_IN - RING_SLOP) / (RING_OUT - RING_IN - 2 * RING_SLOP));
-    this.hy[k] = ((RING_LO + RING_HI) / 2 + (RING_HI - RING_LO) / 2 * w / ws) * s * s * m;
+    this.hy[k] = Math.max(edge, ((RING_LO + RING_HI) / 2 + (RING_HI - RING_LO) / 2 * w / ws) * s * s * m);
   }
 }
 

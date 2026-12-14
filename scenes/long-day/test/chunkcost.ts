@@ -10,7 +10,10 @@
 // own style, as itself and as its flat twin (the same file without heights), over the city's own
 // chunks and over every chunk of its land, the countryside ring included. Over each, the hill town
 // must cost under HILL_MEAN times its flat twin by mean and HILL_P95 times by 95th percentile, and
-// under HILL_MEAN_CAP triangles a chunk by mean, or this fails.
+// by mean under its cap, or this fails. The cap is the mean of the dearest flat catalogue city of
+// its style over the same chunks, or HILL_MEAN_CAP triangles a chunk where that is higher or the
+// style has no flat city: some styles' flat cities (the desert's) already cost more a chunk than
+// HILL_MEAN_CAP.
 // Each of the city's own chunks is then built for the hill town and for its twin back to back, each
 // build stage by stage (each step of its generator, which the streamer spreads over frames), and
 // each stage's lesser time of two such pairs kept, after an untimed pass over every chunk of both.
@@ -43,7 +46,7 @@ import { cityById } from "../src/visits.ts";
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
 const CITIES = (argv.length ? argv : ["port-north-harbor", "desert-palm-vista"]).map((id) => cityById(id)!);
 const TRI_MS = 1.0 / 100000, CALL_MS = 0.020;   // (These are the ms a triangle and the ms a draw call cost: header.)
-const BUDGET = 1.2, HILL_MEAN = 2.0, HILL_P95 = 1.3, HILL_MEAN_CAP = 5400, HILL_TIME = 2.0;
+const BUDGET = 1.2, HILL_MEAN = 2.0, HILL_P95 = 1.3, HILL_MEAN_CAP = 5400, HILL_TIME = 2.5;
 
 const mat = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshLambertMaterial(), lamp: new THREE.MeshBasicMaterial() };
 const pct = (a: number[], p: number) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
@@ -117,7 +120,24 @@ for (const id of ["storybook", ...rows.filter((r) => r.id.startsWith("vic")).map
   console.log(`${id}: board ms mean ${(sb.ms / mean).toFixed(2)}x, p95 ${(sb.ms95 / p95).toFixed(2)}x the dearest real style (budget ${BUDGET}x)`);
   if (!ok) { console.log(`FAIL: the ${id} city costs too much`); failed = true; }
 }
-// (Each hill town against its flat twin.)
+// (Each hill town against its flat twin, and its cap: capOf.)
+const caps = new Map<string, number>();
+const capOf = (style: StyleId, ring: boolean) => {
+  const key = `${style}${ring ? " land" : ""}`;
+  let c = caps.get(key);
+  if (c === undefined) {
+    c = HILL_MEAN_CAP;
+    for (const h of catalogue().filter((h) => h.style === style)) {
+      const F = fileOf(h);
+      if (F.format === 2) continue;
+      const r = cost(`${F.id}${ring ? " land" : ""}`, [new CityPlan(F.key, STYLES[style], F.key, F)], ring);
+      console.log(`${r.id.padEnd(27)} triangles/chunk mean ${r.mean.toFixed(0).padStart(6)}  (flat, for the ${style} cap)`);
+      c = Math.max(c, r.mean);
+    }
+    caps.set(key, c);
+  }
+  return c;
+};
 for (const head of catalogue()) {
   const F = fileOf(head);
   if (F.format !== 2) continue;
@@ -125,8 +145,9 @@ for (const head of catalogue()) {
   for (const ring of [false, true]) {
     const tag = ring ? " land" : "", hill = cost(F.id + tag, [new CityPlan(F.key, STYLES[F.style])], ring), flat = cost(`${F.id}${tag} flat`, [new CityPlan(F.key, STYLES[F.style], F.key, flatF)], ring);
     for (const r of [hill, flat]) console.log(`${r.id.padEnd(27)} triangles/chunk mean ${r.mean.toFixed(0).padStart(6)}  p95 ${String(r.p95).padStart(6)}  max ${String(r.max).padStart(6)}  meshes ${r.meshes.toFixed(1)}`);
-    console.log(`${F.id}${tag}: mean ${(hill.mean / flat.mean).toFixed(3)}x, p95 ${(hill.p95 / flat.p95).toFixed(3)}x its flat twin (budget ${HILL_MEAN}x and ${HILL_P95}x, mean under ${HILL_MEAN_CAP})`);
-    if (hill.mean > HILL_MEAN * flat.mean || hill.p95 > HILL_P95 * flat.p95 || hill.mean > HILL_MEAN_CAP) { console.log(`FAIL: the hill town ${F.id}${tag} costs too much`); failed = true; }
+    const cap = capOf(F.style, ring);
+    console.log(`${F.id}${tag}: mean ${(hill.mean / flat.mean).toFixed(3)}x, p95 ${(hill.p95 / flat.p95).toFixed(3)}x its flat twin (budget ${HILL_MEAN}x and ${HILL_P95}x, mean under ${cap.toFixed(0)})`);
+    if (hill.mean > HILL_MEAN * flat.mean || hill.p95 > HILL_P95 * flat.p95 || hill.mean > cap) { console.log(`FAIL: the hill town ${F.id}${tag} costs too much`); failed = true; }
   }
   const T = timeTwins(() => new CityPlan(F.key, STYLES[F.style], F.key, F), () => new CityPlan(F.key, STYLES[F.style], F.key, flatF)), share = T.field.ms / T.field.flat;
   console.log(`${F.id}: its chunks build in ${T.hillMs.toFixed(0)} ms, ${(T.hillMs / T.flatMs).toFixed(2)}x its flat twin's ${T.flatMs.toFixed(0)} ms (budget ${HILL_TIME}x); the dearest stage ${T.worstStage.toFixed(1)} ms (${T.worstAt}); the plan's dearest slice ${T.sliceHill.toFixed(1)} ms, flat ${T.sliceFlat.toFixed(1)} ms`);

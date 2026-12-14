@@ -907,8 +907,12 @@ if ((globalThis as any).process.argv[2] === "sweep") {
       const byCell = new Map<number, number[]>();
       for (let t = 0; t < n; t++) {
         const o = t * 9, x = (p[o] + p[o + 3] + p[o + 6]) / 3 + ox, y = (p[o + 1] + p[o + 4] + p[o + 7]) / 3, z = (p[o + 2] + p[o + 5] + p[o + 8]) / 3 + oz;
-        const k = Math.floor(x / 2) * 100003 + Math.floor(z / 2);
-        let a = byCell.get(k); if (!a) byCell.set(k, a = []); a.push(o);
+        // (Filed under every 2 m cell its box overlaps: fieldGround draws level cells merged.)
+        const xs = [p[o], p[o + 3], p[o + 6]].map((v) => v + ox), zs = [p[o + 2], p[o + 5], p[o + 8]].map((v) => v + oz);
+        for (let gx = Math.floor(Math.min(...xs) / 2); gx <= Math.floor(Math.max(...xs) / 2); gx++) for (let gz = Math.floor(Math.min(...zs) / 2); gz <= Math.floor(Math.max(...zs) / 2); gz++) {
+          const k = gx * 100003 + gz;
+          let a = byCell.get(k); if (!a) byCell.set(k, a = []); a.push(o);
+        }
         const ux = p[o + 3] - p[o], uy = p[o + 4] - p[o + 1], uz = p[o + 5] - p[o + 2], wx = p[o + 6] - p[o], wy = p[o + 7] - p[o + 1], wz = p[o + 8] - p[o + 2];
         const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, sl = Math.hypot(nx, nz) / Math.max(1e-12, Math.abs(ny));
         if (sl > steepest) { steepest = sl; steepAt = `(${x.toFixed(1)}, ${z.toFixed(1)})`; }

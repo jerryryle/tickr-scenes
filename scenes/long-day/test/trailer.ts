@@ -7,7 +7,7 @@
 // load as it comes to the doors and goes; and the journey pulls up at the kerb with the trailer
 // straight behind the tractor (journey.ts hitchStep), so the chores, worked out round a straight
 // one, keep out of it.
-// Args (all optional): seed minutes, for the journey part (by default Dry Gulch in a tractor, a built visit).
+// Args (all optional): seed minutes, for the journey part (by default Dry Gulch in a tractor, a visit with its stops written down).
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
 import { parseVisitSpec } from "../src/visits.ts";
@@ -169,10 +169,12 @@ for (const split of [[3, 3, 2], [4, 4], [2, 2]]) {
 // hill town (Millbrook's pallets to Sunset Grocery on Third Terrace, 22 m up: src/scenarios.ts hillCrest) the
 // truck stood on the ground there as longday.ts stands it (Truck.standOn) is level, its trailer too.
 const probes = { doors: kerbDoors, pavement: pavementObstacles, parked: parkedObstacles };
-// (By default Dry Gulch, its first visit built in a tractor and arriving along r75: a kerb stop
-// within two minutes; and Millbrook through its drop, about 13 minutes in.)
-const seed = Number(proc.argv[2] ?? 1), minutes = Number(proc.argv[3] ?? 6), spec = proc.argv[4] ?? (proc.argv[2] ? "" : "city=desert-dry-gulch,truck=tractor,arriveBy=r75");
-const plays: { what: string; visits?: Record<number, VisitSpec>; minutes: number }[] = [{ what: `seed ${seed}`, visits: spec ? { 0: parseVisitSpec(spec) } : undefined, minutes }];
+// (By default Dry Gulch in a tractor arriving along r75, its pallets from the distribution centre
+// at 1,11 to the grocery at the kerb of the tier block 7,8, about 12 minutes in; and Millbrook
+// through its drop, about 13 minutes in.)
+const DG_KERB: VisitSpec = { city: "desert-dry-gulch", truck: "tractor", arriveBy: "r75", stops: [{ stops: [{ kind: "pickup", at: "1,11", cargo: "pallets", units: 6 }, { kind: "drop", at: "7,8", cargo: "pallets", units: 6 }] }] } as VisitSpec;
+const seed = Number(proc.argv[2] ?? 1), minutes = Number(proc.argv[3] ?? 14), spec = proc.argv[4] ?? "";
+const plays: { what: string; visits?: Record<number, VisitSpec>; minutes: number }[] = [{ what: proc.argv[2] ? `seed ${seed}` : "Dry Gulch", visits: spec ? { 0: parseVisitSpec(spec) } : proc.argv[2] ? undefined : { 0: DG_KERB }, minutes }];
 if (!proc.argv[2]) plays.push({ what: "Millbrook", visits: { 0: SCENARIOS.hillCrest.visits![0] }, minutes: 15 });
 const kit = new TruckKit(), tractor = new Truck(kit, "tractor", null), pose = {} as Pose;
 let kerb = 0, raised = 0;

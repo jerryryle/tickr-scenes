@@ -51,23 +51,30 @@ export const LAMP_SITES = new Map<THREE.Object3D, number[]>();
 const LAMP_N = 32;
 // How far below a lamp its pool still lights (m). In a hill town 10, so a lamp on a terrace's edge
 // leaves the ground a step or more below dark; elsewhere unbounded, as it always was (setLampReach).
-let lampReach = 1e9;
-export function setLampReach(hill: boolean) { lampReach = hill ? 10 : 1e9; }
+// The lamp map's heights reach lmBelow under the truck and lmRange over that floor. In a town whose
+// ground peaks over 40 m the floor sinks by the excess and the range grows by twice it, so a lamp at
+// a 70 m mesa's foot or top still fits.
+let lampReach = 1e9, lmBelow = 48, lmRange = 128;
+export function setLampReach(hill: boolean, peak = 0) {
+  lampReach = hill ? 10 : 1e9;
+  const over = Math.max(0, Math.ceil(peak) - 40);
+  lmBelow = 48 + over; lmRange = 128 + 2 * over; LAMP_MAP_Y.value.y = lmRange;
+}
 // The lamp map is a texture laid flat over the ground round the truck, with the lamps' pools
 // painted into it on the CPU, so a pixel reads its streetlight in one texture fetch. (Testing every
 // lamp at every pixel cost Storybrook's nights 3.5 ms of the board's GPU a frame.) A texel is
 // LM_TEXEL metres square. R holds the pools' sum over LM_LIT_MAX, G the height of the highest lamp
-// lighting the texel and B the lowest height its light reaches, both as a fraction of LM_RANGE over
+// lighting the texel and B the lowest height its light reaches, both as a fraction of lmRange over
 // the map's floor (LAMP_MAP_Y). Heights go a little past a pool's rim, so a pixel there filters
 // between heights only where its light is nothing. The map's corner and floor snap to LM_SNAP
 // metres, so its texels stay put as the truck moves and it is painted again only when a lamp, the
 // corner or the floor changes.
-const LM_SIZE = 256, LM_TEXEL = 1, LM_SNAP = 8, LM_RANGE = 128, LM_LIT_MAX = 1.3, LM_POOL = 8;
+const LM_SIZE = 256, LM_TEXEL = 1, LM_SNAP = 8, LM_LIT_MAX = 1.3, LM_POOL = 8;
 const lmData = new Uint8Array(LM_SIZE * LM_SIZE * 4);
 const lmLit = new Float32Array(LM_SIZE * LM_SIZE), lmHi = new Float32Array(LM_SIZE * LM_SIZE).fill(-Infinity), lmLo = new Float32Array(LM_SIZE * LM_SIZE).fill(Infinity);
 const LAMP_MAP = { value: (() => { const t = new THREE.DataTexture(lmData, LM_SIZE, LM_SIZE); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })() };
 const LAMP_MAP_BOX = { value: new THREE.Vector4(0, 0, 1 / (LM_SIZE * LM_TEXEL), 0) };   // the map's corner (x, z), and 1 over its width
-const LAMP_MAP_Y = { value: new THREE.Vector2(0, LM_RANGE) };   // its floor, and LM_RANGE
+const LAMP_MAP_Y = { value: new THREE.Vector2(0, 128) };   // its floor, and lmRange (setLampReach)
 const lmBoxes: number[] = [];   // the texel boxes painted last (first column, first row, last column, last row)
 const lmKey: number[] = [];   // what the map was painted from: its corner, floor and reach, then each lamp
 type Lamp = { d: number; x: number; y: number; z: number; w: number };
@@ -93,7 +100,7 @@ function paintLampMap(lamps: Lamp[], x0: number, z0: number, y0: number) {
   for (let k = 0; k < lmBoxes.length; k += 4) for (let j = lmBoxes[k + 1]; j <= lmBoxes[k + 3]; j++) for (let i = lmBoxes[k]; i <= lmBoxes[k + 2]; i++) {
     const t = j * N + i;
     if (lmHi[t] === -Infinity) continue;
-    D[t * 4] = byte(lmLit[t] / LM_LIT_MAX); D[t * 4 + 1] = byte((lmHi[t] - y0) / LM_RANGE); D[t * 4 + 2] = byte((lmLo[t] - y0) / LM_RANGE);
+    D[t * 4] = byte(lmLit[t] / LM_LIT_MAX); D[t * 4 + 1] = byte((lmHi[t] - y0) / lmRange); D[t * 4 + 2] = byte((lmLo[t] - y0) / lmRange);
   }
   LAMP_MAP_BOX.value.x = x0; LAMP_MAP_BOX.value.y = z0; LAMP_MAP_Y.value.x = y0;
   LAMP_MAP.value.needsUpdate = true;
@@ -139,8 +146,8 @@ export function updateLampLights(at: THREE.Vector3) {
   if (best.length > LAMP_N) best.length = LAMP_N;
   // (The map's middle within LM_SNAP / 2 of the point, so a lamp's pool, 110 m from it at most, stays inside the map.)
   const half = (LM_SIZE * LM_TEXEL) / 2, x0 = Math.round(at.x / LM_SNAP) * LM_SNAP - half, z0 = Math.round(at.z / LM_SNAP) * LM_SNAP - half;
-  const y0 = Math.round(at.y / LM_SNAP) * LM_SNAP - 48;
-  const key = [x0, z0, y0, lampReach];
+  const y0 = Math.round(at.y / LM_SNAP) * LM_SNAP - lmBelow;
+  const key = [x0, z0, y0, lampReach, lmRange];
   for (const b of best) key.push(b.x, b.y, b.z, b.w);
   if (key.length === lmKey.length && key.every((v, i) => v === lmKey[i])) return;
   lmKey.length = 0; lmKey.push(...key);

@@ -293,9 +293,9 @@ recipe as it draws it.
 
 A hill town is a city whose ground climbs. Its city file is format 2, each of its junctions
 carries a height, and its streets and level blocks take their heights from the junctions. Its
-sloped blocks take theirs from the file's baked height field. Millbrook (`brick-millbrook`) and
-Ravensgate (`victorian-ravensgate`) are the hill towns, and each is drawn whole by its own drafting
-tool, as "The drafting tools" describes. Every format-1 city is flat, and it is drawn, driven and
+sloped blocks take theirs from the file's baked height field. Millbrook (`brick-millbrook`),
+Ravensgate (`victorian-ravensgate`) and Dry Gulch (`desert-dry-gulch`) are the hill towns, and each
+is drawn whole by its own drafting tool, as "The drafting tools" describes. Every format-1 city is flat, and it is drawn, driven and
 filmed exactly as it was before hill towns existed.
 
 ### Millbrook
@@ -349,7 +349,7 @@ its spec.
 The rim, the gate streets and the land outside them stay at 0, and the 13 gates keep the ids,
 places and directions they had before the town was redrawn, so every road map meets Millbrook as it
 met the flat town. The town has no river, no sea and no park block. No junction may stand above
-`HILL_PEAK` (40 m). The blimp and the balloon fly higher over a hill town by its highest ground,
+`HILL_PEAK` (70 m). The blimp and the balloon fly higher over a hill town by its highest ground,
 its highest junction or field sample (`Ground.peak`, read in `src/ambient.ts`), and the drafting tool refuses a town whose tallest roof comes within 10 m of
 the blimp's underside.
 
@@ -389,6 +389,34 @@ chunk wherever it reaches near the truck (README, `CityGraph.homesOver`). The to
 junctions, 298 streets and 125 blocks, 9 of them the river's. Its 29 tier blocks hold 485 lots,
 every one of its 116 land blocks is delivered to, and its steepest street climbs at 18.9%.
 
+### Dry Gulch
+
+Dry Gulch is a mesa over a desert town: a flat-topped rock 70 m high east of the town's middle,
+its sides a red rock face, and round it a foot of level rows climbing to 18 m. Its parts are these,
+and `tools/gulchdraft.ts` holds the numbers in its spec (`MESA`, `DG_ROWS`, `DG_COLS`).
+
+1. **The top** is a level grid of 12 blocks at 70 m. Downtown is its middle and the rest is shops,
+   with a grocery for the tractor-trailer's pallets.
+2. **The rock face** is one tier block with no lots between the ring street at the mesa's foot and
+   the top. The field holds the top level 25 m out past its edge streets and falls from there as
+   steeply as 2.4 in 1 (`dgHold`), inside the zone where the town lets it climb past `FIELD_STEEP`
+   (`HillTown.cliff`, `CLIFF_STEEP` in `src/ground.ts`). The scene draws a triangle steeper than
+   `FIELD_STEEP` as bare rock in the style's `rock` colour, red for the desert. The block is a
+   crag with no field trees, and rocks lie on its slopes gentler than `FIELD_STEEP`.
+3. **The Mesa Road** is the one way up. It leaves the ring street's west side, climbs a ledge along
+   the west face, turns along the north face and comes out on the top (`DG_RAMP`).
+4. **The foot** is level rows at 0 to 18 m, with climbing streets between them, as tier blocks
+   with rows on their level faces and bank houses on the slopes. Three of them hold groceries at
+   the kerb. The south strip is level at 0 and holds the Ryder lot, six docks, two container yards
+   and three big-box stores.
+5. **The rim** stands at the rows' heights on the west and east, and falls to 0 at each gate and
+   along the north and south rims. The countryside ring meets a raised rim at its height and
+   eases down from it, as "The height model" item 6 says.
+
+The town has 221 junctions, 379 streets and 159 blocks. Its 97 tier blocks hold 1,278 lots, all 156
+blocks delivered to in its flat twin are delivered to, every one of them by a tractor-trailer, and
+its steepest street climbs at 18.8%.
+
 ### The height model
 
 The ground's height is the **datum**, the height that is 0 in a flat city: the road's surface on a
@@ -416,7 +444,9 @@ gives the model in full, and its parts are these.
    field's.
 6. The countryside ring rises from the town's rim into hills 6 to 16 m high and falls back to 0
    at `LAND_SEAM` (`src/country.ts`), where the country road's land begins. It stays at 0 along
-   each gate's road and each river mouth.
+   each gate's road and each river mouth. Where the town's edge stands above 0, as Dry Gulch's
+   does, the ring starts at the edge's height and eases down from it, and the ring's ground is the
+   higher of that slope and its hills (`HillGround.ring`).
 
 A hill town has no sea, no freeway and no tagged street (an elevated line, a cable car or a
 monorail), and `src/cityfile.ts` refuses a format-2 file that has one.
@@ -485,7 +515,10 @@ its blocks. The tools share the rest, the lots, field, bank houses, trees and ch
 `tools/ravensdraft.ts` for Ravensgate as `make hilldraft` runs Millbrook's, with its report in
 `build/ravensdraft/`. Ravensgate's tool adds the keep's pad as land the field holds level, and
 measures a climbing street's blend only beside its own length, since the rock's block is not
-convex. The rest of this section describes Millbrook's tool, and Ravensgate's differs only where
+convex. `make gulchdraft` runs `tools/gulchdraft.ts` for Dry Gulch, with its report in
+`build/gulchdraft/`. Its tool adds the mesa's top as held land and the rock face's zone, places
+the big-box stores and groceries a tractor-trailer serves, and refuses a draft without one at the
+kerb. The rest of this section describes Millbrook's tool, and the other two differ only where
 this paragraph says.
 
 `make hilldraft` runs `tools/hilldraft.ts`, which draws Millbrook from the spec it holds and writes
@@ -523,7 +556,9 @@ field, the park recipe and the ring, the trucks at every kind of stop, and the c
 [truck]"` it plays one whole Millbrook visit of that journey seed instead, with the trucks checked
 against the ground on every frame and the traffic on every tenth. `test/chunkcost.ts` holds each
 hill town's chunks to at most 2 times its flat twin's triangles by mean and 1.3 times by 95th
-percentile, a mean under 5,400 triangles a chunk, and a build time at most 2 times the twin's.
+percentile, a mean under its cap, and a build time at most 2.5 times the twin's. The cap is the
+mean of the dearest flat catalogue city of the town's style, or 5,400 triangles a chunk where that
+is higher or the style has no flat city.
 
 `make flatsame` runs `tools/flatsame.ts`, which hashes format-1 cities' chunks, kerb doors and
 journeys and compares them with a baseline written at an earlier commit (`--write`), to show that a
@@ -778,9 +813,9 @@ A city, the world graph and a road map are each drafted once by a tool and owned
 on: no tool redraws a file that exists. Later tools only fill in their own fields, such as a
 city's tractor turns or its contents' doors. Replacing a city means drafting a new one.
 
-The hill towns are the exception. `tools/hilldraft.ts` draws Millbrook and `tools/ravensdraft.ts`
-draws Ravensgate from a spec the tool holds and, with `WRITE=1`, overwrites the town's city file
-and contents file (step 7). Its heights, its tier blocks' lots and its refusal checks all follow
+The hill towns are the exception. `tools/hilldraft.ts` draws Millbrook, `tools/ravensdraft.ts`
+draws Ravensgate and `tools/gulchdraft.ts` draws Dry Gulch, each from a spec the tool holds, and
+with `WRITE=1` each overwrites its town's city file and contents file (step 7). A town's heights, its tier blocks' lots and its refusal checks all follow
 from that spec, so the town is changed by changing the spec and drafting it again. A hand edit to
 a hill town's files is lost at the next `WRITE=1`.
 
