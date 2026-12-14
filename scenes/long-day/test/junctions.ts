@@ -15,7 +15,7 @@ import { Traffic } from "../src/traffic.ts";
 {
   const proc = (globalThis as any).process, secs = Number(proc.argv[2] ?? 300), OVERLAP_MAX = 0.3, errs: string[] = [];
   // (Two boxes' separation along their axes: negative, how deep they overlap.)
-  const box = (C: any) => { const fx = Math.cos(C.h), fz = -Math.sin(C.h), rx = Math.sin(C.h), rz = Math.cos(C.h), L = C.kind.len / 2, W = C.kind.width / 2; return [[-L, -W], [L, -W], [L, W], [-L, W]].map(([u, v]) => [C.x + fx * u + rx * v, C.z + fz * u + rz * v]); };
+  const box = (C: any) => { const fx = Math.cos(C.yaw), fz = -Math.sin(C.yaw), rx = Math.sin(C.yaw), rz = Math.cos(C.yaw), L = C.kind.len / 2, W = C.kind.width / 2; return [[-L, -W], [L, -W], [L, W], [-L, W]].map(([u, v]) => [C.x + fx * u + rx * v, C.z + fz * u + rz * v]); };
   const gapOf = (A: any, B: any) => {
     const pa = box(A), pb = box(B);
     let gap = -Infinity;

@@ -127,7 +127,7 @@ export class TrafficView {
     const c = traffic.cars.find((o) => o.id === id), a = this.drawnAlpha;
     if (!c) return null;
     const x = c.px + (c.x - c.px) * a, z = c.pz + (c.z - c.pz) * a;
-    return { x, y: this.ground.flat ? 0 : this.ground.at(x, z), z, h: c.ph + Math.atan2(Math.sin(c.h - c.ph), Math.cos(c.h - c.ph)) * a, len: c.kind.len };
+    return { x, y: this.ground.flat ? 0 : this.ground.at(x, z), z, h: c.pyaw + Math.atan2(Math.sin(c.yaw - c.pyaw), Math.cos(c.yaw - c.pyaw)) * a, len: c.kind.len };
   }
   private drawnAlpha = 1;
 
@@ -175,8 +175,9 @@ export class TrafficView {
     for (const c of traffic.cars) {
       const vk = this.byKind.get(c.kind.id)!;
       const x = c.px + (c.x - c.px) * alpha, z = c.pz + (c.z - c.pz) * alpha;
-      // Drawn pointing where it is going: angled into a lane change (the lane's heading is kept for driving).
-      const h = c.ph + Math.atan2(Math.sin(c.h - c.ph), Math.cos(c.h - c.ph)) * alpha + THREE.MathUtils.clamp(Math.atan2(-c.dodgeV, Math.max(c.v, 1.5)), -0.25, 0.25);
+      // It is drawn at its body's heading (traffic.ts steer), which turns as its wheels roll. The
+      // lane's heading is kept for driving.
+      const h = c.pyaw + Math.atan2(Math.sin(c.yaw - c.pyaw), Math.cos(c.yaw - c.pyaw)) * alpha;
       if (!c.cable) this.drawn.push(x, z, h, c.kind.len / 2);
       // (A hill town's: on the ground under its wheels, a third of its length either side of its
       // middle, or a Ryder truck's under its rear axle, its origin, and 6 m on.)

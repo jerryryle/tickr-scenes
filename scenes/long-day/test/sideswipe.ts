@@ -25,7 +25,9 @@
 // once none came that close (commit 61ac6c4), and seed 3442198800's city 63
 // (captured as its city 65) once traffic judged its way into a turn along its path (traffic.ts
 // turnAhead). Seed 3's city 20 was dropped once New Harbor City, the city after it, gained a
-// rental lot.
+// rental lot. Seed 7's city 7 and seed 11's city 25 were dropped once traffic moved across only as
+// it rolls on and drew each vehicle at its body's heading (traffic.ts steer), when no vehicle came
+// that close any more.
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
@@ -46,10 +48,8 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
 // long it runs.
 type Case = { seed: number; city: number; from: number; secs?: number; visits: [VisitSpec, VisitSpec] };
 const CASES: Case[] = [
-  {"seed":7,"city":7,"from":163,"secs":2043,"visits":[{"city":"mainstreet-elm-grove","arriveBy":"r78","truck":"box26","season":"summer","weather":"clear","snow":false,"freight":{"cargo":"paper","units":8,"truck":"box26"},"index":7,"clock":14145,"jobs":7,"dressing":1798161949,"gags":3930663204,"drive":7,"stops":[{"stops":[{"kind":"pickup","at":"4,-11","cargo":"parcels","units":8,"job":4},{"kind":"pickup","at":"1,-9","cargo":"produce","units":10,"job":17},{"kind":"drop","at":"3,-7","cargo":"produce","units":10,"job":17},{"kind":"drop","at":"3,-12","cargo":"parcels","units":3,"job":4},{"kind":"drop","at":"6,-12","cargo":"parcels","units":3,"job":4},{"kind":"drop","at":"8,-12","cargo":"parcels","units":2,"job":4}],"counter":17,"noSwap":false,"intercity":false}]},{"city":"port-puget-point","arriveBy":"r65","freight":{"cargo":"bagged","units":4,"truck":"box26"},"index":8,"season":"autumn","weather":"clear","snow":false}]},
   {"seed":11,"city":6,"from":711,"secs":2066,"visits":[{"city":"port-ferryport","arriveBy":"r72","truck":"box26","season":"spring","weather":"rain","snow":false,"freight":{"cargo":"mattresses","units":4,"truck":"box26"},"index":6,"clock":11691,"jobs":11,"dressing":3413278819,"gags":371081055,"drive":11,"stops":[{"stops":[{"kind":"pickup","at":"3,1","cargo":"bagged","units":2,"job":18},{"kind":"drop","at":"5,0","cargo":"bagged","units":2,"job":18}],"counter":18,"noSwap":false,"intercity":false},{"stops":[{"kind":"swap","at":"4,-1","truck":"reefer","job":19},{"kind":"pickup","at":"10,-3","cargo":"seafood","units":9,"job":19},{"kind":"drop","at":"10,7","cargo":"seafood","units":9,"job":19}],"counter":19,"noSwap":false,"intercity":false}]},{"city":"coastal-fogcrest","arriveBy":"r67","freight":{"cargo":"pallets","units":4,"truck":"tractor"},"index":7,"season":"summer","weather":"clear","snow":false}]},
   {"seed":2539665337,"city":15,"from":1643,"secs":1946,"visits":[{"city":"coastal-twin-peaks-bay","arriveBy":"r57","truck":"box26","season":"summer","weather":"clear","snow":false,"freight":{"cargo":"paper","units":13,"truck":"box26"},"index":15,"clock":29509,"jobs":2539665337,"dressing":1061105417,"gags":3462661134,"drive":2539665337,"stops":[{"stops":[{"kind":"pickup","at":"-10,0","cargo":"carTires","units":4,"job":19},{"kind":"pickup","at":"-11,1","cargo":"boxes","units":8,"job":40},{"kind":"drop","at":"-11,-1","cargo":"boxes","units":3,"job":40},{"kind":"drop","at":"-11,-2","cargo":"carTires","units":4,"job":19},{"kind":"drop","at":"-12,-1","cargo":"boxes","units":3,"job":40},{"kind":"drop","at":"-7,-1","cargo":"boxes","units":2,"job":40}],"counter":40,"noSwap":false,"intercity":false},{"stops":[{"kind":"pickup","at":"-11,1","cargo":"boxes","units":8,"job":46},{"kind":"depart"}],"counter":46,"noSwap":true,"intercity":true}]},{"city":"brick-millbrook","arriveBy":"r44","freight":{"cargo":"boxes","units":8,"truck":"box26"},"index":16,"season":"autumn","weather":"clear","snow":false}]},
-  {"seed":11,"city":25,"from":260,"secs":2066,"visits":[{"city":"mainstreet-cedar-junction","arriveBy":"r23","truck":"box26","season":"winter","weather":"overcast","snow":true,"freight":{"cargo":"parcels","units":8,"truck":"box26"},"index":25,"clock":49348,"jobs":11,"dressing":2305484063,"gags":480046439,"drive":11,"stops":[{"stops":[{"kind":"pickup","at":"-9,-11","cargo":"boxes","units":7,"job":17},{"kind":"drop","at":"-10,-12","cargo":"boxes","units":7,"job":17}],"counter":17,"noSwap":false,"intercity":false}]},{"city":"port-north-harbor","arriveBy":"r73","freight":{"cargo":"truckTires","units":4,"truck":"box26"},"index":26,"season":"spring","weather":"clear","snow":false}]},
 ];
 {
   const proc = (globalThis as any).process, OVERLAP_MAX = 0.4, NEAR_MIN = 0.5, errs: string[] = [];
@@ -60,7 +60,7 @@ const CASES: Case[] = [
     const box = (x: number, z: number, ax: number, az: number, a0: number, a1: number, w: number) => [[a0, -w], [a1, -w], [a1, w], [a0, w]].map(([a, b]) => [x + ax * a - az * b, z + az * a + ax * b]);
     const boxes = [box(j.pose.x, j.pose.z, fx, fz, fw !== undefined ? -1.5 : E.rear, E.front, 1.25)];
     if (fw !== undefined) { const th = h + j.hitchYaw; boxes.push(box(j.pose.x + fx * fw, j.pose.z + fz * fw, Math.cos(th), -Math.sin(th), TRAILER.rear, TRAILER.front, TRAILER.hw)); }
-    const cb = box(c.x, c.z, Math.cos(c.h), -Math.sin(c.h), -c.kind.len / 2, c.kind.len / 2, c.kind.width / 2);
+    const cb = box(c.x, c.z, Math.cos(c.yaw), -Math.sin(c.yaw), -c.kind.len / 2, c.kind.len / 2, c.kind.width / 2);
     let deep = -Infinity;
     for (const T of boxes) {
       let g = -Infinity;

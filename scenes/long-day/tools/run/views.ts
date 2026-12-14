@@ -30,8 +30,8 @@ const FLY_SECS = 8;   // s: each leg of a "fly:" view
 const TOUR_FOV = 38;  // degrees: the tours' lens, the director's own (director.ts FOV)
 
 export class TestViews implements TestCamera {
-  // (The "block:bx,bz", "at:x,z[,h[,d]]" and "eye:x,y,z,tx,ty,tz;..." views, parsed once.)
-  private readonly block: number[] | null; private readonly at: number[] | null; private readonly eyes: number[][] | null; private readonly looks: number[][] | null; private readonly fly: number[][] | null;
+  // (The "block:bx,bz", "at:x,z[,h[,d]]", "over:x,z[,y]" and "eye:x,y,z,tx,ty,tz;..." views, parsed once.)
+  private readonly block: number[] | null; private readonly at: number[] | null; private readonly over: number[] | null; private readonly eyes: number[][] | null; private readonly looks: number[][] | null; private readonly fly: number[][] | null;
   private chaseH = NaN;   // ("chase": the heading its offset follows, eased after the truck's)
   // (The views that tour the town, which stream the city round their own camera.)
   private readonly touring: boolean;
@@ -47,6 +47,7 @@ export class TestViews implements TestCamera {
     const v = view;
     this.block = v.startsWith("block:") ? v.slice(6).split(",").map(Number) : null;
     this.at = v.startsWith("at:") ? v.slice(3).split(",").map(Number) : null;
+    this.over = v.startsWith("over:") ? v.slice(5).split(",").map(Number) : null;
     this.eyes = v.startsWith("eye:") ? v.slice(4).split(";").map((e) => e.split(",").map(Number)) : null;
     this.looks = v.startsWith("look:") ? v.slice(5).split(";").map((e) => e.split(",").map(Number)) : null;
     this.fly = v.startsWith("fly:") ? v.slice(4).split(";").map((e) => e.split(",").map(Number)) : null;
@@ -412,6 +413,13 @@ export class TestViews implements TestCamera {
       const e = this.looks[Math.min(this.looks.length - 1, Math.floor(this.t / EYE_SECS))], o = this.S.worldOffset(), gr = journey.plan.ground;
       cx = e[0] + o[0]; cz = e[1] + o[1];
       cam.position.set(cx, gr.at(e[0], e[1]) + e[2], cz); cam.lookAt(e[3] + o[0], gr.at(e[3], e[4]) + e[5], e[4] + o[1]);
+    } else if (this.over) {
+      // The camera looks straight down over a point ("over:x,z") from 40 m up (or y m, "over:x,z,y"),
+      // north up, so a junction's traffic is seen turning as on a plan. The point is in the
+      // journey's coordinates.
+      const o = this.S.worldOffset(), y = journey.plan.ground.at(this.over[0], this.over[1]);
+      cx = this.over[0] + o[0]; cz = this.over[1] + o[1];
+      cam.position.set(cx, y + (this.over[2] ?? 40), cz); cam.up.set(0, 0, -1); cam.lookAt(cx, y, cz);
     } else if (this.at) {
       // Circling low over a point ("at:x,z"), a junction's poles and its traffic; or, given a
       // heading too ("at:x,z,h"), from a fixed spot in the street 16 m out that way and 5 m up (or d m out and 9 m up, "at:x,z,h,d"). The
