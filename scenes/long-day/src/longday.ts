@@ -971,7 +971,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       {
         // (A carriage's oil lamps throw only a faint, short glow round its team.)
         const h = truck.heading, ahead = truck.frontX + 7.5 - 5 * truck.carriage, on = truck.headlights && atmosphere.night > 0.15;
-        HEAD_LIGHTS.value[0].set(truck.root.position.x + Math.cos(h) * ahead, truck.root.position.z - Math.sin(h) * ahead, h, on ? 1 - 0.85 * truck.carriage : 0);
+        HEAD_LIGHTS.value[0].set(truck.root.position.x + Math.cos(h) * ahead, truck.root.position.z - Math.sin(h) * ahead, h, on ? (1 - 0.85 * truck.carriage) * (1 + (truck.flame ** 2.2 - 1) * truck.carriage) : 0);
         // The patch is held at the truck's own height (up on a freeway or a garage roof) plus the
         // hill town's rise from the truck to the patch, which lies 13 to 16 m ahead of the axle.
         const gr = journey.plan.ground, V = HEAD_LIGHTS.value[0], P = truck.root.position;

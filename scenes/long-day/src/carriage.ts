@@ -25,7 +25,7 @@ import type { TeamLayout, TruckSpec } from "./truckspec.ts";
 export const CC = {
   van: 0x2f5a3c, vanDark: 0x1f3e2a, gold: 0xd8ae4e, board: 0xeadfba, letter: 0x8a1e18,
   under: 0xa8432c, iron: 0x1e1b19, roof: 0x34322f, leather: 0x2e1d14, brass: 0xc9a04a, wood: 0x8c6a44, woodDark: 0x5a4028,
-  stake: 0x6a4a2c, lampOff: 0x5a4a26, lampOn: 0xffe2a0,
+  stake: 0x6a4a2c, lampOff: 0x5a4a26, lampOn: 0xffe2a0, rubyOff: 0x701018, rubyOn: 0xc8301a, sideGlass: 0x808080,
 };
 // How much a truck is a carriage where the road's period is `period` (CountryRoad.themeAt): it
 // turns over the short stretch where the period passes CARRIAGE_BAND, about 40 m of road where the
@@ -77,9 +77,9 @@ const CAR_GLYPHS: Record<string, string[]> = {
   ".": ["     ", "     ", "     ", "     ", "     ", "     ", "  #  "], " ": ["     ", "     ", "     ", "     ", "     ", "     ", "     "],
 };
 // letters writes `text` centred on (x, y) on a side of the van facing `face` (+1: +z, -1: -z) at
-// z, its letters `h` tall, standing `t` proud.
-export function carLetters(b: Batch, text: string, x: number, y: number, z: number, face: 1 | -1, h: number, t: number, color: number) {
-  const p = h / 7, adv = 6 * p, w = text.length * adv - p;
+// z, its letters `h` tall, standing `t` proud, `gap` glyph columns apart (a column is h / 7 wide).
+export function carLetters(b: Batch, text: string, x: number, y: number, z: number, face: 1 | -1, h: number, t: number, color: number, gap = 1) {
+  const p = h / 7, adv = (5 + gap) * p, w = text.length * adv - gap * p;
   for (let i = 0; i < text.length; i++) {
     const g = CAR_GLYPHS[text[i]] ?? CAR_GLYPHS[" "];
     const lx = -w / 2 + i * adv;
@@ -132,13 +132,24 @@ export function seatParts(b: Batch, lens: Batch, s: TruckSpec, L: TeamLayout, be
   }
 }
 
-// rearLamp adds the small red lamp on the back's street-side corner at (x, y, z): its lens in `lens`.
-export function rearLamp(b: Batch, lens: Batch, x: number, y: number, z: number) {
-  b.span(x - 0.02, y - 0.09, z - 0.06, x + 0.1, y + 0.08, z + 0.06, CC.iron);
-  b.cone(x + 0.04, y + 0.12, z, 0.06, 0.07, CC.brass, 6);
-  lens.span(x - 0.035, y - 0.05, z - 0.04, x - 0.02, y + 0.04, z + 0.04);
+// rearLamp adds the oil lamp on the back's street-side corner at (x, y, z). It has a japanned body
+// with a brass top, chimney and foot, and a red lens behind, which goes in `lens`. A small clear
+// window on its street side goes in `glow`, the front lamps' glazing, at CC.sideGlass of their
+// brightness. There the flame shows dimly beside the red at night. A dark ruby pane in the paint,
+// hidden inside the lens, shows where the lamps are left out (fleet.ts).
+export function rearLamp(b: Batch, lens: Batch, glow: Batch, x: number, y: number, z: number) {
+  b.span(x - 0.02, y - 0.1, z - 0.065, x + 0.1, y + 0.1, z + 0.065, CC.iron);
+  b.cyl(x + 0.04, y - 0.11, z, 0.06, 0.03, CC.brass, 6);
+  b.cone(x + 0.04, y + 0.15, z, 0.075, 0.1, CC.brass, 6);
+  b.cyl(x + 0.04, y + 0.21, z, 0.022, 0.05, CC.iron, 6);
+  lens.span(x - 0.035, y - 0.07, z - 0.05, x - 0.02, y + 0.06, z + 0.05);
+  b.span(x - 0.032, y - 0.065, z - 0.045, x - 0.022, y + 0.055, z + 0.045, CC.rubyOff);
+  glow.span(x + 0.01, y - 0.05, z - 0.08, x + 0.07, y + 0.05, z - 0.065, CC.sideGlass);
 }
 
+// The gilt lettering on the panels is spaced LOW_GAP glyph columns apart, wider than the board's, so
+// its letters stay apart at the grazing angles the camera sees a side from.
+const LOW_GAP = 2.5;
 // vanTrim panels a box body's sides (the kerb side, +z, into `kerb`; the street side into `street`)
 // with mouldings, a cream board lettered `top` above the waist and `low` in gilt below it, and gives
 // it a roof with a rail round it, its canopy run `canopy` on ahead over the coachman.
@@ -151,17 +162,12 @@ export function vanTrim(kerb: Batch, street: Batch, c: BoxDims, top: string, low
     const rail = (ya: number, yb2: number) => b.span(x0 + 0.02, ya, Math.min(z0, at(d)), x1 - 0.02, yb2, Math.max(z0, at(d)), CC.vanDark);
     rail(yb, yb + 0.12); rail(wy - 0.05, wy + 0.05); rail(yt - 0.16, yt);
     // (Stiles below the waist into panels a metre and a bit long, and at the ends above it.)
+    // The panels are plain. A gold line round each, thinner than a board pixel, sparkled as the van moved.
     const n = Math.max(2, Math.round((x1 - x0) / 1.25));
     for (let k = 0; k <= n; k++) {
       const x = x0 + 0.06 + (x1 - x0 - 0.12) * k / n;
       b.span(x - 0.045, yb + 0.12, Math.min(z0, at(d)), x + 0.045, wy - 0.05, Math.max(z0, at(d)), CC.vanDark);
       if (k === 0 || k === n) b.span(x - 0.045, wy + 0.05, Math.min(z0, at(d)), x + 0.045, yt - 0.16, Math.max(z0, at(d)), CC.vanDark);
-      // (A gold line round each lower panel.)
-      if (k < n) {
-        const xa = x + 0.1, xb = x0 + 0.06 + (x1 - x0 - 0.12) * (k + 1) / n - 0.1, ya = yb + 0.2, yc = wy - 0.13;
-        for (const [p0, p1, q0, q1] of [[xa, xb, ya, ya + 0.025], [xa, xb, yc - 0.025, yc], [xa, xa + 0.025, ya, yc], [xb - 0.025, xb, ya, yc]])
-          b.span(p0, q0, Math.min(z0, at(0.012)), p1, q1, Math.max(z0, at(0.012)), CC.gold);
-      }
     }
     // The board, gold edged, and its lettering; the lower lettering gilt on the panels.
     const bx0 = x0 + 0.2, bx1 = x1 - 0.2, by0 = wy + 0.13, by1 = yt - 0.24;
@@ -170,8 +176,8 @@ export function vanTrim(kerb: Batch, street: Batch, c: BoxDims, top: string, low
       b.span(p0, q0, Math.min(z0, at(0.022)), p1, q1, Math.max(z0, at(0.022)), CC.gold);
     const h1 = Math.min((by1 - by0) * 0.62, (bx1 - bx0) / (top.length * 6 / 7) * 0.9);
     carLetters(b, top, (x0 + x1) / 2, (by0 + by1) / 2, at(0.016), face, h1, 0.012, CC.letter);
-    const h2 = Math.min((wy - yb - 0.3) * 0.5, (x1 - x0 - 0.6) / (low.length * 6 / 7) * 0.8);
-    carLetters(b, low, (x0 + x1) / 2, (yb + 0.12 + wy - 0.05) / 2, at(d), face, h2, 0.012, CC.gold);
+    const h2 = Math.min((wy - yb - 0.3) * 0.5, (x1 - x0 - 0.6) / (low.length * (5 + LOW_GAP) / 7) * 0.8);
+    carLetters(b, low, (x0 + x1) / 2, (yb + 0.12 + wy - 0.05) / 2, at(d), face, h2, 0.012, CC.gold, LOW_GAP);
   }
   // The roof: an oilcloth top overhanging the sides a little, run on ahead as a canopy on two
   // brackets, and a rail round it on posts.

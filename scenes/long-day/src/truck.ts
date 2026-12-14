@@ -242,7 +242,7 @@ export class TruckKit {
 const HEAD_TOON_OFF = new THREE.Color();
 class LightSet {
   readonly mats = {
-    head: new THREE.MeshBasicMaterial({ color: 0x77776a }),
+    head: new THREE.MeshBasicMaterial({ color: 0x77776a, vertexColors: true }),   // (Its parts are white but for a carriage's rear lamp's side window, carriage.ts rearLamp.)
     tail: new THREE.MeshBasicMaterial({ color: 0x4a0606 }),
     reverse: new THREE.MeshBasicMaterial({ color: 0x5a5a5a }),
     sigL: new THREE.MeshBasicMaterial({ color: 0x5a3a00 }),
@@ -252,12 +252,17 @@ class LightSet {
     gauge: new THREE.MeshBasicMaterial({ color: 0x9fb4c8 }),
   };
   // `toon` says how cartoonish the truck is. Its big round headlamps are cream when off. `carriage`
-  // says how much it is a carriage: its lamps burn a warm yellow, and are a dull brass when out.
-  set(head: boolean, brake: boolean, reverse: boolean, sigL: boolean, sigR: boolean, toon: number, carriage: number) {
-    const m = this.mats;
-    if (head) m.head.color.setHex(0xfffff0).lerp(HEAD_TOON_OFF.setHex(CC.lampOn), carriage);
+  // says how much it is a carriage: its lamps burn a warm yellow, and are a dull brass when out. Its
+  // one oil lamp behind (carriage.ts rearLamp, its lens on the tail material, the truck's own tail
+  // lamps dropped) burns a deep warm red with the others, is dark ruby when out, and has no brake
+  // light. A carriage's lit lamps look `flame` of their full brightness, as Truck.flame sets it. The
+  // colour is scaled by flame^2.2, since the screen shows a colour's linear value through that gamma.
+  set(head: boolean, brake: boolean, reverse: boolean, sigL: boolean, sigR: boolean, toon: number, carriage: number, flame = 1) {
+    const m = this.mats, lin = flame ** 2.2;
+    if (head) m.head.color.setHex(0xfffff0).lerp(HEAD_TOON_OFF.setHex(CC.lampOn), carriage).multiplyScalar(1 + (lin - 1) * carriage);
     else m.head.color.setHex(0x77776a).lerp(HEAD_TOON_OFF.setHex(0xfff3c8), toon).lerp(HEAD_TOON_OFF.setHex(CC.lampOff), carriage);
-    m.tail.color.setHex(brake ? 0xff2020 : head ? 0xa01010 : 0x4a0606);
+    m.tail.color.setHex(carriage >= 0.5 ? (head ? CC.rubyOn : CC.rubyOff) : brake ? 0xff2020 : head ? 0xa01010 : 0x4a0606);
+    if (carriage >= 0.5 && head) m.tail.color.multiplyScalar(lin);
     m.reverse.color.setHex(reverse ? 0xffffff : 0x5a5a5a);
     m.sigL.color.setHex(sigL ? 0xffaa00 : 0x5a3a00);
     m.sigR.color.setHex(sigR ? 0xffaa00 : 0x5a3a00);
@@ -266,6 +271,11 @@ class LightSet {
     m.gauge.color.setHex(head ? 0xbfe6ff : 0x9fb4c8);
   }
 }
+// FLAME sets a carriage's oil lamps' flicker (Truck.flicker). `waver` is how far their flame always
+// wavers and `gutter` how far it gutters at most, as shares of full brightness. `ride` is how much of
+// the gutter the ride shakes out of it at `fast` m/s and over. `hard` is the vertical acceleration
+// that makes a full jolt, in m/s^2. `settle` is how many seconds a jolt takes to die away.
+const FLAME = { waver: 0.15, gutter: 0.75, ride: 0.7, fast: 8, hard: 0.8, settle: 0.35 };
 type LightKey = Exclude<keyof LightSet["mats"], "gauge">;
 const LIGHT_KEYS: LightKey[] = ["head", "tail", "reverse", "sigL", "sigR", "clrA", "clrR"];
 
@@ -707,7 +717,27 @@ export class Truck {
     const brake = this.engineOn && (this.accel < -0.4 || Math.abs(this.speed) < 0.05);
     this.strapMat.emissive.setHex(this.head ? STRAP_GLOW : 0x000000);
     this.lights.set(this.head, brake, this.speed < -0.05,
-      (this.signal === -1 || this.hazards) && blink, (this.signal === 1 || this.hazards) && blink, this.toon, this.carriage);
+      (this.signal === -1 || this.hazards) && blink, (this.signal === 1 || this.hazards) && blink, this.toon, this.carriage, this.flame);
+  }
+
+  // A carriage's oil lamps flicker. Their flame always wavers a little, by FLAME.waver. It also
+  // gutters as the ride shakes it, dimming by up to FLAME.gutter. It gutters more the faster the truck
+  // goes, up to FLAME.fast, and fully for a moment after a jolt. A jolt is where the road's slope
+  // changes under the truck (setGrade). Its strength is the vertical acceleration as a share of
+  // FLAME.hard, and it dies away over FLAME.settle seconds. `flame` is the lamps' brightness as seen
+  // now, 1 being full. LightSet.set and the glow ahead of the team (longday.ts) take it.
+  flame = 1;
+  private lampGrade = NaN; private jolt = 0;
+  private flicker(dt: number) {
+    if (!(dt > 0)) return;
+    const v = Math.abs(this.speed), g = Math.tan(this.root.rotation.z);
+    const ay = Number.isNaN(this.lampGrade) ? 0 : v * Math.abs(g - this.lampGrade) / dt;   // (It is v^2 times the slope's change per metre.)
+    this.lampGrade = g;
+    this.jolt = Math.min(1, Math.max(this.jolt * Math.exp(-dt / FLAME.settle), ay / FLAME.hard));
+    const shake = Math.max(this.jolt, FLAME.ride * Math.min(v / FLAME.fast, 1));
+    const t = this.time, waver = 0.5 + 0.25 * Math.sin(t * 7.3) + 0.15 * Math.sin(t * 13.1 + 1.7) + 0.1 * Math.sin(t * 23.9 + 0.4);
+    const gutter = 0.5 + 0.3 * Math.sin(t * 31.7) + 0.2 * Math.sin(t * 47.3 + 2.1);
+    this.flame = 1 - FLAME.waver * waver - FLAME.gutter * shake * gutter;
   }
 
   // The moving parts' state (longday.ts: preview snapshots and part-ticks); the meshes follow from it.
@@ -719,7 +749,7 @@ export class Truck {
     s.f = saveFields(this, Truck.SAVED, [], s.f); s.x = this.root.position.x; s.z = this.root.position.z; s.y = this.root.position.y; s.pitch = this.root.rotation.z;
     return s;
   }
-  load(s: TruckSave) { loadFields(this, s.f); this.setPose(s.x, s.z, this.heading); this.root.position.y = s.y; this.root.rotation.z = s.pitch; this.update(0, this.time); }
+  load(s: TruckSave) { loadFields(this, s.f); this.lampGrade = NaN; this.jolt = 0; this.setPose(s.x, s.z, this.heading); this.root.position.y = s.y; this.root.rotation.z = s.pitch; this.update(0, this.time); }
 
   // Free GPU resources (truck swaps). Shared kit geometry and materials are kept.
   dispose() {
@@ -930,6 +960,7 @@ export class Truck {
     // Roll away from the turn (a left turn leans the body toward +z).
     this.body.rotation.x = THREE.MathUtils.clamp(this.speed * this.speed * Math.tan(this.steer) / s.frontAxle * 0.004, -0.02, 0.02);
 
+    this.flicker(dt);
     this.applyLights();
 
     // Moving parts.
@@ -1564,8 +1595,8 @@ export class Truck {
     const B = new PartBatch(), Bs = new PartBatch(), head = new PartBatch(), tail = new PartBatch();
     seatParts(B, head, s, T, belt);
     const c = s.cargo, canopy = c ? Math.max(0, s.cabFront - 1.0 - c.x1) : 0;
-    if (c?.kind === "box") { vanTrim(B, Bs, c, "RYDER & CO.", s.reefer ? "PURE ICE" : "CARRIERS", canopy); rearLamp(B, tail, c.x0 - 0.1, c.floor + 0.42, -(c.hw - 0.16)); }
-    if (c?.kind === "flatbed") { drayParts(B, c); rearLamp(B, tail, c.x0 - 0.08, c.floor + 0.05, -(c.hw - 0.16)); }
+    if (c?.kind === "box") { vanTrim(B, Bs, c, "RYDER & CO.", s.reefer ? "PURE ICE" : "CARRIERS", canopy); rearLamp(B, tail, head, c.x0 - 0.1, c.floor + 0.42, -(c.hw - 0.16)); }
+    if (c?.kind === "flatbed") { drayParts(B, c); rearLamp(B, tail, head, c.x0 - 0.08, c.floor + 0.05, -(c.hw - 0.16)); }
     if (T.pivot > T.dash) for (const z of [-1, 1]) B.span(T.dash - 0.3, s.frameTop - 0.24, z * 0.36, T.pivot + 0.12, s.frameTop, z * 0.48, CC.woodDark);   // (the perch on to the forecarriage)
     // The cab's steps (kept for the climb: buildCab) hang from the floor on iron straps, two a side,
     // since the tank and boxes they were bolted to are gone.
@@ -1578,12 +1609,13 @@ export class Truck {
     this.growMesh(head.build(this.lights.mats.head), this.body);
     yield;
     if (this.trailerBody) {
-      const t = TRAILER, tc = { x0: t.rear, x1: t.front, floor: t.floor, top: t.top, hw: t.hw }, Bt = new PartBatch(), Bts = new PartBatch(), tl = new PartBatch();
+      const t = TRAILER, tc = { x0: t.rear, x1: t.front, floor: t.floor, top: t.top, hw: t.hw }, Bt = new PartBatch(), Bts = new PartBatch(), tl = new PartBatch(), tg = new PartBatch();
       vanTrim(Bt, Bts, tc, "RYDER & CO.", "PANTECHNICON", 0);
-      rearLamp(Bt, tl, t.rear - 0.12, t.floor + 0.42, -(t.hw - 0.16));
+      rearLamp(Bt, tl, tg, t.rear - 0.12, t.floor + 0.42, -(t.hw - 0.16));
       this.growMesh(Bt.build(kit.paint), this.trailerBody);
       this.growMesh(Bts.build(kit.paint), this.nearWall ?? this.trailerBody);
       this.growMesh(tl.build(this.lights.mats.tail), this.trailerBody);
+      this.growMesh(tg.build(this.lights.mats.head), this.trailerBody);
     } else this.growMesh(tail.build(this.lights.mats.tail), this.body);
 
     yield;
