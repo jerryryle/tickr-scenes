@@ -205,6 +205,8 @@ export function junctionTraffic(G: CityGraph, n: CNode, misses: { paths: number 
     for (const mv of G.movesFrom(d)) {
       if (!G.streets[mv.to >> 1].inCity) continue;
       for (const lane of [LANE_KERB, LANE_INNER]) for (const wide of [false, true]) {
+        // (A wide left is left out: its trailer keeps clear of the posts by tools/tractorsweep.ts.)
+        if (wide && mv.move === "L") continue;
         let path: Path;
         try { path = new Path(G, { d, before: Math.min(30, G.faceLen(d) / 2), edges: [mv.to], after: Math.min(30, G.faceLen(mv.to) / 2), lane, wide }); }
         catch { if (misses) misses.paths++; continue; }

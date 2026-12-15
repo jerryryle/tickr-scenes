@@ -96,9 +96,9 @@ let nearKerb = (_p: THREE.Vector3) => false;
 // One figure's feet over time: stretches where the planted foot is carried along with the body.
 class Feet {
   private prev: [THREE.Vector3, THREE.Vector3] | null = null; private knee = [0, 0]; private yaw = NaN; private root = new THREE.Vector3();
-  private run = 0; private sum = 0; private reported = false;
+  private run = 0; private foot = 0; private body = 0; private reported = false;   // (foot, body: how far each has gone over the stretch, m)
   constructor(readonly who: string) {}
-  reset() { this.prev = null; this.run = 0; this.sum = 0; this.reported = false; this.yaw = NaN; }
+  reset() { this.prev = null; this.run = 0; this.foot = this.body = 0; this.reported = false; this.yaw = NaN; }
   see(ch: Character, what: () => string) {
     if (!ch.root.visible) { this.reset(); return; }
     const f = soles(ch), r = ch.root.getWorldPosition(new THREE.Vector3());
@@ -112,18 +112,19 @@ class Feet {
       const turn = Number.isNaN(this.yaw) ? Infinity : Math.abs(Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw))) / SIM_DT;
       if (b / SIM_DT > 0.3 && turn < 1 && !f.some(nearKerb) && k === kp && Math.abs(kn[0] - kn[1]) > 0.05 && Math.abs(this.knee[0] - this.knee[1]) > 0.05) {
         walked++;
-        const slip = ((f[k].x - this.prev[k].x) * bx + (f[k].z - this.prev[k].z) * bz) / (b * b);
-        this.run++; this.sum += slip;
+        // (The stretch is judged by how far the foot and the body each go over it. Averaged by the step,
+        // one short step as the driver sets off outweighed all the rest.)
+        this.run++; this.body += b; this.foot += ((f[k].x - this.prev[k].x) * bx + (f[k].z - this.prev[k].z) * bz) / b;
         const fw = new THREE.Vector3(1, 0, 0).applyQuaternion(ch.root.getWorldQuaternion(new THREE.Quaternion()));
         const along = (fw.x * bx + fw.z * bz) / b;
         // (Side-stepping, round a pallet jack, the legs still swing fore and aft: not a moonwalk,
         // which strides against the way the body goes.)
-        if (Math.abs(along) < 0.5) { this.run = 0; this.sum = 0; }
-        if (this.run * SIM_DT >= 0.5 && this.sum / this.run > 1.3 && !this.reported) {
+        if (Math.abs(along) < 0.5) { this.run = 0; this.foot = this.body = 0; }
+        if (this.run * SIM_DT >= 0.5 && this.foot / this.body > 1.3 && !this.reported) {
           this.reported = true;
-          fail(`${what()}: the ${this.who}'s planted foot slides along with the body (${(this.sum / this.run).toFixed(2)}x its speed), going ${along > 0.5 ? "forwards" : along < -0.5 ? "backwards" : "sideways"}: moonwalking`);
+          fail(`${what()}: the ${this.who}'s planted foot slides along with the body (${(this.foot / this.body).toFixed(2)}x its speed), going ${along > 0.5 ? "forwards" : along < -0.5 ? "backwards" : "sideways"}: moonwalking`);
         }
-      } else { this.run = 0; this.sum = 0; if (b / SIM_DT <= 0.3) this.reported = false; }
+      } else { this.run = 0; this.foot = this.body = 0; if (b / SIM_DT <= 0.3) this.reported = false; }
     }
     this.prev = f; this.root.copy(r); const a = ch as any; this.knee = [Math.abs(a.knL.rotation.z), Math.abs(a.knR.rotation.z)];
     this.yaw = new THREE.Euler().setFromQuaternion(ch.root.getWorldQuaternion(new THREE.Quaternion()), "YXZ").y;

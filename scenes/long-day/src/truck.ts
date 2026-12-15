@@ -284,6 +284,7 @@ class LightSet {
 // that makes a full jolt, in m/s^2. `settle` is how many seconds a jolt takes to die away.
 const FLAME = { waver: 0.15, gutter: 0.75, ride: 0.7, fast: 8, hard: 0.8, settle: 0.35 };
 type LightKey = Exclude<keyof LightSet["mats"], "gauge">;
+const BRAKE_LAMP_HOLD = 0.5;   // s: how long the brake lamps stay on past the last of its braking
 const LIGHT_KEYS: LightKey[] = ["head", "tail", "reverse", "sigL", "sigR", "clrA", "clrR"];
 
 interface WheelSlot { x: number; z: number; steer: boolean; trailer: boolean; r: number }
@@ -459,12 +460,12 @@ export class Truck {
   // Motion state (drive() integrates it; phase 4 may set it directly).
   speed = 0; accel = 0; steer = 0; distance = 0; heading = 0;
   // Controls.
-  hazards = false; signal: -1 | 0 | 1 = 0; engineOn = true;
+  hazards = false; signal: -1 | 0 | 1 = 0; engineOn = true; reversing = false;
   // Headlights (and with them the tail and marker lamps' glow): set per frame by the scene, after
   // the ticks that update the truck, so a change shows at once rather than at the next update.
   private head = false;
   get headlights() { return this.head; }
-  set headlights(on: boolean) { if (on !== this.head) { this.head = on; this.applyLights(); } }
+  set headlights(on: boolean) { if (on !== this.head) { this.head = on; this.applyLights(0); } }
   rearDoor = 0; ramp = 0; liftgate = 0; liftgateDrop = 0; cabDoor = 0; trailerLeafL = 0; trailerLeafR = 0;   // (the swing doors: 0 shut .. 1 round against the side, LEAF_OPEN)
   trailerYaw = 0;
   trailerPitch = 0;   // (the trailer's pitch off the tractor's, about its kingpin: standOn)
@@ -719,11 +720,17 @@ export class Truck {
     if (d !== 0) this.hitch(x0, z0, h0);
   }
 
-  private applyLights() {
+  private unbraked = 0;   // s since it last braked or stood
+  private applyLights(dt: number) {
     const blink = (this.time % 0.7) < 0.35;
-    const brake = this.engineOn && (this.accel < -0.4 || Math.abs(this.speed) < 0.05);
+    // (Slowing the way it rolls, which in reverse is accelerating along its nose. The lamps come on
+    // for a firm slowing and stay on BRAKE_LAMP_HOLD s past the last of it, or until it pulls away.)
+    const slowing = this.speed < -0.05 ? this.accel : -this.accel;
+    if (Math.abs(this.speed) < 0.05 || slowing > 0.8 || (slowing > 0.2 && this.unbraked < BRAKE_LAMP_HOLD)) this.unbraked = 0;
+    else this.unbraked = slowing < -0.8 ? BRAKE_LAMP_HOLD : this.unbraked + dt;
+    const brake = this.engineOn && this.unbraked < BRAKE_LAMP_HOLD;
     this.strapMat.emissive.setHex(this.head ? STRAP_GLOW : 0x000000);
-    this.lights.set(this.head, brake, this.speed < -0.05,
+    this.lights.set(this.head, brake, this.reversing,
       (this.signal === -1 || this.hazards) && blink, (this.signal === 1 || this.hazards) && blink, this.toon, this.carriage, this.flame);
   }
 
@@ -748,7 +755,7 @@ export class Truck {
   }
 
   // The moving parts' state (longday.ts: preview snapshots and part-ticks); the meshes follow from it.
-  private static SAVED = ["speed", "accel", "steer", "distance", "heading", "hazards", "signal", "engineOn", "rearDoor", "ramp", "liftgate", "liftgateDrop",
+  private static SAVED = ["speed", "accel", "steer", "distance", "heading", "hazards", "signal", "engineOn", "reversing", "unbraked", "rearDoor", "ramp", "liftgate", "liftgateDrop",
     "cabDoor", "trailerLeafL", "trailerLeafR", "trailerYaw", "trailerPitch", "trailerRoll", "trailerLift", "interiorView", "cutaway", "bob", "puffTimer", "time"] as const;
   // (`into`: an earlier save, of this truck or another, filled again in place.)
   save(into?: TruckSave): TruckSave {
@@ -968,7 +975,7 @@ export class Truck {
     this.body.rotation.x = THREE.MathUtils.clamp(this.speed * this.speed * Math.tan(this.steer) / s.frontAxle * 0.004, -0.02, 0.02);
 
     this.flicker(dt);
-    this.applyLights();
+    this.applyLights(dt);
 
     // Moving parts.
     this.driverDoor.rotation.y = -1.25 * ease(this.cabDoor);
@@ -1020,7 +1027,7 @@ export class Truck {
 
     // Exhaust: a light idle trickle, darker and faster under acceleration.
     if (this.puffs && this.engineOn && dt > 0 && KC < 0.98) {
-      const hard = this.accel > 0.3;
+      const hard = (this.speed < -0.05 ? -this.accel : this.accel) > 0.3;
       this.puffTimer -= dt * (hard ? 11 : 2.2);
       if (this.puffTimer <= 0) {
         this.puffTimer += 1;

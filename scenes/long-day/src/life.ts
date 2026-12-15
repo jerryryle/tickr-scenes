@@ -28,6 +28,9 @@ import { hitched } from "./styles.ts";
 // its body would come into it (truckStop): standing, coming to a stop, or one it would close on
 // moving over into its lane (one coming to a stop for a light ahead of it doesn't drop back).
 const SLOW_BESIDE = 2;
+const OVER_STREET = 4.5;   // m: the truck this far up a ramp is clear over the tallest vehicle on the street
+const STAND_ROOM = 0.1;   // m: how near the side of a standing vehicle the truck passes (truckStop)
+const NOSE_OVER = 0.25;   // m: how far the corner of a trailer's nose may pass over a standing car (trailerGap)
 const OUT_SHORT = 3;   // m: how far short of the street the truck pulling out of a bay waits for a gap (outWait)
 const OUT_NOSE = 2;   // s: how long before the gridlock's honk (journey.ts JAM_HONK) the truck waiting to pull out of a bay noses out (outWait)
 const OUT_CRAWL = 0.3;   // m/s: slower than this, pulling out, it stops where it is for a gap rather than braking on (outWait)
@@ -151,9 +154,10 @@ export class StreetLife implements LifeHook {
     // Out on the road: the town carries on behind the truck until it is well out of sight.
     if (st.mode === "country" && j.countryS > 450) { this.traffic.clear(); this.crowd.clear(); this.blimp.reset(); return; }
     // The truck, and the second truck (the spare at a swap, or the old one left parked).
-    const p = j.pose, obs = this.obs;
+    // (Up on a freeway's exit, what is on the street below passes under it: it is in nobody's way.)
+    const p = j.pose, obs = this.obs, high = st.mode === "drive" && !!j.path && j.path.rampAt(st.s) > OVER_STREET;
     obs.length = 0;
-    truckObstacles(st.truck, p.x, p.z, p.h, j.hitchYaw, obs, hitched(j.plan.style));
+    if (!high) truckObstacles(st.truck, p.x, p.z, p.h, j.hitchYaw, obs, hitched(j.plan.style));
     const truckN = obs.length;
     for (const o of obs) o.body = true;
     // Reversing into a bay: where it will be all the way in (every 2 m), as if parked there, so
@@ -247,7 +251,7 @@ export class StreetLife implements LifeHook {
     // (Driving on its path, the truck has traffic give way where their ways cross. Arriving, in
     // its last 8 s before the gate, traffic gives way at the junction inside it: the truck's first.)
     // (The objects handed on are kept and refilled: no garbage on a step, as seeks replay thousands.)
-    const tp = st.mode === "drive" && j.path ? this.truckPath : null;
+    const tp = st.mode === "drive" && j.path && !high ? this.truckPath : null;
     if (tp) { const E = this.ext(j, st.truck); tp.path = j.path!; tp.s = st.s; tp.v = st.v; tp.front = E.front; tp.rear = E.rear; tp.yaw = j.hitchYaw; tp.fw = SPECS[st.truck].fifthWheel; }
     this.glowOf = j;
     const cast = j.visit.spec?.cast, due = cast ? this.placeCast(j, cast, cf, stopK) : null;
@@ -305,6 +309,10 @@ export class StreetLife implements LifeHook {
     // (And how fast each car ahead is going its way: one pulling away, even braking as hard as it
     // could (CAR_BRAKE), would go on u² / (2 CAR_BRAKE) further, so the truck stops short of where
     // it would be: looking on to there for anything else in its way.)
+    // (How far from a vehicle's circle the truck's body keeps: STAND_ROOM from the side of a standing
+    // one, at its true half width; else its circle, wider than its body, and `pad`. The truck comes
+    // out of a wide right 0.3 m from a car waiting in the oncoming lane.)
+    const room = (c: Obstacle, pad: number) => this.traffic.speedOf(c.owner) < 0.5 ? Math.min(c.r + pad, this.traffic.halfWidth(c.owner) + STAND_ROOM) : c.r + pad;
     const CI = this.cutIn, VA = this.aheadV; CI.length = 0; VA.clear();
     for (const c of C) {
       if ((c.x - j.pose.x) * pfx + (c.z - j.pose.z) * pfz <= E.front + 0.5 || Math.abs(c.x - j.pose.x) > 40 || Math.abs(c.z - j.pose.z) > 40 || this.traffic.waitsForTruck(c.owner)) continue;
@@ -336,11 +344,15 @@ export class StreetLife implements LifeHook {
       // (Its trailer, a tractor's, from the kingpin at its angle: pulling out of a bay or round a
       // corner it swings across the pavement. Anyone near it there.)
       // (`waits` says whether what it stops for there waits on the truck in turn.)
-      let hit = false, waits = false;
+      let hit = false, waits = false, kx = 0, kz = 0, tx = 0, tz = 0;
       if (fw !== undefined) {
-        const kx = q.x + fx * fw, kz = q.z + fz * fw, d = Math.hypot(kx - ax, kz - az) || 1;
+        kx = q.x + fx * fw; kz = q.z + fz * fw;
+        const d = Math.hypot(kx - ax, kz - az) || 1;
         ax = kx - (kx - ax) / d * KINGPIN_TO_AXLES; az = kz - (kz - az) / d * KINGPIN_TO_AXLES;
-        const tx = (kx - ax) / KINGPIN_TO_AXLES, tz = (kz - az) / KINGPIN_TO_AXLES;
+        tx = (kx - ax) / KINGPIN_TO_AXLES; tz = (kz - az) / KINGPIN_TO_AXLES;
+      }
+      if (P.rampAt(s) > OVER_STREET) continue;   // (It is over the street there, and over all that is on it.)
+      if (fw !== undefined) {
         for (let k = 0; k < peds.length && !hit; k++) {
           const ex = peds[k].x - kx, ez = peds[k].z - kz;
           if (Math.abs(ex) > 20 || Math.abs(ez) > 20) continue;
@@ -362,7 +374,13 @@ export class StreetLife implements LifeHook {
           // same.)
           const pad = this.traffic.waitsForTruck(C[k].owner) || this.traffic.holdsAtLine(C[k].owner) ? -0.02 : 0.3, touch = TRAILER.hw + C[k].r;
           const then = this.trailerDist(kx, kz, tx, tz, C[k].x, C[k].z), now = this.trailerDist(kx0, kz0, tx0, tz0, C[k].x, C[k].z);
-          hit = (then < touch + pad && then < now - 0.05) || (now < touch && then < touch && then < now + 0.05);
+          // (A standing one is judged by the trailer's true shape and its own true width. The trailer's
+          // round end in trailerDist reaches well past its square nose.)
+          const half = this.traffic.speedOf(C[k].owner) < 0.5 ? this.traffic.halfWidth(C[k].owner) : Infinity;
+          if (half < Infinity) {
+            const gThen = this.trailerGap(kx, kz, tx, tz, C[k]) - half, gNow = this.trailerGap(kx0, kz0, tx0, tz0, C[k]) - half;
+            hit = (gThen < Math.min(pad, STAND_ROOM) && then < now - 0.05) || (gNow < 0 && gThen < 0 && then < now + 0.05);
+          } else hit = (then < touch + pad && then < now - 0.05) || (now < touch && then < touch && then < now + 0.05);
           waits = hit && this.traffic.waitsOnTruck(C[k].owner);
         }
         for (let k = 0; k < TP.length && !hit; k++) {
@@ -393,7 +411,7 @@ export class StreetLife implements LifeHook {
       for (let k = 0; k < PP.length && !hit; k++) if (Math.abs(PP[k].x - q.x) < 20 && Math.abs(PP[k].z - q.z) < 20 && (PP[k].x - j.pose.x) * pfx + (PP[k].z - j.pose.z) * pfz > E.front) { hit = this.nearBody(q, fx, fz, E!.front, E!.rear, PP[k].x, PP[k].z, PP[k].r + 0.4); waits = hit && pedWaits(PP[k].who); }
       // (A vehicle ahead of its nose now: one level with it, beside, drops back out of its way. Not
       // one stopped short of where its junction booking has it wait for the truck to go through.)
-      for (let k = 0; k < C.length && !hit; k++) if (!this.traffic.waitsForTruck(C[k].owner) && Math.abs(C[k].x - q.x) < 25 && Math.abs(C[k].z - q.z) < 25 && (C[k].x - j.pose.x) * pfx + (C[k].z - j.pose.z) * pfz > E.front + 0.5) { hit = this.nearBody(q, fx, fz, E!.front, E!.rear, C[k].x, C[k].z, C[k].r + 0.3); if (hit) { const u = VA.get(C[k].owner ?? -1) ?? 0; shift = (u * u) / (2 * CAR_BRAKE); waits = this.traffic.waitsOnTruck(C[k].owner); } }
+      for (let k = 0; k < C.length && !hit; k++) if (!this.traffic.waitsForTruck(C[k].owner) && Math.abs(C[k].x - q.x) < 25 && Math.abs(C[k].z - q.z) < 25 && (C[k].x - j.pose.x) * pfx + (C[k].z - j.pose.z) * pfz > E.front + 0.5) { hit = this.nearBody(q, fx, fz, E!.front, E!.rear, C[k].x, C[k].z, room(C[k], 0.3)); if (hit) { const u = VA.get(C[k].owner ?? -1) ?? 0; shift = (u * u) / (2 * CAR_BRAKE); waits = this.traffic.waitsOnTruck(C[k].owner); } }
       for (let k = 0; k < CI.length && !hit; k++) if (Math.abs(CI[k].x - q.x) < 25 && Math.abs(CI[k].z - q.z) < 25 && (CI[k].x - j.pose.x) * pfx + (CI[k].z - j.pose.z) * pfz > E.front + 0.5) { hit = this.nearBody(q, fx, fz, E!.front, E!.rear, CI[k].x, CI[k].z, CI[k].r + 0.3); waits = hit && this.traffic.waitsOnTruck(CI[k].owner); }
       // (And one standing, or slower than it (SLOW_BESIDE), beside it that its body would come
       // into, swinging round a corner into the lane where it waits, say: a standing one doesn't
@@ -419,12 +437,12 @@ export class StreetLife implements LifeHook {
         const then = this.bodyDist(q, fx, fz, E!.front, cabRear, cx, cz), now = this.bodyDist(j.pose, pfx, pfz, E!.front, cabRear, c.x, c.z);
         // (Or one up against it already, stopped dead there coming across its nose, say, that it
         // would stay against, sliding along it: it waits, honking, for it to back off.)
-        const touch = 1.25 + c.r;
+        const touch = 1.25 + room(c, 0);
         // (One waiting at its line for the truck by its junction booking: only if the truck would
         // touch it, not merely pass close: else it stops dead alongside it for a few centimetres.)
         // (Nor one moving, in the lane beside, that it passes close: only one it would touch.)
         const pad = this.traffic.waitsForTruck(c.owner) || this.traffic.speedOf(c.owner) > 0.5 ? -0.02 : 0.15;
-        hit = (then < touch + pad && then < now - 0.05) || (!fast && now < touch && then < touch && then < now + 0.05);
+        hit = (then < (pad < 0 ? touch + pad : 1.25 + room(c, pad)) && then < now - 0.05) || (!fast && now < touch && then < touch && then < now + 0.05);
         waits = hit && this.traffic.waitsOnTruck(c.owner);
       }
       // (Short of it by the step it was found in too: it began somewhere since the last sample.)
@@ -447,6 +465,13 @@ export class StreetLife implements LifeHook {
   private trailerDist(kx: number, kz: number, tx: number, tz: number, x: number, z: number): number {
     const ex = x - kx, ez = z - kz, b = Math.max(TRAILER.rear, Math.min(TRAILER.front, ex * tx + ez * tz));
     return Math.hypot(ex - tx * b, ez - tz * b);
+  }
+  // How far c's middle is from the side or end of the trailer's box, its kingpin at (kx, kz) and its
+  // heading (tx, tz). Ahead of the kingpin it is taken NOSE_OVER further off: the corner of the
+  // trailer's nose, swinging round ahead of the kingpin, passes that far over a car's bonnet.
+  private trailerGap(kx: number, kz: number, tx: number, tz: number, c: Obstacle): number {
+    const ex = c.x - kx, ez = c.z - kz, u = ex * tx + ez * tz, v = Math.abs(ez * tx - ex * tz);
+    return Math.hypot(Math.max(0, u - TRAILER.front, TRAILER.rear - u), Math.max(0, v - TRAILER.hw)) + (u > 0 ? NOSE_OVER : 0);
   }
   // Whether (x, z) is within r of the truck's body standing at q (heading fx, fz; 1.25 m either side).
   private nearBody(q: Pose, fx: number, fz: number, front: number, rear: number, x: number, z: number, r: number): boolean {

@@ -181,7 +181,8 @@ export const FIRM_BRAKE = 4.5;   // m/s^2: braking it takes to stop for a light;
 const JERK = 4, BRAKE_JERK = 20, LIM_TAU = 0.4;
 // HOLD_CREEP (m/s): how slowly it rolls up the last of the way to where street life holds it;
 // HOLD_KEEP (s): how long, moving, it keeps a hold street life stops seeing (one passing close).
-const HOLD_CREEP = 0.15, HOLD_KEEP = 0.5;
+// HOLD_EASE (1/s): how its speed falls with the metres left there; HOLD_ROLL (m): the room ahead a standing truck sets off for.
+const HOLD_CREEP = 0.15, HOLD_KEEP = 0.5, HOLD_EASE = 1.5, HOLD_ROLL = 2;
 // Gridlock: held standing by street life JAM_HONK s (its own light not red, unless what holds it
 // waits on it in turn, life.ts heldByWaiter; its own way back into a bay not clear of traffic), the
 // truck honks, every HONK_EVERY s. Nobody pays it any mind. It never
@@ -606,11 +607,12 @@ export class Journey {
 
   private restore(json: string) {
     const k = JSON.parse(json);
-    this.st = k.st; this.accel = k.accel; this.lastStep = k.lastStep; this.lightAhead = k.lightAhead;
+    this.st = k.st; this.lastStep = k.lastStep; this.lightAhead = k.lightAhead;
     ({ front: this.frontX, center: this.centerX } = truckExtents(this.st.truck, hitched(this.plan.style)));
     this.path = this.st.route ? new Path(this.plan.graph, this.st.route) : null;
     this.dockCache = null; this.chores = [];
     this.placePose();   // (first: planDwell works in the truck's frame, from where it is parked)
+    this.accel = k.accel;   // (after placePose, which in the country works it out from the last step's speed)
     if (this.st.mode === "dwell") this.planDwell();
   }
 
@@ -1093,6 +1095,12 @@ export class Journey {
       let goals: Goal[], wider: Goal[] | null = null;   // (wider: the faces to try when none with a door can be reached)
       if (dock) goals = [{ d: dock.face, after: dock.pa + dock.R + dock.pull + dock.trail }];
       else ({ goals, wider } = stopGoals(this.plan, this.probes, bx, bz, stop.kind === "swap" ? "swap" : this.isYardStand(stop) ? "yard" : "kerb", st.truck, stop.truck));
+      // (A tractor-trailer, in or to be changed to here, to a face it can leave town from, where the
+      // stop has one: tractorReach.)
+      if (st.truck === "tractor" || stop.truck === "tractor") {
+        const reach = G.tractorReach(), keep = (gs: Goal[]) => gs.filter((g) => reach.has(g.d)), a = keep(goals), b = keep(wider ?? []);
+        if (a.length) { goals = a; wider = b.length ? b : wider; } else if (b.length) { goals = b; wider = null; }
+      }
       // A tractor-trailer pulling away within PULL_RIGHT_MIN of the junction ahead goes on any way
       // but right there, if it can reach the stop so: its trailer, straight behind it at the kerb,
       // would cut across the corner, signal pole and all.
@@ -1115,13 +1123,11 @@ export class Journey {
     if (st.garageExit) { st.route.garageOut = st.garageExit; st.garageExit = null; }
     st.route.wide = st.truck === "tractor" || undefined;
     st.route.nose = truckNose(st.truck); st.route.tail = truckTail(st.truck);
+    const spareGap = stop.kind === "swap" ? this.frontX + SWAP_GAP - truckExtents(stop.truck!).rear : 0;
+    st.route.settle = spareGap || undefined;
     this.path = new Path(this.plan.graph, st.route);
     st.s = s0; st.committed = ""; st.stopGo = ""; st.redWait = 0; st.holdT = 0; st.jamT = 0; st.jamGo = 0; st.jamMoved = 0;
-    st.stopS = this.path.length;
-    if (stop.kind === "swap") {
-      const spare = truckExtents(stop.truck!);
-      st.stopS = this.path.length - (this.frontX + SWAP_GAP - spare.rear);
-    }
+    st.stopS = this.path.length - spareGap;
     st.backS = dock ? -1 : st.stopS;   // below stopS: reverse into the bay on arrival
     if (stop.kind === "depart") st.stopS = THROUGH;   // no stop at the end: straight on out of town
     if (st.mode !== "drive") { st.mode = "drive"; st.modeTime = 0; st.acc = 0; st.lim = undefined; }
@@ -1598,12 +1604,11 @@ export class Journey {
     st.hitchYaw = THREE.MathUtils.clamp(Math.atan2(Math.sin(th - this.pose.h), Math.cos(th - this.pose.h)), -1.4, 1.4);
     // Pulling up at a kerb (or behind a spare), the driver lines the rig up along it over the last
     // metres, as a driver does, so it stands straight: the crew's chores, which work round a
-    // straight trailer, then stay out of it. (Scaled by how much of the run in is left this step
-    // over last step, so what's left of the swing when the run in starts is gone at the stop.)
+    // straight trailer, then stay out of it. (Only what rolling on to the stop would leave of the
+    // swing, exp(-d / KINGPIN_TO_AXLES) of it, is taken off, evenly over the way left.)
     if (st.mode === "drive" && st.stopS < THROUGH && st.backS >= st.stopS - 0.01) {
       const d1 = Math.max(0, st.stopS - st.s), d0 = d1 + Math.hypot(this.pose.x - x0, this.pose.z - z0);
-      const f0 = THREE.MathUtils.smoothstep(d0, 0, STRAIGHTEN), f1 = THREE.MathUtils.smoothstep(d1, 0, STRAIGHTEN);
-      st.hitchYaw = f0 > 1e-6 ? st.hitchYaw * Math.min(1, f1 / f0) : 0;
+      if (d0 < STRAIGHTEN) st.hitchYaw = d0 > 1e-6 && d1 > 1e-6 ? st.hitchYaw * (1 - Math.exp(-d1 / KINGPIN_TO_AXLES) * (1 - d1 / d0)) : 0;
     }
   }
   // The trailer's yaw off the tractor's heading as the journey steps it (hitchStep); 0 for others.
@@ -1776,13 +1781,20 @@ export class Journey {
       // swing across a car standing in its way, someone crossing who waits on it as it waits on
       // them: life.ts heldByWaiter), the light ahead isn't what holds it: the clock runs on through
       // its red, or the clowns come whole cycles late where the greens are short.)
+      // (Standing, it stays so until there is HOLD_ROLL m to go, rather than inch up behind what is
+      // ahead. Pulling out of a bay, it noses right up to where it waits for its gap: outWait.)
+      if (ys !== null && st.v < 0.05 && ys - st.s < HOLD_ROLL && !this.life?.gapHeld) ys = Math.min(ys, st.s);
       const light = this.lightAhead !== "red" && this.lightAhead !== "yellow" || !!this.life?.heldByWaiter;
       this.jam(dt, ys !== null && st.v < 0.05 && ys <= st.s + 0.5 && light && !this.life?.gapHeld);
       // (Too close to stop there comfortably: it brakes as hard as it can all the same.)
-      if (ys !== null) limit = Math.min(limit, Math.sqrt(2 * BRAKE * Math.max(0, ys - st.s)));
       // (The last metre in to it at a crawl, slowing as it closes: where it stands to is only known to
-      // a step of street life's look (life.ts FINE_STEP), so it never comes up to it still rolling.)
-      if (ys !== null) limit = Math.min(limit, HOLD_CREEP + 1.5 * Math.max(0, ys - st.s));
+      // a step of street life's look (life.ts FINE_STEP), so it never comes up to it still rolling.
+      // From BRAKE / HOLD_EASE m/s down its braking eases off with its speed; above, it is BRAKE.
+      // There, or past it, it stands.)
+      if (ys !== null) {
+        const d = Math.max(0, ys - st.s), v1 = BRAKE / HOLD_EASE, d1 = (v1 - HOLD_CREEP) / HOLD_EASE;
+        limit = Math.min(limit, Math.sqrt(2 * BRAKE * d), d < d1 ? HOLD_CREEP + HOLD_EASE * d : Math.sqrt(v1 * v1 + 2 * BRAKE * (d - d1)));
+      }
       // (Where it stops for them: there; or, closer than it can stop, braking as hard as it can (with
       // the moment its brakes take to come on), as soon as it can: never dead in one step. Every stop
       // street life gives it is short of what is in its way, by 1.5 m and a margin, room for that.)
@@ -1828,11 +1840,7 @@ export class Journey {
   get indicator(): -1 | 0 | 1 {
     if (this.st.mode === "country" || this.st.mode === "inbound") { const r = this.country; return r ? r.indicator(this.countryU) : 0; }
     if (!this.path || this.st.mode !== "drive") return 0;
-    for (const t of this.path.turns) {
-      const d = t.s - this.st.s;
-      if (d > -12 && d < 45) return t.dir;
-    }
-    return 0;
+    return this.path.indicator(this.st.s);
   }
 
   private arrive() {
@@ -2288,7 +2296,10 @@ export class Journey {
   private countryPose() {
     const r = this.country!, u = this.countryU;
     r.poseAt(u, this.pose);
-    this.st.v = r.vAt(u);
+    const v = r.vAt(u);
+    // (The drawing shows its braking and pulling away by this. A stop's last step drops the rest at once.)
+    this.accel = THREE.MathUtils.clamp((v - this.st.v) / SIM_DT, -BRAKE, ACCEL);
+    this.st.v = v;
   }
 
   // One step of the drive out of town: the road gives the pose.

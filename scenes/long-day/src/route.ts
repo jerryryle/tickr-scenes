@@ -16,6 +16,7 @@
 // of the inner lane instead, round onto the inner lane's far side nearer the centre line, and eases
 // back over after: its trailer axles, 10 m back, cut inside the tractor's path, and from the
 // kerb lane they would drag the trailer across the corner's sidewalk and into the building on it.
+// Its left turns come out wide of the inner lane (WIDE_LEFT), to keep the trailer out of the oncoming one.
 // Where even a wide one would (an organic town's odd angles and sharp bends), a tractor's routes
 // keep off the move (planRoute's `move`, citygraph.ts noTractor; docs/long-day-cities.md,
 // "Tractor-trailers' turns"). A
@@ -35,30 +36,39 @@ const R_RIGHT = 6.5, R_LEFT = 9;
 // A wide right (a tractor-trailer's): out of the inner lane, and round into the far side of the
 // inner lane, WIDE_SWING nearer the centre line, before easing back over into it (its trailer,
 // still swung in from a turn just before, would otherwise scrape the corner).
-const WIDE_SWING = 1;
+// Half a metre keeps its cab clear of a car waiting at its line in the oncoming inner lane. A metre
+// put the cab over the centre line there, nose to nose with that car, and the two stood jammed.
+const WIDE_SWING = 0.5;
 // The shortest leg it eases back over from that swing on (WIDE_MIN_CHANGE), the shortest it moves
 // over from the kerb lane to the inner on before a wide right (WIDE_MUST_CHANGE: shorter, the lane
 // change would jink across), and the shortest it moves from that swing all the way over to the kerb
 // lane on (WIDE_KERB_CHANGE). A turn tightens to leave it room for those, but never tighter than
 // WIDE_T_FLOOR.
 const WIDE_MIN_CHANGE = 6, WIDE_MUST_CHANGE = 10, WIDE_KERB_CHANGE = 16, WIDE_T_FLOOR = 4;
-// (Those for the 1 m shift back from WIDE_SWING, and the 4 m on over to the kerb lane: a swing out of
-// the kerb lane, twice as far, needs proportionally longer. easeLen: back into the inner lane from
-// swung offset o; kerbLen: on over to the kerb lane from it.)
-// (From a winding road's bend it comes back from the other side, WIDE_BEND.)
-const easeLen = (o: number) => WIDE_MIN_CHANGE * Math.abs(LANE_INNER - o) / WIDE_SWING;
+// (easeLen is the road it needs to ease back into the inner lane from offset o: WIDE_MIN_CHANGE for
+// up to a metre of shift, and as much again for each metre more. Before a bend it needs twice that
+// (BEND_RATE): with less, it holds its line through the bend, where a turn needs it back in its lane
+// for its trailer to clear the corner. kerbLen is what it needs to go on
+// over to the kerb lane from there: WIDE_MUST_CHANGE from a wide right's swing, in proportion else.)
+// (From a wide left (WIDE_LEFT) or a winding road's bend (WIDE_BEND) it comes back from the other side.)
+const BEND_RATE = 2;
+const easeLen = (o: number, rate = 1) => WIDE_MIN_CHANGE * Math.max(1, rate * Math.abs(LANE_INNER - o));
 // Where a tractor-trailer runs through a curved street, metres right of the centre line, by the way
 // the street turns. Its trailer cuts 1 to 2 m inside its tractor on a winding road's bends. It moves
 // over on the straight before the bend, or where that is shorter than BEND_EASE, over the bend's
 // first BEND_EASE metres.
 const WIDE_BEND = { left: 3.5, right: 2.4 }, BEND_EASE = 14;
 const kerbLen = (o: number) => WIDE_MUST_CHANGE * (LANE_KERB - o) / (LANE_KERB - LANE_INNER + WIDE_SWING);
+// Where a wide left comes out, metres right of the centre line: its trailer cuts 3 m inside the
+// tractor's path, and from the inner lane it would come out across the oncoming lane.
+const WIDE_LEFT = 3.5;
 // (A lane, or that swung offset: the lane it is in.)
 const laneOf = (o: number) => o === LANE_KERB ? LANE_KERB : LANE_INNER;
 // A bend (straight on, where the street bends at a node): as wide as the room allows, so a street
 // that bends a little at every node (a bowed avenue, an organic town's) drives as one smooth curve
 // rather than a straight run and a quick flick at each node. (At most this radius.)
 const R_BEND = 1000, BEND_MIN = 40;
+const SIGNAL_BEND = 25 * Math.PI / 180;   // a street going on at less of an angle than this through a junction is not signalled
 // A bend in a hill town is no wider than keeps the kerb lane's truck BEND_CLEAR m short of the
 // pavement's back on the inside of the bend, where a terrace's raised lots begin (ground.ts). The
 // arc's middle stands R (sec(a / 2) - 1) inside its lanes' corner, which stands (half - LANE_KERB)
@@ -93,7 +103,10 @@ export interface DockDoor { x: number; z: number; y: number; w: number; h: numbe
 // `lane`: the lane it starts in (the kerb lane unless the last route ended in the inner one).
 // `wide`: a tractor-trailer's (its right turns wide ones), kept with the route so that rebuilding
 // its path (journey.ts restore) gives the same path whatever truck the journey has by then.
-export interface Route { d: number; before: number; edges: number[]; after: number; lane?: number; dock?: DockGeom; garageIn?: boolean; garageOut?: GarageGeom; wide?: boolean; nose?: number; tail?: number }
+// `through`: a car's, which ends mid-street with no stop there.
+// `settle`: how far short of the route's end it is to be straight in its lane by: a swap's truck
+// stops that far short, behind the spare standing at the end (journey.ts routeTo).
+export interface Route { d: number; before: number; edges: number[]; after: number; lane?: number; dock?: DockGeom; garageIn?: boolean; garageOut?: GarageGeom; wide?: boolean; through?: boolean; nose?: number; tail?: number; settle?: number }
 
 // A parking garage's rooftop stop (facilities.ts "garage", garage.ts builds it): from the kerb
 // lane a right turn into the block, a ramp up along its side, a left turn onto the level lane
@@ -140,7 +153,7 @@ function rampProfile(u: number) {
 
 // A line from (x0, z0) on heading h holds lane offset o0, changes to o1 over [c0, c0 + tc] (tc 0:
 // no change), then holds it.
-interface LinePiece { kind: "line"; s0: number; len: number; x0: number; z0: number; h: number; o0: number; o1: number; c0: number; tc: number; vmax?: number }
+interface LinePiece { kind: "line"; s0: number; len: number; x0: number; z0: number; h: number; o0: number; o1: number; c0: number; tc: number; vmax?: number; rear?: Float64Array }   // rear: a box truck's rear axle's offsets, every REAR_STEP m (rearTrack)
 // A turn through `ang` (radians, > 0): easement spiral, circular arc, easement spiral, so the
 // curvature (and the front wheels) build up and wind off smoothly instead of snapping at the
 // turn's ends. `sc` is metres per unit of its unit turn, `sgn` +1 for left, -1 for right.
@@ -160,6 +173,22 @@ export interface Pose { x: number; z: number; h: number; k: number }
 // zero, so there is no kink where a lane change meets a turn or a straight.
 export const smooth = (u: number) => u * u * u * (10 + u * (6 * u - 15));
 export const smoothD = (u: number) => 30 * u * u * (1 - u) * (1 - u);
+// The offset u along a line that changes lane from o0 to o1 over [c0, c0 + tc].
+const laneAt = (o0: number, o1: number, c0: number, tc: number, u: number) => o0 + (o1 - o0) * smooth(Math.min(1, Math.max(0, (u - c0) / tc)));
+// A box truck's rear axle's offsets along a line it changes lane on, every REAR_STEP m or just under:
+// its nose, L ahead, makes the change, and the axle rolls the way the body points, with no sideways
+// slip. (Swung by the path's own heading, its nose went up to 2.5 m over the kerb.) What the axle
+// still has to come over by the line's end (it closes on the nose's line by 1/e in L metres) is
+// spread over the whole line.
+const REAR_STEP = 0.25;
+function rearTrack(len: number, o0: number, o1: number, c0: number, tc: number, L: number): Float64Array {
+  const n = Math.max(1, Math.ceil(len / REAR_STEP)), d = len / n, out = new Float64Array(n + 1);
+  out[0] = o0;
+  for (let i = 0; i < n; i++) { const t = (laneAt(o0, o1, c0, tc, (i + 0.5) * d) - out[i]) / L; out[i + 1] = out[i] + d * t / Math.sqrt(1 - t * t); }
+  const left = o1 - out[n];
+  for (let i = 0; i <= n; i++) out[i] += left * smooth(i / n);
+  return out;
+}
 const smoothDD = (u: number) => 60 * u * (1 - u) * (1 - 2 * u);
 const SMOOTH_DD_MAX = 10 / Math.sqrt(3);   // peak |smoothDD|
 
@@ -221,7 +250,7 @@ export class Path {
   // Every node the path goes through: its stop line on the approach, where the far mouth is
   // passed (roughly: straight across), and the dedges in and out.
   readonly nodes: { node: number; sLine: number; sOut: number; from: number; to: number; move: Move }[] = [];
-  readonly turns: { s: number; dir: -1 | 1 }[] = [];  // turn starts, for indicators
+  readonly turns: { s: number; dir: -1 | 1; bend?: boolean }[] = [];  // turn starts, for indicators (`bend`: the street's own slight bend, not signalled)
   length = 0;
   dockOut = 0;   // (out of a bay: where its turn out joins the kerb lane; else 0)
   garageOut = 0;   // (down out of a garage: where its way out meets the street; else 0)
@@ -267,7 +296,8 @@ export class Path {
     this.cursor = cursor; this.lastOffset = lo; this.lastLineH = lh;
     return gr.at(this.yPose.x, this.yPose.z) + this.rampAt(s);
   }
-  private rampAt(s: number) {
+  // (This is that height alone, over the ground, on a garage ramp or a freeway exit.)
+  rampAt(s: number) {
     if (!this.ramps.length) return 0;
     let y = this.ramps[0].y0;
     for (const r of this.ramps) {
@@ -307,7 +337,7 @@ export class Path {
       this.garageOut = this.length;
     }
     if (trackOnly || !this.graph) return;
-    const G = this.graph, wide = !!route.wide;
+    const G = this.graph, wide = !!route.wide, drag = wide ? 0 : route.nose ?? 0, settle = route.settle ?? 0;   // (drag: a box truck's nose, which its rear axle follows: rearTrack)
     // The current leg: a straight line through (lx, lz) (on the centre line) on heading lh, from
     // `legS`, in lane `lo`; d is the dedge it is on.
     let d = route.d, legS = this.length, lo = route.lane ?? LANE_KERB;
@@ -335,8 +365,11 @@ export class Path {
         if (swung && o1 === LANE_INNER) c0 = Math.min(LANE_HOLD, len - tc);
         else if (o1 === LANE_KERB) c0 = len - tc > LANE_HOLD + LANE_LEAD ? LANE_HOLD : (len - tc) * LANE_HOLD / (LANE_HOLD + LANE_LEAD);
         else c0 = Math.max(0, len - LANE_LEAD - tc);
+        // (A box truck's nose goes over in the first half of a short line, and its rear wheels follow
+        // it in over the rest.)
+        if (drag) { tc = Math.min(LANE_CHANGE, len / 2); c0 = Math.min(c0, Math.max(0, len - tc - 20)); }
       }
-      this.pieces.push({ kind: "line", s0: this.length, len, x0: lx, z0: lz, h: lh, o0: lo, o1, c0, tc });
+      this.pieces.push({ kind: "line", s0: this.length, len, x0: lx, z0: lz, h: lh, o0: lo, o1, c0, tc, rear: tc > 0 && drag ? rearTrack(len, lo, o1, c0, tc, drag) : undefined });
       this.length += len;
       lo = o1;
     };
@@ -400,12 +433,13 @@ export class Path {
       // the kerb before the stop: taken wide, into the kerb lane, so the stop is at the kerb. A garage's
       // way in starts in the kerb lane, so a last left into one is taken from the kerb lane even from
       // the inner lane, where the leg before it has room to move over. On seed 13's city 7 the truck
-      // otherwise moved 3 m across in 4.5 m.)
-      if (m === "L" && ei === route.edges.length - 1 && oIn === LANE_INNER && (lo === LANE_KERB || !!route.garageIn && legRoom >= MIN_CHANGE) && route.after - corner(oIn).v - R * Math.tan(ang / 2) < MIN_CHANGE) oIn = LANE_KERB;
+      // otherwise moved 3 m across in 4.5 m. A car's path, `through`, has no stop at its end.)
+      if (m === "L" && !route.through && ei === route.edges.length - 1 && oIn === LANE_INNER && (lo === LANE_KERB || !!route.garageIn && legRoom >= MIN_CHANGE) && route.after - corner(oIn).v - R * Math.tan(ang / 2) < MIN_CHANGE) oIn = LANE_KERB;
       // (Still swung out of a wide right just behind: this turn tightens to leave it easeLen
       // to ease back over in first; with too little room even for that, on from where it is.)
-      if (lo !== laneOf(lo) && toNode + corner(oIn).u - easeLen(lo) < WIDE_T_FLOOR) oIn = lo;
-      const recover = lo !== laneOf(lo) && oIn !== lo ? easeLen(lo) : 0;
+      const back = easeLen(lo, m === "S" ? BEND_RATE : 1);
+      if (lo !== laneOf(lo) && toNode + corner(oIn).u - back < WIDE_T_FLOOR) oIn = lo;
+      const recover = lo !== laneOf(lo) && oIn !== lo ? back : 0;
       // (Whether this is the route's last turn, past any nodes it goes straight on through after it,
       // and how far it runs on through them: a wide one's.)
       let lastTurn = true, runOn = 0;
@@ -423,13 +457,12 @@ export class Path {
       // (Out of the kerb lane into a stop close round the corner: swung only as far as it can come
       // back from before the stop, by the room after the turn (easeLen and WIDE_T_FLOOR): out over
       // the centre line, or to the inner lane's far side, or else only into the inner lane, which
-      // needs nothing made up after. The trade, the less it swings: its trailer clips the corner,
-      // about 0.4 m into the block from the far side and a metre from the inner lane, against
-      // nearly three from the kerb lane; and from the inner lane the leg to the stop is too short
+      // needs nothing made up after. The trade: the less it swings, the further its trailer clips
+      // into the block at the corner; and from the inner lane the leg to the stop is too short
       // to reach the kerb, so it stops in the inner lane rather than jumping sideways to it.)
       const fits = (o: number) => runOn + route.after - corner(oIn, o).v >= easeLen(o) + WIDE_T_FLOOR;
       const kerbOut = !swing || oIn !== LANE_KERB || !lastTurn || fits(LANE_INNER - 2 * WIDE_SWING) ? LANE_INNER - 2 * WIDE_SWING : fits(LANE_INNER - WIDE_SWING) ? LANE_INNER - WIDE_SWING : LANE_INNER;
-      const oOut = !swing ? oIn : oIn === LANE_INNER ? LANE_INNER - WIDE_SWING : kerbOut, { u, v, cx, cz } = corner(oIn, oOut);
+      const oOut = wide && m === "L" && oIn === LANE_INNER ? WIDE_LEFT : !swing ? oIn : oIn === LANE_INNER ? LANE_INNER - WIDE_SWING : kerbOut, { u, v, cx, cz } = corner(oIn, oOut);
       // (Where streets are short and turns close together, a turn tightens to fit the room it has:
       // the leg behind it, half the way to the next turn's corner (past any nodes it goes straight
       // on through), the way to the stop after the last. Its neighbours then never overlap it.)
@@ -452,7 +485,7 @@ export class Path {
         break;
       }
       if (Number.isNaN(room)) {
-        room = run + route.after - v - 0.5;   // (no turn left: on to the stop)
+        room = Math.max(run + route.after - v - 0.5 - settle, Math.min(run + route.after - v - 0.5, WIDE_T_FLOOR));   // (no turn left: on to the stop)
         // (A bend out of the inner lane with only the stop after it: it leaves room to move back
         // over to the kerb before the stop, as the last leg does: never tighter than BEND_MIN.)
         if (m === "S" && oOut !== LANE_KERB) room = Math.min(room, Math.max(run + route.after - v - MIN_CHANGE - LANE_LEAD, BEND_MIN * Math.tan(ang / 2)));
@@ -464,7 +497,7 @@ export class Path {
       // (Never squeezed tighter for it than WIDE_T_FLOOR: with less room, a shorter leg.)
       if (wide && lastTurn && oOut !== laneOf(oOut)) T = Math.min(T, Math.max(Math.min(T, WIDE_T_FLOOR), run + route.after - v - WIDE_KERB_CHANGE * kerbLen(oOut) / WIDE_MUST_CHANGE, Math.min(T, run + route.after - v - easeLen(oOut))));
       pushLine(toNode + u - T, oIn, mustIn);
-      this.turns.push({ s: this.length, dir: m === "L" ? -1 : m === "R" ? 1 : (turn > 0 ? -1 : 1) });
+      this.turns.push({ s: this.length, dir: m === "L" ? -1 : m === "R" ? 1 : (turn > 0 ? -1 : 1), bend: m === "S" && ang < SIGNAL_BEND });
       const sx = cx - fi[0] * T, sz = cz - fi[1] * T;
       const tp = turnPiece(this.length, sx, sz, hin, T, turn > 0 ? 1 : -1, m === "L" ? SPEED_LEFT : m === "R" ? SPEED_RIGHT : SPEED_BEND, ang, m === "S" ? oIn : undefined, m === "S" ? BEND_MIN : R);
       this.pieces.push(tp);
@@ -479,7 +512,12 @@ export class Path {
     // (Up into a garage, from the kerb lane always, as its way in starts there: else, a last leg too
     // short to change lanes on left in the inner lane, the path would jump 3 m across to it. Seed
     // 500's city 11, out of a bend in the inner lane 9.7 m short of the garage's turn.)
-    if (onCurve) pushCurve(route.after); else pushLine(along(PE.x, PE.z), LANE_KERB, !!route.garageIn);
+    if (onCurve) pushCurve(route.after);
+    else {
+      const run = along(PE.x, PE.z), on = Math.max(0, run - settle);
+      pushLine(on, LANE_KERB, !!route.garageIn);
+      if (settle) { lx += Math.cos(lh) * on; lz -= Math.sin(lh) * on; pushLine(run - on, lo); }
+    }
     this.endEdge = d; this.endA = route.after; this.endLane = lo;
     if (route.garageIn) {
       // On into a garage and up onto its roof, from the kerb lane where the street leg ends.
@@ -558,7 +596,17 @@ export class Path {
     out.z = p.z0 - sh * u + ch * o;
     out.h = p.h - Math.atan(od);
     out.k = -odd / Math.pow(1 + od * od, 1.5);
-    // The truck's (route.nose, route.tail): its path is its rear axle's, and its body, on the path's
+    // A box truck's: its body lies from its rear axle, on its own track, to its nose on the lane change.
+    if (p.rear) {
+      const L = this.route.nose!, at = (v: number) => { const f = v / p.len * (p.rear!.length - 1), i = Math.min(p.rear!.length - 2, Math.floor(f)); return p.rear![i] + (p.rear![i + 1] - p.rear![i]) * (f - i); };
+      const turn = (v: number) => Math.asin((laneAt(p.o0, p.o1, p.c0, p.tc, v) - at(v)) / L);
+      const r = at(u), E = 0.25, u1 = u + E <= p.len ? u + E : u - E, h0 = turn(u);
+      this.lastOffset = r;
+      out.x = p.x0 + ch * u + sh * r; out.z = p.z0 - sh * u + ch * r;
+      out.h = p.h - h0; out.k = (h0 - turn(u1)) / (u1 - u);
+      return out;
+    }
+    // A tractor's (route.nose, route.tail): its path is its rear axle's, and its body, on the path's
     // heading, would swing its nose out past the new lane in a change over to the kerb lane (up to
     // 2.5 m over the kerb, in a short one), and its tail out over the kerb in a change away from it.
     // Instead, over to the kerb, it points at where the path will be a nose's length on, so its nose
@@ -585,6 +633,18 @@ export class Path {
     return p.h - Math.atan(od) * (1 - b) - Math.atan((lane(u + L) - lane(u)) / L) * b;
   }
 
+  // The indicator at s: the side of a lane change under way or about to start on the straight the
+  // truck is on, else of the next turn within 45 m. (It is out of the last turn before it signals a
+  // change after it; a street's slight bends are not signalled.)
+  indicator(s: number): -1 | 0 | 1 {
+    for (const p of this.pieces) {
+      if (s < p.s0 || s >= p.s0 + p.len) continue;
+      if (p.kind === "line" && p.tc > 0 && Math.abs(p.o1 - p.o0) > 2 && s < p.s0 + p.c0 + p.tc && s > p.s0 + p.c0 - 25) return p.o1 > p.o0 ? 1 : -1;
+      break;
+    }
+    for (const t of this.turns) { const d = t.s - s; if (!t.bend && d > -12 && d < 45) return t.dir; }
+    return 0;
+  }
   // Speed limit at s from turns and lane changes ahead (braking at `brake` m/s^2), looking
   // `range` metres on. A lane change squeezed into a short leg is a sharp S-bend: its peak
   // curvature (SMOOTH_DD_MAX * offset / length^2 for the smoothstep) is held to LANE_LAT_ACCEL.
@@ -597,7 +657,9 @@ export class Path {
     for (const p of this.pieces) {
       if (p.s0 > s + range) break;
       if (p.kind !== "line") { limit(p.s0, p.s0 + p.len, p.vmax); continue; }
-      if (p.tc > 0) limit(p.s0 + p.c0, p.s0 + p.c0 + p.tc, Math.sqrt(LANE_LAT_ACCEL * p.tc * p.tc / (SMOOTH_DD_MAX * Math.abs(p.o1 - p.o0))));
+      // (A box truck's rear axle takes about half as long again over it as its nose: rearTrack.)
+      const tc = p.rear ? 1.5 * p.tc : p.tc;
+      if (p.tc > 0) limit(p.s0 + p.c0, p.s0 + p.c0 + p.tc, Math.sqrt(LANE_LAT_ACCEL * tc * tc / (SMOOTH_DD_MAX * Math.abs(p.o1 - p.o0))));
       if (p.vmax !== undefined) limit(p.s0, p.s0 + p.len, p.vmax);
     }
     return v;
