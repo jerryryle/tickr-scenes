@@ -73,7 +73,7 @@ import { CountryRoad, editDrive, roadMetres, V_GATE, V_JOIN } from "./country.ts
 import { roadMapOf } from "./roadmap.ts";
 import { bedRearX, fetchSpots, RAMP_ROOM_R, rampRoomEnd, handTrips, jackStays, jackTrial, maxHandUnits, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores } from "./chores.ts";
 import type { Chore, ChoreGroup, WalkBox } from "./chores.ts";
-import { DWELL, SIM_DT } from "./sim.ts";
+import { DWELL, SIM_DT, SWAP_SWITCH } from "./sim.ts";
 import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";
 
@@ -115,6 +115,7 @@ type DwellPhase = "park" | ChoreGroup | "startup";
 export interface DwellNow { phase: DwellPhase; t: number; len: number; chore: Chore | null; ct: number }
 const STOP_SIGN_PAUSE = 1.5;     // s the truck stands at a stop sign's line before going on
 const SWAP_GAP = 2.5;          // metres between the old truck's nose and the new truck's tail
+const SPARE_CLEAR = 60;        // m: how far the driven truck is from where a swap's spare is set down, and from an old truck it replaces (setDownSpare)
 const PULL_RIGHT_MIN = 35;    // metres to the junction ahead a tractor-trailer pulling away needs to turn right there (routeTo)
 const WALK_SPEED = 1.35;
 export const SWAP_RAMP = 0.6;   // a swap's walk: seconds getting up to WALK_SPEED, and slowing to a stop at the new door (director.ts swapWalkU)
@@ -1098,7 +1099,7 @@ export class Journey {
       if (st.route && st.at.lane !== undefined) st.route.lane = st.at.lane;
       if (!st.route) { this.log(`no route to ${stop.site!.name}; skipping`); st.stops.shift(); return; }
       if (this.garageStop(stop)) { st.route.garageIn = true; this.log(`up onto the roof of ${stop.site!.name}`); }
-      st.spare = stop.kind === "swap" ? stop.truck! : null;
+      st.spare = null;   // (a swap's is set down on the way there: setDownSpare)
     }
     // Leaving a bay: the route starts inside it.
     let s0 = 0;
@@ -1216,6 +1217,19 @@ export class Journey {
     if (!st.parked) return null;
     out.x = st.parked.x; out.z = st.parked.z; out.h = st.parked.h; out.k = 0;
     return this.plan.ground.at(out.x, out.z);
+  }
+
+  // Whether the truck is stopped for a swap (and not for a trailer's doors on the way to one).
+  get atSwap(): boolean { return this.st.mode === "dwell" && this.st.stops[0]?.kind === "swap" && !this.doorDwell; }
+  // Whether the driven truck's engine is running, and whether its headlights are switched on when
+  // it is dark. Both are always true but at a swap, where the driver switches the old truck off
+  // before getting out and the new one on once in its seat (SWAP_SWITCH).
+  get switches(): { engine: boolean; lights: boolean } {
+    if (!this.atSwap) return { engine: true, lights: true };
+    const ph = this.dwellPhase(), K = SWAP_SWITCH;
+    if (ph.phase === "park") return { engine: ph.t < K.engineOff, lights: ph.t < K.lightsOff };
+    if (ph.phase === "startup") return { engine: ph.t >= K.engineOn, lights: ph.t >= K.lightsOn };
+    return { engine: false, lights: false };
   }
 
   // Where the dwell is now: its group (phase), time into the group and its length, and the
@@ -1629,8 +1643,12 @@ export class Journey {
     if (st.mode === "inbound") { this.inboundStep(); return; }
     if (st.mode === "dwell") { this.dwell(); return; }
     if (st.mode === "reverse") { this.reverse(dt); return; }
-    // The old truck stays parked at a swap lot until the new one is well away.
-    if (st.parked && Math.hypot(st.parked.x - this.pose.x, st.parked.z - this.pose.z) > 220) st.parked = null;
+    // The old truck stays parked at a swap lot until the new one is well away: 220 m, or SPARE_CLEAR
+    // once it has turned off the lot's street, since its way can come back round the block to the lot.
+    if (st.parked) {
+      const q = st.parked, dx = this.pose.x - q.x, dz = this.pose.z - q.z, d = Math.hypot(dx, dz);
+      if (d > 220 || (d > SPARE_CLEAR && Math.abs(dx * Math.sin(q.h) + dz * Math.cos(q.h)) > STREET)) st.parked = null;
+    }
     if (!this.path) {
       // (A stop with no route is skipped, and the next one tried in the same step, so a truck
       // rolling in off the gate street never holds still for a step and then carries on.)
@@ -1645,7 +1663,21 @@ export class Journey {
       if (st.mode !== "drive") return;
       if (!this.path) { this.brakeToWait(dt); return; }
     }
+    this.setDownSpare();
     this.drive(dt);
+  }
+  // On the way to a swap, the spare truck is set down at the end of the path, in place of an old
+  // truck still parked from the last swap, once the driven truck is SPARE_CLEAR from both. A route
+  // can start just short of the lot, or on the spare's own place after a swap there, and go round the
+  // block to it: the spare set down at once would stand in the truck's way or in the truck. On the
+  // path's last SPARE_CLEAR metres it is set down in any case, the truck being behind its place.
+  private spareAt: Pose = { x: 0, z: 0, h: 0, k: 0 };
+  private setDownSpare() {
+    const st = this.st, stop = st.stops[0], p = this.path!;
+    if (st.spare || stop?.kind !== "swap") return;
+    const at = p.eval(p.length, this.spareAt), old = st.parked, P = this.pose;
+    const clear = (q: { x: number; z: number }) => Math.hypot(q.x - P.x, q.z - P.z) >= SPARE_CLEAR;
+    if ((clear(at) && (!old || clear(old))) || p.length - st.s < SPARE_CLEAR) st.spare = stop.truck!;
   }
   // With no route to drive, the truck waits where it is. Rolling in off the gate street with no job
   // found yet, it first brakes to a stand along the street it is on, at BRAKE, or harder to stop

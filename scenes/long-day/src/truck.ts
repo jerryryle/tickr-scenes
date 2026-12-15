@@ -1875,34 +1875,38 @@ export class Truck {
   // inside of the box in world space as (centre, yaw) and (half sizes, on), then the cartoon's
   // shape of it (domeShape), then the body's scale. Only the faces inside a box catch its light, so
   // the outside of the truck stays as it is.
-  interiorLight(out: THREE.Vector4[], cargoOn: boolean, cabOn: boolean) {
-    const box = (i: number, parent: THREE.Object3D, x0: number, x1: number, y0: number, y1: number, hw: number, on: boolean, R: ToonRegion | null, stretch: number) => {
-      parent.updateWorldMatrix(true, false);
-      const c = this.ivTmp.set((x0 + x1) / 2, (y0 + y1) / 2, 0).applyMatrix4(parent.matrixWorld);
-      const f = this.ivTmp2.set(1, 0, 0).transformDirection(parent.matrixWorld);
-      const yaw = Math.atan2(-f.z, f.x), pitch = Math.atan2(f.y, Math.hypot(f.x, f.z));
-      out[i].set(c.x, c.y, c.z, yaw);
-      // (w: off 0, on 2 + the body's pitch, so the box tilts with it up a ramp: atmosphere.ts.)
-      out[i + 1].set((x1 - x0) / 2, (y1 - y0) / 2, hw, on ? 2 + pitch : 0);
-      out[i + 5].set(Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch));
-      // (A cartoon's body squashes and stretches as it pulls away and stops: update.)
-      const e = parent.matrixWorld.elements, sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]);
-      out[i + 6].set(sx, sy, 0, 0);
-      this.domeShape(out, i + 2, (x0 + x1) / 2, (y0 + y1) / 2, R, stretch);
-      // (The square of a radius holding all the box can light, so the shader passes over the rest
-      // of the frame at once: the cartoon stretches the box up by X.y and puffs it out by up to
-      // X.z, 0.6 X.z upwards; its rounding only pulls the lit space in.)
-      const H = out[i + 1], X = out[i + 4], puff = Math.abs(X.z);
-      X.w = 1.01 * Math.max(1, sx, sy) ** 2 * (H.x ** 2 + (H.y * (1 + 2 * Math.max(1, X.y) * (1 + 0.6 * puff))) ** 2 + (H.z * (1 + puff)) ** 2) + 0.01;
-    };
-    const c = this.boxSpec, s = this.spec, K = this.toon;
-    // (The cartoon's region while it shows, else the atomic truck's in its place: toonR and atomicR
-    // pair up.)
-    const shape = (toon: ToonRegion | null, atomic: ToonRegion | null) => K > 0 ? toon : atomic;
-    const ib = this.toonR.findIndex((R) => R.x0 === c?.x0);
-    if (c && this.boxParent) box(0, this.boxParent, c.x0 + 0.12, c.x1 - 0.07,   // starts behind the closed rear door (x0 + 0.09), which is one sheet
-       c.floor - 0.01, c.top - 0.07, c.hw - 0.06, cargoOn, this.trailer ? shape(TRAILER_REGION[0], ATOMIC_TRAILER[0]) : ib >= 0 ? shape(this.toonR[ib], this.atomicR[ib]) : null, 1); else out[1].w = 0;
-    box(7, this.body, s.cabBack + 0.06, s.cabFront - 0.03, s.cabFloor - 0.01, s.cabTop - 0.06, s.cabHW - 0.06, cabOn && this.carriage < 0.5, shape(this.toonR[0], this.atomicR[0]), 1 + (TOON_CAB - 1) * K);   // (a carriage's seat is open)
+  // cargoLight sets the cargo box's light and cabLight the cab's, which at a swap may be another
+  // truck's (longday.ts).
+  cargoLight(out: THREE.Vector4[], on: boolean) {
+    const c = this.boxSpec, ib = this.toonR.findIndex((R) => R.x0 === c?.x0);
+    if (c && this.boxParent) this.domeBox(out, 0, this.boxParent, c.x0 + 0.12, c.x1 - 0.07,   // starts behind the closed rear door (x0 + 0.09), which is one sheet
+       c.floor - 0.01, c.top - 0.07, c.hw - 0.06, on, this.trailer ? this.domeRegion(TRAILER_REGION[0], ATOMIC_TRAILER[0]) : ib >= 0 ? this.domeRegion(this.toonR[ib], this.atomicR[ib]) : null, 1); else out[1].w = 0;
+  }
+  cabLight(out: THREE.Vector4[], on: boolean) {
+    const s = this.spec;
+    this.domeBox(out, 7, this.body, s.cabBack + 0.06, s.cabFront - 0.03, s.cabFloor - 0.01, s.cabTop - 0.06, s.cabHW - 0.06, on && this.carriage < 0.5, this.domeRegion(this.toonR[0], this.atomicR[0]), 1 + (TOON_CAB - 1) * this.toon);   // (a carriage's seat is open)
+  }
+  // (The cartoon's region while it shows, else the atomic truck's in its place: toonR and atomicR
+  // pair up.)
+  private domeRegion(toon: ToonRegion | null, atomic: ToonRegion | null) { return this.toon > 0 ? toon : atomic; }
+  private domeBox(out: THREE.Vector4[], i: number, parent: THREE.Object3D, x0: number, x1: number, y0: number, y1: number, hw: number, on: boolean, R: ToonRegion | null, stretch: number) {
+    parent.updateWorldMatrix(true, false);
+    const c = this.ivTmp.set((x0 + x1) / 2, (y0 + y1) / 2, 0).applyMatrix4(parent.matrixWorld);
+    const f = this.ivTmp2.set(1, 0, 0).transformDirection(parent.matrixWorld);
+    const yaw = Math.atan2(-f.z, f.x), pitch = Math.atan2(f.y, Math.hypot(f.x, f.z));
+    out[i].set(c.x, c.y, c.z, yaw);
+    // (w: off 0, on 2 + the body's pitch, so the box tilts with it up a ramp: atmosphere.ts.)
+    out[i + 1].set((x1 - x0) / 2, (y1 - y0) / 2, hw, on ? 2 + pitch : 0);
+    out[i + 5].set(Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch));
+    // (A cartoon's body squashes and stretches as it pulls away and stops: update.)
+    const e = parent.matrixWorld.elements, sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]);
+    out[i + 6].set(sx, sy, 0, 0);
+    this.domeShape(out, i + 2, (x0 + x1) / 2, (y0 + y1) / 2, R, stretch);
+    // (The square of a radius holding all the box can light, so the shader passes over the rest
+    // of the frame at once: the cartoon stretches the box up by X.y and puffs it out by up to
+    // X.z, 0.6 X.z upwards; its rounding only pulls the lit space in.)
+    const H = out[i + 1], X = out[i + 4], puff = Math.abs(X.z);
+    X.w = 1.01 * Math.max(1, sx, sy) ** 2 * (H.x ** 2 + (H.y * (1 + 2 * Math.max(1, X.y) * (1 + 0.6 * puff))) ** 2 + (H.z * (1 + puff)) ** 2) + 0.01;
   }
   // cabInverse writes the inverse of the body's world matrix into `m`, which cabPlace takes.
   cabInverse(m: THREE.Matrix4): THREE.Matrix4 {
@@ -1910,7 +1914,7 @@ export class Truck {
     return m.copy(this.body.matrixWorld).invert();
   }
   // cabPlace says where a world point is in the cab's inside, the box the cab's dome light fills
-  // (interiorLight), as it was built: the body's frame and its squash and stretch undone (by `inv`,
+  // (cabLight), as it was built: the body's frame and its squash and stretch undone (by `inv`,
   // from cabInverse), then the cartoon's or the atomic truck's rounding (domeShape; atmosphere.ts
   // domeLit undoes them in the same order). The point comes back measured from the box's middle (p
   // itself, changed), and the box's half sizes go in `half`, so the point is inside when each of its

@@ -358,7 +358,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   function syncTrucks() {
     const st = journey.st;
     // (A new driven truck, somewhere else: its wheels and trailer don't travel from where the last one stood.)
-    if (placeTrucks(st.truck, st.spare ?? st.parked?.model ?? null)) { truck.engineOn = true; tabletKey = ""; lastX = NaN; }
+    if (placeTrucks(st.truck, st.spare ?? st.parked?.model ?? null)) { tabletKey = ""; lastX = NaN; }
     if (other) {
       const y = journey.otherPose(pose) ?? 0;
       other.follow(pose.x, pose.z, pose.h, 0, 0); other.standOn(y, 0, null);
@@ -696,12 +696,14 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   }
   let fogClear = -1;   // the view distance in use (eased through the edge of town)
 
-  // Lights and the brake hiss through a stop (the crew works the doors).
+  // The engine, the hazards and the brake hiss through a stop (the crew works the doors). A truck
+  // switched off at a swap shows no hazards.
   function stopAnimation() {
     const st = journey.st;
     if (st.mode === "dwell" && lastMode !== "dwell") truck.hiss();
     lastMode = st.mode;
-    truck.hazards = st.mode === "dwell" || st.mode === "reverse" || journey.countryStopped;
+    truck.engineOn = journey.switches.engine;
+    truck.hazards = truck.engineOn && (st.mode === "dwell" || st.mode === "reverse" || journey.countryStopped);
     truck.signal = journey.indicator;
   }
 
@@ -964,19 +966,20 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
         for (const th of THEMES) if (!readied.has(th.id) && soon(th.id)) { readied.add(th.id); const s = readyItems(th.id); if (s.length) engine.sampleAhead(s); }
       }
       SETT_WET.value = weather.rain;   // (the Victorian city's wet stone: victorian-street.ts; the storybook's and the modern cities' too)
-      truck.headlights = atmosphere.night > 0.3 || weather.fog > 0.5 || weather.rain > 0.5 || !!journey.country?.tunnelAt(journey.countryS, 40);
+      const dark = atmosphere.night > 0.3 || weather.fog > 0.5 || weather.rain > 0.5 || !!journey.country?.tunnelAt(journey.countryS, 40);
+      truck.headlights = dark && journey.switches.lights;
       LAMPS_ON.value = Math.max(THREE.MathUtils.clamp((atmosphere.night - 0.15) * 1.6, 0, 1), weather.fog > 0.5 || weather.rain > 0.5 ? 0.7 : 0);
       updateLampLights(truck.root.position);
       // The headlights' light on the road ahead (applyLampLight).
       {
         // (A carriage's oil lamps throw only a faint, short glow round its team.)
-        const h = truck.heading, ahead = truck.frontX + 7.5 - 5 * truck.carriage, on = truck.headlights && atmosphere.night > 0.15;
+        const h = truck.heading, ahead = truck.frontX + 7.5 - 5 * truck.carriage, patches = dark && atmosphere.night > 0.15, on = patches && truck.headlights;
         HEAD_LIGHTS.value[0].set(truck.root.position.x + Math.cos(h) * ahead, truck.root.position.z - Math.sin(h) * ahead, h, on ? (1 - 0.85 * truck.carriage) * (1 + (truck.flame ** 2.2 - 1) * truck.carriage) : 0);
         // The patch is held at the truck's own height (up on a freeway or a garage roof) plus the
         // hill town's rise from the truck to the patch, which lies 13 to 16 m ahead of the axle.
         const gr = journey.plan.ground, V = HEAD_LIGHTS.value[0], P = truck.root.position;
         HEAD_Y.value[0] = P.y + (gr.flat ? 0 : gr.at(V.x, V.y) - gr.at(P.x, P.z));
-        if (!on) for (let k = 1; k < HEAD_LIGHTS.value.length; k++) HEAD_LIGHTS.value[k].w = 0;   // the other vehicles' too
+        if (!patches) for (let k = 1; k < HEAD_LIGHTS.value.length; k++) HEAD_LIGHTS.value[k].w = 0;   // the other vehicles' too
         else {
           if (roadShown && journey.st.mode === "country" && journey.countryS > 400) countryWorld.headlights(HEAD_LIGHTS.value, 1, truck.root.position, HEAD_Y.value);
           else trafficView.headlights(HEAD_LIGHTS.value, 1, truck.root.position, HEAD_Y.value);
@@ -994,9 +997,15 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
           }
         }
       }
-      // Dome lights after dark: the cargo box always, the cab while the truck is stopped for a job.
+      // Dome lights after dark: the cargo box always, the cab while the truck is stopped for a job. At
+      // a swap the light is the old cab's until the driver has shut its door, then the new cab's from
+      // when its door opens.
       updateHeadDirs();
-      truck.interiorLight(INTERIOR_LIGHT.value, LAMPS_ON.value > 0, LAMPS_ON.value > 0 && journey.st.mode === "dwell");
+      const lit = LAMPS_ON.value > 0, climb = journey.atSwap ? journey.dwellPhase() : null;
+      const cab = climb?.phase === "enter" && other ? other : truck;
+      const inCab = !climb || crew.inSeat || cab.cabDoor > 0 || (climb.phase === "exit" && climb.t < climb.len / 2) || (climb.phase === "enter" && climb.t > climb.len / 2);
+      truck.cargoLight(INTERIOR_LIGHT.value, lit);
+      cab.cabLight(INTERIOR_LIGHT.value, lit && journey.st.mode === "dwell" && inCab);
       atmosphere.applyFog(engine);
       atmosphere.precipitation(t, engine.camera, journey.plan.ground);
       engine.followSun(focus);
