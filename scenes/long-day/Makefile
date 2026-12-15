@@ -62,7 +62,7 @@
 #                              into build/gulchdraft/; after WRITE=1, run the same tools as for Millbrook.
 #   make ferrydraft [WRITE=1] [ARGS="--check"]
 #                              the same for Ferryport, the port hill town, from tools/ferrydraft.ts,
-#                              into build/ferrydraft/.
+#                              into build/ferrydraft/; after WRITE=1, run the same tools as for Millbrook.
 #   make flatsame [ARGS="[--write] <file>"]
 #                              hash every format-1 city's chunks, kerb doors and three journeys and
 #                              compare them with a baseline, by default build/hill/baseline/flatsame.json;
