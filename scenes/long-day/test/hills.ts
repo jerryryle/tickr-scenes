@@ -51,7 +51,8 @@
 //    is flat Millbrook's lifted by that base within 1 mm, and each of its building's walls below
 //    2.5 m is lifted by the base. In each tile, every triangle of the field (city.ts fieldGround)
 //    whose centroid lies in a block is the ground under its centroid plus FIELD_TOP within 1 mm,
-//    and every point of a sloped block outside its buildings, every 2 m, has field drawn over it.
+//    and every point of a sloped block outside its buildings and bank houses, every 2 m, has field
+//    drawn over it.
 //    Over each building of a sloped block the field lies within its envelope: under the base plus
 //    BURY_MAX over its footprint, and at most 3 cm under the base along its walls, since the scene
 //    draws no foundation under a lot's building. Every door's base is
@@ -487,6 +488,8 @@ if ((globalThis as any).process.argv[2] === "sweep") {
   // check 11.)
   type Foot = { r: Recipe; q: [number, number][]; base: number };
   const feet = new Map<number, Foot[]>();
+  // (And its hill houses' footprints: the field is not drawn inside their foundations, check 11.)
+  const houses = new Map<number, [number, number][][]>();
   for (const B of G.blocks) {
     if (!gr.sloped(B.id)) continue;
     const fs: Foot[] = [];
@@ -497,6 +500,10 @@ if ((globalThis as any).process.argv[2] === "sweep") {
       fs.push({ r, base: recipeLift(P, B, r), q: [[rect[0], rect[1]], [rect[2], rect[1]], [rect[2], rect[3]], [rect[0], rect[3]]].map(([x, z]) => frameApply(fr, x, z) as [number, number]) });
     }
     feet.set(B.id, fs);
+    houses.set(B.id, (P.contents?.blocks.get(B.id) ?? []).filter((r) => r.k === "hillHouse" && r.rect && r.at).map((r) => {
+      const rect = r.rect as number[], fr = { ox: r.at![0], oz: r.at![1], rot: r.at![2] };
+      return [[rect[0], rect[1]], [rect[2], rect[1]], [rect[2], rect[3]], [rect[0], rect[3]]].map(([x, z]) => frameApply(fr, x, z) as [number, number]);
+    }));
   }
   // (Whether (x, z) lies in a sloped block's building, or within 5 cm of one.)
   const underBuilding = (b: number, x: number, z: number) => (feet.get(b) ?? []).some((f) => inPoly(f.q, x, z) || polyDist(f.q, x, z) < 0.05);
@@ -888,7 +895,7 @@ if ((globalThis as any).process.argv[2] === "sweep") {
     };
     const nrm = (b: Batch) => (b as unknown as { nrm: Float32Array }).nrm;
     // The field, chunk by chunk: every triangle whose centroid lies in a block is the ground under
-    // its centroid plus FIELD_TOP; every point of a sloped block outside its buildings, every 2 m,
+    // its centroid plus FIELD_TOP; every point of a sloped block outside its buildings and bank houses, every 2 m,
     // has a triangle drawn over it at the ground there plus FIELD_TOP; off the blocks, every 0.5 m,
     // the field drawn lies under the pavement's top; at most 1,800 triangles a chunk; none steeper
     // than FIELD_STEEP; each with its face's normal.
@@ -940,7 +947,7 @@ if ((globalThis as any).process.argv[2] === "sweep") {
       }
       for (let x = ox + 0.5; x < ox + TILE; x += 2) for (let z = oz + 0.5; z < oz + TILE; z += 2) {
         const B = G.blockAt(x, z);
-        if (!B || !gr.sloped(B.id) || underBuilding(B.id, x, z)) continue;
+        if (!B || !gr.sloped(B.id) || underBuilding(B.id, x, z) || (houses.get(B.id) ?? []).some((q) => inPoly(q, x, z) || polyDist(q, x, z) < 0.05)) continue;
         covPts++;
         const y = drawnAt(x, z);
         if (!(Math.abs(y - gr.at(x, z) - FIELD_TOP) <= 1e-3)) { fail(`tile ${cx},${cz}: block ${B.kx},${B.kz} at (${x.toFixed(1)}, ${z.toFixed(1)}) has ${Number.isNaN(y) ? "no field drawn" : `its field drawn at ${y.toFixed(4)}, its ground ${(gr.at(x, z) + FIELD_TOP).toFixed(4)}`}`); x = Infinity; break; }

@@ -53,7 +53,7 @@ export interface BatchModel { pos: Float32Array; nrm: Float32Array; col: Float32
 // Dry run: every Batch drops what it is given. For probe builds that only want to know where
 // things go (city.ts pavementObstacles), not their geometry.
 export const BATCH = { dry: false };
-const TRI_PLAIN = { x: 0, y: 0, z: -1 };
+const TRI_PLAIN = { x: 0, y: 0, z: -1 }, TRI_UP = [0, 1, 0] as const;
 
 export class Batch {
   private pos = new Float32Array(36 * 3 * 64);
@@ -76,6 +76,12 @@ export class Batch {
   private p = new THREE.Vector3();
   private v = new THREE.Vector3();
   private c = new THREE.Color();
+  // (The colour c holds, as last given to paint: setting a Color converts it to linear, and runs of
+  // primitives share one.)
+  private cHex: unknown = NaN;
+  private paint(color: number) {
+    if (color !== this.cHex) { this.c.set(color); this.cHex = color; }
+  }
 
   box(x: number, y: number, z: number, w: number, h: number, d: number, color = 0xffffff, rotY = 0) {
     this.emit(batchTemplate("box", () => new THREE.BoxGeometry(1, 1, 1)), x, y, z, color, rotY, 0, 0, w, h, d);
@@ -132,7 +138,7 @@ export class Batch {
     this.auxUsed = true;
     const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz) || 1;
     const nx = -dz / len, nz = dx / len;
-    this.c.set(color);
+    this.paint(color);
     const { pos, nrm, col, auxArr } = this;
     const corner = [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]];
     let o = this.n * 3;
@@ -149,23 +155,25 @@ export class Batch {
   // One flat-shaded triangle facing up (or towards `face`), wound so whatever order its corners
   // come in, as given: no dy.
   // (`tagged`: it carries the batch's aux, as the primitives do; else the untextured default.)
-  tri(ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, color: number, face: [number, number, number] = [0, 1, 0], tagged = false) {
+  tri(ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, color: number, face: readonly [number, number, number] = TRI_UP, tagged = false) {
     if (BATCH.dry) return;
     this.reserve(3);
     const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const l = (nx * face[0] + ny * face[1] + nz * face[2] < 0 ? -1 : 1) * (Math.hypot(nx, ny, nz) || 1); nx /= l; ny /= l; nz /= l;
-    if (l < 0) { [bx, by, bz, cx, cy, cz] = [cx, cy, cz, bx, by, bz]; }
-    this.c.set(color);
-    const { pos, nrm, col, auxArr } = this, A = tagged ? this.aux : TRI_PLAIN;
+    this.paint(color);
     if (tagged) this.auxUsed = true;
-    let o = this.n * 3;
-    for (const [x, y, z] of [[ax, ay, az], [bx, by, bz], [cx, cy, cz]]) {
-      pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; nrm[o] = nx; nrm[o + 1] = ny; nrm[o + 2] = nz;
-      col[o] = this.c.r; col[o + 1] = this.c.g; col[o + 2] = this.c.b; auxArr[o] = A.x; auxArr[o + 1] = A.y; auxArr[o + 2] = A.z;
-      o += 3;
-    }
+    const o = this.n * 3;
+    this.corner(o, ax, ay, az, nx, ny, nz, tagged);
+    if (l < 0) { this.corner(o + 3, cx, cy, cz, nx, ny, nz, tagged); this.corner(o + 6, bx, by, bz, nx, ny, nz, tagged); }
+    else { this.corner(o + 3, bx, by, bz, nx, ny, nz, tagged); this.corner(o + 6, cx, cy, cz, nx, ny, nz, tagged); }
     this.n += 3;
+  }
+  // (One of tri's corners, at float offset o.)
+  private corner(o: number, x: number, y: number, z: number, nx: number, ny: number, nz: number, tagged: boolean) {
+    const A = tagged ? this.aux : TRI_PLAIN, { pos, nrm, col, auxArr } = this;
+    pos[o] = x; pos[o + 1] = y; pos[o + 2] = z; nrm[o] = nx; nrm[o + 1] = ny; nrm[o + 2] = nz;
+    col[o] = this.c.r; col[o + 1] = this.c.g; col[o + 2] = this.c.b; auxArr[o] = A.x; auxArr[o + 1] = A.y; auxArr[o + 2] = A.z;
   }
 
   private emit(t: BatchTemplate, x: number, y: number, z: number, color: number,
@@ -175,7 +183,7 @@ export class Batch {
     this.e.set(rotX, rotY, rotZ); this.q.setFromEuler(this.e);
     this.m.compose(this.p.set(x, y + this.dy, z), this.q, this.s.set(sx, sy, sz));
     this.nm.getNormalMatrix(this.m);
-    this.c.set(color);
+    this.paint(color);
     const { pos, nrm, col, auxArr } = this;
     const ax = this.aux.x, ay = this.aux.y, az = this.aux.z;
     if (ax !== 0 || ay !== 0 || az !== -1) this.auxUsed = true;
@@ -211,7 +219,7 @@ export class Batch {
     if (BATCH.dry) return;
     this.reserve(m.count);
     const c = Math.cos(rotY), s = Math.sin(rotY), yy = y + this.dy;
-    this.c.set(paint);
+    this.paint(paint);
     const { pos, nrm, col, auxArr } = this, keepAux = aux && !!m.aux;
     if (keepAux) this.auxUsed = true;
     let o = this.n * 3;
@@ -234,7 +242,7 @@ export class Batch {
     for (let o = n0 * 3; o < this.n * 3; o += 3) {
       const c = pick(N[o], N[o + 1], N[o + 2]);
       if (c === null) continue;
-      this.c.set(c); C[o] = this.c.r; C[o + 1] = this.c.g; C[o + 2] = this.c.b;
+      this.paint(c); C[o] = this.c.r; C[o + 1] = this.c.g; C[o + 2] = this.c.b;
     }
   }
   // A flat quad p0 p1 p2 p3 (in order round it, facing the side from which they run anticlockwise),
@@ -246,7 +254,7 @@ export class Batch {
     const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2], vx = p3[0] - p0[0], vy = p3[1] - p0[1], vz = p3[2] - p0[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-    this.c.set(color);
+    this.paint(color);
     const { pos, nrm, col, auxArr } = this, P = [p0, p1, p2, p3], UV = [[0, 0], [uLen, 0], [uLen, vLen], [0, vLen]];
     let o = this.n * 3;
     for (const i of [0, 1, 2, 0, 2, 3]) {
@@ -286,10 +294,11 @@ export class Batch {
   }
   // Put the vertices written since mark n0 into frame f (positions and normals).
   transformFrom(n0: number, f: Frame2) {
-    const c = Math.cos(f.rot), s = Math.sin(f.rot), P = this.pos, N = this.nrm;
-    for (let o = n0 * 3; o < this.n * 3; o += 3) {
+    // (The frame's fields read once: frames come in several shapes, so each read is a lookup.)
+    const c = Math.cos(f.rot), s = Math.sin(f.rot), ox = f.ox, oz = f.oz, P = this.pos, N = this.nrm;
+    for (let o = n0 * 3, end = this.n * 3; o < end; o += 3) {
       const x = P[o], z = P[o + 2], nx = N[o], nz = N[o + 2];
-      P[o] = f.ox + c * x + s * z; P[o + 2] = f.oz - s * x + c * z;
+      P[o] = ox + c * x + s * z; P[o + 2] = oz - s * x + c * z;
       N[o] = c * nx + s * nz; N[o + 2] = -s * nx + c * nz;
     }
   }
@@ -297,8 +306,9 @@ export class Batch {
   // town's ground: city.ts inFrame, before transformFrom). Positions only: a drape shears, so
   // what stands upright stays upright.
   liftFrom(n0: number, oy: number, drape?: (x: number, z: number) => number) {
-    const P = this.pos;
-    for (let o = n0 * 3; o < this.n * 3; o += 3) P[o + 1] += oy + (drape ? drape(P[o], P[o + 2]) : 0);
+    const P = this.pos, end = this.n * 3;
+    if (!drape) { const y = oy + 0; for (let o = n0 * 3; o < end; o += 3) P[o + 1] += y; return; }
+    for (let o = n0 * 3; o < end; o += 3) P[o + 1] += oy + drape(P[o], P[o + 2]);
   }
   // Cut what was written since mark n0 at each plane x = c (axis 0) or z = c (axis 2) that crosses
   // it, `cuts` ascending, so that a drape bent at those planes follows the bend. Two triangles in a
@@ -312,65 +322,85 @@ export class Batch {
     const src = [this.pos.slice(k0, k1), this.nrm.slice(k0, k1), this.col.slice(k0, k1), this.auxArr.slice(k0, k1)];
     const count = this.n - n0;
     this.n = n0;
-    // (A polygon is a list of vertices, each its 12 attributes: position, normal, colour, aux.)
-    type V = number[];
-    const vert = (i: number): V => { const o = i * 3, v: V = []; for (const a of src) v.push(a[o], a[o + 1], a[o + 2]); return v; };
-    const same = (a: V, b: V) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
-    const cross = (a: V, b: V, c: number): V => { const t = (c - a[axis]) / (b[axis] - a[axis]); return a.map((x, j) => x + (b[j] - x) * t); };
-    // (The part of polygon p on one side of the plane at c: below it, or above.)
-    const clip = (p: V[], c: number, below: boolean): V[] => {
-      const out: V[] = [];
-      for (let i = 0; i < p.length; i++) {
-        const a = p[i], b = p[(i + 1) % p.length], da = below ? c - a[axis] : a[axis] - c, db = below ? c - b[axis] : b[axis] - c;
-        if (da >= 0) out.push(a);
-        if ((da > 0 && db < 0) || (da < 0 && db > 0)) out.push(cross(a, b, c));
-      }
-      return out;
+    // (A vertex is a slot of V, its 12 attributes: position, normal, colour, aux. Slots 0 to 5 hold
+    // a triangle and the next, and the vertices a cut makes follow; a polygon is a list of slots.
+    // Each cut adds at most 4 vertices and a polygon 1, a parallelogram being convex; twice that is
+    // room.)
+    const NV = 6 + 8 * cuts.length, NP = 8 + 2 * cuts.length, V = new Float64Array(12 * NV);
+    let nv = 6, cur = new Int32Array(NP), up = new Int32Array(NP), np = 0;
+    const low = new Int32Array(NP);
+    const load = (slot: number, i: number) => {
+      const o = i * 3, w = slot * 12;
+      for (let a = 0; a < 4; a++) { const A = src[a]; V[w + a * 3] = A[o]; V[w + a * 3 + 1] = A[o + 1]; V[w + a * 3 + 2] = A[o + 2]; }
     };
-    const emit = (p: V[]) => {
-      if (p.length < 3) return;
-      this.reserve(3 * (p.length - 2));
-      const arr = [this.pos, this.nrm, this.col, this.auxArr];
-      for (let i = 1; i + 1 < p.length; i++) for (const v of [p[0], p[i], p[i + 1]]) {
-        const o = this.n * 3;
-        for (let a = 0; a < 4; a++) { arr[a][o] = v[a * 3]; arr[a][o + 1] = v[a * 3 + 1]; arr[a][o + 2] = v[a * 3 + 2]; }
-        this.n++;
-      }
+    const same = (a: number, b: number) => V[a * 12] === V[b * 12] && V[a * 12 + 1] === V[b * 12 + 1] && V[a * 12 + 2] === V[b * 12 + 2];
+    // (A new slot on edge (a, b) where it crosses the plane at c.)
+    const cross = (a: number, b: number, c: number) => {
+      const wa = a * 12, wb = b * 12, w = nv * 12, t = (c - V[wa + axis]) / (V[wb + axis] - V[wa + axis]);
+      for (let j = 0; j < 12; j++) { const x = V[wa + j]; V[w + j] = x + (V[wb + j] - x) * t; }
+      return nv++;
     };
-    // (Triangles a and b as one quad, in a's winding, or null: b has two of a's corners, the edge
-    // between them reversed, and its third corner's attributes are what a's give it affinely.)
-    const quad = (a: V[], b: V[]): V[] | null => {
+    // (The part of polygon p (n slots) on one side of the plane at c, below it or above, into out;
+    // its length.)
+    const clip = (p: Int32Array, n: number, c: number, below: boolean, out: Int32Array) => {
+      let m = 0;
+      for (let i = 0; i < n; i++) {
+        const a = p[i], b = p[(i + 1) % n], ya = V[a * 12 + axis], yb = V[b * 12 + axis], da = below ? c - ya : ya - c, db = below ? c - yb : yb - c;
+        if (da >= 0) out[m++] = a;
+        if ((da > 0 && db < 0) || (da < 0 && db > 0)) out[m++] = cross(a, b, c);
+      }
+      return m;
+    };
+    const arr = [this.pos, this.nrm, this.col, this.auxArr];
+    const put = (v: number) => {
+      const o = this.n * 3, w = v * 12;
+      for (let a = 0; a < 4; a++) { const A = arr[a]; A[o] = V[w + a * 3]; A[o + 1] = V[w + a * 3 + 1]; A[o + 2] = V[w + a * 3 + 2]; }
+      this.n++;
+    };
+    const emit = (p: Int32Array, n: number) => {
+      if (n < 3) return;
+      this.reserve(3 * (n - 2));
+      arr[0] = this.pos; arr[1] = this.nrm; arr[2] = this.col; arr[3] = this.auxArr;
+      for (let i = 1; i + 1 < n; i++) { put(p[0]); put(p[i]); put(p[i + 1]); }
+    };
+    // (Triangles 0-2 and 3-5 as one quad into cur, in the first's winding, or false: the second
+    // has two of the first's corners, the edge between them reversed, and its third corner's
+    // attributes are what the first's give it affinely.)
+    const quad = () => {
       for (let i = 0; i < 3; i++) {
-        const p = a[i], q = a[(i + 1) % 3], r = a[(i + 2) % 3];
+        const p = i, q = (i + 1) % 3, r = (i + 2) % 3;
         for (let j = 0; j < 3; j++) {
-          if (!same(b[j], q) || !same(b[(j + 1) % 3], p)) continue;
-          const w = b[(j + 2) % 3];
+          if (!same(3 + j, q) || !same(3 + (j + 1) % 3, p)) continue;
+          const w = 3 + (j + 2) % 3;
           // (w = p + q - r for every attribute: a parallelogram, affine across it.)
-          for (let k = 0; k < 12; k++) if (Math.abs(p[k] + q[k] - r[k] - w[k]) > 1e-5) return null;
-          return [r, p, w, q];
+          for (let k = 0; k < 12; k++) if (Math.abs(V[p * 12 + k] + V[q * 12 + k] - V[r * 12 + k] - V[w * 12 + k]) > 1e-5) return false;
+          cur[0] = r; cur[1] = p; cur[2] = w; cur[3] = q;
+          return true;
         }
       }
-      return null;
+      return false;
     };
-    const down = (p: V[]) => {
-      const ux = p[1][0] - p[0][0], uy = p[1][1] - p[0][1], uz = p[1][2] - p[0][2], vx = p[2][0] - p[0][0], vy = p[2][1] - p[0][1], vz = p[2][2] - p[0][2];
+    const down = () => {
+      const ux = V[12] - V[0], uy = V[13] - V[1], uz = V[14] - V[2], vx = V[24] - V[0], vy = V[25] - V[1], vz = V[26] - V[2];
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-      return ny < -0.999 * Math.hypot(nx, ny, nz) && Math.max(p[0][1], p[1][1], p[2][1]) <= under;
+      return ny < -0.999 * Math.hypot(nx, ny, nz) && Math.max(V[1], V[13], V[25]) <= under;
     };
     for (let t = 0; t + 2 < count; t += 3) {
-      const a = [vert(t), vert(t + 1), vert(t + 2)];
-      if (down(a)) continue;
-      const b = t + 5 < count ? [vert(t + 3), vert(t + 4), vert(t + 5)] : null, q = b && quad(a, b);
-      let p: V[] = q ?? a;
-      if (q) t += 3;
+      load(0, t); load(1, t + 1); load(2, t + 2);
+      if (down()) continue;
+      nv = 6;
+      let q = false;
+      if (t + 5 < count) { load(3, t + 3); load(4, t + 4); load(5, t + 5); q = quad(); }
+      if (q) { np = 4; t += 3; } else { cur[0] = 0; cur[1] = 1; cur[2] = 2; np = 3; }
       let lo = Infinity, hi = -Infinity;
-      for (const v of p) { lo = Math.min(lo, v[axis]); hi = Math.max(hi, v[axis]); }
+      for (let i = 0; i < np; i++) { const y = V[cur[i] * 12 + axis]; lo = Math.min(lo, y); hi = Math.max(hi, y); }
       for (const c of cuts) {
         if (c <= lo + E || c >= hi - E) continue;
-        emit(clip(p, c, true));
-        p = clip(p, c, false);
+        emit(low, clip(cur, np, c, true, low));
+        np = clip(cur, np, c, false, up);
+        const sw = cur; cur = up; up = sw;
       }
-      emit(p);
+      emit(cur, np);
     }
   }
   // The vertices written so far, in place: no copy, so read it before the batch is built or

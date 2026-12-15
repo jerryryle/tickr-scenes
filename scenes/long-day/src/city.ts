@@ -356,7 +356,7 @@ function buildStreetPart(g: Batch, s: Batch, plan: CityPlan, st: CStreet, ox: nu
   FURNITURE.street = st.id;
   inFrame(f, [g, s, DC.lamps], () => {
     buildStreet(g, s, axis, district, rnd, front(loFace), front(hiFace), along(loFace), along(hiFace), 9 + mA, 9 + st.len - mB,
-      { el: !!st.tags.elevated && axis === 0, fw: !!fw || fwCurve, icClear: ic?.clear ?? null, oneway: st.oneway, ring: !!st.ring, loading: [zone(loFace), zone(hiFace)], wet: [water(loFace), water(hiFace)], median: plan.avenueMedian(st, district) && !front(loFace).drive && !front(hiFace).drive, salt: st.id * 31 + plan.seed,
+      { el: !!st.tags.elevated && axis === 0, fw: !!fw || fwCurve, buried: climbs && [loFace, hiFace].every((fc) => G.faceBlock[fc] >= 0 && gr.sloped(G.faceBlock[fc])), icClear: ic?.clear ?? null, oneway: st.oneway, ring: !!st.ring, loading: [zone(loFace), zone(hiFace)], wet: [water(loFace), water(hiFace)], median: plan.avenueMedian(st, district) && !front(loFace).drive && !front(hiFace).drive, salt: st.id * 31 + plan.seed,
         posts: junctionPosts(G, st), furniture: fileFurniture(plan, st, axis), mono: monoFeat(plan, st, axis) });
     // (Node to node, a little on past each end where the line bends on along the next street, so the
     // two close up on the outside of the bend; at the line's end, on over the junction as on the grid.)
@@ -784,10 +784,11 @@ function buildBlockPart(ground: Batch, solid: Batch, plan: CityPlan, blk: CBlock
 // A hill town's height field over the sloped blocks that tile (cx, cz) overlaps (ground.ts
 // HillGround.field), tile-local. It draws each cell of the field's grid inside the tile that touches
 // a sloped block, cut from (X, Z) to (X + cell, Z + cell) as the ground cuts it, every corner at its
-// sample's height plus FIELD_TOP, and level cells at one height merged into rectangles. A cell
-// touches a block where one of its corners lies in the block or one of the block's corners lies in
-// it. A cell with all four corners in one building's footprint, shrunk by FOOT_IN, lies under the
-// building and is left out. Each triangle carries its face's normal: a level one in the lawn's green,
+// sample's height plus FIELD_TOP, and neighbouring cells on one plane (level, or a constant slope)
+// of one colour merged into rectangles. A cell touches a block where one of its corners lies in the
+// block or one of the block's corners lies in it. A cell with all four corners in one building's or
+// hill house's footprint, shrunk by FOOT_IN, lies under the building or inside the house's
+// foundation and is left out, in the tile whose chunk draws the block (cityBatches) only. Each triangle carries its face's normal: a level one in the lawn's green,
 // a sloping one (its corners more than 2 cm apart in height) in a darker green (slopeGreen), and one
 // steeper than FIELD_STEEP in the style's rock colour (CityStyle.rock, CW.rock when unset). A
 // cell's corners off the block lie under its pavement, which the field holds at the pavement's datum
@@ -812,28 +813,31 @@ export function fieldGround(g: Batch, plan: CityPlan, cx: number, cz: number) {
   if (i1 <= i0 || j1 <= j0) return;
   const W = i1 - i0 + 1, Hn = j1 - j0 + 1, inB = new Uint8Array(W * Hn), touch = new Uint8Array(W * Hn), foot = new Int32Array(W * Hn).fill(-1);
   const X = (i: number) => F.x0 + (i0 + i) * c, Z = (j: number) => F.z0 + (j0 + j) * c;
-  // (Each sample inside a polygon within its box, marked by `mark`.)
-  const fill = (poly: [number, number][], mark: (k: number) => void) => {
+  // (Each sample inside a polygon within its box, set to v in `to`.)
+  const fill = (poly: [number, number][], to: Uint8Array | Int32Array, v: number) => {
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const [x, z] of poly) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
-    for (let j = Math.max(0, Math.ceil((z0 - Z(0)) / c)); j <= Math.min(Hn - 1, Math.floor((z1 - Z(0)) / c)); j++)
-      for (let i = Math.max(0, Math.ceil((x0 - X(0)) / c)); i <= Math.min(W - 1, Math.floor((x1 - X(0)) / c)); i++) if (inPoly(poly, X(i), Z(j))) mark(j * W + i);
+    const ja = Math.max(0, Math.ceil((z0 - Z(0)) / c)), jb = Math.min(Hn - 1, Math.floor((z1 - Z(0)) / c));
+    const ia = Math.max(0, Math.ceil((x0 - X(0)) / c)), ib = Math.min(W - 1, Math.floor((x1 - X(0)) / c));
+    for (let j = ja; j <= jb; j++) for (let i = ia; i <= ib; i++) if (inPoly(poly, X(i), Z(j))) to[j * W + i] = v;
   };
   let fid = 0;
+  const owns = G.tile(cx, cz).blocks;
   for (const b of blocks) {
     const B = G.blocks[b];
-    fill(B.poly, (k) => { inB[k] = 1; });
+    fill(B.poly, inB, 1);
     // (A corner of the block marks every cell whose square holds it, its edges included.)
     for (const [x, z] of B.poly) {
       const u = (x - X(0)) / c, v = (z - Z(0)) / c;
       for (let j = Math.ceil(v) - 1; j <= Math.floor(v); j++) for (let i = Math.ceil(u) - 1; i <= Math.floor(u); i++) if (i >= 0 && j >= 0 && i < W - 1 && j < Hn - 1) touch[j * W + i] = 1;
     }
+    // (Another tile's block: its buildings are drawn with that tile's chunk, so the field stays.)
+    if (!owns.includes(b)) continue;
     for (const r of plan.contents?.blocks.get(b) ?? []) {
       const rect = r.rect as number[] | undefined, at = r.at;
-      if (!LOT_BUILDINGS.has(r.k) || typeof r.side !== "number" || r.side < 0 || !rect || !at) continue;
+      if (!rect || !at || (r.k !== "hillHouse" && (!LOT_BUILDINGS.has(r.k) || typeof r.side !== "number" || r.side < 0))) continue;
       const fr = { ox: at[0], oz: at[1], rot: at[2] }, q = [[rect[0] + FOOT_IN, rect[1] + FOOT_IN], [rect[2] - FOOT_IN, rect[1] + FOOT_IN], [rect[2] - FOOT_IN, rect[3] - FOOT_IN], [rect[0] + FOOT_IN, rect[3] - FOOT_IN]].map(([x, z]) => frameApply(fr, x, z) as [number, number]);
-      const id = fid++;
-      fill(q, (k) => { foot[k] = id; });
+      fill(q, foot, fid++);
     }
   }
   const Y = new Float64Array(W * Hn);
@@ -841,39 +845,46 @@ export function fieldGround(g: Batch, plan: CityPlan, cx: number, cz: number) {
   // (A triangle steeper than FIELD_STEEP is a rock face, bare rock of the style's colour shaded a
   // little from triangle to triangle as the country road's cuttings are; rise is its rise over run.)
   const lawn = CS.grass, slope = slopeGreen(lawn), rock = CS.rock ?? CW.rock;
-  const tri = (ka: number, kb: number, kc: number, rise: number) => {
+  const colOf = (ka: number, kb: number, kc: number, rise: number) => {
     const ya = Y[ka], yb = Y[kb], yc = Y[kc];
-    const col = rise > FIELD_STEEP + 0.02 ? shade(rock, 0.9 + 0.2 * hash2(i0 + (ka % W), j0 + Math.floor(ka / W), kc - ka, 0x70c)) : Math.max(ya, yb, yc) - Math.min(ya, yb, yc) > 0.02 ? slope : lawn;
-    g.tri(X(ka % W) - ox, ya, Z(Math.floor(ka / W)) - oz, X(kb % W) - ox, yb, Z(Math.floor(kb / W)) - oz, X(kc % W) - ox, yc, Z(Math.floor(kc / W)) - oz, col);
+    return rise > FIELD_STEEP + 0.02 ? shade(rock, 0.9 + 0.2 * hash2(i0 + (ka % W), j0 + Math.floor(ka / W), kc - ka, 0x70c)) : Math.max(ya, yb, yc) - Math.min(ya, yb, yc) > 0.02 ? slope : lawn;
   };
-  // (Each cell drawn, 1, or drawn and level, 2: its four corners at one height.)
-  const cw = W - 1, cell = new Uint8Array(cw * (Hn - 1));
+  const tri = (ka: number, kb: number, kc: number, rise: number, col = colOf(ka, kb, kc, rise)) => {
+    g.tri(X(ka % W) - ox, Y[ka], Z(Math.floor(ka / W)) - oz, X(kb % W) - ox, Y[kb], Z(Math.floor(kb / W)) - oz, X(kc % W) - ox, Y[kc], Z(Math.floor(kc / W)) - oz, col);
+  };
+  // (Each cell drawn, 1, or drawn and planar, 2: its four corners on one plane, its rise across, dx,
+  // and down, dz, in whole centimetres, and its two triangles of one colour, col, that is not rock's.)
+  const cw = W - 1, cell = new Uint8Array(cw * (Hn - 1)), cdx = new Int32Array(cw * (Hn - 1)), cdz = new Int32Array(cw * (Hn - 1)), ccol = new Int32Array(cw * (Hn - 1));
+  const cm = (k: number) => Math.round((Y[k] - FIELD_TOP) * 100);
   for (let j = 0; j < Hn - 1; j++) for (let i = 0; i < cw; i++) {
-    const k00 = j * W + i, k10 = k00 + 1, k01 = k00 + W, k11 = k01 + 1;
+    const k00 = j * W + i, k10 = k00 + 1, k01 = k00 + W, k11 = k01 + 1, q = j * cw + i;
     if (!inB[k00] && !inB[k10] && !inB[k01] && !inB[k11] && !touch[k00]) continue;
     if (foot[k00] >= 0 && foot[k00] === foot[k10] && foot[k00] === foot[k01] && foot[k00] === foot[k11]) continue;
-    cell[j * cw + i] = Y[k00] === Y[k10] && Y[k00] === Y[k01] && Y[k00] === Y[k11] ? 2 : 1;
+    const dx = cm(k10) - cm(k00), dz = cm(k01) - cm(k00), rise = Math.hypot(Y[k10] - Y[k00], Y[k11] - Y[k10]) / c;
+    const col = colOf(k00, k10, k11, rise), planar = cm(k11) - cm(k01) === dx && cm(k11) - cm(k10) === dz && rise <= FIELD_STEEP + 0.02 && col === colOf(k00, k11, k01, 0);
+    cell[q] = planar ? 2 : 1; cdx[q] = dx; cdz[q] = dz; ccol[q] = col;
   }
-  // (Level cells at one height merge into rectangles, each grown across its row as far as it goes and
-  // then down while the whole span below matches, and drawn as two triangles. Its edges' inner grid
-  // points lie on its plane, where its neighbours' corners meet it.)
-  const lv = (i: number, j: number, y: number) => cell[j * cw + i] === 2 && Y[j * W + i] === y;
+  // (Planar cells of one slope merge into rectangles, each grown across its row as far as it goes and
+  // then down while the whole span below matches, and drawn as two triangles. Neighbouring cells of
+  // one slope share an edge, so the rectangle is one plane, and its edges' inner grid points lie on
+  // it, where its neighbours' corners meet it. A level cell is a planar one of slope 0.)
+  const lv = (i: number, j: number, dx: number, dz: number, col: number) => { const q = j * cw + i; return cell[q] === 2 && cdx[q] === dx && cdz[q] === dz && ccol[q] === col; };
   for (let j = 0; j < Hn - 1; j++) for (let i = 0; i < cw; i++) {
-    const t = cell[j * cw + i], k00 = j * W + i;
+    const q0 = j * cw + i, t = cell[q0], k00 = j * W + i;
     if (t === 0) continue;
     if (t === 1) {
       const k10 = k00 + 1, k01 = k00 + W, k11 = k01 + 1;
       tri(k00, k10, k11, Math.hypot(Y[k10] - Y[k00], Y[k11] - Y[k10]) / c); tri(k00, k11, k01, Math.hypot(Y[k11] - Y[k01], Y[k01] - Y[k00]) / c);
       continue;
     }
-    const y = Y[k00];
+    const dx = cdx[q0], dz = cdz[q0], col = ccol[q0];
     let i1 = i;
-    while (i1 + 1 < cw && lv(i1 + 1, j, y)) i1++;
+    while (i1 + 1 < cw && lv(i1 + 1, j, dx, dz, col)) i1++;
     let j1 = j;
-    for (; j1 + 1 < Hn - 1; j1++) { let all = true; for (let q = i; q <= i1 && all; q++) all = lv(q, j1 + 1, y); if (!all) break; }
+    for (; j1 + 1 < Hn - 1; j1++) { let all = true; for (let q = i; q <= i1 && all; q++) all = lv(q, j1 + 1, dx, dz, col); if (!all) break; }
     for (let r = j; r <= j1; r++) cell.fill(0, r * cw + i, r * cw + i1 + 1);
     const k10 = j * W + i1 + 1, k01 = (j1 + 1) * W + i, k11 = (j1 + 1) * W + i1 + 1;
-    tri(k00, k10, k11, 0); tri(k00, k11, k01, 0);
+    tri(k00, k10, k11, 0, col); tri(k00, k11, k01, 0, col);
   }
 }
 // The sloping field's green: the lawn's, a fifth darker.

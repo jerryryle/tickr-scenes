@@ -294,8 +294,8 @@ recipe as it draws it.
 A hill town is a city whose ground climbs. Its city file is format 2, each of its junctions
 carries a height, and its streets and level blocks take their heights from the junctions. Its
 sloped blocks take theirs from the file's baked height field. Millbrook (`brick-millbrook`),
-Ravensgate (`victorian-ravensgate`) and Dry Gulch (`desert-dry-gulch`) are the hill towns, and each
-is drawn whole by its own drafting tool, as "The drafting tools" describes. Every format-1 city is flat, and it is drawn, driven and
+Ravensgate (`victorian-ravensgate`), Dry Gulch (`desert-dry-gulch`) and Ferryport (`port-ferryport`)
+are the hill towns, and each is drawn whole by its own drafting tool, as "The drafting tools" describes. Every format-1 city is flat, and it is drawn, driven and
 filmed exactly as it was before hill towns existed.
 
 ### Millbrook
@@ -320,7 +320,7 @@ its spec.
    each other, and the step from the steep flank to the gentle one already takes most of that.
 2. **Connectors** are the streets that climb from one ring to the next. One leaves every bend of
    every ring, and a long side is split by more, square to it. The steepest, Alder Rise and Beech
-   Rise from Second Terrace to Fourth Terrace, climb at 19.4%, under the town's limit of 20%
+   Rise from Second Terrace to Fourth Terrace, climb at 19.4%, under the hill towns' limit of 25%
    (`HILL_GRADE`).
 3. **Tier blocks** lie between two rings, each a **bank**: a grass slope between two rows of lots.
    The upper row fronts the upper ring and the lower row the lower ring, both 12 to 20 m deep and
@@ -417,6 +417,33 @@ The town has 221 junctions, 379 streets and 159 blocks. Its 97 tier blocks hold 
 blocks delivered to in its flat twin are delivered to, every one of them by a tractor-trailer, and
 its steepest street climbs at 18.8%.
 
+### Ferryport
+
+Ferryport is a port on rolling hills: today's street grid, gates and blocks, with heights at its
+junctions. Its parts are these, and `tools/ferrydraft.ts` holds the numbers in its spec
+(`FP_HILLS`, `FP_STEP`).
+
+1. **The hills** are Lookout Hill and Chapel Hill, 48 m high and 300 m apart on the town's north
+   side with a saddle between them, and Gull Hill and Signal Hill, two 24 m knolls west and east
+   of the low ground behind the quays. Each hill is a square crown whose flanks fall one 6 m step
+   a block, square to the grid, so a flank's rows and columns are level and its blocks keep level
+   faces for their lots and stops.
+2. **The steps** are 6 m, the most a 60 m street climbs at `HILL_GRADE` once its vertical curves
+   are taken (`maxRise` in `src/ground.ts`), and each street is level or climbs one step.
+3. **The held ground** is at 0: the gates, every junction within a block of the rim, and the land
+   within a block past `HD_SHORE` of the shore. The rim is held a block deep because the town's
+   outline is ragged, and where it leaves a gap in the outer row the ring meets the edge only at 0.
+   The held ground bounds the hills: the town is 18 to 19 blocks deep from the north rim to the
+   shore, so its middle can climb 8 steps.
+4. **The blocks** on a slope are tier blocks. Ferryport's blocks are 42 m deep, too shallow for two
+   rows of lots and a bank, so most have one row, on their lower faces, and bank houses above it.
+   A facility whose site would stand off a plateau is drawn again for one at the kerb, and a block
+   with none turns commercial or residential.
+
+The town has 549 junctions, 1,035 streets and 487 blocks. Its 370 tier blocks hold 1,004 lots, all
+487 blocks delivered to in its flat twin are delivered to, 479 of them by a tractor-trailer, and
+its steepest street climbs at 21.9%.
+
 ### The height model
 
 The ground's height is the **datum**, the height that is 0 in a flat city: the road's surface on a
@@ -447,8 +474,12 @@ gives the model in full, and its parts are these.
    each gate's road and each river mouth. Where the town's edge stands above 0, as Dry Gulch's
    does, the ring starts at the edge's height and eases down from it, and the ring's ground is the
    higher of that slope and its hills (`HillGround.ring`).
+7. Off a hill town on the sea, the ring is held at 0 within `COAST_HOLD` of the sea and rises to
+   its full height by `COAST_FULL` inland (`src/ground.ts`, from `coastIn` in `src/outline.ts`).
+   The town keeps its own ground at 0 within `HD_SHORE` of the shore line, which refusal check F5
+   holds every junction and field sample to.
 
-A hill town has no sea, no freeway and no tagged street (an elevated line, a cable car or a
+A hill town has no freeway and no tagged street (an elevated line, a cable car or a
 monorail), and `src/cityfile.ts` refuses a format-2 file that has one.
 
 ### The ground lookup
@@ -515,10 +546,12 @@ its blocks. The tools share the rest, the lots, field, bank houses, trees and ch
 `tools/ravensdraft.ts` for Ravensgate as `make hilldraft` runs Millbrook's, with its report in
 `build/ravensdraft/`. Ravensgate's tool adds the keep's pad as land the field holds level, and
 measures a climbing street's blend only beside its own length, since the rock's block is not
-convex. `make gulchdraft` runs `tools/gulchdraft.ts` for Dry Gulch, with its report in
+convex. `make ferrydraft` runs `tools/ferrydraft.ts` for Ferryport, with its report in
+`build/ferrydraft/`. Its tool gives the junctions their heights from its hills on today's flat
+file. The shared checks hold a town on the sea at 0 near its shore (F5). `make gulchdraft` runs `tools/gulchdraft.ts` for Dry Gulch, with its report in
 `build/gulchdraft/`. Its tool adds the mesa's top as held land and the rock face's zone, places
 the big-box stores and groceries a tractor-trailer serves, and refuses a draft without one at the
-kerb. The rest of this section describes Millbrook's tool, and the other two differ only where
+kerb. The rest of this section describes Millbrook's tool, and the others differ only where
 this paragraph says.
 
 `make hilldraft` runs `tools/hilldraft.ts`, which draws Millbrook from the spec it holds and writes
