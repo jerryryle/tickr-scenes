@@ -273,6 +273,7 @@ const RAIL_DWELL = 24;
 export const TRAIN_SPEED = 20, TRAIN_CARS = 8, TRAIN_CAR = 17;
 export const ONCOMING_SPEED = 25;
 const LAT_MAX = 1.8;             // m/s^2 of sideways pull the drive allows on curves
+const BEND_STEP = 5;             // m between the places the bends are read at
 // The hand-over between cities (journey.ts): every road ends with ARRIVE_DUR seconds of straight
 // highway into the next city's gate, slowing smoothly from V_JOIN to V_GATE. The next city's
 // slot begins where that straight begins, out on the open road.
@@ -770,8 +771,14 @@ export class CountryRoad {
   meetings: number[] = [];         // drive times oncoming cars pass the truck
   private D = 0;                   // seconds to the hand-over
   get plannedSeconds() { return this.D; }   // (at cruising pace, before its stops, which fitDuration adds)
-  private geoReady = false;        // the motion eases off for curves once the geometry is read
   private kAt(s: number) { this.v.center(s, this.tmpK); return Math.abs(this.tmpK.k); }
+  // The fastest the truck can go at each BEND_STEP metres and still take every bend ahead at LAT_MAX,
+  // braking for it at COUNTRY_BRAKE.
+  private bendV = new Float32Array(0);
+  private readBends() {
+    const n = Math.ceil(this.SB / BEND_STEP) + 2, V = this.bendV = new Float32Array(n);
+    for (let i = n - 1, next = Infinity; i >= 0; i--) V[i] = next = Math.min(Math.sqrt(LAT_MAX / Math.max(1e-5, this.kAt(i * BEND_STEP))), Math.sqrt(next * next + 2 * COUNTRY_BRAKE * BEND_STEP));
+  }
   private tmpK: Pose = { x: 0, z: 0, h: 0, k: 0 };
 
   constructor(readonly inp: CountryInput, ahead = false) {
@@ -828,7 +835,7 @@ export class CountryRoad {
       else this.pieces.push({ ...p, s: L - p.s - p.len, side: -p.side as 1 | -1, n: p.n === undefined ? undefined : -p.n, away: true, open: false });
     }
     this.pieces.sort((a, b) => a.s - b.s);
-    this.geoReady = true;
+    this.readBends();
     yield;
     if (arrival) { this.D = 0; return; }
     // What stops or slows the truck on this drive: a work zone, a rail crossing, a ferry, a
@@ -972,7 +979,7 @@ export class CountryRoad {
       } else {
         let target = Math.min(vmax, V_JOIN + Math.max(0, D - 14 - t) * 0.7);
         if (t > D - 14) target = V_JOIN;
-        if (this.geoReady) { const k = Math.max(this.kAt(s + 10), this.kAt(s + 35), this.kAt(s + 60)); if (k > 1e-5) target = Math.min(target, Math.max(V_JOIN, Math.sqrt(LAT_MAX / k))); }
+        target = Math.min(target, this.bendV[Math.min(this.bendV.length - 1, Math.max(0, Math.ceil(s / BEND_STEP)))]);
         if (this.zone && s < this.zone[1]) target = Math.min(target, Math.sqrt(ZONE_V * ZONE_V + 2 * COUNTRY_BRAKE * Math.max(0, this.zone[0] - s)));
         // The ferry: creeping on past the booth and aboard, and off at the far quay; across the
         // water at the boat's pace, easing up to speed and down to the far quay.

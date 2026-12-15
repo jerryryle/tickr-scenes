@@ -362,7 +362,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     if (other) {
       const y = journey.otherPose(pose) ?? 0;
       other.follow(pose.x, pose.z, pose.h, 0, 0); other.standOn(y, 0, null);
-      other.speed = 0; other.accel = 0; other.engineOn = false; other.hazards = false; other.signal = 0; other.headlights = false;
+      other.speed = 0; other.accel = 0; other.engineOn = false; other.reversing = false; other.hazards = false; other.signal = 0; other.headlights = false;
     }
   }
 
@@ -704,7 +704,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     lastMode = st.mode;
     truck.engineOn = journey.switches.engine;
     truck.hazards = truck.engineOn && (st.mode === "dwell" || st.mode === "reverse" || journey.countryStopped);
-    truck.signal = journey.indicator;
+    truck.signal = journey.indicator; truck.reversing = st.mode === "reverse";
   }
 
   function updateTablet() {
