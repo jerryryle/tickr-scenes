@@ -2,6 +2,7 @@
 // the vignettes and one for the clowns. Main makes them and hands them to the crowd's draw each frame.
 import * as THREE from "three@0.187.0";
 import { Figures } from "./figure.ts";
+import { CLOWN_POP_CAR } from "./clowns.ts";
 import type { CrowdFigures } from "./crowd.ts";
 
 export class CrowdView implements CrowdFigures {
@@ -15,7 +16,7 @@ export class CrowdView implements CrowdFigures {
   constructor(scene: THREE.Scene, material: THREE.Material, props: THREE.Material | null = null, cap = 1600) {
     this.people = new Figures(scene, material, cap, 0, props && { material: props, cap: 32 });
     this.vig = new Figures(scene, material, 2400, 48, props && { material: props, cap: 64 });
-    this.clowns = new Figures(scene, material, 1400);
+    this.clowns = new Figures(scene, material, 1400, CLOWN_POP_CAR);   // (the glow mesh is their confetti's)
     this.clowns.costumes = false;   // (clowns are in costume already)
   }
 }

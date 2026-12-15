@@ -282,7 +282,8 @@ Nothing tries to untie a gridlock. Held standing in the street 14 s the truck ho
 held 30 s, `src/clowns.ts` sends in a troupe of clowns. They run in along its way from out of sight,
 crowd round whatever holds it up (a car, a bus, someone on foot: what comes into its way first, or
 the car its junction booking waits for), lift it over their heads and carry it off along the
-pavement and out of sight, where it is gone; still held, they come back for the next thing. They
+pavement and out of sight, where they and it vanish in a big burst of confetti, in case the camera
+does see them; still held, they come back for the next thing. They
 and their load go through anything in their way. The director films the rescue in one held shot
 (`director.ts`, beat "clowns"). `test/gridlock.ts` replays cities that once held the truck for good.
 

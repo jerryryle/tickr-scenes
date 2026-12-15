@@ -111,13 +111,14 @@ export class Figures {
     if (big) this.b++; else this.n++;
   }
   // The same, unlit (it glows): only drawn when there is a glow mesh.
-  glow(x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw: number, color: number) {
+  // `shade` dims its colour.
+  glow(x: number, y: number, z: number, sx: number, sy: number, sz: number, yaw: number, color: number, pitch = 0, roll = 0, shade = 1) {
     const m = this.glowMesh;
     if (!m || this.g >= m.instanceMatrix.count) return;
-    this.q.setFromEuler(this.e.set(0, yaw, 0, "YXZ"));
+    this.q.setFromEuler(this.e.set(roll, yaw, pitch, "YXZ"));
     this.m4.compose(this.p3.set(x, y, z), this.q, this.s3.set(sx, sy, sz));
     m.setMatrixAt(this.g, this.draped(x, z));
-    m.setColorAt(this.g++, this.col.set(color));
+    m.setColorAt(this.g++, this.col.set(color).multiplyScalar(shade));
   }
   // A bar of width w from a to b.
   seg(ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number, color: number) {
