@@ -111,6 +111,13 @@ export function pipeMouth(s: TruckSpec): [number, number, number] {
   return [Math.max(...s.rearAxles) + s.wheelR + 0.5, 0.45, (s.cargo ? s.cargo.hw : s.cabHW) + 0.03 + PIPE_MOUTH];
 }
 
+// The cab's dome light fills a box that stops CAB_DOME_IN (m) inside the cab's shell, and each face is
+// tested against it CAB_DOME_OFF (m) nearer the cab's middle, along the axes it faces (cabLight). The
+// walls and the door are 0.07 thick and the dashboard starts 0.08 in, so the walls' inner faces and
+// the dashboard are lit, and the edges round the door and the windows are not. A cartoon cab's
+// rounded wall, facing 45 degrees off, still moves in by 0.014.
+const CAB_DOME_IN = 0.073, CAB_DOME_OFF = 0.02;
+
 // The pieces each roll-up door slat is cut into across the door (layoutSlats).
 const SLAT_COLS = 12;
 // m: the trailer's upper coupler plate, which turns and pitches on the fifth wheel (poseTrailer), and
@@ -990,7 +997,7 @@ export class Truck {
     }
     // (A card box's flaps fold down as its rear door, or a trailer's first leaf, opens: popupCard.)
     if (this.popupShown && this.popupFlaps.length) {
-      const open = this.trailer ? Math.max(this.trailerLeafL, this.trailerLeafR) : this.rearDoor;
+      const open = this.backOpen;
       const a = PTK_FOLD * ease(THREE.MathUtils.clamp(open / PTK_FOLD_BY, 0, 1));
       for (const f of this.popupFlaps) f.rotation.x = f.userData.side * a;
     }
@@ -1871,6 +1878,9 @@ export class Truck {
     if (this.sketchNear) this.sketchNear.visible = !this.cutaway && this.sketchShown;
     if (this.popupNear) this.popupNear.visible = !this.cutaway && this.popupShown;
   }
+  // backOpen is how far the cargo box's back is open, 0 to 1: its roll-up door, or the wider open of a
+  // trailer's two leaves.
+  get backOpen() { return this.trailer ? Math.max(this.trailerLeafL, this.trailerLeafR) : this.rearDoor; }
   // The dome lights inside the cargo box and the cab (atmosphere.ts INTERIOR_LIGHT): for each, the
   // inside of the box in world space as (centre, yaw) and (half sizes, on), then the cartoon's
   // shape of it (domeShape), then the body's scale. Only the faces inside a box catch its light, so
@@ -1880,16 +1890,18 @@ export class Truck {
   cargoLight(out: THREE.Vector4[], on: boolean) {
     const c = this.boxSpec, ib = this.toonR.findIndex((R) => R.x0 === c?.x0);
     if (c && this.boxParent) this.domeBox(out, 0, this.boxParent, c.x0 + 0.12, c.x1 - 0.07,   // starts behind the closed rear door (x0 + 0.09), which is one sheet
-       c.floor - 0.01, c.top - 0.07, c.hw - 0.06, on, this.trailer ? this.domeRegion(TRAILER_REGION[0], ATOMIC_TRAILER[0]) : ib >= 0 ? this.domeRegion(this.toonR[ib], this.atomicR[ib]) : null, 1); else out[1].w = 0;
+       c.floor - 0.01, c.top - 0.07, c.hw - 0.06, on, this.trailer ? this.domeRegion(TRAILER_REGION[0], ATOMIC_TRAILER[0]) : ib >= 0 ? this.domeRegion(this.toonR[ib], this.atomicR[ib]) : null, 1, 0); else out[1].w = 0;
   }
+  // The cab's light stays off the edges round its door and windows (CAB_DOME_IN): lit, they were
+  // strips a centimetre wide, which sparkled as the view moved.
   cabLight(out: THREE.Vector4[], on: boolean) {
     const s = this.spec;
-    this.domeBox(out, 7, this.body, s.cabBack + 0.06, s.cabFront - 0.03, s.cabFloor - 0.01, s.cabTop - 0.06, s.cabHW - 0.06, on && this.carriage < 0.5, this.domeRegion(this.toonR[0], this.atomicR[0]), 1 + (TOON_CAB - 1) * this.toon);   // (a carriage's seat is open)
+    this.domeBox(out, 7, this.body, s.cabBack + CAB_DOME_IN, s.cabFront - CAB_DOME_IN, s.cabFloor - 0.01, s.cabTop - CAB_DOME_IN, s.cabHW - CAB_DOME_IN, on && this.carriage < 0.5, this.domeRegion(this.toonR[0], this.atomicR[0]), 1 + (TOON_CAB - 1) * this.toon, CAB_DOME_OFF);   // (a carriage's seat is open)
   }
   // (The cartoon's region while it shows, else the atomic truck's in its place: toonR and atomicR
   // pair up.)
   private domeRegion(toon: ToonRegion | null, atomic: ToonRegion | null) { return this.toon > 0 ? toon : atomic; }
-  private domeBox(out: THREE.Vector4[], i: number, parent: THREE.Object3D, x0: number, x1: number, y0: number, y1: number, hw: number, on: boolean, R: ToonRegion | null, stretch: number) {
+  private domeBox(out: THREE.Vector4[], i: number, parent: THREE.Object3D, x0: number, x1: number, y0: number, y1: number, hw: number, on: boolean, R: ToonRegion | null, stretch: number, off: number) {
     parent.updateWorldMatrix(true, false);
     const c = this.ivTmp.set((x0 + x1) / 2, (y0 + y1) / 2, 0).applyMatrix4(parent.matrixWorld);
     const f = this.ivTmp2.set(1, 0, 0).transformDirection(parent.matrixWorld);
@@ -1900,7 +1912,7 @@ export class Truck {
     out[i + 5].set(Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch));
     // (A cartoon's body squashes and stretches as it pulls away and stops: update.)
     const e = parent.matrixWorld.elements, sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]);
-    out[i + 6].set(sx, sy, 0, 0);
+    out[i + 6].set(sx, sy, off, 0);
     this.domeShape(out, i + 2, (x0 + x1) / 2, (y0 + y1) / 2, R, stretch);
     // (The square of a radius holding all the box can light, so the shader passes over the rest
     // of the frame at once: the cartoon stretches the box up by X.y and puffs it out by up to
@@ -1913,8 +1925,9 @@ export class Truck {
     this.body.updateWorldMatrix(true, false);
     return m.copy(this.body.matrixWorld).invert();
   }
-  // cabPlace says where a world point is in the cab's inside, the box the cab's dome light fills
-  // (cabLight), as it was built: the body's frame and its squash and stretch undone (by `inv`,
+  // cabPlace says where a world point is in the cab's inside, as it was built. The inside is a box of
+  // its own, a little larger than the one the dome light fills (cabLight). The body's frame and its
+  // squash and stretch are undone (by `inv`,
   // from cabInverse), then the cartoon's or the atomic truck's rounding (domeShape; atmosphere.ts
   // domeLit undoes them in the same order). The point comes back measured from the box's middle (p
   // itself, changed), and the box's half sizes go in `half`, so the point is inside when each of its

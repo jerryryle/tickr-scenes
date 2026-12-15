@@ -997,15 +997,13 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
           }
         }
       }
-      // Dome lights after dark: the cargo box always, the cab while the truck is stopped for a job. At
-      // a swap the light is the old cab's until the driver has shut its door, then the new cab's from
-      // when its door opens.
+      // Dome lights after dark: the cargo box's is on while its back is open, and the cab's while its
+      // door is open (at a swap, whichever truck's door that is). A shut box's light showed through
+      // the gap beside its door.
       updateHeadDirs();
-      const lit = LAMPS_ON.value > 0, climb = journey.atSwap ? journey.dwellPhase() : null;
-      const cab = climb?.phase === "enter" && other ? other : truck;
-      const inCab = !climb || crew.inSeat || cab.cabDoor > 0 || (climb.phase === "exit" && climb.t < climb.len / 2) || (climb.phase === "enter" && climb.t > climb.len / 2);
-      truck.cargoLight(INTERIOR_LIGHT.value, lit);
-      cab.cabLight(INTERIOR_LIGHT.value, lit && journey.st.mode === "dwell" && inCab);
+      const lit = LAMPS_ON.value > 0, cab = other && other.cabDoor > 0 ? other : truck;
+      truck.cargoLight(INTERIOR_LIGHT.value, lit && truck.backOpen > 0);
+      cab.cabLight(INTERIOR_LIGHT.value, lit && cab.cabDoor > 0);
       atmosphere.applyFog(engine);
       atmosphere.precipitation(t, engine.camera, journey.plan.ground);
       engine.followSun(focus);
