@@ -812,17 +812,18 @@ export function fieldGround(g: Batch, plan: CityPlan, cx: number, cz: number) {
   if (i1 <= i0 || j1 <= j0) return;
   const W = i1 - i0 + 1, Hn = j1 - j0 + 1, inB = new Uint8Array(W * Hn), touch = new Uint8Array(W * Hn), foot = new Int32Array(W * Hn).fill(-1);
   const X = (i: number) => F.x0 + (i0 + i) * c, Z = (j: number) => F.z0 + (j0 + j) * c;
-  // (Each sample inside a polygon within its box, marked by `mark`.)
-  const fill = (poly: [number, number][], mark: (k: number) => void) => {
+  // (Each sample inside a polygon within its box, set to v in `to`.)
+  const fill = (poly: [number, number][], to: Uint8Array | Int32Array, v: number) => {
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
     for (const [x, z] of poly) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
-    for (let j = Math.max(0, Math.ceil((z0 - Z(0)) / c)); j <= Math.min(Hn - 1, Math.floor((z1 - Z(0)) / c)); j++)
-      for (let i = Math.max(0, Math.ceil((x0 - X(0)) / c)); i <= Math.min(W - 1, Math.floor((x1 - X(0)) / c)); i++) if (inPoly(poly, X(i), Z(j))) mark(j * W + i);
+    const ja = Math.max(0, Math.ceil((z0 - Z(0)) / c)), jb = Math.min(Hn - 1, Math.floor((z1 - Z(0)) / c));
+    const ia = Math.max(0, Math.ceil((x0 - X(0)) / c)), ib = Math.min(W - 1, Math.floor((x1 - X(0)) / c));
+    for (let j = ja; j <= jb; j++) for (let i = ia; i <= ib; i++) if (inPoly(poly, X(i), Z(j))) to[j * W + i] = v;
   };
   let fid = 0;
   for (const b of blocks) {
     const B = G.blocks[b];
-    fill(B.poly, (k) => { inB[k] = 1; });
+    fill(B.poly, inB, 1);
     // (A corner of the block marks every cell whose square holds it, its edges included.)
     for (const [x, z] of B.poly) {
       const u = (x - X(0)) / c, v = (z - Z(0)) / c;
@@ -832,8 +833,7 @@ export function fieldGround(g: Batch, plan: CityPlan, cx: number, cz: number) {
       const rect = r.rect as number[] | undefined, at = r.at;
       if (!LOT_BUILDINGS.has(r.k) || typeof r.side !== "number" || r.side < 0 || !rect || !at) continue;
       const fr = { ox: at[0], oz: at[1], rot: at[2] }, q = [[rect[0] + FOOT_IN, rect[1] + FOOT_IN], [rect[2] - FOOT_IN, rect[1] + FOOT_IN], [rect[2] - FOOT_IN, rect[3] - FOOT_IN], [rect[0] + FOOT_IN, rect[3] - FOOT_IN]].map(([x, z]) => frameApply(fr, x, z) as [number, number]);
-      const id = fid++;
-      fill(q, (k) => { foot[k] = id; });
+      fill(q, foot, fid++);
     }
   }
   const Y = new Float64Array(W * Hn);
