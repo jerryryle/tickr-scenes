@@ -123,7 +123,8 @@ export function updateHeadDirs() {
 // The truck's dome lights, cargo box and cab, seven a box (Truck.cargoLight, Truck.cabLight): the fifth's w is the
 // square of a radius round the box's centre that holds everything the box can light, the sixth
 // is the cosine and sine of its yaw and its pitch, and the seventh's x and y are how far the body
-// is scaled along and up (a cartoon's squash and stretch).
+// is scaled along and up (a cartoon's squash and stretch). The seventh's z is how much nearer the
+// box's middle a face is tested (truck.ts CAB_DOME_OFF).
 export const INTERIOR_LIGHT = { value: Array.from({ length: 14 }, () => new THREE.Vector4()) };
 const lampTmp = new THREE.Vector3();
 export function updateLampLights(at: THREE.Vector3) {
@@ -203,7 +204,10 @@ float domeLit(vec4 C, vec4 H, vec4 S, vec4 R, vec4 X, vec4 T, vec4 W) {
     am = mix(am, st + d * (length(d) / dm) * rd, step(1e-6, d));
     m = vec3(sign(m.x) * am.x, am.y, sign(m.z) * am.z);
   }
-  return all(lessThan(abs(m), H.xyz)) ? 1.0 - 0.35 * (H.y - m.y) / (2.0 * H.y) : 0.0;   // brightest up by the lamp
+  // A face is tested W.z further in, along the axes it faces, either way (truck.ts CAB_DOME_OFF).
+  vec3 n = vec3(vLampWN.x * T.x - vLampWN.z * T.y, vLampWN.y, vLampWN.x * T.y + vLampWN.z * T.x);
+  n = abs(vec3(n.x * T.z + n.y * T.w, -n.x * T.w + n.y * T.z, n.z));
+  return all(lessThan(abs(m) - W.z * n, H.xyz)) ? 1.0 - 0.35 * (H.y - m.y) / (2.0 * H.y) : 0.0;   // brightest up by the lamp
 }`;
 const LAMP_BODY = `
     float lit = lampPools();
@@ -252,7 +256,7 @@ ${LAMP_GLSL}`)
 ${LAMP_BODY}
   }`);
   };
-  mat.customProgramCacheKey = () => prevKey() + `|lamplight-v17`;
+  mat.customProgramCacheKey = () => prevKey() + `|lamplight-v18`;
   mat.needsUpdate = true;
 }
 
