@@ -2,7 +2,8 @@
 // (journey.ts jamT: well past its honk, to which nobody pays any mind), the truck is rescued by a
 // troupe of clowns. They run in from out of sight along its way ahead, crowd round whatever holds
 // it up (a car, a bus, someone on foot), lift it over their heads and run off with it, on along the
-// pavement and out of sight, where it is gone. While it is still held, the last lot well away, they
+// pavement and out of sight, where they and it are gone in a burst of confetti, for when someone does
+// see. While it is still held, the last lot well away, they
 // come back for the next thing in its way, as often as it takes.
 // They try to keep to the street, but they and what they carry go through whatever is in their way:
 // nobody waits on them but the truck (and traffic, as for anyone on foot). What they hold is held
@@ -40,6 +41,15 @@ const CLOWN_CAR_Y = CLOWN_HANDS - 0.3, CLOWN_PED_Y = CLOWN_HANDS + 0.08;   // m:
 const CLOWN_SUITS = [0xe8202a, 0x1f6fe0, 0xf2c200, 0x22a845, 0x9b30d0, 0xff7a00, 0xff4fa8, 0x00b4c8];
 const CLOWN_WIGS = [0xff5a00, 0x2a9a3a, 0x2060ff, 0xff2a8a, 0xffd000, 0xc81e1e];
 const CLOWN_SHOES = [0xd01818, 0xf2c200, 0x1a1a1a, 0x2a6be0, 0x22a845];
+// The burst of confetti they go in. It starts CLOWN_POP_LEAD m before the end of their way, so it is
+// already thick round them when they vanish at the end.
+const CLOWN_POP_LEAD = 0.7;     // m
+const CLOWN_POP_T = 4.5;        // s: how long it lasts, its pieces shrinking away over the last CLOWN_POP_FADE s
+const CLOWN_POP_FADE = 0.9;     // s
+export const CLOWN_POP_CAR = 420;   // pieces, for a vehicle: the most there are at once, as the last lot's has gone before the next lot's
+const CLOWN_POP_PED = 280;      // pieces, for someone on foot
+const CLOWN_POP_DRAG = 2.6;     // 1/s: how fast the air stops a piece
+const CLOWN_POP_FALL = 1.7;     // m/s: how fast one flutters down, on average
 const CLOWN_FACE = 0xfaf6f0, CLOWN_NOSE = 0xff1010, CLOWN_RUFF = 0xffffff;
 
 interface ClownBody {
@@ -60,7 +70,8 @@ interface ClownLot {
   pave?: boolean;                    // its later legs laid along the pavement (driving, on the kerb side), not in the road
   route: number[];                   // x, z: from where it was out to where they come from and go
   u: number;                         // how far along that they have carried it
-  clowns: ClownBody[];
+  clowns: ClownBody[];               // (none once they have vanished, and no load)
+  pop: number;                       // s since their confetti burst, or -1 before it
 }
 const _clq: Pose = { x: 0, z: 0, h: 0, k: 0 };
 
@@ -207,7 +218,7 @@ export class Clowns {
     }
     // (Carried lengthways along their way: a car turned whichever way round it already nearly is.)
     const flip = car >= 0 && Math.cos(h - main) < 0 ? Math.PI : 0;
-    const w: ClownLot = { id, state: "in", t: 0, car, load: null, L, W: Wd, x, z, h: car >= 0 ? h - flip : main, y: 0, px: x, pz: z, ph: 0, py: 0, flip, ox: x, oz: z, mh: main, side: sideOf, pave: !!(P && st.mode === "drive") && sideOf > 0, route: R, u: 0, clowns: [] };
+    const w: ClownLot = { id, state: "in", t: 0, car, load: null, L, W: Wd, x, z, h: car >= 0 ? h - flip : main, y: 0, px: x, pz: z, ph: 0, py: 0, flip, ox: x, oz: z, mh: main, side: sideOf, pave: !!(P && st.mode === "drive") && sideOf > 0, route: R, u: 0, clowns: [], pop: -1 };
     w.ph = w.h;
     const per = car >= 0 ? Math.max(1, Math.min(7, Math.round(L / 1.3))) : 2, total = clownRouteLen(R);
     for (let i = 0; i < per * 2; i++) {
@@ -268,6 +279,8 @@ export class Clowns {
       if (w.t >= CLOWN_LIFT_T) { w.state = "out"; w.t = 0; }
       return true;
     }
+    if (w.pop >= 0) w.pop += dt;
+    if (!w.clowns.length) return w.pop < CLOWN_POP_T;   // (vanished: only their confetti is left)
     // Off with it: along their way, turning to it (but not on its first leg, out to the side: they
     // go crabwise), each in their place round it, facing the way they go.
     const total = clownRouteLen(w.route), v = Math.min(CLOWN_CARRY_V, 0.6 + w.t * 3);
@@ -282,7 +295,9 @@ export class Clowns {
       c.phase += Math.hypot(x - c.x, z - c.z); c.x = x; c.z = z; c.kerb = !!w.pave && w.u > first + 1;
       c.h = clownTurn(c.h, q.h, 6 * dt);
     }
-    return w.u < total;
+    if (w.pop < 0 && w.u >= total - CLOWN_POP_LEAD) w.pop = 0;
+    if (w.u >= total) { w.clowns.length = 0; w.load = null; }
+    return true;
   }
 
   // The cars they carry, for traffic.ts to draw `alpha` of the way from the last step to this one.
@@ -337,7 +352,35 @@ export class Clowns {
         clownLoad(F, w.load.ped, x, y + gy, z, h, time, t);
       }
     }
+    for (const w of this.waves) if (w.pop >= 0) this.confetti(F, w, w.pop - (1 - alpha) * SIM_DT);
+    F.drape = null;
     F.end_();
+  }
+
+  // Lot w's confetti, `t` s after it burst. Each piece is thrown up and out from somewhere among them,
+  // is soon stopped by the air, flutters down turning over and lies where it lands. Its whole flight
+  // is worked out from the lot's id and t, so there is nothing to step or save. It is drawn over the
+  // plane of the ground at the end of their way, unlit, so that it is as bright after dark, and
+  // each piece dims as it turns edge up.
+  private confetti(F: Figures, w: ClownLot, t: number) {
+    if (t < 0) return;
+    const R = w.route, total = clownRouteLen(R), end = clownAlong(R, total), x0 = end.x, z0 = end.z;
+    const fx = Math.cos(w.h), fz = -Math.sin(w.h), rx = Math.sin(w.h), rz = Math.cos(w.h);
+    const n = w.car >= 0 ? CLOWN_POP_CAR : CLOWN_POP_PED, kerb = w.pave ? CURB_H : 0;
+    const out = (1 - Math.exp(-CLOWN_POP_DRAG * t)) / CLOWN_POP_DRAG;   // how far a piece thrown at 1 m/s has gone
+    const fade = Math.min(1, t / 0.08, Math.max(0, CLOWN_POP_T - t) / CLOWN_POP_FADE);
+    F.drape = this.ground.flat ? null : this.plane.set(this.ground, x0, z0);
+    for (let i = 0; i < n; i++) {
+      const r = (k: number) => hash2(w.id, i, k, 0xc0fe77);
+      const a = (r(1) - 0.5) * w.L, b = (r(2) - 0.5) * (w.W + 1), dir = r(3) * Math.PI * 2, v = 2 + 11 * Math.sqrt(r(4)), up = 4 + 17 * r(5);
+      const fall = CLOWN_POP_FALL * (0.7 + 0.6 * r(6)), spin = 5 + 7 * r(7), ph = r(8) * Math.PI * 2, size = (0.26 + 0.24 * r(9)) * fade;
+      const floor = kerb + 0.04 + 0.03 * r(10), y = 0.3 + 2.8 * r(11) + (up + fall) * out - fall * t, down = y <= floor;
+      // (It sways as it falls, more as it slows.)
+      const sway = down ? 0 : 0.35 * Math.min(1, t) * Math.sin(t * 3.1 + ph);
+      const pitch = down ? 0 : ph + t * spin, roll = down ? 0 : t * spin * 0.6;
+      F.glow(x0 + fx * a + rx * b + Math.cos(dir) * (v * out + sway), Math.max(floor, y), z0 + fz * a + rz * b + Math.sin(dir) * (v * out + sway),
+        size, 0.03, size * 0.7, down ? dir : dir + t * 2, CLOWN_SUITS[Math.floor(r(12) * CLOWN_SUITS.length)], pitch, roll, 0.55 + 0.35 * Math.abs(Math.cos(pitch) * Math.cos(roll)));
+    }
   }
 
   // A clown: white face, red nose, a wig in tufts, a ruff, pompoms down a baggy suit, long shoes;
