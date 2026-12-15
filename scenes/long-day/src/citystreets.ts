@@ -113,7 +113,7 @@ export function dot(g: Batch, x: number, y: number, z: number, r: number, spin: 
   }
 }
 export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District, rnd: Rand, loF: Frontage, hiF: Frontage,
-  loAl: (a: number) => number, hiAl: (a: number) => number, a0: number, a1: number, feat: { el: boolean; fw: boolean; icClear: [number, number] | null; oneway?: boolean; ring?: boolean; loading?: (number | null)[]; median?: boolean; wet?: boolean[]; salt?: number; posts?: { right: boolean; s: number; r: number }[]; furniture?: [FurnitureItem[], FurnitureItem[]] | null; mono?: { ac: number; a0: number; a1: number; st: [number, number] | null } | null }) {
+  loAl: (a: number) => number, hiAl: (a: number) => number, a0: number, a1: number, feat: { el: boolean; fw: boolean; buried?: boolean; icClear: [number, number] | null; oneway?: boolean; ring?: boolean; loading?: (number | null)[]; median?: boolean; wet?: boolean[]; salt?: number; posts?: { right: boolean; s: number; r: number }[]; furniture?: [FurnitureItem[], FurnitureItem[]] | null; mono?: { ac: number; a0: number; a1: number; st: [number, number] | null } | null }) {
   const box = (b: Batch, al: number, y: number, ac: number, lal: number, h: number, lac: number, color: number) =>
     axis === 0 ? b.box(al, y, ac, lal, h, lac, color) : b.box(ac, y, al, lac, h, lal, color);
   const len = a1 - a0, mid = (a0 + a1) / 2, cl = STREET / 2;
@@ -139,7 +139,13 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
   // The storybook city's is candy cobbles (storybook-street.ts applyCandyPaving), and a modern
   // city's asphalt has its wear, patches and cracks drawn the same way (paving.ts applyModernPaving).
   g.aux.set(sAlong[0], sAlong[1], roadTag());
-  box(g, mid, -0.05, cl, len, 0.1, STREET, C.asphalt);
+  // (A climbing street between two sloped blocks, `buried`, draws only its top: the ground either
+  // side and the junctions at its ends cover the rest.)
+  if (feat.buried) {
+    const P = (u: number, v: number): [number, number] => axis === 0 ? [u, v] : [v, u];
+    const [ax, az] = P(a0, 0), [bx, bz] = P(a1, 0), [cx, cz] = P(a1, STREET), [dx, dz] = P(a0, STREET);
+    g.tri(ax, 0, az, bx, 0, bz, cx, 0, cz, C.asphalt, [0, 1, 0], true); g.tri(ax, 0, az, cx, 0, cz, dx, 0, dz, C.asphalt, [0, 1, 0], true);
+  } else box(g, mid, -0.05, cl, len, 0.1, STREET, C.asphalt);
   g.aux.set(0, 0, -1);
   CT?.streetKerbs?.(c);
   // The frontages in this segment's `along` coordinate.
