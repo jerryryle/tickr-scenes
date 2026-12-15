@@ -1,13 +1,14 @@
 // Draws Ferryport, the port hill town, from its spec below, and writes its city file and its
 // contents (docs/long-day-cities.md, "Hill towns"). The town is today's Ferryport, its streets,
-// blocks and gates unchanged, laid over rolling hills: a few round hills and the valleys between
-// them, with the shore, its quays and the land along the sea at 0.
+// blocks and gates unchanged, laid over rolling hills: a few hills with square crowns and the valleys
+// between them, with the shore, its quays and the land along the sea at 0.
 //
 // Each junction's height is the hills' height there rounded to a step of FP_STEP m, and no street
-// climbs more than one step, so every street is level or climbs one step, and nearly every block
-// keeps a level face on each of its levels, where the truck stops. A block whose corners share one
-// step is level; any other is a tier block, with rows of lots on its level faces and a bank between
-// them (tools/hilltown.ts hdTierLots).
+// climbs more than one step, so every street is level or climbs one step, and every block keeps a
+// level face, where the truck stops. A block whose corners share one step is level; any other is a
+// tier block, with lots on its level faces and bank houses on the slope (tools/hilltown.ts
+// hdTierLots). Most of Ferryport's blocks are too shallow for two rows and the bank between them,
+// and have one row, on their lower faces.
 //
 // Run it with make ferrydraft [WRITE=1] [ARGS="--check"]: it writes its report to
 // build/ferrydraft/ferrydraft-port-ferryport.txt (tools/hilltown.ts runHillTool).

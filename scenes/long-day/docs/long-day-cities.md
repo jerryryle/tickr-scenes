@@ -548,7 +548,7 @@ its blocks. The tools share the rest, the lots, field, bank houses, trees and ch
 measures a climbing street's blend only beside its own length, since the rock's block is not
 convex. `make ferrydraft` runs `tools/ferrydraft.ts` for Ferryport, with its report in
 `build/ferrydraft/`. Its tool gives the junctions their heights from its hills on today's flat
-file and adds the sea check to F5. `make gulchdraft` runs `tools/gulchdraft.ts` for Dry Gulch, with its report in
+file. The shared checks hold a town on the sea at 0 near its shore (F5). `make gulchdraft` runs `tools/gulchdraft.ts` for Dry Gulch, with its report in
 `build/gulchdraft/`. Its tool adds the mesa's top as held land and the rock face's zone, places
 the big-box stores and groceries a tractor-trailer serves, and refuses a draft without one at the
 kerb. The rest of this section describes Millbrook's tool, and the others differ only where

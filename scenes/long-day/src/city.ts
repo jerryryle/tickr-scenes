@@ -788,7 +788,7 @@ function buildBlockPart(ground: Batch, solid: Batch, plan: CityPlan, blk: CBlock
 // of one colour merged into rectangles. A cell touches a block where one of its corners lies in the
 // block or one of the block's corners lies in it. A cell with all four corners in one building's or
 // hill house's footprint, shrunk by FOOT_IN, lies under the building or inside the house's
-// foundation and is left out. Each triangle carries its face's normal: a level one in the lawn's green,
+// foundation and is left out, in the tile whose chunk draws the block (cityBatches) only. Each triangle carries its face's normal: a level one in the lawn's green,
 // a sloping one (its corners more than 2 cm apart in height) in a darker green (slopeGreen), and one
 // steeper than FIELD_STEEP in the style's rock colour (CityStyle.rock, CW.rock when unset). A
 // cell's corners off the block lie under its pavement, which the field holds at the pavement's datum
@@ -822,6 +822,7 @@ export function fieldGround(g: Batch, plan: CityPlan, cx: number, cz: number) {
     for (let j = ja; j <= jb; j++) for (let i = ia; i <= ib; i++) if (inPoly(poly, X(i), Z(j))) to[j * W + i] = v;
   };
   let fid = 0;
+  const owns = G.tile(cx, cz).blocks;
   for (const b of blocks) {
     const B = G.blocks[b];
     fill(B.poly, inB, 1);
@@ -830,6 +831,8 @@ export function fieldGround(g: Batch, plan: CityPlan, cx: number, cz: number) {
       const u = (x - X(0)) / c, v = (z - Z(0)) / c;
       for (let j = Math.ceil(v) - 1; j <= Math.floor(v); j++) for (let i = Math.ceil(u) - 1; i <= Math.floor(u); i++) if (i >= 0 && j >= 0 && i < W - 1 && j < Hn - 1) touch[j * W + i] = 1;
     }
+    // (Another tile's block: its buildings are drawn with that tile's chunk, so the field stays.)
+    if (!owns.includes(b)) continue;
     for (const r of plan.contents?.blocks.get(b) ?? []) {
       const rect = r.rect as number[] | undefined, at = r.at;
       if (!rect || !at || (r.k !== "hillHouse" && (!LOT_BUILDINGS.has(r.k) || typeof r.side !== "number" || r.side < 0))) continue;
