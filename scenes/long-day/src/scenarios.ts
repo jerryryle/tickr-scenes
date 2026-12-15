@@ -132,8 +132,8 @@ export const SCENARIOS: Record<string, Scenario> = {
     visits: { 0: { city: "port-north-harbor", arriveBy: "r26", truck: "box26", hour: 10.3, season: "autumn", weather: "clear", stops: [{ stops: [{ kind: "swap", at: "6,-2", truck: "box16" }] }] } },
   },
   // A hand-over from one city to the next, which starts when the truck gets there (journey.ts
-  // cityStart; about 2145.4 s in), from a start frame pinned at 2030 s in the first city (seed
-  // 659803215 under AUTUMN_NOON, at 33:51.6): played across it, 115 s in, to 160 s, then scrubbed
+  // cityStart; about 1771.5 s in), from a start frame pinned at 1660 s in the first city (seed
+  // 659803215 under AUTUMN_NOON, at 27:41): played across it, 111 s in, to 160 s, then scrubbed
   // back across it to 80 s. If the journey changes and the hand-over moves, the frame still holds
   // the moment; once the frame no longer loads, recapture it (make capture SCENARIO=scrub-handover)
   // and check the hand-over in a camlog render ("arrived in city 1").

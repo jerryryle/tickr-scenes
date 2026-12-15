@@ -8,13 +8,22 @@
 // a swap stands back from the corner by the leg its wide right out needs (journey.ts). And it drives
 // a visit to Puget Point with its stops written down (PUGET), whose drop at Old Town Grocery is a
 // kerb stop it pulls away from into a right turn 20 m on.
+// And on Cedar Junction's winding roads (docs/long-day-cities.md "Winding roads"), each driven both
+// ways, no corner of the rig comes OVER_MAX over the centre line or the kerb: its trailer once cut
+// up to 1.8 m over the double yellow line on a left-hand bend. (The first RUN_IN metres, where it
+// still comes over from its turn onto the road, and the last, where it pulls over, are not judged.)
 // Args (all optional): minutes seed...
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
 import { SIM_DT } from "../src/sim.ts";
 import { parseVisitSpec } from "../src/visits.ts";
 import type { VisitSpec } from "../src/visits.ts";
-import { SPECS, TRAILER, truckExtents } from "../src/truckspec.ts";
+import { KINGPIN_TO_AXLES, SPECS, TRAILER, truckExtents } from "../src/truckspec.ts";
+import { Path } from "../src/route.ts";
+import { roadChains } from "../src/ground.ts";
+import { CityPlan } from "../src/cityplan.ts";
+import { STYLES } from "../src/styles.ts";
+import { cityById } from "../src/visits.ts";
 import { TILE } from "../src/citygraph.ts";
 {
   const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2), CUT_MAX = 0.3, errs: string[] = [];
@@ -22,6 +31,32 @@ import { TILE } from "../src/citygraph.ts";
   const PUGET: VisitSpec = {"city":"port-puget-point","arriveBy":"r65","truck":"tractor","season":"autumn","weather":"clear","snow":false,"freight":"none","index":0,"clock":0,"jobs":1,"dressing":1849033403,"gags":1252721544,"drive":1,"stops":[{"stops":[{"kind":"pickup","at":"7,1","cargo":"pallets","units":5,"job":15},{"kind":"drop","at":"7,-2","cargo":"pallets","units":3,"job":15},{"kind":"drop","at":"5,2","cargo":"pallets","units":2,"job":15}],"counter":15,"noSwap":false,"intercity":false}]};
   const minutes = Number(argv[0] ?? 15), seeds: (string | VisitSpec)[] = argv.length > 1 ? argv.slice(1) : ["1:city=metro-midtown,truck=tractor", "1:city=desert-dry-gulch,truck=tractor", PUGET];
   const TILE_R = 5;
+  {
+    const OVER_MAX = 0.25, RUN_IN = 30, STEP = 0.1, ROAD = 6, HALF = 1.25;
+    const F = cityById("mainstreet-cedar-junction")!, G = new CityPlan(F.key, STYLES[F.style]).graph, fw = SPECS.tractor.fifthWheel!, nose = truckExtents("tractor").front;
+    let worstMid = 0, worstKerb = 0, roads = 0;
+    for (const one of roadChains(G)) for (const ch of [one, [...one].reverse().map((d) => d ^ 1)]) {
+      const end = ch[ch.length - 1], p = new Path(G, { d: ch[0], before: G.faceLen(ch[0]) - 14, edges: ch.slice(1), after: G.faceLen(end) - 14, wide: true, lane: 1.5 });
+      // (The road's centre line every half metre, to measure a point's offset to its right from.)
+      const mid = ch.flatMap((d) => { const st = G.streets[d >> 1], n = Math.ceil(G.faceLen(d) * 2); return Array.from({ length: n + 1 }, (_, i) => G.facePt(d, G.faceLen(d) * i / n, -st.half)); });
+      const off = (x: number, z: number) => { let c = mid[0], best = Infinity; for (const m of mid) { const D = (x - m.x) ** 2 + (z - m.z) ** 2; if (D < best) { best = D; c = m; } } return (x - c.x) * Math.sin(c.h) + (z - c.z) * Math.cos(c.h); };
+      const q = { x: 0, z: 0, h: 0, k: 0 };
+      let th = NaN, kx = 0, kz = 0, over = 0, kerb = 0;
+      for (let i = 0; i * STEP < p.length - RUN_IN; i++) {
+        p.peek(i * STEP, q);
+        const nx = q.x + Math.cos(q.h) * fw, nz = q.z - Math.sin(q.h) * fw;
+        if (i === 0) th = q.h; else { const ax = kx - Math.cos(th) * KINGPIN_TO_AXLES, az = kz + Math.sin(th) * KINGPIN_TO_AXLES; th = Math.atan2(az - nz, nx - ax); }
+        kx = nx; kz = nz;
+        if (i % 10 || i * STEP < RUN_IN) continue;
+        for (const [x, z, h, a, hw] of [[q.x, q.z, q.h, nose, HALF], [kx, kz, th, TRAILER.front, TRAILER.hw], [kx, kz, th, -KINGPIN_TO_AXLES, TRAILER.hw], [kx, kz, th, TRAILER.rear, TRAILER.hw]])
+          for (const sd of [-1, 1]) { const o = off(x + Math.cos(h) * a + Math.sin(h) * hw * sd, z - Math.sin(h) * a + Math.cos(h) * hw * sd); over = Math.max(over, -o); kerb = Math.max(kerb, o - ROAD); }
+      }
+      roads++; worstMid = Math.max(worstMid, over); worstKerb = Math.max(worstKerb, kerb);
+      if (over > OVER_MAX || kerb > OVER_MAX) errs.push(`${G.streets[ch[0] >> 1].name}: the rig comes ${over.toFixed(2)} m over the centre line and ${kerb.toFixed(2)} m over the kerb`);
+    }
+    console.log(`offtrack: ${roads} drives of winding roads, at worst ${worstMid.toFixed(2)} m over the centre line and ${worstKerb.toFixed(2)} m over the kerb`);
+    if (!roads) errs.push("no winding roads to drive");
+  }
   for (const run of seeds) {
     const [seedS, spec] = typeof run === "string" ? [run.split(":")[0], run.split(":").slice(1).join(":")] : ["1", ""], seed = Number(seedS);
     const visit = typeof run === "string" ? (spec ? parseVisitSpec(spec) : undefined) : run;

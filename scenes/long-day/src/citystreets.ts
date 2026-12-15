@@ -13,7 +13,8 @@ import { keepClear, DC, EL_COLUMNS, ELEVATED_Y, elevatedBent, parkedObstacle, PA
 import { PK } from "./cityprobes.ts";
 import type { FurnitureItem } from "./decor.ts";
 import { STREET, KERB, CURB_H } from "./grid.ts";
-import { inPoly, polyDist } from "./citygraph.ts";
+import { ARC_STEP, inPoly, polyDist } from "./citygraph.ts";
+import type { CStreet } from "./citygraph.ts";
 import { C, CS, CT } from "./palette.ts";
 import type { StreetCtx } from "./themebuild.ts";
 import type { Rand } from "./rng.ts";
@@ -112,11 +113,67 @@ export function dot(g: Batch, x: number, y: number, z: number, r: number, spin: 
     g.tri(x, y, z, x + Math.cos(b1) * r, y, z + Math.sin(b1) * r, x + Math.cos(b0) * r, y, z + Math.sin(b0) * r, c);
   }
 }
+// A curved street (tile-local, ox and oz the tile's corner), drawn along its arc and over its
+// profile: its asphalt, its pavements with their kerbs, and its centre and lane lines. It is a
+// stretch of a winding road between two joints (citygraph.ts CNode.joint), so it has no crosswalk,
+// stop line, driveway or furniture, and its lamps and trees are its city's listed ones.
+const CURVE_STEP = 5;   // m: the longest straight piece of one
+export function buildCurve(g: Batch, plan: CityPlan, st: CStreet, ox: number, oz: number) {
+  const G = plan.graph, gr = plan.ground, n = Math.max(2, Math.ceil(Math.abs(st.k) * st.len / ARC_STEP), Math.ceil(st.len / CURVE_STEP)), q = { x: 0, z: 0, h: 0 };
+  // (A strip from s0 to s1 along, between offsets o0 and o1 to the right at height y over the street,
+  // in pieces of its own from i0 to i1 of `m` even ones.)
+  const at = (s: number, o: number, y: number): [number, number, number] => { G.streetPt(st.id, s, o, q); return [q.x - ox, gr.street(st.id, s) + y, q.z - oz]; };
+  const strip = (s0: number, s1: number, o0: number, o1: number, y: number, color: number, tag: number | null, m: number) => {
+    for (let i = 0; i < m; i++) {
+      const a = s0 + (s1 - s0) * i / m, b = s0 + (s1 - s0) * (i + 1) / m, A = at(a, o0, y), B = at(b, o0, y), C1 = at(b, o1, y), D = at(a, o1, y);
+      if (tag !== null) { const h = st.h0 + st.k * (a + b) / 2; g.aux.set(Math.cos(h), -Math.sin(h), tag); }
+      g.tri(...A, ...B, ...C1, color, undefined, tag !== null); g.tri(...A, ...C1, ...D, color, undefined, tag !== null);
+    }
+  };
+  const L = st.len, road = st.half - st.kerb;
+  strip(0, L, -road - 0.02, road + 0.02, 0, C.asphalt, roadTag(), n);
+  for (const sd of [-1, 1]) {
+    strip(0, L, sd * road, sd * st.half, CURB_H, C.sidewalk, walkTag(), n);
+    // (The kerb: its pale top edge, and its face down to the road.)
+    g.aux.set(0, 0, -1);
+    strip(0, L, sd * road, sd * (road + 0.25), CURB_H + 0.008, C.curb, null, n);
+    for (let i = 0; i < n; i++) {
+      const a = L * i / n, b = L * (i + 1) / n, A = at(a, sd * road, 0), B = at(b, sd * road, 0), up = CURB_H + 0.008, h = st.h0 + st.k * (a + b) / 2, f: [number, number, number] = [-sd * Math.sin(h), 0, -sd * Math.cos(h)];
+      g.tri(A[0], A[1], A[2], B[0], B[1], B[2], B[0], B[1] + up, B[2], C.curb, f); g.tri(A[0], A[1], A[2], B[0], B[1] + up, B[2], A[0], A[1] + up, A[2], C.curb, f);
+    }
+  }
+  g.aux.set(0, 0, -1);
+  for (const o of [-0.15, 0.15]) strip(0, L, o - 0.06, o + 0.06, 0.02, C.yellow, null, n);
+  for (const o of [-3, 3]) for (let p = 3; p + 3 <= L; p += 9) strip(p, p + 3, o - 0.06, o + 0.06, 0.022, C.white, null, 1);
+}
+// The guard rails of a winding road's street st (tile-local): on a side where the land past the
+// pavement falls RAIL_DROP m or more within RAIL_LOOK m, a steel beam on posts along the pavement's
+// back, so the road reads as cut into its hill.
+const RAIL_DROP = 1.2, RAIL_LOOK = 7, RAIL_POST = 4, RAIL_STEEL = 0xb4b9bd;
+export function guardRails(s: Batch, plan: CityPlan, st: CStreet, ox: number, oz: number) {
+  const G = plan.graph, gr = plan.ground, a0 = G.faceA0(st.id * 2), a1 = G.faceA1(st.id * 2), n = Math.max(1, Math.round((a1 - a0) / RAIL_POST)), q = { x: 0, z: 0, h: 0 };
+  for (const sd of [-1, 1]) {
+    let last: [number, number, number] | null = null;
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + (a1 - a0) * i / n, y = gr.street(st.id, a);
+      G.streetPt(st.id, a, sd * (st.half + RAIL_LOOK), q);
+      if (y - gr.at(q.x, q.z) < RAIL_DROP) { last = null; continue; }
+      G.streetPt(st.id, a, sd * (st.half - 0.15), q);
+      const P: [number, number, number] = [q.x - ox, y + CURB_H, q.z - oz];
+      s.box(P[0], P[1] + 0.36, P[2], 0.12, 0.72, 0.12, shade(RAIL_STEEL, 0.75), q.h);
+      if (last) {
+        const dx = P[0] - last[0], dy = P[1] - last[1], dz = P[2] - last[2], run = Math.hypot(dx, dz);
+        s.boxR((P[0] + last[0]) / 2, (P[1] + last[1]) / 2 + 0.6, (P[2] + last[2]) / 2, Math.hypot(run, dy) + 0.05, 0.3, 0.07, RAIL_STEEL, 0, Math.atan2(-dz, dx), Math.atan2(dy, run));
+      }
+      last = P;
+    }
+  }
+}
 export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District, rnd: Rand, loF: Frontage, hiF: Frontage,
-  loAl: (a: number) => number, hiAl: (a: number) => number, a0: number, a1: number, feat: { el: boolean; fw: boolean; buried?: boolean; icClear: [number, number] | null; oneway?: boolean; ring?: boolean; loading?: (number | null)[]; median?: boolean; wet?: boolean[]; salt?: number; posts?: { right: boolean; s: number; r: number }[]; furniture?: [FurnitureItem[], FurnitureItem[]] | null; mono?: { ac: number; a0: number; a1: number; st: [number, number] | null } | null }) {
+  loAl: (a: number) => number, hiAl: (a: number) => number, a0: number, a1: number, feat: { el: boolean; fw: boolean; joints?: [boolean, boolean]; buried?: boolean; icClear: [number, number] | null; oneway?: boolean; ring?: boolean; loading?: (number | null)[]; median?: boolean; wet?: boolean[]; salt?: number; posts?: { right: boolean; s: number; r: number }[]; furniture?: [FurnitureItem[], FurnitureItem[]] | null; mono?: { ac: number; a0: number; a1: number; st: [number, number] | null } | null }) {
   const box = (b: Batch, al: number, y: number, ac: number, lal: number, h: number, lac: number, color: number) =>
     axis === 0 ? b.box(al, y, ac, lal, h, lac, color) : b.box(ac, y, al, lac, h, lal, color);
-  const len = a1 - a0, mid = (a0 + a1) / 2, cl = STREET / 2;
+  const len = a1 - a0, mid = (a0 + a1) / 2, cl = STREET / 2, [j0, j1] = feat.joints ?? [false, false];
   // A flat quad on the ground batch, from u0 to u1 along and v0 to v1 across, at height y.
   const flat = (u0: number, u1: number, v0: number, v1: number, y: number, color: number) => {
     const P = (u: number, v: number): [number, number] => axis === 0 ? [u, v] : [v, u];
@@ -232,8 +289,9 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
     if (!feat.oneway) CT.centreLine(c);
   } else if (!feat.oneway) {
     // (Yellow 4 mm under the white, which can cross it where streets meet: shared planes flicker.)
-    box(g, mid, M - 0.002, cl - 0.15, len - 8, MH - 0.004, 0.12, C.yellow);
-    box(g, mid, M - 0.002, cl + 0.15, len - 8, MH - 0.004, 0.12, C.yellow);
+    // (Up to the end at a joint, where the road runs on into a curve.)
+    const l0 = a0 + (j0 ? 0 : 4), l1 = a1 - (j1 ? 0 : 4);
+    for (const d of [-0.15, 0.15]) box(g, (l0 + l1) / 2, M - 0.002, cl + d, l1 - l0, MH - 0.004, 0.12, C.yellow);
   }
   // Loading zones (lo side, hi side): 16 m of yellow kerb, inside the street's ends, and no
   // markings on the road.
@@ -255,9 +313,10 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
   else if (CT?.crossings) CT.crossings(c);
   else {
     const stop = (at: number, lo: number, hi: number) => box(g, at, M, (lo + hi) / 2, 0.4, MH, hi - lo - 0.5, C.white);
-    stop(a1 - (STOP_BACK - 0.2), fwdLo, fwdHi);
-    if (!feat.oneway) stop(a0 + (STOP_BACK - 0.2), backLo, backHi);
-    for (const c0 of [a0 + 0.3, a1 - 3.3])
+    // (None at a joint: citygraph.ts CNode.joint.)
+    if (!j1) stop(a1 - (STOP_BACK - 0.2), fwdLo, fwdHi);
+    if (!feat.oneway && !j0) stop(a0 + (STOP_BACK - 0.2), backLo, backHi);
+    for (const c0 of [...(j0 ? [] : [a0 + 0.3]), ...(j1 ? [] : [a1 - 3.3])])
       for (let ac = KERB + 0.6; ac < STREET - KERB - 0.4; ac += 1.0) box(g, c0 + 1.4, M, ac, 2.8, MH, 0.5, C.white);
   }
   // Streetlights on both sidewalks, staggered; street trees where the district has them. (A city

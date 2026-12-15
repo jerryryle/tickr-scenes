@@ -26,8 +26,10 @@ import type { Steps } from "./slices.ts";
 import type { Ground } from "./ground.ts";
 
 export const TILE = 60;
+const JOINT_TURN = 0.01;   // rad: the most two streets turn where they meet at a joint (CNode.joint), which a file's rounding to the centimetre stays under
 const HOME_REACH = 1;   // m (CityGraph.homesOver)
 export const MIN_FRONTAGE = 12;
+export const ARC_STEP = 0.07;   // rad: how far a curved street turns over each straight piece it is drawn in, at most (city.ts buildCurve), its blocks' edges with it
 export type GMove = "S" | "L" | "R";
 export type Control = "signal" | "stop" | "none";
 
@@ -40,6 +42,10 @@ export interface CNode {
   kx: number; kz: number;       // a key for seeded hashes (the old grid's ix, iz)
   phaseOf: number[];            // signal phase of each arm's approach (index into arms)
   phases: number;               // how many phases the signal cycles through (1: none)
+  // Whether it is a joint: two streets, one of them curved at least, that run on into each other in
+  // one line. It is no junction, only a point where a winding road's curvature changes: it has no
+  // plate, mouth, stop line or crosswalk, and in a hill town the road's grade runs on through it.
+  joint: boolean;
   sigKey?: [number, number, number];   // a light linked to a near one (signals.ts linkSignals): the key its offset hashes, and seconds on from that
 }
 export interface CStreet {
@@ -129,7 +135,7 @@ export class CityGraph {
   // ---- building (tools/citygen.ts) -------------------------------------------------------------
   addNode(x: number, z: number, kx: number, kz: number, y = 0): number {
     const id = this.nodes.length;
-    this.nodes.push({ id, x, z, y, arms: [], control: "signal", kx, kz, phaseOf: [], phases: 1 });
+    this.nodes.push({ id, x, z, y, arms: [], control: "signal", kx, kz, phaseOf: [], phases: 1, joint: false });
     this.nodeKey.set(`${kx},${kz}`, id);
     return id;
   }
@@ -154,6 +160,7 @@ export class CityGraph {
     for (const n of this.nodes) {
       // Anticlockwise from east (h from -pi up to pi), ties by street id: deterministic.
       n.arms.sort((p, q) => (p.h - q.h) || (p.street - q.street));
+      n.joint = n.arms.length === 2 && n.arms.some((a) => this.streets[a.street].k !== 0) && Math.abs(wrapPi(n.arms[0].h - n.arms[1].h - Math.PI)) < JOINT_TURN;
       this.mouths(n);
       this.phasesOf(n);
     }
@@ -168,7 +175,7 @@ export class CityGraph {
   private mouths(n: CNode) {
     const A = n.arms, m = A.length;
     for (const a of A) a.mouth = 0;
-    if (m < 2) return;
+    if (m < 2 || n.joint) return;
     for (let i = 0; i < m; i++) {
       const a = A[i], b = A[(i + 1) % m];
       const gap = m === 2 && i === 1 ? wrapPi(A[0].h - A[1].h) + (wrapPi(A[0].h - A[1].h) < 0 ? 2 * Math.PI : 0) : (b.h - a.h + 2 * Math.PI) % (2 * Math.PI);
@@ -247,7 +254,7 @@ export class CityGraph {
     for (const B of this.blocks) {
       if (B.square || B.water || B.park) continue;
       yield;
-      const faces = B.faces.slice().sort((p, q) => (this.faceA1(q) - this.faceA0(q)) - (this.faceA1(p) - this.faceA0(p)) || p - q);
+      const faces = B.faces.filter((f) => this.streets[f >> 1].k === 0).sort((p, q) => (this.faceA1(q) - this.faceA0(q)) - (this.faceA1(p) - this.faceA0(p)) || p - q);
       for (const f of faces) {
         const A0 = this.faceA0(f), A1 = this.faceA1(f);
         // (A metre or so short is room enough: what a site puts at its very edges is fences and
@@ -289,7 +296,7 @@ export class CityGraph {
       const f = cyc[i], g = cyc[(i + 1) % cyc.length];
       const st = this.streets[f >> 1];
       if (st.k !== 0) {
-        const L = st.len, a0 = this.faceA0(f), a1 = L - this.faceEndMouth(f), n = Math.max(2, Math.ceil(Math.abs(st.k) * L / 0.2));
+        const L = st.len, a0 = this.faceA0(f), a1 = L - this.faceEndMouth(f), n = Math.max(2, Math.ceil(Math.abs(st.k) * L / ARC_STEP));
         for (let j = 1; j < n; j++) { const p = this.facePt(f, a0 + (a1 - a0) * j / n, 0); out.push([p.x, p.z]); }
       }
       out.push(this.corner(f, g));
@@ -298,11 +305,12 @@ export class CityGraph {
   }
   // Where face f's sidewalk back meets the next face g's, round the corner at f's end node.
   corner(f: number, g: number): [number, number] {
+    const joint = this.nodes[this.dedgeTo(f)].joint;
     const lf = this.faceLen(f), pf = this.facePt(f, lf, 0), pg = this.facePt(g, 0, 0);
     const hf = pf.h, hg = pg.h;
     const df = [Math.cos(hf), -Math.sin(hf)], dg = [Math.cos(hg), -Math.sin(hg)];
     const den = df[0] * dg[1] - df[1] * dg[0];
-    if (Math.abs(den) < 1e-6) return [(pf.x + pg.x) / 2, (pf.z + pg.z) / 2];
+    if (joint || Math.abs(den) < 1e-6) return [(pf.x + pg.x) / 2, (pf.z + pg.z) / 2];
     const t = ((pg.x - pf.x) * dg[1] - (pg.z - pf.z) * dg[0]) / den;
     return [pf.x + df[0] * t, pf.z + df[1] * t];
   }
@@ -475,7 +483,8 @@ export class CityGraph {
   faceA1(f: number) { return this.faceLen(f) - this.faceEndMouth(f); }
   // Whether a face is long enough to front onto (a truck can stop along it, a building faces it):
   // between close intersections a face can be a sliver.
-  hasFrontage(f: number) { return this.faceA1(f) - this.faceA0(f) >= MIN_FRONTAGE; }
+  // (A curved face has none: lots and stops are laid out along straight ones.)
+  hasFrontage(f: number) { return this.streets[f >> 1].k === 0 && this.faceA1(f) - this.faceA0(f) >= MIN_FRONTAGE; }
   // The point (a, n) of a face's frontage frame, and the heading along it (the dedge's).
   facePt(f: number, a: number, n: number, out: GPt = { x: 0, z: 0, h: 0 }): GPt {
     const st = this.streets[f >> 1];

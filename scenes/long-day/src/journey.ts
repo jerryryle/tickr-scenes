@@ -923,10 +923,11 @@ export class Journey {
     // rather than wait at the kerb.
     if (!first && (tooLong || st.cityTime > C * 0.6)) { final(); return; }
     // Nothing near (at the edge of town, the facilities a cargo comes from may all be far off):
-    // look across the whole town before giving up, so the truck never sits at the kerb idle.
+    // look across the whole town before giving up, so the truck never sits at the kerb idle. A job
+    // found there that doesn't fit the time left sends it to the final pickup, as above.
     if (!first && !tooLong) {
       first = this.makeJob(bx, bz, false, false, 0, 2 * (CITY_HI - CITY_LO + 1));
-      if (first && st.cityTime + this.estimate(first, here) + reserve > C) first = null;
+      if (first && st.cityTime + this.estimate(first, here) + reserve > C) { final(); return; }
     }
     if (!first) { this.log("no job found; cruising"); return; }
     // A mixed load now and then: a second pickup near the first, then all drops by nearest next.
@@ -985,6 +986,12 @@ export class Journey {
     let ownNear: Set<string> | null = null;
     const ownHas = (k: { id: string }) => (ownNear ??= new Set([...own!].filter((id) => this.findNear(CARGO_BY_ID.get(id)!.from, bx, bz, 14, here, 1).length > 0))).has(k.id);
     const seaHas = (k: { id: string }) => (seaNear ??= new Set([...SEA_CARGO].filter((id) => this.findNear(CARGO_BY_ID.get(id)!.from, bx, bz, SEARCH, here, 1).length > 0))).has(k.id);
+    const inTown = new Map<string, boolean>();
+    const townHas = (k: (typeof CARGO)[number]) => {
+      let has = inTown.get(k.id);
+      if (has === undefined) inTown.set(k.id, has = truckCarries(st.truck, k.truck) && (!own || own.has(k.id)) && [k.from, k.to].every((f) => this.findNear(f, bx, bz, reach, here, 1, st.truck).length > 0));
+      return has;
+    };
     for (let attempt = 0; attempt < 24; attempt++) {
       st.jobCounter++;
       // When a swap is due, the first attempts draw from that pool, so the truck really changes.
@@ -1001,8 +1008,9 @@ export class Journey {
       const c = freight ? CARGO_BY_ID.get(freight.cargo)! : forced || shore || period ||
         (change && pickCargo(this.rand(1), this.rand(2), this.cfg.humorFrequency, season, (k) => pool!.has(k.id), own)) ||
         // (The look across the whole town, drawStops' last try, draws what this truck carries: a
-        // tractor-trailer carries one cargo, and a town with no rental lot it can reach has no swap.)
-        (reach > 0 && pickCargo(this.rand(1), this.rand(2), this.cfg.humorFrequency, season, (k) => truckCarries(st.truck, k.truck) && (!own || own.has(k.id)), own)) ||
+        // tractor-trailer carries one cargo, and a town with no rental lot it can reach has no swap.
+        // It draws only cargo the town has both a source and a drop for.)
+        (reach > 0 && pickCargo(this.rand(1), this.rand(2), this.cfg.humorFrequency, season, (k) => townHas(k), own)) ||
         pickCargo(this.rand(1), this.rand(2), this.cfg.humorFrequency, season, own ? (k) => own.has(k.id) : undefined, own)!;
       // The final pickup goes in any truck that can carry all of the next city's freight (it
       // changes to the next city's truck at the country truck stop); otherwise swap first.

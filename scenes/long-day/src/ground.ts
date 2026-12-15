@@ -1,8 +1,7 @@
 // The ground of a hill town (a format-2 city file, cityfile.ts): one height object per plan,
 // CityPlan.ground, which answers the height of the datum anywhere in the city's land. Every other
-// city is flat and holds FLAT. Millbrook and Ravensgate are the hill towns, and their drafting tools
-// (tools/hilldraft.ts, tools/ravensdraft.ts) draw them with their junctions' heights and bake their
-// height fields.
+// city is flat and holds FLAT. Each hill town's drafting tool (docs/long-day-cities.md, "The drafting
+// tools") draws it with its junctions' heights and bakes its height field.
 //
 // The datum is the height that is 0 in a flat city: the road's surface on a street or junction, a
 // lot's door base on its pad, the block base elsewhere in a block. Everything the code puts at a
@@ -19,6 +18,10 @@
 //    between the mouths and g = (y1 - y0) / (E - c). The curve is min(VERT_CURVE, E / 2) long, or
 //    longer on a steep grade, so none bends tighter than VERT_RADIUS (easeOf). The profile is C1 and
 //    its steepest grade is g. Across the street it is flat.
+//    A winding road, a chain of streets joined at joints (citygraph.ts CNode.joint), has one such
+//    profile over its whole length, from the junction at one end to the one at the other, so its
+//    grade runs on through its bends. A joint's height is the profile's there, whatever its file
+//    gives.
 // 3. A block whose junctions share one height is level at it (its base).
 // 4. A sloped block, a land block whose junctions differ in height, is the height field's (FieldGrid,
 //    HillGround.field): a grid of heights the drafting tool bakes, which holds every lot's open area and the
@@ -103,6 +106,19 @@ export function easeOf(E: number, rise: number): { c: number; g: number } {
 export function maxRise(E: number, gmax: number): number {
   const g = Math.min(gmax, E / (2 * VERT_RADIUS));
   return Math.max(0, g * (E - Math.max(Math.min(VERT_CURVE, E / 2), g * VERT_RADIUS)));
+}
+// The winding roads of a graph, each a chain of dedges from one junction to another joined at
+// joints (citygraph.ts CNode.joint). A street with no joint at either end is in none.
+export function roadChains(G: CityGraph): number[][] {
+  const out: number[][] = [], seen = new Set<number>(), joint = (n: number) => G.nodes[n].joint;
+  for (const st of G.streets) for (const d0 of [st.id * 2, st.id * 2 + 1]) {
+    if (seen.has(d0 >> 1) || joint(G.dedgeFrom(d0)) || !joint(G.dedgeTo(d0))) continue;
+    const ch = [d0];
+    for (let d = d0; joint(G.dedgeTo(d));) { const a = G.nodes[G.dedgeTo(d)].arms.find((q) => q.street !== d >> 1)!; d = a.street * 2 + a.end; ch.push(d); }
+    for (const d of ch) seen.add(d >> 1);
+    out.push(ch);
+  }
+  return out;
 }
 const CHORD = 0.02;             // how far a drape's straight piece may miss a vertical curve, at most (m: cuts)
 
@@ -200,6 +216,8 @@ export class HillGround implements Ground {
   // (Per street: its profile's y0, y1, first mouth m0, eased length E, curve c and grade g; and its
   // line for projecting a point onto it: straight, its start and direction; an arc, its centre, its
   // start's angle round it, its radius and curvature.)
+  // (A street's profile is its chain's, read at co + cd s: cy0 and cy1 are the chain's ends' heights.)
+  private readonly cy0: Float64Array; private readonly cy1: Float64Array; private readonly co: Float64Array; private readonly cd: Float64Array;
   private readonly y0: Float64Array; private readonly y1: Float64Array; private readonly m0: Float64Array;
   private readonly E: Float64Array; private readonly c: Float64Array; private readonly g: Float64Array;
   private readonly sx: Float64Array; private readonly sz: Float64Array; private readonly sc: Float64Array; private readonly ss: Float64Array;
@@ -239,10 +257,12 @@ export class HillGround implements Ground {
     this.sx = new Float64Array(S); this.sz = new Float64Array(S); this.sc = new Float64Array(S); this.ss = new Float64Array(S);
     this.sk = new Float64Array(S); this.sr = new Float64Array(S); this.sa = new Float64Array(S);
     this.len = new Float64Array(S); this.band = new Float64Array(S); this.mEnd = new Float64Array(S);
+    this.cy0 = new Float64Array(S); this.cy1 = new Float64Array(S); this.co = new Float64Array(S); this.cd = new Float64Array(S).fill(1);
     for (const st of G.streets) {
       const i = st.id, m0 = G.faceA0(i * 2), m1 = G.faceEndMouth(i * 2), E = Math.max(0, st.len - m0 - m1), y0 = this.ny[st.n0], y1 = this.ny[st.n1];
       const { c, g } = easeOf(E, y1 - y0);
       this.y0[i] = y0; this.y1[i] = y1; this.m0[i] = m0; this.E[i] = E; this.c[i] = c; this.g[i] = g;
+      this.cy0[i] = y0; this.cy1[i] = y1; this.co[i] = -m0;
       this.len[i] = st.len; this.band[i] = st.half + 1; this.mEnd[i] = st.len - m1;
       this.sk[i] = st.k; this.sc[i] = Math.cos(st.h0); this.ss[i] = Math.sin(st.h0);
       if (Math.abs(st.k) < 1e-9) { this.sx[i] = st.x0; this.sz[i] = st.z0; this.sk[i] = 0; }
@@ -250,6 +270,22 @@ export class HillGround implements Ground {
         const r = 1 / st.k;
         this.sx[i] = st.x0 - Math.sin(st.h0) * r; this.sz[i] = st.z0 - Math.cos(st.h0) * r;
         this.sr[i] = Math.abs(r); this.sa[i] = Math.atan2(st.z0 - this.sz[i], st.x0 - this.sx[i]);
+      }
+    }
+    for (const ch of roadChains(G)) {
+      const a = ch[0], b = ch[ch.length - 1], y0 = this.ny[G.dedgeFrom(a)], y1 = this.ny[G.dedgeTo(b)], m0 = G.faceA0(a);
+      const E = Math.max(0, ch.reduce((t, d) => t + G.faceLen(d), 0) - m0 - G.faceEndMouth(b)), { c, g } = easeOf(E, y1 - y0);
+      let at = -m0;
+      for (const d of ch) {
+        const i = d >> 1, L = G.faceLen(d);
+        this.E[i] = E; this.c[i] = c; this.g[i] = g; this.cy0[i] = y0; this.cy1[i] = y1;
+        this.cd[i] = d & 1 ? -1 : 1; this.co[i] = d & 1 ? at + L : at;
+        at += L;
+      }
+      for (const d of ch) {
+        const i = d >> 1;
+        this.y0[i] = this.street(i, 0); this.y1[i] = this.street(i, this.len[i]);
+        if (d !== b) this.ny[G.dedgeTo(d)] = d & 1 ? this.y0[i] : this.y1[i];
       }
     }
     // Each block's base, and whether it is sloped: a land block whose junctions differ in height,
@@ -387,18 +423,18 @@ export class HillGround implements Ground {
   }
   protected inBlock(b: number, x: number, z: number): number { return this.sl[b] ? this.field(x, z) : this.base[b]; }
   street(i: number, s: number): number {
-    const u = s - this.m0[i], E = this.E[i], c = this.c[i], g = this.g[i];
-    if (g === 0) return this.y0[i];
-    if (u <= 0) return this.y0[i];
-    if (u >= E) return this.y1[i];
-    if (u < c) return this.y0[i] + g * u * u / (2 * c);
-    if (u <= E - c) return this.y0[i] + g * (u - c / 2);
-    return this.y1[i] - g * (E - u) * (E - u) / (2 * c);
+    const u = this.co[i] + this.cd[i] * s, E = this.E[i], c = this.c[i], g = this.g[i], y0 = this.cy0[i];
+    if (g === 0) return y0;
+    if (u <= 0) return y0;
+    if (u >= E) return this.cy1[i];
+    if (u < c) return y0 + g * u * u / (2 * c);
+    if (u <= E - c) return y0 + g * (u - c / 2);
+    return this.cy1[i] - g * (E - u) * (E - u) / (2 * c);
   }
   // (Past either end, the junction's height there: street clamps.)
   streetAt(i: number, x: number, z: number): number { this.project(i, x, z); return this.street(i, this.ps); }
   grade(i: number, s: number): number {
-    const u = s - this.m0[i], E = this.E[i], c = this.c[i], g = this.g[i];
+    const u = this.co[i] + this.cd[i] * s, E = this.E[i], c = this.c[i], g = this.g[i] * this.cd[i];
     if (g === 0 || u <= 0 || u >= E) return 0;
     if (u < c) return g * u / c;
     if (u <= E - c) return g;
@@ -408,11 +444,13 @@ export class HillGround implements Ground {
   // parabola: a chord l long misses it by g l^2 / (8 c) at most.)
   cuts(i: number, s0: number, s1: number): number[] {
     if (this.g[i] === 0) return [];
-    const m = this.m0[i], E = this.E[i], c = this.c[i], n = Math.max(1, Math.ceil(Math.sqrt(Math.abs(this.g[i]) * c / (8 * CHORD)))), all: number[] = [];
-    for (let k = 0; k <= n; k++) all.push(m + c * k / n);
-    for (let k = n; k >= 0; k--) all.push(m + E - c * k / n);
-    const out: number[] = [];
-    for (const s of all) if (s >= s0 && s <= s1 && out[out.length - 1] !== s) out.push(s);
+    const E = this.E[i], c = this.c[i], n = Math.max(1, Math.ceil(Math.sqrt(Math.abs(this.g[i]) * c / (8 * CHORD)))), all: number[] = [];
+    for (let k = 0; k <= n; k++) all.push(c * k / n);
+    for (let k = n; k >= 0; k--) all.push(E - c * k / n);
+    // (The chain's stations as the street's own, in its own order.)
+    const out: number[] = [], own = all.map((u) => (u - this.co[i]) * this.cd[i]);
+    if (this.cd[i] < 0) own.reverse();
+    for (const s of own) if (s >= s0 && s <= s1 && out[out.length - 1] !== s) out.push(s);
     return out;
   }
   node(id: number): number { return this.ny[id]; }

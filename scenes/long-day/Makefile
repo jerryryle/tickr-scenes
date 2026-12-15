@@ -63,6 +63,10 @@
 #   make ferrydraft [WRITE=1] [ARGS="--check"]
 #                              the same for Ferryport, the port hill town, from tools/ferrydraft.ts,
 #                              into build/ferrydraft/; after WRITE=1, run the same tools as for Millbrook.
+#   make cedardraft [WRITE=1] [ARGS="--check"]
+#                              the same for Cedar Junction, the main-street hill town, from
+#                              tools/cedardraft.ts, into build/cedardraft/; after WRITE=1, run the same
+#                              tools as for Millbrook.
 #   make flatsame [ARGS="[--write] <file>"]
 #                              hash every format-1 city's chunks, kerb doors and three journeys and
 #                              compare them with a baseline, by default build/hill/baseline/flatsame.json;
@@ -83,7 +87,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns vicjunctions maps
+.PHONY: view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -119,6 +123,11 @@ gulchdraft: | prebuild $(DEPS)
 ferrydraft: | prebuild $(DEPS)
 	@$(call node-program,tools/ferrydraft.ts,build/ferrydraft)
 	@node build/ferrydraft/ferrydraft.mjs $(if $(WRITE),--write) $(ARGS)
+# Cedar Junction drawn from its spec (tools/cedardraft.ts), into build/cedardraft/draft/ or with
+# WRITE=1 over its files in src_world/.
+cedardraft: | prebuild $(DEPS)
+	@$(call node-program,tools/cedardraft.ts,build/cedardraft)
+	@node build/cedardraft/cedardraft.mjs $(if $(WRITE),--write) $(ARGS)
 
 # The director's camera in render logs (tools/run/camstats.ts), run with its arguments.
 camstats: | prebuild $(DEPS)

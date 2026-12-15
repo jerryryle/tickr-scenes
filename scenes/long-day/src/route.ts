@@ -1,8 +1,10 @@
 // Routes on the city's street graph (citygraph.ts), and the drivable path built from them.
 //
 // Headings: forward is (cos h, -sin h) to match Truck; h grows turning left. Traffic keeps right;
-// lane centres sit 1.5 m (inner) and 4.5 m (kerb) right of a street's centre line. Streets are
-// straight (a curving road is a chain of them, joined at bends).
+// lane centres sit 1.5 m (inner) and 4.5 m (kerb) right of a street's centre line. A street is
+// straight, or an arc that meets the next one in line at a joint (citygraph.ts CNode.joint). On an
+// arc a vehicle holds its lane, and a tractor-trailer runs toward the outside of the bend (WIDE_BEND),
+// whose trailer, cutting inside its tractor's path, then stays off the centre line and the pavement.
 //
 // A route starts on a directed street (dedge) `d`, `before` metres short of the node it runs to,
 // takes one dedge on at each node it reaches (`edges`) and ends `after` metres along the last one.
@@ -43,7 +45,13 @@ const WIDE_MIN_CHANGE = 6, WIDE_MUST_CHANGE = 10, WIDE_KERB_CHANGE = 16, WIDE_T_
 // (Those for the 1 m shift back from WIDE_SWING, and the 4 m on over to the kerb lane: a swing out of
 // the kerb lane, twice as far, needs proportionally longer. easeLen: back into the inner lane from
 // swung offset o; kerbLen: on over to the kerb lane from it.)
-const easeLen = (o: number) => WIDE_MIN_CHANGE * (LANE_INNER - o) / WIDE_SWING;
+// (From a winding road's bend it comes back from the other side, WIDE_BEND.)
+const easeLen = (o: number) => WIDE_MIN_CHANGE * Math.abs(LANE_INNER - o) / WIDE_SWING;
+// Where a tractor-trailer runs through a curved street, metres right of the centre line, by the way
+// the street turns. Its trailer cuts 1 to 2 m inside its tractor on a winding road's bends. It moves
+// over on the straight before the bend, or where that is shorter than BEND_EASE, over the bend's
+// first BEND_EASE metres.
+const WIDE_BEND = { left: 3.5, right: 2.4 }, BEND_EASE = 14;
 const kerbLen = (o: number) => WIDE_MUST_CHANGE * (LANE_KERB - o) / (LANE_KERB - LANE_INNER + WIDE_SWING);
 // (A lane, or that swung offset: the lane it is in.)
 const laneOf = (o: number) => o === LANE_KERB ? LANE_KERB : LANE_INNER;
@@ -137,7 +145,12 @@ interface LinePiece { kind: "line"; s0: number; len: number; x0: number; z0: num
 // curvature (and the front wheels) build up and wind off smoothly instead of snapping at the
 // turn's ends. `sc` is metres per unit of its unit turn, `sgn` +1 for left, -1 for right.
 interface ArcPiece { kind: "arc"; s0: number; len: number; x0: number; z0: number; h0: number; sc: number; sgn: number; ang: number; vmax: number; lane?: number }   // lane: a bend's (it keeps to its lane through it)
-type Piece = LinePiece | ArcPiece;
+// Along a curved street, `o` to the right of its centre line: from (x0, z0) on the centre line,
+// heading h0 there, the heading growing by k a metre of centre line. It starts at `oa` and eases to
+// `o` over its first `tc` metres of centre line.
+interface CurvePiece { kind: "curve"; s0: number; len: number; x0: number; z0: number; h0: number; k: number; oa: number; o: number; tc: number; vmax: number }
+const CURVE_LAT = 2.5, CURVE_EASE = 6;   // m/s^2 sideways at a curve's speed; m over which its steer and roll come on and go off
+type Piece = LinePiece | ArcPiece | CurvePiece;
 // A signal on the way: the node, the phase its approach runs on, where its stop line is and the
 // move made there.
 export interface SignalPoint { node: number; phase: number; sLine: number; move: Move }
@@ -299,7 +312,7 @@ export class Path {
     // `legS`, in lane `lo`; d is the dedge it is on.
     let d = route.d, legS = this.length, lo = route.lane ?? LANE_KERB;
     const st0 = G.streets[d >> 1], P0 = G.facePt(d, st0.len - route.before, -st0.half);
-    let lx = P0.x, lz = P0.z, lh = P0.h;
+    let lx = P0.x, lz = P0.z, lh = P0.h, la = st0.len - route.before;   // (la: how far along d the leg starts, for a leg on a curved street)
     const along = (x: number, z: number) => (x - lx) * Math.cos(lh) - (z - lz) * Math.sin(lh);
     const pushLine = (len: number, o1: number, must = false) => {
       len = Math.max(0, len);
@@ -327,7 +340,27 @@ export class Path {
       this.length += len;
       lo = o1;
     };
+    const curved = (e: number) => G.streets[e >> 1].k !== 0;
+    const kOf = (e: number) => (e & 1 ? -1 : 1) * G.streets[e >> 1].k;
+    const bendLane = (e: number) => !wide ? LANE_KERB : kOf(e) > 0 ? WIDE_BEND.left : WIDE_BEND.right;
+    // Along curved street d to a1 metres on from its start, in the lane the leg is in (a wide one
+    // in its place for the bend).
+    const pushCurve = (a1: number) => {
+      const st = G.streets[d >> 1], k = kOf(d), run = Math.max(0, a1 - la), P = G.facePt(d, la, -st.half);
+      const oa = lo, o = wide ? bendLane(d) : lo, tc = o === oa ? 0 : Math.min(BEND_EASE, run), len = run + k * (o * run - (o - oa) * tc / 2);
+      this.pieces.push({ kind: "curve", s0: this.length, len, x0: P.x, z0: P.z, h0: P.h, k, oa, o, tc, vmax: Math.sqrt(CURVE_LAT * (1 + k * o) / Math.abs(k)) });
+      this.length += len; lo = o;
+    };
     for (let ei = 0; ei < route.edges.length; ei++) {
+      // At a joint the street runs on in line, and only the leg ends: a straight one in the lane the
+      // curve is to be taken in.
+      if (G.nodes[G.dedgeTo(d)].joint) {
+        const N = G.nodes[G.dedgeTo(d)], e = route.edges[ei];
+        if (curved(d)) pushCurve(G.faceLen(d));
+        else { const len = along(N.x, N.z); pushLine(len, !curved(e) || (wide && len < BEND_EASE) ? lo : bendLane(e), wide || lo !== laneOf(lo)); }
+        d = e; legS = this.length; la = 0; lx = N.x; lz = N.z; lh = G.dedgeStartH(e);
+        continue;
+      }
       const e = route.edges[ei], N = G.dedgeTo(d), node = G.nodes[N], hin = G.dedgeEndH(d), hout = G.dedgeStartH(e);
       const turn = angleDiff(hout - hin), ang = Math.abs(turn);
       // (Round a roundabout's ring, one-way street to one-way street, a bend: straight on.)
@@ -404,6 +437,8 @@ export class Path {
       for (let k = ei + 1; k < route.edges.length; k++) {
         const e2 = route.edges[k], N2 = G.nodes[G.dedgeTo(ej)], h1 = G.dedgeEndH(ej), h2 = G.dedgeStartH(e2), t2 = angleDiff(h2 - h1);
         run += G.faceLen(ej); ej = e2;
+        // (A curve ahead: the turn and the move back into its lane fit on the straight before it.)
+        if (N2.joint) { room = run - v - MIN_CHANGE; break; }
         if (Math.abs(t2) < 1e-4) continue;
         // (That turn's corner, in the lane it will take.)
         const o2 = Math.abs(t2) < Math.PI / 4 ? laneOf(oOut) : t2 > 0 ? LANE_INNER : RIGHT_LANE;
@@ -440,11 +475,11 @@ export class Path {
       lh = hout; lx = ex - Math.sin(hout) * oOut; lz = ez - Math.cos(hout) * oOut;
     }
     // Final leg to the stop point, `after` metres along the last dedge from the node it leaves.
-    const stE = G.streets[d >> 1], PE = G.facePt(d, route.after, -stE.half);
+    const stE = G.streets[d >> 1], PE = G.facePt(d, route.after, -stE.half), onCurve = curved(d);
     // (Up into a garage, from the kerb lane always, as its way in starts there: else, a last leg too
     // short to change lanes on left in the inner lane, the path would jump 3 m across to it. Seed
     // 500's city 11, out of a bend in the inner lane 9.7 m short of the garage's turn.)
-    pushLine(along(PE.x, PE.z), LANE_KERB, !!route.garageIn);
+    if (onCurve) pushCurve(route.after); else pushLine(along(PE.x, PE.z), LANE_KERB, !!route.garageIn);
     this.endEdge = d; this.endA = route.after; this.endLane = lo;
     if (route.garageIn) {
       // On into a garage and up onto its roof, from the kerb lane where the street leg ends.
@@ -482,6 +517,25 @@ export class Path {
     s = Math.min(Math.max(s, 0), this.length);
     const p = this.find(s);
     const u = s - p.s0;
+    if (p.kind === "curve") {
+      // (c: how far along the centre line. Over the ease, where the offset changes, by Newton's
+      // method from the even share.)
+      const D = p.o - p.oa, done = p.tc + p.k * (p.oa + D / 2) * p.tc;
+      let c = p.tc + (u - done) / (1 + p.k * p.o), o = p.o, slope = 0;
+      if (u < done) {
+        c = u * p.tc / done;
+        for (let i = 0; i < 3; i++) { const t = c / p.tc; c -= (c + p.k * (p.oa * c + D * p.tc * t * t * t * t * (2.5 + t * (t - 3))) - u) / (1 + p.k * (p.oa + D * smooth(t))); }
+        const t = c / p.tc; o = p.oa + D * smooth(t); slope = D * smoothD(t) / p.tc;
+      }
+      const h = p.h0 + p.k * c, sh = Math.sin(h), ch = Math.cos(h);
+      out.x = p.x0 + (sh - Math.sin(p.h0)) / p.k + sh * o;
+      out.z = p.z0 + (ch - Math.cos(p.h0)) / p.k + ch * o;
+      out.h = h - Math.atan2(slope, 1 + p.k * o);
+      // (The steer and the body's roll ease in and out; the path itself is the plain arc.)
+      out.k = p.k / (1 + p.k * p.o) * smooth(Math.max(0, Math.min(1, u / CURVE_EASE, (p.len - u) / CURVE_EASE)));
+      this.lastOffset = o; this.lastLineH = h;
+      return out;
+    }
     if (p.kind === "arc") {
       this.lastOffset = p.lane ?? NaN; this.lastLineH = p.h0;
       const U = turnUnit(p.ang), w = Math.min(Math.max(u / p.sc, 0), U.len);
@@ -542,7 +596,7 @@ export class Path {
     };
     for (const p of this.pieces) {
       if (p.s0 > s + range) break;
-      if (p.kind === "arc") { limit(p.s0, p.s0 + p.len, p.vmax); continue; }
+      if (p.kind !== "line") { limit(p.s0, p.s0 + p.len, p.vmax); continue; }
       if (p.tc > 0) limit(p.s0 + p.c0, p.s0 + p.c0 + p.tc, Math.sqrt(LANE_LAT_ACCEL * p.tc * p.tc / (SMOOTH_DD_MAX * Math.abs(p.o1 - p.o0))));
       if (p.vmax !== undefined) limit(p.s0, p.s0 + p.len, p.vmax);
     }
