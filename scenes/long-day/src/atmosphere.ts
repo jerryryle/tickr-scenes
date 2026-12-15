@@ -120,7 +120,7 @@ const HEAD_DIR = { value: Array.from({ length: HEAD_N }, () => new THREE.Vector2
 export function updateHeadDirs() {
   for (let i = 0; i < HEAD_N; i++) { const V = HEAD_LIGHTS.value[i]; if (V.w > 0) HEAD_DIR.value[i].set(Math.cos(V.z), Math.sin(V.z)); }
 }
-// The truck's dome lights, cargo box and cab, seven a box (Truck.interiorLight): the fifth's w is the
+// The truck's dome lights, cargo box and cab, seven a box (Truck.cargoLight, Truck.cabLight): the fifth's w is the
 // square of a radius round the box's centre that holds everything the box can light, the sixth
 // is the cosine and sine of its yaw and its pitch, and the seventh's x and y are how far the body
 // is scaled along and up (a cartoon's squash and stretch).
@@ -181,7 +181,7 @@ float headPatch(vec4 V, vec2 dir, float y) {
   return V.w * (1.0 - smoothstep(0.15, 1.0, dot(hl, hl))) * (1.0 - smoothstep(1.0, 2.6, dy)) * smoothstep(-2.5, -1.5, dy)
     * max(step(0.5, vLampWN.y), smoothstep(-0.6, -0.3, dy) * (1.0 - smoothstep(-0.05, 0.25, dot(vLampWN.xz, vec2(dir.x, -dir.y)))));
 }
-// Dome lights: anything inside the cargo box or the cab (Truck.interiorLight).
+// Dome lights: anything inside the cargo box or the cab (Truck.cargoLight, Truck.cabLight).
 float domeLit(vec4 C, vec4 H, vec4 S, vec4 R, vec4 X, vec4 T, vec4 W) {
   vec3 q = vLampWP - C.xyz;
   if (H.w < 0.5 || dot(q, q) >= X.w) return 0.0;
