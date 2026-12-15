@@ -78,7 +78,7 @@ function digits(img: Uint8Array, W: number, H: number, text: string, x0: number,
       }
       for (const nd of G.nodes) {
         if (nd.arms.length > 1) fill([[nd.x - 6, nd.z - 6], [nd.x + 6, nd.z - 6], [nd.x + 6, nd.z + 6], [nd.x - 6, nd.z + 6]], tint(nd.y));
-        if (nd.y > 0) digits(img, W, H, String(nd.y), Math.round(px(nd.x)) - 3 * String(nd.y).length, Math.round(pz(nd.z)) - 5);
+        if (nd.y > 0 && !nd.joint) digits(img, W, H, String(nd.y), Math.round(px(nd.x)) - 3 * String(nd.y).length, Math.round(pz(nd.z)) - 5);
       }
     }
     const head = new TextEncoder().encode(`P6\n${W} ${H}\n255\n`), out = new Uint8Array(head.length + img.length);

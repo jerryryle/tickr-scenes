@@ -59,7 +59,8 @@ import { CityPlan } from "./cityplan.ts";
 import type { District } from "./cityplan.ts";
 import { BEACH_W, DOOR_SPOTS, FACE_OF, PIER, PILE, PLAIN_FRONT, SAND, SAND_WET, SEA_Y, awning, bladeSign, cityTree, doorSpot, drawTree, flatRoof, frameRot, waterTanks, frontRect, fspan, inTile, modernPave, roadTag, signQuad, streetFrontage, walkTag } from "./citykit.ts";
 import type { Frontage } from "./citykit.ts";
-import { buildPlaza, buildStreet } from "./citystreets.ts";
+import { buildCurve, buildPlaza, buildStreet, guardRails } from "./citystreets.ts";
+import { drawHousePath } from "./housepath.ts";
 import { buildStand, rectFrom } from "./districts.ts";
 import { carKindAt, parkedCar } from "./cars.ts";
 import { buildOutskirts } from "./outskirts.ts";
@@ -122,6 +123,8 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
   }
   let stalls: StallPose[] = [], site: SiteLayout = { kind: "kerb" } as SiteLayout;
   for (const b of city) { own(`b${b.id}`); ({ stalls, site } = buildBlockPart(ground, solid, plan, b, ox, oz, rnd, takeSlot)); }
+  // (What stands on the open hillsides, by the tile it stands in: hillsideItems.)
+  if (!gr.flat && !BATCH.dry) for (const [b, r] of hillsideItems(plan).get(`${cx},${cz}`) ?? []) drawRecipe(r, ground, solid, (f, fn) => inFrame({ ...f, oy: recipeLift(plan, b, r) }, [ground, solid, lamps], fn));
   own(`o@${cx},${cz}`, true);
   for (const id of G.blocksOver(cx, cz)) { const b = G.blocks[id]; if (b.water) { buildRiver(ground, b, ox, oz); buildBoats(solid, b, ox, oz, plan.dressing, G); } }
   // (Not inside the city's limits, nor where the tile lies inside a block anchored in another
@@ -205,6 +208,7 @@ export function lotGround(poly: [number, number][], keep: [number, number][]) {
 // is lifted whole to its node's height (ground.ts).
 function buildNode(g: Batch, solid: Batch, lamps: Batch, plan: CityPlan, n: CNode, ox: number, oz: number, plates: PlateSet | null) {
   const gr = plan.ground;
+  if (n.joint) return;   // (a winding road's two streets meet there with nothing between)
   if (gr.flat) { nodeBody(g, solid, lamps, plan, n, ox, oz, plates); return; }
   inFrame({ ox: 0, oz: 0, rot: 0, oy: gr.node(n.id) }, [g, solid, lamps], () => nodeBody(g, solid, lamps, plan, n, ox, oz, plates));
 }
@@ -315,7 +319,9 @@ function fileFurniture(plan: CityPlan, st: CStreet, axis: 0 | 1): [FurnitureItem
   return [lo, hi];
 }
 function buildStreetPart(g: Batch, s: Batch, plan: CityPlan, st: CStreet, ox: number, oz: number, district: District, rnd: Rand) {
-  const G = plan.graph, A = G.nodes[st.n0];
+  const G = plan.graph, A = G.nodes[st.n0], joints: [boolean, boolean] = [A.joint, G.nodes[st.n1].joint];
+  if (!plan.ground.flat && (joints[0] || joints[1])) guardRails(s, plan, st, ox, oz);
+  if (st.k !== 0) { buildCurve(g, plan, st, ox, oz); return; }
   const mA = G.armOut(st.id * 2).mouth, mB = G.armIn(st.id * 2).mouth;
   const south = Math.abs(angleDiff(st.h0 + Math.PI / 2)) < 1e-9, east = Math.abs(angleDiff(st.h0)) < 1e-9;
   const axis: 0 | 1 = south ? 1 : 0, rot = south || east ? 0 : st.h0;
@@ -356,7 +362,7 @@ function buildStreetPart(g: Batch, s: Batch, plan: CityPlan, st: CStreet, ox: nu
   FURNITURE.street = st.id;
   inFrame(f, [g, s, DC.lamps], () => {
     buildStreet(g, s, axis, district, rnd, front(loFace), front(hiFace), along(loFace), along(hiFace), 9 + mA, 9 + st.len - mB,
-      { el: !!st.tags.elevated && axis === 0, fw: !!fw || fwCurve, buried: climbs && [loFace, hiFace].every((fc) => G.faceBlock[fc] >= 0 && gr.sloped(G.faceBlock[fc])), icClear: ic?.clear ?? null, oneway: st.oneway, ring: !!st.ring, loading: [zone(loFace), zone(hiFace)], wet: [water(loFace), water(hiFace)], median: plan.avenueMedian(st, district) && !front(loFace).drive && !front(hiFace).drive, salt: st.id * 31 + plan.seed,
+      { el: !!st.tags.elevated && axis === 0, fw: !!fw || fwCurve, joints, buried: climbs && [loFace, hiFace].every((fc) => G.faceBlock[fc] >= 0 && gr.sloped(G.faceBlock[fc])), icClear: ic?.clear ?? null, oneway: st.oneway, ring: !!st.ring, loading: [zone(loFace), zone(hiFace)], wet: [water(loFace), water(hiFace)], median: plan.avenueMedian(st, district) && !front(loFace).drive && !front(hiFace).drive, salt: st.id * 31 + plan.seed,
         posts: junctionPosts(G, st), furniture: fileFurniture(plan, st, axis), mono: monoFeat(plan, st, axis) });
     // (Node to node, a little on past each end where the line bends on along the next street, so the
     // two close up on the outside of the bend; at the line's end, on over the junction as on the grid.)
@@ -743,6 +749,28 @@ function buildBoats(s: Batch, blk: CBlock, ox: number, oz: number, seed: number,
 // such a city, and importing tools/ruleblocks.ts installs it here.
 export const RULES: { block: ((ground: Batch, solid: Batch, plan: CityPlan, blk: CBlock, ox: number, oz: number, district: District, rnd: Rand) => { stalls: StallPose[]; site: SiteLayout }) | null } = { block: null };
 
+// An open hillside is a hill town's sloped block that reaches HILLSIDE_SPAN m or more along x or z.
+// Its trees, rocks, hill houses and their paths are drawn each by the chunk of the tile it stands in (its
+// recipe's origin), so no one chunk carries a whole hill; its lots' buildings, along its edges, are
+// drawn with the block as any block's are.
+const HILLSIDE_SPAN = 240, HILLSIDE_KINDS = new Set(["tree", "conifer", "rock", "hillHouse", "housePath"]);
+const openHillside = (b: CBlock) => { const xs = b.poly.map((p) => p[0]), zs = b.poly.map((p) => p[1]); return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) >= HILLSIDE_SPAN; };
+const HILLSIDES = new WeakMap<CityPlan, Map<string, [CBlock, Recipe][]>>();
+function hillsideItems(plan: CityPlan): Map<string, [CBlock, Recipe][]> {
+  let out = HILLSIDES.get(plan);
+  if (out) return out;
+  HILLSIDES.set(plan, out = new Map());
+  for (const b of plan.graph.blocks) {
+    if (!plan.contents || !plan.ground.sloped(b.id) || !openHillside(b)) continue;
+    for (const r of plan.contents.blocks.get(b.id) ?? []) {
+      if (!HILLSIDE_KINDS.has(r.k) || !r.at) continue;
+      const [x, z] = frameApply({ ox: r.at[0], oz: r.at[1], rot: r.at[2] }, (r.x as number | undefined) ?? 0, (r.z as number | undefined) ?? 0), k = `${Math.floor(x / BLOCK)},${Math.floor(z / BLOCK)}`;
+      let a = out.get(k); if (!a) out.set(k, a = []); a.push([b, r]);
+    }
+  }
+  return out;
+}
+
 // buildBlockPart draws a city block (tile-local). The freeway's interchange is drawn on the
 // freeway's line, and any other block from the recipes its city's contents file lists for it. A
 // city with no contents file has its block drawn by the rules (RULES).
@@ -768,9 +796,9 @@ function buildBlockPart(ground: Batch, solid: Batch, plan: CityPlan, blk: CBlock
     const hill = !plan.ground.flat && !BATCH.dry;
     // (A sloped block's ground is the height field's, which fieldGround draws tile by tile in place
     // of its ground recipe.)
-    const sloped = hill && plan.ground.sloped(blk.id);
+    const sloped = hill && plan.ground.sloped(blk.id), open = sloped && openHillside(blk);
     for (const r of plan.contents.blocks.get(blk.id) ?? []) {
-      if (sloped && r.k === "ground") continue;
+      if (sloped && (r.k === "ground" || (open && HILLSIDE_KINDS.has(r.k)))) continue;
       DOOR_SPOTS.map = inSite(r) ? map : null;
       try { drawRecipe(r, ground, solid, (fr, fn) => inFrame(hill ? { ...fr, oy: recipeLift(plan, blk, r) } : fr, [ground, solid, DC.lamps], fn)); } finally { DOOR_SPOTS.map = null; }
     }
@@ -819,7 +847,16 @@ export function fieldGround(g: Batch, plan: CityPlan, cx: number, cz: number) {
     for (const [x, z] of poly) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
     const ja = Math.max(0, Math.ceil((z0 - Z(0)) / c)), jb = Math.min(Hn - 1, Math.floor((z1 - Z(0)) / c));
     const ia = Math.max(0, Math.ceil((x0 - X(0)) / c)), ib = Math.min(W - 1, Math.floor((x1 - X(0)) / c));
-    for (let j = ja; j <= jb; j++) for (let i = ia; i <= ib; i++) if (inPoly(poly, X(i), Z(j))) to[j * W + i] = v;
+    // (Row by row: where the row crosses the polygon's edges, as inPoly finds it for one point, and a
+    // sample with an odd number of crossings past it is inside.)
+    for (let j = ja; j <= jb; j++) {
+      const z = Z(j), xs: number[] = [];
+      for (let a = 0, b = poly.length - 1; a < poly.length; b = a++) {
+        const [xi, zi] = poly[a], [xj, zj] = poly[b];
+        if ((zi > z) !== (zj > z)) xs.push(((xj - xi) * (z - zi)) / (zj - zi) + xi);
+      }
+      if (xs.length) for (let i = ia; i <= ib; i++) { let n = 0; for (const x of xs) if (X(i) < x) n++; if (n & 1) to[j * W + i] = v; }
+    }
   };
   let fid = 0;
   const owns = G.tile(cx, cz).blocks;
@@ -831,9 +868,10 @@ export function fieldGround(g: Batch, plan: CityPlan, cx: number, cz: number) {
       const u = (x - X(0)) / c, v = (z - Z(0)) / c;
       for (let j = Math.ceil(v) - 1; j <= Math.floor(v); j++) for (let i = Math.ceil(u) - 1; i <= Math.floor(u); i++) if (i >= 0 && j >= 0 && i < W - 1 && j < Hn - 1) touch[j * W + i] = 1;
     }
-    // (Another tile's block: its buildings are drawn with that tile's chunk, so the field stays.)
-    if (!owns.includes(b)) continue;
-    for (const r of plan.contents?.blocks.get(b) ?? []) {
+    // (Another tile's block: its buildings are drawn with that tile's chunk, so the field stays. An
+    // open hillside's houses are drawn with this one where they stand in it.)
+    const open = openHillside(B), items = owns.includes(b) ? plan.contents?.blocks.get(b) ?? [] : [];
+    for (const r of open ? [...items.filter((q) => !HILLSIDE_KINDS.has(q.k)), ...(hillsideItems(plan).get(`${cx},${cz}`) ?? []).filter((e) => e[0] === B).map((e) => e[1])] : items) {
       const rect = r.rect as number[] | undefined, at = r.at;
       if (!rect || !at || (r.k !== "hillHouse" && (!LOT_BUILDINGS.has(r.k) || typeof r.side !== "number" || r.side < 0))) continue;
       const fr = { ox: at[0], oz: at[1], rot: at[2] }, q = [[rect[0] + FOOT_IN, rect[1] + FOOT_IN], [rect[2] - FOOT_IN, rect[1] + FOOT_IN], [rect[2] - FOOT_IN, rect[3] - FOOT_IN], [rect[0] + FOOT_IN, rect[3] - FOOT_IN]].map(([x, z]) => frameApply(fr, x, z) as [number, number]);
@@ -907,6 +945,7 @@ export const TREE_SINK = 0.3;
 export function recipeLift(plan: CityPlan, blk: CBlock, r: Recipe): number {
   const gr = plan.ground, at = r.at;
   if (!at) return gr.blockBase(blk.id);
+  if (r.k === "housePath") return 0;   // (It reads the ground along its line itself: housepath.ts.)
   const W = (x: number, z: number) => frameApply({ ox: at[0], oz: at[1], rot: at[2] }, x, z), P = (x: number, z: number) => { const [wx, wz] = W(x, z); return gr.at(wx, wz); };
   const rect = r.rect as number[] | undefined;
   if (r.k === "hillHouse" && rect) return hillSpan(gr, { ox: at[0], oz: at[1], rot: at[2] }, rect)[0] - HILL_SINK;
@@ -964,9 +1003,13 @@ DRAW.hillHouse = (R, _g, s, rnd) => {
   // (A stone course runs round the house where it meets its foundation.)
   s.span(x0 - 0.12, floor - 0.12, z0 - 0.12, x1 + 0.12, floor + 0.12, z1 + 0.12, shade(HILL_STONE, 0.85));
   const top = facadeBox(s, x0, z0, x1, z1, floor, [{ tile, floors: R.floors as number, floorH: 3.1 }], wall, 0, FACADE.DOOR);
+  // (With a `gable` colour it has a pitched roof, its ridge along its front.)
+  if (typeof R.gable === "number") { const rh = 2.6; s.prism((x0 + x1) / 2, top + rh / 2, (z0 + z1) / 2, x1 - x0 + 0.5, rh, z1 - z0 + 0.8, R.gable, 0); return; }
   flatRoof(s, b, top, wall, rnd, 0);
   s.span(x0, top - 0.35, z0 - 0.35, x1, top + 0.1, z0, shade(wall, 0.7));   // (A cornice runs along its front.)
 };
+// A house's path from its door to the pavement, `pts` from its frame's origin (housepath.ts).
+DRAW.housePath = (R, g) => { const at = R.at!, gr = DC.plan.ground; drawHousePath(g, R.pts as [number, number][], (x, z) => gr.at(at[0] + x, at[1] + z)); };
 // The facility's sign's slot in the sign atlas (null in probe builds, or with no sign).
 function facilityUV() {
   const sign = DC.takeSlot ? facilitySign(DC.plan, DC.cx, DC.cz) : null;

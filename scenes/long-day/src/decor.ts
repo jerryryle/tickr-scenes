@@ -300,7 +300,10 @@ export function streetFurniture(s: Batch, g: Batch, district: District, kerbAcro
     const mh = a0 + 8 + hash2(FURNITURE.street, inward, Math.round(a0 * 10), DC.plan.seed) * Math.max(0, a1 - a0 - 16);
     // (A themed city's may be its own: ThemeBuild.manhole.)
     const [mx, mz] = axis === 0 ? [mh, STREET / 2 + inward * -3] : [STREET / 2 + inward * -3, mh];
-    if (CT?.manhole) CT.manhole(g, mx, mz); else g.cyl(mx, 0.014, mz, 0.38, 0.01, 0x3a3b3e, 10);
+    // (On a winding road it stands 2 cm prouder: where the road's profile bends, the cover, the lane's
+    // dash under it and the asphalt are cut into chords of their own, which miss each other by up to 1.5 cm.)
+    const G = DC.plan.graph, st = G.streets[FURNITURE.street], proud = st && (G.nodes[st.n0].joint || G.nodes[st.n1].joint) ? 0.02 : 0;
+    if (CT?.manhole) CT.manhole(g, mx, mz); else g.cyl(mx, 0.014 + proud, mz, 0.38, 0.01, 0x3a3b3e, 10);
   }
   for (const [kind, p] of given ?? []) {
     PAVEMENT.tag = { street: FURNITURE.street, kind, p, inward };

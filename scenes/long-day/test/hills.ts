@@ -99,6 +99,7 @@
 //    large for one letter. Millbrook's field is 0 along its grid's edge and meets the ring within
 //    1 cm across the rim.
 // Args (optional): "sweep <seed> [truck]" runs only the seed sweep (below).
+import { pathEnds } from "../src/housepath.ts";
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { CityFile } from "../src/cityfile.ts";
 import { STYLES, hitched } from "../src/styles.ts";
@@ -707,6 +708,9 @@ if ((globalThis as any).process.argv[2] === "sweep") {
         const t = topAt([[hg, hgF]], ox, oz, x, z, y + 0.5), d = t - y < FIELD_TOP ? FIELD_TOP - (t - y) : Math.max(0, t - y - CURB_H);
         backPts++;
         if (d > worstBack && Number.isFinite(d)) { worstBack = d; worstBackAt = `${what} at (${x.toFixed(1)}, ${z.toFixed(1)}), drawn ${(t - y).toFixed(3)} over its datum`; }
+        // (A house's path ends on the pavement's back, 2 cm over its top, and one coming down to it is
+        // up to 1 cm higher where this looks, 5 cm short of the end: housepath.ts.)
+        if (t - y <= CURB_H + 0.05 && pathEnds(P).some(([px, pz]) => Math.hypot(px - x, pz - z) < 1)) return true;
         if (d <= 0.02 && t - y <= CURB_H + 1e-3) return true;
         fail(`tile ${cx},${cz}: the ground behind ${what} at (${x.toFixed(2)}, ${z.toFixed(2)}) is drawn ${Number.isFinite(t) ? (t - y).toFixed(3) : "nowhere"} over its datum ${y.toFixed(3)}`);
         return false;

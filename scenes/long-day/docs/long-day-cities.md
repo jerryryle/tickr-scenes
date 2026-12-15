@@ -294,8 +294,8 @@ recipe as it draws it.
 A hill town is a city whose ground climbs. Its city file is format 2, each of its junctions
 carries a height, and its streets and level blocks take their heights from the junctions. Its
 sloped blocks take theirs from the file's baked height field. Millbrook (`brick-millbrook`),
-Ravensgate (`victorian-ravensgate`), Dry Gulch (`desert-dry-gulch`) and Ferryport (`port-ferryport`)
-are the hill towns, and each is drawn whole by its own drafting tool, as "The drafting tools" describes. Every format-1 city is flat, and it is drawn, driven and
+Ravensgate (`victorian-ravensgate`), Dry Gulch (`desert-dry-gulch`), Ferryport (`port-ferryport`)
+and Cedar Junction (`mainstreet-cedar-junction`) are the hill towns, and each is drawn whole by its own drafting tool, as "The drafting tools" describes. Every format-1 city is flat, and it is drawn, driven and
 filmed exactly as it was before hill towns existed.
 
 ### Millbrook
@@ -444,6 +444,44 @@ The town has 549 junctions, 1,035 streets and 487 blocks. Its 370 tier blocks ho
 487 blocks delivered to in its flat twin are delivered to, 479 of them by a tractor-trailer, and
 its steepest street climbs at 21.9%.
 
+### Cedar Junction
+
+Cedar Junction is a main-street town on two hills, joined by winding roads that turn back on
+themselves as they climb. Its parts are these, and `tools/cedardraft.ts` holds the numbers in its
+spec.
+
+1. **The foot** is a band of blocks along the west, south and east edges (`CD_WEST`, `CD_SOUTH`,
+   `CD_EAST`). Its streets wander up to `CD_WARP` off their grid, and it holds the docks, yards and
+   big-box stores. The rows nearest the north rim, the south row and the land along the north rim
+   are at 0.
+2. **The level grids** (`CD_GRIDS`) are seven small street grids, each at one height. The village
+   stands on Cedar Hill at 60 m and the crown on Lookout Hill at 53 m. The saddle lies between the
+   hills at 24 m, and the other four stand on their flanks.
+3. **The winding roads** (`CD_ROADS`) are 17 roads between the grids and the foot, each a line of
+   corners rounded into arcs of `CD_BEND.min` m or more, which a tractor-trailer takes.
+4. **The hillsides** are the sloped blocks between the roads. Trees and bank houses stand on them,
+   the houses along the roads' pavements (`CD_HOUSES`). Their banks may be as steep as `CD_BANK`.
+   Every house on a lot or a hillside has a path from its door to the pavement or to a neighbour's
+   path. `tools/housepaths.ts` routes the paths, and `src/housepath.ts` draws them.
+
+The town has 296 nodes, joints included, 402 streets and 107 blocks, and all 107 blocks are
+delivered to.
+
+### Winding roads
+
+A **winding road** is a chain of streets, straights and arcs, that meet at **joints**. A joint
+(`CNode.joint` in `src/citygraph.ts`) is a node with two streets, at least one of them an arc, that
+run on into each other in line. It has no plate, mouth, crosswalk, signal or stop sign.
+
+1. The whole chain has one height profile, from the junction at one end to the junction at the
+   other (`roadChains` in `src/ground.ts`), so its grade runs on through the bends.
+2. A climbing arc is drawn by `buildCurve` (`src/citystreets.ts`) in short pieces that follow both
+   the bend and the profile.
+3. `guardRails` puts a steel rail along the back of a pavement where the land past it falls away.
+4. A route runs through a joint with no turn (`src/route.ts`). A vehicle keeps to its lane, and a
+   tractor-trailer runs toward the outside of each bend (`WIDE_BEND`), so its trailer, which cuts
+   inside its path, stays off the centre line and the pavement.
+
 ### The height model
 
 The ground's height is the **datum**, the height that is 0 in a flat city: the road's surface on a
@@ -504,7 +542,10 @@ A height reaches what is drawn and what moves through four mechanisms.
    draped by the profile, so the parked cars, furniture and lamps it draws are draped with it and
    lifted once. A junction is lifted by its height and a site by its plateau. A block's recipe is
    lifted by the ground under it; on a sloped block a building stands at its face's datum, a tree
-   is let down `TREE_SINK` times the slope, and a hill house stands at its foundation's foot.
+   is let down `TREE_SINK` times the slope, and a hill house stands at its foundation's foot. A
+   block is drawn with its home tile's chunk, but on an **open hillside**, a sloped block
+   `HILLSIDE_SPAN` or longer, each tree, rock and hill house is drawn with the chunk of the tile it
+   stands in (`hillsideItems`), so no one chunk carries a whole hill.
 2. The height field (`fieldGround`, in a chunk stage of its own) and the countryside ring are
    drawn as triangles over a grid, and their ground is that same surface, so what stands on them
    stands on what is drawn.
@@ -551,7 +592,10 @@ convex. `make ferrydraft` runs `tools/ferrydraft.ts` for Ferryport, with its rep
 file. The shared checks hold a town on the sea at 0 near its shore (F5). `make gulchdraft` runs `tools/gulchdraft.ts` for Dry Gulch, with its report in
 `build/gulchdraft/`. Its tool adds the mesa's top as held land and the rock face's zone, places
 the big-box stores and groceries a tractor-trailer serves, and refuses a draft without one at the
-kerb. The rest of this section describes Millbrook's tool, and the others differ only where
+kerb. `make cedardraft` runs `tools/cedardraft.ts` for Cedar Junction, with its report in
+`build/cedardraft/` and the plan's outline in `build/cedardraft/plan.svg`. Its tool rounds each
+winding road's corners into arcs, sets lamps along the bends and stands the water tower on the
+crown. The rest of this section describes Millbrook's tool, and the others differ only where
 this paragraph says.
 
 `make hilldraft` runs `tools/hilldraft.ts`, which draws Millbrook from the spec it holds and writes
@@ -891,9 +935,14 @@ a hill town's files is lost at the next `WRITE=1`.
    2. `make clearstops ARGS=<id> DOORS=1`, then the same without `DOORS=1`, redraft the doors and
       furniture as step 5 says.
    3. `make tractorturns ARGS=<id>` writes the tractor bans (step 4).
+   4. `make housepaths ARGS=<id>` writes the houses' paths (step 8).
 
    `make hilldraft ARGS=--check` (or `make ravensdraft ARGS=--check`) then runs the tool's
    refusal checks on the result.
+8. `make housepaths [ARGS="<city id> ..."]` runs `tools/housepaths.ts`, which writes the paths from
+   the houses' doors to the pavement into each city's contents file, as its header describes. Run it
+   last, after a city is drafted or relotted or a hill town is drawn afresh, again and again until it
+   changes nothing. It leaves out a hill house that no path reaches.
 
 ## The storybook city's trades
 
