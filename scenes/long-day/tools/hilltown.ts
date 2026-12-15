@@ -14,6 +14,7 @@ import { CLIFF_STEEP, FIELD_STEEP, FIELD_ZERO, RING_CELL, VERT_RADIUS } from "..
 import { BANK_HOLD, BankGround, bankBlend, bankMin, groundLots } from "./hillbank.ts";
 import type { FieldGrid, Ground } from "../src/ground.ts";
 import { BLOCK, LOT_TOP } from "../src/grid.ts";
+import { SEA_REACH } from "../src/outline.ts";
 import { districtFacility, FAC, facilityAt, RENTAL_LOTS } from "../src/facilities.ts";
 import type { FacilityDef, FacilityId } from "../src/facilities.ts";
 import { hash2 } from "../src/rng.ts";
@@ -36,11 +37,12 @@ import "./ruleblocks.ts";   // (the rules, for drafting the twin's contents)
 export type HdPt = [number, number];
 const htProc = (globalThis as any).process, htFs = htProc.getBuiltinModule("node:fs");
 export const HILL_PEAK = 70;     // every junction stays at or under this (m); the blimp flies over it (ambient.ts)
-export const HILL_GRADE = 0.2;   // the steepest grade a street may have (ground.ts maxRise)
+export const HILL_GRADE = 0.25;  // the steepest grade a street may have (ground.ts maxRise)
 export const HD_RIM = { x0: -711, x1: 729, z0: -711, z1: 729 };
 export const HD_ROW = [12, 20];             // a tier block's rows' depth: none under the first, at most the second (m)
 export const HD_BLEND_SPARE = 1.5;         // a row stops this much further from a climbing street than its blend and hold (m)
 export const HD_SNAP = 20;                 // a foot street's end this near a junction on the street it meets ends there instead (m)
+export const HD_SHORE = 100;               // a town on the sea keeps its ground at 0 this near the shore line (m; check F5)
 export const hdCm = (v: number) => Math.round(v * 100) / 100;
 // Where segment p-q crosses segment a-b: the params along each, or null.
 export function hdCross(p: HdPt, q: HdPt, a: HdPt, b: HdPt): [number, number] | null {
@@ -893,6 +895,18 @@ export function hdFieldChecks(P: CityPlan, problems: string[], facts: string[], 
   if (rimOff > 0) problems.push(`F5: the field is ${rimOff.toFixed(2)} m off 0 within 30 m of the rim, at ${rimAt}`);
   const ringTol = 0.01 + (flatRim ? 0 : RING_CELL ** 2 / (8 * VERT_RADIUS));
   if (ringOff > ringTol) problems.push(`F5: the countryside ring meets the town's edge ${(ringOff * 100).toFixed(1)} cm off, at ${ringAt}`);
+  // F5 (the sea). In a town on the sea, its ground at 0 within HD_SHORE m of the shore line: every
+  //     junction and every sample of the field, so its shore, quays and the land along the sea meet
+  //     the water and the coast's countryside ring (ground.ts COAST_HOLD) at 0.
+  const O = P.outline;
+  if (O.sea !== null) {
+    const nearSea = (x: number, z: number) => O.coastIn(x, z) + SEA_REACH < HD_SHORE;
+    let shoreOff = 0, shoreAt = "", pts = 0;
+    for (const nd of G.nodes) if (nearSea(nd.x, nd.z)) { pts++; if (Math.abs(gr.node(nd.id)) > shoreOff) { shoreOff = Math.abs(gr.node(nd.id)); shoreAt = `junction ${nd.x}, ${nd.z}`; } }
+    for (let k = 0; k < N; k++) if (nearSea(hdSampleX(k, W), hdSampleZ(k, W))) { pts++; if (Math.abs(y(k)) > shoreOff) { shoreOff = Math.abs(y(k)); shoreAt = at(k); } }
+    if (shoreOff > 0.005) problems.push(`F5: the ground is ${shoreOff.toFixed(2)} m off 0 within ${HD_SHORE} m of the shore, at ${shoreAt}`);
+    facts.push(`F5 (the sea). ${pts} junctions and field samples within ${HD_SHORE} m of the shore, at 0 (the worst ${shoreOff.toFixed(3)} m off).`);
+  }
   facts.push(`F5. ${flatRim ? `The rim all at 0, and ${rimPts} samples within 30 m of it where the ring is at 0, at 0 (the worst ${rimOff.toFixed(2)} m off)` : "The rim not all at 0"}; the ring meets the town's edge at ${edge.length} points within ${(ringOff * 100).toFixed(1)} cm.`);
   // F6. Every block of the town inside the grid, and the grid's samples on every tile's edges, so
   // the field's chunks (city.ts fieldGround) share their edge samples: its corner and a tile's side

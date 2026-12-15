@@ -78,6 +78,20 @@ export class CityOutline {
   }
   // The deepest the sea comes in (for the sea plane under the town).
   get shoreDeepest() { return this.data ? Math.max(...this.data.depth) : null; }
+  // How far (x, z) lies inland of the sea as `seaward` draws it, measured square to the sea's side
+  // (and, round the bend, square to the way in's line); Infinity off a town with no sea. The
+  // countryside ring of a hill town is held at 0 near it (ground.ts HillGround.ring).
+  coastIn(x: number, z: number): number {
+    if (this.sea === null) return Infinity;
+    const inw = this.inward(this.sea, x, z), shore = this.shore(this.along(this.sea, x, z));
+    let d = inw - shore - SEA_REACH;
+    const out = -this.inward(this.eDir, x, z);
+    if (out > 0) {
+      const D = this.eLat - shore, T = COAST_LAT + (D - COAST_LAT) * (1 - smoothStep(0, COAST_BEND, out));
+      d = Math.min(d, inw - (this.eLat - T));
+    }
+    return d;
+  }
   // Whether block (bx, bz)'s middle lies within `blocks` blocks of the shore (on land).
   nearShore(bx: number, bz: number, blocks = 1.3) { return this.nearShoreAt(bx * BLOCK + 39, bz * BLOCK + 39, blocks); }
   // Whether the point (x, z) lies within `blocks` blocks of the shore (on land).

@@ -84,7 +84,7 @@ export class CityPlan {
           linkSignals(G);
           // (A hill town's ground, with its index: ground.ts. Built with the graph, before `g` is
           // read by anyone: it is set above in this same piece.)
-          if (F?.format === 2) G.ground = self.groundOf = new HillGround(G, { seed: self.seed, field });
+          if (F?.format === 2) G.ground = self.groundOf = new HillGround(G, { seed: self.seed, field, coast: self.ol });
           return G;
         } finally { self.job = null; }   // (done, or thrown: a throw is thrown again at the next use, as it was)
       })();

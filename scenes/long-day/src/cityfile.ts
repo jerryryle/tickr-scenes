@@ -13,8 +13,8 @@
 // datum, and the file its land's height field (CityFileField). tools/hilldraft.ts writes
 // Millbrook's heights and bakes its field. A format-1 file is flat, and the
 // loader reads no field from it (a test's flat twin of a hill town keeps the hill's). A format-2
-// file has no sea and no tagged street (an elevated line, cable car, freeway or monorail), which
-// the loader checks.
+// file has no tagged street (an elevated line, cable car, freeway or monorail), which the loader
+// checks. It may have a sea, as Ferryport does.
 import { CityGraph, inPoly } from "./citygraph.ts";
 import type { RecipeRow } from "./contents.ts";
 import type { Control } from "./citygraph.ts";
@@ -134,7 +134,7 @@ export function arcOf(ax: number, az: number, bx: number, bz: number, bend: numb
 // The city's street graph, a few pieces at a time (slices.ts). It throws on a file whose blocks
 // and labels do not pair one to one.
 export function* graphOfFile(F: CityFile): Steps<CityGraph> {
-  if (F.format === 2 && (F.sea || F.freeway || F.streets.some((s) => s.tags?.length))) throw new Error(`${F.id}: a hill town (format 2) has no sea, freeway or tagged street`);
+  if (F.format === 2 && (F.freeway || F.streets.some((s) => s.tags?.length))) throw new Error(`${F.id}: a hill town (format 2) has no freeway or tagged street`);
   const G = new CityGraph(), node = new Map<number, number>(), street = new Map<number, number>();
   for (const n of F.nodes) node.set(n.id, G.addNode(n.x, n.z, n.k[0], n.k[1], F.format === 2 ? n.y ?? 0 : 0));
   for (const s of F.streets) {

@@ -113,7 +113,11 @@ export interface GroundData {
   heights?: ArrayLike<number>;
   seed?: number;
   field?: FieldGrid;
+  coast?: GroundCoast | null;
 }
+// A town's sea, as the ring asks it (outline.ts CityOutline.coastIn): how far a point lies inland
+// of it.
+export interface GroundCoast { coastIn(x: number, z: number): number }
 
 // A hill town's height field, decoded (decodeField): (n + 1) by (n + 1) samples `cell` m apart from
 // (x0, z0), row by row along x, z growing from row to row. Sample q is (q - FIELD_ZERO) centimetres
@@ -180,6 +184,11 @@ export function* decodeField(F: CityFileField): Steps<FieldGrid> {
 // CORR_HOLD of its axis (past the river's half width) and rises to the full hill by CORR_FULL. The
 // drawn ground at a point is its triangle's corners' heights, each within RING_SLOP of it, so the hill
 // itself is held at 0 that much further: the drawn ring is 0 exactly where these say.
+// Off a town on the sea the ring, its hills and its edge alike, is held at 0 within COAST_HOLD of
+// the sea (outline.ts coastIn), where outskirts.ts draws the coast's flat cells down to the water,
+// and rises to its full height by COAST_FULL inland. The town keeps its own ground at 0 that near
+// the sea too (tools/hilltown.ts check F5).
+const COAST_HOLD = 25, COAST_FULL = 150;
 const RING_SLOP = RING_CELL * Math.SQRT2;
 const RING_IN = 25, RING_OUT = (RING - 1) * BLOCK, RING_LO = 6, RING_HI = 16, CORR_HOLD = 25, CORR_FULL = 90;
 const groundEase = (t: number) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
@@ -211,6 +220,7 @@ export class HillGround implements Ground {
   // out and its half width.)
   private readonly rim = new Float64Array(4); private readonly mx: number; private readonly mz: number;
   private readonly waves = new Float64Array(9); private readonly corr: Float64Array;
+  private readonly coast: GroundCoast | null;
   // (The rim's height along each side, west, north, east and south, every RING_CELL from its low
   // end, sampled from the town's ground half a metre inside the rim; null where the rim is all at 0.)
   private readonly rimSide: Float64Array[] | null;
@@ -221,7 +231,7 @@ export class HillGround implements Ground {
 
   constructor(protected readonly G: CityGraph, D: GroundData) {
     const N = G.nodes.length, S = G.streets.length, F = D.field ?? null;
-    this.grid = F;
+    this.grid = F; this.coast = D.coast ?? null;
     this.fx0 = F?.x0 ?? 0; this.fz0 = F?.z0 ?? 0; this.fc = F?.cell ?? 1; this.fn = F ? F.n : -1; this.fh = F?.h ?? new Uint16Array(0);
     this.ny = Float64Array.from({ length: N }, (_, i) => D.heights ? D.heights[i] : G.nodes[i].y);
     this.y0 = new Float64Array(S); this.y1 = new Float64Array(S); this.m0 = new Float64Array(S);
@@ -457,10 +467,13 @@ export class HillGround implements Ground {
       if (d === 0) edge = Math.min(x - r[0], z - r[1], r[2] - x, r[3] - z) <= RING_CELL ? this.rimH(x, z) : 0;
       else edge = this.rimH(Math.min(r[2], Math.max(r[0], x)), Math.min(r[3], Math.max(r[1], z))) * (1 - groundEase(d / (RING_OUT - RING_SLOP)));
     }
+    // (Near the sea, everything held down to 0: the comment at COAST_HOLD.)
+    const sea = this.coast ? groundEase((this.coast.coastIn(x, z) - COAST_HOLD - RING_SLOP) / (COAST_FULL - COAST_HOLD - RING_SLOP)) : 1;
+    edge *= sea;
     this.hy[k] = edge;
-    if (d <= RING_IN + RING_SLOP || d >= RING_OUT - RING_SLOP) return;
+    if (sea === 0 || d <= RING_IN + RING_SLOP || d >= RING_OUT - RING_SLOP) return;
     const C = this.corr;
-    let m = 1;
+    let m = sea;
     for (let i = 0; i < C.length; i += 5) {
       const ax = x - C[i], az = z - C[i + 1];
       if (ax * C[i + 2] + az * C[i + 3] < -BLOCK) continue;   // (behind its start: the town, or the far side of it)
