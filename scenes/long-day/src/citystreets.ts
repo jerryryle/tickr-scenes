@@ -1,5 +1,6 @@
 // The streets and junctions' paving, markings and furniture, and the plaza (city.ts draws them in
 // each chunk).
+import { PATH_HALF, pathEnds, pathSegDist } from "./housepath.ts";
 import { hash2, pick, range } from "./rng.ts";
 import { Batch } from "./geom.ts";
 import { PLACED } from "./placed.ts";
@@ -148,10 +149,11 @@ export function buildCurve(g: Batch, plan: CityPlan, st: CStreet, ox: number, oz
 }
 // The guard rails of a winding road's street st (tile-local): on a side where the land past the
 // pavement falls RAIL_DROP m or more within RAIL_LOOK m, a steel beam on posts along the pavement's
-// back, so the road reads as cut into its hill.
+// back, so the road reads as cut into its hill. A span where a house's path meets the pavement is
+// left open.
 const RAIL_DROP = 1.2, RAIL_LOOK = 7, RAIL_POST = 4, RAIL_STEEL = 0xb4b9bd;
 export function guardRails(s: Batch, plan: CityPlan, st: CStreet, ox: number, oz: number) {
-  const G = plan.graph, gr = plan.ground, a0 = G.faceA0(st.id * 2), a1 = G.faceA1(st.id * 2), n = Math.max(1, Math.round((a1 - a0) / RAIL_POST)), q = { x: 0, z: 0, h: 0 };
+  const G = plan.graph, gr = plan.ground, a0 = G.faceA0(st.id * 2), a1 = G.faceA1(st.id * 2), n = Math.max(1, Math.round((a1 - a0) / RAIL_POST)), q = { x: 0, z: 0, h: 0 }, ends = pathEnds(plan);
   for (const sd of [-1, 1]) {
     let last: [number, number, number] | null = null;
     for (let i = 0; i <= n; i++) {
@@ -161,8 +163,9 @@ export function guardRails(s: Batch, plan: CityPlan, st: CStreet, ox: number, oz
       G.streetPt(st.id, a, sd * (st.half - 0.15), q);
       const P: [number, number, number] = [q.x - ox, y + CURB_H, q.z - oz];
       s.box(P[0], P[1] + 0.36, P[2], 0.12, 0.72, 0.12, shade(RAIL_STEEL, 0.75), q.h);
-      if (last) {
-        const dx = P[0] - last[0], dy = P[1] - last[1], dz = P[2] - last[2], run = Math.hypot(dx, dz);
+      const L = last;
+      if (L && !ends.some(([x, z]) => pathSegDist(x - ox, z - oz, L[0], L[2], P[0], P[2]) < PATH_HALF + 0.3)) {
+        const last = L, dx = P[0] - last[0], dy = P[1] - last[1], dz = P[2] - last[2], run = Math.hypot(dx, dz);
         s.boxR((P[0] + last[0]) / 2, (P[1] + last[1]) / 2 + 0.6, (P[2] + last[2]) / 2, Math.hypot(run, dy) + 0.05, 0.3, 0.07, RAIL_STEEL, 0, Math.atan2(-dz, dx), Math.atan2(dy, run));
       }
       last = P;

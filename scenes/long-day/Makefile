@@ -43,6 +43,9 @@
 #   make tractorturns [ARGS="<city id> ..."]
 #                              write the moves a tractor-trailer never takes into the catalogue
 #                              cities' files (tools/tractorturns.ts)
+#   make housepaths [ARGS="<city id> ..."]
+#                              write the houses' paths to the pavement into the catalogue cities'
+#                              contents files (tools/housepaths.ts)
 #   make vicjunctions [ARGS="<city id> ..."]
 #                              decide which of a Victorian city's junctions keep semaphores, have
 #                              a constable or are all-way stops, into its file (tools/vicjunctions.ts)
@@ -87,7 +90,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns vicjunctions maps
+.PHONY: view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns housepaths vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -185,6 +188,13 @@ restyle: | prebuild $(DEPS)
 tractorturns: | prebuild $(DEPS)
 	@$(call node-program,tools/tractorturns.ts,build/tractorturns)
 	@$(call each-id,build/tractorturns/tractorturns.mjs,$(ARGS),-P $(TEST_JOBS))
+
+# The houses' paths to the pavement (tools/housepaths.ts), written into each catalogue city's
+# contents file, each city in a process of its own, TEST_JOBS at a time; ARGS names the cities, all
+# of them by default.
+housepaths: | prebuild $(DEPS)
+	@$(call node-program,tools/housepaths.ts,build/housepaths)
+	@$(call each-id,build/housepaths/housepaths.mjs,$(ARGS),-P $(TEST_JOBS))
 
 # How each Victorian catalogue city's junctions are controlled (tools/vicjunctions.ts), written
 # into its city file; ARGS names the cities, all the Victorian ones by default. Run clearstops

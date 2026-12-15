@@ -461,6 +461,8 @@ spec.
    corners rounded into arcs of `CD_BEND.min` m or more, which a tractor-trailer takes.
 4. **The hillsides** are the sloped blocks between the roads. Trees and bank houses stand on them,
    the houses along the roads' pavements (`CD_HOUSES`). Their banks may be as steep as `CD_BANK`.
+   Every house on a lot or a hillside has a path from its door to the pavement or to a neighbour's
+   path. `tools/housepaths.ts` routes the paths, and `src/housepath.ts` draws them.
 
 The town has 296 nodes, joints included, 402 streets and 107 blocks, and all 107 blocks are
 delivered to.
@@ -933,9 +935,14 @@ a hill town's files is lost at the next `WRITE=1`.
    2. `make clearstops ARGS=<id> DOORS=1`, then the same without `DOORS=1`, redraft the doors and
       furniture as step 5 says.
    3. `make tractorturns ARGS=<id>` writes the tractor bans (step 4).
+   4. `make housepaths ARGS=<id>` writes the houses' paths (step 8).
 
    `make hilldraft ARGS=--check` (or `make ravensdraft ARGS=--check`) then runs the tool's
    refusal checks on the result.
+8. `make housepaths [ARGS="<city id> ..."]` runs `tools/housepaths.ts`, which writes the paths from
+   the houses' doors to the pavement into each city's contents file, as its header describes. Run it
+   last, after a city is drafted or relotted or a hill town is drawn afresh, again and again until it
+   changes nothing. It leaves out a hill house that no path reaches.
 
 ## The storybook city's trades
 

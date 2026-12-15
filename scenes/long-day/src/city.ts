@@ -60,6 +60,7 @@ import type { District } from "./cityplan.ts";
 import { BEACH_W, DOOR_SPOTS, FACE_OF, PIER, PILE, PLAIN_FRONT, SAND, SAND_WET, SEA_Y, awning, bladeSign, cityTree, doorSpot, drawTree, flatRoof, frameRot, waterTanks, frontRect, fspan, inTile, modernPave, roadTag, signQuad, streetFrontage, walkTag } from "./citykit.ts";
 import type { Frontage } from "./citykit.ts";
 import { buildCurve, buildPlaza, buildStreet, guardRails } from "./citystreets.ts";
+import { drawHousePath } from "./housepath.ts";
 import { buildStand, rectFrom } from "./districts.ts";
 import { carKindAt, parkedCar } from "./cars.ts";
 import { buildOutskirts } from "./outskirts.ts";
@@ -749,10 +750,10 @@ function buildBoats(s: Batch, blk: CBlock, ox: number, oz: number, seed: number,
 export const RULES: { block: ((ground: Batch, solid: Batch, plan: CityPlan, blk: CBlock, ox: number, oz: number, district: District, rnd: Rand) => { stalls: StallPose[]; site: SiteLayout }) | null } = { block: null };
 
 // An open hillside is a hill town's sloped block that reaches HILLSIDE_SPAN m or more along x or z.
-// Its trees, rocks and hill houses are drawn each by the chunk of the tile it stands in (its
+// Its trees, rocks, hill houses and their paths are drawn each by the chunk of the tile it stands in (its
 // recipe's origin), so no one chunk carries a whole hill; its lots' buildings, along its edges, are
 // drawn with the block as any block's are.
-const HILLSIDE_SPAN = 240, HILLSIDE_KINDS = new Set(["tree", "conifer", "rock", "hillHouse"]);
+const HILLSIDE_SPAN = 240, HILLSIDE_KINDS = new Set(["tree", "conifer", "rock", "hillHouse", "housePath"]);
 const openHillside = (b: CBlock) => { const xs = b.poly.map((p) => p[0]), zs = b.poly.map((p) => p[1]); return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) >= HILLSIDE_SPAN; };
 const HILLSIDES = new WeakMap<CityPlan, Map<string, [CBlock, Recipe][]>>();
 function hillsideItems(plan: CityPlan): Map<string, [CBlock, Recipe][]> {
@@ -944,6 +945,7 @@ export const TREE_SINK = 0.3;
 export function recipeLift(plan: CityPlan, blk: CBlock, r: Recipe): number {
   const gr = plan.ground, at = r.at;
   if (!at) return gr.blockBase(blk.id);
+  if (r.k === "housePath") return 0;   // (It reads the ground along its line itself: housepath.ts.)
   const W = (x: number, z: number) => frameApply({ ox: at[0], oz: at[1], rot: at[2] }, x, z), P = (x: number, z: number) => { const [wx, wz] = W(x, z); return gr.at(wx, wz); };
   const rect = r.rect as number[] | undefined;
   if (r.k === "hillHouse" && rect) return hillSpan(gr, { ox: at[0], oz: at[1], rot: at[2] }, rect)[0] - HILL_SINK;
@@ -1006,6 +1008,8 @@ DRAW.hillHouse = (R, _g, s, rnd) => {
   flatRoof(s, b, top, wall, rnd, 0);
   s.span(x0, top - 0.35, z0 - 0.35, x1, top + 0.1, z0, shade(wall, 0.7));   // (A cornice runs along its front.)
 };
+// A house's path from its door to the pavement, `pts` from its frame's origin (housepath.ts).
+DRAW.housePath = (R, g) => { const at = R.at!, gr = DC.plan.ground; drawHousePath(g, R.pts as [number, number][], (x, z) => gr.at(at[0] + x, at[1] + z)); };
 // The facility's sign's slot in the sign atlas (null in probe builds, or with no sign).
 function facilityUV() {
   const sign = DC.takeSlot ? facilitySign(DC.plan, DC.cx, DC.cz) : null;
