@@ -58,7 +58,7 @@ export const DC = {
   cx: 0, cz: 0,
   pools: null as unknown as PoolBuilder,   // light pools under the streetlights
   lampSites: [] as number[],   // streetlight heads (x, y, z), for applyLampLight
-  falls: null as FallsBuilder | null,      // the moving water (falls.ts)
+  falls: null as FallsBuilder | null,      // This collects the moving water (falls.ts).
   lampTabs: [] as number[],   // pairs hold a pop-up lamp's index in lampSites and its tab's slot; its light waits for the tab (PpBlocks.lit)
 };
 

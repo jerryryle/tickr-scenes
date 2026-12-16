@@ -127,7 +127,7 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
   // (What stands on the open hillsides, by the tile it stands in: hillsideItems.)
   if (!gr.flat && !BATCH.dry) for (const [b, r] of hillsideItems(plan).get(`${cx},${cz}`) ?? []) drawRecipe(r, ground, solid, (f, fn) => inFrame({ ...f, oy: recipeLift(plan, b, r) }, [ground, solid, lamps], fn));
   own(`o@${cx},${cz}`, true);
-  for (const id of G.blocksOver(cx, cz)) { const b = G.blocks[id]; if (b.water) { buildRiver(ground, plan, b, ox, oz); if (gr.blockBase(id) === 0) buildBoats(solid, b, ox, oz, plan.dressing, G); } }   // (A river above 0 runs to a waterfall: no boats.)
+  for (const id of G.blocksOver(cx, cz)) { const b = G.blocks[id]; if (b.water) { buildRiver(ground, plan, b, ox, oz); if (gr.blockBase(id) === 0) buildBoats(solid, plan, b, ox, oz); } }   // (A river above 0 runs to a waterfall, so it carries no boats.)
   // (Not inside the city's limits, nor where the tile lies inside a block anchored in another
   // tile: a big block, or a river's stretch, drawn whole from there.)
   if (plan.shore.length) buildShore(ground, solid, plan, ox, oz);
@@ -344,14 +344,14 @@ function buildStreetPart(g: Batch, s: Batch, plan: CityPlan, st: CStreet, ox: nu
   };
   const along = (face: number) => (a: number) => (face === fwd ? 9 + a : 9 + st.len - a);
   // Water either side: a bridge (both), or a quay (one).
-  // (The sea too: a face with no block that looks out over it, outline.ts. And the land a waterfall
-  // runs down to or from the street: falls.ts.)
+  // (A face with no block that looks out over the sea counts too, outline.ts, and so does one whose
+  // block a waterfall runs down to or from the street, falls.ts.)
   const water = (face: number) => { const b = G.faceBlock[face]; if (b >= 0) return G.blocks[b].water || fallsUnder(plan, face); if (plan.outline.sea === null) return false; const p = G.facePt(face, st.len / 2, 8); return plan.outline.inSea(p.x, p.z); };
   // Downtown and commercial kerbs the truck can stop at have a loading zone at the middle of the
-  // side, where it stops (journey.ts: centred on the side): not by a driveway.
+  // side, where it stops (journey.ts: centred on the side). A side by a driveway or over water has none.
   const zone = (face: number) => {
     const b = G.faceBlock[face], B = b >= 0 ? G.blocks[b] : null;
-    if (!B || !B.inCity || B.water || !G.drivable(face) || front(face).drive) return null;
+    if (!B || !B.inCity || water(face) || !G.drivable(face) || front(face).drive) return null;
     const dd = plan.district(B.kx, B.kz);
     return dd === "downtown" || dd === "commercial" ? along(face)((G.faceA0(face) + G.faceA1(face)) / 2) : null;
   };
@@ -536,10 +536,10 @@ DRAW.containers = (R, _g, s, rnd) => {
   for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) (stacks[i * rows + j] ?? []).forEach((c, lv) => s.box(-W / 2 + 1.3 + i * 2.6, CURB_H + 1.3 + lv * 2.6, -D / 2 + 3.15 + j * 6.3, 2.44, 2.59, 6.06, c));
 };
 
-// A river's stretch of water between its quays, the part of it in this tile (tile-local: a
+// buildRiver draws the part in this tile of a river's stretch of water between its quays (tile-local: a
 // winding stretch is drawn by every tile it covers, so whichever of them has streamed in shows
-// its part): the water a metre and a half below the block's base, and the quay walls round it, faced
-// in stone. Where the base is above 0 and the town has a waterfall, the water is the waterfall's
+// its part). The water lies a metre and a half below the block's base, and the quay walls round it are
+// faced in stone. Where the base is above 0 and the town has a waterfall, the water is the waterfall's
 // moving kind (falls.ts).
 const RIVER = RIVER_BLUE, QUAY = 0x8f8a7e;
 // (Its triangles, in world coordinates, worked out once per block: each tile clips them.)
@@ -709,14 +709,15 @@ function winding(poly: [number, number][]) {
 }
 // Boats moored along a river stretch's long quays (s: the solid batch, boats.ts models): now and
 // then a cruiser, a narrowboat, a yacht or a rowing boat lying alongside, a metre off the wall.
-// (None along a bridge's side: water across the street there, or no block at all where the
-// town's edge street crosses the river.)
+// No boat lies along a bridge's side. Across the street there is water, which may be a waterfall's
+// (falls.ts), or no block at all where the town's edge street crosses the river.
 // Boats moored along the river's banks (world coordinates), by water block: every bank's laid out
 // together, then any that would lie in one laid out before it left out (round a bend, across a
 // narrow stretch from the far bank, where two blocks' banks meet). Worked out once a city.
 interface RiverBoat { kind: BoatKind; x: number; z: number; yaw: number; paint: number; r: number }
 const RIVER_BOATS = new WeakMap<CityGraph, Map<number, RiverBoat[]>>();
-function riverBoats(G: CityGraph, seed: number): Map<number, RiverBoat[]> {
+function riverBoats(plan: CityPlan): Map<number, RiverBoat[]> {
+  const G = plan.graph, seed = plan.dressing;
   let out = RIVER_BOATS.get(G);
   if (out) return out;
   out = new Map();
@@ -727,8 +728,8 @@ function riverBoats(G: CityGraph, seed: number): Map<number, RiverBoat[]> {
     for (let i = 0; i < poly.length; i++) {
       const [ax, az] = poly[i], [bx, bz] = poly[(i + 1) % poly.length], L = Math.hypot(bx - ax, bz - az);
       if (L < 30) continue;
-      const across = G.blockAt((ax + bx) / 2 + (bz - az) / L * wd * 24, (az + bz) / 2 - (bx - ax) / L * wd * 24);
-      if (!across || across.water) continue;
+      const ox = (ax + bx) / 2 + (bz - az) / L * wd * 24, oz = (az + bz) / 2 - (bx - ax) / L * wd * 24, across = G.blockAt(ox, oz);
+      if (!across || across.water || fallsNear(plan, ox, oz) === 0) continue;
       for (let k = 0; k < Math.floor(L / 25); k++) {
         const r = hash2(blk.id * 31 + i, k, seed, 0xb0a7);
         if (r > 0.45) continue;
@@ -747,8 +748,8 @@ function riverBoats(G: CityGraph, seed: number): Map<number, RiverBoat[]> {
   RIVER_BOATS.set(G, out);
   return out;
 }
-function buildBoats(s: Batch, blk: CBlock, ox: number, oz: number, seed: number, G: CityGraph) {
-  for (const b of riverBoats(G, seed).get(blk.id) ?? []) if (inTile(b.x - ox, b.z - oz)) boatAt(s, b.kind, b.x - ox, -1.5, b.z - oz, b.yaw, b.paint);   // (each boat by the tile it lies in)
+function buildBoats(s: Batch, plan: CityPlan, blk: CBlock, ox: number, oz: number) {
+  for (const b of riverBoats(plan).get(blk.id) ?? []) if (inTile(b.x - ox, b.z - oz)) boatAt(s, b.kind, b.x - ox, -1.5, b.z - oz, b.yaw, b.paint);   // (Each boat is drawn by the tile it lies in.)
 }
 
 // The rules' builder for a block of a city with no contents file. Only the drafting tools draw

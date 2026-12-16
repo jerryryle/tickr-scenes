@@ -1,5 +1,5 @@
-// What the hill towns with winding roads share (tools/cedardraft.ts draws Cedar Junction,
-// tools/mapledraft.ts Maple Falls): a drafted plan of junctions, joints and streets (HrDraft), the
+// This module holds what the hill towns with winding roads share (tools/cedardraft.ts draws Cedar
+// Junction, tools/mapledraft.ts Maple Falls): a drafted plan of junctions, joints and streets (HrDraft), the
 // rounding of a winding road's corners into arcs, the lots of a block on sloped land, the lamps on
 // the bends, the checks on such a plan, and its outline as a drawing.
 import { CityPlan } from "../src/cityplan.ts";
@@ -18,13 +18,15 @@ import type { CityContents } from "./cityfiles.ts";
 import { FIELD_HOLD, HILL_GRADE, HILL_PEAK, hdCm, hdCross, hdFaceDist, hdSloped, isPlateau } from "./hilltown.ts";
 import type { HdBlock, HdPt } from "./hilltown.ts";
 
-// A bend: its radius where no corner sets its own, the least any may have (a tractor-trailer's
-// floor), the straight left between two bends, and the straight from a junction to the first bend.
-export const HR_BEND = { r: 55, min: 24, gap: 6, stub: 24 };
-// The lots on sloped land: their depth, and the room kept past the field's slope between a lot and
-// a street at another height (m).
+// HR_BEND holds a bend's radius where no corner sets its own (r), the least any may have (min), the
+// straight left between two bends (gap), and the straight from a junction to the first bend (stub).
+// test/offtrack.ts drives a tractor-trailer round the tightest, Church Hill Road's 23.4 m in Maple
+// Falls.
+export const HR_BEND = { r: 55, min: 23, gap: 6, stub: 24 };
+// HR_LOT holds the depth of the lots on sloped land, and the room kept past the field's slope between
+// a lot and a street at another height (m).
 export const HR_LOT = { depth: 14, spare: 1.5 };
-// The lamps along the bends, `step` m apart, on the outside of each.
+// The lamps along the bends stand `step` m apart, on the outside of each.
 export const HR_LAMP = { step: 27, pole: 6.6, head: 5 };
 
 // ---- The plan --------------------------------------------------------------------------------
@@ -32,9 +34,9 @@ export const HR_LAMP = { step: 27, pole: 6.6, head: 5 };
 export type HrRole = "level" | "climb" | "road" | "gate";
 export interface HrStreet { a: number; b: number; role: HrRole; name: string; bend: number }
 export interface HrDraft { nodes: { x: number; z: number; y: number; joint: boolean }[]; streets: HrStreet[]; gates: CityFileGate[]; outerOf: number[]; bends: string[]; notes: string[] }
-// A drafted town, as its checks and its drawing read it.
+// HrTown holds a drafted town, as its checks and its drawing read it.
 export interface HrTown { D: HrDraft; info: HdBlock[]; ys: number[]; F0: CityFile }
-// Draws the winding road `name` from junction a to junction b by the corners `by`, each rounded at
+// hrRoad draws the winding road `name` from junction a to junction b by the corners `by`, each rounded at
 // its third number's radius or HR_BEND.r. Each corner's tangent length is its radius's, cut down
 // where its two legs are too short for both their corners' and the straight between them.
 export function hrRoad(D: Pick<HrDraft, "nodes" | "streets" | "bends" | "notes">, a: number, b: number, name: string, by: readonly (HdPt | [number, number, number])[]) {
@@ -67,7 +69,7 @@ export function hrRoad(D: Pick<HrDraft, "nodes" | "streets" | "bends" | "notes">
   street(prev, b);
   bends.push(`${name} ${radii.join(" ")}`);
 }
-// Throws where two streets cross: a town's streets are drawn by hand.
+// hrCross throws where two streets cross: a town's streets are drawn by hand.
 export function hrCross({ nodes, streets }: Pick<HrDraft, "nodes" | "streets">) {
   for (let i = 0; i < streets.length; i++) for (let j = i + 1; j < streets.length; j++) {
     const s = streets[i], u = streets[j];
@@ -78,7 +80,7 @@ export function hrCross({ nodes, streets }: Pick<HrDraft, "nodes" | "streets">) 
 }
 
 // ---- Lots on sloped land -----------------------------------------------------------------------
-// A sloped block's lots: one row along each straight level face, each lot HR_LOT.depth deep and as
+// hrLots gives a sloped block's lots: one row along each straight level face, each lot HR_LOT.depth deep and as
 // wide as its district's, wherever its land can stay level at its face's height: off every street
 // at another height by the field's slope between them, two holds and HR_LOT.spare, and clear of the
 // lots already set.
@@ -118,7 +120,7 @@ export function hrLots(G: CityGraph, gr: HillGround, B: CBlock, d: District, key
 }
 
 // ---- What the town adds -----------------------------------------------------------------------
-// Sets lamps along the outside of every bend.
+// hrLamps sets lamps along the outside of every bend.
 export function hrLamps(P: CityPlan, C: CityContents) {
   const G = P.graph, at = { x: 0, z: 0, h: 0 };
   for (const st of G.streets) {
@@ -132,7 +134,7 @@ export function hrLamps(P: CityPlan, C: CityContents) {
     C.streets.set(st.id, rows);
   }
 }
-// Sets the water tower at (x, z), the trees within 9 m of it cleared.
+// hrTower sets the water tower at `at` and clears the trees within 9 m of it.
 export function hrTower(P: CityPlan, C: CityContents, at: HdPt) {
   const B = P.graph.blocks.find((b) => inPoly(b.poly, at[0], at[1]))!;
   const clear = (C.blocks.get(B.id) ?? []).filter((r) => {
@@ -144,11 +146,11 @@ export function hrTower(P: CityPlan, C: CityContents, at: HdPt) {
 }
 
 // ---- The checks --------------------------------------------------------------------------------
-// What is wrong with the drafted plan P: the gates; 1, the junctions' heights, the gates' at 0; 2,
+// hrCheck finds what is wrong with the drafted plan P: the gates; 1, the junctions' heights, the gates' at 0; 2,
 // every street and winding road within maxRise; 4, every site on a plateau; 6, the sloped blocks'
 // lots; and 8, every block deliverable on the flat twin deliverable on the hill. `written` tells
 // whether P has its height field.
-export function hrCheck(P: CityPlan, T: HrTown, id: string, written: boolean) {
+export function hrCheck(P: CityPlan, T: HrTown, written: boolean) {
   const G = P.graph, gr = P.ground, problems: string[] = [], facts: string[] = [], D = T.D, y = (n: number) => gr.node(n);
   problems.push(...cityProblems(P));
   T.F0.gates.forEach((g, i) => {
@@ -203,7 +205,7 @@ export function hrCheck(P: CityPlan, T: HrTown, id: string, written: boolean) {
   return { problems, facts, deliver: Dh, flat };
 }
 
-// The plan's outline as an SVG: every street by its centre line, coloured by its height, over `under`.
+// hrSvg gives the plan's outline as an SVG: every street by its centre line, coloured by its height, over `under`.
 export function hrSvg(T: HrTown, under = ""): string {
   const D = T.D, col = (y: number) => `hsl(${Math.round(210 - y * 3)},75%,45%)`;
   const paths = D.streets.map((s) => {

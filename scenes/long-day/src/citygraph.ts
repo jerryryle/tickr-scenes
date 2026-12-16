@@ -625,7 +625,10 @@ export function outOfSight(G: CityGraph, eye: { x: number; z: number; h: number 
   }
   return true;
 }
-const SIGHT_FOG = 350;   // m: farther than anything is seen (the view distance, at most countryworld.ts COUNTRY_CLEAR from a camera a little off the truck)
+// Nothing is made out more than SIGHT_FOG m away. The fog ends at most COUNTRY_CLEAR (countryworld.ts)
+// from a camera a little off the truck. In a town with a waterfall it ends at about 370 m (longday.ts
+// FALLS_RADIUS), and it has taken most of what stands SIGHT_FOG m off.
+const SIGHT_FOG = 350;
 const built = (b: CBlock | null) => !!b && b.inCity && !b.park && !b.water;
 export function inPoly(poly: [number, number][], x: number, z: number) {
   let inside = false;

@@ -8,7 +8,7 @@
 // a swap stands back from the corner by the leg its wide right out needs (journey.ts). And it drives
 // a visit to Puget Point with its stops written down (PUGET), whose drop at Old Town Grocery is a
 // kerb stop it pulls away from into a right turn 20 m on.
-// And on Cedar Junction's winding roads (docs/long-day-cities.md "Winding roads"), each driven both
+// And on Cedar Junction's and Maple Falls' winding roads (docs/long-day-cities.md "Winding roads"), each driven both
 // ways, no corner of the rig comes OVER_MAX over the centre line or the kerb: its trailer once cut
 // up to 1.8 m over the double yellow line on a left-hand bend. (The first RUN_IN metres, where it
 // still comes over from its turn onto the road, and the last, where it pulls over, are not judged.)
@@ -33,9 +33,11 @@ import { TILE } from "../src/citygraph.ts";
   const TILE_R = 5;
   {
     const OVER_MAX = 0.25, RUN_IN = 30, STEP = 0.1, ROAD = 6, HALF = 1.25;
-    const F = cityById("mainstreet-cedar-junction")!, G = new CityPlan(F.key, STYLES[F.style]).graph, fw = SPECS.tractor.fifthWheel!, nose = truckExtents("tractor").front;
+    const fw = SPECS.tractor.fifthWheel!, nose = truckExtents("tractor").front;
     let worstMid = 0, worstKerb = 0, roads = 0;
-    for (const one of roadChains(G)) for (const ch of [one, [...one].reverse().map((d) => d ^ 1)]) {
+    const towns = ["mainstreet-cedar-junction", "mainstreet-maple-falls"].map((id) => { const F = cityById(id)!, G = new CityPlan(F.key, STYLES[F.style]).graph; return { id, G, chains: roadChains(G) }; });
+    for (const { id, chains } of towns) if (!chains.length) errs.push(`${id}: no winding roads to drive`);
+    for (const { id, G, chains } of towns) for (const one of chains) for (const ch of [one, [...one].reverse().map((d) => d ^ 1)]) {
       const end = ch[ch.length - 1], p = new Path(G, { d: ch[0], before: G.faceLen(ch[0]) - 14, edges: ch.slice(1), after: G.faceLen(end) - 14, wide: true, lane: 1.5 });
       // (The road's centre line every half metre, to measure a point's offset to its right from.)
       const mid = ch.flatMap((d) => { const st = G.streets[d >> 1], n = Math.ceil(G.faceLen(d) * 2); return Array.from({ length: n + 1 }, (_, i) => G.facePt(d, G.faceLen(d) * i / n, -st.half)); });
@@ -52,10 +54,9 @@ import { TILE } from "../src/citygraph.ts";
           for (const sd of [-1, 1]) { const o = off(x + Math.cos(h) * a + Math.sin(h) * hw * sd, z - Math.sin(h) * a + Math.cos(h) * hw * sd); over = Math.max(over, -o); kerb = Math.max(kerb, o - ROAD); }
       }
       roads++; worstMid = Math.max(worstMid, over); worstKerb = Math.max(worstKerb, kerb);
-      if (over > OVER_MAX || kerb > OVER_MAX) errs.push(`${G.streets[ch[0] >> 1].name}: the rig comes ${over.toFixed(2)} m over the centre line and ${kerb.toFixed(2)} m over the kerb`);
+      if (over > OVER_MAX || kerb > OVER_MAX) errs.push(`${id}, ${G.streets[ch[0] >> 1].name}: the rig comes ${over.toFixed(2)} m over the centre line and ${kerb.toFixed(2)} m over the kerb`);
     }
     console.log(`offtrack: ${roads} drives of winding roads, at worst ${worstMid.toFixed(2)} m over the centre line and ${worstKerb.toFixed(2)} m over the kerb`);
-    if (!roads) errs.push("no winding roads to drive");
   }
   for (const run of seeds) {
     const [seedS, spec] = typeof run === "string" ? [run.split(":")[0], run.split(":").slice(1).join(":")] : ["1", ""], seed = Number(seedS);

@@ -92,7 +92,8 @@ const FLEET_MS = 2;   // the fleet's templates are baked ahead for about this lo
 const CONE_S = 1, CONE_M = 8, CONE_N = 32, CONE_DROP = 8;
 const FORK_SPOT_RADIUS = 1.8;   // the spotlight on the forklift in a docked trailer (m): it and its load, from the side
 // Prefetch: the cells within the town's radius of the route ahead (sampled every PREFETCH_STEP m) and
-// round the next stops, at most PREFETCH_MAX of them.
+// round the next stops, at most PREFETCH_MAX of them. Past those the streamer builds the next ring out
+// as the truck comes to it (chunks.ts aheadCell).
 const PREFETCH_STEP = 20, PREFETCH_MAX = 320, PREFETCH_STOPS = 3, ENTRY_PREFETCH = 3;   // ENTRY_PREFETCH: blocks on in from the gate built coming in to town
 
 // What the host settles before the scene is built: the board's (main.ts) or the test entry's
@@ -190,12 +191,13 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     if (!sea.prepare(P)) return;
     seaLife.prepare(P, 1);
   }
-  // (Where the haze starts in a town with a waterfall, by the camera's distance from the town's edge.)
+  // (fallsHaze gives where the haze starts in a town with a waterfall, by the camera's distance from
+  // the town's edge.)
   const fallsHaze = (c: THREE.Vector3) => {
     const lo = CITY_LO * BLOCK, hi = (CITY_HI + 1) * BLOCK, off = Math.max(lo - c.x, c.x - hi, lo - c.z, c.z - hi, 0);
     return THREE.MathUtils.lerp(FALLS_HAZE, HAZE_START, Math.min(1, off / HAZE_EASE));
   };
-  let townRadius = STREAM_RADIUS;   // (cells streamed round the truck in this town: FALLS_RADIUS)
+  let townRadius = STREAM_RADIUS;   // (This many cells are streamed round the truck in this town: FALLS_RADIUS by a waterfall.)
   function buildCity() {
     worldOff = null;
     streamer?.clear();
@@ -599,7 +601,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   function freshAt(k: number) {
     journey.seekTo(k / TICK_HZ);
     director.reset(); puffs.clear(); lastX = NaN; fogClear = -1; tabletKey = ""; lastMode = journey.st.mode; revFrom = null;
-    streamer.setRadius(townRadius);   // (from scratch: in town, its own radius; step widens it out of town)
+    streamer.setRadius(townRadius);   // (A fresh start takes the town's own radius, and step widens it out of town.)
     countryWorld.setRoad(null); roadShown = null;
     presCity = -1; presK = k;
     step(k / TICK_HZ, 0, true);

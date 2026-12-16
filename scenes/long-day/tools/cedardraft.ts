@@ -60,7 +60,7 @@ const CD_GRIDS: Record<string, { xs: number[]; zs: number[]; y: number; rows: st
   meadow: { xs: [300, 390], zs: [384, 484], y: 17, rows: ["Clover St", "Meadow St"], cols: ["Barley St", "Hay St"] },
 };
 // The winding roads: each from a junction to a junction, by the corners between. A corner is
-// rounded at `r` m (its third number, else CD_BEND.r) or as wide as its legs leave room for.
+// rounded at `r` m (its third number, else HR_BEND.r) or as wide as its legs leave room for.
 const CD_ROADS: { name: string; from: HdPt; to: HdPt; by: (HdPt | [number, number, number])[] }[] = [
   // Cedar Hill.
   { name: "Cedar Grade", from: [-150, -450], to: [-280, -290], by: [[-335, -480], [-350, -385], [-215, -372], [-215, -290]] },
@@ -139,7 +139,7 @@ function cdLayout(F0: CityFile): HrDraft {
     g.zs.forEach((z, i) => line(g.xs.map((x) => [x, z, g.y]), g.rows[i]));
     g.xs.forEach((x, i) => line(g.zs.map((z) => [x, z, g.y]), g.cols[i]));
   }
-  // The winding roads.
+  // Each winding road runs between two junctions already drawn.
   for (const r of CD_ROADS) {
     const a = at.get(r.from.join()), b = at.get(r.to.join());
     if (a === undefined || b === undefined) throw new Error(`${r.name}: it ends at no junction`);
@@ -248,7 +248,7 @@ function cdDress(P: CityPlan, C: CityContents) {
 // every site on a plateau; 6, the sloped blocks' lots; 8, every block deliverable on the flat twin
 // deliverable on the hill; and with `written`, 9 to 11 and F1 to F9 (tools/hilltown.ts).
 function cdCheck(P: CityPlan, T: ReturnType<typeof cdTown>, written?: { F: CityFile; C: CityFileContents }): { problems: string[]; facts: string[] } {
-  const G = P.graph, { problems, facts, deliver: Dh, flat } = hrCheck(P, T, CD_ID, !!written), keys = new Set(Dh.keys.map(([x, z]) => `${x},${z}`));
+  const G = P.graph, { problems, facts, deliver: Dh, flat } = hrCheck(P, T, !!written), keys = new Set(Dh.keys.map(([x, z]) => `${x},${z}`));
   const high = G.blocks.filter((B) => keys.has(`${B.kx},${B.kz}`) && Object.keys(CD_GRIDS).some((g) => cdIn(g, B))).length;
   facts.push(`Deliverable blocks ${Dh.keys.length} (flat ${flat.keys.length}), ${high} of them on the hills, ${Dh.tractor.length} to a tractor-trailer.`);
   const pallets = Dh.tractor.filter(([x, z]) => ["bigBox", "grocery"].includes(facilityAt(P, x, z)));

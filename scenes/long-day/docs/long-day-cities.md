@@ -461,7 +461,7 @@ spec.
    stands on Cedar Hill at 60 m and the crown on Lookout Hill at 53 m. The saddle lies between the
    hills at 24 m, and the other four stand on their flanks.
 3. **The winding roads** (`CD_ROADS`) are 17 roads between the grids and the foot, each a line of
-   corners rounded into arcs of `CD_BEND.min` m or more, which a tractor-trailer takes.
+   corners rounded into arcs of `HR_BEND.min` m or more, which a tractor-trailer takes.
 4. **The hillsides** are the sloped blocks between the roads. Trees and bank houses stand on them,
    the houses along the roads' pavements (`CD_HOUSES`). Their banks may be as steep as `CD_BANK`.
    Every house on a lot or a hillside has a path from its door to the pavement or to a neighbour's
@@ -627,9 +627,11 @@ A **waterfall** is one recipe, `falls`, in the contents of the sloped block it r
 
 The land within a few metres of the water is drawn as wet rock (`fallsNear`). A street that the water
 runs under is a bridge where the falls' block lies on one side of it and water on the other
-(`fallsUnder`). The whole waterfall is drawn by the chunk of the tile its lip stands in. It is seen
-further off than the streets are, to `FL_GONE` metres in clear weather, and `fallsHomes` keeps its
-chunk in the scene that far, with the chunks of the rock face `FL_FLANK` tiles to each side.
+(`fallsUnder`). The whole waterfall is drawn by the chunk of the tile its lip stands in. In
+clear weather its water fogs as the rock round it does, and in thick weather it is seen further off
+than the streets are, to `FL_GONE` metres or twice the fog's reach, whichever is nearer. `fallsHomes`
+keeps its chunk in the scene that far, with the chunks of the rock face `FL_FLANK` tiles to each side.
+A raised river's water fogs as the streets do.
 A town with a waterfall is also loaded further round the truck than the others, and its haze starts
 later (`FALLS_RADIUS` and `FALLS_HAZE` in `src/longday.ts`).
 
@@ -969,9 +971,9 @@ A city, the world graph and a road map are each drafted once by a tool and owned
 on: no tool redraws a file that exists. Later tools only fill in their own fields, such as a
 city's tractor turns or its contents' doors. Replacing a city means drafting a new one.
 
-The hill towns are the exception. `tools/hilldraft.ts` draws Millbrook, `tools/ravensdraft.ts`
-draws Ravensgate and `tools/gulchdraft.ts` draws Dry Gulch, each from a spec the tool holds, and
-with `WRITE=1` each overwrites its town's city file and contents file (step 7). A town's heights, its tier blocks' lots and its refusal checks all follow
+The hill towns are the exception. Each has a drafting tool of its own, which "The drafting tools"
+names. The tool draws the town from a spec it holds, and with `WRITE=1` it overwrites the town's city
+file and contents file (step 7). A town's heights, its tier blocks' lots and its refusal checks all follow
 from that spec, so the town is changed by changing the spec and drafting it again. A hand edit to
 a hill town's files is lost at the next `WRITE=1`.
 
@@ -1006,7 +1008,7 @@ a hill town's files is lost at the next `WRITE=1`.
    old one's place in `src/world.ts` and `src/world-roads.ts`, draft those roads' maps again
    (step 3), redraft the doors and furniture as step 5 says, and run step 4.
 7. `make hilldraft WRITE=1` runs `tools/hilldraft.ts`, which draws Millbrook afresh from its spec,
-   as "Hill towns" describes, and `make ravensdraft WRITE=1` does the same for Ravensgate. For
+   as "Hill towns" describes, and each other hill town's own draft target does the same for it. For
    Ravensgate `make vicjunctions ARGS=victorian-ravensgate` then writes its junctions' controls.
    These then run in turn, with the town's id, again and again until none changes anything.
    1. `make redoor ARGS=<id>` (`tools/redoor.ts`) redraws each block whose kerb facility lacks a
@@ -1016,7 +1018,7 @@ a hill town's files is lost at the next `WRITE=1`.
    3. `make tractorturns ARGS=<id>` writes the tractor bans (step 4).
    4. `make housepaths ARGS=<id>` writes the houses' paths (step 8).
 
-   `make hilldraft ARGS=--check` (or `make ravensdraft ARGS=--check`) then runs the tool's
+   `make hilldraft ARGS=--check`, or the same for the town's own draft target, then runs the tool's
    refusal checks on the result.
 8. `make housepaths [ARGS="<city id> ..."]` runs `tools/housepaths.ts`, which writes the paths from
    the houses' doors to the pavement into each city's contents file, as its header describes. Run it

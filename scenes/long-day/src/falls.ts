@@ -1,21 +1,6 @@
-// A waterfall: the `falls` recipe of a hill town whose river falls from its upper town to its lower
-// one (docs/long-day-cities.md, "Waterfalls"), and the moving water of a river that stands above
-// height 0 over it.
-//
-// The recipe is { k: "falls", at: [x, z, yaw], prof: [z0, y0, w0, z1, y1, w1, ...] }. `at` is the
-// middle of the lip in world metres. In the recipe's frame (placed.ts frameApply) +z runs
-// downstream and +x is on the left of someone looking downstream, so downstream is world
-// (sin yaw, cos yaw): yaw 0 falls toward +z, south, and yaw π/2 toward +x, east. `prof` is the
-// water's surface as triples: metres downstream of the lip, the surface's height above the town's
-// datum, and its width. The height is absolute, so recipeLift (city.ts) lifts the recipe by 0.
-// Three fields are optional, and [] in one means none.
-//
-// 1. `rocks` is [x, z, r, ...], outcrops of radius r in the recipe's frame that split the water.
-//    Without it each drop of FL_SPLIT m or more gets one to three of its own.
-// 2. `lights` is [x, z, colour, ...], floodlights that light the water after dark. Without it a
-//    pair of warm white ones stands at the foot of each such drop.
-// 3. `boulders` is [x, z, r, ...], stones standing in the level water. Without it a few stand in
-//    the pool and above the lip.
+// This module draws a waterfall, the `falls` recipe of a hill town whose river falls from its upper
+// town to its lower one, and the moving water of a river that stands above height 0 over it.
+// docs/long-day-cities.md, "Raised rivers and waterfalls", describes the recipe's fields and its frame.
 //
 // The water is one mesh and the spray, mist and rainbow another, and one program draws both. The
 // pattern on the water is a tiling noise read at (metres across, seconds downstream). Each row of
@@ -36,20 +21,21 @@ import { TILE } from "./citygraph.ts";
 import type { CBlock } from "./citygraph.ts";
 import type { CityPlan } from "./cityplan.ts";
 
-export const RIVER_BLUE = 0x2f6f9a;   // a river's water (city.ts buildRiver)
-const FL_SPLIT = 8;                   // the least drop that gets its own outcrops and floodlights (m)
+export const RIVER_BLUE = 0x2f6f9a;   // This is the colour of a river's water (city.ts buildRiver).
+const FL_SPLIT = 8;                   // A drop of this many metres or more gets its own outcrops and floodlights.
 const FL_WET = 0x4b4741, FL_WARM = 0xffe2b0;
-// A waterfall is the town's landmark, seen over its roofs further off than its streets, which the fog
-// takes at 120 to 200 m. The water fades out at FL_GONE m in clear weather, and in thick weather at
-// twice the fog's reach, fogged pixel by pixel. Every tile within FL_SEEN m of its lip names the lip's
-// tile as a home (fallsHomes), and the FL_FLANK tiles to each side of it, which hold the rock face the
-// water stands on. That puts their chunks in the scene before the water shows, and the camera's far
-// plane reaches FALLS_FAR (Engine.seaFar). Much further off, the rock round it is not in the scene to
-// stand it on.
+// A waterfall is the town's landmark. Its water fogs as the rock round it does while the fog's reach is
+// FL_GONE m or more, as in clear weather with the town loaded. Under that it still fades out at FL_GONE
+// m, or at twice the fog's reach if that is nearer, fogged pixel by pixel. A raised river's water always
+// fogs as the streets do. Every tile within FL_SEEN m of its lip names the lip's tile as a home
+// (fallsHomes), and the FL_FLANK tiles to each side of it, which hold the rock face the water stands on.
+// That puts their chunks in the scene before the water shows, and the camera's far plane reaches at
+// least FALLS_FAR (Engine.seaFar).
 const FL_GONE = 240, FL_SEEN = 130, FL_FLANK = 2;
 export const FALLS_FAR = 260;
 // The shader's clock wraps here, where every period in it fits a whole number of times (the noise's
-// 8 and 3.2 s, a puff's 8 s, a drop of spray's 1.25 s and a foam ring's 2 s).
+// 8 and 3.2 s, its 40 s drift through the mist, a puff's 8 s, a drop of spray's 1.25 s and a foam
+// ring's 2 s).
 const FL_WRAP = 800;
 const flTime = { value: 0 };
 export function setFallsTime(t: number) { flTime.value = t % FL_WRAP; }
@@ -57,8 +43,8 @@ export function setFallsTime(t: number) { flTime.value = t % FL_WRAP; }
 const flEase = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // ---- where a town's waterfalls run --------------------------------------------------------------
-// A waterfall's course: its recipe, the block it is listed under, its frame's sine and cosine, and
-// its profile's triples.
+// FlCourse holds a waterfall's course: its recipe, the block it is listed under, its frame's sine and
+// cosine, and its profile's triples.
 interface FlCourse { r: Recipe; b: CBlock; x: number; z: number; s: number; c: number; P: [number, number, number][] }
 const flTriples = (a: number[]) => Array.from({ length: Math.floor(a.length / 3) }, (_, i) => [a[3 * i], a[3 * i + 1], a[3 * i + 2]] as [number, number, number]);
 const FL_COURSES = new WeakMap<CityPlan, FlCourse[]>();
@@ -73,17 +59,17 @@ export function fallsOf(plan: CityPlan): readonly FlCourse[] {
   }
   return out;
 }
-// World (x, z) in a course's frame.
+// flLocal gives world (x, z) in a course's frame.
 const flLocal = (C: FlCourse, x: number, z: number): [number, number] => [C.c * (x - C.x) - C.s * (z - C.z), C.s * (x - C.x) + C.c * (z - C.z)];
-// The surface's height and width at z downstream of the lip.
+// flAt gives the surface's height and width at z downstream of the lip.
 function flAt(P: readonly [number, number, number][], z: number): [number, number] {
   let i = 1;
   while (i < P.length - 1 && P[i][0] < z) i++;
   const [z0, y0, w0] = P[i - 1], [z1, y1, w1] = P[i], t = Math.min(1, Math.max(0, (z - z0) / (z1 - z0 || 1)));
   return [y0 + (y1 - y0) * t, w0 + (w1 - w0) * t];
 }
-// How far (x, z) lies from the nearest waterfall's water, 0 in it, Infinity past 12 m: city.ts
-// fieldGround draws the land near it as wet rock.
+// fallsNear gives how far (x, z) lies from the nearest waterfall's water, 0 in it and Infinity past
+// 12 m. city.ts fieldGround draws the land near it as wet rock.
 export function fallsNear(plan: CityPlan, x: number, z: number): number {
   let best = Infinity;
   for (const C of fallsOf(plan)) {
@@ -94,8 +80,8 @@ export function fallsNear(plan: CityPlan, x: number, z: number): number {
   }
   return best;
 }
-// Whether a waterfall's water runs under face f's street, from or to the land on its far side: the
-// street is a bridge there.
+// fallsUnder tells whether a waterfall's water runs under face f's street, from or to the land on its
+// far side. The street is a bridge there.
 export function fallsUnder(plan: CityPlan, f: number): boolean {
   const G = plan.graph, b = G.faceBlock[f];
   for (const C of fallsOf(plan)) {
@@ -107,8 +93,9 @@ export function fallsUnder(plan: CityPlan, f: number): boolean {
   }
   return false;
 }
-// The tiles whose chunks draw the waterfalls to be seen from tile (cx, cz), flat [cx, cz, ...] pairs
-// (chunks.ts homes), and the rock beside them: each is drawn whole by the tile that holds its lip.
+// fallsHomes gives the tiles whose chunks draw the waterfalls to be seen from tile (cx, cz) and the
+// rock beside them, as flat [cx, cz, ...] pairs (chunks.ts homes). Each waterfall is drawn whole by the
+// tile that holds its lip.
 export function fallsHomes(plan: CityPlan, cx: number, cz: number): number[] {
   const out: number[] = [];
   for (const C of fallsOf(plan)) if (Math.hypot((cx + 0.5) * TILE - C.x, (cz + 0.5) * TILE - C.z) < FL_SEEN) {
@@ -118,18 +105,18 @@ export function fallsHomes(plan: CityPlan, cx: number, cz: number): number[] {
 }
 
 // ---- the material -------------------------------------------------------------------------------
-// The vertex attributes. On the water, aFlow is metres across, seconds downstream, whiteness (0
+// The vertex attributes are aFlow and aGlow. On the water, aFlow is metres across, seconds downstream, whiteness (0
 // river blue, 1 and over white water) and cover (0 bare rock to 1 whole, and up to 1 more for foam rings).
 // A puff, a drop of spray or the rainbow's veil is a quad turned to the camera: its position is
 // where it starts, its normal how far it travels, and aFlow its corner in metres, its moment in its
 // cycle (0..1) and its kind, FL_MIST, FL_SPRAY or FL_BOW. aGlow is the floodlights' light on it.
 const FL_MIST = -1, FL_SPRAY = -2, FL_BOW = -3;
 let flNoiseTex: THREE.DataTexture | null = null;
-// A tiling noise, mipmapped: broad blobs in red, finer ones in green.
+// flNoise makes a tiling, mipmapped noise with broad blobs in red and finer ones in green.
 function flNoise(): THREE.DataTexture {
   if (flNoiseTex) return flNoiseTex;
   const N = 64, d = new Uint8Array(N * N * 4);
-  const at = (x: number, y: number, n: number, salt: number) => {   // value noise on n cells across
+  const at = (x: number, y: number, n: number, salt: number) => {   // This is value noise on n cells across.
     const u = x / N * n, v = y / N * n, i = Math.floor(u), j = Math.floor(v), f = flEase(0, 1, u - i), g = flEase(0, 1, v - j);
     const h = (a: number, b: number) => hash2((i + a) % n, (j + b) % n, salt, 0xfa11);
     return (h(0, 0) * (1 - f) + h(1, 0) * f) * (1 - g) + (h(0, 1) * (1 - f) + h(1, 1) * f) * g;
@@ -190,20 +177,21 @@ function flMaterial(air: boolean): THREE.MeshLambertMaterial {
   }
   if (diffuseColor.a < 0.003) discard;`)
       .replace("#include <fog_fragment>", `#ifdef USE_FOG
-  float flFog = length(vViewPosition) * max(0.5, fogFar / ${FL_GONE.toFixed(1)});
+  float flFog = length(vViewPosition) * (vGlow.r < -0.5 ? 1.0 : clamp(fogFar / ${FL_GONE.toFixed(1)}, 0.5, 1.0));
   #define vFogDepth flFog
 #endif
 #include <fog_fragment>`)
-      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += bow + diffuseColor.rgb * vGlow * uNight;");
+      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += bow + diffuseColor.rgb * max(vGlow, 0.0) * uNight;");
   };
-  m.customProgramCacheKey = () => "falls-v1";
+  m.customProgramCacheKey = () => "falls-v3";
   return m;
 }
 let flWater: THREE.Material | null = null, flAir: THREE.Material | null = null;
-// (Its materials, which the camera sees through: longday.ts leaves them out of the occlusion map.)
+// (fallsWaters gives its materials, which the camera sees through: longday.ts leaves them out of the
+// occlusion map.)
 export const fallsWaters = (): THREE.Material[] => [...flMats()];
 const flMats = () => [flWater ??= flMaterial(false), flAir ??= flMaterial(true)] as const;
-// The program compiled and drawn once at the scene's start (geom.ts keepWarm).
+// warmFalls has the program compiled and drawn once at the scene's start (geom.ts keepWarm).
 export function warmFalls(parent: THREE.Object3D) {
   const b = new FallsBuilder();
   b.puff(0, 0, 0, 0, 1, 0, 1, 0, FL_MIST, [0, 0, 0]);
@@ -225,13 +213,24 @@ class FlMesh {
     g.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(this.nrm, 3));
     g.setAttribute("aFlow", new THREE.Float32BufferAttribute(this.flow, 4)); g.setAttribute("aGlow", new THREE.Float32BufferAttribute(this.glow, 3));
     g.setIndex(this.ix); g.computeBoundingSphere();
-    if (order) g.boundingSphere!.radius += 12;   // (the quads are spread and moved in the shader)
+    // (The shader moves each puff along its normal and spreads its quad, to 1.3 times its corner, and
+    // spreads the rainbow's where it stands. The sphere holds them wherever they go.)
+    if (order) {
+      const S = g.boundingSphere!, c = S.center, { pos: p, nrm: d, flow: q } = this;
+      for (let i = 0, j = 0; i < p.length; i += 3, j += 4) {
+        const spread = Math.hypot(q[j], q[j + 1]), out = q[j + 3] === FL_BOW ? spread : Math.hypot(d[i], d[i + 1], d[i + 2]) + 1.3 * spread;
+        S.radius = Math.max(S.radius, Math.hypot(p[i] - c.x, p[i + 1] - c.y, p[i + 2] - c.z) + out);
+      }
+    }
     const mesh = new THREE.Mesh(g, m); mesh.renderOrder = order;
     return mesh;
   }
 }
-// A chunk's moving water (decor.ts DC.falls), in its tile's coordinates.
-const FL_DARK = [0, 0, 0] as const;
+// A FallsBuilder collects a chunk's moving water (decor.ts DC.falls) in its tile's coordinates.
+// A raised river is part of the streets' scene, so its aGlow is -1, which the shader reads as no light
+// and the streets' own fog. (The shader's test is at -0.5, since a faint glow can come out a little
+// below 0 at a triangle's antialiased edge.)
+const FL_RIVER = [-1, -1, -1] as const;
 export class FallsBuilder {
   readonly water = new FlMesh(); readonly air = new FlMesh();
   puff(x: number, y: number, z: number, dx: number, dy: number, dz: number, size: number, phase: number, kind: number, glow: readonly number[], sy = size) {
@@ -239,11 +238,11 @@ export class FallsBuilder {
     for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) A.v(x, y, z, dx, dy, dz, u * size, v * sy, phase, kind, glow);
     A.ix.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
-  // A triangle of a raised river's water (city.ts buildRiver), tile-local, rippling down the way
-  // the town's waterfall runs.
+  // river adds a tile-local triangle of a raised river's water (city.ts buildRiver), which ripples
+  // down the way the town's waterfall runs.
   river(plan: CityPlan, ox: number, oz: number, y: number, p: [number, number], q: [number, number], r: [number, number]) {
     const C = fallsOf(plan)[0], W = this.water, up = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]) < 0;
-    for (const [x, z] of up ? [p, q, r] : [p, r, q]) { const [u, v] = flLocal(C, x + ox, z + oz); W.ix.push(W.v(x, y, z, 0, 1, 0, u, v / FL_SLOW, 0.2, 1, FL_DARK)); }
+    for (const [x, z] of up ? [p, q, r] : [p, r, q]) { const [u, v] = flLocal(C, x + ox, z + oz); W.ix.push(W.v(x, y, z, 0, 1, 0, u, v / FL_SLOW, 0.2, 1, FL_RIVER)); }
   }
   build(): THREE.Mesh[] {
     const [w, a] = flMats();
@@ -251,13 +250,13 @@ export class FallsBuilder {
   }
 }
 
-// The water's speed on the level (m/s), and the pull that speeds it down a drop: gentler than
-// gravity, so a tall fall looks as slow as a far one does.
+// FL_SLOW is the water's speed on the level (m/s), and FL_PULL the pull that speeds it down a drop. The
+// pull is gentler than gravity, so a tall fall looks as slow as a far one does.
 const FL_SLOW = 1.6, FL_PULL = 3;
-// A row of the water: its place down the profile, the profile's normal, the seconds downstream,
-// its whiteness, how steep it is (0 level, 1 falling), the metres run since the last drop's foot
-// (Infinity before one) and fallen since the top of this one, how many drops are above it, and how far it stands out
-// from the profile.
+// FlRow holds a row of the water: its place down the profile, the profile's normal, the seconds
+// downstream, its whiteness, how steep it is (0 level, 1 falling), the metres run since the last drop's
+// foot (Infinity before one) and fallen since the top of this one, how many drops are above it, and how
+// far it stands out from the profile.
 interface FlRow { z: number; y: number; w: number; ny: number; nz: number; T: number; white: number; steep: number; after: number; fall: number; drop: number; out: number }
 function flRows(P: readonly [number, number, number][]): FlRow[] {
   const rows: FlRow[] = [];
@@ -276,7 +275,7 @@ function flRows(P: readonly [number, number, number][]): FlRow[] {
       rows.push({ z: z0 + (z1 - z0) * t, y: y0 + (y1 - y0) * t, w: w0 + (w1 - w0) * t, ny: (z1 - z0) / L, nz: (y0 - y1) / L, T, white, steep, after, fall, drop, out });
     }
   }
-  // (The normals eased across the profile's corners.)
+  // (The normals are eased across the profile's corners.)
   return rows.map((r, i) => { const a = rows[Math.max(0, i - 1)], b = rows[Math.min(rows.length - 1, i + 1)], y = a.ny + r.ny + b.ny, z = a.nz + r.nz + b.nz, l = Math.hypot(y, z) || 1; return { ...r, ny: y / l, nz: z / l }; });
 }
 
@@ -284,13 +283,13 @@ DRAW.falls = (R, _g, s, rnd) => {
   const F = DC.falls;
   if (BATCH.dry || !F) return;
   const [ax, az, yaw] = R.at!, sn = Math.sin(yaw), cs = Math.cos(yaw), P = flTriples(R.prof as number[]), rows = flRows(P), gr = DC.plan.ground;
-  const W = (x: number, z: number): [number, number] => [ax + cs * x + sn * z, az - sn * x + cs * z];   // (the recipe's frame to the world)
+  const W = (x: number, z: number): [number, number] => [ax + cs * x + sn * z, az - sn * x + cs * z];   // (This takes the recipe's frame to the world.)
   const snow = !!DC.plan.climate?.snowCover, salt = Math.floor(rnd() * 1e6);
-  // Each drop: its top and foot rows.
+  // `drops` holds each drop's top and foot rows.
   const drops: { top: FlRow; foot: FlRow }[] = [];
   for (const r of rows) if (r.steep > 0.5) { const d = drops[r.drop - 1]; if (d) d.foot = r; else drops[r.drop - 1] = { top: r, foot: r }; }
-  const last = drops[drops.length - 1]?.foot, big = drops.filter((d) => d.top.y - d.foot.y >= FL_SPLIT);
-  // The outcrops, the stones in the level water and the floodlights, as listed or by rule.
+  const last = drops[drops.length - 1]?.foot, big = drops.filter((d) => d.foot.fall >= FL_SPLIT);
+  // The outcrops, the stones in the level water and the floodlights are the recipe's, or set by rule.
   const outcrops = R.rocks ? flTriples(R.rocks as number[]) : big.flatMap((d) => {
     const n = 1 + Math.floor(rnd() * 2.6), w = d.top.w, out: [number, number, number][] = [];
     for (let i = 0; i < n; i++) { const t = 0.12 + 0.5 * rnd(), z = d.top.z + (d.foot.z - d.top.z) * t; out.push([((i + 0.25 + 0.5 * rnd()) / n - 0.5) * w * 0.85, z, w * (0.07 + 0.06 * rnd())]); }
@@ -303,7 +302,8 @@ DRAW.falls = (R, _g, s, rnd) => {
   const lights = R.lights ? flTriples(R.lights as number[]) : big.flatMap((d) => [-1, 1].map((k) => [k * (d.foot.w / 2 + 1.5), d.foot.z + 5, FL_WARM] as [number, number, number]));
   // A floodlight stands on the ground, or just over the water where the ground is under it.
   const lampAt = lights.map(([x, z, c]) => { const [wx, wz] = W(x, z), k = new THREE.Color(c); return { x, y: Math.max(gr.flat ? -Infinity : gr.at(wx, wz), flAt(P, z)[0]) + 0.5, z, k }; });
-  // Their light at a point: up to FL_REACH or so from each, and strongest low in its drop.
+  // glowAt gives their light at a point. It fades with the distance from each, mostly within 30 m, and
+  // is strongest low in its drop.
   const glowAt = (x: number, y: number, z: number): [number, number, number] => {
     let r = 0, g = 0, b = 0;
     for (const L of lampAt) {
@@ -314,13 +314,14 @@ DRAW.falls = (R, _g, s, rnd) => {
     const top = Math.max(1, r, g, b); return [r / top, g / top, b / top];
   };
 
-  // The water's surface, a row of vertices at each of the profile's, with one more past each edge
+  // The water's surface has a row of vertices at each of the profile's, with one more past each edge
   // where level water runs on to its bank.
   const wide = Math.max(...P.map((p) => p[2])), N = Math.min(30, Math.max(10, Math.round(wide / 0.9))), M = F.water, ids: number[][] = [];
   const noise = (u: number, k: number) => { const i = Math.floor(u), f = flEase(0, 1, u - i); return hash2(i, k, salt, 0xfa12) * (1 - f) + hash2(i + 1, k, salt, 0xfa12) * f; };
   for (const r of rows) {
     const pool = !!last && r.z > last.z && r.drop === drops.length, row: number[] = [];
-    // (The main curtain of this drop: its middle and half width as shares of the water's.)
+    // (`mid` and `half` are the middle and half width of this drop's main curtain, as shares of the
+    // water's half width.)
     const mid = (hash2(r.drop, 1, salt, 0xfa13) - 0.5) * 0.7, half = 0.3 + 0.2 * hash2(r.drop, 2, salt, 0xfa13);
     const bank = (k: number) => {
       if (r.steep > 0.5 || gr.flat) return 0;
@@ -331,8 +332,8 @@ DRAW.falls = (R, _g, s, rnd) => {
       const f = Math.min(1, Math.max(-1, i / N * 2 - 1)), x = f * r.w / 2 + (i < 0 ? -bank(-1) : i > N ? bank(1) : 0);
       let cover = 1, T = r.T, white = r.white, ring = 0;
       if (r.steep > 0.5) {
-        // (Glassy and whole at the lip, then a dense curtain with separate strands beside it, ragged
-        // at the edges.)
+        // (The sheet is glassy and whole at the lip, then a dense curtain with separate strands
+        // beside it, ragged at the edges.)
         const strands = 0.2 + 0.75 * noise((f + 1) * r.w / 2 / 1.6 + r.fall * 0.02, r.drop), main = 1 - flEase(half * 0.8, half * 1.3, Math.abs(f - mid));
         cover = 1 - (1 - Math.max(main, strands)) * flEase(0.5, 4, r.fall);
         cover = Math.min(cover, 0.99 - 0.7 * flEase(0.8, 1, Math.abs(f)));
@@ -361,7 +362,8 @@ DRAW.falls = (R, _g, s, rnd) => {
 
   // (The batch s and the lamps are in the recipe's frame, which city.ts inFrame puts in place; the
   // moving water is put in its tile's coordinates here.)
-  // The rock: each outcrop a tall stone with two more leaning on it, and the stones in the water.
+  // The rock is drawn next: each outcrop is a tall stone with two more leaning on it, and the stones
+  // in the water are single ones.
   const local = (x: number, z: number): [number, number] => { const [wx, wz] = W(x, z); return [wx - CONTENTS.ox, wz - CONTENTS.oz]; };
   const stone = (x: number, y: number, z: number, r: number, squat: number, own: () => number) => {
     boulder(s, x, y - squat * 0.55 * r, z, r, FL_WET, own, squat);
@@ -374,7 +376,7 @@ DRAW.falls = (R, _g, s, rnd) => {
   }
   for (const [x, z, r] of boulders) stone(x, flAt(P, z)[0] + 0.15 * r, z, r, 0.75, own);
 
-  // The spray that bursts off each foot, the mist that drifts from it, and the rainbow in the mist.
+  // Spray bursts off each foot, mist drifts from it, and the rainbow stands in the last foot's mist.
   const puff = (x: number, y: number, z: number, dx: number, dy: number, dz: number, size: number, kind: number, sy = size) => {
     const [tx, tz] = local(x, z), [ex, ez] = local(x + dx, z + dz);
     F.puff(tx, y, tz, ex - tx, dy, ez - tz, size, rnd(), kind, glowAt(x, y, z), sy);
@@ -386,11 +388,11 @@ DRAW.falls = (R, _g, s, rnd) => {
       const big = end ? 1 : 0.55;
       puff((rnd() - 0.5) * w * (end ? 1.9 : 1.2), foot.y + 0.5, foot.z + 1 + 7 * rnd(), (rnd() - 0.4) * 8, (2 + 0.3 * H * rnd() ** 2) * big, (3 + 12 * rnd()) * big, (4 + 5 * rnd()) * big, FL_MIST);
     }
-    if (end && H >= FL_SPLIT) puff(0, foot.y + H * 0.25, foot.z + 8, 0, 0, 0, Math.max(w * 1.3, H * 1.3), FL_BOW, H);
+    if (end && foot.fall >= FL_SPLIT) puff(0, foot.y + H * 0.25, foot.z + 8, 0, 0, 0, Math.max(w * 1.3, H * 1.3), FL_BOW, H);
   }
 
-  // The floodlights: each a dark box with a lens that glows after dark (facade.ts's lamp tag), and
-  // its pool of light on the ground round it.
+  // Each floodlight is a dark box with a lens that glows after dark (facade.ts's lamp tag), and it
+  // lights the ground round it (DC.lampSites).
   for (const L of lampAt) {
     s.box(L.x, L.y - 0.15, L.z, 0.9, 0.7, 0.6, 0x2b2e33);
     s.aux.set(0, 0, -2); s.box(L.x, L.y - 0.1, L.z - 0.34, 0.7, 0.45, 0.06, L.k.getHex()); s.aux.set(0, 0, -1);

@@ -396,8 +396,8 @@ export interface HdHold { poly: HdPt[]; y: number; fall?: number; foot?: number;
 // A town's rock faces: the slope limit at (x, z), FIELD_STEEP outside them (HillTown.cliff).
 export type HdCliff = (x: number, z: number) => number;
 export const HD_HOLD_CLEAR = 6;
-// What a town asks of the land at (x, z) besides its holds (HillTown.land): the lowest and highest
-// the field may stand there, or null where it asks nothing. A sample whose two are equal is held at
+// HdLand gives what a town asks of the land at (x, z) besides its holds (HillTown.land): the lowest and
+// highest the field may stand there, or null where it asks nothing. A sample whose two are equal is held at
 // that height, in a street's pavement too, as under a bridge where a river's bed runs on. Any
 // other bounds only a sample of a sloped block that nothing holds.
 export type HdLand = (x: number, z: number) => [number, number] | null;
@@ -960,9 +960,9 @@ export interface HillTown {
   crag?: (B: CBlock) => number | null;
   // (Where the field may climb as a rock face, and how steeply: HdCliff.)
   cliff?: HdCliff;
-  // (What else it asks of the land, as a shaped rock face or a river's bed: HdLand.)
+  // (`land` gives what else it asks of the land, as a shaped rock face or a river's bed: HdLand.)
   land?: HdLand;
-  // (The trees the field's free land takes, each as the town would have it.)
+  // (`tree` changes each broad tree set on the field's free land to the town's own look.)
   tree?: (r: Recipe) => Recipe;
   // (The houses of a block that is an open hillside with winding roads, with lots or without:
   // hdBankHouses.)
