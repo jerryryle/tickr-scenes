@@ -92,6 +92,7 @@ const ARRIVE_DIST = 45, CURB_DIST = 13, DEPART_LEN = 12;
 // Lettering is readable on the 128-row panel at about this many rows high: a shot that is there to
 // show a sign keeps its frame tight enough for that.
 const READ_ROWS = 20;   // (of the sign board: its letters are about half of it)
+const READ_SIGN_TOP = 8;   // m over the ground: a dock's sign lower than this is framed at READ_ROWS (the printing works' and the knitting works' are higher)
 // A road sign is filmed from beside the road short of it, at an angle, framed so it reads with
 // the truck's lane at the sign and the road on past it in shot: a shot of the truck going by the
 // sign, never of the sign alone. The cut comes as the truck is at most SIGN_LEAD seconds from the
@@ -459,7 +460,10 @@ export class Director {
           for (const x of [ex.rear, ex.front]) for (const z of [-1.3, 1.3]) for (const y of [0, 3.8]) pts.push(new THREE.Vector3(p.x + fx * x + rx * z, gy + y, p.z + fz * x + rz * z));
           let sign: THREE.Vector3[] = [];
           if (dk.sign) { const g = dk.sign, ax = -g.nz, az = g.nx; sign = [-1, 1].flatMap((k) => [-1, 1].map((m) => new THREE.Vector3(g.x + ax * k * g.w / 2, g.y + m * g.h / 2, g.z + az * k * g.w / 2))); }
-          this.backFov = this.frameFit(this.backSpot, [...pts, ...sign], this.backLook, dk.sign ? { at: new THREE.Vector3(dk.sign.x, dk.sign.y, dk.sign.z), h: dk.sign.h, pts: sign } : null);
+          // (Kept to a readable width, a frame round a sign this high would have no truck in it: it
+          // takes in both, whole, instead.)
+          const read = dk.sign && dk.sign.y - gy < READ_SIGN_TOP ? dk.sign : null;
+          this.backFov = this.frameFit(this.backSpot, [...pts, ...sign], this.backLook, read ? { at: new THREE.Vector3(read.x, read.y, read.z), h: read.h, pts: sign } : null);
         }
         break;
       }

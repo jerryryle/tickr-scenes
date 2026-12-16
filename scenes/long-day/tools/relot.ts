@@ -8,8 +8,8 @@
 // so every recipe of a lotted block comes out a little apart from the drafted one and draws its
 // detail (contents.ts seedOf) afresh.
 // With --sites it relots instead only the blocks, of any district, whose listed site (a dock, a
-// stand, a garage or a rental lot, or none) is not the one the rules now place, as when a city's
-// facilities change, and leaves every other block's contents as listed.
+// stand, a garage or a rental lot, or none) is not the one the rules now place, or is laid out
+// differently, as when a city's facilities or a site's layout change, and leaves every other block's contents as listed.
 // Then redraft the facilities' doors and the pavements' furniture, and the tractors' turns
 // (docs/long-day-cities.md, "Authoring"):
 //   make relot ARGS=<city id> [SITES=1]
@@ -37,8 +37,8 @@ const rlPlan = new CityPlan(rlRuled.key, STYLES[rlRuled.style], rlRuled.key, rlR
 const rlNow = cityContentsOf(rlPlan);
 const rlBlocks: CityFileContents["blocks"] = { ...rlListed.blocks };
 let rlCount = 0;
-// (The site a block's rows hold, if any.)
-const rlSiteOf = (rows: unknown[][]) => (rows.find((r) => RL_SITES.has(r[0] as string))?.[0] as string | undefined) ?? null;
+// (The site a block's rows hold, if any, as text: its kind and its layout, or a garage's side.)
+const rlSiteOf = (rows: unknown[][]) => { const r = rows.find((q) => RL_SITES.has(q[0] as string)); return r ? JSON.stringify([r[0], r[3]]) : null; };
 rlFile.blocks.forEach((L, i) => {
   const B = rlPlan.graph.blockAt(L.at[0], L.at[1])!, d = rlPlan.district(B.kx, B.kz);
   if (B.id === rlPlan.plaza) return;

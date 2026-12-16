@@ -22,7 +22,7 @@ import * as THREE from "three@0.187.0";
 import { Batch, materialSpeck } from "../geom.ts";
 import type { Quad } from "../geom.ts";
 import type { CityPlan } from "../cityplan.ts";
-import { DOCK_PLATFORM, dockDoorW, dockStair, dockUsedBays, worksAnchor } from "../facilities.ts";
+import { DOCK_PLATFORM, dockDoorW, dockSign, dockStair, dockUsedBays, worksAnchor } from "../facilities.ts";
 import type { DockLayout } from "../facilities.ts";
 import type { PpBlockRef, PpCards } from "./popup-cards.ts";
 import { ppCard, ppQBox, ppQPrint, PP_EDGE_WHITE } from "./popup-kit.ts";
@@ -263,13 +263,13 @@ export function boxWorksDock(s: Batch, g: Batch, side: number, L: DockLayout, P:
   for (const i of dockUsedBays(L)) { const a = L.bays[i]; flights.add(Math.round((a + dockStair(L, a)) * 10) / 10); }
   for (const aS of flights) for (let k = 0; k < 5; k++) span(aS - 0.55, aS + 0.55, 0, (k + 1) * Pf / 5, E - 2.6 + k * 0.52, E, BXW_STONE);
   // The name board: a red card with a white edge on two lolly sticks, its name from the sign atlas.
-  const amid = (L.a0 + L.a1) / 2, bwid = 9.6, bh = 1.3, by = Hd + 0.35 + bh / 2;
+  const S = dockSign(L, "boxWorks"), amid = S.a, bwid = S.w + 0.5, bh = 1.3, by = S.y;
   for (const a of [amid - 3.6, amid + 3.6]) span(a - 0.14, a + 0.14, Hd, by, W - 0.2, W - 0.05, BXW_WOOD);
   span(amid - bwid / 2 - 0.12, amid + bwid / 2 + 0.12, by - bh / 2 - 0.12, by + bh / 2 + 0.12, W - 0.34, W - 0.22, PP_EDGE_WHITE);
   span(amid - bwid / 2, amid + bwid / 2, by - bh / 2, by + bh / 2, W - 0.38, W - 0.33, BXW_OX);
   if (uv) {
-    const [x, z] = P(amid, W - 0.4), [xo, zo] = P(amid, W - 1.4);
-    quads.push({ x, z, y: by, w: bwid - 0.5, h: bh * 0.8, rotY: Math.atan2(xo - x, zo - z), ...(uv as object) });
+    const [x, z] = P(amid, S.n), [xo, zo] = P(amid, S.n - 1);
+    quads.push({ x, z, y: by, w: S.w, h: S.h, rotY: Math.atan2(xo - x, zo - z), ...(uv as object) });
   }
 }
 

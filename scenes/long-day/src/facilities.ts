@@ -5,6 +5,7 @@
 // the chunk builder (city.ts) to build it and by the journey to drive to it.
 import { hash2 } from "./rng.ts";
 import { CARGO } from "./cargo.ts";
+import { CURB_H } from "./grid.ts";
 import type { TruckModel } from "./truckspec.ts";
 import type { CityPlan, District } from "./cityplan.ts";
 import type { CityStyle } from "./styles.ts";
@@ -427,6 +428,23 @@ export const dockDoorW = (L: DockLayout) => (L.bays.length > 1 ? L.bays[1] - L.b
 export const dockBayFor = (L: DockLayout, model: TruckModel) => L.bays[model === "tractor" ? L.active : L.activeBox];
 // The bays trucks use at a dock (a shallow one never sees a tractor-trailer).
 export const dockUsedBays = (L: DockLayout) => L.deep && L.active !== L.activeBox ? [L.active, L.activeBox] : [L.activeBox];
+// A dock's name sign: the middle of its lettering in the site's frame, `y` over the dock's ground, and
+// its size. docksite.ts draws the sign there (popup-landmark-box-works.ts the box works'), and the
+// camera frames it (journey.ts DockPlan.sign). A landmark's is on its own building, a deep dock's
+// over its doors and a shallow one's on the store beside it. (The brewery's is the board over its
+// doors. Its name is also painted high on the brewhouse.)
+export interface DockSign { a: number; n: number; y: number; w: number; h: number }
+export function dockSign(L: DockLayout, fac: FacilityId): DockSign {
+  const mid = (L.a0 + L.a1) / 2, head = DOCK_PLATFORM + dockDoorH(L);   // (head: the doors' tops)
+  switch (fac) {
+    case "fairground": return { a: Math.min(Math.max(L.bays[dockUsedBays(L)[0]], L.a0 + 4.6), L.a1 - 4.6), n: L.wall - 0.13, y: head + 1.4, w: 9.6, h: 1.2 };   // (over the door, kept on the podium's front)
+    case "printingWorks": return { a: mid, n: L.wall - 0.13, y: 9.4, w: L.a1 - L.a0 - 3.6, h: 1.04 };   // (on the hall's front, under the gable)
+    case "knittingWorks": return { a: mid, n: L.wall + 0.17, y: 13, w: 9.2, h: 1.15 };   // (on the hall's gable, under the barrel roof's front)
+    case "steamBrewery": return { a: mid, n: L.wall - 0.23, y: head + 1.4, w: 7.6, h: 0.95 };   // (It hangs in front of the pilasters and the stone band, which stand out up to 0.16 from the wall, and above the lamps.)
+    case "boxWorks": return { a: mid, n: L.wall - 0.15, y: head + 1.6, w: 9.1, h: 1.04 };   // (over the roof, on its sticks)
+  }
+  return L.deep ? { a: 30, n: L.wall - 0.13, y: DOCK_PLATFORM + 5.7, w: 9.6, h: 1.2 } : { a: 39, n: 1.87, y: CURB_H + 5.5, w: 9.2, h: 1.15 };
+}
 export interface LotLayout { kind: "lot"; side: number; stalls: { a: number; model: TruckModel | null }[]; tractorA: number }
 interface KerbLayout { kind: "kerb" }
 // A park facility has no building to deliver to, so it gets a small structure of its own on one
