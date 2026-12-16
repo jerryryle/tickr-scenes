@@ -65,6 +65,12 @@ function attBeam(s: Batch, x0: number, y0: number, z0: number, x1: number, y1: n
   const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, L = Math.hypot(dx, dy, dz);
   s.boxR((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, w, L, w, c, Math.atan2(dz, dy), 0, -Math.asin(dx / L));
 }
+// attLid closes a turned shape's open end (a surface is drawn from its front only, so an open end
+// shows as a hole right through): a disc facing down its axis, or up it, placed and turned as the shape is.
+const attLid = (s: Batch, x: number, y: number, z: number, r: number, c: number, seg: number, up = false, rotY = 0, rotX = 0, rotZ = 0) =>
+  s.lathe(up ? "attLidUp" : "attLid", up ? [[1, 0], [0, 0]] : [[0, 0], [1, 0]], x, y, z, r, 1, c, seg, rotY, rotX, rotZ);
+// attSoffit closes the underside of a gable roof (Batch.prism has none): w by d at its foot, at y.
+const attSoffit = (s: Batch, x: number, y: number, z: number, w: number, d: number, c: number) => s.box(x, y + 0.01, z, w - 0.02, 0.02, d * 0.99, c);
 // attPlinth sets a low block under an attraction.
 const attPlinth = (s: Batch, w: number, d: number, h = 1, c = 0xb8b0a0) => s.box(0, h / 2, 0, w, h, d, c);
 // attLegs stands an animal side on: four posts rise from the ground to y, at (±a, ±b).
@@ -140,7 +146,7 @@ export const ATTRACTIONS: Attraction[] = [
   { name: "UFO LANDING SITE", draw(s) {
     s.cyl(0, 0.1, 0, 8.4, 0.2, 0x4a4e55, 20); s.cyl(0, 0.1, 0, 7.6, 0.22, 0xf2c200, 20); s.cyl(0, 0.1, 0, 7.2, 0.24, 0x4a4e55, 20);
     for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2 + 0.5; attBeam(s, Math.cos(a) * 5.5, 0.2, Math.sin(a) * 5.5, Math.cos(a) * 3, 6.5, Math.sin(a) * 3, 0.4, 0x8d9296); attBall(s, Math.cos(a) * 5.5, 0.3, Math.sin(a) * 5.5, 0.7, 0x8d9296, 0.4); }
-    s.lathe("attSaucer", [[0.3, 0], [0.8, 0.25], [1, 0.5], [0.8, 0.7], [0.45, 1]], 0, 6.2, 0, 7.5, 2.4, 0xb8c0c8, 20);
+    s.lathe("attSaucer", [[0.3, 0], [0.8, 0.25], [1, 0.5], [0.8, 0.7], [0.45, 1]], 0, 6.2, 0, 7.5, 2.4, 0xb8c0c8, 20); attLid(s, 0, 6.2, 0, 7.5 * 0.3, 0xb8c0c8, 20); attLid(s, 0, 8.6, 0, 7.5 * 0.45, 0xb8c0c8, 20, true);
     s.lathe("attDome", ATT_DOME, 0, 8.4, 0, 3.2, 2.6, 0x9ad8c8, 14);
     for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; attBall(s, Math.cos(a) * 7.4, 7.4, Math.sin(a) * 7.4, 0.38, k % 2 ? 0xf2c200 : 0xe84a4a); }
     s.box(-7, 1.2, 8, 0.8, 1.6, 0.8, 0x6aa84a); attBall(s, -7, 2.6, 8, 0.7, 0x6aa84a);   // (a little green man by it)
@@ -262,7 +268,7 @@ export const ATTRACTIONS: Attraction[] = [
   { name: "WORLD'S LARGEST ACORN", draw(s) {
     for (const [a, r] of [[0.5, 5.5], [2.4, 6], [4.2, 5.2]]) { s.boxR(Math.cos(a) * r * 0.55, 0.1, Math.sin(a) * r * 0.55, r, 0.15, 2.4, 0x6a9a3a, 0, -a, 0); }
     s.lathe("attAcorn", ATT_ACORN, 0, 0.2, 0, 3.6, 7.5, 0xc89050, 14);
-    s.lathe("attDome", ATT_DOME, 0, 7.2, 0, 3.9, 2.8, 0x6a4422, 14);
+    s.lathe("attDome", ATT_DOME, 0, 7.2, 0, 3.9, 2.8, 0x6a4422, 14); attLid(s, 0, 7.2, 0, 3.9, 0x6a4422, 14);
     for (let r = 0; r < 3; r++) for (let k = 0; k < 10; k++) { const a = (k + r * 0.5) / 10 * Math.PI * 2, rad = 3.9 * Math.cos((0.15 + r * 0.25) * Math.PI / 2), y = 7.2 + 2.8 * Math.sin((0.15 + r * 0.25) * Math.PI / 2); attBall(s, Math.sin(a) * rad, y, Math.cos(a) * rad, 0.42, 0x8a5a32, 0.6); }
     s.boxR(0.3, 10.6, 0, 0.5, 1.8, 0.5, 0x5a3a22, 0, 0, -0.3);
   } },
@@ -302,9 +308,9 @@ export const ATTRACTIONS: Attraction[] = [
   { name: "GIANT CUPCAKE", draw(s) {
     s.lathe("attCup", ATT_CUP, 0, 0, 0, 4.2, 4.4, 0xf27aa8, 16);
     for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; s.box(Math.sin(a) * 3.75, 2.2, Math.cos(a) * 3.75, 0.25, 4.3, 0.08, ATT_WHITE, a); }
-    s.lathe("attDome", ATT_DOME, 0, 4.3, 0, 4.6, 2.2, 0xf8e8f0, 16);
-    s.lathe("attDome", ATT_DOME, 0, 6.1, 0, 3.4, 2.0, 0xf8e8f0, 14);
-    s.lathe("attDome", ATT_DOME, 0, 7.7, 0, 2.0, 1.8, 0xf8e8f0, 12);
+    s.lathe("attDome", ATT_DOME, 0, 4.3, 0, 4.6, 2.2, 0xf8e8f0, 16); attLid(s, 0, 4.3, 0, 4.6, 0xf8e8f0, 16);
+    s.lathe("attDome", ATT_DOME, 0, 6.1, 0, 3.4, 2.0, 0xf8e8f0, 14); attLid(s, 0, 6.1, 0, 3.4, 0xf8e8f0, 14);
+    s.lathe("attDome", ATT_DOME, 0, 7.7, 0, 2.0, 1.8, 0xf8e8f0, 12); attLid(s, 0, 7.7, 0, 2.0, 0xf8e8f0, 12);
     attBall(s, 0, 10.2, 0, 1.0, 0xd02a2a); s.boxR(0.3, 11.4, 0, 0.15, 1.2, 0.15, 0x4a6a2a, 0, 0, -0.4);
     const sp = [0xf2c200, 0x3a9ad8, 0x6ac84a, 0xe84a4a];
     for (let k = 0; k < 22; k++) { const a = k * 2.4, t = (k % 7) / 7, rad = 4.4 * Math.cos(t * Math.PI / 2) * (k < 11 ? 1 : 0.7), y = (k < 11 ? 4.3 + 2.2 * Math.sin(t * Math.PI / 2) : 6.1 + 2 * Math.sin(t * Math.PI / 2)); s.boxR(Math.sin(a) * rad, y + 0.05, Math.cos(a) * rad, 0.7, 0.25, 0.25, sp[k % 4], 0, a, 0.5); }
@@ -314,7 +320,7 @@ export const ATTRACTIONS: Attraction[] = [
     s.box(0, 0.5, 0, 10, 1, 10, 0xb8b0a0);
     s.ico(0, 5.5, 0, 4.6, 0xc8a46a, 1, 0.3); s.ico(0, 5.5, 0, 4.5, 0xb89058, 1, 1.1);
     for (const [dx, dz] of [[-4.5, -4.5], [4.5, -4.5], [4.5, 4.5], [-4.5, 4.5]]) s.box(dx, 6, dz, 0.4, 10, 0.4, 0xf2ede0);
-    s.prism(0, 11.5, 0, 11, 2.4, 11, 0xa83a2a);
+    s.prism(0, 11.5, 0, 11, 2.4, 11, 0xa83a2a); attSoffit(s, 0, 10.3, 0, 11, 11, 0xa83a2a);
   } },
   // r23
   { name: "WORLD'S LARGEST ANCHOR", draw(s) {
@@ -367,12 +373,12 @@ export const ATTRACTIONS: Attraction[] = [
     const blue = 0x3a6ab0, red = 0xd8342a, skin = 0xf2c8a0;
     attPlinth(s, 7, 7, 0.8, 0x8a8a84);
     for (const k of [-1, 1]) { s.box(k * 1.2, 1.3, 0, 1.6, 1, 2.6, 0x4a3022); s.cyl(k * 1.2, 2.8, 0, 0.9, 2.4, 0x6a4a2a, 8); }
-    s.lathe("attPeak", ATT_PEAK, 0, 4, 0, 3, 5.4, blue, 14);
+    s.lathe("attPeak", ATT_PEAK, 0, 4, 0, 3, 5.4, blue, 14); attLid(s, 0, 4, 0, 3, blue, 14);
     s.cyl(0, 4.4, 0, 2.6, 0.6, 0x3a2a1a, 14);
     attBall(s, 0, 10, 0, 1.9, skin); attBall(s, 0, 9.8, -1.9, 0.6, 0xe89a8a);
-    s.lathe("attCone", ATT_CONE, 0, 5.4, -0.9, 2.1, 3.8, ATT_WHITE, 12);
+    s.lathe("attCone", ATT_CONE, 0, 5.4, -0.9, 2.1, 3.8, ATT_WHITE, 12); attLid(s, 0, 9.2, -0.9, 2.1, ATT_WHITE, 12, true);
     for (const k of [-0.7, 0.7]) attBall(s, k, 10.5, -1.65, 0.25, ATT_BLACK);
-    s.lathe("attPeak", ATT_PEAK, 0, 11.2, 0.4, 2.2, 6, red, 14);
+    s.lathe("attPeak", ATT_PEAK, 0, 11.2, 0.4, 2.2, 6, red, 14); attLid(s, 0, 11.2, 0.4, 2.2, red, 14);
     for (const k of [-1, 1]) { s.boxR(k * 2.6, 7, -0.6, 0.9, 3.4, 0.9, blue, -0.5, 0, k * 0.3); attBall(s, k * 2.8, 5.4, -1.6, 0.6, skin); }
   } },
   // r28
@@ -393,7 +399,7 @@ export const ATTRACTIONS: Attraction[] = [
     attPlinth(s, 14, 10, 0.8, 0xa88a6a);
     // (The brim's profile runs in from its rim, so its top faces up.)
     s.lathe("attBrim", [[1, 0.5], [0.92, 0.2], [0.8, 0.06], [0.55, 0], [0, 0]], 0, 0.9, 0, 6.6, 2.2, t, 20);
-    s.lathe("attBrimUnder", [[0, 0], [0.55, 0], [0.8, 0.06], [0.92, 0.2], [1, 0.5]], 0, 0.88, 0, 6.6, 2.2, shade(t, 0.8), 20);
+    s.lathe("attBrimUnder", [[0, 0], [0.55, 0], [0.8, 0.06], [0.92, 0.2], [1, 0.5]], 0, 0.9, 0, 6.6, 2.2, shade(t, 0.8), 20);
     s.lathe("attHat", [[0.95, 0], [1, 0.5], [0.92, 0.85], [0.62, 1], [0.3, 0.9], [0, 0.94]], 0, 0.9, 0, 3.4, 5.2, t, 16);
     s.cyl(0, 1.8, 0, 3.44, 1.0, d, 16); s.box(-3.5, 1.8, -0.8, 0.4, 0.8, 0.8, 0xe8e0c8);
     s.box(0, 5.6, 0, 0.6, 0.5, 4.6, shade(t, 0.8));
@@ -503,7 +509,7 @@ export const ATTRACTIONS: Attraction[] = [
       const t0 = k / 7, t1 = (k + 1) / 7;
       s.lathe(`attBand${k}`, attProfile(3, (u) => { const t = t0 + (t1 - t0) * u; return [Math.round(Math.sin(t * Math.PI) * 1e6) / 1e6, (1 - Math.cos(t * Math.PI)) / 2]; }), -R + 0.0, 5.6, 0, R, 2 * R, C[k], 16, 0.4, 0, -Math.PI / 2);
     }
-    s.cyl(9, 4, 4, 0.15, 8, ATT_WHITE, 6); s.lathe("attPeak", ATT_PEAK, 9, 7.2, 4, 3.6, 1.6, 0xe8342a, 8);
+    s.cyl(9, 4, 4, 0.15, 8, ATT_WHITE, 6); s.lathe("attPeak", ATT_PEAK, 9, 7.2, 4, 3.6, 1.6, 0xe8342a, 8); attLid(s, 9, 7.2, 4, 3.6, 0xe8342a, 8);
   } },
   // r40
   { name: "WORLD'S BIGGEST APPLE", draw(s) {
@@ -551,7 +557,7 @@ export const ATTRACTIONS: Attraction[] = [
   // r44
   { name: "WORLD'S TALLEST ICE CREAM CONE", draw(s) {
     attPlinth(s, 5, 5, 0.6, 0xf2ede0);
-    s.lathe("attCone", ATT_CONE, 0, 0.6, 0, 3, 8, 0xd8a860, 14);
+    s.lathe("attCone", ATT_CONE, 0, 0.6, 0, 3, 8, 0xd8a860, 14); attLid(s, 0, 8.6, 0, 3, 0xd8a860, 14, true);
     for (let k = 0; k < 7; k++) { const t = (k + 1) / 8, r = 3 * t; s.cyl(0, 0.6 + 8 * t, 0, r + 0.02, 0.1, 0xb8884a, 14); }
     attBall(s, 0, 10.6, 0, 3.3, 0xf2a8c0); attBall(s, 0, 14.6, 0, 2.9, 0x9ae0b8); attBall(s, 0, 18.1, 0, 2.5, 0x6a3a22);
     attBall(s, 0, 20.9, 0, 0.7, 0xd02a2a);
@@ -560,7 +566,7 @@ export const ATTRACTIONS: Attraction[] = [
   // r45
   { name: "WORLD'S LARGEST BIRDHOUSE", draw(s) {
     s.cyl(0, 4.5, 0, 0.6, 9, ATT_WOOD, 8);
-    s.box(0, 11.5, 0, 5.6, 5.6, 5.6, 0x7ab0d0); s.prism(0, 15.5, 0, 6.6, 2.6, 7, 0xc8342a);
+    s.box(0, 11.5, 0, 5.6, 5.6, 5.6, 0x7ab0d0); s.prism(0, 15.5, 0, 6.6, 2.6, 7, 0xc8342a); attSoffit(s, 0, 14.2, 0, 6.6, 7, 0xc8342a);
     s.cyl(0, 12.2, -2.84, 0.9, 0.1, ATT_BLACK, 12, Math.PI / 2); s.cyl(0, 10.4, -3.4, 0.15, 1.2, ATT_WOOD, 6, Math.PI / 2);
     s.box(0, 8.6, 0, 6.4, 0.3, 6.4, ATT_WOOD);
     for (const [x, y, z, c] of [[-1.6, 17, 0, 0x3a6ad8], [1.8, 16.6, 1.2, 0xd83a2a], [0.2, 9.9, -3.2, 0xf2c200]] as const) { attBall(s, x, y, z, 0.6, c); attBall(s, x + 0.6, y + 0.4, z, 0.4, c); s.cone(x + 1.1, y + 0.4, z, 0.12, 0.4, 0xf2a83a, 4, 0, 0, -Math.PI / 2); }
@@ -581,7 +587,7 @@ export const ATTRACTIONS: Attraction[] = [
     const b = 0x8a5a3a, d = 0x5a3a22;
     s.box(0.8, 0.5, 0, 13, 1, 6, d);
     s.box(2.4, 2.8, 0, 6.6, 3.6, 5.6, b); attBall(s, 5.8, 2.7, 0, 2.8, b, 0.75);
-    s.box(-2.6, 6, 0, 6, 10, 5.8, b); s.prism(-2.6, 12.2, 0, 7, 2.4, 6.6, 0x3a6a4a);
+    s.box(-2.6, 6, 0, 6, 10, 5.8, b); s.prism(-2.6, 12.2, 0, 7, 2.4, 6.6, 0x3a6a4a); attSoffit(s, -2.6, 11, 0, 7, 6.6, 0x3a6a4a);
     s.cyl(-2.6, 13.4, 1, 0.5, 2, 0x8a3a2a, 8);
     s.box(-2.6, 2.4, -2.95, 1.6, 2.8, 0.15, 0x3a6a4a);
     for (const [x, y] of [[-4.2, 6.5], [-1, 6.5], [-2.6, 9.4]]) { s.box(x, y, -2.95, 1.3, 1.3, 0.12, 0xf2e8a0); s.box(x, y, -3.0, 0.15, 1.3, 0.1, ATT_WHITE); }
@@ -602,7 +608,7 @@ export const ATTRACTIONS: Attraction[] = [
     s.ico(0, 0, 0, 9, 0xe8d6a8, 0.15);
     s.box(0, 1.5, 0, 14, 3, 10, c);
     for (const [x, z] of [[-6.4, -4.4], [6.4, -4.4], [-6.4, 4.4], [6.4, 4.4]]) { s.cyl(x, 4.2, z, 1.8, 8.4, c, 12); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; s.box(x + Math.sin(a) * 1.5, 8.8, z + Math.cos(a) * 1.5, 0.8, 0.8, 0.8, d, a); } }
-    s.box(0, 6, 1, 6, 6, 5, c); s.cyl(0, 11, 1, 1.6, 6, c, 12); s.lathe("attPeak", ATT_PEAK, 0, 14, 1, 2, 2.8, d, 12);
+    s.box(0, 6, 1, 6, 6, 5, c); s.cyl(0, 11, 1, 1.6, 6, c, 12); s.lathe("attPeak", ATT_PEAK, 0, 14, 1, 2, 2.8, d, 12); attLid(s, 0, 14, 1, 2, d, 12);
     s.cyl(0, 18.4, 1, 0.08, 3.2, ATT_WOOD, 4); s.box(0.8, 19.4, 1, 1.4, 0.9, 0.06, 0xd8342a);
     s.box(0, 1.6, -5.02, 2.2, 2.6, 0.1, 0x6a5a44); s.cyl(0, 2.9, -5.02, 1.1, 0.1, 0x6a5a44, 10, Math.PI / 2);
     for (let k = 0; k < 7; k++) s.box(-6 + k * 2, 3.4, -4.6, 1, 0.8, 0.8, d);
@@ -630,17 +636,15 @@ export const ATTRACTIONS: Attraction[] = [
     for (let k = 0; k < 8; k++) s.cyl(0, 6.4 + k * 0.7, 0, 1.4, 0.25, k % 2 ? 0x8d9296 : 0xc8ccd0, 10);
     attBall(s, 0, 13, 0, 2.2, ATT_WHITE); attBall(s, 0, 12.8, -2.2, 0.6, red);
     for (const k of [-0.8, 0.8]) attBall(s, k, 13.6, -1.9, 0.3, ATT_BLACK);
-    s.lathe("attPeak", ATT_PEAK, 0, 14.6, 0, 1.8, 3.4, 0x3ab84a, 10); attBall(s, 0, 18.1, 0, 0.5, y);
+    s.lathe("attPeak", ATT_PEAK, 0, 14.6, 0, 1.8, 3.4, 0x3ab84a, 10); attLid(s, 0, 14.6, 0, 1.8, 0x3ab84a, 10); attBall(s, 0, 18.1, 0, 0.5, y);
     s.box(0, 11.2, 0, 3.8, 0.6, 3.8, y, 0.78);
     s.cyl(3.4, 3, 0, 0.3, 0.8, 0x8d9296, 6, 0, Math.PI / 2); s.box(3.8, 3.8, 0, 0.3, 1.8, 0.3, 0x8d9296); s.cyl(4.1, 4.6, 0, 0.3, 0.7, ATT_WHITE, 6, 0, Math.PI / 2);
   } },
   // r52
   { name: "GIANT MESSAGE IN A BOTTLE", draw(s) {
     s.ico(0, 0, 0, 8, 0xe8d6a8, 0.18);
-    attLie(s, "attBottle", ATT_BOTTLE, -7, 2.9, 0, 2.6, 14, 0x7ab8a0, 0.2, 14);
+    attLie(s, "attBottle", ATT_BOTTLE, -7, 2.9, 0, 2.6, 14, 0x7ab8a0, 0.2, 14); attLid(s, -7, 2.9, 0, 2.6 * 0.9, 0x7ab8a0, 14, false, 0.2, 0, -Math.PI / 2);
     s.cyl(7.6 * Math.cos(0.2), 2.9, -7.6 * Math.sin(0.2), 0.75, 2, 0xc89a5a, 10, 0, Math.PI / 2, 0.2);
-    s.lathe("attScroll", [[0.95, 0], [1, 0.5], [0.95, 1]], -4, 2.9, 0, 1.6, 8, 0xf2e8c8, 10, 0.2, 0, -Math.PI / 2);
-    s.box(0, 2.9, -2.4, 0.3, 0.3, 0.3, 0xd8342a);
   } },
   // r53
   { name: "THE GREAT POCKET WATCH", draw(s) {
@@ -662,9 +666,9 @@ export const ATTRACTIONS: Attraction[] = [
     // (The lid hinges open at the back, its rim's back on the bowl's and its inside to the road.)
     const lid = 0.9, cy = 3 + 5.6 * Math.sin(lid), cz = 5.6 - 5.6 * Math.cos(lid);
     s.lathe("attDome", ATT_DOME, 0, cy, cz, 5.6, 2.6, c, 16, 0, lid, 0);
-    s.lathe("attDomeIn", [...ATT_DOME].reverse(), 0, cy, cz, 5.5, 2.5, 0xf2c8c8, 16, 0, lid, 0);
+    s.lathe("attDomeIn", [...ATT_DOME].reverse(), 0, cy, cz, 5.5, 2.5, 0xf2c8c8, 16, 0, lid, 0); s.lathe("attClamRim", [[0.98, 0], [1, 0]], 0, cy, cz, 5.6, 2.6, c, 16, 0, lid, 0);
     for (let k = 0; k < 7; k++) { const a = (k / 6 - 0.5) * 2.2; attBeam(s, Math.sin(a) * 5.5, 0.6 + (1 - Math.cos(a)) * 0.4, -Math.cos(a) * 5.5, 0, 0.4, 0, 0.2, d); }
-    s.cyl(0, 2.95, 0, 5, 0.1, 0xf2a8b8, 16);
+    s.cyl(0, 2.95, 0, 5.55, 0.1, 0xf2a8b8, 16);
     attBall(s, 0, 4.3, -0.6, 1.6, 0xf8f4f0);
   } },
   // r55
@@ -726,8 +730,8 @@ export const ATTRACTIONS: Attraction[] = [
     for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2 + 0.3; attBeam(s, Math.cos(a) * 3.6, 0, Math.sin(a) * 3.6, 0, 7, 0, 0.45, ATT_DARKWOOD); }
     attBall(s, 0, 7.2, 0, 0.8, ATT_BRASS);
     const up = 0.5;
-    s.lathe("attScope", [[0.55, 0], [0.55, 0.3], [0.75, 0.32], [0.75, 0.62], [1, 0.64], [1, 1]], -6 * Math.cos(up), 7.2 - 6 * Math.sin(up), 0, 1.2, 14, ATT_BRASS, 14, 0, 0, -Math.PI / 2 + up);
-    s.cyl(8 * Math.cos(up), 7.2 + 8 * Math.sin(up), 0, 1.0, 0.1, 0x1a2a3a, 14, 0, -Math.PI / 2 + up);
+    s.lathe("attScope", [[0.55, 0], [0.55, 0.3], [0.75, 0.32], [0.75, 0.62], [1, 0.64], [1, 1]], -6 * Math.cos(up), 7.2 - 6 * Math.sin(up), 0, 1.2, 14, ATT_BRASS, 14, 0, 0, -Math.PI / 2 + up); attLid(s, -6 * Math.cos(up), 7.2 - 6 * Math.sin(up), 0, 1.2 * 0.55, ATT_BRASS, 14, false, 0, 0, -Math.PI / 2 + up);
+    s.cyl(8 * Math.cos(up), 7.2 + 8 * Math.sin(up), 0, 1.19, 0.1, 0x1a2a3a, 14, 0, -Math.PI / 2 + up);
     for (const t of [-3, 2, 6]) s.cyl(t * Math.cos(up), 7.2 + t * Math.sin(up), 0, t < 0 ? 0.7 : t < 4 ? 0.92 : 1.24, 0.3, 0x8a6a2a, 14, 0, -Math.PI / 2 + up);
   } },
   // r61
@@ -762,13 +766,13 @@ export const ATTRACTIONS: Attraction[] = [
   // r64
   { name: "WORLD'S LARGEST GUMBALL MACHINE", draw(s) {
     const red = 0xd8342a;
-    s.lathe("attGumBase", [[1, 0], [0.75, 1]], 0, 0, 0, 3.4, 5.4, red, 16);
+    s.lathe("attGumBase", [[1, 0], [0.75, 1]], 0, 0, 0, 3.4, 5.4, red, 16); attLid(s, 0, 5.4, 0, 3.4 * 0.75, red, 16, true);
     s.box(0, 3.4, -2.6, 1.6, 1.6, 0.4, 0xc8ccd0); s.cyl(0, 3.4, -2.86, 0.5, 0.2, 0x8d9296, 10, Math.PI / 2);
     s.box(0, 1.6, -2.95, 1.2, 0.9, 0.6, 0x8d9296);
     attBall(s, 0, 9.4, 0, 4.2, 0xdde8f0);
     const C = [0xe84a4a, 0xf2c200, 0x3a9ad8, 0x6ac84a, 0xf28ab0, 0xf2862a, ATT_WHITE];
     for (let k = 0; k < 34; k++) { const a = k * 2.399, u = (k % 9) / 9 * 1.7 - 0.85; const r = 3.7; attBall(s, Math.sin(a) * r * Math.cos(u), 9.4 + r * Math.sin(u) * 0.9, -Math.abs(Math.cos(a)) * r * Math.cos(u) * 0.8 - 0.4, 0.75, C[k % C.length]); }
-    s.lathe("attDome", ATT_DOME, 0, 13.2, 0, 2.4, 1.6, red, 14); attBall(s, 0, 15, 0, 0.55, red);
+    s.lathe("attDome", ATT_DOME, 0, 13.2, 0, 2.4, 1.6, red, 14); attLid(s, 0, 13.2, 0, 2.4, red, 14); attBall(s, 0, 15, 0, 0.55, red);
   } },
   // r65
   { name: "WORLD'S TALLEST SUNFLOWER", draw(s) {
@@ -781,7 +785,7 @@ export const ATTRACTIONS: Attraction[] = [
   // r66
   { name: "THE GIANT GOLDEN CROWN", draw(s) {
     s.box(0, 1, 0, 11, 2, 11, 0x8a1a3a); for (const [x, z] of [[-5.5, -5.5], [5.5, -5.5], [5.5, 5.5], [-5.5, 5.5]]) attBall(s, x, 0.6, z, 0.7, ATT_GOLD);
-    s.lathe("attBand", [[1, 0], [1, 1]], 0, 2, 0, 4.6, 3.4, ATT_GOLD, 20);
+    s.lathe("attBand", [[1, 0], [1, 1]], 0, 2, 0, 4.6, 3.4, ATT_GOLD, 20); s.lathe("attBandIn", [[1, 1], [1, 0]], 0, 2, 0, 4.6, 3.4, ATT_GOLD, 20);
     s.cyl(0, 2.05, 0, 4.4, 0.06, 0x6a1a2a, 20);
     for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; s.cone(Math.sin(a) * 4.3, 7.1, Math.cos(a) * 4.3, 0.9, 3.4, ATT_GOLD, 4, 0, a); attBall(s, Math.sin(a) * 4.3, 8.9, Math.cos(a) * 4.3, 0.45, 0xf8f4f0); attBall(s, Math.sin(a) * 4.62, 3.8, Math.cos(a) * 4.62, 0.55, [0xd8282a, 0x2a5ad8, 0x2ab85a][k % 3]); }
   } },
@@ -890,7 +894,7 @@ export const ATTRACTIONS: Attraction[] = [
     for (const k of [-1, 1]) s.box(k * 4.6, 6, 0, 0.6, 12, 0.6, ATT_WOOD);
     s.box(0, 12.2, 0, 10, 0.6, 0.8, ATT_WOOD);
     s.cyl(0, 11.4, 0, 0.12, 1.4, 0x5a5a5a, 4);
-    s.cyl(0, 10.4, 0, 0.8, 1, 0x3a7a2a, 8); s.lathe("attDome", ATT_DOME, 0, 9.6, 0, 1.9, 1.0, 0x3a7a2a, 10);
+    s.cyl(0, 10.4, 0, 0.8, 1, 0x3a7a2a, 8); s.lathe("attDome", ATT_DOME, 0, 9.6, 0, 1.9, 1.0, 0x3a7a2a, 10); attLid(s, 0, 9.6, 0, 1.9, 0x3a7a2a, 10);
     attChain(s, [[0, 8.6, 0, 1.8], [0.4, 6, 0, 1.6], [0.6, 3.6, 0, 1.2], [0, 1.8, 0, 0.8], [-1.2, 1.0, 0, 0.45], [-2.0, 1.4, 0, 0.25]], 0xd8282a);
   } },
   // r76
@@ -1000,7 +1004,7 @@ export const ATTRACTIONS: Attraction[] = [
   // r86
   { name: "THE GREAT DIVING HELMET", draw(s) {
     attPlinth(s, 9, 9, 1, ATT_STONE);
-    s.lathe("attCollar", [[1, 0], [0.85, 1]], 0, 1, 0, 4.4, 2.6, ATT_BRASS, 18);
+    s.lathe("attCollar", [[1, 0], [0.85, 1]], 0, 1, 0, 4.4, 2.6, ATT_BRASS, 18); attLid(s, 0, 3.6, 0, 4.4 * 0.85, ATT_BRASS, 18, true);
     for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; attBall(s, Math.sin(a) * 4.0, 3.2, Math.cos(a) * 4.0, 0.3, 0x8a6a2a); }
     s.lathe("attSph", ATT_SPH, 0, 3.4, 0, 3.6, 7.6, ATT_BRASS, 18);
     s.cyl(0, 7.4, -3.4, 1.7, 0.6, 0x8a6a2a, 14, Math.PI / 2); s.cyl(0, 7.4, -3.62, 1.4, 0.1, 0x2a3a4a, 14, Math.PI / 2);
@@ -1015,6 +1019,7 @@ export const ATTRACTIONS: Attraction[] = [
     const tilt = 0.18;
     s.cyl(-Math.sin(tilt) * 6, 6.5, 0, 0.25, 13, 0x2a2a2a, 6, 0, tilt);
     s.lathe("attUmb", [[1, 0], [0.75, 0.55], [0.4, 0.88], [0, 1]], -Math.sin(tilt) * 11.4, 11.2, 0, 7, 3, red, 8, 0, 0, tilt);
+    s.lathe("attUmbIn", [[0, 1], [0.4, 0.88], [0.75, 0.55], [1, 0]], -Math.sin(tilt) * 11.4, 11.2, 0, 7, 3, shade(red, 0.8), 8, 0, 0, tilt);   // (the canopy's inside)
     for (let k = 0; k < 8; k++) { const a = (k + 0.5) / 8 * Math.PI * 2, x = Math.sin(a) * 6.9; s.cyl(-Math.sin(tilt) * 11.4 + x * Math.cos(tilt), 11.0 + x * Math.sin(tilt), Math.cos(a) * 6.9, 0.2, 0.5, ATT_WHITE, 6); }
     s.cyl(-Math.sin(tilt) * 14.6, 14.6, 0, 0.18, 1, 0x2a2a2a, 6, 0, tilt);
     attArc(s, 0.6, 1.4, 0, 0.9, Math.PI, Math.PI * 2, 6, 0.4, 0.4, 0x6a3a1a);
@@ -1027,7 +1032,7 @@ export const ATTRACTIONS: Attraction[] = [
     for (const y of [2.9, 3.9]) s.cyl(0, y, 0, 1.72, 0.2, 0x9aa0a6, 12);
     s.cyl(0, 10.2, 0, 1.7, 12, 0xf2c42a, 6);
     s.lathe("attPeak", ATT_PEAK, 0, 16.2, 0, 1.7, 3.2, 0xe8c89a, 6);
-    s.lathe("attPeak", ATT_PEAK, 0, 18.86, 0, 0.55, 1.04, 0x2a2a2e, 6);
+    s.lathe("attPeak", ATT_PEAK, 0, 18.86, 0, 0.55, 1.04, 0x2a2a2e, 6); attLid(s, 0, 18.86, 0, 0.55, 0x2a2a2e, 6);
     s.box(0, 10, -1.5, 0.08, 5, 0.06, 0x2a2a2e);
   } },
 ];

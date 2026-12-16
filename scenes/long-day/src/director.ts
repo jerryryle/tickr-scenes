@@ -3,12 +3,16 @@
 //            runs 12-40 s and the camera glides from one to the next (no cut)
 //   country  the same coverage out of town, with a rising aerial reveal for the landscape; it
 //            carries on through the gates without a cut
-//   roadside a sign by the road, from beside the road at an angle, framed so it can be read with
-//            the road running on past it, cut to as the truck is about to drive by it (a roadside
-//            attraction's sign with the attraction behind it); or a
-//            set piece from a spot beside it (country.ts): the level crossing from across the
-//            tracks, so the train passes between camera and waiting truck. At most one every
-//            ROADSIDE_GAP seconds
+//   roadside one of three shots from beside the road:
+//            - a sign, at an angle, framed so it can be read with the road running on past it, cut to
+//              as the truck is about to drive by it (a roadside attraction's sign with the attraction
+//              behind it)
+//            - a roadside attraction, from across the road, locked off, the truck driving by in front
+//              of it, after its sign's shot if the truck comes the way the sign faces
+//            - a set piece (country.ts): the level crossing from across the tracks, so the train
+//              passes between camera and waiting truck
+//            They come at most once every ROADSIDE_GAP seconds, except that an attraction, its sign
+//            and a set piece the truck stops at are always filmed
 //   arrive   (half the dock stops) into the cab: back through the windshield, or the passenger seat
 //   curb     with a name sign: from up the street, opening on the sign and the kerb where the
 //            truck stops, cut to as it drives in, then zooming out with it; else across the street,
@@ -100,6 +104,17 @@ const SIGN_READ_ROWS = 14;
 // CURB_SIGN_LEAD seconds at most from driving into that frame (looked for from CURB_SIGN_DIST out),
 // and holds there CURB_SIGN_HOLD before zooming out.
 const CURB_SIGN_DIST = 45, CURB_SIGN_LEAD = 1.8, CURB_SIGN_HOLD = 2.8, CURB_SIGN_ZOOM = 3.4;
+// A roadside attraction is filmed with the truck driving by it, every time (planPass): from across
+// the road, locked off, the lens fitted to the attraction and the stretch of lane the truck is
+// filmed on. PASS_CAMS lists the spots tried: metres on from the attraction's middle along the
+// road, out from the centre line on the far side, and up over the road. The stretch runs from
+// PASS_FROM short of the attraction's middle to the furthest of PASS_TO past it that fits. The
+// attraction's middle is ATT_S along its piece and ATT_N out (countryworld.ts).
+const ATT_S = 50, ATT_N = 40;
+const PASS_FROM = -32, PASS_TO = [60, 48, 36, 24, 12];
+const PASS_LEAD = 78;        // m short of the attraction's middle the shot may begin, where no sign's shot comes first
+const PASS_MAX_FOV = 36, PASS_ATT_ROWS = 30, PASS_TRUCK_ROWS = 14;   // (the lens's widest; rows 10 m of the attraction and the truck far off take up at least)
+const PASS_CAMS = [80, 66, 54, 42, 30, -40, -52, -66].flatMap((s) => [10, 15, 21].flatMap((n) => [3, 5, 8].map((y) => [s, n, y] as const)));
 const LOAD_VARIANTS = ["side", "rear"] as const;
 const DOCK_VARIANTS = ["dock", "side"] as const;   // backed into a dock: the bay from the yard, or the truck's street side
 const LOAD_ALT_AFTER = 45;   // a load longer than this (s) gets one cut to a second angle, half way
@@ -212,6 +227,7 @@ export class Director {
   // A road sign being filmed (its piece and sign), and the lens; a kerb stop's name sign.
   private signPiece = -1; private signIdx = 0; private eventFov = FOV;
   private signPos = new THREE.Vector3(); private signLook = new THREE.Vector3(); private signFov = FOV;   // (planSign's)
+  private passPiece = -1; private passEnd = 0; private skipPass = -1;   // (the attraction being filmed, where along the road the truck's middle leaves its shot, and the one passed over)
   private departHold = true;   // (false when a start or a seek lands in a depart: there is no stop's camera to hold)
   private curbSign = false; private curbSignPos = new THREE.Vector3(); private curbTele = FOV;
   // (curbPlan's, for the stop `curbKey`: the camera, the settled aim, and where along the path the
@@ -307,10 +323,15 @@ export class Director {
   private chooseBeat(inp: DirectorInput): Beat {
     const j = inp.journey, st = j.st, stop = st.stops[0];
     if (st.mode === "country" || st.mode === "inbound") {
+      // A roadside attraction, once its sign's shot is over: the truck driving by it.
+      const att = j.country && j.countryU >= 0 ? this.passAhead(j) : -1;
+      if (att >= 0) { this.feature = null; this.signPiece = -1; this.passPiece = att; this.pendingKey = 900000 + att; return "roadside"; }
+      this.passPiece = -1;
       // A sign the truck is about to pass: filmed going by it, so it can be read (see planSign).
       for (const sg of j.country && j.countryU >= 0 ? this.signsAhead(j) : []) {
         const id = 500000 + sg.piece * 10 + sg.idx + 1000 * Math.round(sg.sign.s);
-        if (id !== this.featureKey && id !== this.skipSign && (this.time - this.roadsideEnd < ROADSIDE_GAP || (this.road && this.time - this.roadStart < 6))) this.skipSign = id;
+        // (An attraction's is always filmed: it is the one of its road.)
+        if (j.country!.pieces[sg.piece].kind !== "attraction" && id !== this.featureKey && id !== this.skipSign && (this.time - this.roadsideEnd < ROADSIDE_GAP || (this.road && this.time - this.roadStart < 6))) this.skipSign = id;
         // (A sign with nowhere to film it going by from is passed over.)
         if (id !== this.featureKey && id !== this.skipSign && !this.planSign(j, sg.piece, sg.sign)) this.skipSign = id;
         if (id !== this.skipSign) { if (this.beat !== "roadside" || id !== this.featureKey) { this.feature = null; this.signPiece = sg.piece; this.signIdx = sg.idx; this.pendingKey = id; } return "roadside"; }
@@ -491,7 +512,7 @@ export class Director {
       case "roadside": {
         this.featureKey = this.pendingKey;
         const road = j.country!, f = this.feature;
-        if (!f) { this.anchorPos.copy(this.signPos); this.anchorLook.copy(this.signLook); this.eventFov = this.signFov; this.variant = "sign"; break; }
+        if (!f) { this.anchorPos.copy(this.signPos); this.anchorLook.copy(this.signLook); this.eventFov = this.signFov; this.variant = this.passPiece >= 0 ? "attraction" : "sign"; break; }
         // Fixed beside the road, framing the truck with the set piece.
         road.point(f.cam[0], f.cam[1], this.pose); this.anchorPos.set(this.pose.x, f.cam[2] + road.groundAt(f.cam[0], f.cam[1]), this.pose.z);
         road.point(f.look[0], f.look[1], this.pose); this.anchorLook.set(this.pose.x, f.look[2] + road.groundAt(f.look[0], f.look[1]), this.pose.z);
@@ -633,9 +654,9 @@ export class Director {
 
       case "roadside": {
         if (!this.feature) {
-          // A sign: locked off, framed to read it, the truck driving by it.
+          // A sign or an attraction: locked off, the truck driving by it.
           s.pos.copy(this.anchorPos); s.look.copy(this.anchorLook); s.fov = this.eventFov; s.cutaway = false;
-          this.variant = "sign";
+          this.variant = this.passPiece >= 0 ? "attraction" : "sign";
           return s;
         }
         // The level crossing: a long lens on the truck's cab, held as it waits for the train.
@@ -827,6 +848,69 @@ export class Director {
   }
   private up = new THREE.Vector3(0, 1, 0);
 
+  // The attraction to film the truck driving by now, or -1: from when its sign's shot is over (or
+  // would have begun, where there is none) until the truck's middle leaves the shot.
+  private passAhead(j: Journey): number {
+    const r = j.country!, s0 = j.countryS, ex = this.ext(j.st.truck), mid = s0 + ex.center;
+    if (this.passPiece >= 0 && this.beat === "roadside") return mid < this.passEnd ? this.passPiece : -1;
+    // (A set piece being filmed, such as a herd crossing, keeps the shot until it is over.)
+    if (this.beat === "roadside" && this.feature && r.featureShot(s0)?.key === this.feature.key) return -1;
+    for (let i = 0; i < r.pieces.length; i++) {
+      const p = r.pieces[i];
+      if (p.kind !== "attraction") continue;
+      const a = p.away ? p.s + p.len - ATT_S : p.s + ATT_S, d = mid - a;
+      if (d < -PASS_LEAD || d > 0) { if (this.skipPass === i) this.skipPass = -1; continue; }
+      if (i === this.skipPass) continue;
+      if (!p.away) {
+        const g = pieceSigns(p)[0], filming = this.beat === "roadside" && !this.feature && this.signPiece === i;
+        if (filming ? s0 + ex.rear < g.s + SIGN_PAST : s0 + ex.front < g.s - Math.max(j.st.v, 3)) continue;
+      }
+      if (this.planPass(j, p, a)) return i;
+      this.skipPass = i;
+    }
+    return -1;
+  }
+  // Plan the shot of the truck driving by the attraction of piece `p`, its middle at `a` along the
+  // road (signPos, signLook, signFov, passEnd). Of the spots that see the attraction and the lane
+  // clearly, both big enough, the best by how long a stretch it films, how big the attraction and
+  // the truck are in it, and whether the truck comes towards it. False when there is none.
+  private planPass(j: Journey, p: CountryRoad["pieces"][number], a: number): boolean {
+    const r = j.country!, look = new THREE.Vector3(), rows = (m: number, fov: number, d: number) => m * 128 / (2 * Math.tan(fov * Math.PI / 360) * d);
+    const pt = (s: number, n: number, y: number) => { r.point(s, n, this.pose); return new THREE.Vector3(this.pose.x, y, this.pose.z); };
+    // (Whether the land stays under the line from the camera to a point, both as [along, out, height].)
+    const overLand = (c: readonly number[], q: readonly number[]) => {
+      for (let k = 0.1; k < 0.95; k += 0.1) { const s = c[0] + (q[0] - c[0]) * k; if (r.groundAt(s, c[1] + (q[1] - c[1]) * k) > c[2] + (q[2] - c[2]) * k) return false; }
+      return true;
+    };
+    const base = r.baseAt(a), n0 = p.side * ATT_N, mid = pt(a, n0, base + 6);
+    // (Its top, for the lens to take in, from what the occlusion map has standing there.)
+    let top = 8;
+    for (let s = -12; s <= 12; s += 2) for (let n = -8; n <= 8; n += 2) { const q = pt(a + s, n0 + n, 0); top = Math.max(top, OCCLUSION.heightAt(q.x, q.z) - base); }
+    const att = [-11, 11].flatMap((s) => [0.5, top].map((y) => pt(a + s, n0, base + y)));
+    const lanes = PASS_TO.map((to) => {
+      const lane = [PASS_FROM, (PASS_FROM + to) / 2, to].map((s) => [a + s, r.laneAt(a + s), r.truckY(a + s)] as const), ends = lane.map(([s, n, y]) => pt(s, n, y + 2));
+      return { to, lane, ends, fit: [...att, ...[0, 2].flatMap((k) => [-1.9, 1.9].map((y) => ends[k].clone().setY(ends[k].y + y)))] };
+    });
+    let best = -Infinity;
+    for (const [ds, dn, up] of PASS_CAMS) {
+      const cs = a + ds, cn = -p.side * dn;
+      if (cs < 1 || Math.abs(cn - r.laneAt(cs)) < 6) continue;
+      const cam = [cs, cn, Math.max(r.truckY(cs) + up, r.groundAt(cs, cn) + 2)], c = pt(cs, cn, cam[2]);
+      if (OCCLUSION.clearance(c, 2) < 2 || !overLand(cam, [a, n0, base + 6]) || OCCLUSION.blocked(c, mid, [], 24) > 0.15) continue;   // (24: past the attraction itself, whose plot has nothing else tall)
+      for (const { to, lane, ends, fit } of lanes) {
+        const fov = this.frameFit(c, fit, look, null, 1.08);
+        if (fov > PASS_MAX_FOV) continue;
+        const big = rows(10, fov, c.distanceTo(mid)), small = Math.min(...ends.map((e) => rows(3.8, fov, c.distanceTo(e))));
+        if (big < PASS_ATT_ROWS || small < PASS_TRUCK_ROWS) continue;
+        if (lane.some(([s, n, y], k) => !overLand(cam, [s, n, y + 2.5]) || OCCLUSION.blocked(c, ends[k], [], 1) > 0.2)) continue;
+        const score = to * 0.6 + Math.min(big, 60) * 0.4 + Math.min(small, 30) + (ds > 0 ? 12 : 0);
+        if (score > best) { best = score; this.signPos.copy(c); this.signLook.copy(look); this.signFov = fov; this.passEnd = a + to; }
+        break;
+      }
+    }
+    return best > -Infinity;
+  }
+
   // The road sign the truck is about to pass, if it is time for its shot: from when the truck's
   // front is SIGN_LEAD seconds short of it (no less than a second, so the shot has the truck coming
   // up to it) until its tail is SIGN_PAST metres past it. One board of a billboard row (whichever the
@@ -867,7 +951,7 @@ export class Director {
     const at = pt(g.s, g.n, g.y), h = g.read ?? g.h * (g.billboard ? 0.3 : 1);
     const past = g.s + 6, ln2 = r.laneAt(past);
     const road = [pt(g.s, lane, 0.2, true), pt(g.s, lane, 3.9, true), pt(past, ln2, 0.2, true), pt(past, ln2, 3.9, true)];
-    const extra = p.kind === "attraction" ? [pt(p.s + 50, p.side * 40, 0.5), pt(p.s + 50, p.side * 40, 15)] : [];
+    const extra = p.kind === "attraction" ? [pt(p.s + ATT_S, p.side * ATT_N, 0.5), pt(p.s + ATT_S, p.side * ATT_N, 15)] : [];
     const above = g.y + r.baseAt(g.s) - r.truckY(g.s);   // (the sign's height over the road there)
     const look = new THREE.Vector3();
     for (const withExtra of extra.length ? [true, false] : [false]) {

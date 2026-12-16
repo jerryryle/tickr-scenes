@@ -53,6 +53,7 @@ export class OcclusionMap {
         }
         // (The ground is never below 0, so a triangle under HF_MIN_Y is low over it in a hill town too.)
         if (ty1 < HF_MIN_Y || tx1 - tx0 > 80 || tz1 - tz0 > 80) continue;
+        if (tag === "road" && Math.hypot(tx1 - tx0, tz1 - tz0) > WIRE_LEN && sliver(a, ix, c)) continue;
         if (hill && (Math.floor(tx1 / HF_CELL) > Math.floor(tx0 / HF_CELL) + 1 || Math.floor(tz1 / HF_CELL) > Math.floor(tz0 / HF_CELL) + 1)) for (let k = 0; k < 9; k++) clip.push(CORNER[k]);
         else tris.push(tx0 + ox, tz0 + oz, tx1 + ox, tz1 + oz, ty1);
         if (tx0 + ox < x0) x0 = tx0 + ox; if (tz0 + oz < z0) z0 = tz0 + oz; if (tx1 + ox > x1) x1 = tx1 + ox; if (tz1 + oz > z1) z1 = tz1 + oz;
@@ -164,6 +165,17 @@ export class OcclusionMap {
   }
 }
 const IDENT4 = new THREE.Matrix4();
+// A power line's wires along a country road hide nothing, so they are left out of its map: a
+// triangle over WIRE_LEN metres long and under WIRE_W wide. (Mapped by their triangles' bounds, they
+// would stand as a wall 8 m high. A city's wires stay in its map.)
+const WIRE_LEN = 8, WIRE_W = 0.1;
+// Whether the triangle whose corners start at `c` is under WIRE_W wide across its longest side.
+function sliver(a: ArrayLike<number>, ix: ArrayLike<number> | undefined, c: number): boolean {
+  const [i, j, k] = [0, 1, 2].map((q) => (ix ? ix[c + q] : c + q) * 3);
+  const ux = a[j] - a[i], uy = a[j + 1] - a[i + 1], uz = a[j + 2] - a[i + 2], vx = a[k] - a[i], vy = a[k + 1] - a[i + 1], vz = a[k + 2] - a[i + 2];
+  const longest = Math.max(Math.hypot(ux, uy, uz), Math.hypot(vx, vy, vz), Math.hypot(vx - ux, vy - uy, vz - uz));
+  return Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) < WIRE_W * longest;
+}
 const CORNER = new Float64Array(9);   // (add's: a triangle's corners in the map's frame)
 // Clip triangle `i` of `t` (its corners x, y, z) to each cell its square spans, and raise the cell
 // to the triangle's highest point over it (the highest corner of what is left of it there).
