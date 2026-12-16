@@ -26,7 +26,7 @@ import { paintFacadeAtlas } from "./facadeart.ts";
 import { makeLampMaterial, setSignalPreempt, setSignalTime } from "./signallamps.ts";
 import { weatherMix } from "./climate.ts";
 import { kerbDoors, makeCityChunkBuilder, parkedObstacles, pavementObstacles } from "./city.ts";
-import { cityDistance } from "./citylimits.ts";
+import { CITY_HI, CITY_LO, cityDistance } from "./citylimits.ts";
 import { applyCraftPaper } from "./city-popup/popup-craft.ts";
 import { BLOCK, RING } from "./grid.ts";
 import type { CityMaterials } from "./city.ts";
@@ -66,12 +66,17 @@ import type { ThemeId } from "./styles.ts";
 import { THEMES } from "./theme.ts";
 import type { PresPart, SceneParts } from "./parts.ts";
 import { SEA_FAR, TownSea } from "./sea.ts";
+import { FALLS_FAR, fallsHomes, fallsOf, fallsWaters, setFallsTime, warmFalls } from "./falls.ts";
 import { StreetLife } from "./life.ts";
 import type { Scenario } from "./scenario.ts";
 import { newJourney } from "./simrun.ts";
 import { popupBlocks } from "./citypopup.ts";
 
 const STREAM_RADIUS = 3;
+// A town with a waterfall is seen further than the others: streamed FALLS_RADIUS cells round the truck,
+// with the haze starting FALLS_HAZE of the way to the view distance instead of HAZE_START, easing from
+// one to the other over the last HAZE_EASE m of the road to the town's edge.
+const FALLS_RADIUS = 5, HAZE_START = 0.5, FALLS_HAZE = 0.75, HAZE_EASE = 240;
 // City chunks that leave the view are kept (ChunkStreamer's cache) up to this much geometry
 // (about as much again in GPU buffers), so streets driven again come straight back, and the
 // cells round the truck's route are built ahead into it. Kept chunks hold their sign and plate
@@ -86,7 +91,7 @@ const FLEET_MS = 2;   // the fleet's templates are baked ahead for about this lo
 // down at most CONE_DROP m/s (the load cameras' own lifts in keepInView move at about 6.6).
 const CONE_S = 1, CONE_M = 8, CONE_N = 32, CONE_DROP = 8;
 const FORK_SPOT_RADIUS = 1.8;   // the spotlight on the forklift in a docked trailer (m): it and its load, from the side
-// Prefetch: the cells within STREAM_RADIUS of the route ahead (sampled every PREFETCH_STEP m) and
+// Prefetch: the cells within the town's radius of the route ahead (sampled every PREFETCH_STEP m) and
 // round the next stops, at most PREFETCH_MAX of them.
 const PREFETCH_STEP = 20, PREFETCH_MAX = 320, PREFETCH_STOPS = 3, ENTRY_PREFETCH = 3;   // ENTRY_PREFETCH: blocks on in from the gate built coming in to town
 
@@ -185,6 +190,12 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     if (!sea.prepare(P)) return;
     seaLife.prepare(P, 1);
   }
+  // (Where the haze starts in a town with a waterfall, by the camera's distance from the town's edge.)
+  const fallsHaze = (c: THREE.Vector3) => {
+    const lo = CITY_LO * BLOCK, hi = (CITY_HI + 1) * BLOCK, off = Math.max(lo - c.x, c.x - hi, lo - c.z, c.z - hi, 0);
+    return THREE.MathUtils.lerp(FALLS_HAZE, HAZE_START, Math.min(1, off / HAZE_EASE));
+  };
+  let townRadius = STREAM_RADIUS;   // (cells streamed round the truck in this town: FALLS_RADIUS)
   function buildCity() {
     worldOff = null;
     streamer?.clear();
@@ -195,7 +206,9 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     if (trafficView) trafficView.ryder = look;
     const dockOf = (bx: number, bz: number) => { const L = siteLayout(journey.plan, bx, bz); return L.kind === "dock" ? L : null; };
     for (const th of THEMES) th.city?.(journey.plan, dockOf);   // (each theme's landmark: theme.ts)
-    engine.seaFar = journey.plan.outline.sea === null ? 0 : SEA_FAR;
+    const falls = fallsOf(journey.plan).length > 0;
+    townRadius = falls ? FALLS_RADIUS : STREAM_RADIUS; engine.hazeStart = falls ? fallsHaze : () => HAZE_START;
+    engine.seaFar = journey.plan.outline.sea !== null ? SEA_FAR : falls ? FALLS_FAR : 0;
     setLampReach(!journey.plan.ground.flat, journey.plan.ground.peak);
     EXACT_FOG.value = journey.plan.ground.flat ? 0 : 1;
     engine.setSky(journey.plan.style.sky);
@@ -217,7 +230,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       try { yield; dropped = false; } finally { if (dropped && g) disposeTree(g); }
       if (g) {
         // (A hill town's ground goes in under the whole chunk: occlusion.ts.)
-        const f = OCCLUSION.add(g, cx * BLOCK, cz * BLOCK, [chunkMats.ground], "city", ground, BLOCK), u = g.userData;
+        const f = OCCLUSION.add(g, cx * BLOCK, cz * BLOCK, [chunkMats.ground, ...fallsWaters()], "city", ground, BLOCK), u = g.userData;
         const prev = u.onDispose, stash = u.onStash, restore = u.onRestore;
         u.onDispose = () => { prev?.(); OCCLUSION.remove(f); };
         u.onStash = () => { stash?.(); OCCLUSION.remove(f); };
@@ -227,8 +240,8 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     };
     // (A city block is drawn whole from the tile holding its centroid, which a wide one, such as a
     // hill town's bank, can put past the stream's radius: those tiles are built too.)
-    const G = journey.plan.graph;
-    streamer = new ChunkStreamer(engine.world, BLOCK, withOcclusion, STREAM_RADIUS, 1, (cx, cz) => cityDistance(cx, cz) > RING, (cx, cz) => G.homesOver(cx, cz));
+    const plan = journey.plan, G = plan.graph, hasFalls = fallsOf(plan).length > 0;
+    streamer = new ChunkStreamer(engine.world, BLOCK, withOcclusion, townRadius, 1, (cx, cz) => cityDistance(cx, cz) > RING, (cx, cz) => hasFalls ? [...G.homesOver(cx, cz), ...fallsHomes(plan, cx, cz)] : G.homesOver(cx, cz));
     streamer.cacheLimit = CHUNK_CACHE_BYTES;
     streamer.exact = PREVIEW;   // a scrubbed frame shows the same blocks as the played one
     streamer.keepCached = () => signAtlas.freeSlots >= SIGN_RESERVE && plateAtlas.freeSlots >= PLATE_RESERVE;
@@ -267,7 +280,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       for (let s = st.s; s <= path.length && cells.length < PREFETCH_MAX; s += PREFETCH_STEP) {
         path.peek(Math.min(s, path.length), prefetchPose);
         const bx = Math.floor(prefetchPose.x / BLOCK), bz = Math.floor(prefetchPose.z / BLOCK);
-        if (bx !== lx || bz !== lz) { lx = bx; lz = bz; ring(bx, bz, STREAM_RADIUS); }
+        if (bx !== lx || bz !== lz) { lx = bx; lz = bz; ring(bx, bz, townRadius); }
       }
     }
     // (Coming in to town, no path yet: the blocks round the gate it comes in by, and on in from it, so
@@ -275,9 +288,9 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     // build them then, the fog that hides what isn't built would roll in over the town.)
     if (st.mode === "inbound") {
       const g = journey.plan.graph.gates[journey.entryGate]!, n = journey.plan.graph.nodes[g.node], ix = -[1, 0, -1, 0][g.dir], iz = -[0, -1, 0, 1][g.dir];
-      for (let k = 0; k <= ENTRY_PREFETCH && cells.length < PREFETCH_MAX; k++) ring(Math.floor(n.x / BLOCK) + ix * k, Math.floor(n.z / BLOCK) + iz * k, STREAM_RADIUS);
+      for (let k = 0; k <= ENTRY_PREFETCH && cells.length < PREFETCH_MAX; k++) ring(Math.floor(n.x / BLOCK) + ix * k, Math.floor(n.z / BLOCK) + iz * k, townRadius);
     }
-    for (const p of st.stops.slice(0, PREFETCH_STOPS)) if (p.site && cells.length < PREFETCH_MAX) ring(p.site.bx, p.site.bz, STREAM_RADIUS);
+    for (const p of st.stops.slice(0, PREFETCH_STOPS)) if (p.site && cells.length < PREFETCH_MAX) ring(p.site.bx, p.site.bz, townRadius);
     if (cells.length > PREFETCH_MAX) cells.length = PREFETCH_MAX;
     streamer.setPrefetch(cells);
   }
@@ -405,7 +418,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   // back in once the fog has eased in to match.
   function streamRadius() {
     if (truckOutside()) streamer.setRadius(5);
-    else if (streamer.radius > STREAM_RADIUS && fogClear >= 0 && fogClear <= (STREAM_RADIUS + 0.6) * BLOCK) streamer.setRadius(STREAM_RADIUS);
+    else if (streamer.radius > townRadius && fogClear >= 0 && fogClear <= (townRadius + 0.6) * BLOCK) streamer.setRadius(townRadius);
   }
   // The city streamed round the truck at that radius. `ahead`: also build ahead of need (prefetch,
   // the next ring out), as frames do.
@@ -439,7 +452,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     const gr = journey.plan.ground, up = gr.flat ? cam.position.y : Math.max(0, cam.position.y - gr.at(cam.position.x, cam.position.z));
     const hard = Math.hypot(streamer.clearDistance(cam.position.x, cam.position.z), up);
     const outside = cityDistance(Math.floor(focus.x / BLOCK), Math.floor(focus.z / BLOCK)) > 0;
-    const want = outside ? Math.min(COUNTRY_CLEAR, hard) : streamer.radius > STREAM_RADIUS ? Math.min(hard, (STREAM_RADIUS + 0.5) * BLOCK) : hard;
+    const want = outside ? Math.min(COUNTRY_CLEAR, hard) : streamer.radius > townRadius ? Math.min(hard, (townRadius + 0.5) * BLOCK) : hard;
     fogClear = fogClear < 0 || dt === 0 ? want : Math.min(hard, fogClear + (want - fogClear) * (1 - Math.exp(-dt / 1.5)));
     engine.setViewDistance(fogClear, cam.position.distanceTo(focus));
     streamer.setCamera(cam.position.x, cam.position.z);   // (the next stream builds round the camera too)
@@ -586,7 +599,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   function freshAt(k: number) {
     journey.seekTo(k / TICK_HZ);
     director.reset(); puffs.clear(); lastX = NaN; fogClear = -1; tabletKey = ""; lastMode = journey.st.mode; revFrom = null;
-    streamer.setRadius(STREAM_RADIUS);   // (from scratch: in town, the usual radius; step widens it out of town)
+    streamer.setRadius(townRadius);   // (from scratch: in town, its own radius; step widens it out of town)
     countryWorld.setRoad(null); roadShown = null;
     presCity = -1; presK = k;
     step(k / TICK_HZ, 0, true);
@@ -658,7 +671,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     const inCountry = journey.st.mode === "country";
     syncTrucks();
     // (The lights run on the city's clock, as the journey and street life see them.)
-    setSignalTime(journey.clockTime + journey.frac);
+    setSignalTime(journey.clockTime + journey.frac); setFallsTime(journey.clockTime + journey.frac);
     setSignalPreempt(inCountry ? [] : journey.st.preempt ?? [], journey.clockTime + journey.frac);
     placeTruck(dt, fresh);
     for (const th of THEMES) th.tick?.(parts, time, dt, fresh, part);   // (the pop-up town's panels: theme.ts)
@@ -862,7 +875,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       freewayReach.exact = PREVIEW;
       fleet.exact = PREVIEW;   // (as countryWorld's)
       atmosphere.update(0, engine, backdrop, journey.plan.style.sky, weatherMix(journey.climate.weather), journey.plan.style.theme?.id === "whimsy" ? 1 : 0);
-      setSignalTime(journey.clockTime + journey.frac);
+      setSignalTime(journey.clockTime + journey.frac); setFallsTime(journey.clockTime + journey.frac);
       streamer.fill(truck.root.position);
       if (testCam?.streams()) { testCam.frame(0); streamer.fill(focus); }
       crew.update(0, journey, truck, other, engine.camera); dockFx.update(journey); frontDoor.update(journey, crew.workerRoot, crew.forkDoor);
@@ -892,7 +905,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
         // (What only comes into view later, sent and compiled now, at the start: geom.ts keepWarm.)
         kit.warm(engine.renderer, engine.scene);
         signAtlas.warm(engine.renderer, engine.scene); plateAtlas.warm(engine.renderer, engine.scene); marquee.warm(engine.renderer, engine.scene);
-        keepMaterialWarm(engine.scene, mats.lamp);
+        keepMaterialWarm(engine.scene, mats.lamp); warmFalls(engine.scene);
         // (The modern city ground, and the first city's own paving: another city's is readied on the
         // road before it, readyItems.)
         const paving = journey.plan.style.theme ? THEME_BUILDS[journey.plan.style.theme.id]?.groundPaving : undefined;

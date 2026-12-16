@@ -136,6 +136,7 @@ export const FIELDS: Record<string, string[]> = {
   bladeSigns: [],
   waterTower: ["x", "z"],
   billboard: ["r", "top", "side", "ad"],
+  falls: ["prof", "rocks", "lights", "boulders"],
 };
 export function rowOf(r: Recipe): RecipeRow {
   const F = FIELDS[r.k];

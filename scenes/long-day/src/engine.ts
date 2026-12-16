@@ -86,7 +86,7 @@ export class Engine {
     clear = Number.isFinite(clear) ? Math.max(clear, 20) : 400;
     const far = Math.max(20, clear * 0.95);
     this.fog.far = far;
-    this.fog.near = Math.min(far - 12, Math.max(far * 0.5, keepClear + 8));
+    this.fog.near = Math.min(far - 12, Math.max(far * this.hazeStart(this.camera.position), keepClear + 8));
     // (Over a town's sea the far plane reaches on past the fog: the sea and its boats fog out over
     // a longer way (sealife.ts farFog), with nothing to stream in out there.)
     const camFar = Math.max(clear * 1.05, this.seaFar);
@@ -95,7 +95,8 @@ export class Engine {
       this.camera.updateProjectionMatrix();
     }
   }
-  seaFar = 0;   // (longday.ts: set with the town's sea)
+  hazeStart: (cam: THREE.Vector3) => number = () => 0.5;   // (the share of the view distance before the haze starts: longday.ts)
+  seaFar = 0;   // (longday.ts: set with the town's sea, or its waterfall)
 
   // Keep the sun's light direction fixed relative to the camera's neighbourhood.
   followSun(focus: THREE.Vector3) {

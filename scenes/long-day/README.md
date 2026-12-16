@@ -782,6 +782,9 @@ Millbrook visit with the trucks checked on the ground every frame and the traffi
 make run TEST=hills ARGS="sweep 3 tractor"   # journey seed 3, starting in a tractor-trailer
 ```
 
+`test/falls.ts` checks the waterfall recipe (docs/long-day-cities.md, "Raised rivers and waterfalls"): the
+water's heights under every heading, its cost, and the tiles that keep it in the scene.
+
 `test/sketchcoplanar.ts` checks that no two faces overlap in one plane, which would flicker, in
 the sketch city's chunks, its traffic, goods, people and printing works, and every truck in both
 its own look and the sketch's. `test/inkcargo.ts` checks that only the sketch city's goods move

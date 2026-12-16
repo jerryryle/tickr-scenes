@@ -64,6 +64,7 @@ import { drawHousePath } from "./housepath.ts";
 import { buildStand, rectFrom } from "./districts.ts";
 import { carKindAt, parkedCar } from "./cars.ts";
 import { buildOutskirts } from "./outskirts.ts";
+import { FallsBuilder, fallsNear, fallsOf, fallsUnder, RIVER_BLUE } from "./falls.ts";
 import { popupBlocks, popupCards } from "./citypopup.ts";
 import { buildDockSite } from "./docksite.ts";
 import type { KerbDoor } from "./doors.ts";
@@ -97,7 +98,7 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
   const plates = takeSlot ? new PlateSet() : null;
   const city = T.blocks.map((b) => G.blocks[b]).filter((b) => b.inCity), water = T.blocks.map((b) => G.blocks[b]).filter((b) => b.water);
   PLACED.frames.length = 0; PLACED.trees.length = 0; PLACED.foot.length = 0; PLACED.lots.length = 0;
-  Object.assign(DC, { takeSlot, stalls: [], plates, lamps, ink: new InkBatch(), pp: null, quads: [], ads: false, mquads: [], roofs: [], tankRoofs: [], fac: city.length ? facilityAt(plan, city[0].kx, city[0].kz) : "residence", plan, cx, cz, pools: new PoolBuilder(), lampSites: [] as number[], lampTabs: [] as number[] });
+  Object.assign(DC, { takeSlot, stalls: [], plates, lamps, ink: new InkBatch(), pp: null, quads: [], ads: false, mquads: [], roofs: [], tankRoofs: [], fac: city.length ? facilityAt(plan, city[0].kx, city[0].kz) : "residence", plan, cx, cz, pools: new PoolBuilder(), falls: new FallsBuilder(), lampSites: [] as number[], lampTabs: [] as number[] });
   CONTENTS.ox = ox; CONTENTS.oz = oz;
   for (const n of T.nodes) buildNode(ground, solid, lamps, plan, G.nodes[n], ox, oz, plates);
   // (Each owner's recipes afresh each time its tile is built: a probe build of the tile makes the same.)
@@ -126,7 +127,7 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
   // (What stands on the open hillsides, by the tile it stands in: hillsideItems.)
   if (!gr.flat && !BATCH.dry) for (const [b, r] of hillsideItems(plan).get(`${cx},${cz}`) ?? []) drawRecipe(r, ground, solid, (f, fn) => inFrame({ ...f, oy: recipeLift(plan, b, r) }, [ground, solid, lamps], fn));
   own(`o@${cx},${cz}`, true);
-  for (const id of G.blocksOver(cx, cz)) { const b = G.blocks[id]; if (b.water) { buildRiver(ground, b, ox, oz); buildBoats(solid, b, ox, oz, plan.dressing, G); } }
+  for (const id of G.blocksOver(cx, cz)) { const b = G.blocks[id]; if (b.water) { buildRiver(ground, plan, b, ox, oz); if (gr.blockBase(id) === 0) buildBoats(solid, b, ox, oz, plan.dressing, G); } }   // (A river above 0 runs to a waterfall: no boats.)
   // (Not inside the city's limits, nor where the tile lies inside a block anchored in another
   // tile: a big block, or a river's stretch, drawn whole from there.)
   if (plan.shore.length) buildShore(ground, solid, plan, ox, oz);
@@ -343,8 +344,9 @@ function buildStreetPart(g: Batch, s: Batch, plan: CityPlan, st: CStreet, ox: nu
   };
   const along = (face: number) => (a: number) => (face === fwd ? 9 + a : 9 + st.len - a);
   // Water either side: a bridge (both), or a quay (one).
-  // (The sea too: a face with no block that looks out over it, outline.ts.)
-  const water = (face: number) => { const b = G.faceBlock[face]; if (b >= 0) return G.blocks[b].water; if (plan.outline.sea === null) return false; const p = G.facePt(face, st.len / 2, 8); return plan.outline.inSea(p.x, p.z); };
+  // (The sea too: a face with no block that looks out over it, outline.ts. And the land a waterfall
+  // runs down to or from the street: falls.ts.)
+  const water = (face: number) => { const b = G.faceBlock[face]; if (b >= 0) return G.blocks[b].water || fallsUnder(plan, face); if (plan.outline.sea === null) return false; const p = G.facePt(face, st.len / 2, 8); return plan.outline.inSea(p.x, p.z); };
   // Downtown and commercial kerbs the truck can stop at have a loading zone at the middle of the
   // side, where it stops (journey.ts: centred on the side): not by a driveway.
   const zone = (face: number) => {
@@ -536,12 +538,15 @@ DRAW.containers = (R, _g, s, rnd) => {
 
 // A river's stretch of water between its quays, the part of it in this tile (tile-local: a
 // winding stretch is drawn by every tile it covers, so whichever of them has streamed in shows
-// its part): the water a metre and a half down, and the quay walls round it, faced in stone.
-const RIVER = 0x2f6f9a, QUAY = 0x8f8a7e;
+// its part): the water a metre and a half below the block's base, and the quay walls round it, faced
+// in stone. Where the base is above 0 and the town has a waterfall, the water is the waterfall's
+// moving kind (falls.ts).
+const RIVER = RIVER_BLUE, QUAY = 0x8f8a7e;
 // (Its triangles, in world coordinates, worked out once per block: each tile clips them.)
 const riverTris = new WeakMap<CBlock, [number, number][][]>();
-function buildRiver(g: Batch, blk: CBlock, ox: number, oz: number) {
-  const poly = blk.poly.map(([x, z]) => [x - ox, z - oz] as [number, number]), y = -1.5;
+function buildRiver(g: Batch, plan: CityPlan, blk: CBlock, ox: number, oz: number) {
+  const base = plan.ground.blockBase(blk.id), y = base - 1.5, top = base + CURB_H, moving = base > 0 && fallsOf(plan).length > 0 && !BATCH.dry;
+  const poly = blk.poly.map(([x, z]) => [x - ox, z - oz] as [number, number]);
   const w = winding(poly);
   let tris = riverTris.get(blk);
   if (!tris) riverTris.set(blk, tris = THREE.ShapeUtils.triangulateShape(blk.poly.map(([x, z]) => new THREE.Vector2(x, z)), []).map((ix) => ix.map((i) => blk.poly[i])));
@@ -551,7 +556,8 @@ function buildRiver(g: Batch, blk: CBlock, ox: number, oz: number) {
     // (Each triangle wound as the polygon is, as slab does.)
     for (let m = 1; m + 1 < t.length; m++) {
       const [p, q, r] = [t[0], t[m], t[m + 1]], cr = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
-      if (cr * w >= 0) g.tri(p[0], y, p[1], q[0], y, q[1], r[0], y, r[1], RIVER); else g.tri(p[0], y, p[1], r[0], y, r[1], q[0], y, q[1], RIVER);
+      if (moving) DC.falls!.river(plan, ox, oz, y, p, q, r);
+      else if (cr * w >= 0) g.tri(p[0], y, p[1], q[0], y, q[1], r[0], y, r[1], RIVER); else g.tri(p[0], y, p[1], r[0], y, r[1], q[0], y, q[1], RIVER);
     }
   }
   for (let i = 0; i < poly.length; i++) {
@@ -560,7 +566,7 @@ function buildRiver(g: Batch, blk: CBlock, ox: number, oz: number) {
     const nx = -(qz - pz) * w, nz = (qx - px) * w, nl = Math.hypot(nx, nz) || 1;   // (facing the water)
     // (A cm out over the water: the streets' and sidewalks' ends at the bank face the same way.)
     const ax = c[0] + nx / nl * 0.01, az = c[1] + nz / nl * 0.01, bx = c[2] + nx / nl * 0.01, bz = c[3] + nz / nl * 0.01;
-    g.tri(ax, y, az, bx, y, bz, bx, CURB_H, bz, QUAY, [nx, 0, nz]); g.tri(ax, y, az, bx, CURB_H, bz, ax, CURB_H, az, QUAY, [nx, 0, nz]);
+    g.tri(ax, y, az, bx, y, bz, bx, top, bz, QUAY, [nx, 0, nz]); g.tri(ax, y, az, bx, top, bz, ax, top, az, QUAY, [nx, 0, nz]);
   }
 }
 // The part of the segment p..q (tile-local) in this tile, or null. One lying along a tile's edge
@@ -752,7 +758,8 @@ export const RULES: { block: ((ground: Batch, solid: Batch, plan: CityPlan, blk:
 // An open hillside is a hill town's sloped block that reaches HILLSIDE_SPAN m or more along x or z.
 // Its trees, rocks, hill houses and their paths are drawn each by the chunk of the tile it stands in (its
 // recipe's origin), so no one chunk carries a whole hill; its lots' buildings, along its edges, are
-// drawn with the block as any block's are.
+// drawn with the block as any block's are. A waterfall (falls.ts) is drawn by the tile its lip stands
+// in, whatever block lists it.
 const HILLSIDE_SPAN = 240, HILLSIDE_KINDS = new Set(["tree", "conifer", "rock", "hillHouse", "housePath"]);
 const openHillside = (b: CBlock) => { const xs = b.poly.map((p) => p[0]), zs = b.poly.map((p) => p[1]); return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) >= HILLSIDE_SPAN; };
 const HILLSIDES = new WeakMap<CityPlan, Map<string, [CBlock, Recipe][]>>();
@@ -761,9 +768,10 @@ function hillsideItems(plan: CityPlan): Map<string, [CBlock, Recipe][]> {
   if (out) return out;
   HILLSIDES.set(plan, out = new Map());
   for (const b of plan.graph.blocks) {
-    if (!plan.contents || !plan.ground.sloped(b.id) || !openHillside(b)) continue;
+    if (!plan.contents) continue;
+    const open = plan.ground.sloped(b.id) && openHillside(b);
     for (const r of plan.contents.blocks.get(b.id) ?? []) {
-      if (!HILLSIDE_KINDS.has(r.k) || !r.at) continue;
+      if (!(r.k === "falls" || (open && HILLSIDE_KINDS.has(r.k))) || !r.at) continue;
       const [x, z] = frameApply({ ox: r.at[0], oz: r.at[1], rot: r.at[2] }, (r.x as number | undefined) ?? 0, (r.z as number | undefined) ?? 0), k = `${Math.floor(x / BLOCK)},${Math.floor(z / BLOCK)}`;
       let a = out.get(k); if (!a) out.set(k, a = []); a.push([b, r]);
     }
@@ -798,6 +806,7 @@ function buildBlockPart(ground: Batch, solid: Batch, plan: CityPlan, blk: CBlock
     // of its ground recipe.)
     const sloped = hill && plan.ground.sloped(blk.id), open = sloped && openHillside(blk);
     for (const r of plan.contents.blocks.get(blk.id) ?? []) {
+      if (hill && r.k === "falls") continue;
       if (sloped && (r.k === "ground" || (open && HILLSIDE_KINDS.has(r.k)))) continue;
       DOOR_SPOTS.map = inSite(r) ? map : null;
       try { drawRecipe(r, ground, solid, (fr, fn) => inFrame(hill ? { ...fr, oy: recipeLift(plan, blk, r) } : fr, [ground, solid, DC.lamps], fn)); } finally { DOOR_SPOTS.map = null; }
@@ -883,8 +892,14 @@ export function fieldGround(g: Batch, plan: CityPlan, cx: number, cz: number) {
   // (A triangle steeper than FIELD_STEEP is a rock face, bare rock of the style's colour shaded a
   // little from triangle to triangle as the country road's cuttings are; rise is its rise over run.)
   const lawn = CS.grass, slope = slopeGreen(lawn), rock = CS.rock ?? CW.rock;
+  // (Beside and under a waterfall the land is bare rock whatever its slope, dark where it is wet.)
+  const wet = fallsOf(plan).length > 0;
   const colOf = (ka: number, kb: number, kc: number, rise: number) => {
     const ya = Y[ka], yb = Y[kb], yc = Y[kc];
+    if (wet) {
+      const d = fallsNear(plan, (X(ka % W) + X(kb % W) + X(kc % W)) / 3, (Z(Math.floor(ka / W)) + Z(Math.floor(kb / W)) + Z(Math.floor(kc / W))) / 3), h = hash2(i0 + (ka % W), j0 + Math.floor(ka / W), kc - ka, 0x70d);
+      if (d < (rise > 0.3 ? 1.5 + 4 * h : 1 + h)) return shade(rock, (d < 1 + 2.5 * h ? 0.42 : 0.66) * (0.85 + 0.3 * h));
+    }
     return rise > FIELD_STEEP + 0.02 ? shade(rock, 0.9 + 0.2 * hash2(i0 + (ka % W), j0 + Math.floor(ka / W), kc - ka, 0x70c)) : Math.max(ya, yb, yc) - Math.min(ya, yb, yc) > 0.02 ? slope : lawn;
   };
   const tri = (ka: number, kb: number, kc: number, rise: number, col = colOf(ka, kb, kc, rise)) => {
@@ -945,6 +960,7 @@ export const TREE_SINK = 0.3;
 export function recipeLift(plan: CityPlan, blk: CBlock, r: Recipe): number {
   const gr = plan.ground, at = r.at;
   if (!at) return gr.blockBase(blk.id);
+  if (r.k === "falls") return 0;   // (Its heights are absolute: falls.ts.)
   if (r.k === "housePath") return 0;   // (It reads the ground along its line itself: housepath.ts.)
   const W = (x: number, z: number) => frameApply({ ox: at[0], oz: at[1], rot: at[2] }, x, z), P = (x: number, z: number) => { const [wx, wz] = W(x, z); return gr.at(wx, wz); };
   const rect = r.rect as number[] | undefined;
@@ -1116,6 +1132,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     const plateMesh = DC.plates?.build() ?? null;
     if (plateMesh) group.add(plateMesh.mesh);
     const pools = DC.pools.build(); if (pools) group.add(pools);
+    for (const m of DC.falls!.build()) group.add(m);
     const lampSites = DC.lampSites.slice();
     if (CT?.lampPool) group.userData.lampPool = CT.lampPool;
     // A pop-up lamp lights only once its tab has stood up, and updateLampLights asks lampLit whether it has.
