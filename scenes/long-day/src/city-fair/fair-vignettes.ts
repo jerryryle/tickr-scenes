@@ -21,9 +21,13 @@ export type FvgK = "balloonSeller" | "tourGuide" | "marchingBand" | "fireworks" 
 const FV = { white: 0xf8f6f0, aqua: 0x9fd8d6, teal: 0x4fb8c0, gold: 0xe0b450, coral: 0xf08a6e, navy: 0x2f5f98, yellow: 0xf2dc8a, pink: 0xf2b0bc, mint: 0xb8e0c0, red: 0xd8423a, dark: 0x26282c, chrome: 0xdfe4ea, string: 0xe8e4dc, waffle: 0xd8a050 };
 const FVG_BRIGHT = [FV.coral, FV.aqua, FV.yellow, FV.mint, FV.pink, FV.teal, FV.red, FV.gold];
 const FVG_SPARKS = [0xffd890, 0xff8a6a, 0x9ff0e8, 0xfff4d0, 0xf2a0d8, 0xb8f0a0];
-// The balloon seller's bunch, and when the child's balloon slips (s after it starts) and the seller
-// hands over another (from FVG_HAND to 1 s after).
-const FVG_BUNCH = 8, FVG_SLIP = 4, FVG_HAND = 9;
+// The balloon seller holds FVG_BUNCH balloons. The child's own slips FVG_SLIP s after the vignette
+// starts, and at FVG_GO s the child turns to go for another. Every later move is timed from FVG_GO.
+const FVG_BUNCH = 8, FVG_SLIP = 4, FVG_GO = 7;
+// The child comes and goes on a line from the seller, which points FVG_LINE rad round from along the
+// frontage towards the street. The child stands FVG_OUT m out along it at first, and FVG_MEET m out to
+// take the balloon, where the child's raised hand meets the seller's outstretched one.
+const FVG_LINE = 0.3, FVG_OUT = 2.1, FVG_MEET = 0.79;
 // The tour: how many follow the guide, how far apart and how fast (m/s).
 const FVG_TOURISTS = 6, FVG_TOUR_GAP = 1.3, FVG_TOUR_PACE = 0.75;
 // The band: the drum majorette and rows of two behind her, how far apart the rows are and how fast
@@ -78,8 +82,9 @@ function fvgProcession(v: Vig, c: Ctx, len: number, n: number): boolean {
 
 export const FVG_KINDS: Record<FvgK, Kind> = {
   // A balloon seller in a white jacket holds up a bunch of atom and planet balloons. A child beside
-  // him holding one of them lets it slip; it rises away into the sky as they all look up, and the
-  // seller hands the child another from his bunch.
+  // him holding one of them lets it slip, and it rises away into the sky as they all look up. The
+  // child walks over to the seller, who takes another from his bunch and holds it out, and the child
+  // carries it back to the parent.
   balloonSeller: {
     w: (d, c) => (fvgTown(c) && city(d, "commercial", "downtown", "park") && !wet(c) && c.w.storm < 0.5 && day(c, 9, 19) ? 2.0 : 0), trigger: 30,
     place(v, c, r, V) {
@@ -90,43 +95,55 @@ export const FVG_KINDS: Record<FvgK, Kind> = {
       return true;
     },
     draw(v, F, t) {
-      const f = frameOf(v.bx, v.bz, v.side, v.a), [x, z] = P(f, v.a, v.n), up = t > FVG_SLIP && t < FVG_SLIP + 4.5 ? vEase(ramp(t, FVG_SLIP + 0.2, FVG_SLIP + 0.9)) : 0;
-      const give = vEase(ramp(t, FVG_HAND, FVG_HAND + 0.6)) * (1 - vEase(ramp(t, FVG_HAND + 1, FVG_HAND + 1.6)));
-      F.person({ x, z, yaw: toStreet(f) + 0.5, arms: [0.1 + 1.3 * give, 2.5], armOut: [0, 0.2], nod: -0.5 * up, ...castAt(v, 0), shirt: FV.white, hat: FV.navy, dress: "own" });
+      const f = frameOf(v.bx, v.bz, v.side, v.a), [x, z] = P(f, v.a, v.n), g = t - FVG_GO, on = (t0: number, t1: number) => vEase(ramp(g, t0, t1));
+      const up = vEase(ramp(t, FVG_SLIP + 0.2, FVG_SLIP + 0.9)) * (1 - on(-0.4, 0.3));
+      // The seller turns to the child, reaches across to the bunch with his left hand, holds the
+      // balloon out until the child has it, and turns back to the street.
+      const face = on(0, 0.9) * (1 - on(5, 6.2)), reach = on(0.8, 1.5), offer = on(1.8, 2.6), away = on(3.2, 3.8);
+      F.person({ x, z, yaw: f.h0 + lerp(Math.PI / 2 + 0.5, FVG_LINE, face), arms: [lerp(lerp(lerp(0.1, 2.5, reach), 0.95, offer), 0.1, away), 2.5], armOut: [lerp(lerp(-0.5 * reach, -0.16, offer), 0, away), lerp(0.2, -0.35, reach * (1 - offer))],
+        nod: -0.5 * up, ...castAt(v, 0), shirt: FV.white, hat: FV.navy, dress: "own" });
       const hr: V3 = [F.handR[0], F.handR[1], F.handR[2]], hl: V3 = [F.handL[0], F.handL[1], F.handL[2]];
-      // The bunch on its strings, swaying; the first goes to the child's hand as he hands it over.
-      for (let i = 0; i < FVG_BUNCH; i++) {
-        if (i === 0 && t > FVG_HAND + 0.5) continue;
-        const ang = i * 2.4, sw = 0.08 * Math.sin(t * 1.3 + i), bx = hr[0] + Math.cos(ang) * 0.32 + sw * f.fx, by = hr[1] + 1.0 + (i % 3) * 0.22, bz = hr[2] - Math.sin(ang) * 0.32 + sw * f.fz;
+      // The bunch sways on its strings. The first balloon is the one he sells, and it is drawn below.
+      const inBunch = (i: number): V3 => { const ang = i * 2.4, sw = 0.08 * Math.sin(t * 1.3 + i); return [hr[0] + Math.cos(ang) * 0.32 + sw * f.fx, hr[1] + 1.0 + (i % 3) * 0.22, hr[2] - Math.sin(ang) * 0.32 + sw * f.fz]; };
+      for (let i = 1; i < FVG_BUNCH; i++) {
+        const [bx, by, bz] = inBunch(i);
         F.seg(hr[0], hr[1], hr[2], bx, by - 0.2, bz, 0.01, FV.string);
         fvgBalloon(F, bx, by, bz, 0.17, v.c[12 + i], i % 3, t * 0.3 + i);
       }
-      // The child: holding a balloon until it slips, reaching and hopping after it, turning to the
-      // seller and taking the new one. The parent behind looks up after it too.
-      const [cx, cz] = P(f, v.a + 1.2, v.n - 0.5), reach = Math.sin(Math.PI * ramp(t, FVG_SLIP, FVG_SLIP + 1.8)), hop = 0.1 * Math.abs(Math.sin(Math.PI * 2 * ramp(t, FVG_SLIP + 0.3, FVG_SLIP + 1.5)));
-      const turnTo = vEase(ramp(t, FVG_SLIP + 3, FVG_SLIP + 4)), cyaw = toStreet(f) + lerp(0.2, -1.2, turnTo);
-      F.person({ x: cx, z: cz, s: 0.62, yaw: cyaw, y: Y0 + hop, arms: [0.15, t < FVG_SLIP ? 1.0 : lerp(1.0, 2.9, reach) + (t > FVG_HAND + 0.4 ? 0.2 : 0)], nod: -0.6 * up, ...castAt(v, 1) });
+      // The child holds a balloon until it slips, reaches and hops after it, then walks to the
+      // seller, lifts a hand for the new one and walks back with it. (The stride grows and
+      // dies away at each end of a walk, so the child never stops with a leg in the air.)
+      const jump = Math.sin(Math.PI * ramp(t, FVG_SLIP, FVG_SLIP + 1.8)), hop = 0.1 * Math.abs(Math.sin(Math.PI * 2 * ramp(t, FVG_SLIP + 0.3, FVG_SLIP + 1.5)));
+      const come = ramp(g, 0.6, 2.4), back = ramp(g, 4.2, 6), walk = FVG_OUT - FVG_MEET, out = FVG_OUT - walk * (come - back);
+      const stride = Math.min(1, 5 * Math.min(come, 1 - come)) + Math.min(1, 5 * Math.min(back, 1 - back)), ws = walkSwing((walk * (come + back)) / 0.62);
+      const [cx, cz] = P(f, v.a + out * Math.cos(FVG_LINE), v.n - out * Math.sin(FVG_LINE));
+      const street = Math.PI / 2 + 0.2, cyaw = f.h0 + lerp(lerp(lerp(street, Math.PI + FVG_LINE, on(0, 0.7)), FVG_LINE, on(3.5, 4.3)), street, on(5.9, 6.6));
+      const take = on(2.4, 2.9), has = on(3.5, 4.2), held = lerp(lerp(lerp(1.0, 0.15, on(-0.4, 0.3)), 2.2, take), 1.3, has);
+      F.person({ x: cx, z: cz, s: 0.62, yaw: cyaw, y: Y0 + hop + ws.bob * 0.62 * stride, legs: [ws.legs[0] * stride, ws.legs[1] * stride],
+        arms: [lerp(0.15, ws.arms[0], stride), t < FVG_SLIP ? 1.0 : lerp(held, 2.9, jump) + (g < 2.4 ? ws.arms[1] * stride : 0)], nod: -0.6 * up - 0.3 * take * (1 - has), ...castAt(v, 1) });
       const ch: V3 = [F.handR[0], F.handR[1], F.handR[2]];
-      const [px, pz] = P(f, v.a + 1.9, v.n + 0.2);
-      F.person({ x: px, z: pz, yaw: toStreet(f) - 0.6 + 0.5 * turnTo, arms: [0.1, 0.1], nod: -0.5 * up, ...castAt(v, 2) });
+      // The parent behind looks up after the lost one too, then watches the child go.
+      const [px, pz] = P(f, v.a + 2.45, v.n + 0.15);
+      F.person({ x: px, z: pz, yaw: f.h0 + lerp(Math.PI / 2 - 0.6, 2.5, on(0, 1)), arms: [0.1, 0.1], nod: -0.5 * up, ...castAt(v, 2) });
+      // The new one's string is held by the bunch hand, then by the seller's left hand, then by the
+      // child's, and the balloon trails a little as the child walks.
+      const grab = on(1.5, 1.75), pass = on(2.95, 3.15), over = on(1.8, 2.6), lag = 0.15 * stride * pass, b0 = inBunch(0);
+      const hold = hr.map((q, i) => lerp(lerp(q, hl[i], grab), ch[i], pass)), nb = [hold[0] - lag * Math.cos(cyaw), hold[1] + 1.05, hold[2] + lag * Math.sin(cyaw)].map((q, i) => lerp(b0[i], q, over));
+      F.seg(hold[0], hold[1], hold[2], nb[0], nb[1] - 0.2, nb[2], 0.01, FV.string);
+      fvgBalloon(F, nb[0], nb[1], nb[2], 0.17, v.c[12], 0, t * 0.3);
       if (t < FVG_SLIP) { F.seg(ch[0], ch[1], ch[2], ch[0], ch[1] + 0.85, ch[2], 0.01, FV.string); fvgBalloon(F, ch[0], ch[1] + 1.05, ch[2], 0.17, v.c[12 + FVG_BUNCH], 1, t * 0.3); }
       else {
-        // (The slipped balloon rises faster and faster and drifts along the street, its string trailing.)
-        const u = t - FVG_SLIP, y = ch[1] + 1.05 + 0.8 * u + 0.12 * u * u;
+        // (The slipped balloon rises faster and faster from where the hand let it go and drifts along
+        // the street, and it spins faster too, on from the angle it was held at.)
+        const u = t - FVG_SLIP, y = Y0 + 1.74 + 0.8 * u + 0.12 * u * u;
         if (y < 45) {
-          const [bx, bz] = P(f, v.a + 1.2 + 0.35 * u + 0.2 * Math.sin(u * 1.7), v.n - 0.5 - 0.15 * u);
+          const [bx, bz] = P(f, v.a + FVG_OUT * Math.cos(FVG_LINE) + 0.09 + 0.35 * u + 0.2 * Math.sin(u * 1.7), v.n - FVG_OUT * Math.sin(FVG_LINE) - 0.34 - 0.15 * u);
           F.seg(bx, y - 0.2, bz, bx - 0.1 * f.fx, y - 1.0, bz - 0.1 * f.fz, 0.01, FV.string);
-          fvgBalloon(F, bx, y, bz, 0.17, v.c[12 + FVG_BUNCH], 1, t * 0.6);
-        }
-        // (The new one: in the seller's left hand as he holds it out, then the child's.)
-        if (t > FVG_HAND) {
-          const h = t > FVG_HAND + 0.5 ? ch : hl;
-          F.seg(h[0], h[1], h[2], h[0], h[1] + 0.85, h[2], 0.01, FV.string);
-          fvgBalloon(F, h[0], h[1] + 1.05, h[2], 0.17, v.c[12], 0, t * 0.3);
+          fvgBalloon(F, bx, y, bz, 0.17, v.c[12 + FVG_BUNCH], 1, t * 0.3 + u * 0.3);
         }
       }
     },
-    foot: (v) => [v.a - 0.8, v.a + 2.6, -2.7, -0.3],
+    foot: (v) => [v.a - 0.8, v.a + 2.9, -2.7, -0.3],
   },
 
   // A tour guide in a navy blazer walks round a block holding a pennant up on a pole, visitors in a

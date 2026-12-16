@@ -18,7 +18,7 @@ import type { WeatherMix } from "./climate.ts";
 import { signalState } from "./signals.ts";
 import type { SignalPreempt } from "./signals.ts";
 import { CityPlan } from "./cityplan.ts";
-import { outOfSight } from "./citygraph.ts";
+import { angleDiff, outOfSight } from "./citygraph.ts";
 import type { CityGraph, GPt } from "./citygraph.ts";
 import { CURB_H } from "./grid.ts";
 import { SIM_DT } from "./sim.ts";
@@ -43,7 +43,9 @@ export interface Ped {
   onTruck?: boolean; // whether the truck in their way stopped them this step (truckPace; journey.ts jam: a deadlock)
   shirt: number; pants: number; skin: number; hair: number;
   x: number; z: number; h: number; px: number; pz: number; ph: number; pphase: number;   // and one step ago
-  dog: { x: number; z: number; h: number; phase: number; color: number } | null;
+  // Their dog has the heading its leash trails from (it swings round to theirs when they turn), its own
+  // heading, its stride, and each of these one step ago.
+  dog: { lead: number; h: number; phase: number; plead: number; ph: number; pphase: number; color: number } | null;
   balloon: { x: number; y: number; z: number; free: boolean; t: number; py: number } | null;
   s?: number; hat?: number; umbrella?: number; cup?: boolean;   // a child's scale; a cap; an umbrella's colour; a coffee
   parasol?: number;  // a parasol's colour, up in the Victorian city's sun (a woman's: figure.ts vicPerson)
@@ -59,6 +61,10 @@ interface Flock { cx: number; cz: number; y: number; r: number; w: number; a: nu
 const PED_SPAWN = [35, 105], PED_DESPAWN = 130;
 const CROSS_TRUCK_T = 3;   // s: how far off, at the speed it comes, the truck must be before they step off the kerb across its way
 const BELLE = 0xf4ead8;
+// A dog trots DOG_BACK m behind its walker and DOG_SIDE m to the side, its stride goes on by DOG_STRIDE
+// for each metre, and it runs round its walker at up to DOG_SWING rad/s when they turn.
+const DOG_BACK = 1.2, DOG_SIDE = 0.45, DOG_STRIDE = 1.8, DOG_SWING = 4;
+const newDog = (color: number): NonNullable<Ped["dog"]> => ({ lead: 0, h: 0, phase: 0, plead: 0, ph: 0, pphase: 0, color });
 // The most boxes one person takes with a dog and what they carry (a pop-up doll takes up to 51), so a
 // person is drawn whole or not at all.
 const CROWD_PERSON_MAX = 64;
@@ -146,16 +152,16 @@ export class Crowd {
       kind: a.dog !== undefined ? "dog" : "walk", bx: a.bx, bz: a.bz, side: a.side, a: a.a, dir: a.dir, n: a.n,
       speed: a.speed ?? 1.2, phase: this.rnd() * 10, state: "walk", crossA: 0, crossLen: 16, waitT: 0,
       shirt: a.shirt, pants: a.pants, skin: a.skin, hair: a.hair, x: 0, z: 0, h: 0, px: 0, pz: 0, ph: 0, pphase: 0,
-      dog: a.dog !== undefined ? { x: 0, z: 0, h: 0, phase: 0, color: a.dog } : null, balloon: null,
+      dog: a.dog !== undefined ? newDog(a.dog) : null, balloon: null,
       s: a.s, hat: a.hat, umbrella: a.umbrella, cup: a.cup,
     };
     // (Round the corner first if handed over past the end of the side.)
     const f = faceOf(G, p);
     if (p.dir > 0 && p.a > faceCorner(G, f, p.n)[0]) this.turnCorner(G, p);
     else if (p.dir < 0 && p.a < faceCorner(G, G.prevFace(f), p.n)[1]) this.turnCorner(G, p);
-    this.pose(G, p);
-    p.px = p.x; p.pz = p.z; p.ph = p.h; p.pphase = p.phase;
-    if (p.dog) { const fx = Math.cos(p.h), fz = -Math.sin(p.h), rx = Math.sin(p.h), rz = Math.cos(p.h); p.dog.x = p.x - fx * 1.2 - rx * 0.45; p.dog.z = p.z - fz * 1.2 - rz * 0.45; p.dog.h = p.h; }
+    this.settle(G, p);
+    p.pphase = p.phase - p.speed * SIM_DT;   // (They are walking already, so they are not drawn standing this step.)
+    if (p.dog) p.dog.pphase = p.dog.phase - p.speed * SIM_DT * DOG_STRIDE;
     this.peds.push(p);
   }
 
@@ -164,7 +170,7 @@ export class Crowd {
     const dt = SIM_DT, G = this.G = plan.graph;
     this.ground = plan.ground;
     this.hour = more.hour ?? 12.5;
-    for (const p of this.peds) { p.px = p.x; p.pz = p.z; p.ph = p.h; p.pphase = p.phase; if (p.balloon) p.balloon.py = p.balloon.y; }
+    for (const p of this.peds) { p.px = p.x; p.pz = p.z; p.ph = p.h; p.pphase = p.phase; if (p.balloon) p.balloon.py = p.balloon.y; if (p.dog) { p.dog.plead = p.dog.lead; p.dog.ph = p.dog.h; p.dog.pphase = p.dog.phase; } }
     for (const f of this.flocks) f.pa = f.a;
     // (In a town with a waterfall the air is clear past PED_DESPAWN (longday.ts FALLS_HAZE), so whoever
     // the truck can see that far off stays until out of its sight, and is not counted among those wanted.)
@@ -211,8 +217,7 @@ export class Crowd {
     const dir: 1 | -1 = r() < 0.5 ? 1 : -1;
     const side = Math.floor(r() * B.sides.length), f = B.sides[side], a0 = G.faceA0(f) + 4, a1 = G.faceA1(f) - 4;   // (4 m clear of the corners)
     const p = this.person(r, plan, district, kind, bx, bz, side, a0 + r() * Math.max(0, a1 - a0), dir);
-    this.pose(G, p);
-    p.px = p.x; p.pz = p.z; p.ph = p.h; p.pphase = p.phase;
+    this.settle(G, p);
     if (Math.hypot(p.x - focus.x, p.z - focus.z) < PED_SPAWN[0] - 5) return;
     if (eye && !outOfSight(G, eye, p.x, p.z)) return;   // (not where it would be seen appearing)
     this.add(p);
@@ -229,7 +234,7 @@ export class Crowd {
       x: 0, z: 0, h: 0, px: 0, pz: 0, ph: 0, pphase: 0, dog: null, balloon: null,
     };
     // A dog walker's dog: often Belle (small, fluffy and cream, with tan floppy ears and a collar).
-    if (kind === "dog") p.dog = { x: 0, z: 0, h: 0, phase: 0, color: r() < 0.45 ? BELLE : pick(r, [0x8a5a3a, 0x222222, 0xc8a060, 0xeeeeee]) };
+    if (kind === "dog") p.dog = newDog(r() < 0.45 ? BELLE : pick(r, [0x8a5a3a, 0x222222, 0xc8a060, 0xeeeeee]));
     if (kind === "chase") p.balloon = { x: 0, y: 2.2, z: 0, free: false, t: 0, py: 2.2 };
     // (In the Victorian city the seller is a costermonger in corduroy and a cap, and the fiddler
     // wears a dark jacket: drawPed dresses them in these colours.)
@@ -269,12 +274,16 @@ export class Crowd {
     p.cast = true;
     if (d.script) { p.script = d.script; p.si = 0; }
     if (d.waiting) { p.a = d.dir > 0 ? faceCorner(G, f, p.n)[0] : faceCorner(G, G.prevFace(f), p.n)[1]; p.state = "wait"; p.waitT = 0; }
-    this.pose(G, p);
-    p.px = p.x; p.pz = p.z; p.ph = p.h; p.pphase = p.phase;
-    if (p.dog) { const fx = Math.cos(p.h), fz = -Math.sin(p.h), rx = Math.sin(p.h), rz = Math.cos(p.h); p.dog.x = p.x - fx * 1.2 - rx * 0.45; p.dog.z = p.z - fz * 1.2 - rz * 0.45; p.dog.h = p.h; }
+    this.settle(G, p);
     this.add(p);
   }
 
+  // This poses someone new where they stand, and sets their last step's pose to the same.
+  private settle(G: CityGraph, p: Ped) {
+    this.pose(G, p);
+    p.px = p.x; p.pz = p.z; p.ph = p.h; p.pphase = p.phase;
+    if (p.dog) { const d = p.dog; d.lead = d.plead = d.h = d.ph = p.h; d.phase = d.pphase = p.phase * DOG_STRIDE; }
+  }
   private pose(G: CityGraph, p: Ped) {
     const q = G.facePt(faceOf(G, p), p.a, p.n, _pt), h = q.h;
     p.x = q.x; p.z = q.z;
@@ -399,16 +408,17 @@ export class Crowd {
         const inner = fp[3] + 0.4, outer = fp[2] - 0.4;
         if (inner <= -0.2 && (outer < 0.1 - kerb || Math.abs(inner - nT) < Math.abs(outer - nT))) nT = inner;
         else if (outer >= 0.1 - kerb) nT = outer;
-        else held = (p.dir > 0 ? fp[0] - p.a : p.a - fp[1]) < 1.2;
+        else { const gap = p.dir > 0 ? fp[0] - p.a : p.a - fp[1]; held = gap > 0 && gap < 1.2; }   // (They walk on out of one set down round them.)
       }
       // (The truck coming over the walkway, cutting a corner or turning in across it.)
       let sp = this.truckPace(G, f, p, truck);
       // (Out of its way back the way they came: turned round, not stepping backwards.)
       if (sp < 0) { p.dir = p.dir > 0 ? -1 : 1; sp = -sp; }
       if (!blocked && !held) { p.a += p.dir * sp * dt; p.phase += sp * dt; }
-      // (Held up a while by the truck, standing across the pavement or swinging over it: they turn
-      // back and go another way, rather than stand waiting on it as it waits on them.)
-      p.waitT = blocked || sp === 0 ? p.waitT + dt : 0;
+      // (Held up a while, by the truck standing across the pavement or swinging over it, or by a
+      // vignette that fills the pavement: they turn back and go another way. The truck may be waiting
+      // on them, and the vignette stays for minutes.)
+      p.waitT = blocked || held || sp === 0 ? p.waitT + dt : 0;
       if (p.waitT > 4) { p.dir = p.dir > 0 ? -1 : 1; p.waitT = 0; }
       p.n += (nT - p.n) * Math.min(1, dt * 2);
       // (The corner ahead the way they face now: turned round, it's the one behind them before.)
@@ -495,9 +505,11 @@ export class Crowd {
       else { bl.y += dt * 1.6; bl.x += dt * 0.6; }
     }
     this.pose(G, p);
-    if (p.dog) {   // trotting a leash length behind, a little to the street side
-      const fx = Math.cos(p.h), fz = -Math.sin(p.h), rx = Math.sin(p.h), rz = Math.cos(p.h);
-      p.dog.x = p.x - fx * 1.2 - rx * 0.45; p.dog.z = p.z - fz * 1.2 - rz * 0.45; p.dog.h = p.h; p.dog.phase = p.phase * 1.8;
+    if (p.dog) {
+      // The dog trots behind. When its walker turns, it runs round them to its place, facing the way it runs.
+      const d = p.dog, most = DOG_SWING * dt, turn = Math.max(-most, Math.min(most, angleDiff(p.h - d.lead)));
+      d.lead += turn; d.h = d.lead - turn / most * Math.PI / 2;
+      d.phase += (Math.abs(p.phase - p.pphase) + Math.abs(turn) * Math.hypot(DOG_BACK, DOG_SIDE)) * DOG_STRIDE;
     }
   }
 
@@ -553,16 +565,15 @@ export class Crowd {
       if (!F.room(CROWD_PERSON_MAX)) break;
       if (hill && G) F.drape = this.drape.set(this.ground, G, faceOf(G, p));
       // Drawn at the in-between pose: swap it in for the drawing, then put the step's pose back.
-      const sx = p.x, sz = p.z, sh = p.h, sph = p.phase, d0 = p.dog, b0 = p.balloon;
-      const dsx = d0?.x ?? 0, dsz = d0?.z ?? 0, dsh = d0?.h ?? 0, dsp = d0?.phase ?? 0, bsx = b0?.x ?? 0, bsy = b0?.y ?? 0, bsz = b0?.z ?? 0;
+      const sx = p.x, sz = p.z, sh = p.h, sph = p.phase, b0 = p.balloon;
+      const bsx = b0?.x ?? 0, bsy = b0?.y ?? 0, bsz = b0?.z ?? 0;
       p.x = p.px + (sx - p.px) * alpha; p.z = p.pz + (sz - p.pz) * alpha;
       p.h = p.ph + Math.atan2(Math.sin(sh - p.ph), Math.cos(sh - p.ph)) * alpha; p.phase = p.pphase + (sph - p.pphase) * alpha;
       const ddx = p.x - sx, ddz = p.z - sz;
-      if (d0) { d0.x += ddx; d0.z += ddz; d0.h = p.h; d0.phase = p.phase * 1.8; }
       if (b0) { b0.x += ddx; b0.z += ddz; b0.y = b0.py + (bsy - b0.py) * alpha; }
-      this.drawPed(p);
+      this.drawPed(p, p.state === "wait" || sph === p.pphase);
+      if (p.dog) this.drawDog(p, p.dog, alpha);
       p.x = sx; p.z = sz; p.h = sh; p.phase = sph;
-      if (d0) { d0.x = dsx; d0.z = dsz; d0.h = dsh; d0.phase = dsp; }
       if (b0) { b0.x = bsx; b0.y = bsy; b0.z = bsz; }
     }
     F.drape = null;
@@ -572,8 +583,15 @@ export class Crowd {
     this.clowns.draw(into.clowns, alpha, time);
   }
 
-  private drawPed(p: Ped) {
-    const F = this.F, moving = p.state !== "wait" && p.kind !== "vendor" && p.kind !== "musician";
+  // This draws p's dog a leash length behind p as drawn, and a little to one side.
+  private drawDog(p: Ped, d: NonNullable<Ped["dog"]>, alpha: number) {
+    const at = (a: number, b: number) => a + (b - a) * alpha, l = at(d.plead, d.lead), c = Math.cos(l), s = Math.sin(l);
+    this.F.dog({ x: p.x - c * DOG_BACK - s * DOG_SIDE, z: p.z + s * DOG_BACK - c * DOG_SIDE, yaw: at(d.ph, d.h), phase: at(d.pphase, d.phase), gait: d.phase === d.pphase ? 0 : undefined, color: d.color, belle: d.color === BELLE, tail: this.time * 12 });
+  }
+
+  // `standing`: they took no step this time, waiting at the kerb or held up on their way.
+  private drawPed(p: Ped, standing: boolean) {
+    const F = this.F, moving = !standing && p.kind !== "vendor" && p.kind !== "musician";
     const run = p.kind === "jog" || p.kind === "chase", w = walkSwing(p.phase, run), s = p.s ?? 1;
     const h = p.h, fx = Math.cos(h), fz = -Math.sin(h), ct = (p.a - p.crossA) * p.dir;
     const inRoad = p.state === "cross" && ct > 1.2 && ct < p.crossLen - 1.2;
@@ -610,7 +628,6 @@ export class Crowd {
       this.box(cx, 1.6 + CURB_H, cz, 0.05, 1.1, 0.05, h, 0, 0x555555);
       this.box(cx, 2.15 + CURB_H, cz, 1.8, 0.1, 1.8, h, 0, 0xf2c200);
     }
-    if (p.dog) this.F.dog({ x: p.dog.x, z: p.dog.z, yaw: p.dog.h, phase: p.dog.phase, color: p.dog.color, belle: p.dog.color === BELLE, tail: this.time * 12 });
     if (p.balloon) {
       const bl = p.balloon, dr = F.drape;
       if (bl.free) F.drape = null;   // (its own height: walk)
