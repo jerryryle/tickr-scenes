@@ -303,11 +303,11 @@ function glassMaterial() { return new THREE.MeshBasicMaterial({ color: 0x1d2a3a,
 function strapMaterial() { const m = new THREE.MeshLambertMaterial({ color: STRAP_COLOR }); applyDriverSpot(m); applyLampLight(m); return m; }
 export function keepStrapsWarm(scene: THREE.Object3D) { const b = new Batch(), m = strapMaterial(); b.box(0, 0, 0, 1, 1, 1, 0xffffff); keepWarm(scene, b.build(m)!.geometry, m); }
 
-// ---- The storybook's cartoon look ------------------------------------------------------------
-// In and near the storybook city (CountryRoad.themeAt) every truck goes cartoonish, by `toon`
+// ---- The whimsy's cartoon look ------------------------------------------------------------
+// In and near the whimsy city (CountryRoad.themeAt) every truck goes cartoonish, by `toon`
 // (0..1): soft and chunky, its cab, hood, box or trailer rounded off at their edges and puffed
 // out (toontruck.ts), its hood shorter, big round headlamps on its nose, its tyres fat on pink
-// rims, its trim in the storybook's colours (frame and grille plum, chrome gold, tank mint), its
+// rims, its trim in the whimsy's colours (frame and grille plum, chrome gold, tank mint), its
 // ride bouncier and its puffs little pastel clouds. The box's back is rounded at its edges like
 // the rest, its doors and lamps with it, but the middle of the back, the floor, the wheels and the
 // crew's places stay where they are, so it docks, loads and swaps the same. It is built as morph
@@ -912,7 +912,7 @@ export class Truck {
   update(dt: number, time?: number) {
     this.time = time ?? this.time + dt;
     const s = this.spec;
-    // (The cartoon is made the first time it is wanted: most trucks never meet a storybook city.)
+    // (The cartoon is made the first time it is wanted: most trucks never meet a whimsy city.)
     // (Looks being made ahead are finished first if this frame wants them or any look not yet made:
     // lookAhead.)
     // (A hidden truck's wait: longday.ts keeps a second truck out of sight until they are made.)
@@ -1294,7 +1294,7 @@ export class Truck {
     }
   }
   // makeToon makes the cartoon (morphLook): every vertex goes where the rounded shell puts it
-  // (toonRound), the cab taller and the hood shorter after; the trim takes the storybook's colours.
+  // (toonRound), the cab taller and the hood shorter after; the trim takes the whimsy's colours.
   // The reefer's fridge unit, over the cab, keeps its place, rising with the roof; the headlamps
   // (toonEyes) grow from nothing; the wind-up key stands on the roof (toonKey).
   private *makeToon(): Steps<void> {

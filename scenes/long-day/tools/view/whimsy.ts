@@ -1,29 +1,29 @@
-// The viewer's storybook-city subjects (tools/view.ts): the storybook trades' buildings, its people
-// and the crew in storybook dress, its vehicles, its facade tiles shown flat, and its goods. Each
+// The viewer's whimsy-city subjects (tools/view.ts): the whimsy trades' buildings, its people
+// and the crew in whimsy dress, its vehicles, its facade tiles shown flat, and its goods. Each
 // stands on the stage with its front to +x, the side the viewer's sun lights, and the larger sets
 // (a street of every trade, the crowd, the goods together) keep the layouts the old test scenes
 // had, turned to face +x, with those scenes' views as named cameras (cam=...).
-import "../../src/city-storybook/storybook-landmark-knitting-works.ts";   // (first: storybook-buildings-town.ts and this landmark import each other round about, and the landmark needs the palette as it loads)
+import "../../src/city-whimsy/whimsy-landmark-knitting-works.ts";   // (first: whimsy-buildings-town.ts and this landmark import each other round about, and the landmark needs the palette as it loads)
 import * as THREE from "three@0.187.0";
 import { Batch } from "../../src/geom.ts";
 import { mulberry32 } from "../../src/rng.ts";
 import { BAY } from "../../src/facade.ts";
 import { FACADE, FACADE_GRID, FACADE_KINDS, FACADE_TILE } from "../../src/facadetiles.ts";
-import { FAC, isStoryFacility } from "../../src/facilities.ts";
+import { FAC, isWhimsyFacility } from "../../src/facilities.ts";
 import type { FacilityId } from "../../src/facilities.ts";
-import { STYLE_STORYBOOK } from "../../src/city-storybook/storybook-style.ts";
-import { SB_STREET, storyKerbDoor, storyLotBuilding, storyPavilion, storyWorks } from "../../src/city-storybook/storybook-buildings-town.ts";
-import { storyEmblem } from "../../src/city-storybook/storybook-trades.ts";
+import { STYLE_WHIMSY } from "../../src/city-whimsy/whimsy-style.ts";
+import { WH_STREET, whimsyKerbDoor, whimsyLotBuilding, whimsyPavilion, whimsyWorks } from "../../src/city-whimsy/whimsy-buildings-town.ts";
+import { whimsyEmblem } from "../../src/city-whimsy/whimsy-trades.ts";
 import { Figures } from "../../src/figure.ts";
 import { FIG_STYLE, HAIRS, PANTS, SHIRTS, SKINS, standIdle, walkSwing } from "../../src/bodies.ts";
 import type { Body } from "../../src/bodies.ts";
-import { CARTER_DRIVER, CARTER_MATE, Character, CREW_GAIT, DRIVER_LOOK, restPose, STORY_DRIVER, STORY_MATE, walkPose, WORKER_LOOK } from "../../src/character.ts";
+import { CARTER_DRIVER, CARTER_MATE, Character, CREW_GAIT, DRIVER_LOOK, restPose, WHIMSY_DRIVER, WHIMSY_MATE, walkPose, WORKER_LOOK } from "../../src/character.ts";
 import { crouchLegs } from "../../src/crewmotion.ts";
 import { flossCart, tuba } from "../../src/crowd.ts";
 import { CURB_H } from "../../src/grid.ts";
-import { storyRigColors, storyRigs } from "../../src/storyvehicles.ts";
+import { whimsyRigColors, whimsyRigs } from "../../src/whimsyvehicles.ts";
 import { CARGO_MODELS } from "../../src/cargomodels.ts";
-import { STORY_CARGO } from "../../src/cargo.ts";
+import { WHIMSY_CARGO } from "../../src/cargo.ts";
 import { num } from "./subject.ts";
 import type { Built, Subject, View, ViewCtx } from "./subject.ts";
 
@@ -39,40 +39,40 @@ function vyBounds(root: THREE.Object3D, objs: THREE.Object3D[]) {
   return { focus: sp.center, size: sp.radius };
 }
 
-// ---- The storybook trades' buildings (facilities.ts, the sb trades) ----
+// ---- The whimsy trades' buildings (facilities.ts, the wh trades) ----
 
 const VY_LOT = 16, VY_Y0 = 0.15, VY_DOOR_H = 2.25;
-const VY_TRADES = (Object.keys(FAC) as FacilityId[]).filter(isStoryFacility);
+const VY_TRADES = (Object.keys(FAC) as FacilityId[]).filter(isWhimsyFacility);
 
-// A trade's lot k lots along a storybook street, as the town draws it: its building by the function
+// A trade's lot k lots along a whimsy street, as the town draws it: its building by the function
 // the town draws it with in the district it weighs most (an industrial trade's works and a park's
-// pavilion as city.ts lotBuilding draws them, the rest as storyLotBuilding does), its front door
+// pavilion as city.ts lotBuilding draws them, the rest as whimsyLotBuilding does), its front door
 // where that function records it, and its emblem over the door. The street runs along x with the
 // fronts to -z. It returns the door's place.
 function vyLot(g: Batch, s: Batch, id: FacilityId, k: number, seed: number): [number, number] {
-  const C = STYLE_STORYBOOK, looks = { walls: C.walls, roofs: C.roofs, gables: C.gables, maxShopFloors: C.maxShopFloors };
+  const C = STYLE_WHIMSY, looks = { walls: C.walls, roofs: C.roofs, gables: C.gables, maxShopFloors: C.maxShopFloors };
   const x0 = k * VY_LOT, mid = x0 + VY_LOT / 2, rnd = mulberry32(seed), w = (FAC[id] as { w: Record<string, number> }).w;
   const district = (Object.keys(w) as string[]).reduce((a, b) => (w[b] > w[a] ? b : a));
-  g.box(mid, VY_Y0 - 0.01, 8, VY_LOT, 0.02, 16, SB_STREET.pavers);
+  g.box(mid, VY_Y0 - 0.01, 8, VY_LOT, 0.02, 16, WH_STREET.pavers);
   const b = { x0: x0 + 1.5, z0: 0.4, x1: x0 + VY_LOT - 1.5, z1: district === "park" ? 5.7 : 13 };
   let door: [number, number] = [mid, 0.4];
   const at = (dx0: number, dx1: number, n: number, painted = false) => { const bays = Math.max(1, Math.round((dx1 - dx0) / BAY)); door = [painted ? dx1 - (dx1 - dx0) * (Math.floor(bays / 2) + 0.5) / bays : bays > 1 ? dx0 + (dx1 - dx0) * Math.round(bays / 2) / bays : (dx0 + dx1) / 2, n]; };
-  if (district === "industrial") { at(b.x0, b.x1, b.z0); storyWorks(s, b, VY_Y0, 7, C.walls.industrial, rnd); }
-  else if (district === "park") { at(b.x0, b.x1, b.z0); storyPavilion(s, b, door[0], VY_Y0, C.walls.commercial[0], rnd); }
-  else storyLotBuilding(s, b, VY_Y0, district, 0.6, looks, rnd, at, { tippy: id === "sbTippyTower" });
-  storyKerbDoor(s, door[0], door[1], VY_Y0, 0.55, VY_DOOR_H, 0x23365e, 0xf2efe8, false);
-  storyEmblem(s, id, door[0], door[1], VY_Y0, VY_Y0 + VY_DOOR_H);
+  if (district === "industrial") { at(b.x0, b.x1, b.z0); whimsyWorks(s, b, VY_Y0, 7, C.walls.industrial, rnd); }
+  else if (district === "park") { at(b.x0, b.x1, b.z0); whimsyPavilion(s, b, door[0], VY_Y0, C.walls.commercial[0], rnd); }
+  else whimsyLotBuilding(s, b, VY_Y0, district, 0.6, looks, rnd, at, { tippy: id === "whTippyTower" });
+  whimsyKerbDoor(s, door[0], door[1], VY_Y0, 0.55, VY_DOOR_H, 0x23365e, 0xf2efe8, false);
+  whimsyEmblem(s, id, door[0], door[1], VY_Y0, VY_Y0 + VY_DOOR_H);
   return door;
 }
-// A storybook street with the lots of `ids` along it (the k'th lot's seed 31 + its trade's index,
-// unless `seed` is given), on storybook grass, turned to
+// A whimsy street with the lots of `ids` along it (the k'th lot's seed 31 + its trade's index,
+// unless `seed` is given), on whimsy grass, turned to
 // face +x. Its named views: door<k> from the pavement opposite the k'th lot's door, and left and
 // right along the whole street from further off, as the truck's camera sees a street.
 function vyStreet(ctx: ViewCtx, ids: FacilityId[], seed: number | null): Built {
   const g = new Batch(), s = new Batch(), W = ids.length * VY_LOT, root = new THREE.Group(), views: Record<string, View> = {};
-  g.box(W / 2, -0.05, 20, W + 80, 0.1, 80, STYLE_STORYBOOK.grass);
-  g.box(W / 2, 0.0, -12, W + 80, 0.04, 12, SB_STREET.asphalt);
-  g.box(W / 2, 0.075, -3, W + 80, 0.15, 6, SB_STREET.sidewalk);
+  g.box(W / 2, -0.05, 20, W + 80, 0.1, 80, STYLE_WHIMSY.grass);
+  g.box(W / 2, 0.0, -12, W + 80, 0.04, 12, WH_STREET.asphalt);
+  g.box(W / 2, 0.075, -3, W + 80, 0.15, 6, WH_STREET.sidewalk);
   ids.forEach((id, k) => {
     const door = vyLot(g, s, id, k, seed ?? 31 + VY_TRADES.indexOf(id));
     views[k ? `door${k}` : "door"] = vyView(door[0] - 4.5, 1.8, -8, door[0] + 0.4, 4.8, 0, 40);
@@ -81,15 +81,15 @@ function vyStreet(ctx: ViewCtx, ids: FacilityId[], seed: number | null): Built {
   views.right = vyView(W * 0.75 - 30, 6, -30, W * 0.75, 4, 0, 40);
   const building = s.build(ctx.mats.facade())!;
   root.add(g.build(ctx.mats.solid)!, building); root.rotation.y = VY_TURN; root.position.set(0, 0, W / 2);
-  return { root, ...vyBounds(root, [building]), ground: false, sky: STYLE_STORYBOOK.sky, views };
+  return { root, ...vyBounds(root, [building]), ground: false, sky: STYLE_WHIMSY.sky, views };
 }
 function vyTradeOf(name: string | undefined): FacilityId {
   const id = (name ?? VY_TRADES[0]) as FacilityId;
-  if (!VY_TRADES.includes(id)) throw new Error(`view: no storybook trade "${name}"; the trades are: ${VY_TRADES.join(", ")}`);
+  if (!VY_TRADES.includes(id)) throw new Error(`view: no whimsy trade "${name}"; the trades are: ${VY_TRADES.join(", ")}`);
   return id;
 }
 
-// ---- The storybook people (figure.ts storyPerson) and the crew in storybook dress ----
+// ---- The whimsy people (figure.ts whimsyPerson) and the crew in whimsy dress ----
 
 const VY_N = 12, VY_GAP = 1.1;
 type VyCrew = { c: Character; walk: boolean; x: number; z: number; yaw: number };
@@ -99,7 +99,7 @@ const vyLook = (rnd: () => number, child: boolean): Body => ({ x: 0, z: 0, yaw: 
 function vyStand(F: Figures, L: Body, x: number, z: number, y: number, yaw: number, t: number, seed: number) {
   const a: Body = { ...L, x, z, yaw, y }; standIdle(a, t, seed); F.person(a);
 }
-// A person walking the storybook walk at 1.2 m/s on the spot at (x, z), facing yaw.
+// A person walking the whimsy walk at 1.2 m/s on the spot at (x, z), facing yaw.
 function vyWalk(F: Figures, L: Body, x: number, z: number, y: number, yaw: number, t: number, phase: number) {
   const s = L.s ?? 1, w = walkSwing(t * 1.2 / s + phase);
   F.person({ ...L, x, z, yaw, y: y + w.bob * s, legs: w.legs, shins: w.shins, hip: (w.hip ?? 0.86) * s, arms: w.arms, fore: w.fore, tilt: w.tilt, lean: w.lean, nod: w.nod, jig: w.jig });
@@ -113,11 +113,11 @@ function vyBusker(F: Figures, L: Body, x: number, z: number, y: number, yaw: num
   const a: Body = { ...L, x, z, yaw, y }; standIdle(a, t, 5); const m = 0.9 + 0.25 * Math.sin(t * 7); a.arms = [-m, m]; F.person(a);
   tuba(F, { x, z, h: yaw, phase: t }, a);
 }
-// The crew member in storybook dress: the driver, or the mate with `mate`.
+// The crew member in whimsy dress: the driver, or the mate with `mate`.
 function vyCrewOf(ctx: ViewCtx, root: THREE.Object3D, mate: boolean): Character {
-  CREW_GAIT.story = true;
-  const c = mate ? new Character(ctx.mats.solid, WORKER_LOOK, false, CARTER_MATE, STORY_MATE) : new Character(ctx.mats.solid, DRIVER_LOOK, false, CARTER_DRIVER, STORY_DRIVER);
-  c.story = true; root.add(c.root); return c;
+  CREW_GAIT.whimsy = true;
+  const c = mate ? new Character(ctx.mats.solid, WORKER_LOOK, false, CARTER_MATE, WHIMSY_MATE) : new Character(ctx.mats.solid, DRIVER_LOOK, false, CARTER_DRIVER, WHIMSY_DRIVER);
+  c.whimsy = true; root.add(c.root); return c;
 }
 // Poses the crew at t, walking as the crew's walk is (crew.ts) or standing at rest.
 function vyPoseCrew(crew: VyCrew[], y: number, t: number) {
@@ -127,13 +127,13 @@ function vyPoseCrew(crew: VyCrew[], y: number, t: number) {
     k.c.apply(P); k.c.root.position.set(k.x, y, k.z); k.c.root.rotation.y = k.yaw;
   }
 }
-// Runs `draw` with the people and the crew in storybook dress, and puts the flags back after.
-function vyStorybook(draw: () => void) {
-  const fig = FIG_STYLE.theme, gait = CREW_GAIT.story;
-  FIG_STYLE.theme = "storybook"; CREW_GAIT.story = true;
-  try { draw(); } finally { FIG_STYLE.theme = fig; CREW_GAIT.story = gait; }
+// Runs `draw` with the people and the crew in whimsy dress, and puts the flags back after.
+function vyWhimsy(draw: () => void) {
+  const fig = FIG_STYLE.theme, gait = CREW_GAIT.whimsy;
+  FIG_STYLE.theme = "whimsy"; CREW_GAIT.whimsy = true;
+  try { draw(); } finally { FIG_STYLE.theme = fig; CREW_GAIT.whimsy = gait; }
 }
-// The storybook crowd, on a pink pavement by a street, turned to face +x: a
+// The whimsy crowd, on a pink pavement by a street, turned to face +x: a
 // front row standing about, a row behind it walking side on, the crew walking and standing beside
 // them, and a seller and a busker.
 const VY_CROWD_VIEWS: Record<string, View> = {
@@ -152,7 +152,7 @@ function vyCrowd(ctx: ViewCtx): Built {
   const F = new Figures(root as unknown as THREE.Scene, ctx.mats.solid, 4000), rnd = mulberry32(11), look: Body[] = [];
   for (let i = 0; i < 2 * VY_N; i++) look.push(vyLook(rnd, i % 7 === 3));
   const crew: VyCrew[] = [];
-  vyStorybook(() => {
+  vyWhimsy(() => {
     const st = Math.PI / 2 - 0.25;
     crew.push({ c: vyCrewOf(ctx, root, false), walk: false, x: 14.2, z: 0, yaw: st }, { c: vyCrewOf(ctx, root, true), walk: false, x: 15.4, z: 0, yaw: st });
     crew.push({ c: vyCrewOf(ctx, root, false), walk: true, x: 14.2, z: 1.8, yaw: 0 }, { c: vyCrewOf(ctx, root, true), walk: true, x: 15.4, z: 1.8, yaw: 0 });
@@ -160,7 +160,7 @@ function vyCrowd(ctx: ViewCtx): Built {
   root.rotation.y = VY_TURN; root.position.set(0, 0, 8);
   return {
     root, focus: root.localToWorld(new THREE.Vector3(7, 1, 1)), size: 12,
-    frame: (t) => vyStorybook(() => {
+    frame: (t) => vyWhimsy(() => {
       F.begin();
       for (let i = 0; i < VY_N; i++) {
         vyStand(F, look[i], i * VY_GAP, 0, CURB_H, Math.PI / 2 - 0.25, t, i * 1.37);
@@ -175,14 +175,14 @@ function vyCrowd(ctx: ViewCtx): Built {
   };
 }
 
-// ---- The storybook vehicles (storyvehicles.ts) ----
+// ---- The whimsy vehicles (whimsyvehicles.ts) ----
 
 const VY_RIDE_SPEED = 4;
 // A stride's length (m) for each, so that copies a third of it apart show three points in it.
 const VY_RIDE_STRIDE: Record<string, number> = { hamster: 3.0, strider: 2.4, caterpillar: 2.2, pogo: 2.6, unicycle: 2.5, balloon: 3, teacup: 3, snail: 1.2 };
 function vyRide(ctx: ViewCtx, p: Record<string, string>): Built {
-  const rigs = storyRigs(), id = p.ride ?? rigs[0].id, ri = rigs.findIndex((r) => r.id === id);
-  if (ri < 0) throw new Error(`view: no storybook ride "${id}"; the rides are: ${rigs.map((r) => r.id).join(", ")}`);
+  const rigs = whimsyRigs(), id = p.ride ?? rigs[0].id, ri = rigs.findIndex((r) => r.id === id);
+  if (ri < 0) throw new Error(`view: no whimsy ride "${id}"; the rides are: ${rigs.map((r) => r.id).join(", ")}`);
   const rig = rigs[ri], n = Math.max(1, num(p, "copies", 1)), go = p.go === "1", gap = rig.len + 3.5;
   const root = new THREE.Group(), g = new Batch();
   // The pastel street it drives along +x: a lane, its dashes and a pavement either side.
@@ -190,7 +190,7 @@ function vyRide(ctx: ViewCtx, p: Record<string, string>): Built {
   for (let x = -50; x < 70; x += 3) g.box(x, 0.03, 0, 1.4, 0.02, 0.18, 0xff7fb5);
   for (const s of [-1, 1]) g.box(10, 0.08, s * 4.6, 120, 0.16, 2.2, 0xffd9e0);
   root.add(g.build(ctx.mats.solid)!);
-  const tint = new THREE.Color(p.tint ? Number(p.tint) : storyRigColors()[ri]), copies: THREE.Mesh[][] = [];
+  const tint = new THREE.Color(p.tint ? Number(p.tint) : whimsyRigColors()[ri]), copies: THREE.Mesh[][] = [];
   for (let c = 0; c < n; c++) {
     copies.push(rig.parts.map((build, k) => {
       const b = new Batch(); build(b);
@@ -225,9 +225,9 @@ function vyRide(ctx: ViewCtx, p: Record<string, string>): Built {
   };
 }
 
-// ---- The storybook facade tiles (src_world/art/facade.ts), shown flat ----
+// ---- The whimsy facade tiles (src_world/art/facade.ts), shown flat ----
 
-const VY_TILE_KINDS: Record<string, number> = { window: FACADE.STORYBOOK, shop: FACADE.STORY_SHOP, door: FACADE.STORY_DOOR };
+const VY_TILE_KINDS: Record<string, number> = { window: FACADE.WHIMSY, shop: FACADE.WHIMSY_SHOP, door: FACADE.WHIMSY_DOOR };
 // Draws a variant's tiles at their own size on a blue ground: its window tile, shop front and
 // house door, or one of them, centred.
 function vyTiles(c: CanvasRenderingContext2D, p: Record<string, string>, atlas: { colour: CanvasImageSource; mask: CanvasImageSource }) {
@@ -241,9 +241,9 @@ function vyTiles(c: CanvasRenderingContext2D, p: Record<string, string>, atlas: 
   });
 }
 
-// ---- The storybook goods (cargo.ts STORY_CARGO; cargomodels.ts) ----
+// ---- The whimsy goods (cargo.ts WHIMSY_CARGO; cargomodels.ts) ----
 
-const VY_GOODS = [...STORY_CARGO];
+const VY_GOODS = [...WHIMSY_CARGO];
 // The spacing of a good's variants in a row.
 const vyGoodGap = (id: string) => Math.max(1.1, CARGO_MODELS[id].size[0] + 0.3);
 // Goods on a pink floor: each of `ids` in a row of its variants along x, the rows 2.5 m apart
@@ -266,23 +266,23 @@ function vyGoods(ctx: ViewCtx, ids: string[], variant: number | null): Built {
   };
 }
 
-export const SUBJECTS_STORY: Record<string, Subject> = {
-  storytrade: {
-    about: "a storybook trade's building on its lot (facilities.ts, the sb trades): trade= its id, seed=; cam=door from the pavement opposite",
+export const SUBJECTS_WHIMSY: Record<string, Subject> = {
+  whimsytrade: {
+    about: "a whimsy trade's building on its lot (facilities.ts, the wh trades): trade= its id, seed=; cam=door from the pavement opposite",
     make: (ctx, p) => vyStreet(ctx, [vyTradeOf(p.trade)], p.seed === undefined ? null : num(p, "seed", 0)),
   },
-  storystreet: {
-    about: "a storybook street of every storybook trade's lot; cam=left or cam=right along it, cam=door<k> at the k'th lot's door",
+  whimsystreet: {
+    about: "a whimsy street of every whimsy trade's lot; cam=left or cam=right along it, cam=door<k> at the k'th lot's door",
     make: (ctx) => vyStreet(ctx, VY_TRADES, null),
   },
-  storyperson: {
-    about: "a storybook person (figure.ts): seed= the look, child=1, walk=1 walking on the spot, prop=floss or prop=tuba",
+  whimsyperson: {
+    about: "a whimsy person (figure.ts): seed= the look, child=1, walk=1 walking on the spot, prop=floss or prop=tuba",
     make(ctx, p) {
       const root = new THREE.Group(), F = new Figures(root as unknown as THREE.Scene, ctx.mats.solid, 400);
       const L = vyLook(mulberry32(num(p, "seed", 1)), p.child === "1"), s = L.s ?? 1;
       return {
         root, focus: new THREE.Vector3(0, 0.9 * s, 0), size: p.prop ? 1.4 : 1.0 * s,
-        frame: (t) => vyStorybook(() => {
+        frame: (t) => vyWhimsy(() => {
           F.begin();
           if (p.prop === "floss") vySeller(F, L, 0, 0, 0, 0, t);
           else if (p.prop === "tuba") vyBusker(F, L, 0, 0, 0, 0, t);
@@ -293,39 +293,39 @@ export const SUBJECTS_STORY: Record<string, Subject> = {
       };
     },
   },
-  storycrew: {
-    about: "the truck's crew in storybook dress (character.ts STORY_DRIVER, STORY_MATE): mate=1 the mate, walk=1 walking on the spot",
+  whimsycrew: {
+    about: "the truck's crew in whimsy dress (character.ts WHIMSY_DRIVER, WHIMSY_MATE): mate=1 the mate, walk=1 walking on the spot",
     make(ctx, p) {
       const root = new THREE.Group(), crew: VyCrew[] = [];
-      vyStorybook(() => crew.push({ c: vyCrewOf(ctx, root, p.mate === "1"), walk: p.walk === "1", x: 0, z: 0, yaw: 0 }));
-      return { root, focus: new THREE.Vector3(0, 0.95, 0), size: 1.1, frame: (t) => vyStorybook(() => vyPoseCrew(crew, 0, t)) };
+      vyWhimsy(() => crew.push({ c: vyCrewOf(ctx, root, p.mate === "1"), walk: p.walk === "1", x: 0, z: 0, yaw: 0 }));
+      return { root, focus: new THREE.Vector3(0, 0.95, 0), size: 1.1, frame: (t) => vyWhimsy(() => vyPoseCrew(crew, 0, t)) };
     },
   },
-  storycrowd: {
-    about: "the storybook crowd; cam=standing, rest, walkers, crew, sellers or all",
+  whimsycrowd: {
+    about: "the whimsy crowd; cam=standing, rest, walkers, crew, sellers or all",
     make: (ctx) => vyCrowd(ctx),
   },
-  storyride: {
-    about: "a storybook vehicle (storyvehicles.ts): ride= its id, copies= along its stride, go=1 driving along, tint=; cam=row, close or clip",
+  whimsyride: {
+    about: "a whimsy vehicle (whimsyvehicles.ts): ride= its id, copies= along its stride, go=1 driving along, tint=; cam=row, close or clip",
     make: (ctx, p) => vyRide(ctx, p),
   },
-  storytiles: {
-    about: "a storybook facade variant's tiles, flat (src_world/art/facade.ts): variant=0..3, mask=1 its mask, kind=window, shop or door alone",
+  whimsytiles: {
+    about: "a whimsy facade variant's tiles, flat (src_world/art/facade.ts): variant=0..3, mask=1 its mask, kind=window, shop or door alone",
     make(ctx) {
       ctx.atlas();   // (asks for the atlas, so the viewer paints it on the first frame)
       return { root: new THREE.Group(), focus: new THREE.Vector3(), size: 1, draw(c, s) { vyTiles(c, s.params, ctx.atlas()!); return true; } };
     },
   },
-  storygood: {
-    about: "a storybook good (cargo.ts STORY_CARGO): good= its id, its four variants in a row or variant= one; cam=close",
+  whimsygood: {
+    about: "a whimsy good (cargo.ts WHIMSY_CARGO): good= its id, its four variants in a row or variant= one; cam=close",
     make(ctx, p) {
       const id = p.good ?? VY_GOODS[0];
-      if (!VY_GOODS.includes(id)) throw new Error(`view: no storybook good "${id}"; the goods are: ${VY_GOODS.join(", ")}`);
+      if (!VY_GOODS.includes(id)) throw new Error(`view: no whimsy good "${id}"; the goods are: ${VY_GOODS.join(", ")}`);
       return vyGoods(ctx, [id], p.variant === undefined ? null : num(p, "variant", 0));
     },
   },
-  storygoods: {
-    about: "every storybook good in its row of four variants; cam=all",
+  whimsygoods: {
+    about: "every whimsy good in its row of four variants; cam=all",
     make: (ctx) => vyGoods(ctx, VY_GOODS, null),
   },
 };

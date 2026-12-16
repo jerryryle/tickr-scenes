@@ -36,7 +36,7 @@ road's map from the generator's rules (`tools/roadgen.ts`):
 make draftroads   # a map for every road that has none (ARGS="r12" drafts r12 again)
 ```
 
-Five styles remake everything near them, the trucks included: the storybook, the Victorian city,
+Five styles remake everything near them, the trucks included: the whimsy city, the Victorian city,
 the sketch, the pop-up town and the World's Fair. Each of these **themes** keeps its per-frame
 work in one module (`src/city-<style>/<style>-theme.ts`), and `src/longday.ts` calls all five at
 fixed moments of the tick and the frame through the list in `src/theme.ts`. A theme reads how far it has reached the
@@ -196,7 +196,8 @@ from above:
 make citymap SEED=11 CITIES=4   # -> build/citymap/city<N>.png
 ```
 
-Millbrook and Ravensgate are the hill towns, whose ground climbs. Millbrook is a terraced hill:
+Some cities are hill towns, whose ground climbs. docs/long-day-cities.md, "Hill towns", lists
+them, and Millbrook and Ravensgate are two. Millbrook is a terraced hill:
 its level contour streets step up to a summit plaza 38 m above the rim, with climbing streets
 between them, and each block between two terraces has a row of shops and houses along each street
 and houses on stone foundation storeys on the slope between. Ravensgate is a crag over its river,
@@ -207,8 +208,8 @@ the level foot. A hill town's city file
 tool bakes. Its streets ease between their junctions, and the countryside round it rises into
 hills. Every stop stands on level ground. `CityPlan.ground` (`src/ground.ts`) answers the ground's
 height anywhere in a city, and in every other city it is flat. Each hill town is drawn whole from
-a spec by its own drafting tool, `tools/hilldraft.ts` for Millbrook and `tools/ravensdraft.ts` for
-Ravensgate, on machinery they share in `tools/hilltown.ts`. docs/long-day-cities.md, "Hill towns",
+a spec by its own drafting tool, such as `tools/hilldraft.ts` for Millbrook and
+`tools/ravensdraft.ts` for Ravensgate, on machinery they share in `tools/hilltown.ts`. docs/long-day-cities.md, "Hill towns",
 describes the towns, the height model, how heights reach the drawing and the vehicles, the drafting
 tools and the tests:
 
@@ -223,9 +224,9 @@ Every road is paved by the ground's shader. A modern city's roads, lots and free
 asphalt, and its sidewalks and driveways are concrete laid in slabs (`applyModernPaving` in
 `src/paving.ts`). The asphalt is worn in patches and grained, with now and then a repair patch and,
 more rarely, a faint stretch of sealed cracks. The country road between the cities is asphalt too, with gravel
-shoulders. Near Ravensgate it turns to macadam, near a storybook town to that town's candy
+shoulders. Near Ravensgate it turns to macadam, near a whimsy town to that town's candy
 cobbles, near Inkwell to paper drawn in ink, and near Storybrook to the town's black paper road. In the rain the paving darkens, shines with the sky and holds puddles. The Victorian and
-storybook cities pave their own streets in setts and candy cobbles, described with each city below.
+whimsy cities pave their own streets in setts and candy cobbles, described with each city below.
 Storybrook's roads and pavements are plain paper with no paving pattern (`KG_STREET` in
 `src/city-popup/popup-street.ts`).
 
@@ -293,8 +294,8 @@ boats moored along a river town's quays, the upturned rowboat by a bait shack, a
 carried as cargo; the car ferry (`ferryModel` in `src/countryworld.ts`) lofts its hull with the
 same code. The showroom's last frames line the boats up afloat and ashore, then show the ferry.
 
-The storybook city is a fantasy town, visited like any other catalogue city. Its town is
-built in `src/city-storybook/storybook-buildings-town.ts` and its knitting works in `src/city-storybook/storybook-landmark-knitting-works.ts`.
+The whimsy city is a fantasy town, visited like any other catalogue city. Its town is
+built in `src/city-whimsy/whimsy-buildings-town.ts` and its knitting works in `src/city-whimsy/whimsy-landmark-knitting-works.ts`.
 
 Its roads are candy cobbles in herringbone with polka-dot centre lines and pink zebras, its
 pavements, plazas and paths are fish-scale tiles, and the street has shepherd's-crook lamps and bunting strung with festoon bulbs, and the road in passes under a
@@ -303,10 +304,10 @@ signals are candy poles with a lollipop of gumball lamps and a lettered board na
 street, and its pavement furniture, avenue medians and plaza are its own: a squirter in each
 hydrant's place, striped barrels, curl-backed benches, post pots, paper kiosks, candy posts,
 toadstool shelters and hoop racks, each on the footprint of the piece it replaces
-(`src/city-storybook/storybook-street.ts`). Now and then the Very Long Scarf hangs across a street
+(`src/city-whimsy/whimsy-street.ts`). Now and then the Very Long Scarf hangs across a street
 in place of bunting, and a patchwork balloon drifts over the town in place of the blimp.
 
-The ground's shader draws the cobbles and tiles (`applyCandyPaving` in `storybook-street.ts`), as
+The ground's shader draws the cobbles and tiles (`applyCandyPaving` in `whimsy-street.ts`), as
 it draws the Victorian city's setts. In the rain the paving darkens and shines with the sky, and
 round puddles stand on it, each ringed in pink, mint or butter, with a faint rainbow in the water
 and raindrops ringing it.
@@ -317,25 +318,25 @@ the plaza and the Tippy Tower on its crutches. Its shops stand in crooked rows u
 its houses are pods and crooked gables with dormers behind picket fences, its works are boarded
 sheds under striped barrel roofs with silos and yards of barrels, spools and crates, and its parks
 have carousel kiosks and toadstools. A building has two candy body colours, and the deeper accents go on its
-trims, roofs and hats, its awnings and the trees' crowns (`SB_BODY` and `SB_ACCENT` in
-`storybook-buildings-town.ts`). Their walls are facade tiles (`facadePrism` in `src/facade.ts`), so
+trims, roofs and hats, its awnings and the trees' crowns (`WH_BODY` and `WH_ACCENT` in
+`whimsy-buildings-town.ts`). Their walls are facade tiles (`facadePrism` in `src/facade.ts`), so
 a chunk costs about what other cities' chunks cost, and `test/chunkcost.ts` holds it to `BUDGET`
 times the dearest real style. Its trees are tufts, pancakes, droops and topiary, and its country
 rolls away in striped hills.
 
 Its light is its own across the day. `Atmosphere.update` in `src/atmosphere.ts` blends in a
-storybook sky, hemisphere light, moonlight and night haze by the trucks' toon weight, so the night
+whimsy sky, hemisphere light, moonlight and night haze by the trucks' toon weight, so the night
 is indigo and lit from a lilac sky, dawn is salmon and golden hour apricot, and a big butter moon
-hangs low. Its lamps glow in their own glass colours (`SB_GLOW`), and its windows glow candle, rose
-and butter with its shops' always lit (`STORY_WINDOW_KINDS` in `src/facade.ts`).
+hangs low. Its lamps glow in their own glass colours (`WH_GLOW`), and its windows glow candle, rose
+and butter with its shops' always lit (`WHIMSY_WINDOW_KINDS` in `src/facade.ts`).
 
-The drive to a storybook city changes the land slowly over its whole length, where other drives
-change it around their middle. The road's map holds how much of the storybook there is every 10 m
-(`story`, drafted by `tools/roadgen.ts`). From soon after the last city the real land brightens, and
-candy-coloured crowns and the odd storybook tree turn up among its own trees (`storyLook` in
-`src/countryworld.ts`). Patches of storybook land grow more common and the hills and sky come round,
-until the arrival straight is all storybook. Leaving one, the drive runs the same way in reverse.
-Where the storybook passes half (`STORY_MODERN`), the road drops its modern dress as it does near
+The drive to a whimsy city changes the land slowly over its whole length, where other drives
+change it around their middle. The road's map holds how much of the whimsy there is every 10 m
+(`whimsy`, drafted by `tools/roadgen.ts`). From soon after the last city the real land brightens, and
+candy-coloured crowns and the odd whimsy tree turn up among its own trees (`whimsyLook` in
+`src/countryworld.ts`). Patches of whimsy land grow more common and the hills and sky come round,
+until the arrival straight is all whimsy. Leaving one, the drive runs the same way in reverse.
+Where the whimsy passes half (`WHIMSY_MODERN`), the road drops its modern dress as it does near
 the Victorian city: it turns plum with polka dots, its poles, pylons, turbines, silos and billboards
 go, its distance boards are the town's magenta, and what comes the other way is the town's
 contraptions.
@@ -350,25 +351,25 @@ box's back, doors and floor and the wheels' places stay where they are, so docki
 the same. Parked fleets are baked the same way (`src/fleet.ts`), and
 `make view VIEW=toons` shows each model at none, half and all of it.
 
-Its people dress for it (`storyPerson` in `src/figure.ts`): accent-coloured clothes, striped
+Its people dress for it (`whimsyPerson` in `src/figure.ts`): accent-coloured clothes, striped
 stockings, smocks and bell skirts, long upturned shoes, round and lanky figures, and a hat or hairdo
 of their own. They walk a cartoon's springy walk and fidget while they wait, and their tassels,
 springs and scarves swing as they go (`walkSwing`, `standIdle`). Nobody jogs or carries coffee, the
 seller has a candy-floss cart and the busker a tuba, and children are about. The crew wear
-storybook dress there in the Ryder colours, the driver a tailed navy coat and a striped stovepipe,
-the mate a striped jumper and a tasselled cap (`STORY_DRIVER`, `STORY_MATE` in
+whimsy dress there in the Ryder colours, the driver a tailed navy coat and a striped stovepipe,
+the mate a striped jumper and a tasselled cap (`WHIMSY_DRIVER`, `WHIMSY_MATE` in
 `src/character.ts`), and walk with a bigger bounce. The goods they carry settle a beat after their
 steps, and the lollipops, balloons, gumdrops and cloud cushions move in their hands (`src/loads.ts`).
-`make view VIEW=storypeople` shows the people and the crew, and
-`make stage STAGE="box16 lollipops drop story"` a storybook stop. Four vignettes are found only
+`make view VIEW=whimsypeople` shows the people and the crew, and
+`make stage STAGE="box16 lollipops drop whimsy"` a whimsy stop. Four vignettes are found only
 there: a knitter, a fluff-bird on a crook lamp, a pet on long legs and someone balancing a stack of
-hats. The vignettes that need a modern street's trades or kit are kept out (`STORY_OUT` in
+hats. The vignettes that need a modern street's trades or kit are kept out (`WHIMSY_OUT` in
 `src/vignettes.ts`). Its traffic is its own contraptions and cartoon Ryder trucks. The
 contraptions are a hamster wheel, a walking strider, a caterpillar bus, a pogo hopper, a unicycle
-tower, a balloon, a spinning teacup and a snail (`src/storyvehicles.ts`). Each is posed from how
+tower, a balloon, a spinning teacup and a snail (`src/whimsyvehicles.ts`). Each is posed from how
 far it has come, so scrubbing replays them. The legged ones keep their feet planted on the road
 while the body goes over them (the strider's legs reach by two-bone IK), and each rig carries a lamp
-that lights after dark as a car's headlamp does. `make view VIEW=storyrides`
+that lights after dark as a car's headlamp does. `make view VIEW=whimsyrides`
 shows them, and a test render's `view=traffic` follows them in the scene.
 
 One block is the knitting works (`CityPlan.worksBlock`). It is a shallow van dock under a
@@ -378,34 +379,34 @@ an orchard of white tufts to spools on the hall's front and a knitting head on i
 are: a kettle engine at the hall's end drives the spools by a belt and gears, and the knitting head,
 its governor and its knitted tube turn by fixed ratios from them. The yard runs on a 12 s cycle in
 which the gantry's claw picks a tuft, drops it down a chute, and the next bucket of the elevator
-carries it up to the hopper. Its dock is a storybook one (`storyDock`), with lanterns between the
+carries it up to the hopper. Its dock is a whimsy one (`whimsyDock`), with lanterns between the
 bays, and its dye vats, sign and stacks glow after dark. The director holds a wide shot of the works
 as the truck pulls up.
 
-The town has trades of its own and none of any other city's. They are the sb facilities in
+The town has trades of its own and none of any other city's. They are the wh facilities in
 `src/facilities.ts`, such as a gumdrop mill, a hat stacker, a cloud laundry, a trufflunk grove and
-pod houses, and a storybook city draws them by district where every other city draws the rest
+pod houses, and a whimsy city draws them by district where every other city draws the rest
 (`facilityAt`). Each trade has an emblem of what it makes over its front door, standing on a curly
 bracket out from the wall with a lantern under it, and a home has a striped letterbox beside its
-door (`src/city-storybook/storybook-trades.ts`). The emblems that move (the gadgetry's cogs, the
+door (`src/city-whimsy/whimsy-trades.ts`). The emblems that move (the gadgetry's cogs, the
 pinwheel, the wind-up key and the cuckoo) are drawn by `TradeSpinners`, one instanced mesh for each
-kind of moving part across the loaded chunks. `make view VIEW=storyfacilities`
-shows every trade's frontage close up, each drawn by the function the town uses for its district. docs/long-day-cities.md, "The storybook city's trades", says
+kind of moving part across the loaded chunks. `make view VIEW=whimsyfacilities`
+shows every trade's frontage close up, each drawn by the function the town uses for its district. docs/long-day-cities.md, "The whimsy city's trades", says
 how they were laid on the four towns.
 
-Every job in a storybook city goes between its trades and the works, with its own goods
-(`STORY_TOWN` in `src/cargo.ts`), carried by hand, on the hand truck, rolled or lifted between two.
-The works ships bolts of knitting and cloud cushions, and the city after a storybook one arrives
+Every job in a whimsy city goes between its trades and the works, with its own goods
+(`WHIMSY_TOWN` in `src/cargo.ts`), carried by hand, on the hand truck, rolled or lifted between two.
+The works ships bolts of knitting and cloud cushions, and the city after a whimsy one arrives
 with a load of one or the other (`freightFor` in `src/journey.ts`). The city before one brings in
-sugar, wool or empty jars (`STORY_FREIGHT_IN`), picked up from facilities every other city has.
-`pickCargo` draws the storybook's goods only when its caller asks for them, and only a storybook
-city's job picks ask. `test/storycargo.ts` plays journeys through one and checks every pickup and
+sugar, wool or empty jars (`WHIMSY_FREIGHT_IN`), picked up from facilities every other city has.
+`pickCargo` draws the whimsy's goods only when its caller asks for them, and only a whimsy
+city's job picks ask. `test/whimsycargo.ts` plays journeys through one and checks every pickup and
 drop, and `make view VIEW=wonders` shows the models.
 
-`test/storybook.ts` checks the frequency and the works; to look at it:
+`test/whimsy.ts` checks the frequency and the works; to look at it:
 
 ```bash
-make shot RUN='visit=city=storybook-fizzlebury view=works at=120'
+make shot RUN='visit=city=whimsy-fizzlebury view=works at=120'
 make tool TOOL=whimsy SECS=14   # the art-direction sketch it started from
 ```
 
@@ -512,11 +513,9 @@ make tool TOOL=sketchkit SECS=21     # its buildings and street pieces; also ske
 ```
 
 The pop-up city is Storybrook, a town in a child's pop-up book (`popup` in `src/styles.ts`,
-`src/city-popup/`, its city file in `src_world/city-popup/storybrook/`). It took the storybook
-town Wumbleton's place on Wumbleton's five roads. The visit planner holds back only the styles
-marked `storybook`, which `STYLE_POPUP` is not, so the pop-up style is a real style to it as the
-Victorian and sketch styles are, and Storybrook comes up as often as any other real city
-(`src/visits.ts`).
+`src/city-popup/`, its city file in `src_world/city-popup/storybrook/`). It took the whimsy
+town Wumbleton's place on Wumbleton's five roads. The visit planner plans every catalogue city
+alike, whatever its style (`src/visits.ts`).
 
 Every block is a panel in the ground folded in half, and it opens as the truck comes. Far from
 the truck a block lies folded, one half face down on the other. When the truck comes within
@@ -618,10 +617,8 @@ make tool TOOL=popuptrucks SECS=15   # every truck as card; also popupmovers, po
 
 The fair city is Futura, the world of tomorrow as a World's Fair of about 1964 showed it (`fair` in
 `src/styles.ts`, `src/city-fair/`, its city file in `src_world/city-fair/futura/`). It took
-Higgle-on-the-Wobble's place on that town's five roads. The fair style is a real style to the visit
-planner, as the pop-up style is, so Futura comes up as often as any other real city. Its look
-follows the second of the concept shots that `tools/atomicmood.ts` renders. The style's folder
-holds its parts.
+Higgle-on-the-Wobble's place on that town's five roads. Its look follows the second of the concept
+shots that `tools/atomicmood.ts` renders. The style's folder holds its parts.
 
 1. `fair-buildings-town.ts` draws its buildings: low white banded slabs with rounded ends, round
    banded towers under saucer crowns, pylons with a saucer on a tall stalk, houses on pedestals,

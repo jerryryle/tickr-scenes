@@ -373,7 +373,7 @@ export class TestViews implements TestCamera {
       const a = this.t * 0.12, y = plan.ground.at(cx, cz);   // (over the block's ground)
       cam.position.set(cx + Math.cos(a) * 55, y + 38, cz + Math.sin(a) * 55); cam.lookAt(cx, y, cz);
     } else if (this.view.startsWith("works") && plan.worksBlock >= 0) {
-      // These show the storybook city's knitting works or the Victorian city's steam brewery from across its
+      // These show the whimsy city's knitting works or the Victorian city's steam brewery from across its
       // street, drifting along it ("works"), or circling high ("worksHigh"); close on the knitting works' vats
       // ("worksVats"), spools ("worksSpools"), kettle engine ("worksKettle") or claw and chute ("worksClaw");
       // close on the brewery's engine ("worksEngine"), its cooperage yard ("worksYard"), its dock ("worksDock")
@@ -390,7 +390,7 @@ export class TestViews implements TestCamera {
       cx = C1.x; cz = C1.z;
       cam.position.set(C0.x, cy, C0.z); cam.lookAt(C1.x, ly, C1.z);
     } else if (this.view === "gate" && plan.graph.gates[0]) {
-      // This view stands on the road in, outside the entry gate, looking into town past it (a storybook city's
+      // This view stands on the road in, outside the entry gate, looking into town past it (a whimsy city's
       // arch stands just inside), and drifts in slowly.
       const e = gateEnd(plan.graph.gates[0]), fx = Math.cos(e.h), fz = -Math.sin(e.h), d = 45 - this.t * 2;
       cx = e.x; cz = e.z;

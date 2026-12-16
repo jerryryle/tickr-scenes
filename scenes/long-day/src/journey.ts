@@ -539,9 +539,9 @@ export class Journey {
 
   // The freight city N arrives with (city 0 starts empty): a common cargo, from the seed. The
   // city before it picks this up last, in this truck (swapping first if it must).
-  // A storybook city sends its wonders on: the city after one picks them up last, from the works
-  // (its bolts of knitting or its cloud cushions: every storybook city has the works). It is itself
-  // brought one of cargo.ts STORY_FREIGHT_IN, which come from facilities every other city has.
+  // A whimsy city sends its wonders on: the city after one picks them up last, from the works
+  // (its bolts of knitting or its cloud cushions: every whimsy city has the works). It is itself
+  // brought one of cargo.ts WHIMSY_FREIGHT_IN, which come from facilities every other city has.
   // A Victorian city is the same with its steam brewery's ale and stout, and is itself brought one
   // of the period goods that come from facilities every city has (cargo.ts VIC_FREIGHT_IN), so
   // nothing modern arrives there. A sketch city likewise sends on its printing works' comics and
@@ -1003,7 +1003,7 @@ export class Journey {
       // surf shops, facilities.ts waterfrontAt. About one job in ten comes out the waterfront's.)
       const shore = !freight && !forced && !change && !own && attempt < 12 && this.plan.outline.sea !== null && this.rand(9) < 0.5
         ? pickCargo(this.rand(1), this.rand(2), 0, season, (k) => SEA_CARGO.has(k.id) && (swapDue || truckCarries(st.truck, k.truck)) && seaHas(k)) : null;
-      // (In a Victorian, storybook, sketch or pop-up city, the first attempts are its goods with a source near that
+      // (In a Victorian, whimsy, sketch or pop-up city, the first attempts are its goods with a source near that
       // this truck can carry; the rest any of its goods.)
       const period = own && !freight && !forced && !change && attempt < 16
         ? pickCargo(this.rand(1), this.rand(2), this.cfg.humorFrequency, season, (k) => own.has(k.id) && (swapDue || truckCarries(st.truck, k.truck)) && ownHas(k), own) : null;

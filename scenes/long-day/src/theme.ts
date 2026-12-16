@@ -1,5 +1,5 @@
 // A theme is one of the styles that remake everything near them (styles.ts ThemeId): the
-// storybook, the Victorian city, the sketch, the pop-up town and the World's Fair. Each keeps its own per-frame work
+// whimsy, the Victorian city, the sketch, the pop-up town and the World's Fair. Each keeps its own per-frame work
 // (its landmark's machinery, its sky, the trucks' look as it nears) in one module, and longday.ts
 // calls every theme at each of the moments below, in THEMES's order. A theme not in play finds its
 // reach 0 and puts its looks back to plain, so longday.ts never asks which themes are about.
@@ -12,7 +12,7 @@ import type { CityPlan } from "./cityplan.ts";
 import type { DockLayout } from "./facilities.ts";
 import type { ThemeId } from "./styles.ts";
 import type { WeatherMix } from "./climate.ts";
-import { STORYBOOK } from "./city-storybook/storybook-theme.ts";
+import { WHIMSY } from "./city-whimsy/whimsy-theme.ts";
 import { VICTORIAN } from "./city-victorian/victorian-theme.ts";
 import { SKETCH } from "./city-sketch/sketch-theme.ts";
 import { POPUP } from "./city-popup/popup-theme.ts";
@@ -46,4 +46,4 @@ export interface Theme {
 }
 
 // (The sketch's frame runs before the pop-up town's: each draws on the atmosphere after the other.)
-export const THEMES: readonly Theme[] = [STORYBOOK, VICTORIAN, SKETCH, POPUP, FAIR];
+export const THEMES: readonly Theme[] = [WHIMSY, VICTORIAN, SKETCH, POPUP, FAIR];

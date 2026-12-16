@@ -234,7 +234,7 @@ export const OLD_HAIR = [0xcfcfcf, 0xe8e8e8, 0xaaaaaa];
 
 export const sketch = (c: Ctx) => c.plan.style.theme?.id === "sketch";
 
-export const story = (c: Ctx) => c.plan.style.theme?.id === "storybook";
+export const whimsy = (c: Ctx) => c.plan.style.theme?.id === "whimsy";
 
 // How fast the sketch city's paperboy walks, and how far apart his doorsteps are (m/s, m).
 export const PAPERBOY_PACE = 1.2, PAPERBOY_GAP = 7;

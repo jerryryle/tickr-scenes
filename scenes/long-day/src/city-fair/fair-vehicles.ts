@@ -1,6 +1,6 @@
 // Futura's traffic is the World's Fair's concept cars: long, low and wide, wheels tucked under
 // skirts, fins that grow out of the rear fenders, glass blended into the body and a jet intake for a
-// nose. Each is a rig in the storybook's shape (storyvehicles.ts StoryRig): rigid parts built once
+// nose. Each is a rig in the whimsy's shape (whimsyvehicles.ts WhimsyRig): rigid parts built once
 // and posed from odo, v, t and seed alone.
 //   fBubble: a turbine coupe under a glass bubble whose spine runs back between twin fins.
 //   fFinned: an open dream car with the tallest fins, its two seats behind a wraparound screen.
@@ -17,7 +17,7 @@ import type { BatchModel } from "../geom.ts";
 import { FAIR_TINTS, rigKind } from "../vehiclekinds.ts";
 import { headLamp, tailLamp } from "../cars.ts";
 import type { VicRig } from "../city-victorian/victorian-vehicles.ts";
-import { rigAxles } from "../storyvehicles.ts";
+import { rigAxles } from "../whimsyvehicles.ts";
 
 // (The rigs are made at first use, all in a closure: its names are its own when the modules are flattened.)
 let fairRigsMade: VicRig[] | null = null;

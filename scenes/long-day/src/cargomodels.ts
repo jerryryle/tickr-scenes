@@ -36,9 +36,9 @@ const CHURN = [[0.92, 0], [1, 0.03], [1, 0.6], [0.96, 0.68], [0.7, 0.82], [0.56,
 // (A sack: slumped wide at the foot and drawn in under its rolled-down mouth, which SACK_LIP draws.)
 const SACK = [[0.86, 0], [1, 0.12], [0.98, 0.4], [0.86, 0.75], [0.8, 1]] as const;
 const SACK_LIP = [[0.86, 0], [1, 0.5], [0.94, 1]] as const;
-// (A bun's dome, and a pom-pom, for the storybook city's goods.)
-const SB_BUN = [[0, 0], [1, 0.1], [0.9, 0.6], [0.4, 0.95], [0, 1]] as const;
-const SB_PUFF_P = [[0, 0], [0.8, 0.12], [1, 0.42], [0.9, 0.66], [0.62, 0.9], [0, 1]] as const;
+// (A bun's dome, and a pom-pom, for the whimsy city's goods.)
+const WH_BUN = [[0, 0], [1, 0.1], [0.9, 0.6], [0.4, 0.95], [0, 1]] as const;
+const WH_PUFF_P = [[0, 0], [0.8, 0.12], [1, 0.42], [0.9, 0.66], [0.62, 0.9], [0, 1]] as const;
 const HORN =[[0.08, 0], [0.1, 0.3], [0.18, 0.6], [0.4, 0.82], [1, 1]] as const;
 const TRAILER_SAILER = { scale: 0.5, mastDown: true }, JETSKI = { scale: 0.8 };
 const vpick = <T,>(a: T[], i: number) => a[((i % a.length) + a.length) % a.length];
@@ -60,7 +60,7 @@ function fcCarton(b: Batch, x: number, y: number, z: number, w: number, h: numbe
   for (const s of [-1, 1]) b.ico(x, y + h * 0.5, z + s * (d / 2 + 0.004), Math.min(w, h) * 0.12, FCG.gold, 1);
 }
 
-// A giant lollipop k of a tub (the storybook's) whose bottom centre is (x, y, z): its stick from
+// A giant lollipop k of a tub (the whimsy's) whose bottom centre is (x, y, z): its stick from
 // the tub's top, the three fanning out, the middle one tallest and the others leaning away from it.
 function lollipop(b: Batch, x: number, y: number, z: number, i: number, k: number) {
   const cols = [[0xff5a4e, CK.white], [0x9a6cf0, 0xfbe58a], [0x5fd3a0, 0xff7fb5]], s = k - 1;
@@ -218,7 +218,7 @@ const CARGO_BUILDS: Record<string, CargoBuild> = {
     for (let k = 0; k < 5; k++) b.cyl(x, y + 0.4, z - 0.44 + k * 0.22, 0.4 - (k % 2) * 0.01, 0.222, pair[k % 2], 12, Math.PI / 2, 0, k * 0.26);
     b.cyl(x, y + 0.4, z, 0.08, 1.12, 0x6b4a2c, 6, Math.PI / 2);
   } },
-  // ---- the storybook city's wonders (cargo.ts STORY_CARGO) ----
+  // ---- the whimsy city's wonders (cargo.ts WHIMSY_CARGO) ----
   // Bottled rainbows are a pale crate of six jars, each a rainbow in bands under a cork.
   rainbowJars: { build: (b, x, y, z, i) => {
     b.box(x, y + 0.08, z, 0.5, 0.16, 0.4, vpick([0xfff3dc, 0xffd9e0, 0xd8f4ff], i));
@@ -313,8 +313,8 @@ const CARGO_BUILDS: Record<string, CargoBuild> = {
       b.box(x, ty + 0.015, z, 0.5, 0.03, 0.36, 0xc0c4c8);
       for (let a = 0; a < 3; a++) for (let c = 0; c < 2; c++) {
         const bx = x - 0.15 + a * 0.15, bz = z - 0.08 + c * 0.16;
-        b.lathe("bun", SB_BUN, bx, ty + 0.03, bz, 0.065, 0.08, 0xe0a060, 7, a);
-        b.lathe("bun", SB_BUN, bx, ty + 0.07, bz, 0.055, 0.04, vpick([0xff7fb5, 0xfff3dc, 0x6fe0e8], a + c + i), 7, c);
+        b.lathe("bun", WH_BUN, bx, ty + 0.03, bz, 0.065, 0.08, 0xe0a060, 7, a);
+        b.lathe("bun", WH_BUN, bx, ty + 0.07, bz, 0.055, 0.04, vpick([0xff7fb5, 0xfff3dc, 0x6fe0e8], a + c + i), 7, c);
         if (t === 1) b.ico(bx, ty + 0.12, bz, 0.018, 0xe8333a);
       }
     }
@@ -329,9 +329,9 @@ const CARGO_BUILDS: Record<string, CargoBuild> = {
   // Trufflunk tufts are a bundle of three soft pom-poms of fluff, tied with a ribbon.
   trufflunkTufts: { build: (b, x, y, z, i) => {
     const col = vpick([0xff7fb5, 0xff9a2e, 0xf2c230, 0x9a6cf0, 0x6fe0e8], i);
-    b.lathe("pomPom", SB_PUFF_P, x - 0.15, y, z, 0.17, 0.32, col, 8, i);
-    b.lathe("pomPom", SB_PUFF_P, x + 0.15, y, z, 0.16, 0.3, col, 8, i + 1);
-    b.lathe("pomPom", SB_PUFF_P, x, y + 0.18, z, 0.18, 0.32, col, 8, i + 2);
+    b.lathe("pomPom", WH_PUFF_P, x - 0.15, y, z, 0.17, 0.32, col, 8, i);
+    b.lathe("pomPom", WH_PUFF_P, x + 0.15, y, z, 0.16, 0.3, col, 8, i + 1);
+    b.lathe("pomPom", WH_PUFF_P, x, y + 0.18, z, 0.18, 0.32, col, 8, i + 2);
     b.box(x, y + 0.2, z, 0.06, 0.06, 0.38, 0xfff3dc);
   } },
   // A barrel of bubbles is a striped barrel on its side, bubbles foaming out of its bung.
@@ -396,7 +396,7 @@ const CARGO_BUILDS: Record<string, CargoBuild> = {
   // A snoozing snuffleump is a round furry beast curled up asleep, its nightcap over one eye.
   snuffleump: { build: (b, x, y, z, i) => {
     const fur = vpick([0xff9a2e, 0x9a6cf0, 0xff7fb5], i);
-    b.lathe("pomPom", SB_PUFF_P, x - 0.05, y, z, 0.42, 0.66, fur, 10, i);
+    b.lathe("pomPom", WH_PUFF_P, x - 0.05, y, z, 0.42, 0.66, fur, 10, i);
     b.ico(x + 0.36, y + 0.32, z, 0.2, fur, 0.9);
     b.ico(x + 0.52, y + 0.3, z, 0.08, 0xfff3dc, 0.8);
     for (const s of [-1, 1]) { b.box(x + 0.5, y + 0.38, z + s * 0.08, 0.02, 0.012, 0.06, 0x2a2440); b.ico(x + 0.3, y + 0.5, z + s * 0.12, 0.06, fur, 1.4); }

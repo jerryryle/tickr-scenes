@@ -1,10 +1,10 @@
-// World road r21: storybook-fizzlebury (gate g7) to brick-steelton (gate g1). Drafted by
+// World road r21: whimsy-fizzlebury (gate g7) to brick-steelton (gate g1). Drafted by
 // tools/draftroads.ts; edited by hand from here on (docs/long-day-cities.md, "Road maps").
 import type { RoadMap } from "../../src/roadmap.ts";
 
 export const ROAD_R21: RoadMap = {
   id: "r21", key: 140643635, length: 4090,
-  biomes: ["storybook", "farmland"],
+  biomes: ["whimsy", "farmland"],
   heading: [
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -336,7 +336,7 @@ export const ROAD_R21: RoadMap = {
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1,
   ],
-  story: [
+  whimsy: [
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.995, 0.99, 0.985, 0.981, 0.976, 0.971, 0.966, 0.961, 0.956,
     0.951, 0.946, 0.941, 0.936, 0.932, 0.927, 0.922, 0.917, 0.912, 0.907, 0.902, 0.897, 0.892, 0.887, 0.882, 0.877, 0.872, 0.867, 0.863, 0.858, 0.853, 0.848, 0.843, 0.838,

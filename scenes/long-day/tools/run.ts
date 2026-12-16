@@ -25,7 +25,7 @@
 // ramp to the country; "elevatedHigh" from higher up), "elevatedStreet" (east along the street
 // beneath it), "elevatedBridge" (a bridge over a road out of town, where a line climbs again),
 // "elevatedTrain" (the train nearest the ramp east of town); "baton" (circling Baton Tower;
-// "batonNear" close round its crown); "works" and "worksHigh" (the storybook city's knitting works
+// "batonNear" close round its crown); "works" and "worksHigh" (the whimsy city's knitting works
 // or the Victorian city's brewery, from across its street or circling high), "worksVats",
 // "worksSpools", "worksKettle" and "worksClaw" (close on the knitting works), "worksEngine",
 // "worksYard", "worksDock" and "worksTop" (close on the brewery); "gate" (from the road in,

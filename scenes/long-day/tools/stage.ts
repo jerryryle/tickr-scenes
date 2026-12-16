@@ -4,8 +4,8 @@
 //   make stage [STAGE="box26 boxes drop"] [VIEW=quarter] [FROM=0] [SECS=12] [SPEED=1]
 //     -> build/stage/stage.mp4
 // STAGE: model cargo kind [nodoor | door=x (the door's middle along the truck)] [vic (in the
-// Victorian city: the truck a carriage, the street of setts and stone, truck.ts makeCarriage)] [story (in the
-// storybook city: the truck a cartoon, the crew in storybook dress, the building's door the city's round-topped one with its portholes)]; VIEW: quarter (from behind, by the street), side (along the
+// Victorian city: the truck a carriage, the street of setts and stone, truck.ts makeCarriage)] [whimsy (in the
+// whimsy city: the truck a cartoon, the crew in whimsy dress, the building's door the city's round-topped one with its portholes)]; VIEW: quarter (from behind, by the street), side (along the
 // truck's kerb side), rear (straight behind), top (straight down), near (close on the driver), corner (fixed on its back from the street side), roof (fixed, it looks down on the cab's roof and door), into (fixed, in through its back), climb (fixed, side on to its back, close); FROM: seconds into the stop.
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
@@ -18,7 +18,7 @@ import { captureCanvasClass } from "../src/canvas.ts";
 import { FrontDoorFx } from "../src/dockfx.ts";
 import { doorWindow } from "../src/doors.ts";
 import { FIG_STYLE } from "../src/bodies.ts";
-import { storyKerbDoor } from "../src/city-storybook/storybook-buildings-town.ts";
+import { whimsyKerbDoor } from "../src/city-whimsy/whimsy-buildings-town.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
 import { WORLD_ASSET } from "../build/world/world-packed.ts";
 
@@ -31,11 +31,11 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
   setWorldBytes(assets[WORLD_ASSET].bytes);   // (the cities, the roads and the 2D art: worlddata.ts)
   let r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, crew: Crew, truck: Truck, kit: TruckKit;
   let door: FrontDoorFx | null = null, shut: THREE.Mesh | null = null;
-  const words = STAGE_SPEC.split(/\s+/), vic = words.includes("vic"), story = words.includes("story");
-  const spec = { ...stageSpec(words.filter((w) => w !== "vic" && w !== "story")), victorian: vic, storybook: story }, S = makeStage(spec), model = spec.model;
+  const words = STAGE_SPEC.split(/\s+/), vic = words.includes("vic"), whimsy = words.includes("whimsy");
+  const spec = { ...stageSpec(words.filter((w) => w !== "vic" && w !== "whimsy")), victorian: vic, whimsy }, S = makeStage(spec), model = spec.model;
   // (The street's, the pavement's and the building's colours: the Victorian city's setts, flags and
-  // brick, or the storybook's plum street, pink pavement and pastel wall.)
-  const STREET = vic ? 0x5c5852 : story ? 0x5a4a6e : 0x34363a, PAVE = vic ? 0x8f897c : story ? 0xd9a9b8 : 0x9a9890, WALL = vic ? 0x8a4632 : story ? 0xc6e2a0 : 0x7a5040;
+  // brick, or the whimsy's plum street, pink pavement and pastel wall.)
+  const STREET = vic ? 0x5c5852 : whimsy ? 0x5a4a6e : 0x34363a, PAVE = vic ? 0x8f897c : whimsy ? 0xd9a9b8 : 0x9a9890, WALL = vic ? 0x8a4632 : whimsy ? 0xc6e2a0 : 0x7a5040;
   let last = -1;
   return {
     setup() {
@@ -61,20 +61,20 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
         b.box(d.x, CURB_H, W + 4.5, 2 * d.half + 6, 0.02, 9, 0x222222);
         for (const s of [-1, 1]) b.box(d.x + s * (d.half + 3), H / 2, W + 4.5, 0.1, H, 9, 0x111111);
         b.box(d.x, H / 2, W + 8.95, 2 * d.half + 6, H, 0.1, 0x111111);
-        // (A storybook stage draws the city's own door over the doorway, portholes and all, as doors.ts entranceDoor does.)
-        if (story) storyKerbDoor(b, d.x, W, CURB_H, d.half, d.h, d.panel, d.frame, d.wide);
+        // (A whimsy stage draws the city's own door over the doorway, portholes and all, as doors.ts entranceDoor does.)
+        if (whimsy) whimsyKerbDoor(b, d.x, W, CURB_H, d.half, d.h, d.panel, d.frame, d.wide);
       } else b.box(0, H / 2, W + T / 2, 80, H, T, WALL);
       scene.add(b.build(mat)!);
       kit = new TruckKit(); truck = new Truck(kit, model, null); scene.add(truck.root);
       if (vic) truck.carriage = 1;
-      if (story) { truck.toon = 1; FIG_STYLE.theme = "storybook"; }
+      if (whimsy) { truck.toon = 1; FIG_STYLE.theme = "whimsy"; }
       truck.follow(0, 0, 0, 0, 0);
       crew = new Crew(scene, new THREE.MeshLambertMaterial({ vertexColors: true }));
       // (The front door: swung open as the journey has it (FrontDoorFx), and shut, its panel.)
       if (d) {
         door = new FrontDoorFx(scene);
-        // (A storybook stage has its shut door in the batch already, where the open doorway covers it.)
-        if (!story) {
+        // (A whimsy stage has its shut door in the batch already, where the open doorway covers it.)
+        if (!whimsy) {
           shut = new THREE.Mesh(new THREE.BoxGeometry(2 * d.half, d.h, 0.06), new THREE.MeshLambertMaterial({ color: d.panel }));
           shut.position.set(d.x, CURB_H + d.h / 2, W - 0.02); scene.add(shut);
           // (Its windows sit in the middle of each leaf, as the city draws them: doors.ts doorWindow.)

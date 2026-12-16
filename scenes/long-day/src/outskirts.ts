@@ -34,7 +34,7 @@ export function buildOutskirts(ground: Batch, solid: Batch, plan: CityPlan, cx: 
   const G = plan.graph, O = plan.outline, c = plan.climate, id = BIOME_OF[plan.style.id], b = BIOMES[id];
   const g0 = c ? seasonGround(b.ground, c) : b.ground, g1 = c ? seasonGround(b.ground2, c) : b.ground2;
   const fields = b.fields?.map((f) => c ? seasonGround(f, c) : f);
-  const keep = id === "storybook", greens = c && !keep ? seasonGreens(b.greens, c) : b.greens, cgreens = c && !keep ? seasonGreens(b.greens, c, true) : b.greens;
+  const keep = id === "whimsy", greens = c && !keep ? seasonGreens(b.greens, c) : b.greens, cgreens = c && !keep ? seasonGreens(b.greens, c, true) : b.greens;
   const ox = cx * BLOCK, oz = cz * BLOCK, line = plan.elevatedSides(cz).includes(cx < (CITY_LO + CITY_HI) / 2 ? -1 : 1);
   // A themed city may have a gate over the street in, just inside where the road arrives, on every
   // road out of town or the first (ThemeBuild.gate).
@@ -89,7 +89,7 @@ export function buildOutskirts(ground: Batch, solid: Batch, plan: CityPlan, cx: 
 // (the g'th of its land's greens, or of its darker ones for a conifer, cypress or cactus, as the
 // season colours them).
 DRAW.landTree = (R, _g, s, rnd) => {
-  const plan = DC.plan as CityPlan, c = plan.climate, id = BIOME_OF[plan.style.id], b = BIOMES[id], keep = id === "storybook", kind = R.kind as string;
+  const plan = DC.plan as CityPlan, c = plan.climate, id = BIOME_OF[plan.style.id], b = BIOMES[id], keep = id === "whimsy", kind = R.kind as string;
   const dark = kind === "conifer" || kind === "cypress" || kind === "cactus", gs = c && !keep ? seasonGreens(b.greens, c, dark) : b.greens;
   landTree(s, R.x as number, R.z as number, kind, gs[(R.g as number) % gs.length], rnd, [], !!c?.snowCover && !keep);
 };

@@ -21,7 +21,7 @@ import type { KerbDoor } from "./doors.ts";
 import type { FurniturePiece } from "./decor.ts";
 import * as THREE from "three@0.187.0";
 import type { CityMaterials } from "./city.ts";
-import { STORYBOOK_BUILD } from "./city-storybook/storybook-build.ts";
+import { WHIMSY_BUILD } from "./city-whimsy/whimsy-build.ts";
 import { VICTORIAN_BUILD } from "./city-victorian/victorian-build.ts";
 import { SKETCH_BUILD } from "./city-sketch/sketch-build.ts";
 import { POPUP_BUILD } from "./city-popup/popup-build.ts";
@@ -179,7 +179,7 @@ export interface StreetCtx {
 }
 
 export const THEME_BUILDS: Record<ThemeId, ThemeBuild> = {
-  storybook: STORYBOOK_BUILD,
+  whimsy: WHIMSY_BUILD,
   victorian: VICTORIAN_BUILD,
   sketch: SKETCH_BUILD,
   popup: POPUP_BUILD,

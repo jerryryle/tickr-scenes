@@ -41,7 +41,7 @@ export interface Body {
   dress?: VicDress | "own";
   vicHat?: VicHat;                  // their hat, in place of the one their dress gives them
   parasol?: number;                 // a parasol of this colour, held up by a woman in Victorian dress
-  jig?: number;                     // the storybook costume's swing phase (rad): the stride's, or time standing (storyOutfit)
+  jig?: number;                     // the whimsy costume's swing phase (rad): the stride's, or time standing (whimsyOutfit)
 }
 // The Victorian wardrobe (Figures.vicPerson): men in a frock coat, a sack coat, a jacket and flat
 // cap, or shirtsleeves with a waistcoat and apron; women in a long full skirt; children; a bobby.
@@ -62,11 +62,11 @@ export interface DogPose {
 }
 
 // Walking: legs and arms swinging with `phase` (metres walked), as the crowd walks. The body is
-// lowest at contact, the legs spread widest, and highest as they pass. In the storybook city (and
+// lowest at contact, the legs spread widest, and highest as they pass. In the whimsy city (and
 // not running) the walk is a cartoon's: quicker steps, the swinging knee folding, a bouncing-ball
 // bob that rounds over at passing and bounces sharply at contact, arms pumping with bent elbows, a
 // waddle, the chest out in a strut, and the head nodding a beat behind. `jig` is the stride's phase
-// for the costume's loose parts (Figures.storyOutfit), and `hip` the hip height for the jointed legs.
+// for the costume's loose parts (Figures.whimsyOutfit), and `hip` the hip height for the jointed legs.
 export interface Swing {
   legs: [number, number]; arms: [number, number]; bob: number;
   shins?: [number, number]; fore?: [number, number]; tilt?: number; lean?: number; nod?: number; jig: number; hip?: number;
@@ -80,8 +80,8 @@ export function swingBody(w: Swing, s = 1): Partial<Body> {
   if (w.tilt !== undefined) { b.tilt = w.tilt; b.nod = w.nod; }
   return b;
 }
-export function walkSwing(phase: number, run = false, story = FIG_STYLE.theme === "storybook"): Swing {
-  if (story && !run) {
+export function walkSwing(phase: number, run = false, whimsy = FIG_STYLE.theme === "whimsy"): Swing {
+  if (whimsy && !run) {
     const k = phase * 5.4, w = Math.sin(k), c = Math.cos(k), sw = 0.4 * w, am = 0.7 * w;
     return { legs: [-sw, sw], shins: [-sw - 0.9 * Math.max(0, -c), sw - 0.9 * Math.max(0, c)], arms: [am, -am], fore: [am + 0.7, -am + 0.7],
       bob: 0.12 * Math.abs(c), tilt: 0.07 * w, lean: -0.06, nod: 0.08 * Math.abs(Math.cos(k - 0.6)), jig: k, hip: 0.88 };
@@ -89,12 +89,12 @@ export function walkSwing(phase: number, run = false, story = FIG_STYLE.theme ==
   const k = phase * (run ? 3.2 : 4.6), w = Math.sin(k), sw = w * (run ? 0.75 : 0.5);
   return { legs: [-sw, sw], arms: [sw * 0.8, -sw * 0.8], bob: Math.abs(Math.cos(k)) * (run ? 0.08 : 0.04), jig: k };
 }
-// Standing about at time t: the weight shifting from foot to foot. In the storybook city they
+// Standing about at time t: the weight shifting from foot to foot. In the whimsy city they
 // fidget too, now and then tapping a toe for a moment and bouncing on their heels, each in their own
 // time (`seed`), and their costumes swing as they do.
 export function standIdle(b: Body, t: number, seed: number) {
   b.tilt = 0.05 * Math.sin(t * 1.1 + seed);
-  if (FIG_STYLE.theme !== "storybook") return;
+  if (FIG_STYLE.theme !== "whimsy") return;
   b.jig = t * 1.5 + seed;
   const tap = (t + seed) % 5, heel = (t + seed * 1.7) % 4;
   if (tap < 1.2) { const k = 0.5 - 0.5 * Math.cos(tap * Math.PI * 2 * 3); b.legs = [0, 0.12 * k]; b.shins = [0, -0.25 * k]; b.hip = 0.88 * (b.s ?? 1); }

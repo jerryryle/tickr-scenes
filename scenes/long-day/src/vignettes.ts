@@ -8,7 +8,7 @@
 // kite. The Victorian city keeps out those that read modern (MODERN) and has its own: a
 // lamplighter at dusk and dawn, a chimney sweep and his lad, a newsboy, an organ grinder and his
 // monkey, Punch and Judy in the park, a crossing sweeper, a flower seller and the muffin man. The
-// storybook city keeps out those that need a modern street's trades or kit (STORY_OUT) and has its
+// whimsy city keeps out those that need a modern street's trades or kit (WHIMSY_OUT) and has its
 // own: a knitter, a fluff-bird on a crook lamp, a pet on long legs and a stack of hats balanced.
 // The sketch city keeps only the couple and the snowman, and has its own (SKETCH_IN): a painter at
 // an easel, a child chalking a picture on the pavement and a paperboy throwing the morning's papers.
@@ -45,7 +45,7 @@ import { OCCLUSION } from "./occlusion.ts";
 import { SIM_DT } from "./sim.ts";
 import type { Obstacle } from "./traffic.ts";
 import { PVG_KINDS, PVG_VIEW } from "./city-popup/popup-vignettes.ts";
-import { _ga, adoptK, along, alongPts, blockNear, cast, castAt, city, crossing, crossSignal, day, districtAt, doorN, extra, faceRef, faceSpan, frameOf, frameOfFace, freeSpot, furniture, graph, leash, lerp, OLD_HAIR, P, PAPERBOY_PACE, pathPt, ptsLen, ramp, release, roundCorner, setVigGraph, sideFace, sideOk, sidePathYaw, sitting, sketch, spanOf, story, toBldg, toStreet, vEase, vic, wet, Y0 } from "./vignettekit.ts";
+import { _ga, adoptK, along, alongPts, blockNear, cast, castAt, city, crossing, crossSignal, day, districtAt, doorN, extra, faceRef, faceSpan, frameOf, frameOfFace, freeSpot, furniture, graph, leash, lerp, OLD_HAIR, P, PAPERBOY_PACE, pathPt, ptsLen, ramp, release, roundCorner, setVigGraph, sideFace, sideOk, sidePathYaw, sitting, sketch, spanOf, whimsy, toBldg, toStreet, vEase, vic, wet, Y0 } from "./vignettekit.ts";
 import type { VisitSpec } from "./visits.ts";
 import { FaceDrape, FLAT } from "./ground.ts";
 import type { Ground } from "./ground.ts";
@@ -54,7 +54,7 @@ import type { PvgK } from "./city-popup/popup-vignettes.ts";
 import { FVG_KINDS, FVG_VIEW } from "./city-fair/fair-vignettes.ts";
 import type { FvgK } from "./city-fair/fair-vignettes.ts";
 import { SKETCH_VIG } from "./city-sketch/sketch-vignettes.ts";
-import { STORY_VIG } from "./city-storybook/storybook-vignettes.ts";
+import { WHIMSY_VIG } from "./city-whimsy/whimsy-vignettes.ts";
 import { VIC_VIG } from "./city-victorian/victorian-vignettes.ts";
 
 export type VK = "peeSign" | "dogPack" | "wetPaint" | "pigeons" | "umbrella" | "iceCream" | "ticket" | "chalk" |
@@ -121,18 +121,18 @@ export interface Kind {
 export interface DrawCtx { time: number; hour: number; night: boolean; st: number[] }
 
 const night = (h: number) => h >= 20 || h < 5;
-// The Victorian city keeps out the vignettes that read modern (MODERN). The storybook city keeps out
-// those that need a modern street's trades or kit (STORY_OUT). The sketch city keeps only its own
+// The Victorian city keeps out the vignettes that read modern (MODERN). The whimsy city keeps out
+// those that need a modern street's trades or kit (WHIMSY_OUT). The sketch city keeps only its own
 // and the couple under a streetlight and the snowman (SKETCH_IN), and the pop-up town likewise
 // (POP_IN), and Futura likewise (FAIR_IN). Each has vignettes of its own besides (city-<theme>/<theme>-vignettes.ts).
 const MODERN = new Set<VK>(["peeSign", "dogPack", "wetPaint", "iceCream", "washers", "foodTruck", "courier", "couch", "hatch", "guard", "coffee", "falafel", "bouncer", "hydrant", "chess", "taichi", "frisbee", "ticket"]);
-const STORY_OUT = new Set<VK>(["ticket", "washers", "coffee", "falafel", "bouncer", "hatch", "courier", "peeSign"]);
+const WHIMSY_OUT = new Set<VK>(["ticket", "washers", "coffee", "falafel", "bouncer", "hatch", "courier", "peeSign"]);
 const SKETCH_IN = new Set<VK>(["painter", "chalker", "paperboy", "couple", "snowman"]);
 const popTown = (c: Ctx) => c.plan.style.theme?.id === "popup";
 const POP_IN = new Set<VK>([...Object.keys(PVG_KINDS) as VK[], "couple", "snowman"]);
 const fairTown = (c: Ctx) => c.plan.style.theme?.id === "fair";
 const FAIR_IN = new Set<VK>([...Object.keys(FVG_KINDS) as VK[], "couple", "snowman"]);
-const weightOf = (k: VK, d: District, c: Ctx) => ((vic(c) && MODERN.has(k)) || (story(c) && STORY_OUT.has(k)) || (sketch(c) && !SKETCH_IN.has(k)) || (popTown(c) && !POP_IN.has(k)) || (fairTown(c) && !FAIR_IN.has(k)) ? 0 : K[k].w(d, c));
+const weightOf = (k: VK, d: District, c: Ctx) => ((vic(c) && MODERN.has(k)) || (whimsy(c) && WHIMSY_OUT.has(k)) || (sketch(c) && !SKETCH_IN.has(k)) || (popTown(c) && !POP_IN.has(k)) || (fairTown(c) && !FAIR_IN.has(k)) ? 0 : K[k].w(d, c));
 
 // Move the vignette to a block nearby (within two) whose facility is one of `facs`, on a side
 // whose door it can use; false when there is none.
@@ -464,7 +464,7 @@ const K: Record<VK, Kind> = {
   },
 
   ...SKETCH_VIG,
-  ...STORY_VIG,
+  ...WHIMSY_VIG,
 
   // Rain: a gust turns a walker's umbrella inside out; a struggle; it snaps back.
   umbrella: {
@@ -690,7 +690,7 @@ const K: Record<VK, Kind> = {
   // A food truck parked just inside a park, its hatch open; a queue on the pavement, longer
   // at lunch, shuffling up as each customer gets their food and goes.
   foodTruck: {
-    w: (d, c) => (d === "park" && !c.snow && c.plan.style.theme?.id !== "storybook" && c.plan.style.theme?.id !== "victorian" && day(c, 10, 20) && c.w.storm < 0.5 ? 2.2 : 0), trigger: 0,   // (it is not in the storybook city nor the Victorian, which have their own vehicles only)
+    w: (d, c) => (d === "park" && !c.snow && c.plan.style.theme?.id !== "whimsy" && c.plan.style.theme?.id !== "victorian" && day(c, 10, 20) && c.w.storm < 0.5 ? 2.2 : 0), trigger: 0,   // (it is not in the whimsy city nor the Victorian, which have their own vehicles only)
     place(v, c, r, V) {
       // (Only along a level street: its body is not pitched to a climbing one.)
       if (!c.plan.ground.levelFace(sideFace(c.plan.graph, v.bx, v.bz, v.side))) return false;
@@ -962,7 +962,7 @@ const K: Record<VK, Kind> = {
   coffee: {
     w: (d, c) => (city(d, "commercial", "downtown") && c.hour >= 6.5 && c.hour < 10 ? 3 : 0), trigger: 0,
     place(v, c, r, V) {
-      const door = nearFacility(c, v, ["cafe", "sbTeaHouse"], V, r);   // (in the storybook city, its tea houses)
+      const door = nearFacility(c, v, ["cafe", "whTeaHouse"], V, r);   // (in the whimsy city, its tea houses)
       if (!door) return false;
       v.a = door.a; v.n = doorN(v, door.n);
       v.c.push(4 + Math.floor(r() * 3), door.a < spanOf(v.bx, v.bz, v.side).mid ? 1 : -1, door.half, door.h);
@@ -1052,7 +1052,7 @@ const K: Record<VK, Kind> = {
   bouncer: {
     w: (d, c) => (city(d, "commercial", "downtown") && (c.hour >= 20.5 || c.hour < 3) ? 3 : 0), trigger: 0,
     place(v, c, r, V) {
-      const door = nearFacility(c, v, ["bar", "theater", "restaurant", "musicStore", "sbFizzParlour", "sbPlayhouse", "sbNoodlery", "sbTinklery"], V, r);   // (the storybook city's own at night)
+      const door = nearFacility(c, v, ["bar", "theater", "restaurant", "musicStore", "whFizzParlour", "whPlayhouse", "whNoodlery", "whTinklery"], V, r);   // (the whimsy city's own at night)
       if (!door) return false;
       v.a = door.a; v.n = doorN(v, door.n); cast(r, v.c);
       v.c.push(3 + Math.floor(r() * 3), door.a < spanOf(v.bx, v.bz, v.side).mid ? 1 : -1, door.half, door.h, pick(r, [0xff3a8c, 0x7a3aff, 0x3af2ff]));
@@ -1433,7 +1433,7 @@ export class Vignettes {
     // The truck parked at the kerb: a ticket, once a stop.
     // (A cast ticket, due as the dwell begins: life.ts has checked the stop is a kerb stop where
     // tickets are given. It fails loudly where the officer has no way to the cab.)
-    const ticketTown = !vic(c) && !story(c) && !sketch(c) && !popTown(c) && !fairTown(c);   // (no parking officers in the Victorian, storybook, sketch, pop-up or fair towns)
+    const ticketTown = !vic(c) && !whimsy(c) && !sketch(c) && !popTown(c) && !fairTown(c);   // (no parking officers in the Victorian, whimsy, sketch, pop-up or fair towns)
     if (inp.ticketCast && !(inp.parked && ticketTown)) throw new Error("a cast ticket at a stop that is not a kerb stop in a town with parking officers");
     if (inp.parked && ticketTown) {
       const key = `${Math.round(inp.parked.cabX)},${Math.round(inp.parked.cabZ)}`;

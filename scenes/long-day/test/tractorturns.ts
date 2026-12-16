@@ -28,7 +28,7 @@ import { SPECS, TRAILER, truckExtents } from "../src/truckspec.ts";
 import { tractorBans } from "../tools/tractorsweep.ts";
 {
   const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2), errs: string[] = [];
-  const named = argv.length ? argv : ["metro-midtown", "coastal-golden-hollow", "desert-dry-gulch", "brick-millbrook", "mainstreet-cedar-junction", "port-rainier-bay", "storybook-fizzlebury", "popup-storybrook"];
+  const named = argv.length ? argv : ["metro-midtown", "coastal-golden-hollow", "desert-dry-gulch", "brick-millbrook", "mainstreet-cedar-junction", "port-rainier-bay", "whimsy-fizzlebury", "popup-storybrook"];
   // 1. The file's bans are the sweep's.
   for (const id of named) {
     const F = catalogue().find((c) => c.id === id);

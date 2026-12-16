@@ -139,9 +139,9 @@ export const SCENARIOS: Record<string, Scenario> = {
   // and check the hand-over in a camlog render ("arrived in city 1").
   "scrub-handover": { note: "a hand-over from one city to the next", ...PINNED["scrub-handover"],
     expect: { what: "the truck arrives in the next city", within: 130, holds: (j) => j.st.city === 1 } },
-  // The storybook city: its own traffic (bubble cars, the puff bus), costumed street life and the
+  // The whimsy city: its own traffic (whimsyvehicles.ts), costumed street life and the
   // knitting works' trade (every job its bolts of knitting), a few minutes in.
-  "scrub-storybook": { note: "the storybook city's traffic, street life and knitting trade", seed: 3, visits: { 0: { city: "storybook-fizzlebury", cargo: "knitwear", hour: 13, season: "summer", weather: "clear" } }, start: { at: 240 }, clock: SUMMER_AFTERNOON },
+  "scrub-whimsy": { note: "the whimsy city's traffic, street life and knitting trade", seed: 3, visits: { 0: { city: "whimsy-fizzlebury", cargo: "knitwear", hour: 13, season: "summer", weather: "clear" } }, start: { at: 240 }, clock: SUMMER_AFTERNOON },
   // The pop-up town: its panels fold up and down as the truck drives by (popup-blocks.ts), and
   // their motion is carried in the snapshots (the pop-up theme's pres part). The truck drives through
   // the scrub point (20 s), so panels are moving there; the TICK lines carry the moving panels'

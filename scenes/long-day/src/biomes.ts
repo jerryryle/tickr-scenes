@@ -7,9 +7,9 @@ import { shade } from "./colour.ts";
 import { BARE, SNOW } from "./climate.ts";
 import type { TreeKind, StyleId } from "./styles.ts";
 import type { BiomeId } from "./country.ts";
-import { storyTree } from "./city-storybook/storybook-buildings-town.ts";
+import { whimsyTree } from "./city-whimsy/whimsy-buildings-town.ts";
 
-export const BIOME_OF: Record<StyleId, BiomeId> = { coastal: "coastal", metro: "forest", desert: "desert", brick: "farmland", mainstreet: "prairie", port: "wetlands", storybook: "storybook", victorian: "farmland", sketch: "prairie", popup: "farmland", fair: "farmland" };
+export const BIOME_OF: Record<StyleId, BiomeId> = { coastal: "coastal", metro: "forest", desert: "desert", brick: "farmland", mainstreet: "prairie", port: "wetlands", whimsy: "whimsy", victorian: "farmland", sketch: "prairie", popup: "farmland", fair: "farmland" };
 
 export interface BiomeLook {
   ground: number; ground2: number; trees: (TreeKind | "cactus" | "shrub" | "cypress")[]; greens: number[];
@@ -24,9 +24,9 @@ export const BIOMES: Record<BiomeId, BiomeLook> = {
     fields: [0x8fb34a, 0x5d8a36, 0xd6bf66, 0x7a5a3a, 0x9ac05a], fence: true, barns: true },
   prairie: { ground: 0xb0b25c, ground2: 0x9aa64e, trees: ["broad", "shrub"], greens: [0x4f7a34, 0x5a8a3a], density: 0.12, rocks: 0.1, fence: true, turbines: true, cows: true },
   wetlands: { ground: 0x5a8a50, ground2: 0x6a9a58, trees: ["broad", "shrub", "shrub", "conifer"], greens: [0x3c6a3c, 0x4a7a40], density: 0.4, rocks: 0.05, ponds: true, pylons: true },
-  // The storybook city's country is rolling hills in bands of lime, mint, butter and pink, dotted
-  // with tuft trees, pancake trees and topiary (storybook-buildings-town.ts).
-  storybook: { ground: 0x98dc62, ground2: 0x6fd38a, trees: ["tuft", "tuft", "pancake", "spiral"], greens: [0xff7fb5, 0xff9a2e, 0xf2c230, 0x9a6cf0, 0x6fe0e8], density: 0.6, rocks: 0,
+  // The whimsy city's country is rolling hills in bands of lime, mint, butter and pink, dotted
+  // with tuft trees, pancake trees and topiary (whimsy-buildings-town.ts).
+  whimsy: { ground: 0x98dc62, ground2: 0x6fd38a, trees: ["tuft", "tuft", "pancake", "spiral"], greens: [0xff7fb5, 0xff9a2e, 0xf2c230, 0x9a6cf0, 0x6fe0e8], density: 0.6, rocks: 0,
     fields: [0xa6e05a, 0x5fcf8a, 0xf3e07a, 0x5fcf8a, 0xff9fc0] },
 };
 export const CW = { asphalt: 0x34353a, shoulder: 0x7a776c, white: 0xe8e8e0, yellow: 0xf2c200, pole: 0x6b5a44, metal: 0x8d9296, dark: 0x1e2124,
@@ -49,7 +49,7 @@ export function landTree(s: Batch, x: number, z: number, kind: string, green: nu
     if (kind === "shrub") s.ico(x, 0.35 * k, z, 0.7 * k, 0x6e5a48, 0.6, rnd() * 6); else bareTree(s, x, 0, z, 4.6 * k, rnd() * 6);
     return base + under(k);
   }
-  if (kind === "tuft" || kind === "pancake" || kind === "spiral" || kind === "droop") { storyTree(s, kind, x, 0, z, 6 * k, 1.7 * k, green); return base + 0.4 * k; }
+  if (kind === "tuft" || kind === "pancake" || kind === "spiral" || kind === "droop") { whimsyTree(s, kind, x, 0, z, 6 * k, 1.7 * k, green); return base + 0.4 * k; }
   switch (kind) {
     case "conifer":
       s.cyl(x, 0.6 * k, z, 0.2 * k, 1.2 * k, CW.trunk, 5);

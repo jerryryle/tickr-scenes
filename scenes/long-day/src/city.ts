@@ -26,7 +26,7 @@ import { truckExtents } from "./truckspec.ts";
 import type { TruckModel } from "./truckspec.ts";
 import { BAY, facadeBox, setFacadeChunk } from "./facade.ts";
 import { FACADE } from "./facadetiles.ts";
-import { registerTradeSpins } from "./city-storybook/storybook-trades.ts";
+import { registerTradeSpins } from "./city-whimsy/whimsy-trades.ts";
 import { PAVE_ASPHALT } from "./paving.ts";
 import type { FacadeBand } from "./facade.ts";
 import { signalPoles, stopSignPosts, STOP_PLATE } from "./signals.ts";
@@ -228,7 +228,7 @@ function nodeBody(g: Batch, solid: Batch, lamps: Batch, plan: CityPlan, n: CNode
       // kerb (citygraph.ts sidewalkCorner).
       const sc = sidewalkCorner(G, n, i), local = sc.pts.map(([x, z]): [number, number] => [x - ox, z - oz]);
       // (A Victorian corner's flags run along its first street: victorian-street.ts applySetts; a
-      // storybook corner's scales too: storybook-street.ts applyCandyPaving; and a modern corner's
+      // whimsy corner's scales too: whimsy-street.ts applyCandyPaving; and a modern corner's
       // concrete slabs: paving.ts applyModernPaving.)
       g.aux.set(Math.cos(A[i].h), -Math.sin(A[i].h), walkTag());
       CT?.cornerKerb?.(local);
@@ -245,7 +245,7 @@ function nodeBody(g: Batch, solid: Batch, lamps: Batch, plan: CityPlan, n: CNode
       }
     }
     // (The Victorian city's is laid in setts, in courses across its first arm: victorian-street.ts
-    // applySetts; the storybook's in candy cobbles: storybook-street.ts applyCandyPaving; a modern
+    // applySetts; the whimsy's in candy cobbles: whimsy-street.ts applyCandyPaving; a modern
     // city's is asphalt: paving.ts applyModernPaving.)
     g.aux.set(Math.cos(A[0].h), -Math.sin(A[0].h), roadTag());
     for (let i = 1; i < ring.length; i++) g.tri(cx, 0, cz, ring[i - 1][0], 0, ring[i - 1][1], ring[i][0], 0, ring[i][1], C.asphalt, undefined, true);
@@ -1131,7 +1131,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     group.userData.onRestore = () => { if (lampSites.length) LAMP_SITES.set(group, lampSites); };
     if (stalls.length && fleet) { const f = fleet(stalls); if (f) group.add(f); }
     group.userData.district = district;
-    registerTradeSpins(group);   // (the emblems' moving parts: storybook-trades.ts TradeSpinners)
+    registerTradeSpins(group);   // (the emblems' moving parts: whimsy-trades.ts TradeSpinners)
     if (cards) {
       let dropped = true;
       try { const g = yield* cards; if (g) cardsAt!.add(g); dropped = false; } finally { if (dropped) disposeTree(group); }

@@ -1,4 +1,4 @@
-// This sketch scene is an art-direction study for Long Day's first fantasy city, a storybook town
+// This sketch scene is an art-direction study for Long Day's first fantasy city, a whimsical town
 // of bent, bulging towers, tufted trees on striped trunks, striped contour hills and a contraption
 // of a factory, whose people are human but dressed for it. The sketch is not part of the scene. It
 // is a diorama built from Long Day's own Batch and Figures so the look can be judged at the board's
@@ -18,7 +18,7 @@ const pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)];
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const sstep = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-// The palette has saturated storybook colours, a warm cream for relief, and black and white for stripes.
+// The palette has saturated, whimsical colours, a warm cream for relief, and black and white for stripes.
 const C = {
   coral: 0xff5a4e, red: 0xe8333a, pink: 0xff7fb5, magenta: 0xd83a9a, orange: 0xff9a2e, mustard: 0xf2c230,
   butter: 0xfbe58a, lime: 0xa6e05a, mint: 0x5fd3a0, teal: 0x1fb5b0, aqua: 0x6fe0e8, sky: 0x4f9cf0,

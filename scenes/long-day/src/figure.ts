@@ -11,13 +11,13 @@ import { ffgPerson } from "./city-fair/fair-figures.ts";
 import { FIG_STYLE } from "./bodies.ts";
 import type { Body, DogPose, V3, VicDress, VicHat } from "./bodies.ts";
 
-const STORY_CLOTHES = [0xe8333a, 0x1fb5b0, 0x9a6cf0, 0xf2c230, 0xff7fb5, 0x5fd3a0, 0xff9a2e, 0x2b3f8a];
-// The storybook wardrobe's body colours: the town's accents (shirts, smocks, skirts and trousers),
+const WHIMSY_CLOTHES = [0xe8333a, 0x1fb5b0, 0x9a6cf0, 0xf2c230, 0xff7fb5, 0x5fd3a0, 0xff9a2e, 0x2b3f8a];
+// The whimsy wardrobe's body colours: the town's accents (shirts, smocks, skirts and trousers),
 // with cream for stripes; and its hats, the stovepipe, the floppy brim and the tasselled cap
 // (which read at the board's scale) twice as often as the rest.
-const STORY_BODY = [0xe8333a, 0xff8a1e, 0xf2c230, 0x14a3a0, 0x7a4fd8, 0xd83a9a, 0x2b3f8a, 0x5fd3a0];
-const STORY_CREAM = 0xfff3dc;
-const STORY_HATS = [0, 0, 1, 1, 2, 2, 3, 4, 5];
+const WHIMSY_BODY = [0xe8333a, 0xff8a1e, 0xf2c230, 0x14a3a0, 0x7a4fd8, 0xd83a9a, 0x2b3f8a, 0x5fd3a0];
+const WHIMSY_CREAM = 0xfff3dc;
+const WHIMSY_HATS = [0, 0, 1, 1, 2, 2, 3, 4, 5];
 
 const V_COAT = [0x1e1e24, 0x2a2a30, 0x3a3226, 0x283244, 0x4a4236, 0x2e3a2e, 0x52463a, 0x3a2a26];
 const V_TROUSER = [0x2a2a2c, 0x4a4844, 0x5e5646, 0x3a3a42, 0x6a6052, 0x34302a];
@@ -154,13 +154,13 @@ export class Figures {
     return e;
   }
 
-  // In the storybook city (FIG_STYLE, longday.ts sets it with the city), people are dressed for the
-  // place (storyPerson). It is off for figures that are in costume already.
+  // In the whimsy city (FIG_STYLE, longday.ts sets it with the city), people are dressed for the
+  // place (whimsyPerson). It is off for figures that are in costume already.
   costumes = true;
   // A person. Afterwards handL/handR, footL/footR, kneeL/kneeR, head and hipC hold where those ended up.
   person(b: Body) {
     if (FIG_STYLE.theme === "victorian" && this.costumes && b.dress !== "own") { this.vicPerson(b); return; }
-    if (FIG_STYLE.theme === "storybook" && this.costumes) { this.storyPerson(b); return; }
+    if (FIG_STYLE.theme === "whimsy" && this.costumes) { this.whimsyPerson(b); return; }
     if (FIG_STYLE.theme === "sketch" && b.dress !== "own") { this.skPerson(b); return; }
     if (FIG_STYLE.theme === "popup" && b.dress !== "own") { pfgPerson(this, b); return; }   // (flat card on split pins: city-popup/popup-figures.ts)
     if (FIG_STYLE.theme === "fair" && this.costumes && b.dress !== "own") { ffgPerson(this, b); return; }   // (early-1960s dress: city-fair/fair-figures.ts)
@@ -204,32 +204,32 @@ export class Figures {
     // (Two strokes for the face's sides.)
     const hr = 0.105 * s; for (const r of [-hr, hr]) this.seg(hx + rx * r, hhy - 0.105 * s, hz + rz * r, hx + rx * r, hhy + 0.1 * s, hz + rz * r, L * 0.8, K);
   }
-  // The storybook wardrobe, everything picked from the person's own colours, so it stays theirs
-  // frame to frame and on a scrub. Shirt and trousers come from the town's accents (STORY_BODY).
+  // The whimsy wardrobe, everything picked from the person's own colours, so it stays theirs
+  // frame to frame and on a scrub. Shirt and trousers come from the town's accents (WHIMSY_BODY).
   // Some are round and short, some lanky. A third wear long striped stockings, a quarter a short
   // flared smock, another quarter a bell skirt to the knee, and everyone long shoes curling up at
-  // the toe. Each has a hat or hairdo and a scarf or bow tie (storyOutfit), unless given a hat.
-  private storyPerson(b: Body) {
+  // the toe. Each has a hat or hairdo and a scarf or bow tie (whimsyOutfit), unless given a hat.
+  private whimsyPerson(b: Body) {
     const k = ((b.shirt * 7 + b.pants * 13 + b.skin * 3 + b.hair) >>> 0) % 997, h = Math.imul(k + 1, 2654435761) >>> 0;
-    const pk = (i: number) => STORY_BODY[(h >>> (i * 3)) % STORY_BODY.length];
+    const pk = (i: number) => WHIMSY_BODY[(h >>> (i * 3)) % WHIMSY_BODY.length];
     const adult = (b.s ?? 1) >= 0.8, shape = adult ? (h >>> 20) % 5 : 2;
     const top = pk(1), q: Body = { ...b, shirt: top, pants: pk(2) === top ? pk(3) : pk(2) };
     if (shape === 0) { q.s = (b.s ?? 1) * 0.9; q.bulk = (b.bulk ?? 1) * 1.3; }          // round and short
     else if (shape === 1) { q.s = (b.s ?? 1) * 1.1; q.bulk = (b.bulk ?? 1) * 0.8; }     // lanky
     if (b.hip !== undefined && q.s !== b.s) q.hip = b.hip * q.s! / (b.s ?? 1);
     this.personBody(q);
-    const s = q.s ?? 1, yaw = b.yaw, fx = Math.cos(yaw), fz = -Math.sin(yaw), dress = (h >>> 9) % 4, trim = pk(4) === top ? STORY_CREAM : pk(4);
+    const s = q.s ?? 1, yaw = b.yaw, fx = Math.cos(yaw), fz = -Math.sin(yaw), dress = (h >>> 9) % 4, trim = pk(4) === top ? WHIMSY_CREAM : pk(4);
     // (Over the hips along the thighs' mean line: a smock or a skirt's tiers.)
     const lq = q.legs ?? [0, 0], m = (lq[0] + lq[1]) / 2, sm = Math.sin(m), cm = Math.cos(m), [px, py, pz] = this.hipC;
     const L = (u: number, sx: number, sy: number, sz: number, c: number) => this.box(px + fx * sm * u * s, py - cm * u * s, pz + fz * sm * u * s, sx * s, sy * s, sz * s, yaw, m, c, -(b.tilt ?? 0));
     if (dress === 0) { L(0.02, 0.3, 0.2, 0.44, top); L(0.14, 0.36, 0.1, 0.5, trim); }                       // a smock, flared at its hem
-    else if (dress === 1) { L(0.06, 0.34, 0.16, 0.44, pk(5)); L(0.22, 0.5, 0.2, 0.6, pk(5)); L(0.33, 0.52, 0.03, 0.62, STORY_CREAM); }   // a bell skirt, hemmed
+    else if (dress === 1) { L(0.06, 0.34, 0.16, 0.44, pk(5)); L(0.22, 0.5, 0.2, 0.6, pk(5)); L(0.33, 0.52, 0.03, 0.62, WHIMSY_CREAM); }   // a bell skirt, hemmed
     // Stockings: the shin in three stripes.
     if ((h >>> 13) % 3 === 0) for (const [kn, ft] of [[this.kneeL, this.footL], [this.kneeR, this.footR]] as const) {
       for (let i = 0; i < 3; i++) {
         const u0 = 0.1 + i * 0.3, u1 = u0 + 0.3, at = (u: number) => [kn[0] + (ft[0] - kn[0]) * u, kn[1] + (ft[1] - kn[1]) * u, kn[2] + (ft[2] - kn[2]) * u];
         const a = at(u0), c = at(u1);
-        this.seg(a[0], a[1], a[2], c[0], c[1], c[2], 0.135 * s, i % 2 ? STORY_CREAM : trim);
+        this.seg(a[0], a[1], a[2], c[0], c[1], c[2], 0.135 * s, i % 2 ? WHIMSY_CREAM : trim);
       }
     }
     // Long shoes, their toes curling up.
@@ -238,15 +238,15 @@ export class Figures {
       this.box(ft[0] + fx * 0.08 * s, ft[1] + 0.03 * s, ft[2] + fz * 0.08 * s, 0.3 * s, 0.07 * s, 0.13 * s, yaw, 0, shoe);
       this.box(ft[0] + fx * 0.26 * s, ft[1] + 0.07 * s, ft[2] + fz * 0.26 * s, 0.1 * s, 0.05 * s, 0.11 * s, yaw, -0.6, shoe);
     }
-    if (b.hat === undefined) this.storyOutfit(q, k);   // (a hat given is the costume's: personBody draws it)
+    if (b.hat === undefined) this.whimsyOutfit(q, k);   // (a hat given is the costume's: personBody draws it)
   }
   // The hat or hairdo, and the scarf or bow tie. Its loose parts swing with `jig`: the spring cap's
   // ball bobs, the tassel swings, the stovepipe sways and a wave runs down the scarf's tail.
-  private storyOutfit(b: Body, k: number) {
+  private whimsyOutfit(b: Body, k: number) {
     const s = b.s ?? 1, yaw = b.yaw + (b.turn ?? 0), lean = b.lean ?? 0, [hx, hy, hz] = this.head;
     const fx = Math.cos(yaw), fz = -Math.sin(yaw), rx = Math.sin(yaw), rz = Math.cos(yaw);
-    const kind = STORY_HATS[k % STORY_HATS.length], jig = b.jig ?? 0;
-    const C = STORY_CLOTHES, a = C[k % C.length], c2 = C[(k >> 3) % C.length];
+    const kind = WHIMSY_HATS[k % WHIMSY_HATS.length], jig = b.jig ?? 0;
+    const C = WHIMSY_CLOTHES, a = C[k % C.length], c2 = C[(k >> 3) % C.length];
     const H = (i: number) => hy + (0.15 + i) * s;
     if (kind === 0) {   // kind 0 is a tall striped stovepipe, bending back and swaying
       const sway = 1 + 0.6 * Math.sin(2 * jig - 0.8);

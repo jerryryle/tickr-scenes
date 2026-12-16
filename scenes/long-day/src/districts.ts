@@ -20,7 +20,7 @@ import { FRONT_NODE, FWD, RIGHT, frontPt, inset } from "./shapes.ts";
 import { shade } from "./colour.ts";
 import type { Rect } from "./shapes.ts";
 import type { District } from "./cityplan.ts";
-import { DOOR_H, DOOR_HALF, FACE_OF, WIDE_DOOR_H, WIDE_DOOR_HALF, awning, cityTree, cm2, conifer, doorSpot, flatRoof, frontRect, fspan, parkedTrailer, sbPave, standBox } from "./citykit.ts";
+import { DOOR_H, DOOR_HALF, FACE_OF, WIDE_DOOR_H, WIDE_DOOR_HALF, awning, cityTree, cm2, conifer, doorSpot, flatRoof, frontRect, fspan, parkedTrailer, whPave, standBox } from "./citykit.ts";
 import type { TrailerSpan } from "./citykit.ts";
 
 export const rectOf = (r: Rect) => [cm2(r.x0), cm2(r.z0), cm2(r.x1), cm2(r.z1)];
@@ -66,7 +66,7 @@ export function wantsMarquee() {
 }
 
 export function plaza(g: Batch, s: Batch, r: Rect, rnd: Rand) {
-  sbPave(g);
+  whPave(g);
   g.span(r.x0 + 0.5, CURB_H, r.z0 + 0.5, r.x1 - 0.5, CURB_H + 0.02, r.z1 - 0.5, C.plaza);
   g.aux.set(0, 0, -1);
   const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
@@ -137,7 +137,7 @@ DRAW.house = (R, g, s, rnd) => {
     }
   }
   const fx = (h.x0 + h.x1) / 2, fz = (h.z0 + h.z1) / 2;
-  sbPave(g);
+  whPave(g);
   if (front === 0) g.span(fx - 0.6, CURB_H, h.z1, fx + 0.6, CURB_H + 0.02, r.z1, C.path);
   else if (front === 2) g.span(fx - 0.6, CURB_H, r.z0, fx + 0.6, CURB_H + 0.02, h.z0, C.path);
   else if (front === 1) g.span(h.x1, CURB_H, fz - 0.6, r.x1, CURB_H + 0.02, fz + 0.6, C.path);
@@ -291,7 +291,7 @@ DRAW.warehouse = (R, g, s, rnd) => {
 DRAW.park = (R, g, s) => {
   const B = rectFrom(R.rect), cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2, w = B.x1 - B.x0;
   g.span(B.x0, 0, B.z0, B.x1, LOT_TOP, B.z1, CS.grass);
-  sbPave(g);
+  whPave(g);
   g.span(B.x0, CURB_H, cz - 1.2, B.x1, CURB_H + 0.02, cz + 1.2, C.path);
   g.span(cx - 1.2, CURB_H, B.z0, cx + 1.2, CURB_H + 0.02, B.z1, C.path);
   g.aux.set(0, 0, -1);

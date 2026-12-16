@@ -25,7 +25,7 @@ import type { Aboard, DwellNow, Stop } from "./journey.ts";
 import { swapClear, swapWalkPace, swapWalkPoint, swapWalkU } from "./director.ts";
 import { BedLoad, buildCarried, Herd } from "./loads.ts";
 import type { CarriedLoad } from "./loads.ts";
-import { blendPose, CARTER_DRIVER, CARTER_MATE, Character, CREW_GAIT, STORY_DRIVER, STORY_MATE, SK_DRIVER, SK_MATE, walkDrop, CHARACTER_HIP_Y, DRIVER_LOOK, gesturePose, HIP_Y, idlePose, restPose, seatedPose, SIDE_STEP, sideStepPose, stoopFor, STRIDE, walkPose, WORKER_LOOK } from "./character.ts";
+import { blendPose, CARTER_DRIVER, CARTER_MATE, Character, CREW_GAIT, WHIMSY_DRIVER, WHIMSY_MATE, SK_DRIVER, SK_MATE, walkDrop, CHARACTER_HIP_Y, DRIVER_LOOK, gesturePose, HIP_Y, idlePose, restPose, seatedPose, SIDE_STEP, sideStepPose, stoopFor, STRIDE, walkPose, WORKER_LOOK } from "./character.ts";
 import type { BodyPose } from "./character.ts";
 import { PFG_DRIVER, PFG_MATE } from "./city-popup/popup-figures.ts";
 import { BACK_BEND, BACK_CARRY, CARRY_TOP, CLIMB_UP, DOOR_STEP, DRIVER_INSET, FLIP_HIDE, FLIP_IN, FORK_GUARD, FORK_RISE, GLOVE, HAND_POCKET, HEAD_POINTS, HERD_LOOK, HT_BODY, HT_GRIP, HT_HANDS, HT_HANDS_LOADED, HT_HAND_AHEAD, HT_HEAD_TOP, HT_PLATE, HT_WHEEL, HUNCH_BEND, HUNCH_DROP, HUNCH_HEAD, JACK_FORKS, JACK_HANDLE, JACK_HAND_AHEAD, JACK_PIVOT, JACK_TIP, JACK_TIPPED, JACK_UPRIGHT, MATE_DT, MATE_LOOK, MATE_SETTLE, MATE_TRAIL, MATE_V, RAMP_LIP, RAMP_STEP, ROUND_BLEND, TEAM_BACK_ARM, TEAM_HANDS, TEAM_SHOULDER, TROPHY_RAISE, WALK_IN_AFTER, bedClimbAt, bedClimbKeys, cabGeom, cabGrip, cabGround, climbDoor, climbKeys, crawlPose, crouchLegs, doorBlend, doorControl, doorMotion, fitStovepipe, flipDepth, handTruckHold, keyed, legsAt, rampControl, rampTip, rampY, roundAt, springStepCrew, stageAhead, stageLocal, toolTake, toolTakeK, wellClimb, wellMove, wrapYaw } from "./crewmotion.ts";
@@ -82,8 +82,8 @@ export class Crew {
   private v3 = new THREE.Vector3(); private v4 = new THREE.Vector3(); private v5 = new THREE.Vector3(); private v6 = new THREE.Vector3();
 
   constructor(scene: THREE.Scene, material: THREE.Material) {
-    this.driver = new Character(material, DRIVER_LOOK, false, CARTER_DRIVER, STORY_DRIVER, SK_DRIVER, PFG_DRIVER);
-    this.helper = new Character(material, WORKER_LOOK, true, CARTER_MATE, STORY_MATE, SK_MATE, PFG_MATE);
+    this.driver = new Character(material, DRIVER_LOOK, false, CARTER_DRIVER, WHIMSY_DRIVER, SK_DRIVER, PFG_DRIVER);
+    this.helper = new Character(material, WORKER_LOOK, true, CARTER_MATE, WHIMSY_MATE, SK_MATE, PFG_MATE);
     this.helper.root.visible = false;
     scene.add(this.driver.root, this.helper.root);
     this.scene = scene; this.material = material;
@@ -209,12 +209,12 @@ export class Crew {
     this.gagPoint = null;
     d.root.visible = true;
     // In carter's dress in the Victorian city, and on the road while more than half of it has crept
-    // in (CountryRoad.themeAt), as the trucks turn cartoons by the storybook's reach (theme.ts); in
-    // storybook dress, walking its springy walk, in the storybook city and likewise on its road.
+    // in (CountryRoad.themeAt), as the trucks turn cartoons by the whimsy's reach (theme.ts); in
+    // whimsy dress, walking its springy walk, in the whimsy city and likewise on its road.
     const road0 = st.mode === "country" ? j.country : null;
-    const story = road0 ? road0.themeAt("storybook", j.countryS) > 0.5 : j.plan.style.theme?.id === "storybook";
+    const whimsy = road0 ? road0.themeAt("whimsy", j.countryS) > 0.5 : j.plan.style.theme?.id === "whimsy";
     d.period = this.helper.period = road0 ? road0.themeAt("victorian", j.countryS) > 0.5 : j.plan.style.theme?.id === "victorian";
-    d.story = this.helper.story = CREW_GAIT.story = story && !d.period;
+    d.whimsy = this.helper.whimsy = CREW_GAIT.whimsy = whimsy && !d.period;
     // (In the sketch city, drawn for line: character.ts SK_DRIVER, SK_MATE.)
     d.sketch = this.helper.sketch = !road0 && j.plan.style.theme?.id === "sketch";
     // (In the pop-up town, flat card on split pins: city-popup/popup-figures.ts PFG_DRIVER, PFG_MATE.)
@@ -972,7 +972,7 @@ export class Crew {
       const cyc = a * STRIDE + (1 - a) * SIDE_STEP, across = Math.min(1, Math.abs(b));
       const stride = cyc * a / STRIDE * (1 - 0.8 * pv);
       walkPose(this.walkPhase, P, true, stride);
-      // (The walk's bob, kept on top of a stoop to what's held; in the storybook city what's held
+      // (The walk's bob, kept on top of a stoop to what's held; in the whimsy city what's held
       // bobs with it: putLoad.)
       this.walkBob = walkDrop(this.walkPhase, stride) - 0.02;
       this.headDrop = walkDrop(0.25, stride) - 0.02 - this.walkBob;
@@ -2055,9 +2055,9 @@ export class Crew {
   // A load set in the driver's frame (x ahead, its bottom y above the feet, z right), turned yaw.
   private putLoad(truck: Truck, load: CarriedLoad, x: number, y: number, z: number, yaw: number) {
     const [px, pz] = this.fromDriver(x, z);
-    // (In the storybook city it bobs with the walk, so the step never brings the head nearer it.)
-    this.setTF(load.group, truck, px, this.drv[1] + y - (CREW_GAIT.story ? this.walkBob : 0), pz, this.drv[3] + yaw, 0);
-    if (CREW_GAIT.story) this.headDrop = 0;
+    // (In the whimsy city it bobs with the walk, so the step never brings the head nearer it.)
+    this.setTF(load.group, truck, px, this.drv[1] + y - (CREW_GAIT.whimsy ? this.walkBob : 0), pz, this.drv[3] + yaw, 0);
+    if (CREW_GAIT.whimsy) this.headDrop = 0;
     // (Its parts nodding in the hands are no reason to duck: the head clears the load at rest.)
     if (load.animate && !this.loadBox.has(load)) this.headInLoad(load, true);
     load.animate?.(this.time);

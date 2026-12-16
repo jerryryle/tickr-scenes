@@ -335,16 +335,16 @@ const faRibbon: FaKind = (p, v, rnd) => {
 };
 
 
-// ---- the storybook city's ----------------------------------------------------------------------
+// ---- the whimsy city's ----------------------------------------------------------------------
 // Its tiles have thick trim (the trim keeps its own colour, bevelled light above and dark below) round round and arched
 // glass with curtains, muntins and plants behind it, on walls the building's colour tints. The walls are papered
 // in a pattern of its own (dots, wavy stripes, diamonds, scallops) and shaded under the storey's eave
 // and over a dado band. The variants differ in shape so a tower's storeys don't repeat.
-const FA_STORY_TRIM = ["#2a2440", "#fff3dc", "#e8333a", "#1fb5b0"];
-const FA_STORY_CURT = ["#ff7fb5", "#f2c230", "#9a6cf0", "#6fe0e8"];
+const FA_WHIMSY_TRIM = ["#2a2440", "#fff3dc", "#e8333a", "#1fb5b0"];
+const FA_WHIMSY_CURT = ["#ff7fb5", "#f2c230", "#9a6cf0", "#6fe0e8"];
 // The wall is tinted, with a pattern papered over it in a slightly lighter and darker tone, the eave's
 // shadow along its top and a dado band along its foot.
-function faStoryWall(p: FaPainter, v: number, rnd: () => number, base = "#f6f2ea") {
+function faWhimsyWall(p: FaPainter, v: number, rnd: () => number, base = "#f6f2ea") {
   p.wall(0, 0, FA_S, FA_S, base); p.speckle(rnd, 50);
   const lt = "rgba(255,255,255,0.22)", dk = "rgba(0,0,0,0.06)";
   if (v === 0) for (let y = 4; y < FA_S; y += 16) for (let x = (y / 16) % 2 ? 12 : 4; x < FA_S; x += 16) p.paint(x, y, 4, 4, lt);   // the pattern is polka dots
@@ -368,12 +368,12 @@ function faPortGlass(p: FaPainter, cx: number, cy: number, r: number, curt: stri
   for (let y = -r; y < r; y++) { const h = y + 0.5, w = Math.sqrt(Math.max(0, r * r - h * h)), cw = Math.min(w, r * (0.18 + 0.22 * Math.abs(h) / r)); if (cw > 0.5) { p.rect(cx - w, cy + y, cw, 1, curt, FA_GLASS(l * 0.5)); p.rect(cx + w - cw, cy + y, cw, 1, curt, FA_GLASS(l * 0.5)); } }
   p.paint(cx - r * 0.45, cy - r * 0.55, Math.max(2, r * 0.25), 2, "rgba(255,255,255,0.45)");
 }
-// faStoryWindow paints the storybook wall's window in one of four shapes, on a wall papered in pattern v.
-// STORYBOOK takes shape v, and STORY_ALT shape v + 1, so a building whose storeys take them by turns
+// faWhimsyWindow paints the whimsy wall's window in one of four shapes, on a wall papered in pattern v.
+// WHIMSY takes shape v, and WHIMSY_ALT shape v + 1, so a building whose storeys take them by turns
 // shows two shapes up its height.
-function faStoryWindow(p: FaPainter, v: number, shape: number, rnd: () => number) {
-  faStoryWall(p, v, rnd);
-  const t = FA_STORY_TRIM[shape], cu = FA_STORY_CURT[shape];
+function faWhimsyWindow(p: FaPainter, v: number, shape: number, rnd: () => number) {
+  faWhimsyWall(p, v, rnd);
+  const t = FA_WHIMSY_TRIM[shape], cu = FA_WHIMSY_CURT[shape];
   if (shape === 0) {   // shape 0 is a porthole, crossed, in a riveted ring, with a little hood over it
     faRing(p, 64, 56, 31, 9, t); faPortGlass(p, 64, 56, 21, cu);
     p.rect(62, 35, 4, 42, t, FA_TRIM); p.rect(43, 54, 42, 4, t, FA_TRIM);
@@ -392,7 +392,7 @@ function faStoryWindow(p: FaPainter, v: number, shape: number, rnd: () => number
   } else if (shape === 2) {   // shape 2 has two small portholes out of line and a striped band round the storey
     for (let x = 0; x < FA_S; x += 8) p.rect(x, 104, 8, 7, (x / 8) % 2 ? "#fff3dc" : t, FA_TRIM);
     faRing(p, 40, 44, 21, 7, t); faPortGlass(p, 40, 44, 14, cu);
-    faRing(p, 88, 66, 21, 7, t); faPortGlass(p, 88, 66, 14, FA_STORY_CURT[(shape + 1) % 4], 0.8);
+    faRing(p, 88, 66, 21, 7, t); faPortGlass(p, 88, 66, 14, FA_WHIMSY_CURT[(shape + 1) % 4], 0.8);
   } else {   // shape 3 is a crooked window with muntins and a striped shutter hung off true
     for (let y = 0; y < 80; y++) { const dx = Math.round(y * 0.12); p.rect(30 + dx, 98 - y, 56, 1, t, FA_TRIM); if (y > 2 && y < 78) p.paint(30 + dx, 98 - y, 2, 1, "rgba(255,255,255,0.2)"); }
     for (let y = 6; y < 74; y++) { const dx = Math.round(y * 0.12); p.rect(37 + dx, 98 - y, 42, 1, y < 30 ? FA_GL_DEEP : FA_GL, FA_GLASS(y < 30 ? 0.75 : 1)); p.rect(37 + dx, 98 - y, 8, 1, cu, FA_GLASS(0.5)); p.rect(57 + dx, 98 - y, 2, 1, t, FA_TRIM); }
@@ -401,15 +401,15 @@ function faStoryWindow(p: FaPainter, v: number, shape: number, rnd: () => number
     p.rect(104, 30, 3, 3, "#2a2440", FA_TRIM); p.rect(104, 88, 3, 3, "#2a2440", FA_TRIM);   // these paint the hinges
   }
 }
-const faStorybook: FaKind = (p, v, rnd) => faStoryWindow(p, v, v, rnd);
-const faStoryAlt: FaKind = (p, v, rnd) => faStoryWindow(p, v, (v + 1) % 4, rnd);
-// faStoryShopfront paints a shop's bay under a signboard and a scalloped valance: an arched window
-// with its display, and a round-topped door at the right (STORY_SHOP), or the window across the
-// whole bay (STORY_SHOPWIN). The display is the variant's: yarn and hats, jars on shelves, cakes on
+const faWhimsy: FaKind = (p, v, rnd) => faWhimsyWindow(p, v, v, rnd);
+const faWhimsyAlt: FaKind = (p, v, rnd) => faWhimsyWindow(p, v, (v + 1) % 4, rnd);
+// faWhimsyShopfront paints a shop's bay under a signboard and a scalloped valance: an arched window
+// with its display, and a round-topped door at the right (WHIMSY_SHOP), or the window across the
+// whole bay (WHIMSY_SHOPWIN). The display is the variant's: yarn and hats, jars on shelves, cakes on
 // stands, or cogs and bolts of cloth.
-function faStoryShopfront(p: FaPainter, v: number, rnd: () => number, door: boolean) {
-  faStoryWall(p, (v + 2) % 4, rnd, "#f4eee4");
-  const t = FA_STORY_TRIM[v], sc = [["#e8333a", "#fff3dc"], ["#1fb5b0", "#fff3dc"], ["#9a6cf0", "#f2c230"], ["#ff9a2e", "#fff3dc"]][v];
+function faWhimsyShopfront(p: FaPainter, v: number, rnd: () => number, door: boolean) {
+  faWhimsyWall(p, (v + 2) % 4, rnd, "#f4eee4");
+  const t = FA_WHIMSY_TRIM[v], sc = [["#e8333a", "#fff3dc"], ["#1fb5b0", "#fff3dc"], ["#9a6cf0", "#f2c230"], ["#ff9a2e", "#fff3dc"]][v];
   // this paints a signboard and a scalloped, striped valance under it
   p.rect(0, 0, FA_S, 6, t, FA_TRIM); p.paint(0, 5, FA_S, 1, "rgba(0,0,0,0.3)");
   for (let x = 0; x < FA_S; x += 16) { const c = sc[(x / 16) % 2]; p.rect(x, 6, 16, 10, c, FA_TRIM); p.disc(x + 8, 16, 8, c, FA_TRIM, 0); p.paint(x, 6, 16, 2, "rgba(255,255,255,0.25)"); for (let y = 16; y < 24; y++) p.paint(x + 2, y, 12 - Math.abs(y - 16) * 1.5 > 0 ? 12 - Math.abs(y - 16) * 1.5 : 0, 1, "rgba(0,0,0,0.12)"); }
@@ -438,16 +438,16 @@ function faStoryShopfront(p: FaPainter, v: number, rnd: () => number, door: bool
   p.disc(110, 56, 7, "#d4b050", FA_TRIM); p.disc(110, 56, 5, FA_GL, FA_GLASS(0.8));
   p.rect(116, 86, 3, 8, "#d4b050", FA_TRIM);
 }
-const faStoryShop: FaKind = (p, v, rnd) => faStoryShopfront(p, v, rnd, true);
-const faStoryShopWin: FaKind = (p, v, rnd) => faStoryShopfront(p, v, rnd, false);
-// A works' wall (STORY_WORKS) is boarded: upright planks, tinted, between ink-dark battens at the
+const faWhimsyShop: FaKind = (p, v, rnd) => faWhimsyShopfront(p, v, rnd, true);
+const faWhimsyShopWin: FaKind = (p, v, rnd) => faWhimsyShopfront(p, v, rnd, false);
+// A works' wall (WHIMSY_WORKS) is boarded: upright planks, tinted, between ink-dark battens at the
 // tile's edges, a patch or two of odd planks nailed over them, and a window of the variant's: a
 // riveted porthole, an arched window crossed by its bars, a pair of little square ones, or a round
 // window under a striped hood.
-// A picket fence's run (STORY_PICKET), 1.2 m of it a tile: four pointed palings, tinted, on two rails,
+// A picket fence's run (WHIMSY_PICKET), 1.2 m of it a tile: four pointed palings, tinted, on two rails,
 // the gaps between them and over their rails dark with the garden's shade. The palings lean left (v 0),
 // right (v 1), stand upright (v 2) or every way (v 3), so a fence of runs looks put up by hand.
-const faStoryPicket: FaKind = (p, v) => {
+const faWhimsyPicket: FaKind = (p, v) => {
   p.rect(0, 0, FA_S, FA_S, "#3e5a34", FA_TRIM);
   for (const y of [52, 100]) p.wall(0, y, FA_S, 9, "#f8f4ec");
   for (let i = 0; i < 4; i++) {
@@ -459,7 +459,7 @@ const faStoryPicket: FaKind = (p, v) => {
     p.paint(x0 + 17 + Math.round(64 * lean), 24, 3, 104, "rgba(0,0,0,0.12)");
   }
 };
-const faStoryWorks: FaKind = (p, v, rnd) => {
+const faWhimsyWorks: FaKind = (p, v, rnd) => {
   p.wall(0, 0, FA_S, FA_S, "#fbf8f2"); p.speckle(rnd, 60);
   for (let x = 0; x < FA_S; x += 11) { p.paint(x, 0, 1, FA_S, "rgba(0,0,0,0.11)"); p.paint(x + 1, 0, 1, FA_S, "rgba(255,255,255,0.14)"); if (rnd() < 0.5) p.paint(x + 3, Math.floor(rnd() * 100), 6, 1, "rgba(0,0,0,0.12)"); }
   for (const x of [0, FA_S - 5]) p.rect(x, 0, 5, FA_S, "#3a3050", FA_TRIM);
@@ -468,8 +468,8 @@ const faStoryWorks: FaKind = (p, v, rnd) => {
   const pc = ["#ff9a2e", "#1fb5b0", "#e8333a", "#9a6cf0"], px = v % 2 ? 14 : 84, py = v < 2 ? 88 : 14;
   for (let k = 0; k < 3; k++) for (let y = 0; y < 8; y++) p.rect(px + k * 9 + Math.round(y * 0.3), py + y + k * 2, 8, 1, pc[(v + k) % 4], FA_TRIM);
   for (let k = 0; k < 3; k++) p.rect(px + k * 9 + 3, py + k * 2 + 1, 2, 2, "#2a2440", FA_TRIM);
-  const t = FA_STORY_TRIM[v];
-  if (v === 0) { faRing(p, 64, 58, 26, 8, t); faPortGlass(p, 64, 58, 17, FA_STORY_CURT[v], 0.7); }
+  const t = FA_WHIMSY_TRIM[v];
+  if (v === 0) { faRing(p, 64, 58, 26, 8, t); faPortGlass(p, 64, 58, 17, FA_WHIMSY_CURT[v], 0.7); }
   else if (v === 1) {
     p.arch(40, 16, 48, 84, t, FA_TRIM); p.archGlass(46, 22, 36, 74, 0.7, FA_GL, FA_GL_DEEP);
     for (let y = 40; y < 96; y += 14) p.rect(46, y, 36, 2, t, FA_TRIM);
@@ -478,24 +478,24 @@ const faStoryWorks: FaKind = (p, v, rnd) => {
     for (const [x, y] of [[26, 34], [76, 44]]) { p.rect(x - 4, y - 4, 34, 34, t, FA_TRIM); p.pane(x, y, 26, 26, { light: 0.7, streak: false }); p.rect(x + 12, y, 2, 26, t, FA_TRIM); p.rect(x, y + 12, 26, 2, t, FA_TRIM); }
   } else {
     for (let k = 0; k < 6; k++) { const c = k % 2 ? "#fff3dc" : t; p.rect(38 + k * 9, 20, 9, 7, c, FA_TRIM); p.disc(42 + k * 9, 27, 4, c, FA_TRIM, 0); }
-    faRing(p, 64, 62, 24, 7, "#d4b050"); faPortGlass(p, 64, 62, 16, FA_STORY_CURT[(v + 1) % 4], 0.7);
+    faRing(p, 64, 62, 24, 7, "#d4b050"); faPortGlass(p, 64, 62, 16, FA_WHIMSY_CURT[(v + 1) % 4], 0.7);
   }
 };
-const faStoryDoor: FaKind = (p, v, rnd) => {
-  faStoryWall(p, (v + 1) % 4, rnd);
-  const t = FA_STORY_TRIM[(v + 1) % 4], door = ["#e8333a", "#1fb5b0", "#9a6cf0", "#f2c230"][v];
+const faWhimsyDoor: FaKind = (p, v, rnd) => {
+  faWhimsyWall(p, (v + 1) % 4, rnd);
+  const t = FA_WHIMSY_TRIM[(v + 1) % 4], door = ["#e8333a", "#1fb5b0", "#9a6cf0", "#f2c230"][v];
   // the doorway has a bevelled arch, a keystone, the door's planks, two hinges, a knocker and a light
   p.arch(36, 16, 56, 112, t, FA_TRIM); p.paint(37, 30, 3, 98, "rgba(255,255,255,0.22)"); p.paint(88, 30, 3, 98, "rgba(0,0,0,0.2)");
   p.rect(58, 12, 12, 9, "#fff3dc", FA_TRIM);
   p.arch(43, 23, 42, 105, door, FA_TRIM);
   for (let x = 50; x < 85; x += 7) p.paint(x, 40, 1, 88, "rgba(0,0,0,0.13)");
   for (const y of [52, 104]) p.rect(43, y, 16, 3, "#2a2440", FA_TRIM);
-  p.disc(64, 44, 9, "#d4b050", FA_TRIM); faPortGlass(p, 64, 44, 7, FA_STORY_CURT[v], 0.8); p.rect(63, 37, 2, 14, "#d4b050", FA_TRIM);
+  p.disc(64, 44, 9, "#d4b050", FA_TRIM); faPortGlass(p, 64, 44, 7, FA_WHIMSY_CURT[v], 0.8); p.rect(63, 37, 2, 14, "#d4b050", FA_TRIM);
   p.disc(64, 74, 4, "#d4b050", FA_TRIM); p.disc(64, 74, 2, door, FA_TRIM);   // this is the knocker
   p.rect(77, 84, 3, 8, "#d4b050", FA_TRIM);
   p.rect(98, 30, 10, 2, "#2a2440", FA_TRIM); p.disc(104, 40, 6, "#ffe08a", FA_GLASS(1)); p.rect(100, 32, 8, 3, "#2a2440", FA_TRIM);   // this is a lamp on its bracket
   if (v % 2) for (let i = 0; i < 6; i++) p.disc(18 + (i % 2) * 6, 124 - i * 12, 5, ["#a6e05a", "#5fd3a0"][i % 2], FA_TRIM);   // odd variants have a climber up the side
-  else { p.rect(12, 104, 16, 12, "#e8333a", FA_TRIM); for (let i = 0; i < 3; i++) p.disc(15 + i * 5, 101, 4, FA_STORY_CURT[(i + v) % 4], FA_TRIM); }   // even variants have a pot of tufts
+  else { p.rect(12, 104, 16, 12, "#e8333a", FA_TRIM); for (let i = 0; i < 3; i++) p.disc(15 + i * 5, 101, 4, FA_WHIMSY_CURT[(i + v) % 4], FA_TRIM); }   // even variants have a pot of tufts
 };
 
 // ---- the Victorian city's ----------------------------------------------------------------------
@@ -711,9 +711,9 @@ const faVictMill: FaKind = (p, v, rnd) => {
 // A wall with no window (VICT_PLAIN).
 const faVictPlain: FaKind = (p, v, rnd) => faVWall(p, v, rnd);
 
-const FA_KINDS: FaKind[] = [faOffice, faPunched, faDeco, faResidential, faStorefront, faIndustrial, faDock, faBlank, faBrick, faBrutalist, faCurtain, faApartment, faSiding, faDoor, faLobby, faRibbon, faStorybook, faStoryShop, faStoryDoor,
+const FA_KINDS: FaKind[] = [faOffice, faPunched, faDeco, faResidential, faStorefront, faIndustrial, faDock, faBlank, faBrick, faBrutalist, faCurtain, faApartment, faSiding, faDoor, faLobby, faRibbon, faWhimsy, faWhimsyShop, faWhimsyDoor,
   faVictSash, faVictShop, faVictDoor, faVictGothic, faVictWarehouse, faVictGrand, faVictMill, faVictShopWin, faVictPlain,
-  faStoryWorks, faStoryShopWin, faStoryAlt, faStoryPicket];
+  faWhimsyWorks, faWhimsyShopWin, faWhimsyAlt, faWhimsyPicket];
 
 
 // The whole atlas, painted on c (colour) and m (mask), two canvases FACADE_TILE * FACADE_GRID by

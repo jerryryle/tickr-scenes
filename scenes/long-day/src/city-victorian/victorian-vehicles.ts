@@ -1,5 +1,5 @@
-// The Victorian city's traffic is horse-drawn and period, as the storybook town's is its own
-// contraptions (storyvehicles.ts). Each is a rig in the storybook's shape: rigid parts, each built
+// The Victorian city's traffic is horse-drawn and period, as the whimsy town's is its own
+// contraptions (whimsyvehicles.ts). Each is a rig in the whimsy's shape: rigid parts, each built
 // once (x forward, y up, z to the right, the rig's origin on the ground at its middle), and a pose
 // for them from how far it has come (odo, m), how fast it goes (v, m/s), the time (t, s) and a
 // number of its own (seed) alone, so traffic can draw a part of every one of a kind as one
@@ -22,12 +22,12 @@ import { rigKind } from "../vehiclekinds.ts";
 import { headLamp } from "../cars.ts";
 import { HORSE_COATS, HORSE_PARTS, horseParts, poseHorse } from "../horse.ts";
 import type { HorseLook } from "../horse.ts";
-import type { RigState, StoryRig } from "../storyvehicles.ts";
-import { rigAt } from "../storyvehicles.ts";
+import type { RigState, WhimsyRig } from "../whimsyvehicles.ts";
+import { rigAt } from "../whimsyvehicles.ts";
 
 // A Victorian rig carries its body's tints (the pure white of its first part takes one per
 // vehicle) and how many of it traffic keeps at once.
-export interface VicRig extends StoryRig { colors: number[]; cap: number }
+export interface VicRig extends WhimsyRig { colors: number[]; cap: number }
 
 // (The rigs are made at first use, all in a closure: its names are its own when the modules are flattened.)
 let vicRigsMade: VicRig[] | null = null;

@@ -27,7 +27,7 @@ const runs: [StyleId, number, string, string, boolean, string?][] = [
   ["metro", 8.5, "spring", "clear", false], ["coastal", 9, "autumn", "cloudy", false], ["port", 7.6, "summer", "clear", false],
   ["mainstreet", 10.5, "summer", "clear", false], ["desert", 16, "spring", "clear", false],
   ["victorian", 12, "summer", "clear", false], ["victorian", 18.5, "autumn", "cloudy", false], ["victorian", 9, "winter", "rain", false], ["victorian", 16, "winter", "cloudy", false],
-  ["storybook", 12, "summer", "clear", false], ["storybook", 9.5, "spring", "cloudy", false], ["storybook", 16, "autumn", "clear", false],
+  ["whimsy", 12, "summer", "clear", false], ["whimsy", 9.5, "spring", "cloudy", false], ["whimsy", 16, "autumn", "clear", false],
   ["sketch", 7.5, "spring", "clear", false], ["sketch", 12, "summer", "clear", false], ["sketch", 15, "autumn", "cloudy", false],
   ["popup", 11, "summer", "clear", false], ["popup", 16, "spring", "cloudy", false], ["popup", 21.5, "autumn", "clear", false], ["popup", 14, "autumn", "rain", false],
   ["fair", 11, "summer", "clear", false], ["fair", 15, "spring", "cloudy", false], ["fair", 21, "summer", "clear", false],

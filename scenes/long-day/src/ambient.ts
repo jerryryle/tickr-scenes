@@ -1,6 +1,6 @@
 // Ambient motion overhead: the elevated train in a metro city, and a blimp drifting over every
-// city with an ad on its side (it is always Frog Week next week). Over a storybook city a patchwork
-// hot-air balloon drifts in the blimp's place (storybook-street.ts storyBalloon). Street life steps
+// city with an ad on its side (it is always Frog Week next week). Over a whimsy city a patchwork
+// hot-air balloon drifts in the blimp's place (whimsy-street.ts whimsyBalloon). Street life steps
 // the blimp's drift (blimp.ts); this draws it.
 import * as THREE from "three@0.187.0";
 import { Batch, quadGeometry } from "./geom.ts";
@@ -13,7 +13,7 @@ import { BLOCK } from "./grid.ts";
 import { signAtlas } from "./signs.ts";
 import type { Blimp } from "./blimp.ts";
 import { GLASS } from "./cars.ts";
-import { storyBalloon } from "./city-storybook/storybook-street.ts";
+import { whimsyBalloon } from "./city-whimsy/whimsy-street.ts";
 
 type LineWay = { pts: [number, number][]; cum: number[]; w: number; e: number; mid: number };
 const TRAINS = 4, EL_CARS = 4, EL_CAR_PITCH = 14.4, EL_TURN = 7;   // EL_TURN: half the chord a car's heading follows through a bend
@@ -41,7 +41,7 @@ export class Ambient {
     const quads: Quad[] = [{ x: 0, y: 0, z: 4.62, w: 14, h: 5.2, ...uv }, { x: 0, y: 0, z: -4.62, w: 14, h: 5.2, rotY: Math.PI, ...uv }];
     this.blimp.add(new THREE.Mesh(quadGeometry(quads), signAtlas.material));
     this.blimp.visible = false; scene.add(this.blimp);
-    const kb = new Batch(); storyBalloon(kb);
+    const kb = new Batch(); whimsyBalloon(kb);
     this.balloon = kb.build(material)!; this.balloon.scale.setScalar(9);
     this.balloon.visible = false; scene.add(this.balloon);
   }
@@ -89,8 +89,8 @@ export class Ambient {
   // `time` is journey time, so the trains are where they would be after a scrub too. The blimp is
   // drawn `alpha` of the way from its last step to this one.
   update(time: number, alpha: number, plan: CityPlan, focus: THREE.Vector3, active: boolean, blimp: Blimp) {
-    const flies = active && !Number.isNaN(blimp.x), story = plan.style.theme?.id === "storybook";
-    this.blimp.visible = flies && !story; this.balloon.visible = flies && story;
+    const flies = active && !Number.isNaN(blimp.x), whimsy = plan.style.theme?.id === "whimsy";
+    this.blimp.visible = flies && !whimsy; this.balloon.visible = flies && whimsy;
     // Elevated trains on the line nearest the focus: TRAINS of them, evenly spaced round a loop
     // out along one track to the far end of the line (ElevatedReach, well out of sight) and back
     // along the other, so one comes through every few minutes each way.

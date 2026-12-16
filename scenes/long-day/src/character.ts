@@ -82,23 +82,23 @@ interface PeriodLook { shirt: number; waistcoat: number; neck: number; trousers:
 export const CARTER_DRIVER: PeriodLook = { shirt: 0xe6e0d0, waistcoat: 0x3a3026, neck: 0xa82a2a, trousers: 0x3a3630, boots: 0x2a201a, hat: 0x1e1c1a, bowler: true, jacket: 0x8c7a56 };
 export const CARTER_MATE: PeriodLook = { shirt: 0xd4cebe, waistcoat: 0x4a4a42, neck: 0x2a4a7a, trousers: 0x3a3a36, boots: 0x2a201a, hat: 0x4a4238, bowler: false, apron: 0x7a5434 };
 
-// The crew's storybook dress (Character.story), worn in the storybook city and on the road while
+// The crew's whimsy dress (Character.whimsy), worn in the whimsy city and on the road while
 // its land has crept more than half in: the Ryder colours in the town's idiom. The driver wears a
 // long-tailed navy coat with gold buttons over a cream front, a tall bending stovepipe striped red
 // and cream with a gold band, a striped scarf, white cartoon gloves and long upturned shoes. The
 // mate wears a striped jumper, knee breeches, long stockings and a knitted cap with a tassel and a
 // pompom, its brim in Ryder red.
-interface StoryLook {
+interface WhimsyLook {
   coat: number; front: number; trousers: number; shoes: number; hands: number; hat: number; hat2: number; band: number;
   scarf?: [number, number];   // a scarf's two stripes (the driver)
   stockings?: number;         // the mate's breeches stop at the knee over these
   stovepipe: boolean;         // a stovepipe, or a knitted cap with a tassel
 }
-export const STORY_DRIVER: StoryLook = { coat: 0x2b3f8a, front: 0xfff3dc, trousers: 0x4a3a6a, shoes: 0xce1126, hands: 0xfffdf4, hat: 0xce1126, hat2: 0xfff3dc, band: 0xf2c200, scarf: [0xf2c200, 0x2b3f8a], stovepipe: true };
-export const STORY_MATE: StoryLook = { coat: 0xe8333a, front: 0xfff3dc, trousers: 0xf2c230, shoes: 0x6a3a9a, hands: 0x8a5a3c, hat: 0x1fb5b0, hat2: 0xff7fb5, band: 0xce1126, stockings: 0x5fd3a0, stovepipe: false };
-// The storybook crew's walk is bouncier (walkPose): crew.ts sets this with the dress.
-export const CREW_GAIT = { story: false };
-// These are the storybook driver's stovepipe tiers (Character.hatBend). The HAT_TIER constants give
+export const WHIMSY_DRIVER: WhimsyLook = { coat: 0x2b3f8a, front: 0xfff3dc, trousers: 0x4a3a6a, shoes: 0xce1126, hands: 0xfffdf4, hat: 0xce1126, hat2: 0xfff3dc, band: 0xf2c200, scarf: [0xf2c200, 0x2b3f8a], stovepipe: true };
+export const WHIMSY_MATE: WhimsyLook = { coat: 0xe8333a, front: 0xfff3dc, trousers: 0xf2c230, shoes: 0x6a3a9a, hands: 0x8a5a3c, hat: 0x1fb5b0, hat2: 0xff7fb5, band: 0xce1126, stockings: 0x5fd3a0, stovepipe: false };
+// The whimsy crew's walk is bouncier (walkPose): crew.ts sets this with the dress.
+export const CREW_GAIT = { whimsy: false };
+// These are the whimsy driver's stovepipe tiers (Character.hatBend). The HAT_TIER constants give
 // each tier's size, and HAT_TIERS gives each joint as (x, y, angle) in the frame of the joint below
 // it (the first in the head's). The joints are worked out from the hat as drawn whole, where tier i
 // is centred at (-0.011 i², 0.4 + 0.1 i) in the head's frame and tipped back by 0.06 + 0.05 i.
@@ -116,7 +116,7 @@ const HAT_TIERS: [number, number, number][] = (() => {
   return r;
 })();
 // A long shoe whose toe curls up, under a shin (the knee's frame: the sole at -LEG_L).
-function storyShoe(b: Batch, c: number) {
+function whimsyShoe(b: Batch, c: number) {
   b.box(0.06, -0.455, 0, 0.3, 0.08, 0.14, c);
   b.boxR(0.24, -0.43, 0, 0.12, 0.06, 0.12, c, 0, 0, 0.5);
   b.ico(0.28, -0.39, 0, 0.035, c);
@@ -146,23 +146,23 @@ export class Character {
   readonly handL = new THREE.Object3D(); readonly handR = new THREE.Object3D();
   private vest: THREE.Mesh;
   readonly headMeshes: THREE.Object3D[] = [];
-  // Each part is built in every dress the character has (modern, period, storybook, sketch, pop-up),
+  // Each part is built in every dress the character has (modern, period, whimsy, sketch, pop-up),
   // and `dress` shows one set.
   private dressed: [THREE.Mesh[], THREE.Mesh[], THREE.Mesh[], THREE.Mesh[], THREE.Mesh[]] = [[], [], [], [], []];
   private headOf = new Set<THREE.Object3D>();
   private shown = { dress: 0, head: true, vest: false };
   private hatJoints: THREE.Group[] = [];   // (these are the stovepipe's tiers' joints, bottom first: HAT_TIERS)
 
-  constructor(material: THREE.Material, look: Look, vest = false, pl: PeriodLook | null = null, sl: StoryLook | null = null, kl: SketchCrewLook | null = null, pf: PfgCrewLook | null = null) {
-    // A part in the modern dress, and in the period and storybook dresses when there are those
+  constructor(material: THREE.Material, look: Look, vest = false, pl: PeriodLook | null = null, sl: WhimsyLook | null = null, kl: SketchCrewLook | null = null, pf: PfgCrewLook | null = null) {
+    // A part in the modern dress, and in the period and whimsy dresses when there are those
     // (each its own builder, or the modern one).
-    const part = (parent: THREE.Object3D, build: (b: Batch) => void, period: ((b: Batch, p: PeriodLook) => void) | null = null, story: ((b: Batch, s: StoryLook) => void) | null = null,
+    const part = (parent: THREE.Object3D, build: (b: Batch) => void, period: ((b: Batch, p: PeriodLook) => void) | null = null, whimsy: ((b: Batch, s: WhimsyLook) => void) | null = null,
       sketch: ((b: Batch, k: SketchCrewLook) => void) | null = null, popup: ((b: Batch, f: PfgCrewLook) => void) | null = null) => {
       const b = new Batch(); build(b);
       const m = b.build(material)!; parent.add(m); this.dressed[0].push(m);
       const extra = (i: 1 | 2 | 3 | 4, f: (c: Batch) => void) => { const c = new Batch(); f(c); const n = c.build(material)!; n.visible = false; parent.add(n); this.dressed[i].push(n); if (parent === this.head) this.headOf.add(n); };
       if (pl) extra(1, (c) => (period ?? build)(c, pl));
-      if (sl) extra(2, (c) => (story ?? build)(c, sl));
+      if (sl) extra(2, (c) => (whimsy ?? build)(c, sl));
       if (kl && sketch) extra(3, (c) => sketch(c, kl));
       if (pf && popup) extra(4, (c) => popup(c, pf));
       return m;
@@ -231,7 +231,7 @@ export class Character {
     }
     this.vestOn = vest;
     // Head: a plain face (two eyes) under a cap or hard hat, or in period dress a bowler or flat
-    // cap, or in storybook dress a stovepipe or a tasselled cap.
+    // cap, or in whimsy dress a stovepipe or a tasselled cap.
     this.torso.add(this.head);
     this.head.position.y = 0.56;
     const face = (b: Batch) => {
@@ -289,7 +289,7 @@ export class Character {
       }
     }
     // Arms: in period dress the hands are bare, and the jacket's sleeves reach the wrist or the
-    // shirtsleeves are rolled to the elbow; in storybook dress the sleeves reach the wrist.
+    // shirtsleeves are rolled to the elbow; in whimsy dress the sleeves reach the wrist.
     for (const [sh, el, hand, z] of [[this.shL, this.elL, this.handL, -0.25], [this.shR, this.elR, this.handR, 0.25]] as const) {
       this.torso.add(sh); sh.position.set(0, 0.5, z);
       part(sh, (b) => b.box(0, -0.14, 0, 0.11, 0.3, 0.11, look.jacket), (b, p) => b.box(0, -0.14, 0, 0.115, 0.3, 0.115, p.jacket ?? p.shirt), (b, s) => b.box(0, -0.14, 0, 0.115, 0.3, 0.115, s.coat),
@@ -305,7 +305,7 @@ export class Character {
         (b) => { ckBox(b, 0, -0.13, 0, 0.1, 0.27, 0.1, CK_PAPER); ckBand(b, 0, -0.255, 0, 0.1, 0.1); ckBox(b, 0, -0.31, 0, 0.1, 0.1, 0.11, CK_PAPER); }, pfgCrewForearm);
       el.add(hand); hand.position.y = -0.32;
     }
-    // Legs: in period dress, ankle boots; in storybook dress long shoes curling up at the toe (and
+    // Legs: in period dress, ankle boots; in whimsy dress long shoes curling up at the toe (and
     // the mate's stockings below the knee).
     for (const [hp, kn, z] of [[this.hipL, this.knL, -0.1], [this.hipR, this.knR, 0.1]] as const) {
       this.hips.add(hp); hp.position.set(0, 0, z);
@@ -317,20 +317,20 @@ export class Character {
         (b, s) => {
           if (s.stockings !== undefined) { b.box(0, -0.05, 0, 0.145, 0.1, 0.145, s.trousers); b.box(0, -0.25, 0, 0.12, 0.38, 0.12, s.stockings); }
           else b.box(0, -0.2, 0, 0.13, 0.4, 0.13, s.trousers);
-          storyShoe(b, s.shoes);
+          whimsyShoe(b, s.shoes);
         },
         (b, k) => { ckBox(b, 0, -0.2, 0, 0.13, 0.4, 0.13, k.darkLegs ? CK_INK : CK_PAPER); b.box(0.045, -0.455, 0, 0.25, 0.08, 0.14, CK_INK); }, pfgCrewShin);
     }
   }
 
-  // The dress: the period, storybook, sketch or pop-up one (when the character has it), or the
+  // The dress: the period, whimsy, sketch or pop-up one (when the character has it), or the
   // modern one. Only what is drawn changes, and the rig and its motion are the same in all, except
   // that in the pop-up dress the shoulders and hips come in to the card layers the arms and legs are
   // pinned in (city-popup/popup-figures.ts), so the reaches solve for the joints as drawn.
   set period(v: boolean) { this.setDress(v ? 1 : this.shown.dress === 1 ? 0 : this.shown.dress); }
   get period() { return this.shown.dress === 1; }
-  set story(v: boolean) { this.setDress(v ? 2 : this.shown.dress === 2 ? 0 : this.shown.dress); }
-  get story() { return this.shown.dress === 2; }
+  set whimsy(v: boolean) { this.setDress(v ? 2 : this.shown.dress === 2 ? 0 : this.shown.dress); }
+  get whimsy() { return this.shown.dress === 2; }
   set sketch(v: boolean) { this.setDress(v ? 3 : this.shown.dress === 3 ? 0 : this.shown.dress); }
   get sketch() { return this.shown.dress === 3; }
   set popup(v: boolean) { this.setDress(v ? 4 : this.shown.dress === 4 ? 0 : this.shown.dress); }
@@ -344,7 +344,7 @@ export class Character {
   private show() {
     const { dress, head, vest } = this.shown;
     for (const [i, set] of this.dressed.entries()) for (const m of set) m.visible = i === dress && (head || !(this.headOf.has(m) || this.headMeshes.includes(m)));
-    this.vest.visible = vest && dress === 0;   // (no hi-vis on a carter, nor in the storybook)
+    this.vest.visible = vest && dress === 0;   // (no hi-vis on a carter, nor in the whimsy)
   }
 
   // ---- reaching (two-bone IK) -----------------------------------------------------------------
@@ -438,24 +438,24 @@ export class Character {
 // bends while its leg swings forward (the foot lifted to come through) and is straight while the
 // leg swings back, the foot planted under the body as it passes over; run backwards, the foot is
 // lifted as the leg reaches back, and planted as the body backs over it.
-// The hips are lowest at contact, the legs spread widest (walkDrop). In the storybook city
+// The hips are lowest at contact, the legs spread widest (walkDrop). In the whimsy city
 // (CREW_GAIT) the walk is a springy one: a deep bob, the knees lifted high, the arms pumping with
 // the elbows bent, the body dipping forward onto each step and the head nodding back after it.
 export function walkPose(phase: number, out: BodyPose, arms = true, stride = 1): BodyPose {
-  const s = Math.sin(phase * Math.PI * 2), c = Math.cos(phase * Math.PI * 2), sb = CREW_GAIT.story, s2 = s * s * stride;
-  const knee = sb ? 1.1 : 0.7, swing = sb ? 0.65 : 0.4, elbow = sb ? 0.5 : 0.3;
+  const s = Math.sin(phase * Math.PI * 2), c = Math.cos(phase * Math.PI * 2), wh = CREW_GAIT.whimsy, s2 = s * s * stride;
+  const knee = wh ? 1.1 : 0.7, swing = wh ? 0.65 : 0.4, elbow = wh ? 0.5 : 0.3;
   out.hipL = 0.45 * s * stride; out.hipR = -0.45 * s * stride;
   out.knL = -Math.max(0, c) * knee * stride - 0.05; out.knR = -Math.max(0, -c) * knee * stride - 0.05;
   out.drop = walkDrop(phase, stride);
-  out.bend = sb ? -0.04 - 0.06 * s2 : -0.04;
-  if (sb) out.headP = 0.08 * s2;
+  out.bend = wh ? -0.04 - 0.06 * s2 : -0.04;
+  if (wh) out.headP = 0.08 * s2;
   if (arms) { out.shLP = -swing * s * stride; out.shRP = swing * s * stride; out.elL = elbow + 0.15 * Math.max(0, -s); out.elR = elbow + 0.15 * Math.max(0, s); }
   return out;
 }
 // How far walkPose lowers the hips at `phase`.
 export function walkDrop(phase: number, stride = 1) {
   const s = Math.sin(phase * Math.PI * 2);
-  return 0.02 + (CREW_GAIT.story ? 0.08 : 0.025) * s * s * stride;
+  return 0.02 + (CREW_GAIT.whimsy ? 0.08 : 0.025) * s * s * stride;
 }
 // Stepping sideways, on top of walkPose run at the same phase: each foot swung out to the side
 // and back by `e` (rad) as it swings fore and aft, so it is planted, moving neither way, through

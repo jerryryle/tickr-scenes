@@ -4,7 +4,7 @@ import { Batch } from "./geom.ts";
 import { SK_INK, SK_PAPER } from "./city-sketch/sketch-style.ts";
 import { SK_DOOR_WIN, SK_WIDE_DOOR_WIN } from "./city-sketch/sketch-trades.ts";
 import { FACADE_KINDS, FACADE_TILE, PAINTED_DOORS } from "./facadetiles.ts";
-import { STORY_PORTHOLE } from "./city-storybook/storybook-buildings-town.ts";
+import { WHIMSY_PORTHOLE } from "./city-whimsy/whimsy-buildings-town.ts";
 import { CURB_H } from "./grid.ts";
 import { CT } from "./palette.ts";
 import { shade } from "./colour.ts";
@@ -125,13 +125,13 @@ export function entranceDoor(s: Batch, d: KerbDoor, foot = 0) {
 // door, which skKerbDoor draws as a wide one. kerbDoorPanel gives its panel's colour, which is paper
 // in the sketch city. doorWindow gives the window on each leaf, or null when it has none: in the
 // middle of the leaf at height y over the sill, w wide and h tall, in `color`, and either round (a
-// porthole w across, its glass in a ring of `ring`: STORY_PORTHOLE) or square.
+// porthole w across, its glass in a ring of `ring`: WHIMSY_PORTHOLE) or square.
 export interface LeafWindow { y: number; w: number; h: number; color: number; round: boolean; ring: number }
 export function kerbDoorLeaves(d: KerbDoor, sketch: boolean) { return d.wide || (sketch && d.plain) ? 2 : 1; }
 export function kerbDoorPanel(d: KerbDoor, sketch: boolean) { return sketch ? SK_PAPER : d.panel; }
-export function doorWindow(d: KerbDoor, storybook: boolean, sketch: boolean): LeafWindow | null {
-  const P = STORY_PORTHOLE, two = kerbDoorLeaves(d, sketch) === 2;
-  if (storybook && !d.plain) return { y: P.y, w: 2 * P.r, h: 2 * P.r, color: P.glass, round: true, ring: P.ring };
+export function doorWindow(d: KerbDoor, whimsy: boolean, sketch: boolean): LeafWindow | null {
+  const P = WHIMSY_PORTHOLE, two = kerbDoorLeaves(d, sketch) === 2;
+  if (whimsy && !d.plain) return { y: P.y, w: 2 * P.r, h: 2 * P.r, color: P.glass, round: true, ring: P.ring };
   if (sketch) return two ? { ...SK_WIDE_DOOR_WIN, color: SK_INK, round: false, ring: 0 } : { y: SK_DOOR_WIN.y, w: 2 * (d.half - SK_DOOR_WIN.inset), h: SK_DOOR_WIN.h, color: SK_INK, round: false, ring: 0 };
   if (d.plain) return null;
   return two ? { ...WIDE_DOOR_WIN, color: DOOR_GLASS, round: false, ring: 0 } : { y: DOOR_WIN.y, w: 2 * (d.half - DOOR_WIN.inset), h: DOOR_WIN.h, color: DOOR_GLASS, round: false, ring: 0 };

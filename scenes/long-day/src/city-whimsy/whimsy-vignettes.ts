@@ -1,12 +1,12 @@
-// The storybook city's own vignettes (vignettes.ts Kind), in the kinds table (vignettes.ts K) where they stood before.
+// The whimsy city's own vignettes (vignettes.ts Kind), in the kinds table (vignettes.ts K) where they stood before.
 import type { Ctx, Kind, Vig } from "../vignettes.ts";
-import { along, cast, castAt, city, clamp01, day, frameOf, furniture, leash, OLD_HAIR, P, ramp, sideOk, sitting, spanOf, story, toStreet, vEase, wet, Y0 } from "../vignettekit.ts";
+import { along, cast, castAt, city, clamp01, day, frameOf, furniture, leash, OLD_HAIR, P, ramp, sideOk, sitting, spanOf, whimsy, toStreet, vEase, wet, Y0 } from "../vignettekit.ts";
 import { PANTS, SHIRTS, SKINS, swingBody, walkSwing } from "../bodies.ts";
 import { PK } from "../cityprobes.ts";
 import { pick } from "../rng.ts";
 import { SIM_DT } from "../sim.ts";
 
-export type StoryVK = "knitter" | "fluffBird" | "stiltPet" | "hatStack";
+export type WhimsyVK = "knitter" | "fluffBird" | "stiltPet" | "hatStack";
 
 // A stroller's legs swing 0.8 of a stride's phase per metre, which keeps the planted foot within
 // 0.07 m of where it came down; walkSwing's own rate of 1 slides it back about 0.2 m a step.
@@ -21,7 +21,7 @@ function strollStep(v: Vig, speed: number) {
   v.st[1] += v.st[0] * speed * SIM_DT;
   if ((v.st[0] > 0 && v.st[1] > sp.a1 - 3) || (v.st[0] < 0 && v.st[1] < sp.a0 + 3)) v.st[0] = -v.st[0];
 }
-// A stroll along a block side and back (the storybook's pet walker and hat balancer): someone cast,
+// A stroll along a block side and back (the whimsy's pet walker and hat balancer): someone cast,
 // colours of their own after (four of `cols`), and in st[1] where along they are, st[0] which way.
 function strollPlace(v: Vig, c: Ctx, r: () => number, cols: number[]) {
   if (!sideOk(c, v.bx, v.bz, v.side)) return false;
@@ -39,12 +39,12 @@ function strollPlace(v: Vig, c: Ctx, r: () => number, cols: number[]) {
 // foot sweeps the half stride ahead of the body's middle and a hind foot the half behind, so the
 // legs on one side never cross.
 const PET_STRIDE = 0.7, PET_DUTY = 0.75, PET_L1 = 0.34, PET_L2 = 0.92;
-export const STORY_VIG: Record<StoryVK, Kind> = {
-  // In the storybook city someone sits on a bench knitting a striped scarf so long it has spilled off
+export const WHIMSY_VIG: Record<WhimsyVK, Kind> = {
+  // In the whimsy city someone sits on a bench knitting a striped scarf so long it has spilled off
   // the bench and wanders away along the pavement, growing as they knit; their ball of yarn sits at
   // their feet, now and then rolling off a little and back.
   knitter: {
-    w: (d, c) => (c.plan.style.theme?.id === "storybook" && city(d, "park", "commercial", "downtown", "residential") && !wet(c) && day(c, 7, 20) ? 2.2 : 0), trigger: 0,
+    w: (d, c) => (c.plan.style.theme?.id === "whimsy" && city(d, "park", "commercial", "downtown", "residential") && !wet(c) && day(c, 7, 20) ? 2.2 : 0), trigger: 0,
     place(v, c, r, V) {
       const b = furniture(c, v.bx, v.bz, v.side, PK.bench, V);
       if (!b.length) return false;
@@ -79,11 +79,11 @@ export const STORY_VIG: Record<StoryVK, Kind> = {
     },
   },
 
-  // In the storybook city a round fluff-bird perches on top of a crook lamp, bobbing, its long tail
+  // In the whimsy city a round fluff-bird perches on top of a crook lamp, bobbing, its long tail
   // drooping in a curl and swaying; when the truck comes by it hops off, flutters round in a loop
   // and settles back on its lamp.
   fluffBird: {
-    w: (d, c) => (story(c) && d !== "industrial" && !wet(c) && day(c, 7, 19) ? 1.6 : 0), trigger: 0,
+    w: (d, c) => (whimsy(c) && d !== "industrial" && !wet(c) && day(c, 7, 19) ? 1.6 : 0), trigger: 0,
     place(v, c, r, V) {
       const l = furniture(c, v.bx, v.bz, v.side, PK.lamp, V, 2);
       if (!l.length) return false;
@@ -101,7 +101,7 @@ export const STORY_VIG: Record<StoryVK, Kind> = {
     },
     draw(v, F, t, D) {
       const f = frameOf(v.bx, v.bz, v.side, v.a), body = v.c[0], tail = v.c[1], ph = v.c[2];
-      // (The crook's highest point: storybook-buildings-town.ts storyLamp, 0.92 m of its 1.5 m
+      // (The crook's highest point: whimsy-buildings-town.ts whimsyLamp, 0.92 m of its 1.5 m
       // reach out over the street from the pole, 6.68 m up.)
       let [x, z] = P(f, v.a, v.n - 0.92), y = 6.68 + 0.075, yaw = f.h0 + Math.sin(t * 0.4 + ph) * 0.8, flap: number | null = null;
       const fl = D.st[0] === 1 ? (t - D.st[1]) / 8 : -1;
@@ -110,7 +110,7 @@ export const STORY_VIG: Record<StoryVK, Kind> = {
         x += Math.cos(f.h0) * Math.sin(ang) * 5 * k - Math.sin(f.h0) * (1 - Math.cos(ang)) * 2.5; z += -Math.sin(f.h0) * Math.sin(ang) * 5 * k - Math.cos(f.h0) * (1 - Math.cos(ang)) * 2.5;
         y += 2.5 * k; yaw = f.h0 + ang + Math.PI / 2; flap = t * 20;
       }
-      // (Big for a bird, as the storybook's are: it has to read at the top of a lamp.)
+      // (Big for a bird, as the whimsy's are: it has to read at the top of a lamp.)
       const S = BIRD_S, hop = flap === null ? Math.max(0, Math.sin(t * 3 + ph)) ** 6 * 0.08 * S : 0;
       const fx = Math.cos(yaw), fz = -Math.sin(yaw), rx = Math.sin(yaw), rz = Math.cos(yaw), by = y + 0.2 * S + hop;
       const at = (f: number, r: number): [number, number] => [x + (fx * f + rx * r) * S, z + (fz * f + rz * r) * S];
@@ -131,11 +131,11 @@ export const STORY_VIG: Record<StoryVK, Kind> = {
     },
   },
 
-  // In the storybook city someone walks their pet along the pavement: a round ball of fur stepping
+  // In the whimsy city someone walks their pet along the pavement: a round ball of fur stepping
   // high on four long jointed legs, on a leash. Now and then it stops to bounce on the spot, and
   // the owner waits; at the end of the block side they turn back.
   stiltPet: {
-    w: (d, c) => (story(c) && city(d, "residential", "park", "commercial", "downtown") && !wet(c) && day(c, 7, 19) ? 1.4 : 0), trigger: 0,
+    w: (d, c) => (whimsy(c) && city(d, "residential", "park", "commercial", "downtown") && !wet(c) && day(c, 7, 19) ? 1.4 : 0), trigger: 0,
     place(v, c, r) { return strollPlace(v, c, r, [0xff7fb5, 0x6fe0e8, 0xf2c230, 0xa6e05a, 0x9a6cf0, 0xfff3dc]); },
     step(v) { strollStep(v, petPause(v.t) ? 0 : 1.0); },
     draw(v, F, t, D) {
@@ -176,10 +176,10 @@ export const STORY_VIG: Record<StoryVK, Kind> = {
     },
   },
 
-  // In the storybook city someone walks along with a stack of six hats on their head, swaying, their
+  // In the whimsy city someone walks along with a stack of six hats on their head, swaying, their
   // arms out to keep it up; at the end of the block side they turn back.
   hatStack: {
-    w: (d, c) => (story(c) && city(d, "commercial", "downtown", "residential") && !wet(c) && c.w.storm < 0.5 && day(c, 8, 19) ? 1.2 : 0), trigger: 0,
+    w: (d, c) => (whimsy(c) && city(d, "commercial", "downtown", "residential") && !wet(c) && c.w.storm < 0.5 && day(c, 8, 19) ? 1.2 : 0), trigger: 0,
     place(v, c, r) { return strollPlace(v, c, r, [0xe8333a, 0xf2c230, 0x14a3a0, 0x7a4fd8, 0xd83a9a, 0xff8a1e]); },
     step(v) { strollStep(v, 0.8); },
     draw(v, F, t, D) {

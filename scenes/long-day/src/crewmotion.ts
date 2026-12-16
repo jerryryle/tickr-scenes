@@ -1,6 +1,6 @@
 // The crew's motion off the clock (crew.ts Crew): how the driver climbs in and out of the cab and
 // the bed, works the cab door, the ramp and the lift gate, reaches, crouches and takes up the hand
-// tools, as pure functions of the chore and its progress; and how the storybook driver's stovepipe
+// tools, as pure functions of the chore and its progress; and how the whimsy driver's stovepipe
 // bends to stay inside a cab (fitStovepipe). The measures the crew is posed by are here too.
 import { ARM_U, CHARACTER_HIP_Y, Character, HIP_Y, LEG_L, LEG_U, SHOULDER_Y, blendPose } from "./character.ts";
 import type { BodyPose } from "./character.ts";
@@ -14,7 +14,7 @@ import { Truck, ease } from "./truck.ts";
 import { SPECS, UNDERRIDE_Y, truckLayout } from "./truckspec.ts";
 import { ARM_F } from "./character.ts";
 import * as THREE from "three@0.187.0";
-// fitStovepipe bends the storybook driver's stovepipe (Character.hatBend) just as far as it must
+// fitStovepipe bends the whimsy driver's stovepipe (Character.hatBend) just as far as it must
 // so that none of it pokes out of a cab it is in. The hat is in a cab when its band is, and then a
 // tier's corner pokes out when it is outside the cab (Truck.cabPlace), unless it is out past the
 // cab's side, through the driver's door. The forward bends are tried from none outwards, then the

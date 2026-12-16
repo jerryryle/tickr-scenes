@@ -55,20 +55,19 @@ Three alternatives lost.
 ## The catalogue
 
 The catalogue holds 35 cities: five for each real style (coastal, metro, desert, brick,
-mainstreet and port), one storybook town, and four towns of a style of their own. Ravensgate,
-the one Victorian town, took the fifth storybook town's place on its roads. Inkwell, the one
+mainstreet and port), one whimsy town, and four towns of a style of their own. Ravensgate,
+the one Victorian town, took the fifth whimsy town's place on its roads. Inkwell, the one
 sketch town, took Tumbledown Tuft's, Storybrook, the one pop-up town, took Wumbleton's, and
-Futura, the one fair town, took Higgle-on-the-Wobble's. The Victorian, sketch, pop-up and fair
-styles are real styles to the visit planner, so Ravensgate, Inkwell, Storybrook and Futura come
-up as often as any other real city. A city's id is `<style>-<slug>`, where the slug is
+Futura, the one fair town, took Higgle-on-the-Wobble's. The visit planner treats
+every city alike, whatever its style. A city's id is `<style>-<slug>`, where the slug is
 its name in lower-case kebab form, so "Golden Hollow" is `coastal-golden-hollow`.
 A city is in the catalogue once its folder is in `src_world/city-<style>/` and `src/world.ts` lists its id.
 The visit planner picks from the list by position, so a new city goes at the end of it.
 
 A city's file decides whether it has a freeway, and each style keeps a mix of cities with and
-without one. It also decides whether the city is a hill town. Millbrook is the only one. A city's
-size is whatever its file lays out. The `cityMinutes` setting changes only the time the truck
-spends in a city, through the number of jobs and the length of its route.
+without one. It also decides whether the city is a hill town, and "Hill towns" lists the ones that
+are. A city's size is whatever its file lays out. The `cityMinutes` setting changes only the time
+the truck spends in a city, through the number of jobs and the length of its route.
 
 ## Files and folders
 
@@ -86,16 +85,16 @@ src/
   world-roads.ts                         the world graph's roads and the world map's layout
   city-metro/
     metro-style.ts                       the metro style
-  city-storybook/
-    storybook-style.ts                   the storybook style
-    storybook-theme.ts                   its per-frame work: the works' machinery, the cartoon trucks
-    storybook-city.ts                    its landmark, trades, names, freight and traffic
-    storybook-build.ts                   its builder hooks in place of the shared builders' pieces
-    storybook-vignettes.ts               its own street vignettes
-    storybook-buildings-town.ts          the town's buildings, trees and lamps
-    storybook-landmark-knitting-works.ts the knitting works
-    storybook-trades.ts                  the emblems over its trades' doors
-    storybook-street.ts                  its signals, street furniture, scarf, balloon and paving
+  city-whimsy/
+    whimsy-style.ts                      the whimsy style
+    whimsy-theme.ts                      its per-frame work: the works' machinery, the cartoon trucks
+    whimsy-city.ts                       its landmark, trades, names, freight and traffic
+    whimsy-build.ts                      its builder hooks in place of the shared builders' pieces
+    whimsy-vignettes.ts                  its own street vignettes
+    whimsy-buildings-town.ts             the town's buildings, trees and lamps
+    whimsy-landmark-knitting-works.ts    the knitting works
+    whimsy-trades.ts                     the emblems over its trades' doors
+    whimsy-street.ts                     its signals, street furniture, scarf, balloon and paving
   city-sketch/
     sketch-style.ts                      the sketch style
     sketch-theme.ts                      its per-frame work: the press, the pencil pass, the inked trucks
@@ -149,7 +148,7 @@ src_world/
     grand-central/
       grand-central.ts                   a city file
       grand-central-contents.ts          its contents file
-  city-storybook/
+  city-whimsy/
     fizzlebury/
       fizzlebury.ts
       fizzlebury-contents.ts
@@ -163,7 +162,7 @@ A city file is `<slug>.ts` and its contents file `<slug>-contents.ts`. An asset 
 is `<slug>-<asset type>-<asset name>.ts` in its style's folder in `src/`, and an asset a style
 shares is `<style>-<asset type>-<asset name>.ts` in the same folder. The asset type is a word such as
 `vehicle`, `vignette`, `landmark` or `buildings`. A style's own definition is `<style>-style.ts`,
-and `src/styles.ts` holds the shared `CityStyle` type and the list of the ten styles. Assets every
+and `src/styles.ts` holds the shared `CityStyle` type and the list of the eleven styles. Assets every
 style uses, such as `cars.ts` and `boats.ts`, sit in `src/` itself.
 
 Every file exports a uniquely named constant, such as `CITY_METRO_GRAND_CENTRAL` or
@@ -248,7 +247,9 @@ origin and heading the item is drawn in; an item drawn in its tile's own frame l
 fields are the choices that make the item look as it does, such as a building's footprint, floors,
 wall colour, facade tiles and awning. The seed draws the fine detail no field names, such as a
 rooftop unit's place or a window's light. A recipe's seed is a hash of the recipe itself unless it
-carries its own (`s`), so an edit to one recipe changes no other recipe's detail.
+carries its own (`s`), so an edit to one recipe changes no other recipe's detail. The whimsy
+city's kinds (`whimsyLot`, `whimsyGarden`, `whimsyTower`) are hashed under their old names, which
+began with `story`, so the rename left their detail as it was (`seedOf` in `src/contents.ts`).
 
 The contents are listed under what owns them.
 
@@ -768,7 +769,7 @@ looking from a to b. The map holds these fields.
    on a freeway city's way in. The scene rounds each change of grade in the heights into a curve
    (`VERTICAL_CURVE` in `src/country.ts`), so a crest stands lower than its map says and a dip
    higher.
-3. Its land every 10 m: how much of it is b's (the rest is a's), how much of the storybook's
+3. Its land every 10 m: how much of it is b's (the rest is a's), how much of the whimsy's
    creeps in, how much of a Victorian city's has (`period`), and how much of it is coast. The
    period rises from 900 m short of a Victorian city's gate to 150 m short of it, and the trucks
    turn into carriages where it passes a half (`CARRIAGE_BAND` in `src/carriage.ts`). How far the
@@ -944,15 +945,15 @@ a hill town's files is lost at the next `WRITE=1`.
    last, after a city is drafted or relotted or a hill town is drawn afresh, again and again until it
    changes nothing. It leaves out a hill house that no path reaches.
 
-## The storybook city's trades
+## The whimsy city's trades
 
-The storybook towns have their own trades and the knitting works, and no facility of any other
-city's. The trades are the facilities in `src/facilities.ts` whose ids start with `sb` (each marked
-`story`). A storybook city draws them by district, and every other city draws only the rest
-(`facilityAt`). Every trade is a kerb stop, so the works' dock is a storybook town's only site.
+The whimsy towns have their own trades and the knitting works, and no facility of any other
+city's. The trades are the facilities in `src/facilities.ts` whose ids start with `wh` (each marked
+`whimsy`). A whimsy city draws them by district, and every other city draws only the rest
+(`facilityAt`). Every trade is a kerb stop, so the works' dock is a whimsy town's only site.
 
 The four towns were given their trades in one pass when the trades were made. Each block but the
-works took the trade a storybook city with no file would draw for it, by its district and its key.
+works took the trade a whimsy city with no file would draw for it, by its district and its key.
 The blocks that had held a modern dock, stand, garage or rental lot were relotted
 (`make relot ... SITES=1`), their doors redrafted and their stops cleared as step 5 of "Authoring"
 says. A town's plaza stays on the block its contents put it on (`CityPlan.plaza`), so a change of
@@ -974,7 +975,7 @@ checks every road map, and `test/world.ts` the world graph and the planner.
 ## The sketch city's trades
 
 Inkwell, the sketch town, has its own trades and the printing works, and no facility of any other
-city's, in the way the storybook towns have theirs. The trades are the facilities in
+city's, in the way the whimsy towns have theirs. The trades are the facilities in
 `src/facilities.ts` whose ids start with `sk` (each marked `ink`): the pencil, ink and paper
 makers, the stationer, the bindery and the other trades of drawing and printing, with a bakery, a
 grocer and the town's own houses, flats and Ryder depot. Every trade is a kerb stop, so the
@@ -988,7 +989,7 @@ the README, under "Source".
 ## The pop-up city's trades
 
 Storybrook, the pop-up town, has its own trades and the box works, and no facility of any other
-city's, in the way the storybook towns and Inkwell have theirs. The trades are the facilities in
+city's, in the way the whimsy towns and Inkwell have theirs. The trades are the facilities in
 `src/facilities.ts` whose ids start with `pp` (each marked `pop`). Most make things that fold or
 are made of paper and card, such as the lantern maker, the map folder, the folding-chair works and
 the toy-theatre maker. The rest are the town's everyday shops, its houses, flats and Ryder depot,

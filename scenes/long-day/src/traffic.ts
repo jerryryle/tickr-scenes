@@ -66,7 +66,7 @@ interface Car {
   lastO?: number; mergeUp?: boolean;   // the path's lane offset last step, and which way it last moved   // pedT: how long a pedestrian has held it up   // the vehicle it is held up close behind (-1: none, or not a vehicle), and how long it has crawled (< 0.5 m/s)
   x: number; z: number; h: number; px: number; pz: number; ph: number;   // pose now and one step ago
   yaw: number; pyaw: number;           // yaw is the heading its body is drawn at (steer), now and one step ago
-  odo?: number; podo?: number;         // this is how far it has come (m), now and one step ago (a rig's stride follows it: storyvehicles.ts)
+  odo?: number; podo?: number;         // this is how far it has come (m), now and one step ago (a rig's stride follows it: whimsyvehicles.ts)
   cable: boolean; id: number; model: TruckModel | null;   // model: a Ryder truck's
 }
 

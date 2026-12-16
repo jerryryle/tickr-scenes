@@ -15,12 +15,12 @@ import { NIGHT_GLOW } from "./nightlight.ts";
 import { hash2 } from "./rng.ts";
 import { FACADE, FACADE_GRID, FACADE_KINDS, FACADE_PALE_GLASS, FACADE_ROWS, FACADE_TILE, FACADE_VARIANTS } from "./facadetiles.ts";
 
-// The storybook city's facade kinds, whose windows glow after dark in candle, rose and butter, a
+// The whimsy city's facade kinds, whose windows glow after dark in candle, rose and butter, a
 // little dimmer than other cities' so the hue survives the board; more of them lit, and the shops'
-// always (STORY_SHOP_KINDS). A new storybook kind belongs in the first list, and a shop's in both
-// (test/storybook.ts checks every FACADE kind named STORY*).
-export const STORY_WINDOW_KINDS: readonly number[] = [FACADE.STORYBOOK, FACADE.STORY_SHOP, FACADE.STORY_DOOR, FACADE.STORY_WORKS, FACADE.STORY_SHOPWIN, FACADE.STORY_ALT, FACADE.STORY_PICKET];
-export const STORY_SHOP_KINDS: readonly number[] = [FACADE.STORY_SHOP, FACADE.STORY_SHOPWIN];
+// always (WHIMSY_SHOP_KINDS). A new whimsy kind belongs in the first list, and a shop's in both
+// (test/whimsy.ts checks every FACADE kind named WHIMSY*).
+export const WHIMSY_WINDOW_KINDS: readonly number[] = [FACADE.WHIMSY, FACADE.WHIMSY_SHOP, FACADE.WHIMSY_DOOR, FACADE.WHIMSY_WORKS, FACADE.WHIMSY_SHOPWIN, FACADE.WHIMSY_ALT, FACADE.WHIMSY_PICKET];
+export const WHIMSY_SHOP_KINDS: readonly number[] = [FACADE.WHIMSY_SHOP, FACADE.WHIMSY_SHOPWIN];
 // GLSL: 1.0 when the float `kind` is one of ks, else 0.0.
 const kindIn = (ks: readonly number[]) => ks.length ? "(" + ks.map((k) => `step(abs(kind - ${glslFloat(k)}), 0.5)`).join(" + ") + ")" : "0.0";
 
@@ -111,8 +111,8 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
 #endif`)
       // After dark (atmosphere.ts): about half the windows lit, one room per bay and floor (offices
       // and lobbies: two per bay, and more of them lit), in warm lamplight, cool office light or
-      // a television's blue (the Victorian city's tiles: only gaslight; the storybook's: STORY_WINDOW_KINDS), each a little brighter or dimmer; and the streetlight heads
-      // (aux.z = -2) glowing, gas lanterns (aux.z = -5) a dimmer orange, and the storybook's lanterns (aux.z = -6, SB_GLOW) in their own colour. The mask says which pixels are glass and how brightly they glow
+      // a television's blue (the Victorian city's tiles: only gaslight; the whimsy's: WHIMSY_WINDOW_KINDS), each a little brighter or dimmer; and the streetlight heads
+      // (aux.z = -2) glowing, gas lanterns (aux.z = -5) a dimmer orange, and the whimsy's lanterns (aux.z = -6, WH_GLOW) in their own colour. The mask says which pixels are glass and how brightly they glow
       // (blinds, curtains).
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
   {
@@ -121,14 +121,14 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
     vec2 cid = floor(vAux.xy * vec2(1.0 + work, 1.0)) + vec2(tileId * 7.13, tileId * 3.7);
     float r1 = fract(sin(dot(cid, vec2(12.9898, 78.233))) * 43758.5453);
     float r2 = fract(sin(dot(cid, vec2(39.3468, 11.1351))) * 24634.6345);
-    float story = ${kindIn(STORY_WINDOW_KINDS)};
-    float lit = max(step(0.5 - 0.15 * work - 0.12 * story, r1), ${kindIn(STORY_SHOP_KINDS)});
+    float whimsy = ${kindIn(WHIMSY_WINDOW_KINDS)};
+    float lit = max(step(0.5 - 0.15 * work - 0.12 * whimsy, r1), ${kindIn(WHIMSY_SHOP_KINDS)});
     vec3 warm = vec3(1.0, 0.75, 0.4), cool = vec3(0.7, 0.78, 0.9), tv = vec3(0.45, 0.55, 1.0) * 0.6;
     vec3 lc = work > 0.5 ? mix(cool, warm, step(0.8, r2)) : r2 < 0.1 ? tv : r2 < 0.28 ? mix(warm, cool, 0.5) : warm;
     lc = mix(lc, warm * vec3(1.0, 0.92, 0.8), step(18.5, kind) * step(kind, 26.5));   // (the Victorian city's kinds: warm gaslight only)
-    // (The storybook's: candle, rose and butter, saturated in linear light so the hue survives sRGB.)
+    // (The whimsy's: candle, rose and butter, saturated in linear light so the hue survives sRGB.)
     vec3 sc = r2 < 0.34 ? vec3(1.0, 0.4, 0.08) : r2 < 0.67 ? vec3(1.0, 0.3, 0.26) : vec3(1.0, 0.68, 0.19);
-    lc = mix(lc, sc * 0.9, story);
+    lc = mix(lc, sc * 0.9, whimsy);
     float bright = 0.7 + 0.45 * fract(r2 * 7.0);
     // (The fair's bands nearly all lit in cream, and its walls floodlit from the foot, brightest low.)
     lit = max(lit, pale * step(0.1, r1)); lc = mix(lc, vec3(1.0, 0.78, 0.46), pale); bright = mix(bright, 1.05 + 0.15 * fract(r2 * 7.0), pale);
@@ -204,7 +204,7 @@ export function facadeBox(b: Batch, x0: number, z0: number, x1: number, z1: numb
   return y;
 }
 
-// Wall an n-sided prism (the storybook city's round towers and houses) centred on (cx, cz), its
+// Wall an n-sided prism (the whimsy city's round towers and houses) centred on (cx, cz), its
 // corners R out at angles rot + 2*PI*i/n (x = cos, z = sin), with facade bands stacked from y0, a
 // tile's bays to each side. Side `doorFacet` (between corners i and i + 1, facing angle rot +
 // (i + 0.5) * 2 * PI / n) gets `doorTile` on its first storey, a whole tile, for a painted door.

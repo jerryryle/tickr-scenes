@@ -1,8 +1,8 @@
 // The kinds of vehicle in town traffic (traffic.ts), as the simulation knows them: their size, top
 // speed, odds, tints and how many of each may be about at once. Their models are built from these
-// elsewhere (cars.ts for the cars, and each city's rigs: storyvehicles.ts, victorian-vehicles.ts,
+// elsewhere (cars.ts for the cars, and each city's rigs: whimsyvehicles.ts, victorian-vehicles.ts,
 // sketch-vehicles.ts and popup-vehicles.ts), so that street life steps without the drawing code.
-import { SB } from "./city-storybook/storybook-palette.ts";
+import { WH } from "./city-whimsy/whimsy-palette.ts";
 import { SK_PAPER } from "./city-sketch/sketch-style.ts";
 import { KG } from "./city-popup/popup-palette.ts";
 
@@ -15,7 +15,7 @@ export const CAR_SIZE: Record<CarKind, { len: number; width: number }> = {
 
 // A kind of vehicle: its length and width (m), top speed (m/s), odds of being picked in a city whose
 // style names none (styles.ts CityStyle traffic), body tints (null keeps the painted colours), how
-// many may be about at once. `rig` marks one of a city's own rigs (storyvehicles.ts StoryRig), whose
+// many may be about at once. `rig` marks one of a city's own rigs (whimsyvehicles.ts WhimsyRig), whose
 // stride is part of its state, and `bends` one posed from its path's curve too (the pop-up town's bus).
 export interface VehicleKindSpec { id: string; len: number; width: number; vmax: number; weight: number; colors: number[] | null; cap: number; rig?: boolean; bends?: boolean }
 // A rig always takes a tint.
@@ -25,18 +25,18 @@ const CAR_COLORS = [0xb22222, 0x1f4fa0, 0xe8e8e8, 0x222428, 0x7a7f86, 0xd4a017, 
 const car = (id: string, size: CarKind, vmax: number, weight: number, colors: number[] | null, cap: number): VehicleKindSpec => ({ id, ...CAR_SIZE[size], vmax, weight, colors, cap });
 const rig = (id: string, len: number, width: number, vmax: number, cap: number, colors: number[], bends?: boolean): RigKind => ({ id, len, width, vmax, weight: 0, colors, cap, rig: true, ...(bends ? { bends } : {}) });
 
-// The storybook city's contraptions share one set of tints.
-const STORY_TINTS = [SB.pink, SB.aqua, SB.mustard, SB.violet, SB.mint, SB.orange, SB.coral, SB.lime, SB.teal, SB.magenta];
+// The whimsy city's contraptions share one set of tints.
+const WHIMSY_TINTS = [WH.pink, WH.aqua, WH.mustard, WH.violet, WH.mint, WH.orange, WH.coral, WH.lime, WH.teal, WH.magenta];
 
 // Futura's concept cars share the fair's pastels: coral, aqua, pale yellow, pink, turquoise, sky, teal and a deeper coral.
 export const FAIR_TINTS = [0xf08a6e, 0x9fd8d6, 0xf2dc8a, 0xf2b0bc, 0x4fb8c0, 0x8ab8e0, 0x2fb3a8, 0xe8604c];
 
 // (Kept in this order: a city picks among them in it.)
 const RIG_KINDS: RigKind[] = [
-  // The storybook city's (storybook-city.ts STORY_TRAFFIC).
-  rig("hamster", 3.0, 1.8, 7, 8, STORY_TINTS), rig("strider", 3.2, 2.2, 7, 8, STORY_TINTS), rig("caterpillar", 8.6, 2.3, 6, 4, STORY_TINTS),
-  rig("pogo", 2.2, 1.7, 7, 8, STORY_TINTS), rig("unicycle", 2.1, 1.4, 6, 8, STORY_TINTS), rig("balloon", 3.0, 2.4, 6, 4, STORY_TINTS),
-  rig("teacup", 2.8, 2.8, 6, 8, STORY_TINTS), rig("snail", 4.2, 1.8, 4, 8, STORY_TINTS),
+  // The whimsy city's (whimsy-city.ts WHIMSY_TRAFFIC).
+  rig("hamster", 3.0, 1.8, 7, 8, WHIMSY_TINTS), rig("strider", 3.2, 2.2, 7, 8, WHIMSY_TINTS), rig("caterpillar", 8.6, 2.3, 6, 4, WHIMSY_TINTS),
+  rig("pogo", 2.2, 1.7, 7, 8, WHIMSY_TINTS), rig("unicycle", 2.1, 1.4, 6, 8, WHIMSY_TINTS), rig("balloon", 3.0, 2.4, 6, 4, WHIMSY_TINTS),
+  rig("teacup", 2.8, 2.8, 6, 8, WHIMSY_TINTS), rig("snail", 4.2, 1.8, 4, 8, WHIMSY_TINTS),
   // The Victorian city's (victorian-city.ts VIC_TRAFFIC).
   rig("hansom", 5.2, 1.7, 5, 6, [0x2a2a2e, 0x5a2228, 0x2e4a36, 0x2a3450, 0x6a4a2a]),
   rig("growler", 5.6, 1.8, 4.5, 7, [0x3e3222, 0x2a3450, 0x5a2228, 0x8a7a3a, 0x2e4a36]),

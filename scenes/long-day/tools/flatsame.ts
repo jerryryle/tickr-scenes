@@ -1,7 +1,7 @@
 // Format-1 cities stay byte-identical while hill towns are added (docs/long-day-cities.md, "Hill
 // towns"); run by `make flatsame`. It lives in tools/ because its baseline is a
 // local file in the git-ignored build folder, which `make test` could not rely on. It hashes every chunk of one catalogue city of each style
-// (the hill towns, Millbrook and Ravensgate, excepted, so the Victorian style has none): each mesh's buffers and transform, its lamp sites,
+// (the hill towns excepted, so the Victorian style has none): each mesh's buffers and transform, its lamp sites,
 // its rental lots' stalls, every block's pavement obstacles and parked cars, and each kerb door's
 // format-1 fields in a fixed order. It also hashes a 20-minute journey for seeds 0, 2 and 7: the
 // truck's pose, truckLift and pathY each second, one hash per city visited.
@@ -25,7 +25,7 @@ const fs = proc.getBuiltinModule("node:fs");
 const write = argv[0] === "--write" ? argv[1] : null, basePath = write ?? argv[0] ?? "build/hill/baseline/flatsame.json";
 if (!write && !fs.existsSync(basePath)) { console.log(`FAIL: no baseline at ${basePath}; write one from the base commit with --write`); proc.exit(1); }
 const CITIES = ["brick-foundry-falls", "coastal-bayview", "desert-palm-vista", "mainstreet-elm-grove", "metro-midtown", "port-north-harbor",
-  "fair-futura", "storybook-fizzlebury", "popup-storybrook", "sketch-inkwell"];
+  "fair-futura", "whimsy-fizzlebury", "popup-storybrook", "sketch-inkwell"];
 const SEEDS = [0, 2, 7], MINUTES = 20;
 
 // (FNV-1a over 32-bit words.)

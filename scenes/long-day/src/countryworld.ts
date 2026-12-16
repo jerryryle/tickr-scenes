@@ -45,8 +45,8 @@ import { PondSite, pondShape, pondWater } from "./pond.ts";
 import { rockCluster } from "./rocks.ts";
 import type { PylonAt } from "./pylon.ts";
 import type { RoadItems, RoadMapPiece } from "./roadmap.ts";
-import { SB_STREET } from "./city-storybook/storybook-buildings-town.ts";
-import { SB } from "./city-storybook/storybook-palette.ts";
+import { WH_STREET } from "./city-whimsy/whimsy-buildings-town.ts";
+import { WH } from "./city-whimsy/whimsy-palette.ts";
 import { vicFingerPost } from "./city-victorian/victorian-street.ts";
 import { carriageAt } from "./carriage.ts";
 import { applyPaintTint, CarFleet, carKindAt, carPaintAt, GLASS, headLamp, parkedCar, tailLamp } from "./cars.ts";
@@ -54,10 +54,10 @@ import type { CarKind } from "./vehiclekinds.ts";
 import { buildFreeway } from "./freeway.ts";
 import { FW_TIP } from "./freewaygeom.ts";
 import { PAVE_ASPHALT, PAVE_MACADAM } from "./paving.ts";
-import { SB_COBBLES } from "./city-storybook/storybook-street.ts";
+import { WH_COBBLES } from "./city-whimsy/whimsy-street.ts";
 import { vicRigs } from "./city-victorian/victorian-vehicles.ts";
-import { storyRigs } from "./storyvehicles.ts";
-import type { RigState, StoryRig } from "./storyvehicles.ts";
+import { whimsyRigs } from "./whimsyvehicles.ts";
+import type { RigState, WhimsyRig } from "./whimsyvehicles.ts";
 import { boatAt, deckW, hull, wedge } from "./boats.ts";
 import { applySketchTone, InkBatch, skFillMaterial, skHash, skLandInkMaterial } from "./sketch.ts";
 import { SK_PAPER } from "./city-sketch/sketch-style.ts";
@@ -84,9 +84,9 @@ const ONCOMING_PAINTS = [0xc0392b, 0x2e6fb2, 0xe8e8e0, 0x2a2b2e, 0x8a9aa6, 0x2e8
 // on the country roads.
 const ONCOMING_RIGS = ["growler", "dray", "coalcart", "horseback", "coster", "growler", "coalcart", "dray", "horseback", "hansom", "pennyfarthing", "traction"];
 
-// Near a storybook city (where its reach, CountryRoad.themeAt, passes STORY_MODERN) what comes the other
-// way is one of its contraptions (storyvehicles.ts), painted from STORY_PAINTS.
-const STORY_PAINTS = [SB.red, SB.teal, SB.violet, SB.mustard, SB.pink, SB.lime];
+// Near a whimsy city (where its reach, CountryRoad.themeAt, passes WHIMSY_MODERN) what comes the other
+// way is one of its contraptions (whimsyvehicles.ts), painted from WHIMSY_PAINTS.
+const WHIMSY_PAINTS = [WH.red, WH.teal, WH.violet, WH.mustard, WH.pink, WH.lime];
 
 // RoadRigs draws the rigs met on the road: a part of every rig of a kind is one instanced mesh,
 // made the first time one is met, its pure white repainted per vehicle (cars.ts applyPaintTint).
@@ -96,7 +96,7 @@ class RoadRigs {
   private m = new THREE.Matrix4(); private col = new THREE.Color();
   constructor(private parent: THREE.Object3D, private material: THREE.Material, private cap: number) {}
   begin() { for (const ms of this.meshes.values()) for (const m of ms) m.count = 0; }
-  add(rig: StoryRig, base: THREE.Matrix4, s: RigState, paint: number) {
+  add(rig: WhimsyRig, base: THREE.Matrix4, s: RigState, paint: number) {
     let ms = this.meshes.get(rig.id);
     if (!ms) {
       ms = rig.parts.map((build) => {
@@ -118,7 +118,7 @@ class RoadRigs {
 const SEG = 60;                  // segment length along the road (m); short, so building one never stalls a frame for long
 const SEG_AHEAD = 480, SEG_BEHIND = 300;
 const PRD_VERGE = 0.3;           // the share of the verge's 6 m bays near the pop-up town with a lollipop of their own (prdVerge)
-const STORY_STEPS = 8;           // the storybook's creep into the real land near it goes in this many steps (storyLook)
+const WHIMSY_STEPS = 8;           // the whimsy's creep into the real land near it goes in this many steps (whimsyLook)
 const SIDE_W = 170;
 // The roadside trees' kinds, as a map lists them (their index), and those with the darker greens.
 const TREE_KINDS = ["broad", "palm", "conifer", "tuft", "pancake", "droop", "spiral", "cactus", "shrub", "cypress"];
@@ -137,7 +137,7 @@ export const TRUCK_STOP_MODELS: TruckModel[] = ["box26", "box16", "tractor"];
 export function truckStopLooks(road: CountryRoad): [number, number, number][] {
   const R = road.geo, out: [number, number, number][] = [];
   for (const p of R.pieces) if (p.kind === "truckstop")
-    for (let a = p.s - 110; a <= p.s + 120; a += 3) for (const s of [a, R.length - a]) out.push([R.themeAt("storybook", s), carriageAt(R.themeAt("victorian", s)), R.halfOf("fair", s)]);
+    for (let a = p.s - 110; a <= p.s + 120; a += 3) for (const s of [a, R.length - a]) out.push([R.themeAt("whimsy", s), carriageAt(R.themeAt("victorian", s)), R.halfOf("fair", s)]);
   return out;
 }
 // A bridge's river runs this far out either side of the road (m): past the land's last column
@@ -149,14 +149,14 @@ const RIVER_N = 420, RIVER_STEP = 30;
 // billboards, and its signs are finger posts (vicFingerPost). The truck turns into a carriage at the
 // same point: its cab, back doors and exhaust change at half (truck.ts), as the oncoming traffic does.
 const PERIOD_MODERN = 0.5;
-// Where the storybook city has crept in further than this (CountryRoad.themeAt), the road keeps
+// Where the whimsy city has crept in further than this (CountryRoad.themeAt), the road keeps
 // nothing modern by it either: it turns the town's plum with its polka-dot centre line, has no
 // utility poles, pylons, wind turbines, steel silos or billboards, its distance boards are the
 // town's magenta, and the traffic met on it is the town's contraptions.
-const STORY_MODERN = 0.5;
+const WHIMSY_MODERN = 0.5;
 // Whether the road at s is past either city's point of no modern dress.
 const PYLON_GAP = 180;   // the power line's towers' spacing, along the road
-const unmodern = (R: { themeAt(id: ThemeId, s: number): number }, s: number) => R.themeAt("victorian", s) > PERIOD_MODERN || R.themeAt("storybook", s) > STORY_MODERN;
+const unmodern = (R: { themeAt(id: ThemeId, s: number): number }, s: number) => R.themeAt("victorian", s) > PERIOD_MODERN || R.themeAt("whimsy", s) > WHIMSY_MODERN;
 // This mixes colour a k of the way (0..1) to colour b, channel by channel.
 function lerpColor(a: number, b: number, k: number) {
   const ch = (sh: number) => Math.round(((a >> sh) & 255) * (1 - k) + ((b >> sh) & 255) * k) << sh;
@@ -354,8 +354,8 @@ export class CountryWorld {
   private m4 = new THREE.Matrix4(); private quat = new THREE.Quaternion(); private one = new THREE.Vector3(1, 1, 1); private v = new THREE.Vector3();
   // Per segment build state.
   private ox = 0; private oz = 0; private signNight = new SignNight(); private quads: Quad[] = []; private slots: number[] = []; private ads = false;
-  private story = false;   // (whether the segment has candy cobbles: candyGround)
-  // The ground for a segment with the storybook city's candy cobbles, which the shared ground
+  private whimsy = false;   // (whether the segment has candy cobbles: candyGround)
+  // The ground for a segment with the whimsy city's candy cobbles, which the shared ground
   // leaves out (longday.ts roadCandy); the shared one when unset (in tests).
   candyGround: THREE.Material | null = null;
 
@@ -406,31 +406,31 @@ export class CountryWorld {
   // A biome's look at (s, n), in the season there.
   private looks = new Map<string, BiomeLook & { cgreens: number[] }>();
   private tmpC = new THREE.Color();
-  // (Near the storybook city its colours and trees creep into the real land too: storyLook.)
+  // (Near the whimsy city its colours and trees creep into the real land too: whimsyLook.)
   private look(road: RoadView, sa: number, n = 0) {
     const id = road.biomeAt(sa, n), c = road.climateAt(sa, n);
-    if (id === "storybook") return this.lookOf(id, c);
-    const w = road.themeAt("storybook", sa);
-    return w > 0.04 ? this.storyLook(id, c, Math.min(STORY_STEPS, Math.round(w * STORY_STEPS))) : this.lookOf(id, c);
+    if (id === "whimsy") return this.lookOf(id, c);
+    const w = road.themeAt("whimsy", sa);
+    return w > 0.04 ? this.whimsyLook(id, c, Math.min(WHIMSY_STEPS, Math.round(w * WHIMSY_STEPS))) : this.lookOf(id, c);
   }
-  // This gives a real biome's look with some of the storybook's in it (q of STORY_STEPS). Its ground and
-  // fields grow brighter, towards the storybook's limes and pinks; candy-coloured crowns come among its
-  // greens, a storybook tree stands here and there among its own, and its own trees thin to the
-  // storybook's spacing.
-  private storyLook(id: BiomeId, c: Climate, q: number) {
-    const key = `${id}/${c.season}/${c.snowCover}/sb${q}`;
+  // This gives a real biome's look with some of the whimsy's in it (q of WHIMSY_STEPS). Its ground and
+  // fields grow brighter, towards the whimsy's limes and pinks; candy-coloured crowns come among its
+  // greens, a whimsy tree stands here and there among its own, and its own trees thin to the
+  // whimsy's spacing.
+  private whimsyLook(id: BiomeId, c: Climate, q: number) {
+    const key = `${id}/${c.season}/${c.snowCover}/wh${q}`;
     let l = this.looks.get(key);
     if (!l) {
-      const r = this.lookOf(id, c), sb = this.lookOf("storybook", c), w = q / STORY_STEPS;   // (sb is the storybook's look in the same climate: snowy where the real land is)
+      const r = this.lookOf(id, c), wh = this.lookOf("whimsy", c), w = q / WHIMSY_STEPS;   // (wh is the whimsy's look in the same climate: snowy where the real land is)
       const mix = (a: number, b: number, k: number) => this.tmpC.setHex(a).lerp(this.tmpC2.setHex(b), k).getHex();
       const candy = Math.round(w * 2 * r.greens.length);
       const greens = r.greens.map((g) => mix(g, 0x7ad04a, w * 0.5)), cgreens = r.cgreens.map((g) => mix(g, 0x7ad04a, w * 0.5));
-      for (let i = 0; i < candy; i++) { const g = sb.greens[i % sb.greens.length]; greens.push(g); cgreens.push(g); }
+      for (let i = 0; i < candy; i++) { const g = wh.greens[i % wh.greens.length]; greens.push(g); cgreens.push(g); }
       const odd = Math.round(w * 1.5 * r.trees.length), trees = [...r.trees];
-      for (let i = 0; i < odd; i++) trees.push(sb.trees[i % sb.trees.length]);
-      l = { ...r, ground: mix(r.ground, sb.ground, w * 0.8), ground2: mix(r.ground2, sb.ground2, w * 0.8), greens, cgreens, trees,
-        density: r.density + (sb.density - r.density) * w,
-        fields: r.fields?.map((f, i) => mix(f, sb.fields![i % sb.fields!.length], w * 0.8)) };
+      for (let i = 0; i < odd; i++) trees.push(wh.trees[i % wh.trees.length]);
+      l = { ...r, ground: mix(r.ground, wh.ground, w * 0.8), ground2: mix(r.ground2, wh.ground2, w * 0.8), greens, cgreens, trees,
+        density: r.density + (wh.density - r.density) * w,
+        fields: r.fields?.map((f, i) => mix(f, wh.fields![i % wh.fields!.length], w * 0.8)) };
       this.looks.set(key, l);
     }
     return l;
@@ -440,8 +440,8 @@ export class CountryWorld {
     let l = this.looks.get(key);
     if (!l) {
       const b = BIOMES[id];
-      // (The storybook country's trees keep their colours in every season, as its town's do.)
-      const keep = id === "storybook";
+      // (The whimsy country's trees keep their colours in every season, as its town's do.)
+      const keep = id === "whimsy";
       l = { ...b, ground: seasonGround(b.ground, c), ground2: seasonGround(b.ground2, c), greens: keep ? b.greens : seasonGreens(b.greens, c), cgreens: keep ? b.greens : seasonGreens(b.greens, c, true),
         fields: b.fields?.map((f) => seasonGround(f, c)) };
       this.looks.set(key, l);
@@ -611,20 +611,20 @@ export class CountryWorld {
       const tm = road.meetings[i];
       // (Horse-drawn where the meeting is in the Victorian city's reach, and slow: it still meets
       // the truck at tm.)
-      // (And a storybook contraption where the meeting is past STORY_MODERN.)
+      // (And a whimsy contraption where the meeting is past WHIMSY_MODERN.)
       const sm = road.sAt(tm), vic = road.themeAt("victorian", sm) > 0 ? vicRigs().find((r) => r.id === ONCOMING_RIGS[Math.floor(hash2(i, 0x0d, 0xa7, 0x52) * ONCOMING_RIGS.length)])! : null;
       // (And one of the sketch city's own, drawn for line, where its reach has most of the land: sketch-vehicles.ts.)
       const sk = road.themeAt("sketch", sm) > 0.5 ? skRigs().filter((r) => r.vmax > 6)[Math.floor(hash2(i, 0x0d, 0xa7, 0x54) * skRigs().filter((r) => r.vmax > 6).length)] : null;
       // (And one of Futura's concept cars, more of them the nearer the fair: fair-vehicles.ts.)
       const fr = road.themeAt("fair", sm) > hash2(i, 0x0d, 0xa7, 0x56) ? fairRigs().filter((r) => r.vmax > 6)[Math.floor(hash2(i, 0x0d, 0xa7, 0x55) * fairRigs().filter((r) => r.vmax > 6).length)] : null;
-      const rig: StoryRig | null = vic ?? sk ?? fr ?? (road.themeAt("storybook", sm) > STORY_MODERN ? storyRigs()[Math.floor(hash2(i, 0x0d, 0xa7, 0x53) * storyRigs().length)] : null);
+      const rig: WhimsyRig | null = vic ?? sk ?? fr ?? (road.themeAt("whimsy", sm) > WHIMSY_MODERN ? whimsyRigs()[Math.floor(hash2(i, 0x0d, 0xa7, 0x53) * whimsyRigs().length)] : null);
       const sp = rig ? rig.vmax * 0.9 : ONCOMING_SPEED;
       const s = road.sAt(tm) - sp * (u - tm);
       if (Math.abs(s - sTruck) > 330 || s < road.landFrom || s > road.landTo) continue;
       road.point(s, -LANE, this.p);
       this.quat.setFromEuler(this.eul.set(0, this.p.h + Math.PI, -Math.atan(road.gradeAt(s))));   // (it drives down the road: its nose dips where the road climbs)
       this.m4.compose(this.v.set(this.p.x, road.heightAt(s), this.p.z), this.quat, this.one);
-      if (rig) { this.rigs.add(rig, this.m4, { odo: 1000 + sp * (u - tm), v: sp, t: u, seed: i }, vic ? vic.colors[i % vic.colors.length] : sk ? sk.colors[i % sk.colors.length] : fr ? fr.colors[i % fr.colors.length] : STORY_PAINTS[i % STORY_PAINTS.length]); n++; continue; }
+      if (rig) { this.rigs.add(rig, this.m4, { odo: 1000 + sp * (u - tm), v: sp, t: u, seed: i }, vic ? vic.colors[i % vic.colors.length] : sk ? sk.colors[i % sk.colors.length] : fr ? fr.colors[i % fr.colors.length] : WHIMSY_PAINTS[i % WHIMSY_PAINTS.length]); n++; continue; }
       this.cars.add(carKindAt(hash2(i, 0x0c, 0xa7, 0x51)), this.m4, ONCOMING_PAINTS[i % ONCOMING_PAINTS.length]);
       this.carPoses.push(this.p.x, this.p.z, this.p.h + Math.PI, road.heightAt(s));
       n++;
@@ -885,7 +885,7 @@ export class CountryWorld {
     this.treesHere.length = 0;
     R.center(s0, this.p);
     this.ox = this.p.x; this.oz = this.p.z;
-    this.quads = []; this.slots = []; this.ads = false; this.story = false; this.plates = new PlateSet();
+    this.quads = []; this.slots = []; this.ads = false; this.whimsy = false; this.plates = new PlateSet();
     const g = new Batch(), s = new Batch(), glow = this.glow, spins: TurbineSpin[] = [];
     this.skFill = new Batch(); this.skInk = new InkBatch();   // (near the sketch city: drawn)
     this.prd = new PrdCards();   // (near the pop-up town: popped)
@@ -950,7 +950,7 @@ export class CountryWorld {
       for (const [b0, b1] of spans) {
         const sm = (b0 + b1) / 2, ln = b1 - b0, w = R.widthAt(sm), half = 4.1 + 1.9 * w, gr = R.gradeAt(sm);
         // (Near a Victorian city the road turns to macadam, unpainted, as the period creeps in. Past
-        // STORY_MODERN near the storybook city it is the town's plum, its centre line the town's
+        // WHIMSY_MODERN near the whimsy city it is the town's plum, its centre line the town's
         // polka dots, gold and pink by turns, and it lies 2 mm lower, so that where it meets the
         // road's own colour the two pieces' overlap is not flush.)
         // (Near the sketch city, its colours and paint go to paper as far as the drawing has reached,
@@ -959,13 +959,13 @@ export class CountryWorld {
         // has reached; once it has this stretch, crooked yellow dashes and no white lines: prdDash.)
         const pw = R.themeAt("popup", sm), pop = this.popped(a, 0, 0x9d1), card = (c: number) => (pw > 0 ? lerpColor(c, PP_PAGE.table, pw) : c);
         const rw = R.themeAt("sketch", sm), drawn = rw > 0.5 || pop, paper = (c: number) => (rw > 0 ? lerpColor(c, SK_PAPER, rw) : c);
-        const period = R.themeAt("victorian", sm), story = R.themeAt("storybook", sm) > STORY_MODERN && period <= 0, modern = !unmodern(R, sm) && rw < 0.98 && !pop;
+        const period = R.themeAt("victorian", sm), whimsy = R.themeAt("whimsy", sm) > WHIMSY_MODERN && period <= 0, modern = !unmodern(R, sm) && rw < 0.98 && !pop;
         g.dy = R.heightAt(sm);
-        const tar = pw > 0 ? lerpColor(CW.asphalt, PP_PAGE.road, pw) : paper(period > 0 ? lerpColor(CW.asphalt, CW.macadam, period) : story ? SB_STREET.asphalt : CW.asphalt);
+        const tar = pw > 0 ? lerpColor(CW.asphalt, PP_PAGE.road, pw) : paper(period > 0 ? lerpColor(CW.asphalt, CW.macadam, period) : whimsy ? WH_STREET.asphalt : CW.asphalt);
         // (Its paving, paving.ts applyModernPaving: asphalt, macadam where the period has crept in, the
-        // storybook's candy cobbles; the shoulders gravel, drawn as macadam. The sketch's is plain.)
-        if (drawn) g.aux.set(0, 0, -1); else { this.paveTag(g, sm, period > 0 ? PAVE_MACADAM : story ? SB_COBBLES : PAVE_ASPHALT); if (story) this.story = true; }
-        this.rbox(g, sm, 0, story ? -0.066 : -0.064, ln, 0.12, half * 2, tar, 0, gr);   // 4 mm under a city street's asphalt, which it meets at the gate
+        // whimsy's candy cobbles; the shoulders gravel, drawn as macadam. The sketch's is plain.)
+        if (drawn) g.aux.set(0, 0, -1); else { this.paveTag(g, sm, period > 0 ? PAVE_MACADAM : whimsy ? WH_COBBLES : PAVE_ASPHALT); if (whimsy) this.whimsy = true; }
+        this.rbox(g, sm, 0, whimsy ? -0.066 : -0.064, ln, 0.12, half * 2, tar, 0, gr);   // 4 mm under a city street's asphalt, which it meets at the gate
         if (!drawn) this.paveTag(g, sm, PAVE_MACADAM);
         for (const k of [-1, 1]) this.rbox(g, sm, k * (half + 0.9), -0.075, ln, 0.1, 1.8, card(paper(CW.shoulder)), 0, gr);
         g.aux.set(0, 0, -1);
@@ -978,7 +978,7 @@ export class CountryWorld {
           else this.rbox(g, sm, k * (half - 0.25), 0.005, ln, 0.02, 0.14, paper(CW.white), 0, gr);
         }
         if (modern && Math.floor(a / 6) % 2 === 0) this.rbox(g, sm, 0, 0.005, Math.max(0.05, ln - 0.2), 0.02, 0.24, paper(CW.yellow), 0, gr);
-        else if (story && ln > 5) for (const d of [1.5, 4.5]) this.rbox(g, a + d, 0, 0.005 + gr * (a + d - sm), 0.42, 0.02, 0.42, d < 3 ? SB.mustard : SB_STREET.yellow, Math.PI / 4, gr);
+        else if (whimsy && ln > 5) for (const d of [1.5, 4.5]) this.rbox(g, a + d, 0, 0.005 + gr * (a + d - sm), 0.42, 0.02, 0.42, d < 3 ? WH.mustard : WH_STREET.yellow, Math.PI / 4, gr);
         else if (pop && ln > 5 && Math.floor(a / 6) % 2 === 0) {
           const r = this.itemRnd(Math.round(a * 10), 0, 0x9d2, key), c = a + 3 + (r() - 0.5) * 0.6, len = 1.4 + r() * 0.3, n0 = (r() - 0.5) * 0.2;
           prdDash(g, r, (u, v) => { const ds = u * len, [x, z] = this.L(c + ds, n0 + v * 0.17); return [x, R.heightAt(c + ds) + 0.012, z]; });
@@ -1004,7 +1004,7 @@ export class CountryWorld {
     // Utility poles on the right, every 50 m where the land is clear, with wires only between two
     // poles. Where the line stops, the wires either end at the last pole or, now and then, have
     // snapped and hang from its crossarm to the ground, the slack lying in the grass. (None where a
-    // Victorian city or the storybook has crept in: unmodern.)
+    // Victorian city or the whimsy has crept in: unmodern.)
     const poleSet = items ? this.itemSet(R, "poles", 1, (v) => `${v[0]}`) : null;
     const hasPole = (a: number) => !unmodern(R, a) && (poleSet ? poleSet.has(`${Math.round(a * 10)}`)
       : land(a) && (R.clearAt(a, 12) || R.pieces.some((q) => { const p = R.inMap(q); return p.kind === "billboards" && a > p.s - 40 && a < p.s + p.len + 40; })));
@@ -1120,7 +1120,7 @@ export class CountryWorld {
     // Assemble.
     const group = new THREE.Group();
     group.position.set(this.ox, 0, this.oz);
-    const ground = this.story && this.candyGround ? this.candyGround : this.mats.ground;
+    const ground = this.whimsy && this.candyGround ? this.candyGround : this.mats.ground;
     for (const [b, m] of [[g, ground], [s, this.mats.solid], [glow, this.lightMat]] as const) { const mesh = b.build(m); if (mesh) group.add(mesh); }
     { const f = this.skFill.build(skFillMaterial()), k = this.skInk.build(skLandInkMaterial(), true); if (f) group.add(f); if (k) group.add(k); }
     { const t = this.prd.build(prdMaterial()); if (t) group.add(t); }
@@ -1251,7 +1251,7 @@ export class CountryWorld {
       frTree(s, x, 0.25, z, 5 + r() * 2, 1.4 + r() * 0.5, FAIR_GREENS[Math.floor(r() * FAIR_GREENS.length)]);
       return true;
     }
-    return this.tree(s, x, z, k, greens[green % greens.length], this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 1, R.key), R.climateAt(sa, n).snowCover && R.biomeAt(sa, n) !== "storybook");
+    return this.tree(s, x, z, k, greens[green % greens.length], this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 1, R.key), R.climateAt(sa, n).snowCover && R.biomeAt(sa, n) !== "whimsy");
   }
   // A boulder and the stones round it (rocks.ts), none in a pond.
   private drawRock(R: RoadGeo, s: Batch, sa: number, n: number) {
@@ -1321,7 +1321,7 @@ export class CountryWorld {
   // A wind turbine, facing the wind, the same way all along the drive (windYaw). In a breeze it
   // turns, 9 to 17 rpm with the wind (each a little different); in a calm, or one in a dozen
   // stopped for service, it stands still. (Its speed is the drive's.)
-  // (None, nor a pylon, where a Victorian city or the storybook has crept in: unmodern.)
+  // (None, nor a pylon, where a Victorian city or the whimsy has crept in: unmodern.)
   private drawTurbine(R: RoadGeo, s: Batch, sa: number, n: number, spins: TurbineSpin[], road: CountryRoad) {
     if (unmodern(R, sa)) return;
     const r = this.itemRnd(Math.round(sa * 10), Math.round(n * 10), 4, R.key), ph = r() * 6.3;
@@ -1750,10 +1750,10 @@ export class CountryWorld {
       if (uv) this.signAt(g, uv);
       return;
     }
-    // (The storybook city's own signs, welcoming and leaving, are magenta, edged in butter, on striped
+    // (The whimsy city's own signs, welcoming and leaving, are magenta, edged in butter, on striped
     // posts, hand-lettered; and so are the distance boards in its reach.)
-    if (((p.kind === "welcome" || p.kind === "leave") && p.variant === 1) || (p.kind === "distance" && this.V.themeAt("storybook", p.s) > STORY_MODERN)) {
-      const n = p.n ?? 11, uv = this.slot(text, { bg: "#d83a9a", fg: "#fff3dc", logo: false, story: true });
+    if (((p.kind === "welcome" || p.kind === "leave") && p.variant === 1) || (p.kind === "distance" && this.V.themeAt("whimsy", p.s) > WHIMSY_MODERN)) {
+      const n = p.n ?? 11, uv = this.slot(text, { bg: "#d83a9a", fg: "#fff3dc", logo: false, whimsy: true });
       for (const k of [-5.4, 5.4]) for (let i = 0; i < 10; i++) this.rbox(s, p.s + 0.27, n + k, 0.64 * (i + 0.5), 0.26 - (i % 2) * 0.02, 0.64, 0.26 - (i % 2) * 0.02, i % 2 ? 0xffffff : 0xe8333a);
       this.rbox(s, p.s + 0.08, n, 5.2, 0.1, 2.6, 13.4, 0xd83a9a);
       this.rbox(s, p.s + 0.08, n, 5.2, 0.08, 2.75, 13.6, 0xfbe58a);
@@ -1817,12 +1817,12 @@ export class CountryWorld {
         const stalls: StallPose[] = [];
         for (let k = 0; k < 3; k++) {
           const [x, z, h] = this.L(S + 95 + k * 9, 59);
-          stalls.push({ model: TRUCK_STOP_MODELS[k], x, z, h: h + Math.PI / 2, toon: this.V.themeAt("storybook", S + 95 + k * 9), carriage: carriageAt(this.V.themeAt("victorian", S + 95 + k * 9)), atomic: this.V.halfOf("fair", S + 95 + k * 9) });
+          stalls.push({ model: TRUCK_STOP_MODELS[k], x, z, h: h + Math.PI / 2, toon: this.V.themeAt("whimsy", S + 95 + k * 9), carriage: carriageAt(this.V.themeAt("victorian", S + 95 + k * 9)), atomic: this.V.halfOf("fair", S + 95 + k * 9) });
         }
         const T = TS_STALLS, run = (T.z1 - T.z0) * Math.tan(T.slant);
         for (const k of [1, 2, 4, 7, 8, 10]) {
           const a = S + T.x0 + (k + 0.5) * T.step + run / 2, [x, z, h] = this.L(a, FORECOURT + (T.z0 + T.z1) / 2);
-          stalls.push({ model: "tractor", x, z, h: h + Math.PI / 2 + T.slant, toon: this.V.themeAt("storybook", a), carriage: carriageAt(this.V.themeAt("victorian", a)), atomic: this.V.halfOf("fair", a) });
+          stalls.push({ model: "tractor", x, z, h: h + Math.PI / 2 + T.slant, toon: this.V.themeAt("whimsy", a), carriage: carriageAt(this.V.themeAt("victorian", a)), atomic: this.V.halfOf("fair", a) });
         }
         this.fleetJobs.push({ stalls, y: this.pieceY });
         break;
