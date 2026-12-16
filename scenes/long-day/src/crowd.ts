@@ -166,17 +166,21 @@ export class Crowd {
     this.hour = more.hour ?? 12.5;
     for (const p of this.peds) { p.px = p.x; p.pz = p.z; p.ph = p.h; p.pphase = p.phase; if (p.balloon) p.balloon.py = p.balloon.y; }
     for (const f of this.flocks) f.pa = f.a;
+    // (In a town with a waterfall the air is clear past PED_DESPAWN (longday.ts FALLS_HAZE), so whoever
+    // the truck can see that far off stays until out of its sight, and is not counted among those wanted.)
+    const eye = plan.hasFalls ? more.eye : undefined;
+    let kept = 0;
     for (let i = this.peds.length - 1; i >= 0; i--) {
-      const p = this.peds[i];
-      if ((!p.cast && Math.hypot(p.x - focus.x, p.z - focus.z) > PED_DESPAWN) || (p.balloon?.free && p.balloon.t > 20)) {
+      const p = this.peds[i], far = !p.cast && Math.hypot(p.x - focus.x, p.z - focus.z) > PED_DESPAWN, seen = far && !!eye && !outOfSight(G, eye, p.x, p.z);
+      if ((far && !seen) || (p.balloon?.free && p.balloon.t > 20)) {
         if (p.kind === "vendor" || p.kind === "musician") this.vendorCount--;
         this.peds.splice(i, 1);
-      }
+      } else if (seen) kept++;
     }
     for (const c of more.pedCast ?? []) this.place(plan, c);
     const d = districtAt(plan, focus.x, focus.z);
     const want = d === "downtown" ? 26 : d === "commercial" ? 20 : d === "park" ? 14 : d === "residential" ? 10 : 5;
-    for (let k = 0; k < 3 && this.peds.length < want; k++) this.spawn(plan, focus, more.eye);
+    for (let k = 0; k < 3 && this.peds.length - kept < want; k++) this.spawn(plan, focus, more.eye);
     this.obstacles.length = 0;
     this.truckPath = more.truckPath ?? null; this.truckYieldsAt = more.truckYieldsAt ?? -1;
     this.carsClear = more.carsClear ?? null; this.cars = more.cars;

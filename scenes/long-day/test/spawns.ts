@@ -5,6 +5,9 @@
 // vignette where it is set. (Vignettes' people, handed on to the crowd as they finish, aren't new:
 // they are skipped by where they came from. The parking officer's ticket is set by the kerb stop,
 // its officer coming from round the corner: spawnTicket checks that way itself.)
+// It also steps a visit to Maple Falls, whose air is clear past where people are taken away elsewhere
+// (longday.ts FALLS_HAZE), and checks that no pedestrian or vignette 100 m off or more goes while it is
+// in sight of the truck.
 // Args (all optional): seed
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
@@ -14,6 +17,7 @@ import { Traffic } from "../src/traffic.ts";
 import { Crowd } from "../src/crowd.ts";
 import { Blimp } from "../src/blimp.ts";
 import { outOfSight } from "../src/citygraph.ts";
+import { parseVisitSpec } from "../src/visits.ts";
 import { kerbDoors, pavementObstacles } from "../src/city.ts";
 
 // (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
@@ -53,6 +57,31 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
       }
       near = vigs();
     }
+  }
+  {
+    const traffic = new Traffic(), crowd = new Crowd(streetProbes);
+    const j = new Journey(readConfig({ seed } as any), 0, "autumn", { visits: { 0: parseVisitSpec("city=mainstreet-maple-falls,truck=box26") } });
+    j.attachLife(new StreetLife(traffic, crowd, new Blimp()));
+    const V = (crowd as any).vig, at = new Map<any, { x: number; z: number; kind: string }>();
+    let gone = 0, vanished = 0, most = 0, mostVig = 0;
+    while (j.st.city === 0 && j.st.simTime < 1800) {
+      j.step();
+      const peds = (crowd as any).peds as any[], now = new Set<any>([...peds, ...V.list]), eye = j.pose;
+      for (const [o, w] of at) if (!now.has(o)) {
+        at.delete(o);
+        const d = Math.hypot(w.x - eye.x, w.z - eye.z);
+        if (d < 100 || j.st.mode !== "drive") continue;
+        gone++;
+        if (outOfSight(j.plan.graph, eye, w.x, w.z)) continue;
+        vanished++;
+        if (errs.length < 10) errs.push(`Maple Falls t=${j.st.simTime.toFixed(1)}: a ${w.kind} went in sight of the truck, ${d.toFixed(0)} m off`);
+      }
+      for (const p of peds) at.set(p, { x: p.x, z: p.z, kind: "pedestrian" });
+      for (const v of V.list) { const [x, z] = V.where(v); at.set(v, { x, z, kind: `${v.k} vignette` }); }
+      most = Math.max(most, peds.length); mostVig = Math.max(mostVig, V.list.length);
+    }
+    console.log(`Maple Falls: ${gone} pedestrians and vignettes went 100 m off or more as the truck drove, ${vanished} in sight of it; at most ${most} people and ${mostVig} vignettes at once`);
+    if (gone < 50) errs.push(`only ${gone} went in Maple Falls: too few to judge`);
   }
   console.log(`spawns: ${checked} cars, pedestrians and vignettes set down, ${errs.length} in sight of the truck`);
   if (checked < 100) errs.push(`only ${checked} set down: too few to judge`);

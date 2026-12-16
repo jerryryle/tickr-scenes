@@ -1381,6 +1381,7 @@ export class Vignettes {
   private tryT = 0;
   private ticketed = "";
   private logK = 0;
+  private kept = 0;   // how many past VIG_DESPAWN stay because the truck can see them (step)
   readonly obstacles: Obstacle[] = [];   // people in the road (the crossing), for traffic
   adopt: ((p: Adopt) => void) | null = null;
   private G: CityGraph | null = null;   // the city's graph, from the last step (for drawing)
@@ -1419,10 +1420,16 @@ export class Vignettes {
     const c = this.ctx(inp);
     for (const v of this.list) { v.pt = v.t; for (let i = 0; i < v.st.length; i++) v.pst[i] = v.st[i]; }
     if (inp.cast) for (const d of inp.cast) this.place(d, c, true);
-    // Gone: out of range (but a cast vignette, which stays for its visit) or done.
+    // Gone: out of range (but a cast vignette, which stays for its visit) or done. (In a town with a
+    // waterfall the air is clear past VIG_DESPAWN, so one the truck can see stays until out of its sight,
+    // as the crowd's people do: crowd.ts step.)
+    const eye = c.plan.hasFalls ? c.eye : undefined;
+    this.kept = 0;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const v = this.list[i], [x, z] = this.where(v);
-      if ((!v.cast && Math.hypot(x - c.focus.x, z - c.focus.z) > VIG_DESPAWN) || K[v.k].done?.(v)) this.list.splice(i, 1);
+      const far = !v.cast && Math.hypot(x - c.focus.x, z - c.focus.z) > VIG_DESPAWN, seen = far && !!eye && !this.hidden(v, c.plan.graph, eye);
+      if ((far && !seen) || K[v.k].done?.(v)) this.list.splice(i, 1);
+      else if (seen) this.kept++;
     }
     // Clocks: running, or waiting for the truck to come near.
     for (const v of this.list) {
@@ -1463,10 +1470,19 @@ export class Vignettes {
     return P(frameOf(v.bx, v.bz, v.side, v.a), a, v.n);
   }
 
+  // Whether all of a vignette is out of the truck's sight: where it stands, and both ends of what it
+  // takes up of the pavement.
+  private hidden(v: Vig, G: CityGraph, eye: { x: number; z: number; h: number }): boolean {
+    const [vx, vz] = this.where(v);
+    if (!outOfSight(G, eye, vx, vz)) return false;
+    const ft = K[v.k].foot?.(v);
+    if (ft) { const f = frameOf(v.bx, v.bz, v.side, v.a); for (const a of [ft[0], ft[1]]) { const [x, z] = P(f, a, (ft[2] + ft[3]) / 2); if (!outOfSight(G, eye, x, z)) return false; } }
+    return true;
+  }
   // The random spawner: its draws (a block, a kind for here and now, a side and a seed), then place.
   private spawn(c: Ctx) {
     const d0 = districtAt(c.plan, c.focus.x, c.focus.z);
-    if (this.list.length >= WANT[d0]) return;
+    if (this.list.length - this.kept >= WANT[d0]) return;
     const r = this.rnd, ang = r() * Math.PI * 2, dist = VIG_SPAWN[0] + r() * (VIG_SPAWN[1] - VIG_SPAWN[0]);
     const B = blockNear(c.plan.graph, c.focus.x + Math.cos(ang) * dist, c.focus.z + Math.sin(ang) * dist);
     if (!B) return;
@@ -1495,12 +1511,7 @@ export class Vignettes {
     // Not where the truck can already see it pop in.
     const [vx, vz] = this.where(v);
     if (!cast && Math.hypot(vx - c.focus.x, vz - c.focus.z) < VIG_SPAWN[0] - 8) return;
-    if (!cast && c.eye) {
-      // (All of it: where it stands, and both ends of what it takes up of the pavement.)
-      if (!outOfSight(G, c.eye, vx, vz)) return;
-      const ft = K[d.k].foot?.(v);
-      if (ft) { const f = frameOf(v.bx, v.bz, v.side, v.a); for (const a of [ft[0], ft[1]]) { const [x, z] = P(f, a, (ft[2] + ft[3]) / 2); if (!outOfSight(G, c.eye, x, z)) return; } }
-    }
+    if (!cast && c.eye && !this.hidden(v, G, c.eye)) return;
     if (v.pst.length !== v.st.length) v.pst = v.st.slice();
     this.list.push(v);
   }
