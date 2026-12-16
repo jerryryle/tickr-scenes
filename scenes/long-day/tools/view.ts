@@ -29,12 +29,13 @@ import { SUBJECTS_VICTORIAN } from "./view/victorian.ts";
 import { SUBJECTS_WHIMSY } from "./view/whimsy.ts";
 import { SUBJECTS_POPUP } from "./view/popup.ts";
 import { SUBJECTS_POPUPWORKS } from "./view/popupworks.ts";
+import { SUBJECTS_FALLS } from "./view/falls.ts";
 
 const VIEW_SPEC: string = "pylon";
 const VIEW_VIDEO: number = 0;   // 1: each shot runs `secs` seconds (make view VIDEO=1 renders it at 10 frames a second)
 const VIEW_SEASON: string = "";   // "season/weather", such as "winter/snow" (make view SEASON=): the drives' cities in it
 const VW_SKY = 0x9cc4e8, VW_NIGHT_SKY = 0x0a1020, VW_GRASS = 0x6a9a50;
-const VW_SUBJECTS: Record<string, Subject> = { ...SUBJECTS_DRIVE, ...SUBJECTS_MODELS, ...SUBJECTS_VICTORIAN, ...SUBJECTS_WHIMSY, ...SUBJECTS_POPUP, ...SUBJECTS_POPUPWORKS };
+const VW_SUBJECTS: Record<string, Subject> = { ...SUBJECTS_DRIVE, ...SUBJECTS_MODELS, ...SUBJECTS_VICTORIAN, ...SUBJECTS_WHIMSY, ...SUBJECTS_POPUP, ...SUBJECTS_POPUPWORKS, ...SUBJECTS_FALLS };
 const VW_KEYS = new Set(["az", "d", "h", "lx", "ly", "lz", "fov", "top", "cam", "up", "night", "secs", "t"]);
 
 export default function createScene({ sys, assets }: SceneInputs): Scene {
@@ -93,7 +94,9 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
       if (shown !== b) { if (shown) shown.root.visible = false; b.root.visible = true; shown = b; }
       const dark = num(p, "night", 0) > 0;
       night.value = LAMPS_ON.value = NIGHT_GLOW.value = dark ? 1 : 0;
+      // (A subject with a light of its own changes these in its frame.)
       sun.intensity = dark ? 0.05 : 2.4; hemi.intensity = dark ? 0.25 : 2.0;
+      sun.position.set(40, 60, 50); sun.color.setHex(0xffffff); hemi.color.setHex(0xcfe6ff);
       ground.visible = b.ground !== false;
       scene.fog = b.fog && !dark ? new THREE.Fog(b.sky ?? VW_SKY, b.fog[0], b.fog[1]) : null;
       b.frame?.(t, s);

@@ -66,7 +66,7 @@ else if (csDoors) {
   let changed = 0, doors = 0, kept = 0, dirty = false;
   const blocks = file.blocks.map((b) => ({ ...b }));
   bare.graph.blocks.forEach((B, i) => {
-    const own = file.blocks[i].doors, now = fileDoorsOf(bare, B.kx, B.kz) ?? [];
+    const own = file.blocks[i].doors, has = fileDoorsOf(bare, B.kx, B.kz), now = has ?? [];
     // (A facility block with none listed that now has some, as one whose site has become a kerb
     // stop, gets them added at its line's end.)
     if (!own) {
@@ -76,6 +76,13 @@ else if (csDoors) {
       return;
     }
     doors += own.length;
+    // (A site with no doors lists none, as a courthouse square set on a park: the file's writer
+    // leaves the field out, tools/cityfiles.ts.)
+    if (!has) {
+      changed += own.length; delete blocks[i].doors; dirty = true;
+      lines[blockLines[i]] = lines[blockLines[i]].replace(/, doors: \[[^\]]*\]/, "");
+      return;
+    }
     // (A door counts as moved as test/doors.ts judges it: more than 2 cm along or out, or another
     // panel or height. The centimetre a curved face's rounding gives is let be. Both doors here are
     // rounded to the centimetre, where the test sees the buildings' door unrounded, so 1.5 cm here

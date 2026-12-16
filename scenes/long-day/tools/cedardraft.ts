@@ -6,7 +6,7 @@
 //
 // The spec has three parts: the foot towns' rows and columns, whose junctions a seeded warp moves a
 // little off the grid; the level grids on the hills (CD_GRIDS); and the winding roads (CD_ROADS),
-// each a line of corners between two junctions. A road's corners are rounded into arcs, which meet
+// each a line of corners between two junctions (tools/hillroads.ts). A road's corners are rounded into arcs, which meet
 // its straights at joints (src/citygraph.ts CNode.joint), and it climbs on one profile from
 // junction to junction (src/ground.ts roadChains). The 13 gates keep their ids, outer ends and
 // directions.
@@ -16,23 +16,20 @@
 // the plan's outline to build/cedardraft/plan.svg.
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { District } from "../src/cityplan.ts";
-import { CityGraph, inPoly, TILE } from "../src/citygraph.ts";
+import { CityGraph, inPoly } from "../src/citygraph.ts";
 import type { CBlock } from "../src/citygraph.ts";
-import { arcOf, insidePoint, lotFace } from "../src/cityfile.ts";
-import type { CityFile, CityFileBlock, CityFileContents, CityFileGate, CityFileLot, CityFileNode, CityFileStreet } from "../src/cityfile.ts";
+import { arcOf, insidePoint } from "../src/cityfile.ts";
+import type { CityFile, CityFileBlock, CityFileContents, CityFileGate, CityFileNode, CityFileStreet } from "../src/cityfile.ts";
 import { STYLES } from "../src/styles.ts";
 import { cityById } from "../src/visits.ts";
-import { FIELD_STEEP, FLAT, HillGround, maxRise, roadChains } from "../src/ground.ts";
+import { FIELD_STEEP, HillGround } from "../src/ground.ts";
 import { facilityAt, siteLayout } from "../src/facilities.ts";
 import type { FacilityId } from "../src/facilities.ts";
 import { hash2 } from "../src/rng.ts";
-import { cityProblems } from "./cityfiles.ts";
 import type { CityContents } from "./cityfiles.ts";
-import { deliverableBlocks } from "../src/journey.ts";
-import { polyDist } from "../src/citygraph.ts";
-import { frameApply } from "../src/placed.ts";
-import "./ruleblocks.ts";   // (the rules, for drafting the twin's contents)
-import { FIELD_HOLD, HD_RIM, HILL_GRADE, HILL_PEAK, hdCm, hdCross, hdFaceDist, hdFacility, hdFieldChecks, hdHouseChecks, hdIsDock, hdNoise, hdReadBack, hdRoofs, hdSites, hdSloped, isPlateau, runHillTool } from "./hilltown.ts";
+import { hrCheck, hrCross, hrLamps, hrLots, hrRoad, hrSvg, hrTower } from "./hillroads.ts";
+import type { HrDraft, HrRole, HrStreet } from "./hillroads.ts";
+import { HD_RIM, hdCm, hdFacility, hdFieldChecks, hdHouseChecks, hdIsDock, hdNoise, hdReadBack, hdRoofs, hdSites, hdSloped, isPlateau, runHillTool } from "./hilltown.ts";
 import type { HdBlock, HdHold, HdPt } from "./hilltown.ts";
 
 const CD_ID = "mainstreet-cedar-junction";
@@ -63,7 +60,7 @@ const CD_GRIDS: Record<string, { xs: number[]; zs: number[]; y: number; rows: st
   meadow: { xs: [300, 390], zs: [384, 484], y: 17, rows: ["Clover St", "Meadow St"], cols: ["Barley St", "Hay St"] },
 };
 // The winding roads: each from a junction to a junction, by the corners between. A corner is
-// rounded at `r` m (its third number, else CD_BEND.r) or as wide as its legs leave room for.
+// rounded at `r` m (its third number, else HR_BEND.r) or as wide as its legs leave room for.
 const CD_ROADS: { name: string; from: HdPt; to: HdPt; by: (HdPt | [number, number, number])[] }[] = [
   // Cedar Hill.
   { name: "Cedar Grade", from: [-150, -450], to: [-280, -290], by: [[-335, -480], [-350, -385], [-215, -372], [-215, -290]] },
@@ -86,16 +83,8 @@ const CD_ROADS: { name: string; from: HdPt; to: HdPt; by: (HdPt | [number, numbe
   { name: "Ledge Road", from: [-340, 300], to: [-475, 189], by: [[-340, 245], [-412, 245], [-412, 189]] },
   { name: "Stone Road", from: [-340, 490], to: [-351, 610], by: [[-405, 490], [-405, 556], [-351, 560]] },
 ];
-// A bend: its radius where no corner sets its own, the least any may have (a tractor-trailer's
-// floor), the straight left between two bends, and the straight from a junction to the first bend.
-const CD_BEND = { r: 55, min: 24, gap: 6, stub: 24 };
-// The lots on sloped land: their depth, and the room kept past the field's slope between a lot and
-// a street at another height (m).
-const CD_LOT = { depth: 14, spare: 1.5 };
 // The houses along the winding roads: within `near` m of a pavement, `gap` m apart.
 const CD_HOUSES = { near: 17, gap: 13 };
-// The lamps along the bends, `step` m apart, on the outside of each.
-const CD_LAMP = { step: 27, pole: 6.6, head: 5 };
 const CD_RENTAL: HdPt = [-672, 360], CD_DOCKS = 7, CD_YARDS = 3, CD_BIG = 4, CD_GROCERIES = 5;
 const CD_TOWER: HdPt = [-20, 330];
 // The land along the north rim, held at 0 where Cedar Hill runs down to it: the countryside outside
@@ -108,11 +97,8 @@ const CD_BANK = 1;
 const cdBank = (x: number, z: number) => (Math.abs(x) < 440 && z > -640 && z < 590 ? CD_BANK : FIELD_STEEP);
 
 // ---- Drawing the plan ------------------------------------------------------------------------
-type CdRole = "level" | "climb" | "road" | "gate";
-interface CdStreet { a: number; b: number; role: CdRole; name: string; bend: number }
-interface CdDraft { nodes: { x: number; z: number; y: number; joint: boolean }[]; streets: CdStreet[]; gates: CityFileGate[]; outerOf: number[]; bends: string[]; notes: string[] }
-function cdLayout(F0: CityFile): CdDraft {
-  const nodes: CdDraft["nodes"] = [], streets: CdStreet[] = [], at = new Map<string, number>(), bends: string[] = [], notes: string[] = [];
+function cdLayout(F0: CityFile): HrDraft {
+  const nodes: HrDraft["nodes"] = [], streets: HrStreet[] = [], at = new Map<string, number>(), bends: string[] = [], notes: string[] = [];
   const W = HD_RIM.x0, E = HD_RIM.x1, N = HD_RIM.z0, S = HD_RIM.z1;
   // (A junction is found again by its place before the warp.)
   const warp = (x: number, z: number): HdPt => {
@@ -127,7 +113,7 @@ function cdLayout(F0: CityFile): CdDraft {
     at.set(k, nodes.length - 1);
     return nodes.length - 1;
   };
-  const street = (a: number, b: number, name: string, role: CdRole = nodes[a].y === nodes[b].y ? "level" : "climb", bend = 0) => streets.push({ a, b, role, name, bend }) - 1;
+  const street = (a: number, b: number, name: string, role: HrRole = nodes[a].y === nodes[b].y ? "level" : "climb", bend = 0) => streets.push({ a, b, role, name, bend }) - 1;
   const line = (pts: [number, number, number][], name: string) => { const ns = pts.map((p) => node(...p)); for (let i = 0; i + 1 < ns.length; i++) street(ns[i], ns[i + 1], name); };
   const gateAt = (dir: number) => F0.gates.filter((g) => g && g.dir === dir).map((g) => (dir === 0 || dir === 2 ? g!.z : g!.x));
   // The rim, at 0: the foot towns' columns and rows, and every gate, stand on it.
@@ -153,38 +139,11 @@ function cdLayout(F0: CityFile): CdDraft {
     g.zs.forEach((z, i) => line(g.xs.map((x) => [x, z, g.y]), g.rows[i]));
     g.xs.forEach((x, i) => line(g.zs.map((z) => [x, z, g.y]), g.cols[i]));
   }
-  // The winding roads. Each corner's tangent length is its radius's, cut down where its two legs
-  // are too short for both their corners' and the straight between them.
+  // Each winding road runs between two junctions already drawn.
   for (const r of CD_ROADS) {
     const a = at.get(r.from.join()), b = at.get(r.to.join());
     if (a === undefined || b === undefined) throw new Error(`${r.name}: it ends at no junction`);
-    const P: HdPt[] = [[nodes[a].x, nodes[a].z], ...r.by.map((p) => [p[0], p[1]] as HdPt), [nodes[b].x, nodes[b].z]], n = P.length;
-    const L = (i: number) => Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]), hd = (i: number) => Math.atan2(-(P[i + 1][1] - P[i][1]), P[i + 1][0] - P[i][0]);
-    const turn = P.map((_, i) => { if (i === 0 || i === n - 1) return 0; const d = hd(i) - hd(i - 1); return Math.atan2(Math.sin(d), Math.cos(d)); });
-    const want = P.map((_, i) => (i === 0 || i === n - 1 ? 0 : ((r.by[i - 1] as number[])[2] ?? CD_BEND.r) * Math.tan(Math.abs(turn[i]) / 2)));
-    const t = want.slice();
-    for (let round = 0; round < 60; round++) for (let i = 0; i < n - 1; i++) {
-      const room = L(i) - (i === 0 || i === n - 2 ? CD_BEND.stub : CD_BEND.gap), sum = t[i] + t[i + 1];
-      if (sum > room + 1e-9) {
-        // (The longer tangent gives way first.)
-        const half = room / 2, lo = Math.min(t[i], t[i + 1]);
-        if (t[i] > t[i + 1]) t[i] = Math.max(half, room - lo); else t[i + 1] = Math.max(half, room - lo);
-        if (t[i] + t[i + 1] > room + 1e-9) { t[i] = Math.min(t[i], half); t[i + 1] = Math.min(t[i + 1], half); }
-      }
-    }
-    let prev = a;
-    const radii: string[] = [];
-    const joint = (x: number, z: number) => nodes.push({ x: hdCm(x), z: hdCm(z), y: NaN, joint: true }) - 1;
-    for (let i = 1; i < n - 1; i++) {
-      const R = t[i] / Math.tan(Math.abs(turn[i]) / 2), h0 = hd(i - 1), h1 = hd(i);
-      if (R < CD_BEND.min) notes.push(`${r.name}: the bend at ${P[i]} has a radius of ${R.toFixed(1)} m, under ${CD_BEND.min} m`);
-      const p = joint(P[i][0] - Math.cos(h0) * t[i], P[i][1] + Math.sin(h0) * t[i]), q = joint(P[i][0] + Math.cos(h1) * t[i], P[i][1] - Math.sin(h1) * t[i]);
-      street(prev, p, r.name, "road");
-      street(p, q, r.name, "road", hdCm(-Math.sign(turn[i]) * R * (1 - Math.cos(turn[i] / 2))));
-      radii.push(R.toFixed(0)); prev = q;
-    }
-    street(prev, b, r.name, "road");
-    bends.push(`${r.name} ${radii.join(" ")}`);
+    hrRoad({ nodes, streets, bends, notes }, a, b, r.name, r.by);
   }
   // The gates: each on the rim at its old line, its street out to its old outer end.
   const gates: CityFileGate[] = [], outerOf: number[] = [];
@@ -194,54 +153,8 @@ function cdLayout(F0: CityFile): CdDraft {
     outerOf.push(outer);
     gates.push({ id: g.id, street: street(inner, outer, F0.streets.find((s) => s.id === g.street)?.name ?? "", "gate"), out: "b", dir: g.dir, x: g.x, z: g.z });
   });
-  // (No two streets cross: the spec's roads are drawn by hand.)
-  for (let i = 0; i < streets.length; i++) for (let j = i + 1; j < streets.length; j++) {
-    const s = streets[i], u = streets[j];
-    if (s.a === u.a || s.a === u.b || s.b === u.a || s.b === u.b) continue;
-    const pt = (k: number): HdPt => [nodes[k].x, nodes[k].z], c = hdCross(pt(s.a), pt(s.b), pt(u.a), pt(u.b));
-    if (c && c[0] >= 0 && c[0] <= 1 && c[1] >= 0 && c[1] <= 1) throw new Error(`${s.name} crosses ${u.name} near ${pt(s.a)}`);
-  }
+  hrCross({ nodes, streets });
   return { nodes, streets, gates, outerOf, bends, notes };
-}
-
-// ---- Lots on sloped land -----------------------------------------------------------------------
-// A sloped block's lots: one row along each straight level face, each lot CD_LOT.depth deep and as
-// wide as its district's, wherever its land can stay level at its face's height: off every street
-// at another height by the field's slope between them, two holds and CD_LOT.spare, and clear of the
-// lots already set.
-function cdLots(G: CityGraph, gr: HillGround, B: CBlock, d: District, key: number): CityFileLot[] {
-  const [w0, w1] = d === "commercial" || d === "downtown" ? [9, 14] : [10, 13], D = CD_LOT.depth, out: CityFileLot[] = [], quads: HdPt[][] = [];
-  const P = { x: 0, z: 0, h: 0 }, edge: [number, number, number][] = [];
-  for (const f of B.faces) for (let a = 0, L = G.faceLen(f); ; a = Math.min(L, a + 2)) { G.facePt(f, a, 0, P); edge.push([P.x, P.z, gr.face(f, a)]); if (a === L) break; }
-  let n = 0;
-  for (const f of B.faces) {
-    const st = G.streets[f >> 1];
-    if (st.k !== 0 || !gr.levelFace(f) || G.faceLen(f) < 30) continue;
-    const y = gr.face(f, G.faceLen(f) / 2), A0 = G.faceA0(f) + 0.5, A1 = G.faceA1(f) - 0.5;
-    const own = B.faces.filter((c) => c !== f);
-    const ok = (a: number) => {
-      for (const m of [0.05, D / 3, 2 * D / 3, D]) {
-        const q = G.facePt(f, a, m), x = q.x, z = q.z;
-        if (!inPoly(B.poly, x, z) || quads.some((o) => inPoly(o, x, z) || polyDist(o, x, z) < 0.5)) return false;
-        for (const [ex, ez, ey] of edge) { const dy = Math.abs(ey - y); if (dy > 0.02 && Math.hypot(ex - x, ez - z) < dy / FIELD_STEEP + 2 * FIELD_HOLD + CD_LOT.spare) return false; }
-        if (m > 1 && own.some((c) => hdFaceDist(G, c, x, z) < 1)) return false;
-      }
-      return true;
-    };
-    const runs: [number, number][] = [];
-    let r0 = NaN, last = NaN;
-    for (let a = A0; a <= A1 + 1e-9; a += 0.5) { if (ok(a)) { if (r0 !== r0) r0 = a; last = a; } else if (r0 === r0) { runs.push([r0, last]); r0 = NaN; } }
-    if (r0 === r0) runs.push([r0, last]);
-    for (const [a0, a1] of runs) {
-      const len = a1 - a0;
-      if (len < w0) continue;
-      const k = Math.max(1, Math.round(len / ((w0 + w1) / 2))), ws = Array.from({ length: k }, () => w0 + (w1 - w0) * hash2(B.kx, B.kz, key, 0x107 + n++)), sum = ws.reduce((s, w) => s + w, 0);
-      let a = a0;
-      ws.forEach((w, i) => { const b = i === k - 1 ? a1 : a + w * len / sum; out.push({ street: st.id, side: (f & 1) === 0 ? "r" : "l", a0: hdCm(a), a1: hdCm(b), depth: D }); a = b; });
-      quads.push(([[a0, 0], [a1, 0], [a1, D], [a0, D]] as HdPt[]).map(([u, v]) => { const q = G.facePt(f, u, v); return [q.x, q.z] as HdPt; }));
-    }
-  }
-  return out;
 }
 
 // ---- The twin --------------------------------------------------------------------------------
@@ -297,7 +210,7 @@ function cdTown() {
     const blocks: CityFileBlock[] = G.blocks.map((B, i) => {
       const p = insidePoint(B.poly, B.cx, B.cz), q: HdPt = [hdCm(p[0]), hdCm(p[1])];
       const fac = facility[i] ?? hdFacility(key, B.kx, B.kz, district[i], tries[i], info[i].plateau ? () => true : kerbOk);
-      return { at: inPoly(B.poly, q[0], q[1]) ? q : p, k: [B.kx, B.kz], district: district[i], facility: fac, ...(info[i].kind === "tier" ? { lots: cdLots(G, heights, B, district[i], key) } : {}) };
+      return { at: inPoly(B.poly, q[0], q[1]) ? q : p, k: [B.kx, B.kz], district: district[i], facility: fac, ...(info[i].kind === "tier" ? { lots: hrLots(G, heights, B, district[i], key) } : {}) };
     });
     return { format: 1, id: CD_ID, name: F0.name, style: F0.style, key, layout: "organic", outline: { scale: 1 }, sea: null, nodes, streets, gates: D.gates, blocks, contents: () => null };
   };
@@ -325,24 +238,8 @@ function cdTown() {
 // What stands along the winding roads and on the crown beside what the rules place: lamps on the
 // outside of every bend, and the water tower in its park.
 function cdDress(P: CityPlan, C: CityContents) {
-  const G = P.graph, at = { x: 0, z: 0, h: 0 };
-  for (const st of G.streets) {
-    if (st.k === 0) continue;
-    const f = st.id * 2 + (st.k > 0 ? 0 : 1), n = Math.max(1, Math.round(G.faceLen(f) / CD_LAMP.step)), rows = C.streets.get(st.id) ?? [];
-    for (let i = 0; i < n; i++) {
-      const a = G.faceLen(f) * (i + 0.5) / n, back = G.facePt(f, a, 0, at), bx = back.x, bz = back.z, q = G.facePt(f, a, 1, at), ux = q.x - bx, uz = q.z - bz;
-      const pt = (off: number): HdPt => [bx + ux * (off - st.half), bz + uz * (off - st.half)], p = pt(CD_LAMP.pole), h = pt(CD_LAMP.head), t: HdPt = [Math.floor(p[0] / TILE), Math.floor(p[1] / TILE)];
-      rows.push({ k: "lamp", t, x: hdCm(p[0] - t[0] * TILE), z: hdCm(p[1] - t[1] * TILE), hx: hdCm(h[0] - t[0] * TILE), hz: hdCm(h[1] - t[1] * TILE) });
-    }
-    C.streets.set(st.id, rows);
-  }
-  const B = G.blocks.find((b) => inPoly(b.poly, CD_TOWER[0], CD_TOWER[1]))!;
-  const clear = (C.blocks.get(B.id) ?? []).filter((r) => {
-    if (r.k !== "tree" && r.k !== "conifer") return true;
-    const o = r.at ?? [0, 0, 0], [x, z] = frameApply({ ox: o[0], oz: o[1], rot: o[2] }, (r.x as number | undefined) ?? 0, (r.z as number | undefined) ?? 0);
-    return Math.hypot(x - CD_TOWER[0], z - CD_TOWER[1]) > 9;
-  });
-  C.blocks.set(B.id, [...clear, { k: "waterTower", at: [CD_TOWER[0], CD_TOWER[1], 0], x: 0, z: 0 }]);
+  hrLamps(P, C);
+  hrTower(P, C, CD_TOWER);
 }
 
 // ---- The checks --------------------------------------------------------------------------------
@@ -351,57 +248,7 @@ function cdDress(P: CityPlan, C: CityContents) {
 // every site on a plateau; 6, the sloped blocks' lots; 8, every block deliverable on the flat twin
 // deliverable on the hill; and with `written`, 9 to 11 and F1 to F9 (tools/hilltown.ts).
 function cdCheck(P: CityPlan, T: ReturnType<typeof cdTown>, written?: { F: CityFile; C: CityFileContents }): { problems: string[]; facts: string[] } {
-  const G = P.graph, gr = P.ground, problems: string[] = [], facts: string[] = [], D = T.D, y = (n: number) => gr.node(n);
-  problems.push(...cityProblems(P));
-  T.F0.gates.forEach((g, i) => {
-    const h = G.gates[i], f = P.full!.gates[i];
-    if (!g || !h || !f || f.id !== g.id || h.dir !== g.dir || h.x !== g.x || h.z !== g.z) problems.push(`gate ${i}: not the catalogue's ${g?.id}`);
-  });
-  const gateNodes = new Set(G.gates.flatMap((g) => g ? [G.streets[g.street].n0, G.streets[g.street].n1] : []));
-  for (const n of G.nodes) {
-    if (y(n.id) < 0 || y(n.id) > HILL_PEAK || (!n.joint && n.y !== Math.round(n.y))) problems.push(`node ${n.id}: height ${n.y}`);
-    if (gateNodes.has(n.id) && n.y !== 0) problems.push(`node ${n.id}: a gate's junction at ${n.y}`);
-    if (n.joint !== D.nodes[n.id].joint) problems.push(`node ${n.id}: a bend and a junction confused`);
-  }
-  const chains = roadChains(G), inChain = new Set(chains.flat().map((d) => d >> 1));
-  let steep = 0, steepAt = "";
-  const climb = (name: string, E: number, rise: number) => {
-    const cap = maxRise(E, HILL_GRADE);
-    if (rise > cap + 1e-9) problems.push(`${name}: rises ${rise} m, at most ${cap.toFixed(2)} m over ${E.toFixed(1)} m`);
-  };
-  for (const st of G.streets) {
-    for (let u = 0.02; u < 1; u += 0.02) { const g = Math.abs(gr.grade(st.id, st.len * u)); if (g > steep) { steep = g; steepAt = D.streets[st.id].name; } }
-    if (!inChain.has(st.id)) climb(`street ${st.id} (${D.streets[st.id].name})`, Math.max(0, st.len - G.faceA0(st.id * 2) - G.faceEndMouth(st.id * 2)), Math.abs(y(st.n1) - y(st.n0)));
-  }
-  const roads: string[] = [];
-  for (const ch of chains) {
-    const a = ch[0], b = ch[ch.length - 1], len = ch.reduce((t, d) => t + G.faceLen(d), 0), y0 = y(G.dedgeFrom(a)), y1 = y(G.dedgeTo(b)), name = D.streets[a >> 1].name;
-    climb(name, Math.max(0, len - G.faceA0(a) - G.faceEndMouth(b)), Math.abs(y1 - y0));
-    const g = Math.max(...ch.map((d) => Math.abs(gr.grade(d >> 1, G.faceLen(d) / 2))));
-    roads.push(`${name} ${len.toFixed(0)} m, ${y0} to ${y1} m at ${(g * 100).toFixed(1)}%, ${ch.filter((d) => G.streets[d >> 1].k !== 0).length} bends`);
-  }
-  facts.push(`Winding roads: ${roads.join("; ")}.`, `Steepest grade ${(steep * 100).toFixed(1)}% (${steepAt}).`);
-  const kinds = new Map<string, number>();
-  G.blocks.forEach((B, i) => {
-    const L = siteLayout(P, B.kx, B.kz), k = `${T.info[i].kind} ${L.kind}`;
-    kinds.set(k, (kinds.get(k) ?? 0) + 1);
-    if (L.kind !== "kerb" && !isPlateau(G, B, y)) problems.push(`block ${B.kx},${B.kz}: its ${L.kind} is not on a plateau`);
-  });
-  facts.push(`Blocks (place and site): ${[...kinds].sort().map(([k, n]) => `${k} ${n}`).join(", ")}.`);
-  if (!G.blocks.some((B) => facilityAt(P, B.kx, B.kz) === "rentalLot")) problems.push("no Ryder lot");
-  let lots = 0, tiers = 0;
-  const bare: string[] = [];
-  G.blocks.forEach((B, i) => {
-    const own = P.fileLots(B.id) ?? [];
-    if (written && hdSloped(G, gr, B) && !gr.sloped(B.id)) problems.push(`block ${B.kx},${B.kz}: slopes and the height field does not answer it`);
-    if (T.info[i].kind !== "tier") { if (own.length) problems.push(`block ${B.kx},${B.kz}: hand-shaped lots off the slopes`); return; }
-    tiers++; lots += own.length;
-    if (!own.length) bare.push(`${B.kx},${B.kz}`);
-    for (const l of own) if (!gr.levelFace(lotFace(l))) problems.push(`block ${B.kx},${B.kz}: a lot on a face that climbs`);
-  });
-  facts.push(`Sloped blocks ${tiers}, with ${lots} lots; ${bare.length} without (${bare.join(" ") || "none"}).`);
-  const k = ([x, z]: [number, number]) => `${x},${z}`, Dh = deliverableBlocks(P), flat = deliverableBlocks(P, FLAT), keys = new Set(Dh.keys.map(k));
-  for (const b of flat.keys) if (!keys.has(k(b))) problems.push(`block ${k(b)}: not deliverable on the hill for every truck class`);
+  const G = P.graph, { problems, facts, deliver: Dh, flat } = hrCheck(P, T, !!written), keys = new Set(Dh.keys.map(([x, z]) => `${x},${z}`));
   const high = G.blocks.filter((B) => keys.has(`${B.kx},${B.kz}`) && Object.keys(CD_GRIDS).some((g) => cdIn(g, B))).length;
   facts.push(`Deliverable blocks ${Dh.keys.length} (flat ${flat.keys.length}), ${high} of them on the hills, ${Dh.tractor.length} to a tractor-trailer.`);
   const pallets = Dh.tractor.filter(([x, z]) => ["bigBox", "grocery"].includes(facilityAt(P, x, z)));
@@ -412,22 +259,11 @@ function cdCheck(P: CityPlan, T: ReturnType<typeof cdTown>, written?: { F: CityF
   return { problems, facts };
 }
 
-// The plan's outline as an SVG: every street by its centre line, coloured by its height.
-function cdSvg(T: ReturnType<typeof cdTown>): string {
-  const D = T.D, col = (y: number) => `hsl(${Math.round(210 - y * 3)},75%,45%)`;
-  const paths = D.streets.map((s) => {
-    const a = D.nodes[s.a], b = D.nodes[s.b], y = (T.ys[s.a] + T.ys[s.b]) / 2, r = s.bend ? Math.abs(1 / arcOf(a.x, a.z, b.x, b.z, s.bend).k) : 0;
-    const big = s.bend && arcOf(a.x, a.z, b.x, b.z, s.bend).len * Math.abs(1 / r) > Math.PI ? 1 : 0;
-    return `<path d="M${a.x} ${a.z} ${s.bend ? `A${r} ${r} 0 ${big} ${s.bend > 0 ? 1 : 0} ${b.x} ${b.z}` : `L${b.x} ${b.z}`}" stroke="${col(y)}" stroke-width="12" fill="none"/>`;
-  });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-780 -780 1580 1580" width="1400" height="1400"><rect x="-780" y="-780" width="1580" height="1580" fill="#f4f2ea"/>${paths.join("")}</svg>`;
-}
-
 // Run as a tool: make cedardraft [WRITE=1] [ARGS=--check].
 if (/cedardraft\.mjs$/.test(cdProc.argv[1] ?? "")) {
   let T: ReturnType<typeof cdTown> | null = null;
   const town = () => (T ??= cdTown());
-  cdProc.getBuiltinModule("node:fs").writeFileSync("build/cedardraft/plan.svg", cdSvg(town()));
+  cdProc.getBuiltinModule("node:fs").writeFileSync("build/cedardraft/plan.svg", hrSvg(town()));
   runHillTool({
     id: CD_ID, style: STYLES.mainstreet, tool: "cedardraft", base: "cedar-junction",
     header: [`// Cedar Junction, a main-street hill town (docs/long-day-cities.md). Written by tools/cedardraft.ts from its spec, which`, `// overwrites it (make cedardraft WRITE=1): change the spec there.`],

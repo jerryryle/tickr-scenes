@@ -707,7 +707,9 @@ disposed, so streets driven again come straight back, and the blocks round the r
 route and its next stops are built ahead into that cache in otherwise idle frames. A block is
 drawn whole by the chunk that holds its centroid, so wherever a chunk within two of the truck's is
 built, the chunks that draw the wide blocks reaching into it (`CityGraph.homesOver`) are built and
-kept too: Ravensgate's rock reaches over 370 m from its centroid. A kept chunk
+kept too: Ravensgate's rock reaches over 370 m from its centroid. In a town with a waterfall, which is
+streamed further round the truck (`FALLS_RADIUS` in `src/longday.ts`), that holds within four chunks of
+the truck's, and the waterfall's own chunks are kept the same way (`fallsHomes` in `src/falls.ts`). A kept chunk
 holds its sign and plate atlas slots, so the cache sheds its oldest chunks when either atlas runs
 low. A test render's `memlog=<s>` reports the cache's size and hits.
 
@@ -781,6 +783,9 @@ Millbrook visit with the trucks checked on the ground every frame and the traffi
 ```bash
 make run TEST=hills ARGS="sweep 3 tractor"   # journey seed 3, starting in a tractor-trailer
 ```
+
+`test/falls.ts` checks the waterfall recipe (docs/long-day-cities.md, "Raised rivers and waterfalls"): the
+water's heights under every heading, its cost, and the tiles that keep it in the scene.
 
 `test/sketchcoplanar.ts` checks that no two faces overlap in one plane, which would flicker, in
 the sketch city's chunks, its traffic, goods, people and printing works, and every truck in both

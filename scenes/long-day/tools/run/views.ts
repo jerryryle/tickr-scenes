@@ -162,7 +162,7 @@ export class TestViews implements TestCamera {
       cam.fov = 45; cam.updateProjectionMatrix();
       cam.position.set(p.x + fx * back - Math.sin(h) * 4, p.y + 5.5, p.z + fz * back - Math.cos(h) * 4);
       cam.lookAt(p.x + fx * ahead, p.y + 1, p.z + fz * ahead);
-      focus.copy(p); updateDriverSpot(cam, null); updateCutaway(cam, NO_CUT_BOXES, false); return true;
+      focus.copy(p); updateDriverSpot(cam, null); updateCutaway(cam, NO_CUT_BOXES, false); engine.setViewDistance(streamer.clearDistance(engine.camera.position.x, engine.camera.position.z), engine.camera.position.distanceTo(truck.root.position)); return true;
     }
     if (this.view === "top") {   // test renders: straight down over the back of the truck and the pavement beside it, the truck along the frame, the pavement below it
       const L = truckLayout(truck.model), h = truck.heading, p = truck.root.position;

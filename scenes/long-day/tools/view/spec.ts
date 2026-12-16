@@ -17,11 +17,12 @@ import { PRESETS_MODELS, SINGLE_MODELS } from "./presets-models.ts";
 import { PRESETS_VICTORIAN, SINGLE_VICTORIAN } from "./presets-victorian.ts";
 import { PRESETS_WHIMSY, SINGLE_WHIMSY } from "./presets-whimsy.ts";
 import { PRESETS_POPUP, SINGLE_POPUP } from "./presets-popup.ts";
+import { PRESETS_FALLS } from "./presets-falls.ts";
 
 export interface ShotSpec { subject: string; params: Record<string, string>; label: string; secs: number }
 
 // Every preset, by name: each a list of shot lines.
-export const PRESETS: Record<string, string[]> = { ...PRESETS_DRIVE, ...PRESETS_MODELS, ...PRESETS_VICTORIAN, ...PRESETS_WHIMSY, ...PRESETS_POPUP };
+export const PRESETS: Record<string, string[]> = { ...PRESETS_DRIVE, ...PRESETS_MODELS, ...PRESETS_VICTORIAN, ...PRESETS_WHIMSY, ...PRESETS_POPUP, ...PRESETS_FALLS };
 // The camera's keys: its angle round the subject in degrees (0 from the subject's front, its +x;
 // 90 from its left, -z), its distance, its height over the subject's middle, the point it looks
 // at (lx, ly, lz from the middle), its field of view; `top` straight down from that height; `cam`

@@ -70,6 +70,10 @@
 #                              the same for Cedar Junction, the main-street hill town, from
 #                              tools/cedardraft.ts, into build/cedardraft/; after WRITE=1, run the same
 #                              tools as for Millbrook.
+#   make mapledraft [WRITE=1] [ARGS="--check"]
+#                              the same for Maple Falls, the main-street town on a waterfall, from
+#                              tools/mapledraft.ts, into build/mapledraft/; after WRITE=1, run the same
+#                              tools as for Millbrook.
 #   make flatsame [ARGS="[--write] <file>"]
 #                              hash every format-1 city's chunks, kerb doors and three journeys and
 #                              compare them with a baseline, by default build/hill/baseline/flatsame.json;
@@ -90,7 +94,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns housepaths vicjunctions maps
+.PHONY: view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns housepaths vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -131,6 +135,10 @@ ferrydraft: | prebuild $(DEPS)
 cedardraft: | prebuild $(DEPS)
 	@$(call node-program,tools/cedardraft.ts,build/cedardraft)
 	@node build/cedardraft/cedardraft.mjs $(if $(WRITE),--write) $(ARGS)
+
+mapledraft: | prebuild $(DEPS)
+	@$(call node-program,tools/mapledraft.ts,build/mapledraft)
+	@node build/mapledraft/mapledraft.mjs $(if $(WRITE),--write) $(ARGS)
 
 # The director's camera in render logs (tools/run/camstats.ts), run with its arguments.
 camstats: | prebuild $(DEPS)

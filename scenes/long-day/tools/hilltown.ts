@@ -396,8 +396,13 @@ export interface HdHold { poly: HdPt[]; y: number; fall?: number; foot?: number;
 // A town's rock faces: the slope limit at (x, z), FIELD_STEEP outside them (HillTown.cliff).
 export type HdCliff = (x: number, z: number) => number;
 export const HD_HOLD_CLEAR = 6;
+// HdLand gives what a town asks of the land at (x, z) besides its holds (HillTown.land): the lowest and
+// highest the field may stand there, or null where it asks nothing. A sample whose two are equal is held at
+// that height, in a street's pavement too, as under a bridge where a river's bed runs on. Any
+// other bounds only a sample of a sloped block that nothing holds.
+export type HdLand = (x: number, z: number) => [number, number] | null;
 export const hdSampleX = (k: number, W: number) => FIELD_BOX.x0 + (k % W) * FIELD_CELL, hdSampleZ = (k: number, W: number) => FIELD_BOX.z0 + Math.floor(k / W) * FIELD_CELL;
-export function hdFieldSpec(P: CityPlan, holds: readonly HdHold[] = [], cliff?: HdCliff): HdFieldSpec {
+export function hdFieldSpec(P: CityPlan, holds: readonly HdHold[] = [], cliff?: HdCliff, land?: HdLand): HdFieldSpec {
   const G = P.graph, gr = P.ground, n = FIELD_BOX.n, W = n + 1, N = W * W, c = FIELD_CELL, x0 = FIELD_BOX.x0, z0 = FIELD_BOX.z0;
   const lim = new Float64Array(N).fill(FIELD_STEEP);
   if (cliff) for (let k = 0; k < N; k++) lim[k] = Math.min(CLIFF_STEEP, Math.max(FIELD_STEEP, cliff(hdSampleX(k, W), hdSampleZ(k, W))));
@@ -481,6 +486,11 @@ export function hdFieldSpec(P: CityPlan, holds: readonly HdHold[] = [], cliff?: 
       if (held[k] || hdQuadDist(q.quad, hdSampleX(k, W), hdSampleZ(k, W)) > FIELD_HOLD) return;
       lo[k] = Math.max(lo[k], q.base - FOUND_MAX); hi[k] = Math.min(hi[k], q.base + BURY_MAX);
     });
+  }
+  if (land) for (let k = 0; k < N; k++) {
+    const b = land(hdSampleX(k, W), hdSampleZ(k, W));
+    if (!b) continue;
+    if (b[0] === b[1]) { held[k] = 1; lo[k] = hi[k] = b[0]; } else if (block[k] >= 0 && !held[k]) { lo[k] = Math.max(lo[k], b[0]); hi[k] = Math.min(hi[k], b[1]); }
   }
   return { W, block, held, lo, hi, lim, clash, pads, feet, kept };
 }
@@ -807,10 +817,10 @@ export function hdHouseChecks(P: CityPlan, problems: string[], facts: string[], 
 // F1 to F7 and the rest of check 11: the plan's height field (`stored`, decoded from its file) is
 // the one its spec bakes, sample for sample, and holds what the spec asks of it. F8 is in hdRoofs.
 // It returns the field's highest point, for hdRoofs.
-export function hdFieldChecks(P: CityPlan, problems: string[], facts: string[], holds: readonly HdHold[] = [], cliff?: HdCliff): number {
+export function hdFieldChecks(P: CityPlan, problems: string[], facts: string[], holds: readonly HdHold[] = [], cliff?: HdCliff, land?: HdLand): number {
   const G = P.graph, gr = P.ground, stored = gr.grid;
   if (!stored) { problems.push("the file has no height field"); return -Infinity; }
-  const S = hdFieldSpec(P, holds, cliff), K = hdField(S, P.seed), g = stored, W = S.W, N = W * W, n = FIELD_BOX.n, c = FIELD_CELL;
+  const S = hdFieldSpec(P, holds, cliff, land), K = hdField(S, P.seed), g = stored, W = S.W, N = W * W, n = FIELD_BOX.n, c = FIELD_CELL;
   const y = (k: number) => (g.h[k] - FIELD_ZERO) * 0.01, at = (k: number) => `${hdSampleX(k, W)}, ${hdSampleZ(k, W)}`;
   const where = (k: number) => { const b = S.block[k] >= 0 ? S.block[k] : -1; return b >= 0 ? ` in block ${G.blocks[b].kx},${G.blocks[b].kz}` : ""; };
   // 11 (the field). The stored field is the baked one.
@@ -950,6 +960,10 @@ export interface HillTown {
   crag?: (B: CBlock) => number | null;
   // (Where the field may climb as a rock face, and how steeply: HdCliff.)
   cliff?: HdCliff;
+  // (`land` gives what else it asks of the land, as a shaped rock face or a river's bed: HdLand.)
+  land?: HdLand;
+  // (`tree` changes each broad tree set on the field's free land to the town's own look.)
+  tree?: (r: Recipe) => Recipe;
   // (The houses of a block that is an open hillside with winding roads, with lots or without:
   // hdBankHouses.)
   houses?: (B: CBlock) => HdRoadHouses | null;
@@ -988,7 +1002,7 @@ export function runHillTool(town: HillTown) {
       // from the plan that holds them, and trees set on the field's free land.
       const drafted = cityContentsOf(twin), cleared = hdClearStrips(twin, drafted, T.info);
       town.dress?.(twin, drafted);
-      const P0 = readBack(F2, contentsRowsOf(twin, drafted)), S = hdFieldSpec(P0, town.holds, town.cliff), K = hdField(S, T.key), avoid = (town.holds ?? []).map((H) => H.poly);
+      const P0 = readBack(F2, contentsRowsOf(twin, drafted)), S = hdFieldSpec(P0, town.holds, town.cliff, town.land), K = hdField(S, T.key), avoid = (town.holds ?? []).map((H) => H.poly);
       // (The bank houses read the baked field, on a plan that has it; the trees keep clear of them.)
       const PF = readBack({ ...F2, field: fieldOf(K.grid) }, contentsRowsOf(twin, drafted));
       let trees = 0, rocks = 0, houses = 0, felled = 0;
@@ -1006,7 +1020,7 @@ export function runHillTool(town: HillTown) {
         };
         // (A tier block with no lots, a rock face, has no bank houses.)
         const road = town.houses?.(B) ?? null, H = road || (PF.fileLots(B.id) ?? []).length ? hdBankHouses(PF, PF.graph.blocks[B.id], avoid, road) : { rows: [], quads: [] }, kept = rows.filter((r) => !hdTreeByHouse(r, [...H.quads, ...avoid]) && !onCrag(r));
-        const add = hdFieldTrees(P0, P0.graph.blocks[B.id], kept, S, K.grid, [...H.quads, ...avoid], crag);
+        const add = hdFieldTrees(P0, P0.graph.blocks[B.id], kept, S, K.grid, [...H.quads, ...avoid], crag).map((r) => (r.k === "tree" && town.tree ? town.tree(r) : r));
         rocks += add.filter((r) => r.k === "rock").length; trees += add.length - add.filter((r) => r.k === "rock").length; houses += H.rows.length; felled += rows.length - kept.length;
         drafted.blocks.set(B.id, [...kept, ...H.rows, ...add]);
       }

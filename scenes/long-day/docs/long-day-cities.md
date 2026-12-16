@@ -295,9 +295,11 @@ recipe as it draws it.
 A hill town is a city whose ground climbs. Its city file is format 2, each of its junctions
 carries a height, and its streets and level blocks take their heights from the junctions. Its
 sloped blocks take theirs from the file's baked height field. Millbrook (`brick-millbrook`),
-Ravensgate (`victorian-ravensgate`), Dry Gulch (`desert-dry-gulch`), Ferryport (`port-ferryport`)
-and Cedar Junction (`mainstreet-cedar-junction`) are the hill towns, and each is drawn whole by its own drafting tool, as "The drafting tools" describes. Every format-1 city is flat, and it is drawn, driven and
-filmed exactly as it was before hill towns existed.
+Ravensgate (`victorian-ravensgate`), Dry Gulch (`desert-dry-gulch`), Ferryport (`port-ferryport`),
+Cedar Junction (`mainstreet-cedar-junction`) and Maple Falls (`mainstreet-maple-falls`) are the hill
+towns, and each is drawn whole by its own drafting tool, as "The drafting tools" describes. Every
+format-1 city is flat, and it is drawn, driven and filmed exactly as it was before hill towns
+existed.
 
 ### Millbrook
 
@@ -459,7 +461,7 @@ spec.
    stands on Cedar Hill at 60 m and the crown on Lookout Hill at 53 m. The saddle lies between the
    hills at 24 m, and the other four stand on their flanks.
 3. **The winding roads** (`CD_ROADS`) are 17 roads between the grids and the foot, each a line of
-   corners rounded into arcs of `CD_BEND.min` m or more, which a tractor-trailer takes.
+   corners rounded into arcs of `HR_BEND.min` m or more, which a tractor-trailer takes.
 4. **The hillsides** are the sloped blocks between the roads. Trees and bank houses stand on them,
    the houses along the roads' pavements (`CD_HOUSES`). Their banks may be as steep as `CD_BANK`.
    Every house on a lot or a hillside has a path from its door to the pavement or to a neighbour's
@@ -467,6 +469,36 @@ spec.
 
 The town has 296 nodes, joints included, 402 streets and 107 blocks, and all 107 blocks are
 delivered to.
+
+### Maple Falls
+
+Maple Falls is an upper town and a lower town with a river falling 70 m between them over a rock
+escarpment. Its parts are these, and `tools/mapledraft.ts` holds the numbers in its spec.
+
+1. **The upper town** climbs from the north gates by Main Hill, whose bowed cross streets stand at
+   14, 28, 42 and 56 m, to a mill pond at 70 m. The courthouse stands on an island in the pond,
+   which three bridges cross. West of the pond the land dips to a saddle at 57 m and climbs to a
+   crown at 68 m with the water tower, and east of it a shelf stands at 48 m.
+2. **The escarpment** (`MP_FACE`, `MP_STRATA`) is one block between Cliff Street at the top and
+   Falls Street at the foot. Its rock climbs as steeply as 2.5 in 1 in the town's cliff zone, over
+   a scree with trees on it. Two rows of shops stand at its foot (`MP_FOOT`) and leave the view of
+   the falls open between them.
+3. **The falls** (`MP_FALLS`) drop 28, 12 and 29 m down to a plunge pool. Cliff Street bridges the
+   river at their brink and Falls Street bridges the pool. "Raised rivers and waterfalls" describes
+   the recipe.
+4. **The two ways up the rock** are winding roads: Switchback Road turns back on itself up the west
+   end, and Ledge Road crosses the east face on a ledge.
+5. **The lower town** stands at 0 on both sides of the river, which bends twice on its way to the
+   south rim. Its Main Street runs straight at the falls. A hill on the west stands at 26 m and a
+   knoll on the east at 32 m.
+6. **The freight** starts near the falls, so that the truck is often in sight of them. The Ryder lot
+   and three farm stands (`MP_STANDS`) are by the plunge pool and the brink, and a warehouse by the
+   mill pond (`MP_UP_DOCK`) sends pallets both along the hilltop and down the two roads.
+
+`mpMaple` gives two in five of the hillsides' broad trees a fixed red or gold colour, which they keep
+in every season. The town has 294 nodes, joints included, 405 streets and 112 blocks. All but seven
+blocks are delivered to: the pond and river's six and the courthouse's island. Its steepest street
+climbs at 24.9%.
 
 ### Winding roads
 
@@ -562,6 +594,50 @@ A height reaches what is drawn and what moves through four mechanisms.
    (`raisedAt` in `src/director.ts`). The fog, the rain, the lamps' pools and the director's shots
    measure from the ground under their subject.
 
+### Raised rivers and waterfalls
+
+A water block's river stands 1.5 m below the block's base, the height of its lowest junction, and
+its quay walls rise to the streets round it (`buildRiver` in `src/city.ts`). A river at base 0 is
+drawn as a flat city's is. A river above 0 runs to a waterfall, so it carries no boats, and its
+water ripples downstream in the waterfall's own material.
+
+A **waterfall** is one recipe, `falls`, in the contents of the sloped block it runs down
+(`src/falls.ts`):
+
+```ts
+{ k: "falls", at: [x, z, yaw], prof: [z0, y0, w0, z1, y1, w1, /* ... */] }
+```
+
+1. `at` is the middle of the lip in world metres, and the heading. Downstream is world
+   `(sin yaw, cos yaw)`: yaw 0 falls toward +z, south, and yaw `Math.PI / 2` toward +x, east. In the
+   recipe's frame +z is downstream and +x is on the left of someone looking downstream.
+2. `prof` is the water's surface from upstream to downstream, as triples: metres downstream of the
+   lip (negative above it), the surface's height above the town's datum, and the water's width. The
+   heights are absolute, so the recipe is never lifted. A piece steeper than about
+   30 degrees is white falling water, and a level one is river, foaming below a fall.
+3. The drafting tool holds the height field at least 0.7 m below the surface. Level water is drawn
+   out to its bank, up to 8 m past its width on each side.
+4. `rocks`, optional, is `[x, z, r, ...]`: outcrops of radius `r` in the recipe's frame that split the
+   falling water. Without it each drop of `FL_SPLIT` or more gets one to three. `[]` means none.
+5. `lights`, optional, is `[x, z, colour, ...]`: floodlights, which light the water after dark.
+   Without it a warm white pair stands at the foot of each such drop. `[]` means none, and the water
+   is then as dark as the night.
+6. `boulders`, optional, is `[x, z, r, ...]`: stones standing in the level water. Without it a few
+   stand in the pool and above the lip. `[]` means none.
+
+The land within a few metres of the water is drawn as wet rock (`fallsNear`). A street that the water
+runs under is a bridge where the falls' block lies on one side of it and water on the other
+(`fallsUnder`). The whole waterfall is drawn by the chunk of the tile its lip stands in. In
+clear weather its water fogs as the rock round it does, and in thick weather it is seen further off
+than the streets are, to `FL_GONE` metres or twice the fog's reach, whichever is nearer. `fallsHomes`
+keeps its chunk in the scene that far, with the chunks of the rock face `FL_FLANK` tiles to each side.
+A raised river's water fogs as the streets do.
+A town with a waterfall is also loaded further round the truck than the others, and its haze starts
+later (`FALLS_RADIUS` and `FALLS_HAZE` in `src/longday.ts`).
+
+`make view VIEW=waterfall` shows one on stand-in rock by day, at dusk, at night and in snow
+(`tools/view/falls.ts`), and `test/falls.ts` checks the recipe.
+
 ### Stops on level ground
 
 Every stop stands on level ground, so the truck, its crew and every chore work in the truck's
@@ -596,7 +672,11 @@ the big-box stores and groceries a tractor-trailer serves, and refuses a draft w
 kerb. `make cedardraft` runs `tools/cedardraft.ts` for Cedar Junction, with its report in
 `build/cedardraft/` and the plan's outline in `build/cedardraft/plan.svg`. Its tool rounds each
 winding road's corners into arcs, sets lamps along the bends and stands the water tower on the
-crown. The rest of this section describes Millbrook's tool, and the others differ only where
+crown. `make mapledraft` runs `tools/mapledraft.ts` for Maple Falls, with its report in
+`build/mapledraft/` and the plan's outline in `build/mapledraft/plan.svg`. Its tool also holds the
+falls' bed, banks and rock face in the field and checks them against the water. It shares the winding
+roads with Cedar Junction's tool through `tools/hillroads.ts`. The rest of this section describes
+Millbrook's tool, and the others differ only where
 this paragraph says.
 
 `make hilldraft` runs `tools/hilldraft.ts`, which draws Millbrook from the spec it holds and writes
@@ -891,9 +971,9 @@ A city, the world graph and a road map are each drafted once by a tool and owned
 on: no tool redraws a file that exists. Later tools only fill in their own fields, such as a
 city's tractor turns or its contents' doors. Replacing a city means drafting a new one.
 
-The hill towns are the exception. `tools/hilldraft.ts` draws Millbrook, `tools/ravensdraft.ts`
-draws Ravensgate and `tools/gulchdraft.ts` draws Dry Gulch, each from a spec the tool holds, and
-with `WRITE=1` each overwrites its town's city file and contents file (step 7). A town's heights, its tier blocks' lots and its refusal checks all follow
+The hill towns are the exception. Each has a drafting tool of its own, which "The drafting tools"
+names. The tool draws the town from a spec it holds, and with `WRITE=1` it overwrites the town's city
+file and contents file (step 7). A town's heights, its tier blocks' lots and its refusal checks all follow
 from that spec, so the town is changed by changing the spec and drafting it again. A hand edit to
 a hill town's files is lost at the next `WRITE=1`.
 
@@ -928,7 +1008,7 @@ a hill town's files is lost at the next `WRITE=1`.
    old one's place in `src/world.ts` and `src/world-roads.ts`, draft those roads' maps again
    (step 3), redraft the doors and furniture as step 5 says, and run step 4.
 7. `make hilldraft WRITE=1` runs `tools/hilldraft.ts`, which draws Millbrook afresh from its spec,
-   as "Hill towns" describes, and `make ravensdraft WRITE=1` does the same for Ravensgate. For
+   as "Hill towns" describes, and each other hill town's own draft target does the same for it. For
    Ravensgate `make vicjunctions ARGS=victorian-ravensgate` then writes its junctions' controls.
    These then run in turn, with the town's id, again and again until none changes anything.
    1. `make redoor ARGS=<id>` (`tools/redoor.ts`) redraws each block whose kerb facility lacks a
@@ -938,7 +1018,7 @@ a hill town's files is lost at the next `WRITE=1`.
    3. `make tractorturns ARGS=<id>` writes the tractor bans (step 4).
    4. `make housepaths ARGS=<id>` writes the houses' paths (step 8).
 
-   `make hilldraft ARGS=--check` (or `make ravensdraft ARGS=--check`) then runs the tool's
+   `make hilldraft ARGS=--check`, or the same for the town's own draft target, then runs the tool's
    refusal checks on the result.
 8. `make housepaths [ARGS="<city id> ..."]` runs `tools/housepaths.ts`, which writes the paths from
    the houses' doors to the pavement into each city's contents file, as its header describes. Run it

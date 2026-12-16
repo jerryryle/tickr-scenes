@@ -24,6 +24,7 @@ import type { Rect } from "./shapes.ts";
 import type { FacilityId } from "./facilities.ts";
 import { AD_BATON, AD_BATON_MARK, AD_BILLBOARD, AD_GHOST, AD_H, AD_RYDER, AD_W, signAtlas, SignAtlas } from "./signs.ts";
 import { PK } from "./cityprobes.ts";
+import type { FallsBuilder } from "./falls.ts";
 
 interface RoofSpot { r: Rect; top: number }
 // A flat roof that could carry a water tank (citykit.ts flatRoof): its corners (x, z), the tank's
@@ -57,6 +58,7 @@ export const DC = {
   cx: 0, cz: 0,
   pools: null as unknown as PoolBuilder,   // light pools under the streetlights
   lampSites: [] as number[],   // streetlight heads (x, y, z), for applyLampLight
+  falls: null as FallsBuilder | null,      // This collects the moving water (falls.ts).
   lampTabs: [] as number[],   // pairs hold a pop-up lamp's index in lampSites and its tab's slot; its light waits for the tab (PpBlocks.lit)
 };
 
