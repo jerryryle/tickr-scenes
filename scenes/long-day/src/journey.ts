@@ -58,7 +58,7 @@ import type { KerbDoor } from "./doors.ts";
 import type { DriverProbes } from "./cityprobes.ts";
 import type { Ground } from "./ground.ts";
 import type { CityGraph, CNode } from "./citygraph.ts";
-import { DOCK_PLATFORM, dockBayFor, dockDoorH, dockDoorW, dockStair, facilityAt, facilityName, hasSign, holdsNoStop, RENTAL_LOTS, siteLayout } from "./facilities.ts";
+import { DOCK_PLATFORM, dockBayFor, dockDoorH, dockDoorW, dockSign, dockStair, facilityAt, facilityName, hasSign, holdsNoStop, RENTAL_LOTS, siteLayout } from "./facilities.ts";
 import type { FacilityId, GarageLayout } from "./facilities.ts";
 import { CARGO, CARGO_BY_ID, CARGO_SHAPES, pickCargo, SEA_CARGO, slotAlign, slotCompact, slotEnd, slotFind, TRUCK_SLOTS, truckCarries } from "./cargo.ts";
 import { LANE_KERB, Path, planRoute, STOP_BACK, GARAGE_H, HELIX_TOP } from "./route.ts";
@@ -102,7 +102,7 @@ export interface DockPlan {
   stair: number;                                 // the platform steps, as an offset from the bay (dockStair)
   geom: DockGeom;
   edge: { x: number; z: number }; H: number;   // the platform edge at the bay, and the docked heading
-  // The facility's name sign (docksite.ts buildDockSite): the centre of its lettering, its size and
+  // The facility's name sign (facilities.ts dockSign), in the world: the centre of its lettering, its size and
   // the way it faces (out to the street). For the camera, so the destination can be read.
   sign: { x: number; z: number; y: number; w: number; h: number; nx: number; nz: number } | null;
 }
@@ -1163,8 +1163,8 @@ export class Journey {
     // (Its ground: the pavement's at the bay, which in a hill town is its site's plateau.)
     const y = this.plan.ground.face(face, p + dl);
     const door: DockDoor = { x: dp.x, z: dp.z, y, w: dockDoorW(L), h: dockDoorH(L), lx: lp.x, lz: lp.z };
-    const sp = L.deep ? at(30, L.wall - 0.13) : at(39, 1.87);
-    const sign = hasSign(stop.site!.fac) ? { x: sp.x, z: sp.z, y: y + (L.deep ? DOCK_PLATFORM + 5.7 : CURB_H + 5.5), w: L.deep ? 9.6 : 9.2, h: L.deep ? 1.2 : 1.15, nx: -rx, nz: -rz } : null;
+    const S = dockSign(L, stop.site!.fac), sp = at(S.a, S.n);
+    const sign = hasSign(stop.site!.fac) ? { x: sp.x, z: sp.z, y: y + S.y, w: S.w, h: S.h, nx: -rx, nz: -rz } : null;
     return { face, pa: p + dl, p, R, pull: tractor ? 1.5 : 3, trail, stair: dockStair(L, p),
       geom: { x: ref.x, z: ref.z, H, Lb, R, door, trail }, edge: at(p, L.edge), H, sign };
   }

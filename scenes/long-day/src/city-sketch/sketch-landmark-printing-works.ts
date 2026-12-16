@@ -37,7 +37,6 @@ export function pwFrameOf(P: (a: number, n: number) => [number, number]): PwFram
 export const PRINTING_WORKS = {
   y0: 0.13,                          // the block's raised base under the site (grid.ts LOT_TOP)
   hallTop: 11, gable: 4.6, back: 39.5,
-  board: { y: 9.4, h: 1.3 },         // the name board on the hall's front, under the gable
   room: { a0: 32.8, a1: 50.5, n0: 15, n1: 30, top: 7.5 },
   rollers: [[36.5, 2.4], [39.2, 4.4], [41.9, 2.4], [44.6, 4.4], [47.3, 2.4]] as const, rollerR: 0.85, pressN: [19.4, 24.4] as const,
   feed: { a: 33.9, y: 1.75, r: 1.3 },

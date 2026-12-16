@@ -4,20 +4,20 @@ import { hash2, pick, range } from "./rng.ts";
 import { Batch } from "./geom.ts";
 import { SK_INK } from "./city-sketch/sketch-style.ts";
 import { skPen } from "./city-sketch/sketch-buildings-town.ts";
-import { buildPrintingWorksStatic, printDock, pwFrameOf, PRINTING_WORKS } from "./city-sketch/sketch-landmark-printing-works.ts";
+import { buildPrintingWorksStatic, printDock, pwFrameOf } from "./city-sketch/sketch-landmark-printing-works.ts";
 import { boxWorksDock, buildBoxWorksStatic } from "./city-popup/popup-landmark-box-works.ts";
 import { buildFairgroundStatic, fairDock } from "./city-fair/fair-landmark-fairground.ts";
 import type { Quad } from "./geom.ts";
 import { facadeBox } from "./facade.ts";
 import { FACADE } from "./facadetiles.ts";
-import { buildWorksStatic, whimsyDock, worksFrameOf, WORKS } from "./city-whimsy/whimsy-landmark-knitting-works.ts";
+import { buildWorksStatic, whimsyDock, worksFrameOf } from "./city-whimsy/whimsy-landmark-knitting-works.ts";
 import { VIC_GASLIGHT } from "./city-victorian/victorian-buildings-town.ts";
 import { buildBreweryStatic, breweryNameY, BREWERY_DOCK } from "./city-victorian/victorian-landmark-steam-brewery.ts";
 import { WH } from "./city-whimsy/whimsy-palette.ts";
 import { PAVE_ASPHALT } from "./paving.ts";
 import { SignAtlas } from "./signs.ts";
 import { batonCrown, DC, marqueeCanopy, parkedObstacle, ryderRoofSign } from "./decor.ts";
-import { DOCK_PLATFORM, dockDoorH, dockStair, dockUsedBays, facilityName } from "./facilities.ts";
+import { DOCK_PLATFORM, dockDoorH, dockSign, dockStair, dockUsedBays, facilityName } from "./facilities.ts";
 import type { DockLayout } from "./facilities.ts";
 import type { StallPose } from "./city.ts";
 import { DOCK_TRUCK, SPECS, truckExtents } from "./truckspec.ts";
@@ -103,18 +103,18 @@ export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: Distr
     for (const i of used) { const p = L.bays[i]; flights.add(Math.round((p + dockStair(L, p)) * 10) / 10); }
     printDock(s, DC.ink, pwFrameOf((a, n) => frontPt(side, a, n)), L, P, dockDoorH(L), open, [...flights], DC.lampSites);
     if (uv) {
-      const d = FRONT_NODE[side][2], am = (L.a0 + L.a1) / 2, w = L.a1 - L.a0 - 3, y = PRINTING_WORKS.board.y, h = PRINTING_WORKS.board.h, n = L.wall - 0.02;
-      fspan(s, side, am - w / 2, am + w / 2, y - h / 2, y + h / 2, n - 0.1, n, SK_INK);
-      signQuad(quads, uv, side, am, n - 0.11, y, w - 0.6, h * 0.8, -RIGHT[d][0], -RIGHT[d][1]);
+      const d = FRONT_NODE[side][2], S = dockSign(L, "printingWorks"), w = S.w + 0.6;
+      fspan(s, side, S.a - w / 2, S.a + w / 2, S.y - 0.65, S.y + 0.65, S.n + 0.01, S.n + 0.11, SK_INK);
+      signQuad(quads, uv, side, S.a, S.n, S.y, S.w, S.h, -RIGHT[d][0], -RIGHT[d][1]);
     }
     return;
   }
   if (DC.fac === "knittingWorks") {   // (its dock is a whimsy one, and its name goes up on the hall's gable, under the barrel roof's front)
     for (const p of whimsyDock(s, worksFrameOf((a, n) => frontPt(side, a, n)), L)) DC.lampSites.push(...p);
     if (uv) {
-      const d = FRONT_NODE[side][2], y = WORKS.hallTop + 3.4, n = L.wall + 0.28;
-      fspan(s, side, 15.7, 25.3, y - 0.72, y + 0.72, n - 0.1, n, WH.ink);
-      signQuad(quads, uv, side, 20.5, n - 0.11, y, 9.2, 1.15, -RIGHT[d][0], -RIGHT[d][1]);
+      const d = FRONT_NODE[side][2], S = dockSign(L, "knittingWorks");
+      fspan(s, side, S.a - 4.8, S.a + 4.8, S.y - 0.72, S.y + 0.72, S.n + 0.01, S.n + 0.11, WH.ink);
+      signQuad(quads, uv, side, S.a, S.n, S.y, S.w, S.h, -RIGHT[d][0], -RIGHT[d][1]);
     }
     return;
   }
@@ -124,9 +124,9 @@ export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: Distr
   if (DC.fac === "fairground") {
     DC.lampSites.push(...fairDock(s, (a, n) => frontPt(side, a, n), L));
     if (uv) {
-      const d = FRONT_NODE[side][2], b = Math.min(Math.max(L.bays[dockUsedBays(L)[0]], L.a0 + 4.6), L.a1 - 4.6), y = P + dockDoorH(L) + 1.4;   // (over the door, kept on the podium's front)
-      fspan(s, side, b - 5, b + 5, y - 0.72, y + 0.72, L.wall - 0.12, L.wall - 0.012, 0x3f7fb8);
-      signQuad(quads, uv, side, b, L.wall - 0.13, y, 9.6, 1.2, -RIGHT[d][0], -RIGHT[d][1]);
+      const d = FRONT_NODE[side][2], S = dockSign(L, "fairground");
+      fspan(s, side, S.a - 5, S.a + 5, S.y - 0.72, S.y + 0.72, L.wall - 0.12, L.wall - 0.012, 0x3f7fb8);
+      signQuad(quads, uv, side, S.a, S.n, S.y, S.w, S.h, -RIGHT[d][0], -RIGHT[d][1]);
     }
     return;
   }
@@ -283,16 +283,11 @@ export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: Distr
 
   // The name sign: across the dock wall above the doors, or on the store front.
   if (uv) {
-    const d = FRONT_NODE[side][2], ox = -RIGHT[d][0], oz = -RIGHT[d][1];   // out towards the street
+    const d = FRONT_NODE[side][2], ox = -RIGHT[d][0], oz = -RIGHT[d][1], S = dockSign(L, DC.fac);   // (ox, oz: out towards the street)
     if (L.deep) {
-      const y = P + 4.6 + 1.1;
-      fspan(s, side, 25, 35, y - 0.72, y + 0.72, L.wall - 0.12, L.wall - 0.012, C.dark);   // (off the wall's plane, and the ribs')
-      signQuad(quads, uv, side, 30, L.wall - 0.13, y, 9.6, 1.2, ox, oz);
-    } else {
-      const y = CURB_H + 4.2 + 1.3;
-      fspan(s, side, 34.2, 43.8, y - 0.65, y + 0.65, 1.88, 1.995, C.dark);
-      signQuad(quads, uv, side, 39, 1.87, y, 9.2, 1.15, ox, oz);
-    }
+      fspan(s, side, S.a - 5, S.a + 5, S.y - 0.72, S.y + 0.72, L.wall - 0.12, L.wall - 0.012, C.dark);   // (off the wall's plane, and the ribs')
+    } else fspan(s, side, S.a - 4.8, S.a + 4.8, S.y - 0.65, S.y + 0.65, 1.88, 1.995, C.dark);
+    signQuad(quads, uv, side, S.a, S.n, S.y, S.w, S.h, ox, oz);
   }
 }
 
@@ -375,11 +370,10 @@ export function breweryDock(s: Batch, L: DockLayout, quads: Quad[], uv: ReturnTy
   // The name is painted on a board in a gilt frame over the doors, and in big letters on the
   // brewhouse's name band.
   if (uv) {
-    const d = FRONT_NODE[side][2], ox = -RIGHT[d][0], oz = -RIGHT[d][1], mid = (L.a0 + L.a1) / 2;
-    const y = P + doorH + 0.35 + 0.75;
-    fspan(s, side, mid - 4.1, mid + 4.1, y - 0.6, y + 0.6, L.wall - 0.1, L.wall - 0.02, BREWERY_DOCK.gilt);
-    signQuad(quads, uv, side, mid, L.wall - 0.11, y, 7.6, 0.95, ox, oz);
-    signQuad(quads, uv, side, mid, L.wall - 0.11, breweryNameY(), 14.4, 1.8, ox, oz);
+    const d = FRONT_NODE[side][2], ox = -RIGHT[d][0], oz = -RIGHT[d][1], S = dockSign(L, "steamBrewery");
+    fspan(s, side, S.a - 4.1, S.a + 4.1, S.y - 0.6, S.y + 0.6, S.n + 0.01, L.wall - 0.02, BREWERY_DOCK.gilt);
+    signQuad(quads, uv, side, S.a, S.n, S.y, S.w, S.h, ox, oz);
+    signQuad(quads, uv, side, S.a, L.wall - 0.11, breweryNameY(), 14.4, 1.8, ox, oz);
   }
 }
 
