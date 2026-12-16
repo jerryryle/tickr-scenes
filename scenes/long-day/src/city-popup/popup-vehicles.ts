@@ -2,7 +2,7 @@
 // paper as the town is (popup-collage.ts): boxes of one loud colour each, square windows of pale
 // blue paper ringed in fat black crayon, black paper circles for wheels with a white dot off their
 // middle, and flat paper-doll riders on brass split pins.
-// Each vehicle is a rig as the other towns' are (storyvehicles.ts): rigid parts built once (x
+// Each vehicle is a rig as the other towns' are (whimsyvehicles.ts): rigid parts built once (x
 // forward, y up, the rig's origin on the ground at its middle), posed from how far it has come, how
 // fast it goes and the time, and drawn by traffic as one instanced mesh per part. Its card is
 // outlined by its dyed cut edge wherever its thickness shows (popup-craft.ts ppEdgeOf). The pure
@@ -22,9 +22,9 @@ import { headLamp, tailLamp } from "../cars.ts";
 import { ppEdgeOf, PCF_STICK } from "./popup-craft.ts";
 import { ppTriCard } from "./popup-kit.ts";
 import { KG } from "./popup-palette.ts";
-import { rigAt, rigAxles, rigBob } from "../storyvehicles.ts";
+import { rigAt, rigAxles, rigBob } from "../whimsyvehicles.ts";
 
-// A pop-up rig has the shape of the other towns' (storyvehicles.ts StoryRig, victorian-vehicles.ts
+// A pop-up rig has the shape of the other towns' (whimsyvehicles.ts WhimsyRig, victorian-vehicles.ts
 // VicRig), written out here so that this file does not import those towns. It is posed from how far
 // it has come (odo, m), its speed (v, m/s), the time (t, s), a number of its own (seed) and `k`, its
 // path's curvature where it is (1/m, positive turning left), which only the bus reads (trafficview.ts

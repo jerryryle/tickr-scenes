@@ -2,7 +2,7 @@
 // block the truck passes in Grand Central must be placed once the crowd's focus comes near, turn
 // with the block at the first corner they reach and wait to cross at the second, as their script
 // says, cross on their green, and still be about once the truck has gone on far past them (a cast
-// person is exempt from the despawn distance). A jogger cast in the storybook town, an unknown kind
+// person is exempt from the despawn distance). A jogger cast in the whimsy town, an unknown kind
 // and a side the block lacks must each throw. (No test casts a person to hold up the truck at a corner: no
 // placement along the named scenarios' routes made the truck wait on its cast person.)
 import { readConfig } from "../src/env.ts";
@@ -43,16 +43,16 @@ const CAST: PersonCast = { person: "dog", at: "-3,-11", side: 0, dir: -1, a: 10,
   console.log(`personcast: placed at ${placed.toFixed(1)} s, turned at ${turned.toFixed(1)} s, waited at ${waited.toFixed(1)} s, crossed at ${crossed.toFixed(1)} s, still about ${far.toFixed(0)} m from the truck`);
 }
 {
-  const j = new Journey(readConfig({ seed: 1 } as SceneEnv), 0, "autumn", { visits: { 0: { city: "storybook-fizzlebury" } }, probes }), crowd = new Crowd(probes);
+  const j = new Journey(readConfig({ seed: 1 } as SceneEnv), 0, "autumn", { visits: { 0: { city: "whimsy-fizzlebury" } }, probes }), crowd = new Crowd(probes);
   const [bx, bz] = [j.sites[0].bx, j.sites[0].bz];
   const thrown = (d: Parameters<Crowd["place"]>[1]) => { try { crowd.place(j.plan, d); return ""; } catch (e) { return (e as Error).message; } };
   const base = { bx, bz, side: 0, dir: 1 as const, waiting: false, seed: 1 };
   const cases: [string, Parameters<Crowd["place"]>[1], RegExp][] = [
-    ["a jogger in the storybook town", { ...base, k: "jog" }, /nobody jogs/],
+    ["a jogger in the whimsy town", { ...base, k: "jog" }, /nobody jogs/],
     ["an unknown kind", { ...base, k: "juggler" as "walk" }, /no such kind/],
     ["a side the block lacks", { ...base, k: "walk", side: 9 }, /has sides/],
   ];
   for (const [what, d, re] of cases) { const m = thrown(d); if (!re.test(m)) errs.push(`${what}: ${m ? `threw "${m}"` : "did not throw"}`); }
-  if (thrown({ ...base, k: "walk" })) errs.push("a walker in the storybook town threw");
+  if (thrown({ ...base, k: "walk" })) errs.push("a walker in the whimsy town threw");
 }
 if (errs.length) { console.error(errs.map((e) => `FAIL ${e}`).join("\n")); proc.exit(1); }

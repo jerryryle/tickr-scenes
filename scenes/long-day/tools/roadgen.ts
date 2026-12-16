@@ -58,9 +58,9 @@ export function draftRoad(r: WorldRoad, metres: number, A: RoadEnd, B: RoadEnd, 
   const add = (p: RoadPiece, way: 1 | -1 = 1) => { const q = { ...p, way } as RoadMapPiece; pieces.push(q); return q; };
   const dur = SB / 20;   // (about the drive's seconds at cruising pace: what the rules' odds go by)
   const at = (k: number) => k * SB;
-  // The land: b's share at s, and the storybook's.
-  const story = (s: number) => {
-    const to = bioB === "storybook", from = bioA === "storybook";
+  // The land: b's share at s, and the whimsy's.
+  const whimsy = (s: number) => {
+    const to = bioB === "whimsy", from = bioA === "whimsy";
     if (to === from) return to ? 1 : 0;
     const b0 = LAND_SEAM + 200, b1 = Math.max(b0 + 400, SB - 350);
     const k = THREE.MathUtils.clamp((to ? s - b0 : b1 - s) / (b1 - b0), 0, 1);
@@ -74,8 +74,8 @@ export function draftRoad(r: WorldRoad, metres: number, A: RoadEnd, B: RoadEnd, 
     return Math.max(to ? k(SB - s) : 0, from ? k(s - LAND_SEAM) : 0);
   };
   const blend = (s: number) => {
-    if (bioB === "storybook" && bioA !== "storybook") return story(s);
-    if (bioA === "storybook" && bioB !== "storybook") return 1 - story(s);
+    if (bioB === "whimsy" && bioA !== "whimsy") return whimsy(s);
+    if (bioA === "whimsy" && bioB !== "whimsy") return 1 - whimsy(s);
     const b0 = Math.max(LAND_SEAM + 400, SB * 0.5 - 350), b1 = Math.max(b0 + 200, Math.min(SB - 350, SB * 0.5 + 350));
     return smooth(THREE.MathUtils.clamp((s - b0) / (b1 - b0), 0, 1));
   };
@@ -111,9 +111,9 @@ export function draftRoad(r: WorldRoad, metres: number, A: RoadEnd, B: RoadEnd, 
   for (const p of [...pieces]) if ((PB.style.theme?.id === "victorian" && p.s + p.len > SB - PERIOD_FROM - 100) || (PA.style.theme?.id === "victorian" && p.s < LAND_SEAM + PERIOD_FROM + 100)) pieces.splice(pieces.indexOf(p), 1);
   // Signs: leaving, the distance, and the welcome, for each way the road is driven.
   const signs = (way: 1 | -1, from: CityPlan, to: CityPlan, fw: boolean) => {
-    add({ kind: "leave", s: LAND_SEAM + 60, side: 1, len: 40, variant: from.style.theme?.id === "storybook" ? 1 : from.style.theme?.id === "victorian" ? 2 : 0, text: `LEAVING ${from.name.toUpperCase()}` }, way);
+    add({ kind: "leave", s: LAND_SEAM + 60, side: 1, len: 40, variant: from.style.theme?.id === "whimsy" ? 1 : from.style.theme?.id === "victorian" ? 2 : 0, text: `LEAVING ${from.name.toUpperCase()}` }, way);
     if (SB > 1700) add({ kind: "distance", s: LAND_SEAM + 460, side: 1, len: 40, variant: from.style.theme?.id === "victorian" ? 2 : 0, text: `${to.name.toUpperCase()}  ${Math.max(1, Math.round((L - LAND_SEAM - 460) / 1609))} MI` }, way);
-    add({ kind: "welcome", s: L - (fw ? 940 : 230), side: 1, len: 40, variant: to.style.theme?.id === "storybook" ? 1 : to.style.theme?.id === "victorian" ? 2 : 0, text: `WELCOME TO ${to.name.toUpperCase()}`, n: fw ? -12 : undefined }, way);   // (into a freeway city it stands on the left: the freeway is on the right)
+    add({ kind: "welcome", s: L - (fw ? 940 : 230), side: 1, len: 40, variant: to.style.theme?.id === "whimsy" ? 1 : to.style.theme?.id === "victorian" ? 2 : 0, text: `WELCOME TO ${to.name.toUpperCase()}`, n: fw ? -12 : undefined }, way);   // (into a freeway city it stands on the left: the freeway is on the right)
   };
   signs(1, PA, PB, toFreeway);
   signs(-1, PB, PA, false);
@@ -298,14 +298,14 @@ export function draftRoad(r: WorldRoad, metres: number, A: RoadEnd, B: RoadEnd, 
   };
   const nl = Math.ceil(L / LAND_DS) + 1, r3 = (x: number) => Math.round(x * 1000) / 1000;
   const blendS = Array.from({ length: nl }, (_, j) => r3(blend(j * LAND_DS)));
-  const storyS = Array.from({ length: nl }, (_, j) => r3(story(j * LAND_DS)));
+  const whimsyS = Array.from({ length: nl }, (_, j) => r3(whimsy(j * LAND_DS)));
   const periodS = Array.from({ length: nl }, (_, j) => r3(period(j * LAND_DS)));
   const coastS = Array.from({ length: nl }, (_, j) => r3(coastAt(j * LAND_DS)));
   void fileB;
   return {
     id: r.id, key, length: L, ...(toFreeway ? { freeway: true as const } : {}),
     heading: Array.from(H, (x) => Math.round(x * 1e6) / 1e6), height: Array.from(Y, (y) => Math.round(y * 100)), hill: Array.from(SM, r3),
-    blend: blendS, ...(storyS.some((x) => x > 0) ? { story: storyS } : {}), ...(periodS.some((x) => x > 0) ? { period: periodS } : {}), ...(coastS.some((x) => x > 0) ? { coast: coastS, coastSide: side } : {}),
+    blend: blendS, ...(whimsyS.some((x) => x > 0) ? { whimsy: whimsyS } : {}), ...(periodS.some((x) => x > 0) ? { period: periodS } : {}), ...(coastS.some((x) => x > 0) ? { coast: coastS, coastSide: side } : {}),
     biomes: [bioA, bioB] as [BiomeId, BiomeId],
     pieces: pieces.map((p) => ({ ...p, s: Math.round(p.s * 100) / 100 })),
     items: { trees: [], rocks: [], ponds: [], turbines: [], pylons: [], farms: [], cows: [], poles: [], fences: [] },

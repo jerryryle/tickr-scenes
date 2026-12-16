@@ -196,7 +196,7 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
   // along each kerb.
   // (aux.xy: the way along the street in the world, through the frames it is drawn in.)
   const fr = PLACED.frames.reduce((t, f) => t + f.rot, 0), sAlong = [axis ? Math.sin(fr) : Math.cos(fr), axis ? Math.cos(fr) : -Math.sin(fr)];
-  // The storybook city's is candy cobbles (storybook-street.ts applyCandyPaving), and a modern
+  // The whimsy city's is candy cobbles (whimsy-street.ts applyCandyPaving), and a modern
   // city's asphalt has its wear, patches and cracks drawn the same way (paving.ts applyModernPaving).
   g.aux.set(sAlong[0], sAlong[1], roadTag());
   // (A climbing street between two sloped blocks, `buried`, draws only its top: the ground either
@@ -237,7 +237,7 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
     const parts: [number, number][] = d ? [[a0, d[0]], [d[1], a1]] : [[a0, a1]];
     for (const [p0, p1] of parts) {
       if (p1 - p0 < 0.05) continue;
-      // (York stone flags: victorian-street.ts applySetts; the storybook's fish scales: storybook-street.ts
+      // (York stone flags: victorian-street.ts applySetts; the whimsy's fish scales: whimsy-street.ts
       // applyCandyPaving; a modern city's concrete slabs: paving.ts applyModernPaving.)
       g.aux.set(sAlong[0], sAlong[1], walkTag());
       box(g, (p0 + p1) / 2, CURB_H / 2, (lo + hi) / 2, p1 - p0, CURB_H, hi - lo, C.sidewalk);

@@ -15,8 +15,8 @@
 // lots and a close's lane are asphalt, and its driveways concrete. The freeway's deck, its on-ramp
 // and its off-ramp down into town (freeway.ts, interchange.ts) are asphalt. The country road between
 // the cities (countryworld.ts) is asphalt, with its lay-bys and weigh stations; it is macadam where a
-// Victorian city's period has crept in, and the storybook city's candy cobbles near that city
-// (city-storybook/storybook-street.ts applyCandyPaving). Its gravel shoulders and pull-ins are
+// Victorian city's period has crept in, and the whimsy city's candy cobbles near that city
+// (city-whimsy/whimsy-street.ts applyCandyPaving). Its gravel shoulders and pull-ins are
 // macadam.
 import * as THREE from "three@0.187.0";
 

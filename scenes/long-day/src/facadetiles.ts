@@ -7,9 +7,9 @@ export const FACADE_TILE = 128, FACADE_GRID = 8, FACADE_ROWS = 16, FACADE_VARIAN
 export const FACADE = {
   OFFICE: 0, PUNCHED: 1, DECO: 2, RESIDENTIAL: 3, STOREFRONT: 4, INDUSTRIAL: 5, DOCK: 6, BLANK: 7,
   BRICK: 8, BRUTALIST: 9, CURTAIN: 10, APARTMENT: 11, SIDING: 12, DOOR: 13, LOBBY: 14, RIBBON: 15,
-  // The storybook city's are round and arched windows in thick trim (STORYBOOK), an arched shop window
-  // and round-topped door (STORY_SHOP), a house's arched door beside a porthole (STORY_DOOR).
-  STORYBOOK: 16, STORY_SHOP: 17, STORY_DOOR: 18,
+  // The whimsy city's are round and arched windows in thick trim (WHIMSY), an arched shop window
+  // and round-topped door (WHIMSY_SHOP), a house's arched door beside a porthole (WHIMSY_DOOR).
+  WHIMSY: 16, WHIMSY_SHOP: 17, WHIMSY_DOOR: 18,
   // The Victorian city's are sash windows under lintels in brick or stucco (VICT_SASH), a painted
   // timber shopfront under its fascia (VICT_SHOP), a panelled front door under a fanlight
   // (VICT_DOOR), pointed Gothic windows (VICT_GOTHIC), a warehouse's stacked loading doors
@@ -20,11 +20,11 @@ export const FACADE = {
   // (Their variants come in pairs: 0 and 1 for brick, 2 and 3 for stucco or stone. The Victorian
   // buildings pick a wall's variants by what it is: victorian-buildings-town.ts.)
   VICT_SASH: 19, VICT_SHOP: 20, VICT_DOOR: 21, VICT_GOTHIC: 22, VICT_WAREHOUSE: 23, VICT_GRAND: 24, VICT_MILL: 25, VICT_SHOPWIN: 26, VICT_PLAIN: 27,
-  // More of the storybook city's: a works' boarded wall with its own windows (STORY_WORKS), the shop
-  // window with no door, for a shop's other bays (STORY_SHOPWIN), and a second window shape for
-  // the storeys that alternate with STORYBOOK's (STORY_ALT: a building's other storeys), and a picket
-  // fence's run of palings, leaning one way or the other by variant (STORY_PICKET).
-  STORY_WORKS: 28, STORY_SHOPWIN: 29, STORY_ALT: 30, STORY_PICKET: 31,
+  // More of the whimsy city's: a works' boarded wall with its own windows (WHIMSY_WORKS), the shop
+  // window with no door, for a shop's other bays (WHIMSY_SHOPWIN), and a second window shape for
+  // the storeys that alternate with WHIMSY's (WHIMSY_ALT: a building's other storeys), and a picket
+  // fence's run of palings, leaning one way or the other by variant (WHIMSY_PICKET).
+  WHIMSY_WORKS: 28, WHIMSY_SHOPWIN: 29, WHIMSY_ALT: 30, WHIMSY_PICKET: 31,
 } as const;
 // The atlas has room for this many kinds (a tile's kind is its id modulo this; src_world/art/facade.ts).
 export const FACADE_KINDS = 32;
@@ -37,6 +37,6 @@ export const FACADE_PALE_GLASS = FACADE_KINDS * 4;
 // doors are glass on glass: only their push bars and below read as a door.)
 export const PAINTED_DOORS: Partial<Record<number, readonly [number, number, number]>> = {
   [FACADE.STOREFRONT]: [96, 124, 34], [FACADE.DOOR]: [40, 88, 20], [FACADE.LOBBY]: [40, 88, 76],
-  [FACADE.STORY_SHOP]: [98, 122, 37], [FACADE.STORY_DOOR]: [44, 84, 24],
+  [FACADE.WHIMSY_SHOP]: [98, 122, 37], [FACADE.WHIMSY_DOOR]: [44, 84, 24],
   [FACADE.VICT_SHOP]: [98, 122, 30], [FACADE.VICT_DOOR]: [42, 86, 38],
 };

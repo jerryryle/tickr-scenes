@@ -205,7 +205,7 @@ export const mapPath = (F: CityHead) => `build/world/maps/city-${F.style}/${F.id
 // The world map (docs/long-day-cities.md, "Maps"): the world graph alone, one node a city at its place
 // (world-roads.ts WORLD_PLACES), coloured by style, and one line a road, labelled with its id and
 // length.
-const STYLE_FILL: Record<string, string> = { coastal: "#2f78b8", metro: "#6b6b8a", desert: "#d9a441", brick: "#a0522d", mainstreet: "#4f9a3c", port: "#1f6f78", storybook: "#d83a9a", victorian: "#6a5a4a" };
+const STYLE_FILL: Record<string, string> = { coastal: "#2f78b8", metro: "#6b6b8a", desert: "#d9a441", brick: "#a0522d", mainstreet: "#4f9a3c", port: "#1f6f78", whimsy: "#d83a9a", victorian: "#6a5a4a" };
 export function worldSvg(): string {
   // (Scaled to fit 1400 units across, the places' own units being arbitrary.)
   const span = Math.max(1, ...Object.values(WORLD_PLACES).flat()), S = 1400 / span, at = (id: string) => WORLD_PLACES[id].map((v) => v * S + 80) as [number, number];
@@ -237,7 +237,7 @@ const ROAD_LAYERS = [
   ["land", "Land"], ["road", "Road"], ["pieces", "Set pieces"], ["signs", "Signs"], ["trees", "Trees"],
   ["items", "Rocks, ponds, farms and cows"], ["lines", "Poles, pylons, turbines and fences"], ["markup", "Markup"],
 ] as const;
-const BIOME_FILL: Record<string, string> = { coastal: "#cfe0a8", forest: "#8fbf7a", desert: "#ead2a0", farmland: "#c6dc94", prairie: "#dcdc9c", wetlands: "#a8cfa0", storybook: "#f2b8dc" };
+const BIOME_FILL: Record<string, string> = { coastal: "#cfe0a8", forest: "#8fbf7a", desert: "#ead2a0", farmland: "#c6dc94", prairie: "#dcdc9c", wetlands: "#a8cfa0", whimsy: "#f2b8dc" };
 export const roadMapPath = (r: WorldRoad) => `build/world/maps/roads/road-${r.id}.svg`;
 export function roadSvg(r: WorldRoad): string {
   const M = roadMapOf(r), G = new RoadGeo(M), q = { x: 0, z: 0, h: 0, k: 0 }, L = new Map<string, string[]>(ROAD_LAYERS.map(([id]) => [id, []]));

@@ -198,9 +198,9 @@ export class Crowd {
     if (!B) return;
     const bx = B.kx, bz = B.kz, district = plan.district(bx, bz);
     if (district === "industrial" && r() < 0.6) return;
-    // (The Victorian city and the storybook one: nobody jogs, no coffee in paper cups, and children about.)
-    const vic = plan.style.theme?.id === "victorian", sb = plan.style.theme?.id === "storybook";
-    let kind: PedKind = r() < (district === "park" ? 0.4 : 0.14) ? (vic || sb ? "walk" : "jog") : r() < 0.15 ? "dog" : "walk";
+    // (The Victorian city and the whimsy one: nobody jogs, no coffee in paper cups, and children about.)
+    const vic = plan.style.theme?.id === "victorian", wh = plan.style.theme?.id === "whimsy";
+    let kind: PedKind = r() < (district === "park" ? 0.4 : 0.14) ? (vic || wh ? "walk" : "jog") : r() < 0.15 ? "dog" : "walk";
     const fixed = (district === "downtown" || district === "commercial") && this.vendorCount < 2 && r() < 0.08;
     if (fixed) kind = r() < 0.55 ? "vendor" : "musician";
     else if (!this.peds.some((p) => p.kind === "chase") && r() < 0.04) kind = "chase";
@@ -216,7 +216,7 @@ export class Crowd {
   // A person of kind `kind` at (bx, bz, side, a) walking way `dir`, the rest drawn from `r`: their
   // pace, clothes, dog or balloon, and what they carry for the weather and the hour.
   private person(r: () => number, plan: CityPlan, district: string, kind: PedKind, bx: number, bz: number, side: number, a: number, dir: 1 | -1): Ped {
-    const fixed = kind === "vendor" || kind === "musician", vic = plan.style.theme?.id === "victorian", sb = plan.style.theme?.id === "storybook";
+    const fixed = kind === "vendor" || kind === "musician", vic = plan.style.theme?.id === "victorian", wh = plan.style.theme?.id === "whimsy";
     const p: Ped = {
       kind, bx, bz, side, a, dir, n: fixed ? -2.0 : dir > 0 ? -0.65 : -1.1,
       speed: kind === "jog" ? 2.8 + r() * 0.6 : kind === "chase" ? 3.0 : 1.1 + r() * 0.35, phase: r() * 10,
@@ -239,7 +239,7 @@ export class Crowd {
       const hr = this.hour, season = plan.climate?.season ?? "summer";
       if (kind === "walk" && wm.cloud < 0.6 && hr >= 10 && hr < 18 && season !== "winter" && r() < 0.5) p.parasol = pick(r, VIC_PARASOLS);
       if (kind === "walk" && r() < 0.12) { p.s = 0.62; p.speed = 1.0 + r() * 0.3; }
-    } else if (sb) { if (kind === "walk" && r() < 0.12) { p.s = 0.62; p.speed = 1.0 + r() * 0.3; } }
+    } else if (wh) { if (kind === "walk" && r() < 0.12) { p.s = 0.62; p.speed = 1.0 + r() * 0.3; } }
     else if (kind === "walk" && district !== "park" && district !== "residential") { const hr = this.hour; if (hr >= 6.5 && hr < 10 && r() < 0.35) p.cup = true; }
     return p;
   }
@@ -256,7 +256,7 @@ export class Crowd {
     if (!B) throw new Error(`${where}: no such block`);
     if (!(Number.isInteger(d.side) && d.side >= 0 && d.side < B.sides.length)) throw new Error(`${where}: the block has sides 0 to ${B.sides.length - 1}`);
     const district = plan.district(d.bx, d.bz), theme = plan.style.theme?.id, fixed = d.k === "vendor" || d.k === "musician";
-    if (d.k === "jog" && (theme === "victorian" || theme === "storybook")) throw new Error(`${where}: nobody jogs in the ${theme} town`);
+    if (d.k === "jog" && (theme === "victorian" || theme === "whimsy")) throw new Error(`${where}: nobody jogs in the ${theme} town`);
     if (fixed && district !== "downtown" && district !== "commercial") throw new Error(`${where}: a ${d.k} stands only downtown or in a commercial district, not ${district}`);
     if (fixed && (d.waiting || d.script)) throw new Error(`${where}: a ${d.k} keeps their pitch, and neither waits to cross nor follows a script`);
     const f = B.sides[d.side], A0 = G.faceA0(f), A1 = G.faceA1(f), a = d.a === undefined ? (A0 + A1) / 2 : A0 + d.a;
@@ -595,10 +595,10 @@ export class Crowd {
       const rx = Math.sin(h), rz = Math.cos(h), hd = F.head, bw = Math.sin(p.phase * 7) * 0.12;
       F.box(hd[0] + fx * 0.18 - rx * 0.12, hd[1] - 0.2, hd[2] + fz * 0.18 - rz * 0.12, 0.34, 0.05, 0.12, h + 0.5, 0.25, 0x7a3a1a);
       F.box(hd[0] + fx * 0.32 + rx * (0.05 + bw), hd[1] - 0.24, hd[2] + fz * 0.32 + rz * (0.05 + bw), 0.02, 0.02, 0.5, h, 0, 0xd8c8a0);
-    } else if (p.kind === "musician" && FIG_STYLE.theme === "storybook") tuba(this.F, p, b);
+    } else if (p.kind === "musician" && FIG_STYLE.theme === "whimsy") tuba(this.F, p, b);
     else if (p.kind === "musician") this.box(p.x + fx * 0.25, b.y! + 0.86 + 0.25, p.z + fz * 0.25, 0.12, 0.3, 0.8, h + 0.7, 0, 0x8a5a2a);   // guitar
     if (p.kind === "vendor" && vic) this.barrow(p.x + fx * 1.0, p.z + fz * 1.0, h);
-    else if (p.kind === "vendor" && FIG_STYLE.theme === "storybook") flossCart(this.F, p.x + fx * 1.0, p.z + fz * 1.0, h);
+    else if (p.kind === "vendor" && FIG_STYLE.theme === "whimsy") flossCart(this.F, p.x + fx * 1.0, p.z + fz * 1.0, h);
     else if (p.kind === "vendor") {   // cart with an umbrella, between the vendor and the kerb
       const cx = p.x + fx * 1.0, cz = p.z + fz * 1.0;
       this.box(cx, 0.6 + CURB_H, cz, 0.9, 0.8, 1.6, h, 0, 0xd8dadc);
@@ -646,7 +646,7 @@ export class Crowd {
   }
 }
 
-// The storybook busker's tuba: its coils round the chest, its bell up over the shoulder.
+// The whimsy busker's tuba: its coils round the chest, its bell up over the shoulder.
 export function tuba(F: Figures, p: { x: number; z: number; h: number; s?: number; phase: number }, b: Body) {
   const h = p.h, fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h), y = (b.y ?? CURB_H) + 0.86 * (p.s ?? 1), BRASS = 0xd4af37;
   const puff = 0.03 * Math.sin(p.phase * 3.5);
@@ -655,7 +655,7 @@ export function tuba(F: Figures, p: { x: number; z: number; h: number; s?: numbe
   F.box(p.x + fx * 0.1 + rx * 0.28, y + 0.72, p.z + fz * 0.1 + rz * 0.28, 0.12, 0.4, 0.12, h, 0, BRASS, -0.3);
   F.box(p.x + fx * 0.02 + rx * 0.36, y + 0.98, p.z + fz * 0.02 + rz * 0.36, 0.5 + puff, 0.16, 0.5 + puff, h, 0, BRASS, -0.3);
 }
-// The storybook seller's candy-floss cart, centred on (x, z) and its length across the heading h:
+// The whimsy seller's candy-floss cart, centred on (x, z) and its length across the heading h:
 // a mint cart on two big wheels, a tub of pink floss on top, under a striped umbrella.
 export function flossCart(F: Figures, x: number, z: number, h: number) {
   const fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h), y = CURB_H;

@@ -91,7 +91,7 @@ class SlotUploads {
   }
 }
 
-export interface SignStyle { bg: string; fg: string; logo: boolean; baton?: boolean; gilt?: boolean; story?: boolean; crayon?: boolean }   // (gilt: the Victorian city's, gilt serif capitals inside a gilt line; story: the storybook's hand-lettering, storyLetters; crayon: Storybrook's child's crayon capitals, city-popup/popup-crayon.ts pcrLetters)
+export interface SignStyle { bg: string; fg: string; logo: boolean; baton?: boolean; gilt?: boolean; whimsy?: boolean; crayon?: boolean }   // (gilt: the Victorian city's, gilt serif capitals inside a gilt line; whimsy: the whimsy's hand-lettering, whimsyLetters; crayon: Storybrook's child's crayon capitals, city-popup/popup-crayon.ts pcrLetters)
 interface SignJob { slot: number; text: string; style: SignStyle; baked: boolean; paint?: SignPaint }
 // A painting for an art slot: it draws into a 256x96 panel at the origin.
 export type SignPaint = (g: CanvasRenderingContext2D) => void;
@@ -227,7 +227,7 @@ export class SignAtlas {
     }
     g.fillStyle = j.style.fg;
     if (j.style.crayon) { g.strokeStyle = j.style.fg; pcrLetters(g, j.text, left + width / 2, y + SIGN_H / 2 + 1, width, 20); }
-    else if (j.style.story) storyLetters(g, j.text, left + width / 2, y + SIGN_H / 2 + 1, width, 22);
+    else if (j.style.whimsy) whimsyLetters(g, j.text, left + width / 2, y + SIGN_H / 2 + 1, width, 22);
     else fitAtlasText(g, j.text, left + width / 2, y + SIGN_H / 2 + 1, width, 22);
     g.restore();
   }
@@ -252,11 +252,11 @@ function fitAtlasText(g: CanvasRenderingContext2D, text: string, cx: number, cy:
   g.fillText(text, cx, cy);
 }
 
-// The storybook city's lettering: bold, centred and shrunk to fit `width` as fitAtlasText's is, every
+// The whimsy city's lettering: bold, centred and shrunk to fit `width` as fitAtlasText's is, every
 // letter the same size, riding a gentle wave and rocking a little in time with it, each over a soft
 // drop shadow so it stands off the board. The wave and rocking are regular, so the name reads as
 // cheerful and tidy (Storybrook's crayon capitals are the messy ones: city-popup/popup-crayon.ts).
-function storyLetters(g: CanvasRenderingContext2D, text: string, cx: number, cy: number, width: number, size: number) {
+function whimsyLetters(g: CanvasRenderingContext2D, text: string, cx: number, cy: number, width: number, size: number) {
   const chars = [...text];
   g.textAlign = "center"; g.textBaseline = "middle";
   const font = (sz: number) => `bold ${sz.toFixed(1)}px sans-serif`;
@@ -320,11 +320,11 @@ export const signAtlas = new SignAtlas();
 // (1024x1024: 128 slots of 256x32), so they never crowd out the facilities' name signs.
 const PLATE_W = 256, PLATE_H = 32, PLATE_COLS = 4, PLATE_ROWS = 64;
 export const PLATE_GREEN: SignStyle = { bg: "#1e6b3a", fg: "#ffffff", logo: false };
-// The storybook city's: a street's name in plum on the butter board of its signal (storybook-street.ts
-// storySignal), and the town's own name in butter on the magenta board of its gate (storyGate), both
+// The whimsy city's: a street's name in plum on the butter board of its signal (whimsy-street.ts
+// whimsySignal), and the town's own name in butter on the magenta board of its gate (whimsyGate), both
 // hand-lettered with no border.
-export const PLATE_STORY: SignStyle = { bg: "#fbe58a", fg: "#6a3a9a", logo: false, story: true };
-export const PLATE_STORY_GATE: SignStyle = { bg: "#d83a9a", fg: "#fbe58a", logo: false, story: true };
+export const PLATE_WHIMSY: SignStyle = { bg: "#fbe58a", fg: "#6a3a9a", logo: false, whimsy: true };
+export const PLATE_WHIMSY_GATE: SignStyle = { bg: "#d83a9a", fg: "#fbe58a", logo: false, whimsy: true };
 interface PlateJob { key: string; text: string; style: SignStyle; refs: number; baked: boolean }
 export class PlateAtlas {
   readonly material = centroidUV(new THREE.MeshBasicMaterial({ color: 0xffffff }));
@@ -339,7 +339,7 @@ export class PlateAtlas {
   // A slot showing `text` (shared with whoever already shows it); -1 when the atlas is full.
   get freeSlots() { return this.free.length; }
   acquire(text: string, style: SignStyle = PLATE_GREEN): number {
-    const key = `${style.bg}|${style.fg}|${style.story ? "story" : ""}|${text}`, hit = this.byKey.get(key);
+    const key = `${style.bg}|${style.fg}|${style.whimsy ? "whimsy" : ""}|${text}`, hit = this.byKey.get(key);
     if (hit !== undefined) { this.jobs.get(hit)!.refs++; return hit; }
     const slot = this.free.pop();
     if (slot === undefined) return -1;
@@ -381,7 +381,7 @@ export class PlateAtlas {
       g.save(); g.beginPath(); g.rect(x, y, PLATE_W, PLATE_H); g.clip();
       g.fillStyle = j.style.bg; g.fillRect(x, y, PLATE_W, PLATE_H);
       g.fillStyle = j.style.fg;
-      if (j.style.story) storyLetters(g, j.text, x + PLATE_W / 2, y + PLATE_H / 2 + 1, PLATE_W - 16, 24);
+      if (j.style.whimsy) whimsyLetters(g, j.text, x + PLATE_W / 2, y + PLATE_H / 2 + 1, PLATE_W - 16, 24);
       else {
         g.strokeStyle = j.style.fg; g.lineWidth = 2; g.strokeRect(x + 2, y + 2, PLATE_W - 4, PLATE_H - 4);   // the plate's white border
         fitAtlasText(g, j.text, x + PLATE_W / 2, y + PLATE_H / 2 + 1, PLATE_W - 16, 21);

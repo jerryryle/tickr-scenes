@@ -33,9 +33,9 @@ for (const F of catalogue()) {
   else if (JSON.stringify(contentsRowsOf(plan)) !== C) fails.push(`${F.id}: its contents do not read back as listed`);
   console.log(`${F.id}: ${plan.graph.nodes.length} nodes, ${plan.graph.streets.length} streets, ${plan.graph.blocks.length} blocks`);
 }
-// (Five of each, but the storybook's two, and the one Victorian, sketch and pop-up towns that each
-// took a storybook town's place.)
-const WANT: Partial<Record<StyleId, number>> = { storybook: 1, victorian: 1, sketch: 1, popup: 1, fair: 1 };
+// (Every style has five, but there is one whimsy town, and one Victorian, sketch, pop-up and fair
+// town, each of which took a whimsy town's place.)
+const WANT: Partial<Record<StyleId, number>> = { whimsy: 1, victorian: 1, sketch: 1, popup: 1, fair: 1 };
 for (const id of Object.keys(STYLES) as StyleId[]) if (citiesOfStyle(id).length !== (WANT[id] ?? 5)) fails.push(`${id}: ${citiesOfStyle(id).length} cities, not ${WANT[id] ?? 5}`);
 for (const f of fails) console.log(`FAIL ${f}`);
 if (fails.length) (globalThis as any).process.exit(1);

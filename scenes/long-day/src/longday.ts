@@ -58,7 +58,7 @@ import { Ambient } from "./ambient.ts";
 import { Blimp } from "./blimp.ts";
 import { SeaLife } from "./sealife.ts";
 import { applySetts, SETT_WET } from "./city-victorian/victorian-street.ts";
-import { applyCandyPaving } from "./city-storybook/storybook-street.ts";
+import { applyCandyPaving } from "./city-whimsy/whimsy-street.ts";
 import { applyModernPaving } from "./paving.ts";
 import { FIG_STYLE } from "./bodies.ts";
 import { parkedLook } from "./styles.ts";
@@ -164,11 +164,11 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   let holdNext: ThemeId | null = null, holdBy = 0, holdTill = -1, holdAt = 0;
   let fleetRoad: CountryRoad | null = null;   // (the road whose truck stops' templates are queued: prepareNextCity)
   let cityGround: Record<"modern" | "setts" | "candy", THREE.Material>;   // (the city's blocks' ground, by the paving it adds: setup)
-  let roadCandy: THREE.Material;   // (the shared ground with the candy paving too: the country road's stretch by the storybook city)
+  let roadCandy: THREE.Material;   // (the shared ground with the candy paving too: the country road's stretch by the whimsy city)
   // Stand-ins of what only a theme's land draws, for the programs its city needs: the grounds with
   // its paving (the country road's candy stretch among them) and the theme's samples (theme.ts).
   const readyItems = (id: ThemeId): THREE.Object3D[] => [
-    ...(id === "storybook" ? [cityGround.candy, roadCandy] : id === "victorian" ? [cityGround.setts] : []).map((m) => materialSpeck(m)),
+    ...(id === "whimsy" ? [cityGround.candy, roadCandy] : id === "victorian" ? [cityGround.setts] : []).map((m) => materialSpeck(m)),
     ...THEMES.flatMap((th) => (th.id === id && th.samples ? th.samples() : [])),
   ];
   // The next city, ahead of the hand-over, a few pieces of it a frame, so no one frame does it all:
@@ -831,14 +831,14 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       applyLampLight(engine.mats.ground);
       // The shared ground (the country road, the freeway, the docks and the rest) has the modern
       // pavings alone (paving.ts), on what the other pavings read from applySetts. The country road's
-      // stretch by the storybook city is candy cobbles, and its segments with one are drawn with
+      // stretch by the whimsy city is candy cobbles, and its segments with one are drawn with
       // roadCandy, the same ground with the candy paving too (CountryWorld.candyGround).
       applySetts(engine.mats.ground, engine.sky, false); applyModernPaving(engine.mats.ground);
       roadCandy = new THREE.MeshLambertMaterial({ vertexColors: true });
       applySketchTone(roadCandy); applyLampLight(roadCandy); applySetts(roadCandy, engine.sky, false); applyCandyPaving(roadCandy); applyModernPaving(roadCandy);
       for (const m of [facadeMat, engine.mats.ground, engine.mats.solid, roadCandy]) applyExactFog(m);   // (a hill town's fog: engine.ts EXACT_FOG)
       // A city's own blocks are drawn with a ground that has only the pavings its style lays (city.ts
-      // roadTag, walkTag: setts and flags only in the Victorian city, candy only in the storybook's,
+      // roadTag, walkTag: setts and flags only in the Victorian city, candy only in the whimsy's,
       // the modern pavings anywhere). Each paving a ground leaves out makes its program quicker to
       // compile: on the board (Raspberry Pi 5, V3D) the ground with all three took 4.2 s at its first
       // draw, and the city grounds 0.8 s (modern), 1.4 s (setts) and 2.9 s (candy). The pavings also
@@ -861,7 +861,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       freewayReach = new FreewayReach(engine.world, mats.ground, mats.solid);   // (not the solid material: the truck's see-through spotlight leaves the freeway be)
       freewayReach.exact = PREVIEW;
       fleet.exact = PREVIEW;   // (as countryWorld's)
-      atmosphere.update(0, engine, backdrop, journey.plan.style.sky, weatherMix(journey.climate.weather), journey.plan.style.theme?.id === "storybook" ? 1 : 0);
+      atmosphere.update(0, engine, backdrop, journey.plan.style.sky, weatherMix(journey.climate.weather), journey.plan.style.theme?.id === "whimsy" ? 1 : 0);
       setSignalTime(journey.clockTime + journey.frac);
       streamer.fill(truck.root.position);
       if (testCam?.streams()) { testCam.frame(0); streamer.fill(focus); }
@@ -961,11 +961,11 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // (Truck.lookAhead) and the programs of what only its city draws (readyItems).
       {
         const soon = (id: ThemeId) => journey.themeReachAhead(id, LOOK_AHEAD) > 0;
-        for (const t of [truck, other]) t?.lookAhead(soon("storybook"), soon("fair"), soon("victorian"));
+        for (const t of [truck, other]) t?.lookAhead(soon("whimsy"), soon("fair"), soon("victorian"));
         // (Those not compiled on a sign's hold, a program a frame.)
         for (const th of THEMES) if (!readied.has(th.id) && soon(th.id)) { readied.add(th.id); const s = readyItems(th.id); if (s.length) engine.sampleAhead(s); }
       }
-      SETT_WET.value = weather.rain;   // (the Victorian city's wet stone: victorian-street.ts; the storybook's and the modern cities' too)
+      SETT_WET.value = weather.rain;   // (the Victorian city's wet stone: victorian-street.ts; the whimsy's and the modern cities' too)
       const dark = atmosphere.night > 0.3 || weather.fog > 0.5 || weather.rain > 0.5 || !!journey.country?.tunnelAt(journey.countryS, 40);
       truck.headlights = dark && journey.switches.lights;
       LAMPS_ON.value = Math.max(THREE.MathUtils.clamp((atmosphere.night - 0.15) * 1.6, 0, 1), weather.fog > 0.5 || weather.rain > 0.5 ? 0.7 : 0);

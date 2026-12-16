@@ -78,7 +78,7 @@ export class FleetBaker {
     return root.children.length ? root : null;
   }
 
-  // (A stall's `toon` is how cartoonish its truck is, in and near the storybook city (truck.ts
+  // (A stall's `toon` is how cartoonish its truck is, in and near the whimsy city (truck.ts
   // toonWarp), and its `carriage` how much it is a carriage, in and near the Victorian city (truck.ts
   // makeCarriage), and its `atomic` how much it is an atomic truck, in and near the fair town
   // (truck.ts makeAtomic); each is baked in its quarters. A parked carriage stands unhitched, its shafts
@@ -107,7 +107,7 @@ export class FleetBaker {
   // Baking ahead: the templates a city or a road will want, queued as it comes (longday.ts), and baked
   // a step at a time, for about `ms` a frame (work). A cartoon's or a carriage's template takes tens
   // of milliseconds to bake (truck.ts makeToon, makeCarriage); baked when a truck first wanted it, it
-  // stalled a frame, as the first Ryder truck came by in the storybook or Victorian city.
+  // stalled a frame, as the first Ryder truck came by in the whimsy or Victorian city.
   private queue: { key: string; model: TruckModel; toon: number; carriage: number; atomic: number; hitched: boolean; popup: boolean; plain?: boolean }[] = [];
   private job: { key: string; steps: Steps<FleetPart[]> } | null = null;
   ahead(model: TruckModel, toon: number, carriage: number, atomic = 0, hitched = false, popup = false, plain = false) {

@@ -139,7 +139,7 @@ export class CityPlan {
     for (let i = 0; i < st.name.length; i++) h = (h * 31 + st.name.charCodeAt(i)) | 0;
     return hash2(h, 0xa7e, this.seed, 1) < 0.5;
   }
-  // The storybook city's knitting works (the Victorian city's steam brewery, the sketch city's printing works) stands on the block nearest the middle of town (industrial ones first,
+  // The whimsy city's knitting works (the Victorian city's steam brewery, the sketch city's printing works) stands on the block nearest the middle of town (industrial ones first,
   // then shops) whose shape fits a dock site against a face the truck can drive along. worksBlock is its block
   // id, or -1 in any other city or when none fits.
   private worksId: number | undefined;

@@ -10,9 +10,9 @@ import type { CityPlan, District } from "./cityplan.ts";
 import type { CityStyle } from "./styles.ts";
 
 export type FacilityId = keyof typeof FAC;
-// `story`: one of the storybook city's own trades, drawn by district only in a storybook city, where
+// `whimsy`: one of the whimsy city's own trades, drawn by district only in a whimsy city, where
 // no other is drawn (facilityAt).
-export interface FacilityDef { label: string; w: Partial<Record<District, number>>; dock?: boolean; story?: true; ink?: true; pop?: true; fair?: true }
+export interface FacilityDef { label: string; w: Partial<Record<District, number>>; dock?: boolean; whimsy?: true; ink?: true; pop?: true; fair?: true }
 
 export const FAC = {
   // Industrial sources and receivers.
@@ -56,7 +56,7 @@ export const FAC = {
   ryderService: { label: "Ryder Service Bay", w: { industrial: 1.5 } },
   rentalLot: { label: "Ryder Rental", w: { industrial: 2.5 } },
   construction: { label: "Construction Site", w: { industrial: 1, commercial: 1, downtown: 1.5, residential: 0.6 } },
-  // The storybook city's knitting works (one to a storybook city: CityPlan.worksBlock) is never drawn by district.
+  // The whimsy city's knitting works (one to a whimsy city: CityPlan.worksBlock) is never drawn by district.
   knittingWorks: { label: "Knitting Works", w: {}, dock: true },
   // The Victorian city's steam brewery (one to a Victorian city: CityPlan.worksBlock) is never drawn by district.
   steamBrewery: { label: "Steam Brewery", w: {}, dock: true },
@@ -136,46 +136,46 @@ export const FAC = {
   shipChandler: { label: "Ship Chandler", w: {} },
   seafood: { label: "Seafood", w: {} },
   surfShop: { label: "Surf Shop", w: {} },
-  // The storybook city's trades (docs/long-day-cities.md, "The storybook city's trades"). A
-  // storybook city has these and its knitting works, and no others; each has its emblem over its
-  // front door (storybook-trades.ts).
-  sbGumdropMill: { label: "Gumdrop Mill", w: { industrial: 3 }, story: true },
-  sbFizzWorks: { label: "Fizzy-Pop Works", w: { industrial: 3 }, story: true },
-  sbSpinnery: { label: "Yarn Spinnery", w: { industrial: 2.5 }, story: true },
-  sbSpringWorks: { label: "Spring & Sprocket Works", w: { industrial: 2.5 }, story: true },
-  sbBubbleWorks: { label: "Bubble Blowery", w: { industrial: 2 }, story: true },
-  sbJammery: { label: "Snorkberry Jammery", w: { industrial: 2, commercial: 0.4 }, story: true },
-  sbRainbowRefinery: { label: "Rainbow Refinery", w: { industrial: 1.5 }, story: true },
-  sbClockery: { label: "Tick-Tock Clockery", w: { industrial: 1.2, commercial: 0.8 }, story: true },
-  sbTruckRoost: { label: "Ryder Truck Roost", w: { industrial: 2.5 }, story: true },
-  sbCloudLaundry: { label: "Cloud Laundry", w: { industrial: 1, commercial: 1.2 }, story: true },
-  sbHatStacker: { label: "Hat Stacker", w: { commercial: 2 }, story: true },
-  sbSweetShop: { label: "Sweet Shoppe", w: { commercial: 2.5 }, story: true },
-  sbToyShop: { label: "Whirligig Toys", w: { commercial: 2 }, story: true },
-  sbGadgetry: { label: "Gizmos & Gadgetry", w: { commercial: 2 }, story: true },
-  sbBakery: { label: "Bun Bakery", w: { commercial: 2.5, residential: 0.4 }, story: true },
-  sbTeaHouse: { label: "Tea House", w: { commercial: 2, downtown: 1 }, story: true },
-  sbNoodlery: { label: "Noodle Nook", w: { commercial: 2, downtown: 1 }, story: true },
-  sbFizzParlour: { label: "Fizz Parlour", w: { commercial: 2, downtown: 0.8 }, story: true },
-  sbScarfShop: { label: "Scarves for All Weathers", w: { commercial: 1.5 }, story: true },
-  sbSnoozery: { label: "Snooze Shop", w: { commercial: 1.2 }, story: true },
-  sbPartyShop: { label: "Hullabaloo Party Shop", w: { commercial: 1.2 }, story: true },
-  sbScoopery: { label: "Scoop-de-Loop", w: { commercial: 1.2 }, story: true },
-  sbCornerNook: { label: "Pickle & Fizz", w: { commercial: 2, residential: 0.8 }, story: true },
-  sbEmporium: { label: "Thingamajiggery", w: { commercial: 3 }, story: true },
-  sbTinklery: { label: "Tinklebox Maker", w: { commercial: 1 }, story: true },
-  sbDoodads: { label: "Department of Doodads", w: { downtown: 4, commercial: 1 }, story: true },
-  sbTippyTower: { label: "Tippy Tower", w: { downtown: 4 }, story: true },
-  sbUpsideInn: { label: "Upside Inn", w: { downtown: 3 }, story: true },
-  sbPlayhouse: { label: "Playhouse", w: { downtown: 1.2, commercial: 0.3 }, story: true },
-  sbMuseum: { label: "Museum of Mismatched Mittens", w: { downtown: 1 }, story: true },
-  sbPodHouse: { label: "Pod House", w: { residential: 12 }, story: true },
-  sbTeeterFlats: { label: "Teetering Flats", w: { residential: 4 }, story: true },
-  sbSchool: { label: "School", w: { residential: 1.2 }, story: true },
-  sbTrufflunkGrove: { label: "Trufflunk Grove", w: { park: 1.5 }, story: true },
-  sbSnorkberryPatch: { label: "Snorkberry Patch", w: { park: 1.5 }, story: true },
-  sbKiteMeadow: { label: "Kite Meadow", w: { park: 1 }, story: true },
-  sbGazebo: { label: "Jubilee Gazebo", w: { park: 1 }, story: true },
+  // The whimsy city's trades (docs/long-day-cities.md, "The whimsy city's trades"). A
+  // whimsy city has these and its knitting works, and no others; each has its emblem over its
+  // front door (whimsy-trades.ts).
+  whGumdropMill: { label: "Gumdrop Mill", w: { industrial: 3 }, whimsy: true },
+  whFizzWorks: { label: "Fizzy-Pop Works", w: { industrial: 3 }, whimsy: true },
+  whSpinnery: { label: "Yarn Spinnery", w: { industrial: 2.5 }, whimsy: true },
+  whSpringWorks: { label: "Spring & Sprocket Works", w: { industrial: 2.5 }, whimsy: true },
+  whBubbleWorks: { label: "Bubble Blowery", w: { industrial: 2 }, whimsy: true },
+  whJammery: { label: "Snorkberry Jammery", w: { industrial: 2, commercial: 0.4 }, whimsy: true },
+  whRainbowRefinery: { label: "Rainbow Refinery", w: { industrial: 1.5 }, whimsy: true },
+  whClockery: { label: "Tick-Tock Clockery", w: { industrial: 1.2, commercial: 0.8 }, whimsy: true },
+  whTruckRoost: { label: "Ryder Truck Roost", w: { industrial: 2.5 }, whimsy: true },
+  whCloudLaundry: { label: "Cloud Laundry", w: { industrial: 1, commercial: 1.2 }, whimsy: true },
+  whHatStacker: { label: "Hat Stacker", w: { commercial: 2 }, whimsy: true },
+  whSweetShop: { label: "Sweet Shoppe", w: { commercial: 2.5 }, whimsy: true },
+  whToyShop: { label: "Whirligig Toys", w: { commercial: 2 }, whimsy: true },
+  whGadgetry: { label: "Gizmos & Gadgetry", w: { commercial: 2 }, whimsy: true },
+  whBakery: { label: "Bun Bakery", w: { commercial: 2.5, residential: 0.4 }, whimsy: true },
+  whTeaHouse: { label: "Tea House", w: { commercial: 2, downtown: 1 }, whimsy: true },
+  whNoodlery: { label: "Noodle Nook", w: { commercial: 2, downtown: 1 }, whimsy: true },
+  whFizzParlour: { label: "Fizz Parlour", w: { commercial: 2, downtown: 0.8 }, whimsy: true },
+  whScarfShop: { label: "Scarves for All Weathers", w: { commercial: 1.5 }, whimsy: true },
+  whSnoozery: { label: "Snooze Shop", w: { commercial: 1.2 }, whimsy: true },
+  whPartyShop: { label: "Hullabaloo Party Shop", w: { commercial: 1.2 }, whimsy: true },
+  whScoopery: { label: "Scoop-de-Loop", w: { commercial: 1.2 }, whimsy: true },
+  whCornerNook: { label: "Pickle & Fizz", w: { commercial: 2, residential: 0.8 }, whimsy: true },
+  whEmporium: { label: "Thingamajiggery", w: { commercial: 3 }, whimsy: true },
+  whTinklery: { label: "Tinklebox Maker", w: { commercial: 1 }, whimsy: true },
+  whDoodads: { label: "Department of Doodads", w: { downtown: 4, commercial: 1 }, whimsy: true },
+  whTippyTower: { label: "Tippy Tower", w: { downtown: 4 }, whimsy: true },
+  whUpsideInn: { label: "Upside Inn", w: { downtown: 3 }, whimsy: true },
+  whPlayhouse: { label: "Playhouse", w: { downtown: 1.2, commercial: 0.3 }, whimsy: true },
+  whMuseum: { label: "Museum of Mismatched Mittens", w: { downtown: 1 }, whimsy: true },
+  whPodHouse: { label: "Pod House", w: { residential: 12 }, whimsy: true },
+  whTeeterFlats: { label: "Teetering Flats", w: { residential: 4 }, whimsy: true },
+  whSchool: { label: "School", w: { residential: 1.2 }, whimsy: true },
+  whTrufflunkGrove: { label: "Trufflunk Grove", w: { park: 1.5 }, whimsy: true },
+  whSnorkberryPatch: { label: "Snorkberry Patch", w: { park: 1.5 }, whimsy: true },
+  whKiteMeadow: { label: "Kite Meadow", w: { park: 1 }, whimsy: true },
+  whGazebo: { label: "Jubilee Gazebo", w: { park: 1 }, whimsy: true },
   // The sketch city's trades (docs/long-day-cities.md, "The sketch city's trades"): the town's
   // drawing and printing trades and its everyday shops. A sketch city has these and its printing
   // works, and no others.
@@ -259,14 +259,14 @@ export const FAC = {
 } satisfies Record<string, FacilityDef>;
 
 const FAC_IDS = Object.keys(FAC) as FacilityId[];
-export const isStoryFacility = (id: FacilityId) => (FAC[id] as FacilityDef).story === true;
+export const isWhimsyFacility = (id: FacilityId) => (FAC[id] as FacilityDef).whimsy === true;
 export const isInkFacility = (id: FacilityId) => (FAC[id] as FacilityDef).ink === true;
 export const isPopFacility = (id: FacilityId) => (FAC[id] as FacilityDef).pop === true;
 export const isFairFacility = (id: FacilityId) => (FAC[id] as FacilityDef).fair === true;
-// Which town a facility belongs to: the storybook city's own trades, the sketch city's, the pop-up
+// Which town a facility belongs to: the whimsy city's own trades, the sketch city's, the pop-up
 // city's, the fair town's, or every other city's.
-export type FacilityTown = "story" | "ink" | "pop" | "fair" | "modern";
-const townOf = (id: FacilityId): FacilityTown => (isStoryFacility(id) ? "story" : isInkFacility(id) ? "ink" : isPopFacility(id) ? "pop" : isFairFacility(id) ? "fair" : "modern");
+export type FacilityTown = "whimsy" | "ink" | "pop" | "fair" | "modern";
+const townOf = (id: FacilityId): FacilityTown => (isWhimsyFacility(id) ? "whimsy" : isInkFacility(id) ? "ink" : isPopFacility(id) ? "pop" : isFairFacility(id) ? "fair" : "modern");
 export const townOfStyle = (s: CityStyle): FacilityTown => s.theme?.town ?? "modern";
 // The draw by district: each town's from its own trades.
 type DistrictDraw = Map<District, { ids: FacilityId[]; cum: number[]; total: number }>;
@@ -283,7 +283,7 @@ const drawTable = (town: FacilityTown): DistrictDraw => {
   }
   return out;
 };
-const BY_DISTRICT: Record<FacilityTown, DistrictDraw> = { modern: drawTable("modern"), story: drawTable("story"), ink: drawTable("ink"), pop: drawTable("pop"), fair: drawTable("fair") };
+const BY_DISTRICT: Record<FacilityTown, DistrictDraw> = { modern: drawTable("modern"), whimsy: drawTable("whimsy"), ink: drawTable("ink"), pop: drawTable("pop"), fair: drawTable("fair") };
 
 // Whether block bx,bz is one of a Main Street town's squares, a lawn round the courthouse. A city
 // that lists its contents has one where they list it; by the rules, a square is a downtown block near
@@ -493,7 +493,7 @@ export function siteLayout(plan: CityPlan, bx: number, bz: number): SiteLayout {
   if (blk && (!blk.square || (plan.style.theme && !plan.style.theme.squareWorks)) && (!anchored || !G.drivable(blk.anchor!.face))) return { kind: "kerb" };   // (a themed city's are at the kerb but for a works on a square block: CityTheme.squareWorks)
   const fac = facilityAt(plan, bx, bz);
   // (In a themed city every facility but its works is at the kerb. The Victorian city has no modern
-  // yards, garages, stands or rental lots, nor have the storybook and sketch cities; the pop-up
+  // yards, garages, stands or rental lots, nor have the whimsy and sketch cities; the pop-up
   // city's blocks are panels that fold, and its box works has the grid block's dock.)
   if (plan.style.theme && fac !== plan.style.theme.landmark) return { kind: "kerb" };
   const h = (salt: number) => hash2(bx, bz, plan.seed, salt);
@@ -552,12 +552,12 @@ const palletDoor = (id: FacilityId) => {
   return PALLET_DOOR.has(id);
 };
 export const wideDoor = (id: FacilityId) => WIDE_DOOR.has(id) || palletDoor(id);
-export const isRyderFacility = (id: FacilityId) => id === "rentalLot" || id === "ryderWarehouse" || id === "ryderService" || id === "ryderOffice" || id === "sbTruckRoost" || id === "skRyderDepot" || id === "ppRyderDepot" || id === "frRyderDepot";
-// Where trucks are swapped: a city's Ryder rental lots, which in a storybook city are its truck
+export const isRyderFacility = (id: FacilityId) => id === "rentalLot" || id === "ryderWarehouse" || id === "ryderService" || id === "ryderOffice" || id === "whTruckRoost" || id === "skRyderDepot" || id === "ppRyderDepot" || id === "frRyderDepot";
+// Where trucks are swapped: a city's Ryder rental lots, which in a whimsy city are its truck
 // roosts and in a sketch, pop-up or fair town its Ryder depots.
-export const RENTAL_LOTS: FacilityId[] = ["rentalLot", "sbTruckRoost", "skRyderDepot", "ppRyderDepot", "frRyderDepot"];
+export const RENTAL_LOTS: FacilityId[] = ["rentalLot", "whTruckRoost", "skRyderDepot", "ppRyderDepot", "frRyderDepot"];
 // Homes, which have no name sign and are named by their address.
-export const isHome = (id: FacilityId) => id === "residence" || id === "apartment" || id === "sbPodHouse" || id === "sbTeeterFlats" || id === "skHouse" || id === "skFlats" || id === "ppHouse" || id === "ppFlats" || id === "frHouse" || id === "frApartments";
+export const isHome = (id: FacilityId) => id === "residence" || id === "apartment" || id === "whPodHouse" || id === "whTeeterFlats" || id === "skHouse" || id === "skFlats" || id === "ppHouse" || id === "ppFlats" || id === "frHouse" || id === "frApartments";
 export const hasSign = (id: FacilityId) => !isHome(id);
 // The parking garage site's fixed spots (garage.ts draws the garage, route.ts drives it). The way
 // in starts at the kerb lane GARAGE_IN_A along the frontage; the truck stops on the roof at

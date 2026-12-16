@@ -1,10 +1,10 @@
-// World road r36: storybook-fizzlebury (gate g1) to desert-dry-gulch (gate g0). Drafted by
+// World road r36: whimsy-fizzlebury (gate g1) to desert-dry-gulch (gate g0). Drafted by
 // tools/draftroads.ts; edited by hand from here on (docs/long-day-cities.md, "Road maps").
 import type { RoadMap } from "../../src/roadmap.ts";
 
 export const ROAD_R36: RoadMap = {
   id: "r36", key: 970529478, length: 1780,
-  biomes: ["storybook", "desert"],
+  biomes: ["whimsy", "desert"],
   heading: [
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -158,7 +158,7 @@ export const ROAD_R36: RoadMap = {
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
   ],
-  story: [
+  whimsy: [
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.975, 0.951, 0.926, 0.901, 0.876, 0.851, 0.826, 0.801, 0.776,
     0.751, 0.727, 0.702, 0.677, 0.653, 0.629, 0.605, 0.581, 0.557, 0.533, 0.51, 0.487, 0.464, 0.442, 0.42, 0.398, 0.377, 0.356, 0.335, 0.315, 0.295, 0.276, 0.257, 0.239,

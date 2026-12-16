@@ -1,10 +1,10 @@
-// World road r88: storybook-fizzlebury (gate g5) to metro-new-harbor-city (gate g1). Drafted by
+// World road r88: whimsy-fizzlebury (gate g5) to metro-new-harbor-city (gate g1). Drafted by
 // tools/draftroads.ts; edited by hand from here on (docs/long-day-cities.md, "Road maps").
 import type { RoadMap } from "../../src/roadmap.ts";
 
 export const ROAD_R88: RoadMap = {
   id: "r88", key: 277164085, length: 3970,
-  biomes: ["storybook", "forest"],
+  biomes: ["whimsy", "forest"],
   heading: [
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -327,7 +327,7 @@ export const ROAD_R88: RoadMap = {
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
   ],
-  story: [
+  whimsy: [
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.995, 0.99, 0.985, 0.98, 0.975, 0.969, 0.964, 0.959, 0.954,
     0.949, 0.944, 0.939, 0.934, 0.929, 0.923, 0.918, 0.913, 0.908, 0.903, 0.898, 0.893, 0.887, 0.882, 0.877, 0.872, 0.867, 0.862, 0.857, 0.851, 0.846, 0.841, 0.836, 0.831,

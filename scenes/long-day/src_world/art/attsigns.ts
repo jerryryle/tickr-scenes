@@ -231,7 +231,7 @@ export const ATTRACTION_SIGNS: SignPaint[] = [
     sgText(g, "CATFISH", 186, 50, 130, 34, "#fff", SG_INK, "serif", "bold", 0.22);
     sgRibbon(g, 186, 80, 104, 14, "#d8a23a", "#8a5a1a", "BAIT · TACKLE · PHOTOS", SG_INK, 10);
   },
-  // r10 (The giant teapot): its sign shows storybook pink with polka dots, a steaming blue teapot, plum italic lettering.
+  // r10 (The giant teapot): its sign shows whimsical pink with polka dots, a steaming blue teapot, plum italic lettering.
   (g) => {
     sgBg(g, "#f7c6d8"); sgDots(g, "#fbe0ea", 20, 5);
     sgPanel(g, 112, 10, 136, 76, 14, "#fff8ec", "#8a3a8a", 3);
@@ -256,7 +256,7 @@ export const ATTRACTION_SIGNS: SignPaint[] = [
     sgText(g, "WORLD'S LARGEST", 176, 30, 132, 17, "#b8241e", null);
     sgText(g, "AXE", 176, 62, 132, 42, SG_INK, null, "sans-serif", "bold", 0.2, "#c8a070");
   },
-  // r12 (Toadstool Hollow): its sign shows storybook mint with dots, a red spotted toadstool, plum and red italic lettering.
+  // r12 (Toadstool Hollow): its sign shows whimsical mint with dots, a red spotted toadstool, plum and red italic lettering.
   (g) => {
     sgBg(g, "#cdeedd"); sgDots(g, "#e2f7ec", 18, 4);
     sgPoly(g, [0, 84, 256, 80, 256, 96, 0, 96], "#7cc46a");
@@ -434,7 +434,7 @@ export const ATTRACTION_SIGNS: SignPaint[] = [
     sgText(g, "GIANT PELICAN", 182, 56, 138, 26, "#fff", "#1a5a8a", "serif", "italic bold", 0.26);
     sgText(g, "SAY CHEESE!", 182, 82, 100, 11, "#0e3a5a");
   },
-  // r27 (World's largest garden gnome): its sign shows storybook flowers, a bearded gnome in a red cap.
+  // r27 (World's largest garden gnome): its sign shows whimsical flowers, a bearded gnome in a red cap.
   (g) => {
     sgBg(g, "#bfe8a8");
     for (let i = 0; i < 14; i++) { const x = (i * 71) % SW, y = 70 + ((i * 13) % 22), c = ["#f26a9a", "#f2c94c", "#8a6ae8", "#fff"][i % 4]; sgStar(g, x, y, 5, 3, 5, c); sgCircle(g, x, y, 1.6, "#f2c94c"); }

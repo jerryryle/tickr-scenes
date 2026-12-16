@@ -9,7 +9,7 @@
 // spires backdrop (backdrop.ts) unless spires=0. Several subjects have named views of their own
 // (cam=...), which put the camera where the old one-off viewers did; given h or ly, a named view
 // takes those as its eye's and its target's heights, and given d as its distance.
-import "../../src/city-storybook/storybook-landmark-knitting-works.ts";   // (first, as the storybook palette must load before victorian-vehicles.ts takes its rig type from storyvehicles.ts)
+import "../../src/city-whimsy/whimsy-landmark-knitting-works.ts";   // (first, as the whimsy palette must load before victorian-vehicles.ts takes its rig type from whimsyvehicles.ts)
 import * as THREE from "three@0.187.0";
 import { Batch } from "../../src/geom.ts";
 import { mulberry32 } from "../../src/rng.ts";

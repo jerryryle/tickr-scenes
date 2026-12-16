@@ -1,5 +1,5 @@
 // The sketch city's own vehicles (README.md, "Source"), drawn for line. Each is
-// a rig as the storybook's and the Victorian city's are (storyvehicles.ts): rigid parts built once (x
+// a rig as the whimsy's and the Victorian city's are (whimsyvehicles.ts): rigid parts built once (x
 // forward, y up, the rig's origin on the ground at its middle) and posed from how far it has come,
 // how fast it goes and the time. Traffic draws each part of every one of a kind as one instanced
 // mesh, so a rig's ink can't be a line batch: its lines are thin strokes of ink in its fills, and the
@@ -19,8 +19,8 @@ import { rigKind } from "../vehiclekinds.ts";
 import { headLamp, tailLamp } from "../cars.ts";
 import { SK_INK, SK_PAPER } from "./sketch-style.ts";
 import type { VicRig } from "../city-victorian/victorian-vehicles.ts";
-import { rigAt, rigAxles, rigBob } from "../storyvehicles.ts";
-import type { RigState } from "../storyvehicles.ts";
+import { rigAt, rigAxles, rigBob } from "../whimsyvehicles.ts";
+import type { RigState } from "../whimsyvehicles.ts";
 
 // (The rigs are made at first use, all in a closure: its names are its own when the modules are flattened.)
 let skRigsMade: VicRig[] | null = null;

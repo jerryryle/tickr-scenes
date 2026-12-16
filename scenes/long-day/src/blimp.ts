@@ -1,4 +1,4 @@
-// The blimp over every city (and the storybook city's balloon in its place), as street life steps
+// The blimp over every city (and the whimsy city's balloon in its place), as street life steps
 // it with the journey (life.ts StreetLife); ambient.ts draws it. It drifts east high overhead and
 // reappears upwind once it is well past.
 import { SIM_DT } from "./sim.ts";

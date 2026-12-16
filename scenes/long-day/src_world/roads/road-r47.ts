@@ -1,10 +1,10 @@
-// World road r47: storybook-fizzlebury (gate g0) to port-gray-haven (gate g4). Drafted by
+// World road r47: whimsy-fizzlebury (gate g0) to port-gray-haven (gate g4). Drafted by
 // tools/draftroads.ts; edited by hand from here on (docs/long-day-cities.md, "Road maps").
 import type { RoadMap } from "../../src/roadmap.ts";
 
 export const ROAD_R47: RoadMap = {
   id: "r47", key: 1643917862, length: 3320,
-  biomes: ["storybook", "wetlands"], coastSide: -1,
+  biomes: ["whimsy", "wetlands"], coastSide: -1,
   heading: [
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -276,7 +276,7 @@ export const ROAD_R47: RoadMap = {
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
   ],
-  story: [
+  whimsy: [
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.993, 0.987, 0.98, 0.973, 0.967, 0.96, 0.953, 0.947, 0.94,
     0.933, 0.927, 0.92, 0.913, 0.906, 0.9, 0.893, 0.886, 0.879, 0.873, 0.866, 0.859, 0.853, 0.846, 0.839, 0.832, 0.826, 0.819, 0.812, 0.805, 0.799, 0.792, 0.785, 0.778,

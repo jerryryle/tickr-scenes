@@ -1,5 +1,5 @@
 // Exhaust and air-brake puffs: small cubes that rise, swell, then shrink away (a hard-edged
-// "fade" that suits the LED wall better than alpha). In the storybook a puff is a little round
+// "fade" that suits the LED wall better than alpha). In the whimsy a puff is a little round
 // cloud instead (`cloud`), which wobbles as it goes. One instanced mesh for each kind holds every
 // puff in the world, so each costs one draw call. Puffs live in world space, so they stay behind a
 // moving truck. After dark the streetlights and headlights light a puff as they light the truck

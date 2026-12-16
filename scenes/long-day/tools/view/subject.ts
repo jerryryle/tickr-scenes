@@ -1,6 +1,6 @@
 // What a viewer subject is (tools/view.ts): a thing the viewer can build from its name and
 // parameters and film. Each area's subjects live in a module of their own (tools/view/drive.ts,
-// models.ts, victorian.ts, story.ts), every top-level name in it prefixed with the module's own
+// models.ts, victorian.ts, whimsy.ts), every top-level name in it prefixed with the module's own
 // letters, since the build flattens every module into one file (scripts/flatten.ts).
 import * as THREE from "three@0.187.0";
 import type { ShotSpec } from "./spec.ts";

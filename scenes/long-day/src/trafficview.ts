@@ -3,12 +3,12 @@
 // Ryder truck is a baked copy of the real model. Main makes one and draws the traffic with it each
 // frame, `alpha` of the way from its last step to this one.
 import * as THREE from "three@0.187.0";
-import { storyRigs } from "./storyvehicles.ts";
+import { whimsyRigs } from "./whimsyvehicles.ts";
 import { skRigs } from "./city-sketch/sketch-vehicles.ts";
 import { vicRigs } from "./city-victorian/victorian-vehicles.ts";
 import { fairRigs } from "./city-fair/fair-vehicles.ts";
 import { pcarRigs } from "./city-popup/popup-vehicles.ts";
-import type { StoryRig } from "./storyvehicles.ts";
+import type { WhimsyRig } from "./whimsyvehicles.ts";
 import { Batch, keepWarm, markInstances } from "./geom.ts";
 import { busBody, cableCarBody, carModel, iceCreamTruck } from "./cars.ts";
 import { VEHICLE_KINDS } from "./vehiclekinds.ts";
@@ -36,7 +36,7 @@ const KIND_MODELS: Record<string, (b: Batch) => void> = {
 // wanted: rigMeshesOf).
 interface ViewKind {
   spec: VehicleKindSpec; mesh: THREE.InstancedMesh | null;
-  rig?: StoryRig; rigMeshes?: { mesh: THREE.InstancedMesh; part: number; tint: boolean }[];
+  rig?: WhimsyRig; rigMeshes?: { mesh: THREE.InstancedMesh; part: number; tint: boolean }[];
 }
 
 export class TrafficView {
@@ -71,10 +71,10 @@ export class TrafficView {
   }
 
   constructor(private scene: THREE.Scene, private material: THREE.Material, private makeRyder: ((model: TruckModel, look: ParkedLook) => THREE.Object3D | null) | null) {
-    // The cities' rigs (storyvehicles.ts and each city's vehicles) have their parts' meshes made the
+    // The cities' rigs (whimsyvehicles.ts and each city's vehicles) have their parts' meshes made the
     // first time one is wanted (rigMeshesOf: the start has a budget, and most journeys meet these late).
-    const rigs = new Map<string, StoryRig>();
-    for (const r of [...storyRigs(), ...vicRigs(), ...skRigs(), ...pcarRigs(), ...fairRigs()]) rigs.set(r.id, r);
+    const rigs = new Map<string, WhimsyRig>();
+    for (const r of [...whimsyRigs(), ...vicRigs(), ...skRigs(), ...pcarRigs(), ...fairRigs()]) rigs.set(r.id, r);
     for (const spec of VEHICLE_KINDS) {
       const build = KIND_MODELS[spec.id];
       let mesh: THREE.InstancedMesh | null = null;
@@ -133,7 +133,7 @@ export class TrafficView {
 
   // This makes a contraption's parts as instanced meshes the first time (its first part's pure white is kept
   // apart and tinted per vehicle).
-  // A rig's parts are posed (storyvehicles.ts) and placed by `base`.
+  // A rig's parts are posed (whimsyvehicles.ts) and placed by `base`.
   private rigMeshesOf(k: ViewKind) {
     if (k.rigMeshes) return k.rigMeshes;
     const meshes: { mesh: THREE.InstancedMesh; part: number; tint: boolean }[] = [];
@@ -249,7 +249,7 @@ export class TrafficView {
 }
 
 // This splits a geometry's triangles in two: those not all pure white, and those that are (or null when
-// none are). It keeps a storybook contraption's tinted body apart from the rest.
+// none are). It keeps a whimsy contraption's tinted body apart from the rest.
 function splitWhite(g: THREE.BufferGeometry): [THREE.BufferGeometry, THREE.BufferGeometry | null] {
   const C = g.getAttribute("color"), names = Object.keys(g.attributes), out: [number[][], number[][]] = [names.map(() => []), names.map(() => [])];
   const white = (i: number) => C.getX(i) > 0.999 && C.getY(i) > 0.999 && C.getZ(i) > 0.999;

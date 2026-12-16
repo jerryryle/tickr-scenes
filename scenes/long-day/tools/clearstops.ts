@@ -1,5 +1,5 @@
 // This tool keeps every kerb stop's pavement clear in a catalogue city. It moves the street
-// furniture, street trees, lamp posts and the storybook towns' bunting poles out of the stretch the
+// furniture, street trees, lamp posts and the whimsy towns' bunting poles out of the stretch the
 // crew works on, and writes them into the city's files.
 // A stop's **work area** is the pavement of the side the truck stands on (a face of its block, one a
 // truck can stop along) from just behind its ramp's foot to just past the door it uses (the

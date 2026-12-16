@@ -1,5 +1,5 @@
 // The viewer's model subjects (tools/view.ts): the cars, the parking garage, the boats and the
-// ferry; the farm animals and the tractor; the trucks with their storybook cartoon and Victorian
+// ferry; the farm animals and the tractor; the trucks with their whimsy cartoon and Victorian
 // carriage morphs and their horn. Each stands on the stage at the origin, its front to +x.
 //
 // Many of them have named views of their own (cam=...), the views the old test scene for each
@@ -26,7 +26,7 @@ import { HORSE_COATS, HORSE_PARTS, horseParts, poseHorse } from "../../src/horse
 import { fruitStand, orchardTree } from "../../src/fruitstand.ts";
 import { Truck, TruckKit } from "../../src/truck.ts";
 import { DOCK_TRUCK, SPECS, truckExtents, truckLayout } from "../../src/truckspec.ts";
-import { CARTER_DRIVER, Character, DRIVER_LOOK, HIP_Y, restPose, seatedPose, STORY_DRIVER } from "../../src/character.ts";
+import { CARTER_DRIVER, Character, DRIVER_LOOK, HIP_Y, restPose, seatedPose, WHIMSY_DRIVER } from "../../src/character.ts";
 import { fitStovepipe } from "../../src/crewmotion.ts";
 import type { TruckModel } from "../../src/truckspec.ts";
 import { FleetBaker } from "../../src/fleet.ts";
@@ -354,17 +354,17 @@ const vmTruck: Subject = {
     };
   },
 };
-// This subject seats the storybook driver in a cartoon truck's cab as the crew seats them (crew.ts
+// This subject seats the whimsy driver in a cartoon truck's cab as the crew seats them (crew.ts
 // seat). Its views look at the driver's head: side from the driver's side, back from behind and
 // above on that side, front from a front quarter, and in from the passenger's seat.
-const vmStoryDriver: Subject = {
-  about: "the storybook driver seated in a truck's cab (crew.ts fitStovepipe bends the hat to stay inside): model=, toon=0..1 (1), fit=0 the hat as drawn; cam=side|back|front|in",
+const vmWhimsyDriver: Subject = {
+  about: "the whimsy driver seated in a truck's cab (crew.ts fitStovepipe bends the hat to stay inside): model=, toon=0..1 (1), fit=0 the hat as drawn; cam=side|back|front|in",
   make(ctx, p) {
     const kit = vmKit(), model = vmKind(p.model, VM_TRUCKS, "truck model"), L = truckLayout(model), t = new Truck(kit, model), root = new THREE.Group();
     t.toon = num(p, "toon", 1);
     t.update(0, 0); root.add(t.root);
-    const d = new Character(ctx.mats.solid, DRIVER_LOOK, false, CARTER_DRIVER, STORY_DRIVER), fit = p.fit !== "0";
-    d.story = true; d.apply(seatedPose(restPose()));
+    const d = new Character(ctx.mats.solid, DRIVER_LOOK, false, CARTER_DRIVER, WHIMSY_DRIVER), fit = p.fit !== "0";
+    d.whimsy = true; d.apply(seatedPose(restPose()));
     d.root.position.set(L.seat.x, L.seat.y - HIP_Y, L.seat.z); t.root.add(d.root);
     // (The views are aimed at the driver's head, wherever the truck's pose puts the cab.)
     root.updateMatrixWorld(true);
@@ -404,7 +404,7 @@ function vmKerb(root: THREE.Object3D, mat: THREE.Material) {
   vmAdd(root, b, mat);
 }
 const vmCarriageClip: Subject = {
-  about: "a truck as a carriage trotting past, slowing to a walk, pulling up and standing (12 s): model=, view=side|front|key (close on a cartoon's roof)|wide (the whole truck from its left), toon=1 a storybook cartoon in place of the carriage, atomic=1 an atomic truck in its place, morph=1 growing from none of it to all over its first 12 s; its own camera follows",
+  about: "a truck as a carriage trotting past, slowing to a walk, pulling up and standing (12 s): model=, view=side|front|key (close on a cartoon's roof)|wide (the whole truck from its left), toon=1 a whimsy cartoon in place of the carriage, atomic=1 an atomic truck in its place, morph=1 growing from none of it to all over its first 12 s; its own camera follows",
   make(ctx, p) {
     const kit = vmKit(), root = new THREE.Group(), t = new Truck(kit, vmKind(p.model, VM_TRUCKS, "truck model")), morph = p.morph === "1", toon = p.toon === "1", atomic = p.atomic === "1";
     const look = (k: number) => { if (toon) t.toon = k; else if (atomic) t.atomic = k; else t.carriage = k; };
@@ -669,6 +669,6 @@ export const SUBJECTS_MODELS: Record<string, Subject> = {
   car: vmCar, carlot: vmCarLot, garage: vmGarage, boat: vmBoat, cargoboats: vmCargoBoats, ferry: vmFerry,
   cow: vmCow, ranchhorse: vmRanchHorse, herd: vmHerd, herdwalk: vmHerdWalk, bakedcows: vmBakedCows,
   horse: vmHorse, horserow: vmHorseRow, tractor: vmTractor, orchardstand: vmOrchardStand,
-  truck: vmTruck, truckrow: vmTruckRow, storydriver: vmStoryDriver, carriageclip: vmCarriageClip, carriagefleet: vmCarriageFleet,
+  truck: vmTruck, truckrow: vmTruckRow, whimsydriver: vmWhimsyDriver, carriageclip: vmCarriageClip, carriagefleet: vmCarriageFleet,
   fairride: vmFairRide, fairpeople: vmFairPeople, yards: vmYards, docks: vmDocks, fairparks: vmFairParks, docktrucks: vmDockTrucks,
 };

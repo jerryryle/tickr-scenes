@@ -33,7 +33,7 @@ export const inTile = (x: number, z: number) => x >= 0 && x < BLOCK && z >= 0 &&
 export function frameRot() { let r = 0; for (const f of PLACED.frames) r += f.rot; return r; }
 // (A plaza's or path's ground in a theme that tiles them (ThemeBuild.paving.plaza), in rows along
 // the frame's x. Its caller sets the aux back after.)
-export function sbPave(g: Batch) { const t = CT?.paving?.plaza; if (t !== undefined) { const r = frameRot(); g.aux.set(Math.cos(r), -Math.sin(r), t); } }
+export function whPave(g: Batch) { const t = CT?.paving?.plaza; if (t !== undefined) { const r = frameRot(); g.aux.set(Math.cos(r), -Math.sin(r), t); } }
 // (A modern city's lots and lanes off the street are paved as its streets are: paving.ts
 // applyModernPaving, `tag` its asphalt or its concrete. Its caller sets the aux back after.)
 export function modernPave(g: Batch, tag: number) { if (!CT?.paving?.own) { const r = frameRot(); g.aux.set(Math.cos(r), -Math.sin(r), tag); } }

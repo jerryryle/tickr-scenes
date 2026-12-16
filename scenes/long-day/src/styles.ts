@@ -8,19 +8,19 @@ import { STYLE_DESERT } from "./city-desert/desert-style.ts";
 import { STYLE_BRICK } from "./city-brick/brick-style.ts";
 import { STYLE_MAINSTREET } from "./city-mainstreet/mainstreet-style.ts";
 import { STYLE_PORT } from "./city-port/port-style.ts";
-import { STYLE_STORYBOOK } from "./city-storybook/storybook-style.ts";
+import { STYLE_WHIMSY } from "./city-whimsy/whimsy-style.ts";
 import { STYLE_VICTORIAN } from "./city-victorian/victorian-style.ts";
 import { STYLE_SKETCH } from "./city-sketch/sketch-style.ts";
 import { STYLE_POPUP } from "./city-popup/popup-style.ts";
 import { STYLE_FAIR } from "./city-fair/fair-style.ts";
 import type { CityTheme } from "./citytheme.ts";
 
-export type StyleId = "coastal" | "metro" | "desert" | "brick" | "mainstreet" | "port" | "storybook" | "victorian" | "sketch" | "popup" | "fair";
+export type StyleId = "coastal" | "metro" | "desert" | "brick" | "mainstreet" | "port" | "whimsy" | "victorian" | "sketch" | "popup" | "fair";
 // The styles that remake everything near them, the trucks too, and reach out along the roads to them
 // (theme.ts).
-export type ThemeId = "storybook" | "victorian" | "sketch" | "popup" | "fair";
+export type ThemeId = "whimsy" | "victorian" | "sketch" | "popup" | "fair";
 export type TreeKind = "broad" | "palm" | "conifer" | "tuft" | "pancake" | "droop" | "spiral";
-type BackdropKind = "bridge" | "skyline" | "fair" | "mesas" | "stacks" | "farmhills" | "evergreens" | "storyhills" | "spires" | "sketch" | "tunnel";
+type BackdropKind = "bridge" | "skyline" | "fair" | "mesas" | "stacks" | "farmhills" | "evergreens" | "whimsyhills" | "spires" | "sketch" | "tunnel";
 
 export interface CityStyle {
   id: StyleId;
@@ -50,7 +50,7 @@ export interface CityStyle {
   townSquare?: boolean;               // courthouse clock tower and a water tower with the town name
   theme?: CityTheme;                  // a themed style's record: which theme it is, its landmark, trades, freight and traffic (citytheme.ts); its builders are themebuild.ts THEME_BUILDS[theme.id]
   townGround?: number;                // the land's colour under the whole town, in place of its biome's (longday.ts countryWorld.setBase): the sketch city's paper, the pop-up town's green
-  snowTufts?: boolean;                // (it is set for a storybook city under snow: its trees keep their colours, capped with snow)
+  snowTufts?: boolean;                // (it is set for a whimsy city under snow: its trees keep their colours, capped with snow)
   // How likely each street layout is (cityplan.ts CityPlan.layout): the square grid, a grid bent out
   // of square, an organic town with no grid. Relative weights; organic only where nothing needs a
   // straight line through town (no freeway, elevated line or cable car), else its share goes to
@@ -58,7 +58,7 @@ export interface CityStyle {
   layouts: { grid: number; warp: number; organic: number };
 }
 
-// How a city's own trucks look, parked and in traffic: cartoons in the storybook city, carriages in
+// How a city's own trucks look, parked and in traffic: cartoons in the whimsy city, carriages in
 // the Victorian city, atomic-age trucks in the fair town, cards in the pop-up town (truck.ts
 // makeToon, makeCarriage, makeAtomic, Truck.popupCard).
 // Whether a city's trucks are carriages behind a team, whose nose is the team's (truckspec.ts truckExtents).
@@ -76,7 +76,7 @@ export const STYLES: Record<StyleId, CityStyle> = {
   brick: STYLE_BRICK,
   mainstreet: STYLE_MAINSTREET,
   port: STYLE_PORT,
-  storybook: STYLE_STORYBOOK,
+  whimsy: STYLE_WHIMSY,
   victorian: STYLE_VICTORIAN,
   sketch: STYLE_SKETCH,
   popup: STYLE_POPUP,

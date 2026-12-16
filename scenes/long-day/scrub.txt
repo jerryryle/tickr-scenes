@@ -7,5 +7,5 @@
 scenario=scrub-start scrub=20
 scenario=scrub-swap scrub=30 swap
 scenario=scrub-handover scrub=160
-scenario=scrub-storybook scrub=40
+scenario=scrub-whimsy scrub=40
 scenario=scrub-popup scrub=40

@@ -10,10 +10,10 @@ import { buildFairgroundStatic, fairDock } from "./city-fair/fair-landmark-fairg
 import type { Quad } from "./geom.ts";
 import { facadeBox } from "./facade.ts";
 import { FACADE } from "./facadetiles.ts";
-import { buildWorksStatic, storyDock, worksFrameOf, WORKS } from "./city-storybook/storybook-landmark-knitting-works.ts";
+import { buildWorksStatic, whimsyDock, worksFrameOf, WORKS } from "./city-whimsy/whimsy-landmark-knitting-works.ts";
 import { VIC_GASLIGHT } from "./city-victorian/victorian-buildings-town.ts";
 import { buildBreweryStatic, breweryNameY, BREWERY_DOCK } from "./city-victorian/victorian-landmark-steam-brewery.ts";
-import { SB } from "./city-storybook/storybook-palette.ts";
+import { WH } from "./city-whimsy/whimsy-palette.ts";
 import { PAVE_ASPHALT } from "./paving.ts";
 import { SignAtlas } from "./signs.ts";
 import { batonCrown, DC, marqueeCanopy, parkedObstacle, ryderRoofSign } from "./decor.ts";
@@ -82,7 +82,7 @@ export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: Distr
   // then a building of its own (warehouseLook): wall colour and cladding, height, roof, an accent
   // colour and what the business adds (tanks, a stack, a rooftop office, a canopy...).
   const r = frontRect(side, L.a0, L.a1, L.wall, 39.5);
-  // (storybook-landmark-knitting-works.ts builds the storybook city's knitting works: its hall and its process beside it.)
+  // (whimsy-landmark-knitting-works.ts builds the whimsy city's knitting works: its hall and its process beside it.)
   // (victorian-landmark-steam-brewery.ts builds the Victorian city's steam brewery, and
   // fair-landmark-fairground.ts the fair town's hall, globe and needle.)
   const top = DC.fac === "knittingWorks" ? buildWorksStatic(s, worksFrameOf((a, n) => frontPt(side, a, n)), L)
@@ -109,11 +109,11 @@ export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: Distr
     }
     return;
   }
-  if (DC.fac === "knittingWorks") {   // (its dock is a storybook one, and its name goes up on the hall's gable, under the barrel roof's front)
-    for (const p of storyDock(s, worksFrameOf((a, n) => frontPt(side, a, n)), L)) DC.lampSites.push(...p);
+  if (DC.fac === "knittingWorks") {   // (its dock is a whimsy one, and its name goes up on the hall's gable, under the barrel roof's front)
+    for (const p of whimsyDock(s, worksFrameOf((a, n) => frontPt(side, a, n)), L)) DC.lampSites.push(...p);
     if (uv) {
       const d = FRONT_NODE[side][2], y = WORKS.hallTop + 3.4, n = L.wall + 0.28;
-      fspan(s, side, 15.7, 25.3, y - 0.72, y + 0.72, n - 0.1, n, SB.ink);
+      fspan(s, side, 15.7, 25.3, y - 0.72, y + 0.72, n - 0.1, n, WH.ink);
       signQuad(quads, uv, side, 20.5, n - 0.11, y, 9.2, 1.15, -RIGHT[d][0], -RIGHT[d][1]);
     }
     return;

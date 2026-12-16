@@ -218,9 +218,9 @@ export function stopLetters(solid: Batch, px: number, pz: number, ux: number, uz
 // (vicConstable), who stands on the pavement at its edge where constableSpot puts him. He has a pose
 // for each phase, facing out along the arm not in that phase nearest his corner, and holds that
 // arm's traffic while the phase goes.
-// The storybook city's (`story`) stand where a pole would too, with no mast arm: a candy pole
+// The whimsy city's (`whimsy`) stand where a pole would too, with no mast arm: a candy pole
 // leaning out over the kerb with a lollipop of three gumball lamps, the cross street's name
-// hand-lettered on a butter board under it (storybook-street.ts storySignal).
+// hand-lettered on a butter board under it (whimsy-street.ts whimsySignal).
 // In a hill town each pole, with its arm, heads and plate, is lifted by `rise` at its foot (as
 // buildStopSigns' posts are), so a pole past its junction's mouth stands on the street there.
 export function buildSignals(solid: Batch, lamps: Batch, G: CityGraph, n: CNode, ox: number, oz: number, seed: number, plates: PlateSet | null = null, T: ThemeBuild | null = null, rise: ((x: number, z: number) => number) | null = null) {

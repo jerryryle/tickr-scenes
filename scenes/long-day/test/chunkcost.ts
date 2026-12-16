@@ -1,6 +1,6 @@
 // Test: this measures what a city chunk costs the board, style by style: its triangles (mean, 95th percentile
 // and the most of any chunk) and meshes (draw calls), over every chunk of a city of each style.
-// The storybook city (styles.ts) is built from curved, bulging parts, and the Victorian city from
+// The whimsy city (styles.ts) is built from curved, bulging parts, and the Victorian city from
 // roofs, stacks and spires; each must cost no more than BUDGET times the dearest of the other
 // styles, by mean and by 95th percentile, or this fails. That comparison prices each chunk in
 // estimated board milliseconds, its triangles at TRI_MS and its meshes at CALL_MS
@@ -109,10 +109,10 @@ function timeTwins(hillOf: () => CityPlan, flatOf: () => CityPlan) {
 }
 for (const [id, plans] of runs) rows.push(cost(id, plans));
 for (const r of rows) console.log(`${r.id.padEnd(15)} triangles/chunk mean ${r.mean.toFixed(0).padStart(6)}  p95 ${String(r.p95).padStart(6)}  max ${String(r.max).padStart(6)}  meshes ${r.meshes.toFixed(1)}  board ms mean ${r.ms.toFixed(3)}  p95 ${r.ms95.toFixed(3)}`);
-// (The fantasy and period cities, storybook and the Victorian ones, are held to the dearest of the others.)
-const real = rows.filter((r) => r.id !== "storybook" && !r.id.startsWith("vic"));
+// (The fantasy and period cities, whimsy and the Victorian ones, are held to the dearest of the others.)
+const real = rows.filter((r) => r.id !== "whimsy" && !r.id.startsWith("vic"));
 let failed = false;
-for (const id of ["storybook", ...rows.filter((r) => r.id.startsWith("vic")).map((r) => r.id)]) {
+for (const id of ["whimsy", ...rows.filter((r) => r.id.startsWith("vic")).map((r) => r.id)]) {
   const sb = rows.find((r) => r.id === id);
   if (!sb) continue;
   const mean = Math.max(...real.map((r) => r.ms)), p95 = Math.max(...real.map((r) => r.ms95));

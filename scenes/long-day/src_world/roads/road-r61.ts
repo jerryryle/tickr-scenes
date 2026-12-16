@@ -1,10 +1,10 @@
-// World road r61: storybook-fizzlebury (gate g11) to mainstreet-willow-creek (gate g0). Drafted by
+// World road r61: whimsy-fizzlebury (gate g11) to mainstreet-willow-creek (gate g0). Drafted by
 // tools/draftroads.ts; edited by hand from here on (docs/long-day-cities.md, "Road maps").
 import type { RoadMap } from "../../src/roadmap.ts";
 
 export const ROAD_R61: RoadMap = {
   id: "r61", key: 1721362483, length: 4210,
-  biomes: ["storybook", "prairie"],
+  biomes: ["whimsy", "prairie"],
   heading: [
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -346,7 +346,7 @@ export const ROAD_R61: RoadMap = {
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
   ],
-  story: [
+  whimsy: [
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.995, 0.991, 0.986, 0.981, 0.977, 0.972, 0.967, 0.963, 0.958,
     0.953, 0.948, 0.944, 0.939, 0.934, 0.93, 0.925, 0.92, 0.915, 0.911, 0.906, 0.901, 0.896, 0.892, 0.887, 0.882, 0.878, 0.873, 0.868, 0.863, 0.859, 0.854, 0.849, 0.844,

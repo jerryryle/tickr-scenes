@@ -29,7 +29,7 @@ import type { WorldRoad } from "./world.ts";
 import type { Steps } from "./slices.ts";
 type Writable<T> = { -readonly [K in keyof T]: T[K] };
 
-export type BiomeId = "coastal" | "forest" | "desert" | "farmland" | "prairie" | "wetlands" | "storybook";
+export type BiomeId = "coastal" | "forest" | "desert" | "farmland" | "prairie" | "wetlands" | "whimsy";
 export type PieceKind = "leave" | "distance" | "welcome" | "truckstop" | "rail" | "construction" | "billboards" | "attraction"
   | "weigh" | "fruit" | "watertower" | "bridge" | "gas" | "tunnel" | "overpass" | "fwsign" | "ferry" | "cattle" | "tractor";
 export const PIECE_KINDS: PieceKind[] = ["leave", "distance", "welcome", "truckstop", "rail", "construction", "billboards", "attraction", "weigh", "fruit", "watertower", "bridge", "gas", "tunnel", "overpass", "fwsign", "ferry", "cattle", "tractor"];
@@ -315,7 +315,7 @@ function arriveV(u: number) { return V_GATE + (V_JOIN - V_GATE) * (1 - smooth(TH
 // Hills: HILLS gives how hilly each land is (0 flat to 1), and MAX_GRADE is the steepest grade the
 // drafter gives a road. Levelling the attraction sites placed by hand took the roads in
 // LEVELLED_ROADS to LEVELLED_GRADE, which test/roads.ts and test/journey.ts allow on those roads alone.
-export const HILLS: Record<BiomeId, number> = { coastal: 0.9, forest: 1, desert: 0.7, farmland: 0.55, prairie: 0.35, wetlands: 0, storybook: 1 };
+export const HILLS: Record<BiomeId, number> = { coastal: 0.9, forest: 1, desert: 0.7, farmland: 0.55, prairie: 0.35, wetlands: 0, whimsy: 1 };
 export const MAX_GRADE = 0.055;
 export const LEVELLED_ROADS = ["r25", "r44", "r51"], LEVELLED_GRADE = 0.065;
 export const HILL_FLAT = 35, HILL_EASE = 90;   // set pieces sit on the level: this far either side, then eased over this
@@ -341,7 +341,7 @@ export function citySeedOf(seed: number, N: number) { return cityHeadOf(seed, N)
 
 // Padding: a map's samples run from ROAD_PAD before gate a to ROAD_PAD past its far end.
 export const ROAD_PAD = 40;
-export const LAND_DS = 10;   // the map's land samples (blend, story, coast) every this far
+export const LAND_DS = 10;   // the map's land samples (blend, whimsy, coast) every this far
 export const SEA_SIDE_LEFT = -1;
 
 // A view of a road's geometry: positions, heights and land at (s, n). RoadGeo is the road in its
@@ -409,7 +409,7 @@ export class RoadGeo implements RoadView {
     for (let i = 0; i < n; i++) sum[i + 1] = sum[i] + map.height[i] / 100;
     for (let i = 0; i < n; i++) { const k = Math.min(Math.round(VERTICAL_CURVE / ROAD_DS), i, n - 1 - i); this.Y[i] = (sum[i + k + 1] - sum[i - k]) / (2 * k + 1); }
     this.blend = Float32Array.from(map.blend);
-    this.drawn = { storybook: map.story ? Float32Array.from(map.story) : null, victorian: map.period ? Float32Array.from(map.period) : null };
+    this.drawn = { whimsy: map.whimsy ? Float32Array.from(map.whimsy) : null, victorian: map.period ? Float32Array.from(map.period) : null };
     this.coast = map.coast ? Float32Array.from(map.coast) : null;
     this.coastSide = map.coastSide ?? -1;
     this.shapes = this.pieces.filter((p) => p.kind === "tunnel" || p.kind === "overpass").map((p) => this.inMap(p));
@@ -496,8 +496,8 @@ export class RoadGeo implements RoadView {
   // How much of the land at s is coast (its sea on side coastSide); of b's land.
   coastAt(s: number) { return this.land(this.coast, s); }
   blendAt(s: number) { return this.land(this.blend, s); }
-  // How far a theme (styles.ts ThemeId) has remade the land at s, 0..1. The storybook's and the
-  // Victorian city's reach is drawn into the road's map (map.story, map.period: `drawn`). Any other
+  // How far a theme (styles.ts ThemeId) has remade the land at s, 0..1. The whimsy's and the
+  // Victorian city's reach is drawn into the road's map (map.whimsy, map.period: `drawn`). Any other
   // theme turns the land at an end whose city is its own (endA, endB): none until SKETCH_FROM short
   // of where its arrival straight begins, all of it from SKETCH_TO short of it. (A map's set pieces
   // may lie in that outer reach: they stay as they are, among land on its way to paper.)

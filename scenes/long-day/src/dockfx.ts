@@ -8,7 +8,7 @@ import { ease } from "./truck.ts";
 import { doorSill, doorWindow, kerbDoorLeaves, kerbDoorPanel } from "./doors.ts";
 import { shade } from "./colour.ts";
 import { applySketchTone } from "./sketch.ts";
-import { STORY_PORTHOLE } from "./city-storybook/storybook-buildings-town.ts";
+import { WHIMSY_PORTHOLE } from "./city-whimsy/whimsy-buildings-town.ts";
 import { DOCK_PLATFORM } from "./facilities.ts";
 import type { DockDoor, Path, Pose } from "./route.ts";
 import { Journey } from "./journey.ts";
@@ -113,7 +113,7 @@ export class FrontDoorFx {
     this.hole = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x15161a }));
     this.leaves = [0, 1].map(() => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), this.pmat));
     for (const m of [this.pmat, this.ringMat, this.glassMat]) applySketchTone(m);   // (The sketch city draws them flat in paper or ink, as it draws the movers.)
-    const P = STORY_PORTHOLE, ringG = new THREE.RingGeometry(P.glassR, P.r, 8), roundG = new THREE.CircleGeometry(P.glassR, 8), squareG = new THREE.PlaneGeometry(1, 1);
+    const P = WHIMSY_PORTHOLE, ringG = new THREE.RingGeometry(P.glassR, P.r, 8), roundG = new THREE.CircleGeometry(P.glassR, 8), squareG = new THREE.PlaneGeometry(1, 1);
     this.windows = [0, 1].map(() => {
       const ring = new THREE.Mesh(ringG, this.ringMat), round = new THREE.Mesh(roundG, this.glassMat), square = new THREE.Mesh(squareG, this.glassMat);
       return { root: new THREE.Group().add(ring, round, square), ring, round, square };
@@ -138,7 +138,7 @@ export class FrontDoorFx {
     const style = j.plan?.style, sketch = style?.theme?.id === "sketch";   // (The style is the stop's city's, which the stage's plan also gives: stage.ts.)
     const two = !!d && kerbDoorLeaves(d, sketch) === 2;
     this.leaves[0].visible = show; this.leaves[1].visible = show && two;
-    const win = show ? doorWindow(d, style?.theme?.id === "storybook", sketch) : null;
+    const win = show ? doorWindow(d, style?.theme?.id === "whimsy", sketch) : null;
     this.windows[0].root.visible = !!win; this.windows[1].root.visible = !!win && two;
     if (!d || !show) return;
     const tx = -d.nz, tz = d.nx, yaw = Math.atan2(-tz, tx), y0 = doorSill(d), W = d.half * 2, H = d.h;   // t: along the wall

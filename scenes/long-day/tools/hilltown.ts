@@ -1,5 +1,5 @@
-// The machinery the hill towns' drafting tools share (tools/hilldraft.ts draws Millbrook,
-// tools/ravensdraft.ts Ravensgate): the street plan's segments (HdLayout), a tier block's rows of
+// The machinery the hill towns' drafting tools share (such as tools/hilldraft.ts, which
+// draws Millbrook, and tools/ravensdraft.ts, which draws Ravensgate): the street plan's segments (HdLayout), a tier block's rows of
 // lots, the height field each town bakes, its bank houses and trees, and the refusal checks on what
 // it draws (9 to 11, F1 to F9). Each town's tool holds its own spec, layout and districts.
 import { CityPlan, fileOf } from "../src/cityplan.ts";

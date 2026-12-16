@@ -58,7 +58,7 @@ function draft(seed: number): WorldRoad[] | null {
     short.sort((p, q) => near.get(p.id)!.size - near.get(q.id)!.size || styles(p).size - styles(q).size || (rnd() - 0.5));
     const a = short[0], have = styles(a);
     const cands = towns.filter((b) => b.style !== a.style && !near.get(a.id)!.has(b.id) && near.get(b.id)!.size < MAX_ROADS && free(b).length)
-      .map((b) => ({ b, score: (have.has(b.style) ? 10 : 0) + near.get(b.id)!.size + (b.style === "storybook" ? 3 : 0) + rnd() }))
+      .map((b) => ({ b, score: (have.has(b.style) ? 10 : 0) + near.get(b.id)!.size + (b.style === "whimsy" ? 3 : 0) + rnd() }))
       .sort((p, q) => p.score - q.score);
     const got = cands.map((c) => [c.b, pair(a, c.b)] as const).find(([, p]) => p);
     if (!got) return null;

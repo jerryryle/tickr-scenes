@@ -46,7 +46,7 @@ const CATALOGUE_IDS = [
   "port-north-harbor",
   "port-puget-point",
   "port-rainier-bay",
-  "storybook-fizzlebury",
+  "whimsy-fizzlebury",
   "fair-futura",
   "sketch-inkwell",
   "popup-storybrook",

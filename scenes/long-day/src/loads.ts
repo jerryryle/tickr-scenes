@@ -65,7 +65,7 @@ export function buildCarried(id: string, material: THREE.Material, n = 1, varian
   }
   group.add(b.build(material)!);
   const load: CarriedLoad = { group, size, round: !!m.round, bars: m.bars, units };
-  // The storybook goods come alive in the hands: the lollipops nod on their sticks, the balloons
+  // The whimsy goods come alive in the hands: the lollipops nod on their sticks, the balloons
   // bob and sway on their ribbons, and the gumdrops and cloud cushions jiggle.
   if (m.loose) {
     const parts: THREE.Object3D[] = [];

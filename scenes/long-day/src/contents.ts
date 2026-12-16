@@ -52,7 +52,9 @@ function drawHere(r: Recipe, g: Batch, s: Batch) {
 // and where (so it needs no storing, and an edit to one recipe changes none of the others').
 export function seedOf(r: Recipe): number {
   if (r.s !== undefined) return r.s;
-  const t = JSON.stringify(Object.keys(r).sort().map((k) => [k, r[k]]));   // (in a fixed order: a file may list its fields in any)
+  // (The fields are sorted, since a file may list them in any order. The whimsy city's kinds were
+  // once named story*, and are still hashed under those names, which keeps its buildings' detail.)
+  const t = JSON.stringify(Object.keys(r).sort().map((k) => [k, k === "k" ? r.k.replace(/^whimsy/, "story") : r[k]]));
   let h = 2166136261;
   for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
   return h >>> 0;
@@ -79,7 +81,7 @@ export const FIELDS: Record<string, string[]> = {
   rock: ["x", "z", "r"],
   ground: ["pts", "top", "c"],
   plaza: ["pts"],
-  storyLot: ["side", "rect", "district", "hs", "clock"],
+  whimsyLot: ["side", "rect", "district", "hs", "clock"],
   vicLot: ["side", "rect", "district", "hs"],
   vicCorner: ["side", "pts", "district", "hs"],
   vicTower: ["rect", "hs"],
@@ -102,12 +104,12 @@ export const FIELDS: Record<string, string[]> = {
   hillHouse: ["rect", "wall", "floors", "plinth", "tile", "gable"],
   housePath: ["pts"],
   garden: ["rect", "fence", "patio", "shed"],
-  storyGarden: ["w", "d", "fountain"],
+  whimsyGarden: ["w", "d", "fountain"],
   carPark: ["w", "d", "cars"],
   planter: [],
   shed: ["wall", "x", "z"],
   containers: ["n", "rows", "stacks"],
-  storyTower: ["r", "storeys"],
+  whimsyTower: ["r", "storeys"],
   close: ["x", "z", "lane", "verge"],
   closeHouse: ["wall", "floors"],
   paving: ["rect", "c"],

@@ -190,7 +190,7 @@ float domeLit(vec4 C, vec4 H, vec4 S, vec4 R, vec4 X, vec4 T, vec4 W) {
   // (Tilted with the body: T.zw is its pitch's cosine and sine. Its squash and stretch, W.xy, are
   // then undone, so the closed rear door, a few centimetres behind the box, stays out of it.)
   vec3 m = vec3(l.x * T.z + l.y * T.w, -l.x * T.w + l.y * T.z, l.z) / vec3(W.xy, 1.0);
-  // The storybook's cartoon (Truck.domeShape) undone, so the box is tested as it was built: its
+  // The whimsy's cartoon (Truck.domeShape) undone, so the box is tested as it was built: its
   // stretch and puffing, then its rounding (toontruck.ts toonRound scales a point's place in the
   // rounded bands, d, by its largest part over its length, so d's direction keeps).
   m.y = (m.y + H.y) / X.y - H.y;
@@ -300,9 +300,9 @@ export class PoolBuilder {
 const SKY_KEYS: [number, number][] = [   // sun elevation (sin) -> clear sky colour
   [-0.35, 0x050b1e], [-0.12, 0x1a1f52], [-0.02, 0x5a3a78], [0.04, 0xd8683e], [0.12, 0xe89a5a], [0.22, 0x3f7ad0],
 ];
-// The storybook city's own light, blended in by the story weight (update's `story`): an indigo
+// The whimsy city's own light, blended in by the whimsy weight (update's `whimsy`): an indigo
 // night, a salmon dawn and an apricot golden hour, with no royal-blue dip before its day sky.
-const STORY_SKY_KEYS: [number, number][] = [
+const WHIMSY_SKY_KEYS: [number, number][] = [
   [-0.35, 0x1c1452], [-0.12, 0x2e2470], [-0.02, 0x7a3c8e], [0.04, 0xff7a7a], [0.12, 0xffa066], [0.22, 0x58a6ea],
 ];
 const HAZE_DAY = new THREE.Color(0xa8c2ec);
@@ -374,17 +374,17 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
     const [e0, c0] = keys[i], [e1, c1] = i < keys.length - 1 ? keys[i + 1] : [0.35, daySky];
     return out.setHex(c0).lerp(this.tmp.setHex(c1), THREE.MathUtils.clamp((e - e0) / (e1 - e0), 0, 1));
   }
-  // Work out the sky, light and haze for scene time t and the weather, and apply them. `story` is
-  // how far the storybook city's own light is blended in (longday.ts: the trucks' toon weight).
-  update(t: number, engine: Engine, backdrop: Backdrop, daySky: number, weather: WeatherMix, story = 0) {
+  // Work out the sky, light and haze for scene time t and the weather, and apply them. `whimsy` is
+  // how far the whimsy city's own light is blended in (longday.ts: the trucks' toon weight).
+  update(t: number, engine: Engine, backdrop: Backdrop, daySky: number, weather: WeatherMix, whimsy = 0) {
     this.weather = weather;
     const h = this.hourAt(t), { rise, set } = this.sunTimes(), e = this.elevationAt(h);
     this.elevation = e;
     const dayK = THREE.MathUtils.smoothstep(e, -0.06, 0.2);
     this.night = 1 - THREE.MathUtils.smoothstep(e, -0.08, 0.06);
-    // Clear sky by elevation, the city's day sky at the top; the storybook's keys by its weight.
+    // Clear sky by elevation, the city's day sky at the top; the whimsy's keys by its weight.
     this.keyed(this.sky, SKY_KEYS, e, daySky);
-    if (story > 0) this.sky.lerp(this.keyed(this.tmp2, STORY_SKY_KEYS, e, daySky), story);
+    if (whimsy > 0) this.sky.lerp(this.keyed(this.tmp2, WHIMSY_SKY_KEYS, e, daySky), whimsy);
     // Cloud greys it towards a sky-bright grey; fog whitens it.
     const lum = 0.15 + 0.75 * dayK;
     // (A slate blue rather than a pale grey: grey fills light every emitter and read as a glow.)
@@ -395,17 +395,17 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
     this.flash = weather.storm > 0.5 && hash2(slot, 1, 0x11, 0xf1a5) < 0.35 && (ph < 0.12 || (ph > 0.22 && ph < 0.3)) ? 1 : 0;
     if (this.flash) this.sky.lerp(this.tmp.setHex(0xdfe6ff), 0.7);
     // Haze: the sky towards a pale blue by day, the sky darkened by night, whiter in fog. (The
-    // storybook's night haze stays in the sky's own violet, so far towers don't go grey.)
-    const hazeNight = 0.12 - 0.09 * story;
+    // whimsy's night haze stays in the sky's own violet, so far towers don't go grey.)
+    const hazeNight = 0.12 - 0.09 * whimsy;
     this.haze.copy(this.sky).lerp(this.tmp.copy(HAZE_DAY).multiplyScalar(hazeNight + (1 - hazeNight) * dayK), 0.3);
     this.haze.lerp(this.tmp.setRGB(0.5 * lum + 0.06, 0.56 * lum + 0.06, 0.66 * lum + 0.06, THREE.SRGBColorSpace), weather.fog * 0.5);
     engine.sky.copy(this.sky); engine.fog.color.copy(this.haze);
     // The horizon is paler by day, towards the haze. It glows warm at dawn and golden hour, and at
-    // night it glows slate blue, or violet and brighter in the storybook. Cloud covers the glows.
+    // night it glows slate blue, or violet and brighter in the whimsy. Cloud covers the glows.
     const glowK = THREE.MathUtils.smoothstep(e, -0.08, -0.02) * (1 - THREE.MathUtils.smoothstep(e, 0.12, 0.24)), clear = 1 - weather.cloud;
     this.zenith.value.copy(this.sky);
     this.horizon.value.copy(this.sky).lerp(this.haze, 0.5 * dayK)
-      .lerp(this.tmp.setHex(0x34407a).lerp(this.tmp2.setHex(0x4a3a90), story), (0.3 + 0.1 * story) * this.night * clear).lerp(this.tmp.setHex(0xffd0a0), 0.4 * glowK * clear);
+      .lerp(this.tmp.setHex(0x34407a).lerp(this.tmp2.setHex(0x4a3a90), whimsy), (0.3 + 0.1 * whimsy) * this.night * clear).lerp(this.tmp.setHex(0xffd0a0), 0.4 * glowK * clear);
     // The backdrop's colours were baked against its day haze: scale them to tonight's.
     const base = hazeColor(daySky);
     const tint = backdrop.mat;
@@ -421,26 +421,26 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
       engine.sun.color.setHex(0xffb070).lerp(this.tmp.setHex(0xffffff), warm);
       engine.sun.intensity = Engine.DAY.sun * THREE.MathUtils.smoothstep(e, -0.02, 0.18) * (1 - 0.75 * weather.cloud);
     } else {
-      engine.sun.color.setHex(0x9ab0ff).lerp(this.tmp.setHex(0xb4aaff), story);
-      engine.sun.intensity = (0.6 + 0.15 * story) * (1 - weather.cloud);
+      engine.sun.color.setHex(0x9ab0ff).lerp(this.tmp.setHex(0xb4aaff), whimsy);
+      engine.sun.intensity = (0.6 + 0.15 * whimsy) * (1 - weather.cloud);
     }
-    // (The storybook's night is lit brighter, from a lilac sky over a plum ground.)
-    const hemiNight = 0.8 + 0.2 * story;
+    // (The whimsy's night is lit brighter, from a lilac sky over a plum ground.)
+    const hemiNight = 0.8 + 0.2 * whimsy;
     engine.hemi.intensity = (hemiNight + (2 - hemiNight) * dayK) * (1 - 0.15 * weather.cloud) + this.flash * 2;
-    // (By day the storybook's light bounces a bright, warm cream off its pale pavements, where other
+    // (By day the whimsy's light bounces a bright, warm cream off its pale pavements, where other
     // cities' bounce is an olive brown, so its walls in shade stay candy rather than going muddy.)
-    engine.hemi.color.setHex(0x5a6ab0).lerp(this.tmp.setHex(0x7a6ac8), story).lerp(this.tmp.setHex(0xcfe6ff).lerp(this.tmp2.setHex(0xffffff), story), dayK);
-    engine.hemi.groundColor.setHex(0x1a1a28).lerp(this.tmp.setHex(0x3a2448), story).lerp(this.tmp.setHex(0x4a4030).lerp(this.tmp2.setHex(0xf0e4cc), story), dayK);
+    engine.hemi.color.setHex(0x5a6ab0).lerp(this.tmp.setHex(0x7a6ac8), whimsy).lerp(this.tmp.setHex(0xcfe6ff).lerp(this.tmp2.setHex(0xffffff), whimsy), dayK);
+    engine.hemi.groundColor.setHex(0x1a1a28).lerp(this.tmp.setHex(0x3a2448), whimsy).lerp(this.tmp.setHex(0x4a4030).lerp(this.tmp2.setHex(0xf0e4cc), whimsy), dayK);
     poolMat.opacity = this.night; poolMat.visible = this.night > 0.03;
     NIGHT_GLOW.value = this.glowAt(h, weather);
     // Stars and the moon: clear nights only.
     const starK = this.night * (1 - weather.cloud);
     this.stars.visible = this.moon.visible = starK > 0.05;
     (this.stars.material as THREE.MeshBasicMaterial).color.setScalar(starK);
-    // (The storybook's moon is a big butter one, low enough to show over its streets.)
-    (this.moon.material as THREE.MeshBasicMaterial).color.setHex(0xf2eedc).lerp(this.tmp.setHex(0xfff0b8), story).multiplyScalar(starK);
-    this.moon.position.set(-Math.cos(daz) * 1700, 900 - 450 * story, -Math.sin(daz) * 1700);
-    this.moon.scale.setScalar(1 + 1.2 * story);
+    // (The whimsy's moon is a big butter one, low enough to show over its streets.)
+    (this.moon.material as THREE.MeshBasicMaterial).color.setHex(0xf2eedc).lerp(this.tmp.setHex(0xfff0b8), whimsy).multiplyScalar(starK);
+    this.moon.position.set(-Math.cos(daz) * 1700, 900 - 450 * whimsy, -Math.sin(daz) * 1700);
+    this.moon.scale.setScalar(1 + 1.2 * whimsy);
     // Snow dims with the light, so it doesn't sparkle white in the dark.
     (this.snow.material as THREE.MeshBasicMaterial).color.setHex(0xf4f7fa).multiplyScalar(0.35 + 0.65 * dayK);
   }
