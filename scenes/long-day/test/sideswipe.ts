@@ -27,7 +27,8 @@
 // turnAhead). Seed 3's city 20 was dropped once New Harbor City, the city after it, gained a
 // rental lot. Seed 7's city 7 and seed 11's city 25 were dropped once traffic moved across only as
 // it rolls on and drew each vehicle at its body's heading (traffic.ts steer), when no vehicle came
-// that close any more.
+// that close any more. Seed 11's city 6 was dropped once traffic standing still never moved across
+// and saw a parked truck before it turned in behind it, when no vehicle came that close any more.
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
@@ -48,7 +49,6 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
 // long it runs.
 type Case = { seed: number; city: number; from: number; secs?: number; visits: [VisitSpec, VisitSpec] };
 const CASES: Case[] = [
-  {"seed":11,"city":6,"from":711,"secs":2066,"visits":[{"city":"port-ferryport","arriveBy":"r72","truck":"box26","season":"spring","weather":"rain","snow":false,"freight":{"cargo":"mattresses","units":4,"truck":"box26"},"index":6,"clock":11691,"jobs":11,"dressing":3413278819,"gags":371081055,"drive":11,"stops":[{"stops":[{"kind":"pickup","at":"3,1","cargo":"bagged","units":2,"job":18},{"kind":"drop","at":"5,0","cargo":"bagged","units":2,"job":18}],"counter":18,"noSwap":false,"intercity":false},{"stops":[{"kind":"swap","at":"4,-1","truck":"reefer","job":19},{"kind":"pickup","at":"10,-3","cargo":"seafood","units":9,"job":19},{"kind":"drop","at":"10,7","cargo":"seafood","units":9,"job":19}],"counter":19,"noSwap":false,"intercity":false}]},{"city":"coastal-fogcrest","arriveBy":"r67","freight":{"cargo":"pallets","units":4,"truck":"tractor"},"index":7,"season":"summer","weather":"clear","snow":false}]},
   {"seed":2539665337,"city":15,"from":1643,"secs":1946,"visits":[{"city":"coastal-twin-peaks-bay","arriveBy":"r57","truck":"box26","season":"summer","weather":"clear","snow":false,"freight":{"cargo":"paper","units":13,"truck":"box26"},"index":15,"clock":29509,"jobs":2539665337,"dressing":1061105417,"gags":3462661134,"drive":2539665337,"stops":[{"stops":[{"kind":"pickup","at":"-10,0","cargo":"carTires","units":4,"job":19},{"kind":"pickup","at":"-11,1","cargo":"boxes","units":8,"job":40},{"kind":"drop","at":"-11,-1","cargo":"boxes","units":3,"job":40},{"kind":"drop","at":"-11,-2","cargo":"carTires","units":4,"job":19},{"kind":"drop","at":"-12,-1","cargo":"boxes","units":3,"job":40},{"kind":"drop","at":"-7,-1","cargo":"boxes","units":2,"job":40}],"counter":40,"noSwap":false,"intercity":false},{"stops":[{"kind":"pickup","at":"-11,1","cargo":"boxes","units":8,"job":46},{"kind":"depart"}],"counter":46,"noSwap":true,"intercity":true}]},{"city":"brick-millbrook","arriveBy":"r44","freight":{"cargo":"boxes","units":8,"truck":"box26"},"index":16,"season":"autumn","weather":"clear","snow":false}]},
 ];
 {

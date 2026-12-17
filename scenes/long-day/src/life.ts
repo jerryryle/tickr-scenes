@@ -184,14 +184,19 @@ export class StreetLife implements LifeHook {
     // Parked at a stop (or just pulled up at one, or waiting for its next job), traffic changes
     // lanes early to pass (not at a red light).
     const parked = st.mode === "drive" && Math.abs(st.v) < 0.3 && (!j.path || st.stopS - st.s < 25);
-    if (st.mode === "dwell" || parked) {
+    // (Pulling up at a stop, it has the room its ramp will take kept clear behind it already. A car
+    // that came up close behind it there had the ramp come down in its face, with no room to pull out.
+    // It is kept only once the truck is straight in the street it stops on. Kept as the truck turned in,
+    // it swung out over the cross street, and a Ryder crossing there stopped dead.)
+    const arriving = st.mode === "drive" && !!j.path && st.stopS - st.s < 40 && Math.cos(j.path.peek(st.stopS, this.spare).h - p.h) > 0.95;
+    if (st.mode === "dwell" || parked || arriving) {
       // The walk ramp, when it is out behind the truck at a kerb stop, is in the lane too.
       const L = truckLayout(st.truck), stop = st.stops[0];
       if (L.loader === "ramp" && stop && stop.kind !== "swap" && !j.isDockStop(stop)) {
         const fx = Math.cos(p.h), fz = -Math.sin(p.h);
-        // (And, while the driver is out, behind its foot, where they line up on it with a hand
-        // truck and turn off it: chores.ts RAMP_LINEUP.)
-        const end = st.mode === "dwell" ? rampRoomEnd(L) : L.bedRear - L.rampRun - 0.2;
+        // (The room reaches on behind its foot, where the driver lines up on it with a hand truck and
+        // turns off it: chores.ts RAMP_LINEUP.)
+        const end = rampRoomEnd(L);
         for (let a = L.bedRear - 0.6; a > end; a -= 1.0) obs.push({ x: p.x + fx * a, z: p.z + fz * a, r: RAMP_ROOM_R });
       }
       // A tractor-trailer's street-side swing door, walked round to lie along its side (chores.ts
@@ -208,7 +213,7 @@ export class StreetLife implements LifeHook {
         const fx = Math.cos(p.h), fz = -Math.sin(p.h), rx = Math.sin(p.h), rz = Math.cos(p.h);
         for (let a = L.rear - 8.5; a <= L.bedFront + 1; a += 2.2) obs.push({ x: p.x + fx * a - rx * 3, z: p.z + fz * a - rz * 3, r: 1.5 });
       }
-      for (const o of obs) o.still = true;
+      if (!arriving || parked) for (const o of obs) o.still = true;
     }
     const other = st.spare ?? st.parked?.model ?? null;
     if (other) {

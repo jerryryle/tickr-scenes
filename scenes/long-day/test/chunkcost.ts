@@ -14,17 +14,17 @@
 // its style over the same chunks, or HILL_MEAN_CAP triangles a chunk where that is higher or the
 // style has no flat city: some styles' flat cities (the desert's) already cost more a chunk than
 // HILL_MEAN_CAP.
-// Each of the city's own chunks is then built for the hill town and for its twin back to back, each
-// build stage by stage (each step of its generator, which the streamer spreads over frames), and
-// each stage's lesser time of two such pairs kept, after an untimed pass over every chunk of both.
-// The hill town's chunks must build in at most HILL_TIME times its twin's in all. A load on the
-// machine, as in `make check`, slows a chunk's two builds alike, since they run one after the
-// other, so the ratio holds under it. The budget catches waste of an order of magnitude: on a run
-// where the hill's chunks took 1.6 times its twin's, a height field stage ten times as dear would
-// put the ratio near 4. The chunk whose height field stage (city.ts fieldBatch, the
-// hill's stage 1) is dearest is reported with its twin chunk's whole build. That share has no
-// budget: the dearest field stage can fall on a chunk whose twin builds almost nothing, so the
-// share swings from about 1 to 5 between runs. Each plan is prepared first in the slices the
+// Each of a hill town's own chunks is then built with its ground lookups counted, those one lookup
+// makes of another included (GROUND_FNS). The chunks must make at most HILL_LOOKUPS each by mean, and
+// the height field stage (city.ts fieldBatch, the hill's stage 1) at most FIELD_LOOKUPS in any one
+// chunk: it reads each of the tile's samples about once. These counts do not depend on the machine or
+// on what else it is running. They catch ground asked for far more often than a chunk needs; waste
+// that asks the ground nothing shows only in the times below.
+// The build times are reported and fail nothing, as other work on the machine changes them. Each
+// chunk is built for the hill town and for its twin back to back, each build stage by stage (each step
+// of its generator, which the streamer spreads over frames), and each stage's lesser time of two such
+// pairs is kept, after an untimed pass over every chunk of both. The chunk whose height field stage is
+// dearest is reported with its twin chunk's whole build. Each plan is prepared first in the slices the
 // journey prepares it in, both from the parsed file, so the hill's slices differ from its twin's
 // only by decoding the height field and building the hill's ground. The dearest slice, the lesser
 // of two preparations of fresh plans, and the dearest stage are reported against
@@ -46,7 +46,10 @@ import { cityById } from "../src/visits.ts";
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
 const CITIES = (argv.length ? argv : ["port-north-harbor", "desert-palm-vista"]).map((id) => cityById(id)!);
 const TRI_MS = 1.0 / 100000, CALL_MS = 0.020;   // (These are the ms a triangle and the ms a draw call cost: header.)
-const BUDGET = 1.2, HILL_MEAN = 2.0, HILL_P95 = 1.3, HILL_MEAN_CAP = 5400, HILL_TIME = 2.5;
+const BUDGET = 1.2, HILL_MEAN = 2.0, HILL_P95 = 1.3, HILL_MEAN_CAP = 5400;
+// (The catalogue's hill towns make 1,700 to 6,900 lookups a chunk by mean, and at most 961 in a height
+// field stage, one for each of the tile's samples.)
+const HILL_LOOKUPS = 10000, FIELD_LOOKUPS = 1200, GROUND_FNS = ["at", "street", "streetAt", "grade", "cuts", "face", "ring", "field", "slope"];
 
 const mat = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshLambertMaterial(), lamp: new THREE.MeshBasicMaterial() };
 const pct = (a: number[], p: number) => { const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
@@ -73,6 +76,27 @@ function cost(id: string, plans: CityPlan[], ring = false) {
   }
   const mean = tris.reduce((a, b) => a + b, 0) / tris.length;
   return { id, mean, p95: pct(tris, 0.95), max: Math.max(...tris), meshes: meshes.reduce((a, b) => a + b, 0) / meshes.length, ms: ms.reduce((a, b) => a + b, 0) / ms.length, ms95: pct(ms, 0.95) };
+}
+// (The ground lookups a hill town's own chunks make as they are built, header.)
+function countLookups(plan: CityPlan) {
+  plan.climate = { season: "autumn", weather: "clear", snowCover: false };
+  const gr = plan.ground as any, build = makeCityChunkBuilder(mat, plan);
+  let calls = 0, chunks = 0, all = 0, worst = 0, worstAt = "", field = 0, fieldAt = "";
+  for (const k of GROUND_FNS) { const f = gr[k]; gr[k] = function (...a: unknown[]) { calls++; return f.apply(this, a); }; }
+  for (let cx = CITY_LO; cx <= CITY_HI; cx++) for (let cz = CITY_LO; cz <= CITY_HI; cz++) {
+    if (cityDistance(cx, cz) > 0) continue;
+    const gen = build(cx, cz);
+    calls = 0;
+    gen.next();
+    const before = calls;
+    let r = gen.next();
+    if (calls - before > field) { field = calls - before; fieldAt = `${cx},${cz}`; }
+    while (!r.done) r = gen.next();
+    if (r.value) disposeTree(r.value);
+    chunks++; all += calls;
+    if (calls > worst) { worst = calls; worstAt = `${cx},${cz}`; }
+  }
+  return { mean: all / chunks, worst, worstAt, field, fieldAt };
 }
 // (The city's own chunks of a hill town and of its flat twin timed in pairs, header.)
 function timeTwins(hillOf: () => CityPlan, flatOf: () => CityPlan) {
@@ -149,9 +173,11 @@ for (const head of catalogue()) {
     console.log(`${F.id}${tag}: mean ${(hill.mean / flat.mean).toFixed(3)}x, p95 ${(hill.p95 / flat.p95).toFixed(3)}x its flat twin (budget ${HILL_MEAN}x and ${HILL_P95}x, mean under ${cap.toFixed(0)})`);
     if (hill.mean > HILL_MEAN * flat.mean || hill.p95 > HILL_P95 * flat.p95 || hill.mean > cap) { console.log(`FAIL: the hill town ${F.id}${tag} costs too much`); failed = true; }
   }
+  const L = countLookups(new CityPlan(F.key, STYLES[F.style], F.key, F));
+  console.log(`${F.id}: ${L.mean.toFixed(0)} ground lookups a chunk by mean (budget ${HILL_LOOKUPS}), at most ${L.worst} (${L.worstAt}); at most ${L.field} in a height field stage (${L.fieldAt}; budget ${FIELD_LOOKUPS})`);
+  if (!(L.mean > 0 && L.mean <= HILL_LOOKUPS && L.field <= FIELD_LOOKUPS)) { console.log(`FAIL: the hill town ${F.id}'s chunks ask the ground too often`); failed = true; }
   const T = timeTwins(() => new CityPlan(F.key, STYLES[F.style], F.key, F), () => new CityPlan(F.key, STYLES[F.style], F.key, flatF)), share = T.field.ms / T.field.flat;
-  console.log(`${F.id}: its chunks build in ${T.hillMs.toFixed(0)} ms, ${(T.hillMs / T.flatMs).toFixed(2)}x its flat twin's ${T.flatMs.toFixed(0)} ms (budget ${HILL_TIME}x); the dearest stage ${T.worstStage.toFixed(1)} ms (${T.worstAt}); the plan's dearest slice ${T.sliceHill.toFixed(1)} ms, flat ${T.sliceFlat.toFixed(1)} ms`);
+  console.log(`${F.id}: its chunks build in ${T.hillMs.toFixed(0)} ms, ${(T.hillMs / T.flatMs).toFixed(2)}x its flat twin's ${T.flatMs.toFixed(0)} ms; the dearest stage ${T.worstStage.toFixed(1)} ms (${T.worstAt}); the plan's dearest slice ${T.sliceHill.toFixed(1)} ms, flat ${T.sliceFlat.toFixed(1)} ms`);
   console.log(`${F.id}: the dearest height field stage ${T.field.ms.toFixed(2)} ms (${T.field.at}), ${share.toFixed(2)} times the twin chunk's whole build, ${T.field.flat.toFixed(2)} ms`);
-  if (!(T.hillMs <= HILL_TIME * T.flatMs)) { console.log(`FAIL: the hill town ${F.id}'s chunks take too long to build`); failed = true; }
 }
 if (failed) proc.exit(1);
