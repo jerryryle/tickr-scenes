@@ -714,7 +714,8 @@ field, the park recipe and the ring, the trucks at every kind of stop, and the c
 [truck]"` it plays one whole Millbrook visit of that journey seed instead, with the trucks checked
 against the ground on every frame and the traffic on every tenth. `test/chunkcost.ts` holds each
 hill town's chunks to at most 2 times its flat twin's triangles by mean and 1.3 times by 95th
-percentile, a mean under its cap, and a build time at most 2.5 times the twin's. The cap is the
+percentile, a mean under its cap, and a limit on the ground lookups its chunks make as they are
+built (`HILL_LOOKUPS`, `FIELD_LOOKUPS`). Build times are printed and fail nothing. The cap is the
 mean of the dearest flat catalogue city of the town's style, or 5,400 triangles a chunk where that
 is higher or the style has no flat city.
 

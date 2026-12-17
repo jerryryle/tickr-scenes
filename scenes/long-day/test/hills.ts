@@ -18,8 +18,11 @@
 //    A hill town with no lot above its block's base fails, and so does a land block whose junctions
 //    are not at one height and which the height field does not answer (Ground.sloped).
 // 7. A microbench of `at` over 10^6 points in the town and around it, and over 10^6 points in the
-//    sloped blocks alone, reports its time per call, the least of three runs, and fails above
-//    0.5 µs in either; it makes no object of its own (the comment at the bench says what counts).
+//    sloped blocks alone, reports its time per call, the least of three runs, which fails nothing,
+//    as other work on the machine changes it. Over the first 10^5 points of each, a call looks at
+//    AT_MEAN blocks, streets and junctions at most by mean, and at AT_MOST in any one call, so it
+//    still finds its place by its index. It makes no object of its own (the comment at the bench says
+//    what counts).
 //    The height field's samples are at most 1.1 MB.
 // 8. Streets and junctions. Every tile a raised street is drawn in is
 //    built for the hill town and for flat Millbrook. Every vertex of flat Millbrook's in a climbing
@@ -1449,10 +1452,8 @@ if ((globalThis as any).process.argv[2] === "sweep") {
   const bench = (g: Ground) => { let s = 0; for (let i = 0; i < NPT; i++) s += g.at(pts[2 * i], pts[2 * i + 1]); return s; };
   bench(gr); bench(gr);   // (warm up)
   let boxed = 0; for (let i = 0; i < NPT; i++) if (!Number.isInteger(gr.at(pts[2 * i], pts[2 * i + 1]))) boxed++;
-  // (The least of three timed runs, in µs a call. The bench reads about 0.1 µs on an idle dev
-  // machine and about 0.26 µs under `make check`'s parallel load, which lasts the whole test and so
-  // slows all three runs. The limit, 0.5 µs, is about twice the loaded reading, so it fails on a
-  // slowdown of that order.)
+  // (The least of three timed runs, in µs a call, reported only. The bench reads about 0.1 µs on an
+  // idle dev machine and about 0.26 µs under `make check`'s parallel load.)
   const timed = (run: () => number) => { let best = Infinity, s = 0; for (let k = 0; k < 3; k++) { const t = performance.now(); s = run(); best = Math.min(best, (performance.now() - t) * 1000 / NPT); } return [best, s]; };
   const [us, sum] = timed(() => bench(gr));
   // (And over points in the sloped blocks alone, which read the height field.)
@@ -1476,8 +1477,23 @@ if ((globalThis as any).process.argv[2] === "sweep") {
       walk(r.profile.head, false, "");
       ses.disconnect();
       const perCall = own / NPT;
-      if (us > 0.5) fail(`ground.at takes ${us.toFixed(3)} µs a call`);
-      if (dus > 0.5) fail(`ground.at takes ${dus.toFixed(3)} µs a call in the sloped blocks`);
+      // (What a call looks at: each block it tests the point against, street it projects the point onto
+      // and junction it measures to, counted through a stand-in for the ground's graph. Millbrook has 153
+      // blocks, 370 streets and 218 junctions, and a call looks at 1.4 of them by mean and 18 at most.
+      // It is counted last: the stand-in slows `at` and makes it allocate.)
+      const AT_MEAN = 3, AT_MOST = 30, NCOUNT = 100_000;
+      const looks = (p: Float64Array) => {
+        let n = 0, all = 0, most = 0;
+        const seen = <T extends object>(list: T) => new Proxy(list, { get(t, k) { if (typeof k === "string" && k >= "0" && k <= "9~") n++; return Reflect.get(t, k); } });
+        const ground = gr as any, G0 = ground.G, project = ground.project;
+        ground.G = Object.create(G0, { nodes: { value: seen(G0.nodes) }, blocks: { value: seen(G0.blocks) } });
+        ground.project = function (...a: unknown[]) { n++; return project.apply(this, a); };
+        for (let i = 0; i < NCOUNT; i++) { n = 0; gr.at(p[2 * i], p[2 * i + 1]); all += n; most = Math.max(most, n); }
+        ground.G = G0; delete ground.project;
+        return { mean: all / NCOUNT, most };
+      };
+      const look = looks(pts), dlook = looks(dpts);
+      for (const [l, where] of [[look, ""], [dlook, " in the sloped blocks"]] as const) if (!(l.mean > 0 && l.mean <= AT_MEAN && l.most <= AT_MOST)) fail(`ground.at looks at ${l.mean.toFixed(2)} blocks, streets and junctions a call${where}, ${l.most} at most`);
       if (perCall > 16 * boxed / NPT + 0.25) fail(`ground.at allocates ${perCall.toFixed(2)} bytes a call, more than boxing its ${boxed} fractional results`);
       console.log([
         `hills: ${ID} checked in ${((Date.now() - t0) / 1000).toFixed(0)} s.`,
@@ -1486,7 +1502,7 @@ if ((globalThis as any).process.argv[2] === "sweep") {
         `4. ${hill.keys.length} deliverable blocks, ${hill.tractor.length} to a tractor-trailer, ${flat.goals.size} goal classes compared; tractor-trailer kerb stops at ${[...tractorAt].sort((a, b) => a - b).join(", ")} m; ${doored} of them with a box truck's stop at a front door.`,
         `5. ${footprints} footprints, the widest spanning ${(worst * 1000).toFixed(3)} mm, of them ${fixed} fixed goals (stands, garages, rental lots) and ${docks} docks; ${sites} site blocks and their streets.`,
         `6. ${slopedN} sloped blocks on the height field; ${lots} lots, ${lotPts} points on them outside their buildings, ${terraced} standing above their block's base; ${pairs} pairs 5 cm apart off the blocks, the largest step ${(jump * 1000).toFixed(2)} mm.`,
-        `7. The height field holds ${fieldBytes} bytes of samples. ground.at: ${us.toFixed(3)} µs a call over ${NPT} points (sum ${sum.toFixed(0)}), ${dus.toFixed(3)} µs in the sloped blocks alone; ${(boxed / NPT * 100).toFixed(1)}% of results not whole; it allocates ${(own / 1024).toFixed(0)} kB over the run, ${perCall.toFixed(2)} bytes a call.`,
+        `7. The height field holds ${fieldBytes} bytes of samples. ground.at: ${us.toFixed(3)} µs a call over ${NPT} points (sum ${sum.toFixed(0)}), ${dus.toFixed(3)} µs in the sloped blocks alone; it looks at ${look.mean.toFixed(2)} blocks, streets and junctions a call (${look.most} at most), ${dlook.mean.toFixed(2)} (${dlook.most}) in the sloped blocks; ${(boxed / NPT * 100).toFixed(1)}% of results not whole; it allocates ${(own / 1024).toFixed(0)} kB over the run, ${perCall.toFixed(2)} bytes a call.`,
         ...extra,
         codec,
         `16. Millbrook's field is 0 at all ${edge16} edge samples, and within ${(worstRim16 * 1000).toFixed(2)} mm of the ring at ${rim16} points past the rim.`,
