@@ -791,7 +791,7 @@ committed. It writes them only when something they pack has changed.
    it (`WORLD_INDEX`). The scene's modules import it from there.
 2. `build/world/<name>` is the world asset: the cities' heads and the roads' heads, then each
    city's layout and contents, each road's map and the 2D art (described in "The 2D art"), as JSON
-   compressed by `src/pack.ts`, one after another, 51.2 MB packed to 13.3 MB. Its name is
+   compressed by `src/pack.ts`, one after another, 54.5 MB packed to 14.9 MB. Its name is
    `world_` and a hash of its bytes, so a new world asset is added beside an old one and never
    replaces one that a published version reads.
 
