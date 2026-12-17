@@ -178,7 +178,9 @@ export class Crowd {
     let kept = 0;
     for (let i = this.peds.length - 1; i >= 0; i--) {
       const p = this.peds[i], far = !p.cast && Math.hypot(p.x - focus.x, p.z - focus.z) > PED_DESPAWN, seen = far && !!eye && !outOfSight(G, eye, p.x, p.z);
-      if ((far && !seen) || (p.balloon?.free && p.balloon.t > 20)) {
+      // (A runaway balloon is gone from sight after 20 s; its chaser walks on.)
+      if (p.balloon?.free && p.balloon.t > 20) p.balloon = null;
+      if (far && !seen) {
         if (p.kind === "vendor" || p.kind === "musician") this.vendorCount--;
         this.peds.splice(i, 1);
       } else if (seen) kept++;

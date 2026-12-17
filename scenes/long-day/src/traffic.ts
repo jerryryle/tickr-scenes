@@ -26,7 +26,7 @@ import { SIM_DT } from "./sim.ts";
 // A vehicle the clowns have lifted out of the town (clowns.ts), as traffic draws it, and where it is.
 export interface LiftedCar { kind: string; color: number; model: TruckModel | null; len: number; width: number; id: number }
 export interface LiftDraw { car: LiftedCar; x: number; y: number; z: number; h: number; roll: number; pitch: number }   // pitch: nose up, as a car in traffic is (trafficview.ts)
-export interface Obstacle { x: number; z: number; r: number; still?: boolean; owner?: number; sweep?: boolean; vx?: number; vz?: number; body?: boolean }   // still: a truck parked in the lane (traffic passes it); owner: the vehicle's id; sweep: where the truck reversing into a bay will be; vx, vz: how it is moving (m/s: someone walking); body: the truck's own body (life.ts), parked or not
+export interface Obstacle { x: number; z: number; r: number; still?: boolean; owner?: number; sweep?: boolean; vx?: number; vz?: number; body?: boolean; rider?: boolean }   // still: a truck parked in the lane (traffic passes it); owner: the vehicle's id; sweep: where the truck reversing into a bay will be; vx, vz: how it is moving (m/s: someone walking); body: the truck's own body (life.ts), parked or not; rider: a cyclist in the lane, whom a car stays behind however long that takes (vignettes.ts)
 
 // A car a visit casts (visits.ts CarCast), as life.ts resolves it: `i` its place in the cast, `car`
 // its kind (vehiclekinds.ts), `d` the dedge it is placed on and `before` how far short of that
@@ -83,7 +83,6 @@ const SLIDE_LOOK = 6;     // m on along its way a car beside the truck may slide
 const LONG_LEN = 7, AXLE_AT = 0.3;   // a long vehicle's length (m), and its axles from its middle, of its length (chordAt)
 const LAT_PER_V = 0.5;   // the most a vehicle moves across per metre it rolls on (about 27 degrees: drive)
 const PASS_LAT = 0.45;   // how far across a car pulling out round something parked is judged to move per metre it rolls on (drive)
-const EDGE_WAIT = 8, EDGE_RATE = 0.3;   // s a vehicle crawls or stands before it may edge across, and how fast it does (m/s: drive)
 const HAIRPIN = 2.3;   // rad: a turn this sharp a car takes only where there is no other way (validMove)
 const PANIC_BRAKE = 9;   // m/s^2: how hard a car brakes told to stop too late to (drive)
 const PASS_ROOM = 3.5;   // m: how much further back a car stands behind something parked in its lane (drive)
@@ -1334,10 +1333,18 @@ export class Traffic {
     const mergeAhead = offAhead > p.lastOffset + 0.05;
     const heldOver = c.dodge < -0.1 && Math.abs(c.dodge - (LANE_INNER - p.lastOffset)) <= 0.05;
     const holdLane = mergeAhead && (!!c.passStill || heldOver) && !c.cable, latAhead = holdLane ? latPath - (offAhead - p.lastOffset) : latPath;
-    // (In a left turn with something parked ahead last step, its way past the turn's end is judged in
+    // (laneOut finds the lane a turn comes out in, as its path's offset. The path still runs on the
+    // turn's curve for a few metres past the junction, where it has no offset, and there the car is still
+    // in the turn it is coming out of: tn.)
+    const laneOut = (n: { sOut: number } | undefined) => { let o = NaN; if (n) for (let s = n.sOut; s < n.sOut + 10 && s <= p.length && Number.isNaN(o); s++) { p.peek(s, this.gwO); o = p.peekOffset; } return o; };
+    const inNode = p.nodes.find((x) => c.s >= x.sLine && c.s <= x.sOut);
+    let tn = inNode;
+    if (!tn && turningNow) for (const n of p.nodes) if (c.s > n.sOut && c.s - n.sOut < 10) tn = n;
+    const turnOut = turningNow || turnAhead ? laneOut(tn ?? p.nodes.find((n) => c.s <= n.sOut)) : NaN;
+    // (In a turn that comes out in the inner lane with something parked ahead last step, its way past the turn's end is judged in
     // the inner lane too, where the merge hold keeps it. Judged along its path easing back to the kerb
     // lane, it found what is parked there on its way, and stood in the turn till it went.)
-    const holdTurn = turningNow && !!c.passStill && !c.cable && p.nodes.some((n) => n.move === "L" && c.s >= n.sLine && c.s <= n.sOut);
+    const holdTurn = turningNow && !!c.passStill && !c.cable && Math.abs(turnOut - LANE_INNER) < 0.05;
     // (A long vehicle is drawn on its axles' chord, chordAt, from where its front axle comes to its
     // turn, where the chord still lies along its lane. Kept square till its middle came to the turn,
     // a bus jumped 0.3 m sideways there.)
@@ -1422,7 +1429,7 @@ export class Traffic {
       const inLine = !bend && (Math.abs(sideEff) < rLat + c.kind.width * 0.5 || (!turnAhead && Math.abs(sideLane) < rLat + c.kind.width * 0.5)) && (!turningNow || ped || (along < half + o.r + 1.5 && !(isTruck && o.still)));
       if (along > half && along < look + o.r && (onWay || inLine) && o.owner !== ignoreId) {
         const g = along - half - o.r;
-        if (g < gap) { gap = g; gapOwner = o.owner ?? -1; gapPed = ped; gapV = ped || o.still ? 0 : isTruck ? Math.abs(this.truckPath?.v ?? 0) : (this.byId.get(o.owner ?? -1)?.v ?? 0); if (o.still) stillGap = g; }
+        if (g < gap) { gap = g; gapOwner = o.owner ?? -1; gapPed = ped && !o.rider; gapV = ped || o.still ? 0 : isTruck ? Math.abs(this.truckPath?.v ?? 0) : (this.byId.get(o.owner ?? -1)?.v ?? 0); if (o.still) stillGap = g; }
         if (isTruck) truckAhead = Math.min(truckAhead, g);
       }
       // Something parked in this lane ahead (the truck at a stop, its ramp out behind it) that the
@@ -1474,7 +1481,29 @@ export class Traffic {
     for (let k = 0; k < obs.length; k++) if (obs[k].owner !== c.id) scan(obs[k], false);
     // Pedestrians: someone standing at the edge of the lane (waiting to cross) holds a car up
     // for a few seconds at most, then it edges past; they never wait on each other for good.
-    if (c.pedT < 5) for (const o of peds) scan(o, false, true);
+    // (They never edge past a cyclist in the lane, nor does waiting behind one count toward it.)
+    for (const o of peds) if (c.pedT < 5 || o.rider) scan(o, false, true);
+    // (In a turn or coming to one, what is parked just past it is found along the car's path, as the heading points
+    // elsewhere. Found by the heading alone, it was seen only as the turn ended, too late to swing
+    // wide of it, and the car stopped dead against it.)
+    if ((turningNow || turnAhead) && !c.cable) for (const o of truck) {
+      if (!o.still || o.sweep || Math.abs(o.x - c.x) > 30 || Math.abs(o.z - c.z) > 30) continue;
+      for (let a = half; a < 25 && c.s + a <= p.length; a += 1) {
+        const q = p.peek(c.s + a, this.gw1), reachL = Math.min(o.r, 1.3) + 0.15 + c.kind.width * 0.5;
+        if (Math.hypot(o.x - q.x, o.z - q.z) >= reachL) continue;
+        const oq = p.peekOffset;
+        // (It is on the car's way unless the car will have moved clear over by there, as in scan. With
+        // the lane beside it full, a car drove on into the turn and stood wedged against it. One whose
+        // way only comes near it, with none of the 0.15 m to spare, drives on: scan stops it if it must.)
+        // (Out of the turn in the inner lane, its path easing back to the kerb lane, it is held in the inner one: the merge hold.)
+        const d = (c.dodgeTarget < c.dodge - 0.1 ? Math.max(c.dodgeTarget, c.dodge - passLat * (a - half)) : c.dodge) - (oq > turnOut ? oq - turnOut : 0), g = a - half;
+        if (g < gap && Math.hypot(o.x - q.x - Math.sin(q.h) * d, o.z - q.z - Math.cos(q.h) * d) < reachL - 0.15) { gap = stillGap = g; gapOwner = -1; gapPed = false; gapV = 0; truckAhead = Math.min(truckAhead, g); }
+        // (The inner lane is measured there from the lane its path comes out in.)
+        const di = Number.isNaN(oq) ? -3 : LANE_INNER - oq, ix = q.x + Math.sin(q.h) * di, iz = q.z + Math.cos(q.h) * di;
+        if (truck.every((t) => !t.still || Math.hypot(t.x - ix, t.z - iz) >= Math.min(t.r, 1.3) + 0.15 + c.kind.width * 0.5)) stillAhead = Math.min(stillAhead, a - half); else acrossBoth = true;
+        break;
+      }
+    }
     if (acrossBoth) stillAhead = Infinity;
     // (Something parked ahead in its lane that it can pass is queued behind PASS_ROOM further back,
     // room to pull out round it from a stand: a car moves across only as it rolls on (LAT_PER_V).
@@ -1486,16 +1515,12 @@ export class Traffic {
     const sameDir = Math.cos(truckHeading - c.h) > 0.7;
     // (Through a junction straight on, the path has no lane offset either, but the car keeps to its
     // lane: only a turn takes it back to the path.)
-    const inNode = p.nodes.find((x) => c.s >= x.sLine && c.s <= x.sOut);
     // (Coming out of a turn with something parked in the lane just past it, its heading within
     // 45 degrees of the street's it is turning into, or what is parked within 10 m: it may start
     // moving over now, as a driver swings wide round a truck parked by the corner. Held in the
-    // turn, it crept up behind it. Out of a left turn, already in the inner lane, it keeps where it
-    // is in the turn below.) (The same holds up to 10 m past the junction, where its path is still on
+    // turn, it crept up behind it.) (The same holds up to 10 m past the junction, where its path is still on
     // the turn's curve. Counted as turning there, a bus stood 1.7 m behind a truck parked just past the
     // corner, the lane beside it clear.)
-    let tn = inNode;
-    if (!tn && Number.isNaN(p.lastOffset)) for (const n of p.nodes) if (c.s > n.sOut && c.s - n.sOut < 10) tn = n;
     const tail = Number.isNaN(p.lastOffset) && !!tn && tn.move !== "S" && stillAhead < 35 && !c.cable && (stillAhead < 10 || Math.cos(p.peek(tn.sOut, this.gwO).h - c.h) > 0.7);
     const turning = Number.isNaN(p.lastOffset) && (!inNode || inNode.move !== "S") && !tail, laneChanging = !Number.isNaN(p.lastOffset) && Math.abs(p.lastOffset - LANE_KERB) > 0.1;
     let rightSoon = false;
@@ -1526,13 +1551,10 @@ export class Traffic {
       // (A right turn just ahead keeps a car in the kerb lane, but not with the truck stopped in it
       // short of the corner: then it pulls round the truck and swings wide into the turn.)
       const passTruck = stillAhead < 35 || truckClose;
-      // (Coming out of a left turn past something parked, it keeps where it is: moved further over,
-      // it went into the oncoming lane, and pulled back to the path, into what is parked.)
-      if (tail && inNode?.move === "L") c.dodgeTarget = c.dodge;
       // (In the inner lane already, its path easing over into it too: it keeps where it is, and is
       // moved back as the path comes over, below. Sent back to its path, it moved out of the inner
       // lane toward the kerb as the path moved in. One further over than the inner lane eases back to it.)
-      else if (offAhead < p.lastOffset - 0.05 && c.dodge < -0.1 && c.dodge + p.lastOffset <= LANE_INNER + 0.05) c.dodgeTarget = Math.max(c.dodge, LANE_INNER - p.lastOffset);
+      if (offAhead < p.lastOffset - 0.05 && c.dodge < -0.1 && c.dodge + p.lastOffset <= LANE_INNER + 0.05) c.dodgeTarget = Math.max(c.dodge, LANE_INNER - p.lastOffset);
       // (Back over to the kerb lane only when it is clear alongside: else it stays out, in its own
       // lane, until there is a gap.)
       else if ((laneChanging || turning || (rightSoon && !passTruck)) && c.dodge < -1.5 && otherLaneBlocked && !turning) c.dodgeTarget = c.dodge;
@@ -1541,11 +1563,11 @@ export class Traffic {
       // moving over, it would come up against what is there and stand half across both.)
       else if ((sameDir && truckBehind < 40 && this.truckTurn !== 1) || stillAhead < 35 || truckClose || (gap < 12 && c.stillT > 1.5)) { if (c.dodge < -1.5 || !otherLaneBlocked) { c.dodgeTarget = -3; c.holdT = 4; } else c.dodgeTarget = 0; }
       else if ((c.holdT -= dt) <= 0 && (c.dodge > -1.5 || !otherLaneBlocked)) c.dodgeTarget = 0;
-      // (Past the junction on the turn's curve, it moves over no further than the inner lane of the
+      // (Coming out of a turn, in the junction or past it on the turn's curve, it moves over no further than the inner lane of the
       // street it turns into, as the path's lane a little on shows it. There is no lane on the curve
       // to hold it to, so moved over out of a left turn ending in the inner lane, it would cross
       // into the oncoming lane.)
-      if (tail && !inNode) { p.peek(Math.min(c.s + 3, p.length), this.gwO); const oa = p.peekOffset; if (!Number.isNaN(oa)) c.dodgeTarget = Math.max(c.dodgeTarget, Math.min(0, LANE_INNER - oa)); }
+      if (tail) { const oa = laneOut(tn); if (!Number.isNaN(oa)) c.dodgeTarget = Math.max(c.dodgeTarget, Math.min(0, LANE_INNER - oa)); }
     }
     // (heldIn says the car is held in the inner lane, under the merge hold and within 0.1 m of that
     // lane. Only such a car is kept in its place against the path's easing and drawn square to the
@@ -1615,11 +1637,10 @@ export class Traffic {
     c.passStill = stillAhead < 35;
     // Ease across: the sideways rate builds and fades gently and is tied to forward speed, so a
     // lane change takes 12-15 m of road at speed. It is at most LAT_PER_V of the forward speed, as
-    // a car's wheels steer it across, so a car moves across only while it rolls on. One that has
-    // crawled EDGE_WAIT (under 0.5 m/s), wedged too close to something parked it must get round to roll on, edges
-    // across at EDGE_RATE, its nose swinging out about its back wheels (steer). One queued at a light does not.
+    // a car's wheels steer it across, so a car moves across only while it rolls on. Standing, it never
+    // moves sideways: one too close behind something parked to pull out round it waits there.
     {
-      const rate = Math.min(1.4, 0.2 * c.v + 0.6, LAT_PER_V * c.v + (c.slowT > EDGE_WAIT && c.passStill ? EDGE_RATE : 0));
+      const rate = Math.min(1.4, 0.2 * c.v + 0.6, LAT_PER_V * c.v);
       const want = THREE.MathUtils.clamp(1.6 * (c.dodgeTarget - c.dodge), -rate, rate);
       c.dodgeV += THREE.MathUtils.clamp(want - c.dodgeV, -1.2 * dt, 1.2 * dt);
       c.dodgeV = THREE.MathUtils.clamp(c.dodgeV, -rate, rate);

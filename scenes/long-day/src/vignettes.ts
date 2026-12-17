@@ -37,6 +37,7 @@ import type { CityGraph, CNode } from "./citygraph.ts";
 import { PK, cityDoors } from "./cityprobes.ts";
 import type { StreetProbes } from "./cityprobes.ts";
 import { facilityAt } from "./facilities.ts";
+import { LANE_INNER } from "./route.ts";
 import { signalGreenLeft, signalState } from "./signals.ts";
 import type { SignalPreempt } from "./signals.ts";
 import { weatherMix } from "./climate.ts";
@@ -153,6 +154,11 @@ function nearFacility(c: Ctx, v: Vig, facs: string[], V: Vignettes, r: () => num
 }
 interface KerbDoorLike { a: number; n: number; half: number; h: number; y?: number }
 
+// The bike courier (m): its line, right of the street's centre line, between the lanes; short of
+// which it is out in the inner lane, where traffic waits for it; how far ahead it looks for
+// something parked on its line; the room it leaves beside that; and how much further back it stands
+// behind a truck it can't pass yet, to pull out from.
+const COURIER_LINE = 2.9, COURIER_OUT = 2.5, COURIER_LOOK = 25, COURIER_PAD = 0.5, COURIER_BACK = 3;
 // A walking (or standing) person at frontage (a, n) of frame f.
 // A bicycle standing on (x, z), heading h, `ridden` metres on (its wheels turned so far, its cranks
 // by BIKE_GEAR), its frame `frame`: a diamond frame of tubes, a fork, round tyres on silver rims
@@ -746,7 +752,7 @@ const K: Record<VK, Kind> = {
   },
 
   // A bike courier with a big insulated bag, splitting the lanes, braking for whatever's in the
-  // way, and through on the amber (and the first blink of red).
+  // way, pulling out into the inner lane round a parked truck, and through on the amber (and the first blink of red).
   courier: {
     w: (d, c) => (d !== "industrial" && c.plan.style.theme?.id !== "victorian" && c.hour >= 7 && c.hour < 23 && !c.snow ? 1.3 : 0), trigger: 0,   // (not in the Victorian city: the courier's bike is modern)
     place(v, c, r) {
@@ -762,19 +768,54 @@ const K: Record<VK, Kind> = {
       const d = e ^ 1, st = G.streets[d >> 1];
       if (!st.inCity || !G.streets[arm.street].inCity) return false;
       if (st.tags.freeway || freewayGrid(c.plan, d >> 1)) return false;
-      const s = G.faceA0(d), p = G.facePt(d, s, -st.half, _ga);
-      v.st = [0, p.x, p.z, p.h, 5, d, 0, 0, s]; v.pst = v.st.slice();   // [_, x, z, h, v, dedge, -, metres ridden (wheels, cranks), s along]
+      const s = G.faceA0(d), p = G.facePt(d, s, COURIER_LINE - st.half, _ga);
+      v.st = [0, p.x, p.z, p.h, 5, d, COURIER_LINE, 0, s, 0]; v.pst = v.st.slice();   // [_, x, z, h, v, dedge, metres right of the centre line, metres ridden (wheels, cranks), s along, metres across a metre ridden]
       v.c.push(pick(r, [0x27ae60, 0xff5722, 0xf1c40f, 0x00bcd4]), pick(r, PANTS), pick(r, SKINS), pick(r, HAIRS), pick(r, [0x2ecc71, 0xff7a1a, 0xe91e63, 0x1abc9c]));
       return true;
     },
     step(v, c) {
       const S = v.st, G = c.plan.graph;
-      let d = S[5], s = S[8], sp = S[4];
-      // Anything just ahead in its line: brake.
-      const fx = Math.cos(S[3]), fz = -Math.sin(S[3]), x = S[1], z = S[2];
+      let d = S[5], s = S[8], sp = S[4], off = S[6], slope = S[9];
+      const half = G.streets[d >> 1].half, x = S[1], z = S[2];
+      // It goes round whatever is parked across its line (the truck at a stop, its ramp out) by the
+      // inner lane, once that lane is clear of what is parked and of traffic, and back to its line
+      // past it. Once out there it stays until it is past, though the truck pulls off beside it or
+      // something further on shuts the lane: turning back, it would ride into the truck.
+      // Each thing is judged along the street: `al` is how far ahead of it, `side` how far right of
+      // the centre line. (toFace stops at the street's ends, so what lies beyond one is measured on
+      // from there.)
+      let parked = false, shut = false, busy = false;
+      const near = (o: { x: number; z: number }) => Math.abs(o.x - x) < COURIER_LOOK + 5 && Math.abs(o.z - z) < COURIER_LOOK + 5;
+      const at = (o: { x: number; z: number }) => {
+        const q = G.toFace(d, o.x, o.z);
+        if (q[0] <= 0 || q[0] >= G.faceLen(d)) { const e = G.facePt(d, q[0], 0, _ga); q[0] += (o.x - e.x) * Math.cos(e.h) - (o.z - e.z) * Math.sin(e.h); }
+        return [q[0] - s, q[1] + half];
+      };
+      const out = off < COURIER_OUT;
+      for (const o of c.truck) {
+        if (o.sweep || !(o.still || out) || !near(o)) continue;
+        const [al, side] = at(o), r = Math.min(o.r, 1.3) + COURIER_PAD;
+        if (al < -o.r - 1 || al > (o.still ? COURIER_LOOK : o.r + 3)) continue;
+        if (Math.abs(side - COURIER_LINE) < r) parked = true;
+        if (Math.abs(side - LANE_INNER) < r) shut = true;
+      }
+      if (parked && !shut && !out) for (const o of c.cars) if (near(o)) { const [al, side] = at(o); if (al > -20 && al < 6 && Math.abs(side - LANE_INNER) < o.r + 0.75) busy = true; }
+      const line = parked && (out || !(shut || busy)) ? LANE_INNER : COURIER_LINE;
+      // `steer` is how sharply it may steer across, in metres across a metre ridden: more the slower it goes.
+      const steer = Math.max(0.2, 1 - sp * 0.13);
+      // It brakes for anything just ahead on its way over to that line, and stands further back from
+      // the truck, with room to pull out round it.
       let gap = Infinity;
-      const scan = (o: { x: number; z: number; r?: number }) => { const dx = o.x - x, dz = o.z - z, al = dx * fx + dz * fz, lat = Math.abs(-dx * fz + dz * fx); if (al > 0 && al < 12 && lat < (o.r ?? 0.4) + 0.75) gap = Math.min(gap, al - (o.r ?? 0.4)); };
-      for (const o of c.truck) scan(o); for (const o of c.cars) scan(o); for (const p of c.peds) scan(p);
+      const scan = (o: { x: number; z: number; r?: number }, r: number, back = 0) => {
+        if (!near(o)) return;
+        const [al, side] = at(o), q = o.r ?? 0.4;
+        if (al <= 0 || al > 12 + back) return;
+        const over = steer * Math.max(0, al - q - 0.5), way = off + Math.max(-over, Math.min(over, line - off));
+        if (Math.abs(side - way) < r) gap = Math.min(gap, al - q - back);
+      };
+      for (const o of c.truck) scan(o, o.still ? Math.min(o.r, 1.3) + COURIER_PAD : o.r + 0.75, line === LANE_INNER ? 0 : COURIER_BACK);
+      for (const o of c.cars) scan(o, o.r + 0.75);
+      for (const p of c.peds) scan(p, 1.15);
       // The light at the next node, for its approach.
       const N = G.nodes[G.dedgeTo(d)], phase = N.phaseOf[G.armIndexIn(d)], stopAt = G.faceA1(d) - 2.5;
       if (s < stopAt + 0.5) {
@@ -784,7 +825,14 @@ const K: Record<VK, Kind> = {
       }
       const want = Math.max(0, Math.min(6.5, (gap - 1.5) * 1.6));
       sp += Math.max(-6 * SIM_DT, Math.min(2.5 * SIM_DT, want - sp));
-      s += sp * SIM_DT; S[7] += sp * SIM_DT;
+      const ds = sp * SIM_DT;
+      s += ds; S[7] += ds;
+      // It moves across only as it rolls on, its wheels turned that way, so it never slides sideways
+      // standing still. Along its line it weaves a little.
+      const aim = line + Math.sin(S[7] * 0.12) * 0.15;
+      const turn = Math.min(0.5 * ds, 0.05), tilt = Math.max(-steer, Math.min(steer, (aim - off) / Math.max(2, sp)));
+      slope += Math.max(-turn, Math.min(turn, tilt - slope));
+      off += slope * ds;
       // On through the node, straight on; at the edge of town (no street on, or not the city's):
       // gone (far off).
       if (s >= G.faceLen(d)) {
@@ -792,10 +840,9 @@ const K: Record<VK, Kind> = {
         if (e < 0 || !G.streets[e >> 1].inCity) { S[0] = 1; S[4] = sp; S[8] = s; return; }
         s -= G.faceLen(d); d = e;
       }
-      const off = 2.9 + Math.sin(v.t * 0.8) * 0.15;   // right of travel, between the lanes
       const p = G.facePt(d, s, -G.streets[d >> 1].half + off, _ga);
-      S[1] = p.x; S[2] = p.z; S[3] += angleDiff(p.h - S[3]);   // (unwrapped: blended smoothly)
-      S[4] = sp; S[5] = d; S[8] = s;
+      S[1] = p.x; S[2] = p.z; S[3] += angleDiff(p.h - Math.atan(slope) - S[3]);   // (unwrapped: blended smoothly)
+      S[4] = sp; S[5] = d; S[6] = off; S[8] = s; S[9] = slope;
     },
     draw(v, F, t, D) {
       const S = D.st, x = S[1], z = S[2], h = S[3], fx = Math.cos(h), fz = -Math.sin(h);
@@ -1390,8 +1437,9 @@ export class Vignettes {
 
   clear() { this.list.length = 0; this.obstacles.length = 0; this.tryT = 0; }
   reset(seed: number) { this.clear(); this.rng.s = seed >>> 0; this.ticketed = ""; }
-  save() { return { rng: this.rng.s, list: this.list, tryT: this.tryT, tk: this.ticketed }; }
-  load(o: ReturnType<Vignettes["save"]>) { this.rng.s = o.rng; this.list = o.list; this.tryT = o.tryT; this.ticketed = o.tk; this.obstacles.length = 0; }
+  // (The people in the road are saved too, as the truck's next step reads them before this steps again: life.ts truckStop.)
+  save() { return { rng: this.rng.s, list: this.list, tryT: this.tryT, tk: this.ticketed, ob: this.obstacles }; }
+  load(o: ReturnType<Vignettes["save"]>) { this.rng.s = o.rng; this.list = o.list; this.tryT = o.tryT; this.ticketed = o.tk; this.obstacles.length = 0; this.obstacles.push(...o.ob ?? []); }   // (a start frame pinned before `ob` was saved has none: pinned.ts)
 
   // Whether a frontage rect on a block side overlaps a vignette already there.
   clashes(bx: number, bz: number, side: number, a0: number, a1: number, n0: number, n1: number) {
@@ -1449,9 +1497,10 @@ export class Vignettes {
     }
     if ((this.tryT += SIM_DT) >= VIG_TRY) { this.tryT = 0; this.spawn(c); }
     if (this.log && (this.logK = (this.logK + 1) % 20) === 0) this.log(`VIG t=${inp.simTime.toFixed(1)} focus=${c.focus.x.toFixed(0)},${c.focus.z.toFixed(0)} d=${districtAt(c.plan, c.focus.x, c.focus.z)} hour=${c.hour.toFixed(1)} parked=${inp.parked ? 1 : 0} list=${this.list.map((v) => `${v.k}@${v.bx},${v.bz}/${v.side} a=${v.a.toFixed(1)} t=${v.t.toFixed(1)}`).join(" ")}`);
-    // People in the road, for the traffic to wait for (the crossing).
+    // People in the road, for the traffic to wait for (the crossing, the courier out in the inner lane).
     this.obstacles.length = 0;
     for (const v of this.list) {
+      if (v.k === "courier" && v.st[6] < COURIER_OUT) { const S = v.st, w = S[4]; this.obstacles.push({ x: S[1], z: S[2], r: 0.5, vx: Math.cos(S[3]) * w, vz: -Math.sin(S[3]) * w, rider: true }); }
       if (v.k === "guard" && v.st[0] === 1) {
         const f = frameOf(v.bx, v.bz, v.side, v.a), since = v.t - v.st[1], G = graph(), end = guardCross(G, f.f)[0] - 0.1;
         for (let a = G.faceA1(f.f) + 1; a < end; a += 2.5) if (since > 1.5 && since < 13) { const [x, z] = P(f, a, 1.7); this.obstacles.push({ x, z, r: 0.5 }); }

@@ -36,10 +36,13 @@
 // the chord of its path easing back to the kerb, 0.35 m toward the truck and too close to pass
 // (traffic.ts, where a car drawn square takes no chord). In the second, a Ryder turning right in,
 // pulled into the junction before its wide swing, took the ramp room for in its lane and stood
-// there (traffic.ts turnAhead). Each fails unless its cast Ryder passes the truck. zoneStop stays
+// there (traffic.ts turnAhead). The second is played in winter too: the lane beside the truck was full
+// as the Ryder came to its turn, and it drove on against the ramp room with no space left to pull
+// out (traffic.ts turnOut). Each fails unless its cast Ryder passes the truck. zoneStop stays
 // unguarded: staging it needs a cast car standing in the inner lane, which no cast car can yet.
 // It also fails if a car's middle moves more than JUMP_MAX across its heading in one step, or its
-// heading turns more than TURN_MAX. Seed 5's city 1: cars part way back to the kerb lane after a
+// heading turns more than TURN_MAX, or if one standing still moves CREEP_MAX across without rolling on:
+// cars wedged behind the truck once crept sideways round it (traffic.ts LAT_PER_V). Seed 5's city 1: cars part way back to the kerb lane after a
 // left turn, the merge hold starting with something parked ahead, were snapped up to 2.8 m back into
 // the inner lane, and then, kept in place against the easing, swung up to 19 degrees (traffic.ts,
 // the merge hold and heldIn). A corner taken at speed turns about 8 degrees in a step.
@@ -79,9 +82,10 @@ const CASES: Case[] = [
   // seed 18's second stop, its ramp room reaching back to the corner.
   {"seed":18,"city":0,"from":0,"secs":470,"visits":[{"cast":[{"car":"ryder","at":"-2,1009","from":"-2,9","moves":["L"],"when":{"stop":1},"before":25}]}]},
   {"seed":18,"city":0,"from":0,"secs":470,"visits":[{"cast":[{"car":"ryder","at":"-2,1009","from":"-2,10","moves":["R"],"when":{"stop":1},"before":25}]}]},
+  {"seed":18,"city":0,"from":0,"secs":470,"visits":[{"season":"winter","cast":[{"car":"ryder","at":"-2,1009","from":"-2,10","moves":["R"],"when":{"stop":1},"before":25}]}]},
 ];
 {
-  const proc = (globalThis as any).process, STILL_MAX = 20, JUMP_MAX = 0.25, TURN_MAX = 10, errs: string[] = [];
+  const proc = (globalThis as any).process, STILL_MAX = 20, CREEP_MAX = 0.01, JUMP_MAX = 0.25, TURN_MAX = 10, errs: string[] = [];
   for (const { seed, city, from, secs, visits } of CASES) {
     const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), traffic = new Traffic();
     const j = new Journey(readConfig({ seed } as any), 0, "autumn", { visits: visits[1] ? { 0: visits[0], 1: visits[1] } : { 0: visits[0] } });
@@ -108,7 +112,10 @@ const CASES: Case[] = [
         const l = last.get(c.id);
         if (l && l[2] === c.path && !c.cable) {
           const lat = Math.abs((c.x - l[0]) * Math.sin(c.h) + (c.z - l[1]) * Math.cos(c.h));
+          const roll = Math.abs((c.x - l[0]) * Math.cos(c.h) - (c.z - l[1]) * Math.sin(c.h));
           const turn = Math.abs(Math.atan2(Math.sin(c.h - l[3]), Math.cos(c.h - l[3]))) * 180 / Math.PI;
+          // (A vehicle's wheels take it across only as it rolls on.)
+          if (c.v < 0.05 && lat > CREEP_MAX + roll * 0.5 && jumps++ < 3) errs.push(`seed ${seed} city ${city}: a ${c.kind.id} slid ${lat.toFixed(3)} m sideways standing still (at ${(j.st.simTime - t0).toFixed(0)} s)`);
           if (lat > JUMP_MAX && jumps++ < 3) errs.push(`seed ${seed} city ${city}: a ${c.kind.id} jumped ${lat.toFixed(2)} m sideways (at ${(j.st.simTime - t0).toFixed(0)} s)`);
           // (Not one turned round end for end, drawn so at once: drive.)
           if (turn > TURN_MAX && turn < 170 && jumps++ < 3) errs.push(`seed ${seed} city ${city}: a ${c.kind.id} swung ${turn.toFixed(0)} degrees in a step (at ${(j.st.simTime - t0).toFixed(0)} s)`);
