@@ -46,6 +46,7 @@ import { FleetBaker } from "./fleet.ts";
 import { COUNTRY_CLEAR, CountryWorld, TRUCK_STOP_MODELS, truckStopLooks } from "./countryworld.ts";
 import { ElevatedReach } from "./elevated.ts";
 import { Monorail } from "./monorail.ts";
+import { StackSmoke } from "./stacksmoke.ts";
 import { FreewayReach, FreewayTraffic, HeadSpots } from "./freeway.ts";
 import { Frame, FW_TIP } from "./freewaygeom.ts";
 import { Backdrop } from "./backdrop.ts";
@@ -138,7 +139,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   const backdrop = new Backdrop();
   let seekMs = 0;   // the last seek's cost (debug HUD)
   let worldOff: [number, number] | null = null;   // (worldOffset's, taken afresh after each move of the world and each city built)
-  let traffic: Traffic, trafficView: TrafficView, crowd: Crowd, crowdView: CrowdView, ambient: Ambient, blimp: Blimp, seaLife: SeaLife, countryWorld: CountryWorld, elevatedReach: ElevatedReach, monorail: Monorail;
+  let traffic: Traffic, trafficView: TrafficView, crowd: Crowd, crowdView: CrowdView, ambient: Ambient, blimp: Blimp, seaLife: SeaLife, countryWorld: CountryWorld, elevatedReach: ElevatedReach, monorail: Monorail, stackSmoke: StackSmoke;
   let freewayReach: FreewayReach, cityCars: FreewayTraffic, roadCars: FreewayTraffic;
   let roadFrame: { road: CountryRoad; F: Frame } | null = null;
   let atmosphere: Atmosphere;
@@ -873,6 +874,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       elevatedReach = new ElevatedReach(engine.world, mats.solid);
       elevatedReach.exact = PREVIEW;   // (as countryWorld's)
       monorail = new Monorail(engine.world, engine.scene, mats.solid);
+      stackSmoke = new StackSmoke(engine.world, puffs.clouds);
       freewayReach = new FreewayReach(engine.world, mats.ground, mats.solid);   // (not the solid material: the truck's see-through spotlight leaves the freeway be)
       freewayReach.exact = PREVIEW;
       fleet.exact = PREVIEW;   // (as countryWorld's)
@@ -953,6 +955,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       crowd.draw(crowdView, alpha, shown, journey.hourAt(shown));
       ambient.update(shown, alpha, journey.plan, testCam?.streams() ? focus : truck.root.position, inCity, blimp);
       monorail.update(shown, journey.plan);
+      stackSmoke.update(shown, journey.plan, truck.root.position.x, truck.root.position.z);
       seaLife.update(shown);
       for (const th of THEMES) th.life?.(shown);   // (the landmarks' machinery: theme.ts)
       if (!testCam?.streams()) streamRound(true);
@@ -970,7 +973,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // Time of day from the clock, weather from the city (blended along the country road).
       const weather = road ? road.weatherAt(journey.countryU) : weatherMix(journey.climate.weather);
       const sky = road ? skyTmp.setHex(journey.plan.style.sky).lerp(skyTmp2.setHex(road.inp.toStyle.sky), road.blendAt(journey.countryS)).getHex() : journey.plan.style.sky;
-      atmosphere.update(t, engine, backdrop, sky, weather, truck.toon);
+      atmosphere.update(t, engine, backdrop, sky, weather, truck.toon, Math.max(truck.toon, truck.carriage, truck.atomic));
       for (const th of THEMES) th.frame?.(parts, shown, weather);   // (the trucks' looks, the themes' skies: theme.ts)
       // What a themed land will want LOOK_AHEAD s on, readied a little a frame: the trucks' looks
       // (Truck.lookAhead) and the programs of what only its city draws (readyItems).

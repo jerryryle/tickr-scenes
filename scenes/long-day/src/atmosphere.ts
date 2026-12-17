@@ -16,6 +16,7 @@ import { Engine } from "./engine.ts";
 import { startClock, weatherMix } from "./climate.ts";
 import type { WeatherMix } from "./climate.ts";
 import { Backdrop, hazeColor } from "./backdrop.ts";
+import { Clouds } from "./clouds.ts";
 import { SK_PAPER } from "./city-sketch/sketch-style.ts";
 import { pbkGlowMat, pbkFog, PBK_FOG_DAY, PBK_FOG_NIGHT, PBK_FOG_NEAR, PBK_FOG_FAR, PBK_FOG_PULL } from "./city-popup/popup-backdrop.ts";
 import { LAMPS_ON, NIGHT_GLOW } from "./nightlight.ts";
@@ -317,6 +318,7 @@ export class Atmosphere {
   private tmp = new THREE.Color(); private tmp2 = new THREE.Color();
   private rain: THREE.InstancedMesh; private snow: THREE.InstancedMesh;
   private stars: THREE.InstancedMesh; private moon: THREE.Mesh;
+  private clouds: Clouds;
   private dome: THREE.Mesh; private zenith = { value: new THREE.Color() }; private horizon = { value: new THREE.Color() };
   private m4 = new THREE.Matrix4(); private q = new THREE.Quaternion(); private v = new THREE.Vector3(); private sc = new THREE.Vector3(1, 1, 1);
   private fwd = new THREE.Vector3();
@@ -353,12 +355,13 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
     }));
     this.dome.renderOrder = -1; this.dome.frustumCulled = false;
     backdropScene.add(this.dome, this.stars, this.moon);
+    this.clouds = new Clouds(backdropScene, this.zenith, this.horizon);
   }
 
   // Make everything drawable for a precompile (or put it back).
   prepare(on: boolean) {
     this.rain.count = this.snow.count = on ? 1 : 0;
-    this.stars.visible = this.moon.visible = on;
+    this.stars.visible = this.moon.visible = this.clouds.mesh.visible = on;
   }
 
   // Hours (0..24) at scene time t.
@@ -375,8 +378,9 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
     return out.setHex(c0).lerp(this.tmp.setHex(c1), THREE.MathUtils.clamp((e - e0) / (e1 - e0), 0, 1));
   }
   // Work out the sky, light and haze for scene time t and the weather, and apply them. `whimsy` is
-  // how far the whimsy city's own light is blended in (longday.ts: the trucks' toon weight).
-  update(t: number, engine: Engine, backdrop: Backdrop, daySky: number, weather: WeatherMix, whimsy = 0) {
+  // how far the whimsy city's own light is blended in (longday.ts: the trucks' toon weight), and
+  // `themed` how far any theme's land is, whose sky has none of the clouds (clouds.ts).
+  update(t: number, engine: Engine, backdrop: Backdrop, daySky: number, weather: WeatherMix, whimsy = 0, themed = whimsy) {
     this.weather = weather;
     const h = this.hourAt(t), { rise, set } = this.sunTimes(), e = this.elevationAt(h);
     this.elevation = e;
@@ -441,6 +445,7 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
     (this.moon.material as THREE.MeshBasicMaterial).color.setHex(0xf2eedc).lerp(this.tmp.setHex(0xfff0b8), whimsy).multiplyScalar(starK);
     this.moon.position.set(-Math.cos(daz) * 1700, 900 - 450 * whimsy, -Math.sin(daz) * 1700);
     this.moon.scale.setScalar(1 + 1.2 * whimsy);
+    this.clouds.update(t, weather, engine.sunDir, this.night, glowK, 1 - themed);
     // Snow dims with the light, so it doesn't sparkle white in the dark.
     (this.snow.material as THREE.MeshBasicMaterial).color.setHex(0xf4f7fa).multiplyScalar(0.35 + 0.65 * dayK);
   }
@@ -451,6 +456,7 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
   // (`ownSky`: the sketch's own sky is up, its moon and stars drawn, so this sky's are hidden.)
   paper(w: number, engine: Engine, backdrop: Backdrop, ownSky: boolean) {
     if (ownSky) this.stars.visible = this.moon.visible = false;
+    this.clouds.fade(1 - w);
     if (w <= 0) return;
     const P = this.tmp.setHex(SK_PAPER);
     engine.sky.lerp(P, w); engine.fog.color.lerp(P, w); this.zenith.value.lerp(P, w); this.horizon.value.lerp(P, w);
@@ -465,6 +471,7 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
   // tint by `pop` (city-popup/popup-backdrop.ts). It is called after update and paper, in every city.
   collage(pop: number, engine: Engine) {
     const on = pop >= 0.5;
+    this.clouds.fade(1 - pop);
     this.rain.geometry = on ? this.kgRainGeo : this.rainGeo; this.snow.geometry = on ? this.kgSnowGeo : this.snowGeo;
     (this.rain.material as THREE.MeshBasicMaterial).color.setHex(on ? KGA_RAIN : 0xaab8cc);
     // (Only real fog: rain's and snow's light haze leave the tint away or nearly.)

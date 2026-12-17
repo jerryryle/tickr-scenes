@@ -62,6 +62,8 @@ import type { Frontage } from "./citykit.ts";
 import { buildCurve, buildPlaza, buildStreet, guardRails } from "./citystreets.ts";
 import { drawHousePath } from "./housepath.ts";
 import { buildStand, rectFrom } from "./districts.ts";
+import "./yards.ts";   // (the drawers of the industrial blocks' dressing)
+import "./city-brick/steelton-landmark-blast-furnace.ts";
 import { carKindAt, parkedCar } from "./cars.ts";
 import { buildOutskirts } from "./outskirts.ts";
 import { FallsBuilder, fallsNear, fallsOf, fallsUnder, RIVER_BLUE } from "./falls.ts";

@@ -138,6 +138,10 @@ export const FIELDS: Record<string, string[]> = {
   viewTower: ["x", "z"],
   flowers: ["x", "z", "r", "c"],
   billboard: ["r", "top", "side", "ad"],
+  mural: ["side", "a0", "n0", "a1", "n1", "y0", "y1", "art"],
+  yardPaint: ["y", "items"],
+  yardProps: ["items"],
+  blastFurnace: [],
   falls: ["prof", "rocks", "lights", "boulders"],
 };
 export function rowOf(r: Recipe): RecipeRow {
