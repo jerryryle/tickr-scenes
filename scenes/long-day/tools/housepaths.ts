@@ -49,7 +49,9 @@ function housePaths(P: CityPlan, B: CBlock, rows: Recipe[]): { rows: Recipe[]; p
     const [x0, z0, x1] = r.rect as number[], x = x1 - hpDoor(x1 - x0), fr = { ox: r.at[0], oz: r.at[1], rot: r.at[2] };
     set([frameApply(fr, x, z0) as HpPt, frameApply(fr, x, 0) as HpPt]);
   }
-  const houses = rows.filter((r) => r.k === "hillHouse").map((r) => {
+  // (A stepped row's houses have steps of their own to the pavement, and stand in the way of the rest.)
+  const stepped = rows.filter((r) => r.k === "hillHouse" && typeof r.stoop === "number");
+  const houses = rows.filter((r) => r.k === "hillHouse" && typeof r.stoop !== "number").map((r) => {
     const at = r.at!, fr = { ox: at[0], oz: at[1], rot: at[2] }, [x0, z0, x1, z1] = r.rect as number[], w = (x: number, z: number) => frameApply(fr, x, z) as HpPt;
     // (Its own door is on its uphill back, and its walk-out storey's on its front.)
     const up = x0 + hpDoor(x1 - x0), down = x1 - hpDoor(x1 - x0), doors: HpPt[][] = [[w(up, z1 + H.course), w(up, z1 + H.stub)]];
@@ -57,7 +59,7 @@ function housePaths(P: CityPlan, B: CBlock, rows: Recipe[]): { rows: Recipe[]; p
     return { r, q: [w(x0, z0), w(x1, z0), w(x1, z1), w(x0, z1)], doors, at };
   });
   if (!houses.length) return { rows: [...rows.filter((r) => !fell.has(r)), ...out], paths: out.length, felled: fell.size, bare };
-  const near = PATH_HALF + H.gap, solid: HpPt[][] = houses.map((h) => h.q), tight = [...solid];
+  const near = PATH_HALF + H.gap, solid: HpPt[][] = [...houses.map((h) => h.q), ...stepped.map((r) => { const [x0, z0, x1, z1] = r.rect as number[]; return ([[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as HpPt[]).map(([x, z]) => frameApply({ ox: r.at![0], oz: r.at![1], rot: r.at![2] }, x, z) as HpPt); })], tight = [...solid];
   for (const l of P.fileLots(B.id) ?? []) { const f = lotFace(l); solid.push(([[l.a0, 0], [l.a1, 0], [l.a1, l.depth], [l.a0, l.depth]] as HpPt[]).map(([a, n]) => { const p = G.facePt(f, a, n); return [p.x, p.z] as HpPt; })); }
   // (Behind a row of lots with no gap between them: a way between their buildings.)
   for (const r of rows) if (LOT_BUILDINGS.has(r.k) && r.at && r.rect) { const fr = { ox: r.at[0], oz: r.at[1], rot: r.at[2] }, [x0, z0, x1, z1] = r.rect as number[]; tight.push(([[x0, z0], [x1, z0], [x1, z1], [x0, z1]] as HpPt[]).map(([x, z]) => frameApply(fr, x, z) as HpPt)); }

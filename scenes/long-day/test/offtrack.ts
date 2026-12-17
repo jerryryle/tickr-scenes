@@ -8,7 +8,7 @@
 // a swap stands back from the corner by the leg its wide right out needs (journey.ts). And it drives
 // a visit to Puget Point with its stops written down (PUGET), whose drop at Old Town Grocery is a
 // kerb stop it pulls away from into a right turn 20 m on.
-// And on Cedar Junction's and Maple Falls' winding roads (docs/long-day-cities.md "Winding roads"), each driven both
+// And on Cedar Junction's, Maple Falls' and Twin Peaks Bay's winding roads (docs/long-day-cities.md "Winding roads"), each driven both
 // ways, no corner of the rig comes OVER_MAX over the centre line or the kerb: its trailer once cut
 // up to 1.8 m over the double yellow line on a left-hand bend. (The first RUN_IN metres, where it
 // still comes over from its turn onto the road, and the last, where it pulls over, are not judged.)
@@ -35,7 +35,7 @@ import { TILE } from "../src/citygraph.ts";
     const OVER_MAX = 0.25, RUN_IN = 30, STEP = 0.1, ROAD = 6, HALF = 1.25;
     const fw = SPECS.tractor.fifthWheel!, nose = truckExtents("tractor").front;
     let worstMid = 0, worstKerb = 0, roads = 0;
-    const towns = ["mainstreet-cedar-junction", "mainstreet-maple-falls"].map((id) => { const F = cityById(id)!, G = new CityPlan(F.key, STYLES[F.style]).graph; return { id, G, chains: roadChains(G) }; });
+    const towns = ["mainstreet-cedar-junction", "mainstreet-maple-falls", "coastal-twin-peaks-bay"].map((id) => { const F = cityById(id)!, G = new CityPlan(F.key, STYLES[F.style]).graph; return { id, G, chains: roadChains(G) }; });
     for (const { id, chains } of towns) if (!chains.length) errs.push(`${id}: no winding roads to drive`);
     for (const { id, G, chains } of towns) for (const one of chains) for (const ch of [one, [...one].reverse().map((d) => d ^ 1)]) {
       const end = ch[ch.length - 1], p = new Path(G, { d: ch[0], before: G.faceLen(ch[0]) - 14, edges: ch.slice(1), after: G.faceLen(end) - 14, wide: true, lane: 1.5 });

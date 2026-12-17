@@ -302,9 +302,9 @@ export function streetFurniture(s: Batch, g: Batch, district: District, kerbAcro
     const mh = a0 + 8 + hash2(FURNITURE.street, inward, Math.round(a0 * 10), DC.plan.seed) * Math.max(0, a1 - a0 - 16);
     // (A themed city's may be its own: ThemeBuild.manhole.)
     const [mx, mz] = axis === 0 ? [mh, STREET / 2 + inward * -3] : [STREET / 2 + inward * -3, mh];
-    // (On a winding road it stands 2 cm prouder: where the road's profile bends, the cover, the lane's
+    // (On a climbing street it stands 1.5 cm prouder: where the road's profile bends, the cover, the lane's
     // dash under it and the asphalt are cut into chords of their own, which miss each other by up to 1.5 cm.)
-    const G = DC.plan.graph, st = G.streets[FURNITURE.street], proud = st && (G.nodes[st.n0].joint || G.nodes[st.n1].joint) ? 0.02 : 0;
+    const gr = DC.plan.ground, st = DC.plan.graph.streets[FURNITURE.street], proud = st && gr.node(st.n0) !== gr.node(st.n1) ? 0.015 : 0;
     if (CT?.manhole) CT.manhole(g, mx, mz); else g.cyl(mx, 0.014 + proud, mz, 0.38, 0.01, 0x3a3b3e, 10);
   }
   for (const [kind, p] of given ?? []) {
@@ -371,16 +371,15 @@ export function elevatedBent(s: Batch, x: number, top: number) {
     s.boxR(x, beamBot - k / 2, z + (inward * k) / 2, 0.22, len, 0.22, steel, inward * Math.PI / 4, 0, 0);
   }
 }
-// A cable car's tracks down a street: on the grid along z, a block (a north-south street); given
-// x0..x1, along x in the street's own frame (an avenue's, at any angle).
-export function buildCableTracks(g: Batch, x0?: number, x1?: number) {
+// A cable car's tracks from a0 to a1 along a street, in the street's own frame: along z on a
+// north-south street (`axis` 1), and along x on any other.
+export function buildCableTracks(g: Batch, axis: 0 | 1, a0: number, a1: number) {
+  const strip = (c: number, w: number, top: number, color: number) => {
+    if (axis === 1) g.span(c - w, 0.012, a0, c + w, top, a1, color); else g.span(a0, 0.012, c - w, a1, top, c + w, color);
+  };
   for (const lane of [7.5, 10.5]) {
-    for (const k of [-0.72, 0.72]) {
-      if (x0 === undefined) g.span(lane + k - 0.05, 0.012, 0, lane + k + 0.05, 0.03, BLOCK, 0x8a8f94);
-      else g.span(x0, 0.012, lane + k - 0.05, x1!, 0.03, lane + k + 0.05, 0x8a8f94);
-    }
-    if (x0 === undefined) g.span(lane - 0.03, 0.012, 0, lane + 0.03, 0.025, BLOCK, 0x111214);
-    else g.span(x0, 0.012, lane - 0.03, x1!, 0.025, lane + 0.03, 0x111214);
+    for (const k of [-0.72, 0.72]) strip(lane + k, 0.05, 0.03, 0x8a8f94);
+    strip(lane, 0.03, 0.025, 0x111214);
   }
 }
 
@@ -472,6 +471,22 @@ export function buildTownSquare(g: Batch, s: Batch, B: Rect, rnd: Rand) {
   for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; s.cyl(bx + Math.cos(a) * 2.6, CURB_H + 1.9, bz + Math.sin(a) * 2.6, 0.08, 2.6, 0xffffff, 5); }
   s.cone(bx, CURB_H + 4.0, bz, 3.4, 1.8, 0xc0392b, 8);
   for (const k of [-3, 0, 3]) flagpole(s, cx + k, r.z1 + 5, 7, k === 0 ? [0xb22234, 0xffffff, 0xb22234, 0xffffff] : [0x1f4f9f, 0xf2c200], 0);
+}
+
+// A white view tower for a hilltop park, in the manner of San Francisco's Coit Tower: a stepped
+// square base, a tall shaft that narrows a little, an open arcade round its top and a small drum
+// over that. It is about 43 m tall.
+export function viewTower(s: Batch, x: number, z: number) {
+  const pale = 0xf2ecdc, trim = 0xdcd4c2, y = CURB_H;
+  s.span(x - 8, 0, z - 8, x + 8, y + 4, z + 8, trim);
+  s.span(x - 6.6, y + 4, z - 6.6, x + 6.6, y + 5.4, z + 6.6, pale);
+  s.lathe("viewShaft", [[1, 0], [0.9, 1]], x, y + 5.4, z, 5.2, 29, pale, 16);
+  s.cyl(x, y + 34.7, z, 5.2, 0.8, trim, 16);
+  s.cyl(x, y + 37.2, z, 3.9, 4.4, 0x5a6068, 16);
+  for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; s.box(x + Math.cos(a) * 4.6, y + 37.2, z + Math.sin(a) * 4.6, 0.7, 4.4, 1.2, pale, -a); }
+  s.cyl(x, y + 39.8, z, 5.2, 0.9, trim, 16);
+  s.cyl(x, y + 41.3, z, 4, 2.2, pale, 16);
+  s.cyl(x, y + 42.6, z, 4.3, 0.5, trim, 16);
 }
 
 // A water tower with the town's name, in a back garden or yard (Main Street).
