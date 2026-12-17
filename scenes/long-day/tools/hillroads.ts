@@ -1,5 +1,5 @@
 // This module holds what the hill towns with winding roads share (tools/cedardraft.ts draws Cedar
-// Junction, tools/mapledraft.ts Maple Falls): a drafted plan of junctions, joints and streets (HrDraft), the
+// Junction, tools/mapledraft.ts Maple Falls, tools/baydraft.ts Twin Peaks Bay): a drafted plan of junctions, joints and streets (HrDraft), the
 // rounding of a winding road's corners into arcs, the lots of a block on sloped land, the lamps on
 // the bends, the checks on such a plan, and its outline as a drawing.
 import { CityPlan } from "../src/cityplan.ts";
@@ -120,29 +120,29 @@ export function hrLots(G: CityGraph, gr: HillGround, B: CBlock, d: District, key
 }
 
 // ---- What the town adds -----------------------------------------------------------------------
-// hrLamps sets lamps along the outside of every bend.
-export function hrLamps(P: CityPlan, C: CityContents) {
+// hrLamps sets lamps along the outside of every bend, their poles `pole` m from the road's middle.
+export function hrLamps(P: CityPlan, C: CityContents, pole = HR_LAMP.pole) {
   const G = P.graph, at = { x: 0, z: 0, h: 0 };
   for (const st of G.streets) {
     if (st.k === 0) continue;
     const f = st.id * 2 + (st.k > 0 ? 0 : 1), n = Math.max(1, Math.round(G.faceLen(f) / HR_LAMP.step)), rows = C.streets.get(st.id) ?? [];
     for (let i = 0; i < n; i++) {
       const a = G.faceLen(f) * (i + 0.5) / n, back = G.facePt(f, a, 0, at), bx = back.x, bz = back.z, q = G.facePt(f, a, 1, at), ux = q.x - bx, uz = q.z - bz;
-      const pt = (off: number): HdPt => [bx + ux * (off - st.half), bz + uz * (off - st.half)], p = pt(HR_LAMP.pole), h = pt(HR_LAMP.head), t: HdPt = [Math.floor(p[0] / TILE), Math.floor(p[1] / TILE)];
+      const pt = (off: number): HdPt => [bx + ux * (off - st.half), bz + uz * (off - st.half)], p = pt(pole), h = pt(pole - HR_LAMP.pole + HR_LAMP.head), t: HdPt = [Math.floor(p[0] / TILE), Math.floor(p[1] / TILE)];
       rows.push({ k: "lamp", t, x: hdCm(p[0] - t[0] * TILE), z: hdCm(p[1] - t[1] * TILE), hx: hdCm(h[0] - t[0] * TILE), hz: hdCm(h[1] - t[1] * TILE) });
     }
     C.streets.set(st.id, rows);
   }
 }
-// hrTower sets the water tower at `at` and clears the trees within 9 m of it.
-export function hrTower(P: CityPlan, C: CityContents, at: HdPt) {
+// hrTower sets the tower of kind `k` at `at` and clears the trees within `room` m of it.
+export function hrTower(P: CityPlan, C: CityContents, at: HdPt, k = "waterTower", room = 9) {
   const B = P.graph.blocks.find((b) => inPoly(b.poly, at[0], at[1]))!;
   const clear = (C.blocks.get(B.id) ?? []).filter((r) => {
     if (r.k !== "tree" && r.k !== "conifer") return true;
     const o = r.at ?? [0, 0, 0], [x, z] = frameApply({ ox: o[0], oz: o[1], rot: o[2] }, (r.x as number | undefined) ?? 0, (r.z as number | undefined) ?? 0);
-    return Math.hypot(x - at[0], z - at[1]) > 9;
+    return Math.hypot(x - at[0], z - at[1]) > room;
   });
-  C.blocks.set(B.id, [...clear, { k: "waterTower", at: [at[0], at[1], 0], x: 0, z: 0 }]);
+  C.blocks.set(B.id, [...clear, { k, at: [at[0], at[1], 0], x: 0, z: 0 }]);
 }
 
 // ---- The checks --------------------------------------------------------------------------------
@@ -194,7 +194,7 @@ export function hrCheck(P: CityPlan, T: HrTown, written: boolean) {
   G.blocks.forEach((B, i) => {
     const own = P.fileLots(B.id) ?? [];
     if (written && hdSloped(G, gr, B) && !gr.sloped(B.id)) problems.push(`block ${B.kx},${B.kz}: slopes and the height field does not answer it`);
-    if (T.info[i].kind !== "tier") { if (own.length) problems.push(`block ${B.kx},${B.kz}: hand-shaped lots off the slopes`); return; }
+    if (T.info[i].kind !== "tier") { if (own.length && P.district(B.kx, B.kz) !== "park") problems.push(`block ${B.kx},${B.kz}: hand-shaped lots off the slopes`); return; }
     tiers++; lots += own.length;
     if (!own.length) bare.push(`${B.kx},${B.kz}`);
     for (const l of own) if (!gr.levelFace(lotFace(l))) problems.push(`block ${B.kx},${B.kz}: a lot on a face that climbs`);

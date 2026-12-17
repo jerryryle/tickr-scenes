@@ -464,6 +464,11 @@ export class Director {
           // takes in both, whole, instead.)
           const read = dk.sign && dk.sign.y - gy < READ_SIGN_TOP ? dk.sign : null;
           this.backFov = this.frameFit(this.backSpot, [...pts, ...sign], this.backLook, read ? { at: new THREE.Vector3(read.x, read.y, read.z), h: read.h, pts: sign } : null);
+          // (A sign too far along the building from the truck's bay for both to be in the frame is left
+          // out, or the truck would be: its middle has to be in the frame.)
+          const mid = pts.reduce((m, p) => m.addScaledVector(p, 1 / pts.length), new THREE.Vector3()).sub(this.backSpot), fwd = this.backLook.clone().sub(this.backSpot).normalize();
+          const right = new THREE.Vector3().crossVectors(fwd, this.up).normalize(), deep = mid.dot(fwd);
+          if (Math.abs(mid.dot(right)) > deep * Math.tan(THREE.MathUtils.degToRad(this.backFov) / 2) * this.cam.aspect) this.backFov = this.frameFit(this.backSpot, pts, this.backLook, null);
         }
         break;
       }
@@ -1107,8 +1112,17 @@ export class Director {
     if (fw === "under") return ["chase"];
     if (fw === "up") return j.country ? ["high", "aerial"] : ["high"];
     // In a hill town, none whose spot stands over raised ground (raisedAt).
-    if (!j.plan.ground.flat) return out.filter((o) => { this.rigShot(inp, o, 0, this.optShot); return !this.raisedAt(j, this.optShot.pos, ex); });
+    // Nor one that suits the grade badly (slopeBars).
+    if (!j.plan.ground.flat) { const bar = this.slopeBars(j); return out.filter((o) => { if (o === bar) return false; this.rigShot(inp, o, 0, this.optShot); return !this.raisedAt(j, this.optShot.pos, ex); }); }
     return out;
+  }
+  // The setup barred on a grade over 8%, now or in the next 60 m: on a straight one "high", from
+  // which the climb looks level, and on a winding one "lead", which meets the oncoming lane.
+  private slopeBars(j: Journey): RoadShot | "" {
+    const st = j.st, p = j.path;
+    if (st.mode !== "drive" || !p || ![0, 20, 40, 60].some((d) => st.s + d < p.length && Math.abs(p.gradeAt(st.s + d)) > 0.08)) return "";
+    const bends = [-10, 0, 10, 20, 30].some((d) => Math.abs(p.eval(THREE.MathUtils.clamp(st.s + d, 0, p.length), this.pose2).k) > 0.015);
+    return bends && !this.turnWithin(j, -12, 40) ? "lead" : "high";
   }
   private optShot: Shot = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
   // Start a road setup (`kind`, or the next in the rotation), gliding there over `blend` seconds
@@ -1164,6 +1178,7 @@ export class Director {
       const fw = this.freewayPhase(j);
       if ((fw === "up" && this.road !== "high" && this.road !== "aerial") || (fw === "under" && this.road !== "chase")) done = true;
       if (this.road === "lead" && st.mode === "drive" && j.path && st.s + ex.front + 10 > j.path.length - 2) done = true;
+      if (!j.plan.ground.flat && this.road && this.road === this.slopeBars(j) && this.roadOptions(inp).length) done = true;
       if (done && !(this.blendLen !== 0 && this.time - this.blendStart < Math.abs(this.blendLen))) this.startRoad(inp, null, GLIDE);
     }
     this.variant = this.road;

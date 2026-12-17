@@ -101,7 +101,7 @@ export const FIELDS: Record<string, string[]> = {
   frTower: ["rect", "hs"],
   frWorks: ["rect", "wall", "floorH"],
   lotBuilding: ["use", "side", "rect", "wall", "floors", "ground", "tile", "awning", "floorH"],
-  hillHouse: ["rect", "wall", "floors", "plinth", "tile", "gable"],
+  hillHouse: ["rect", "wall", "floors", "plinth", "tile", "gable", "stoop"],
   housePath: ["pts"],
   garden: ["rect", "fence", "patio", "shed"],
   whimsyGarden: ["w", "d", "fountain"],
@@ -135,6 +135,8 @@ export const FIELDS: Record<string, string[]> = {
   townSquare: ["rect"],
   bladeSigns: [],
   waterTower: ["x", "z"],
+  viewTower: ["x", "z"],
+  flowers: ["x", "z", "r", "c"],
   billboard: ["r", "top", "side", "ad"],
   falls: ["prof", "rocks", "lights", "boulders"],
 };

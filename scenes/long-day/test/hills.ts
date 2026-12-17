@@ -1357,6 +1357,9 @@ if ((globalThis as any).process.argv[2] === "sweep") {
     const climbing = G.streets.filter((st) => st.inCity && gr.node(st.n0) !== gr.node(st.n1));
     for (const st of climbing) for (let s = 0; s <= st.len; s += 10) { const p = G.facePt(st.id * 2, s, -st.half); for (const dx of [-BLOCK, 0, BLOCK]) for (const dz of [-BLOCK, 0, BLOCK]) addTile(p.x + dx, p.z + dz); }
     for (let d = -20; d <= 260; d += 10) for (const w of [-BLOCK, 0, BLOCK]) addTile(rimX + outX * d + outZ * w, rimZ + outZ * d + outX * w);
+    // (And the tiles that draw the blocks over them: flat Millbrook draws an open hillside's trees with
+    // its block, the hill town with the tile each stands in.)
+    for (const k of [...tiles]) { const [cx, cz] = k.split(",").map(Number), l = G.homesOver(cx, cz); for (let i = 0; i < l.length; i += 2) tiles.add(`${l[i]},${l[i + 1]}`); }
     let calls = 0, flatCalls = 0, cells = 0, hillMs = 0, flatMs = 0, worstMs = 0;
     const counted = (g: Ground, flatOne: boolean) => new Proxy(g, { get(t, k) { const v = (t as any)[k]; return k === "at" ? (x: number, z: number) => { if (flatOne) flatCalls++; else calls++; return (v as Ground["at"]).call(t, x, z); } : v; } }) as Ground;
     const hc = counted(gr, false), fc = counted(FLAT, true);

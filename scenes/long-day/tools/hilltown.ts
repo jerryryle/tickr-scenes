@@ -26,7 +26,7 @@ import { presetJunctionPosts } from "../src/signals.ts";
 import { CLASS_MODELS, deliverableBlocks, stopGoals } from "../src/journey.ts";
 import type { GoalClass } from "../src/journey.ts";
 import type { DriverProbes } from "../src/cityprobes.ts";
-import { cityBatches, LOT_BUILDINGS, FOOT_IN, HILL_CLEAR, HILL_SINK, hillSpan, kerbDoors, lotGround, parkedObstacles, pavementObstacles, siteSquare } from "../src/city.ts";
+import { cityBatches, LOT_BUILDINGS, FOOT_IN, HILL_CLEAR, HILL_SINK, hillSpan, kerbDoors, lotGround, paintedDoorX, parkedObstacles, pavementObstacles, ROW_HOUSE_W, siteSquare, STOOP_RUN } from "../src/city.ts";
 import { FACADE } from "../src/facadetiles.ts";
 import type { TruckModel } from "../src/truckspec.ts";
 import type { CityFileContents } from "../src/cityfile.ts";
@@ -691,12 +691,12 @@ export function hdFieldTrees(P: CityPlan, B: CBlock, rows: Recipe[], S: HdFieldS
 // field's slope there, wherever that slope is HD_HOUSE.slope or more and climbs at most HD_HOUSE.rise
 // across the house's depth, and every corner lies in the block, HD_HOUSE.back m or more from every
 // pavement back, outside every lot grown by HD_HOUSE.lot m and clear of every house already set by
-// HD_HOUSE.gap m. `plinth` is its foundation's height, from hillSpan on P's ground (with its field).
+// HD_HOUSE.gap m, the block's stepped rows (`stepped`) among them. `plinth` is its foundation's height, from hillSpan on P's ground (with its field).
 export const HD_HOUSE = { w: [9, 12], d: [8, 9.5], step: 2, slope: 0.04, rise: 5.5, back: 4, lot: 2, gap: 2.5, tree: 1.5, floors3: 0.3 };
 // On an open hillside (HillTown.houses) the houses stand only within `road.near` m of a pavement,
 // and `road.gap` m apart, two storeys high under pitched roofs.
 export interface HdRoadHouses { near: number; gap: number }
-export function hdBankHouses(P: CityPlan, B: CBlock, avoid: readonly HdPt[][] = [], road: HdRoadHouses | null = null): { rows: Recipe[]; quads: HdPt[][] } {
+export function hdBankHouses(P: CityPlan, B: CBlock, avoid: readonly HdPt[][] = [], road: HdRoadHouses | null = null, stepped: readonly HdPt[][] = []): { rows: Recipe[]; quads: HdPt[][] } {
   const G = P.graph, gr = P.ground, lots = P.fileLots(B.id) ?? [], walls = P.style.walls.residential, tiles = [FACADE.BRICK, FACADE.RESIDENTIAL, FACADE.APARTMENT];
   const taken: HdPt[][] = lots.map((l) => {
     const f = lotFace(l), L = HD_HOUSE.lot;
@@ -710,7 +710,7 @@ export function hdBankHouses(P: CityPlan, B: CBlock, avoid: readonly HdPt[][] = 
   for (let x = Math.min(...xs); x <= Math.max(...xs); x += HD_HOUSE.step) for (let z = Math.min(...zs); z <= Math.max(...zs); z += HD_HOUSE.step) pts.push([x, z]);
   const h = (x: number, z: number, k: number) => hash2(Math.round(x * 10), Math.round(z * 10), B.id, 0x4005e + k);
   pts.sort((p, q) => h(p[0], p[1], 0) - h(q[0], q[1], 0));
-  const rows: Recipe[] = [], quads: HdPt[][] = [];
+  const rows: Recipe[] = [], quads: HdPt[][] = [...stepped];
   for (const [cx, cz] of pts) {
     if (!inPoly(B.poly, cx, cz) || (road && back(cx, cz) > road.near)) continue;
     const gx = (gr.at(cx + 1, cz) - gr.at(cx - 1, cz)) / 2, gz = (gr.at(cx, cz + 1) - gr.at(cx, cz - 1)) / 2, sl = Math.hypot(gx, gz);
@@ -728,6 +728,46 @@ export function hdBankHouses(P: CityPlan, B: CBlock, avoid: readonly HdPt[][] = 
       ...(road ? { tile: FACADE.SIDING, gable: P.style.gables[Math.floor(h(cx, cz, 5) * P.style.gables.length)] } : { tile: tiles[Math.floor(h(cx, cz, 5) * tiles.length)] }) });
   }
   return { rows, quads };
+}
+
+// Stepped rows: touching houses up each straight climbing street of a block, each a hillHouse recipe
+// with a `stoop` (city.ts DRAW.hillHouse), so each stands a step above the one below it. Runs of
+// HD_STEP.run houses stand HD_STEP.gap m apart, which leaves the houses behind a way through. A house's
+// front stands HD_STEP.set m from the pavement's back, its neighbour's 10 cm further, so that their
+// roofs' edges do not meet in one plane. A house is left out where it would leave its block, come
+// within HD_STEP.clear m of a lot, of another street's row or of land in `avoid`, or HD_STEP.back m of
+// another street, and where its ground climbs over HD_STEP.rise m or its steps over HD_STEP.stoop m.
+export const HD_STEP = { depth: 10, run: 6, gap: 3.4, set: 1.6, clear: 0.6, back: 1.2, rise: 4, stoop: 1.8, floors3: 0.4 };
+export function hdStepRows(P: CityPlan, B: CBlock, avoid: readonly HdPt[][] = []): { rows: Recipe[]; quads: HdPt[][] } {
+  const G = P.graph, gr = P.ground, walls = P.style.walls.residential, gables = P.style.gables, S = HD_STEP, W = ROW_HOUSE_W, rows: Recipe[] = [], quads: HdPt[][] = [];
+  const taken = [...hdLotQuads(P, B), ...avoid], near = (p: HdPt[], q: HdPt[]) => p.some(([x, z]) => hdQuadDist(q, x, z) < S.clear) || q.some(([x, z]) => hdQuadDist(p, x, z) < S.clear);
+  for (const f of B.faces) {
+    const st = G.streets[f >> 1], own: HdPt[][] = [], A1 = G.faceA1(f) - 1;
+    if (st.k !== 0 || st.tags.scenic || gr.levelFace(f)) continue;
+    let wall = -1;
+    for (let i = 0, a = G.faceA0(f) + 1; a + W <= A1; i++, a += W + (i % S.run === 0 ? S.gap : 0)) {
+      const h = (k: number) => hash2(f, i, P.seed, 0x57e9 + k), p = G.facePt(f, a + W / 2, S.set + (i % 2) * 0.1), fr = { ox: hdCm(p.x), oz: hdCm(p.z), rot: Math.round(p.h * 1e6) / 1e6 }, rect = [-W / 2, 0, W / 2, S.depth];
+      const q = hdRecipePts({ k: "hillHouse", at: [fr.ox, fr.oz, fr.rot] }, rect[0], rect[1], rect[2], rect[3]).slice(0, 4);
+      wall = (wall + 1 + Math.floor(h(0) * (walls.length - 1))) % walls.length;   // (never its neighbour's colour)
+      if (!q.every(([x, z]) => inPoly(B.poly, x, z) && B.faces.every((g) => g === f || hdBackDist(G, g, x, z) >= S.back)) || [...taken, ...quads].some((o) => near(q, o))) continue;
+      const [lo, hi] = hillSpan(gr, fr, rect), stoop = hdStoop(gr, fr, rect, hi);
+      if (hi - lo > S.rise || stoop > S.stoop) continue;
+      own.push(q);
+      rows.push({ k: "hillHouse", at: [fr.ox, fr.oz, fr.rot], rect, wall: walls[wall], floors: 2 + (h(1) < S.floors3 ? 1 : 0), plinth: hdCm(hi - lo + HILL_SINK + HILL_CLEAR), tile: FACADE.SIDING, gable: gables[Math.floor(h(2) * gables.length)], stoop });
+    }
+    quads.push(...own);
+  }
+  return { rows, quads };
+}
+// How far a stepped house's floor stands over the ground at the foot of its steps, when the ground
+// under it reaches up to `hi`.
+function hdStoop(gr: Ground, fr: { ox: number; oz: number; rot: number }, rect: readonly number[], hi: number): number {
+  const [x, z] = frameApply(fr, paintedDoorX(rect[0], rect[2]), rect[1] - STOOP_RUN);
+  return hdCm(Math.max(0, hi + HILL_CLEAR - gr.at(x, z)));
+}
+// The corners of each of block B's lots.
+function hdLotQuads(P: CityPlan, B: CBlock): HdPt[][] {
+  return (P.fileLots(B.id) ?? []).map((l) => ([[l.a0, 0], [l.a1, 0], [l.a1, l.depth], [l.a0, l.depth]] as HdPt[]).map(([a, m]) => { const p = P.graph.facePt(lotFace(l), a, m); return [p.x, p.z] as HdPt; }));
 }
 // Whether recipe r is a tree or conifer inside one of the bank houses' quads or within HD_HOUSE.tree
 // of one.
@@ -784,18 +824,31 @@ export function hdReadBack(P: CityPlan, written: { F: CityFile; C: CityFileConte
 // 1 cm of its floor nor falls under its foundation's foot; it lies in its tier block, HD_HOUSE.back
 // m or more from every pavement back, clear of every lot and of every other house by HD_HOUSE.gap
 // less 5 cm, keeps every tree HD_HOUSE.tree less 5 cm off, and climbs at most HD_HOUSE.rise across
-// its depth.
+// its depth. Every house of a stepped row (hdStepRows) stands on its foundation likewise, with steps as
+// high as its door, in its block, HD_STEP.back m from every pavement, off every lot, over no other
+// house and as far from every tree.
+const hdShrunk = (q: HdPt[]): HdPt[] => { const x = (q[0][0] + q[2][0]) / 2, z = (q[0][1] + q[2][1]) / 2; return q.map(([a, b]) => [a + (x - a) * 0.02, b + (z - b) * 0.02]); };
 export function hdHouseChecks(P: CityPlan, problems: string[], facts: string[], open: (block: number) => boolean = () => false) {
   const G = P.graph, gr = P.ground, all: { b: number; q: HdPt[] }[] = [];
-  let n = 0, walk = 0, lo = Infinity, hi = 0;
+  let n = 0, steps = 0, walk = 0, lo = Infinity, hi = 0;
   const bad = (m: string) => { if (problems.filter((p) => p.startsWith("F9")).length < 10) problems.push(`F9: ${m}`); };
   for (const B of G.blocks) for (const r of P.contents?.blocks.get(B.id) ?? []) {
     if (r.k !== "hillHouse") continue;
-    n++;
     const at = r.at!, fr = { ox: at[0], oz: at[1], rot: at[2] }, rect = r.rect as number[], plinth = r.plinth as number, [y0, y1] = hillSpan(gr, fr, rect);
     const q = ([[rect[0], rect[1]], [rect[2], rect[1]], [rect[2], rect[3]], [rect[0], rect[3]]] as HdPt[]).map(([x, z]) => frameApply(fr, x, z) as HdPt);
-    const where = `block ${B.kx},${B.kz} at ${at[0]}, ${at[1]}`;
-    lo = Math.min(lo, plinth); hi = Math.max(hi, plinth); if (plinth >= 2.7) walk++;
+    const where = `block ${B.kx},${B.kz} at ${at[0]}, ${at[1]}`, stepped = typeof r.stoop === "number", overlaps = (o: HdPt[]) => hdShrunk(q).some(([x, z]) => inPoly(o, x, z)) || hdShrunk(o).some(([x, z]) => inPoly(q, x, z));
+    if (stepped) {
+      steps++;
+      if (Math.abs(plinth - (y1 - y0 + HILL_SINK + HILL_CLEAR)) > 0.01) bad(`a stepped house's foundation is ${plinth} m, its ground needs ${(y1 - y0 + HILL_SINK + HILL_CLEAR).toFixed(2)} (${where})`);
+      if (Math.abs((r.stoop as number) - hdStoop(gr, fr, rect, y1)) > 0.01) bad(`a stepped house's steps climb ${r.stoop} m, its door stands ${hdStoop(gr, fr, rect, y1)} over the pavement (${where})`);
+      if (!q.every(([x, z]) => inPoly(B.poly, x, z) && B.faces.every((f) => hdBackDist(G, f, x, z) >= HD_STEP.back - 0.05))) bad(`a stepped house reaches out of its block or over a pavement (${where})`);
+      if (hdLotQuads(P, B).some(overlaps)) bad(`a stepped house on a lot (${where})`);
+      if (all.some((o) => o.b === B.id && overlaps(o.q))) bad(`a stepped house and another house overlap (${where})`);
+      if ((P.contents?.blocks.get(B.id) ?? []).some((t) => hdTreeByHouse(t, [q], 0.05))) bad(`a tree within ${HD_HOUSE.tree} m of a stepped house (${where})`);
+      all.push({ b: B.id, q });
+      continue;
+    }
+    n++; lo = Math.min(lo, plinth); hi = Math.max(hi, plinth); if (plinth >= 2.7) walk++;
     if (!gr.sloped(B.id) || !((P.fileLots(B.id) ?? []).length || open(B.id))) bad(`a bank house off a tier block (${where})`);
     if (Math.abs(plinth - (y1 - y0 + HILL_SINK + HILL_CLEAR)) > 0.01) bad(`a bank house's foundation is ${plinth} m, its ground needs ${(y1 - y0 + HILL_SINK + HILL_CLEAR).toFixed(2)} (${where})`);
     if (y1 - y0 > HD_HOUSE.rise + 0.5) bad(`a bank house's ground climbs ${(y1 - y0).toFixed(2)} m (${where})`);
@@ -812,7 +865,7 @@ export function hdHouseChecks(P: CityPlan, problems: string[], facts: string[], 
     for (const o of all) if (o.b === B.id && (q.some(([x, z]) => inPoly(o.q, x, z) || polyDist(o.q, x, z) < HD_HOUSE.gap - 0.05) || o.q.some(([x, z]) => inPoly(q, x, z)))) { bad(`two bank houses closer than ${HD_HOUSE.gap} m (${where})`); break; }
     all.push({ b: B.id, q });
   }
-  facts.push(`F9. ${n} bank houses on foundations ${lo.toFixed(2)} to ${hi.toFixed(2)} m high, ${walk} with a walk-out storey; each foundation fits its ground within 1 cm.`);
+  facts.push(`F9. ${n} bank houses on foundations ${lo.toFixed(2)} to ${hi.toFixed(2)} m high, ${walk} with a walk-out storey; each foundation fits its ground within 1 cm.${steps ? ` ${steps} houses in stepped rows, each on its own foundation.` : ""}`);
 }
 // F1 to F7 and the rest of check 11: the plan's height field (`stored`, decoded from its file) is
 // the one its spec bakes, sample for sample, and holds what the spec asks of it. F8 is in hdRoofs.
@@ -967,6 +1020,10 @@ export interface HillTown {
   // (The houses of a block that is an open hillside with winding roads, with lots or without:
   // hdBankHouses.)
   houses?: (B: CBlock) => HdRoadHouses | null;
+  // (Whether a tier block has stepped rows up its climbing streets: hdStepRows.)
+  steps?: (B: CBlock) => boolean;
+  // (`clear` is land that the houses off the lots and the field's trees keep off.)
+  clear?: HdPt[][];
   // (What the town adds to its drafted contents, before its field is baked.)
   dress?: (P: CityPlan, C: CityContents) => void;
 }
@@ -1002,10 +1059,10 @@ export function runHillTool(town: HillTown) {
       // from the plan that holds them, and trees set on the field's free land.
       const drafted = cityContentsOf(twin), cleared = hdClearStrips(twin, drafted, T.info);
       town.dress?.(twin, drafted);
-      const P0 = readBack(F2, contentsRowsOf(twin, drafted)), S = hdFieldSpec(P0, town.holds, town.cliff, town.land), K = hdField(S, T.key), avoid = (town.holds ?? []).map((H) => H.poly);
+      const P0 = readBack(F2, contentsRowsOf(twin, drafted)), S = hdFieldSpec(P0, town.holds, town.cliff, town.land), K = hdField(S, T.key), avoid = [...(town.holds ?? []).map((H) => H.poly), ...town.clear ?? []];
       // (The bank houses read the baked field, on a plan that has it; the trees keep clear of them.)
       const PF = readBack({ ...F2, field: fieldOf(K.grid) }, contentsRowsOf(twin, drafted));
-      let trees = 0, rocks = 0, houses = 0, felled = 0;
+      let trees = 0, rocks = 0, houses = 0, stepped = 0, felled = 0;
       for (const B of twin.graph.blocks) {
         const rows = drafted.blocks.get(B.id);
         if (T.info[B.id].kind !== "tier" || !rows) continue;
@@ -1019,16 +1076,17 @@ export function runHillTool(town: HillTown) {
           return hdFree(S, B, x, z, true);
         };
         // (A tier block with no lots, a rock face, has no bank houses.)
-        const road = town.houses?.(B) ?? null, H = road || (PF.fileLots(B.id) ?? []).length ? hdBankHouses(PF, PF.graph.blocks[B.id], avoid, road) : { rows: [], quads: [] }, kept = rows.filter((r) => !hdTreeByHouse(r, [...H.quads, ...avoid]) && !onCrag(r));
+        const row = town.steps?.(B) ? hdStepRows(PF, PF.graph.blocks[B.id], avoid) : { rows: [], quads: [] };
+        const road = town.houses?.(B) ?? null, H = road || (PF.fileLots(B.id) ?? []).length ? hdBankHouses(PF, PF.graph.blocks[B.id], avoid, road, row.quads) : { rows: [], quads: row.quads }, kept = rows.filter((r) => !hdTreeByHouse(r, [...H.quads, ...avoid]) && !onCrag(r));
         const add = hdFieldTrees(P0, P0.graph.blocks[B.id], kept, S, K.grid, [...H.quads, ...avoid], crag).map((r) => (r.k === "tree" && town.tree ? town.tree(r) : r));
-        rocks += add.filter((r) => r.k === "rock").length; trees += add.length - add.filter((r) => r.k === "rock").length; houses += H.rows.length; felled += rows.length - kept.length;
-        drafted.blocks.set(B.id, [...kept, ...H.rows, ...add]);
+        rocks += add.filter((r) => r.k === "rock").length; trees += add.length - add.filter((r) => r.k === "rock").length; houses += H.rows.length; stepped += row.rows.length; felled += rows.length - kept.length;
+        drafted.blocks.set(B.id, [...kept, ...row.rows, ...H.rows, ...add]);
       }
       for (const H of town.holds ?? []) {
         const B = H.recipe && twin.graph.blocks.find((C) => inPoly(C.poly, H.poly[0][0], H.poly[0][1]));
         if (B) drafted.blocks.set(B.id, [...drafted.blocks.get(B.id) ?? [], H.recipe!]);
       }
-      T.notes.push(`${cleared} gardens, sheds and planters cleared off tier land outside the lots' open areas; ${houses} bank houses and ${trees} trees set on the field's free land${rocks ? ` and ${rocks} rocks on its crags` : ""}, and ${felled} drafted trees cleared from round the houses`);
+      T.notes.push(`${cleared} gardens, sheds and planters cleared off tier land outside the lots' open areas; ${houses} bank houses${stepped ? `, ${stepped} houses in stepped rows` : ""} and ${trees} trees set on the field's free land${rocks ? ` and ${rocks} rocks on its crags` : ""}, and ${felled} drafted trees cleared from round the houses`);
       C = contentsRowsOf(twin, drafted);
       F2 = { ...F2, field: fieldOf(K.grid) };
       P = readBack(F2, C);

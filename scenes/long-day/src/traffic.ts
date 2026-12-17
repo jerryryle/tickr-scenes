@@ -74,6 +74,8 @@ const TRAFFIC_SPAWN = [70, 150], TRAFFIC_DESPAWN = 175;
 const STUCK_GONE = 55;   // s a vehicle may stand before it is gone (longer than a red light lasts: signals.ts, five phases at most)
 // A driver in the middle of each range spawn draws from: a cast car's.
 const DRIVER_MID = { dT: 1.4, dS0: 2, dA: 1.8, dB: 2.4, dV: 1, gapT: 2 };
+const CABLE_END = 18;   // m: how far short of its line's end a cable car stands, its middle
+const CABLE_ROOM = 18;   // m: the room left behind a cable car at its line's end, where it crosses to the other track (carCircles)
 const CABLE_LAYOVER = 8;   // s: how long a cable car stands at the end of its line before it turns round (turnRound)
 const TRUCK_CUT_ROOM = 4;   // m: the least room a car leaves before the truck's nose, moving over in front of it (and a second and a half at its speed)
 const TRUCK_ROOM = 0.1;   // m: the least a car's circles leave the truck's, moving (truckGap)
@@ -258,9 +260,14 @@ export class Traffic {
     if (before < 8) return null;
     const mv = this.validMove(G, d, cable);
     if (mv < 0) return null;
-    // (On along the next street half its length at most, where the next plan picks up: short of
-    // the corner after it, leaving that turn its room.)
-    return { kind, cable, route: { d, before, edges: [mv], after: Math.min(30, G.faceLen(mv) / 2), through: true } };
+    return { kind, cable, route: { d, before, edges: [mv], after: this.planEnd(G, mv, cable), through: true } };
+  }
+  // How far along dedge mv a plan ends: half its length at most, where the next plan picks up, short of
+  // the corner after it, leaving that turn its room. A cable car on its line's last street goes on to the
+  // line's end.
+  private planEnd(G: CityGraph, mv: number, cable: boolean) {
+    const len = G.faceLen(mv);
+    return cable && !this.wayOn(G, mv, true, 1) ? Math.max(len / 2, len - CABLE_END) : Math.min(30, len / 2);
   }
   // Whether a vehicle of `kind` fits on route r now, and the path and the speed it starts at; null
   // where it does not. A drawn one keeps 14 m from everything, is out of the truck's sight (`eye`),
@@ -1052,11 +1059,11 @@ export class Traffic {
     return null;
   }
   // The plan on from the end of path p (`a` along its last street): through the next node by a
-  // move picked now, half the street after it at most; null where there is no way on.
+  // move picked now, as far as planEnd; null where there is no way on.
   private planOn(G: CityGraph, p: Path, cable: boolean, a: number, mv = this.validMove(G, p.endEdge, cable)): Path | null {
     if (mv < 0) return null;
     const d = p.endEdge;
-    return new Path(G, { d, before: G.faceLen(d) - a, edges: [mv], after: Math.min(30, G.faceLen(mv) / 2), through: true, lane: p.endLane });
+    return new Path(G, { d, before: G.faceLen(d) - a, edges: [mv], after: this.planEnd(G, mv, cable), through: true, lane: p.endLane });
   }
   // The dedge on from the end of dedge d, by a move picked at random, that stays on the city's
   // streets (a cable car: straight on along its tracks), or -1.
@@ -1188,6 +1195,8 @@ export class Traffic {
   private carCircles(c: Car, out: Obstacle[]) {
     const fx = Math.cos(c.yaw), fz = -Math.sin(c.yaw), R = circleRow(c.kind.len, c.kind.width);
     for (let i = 0; i < R.n; i++) { const q = -R.e + R.d * i; out.push({ x: c.x + fx * q, z: c.z + fz * q, r: R.r, owner: c.id }); }
+    // (And behind a cable car on its line's last stretch, the room it crosses over in once it turns round.)
+    if (c.cable && !c.next) for (let q = R.e + R.d; q <= R.e + CABLE_ROOM; q += R.d) out.push({ x: c.x - fx * q, z: c.z - fz * q, r: R.r, owner: c.id });
   }
   // A true deadlock: following who is stopped behind whom from this car comes back to it (two
   // cars turning left across each other, a ring of cars round an intersection). The lowest id

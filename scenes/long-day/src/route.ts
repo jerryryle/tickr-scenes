@@ -672,6 +672,7 @@ export class Path {
 // kerb lane (truck swaps park two vehicles nose to tail there).
 export interface Goal { d: number; after: number; straight?: boolean }
 const TURN_COST: Record<Move, number> = { S: 0, R: 14, L: 26 };
+const SCENIC_COST = 0.5;   // what a metre of a street tagged scenic counts as, so the truck goes a little out of its way to drive it
 
 // Cheapest route from the start (dedge d, `before` metres short of its end) to any goal: A* over
 // dedges (no U-turns), costed by length and turns. The first move is made at the node being
@@ -706,7 +707,7 @@ export function planRoute(G: CityGraph, d: number, before: number, goals: Goal[]
           return { d, before, edges: [...st.edges, mv.to], after: gl.after };
         }
       if (ok && !ok(mv.to)) continue;
-      const g = st.g + G.streets[mv.to >> 1].len + TURN_COST[mv.move];
+      const on = G.streets[mv.to >> 1], g = st.g + on.len * (on.tags.scenic ? SCENIC_COST : 1) + TURN_COST[mv.move];
       open.push({ d: mv.to, g, f: g + h(mv.to), edges: [...st.edges, mv.to] });
     }
   }

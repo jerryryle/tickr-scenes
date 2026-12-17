@@ -296,8 +296,8 @@ A hill town is a city whose ground climbs. Its city file is format 2, each of it
 carries a height, and its streets and level blocks take their heights from the junctions. Its
 sloped blocks take theirs from the file's baked height field. Millbrook (`brick-millbrook`),
 Ravensgate (`victorian-ravensgate`), Dry Gulch (`desert-dry-gulch`), Ferryport (`port-ferryport`),
-Cedar Junction (`mainstreet-cedar-junction`) and Maple Falls (`mainstreet-maple-falls`) are the hill
-towns, and each is drawn whole by its own drafting tool, as "The drafting tools" describes. Every
+Cedar Junction (`mainstreet-cedar-junction`), Maple Falls (`mainstreet-maple-falls`) and Twin Peaks
+Bay (`coastal-twin-peaks-bay`) are the hill towns, and each is drawn whole by its own drafting tool, as "The drafting tools" describes. Every
 format-1 city is flat, and it is drawn, driven and filmed exactly as it was before hill towns
 existed.
 
@@ -500,6 +500,45 @@ in every season. The town has 294 nodes, joints included, 405 streets and 112 bl
 blocks are delivered to: the pond and river's six and the courthouse's island. Its steepest street
 climbs at 24.9%.
 
+### Twin Peaks Bay
+
+Twin Peaks Bay is a coastal town on two steep peaks that stand side by side over the sea, its streets
+lined with touching, gabled row houses. Its parts are these, and `tools/baydraft.ts` holds the numbers
+in its spec.
+
+1. **The peaks** are West Peak at 70 m and East Peak at 65 m, each with one level block as its
+   crown, and a saddle at 34 m between them. Their contours are square to the street grid, so on a
+   flank either the rows or the columns are level and every block keeps a level face. A park with a
+   white view tower (`viewTower` in `src/decor.ts`) fills West Peak's crown, and low offices stand on
+   East Peak's.
+2. **The row houses** stand in two kinds. On a level street each lot holds a row of two or three
+   (`lotBuilding`'s use `row`). Up a climbing street runs a stepped row (`hdStepRows` in
+   `tools/hilltown.ts`), each house a step above the one below it, on its own foundation, with steps
+   from the pavement to its door. Runs of `HD_STEP.run` houses have gaps between them for the paths
+   of the bank houses behind.
+3. **The northern bench** is level at 17 m between two knolls at 31 m. It holds the Ryder lot and
+   four warehouses.
+4. **The waterfront** is level at 0 along the shore. It holds the docks, and downtown starts there
+   and climbs the lowest slope. Its towers (`TP_FLOORS`) are tallest on the level, and lower beside
+   Saddle St, which looks down between them to the bay.
+5. **The shopping streets** (`TP_SHOPS`) are Ivy St across the saddle's south side and two blocks of
+   Marina Ave. Shops also stand in about half of the saddle's blocks.
+6. **The parks** (`TP_PARKS`) are West Peak's crown and three other level blocks. Each has a pavilion
+   on every street, where the truck delivers.
+7. **The cable lines** (`TP_CABLES`) run straight down Powder St, Saddle St and Signal St, each from
+   the bench to the shore. A cable car turns round on the level street at each end.
+8. **Serpentine St** (`TP_WIND`) is a winding road down the bay side of West Peak, with six bends of
+   25 m radius. Low flowers fill the land between its bends. Bank houses and the hillside's trees
+   keep about 30 m off it (`TP_CLEAR`), so they do not hide it from below. Its streets carry the `scenic`
+   tag, which halves their cost to the route planner.
+
+A block beside a crown has its stops on the crown's street alone: its lots on lower streets are marked
+`back`, so a truck that serves it climbs to the top.
+
+The town has 231 nodes, joints included, 408 streets and 178 blocks. Its 128 sloped blocks hold 1,511
+lots and 1,892 stepped houses, all 178 blocks are delivered to, every one of them by a
+tractor-trailer, and its steepest street climbs at 24.9%.
+
 ### Winding roads
 
 A **winding road** is a chain of streets, straights and arcs, that meet at **joints**. A joint
@@ -550,8 +589,9 @@ gives the model in full, and its parts are these.
    The town keeps its own ground at 0 within `HD_SHORE` of the shore line, which refusal check F5
    holds every junction and field sample to.
 
-A hill town has no freeway and no tagged street (an elevated line, a cable car or a
-monorail), and `src/cityfile.ts` refuses a format-2 file that has one.
+A hill town may have cable car streets. It has no freeway, elevated line or monorail, and
+`src/cityfile.ts` refuses a format-2 file that has one. A cable car's streets are straight, because a
+curved street is drawn without tracks, and each leads straight on into the next.
 
 ### The ground lookup
 
@@ -674,8 +714,11 @@ kerb. `make cedardraft` runs `tools/cedardraft.ts` for Cedar Junction, with its 
 winding road's corners into arcs, sets lamps along the bends and stands the water tower on the
 crown. `make mapledraft` runs `tools/mapledraft.ts` for Maple Falls, with its report in
 `build/mapledraft/` and the plan's outline in `build/mapledraft/plan.svg`. Its tool also holds the
-falls' bed, banks and rock face in the field and checks them against the water. It shares the winding
-roads with Cedar Junction's tool through `tools/hillroads.ts`. The rest of this section describes
+falls' bed, banks and rock face in the field and checks them against the water. `make baydraft` runs
+`tools/baydraft.ts` for Twin Peaks Bay, with its report in `build/baydraft/` and the plan's outline in
+`build/baydraft/plan.svg`. Its tool tags the cable lines' streets, and refuses a line that bends, has a
+gap or ends on a street that climbs. Cedar Junction's, Maple Falls' and Twin Peaks Bay's tools share the
+winding roads through `tools/hillroads.ts`. The rest of this section describes
 Millbrook's tool, and the others differ only where
 this paragraph says.
 
@@ -707,8 +750,9 @@ gives it.
 
 `test/hills.ts` checks Millbrook against its flat twin, the same city file without heights.
 Ravensgate's stops and ground are checked by its drafting tool's refusal checks, and the cost of
-every hill town's chunks by `test/chunkcost.ts`.
-Its comment lists its checks: the heights, grades and plateaus, the stops and their footprints,
+every hill town's chunks by `test/chunkcost.ts`. `test/cablehills.ts` checks Twin Peaks Bay's cable
+lines, their rails and the cars that run on them.
+The comment at the top of `test/hills.ts` lists its checks: the heights, grades and plateaus, the stops and their footprints,
 the ground lookup's cost, the streets and junctions, street life, lots and doors, the height
 field, the park recipe and the ring, the trucks at every kind of stop, and the camera's view. With `ARGS="sweep <seed>
 [truck]"` it plays one whole Millbrook visit of that journey seed instead, with the trucks checked

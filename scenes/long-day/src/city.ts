@@ -38,7 +38,7 @@ import { buildGarage } from "./garage.ts";
 import { buildInterchange } from "./interchangebuild.ts";
 import { buildFreewayStreet } from "./freeway.ts";
 import { FW_HALF } from "./freewaygeom.ts";
-import { buildCableTracks, buildElevated, buildTownSquare, DC, fireEscape, flagpole, PAVEMENT, pavementObstacle, drawBillboard, shopNeon, waterTower, FURNITURE } from "./decor.ts";
+import { buildCableTracks, buildElevated, buildTownSquare, DC, fireEscape, flagpole, PAVEMENT, pavementObstacle, drawBillboard, shopNeon, viewTower, waterTower, FURNITURE } from "./decor.ts";
 import { PK } from "./cityprobes.ts";
 import type { FurnitureItem } from "./decor.ts";
 import { facilityAt, LOT_STALL_REAR, LOT_TRACTOR_N, siteLayout } from "./facilities.ts";
@@ -369,7 +369,8 @@ function buildStreetPart(g: Batch, s: Batch, plan: CityPlan, st: CStreet, ox: nu
     // (Node to node, a little on past each end where the line bends on along the next street, so the
     // two close up on the outside of the bend; at the line's end, on over the junction as on the grid.)
     if (st.tags.elevated && axis === 0) buildElevated(s, 9 - lineExt(G, st, 0, "elevated", 4.6), 9 + st.len + lineExt(G, st, 1, "elevated", 4.6));
-    if (st.tags.cable) { if (axis === 1) buildCableTracks(g); else buildCableTracks(g, 9 - lineExt(G, st, 0, "cable", 3), 9 + st.len + lineExt(G, st, 1, "cable", 3)); }
+    // (A flat city's north-south tracks are a grid block long. A hill town's streets have lengths of their own.)
+    if (st.tags.cable) { if (axis === 1 && gr.flat) buildCableTracks(g, 1, 0, BLOCK); else buildCableTracks(g, axis, 9 - lineExt(G, st, 0, "cable", 3), 9 + st.len + lineExt(G, st, 1, "cable", 3)); }
     if (fwCurve) buildFreewayStreet(g, 0, null, null, 9 - lineExt(G, st, 0, "freeway", FW_HALF + 0.4), 9 + st.len + lineExt(G, st, 1, "freeway", FW_HALF + 0.4), frameRot());
     if (fw) {
       const F = plan.freewayFrame!;
@@ -384,8 +385,9 @@ function buildStreetPart(g: Batch, s: Batch, plan: CityPlan, st: CStreet, ox: nu
 // (x0, z0, x1, z1), its front door between two of its bays on side `side` of its block: a `tower`
 // (downtown: its ground floor's tile, its tower's tile and floors), a `shop` (its floors, its
 // upper floors' tile, an awning's colour), a park's `pavilion`, a `house` (set back behind its
-// front garden) or industrial `works` (its one tall floor's height). Its wall's colour; the roof's
-// cap and clutter from its own draws.
+// front garden), a `row` of houses side by side along the pavement (a lot of Twin Peaks Bay's:
+// tools/baydraft.ts), or industrial `works` (its one tall floor's height). Its wall's colour; the
+// roof's cap and clutter from its own draws.
 // Its detail follows its style as the grid's buildings do, drawn from its own seed so the city
 // files name none of it: a house is the style's kind (CityStyle houses), gabled with perhaps a
 // chimney where detached (and where a coastal town's Victorians are), a punched-window bungalow
@@ -395,11 +397,23 @@ function buildStreetPart(g: Batch, s: Batch, plan: CityPlan, st: CStreet, ox: nu
 // The recipes that draw a lot's building over its lot's rect: the shared one, and the Victorian
 // city's (victorian-build.ts lot), which a hill town's field and checks treat alike.
 export const LOT_BUILDINGS: ReadonlySet<string> = new Set(["lotBuilding", "vicLot"]);
-DRAW.lotBuilding = (R, _g, s, rnd) => {
+// Where facadeBox paints the front door of a wall on a building's side 2, from x0 to x1.
+export function paintedDoorX(x0: number, x1: number): number {
+  const bays = Math.max(1, Math.round((x1 - x0) / BAY));
+  return x1 - (x1 - x0) * (Math.floor(bays / 2) + 0.5) / bays;
+}
+// A row's houses are each about ROW_HOUSE_W wide.
+export const ROW_HOUSE_W = 5.6;
+// A row house (districts.ts DRAW.rowHouse) in the frame being drawn in, its front on z = z0.
+function rowHouseAt(g: Batch, s: Batch, rnd: Rand, x0: number, x1: number, z0: number, y: number, wall: number, floors: number, gable: number, alt: number) {
+  const [ox, oz] = frontPt(0, 0, 0);
+  inFrame({ ox: -ox, oz: -oz, rot: 0, oy: y - CURB_H }, [g, s], () => DRAW.rowHouse({ k: "rowHouse", side: 0, a0: x0, a1: x1, n0: z0, wall, floors, tile: FACADE.SIDING, gable, alt }, g, s, rnd));
+}
+DRAW.lotBuilding = (R, g, s, rnd) => {
   const [x0, z0, x1, z1] = R.rect as number[], b: Rect = { x0, z0, x1, z1 }, wall = R.wall as number, side = R.side as number;
   const door = (dx0: number, dx1: number, n: number, painted = false) => {
     const bays = Math.max(1, Math.round((dx1 - dx0) / BAY));
-    const a = painted ? dx1 - (dx1 - dx0) * (Math.floor(bays / 2) + 0.5) / bays : bays > 1 ? dx0 + (dx1 - dx0) * Math.round(bays / 2) / bays : (dx0 + dx1) / 2;
+    const a = painted ? paintedDoorX(dx0, dx1) : bays > 1 ? dx0 + (dx1 - dx0) * Math.round(bays / 2) / bays : (dx0 + dx1) / 2;
     if (side >= 0) doorSpot(side, a, n);
   };
   switch (R.use) {
@@ -448,6 +462,20 @@ DRAW.lotBuilding = (R, _g, s, rnd) => {
       } else {
         flatRoof(s, b, top, wall, rnd, kind === "bungalow" ? 1 : 0);
         if (kind === "row") s.span(b.x0, top - 0.35, b.z0 - 0.35, b.x1, top + 0.1, b.z0, shade(wall, 0.7));   // a cornice along its front
+      }
+      break;
+    }
+    case "row": {
+      // (Touching houses fill the lot's width. The first takes the recipe's wall and the rest the style's,
+      // and each has its own roof. `alt` sets neighbours' eaves 4 cm apart.)
+      const n = Math.max(2, Math.round((b.x1 - b.x0) / ROW_HOUSE_W)), w = (b.x1 - b.x0) / n, walls = CS.walls.residential;
+      let c = wall;
+      for (let i = 0; i < n; i++) {
+        const x0 = b.x0 + i * w, x = paintedDoorX(x0, x0 + w);
+        if (i) c = pick(rnd, walls.filter((v) => v !== c));
+        door(x0, x0 + w, b.z0, true);
+        rowHouseAt(g, s, rnd, x0, x0 + w, b.z0, CURB_H, c, (R.floors as number) + (rnd() < 0.35 ? 1 : 0), pick(rnd, CS.gables), i);
+        g.span(x - 0.6, CURB_H, 0.1, x + 0.6, CURB_H + 0.02, b.z0, C.path);
       }
       break;
     }
@@ -761,7 +789,7 @@ export const RULES: { block: ((ground: Batch, solid: Batch, plan: CityPlan, blk:
 // recipe's origin), so no one chunk carries a whole hill; its lots' buildings, along its edges, are
 // drawn with the block as any block's are. A waterfall (falls.ts) is drawn by the tile its lip stands
 // in, whatever block lists it.
-const HILLSIDE_SPAN = 240, HILLSIDE_KINDS = new Set(["tree", "conifer", "rock", "hillHouse", "housePath"]);
+const HILLSIDE_SPAN = 180, HILLSIDE_KINDS = new Set(["tree", "conifer", "rock", "hillHouse", "housePath", "flowers"]);
 const openHillside = (b: CBlock) => { const xs = b.poly.map((p) => p[0]), zs = b.poly.map((p) => p[1]); return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) >= HILLSIDE_SPAN; };
 const HILLSIDES = new WeakMap<CityPlan, Map<string, [CBlock, Recipe][]>>();
 function hillsideItems(plan: CityPlan): Map<string, [CBlock, Recipe][]> {
@@ -956,7 +984,7 @@ function slopeGreen(c: number): number {
 // one on a sloped block only on a lot's level pad); anything else, a site and the block's own
 // ground included, at the block's base. A site's block is a plateau (tools/hilldraft.ts refuses one
 // that is not), so its base is the plateau's height.
-const POINT_KINDS = new Set(["tree", "conifer", "planter", "shed", "carPark", "containers", "waterTower", "vicKeep", "rock"]);
+const POINT_KINDS = new Set(["tree", "conifer", "planter", "shed", "carPark", "containers", "waterTower", "viewTower", "vicKeep", "rock", "flowers"]);
 export const TREE_SINK = 0.3;
 export function recipeLift(plan: CityPlan, blk: CBlock, r: Recipe): number {
   const gr = plan.ground, at = r.at;
@@ -1008,8 +1036,22 @@ export function hillSpan(gr: Ground, fr: Frame2, rect: number[]): [number, numbe
   }
   return [lo, hi];
 }
-DRAW.hillHouse = (R, _g, s, rnd) => {
+// A house of a stepped row (tools/hilltown.ts hdStepRows) is a hill house with a `stoop`: it fronts a
+// climbing street, its foundation is painted as its wall is, and steps climb the `stoop` metres
+// from the ground at its front door to its floor, within STOOP_RUN of its front.
+export const STOOP_RUN = 1.4;
+const STOOP_RISE = 0.28;
+DRAW.hillHouse = (R, g, s, rnd) => {
   const [x0, z0, x1, z1] = R.rect as number[], b: Rect = { x0, z0, x1, z1 }, wall = R.wall as number, plinth = R.plinth as number, tile = R.tile as number;
+  if (typeof R.stoop === "number") {
+    const base = shade(wall, 0.8), x = paintedDoorX(x0, x1), n = Math.max(1, Math.ceil(R.stoop / STOOP_RISE)), mid = (x0 + x1) / 2;
+    facadeBox(s, x0, z0, x1, z1, 0, [{ tile: FACADE.BLANK, floors: 1, floorH: plinth }], base);
+    // (The foundation stands out under the bay window, which fills the front beside the door.)
+    s.span(mid + 0.35, 0, z0 - 0.55, x1 - 0.35, plinth, z0, base);
+    rowHouseAt(g, s, rnd, x0, x1, z0, plinth, wall, R.floors as number, R.gable as number, 0);
+    for (let i = 0; i < n; i++) s.span(x - 0.6, plinth - R.stoop - 0.4, z0 - STOOP_RUN * (i + 1) / n, x + 0.6, plinth + 0.02 - R.stoop * i / n, z0 - STOOP_RUN * i / n, 0xa8a49a);
+    return;
+  }
   // (The foundation: a walk-out storey on the front (side 2) where it is a storey high, its door in
   // its lowest storey; blank stone on the other sides, and all round where it is lower.)
   const n = Math.floor(plinth / 2.7), blank = FACADE.BLANK;
@@ -1065,6 +1107,14 @@ DRAW.townSquare = (R, g, s, rnd) => {
 DRAW.bladeSigns = (_R, _g, s) => { const uv = facilityUV(); if (uv) for (let side = 0; side < 4; side++) bladeSign(s, side, DC.quads, uv); };
 // The town's water tower with its name, at (x, z).
 DRAW.waterTower = (R, _g, s) => { waterTower(s, R.x as number, R.z as number, DC.takeSlot ? DC.takeSlot(DC.plan.name.toUpperCase(), { bg: "#a8c4d8", fg: "#1d2f5a", logo: false }) : null); };
+// The white view tower on a hill town's crown, at (x, z).
+DRAW.viewTower = (R, _g, s) => { viewTower(s, R.x as number, R.z as number); };
+// A low clump of flowers `r` across its half, at (x, z) on a hill: in winter a bare bush, or a white one
+// where snow lies.
+DRAW.flowers = (R, _g, s) => {
+  const r = R.r as number, K = DC.plan.climate, color = K?.snowCover ? 0xe4eaee : K?.season === "winter" ? 0x5f6f48 : R.c as number;
+  s.ico(R.x as number, CURB_H + 0.1, R.z as number, r, color, 0.65, r * 40);
+};
 // A billboard on the roof `r` (its top `top`), facing side `side`, its ad (decor.ts AD_POOLS).
 DRAW.billboard = (R, _g, s) => { drawBillboard(s, rectFrom(R.r), R.top as number, R.side as number, R.ad as [string, number]); };
 

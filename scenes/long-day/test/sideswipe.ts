@@ -28,7 +28,9 @@
 // rental lot. Seed 7's city 7 and seed 11's city 25 were dropped once traffic moved across only as
 // it rolls on and drew each vehicle at its body's heading (traffic.ts steer), when no vehicle came
 // that close any more. Seed 11's city 6 was dropped once traffic standing still never moved across
-// and saw a parked truck before it turned in behind it, when no vehicle came that close any more.
+// and saw a parked truck before it turned in behind it, when no vehicle came that close any more. Seed
+// 2539665337's city 16 was dropped once Twin Peaks Bay was redrawn as a hill town and its stops' blocks
+// were gone. Seed 5's city 3, from test/passing.ts, stands in: cars pass within 0.1 m of the truck there.
 import * as THREE from "three@0.187.0";
 import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
@@ -49,7 +51,7 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
 // long it runs.
 type Case = { seed: number; city: number; from: number; secs?: number; visits: [VisitSpec, VisitSpec] };
 const CASES: Case[] = [
-  {"seed":2539665337,"city":15,"from":1643,"secs":1946,"visits":[{"city":"coastal-twin-peaks-bay","arriveBy":"r57","truck":"box26","season":"summer","weather":"clear","snow":false,"freight":{"cargo":"paper","units":13,"truck":"box26"},"index":15,"clock":29509,"jobs":2539665337,"dressing":1061105417,"gags":3462661134,"drive":2539665337,"stops":[{"stops":[{"kind":"pickup","at":"-10,0","cargo":"carTires","units":4,"job":19},{"kind":"pickup","at":"-11,1","cargo":"boxes","units":8,"job":40},{"kind":"drop","at":"-11,-1","cargo":"boxes","units":3,"job":40},{"kind":"drop","at":"-11,-2","cargo":"carTires","units":4,"job":19},{"kind":"drop","at":"-12,-1","cargo":"boxes","units":3,"job":40},{"kind":"drop","at":"-7,-1","cargo":"boxes","units":2,"job":40}],"counter":40,"noSwap":false,"intercity":false},{"stops":[{"kind":"pickup","at":"-11,1","cargo":"boxes","units":8,"job":46},{"kind":"depart"}],"counter":46,"noSwap":true,"intercity":true}]},{"city":"brick-millbrook","arriveBy":"r44","freight":{"cargo":"boxes","units":8,"truck":"box26"},"index":16,"season":"autumn","weather":"clear","snow":false}]},
+  {"seed":5,"city":3,"from":170.2,"secs":1940,"visits":[{"city":"brick-ironworks","arriveBy":"r62","truck":"box26","season":"summer","weather":"clear","snow":false,"freight":{"cargo":"appliances","units":4,"truck":"box26"},"index":3,"clock":5652.8,"jobs":5,"dressing":3752608673,"gags":2011887867,"drive":5,"stops":[]},{"city":"metro-midtown","arriveBy":"r40","freight":{"cargo":"kegs","units":8,"truck":"box26"},"index":4,"season":"autumn","weather":"rain","snow":false}]},
 ];
 {
   const proc = (globalThis as any).process, OVERLAP_MAX = 0.4, NEAR_MIN = 0.5, errs: string[] = [];
