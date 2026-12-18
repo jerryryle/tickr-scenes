@@ -380,6 +380,26 @@ seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It coun
 moments, and prints the share that show something of the city's own large enough to read, the kinds
 that carry them, and the peak triangles and draw calls beside the city's saved baseline.
 
+#### Elm Grove
+
+Elm Grove is a college town of red brick, pale stone and slate under tall elms, hung with the
+college's maroon and gold. Trim, streetlights and elms carry the look on nearly every street, and the
+campus stands out over the roofs.
+
+1. Every stock street tree is an elm (`elmTree`), and more stand between them on the streets the truck
+   uses most, so that the two rows make an avenue. A crown stays 4.6 m or more from the street's centre
+   line, which leaves the high camera a clear slot between the rows. The script shortens a crown that
+   would meet a building.
+2. The trim gives shops and halls brick gables, stone copings, pennants and cupolas. It gives houses
+   porches or tall white columns. It is all in the solid batch, since a waving flag would add a draw
+   call to each chunk that has no signals.
+3. The college's owl stands on plinths along the pavements in ten paint schemes. Four giant ones stand
+   on park lawns and on the two roundabout islands.
+4. The landmarks are Old Main's clock tower, the library's dome, the chapel and the observatory, whose
+   dome is a mover that turns. The other movers are the college band on six lawns and 63 hot-air
+   balloons, which are spread over a grid so that a few are always near.
+5. The city's cell of the facade atlas is one sheet that `elmPic` cuts into banners, signs and posters.
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
