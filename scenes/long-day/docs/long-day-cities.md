@@ -1003,7 +1003,7 @@ city's time and the planner read of it.
 
 The world asset keeps the packed data out of the scene's source. tickr saves at most 4 MB of a
 scene's source, and with the data in the source it was 20.8 MB. With the data and the 2D art in the asset
-and the comments stripped (`scripts/flatten.ts --strip-comments`), it is 2.9 MB.
+and the comments stripped (`scripts/flatten.ts --strip-comments`), it is 3.1 MB.
 
 The scene never imports the city files, the contents files or the road maps. Before every build of
 the scene, a test or a tool, the Makefile runs `tools/pack.ts`, which reads every city's folder and

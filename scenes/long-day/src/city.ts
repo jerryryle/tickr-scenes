@@ -101,7 +101,7 @@ export type FleetBuilder = (stalls: StallPose[]) => THREE.Object3D | null;
 export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((text: string, style: SignStyle) => ReturnType<SignAtlas["uv"]> | null) | null, ground = fieldBatch(plan, cx, cz)) {
   const seed = plan.seed, G = plan.graph, T = G.tile(cx, cz), ox = cx * BLOCK, oz = cz * BLOCK;
   setCityStyle(plan.style, plan.style.theme ? THEME_BUILDS[plan.style.theme.id] : null);
-  CITY_TRIM.on = CITY_DRESS[plan.style.city ?? ""]?.trim ?? null; CITY_TRIM.used = 0;
+  CITY_TRIM.on = BATCH.dry ? null : CITY_DRESS[plan.style.city ?? ""]?.trim ?? null; CITY_TRIM.used = 0;
   const solid = new Batch(), lamps = new Batch();
   const rnd = mulberry32(Math.floor(hash2(cx, cz, seed, 99) * 4294967296));
   setFacadeChunk(cx, cz, seed);

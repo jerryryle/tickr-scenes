@@ -8,7 +8,6 @@
 // file lists its contents, the builders are not run, and each listed recipe is drawn by the same
 // drawer (drawRecipe).
 import { mulberry32 } from "./rng.ts";
-import { BATCH } from "./geom.ts";
 import type { Batch } from "./geom.ts";
 import type { Frame2 } from "./placed.ts";
 import { frameApply, PLACED } from "./placed.ts";
@@ -72,7 +71,7 @@ export function place(k: string, fields: Record<string, unknown>, g: Batch, s: B
 function drawHere(r: Recipe, g: Batch, s: Batch) {
   const d = CT?.draws?.[r.k] ?? DRAW[r.k];   // (a themed city's own drawer for a shared kind: ThemeBuild.draws)
   if (!d) throw new Error(`no drawer for a ${r.k}`);
-  const trim = BATCH.dry ? undefined : CITY_TRIM.on?.[r.k], n0 = s.mark();
+  const trim = CITY_TRIM.on?.[r.k], n0 = s.mark();
   if (trim) WALLS.at = null;
   d(r, g, s, mulberry32(seedOf(r)));
   if (trim) drawTrim(trim, r, g, s, n0);
