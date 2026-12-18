@@ -13,6 +13,7 @@ import { shade } from "./colour.ts";
 import { pavementObstacle } from "./decor.ts";
 import { BEACH_W, inTile, SAND, SAND_WET, SEA_Y } from "./citykit.ts";
 import { CURB_H } from "./grid.ts";
+import { SEA_REACH } from "./outline.ts";
 import type { CityPlan } from "./cityplan.ts";
 
 const CLIFF_LOW = 1, CLIFF_STEP = 6, CLIFF_TAPER = 45;
@@ -59,6 +60,22 @@ export function cliffFace(plan: CityPlan, f: number): boolean {
 // The road's height beside the point (x, z) of shore stretch e.
 export function shoreHeight(plan: CityPlan, e: { nx: number; nz: number }, x: number, z: number): number {
   return plan.ground.flat ? 0 : plan.ground.at(x - e.nx, z - e.nz);
+}
+
+// The camera's floor at (x, z), given the ground's answer y there: over the sea below a cliff, the height of the road
+// beside it, falling to the sea's between FLOOR_NEAR and FLOOR_FAR m out. (Ground.at answers with a junction's
+// height there, as much as 10 m over the road.)
+const FLOOR_NEAR = 14, FLOOR_FAR = 50;
+export function cliffFloor(plan: CityPlan, x: number, z: number, y: number): number {
+  const K = seaCliff(plan);
+  if (!K || plan.outline.coastIn(x, z) + SEA_REACH > 12) return y;
+  let best = Infinity, at: CliffColumn | null = null;
+  for (const { a } of K.panels) { const d = (x - a.x) ** 2 + (z - a.z) ** 2; if (d < best) { best = d; at = a; } }
+  if (!at) return y;
+  // (The road's height between the nearest column and its neighbours, by the grade along the shore there.)
+  const i = K.panels.findIndex((p) => p.a === at), p = K.panels[i], q = K.panels[i - 1] ?? p, dx = p.b.x - q.a.x, dz = p.b.z - q.a.z, l2 = dx * dx + dz * dz;
+  const out = (x - at.x) * at.nx + (z - at.z) * at.nz, road = at.y + ((x - at.x) * dx + (z - at.z) * dz) / l2 * (p.b.y - q.a.y);
+  return out <= 0 ? y : road * (1 - Math.min(1, Math.max(0, (out - FLOOR_NEAR) / (FLOOR_FAR - FLOOR_NEAR))));
 }
 
 function findCliff(plan: CityPlan): SeaCliff | null {

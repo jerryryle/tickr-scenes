@@ -724,7 +724,9 @@ a cliff (`src/seacliff.ts`). Seacliff is the one town with such a road.
    stands. The wall is an obstacle to people on the pavement.
 4. The surf follows the cliff's foot, boats keep 34 m off the shore line, jet skis keep to the beaches, and
    the gulls over the shore fly above the road (`src/sealife.ts`, `src/crowd.ts`).
-5. The drafting tool holds the field beyond the shore road at the road's own height, because nothing draws
+5. The camera's floor over the sea beside the cliff is the road's height, and it falls to the sea's between 14
+   and 50 m out (`cliffFloor`).
+6. The drafting tool holds the field beyond the shore road at the road's own height, because nothing draws
    it there and samples at the sea's height would bound the slope behind the road (`HillTown.bluff` in
    `tools/hilltown.ts`).
 
