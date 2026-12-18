@@ -8,6 +8,7 @@
 // + FACADE_KINDS * variant), its mask also saying which pixels are glass lit from inside after dark, and how
 // brightly. Primitives in the same batch keep aux.z = -1 and render as plain vertex colour, so a
 // chunk's buildings, roofs and trim are a single draw call.
+import { WALLS } from "./contents.ts";
 import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
 import { PLACED, toTile } from "./placed.ts";
@@ -205,6 +206,8 @@ export function facadeBox(b: Batch, x0: number, z0: number, x1: number, z1: numb
   const variant = buildingVariant(x0 + x1, z0 + z1);
   doorTile = withVariant(doorTile, variant);
   let y = y0;
+  const W = WALLS.at, size = (x1 - x0) * (z1 - z0);
+  if (!W || size > (W.x1 - W.x0) * (W.z1 - W.z0)) WALLS.at = { x0, z0, x1, z1, top: y0 + bands.reduce((a, q) => a + q.floors * q.floorH, 0) };
   bands.forEach((band, bi) => {
     const h = band.floors * band.floorH;
     for (let s = 0; s < 4; s++) {

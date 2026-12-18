@@ -44,13 +44,26 @@ export const MOVER_REACH = 230;   // m: past the streamed city's fogged edge
 // recipe of the city's own (decor.ts pavementObstacle), since a chunk knows nothing of it.
 export interface CityMark { name: string; at: [x: number, z: number, rot: number]; draw(b: Batch): void; lights?(b: Batch): void }
 export const MARK_REACH = 420;   // m: a landmark has faded into the haze here on a clear day
-export const MARK_FAR = 1600;    // m: the camera's far plane in a city with landmarks: past the farthest across any town, so none is cut off
 // The distance at which a clear day's fog is full in town (engine.ts setViewDistance, with
 // STREAM_RADIUS cells streamed), and the heights over the ground between which a landmark goes from
 // the land's fog to its own: its foot fades with the streets round it, which are not built beyond.
 const MARK_FOG = 180, MARK_FOOT = [3, 18];
-// Whether a city's plan has landmarks, which its camera's far plane needs to know (longday.ts).
-export const hasMarks = (plan: CityPlan) => !!CITY_DRESS[plan.style.city ?? ""]?.marks;
+// A landmark is drawn past the camera's far plane, which stays at the fog's end so that the streets out
+// there are still culled. Past four fifths of the way to the plane its depth is squeezed into what is
+// left short of it, in order, which all distances to the horizon fit. (The streets that far off are
+// lost in the fog.)
+function pastFar<M extends THREE.Material>(m: M): M {
+  const prev = m.onBeforeCompile.bind(m), prevKey = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = (shader, r) => {
+    prev(shader, r);
+    shader.vertexShader = shader.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>
+      float markEnd = -projectionMatrix[2][2], markFar = projectionMatrix[3][2] / (1.0 - markEnd), markFrom = markEnd + projectionMatrix[3][2] / (0.8 * markFar);
+      float markAt = gl_Position.z / gl_Position.w;
+      if (gl_Position.w > 0.0 && markAt > markFrom) gl_Position.z = gl_Position.w * (markFrom + (markAt - markFrom) * (0.99999 - markFrom) / (markEnd - markFrom));`);
+  };
+  m.customProgramCacheKey = () => prevKey() + "|pastFar";
+  return m;
+}
 
 // The solid movers' material: the plain shading of vehicles, without the streetlight that falls on
 // them, which keeps it short (a program's first draw costs by its length: docs/board-performance.md).
@@ -95,8 +108,8 @@ export class CityMovers {
   // `base`: the ground's material, as the sea's is made from (SeaLife), so the landmarks' programs are
   // the sea's; `lit` gives it the streetlight that falls on everything in the world.
   constructor(private readonly world: THREE.Object3D, private readonly back: THREE.Object3D, base: THREE.Material, lit: (m: THREE.Material) => void) {
-    this.markMat = farFog(base.clone(), this.markFog.solid); lit(this.markMat);
-    this.markLight = farFog(new THREE.MeshBasicMaterial({ vertexColors: true }), this.markFog.light);
+    this.markMat = pastFar(farFog(base.clone(), this.markFog.solid)); lit(this.markMat);
+    this.markLight = pastFar(farFog(new THREE.MeshBasicMaterial({ vertexColors: true }), this.markFog.light));
   }
 
   // Both materials' programs, made on a speck at the start, so the first city with movers stalls no
@@ -183,7 +196,7 @@ export class CityMovers {
       }
       for (const g of list) g.dispose();
       list.length = 0;
-      const mesh = new THREE.Mesh(all, mat); this.markMeshes.push(mesh); this.world.add(mesh);
+      const mesh = new THREE.Mesh(all, mat); mesh.frustumCulled = false; this.markMeshes.push(mesh); this.world.add(mesh);
     }
   }
   // The height that what flies past (x, z) keeps above, so it goes over the landmarks: 0 where there is

@@ -85,6 +85,8 @@ src/
   world-roads.ts                         the world graph's roads and the world map's layout
   city-metro/
     metro-style.ts                       the metro style
+    midtown-look.ts                      Midtown's own colours, and its recipes' fields
+    midtown-dress.ts                     Midtown's own drawing ("A city's own dressing")
   city-whimsy/
     whimsy-style.ts                      the whimsy style
     whimsy-theme.ts                      its per-frame work: the works' machinery, the cartoon trucks
@@ -144,6 +146,7 @@ src/
 src_world/
   roads/road-r12.ts                      a road map
   art/attsigns.ts                        a painting of the 2D art: the attraction signs
+  art/panel-metro-midtown.ts             Midtown's painted panel
   city-metro/
     grand-central/
       grand-central.ts                   a city file
@@ -289,6 +292,61 @@ lot cutting, infill fitting and the grid builders' splits. The scene never runs 
 catalogue city's file lists its contents. The drafting tools import them, which installs them in
 `RULES` in `src/city.ts`, and they draw through `place()` in `src/contents.ts`, which records each
 recipe as it draws it.
+
+### A city's own dressing
+
+A city can have a look, recipes, movers, landmarks and painted panels that no other city has.
+Nineteen cities have a place for them: every metro, desert, coastal, main street and port city, and
+Ironworks. A dressing changes what a city looks like and leaves its layout, districts, sites, routes
+and traffic as its style and its city file make them, and a city whose dressing is empty is drawn
+exactly as its style draws it.
+
+Each city has files of its own, so two cities are dressed without touching the same file. Their
+top-level names start with the city's prefix, which `OWN_CITIES` in `src/citylooks.ts` gives:
+
+| File | What it holds |
+| --- | --- |
+| `src/city-<style>/<slug>-look.ts` | It holds the colours, weather and trees laid over the style (`CityLook` in `src/styles.ts`), and the fields of the city's own recipe kinds. The journey reads it, so it draws nothing. |
+| `src/city-<style>/<slug>-dress.ts` | It holds everything that draws (`CityDress` in `src/citydress.ts`). |
+| `tools/dress/<city id>.ts` | It is the script that places the recipes. |
+| `src_world/art/panel-<city id>.ts` | It paints the city's cell of the facade atlas. |
+
+**The dressing script.** `make dress CITY=<id>` writes the city file and the contents file from the
+stock ones, which are the files at the commit `DRESS_STOCK` in `tools/dress/kit.ts`. It starts from
+them every time, so running a script again gives the same files. It first repaints the stock recipes:
+a colour or a facade tile that came from one of the style's lists becomes the entry at the same place
+in the city's own list. The script then adds recipes through the `Dresser`, whose helpers find
+pavement spots, strips behind a pavement, pairs of posts across a street and flat roofs, all clear of
+the crews' work areas, doors, driveways and whatever stands there. The helpers give no place in a tile
+that already holds `DK_CAP` triangles. The contents files of these cities are the script's output, so
+a change goes into the script.
+
+**Trim.** `CityDress.trim` draws more on every stock piece of a kind, such as a cupola on every barn.
+It runs when the chunk is built and is told the piece's walls, their height and the side that faces
+the street, so it needs no recipes. A chunk takes `TRIM_MAX` triangles of it and none past `TRIM_FULL`
+(`src/contents.ts`). `CityDress.lamp` draws the city's own streetlight where each of the usual ones
+stands.
+
+**Movers.** `src/citymovers.ts` draws everything a city has that moves and is not traffic: cable
+cars, wheels, birds, beams of light. A pose is a function of the journey time, so a visit can be
+shown from any moment. All of a city's solid movers are one draw call and its beams a second.
+
+**Landmarks.** `CityDress.marks` are tall things seen over the roofs from far off. They are the only
+drawing of the thing, they fade into the haze at `markReach` instead of at the streets' fogged edge,
+and they cost two draw calls for a whole city, one for the bodies and one for the lights.
+
+**Painted panels.** The facade atlas has a cell of 256 by 152 pixels for each of these cities, which
+can also be read as four frames of 128 by 76. `panelTile` in `src/facadetiles.ts` gives the facade
+tile that shows the cell still, lit after dark, or as a video of its four frames.
+
+**Smoke, mist and the sea.** `CityDress.smoke` lists sources of smoke, steam or spray, of which the
+eight nearest are drawn (`src/stacksmoke.ts`). `CityLook.mist` gives the least fog at an hour.
+`CityDress.sea` gives a port's ship and lighthouse a shape, a place or colours of their own.
+
+**What a glance shows.** `make glance CITY=<id>` renders 24 moments spread over visits from several
+seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It counts three times as many
+moments, and prints the share that show something of the city's own large enough to read, the kinds
+that carry them, and the peak triangles and draw calls beside the city's saved baseline.
 
 ### Named districts
 

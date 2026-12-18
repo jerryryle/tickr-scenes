@@ -55,6 +55,7 @@ export interface BatchModel { pos: Float32Array; nrm: Float32Array; col: Float32
 export const BATCH = { dry: false };
 const TRI_PLAIN = { x: 0, y: 0, z: -1 }, TRI_UP = [0, 1, 0] as const;
 
+export interface Bounds3 { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number }
 export class Batch {
   private pos = new Float32Array(36 * 3 * 64);
   private nrm = new Float32Array(36 * 3 * 64);
@@ -294,6 +295,17 @@ export class Batch {
   get vertexCount() { return this.n; }
   // Vertices written so far (a mark for transformFrom).
   mark() { return this.n; }
+  // The bounds of the vertices written since mark n0; null with none.
+  boundsFrom(n0: number): Bounds3 | null {
+    if (this.n <= n0) return null;
+    const b: Bounds3 = { x0: Infinity, y0: Infinity, z0: Infinity, x1: -Infinity, y1: -Infinity, z1: -Infinity }, p = this.pos;
+    for (let i = n0 * 3; i < this.n * 3; i += 3) {
+      if (p[i] < b.x0) b.x0 = p[i]; if (p[i] > b.x1) b.x1 = p[i];
+      if (p[i + 1] < b.y0) b.y0 = p[i + 1]; if (p[i + 1] > b.y1) b.y1 = p[i + 1];
+      if (p[i + 2] < b.z0) b.z0 = p[i + 2]; if (p[i + 2] > b.z1) b.z1 = p[i + 2];
+    }
+    return b;
+  }
   // Scale the vertices written since mark n0 by k about (cx, cy, cz) (normals keep: the scale is uniform).
   scaleFrom(n0: number, k: number, cx: number, cy: number, cz: number) {
     const P = this.pos;
