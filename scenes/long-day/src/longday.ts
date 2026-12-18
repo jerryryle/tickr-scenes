@@ -210,7 +210,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     if (trafficView) trafficView.ryder = look;
     const dockOf = (bx: number, bz: number) => { const L = siteLayout(journey.plan, bx, bz); return L.kind === "dock" ? L : null; };
     for (const th of THEMES) th.city?.(journey.plan, dockOf);   // (each theme's landmark: theme.ts)
-    const falls = fallsOf(journey.plan).length > 0;
+    const falls = journey.plan.hasFalls;
     townRadius = falls ? FALLS_RADIUS : STREAM_RADIUS; engine.hazeStart = falls ? fallsHaze : () => HAZE_START;
     engine.seaFar = Math.max(journey.plan.outline.sea !== null ? SEA_FAR : falls ? FALLS_FAR : 0, hasMarks(journey.plan) ? MARK_FAR : 0);
     setLampReach(!journey.plan.ground.flat, journey.plan.ground.peak);
