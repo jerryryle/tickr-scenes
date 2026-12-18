@@ -88,7 +88,7 @@ export class Ambient {
 
   // `time` is journey time, so the trains are where they would be after a scrub too. The blimp is
   // drawn `alpha` of the way from its last step to this one.
-  update(time: number, alpha: number, plan: CityPlan, focus: THREE.Vector3, active: boolean, blimp: Blimp) {
+  update(time: number, alpha: number, plan: CityPlan, focus: THREE.Vector3, active: boolean, blimp: Blimp, over: { clearOver(x: number, z: number): number }) {
     const flies = active && !Number.isNaN(blimp.x), whimsy = plan.style.theme?.id === "whimsy";
     this.blimp.visible = flies && !whimsy; this.balloon.visible = flies && whimsy;
     // Elevated trains on the line nearest the focus: TRAINS of them, evenly spaced round a loop
@@ -117,7 +117,9 @@ export class Ambient {
     // (Over a hill town both fly higher by its highest ground, a junction or the height field, so
     // they clear its crown's roofs: tools/hilldraft.ts HILL_PEAK and its check F8.)
     const lift = plan.ground.peak;
-    this.blimp.position.set(blimp.px + (blimp.x - blimp.px) * alpha, 62 + lift, blimp.z);
+    // (And over a city's own tall landmarks it climbs to pass above them: citymovers.ts.)
+    const bx = blimp.px + (blimp.x - blimp.px) * alpha;
+    this.blimp.position.set(bx, Math.max(62 + lift, over.clearOver(bx, blimp.z)), blimp.z);
     this.blimp.rotation.set(0, 0, 0.04 * Math.sin(time * 0.4));
     // (The balloon rides a little lower, bobbing, its basket swaying and the whole turning slowly.)
     this.balloon.position.set(this.blimp.position.x, 52 + lift + 1.5 * Math.sin(time * 0.3), blimp.z);

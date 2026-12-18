@@ -46,7 +46,7 @@ import { FleetBaker } from "./fleet.ts";
 import { COUNTRY_CLEAR, CountryWorld, TRUCK_STOP_MODELS, truckStopLooks } from "./countryworld.ts";
 import { ElevatedReach } from "./elevated.ts";
 import { Monorail } from "./monorail.ts";
-import { CityMovers } from "./citymovers.ts";
+import { CityMovers, hasMarks, MARK_FAR } from "./citymovers.ts";
 import { StackSmoke } from "./stacksmoke.ts";
 import { FreewayReach, FreewayTraffic, HeadSpots } from "./freeway.ts";
 import { Frame, FW_TIP } from "./freewaygeom.ts";
@@ -212,7 +212,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     for (const th of THEMES) th.city?.(journey.plan, dockOf);   // (each theme's landmark: theme.ts)
     const falls = fallsOf(journey.plan).length > 0;
     townRadius = falls ? FALLS_RADIUS : STREAM_RADIUS; engine.hazeStart = falls ? fallsHaze : () => HAZE_START;
-    engine.seaFar = journey.plan.outline.sea !== null ? SEA_FAR : falls ? FALLS_FAR : 0;
+    engine.seaFar = Math.max(journey.plan.outline.sea !== null ? SEA_FAR : falls ? FALLS_FAR : 0, hasMarks(journey.plan) ? MARK_FAR : 0);
     setLampReach(!journey.plan.ground.flat, journey.plan.ground.peak);
     EXACT_FOG.value = journey.plan.ground.flat ? 0 : 1;
     engine.setSky(journey.plan.style.sky);
@@ -711,6 +711,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     if (pr && pr.road === journey.arrivalRoad) return { city: st.city, p: rise(pr.road.gateS - pr.s) };
     return { city: st.city, p: 1 };
   }
+  let inTown = 0;      // how far the journey's own city stands on the skyline (backdropState)
   let fogClear = -1;   // the view distance in use (eased through the edge of town)
 
   // The engine, the hazards and the brake hiss through a stop (the crew works the doors). A truck
@@ -876,7 +877,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       elevatedReach.exact = PREVIEW;   // (as countryWorld's)
       monorail = new Monorail(engine.world, engine.scene, mats.solid);
       stackSmoke = new StackSmoke(engine.world, puffs.clouds);
-      cityMovers = new CityMovers(engine.world, backdrop.scene, backdrop.mat);
+      cityMovers = new CityMovers(engine.world, backdrop.scene, engine.mats.ground, applyLampLight);
       cityMovers.exact = PREVIEW;   // (as countryWorld's)
       freewayReach = new FreewayReach(engine.world, mats.ground, mats.solid);   // (not the solid material: the truck's see-through spotlight leaves the freeway be)
       freewayReach.exact = PREVIEW;
@@ -956,7 +957,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       trafficView.time = shown; trafficView.draw(traffic, alpha, crowd.clowns, journey.plan.ground);
       testCam?.drawn?.();   // (the "traffic" view follows a vehicle as drawn this frame: TrafficView.vehiclePose)
       crowd.draw(crowdView, alpha, shown, journey.hourAt(shown));
-      ambient.update(shown, alpha, journey.plan, testCam?.streams() ? focus : truck.root.position, inCity, blimp);
+      ambient.update(shown, alpha, journey.plan, testCam?.streams() ? focus : truck.root.position, inCity, blimp, cityMovers);
       monorail.update(shown, journey.plan);
       stackSmoke.update(shown, journey.plan, truck.root.position.x, truck.root.position.z);
       seaLife.update(shown);
@@ -968,15 +969,17 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
         const bd = backdropState(pr);
         const bc = bd.city === journey.st.city ? { style: journey.plan.style, seed: journey.st.citySeed } : { style: journey.exitRoad!.inp.toStyle, seed: journey.visits.citySeed(bd.city) };
         if (backdrop.built !== `${bc.style.id}/${bc.seed}`) backdrop.build(bc.style, bc.seed);
-        backdrop.setPresence(bd.p);
-        // (A far landmark is drawn from the plan, so it comes with its city and rises over 8 s.)
-        cityMovers.update(shown, journey.plan, engine.camera.position, bd.city === journey.st.city ? bd.p * smooth(Math.min(1, (shown - journey.st.cityStart) / 8)) : 0);
+        backdrop.setPresence(bd.p); inTown = bd.city === journey.st.city ? bd.p : 0;
+        // (Its landmarks are drawn from the plan, so they come with their city and rise over 8 s.)
+        cityMovers.update(shown, journey.plan, engine.camera.position, inTown * smooth(Math.min(1, (shown - journey.st.cityStart) / 8)));
       }
       // (The preview draws every sign before the frame, so a scrubbed frame shows the same signs.)
       if (PREVIEW) { signAtlas.bake(Infinity); plateAtlas.bake(Infinity); } else { signAtlas.bake(); plateAtlas.bake(); }
       marquee.update(shown);
       // Time of day from the clock, weather from the city (blended along the country road).
       const weather = road ? road.weatherAt(journey.countryU) : weatherMix(journey.climate.weather);
+      // (A city's own mist is the least fog it has at this hour, and thins out with its skyline on the road.)
+      if (journey.plan.style.mist) weather.fog = Math.max(weather.fog, journey.plan.style.mist(journey.hourAt(shown)) * inTown);
       const sky = road ? skyTmp.setHex(journey.plan.style.sky).lerp(skyTmp2.setHex(road.inp.toStyle.sky), road.blendAt(journey.countryS)).getHex() : journey.plan.style.sky;
       atmosphere.update(t, engine, backdrop, sky, weather, truck.toon, Math.max(truck.toon, truck.carriage, truck.atomic));
       for (const th of THEMES) th.frame?.(parts, shown, weather);   // (the trucks' looks, the themes' skies: theme.ts)

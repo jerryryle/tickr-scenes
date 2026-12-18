@@ -6,15 +6,21 @@
 // They cost two draw calls at most. One BatchedMesh holds every solid mover in one short material,
 // and a second holds the beams, drawn in the backdrop's pass (backdrop.ts) as Futura's searchlights
 // are, so that a beam shows over the roofs. A copy beyond its reach, or that its pose hides, or out of
-// the frame is not drawn, and a batch with nothing near makes no call. The city's landmark that shows
-// from all over town (CityDress.far) is here too, a third call in a city that has one.
+// the frame is not drawn, and a batch with nothing near makes no call.
+//
+// Its tall landmarks (CityDress.marks) are here too. A chunk's landmark fades out with the land by
+// about 150 m, so each of these is drawn whole by one mesh that stands all through the visit, in the
+// sea's material (sealife.ts farFog), which fogs over a longer way, and is never in a chunk as well.
+// A second mesh holds their lights after dark. The two cost two draw calls.
 import * as THREE from "three@0.187.0";
 import { applyLampGlow } from "./atmosphere.ts";
 import { CITY_DRESS } from "./citydress.ts";
 import type { CityPlan } from "./cityplan.ts";
 import { applyExactFog } from "./engine.ts";
-import { Batch } from "./geom.ts";
-import { NIGHT_GLOW } from "./nightlight.ts";
+import { Batch, keepWarm } from "./geom.ts";
+import { LAMPS_ON, NIGHT_GLOW } from "./nightlight.ts";
+import { OCCLUSION } from "./occlusion.ts";
+import { farFog } from "./sealife.ts";
 
 // Where a copy is: its origin in the world, turned by `roll` about its own x, then `pitch` about z,
 // then `yaw` about y (a heading, as a vehicle's: +x goes to (cos yaw, -sin yaw)), and its scale.
@@ -25,12 +31,26 @@ export interface CityMover {
   // warm lamp after dark), -3 and -4 (head and tail lamps) and -6 (its own colour after dark). A beam's
   // colours are light added to the sky, so black is nothing.
   draw(b: Batch): void;
-  n?: number;                                        // copies (1 when not given)
+  n?: number;                                        // copies (1 when not given): a fleet, or one at each of several sites
   pose(t: number, i: number, p: MoverPose): void;    // copy i at journey time t (s)
   reach?: number;                                    // m from the camera to its origin within which it is drawn (MOVER_REACH; a beam's, anywhere)
   beam?: boolean;                                    // drawn as light, only after dark
 }
+const FLY_ROOM = 130, FLY_OVER = 16;   // m (clearOver)
 export const MOVER_REACH = 230;   // m: past the streamed city's fogged edge
+
+// A tall landmark: its shape about its own origin, the ground under (at[0], at[1]), turned by at[2].
+// Its lights are boxes that shine after dark. What it stands on the pavement with is registered by a
+// recipe of the city's own (decor.ts pavementObstacle), since a chunk knows nothing of it.
+export interface CityMark { name: string; at: [x: number, z: number, rot: number]; draw(b: Batch): void; lights?(b: Batch): void }
+export const MARK_REACH = 420;   // m: a landmark has faded into the haze here on a clear day
+export const MARK_FAR = 1600;    // m: the camera's far plane in a city with landmarks: past the farthest across any town, so none is cut off
+// The distance at which a clear day's fog is full in town (engine.ts setViewDistance, with
+// STREAM_RADIUS cells streamed), and the heights over the ground between which a landmark goes from
+// the land's fog to its own: its foot fades with the streets round it, which are not built beyond.
+const MARK_FOG = 180, MARK_FOOT = [3, 18];
+// Whether a city's plan has landmarks, which its camera's far plane needs to know (longday.ts).
+export const hasMarks = (plan: CityPlan) => !!CITY_DRESS[plan.style.city ?? ""]?.marks;
 
 // The solid movers' material: the plain shading of vehicles, without the streetlight that falls on
 // them, which keeps it short (a program's first draw costs by its length: docs/board-performance.md).
@@ -62,17 +82,31 @@ export class CityMovers {
   private queue: CityMover[] = [];        // (shapes still to be drawn, one a frame)
   private shapes = new Map<CityMover, THREE.BufferGeometry>();
   private batches: MoverBatch[] = [];
-  private far: THREE.Mesh | null = null; private farDue = false;
+  private marks: CityMark[] = []; private markPlan: CityPlan | null = null;
+  private markGeos: { solid: THREE.BufferGeometry[]; light: THREE.BufferGeometry[]; map: ReturnType<typeof OCCLUSION.add>[] } = { solid: [], light: [], map: [] };
+  private markMeshes: THREE.Mesh[] = [];
+  private tops: { x: number; z: number; top: number }[] = [];   // (where the landmarks stand tall, for what flies: clearOver)
+  private readonly markFog = { solid: { value: 1 }, light: { value: 1 } };
+  private readonly markMat: THREE.Material; private readonly markLight: THREE.MeshBasicMaterial;
   private readonly pose: MoverPose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, scale: 1, show: true };
   private readonly mat = new THREE.Matrix4(); private readonly q = new THREE.Quaternion(); private readonly e = new THREE.Euler(0, 0, 0, "YZX"); private readonly v = new THREE.Vector3(); private readonly s = new THREE.Vector3();
   exact = false;   // (a scrubbed frame shows the movers the played one does: every shape drawn at once)
 
-  // `farMat`: the backdrop's material, which the atmosphere tints.
-  constructor(private readonly world: THREE.Object3D, private readonly back: THREE.Object3D, private readonly farMat: THREE.Material) {}
+  // `base`: the ground's material, as the sea's is made from (SeaLife), so the landmarks' programs are
+  // the sea's; `lit` gives it the streetlight that falls on everything in the world.
+  constructor(private readonly world: THREE.Object3D, private readonly back: THREE.Object3D, base: THREE.Material, lit: (m: THREE.Material) => void) {
+    this.markMat = farFog(base.clone(), this.markFog.solid); lit(this.markMat);
+    this.markLight = farFog(new THREE.MeshBasicMaterial({ vertexColors: true }), this.markFog.light);
+  }
 
   // Both materials' programs, made on a speck at the start, so the first city with movers stalls no
   // frame (geom.ts keepWarm).
   warm(parent: THREE.Object3D) {
+    for (const mat of [this.markMat, this.markLight]) {
+      const b = new Batch(); b.box(0, 0, 0, 1, 1, 1, 0);
+      const g = b.build(mat)!.geometry; g.setAttribute("aLow", new THREE.BufferAttribute(new Float32Array(g.getAttribute("position").count), 1));
+      keepWarm(parent, g, mat);
+    }
     for (const [mat, to] of [[this.solid, parent], [this.light, this.back]] as const) {
       const b = new Batch(); b.aux.set(0, 0, -6); b.box(0, 0, 0, 1, 1, 1, 0x000000);
       const m = this.batchOf([b.build(mat)!.geometry], mat);
@@ -99,8 +133,10 @@ export class CityMovers {
   private clear() {
     for (const b of this.batches) { b.mesh.removeFromParent(); b.mesh.dispose(); }
     for (const g of this.shapes.values()) g.dispose();
-    if (this.far) { this.far.removeFromParent(); this.far.geometry.dispose(); this.far = null; }
-    this.batches = []; this.shapes.clear();
+    for (const m of this.markMeshes) { m.removeFromParent(); m.geometry.dispose(); }
+    for (const g of [...this.markGeos.solid, ...this.markGeos.light]) g.dispose();
+    for (const f of this.markGeos.map) OCCLUSION.remove(f);
+    this.batches = []; this.shapes.clear(); this.markMeshes = []; this.markGeos = { solid: [], light: [], map: [] }; this.tops = [];
   }
   // The city's batches, once every shape is drawn.
   private gather(all: CityMover[]) {
@@ -114,27 +150,70 @@ export class CityMovers {
     for (const g of this.shapes.values()) g.dispose();
     this.shapes.clear();
   }
+  // One landmark's shape and its lights, placed, with how far each vertex fogs as the land does
+  // (sealife.ts farFog's aLow); it goes into the camera's map of what stands in its way.
+  private mark(m: CityMark, plan: CityPlan) {
+    const g0 = plan.ground.at(m.at[0], m.at[1]), M = this.mat.makeRotationY(m.at[2]).setPosition(m.at[0], g0, m.at[1]);
+    for (const [list, mat, fn] of [[this.markGeos.solid, this.markMat, m.draw], [this.markGeos.light, this.markLight, m.lights]] as const) {
+      const b = new Batch(); fn?.call(m, b);
+      const mesh = b.build(mat);
+      if (!mesh) continue;
+      const g = mesh.geometry.applyMatrix4(M), P = g.getAttribute("position") as THREE.BufferAttribute, low = new Float32Array(P.count), cells = new Map<string, number>();
+      for (let i = 0; i < P.count; i++) {
+        const x = P.getX(i), y = P.getY(i), z = P.getZ(i), u = Math.max(0, Math.min(1, (y - plan.ground.at(x, z) - MARK_FOOT[0]) / (MARK_FOOT[1] - MARK_FOOT[0])));
+        low[i] = 1 - u * u * (3 - 2 * u);
+        const k = `${Math.round(x / 20)},${Math.round(z / 20)}`;
+        if (y > (cells.get(k) ?? 30)) cells.set(k, y);
+      }
+      g.setAttribute("aLow", new THREE.BufferAttribute(low, 1));
+      list.push(g);
+      if (list !== this.markGeos.solid) continue;
+      for (const [k, top] of cells) { const [x, z] = k.split(",").map(Number); this.tops.push({ x: x * 20, z: z * 20, top }); }
+      this.markGeos.map.push(OCCLUSION.add(mesh, 0, 0, [], "mark", null, 0, "all"));
+    }
+  }
+  private joinMarks() {
+    for (const [list, mat] of [[this.markGeos.solid, this.markMat], [this.markGeos.light, this.markLight]] as const) {
+      if (!list.length) continue;
+      const all = new THREE.BufferGeometry();
+      for (const name of ["position", "normal", "color", "aLow"]) {
+        const as = list.map((g) => g.getAttribute(name) as THREE.BufferAttribute), one = as[0], arr = new (one.array as any).constructor(as.reduce((n, a) => n + a.array.length, 0));
+        let o = 0; for (const a of as) { arr.set(a.array, o); o += a.array.length; }
+        all.setAttribute(name, new THREE.BufferAttribute(arr, one.itemSize, one.normalized));
+      }
+      for (const g of list) g.dispose();
+      list.length = 0;
+      const mesh = new THREE.Mesh(all, mat); this.markMeshes.push(mesh); this.world.add(mesh);
+    }
+  }
+  // The height that what flies past (x, z) keeps above, so it goes over the landmarks: 0 where there is
+  // none within FLY_ROOM m, and "y" at least FLY_OVER m over the top of one it passes.
+  clearOver(x: number, z: number): number {
+    let y = 0;
+    for (const t of this.tops) { const d = Math.hypot(t.x - x, t.z - z); if (d < FLY_ROOM) { const u = Math.min(1, (FLY_ROOM - d) / (FLY_ROOM - 45)); y = Math.max(y, (t.top + FLY_OVER) * u * u * (3 - 2 * u)); } }
+    return y;
+  }
   private movers: CityMover[] = [];
 
   // The plan's movers at journey time t, seen from `cam`. `presence` is how far the town's skyline
-  // stands (Backdrop.setPresence), by which its far landmark rises.
+  // stands (Backdrop.setPresence), by which its landmarks rise.
   update(t: number, plan: CityPlan, cam: THREE.Vector3, presence: number) {
     const D = CITY_DRESS[plan.style.city ?? ""];
     if (plan !== this.plan) {
       this.plan = plan; this.clear();
-      this.movers = D?.movers?.(plan) ?? []; this.queue = [...this.movers]; this.farDue = !!D?.far;
+      this.movers = D?.movers?.(plan) ?? []; this.queue = [...this.movers]; this.marks = [...(D?.marks?.(plan) ?? [])]; this.markFog.solid.value = this.markFog.light.value = MARK_FOG / (D?.markReach ?? MARK_REACH);
     }
     if (this.queue.length) {
       do { const m = this.queue.shift()!; this.shapes.set(m, this.shapeOf(m)); } while (this.exact && this.queue.length);
       if (!this.queue.length) this.gather(this.movers);
-    } else if (this.farDue) {
-      this.farDue = false;
-      const b = new Batch(); D!.far!(b, plan); this.far = b.build(this.farMat);
-      if (this.far) { this.far.frustumCulled = false; this.back.add(this.far); }
+    }
+    if (this.marks.length && (this.exact || !this.queue.length)) {
+      do this.mark(this.marks.shift()!, plan); while (this.exact && this.marks.length);
+      if (!this.marks.length) this.joinMarks();
     }
     this.world.localToWorld(this.v.set(0, 0, 0));
     const ox = this.v.x, oz = this.v.z;
-    if (this.far) { this.far.position.set(ox - cam.x, 0, oz - cam.z); this.far.scale.y = Math.max(0.001, presence); this.far.visible = presence > 0.01; }
+    for (const m of this.markMeshes) { m.scale.y = Math.max(0.001, presence); m.visible = presence > 0.01 && (m.material !== this.markLight || LAMPS_ON.value > 0.05); }
     const night = NIGHT_GLOW.value, p = this.pose;
     this.light.opacity = night;
     for (const { mesh, items } of this.batches) {
@@ -157,11 +236,17 @@ export class CityMovers {
     }
   }
 
-  // The middle and radius of each copy drawn this frame, seen from `cam`, for tools/glance.ts.
-  drawn(cam: THREE.Vector3, each: (x: number, y: number, z: number, r: number) => void) {
+  // The middle and radius of each copy drawn this frame, seen from `cam`, and of each landmark (its
+  // upper half, which shows over the roofs), with how far off it counts as seen, for tools/run/glance.ts.
+  drawn(cam: THREE.Vector3, each: (k: string, x: number, y: number, z: number, r: number, far: number) => void) {
+    const D = this.plan && CITY_DRESS[this.plan.style.city ?? ""], reach = D?.markReach ?? MARK_REACH;
+    for (const m of this.markMeshes.length ? D!.marks!(this.plan!) : []) {
+      const tall = this.tops.filter((t) => Math.hypot(t.x - m.at[0], t.z - m.at[1]) < 60).reduce((a, t) => Math.max(a, t.top), 20);
+      each(`mark ${m.name}`, m.at[0], tall * 0.75, m.at[1], 4, reach);
+    }
     const sp = new THREE.Sphere();
     for (const { mesh, items } of this.batches) if (mesh.visible) items.forEach(({ ids }, k) => {
-      for (const id of ids) if (mesh.getVisibleAt(id)) { mesh.getMatrixAt(id, this.mat); mesh.getBoundingSphereAt(k, sp); sp.applyMatrix4(this.mat); const o = mesh.material === this.light ? 1 : 0; each(sp.center.x + o * cam.x, sp.center.y, sp.center.z + o * cam.z, sp.radius); }
+      for (const id of ids) if (mesh.getVisibleAt(id)) { mesh.getMatrixAt(id, this.mat); mesh.getBoundingSphereAt(k, sp); sp.applyMatrix4(this.mat); const o = mesh.material === this.light ? 1 : 0; each(o ? `beam ${k}` : `mover ${k}`, sp.center.x + o * cam.x, sp.center.y, sp.center.z + o * cam.z, sp.radius, o ? 900 : MOVER_REACH + sp.radius); }
     });
   }
 }

@@ -282,12 +282,12 @@ export class Dresser {
 
   // ---- repainting ---------------------------------------------------------------------------------
   // A recipe holds its colours and tiles, drawn from its style's lists when the city was drafted. Each
-  // one that came from a list the city's look replaces is drawn again from the new list, by a hash of
-  // what the recipe is and where; a colour from no list (a landmark's) stays. A repainted
+  // one that came from a list the city's look replaces takes the new list's entry at the same place
+  // (counting round again when the new list is shorter); a colour from no list (a landmark's) stays. A repainted
   // building keeps its seed, so its doors and details stay where they are.
   private repaint() {
     const old = STYLES[this.file.style], look = OWN_CITIES[this.id].look, now = cityStyleOf(this.file);
-    const w = look.walls ?? {}, swap = (from: readonly number[], to: readonly number[], v: unknown, h: number) => typeof v === "number" && from.includes(v) && to.length ? to[Math.floor(h * to.length)] : v;
+    const w = look.walls ?? {}, swap = (from: readonly number[], to: readonly number[], v: unknown) => typeof v === "number" && from.includes(v) && to.length ? to[from.indexOf(v) % to.length] : v;
     type District = "downtown" | "commercial" | "residential" | "industrial";
     const WALL: Record<string, District> = { tower: "downtown", shop: "commercial", pavilion: "commercial", house: "residential", works: "industrial" };
     for (const r of this.all()) {
@@ -295,11 +295,11 @@ export class Dresser {
       const wall = (f: string, d: District, v = r[f]) => {
         // (An L-shaped block draws from more than one district's list; the district it is in comes first.)
         const ds = [d, ...(["downtown", "commercial", "residential", "industrial"] as District[]).filter((x) => x !== d)], from = ds.find((x) => old.walls[x].includes(v as number));
-        return from && w[from] ? swap(old.walls[from], w[from]!, v, h(1)) : v;
+        return from && w[from] ? swap(old.walls[from], w[from]!, v) : v;
       };
-      const tile = (f: string, list: "towerTiles" | "upperTiles") => { if (look[list] && r[f] !== undefined) r[f] = swap(old[list], now[list], r[f], h(2)); };
-      const gable = () => { if (look.gables && r.gable !== undefined) r.gable = swap(old.gables, now.gables, r.gable, h(3)); };
-      const awning = () => { if (look.awnings && r.awning !== undefined) r.awning = swap(old.awnings, now.awnings, r.awning, h(4)); };
+      const tile = (f: string, list: "towerTiles" | "upperTiles") => { if (look[list] && r[f] !== undefined) r[f] = swap(old[list], now[list], r[f]); };
+      const gable = () => { if (look.gables && r.gable !== undefined) r.gable = swap(old.gables, now.gables, r.gable); };
+      const awning = () => { if (look.awnings && r.awning !== undefined) r.awning = swap(old.awnings, now.awnings, r.awning); };
       switch (r.k) {
         case "tree":
           if (look.trees?.kinds) r.kind = Math.floor(h(5) * now.trees.kinds.length);
@@ -310,13 +310,13 @@ export class Dresser {
           r.wall = wall("wall", "commercial"); tile("tile", "upperTiles"); awning();
           if (look.neon !== undefined && (r.side as number) >= 0) { if (h(7) < now.neon) r.neon = true; else delete r.neon; }
           break;
-        case "podiumTower": { const same = r.wall === r.towerWall; r.wall = wall("wall", "downtown"); r.towerWall = same ? r.wall : (w.downtown ? swap(old.walls.downtown, w.downtown, r.towerWall, h(8)) : r.towerWall); tile("tile", "towerTiles"); break; }
+        case "podiumTower": { const same = r.wall === r.towerWall; r.wall = wall("wall", "downtown"); r.towerWall = same ? r.wall : (w.downtown ? swap(old.walls.downtown, w.downtown, r.towerWall) : r.towerWall); tile("tile", "towerTiles"); break; }
         case "court": r.wall = wall("wall", "residential"); tile("tile", "upperTiles"); break;
         case "house": case "rowHouse": case "hillHouse": case "closeHouse": r.wall = wall("wall", "residential"); gable(); break;
         case "shed": r.wall = wall("wall", "residential"); break;
         case "garden": if (r.shed !== undefined) r.shed = wall("shed", "residential"); break;
         case "warehouse":
-          if (!WAREHOUSE_WALLS.includes(r.wall as number) || w.industrial) r.wall = w.industrial && WAREHOUSE_WALLS.includes(r.wall as number) ? swap(WAREHOUSE_WALLS, w.industrial, r.wall, h(1)) : wall("wall", "industrial");
+          if (!WAREHOUSE_WALLS.includes(r.wall as number) || w.industrial) r.wall = w.industrial && WAREHOUSE_WALLS.includes(r.wall as number) ? swap(WAREHOUSE_WALLS, w.industrial, r.wall) : wall("wall", "industrial");
           if (r.annex) { const A = r.annex as { wall: number }; r.annex = { ...A, wall: wall("annex", "downtown", A.wall) }; }
           break;
         default: continue;

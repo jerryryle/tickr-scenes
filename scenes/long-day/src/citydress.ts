@@ -1,10 +1,10 @@
 // What each city with a dressing of its own draws beside the stock recipes (docs/long-day-cities.md,
-// "A city's own dressing"): its drawers, its backdrop, its landmark seen from all over town, its
-// movers (citymovers.ts) and its smoke (stacksmoke.ts). A city's are in its own file, so that two
-// cities are dressed without touching the same one.
+// "A city's own dressing"): its drawers, its backdrop, its tall landmarks and its
+// movers (citymovers.ts), its smoke (stacksmoke.ts) and its sea (sealife.ts). A city's are in its own
+// file, so that two cities are dressed without touching the same one.
 import { DRAW } from "./contents.ts";
 import type { Drawer } from "./contents.ts";
-import type { CityMover } from "./citymovers.ts";
+import type { CityMark, CityMover } from "./citymovers.ts";
 import type { CityPlan } from "./cityplan.ts";
 import type { Batch } from "./geom.ts";
 import type { SmokeSource } from "./stacksmoke.ts";
@@ -34,11 +34,24 @@ export interface CityDress {
   // Its skyline, drawn into the backdrop's batch in place of its style's (backdrop.ts Backdrop.build).
   // `B` gives the style's own tools: the haze, a place on the horizon, the low ridge.
   backdrop?(b: Batch, B: BackdropKit): void;
-  // A landmark that shows over the roofs from anywhere in town, in world coordinates. It is drawn in
-  // the backdrop's pass (backdrop.ts Backdrop.build), so it is unlit and behind everything else.
-  far?(b: Batch, plan: CityPlan): void;
+  // Its tall landmarks, seen over the roofs from far off, one mesh for them all (citymovers.ts).
+  marks?(plan: CityPlan): CityMark[];
+  markReach?: number;   // m at which they have faded into the haze on a clear day (MARK_REACH)
   movers?(plan: CityPlan): CityMover[];
   smoke?(plan: CityPlan): SmokeSource[];
+  // A sea town's own wharf ship (what it names in place of the ports' usual one: city.ts WHARF_SHIP)
+  // and lighthouse: where it stands, the height of the ground under it and its size against the usual
+  // one's 22 m, its beam turning with it. The usual one stands on a rock at sea; this one brings no rock.
+  sea?: { ship?: Partial<WharfShip>; lighthouse?: { x: number; z: number; y: number; size?: number } };
+}
+// The ship moored at a port's container wharf (sealife.ts): its length and beam, the height over the
+// water at which the cranes set a box down on it, its tiers of boxes, how far along the wharf its
+// middle lies, and its colours, with the cranes'. `draw` draws it all in place of the usual hull:
+// its middle at the origin on the waterline, its bow along +x, what is lit after dark in `lights`.
+export interface WharfShip {
+  len: number; beam: number; deck: number; tiers: number; along: number;
+  hull: number; boot: number; house: number; funnel: number; crane: number; boxes: number[];
+  draw?(b: Batch, lights: Batch): void;
 }
 export interface BackdropKit {
   rnd: () => number;

@@ -61,3 +61,8 @@ export function cityStyleOf(head: { id: string; style: string }): CityStyle {
   if (!s) ownStyles.set(key, s = { ...base, ...own.look, walls: { ...base.walls, ...own.look.walls }, trees: { ...base.trees, ...own.look.trees }, city: head.id });
   return s;
 }
+// Whether `k` is a recipe kind of the city's own (`style` from cityStyleOf).
+export function isOwn(style: CityStyle, k: string): boolean {
+  const p = style.city ? OWN_CITIES[style.city].prefix : "";
+  return p !== "" && k.startsWith(p) && k[p.length] >= "A" && k[p.length] <= "Z";
+}

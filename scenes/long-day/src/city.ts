@@ -69,7 +69,9 @@ import "./stripgate.ts";   // (its gateways)
 import "./stripfront.ts";   // (the dressing of its fronts)
 import { BV_PAVEMENT } from "./boulevard.ts";   // (a boulevard's paving, and the drawers of its palms, lamps and lights)
 import "./city-brick/steelton-landmark-blast-furnace.ts";
-import "./citydress.ts";   // (and each city's own recipes)
+import { CITY_DRESS } from "./citydress.ts";   // (and each city's own recipes)
+import type { WharfShip } from "./citydress.ts";
+import { isOwn } from "./citylooks.ts";
 import { carKindAt, parkedCar } from "./cars.ts";
 import { buildOutskirts } from "./outskirts.ts";
 import { FallsBuilder, fallsNear, fallsOf, fallsUnder, RIVER_BLUE } from "./falls.ts";
@@ -123,7 +125,7 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
     // countryside lifted whole by the ground under it, the ring's hills out of town.)
     const drape = (f: Frame2): Frame2 => {
       if (!gr.flat && (r.k === "landTree" || r.k === "rock")) { const [x, z] = frameApply(f, r.x as number, r.z as number); return { ...f, oy: gr.at(ox + x, oz + z) }; }
-      if (sid === undefined) return f;
+      if (sid === undefined) return !gr.flat && isOwn(plan.style, r.k) ? { ...f, oy: gr.at(r.at![0], r.at![1]) } : f;
       if (gr.levelFace(2 * sid)) return { ...f, oy: gr.street(sid, 0) };   // (a level street's profile is one height)
       const c = Math.cos(f.rot), sn = Math.sin(f.rot);
       return { ...f, drape: (x, z) => gr.streetAt(sid, ox + f.ox + c * x + sn * z, oz + f.oz - sn * x + c * z) };
@@ -687,7 +689,10 @@ function pier(s: Batch, x: number, z: number, nx: number, nz: number, ex: number
 export interface Mooring { kind: BoatKind; x: number; z: number; yaw: number; paint: number }
 export interface Wharf { x: number; z: number; nx: number; nz: number; ex: number; ez: number; len: number }
 const PIER_LEN = 34, PIER_W = 5, WHARF_LEN = 36;   // (a wharf fits a stretch of quay between two streets' corners)
-export const WHARF_SHIP_L = 84;   // the ship moored at it (sealife.ts), overhanging the wharf's stretch both ways
+// The ship moored at it (sealife.ts), overhanging the wharf's stretch both ways: the plan's own, where
+// its city has one (citydress.ts), or the ports' usual one.
+const WHARF_SHIP: WharfShip = { len: 84, beam: 13, deck: 8.5, tiers: 2, along: 2, hull: 0x1f2e45, boot: 0x8a2a22, house: 0xf1f0ea, funnel: 0xc0392b, crane: 0xd8a01c, boxes: [0xc0392b, 0x2a7fd4, 0x2e9a5a, 0xe8701a, 0x8a8f96, 0xd4a017] };
+export function wharfShip(plan: CityPlan | null): WharfShip { const own = plan && CITY_DRESS[plan.style.city ?? ""]?.sea?.ship; return own ? { ...WHARF_SHIP, ...own } : WHARF_SHIP; }
 const harbours = new WeakMap<CityPlan, { piers: { edge: number; x: number; z: number }[]; boats: Mooring[]; wharf: Wharf | null }>();
 export function shoreMoorings(plan: CityPlan) {
   let H = harbours.get(plan);
@@ -704,7 +709,8 @@ export function shoreMoorings(plan: CityPlan) {
   }
   const W = H.wharf;
   // (No pier out across the wharf's ship, where it overhangs the stretches either side.)
-  const byShip = (x: number, z: number) => !!W && Math.abs((x - W.x) * W.ex + (z - W.z) * W.ez) < WHARF_SHIP_L / 2 + PIER_W + 4 && (x - W.x) * W.nx + (z - W.z) * W.nz > -PIER_LEN;
+  const shipL = wharfShip(plan).len;
+  const byShip = (x: number, z: number) => !!W && Math.abs((x - W.x) * W.ex + (z - W.z) * W.ez) < shipL / 2 + PIER_W + 4 && (x - W.x) * W.nx + (z - W.z) * W.nz > -PIER_LEN;
   E.forEach((e, i) => {
     if (i === wi) return;   // (the wharf's stretch: nothing else moored there)
     const L = Math.hypot(e.bx - e.ax, e.bz - e.az), ex = (e.bx - e.ax) / L, ez = (e.bz - e.az) / L, { nx, nz } = e, yaw = Math.atan2(-ez, ex);
