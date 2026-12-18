@@ -129,6 +129,10 @@ export class CityPlan {
     }
     return this.shoreE = out;
   }
+  // The road's height beside the point (x, z) of stretch e of the shore.
+  shoreHeight(e: { nx: number; nz: number }, x: number, z: number): number {
+    return this.ground.flat ? 0 : this.ground.at(x - e.nx, z - e.nz);
+  }
   // Whether an avenue (a two-way street named one) downtown or in the shops has a planted median:
   // in about half of a city's avenues, the whole avenue alike (by its name), at least 50 m long,
   // not under an elevated line, cable car or freeway. (At least 50 m: a grid block.)
