@@ -281,12 +281,13 @@ function vicTerrace(s: Batch, b: VicRect, y0: number, walls: readonly number[], 
     s.box(dm, y0 + (sunk ? 0.07 : 0.025), (zs + zf) / 2, sunk ? 1.3 : 1.0, sunk ? 0.14 : 0.05, zf - zs, VIC.flag);
   }
   // the cornice, the roof and the stacks: one astride each party wall, and half of one at each of
-  // the lot's ends, which makes a whole one with the next lot's
+  // the lot's ends, which makes a whole one with the next lot's (its outer face 12 mm proud of the
+  // roof's end, which would flicker against it, and of the gable's wall 6 mm out)
   s.box((X0 + X1) / 2, top - 0.15, zf - 0.12, W - 0.02, 0.3, 0.3, vicShade(render ? brick : VIC.stucco, 0.92));
   const rh = Math.min(3.4, hd * 0.38);
   vicGable(s, X0, zf, X1, zb, top, rh, roof, brick);
   for (let i = 0; i <= n; i++) {
-    const end = i === 0 || i === n, w = end ? 0.75 : 1.5, x = i === 0 ? X0 + w / 2 : i === n ? X1 - w / 2 : X0 + i * hw;
+    const end = i === 0 || i === n, w = end ? 0.75 : 1.5, x = i === 0 ? X0 + w / 2 - 0.012 : i === n ? X1 - w / 2 + 0.012 : X0 + i * hw;
     vicStack(s, x, zf + hd / 2, top + rh * 0.55, w, 0.7, rh * 0.45 + 1.2, brick, end ? 2 : 3 + Math.floor(rnd() * 3));
   }
   // the area, sunk, behind its railings; or the gardens behind a dwarf wall with railings on it, a
@@ -828,12 +829,14 @@ export function vicWorks(s: Batch, b: VicRect, y0: number, floorH: number, wall:
   const zf = b.z0, zb = b.z1 - 4.5, fh = 3.3, n = Math.max(storeys, 3);
   const top = vicBox(s, X0, zf, X1, zb, y0, [{ tile: FACADE.VICT_MILL, v, floors: n, floorH: fh }], wall);
   if (door) { const bays = vicBays(X0, X1), [d0, d1] = vicBayX(X0, X1, Math.floor(bays / 2)); door(d0, d1, zf); }
-  s.box((X0 + X1) / 2, top - 0.2, (zf + zb) / 2, W + 0.3, 0.4, zb - zf + 0.3, vicShade(wall, 0.8));
+  // (On a lot its ends overhang 3 cm, short of the next lot's, 8 cm away.)
+  s.box((X0 + X1) / 2, top - 0.2, (zf + zb) / 2, W + (lot ? 0.06 : 0.3), 0.4, zb - zf + 0.3, vicShade(wall, 0.8));
   vicGable(s, X0, zf, X1, zb, top, Math.min(2.2, (zb - zf) * 0.18), roof, wall, false, 0.15);
   const end = rnd() < 0.5, tx0 = end ? X0 - 0.02 : X1 - 4.2, tx1 = tx0 + 4.22;
   const tt = vicBox(s, tx0, zf - 0.6, tx1, zf + 4.2, y0, [{ tile: FACADE.VICT_MILL, v, floors: n + 1, floorH: fh }], wall);
-  s.box((tx0 + tx1) / 2, tt + 0.2, zf + 1.8, 4.6, 0.4, 5.2, vicShade(wall, 0.8));
-  vicFrustum(s, tx0 - 0.1, zf - 0.7, tx1 + 0.1, zf + 4.3, tt + 0.4, [(tx0 + tx1) / 2, zf + 1.8, (tx0 + tx1) / 2, zf + 1.8], tt + 3.4, roof);
+  const ox = lot ? 0.02 : 0.19, rx = lot ? 0.01 : 0.1;   // (the cap's and roof's overhang across: on a lot, short of the next lot's)
+  s.box((tx0 + tx1) / 2, tt + 0.2, zf + 1.8, tx1 - tx0 + 2 * ox, 0.4, 5.2, vicShade(wall, 0.8));
+  vicFrustum(s, tx0 - rx, zf - 0.7, tx1 + rx, zf + 4.3, tt + 0.4, [(tx0 + tx1) / 2, zf + 1.8, (tx0 + tx1) / 2, zf + 1.8], tt + 3.4, roof);
   s.cyl((tx0 + tx1) / 2, tt + 4.0, zf + 1.8, 0.04, 1.2, VIC.black, 4);
   // the chimney: a square plinth, a round tapering shaft and its cap
   const cx = end ? X1 - 2.5 : X0 + 2.5, cz = b.z1 - 2.2, ch = 20 + n * 2.5 + rnd() * 6;

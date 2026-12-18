@@ -296,8 +296,9 @@ A hill town is a city whose ground climbs. Its city file is format 2, each of it
 carries a height, and its streets and level blocks take their heights from the junctions. Its
 sloped blocks take theirs from the file's baked height field. Millbrook (`brick-millbrook`),
 Ravensgate (`victorian-ravensgate`), Dry Gulch (`desert-dry-gulch`), Ferryport (`port-ferryport`),
-Cedar Junction (`mainstreet-cedar-junction`), Maple Falls (`mainstreet-maple-falls`) and Twin Peaks
-Bay (`coastal-twin-peaks-bay`) are the hill towns, and each is drawn whole by its own drafting tool, as "The drafting tools" describes. Every
+Cedar Junction (`mainstreet-cedar-junction`), Maple Falls (`mainstreet-maple-falls`), Twin Peaks
+Bay (`coastal-twin-peaks-bay`) and Brickport (`brick-brickport`) are the hill towns, and each is drawn
+whole by its own drafting tool, as "The drafting tools" describes. Every
 format-1 city is flat, and it is drawn, driven and filmed exactly as it was before hill towns
 existed.
 
@@ -539,6 +540,32 @@ The town has 231 nodes, joints included, 408 streets and 178 blocks. Its 128 slo
 lots and 1,892 stepped houses, all 178 blocks are delivered to, every one of them by a
 tractor-trailer, and its steepest street climbs at 24.9%.
 
+### Brickport
+
+Brickport is a brick town in a river gorge, with a neighbourhood on the hill at each side of the river.
+Its parts are these, and `tools/brickdraft.ts` holds the numbers in its spec.
+
+1. **The river** (`BP_RIVER`) falls 36 m from a mill pond to a basin at 0. Six cross streets bridge it,
+   and it drops 12 m over a weir between the first and second, the third and fourth, and the fifth and
+   sixth. The three weirs (`BP_FALL`) are stepped in one, two and three drops. "Raised rivers and
+   waterfalls" describes the recipe. River St and Mill St run down the two banks.
+2. **The north slope** climbs from the north gates to the mill pond by level cross streets at 12, 24
+   and 36 m.
+3. **The neighbourhoods** are small street grids. The West Bluff stands at 60 m, with its southern
+   street at 50 m, and the East Heights at 46 m. Each has a park and a warehouse (`BP_UP_DOCKS`).
+4. **The winding roads** (`BP_ROADS`) are 20 roads. Nineteen climb to the neighbourhoods and the two small
+   hills, and Woodland Road crosses the woods north of the West Bluff. Trees and bank houses stand on the
+   slopes between them, with more trees on the four slopes that face the river (`BP_WOODS`).
+5. **The lower town** lies level round the basin and holds most of the docks, the yards and the big-box
+   stores. Kiln Hill stands at 28 m in its east and Brickyard Hill at 16 m in its west.
+6. **The scenic streets** (`bpScenic`) are the winding roads, the bank streets from the mill pond to the
+   basin and the bridges above it. They carry the `scenic` tag, so the truck is often in sight of the
+   weirs.
+
+The town has 278 nodes, joints included, 406 streets and 129 blocks. All but eleven blocks are
+delivered to, every one of them by a tractor-trailer. The eleven are the river's four stretches of
+water, its three weirs and four hillsides with no lots. The steepest street climbs at 24.2%.
+
 ### Winding roads
 
 A **winding road** is a chain of streets, straights and arcs, that meet at **joints**. A joint
@@ -717,7 +744,10 @@ crown. `make mapledraft` runs `tools/mapledraft.ts` for Maple Falls, with its re
 falls' bed, banks and rock face in the field and checks them against the water. `make baydraft` runs
 `tools/baydraft.ts` for Twin Peaks Bay, with its report in `build/baydraft/` and the plan's outline in
 `build/baydraft/plan.svg`. Its tool tags the cable lines' streets, and refuses a line that bends, has a
-gap or ends on a street that climbs. Cedar Junction's, Maple Falls' and Twin Peaks Bay's tools share the
+gap or ends on a street that climbs. `make brickdraft` runs `tools/brickdraft.ts` for Brickport, with
+its report in `build/brickdraft/` and the plan's outline in `build/brickdraft/plan.svg`. Its tool holds
+each weir's bed and banks in the field and checks them against the water. Cedar Junction's, Maple
+Falls', Twin Peaks Bay's and Brickport's tools share the
 winding roads through `tools/hillroads.ts`. The rest of this section describes
 Millbrook's tool, and the others differ only where
 this paragraph says.
@@ -791,7 +821,7 @@ committed. It writes them only when something they pack has changed.
    it (`WORLD_INDEX`). The scene's modules import it from there.
 2. `build/world/<name>` is the world asset: the cities' heads and the roads' heads, then each
    city's layout and contents, each road's map and the 2D art (described in "The 2D art"), as JSON
-   compressed by `src/pack.ts`, one after another, 54.5 MB packed to 14.9 MB. Its name is
+   compressed by `src/pack.ts`, one after another, 55.3 MB packed to 15.3 MB. Its name is
    `world_` and a hash of its bytes, so a new world asset is added beside an old one and never
    replaces one that a published version reads.
 

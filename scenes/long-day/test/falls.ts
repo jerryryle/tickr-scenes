@@ -1,6 +1,6 @@
 // Test: the waterfall recipe (src/falls.ts) draws its water at the heights its profile lists,
 // whatever the ground under it and whichever way it faces, and at a bounded cost. It builds a stand-in
-// falls and Maple Falls' own on two stand-in grounds under three headings and fails if a vertex of
+// falls and those of Maple Falls and Brickport on two stand-in grounds under three headings and fails if a vertex of
 // the water lies below the profile, if level water stands more than LEAP over it, if the water does
 // not reach the profile's ends, if it is more than two meshes or TRIS triangles, or if two builds
 // differ. It also checks that every tile within 120 m of the lip names the lip's tile as a home and
@@ -25,9 +25,12 @@ const STAND_IN = [-28, 68.5, 11, -5, 68.3, 11, 0, 67.6, 12, 10, 43, 15, 15, 42.4
 {
   const errs: string[] = [], X = 130, Z = -70;
   let most = 0, stone = 0;
-  const maple = cityById("mainstreet-maple-falls")!, own = fallsOf(new CityPlan(maple.key, STYLES[maple.style]))[0];
-  if (!own) errs.push("Maple Falls: no waterfall in its contents");
-  for (const [town, prof] of [["stand-in", STAND_IN], ...(own ? [["Maple Falls", own.r.prof as number[]] as const] : [])] as const) {
+  const own = ["mainstreet-maple-falls", "brick-brickport"].flatMap((id) => {
+    const F = cityById(id)!, falls = fallsOf(new CityPlan(F.key, STYLES[F.style]));
+    if (!falls.length) errs.push(`${F.name}: no waterfall in its contents`);
+    return falls.map((C, i) => [`${F.name} ${i + 1}`, C.r.prof as number[]] as const);
+  });
+  for (const [town, prof] of [["stand-in", STAND_IN], ...own] as const) {
     const P = Array.from({ length: prof.length / 3 }, (_, i) => prof.slice(3 * i, 3 * i + 3));
     const surf = (z: number) => { let i = 1; while (i < P.length - 1 && P[i][0] < z) i++; const [z0, y0] = P[i - 1], [z1, y1] = P[i]; return y0 + (y1 - y0) * Math.min(1, Math.max(0, (z - z0) / (z1 - z0))); };
     for (const yaw of [0, Math.PI / 2, 2.1]) for (const ground of [0, 40]) {

@@ -78,6 +78,10 @@
 #                              the same for Twin Peaks Bay, the coastal town on two peaks, from
 #                              tools/baydraft.ts, into build/baydraft/; after WRITE=1, run the same
 #                              tools as for Millbrook.
+#   make brickdraft [WRITE=1] [ARGS="--check"]
+#                              the same for Brickport, the brick town in a river gorge, from
+#                              tools/brickdraft.ts, into build/brickdraft/; after WRITE=1, run the same
+#                              tools as for Millbrook.
 #   make flatsame [ARGS="[--write] <file>"]
 #                              hash every format-1 city's chunks, kerb doors and three journeys and
 #                              compare them with a baseline, by default build/hill/baseline/flatsame.json;
@@ -98,7 +102,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns housepaths vicjunctions maps
+.PHONY: view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft brickdraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns housepaths vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -148,6 +152,11 @@ mapledraft: | prebuild $(DEPS)
 baydraft: | prebuild $(DEPS)
 	@$(call node-program,tools/baydraft.ts,build/baydraft)
 	@node build/baydraft/baydraft.mjs $(if $(WRITE),--write) $(ARGS)
+# Brickport drawn from its spec (tools/brickdraft.ts), into build/brickdraft/draft/ or with WRITE=1
+# over its files in src_world/, as hilldraft does for Millbrook.
+brickdraft: | prebuild $(DEPS)
+	@$(call node-program,tools/brickdraft.ts,build/brickdraft)
+	@node build/brickdraft/brickdraft.mjs $(if $(WRITE),--write) $(ARGS)
 
 # The director's camera in render logs (tools/run/camstats.ts), run with its arguments.
 camstats: | prebuild $(DEPS)
