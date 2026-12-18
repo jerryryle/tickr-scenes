@@ -234,7 +234,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       try { yield; dropped = false; } finally { if (dropped && g) disposeTree(g); }
       if (g) {
         // (A hill town's ground goes in under the whole chunk: occlusion.ts.)
-        const f = OCCLUSION.add(g, cx * BLOCK, cz * BLOCK, [chunkMats.ground, ...fallsWaters()], "city", ground, BLOCK), u = g.userData;
+        const f = OCCLUSION.add(g, cx * BLOCK, cz * BLOCK, [chunkMats.ground, ...fallsWaters()], "city", ground, BLOCK, g.userData.over ?? null), u = g.userData;
         const prev = u.onDispose, stash = u.onStash, restore = u.onRestore;
         u.onDispose = () => { prev?.(); OCCLUSION.remove(f); };
         u.onStash = () => { stash?.(); OCCLUSION.remove(f); };
