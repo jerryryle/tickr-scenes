@@ -474,7 +474,8 @@ carries a height, and its streets and level blocks take their heights from the j
 sloped blocks take theirs from the file's baked height field. Millbrook (`brick-millbrook`),
 Ravensgate (`victorian-ravensgate`), Dry Gulch (`desert-dry-gulch`), Ferryport (`port-ferryport`),
 Cedar Junction (`mainstreet-cedar-junction`), Maple Falls (`mainstreet-maple-falls`), Twin Peaks
-Bay (`coastal-twin-peaks-bay`) and Brickport (`brick-brickport`) are the hill towns, and each is drawn
+Bay (`coastal-twin-peaks-bay`), Brickport (`brick-brickport`) and Willow Creek
+(`mainstreet-willow-creek`) are the hill towns, and each is drawn
 whole by its own drafting tool, as "The drafting tools" describes. Every
 format-1 city is flat, and it is drawn, driven and filmed exactly as it was before hill towns
 existed.
@@ -743,6 +744,32 @@ The town has 278 nodes, joints included, 406 streets and 129 blocks. All but ele
 delivered to, every one of them by a tractor-trailer. The eleven are the river's four stretches of
 water, its three weirs and four hillsides with no lots. The steepest street climbs at 24.2%.
 
+### Willow Creek
+
+Willow Creek is a low town wrapped round a creek that winds through its middle. Its parts are these, and
+`tools/willowdraft.ts` holds the numbers in its spec.
+
+1. **The streets** are a bent grid of 15 rows (`WC_ROWS`) and 15 columns (`WC_COLS`), with 11 streets
+   left out to merge pairs of blocks (`WC_OUT`). The rows stand on three level terraces at 6, 3 and 0 m,
+   and the town's sides slope down to the rim.
+2. **The creek** runs down the strip of ten blocks between West Bank Road and East Bank Road, from Pond St
+   to Boathouse St, and ends in Willow Lake. It is ten straight reaches that meet under ten bridges
+   (`WC_REACHES`), drawn as creeks, as "Raised rivers and waterfalls" describes. Each block carries the
+   `field` mark, so its banks are the height field's, and has no lots and takes no deliveries.
+3. **The drops** are the riffles between Riffle St and Stepping St, three of 0.9 m, and the mill weir
+   between Weir St and Miller St, one of 2.5 m. The land beside the weir is held level for a mill
+   (`WC_MILL`).
+   Each riffle is a recipe of its own (`wcPieces`), since a `falls` recipe draws the water between its
+   drops white.
+4. **Downtown** (`WC_DOWNTOWN`) lies on both sides of the creek's middle, and shops line the bank roads
+   elsewhere. The freight sites (`WC_SITES`) and the parks (`WC_PARKS`) stand on plateaus near the creek.
+5. **The scenic streets** (`wcScenic`) are the two bank roads and the ten bridges, which carry the
+   `scenic` tag.
+
+The town has 238 nodes, 422 streets and 185 blocks. All but fifteen blocks are delivered to, every one
+of them by a tractor-trailer. The fifteen are the creek's ten, the lake and four hillsides with no lots.
+The steepest street climbs at 8.0%.
+
 ### Winding roads
 
 A **winding road** is a chain of streets, straights and arcs, that meet at **joints**. A joint
@@ -939,9 +966,12 @@ falls' bed, banks and rock face in the field and checks them against the water. 
 `build/baydraft/plan.svg`. Its tool tags the cable lines' streets, and refuses a line that bends, has a
 gap or ends on a street that climbs. `make brickdraft` runs `tools/brickdraft.ts` for Brickport, with
 its report in `build/brickdraft/` and the plan's outline in `build/brickdraft/plan.svg`. Its tool holds
-each weir's bed and banks in the field and checks them against the water. Cedar Junction's, Maple
-Falls', Twin Peaks Bay's and Brickport's tools share the
-winding roads through `tools/hillroads.ts`. The rest of this section describes
+each weir's bed and banks in the field and checks them against the water. `make willowdraft` runs
+`tools/willowdraft.ts` for Willow Creek, with its report in `build/willowdraft/` and the plan's outline in
+`build/willowdraft/plan.svg`. Its tool does the same for each reach of the creek, at any heading. Cedar
+Junction's, Maple Falls', Twin Peaks Bay's and Brickport's tools share the
+winding roads through `tools/hillroads.ts`, and Willow Creek's takes its lots and checks from there. The rest of
+this section describes
 Millbrook's tool, and the others differ only where
 this paragraph says.
 
