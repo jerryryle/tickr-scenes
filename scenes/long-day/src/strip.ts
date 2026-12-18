@@ -228,6 +228,7 @@ DRAW.stripMotel = (R, _g, s) => {
   const vs = top + 2.4;   // (the star's centre)
   // (The legs stand in the sign's plane, so the pennant and the plate hide them where they pass.)
   for (const u of [0.05, 0.85]) P.mast(u, u > 0.5 ? top : vs, 0.15);
+  pavementObstacle(P.px(0.85), P.pz(0.85), 0.3, PK.lamp);   // (the constructor kept the mast's foot clear)
   P.slab(0.45, PY_G + 4.0, 0.8, 0.16, 0.16, PY_MAST);
   // The pennant: the oblong, a point behind it, and a cream frame round both.
   P.slab(uc, vc, W + 0.4, CH + 0.4, T - 0.14, PY_CREAM);
