@@ -106,7 +106,7 @@ function neonStroke(L: Batch, x: number, y: number, z: number, dx: number, dz: n
   L.boxR(x + dx * um, y + vm, z + dz * um, len + 0.06, 0.06, 0.06, color, 0, Math.atan2(-dz, dx), Math.atan2(dv, du));
 }
 // A word centred at (x, y, z) on a wall reading along (dx, dz), letters h tall.
-function neonWord(L: Batch, s: Batch, x: number, y: number, z: number, dx: number, dz: number, nx: number, nz: number, word: string, h: number, color: number, mode: number, seed: number) {
+export function neonWord(L: Batch, s: Batch, x: number, y: number, z: number, dx: number, dz: number, nx: number, nz: number, word: string, h: number, color: number, mode: number, seed: number) {
   const k = h / 4, lw = 2 * k, gap = 0.9 * k, total = word.length * lw + (word.length - 1) * gap;
   // Dark backing plate so the tubes read against any wall.
   s.boxR(x - nx * 0.02, y + h / 2, z - nz * 0.02, total + 0.3, h + 0.3, 0.05, 0x17181c, 0, Math.atan2(-dz, dx), 0);

@@ -9,6 +9,7 @@ import { frontPt } from "./shapes.ts";
 import { shade } from "./colour.ts";
 import { seasonGround } from "./climate.ts";
 import { DC } from "./decor.ts";
+import { MURAL_BASE, MURAL_LAMPS, MURALS } from "./facadetiles.ts";
 
 // ---- murals ---------------------------------------------------------------------------------
 // A mural is flat shapes in bold colours on a panel `w` by `h`. `poly` paints a convex outline, given
@@ -31,7 +32,7 @@ function muralClip(pts: MuralPt[], w: number, h: number): MuralPt[] {
   return pts;
 }
 const muralDisc = (x: number, y: number, r: number, n = 18, ry = r): MuralPt[] => Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * Math.PI * 2) * r, y + Math.sin((i / n) * Math.PI * 2) * ry]);
-const MURALS: Record<string, { bg: number; paint: (poly: MuralPoly, w: number, h: number) => void }> = {
+const POLY_MURALS: Record<string, { bg: number; paint: (poly: MuralPoly, w: number, h: number) => void }> = {
   // A sun rises over hills, and its rays cross the whole wall.
   sunrise: { bg: 0x1f5f8a, paint: (poly, w, h) => {
     const cx = w * 0.5, cy = h * 0.22;
@@ -77,11 +78,30 @@ const MURALS: Record<string, { bg: number; paint: (poly: MuralPoly, w: number, h
     for (let i = 0; i < 5; i++) poly([[0, h * (0.02 + i * 0.045)], [w, h * (0.02 + i * 0.045)], [w, h * (0.04 + i * 0.045)], [0, h * (0.04 + i * 0.045)]], 0x2f8f8a, i > 0);
   } },
 };
+const MURAL_OUT = 0.06;   // m: a painted mural stands this far proud of its wall
 // A mural fills a wall square to the block from (a0, n0) to (a1, n1) in side `side`'s frame, left to
-// right for someone facing it, between heights y0 and y1.
+// right for someone facing it, between heights y0 and y1. A painted one (`art` among facadetiles.ts
+// MURALS) is a wall quad showing its painting from the facade atlas; the others are POLY_MURALS' shapes.
 DRAW.mural = (R, _g, s) => {
-  const side = R.side as number, M = MURALS[R.art as string], [px, pz] = frontPt(side, R.a0 as number, R.n0 as number), [qx, qz] = frontPt(side, R.a1 as number, R.n1 as number);
+  const side = R.side as number, [px, pz] = frontPt(side, R.a0 as number, R.n0 as number), [qx, qz] = frontPt(side, R.a1 as number, R.n1 as number);
   const y0 = R.y0 as number, h = (R.y1 as number) - y0, w = Math.hypot(qx - px, qz - pz), ux = (qx - px) / w, uz = (qz - pz) / w, nx = -uz, nz = ux;
+  const painted = (MURALS as readonly string[]).indexOf(R.art as string);
+  if (painted >= 0) {
+    s.wall(px + nx * MURAL_OUT, pz + nz * MURAL_OUT, qx + nx * MURAL_OUT, qz + nz * MURAL_OUT, y0, y0 + h, 0xffffff, MURAL_BASE + painted, 0, 1, 0, 1);
+    // Its floodlights (facade.ts lights the painting under them after dark): gooseneck arms over its
+    // top edge, each head's lens a streetlight's glow (aux.z -2).
+    const yaw = Math.atan2(-nz, nx), top = y0 + h + 0.3;
+    for (let i = 0; i < MURAL_LAMPS; i++) {
+      const u = w * (i + 0.5) / MURAL_LAMPS, x = px + ux * u, z = pz + uz * u;
+      s.box(x + nx * 0.45, top, z + nz * 0.45, 0.9, 0.06, 0.06, 0x2a2d30, yaw);
+      s.box(x + nx * 0.95, top - 0.05, z + nz * 0.95, 0.3, 0.16, 0.34, 0x2a2d30, yaw);
+      s.aux.set(0, 0, -2);
+      s.box(x + nx * 0.95, top - 0.14, z + nz * 0.95, 0.24, 0.03, 0.28, 0xfff0d0, yaw);
+      s.aux.set(0, 0, -1);
+    }
+    return;
+  }
+  const M = POLY_MURALS[R.art as string];
   let e = 0.05;
   const poly: MuralPoly = (pts, c, same = false) => {
     if (!same) e += MURAL_LIFT;

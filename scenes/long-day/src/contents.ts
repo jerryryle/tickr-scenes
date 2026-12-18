@@ -142,6 +142,9 @@ export const FIELDS: Record<string, string[]> = {
   yardPaint: ["y", "items"],
   yardProps: ["items"],
   blastFurnace: [],
+  festoon: ["pts", "y", "sag"],
+  cafeBarge: ["x", "z", "len", "yaw", "cols", "hull"],
+  artsGate: ["x0", "z0", "x1", "z1", "word", "c"],
   falls: ["prof", "rocks", "lights", "boulders"],
 };
 export function rowOf(r: Recipe): RecipeRow {

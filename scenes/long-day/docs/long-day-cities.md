@@ -855,8 +855,9 @@ contents packed, it held 334.8 MB and peaked at 1716 MB.
 
 The scene's fixed 2D paintings are in the world asset as recordings of the calls that paint them,
 so their code stays out of the scene's source. They are the roadside attractions' signs, the
-billboard ads, the facade atlas and the logos' outlines, and their paintings are in
-`src_world/art/`.
+billboard ads, the facade atlas with its murals and the logos' outlines, and their paintings are in
+`src_world/art/`. A painting may use linear and radial gradients; it may not use patterns, conic
+gradients or anything that reads pixels back, since a recording cannot return their results.
 
 `tools/pack.ts` runs each painting against a stand-in canvas (`artRecorder` in `tools/artrec.ts`),
 which records every call and property set as an op, and packs each kind of art's ops as one item

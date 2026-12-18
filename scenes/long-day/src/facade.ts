@@ -13,7 +13,7 @@ import { Batch } from "./geom.ts";
 import { PLACED, toTile } from "./placed.ts";
 import { NIGHT_GLOW } from "./nightlight.ts";
 import { hash2 } from "./rng.ts";
-import { FACADE, FACADE_GRID, FACADE_KINDS, FACADE_PALE_GLASS, FACADE_ROWS, FACADE_TILE, FACADE_VARIANTS } from "./facadetiles.ts";
+import { FACADE, FACADE_GRID, FACADE_KINDS, FACADE_PALE_GLASS, FACADE_ROWS, FACADE_TILE, FACADE_TILE_ROWS, FACADE_VARIANTS, MURAL_BASE, MURAL_COLS, MURAL_H, MURAL_LAMPS, MURAL_W } from "./facadetiles.ts";
 
 // The whimsy city's facade kinds, whose windows glow after dark in candle, rose and butter, a
 // little dimmer than other cities' so the hue survives the board; more of them lit, and the shops'
@@ -82,8 +82,14 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
   du *= max(S, min(1.0, FLOOR / max(length(du), 1e-9))); dv *= max(S, min(1.0, FLOOR / max(length(dv), 1e-9)));
   vec2 gx = du * tsz, gy = dv * tsz;
   float tileId = floor(max(vAux.z, 0.0) + 0.5); // interpolation can turn 8.0 into 7.9999
+  // A mural (tile MURAL_BASE + i, facadetiles.ts MURALS) is one painting stretched across its whole
+  // wall, vAux.xy running 0 to 1 over it, from its own rectangle of the atlas under the tiles.
+  float mural = step(${glslFloat(MURAL_BASE - 0.5)}, tileId), mi = max(tileId - ${glslFloat(MURAL_BASE)}, 0.0);
+  vec2 msz = vec2(${glslFloat(MURAL_W / FACADE_TILE)}, ${glslFloat(MURAL_H / FACADE_TILE)});
+  vec2 mpos = vec2(mod(mi, ${glslFloat(MURAL_COLS)}) * msz.x, ROWS - ${glslFloat(FACADE_TILE_ROWS)} - (floor(mi / ${glslFloat(MURAL_COLS)}) + 1.0) * msz.y);
+  vec2 mgx = dFdx(vAux.xy) * msz * tsz, mgy = dFdy(vAux.xy) * msz * tsz;
   // (A tile id past the atlas's tiles is FACADE_PALE_GLASS over a tile: its glass is turned the fair's blue.)
-  float pale = step(${glslFloat(FACADE_PALE_GLASS - 0.5)}, tileId);
+  float pale = step(${glslFloat(FACADE_PALE_GLASS - 0.5)}, tileId) * (1.0 - mural);
   tileId -= pale * ${glslFloat(FACADE_PALE_GLASS)};
   float kind = mod(tileId, ${glslFloat(FACADE_KINDS)});
   // Tile i sits at column i % cols, row i / cols from the top of the image (flipY puts row 0 at the top of v).
@@ -91,7 +97,10 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
   // Keep half a texel inside the tile so filtering never picks up the neighbour.
   const float INSET = 0.5 / TILE;
   vec4 msk = vec4(0.0), fac = vec4(1.0);
-  if (vAux.z >= 0.0) {
+  if (mural > 0.5) {
+    vec2 sp = (mpos + clamp(vAux.xy, vec2(0.5) / vec2(${glslFloat(MURAL_W)}, ${glslFloat(MURAL_H)}), vec2(1.0) - vec2(0.5) / vec2(${glslFloat(MURAL_W)}, ${glslFloat(MURAL_H)})) * msz) * tsz;
+    fac = vec4(sRGBTransferEOTF(textureGrad(uFacade, sp, mgx, mgy)).rgb, 0.0);
+  } else if (vAux.z >= 0.0) {
     vec4 col = vec4(0.0);
     for (int i = 0; i < ${FACADE_TAPS}; i++) {
       vec2 sp = (cell + clamp(fract(vAux.xy + ((float(i) + 0.5) / NT - 0.5) * dLong), INSET, 1.0 - INSET)) * tsz;
@@ -132,6 +141,10 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
     float bright = 0.7 + 0.45 * fract(r2 * 7.0);
     // (The fair's bands nearly all lit in cream, and its walls floodlit from the foot, brightest low.)
     lit = max(lit, pale * step(0.1, r1)); lc = mix(lc, vec3(1.0, 0.78, 0.46), pale); bright = mix(bright, 1.05 + 0.15 * fract(r2 * 7.0), pale);
+    // (A mural is floodlit after dark by MURAL_LAMPS lamps along its top, yards.ts DRAW.mural: brightest
+    // just under each and fading down the wall.)
+    float pool = 0.55 + 0.45 * cos(6.2832 * ${glslFloat(MURAL_LAMPS)} * (vAux.x - 0.5 / ${glslFloat(MURAL_LAMPS)}));
+    totalEmissiveRadiance += uNight * mural * diffuseColor.rgb * vec3(1.0, 0.9, 0.75) * pool * (0.22 + 0.5 * smoothstep(0.1, 1.0, vAux.y));
     totalEmissiveRadiance += uNight * pale * fac.a * diffuseColor.rgb * vec3(1.0, 0.88, 0.7) * (0.08 + 0.30 * (1.0 - smoothstep(0.0, 2.5, vAux.y)));
     totalEmissiveRadiance += uNight * glass * lit * lc * 0.85 * bright;
     if (vAux.z < -5.5) totalEmissiveRadiance += uNight * diffuseColor.rgb;
