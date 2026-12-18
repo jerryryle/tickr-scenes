@@ -50,6 +50,15 @@ for (const b of D.blocks) {
   }
 }
 
+// The doors stay where the stock walls had them: the piers and canopies are laid out round them, and
+// each is listed as a placed door, as a row house's is, since a pier would otherwise end the wall it is
+// looked for in (tools/doorprobe.ts).
+D.blocks.forEach((b, i) => {
+  if (!b.recipes.some((r) => /^emp(Shop|Court|Tower)$/.test(r.k))) return;
+  const placed = new Set(b.recipes.filter((r) => r.k === "doorSpot").map((r) => r.side));
+  for (const q of ((D.file.blocks[i] as any).doors ?? []) as ({ side: number; a: number; n: number; y?: number } | null)[]) if (q && !q.y && !placed.has(q.side)) D.addToBlock(b.id, "doorSpot", [b.x, b.z, 0], { side: q.side, a: q.a, n: q.n });
+});
+
 // ---- streets ------------------------------------------------------------------------------------
 // A sun in every junction of four arms, and gates across the streets the truck drives most.
 for (const n of D.G.nodes) if (n.arms.length === 4 && n.arms.every((a) => D.streets[a.street].inCity)) {

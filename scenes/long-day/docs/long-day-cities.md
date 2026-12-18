@@ -380,6 +380,28 @@ seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It coun
 moments, and prints the share that show something of the city's own large enough to read, the kinds
 that carry them, and the peak triangles and draw calls beside the city's saved baseline.
 
+#### Empire Point
+
+Empire Point is an Art Deco city of ivory and charcoal, trimmed in jade, coral and gold. Its style is
+carried by the pieces that line every street, since the truck's camera stays low and sees few tall
+buildings. `src/city-metro/empire-point-dress.ts` draws all of it.
+
+1. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `empRow`,
+   `empShop`, `empCourt` and `empTower`. They have stepped crests, dark piers and a fan of rays over
+   each door. A shop has a lit canopy along its front and a ringed drum on its street corner.
+2. **Docks and warehouses** are the stock ones with trim. The closed doors that no truck uses carry
+   painted panels, half a sun is laid in the yard, and the plain walls have panels at eye level.
+3. **Streets** have a torch-shaped lamp, clipped evergreen columns for trees and a sunburst laid in
+   each four-way junction (`empSun`). A sun gate (`empGate`) crosses each of the busier streets on
+   two pylons, its fan of rays 15.6 m over the road.
+4. **The spire** is the city's one landmark, with an airship moored to its mast. At night it has lit
+   stripes, cars that ride up and down its walls and three searchlights. The scene's blimp flies
+   well over anything tall, so it never meets the airship.
+
+The buildings' piers and canopies are laid out round the doors, so the dressing script lists each door
+where the stock wall had it (`doorSpot`). Without that, `make clearstops DOORS=1` takes the wall
+between two piers for the whole wall and moves the door.
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
