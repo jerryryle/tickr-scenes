@@ -375,6 +375,11 @@ tile that shows the cell still, lit after dark, or as a video of its four frames
 eight nearest are drawn (`src/stacksmoke.ts`). `CityLook.mist` gives the least fog at an hour.
 `CityDress.sea` gives a port's ship and lighthouse a shape, a place or colours of their own.
 
+**Garages.** A parking garage with its cars is the dearest chunk of a modern city. `CityLook.garage`
+says how a city's look: `"few"` parks half as many cars, and `"scene"` draws the city's own low scene on
+the roof and a screened ground floor (`CityDress.garage`), with three cars. Left out, as it is in every
+city, the garages are the usual ones.
+
 **What a glance shows.** `make glance CITY=<id>` renders 24 moments spread over visits from several
 seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It counts three times as many
 moments, and prints the share that show something of the city's own large enough to read, the kinds

@@ -88,6 +88,8 @@ export function buildGarage(ground: Batch, solid: Batch, side: number, rnd: Rand
   // (No car in a bay under the deck that a column stands in, or that would be nose to it.)
   const columnIn = (a: number, n: number) => columns.some(([ca, cn]) => Math.abs(ca - a) < 1.35 && Math.abs(cn - n) < 2.75);
   // Parked cars: in the bays under the deck and on it, and the bays' lines.
+  // ("few": every other one of them.)
+  let stood = 0;
   for (let row = 0; row < 2; row++) for (let k = 0; k < 7; k++) {
     const a = 24.6 + k * 2.6, n = row ? 26 : 9.5;
     for (const [y, salt] of [[0.03, 1], [H - 0.05, 2]] as const) {
@@ -95,8 +97,8 @@ export function buildGarage(ground: Batch, solid: Batch, side: number, rnd: Rand
       const here = (a: number, n: number) => (y < 1 ? R.at(a, n) !== 2 : R.at(a, n) === 1);
       const [lx, lz] = fp(side, a - 1.3, n);
       if (here(a - 1.3, n - 2.4) && here(a - 1.3, n + 2.4)) (y < 1 ? ground : solid).box(lx, y + 0.01, lz, 0.1, 0.02, 4.8, STRIPE, h);
-      const parked = cars !== "none" && (scene ? y > 1 && SCENE_BAYS.includes(`${row},${k}`) : hash2(k + row * 7, salt, seed, 0x9a7) < (cars === "few" ? 0.3 : 0.62));
-      if (parked && [-1, 1].every((u) => here(a + u, n - 2.4) && here(a + u, n + 2.4)) && !(y < 1 && columnIn(a, n))) {
+      const parked = cars !== "none" && (scene ? y > 1 && SCENE_BAYS.includes(`${row},${k}`) : hash2(k + row * 7, salt, seed, 0x9a7) < 0.62);
+      if (parked && [-1, 1].every((u) => here(a + u, n - 2.4) && here(a + u, n + 2.4)) && !(y < 1 && columnIn(a, n)) && !(cars === "few" && !scene && stood++ % 2)) {
         // Nose in (towards the bay's back: the deck's edge or the back wall), cars in car-sized bays.
         const [x, z] = fp(side, a, n), r = hash2(k, row + salt * 3, seed, 0xca7);
         parkedCar(solid, carKindAt(r * 7 % 1, false), x, y, z, h + (row ? -1 : 1) * Math.PI / 2, carPaintAt(r));
