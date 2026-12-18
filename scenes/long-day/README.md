@@ -713,6 +713,12 @@ the truck's, and the waterfall's own chunks are kept the same way (`fallsHomes` 
 holds its sign and plate atlas slots, so the cache sheds its oldest chunks when either atlas runs
 low. A test render's `memlog=<s>` reports the cache's size and hits.
 
+`src/chunkcull.ts` leaves out of each frame the chunks of a modern city that stand wholly behind
+buildings or outside the view, which are about two fifths of the triangles that three.js would send. It
+compares each chunk's height with the roof lines in front of it, across the view, from the buildings'
+walls as `facadeBox` drew them. `test/chunkcull.ts` checks that no chunk it leaves out would have shown.
+`TrafficView.draw` leaves out the cars and vans behind the camera in the same way.
+
 `src/slices.ts` runs work a piece at a time. While the truck is in a city, the next city's street
 graph (`CityPlan.prepare`), then its sea and the boats on it, are built a few pieces a frame
 (`prepareNextCity` in `src/longday.ts`), so neither the way out of town nor the hand-over to the next
