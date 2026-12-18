@@ -38,3 +38,17 @@ export function tileLift(pts: readonly (readonly number[])[]): number {
     return y;
   }));
 }
+// A walled box with these corners, its walls from y0 to y1 in the frame being drawn in, put down as one
+// that hides what is behind it (PLACED.masses), if it is solid to the ground: it starts within
+// MASS_FOOT m of it, or stands on one put down before it. A room over a street hides nothing.
+const MASS_FOOT = 1.5;
+export function solidMass(corners: readonly (readonly number[])[], y0: number, y1: number) {
+  const lift = tileLift(corners), M = PLACED.masses, at = corners.map(([x, z]) => toTile(x, z));
+  const on = (k: number) => M[k + 8] >= y0 + lift - 0.1 && at.every(([x, z]) => {
+    for (let i = 0; i < 4; i++) { const a = k + 2 * i, b = k + 2 * ((i + 1) % 4); if ((M[b] - M[a]) * (z - M[a + 1]) - (M[b + 1] - M[a + 1]) * (x - M[a]) > 0.05 * Math.hypot(M[b] - M[a], M[b + 1] - M[a + 1])) return false; }
+    return true;
+  });
+  let solid = y0 <= MASS_FOOT;
+  for (let k = M.length - 9; k >= 0 && !solid; k -= 9) solid = on(k);
+  if (solid) M.push(...at.flat(), y1 + lift);
+}

@@ -375,6 +375,19 @@ tile that shows the cell still, lit after dark, or as a video of its four frames
 eight nearest are drawn (`src/stacksmoke.ts`). `CityLook.mist` gives the least fog at an hour.
 `CityDress.sea` gives a port's ship and lighthouse a shape, a place or colours of their own.
 
+**What hides what.** A chunk that stands wholly behind buildings is not drawn (`src/chunkcull.ts`).
+Only a box walled by `facadeBox` hides anything, and only one that starts within `MASS_FOOT` of the
+ground or stands on another such box (`solidMass` in `src/placed.ts`). It is taken as solid from the
+ground to the top of its walls. Four rules keep that true:
+
+1. Wall a piece with `facadeBox` only where it is solid. An arch, a passage, a gateway's legs or a
+   covered bridge is drawn with `box`, `span` or `wall`, and hides nothing.
+2. Roofs, trim, signs and fronts may be any shape. They never hide a chunk, and as they are part of
+   their chunk's triangles they count towards what shows.
+3. Anything that a shader moves stays within `CHUNK_SLACK` (0.6 m) of where it was built. Whatever
+   travels further is a mover.
+4. Landmarks, movers, smoke and the backdrop are not in chunks, so they are always drawn.
+
 **Garages.** A parking garage with its cars is the dearest chunk of a modern city. `CityLook.garage`
 says how a city's look: `"few"` parks half as many cars, and `"scene"` draws the city's own low scene on
 the roof and a screened ground floor (`CityDress.garage`), with three cars. Left out, as it is in every

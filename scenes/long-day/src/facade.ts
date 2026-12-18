@@ -11,7 +11,7 @@
 import { WALLS } from "./contents.ts";
 import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
-import { PLACED, tileLift, toTile } from "./placed.ts";
+import { PLACED, solidMass, toTile } from "./placed.ts";
 import { NIGHT_GLOW, SIGNAL_TIME } from "./nightlight.ts";
 import { hash2 } from "./rng.ts";
 import { FACADE, FACADE_GRID, FACADE_KINDS, FACADE_PALE_GLASS, FACADE_ROWS, FACADE_TILE, FACADE_TILE_ROWS, FACADE_VARIANTS, MURAL_BASE, MURAL_COLS, MURAL_H, MURAL_LAMPS, MURAL_W, PANEL_BASE, PANEL_COLS, PANEL_H, PANEL_SECS, PANEL_TOP, PANEL_W } from "./facadetiles.ts";
@@ -230,7 +230,7 @@ export function facadeBox(b: Batch, x0: number, z0: number, x1: number, z1: numb
     }
     y += h;
   });
-  PLACED.masses.push(...corners.flatMap(([x, z]) => toTile(x, z)), y + tileLift(corners));   // (what it hides: chunkcull.ts)
+  solidMass(corners, y0, y);   // (what it hides: chunkcull.ts)
   return y;
 }
 

@@ -1,17 +1,18 @@
 // Leaves out the city chunks that stand wholly behind buildings or out of view (longday.ts, just
-// before each frame is drawn). In a street the nearest buildings hide most of the town round it, and the GPU still
-// transforms every triangle of a chunk that is only behind a wall, so a chunk none of whose pixels
-// could show is not submitted.
+// before each frame is drawn). In a street the nearest buildings hide most of the town round it, and
+// the GPU still transforms every triangle of a chunk that is only behind a wall.
 //
 // The test looks across the view from the camera's eye: for each of SIGHT_LINES directions it keeps
 // how steeply the buildings so far hide what is behind them, nearest first, and a chunk is hidden
 // when all it holds lies lower than that all the way across it. A building is a box from the ground
-// to its walls' top (facade.ts facadeBox), which hides everything behind it lower than its top.
+// to its walls' top (placed.ts solidMass), which hides everything behind it lower than its top.
 // A chunk is its bounds, cut into squares of CHUNK_CELL m with a height each, so a tower in one
-// corner doesn't show the whole chunk. The squares are held against the top, bottom and sides of the
-// view too, which three.js tests with one ball round the whole chunk: from a high shot looking down,
-// the balls of the far chunks reach into view and the chunks don't. It depends on the camera and the chunks alone, and nothing is
-// carried from frame to frame.
+// corner doesn't show the whole chunk. A slit between two buildings narrower than half a pixel is
+// taken as closed.
+//
+// The squares are held against the top, bottom and sides of the view too, which three.js tests with
+// one ball round the whole chunk: from a high shot looking down, the balls of the far chunks reach
+// into view and the chunks don't. The test starts afresh each frame from the camera and the chunks.
 //
 // The walls in front of the truck, or of a spotlit driver, are cut away (cutaway.ts), so in those
 // directions a building nearer than they are hides nothing.
@@ -80,32 +81,41 @@ export class ChunkCull {
   private up = 0; private down = 0;                   // (and the slopes of its top and bottom edges)
   // The walls (each the two ends' place across the view and 1 / distance, and the roof's height over the
   // eye) and the chunks, in lists by distance: `next` links them, from the head of each step.
-  private walls: number[] = []; private wallHead = new Int32Array(SIGHT_STEPS); private wallNext: number[] = [];
-  private chunkHead = new Int32Array(SIGHT_STEPS); private chunkNext: number[] = [];
+  // (Arrays kept from frame to frame, which grow when a frame needs more.)
+  private walls = new Float32Array(5 * 1024); private wallHead = new Int32Array(SIGHT_STEPS); private wallNext = new Int32Array(1024); private nWalls = 0;
+  private list: THREE.Object3D[] = []; private chunkHead = new Int32Array(SIGHT_STEPS); private chunkNext = new Int32Array(256);
   private cuts: CutSpan[] = [];
   private facing = [0, 0, 0, 0];
 
   // Show each chunk that could be seen from `camera` and hide the rest. `on` false shows them all.
   update(camera: THREE.PerspectiveCamera, chunks: Iterable<SightChunk>, on: boolean) {
-    const list: THREE.Object3D[] = [];
-    for (const c of chunks) { c.obj.visible = true; if (c.obj.userData.sight) list.push(c.obj); }
+    const list = this.list;
+    let n = 0;
+    for (const c of chunks) { c.obj.visible = true; if (c.obj.userData.sight) list[n++] = c.obj; }
+    list.length = n;
     if (!on || !this.aim(camera)) return;
-    this.wallHead.fill(-1); this.chunkHead.fill(-1); this.walls.length = this.wallNext.length = this.chunkNext.length = 0;
+    if (n > this.chunkNext.length) this.chunkNext = new Int32Array(2 * n);
+    this.wallHead.fill(-1); this.chunkHead.fill(-1); this.nWalls = 0;
     this.line.fill(-Infinity);
-    let inside = false;
-    list.forEach((o, i) => {
-      const S = o.userData.sight as ChunkSight, ox = o.position.x - this.eye.x, oz = o.position.z - this.eye.z;
-      for (let k = 0; k < S.masses.length; k += 9) if (!this.mass(S.masses, k, ox, oz, o.position.y)) inside = true;
+    for (let i = 0; i < n; i++) {
+      const o = list[i], S = o.userData.sight as ChunkSight, ox = o.position.x - this.eye.x, oz = o.position.z - this.eye.z;
+      for (let k = 0; k < S.masses.length; k += 9) if (!this.mass(S.masses, k, ox, oz, o.position.y)) return;
       // (A chunk round the eye, or reaching behind it, is in view.)
       const at = S.cells.length ? Math.floor(this.nearest(S.cells, 0, ox, oz) / SIGHT_STEP) : -1;
-      this.chunkNext.push(-1);
       if (at >= 1 && at < SIGHT_STEPS) { this.chunkNext[i] = this.chunkHead[at]; this.chunkHead[at] = i; }
-    });
-    if (inside) return;
+    }
+    // (A new chunk's triangles go to the GPU the first time it is drawn. One hidden chunk a frame is drawn
+    // for that, so the turn of a corner that brings several into view doesn't send them all at once.)
+    let send = true;
     for (let d = 1; d < SIGHT_STEPS; d++) {
       // (The walls that end before this step starts, then the chunks that start in it.)
       for (let w = this.wallHead[d - 1]; w >= 0; w = this.wallNext[w]) this.raise(w * 5);
-      for (let i = this.chunkHead[d]; i >= 0; i = this.chunkNext[i]) list[i].visible = this.seen(list[i]);
+      for (let i = this.chunkHead[d]; i >= 0; i = this.chunkNext[i]) {
+        const o = list[i];
+        if (this.seen(o)) { o.userData.sent = true; continue; }
+        if (send && !o.userData.sent) { send = false; o.userData.sent = true; continue; }
+        o.visible = false;
+      }
     }
   }
 
@@ -159,10 +169,12 @@ export class ChunkCull {
       if (fb < 0.5) { const t = (0.5 - fb) / (fa - fb); bx += (ax - bx) * t; bz += (az - bz) * t; fb = 0.5; }
       const at = Math.floor(Math.max(fa, fb) / SIGHT_STEP);
       if (at >= SIGHT_STEPS) continue;
-      const ua = (az * fx - ax * fz) / fa, ub = (bz * fx - bx * fz) / fb, n = this.wallNext.length;
+      const ua = (az * fx - ax * fz) / fa, ub = (bz * fx - bx * fz) / fb, n = this.nWalls;
       if (Math.max(ua, ub) < -this.half || Math.min(ua, ub) > this.half) continue;
-      if (ua < ub) this.walls.push(ua, 1 / fa, ub, 1 / fb, rise); else this.walls.push(ub, 1 / fb, ua, 1 / fa, rise);
-      this.wallNext.push(this.wallHead[at]); this.wallHead[at] = n;
+      if (n === this.wallNext.length) { const w = this.walls, x = this.wallNext; (this.walls = new Float32Array(10 * n)).set(w); (this.wallNext = new Int32Array(2 * n)).set(x); }
+      const W = this.walls, q = n * 5, left = ua < ub;
+      W[q] = left ? ua : ub; W[q + 1] = 1 / (left ? fa : fb); W[q + 2] = left ? ub : ua; W[q + 3] = 1 / (left ? fb : fa); W[q + 4] = rise;
+      this.wallNext[n] = this.wallHead[at]; this.wallHead[at] = n; this.nWalls++;
     }
     return true;
   }
