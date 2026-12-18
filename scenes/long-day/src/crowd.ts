@@ -15,6 +15,7 @@ import { blockNear, crossing, crossSignal, districtAt, faceCorner, faceRef, side
 import type { Adopt, KerbParked, VigPlace } from "./vignettes.ts";
 import { weatherMix } from "./climate.ts";
 import type { WeatherMix } from "./climate.ts";
+import { shoreHeight } from "./seacliff.ts";
 import { signalState } from "./signals.ts";
 import type { SignalPreempt } from "./signals.ts";
 import { CityPlan } from "./cityplan.ts";
@@ -535,11 +536,12 @@ export class Crowd {
       const r = this.rnd, a = r() * Math.PI * 2, d = 25 + r() * 55;
       this.flocks.push({ cx: focus.x + Math.cos(a) * d, cz: focus.z + Math.sin(a) * d, y: 14 + r() * 10, r: 5 + r() * 7, w: (0.35 + r() * 0.3) * (r() < 0.5 ? 1 : -1), a: r() * 6, pa: 0, gull, n: 4 + Math.floor(r() * 4) });
       const f = this.flocks[this.flocks.length - 1]; f.pa = f.a;
+      let over: typeof shore = null;
       if (shore && r() < 0.7) {
         // (Only where it stays in range, or the next update drops it and another is drawn: flocks
         // jumping about every tick.)
         const out = 6 + r() * 26, along = (r() - 0.5) * 50, x = shore.x + shore.nx * out + shore.ex * along, z = shore.z + shore.nz * out + shore.ez * along;
-        if (Math.hypot(x - focus.x, z - focus.z) < 100) { f.cx = x; f.cz = z; f.y = 8 + r() * 8; f.n += 2; }
+        if (Math.hypot(x - focus.x, z - focus.z) < 100) { f.cx = x; f.cz = z; f.y = 8 + r() * 8; f.n += 2; over = shore; }
       }
       if (!plan.ground.flat) {
         // (Over the highest ground under its circle, its middle and eight points round it, so a
@@ -547,6 +549,8 @@ export class Crowd {
         // circle bulges out past their chord by 7.6% of its radius, about 1 m.)
         const gr = plan.ground, rr = f.r + 1.8;
         let top = gr.at(f.cx, f.cz);
+        // (Off a sea cliff, over the road on top of it, so they wheel in view of the road.)
+        if (over) top = Math.max(top, shoreHeight(plan, over, over.x, over.z));
         for (let k = 0; k < 8; k++) top = Math.max(top, gr.at(f.cx + rr * Math.cos(k * Math.PI / 4), f.cz + rr * Math.sin(k * Math.PI / 4)));
         f.y += top;
       }

@@ -1,4 +1,4 @@
-// Test: the cable car lines of Twin Peaks Bay, the one hill town that has them.
+// Test: the cable car lines of the hill towns that have them, Twin Peaks Bay and Seacliff (CITIES).
 //
 // 1. A hill town's file is refused with any tag but a cable car's or a scenic road's.
 // 2. Every rail and slot is drawn the whole length of each line, over the junctions too, and its top
@@ -24,12 +24,15 @@ import { TrafficView } from "../src/trafficview.ts";
 import { BLOCK } from "../src/grid.ts";
 import { C } from "../src/palette.ts";
 
-const RUN_SECS = 600, SPEED_MAX = 6.6, TURN_SECS = 15, END_MAX = 25, LINES = 3, RAIL_COL = 0x8a8f94, SLOT_COL = 0x111214;
-const ID = "coastal-twin-peaks-bay";
+const RUN_SECS = 600, SPEED_MAX = 6.6, TURN_SECS = 15, END_MAX = 25, RAIL_COL = 0x8a8f94, SLOT_COL = 0x111214;
+// Each town and how many lines it has. (An arg names one town to check alone.)
+const CITIES = ([["coastal-twin-peaks-bay", 3], ["coastal-seacliff", 1]] as [string, number][]).filter(([id]) => !(globalThis as any).process.argv[2] || id === (globalThis as any).process.argv[2]);
 
 const fails: string[] = [];
-const fail = (s: string) => { if (fails.length < 40) fails.push(s); };
-{
+let town = "";
+const fail = (s: string) => { if (fails.length < 40) fails.push(`${town}: ${s}`); };
+for (const [ID, LINES] of CITIES) {
+  town = ID;
   // 1. What the loader takes.
   const F = fileOf(cityById(ID)!);
   for (const tag of ["elevated", "monorail", "freeway"] as StreetTag[]) {
@@ -87,7 +90,7 @@ const fail = (s: string) => { if (fails.length < 40) fails.push(s); };
       if (!(up >= 0.01 && up <= 0.035)) fail(`street ${id} at ${s} m, ${(lane + k).toFixed(2)} across: the ${hex === RAIL_COL ? "rail" : "slot"} is ${up.toFixed(3)} m over the road`);
     }
   }
-  console.log(`cablehills: steepest ${(steepest * 100).toFixed(1)}%; ${points} points of rail and slot ${(lo * 100).toFixed(1)} to ${(hi * 100).toFixed(1)} cm over the road`);
+  console.log(`cablehills: ${ID}: steepest ${(steepest * 100).toFixed(1)}%; ${points} points of rail and slot ${(lo * 100).toFixed(1)} to ${(hi * 100).toFixed(1)} cm over the road`);
 
   // 3. The cars.
   let turned = 0, crested = 0, graded = 0;
@@ -153,7 +156,7 @@ const fail = (s: string) => { if (fails.length < 40) fails.push(s); };
     if (end >= 0 && nearest > END_MAX) fail(`no cable car came nearer than ${nearest.toFixed(0)} m to its line's end round ${name}`);
     turned += turns; crested += crests;
     graded += grade;
-    console.log(`cablehills: round ${name}: ${ids.size} cable cars, ${(frames * SIM_DT).toFixed(0)} s of running, ${(grade * SIM_DT).toFixed(0)} s on a grade (${(slow * SIM_DT).toFixed(0)} s standing there), ${(crests * SIM_DT).toFixed(0)} s over a crest, ${turns} turned round; at most ${fastest.toFixed(1)} m/s, wheels within ${(worstWheel * 100).toFixed(1)} cm, underside ${(least * 100).toFixed(0)} cm clear`);
+    console.log(`cablehills: ${ID}: round ${name}: ${ids.size} cable cars, ${(frames * SIM_DT).toFixed(0)} s of running, ${(grade * SIM_DT).toFixed(0)} s on a grade (${(slow * SIM_DT).toFixed(0)} s standing there), ${(crests * SIM_DT).toFixed(0)} s over a crest, ${turns} turned round; at most ${fastest.toFixed(1)} m/s, wheels within ${(worstWheel * 100).toFixed(1)} cm, underside ${(least * 100).toFixed(0)} cm clear`);
   }
   if (graded < 60 / SIM_DT) fail(`only ${(graded * SIM_DT).toFixed(0)} s of cable cars on a grade`);
   if (!turned) fail(`no cable car turned round`);

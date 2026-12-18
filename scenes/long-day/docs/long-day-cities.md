@@ -384,8 +384,8 @@ carries a height, and its streets and level blocks take their heights from the j
 sloped blocks take theirs from the file's baked height field. Millbrook (`brick-millbrook`),
 Ravensgate (`victorian-ravensgate`), Dry Gulch (`desert-dry-gulch`), Ferryport (`port-ferryport`),
 Cedar Junction (`mainstreet-cedar-junction`), Maple Falls (`mainstreet-maple-falls`), Twin Peaks
-Bay (`coastal-twin-peaks-bay`) and Brickport (`brick-brickport`) are the hill towns, and each is drawn
-whole by its own drafting tool, as "The drafting tools" describes. Every
+Bay (`coastal-twin-peaks-bay`), Brickport (`brick-brickport`) and Seacliff (`coastal-seacliff`) are the
+hill towns, and each is drawn whole by its own drafting tool, as "The drafting tools" describes. Every
 format-1 city is flat, and it is drawn, driven and filmed exactly as it was before hill towns
 existed.
 
@@ -653,6 +653,49 @@ The town has 278 nodes, joints included, 406 streets and 129 blocks. All but ele
 delivered to, every one of them by a tractor-trailer. The eleven are the river's four stretches of
 water, its three weirs and four hillsides with no lots. The steepest street climbs at 24.2%.
 
+### Seacliff
+
+Seacliff is a coastal town on a headland, with its shore road along the top of the sea cliffs. Its parts
+are these, and `tools/cliffdraft.ts` holds the numbers in its spec.
+
+1. **The heights** are five contours (`SC_STEP`). The town climbs from level land in the north and the
+   south to the headland at 62 m, and from the valley in its middle to the headland in the west and a hill
+   at 50 m in the east. The streets are a grid, and a junction stands at the lower of its column's and its
+   row's heights, so every block keeps a level face.
+2. **The shore road** runs the length of the west edge. North Strand and Harbour Strand are its level
+   ends, beside beaches. North Corniche and South Corniche are winding roads that climb from them to
+   Lighthouse Rd, which is level along the headland's top. The corniches and Lighthouse Rd carry the
+   `scenic` tag.
+3. **The sea cliffs** stand below the corniches and Lighthouse Rd. "Sea cliffs" describes them.
+4. **The cable line** (`SC_CABLE`) runs the whole length of Market Ave, over the hill. A cable car turns
+   round on the level street at each end.
+5. **The shopping streets** (`SC_SHOPS`) are Valley Ave, Market Ave and parts of Beacon St and Net St. A block
+   holds at most 16 shops and 6 car parks (`SC_COURT`), and lawns with trees fill the rest of it.
+6. **The freight** stands on the level land at both feet of the hill, so the truck's loads go over it. Homes
+   take deliveries only on blocks that reach 50 m (`SC_HOMES`).
+7. **The parks** (`SC_PARKS`) are the headland's block beside Lighthouse Rd and the valley's middle block.
+
+The town has 206 junctions, 12 joints, 384 streets and 167 blocks, 84 of them sloped with 1,060 lots. All
+167 are delivered to, every one of them by a tractor-trailer, and the steepest street climbs at 24.8%.
+
+### Sea cliffs
+
+Where a hill town's shore road stands 1 m or more over the sea's datum, the land ends at the pavement's back in
+a cliff (`src/seacliff.ts`). Seacliff is the one town with such a road.
+
+1. `seaCliff` cuts the shore (`CityPlan.shore`) into columns about 6 m apart, and each holds its profile from
+   the pavement down to its foot under the water. Two neighbouring panels share a column, so no gap opens
+   between them.
+2. The face is nine beds of rock that rise and fall along the shore, in buttresses and gullies, with ledges,
+   scrub and rocks at the foot. A beach beside the cliff narrows to the cliff's foot.
+3. A white wall runs along the top on the pavement's back, where the rail or quay railing of another road
+   stands. The wall is an obstacle to people on the pavement.
+4. The surf follows the cliff's foot, boats keep 34 m off the shore line, jet skis keep to the beaches, and
+   the gulls over the shore fly above the road (`src/sealife.ts`, `src/crowd.ts`).
+5. The drafting tool holds the field beyond the shore road at the road's own height, because nothing draws
+   it there and samples at the sea's height would bound the slope behind the road (`HillTown.bluff` in
+   `tools/hilltown.ts`).
+
 ### Winding roads
 
 A **winding road** is a chain of streets, straights and arcs, that meet at **joints**. A joint
@@ -701,7 +744,7 @@ gives the model in full, and its parts are these.
 7. Off a hill town on the sea, the ring is held at 0 within `COAST_HOLD` of the sea and rises to
    its full height by `COAST_FULL` inland (`src/ground.ts`, from `coastIn` in `src/outline.ts`).
    The town keeps its own ground at 0 within `HD_SHORE` of the shore line, which refusal check F5
-   holds every junction and field sample to.
+   holds every junction and field sample to, except above sea cliffs.
 
 A hill town may have cable car streets. It has no freeway, elevated line or monorail, and
 `src/cityfile.ts` refuses a format-2 file that has one. A cable car's streets are straight, because a
@@ -833,8 +876,11 @@ falls' bed, banks and rock face in the field and checks them against the water. 
 `build/baydraft/plan.svg`. Its tool tags the cable lines' streets, and refuses a line that bends, has a
 gap or ends on a street that climbs. `make brickdraft` runs `tools/brickdraft.ts` for Brickport, with
 its report in `build/brickdraft/` and the plan's outline in `build/brickdraft/plan.svg`. Its tool holds
-each weir's bed and banks in the field and checks them against the water. Cedar Junction's, Maple
-Falls', Twin Peaks Bay's and Brickport's tools share the
+each weir's bed and banks in the field and checks them against the water. `make cliffdraft` runs
+`tools/cliffdraft.ts` for Seacliff, with its report in `build/cliffdraft/` and the plan's outline in
+`build/cliffdraft/plan.svg`. Its tool tags and checks the cable line as Twin Peaks Bay's does, and refuses a
+shore with a gap along the cliffs or a block over `SC_COURT`. Cedar Junction's, Maple
+Falls', Twin Peaks Bay's, Brickport's and Seacliff's tools share the
 winding roads through `tools/hillroads.ts`. The rest of this section describes
 Millbrook's tool, and the others differ only where
 this paragraph says.
@@ -867,8 +913,8 @@ gives it.
 
 `test/hills.ts` checks Millbrook against its flat twin, the same city file without heights.
 Ravensgate's stops and ground are checked by its drafting tool's refusal checks, and the cost of
-every hill town's chunks by `test/chunkcost.ts`. `test/cablehills.ts` checks Twin Peaks Bay's cable
-lines, their rails and the cars that run on them.
+every hill town's chunks by `test/chunkcost.ts`. `test/cablehills.ts` checks Twin Peaks Bay's and
+Seacliff's cable lines, their rails and the cars that run on them.
 The comment at the top of `test/hills.ts` lists its checks: the heights, grades and plateaus, the stops and their footprints,
 the ground lookup's cost, the streets and junctions, street life, lots and doors, the height
 field, the park recipe and the ring, the trucks at every kind of stop, and the camera's view. With `ARGS="sweep <seed>

@@ -82,6 +82,10 @@
 #                              the same for Brickport, the brick town in a river gorge, from
 #                              tools/brickdraft.ts, into build/brickdraft/; after WRITE=1, run the same
 #                              tools as for Millbrook.
+#   make cliffdraft [WRITE=1] [ARGS="--check"]
+#                              the same for Seacliff, the coastal town on sea cliffs, from
+#                              tools/cliffdraft.ts, into build/cliffdraft/; after WRITE=1, run the same
+#                              tools as for Millbrook.
 #   make flatsame [ARGS="[--write] <file>"]
 #                              hash every format-1 city's chunks, kerb doors and three journeys and
 #                              compare them with a baseline, by default build/hill/baseline/flatsame.json;
@@ -102,7 +106,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft brickdraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns housepaths vicjunctions maps
+.PHONY: view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft brickdraft cliffdraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns housepaths vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -157,6 +161,11 @@ baydraft: | prebuild $(DEPS)
 brickdraft: | prebuild $(DEPS)
 	@$(call node-program,tools/brickdraft.ts,build/brickdraft)
 	@node build/brickdraft/brickdraft.mjs $(if $(WRITE),--write) $(ARGS)
+# Seacliff drawn from its spec (tools/cliffdraft.ts), into build/cliffdraft/draft/ or with WRITE=1
+# over its files in src_world/, as hilldraft does for Millbrook.
+cliffdraft: | prebuild $(DEPS)
+	@$(call node-program,tools/cliffdraft.ts,build/cliffdraft)
+	@node build/cliffdraft/cliffdraft.mjs $(if $(WRITE),--write) $(ARGS)
 
 # The director's camera in render logs (tools/run/camstats.ts), run with its arguments.
 camstats: | prebuild $(DEPS)
