@@ -14,7 +14,7 @@ import { STYLE_SKETCH } from "./city-sketch/sketch-style.ts";
 import { STYLE_POPUP } from "./city-popup/popup-style.ts";
 import { STYLE_FAIR } from "./city-fair/fair-style.ts";
 import type { CityTheme } from "./citytheme.ts";
-import type { WeatherKind } from "./climate.ts";
+import type { Season, WeatherKind } from "./climate.ts";
 import type { C } from "./palette.ts";
 
 export type StyleId = "coastal" | "metro" | "desert" | "brick" | "mainstreet" | "port" | "whimsy" | "victorian" | "sketch" | "popup" | "fair";
@@ -29,7 +29,9 @@ export interface CityStyle {
   names: string[];                    // city names for signs and the tablet
   walls: Record<"downtown" | "commercial" | "residential" | "industrial", number[]>;
   roofs: number[]; gables: number[]; awnings: number[];
-  trees: { kinds: TreeKind[]; greens: number[] };
+  // (`seasons` gives the greens of a season in place of the usual leaves (climate.ts seasonGreens), not
+  // under snow; `size` multiplies each tree's height and crown.)
+  trees: { kinds: TreeKind[]; greens: number[]; seasons?: Partial<Record<Season, number[]>>; size?: number };
   grass: number; pavers: number;
   rock?: number;                      // a hill town's rock faces (city.ts fieldGround); CW.rock when unset
   core: number;                       // downtown radius in blocks (default 2.4)

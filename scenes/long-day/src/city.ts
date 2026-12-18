@@ -15,7 +15,7 @@ import { FIELD_STEEP, FIELD_TOP } from "./ground.ts";
 import { CW } from "./biomes.ts";
 import type { Ground } from "./ground.ts";
 import { InkBatch } from "./sketch.ts";
-import { CONTENTS, DRAW, drawRecipe } from "./contents.ts";
+import { CONTENTS, DRAW, drawRecipe, CITY_TRIM } from "./contents.ts";
 import type { Recipe } from "./contents.ts";
 import type { Quad } from "./geom.ts";
 import type { Frame2 } from "./placed.ts";
@@ -101,6 +101,7 @@ export type FleetBuilder = (stalls: StallPose[]) => THREE.Object3D | null;
 export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((text: string, style: SignStyle) => ReturnType<SignAtlas["uv"]> | null) | null, ground = fieldBatch(plan, cx, cz)) {
   const seed = plan.seed, G = plan.graph, T = G.tile(cx, cz), ox = cx * BLOCK, oz = cz * BLOCK;
   setCityStyle(plan.style, plan.style.theme ? THEME_BUILDS[plan.style.theme.id] : null);
+  CITY_TRIM.on = BATCH.dry ? null : CITY_DRESS[plan.style.city ?? ""]?.trim ?? null; CITY_TRIM.used = 0;
   const solid = new Batch(), lamps = new Batch();
   const rnd = mulberry32(Math.floor(hash2(cx, cz, seed, 99) * 4294967296));
   setFacadeChunk(cx, cz, seed);
@@ -1235,7 +1236,8 @@ DRAW.tree = (R, g, s, rnd) => {
   const greens = CS.trees.greens;
   if (R.pit) DRAW.pit(R, g, s, rnd);
   PLACED.trees.push(...toTile(R.x as number, R.z as number));   // (its trunk's place, for trees drawn by rule after it: treeRoom)
-  drawTree(s, R.x as number, (R.y as number | undefined) ?? CURB_H, R.z as number, R.h as number, R.r as number, CS.trees.kinds[R.kind as number] ?? CS.trees.kinds[0], R.g !== undefined ? greens[(R.g as number) % greens.length] : R.c as number, rnd);
+  const size = CS.trees.size ?? 1;
+  drawTree(s, R.x as number, (R.y as number | undefined) ?? CURB_H, R.z as number, (R.h as number) * size, (R.r as number) * size, CS.trees.kinds[R.kind as number] ?? CS.trees.kinds[0], R.g !== undefined ? greens[(R.g as number) % greens.length] : R.c as number, rnd);
 };
 // A streetlight (x, z), its lamp at the end of its arm over the road (hx, hz); a themed city's own
 // (ThemeBuild.lamp).
@@ -1243,6 +1245,8 @@ DRAW.lamp = (R, _g, s) => {
   const px = R.x as number, pz = R.z as number, hx = R.hx as number, hz = R.hz as number;
   pavementObstacle(px, pz, 0.15, PK.lamp);
   if (CT?.lamp) { CT.lamp(s, px, pz, hx, hz); return; }
+  const own = CITY_DRESS[DC.plan.style.city ?? ""]?.lamp;
+  if (own) { own(s, px, pz, hx, hz); DC.lampSites.push(hx, 7.2, hz); return; }
   const along = Math.abs(hz - pz) > Math.abs(hx - px);   // (the arm across an east-west street: along z)
   s.cyl(px, 3.75, pz, 0.1, 7.5, C.pole, 6);
   s.span(Math.min(px, hx) - 0.06, 7.35, Math.min(pz, hz) - 0.06, Math.max(px, hx) + 0.06, 7.47, Math.max(pz, hz) + 0.06, C.pole);

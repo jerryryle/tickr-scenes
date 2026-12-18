@@ -262,7 +262,7 @@ export class SeaLife {
   private lighthouse(plan: CityPlan, at: (t: number, o: number, P: { x: number; z: number }) => void): number {
     const O = plan.outline, ew = O.sea === 0 || O.sea === 2, t0 = ew ? O.Z0 : O.X0, t1 = ew ? O.Z1 : O.X1;
     // (A city may stand its own lighthouse elsewhere, at its own height and size: citydress.ts.)
-    const own = CITY_DRESS[plan.style.city ?? ""]?.sea?.lighthouse;
+    const dress = CITY_DRESS[plan.style.city ?? ""]?.sea?.lighthouse, own = dress?.at, bands = dress?.bands ?? [0xf2f0ea, 0xc0392b];
     let best = t0, bs = Infinity;
     // (Clear of a port's wharf, its ship and its cranes' booms reaching out over the water.)
     const W = shoreMoorings(plan).wharf, wt = W ? (ew ? W.z : W.x) : NaN;
@@ -275,10 +275,10 @@ export class SeaLife {
     if (own) { P.x = own.x; P.z = own.z; best = ew ? own.z : own.x; }
     const b = new Batch(), l = new Batch(), y0 = own ? own.y : SEA_TOP, size = own?.size ?? 1;
     if (!own) { b.ico(P.x, y0, P.z, 10, 0x7a746a, 0.45, 0.3); b.ico(P.x + 4, y0, P.z - 3, 6, 0x8a8478, 0.5, 1.2); }
-    for (let k = 0; k < 4; k++) b.cyl(P.x, y0 + 3 + 4 * k + 2, P.z, 1.6 - 0.12 * k, 4, k % 2 ? 0xc0392b : 0xf2f0ea, 12);
+    for (let k = 0; k < 4; k++) b.cyl(P.x, y0 + 3 + 4 * k + 2, P.z, 1.6 - 0.12 * k, 4, bands[k % 2], 12);
     b.cyl(P.x, y0 + 19.2, P.z, 2.2, 0.35, 0x2b2d31, 12);
     b.cyl(P.x, y0 + 20.6, P.z, 1.15, 2.4, 0x3a4a5a, 10);
-    b.cyl(P.x, y0 + 22.2, P.z, 1.4, 0.8, 0xc0392b, 10);
+    b.cyl(P.x, y0 + 22.2, P.z, 1.4, 0.8, bands[1], 10);
     l.box(P.x, y0 + 20.6, P.z, 1.6, 1.6, 1.6, WHITE_LIGHT);
     const tower = this.meshOf(b, l);
     if (own) { tower.scale.setScalar(size); tower.position.set(P.x * (1 - size), y0 * (1 - size), P.z * (1 - size)); }

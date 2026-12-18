@@ -3,7 +3,7 @@
 // movers (citymovers.ts), its smoke (stacksmoke.ts) and its sea (sealife.ts). A city's are in its own
 // file, so that two cities are dressed without touching the same one.
 import { DRAW } from "./contents.ts";
-import type { Drawer } from "./contents.ts";
+import type { Drawer, TrimDrawer } from "./contents.ts";
 import type { CityMark, CityMover } from "./citymovers.ts";
 import type { CityPlan } from "./cityplan.ts";
 import type { Batch } from "./geom.ts";
@@ -31,6 +31,12 @@ import { RAI_DRESS } from "./city-port/rainier-bay-dress.ts";
 export interface CityDress {
   // A drawer for each of its own kinds (contents.ts DRAW).
   draws: Record<string, Drawer>;
+  // What it draws with every stock piece of a kind ("house", "shop", "dock", "lamp"), by the kind
+  // (contents.ts TrimDrawer).
+  trim?: Record<string, TrimDrawer>;
+  // Its streetlight in place of the usual one: its foot at (x, z) and its head over (hx, hz). The
+  // light it throws comes from 7.2 m up there, as the usual one's does.
+  lamp?(s: Batch, x: number, z: number, hx: number, hz: number): void;
   // Its skyline, drawn into the backdrop's batch in place of its style's (backdrop.ts Backdrop.build).
   // `B` gives the style's own tools: the haze, a place on the horizon, the low ridge.
   backdrop?(b: Batch, B: BackdropKit): void;
@@ -40,9 +46,10 @@ export interface CityDress {
   movers?(plan: CityPlan): CityMover[];
   smoke?(plan: CityPlan): SmokeSource[];
   // A sea town's own wharf ship (what it names in place of the ports' usual one: city.ts WHARF_SHIP)
-  // and lighthouse: where it stands, the height of the ground under it and its size against the usual
-  // one's 22 m, its beam turning with it. The usual one stands on a rock at sea; this one brings no rock.
-  sea?: { ship?: Partial<WharfShip>; lighthouse?: { x: number; z: number; y: number; size?: number } };
+  // and lighthouse. `at` stands it elsewhere: where, the height of the ground under it and its size
+  // against the usual one's 22 m, its beam turning with it. The usual one stands on a rock at sea, and
+  // one moved brings no rock. `bands` colours its tower from the foot up, the second its cap as well.
+  sea?: { ship?: Partial<WharfShip>; lighthouse?: { at?: { x: number; z: number; y: number; size?: number }; bands?: [number, number] } };
 }
 // The ship moored at a port's container wharf (sealife.ts): its length and beam, the height over the
 // water at which the cranes set a box down on it, its tiers of boxes, how far along the wharf its
