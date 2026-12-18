@@ -1,5 +1,5 @@
 // Test: the parking officer (vignettes.ts ticket). A visit's cast gives a ticket at a kerb stop (seed
-// 777's first visit, its fourth stop, a corner store in Willow Creek), and at that stop the test starts
+// 12's visit to Elm Grove, the stop its cast counts as 2, a lumber yard), and at that stop the test starts
 // the ticket afresh three times: with the truck staying, when the officer must come round the corner
 // to the cab and write it (vignette time past 18 s); with the truck leaving as they set off, when they
 // must be gone while still round the corner, out of sight (never at the cab); and with the truck
@@ -29,14 +29,14 @@ function onWay(c: number[], back: number): [number, number] {
   return [c[5], c[6]];
 }
 {
-  const proc = (globalThis as any).process, seed = 777, errs: string[] = [];
+  const proc = (globalThis as any).process, seed = 12, errs: string[] = [];
   const scene = new THREE.Scene(), mat = new THREE.MeshBasicMaterial(), crowd = new Crowd(streetProbes);
-  const j = new Journey(readConfig({ seed } as any), 0, "autumn", { visits: { 0: { cast: [{ ticket: true, stop: 3 }] } } });
+  const j = new Journey(readConfig({ seed } as any), 0, "autumn", { visits: { 0: { city: "mainstreet-elm-grove", cast: [{ ticket: true, stop: 2 }] } } });
   j.attachLife(new StreetLife(new Traffic(), crowd, new Blimp()));
   let tk: any = null;
   while (!tk && j.st.city === 0) { j.step(); tk = ((crowd as any).vig.list as any[]).find((v) => v.k === "ticket"); }
   if (!tk) { console.error(`seed ${seed}: no ticket in the first visit`); proc.exit(1); }
-  if (j.st.mode !== "dwell" || j.st.stops[0]?.site?.name !== "Hank's Corner Store") errs.push(`seed ${seed}: the cast ticket came at ${j.st.mode} ${j.st.stops[0]?.site?.name}, not as the dwell at Hank's Corner Store began`);
+  if (j.st.mode !== "dwell" || j.st.stops[0]?.site?.name !== "Northgate Lumber Yard") errs.push(`seed ${seed}: the cast ticket came at ${j.st.mode} ${j.st.stops[0]?.site?.name}, not as the dwell at Northgate Lumber Yard began`);
   const parked: KerbParked = { x: j.pose.x, z: j.pose.z, h: j.pose.h, cabX: tk.st[2], cabZ: tk.st[3] };
   const eye = { x: j.pose.x, z: j.pose.z, h: j.pose.h };
   for (const run of ["staying", "leaving", "leaving, in view"] as const) {
