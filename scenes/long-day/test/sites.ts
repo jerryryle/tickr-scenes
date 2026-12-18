@@ -12,7 +12,7 @@ import { slab } from "../src/shapes.ts";
 import { inPoly } from "../src/citygraph.ts";
 import { holdsNoStop, siteLayout } from "../src/facilities.ts";
 import { cityById } from "../src/visits.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import type { Batch } from "../src/geom.ts";
 const area = (p: [number, number][]) => { let A = 0; for (let i = 0; i < p.length; i++) { const [a, b] = p[i], [c, d] = p[(i + 1) % p.length]; A += a * d - c * b; } return Math.abs(A) / 2; };
@@ -30,7 +30,7 @@ const flat = (L: object) => JSON.stringify(Object.entries(JSON.parse(JSON.string
   let n = 0, blocks = 0, layouts = 0;
   const cities = proc.argv[2] ? [cityById(proc.argv[2])!] : catalogue();
   for (const F of cities) {
-    const plan = new CityPlan(F.key, STYLES[F.style]), G = plan.graph;
+    const plan = new CityPlan(F.key, cityStyleOf(F)), G = plan.graph;
     for (const b of G.blocks) {
       if (!b.inCity) continue;
       const where = `${F.id} block ${b.kx},${b.kz}`;

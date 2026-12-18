@@ -13,7 +13,7 @@ import { makeCityChunkBuilder, kerbDoors, pavementObstacles, parkedObstacles } f
 import type { StallPose } from "../src/city.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { cityDistance, CITY_LO, CITY_HI } from "../src/citylimits.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { RING } from "../src/grid.ts";
 import { LAMP_SITES } from "../src/atmosphere.ts";
 import { cityById } from "../src/visits.ts";
@@ -47,7 +47,7 @@ const mat = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshLamb
 for (const id of CITIES) {
   const F = cityById(id);
   if (!F) throw new Error(`no city ${id}`);
-  const plan = new CityPlan(F.key, STYLES[F.style]);
+  const plan = new CityPlan(F.key, cityStyleOf(F));
   plan.climate = { season: "autumn", weather: "clear", snowCover: false };
   let stalls: StallPose[] = [];
   const build = makeCityChunkBuilder(mat, plan, (st) => { stalls = st; return null; });

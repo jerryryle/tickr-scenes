@@ -16,7 +16,7 @@ import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
 import { pavementObstacles } from "../src/city.ts";
 import { CityPlan } from "../src/cityplan.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import { Path, LANE_KERB, LANE_INNER } from "../src/route.ts";
 import { signalPoles, stopSignPosts, POLE_PATH_CLEAR, STOP_POST_CLEAR, STOP_PLATE } from "../src/signals.ts";
@@ -36,7 +36,7 @@ import { hitched } from "../src/styles.ts";
   let poles = 0, worst = Infinity, bad = 0, stopPosts = 0, furnChecked = 0;
   const misses = { none: 0, paths: 0 }, stopMisses = { none: 0, paths: 0 };
   for (const F of catalogue()) {
-    const P = new CityPlan(F.key, STYLES[F.style]), G = P.graph, city = F.id;
+    const P = new CityPlan(F.key, cityStyleOf(F)), G = P.graph, city = F.id;
     // (A post or pole of radius r at (x, z) clear of the sidewalk's furniture, streetlights and
     // trees, its own pavement obstacle aside, which the city file holds to the centimetre and so may
     // lie a few millimetres off the rule's: in FURNISHED alone.)

@@ -789,7 +789,11 @@ make run TEST=hills ARGS="sweep 3 tractor"   # journey seed 3, starting in a tra
 ```
 
 `test/falls.ts` checks the waterfall recipe (docs/long-day-cities.md, "Raised rivers and waterfalls"): the
-water's heights under every heading, its cost, and the tiles that keep it in the scene.
+water's heights under every heading, its cost, and the tiles that keep it in the scene. It checks a creek
+as well.
+
+`test/overhead.ts` checks how the camera's map holds a deck that hangs over a street
+(docs/long-day-cities.md, "Overhead pieces").
 
 `test/sketchcoplanar.ts` checks that no two faces overlap in one plane, which would flicker, in
 the sketch city's chunks, its traffic, goods, people and printing works, and every truck in both

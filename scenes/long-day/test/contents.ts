@@ -14,8 +14,7 @@ import type { CityFile } from "../src/cityfile.ts";
 import { CONTENTS, recipeOf, rowOf } from "../src/contents.ts";
 import type { Recipe } from "../src/contents.ts";
 import { RING } from "../src/grid.ts";
-import { STYLES } from "../src/styles.ts";
-import type { StyleId } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import "../tools/ruleblocks.ts";   // (the rules, for a city drawn without its contents file)
 
@@ -82,7 +81,7 @@ import "../tools/ruleblocks.ts";   // (the rules, for a city drawn without its c
   let chunks = 0, recipes = 0;
   for (const id of ids) {
     // (The city by its rules: its file's own contents and doors left out.)
-    const F0 = fileOf(catalogue().find((c) => c.id === id)!), style = STYLES[F0.style as StyleId];
+    const F0 = fileOf(catalogue().find((c) => c.id === id)!), style = cityStyleOf(F0);
     const F: CityFile = { ...F0, contents: () => null, blocks: F0.blocks.map(({ doors: _d, ...b }) => b) };
     const ruledPlan = new CityPlan(F.key, style, F.key, F), ruled = new Map<string, string>(), recorded = new Map<string, Recipe[]>();
     CONTENTS.out = recorded;

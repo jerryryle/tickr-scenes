@@ -18,7 +18,7 @@ import { PK } from "../src/cityprobes.ts";
 import { signalPoles, stopSignPosts } from "../src/signals.ts";
 import { PLACED } from "../src/placed.ts";
 import { BLOCK, RING } from "../src/grid.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import { roadMetres, RoadGeo } from "../src/country.ts";
 import { WORLD_PLACES, WORLD_ROADS } from "../src/world-roads.ts";
@@ -71,7 +71,7 @@ function builtCity(plan: CityPlan) {
 }
 
 export function citySvg(F: CityHead): string {
-  const plan = new CityPlan(F.key, STYLES[F.style]), G = plan.graph;
+  const plan = new CityPlan(F.key, cityStyleOf(F)), G = plan.graph;
   plan.climate = { season: "summer", weather: "clear", snowCover: false };
   const L = new Map<LayerId, string[]>(LAYERS.map(([id]) => [id, []]));
   const add = (layer: LayerId, line: string) => L.get(layer)!.push(line);

@@ -12,7 +12,7 @@
 //    named "load"), and in which variant.
 // It writes nothing.
 import { CityPlan, fileOf } from "../../src/cityplan.ts";
-import { STYLES } from "../../src/styles.ts";
+import { cityStyleOf } from "../../src/citylooks.ts";
 import { cityById } from "../../src/visits.ts";
 import type { Ground } from "../../src/ground.ts";
 
@@ -81,6 +81,6 @@ if (csCity) {
   const head = cityById(csCity);
   if (!head) { console.error(`camstats: no city ${csCity}`); csProc.exit(2); }
   const F = fileOf(head!);
-  csGround = new CityPlan(F.key, STYLES[F.style]).ground;
+  csGround = new CityPlan(F.key, cityStyleOf(F)).ground;
 }
 for (const path of csLogs) console.log(csReport(path, csTicks(csFs.readFileSync(path, "utf8"), csSecs), csGround).join("\n"));

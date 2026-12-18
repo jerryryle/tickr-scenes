@@ -13,7 +13,47 @@ export const MURAL_W = 512, MURAL_H = 160, MURAL_COLS = 2, MURAL_BASE = 256;
 export const MURAL_LAMPS = 3;
 export const MURALS = ["canalHeron", "pourer", "koi", "lockKeeper", "nightBarge", "bloom", "skyline",
   "blastFurnace", "highSteel", "rollingMill", "oreTrain", "scrapCrane", "nightShift", "millPortrait", "trussBridge"] as const;
-export const FACADE_ROWS = FACADE_TILE_ROWS + Math.ceil(MURALS.length / MURAL_COLS) * MURAL_H / FACADE_TILE;
+// Under the murals each city with a dressing of its own has a cell of PANEL_W by PANEL_H pixels for
+// its signs and billboards (src_world/art/panels.ts), PANEL_COLS to a row, in PANEL_CITIES' order. A
+// cell is one picture, or four frames of half its width and height: 0 and 1 along the top, 2 and 3
+// along the bottom. The atlas is full with it: PANEL_ROWS rows bring it to 4096 pixels, the largest
+// texture every board takes.
+export const PANEL_W = 256, PANEL_H = 152, PANEL_COLS = 4, PANEL_ROWS = 5, PANEL_BASE = 512;
+export const PANEL_TOP = FACADE_TILE_ROWS * FACADE_TILE + Math.ceil(MURALS.length / MURAL_COLS) * MURAL_H;   // px from the atlas's top
+export const PANEL_CITIES = [
+  "metro-midtown",
+  "metro-grand-central",
+  "metro-empire-point",
+  "metro-metropolis-heights",
+  "metro-new-harbor-city",
+  "desert-red-rock",
+  "desert-palm-vista",
+  "desert-saguaro-springs",
+  "coastal-seacliff",
+  "coastal-fogcrest",
+  "coastal-golden-hollow",
+  "brick-ironworks",
+  "mainstreet-elm-grove",
+  "mainstreet-pleasantville",
+  "mainstreet-willow-creek",
+  "port-north-harbor",
+  "port-gray-haven",
+  "port-puget-point",
+  "port-rainier-bay",
+] as const;
+// A wall's tile that shows a city's cell (facade.ts), its u and v running 0 to 1 over the panel:
+//   "still"  paint, lit as the wall round it is
+//   "lit"    the same, glowing after dark as a lightbox does
+//   "video"  a screen that glows day and night and wipes from one frame to the next every
+//            PANEL_SECS, starting at `frame`
+// `frame` (0 to 3) picks one frame of a still or a lit panel; left out, it shows the whole cell.
+export type PanelShow = "still" | "lit" | "video";
+export const PANEL_SECS = 3.25;   // (four frames take 13 s, which divides signals.ts SIGNAL_WRAP)
+export function panelTile(city: (typeof PANEL_CITIES)[number], show: PanelShow, frame?: number): number {
+  const sub = show === "video" ? 10 + (frame ?? 0) : (show === "lit" ? 5 : 0) + (frame === undefined ? 0 : 1 + frame);
+  return PANEL_BASE + 16 * PANEL_CITIES.indexOf(city) + sub;
+}
+export const FACADE_ROWS = (PANEL_TOP + PANEL_ROWS * PANEL_H + 8) / FACADE_TILE;   // (8 px make up the last whole tile)
 export const FACADE = {
   OFFICE: 0, PUNCHED: 1, DECO: 2, RESIDENTIAL: 3, STOREFRONT: 4, INDUSTRIAL: 5, DOCK: 6, BLANK: 7,
   BRICK: 8, BRUTALIST: 9, CURTAIN: 10, APARTMENT: 11, SIDING: 12, DOOR: 13, LOBBY: 14, RIBBON: 15,

@@ -86,6 +86,14 @@
 #                              the same for Red Rock, the desert town among red buttes, from
 #                              tools/rockdraft.ts, into build/rockdraft/; after WRITE=1, run the same
 #                              tools as for Millbrook.
+#   make dress CITY=<city id>  write a city's files from its stock files and its dressing script,
+#                              tools/dress/<city id>.ts, repainted from its look (tools/dress/kit.ts);
+#                              then clearstops and tractorturns for that city
+#   make glance CITY=<city id> [N=24 GLANCE_OUT=build/glance/<city id>]
+#                              what a glance at a city shows: N moments of its visits by day, dusk and
+#                              night, tiled with labels into sheet.png, with the triangles and draw
+#                              calls of each and what of the city's own is in view, against the
+#                              city's baseline (tools/glance.ts); BASELINE=1 saves the peaks as its baseline
 #   make flatsame [ARGS="[--write] <file>"]
 #                              hash every format-1 city's chunks, kerb doors and three journeys and
 #                              compare them with a baseline, by default build/hill/baseline/flatsame.json;
@@ -106,7 +114,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft brickdraft rockdraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns housepaths vicjunctions maps
+.PHONY: dress glance view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft brickdraft rockdraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns housepaths vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -167,6 +175,12 @@ brickdraft: | prebuild $(DEPS)
 rockdraft: | prebuild $(DEPS)
 	@$(call node-program,tools/rockdraft.ts,build/rockdraft)
 	@node build/rockdraft/rockdraft.mjs $(if $(WRITE),--write) $(ARGS)
+
+# A city's own dressing (tools/dress/<city id>.ts), over its stock files.
+dress: | prebuild $(DEPS)
+	@test -f "tools/dress/$(CITY).ts" || { echo "usage: make dress CITY=<city id> (one of: $$(ls tools/dress | sed -n 's/^\(.*-.*\)\.ts$$/\1/p' | tr '\n' ' '))" >&2; exit 2; }
+	@$(call node-program,tools/dress/$(CITY).ts,build/dress/$(CITY))
+	@node build/dress/$(CITY)/$(CITY).mjs
 
 # The director's camera in render logs (tools/run/camstats.ts), run with its arguments.
 camstats: | prebuild $(DEPS)

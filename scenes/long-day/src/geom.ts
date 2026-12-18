@@ -245,6 +245,13 @@ export class Batch {
       this.paint(c); C[o] = this.c.r; C[o + 1] = this.c.g; C[o + 2] = this.c.b;
     }
   }
+  // A quad whose colour runs from `near` along p0-p1 to `far` along p2-p3, with no tag.
+  fade(p0: readonly number[], p1: readonly number[], p2: readonly number[], p3: readonly number[], near: number, far: number) {
+    if (BATCH.dry) return;
+    this.quad(p0, p1, p2, p3, near, -1);
+    this.paint(far);
+    for (const k of [4, 2, 1]) this.c.toArray(this.col, (this.n - k) * 3);   // (its corners p2, p2 and p3: quad writes 0, 1, 2, 0, 2, 3)
+  }
   // A flat quad p0 p1 p2 p3 (in order round it, facing the side from which they run anticlockwise),
   // its aux running u from 0 at p0 to uLen at p1 and v from 0 at p0 to vLen at p3, aux.z = `tile`.
   quad(p0: readonly number[], p1: readonly number[], p2: readonly number[], p3: readonly number[], color: number, tile: number, uLen = 1, vLen = 1) {

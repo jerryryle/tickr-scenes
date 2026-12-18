@@ -5,19 +5,19 @@
 // not reach the profile's ends, if it is more than two meshes or TRIS triangles, or if two builds
 // differ. It also checks that every tile within 120 m of the lip names the lip's tile as a home and
 // none past 200 m does, that the recipe is lifted by 0, and that its contents row gives the same
-// recipe back.
+// recipe back. Last it checks a creek.
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { inFrame, recipeLift } from "../src/city.ts";
 import { DC } from "../src/decor.ts";
 import { CONTENTS, drawRecipe, recipeOf, rowOf } from "../src/contents.ts";
 import type { Recipe } from "../src/contents.ts";
-import { FallsBuilder, fallsHomes, fallsOf } from "../src/falls.ts";
+import { FallsBuilder, fallsHomes, fallsNear, fallsOf } from "../src/falls.ts";
 import { PoolBuilder } from "../src/atmosphere.ts";
 import { TILE } from "../src/citygraph.ts";
 import type { CBlock } from "../src/citygraph.ts";
 import { CityPlan } from "../src/cityplan.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { cityById } from "../src/visits.ts";
 
 const LEAP = 1.6, TRIS = 7500;
@@ -26,7 +26,7 @@ const STAND_IN = [-28, 68.5, 11, -5, 68.3, 11, 0, 67.6, 12, 10, 43, 15, 15, 42.4
   const errs: string[] = [], X = 130, Z = -70;
   let most = 0, stone = 0;
   const own = ["mainstreet-maple-falls", "brick-brickport"].flatMap((id) => {
-    const F = cityById(id)!, falls = fallsOf(new CityPlan(F.key, STYLES[F.style]));
+    const F = cityById(id)!, falls = fallsOf(new CityPlan(F.key, cityStyleOf(F)));
     if (!falls.length) errs.push(`${F.name}: no waterfall in its contents`);
     return falls.map((C, i) => [`${F.name} ${i + 1}`, C.r.prof as number[]] as const);
   });
@@ -67,6 +67,25 @@ const STAND_IN = [-28, 68.5, 11, -5, 68.3, 11, 0, 67.6, 12, 10, 43, 15, 15, 42.4
         if (d > 200 && h.length) errs.push(`${name}: tile ${cx},${cz}, ${d.toFixed(0)} m off, names the lip's tile`);
       }
     }
+  }
+  // A creek, 100 m of level water 12 m wide on grass banks, is one mesh of few triangles with the streets' fog, is
+  // named by every tile it reaches and none far off, and paints no rock.
+  for (const yaw of [0, 0.6]) {
+    const r: Recipe = { k: "falls", at: [X, Z, yaw], prof: [-50, 3, 12, 50, 3, 12], creek: true }, name = `creek, yaw ${yaw}`;
+    const ground = (x: number, z: number) => Math.abs(Math.cos(yaw) * (x - X) - Math.sin(yaw) * (z - Z)) < 6.5 ? 2.1 : 3.2;
+    const plan = { ground: { flat: false, at: ground, blockBase: () => 3 }, climate: null, graph: { blocks: [{ id: 0 }] }, contents: { blocks: new Map([[0, [r]]]) } } as unknown as CityPlan;
+    const F = new FallsBuilder(), s = new Batch();
+    Object.assign(DC, { plan, falls: F, pools: new PoolBuilder(), plates: null, lampSites: [] }); CONTENTS.ox = 120; CONTENTS.oz = -120;
+    drawRecipe(r, s, s, (f, fn) => inFrame(f, [s], fn));
+    const meshes = F.build(), tris = meshes.reduce((n, m) => n + m.geometry.index!.count / 3, 0);
+    if (meshes.length !== 1 || tris > 700) errs.push(`${name}: ${meshes.length} meshes, ${tris} triangles`);
+    if (s.build(new THREE.MeshLambertMaterial())) errs.push(`${name}: it draws stone of its own`);
+    if (F.water.glow.some((v) => v !== -1)) errs.push(`${name}: its water does not take the streets' fog`);
+    if (JSON.stringify(recipeOf(rowOf(r))) !== JSON.stringify(r)) errs.push(`${name}: the recipe's row gives back another recipe`);
+    if (fallsNear(plan, X, Z) !== 0 || fallsNear(plan, X, Z, true) !== Infinity) errs.push(`${name}: its banks are wet rock, or its water is not water`);
+    const hx = Math.floor(X / TILE), hz = Math.floor(Z / TILE);
+    for (let z = -50; z <= 50; z += 5) { const wx = X + Math.sin(yaw) * z, wz = Z + Math.cos(yaw) * z; if (fallsHomes(plan, Math.floor(wx / TILE), Math.floor(wz / TILE)).join() !== [hx, hz].join()) errs.push(`${name}: the tile ${z} m down it does not name its tile`); }
+    if (fallsHomes(plan, hx + 2, hz).length) errs.push(`${name}: a tile 120 m off names it`);
   }
   if (errs.length) { for (const e of errs.slice(0, 20)) console.log("FAIL: " + e); (globalThis as any).process.exit(1); }
   console.log(`ok: the falls follows its profile under every heading, at most ${most} triangles in 2 meshes and ${stone} of stone in its chunk's own`);

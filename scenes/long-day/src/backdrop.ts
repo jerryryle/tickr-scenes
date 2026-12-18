@@ -14,6 +14,7 @@ import { SK_PAPER } from "./city-sketch/sketch-style.ts";
 import { skSkyline } from "./city-sketch/sketch-sky.ts";
 import { pbkTunnel, pbkGlowMat, pbkFog } from "./city-popup/popup-backdrop.ts";
 import { KG } from "./city-popup/popup-palette.ts";
+import { CITY_DRESS } from "./citydress.ts";
 
 const BACKDROP_R = 900;
 // Horizon haze for a sky colour: the fog colour, the backdrop's ground and what distant
@@ -52,7 +53,10 @@ export class Backdrop {
         b.box(x, h / 2, z, 2 * Math.PI * dist / n * 1.08, h, 20, haze(c, 0.5), -a + Math.PI / 2);
       }
     };
-    switch (style.backdrop) {
+    // (A city with a skyline of its own draws it in place of its style's: citydress.ts.)
+    const own = CITY_DRESS[style.city ?? ""]?.backdrop;
+    if (own) own(b, { rnd: r, R: BACKDROP_R, haze, at, ridge });
+    else switch (style.backdrop) {
       case "bridge": {
         ridge(20, 70, col);
         // A long suspension bridge across part of the horizon.
