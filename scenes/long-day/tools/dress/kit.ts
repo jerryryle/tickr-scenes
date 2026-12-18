@@ -19,7 +19,9 @@ import { PAVEMENT } from "../../src/decor.ts";
 import { WAREHOUSE_WALLS } from "../../src/districts.ts";
 import { readConfig } from "../../src/env.ts";
 import { facilityAt, siteLayout } from "../../src/facilities.ts";
+import { Batch } from "../../src/geom.ts";
 import { BLOCK } from "../../src/grid.ts";
+import { frameApply } from "../../src/placed.ts";
 import { Journey } from "../../src/journey.ts";
 import { hash2 } from "../../src/rng.ts";
 import { STYLES } from "../../src/styles.ts";
@@ -32,6 +34,8 @@ const dkProc = (globalThis as any).process, dkFs = dkProc.getBuiltinModule("node
 // The commit whose files every city is dressed from, unless its script names its own.
 export const DRESS_STOCK = "898507852";
 const DK_USE_SEEDS = 10, DK_USE_MINUTES = 25;   // visits played to see where the truck drives (use)
+const DK_CAP = 12_000, DK_CELL = 4;   // a tile's triangles past which nothing more is put in it (Dresser.cap), and m to a square of topAt's index
+const dkCell = (x: number, z: number) => (Math.floor(x / DK_CELL) + 4096) * 8192 + Math.floor(z / DK_CELL) + 4096;
 const DK_GAP = 0.3;   // m kept between what stands on a pavement (as tools/clearstops.ts)
 
 export type Place = [x: number, z: number, rot: number];   // a frame in the world: its origin, and its turn about y
@@ -40,6 +44,7 @@ export interface DressBlock {
   site: string;              // its site's kind (facilities.ts siteLayout): "kerb", "dock", "lot", ... or "" with none
   recipes: Recipe[];         // its recipes, which a script may push to or change in place
 }
+export interface DressBuilding { r: Recipe; block: DressBlock; at: Place; w: number; d: number }
 export interface TruckUse { secs: number; pts: [x: number, z: number, h: number][]; streets: Map<number, number> }
 
 // The city's stock files: read from git commit `ref`, or from folder `ref` when there is one (a new
@@ -75,8 +80,10 @@ export class Dresser {
   private readonly scenicIds = new Set<number>();
   private areas: ReturnType<typeof workAreasOf> | null = null;
   private stands: PavedItem[] | null = null;
+  private listed = new Map<unknown, [street: number, r: Recipe]>();   // (the plan's street recipes, as this script holds them)
   private drivenAt: TruckUse | null = null;
-  private tiles = new Map<string, Float32Array[]>();
+  private tiles = new Map<string, number>();                     // each tile built, and its triangles
+  private cells = new Map<number, Float32Array[]>();             // the triangles over each DK_CELL m square of the tiles built
 
   constructor(readonly file: CityFile, private readonly text: string, contents: CityFileContents) {
     this.id = file.id; this.prefix = OWN_CITIES[file.id].prefix;
@@ -88,6 +95,7 @@ export class Dresser {
       return { id: b.id, b, x: b.cx, z: b.cz, district: P.district(b.kx, b.kz), facility: on ? facilityAt(P, b.kx, b.kz) : null, site: on ? siteLayout(P, b.kx, b.kz).kind : "", recipes: (contents.blocks[i] ?? []).map(recipeOf) };
     });
     for (const st of file.streets) this.streetRecipes.set(st.id, (contents.streets[st.id] ?? []).map(recipeOf));
+    for (const [id, rows] of P.contents!.streets) rows.forEach((r, i) => this.listed.set(r, [id, this.streetRecipes.get(id)![i]]));
     this.outskirts = contents.outskirts.map(recipeOf);
     for (const r of this.all()) if (this.own(r)) throw new Error(`${this.id}: its stock files hold a ${r.k}, which is its own: name an earlier commit as the stock`);
     this.repaint();
@@ -102,7 +110,7 @@ export class Dresser {
     if (!B) throw new Error(`no block ${id}`);
     const r: Recipe = { k, at: dkAt(at), ...fields };
     rowOf(r);   // (which refuses a field its kind does not have)
-    B.recipes.push(r);
+    B.recipes.push(r); this.count(r, at[0], at[1]);
     return r;
   }
   // A new recipe on a street (or over it), or out in the countryside (`street` null). The tile its
@@ -110,7 +118,7 @@ export class Dresser {
   addToStreet(street: number | null, k: string, at: Place, fields: Record<string, unknown> = {}): Recipe {
     const r: Recipe = { k, at: dkAt(at), t: [Math.floor(at[0] / BLOCK), Math.floor(at[1] / BLOCK)], ...fields };
     rowOf(r);
-    (street === null ? this.outskirts : this.streetRecipes.get(street)!).push(r);
+    (street === null ? this.outskirts : this.streetRecipes.get(street)!).push(r); this.count(r, at[0], at[1]);
     return r;
   }
   // Every stock recipe handed to `fn`, with the block or street it stands on: it changes the recipe in
@@ -130,7 +138,7 @@ export class Dresser {
     let best: CStreet | null = null, bd = Infinity;
     for (const st of this.streets) {
       if (!st.inCity || (name && st.name !== name)) continue;
-      const [s, n] = this.G.toStreet(st.id, x, z), d = Math.hypot(Math.max(0, -s, s - st.len), n);
+      const [s] = this.G.toStreet(st.id, x, z), q = this.G.streetPt(st.id, s, 0), d = Math.hypot(q.x - x, q.z - z);
       if (d < bd) { bd = d; best = st; }
     }
     if (!best) throw new Error(`no street ${name ?? ""}`);
@@ -152,42 +160,55 @@ export class Dresser {
   // ---- keeping clear ------------------------------------------------------------------------------
   // Whether a round thing of radius r may stand on a pavement at (x, z): clear of the crews' work
   // areas, the doors, the driveways and kept-clear stretches, the corners and their crossings, and of
-  // everything that stands there already, what this script has put down with `stand` included.
-  clear(x: number, z: number, r: number): boolean {
+  // everything that stands there already, what this script has put down with `stand` included. With
+  // `over`, a street's listed recipes of those kinds ("tree") do not count, and `stand` drops them.
+  clear(x: number, z: number, r: number, over: string[] = []): boolean {
     const G = this.G, A = this.areas ??= workAreasOf(this.plan), it = { x, z, r, kind: -1 };
-    if (!this.stands) { const { groups, fixed, keep } = pavementOf(this.plan); this.stands = [...fixed, ...[...groups.values()].flat()]; this.keeps = keep; this.doors = this.doorsAll(); }
+    if (!this.stands) { const { groups, fixed, keep } = pavementOf(this.plan); this.stands = [...fixed, ...[...groups].flatMap(([by, l]) => l.map((q) => ({ ...q, by })))]; this.keeps = keep; this.doors = this.doorsAll(); }
     if (A.inZone(it)) return false;
-    if (this.stands.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + r + DK_GAP) || this.keeps.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + r)) return false;
-    if (this.doors.some((d) => { const u = (x - d.x) * d.nx + (z - d.z) * d.nz, v = Math.abs((x - d.x) * -d.nz + (z - d.z) * d.nx); return u > -0.5 && u < 6 + r && v < d.half + 0.6 + r; })) return false;
+    if (this.stands.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + r + DK_GAP && !over.includes(this.listed.get(q.by)?.[1].k ?? "")) || this.keeps.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + r)) return false;
+    if (this.atDoor(x, z, r)) return false;
     // (On a pavement, past its corners' mouths, where the crossings and the sight of the signals are.)
     const st = this.streetNear(x, z), [s, n] = G.toStreet(st.id, x, z), f = 2 * st.id + (n > 0 ? 0 : 1), a = n > 0 ? s : st.len - s;
     return Math.abs(n) - r >= st.half - st.kerb && a - r > G.faceA0(f) + 1.5 && a + r < G.faceA1(f) - 1.5;
   }
+  private atDoor(x: number, z: number, r: number) { return this.doors.some((d) => { const u = (x - d.x) * d.nx + (z - d.z) * d.nz, v = Math.abs((x - d.x) * -d.nz + (z - d.z) * d.nx); return u > -0.5 && u < 6 + r && v < d.half + 0.6 + r; }); }
   private keeps: PavedItem[] = [];
   private doors: { x: number; z: number; nx: number; nz: number; half: number }[] = [];
   private doorsAll() { return this.blocks.flatMap(({ b }) => b.inCity && !b.water ? kerbDoors(this.plan, b.kx, b.kz).filter((d) => !!d) as any[] : []); }
-  // Takes up a place, so that `clear` and `kerbSpots` keep off it from now on.
-  stand(x: number, z: number, r: number) { this.clear(x, z, r); this.stands!.push({ x, z, r, kind: -1 }); }
+  // Takes up a place, so that `clear` and `kerbSpots` keep off it from now on, and drops the street's
+  // recipes of the kinds in `over` that stood in it.
+  stand(x: number, z: number, r: number, over: string[] = []) {
+    this.clear(x, z, r);
+    this.stands = this.stands!.filter((q) => {
+      const L = this.listed.get(q.by);
+      if (!L || !over.includes(L[1].k) || Math.hypot(q.x - x, q.z - z) >= q.r + r + DK_GAP) return true;
+      const l = this.streetRecipes.get(L[0])!, i = l.indexOf(L[1]);
+      if (i >= 0) l.splice(i, 1);
+      return false;
+    });
+    this.stands.push({ x, z, r, kind: -1 });
+  }
   // Places along face f's pavement, `out` m from the block's edge, that are clear for a thing of
-  // radius r, at least `every` m apart, each taken up as it is given: [x, z, rot, a].
-  kerbSpots(f: number, o: { r: number; out?: number; every?: number; max?: number }): [number, number, number, number][] {
+  // radius r, at least `every` m apart, each taken up as it is given: [x, z, rot, a]. (`over`: as clear's.)
+  kerbSpots(f: number, o: { r: number; out?: number; every?: number; max?: number; over?: string[] }): [number, number, number, number][] {
     const [a0, a1] = this.span(f), st = this.G.streets[f >> 1], out = o.out ?? st.kerb - o.r - 0.25, got: [number, number, number, number][] = [];
     for (let a = a0 + o.r + 2; a < a1 - o.r - 2 && got.length < (o.max ?? Infinity); ) {
       const [x, z, rot] = this.onFace(f, a, out);
-      if (!this.clear(x, z, o.r)) { a += 0.5; continue; }
-      this.stand(x, z, o.r); got.push([x, z, rot, a]); a += Math.max(o.every ?? 0, 2 * o.r + DK_GAP);
+      if (!this.fits(x, z) || !this.clear(x, z, o.r, o.over)) { a += 0.5; continue; }
+      this.stand(x, z, o.r, o.over); got.push([x, z, rot, a]); a += Math.max(o.every ?? 0, 2 * o.r + DK_GAP);
     }
     return got;
   }
   // Where something may span a street on a post at either kerb: the place nearest `s` metres along it
   // where both posts, of radius r, are clear. Its frame is the street's (onStreet), its posts at local
   // z of -half and +half. Null when there is none within `reach` m.
-  gantry(id: number, s: number, o: { r: number; reach?: number }): { at: Place; half: number } | null {
+  gantry(id: number, s: number, o: { r: number; reach?: number; over?: string[] }): { at: Place; half: number } | null {
     const st = this.G.streets[id], half = st.half - st.kerb + o.r + 0.3;
     for (let k = 0; k <= (o.reach ?? 20) * 2; k++) for (const u of k ? [s + k / 2, s - k / 2] : [s]) {
       const P = [this.onStreet(id, u, -half), this.onStreet(id, u, half)];
-      if (!P.every(([x, z]) => this.clear(x, z, o.r))) continue;
-      for (const [x, z] of P) this.stand(x, z, o.r);
+      if (!P.every(([x, z]) => this.fits(x, z) && this.clear(x, z, o.r, o.over))) continue;
+      for (const [x, z] of P) this.stand(x, z, o.r, o.over);
       return { at: this.onStreet(id, u), half };
     }
     return null;
@@ -195,33 +216,127 @@ export class Dresser {
   // The height of the highest surface over (x, z) in the stock city (0: bare ground or road), as its
   // chunks draw it, for what stands on a roof.
   topAt(x: number, z: number): number {
+    const cx = Math.floor(x / BLOCK), cz = Math.floor(z / BLOCK);
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) this.tile(cx + dx, cz + dz);
     let top = 0;
-    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const P of this.tile(Math.floor(x / BLOCK) + dx, Math.floor(z / BLOCK) + dz)) for (let i = 0; i < P.length; i += 9) {
-      const ax = P[i], az = P[i + 2], bx = P[i + 3], bz = P[i + 5], cx = P[i + 6], cz = P[i + 8];
-      const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+    for (const t of this.cells.get(dkCell(x, z)) ?? []) {
+      const [ax, ay, az, bx, by, bz, qx, qy, qz] = t, d = (bz - qz) * (ax - qx) + (qx - bx) * (az - qz);
       if (Math.abs(d) < 1e-9) continue;
-      const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
-      if (u >= 0 && v >= 0 && u + v <= 1) top = Math.max(top, u * P[i + 1] + v * P[i + 4] + (1 - u - v) * P[i + 7]);
+      const u = ((bz - qz) * (x - qx) + (qx - bx) * (z - qz)) / d, v = ((qz - az) * (x - qx) + (ax - qx) * (z - qz)) / d;
+      if (u >= 0 && v >= 0 && u + v <= 1) top = Math.max(top, u * ay + v * by + (1 - u - v) * qy);
     }
     return top;
   }
-  private tile(cx: number, cz: number): Float32Array[] {
+  // A block's main roof, such as its warehouse's or dock's: the height that most of the block's tall
+  // part has, and the rectangle square to the world that the part at that height fills. Null with
+  // nothing over 3 m. (A roof of another shape, or one with gaps, is for `topAt` to check.)
+  roof(id: number): { y: number; x0: number; z0: number; x1: number; z1: number } | null {
+    const b = this.G.blocks[id], xs = b.poly.map((p) => p[0]), zs = b.poly.map((p) => p[1]), at = new Map<number, [number, number][]>();
+    for (let x = Math.min(...xs) + 1; x < Math.max(...xs); x += 2) for (let z = Math.min(...zs) + 1; z < Math.max(...zs); z += 2) {
+      if (!inPoly(b.poly, x, z)) continue;
+      const y = Math.round(this.topAt(x, z) * 20) / 20;
+      if (y > 3) at.set(y, [...(at.get(y) ?? []), [x, z]]);
+    }
+    const best = [...at].sort((p, q) => q[1].length - p[1].length || p[0] - q[0])[0];
+    if (!best) return null;
+    const px = best[1].map((p) => p[0]), pz = best[1].map((p) => p[1]);
+    return { y: best[0], x0: Math.min(...px) - 1, z0: Math.min(...pz) - 1, x1: Math.max(...px) + 1, z1: Math.max(...pz) + 1 };
+  }
+  // The triangles of tile (cx, cz), in its solid, ground and lamp meshes.
+  private tile(cx: number, cz: number): number {
     const key = `${cx},${cz}`, have = this.tiles.get(key);
-    if (have) return have;
-    const mats = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshLambertMaterial(), lamp: new THREE.MeshBasicMaterial() }, out: Float32Array[] = [];
+    if (have !== undefined) return have;
+    const mats = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshLambertMaterial(), lamp: new THREE.MeshBasicMaterial() };
+    let tris = 0;
     const gen = makeCityChunkBuilder(mats, this.plan)(cx, cz); let r = gen.next(); while (!r.done) r = gen.next();
     const g = r.value as THREE.Group | null;
     g?.updateMatrixWorld(true);
     // (A chunk's meshes are at its tile's corner, where the streamer puts the chunk.)
     g?.traverse((o: any) => {
-      if (!o.isMesh || (o.material !== mats.solid && o.material !== mats.ground)) return;
-      const p = o.geometry.toNonIndexed ? (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry).getAttribute("position") : null, v = new THREE.Vector3(), P = new Float32Array(p.count * 3);
-      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); P[i * 3] = v.x + cx * BLOCK; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z + cz * BLOCK; }
-      out.push(P);
+      if (!o.isMesh || !Object.values(mats).includes(o.material)) return;
+      const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, p = q.getAttribute("position"), v = new THREE.Vector3();
+      tris += p.count / 3;
+      if (o.material === mats.lamp) return;
+      for (let i = 0; i < p.count; i += 3) {
+        const t = new Float32Array(9);
+        for (let k = 0; k < 3; k++) { v.fromBufferAttribute(p, i + k).applyMatrix4(o.matrixWorld); t[k * 3] = v.x + cx * BLOCK; t[k * 3 + 1] = v.y; t[k * 3 + 2] = v.z + cz * BLOCK; }
+        const x0 = Math.min(t[0], t[3], t[6]), x1 = Math.max(t[0], t[3], t[6]), z0 = Math.min(t[2], t[5], t[8]), z1 = Math.max(t[2], t[5], t[8]);
+        for (let x = Math.floor(x0 / DK_CELL); x <= Math.floor(x1 / DK_CELL); x++) for (let z = Math.floor(z0 / DK_CELL); z <= Math.floor(z1 / DK_CELL); z++) { const c = dkCell(x * DK_CELL, z * DK_CELL), l = this.cells.get(c); if (l) l.push(t); else this.cells.set(c, [t]); }
+      }
     });
     g?.userData.onDispose?.();
-    this.tiles.set(key, out);
-    return out;
+    this.tiles.set(key, tris);
+    return tris;
+  }
+  // Whether the tile at (x, z) has room for more: the stock city's triangles there, with the script's
+  // own so far, are under `cap`. The helpers that find places (kerbSpots, gantry, strips, roofSpot)
+  // give none in a tile without; set `cap` to Infinity round what has to stand where it stands.
+  cap = DK_CAP;
+  private added = new Map<string, number>();
+  tris(x: number, z: number): number { const cx = Math.floor(x / BLOCK), cz = Math.floor(z / BLOCK); return this.tile(cx, cz) + (this.added.get(`${cx},${cz}`) ?? 0); }
+  fits(x: number, z: number): boolean { return this.cap === Infinity || this.tris(x, z) < this.cap; }
+  // A recipe's own triangles, drawn alone.
+  private count(r: Recipe, x: number, z: number) {
+    const cx = Math.floor(x / BLOCK), cz = Math.floor(z / BLOCK), g = new Batch(), s = new Batch();
+    this.tile(cx, cz);   // (which sets up what the drawers draw into)
+    DRAW[r.k](r, g, s, () => 0.5);
+    this.added.set(`${cx},${cz}`, (this.added.get(`${cx},${cz}`) ?? 0) + (g.mark() + s.mark()) / 3);
+  }
+
+  // ---- what stands behind the pavement and on the roofs --------------------------------------------
+  // The stretches of open ground behind face f's pavement, `depth` m deep from `from` m inside the
+  // block's edge and at least `min` m long, longest first: nothing stands there, no door opens on it, no driveway crosses
+  // it, and the truck never comes within 4.5 m. `at` is the stretch's middle, its local +x along the
+  // face and +z into the block; `a0` and `a1` are its ends along the face.
+  strips(f: number, o: { depth: number; min: number; from?: number }): { at: Place; len: number; a0: number; a1: number }[] {
+    const [a0, a1] = this.span(f), from = o.from ?? 0.4, got: { at: Place; len: number; a0: number; a1: number }[] = [], kerb = this.G.streets[f >> 1].kerb;
+    this.clear(0, 0, 0.1);
+    const near = (l: PavedItem[], x: number, z: number, r: number) => l.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + r), used = this.use().pts;
+    const open = (a: number) => {
+      const [mx, mz] = this.onFace(f, a, kerb / 2), [ix, iz] = this.onFace(f, a, -from);
+      if (near(this.keeps, mx, mz, 0.6) || this.atDoor(ix, iz, 0.6) || !this.fits(ix, iz)) return false;
+      for (let n = from; n <= from + o.depth + 0.01; n += Math.min(0.8, o.depth / 2)) {
+        const [x, z] = this.onFace(f, a, -n);
+        if (this.topAt(x, z) > this.plan.ground.at(x, z) + 0.45 || near(this.stands!, x, z, 0.2) || near(this.keeps, x, z, 0.2) || used.some((p) => Math.abs(p[0] - x) < 4.5 && Math.abs(p[1] - z) < 4.5)) return false;
+      }
+      return true;
+    };
+    let run = -1;
+    for (let a = Math.ceil(a0); a <= Math.floor(a1) + 1; a++) {
+      const ok = a <= a1 && open(a);
+      if (ok && run < 0) run = a;
+      if (!ok && run >= 0) { const len = a - 1 - run; if (len >= o.min) got.push({ at: this.onFace(f, run + len / 2, -(from + o.depth / 2)), len, a0: run, a1: a - 1 }); run = -1; }
+    }
+    return got.sort((p, q) => q.len - p.len);
+  }
+  // The stock buildings of these kinds ("shop", "house", "lotBuilding", "warehouse", "podiumTower",
+  // "court"): each with its block, and the middle of its walls in the world, `w` along its local x and
+  // `d` along its local z. (A dock or a garage is its block's site: `roof` has its roof.)
+  buildings(...kinds: string[]): DressBuilding[] {
+    return this.blocks.flatMap((block) => block.recipes.filter((r) => kinds.includes(r.k) && r.at && Array.isArray(r.rect)).map((r) => {
+      const [x0, z0, x1, z1] = r.rect as number[], [ox, oz, rot] = r.at!, [x, z] = frameApply({ ox, oz, rot }, (x0 + x1) / 2, (z0 + z1) / 2);
+      return { r, block, at: [x, z, rot] as Place, w: x1 - x0, d: z1 - z0 };
+    }));
+  }
+  // Where a thing w by d m can stand on a building's roof, as its chunks draw it: the level place
+  // nearest the roof's middle that is bare over all of it, and its height. A pitched roof has none;
+  // `ridge` gives its highest point.
+  roofSpot(b: DressBuilding, w: number, d: number): { at: Place; y: number } | null {
+    if (!this.fits(b.at[0], b.at[1])) return null;
+    const P = (u: number, v: number) => frameApply({ ox: b.at[0], oz: b.at[1], rot: b.at[2] }, u, v), spots: [number, number][] = [];
+    for (let u = -b.w / 2 + w / 2 + 0.4; u <= b.w / 2 - w / 2 - 0.4; u++) for (let v = -b.d / 2 + d / 2 + 0.4; v <= b.d / 2 - d / 2 - 0.4; v++) spots.push([u, v]);
+    for (const [u, v] of spots.sort((p, q) => Math.hypot(...p) - Math.hypot(...q))) {
+      const ys: number[] = [];
+      for (let i = 0; i <= Math.ceil(w); i++) for (let k = 0; k <= Math.ceil(d); k++) ys.push(this.topAt(...P(u - w / 2 + w * i / Math.ceil(w), v - d / 2 + d * k / Math.ceil(d))));
+      const lo = Math.min(...ys), hi = Math.max(...ys);
+      if (lo > 2.5 && hi - lo < 0.06) { const [x, z] = P(u, v); return { at: [x, z, b.at[2]], y: hi }; }
+    }
+    return null;
+  }
+  ridge(b: DressBuilding): number {
+    let top = 0;
+    for (let i = 0; i <= 8; i++) for (let k = 0; k <= 8; k++) top = Math.max(top, this.topAt(...frameApply({ ox: b.at[0], oz: b.at[1], rot: b.at[2] }, (i / 8 - 0.5) * (b.w - 0.4), (k / 8 - 0.5) * (b.d - 0.4))));
+    return top;
   }
 
   // ---- where the truck goes -----------------------------------------------------------------------
@@ -349,6 +464,8 @@ export class Dresser {
     dkFs.writeFileSync(cityPath(this.file), lines.join("\n"));
     dkFs.writeFileSync(contentsPath(this.file), contentsFileText(this.file, C));
     console.log(`${this.id}: ${own.size ? [...own].map(([k, n]) => `${n} ${k}`).join(", ") : "no recipes of its own"}; ${this.scenicIds.size} streets made scenic`);
+    const full = [...this.added].filter(([k]) => this.tiles.get(k)! + this.added.get(k)! > DK_CAP).map(([k, n]) => `${k} (${this.tiles.get(k)} + ${n})`);
+    console.log(`its own recipes add ${[...this.added.values()].reduce((a, n) => a + n, 0)} triangles${full.length ? `; tiles over ${DK_CAP} with them in: ${full.join(", ")}` : ""}`);
     console.log(`wrote ${cityPath(this.file)} and ${contentsPath(this.file)}`);
   }
   private contents(): CityFileContents {

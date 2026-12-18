@@ -92,7 +92,7 @@
 #   make glance CITY=<city id> [N=24 GLANCE_OUT=build/glance/<city id>]
 #                              what a glance at a city shows: N moments of its visits by day, dusk and
 #                              night, tiled with labels into sheet.png, with the triangles and draw
-#                              calls of each and what of the city's own is in view, against the
+#                              calls of each and what of the city's own is large enough to read, against the
 #                              city's baseline (tools/glance.ts); BASELINE=1 saves the peaks as its baseline
 #   make flatsame [ARGS="[--write] <file>"]
 #                              hash every format-1 city's chunks, kerb doors and three journeys and
@@ -180,6 +180,20 @@ dress: | prebuild $(DEPS)
 	@test -f "tools/dress/$(CITY).ts" || { echo "usage: make dress CITY=<city id> (one of: $$(ls tools/dress | sed -n 's/^\(.*-.*\)\.ts$$/\1/p' | tr '\n' ' '))" >&2; exit 2; }
 	@$(call node-program,tools/dress/$(CITY).ts,build/dress/$(CITY))
 	@node build/dress/$(CITY)/$(CITY).mjs
+
+# What a glance at a city shows (tools/glance.ts). The test scene is built once, with a marker for the
+# run spec, which each of its renders fills in.
+N ?= 24
+GLANCE_OUT  ?= build/glance/$(CITY)
+GLANCE_BASE ?= build/glance/baseline
+glance: | prebuild $(DEPS)
+	@test -n "$(CITY)" || { echo "usage: make glance CITY=<city id> [N=24 BASELINE=1 GLANCE_OUT=...]" >&2; exit 2; }
+	@$(need-toolkit)
+	@mkdir -p $(GLANCE_OUT).tool
+	@$(call node-program,tools/glance.ts,$(GLANCE_OUT).tool)
+	@printf 'RUN_SPEC=GLANCE_SPEC\n' > $(GLANCE_OUT).tool/defines.txt
+	@$(call scene-dir,tools/run.ts,$(GLANCE_OUT).tool/scene,--define-file $(GLANCE_OUT).tool/defines.txt)
+	@PATH="$(TICKR_HOME)/node/bin:$$PATH" TICKR_BIN="$(TICKR_BIN)" node $(GLANCE_OUT).tool/glance.mjs $(CITY) $(N) $(GLANCE_OUT) $(GLANCE_OUT).tool/scene $(GLANCE_BASE) $(if $(filter 1,$(BASELINE)),save)
 
 # The director's camera in render logs (tools/run/camstats.ts), run with its arguments.
 camstats: | prebuild $(DEPS)

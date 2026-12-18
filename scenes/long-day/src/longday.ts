@@ -46,7 +46,7 @@ import { FleetBaker } from "./fleet.ts";
 import { COUNTRY_CLEAR, CountryWorld, TRUCK_STOP_MODELS, truckStopLooks } from "./countryworld.ts";
 import { ElevatedReach } from "./elevated.ts";
 import { Monorail } from "./monorail.ts";
-import { CityMovers, hasMarks, MARK_FAR } from "./citymovers.ts";
+import { CityMovers } from "./citymovers.ts";
 import { StackSmoke } from "./stacksmoke.ts";
 import { FreewayReach, FreewayTraffic, HeadSpots } from "./freeway.ts";
 import { Frame, FW_TIP } from "./freewaygeom.ts";
@@ -213,7 +213,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     for (const th of THEMES) th.city?.(journey.plan, dockOf);   // (each theme's landmark: theme.ts)
     const falls = journey.plan.hasFalls;
     townRadius = falls ? FALLS_RADIUS : STREAM_RADIUS; engine.hazeStart = falls ? fallsHaze : () => HAZE_START;
-    engine.seaFar = Math.max(journey.plan.outline.sea !== null ? SEA_FAR : falls ? FALLS_FAR : 0, hasMarks(journey.plan) ? MARK_FAR : 0);
+    engine.seaFar = journey.plan.outline.sea !== null ? SEA_FAR : falls ? FALLS_FAR : 0;
     setLampReach(!journey.plan.ground.flat, journey.plan.ground.peak);
     EXACT_FOG.value = journey.plan.ground.flat ? 0 : 1;
     engine.setSky(journey.plan.style.sky);
