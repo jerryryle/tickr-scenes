@@ -81,6 +81,7 @@ function sagLot(r: Recipe, _g: Batch, s: Batch, rnd: () => number, t: Trim) {
   const window = (S: SagSide, u: number, y: number) => sagArt(s, S, "window", u, y, 1.2, 1.6);
   // (The back and the ends of a shop or a house have small windows, where they are wide enough.)
   if (use !== "works") for (const k of [1, 3]) { const S = sides[k], n = Math.floor(S.L / 4); for (let i = 0; i < n; i++) window(S, (i + 0.5) * S.L / n, y0 + 1); }
+  else for (const k of [1, 3]) { const S = sides[k]; if (S.L > 5.5) { sagArt(s, S, rnd() < 0.5 ? "bloom" : "lizard", S.L / 2, y0 + 1.1, 3.3, 3.2); for (const e of [-1, 1]) if (S.L > 9) window(S, S.L / 2 + e * 3.1, y0 + 1.1); } }
   if (use === "house") {
     const d = Math.floor(bays / 2), du = (d + 0.5) * bw;
     for (let f = 0; f < floors; f++) for (let i = 0; i < bays; i++) if (f || i !== d) window(F, (i + 0.5) * bw, y0 + 0.95 + f * 3.1);
@@ -107,7 +108,7 @@ function sagLot(r: Recipe, _g: Batch, s: Batch, rnd: () => number, t: Trim) {
     sagArt(s, F, "glassDoor", du, y0, 1.1, 2.75);
     // A timber porch roof over the pavement, as an awning would be, with lanterns under its edge.
     const [cx, cz] = F.at(L / 2, 0.62), py = y0 + 3.3;
-    s.box(cx, py + 0.09, cz, L - 0.5, 0.18, 1.2, SAG_WOOD);
+    s.box(cx, py + 0.08, cz, L - 0.5, 0.16, 1.2, SAG_WOOD);
     for (const e of [0.18, 0.82]) sagBlock(s, F, L * e - 0.16, L * e + 0.16, py - 0.46, py - 0.02, 0.75, 1.05, SAG_PAPER, false, true);
     if (rnd() < 0.6) sagRistra(s, F, L * 0.5 + (rnd() < 0.5 ? -1 : 1) * 0.95, py - 0.72);
     if (L > 5 && rnd() < 0.75) { const w = Math.min(5.4, L - 1); sagArt(s, F, SAG_SIGNS[Math.floor(rnd() * 4)], L / 2, py + 0.22, w, w / 7.05); }
@@ -188,7 +189,7 @@ function sagPool(s: Batch, x: number, z: number, r: number, y: number) {
 }
 const sagPlants: CityDress["draws"][string] = (r, g, s, rnd) => {
   pavementObstacle(0, 0, 0.45, PK.tree); PLACED.trees.push(...toTile(0, 0));
-  if (r.pit) g.box(0, CURB_H + 0.0125, 0, 1.4, 0.025, 1.4, 0xb98a5c);
+  if (r.pit) g.box(0, CURB_H + 0.0175, 0, 1.4, 0.035, 1.4, 0xb98a5c);
   sagPlant(s, r.v as number, r.h as number, 0, (r.y as number | undefined) ?? CURB_H, 0, rnd);
 };
 
@@ -234,7 +235,7 @@ const sagDraws: CityDress["draws"] = {
   // A pinwheel's pole (its wheel is a mover).
   sagWhirl(r, g, s) {
     const h = r.h as number; pavementObstacle(0, 0, 0.45, PK.tree);
-    if (r.pit) g.box(0, CURB_H + 0.0125, 0, 1.4, 0.025, 1.4, 0xb98a5c);
+    if (r.pit) g.box(0, CURB_H + 0.0175, 0, 1.4, 0.035, 1.4, 0xb98a5c);
     s.cyl(0, CURB_H + h / 2, 0, 0.09, h, SAG_PALE, 5); s.cyl(0, CURB_H + 0.25, 0, 0.42, 0.5, 0x1c8f88, 6);
   },
   // Three pots and a paper lantern at the kerb.
@@ -244,10 +245,10 @@ const sagDraws: CityDress["draws"] = {
   },
   // A garden wall `len` m long in the open ground behind a pavement, with an arched blue gate in it, cactus behind and lanterns on it.
   sagWall(r, _g, s, rnd) {
-    const L = r.len as number, w = rnd() < 0.4 ? SAG_PALE : 0xd09a66, gate = r.gate as boolean, y0 = 0, half = L / 2, parts = gate ? [[-half, -1.25], [1.25, half]] : [[-half, half]];
+    const L = r.len as number, w = rnd() < 0.4 ? SAG_PALE : 0xd09a66, gate = r.gate as boolean, y0 = 0, half = L / 2 - 0.04, cap = w === SAG_PALE ? 1.43 : 1.38, parts = gate ? [[-half, -1.25], [1.25, half]] : [[-half, half]];
     for (const [a, b] of parts) {
-      s.span(a, y0, -0.2, b, 1.25, 0.2, w); s.span(a, 1.25, -0.27, b, 1.4, 0.27, shade(w, 0.82));
-      const n = Math.max(1, Math.round((b - a) / 2.8)); for (let i = 0; i < n; i++) { const x = a + (b - a) * (i + 0.5) / n; sagBag(s, x, 0, 1.4, 0.45); }
+      s.span(a, y0, -0.2, b, 1.25, 0.2, w); s.span(a, 1.25, -0.27, b, cap, 0.27, shade(w, 0.82));
+      const n = Math.max(1, Math.round((b - a) / 2.8)); for (let i = 0; i < n; i++) { const x = a + (b - a) * (i + 0.5) / n; sagBag(s, x, 0, cap, 0.45); }
       const S = sagSide({ x0: a, z0: -0.2, x1: b, z1: 0.2 }, 2); if (b - a > 4) sagArt(s, S, rnd() < 0.5 ? "bloom" : "lizard", (b - a) / 2, 0.16, 1.04, 1);
     }
     if (gate) {
