@@ -298,12 +298,13 @@ export function onTownSquare(plan: CityPlan, bx: number, bz: number): boolean {
   return k !== "garage" && k !== "dock" && k !== "lot";
 }
 // Whether block bx,bz holds no stop, having no building to deliver to: the town's plaza, a Main
-// Street town's square, or a block whose listed contents build nothing, as a small traffic island
-// that only paving fits (journey.ts deliverable; test/doors.ts asks every other block for a door).
+// Street town's square, a hill town's sloped block with no lots, as one a weir runs down, or a block
+// whose listed contents build nothing, as a small traffic island that only paving fits (journey.ts
+// deliverable; test/doors.ts asks every other block for a door).
 const BARE_RECIPES = new Set(["ground", "lamp", "tree"]);
 export function holdsNoStop(plan: CityPlan, bx: number, bz: number): boolean {
   const B = plan.blockOf(bx, bz);
-  if (!B || B.id === plan.plaza || onTownSquare(plan, bx, bz)) return !!B;
+  if (!B || B.id === plan.plaza || onTownSquare(plan, bx, bz) || plan.fileLots(B.id)?.length === 0) return !!B;
   const rs = plan.contents?.blocks.get(B.id);
   return !!rs && rs.every((r) => BARE_RECIPES.has(r.k));
 }

@@ -167,8 +167,9 @@ export function hdFacility(key: number, kx: number, kz: number, d: District, n: 
 // from its start to its end (hdFaceDist), so a face square to the upper one does not count past its
 // end. A lot stands only where every point of it is clear of the other level's faces by the two
 // holds, the bank and the other row, and of each climbing face by that street's blend there
-// (bankBlend, against the row's height), a hold and HD_BLEND_SPARE. Each face's clear stretch is cut
-// into lots of its district's widths. A block with no upper row keeps its lower row unmarked, so it
+// (bankBlend, against the row's height), a hold and HD_BLEND_SPARE. It also keeps off the lots of the
+// faces lined before its own, so at a corner between two lined faces one building stands. Each face's
+// clear stretch is cut into lots of its district's widths. A block with no upper row keeps its lower row unmarked, so it
 // is still stopped at and given doors there. `drop` lists lots hdUnlevel found off level, and `bounded` measures each climbing face's blend from its own length (beyond, below).
 export function hdTierLots(G: CityGraph, B: CBlock, I: HdBlock, d: District, key: number, crown: boolean, gr: Ground, drop: ReadonlySet<string>, bounded = false): { lots: CityFileLot[]; rd: number; depth: number } {
   const [w0, w1] = d === "commercial" ? [8, 14] : [9, 12], out: CityFileLot[] = [];
@@ -190,10 +191,11 @@ export function hdTierLots(G: CityGraph, B: CBlock, I: HdBlock, d: District, key
   }
   const rd = one ? HD_ROW[1] : rowOf(depth);
   if (rd < HD_ROW[0]) return { lots: [], rd: 0, depth };
+  const laid = (f: number, x: number, z: number) => out.some((l) => { const g = lotFace(l), [a, n] = G.toFace(g, x, z); return g !== f && a > l.a0 && a < l.a1 && n < l.depth; });
   const clear = (f: number, a: number, other: number[], y0: number) => {
     for (let n = 0.05; ; n = Math.min(rd, n + 2)) {
       G.facePt(f, a, n, P);
-      if (!inPoly(B.poly, P.x, P.z)) return false;
+      if (!inPoly(B.poly, P.x, P.z) || laid(f, P.x, P.z)) return false;
       if (n === rd && other.some((g) => hdFaceDist(G, g, P.x, P.z) < 2 * BANK_HOLD + W + rd - 0.02)) return false;
       for (const c of conn) { const [ac, nc] = G.toFace(c, P.x, P.z), off = bounded ? Math.hypot(nc, beyond(c, P.x, P.z)) : nc; if (off < bankBlend(gr.face(c, ac) - y0, 0) + BANK_HOLD + HD_BLEND_SPARE) return false; }
       if (n === rd) return true;
