@@ -2,13 +2,19 @@
 // underside and the faces inside its body, its tyres and its wheel wells, and cars.ts parkedCar
 // leaves them out. A triangle is kept when any of a spread of points on it is open to any of a spread
 // of directions, level ones and those a little from below included, with the ground in the way.
-// It writes src/parkedcull.ts. Run it after changing a car's model; test/cars.ts fails until then.
+// It writes src/parkedcull.ts. Run it after changing a car's model; test/parkedcull.ts fails until then.
 import { Batch } from "../src/geom.ts";
 import { CAR_KINDS, carModel } from "../src/cars.ts";
 
 const pcProc = (globalThis as any).process, pcFs = pcProc.getBuiltinModule("node:fs");
 const PC_AZ = 60, PC_EL = [-12, -6, -2, 2, 6, 12, 20, 32, 48, 66, 85], PC_SUB = 5;
 const pcDirs = PC_EL.flatMap((e, k) => Array.from({ length: PC_AZ }, (_, i) => { const a = (i + (k % 3) / 3) / PC_AZ * 2 * Math.PI, r = e * Math.PI / 180; return [Math.cos(a) * Math.cos(r), Math.sin(r), Math.sin(a) * Math.cos(r)]; }));
+
+// The points tried on a triangle, as shares of its second and third corners: a spread of them over it, and
+// a row just inside each edge, since a strip a few cm wide can show beside a part that hides the rest.
+const PC_EDGE = [0.004, 0.02], PC_ROW = 16, pcPts: [number, number][] = [];
+for (let a = 0; a < PC_SUB; a++) for (let b = 0; a + b < PC_SUB; b++) pcPts.push([(a + 1 / 3) / PC_SUB, (b + 1 / 3) / PC_SUB]);
+for (const e of PC_EDGE) for (let i = 0; i < PC_ROW; i++) { const t = e + (1 - 3 * e) * (i + 0.5) / PC_ROW, o = 1 - e - t; pcPts.push([e, t], [t, e], [t, o]); }
 
 function pcKeep(P: Float32Array): boolean[] {
   const n = P.length / 9, N: number[][] = [];
@@ -36,8 +42,8 @@ function pcKeep(P: Float32Array): boolean[] {
   };
   return N.map((nn, i) => {
     const j = i * 9;
-    for (let a = 0; a < PC_SUB; a++) for (let b = 0; a + b < PC_SUB; b++) {
-      const u = (a + 1 / 3) / PC_SUB, v = (b + 1 / 3) / PC_SUB, w = 1 - u - v, o = [0, 1, 2].map((k) => P[j + k] * w + P[j + 3 + k] * u + P[j + 6 + k] * v);
+    for (const [u, v] of pcPts) {
+      const w = 1 - u - v, o = [0, 1, 2].map((k) => P[j + k] * w + P[j + 3 + k] * u + P[j + 6 + k] * v);
       for (const d of pcDirs) if (d[0] * nn[0] + d[1] * nn[1] + d[2] * nn[2] > 1e-3 && !hit(o, d, i)) return true;
     }
     return false;
