@@ -82,6 +82,10 @@
 #                              the same for Brickport, the brick town in a river gorge, from
 #                              tools/brickdraft.ts, into build/brickdraft/; after WRITE=1, run the same
 #                              tools as for Millbrook.
+#   make willowdraft [WRITE=1] [ARGS="--check"]
+#                              the same for Willow Creek, the main-street town round a creek, from
+#                              tools/willowdraft.ts, into build/willowdraft/; after WRITE=1, run the same
+#                              tools as for Millbrook.
 #   make dress CITY=<city id>  write a city's files from its stock files and its dressing script,
 #                              tools/dress/<city id>.ts, repainted from its look (tools/dress/kit.ts);
 #                              then clearstops and tractorturns for that city
@@ -110,7 +114,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: dress glance view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft brickdraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns housepaths vicjunctions maps
+.PHONY: dress glance view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft brickdraft willowdraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns housepaths vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -165,6 +169,11 @@ baydraft: | prebuild $(DEPS)
 brickdraft: | prebuild $(DEPS)
 	@$(call node-program,tools/brickdraft.ts,build/brickdraft)
 	@node build/brickdraft/brickdraft.mjs $(if $(WRITE),--write) $(ARGS)
+# Willow Creek drawn from its spec (tools/willowdraft.ts), into build/willowdraft/draft/ or with WRITE=1
+# over its files in src_world/, as hilldraft does for Millbrook.
+willowdraft: | prebuild $(DEPS)
+	@$(call node-program,tools/willowdraft.ts,build/willowdraft)
+	@node build/willowdraft/willowdraft.mjs $(if $(WRITE),--write) $(ARGS)
 
 # A city's own dressing (tools/dress/<city id>.ts), over its stock files.
 dress: | prebuild $(DEPS)

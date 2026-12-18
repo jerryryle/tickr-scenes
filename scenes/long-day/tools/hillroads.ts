@@ -1,6 +1,6 @@
 // This module holds what the hill towns with winding roads share (tools/cedardraft.ts draws Cedar
 // Junction, tools/mapledraft.ts Maple Falls, tools/baydraft.ts Twin Peaks Bay, tools/brickdraft.ts
-// Brickport): a drafted plan of junctions, joints and streets (HrDraft), the rounding
+// Brickport), and Willow Creek, which has none (tools/willowdraft.ts): a drafted plan of junctions, joints and streets (HrDraft), the rounding
 // of a winding road's corners into arcs, the lots of a block on sloped land, the lamps on
 // the bends, the checks on such a plan, and its outline as a drawing.
 import { CityPlan } from "../src/cityplan.ts";
