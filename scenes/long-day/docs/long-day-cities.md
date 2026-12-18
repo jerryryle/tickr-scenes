@@ -696,20 +696,21 @@ Willow Creek is a low town wrapped round a creek that winds through its middle. 
    and the town's sides slope down to the rim.
 2. **The creek** runs down the strip of ten blocks between West Bank Road and East Bank Road, from Pond St
    to Boathouse St, and ends in Willow Lake. It is ten straight reaches that meet under ten bridges
-   (`WC_REACHES`). Each is a `falls` recipe of its own, as "Raised rivers and waterfalls" describes.
-   The creek's blocks have no lots and take no deliveries.
+   (`WC_REACHES`), drawn as creeks, as "Raised rivers and waterfalls" describes. Each block carries the
+   `field` mark, so its banks are the height field's, and has no lots and takes no deliveries.
 3. **The drops** are the riffles between Riffle St and Stepping St, three of 0.9 m, and the mill weir
    between Weir St and Miller St, one of 2.5 m. The land beside the weir is held level for a mill
    (`WC_MILL`).
-4. **The dry reaches** are the eight whose blocks stand level at every corner. The height field answers
-   only for sloped blocks, so these eight are drawn as flat lawn. The tool gives a reach its water, bed
-   and banks once the field answers for its block, and its report names the reaches without them.
-5. **Downtown** (`WC_DOWNTOWN`) lies on both sides of the creek's middle, and shops line the bank roads
+   Each riffle is a recipe of its own (`wcPieces`), since a `falls` recipe draws the water between its
+   drops white.
+4. **Downtown** (`WC_DOWNTOWN`) lies on both sides of the creek's middle, and shops line the bank roads
    elsewhere. The freight sites (`WC_SITES`) and the parks (`WC_PARKS`) stand on plateaus near the creek.
-6. **The scenic streets** (`wcScenic`) are the two bank roads and the ten bridges, which carry the
+5. **The scenic streets** (`wcScenic`) are the two bank roads and the ten bridges, which carry the
    `scenic` tag.
 
-@@COUNTS@@
+The town has 238 nodes, 422 streets and 185 blocks. All but fifteen blocks are delivered to, every one
+of them by a tractor-trailer. The fifteen are the creek's ten, the lake and four hillsides with no lots.
+The steepest street climbs at 8.0%.
 
 ### Winding roads
 

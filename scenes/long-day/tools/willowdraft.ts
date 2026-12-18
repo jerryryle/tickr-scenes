@@ -25,6 +25,7 @@ import { CLIFF_STEEP, FIELD_STEEP, HillGround } from "../src/ground.ts";
 import { facilityAt, siteLayout } from "../src/facilities.ts";
 import type { FacilityId } from "../src/facilities.ts";
 import type { CityContents } from "./cityfiles.ts";
+import type { Recipe } from "../src/contents.ts";
 import { hrCheck, hrCross, hrLots, hrSvg } from "./hillroads.ts";
 import type { HrDraft, HrRole } from "./hillroads.ts";
 import { FIELD_HOLD, HD_RIM, hdCm, hdFacility, hdFieldAt, hdFieldChecks, hdHouseChecks, hdIsDock, hdReadBack, hdRoofs, hdSites, hdSloped, isPlateau, runHillTool } from "./hilltown.ts";
@@ -268,9 +269,29 @@ function wcTown() {
   return { twin: fileOfTwin(), info, ys, D, G, creek, plaza: -1, key, F0, notes, open: G.blocks.map(open) };
 }
 type WcTown = ReturnType<typeof wcTown>;
-// wcDress adds the creek's water (docs/long-day-cities.md, "Raised rivers and waterfalls").
+// wcPieces cuts a reach's water half way between one drop and the next, for a falls recipe draws all the
+// water between its drops white (src/falls.ts flRows). Each piece is a profile with at most one drop.
+function wcPieces(R: WcReach): number[][] {
+  const out: number[][] = [], p = R.prof;
+  let from: number[] = p.slice(0, 3), at = 3;
+  for (let i = 0; i + 1 < R.drops.length; i++) {
+    const d = hdCm((R.drops[i][1] + R.drops[i + 1][0]) / 2), w = wcWater(R, d)!, cut = [d, w.y, w.half * 2].map(hdCm), piece = [...from];
+    for (; p[at] < d; at += 3) piece.push(...p.slice(at, at + 3));
+    out.push([...piece, ...cut]); from = cut;
+  }
+  return [...out, [...from, ...p.slice(at)]];
+}
+// wcDress adds the creek's water (docs/long-day-cities.md, "Raised rivers and waterfalls"), each stone with
+// the piece it stands in.
 function wcDress(P: CityPlan, C: CityContents, T: WcTown) {
-  for (const [b, R] of T.creek) C.blocks.set(b, [...C.blocks.get(b) ?? [], { k: "falls", at: [R.x, R.z, R.yaw], s: 7 + WC_WATER.indexOf(R), prof: R.prof, creek: true, boulders: R.stones }]);
+  for (const [b, R] of T.creek) {
+    const water = wcPieces(R).map((prof, i, all): Recipe => {
+      const boulders: number[] = [];
+      for (let k = 0; k < R.stones.length; k += 3) if ((i === 0 || R.stones[k + 1] >= prof[0]) && (i === all.length - 1 || R.stones[k + 1] < prof[prof.length - 3])) boulders.push(...R.stones.slice(k, k + 3));
+      return { k: "falls", at: [R.x, R.z, R.yaw], s: 7 + WC_WATER.indexOf(R) + 10 * i, prof, creek: true, boulders };
+    });
+    C.blocks.set(b, [...C.blocks.get(b) ?? [], ...water]);
+  }
 }
 
 // ---- The checks --------------------------------------------------------------------------------
