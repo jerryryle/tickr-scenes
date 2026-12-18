@@ -912,7 +912,8 @@ each weir's bed and banks in the field and checks them against the water. `make 
 `tools/willowdraft.ts` for Willow Creek, with its report in `build/willowdraft/` and the plan's outline in
 `build/willowdraft/plan.svg`. Its tool does the same for each reach of the creek, at any heading. Cedar
 Junction's, Maple Falls', Twin Peaks Bay's and Brickport's tools share the
-winding roads through `tools/hillroads.ts`, and Willow Creek's takes its lots and checks from there. The rest of this section describes
+winding roads through `tools/hillroads.ts`, and Willow Creek's takes its lots and checks from there. The rest of
+this section describes
 Millbrook's tool, and the others differ only where
 this paragraph says.
 

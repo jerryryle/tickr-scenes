@@ -7,8 +7,8 @@
 // (WC_REACHES), and ends in Willow Lake.
 // The 13 gates keep their ids, outer ends and directions.
 //
-// The scene draws a reach only where the height field answers for its block (tools/hilltown.ts hdSloped),
-// so the tool gives water, a bed and banks to those reaches alone and names the rest in its report.
+// Each reach is a creek (docs/long-day-cities.md, "Raised rivers and waterfalls"). Its block carries the
+// `field` mark, so the height field holds its bed and banks though most of these blocks stand level.
 //
 // Run it with make willowdraft [WRITE=1] [ARGS=--check]: it writes its report to
 // build/willowdraft/willowdraft-mainstreet-willow-creek.txt (tools/hilltown.ts runHillTool), and the
@@ -91,7 +91,8 @@ const WC_MAIN: FacilityId[] = ["restaurant", "hotel", "cafe", "retail", "office"
 // WC_REACHES holds the creek's ten reaches from the mill pond down: each one's two ends on the creek's
 // middle line, and its water from the first end to the last as [metres from the first end, its height, its
 // width]. `stones` are the boulders standing in it, each [metres from the first end, metres left of the middle
-// line looking downstream, radius]. `head` is how far short of its first point the pond's bed stops, so its water ends on the land.
+// line looking downstream, radius]. `head` is how
+// far short of its first point the pond's bed stops, so its water ends on the land.
 // Each reach's water runs WC_PAST m on under the bridges at its ends, and starts 2 cm under the water of
 // the reach above it there.
 const WC_REACHES: { name: string; a: HdPt; b: HdPt; water: [number, number, number][]; stones: [number, number, number][]; head?: number }[] = [
