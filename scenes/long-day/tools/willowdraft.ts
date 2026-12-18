@@ -106,8 +106,9 @@ const WC_REACHES: { name: string; a: HdPt; b: HdPt; water: [number, number, numb
 ];
 const WC_PAST = 3;
 // The bed lies `deep` m under the water. The land stands `bank` m or more over it from `edge` m to `reach`
-// m past the water's edge, and no higher there than that with a slope of `rise`.
-const WC_CHANNEL = { deep: 0.9, bank: 0.2, edge: 1.2, reach: 7, rise: 0.55 };
+// m past the water's edge, and no higher there than that with a slope of `rise`. (The step from the bed to
+// the bank is 0.9 m, which a cell of the field can climb within FIELD_STEEP whichever way the edge runs.)
+const WC_CHANNEL = { deep: 0.75, bank: 0.15, edge: 1.2, reach: 7, rise: 0.55 };
 // The land may be steep rock beside a drop in the water, WC_ROCK.drop m up and down it, and where a
 // bridge's end stands over the water, within WC_ROCK.bridge m of the bridge's middle.
 const WC_ROCK = { drop: 14, bridge: 28, side: 9 };
@@ -157,6 +158,9 @@ function wcMillHold(): HdHold {
   const R = WC_WATER[WC_MILL.reach], [u, d] = wcAlong(R, WC_MILL.x, WC_MILL.z), l = WC_MILL.long / 2 - FIELD_HOLD, u0 = u - WC_MILL.wide / 2 + WC_MILL.spare, u1 = u + WC_MILL.wide / 2 - FIELD_HOLD + 0.6;
   return { poly: ([[u0, d - l], [u1, d - l], [u1, d + l], [u0, d + l]] as HdPt[]).map(([p, q]) => [R.x + R.c * p + R.s * q, R.z - R.s * p + R.c * q] as HdPt), y: WC_MILL.y };
 }
+
+// The houses on a block too steep for lots stand within `near` m of a pavement, `gap` m apart.
+const WC_HOUSES = { near: 17, gap: 12 };
 
 // ---- Drawing the plan ------------------------------------------------------------------------
 const wcAt = (r: number, c: number): HdPt => [WC_ROWS[r][2][2 * c], WC_ROWS[r][2][2 * c + 1]];
@@ -326,7 +330,7 @@ function wcFills(T: WcTown): string {
     draft: () => town,
     // (No house stands on the creek's banks: none lies within 0 m of a pavement. Nor does a tree of the
     // rules' or the field's.)
-    houses: (B) => (town.creek.has(B.id) ? { near: 0, gap: 0 } : null),
+    houses: (B) => (town.creek.has(B.id) ? { near: 0, gap: 0 } : town.open[B.id] ? WC_HOUSES : null),
     clear: [...town.creek.keys()].map((b) => town.G.blocks[b].poly as HdPt[]),
     holds: wcHolds(town), cliff: wcCliff(town.wet), land: wcLand(town.wet),
     dress: (P, C) => wcDress(P, C, town),

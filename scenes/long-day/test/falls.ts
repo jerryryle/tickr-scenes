@@ -1,6 +1,6 @@
 // Test: the waterfall recipe (src/falls.ts) draws its water at the heights its profile lists,
 // whatever the ground under it and whichever way it faces, and at a bounded cost. It builds a stand-in
-// falls and those of Maple Falls and Brickport on two stand-in grounds under three headings and fails if a vertex of
+// falls and those of Maple Falls, Brickport and Willow Creek on two stand-in grounds under three headings and fails if a vertex of
 // the water lies below the profile, if level water stands more than LEAP over it, if the water does
 // not reach the profile's ends, if it is more than two meshes or TRIS triangles, or if two builds
 // differ. It also checks that every tile within 120 m of the lip names the lip's tile as a home and
@@ -25,7 +25,7 @@ const STAND_IN = [-28, 68.5, 11, -5, 68.3, 11, 0, 67.6, 12, 10, 43, 15, 15, 42.4
 {
   const errs: string[] = [], X = 130, Z = -70;
   let most = 0, stone = 0;
-  const own = ["mainstreet-maple-falls", "brick-brickport"].flatMap((id) => {
+  const own = ["mainstreet-maple-falls", "brick-brickport", "mainstreet-willow-creek"].flatMap((id) => {
     const F = cityById(id)!, falls = fallsOf(new CityPlan(F.key, STYLES[F.style]));
     if (!falls.length) errs.push(`${F.name}: no waterfall in its contents`);
     return falls.map((C, i) => [`${F.name} ${i + 1}`, C.r.prof as number[]] as const);
