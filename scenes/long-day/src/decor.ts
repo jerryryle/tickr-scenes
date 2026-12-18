@@ -78,7 +78,7 @@ const wallLen = (r: Rect, side: number) => (side % 2 === 0 ? r.x1 - r.x0 : r.z1 
 
 // ---- neon -------------------------------------------------------------------------------------
 // A stroke font on a 2x4 grid, for the few words neon signs spell.
-const NEON_FONT: Record<string, number[][]> = {
+export const NEON_FONT: Record<string, number[][]> = {
   A: [[0, 0, 0, 3], [2, 0, 2, 3], [0, 3, 1, 4], [1, 4, 2, 3], [0, 2, 2, 2]],
   B: [[0, 0, 0, 4], [0, 4, 1.6, 4], [1.6, 4, 1.6, 2], [0, 2, 2, 2], [2, 2, 2, 0], [0, 0, 2, 0]],
   C: [[2, 0, 0, 0], [0, 0, 0, 4], [0, 4, 2, 4]],
@@ -96,20 +96,27 @@ const NEON_FONT: Record<string, number[][]> = {
   S: [[2, 4, 0, 4], [0, 4, 0, 2], [0, 2, 2, 2], [2, 2, 2, 0], [2, 0, 0, 0]],
   T: [[0, 4, 2, 4], [1, 4, 1, 0]],
   Z: [[0, 4, 2, 4], [2, 4, 0, 0], [0, 0, 2, 0]],
+  G: [[2, 4, 0, 4], [0, 4, 0, 0], [0, 0, 2, 0], [2, 0, 2, 2], [2, 2, 1, 2]],
+  K: [[0, 0, 0, 4], [0, 2, 2, 4], [0, 2, 2, 0]],
+  U: [[0, 4, 0, 0], [0, 0, 2, 0], [2, 0, 2, 4]],
+  V: [[0, 4, 1, 0], [1, 0, 2, 4]],
+  W: [[0, 4, 0, 0], [0, 0, 1, 2], [1, 2, 2, 0], [2, 0, 2, 4]],
+  Y: [[0, 4, 1, 2], [2, 4, 1, 2], [1, 2, 1, 0]],
 };
 const NEON_COLORS = [0xff3a8c, 0x3af2ff, 0xff4030, 0x7dff5a, 0xffd23a, 0xc86bff];
 
 // One neon stroke: a thin tube from (u0, v0) to (u1, v1) in a wall's plane, where u runs along
 // (dx, dz) and v up from (x, y, z).
-function neonStroke(L: Batch, x: number, y: number, z: number, dx: number, dz: number, u0: number, v0: number, u1: number, v1: number, color: number) {
+export function neonStroke(L: Batch, x: number, y: number, z: number, dx: number, dz: number, u0: number, v0: number, u1: number, v1: number, color: number) {
   const du = u1 - u0, dv = v1 - v0, len = Math.hypot(du, dv), um = (u0 + u1) / 2, vm = (v0 + v1) / 2;
   L.boxR(x + dx * um, y + vm, z + dz * um, len + 0.06, 0.06, 0.06, color, 0, Math.atan2(-dz, dx), Math.atan2(dv, du));
 }
-// A word centred at (x, y, z) on a wall reading along (dx, dz), letters h tall.
-export function neonWord(L: Batch, s: Batch, x: number, y: number, z: number, dx: number, dz: number, nx: number, nz: number, word: string, h: number, color: number, mode: number, seed: number) {
+// A word centred at (x, y, z) on a wall reading along (dx, dz), letters h tall, on a dark backing
+// plate unless `plate` is false (for a sign whose own panel backs it).
+export function neonWord(L: Batch, s: Batch, x: number, y: number, z: number, dx: number, dz: number, nx: number, nz: number, word: string, h: number, color: number, mode: number, seed: number, plate = true) {
   const k = h / 4, lw = 2 * k, gap = 0.9 * k, total = word.length * lw + (word.length - 1) * gap;
   // Dark backing plate so the tubes read against any wall.
-  s.boxR(x - nx * 0.02, y + h / 2, z - nz * 0.02, total + 0.3, h + 0.3, 0.05, 0x17181c, 0, Math.atan2(-dz, dx), 0);
+  if (plate) s.boxR(x - nx * 0.02, y + h / 2, z - nz * 0.02, total + 0.3, h + 0.3, 0.05, 0x17181c, 0, Math.atan2(-dz, dx), 0);
   L.aux.set(seed, mode, 0);
   let u = -total / 2;
   for (const ch of word) {

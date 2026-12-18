@@ -290,6 +290,33 @@ catalogue city's file lists its contents. The drafting tools import them, which 
 `RULES` in `src/city.ts`, and they draw through `place()` in `src/contents.ts`, which records each
 recipe as it draws it.
 
+### Named districts
+
+A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
+the contents file like any other item. Two cities have one. Foundry Falls' arts quarter lines its
+canal's east quay with festoons, café barges and painted murals (`src/artsquarter.ts`, and
+`mural` in `src/yards.ts`). Sun Mesa's neon strip runs along 42nd St, from the junction at x = 69
+to the one at x = 549.
+
+The strip has three parts.
+
+1. **Pylon signs** stand on both pavements, two to a block, in five kinds (`stripBlade`,
+   `stripArrow`, `stripAtom`, `stripMotel` and `stripDisc` in `src/strip.ts`). Each is listed under
+   the street it stands on. Its mast stands 7 m from the street's centre line, and its sign
+   reaches back over the pavement or forward over the road, at least 5.9 m up.
+2. **Gateways** (`stripGate` in `src/stripgate.ts`) arch over the street at each end, their feet
+   on the pavements, with a "THE STRIP" sign hung from the arch at least 7 m up.
+3. **Fronts** (`stripFront` in `src/stripfront.ts`) dress each shop and office podium facing the
+   street in one of seven looks, listed under its block beside the building. The strip's shops are
+   repainted in pastels and drop their stock awning and neon word, which their fronts replace.
+   A front reaches no closer than 7.6 m to the centre line and no lower than about 3.2 m.
+
+Every mast and gateway foot stands clear of the truck docks' driveways and the junctions'
+crosswalks. Every neon tube and bulb is drawn in its tile's lamp batch, which blinks
+and chases them (`src/signallamps.ts`), so the strip adds triangles to batches that are already
+drawn and no draw call, object or light. Its pylons, gateways and fronts come to about 19k, 8k and
+23k triangles.
+
 ## Hill towns
 
 A hill town is a city whose ground climbs. Its city file is format 2, each of its junctions

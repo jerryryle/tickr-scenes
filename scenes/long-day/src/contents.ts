@@ -145,6 +145,13 @@ export const FIELDS: Record<string, string[]> = {
   festoon: ["pts", "y", "sag"],
   cafeBarge: ["x", "z", "len", "yaw", "cols", "hull"],
   artsGate: ["x0", "z0", "x1", "z1", "word", "c"],
+  stripBlade: ["x", "z", "sx", "sz", "word", "c", "body", "two"],
+  stripArrow: ["x", "z", "sx", "sz", "word", "c", "body", "two"],
+  stripAtom: ["x", "z", "sx", "sz", "word", "c", "body", "two"],
+  stripMotel: ["x", "z", "sx", "sz", "word", "c", "body", "two"],
+  stripDisc: ["x", "z", "sx", "sz", "word", "c", "body", "two"],
+  stripGate: ["x", "z", "sx", "sz", "hw", "word", "c"],
+  stripFront: ["x0", "x1", "z", "o", "top", "style", "word", "c", "body", "trim", "door"],
   falls: ["prof", "rocks", "lights", "boulders"],
 };
 export function rowOf(r: Recipe): RecipeRow {

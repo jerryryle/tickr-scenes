@@ -64,6 +64,9 @@ import { drawHousePath } from "./housepath.ts";
 import { buildStand, rectFrom } from "./districts.ts";
 import "./yards.ts";   // (the drawers of the industrial blocks' dressing)
 import "./artsquarter.ts";   // (the drawers of a canal-side arts quarter's dressing)
+import "./strip.ts";   // (the drawers of a neon strip's pylon signs)
+import "./stripgate.ts";   // (its gateways)
+import "./stripfront.ts";   // (the dressing of its fronts)
 import "./city-brick/steelton-landmark-blast-furnace.ts";
 import { carKindAt, parkedCar } from "./cars.ts";
 import { buildOutskirts } from "./outskirts.ts";
