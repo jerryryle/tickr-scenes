@@ -67,6 +67,7 @@ import "./artsquarter.ts";   // (the drawers of a canal-side arts quarter's dres
 import "./strip.ts";   // (the drawers of a neon strip's pylon signs)
 import "./stripgate.ts";   // (its gateways)
 import "./stripfront.ts";   // (the dressing of its fronts)
+import { BV_PAVEMENT } from "./boulevard.ts";   // (a boulevard's paving, and the drawers of its palms, lamps and lights)
 import "./city-brick/steelton-landmark-blast-furnace.ts";
 import { carKindAt, parkedCar } from "./cars.ts";
 import { buildOutskirts } from "./outskirts.ts";
@@ -237,15 +238,17 @@ function nodeBody(g: Batch, solid: Batch, lamps: Batch, plan: CityPlan, n: CNode
       // (A Victorian corner's flags run along its first street: victorian-street.ts applySetts; a
       // whimsy corner's scales too: whimsy-street.ts applyCandyPaving; and a modern corner's
       // concrete slabs: paving.ts applyModernPaving.)
+      // (A corner of a boulevard's is in its warm paving: boulevard.ts.)
       g.aux.set(Math.cos(A[i].h), -Math.sin(A[i].h), walkTag());
       CT?.cornerKerb?.(local);
+      const pave = si.tags.boulevard || sj.tags.boulevard ? BV_PAVEMENT : C.sidewalk;
       if (sc.corner) {
         ring.push(local[5]);
-        slab(g, local, 0, CURB_H, C.sidewalk, true);
+        slab(g, local, 0, CURB_H, pave, true);
         g.aux.set(0, 0, -1);
       } else {
         const [a, , , d] = local;
-        slab(g, local, 0, CURB_H, C.sidewalk, true);
+        slab(g, local, 0, CURB_H, pave, true);
         g.aux.set(0, 0, -1);
         const e0 = pt(i, A[i].mouth, -ri - 0.25), e1 = pt(j, A[j].mouth, rj + 0.25);
         slab(g, [a, e0, e1, d], CURB_H + 0.004, CURB_H + 0.012, C.curb);
@@ -370,7 +373,7 @@ function buildStreetPart(g: Batch, s: Batch, plan: CityPlan, st: CStreet, ox: nu
   FURNITURE.street = st.id;
   inFrame(f, [g, s, DC.lamps], () => {
     buildStreet(g, s, axis, district, rnd, front(loFace), front(hiFace), along(loFace), along(hiFace), 9 + mA, 9 + st.len - mB,
-      { el: !!st.tags.elevated && axis === 0, fw: !!fw || fwCurve, joints, buried: climbs && [loFace, hiFace].every((fc) => G.faceBlock[fc] >= 0 && gr.sloped(G.faceBlock[fc])), icClear: ic?.clear ?? null, oneway: st.oneway, ring: !!st.ring, loading: [zone(loFace), zone(hiFace)], wet: [water(loFace), water(hiFace)], median: plan.avenueMedian(st, district) && !front(loFace).drive && !front(hiFace).drive, salt: st.id * 31 + plan.seed,
+      { el: !!st.tags.elevated && axis === 0, fw: !!fw || fwCurve, joints, buried: climbs && [loFace, hiFace].every((fc) => G.faceBlock[fc] >= 0 && gr.sloped(G.faceBlock[fc])), icClear: ic?.clear ?? null, oneway: st.oneway, ring: !!st.ring, lane: !!st.tags.lane, loading: [zone(loFace), zone(hiFace)], wet: [water(loFace), water(hiFace)], median: (plan.avenueMedian(st, district) || !!st.tags.boulevard) && !front(loFace).drive && !front(hiFace).drive, boulevard: !!st.tags.boulevard, salt: st.id * 31 + plan.seed,
         posts: junctionPosts(G, st), furniture: fileFurniture(plan, st, axis), mono: monoFeat(plan, st, axis) });
     // (Node to node, a little on past each end where the line bends on along the next street, so the
     // two close up on the outside of the bend; at the line's end, on over the junction as on the grid.)

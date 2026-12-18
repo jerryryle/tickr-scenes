@@ -293,10 +293,13 @@ recipe as it draws it.
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
-the contents file like any other item. Two cities have one. Foundry Falls' arts quarter lines its
+the contents file like any other item. Three cities have one. Foundry Falls' arts quarter lines its
 canal's east quay with festoons, café barges and painted murals (`src/artsquarter.ts`, and
 `mural` in `src/yards.ts`). Sun Mesa's neon strip runs along 42nd St, from the junction at x = 69
-to the one at x = 549.
+to the one at x = 549. Steelton's Anvil Lane is an old brick lane on 44th St's two blocks from the
+junction at x = 249 to the one at x = 369, described under "Anvil Lane" below.
+Bayview's grand boulevard runs along Valencia Ave, from the junction at z = -651 to the one at
+z = -231, described under "Bayview's boulevard" below.
 
 The strip has three parts.
 
@@ -316,6 +319,60 @@ crosswalks. Every neon tube and bulb is drawn in its tile's lamp batch, which bl
 and chases them (`src/signallamps.ts`), so the strip adds triangles to batches that are already
 drawn and no draw call, object or light. Its pylons, gateways and fronts come to about 19k, 8k and
 23k triangles.
+
+
+#### Anvil Lane
+
+Anvil Lane is a street dressed as an old brick lane, and to everything that drives or walks it, it
+stays an ordinary two-way street. Its city file tags its two streets `lane` and names them, and that
+tag alone changes how the street is paved (`buildStreet` in `src/citystreets.ts`). The road and the
+sidewalks are clay pavers in herringbone, in two clays, drawn by the ground's shader
+(`PAVE_BRICK` in `src/paving.ts`). Granite setts cross each end in place of the crosswalks, run
+down the middle as a gutter and along each kerb, and cross the road every 5 m or so, so the pavers
+lie in panels that read at the board's resolution, where a paver is far smaller than a pixel. The
+lane has no painted line.
+
+The rest is dressing listed under its two streets, each kind drawn by `src/lane.ts`:
+
+1. Lanterns and hanging baskets on iron wall brackets, 4.75 to 4.95 m up (`laneLantern`,
+   `laneBasket`). The lanterns light the lane after dark through the lamp map, as streetlights
+   do; the lane has none of either, nor street trees.
+2. Strings of lights zigzagging from wall to wall over the road, at least 6.1 m up
+   (`laneLights`), and an iron arch over each end with the lane's name, its name board at least
+   6.3 m up (`laneArch`).
+3. Cast-iron bollards and barrel planters along the kerbs, and a café's tables and parasols in front
+   of the diner (`laneBollards`, `lanePlanter`, `laneCafe`). All of them keep out of the kerb
+   stops' work areas, which `tools/clearstops.ts` checks.
+
+The lane's one-storey shops were raised to two or three storeys, so the strings of lights have walls
+to hang from on both sides. Everything is drawn into the chunks' existing batches, and the lane adds
+about 16k triangles, 7.3k to each of its two street chunks, and no draw call, object or light.
+
+#### Bayview's boulevard
+
+The boulevard is a street tag and four kinds of recipe. Its streets carry the tag `boulevard` in
+the city file (`StreetTag` in `src/cityfile.ts`), which gives each its planted median whatever its
+name, and paves its pavements, their corners and its crosswalks in warm sandstone and terracotta
+(`buildStreet` in `src/citystreets.ts`). The median is the avenues' median, 0.6 m wide, and keeps
+only its kerb and bed. The lanes, the traffic and the truck's routes are those of any avenue.
+
+The boulevard's recipes are drawn by `src/boulevard.ts` and listed under the streets they stand on.
+
+1. **Palms** (`bvPalm`) are tall fan palms, 9.5–12 m to the crown, down both pavements in the
+   street trees' line, 7.4 m from the centre line, and three to a block down the median. Fairy
+   lights wind up each trunk and ring its crown.
+2. **Beds** (`bvBed`) are clumps of flowers along the median, low enough for a truck's body to
+   pass over.
+3. **Lamps** (`bvLamp`) stand where streetlights stand, 6.6 m from the centre line, two to a side
+   a block (one where a work area leaves no room for the second) and facing each other across
+   the street. Each has twin globes on a crossarm and a banner on a bracket over the kerb.
+4. **Lights** (`bvLights`) are strings of bulbs slung across the street between two facing lamps'
+   spires. A string's lowest bulb hangs about 6.5 m over the road, clear of the 4.2 m trucks.
+
+Every palm and lamp stands clear of the kerb stops' work areas, the driveways and the street
+furniture. The globes and bulbs glow after dark through the city material's lamp tags, and the
+banners wave in the lamp batch, so the boulevard adds no draw call, object or light. Its recipes
+come to about 6k triangles a block.
 
 ## Hill towns
 

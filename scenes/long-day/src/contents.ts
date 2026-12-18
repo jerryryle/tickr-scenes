@@ -152,7 +152,18 @@ export const FIELDS: Record<string, string[]> = {
   stripDisc: ["x", "z", "sx", "sz", "word", "c", "body", "two"],
   stripGate: ["x", "z", "sx", "sz", "hw", "word", "c"],
   stripFront: ["x0", "x1", "z", "o", "top", "style", "word", "c", "body", "trim", "door"],
+  bvPalm: ["x", "z", "h", "pit"],
+  bvBed: ["x0", "z0", "x1", "z1", "cols"],
+  bvLamp: ["x", "z", "sx", "sz", "c"],
+  bvLights: ["x0", "z0", "x1", "z1", "sag"],
   falls: ["prof", "rocks", "lights", "boulders"],
+  laneLantern: ["x", "z", "nx", "nz", "y"],
+  laneBasket: ["x", "z", "nx", "nz", "y", "c"],
+  laneLights: ["pts", "sag"],
+  laneArch: ["x0", "z0", "x1", "z1", "y0", "y1", "word"],
+  laneBollards: ["pts"],
+  lanePlanter: ["x", "z", "c"],
+  laneCafe: ["x", "z", "dx", "dz", "n", "cols"],
 };
 export function rowOf(r: Recipe): RecipeRow {
   const F = FIELDS[r.k];

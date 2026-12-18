@@ -5,7 +5,8 @@ import { hash2, pick, range } from "./rng.ts";
 import { Batch } from "./geom.ts";
 import { PLACED } from "./placed.ts";
 import { place } from "./contents.ts";
-import { PAVE_CONCRETE } from "./paving.ts";
+import { PAVE_BRICK, PAVE_CONCRETE } from "./paving.ts";
+import { LANE_ROAD, LANE_WALK, laneSetts } from "./lane.ts";
 import { carKindAt, carPaintAt, parkedCar } from "./cars.ts";
 import type { CarKind } from "./vehiclekinds.ts";
 import { STOP_BACK } from "./route.ts";
@@ -24,6 +25,7 @@ import { CityPlan } from "./cityplan.ts";
 import type { District } from "./cityplan.ts";
 import { cityTree, cm2, plantTree, roadTag, walkTag } from "./citykit.ts";
 import { MONO, monorailPylon, monorailStation, STATION } from "./monorail.ts";
+import { BV_BED, BV_CROSSING, BV_PAVEMENT } from "./boulevard.ts";
 import type { Frontage } from "./citykit.ts";
 
 // ---- streets --------------------------------------------------------------------------------
@@ -173,7 +175,7 @@ export function guardRails(s: Batch, plan: CityPlan, st: CStreet, ox: number, oz
   }
 }
 export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District, rnd: Rand, loF: Frontage, hiF: Frontage,
-  loAl: (a: number) => number, hiAl: (a: number) => number, a0: number, a1: number, feat: { el: boolean; fw: boolean; joints?: [boolean, boolean]; buried?: boolean; icClear: [number, number] | null; oneway?: boolean; ring?: boolean; loading?: (number | null)[]; median?: boolean; wet?: boolean[]; salt?: number; posts?: { right: boolean; s: number; r: number }[]; furniture?: [FurnitureItem[], FurnitureItem[]] | null; mono?: { ac: number; a0: number; a1: number; st: [number, number] | null } | null }) {
+  loAl: (a: number) => number, hiAl: (a: number) => number, a0: number, a1: number, feat: { el: boolean; fw: boolean; joints?: [boolean, boolean]; buried?: boolean; icClear: [number, number] | null; oneway?: boolean; ring?: boolean; lane?: boolean; loading?: (number | null)[]; median?: boolean; boulevard?: boolean; wet?: boolean[]; salt?: number; posts?: { right: boolean; s: number; r: number }[]; furniture?: [FurnitureItem[], FurnitureItem[]] | null; mono?: { ac: number; a0: number; a1: number; st: [number, number] | null } | null }) {
   const box = (b: Batch, al: number, y: number, ac: number, lal: number, h: number, lac: number, color: number) =>
     axis === 0 ? b.box(al, y, ac, lal, h, lac, color) : b.box(ac, y, al, lac, h, lal, color);
   const len = a1 - a0, mid = (a0 + a1) / 2, cl = STREET / 2, [j0, j1] = feat.joints ?? [false, false];
@@ -198,14 +200,16 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
   const fr = PLACED.frames.reduce((t, f) => t + f.rot, 0), sAlong = [axis ? Math.sin(fr) : Math.cos(fr), axis ? Math.cos(fr) : -Math.sin(fr)];
   // The whimsy city's is candy cobbles (whimsy-street.ts applyCandyPaving), and a modern
   // city's asphalt has its wear, patches and cracks drawn the same way (paving.ts applyModernPaving).
-  g.aux.set(sAlong[0], sAlong[1], roadTag());
+  // A brick lane's is clay pavers, and its sidewalks too in another clay (lane.ts LANE_ROAD).
+  const lane = !!feat.lane, road = lane ? LANE_ROAD : C.asphalt;
+  g.aux.set(sAlong[0], sAlong[1], lane ? PAVE_BRICK : roadTag());
   // (A climbing street between two sloped blocks, `buried`, draws only its top: the ground either
   // side and the junctions at its ends cover the rest.)
   if (feat.buried) {
     const P = (u: number, v: number): [number, number] => axis === 0 ? [u, v] : [v, u];
     const [ax, az] = P(a0, 0), [bx, bz] = P(a1, 0), [cx, cz] = P(a1, STREET), [dx, dz] = P(a0, STREET);
-    g.tri(ax, 0, az, bx, 0, bz, cx, 0, cz, C.asphalt, [0, 1, 0], true); g.tri(ax, 0, az, cx, 0, cz, dx, 0, dz, C.asphalt, [0, 1, 0], true);
-  } else box(g, mid, -0.05, cl, len, 0.1, STREET, C.asphalt);
+    g.tri(ax, 0, az, bx, 0, bz, cx, 0, cz, road, [0, 1, 0], true); g.tri(ax, 0, az, cx, 0, cz, dx, 0, dz, road, [0, 1, 0], true);
+  } else box(g, mid, -0.05, cl, len, 0.1, STREET, road);
   g.aux.set(0, 0, -1);
   CT?.streetKerbs?.(c);
   // The frontages in this segment's `along` coordinate.
@@ -239,8 +243,8 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
       if (p1 - p0 < 0.05) continue;
       // (York stone flags: victorian-street.ts applySetts; the whimsy's fish scales: whimsy-street.ts
       // applyCandyPaving; a modern city's concrete slabs: paving.ts applyModernPaving.)
-      g.aux.set(sAlong[0], sAlong[1], walkTag());
-      box(g, (p0 + p1) / 2, CURB_H / 2, (lo + hi) / 2, p1 - p0, CURB_H, hi - lo, C.sidewalk);
+      g.aux.set(sAlong[0], sAlong[1], lane ? PAVE_BRICK : walkTag());
+      box(g, (p0 + p1) / 2, CURB_H / 2, (lo + hi) / 2, p1 - p0, CURB_H, hi - lo, lane ? LANE_WALK : feat.boulevard ? BV_PAVEMENT : C.sidewalk);
       g.aux.set(0, 0, -1);
       box(g, (p0 + p1) / 2, CURB_H + 0.004, edge + 0.125, p1 - p0, 0.008, 0.25, C.curb);
       CT?.kerbFace?.(c, p0, p1, lo === 0);
@@ -261,31 +265,36 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
   // (A roundabout's ring has lane lines only: no centre line, no stop lines, no crosswalks across
   // it.)
   if (CT?.streetLines) { /* (drawn above) */ }
+  else if (lane) laneSetts(g, sAlong, box, cl, a0, a1, j0, j1);
   else if (feat.oneway && !feat.ring) oneWayMarkings(g, s, box, axis, a0, a1, feat.salt ?? 0);
   else if (feat.median && len > 2 * (STOP_BACK + 4) + 12) {
     // An avenue's median, in place of the centre lines: a narrow raised strip of grass and low
     // shrubs (clear of a truck's inner wheels in the inner lane), ending short of the crosswalks,
     // with a double-armed streetlight every 30 m or so reaching over both ways.
+    // (A boulevard's median is its kerb and bed alone: its palms and flowers are contents of their
+    // own, boulevard.ts.)
     const m0 = a0 + STOP_BACK + 4, m1 = a1 - STOP_BACK - 4, mm = (m0 + m1) / 2;
     box(g, mm, CURB_H / 2, cl, m1 - m0, CURB_H, 0.6, C.curb);
-    box(g, mm, CURB_H + 0.01, cl, m1 - m0 - 0.4, 0.02, 0.44, CS.grass);
-    const nL = Math.max(1, Math.round((m1 - m0) / 30)), poles = Array.from({ length: nL }, (_, k) => m0 + (m1 - m0) * (k + 0.5) / nL);
-    // (No shrub round a streetlight's pole: the pole stood in it.)
-    for (let p = m0 + 1.5, k = 0; p < m1 - 1; p += 2.2, k++) {
-      const shrub = hash2(Math.round(p * 10), Math.round(cl * 10), (DC.plan as CityPlan).seed, 0x5b1) < 0.5 ? 0x3e6b34 : 0x4b7a3a;
-      if (!poles.every((q) => Math.abs(q - p) > 0.8)) continue;
-      if (CT?.medianShrub) { const [x, z] = axis === 0 ? [p, cl] : [cl, p]; CT.medianShrub(s, x, z, k, p); }
-      else box(s, p, CURB_H + 0.22, cl, 1.3, 0.44, 0.4, shrub);
-    }
-    for (let k = 0; k < nL; k++) {
-      const p = m0 + (m1 - m0) * (k + 0.5) / nL, [px, pz] = axis === 0 ? [p, cl] : [cl, p];
-      if (CT?.medianLamp) { CT.medianLamp(s, px, pz, axis); continue; }
-      s.cyl(px, CURB_H + 3.75, pz, 0.1, 7.5, C.pole, 6);
-      for (const d of [-1, 1]) {
-        const [hx, hz] = axis === 0 ? [px, cl + d * 1.6] : [cl + d * 1.6, pz];
-        s.span(Math.min(px, hx) - 0.06, CURB_H + 7.35, Math.min(pz, hz) - 0.06, Math.max(px, hx) + 0.06, CURB_H + 7.47, Math.max(pz, hz) + 0.06, C.pole);
-        s.aux.set(0, 0, -2); s.box(hx, CURB_H + 7.3, hz, axis === 0 ? 0.35 : 0.7, 0.16, axis === 0 ? 0.7 : 0.35, C.lampHead); s.aux.set(0, 0, -1);
-        DC.lampSites.push(hx, CURB_H + 7.2, hz);
+    box(g, mm, CURB_H + 0.01, cl, m1 - m0 - 0.4, 0.02, 0.44, feat.boulevard ? BV_BED : CS.grass);
+    if (!feat.boulevard) {
+      const nL = Math.max(1, Math.round((m1 - m0) / 30)), poles = Array.from({ length: nL }, (_, k) => m0 + (m1 - m0) * (k + 0.5) / nL);
+      // (No shrub round a streetlight's pole: the pole stood in it.)
+      for (let p = m0 + 1.5, k = 0; p < m1 - 1; p += 2.2, k++) {
+        const shrub = hash2(Math.round(p * 10), Math.round(cl * 10), (DC.plan as CityPlan).seed, 0x5b1) < 0.5 ? 0x3e6b34 : 0x4b7a3a;
+        if (!poles.every((q) => Math.abs(q - p) > 0.8)) continue;
+        if (CT?.medianShrub) { const [x, z] = axis === 0 ? [p, cl] : [cl, p]; CT.medianShrub(s, x, z, k, p); }
+        else box(s, p, CURB_H + 0.22, cl, 1.3, 0.44, 0.4, shrub);
+      }
+      for (let k = 0; k < nL; k++) {
+        const p = m0 + (m1 - m0) * (k + 0.5) / nL, [px, pz] = axis === 0 ? [p, cl] : [cl, p];
+        if (CT?.medianLamp) { CT.medianLamp(s, px, pz, axis); continue; }
+        s.cyl(px, CURB_H + 3.75, pz, 0.1, 7.5, C.pole, 6);
+        for (const d of [-1, 1]) {
+          const [hx, hz] = axis === 0 ? [px, cl + d * 1.6] : [cl + d * 1.6, pz];
+          s.span(Math.min(px, hx) - 0.06, CURB_H + 7.35, Math.min(pz, hz) - 0.06, Math.max(px, hx) + 0.06, CURB_H + 7.47, Math.max(pz, hz) + 0.06, C.pole);
+          s.aux.set(0, 0, -2); s.box(hx, CURB_H + 7.3, hz, axis === 0 ? 0.35 : 0.7, 0.16, axis === 0 ? 0.7 : 0.35, C.lampHead); s.aux.set(0, 0, -1);
+          DC.lampSites.push(hx, CURB_H + 7.2, hz);
+        }
       }
     }
   } else if (CT?.centreLine) {
@@ -299,19 +308,19 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
   // Loading zones (lo side, hi side): 16 m of yellow kerb, inside the street's ends, and no
   // markings on the road.
   // (A themed city paints no kerbs.)
-  if (!CT) feat.loading?.forEach((at, i) => {
+  if (!CT && !lane) feat.loading?.forEach((at, i) => {
     if (at === null || at === undefined) return;
     const c = Math.max(a0 + 14, Math.min(a1 - 14, at)), kerbE = i ? STREET - KERB : KERB;
     if (a1 - a0 < 30) return;
     box(g, c, CURB_H + 0.012, kerbE + (i ? 0.055 : -0.055), 16, 0.02, 0.13, C.yellow);   // (a cm proud of the kerb's face, which the kerb's edge strip shares)
   });
   // (A themed city paints no lane lines.)
-  if (!CT && (!feat.oneway || feat.ring)) for (const lane of feat.oneway ? [cl, cl + 3] : [cl - 3, cl + 3])
-    for (let p = a0 + 6; p + 3 <= a1 - 6; p += 9) box(g, p + 1.5, M, lane, 3, MH, 0.12, C.white);
+  if (!CT && !lane && (!feat.oneway || feat.ring)) for (const ln of feat.oneway ? [cl, cl + 3] : [cl - 3, cl + 3])
+    for (let p = a0 + 6; p + 3 <= a1 - 6; p += 9) box(g, p + 1.5, M, ln, 3, MH, 0.12, C.white);
   // Stop lines (forward traffic stops before the next intersection at a1, backward before a0),
   // then continental crosswalks at both ends.
   // (Short of the yellow centre lines: overlapping markings flicker.)
-  if (CT?.streetLines) { /* (drawn above) */ }
+  if (CT?.streetLines || lane) { /* (drawn above) */ }
   else if (feat.ring) { /* (none across a roundabout's ring) */ }
   else if (CT?.crossings) CT.crossings(c);
   else {
@@ -319,8 +328,13 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
     // (None at a joint: citygraph.ts CNode.joint.)
     if (!j1) stop(a1 - (STOP_BACK - 0.2), fwdLo, fwdHi);
     if (!feat.oneway && !j0) stop(a0 + (STOP_BACK - 0.2), backLo, backHi);
-    for (const c0 of [...(j0 ? [] : [a0 + 0.3]), ...(j1 ? [] : [a1 - 3.3])])
-      for (let ac = KERB + 0.6; ac < STREET - KERB - 0.4; ac += 1.0) box(g, c0 + 1.4, M, ac, 2.8, MH, 0.5, C.white);
+    // (A boulevard's are a field of terracotta pavers between two white lines.)
+    for (const c0 of [...(j0 ? [] : [a0 + 0.3]), ...(j1 ? [] : [a1 - 3.3])]) {
+      if (feat.boulevard) {
+        box(g, c0 + 1.4, M - 0.002, cl, 2.8, MH - 0.004, STREET - 2 * KERB, BV_CROSSING);
+        for (const e of [c0 - 0.1, c0 + 2.9]) box(g, e, M, cl, 0.2, MH, STREET - 2 * KERB, C.white);
+      } else for (let ac = KERB + 0.6; ac < STREET - KERB - 0.4; ac += 1.0) box(g, c0 + 1.4, M, ac, 2.8, MH, 0.5, C.white);
+    }
   }
   // Streetlights on both sidewalks, staggered; street trees where the district has them. (A city
   // whose file lists its contents: its own, drawn with the tile's.)
