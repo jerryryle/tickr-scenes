@@ -52,5 +52,5 @@ export function cityString(s: Batch, ax: number, ay: number, az: number, bx: num
 export function stringAcross(s: Batch, half: number, top: number, post: number, o: CityString) {
   for (const z of [-half, half]) { pavementObstacle(0, z, 0.15); s.cyl(0, CURB_H + top / 2, z, 0.08, top, post, 6); }
   cityString(s, 0, CURB_H + top - 0.1, -half, 0, CURB_H + top - 0.1, half, o);
-  overhead(-0.5, -half + 0.4, 0.5, half - 0.4);
+  overhead(-0.5, -half + 0.4, 0.5, half - 0.4, true);
 }
