@@ -1,9 +1,19 @@
 // Tile numbers in the facade atlas (see facade.ts), and the atlas's layout. A module of its own with
 // no imports, so the city styles can use them while modules are still loading, and so can
 // src_world/art/facade.ts, which tools/pack.ts runs to paint the atlas.
-// The atlas holds tiles of FACADE_TILE pixels square in a grid FACADE_GRID wide and FACADE_ROWS tall,
-// each kind in FACADE_VARIANTS variants.
-export const FACADE_TILE = 128, FACADE_GRID = 8, FACADE_ROWS = 16, FACADE_VARIANTS = 4;
+// The atlas holds tiles of FACADE_TILE pixels square in a grid FACADE_GRID wide and FACADE_TILE_ROWS
+// tall, each kind in FACADE_VARIANTS variants, and below them the murals (MURALS). FACADE_ROWS is the
+// whole atlas's height in tiles.
+export const FACADE_TILE = 128, FACADE_GRID = 8, FACADE_TILE_ROWS = 16, FACADE_VARIANTS = 4;
+// The murals' paintings, MURAL_W by MURAL_H pixels, MURAL_COLS to a row of the atlas under its tiles;
+// a wall shows mural i whole as tile MURAL_BASE + i (facade.ts). MURALS names them in the atlas's
+// order, and src_world/art/murals.ts paints each.
+export const MURAL_W = 512, MURAL_H = 160, MURAL_COLS = 2, MURAL_BASE = 256;
+// A mural is floodlit after dark by MURAL_LAMPS gooseneck lamps spaced evenly along its top.
+export const MURAL_LAMPS = 3;
+export const MURALS = ["canalHeron", "pourer", "koi", "lockKeeper", "nightBarge", "bloom", "skyline",
+  "blastFurnace", "highSteel", "rollingMill", "oreTrain", "scrapCrane", "nightShift", "millPortrait", "trussBridge"] as const;
+export const FACADE_ROWS = FACADE_TILE_ROWS + Math.ceil(MURALS.length / MURAL_COLS) * MURAL_H / FACADE_TILE;
 export const FACADE = {
   OFFICE: 0, PUNCHED: 1, DECO: 2, RESIDENTIAL: 3, STOREFRONT: 4, INDUSTRIAL: 5, DOCK: 6, BLANK: 7,
   BRICK: 8, BRUTALIST: 9, CURTAIN: 10, APARTMENT: 11, SIDING: 12, DOOR: 13, LOBBY: 14, RIBBON: 15,

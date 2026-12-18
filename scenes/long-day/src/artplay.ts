@@ -23,6 +23,7 @@ export function playArt(g: CanvasRenderingContext2D, ops: unknown[][], live: Rec
     if (name.endsWith("=")) G[name.slice(0, -1)] = o[1];
     else if (name.endsWith("@")) G[name.slice(0, -1)] = grads[o[1] as number];
     else if (name === "grad") grads[o[1] as number] = g.createLinearGradient(o[2] as number, o[3] as number, o[4] as number, o[5] as number);
+    else if (name === "rgrad") grads[o[1] as number] = g.createRadialGradient(o[2] as number, o[3] as number, o[4] as number, o[5] as number, o[6] as number, o[7] as number);
     else if (name === "stop") grads[o[1] as number].addColorStop(o[2] as number, o[3] as string);
     else if (name === "fitText") (artFitText as any)(g, ...o.slice(1));
     else if (live[name]) live[name](g, ...o.slice(1));

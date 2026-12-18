@@ -11,7 +11,8 @@
 //
 // (Plain Node: pack.ts imports this as it is.)
 import { mulberry32 } from "../../src/rng.ts";
-import { FACADE_GRID, FACADE_KINDS, FACADE_ROWS, FACADE_TILE, FACADE_VARIANTS } from "../../src/facadetiles.ts";
+import { FACADE_GRID, FACADE_KINDS, FACADE_ROWS, FACADE_TILE, FACADE_TILE_ROWS, FACADE_VARIANTS, MURAL_COLS, MURAL_H, MURAL_W, MURALS } from "../../src/facadetiles.ts";
+import { MURAL_PAINTINGS } from "./murals.ts";
 
 const FA_S = FACADE_TILE, FA_W = FA_S * FACADE_GRID, FA_H = FA_S * FACADE_ROWS;
 
@@ -717,7 +718,8 @@ const FA_KINDS: FaKind[] = [faOffice, faPunched, faDeco, faResidential, faStoref
 
 
 // The whole atlas, painted on c (colour) and m (mask), two canvases FACADE_TILE * FACADE_GRID by
-// FACADE_TILE * FACADE_ROWS.
+// FACADE_TILE * FACADE_ROWS: the tiles, and under them the murals, whose mask is left black (their
+// own colours, untinted, and no glass).
 export function paintFacadeAtlas(c: CanvasRenderingContext2D, m: CanvasRenderingContext2D) {
   for (const x of [c, m]) { x.imageSmoothingEnabled = false; x.fillStyle = "#000"; x.fillRect(0, 0, FA_W, FA_H); }
   for (let v = 0; v < FACADE_VARIANTS; v++)
@@ -728,4 +730,10 @@ export function paintFacadeAtlas(c: CanvasRenderingContext2D, m: CanvasRendering
       FA_KINDS[k](p, v, mulberry32(0xfa0ade + id * 7919));
       c.restore(); m.restore();
     }
+  MURALS.forEach((name, i) => {
+    const x = (i % MURAL_COLS) * MURAL_W, y = FACADE_TILE_ROWS * FA_S + Math.floor(i / MURAL_COLS) * MURAL_H;
+    c.save(); c.beginPath(); c.rect(x, y, MURAL_W, MURAL_H); c.clip(); c.translate(x, y);
+    c.imageSmoothingEnabled = true; MURAL_PAINTINGS[name](c);
+    c.restore();
+  });
 }

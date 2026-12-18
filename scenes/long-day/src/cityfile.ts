@@ -72,7 +72,7 @@ export interface CityFileNode {
   // works them out.)
   noTractor?: [number, number][];
 }
-export type StreetTag = "elevated" | "cable" | "freeway" | "monorail" | "scenic";   // (scenic: the truck goes a little out of its way to drive it, route.ts SCENIC_COST)
+export type StreetTag = "elevated" | "cable" | "freeway" | "monorail" | "scenic" | "lane" | "boulevard";   // (scenic: the truck goes a little out of its way to drive it, route.ts SCENIC_COST; lane: it is paved and dressed as an old brick lane, lane.ts; boulevard: a grand boulevard's median and warm paving, boulevard.ts)
 export interface CityFileStreet {
   id: number; a: number; b: number;
   name?: string;
