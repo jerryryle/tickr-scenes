@@ -208,7 +208,9 @@ The file holds these parts.
 3. **Gates** are where country roads meet the town: the way in first, then the ways out, each the
    outer end of a street. A gate the sea closed is `null`.
 4. **Blocks** carry their district, their facility, whether they are water or a park, and their
-   facility's front doors, at most one a side. A hand-shaped block may list its own `lots`.
+   facility's front doors, at most one a side. A hand-shaped block may list its own `lots`. In a hill
+   town, `field: true` gives a block whose junctions share one height the height field's ground in place
+   of a level one, as a creek's banks need.
 5. A format-2 file's **field** is the height field the drafting tool bakes for its sloped blocks: a
    grid of heights 2 m apart, packed as letters (`CityFileField` in `src/cityfile.ts`).
 6. The town's **sea**, if it has one, gives its side and its shore's depth every 5 m, and its
@@ -234,6 +236,36 @@ Some geometry follows from the layout and is never listed: road markings, crossw
 from the streets, the freeway's, elevated lines' and cable cars' structures from the street tags
 and the freeway's curve, and the sea's surface from the sea data. Editing a street moves them with
 it.
+
+## Overhead pieces
+
+A recipe that hangs something over a street, such as a deck, a gateway or a tree's crown, says so
+with `overhead` (`src/decor.ts`) as it draws. Without that call the camera's map takes the piece for a
+wall down to the ground.
+
+```ts
+s.span(-30, 6.4, -4, 30, 7.5, 4, GREEN);   // the deck, in the solid batch
+overhead(-30, -7, 30, 7);                  // its footprint in the recipe's frame, with its posts
+```
+
+1. The four numbers are the footprint's corners, in the frame the recipe draws in. The underside and
+   the top are read off the triangles the recipe draws there in its solid batch. A triangle hangs when
+   its lowest point is `HANG_MIN_Y` or more over the ground, and stands on the ground otherwise.
+2. A fifth argument, `true`, marks a piece that is seen through, such as bunting or cables. It is left
+   out of the map.
+3. The camera's map (`src/occlusion.ts`) keeps what hangs apart from what stands, with its underside and
+   its top in each 2 m cell. The map ignores any triangle over 80 m long in x or z, so a long deck is
+   drawn in shorter pieces.
+4. The director (`src/director.ts`) does not start its high camera or side tracking where a piece would
+   hide the truck on the streets just ahead (`hungAhead`). When the truck comes to such a piece during
+   one of those shots, the camera eases to the chase shot before it gets there. The cameras that ride
+   under a piece stay `HANG_CLEAR` below it.
+5. Side tracking looks in from beyond a deck's posts. A post counts where it stands in the footprint and
+   something hangs over it, such as the beam it holds up.
+6. A piece is known while the chunk that draws it is loaded. A deck along several blocks is one recipe a
+   block, so that each stretch is loaded with its own street.
+
+`test/overhead.ts` checks the map.
 
 ## City contents
 
@@ -768,7 +800,8 @@ A height reaches what is drawn and what moves through four mechanisms.
    People, vignettes and clowns are drawn as on flat ground and lifted part by part by the ground
    under each part (`FaceDrape` in `src/ground.ts`, the drape in `src/figure.ts`).
 4. The director's occlusion map (`src/occlusion.ts`) holds the ground of each 2 m cell, so a hill
-   hides what lies behind it. The camera stays 1.2 m above the ground everywhere in a hill town,
+   hides what lies behind it. What hangs over the ground is kept apart from it ("Overhead pieces").
+   The camera stays 1.2 m above the ground everywhere in a hill town,
    and a moving camera starts to climb before it reaches a terrace's edge (`confine` in
    `src/longday.ts`). The director drops a road shot whose camera would stand over raised ground
    (`raisedAt` in `src/director.ts`). The fog, the rain, the lamps' pools and the director's shots
@@ -804,6 +837,7 @@ A **waterfall** is one recipe, `falls`, in the contents of the sloped block it r
    is then as dark as the night.
 6. `boulders`, optional, is `[x, z, r, ...]`: stones standing in the level water. Without it a few
    stand in the pool and above the lip. `[]` means none.
+7. `creek: true`, optional, makes it a creek, as below.
 
 The land within a few metres of the water is drawn as wet rock (`fallsNear`). A street that the water
 runs under is a bridge where the falls' block lies on one side of it and water on the other
@@ -814,6 +848,20 @@ keeps its chunk in the scene that far, with the chunks of the rock face `FL_FLAN
 A raised river's water fogs as the streets do.
 A town with a waterfall is also loaded further round the truck than the others, and its haze starts
 later (`FALLS_RADIUS` and `FALLS_HAZE` in `src/longday.ts`).
+
+A **creek** is a `falls` recipe with `creek: true`, for a small stream between grass banks:
+
+```ts
+{ k: "falls", at: [x, z, yaw], prof: [-50, 2.8, 12, 50, 2.8, 12], creek: true }
+```
+
+Its banks keep the block's grass, its water fogs as the streets do, and the town loads no further and is
+no clearer than one without a waterfall. It has only the rocks, lights and boulders its recipe lists, and
+its water is not lit by those lights. A level reach is one mesh, with a row of vertices every
+`FL_CREEK_ROW` metres. `at` is the middle of the reach, whose tile draws the whole of it. Its block is
+sloped, or marked `field` in the city file. `hdSloped` in `tools/hilltown.ts` counts a marked block as
+sloped, so the drafting tool bakes its channel as it does a waterfall's. A bank steeper than
+`FIELD_STEEP` is drawn as rock.
 
 `make view VIEW=waterfall` shows one on stand-in rock by day, at dusk, at night and in snow
 (`tools/view/falls.ts`), and `test/falls.ts` checks the recipe.

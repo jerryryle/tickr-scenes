@@ -32,7 +32,7 @@ import { kerbDoors, makeCityChunkBuilder, pavementObstacles } from "../src/city.
 import { CityPlan } from "../src/cityplan.ts";
 import { cityDistance, CITY_LO, CITY_HI } from "../src/citylimits.ts";
 import { cityById } from "../src/visits.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import type { CityHead } from "../src/cityfile.ts";
 import { catalogue } from "../src/world.ts";
 import { worldDrive } from "../tools/run/drive.ts";
@@ -330,7 +330,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
   const [what, a, b] = part.split(":"), N = Number(a);
   if (what === "city") {
   {
-    const F = CITIES[N], style = STYLES[F.style], plan = new CityPlan(F.key, style), sid = style.id;
+    const F = CITIES[N], style = cityStyleOf(F), plan = new CityPlan(F.key, style), sid = style.id;
     plan.climate = { season: SEASON[0], weather: SEASON[1] as any, snowCover: /snow/.test(SEASON[1]) };
     const build = makeCityChunkBuilder(mat, plan);
     const tris: Tri[] = [];
@@ -398,7 +398,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
     objs("trains", fresh((sc) => new Ambient(sc, mat.solid)));
     // (A town on the sea's: the first of CITIES that is, else of the catalogue.)
     for (const F of [...CITIES, ...catalogue()]) {
-      const plan = new CityPlan(F.key, STYLES[F.style]);
+      const plan = new CityPlan(F.key, cityStyleOf(F));
       if (plan.outline.sea === null) continue;
       const w = new THREE.Group(), sl = new SeaLife(w, mat.solid); sl.build(plan);
       objs("sea", [...w.children]); break;
@@ -415,7 +415,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
     const ctxs = [{ hour: 12, weather: "clear" }, { hour: 16, weather: "rain" }, { hour: 22, weather: "clear" }, { hour: 9, weather: "snow" }, { hour: 7.5, weather: "clear" }, { hour: 15.2, weather: "clear" }];
     const placed = new Map<string, number>();
     {
-      const C = CITIES[N], style = STYLES[C.style], plan = new CityPlan(C.key, style), G = plan.graph, sid = style.id;
+      const C = CITIES[N], style = cityStyleOf(C), plan = new CityPlan(C.key, style), G = plan.graph, sid = style.id;
       const chunks = new Map<string, Tri[]>(), build = makeCityChunkBuilder(mat, plan);
       const chunkTris = (cx: number, cz: number) => {
         const key = `${cx},${cz}`; let t = chunks.get(key);

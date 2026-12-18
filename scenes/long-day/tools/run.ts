@@ -44,6 +44,7 @@ import { startTime } from "../src/simrun.ts";
 import { parseRunSpec, runClock } from "./run/spec.ts";
 import { TestViews } from "./run/views.ts";
 import { RunLogs } from "./run/logs.ts";
+import { GlanceLog, glanceMoments } from "./run/glance.ts";
 
 const RUN_SPEC: string = "";
 
@@ -67,14 +68,15 @@ export default function createScene(inputs: SceneInputs): Scene {
   sys.log(`Long Day: seed ${cfg.seed}, starting at journey time ${start.base.toFixed(1)}s, clock ${sc.clock ?? new Date(wall0).toISOString()}${Object.keys(changed).length ? `, settings ${JSON.stringify(changed)}` : ""}`);
   const logs = spec.camLog || spec.scrub > 0 || spec.memLog > 0 ? new RunLogs((line) => sys.log(line), spec.memLog) : null;
   const ticks = spec.camLog || spec.scrub > 0, S = spec.scrub;
+  const glance = spec.glance ? new GlanceLog(glanceMoments(start.setup, spec.glance), (line) => sys.log(line)) : null;
   const test: TestHooks = {
     camera: spec.view ? (parts) => new TestViews(parts, spec.view, spec.jam, (line) => sys.log(line)) : undefined,
     // (A scrub check's timeline: forward to S seconds at one uneven frame rate, then back to half
     // way and forward again at another.)
-    frameTime: S > 0 ? (t) => t < S ? t : Math.min(S, S / 2 + (t - S) * 2.1 + 0.004) : undefined,
+    frameTime: glance ? glance.time : S > 0 ? (t) => t < S ? t : Math.min(S, S / 2 + (t - S) * 2.1 + 0.004) : undefined,
     onTick: logs && ticks ? (parts) => logs.tick(parts) : undefined,
     onRoad: logs && spec.camLog ? (pr) => logs.road(pr) : undefined,
-    onFrame: logs && spec.memLog > 0 ? (parts, t) => logs.frame(parts, t) : undefined,
+    onFrame: glance ? (parts, t) => glance.frame(parts, t) : logs && spec.memLog > 0 ? (parts, t) => logs.frame(parts, t) : undefined,
     holdSecs: spec.hold,
     journeyLog: spec.camLog ? (line) => sys.log(`J ${line}`) : undefined,
     vigLog: spec.view === "vignette" ? (line) => sys.log(line) : undefined,

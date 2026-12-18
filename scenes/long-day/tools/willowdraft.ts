@@ -89,20 +89,21 @@ const WC_MAIN: FacilityId[] = ["restaurant", "hotel", "cafe", "retail", "office"
 // ---- The creek ---------------------------------------------------------------------------------
 // WC_REACHES holds the creek's ten reaches from the mill pond down: each one's two ends on the creek's
 // middle line, and its water from the first end to the last as [metres from the first end, its height, its
-// width]. `head` is how far short of its first point the pond's bed stops, so its water ends on the land.
+// width]. `stones` are the boulders standing in it, each [metres from the first end, metres left of the middle
+// line looking downstream, radius]. `head` is how far short of its first point the pond's bed stops, so its water ends on the land.
 // Each reach's water runs WC_PAST m on under the bridges at its ends, and starts 2 cm under the water of
 // the reach above it there.
-const WC_REACHES: { name: string; a: HdPt; b: HdPt; water: [number, number, number][]; head?: number }[] = [
-  { name: "the mill pond", a: [-50, -600], b: [-80, -500], water: [[14, 4.6, 8], [38, 4.6, 34], [54, 4.6, 44], [70, 4.6, 40], [90, 4.55, 20], [104.4, 4.5, 12]], head: 3 },
-  { name: "the Meadow reach", a: [-80, -500], b: [-105, -400], water: [[0, 4.48, 12], [52, 4.45, 16], [103.1, 4.4, 12]] },
-  { name: "the Ford reach", a: [-105, -400], b: [-85, -300], water: [[0, 4.38, 12], [102, 4.3, 12]] },
-  { name: "the riffles", a: [-85, -300], b: [-35, -200], water: [[0, 4.28, 12], [35, 4.26, 14], [36.2, 3.36, 14], [55, 3.34, 14], [56.2, 2.44, 14], [75, 2.42, 14], [76.2, 1.52, 14], [111.8, 1.5, 12]] },
-  { name: "the Stepping reach", a: [-35, -200], b: [20, -100], water: [[0, 1.48, 11], [114.1, 1.4, 11]] },
-  { name: "the Heron reach", a: [20, -100], b: [50, 0], water: [[0, 1.38, 12], [104.4, 1.3, 12]] },
-  { name: "the Center reach", a: [50, 0], b: [25, 100], water: [[0, 1.28, 12], [52, 1.25, 18], [103.1, 1.2, 12]] },
-  { name: "the mill weir", a: [25, 100], b: [-25, 200], water: [[0, 1.18, 12], [35, 1.17, 20], [50, 1.15, 20], [52, -1.35, 20], [58, -1.36, 22], [75, -1.37, 22], [90, -1.38, 12], [111.8, -1.4, 12]] },
-  { name: "the Miller reach", a: [-25, 200], b: [-70, 290], water: [[0, -1.42, 12], [50, -1.44, 13], [100.6, -1.45, 13]] },
-  { name: "the Cooper reach", a: [-70, 290], b: [-65, 380], water: [[0, -1.47, 13], [90.1, -1.5, 24]] },
+const WC_REACHES: { name: string; a: HdPt; b: HdPt; water: [number, number, number][]; stones: [number, number, number][]; head?: number }[] = [
+  { name: "the mill pond", a: [-50, -600], b: [-80, -500], water: [[14, 4.6, 8], [38, 4.6, 34], [54, 4.6, 44], [70, 4.6, 40], [90, 4.55, 20], [104.4, 4.5, 12]], stones: [[30, 13, 0.9], [80, -10, 0.8]], head: 3 },
+  { name: "the Meadow reach", a: [-80, -500], b: [-105, -400], water: [[0, 4.48, 12], [52, 4.45, 16], [103.1, 4.4, 12]], stones: [[34, -5, 0.8], [37, -6.6, 0.5], [74, 5.5, 0.7]] },
+  { name: "the Ford reach", a: [-105, -400], b: [-85, -300], water: [[0, 4.38, 12], [102, 4.3, 12]], stones: [[40, 4, 0.8], [43, 1.2, 0.6], [46, -1.8, 0.7], [49, -4.4, 0.8]] },
+  { name: "the riffles", a: [-85, -300], b: [-35, -200], water: [[0, 4.28, 12], [35, 4.26, 14], [36.2, 3.36, 14], [55, 3.34, 14], [56.2, 2.44, 14], [75, 2.42, 14], [76.2, 1.52, 14], [111.8, 1.5, 12]], stones: [[33, -5, 0.9], [34, 2.5, 0.8], [39, 5.4, 0.8], [53, 4.6, 0.9], [54, -2, 0.8], [59, -5.4, 0.7], [73, -4.5, 0.9], [74, 1.5, 0.8], [79, 5, 0.8], [92, -4, 0.6]] },
+  { name: "the Stepping reach", a: [-35, -200], b: [20, -100], water: [[0, 1.48, 11], [114.1, 1.4, 11]], stones: [[60, -4.4, 0.6], [60.4, -2.6, 0.6], [60, -0.8, 0.6], [60.4, 1, 0.6], [60, 2.8, 0.6], [60.4, 4.6, 0.6]] },
+  { name: "the Heron reach", a: [20, -100], b: [50, 0], water: [[0, 1.38, 12], [104.4, 1.3, 12]], stones: [[38, 4.6, 0.9], [41, 5.2, 0.5], [70, -4.8, 0.7]] },
+  { name: "the Center reach", a: [50, 0], b: [25, 100], water: [[0, 1.28, 12], [52, 1.25, 18], [103.1, 1.2, 12]], stones: [] },
+  { name: "the mill weir", a: [25, 100], b: [-25, 200], water: [[0, 1.18, 12], [35, 1.17, 20], [50, 1.15, 20], [52, -1.35, 20], [58, -1.36, 22], [75, -1.37, 22], [90, -1.38, 12], [111.8, -1.4, 12]], stones: [[61, -7, 0.9], [63, 4, 0.8], [66, -2, 0.6], [74, 7.5, 0.9]] },
+  { name: "the Miller reach", a: [-25, 200], b: [-70, 290], water: [[0, -1.42, 12], [50, -1.44, 13], [100.6, -1.45, 13]], stones: [[44, -5, 0.8], [66, 5, 0.6]] },
+  { name: "the Cooper reach", a: [-70, 290], b: [-65, 380], water: [[0, -1.47, 13], [90.1, -1.5, 24]], stones: [[30, 5.5, 0.7], [56, -7, 0.9]] },
 ];
 const WC_PAST = 3;
 // The bed lies `deep` m under the water. The land stands `bank` m or more over it from `edge` m to `reach`
@@ -112,14 +113,14 @@ const WC_CHANNEL = { deep: 0.75, bank: 0.15, edge: 1.2, reach: 7, rise: 0.55 };
 // The land may be steep rock beside a drop in the water, WC_ROCK.drop m up and down it, and where a
 // bridge's end stands over the water, within WC_ROCK.bridge m of the bridge's middle.
 const WC_ROCK = { drop: 14, bridge: 28, side: 9 };
-interface WcReach { name: string; x: number; z: number; yaw: number; s: number; c: number; prof: number[]; bed0: number; bridges: number[]; drops: [number, number][] }
-const WC_WATER: WcReach[] = WC_REACHES.map(({ name, a, b, water, head }) => {
+interface WcReach { name: string; x: number; z: number; yaw: number; s: number; c: number; prof: number[]; stones: number[]; bed0: number; bridges: number[]; drops: [number, number][] }
+const WC_WATER: WcReach[] = WC_REACHES.map(({ name, a, b, water, stones, head }) => {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]), yaw = Math.atan2(b[0] - a[0], b[1] - a[1]), w = water.map(([d, y, wide]) => [d - L / 2, y, wide]), first = w[0], last = w[w.length - 1];
   last[0] = L / 2 + WC_PAST;
   if (!head) first[0] -= WC_PAST;
   const prof = w.flat().map(hdCm), drops: [number, number][] = [];
   for (let i = 0; i + 1 < w.length; i++) if (w[i][1] - w[i + 1][1] > 0.3 * (w[i + 1][0] - w[i][0])) drops.push([w[i][0], w[i + 1][0]]);
-  return { name, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.round(yaw * 1e6) / 1e6, s: Math.sin(yaw), c: Math.cos(yaw), prof, bed0: first[0] + (head ?? 0), bridges: head ? [L / 2] : [-L / 2, L / 2], drops };
+  return { name, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, yaw: Math.round(yaw * 1e6) / 1e6, s: Math.sin(yaw), c: Math.cos(yaw), prof, stones: stones.flatMap(([d, u, r]) => [u, d - L / 2, r].map(hdCm)), bed0: first[0] + (head ?? 0), bridges: head ? [L / 2] : [-L / 2, L / 2], drops };
 });
 // wcAlong gives world (x, z) in a reach's frame: how far from its middle line, and how far down it.
 const wcAlong = (R: WcReach, x: number, z: number): [number, number] => [R.c * (x - R.x) - R.s * (z - R.z), R.s * (x - R.x) + R.c * (z - R.z)];
@@ -129,11 +130,11 @@ function wcWater(R: WcReach, d: number): { y: number; half: number } | null {
   for (let i = 0; i + 3 < p.length; i += 3) if (d >= p[i] && d <= p[i + 3]) { const t = (d - p[i]) / (p[i + 3] - p[i]); return { y: p[i + 1] + (p[i + 4] - p[i + 1]) * t, half: (p[i + 2] + (p[i + 5] - p[i + 2]) * t) / 2 }; }
   return null;
 }
-// wcLand holds each of the reaches' beds and bounds their banks (tools/hilltown.ts HdLand). Under a bridge,
+// wcLand holds each reach's bed and bounds their banks (tools/hilltown.ts HdLand). Under a bridge,
 // where two reaches overlap, the lower bed is held.
-const wcLand = (reaches: readonly WcReach[]) => (x: number, z: number): [number, number] | null => {
+const wcLand = (x: number, z: number): [number, number] | null => {
   let bed = Infinity, lo = -Infinity, hi = Infinity;
-  for (const R of reaches) {
+  for (const R of WC_WATER) {
     if (Math.abs(z - R.z) > 70) continue;
     const [u, d] = wcAlong(R, x, z), w = wcWater(R, d), off = w ? Math.abs(u) - w.half : Infinity;
     if (!w) continue;
@@ -145,7 +146,7 @@ const wcLand = (reaches: readonly WcReach[]) => (x: number, z: number): [number,
 };
 // wcCliff gives the steepest the land may stand (tools/hilltown.ts HdCliff): rock at the places WC_ROCK
 // gives, and the field's own slope elsewhere.
-const wcCliff = (reaches: readonly WcReach[]) => (x: number, z: number) => reaches.some((R) => {
+const wcCliff = (x: number, z: number) => WC_WATER.some((R) => {
   if (Math.abs(z - R.z) > 75) return false;
   const [u, d] = wcAlong(R, x, z), w = wcWater(R, d);
   return !!w && Math.abs(u) < w.half + WC_ROCK.side && (R.bridges.some((b) => Math.abs(d - b) < WC_ROCK.bridge) || R.drops.some(([p, q]) => d > p - WC_ROCK.drop && d < q + WC_ROCK.drop));
@@ -213,10 +214,9 @@ function wcTown() {
   at(WC_LAKE).water = true;
   const ys = D.nodes.map((n) => n.y), y = (n: number) => ys[n], heights = new HillGround(G, { heights: ys });
   const creek = new Map(WC_WATER.map((R) => [at([R.x, R.z]).id, R])), parks = new Map(WC_PARKS.map(([x, z, id]) => [at([x, z]).id, id]));
-  const wet = [...creek].filter(([b]) => hdSloped(G, heights, G.blocks[b])).map((e) => e[1]), dry = WC_WATER.filter((R) => !wet.includes(R));
-  if (dry.length) notes.push(`the height field does not answer for the blocks of ${dry.map((R) => R.name).join(", ")}, so these reaches have no water, bed or banks`);
-  // (A creek block is drafted as a tier block whether or not it slopes, with no lots.)
-  const info: HdBlock[] = G.blocks.map((B) => ({ kind: creek.has(B.id) || hdSloped(G, heights, B) ? "tier" : "foot", band: 0, upper: [], lower: [], plateau: isPlateau(G, B, y) }));
+  // (The height field answers for every creek block, for most of them stand level at their corners.)
+  for (const b of creek.keys()) G.blocks[b].field = true;
+  const info: HdBlock[] = G.blocks.map((B) => ({ kind: hdSloped(G, heights, B) ? "tier" : "foot", band: 0, upper: [], lower: [], plateau: isPlateau(G, B, y) }));
   const open = (B: CBlock) => info[B.id].kind === "tier" && !creek.has(B.id) && !hrLots(G, heights, B, "residential", key).length;
   const district: District[] = G.blocks.map((B) => {
     const [r, c] = cell.get(B.id) ?? [-1, -1], between = ([a, b]: number[], v: number) => v >= a && v < b;
@@ -247,7 +247,7 @@ function wcTown() {
       const p = insidePoint(B.poly, B.cx, B.cz), q: HdPt = [hdCm(p[0]), hdCm(p[1])], at = inPoly(B.poly, q[0], q[1]) ? q : p;
       if (B.water) return { at, k: [B.kx, B.kz], district: district[i], water: true as const, outside: true as const };
       const fac = facility[i] ?? hdFacility(key, B.kx, B.kz, district[i], tries[i], info[i].plateau ? () => true : kerbOk);
-      return { at, k: [B.kx, B.kz], district: district[i], facility: fac, ...(creek.has(i) ? { lots: [] } : info[i].kind === "tier" ? { lots: hrLots(G, heights, B, district[i], key) } : {}) };
+      return { at, k: [B.kx, B.kz], district: district[i], facility: fac, ...(creek.has(i) ? { field: true as const, lots: [] } : info[i].kind === "tier" ? { lots: hrLots(G, heights, B, district[i], key) } : {}) };
     });
     return { format: 1, id: WC_ID, name: F0.name, style: F0.style, key, layout: "organic", outline: { scale: 1 }, sea: null, nodes, streets, gates: D.gates, blocks, contents: () => null };
   };
@@ -265,12 +265,12 @@ function wcTown() {
     if (!changed) break;
     if (round > 40) throw new Error(`facilities never settle at the kerb:${changed}`);
   }
-  return { twin: fileOfTwin(), info, ys, D, G, creek, wet, plaza: -1, key, F0, notes, open: G.blocks.map(open) };
+  return { twin: fileOfTwin(), info, ys, D, G, creek, plaza: -1, key, F0, notes, open: G.blocks.map(open) };
 }
 type WcTown = ReturnType<typeof wcTown>;
 // wcDress adds the creek's water (docs/long-day-cities.md, "Raised rivers and waterfalls").
 function wcDress(P: CityPlan, C: CityContents, T: WcTown) {
-  for (const [b, R] of T.creek) if (T.wet.includes(R)) C.blocks.set(b, [...C.blocks.get(b) ?? [], { k: "falls", at: [R.x, R.z, R.yaw], s: 7 + WC_WATER.indexOf(R), prof: R.prof, rocks: [], boulders: [], lights: [] }]);
+  for (const [b, R] of T.creek) C.blocks.set(b, [...C.blocks.get(b) ?? [], { k: "falls", at: [R.x, R.z, R.yaw], s: 7 + WC_WATER.indexOf(R), prof: R.prof, creek: true, boulders: R.stones }]);
 }
 
 // ---- The checks --------------------------------------------------------------------------------
@@ -285,21 +285,19 @@ function wcCheck(P: CityPlan, T: WcTown, written?: { F: CityFile; C: CityFileCon
   facts.push(`Facilities: ${[...count].sort((a, b) => b[1] - a[1]).map(([f, n]) => `${f} ${n}`).join(", ")}.`);
   if (written) {
     hdSites(P, problems);
-    hdRoofs(P, problems, facts, hdFieldChecks(P, problems, facts, wcHolds(T), wcCliff(T.wet), wcLand(T.wet)));
+    hdRoofs(P, problems, facts, hdFieldChecks(P, problems, facts, [wcMillHold()], wcCliff, wcLand));
     hdHouseChecks(P, problems, facts, (b) => T.open[b]);
     hdReadBack(P, written, problems);
     wcCreekCheck(P, T, problems, facts);
   }
   return { problems, facts };
 }
-const wcHolds = (T: WcTown) => (T.wet.includes(WC_WATER[WC_MILL.reach]) ? [wcMillHold()] : []);
-// wcCreekCheck checks each reach that has water. Every sample of the field under it lies 0.7 m or more under it,
+// wcCreekCheck checks each reach. Every sample of the field under it lies 0.7 m or more under it,
 // and every sample of its block from 1.2 m to 5 m past the water's edge stands above it, except those within
 // 3 m of the block's edge, which the street there holds.
 function wcCreekCheck(P: CityPlan, T: WcTown, problems: string[], facts: string[]) {
   const g = P.ground.grid!;
   for (const [b, R] of T.creek) {
-    if (!T.wet.includes(R)) continue;
     let under = Infinity, over = Infinity;
     for (let z = Math.round(R.z / 2) * 2 - 70; z <= R.z + 70; z += 2) for (let x = Math.round(R.x / 2) * 2 - 70; x <= R.x + 70; x += 2) {
       const [u, d] = wcAlong(R, x, z), w = wcWater(R, d), off = w ? Math.abs(u) - w.half : Infinity, y = hdFieldAt(g, x, z);
@@ -332,7 +330,7 @@ function wcFills(T: WcTown): string {
     // rules' or the field's.)
     houses: (B) => (town.creek.has(B.id) ? { near: 0, gap: 0 } : town.open[B.id] ? WC_HOUSES : null),
     clear: [...town.creek.keys()].map((b) => town.G.blocks[b].poly as HdPt[]),
-    holds: wcHolds(town), cliff: wcCliff(town.wet), land: wcLand(town.wet),
+    holds: [wcMillHold()], cliff: wcCliff, land: wcLand,
     dress: (P, C) => wcDress(P, C, town),
     check: (P, written) => wcCheck(P, town, written),
     summary: (P, check) => { const G = P.graph; return `${town.F0.name} (${WC_ID}) ${check ? "in the catalogue, checked" : "as drafted"} by tools/willowdraft.ts: ${G.nodes.length} nodes, ${G.streets.length} streets, ${G.blocks.length} blocks.`; },

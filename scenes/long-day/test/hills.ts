@@ -16,7 +16,8 @@
 // 6. The street profile is continuous, C1 and flat over the mouths, `at` is continuous off the
 //    blocks, and it equals `face` on the pavement and each lot's base on its lot (sampled over it).
 //    A hill town with no lot above its block's base fails, and so does a land block whose junctions
-//    are not at one height and which the height field does not answer (Ground.sloped).
+//    are not at one height and which the height field does not answer (Ground.sloped). A level block
+//    that its file marks `field` is answered by the field as well, and the mark changes no other block.
 // 7. A microbench of `at` over 10^6 points in the town and around it, and over 10^6 points in the
 //    sloped blocks alone, reports its time per call, the least of three runs, which fails nothing,
 //    as other work on the machine changes it. Over the first 10^5 points of each, a call looks at
@@ -105,7 +106,8 @@
 import { pathEnds } from "../src/housepath.ts";
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { CityFile } from "../src/cityfile.ts";
-import { STYLES, hitched } from "../src/styles.ts";
+import { hitched } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import { cityById } from "../src/visits.ts";
 import { BURY_MAX } from "../tools/hilltown.ts";
@@ -305,7 +307,7 @@ if ((globalThis as any).process.argv[2] === "sweep") {
 
   // 1. Flat cities.
   for (const head of catalogue()) {
-    const F = fileOf(head), P = new CityPlan(F.key, STYLES[F.style]);
+    const F = fileOf(head), P = new CityPlan(F.key, cityStyleOf(F));
     if (F.format === 1 && P.ground !== FLAT) fail(`${F.id}: format 1 but not FLAT`);
     if (F.format === 2 && P.ground.flat) fail(`${F.id}: format 2 but flat`);
   }
@@ -325,7 +327,7 @@ if ((globalThis as any).process.argv[2] === "sweep") {
   })();
 
   // 2 and 3 on Millbrook's file.
-  const F = fileOf(cityById(ID)!), P = new CityPlan(F.key, STYLES[F.style]), G = P.graph, gr = P.ground, car = hitched(P.style);
+  const F = fileOf(cityById(ID)!), P = new CityPlan(F.key, cityStyleOf(F)), G = P.graph, gr = P.ground, car = hitched(P.style);
   if (F.format !== 2 || gr.flat) fail(`${ID}: not a hill town`);
   // 16 (the rest). Millbrook's field is 0 along its grid's edge, and meets the ring within 1 cm
   // across the rim: every 2 m along the town's outer edge, 1 m out, where the ring is drawn.
@@ -398,7 +400,7 @@ if ((globalThis as any).process.argv[2] === "sweep") {
 
   // 4. The stops of flat Millbrook.
   const flatF: CityFile = { ...F, format: 1, nodes: F.nodes.map(({ y: _y, ...n }) => n) };
-  const flatP = new CityPlan(F.key, STYLES[F.style], F.key, flatF);
+  const flatP = new CityPlan(F.key, cityStyleOf(F), F.key, flatF);
   if (flatP.ground !== FLAT) fail("flat Millbrook is not FLAT");
   const flat = stopTable(flatP, cityProbes, FLAT), hill = stopTable(P, cityProbes, gr);
   if (hill.keys.join(" ") !== flat.keys.join(" ")) fail(`deliverable blocks: ${hill.keys.length}, flat ${flat.keys.length}`);
@@ -534,6 +536,13 @@ if ((globalThis as any).process.argv[2] === "sweep") {
     const hs = B.faces.flatMap((f) => [gr.node(G.streets[f >> 1].n0), gr.node(G.streets[f >> 1].n1)]);
     if (Math.max(...hs) !== Math.min(...hs) && !gr.sloped(B.id)) fail(`block ${B.kx},${B.kz}: sloping, and the height field does not answer it`);
     if (gr.sloped(B.id)) slopedN++;
+  }
+  // (A level block marked `field` in the file is answered by the height field too, and one that is not stays level.)
+  {
+    const L = F.blocks.map((b) => G.blockAt(b.at[0], b.at[1])!), levelAt = (B: typeof L[number]) => B.inCity && !B.water && !gr.sloped(B.id), i = L.findIndex(levelAt);
+    const M = new CityPlan(F.key, cityStyleOf(F), F.key, { ...F, blocks: F.blocks.map((b, k) => (k === i ? { ...b, field: true as const } : b)) }).ground;
+    if (i < 0 || !M.sloped(L[i].id) || M.blockBase(L[i].id) !== gr.blockBase(L[i].id)) fail("a level block marked `field` is not answered by the height field, or its base moves");
+    for (const B of L) if (B.id !== L[i].id && M.sloped(B.id) !== gr.sloped(B.id)) fail(`block ${B.kx},${B.kz}: another block's mark changes it`);
   }
   let rnd = 12345;
   const next = () => { rnd = (rnd * 1103515245 + 12345) >>> 0; return rnd / 4294967296; };

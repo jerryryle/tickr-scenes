@@ -8,16 +8,16 @@
 import * as THREE from "three@0.187.0";
 import { SIM_DT } from "../src/sim.ts";
 import { CityPlan } from "../src/cityplan.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { cityById } from "../src/visits.ts";
 import { catalogue } from "../src/world.ts";
 import { Traffic } from "../src/traffic.ts";
 {
   const proc = (globalThis as any).process, TURN_MAX = 1.5, errs: string[] = [];
   const crossroads = (P: CityPlan) => P.graph.nodes.filter((n) => n.control === "signal" && n.arms.length === 4).length;
-  const town = catalogue().find((F) => proc.argv[2] ? F.id === proc.argv[2] : (() => { const P = new CityPlan(F.key, STYLES[F.style]); return P.graph.streets.some((s) => s.ring) && crossroads(P) >= 4; })());
+  const town = catalogue().find((F) => proc.argv[2] ? F.id === proc.argv[2] : (() => { const P = new CityPlan(F.key, cityStyleOf(F)); return P.graph.streets.some((s) => s.ring) && crossroads(P) >= 4; })());
   if (!town) { console.error(`no catalogue city ${proc.argv[2] ?? "with a roundabout and four signalled crossroads"}`); proc.exit(1); }
-  const seed = town!.id, plan = new CityPlan(town!.key, STYLES[town!.style]), G = plan.graph;
+  const seed = town!.id, plan = new CityPlan(town!.key, cityStyleOf(town!)), G = plan.graph;
   console.log(`traffic: ${seed}`);
   const ring = [...new Set(G.streets.filter((s) => s.ring).map((s) => s.n0))];
   if (!ring.length) { console.error(`${seed}: no roundabout`); proc.exit(1); }
@@ -50,7 +50,7 @@ import { Traffic } from "../src/traffic.ts";
   // next light along a short street red, rightly misses a green: about 45 s. A gridlock never
   // clears.)
   for (const id of ["metro-metropolis-heights", "mainstreet-willow-creek"]) {
-    const F = cityById(id)!, P = new CityPlan(F.key, STYLES[F.style]), GG = P.graph;
+    const F = cityById(id)!, P = new CityPlan(F.key, cityStyleOf(F)), GG = P.graph;
     let stuck = 0;
     for (const n of GG.nodes.filter((x) => x.control === "signal").filter((_, i) => i % 9 === 0).slice(0, 6)) {
       const T = new Traffic(), still = new Map<number, number>();

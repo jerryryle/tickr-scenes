@@ -38,7 +38,7 @@ const cities = fs.readdirSync(src).filter((d) => d.startsWith("city-")).flatMap(
 const roads = fs.readdirSync(path.join(src, "roads")).filter((f) => /^road-.*\.ts$/.test(f)).sort().map((f) => ({ id: f.slice("road-".length, -".ts".length), file: path.join(src, "roads", f) }));
 // (The 2D art's paintings are inputs, and so is what they import.)
 const art = ["attsigns", "logos", "facade", "ads"].map((a) => path.join(src, "art", `${a}.ts`));
-const murals = fs.readdirSync(path.join(src, "art")).filter((f) => /^murals?[-.]/.test(f)).sort().map((f) => path.join(src, "art", f));   // (what facade.ts paints the murals from)
+const murals = fs.readdirSync(path.join(src, "art")).filter((f) => /^(murals?|panels?|panelkit)[-.]/.test(f)).sort().map((f) => path.join(src, "art", f));   // (what facade.ts paints the murals and the cities' panels from)
 const inputs = [...roads.map((r) => r.file), ...cities.flatMap((c) => [c.file, ...(fs.existsSync(c.contents) ? [c.contents] : [])]), ...art, ...murals,
   ...["pack.ts", "rng.ts", "facadetiles.ts"].map((f) => path.join(sceneDir, "src", f)), path.join(sceneDir, "tools", "artrec.ts"), import.meta.filename];
 // (Stale, too, when the files packed are not those it packed last, as its first line lists them: a

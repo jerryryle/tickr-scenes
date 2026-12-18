@@ -37,6 +37,7 @@ export function cityClimate(seed: number, N: number, style: CityStyle, start: Se
     default: w = [4, 3, 2, dry ? 0.3 : 1.6, 0.3, 0, style.id === "coastal" ? 1.5 : 0.8];
   }
   const kinds: WeatherKind[] = ["clear", "cloudy", "overcast", "rain", "storm", "snow", "fog"];
+  if (style.weather) w = w.map((v, i) => v * (style.weather![kinds[i]] ?? 1));   // (a city's own odds: styles.ts CityLook.weather)
   let total = w.reduce((a, b) => a + b, 0), x = r * total, weather: WeatherKind = "clear";
   for (let i = 0; i < w.length; i++) { x -= w[i]; if (x < 0) { weather = kinds[i]; break; } }
   const snowCover = season === "winter" && !mild && (weather === "snow" || hash2(N, 6, seed, 0xc11a) < 0.6);
@@ -89,7 +90,7 @@ export function seasonGround(color: number, c: Climate) {
 
 const seasonalStyles = new Map<string, CityStyle>();
 export function seasonalStyle(style: CityStyle, c: Climate): CityStyle {
-  const key = `${style.id}/${c.season}/${c.snowCover}`;
+  const key = `${style.city ?? style.id}/${c.season}/${c.snowCover}`;
   let s = seasonalStyles.get(key);
   if (!s) {
     // (The whimsy city's trees are its colours whatever the season; under snow, they are capped with it.)

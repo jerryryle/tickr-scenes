@@ -99,6 +99,7 @@ export interface CityFileBlock {
   facility?: FacilityId;          // (Water and the outskirts have none.)
   water?: true; park?: true;
   outside?: true;                 // (The block is not part of the town.)
+  field?: true;                   // (In a hill town, its ground is the height field's though its junctions share one height, as under a creek's banks.)
   lots?: CityFileLot[];           // (Its lots, when it is hand-shaped: in place of those the rules pick, tools/ruleblocks.ts buildLots.)
   doors?: CityFileDoor[];         // (Its facility's front doors, at most one a side; an empty list when it has none: city.ts kerbDoors.)
 }
@@ -174,6 +175,7 @@ export function* graphOfFile(F: CityFile): Steps<CityGraph> {
     keys[B.id] = L.k;
     if (L.water) B.water = true;
     if (L.park) B.park = true;
+    if (L.field) B.field = true;
     if (L.outside) B.inCity = false;
     if (B.park || B.water) B.anchor = null;
   }

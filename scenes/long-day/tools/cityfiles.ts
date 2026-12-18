@@ -201,6 +201,7 @@ export function cityFileOfPlan(plan: CityPlan, id: string, name: string): CityFi
     if (B.water) out.water = true;
     if (B.park) out.park = true;
     if (!B.inCity) out.outside = true;
+    if (B.field) out.field = true;
     const lots = plan.fileLots(B.id);
     if (lots) out.lots = lots;
     // (Its facility's doors: a file's own when it has them, else as its buildings put them.)
