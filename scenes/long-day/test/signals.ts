@@ -13,7 +13,7 @@ import { Blimp } from "../src/blimp.ts";
 import { signalsInStep, signalState } from "../src/signals.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { cityById } from "../src/visits.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { kerbDoors, pavementObstacles } from "../src/city.ts";
 
 // (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
@@ -51,7 +51,7 @@ const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
   const TOWNS = ["coastal-twin-peaks-bay", "mainstreet-elm-grove", "metro-metropolis-heights", "desert-red-rock", "victorian-ravensgate", "mainstreet-cedar-junction", "popup-storybrook", "port-puget-point", "brick-foundry-falls", "mainstreet-willow-creek"];
   let pairs = 0, inStep = 0;
   for (const id of TOWNS) {
-    const F = cityById(id)!, P = new CityPlan(F.key, STYLES[F.style]), G = P.graph;
+    const F = cityById(id)!, P = new CityPlan(F.key, cityStyleOf(F)), G = P.graph;
     for (const A of G.nodes) for (const [ai, a] of A.arms.entries()) {
       const st = G.streets[a.street], B = G.nodes[a.end === 0 ? st.n1 : st.n0];
       if (A.control !== "signal" || B.control !== "signal" || A.id > B.id || A.phases !== B.phases || !st.inCity || st.ring) continue;

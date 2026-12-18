@@ -6,8 +6,7 @@
 // MAX_GRADE (LEVELLED_GRADE on LEVELLED_ROADS): test/journey.ts checks the same on the drives it
 // reaches, which a short run never does for most roads.
 import { CountryRoad, LEVELLED_GRADE, LEVELLED_ROADS, MAX_GRADE, RoadGeo, roadMetres } from "../src/country.ts";
-import { STYLES } from "../src/styles.ts";
-import type { StyleId } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import type { Climate } from "../src/climate.ts";
 import { catalogue } from "../src/world.ts";
 import { WORLD_ROADS } from "../src/world-roads.ts";
@@ -64,12 +63,12 @@ import { artItem } from "../src/artplay.ts";
     }
     // Driven each way, placed so the two meet at gate b. (Each city's freeway out in the land, as
     // the journey gives them: Journey.roadInputs.)
-    const plan = (F: typeof A) => { let P = plans.get(F.id); if (!P) { plans.set(F.id, P = new CityPlan(F.key, STYLES[F.style as StyleId])); void P.graph; } return P; };
+    const plan = (F: typeof A) => { let P = plans.get(F.id); if (!P) { plans.set(F.id, P = new CityPlan(F.key, cityStyleOf(F))); void P.graph; } return P; };
     const PA = plan(A), PB = plan(B), ga = PA.graph.gates[A.gates.findIndex((g) => g?.id === r.a.gate)]!, gb = PB.graph.gates[B.gates.findIndex((g) => g?.id === r.b.gate)]!;
     const fw = (P: CityPlan) => freewayGate(P.seed) ? P.fwCurve : null;
     const inp = (back: boolean) => ({
       seed: 0, city: 0, index: 0, kind: "exit" as const, map: M, back, driveSeed: 1, dEst: 0, 
-      fromStyle: STYLES[(back ? B : A).style as StyleId], toStyle: STYLES[(back ? A : B).style as StyleId], fromName: "", toName: "",
+      fromStyle: cityStyleOf(back ? B : A), toStyle: cityStyleOf(back ? A : B), fromName: "", toName: "",
       fromClimate: c, toClimate: c, fromCurve: fw(back ? PB : PA), toCurve: fw(back ? PA : PB), toGateEnd: freewayGate((back ? PA : PB).seed) ? gateEnd(back ? ga : gb) : null,
       fromKey: (back ? B : A).key, toKey: (back ? A : B).key, toFreeway: false,
     });

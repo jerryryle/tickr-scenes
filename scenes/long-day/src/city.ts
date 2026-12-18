@@ -69,6 +69,7 @@ import "./stripgate.ts";   // (its gateways)
 import "./stripfront.ts";   // (the dressing of its fronts)
 import { BV_PAVEMENT } from "./boulevard.ts";   // (a boulevard's paving, and the drawers of its palms, lamps and lights)
 import "./city-brick/steelton-landmark-blast-furnace.ts";
+import "./citydress.ts";   // (and each city's own recipes)
 import { carKindAt, parkedCar } from "./cars.ts";
 import { buildOutskirts } from "./outskirts.ts";
 import { FallsBuilder, fallsNear, fallsOf, fallsUnder, RIVER_BLUE } from "./falls.ts";

@@ -20,7 +20,7 @@ export const C = {
 export let CS: CityStyle = STYLES.coastal;
 // Its theme's builders, null in a city with no theme (themebuild.ts).
 export let CT: ThemeBuild | null = null;
-// A themed city lays its own street colours over C while it is built (ThemeBuild.street); every
-// other city has C as above.
+// A themed city lays its own street colours over C while it is built (ThemeBuild.street), and so
+// does a city with a look of its own (styles.ts CityLook.street); every other city has C as above.
 const C_BASE = { ...C };
-export function setCityStyle(style: CityStyle, build: ThemeBuild | null) { CS = style; CT = build; Object.assign(C, C_BASE, build?.street ?? {}); }
+export function setCityStyle(style: CityStyle, build: ThemeBuild | null) { CS = style; CT = build; Object.assign(C, C_BASE, build?.street ?? {}, style.street ?? {}); }

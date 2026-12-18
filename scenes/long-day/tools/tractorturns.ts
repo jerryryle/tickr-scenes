@@ -5,7 +5,7 @@
 // tractorReach, which the journey plans a tractor's jobs from) and the stops it can no longer reach. Run it again after a hand edit that moves a junction, a pole or the furniture.
 // Args: a city's id, or --list (every catalogue city's id, one a line).
 import { CityPlan } from "../src/cityplan.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import { siteLayout } from "../src/facilities.ts";
 import { cityPath } from "./cityfiles.ts";
@@ -17,7 +17,7 @@ if (ttArg === "--list") for (const F of catalogue()) console.log(F.id);
 else {
   const F = catalogue().find((c) => c.id === ttArg);
   if (!F) { console.error(`usage: tractorturns <city id> | --list (no city ${ttArg})`); ttProc.exit(2); }
-  const t0 = Date.now(), plan = new CityPlan(F!.key, STYLES[F!.style]), G = plan.graph;
+  const t0 = Date.now(), plan = new CityPlan(F!.key, cityStyleOf(F!)), G = plan.graph;
   const byNode = new Map<number, [number, number][]>(), tally: Record<string, number> = { R: 0, L: 0, S: 0 };
   G.noTractor.clear();
   for (const c of tractorClashes(plan)) {

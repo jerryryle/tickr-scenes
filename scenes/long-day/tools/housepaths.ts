@@ -17,7 +17,7 @@ import { lotFace } from "../src/cityfile.ts";
 import { LOT_BUILDINGS } from "../src/city.ts";
 import { recipeOf, rowOf } from "../src/contents.ts";
 import type { Recipe, RecipeRow } from "../src/contents.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import { unpackWorld } from "../src/worlddata.ts";
 import { contentsFileText, contentsPath } from "./cityfiles.ts";
@@ -145,7 +145,7 @@ if (hpId === "--list") console.log(catalogue().map((c) => c.id).join("\n"));
 else {
   const head = catalogue().find((c) => c.id === hpId);
   if (!head) { console.error(`usage: housepaths <city id> (no city ${hpId})`); hpProc.exit(2); }
-  const F = fileOf(head!), P = new CityPlan(F.key, STYLES[F.style]), listed = JSON.parse(unpackWorld("contents", F.id)!) as CityFileContents, blocks = { ...listed.blocks };
+  const F = fileOf(head!), P = new CityPlan(F.key, cityStyleOf(F)), listed = JSON.parse(unpackWorld("contents", F.id)!) as CityFileContents, blocks = { ...listed.blocks };
   let paths = 0, felled = 0;
   const bare: string[] = [];
   F.blocks.forEach((L, i) => {

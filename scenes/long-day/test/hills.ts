@@ -105,7 +105,8 @@
 import { pathEnds } from "../src/housepath.ts";
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { CityFile } from "../src/cityfile.ts";
-import { STYLES, hitched } from "../src/styles.ts";
+import { hitched } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import { cityById } from "../src/visits.ts";
 import { BURY_MAX } from "../tools/hilltown.ts";
@@ -305,7 +306,7 @@ if ((globalThis as any).process.argv[2] === "sweep") {
 
   // 1. Flat cities.
   for (const head of catalogue()) {
-    const F = fileOf(head), P = new CityPlan(F.key, STYLES[F.style]);
+    const F = fileOf(head), P = new CityPlan(F.key, cityStyleOf(F));
     if (F.format === 1 && P.ground !== FLAT) fail(`${F.id}: format 1 but not FLAT`);
     if (F.format === 2 && P.ground.flat) fail(`${F.id}: format 2 but flat`);
   }
@@ -325,7 +326,7 @@ if ((globalThis as any).process.argv[2] === "sweep") {
   })();
 
   // 2 and 3 on Millbrook's file.
-  const F = fileOf(cityById(ID)!), P = new CityPlan(F.key, STYLES[F.style]), G = P.graph, gr = P.ground, car = hitched(P.style);
+  const F = fileOf(cityById(ID)!), P = new CityPlan(F.key, cityStyleOf(F)), G = P.graph, gr = P.ground, car = hitched(P.style);
   if (F.format !== 2 || gr.flat) fail(`${ID}: not a hill town`);
   // 16 (the rest). Millbrook's field is 0 along its grid's edge, and meets the ring within 1 cm
   // across the rim: every 2 m along the town's outer edge, 1 m out, where the ring is drawn.
@@ -398,7 +399,7 @@ if ((globalThis as any).process.argv[2] === "sweep") {
 
   // 4. The stops of flat Millbrook.
   const flatF: CityFile = { ...F, format: 1, nodes: F.nodes.map(({ y: _y, ...n }) => n) };
-  const flatP = new CityPlan(F.key, STYLES[F.style], F.key, flatF);
+  const flatP = new CityPlan(F.key, cityStyleOf(F), F.key, flatF);
   if (flatP.ground !== FLAT) fail("flat Millbrook is not FLAT");
   const flat = stopTable(flatP, cityProbes, FLAT), hill = stopTable(P, cityProbes, gr);
   if (hill.keys.join(" ") !== flat.keys.join(" ")) fail(`deliverable blocks: ${hill.keys.length}, flat ${flat.keys.length}`);

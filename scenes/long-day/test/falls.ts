@@ -17,7 +17,7 @@ import { PoolBuilder } from "../src/atmosphere.ts";
 import { TILE } from "../src/citygraph.ts";
 import type { CBlock } from "../src/citygraph.ts";
 import { CityPlan } from "../src/cityplan.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { cityById } from "../src/visits.ts";
 
 const LEAP = 1.6, TRIS = 7500;
@@ -26,7 +26,7 @@ const STAND_IN = [-28, 68.5, 11, -5, 68.3, 11, 0, 67.6, 12, 10, 43, 15, 15, 42.4
   const errs: string[] = [], X = 130, Z = -70;
   let most = 0, stone = 0;
   const own = ["mainstreet-maple-falls", "brick-brickport"].flatMap((id) => {
-    const F = cityById(id)!, falls = fallsOf(new CityPlan(F.key, STYLES[F.style]));
+    const F = cityById(id)!, falls = fallsOf(new CityPlan(F.key, cityStyleOf(F)));
     if (!falls.length) errs.push(`${F.name}: no waterfall in its contents`);
     return falls.map((C, i) => [`${F.name} ${i + 1}`, C.r.prof as number[]] as const);
   });

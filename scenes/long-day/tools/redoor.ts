@@ -18,7 +18,7 @@ import { CONTENTS, rowOf } from "../src/contents.ts";
 import type { Recipe } from "../src/contents.ts";
 import { doorlessPark, facilityAt, holdsNoStop, siteLayout } from "../src/facilities.ts";
 import { BLOCK } from "../src/grid.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import { unpackWorld } from "../src/worlddata.ts";
 import { contentsFileText, contentsPath } from "./cityfiles.ts";
@@ -33,7 +33,7 @@ const rdMats = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshL
 function rdBare(blocks: CityFileContents["blocks"]) {
   const F: CityFile = { ...rdFile, blocks: rdFile.blocks.map(({ doors: _d, ...b }) => b), contents: () => ({ blocks, streets: rdListed.streets, outskirts: rdListed.outskirts }) };
   forgetWorkedDoors();
-  return new CityPlan(F.key, STYLES[F.style], F.key, F);
+  return new CityPlan(F.key, cityStyleOf(F), F.key, F);
 }
 // The sides of block i that a truck stops along, when none of them has a door (test/doors.ts asks
 // each block for one), else none.
@@ -58,7 +58,7 @@ const rdSeen = new Set(Object.values(rdListed.blocks).flatMap((rows) => (rows as
 // Block i's contents in the variant draw under seed `seed`, or none where that plan gives the block
 // another facility or district.
 function rdVariant(i: number, seed: number, listed: CityPlan): Recipe[] {
-  const F: CityFile = { ...rdFile, contents: () => null }, plan = new CityPlan(seed, STYLES[F.style], F.key, F);
+  const F: CityFile = { ...rdFile, contents: () => null }, plan = new CityPlan(seed, cityStyleOf(F), F.key, F);
   const B = plan.graph.blockAt(rdFile.blocks[i].at[0], rdFile.blocks[i].at[1])!;
   if (facilityAt(plan, B.kx, B.kz) !== facilityAt(listed, B.kx, B.kz) || plan.district(B.kx, B.kz) !== listed.district(B.kx, B.kz)) return [];
   const rec = CONTENTS.out = new Map<string, Recipe[]>();

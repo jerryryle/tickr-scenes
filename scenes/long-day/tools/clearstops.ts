@@ -26,7 +26,8 @@ import type { Recipe } from "../src/contents.ts";
 import { PAVEMENT } from "../src/decor.ts";
 import { PK } from "../src/cityprobes.ts";
 import { BLOCK, RING } from "../src/grid.ts";
-import { hitched, STYLES, THEMED, themeOwned } from "../src/styles.ts";
+import { hitched, THEMED, themeOwned } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import { facilityAt, siteLayout } from "../src/facilities.ts";
 import { CARGO, truckCarries } from "../src/cargo.ts";
@@ -60,7 +61,7 @@ else if (!csCity) { console.error(`usage: clearstops <city id> [--dry] [--doors]
 else if (csDoors) {
   // Each facility block's doors are worked out from its buildings and written over the file's where
   // they differ. (A block's line is found by its place in the file's blocks, the plan's block order.)
-  const F = csCity, file = fileOf(F), bare = new CityPlan(F.key, STYLES[F.style], F.key, { ...file, blocks: file.blocks.map(({ doors: _d, ...b }) => b) });
+  const F = csCity, file = fileOf(F), bare = new CityPlan(F.key, cityStyleOf(F), F.key, { ...file, blocks: file.blocks.map(({ doors: _d, ...b }) => b) });
   const path = cityPath(F), lines: string[] = csFs.readFileSync(path, "utf8").split("\n");
   const blockLines = lines.flatMap((l, i) => (/^ {4}\{ at: /.test(l) ? [i] : []));
   let changed = 0, doors = 0, kept = 0, dirty = false;
@@ -98,7 +99,7 @@ else if (csDoors) {
   // The furniture is kept off the doors as they now are, as the file's writer keeps it (tools/
   // cityfiles.ts cityFileOfPlan, clearDoors), so that the file reads back as written.
   {
-    const streets = cityFileOfPlan(new CityPlan(F.key, STYLES[F.style], F.key, { ...file, blocks }), F.id, F.name).streets;
+    const streets = cityFileOfPlan(new CityPlan(F.key, cityStyleOf(F), F.key, { ...file, blocks }), F.id, F.name).streets;
     const streetLines = lines.flatMap((l, i) => (/^ {4}\{ id: \d+, a: \d+, b: \d+/.test(l) ? [i] : []));
     streets.forEach((st, i) => {
       const was = file.streets[i].furniture ?? [], now = st.furniture ?? [];
@@ -112,7 +113,7 @@ else if (csDoors) {
 }
 else {
   const F = csCity;
-  const t0 = Date.now(), plan = new CityPlan(F!.key, STYLES[F!.style]), G = plan.graph;
+  const t0 = Date.now(), plan = new CityPlan(F!.key, cityStyleOf(F!)), G = plan.graph;
   // What stands on the pavements, by what drew it, and where nothing may go (world).
   const mats = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshLambertMaterial(), lamp: new THREE.MeshBasicMaterial() };
   for (const B of G.blocks) if (B.inCity) doorsOf(plan, B.kx, B.kz);

@@ -15,7 +15,7 @@ import { DC } from "../src/decor.ts";
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { StreetTag } from "../src/cityfile.ts";
 import { graphOfFile } from "../src/cityfile.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { cityById } from "../src/visits.ts";
 import { drain } from "../src/slices.ts";
 import { SIM_DT } from "../src/sim.ts";
@@ -37,7 +37,7 @@ const fail = (s: string) => { if (fails.length < 40) fails.push(s); };
     try { drain(graphOfFile({ ...F, streets: F.streets.map((s, i) => (i ? s : { ...s, tags: [tag] })) })); } catch { threw = true; }
     if (!threw) fail(`a hill town with a street tagged ${tag} loads`);
   }
-  const P = new CityPlan(F.key, STYLES[F.style]), G = P.graph, gr = P.ground;
+  const P = new CityPlan(F.key, cityStyleOf(F)), G = P.graph, gr = P.ground;
   P.climate = { season: "autumn", weather: "clear", snowCover: false };
   // (Each line runs north to south, so its streets share an x: in order from the north.)
   const cable = G.streets.filter((st) => st.tags.cable), lines = [...new Set(cable.map((st) => G.nodes[st.n0].x))].map((x) => cable.filter((st) => G.nodes[st.n0].x === x).sort((a, b) => G.nodes[a.n0].z - G.nodes[b.n0].z));

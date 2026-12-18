@@ -12,7 +12,7 @@ import { kerbDoors } from "../src/city.ts";
 import { DOOR_CLASHES, doorsOf } from "../tools/doorprobe.ts";
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import { cityById } from "../src/visits.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import { doorlessPark, facilityAt, holdsNoStop, siteLayout } from "../src/facilities.ts";
 {
@@ -21,7 +21,7 @@ import { doorlessPark, facilityAt, holdsNoStop, siteLayout } from "../src/facili
   let sides = 0;
   const errs: string[] = [], cities = proc.argv[2] ? [cityById(proc.argv[2])!] : catalogue();
   for (const head of cities) {
-    const F = fileOf(head), filed = new CityPlan(F.key, STYLES[F.style]);
+    const F = fileOf(head), filed = new CityPlan(F.key, cityStyleOf(F));
     const bare = new CityPlan(F.key, filed.style, filed.dressing, { ...F, blocks: F.blocks.map(({ doors: _d, ...b }) => b) });
     const j = { plan: bare };
     for (const blk of j.plan.graph.blocks) {

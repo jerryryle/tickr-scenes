@@ -12,7 +12,7 @@
 //   2. the city whose onward roads lead to the most cities not visited lately (LOOKAHEAD visits
 //      on), then the one visited fewest times so far, then the one longest since, then by hash.
 import { hash2 } from "./rng.ts";
-import { STYLES } from "./styles.ts";
+import { cityStyleOf } from "./citylooks.ts";
 import type { CityStyle, StyleId } from "./styles.ts";
 import type { CityHead } from "./cityfile.ts";
 import { catalogue } from "./world.ts";
@@ -168,7 +168,7 @@ export class VisitPlan {
     return P.visits[N];
   }
   // City N's style: its catalogue city's.
-  style(N: number): CityStyle { return STYLES[this.of(N).city.style]; }
+  style(N: number): CityStyle { return cityStyleOf(this.of(N).city); }
   // City N's seed: its catalogue city's key.
   citySeed(N: number): number { return this.of(N).city.key; }
   prev(n: number) { return this.visits[n - 1]; }
@@ -267,6 +267,6 @@ export function parseVisitSpecs(text: string): Record<number, VisitSpec> {
 }
 
 // The style of city number `city` of a journey: its catalogue city's.
-export function journeyStyle(seed: number, city: number): CityStyle { return STYLES[visitOf(seed, city).city.style]; }
+export function journeyStyle(seed: number, city: number): CityStyle { return cityStyleOf(visitOf(seed, city).city); }
 // A city's name: a catalogue city's own, else one of its style's by hash.
 export function cityName(seed: number, style: CityStyle) { return cityByKey(seed)?.name ?? style.names[Math.floor(hash2(seed, 9, 0, 0x4a3e) * style.names.length)]; }

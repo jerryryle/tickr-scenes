@@ -12,6 +12,7 @@ import type { Batch } from "./geom.ts";
 import type { Frame2 } from "./placed.ts";
 import { frameApply, PLACED } from "./placed.ts";
 import { CT } from "./palette.ts";
+import { OWN_FIELDS } from "./citylooks.ts";
 
 export interface Recipe { k: string; at?: [number, number, number]; s?: number; [field: string]: unknown }
 // A kind's drawer: its recipe's fields in the recipe's own frame, with its own random stream.
@@ -164,6 +165,7 @@ export const FIELDS: Record<string, string[]> = {
   laneBollards: ["pts"],
   lanePlanter: ["x", "z", "c"],
   laneCafe: ["x", "z", "dx", "dz", "n", "cols"],
+  ...OWN_FIELDS,   // (each city's own kinds: city-<style>/<city>-look.ts)
 };
 export function rowOf(r: Recipe): RecipeRow {
   const F = FIELDS[r.k];
