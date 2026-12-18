@@ -41,9 +41,11 @@ export function keepClear(x: number, z: number, r: number) { PAVEMENT.keep?.push
 // A vehicle parked off the street (in a dock's yard), axis-aligned from (x0, z0) to (x1, z1).
 export function parkedObstacle(x0: number, z0: number, x1: number, z1: number) { PAVEMENT.boxes?.push(x0, z0, x1, z1); }
 // Something hanging over the ground within (x0, z0) to (x1, z1) in the recipe's own frame, such as a
-// footbridge: the camera may look under it (occlusion.ts). Without this it counts as solid down to
-// the ground.
-export function overhead(x0: number, z0: number, x1: number, z1: number) { DC.over.push(x0, z0, x1, z0, x1, z1, x0, z1); }
+// footbridge: the camera looks and drives under it (occlusion.ts, director.ts). Its underside and top
+// are read off what the recipe draws there in its solid batch. Without this it counts as solid down
+// to the ground. `open` says that what hangs there is seen through (bunting, cables), so it hides
+// nothing and is left out of the camera's map.
+export function overhead(x0: number, z0: number, x1: number, z1: number, open = false) { DC.over.push({ q: [x0, z0, x1, z0, x1, z1, x0, z1], open }); }
 export const DC = {
   lamps: null as unknown as Batch,     // neon and flags (the lamp material animates them)
   ink: new InkBatch(),                 // the sketch city's ink lines (sketch.ts)
@@ -62,7 +64,7 @@ export const DC = {
   cx: 0, cz: 0,
   pools: null as unknown as PoolBuilder,   // light pools under the streetlights
   lampSites: [] as number[],   // streetlight heads (x, y, z), for applyLampLight
-  over: [] as number[],        // what hangs over the ground (overhead): four corners (x, z) to each
+  over: [] as { q: number[]; open: boolean }[],   // what hangs over the ground (overhead), each by its four corners (x, z)
   falls: null as FallsBuilder | null,      // This collects the moving water (falls.ts).
   lampTabs: [] as number[],   // pairs hold a pop-up lamp's index in lampSites and its tab's slot; its light waits for the tab (PpBlocks.lit)
 };

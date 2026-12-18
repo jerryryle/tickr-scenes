@@ -187,11 +187,11 @@ export class CityPlan {
     }
     return this.plazaId;
   }
-  // Whether a waterfall stands in the town (falls.ts draws it), so its air is clear further off than
+  // Whether a waterfall stands in the town (falls.ts draws it; a creek is none), so its air is clear further off than
   // elsewhere (longday.ts FALLS_HAZE).
   private falls: boolean | null = null;
   get hasFalls(): boolean {
-    return this.falls ??= !this.ground.flat && !!this.contents && [...this.contents.blocks.values()].some((rs) => rs.some((r) => r.k === "falls"));
+    return this.falls ??= !this.ground.flat && !!this.contents && [...this.contents.blocks.values()].some((rs) => rs.some((r) => r.k === "falls" && !r.creek));
   }
   // How this city's streets were laid out, as its file says: the old square grid, one bent out of
   // square, or an organic town (tools/citygen.ts).

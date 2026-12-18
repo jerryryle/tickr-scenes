@@ -23,8 +23,8 @@
 //    grade runs on through its bends. A joint's height is the profile's there, whatever its file
 //    gives.
 // 3. A block whose junctions share one height is level at it (its base).
-// 4. A sloped block, a land block whose junctions differ in height, is the height field's (FieldGrid,
-//    HillGround.field): a grid of heights the drafting tool bakes, which holds every lot's open area and the
+// 4. A sloped block, a land block whose junctions differ in height or whose file marks it `field`, is
+//    the height field's (FieldGrid, HillGround.field): a grid of heights the drafting tool bakes, which holds every lot's open area and the
 //    land behind every pavement's back level with them and runs free between. It is flat across
 //    each triangle of its grid, cut as city.ts fieldGround draws it.
 // 5. Outside the town it is the countryside ring's (HillGround.ring): hills that rise from the
@@ -288,16 +288,16 @@ export class HillGround implements Ground {
         if (d !== b) this.ny[G.dedgeTo(d)] = d & 1 ? this.y0[i] : this.y1[i];
       }
     }
-    // Each block's base, and whether it is sloped: a land block whose junctions differ in height,
-    // answered by the field where the field's grid holds the whole block (tools/hilldraft.ts refuses
-    // a block outside it, its check F6).
+    // Each block's base, and whether it is sloped: a land block whose junctions differ in height, or
+    // that its file marks (CBlock.field), answered by the field where the field's grid holds the whole
+    // block (tools/hilldraft.ts refuses a block outside it, its check F6).
     this.base = new Float64Array(G.blocks.length); this.sl = new Uint8Array(G.blocks.length);
     const gx1 = this.fx0 + this.fn * this.fc, gz1 = this.fz0 + this.fn * this.fc;
     for (const B of G.blocks) {
       let lo = Infinity, hi = -Infinity;
       for (const f of B.faces) { const st = G.streets[f >> 1]; lo = Math.min(lo, this.ny[st.n0], this.ny[st.n1]); hi = Math.max(hi, this.ny[st.n0], this.ny[st.n1]); }
       this.base[B.id] = Number.isFinite(lo) ? lo : 0;
-      this.sl[B.id] = F && !B.water && hi > lo && B.poly.every(([x, z]) => x >= this.fx0 && x <= gx1 && z >= this.fz0 && z <= gz1) ? 1 : 0;
+      this.sl[B.id] = F && !B.water && (hi > lo || B.field) && B.poly.every(([x, z]) => x >= this.fx0 && x <= gx1 && z >= this.fz0 && z <= gz1) ? 1 : 0;
     }
     let peak = 0;
     for (let i = 0; i < N; i++) peak = Math.max(peak, this.ny[i]);

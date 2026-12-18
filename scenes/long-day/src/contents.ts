@@ -193,7 +193,7 @@ export const FIELDS: Record<string, string[]> = {
   bvBed: ["x0", "z0", "x1", "z1", "cols"],
   bvLamp: ["x", "z", "sx", "sz", "c"],
   bvLights: ["x0", "z0", "x1", "z1", "sag"],
-  falls: ["prof", "rocks", "lights", "boulders"],
+  falls: ["prof", "rocks", "lights", "boulders", "creek"],
   laneLantern: ["x", "z", "nx", "nz", "y"],
   laneBasket: ["x", "z", "nx", "nz", "y", "c"],
   laneLights: ["pts", "sag"],
