@@ -13,15 +13,16 @@
 //   scrub=<s>        a scrub check: play s seconds, scrub back half way and play on (make scrub)
 //   camlog           the TICK, ROAD, SNAP and J lines (tools/run/logs.ts)
 //   memlog=<s>       GPU and heap counters every s scene seconds
+//   glance=<n>       n moments of visit 0, each logged (tools/run/glance.ts, make glance)
 //   hold=<s>         a road sign's hold lasts s seconds, standing for the board's compile time (longday.ts)
 //   swap             the scrub check expects the trucks to change (read by make scrub, not here)
 import type { Scenario } from "../../src/scenario.ts";
 import { parseVisitSpecs } from "../../src/visits.ts";
 import { SCENARIOS } from "../../src/scenarios.ts";
 
-export interface RunSpec { scenario: Scenario; view: string; jam: string; scrub: number; camLog: boolean; memLog: number; hold?: number }
+export interface RunSpec { scenario: Scenario; view: string; jam: string; scrub: number; camLog: boolean; memLog: number; glance: number; hold?: number }
 
-const RUN_WORDS = new Set(["scenario", "seed", "visit", "at", "stop", "lead", "hour", "clock", "focus", "view", "jam", "scrub", "camlog", "memlog", "hold", "swap"]);
+const RUN_WORDS = new Set(["scenario", "seed", "visit", "at", "stop", "lead", "hour", "clock", "focus", "view", "jam", "scrub", "camlog", "memlog", "glance", "hold", "swap"]);
 
 // The spec's words, split at spaces outside quotes and brackets; quotes round a value are dropped.
 function runWords(spec: string): string[] {
@@ -52,7 +53,7 @@ export function parseRunSpec(spec: string): RunSpec {
   const named: Scenario | undefined = name === undefined ? {} : SCENARIOS[name];
   if (!named) throw new Error(`run spec: no scenario "${name}" (src/scenarios.ts)`);
   const sc: Scenario = { ...named };
-  const out: RunSpec = { scenario: sc, view: "", jam: "", scrub: 0, camLog: false, memLog: 0 };
+  const out: RunSpec = { scenario: sc, view: "", jam: "", scrub: 0, camLog: false, memLog: 0, glance: 0 };
   for (const [k, v] of words) {
     if (k === "seed") sc.seed = runNum(k, v) >>> 0;
     else if (k === "visit") sc.visits = parseVisitSpecs(v);
@@ -67,6 +68,7 @@ export function parseRunSpec(spec: string): RunSpec {
     else if (k === "scrub") out.scrub = runNum(k, v);
     else if (k === "camlog") out.camLog = true;
     else if (k === "memlog") out.memLog = runNum(k, v);
+    else if (k === "glance") out.glance = runNum(k, v);
     else if (k === "hold") out.hold = runNum(k, v);
   }
   // (A view circling a block or a point spawns traffic round it, unless the spec says otherwise.)

@@ -374,9 +374,9 @@ export const HD_WALL_GAP = 0.03;
 export const HD_SLOPE_FIX = { margin: 0.003, rounds: 200 };   // (the triangles are brought that much under FIELD_STEEP, in at most that many rounds)
 export const HD_NOISE = { octaves: [[30, 0.6], [12, 0.3]], fade: [4, 14] };
 export const HD_SOR = { omega: 1.9, sweeps: 400, still: 0.001 };
-// Whether block B is sloped: a land block whose junctions are not all at one height (ground.ts
-// Ground.sloped, which the scene answers from the field).
-export const hdSloped = (G: CityGraph, gr: Ground, B: CBlock) => !B.water && new Set(B.faces.flatMap((f) => [gr.node(G.streets[f >> 1].n0), gr.node(G.streets[f >> 1].n1)])).size > 1;
+// Whether block B is sloped: a land block whose junctions are not all at one height, or one marked
+// `field` (ground.ts Ground.sloped, which the scene answers from the field).
+export const hdSloped = (G: CityGraph, gr: Ground, B: CBlock) => !B.water && (!!B.field || new Set(B.faces.flatMap((f) => [gr.node(G.streets[f >> 1].n0), gr.node(G.streets[f >> 1].n1)])).size > 1);
 // What the field is designed from, by sample k (row k / W, column k % W): the sloped block it lies
 // in (or -1), whether it is held, and its bounds (lo = hi = its hold where held); holds that
 // disagree at one sample; and for the checks, each lot's pad with its open area's points, each

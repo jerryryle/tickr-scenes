@@ -14,7 +14,7 @@
 // and posts it takes away stood on the pavements.
 // Args: a city's id, or --list (every Victorian catalogue city's id, one a line).
 import { CityPlan } from "../src/cityplan.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import type { CNode } from "../src/citygraph.ts";
 import { cityPath } from "./cityfiles.ts";
@@ -27,7 +27,7 @@ if (vjArg === "--list") { for (const F of catalogue()) if (F.style === "victoria
 else {
   const F = catalogue().find((c) => c.id === vjArg && c.style === "victorian");
   if (!F) { console.error(`usage: vicjunctions <Victorian city id> | --list (no Victorian city ${vjArg})`); vjProc.exit(2); }
-  const plan = new CityPlan(F!.key, STYLES[F!.style]), G = plan.graph;
+  const plan = new CityPlan(F!.key, cityStyleOf(F!)), G = plan.graph;
   const gateNodes = new Set(G.gates.flatMap((g) => (g ? [g.node] : [])));
   const gateNames = new Set(G.gates.flatMap((g) => (g ? [G.streets[g.street].name] : [])));
   // (A junction's corner blocks: the block on the same side of each arm, so each corner once.)

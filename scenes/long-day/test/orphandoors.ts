@@ -6,7 +6,7 @@ import { kerbDoors } from "../src/city.ts";
 import { doorWalls } from "../tools/doorprobe.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { catalogue } from "../src/world.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { facilityAt } from "../src/facilities.ts";
 const proc = (globalThis as any).process;
 const only: string | undefined = proc.argv[2];
@@ -14,7 +14,7 @@ let doors = 0;
 const errs: string[] = [];
 for (const C of catalogue()) {
   if (only && !C.id.includes(only)) continue;
-  const plan = new CityPlan(C.key, STYLES[C.style]);
+  const plan = new CityPlan(C.key, cityStyleOf(C));
   for (const B of plan.graph.blocks) {
     if (!B.inCity) continue;
     const ws = doorWalls(plan, B.kx, B.kz), ds = kerbDoors(plan, B.kx, B.kz);

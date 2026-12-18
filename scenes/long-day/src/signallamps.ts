@@ -9,7 +9,7 @@ import { PREEMPT_MAX, preemptState, SIG_GREEN, SIG_SLOT, SIG_YELLOW, SIGNAL_WRAP
 import type { SignalColor, SignalPreempt } from "./signals.ts";
 import type { ThemeBuild } from "./themebuild.ts";
 import { PP_GLOW_TAG, PP_SIG_TAG } from "./city-popup/popup-street.ts";
-import { NIGHT_GLOW } from "./nightlight.ts";
+import { NIGHT_GLOW, SIGNAL_TIME } from "./nightlight.ts";
 
 const preemptUniforms = { uPre: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) } };
 const COLOR_CODE: Record<SignalColor, number> = { red: 0, yellow: 1, green: 2 };
@@ -39,7 +39,7 @@ const LAMP_POSE = 6, LAMP_POSE_GLOW = 7, POSE_NIGHT = 2.2;
 const lampTag = (lamp: 0 | 1 | 2 | typeof LAMP_POSE | typeof LAMP_POSE_GLOW, offset: number, hide = false) => (lamp + (hide ? 3 : 0)) * 64 + offset;
 
 // Journey time modulo SIGNAL_WRAP, so the shader's float32 time stays exact on long runs.
-const signalUniforms = { uSignalTime: { value: 0 } };
+const signalUniforms = { uSignalTime: SIGNAL_TIME };
 export function setSignalTime(time: number) { signalUniforms.uSignalTime.value = time % SIGNAL_WRAP; }
 
 // The lamp batch also carries neon and flags, told apart by aux.y (signal lamps leave it 0):

@@ -72,6 +72,7 @@ export interface CBlock {
   square: boolean;              // the old grid's block: 42 m square, sides north, south, west and east (the grid's own builders and sites fit it)
   water: boolean;               // a river (tools/citygen.ts): water between its quays, nothing built
   park: boolean;                // a superblock park (tools/citygen.ts): several blocks' worth of green
+  field?: boolean;              // its ground is the height field's even where its junctions are level (cityfile.ts CityFileBlock)
   // Where the old grid's 42 m square block fits against one of its faces, for a site laid out
   // for it (a dock, garage, rental lot or stand): that face, and how far along it the square's
   // frontage starts past the grid's (a square's frontage a is the face's a - delta). Null on a

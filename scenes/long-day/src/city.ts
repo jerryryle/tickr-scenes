@@ -70,6 +70,9 @@ import "./stripfront.ts";   // (the dressing of its fronts)
 import { buildSeaCliff, cliffFace, seaCliff } from "./seacliff.ts";
 import { BV_PAVEMENT } from "./boulevard.ts";   // (a boulevard's paving, and the drawers of its palms, lamps and lights)
 import "./city-brick/steelton-landmark-blast-furnace.ts";
+import { CITY_DRESS } from "./citydress.ts";   // (and each city's own recipes)
+import type { WharfShip } from "./citydress.ts";
+import { isOwn } from "./citylooks.ts";
 import { carKindAt, parkedCar } from "./cars.ts";
 import { buildOutskirts } from "./outskirts.ts";
 import { FallsBuilder, fallsNear, fallsOf, fallsUnder, RIVER_BLUE } from "./falls.ts";
@@ -106,7 +109,7 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
   const plates = takeSlot ? new PlateSet() : null;
   const city = T.blocks.map((b) => G.blocks[b]).filter((b) => b.inCity), water = T.blocks.map((b) => G.blocks[b]).filter((b) => b.water);
   PLACED.frames.length = 0; PLACED.trees.length = 0; PLACED.foot.length = 0; PLACED.lots.length = 0;
-  Object.assign(DC, { takeSlot, stalls: [], plates, lamps, ink: new InkBatch(), pp: null, quads: [], ads: false, mquads: [], roofs: [], tankRoofs: [], fac: city.length ? facilityAt(plan, city[0].kx, city[0].kz) : "residence", plan, cx, cz, pools: new PoolBuilder(), falls: new FallsBuilder(), lampSites: [] as number[], lampTabs: [] as number[] });
+  Object.assign(DC, { takeSlot, stalls: [], plates, lamps, ink: new InkBatch(), pp: null, quads: [], ads: false, mquads: [], roofs: [], tankRoofs: [], fac: city.length ? facilityAt(plan, city[0].kx, city[0].kz) : "residence", plan, cx, cz, pools: new PoolBuilder(), falls: new FallsBuilder(), lampSites: [] as number[], lampTabs: [] as number[], over: [] });
   CONTENTS.ox = ox; CONTENTS.oz = oz;
   for (const n of T.nodes) buildNode(ground, solid, lamps, plan, G.nodes[n], ox, oz, plates);
   // (Each owner's recipes afresh each time its tile is built: a probe build of the tile makes the same.)
@@ -123,7 +126,7 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
     // countryside lifted whole by the ground under it, the ring's hills out of town.)
     const drape = (f: Frame2): Frame2 => {
       if (!gr.flat && (r.k === "landTree" || r.k === "rock")) { const [x, z] = frameApply(f, r.x as number, r.z as number); return { ...f, oy: gr.at(ox + x, oz + z) }; }
-      if (sid === undefined) return f;
+      if (sid === undefined) return !gr.flat && isOwn(plan.style, r.k) ? { ...f, oy: gr.at(r.at![0], r.at![1]) } : f;
       if (gr.levelFace(2 * sid)) return { ...f, oy: gr.street(sid, 0) };   // (a level street's profile is one height)
       const c = Math.cos(f.rot), sn = Math.sin(f.rot);
       return { ...f, drape: (x, z) => gr.streetAt(sid, ox + f.ox + c * x + sn * z, oz + f.oz - sn * x + c * z) };
@@ -155,7 +158,7 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
 export function inFrame(f: Frame2, bs: Batch[], fn: () => void) {
   const oy = f.oy ?? 0, drape = f.drape, lift = oy !== 0 || !!drape;
   if (!lift && f.ox === 0 && f.oz === 0 && f.rot === 0) { fn(); return; }
-  const marks = bs.map((b) => b.mark()), i0 = DC.ink.mark(), q0 = DC.quads.length, m0 = DC.mquads.length, p0 = DC.plates?.quads.length ?? 0, l0 = DC.lampSites.length;
+  const marks = bs.map((b) => b.mark()), i0 = DC.ink.mark(), q0 = DC.quads.length, m0 = DC.mquads.length, p0 = DC.plates?.quads.length ?? 0, l0 = DC.lampSites.length, o0 = DC.over.length;
   const pl0 = DC.pools.mark(), r0 = PAVEMENT.out?.length ?? 0, x0 = PAVEMENT.boxes?.length ?? 0, k0 = PAVEMENT.keep?.length ?? 0, roofs0 = DC.roofs.length, t0 = DC.tankRoofs.length;
   PLACED.frames.push(f);
   try { fn(); } finally { PLACED.frames.pop(); }
@@ -171,6 +174,7 @@ export function inFrame(f: Frame2, bs: Batch[], fn: () => void) {
   }
   bs.forEach((b, i) => b.transformFrom(marks[i], f));
   DC.ink.transformFrom(i0, f);
+  for (let i = o0; i < DC.over.length; i++) { const q = DC.over[i].q; for (let k = 0; k < 8; k += 2) [q[k], q[k + 1]] = frameApply(f, q[k], q[k + 1]); }
   const tq = (q: Quad) => { [q.x, q.z] = frameApply(f, q.x, q.z); q.rotY = (q.rotY ?? 0) + f.rot; };
   for (let i = q0; i < DC.quads.length; i++) tq(DC.quads[i]);
   for (let i = m0; i < DC.mquads.length; i++) tq(DC.mquads[i]);
@@ -689,7 +693,10 @@ function pier(s: Batch, x: number, z: number, nx: number, nz: number, ex: number
 export interface Mooring { kind: BoatKind; x: number; z: number; yaw: number; paint: number }
 export interface Wharf { x: number; z: number; nx: number; nz: number; ex: number; ez: number; len: number }
 const PIER_LEN = 34, PIER_W = 5, WHARF_LEN = 36;   // (a wharf fits a stretch of quay between two streets' corners)
-export const WHARF_SHIP_L = 84;   // the ship moored at it (sealife.ts), overhanging the wharf's stretch both ways
+// The ship moored at it (sealife.ts), overhanging the wharf's stretch both ways: the plan's own, where
+// its city has one (citydress.ts), or the ports' usual one.
+const WHARF_SHIP: WharfShip = { len: 84, beam: 13, deck: 8.5, tiers: 2, along: 2, hull: 0x1f2e45, boot: 0x8a2a22, house: 0xf1f0ea, funnel: 0xc0392b, crane: 0xd8a01c, boxes: [0xc0392b, 0x2a7fd4, 0x2e9a5a, 0xe8701a, 0x8a8f96, 0xd4a017] };
+export function wharfShip(plan: CityPlan | null): WharfShip { const own = plan && CITY_DRESS[plan.style.city ?? ""]?.sea?.ship; return own ? { ...WHARF_SHIP, ...own } : WHARF_SHIP; }
 const harbours = new WeakMap<CityPlan, { piers: { edge: number; x: number; z: number }[]; boats: Mooring[]; wharf: Wharf | null }>();
 export function shoreMoorings(plan: CityPlan) {
   let H = harbours.get(plan);
@@ -706,7 +713,8 @@ export function shoreMoorings(plan: CityPlan) {
   }
   const W = H.wharf;
   // (No pier out across the wharf's ship, where it overhangs the stretches either side.)
-  const byShip = (x: number, z: number) => !!W && Math.abs((x - W.x) * W.ex + (z - W.z) * W.ez) < WHARF_SHIP_L / 2 + PIER_W + 4 && (x - W.x) * W.nx + (z - W.z) * W.nz > -PIER_LEN;
+  const shipL = wharfShip(plan).len;
+  const byShip = (x: number, z: number) => !!W && Math.abs((x - W.x) * W.ex + (z - W.z) * W.ez) < shipL / 2 + PIER_W + 4 && (x - W.x) * W.nx + (z - W.z) * W.nz > -PIER_LEN;
   E.forEach((e, i) => {
     if (i === wi) return;   // (the wharf's stretch: nothing else moored there)
     const L = Math.hypot(e.bx - e.ax, e.bz - e.az), ex = (e.bx - e.ax) / L, ez = (e.bz - e.az) / L, { nx, nz } = e, yaw = Math.atan2(-ez, ex);
@@ -939,7 +947,7 @@ export function fieldGround(g: Batch, plan: CityPlan, cx: number, cz: number) {
   const colOf = (ka: number, kb: number, kc: number, rise: number) => {
     const ya = Y[ka], yb = Y[kb], yc = Y[kc];
     if (wet) {
-      const d = fallsNear(plan, (X(ka % W) + X(kb % W) + X(kc % W)) / 3, (Z(Math.floor(ka / W)) + Z(Math.floor(kb / W)) + Z(Math.floor(kc / W))) / 3), h = hash2(i0 + (ka % W), j0 + Math.floor(ka / W), kc - ka, 0x70d);
+      const d = fallsNear(plan, (X(ka % W) + X(kb % W) + X(kc % W)) / 3, (Z(Math.floor(ka / W)) + Z(Math.floor(kb / W)) + Z(Math.floor(kc / W))) / 3, true), h = hash2(i0 + (ka % W), j0 + Math.floor(ka / W), kc - ka, 0x70d);
       if (d < (rise > 0.3 ? 1.5 + 4 * h : 1 + h)) return shade(rock, (d < 1 + 2.5 * h ? 0.42 : 0.66) * (0.85 + 0.3 * h));
     }
     return rise > FIELD_STEEP + 0.02 ? shade(rock, 0.9 + 0.2 * hash2(i0 + (ka % W), j0 + Math.floor(ka / W), kc - ka, 0x70c)) : Math.max(ya, yb, yc) - Math.min(ya, yb, yc) > 0.02 ? slope : lawn;
@@ -1212,6 +1220,8 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     group.userData.onRestore = () => { if (lampSites.length) LAMP_SITES.set(group, lampSites); };
     if (stalls.length && fleet) { const f = fleet(stalls); if (f) group.add(f); }
     group.userData.district = district;
+    // (What hangs over the ground, as rectangles square to the world: occlusion.ts.)
+    if (DC.over.length) group.userData.over = DC.over.map(({ q, open }) => { const xs = [q[0], q[2], q[4], q[6]], zs = [q[1], q[3], q[5], q[7]]; return { x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs), open }; });
     registerTradeSpins(group);   // (the emblems' moving parts: whimsy-trades.ts TradeSpinners)
     if (cards) {
       let dropped = true;

@@ -16,8 +16,10 @@ import { Batch, keepWarm } from "./geom.ts";
 import { hash2 } from "./rng.ts";
 import { boatAt, boatExtent, boatSize, BOAT_PAINTS } from "./boats.ts";
 import type { BoatKind } from "./boats.ts";
-import { shoreMoorings, WHARF_SHIP_L } from "./city.ts";
+import { shoreMoorings, wharfShip } from "./city.ts";
 import { BEACH_W, SEA_Y } from "./citykit.ts";
+import { CITY_DRESS } from "./citydress.ts";
+import type { WharfShip } from "./citydress.ts";
 import { CityPlan } from "./cityplan.ts";
 import { CURB_H } from "./grid.ts";
 import { LAMPS_ON } from "./nightlight.ts";
@@ -31,7 +33,6 @@ import type { Steps } from "./slices.ts";
 const OUT_X = [1, 0, -1, 0], OUT_Z = [0, -1, 0, 1];   // (out to sea from each side: 0 east, 1 north, 2 west, 3 south)
 const SEA_TOP = SEA_Y;   // the sea's surface (sea.ts TownSea)
 const FOAM = 0xf2f5f4, WHITE_LIGHT = 0xfff4d8, RED_LIGHT = 0xff3020, GREEN_LIGHT = 0x30ff70, WINDOW = 0xffd88a;
-const SHIP_L = WHARF_SHIP_L, SHIP_B = 13;
 // How far along the coast past the town the sea reaches (sea.ts TownSea), and the boats ply: out
 // of sight of the road in along it before they turn.
 export const SEA_ALONG = 1500;
@@ -54,6 +55,7 @@ export class SeaLife {
   private statics: THREE.Object3D[] = [];
   private cranes: Crane[] = [];
   private wharf: { x: number; z: number; nx: number; nz: number; ex: number; ez: number } | null = null;
+  private berth = wharfShip(null);   // the ship moored at it
   private beam: THREE.Object3D | null = null;
   private foam: THREE.Mesh | null = null;
   private edges: SurfEdge[] = [];
@@ -96,11 +98,12 @@ export class SeaLife {
   private next: { seed: number; life: SeaLife; job: Steps<void>; done: boolean } | null = null;
   // (What another one built, into this one's world.)
   private adopt(o: SeaLife) {
-    this.movers = o.movers; this.statics = o.statics; this.cranes = o.cranes; this.wharf = o.wharf; this.beam = o.beam; this.foam = o.foam; this.edges = o.edges;
+    this.movers = o.movers; this.statics = o.statics; this.cranes = o.cranes; this.wharf = o.wharf; this.berth = o.berth; this.beam = o.beam; this.foam = o.foam; this.edges = o.edges;
     for (const c of [...o.world.children]) this.world.add(c);
   }
   private *buildSteps(plan: CityPlan): Steps<void> {
     const O = plan.outline, s = O.sea;
+    this.berth = wharfShip(plan);
     if (s === null) return;
     const h = (k: number) => hash2(plan.seed, k, 0, 0x5ea1), port = plan.style.id === "port";
     // A point `o` out to sea from the shore line (outline.ts shore), `t` along the coast, and the
@@ -178,7 +181,7 @@ export class SeaLife {
     if (port) {
       // A container ship well out; launches working out past the piers; a car ferry out to sea and
       // back; the wharf and its crane; the boats moored about the harbour.
-      const ship = this.ship(true), dir = h(901) < 0.5 ? 1 : -1, ph = h(902) * span, o0 = 230 + 80 * h(903);
+      const ship = this.ship(true, wharfShip(null)), dir = h(901) < 0.5 ? 1 : -1, ph = h(902) * span, o0 = 230 + 80 * h(903);
       this.add(ship, (t, P) => { const u = ((ph + dir * 3 * t) % span + span) % span; at(lo + u, o0, P); P.h = headOf(dir, 0); }, 0.02);
       yield;
       for (let i = 0; i < 2; i++) { loop(20 + i, () => this.boat("cruiser", BOAT_PAINTS[Math.floor(h(940 + i) * BOAT_PAINTS.length)], 1, 4), 3.5 + h(950 + i), 48, 160 + 120 * h(960 + i), 14); yield; }
@@ -233,17 +236,18 @@ export class SeaLife {
   }
   // A container ship: a long dark hull, its bridge aft, rows of containers forward; its windows lit
   // after dark; under way, its wake and running lights at its masts and sides.
-  private ship(underWay: boolean): THREE.Object3D {
-    const b = new Batch(), l = new Batch(), L = SHIP_L, B = SHIP_B;
-    b.box(0, 1.2, 0, L, 5.4, B, 0x1f2e45);
-    b.box(0, -1.2, 0, L + 0.2, 0.6, B + 0.2, 0x8a2a22);   // (the boot-top at the waterline)
-    b.box(L / 2 + 2, 1.6, 0, 4, 4.6, B * 0.6, 0x1f2e45);   // (the bow)
-    b.box(-L / 2 + 6, 7.5, 0, 9, 7.5, B - 2, 0xf1f0ea);
-    b.box(-L / 2 + 6, 11.6, 0, 11, 0.8, B, 0xf1f0ea);
-    b.box(-L / 2 + 3, 13.2, 0, 2, 3.5, 2, 0xc0392b);
+  private ship(underWay: boolean, S: WharfShip): THREE.Object3D {
+    const b = new Batch(), l = new Batch(), L = S.len, B = S.beam;
+    if (S.draw) { S.draw(b, l); return this.meshOf(b, l); }
+    b.box(0, 1.2, 0, L, 5.4, B, S.hull);
+    b.box(0, -1.2, 0, L + 0.2, 0.6, B + 0.2, S.boot);   // (the boot-top at the waterline)
+    b.box(L / 2 + 2, 1.6, 0, 4, 4.6, B * 0.6, S.hull);   // (the bow)
+    b.box(-L / 2 + 6, 7.5, 0, 9, 7.5, B - 2, S.house);
+    b.box(-L / 2 + 6, 11.6, 0, 11, 0.8, B, S.house);
+    b.box(-L / 2 + 3, 13.2, 0, 2, 3.5, 2, S.funnel);
     b.box(L / 2 - 4, 7, 0, 0.4, 8, 0.4, 0xd8d8d8);   // (the foremast)
-    const cols = [0xc0392b, 0x2a7fd4, 0x2e9a5a, 0xe8701a, 0x8a8f96, 0xd4a017];
-    for (let x = -L / 2 + 14; x < L / 2 - 6; x += 6.4) for (let r = 0; r < 4; r++) for (let tier = 0; tier < 2; tier++)
+    const cols = S.boxes, rows = Math.floor((B - 0.2) / 3.2 + 1e-6);
+    for (let x = -L / 2 + 14; x < L / 2 - 6; x += 6.4) for (let r = 0; r < rows; r++) for (let tier = 0; tier < S.tiers; tier++)
       b.box(x, 4.6 + tier * 2.6, -B / 2 + 1.7 + r * 3.2, 6.1, 2.5, 2.9, cols[Math.floor(hash2(Math.round(x), r, tier, 0x5c1) * cols.length)]);
     if (underWay) {
       b.tri(-L / 2 - 2, 0.02, -B / 2, -L / 2 - 60, 0.02, -B, -L / 2 - 60, 0.02, B, FOAM);
@@ -272,28 +276,33 @@ export class SeaLife {
   // Where along the coast it stands (t).
   private lighthouse(plan: CityPlan, at: (t: number, o: number, P: { x: number; z: number }) => void): number {
     const O = plan.outline, ew = O.sea === 0 || O.sea === 2, t0 = ew ? O.Z0 : O.X0, t1 = ew ? O.Z1 : O.X1;
+    // (A city may stand its own lighthouse elsewhere, at its own height and size: citydress.ts.)
+    const own = CITY_DRESS[plan.style.city ?? ""]?.sea?.lighthouse;
     let best = t0, bs = Infinity;
     // (Clear of a port's wharf, its ship and its cranes' booms reaching out over the water.)
     const W = shoreMoorings(plan).wharf, wt = W ? (ew ? W.z : W.x) : NaN;
     for (let t = t0 + 120; t <= t1 - 120; t += 10) {
-      if (Math.abs(t - wt) < SHIP_L / 2 + 40) continue;
+      if (Math.abs(t - wt) < this.berth.len / 2 + 40) continue;
       const sh = O.shore(t); if (sh < bs) { bs = sh; best = t; }
     }
     const P = { x: 0, z: 0 };
     at(best, LIGHT_OUT, P);
-    const b = new Batch(), l = new Batch(), y0 = SEA_TOP;
-    b.ico(P.x, y0, P.z, 10, 0x7a746a, 0.45, 0.3); b.ico(P.x + 4, y0, P.z - 3, 6, 0x8a8478, 0.5, 1.2);
+    if (own) { P.x = own.x; P.z = own.z; best = ew ? own.z : own.x; }
+    const b = new Batch(), l = new Batch(), y0 = own ? own.y : SEA_TOP, size = own?.size ?? 1;
+    if (!own) { b.ico(P.x, y0, P.z, 10, 0x7a746a, 0.45, 0.3); b.ico(P.x + 4, y0, P.z - 3, 6, 0x8a8478, 0.5, 1.2); }
     for (let k = 0; k < 4; k++) b.cyl(P.x, y0 + 3 + 4 * k + 2, P.z, 1.6 - 0.12 * k, 4, k % 2 ? 0xc0392b : 0xf2f0ea, 12);
     b.cyl(P.x, y0 + 19.2, P.z, 2.2, 0.35, 0x2b2d31, 12);
     b.cyl(P.x, y0 + 20.6, P.z, 1.15, 2.4, 0x3a4a5a, 10);
     b.cyl(P.x, y0 + 22.2, P.z, 1.4, 0.8, 0xc0392b, 10);
     l.box(P.x, y0 + 20.6, P.z, 1.6, 1.6, 1.6, WHITE_LIGHT);
-    this.keep(this.meshOf(b, l));
+    const tower = this.meshOf(b, l);
+    if (own) { tower.scale.setScalar(size); tower.position.set(P.x * (1 - size), y0 * (1 - size), P.z * (1 - size)); }
+    this.keep(tower);
     // (The beam: two long pale blades crossing at the lantern, turned round it.)
     const k = new Batch();
     for (const sd of [-1, 1]) { k.tri(0, 0, 0, sd * 70, -2, -2.5, sd * 70, 2.5, 0, 0xfff2c8); k.tri(0, 0, 0, sd * 70, 2.5, 0, sd * 70, -2, 2.5, 0xfff2c8); }
     const beam = k.build(this.lights)!;
-    beam.position.set(P.x, y0 + 20.6, P.z);
+    beam.position.set(P.x, y0 + 20.6 * size, P.z); beam.scale.setScalar(size);
     this.beam = beam; this.keep(beam);
     return best;
   }
@@ -302,7 +311,7 @@ export class SeaLife {
   // moored alongside, and two cranes straddling the deck, working boxes between them.
   private harbour(W: { x: number; z: number; nx: number; nz: number; ex: number; ez: number; len: number }) {
     this.wharf = W;
-    const b = new Batch(), l = new Batch(), yaw = Math.atan2(-W.ez, W.ex), top = CURB_H - 0.02, D = 16;
+    const b = new Batch(), l = new Batch(), yaw = Math.atan2(-W.ez, W.ex), top = CURB_H - 0.02, D = 16, paint = this.berth.crane;
     const pt = (a: number, n: number): [number, number] => [W.x + W.ex * a + W.nx * n, W.z + W.ez * a + W.nz * n];
     let [x, z] = pt(0, D / 2);
     b.box(x, top - 0.2, z, W.len, 0.4, D, 0x8f8b82, yaw);
@@ -312,15 +321,15 @@ export class SeaLife {
     for (const [a, n, c] of [[-14.5, 6, 0x2a7fd4], [-14.5, 9, 0xe8701a], [15, 4, 0x2e9a5a], [15, 11.5, 0xc0392b]] as const) { [x, z] = pt(a, n); b.box(x, top + 1.3, z, 6.1, 2.5, 2.9, c, yaw); }
     for (const ca of [-6, 10]) {
       // A crane: four legs on the rails, beams across, a boom out over the ship, its house aft.
-      for (const da of [-5, 5]) for (const n of [2, 14]) { [x, z] = pt(ca + da, n); b.box(x, top + 15, z, 0.9, 30, 0.9, 0xd8a01c, yaw); }
-      for (const n of [2, 14]) { [x, z] = pt(ca, n); b.box(x, top + 26, z, 10.9, 1, 1, 0xd8a01c, yaw); b.box(x, top + 1.5, z, 10.9, 0.8, 0.9, 0xd8a01c, yaw); }
-      for (const da of [-2, 2]) { [x, z] = pt(ca + da, 15); b.box(x, top + 31, z, 1, 1.2, 54, 0xd8a01c, yaw); }
+      for (const da of [-5, 5]) for (const n of [2, 14]) { [x, z] = pt(ca + da, n); b.box(x, top + 15, z, 0.9, 30, 0.9, paint, yaw); }
+      for (const n of [2, 14]) { [x, z] = pt(ca, n); b.box(x, top + 26, z, 10.9, 1, 1, paint, yaw); b.box(x, top + 1.5, z, 10.9, 0.8, 0.9, paint, yaw); }
+      for (const da of [-2, 2]) { [x, z] = pt(ca + da, 15); b.box(x, top + 31, z, 1, 1.2, 54, paint, yaw); }
       [x, z] = pt(ca, -6); b.box(x, top + 32.5, z, 4.96, 3, 6, 0xe8e6de, yaw);   // (its sides 2 cm inside the boom girders' outer faces: shared planes flicker)
       [x, z] = pt(ca, 42); l.box(x, top + 31.8, z, 0.5, 0.5, 0.5, RED_LIGHT);
       const part = (bb: Batch) => { const g = bb.build(this.surface)!; this.world.add(g); return g; };
       const tb = new Batch(); tb.box(0, 0, 0, 5, 1.6, 2.4, 0x5a5a58);
       const cb = new Batch(); cb.box(-0.8, -0.5, 0, 0.08, 1, 0.08, 0x2b2d31); cb.box(0.8, -0.5, 0, 0.08, 1, 0.08, 0x2b2d31);
-      const sb = new Batch(); sb.box(0, 0.25, 0, 6.2, 0.5, 2.6, 0xd8a01c);
+      const sb = new Batch(); sb.box(0, 0.25, 0, 6.2, 0.5, 2.6, paint);
       const xb = new Batch(); xb.box(0, 1.25, 0, 6.1, 2.5, 2.9, [0x8a8f96, 0xd4a017, 0x2a7fd4][Math.abs(ca) % 3]);
       const c: Crane = { a: ca, trolley: part(tb), cable: part(cb), spreader: part(sb), box: part(xb) };
       for (const o of [c.trolley, c.cable, c.spreader, c.box]) o.rotation.y = yaw;
@@ -328,7 +337,7 @@ export class SeaLife {
     }
     this.keep(this.meshOf(b, l));
     // (The ship alongside, riding a little.)
-    const ship = this.ship(false), [sx, sz] = pt(2, D + 1 + SHIP_B / 2);
+    const ship = this.ship(false, this.berth), [sx, sz] = pt(this.berth.along, D + 1 + this.berth.beam / 2);
     this.add(ship, (_t, P) => { P.x = sx; P.z = sz; P.h = yaw; }, 0.02);
   }
   // Where each crane's trolley, spreader and box are at time t: every 40 s a box goes over, from
@@ -336,7 +345,7 @@ export class SeaLife {
   // spreader comes down, lifts the box, the trolley runs back over the other and sets it down.
   private craneAt(c: Crane, time: number) {
     const W = this.wharf!, top = CURB_H - 0.02, CYC = 40, k = Math.floor((time + c.a * 3) / CYC), u = ((time + c.a * 3) / CYC) - k;
-    const nShip = 16 + 1 + SHIP_B / 2, nWharf = 7.5, yShip = SEA_TOP + 8.5, yWharf = top, yHigh = top + 26;
+    const nShip = 16 + 1 + this.berth.beam / 2, nWharf = 7.5, yShip = SEA_TOP + this.berth.deck, yWharf = top, yHigh = top + 26;
     const fromShip = k % 2 === 0, n0 = fromShip ? nShip : nWharf, n1 = fromShip ? nWharf : nShip, y0 = fromShip ? yShip : yWharf, y1 = fromShip ? yWharf : yShip;
     const e = (x: number) => x * x * (3 - 2 * x), seg = (a: number, b: number) => e(Math.max(0, Math.min(1, (u - a) / (b - a))));
     // (Out to the box, down, up with it, across, down, up again; then a rest.)
@@ -394,15 +403,20 @@ export class SeaLife {
   }
 }
 
-// A material that fogs out over 2.5 times the land's distance (engine.ts measures fog by distance
-// from each vertex): the sea and what is on it, seen out past where the town is built.
-function farFog<M extends THREE.Material>(m: M): M {
+// A material that fogs as if the distance were `k` times what it is (engine.ts measures fog by distance
+// from each vertex), so at 0.4 it fogs out over 2.5 times the land's distance: the sea and what is on
+// it, seen out past where the town is built. A vertex's aLow, where a mesh has one, is how far it
+// fogs as the land does instead (citymovers.ts: the feet of a city's landmarks).
+export function farFog<M extends THREE.Material>(m: M, k = { value: 0.4 }): M {
   const prev = m.onBeforeCompile.bind(m), prevKey = m.customProgramCacheKey.bind(m);
   m.onBeforeCompile = (shader, r) => {
     prev(shader, r);
-    shader.vertexShader = shader.vertexShader.replace("#include <fog_vertex>", "#ifdef USE_FOG\n\tvFogDepth = 0.4 * length( mvPosition.xyz );\n#endif");
+    shader.uniforms.uFarFog = k;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float uFarFog; attribute float aLow;")
+      .replace("#include <fog_vertex>", "#ifdef USE_FOG\n\tvFogDepth = mix( uFarFog, 1.0, aLow ) * length( mvPosition.xyz );\n#endif");
   };
-  m.customProgramCacheKey = () => prevKey() + "|farFog";
+  m.customProgramCacheKey = () => prevKey() + "|farFog-v2";
   return m;
 }
 // The surf's mesh: `n` quads, filled in each frame (sealife's surf), white.

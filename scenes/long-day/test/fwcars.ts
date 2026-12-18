@@ -2,7 +2,7 @@
 // the far side's tip in every catalogue freeway city, so the road coming in and the city draw each
 // car in the same place, and no two cars in a lane are ever closer than MIN_GAP.
 import { CityPlan } from "../src/cityplan.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import { FW_TIP_FAR } from "../src/freewaygeom.ts";
 import { FW_CARS_HI, FW_LANES, FW_LOOP, FW_PER_LANE, fwCarD } from "../src/freeway.ts";
@@ -11,7 +11,7 @@ const MIN_GAP = 60;
 const fails: string[] = [];
 let cities = 0;
 for (const F of catalogue()) {
-  const plan = new CityPlan(F.key, STYLES[F.style]), Fr = plan.freewayFrame;
+  const plan = new CityPlan(F.key, cityStyleOf(F)), Fr = plan.freewayFrame;
   if (!Fr) continue;
   cities++;
   const span = FW_CARS_HI - (Fr.far - FW_TIP_FAR + 10);

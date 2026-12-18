@@ -6,7 +6,7 @@
 // in .json is a city file read from there instead (tools/hilldraft.ts writes one), drawn to
 // <city id>-<its folder>.png.
 import { CityPlan } from "../src/cityplan.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import type { CityFile, CityHead } from "../src/cityfile.ts";
 // The height a hill town's map shades darkest (m), at least: its highest junction's where higher.
@@ -33,7 +33,7 @@ function digits(img: Uint8Array, W: number, H: number, text: string, x0: number,
   const outName = (F: CityHead, i: number) => ids[i]?.endsWith(".json") ? `${F.id}-${ids[i].split("/").slice(-2, -1)[0]}` : F.id;
   const DIST: Record<string, [number, number, number]> = { downtown: [150, 160, 190], commercial: [215, 190, 150], residential: [170, 210, 150], industrial: [190, 180, 170], park: [90, 170, 90] };
   for (const [ci, F] of cities.entries()) {
-    const plan = new CityPlan(F.key, STYLES[F.style], F.key, F), G = plan.graph;
+    const plan = new CityPlan(F.key, cityStyleOf(F), F.key, F), G = plan.graph;
     const S = 0.5, pad = 40, { x0, z0, x1, z1 } = G.bounds;
     const W = Math.ceil((x1 - x0 + 2 * pad) * S), H = Math.ceil((z1 - z0 + 2 * pad) * S);
     const img = new Uint8Array(W * H * 3).fill(235);
