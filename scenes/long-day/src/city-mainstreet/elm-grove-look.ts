@@ -31,6 +31,6 @@ export const ELM_FIELDS: Record<string, string[]> = {
   elmString: ["half", "kind"],                   // pennants or lamps across a street
   elmRack: ["n"],                                // a rack of bicycles
   elmKiosk: [],                                  // a poster column
-  elmStage: [], elmStall: [], elmPost: [], elmBed: ["r"],   // the Commons' stage, a book stall, a campus lamp, a flower bed
+  elmPost: [], elmBed: ["r"],   // a campus lamp, a flower bed
   elmGate: [],                                   // a brick gate pier
 };

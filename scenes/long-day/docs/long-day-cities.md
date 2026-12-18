@@ -393,7 +393,7 @@ campus stands out over the roofs.
 2. The trim gives shops and halls brick gables, stone copings, pennants and cupolas. It gives houses
    porches or tall white columns. It is all in the solid batch, since a waving flag would add a draw
    call to each chunk that has no signals.
-3. The college's owl stands on plinths along the pavements in ten paint schemes. Four giant ones stand
+3. The college's owl stands on plinths along the pavements in ten paint schemes. Five giant ones stand
    on park lawns and on the two roundabout islands.
 4. The landmarks are Old Main's clock tower, the library's dome, the chapel and the observatory, whose
    dome is a mover that turns. The other movers are the college band on six lawns and 63 hot-air

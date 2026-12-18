@@ -72,17 +72,17 @@ D.edit((r, { block }) => {
   return !lawns.some(([a, b, q]) => Math.hypot(a - x, b - z) < q);
 });
 const put = (k: string, x: number, z: number, rot: number, f: Record<string, unknown> = {}) => D.addToBlock(D.blockAt(x, z)!.id, k, [x, z, rot], f);
-put("elmStage", 171.6, 85.5, -1.32);
+put("elmOwl", 171.6, 85.5, -1.32, { c: 4, size: 3.4 }); put("elmBed", 171.6, 85.5, 0, { r: 4.8 });
 put("elmOwl", 216.1, 74.8, 0.41, { c: 1, size: 4 }); put("elmBed", 216.1, 74.8, 0, { r: 5 });
 put("elmOwl", -139.2, -394.7, 1.6, { c: 0, size: 3.2 }); put("elmBed", -139.2, -394.7, 0, { r: 4.6 });
 put("elmOwl", -99.5, 358.5, 0, { c: 3, size: 3.6 }); put("elmBed", -99.5, 358.5, 0, { r: 5.5 });
 put("elmOwl", -19.2, -191.5, 1.5, { c: 2, size: 3.4 }); put("elmBed", -19.2, -191.5, 0, { r: 4.8 });
-// Campus lamps, gate piers and book stalls go round the edges of the parks, where the grass is open.
+// Campus lamps, gate piers and owls go round the edges of the parks, where the grass is open.
 for (const b of D.blocks) if (b.b.inCity && !b.b.water && b.district === "park") for (const f of D.faces(b.id)) {
   for (const s of D.strips(f, { depth: 2.4, min: 3, from: 0.8 })) for (let a = s.a0 + 1.5, i = 0; a < s.a1 - 1; a += 5.5, i++) {
     const [x, z, rot] = D.onFace(f, a, -2);
     if (lawns.some(([p, q, r]) => Math.hypot(p - x, q - z) < r)) continue;
-    const k = ["elmGate", "elmPost", "elmOwl", "elmStall"][i % 4];
+    const k = ["elmGate", "elmPost", "elmOwl"][i % 3];
     D.addToBlock(b.id, k, [x, z, rot], k === "elmOwl" ? { c: c++ % 10 } : {});
   }
 }
