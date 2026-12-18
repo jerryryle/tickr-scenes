@@ -235,6 +235,36 @@ from the streets, the freeway's, elevated lines' and cable cars' structures from
 and the freeway's curve, and the sea's surface from the sea data. Editing a street moves them with
 it.
 
+## Overhead pieces
+
+A recipe that hangs something over a street, such as a deck, a gateway or a tree's crown, says so
+with `overhead` (`src/decor.ts`) as it draws. Without that call the camera's map takes the piece for a
+wall down to the ground.
+
+```ts
+s.span(-30, 6.4, -4, 30, 7.5, 4, GREEN);   // the deck, in the solid batch
+overhead(-30, -7, 30, 7);                  // its footprint in the recipe's frame, with its posts
+```
+
+1. The four numbers are the footprint's corners, in the frame the recipe draws in. The underside and
+   the top are read off the triangles the recipe draws there in its solid batch. A triangle hangs when
+   its lowest point is `HANG_MIN_Y` or more over the ground, and stands on the ground otherwise.
+2. A fifth argument, `true`, marks a piece that is seen through, such as bunting or cables. It is left
+   out of the map.
+3. The camera's map (`src/occlusion.ts`) keeps what hangs apart from what stands, with its underside and
+   its top in each 2 m cell. The map ignores any triangle over 80 m long in x or z, so a long deck is
+   drawn in shorter pieces.
+4. The director (`src/director.ts`) does not start its high camera or side tracking where a piece would
+   hide the truck on the streets just ahead (`hungAhead`). When the truck comes to such a piece during
+   one of those shots, the camera eases to the chase shot before it gets there. The cameras that ride
+   under a piece stay `HANG_CLEAR` below it.
+5. Side tracking looks in from beyond a deck's posts. A post counts where it stands in the footprint and
+   something hangs over it, such as the beam it holds up.
+6. A piece is known while the chunk that draws it is loaded. A deck along several blocks is one recipe a
+   block, so that each stretch is loaded with its own street.
+
+`test/overhead.ts` checks the map.
+
 ## City contents
 
 A contents file lists everything that stands on a city's layout as recipes, and the scene draws
@@ -742,7 +772,8 @@ A height reaches what is drawn and what moves through four mechanisms.
    People, vignettes and clowns are drawn as on flat ground and lifted part by part by the ground
    under each part (`FaceDrape` in `src/ground.ts`, the drape in `src/figure.ts`).
 4. The director's occlusion map (`src/occlusion.ts`) holds the ground of each 2 m cell, so a hill
-   hides what lies behind it. The camera stays 1.2 m above the ground everywhere in a hill town,
+   hides what lies behind it. What hangs over the ground is kept apart from it ("Overhead pieces").
+   The camera stays 1.2 m above the ground everywhere in a hill town,
    and a moving camera starts to climb before it reaches a terrace's edge (`confine` in
    `src/longday.ts`). The director drops a road shot whose camera would stand over raised ground
    (`raisedAt` in `src/director.ts`). The fog, the rain, the lamps' pools and the director's shots
