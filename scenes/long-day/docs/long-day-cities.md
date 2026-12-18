@@ -375,6 +375,16 @@ tile that shows the cell still, lit after dark, or as a video of its four frames
 eight nearest are drawn (`src/stacksmoke.ts`). `CityLook.mist` gives the least fog at an hour.
 `CityDress.sea` gives a port's ship and lighthouse a shape, a place or colours of their own.
 
+**Puget Point** is a forest that people built among. Firs up to 32 m tall take the places of its
+trees, and some carry lanterns, a spiral of lights or a tree house. Its houses have log trim, its
+workshops have log footings and saw blades that glow after dark, and log gateways, rope bridges and
+log flumes cross its busiest streets. Its carvings are plain chainsaw carvings of single bears, salmon
+and owls; the town has no totem poles and no other Native designs. Five stretches of street have a mix
+of pieces of their own (`pugArea` in `tools/dress/port-puget-point.ts`): Timber Street on Spruce Avenue,
+the sawmill, the log yard on 12th Street, the fir walk on 7th Street and the Salmon Run on Mission
+Avenue. Pavement firs have bare trunks to 7.5 m, so that a camera beside the truck looks under their
+boughs, and the low conifers that stood there are gone for the same reason.
+
 **What a glance shows.** `make glance CITY=<id>` renders 24 moments spread over visits from several
 seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It counts three times as many
 moments, and prints the share that show something of the city's own large enough to read, the kinds
