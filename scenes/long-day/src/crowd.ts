@@ -15,7 +15,6 @@ import { blockNear, crossing, crossSignal, districtAt, faceCorner, faceRef, side
 import type { Adopt, KerbParked, VigPlace } from "./vignettes.ts";
 import { weatherMix } from "./climate.ts";
 import type { WeatherMix } from "./climate.ts";
-import { shoreHeight } from "./seacliff.ts";
 import { signalState } from "./signals.ts";
 import type { SignalPreempt } from "./signals.ts";
 import { CityPlan } from "./cityplan.ts";
@@ -549,7 +548,7 @@ export class Crowd {
         const gr = plan.ground, rr = f.r + 1.8;
         let top = gr.at(f.cx, f.cz);
         // (Off a sea cliff, over the road on top of it, so they wheel in view of the road.)
-        if (shore && (f.cx - shore.x) * shore.nx + (f.cz - shore.z) * shore.nz > 0) top = Math.max(top, shoreHeight(plan, shore, shore.x, shore.z));
+        if (shore && (f.cx - shore.x) * shore.nx + (f.cz - shore.z) * shore.nz > 0) top = Math.max(top, plan.shoreHeight(shore, shore.x, shore.z));
         for (let k = 0; k < 8; k++) top = Math.max(top, gr.at(f.cx + rr * Math.cos(k * Math.PI / 4), f.cz + rr * Math.sin(k * Math.PI / 4)));
         f.y += top;
       }

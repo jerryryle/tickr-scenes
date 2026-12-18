@@ -57,10 +57,6 @@ export function cliffFace(plan: CityPlan, f: number): boolean {
   const p = G.facePt(f, L / 2, 8);
   return plan.outline.inSea(p.x, p.z);
 }
-// The road's height beside the point (x, z) of shore stretch e.
-export function shoreHeight(plan: CityPlan, e: { nx: number; nz: number }, x: number, z: number): number {
-  return plan.ground.flat ? 0 : plan.ground.at(x - e.nx, z - e.nz);
-}
 
 // The camera's floor at (x, z), given the ground's answer y there: over the sea below a cliff, the height of the road
 // beside it, falling to the sea's between FLOOR_NEAR and FLOOR_FAR m out. (Ground.at answers with a junction's
@@ -79,7 +75,7 @@ export function cliffFloor(plan: CityPlan, x: number, z: number, y: number): num
 }
 
 function findCliff(plan: CityPlan): SeaCliff | null {
-  const E = plan.shore, N = E.length, h = (i: number, t: number) => { const e = E[i]; return shoreHeight(plan, e, e.ax + (e.bx - e.ax) * t, e.az + (e.bz - e.az) * t); };
+  const E = plan.shore, N = E.length, h = (i: number, t: number) => { const e = E[i]; return plan.shoreHeight(e, e.ax + (e.bx - e.ax) * t, e.az + (e.bz - e.az) * t); };
   const high = E.map((_, i) => Math.max(h(i, 0.02), h(i, 0.98)) >= CLIFF_LOW);
   if (!high.includes(true)) return null;
   const next = (i: number) => { const j = (i + 1) % N; return Math.hypot(E[j].ax - E[i].bx, E[j].az - E[i].bz) < 0.5 ? j : -1; };
@@ -100,10 +96,10 @@ function findCliff(plan: CityPlan): SeaCliff | null {
       for (let q = 0; q < n; q++) {
         const t = q / n, x = e.ax + (e.bx - e.ax) * t, z = e.az + (e.bz - e.az) * t, p = q > 0 ? -1 : prev(k), own = p >= 0 && r === 0 ? 0 : 1;
         const nx = own * e.nx + (p >= 0 ? E[p].nx : 0), nz = own * e.nz + (p >= 0 ? E[p].nz : 0), l = Math.hypot(nx, nz);
-        cols.push({ x, z, nx: nx / l, nz: nz / l, y: shoreHeight(plan, e, x, z), at: at + L * t, wall: high[k] });
+        cols.push({ x, z, nx: nx / l, nz: nz / l, y: plan.shoreHeight(e, x, z), at: at + L * t, wall: high[k] });
       }
       at += L;
-      if (r === run.length - 1) { const j = next(k), o = j >= 0 ? E[j] : e; cols.push({ x: e.bx, z: e.bz, nx: o.nx, nz: o.nz, y: shoreHeight(plan, e, e.bx, e.bz), at, wall: false }); }
+      if (r === run.length - 1) { const j = next(k), o = j >= 0 ? E[j] : e; cols.push({ x: e.bx, z: e.bz, nx: o.nx, nz: o.nz, y: plan.shoreHeight(e, e.bx, e.bz), at, wall: false }); }
     });
     const rocky = cols.filter((c) => c.y >= CLIFF_LOW).map((c) => c.at);
     const done = cols.map((c): CliffColumn => {
