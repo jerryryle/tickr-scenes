@@ -106,7 +106,7 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
   const plates = takeSlot ? new PlateSet() : null;
   const city = T.blocks.map((b) => G.blocks[b]).filter((b) => b.inCity), water = T.blocks.map((b) => G.blocks[b]).filter((b) => b.water);
   PLACED.frames.length = 0; PLACED.trees.length = 0; PLACED.foot.length = 0; PLACED.lots.length = 0;
-  Object.assign(DC, { takeSlot, stalls: [], plates, lamps, ink: new InkBatch(), pp: null, quads: [], ads: false, mquads: [], roofs: [], tankRoofs: [], fac: city.length ? facilityAt(plan, city[0].kx, city[0].kz) : "residence", plan, cx, cz, pools: new PoolBuilder(), falls: new FallsBuilder(), lampSites: [] as number[], lampTabs: [] as number[], over: [] as number[] });
+  Object.assign(DC, { takeSlot, stalls: [], plates, lamps, ink: new InkBatch(), pp: null, quads: [], ads: false, mquads: [], roofs: [], tankRoofs: [], fac: city.length ? facilityAt(plan, city[0].kx, city[0].kz) : "residence", plan, cx, cz, pools: new PoolBuilder(), falls: new FallsBuilder(), lampSites: [] as number[], lampTabs: [] as number[], over: [] });
   CONTENTS.ox = ox; CONTENTS.oz = oz;
   for (const n of T.nodes) buildNode(ground, solid, lamps, plan, G.nodes[n], ox, oz, plates);
   // (Each owner's recipes afresh each time its tile is built: a probe build of the tile makes the same.)
@@ -171,7 +171,7 @@ export function inFrame(f: Frame2, bs: Batch[], fn: () => void) {
   }
   bs.forEach((b, i) => b.transformFrom(marks[i], f));
   DC.ink.transformFrom(i0, f);
-  for (let i = o0; i < DC.over.length; i += 2) [DC.over[i], DC.over[i + 1]] = frameApply(f, DC.over[i], DC.over[i + 1]);
+  for (let i = o0; i < DC.over.length; i++) { const q = DC.over[i].q; for (let k = 0; k < 8; k += 2) [q[k], q[k + 1]] = frameApply(f, q[k], q[k + 1]); }
   const tq = (q: Quad) => { [q.x, q.z] = frameApply(f, q.x, q.z); q.rotY = (q.rotY ?? 0) + f.rot; };
   for (let i = q0; i < DC.quads.length; i++) tq(DC.quads[i]);
   for (let i = m0; i < DC.mquads.length; i++) tq(DC.mquads[i]);
@@ -1211,7 +1211,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     if (stalls.length && fleet) { const f = fleet(stalls); if (f) group.add(f); }
     group.userData.district = district;
     // (What hangs over the ground, as rectangles square to the world: occlusion.ts.)
-    for (let i = 0; i < DC.over.length; i += 8) { const o = DC.over.slice(i, i + 8), xs = [o[0], o[2], o[4], o[6]], zs = [o[1], o[3], o[5], o[7]]; (group.userData.over ??= []).push([Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]); }
+    if (DC.over.length) group.userData.over = DC.over.map(({ q, open }) => { const xs = [q[0], q[2], q[4], q[6]], zs = [q[1], q[3], q[5], q[7]]; return { x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs), open }; });
     registerTradeSpins(group);   // (the emblems' moving parts: whimsy-trades.ts TradeSpinners)
     if (cards) {
       let dropped = true;
