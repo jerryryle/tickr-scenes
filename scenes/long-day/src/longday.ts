@@ -9,7 +9,7 @@ import type { Season } from "./climate.ts";
 import { captureCanvasClass } from "./canvas.ts";
 import { ChunkStreamer, disposeTree } from "./chunks.ts";
 import type { ChunkBuild } from "./chunks.ts";
-import { ChunkCull } from "./chunkcull.ts";
+import { ChunkCull, chunkSight } from "./chunkcull.ts";
 import { OCCLUSION } from "./occlusion.ts";
 import { applyCutaway, applyDriverSpot, updateCutaway, updateDriverSpot } from "./cutaway.ts";
 import { Engine, EXACT_FOG, applyExactFog } from "./engine.ts";
@@ -231,10 +231,15 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     const ground = journey.plan.ground;
     const withOcclusion = function* (cx: number, cz: number): ChunkBuild {
       const g = yield* build(cx, cz);
-      // (The block holds its sign slots and lamp sites from here: dropped at this yield, as
-      // ChunkStreamer.clear does, it hands them back.)
+      // (The block holds its sign slots and lamp sites from here: dropped at one of these yields, as
+      // ChunkStreamer.clear does, it hands them back. Measuring a large chunk for the culling takes
+      // as long as a small one takes to build, so it has a frame to itself.)
       let dropped = true;
-      try { yield; dropped = false; } finally { if (dropped && g) disposeTree(g); }
+      try {
+        yield "frame";
+        if (g?.userData.masses) { g.userData.sight = chunkSight(g, g.userData.masses); yield "frame"; }
+        dropped = false;
+      } finally { if (dropped && g) disposeTree(g); }
       if (g) {
         // (A hill town's ground goes in under the whole chunk: occlusion.ts.)
         const f = OCCLUSION.add(g, cx * BLOCK, cz * BLOCK, [chunkMats.ground, ...fallsWaters()], "city", ground, BLOCK, g.userData.over ?? null), u = g.userData;

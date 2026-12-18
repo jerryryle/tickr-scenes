@@ -5,7 +5,7 @@
 // It reports what share of the triangles in view is left out, and the time a frame's test takes (which
 // fails nothing). The optional args are the cities, by id.
 import * as THREE from "three@0.187.0";
-import { ChunkCull } from "../src/chunkcull.ts";
+import { ChunkCull, chunkSight } from "../src/chunkcull.ts";
 import { makeCityChunkBuilder } from "../src/city.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { CITY_HI, CITY_LO } from "../src/citylimits.ts";
@@ -67,7 +67,7 @@ for (const id of CITIES) {
   plan.climate = { season: "summer", weather: "clear", snowCover: false };
   const chunk = (cx: number, cz: number) => {
     const key = `${cx},${cz}`; let c = chunks.get(key);
-    if (!c) { const gen = build(cx, cz); let r = gen.next(); while (!r.done) r = gen.next(); const obj = r.value as THREE.Object3D; obj.position.set(cx * BLOCK, 0, cz * BLOCK); obj.updateMatrixWorld(true); chunks.set(key, c = { obj }); }
+    if (!c) { const gen = build(cx, cz); let r = gen.next(); while (!r.done) r = gen.next(); const obj = r.value as THREE.Object3D; obj.userData.sight = chunkSight(obj, obj.userData.masses); obj.position.set(cx * BLOCK, 0, cz * BLOCK); obj.updateMatrixWorld(true); chunks.set(key, c = { obj }); }
     return c;
   };
   const cull = new ChunkCull(), cam = new THREE.PerspectiveCamera(40, W / H, 0.3, 240), ball = new THREE.Frustum();
