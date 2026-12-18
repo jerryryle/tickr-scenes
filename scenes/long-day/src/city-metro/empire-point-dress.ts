@@ -2,12 +2,11 @@
 // docks, sun gates and spire. Every top-level name starts with "emp", "EMP" or "Emp", since the build
 // joins all modules in one scope.
 import type { CityDress } from "../citydress.ts";
-import type { CityMark } from "../citymovers.ts";
 import { moverBeam } from "../citymovers.ts";
 import type { CityPlan } from "../cityplan.ts";
 import { FACE_OF, frontRect } from "../citykit.ts";
 import type { Recipe, Trim } from "../contents.ts";
-import { DC, marqueeCanopy, pavementObstacle } from "../decor.ts";
+import { DC, marqueeCanopy, overhead, pavementObstacle } from "../decor.ts";
 import { facadeBox } from "../facade.ts";
 import { FACADE, panelTile } from "../facadetiles.ts";
 import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockSign, dockUsedBays } from "../facilities.ts";
@@ -64,7 +63,7 @@ function empPanel(s: Batch, w: EmpWall, u: number, y: number, h: number, o: numb
 // A stepped parapet over a wall whose top is at y: each step is [half its width, its height over y, colour].
 function empCrest(s: Batch, w: EmpWall, u: number, y: number, steps: [number, number, number][], o = 0.14) {
   let y0 = y - 0.5;
-  steps.forEach(([hw, h, c], i) => { empSlab(s, w, u - hw, u + hw, y0, y + h, o + i * 0.05, c, EMP_T | EMP_E | EMP_K, -1, -0.3 - i * 0.03); y0 = y + h - 0.02; });
+  steps.forEach(([hw, h, c], i) => { empSlab(s, w, u - hw, u + hw, y0, y + h, o + i * 0.05, c, EMP_T | EMP_E | EMP_K, -1, -0.36 - i * 0.05); y0 = y + h - 0.02; });
 }
 // A flat roof, inlaid with a low stepped block for the camera that looks down on it.
 function empRoof(s: Batch, r: Rect, y: number, v: number, high = 1) {
@@ -100,11 +99,10 @@ function empCanopy(s: Batch, w: EmpWall, spans: [number, number][], v: number) {
 // and a drum over it, ringed in neon, stepping up past the roof.
 function empCorner(s: Batch, A: EmpWall, top: number, v: number) {
   const [x, , z] = empAt(A, A.len, 0, 0), y0 = CURB_H + EMP_MQ0, y1 = CURB_H + EMP_MQ1, neon = EMP_NEON[v % 3], wall = v % 2 ? EMP_BLACK : EMP_IVORY, hi = top + 2.6;
-  s.cyl(x, (y0 + y1) / 2, z, 1.42, y1 - y0, EMP_IVORY, 10);
-  s.aux.set(0, 0, EMP_GLOW); s.tubeSeg(x, (y0 + y1) / 2, z, 1.46, 0.24, neon, 10); s.aux.set(0, 0, -1);
-  s.tubeSeg(x, (y1 + hi) / 2, z, 1.2, hi - y1, wall, 10);
-  s.aux.set(0, 0, EMP_GLOW); for (const y of [hi - 0.5, hi - 1.15, hi - 1.8]) s.tubeSeg(x, y, z, 1.25, 0.26, neon, 10); s.aux.set(0, 0, -1);
-  s.cyl(x, hi + 0.25, z, 0.95, 0.5, EMP_GOLD, 10); s.cyl(x, hi + 0.8, z, 0.5, 0.6, EMP_IVORY, 8);
+  s.cyl(x, (y0 + y1) / 2 - 0.02, z, 1.42, y1 - y0 + 0.1, EMP_IVORY, 8);   // (its ends stand off the canopies')
+  s.tubeSeg(x, (y1 + hi) / 2, z, 1.2, hi - y1, wall, 8);
+  s.aux.set(0, 0, EMP_GLOW); s.tubeSeg(x, (y0 + y1) / 2, z, 1.46, 0.24, neon, 8); for (const y of [hi - 0.55, hi - 1.35]) s.tubeSeg(x, y, z, 1.25, 0.34, neon, 8); s.aux.set(0, 0, -1);
+  s.cyl(x, hi + 0.25, z, 0.95, 0.5, EMP_GOLD, 8); s.cyl(x, hi + 0.8, z, 0.5, 0.6, EMP_IVORY, 6);
 }
 // A pier of dark stone from the ground to y1, with a step near its top.
 function empPier(s: Batch, w: EmpWall, u: number, hw: number, y1: number, o: number, c = EMP_BLACK) {
@@ -148,7 +146,7 @@ function empRow(R: Recipe, _g: Batch, s: Batch) {
   for (let i = 1; i < floors; i++) empQuad(s, w, 0.42, L - 0.02, CURB_H + i * 3.1 - 0.22, CURB_H + i * 3.1 + 0.16, 0.04, i % 2 ? tc : EMP_IVORY);
   // The fan over the door, on its shelf.
   empSlab(s, w, door - 1.05, door + 1.05, CURB_H + 3.02, CURB_H + 3.2, 0.75, EMP_BLACK, EMP_T | EMP_B | EMP_E);
-  empFan(s, w, door, CURB_H + 3.2, 1.05, 0.5, [neon, EMP_IVORY], 7, EMP_GLOW, true);
+  empFan(s, w, door, CURB_H + 3.2, 1.05, 0.5, [neon, EMP_IVORY], 7, EMP_GLOW);
 }
 
 function empCourt(R: Recipe, _g: Batch, s: Batch) {
@@ -157,7 +155,7 @@ function empCourt(R: Recipe, _g: Batch, s: Batch) {
   empRoof(s, r, top, v, 2);
   const tc = EMP_TRIM[v % 3], neon = EMP_NEON[v % 3], c = v % 2 ? EMP_BLACK : EMP_IVORY;
   for (const f of F) {
-    const w = empWall(r, f), L = w.len, door = f === R.side;
+    const w = empWall(r, f), L = w.len, door = f === R.side, doors = empOf(R.d, f, 3);
     // A bay of windows up the middle, proud of the wall, under a stepped head with a picture.
     const b0 = L * 0.4, b1 = L * 0.6, y0 = CURB_H + 3.4, P = (u: number, o: number) => empAt(w, u, 0, o), [p, q] = [P(b0, 0.5), P(b1, 0.5)];
     s.wall(p[0], p[2], q[0], q[2], y0, top, wall, R.tile as number, 2, 1, 0, floors - 1);
@@ -166,10 +164,10 @@ function empCourt(R: Recipe, _g: Batch, s: Batch) {
     empCrest(s, w, L / 2, top, [[L / 2 - 0.02, 0.6, c], [L * 0.34, 1.3, tc], [2.5, 3.4, c]]);
     empPanel(s, w, L / 2, top + 0.6, 2.5, 0.72, (v + f) % 4);
     empQuad(s, w, 0.1, L - 0.1, top - 0.2, top + 0.05, 0.18, neon, EMP_GLOW);
-    for (const u of [0.45, L * 0.2, L * 0.8, L - 0.45]) empSlab(s, w, u - 0.28, u + 0.28, CURB_H, top - 0.5, 0.2, EMP_BLACK, EMP_E);
+    for (const u of [0.45, L * 0.2, L * 0.8, L - 0.45]) if (empClear(u, 0.4, doors)) empSlab(s, w, u - 0.28, u + 0.28, CURB_H, top - 0.5, 0.2, EMP_BLACK, EMP_E);
     if (door) {
       empSlab(s, w, L / 2 - 1.9, L / 2 + 1.9, CURB_H + 3.1, CURB_H + 3.36, 1.3, EMP_BLACK, EMP_T | EMP_E | EMP_B);
-      empFan(s, w, L / 2, CURB_H + 3.36, 1.5, 1.1, [neon, EMP_IVORY], 9, EMP_GLOW, true);
+      empFan(s, w, L / 2, CURB_H + 3.36, 1.5, 1.1, [neon, EMP_IVORY], 9, EMP_GLOW);
     } else empPanel(s, w, L / 2, CURB_H + 0.75, 2, 0.06, (v + f + 2) % 4);
   }
 }
@@ -189,7 +187,7 @@ function empTower(R: Recipe, _g: Batch, s: Batch) {
       // The way in: a stepped surround with its shelf and a fan of rays.
       for (const k of [-1, 1]) empSlab(s, w, u + k * (h + 0.75) - 0.35, u + k * (h + 0.75) + 0.35, CURB_H, CURB_H + 3.3, 0.5, EMP_BLACK, EMP_E);
       empSlab(s, w, u - h - 1.4, u + h + 1.4, CURB_H + 3.3, CURB_H + 3.75, 1.0, EMP_BLACK, EMP_T | EMP_B | EMP_E);
-      empFan(s, w, u, CURB_H + 3.75, 2, 0.8, [neon, EMP_IVORY, neon, EMP_GOLD], 9, EMP_GLOW, true);
+      empFan(s, w, u, CURB_H + 3.75, 2, 0.8, [neon, EMP_IVORY, neon, EMP_GOLD], 9, EMP_GLOW);
     }
     const mid = L / 2; if (!doors.some(([u]) => Math.abs(u - mid) < 3)) empPanel(s, w, n % 2 ? mid : mid + L / n / 2, podTop - 3.1, 2.6, 0.1, (v + f) % 4);
   }
@@ -234,8 +232,8 @@ function empDock(R: Recipe, g: Batch, s: Batch, _rnd: () => number, t: Trim) {
   const face = empWall(frontRect(side, L.a0, L.a1, L.edge, L.wall), f), y1 = P + H + 1.15;
   for (const [y, h, c] of [[0.18, 0.16, EMP_IVORY], [0.5, 0.16, tc], [0.82, 0.16, EMP_IVORY]] as const) empQuad(s, face, 0.05, face.len - 0.05, y, y + h, 0.03, c);
   const S = L.deep ? dockSign(L, DC.fac) : null, cut = S ? [[U(S.a), 5.3]] : [];
-  if (t.top > y1 + 1.6) for (const [a, b] of empSpans(0.1, w.len - 0.1, cut)) { empQuad(s, w, a, b, y1, y1 + 0.3, 0.06, neon, EMP_GLOW); empQuad(s, w, a, b, y1 + 0.6, y1 + 0.9, 0.06, EMP_IVORY); }
-  if (L.deep || t.top < 12) empCrest(s, w, w.len / 2, t.top, [[w.len * 0.42, 0.8, EMP_BLACK], [w.len * 0.28, 1.7, tc], [w.len * 0.14, 2.6, EMP_IVORY]]);
+  if (t.top > y1 + 1.6) for (const [a, b] of empSpans(0.1, w.len - 0.1, cut)) { empQuad(s, w, a, b, y1, y1 + 0.3, 0.09, neon, EMP_GLOW); empQuad(s, w, a, b, y1 + 0.6, y1 + 0.9, 0.09, EMP_IVORY); }
+  if (L.deep || t.top < 12) empCrest(s, w, w.len / 2, t.top, [[w.len * 0.42, 0.87, EMP_BLACK], [w.len * 0.28, 1.78, tc], [w.len * 0.14, 2.6, EMP_IVORY]]);
   // A half sun laid in the yard, its middle at the platform.
   const m = (L.bays[used[0]] + (L.a0 + L.a1) / 2) / 2, R0 = Math.min(L.edge - 1, 13), n = 13;
   for (let i = 0; i < n; i += 2) {
@@ -249,7 +247,7 @@ function empWorks(R: Recipe, _g: Batch, s: Batch, _rnd: () => number, t: Trim) {
   const r = { x0: t.x0, z0: t.z0, x1: t.x1, z1: t.z1 }, v = Math.floor(t.top * 100);
   for (let i = 0; i < 4; i++) if (i !== R.yardSide) empBlank(s, empWall(r, i), v + i, t.top);
   const w = empWall(r, R.yardSide as number);
-  empCrest(s, w, w.len / 2, t.top, [[w.len * 0.42, 0.8, EMP_BLACK], [w.len * 0.28, 1.7, EMP_TRIM[v % 3]], [w.len * 0.14, 2.6, EMP_IVORY]]);
+  empCrest(s, w, w.len / 2, t.top, [[w.len * 0.42, 0.87, EMP_BLACK], [w.len * 0.28, 1.78, EMP_TRIM[v % 3]], [w.len * 0.14, 2.6, EMP_IVORY]]);
 }
 
 // ---- streets ------------------------------------------------------------------------------------
@@ -273,7 +271,6 @@ function empSun(R: Recipe, g: Batch) {
     g.tri(0, y, 0, Math.cos(a) * r, y, Math.sin(a) * r, Math.cos(b) * r, y, Math.sin(b) * r, c);
   }
 }
-function empGate(R: Recipe) { for (const k of [-1, 1]) pavementObstacle(0, k * (R.half as number), 0.8); }
 
 // A garage's street face: speed lines along its deck's edge, and a tall fin at the corner away from its ramp.
 function empGarage(_R: Recipe, _g: Batch, _s: Batch) {}
@@ -309,34 +306,25 @@ function empSpireLights(b: Batch) {
   for (let i = 0; i < 6; i++) b.box(8 + i * 6, 161, i % 2 ? 5.1 : -5.1, 1.6, 0.8, 0.4, 0xffe2a8);
 }
 // A sun gate: two pylons on the pavements and a great fan of rays between their heads, 15.6 m over the road.
-const EMP_GATE_Y = 15.6;
-const EMP_RAYS = [[EMP_GOLD, EMP_IVORY], [EMP_CORAL, EMP_IVORY], [EMP_JADE, EMP_IVORY]], EMP_RAYS_LIT = [[0xffc04a, 0xfff0c8], [0xff7a4c, 0xffe2a8], [0x3fe0c8, 0xfff0c8]];
-function empGateFans(b: Batch, half: number, cols: number[], d: number, tile = -1) {
-  for (const k of [-1, 1]) {   // (one looking each way along the street)
-    const w: EmpWall = { ax: k * d, az: k * 10, dx: 0, dz: -k, len: 20 };
-    empFan(b, w, 10, EMP_GATE_Y + 1, half + 0.2, 0, cols, 13, tile); empFan(b, w, 10, EMP_GATE_Y + 1, 2.6, 0.25, [cols[1], cols[0]], 5, tile);
-  }
-}
-function empGateMark(b: Batch, half: number, v: number) {
+const EMP_GATE_Y = 15.6, EMP_RAYS = [[0xffc04a, 0xfff0c8], [0xff7a4c, 0xffe2a8], [0x3fe0c8, 0xfff0c8]];
+function empGate(R: Recipe, _g: Batch, s: Batch) {
+  const half = R.half as number, cols = EMP_RAYS[(R.v as number) % 3], r = half - 0.8, Y = EMP_GATE_Y;
+  overhead(-1, 0.77 - half, 1, half - 0.77);   // (what hangs: the pylons reach the ground)
   for (const k of [-1, 1]) {
-    const z = k * half, box = (w: number, y0: number, y1: number, c: number) => b.box(0, (y0 + y1) / 2, z, w, y1 - y0, w, c);
-    box(1.5, 0, 1.3, EMP_BLACK); box(1.15, 1.3, EMP_GATE_Y, EMP_IVORY); box(1.5, EMP_GATE_Y, EMP_GATE_Y + 1.9, EMP_BLACK); box(1.15, EMP_GATE_Y + 1.9, EMP_GATE_Y + 3.6, EMP_GOLD); box(0.7, EMP_GATE_Y + 3.6, EMP_GATE_Y + 5.6, EMP_IVORY);
-    for (const e of [-1, 1]) b.box(e * 0.6, 7.5, z, 0.12, 11.6, 0.36, EMP_BLACK);
+    const z = k * half, tier = (w: number, y0: number, y1: number, c: number, tile = -1) => { const q = { x0: -w / 2, x1: w / 2, z0: z - w / 2, z1: z + w / 2 }; for (let i = 0; i < 4; i++) { const W = empWall(q, i); empQuad(s, W, 0, w, y0, y1, 0, c, tile); } s.quad([q.x0, y1, q.z1], [q.x1, y1, q.z1], [q.x1, y1, q.z0], [q.x0, y1, q.z0], c, -1); };
+    pavementObstacle(0, z, 0.8);
+    tier(1.5, 0, 1.3, EMP_BLACK); tier(1.15, 1.3, Y, EMP_IVORY); tier(1.5, Y, Y + 1.9, EMP_BLACK); tier(1.15, Y + 1.9, Y + 3.6, cols[0], EMP_GLOW); tier(0.7, Y + 3.6, Y + 5.6, EMP_IVORY, EMP_WARM);
+    s.quad([-0.75, Y, z - 0.75], [0.75, Y, z - 0.75], [0.75, Y, z + 0.75], [-0.75, Y, z + 0.75], EMP_BLACK, -1);
+    // A lit stripe up each pylon, and a fan, looking each way along the street.
+    const w: EmpWall = { ax: 0, az: k * 10, dx: 0, dz: -k, len: 20 };
+    for (const c of [10 - half, 10 + half]) empQuad(s, w, c - 0.18, c + 0.18, 1.8, Y - 0.6, 0.6, cols[0], EMP_GLOW);
+    empFan(s, w, 10, Y + 1, r, 0.2, cols, 13, EMP_GLOW); empFan(s, w, 10, Y + 1, 2.6, 0.3, [cols[1], cols[0]], 5, EMP_GLOW);
   }
-  b.box(0, EMP_GATE_Y + 0.5, 0, 0.9, 1, half * 2 - 1.5, EMP_BLACK);
-  empGateFans(b, half - 1, EMP_RAYS[v % 3], 0.2);
+  s.box(0, Y + 0.5, 0, 0.9, 1, half * 2 - 1.5, EMP_BLACK);
   for (let i = 0; i < 13; i++) {   // (the fan's rim)
-    const P = (q: number, x: number) => [x, EMP_GATE_Y + 1 + Math.sin(q) * (half - 0.8), Math.cos(q) * (half - 0.8)], q0 = Math.PI * i / 13, q1 = Math.PI * (i + 1) / 13;
-    b.quad(P(q0, 0.2), P(q0, -0.2), P(q1, -0.2), P(q1, 0.2), EMP_GOLD, -1);
+    const P = (q: number, x: number) => [x, Y + 1 + Math.sin(q) * r, Math.cos(q) * r], q0 = Math.PI * i / 13, q1 = Math.PI * (i + 1) / 13;
+    s.quad(P(q0, 0.2), P(q0, -0.2), P(q1, -0.2), P(q1, 0.2), EMP_GOLD, -1);
   }
-}
-function empGateLights(b: Batch, half: number, v: number) {
-  empGateFans(b, half - 1, EMP_RAYS_LIT[v % 3], 0.3);
-  for (const k of [-1, 1]) {
-    for (const e of [-1, 1]) { const x = e * 0.62, z = k * half, zz = (q: number) => z - e * q; b.fade([x, 1.4, zz(-0.5)], [x, 1.4, zz(0.5)], [x, 12, zz(0.5)], [x, 12, zz(-0.5)], 0xffe2a8, 0x2c2a38); }
-    b.box(0, EMP_GATE_Y + 4.6, k * half, 0.75, 2.05, 0.75, EMP_RAYS_LIT[v % 3][0]);
-  }
-  for (const e of [-1, 1]) b.box(e * 0.47, EMP_GATE_Y + 0.5, 0, 0.06, 0.3, half * 2 - 1.6, EMP_RAYS_LIT[v % 3][0]);
 }
 
 function* empListed(plan: CityPlan, k: string): Generator<Recipe> {
@@ -347,10 +335,7 @@ export const EMP_DRESS: CityDress = {
   trim: { dock: empDock, warehouse: empWorks },
   lamp: empLamp,
   markReach: 1400,
-  marks: (plan) => [
-    { name: "spire", at: [459, 46, 0], draw: empSpire, lights: empSpireLights },
-    ...[...empListed(plan, "empGate")].map((r): CityMark => ({ name: `gate ${r.at![0]},${r.at![1]}`, at: r.at!, draw: (b) => empGateMark(b, r.half as number, r.v as number), lights: (b) => empGateLights(b, r.half as number, r.v as number) })),
-  ],
+  marks: () => [{ name: "spire", at: [459, 46, 0], draw: empSpire, lights: empSpireLights }],
   movers: (plan) => {
     const W = [...empListed(plan, "empWheel")];
     return [

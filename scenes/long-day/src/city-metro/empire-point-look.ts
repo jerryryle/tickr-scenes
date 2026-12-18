@@ -31,10 +31,10 @@ export const EMP_LOOK: CityLook = {
 export const EMP_FIELDS: Record<string, string[]> = {
   empRow: ["side", "a0", "a1", "n0", "wall", "floors", "tile", "rise", "v"],
   empShop: ["rect", "floors", "wall", "tile", "f", "d", "b", "v", "low"],
-  empCourt: ["rect", "wall", "floors", "side", "tile", "f", "b", "v"],
+  empCourt: ["rect", "wall", "floors", "side", "tile", "f", "d", "b", "v"],
   empTower: ["rect", "wall", "pod", "ground", "podTile", "f", "d", "b", "sign", "front", "inset", "floors", "towerWall", "tile", "crown", "v"],
   empSun: ["v"],          // the sunburst laid in a junction
-  empGate: ["half", "v"],   // what a sun gate stands on the pavements with; the gate is a landmark
+  empGate: ["half", "v"],   // a sun gate across a street, its pylons `half` either side of the middle
   empGarage: ["side", "v"],
   empWheel: ["y", "v"],     // where a sun wheel turns, on a shop's corner drum
 };

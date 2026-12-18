@@ -41,7 +41,7 @@ for (const b of D.blocks) {
         const [, [cx, cz]] = corner(R, f), [ox, oz] = at(r), top = 0.15 + 4.2 + 3.4 * ((r.floors as number) - 1);
         D.addToBlock(b.id, "empWheel", [ox + cx, oz + cz, 0], { y: Math.round((top + 2.6 + 1.1 + 1.6) * 100) / 100, v });
       }
-    } else if (r.k === "court") { into(r, "empCourt", { rect: r.rect, wall: r.wall, floors: r.floors, side: r.side, tile: r.tile, ...fronts(b, r, 3), v }); i++; delete r.d; }
+    } else if (r.k === "court") { into(r, "empCourt", { rect: r.rect, wall: r.wall, floors: r.floors, side: r.side, tile: r.tile, ...fronts(b, r, 3), v }); i++; }
     else if (r.k === "podiumTower") { const { k: _k, at: _a, t: _t, s: _s, ...q } = r; into(r, "empTower", { ...q, ...fronts(b, r, 0.7), v }); i++; }
   }
   for (let side = 0; side < 4; side++) {
@@ -51,17 +51,17 @@ for (const b of D.blocks) {
 }
 
 // ---- streets ------------------------------------------------------------------------------------
-// A sun in every junction of four arms, and gates across the avenues the truck drives most.
+// A sun in every junction of four arms, and gates across the streets the truck drives most.
 for (const n of D.G.nodes) if (n.arms.length === 4 && n.arms.every((a) => D.streets[a.street].inCity)) {
   const st = D.streets[n.arms[0].street];
   D.addToStreet(st.id, "empSun", [n.x, n.z, 0], { v: (((n.x + 2 * n.z) / 60 | 0) % 3 + 3) % 3 });
 }
 const gates: [number, number][] = [];
-for (const [st] of D.busiest(120)) {
-  if (gates.length >= 8) break;
+for (const [st] of D.busiest(400)) {
+  if (gates.length >= 44) break;
   if (st.tags.elevated || st.tags.freeway || st.len < 50) continue;
   const [mx, mz] = D.onStreet(st.id, st.len / 2);
-  if (gates.some(([x, z]) => Math.hypot(x - mx, z - mz) < 230)) continue;
+  if (gates.some(([x, z]) => Math.hypot(x - mx, z - mz) < 110)) continue;
   D.cap = Infinity;
   const G = D.gantry(st.id, st.len / 2, { r: 0.75, reach: 14, over: ["tree", "lamp"] });
   D.cap = 12_000;
