@@ -90,6 +90,8 @@
 #                              night, tiled with labels into sheet.png, with the triangles and draw
 #                              calls of each and what of the city's own is large enough to read, against the
 #                              city's baseline (tools/glance.ts); BASELINE=1 saves the peaks as its baseline
+#   make parkedcull            work out which triangles of a parked car can be seen, after a car's model
+#                              changes, into src/parkedcull.ts (tools/parkedcull.ts)
 #   make flatsame [ARGS="[--write] <file>"]
 #                              hash every format-1 city's chunks, kerb doors and three journeys and
 #                              compare them with a baseline, by default build/hill/baseline/flatsame.json;
@@ -110,7 +112,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: dress glance view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft brickdraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns housepaths vicjunctions maps
+.PHONY: dress glance parkedcull view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft brickdraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns housepaths vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -171,6 +173,11 @@ dress: | prebuild $(DEPS)
 	@test -f "tools/dress/$(CITY).ts" || { echo "usage: make dress CITY=<city id> (one of: $$(ls tools/dress | sed -n 's/^\(.*-.*\)\.ts$$/\1/p' | tr '\n' ' '))" >&2; exit 2; }
 	@$(call node-program,tools/dress/$(CITY).ts,build/dress/$(CITY))
 	@node build/dress/$(CITY)/$(CITY).mjs
+
+# Which triangles of a parked car can be seen (tools/parkedcull.ts), into src/parkedcull.ts.
+parkedcull: | $(DEPS)
+	@$(call node-program,tools/parkedcull.ts,build/parkedcull)
+	@node build/parkedcull/parkedcull.mjs
 
 # What a glance at a city shows (tools/glance.ts). The test scene is built once, with a marker for the
 # run spec, which each of its renders fills in.
