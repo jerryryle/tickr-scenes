@@ -330,7 +330,8 @@ sidewalks are clay pavers in herringbone, in two clays, drawn by the ground's sh
 (`PAVE_BRICK` in `src/paving.ts`). Granite setts cross each end in place of the crosswalks, run
 down the middle as a gutter and along each kerb, and cross the road every 5 m or so, so the pavers
 lie in panels that read at the board's resolution, where a paver is far smaller than a pixel. The
-lane has no painted line.
+lane has no painted line. Its streets are also tagged `scenic`, so the truck drives the lane on
+about two visits to Steelton in five, where it would on about one in six.
 
 The rest is dressing listed under its two streets, each kind drawn by `src/lane.ts`:
 
@@ -354,7 +355,9 @@ The boulevard is a street tag and four kinds of recipe. Its streets carry the ta
 the city file (`StreetTag` in `src/cityfile.ts`), which gives each its planted median whatever its
 name, and paves its pavements, their corners and its crosswalks in warm sandstone and terracotta
 (`buildStreet` in `src/citystreets.ts`). The median is the avenues' median, 0.6 m wide, and keeps
-only its kerb and bed. The lanes, the traffic and the truck's routes are those of any avenue.
+only its kerb and bed. The lanes and the traffic are those of any avenue. Its streets are also
+tagged `scenic`, so the truck drives the boulevard on about one visit to Bayview in five, where it
+would almost never.
 
 The boulevard's recipes are drawn by `src/boulevard.ts` and listed under the streets they stand on.
 
