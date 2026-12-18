@@ -811,6 +811,7 @@ A **waterfall** is one recipe, `falls`, in the contents of the sloped block it r
    is then as dark as the night.
 6. `boulders`, optional, is `[x, z, r, ...]`: stones standing in the level water. Without it a few
    stand in the pool and above the lip. `[]` means none.
+7. `creek: true`, optional, makes it a creek, as below.
 
 The land within a few metres of the water is drawn as wet rock (`fallsNear`). A street that the water
 runs under is a bridge where the falls' block lies on one side of it and water on the other
@@ -821,6 +822,20 @@ keeps its chunk in the scene that far, with the chunks of the rock face `FL_FLAN
 A raised river's water fogs as the streets do.
 A town with a waterfall is also loaded further round the truck than the others, and its haze starts
 later (`FALLS_RADIUS` and `FALLS_HAZE` in `src/longday.ts`).
+
+A **creek** is a `falls` recipe with `creek: true`, for a small stream between grass banks:
+
+```ts
+{ k: "falls", at: [x, z, yaw], prof: [-50, 2.8, 12, 50, 2.8, 12], creek: true }
+```
+
+Its banks keep the block's grass, its water fogs as the streets do, and the town loads no further and is
+no clearer than one without a waterfall. It has only the rocks, lights and boulders its recipe lists, and
+its water is not lit by those lights. A level reach is one mesh, with a row of vertices every
+`FL_CREEK_ROW` metres. `at` is the middle of the reach, whose tile draws the whole of it. Its block is
+sloped, or marked `field` in the city file. `hdSloped` in `tools/hilltown.ts` counts a marked block as
+sloped, so the drafting tool bakes its channel as it does a waterfall's. A bank steeper than
+`FIELD_STEEP` is drawn as rock.
 
 `make view VIEW=waterfall` shows one on stand-in rock by day, at dusk, at night and in snow
 (`tools/view/falls.ts`), and `test/falls.ts` checks the recipe.

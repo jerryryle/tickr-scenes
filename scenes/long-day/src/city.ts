@@ -937,7 +937,7 @@ export function fieldGround(g: Batch, plan: CityPlan, cx: number, cz: number) {
   const colOf = (ka: number, kb: number, kc: number, rise: number) => {
     const ya = Y[ka], yb = Y[kb], yc = Y[kc];
     if (wet) {
-      const d = fallsNear(plan, (X(ka % W) + X(kb % W) + X(kc % W)) / 3, (Z(Math.floor(ka / W)) + Z(Math.floor(kb / W)) + Z(Math.floor(kc / W))) / 3), h = hash2(i0 + (ka % W), j0 + Math.floor(ka / W), kc - ka, 0x70d);
+      const d = fallsNear(plan, (X(ka % W) + X(kb % W) + X(kc % W)) / 3, (Z(Math.floor(ka / W)) + Z(Math.floor(kb / W)) + Z(Math.floor(kc / W))) / 3, true), h = hash2(i0 + (ka % W), j0 + Math.floor(ka / W), kc - ka, 0x70d);
       if (d < (rise > 0.3 ? 1.5 + 4 * h : 1 + h)) return shade(rock, (d < 1 + 2.5 * h ? 0.42 : 0.66) * (0.85 + 0.3 * h));
     }
     return rise > FIELD_STEEP + 0.02 ? shade(rock, 0.9 + 0.2 * hash2(i0 + (ka % W), j0 + Math.floor(ka / W), kc - ka, 0x70c)) : Math.max(ya, yb, yc) - Math.min(ya, yb, yc) > 0.02 ? slope : lawn;

@@ -1,6 +1,8 @@
 // This module draws a waterfall, the `falls` recipe of a hill town whose river falls from its upper
 // town to its lower one, and the moving water of a river that stands above height 0 over it.
 // docs/long-day-cities.md, "Raised rivers and waterfalls", describes the recipe's fields and its frame.
+// A recipe marked `creek` is a small stream between grass banks: it is drawn the same way, and fogs and
+// streams in with the streets round it.
 //
 // The water is one mesh and the spray, mist and rainbow another, and one program draws both. The
 // pattern on the water is a tiling noise read at (metres across, seconds downstream). Each row of
@@ -44,8 +46,8 @@ const flEase = (a: number, b: number, v: number) => { const t = Math.min(1, Math
 
 // ---- where a town's waterfalls run --------------------------------------------------------------
 // FlCourse holds a waterfall's course: its recipe, the block it is listed under, its frame's sine and
-// cosine, and its profile's triples.
-interface FlCourse { r: Recipe; b: CBlock; x: number; z: number; s: number; c: number; P: [number, number, number][] }
+// cosine, its profile's triples, and whether it is a creek.
+interface FlCourse { r: Recipe; creek: boolean; b: CBlock; x: number; z: number; s: number; c: number; P: [number, number, number][] }
 const flTriples = (a: number[]) => Array.from({ length: Math.floor(a.length / 3) }, (_, i) => [a[3 * i], a[3 * i + 1], a[3 * i + 2]] as [number, number, number]);
 const FL_COURSES = new WeakMap<CityPlan, FlCourse[]>();
 export function fallsOf(plan: CityPlan): readonly FlCourse[] {
@@ -55,7 +57,7 @@ export function fallsOf(plan: CityPlan): readonly FlCourse[] {
   if (plan.ground.flat || !plan.contents) return out;
   for (const [id, rs] of plan.contents.blocks) for (const r of rs) if (r.k === "falls") {
     const [x, z, yaw] = r.at!;
-    out.push({ r, b: plan.graph.blocks[id], x, z, s: Math.sin(yaw), c: Math.cos(yaw), P: flTriples(r.prof as number[]) });
+    out.push({ r, creek: !!r.creek, b: plan.graph.blocks[id], x, z, s: Math.sin(yaw), c: Math.cos(yaw), P: flTriples(r.prof as number[]) });
   }
   return out;
 }
@@ -69,10 +71,12 @@ function flAt(P: readonly [number, number, number][], z: number): [number, numbe
   return [y0 + (y1 - y0) * t, w0 + (w1 - w0) * t];
 }
 // fallsNear gives how far (x, z) lies from the nearest waterfall's water, 0 in it and Infinity past
-// 12 m. city.ts fieldGround draws the land near it as wet rock.
-export function fallsNear(plan: CityPlan, x: number, z: number): number {
+// 12 m. city.ts fieldGround draws the land near it as wet rock, and passes `rock` to leave out the
+// creeks, whose banks are grass.
+export function fallsNear(plan: CityPlan, x: number, z: number, rock = false): number {
   let best = Infinity;
   for (const C of fallsOf(plan)) {
+    if (rock && C.creek) continue;
     const [lx, lz] = flLocal(C, x, z), z0 = C.P[0][0], z1 = C.P[C.P.length - 1][0];
     if (lz < z0 || lz > z1) continue;
     const d = Math.max(0, Math.abs(lx) - flAt(C.P, lz)[1] / 2);
@@ -95,11 +99,12 @@ export function fallsUnder(plan: CityPlan, f: number): boolean {
 }
 // fallsHomes gives the tiles whose chunks draw the waterfalls to be seen from tile (cx, cz) and the
 // rock beside them, as flat [cx, cz, ...] pairs (chunks.ts homes). Each waterfall is drawn whole by the
-// tile that holds its lip.
+// tile that holds its lip. A creek is named by the tiles it reaches, and stands on no rock face.
 export function fallsHomes(plan: CityPlan, cx: number, cz: number): number[] {
   const out: number[] = [];
-  for (const C of fallsOf(plan)) if (Math.hypot((cx + 0.5) * TILE - C.x, (cz + 0.5) * TILE - C.z) < FL_SEEN) {
-    for (let k = -FL_FLANK; k <= FL_FLANK; k++) out.push(Math.floor((C.x + k * TILE * C.c) / TILE), Math.floor((C.z - k * TILE * C.s) / TILE));
+  for (const C of fallsOf(plan)) if (Math.hypot((cx + 0.5) * TILE - C.x, (cz + 0.5) * TILE - C.z) < (C.creek ? Math.max(-C.P[0][0], C.P[C.P.length - 1][0]) + TILE * 0.71 : FL_SEEN)) {
+    const flank = C.creek ? 0 : FL_FLANK;
+    for (let k = -flank; k <= flank; k++) out.push(Math.floor((C.x + k * TILE * C.c) / TILE), Math.floor((C.z - k * TILE * C.s) / TILE));
   }
   return out;
 }
@@ -227,7 +232,7 @@ class FlMesh {
   }
 }
 // A FallsBuilder collects a chunk's moving water (decor.ts DC.falls) in its tile's coordinates.
-// A raised river is part of the streets' scene, so its aGlow is -1, which the shader reads as no light
+// A raised river or a creek is part of the streets' scene, so its aGlow is -1, which the shader reads as no light
 // and the streets' own fog. (The shader's test is at -0.5, since a faint glow can come out a little
 // below 0 at a triangle's antialiased edge.)
 const FL_RIVER = [-1, -1, -1] as const;
@@ -256,15 +261,17 @@ const FL_SLOW = 1.6, FL_PULL = 3;
 // FlRow holds a row of the water: its place down the profile, the profile's normal, the seconds
 // downstream, its whiteness, how steep it is (0 level, 1 falling), the metres run since the last drop's
 // foot (Infinity before one) and fallen since the top of this one, how many drops are above it, and how
-// far it stands out from the profile.
+// far it stands out from the profile. The rows stand FL_ROW m apart or less, and a creek's FL_CREEK_ROW
+// down to its first drop.
+const FL_ROW = 2, FL_CREEK_ROW = 6;
 interface FlRow { z: number; y: number; w: number; ny: number; nz: number; T: number; white: number; steep: number; after: number; fall: number; drop: number; out: number }
-function flRows(P: readonly [number, number, number][]): FlRow[] {
+function flRows(P: readonly [number, number, number][], creek: boolean): FlRow[] {
   const rows: FlRow[] = [];
   let T = 0, v = FL_SLOW, white = 0.15, after = Infinity, fall = 0, drop = 0;
   for (let i = 1; i < P.length; i++) {
     const [z0, y0, w0] = P[i - 1], [z1, y1, w1] = P[i], L = Math.hypot(z1 - z0, y1 - y0) || 1, steep = flEase(0.25, 0.75, (y0 - y1) / L);
     if (steep > 0.5 && fall === 0) drop++;
-    const n = Math.max(1, Math.ceil(L / 2)), ds = L / n;
+    const n = Math.max(1, Math.ceil(L / (creek && drop === 0 ? FL_CREEK_ROW : FL_ROW))), ds = L / n;
     for (let k = rows.length ? 1 : 0; k <= n; k++) {
       if (steep > 0.5) { fall += (y0 - y1) / n; v = Math.sqrt(FL_SLOW * FL_SLOW + 2 * FL_PULL * fall); white = Math.max(Math.min(white, 0.85), Math.min(0.95, 0.3 + fall * 0.16)); after = 0; }
       else { after += ds; fall = 0; v = FL_SLOW + (v - FL_SLOW) * Math.exp(-ds / 4); white = drop > 0 ? 1.25 : 0.15; }
@@ -282,29 +289,31 @@ function flRows(P: readonly [number, number, number][]): FlRow[] {
 DRAW.falls = (R, _g, s, rnd) => {
   const F = DC.falls;
   if (BATCH.dry || !F) return;
-  const [ax, az, yaw] = R.at!, sn = Math.sin(yaw), cs = Math.cos(yaw), P = flTriples(R.prof as number[]), rows = flRows(P), gr = DC.plan.ground;
+  const [ax, az, yaw] = R.at!, sn = Math.sin(yaw), cs = Math.cos(yaw), P = flTriples(R.prof as number[]), creek = !!R.creek, rows = flRows(P, creek), gr = DC.plan.ground;
   const W = (x: number, z: number): [number, number] => [ax + cs * x + sn * z, az - sn * x + cs * z];   // (This takes the recipe's frame to the world.)
   const snow = !!DC.plan.climate?.snowCover, salt = Math.floor(rnd() * 1e6);
   // `drops` holds each drop's top and foot rows.
   const drops: { top: FlRow; foot: FlRow }[] = [];
   for (const r of rows) if (r.steep > 0.5) { const d = drops[r.drop - 1]; if (d) d.foot = r; else drops[r.drop - 1] = { top: r, foot: r }; }
   const last = drops[drops.length - 1]?.foot, big = drops.filter((d) => d.foot.fall >= FL_SPLIT);
-  // The outcrops, the stones in the level water and the floodlights are the recipe's, or set by rule.
-  const outcrops = R.rocks ? flTriples(R.rocks as number[]) : big.flatMap((d) => {
+  // The outcrops, the stones in the level water and the floodlights are the recipe's, or set by rule. A
+  // creek has only its recipe's.
+  const outcrops = R.rocks ? flTriples(R.rocks as number[]) : creek ? [] : big.flatMap((d) => {
     const n = 1 + Math.floor(rnd() * 2.6), w = d.top.w, out: [number, number, number][] = [];
     for (let i = 0; i < n; i++) { const t = 0.12 + 0.5 * rnd(), z = d.top.z + (d.foot.z - d.top.z) * t; out.push([((i + 0.25 + 0.5 * rnd()) / n - 0.5) * w * 0.85, z, w * (0.07 + 0.06 * rnd())]); }
     return out;
   });
-  const boulders = R.boulders ? flTriples(R.boulders as number[]) : [
+  const boulders = R.boulders ? flTriples(R.boulders as number[]) : creek ? [] : [
     ...(last ? Array.from({ length: 7 }, () => { const w = last.w; return [(rnd() < 0.5 ? -1 : 1) * w * (0.2 + 0.42 * rnd()), last.z + 2.5 + 10 * rnd(), 0.8 + 1.5 * rnd()] as [number, number, number]; }) : []),
     ...Array.from({ length: 4 }, () => [(rnd() - 0.5) * P[0][2] * 0.8, -2 - 12 * rnd(), 0.5 + 0.6 * rnd()] as [number, number, number]).filter(([, z]) => z > P[0][0] + 4),
   ];
-  const lights = R.lights ? flTriples(R.lights as number[]) : big.flatMap((d) => [-1, 1].map((k) => [k * (d.foot.w / 2 + 1.5), d.foot.z + 5, FL_WARM] as [number, number, number]));
+  const lights = R.lights ? flTriples(R.lights as number[]) : creek ? [] : big.flatMap((d) => [-1, 1].map((k) => [k * (d.foot.w / 2 + 1.5), d.foot.z + 5, FL_WARM] as [number, number, number]));
   // A floodlight stands on the ground, or just over the water where the ground is under it.
   const lampAt = lights.map(([x, z, c]) => { const [wx, wz] = W(x, z), k = new THREE.Color(c); return { x, y: Math.max(gr.flat ? -Infinity : gr.at(wx, wz), flAt(P, z)[0]) + 0.5, z, k }; });
   // glowAt gives their light at a point. It fades with the distance from each, mostly within 30 m, and
-  // is strongest low in its drop.
-  const glowAt = (x: number, y: number, z: number): [number, number, number] => {
+  // is strongest low in its drop. (A creek's water takes none of it, and fogs as the streets do.)
+  const glowAt = (x: number, y: number, z: number): readonly [number, number, number] => {
+    if (creek) return FL_RIVER;
     let r = 0, g = 0, b = 0;
     for (const L of lampAt) {
       if (y < L.y - 3) continue;
@@ -411,7 +420,13 @@ function flIce(s: Batch, rows: FlRow[], drops: { top: FlRow; foot: FlRow }[], r:
       s.cone(x, y - h / 2, z + 0.5 + 0.5 * r(), 0.3 + 0.2 * r(), h, ICE[i % 3], 5, Math.PI);
     }
   }
-  for (const q of rows) if (q.steep < 0.5 && q.after > 3) for (const k of [-1, 1]) {
-    s.cyl(k * (q.w / 2 - 0.3 + r()), q.y + 0.1, q.z, 1.2 + 1.1 * r(), 0.16, 0xe6f0f6, 7, 0, 0, 6 * r());
-  }
+  // (The shelves stand FL_ROW m apart or less, so they run together along the bank.)
+  rows.forEach((q, i) => {
+    if (q.steep >= 0.5 || q.after <= 3) return;
+    const p = rows[i - 1] ?? q, n = Math.max(1, Math.ceil((q.z - p.z) / FL_ROW - 0.01));
+    for (let j = n - 1; j >= 0; j--) for (const k of [-1, 1]) {
+      const t = j / n, w = q.w + (p.w - q.w) * t;
+      s.cyl(k * (w / 2 - 0.3 + r()), q.y + (p.y - q.y) * t + 0.1, q.z + (p.z - q.z) * t, 1.2 + 1.1 * r(), 0.16, 0xe6f0f6, 7, 0, 0, 6 * r());
+    }
+  });
 }
