@@ -25,6 +25,7 @@ import { LAMP_SITES, PoolBuilder } from "./atmosphere.ts";
 import { truckExtents } from "./truckspec.ts";
 import type { TruckModel } from "./truckspec.ts";
 import { BAY, facadeBox, setFacadeChunk } from "./facade.ts";
+import { chunkSight } from "./chunkcull.ts";
 import { FACADE } from "./facadetiles.ts";
 import { registerTradeSpins } from "./city-whimsy/whimsy-trades.ts";
 import { PAVE_ASPHALT } from "./paving.ts";
@@ -108,7 +109,7 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
   const district = plan.district(cx, cz);
   const plates = takeSlot ? new PlateSet() : null;
   const city = T.blocks.map((b) => G.blocks[b]).filter((b) => b.inCity), water = T.blocks.map((b) => G.blocks[b]).filter((b) => b.water);
-  PLACED.frames.length = 0; PLACED.trees.length = 0; PLACED.foot.length = 0; PLACED.lots.length = 0;
+  PLACED.frames.length = 0; PLACED.trees.length = 0; PLACED.foot.length = 0; PLACED.masses.length = 0; PLACED.lots.length = 0;
   Object.assign(DC, { takeSlot, stalls: [], plates, lamps, ink: new InkBatch(), pp: null, quads: [], ads: false, mquads: [], roofs: [], tankRoofs: [], fac: city.length ? facilityAt(plan, city[0].kx, city[0].kz) : "residence", plan, cx, cz, pools: new PoolBuilder(), falls: new FallsBuilder(), lampSites: [] as number[], lampTabs: [] as number[], over: [] });
   CONTENTS.ox = ox; CONTENTS.oz = oz;
   for (const n of T.nodes) buildNode(ground, solid, lamps, plan, G.nodes[n], ox, oz, plates);
@@ -1219,6 +1220,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     group.userData.district = district;
     // (What hangs over the ground, as rectangles square to the world: occlusion.ts.)
     if (DC.over.length) group.userData.over = DC.over.map(({ q, open }) => { const xs = [q[0], q[2], q[4], q[6]], zs = [q[1], q[3], q[5], q[7]]; return { x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs), open }; });
+    if (!plan.style.theme) group.userData.sight = chunkSight(group, PLACED.masses);   // (not a themed city's, whose blocks and trades' signs move)
     registerTradeSpins(group);   // (the emblems' moving parts: whimsy-trades.ts TradeSpinners)
     if (cards) {
       let dropped = true;

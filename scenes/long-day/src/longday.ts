@@ -9,6 +9,7 @@ import type { Season } from "./climate.ts";
 import { captureCanvasClass } from "./canvas.ts";
 import { ChunkStreamer, disposeTree } from "./chunks.ts";
 import type { ChunkBuild } from "./chunks.ts";
+import { ChunkCull } from "./chunkcull.ts";
 import { OCCLUSION } from "./occlusion.ts";
 import { applyCutaway, applyDriverSpot, updateCutaway, updateDriverSpot } from "./cutaway.ts";
 import { Engine, EXACT_FOG, applyExactFog } from "./engine.ts";
@@ -75,6 +76,7 @@ import { newJourney } from "./simrun.ts";
 import { popupBlocks } from "./citypopup.ts";
 
 const STREAM_RADIUS = 3;
+const CULL_HIDDEN = true;   // (Chunks behind buildings are left out: chunkcull.ts. DEFINE it false to compare.)
 // A town with a waterfall is seen further than the others: streamed FALLS_RADIUS cells round the truck,
 // with the haze starting FALLS_HAZE of the way to the view distance instead of HAZE_START, easing from
 // one to the other over the last HAZE_EASE m of the road to the town's edge.
@@ -135,6 +137,7 @@ export type RoadPick = { road: CountryRoad; u: number; s: number; dx: number; dz
 export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   const cfg = o.cfg, T = o.test;
   let engine: Engine, streamer: ChunkStreamer, hud: Hud;
+  const chunkCull = new ChunkCull();
   let puffs: PuffSystem, kit: TruckKit, fleet: FleetBaker, truck: Truck, journey: Journey, mats: CityMaterials, director: Director, crew: Crew, dockFx: DockFx, frontDoor: FrontDoorFx;
   let other: Truck | null = null;
   const backdrop = new Backdrop();
@@ -954,7 +957,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       const road = journey.st.mode === "country" ? journey.exitRoad : null;
       // Street life around the truck (none on the open road): simulated with the journey, drawn
       // between its last two steps.
-      trafficView.time = shown; trafficView.draw(traffic, alpha, crowd.clowns, journey.plan.ground);
+      trafficView.time = shown; trafficView.draw(traffic, alpha, crowd.clowns, journey.plan.ground, CULL_HIDDEN ? engine.camera : null);
       testCam?.drawn?.();   // (the "traffic" view follows a vehicle as drawn this frame: TrafficView.vehiclePose)
       crowd.draw(crowdView, alpha, shown, journey.hourAt(shown));
       ambient.update(shown, alpha, journey.plan, testCam?.streams() ? focus : truck.root.position, inCity, blimp, cityMovers);
@@ -1035,6 +1038,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       engine.followSun(focus);
       crew.firstPerson(engine.camera);
       engine.compileStep();
+      chunkCull.update(engine.camera, streamer.chunks.values(), CULL_HIDDEN);
       engine.draw(ctx);
       // (This frame the first of a sign's shot on the road to a themed city not readied yet: the next
       // compiles for it. The preview, which scrubs, has no holds, unless a test render asks for one.)
