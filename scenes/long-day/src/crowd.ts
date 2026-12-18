@@ -547,6 +547,8 @@ export class Crowd {
         // circle bulges out past their chord by 7.6% of its radius, about 1 m.)
         const gr = plan.ground, rr = f.r + 1.8;
         let top = gr.at(f.cx, f.cz);
+        // (Off a sea cliff, over the road on top of it, so they wheel in view of the road.)
+        if (shore && (f.cx - shore.x) * shore.nx + (f.cz - shore.z) * shore.nz > 0) top = Math.max(top, plan.shoreHeight(shore, shore.x, shore.z));
         for (let k = 0; k < 8; k++) top = Math.max(top, gr.at(f.cx + rr * Math.cos(k * Math.PI / 4), f.cz + rr * Math.sin(k * Math.PI / 4)));
         f.y += top;
       }

@@ -58,6 +58,7 @@ import { CrowdView } from "./crowdview.ts";
 import { recordSkipped } from "./snap.ts";
 import { Ambient } from "./ambient.ts";
 import { Blimp } from "./blimp.ts";
+import { cliffFloor } from "./seacliff.ts";
 import { SeaLife } from "./sealife.ts";
 import { applySetts, SETT_WET } from "./city-victorian/victorian-street.ts";
 import { applyCandyPaving } from "./city-whimsy/whimsy-street.ts";
@@ -774,12 +775,13 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
           // CONE_M metres for each such span. A camera crossing a terrace's edge upwards then
           // climbs a tier over at most CONE_S seconds, in steps of CONE_M / CONE_N metres, and a
           // camera starting or stopping fades the cone in and out with its speed.
-          let floor = gr.at(pos.x, pos.z);
+          const ground = (x: number, z: number) => cliffFloor(journey.plan, x, z, gr.at(x, z));
+          let floor = ground(pos.x, pos.z);
           const dx = pos.x - from.x, dz = pos.z - from.z, d = Math.hypot(dx, dz);
           const L = cut || dt <= 0 ? 0 : Math.min(CONE_M, d / dt * CONE_S);
           if (L > 1e-3) for (let i = 1; i <= CONE_N; i++) {
             const k = L * i / CONE_N;
-            floor = Math.max(floor, gr.at(pos.x + dx / d * k, pos.z + dz / d * k) - CONE_M * i / CONE_N);
+            floor = Math.max(floor, ground(pos.x + dx / d * k, pos.z + dz / d * k) - CONE_M * i / CONE_N);
           }
           // Coming down (off a raised lot, or once the cone has passed) it sinks at most CONE_DROP
           // metres a second.

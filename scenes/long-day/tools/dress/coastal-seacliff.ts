@@ -2,5 +2,6 @@
 // its stock files. tools/dress/kit.ts has what it is written with.
 import { dresser } from "./kit.ts";
 
-const D = await dresser("coastal-seacliff");
+// (Its stock is the hill town tools/cliffdraft.ts drafted; DRESS_STOCK holds the flat town before it.)
+const D = await dresser("coastal-seacliff", { stock: "222baeb" });
 D.write();
