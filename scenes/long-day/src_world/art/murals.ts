@@ -13,5 +13,13 @@ import { paintLockKeeper } from "./mural-lockKeeper.ts";
 import { paintNightBarge } from "./mural-nightBarge.ts";
 import { paintBloom } from "./mural-bloom.ts";
 import { paintSkyline } from "./mural-skyline.ts";
+import { paintBlastFurnace } from "./mural-blastFurnace.ts";
+import { paintHighSteel } from "./mural-highSteel.ts";
+import { paintRollingMill } from "./mural-rollingMill.ts";
+import { paintOreTrain } from "./mural-oreTrain.ts";
+import { paintScrapCrane } from "./mural-scrapCrane.ts";
+import { paintNightShift } from "./mural-nightShift.ts";
+import { paintMillPortrait } from "./mural-millPortrait.ts";
+import { paintTrussBridge } from "./mural-trussBridge.ts";
 
-export const MURAL_PAINTINGS: Record<(typeof MURALS)[number], (g: CanvasRenderingContext2D) => void> = { canalHeron: paintCanalHeron, pourer: paintPourer, koi: paintKoi, lockKeeper: paintLockKeeper, nightBarge: paintNightBarge, bloom: paintBloom, skyline: paintSkyline };
+export const MURAL_PAINTINGS: Record<(typeof MURALS)[number], (g: CanvasRenderingContext2D) => void> = { canalHeron: paintCanalHeron, pourer: paintPourer, koi: paintKoi, lockKeeper: paintLockKeeper, nightBarge: paintNightBarge, bloom: paintBloom, skyline: paintSkyline, blastFurnace: paintBlastFurnace, highSteel: paintHighSteel, rollingMill: paintRollingMill, oreTrain: paintOreTrain, scrapCrane: paintScrapCrane, nightShift: paintNightShift, millPortrait: paintMillPortrait, trussBridge: paintTrussBridge };

@@ -11,7 +11,8 @@ export const FACADE_TILE = 128, FACADE_GRID = 8, FACADE_TILE_ROWS = 16, FACADE_V
 export const MURAL_W = 512, MURAL_H = 160, MURAL_COLS = 2, MURAL_BASE = 256;
 // A mural is floodlit after dark by MURAL_LAMPS gooseneck lamps spaced evenly along its top.
 export const MURAL_LAMPS = 3;
-export const MURALS = ["canalHeron", "pourer", "koi", "lockKeeper", "nightBarge", "bloom", "skyline"] as const;
+export const MURALS = ["canalHeron", "pourer", "koi", "lockKeeper", "nightBarge", "bloom", "skyline",
+  "blastFurnace", "highSteel", "rollingMill", "oreTrain", "scrapCrane", "nightShift", "millPortrait", "trussBridge"] as const;
 export const FACADE_ROWS = FACADE_TILE_ROWS + Math.ceil(MURALS.length / MURAL_COLS) * MURAL_H / FACADE_TILE;
 export const FACADE = {
   OFFICE: 0, PUNCHED: 1, DECO: 2, RESIDENTIAL: 3, STOREFRONT: 4, INDUSTRIAL: 5, DOCK: 6, BLANK: 7,

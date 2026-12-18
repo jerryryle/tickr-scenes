@@ -12,106 +12,24 @@ import { DC } from "./decor.ts";
 import { MURAL_BASE, MURAL_LAMPS, MURALS } from "./facadetiles.ts";
 
 // ---- murals ---------------------------------------------------------------------------------
-// A mural is flat shapes in bold colours on a panel `w` by `h`. `poly` paints a convex outline, given
-// in metres from the panel's lower left corner and cut to its edges. Each shape lies on a layer of
-// its own, MURAL_LIFT proud of the one before, unless `same` keeps it on the last shape's layer.
-// Shapes share a layer where none covers another of a different colour.
-const MURAL_LIFT = 0.004;
-type MuralPt = [number, number];
-type MuralPoly = (pts: MuralPt[], c: number, same?: boolean) => void;
-function muralClip(pts: MuralPt[], w: number, h: number): MuralPt[] {
-  for (const [ax, k, sgn] of [[0, 0, 1], [0, w, -1], [1, 0, 1], [1, h, -1]] as const) {
-    const out: MuralPt[] = [];
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i], q = pts[(i + 1) % pts.length], dp = (p[ax] - k) * sgn, dq = (q[ax] - k) * sgn;
-      if (dp >= 0) out.push(p);
-      if (dp >= 0 !== dq >= 0) { const f = dp / (dp - dq); out.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]); }
-    }
-    pts = out;
-  }
-  return pts;
-}
-const muralDisc = (x: number, y: number, r: number, n = 18, ry = r): MuralPt[] => Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * Math.PI * 2) * r, y + Math.sin((i / n) * Math.PI * 2) * ry]);
-const POLY_MURALS: Record<string, { bg: number; paint: (poly: MuralPoly, w: number, h: number) => void }> = {
-  // A sun rises over hills, and its rays cross the whole wall.
-  sunrise: { bg: 0x1f5f8a, paint: (poly, w, h) => {
-    const cx = w * 0.5, cy = h * 0.22;
-    for (let i = 0; i < 16; i += 2) { const a = (i / 16) * Math.PI, b = ((i + 1) / 16) * Math.PI, R = w * 2; poly([[cx, cy], [cx + Math.cos(a) * R, cy + Math.sin(a) * R], [cx + Math.cos(b) * R, cy + Math.sin(b) * R]], 0xf2a43a, i > 0); }
-    poly(muralDisc(cx, cy, h * 0.5), 0xf7e2a8); poly(muralDisc(cx, cy, h * 0.4), 0xe8532f);
-    poly(muralDisc(w * 0.16, -h * 0.5, w * 0.36, 18, h * 0.8), 0x2f8a6a); poly(muralDisc(w * 0.82, -h * 0.5, w * 0.42, 18, h * 0.86), 0x1d6a5c); poly(muralDisc(w * 0.5, -h * 0.62, w * 0.34, 18, h * 0.78), 0x7ab648);
-  } },
-  // Seventies supergraphic bands run along the wall and sweep up it.
-  bands: { bg: 0xf2e3c2, paint: (poly, w, h) => {
-    const C = [0x7a2e2a, 0xd2492a, 0xf08c2e, 0xf7c64a, 0x2f8f8a], t = h * 0.15;
-    C.forEach((c, i) => { const y = h * 0.1 + i * t, x = w * 0.38; poly([[0, y], [x, y], [x + h * 0.3, y + h * 0.3], [x + h * 0.3 - t * 0.7, y + h * 0.3 + t * 0.7], [x - t * 0.41, y + t], [0, y + t]], c); poly([[x + h * 0.3 - t * 0.7, y + h * 0.3 + t * 0.7], [x + h * 0.3, y + h * 0.3], [w, y + h * 0.3 + (w - x - h * 0.3)], [w, y + h * 0.3 + (w - x - h * 0.3) + t * 1.41]], c); });
-  } },
-  // A ladle pours iron beside a great gear, for the town's trade.
-  pour: { bg: 0x23303f, paint: (poly, w, h) => {
-    const gx = w * 0.68, gy = h * 0.5, R = h * 0.44;
-    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a), k = R * 0.14; poly([[gx - dy * k, gy + dx * k], [gx + dy * k, gy - dx * k], [gx + dx * R * 1.16 + dy * k * 0.7, gy + dy * R * 1.16 - dx * k * 0.7], [gx + dx * R * 1.16 - dy * k * 0.7, gy + dy * R * 1.16 + dx * k * 0.7]], 0x4fa3a0, i > 0); }
-    poly(muralDisc(gx, gy, R), 0x4fa3a0, true); poly(muralDisc(gx, gy, R * 0.66), 0x23303f); poly(muralDisc(gx, gy, R * 0.3), 0xf2d9a0);
-    const lx = w * 0.27, ly = h * 0.68, s = h * 0.24;
-    poly([[lx + s * 0.75, ly], [lx + s * 1.1, ly - s * 0.1], [lx + s * 1.5, 0], [lx + s * 1.0, 0]], 0xff8a1e); poly([[lx + s * 0.85, ly], [lx + s * 1.0, ly], [lx + s * 1.38, 0], [lx + s * 1.16, 0]], 0xffe08a);
-    poly([[lx - s * 1.1, ly + s * 0.5], [lx + s * 1.05, ly + s * 0.05], [lx + s * 0.35, ly - s * 1.05], [lx - s * 0.95, ly - s * 0.75]], 0xd2492a); poly([[lx - s * 1.16, ly + s * 0.72], [lx + s * 1.1, ly + s * 0.22], [lx + s * 1.05, ly], [lx - s * 1.2, ly + s * 0.48]], 0xf2d9a0);
-    for (let i = 0; i < 7; i++) poly(muralDisc(lx + s * (1.2 + Math.sin(i * 2.4) * 0.9), h * (0.08 + 0.05 * i), h * 0.018 + 0.03, 6), 0xffe08a, i > 0);
-  } },
-  // Tall poppies stand against a pale sky.
-  poppies: { bg: 0x9fd3d8, paint: (poly, w, h) => {
-    poly([[0, 0], [w, 0], [w, h * 0.2], [0, h * 0.3]], 0x3f8f4f);
-    const n = Math.max(3, Math.round(w / 2.6));
-    const flowers = Array.from({ length: n }, (_, i) => ({ i, x: w * (i + 0.5) / n, y: h * (0.55 + 0.2 * Math.sin(i * 2.3 + 0.6)), r: h * (0.17 + 0.04 * Math.sin(i * 1.7)), c: i % 3 === 1 ? 0xf2a43a : 0xe03a2c }));
-    for (const { i, x, y } of flowers) { poly([[x - 0.09, 0], [x + 0.09, 0], [x + 0.09, y], [x - 0.09, y]], 0x23653a, i > 0); poly(muralDisc(x + 0.5, h * 0.28, 0.55, 8, 0.2), 0x23653a, true); }
-    // (Neighbouring flowers overlap, so every other one is painted first, and the rest over them.)
-    for (const odd of [0, 1]) {
-      const row = flowers.filter((f) => f.i % 2 === odd);
-      for (let k = 0; k < 5; k++) row.forEach(({ i, x, y, r, c }, j) => { const a = (k / 5) * Math.PI * 2 + i; poly(muralDisc(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.6, 10), k % 2 ? c : shade(c, 0.85), j > 0); });
-      row.forEach(({ x, y, r }, j) => poly(muralDisc(x, y, r * 0.32, 10), 0x2a1a2a, j > 0));
-    }
-  } },
-  // A heron flies past the sun, cut from triangles.
-  heron: { bg: 0xf0b63c, paint: (poly, w, h) => {
-    poly(muralDisc(w * 0.7, h * 0.62, h * 0.3), 0xf7ead0);
-    const X = (x: number) => w * 0.5 + (x - 0.5) * h * 1.7, Y = (y: number) => h * y, p = (c: number, ...v: number[]) => poly(Array.from({ length: v.length / 2 }, (_, i) => [X(v[i * 2]), Y(v[i * 2 + 1])] as MuralPt), c);
-    p(0x24406a, 0.4, 0.42, 0.56, 0.5, 0.2, 0.96); p(0x3f78b0, 0.44, 0.44, 0.6, 0.52, 0.42, 0.98); p(0x7fb6d8, 0.5, 0.46, 0.63, 0.52, 0.6, 0.86);
-    p(0x24406a, 0.34, 0.36, 0.64, 0.46, 0.66, 0.56, 0.4, 0.48); p(0xe9eef2, 0.62, 0.47, 0.78, 0.6, 0.76, 0.66, 0.64, 0.56); p(0x24406a, 0.74, 0.6, 0.84, 0.66, 0.76, 0.7); p(0xd2492a, 0.81, 0.64, 0.98, 0.62, 0.82, 0.68);
-    p(0xd2492a, 0.36, 0.38, 0.08, 0.28, 0.08, 0.25, 0.38, 0.35);
-    for (let i = 0; i < 5; i++) poly([[0, h * (0.02 + i * 0.045)], [w, h * (0.02 + i * 0.045)], [w, h * (0.04 + i * 0.045)], [0, h * (0.04 + i * 0.045)]], 0x2f8f8a, i > 0);
-  } },
-};
-const MURAL_OUT = 0.06;   // m: a painted mural stands this far proud of its wall
-// A mural fills a wall square to the block from (a0, n0) to (a1, n1) in side `side`'s frame, left to
-// right for someone facing it, between heights y0 and y1. A painted one (`art` among facadetiles.ts
-// MURALS) is a wall quad showing its painting from the facade atlas; the others are POLY_MURALS' shapes.
+// A mural is a painting from the facade atlas (src/facadetiles.ts MURALS, painted in
+// src_world/art/) on one wall quad, square to the block from (a0, n0) to (a1, n1) in side `side`'s
+// frame, left to right for someone facing it, between heights y0 and y1. Gooseneck lamps over its
+// top edge floodlight it after dark (facade.ts), each lens a streetlight's glow (aux.z -2).
+const MURAL_OUT = 0.06;   // m: a mural stands this far proud of its wall
 DRAW.mural = (R, _g, s) => {
   const side = R.side as number, [px, pz] = frontPt(side, R.a0 as number, R.n0 as number), [qx, qz] = frontPt(side, R.a1 as number, R.n1 as number);
-  const y0 = R.y0 as number, h = (R.y1 as number) - y0, w = Math.hypot(qx - px, qz - pz), ux = (qx - px) / w, uz = (qz - pz) / w, nx = -uz, nz = ux;
-  const painted = (MURALS as readonly string[]).indexOf(R.art as string);
-  if (painted >= 0) {
-    s.wall(px + nx * MURAL_OUT, pz + nz * MURAL_OUT, qx + nx * MURAL_OUT, qz + nz * MURAL_OUT, y0, y0 + h, 0xffffff, MURAL_BASE + painted, 0, 1, 0, 1);
-    // Its floodlights (facade.ts lights the painting under them after dark): gooseneck arms over its
-    // top edge, each head's lens a streetlight's glow (aux.z -2).
-    const yaw = Math.atan2(-nz, nx), top = y0 + h + 0.3;
-    for (let i = 0; i < MURAL_LAMPS; i++) {
-      const u = w * (i + 0.5) / MURAL_LAMPS, x = px + ux * u, z = pz + uz * u;
-      s.box(x + nx * 0.45, top, z + nz * 0.45, 0.9, 0.06, 0.06, 0x2a2d30, yaw);
-      s.box(x + nx * 0.95, top - 0.05, z + nz * 0.95, 0.3, 0.16, 0.34, 0x2a2d30, yaw);
-      s.aux.set(0, 0, -2);
-      s.box(x + nx * 0.95, top - 0.14, z + nz * 0.95, 0.24, 0.03, 0.28, 0xfff0d0, yaw);
-      s.aux.set(0, 0, -1);
-    }
-    return;
+  const y0 = R.y0 as number, y1 = R.y1 as number, w = Math.hypot(qx - px, qz - pz), ux = (qx - px) / w, uz = (qz - pz) / w, nx = -uz, nz = ux;
+  s.wall(px + nx * MURAL_OUT, pz + nz * MURAL_OUT, qx + nx * MURAL_OUT, qz + nz * MURAL_OUT, y0, y1, 0xffffff, MURAL_BASE + (MURALS as readonly string[]).indexOf(R.art as string), 0, 1, 0, 1);
+  const yaw = Math.atan2(-nz, nx), top = y1 + 0.3;
+  for (let i = 0; i < MURAL_LAMPS; i++) {
+    const u = w * (i + 0.5) / MURAL_LAMPS, x = px + ux * u, z = pz + uz * u;
+    s.box(x + nx * 0.45, top, z + nz * 0.45, 0.9, 0.06, 0.06, 0x2a2d30, yaw);
+    s.box(x + nx * 0.95, top - 0.05, z + nz * 0.95, 0.3, 0.16, 0.34, 0x2a2d30, yaw);
+    s.aux.set(0, 0, -2);
+    s.box(x + nx * 0.95, top - 0.14, z + nz * 0.95, 0.24, 0.03, 0.28, 0xfff0d0, yaw);
+    s.aux.set(0, 0, -1);
   }
-  const M = POLY_MURALS[R.art as string];
-  let e = 0.05;
-  const poly: MuralPoly = (pts, c, same = false) => {
-    if (!same) e += MURAL_LIFT;
-    const P = muralClip(pts, w, h);
-    if (P.length < 3) return;
-    const at = ([u, v]: MuralPt): [number, number, number] => [px + ux * u + nx * e, y0 + v, pz + uz * u + nz * e];
-    for (let i = 1; i + 1 < P.length; i++) { const a = at(P[0]), b = at(P[i]), d = at(P[i + 1]), A = (P[i][0] - P[0][0]) * (P[i + 1][1] - P[0][1]) - (P[i + 1][0] - P[0][0]) * (P[i][1] - P[0][1]); if (Math.abs(A) > 1e-6) s.tri(...a, ...b, ...d, c, [nx, 0, nz]); }
-  };
-  poly([[0, 0], [w, 0], [w, h], [0, h]], M.bg);
-  M.paint(poly, w, h);
 };
 
 // ---- the ground -------------------------------------------------------------------------------
