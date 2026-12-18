@@ -16,7 +16,8 @@
 // 6. The street profile is continuous, C1 and flat over the mouths, `at` is continuous off the
 //    blocks, and it equals `face` on the pavement and each lot's base on its lot (sampled over it).
 //    A hill town with no lot above its block's base fails, and so does a land block whose junctions
-//    are not at one height and which the height field does not answer (Ground.sloped).
+//    are not at one height and which the height field does not answer (Ground.sloped). A level block
+//    that its file marks `field` is answered by the field as well, and the mark changes no other block.
 // 7. A microbench of `at` over 10^6 points in the town and around it, and over 10^6 points in the
 //    sloped blocks alone, reports its time per call, the least of three runs, which fails nothing,
 //    as other work on the machine changes it. Over the first 10^5 points of each, a call looks at
@@ -535,6 +536,13 @@ if ((globalThis as any).process.argv[2] === "sweep") {
     const hs = B.faces.flatMap((f) => [gr.node(G.streets[f >> 1].n0), gr.node(G.streets[f >> 1].n1)]);
     if (Math.max(...hs) !== Math.min(...hs) && !gr.sloped(B.id)) fail(`block ${B.kx},${B.kz}: sloping, and the height field does not answer it`);
     if (gr.sloped(B.id)) slopedN++;
+  }
+  // (A level block marked `field` in the file is answered by the height field too, and one that is not stays level.)
+  {
+    const L = F.blocks.map((b) => G.blockAt(b.at[0], b.at[1])!), levelAt = (B: typeof L[number]) => B.inCity && !B.water && !gr.sloped(B.id), i = L.findIndex(levelAt);
+    const M = new CityPlan(F.key, cityStyleOf(F), F.key, { ...F, blocks: F.blocks.map((b, k) => (k === i ? { ...b, field: true as const } : b)) }).ground;
+    if (i < 0 || !M.sloped(L[i].id) || M.blockBase(L[i].id) !== gr.blockBase(L[i].id)) fail("a level block marked `field` is not answered by the height field, or its base moves");
+    for (const B of L) if (B.id !== L[i].id && M.sloped(B.id) !== gr.sloped(B.id)) fail(`block ${B.kx},${B.kz}: another block's mark changes it`);
   }
   let rnd = 12345;
   const next = () => { rnd = (rnd * 1103515245 + 12345) >>> 0; return rnd / 4294967296; };

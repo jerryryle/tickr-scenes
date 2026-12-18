@@ -208,7 +208,9 @@ The file holds these parts.
 3. **Gates** are where country roads meet the town: the way in first, then the ways out, each the
    outer end of a street. A gate the sea closed is `null`.
 4. **Blocks** carry their district, their facility, whether they are water or a park, and their
-   facility's front doors, at most one a side. A hand-shaped block may list its own `lots`.
+   facility's front doors, at most one a side. A hand-shaped block may list its own `lots`. In a hill
+   town, `field: true` gives a block whose junctions share one height the height field's ground in place
+   of a level one, as a creek's banks need.
 5. A format-2 file's **field** is the height field the drafting tool bakes for its sloped blocks: a
    grid of heights 2 m apart, packed as letters (`CityFileField` in `src/cityfile.ts`).
 6. The town's **sea**, if it has one, gives its side and its shore's depth every 5 m, and its
