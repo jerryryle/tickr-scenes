@@ -33,7 +33,6 @@ export const PLE_FIELDS: Record<string, string[]> = {
   pleBooth: [],                          // a telephone box
   pleFence: ["n"],                       // n m of white picket fence
   pleCarport: ["c", "wall", "out"],             // a carport with a finned car in it
-  pleCar: ["c"],                         // a finned car
   pleDrive: [], pleTicket: [], pleDiner: [], pleStand: [], pleRocket: [], pleMarquee: ["w"],
 };
 

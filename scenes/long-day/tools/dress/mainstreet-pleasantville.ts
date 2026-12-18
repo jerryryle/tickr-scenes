@@ -12,6 +12,8 @@ const RIALTO: [number, number, number] = [429.81 + Math.cos(0.013159) * 29.2 + M
 // The landmarks (pleasantville-dress.ts). Each takes the place of the stock trees, car parks and small
 // things that stood in its yard; the buildings and their doors stay.
 const yards: [number, number, number][] = [[333, 155, 17], [-83, 157, 13.5], [-171, 249, 10.5], [325, -143, 11], [PLE_TOWER[0], PLE_TOWER[1], 8], ...PLE_TALL.map(([x, z]): [number, number, number] => [x, z, 5])];
+// (The trees that would hide a landmark from the road beside it.)
+const views: [number, number, number][] = [[333, 155, 27], [-84, 151, 27], [-171, 249, 25], [325, -143, 28]];
 const LOOSE = ["tree", "conifer", "carPark", "planter", "shed", "containers"];
 // (A recipe whose frame is its tile's corner holds its own x and z.)
 const placeOf = (r: any): [number, number] => r.x !== undefined ? [r.at[0] + Math.cos(r.at[2]) * r.x + Math.sin(r.at[2]) * r.z, r.at[1] - Math.sin(r.at[2]) * r.x + Math.cos(r.at[2]) * r.z] : [r.at[0], r.at[1]];
@@ -19,6 +21,7 @@ D.edit((r, { street }) => {
   if (!r.at || !LOOSE.includes(r.k)) return;
   const [x, z] = placeOf(r);
   if (yards.some(([a, b, q]) => Math.hypot(x - a, z - b) < q)) return false;
+  if (r.k === "tree" && views.some(([a, b, q]) => Math.hypot(x - a, z - b) < q)) return false;
   if (street && r.k === "tree" && Math.hypot(x - RIALTO[0], z - RIALTO[1]) < 7) return false;   // (from under the Rialto's canopy)
 });
 D.addToBlock(245, "pleDrive", [346, 154, Math.PI / 2 - 0.0873]);
@@ -74,7 +77,7 @@ for (const [st] of busy) for (const f of [2 * st.id, 2 * st.id + 1]) {
 
 // Giant things on the roofs near where the truck goes: food and play on the shops, the space age on the works.
 for (const [uses, kinds, count, w0] of [[["shop", "tower"], [0, 1, 2, 3, 4, 5, 6], 130, 4], [["works"], [7, 8, 9], 110, 4]] as const) {
-  const spots = D.buildings("lotBuilding").filter((b) => (uses as readonly string[]).includes(b.r.use as string) && b.w > 6 && b.d > 5).map((b) => ({ b, x: b.at[0], z: b.at[1] }));
+  const spots = D.buildings("lotBuilding").filter((b) => (uses as readonly string[]).includes(b.r.use as string) && b.w > 6 && b.d > 5 && !PLE_TALL.some(([x, z]) => Math.hypot(b.at[0] - x, b.at[1] - z) < 30)).map((b) => ({ b, x: b.at[0], z: b.at[1] }));
   const { picks, share } = D.bestSpots(spots, count, 38);
   let i = 0;
   for (const p of picks) {

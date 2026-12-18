@@ -380,6 +380,28 @@ seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It coun
 moments, and prints the share that show something of the city's own large enough to read, the kinds
 that carry them, and the peak triangles and draw calls beside the city's saved baseline.
 
+#### Pleasantville
+
+Pleasantville is a small town in the 1950s, mad about the space age and about its supper. Its trim
+carries most glances, because half of them are stops, where the camera is low and close to a wall.
+
+1. **Trim and lamps** are on every street. Houses have striped awnings, shops have a checkered fascia
+   with a lit tube and a fin, works have starbursts and boomerangs painted from near the ground up, and
+   park pavilions have striped tent roofs. The starbursts and tubes shine after dark.
+2. **Recipes** follow the streets the truck drives most: bunting over the road, signs that spell a
+   word, drinks machines, telephone boxes, picket fences, carports with finned cars, and giant food
+   and rockets on the roofs. A third of the roof things turn.
+3. **Tall signs** (`PLE_TALL` in `src/city-mainstreet/pleasantville-look.ts`) stand all over town: a
+   cone, a doughnut, a television and others on striped masts, with a milkshake for a water tower
+   (`PLE_TOWER`). The dressing script reads the same lists to clear their yards.
+4. **Landmarks** are the Starlite drive-in, whose screen plays the city's four painted frames, the
+   Comet diner, the bandstand, the rocket playground and the Rialto picture house.
+5. **Movers** are three flying saucers with green beams, carhops on skates, the turning signs and the
+   searchlights of the drive-in and the Rialto.
+
+Most signs are lettered in the solid batch with `pleWord`. Few of the town's chunks have a lamp batch,
+and each chunk given one costs a draw call, so only the Rialto and the drive-in's ticket booth use it.
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
