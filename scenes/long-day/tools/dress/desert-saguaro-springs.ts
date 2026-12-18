@@ -19,6 +19,7 @@ D.edit((r, { block, street }) => {
     if (r.use === "house" || r.use === "shop") { if (D.rand(r.at![0], r.at![1], 9) < 0.12) r.wall = 0xf4ead8; }
     r.s = s;
   }
+  if (r.k === "conifer" && block) { const [x, z] = frameApply({ ox: r.at![0], oz: r.at![1], rot: r.at![2] }, r.x as number, r.z as number); sagBlockTrees.push([block.id, [x, z, 0], undefined]); return false; }
   if (r.k !== "tree") return;
   const t = r.t as [number, number] | undefined, f = r.at ?? [t![0] * BLOCK, t![1] * BLOCK, 0], [x, z] = frameApply({ ox: f[0], oz: f[1], rot: f[2] }, r.x as number, r.z as number), at: Place = [x, z, f[2]], u = sagR(at, 1);
   if (u > 0.86) return;   // (a palo verde, as the stock tree is drawn in this city's look)
@@ -34,23 +35,67 @@ for (const [id, at] of sagStreetTrees) {
 }
 for (const [id, at, y] of sagBlockTrees) {
   const v = sagKind(sagR(at, 3)), up = y !== undefined;
+  // (In the middle of a block most of a cactus is hidden, so there it is an agave, or nothing.)
+  if (!up && D.nearShare(at[0], at[1], 45) < 0.004) continue;
   D.addToBlock(id, "sagPlant", at, { v: up && v < 2 ? 3 : v, h: Math.round((v < 2 ? 5.5 + sagR(at, 4) * 4 : v === 2 ? 4.4 : 3.6) * 10) / 10, ...(up ? { y } : {}) });
 }
 console.log(`trees: ${sagStreetTrees.length} on streets, ${sagBlockTrees.length} on blocks`);
 
-// The mission, on the roof of the shop that closes 46th St; and the great jar where 43rd and 44th St end.
+// The landmarks stand where they stand, however full the tile.
 D.cap = Infinity;
 const sagShops = D.buildings("lotBuilding"), sagNear = (x: number, z: number) => sagShops.slice().sort((p, q) => Math.hypot(p.at[0] - x, p.at[1] - z) - Math.hypot(q.at[0] - x, q.at[1] - z))[0];
+const sagIn = (b: (typeof sagShops)[number], u: number, v: number): [number, number] => frameApply({ ox: b.at[0], oz: b.at[1], rot: b.at[2] }, u, v);
+// Bare ground of radius r inside a block, at least `edge` m behind every pavement and off the truck's way, nearest (x, z).
+const sagTaken: [number, number, number][] = [];
+function sagOpen(id: number, r: number, edge: number, near?: [number, number]): [number, number] | null {
+  const b = D.blocks.find((q) => q.id === id)!, G = D.G, [cx, cz] = near ?? [b.x, b.z], pts = D.use().pts, spots: [number, number][] = [];
+  for (let x = b.x - 34; x <= b.x + 34; x += 2) for (let z = b.z - 34; z <= b.z + 34; z += 2) spots.push([x, z]);
+  const bare = (x: number, z: number) => {
+    if (G.blockAt(x, z)?.id !== id || sagTaken.some(([a, c, q]) => Math.hypot(a - x, c - z) < q + r + 0.5)) return false;
+    if (b.b.faces.some((f) => { const st = G.streets[f >> 1], [s, n] = G.toStreet(st.id, x, z); return s > -4 && s < st.len + 4 && Math.abs(n) < st.half + r + edge; })) return false;
+    for (let i = 0; i < 17; i++) { const a = i * 0.785, k = i ? r * (i > 8 ? 0.55 : 1) : 0, y = D.topAt(x + Math.cos(a) * k, z + Math.sin(a) * k); if (y > 0.45) return false; }
+    return !pts.some((p) => Math.hypot(p[0] - x, p[1] - z) < r + 5);
+  };
+  return spots.sort((p, q) => Math.hypot(p[0] - cx, p[1] - cz) - Math.hypot(q[0] - cx, q[1] - cz)).find(([x, z]) => bare(x, z)) ?? null;
+}
+const sagAt = (x: number, z: number): number => D.blockAt(x, z)!.id;
+// The mission, on the roof of the shop that closes 46th St; and the great jar where 43rd and 44th St end.
 {
-  const b = sagNear(593, -153), [x, z] = frameApply({ ox: b.at[0], oz: b.at[1], rot: b.at[2] }, 0, -b.d / 2);
+  const b = sagNear(593, -153), [x, z] = sagIn(b, 0, -b.d / 2);
   b.r.wall = 0xf4ead8;
-  console.log(`mission on ${JSON.stringify(b.r)} of block ${b.block.id}, ${b.w.toFixed(1)} x ${b.d.toFixed(1)}`);
   D.addToBlock(b.block.id, "sagMission", [x, z, b.at[2]], { y: 4.35 });
+  const id = sagAt(694, -324), p = sagOpen(id, 7, 2) ?? sagOpen(id, 5.5, 1);
+  console.log(`jar at ${p}`);
+  if (p) { D.addToBlock(id, "sagOlla", [p[0], p[1], 0]); sagTaken.push([p[0], p[1], 7]); }
+}
+// The hot-spring plaza, and cactus gardens in the parks.
+const sagPools: [number, number][] = [], sagGreens = new Set([sagAt(694, -324)]);
+for (const [x, z] of [[286, -146], [337, -138], [527, -79], [699, 290], [-137, 288], [-34, 386], [-126, 469], [-321, 399]]) {
+  const id = sagAt(x, z), big = sagOpen(id, 4.6, 4), p = big ?? sagOpen(id, 3.4, 3);
+  if (p) { D.addToBlock(id, "sagSpring", [p[0], p[1], D.rand(x, z, 4) * 6], { r: big ? 3.6 : 2.5, steam: true }); sagTaken.push([p[0], p[1], big ? 4.6 : 3.4]); sagPools.push(p); if (x !== -321) sagGreens.add(id); }
+  let beds = 0, cacti = 0;
+  for (let i = 0; i < 4; i++) { const q = sagOpen(id, 1.7, 1, [x + Math.cos(i * 1.6) * 14, z + Math.sin(i * 1.6) * 14]); if (q) { D.addToBlock(id, "sagBed", [q[0], q[1], i], { r: 1.6, c: i }); sagTaken.push([q[0], q[1], 1.7]); beds++; } }
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, q = sagOpen(id, 0.8, 0.5, [x + Math.cos(a) * (8 + i * 1.5), z + Math.sin(a) * (8 + i * 1.5)]); if (q) { D.addToBlock(id, "sagPlant", [q[0], q[1], a], { v: i % 4 === 3 ? 2 : i % 4 === 2 ? 4 : 1, h: i % 4 < 2 ? 7.5 + (i % 3) * 1.3 : 4.2 }); sagTaken.push([q[0], q[1], 1.4]); cacti++; } }
+  console.log(`garden ${id}: ${p ? "spring" : "no spring"}, ${beds} beds, ${cacti} cacti`);
 }
 D.cap = 12_000;
+// Windpumps in the open middles of blocks, blue domes and white bell gables on the shops' roofs, each where the truck most often passes.
+{
+  const pumps = D.blocks.filter((b) => b.b.inCity && !b.b.water && !sagGreens.has(b.id) && D.fits(b.x, b.z)).flatMap((b) => { const p = sagOpen(b.id, 2.4, 2); return p ? [{ x: p[0], z: p[1], id: b.id }] : []; });
+  const got = D.bestSpots(pumps, 22, 75);
+  for (const p of got.picks) { D.addToBlock(p.id, "sagPump", [p.x, p.z, D.rand(p.x, p.z) * 6]); sagTaken.push([p.x, p.z, 4]); }
+  // (A bell gable stands on a level stretch of roof, clear of what else is up there.)
+  const flat = (b: (typeof sagShops)[number]) => { const y = [-3.2, -1.6, 0, 1.6, 3.2].flatMap((u) => [1.05, 1.75].map((v) => D.topAt(...sagIn(b, u, -b.d / 2 + v)))); return Math.max(...y) - Math.min(...y) < 0.06; };
+  const low = sagShops.filter((b) => b.r.use === "shop" && b.w > 7.4 && b.d > 7 && D.fits(b.at[0], b.at[1])).map((b) => ({ x: b.at[0], z: b.at[1], b }));
+  const bells = D.bestSpots(low.filter((l) => flat(l.b)), 16, 60), rest = low.filter((l) => !bells.picks.includes(l)), domes = D.bestSpots(rest, 16, 60);
+  for (const { b } of bells.picks) { const [x, z] = sagIn(b, 0, -b.d / 2 + 1.4); D.addToBlock(b.block.id, "sagBells", [x, z, b.at[2]], { y: Math.round(D.topAt(x, z) * 100) / 100 }); }
+  for (const { b } of domes.picks) { const q = D.roofSpot(b, 5, 5); if (q) D.addToBlock(b.block.id, "sagDome", q.at, { y: q.y, r: 2.4 }); }
+  console.log(`pumps near ${got.share.toFixed(2)} of the time, bells ${bells.share.toFixed(2)}, domes ${domes.share.toFixed(2)}`);
+}
 
 // Garden walls, springs and beds in the open ground behind the pavements, busiest streets first.
-let sagWalls = 0, sagSprings: [number, number][] = [], sagPotN = 0;
+let sagWalls = 0, sagPotN = 0;
+const sagSprings = sagPools.slice();
 const sagRank = new Map(D.busiest(400).map(([st], i) => [st.id, i]));
 const sagFaces = D.blocks.filter((b) => b.b.inCity).flatMap((b) => D.faces(b.id).map((f) => [b.id, f] as const)).sort((p, q) => (sagRank.get(p[1] >> 1) ?? 999) - (sagRank.get(q[1] >> 1) ?? 999));
 const sagUsed = new Set<string>();
@@ -61,7 +106,7 @@ for (const [id, f] of sagFaces) {
     if (sagUsed.has(key)) continue;
     sagUsed.add(key);
     if (len >= 7 && sagSprings.every(([x, z]) => Math.hypot(x - st.at[0], z - st.at[1]) > 170) && D.strips(f, { depth: 6, min: 7, from: 0.5 }).some((q) => Math.abs((q.a0 + q.a1) / 2 - (st.a0 + st.a1) / 2) < 1 && q.len >= 7)) {
-      const [x, z] = D.onFace(f, (st.a0 + st.a1) / 2, -4); D.addToBlock(id, "sagSpring", [x, z, st.at[2]], { r: 2.6, steam: true }); sagSprings.push([x, z]); continue;
+      const [x, z] = D.onFace(f, (st.a0 + st.a1) / 2, -4); D.addToBlock(id, "sagSpring", [x, z, st.at[2]], { r: 2.6, ...(sagSprings.every((q) => Math.hypot(q[0] - x, q[1] - z) > 290) ? { steam: true } : {}) }); sagSprings.push([x, z]); continue;
     }
     const [x, z] = D.onFace(f, (st.a0 + st.a1) / 2, -0.95);
     D.addToBlock(id, "sagWall", [x, z, st.at[2]], { len: Math.round(len * 10) / 10, gate: len > 6 }); sagWalls++;

@@ -380,6 +380,29 @@ seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It coun
 moments, and prints the share that show something of the city's own large enough to read, the kinds
 that carry them, and the peak triangles and draw calls beside the city's saved baseline.
 
+#### Saguaro Springs
+
+Saguaro Springs is an adobe town built round its hot springs. Its drawing is in
+`src/city-desert/saguaro-springs-dress.ts` and its places in `tools/dress/desert-saguaro-springs.ts`.
+
+Its trim carries most of the look. It covers the walls of every lot's building with plaster, then
+lays pieces of the city's painted panel over them: arched windows, blue and teal doors, murals on the
+works' long walls and signs over the shops. The panel's one lit cell holds them all, and `SAG_ART` in
+the dressing file gives each piece's place in it. A painted door stands where the style puts the
+building's own, so a delivery goes through it. Beam ends, crests, paper lanterns and bougainvillea
+run along the rooflines, and the lanterns and coloured lamps shine after dark.
+
+Most of its trees become cactus, ocotillo and agave at the same places, with the same obstacle on the
+pavement. They cost less than half of a stock tree, which pays for part of the trim. About one street
+tree in nine becomes a pinwheel, whose wheel is a mover.
+
+Eight blocks have a hot spring in a cactus garden, and smaller springs stand behind the pavements.
+After dark the pools shine and paper sky lanterns rise from them. Only springs well apart steam,
+since each source of steam that is drawn costs 1,760 triangles.
+
+Its landmarks are a white mission, which is a gable and a bell tower raised from the roof of the shop
+that closes 46th St, and a clay jar 11 m high near the end of 44th St.
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
