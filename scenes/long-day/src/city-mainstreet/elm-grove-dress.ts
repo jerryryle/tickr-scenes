@@ -3,7 +3,7 @@
 // name starts with "elm", "ELM" or "Elm", since the build joins all modules in one scope.
 import type { CityDress } from "../citydress.ts";
 import type { CityMark, CityMover } from "../citymovers.ts";
-import { cityString, stringAcross } from "../citystrings.ts";
+import { stringAcross } from "../citystrings.ts";
 import { PK } from "../cityprobes.ts";
 import { BARE, SNOW } from "../climate.ts";
 import { shade } from "../colour.ts";
@@ -167,6 +167,14 @@ function elmHall(s: Batch, rnd: () => number, t: Trim, use: string, wall: number
   }
   s.box(cx, CURB_H + 4.24, z0 - 0.02, w - 0.02, 0.3, 0.2, ELM_STONE);
   elmPennants(s, x0 + 0.6, x1 - 0.6, CURB_H + 4.08, z0 - 0.14, Math.round((w - 1.2) / 0.95));
+  // A works' long blank wall shows at a stop only below its first floor, so it has lit signs over the
+  // doors' height there, and a lantern between each two.
+  if (use === "works") for (let i = 0, n = Math.floor(w / 3.4), q = Math.floor(k * 97); i < n; i++) {
+    const x = x1 - w * (i + 0.5) / n;
+    if (i % 2) { s.box(x, CURB_H + 3.62, z0 - 0.16, 0.16, 0.3, 0.2, C.pole); elmBead(s, x, CURB_H + 3.3, z0 - 0.3, 0.24, ELM_LIGHT); continue; }
+    s.box(x, CURB_H + 3.4, z0 - 0.12, 1.7, 1.5, 0.2, ELM_GOLD);
+    elmPic(s, x + 0.77, z0 - 0.24, x - 0.77, z0 - 0.24, CURB_H + 2.72, CURB_H + 4.08, [ELM_PIC.go, ELM_PIC.owl, ELM_PIC.books, ELM_PIC.jazz][(q + i / 2) % 4]);
+  }
   if (w <= 12.5 && k < 0.72) {
     const h = elmGable(s, x0 + 0.02, x1 - 0.02, z0, z1 - 0.3, y, Math.min(5.2, w * 0.5), brick, slate);
     if (k < 0.16) elmCupola(s, cx, h - 0.7, (z0 + z1) / 2, 1.15);
