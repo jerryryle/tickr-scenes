@@ -43,15 +43,20 @@ export function buildGarage(ground: Batch, solid: Batch, side: number, rnd: Rand
   // The roof deck: everywhere over the middle of the block and across its back that the ramps'
   // decks don't cover (garageRoof), so it meets them without gaps; its edges walled except where
   // a ramp comes up level with it (cars drive on and off there). Columns under it.
-  const R = garageRoof(), { a0: RA, n0: RN, cell: RC } = R;
-  for (let j = 0; j < R.nn; j++) {
-    for (let i = 0; i < R.na; ) {
-      if (R.slab[j * R.na + i] !== 1) { i++; continue; }
-      let e = i; while (e < R.na && R.slab[j * R.na + e] === 1) e++;
-      const a0 = RA + i * RC, a1 = RA + e * RC, n0 = RN + j * RC, n1 = n0 + RC;
-      fbox(solid, side, a0, a1, n0, n1, H - 0.5, H - 0.1, DECK); fbox(solid, side, a0, a1, n0, n1, H - 0.1, H - 0.05, DECK_TOP);
-      i = e;
-    }
+  // (Its top and underside in few large pieces, and its sides only where it ends: the board pays for
+  // every triangle, seen or not.)
+  const R = garageRoof();
+  type V = [number, number, number];
+  const quadIn = (bt: Batch, a: V, b: V, c: V, d: V, color: number, face: V) => { bt.tri(...a, ...b, ...c, color, face); bt.tri(...a, ...c, ...d, color, face); };
+  const deckAt = (a: number, n: number, y: number): V => { const [x, z] = fp(side, a, n); return [x, y, z]; };
+  for (const [a0, a1, n0, n1] of R.pieces) {
+    const flat = (y: number, color: number, up: number) => quadIn(solid, deckAt(a0, n0, y), deckAt(a1, n0, y), deckAt(a1, n1, y), deckAt(a0, n1, y), color, [0, up, 0]);
+    flat(H - 0.05, DECK_TOP, 1); flat(H - 0.5, DECK, -1);
+  }
+  for (const [a0, a1, n0, n1, da, dn] of R.ends) {
+    const [x0, z0] = fp(side, a0, n0), [x1, z1] = fp(side, a0 + da, n0 + dn), face: V = [x1 - x0, 0, z1 - z0];
+    for (const [y0, y1, color] of [[H - 0.5, H - 0.1, DECK], [H - 0.1, H - 0.05, DECK_TOP]] as const)
+      quadIn(solid, deckAt(a0, n0, y0), deckAt(a1, n1, y0), deckAt(a1, n1, y1), deckAt(a0, n0, y1), color, face);
   }
   for (const w of R.walls) fbox(solid, side, w[0], w[1], w[2], w[3], H - 0.05, H + 1.0, RAIL);
   const columns: [number, number][] = [];
@@ -81,9 +86,7 @@ export function buildGarage(ground: Batch, solid: Batch, side: number, rnd: Rand
   // Whether a block-local point is over the roof deck.
   const [nx0, nz0, nd] = FRONT_NODE[side], FW = [[1, 0], [0, -1], [-1, 0], [0, 1]][nd], RT = [[0, 1], [1, 0], [0, -1], [-1, 0]][nd];
   const slabAt = (x: number, z: number) => R.at((x - nx0) * FW[0] + (z - nz0) * FW[1], (x - nx0) * RT[0] + (z - nz0) * RT[1] - 9) === 1;
-  type V = [number, number, number];
   // (In the ground batch, like a road: the truck's see-through spotlight leaves it be.)
-  const quadIn = (bt: Batch, a: V, b: V, c: V, d: V, color: number, face: V) => { bt.tri(...a, ...b, ...c, color, face); bt.tri(...a, ...c, ...d, color, face); };
   const quad = (a: V, b: V, c: V, d: V, color: number, face: V) => quadIn(ground, a, b, c, d, color, face);
   for (const [t, kind] of [[up, "up"], [down, "down"]] as const) {
     // (Its deck widened through the turns to the truck's swept path: route.ts trackSweep.)
@@ -105,9 +108,10 @@ export function buildGarage(ground: Batch, solid: Batch, side: number, rnd: Rand
       const T = 0.38, out: V = [b.x - a.x, 0, b.z - a.z], rx = (a.rx + b.rx) / 2, rz = (a.rz + b.rz) / 2;
       const la = E(i, -1), lb = E(i + 1, -1), ra = E(i, 1), rb = E(i + 1, 1);
       // (In strips across, so through the turns, where its inner edge climbs more steeply than its
-      // outer, its facets stay small.)
-      for (let u = 0; u < 6; u++) {
-        const f0 = u / 6, f1 = (u + 1) / 6, A = (x: number, y: number, f: number) => x + (y - x) * f;
+      // outer, its facets stay small. On the straights it is one flat facet.)
+      const strips = Math.abs(a.rx - b.rx) + Math.abs(a.rz - b.rz) < 1e-9 ? 1 : 6;
+      for (let u = 0; u < strips; u++) {
+        const f0 = u / strips, f1 = (u + 1) / strips, A = (x: number, y: number, f: number) => x + (y - x) * f;
         quad(at(i, A(la, ra, f0), 0), at(i, A(la, ra, f1), 0), at(i + 1, A(lb, rb, f1), 0), at(i + 1, A(lb, rb, f0), 0), DECK_TOP, [0, 1, 0]);
       }
       quad(at(i, la, -T), at(i, ra, -T), at(i + 1, rb, -T), at(i + 1, lb, -T), DECK, [0, -1, 0]);
@@ -168,7 +172,9 @@ export function buildGarage(ground: Batch, solid: Batch, side: number, rnd: Rand
 // The roof deck as cells (frontage frame, the same for every side, so worked out once): 1 where
 // the deck is, 2 where a ramp's deck is (its height in `y`), 0 open. Its edges' walls, as runs
 // of [a0, a1, n0, n1]: round its outside, and against a ramp where that is still well below it.
-interface GarageRoof { a0: number; n0: number; cell: number; na: number; nn: number; slab: Uint8Array; rampY: Float32Array; walls: [number, number, number, number][]; at: (a: number, n: number) => number }
+// `pieces` covers the deck in rectangles, and `ends` is every edge of it, against a ramp or the open
+// air, as straight runs with the way each faces (da, dn).
+interface GarageRoof { a0: number; n0: number; cell: number; na: number; nn: number; slab: Uint8Array; rampY: Float32Array; walls: [number, number, number, number][]; pieces: [number, number, number, number][]; ends: [number, number, number, number, number, number][]; at: (a: number, n: number) => number }
 let GARAGE_ROOF: GarageRoof | null = null;
 function garageRoof(): GarageRoof {
   if (GARAGE_ROOF) return GARAGE_ROOF;
@@ -230,6 +236,28 @@ function garageRoof(): GarageRoof {
       const a0 = A0 + i * C; walls.push([lo ? a0 : a0 + C - W, lo ? a0 + W : a0 + C, N0 + j * C, N0 + e * C]); j = e;
     }
   }
+  // (Each piece is as wide as the deck from its first cell, then as deep as that whole width goes.)
+  const pieces: GarageRoof["pieces"] = [], ends: GarageRoof["ends"] = [], done = new Uint8Array(na * nn);
+  const free = (i: number, j: number) => i < na && j < nn && deck(i, j) && !done[j * na + i];
+  for (let j = 0; j < nn; j++) for (let i = 0; i < na; i++) {
+    if (!free(i, j)) continue;
+    let e = i, f = j; while (free(e, j)) e++;
+    for (let ok = true; ok; ) { for (let k = i; k < e; k++) done[f * na + k] = 1; f++; for (let k = i; k < e && ok; k++) ok = free(k, f); }
+    pieces.push([A0 + i * C, A0 + e * C, N0 + j * C, N0 + f * C]);
+  }
+  const is = (i: number, j: number) => i >= 0 && j >= 0 && i < na && j < nn && deck(i, j);
+  for (const d of [-1, 1]) {
+    for (let j = 0; j < nn; j++) for (let i = 0; i < na; i++) if (is(i, j) && !is(i, j + d)) {
+      const a0 = A0 + i * C, n = N0 + (j + (d > 0 ? 1 : 0)) * C;
+      while (is(i + 1, j) && !is(i + 1, j + d)) i++;
+      ends.push([a0, A0 + (i + 1) * C, n, n, 0, d]);
+    }
+    for (let i = 0; i < na; i++) for (let j = 0; j < nn; j++) if (is(i, j) && !is(i + d, j)) {
+      const n0 = N0 + j * C, a = A0 + (i + (d > 0 ? 1 : 0)) * C;
+      while (is(i, j + 1) && !is(i + d, j + 1)) j++;
+      ends.push([a, a, n0, N0 + (j + 1) * C, d, 0]);
+    }
+  }
   const at = (a: number, n: number) => { const i = Math.floor((a - A0) / C), j = Math.floor((n - N0) / C); return i < 0 || j < 0 || i >= na || j >= nn ? 0 : slab[j * na + i]; };
-  return (GARAGE_ROOF = { a0: A0, n0: N0, cell: C, na, nn, slab, rampY, walls, at });
+  return (GARAGE_ROOF = { a0: A0, n0: N0, cell: C, na, nn, slab, rampY, walls, pieces, ends, at });
 }
