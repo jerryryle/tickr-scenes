@@ -161,13 +161,13 @@ export function drawTree(s: Batch, x: number, y: number, z: number, h: number, r
   else if (kind === "conifer") conifer(s, x, y, z, h, BARE.includes(color) ? 0x2c4a34 : shade(color, 0.8), BARE.includes(color), true);
   else tree(s, x, y, z, h, r, color);
 }
-// Column: a clipped evergreen spindle, `r` across its half, that keeps its leaves all year, capped with
+// Column: a clipped evergreen spindle, narrower than a broadleaf of the same `r`, that keeps its leaves all year, capped with
 // snow where it lies. It has about half a broadleaf's triangles.
 function column(s: Batch, x: number, y: number, z: number, h: number, r: number, color: number) {
   const snow = BARE.includes(color), turn = x * 1.7 + z;
   s.tubeSeg(x, y + 0.4, z, 0.16, 0.8, C.trunk, 4, 0, 0, turn);
-  s.lathe("column", [[0.55, 0], [1, 0.22], [0.86, 0.62], [0, 1]], x, y + 0.6, z, r, h - 0.6, snow ? 0x2c4a34 : color, 6, turn);
-  if (snow) s.cone(x, y + h * 0.82 + 0.1, z, r * 0.62, h * 0.36, SNOW, 6, 0, turn);
+  s.lathe("column", [[0.55, 0], [1, 0.22], [0.86, 0.62], [0, 1]], x, y + 0.6, z, r * 0.6, h - 0.6, snow ? 0x2c4a34 : color, 6, turn);
+  if (snow) s.cone(x, y + h * 0.82 + 0.1, z, r * 0.37, h * 0.36, SNOW, 6, 0, turn);
 }
 // Palm: a gently leaning ringed trunk and a crown of drooping fronds.
 export function palm(s: Batch, x: number, y: number, z: number, h: number, rnd: Rand) {
