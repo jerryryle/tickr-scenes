@@ -67,6 +67,7 @@ import "./artsquarter.ts";   // (the drawers of a canal-side arts quarter's dres
 import "./strip.ts";   // (the drawers of a neon strip's pylon signs)
 import "./stripgate.ts";   // (its gateways)
 import "./stripfront.ts";   // (the dressing of its fronts)
+import { buildSeaCliff, cliffFace, seaCliff } from "./seacliff.ts";
 import { BV_PAVEMENT } from "./boulevard.ts";   // (a boulevard's paving, and the drawers of its palms, lamps and lights)
 import "./city-brick/steelton-landmark-blast-furnace.ts";
 import { CITY_DRESS } from "./citydress.ts";   // (and each city's own recipes)
@@ -378,7 +379,7 @@ function buildStreetPart(g: Batch, s: Batch, plan: CityPlan, st: CStreet, ox: nu
   FURNITURE.street = st.id;
   inFrame(f, [g, s, DC.lamps], () => {
     buildStreet(g, s, axis, district, rnd, front(loFace), front(hiFace), along(loFace), along(hiFace), 9 + mA, 9 + st.len - mB,
-      { el: !!st.tags.elevated && axis === 0, fw: !!fw || fwCurve, joints, buried: climbs && [loFace, hiFace].every((fc) => G.faceBlock[fc] >= 0 && gr.sloped(G.faceBlock[fc])), icClear: ic?.clear ?? null, oneway: st.oneway, ring: !!st.ring, lane: !!st.tags.lane, loading: [zone(loFace), zone(hiFace)], wet: [water(loFace), water(hiFace)], median: (plan.avenueMedian(st, district) || !!st.tags.boulevard) && !front(loFace).drive && !front(hiFace).drive, boulevard: !!st.tags.boulevard, salt: st.id * 31 + plan.seed,
+      { el: !!st.tags.elevated && axis === 0, fw: !!fw || fwCurve, joints, buried: climbs && [loFace, hiFace].every((fc) => G.faceBlock[fc] >= 0 && gr.sloped(G.faceBlock[fc])), icClear: ic?.clear ?? null, oneway: st.oneway, ring: !!st.ring, lane: !!st.tags.lane, loading: [zone(loFace), zone(hiFace)], wet: [water(loFace), water(hiFace)], walled: [cliffFace(plan, loFace), cliffFace(plan, hiFace)], median: (plan.avenueMedian(st, district) || !!st.tags.boulevard) && !front(loFace).drive && !front(hiFace).drive, boulevard: !!st.tags.boulevard, salt: st.id * 31 + plan.seed,
         posts: junctionPosts(G, st), furniture: fileFurniture(plan, st, axis), mono: monoFeat(plan, st, axis) });
     // (Node to node, a little on past each end where the line bends on along the next street, so the
     // two close up on the outside of the bend; at the line's end, on over the junction as on the grid.)
@@ -628,8 +629,11 @@ function clipToTile(px: number, pz: number, qx: number, qz: number): [number, nu
 export const SEA_COLOR = 0x2f78b8;          // the sea (sea.ts TownSea), as the country road's (countryworld.ts CW.water)
 function buildShore(g: Batch, s: Batch, plan: CityPlan, ox: number, oz: number) {
   const port = plan.style.id === "port", c = plan.climate, sunny = !!c && c.season === "summer" && !/rain|storm|snow|fog/.test(c.weather);
-  const E = plan.shore;
+  // (Where the shore road stands high, sea cliffs, and the beaches that run up to them: seacliff.ts.)
+  const E = plan.shore, cliff = seaCliff(plan);
+  if (cliff) buildSeaCliff(g, s, plan, cliff, ox, oz);
   E.forEach((e, i) => {
+    if (cliff?.edges.has(i)) return;
     const ax = e.ax - ox, az = e.az - oz, bx = e.bx - ox, bz = e.bz - oz, L = Math.hypot(bx - ax, bz - az), { nx, nz } = e;
     // (Nothing of an edge's comes more than its beach's width from it: none of it here if it
     // passes further than that from the tile.)
@@ -653,7 +657,7 @@ function buildShore(g: Batch, s: Batch, plan: CityPlan, ox: number, oz: number) 
     }
     // (Where the shore turns, the gap between two edges' sand filled.)
     const nxt = E[(i + 1) % E.length];
-    if (inTile(bx, bz) && Math.hypot(nxt.ax - e.bx, nxt.az - e.bz) < 0.5 && Math.abs(nx * nxt.nz - nz * nxt.nx) > 1e-3)
+    if (!cliff?.edges.has((i + 1) % E.length) && inTile(bx, bz) && Math.hypot(nxt.ax - e.bx, nxt.az - e.bz) < 0.5 && Math.abs(nx * nxt.nz - nz * nxt.nx) > 1e-3)
       g.tri(bx, CURB_H - 0.02, bz, bx + nx * BEACH_W, y1, bz + nz * BEACH_W, bx + nxt.nx * BEACH_W, y1, bz + nxt.nz * BEACH_W, SAND);
     for (let k = 0; k < Math.floor(L / 12); k++) {
       const t = (k + 0.5) / Math.floor(L / 12), d = 4 + 9 * hash2(i, k, plan.seed, 0xbea1), x = ax + (bx - ax) * t + nx * d, z = az + (bz - az) * t + nz * d, r = hash2(i, k, plan.seed, 0xbea2);
