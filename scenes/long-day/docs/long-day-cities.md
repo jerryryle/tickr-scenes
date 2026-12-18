@@ -708,7 +708,7 @@ in its spec.
    its loads cross the town. The north-west has room for three sites and the south for nineteen.
 6. **The cuts** (`rrDress`) hold the town's triangles down. It keeps 37% of the trees the rules draft,
    `RR_PARKS` car parks a block with one or two cars in each, and no cars in its garages. Red earth with
-   boulders and a tree takes the place of every other car park.
+   boulders and a tree takes the place of every other car park, and a butte's block is bare red earth.
 
 The six streets that lead between the rocks and under the arch (`RR_SCENIC`) carry the `scenic` tag.
 Red Rock had a freeway until it became a hill town, so its gate `g0` is an ordinary gate and road r5
