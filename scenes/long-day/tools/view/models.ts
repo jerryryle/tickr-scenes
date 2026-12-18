@@ -42,6 +42,7 @@ import { STYLE_FAIR } from "../../src/city-fair/fair-style.ts";
 import { FAIR_BUILD } from "../../src/city-fair/fair-build.ts";
 import { CURB_H } from "../../src/grid.ts";
 import "../../src/city.ts";
+import { CITY_DRESS } from "../../src/citydress.ts";
 import { num } from "./subject.ts";
 import type { Subject, View } from "./subject.ts";
 
@@ -126,10 +127,10 @@ const vmCarLot: Subject = {
   },
 };
 const vmGarage: Subject = {
-  about: "a parking garage (garage.ts): seed=, cars=0 empty; cam=1..4 the views the showroom preset uses",
+  about: "a parking garage (garage.ts): seed=, cars=few or none, own=<city id> its own roof scene; cam=1..4 the views the showroom preset uses",
   make(ctx, p) {
     const root = new THREE.Group(), g = new Batch(), s = new Batch(), seed = num(p, "seed", 7);
-    buildGarage(g, s, 0, mulberry32(seed), seed, p.cars !== "0");
+    buildGarage(g, s, 0, mulberry32(seed), seed, p.cars === "none" || p.cars === "few" ? p.cars : "most", p.own ? CITY_DRESS[p.own]?.garage : undefined);
     vmAdd(root, g, ctx.mats.solid); vmAdd(root, s, ctx.mats.solid);
     const B = vmBounds(root), c = B.focus;
     // ([dx, height, dz from its middle, the height looked at, fov])
