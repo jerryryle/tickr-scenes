@@ -112,14 +112,17 @@ const rrkArchLit = (b: Batch): RrkFace => (p, q, r, s, y, side) => {
   const l = (v: RrkP) => (0.34 + 0.78 * Math.exp(-Math.max(0, v[1]) / 13)) * (0.86 + 0.28 * hash2(side, Math.round(y), 4, 6));
   b.fade(p, q, r, s, rrkDim(rrkBand(y), l([0, (p[1] + q[1]) / 2, 0])), rrkDim(rrkBand(y), l([0, (r[1] + s[1]) / 2, 0])));
 };
-// Balanced rocks, 42 to 52 m tall, in the yards between the streets. Each stands where it is ahead of the
-// truck for much of its driving (tools/dress/desert-red-rock.ts rrkdSpires has the rule, and keeps their feet
-// clear). They are narrow up to the roofs, and wide above them.
-const RRK_SPIRES: [number, number][] = [[-8, -84], [-64, 588], [640, -196], [320, 652], [768, -444], [416, -132], [-264, 372], [528, 356], [-240, -188], [528, -404], [584, -628], [184, -132], [632, 644], [-224, 564], [112, 668], [-528, 364], [240, 460], [776, -204], [-192, -444], [8, 92], [-456, -188], [-216, -644], [536, 116]];
-const RRK_SPIRE: [number, number][][] = [   // (height and radius in m, the part over the roofs stretched to the rock's height)
-  [[-5, 5.5], [5, 4.9], [12, 4.4], [17, 7], [21, 8.4], [25, 7], [28, 4.6], [31, 7.6], [37, 8.6], [42, 7], [45, 3]],
-  [[-5, 5.5], [4, 5.1], [12, 4.8], [18, 6.6], [22, 7.6], [24, 6], [30, 5.2], [35, 4.2], [37, 8.4], [41, 8], [43, 4]],
-  [[-5, 5.5], [6, 4.8], [13, 5], [16, 7.8], [24, 8.4], [27, 6.6], [35, 6.2], [37, 7.4], [45, 6.4], [47, 4]],
+// Balanced rocks, 43 to 53 m tall, where the truck's own driving has them large and ahead of it
+// (tools/dress/desert-red-rock.ts has the rule, and keeps their feet clear). Those in the yards of the town
+// have a narrow stem up to the roofs and a cap 26 m wide over them. The rest stand outside its edge
+// streets, with a foot 25 m wide and a cap of 34 m.
+export const RRK_SPIRES: [x: number, z: number][] = [[548, 332], [532, 460], [-404, 764], [764, -444], [-108, 556], [-340, 436], [-196, -668], [652, -220], [-116, 124], [332, 460], [548, 12], [540, 764], [460, -564], [148, 764], [-748, 28], [-364, -100], [444, -268], [-44, -748]];
+export const rrkRim = (x: number, z: number) => Math.max(Math.abs(x), Math.abs(z)) > 735;
+const RRK_SPIRE: [number, number][][] = [   // (height and radius in m, the part over the roofs stretched to the rock's height; the last is the one outside the town)
+  [[-5, 6.2], [4, 5.4], [11, 4.8], [15, 6.5], [17.5, 11.5], [22, 13], [28, 12.4], [32, 8.5], [35, 9.8], [40, 8.5], [43, 4.5]],
+  [[-5, 6.2], [5, 5.2], [13, 5], [16, 9.5], [20, 12.4], [24, 10.5], [27, 6.2], [30, 6.5], [33, 10.8], [39, 11.2], [43, 8], [45, 4]],
+  [[-5, 6.2], [6, 5], [14, 5.4], [18, 8], [24, 8.6], [29, 8], [32, 12.4], [38, 13], [42, 11.4], [44, 6]],
+  [[-5, 12.5], [4, 11.5], [12, 10.5], [16, 14], [22, 17], [28, 15.5], [32, 11.5], [36, 14], [43, 13], [46, 8]],
 ];
 function rrkMarks(): CityMark[] {
   const butte = (B: RrkButte, skin: number, face: (seed: number, n: number, y: number) => RrkFace) => B.parts.forEach((p, i) => rrkStack({ ...p, x: B.at?.[i][0] ?? 0, z: B.at?.[i][1] ?? 0, y: 0, out: skin }, face(p.seed, p.n, i && B.name === "thumb" ? 9 : 0)));
@@ -130,8 +133,8 @@ function rrkMarks(): CityMark[] {
       lights(b) { butte(B, 0.8, (seed, n, y) => rrkLit(b, seed, B.parts.length > 2 ? 2 : 6, n, y, 17)); },
     })),
     ...RRK_SPIRES.map(([x, z], i): CityMark => {
-      const k = 1 + 0.16 * hash2(i, 5, 1, 1), st = { x: 0, z: 0, y: 0, n: 11, seed: 60 + i, rough: 0.2, lean: 0.02 * (i % 3 - 1), prof: RRK_SPIRE[i % 3].map(([y, q]) => [y > 13 ? 13 + (y - 13) * k : y, q] as [number, number]) };
-      return { name: `spire${i}`, at: [x, z, i], draw(b) { rrkStack(st, rrkRock(b, 60 + i)); }, lights(b) { rrkStack({ ...st, out: 0.3 }, rrkLit(b, 60 + i, 2, 11, 10, 30)); } };
+      const k = 1 + 0.16 * hash2(i, 5, 1, 1), st = { x: 0, z: 0, y: 0, n: 14, seed: 60 + i, rough: 0.2, lean: 0.02 * (i % 3 - 1), prof: RRK_SPIRE[rrkRim(x, z) ? 3 : i % 3].map(([y, q]) => [y > 13 ? 13 + (y - 13) * k : y, q] as [number, number]) };
+      return { name: `spire${i}`, at: [x, z, i], draw(b) { rrkStack(st, rrkRock(b, 60 + i)); }, lights(b) { rrkStack({ ...st, out: 0.3 }, rrkLit(b, 60 + i, 2, 14, 10, 30)); } };
     }),
     { name: "arch", at: RRK_ARCH, draw(b) { rrkArch(rrkRock(b, 41)); }, lights(b) { rrkArch(rrkArchLit(b), 0.35); } },
   ];

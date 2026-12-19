@@ -6,7 +6,7 @@
 // whose pieces each stand on the ground under them.
 import { inPoly } from "../../src/citygraph.ts";
 import { recipeLift } from "../../src/city.ts";
-import { rrkKind } from "../../src/city-desert/red-rock-dress.ts";
+import { RRK_SPIRES, rrkKind, rrkRim } from "../../src/city-desert/red-rock-dress.ts";
 import { BLOCK, CURB_H } from "../../src/grid.ts";
 import { frameApply } from "../../src/placed.ts";
 import type { Place } from "./kit.ts";
@@ -26,13 +26,11 @@ D.cap = Infinity;
 const rrkdUsed = D.use().pts, rrkdTaken: [number, number, number][] = [];
 const rrkdFree = (x: number, z: number, r: number) => !rrkdNearRoad(x, z, r + 1.2) && rrkdTaken.every((q) => Math.hypot(q[0] - x, q[1] - z) > q[2] + r) && D.topAt(x, z) <= D.plan.ground.at(x, z) + 0.5 && rrkdUsed.every((p) => Math.abs(p[0] - x) > r + 4 || Math.abs(p[1] - z) > r + 4);
 // The feet of the balanced rocks (red-rock-dress.ts RRK_SPIRES), kept clear of what this script places.
-// Each is the open yard that puts a 46 m rock ahead of the truck, over the roofs and within 280 m, for
-// the largest share of its driving (DressKit.use) that had none ahead yet. Its block has no dock, garage,
-// rental lot or boxes, it is 9 m or more from any car park, path or shed, and no roof within 8.6 m of
-// its middle reaches the wide part of the rock. The buttes and the arch are ahead for 9% of the driving
-// by that reckoning, and with the 23 rocks a landmark is for 65%.
-const rrkdSpires: [number, number][] = [[-8, -84], [-64, 588], [640, -196], [320, 652], [768, -444], [416, -132], [-264, 372], [528, 356], [-240, -188], [528, -404], [584, -628], [184, -132], [632, 644], [-224, 564], [112, 668], [-528, 364], [240, 460], [776, -204], [-192, -444], [8, 92], [-456, -188], [-216, -644], [536, 116]];
-for (const [x, z] of rrkdSpires) rrkdTaken.push([x, z, 6.5]);
+// Each is the site that shows a rock over at least 300 of the picture's pixels, in sight of the director's
+// own camera or of one behind the truck (DressKit.use), in the largest share of moments that had none yet.
+// A site is open ground 8 m or more past the cap from any street, with no roof over 13 m under the cap.
+// In town its block has no dock, garage, rental lot or boxes, and it is 9 m from any car park or path.
+for (const [x, z] of RRK_SPIRES) rrkdTaken.push([x, z, rrkRim(x, z) ? 13.5 : 7]);
 for (const [bx, bz] of rrkdButtes) {
   const B = D.blockAt(bx, bz)!;
   for (let i = 0; i < 150; i++) {
