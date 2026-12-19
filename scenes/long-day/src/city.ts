@@ -424,7 +424,10 @@ function rowHouseAt(g: Batch, s: Batch, rnd: Rand, x0: number, x1: number, z0: n
   const [ox, oz] = frontPt(0, 0, 0);
   inFrame({ ox: -ox, oz: -oz, rot: 0, oy: y - CURB_H }, [g, s], () => DRAW.rowHouse({ k: "rowHouse", side: 0, a0: x0, a1: x1, n0: z0, wall, floors, tile: FACADE.SIDING, gable, alt }, g, s, rnd));
 }
+// The city's own houses and shops (citydress.ts CityDress.building), if it has any.
+const ownBuilding = () => CITY_DRESS[DC.plan.style.city ?? ""]?.building;
 DRAW.lotBuilding = (R, g, s, rnd) => {
+  const own = ownBuilding();
   const [x0, z0, x1, z1] = R.rect as number[], b: Rect = { x0, z0, x1, z1 }, wall = R.wall as number, side = R.side as number;
   const door = (dx0: number, dx1: number, n: number, painted = false) => {
     const bays = Math.max(1, Math.round((dx1 - dx0) / BAY));
@@ -448,6 +451,7 @@ DRAW.lotBuilding = (R, g, s, rnd) => {
     }
     case "shop": {
       door(b.x0, b.x1, b.z0);
+      if (own) { own(s, R, b, rnd); break; }
       const floors = R.floors as number, bands: FacadeBand[] = [{ tile: FACADE.STOREFRONT, floors: 1, floorH: 4.2 }];
       if (floors > 1) bands.push({ tile: R.tile as number, floors: floors - 1, floorH: 3.4 });
       const top = facadeBox(s, b.x0, b.z0, b.x1, b.z1, CURB_H, bands, wall);
@@ -466,6 +470,7 @@ DRAW.lotBuilding = (R, g, s, rnd) => {
     }
     case "house": {
       door(b.x0, b.x1, b.z0, true);
+      if (own) { own(s, R, b, rnd); break; }
       const kind = CS.houses === "row" && CS.id !== "coastal" ? "row" : CS.houses === "bungalow" ? "bungalow" : "gabled";
       const tile = kind === "gabled" ? FACADE.SIDING : kind === "bungalow" ? FACADE.PUNCHED : pick(rnd, [FACADE.BRICK, FACADE.RESIDENTIAL, FACADE.APARTMENT]);
       const top = facadeBox(s, b.x0, b.z0, b.x1, b.z1, CURB_H, [{ tile, floors: R.floors as number, floorH: 3.1 }], wall, 2, FACADE.DOOR);
@@ -1065,6 +1070,8 @@ export const STOOP_RUN = 1.4;
 const STOOP_RISE = 0.28;
 DRAW.hillHouse = (R, g, s, rnd) => {
   const [x0, z0, x1, z1] = R.rect as number[], b: Rect = { x0, z0, x1, z1 }, wall = R.wall as number, plinth = R.plinth as number, tile = R.tile as number;
+  const own = ownBuilding();
+  if (own) { own(s, R, b, rnd); return; }
   if (typeof R.stoop === "number") {
     const base = shade(wall, 0.8), x = paintedDoorX(x0, x1), n = Math.max(1, Math.ceil(R.stoop / STOOP_RISE)), mid = (x0 + x1) / 2;
     facadeBox(s, x0, z0, x1, z1, 0, [{ tile: FACADE.BLANK, floors: 1, floorH: plinth }], base);
