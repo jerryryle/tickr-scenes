@@ -465,6 +465,7 @@ drives a road beside the creek, and its willows, lanterns and painted signs carr
    and no porch, gable or roof, so that a full chunk's last houses are not bare.
 7. A park's kiosk is a kerb stop on a lawn, so the script lines the pavement beside each one with stalls,
    flowers and lanterns, and puts lit willows behind them.
+   On a garage's roof, the derby's arch (`wilGate`) stands round the stair tower with its sign above it.
 8. The recipe lights do not light the creek's water, so what floats on it glows in its own colour.
    Farm windows on the hills light the horizon after dark. They are the backdrop's `glow`, one draw call at night.
 9. A snowy winter has thin bare strands on the willows, one in three of them white, under a cap of

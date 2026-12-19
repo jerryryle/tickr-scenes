@@ -6,6 +6,8 @@ import type { Place } from "./kit.ts";
 import { BLOCK } from "../../src/grid.ts";
 import { polyDist } from "../../src/citygraph.ts";
 import { frameApply } from "../../src/placed.ts";
+import { GARAGE_DOOR } from "../../src/facilities.ts";
+import { GARAGE_H } from "../../src/route.ts";
 import { frontPt } from "../../src/shapes.ts";
 import { WIL_ISLE, WIL_MILL, WIL_REACHES, wilAt, wilLen, wilWater, wilYaw } from "../../src/city-mainstreet/willow-creek-dress.ts";
 import type { WilReach } from "../../src/city-mainstreet/willow-creek-dress.ts";
@@ -146,6 +148,13 @@ for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(
   for (const [x, z, rot, a] of D.kerbSpots(f, { r: 1.2, max: 1 })) { const st = G.streets[f >> 1]; if (!onCover(st.id, f % 2 ? st.len - a : a, 2)) D.addToBlock(b.id, "wilBoat", [x, z, rot], { c: c++ % 6 }); }
   if (b.b.field) continue;
   for (const s of D.strips(f, { depth: 2.8, min: 4, from: 0.6 }).slice(0, 2)) { D.addToBlock(b.id, b.district === "residential" ? "wilBed" : "wilTent", s.at, b.district === "residential" ? { r: 1.4, c: c++ % 5 } : { c: c++ % 4 }); taken.push([s.at[0], s.at[1], 1.8]); }
+}
+// The derby's arch stands round the stair tower on a garage's roof, where a truck stops, with its sign over the
+// tower and its string of lights over the door.
+for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "garage") {
+  const at = r.at as Place, [x, z] = frameApply({ ox: at[0], oz: at[1], rot: at[2] }, ...frontPt(r.side as number, ...GARAGE_DOOR));
+  if (r.side !== 0) throw new Error("a garage's tower is placed for side 0");
+  D.addToBlock(b.id, "wilGate", [x, z, at[2] + Math.PI], { half: 3.5, y: cm(GARAGE_H + 0.85) });
 }
 // A park's kiosk is a kerb stop on a bare lawn. Stalls, flowers and lanterns line the pavement on both
 // sides of it, with lit willows behind them.
