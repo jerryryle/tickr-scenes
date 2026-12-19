@@ -972,6 +972,31 @@ The buildings' piers and canopies are laid out round the doors, so the dressing 
 where the stock wall had it (`doorSpot`). Without that, `make clearstops DOORS=1` takes the wall
 between two piers for the whole wall and moves the door.
 
+#### Grand Central
+
+Grand Central is a railway city of warm stone and brick under copper-green roofs. Most of its walls are plain,
+so its landmarks, its roofs and its lamps stand out. `src/city-metro/grand-central-dress.ts` draws all of it.
+
+1. **The skyline** has a great station with a lit clock at the end of every street, and a stone viaduct with trains
+   on it between them (`CityDress.backdrop`).
+2. **Landmarks** stand astride six streets (`gctGate`), 15.6 m over the road. Three are clock towers with a toy train
+   running round each, and three are locomotives on bridges, in steam with their wheels turning. Each has a colour of
+   its own. The dressing script keeps two of a kind 420 m or more apart and off one line of streets.
+3. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `gctRow`, `gctShop`,
+   `gctCourt` and `gctTower`. They have copper mansards with lit arched dormers. A house has a stone hood over its door and no
+   pictures. A shop has an awning and one picture window (`GCT_SHOW`). Half the towers are hotels, with a station canopy over
+   the door and tall lit arches above it.
+4. **Docks and works** have one picture at most: a train over a dock's doors, something on one dock door that stays shut,
+   or a large picture on one wall of a works.
+5. **Clocks** are few. The script's `clockAt` keeps each 180 m or more from every other, whether it is on a landmark, a hotel's
+   head, a shop's corner turret, a post on a lawn or laid in a junction.
+6. **Lamps** have two globes on a green post with a copper finial. A little shunting engine stands on a lawn here and there.
+
+The buildings' piers are laid out round the doors, so the dressing script lists each door where the stock wall
+had it (`doorSpot`). Lying snow covers the copper (`gctTop`), and the landmarks fade in fog with the streets
+(`CityDress.marksFog`). Fringes, frames and the shallow sides of slabs are marked fine, so a chunk over 110 m away is
+drawn without them (`Batch.fineFrom`).
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
