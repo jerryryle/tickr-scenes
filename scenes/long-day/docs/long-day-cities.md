@@ -467,6 +467,32 @@ the eaves of houses and barns, the tops of towers and the short vine rows. The f
 the backdrop are lit as well (`BackdropKit.glow`). Hot air balloons drift over the garlands in dry weather without
 fog, and they glow at night.
 
+#### Pleasantville
+
+Pleasantville is a small town in the 1950s, mad about the space age and about its supper. Its trim
+carries most glances, because half of them are stops, where the camera is low and close to a wall.
+
+1. **Trim and lamps** are on every street. Houses have striped awnings, and park pavilions have striped
+   tent roofs. Shops have a checkered fascia with a lit tube and a fin, and lights in their windows at
+   the height of a truck at the kerb. Works have starbursts and boomerangs painted from near the
+   ground up, with the town's pictures between them: a rocket, a record, an atom and a sundae
+   (`pleArt`). All shine after dark. Houses have bulbs along the awning, and a lit door, lanterns and
+   a picture low beside it. The trim dresses a building's front alone, so
+   the dressing script gives a corner shop's other street wall a front of its own (`pleSide`).
+2. **Recipes** follow the streets the truck drives most: bunting over the road, signs that spell a
+   word, drinks machines, telephone boxes, picket fences, carports with finned cars, and giant food
+   and rockets on the roofs. A third of the roof things turn.
+3. **Tall signs** (`PLE_TALL` in `src/city-mainstreet/pleasantville-look.ts`) stand all over town: a
+   cone, a doughnut, a television and others on striped masts, with a milkshake for a water tower
+   (`PLE_TOWER`). The dressing script reads the same lists to clear their yards.
+4. **Landmarks** are the Starlite drive-in, whose screen plays the city's four painted frames, the
+   Comet diner, the bandstand, the rocket playground and the Rialto picture house.
+5. **Movers** are three flying saucers with green beams, carhops on skates, the turning signs and the
+   searchlights of the drive-in and the Rialto.
+
+Most signs are lettered in the solid batch with `pleWord`. Few of the town's chunks have a lamp batch,
+and each chunk given one costs a draw call, so only the Rialto uses it.
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
