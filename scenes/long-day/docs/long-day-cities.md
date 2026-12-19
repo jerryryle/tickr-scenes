@@ -432,9 +432,8 @@ often drives towards with nothing in between, counted over 24 visits. The camera
 truck or back at it, so a landmark is in few frames: 8 of 216 glances held one. All the landmarks share
 one mesh, so another one adds triangles and no draw call.
 
-White villages stand on the foothills of its backdrop. The atmosphere dims the whole backdrop by
-night, so the villages' windows have colours far brighter than white: they are white by day and
-lamplit after dark.
+White villages stand on the foothills of its backdrop. Their windows are in the backdrop's `glow`, which
+is drawn only after dark, and the whole skyline fades in fog.
 
 ### Named districts
 

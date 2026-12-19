@@ -2,7 +2,6 @@
 // hot springs. Its trim plasters every stock wall and gives it painted doors, windows, murals, beam
 // ends and paper lanterns; its recipes are its cactus, its springs and what stands in its streets.
 // Every top-level name starts with "sag", "SAG" or "Sag", since the build joins all modules in one scope.
-import * as THREE from "three@0.187.0";
 import type { BackdropKit, CityDress } from "../citydress.ts";
 import type { CityMark, CityMover } from "../citymovers.ts";
 import type { CityPlan } from "../cityplan.ts";
@@ -378,19 +377,18 @@ export const SAG_DRESS: CityDress = {
     for (const { x, z } of sagStands(plan, "sagOlla")) out.push({ x, y: 11.2, z, size: 0.9, c: 0xc8f4f0, kind: "spray" });
     return out;
   },
-  // A long blue range, and near it foothills with cactus and white villages on them. The atmosphere dims all of it
-  // by night (atmosphere.ts), so the villages' windows are far brighter than white: white by day, lamplit after dark.
+  // A long blue range, and near it foothills with cactus and white villages on them, whose windows shine after dark.
   backdrop(b, B: BackdropKit) {
+    B.fog();
     const ridge = (n: number, h0: number, h1: number, dist: number, c: number, seed: number) => {
       const H = (i: number) => h0 + (h1 - h0) * (0.35 * sagHash(i % n, seed) + 0.65 * (0.5 + 0.5 * Math.sin(i * 0.37 + seed) * Math.sin(i * 0.13)));
       for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, d = (i + 1) / n * Math.PI * 2, [x0, z0] = B.at(a, dist), [x1, z1] = B.at(d, dist), q = i % 2 ? c : shade(c, 0.93), f = [-x0, 0, -z0] as const; b.tri(x0, 0, z0, x1, 0, z1, x1, H(i + 1), z1, q, f); b.tri(x0, 0, z0, x1, H(i + 1), z1, x0, H(i), z0, q, f); }
       return (a: number) => H(Math.floor(a / Math.PI / 2 * n + n) % n);
     };
     // (An upright panel at angle a, u across and y up.)
-    const up = (a: number, dist: number, u0: number, u1: number, y0: number, y1: number, c: number) => { const [x, z] = B.at(a, dist), ux = -Math.sin(a), uz = Math.cos(a), P = (u: number, y: number) => [x + ux * u, y, z + uz * u] as const, f = [-x, 0, -z] as const; b.tri(...P(u0, y0), ...P(u1, y0), ...P(u1, y1), c, f); b.tri(...P(u0, y0), ...P(u1, y1), ...P(u0, y1), c, f); };
+    const up = (a: number, dist: number, u0: number, u1: number, y0: number, y1: number, c: number, to = b) => { const [x, z] = B.at(a, dist), ux = -Math.sin(a), uz = Math.cos(a), P = (u: number, y: number) => [x + ux * u, y, z + uz * u] as const, f = [-x, 0, -z] as const; to.tri(...P(u0, y0), ...P(u1, y0), ...P(u1, y1), c, f); to.tri(...P(u0, y0), ...P(u1, y1), ...P(u0, y1), c, f); };
     ridge(84, 50, 185, B.R + 320, B.haze(0x5a62a8, 0.3), 1); ridge(72, 30, 92, B.R + 180, B.haze(0x8a5f9a, 0.22), 4); const hill = ridge(64, 12, 40, B.R + 60, B.haze(0xb9744a, 0.15), 7);
     for (let i = 0; i < 46; i++) { const a = B.rnd() * Math.PI * 2, h = 34 + B.rnd() * 30, w = h * 0.06; for (const [u0, u1, y0, y1] of [[-1, 1, 0, 1], [-4, 0, 0.4, 0.484], [-4, -2.6, 0.4, 0.74], [0, 4, 0.3, 0.384], [2.6, 4, 0.3, 0.62]]) up(a, B.R - 30, u0 * w, u1 * w, y0 * h, y1 * h, B.haze(0x2f6a4c, 0.12)); }
-    const lamp = [new THREE.Color(14, 6, 1), new THREE.Color(14, 9, 2.4)] as unknown as number[];
-    for (let i = 0; i < 30; i++) for (let k = 0, a0 = i / 30 * Math.PI * 2 + B.rnd() * 0.1; k < 9; k++) { const a = a0 + (k % 5 - 2 + (k > 4 ? 0.5 : 0)) * 0.021, y = k > 4 ? 12 : 0, h = 9 + B.rnd() * 5; if (y + h > hill(a) + 3) continue; up(a, B.R + 50 - y / 2, -8, 8, 0, y + h, B.haze(k % 3 ? 0xf4ead8 : 0xe0b080, 0.1)); for (const u of [-4, 3.5]) up(a, B.R + 42 - y / 2, u - 1.7, u + 1.7, y + 3, y + 7, lamp[(i + k) % 2]); }
+    for (let i = 0; i < 30; i++) for (let k = 0, a0 = i / 30 * Math.PI * 2 + B.rnd() * 0.1; k < 9; k++) { const a = a0 + (k % 5 - 2 + (k > 4 ? 0.5 : 0)) * 0.021, y = k > 4 ? 12 : 0, h = 9 + B.rnd() * 5; if (y + h > hill(a) + 3) continue; up(a, B.R + 50 - y / 2, -8, 8, 0, y + h, B.haze(k % 3 ? 0xf4ead8 : 0xe0b080, 0.1)); for (const u of [-4, 3.5]) up(a, B.R + 42 - y / 2, u - 1.7, u + 1.7, y + 3, y + 7, [0xff9a3c, 0xffc870][(i + k) % 2], B.glow); }
   },
 };
