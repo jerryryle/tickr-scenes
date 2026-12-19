@@ -327,10 +327,10 @@ function nhcCabin(b: Batch, c: number) {
   b.box(0, -0.4, 0, 0.12, 0.8, 0.12, NHC_WHITE); b.box(0, -0.85, 0, 2.3, 0.16, 1.8, NHC_WHITE);
   b.aux.set(0, 0, NHC_WARM); b.box(0, -1.5, 0, 2.1, 1.15, 1.6, 0x9fdce0); b.aux.set(0, 0, NHC_GLOW); b.box(0, -2.5, 0, 2.3, 0.9, 1.8, c); b.aux.set(0, 0, -1);
 }
-// Half of a butterfly 2.6 m across, its wing towards +z or -z.
-function nhcWing(b: Batch, c: number, k: number) {
+// Half of a butterfly 2.6 m across, upright, its wing towards +z or -z and its face up and down the street.
+function nhcWing(b: Batch, v: number, k: number) {
   b.aux.set(0, 0, NHC_GLOW);
-  for (const [q, p] of [[c, [0.1, 0, 0.75, 0.35, 0.9, 1.25, 0.05, 1]], [0xfff4e8, [-0.05, 0, 0.05, 0.9, -0.7, 0.9, -0.6, 0.2]]] as const) for (const f of [1, -1]) for (let j = 2; j < 6; j += 2) b.tri(p[0], 0, p[1] * k, p[j], 0, p[j + 1] * k, p[j + 2], 0, p[j + 3] * k, q, [0, f, 0], true);
+  for (const f of [1, -1]) nhcArt(1, v).forEach(([c, p], i) => { if (i % 2 === 0) for (let j = 2; j + 3 < p.length; j += 2) { const P = (n: number) => [f * i * 0.006, p[n + 1], (i < 6 ? p[n] : p[n] / 2) * k] as const; b.tri(...P(0), ...P(j), ...P(j + 2), c, [f, 0, 0], true); } });
   b.aux.set(0, 0, -1);
 }
 
@@ -370,11 +370,11 @@ export const NHC_DRESS: CityDress = {
     const lines = [...nhcListed(plan, "nhcPylon")].filter((r) => r.line).map((r) => new MoverPath(Array.from({ length: r.line.length / 2 }, (_, i) => [r.line[i * 2], r.line[i * 2 + 1]] as [number, number])));
     const cabins = lines.flatMap((p) => Array.from({ length: Math.max(1, Math.floor(p.length / 48)) }, (_, i, l = Math.max(1, Math.floor(p.length / 48))) => ({ p, d: i * p.length / l })));
     // (Butterflies keep over the pavements, by the arches and the Halos.)
-    const homes = [...nhcListed(plan, "nhcArch"), ...nhcListed(plan, "nhcHalo")].flatMap((r) => [-1, 1].map((k) => { const [x, z, a] = r.at!; return { x: x + Math.sin(a) * r.half * k, z: z + Math.cos(a) * r.half * k }; }));
+    const homes = [...nhcListed(plan, "nhcArch"), ...nhcListed(plan, "nhcHalo")].flatMap((r) => [-1, 1].map((k) => { const [x, z, a] = r.at!; return { x: x + Math.sin(a) * r.half * k, z: z + Math.cos(a) * r.half * k, a }; }));
     return [
       ...[0xff6f8f, 0xffc21f].map((c, j) => { const C = cabins.filter((_, i) => i % 2 === j); return { n: C.length, reach: 260, draw: (b: Batch) => nhcCabin(b, c), pose(t: number, i: number, p: MoverPose) { const q = C[i]; q.p.at((q.d + t * 4) % q.p.length, p); p.y = NHC_CABLE; p.roll = Math.sin(t * 1.1 + i) * 0.04; } }; }),
-      ...[0, 1, 2, 3].map((j) => { const H = homes.filter((_, i) => i % 2 === j >> 1), k = j % 2 ? 1 : -1; return { n: H.length, reach: 110, draw: (b: Batch) => nhcWing(b, NHC_HUES[(j >> 1) * 3], k), pose(t: number, i: number, p: MoverPose) {
-        const h = H[i], a = t * 0.5 * (i % 2 ? 1 : -1) + i * 2.4; p.x = h.x + Math.cos(a) * 1.3; p.z = h.z + Math.sin(a) * 1.3; p.y = 6.6 + Math.sin(t * 0.7 + i * 1.7) * 1.1; p.yaw = -a - (i % 2 ? 1 : -1) * Math.PI / 2; p.roll = k * -(0.75 + 0.55 * Math.sin(t * 7 + i)); p.scale = 1.1;
+      ...[0, 1, 2, 3].map((j) => { const H = homes.filter((_, i) => i % 2 === j >> 1), k = j % 2 ? 1 : -1; return { n: H.length, reach: 110, draw: (b: Batch) => nhcWing(b, (j >> 1) * 3, k), pose(t: number, i: number, p: MoverPose) {
+        const h = H[i], a = t * 0.5 + i * 2.4; p.x = h.x + Math.cos(a) * 1.1; p.z = h.z + Math.sin(a) * 1.1; p.y = 6.6 + Math.sin(t * 0.7 + i * 1.7) * 1.1; p.yaw = h.a + Math.sin(a) * 0.3 + k * (0.45 + 0.45 * Math.sin(t * 7 + i)); p.scale = 1.3;
       } }; }),
     ].filter((m) => m.n);
   },
