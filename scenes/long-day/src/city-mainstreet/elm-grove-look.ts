@@ -31,6 +31,9 @@ export const ELM_FIELDS: Record<string, string[]> = {
   elmString: ["half", "kind"],                   // pennants or lamps across a street
   elmRack: ["n"],                                // a rack of bicycles
   elmKiosk: [],                                  // a poster column
+  elmWall: ["c", "p"],                           // what hangs on a street wall: the colour of its bays, and each bay's place and kind
+  elmPave: ["c"],                                // a star in the pavement, gold on maroon or the other way
+  elmDock: ["L"],                                // the posters, banners and lanterns of a dock (its layout)
   elmPost: [], elmBed: ["r"],   // a campus lamp, a flower bed
   elmGate: [],                                   // a brick gate pier
 };

@@ -407,18 +407,27 @@ college's maroon and gold. Trim, streetlights and elms carry the look on nearly 
 campus stands out over the roofs.
 
 1. Every stock street tree is an elm (`elmTree`), and more stand between them on the streets the truck
-   uses most, so that the two rows make an avenue. A crown stays 4.6 m or more from the street's centre
+   uses most, so that the two rows make an avenue. A crown stays 5.3 m or more from the street's centre
    line, which leaves the high camera a clear slot between the rows. The script shortens a crown that
-   would meet a building.
+   would meet a building, and it adds no elm within 12 m of a stop, where the camera at the far kerb
+   would look through its trunk. Under snow an elm is bare, with snow on its twigs and along the
+   pavement's two edges.
 2. The trim gives shops and halls brick gables, stone copings, pennants and cupolas. It gives houses
    porches or tall white columns. It is all in the solid batch, since a waving flag would add a draw
    call to each chunk that has no signals.
-3. The college's owl stands on plinths along the pavements in ten paint schemes. Five giant ones stand
-   on park lawns and on the two roundabout islands.
-4. The landmarks are Old Main's clock tower, the library's dome, the chapel and the observatory, whose
-   dome is a mover that turns. The other movers are the college band on six lawns and 63 hot-air
-   balloons, which are spread over a grid so that a few are always near.
-5. The city's cell of the facade atlas is one sheet that `elmPic` cuts into banners, signs and posters.
+3. The walls, docks and pavements the trucks stop at have recipes of their own, since a chunk that is
+   already full draws no trim. `elmWall` hangs posters, banners and lanterns on each wall that looks on
+   a street, from a person's feet to a storey's height and clear of the doors. `elmDock` does the same
+   between a dock's doors and over the ones no truck uses. `elmPave` lays stars in the pavement along
+   the stops and the busiest streets. All of them shine after dark.
+4. The college's owl stands on plinths along the pavements in ten paint schemes. It has a face on each
+   side and is turned towards the traffic. Five giant ones stand on park lawns and on the two roundabout
+   islands.
+5. The landmarks are towers of three kinds, which rise at the ends of the streets the trucks drive most
+   (`ELM_TOWERS`): a clock tower, a white steeple and a drum under a copper dome. The movers are the
+   college band on its lawns (`ELM_LAWNS`) and hot-air balloons that ride at tethers beside the busiest
+   streets (`ELM_AIR`).
+6. The city's cell of the facade atlas is one sheet that `elmPic` cuts into banners, signs and posters.
 
 ### Named districts
 
