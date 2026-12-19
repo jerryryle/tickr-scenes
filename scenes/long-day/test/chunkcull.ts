@@ -17,7 +17,7 @@ import { cityById } from "../src/visits.ts";
 
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
 const CITIES = argv.length ? argv : ["metro-new-harbor-city", "port-north-harbor", "coastal-seacliff", "desert-red-rock", "mainstreet-willow-creek"];
-const VIEWS = 60, W = 384, H = 128, REACH = 3;
+const VIEWS = 60, W = 384, H = 128, CULL_REACH = 3;
 const mat = { ground: new THREE.MeshLambertMaterial(), solid: new THREE.MeshLambertMaterial(), lamp: new THREE.MeshBasicMaterial() };
 let faults = 0;
 
@@ -78,7 +78,7 @@ for (const id of CITIES) {
     const y = plan.ground.at(x, zz) + up, yaw = rnd() * 2 * Math.PI;
     cam.position.set(x, y, zz); cam.lookAt(x + Math.cos(yaw) * 20, y - up * 0.6 + 1, zz + Math.sin(yaw) * 20); cam.updateMatrixWorld(true);
     const list: { obj: THREE.Object3D }[] = [], cx = Math.floor(x / BLOCK), cz = Math.floor(zz / BLOCK);
-    for (let a = -REACH; a <= REACH; a++) for (let b = -REACH; b <= REACH; b++) list.push(chunk(cx + a, cz + b));
+    for (let a = -CULL_REACH; a <= CULL_REACH; a++) for (let b = -CULL_REACH; b <= CULL_REACH; b++) list.push(chunk(cx + a, cz + b));
     const t0 = performance.now(); for (let k = 0; k < 50; k++) cull.update(cam, list, true); ms += (performance.now() - t0) / 50;
     const depth = new Float32Array(W * H), at = new Int16Array(W * H).fill(-1);
     ball.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
