@@ -16,7 +16,7 @@ import { Engine, EXACT_FOG, applyExactFog } from "./engine.ts";
 import { applySketchTone } from "./sketch.ts";
 import { THEME_BUILDS } from "./themebuild.ts";
 import { applyLampGlow, applyLampLight, Atmosphere, HEAD_LIGHTS, HEAD_Y, INTERIOR_LIGHT, setLampReach, updateHeadDirs, updateLampLights } from "./atmosphere.ts";
-import { LAMPS_ON } from "./nightlight.ts";
+import { LAMPS_ON, NIGHT_GLOW } from "./nightlight.ts";
 import { applyPaintTint } from "./cars.ts";
 import { Hud } from "./hud.ts";
 import { PuffSystem } from "./puffs.ts";
@@ -995,6 +995,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       if (journey.plan.style.mist) weather.fog = Math.max(weather.fog, journey.plan.style.mist(journey.hourAt(shown)) * inTown);
       const sky = road ? skyTmp.setHex(journey.plan.style.sky).lerp(skyTmp2.setHex(road.inp.toStyle.sky), road.blendAt(journey.countryS)).getHex() : journey.plan.style.sky;
       atmosphere.update(t, engine, backdrop, sky, weather, truck.toon, Math.max(truck.toon, truck.carriage, truck.atomic));
+      if (journey.plan.style.glow) NIGHT_GLOW.value = Math.max(NIGHT_GLOW.value, journey.plan.style.glow(journey.hourAt(shown)) * inTown);
       for (const th of THEMES) th.frame?.(parts, shown, weather);   // (the trucks' looks, the themes' skies: theme.ts)
       // What a themed land will want LOOK_AHEAD s on, readied a little a frame: the trucks' looks
       // (Truck.lookAhead) and the programs of what only its city draws (readyItems).
