@@ -1,6 +1,5 @@
 // Rainier Bay's dressing script (make dress CITY=port-rainier-bay): what it puts on the streets and blocks of
 // its stock files. tools/dress/kit.ts has what it is written with.
-import { WIDE_DOOR_H } from "../../src/citykit.ts";
 import { dresser } from "./kit.ts";
 
 const D = await dresser("port-rainier-bay");
@@ -19,7 +18,7 @@ D.edit((r, { block }) => {
 
 // ---- the Market Hall ----------------------------------------------------------------------------
 // It fills block 357 in place of a park: its walls stand 0.4 m inside the block's edges, where the four
-// pavilions' fronts did, and each pavilion's door is listed where it was.
+// pavilions' fronts did.
 {
   const b = D.blocks[357], g = b.recipes.find((r) => r.k === "ground")!, [ox, oz] = g.at!, O = (g.pts as number[][]).map(([x, z]) => [x + ox, z + oz]);
   const c = [(O[0][0] + O[2][0]) / 2, (O[0][1] + O[2][1]) / 2], near = (sx: number, sz: number) => O.reduce((p, q) => (q[0] * sx + q[1] * sz > p[0] * sx + p[1] * sz ? q : p));
@@ -27,12 +26,14 @@ D.edit((r, { block }) => {
   const E = C.map((p, i) => { const q = C[(i + 1) % 4], l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l]; return { p: [p[0] + n[0] * 0.4, p[1] + n[1] * 0.4], d: [(q[0] - p[0]) / l, (q[1] - p[1]) / l] }; });
   const meet = (a: (typeof E)[0], e: (typeof E)[0]) => { const k = a.d[0] * e.d[1] - a.d[1] * e.d[0], t = ((e.p[0] - a.p[0]) * e.d[1] - (e.p[1] - a.p[1]) * e.d[0]) / k; return [a.p[0] + a.d[0] * t, a.p[1] + a.d[1] * t]; };
   const pts = E.map((e, i) => meet(E[(i + 3) % 4], e)).map((p) => p.map((v, k) => Math.round((v - c[k]) * 100) / 100));
-  const listed = (D.file.blocks[357] as { doors?: ({ side: number; a: number; n: number; h: number } | null)[] }).doors!;
-  for (const q of listed) if (q) q.h = WIDE_DOOR_H;   // (they were taller, to cover the doors painted on the pavilions)
-  const doors = b.recipes.filter((r) => r.k === "lotBuilding").map((r) => ({ at: r.at!, side: r.side, a: listed.find((q) => q?.side === r.side)!.a, n: listed.find((q) => q?.side === r.side)!.n }));
   b.recipes = b.recipes.filter((r) => r.k === "ground");
-  for (const d of doors) D.addToBlock(b.id, "doorSpot", d.at as [number, number, number], { side: d.side, a: d.a, n: d.n });
   D.addToBlock(b.id, "raiHall", [c[0], c[1], 0], { pts });
+}
+// The hall's doors are the four its block lists. Three blocks of houses list theirs too, since the town's larger
+// trees stand where the drafting tool looks for a wall to put a door in (tools/doorprobe.ts).
+for (const id of [357, 30, 33, 37]) {
+  const b = D.blocks[id];
+  for (const q of ((D.file.blocks[id] as any).doors ?? []) as ({ side: number; a: number; n: number; h: number } | null)[]) if (q) D.addToBlock(b.id, "raiDoor", [b.x, b.z, 0], { side: q.side, a: q.a, n: q.n, h: q.h });
 }
 // The landmarks' lawns lose the trees that would stand in them.
 const marks: [number, number, number][] = [[218, 345, 15], [519, 161, 5], [701, 45, 10.5], [462, 643, 9]];

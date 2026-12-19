@@ -42,5 +42,6 @@ export const RAI_FIELDS: Record<string, string[]> = {
   raiBoat: ["floors", "v"],   // a houseboat, its side to the quay
   raiPlane: ["v"],            // a seaplane tied up on the river
   raiHall: ["pts"],           // the Market Hall, by its walls' corners
+  raiDoor: ["side", "a", "n", "h"],   // a front door that the block's file lists, h m tall
   raiKite: ["y", "v"],        // where a kite flies, y m up
 };

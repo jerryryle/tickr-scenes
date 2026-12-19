@@ -412,7 +412,7 @@ its busiest corner, houseboats along its river and seaplanes over its avenues. I
    awning and a painted sign on its roof's edge, a house a porch with bulbs, and a works, a warehouse or a
    dock the painted signs on its blank walls and unused doors.
 3. **The Market Hall** (`raiHall`) stands on block 357 in place of a park. The script lists the doors of the
-   four pavilions that stood there with `doorSpot`, so its deliveries are as they were. Its clock tower is a
+   four pavilions that stood there with `raiDoor`, so its deliveries are as they were. Its clock tower is a
    landmark of its own.
 4. **The river.** Houseboats (`raiBoat`) and moored seaplanes (`raiPlane`) lie along both quays.
    `CityDress.moorings` says that a city's recipes moor its boats, so that none of the usual ones lies in

@@ -2,7 +2,7 @@
 // fronts. Every top-level name starts with "rai", "RAI" or "Rai", since the build joins all modules in one
 // scope.
 import type { CityDress } from "../citydress.ts";
-import { FACE_OF, frontRect } from "../citykit.ts";
+import { FACE_OF, doorSpot, frontRect } from "../citykit.ts";
 import { shade } from "../colour.ts";
 import type { Recipe, Trim } from "../contents.ts";
 import { MoverPath } from "../citymovers.ts";
@@ -116,7 +116,7 @@ function raiHome(s: Batch, w: RaiWall, rnd: () => number, floors: number) {
   const v = Math.floor(rnd() * 64), L = w.len, y = CURB_H + 2.75, o = 1.7, c = [RAI_CORAL, RAI_TEAL, RAI_NAVY, RAI_GOLD][v % 4];
   raiQuad(s, w, 0, L, y, y + 0.75, o, c, -1, 0.03);
   raiQuad(s, w, 0, L, y - 0.22, y, o, RAI_CREAM, RAI_WARM);
-  s.quad(raiAt(w, 0, y - 0.02, 0.02), raiAt(w, L, y - 0.02, 0.02), raiAt(w, L, y - 0.02, o - 0.02), raiAt(w, 0, y - 0.02, o - 0.02), RAI_CREAM, RAI_WARM);
+  s.quad(raiAt(w, 0, y - 0.06, 0.02), raiAt(w, L, y - 0.06, 0.02), raiAt(w, L, y - 0.06, o - 0.02), raiAt(w, 0, y - 0.06, o - 0.02), RAI_CREAM, RAI_WARM);
   for (const u of [0.1, L - 0.1]) { const [x, , z] = raiAt(w, u, 0, o - 0.1); raiShaft(s, x, z, 0.08, 0.08, CURB_H, y - 0.2, RAI_CREAM); }
   const n = Math.max(3, Math.round(L / 1.7));
   for (let i = 0; i < n; i++) { const [x, yy, z] = raiAt(w, (i + 0.5) * L / n, y - 0.42, o); raiBead(s, x, yy, z, 0.21, 0.5, RAI_BRIGHT[(i + v) % 4]); }
@@ -168,7 +168,7 @@ function raiDock(R: Recipe, g: Batch, s: Batch, _rnd: () => number, t: Trim) {
   if (t.top > y1 + 0.5) for (const [a, b] of S ? [[0.1, U(S.a) - 5.3], [U(S.a) + 5.3, w.len - 0.1]] : [[0.1, w.len - 0.1]]) if (b - a > 1) raiQuad(s, w, a, b, y1, y1 + 0.4, 0.09, RAI_BRIGHT[v % 3], RAI_OWN);
   // Petals on the yard, clear of the painted lines.
   const salt = (i: number) => hash2(v, i, 0x9e7, 1);
-  for (let i = 0; i < 14; i++) { const [x, z] = frontPt(side, 10 + salt(i) * 40, 1.5 + salt(i + 50) * Math.max(2, L.edge - 4)), r = 0.35 + salt(i + 90) * 0.5, q = salt(i + 130) * 6; g.tri(x + Math.cos(q) * r, 0.05, z + Math.sin(q) * r, x + Math.cos(q + 2.1) * r, 0.05, z + Math.sin(q + 2.1) * r, x + Math.cos(q + 4.2) * r, 0.05, z + Math.sin(q + 4.2) * r, i % 3 ? 0xf2a8bc : 0xfbd8e0); }
+  for (let i = 0; i < 14; i++) { const [x, z] = frontPt(side, 10 + salt(i) * 40, 1.5 + salt(i + 50) * Math.max(2, L.edge - 4)), r = 0.35 + salt(i + 90) * 0.5, q = salt(i + 130) * 6, y = 0.05 + i * 0.002; g.tri(x + Math.cos(q) * r, y, z + Math.sin(q) * r, x + Math.cos(q + 2.1) * r, y, z + Math.sin(q + 2.1) * r, x + Math.cos(q + 4.2) * r, y, z + Math.sin(q + 4.2) * r, i % 3 ? 0xf2a8bc : 0xfbd8e0); }
   for (const k of [1, 2, 3]) raiBlank(s, raiWall(W, (f + k) % 4), v + k, t.top);
 }
 function raiWorks(R: Recipe, _g: Batch, s: Batch, _rnd: () => number, t: Trim) {
@@ -234,6 +234,8 @@ function raiStall(R: Recipe, _g: Batch, s: Batch) {
   raiAwning(s, w, 0, w.len, 2.4, 1.5, c); s.quad([-1.9, 2.75, 1.2], [1.9, 2.75, 1.2], [1.9, 3.35, 0.2], [-1.9, 3.35, 0.2], c, -1);
   for (const x of [-1.8, 1.8]) for (const z of [-1.2, 1.1]) raiShaft(s, x, z, 0.06, 0.06, CURB_H, 2.75, RAI_CREAM);
   s.box(0, 0.55, 0.1, 3.5, 0.8, 1.5, shade(c, 0.8)); s.box(0, 1.9, 1.1, 3.6, 1.9, 0.06, RAI_CREAM);
+  const back = raiWall({ x0: -1.8, x1: 1.8, z0: 0.2, z1: 1.16 }, 0);
+  for (let i = 0; i < 5; i += 2) raiQuad(s, back, i * 0.72, (i + 1) * 0.72, 0.95, 2.85, 0.02, c);
   for (let i = 0; i < 4; i++) s.ico(-1.3 + i * 0.87, 1.05, 0.05, 0.5, [0xf06a2a, 0xe04a7a, 0xf0c030, 0x7ac04a, 0xc83a3a][(i + v) % 5], 0.7, i);
   for (const x of [-1.2, 0, 1.2]) raiBead(s, x, 2.15, -1.1, 0.16, 0.4, RAI_GOLD, RAI_WARM);
 }
@@ -276,7 +278,7 @@ function raiPlaneShape(b: Batch, c: number, lit: boolean, k = 1) {
   b.cone(3.9, -1.05, 0, 0.95, 1.6, c, 6, 0, 0, -Math.PI / 2); b.box(-6.2, 0.35, 0, 1.4, 2.6, 0.22, c); b.box(-6.1, -0.3, 0, 1.3, 0.18, 4.6, c);
   T(RAI_WARM); b.box(1.9, -0.55, 0, 1.6, 0.7, 1.66, 0x3f6f96); T(-1);
   for (const z of [-1.9, 1.9]) { b.box(0.5, -3.1, z, 7, 0.7, 0.8, c); b.cone(4.6, -3.0, z, 0.5, 1.2, c, 4, 0, 0, -Math.PI / 2); for (const x of [-1, 1.8]) b.boxR(x, -2.1, z * 0.7, 0.14, 1.9, 0.14, 0x3a3d40, z > 0 ? -0.5 : 0.5, 0, 0); }
-  T(RAI_OWN); b.box(0.3, 0.02, -7.1, 0.7, 0.5, 0.5, 0xff3a2a); b.box(0.3, 0.02, 7.1, 0.7, 0.5, 0.5, 0x3aff6a); b.box(-6.9, 1.4, 0, 0.5, 0.5, 0.5, 0xffffff); T(-1);
+  T(RAI_OWN); b.box(0.3, 0.02, -7.1, 0.7, 0.5, 0.5, 0xff3a2a); b.box(0.3, 0.02, 7.1, 0.7, 0.5, 0.5, 0x3aff6a); b.box(-6.9, 1.46, 0, 0.5, 0.5, 0.5, 0xffffff); T(-1);
   if (k !== 1) b.scaleFrom(n0, k, 0, 0, 0);
 }
 function raiPlane(R: Recipe, _g: Batch, s: Batch) { const n0 = s.mark(); raiPlaneShape(s, RAI_BRIGHT[(R.v as number) % 3], true); s.liftFrom(n0, 2); }
@@ -422,7 +424,8 @@ function raiKiteShape(b: Batch, kind: number) {
 const raiKites = (plan: CityPlan) => { const l: Recipe[] = []; for (const q of [...plan.contents!.blocks.values(), ...plan.contents!.streets.values()]) for (const r of q) if (r.k === "raiKite") l.push(r); return l; };
 
 export const RAI_DRESS: CityDress = {
-  draws: { raiString, raiFish, raiRack, raiStall, raiTulips, raiBoat, raiPlane, raiHall, raiKite() {} },
+  draws: { raiString, raiFish, raiRack, raiStall, raiTulips, raiBoat, raiPlane, raiHall, raiKite() {},
+    raiDoor(R) { doorSpot(R.side as number, R.a as number, R.n as number, { h: R.h as number }); } },
   trim: { tree: raiTree, planter: raiPlanter, lotBuilding: raiLot, house: raiHouse, shop: raiShopBlock, dock: raiDock, warehouse: raiWorks },
   lamp: raiLamp, moorings: true,
   markReach: 700,
