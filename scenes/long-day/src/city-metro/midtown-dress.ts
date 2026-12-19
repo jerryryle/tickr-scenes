@@ -188,7 +188,7 @@ class MidWall {
     } else { q([-1.65, 0.03, -0.4, 0.03, 0.4, 0.8, 1.2, 1.7, 1.65, 2.75, 0.9, 2.95, 0.1, 2, -0.7, 1, -1.65, 0.5], MID_RED); q([1.2, 1.7, 1.65, 2.75, 1.5, 0, 1.28, 0], MID_GOLD, 0.02); star(-1.05, 0.75, 0.4, 0.04, MID_CREAM); }
   }
   // A prop on a parapet, seen from the street and from behind.
-  crest(u: number, y: number, k: number) { this.fig(u, y, 0.75, -0.2, k); this.back().fig(this.len - u, y, 0.75, 0.28, k); }
+  crest(u: number, y: number, k: number) { this.fig(u, y, 0.75, -0.23, k); this.back().fig(this.len - u, y, 0.75, 0.35, k); }
   // A mask r across its half, laughing (k 1) or weeping (k -1).
   mask(u: number, y: number, r: number, o: number, k: number, c: number, tile: number) {
     this.shape(u, y, r, o, [-1, 0.75, -0.95, -0.2, -0.6, -0.8, 0, -1.1, 0.6, -0.8, 0.95, -0.2, 1, 0.75, 0.5, 0.95, 0, 0.85, -0.5, 0.95], c, tile);
@@ -240,8 +240,8 @@ function midFront(s: Batch, R: any, f: number, bay: number, top: number, sign: n
   for (const [a, e] of midSpans(0, L, doors.map(([u, q]) => [u, q + 0.35]))) w.slab(a, e, CURB_H, CURB_H + 0.5, 0.08, MID_INK, MID_T);
   for (let i = 0; i < n; i++) {
     const u = (i + 0.45) * b;
-    if (midClear(u, z * 1.05, shut)) w.art(u, CURB_H + 0.62, z, MID_ART_OF[(h + i) % 10], v + h + i, 0.06);
-    else if (midClear(u + b * 0.42, 0.5, shut)) w.poster(u + b * 0.42, CURB_H + 0.75, 1.7, v + i, 0.06);
+    if (midClear(u, z * 1.1 + 0.25, shut)) w.art(u, CURB_H + 0.62, z, MID_ART_OF[(h + i) % 10], v + h + i, 0.06);
+    else if (midClear(u + b * 0.42, 0.85, shut)) w.poster(u + b * 0.42, CURB_H + 0.75, 1.7, v + i, 0.06);
   }
   const e0 = F.includes((f + 3) % 4) ? 0.5 : 0.1, e1 = F.includes((f + 1) % 4) ? 0.5 : 0.1;
   w.marquee(midSpans(mid ? Math.max(e0, L / 2 - 5.5) : e0, mid ? Math.min(L - e1, L / 2 + 5.5) : L - e1, posts.map(([u]) => [u, 0.35])), v + f);
@@ -267,7 +267,7 @@ function midRow(R: any, _g: Batch, s: Batch) {
   const w = midWall(s, r, f), L = w.len, d = MID_DRAPES[v % 3], bays = Math.max(1, Math.round(L / 3.4)), dc = Math.floor(bays / 2), door = (dc + 0.5) / bays * L;
   w.slab(0.02, L - 0.02, top - 0.5, top + 0.45 + (v % 2) * 0.35, 0.22, c, MID_T | MID_B | MID_K | MID_E, -1, -0.12); w.g(0.1, L - 0.1, top - 0.05, top + 0.2, 0.24);
   // The hood over the stage door: a striped awning with a lit lip, and a star above it.
-  const y = CURB_H + 3.02, o = 0.95, P = (u: number, yy: number, q: number) => w.at(u, yy, q), hw = 1.15;
+  const y = CURB_H + 3.06, o = 0.95, P = (u: number, yy: number, q: number) => w.at(u, yy, q), hw = 1.15;
   for (let i = 0; i < 4; i++) { const a = door - hw + i * hw / 2, b = a + hw / 2; s.quad(P(a, y, o), P(b, y, o), P(b, y + 0.62, 0.02), P(a, y + 0.62, 0.02), i % 2 ? MID_CREAM : d[0], MID_GLOW); }
   w.g(door - hw, door + hw, y - 0.26, y, o); s.quad(P(door - hw, y - 0.02, 0.02), P(door + hw, y - 0.02, 0.02), P(door + hw, y - 0.02, o - 0.01), P(door - hw, y - 0.02, o - 0.01), 0xffe2a0, MID_WARM);
   w.star(door, y + 1.05, 0.42, 0.06);
@@ -325,7 +325,7 @@ function midDock(R: any, g: Batch, s: Batch, _rnd: () => number, t: Trim) {
     if (hash2(Math.floor(L.look * 1e6), i, 0x77, 0) < 0.18 && !used.some((u) => Math.abs(u - i) <= 1)) return;
     // Each door is a small stage: a curtain with a star, a player between two curtains, or a pair of posters.
     // (A used door's star lies under the dark that covers the door from the floor up as it rises, 14 cm out: dockfx.ts.)
-    const u = U(b), o = 0.115, y0 = P + 0.06, y1 = P + H - 0.12, k = (v + i) % 3;
+    const u = U(b), o = used.includes(i) ? 0.115 : 0.122, y0 = P + 0.06, y1 = P + H - 0.12, k = (v + i) % 3;
     if (k === 0 || used.includes(i)) { w.folds(u - dw + 0.04, u + dw - 0.04, y0, y1, o, v + i, 0.42); w.star(u, (y0 + y1) / 2, Math.min(dw, H / 2) * 0.62, o + 0.02); }
     else w.art(u, y0, Math.min(dw * 0.95, (y1 - y0) / 2.25), 2 - k, v + i, o);
   });
@@ -369,14 +369,14 @@ function midLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
 // A star laid in the middle of a junction, inside the crossings and clear of every painted line.
 function midStar(R: any, g: Batch) {
   const v = R.v, c = [0x54283a, 0x3a2c52, 0x23443f][v % 3], n = 12, r = 4.3;
-  for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, b = (i + 1) / n * 2 * Math.PI; g.tri(0, 0.018, 0, Math.cos(a) * r, 0.018, Math.sin(a) * r, Math.cos(b) * r, 0.018, Math.sin(b) * r, c); }
-  midFlatStar(g, 0, 0.034, 0, 4, 0, 0xd9a42e);
+  for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, b = (i + 1) / n * 2 * Math.PI; g.tri(0, 0.022, 0, Math.cos(a) * r, 0.022, Math.sin(a) * r, Math.cos(b) * r, 0.022, Math.sin(b) * r, c); }
+  midFlatStar(g, 0, 0.044, 0, 4, 0, 0xd9a42e);
 }
 // A red carpet from a door to the kerb, with gold edges. (None under snow.)
 function midCarpet(R: any, g: Batch) {
   if (DC.plan?.climate?.snowCover) return;
-  const w = R.w, len = R.len, y = CURB_H + 0.024, at = (x0: number, x1: number, h: number, c: number) => g.quad([x0, h, 0], [x1, h, 0], [x1, h, -len], [x0, h, -len], c, -1);
-  at(-w / 2, w / 2, y, 0xc01f28); for (const k of [-1, 1]) at(k * (w / 2 - 0.12) - 0.06, k * (w / 2 - 0.12) + 0.06, y + 0.012, MID_GOLD);
+  const w = R.w, len = R.len, y = CURB_H + 0.057, at = (x0: number, x1: number, h: number, c: number) => g.quad([x0, h, 0], [x1, h, 0], [x1, h, -len], [x0, h, -len], c, -1);
+  at(-w / 2, w / 2, y, 0xc01f28); for (const k of [-1, 1]) at(k * (w / 2 - 0.12) - 0.06, k * (w / 2 - 0.12) + 0.06, y + 0.022, MID_GOLD);
 }
 
 // ---- over the streets ---------------------------------------------------------------------------
