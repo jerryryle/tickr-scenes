@@ -1112,10 +1112,8 @@ DRAW.asphalt = (_R, g) => {
   g.aux.set(0, 0, -1);
 };
 // A parking garage (garage.ts), its ramp on side `side`; `open`, its top deck open.
-// (How many cars it holds, or the city's own scene in place of most of them: the city's look, styles.ts `garage`.)
 DRAW.garage = (R, g, s, rnd) => {
-  const { garage, city } = DC.plan.style;
-  buildGarage(g, s, R.side as number, rnd, DC.plan.seed, !R.open || garage === "none" ? "none" : garage === "few" ? "few" : "most", garage === "scene" ? CITY_DRESS[city ?? ""]?.garage : undefined);
+  buildGarage(g, s, R.side as number, rnd, DC.plan.seed, !!R.open);
 };
 // A dock site (facilities.ts DockLayout `L`): its warehouse (or the knitting works) and yard.
 DRAW.dock = (R, g, s, rnd) => {

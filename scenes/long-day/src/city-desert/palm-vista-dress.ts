@@ -15,7 +15,6 @@ import type { DockLayout, StandLayout } from "../facilities.ts";
 import { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
 import { frontPt } from "../shapes.ts";
-import { pviGarage } from "./palm-vista-garage.ts";
 import { PVI_SKY, PVI_TALL, PVI_TOWER } from "./palm-vista-look.ts";
 
 const PVI = { white: 0xfbf6ea, pink: 0xff7f9f, coral: 0xf2583c, yel: 0xf8c42c, turq: 0x10a3a6, blue: 0x4fb4ea, aqua: 0x4ff0f4, leaf: 0x78c040, ink: 0x1f3038, skin: 0xe8a87c, red: 0xe23a34, warm: 0xffdc94 };
@@ -334,7 +333,7 @@ function pviCabin(b: Batch, c: number) {
 const pviPools = (plan: CityPlan) => [...plan.contents?.blocks.values() ?? []].flat().filter((r) => r.k === "pviPool");
 
 export const PVI_DRESS: CityDress = {
-  draws: PVI_DRAWS, garage: pviGarage, lamp: pviLamp,
+  draws: PVI_DRAWS, lamp: pviLamp,
   trim: {
     house: (r, _g, s, rnd, t) => { if (r.bungalow) pviHouseRoof(s, t, pviInt(rnd, 2), PVI_PAINT[pviInt(rnd, 6)]); }, court: (r, _g, s, rnd, t) => pviMotel(r, s, rnd, t), dock: (r, _g, s, rnd, t) => pviDock(r, s, rnd, t), stand: (r, _g, s, rnd) => pviStand(r, s, rnd), podiumTower: (r, _g, s, rnd, t) => pviTower(r, s, rnd, t),
     shop: (r, _g, s, rnd, t) => { for (const f of new Set([t.front, ...pviSides(t)])) if (f >= 0) pviShop(r, s, rnd, pviWall(t, f), t.top, f === t.front); },

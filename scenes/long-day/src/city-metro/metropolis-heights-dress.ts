@@ -20,7 +20,6 @@ import { hash2 } from "../rng.ts";
 import { GARAGE_H } from "../route.ts";
 import { frontPt } from "../shapes.ts";
 import type { Rect } from "../shapes.ts";
-import { mheGarage } from "./metropolis-heights-garage.ts";
 
 // (`R: any`: a recipe's fields are those of MHE_FIELDS in metropolis-heights-look.ts, whose types no file states.)
 const MHE_JADE = 0x1f8f70, MHE_RED = 0xd8392a, MHE_GOLD = 0xf2b632, MHE_CREAM = 0xfff0cc, MHE_INK = 0x2a2220, MHE_IRON = 0x24302c, MHE_BLUE = 0x2a5fa8, MHE_STONE = 0xc9b594;
@@ -391,7 +390,6 @@ export const MHE_DRESS: CityDress = {
   draws: { mheRow, mheShop: (R, _g, s) => mheHouse(R, s, false), mheCourt: (R, _g, s) => mheHouse(R, s, true), mheTower, mheRose: (R, g) => mheRoseAt(g, 0, 0.022, 0, 4.1, R.v as number), mheStall, mheGate, mheString, mheGarage: mheGarageArt, mheKite() {} },
   trim: { dock: mheDock, warehouse: mheWorks },
   lamp: mheLamp,
-  garage: mheGarage,
   movers: (plan) => {
     const G = [...mheListed(plan, "mheGate")].filter((r) => r.ct), up = 9;
     return [

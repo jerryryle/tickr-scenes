@@ -33,32 +33,10 @@ function fbox(b: Batch, side: number, a0: number, a1: number, n0: number, n1: nu
 
 
 const my2 = (a: number, b: number) => (a + b) / 2;
-// What a city's own garage scene (citydress.ts CityDress `garage`) is drawn with, in the garage's
-// frontage frame. Heights on the roof are over its deck. The scene keeps to the parking rows there, 7.1 to 11.9 m and
-// 23.6 to 28.4 m back, between the cars left standing in SCENE_BAYS, and lower than a truck's cab.
-export interface GarageKit {
-  box(a0: number, a1: number, n0: number, n1: number, y0: number, y1: number, color: number): void;
-  ball(a: number, n: number, y: number, r: number, color: number): void;
-  parasol(a: number, n: number, y: number, r: number, color: number): void;
-  // A wall on the ground floor along the street, `top` m high; and a panel on it, `out` 3 cm steps proud (its sign the way it faces).
-  screen(a0: number, a1: number, n: number, top: number, color: number): void;
-  panel(a0: number, a1: number, n: number, out: number, y0: number, y1: number, color: number): void;
-}
-const SCENE_BAYS = ["0,1", "0,6", "1,6"];   // the bays (row, place along it) a scene leaves a car in
-function garageKit(b: Batch, side: number): GarageKit {
-  const Y = GARAGE_H - 0.05, box = (a0: number, a1: number, n0: number, n1: number, y0: number, y1: number, c: number) => fbox(b, side, a0, a1, n0, n1, y0, y1, c);
-  return {
-    box: (a0, a1, n0, n1, y0, y1, c) => box(a0, a1, n0, n1, Y + y0, Y + y1, c),
-    ball: (a, n, y, r, c) => { const [x, z] = fp(side, a, n); b.ico(x, Y + y, z, r, c, 0.8, a * 7 + n); },
-    parasol: (a, n, y, r, c) => { const [x, z] = fp(side, a, n); b.cyl(x, Y + y / 2, z, 0.04, y, STRIPE, 4); b.cone(x, Y + y, z, r, 0.4, c, 8); },
-    screen: (a0, a1, n, top, c) => box(a0, a1, n - 0.1, n + 0.1, 0.03, top, c),
-    panel: (a0, a1, n, out, y0, y1, c) => box(a0, a1, n + Math.sign(out) * 0.05, n + Math.sign(out) * 0.1 + out * 0.03, y0, y1, c),
-  };
-}
 
-// (`cars` says how many of its bays cars stand in: there are none in the whimsy city, which has only its own
-// vehicles. `scene` draws the city's own roof scene and ground floor in place of most of them.)
-export function buildGarage(ground: Batch, solid: Batch, side: number, rnd: Rand, seed: number, cars: "most" | "few" | "none" = "most", scene?: (G: GarageKit) => void) {
+// (`cars` says whether cars stand in its bays: there are none in the whimsy city, which has only its own
+// vehicles.)
+export function buildGarage(ground: Batch, solid: Batch, side: number, rnd: Rand, seed: number, cars = true) {
   const H = GARAGE_H, h = heading(side);
   // The ground floor's slab and its painted bays.
   // (Its sides a cm inside the block's edges and from the road's top up: where they met the
@@ -88,8 +66,6 @@ export function buildGarage(ground: Batch, solid: Batch, side: number, rnd: Rand
   // (No car in a bay under the deck that a column stands in, or that would be nose to it.)
   const columnIn = (a: number, n: number) => columns.some(([ca, cn]) => Math.abs(ca - a) < 1.35 && Math.abs(cn - n) < 2.75);
   // Parked cars: in the bays under the deck and on it, and the bays' lines.
-  // ("few": every other one of them.)
-  let stood = 0;
   for (let row = 0; row < 2; row++) for (let k = 0; k < 7; k++) {
     const a = 24.6 + k * 2.6, n = row ? 26 : 9.5;
     for (const [y, salt] of [[0.03, 1], [H - 0.05, 2]] as const) {
@@ -97,8 +73,8 @@ export function buildGarage(ground: Batch, solid: Batch, side: number, rnd: Rand
       const here = (a: number, n: number) => (y < 1 ? R.at(a, n) !== 2 : R.at(a, n) === 1);
       const [lx, lz] = fp(side, a - 1.3, n);
       if (here(a - 1.3, n - 2.4) && here(a - 1.3, n + 2.4)) (y < 1 ? ground : solid).boxTop(lx, y + 0.01, lz, 0.1, 0.02, 4.8, STRIPE, h);
-      const parked = cars !== "none" && (scene ? y > 1 && SCENE_BAYS.includes(`${row},${k}`) : hash2(k + row * 7, salt, seed, 0x9a7) < 0.62);
-      if (parked && [-1, 1].every((u) => here(a + u, n - 2.4) && here(a + u, n + 2.4)) && !(y < 1 && columnIn(a, n)) && !(cars === "few" && !scene && stood++ % 2)) {
+      const parked = cars && hash2(k + row * 7, salt, seed, 0x9a7) < 0.62;
+      if (parked && [-1, 1].every((u) => here(a + u, n - 2.4) && here(a + u, n + 2.4)) && !(y < 1 && columnIn(a, n))) {
         // Nose in (towards the bay's back: the deck's edge or the back wall), cars in car-sized bays.
         const [x, z] = fp(side, a, n), r = hash2(k, row + salt * 3, seed, 0xca7);
         parkedCar(solid, carKindAt(r * 7 % 1, false), x, y, z, h + (row ? -1 : 1) * Math.PI / 2, carPaintAt(r));
@@ -193,7 +169,6 @@ export function buildGarage(ground: Batch, solid: Batch, side: number, rnd: Rand
   solid.box(sx, 5.2, sz, 1.4, 1.4, 0.14, 0x1f4fa8, h);
   solid.box(sx + Math.sin(h) * 0.08, 5.2, sz + Math.cos(h) * 0.08, 0.16, 0.9, 0.04, 0xf2f2ee, h);
   solid.box(sx + Math.sin(h) * 0.08 + Math.cos(h) * 0.18, 5.42, sz + Math.cos(h) * 0.08 - Math.sin(h) * 0.18, 0.4, 0.46, 0.04, 0xf2f2ee, h);
-  scene?.(garageKit(solid, side));
   void rnd;
 }
 
