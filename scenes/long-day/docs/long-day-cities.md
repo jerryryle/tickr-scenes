@@ -411,18 +411,25 @@ its busiest corner, houseboats along its river and seaplanes over its avenues. I
    turns orange in autumn and stands bare in winter. Each cherry wears three paper lanterns all year, which
    are what shows of it in winter and after dark.
 2. **Fronts.** Trim dresses the stock buildings where they stand, so no door moves. A shop has a striped
-   awning and a painted sign on its roof's edge, a house a porch with bulbs, and a works, a warehouse or a
-   dock the painted signs on its blank walls and unused doors.
-3. **The Market Hall** (`raiHall`) stands on block 357 in place of a park. The script lists the doors of the
+   awning and a painted sign on its roof's edge, and a house has a porch with lanterns. Painted signs, lit
+   after dark, hang from 1 to 3.5 m up on shops' fronts and side walls and on the walls of works and
+   warehouses, since a camera at a kerb stop sees no higher. A front door has its signs on either side of
+   it. The little buildings at docks' kerbs (`raiStand`) have a sign on the roof.
+3. **Docks.** Every door has a painted sign. A working door's sign lies behind the dark doorway that
+   `src/dockfx.ts` draws as the door opens, so it goes with the door. The yard has flowers painted on it.
+4. **The Market Hall** (`raiHall`) stands on block 357 in place of a park. The script lists the doors of the
    four pavilions that stood there with `raiDoor`, so its deliveries are as they were. Its clock tower is a
    landmark of its own.
-4. **The river.** Houseboats (`raiBoat`) and moored seaplanes (`raiPlane`) lie along both quays.
+5. **The river.** Houseboats (`raiBoat`) and moored seaplanes (`raiPlane`) lie along both quays.
    `CityDress.moorings` says that a city's recipes moor its boats, so that none of the usual ones lies in
    the same water.
-5. **Over the streets.** Pairs of leaping fish (`raiFish`) stand far apart on the streets the truck drives
+6. **Over the streets.** Pairs of leaping fish (`raiFish`) stand far apart on the streets the truck drives
    most, and strings of lanterns and kites (`raiString`) hang over the streets between them.
-6. **Movers.** Two seaplanes fly one closed way along the river, Market Ave and 6th St and out over the sea.
-   A Ferris wheel turns in block 353, and kites fly over the roofs (`raiKite`).
+7. **Landmarks.** The hall's clock tower, a Ferris wheel at the east end of 6th St, a seaplane on a mast, an
+   octopus in a top hat and two stands of giant tulips stand where the truck's recorded drives
+   (`tools/dress/kit.ts` `use`) have the most of their way ahead in plain sight of them.
+8. **Movers.** Two seaplanes fly one closed way along the river, Market Ave and 6th St and out over the sea.
+   The wheel turns, and kites fly over the roofs (`raiKite`).
 
 ### Named districts
 

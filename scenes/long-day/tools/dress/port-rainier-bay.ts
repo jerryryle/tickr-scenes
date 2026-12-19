@@ -36,7 +36,7 @@ for (const id of [357, 30, 33, 37]) {
   for (const q of ((D.file.blocks[id] as any).doors ?? []) as ({ side: number; a: number; n: number; h: number } | null)[]) if (q) D.addToBlock(b.id, "raiDoor", [b.x, b.z, 0], { side: q.side, a: q.a, n: q.n, h: q.h });
 }
 // The landmarks' lawns lose the trees that would stand in them.
-const marks: [number, number, number][] = [[218, 345, 15], [519, 161, 5], [701, 45, 15], [462, 643, 14]];
+const marks: [number, number, number][] = [[636, -256, 6], [516, -16, 7], [468, 464, 8], [528, -628, 6]];
 D.edit((r, { block }) => {
   if (!block || (r.k !== "tree" && r.k !== "conifer")) return;
   const [ox, oz, h] = r.at ?? [block.x - 39, block.z - 39, 0], x = r.x as number, z = r.z as number, X = ox + Math.cos(h) * x + Math.sin(h) * z, Z = oz - Math.sin(h) * x + Math.cos(h) * z;
@@ -101,7 +101,7 @@ for (const b of D.blocks) if (b.b.inCity && !b.b.water && b.id !== D.blocks[357]
 const rank = strips.map((q) => ({ q, n: D.nearShare(q.x, q.z, 45) })).sort((p, q) => q.n - p.n), put: [number, number][] = [];
 let racks = 0;
 for (const { q } of rank) {
-  if (racks >= 330) break;
+  if (racks >= 240) break;
   if (put.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < 17)) continue;
   D.addToBlock(q.b, q.len >= 6.8 && racks % 3 !== 2 ? "raiRack" : "raiStall", q.at, { v: racks }); put.push([q.x, q.z]); racks++;
 }
