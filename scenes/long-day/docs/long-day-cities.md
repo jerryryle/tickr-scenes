@@ -400,6 +400,36 @@ that carry them, and the peak triangles and draw calls beside the city's saved b
 is played through tick by tick between its moments, so a moment has the camera, the shot and the counts
 that playing the visit has there.
 
+#### Midtown
+
+Midtown is a theatre district of dark brick under white letter boards, round bulbs, painted posters
+and red curtains. Most of it is drawn 1 to 3 m up, where the camera of a parked truck looks.
+`src/city-metro/midtown-dress.ts` draws all of it. The theatres, shows and signs are invented.
+
+1. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `midRow`,
+   `midShop`, `midCourt` and `midTower`. Each ground-floor window is a pair of posters, a small stage
+   with a player on it, a ticket booth or a chorus line on a blind (`midArt`). The three theatre kinds
+   share a street front (`midFront`): a marquee with a letter board and chasing bulbs, an upright
+   sign, and a stage prop on the parapet.
+2. **Docks and warehouses** are the stock ones with trim. Closed doors carry curtains, players and
+   posters, the platform has footlights, the yard has stars painted on it, and the plain walls have
+   pictures at eye level.
+3. **Streets** have a three-globe lamp with a poster on each side, trees clipped into balls, a gold
+   star in each four-way junction (`midStar`) and a red carpet from each door to the kerb
+   (`midCarpet`), which is left out under snow. Stage props stand on open ground (`midProp`).
+4. **Gates** cross the busier streets, 15.6 m over the road: a theatre's curtain, the boards of a
+   kicking chorus line, or a prop some 19 m tall. The dressing script puts the chorus lines and the
+   props where the truck most often has one ahead of it.
+
+One function, `midFig`, draws the six stage props at every size, from a parapet's to a gate's.
+
+A gate has two parts. Its feet are a recipe (`midGate`), and all that is over the street is one of the
+city's landmarks (`midOver`). A city tile is drawn when its tallest piece shows over the roofs, so a
+gate held by its tile would have the whole tile drawn from streets away.
+
+The bulbs chase only on a tile with traffic signals, which has a mesh of lamps already. Elsewhere they
+shine steadily, since a mesh of lamps for them would cost a draw call.
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
