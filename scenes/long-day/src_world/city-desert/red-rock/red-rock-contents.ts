@@ -11652,6 +11652,7 @@ export const CONTENTS_DESERT_RED_ROCK: CityFileContents = {
       ["rrkSage", [-512.2, 718.2, 3.141593], [-9, 11], 3],
     ],
     156: [
+      ["rrkHoodoo", [-303.1, 718.1, 3.141593], [-6, 11], 4.8],
       ["rrkHoodoo", [-368.1, 718.1, 3.141593], [-7, 11], 4.8],
     ],
     157: [

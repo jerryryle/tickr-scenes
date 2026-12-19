@@ -6,7 +6,6 @@ import type { CityLook } from "../styles.ts";
 // greens is the cottonwoods', which turn gold in autumn; the others are the junipers' (red-rock-dress.ts
 // DRAW rrkTree).
 export const RRK_LOOK: CityLook = {
-  garage: "none",   // (its two garages hold no cars)
   walls: {
     downtown: [0xd98a5c, 0xb8663f, 0xe8c79a, 0xc2734a, 0x9c4f35],
     commercial: [0xc45f3a, 0xe2a06c, 0x8f9a7a, 0xf0d6ac, 0xa84a30, 0xd9b04e],

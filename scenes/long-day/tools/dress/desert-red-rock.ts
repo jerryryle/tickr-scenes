@@ -119,8 +119,7 @@ for (const st of D.streets) if (/^(East|West|North|South) Road$/.test(st.name)) 
   else rrkdLand("rrkHoodoo", [x, z, rot], { h: 7 });
 }
 
-// The stock files mark its two garages as closed, which is the old way of leaving their cars out. The
-// look's `garage` does that now, so the garages here are ordinary ones.
+// The stock files mark its two garages as closed. They are open here, with their cars in, as other cities' are.
 D.edit((r) => { if (r.k === "garage") r.open = true; });
 
 // ---- its trees and boulders ------------------------------------------------------------------------
