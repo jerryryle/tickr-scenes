@@ -226,7 +226,7 @@ for (const b of D.blocks.filter((q) => q.b.inCity && !q.b.water)) for (const f o
 let gryPorches = 0;
 for (const b of D.blocks) for (const d of b.b.inCity && !b.b.water ? kerbDoors(D.plan, b.b.kx, b.b.kz) : []) {
   if (!d || !gryBoxes.some((q) => q.use === 1 && q.block === b.id && q.face(d.x - d.nx * 0.04, d.z - d.nz * 0.04))) continue;
-  if ([2, 5, 7, 10].includes(gryPorches % 12)) D.addToBlock(b.id, "gryLantern", [cm(d.x), cm(d.z), Math.atan2(-d.nx, -d.nz)], { half: cm(d.half), h: cm(d.h) });
+  if ([0, 4, 7, 10].includes(gryPorches % 12)) D.addToBlock(b.id, "gryLantern", [cm(d.x), cm(d.z), Math.atan2(-d.nx, -d.nz)], { half: cm(d.half), h: cm(d.h) });
   if (gryPorches++ % 4) continue;
   D.addToBlock(b.id, "gryPorch", [cm(d.x), cm(d.z), Math.atan2(-d.nx, -d.nz)], { half: cm(d.half), h: cm(d.h), v: (gryPorches >> 2) % 6 });
 }
