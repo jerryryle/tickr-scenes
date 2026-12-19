@@ -16,7 +16,6 @@ import { panelTile } from "../facadetiles.ts";
 import { Batch, BATCH } from "../geom.ts";
 import type { BatchModel } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
-import { GARAGE_H } from "../route.ts";
 import { hash2 } from "../rng.ts";
 import { FRONT_NODE, RIGHT, frontPt } from "../shapes.ts";
 import { GRY_ART, GRY_GROUND, GRY_ON, gryFan, gryPaint, gryRing } from "./gray-haven-art.ts";
@@ -120,16 +119,6 @@ function gryRibs(b: Batch, half: number, top: number) {
 function gryCutout(s: Batch, kind: number, y: number, z: number, low = false) {
   for (const f of [-1, 1]) gryPut(s, `${low ? "~low" : "cut"}${kind}`, (b) => gryPaint(b, kind, 0, 0, -0.02, low ? 0.8 : 1.12), 0, y, z, f * Math.PI / 2);
 }
-// A picture painted on the ground, its top towards local +z.
-function gryFlat(b: Batch, kind: number, k: number) {
-  for (const [c, ...p] of GRY_ART[kind]) {
-    const q = p.length > 4 ? p : gryRing(p[0], p[1], p[2], p[3]), y = 0.02 + (c >>> 24) * 0.012;
-    for (let i = 2; i + 3 < q.length; i += 2) b.tri(-q[0] * k, y, q[1] * k, -q[i] * k, y, q[i + 1] * k, -q[i + 2] * k, y, q[i + 3] * k, c & 0xffffff, [0, 1, 0], true);
-  }
-}
-const GRY_SWIM = [0x7fdcec, 0xf4f0e6, 0xffa02c, 0x7fdcec];
-// One painted fish on a wall, `k` times a metre long.
-function grySwim(b: Batch, c: number, k: number) { gryLit(b, () => { gryFan(b, c, [0.5, 0, 0.1, 0.2, -0.3, 0, 0.1, -0.2].map((e) => e * k), 0); gryFan(b, c, [-0.22, 0, -0.5, 0.18, -0.5, -0.18].map((e) => e * k), 0); }); }
 // A mast at a kerb, `h` tall, with a band of orange and a ball on top.
 function gryMast(s: Batch, z: number, h: number) {
   pavementObstacle(0, z, 0.2);
@@ -152,24 +141,22 @@ const gryOwn = (plan: CityPlan, k: string): Recipe[] => [...(plan.contents?.tile
 
 export const GRY_DRESS: CityDress = {
   draws: {
+    // A wall: a house's white boards, a shop's lit band and gable, or one picture. Most walls have none of these.
     gryWall(r, _g, s) {
-      const w = r.w as number, top = r.top as number, use = r.use as number, v = r.v as number;   // (use: 0 a shop, 1 a house, 2 a works, 3 a tall block, 4 a shop whose roof has no gable)
+      const w = r.w as number, top = r.top as number, use = r.use as number, v = r.v as number;   // (use: 0 a shop's front, 1 a house, 2 another wall, 4 a shop's front whose roof has no gable)
       for (const [u, kind, ground, size, y] of r.pics as number[][]) gryPic(s, kind, ground, size, u, CURB_H + y, 0);
-      if (use === 1) {   // white corner boards, and a row of buoys under the eaves
-        gryPut(s, `~home${w.toFixed(1)},${top.toFixed(1)},${v % 3}`, (b) => {
+      if (use === 2) return;
+      if (use === 1) {
+        gryPut(s, `~home${w.toFixed(1)},${top.toFixed(1)}`, (b) => {
           for (const k of [-1, 1]) gryRect(b, GRY_WHITE, k * (w / 2 - 0.14) - 0.14, 0, k * (w / 2 - 0.14) + 0.14, top, -0.04);
           gryRect(b, GRY_WHITE, -w / 2, top - 0.3, w / 2, top, -0.05);
-          const n = Math.max(3, Math.round(w / 1.9)); gryLit(b, () => { for (let i = 0; i < n; i++) gryDrop(b, (i - (n - 1) / 2) * w / (n + 0.4), top - 0.72, -0.26, 0.2, 0.66, [GRY_ORANGE, 0xfff0d0, [0x58c8e8, 0xffc81e, 0xe8452c][v % 3]][i % 3], i % 2 ? GRY_WHITE : 0xc8402c); });
         }, 0, CURB_H, 0);
-      } else {   // a lit band of planks with buoys under it, and nets on the wall above
-        const y = use === 3 ? 4.7 : Math.min(top - 0.5, use === 2 ? 5.2 : 4.1), c = [GRY_ORANGE, 0x58c8e8, 0xffc81e, 0xf4ead2][v % 4];
-        if (y < 3.3) return;
-        gryPut(s, `band${w.toFixed(1)},${y.toFixed(1)},${c},${use}`, (b) => {
-          gryRect(b, GRY_TAR, 0.05 - w / 2, y - 0.04, w / 2 - 0.05, y + 0.32, -0.19); gryLit(b, () => gryRect(b, c, -w / 2 + 0.1, y, w / 2 - 0.1, y + 0.22, -0.215));
-        }, 0, CURB_H, 0);
-        const n = Math.floor((w - 1) / 6.4);
-        if (top > y + 2.2 && use !== 3) for (let i = 0; i < n; i++) if ((i + v) % 3 !== 2) gryPut(s, `~swag${(v + i) % 4}`, (b) => grySwag(b, 5, 1.7, GRY_NETS[(v + i) % 4], -0.08), (i - (n - 1) / 2) * 6.4, CURB_H + y + 2.2, 0);
+        return;
       }
+      const y = Math.min(top - 0.5, 4.1), c = [GRY_ORANGE, 0x58c8e8, 0xffc81e, 0xf4ead2][v % 4];
+      if (y >= 3.3) gryPut(s, `band${w.toFixed(1)},${y.toFixed(1)},${c}`, (b) => {
+        gryRect(b, GRY_TAR, 0.05 - w / 2, y - 0.04, w / 2 - 0.05, y + 0.32, -0.19); gryLit(b, () => gryRect(b, c, -w / 2 + 0.1, y, w / 2 - 0.1, y + 0.22, -0.215));
+      }, 0, CURB_H, 0);
       if (use === 0 && w > 6 && top < 12) {   // a false gable in boards over a shop, with a lit round window
         const W = Math.min(w - 0.6, 8), c = [GRY_RED, GRY_WHITE, 0x3f7f8c][v % 3];
         gryPut(s, `gable${W.toFixed(1)},${v % 3}`, (b) => {
@@ -181,52 +168,24 @@ export const GRY_DRESS: CityDress = {
         }, 0, top, 0);
       }
     },
-    // A dock: a picture on every shut door, the two beside a truck's bay included, a shoal along the platform and
-    // a fish's bones painted on the yard.
+    // A dock: a picture or one of the painted panel's signs on one of its shut doors, the one nearest the bays that
+    // trucks use.
     gryDock(r, _g, s) {
-      const L = r.L as DockLayout, side = L.side, P = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = r.v as number, [rx, rz] = RIGHT[FRONT_NODE[side][2]], rot = Math.atan2(rx, rz);
+      const L = r.L as DockLayout, side = L.side, H = dockDoorH(L), used = dockUsedBays(L), v = r.v as number, [rx, rz] = RIGHT[FRONT_NODE[side][2]], rot = Math.atan2(rx, rz);
       const ajar = (i: number) => hash2(Math.floor(L.look * 1e6), i, 0x77, 0) < 0.18 && !used.some((u) => Math.abs(u - i) <= 1);   // (docksite.ts: a door that stands part open)
-      const w = Math.min(2 * dw - 0.35, (H - 0.35) / 0.82);
-      L.bays.forEach((a, i) => {
-        if (ajar(i)) return;
-        if (used.includes(i)) {   // (a working door's sign lies flat, behind the dark doorway that dockfx.ts draws as it opens)
-          const q = Math.min(dw - 0.15, (H - 0.3) * 0.84), h = q * 0.594, [x, z] = frontPt(side, a, L.wall - 0.125), f = (v + i) % 4;
-          gryPut(s, `door${q.toFixed(2)},${f}`, (b) => b.quad([q, -h, 0], [-q, -h, 0], [-q, h, 0], [q, h, 0], 0xffffff, panelTile("port-gray-haven", "lit", f)), x, P + H * 0.5 + 0.03, z, rot);
-          return;
-        }
-        const k = (v + i * 5) % 17, [x, z] = frontPt(side, a, L.wall - 0.1); gryPic(s, k, GRY_ON[k][(v + i) % 2], w, x, P + H * 0.5 + 0.03, z, rot);
-      });
-      // (The shoal swims along the platform's face.)
-      const n = Math.floor((L.a1 - L.a0 - 1) / 1.5);
-      for (let i = 0; i < n; i++) { const a = L.a0 + 1 + i * 1.5, [x, z] = frontPt(side, a, L.edge - 0.03); if (L.bays.some((q) => Math.abs(Math.abs(q - a) - 1) < 0.62)) continue; gryPut(s, `~swim${i % 4}`, (b) => grySwim(b, GRY_SWIM[i % 4], 1), x, 0.62 + (i % 3) * 0.14, z, rot); }
-      for (const i of used) {   // (bones on the ground of each bay that trucks use, and between the others)
-        const [x, z] = frontPt(side, L.bays[i] + dw * 1.2, L.edge * 0.5);
-        gryPut(s, "~bones", (b) => gryLit(b, () => { for (const [c, ...p] of GRY_ART[8].slice(0, 7)) for (let j = 2; j + 3 < p.length; j += 2) b.tri(p[1] * 2.4, 0.045, p[0] * 2.4, p[j + 1] * 2.4, 0.045, p[j] * 2.4, p[j + 3] * 2.4, 0.045, p[j + 2] * 2.4, shade(c, 0.82), [0, 1, 0], true); }), x, 0, z, rot);
-      }
-      // Great pictures, each one that no door has, on the wall over the doors, clear of the name in its middle, and nets between them.
-      const top = r.top as number, y = P + H + 1.15, mid = (L.a0 + L.a1) / 2, room = top - y - 0.4;
-      if (L.deep && room > 2) for (const k of [-1, 1]) { const q = Math.min(4.6, room / 0.86), a = mid + k * ((L.a1 - L.a0) / 2 - q / 2 - 0.5); if (Math.abs(a - mid) - q / 2 > 5.6) { const j = (v + (k < 0 ? 2 : 7)) % 17, [x, z] = frontPt(side, a, L.wall - 0.04); gryPic(s, j, GRY_ON[j][0], q, x, y + room / 2, z, rot); } }
+      const near = (i: number) => Math.min(...used.map((u) => Math.abs(u - i))), shut = L.bays.map((_, i) => i).filter((i) => !used.includes(i) && !ajar(i)).sort((p, q) => near(p) - near(q) || p - q);
+      if (!shut.length) return;
+      const [x, z] = frontPt(side, L.bays[shut[0]], L.wall - 0.1), q = Math.min(dockDoorW(L) - 0.15, (H - 0.3) * 0.84), f = v % 8 / 2;
+      if (v % 2 === 0) { gryPut(s, `door${q.toFixed(2)},${f}`, (b) => b.quad([q, -q * 0.594, 0], [-q, -q * 0.594, 0], [-q, q * 0.594, 0], [q, q * 0.594, 0], 0xffffff, panelTile("port-gray-haven", "lit", f)), x, DOCK_PLATFORM + H * 0.5 + 0.03, z, rot); return; }
+      gryPic(s, v, GRY_ON[v][0], Math.min(2 * dockDoorW(L) - 0.35, (H - 0.35) / 0.82), x, DOCK_PLATFORM + H * 0.5 + 0.03, z, rot);
     },
-    // A garage's roof: a great picture on the deck between the rows of cars and one in the trucks' lane (a ramp's deck, 4 cm higher), fish along
-    // both sides of the front parapet, and floats strung over it.
-    gryRoof(r, _g, s) {
-      const side = r.side as number, v = r.v as number, [rx, rz] = RIGHT[FRONT_NODE[side][2]], rot = Math.atan2(rx, rz), Y = GARAGE_H - 0.05;
-      const at = (a: number, n: number) => frontPt(side, a, n);
-      for (const [a, n, k, kind] of [[32.5, 17.8, 5.6, [3, 2, 16, 0][v % 4]], [37.2, 34, 2.9, [8, 14, 1, 12][(v >> 2) % 4]]]) { const [x, z] = at(a, n); gryPut(s, `${k > 4 ? "" : "~"}deck${kind},${k}`, (b) => gryLit(b, () => gryFlat(b, kind, k)), x, k > 4 ? Y : GARAGE_H, z, rot); }
-      for (let i = 0; i < 8; i++) for (const f of [0, 1]) { const [x, z] = at(25 + i * 2.2, f ? 3.33 : 2.97); gryPut(s, `~rail${(i + v) % 4}`, (b) => grySwim(b, GRY_SWIM[(i + v) % 4], 1.6), x, GARAGE_H + (f ? 0.5 : 0.2), z, rot + f * Math.PI); }
-      const P = [24, 33, 42].map((a) => at(a, 3.15));
-      for (const [x, z] of P) gryPut(s, "pole", (b) => { b.tubeSeg(0, 1.9, 0, 0.1, 3.8, GRY_WHITE, 5); gryLit(b, () => gryBead(b, 0, 4, 0, 0.26, 0.6, 0xffd070)); }, x, GARAGE_H, z);
-      for (const i of [0, 1]) cityString(s, P[i][0], GARAGE_H + 3.7, P[i][1], P[i + 1][0], GARAGE_H + 3.7, P[i + 1][1], { hang: "lantern", colors: [GRY_GLASS[0], GRY_ORANGE, GRY_GLASS[1]], every: 1.8, size: 1, sag: 0.6 });
-    },
-    // A house's door: a lifebuoy over it, an oar upright on either side and a picture painted on the ground before it.
+    // A lifebuoy over a house's door, or an oar upright on either side of it.
     gryPorch(r, _g, s) {
-      const v = r.v as number, w = r.half as number, h = r.h as number, c = [0xff7a1e, 0xe8452c, 0x3fb8c8][v % 3], kind = [12, 14, 1, 2][v % 4];
-      gryPut(s, `~porch${w},${h},${v % 12}`, (b) => gryLit(b, () => {
-        gryFan(b, c, gryRing(0, h + 0.5, 0.46), -0.1); gryFan(b, 0x26343e, gryRing(0, h + 0.5, 0.22), -0.14);
-        for (const k of [-1, 1]) { for (const q of [0, 1]) gryRect(b, 0xffffff, q ? -0.08 : k * 0.34 - 0.12, h + 0.5 + (q ? k * 0.34 - 0.12 : -0.08), q ? 0.08 : k * 0.34 + 0.12, h + 0.5 + (q ? k * 0.34 + 0.12 : 0.08), -0.12);
-          const x = k * (w + 0.26); gryRect(b, 0xe0b070, x - 0.05, 0.2, x + 0.05, 1.5, -0.08); gryFan(b, c, [x - 0.06, 1.45, x + 0.06, 1.45, x + 0.15, 1.75, x + 0.13, 2.3, x - 0.13, 2.3, x - 0.15, 1.75], -0.1); }
-      }), 0, CURB_H, 0);
-      gryPut(s, `~mat${kind}`, (b) => gryLit(b, () => gryFlat(b, kind, 0.85)), 0, r.y as number, -1.2);
+      const v = r.v as number, w = r.half as number, h = r.h as number, c = [0xd8602a, 0xc0442e, 0x3f8a96][(v >> 1) % 3];
+      gryPut(s, `~porch${w},${h},${v % 6}`, (b) => {
+        if (v % 2) { gryFan(b, c, gryRing(0, h + 0.5, 0.42), -0.1); gryFan(b, 0x26343e, gryRing(0, h + 0.5, 0.22), -0.14); for (const k of [-1, 1]) { gryRect(b, GRY_WHITE, k * 0.31 - 0.1, h + 0.42, k * 0.31 + 0.1, h + 0.58, -0.12); gryRect(b, GRY_WHITE, -0.08, h + 0.5 + k * 0.31 - 0.1, 0.08, h + 0.5 + k * 0.31 + 0.1, -0.12); } }
+        else for (const k of [-1, 1]) { const x = k * (w + 0.26); gryRect(b, 0xe0b070, x - 0.05, 0.2, x + 0.05, 1.5, -0.08); gryFan(b, c, [x - 0.06, 1.45, x + 0.06, 1.45, x + 0.15, 1.75, x + 0.13, 2.3, x - 0.13, 2.3, x - 0.15, 1.75], -0.1); }
+      }, 0, CURB_H, 0);
     },
     gryStack(r, _g, s) { const h = r.h as number; gryPut(s, `stack${h}`, (b) => { b.lathe("gryStack", [[1, 0], [0.72, 1]], 0, 0, 0, 1.1, h, GRY_RED, 8); b.tubeSeg(0, h * 0.78, 0, 0.9, h * 0.14, GRY_WHITE, 8); b.tubeSeg(0, h, 0, 0.95, 0.5, GRY_TAR, 8); gryLit(b, () => gryBead(b, 0, h + 0.5, 0, 0.5, 1.1, 0xff5a30)); }, 0, r.y as number, 0); },
     gryBoat(r, _g, s) {
@@ -284,13 +243,13 @@ export const GRY_DRESS: CityDress = {
       const h = r.half as number, v = r.v as number;
       for (const z of [-h, h]) gryMast(s, z, 9.6);
       gryPut(s, `dory${h},${v % 8}`, (b) => {
-        const q = new Batch(); gryHull(q, 7, 2, 1.45, GRY_HULLS[v % 8], 0xe0b070);
-        gryLit(q, () => { for (const f of [-1, 1]) for (let i = 0; i < 6; i++) gryBead(q, -3 + i * 1.18, 0.82 + (i > 4 ? 0.3 : 0), f * (i === 0 ? 0.92 : i > 4 ? 0.5 : 1.12), 0.2, 0.5, i % 2 ? 0xfff0d0 : GRY_ORANGE); gryBead(q, 3.75, 1.9, 0, 0.34, 0.8, 0xffd070); gryBead(q, -3.6, 1.75, 0, 0.34, 0.8, 0x58f0a8); });
-        for (const f of [-1, 1]) q.boxR(0.2, 1.75, f * 0.3, 4.6, 0.12, 0.2, 0xd0a868, 0, f * 0.12, 0.06);
+        const q = new Batch(); gryHull(q, 8.6, 2.5, 1.7, GRY_HULLS[v % 8], 0xe0b070);
+        gryLit(q, () => { gryBead(q, 4.6, 2.2, 0, 0.34, 0.8, 0xffd070); gryBead(q, -4.4, 2, 0, 0.34, 0.8, 0x58f0a8); });
+        for (const f of [-1, 1]) q.boxR(0.2, 2, f * 0.35, 5.6, 0.12, 0.2, 0xd0a868, 0, f * 0.12, 0.06);
         b.stamp(q.take(), 0, 6.55, 0, Math.PI / 2);
-        for (const f of [-1, 1]) for (const x of [-0.5, 0.5]) { const z0 = f * 2.6, L = Math.hypot(h - 2.6, 1.6); b.boxR(x * 0.6, 8.7, (z0 + f * h) / 2, 0.07, 0.07, L, GRY_TAR, -f * Math.atan2(1.6, h - 2.6), 0, 0); }
+        for (const f of [-1, 1]) for (const x of [-0.5, 0.5]) { const z0 = f * 3.2, L = Math.hypot(h - 3.2, 1.6); b.boxR(x * 0.6, 8.7, (z0 + f * h) / 2, 0.07, 0.07, L, GRY_TAR, -f * Math.atan2(1.6, h - 3.2), 0, 0); }
       }, 0, CURB_H, 0);
-      overhead(-1.2, -3.9, 1.2, 3.9);
+      overhead(-1.4, -4.7, 1.4, 4.7);
     },
     gryLine(r, _g, s) {
       const h = r.half as number, v = r.v as number, K = [2, 1, 0, 14, 8, 3, 12];
@@ -313,16 +272,12 @@ export const GRY_DRESS: CityDress = {
       overhead(-0.5, -h + 0.4, 0.5, h - 0.4, true);
     },
   },
-  // Its streetlight is a ship's lantern on a white mast, and two glass floats in their nets hang along the kerb.
+  // Its streetlight is a ship's lantern on a white mast.
   lamp(s, x, z, hx, hz) {
-    const L = Math.hypot(hx - x, hz - z), rot = Math.atan2(-(hz - z), hx - x), c = Math.floor(hash2(x * 4, z * 4, 0x9d6) * 4);
+    const L = Math.hypot(hx - x, hz - z), rot = Math.atan2(-(hz - z), hx - x);
     gryPut(s, `lamp${L.toFixed(2)}`, (b) => {
       b.tubeSeg(0, 3.8, 0, 0.12, 7.6, GRY_WHITE, 5); b.box(L / 2, 7.4, 0, L + 0.5, 0.12, 0.12, GRY_WHITE); b.box(0, 5.9, 0, 0.1, 0.1, 2.1, GRY_TAR);
       gryLit(b, () => b.box(L, 6.98, 0, 0.5, 0.55, 0.5, 0xffe2a0), GRY_WARM); b.cone(L, 7.42, 0, 0.5, 0.3, GRY_TAR, 4, 0, Math.PI / 4);
-    }, x, CURB_H, z, rot);
-    gryPut(s, `~lamp${c}`, (b) => {
-      b.tubeSeg(0, 1.2, 0, 0.17, 1, GRY_ORANGE, 5);
-      gryLit(b, () => { for (const k of [-1, 1]) gryBead(b, 0, 5.3, k * 0.95, 0.46, 0.96, GRY_GLASS[(c + (k > 0 ? 1 : 0)) % 4], shade(GRY_GLASS[(c + (k > 0 ? 1 : 0)) % 4], 0.7)); });
     }, x, CURB_H, z, rot);
   },
   markReach: 620,
@@ -346,8 +301,8 @@ export const GRY_DRESS: CityDress = {
     ];
   },
   smoke: (plan) => gryOwn(plan, "gryStack").map((r) => ({ x: r.at![0], y: (r.y as number) + (r.h as number) + 0.6, z: r.at![1], size: 0.9, c: 0xd4d8da })),
-  // Giants of the harbour stand in the mist beyond the town: a lighthouse, a breaching whale, a skipper and a trawler,
-  // where the two ways that its streets run meet the horizon. A low headland and a line of masts lie behind them.
+  // A lighthouse, a whale's tail and a trawler stand in the mist beyond the town, one each where its streets meet
+  // the horizon to the west, the south and the north. A low headland and a line of masts lie behind them.
   backdrop(b, B) {
     B.fog();
     const put = (deg: number, y: number, k: number, c: number, draw: (q: Batch) => void) => {
@@ -357,13 +312,9 @@ export const GRY_DRESS: CityDress = {
       for (let j = 0; j < m.count * 3; j += 3) for (let e = j; e < j + 3; e++) m.col[e] *= (0.76 + 0.2 * m.nrm[j + 1] + 0.12 * m.nrm[j]) * c;
       b.stamp(m, x, y, z, r, 0xffffff, false);
     };
-    for (const [i, deg] of [270, 180, 90, 0].entries()) for (const [j, off] of [0, -11, 11].entries()) {
-      const kind = (i + j) % 4, d = deg + off;
-      if (kind === 0) put(d, 6, 2.9, 1, (q) => { gryTower(q, false); q.aux.set(0, 0, GRY_GLOW); q.box(0, 34, -0.2, 4.4, 3.4, 4.4, 0xffe890); for (const k of [-1, 1]) q.tri(0, 34, -1, k * 30, 39, -1, k * 30, 30, -1, 0xc8b06a, [0, 0, -1], true); for (const y of [9, 21]) q.box(0, y, -3.4, 1.4, 2.4, 1.6, 0xffc860); });
-      else if (kind === 1) put(d, 0, 62, 1, (q) => { gryPaint(q, 16, 0, 0.75, 0, 1); });
-      else if (kind === 2) put(d, 0, 66, 1, (q) => { gryPaint(q, 7, 0, 0.82, 0, 1); });
-      else put(d, -2, 72, 1, (q) => { gryPaint(q, 6, 0, 0.72, 0, 1); });
-    }
+    put(180, 6, 2.9, 1, (q) => { gryTower(q, false); q.aux.set(0, 0, GRY_GLOW); q.box(0, 34, -0.2, 4.4, 3.4, 4.4, 0xffe890); for (const k of [-1, 1]) q.tri(0, 34, -1, k * 30, 39, -1, k * 30, 30, -1, 0xc8b06a, [0, 0, -1], true); });
+    put(90, 0, 62, 1, (q) => { gryPaint(q, 16, 0, 0.75, 0, 1); });
+    put(270, 0, 66, 1, (q) => { gryPaint(q, 6, 0, 0.72, 0, 1); });
     const hill = B.haze(0x6f8088, 0.35), mist = B.haze(0xc4d0d4, 0.5);
     B.ridge(14, 46, 0x6f8088, B.R + 220);
     for (let i = 0; i < 64; i++) {   // masts, each with its lamp, over a bank of mist

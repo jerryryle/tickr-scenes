@@ -23,16 +23,15 @@ export const GRY_LOOK: CityLook = {
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
 // name starts with "gry" and then a capital.
 export const GRY_FIELDS: Record<string, string[]> = {
-  gryWall: ["w", "top", "use", "pics", "v"],   // one wall: its width and height, what it is the wall of (the drawer says), and [u, kind, ground, size, height] of each picture
-  gryDock: ["L", "v", "top"],                  // a dock's doors, platform and yard
+  gryWall: ["w", "top", "use", "pics", "v"],   // one wall: its width and height, what it is the wall of (the drawer says), and [u, kind, ground, size, height] of a picture on it
+  gryDock: ["L", "v"],                         // a picture on one of a dock's doors
   gryStack: ["h", "y"],                           // a smokehouse's stack on a roof
   gryBoat: ["len", "v"],                       // a boat on props
   gryRack: ["v"],                              // nets drying on a rack
   gryPots: ["n", "v"],                         // lobster pots in a stack, n across
   gryBuoy: ["v"],                              // a harbour buoy's foot: the buoy rocks on it (movers)
   gryShoal: ["n", "v"],                        // a shoal of fish painted on the pavement
-  gryRoof: ["side", "v"],                      // a garage's roof: paint on its deck, fish on its parapet and floats over it
-  gryPorch: ["half", "h", "v", "y"],           // a house's door: its half width and height, and the height of the ground before it
+  gryPorch: ["half", "h", "v"],                // a lifebuoy or two oars at a house's door, whose half width and height these are
   gryArch: ["half"],                           // a whale's ribs over a street
   gryDory: ["half", "v"],                      // a rowing boat slung over a street
   gryLine: ["half", "v", "low"],                   // great painted fish pegged on a line over a street
