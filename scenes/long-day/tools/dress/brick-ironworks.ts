@@ -18,9 +18,9 @@ D.edit((r, { street }) => {
 });
 
 // ---- landmarks -----------------------------------------------------------------------------------
-// The blocks of the Iron Smith, a Great Wheel and two of the Great Pours lose their trees, and so do the outskirts round
+// The blocks of the Iron Smith, a Great Wheel and three of the Great Pours lose their trees, and so do the outskirts round
 // the landmarks that close a street. (What each lists is where ironworks-dress.ts draws it.)
-const iroYards = [154, 329, 354, 468], iroEnds: [number, number, number][] = [[768, 489, 28], [609, -768, 28], [-768, 489, 28], [309, 776, 28], [-770, 9, 20], [609, 778, 20]];
+const iroYards = [99, 154, 329, 354, 468], iroEnds: [number, number, number][] = [[768, 489, 28], [609, -768, 28], [-768, 489, 28], [309, 776, 28], [-770, 9, 20], [609, 778, 20]];
 D.edit((r, { block }) => {
   if (block && iroYards.includes(block.id) && (r.k === "tree" || r.k === "conifer")) return false;
   if (!block && (r.k === "landTree" || r.k === "rock") && r.x !== undefined) {

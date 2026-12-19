@@ -419,7 +419,7 @@ carry it.
    the roof (`iroCrown`), and a chimney with a flame at its mouth.
 4. **Landmarks.** The Iron Smith, 47 m tall, strikes his anvil in the park at (159, 219). A great
    flywheel turns in the park at (39, 159) and closes four streets, and a Great Pour, a ladle that
-   empties into a mould, stands in two parks and closes two streets.
+   empties into a mould, stands in three parks and closes two streets.
 
 Everything that burns is drawn in colours that shine after dark (`IRO_OWN`), so the town is lit by
 its own fires at night. Flames sway and sparks fly in arcs, and no light switches on and off.

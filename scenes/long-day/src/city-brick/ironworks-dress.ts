@@ -338,7 +338,7 @@ function iroFlywheel(b: Batch) {
 }
 
 // The Great Pour: a ladle as big as a house tipped on a portal of lattice iron, its iron running down into a mould.
-const IRO_POURS: [number, number, number][] = [[644, -321, 0], [96, 522, 0], [-770, 9, 0], [609, 778, Math.PI / 2]], IRO_POUR_Y = 18;
+const IRO_POURS: [number, number, number][] = [[644, -321, 0], [96, 522, 0], [96, -438, 0], [-770, 9, 0], [609, 778, Math.PI / 2]], IRO_POUR_Y = 18;
 function iroPour(b: Batch, lit: boolean) {
   const e = lit ? 0.12 : 0;
   if (!lit) for (const z of [-9, 9]) {
@@ -401,7 +401,7 @@ export const IRO_DRESS: CityDress = {
       { n: H.length, reach: 260, draw: (b) => iroGlow(b, () => { b.box(0, 1.2, 0, 1.9, 2.4, 1.6, 0x8e9aa2); b.box(0, -0.1, 0, 2, 0.4, 1.7, IRO_HOT); b.box(0, 4, 0, 0.5, 3.6, 0.5, IRO_STEEL); }), pose(t, i, p) { const r = H[i]; turn(p, r.at!, 0, 0); p.y = (r.y as number) + 5.4 - IRO_RAM_Y * iroBlow(t + i * 1.7); } },
       { n: H.length * 5, reach: 200, draw: (b) => iroSparks(b, 1), pose(t, i, p) { const n = i / 5 | 0, r = H[n], T = t + n * 1.7; iroSpark(p, ((T % IRO_BLOW) + IRO_BLOW) % IRO_BLOW, 1.5, i % 5 + Math.floor(T / IRO_BLOW) * 5, r.at![0], (r.y as number) + 2.6, r.at![1], 10, 6); } },
       { n: K.length, reach: 260, draw: iroFlame, pose(t, i, p) { const r = K[i]; p.x = r.at![0]; p.z = r.at![1]; p.y = (r.y as number) + (r.h as number); iroLive(p, t, i); } },
-      { n: A.length * 4, reach: 70, draw: (b) => iroSparks(b, 0.5), pose(t, i, p) { const r = A[i >> 2], n = t / 1.1 + (i & 3) / 4 + (i >> 2) * 0.37, f = Math.floor(n); turn(p, r.at!, 0.3, 0); iroSpark(p, (n - f) * 1.1, 1.1, (i & 3) + f * 4, p.x, CURB_H + 2.2, p.z, 5, 2); } },
+      { n: A.length * 4, reach: 70, draw: (b) => iroSparks(b, 0.5), pose(t, i, p) { const r = A[i >> 2], n = t / 1.8 + (i & 3) / 4 + (i >> 2) * 0.37, f = Math.floor(n); turn(p, r.at!, 0.3, 0); iroSpark(p, (n - f) * 1.8, 1.4, (i & 3) + f * 4, p.x, CURB_H + 2.2, p.z, 5, 2); } },
     ];
   },
   smoke: (plan) => iroListed(plan, "iroStack").filter((r) => r.smoke).map((r) => ({ x: r.at![0], y: (r.y as number) + (r.h as number) + 2.5, z: r.at![1], size: 1.1, c: 0xd8ccc4 })),
