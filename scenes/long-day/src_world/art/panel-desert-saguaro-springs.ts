@@ -1,100 +1,111 @@
 // Saguaro Springs's cell of the facade atlas (panels.ts), PANEL_W by PANEL_H pixels: a sheet of the
-// murals, doors, shop windows and signs its walls are dressed with. Each piece's place on the sheet is
-// in src/city-desert/saguaro-springs-dress.ts SAG_ART.
+// pictures, doors, shop windows and signs its walls are dressed with. Each piece's place on the sheet is
+// in src/city-desert/saguaro-springs-dress.ts SAG_ART. Few of the pictures have a yellow ground, since
+// yellow turns olive in the shade.
 // (Plain Node: pack.ts imports this as it is.)
 import { panelText } from "./panelkit.ts";
 
-type SagG = CanvasRenderingContext2D;
-const SAG_INK = "#3a2418", SAG_TURQ = "#1fa39a", SAG_AZURE = "#1c6fc0", SAG_SAND = "#e9c38a";
-const sagFill = (g: SagG, c: string, x: number, y: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-const sagPoly = (g: SagG, c: string, p: number[]) => { g.fillStyle = c; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fill(); };
-const sagDot = (g: SagG, c: string, x: number, y: number, r: number) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
-function sagAt(g: SagG, x: number, y: number, w: number, h: number, paint: () => void) {
-  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); paint(); g.restore();
-}
-function sagSaguaro(g: SagG, x: number, y: number, h: number, c: string) {
-  const w = h * 0.14;
-  sagFill(g, c, x - w / 2, y - h, w, h); sagDot(g, c, x, y - h, w / 2);
-  for (const [k, lo, hi] of [[-1, 0.42, 0.78], [1, 0.3, 0.66]]) {
-    const ax = x + k * w * 1.9;
-    sagFill(g, c, Math.min(x, ax), y - h * lo - w * 0.7, Math.abs(ax - x), w * 0.7);
-    sagFill(g, c, ax - w * 0.36, y - h * hi, w * 0.72, h * (hi - lo) + w * 0.5); sagDot(g, c, ax, y - h * hi, w * 0.36);
-  }
-}
-// A frame of tiles round a mural.
-function sagTiles(g: SagG, w: number, h: number) {
-  for (let x = 0; x < w; x += 5) for (const y of [0, h - 4]) sagFill(g, (x / 5) % 2 ? "#f6ead0" : SAG_AZURE, x, y, 5, 4);
-  for (let y = 4; y < h - 4; y += 5) for (const x of [0, w - 4]) sagFill(g, Math.round(y / 5) % 2 ? "#f6ead0" : SAG_AZURE, x, y, 4, 5);
-}
-// The glass of a shop or a house, lamplit, in a blue frame, under an arch.
-function sagWindow(g: SagG, w: number, h: number, frame: string, goods: (g: SagG) => void) {
-  const r = h * 0.3, arch = (m: number) => { g.beginPath(); g.moveTo(m, h - m); g.lineTo(m, r + m); g.quadraticCurveTo(m, m, w / 2, m); g.quadraticCurveTo(w - m, m, w - m, r + m); g.lineTo(w - m, h - m); g.closePath(); };
-  sagFill(g, "#f3e3c4", 0, 0, w, h);
-  g.fillStyle = frame; arch(1); g.fill();
-  g.save(); arch(5); g.clip();
-  const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, "#f2a94a"); l.addColorStop(1, "#b5622a"); g.fillStyle = l; g.fillRect(0, 0, w, h);
-  goods(g); g.restore();
-  sagFill(g, frame, w / 2 - 1.5, 4, 3, h - 8); sagFill(g, "#7a4a2c", 0, h - 4, w, 4);
-}
-
 export function paintSagPanel(g: CanvasRenderingContext2D) {
-  sagFill(g, "#d8b083", 0, 0, 256, 152);
+  const INK = "#3a2418", TURQ = "#1fb0a6", BLUE = "#1c6fc0", CREAM = "#fff0d0", PINK = "#ff5fa2", LEAF = "#1f8a50", RED = "#e0342a", GOLD = "#ffd23a";
+  const F = (c: string, x: number, y: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  const line = (p: number[]) => { g.beginPath(); p.forEach((x, i) => { if (i % 2 < 1) g.lineTo(x, p[i + 1]); }); };
+  const P = (c: string, ...p: number[]) => { g.fillStyle = c; line(p); g.closePath(); g.fill(); };
+  const D = (c: string, x: number, y: number, r: number) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+  const L = (c: string, w: number, ...p: number[]) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = "round"; line(p); g.stroke(); };
+  // F fills a rectangle, P a polygon and D a disc; L strokes a line.
+  // A piece at (x, y), w by h, on a ground of colour bg, in a frame of colour `edge` when there is one.
+  function pic(x: number, y: number, w: number, h: number, bg: string, paint: () => void, edge?: string) {
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); F(bg, 0, 0, w, h); paint();
+    if (edge) { g.strokeStyle = edge; g.lineWidth = 4; g.strokeRect(0, 0, w, h); }
+    g.restore();
+  }
+  function cactus(x: number, y: number, h: number, c: string) {
+    const w = h * 0.15;
+    F(c, x - w / 2, y - h, w, h); D(c, x, y - h, w / 2);
+    for (const [k, lo, hi] of [[-1, 0.42, 0.78], [1, 0.3, 0.66]]) {
+      const ax = x + k * w * 1.9;
+      F(c, Math.min(x, ax), y - h * lo - w * 0.7, Math.abs(ax - x), w * 0.7);
+      F(c, ax - w * 0.36, y - h * hi, w * 0.72, h * (hi - lo) + w * 0.5); D(c, ax, y - h * hi, w * 0.36);
+    }
+  }
+  const bloom = (x: number, y: number, r: number, a = "#e0247a", b = PINK) => { for (let i = 0; i < 7; i++) D(i % 2 ? b : a, x + Math.cos(i * 0.9) * r * 0.6, y + Math.sin(i * 0.9) * r * 0.6, r * 0.45); D("#ffe27a", x, y, r * 0.35); };
+  // The glass of a shop or a house, lamplit, in a blue or teal frame under an arch.
+  function glass(x: number, w: number, frame: string, goods: () => void) {
+    pic(x, 83, w, 33, CREAM, () => {
+      const arch = (m: number) => { g.beginPath(); g.moveTo(m, 33 - m); g.lineTo(m, 10 + m); g.quadraticCurveTo(m, m, w / 2, m); g.quadraticCurveTo(w - m, m, w - m, 10 + m); g.lineTo(w - m, 33 - m); g.closePath(); };
+      g.fillStyle = frame; arch(1); g.fill();
+      g.save(); arch(4); g.clip(); F("#ffb04e", 0, 0, w, 33); goods(); g.restore();
+      F(frame, w / 2 - 1, 3, 2, 27); F("#7a4a2c", 0, 30, w, 3);
+    });
+  }
+  F("#d8b083", 0, 0, 256, 152);
   // Sunrise over the blue range.
-  sagAt(g, 0, 0, 100, 62, () => {
-    sagFill(g, "#ffd36a", 0, 0, 100, 62);
-    for (let i = 0; i < 18; i++) { const a = Math.PI + i * Math.PI / 17, b = a + Math.PI / 34; sagPoly(g, i % 2 ? "#ff7a3c" : "#f2478a", [50, 44, 50 + Math.cos(a) * 90, 44 + Math.sin(a) * 90, 50 + Math.cos(b) * 90, 44 + Math.sin(b) * 90]); }
-    sagDot(g, "#fff3c0", 50, 42, 17); sagDot(g, "#ffc02e", 50, 42, 14);
-    sagPoly(g, "#4a5fae", [0, 44, 14, 32, 26, 41, 40, 34, 55, 45, 70, 33, 84, 42, 100, 31, 100, 62, 0, 62]);
-    sagPoly(g, SAG_TURQ, [0, 50, 22, 45, 50, 51, 78, 45, 100, 50, 100, 62, 0, 62]);
-    sagSaguaro(g, 18, 60, 34, "#14603f"); sagSaguaro(g, 84, 60, 28, "#14603f"); sagSaguaro(g, 66, 60, 15, "#1b7a4c");
-    sagTiles(g, 100, 62);
-  });
-  // A roadrunner at full tilt.
-  sagAt(g, 102, 0, 100, 62, () => {
-    sagFill(g, "#17a3a0", 0, 0, 100, 62); sagDot(g, "#ffd23a", 80, 16, 10);
-    sagPoly(g, "#e8743a", [0, 40, 20, 30, 34, 38, 52, 28, 74, 38, 100, 30, 100, 62, 0, 62]); sagFill(g, SAG_SAND, 0, 48, 100, 14);
-    sagPoly(g, SAG_INK, [6, 20, 12, 15, 46, 30, 42, 37]); sagPoly(g, "#f4ead8", [12, 20, 15, 18, 42, 31, 41, 34]);
-    sagPoly(g, SAG_INK, [34, 30, 52, 24, 66, 28, 64, 38, 46, 42, 36, 38]); sagPoly(g, "#a9652f", [40, 31, 54, 27, 58, 33, 46, 38]);
-    sagPoly(g, SAG_INK, [60, 30, 70, 14, 78, 16, 68, 36]); sagDot(g, SAG_INK, 75, 16, 5.5); sagPoly(g, SAG_INK, [64, 8, 78, 11, 74, 17]); sagPoly(g, "#f0c030", [79, 13, 94, 17, 79, 19]);
-    sagDot(g, "#ff5a3c", 76, 15, 2);
-    g.strokeStyle = SAG_INK; g.lineWidth = 2.4; g.beginPath(); g.moveTo(50, 40); g.lineTo(40, 48); g.lineTo(30, 47); g.moveTo(54, 40); g.lineTo(64, 48); g.lineTo(70, 55); g.stroke();
-    sagTiles(g, 100, 62);
-  });
+  pic(0, 0, 50, 46, "#ffd36a", () => {
+    for (let i = 0; i < 14; i++) { const a = Math.PI + i * Math.PI / 13.5, b = a + Math.PI / 27; P(i % 2 ? "#ff6a3c" : "#f2478a", 25, 31, 25 + Math.cos(a) * 60, 31 + Math.sin(a) * 60, 25 + Math.cos(b) * 60, 31 + Math.sin(b) * 60); }
+    D(CREAM, 25, 30, 12); D("#ffc02e", 25, 30, 9.5);
+    P("#4a5fc8", 0, 32, 9, 25, 18, 33, 30, 28, 40, 34, 50, 26, 50, 46, 0, 46); F(TURQ, 0, 37, 50, 9); cactus(10, 46, 22, "#14603f"); cactus(41, 46, 16, "#14603f");
+  }, BLUE);
+  // Prickly pear in flower.
+  pic(52, 0, 50, 46, "#7fd4f2", () => {
+    for (const [x, y, r] of [[15, 35, 11], [34, 36, 12], [24, 20, 11]]) { D(LEAF, x, y, r); D("#3cb870", x - 1.5, y - 1.5, r - 3); }
+    bloom(24, 9, 8); bloom(9, 24, 6.5); bloom(41, 22, 7.5);
+  }, CREAM);
+  // A hummingbird at a flower.
+  pic(104, 0, 50, 46, "#ffa48c", () => {
+    L(LEAF, 2, 41, 46, 42, 22); P(RED, 35, 12, 47, 8, 45, 24, 39, 24); D(GOLD, 37, 12, 2);
+    P("#12806e", 4, 38, 13, 25, 19, 31); P(LEAF, 11, 28, 21, 14, 27, 17, 22, 30); D(LEAF, 24, 14, 5); D("#e0247a", 23.5, 18.5, 3.4);
+    L(INK, 1.4, 28, 14, 37, 13); D(INK, 25.5, 13, 1.2); P("#2a5fd0", 17, 21, 2, 4, 20, 13); P("#7fb4ff", 19, 20, 10, 2, 23, 15);
+  }, TURQ);
+  // Strings of chillies on a white wall.
+  pic(156, 0, 46, 46, CREAM, () => {
+    for (const [x, n] of [[10, 5], [23, 7], [36, 5]]) { L(LEAF, 2, x, 2, x, 7); for (let i = 0; i < n; i++) for (const k of [-1, 1]) P((i + k) % 2 ? RED : "#b81f2a", x, 6 + i * 4.6, x + k * 6.5, 8 + i * 4.6, x + k * 2.5, 16 + i * 4.6); }
+  }, BLUE);
   // A house's arched blue door, and a shop's glazed one.
-  for (const [x, c, hi, glass] of [[204, "#1f66b4", "#3f8ad6", false], [231, "#168f88", "#35b8ae", true]] as const) sagAt(g, x, 0, 25, 62, () => {
-    sagFill(g, "#f3e3c4", 0, 0, 25, 62);
-    g.fillStyle = "#5a3a24"; g.beginPath(); g.moveTo(1, 62); g.lineTo(1, 13); g.quadraticCurveTo(2, 1, 12.5, 1); g.quadraticCurveTo(23, 1, 24, 13); g.lineTo(24, 62); g.closePath(); g.fill();
-    g.fillStyle = c; g.beginPath(); g.moveTo(3, 62); g.lineTo(3, 14); g.quadraticCurveTo(4, 3, 12.5, 3); g.quadraticCurveTo(21, 3, 22, 14); g.lineTo(22, 62); g.closePath(); g.fill();
-    if (glass) { sagFill(g, "#f7b757", 6, 13, 13, 27); sagFill(g, c, 12, 13, 1.5, 27); } else for (const y of [14, 37]) for (const px of [5, 13.5]) { sagFill(g, hi, px, y, 6.5, 19); sagFill(g, c, px + 1.5, y + 2, 3.5, 15); }
-    sagDot(g, "#ffd23a", 19, 44, 1.6);
+  for (const [x, c, hi, glass] of [[204, "#1f66c4", "#4f9aee", 0], [231, "#16a098", "#4fd0c4", 1]] as const) pic(x, 0, 25, 46, CREAM, () => {
+    for (const [m, q] of [[1, "#5a3a24"], [3, c]] as const) { g.fillStyle = q; g.beginPath(); g.moveTo(m, 46); g.lineTo(m, 10); g.quadraticCurveTo(m + 1, m, 12.5, m); g.quadraticCurveTo(24 - m, m, 25 - m, 10); g.lineTo(25 - m, 46); g.closePath(); g.fill(); }
+    if (glass) { F("#ffc060", 6, 10, 13, 19); F(c, 12, 10, 1.5, 19); } else for (const y of [11, 28]) for (const px of [5, 13.5]) F(hi, px, y, 6, 14);
+    D(GOLD, 19, 33, 1.5);
   });
-  // Pots and flowers in one shop's window, loaves and books in the other's, and a house's window box.
-  sagAt(g, 0, 64, 56, 48, () => sagWindow(g, 56, 48, SAG_AZURE, (q) => {
-    sagFill(q, "#7a4a2c", 0, 37, 56, 3);
-    for (const [x, c, f] of [[12, "#b5443a", "#ff5fa2"], [23, "#1c8f88", "#ffd23a"], [35, "#e9e0c8", "#ff7a3c"], [46, "#2a5fa8", "#ff5fa2"]] as const) { sagDot(q, "#2f7a3a", x, 23, 5); sagDot(q, f, x - 2, 20, 2.6); sagDot(q, f, x + 3, 23, 2.4); sagPoly(q, c, [x - 5, 28, x + 5, 28, x + 3, 37, x - 3, 37]); }
-  }));
-  sagAt(g, 58, 64, 56, 48, () => sagWindow(g, 56, 48, SAG_TURQ, (q) => {
-    for (const y of [23, 38]) sagFill(q, "#6a3f26", 0, y, 56, 2.5);
-    ["#c0392b", "#1c6fc0", "#f2e2c4", "#17a3a0", "#e8a02a", "#8a3a78", "#c0392b", "#f2e2c4"].forEach((c, i) => sagFill(q, c, 8 + i * 5, 12 + (i % 3) * 1.5, 4, 11));
-    for (const x of [13, 25, 37, 48]) { sagDot(q, "#e3b064", x, 34, 4.6); sagDot(q, "#f6d69a", x - 1, 32.5, 2); }
-  }));
-  sagAt(g, 116, 64, 36, 48, () => {
-    sagWindow(g, 36, 42, SAG_AZURE, (q) => { sagFill(q, "#f7d9a0", 4, 0, 6, 42); sagFill(q, "#f7d9a0", 26, 0, 6, 42); });
-    sagFill(g, "#8a4a2c", 1, 40, 34, 8); for (let i = 0; i < 9; i++) { sagDot(g, "#3f8a46", 3 + i * 3.8, 40, 2.6); sagDot(g, ["#ff5fa2", "#ffd23a", "#ff5a3c"][i % 3], 4 + i * 3.6, 38, 2); }
-  });
-  // Cactus flowers, and a lizard basking.
-  sagAt(g, 154, 64, 50, 48, () => {
-    sagFill(g, "#f7c64a", 0, 0, 50, 48);
-    for (const [x, y, r] of [[15, 36, 11], [34, 37, 12], [24, 20, 11]]) { sagDot(g, "#1f7a4a", x, y, r); sagDot(g, "#34a064", x - 1.5, y - 1.5, r - 3); }
-    for (const [x, y, r] of [[24, 8, 8], [8, 24, 6.5], [41, 22, 7.5]]) { for (let i = 0; i < 7; i++) sagDot(g, i % 2 ? "#ff5fa2" : "#e0247a", x + Math.cos(i * 0.9) * r * 0.6, y + Math.sin(i * 0.9) * r * 0.6, r * 0.45); sagDot(g, "#ffe27a", x, y, r * 0.35); }
-  });
-  sagAt(g, 206, 64, 50, 48, () => {
-    sagFill(g, "#d2502e", 0, 0, 50, 48); sagDot(g, "#f08a3c", 25, 24, 21);
-    g.strokeStyle = "#12726e"; g.lineCap = "round"; g.lineWidth = 8; g.beginPath(); g.moveTo(34, 12); g.bezierCurveTo(16, 10, 36, 32, 16, 34); g.stroke();
-    g.lineWidth = 4; g.beginPath(); g.moveTo(16, 34); g.quadraticCurveTo(4, 36, 8, 44); g.moveTo(28, 15); g.lineTo(18, 6); g.moveTo(29, 21); g.lineTo(42, 27); g.moveTo(24, 30); g.lineTo(10, 24); g.moveTo(22, 35); g.lineTo(34, 42); g.stroke();
-    sagDot(g, "#12726e", 37, 12, 5.5); sagDot(g, "#ffe27a", 39, 10, 1.6);
-    g.strokeStyle = "#4fd0b8"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(34, 12); g.bezierCurveTo(16, 10, 36, 32, 16, 34); g.stroke();
-  });
-  const signs: [number, number, string, string, string][] = [[0, 114, "WARM SPRINGS BATHS", "#0f7f86", "#fff0c8"], [129, 114, "BLUE DOOR BAKERY", "#1f5fae", "#ffe08a"], [0, 134, "OLD WELL BOOKS", "#a8321f", "#fff0c8"], [129, 134, "SUNDIAL CAFE", "#f0b030", "#5a2416"]];
-  for (const [x, y, t, bg, fg] of signs) { sagFill(g, "#5a3a24", x, y, 127, 18); sagFill(g, bg, x + 1.5, y + 1.5, 124, 15); panelText(g, t, x + 63.5, y + 9.2, 116, 14, fg); }
+  // Balloons over the mesas.
+  pic(0, 48, 62, 33, "#4ab4f0", () => {
+    P("#ff9a70", 0, 24, 4, 19, 17, 19, 21, 26, 40, 26, 43, 21, 56, 21, 62, 27, 62, 33, 0, 33); F("#e8643c", 0, 28, 62, 5);
+    for (const [x, y, r, a, b] of [[14, 11, 8, RED, CREAM], [33, 14, 9, "#f2478a", GOLD], [51, 10, 6.5, "#7a3ac0", "#ffb04e"]] as const) { P(a, x - r * 0.9, y + r * 0.4, x + r * 0.9, y + r * 0.4, x + 1.5, y + r * 1.4, x - 1.5, y + r * 1.4); D(a, x, y, r); F(b, x - r * 0.28, y - r * 0.95, r * 0.56, r * 2.1); F(INK, x - 1.5, y + r * 1.5, 3, 2.5); }
+  }, CREAM);
+  // A quail and her chicks.
+  pic(64, 48, 62, 33, "#ffb8a8", () => {
+    D(CREAM, 50, 8, 5); F("#e8784a", 0, 26, 62, 7);
+    D("#3f5fa0", 16, 19, 8); P("#3f5fa0", 2, 23, 10, 13, 14, 24); D(CREAM, 18, 22, 4.5); D(INK, 23, 10, 4); L(INK, 1.8, 24, 6, 27, 2); D(INK, 28, 2.8, 1.8); D(CREAM, 24, 9, 1.2); P(GOLD, 26, 9, 30, 11, 26, 12); F(INK, 14, 26, 1, 4); F(INK, 18, 26, 1, 4);
+    for (const x of [35, 44, 53]) { D("#8a4a2c", x, 24, 3.6); D("#8a4a2c", x + 3, 20, 2.3); L(INK, 1, x + 3, 18, x + 4.5, 15.5); }
+  }, BLUE);
+  // An old pickup with a load of flowers.
+  pic(128, 48, 62, 33, "#ff8fb4", () => {
+    P("#8a5fd0", 0, 18, 12, 10, 26, 18, 44, 8, 62, 17, 62, 33, 0, 33); F("#ffc890", 0, 26, 62, 7);
+    for (let i = 0; i < 5; i++) bloom(10 + i * 5, 13 - (i % 2) * 2, 4, [RED, GOLD, CREAM][i % 3], [GOLD, RED, PINK][i % 3]);
+    F(TURQ, 6, 15, 49, 10); P(TURQ, 32, 16, 33, 7, 43, 7, 46, 16); P(CREAM, 35, 15, 35.5, 9, 41.5, 9, 43.5, 15); D(GOLD, 54, 18, 2);
+    for (const x of [15, 47]) { D(INK, x, 26, 5); D(CREAM, x, 26, 2); }
+  }, CREAM);
+  // The moon over saguaros.
+  pic(192, 48, 62, 33, "#2c3fb0", () => {
+    D("#fff6d8", 31, 14, 9.5); for (let i = 0; i < 6; i++) F(CREAM, 6 + i * 9, 5 + i * 5 % 11, 1.6, 1.6);
+    P("#7a3ac0", 0, 26, 16, 21, 34, 27, 50, 21, 62, 25, 62, 33, 0, 33); cactus(12, 33, 22, "#0f2a50"); cactus(50, 33, 18, "#0f2a50"); cactus(31, 33, 10, "#0f2a50");
+  }, TURQ);
+  // Flowers in one shop's window, loaves and books in the other's, and a house's window box.
+  glass(0, 38, BLUE, () => { for (const [x, c, f] of [[9, RED, PINK], [19, TURQ, CREAM], [29, BLUE, RED]] as const) { bloom(x, 15, 5, f, PINK); P(c, x - 4, 21, x + 4, 21, x + 2.5, 30, x - 2.5, 30); } });
+  glass(40, 38, TURQ, () => { F("#6a3f26", 0, 17, 38, 2); [RED, BLUE, CREAM, TURQ, "#8a3a98", RED].forEach((c, i) => F(c, 7 + i * 4.2, 9 + i % 2, 3.4, 8)); for (const x of [10, 19, 28]) { D("#c87838", x, 26, 4); D("#ffe0a0", x - 1, 25, 1.8); } });
+  glass(80, 25, BLUE, () => { F(CREAM, 3, 0, 5, 33); F(CREAM, 17, 0, 5, 33); });
+  for (let i = 0; i < 6; i++) { D(LEAF, 83 + i * 3.8, 112, 2.4); D([PINK, GOLD, RED][i % 3], 83 + i * 3.8, 110, 1.8); }
+  // A roadrunner at full tilt.
+  pic(107, 83, 62, 33, "#35c4bc", () => {
+    F("#ff8a5c", 0, 22, 62, 11);
+    P(INK, 5, 14, 8, 11, 27, 17, 25, 21); P(INK, 21, 18, 33, 13, 42, 15, 38, 22, 26, 23); P("#c8783c", 25, 18, 33, 15, 35, 19, 28, 21); P(INK, 37, 17, 43, 7, 48, 9, 42, 20); D(INK, 46, 8, 3.2); P(INK, 39, 3, 47, 5, 45, 9); P(GOLD, 48, 7, 56, 9, 48, 10); D(RED, 46.5, 7.5, 1.2);
+    L(INK, 1.6, 30, 22, 24, 27, 18, 26); L(INK, 1.6, 33, 22, 39, 26, 42, 30);
+  }, CREAM);
+  // A steaming bath under a red umbrella.
+  pic(171, 83, 62, 33, "#8a7ae8", () => {
+    for (const x of [14, 24, 34]) { D("#ffffff", x, 14, 4.5); D("#e8e4ff", x + 3, 8, 3.5); D("#ffffff", x - 1, 4, 2.4); }
+    F("#ffb890", 0, 25, 62, 8); D(CREAM, 11, 25, 6); D(CREAM, 38, 25, 6); F(CREAM, 11, 19, 27, 12); F("#22d0d8", 9, 20, 31, 6);
+    L(INK, 1.6, 51, 8, 51, 31); P(RED, 40, 13, 51, 4, 61, 13); P(CREAM, 47, 13, 51, 4, 55, 13);
+  }, PINK);
+  const signs: [number, number, string, string, string][] = [[0, 118, "WARM SPRINGS BATHS", "#0f8f96", CREAM], [129, 118, "BLUE DOOR BAKERY", "#1f5fbe", "#ffe08a"], [0, 136, "OLD WELL BOOKS", "#c0382a", CREAM], [129, 136, "SUNDIAL CAFE", "#ffb838", "#5a2416"]];
+  for (const [x, y, t, bg, fg] of signs) { F("#5a3a24", x, y, 127, 16); F(bg, x + 1.5, y + 1.5, 124, 13); panelText(g, t, x + 63.5, y + 8.2, 116, 13, fg); }
 }

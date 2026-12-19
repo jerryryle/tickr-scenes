@@ -471,23 +471,32 @@ building's own. A delivery's door in a shop's front stands beside that one, so t
 crests, paper lanterns and bougainvillea run along the rooflines, and the lanterns and coloured lamps
 shine after dark.
 
-The camera at a kerb stop sees only the lowest 3 m of a wall, so the murals hang there, on the sides and
-backs of buildings as well as their fronts. A dock has a picture on every shut door that no truck uses,
-and a stock shop or house that keeps its own front has pennants over the pavement.
+The camera at a kerb stop sees only the lowest 3 m of a wall, so a row of pictures hangs there about every
+4 m, on the sides and backs of buildings as well as their fronts, over a bright painted band at the wall's
+foot. Eleven pictures take turns, so neighbours differ. Their colours are multiplied by 1.5 before they are
+stored (`sagBright`), which keeps them bright in shade and at dusk, and the roof suns' by 1.9. A dock has a
+picture on every shut door that no truck uses. A garage has two on its stair tower (`sagStair`), since a
+garage is too heavy to take trim. A stock shop or house that keeps its own front has pennants over the
+pavement.
 
-Most of its trees become cactus, ocotillo and agave at the same places, with the same obstacle on the
-pavement. About one street tree in nine becomes a pinwheel, whose wheel is a mover.
+Every stock tree's place keeps something: cactus, ocotillo, agave or a palo verde, with the same obstacle
+on the pavement. About one street tree in nine becomes a pinwheel, whose wheel is a mover. Beds of
+bougainvillea and cactus fill the bare sand behind the pavements where the truck passes or stops.
 
-Eight blocks have a hot spring in a cactus garden, and smaller springs stand behind the pavements.
-After dark the pools shine and paper sky lanterns rise from them. Only springs well apart steam,
-since each source of steam that is drawn costs 1,760 triangles.
+Eight blocks have a cactus garden, with a hot spring where there is room for one, and smaller springs stand
+behind the pavements. The script tests each spring against the walls round it. After dark the pools shine
+and paper sky lanterns rise from them. Only springs well apart steam, since each source of steam that is
+drawn costs 1,760 triangles.
 
-Its landmarks are a white mission, which is a gable and a bell tower raised from a roof across from
-the hot-spring plaza, giant neon saguaros and great suns on 13 other roofs, and a clay jar 11 m high near
-the end of 44th St. A sun's rays are a mover and turn slowly. The 13 roofs are the ones the truck most
-often drives towards with nothing in between, counted over 24 visits. The camera mostly looks down on the
-truck or back at it, so a landmark is in few frames: 8 of 216 glances held one. All the landmarks share
-one mesh, so another one adds triangles and no draw call.
+Its landmarks in the town are a white mission, which is a gable and a bell tower raised from a roof across
+from the hot-spring plaza, great suns on seven other roofs, and a clay jar 11 m high near the end of
+44th St. A sun's rays are a mover and turn slowly. The roofs are ones the truck often drives towards with
+nothing in between, counted over 24 visits. All the landmarks share one mesh, so another one adds triangles
+and no draw call.
+
+The camera mostly looks down on the truck or back at it and sees those landmarks seldom, so the backdrop
+has giants of its own: a saguaro in flower, a sun and a jar on the hills at both ends of the two ways most
+streets run. They are also in the backdrop's `glow` at half their shade, so they shine softly after dark.
 
 White villages stand on the foothills of its backdrop. Their windows are in the backdrop's `glow`, which
 is drawn only after dark, and the whole skyline fades in fog.

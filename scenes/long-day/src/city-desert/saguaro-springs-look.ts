@@ -2,9 +2,9 @@
 // journey reads this file, so it imports types only.
 import type { CityLook } from "../styles.ts";
 
-const SAG_EARTH = [0xd09a66, 0xbf8552, 0xe0b885, 0xb0734a, 0xe8cda2];
+const SAG_EARTH = [0xe8b070, 0xf4ead8, 0xf0c48c, 0xeaa488, 0xf6dcb4];
 export const SAG_LOOK: CityLook = {
-  walls: { downtown: SAG_EARTH, commercial: [0xd8a26a, 0xc98552, 0xe6c290, 0xb5744a, 0xf4ead8, 0xcf9460], residential: [0xe2bb88, 0xc98e5c, 0xf4ead8, 0xd6a272, 0xb97c50], industrial: [0xd2a070, 0xbe8558, 0xe0bd8c] },
+  walls: { downtown: SAG_EARTH, commercial: [0xf0ba78, 0xf4ead8, 0xeaa080, 0xf0cc98, 0xf4ead8, 0xe0a468], residential: [0xf0c890, 0xeaa488, 0xf4ead8, 0xe8b478, 0xf4ead8], industrial: [0xecb878, 0xe8a284, 0xf2ddb8] },
   roofs: [0xc9a67c, 0xd6b68c, 0xb98e66], gables: [0xb0583a, 0xc06a40],
   trees: { kinds: ["broad"], greens: [0x9aae4a, 0x8aa23e, 0xaebb55], seasons: { spring: [0xe8c832, 0xf0d440, 0xb8bc48] } },
   grass: 0xdcb98a, pavers: 0xc9835c, townGround: 0xd9b487,
@@ -25,6 +25,5 @@ export const SAG_FIELDS: Record<string, string[]> = {
   sagDoor: ["wall", "half", "h", "cuts", "lamps"], sagPump: [],
   sagOlla: [],
   sagMission: ["y"],
-  sagGiant: ["y"],
-  sagSun: ["y"],
+  sagSun: ["y"], sagStair: ["side"],
 };
