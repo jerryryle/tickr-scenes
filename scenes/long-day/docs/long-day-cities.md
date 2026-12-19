@@ -409,8 +409,10 @@ Its trim carries most of the look. It covers the walls of every lot's building w
 lays pieces of the city's painted panel over them: arched windows, blue and teal doors, murals on the
 works' long walls and signs over the shops. The panel's one lit cell holds them all, and `SAG_ART` in
 the dressing file gives each piece's place in it. A painted door stands where the style puts the
-building's own. Beam ends, crests, paper lanterns and bougainvillea
-run along the rooflines, and the lanterns and coloured lamps shine after dark.
+building's own. A delivery's door in a shop's front stands beside that one, so the script puts a
+`sagDoor` there, which plasters over the windows it would cut and frames it in blue. Beam ends,
+crests, paper lanterns and bougainvillea run along the rooflines, and the lanterns and coloured lamps
+shine after dark.
 
 Most of its trees become cactus, ocotillo and agave at the same places, with the same obstacle on the
 pavement. About one street tree in nine becomes a pinwheel, whose wheel is a mover.

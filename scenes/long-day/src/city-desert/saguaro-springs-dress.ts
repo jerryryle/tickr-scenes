@@ -297,8 +297,8 @@ const sagDraws: CityDress["draws"] = {
   sagDoor(r, _g, s) {
     const half = r.half as number, top = CURB_H + (r.h as number), cuts = r.cuts as number[], S: SagSide = { L: 1, at: (u, n) => [-u, -n] };
     for (let i = 0; i < cuts.length; i += 2) for (const [a, b] of [[cuts[i], Math.min(cuts[i + 1], -half)], [Math.max(cuts[i], half), cuts[i + 1]]]) if (b > a) sagFlat(s, S, a, b, CURB_H, CURB_H + 2.95, 0.075, r.wall as number, FACADE.BLANK, 0, (b - a) / 3.4, 0, 0.87);
-    for (const e of [-1, 1]) { const u = e * (half + 0.2); sagBlock(s, S, u - 0.12, u + 0.12, CURB_H, top + 0.08, 0, 0.17, SAG_BLUE, false); sagSconce(s, S, e * (half + 0.62), CURB_H + 1.75); }
-    sagBlock(s, S, -half - 0.42, half + 0.42, top + 0.08, top + 0.28, 0, 0.2, SAG_BLUE);
+    for (const e of [-1, 1]) { const u = e * (half + 0.2); sagBlock(s, S, u - 0.12, u + 0.12, CURB_H, top + 0.08, 0, 0.17, SAG_BLUE, false); sagSconce(s, S, e * (half + 0.65), CURB_H + 1.75); }
+    sagBlock(s, S, -half - 0.42, half + 0.42, top + 0.08, top + 0.28, 0, 0.23, SAG_BLUE);
   },
   // The great jar's ring of flowers, and the mission's courtyard (both stand under landmarks).
   sagOlla(_r, _g, s) { pavementObstacle(0, 0, 6.6); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; sagBag(s, Math.cos(a) * 6.1, Math.sin(a) * 6.1, 1, 0.5); if (i % 2) s.ico(Math.cos(a) * 7, 0.35, Math.sin(a) * 7, 0.7, SAG_BLOOM[i % 4], 0.7, a); } },
