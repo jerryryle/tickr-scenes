@@ -431,7 +431,8 @@ Red Rock is a canyon town built among red rock, and the rock is its light after 
 3. **The buildings** get a porch with an amber edge at each shop, red stone at the corners, chimneys and
    copper lanterns. These are trim. A dock's pieces are a recipe in the dock's own frame (`rrkDock`),
    since a dock's chunk can be too full for trim. It paints bands of rock over the doors and a canyon
-   (`rrkMural`) on one door that no truck uses. A dock whose every door is used has a trail sign's picture
+   (`rrkMural`) on the first unused door past each end of the doors that trucks use. Any door
+   between those stays plain. A dock whose every door is used has a trail sign's picture
    on one of them. One picture hangs on the shop's wall beside a shallow dock, and one on each end wall.
 4. **The pictures** (`rrkPicture`) hang from 1 to 3 m up and glow from dusk on (the look's `glow`). There are
    seven designs, and `rrkKind` gives neighbours on one wall or along one front different ones. A wall has

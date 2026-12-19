@@ -297,12 +297,13 @@ function rrkDockAt(s: Batch, L: DockLayout) {
   const y = DOCK_PLATFORM + dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = Math.round(L.look * 99);
   const at = (a: number, y: number, n: number): RrkP => { const [x, z] = frontPt(L.side, a, n); return [x, y, z]; };
   [0xa8452a, 0xe8b484, 0xc65a33].forEach((c, i) => fspan(s, L.side, L.a0 + 0.5, L.a1 - 0.5, y + 1.02 + i * 0.4, y + 1.42 + i * 0.4, L.wall - 0.066, L.wall + 0.02, c));   // (proud of the posts on some walls, and its back inside the wall)
-  // (The canyon is on the unused door nearest one that trucks use, where the camera looks.)
-  const gap = (i: number) => used.includes(i) ? Infinity : Math.min(...used.map((u) => Math.abs(u - i))), near = L.bays.reduce((m, _, i) => gap(i) < gap(m) ? i : m, 0), free = used.includes(near) ? -1 : near;
+  // (A canyon is on the first unused door past each end of those that trucks use. Doors
+  // between those stay plain.)
+  const ends = [Math.min(...used) - 1, Math.max(...used) + 1], free = L.bays.some((_, i) => ends.includes(i));
   L.bays.forEach((b, i) => {
     const P = (u: number, y: number, d: number) => at(b + dw - u, DOCK_PLATFORM + 0.02 + y, L.wall - 0.12 - d), h = Math.min(dockDoorH(L) - 0.5, dw * 1.12);
-    if (i === free) rrkMural(s, P, dw * 2, dockDoorH(L), i + v);
-    else if (free < 0 && i === used[0]) s.quad(P(0.06, 0.3, 0), P(dw * 2 - 0.06, 0.3, 0), P(dw * 2 - 0.06, 0.3 + h, 0), P(0.06, 0.3 + h, 0), 0xffffff, panelTile("desert-red-rock", "lit", (v + i) % 4));
+    if (ends.includes(i)) rrkMural(s, P, dw * 2, dockDoorH(L), i + v);
+    else if (!free && i === used[0]) s.quad(P(0.06, 0.3, 0), P(dw * 2 - 0.06, 0.3, 0), P(dw * 2 - 0.06, 0.3 + h, 0), P(0.06, 0.3 + h, 0), 0xffffff, panelTile("desert-red-rock", "lit", (v + i) % 4));
   });
   // (On a wall at `a` that faces side e: one picture w by h from n0 in, where it ends before n1, `y0` up.)
   const hang = (a: number, e: number, n0: number, n1: number, w: number, h: number, y0: number) => { if (n0 + w < n1) rrkFramed(s, (u, y, d) => at(a + e * d, y0 + y, e < 0 ? n0 + u : n0 + w - u), w, h, v % RRK_KINDS, v); };
