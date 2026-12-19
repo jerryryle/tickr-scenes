@@ -720,6 +720,8 @@ walls as `facadeBox` drew them. `test/chunkcull.ts` checks that no chunk it leav
 A chunk of a modern town is also built without the undersides that lie on its ground, which no camera is below
 (`Batch.build` in `src/geom.ts`). Faces of a street tree's small crown that lie wholly inside
 its large one are left out too (`dropInside` there).
+A drawer can mark what it has just drawn as fine (`Batch.fineFrom`), and a chunk more than 110 m away is
+drawn without those pieces.
 `TrafficView.draw` leaves out the cars and vans behind the camera in the same way.
 
 `src/slices.ts` runs work a piece at a time. While the truck is in a city, the next city's street
