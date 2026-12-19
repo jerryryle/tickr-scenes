@@ -359,6 +359,10 @@ the street, so it needs no recipes. A chunk takes `TRIM_MAX` triangles of it and
 (`src/contents.ts`). `CityDress.lamp` draws the city's own streetlight where each of the usual ones
 stands.
 
+**Buildings.** `CityDress.building` draws a city's houses, shops and hill houses in place of the stock
+walls and roofs, for a town whose houses have a shape of their own. The stock porch, stoop and lot
+around them stay, and the front door belongs where the stock one is, since the crews go to it.
+
 **Movers.** `src/citymovers.ts` draws everything a city has that moves and is not traffic: cable
 cars, wheels, birds, beams of light. A pose is a function of the journey time, so a visit can be
 shown from any moment. All of a city's solid movers are one draw call and its beams a second.
