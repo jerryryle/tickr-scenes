@@ -65,11 +65,11 @@ for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(
       const put = (k: string, w: number, n: number, r: Record<string, unknown>) => { D.addToStreet(f >> 1, k, at(w, n), r); a += w + 2.4; };
       const room = s.a1 - a;
       if (!D.fits(...(at(4, 1.6).slice(0, 2) as [number, number]))) break;
-      if (rrkdTall.has(f) && i % 2 === 0) put("rrkHoodoo", 3.6, 2, { h: 8 + Math.round(30 * D.rand(f, a, 5)) / 10 });
+      if (rrkdTall.has(f) && i % 3 === 0) put("rrkHoodoo", 3.6, 2, { h: 8 + Math.round(30 * D.rand(f, a, 5)) / 10 });
       else if (rrkdArt.has(f) && i % 2 === 0) put("rrkArt", 2, 1.7, { kind: Math.floor(D.rand(f, a, 6) * 4) });
       else if (rrkdQuarry.has(f) && u < 0.4) { const kind = Math.floor(D.rand(f, a, 6) * 2); put("rrkQuarry", kind ? 4 : 7.4, 1.9, { kind }); }
       else if (u < 0.5 && room > 7) { const len = Math.min(11, Math.floor(room - 1.6)); put("rrkWall", len + 1.6, 1.1, { len, pier: i % 2 ? 1 : 2 }); }
-      else if (u < 0.78) put("rrkHoodoo", 2.2, 1.9, { h: 3.4 + Math.round(16 * D.rand(f, a, 5)) / 10 });
+      else if (u < 0.7) put("rrkHoodoo", 2.2, 1.9, { h: 3.4 + Math.round(16 * D.rand(f, a, 5)) / 10 });
       else if (u < 0.84 && room > 6) put("rrkSign", 5.4, 1.5, { art: rrkdSigns++ % 4 });
       else put("rrkSage", 2.4, 1.8, { n: 3 });
     }

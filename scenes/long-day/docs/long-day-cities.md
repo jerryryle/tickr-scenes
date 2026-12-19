@@ -398,6 +398,28 @@ seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It coun
 moments, and prints the share that show something of the city's own large enough to read, the kinds
 that carry them, and the peak triangles and draw calls beside the city's saved baseline.
 
+#### Red Rock's dressing
+
+Red Rock is a canyon town built among red rock, and the rock is its light after dark. Its drawing is in
+`src/city-desert/red-rock-dress.ts` and its places are in `tools/dress/desert-red-rock.ts`.
+
+1. **The landmarks** are the five buttes of the plan and the arch over Arch St. They are marks
+   (`RRK_BUTTES`, `RRK_ARCH`), so each is seen over the roofs from across the town. After dark a second
+   skin a little proud of the rock lights up, brightest at its foot, as floodlights would light it.
+2. **The streets** have hoodoos, junipers, sage, red boulders, low stone walls with lanterns, trail
+   signs and banners in place of the desert style's palms and grey rocks. Two walls of fins, the
+   Narrows, stand along Canyon Road at its crest. Fins and hoodoos stand along the rim roads and round
+   each butte.
+3. **The buildings** get a porch with an amber edge at each shop, red stone at the corners, chimneys and
+   copper lanterns. A painted canyon (`rrkMural`) hangs in some shop windows and covers each dock door
+   that no truck uses, and a dock has bands of rock painted over its doors. All of these are trim.
+4. **The banners** wave in the mesh of the traffic signals' lamps. They stand only in tiles that have
+   signals, since in any other tile that mesh would be a draw call more.
+5. **The balloons** are three hot-air balloons, each rising and sinking over its own field
+   (`RRK_FIELDS_AT`) and glowing after dark. They are the town's only movers.
+6. **The land** is red out to the edge of the ring of countryside round the town, by the look's
+   `townGround`.
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
@@ -775,7 +797,8 @@ in its spec.
    the Candles and Old Thumb, ringed at 15 m. Each stands in one level block, made by leaving out a
    junction and its four streets. Eight streets ring the block and four end at it. Shops line the ring,
    with a gap of `RR_GAP` opposite each street that ends there, and everything else keeps `RR_FOOT` off
-   the block's middle. The plan holds the land for the rock and does not draw it.
+   the block's middle. The plan holds the land for the rock, and the dressing draws it ("Red Rock's
+   dressing").
 3. **The terraces** fall 15 m for each lattice step out from a ring. Canyon Road crests at 30 m between
    Arch St and Window St (`RR_CREST`), where two strips along it are kept clear for rock walls
    (`RR_NARROWS`). Eighteen climbing streets are left out, which makes longer blocks.
