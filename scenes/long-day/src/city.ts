@@ -1279,7 +1279,7 @@ DRAW.lamp = (R, _g, s) => {
 // A street tree's pit (the tree itself is a tree of its own).
 DRAW.pit = (R, g) => {
   if (CT?.pit) { CT.pit(g, R.x as number, R.z as number); return; }   // (the sketch city's: its edge inked)
-  g.box(R.x as number, CURB_H + 0.0125, R.z as number, 1.4, 0.025, 1.4, 0x5a4a38); };   // (its top over a path's it can meet: shared planes flicker)
+  g.boxTop(R.x as number, CURB_H + 0.0125, R.z as number, 1.4, 0.025, 1.4, 0x5a4a38); };   // (its top over a path's it can meet: shared planes flicker)
 
 // ---- Ryder rental lot -------------------------------------------------------------------------
 // A lot of rental trucks parked nose to the street (longday.ts bakes the real models in), a
