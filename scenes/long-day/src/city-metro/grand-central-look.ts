@@ -18,7 +18,7 @@ export const GCT_LOOK: CityLook = {
   towerTiles: [FACADE.PUNCHED, FACADE.BRICK, FACADE.OFFICE, FACADE.PUNCHED, FACADE.BRICK],
   neon: 0, waterTanks: 0, fireEscapes: false,
   sky: 0x4a86c8, backdropColor: 0x7d93a8,
-  weather: { fog: 1.5, clear: 0.9 },
+  weather: { fog: 1.5, clear: 0.9 }, glow: (h) => Math.min(0.8, Math.max(0, h - 18.5)),   // (its pictures are lit before sunset)
   street: { sidewalk: 0xbdb195, curb: 0x8a8068, plaza: 0xd0c3a4, pole: 0x23382f, path: 0xd8c9a0, roofLight: 0x5f9e8a },
 };
 

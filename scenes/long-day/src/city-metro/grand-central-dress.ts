@@ -5,7 +5,7 @@
 import type { CityDress } from "../citydress.ts";
 import type { CityPlan } from "../cityplan.ts";
 import { FACE_OF, frontRect } from "../citykit.ts";
-import { seasonGround } from "../climate.ts";
+import { SNOW, seasonGround } from "../climate.ts";
 import type { Recipe, Trim } from "../contents.ts";
 import { DC, overhead, pavementObstacle } from "../decor.ts";
 import { facadeBox } from "../facade.ts";
@@ -31,7 +31,7 @@ const gctTop = (c: number, K = DC.plan?.climate) => K?.snowCover ? seasonGround(
 type GctPt = [number, number, number];
 const GCT_T = 1, GCT_B = 2, GCT_E = 4;   // a slab's faces besides its front: top, underside, ends
 const gctDisc = (n: number, a0 = 0, a1 = Math.PI * 2) => Array.from({ length: n + (a1 - a0 < 6 ? 1 : 0) }, (_, i) => [Math.cos(a0 + i / n * (a1 - a0)), Math.sin(a0 + i / n * (a1 - a0))]).flat();
-const GCT_ROUND = gctDisc(12), GCT_HALF = gctDisc(8, 0, Math.PI), GCT_ARCH = gctDisc(5, 0, Math.PI);
+const GCT_ROUND = gctDisc(10), GCT_HALF = gctDisc(8, 0, Math.PI), GCT_ARCH = gctDisc(5, 0, Math.PI);
 // Parts of the city's painted cell (src_world/art/panel-metro-grand-central.ts) as [x, y, w, h] in its pixels
 // from the top left.
 const GCT_PIC = {
@@ -108,8 +108,8 @@ class GctWall {
       if (b - a < 0.8) continue;
       const n = Math.max(1, Math.round((b - a) / 0.62)), w = (b - a) / n;
       s.quad(this.at(a, y, reach), this.at(b, y, reach), this.at(b, y + 0.72, 0), this.at(a, y + 0.72, 0), gctTop(v % 3 ? GCT_COPPER : GCT_PATINA), -1);
-      s.quad(this.at(a, y - 0.2, 0), this.at(b, y - 0.2, 0), this.at(b, y - 0.2, reach - 0.02), this.at(a, y - 0.2, reach - 0.02), 0xf2dcae, GCT_WARM);
       this.g(a, b, y - 0.2, y, reach, GCT_GOLD); const n0 = s.mark();
+      s.quad(this.at(a, y - 0.2, 0), this.at(b, y - 0.2, 0), this.at(b, y - 0.2, reach - 0.02), this.at(a, y - 0.2, reach - 0.02), 0xf2dcae, GCT_WARM);
       for (let i = 0; i < n; i++) this.shape(a + (i + 0.5) * w, y - 0.2, w / 2, reach, [-1, 0, 0, -1.6, 1, 0], i % 2 ? GCT_CREAM : c);
       for (const [u, k] of [[a, -1], [b, 1]]) { const p = [this.at(u, y - 0.2, 0), this.at(u, y - 0.2, reach), this.at(u, y, reach), this.at(u, y + 0.72, 0)], f = [this.dx * k, 0, this.dz * k] as const; s.tri(...p[0], ...p[1], ...p[2], c, f); s.tri(...p[0], ...p[2], ...p[3], c, f); }
       s.fineFrom(n0);
@@ -170,7 +170,7 @@ function gctFront(s: Batch, R: any, f: number, bay: number, big: number, mid = f
     if (gctClear(u, z + 0.25, shut)) w.art(u, CURB_H + 0.56, z, GCT_ART_OF[(h + i) % 12], v + h + i, 0.06);
     else for (const e of [-1, 1]) if (gctClear(u + e * b * 0.3, 0.62, shut)) { w.hang(u + e * b * 0.3, CURB_H + 0.9, 1.5, 0.06, GCT_PIC.poster[(v + i) % 4], 0.06); break; }
   }
-  for (let i = 0; i <= n; i++) { const u = Math.min(L - 0.2, Math.max(0.2, i * b)); if (gctClear(u, 0.6, doors)) w.slab(u - 0.18, u + 0.18, CURB_H, CURB_H + 3.5, 0.2, GCT_STONE, GCT_E); }
+  for (let i = 0; i <= n; i++) { const u = Math.min(L - 0.2, Math.max(0.2, i * b)), n0 = s.mark(); if (gctClear(u, 0.6, doors)) w.slab(u - 0.18, u + 0.18, CURB_H, CURB_H + 3.5, 0.2, GCT_STONE, GCT_E); s.fineFrom(n0); }
   const e0 = F.includes((f + 3) % 4) ? 0.45 : 0.08, e1 = F.includes((f + 1) % 4) ? 0.45 : 0.08;
   w.canopy(gctSpans(mid ? Math.max(e0, L / 2 - 4.6) : e0, mid ? Math.min(L - e1, L / 2 + 4.6) : L - e1, posts.map(([u]) => [u, 0.35])), v + f);
   return { w, L, n, h, posts };
@@ -181,11 +181,10 @@ function gctTurret(s: Batch, x: number, z: number, top: number, v: number, f: nu
   for (let i = 0; i < 4; i++) {
     const w = gctWall(s, r, i);
     w.q(0, 2.7, y0, y1 + 2.9, 0, GCT_STONE); w.pic(0.1, 2.6, y1 + 0.2, y1 + 2.7, 0.03, GCT_PIC.clock);
-    if ((i - f + 4) % 4 < 2) { w.fine(0, 2.7, y0 + 0.1, y0 + 0.4, 0.03); if (y1 - y0 > 3.4) w.hang(1.35, y0 + 0.7, 2.1, 0.03, GCT_PIC.arch, 0); }
+    if ((i - f + 4) % 4 < 2 && y1 - y0 > 3.4) w.hang(1.35, y0 + 0.7, 2.1, 0.03, GCT_PIC.arch, 0);
     const o = 0.25, P = w.at.bind(w); s.tri(...P(-o, y1 + 2.9, o), ...P(2.7 + o, y1 + 2.9, o), x, y1 + 6.4, z, gctTop(v % 2 ? GCT_COPPER : GCT_PATINA), [-w.dz, 0.4, w.dx]);
   }
-  const n0 = s.mark(); s.quad([r.x0, y0, r.z0], [r.x1, y0, r.z0], [r.x1, y0, r.z1], [r.x0, y0, r.z1], GCT_SHADE, -1);
-  s.tubeSeg(x, y1 + 6.7, z, 0.1, 1.1, GCT_GOLD, 3); s.fineFrom(n0);
+  s.quad([r.x0, y0, r.z0], [r.x1, y0, r.z0], [r.x1, y0, r.z1], [r.x0, y0, r.z1], GCT_SHADE, -1);
 }
 function gctShop(R: any, _g: Batch, s: Batch) {
   const r = gctRect(R), floors = R.floors, v = R.v;
@@ -207,7 +206,7 @@ function gctRow(R: any, _g: Batch, s: Batch) {
   w.slab(0.01, L - 0.01, top - 0.25, top + 0.15, 0.22, GCT_STONE, GCT_T | GCT_B);
   gctDormer(w, L / 2, top + 0.3, 1.5, 1.05, v);
   // The door stands in stone between two lamps of brass, under a canopy: along the whole front of two houses in three.
-  for (const e of [-1, 1]) { w.slab(door + e * 1.02 - 0.16, door + e * 1.02 + 0.16, CURB_H, CURB_H + 2.95, 0.16, GCT_STONE, GCT_E); w.g(door + e * 1.02 - 0.1, door + e * 1.02 + 0.1, CURB_H + 1.7, CURB_H + 2.3, 0.2); }
+  const n0 = s.mark(); for (const e of [-1, 1]) { w.slab(door + e * 1.02 - 0.16, door + e * 1.02 + 0.16, CURB_H, CURB_H + 2.95, 0.16, GCT_STONE, GCT_E); w.g(door + e * 1.02 - 0.1, door + e * 1.02 + 0.1, CURB_H + 1.7, CURB_H + 2.3, 0.2); } s.fineFrom(n0);
   w.canopy([v % 3 ? [0.08, L - 0.08] : [door - 1.35, door + 1.35]], v, CURB_H + 3.3, 0.95);
   for (let i = 0; i < bays; i++) if (i !== dc) {
     const u = (i + 0.5) / bays * L, k = GCT_ART_OF[(v * 5 + i) % 12];
@@ -242,7 +241,7 @@ function gctTower(R: any, _g: Batch, s: Batch) {
   for (const [i, n] of [[R.inset, floors], ...(R.crown !== undefined ? [[2.5, R.crown]] : [])]) {
     q = { x0: q.x0 + i, z0: q.z0 + i, x1: q.x1 - i, z1: q.z1 - i }; top = facadeBox(s, q.x0, q.z0, q.x1, q.z1, top, [{ tile: R.tile, floors: n, floorH: 3.6 }], R.towerWall);
     gctFlat(s, q, top, gctTop(GCT_COPPER));
-    for (let k = 0; k < 4; k++) { const w = gctWall(s, q, k); w.slab(0, w.len, top - 0.9, top + 0.1, 0.35, GCT_STONE, GCT_B); }
+    for (let k = 0; k < 4; k++) { const w = gctWall(s, q, k); w.slab(0, w.len, top - 0.9, top + 0.1, 0.35, GCT_STONE, 0); }
   }
   // The head: a copper roof with a lantern on it, and a clock on each street side under its eaves.
   const cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, h = Math.min(q.x1 - q.x0, q.z1 - q.z0) * (0.5 + v % 3 * 0.14), y1 = top + h;
@@ -261,7 +260,7 @@ function gctDock(R: any, g: Batch, s: Batch, _rnd: () => number, t: Trim) {
   const [ex, ez] = frontPt(side, L.a0, L.wall), flip = Math.hypot(ex - w.ax, ez - w.az) > 1, U = (a: number) => flip ? L.a1 - a : a - L.a0;
   const track = (a: number, n0: number, n1: number) => {
     const at = (da: number, n: number, y: number) => { const [x, z] = frontPt(side, a + da, n); return [x, y, z]; }, flat = (d0: number, d1: number, m0: number, m1: number, y: number, c: number) => { const q = [at(d0, m0, y), at(d1, m0, y), at(d1, m1, y), at(d0, m1, y)]; for (const [i, j, k] of [[0, 1, 2], [0, 2, 3]]) g.tri(q[i][0], y, q[i][2], q[j][0], y, q[j][2], q[k][0], y, q[k][2], c); };
-    for (let n = n0 + 0.4; n < n1 - 0.4; n += 1.35) flat(-1.2, 1.2, n, n + 0.5, 0.046, 0x6b4a34);
+    const m0 = g.mark(); for (let n = n0 + 0.4; n < n1 - 0.4; n += 1.6) flat(-1.2, 1.2, n, n + 0.5, 0.046, 0x6b4a34); g.fineFrom(m0);
     for (const k of [-0.72, 0.72]) flat(k - 0.09, k + 0.09, n0, n1, 0.066, 0xc2c6c8);
   };
   L.bays.forEach((b, i) => {
@@ -322,7 +321,7 @@ function gctLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
 function gctDial(R: any, g: Batch) { gctFace(g, 0, 0, 1, 0, R.v); }
 // A clock face laid on the ground at (x, z), 4.3 m in radius at k 1, its foot at y.
 function gctFace(g: Batch, x: number, z: number, k: number, y: number, v: number) {
-  const n = 16, c = [[0x6d2a32, 0xcdbf9a], [0x2b5a48, 0xcdbf9a], [0x2f3a3c, 0xc9ab62]][v % 3];
+  const n = 12, c = [[0x6d2a32, 0xcdbf9a], [0x2b5a48, 0xcdbf9a], [0x2f3a3c, 0xc9ab62]][v % 3];
   // (A flat from angle a, r out and e across, by its points.)
   const flat = (a: number, pts: number[][], h: number, q: number) => { const P = pts.map(([r, e]) => [x + (Math.sin(a) * r + Math.cos(a) * e) * k, z + (Math.sin(a) * e - Math.cos(a) * r) * k]); for (let i = 2; i < P.length; i++) g.tri(P[0][0], y + h, P[0][1], P[i - 1][0], y + h, P[i - 1][1], P[i][0], y + h, P[i][1], q); };
   for (const [r, h, q] of [[4.3, 0.02, c[0]], [3.6, 0.038, c[1]]]) flat(0, Array.from({ length: n }, (_, i) => [Math.cos(i / n * 2 * Math.PI) * r, Math.sin(i / n * 2 * Math.PI) * r]), h, q);
@@ -337,8 +336,8 @@ function gctFace(g: Batch, x: number, z: number, k: number, y: number, v: number
 function gctProp(R: any, _g: Batch, s: Batch) {
   const Y = CURB_H - 0.05, k = R.v;
   if (k === 0) {
-    s.box(0, Y + 0.55, 0, 3.4, 0.16, 1.4, GCT_GREEN); for (const x of [-1.1, 1.1]) s.cyl(x, Y + 0.32, 0, 0.32, 1.38, GCT_RED, 6, Math.PI / 2);
-    for (const [x, y, z, a, h, d, c] of [[-0.8, 0.63, 0, 1.7, 0.85, 1.1, GCT_MAROON], [0.9, 0.63, 0, 1.3, 1.15, 1, 0xc8792c], [-0.7, 1.48, 0, 1.3, 0.65, 0.9, 0x2c8fb0], [0.75, 1.78, 0, 0.9, 0.5, 0.8, GCT_CREAM]]) { s.box(x, Y + y + h / 2, z, a, h, d, c); const n0 = s.mark(); for (const e of [-0.28, 0.28]) s.box(x + e * a, Y + y + h / 2, z, 0.12, h + 0.04, d + 0.04, GCT_GOLD); s.fineFrom(n0); }
+    const m0 = s.mark(); for (const x of [-1.1, 1.1]) s.cyl(x, Y + 0.32, 0, 0.32, 1.38, GCT_RED, 6, Math.PI / 2); s.fineFrom(m0); s.box(0, Y + 0.55, 0, 3.4, 0.16, 1.4, GCT_GREEN);
+    for (const [x, y, z, a, h, d, c] of [[-0.8, 0.63, 0, 1.7, 0.85, 1.1, GCT_MAROON], [0.9, 0.63, 0, 1.3, 1.15, 1, 0xc8792c], [-0.7, 1.48, 0, 1.3, 0.65, 0.9, 0x2c8fb0]]) { s.box(x, Y + y + h / 2, z, a, h, d, c); const n0 = s.mark(); for (const e of [-0.28, 0.28]) s.box(x + e * a, Y + y + h / 2, z, 0.12, h + 0.04, d + 0.04, GCT_GOLD); s.fineFrom(n0); }
   } else if (k === 1) gctToy(s, 0, Y, 0, 1);
   else { s.box(0, Y + 0.4, 0, 0.8, 0.8, 0.8, GCT_GREEN); s.tubeSeg(0, Y + 1.5, 0, 0.14, 1.8, GCT_GREEN, 6); gctBoxClock(s, 0, Y + 3.2, 0, 1.7); }
 }
@@ -347,7 +346,7 @@ function gctToy(b: Batch, x: number, y: number, z: number, k: number) {
   const box = (u: number, v: number, w: number, h: number, d: number, c: number) => b.box(x + u * k, y + v * k, z, w * k, h * k, d * k, c);
   box(0, 0.55, 3.3, 0.22, 1.1, GCT_RED); b.cyl(x + 0.55 * k, y + 1.15 * k, z, 0.5 * k, 2 * k, GCT_GREEN, 8, 0, Math.PI / 2); box(-1, 1.35, 1.1, 1.4, 1.2, GCT_MAROON); box(-1, 2.12, 1.4, 0.16, 1.4, GCT_INK);
   b.tubeSeg(x + 1.2 * k, y + 1.95 * k, z, 0.2 * k, 0.8 * k, GCT_INK, 6); b.cyl(x + 1.2 * k, y + 2.35 * k, z, 0.3 * k, 0.16 * k, GCT_GOLD, 6); b.cone(x + 0.35 * k, y + 1.75 * k, z, 0.3 * k, 0.5 * k, GCT_GOLD, 5);
-  for (const u of [-1, 0, 1]) b.cyl(x + u * k, y + 0.42 * k, z, 0.42 * k, 1.3 * k, GCT_RED, 6, Math.PI / 2);
+  const n0 = b.mark(); for (const u of [-1, 0, 1]) b.cyl(x + u * k, y + 0.42 * k, z, 0.42 * k, 1.3 * k, GCT_RED, 6, Math.PI / 2); b.fineFrom(n0);
   b.aux.set(0, 0, GCT_GLOW); b.box(x + 1.58 * k, y + 1.2 * k, z, 0.12 * k, 0.5 * k, 0.5 * k, GCT_CREAM); b.box(x - 1 * k, y + 1.55 * k, z, 0.6 * k, 0.6 * k, 1.24 * k, GCT_AMBER); b.aux.set(0, 0, -1);
 }
 // On a garage's roof: pictures on the stair tower either side of its door and a clock over it.
@@ -381,8 +380,8 @@ function gctOver(b: Batch, R: any, lit: boolean, K: CityPlan["climate"]) {
     for (const k of [-1, 1]) { const w = new GctWall(b, 0, k * (half + 1.5), 0, -k, half * 2 + 3); for (let i = 0; i < 6; i++) w.shape((i + 0.5) * w.len / 6, Y + 0.12, 0.8, 2.04 + e, GCT_ARCH, i % 2 ? GCT_AMBER : 0xffe2a0, -1); }
     return;
   }
-  const ring = gctDisc(12), P = (i: number, r: number, y: number): GctPt => [ring[i % 12 * 2] * r, y, ring[i % 12 * 2 + 1] * r], R1 = 8.3;
-  for (let i = 0; i < 12; i++) {
+  const ring = gctDisc(8), P = (i: number, r: number, y: number): GctPt => [ring[i % 8 * 2] * r, y, ring[i % 8 * 2 + 1] * r], R1 = 8.3;
+  for (let i = 0; i < 8; i++) {
     if (!lit) { b.tri(...P(i, R1, Y), ...P(i + 1, R1, Y), 0, Y, 0, GCT_SHADE, [0, -1, 0]); b.tri(...P(i, R1, Y + 1.2), ...P(i + 1, R1, Y + 1.2), 0, Y + 1.2, 0, gctTop(GCT_COPPER, K)); }
     b.quad(P(i + 1, R1 + e, Y), P(i, R1 + e, Y), P(i, R1 + e, Y + 1.2), P(i + 1, R1 + e, Y + 1.2), lit ? (i % 2 ? GCT_AMBER : 0x8a3038) : i % 2 ? GCT_STONE : GCT_MAROON, -1);
   }
@@ -392,7 +391,7 @@ function gctOver(b: Batch, R: any, lit: boolean, K: CityPlan["climate"]) {
     if (!lit) { w.q(0, 7.4, Y + 1.2, top, 0, GCT_STONE); for (const y of [Y + 9.2, top - 0.5]) w.slab(-0.3, 7.7, y, y + 0.5, 0.35, GCT_SHADE, GCT_T | GCT_B); b.tri(...w.at(-0.5, top, 0.5), ...w.at(7.9, top, 0.5), 0, top + 9, 0, gctTop(GCT_COPPER, K), [-w.dz, 0.5, w.dx]); w.q(0.4, 7, top - 7, top - 0.5, 0.06, GCT_MAROON); }
     w.shape(3.7, top - 3.7, 2.85, 0.1 + e, GCT_ROUND, GCT_CREAM, -1);
     for (const [a, r, t] of [[-1.05, 1.5, 0.24], [1.05, 2.3, 0.16]]) { const u = Math.sin(a), c = Math.cos(a); w.shape(3.7, top - 3.7, 1, 0.15 + e, [-c * t, u * t, c * t, -u * t, u * r + c * t, c * r - u * t, u * r - c * t, c * r + u * t], GCT_INK, -1); }
-    for (const u of [1.9, 5.5]) { w.q(u - 1.1, u + 1.1, Y + 1.9, Y + 6.4, 0.08 + e, GCT_AMBER); w.shape(u, Y + 6.4, 1.1, 0.08 + e, GCT_ARCH, GCT_AMBER, -1); w.q(u - 0.1, u + 0.1, Y + 1.9, Y + 7.4, 0.12 + e, GCT_INK); w.q(u - 1.1, u + 1.1, Y + 4, Y + 4.2, 0.12 + e, GCT_INK); }
+    if (i % 2) for (const u of [1.9, 5.5]) { w.q(u - 1.1, u + 1.1, Y + 1.9, Y + 6.4, 0.08 + e, GCT_AMBER); w.shape(u, Y + 6.4, 1.1, 0.08 + e, GCT_ARCH, GCT_AMBER, -1); w.q(u - 0.1, u + 0.1, Y + 1.9, Y + 7.4, 0.12 + e, GCT_INK); w.q(u - 1.1, u + 1.1, Y + 4, Y + 4.2, 0.12 + e, GCT_INK); }
   }
   if (lit) b.box(0, top + 8.6, 0, 0.9, 1.4, 0.9, GCT_CREAM); else b.box(0, top + 9.6, 0, 0.2, 3, 0.2, GCT_GOLD);
 }
@@ -402,10 +401,10 @@ function gctLoco(b: Batch, lit: boolean, K: CityPlan["climate"]) {
   const n0 = b.mark(), e = lit ? 0.1 : 0, up = Math.PI / 2;
   if (!lit) {
     b.box(-0.6, 1.35, 0, 13.4, 0.4, 2.2, GCT_RED); b.tubeSeg(2.4, 2.85, 0, 1.2, 6.6, GCT_GREEN, 8, 0, up); b.cyl(5.9, 2.85, 0, 1.26, 0.8, GCT_INK, 8, 0, up);
-    for (const x of [0.4, 2.4, 4.4]) b.tubeSeg(x, 2.85, 0, 1.27, 0.2, GCT_GOLD, 8, 0, up);
-    b.tubeSeg(5.5, 4.6, 0, 0.36, 1.6, GCT_INK, 6); b.cyl(5.5, 5.4, 0, 0.56, 0.3, GCT_GOLD, 6); for (const x of [1.4, 3.4]) b.box(x, 4.2, 0, 0.8, 0.8, 0.8, GCT_GOLD);
+    for (const x of [0.4, 4]) b.tubeSeg(x, 2.85, 0, 1.27, 0.2, GCT_GOLD, 8, 0, up);
+    b.tubeSeg(5.5, 4.6, 0, 0.36, 1.6, GCT_INK, 6); b.tubeSeg(5.5, 5.4, 0, 0.56, 0.3, GCT_GOLD, 6); for (const x of [1.4, 3.4]) b.box(x, 4.2, 0, 0.8, 0.8, 0.8, GCT_GOLD);
     b.box(-2, 3, 0, 2.4, 3, 2.5, GCT_MAROON); b.box(-2.1, 4.65, 0, 3.1, 0.3, 2.9, gctTop(GCT_INK, K)); b.box(-5.3, 2.5, 0, 3.6, 2, 2.4, GCT_GREEN); b.boxR(6.4, 0.9, 0, 0.9, 1, 2.2, GCT_RED, 0, 0, 0.5);
-    for (const x of [-6.3, -4.4]) b.cyl(x, 0.6, 0, 0.6, 2.3, GCT_RED, 6, up);
+    b.box(-5.3, 0.7, 0, 3, 0.9, 2.2, GCT_RED);
   }
   b.box(-2, 3.5, 0, 1.4, 1.1, 2.56 + e, GCT_AMBER); b.box(6.4, 2.9, 0, 0.4 + e, 0.8, 0.8, GCT_CREAM); b.box(-5.3, 2.5, 0, 2.6, 0.5, 2.46 + e, GCT_GOLD);
   b.liftFrom(n0, GCT_GATE_Y + 1.16); b.transformFrom(n0, { ox: 0, oz: 0, rot: -up });
@@ -433,8 +432,8 @@ export const GCT_DRESS: CityDress = {
     const G = [...gctListed(plan, "gctGate")], C = G.filter((r) => !r.kind), B = G.filter((r) => r.kind), CARS = 4;
     const round = (t: number, i: number, car: number, p: { x: number; y: number; z: number; yaw: number }) => { const [x, z] = C[i].at!, a = t * 0.42 + i * 1.3 - car * 0.42; p.x = x + Math.cos(a) * GCT_RING; p.z = z - Math.sin(a) * GCT_RING; p.y = GCT_RAIL - 0.12; p.yaw = a + Math.PI / 2; };
     return [
-      { n: C.length, reach: 320, draw: (b) => gctToy(b, 0, 0, 0, 0.9), pose(t, i, p) { round(t, i, 0, p); } },
-      { n: C.length * (CARS - 1), reach: 320, draw: gctCoach, pose(t, i, p) { round(t, Math.floor(i / (CARS - 1)), 1 + i % (CARS - 1), p); } },
+      { n: C.length, reach: 200, draw: (b) => gctToy(b, 0, 0, 0, 0.9), pose(t, i, p) { round(t, i, 0, p); } },
+      { n: C.length * (CARS - 1), reach: 200, draw: gctCoach, pose(t, i, p) { round(t, Math.floor(i / (CARS - 1)), 1 + i % (CARS - 1), p); } },
       { n: B.length * 3, draw: gctWheel, pose(t, i, p) { const [x, z, rot] = B[Math.floor(i / 3)].at!, u = [0.6, 2.7, 4.8][i % 3]; p.x = x + Math.sin(rot) * u; p.z = z + Math.cos(rot) * u; p.y = GCT_GATE_Y + 2.16; p.yaw = rot - Math.PI / 2; p.pitch = -1.6 * t; } },
     ];
   },
@@ -447,7 +446,7 @@ export const GCT_DRESS: CityDress = {
     const face = (to: Batch, ang: number, d: number, u0: number, u1: number, y0: number, y1: number, c: number, c1 = c) => { const [x, z] = B.at(ang, B.R - d), cs = Math.cos(ang), sn = Math.sin(ang), P = (u: number, y: number): GctPt => [x - sn * u, y, z + cs * u]; to.fade(P(u0, y0), P(u1, y0), P(u1, y1), P(u0, y1), c, c1); };
     // A flat shape, by its points about (u, y), each k times as large.
     const shape = (to: Batch, ang: number, d: number, u: number, y: number, k: number, pts: number[], c: number) => { const [x, z] = B.at(ang, B.R - d), cs = Math.cos(ang), sn = Math.sin(ang), P = (i: number): GctPt => [x - sn * (u + pts[i] * k), y + pts[i + 1] * k, z + cs * (u + pts[i] * k)]; for (let i = 2; i + 3 < pts.length; i += 2) to.tri(...P(0), ...P(i), ...P(i + 2), c, [-cs, 0, -sn]); };
-    const N = 72, stone = B.haze(0xd2c09a, 0.3), W = 2 * Math.PI * B.R / N;
+    const N = 60, stone = B.haze(0xd2c09a, 0.3), W = 2 * Math.PI * B.R / N;
     for (let i = 0; i < N; i++) {
       const a = (i + 0.5) / N * Math.PI * 2, near = Math.abs(((a / (Math.PI / 2)) % 1 + 1.5) % 1 - 0.5) < 0.06;
       if (near) continue;
@@ -456,8 +455,8 @@ export const GCT_DRESS: CityDress = {
       face(B.glow, a, 4, -W / 2 + 14, W / 2 - 2, 2, 24, 0x7a5426, 0x2a2420);
     }
     for (let q = 0; q < 4; q++) {
-      const a = q * Math.PI / 2 + 0.004, S = B.haze(0xe6dabb, 0.3), C = B.haze(GCT_COPPER, 0.3), D = B.haze(0x9c8a66, 0.3);
-      for (const k of [-1, 1]) { face(b, a, 20, k * 62 - 15, k * 62 + 15, 0, 72, S); shape(b, a, 20, k * 62, 72, 17, [-1, 0, 1, 0, 0.5, 1, -0.5, 1], C); face(b, a, 22, k * 62 - 15, k * 62 + 15, 66, 70, D); }
+      const a = q * Math.PI / 2 + 0.004, h = B.snow ? 0.55 : 0.3, S = B.haze(0xe6dabb, h), C = B.haze(B.snow ? SNOW : GCT_COPPER, 0.3), D = B.haze(0x9c8a66, h);
+      for (const k of [-1, 1]) { face(b, a, 20, k * 62 - 15, k * 62 + 15, 0, 72, S); shape(b, a, 20, k * 62, 72, 17, [-1, 0, 1, 0, 0.5, 1, -0.5, 1], C); }
       shape(b, a, 18, 0, 50, 48, GCT_HALF, C); face(b, a, 24, -48, 48, 0, 62, S); face(b, a, 26, -50, 50, 60, 65, D);
       shape(b, a, 26, 0, 66, 24, [-1, 0, 1, 0, 1, 0.9, 0, 1.4, -1, 0.9], S);
       shape(b, a, 28, 0, 78, 16.5, GCT_ROUND, GCT_MAROON);

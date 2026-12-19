@@ -83,10 +83,10 @@ D.edit((r, { street }) => {
 });
 
 // What stands astride the streets: clock towers and locomotives in turn, on the streets below. These put one of
-// them in the most of 3,600 pictures taken by the director's own cameras over twelve visits, at 110 m or more
-// from each other. Most of the truck's time is spent at stops, so the streets that it drives most are not the
+// them in the most of 3,552 pictures taken by the director's own cameras over twelve visits, the larger ones
+// counting for more, at 110 m or more from each other. Most of the truck's time is spent at stops, so the streets that it drives most are not the
 // ones that show a landmark most.
-const GATES: number[] = [1041, 330, 291, 518, 1108, 332, 1043, 143, 999, 1115, 1102, 1058, 275, 324, 814, 1110];   // (street ids)
+const GATES: number[] = [1041, 195, 330, 1085, 263, 1108, 518, 332, 1103, 143, 384, 85, 1058, 1089, 999, 324];   // (street ids)
 GATES.forEach((id, i) => {
   const st = D.streets[id];
   D.cap = Infinity;

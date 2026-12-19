@@ -9583,8 +9583,8 @@ export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
       ["tree", 0, [-4, -8], 33.5, 1.6, 7.81, 1.51, 0, 0, null, null, true],
       ["tree", 0, [-4, -8], 41, 1.6, 6.77, 1.79, 0, 0, null, null, true],
       ["tree", 0, [-4, -8], 51.5, 1.6, 6.59, 1.5, 0, 0, null, null, true],
-      ["tree", 0, [-4, -8], 37.5, 16.4, 7.92, 1.77, 0, 0, null, null, true],
       ["tree", 0, [-4, -8], 46.5, 16.4, 7.67, 1.94, 0, 0, null, null, true],
+      ["gctGate", [-202, -471, 0], [-4, -8], 7.05, 3, 1],
     ],
     86: [
       ["lamp", 0, [-3, -8], 28, 2.4, 28, 4],
@@ -10036,7 +10036,7 @@ export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
       ["tree", 0, [7, -6], 24.5, 1.6, 6.84, 1.83, 0, 1, null, null, true],
       ["tree", 0, [7, -6], 33.5, 1.6, 7.95, 1.52, 0, 0, null, null, true],
       ["tree", 0, [7, -6], 46.5, 16.4, 7.51, 1.69, 0, 1, null, null, true],
-      ["gctGate", [471, -351, 0], [7, -6], 7.05, 3, 1],
+      ["gctGate", [471, -351, 0], [7, -6], 7.05, 1, 1],
     ],
     144: [
       ["lamp", 0, [8, -6], 28, 2.4, 28, 4],
@@ -10393,7 +10393,7 @@ export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
     ],
     195: [
       ["lamp", 0, [11, -4], 28, 2.4, 28, 4],
-      ["lamp", 0, [11, -4], 49, 15.6, 49, 14],
+      ["gctGate", [708, -231, 0], [11, -4], 7.05, 1, 1],
     ],
     196: [
       ["lamp", 0, [-12, -3], 28, 2.4, 28, 4],
@@ -10814,8 +10814,8 @@ export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
       ["tree", 0, [7, -1], 24.5, 1.6, 6.95, 1.54, 0, 0, null, null, true],
       ["tree", 0, [7, -1], 33.5, 1.6, 7.12, 1.54, 0, 1, null, null, true],
       ["tree", 0, [7, -1], 38.25, 1.6, 7.81, 1.97, 0, 1, null, null, true],
-      ["tree", 0, [7, -1], 51.5, 1.6, 6.75, 1.76, 0, 1, null, null, true],
       ["tree", 0, [7, -1], 46.5, 16.4, 7.73, 1.55, 0, 1, null, null, true],
+      ["gctGate", [471, -51, 0], [7, -1], 7.05, 0, 0],
     ],
     264: [
       ["lamp", 0, [8, -1], 28, 2.4, 28, 4],
@@ -10901,7 +10901,6 @@ export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
     275: [
       ["lamp", 0, [-5, 0], 28, 2.4, 28, 4],
       ["lamp", 0, [-5, 0], 49, 15.6, 49, 14],
-      ["gctGate", [-261, 9, 0], [-5, 0], 7.05, 0, 0],
     ],
     276: [
       ["lamp", 0, [-4, 0], 49, 15.6, 49, 14],
@@ -10990,7 +10989,6 @@ export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
     291: [
       ["lamp", 0, [11, 0], 28, 2.4, 28, 4],
       ["lamp", 0, [11, 0], 49, 15.6, 49, 14],
-      ["gctGate", [700, 9, 0], [11, 0], 7.05, 2, 0],
     ],
     292: [
       ["lamp", 0, [-11, 1], 28, 2.4, 28, 4],
@@ -11200,7 +11198,7 @@ export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
     324: [
       ["lamp", 0, [-3, 2], 28, 2.4, 28, 4],
       ["lamp", 0, [-3, 2], 49, 15.6, 49, 14],
-      ["gctGate", [-141, 129, 0], [-3, 2], 7.05, 1, 1],
+      ["gctGate", [-141, 129, 0], [-3, 2], 7.05, 3, 1],
     ],
     325: [
       ["lamp", 0, [-2, 2], 49, 15.6, 49, 14],
@@ -11235,7 +11233,7 @@ export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
       ["tree", 0, [3, 2], 51.5, 1.6, 7.4, 1.99, 0, 1, null, null, true],
       ["tree", 0, [3, 2], 39.25, 16.4, 7.39, 1.83, 0, 0, null, null, true],
       ["tree", 0, [3, 2], 46.5, 16.4, 6.9, 1.64, 0, 0, null, null, true],
-      ["gctGate", [222.5, 129, 0], [3, 2], 7.05, 1, 1],
+      ["gctGate", [222.5, 129, 0], [3, 2], 7.05, 2, 0],
     ],
     331: [
       ["lamp", 0, [4, 2], 28, 2.4, 28, 4],
@@ -11254,7 +11252,7 @@ export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
       ["tree", 0, [5, 2], 33.5, 1.6, 6.63, 1.57, 0, 1, null, null, true],
       ["tree", 0, [5, 2], 37.5, 16.4, 7.04, 1.8, 0, 0, null, null, true],
       ["tree", 0, [5, 2], 46.5, 16.4, 6.62, 1.83, 0, 0, null, null, true],
-      ["gctGate", [350.5, 129, 0], [5, 2], 7.05, 1, 1],
+      ["gctGate", [350.5, 129, 0], [5, 2], 7.05, 3, 1],
     ],
     333: [
       ["lamp", 0, [6, 2], 28, 2.4, 28, 4],
@@ -11617,7 +11615,7 @@ export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
       ["tree", 0, [9, 4], 33.5, 1.6, 7.99, 1.53, 0, 1, null, null, true],
       ["tree", 0, [9, 4], 42.5, 1.6, 6.56, 1.9, 0, 1, null, null, true],
       ["tree", 0, [9, 4], 51.5, 1.6, 6.94, 1.5, 0, 1, null, null, true],
-      ["tree", 0, [9, 4], 46.5, 16.4, 7.55, 1.8, 0, 0, null, null, true],
+      ["gctGate", [587.5, 249, 0], [9, 4], 7.05, 2, 0],
     ],
     385: [
       ["lamp", 0, [10, 4], 49, 15.6, 49, 14],
@@ -12371,7 +12369,7 @@ export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
       ["tree", 0, [-1, 10], 33.5, 1.6, 7.24, 1.81, 0, 0, null, null, true],
       ["tree", 0, [-1, 10], 39.5, 16.4, 6.88, 1.52, 0, 1, null, null, true],
       ["tree", 0, [-1, 10], 46.5, 16.4, 7.16, 1.57, 0, 1, null, null, true],
-      ["gctGate", [-9.5, 609, 0], [-1, 10], 7.05, 3, 1],
+      ["gctGate", [-9.5, 609, 0], [-1, 10], 7.05, 2, 0],
     ],
     520: [
       ["lamp", 0, [1, 10], 28, 2.4, 28, 4],
@@ -14765,7 +14763,6 @@ export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
     814: [
       ["lamp", 0, [-1, -1], 2.4, 28, 4, 28],
       ["gctDial", [-51, -51, 0], [-1, -1], 1],
-      ["gctGate", [-51, -26.5, -1.570796], [-1, -1], 7.05, 2, 0],
     ],
     815: [
       ["gctDial", [-51, 9, 0], [-1, 0], 0],
@@ -16343,7 +16340,7 @@ export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
       ["tree", 0, [7, 4], 1.6, 51.5, 7.35, 1.94, 0, 0, null, null, true],
       ["tree", 0, [7, 4], 16.4, 53, 7.16, 1.61, 0, 1, null, null, true],
       ["gctDial", [429, 249, 0], [7, 4], 0],
-      ["gctGate", [429, 273, -1.570796], [7, 4], 7.05, 0, 0],
+      ["gctGate", [429, 273, -1.570796], [7, 4], 7.05, 2, 0],
     ],
     1000: [
       ["lamp", 0, [7, 5], 2.4, 28, 4, 28],
@@ -16692,7 +16689,6 @@ export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
       ["tree", 0, [9, 4], 1.6, 51.5, 6.69, 1.95, 0, 0, null, null, true],
       ["tree", 0, [9, 4], 16.4, 54, 7.93, 1.56, 0, 1, null, null, true],
       ["gctDial", [549, 249, 0], [9, 4], 2],
-      ["gctGate", [549, 275, -1.570796], [9, 4], 7.05, 2, 0],
     ],
     1044: [
       ["lamp", 0, [9, 5], 2.4, 28, 4, 28],
@@ -16804,7 +16800,7 @@ export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
       ["tree", 0, [10, -3], 1.6, 51.5, 7.37, 1.5, 0, 0, null, null, true],
       ["tree", 0, [10, -3], 16.4, 46.5, 7.96, 1.71, 0, 0, null, null, true],
       ["gctDial", [609, -171, 0], [10, -3], 1],
-      ["gctGate", [609, -137, -1.570796], [10, -3], 7.05, 3, 1],
+      ["gctGate", [609, -137, -1.570796], [10, -3], 7.05, 0, 0],
     ],
     1059: [
       ["lamp", 0, [10, -2], 2.4, 28, 4, 28],
@@ -16990,6 +16986,7 @@ export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
     1085: [
       ["lamp", 0, [11, 1], 2.4, 28, 4, 28],
       ["gctDial", [669, 69, 0], [11, 1], 1],
+      ["gctGate", [669, 91, -1.570796], [11, 1], 7.05, 3, 1],
     ],
     1086: [
       ["lamp", 0, [11, 2], 2.4, 28, 4, 28],
@@ -17007,12 +17004,10 @@ export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
     ],
     1089: [
       ["lamp", 0, [11, 5], 2.4, 28, 4, 28],
-      ["lamp", 0, [11, 5], 15.6, 52, 14, 52],
       ["tree", 0, [11, 5], 1.6, 24.5, 7.89, 1.77, 0, 0, null, null, true],
       ["tree", 0, [11, 5], 1.6, 27.5, 7.63, 1.5, 0, 0, null, null, true],
-      ["tree", 0, [11, 5], 1.6, 51.5, 7.56, 1.51, 0, 1, null, null, true],
-      ["tree", 0, [11, 5], 16.4, 52.5, 7.01, 1.85, 0, 1, null, null, true],
       ["gctDial", [669, 309, 0], [11, 5], 0],
+      ["gctGate", [669, 352.5, -1.570796], [11, 5], 7.05, 1, 1],
     ],
     1090: [
       ["lamp", 0, [11, 6], 2.4, 28, 4, 28],
@@ -17059,17 +17054,11 @@ export const CONTENTS_METRO_GRAND_CENTRAL: CityFileContents = {
       ["tree", 0, [11, 10], 16.4, 52.5, 7.75, 1.63, 0, 1, null, null, true],
       ["gctDial", [669, 609, 0], [11, 10], 1],
     ],
-    1102: [
-      ["gctGate", [729, -141, -1.570796], [12, -3], 7.05, 2, 0],
+    1103: [
+      ["gctGate", [729, -81, -1.570796], [12, -2], 7.05, 0, 0],
     ],
     1108: [
-      ["gctGate", [729, 219, -1.570796], [12, 3], 7.05, 0, 0],
-    ],
-    1110: [
-      ["gctGate", [729, 339.5, -1.570796], [12, 5], 7.05, 3, 1],
-    ],
-    1115: [
-      ["gctGate", [729, 639, -1.570796], [12, 10], 7.05, 1, 1],
+      ["gctGate", [729, 219, -1.570796], [12, 3], 7.05, 1, 1],
     ],
     1120: [
       ["lamp", [-420, -642, 1.570796], [-7, -12], 28, 2.4, 28, 4],
