@@ -319,7 +319,7 @@ export const PUG_DRESS: CityDress = {
     pugPaint(r, _g, s) {
       const kind = r.kind as number, k = r.k2 as number;
       pugPut(s, `paint${kind},${k}`, (b) => PUG_CUTS[kind].forEach(([c, p], i) => {
-        for (let j = 2; j + 3 < p.length; j += 2) b.tri(-p[0] * k, 0.025 + i * 0.015, p[1] * k, -p[j] * k, 0.025 + i * 0.015, p[j + 1] * k, -p[j + 2] * k, 0.025 + i * 0.015, p[j + 3] * k, c, [0, 1, 0], true);
+        for (let j = 2; j + 3 < p.length; j += 2) b.tri(-p[0] * k, 0.022 + i * 0.012, p[1] * k, -p[j] * k, 0.022 + i * 0.012, p[j + 1] * k, -p[j + 2] * k, 0.022 + i * 0.012, p[j + 3] * k, c, [0, 1, 0], true);
       }), 0, CURB_H, 0, 0, (m) => { m.aux ??= new Float32Array(m.count * 3); for (let i = 2; i < m.count * 3; i += 3) m.aux[i] = PUG_GLOW; });
     },
     // The feet of the Great Gate, which is a landmark (marks).
@@ -505,8 +505,8 @@ function pugHungSign(s: Batch, f: number, x: number, y: number, z: number) {
   pugPut(s, `hung${f}`, (b) => {
     pugFlat(b, PUG_IRON, 0, [-1.9, 0.78, 0, 0.78, 0, 0.94, -1.9, 0.94], true); pugFlat(b, PUG_LOG2, 0, [-1.93, -0.68, -0.17, -0.68, -0.17, 0.68, -1.93, 0.68], true);
     const q = panelTile("port-puget-point", "lit", f), h = 0.58, z0 = -1.83, z1 = -0.27;
-    b.quad([0.08, -h, z1], [0.08, -h, z0], [0.08, h, z0], [0.08, h, z1], 0xffffff, q);
-    b.quad([-0.08, -h, z0], [-0.08, -h, z1], [-0.08, h, z1], [-0.08, h, z0], 0xffffff, q);
+    b.quad([0.1, -h, z1], [0.1, -h, z0], [0.1, h, z0], [0.1, h, z1], 0xffffff, q);
+    b.quad([-0.1, -h, z0], [-0.1, -h, z1], [-0.1, h, z1], [-0.1, h, z0], 0xffffff, q);
   }, x, y, z);
 }
 function pugWallSign(s: Batch, f: number, x: number, y: number, z: number, w: number, rot: number) { pugPut(s, `wallsign${f},${w.toFixed(1)}`, (b) => pugSign(b, f, 0, 0, 0, w, w * 0.59), x, y, z, rot); }

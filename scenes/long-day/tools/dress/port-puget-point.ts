@@ -118,11 +118,13 @@ for (const { b, f } of pugFaces) {
 // Painted cut-outs along every pavement, closer together where the truck drives, clear of the trees' pits. They lie flat, so they may
 // cross a crew's work area.
 let pugPaints = 0;
+const pugPainted: Place[] = [];
 D.cap = Infinity;   // (a cut-out is 10 triangles or so)
 for (const f of D.blocks.filter((b) => b.b.inCity && !b.b.water).flatMap((b) => G.blocks[b.id].faces)) {
   const [a0, a1] = D.span(f), kerb = G.streets[f >> 1].kerb;
   for (let a = a0 + 4; a < a1 - 4; a += pugUse.streets.get(f >> 1) ? 7.5 : 10) {
-    const at = [0, 2, -2, 4].map((d) => D.onFace(f, a + d, kerb / 2)).find(([x, z]) => ![...pugTrees.values()].some((t) => t.pit && Math.hypot(t.x - x, t.z - z) < 2.4));
+    const at = [0, 2, -2, 4].map((d) => D.onFace(f, a + d, kerb / 2)).find(([x, z]) => ![...pugTrees.values()].some((t) => t.pit && Math.hypot(t.x - x, t.z - z) < 2.4) && !pugPainted.some((q) => Math.hypot(q[0] - x, q[1] - z) < 3.2));
+    if (at) pugPainted.push(at);
     if (at) D.addToStreet(f >> 1, "pugPaint", at, { kind: [0, 4, 3, 5, 1, 2, 7, 6][pugPaints++ % 8], k2: Math.min(1.8, Math.floor(kerb * 4.4) / 10) });
   }
 }
