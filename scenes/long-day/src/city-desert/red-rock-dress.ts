@@ -126,12 +126,12 @@ function rrkMarks(): CityMark[] {
 // ---- rock in the streets --------------------------------------------------------------------------
 // A hoodoo is a banded pillar with a cap stone balanced on its neck. After dark its lower part glows.
 const RRK_HOODOO: [number, number][] = [[0, 0.24], [0.1, 0.2], [0.26, 0.13], [0.38, 0.17], [0.52, 0.1], [0.64, 0.135], [0.75, 0.065], [0.78, 0.2], [0.92, 0.19], [1, 0.1]];
-const RRK_GLOW = [0xc4582e, 0xa8472a, 0x80361f, 0x582618];   // the lit part's bands, from the foot up
+const RRK_GLOW = [0xc4582e, 0xb44c2a, 0x9c4226];   // the lit part's bands, from the foot up
 // How brightly side `i` of `n` is lit: the light after dark stands to one side of a rock, so it has a shape.
-const rrkSide = (i: number, n: number, seed: number, y: number) => 0.8 + 0.26 * Math.cos(i / n * Math.PI * 2 + seed) + 0.12 * hash2(i, seed, y, 5);
+const rrkSide = (i: number, n: number, seed: number, y: number) => 0.88 + 0.24 * Math.cos(i / n * Math.PI * 2 + seed) + 0.12 * hash2(i, seed, y, 5);
 function rrkPillar(s: Batch, x: number, z: number, h: number, seed: number, n = 7) {
   rrkStack({ x, z, y: CURB_H - 0.4, n, seed, rough: 0.2, prof: RRK_HOODOO.map(([y, r]) => [y * (h + 0.4), r * h] as [number, number]) }, (p, q, r, t, y, side) => {
-    const u = y / h, k = rrkSide(side, n, seed, Math.round(y * 4)), lit = u < 0.6;
+    const u = y / h, k = rrkSide(side, n, seed, Math.round(y * 4)), lit = u < 0.45;
     s.quad(p, q, r, t, rrkDim(lit ? RRK_GLOW[Math.floor(u * 6.6)] : u > 0.76 ? 0x8a3a26 : 0xc65a33, k), lit ? -6 : -1);
   });
 }
@@ -139,8 +139,8 @@ function rrkPillar(s: Batch, x: number, z: number, h: number, seed: number, n = 
 function rrkFinAt(s: Batch, x: number, z: number, len: number, h: number, seed: number, n = 10) {
   rrkStack({ x, z, y: CURB_H - 1.2, n, seed, sx: len / 2, sz: Math.min(2.6, h * 0.34), rough: 0.26, prof: [[0, 1.08], [h * 0.2, 0.98], [h * 0.34, 0.88], [h * 0.46, 0.94], [h * 0.72, 0.8], [h * 0.78, 0.88], [h + 1.2, 0.62]] }, (p, q, r, t, y, side) =>
 {
-    const u = y / h, k = rrkSide(side, n, seed, Math.round(y * 2)), lit = u < 0.62;
-    s.quad(p, q, r, t, rrkDim(lit ? RRK_GLOW[Math.max(0, Math.floor(u * 6.4))] : rrkBand(y, 22 / h), k), lit ? -6 : -1);
+    const u = y / h, k = rrkSide(side, n, seed, Math.round(y * 2)), lit = u < 0.45;
+    s.quad(p, q, r, t, rrkDim(lit ? RRK_GLOW[Math.max(0, Math.floor(u * 6.6))] : rrkBand(y, 22 / h), k), lit ? -6 : -1);
   });
 }
 // A block set against a wall that faces local -z: its front, its sides, and its top where `top` asks for it.
@@ -213,9 +213,9 @@ function rrkSignAt(s: Batch, art: number) {
 }
 
 // A painted canyon: a sunset sky, a low sun, and two rows of mesas before it, w by h. P gives the point u
-// across (0 at the left as it is looked at), y up and d out from the wall. It keeps its colour after dark.
-function rrkMural(s: Batch, P: (u: number, y: number, d: number) => RrkP, w: number, h: number, seed: number) {
-  const q = (u0: number, u1: number, y0: number, y1: number, d: number, c: number, in0 = 0, in1 = in0) => s.quad(P(u0 * w, y0 * h, d), P(u1 * w, y0 * h, d), P((u1 - in1) * w, y1 * h, d), P((u0 + in0) * w, y1 * h, d), c, -6);
+// across (0 at the left as it is looked at), y up and d out from the wall. It keeps its colour after dark, unless `tag` leaves it to the lamps.
+function rrkMural(s: Batch, P: (u: number, y: number, d: number) => RrkP, w: number, h: number, seed: number, tag = -6) {
+  const q = (u0: number, u1: number, y0: number, y1: number, d: number, c: number, in0 = 0, in1 = in0) => s.quad(P(u0 * w, y0 * h, d), P(u1 * w, y0 * h, d), P((u1 - in1) * w, y1 * h, d), P((u0 + in0) * w, y1 * h, d), c, tag);
   const k = hash2(seed, 2, 3, 0), m = 0.1 + 0.4 * k, u = m < 0.3 ? m + 0.56 : m - 0.16;   // (the near mesa starts at m, and the sun stands clear of it)
   q(0, 1, 0, 0.42, 0, 0xe88a48); q(0, 1, 0.42, 0.7, 0, 0xd8653c); q(0, 1, 0.7, 1, 0, 0x2a8f94);
   q(u - 0.13, u + 0.13, 0.42, 0.62, 0.02, 0xf6d88a, 0.05); q(u - 0.08, u + 0.08, 0.62, 0.7, 0.02, 0xf6d88a, 0.05);
@@ -320,12 +320,12 @@ export const RRK_DRESS: CityDress = {
     // A dock's wall has the rock's bands painted over its doors, and a pier of red stone with a lantern at each end.
     dock(r, _g, s) {
       const L = r.L as DockLayout, y = DOCK_PLATFORM + dockDoorH(L);
-      [0xa8452a, 0xe8b484, 0xc65a33].forEach((c, i) => fspan(s, L.side, L.a0 + 0.5, L.a1 - 0.5, y + 1.02 + i * 0.4, y + 1.42 + i * 0.4, L.wall - 0.066, L.wall - 0.004, c));   // (clear of the ribs and posts on some walls)
+      [0xa8452a, 0xe8b484, 0xc65a33].forEach((c, i) => fspan(s, L.side, L.a0 + 0.5, L.a1 - 0.5, y + 1.02 + i * 0.4, y + 1.42 + i * 0.4, L.wall - 0.066, L.wall + 0.02, c));   // (proud of the posts on some walls, and its back inside the wall)
       // (A canyon is painted over each door no truck uses.)
       const gap = L.bays.length > 1 ? L.bays[1] - L.bays[0] : L.a1 - L.a0, dw = gap * 0.41, used = dockUsedBays(L);
       L.bays.forEach((b, i) => {
         if (used.includes(i)) return;
-        rrkMural(s, (u, v, d) => { const [x, z] = frontPt(L.side, b + dw - u, L.wall - 0.12 - d); return [x, DOCK_PLATFORM + 0.02 + v, z]; }, dw * 2, dockDoorH(L), i + Math.round(L.look * 99));
+        rrkMural(s, (u, v, d) => { const [x, z] = frontPt(L.side, b + dw - u, L.wall - 0.12 - d); return [x, DOCK_PLATFORM + 0.02 + v, z]; }, dw * 2, dockDoorH(L), i + Math.round(L.look * 99), -1);   // (the dock's lamps light it)
       });
       for (const [a, k] of [[L.a0, 1], [L.a1, -1]]) {
         fspan(s, L.side, Math.min(a, a + k * 0.5), Math.max(a, a + k * 0.5), DOCK_PLATFORM, y + 2.4, L.wall - 0.3, L.wall - 0.003, RRK_STONE[1]);
