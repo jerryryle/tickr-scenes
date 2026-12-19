@@ -174,7 +174,7 @@ function pviDock(r: Recipe, s: Batch, rnd: () => number, t: Trim) {
   K.bays.forEach((a, i) => {
     const u = pviAlong(W, ...frontPt(K.side, a, K.wall)), y = DOCK_PLATFORM;
     const c = PVI_PAINT[(e0 + i) % 6];
-    if (!used.includes(i)) pviCurtain(s, W, u - dw, y + 0.02, u + dw, y + h + 0.1, 0.12, c, 0.55); else for (const e of [-1, 1]) pviRect(s, W, u + e * (dw + 0.7) - 0.18, y, u + e * (dw + 0.7) + 0.18, y + h + 0.1, i % 2 ? 0.2 : 0.22, c, true);   // (A used door is drawn by the truck's stop.)
+    if (!used.includes(i)) pviCurtain(s, W, u - dw, y + 0.02, u + dw, y + h + 0.1, 0.12, c, 0.55); else for (const e of [-1, 1]) pviRect(s, W, u + e * (dw + 0.7) - 0.18, y, u + e * (dw + 0.7) + 0.18, y + h + 0.1, i % 2 ? 0.23 : 0.26, c, true);   // (A used door is drawn by the truck's stop.)
     if (Math.abs(a - 30) > 6.4 || !K.deep) pviPoster(s, W, e0 + i, u, y + h + 1.75, 1.15, 0.09);
   });
   pviRect(s, W, 0.02, 0.72, W.L - 0.02, 1.02, DOCK_DEPTH + 0.02, PVI.aqua, true);

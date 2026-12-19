@@ -1,5 +1,7 @@
 // Palm Vista's dressing script (make dress CITY=desert-palm-vista): what it puts on the streets and blocks of
-// its stock files. tools/dress/kit.ts has what it is written with.
+// its stock files. tools/dress/kit.ts has what it is written with. Afterwards run make clearstops, make clearstops
+// DOORS=1 and make tractorturns for the city, in turn until they change nothing: each dressing starts from the
+// stock files, and some doors move with the trees in front of them.
 import { PVI_SKY, PVI_TALL, PVI_TOWER } from "../../src/city-desert/palm-vista-look.ts";
 import { BLOCK } from "../../src/grid.ts";
 import { frameApply } from "../../src/placed.ts";
@@ -82,7 +84,7 @@ console.log(`${pvdN.pools} pools, ${pvdN.lawn} giants on lawns, ${pvdN.screens} 
 const pvdWords = { residential: [2, 5, 8], commercial: [0, 1, 3, 4, 9], downtown: [4, 6, 8, 9, 0], industrial: [1, 2, 5, 7, 0], park: [1, 7, 5] } as Record<string, number[]>;
 for (const f of pvdFaces) {
   const block = D.blocks.find((b) => b.b.faces.includes(f))!, W = pvdWords[block.district] ?? pvdWords.park, id = f >> 1;
-  for (const [x, z, rot] of D.kerbSpots(f, { r: 0.25, out: 0.75, every: 26, max: 1, over: ["tree"] })) { D.addToStreet(id, "pviSign", [x, z, rot], { w: W[pvdN.signs % W.length], c: [0x10a3a6, 0xf2583c, 0xd83a6a, 0x2c7fc4][pvdN.signs % 4], v: Math.floor(D.rand(x, z) * 8) }); pvdN.signs++; }
+  for (const [x, z, rot] of D.kerbSpots(f, { r: 0.25, out: 0.75, every: 26, max: 1, over: ["tree"] })) { if (D.topAt(x, z) > 5) continue; D.addToStreet(id, "pviSign", [x, z, rot], { w: W[pvdN.signs % W.length], c: [0x10a3a6, 0xf2583c, 0xd83a6a, 0x2c7fc4][pvdN.signs % 4], v: Math.floor(D.rand(x, z) * 8) }); pvdN.signs++; }
   for (const [x, z, rot] of D.kerbSpots(f, { r: 0.85, out: 1.3, every: 12, max: 2 })) { D.addToStreet(id, "pviParasol", [x, z, rot], { c: pvdPaints[Math.floor(D.rand(x, z, 2) * 5)], chairs: true }); pvdN.shades++; }
   for (const [x, z, rot] of D.kerbSpots(f, { r: 0.65, out: 1.0, every: 20, max: 1 })) { if (D.rand(x, z, 3) < 0.35) continue; D.addToStreet(id, "pviRoof", [x, z, rot], { what: [0, 1, 2, 6][pvdN.small % 4], y: 0.15, h: 2.3 }); pvdN.small++; }
 }
