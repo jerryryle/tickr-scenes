@@ -481,19 +481,22 @@ export class Batch {
   // never sees them, and most lie on the ground. It is a height, or on uneven ground the height at (x, z),
   // and then no corner of a face left out is above it.
   build(material: THREE.Material, under: number | ((x: number, z: number) => number) = -Infinity): THREE.Mesh | null {
+    let near = this.fine.length ? this.fineLast() : 0;   // (before any face is left out: the ranges are of all of them)
     if (under !== -Infinity) {
-      const { pos } = this, at = (k: number) => pos[k + 1] <= (under as (x: number, z: number) => number)(pos[k], pos[k + 2]);
+      const { pos } = this, coarse = near * 3, at = (k: number) => pos[k + 1] <= (under as (x: number, z: number) => number)(pos[k], pos[k + 2]);
       this.drop(0, (i) => {
         // (Flat and wound to face down. A wheel's lowest facets slope, and show from the side. One of no
         // area, along the edge of a ground piece, may cover a pixel where two pieces meet.)
         const y = pos[i + 1];
-        return Math.abs(pos[i + 4] - y) < 1e-4 && Math.abs(pos[i + 7] - y) < 1e-4 && (pos[i + 5] - pos[i + 2]) * (pos[i + 6] - pos[i]) - (pos[i + 3] - pos[i]) * (pos[i + 8] - pos[i + 2]) < -1e-6
+        const gone = Math.abs(pos[i + 4] - y) < 1e-4 && Math.abs(pos[i + 7] - y) < 1e-4 && (pos[i + 5] - pos[i + 2]) * (pos[i + 6] - pos[i]) - (pos[i + 3] - pos[i]) * (pos[i + 8] - pos[i + 2]) < -1e-6
           && (typeof under === "number" ? y <= under : at(i) && at(i + 3) && at(i + 6));
+        if (gone && i < coarse) near -= 3;
+        return gone;
       });
     }
     if (this.n === 0) return null;
     const g = new THREE.BufferGeometry();
-    const k = this.n * 3, near = this.fine.length ? this.fineLast() : 0;
+    const k = this.n * 3;
     g.setAttribute("position", new THREE.BufferAttribute(this.pos.slice(0, k), 3));
     g.setAttribute("normal", new THREE.BufferAttribute(this.nrm.slice(0, k), 3));
     g.setAttribute("color", new THREE.BufferAttribute(this.col.slice(0, k), 3));
