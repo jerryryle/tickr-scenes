@@ -402,6 +402,29 @@ says how a city's look: `"few"` parks half as many cars, `"none"` parks none, an
 the roof and a screened ground floor (`CityDress.garage`), with three cars. Left out, the garages
 are the usual ones, as they are in every city.
 
+**New Harbor City** is a city of glass and gardens, with green roofs and plain, pale walls. A planted awning
+runs along each shop and tower front, with a line of light on its edge and leaves hanging below it. Its
+streetlights are stalks with bells of flowers. Its parks' huts have a planted awning all round and a green
+roof, and its garages have planting along the roof. Its houses, works and warehouses are the stock ones in
+the city's colours.
+
+Three Halos, which are white rings 22 m across with a butterfly, a flower or a dragonfly of coloured glass
+in each, stand astride streets above every camera. The script puts them where the truck most often has one
+ahead of it at a distance that shows the whole ring. Planted arches are few and far apart, and each frames a
+park's gate or a main street. Gondolas run over the pavements on two lines, and butterflies fly at the arches
+and the Halos. Each park has a small glasshouse or a glass tree, and a few of the busiest junctions have a
+water lily, except in snow. Its backdrop is open water with green islands and wind turbines, and giant
+Halos, glass trees and glasshouse domes stand at the ends of its usual street directions.
+
+Twelve painted pictures of flowers, birds, butterflies and fish hang singly (`nhcPic`): in one window of some
+shops, on one shut door of a dock, and on a garage's stair tower. A few glass cases on the busiest pavements
+hold two each. `tools/dress/metro-new-harbor-city.ts` hangs them all, so that no two alike are within its
+`APART` of each other, and a place with no picture left to it stays plain.
+
+The city lights up before sunset (`CityLook.glow`): its pictures, lamps and windows come on from 17:48 and are
+nearly full by 19:15. `make dress` stops when one of its pieces would stand in a road, in a building or off
+open ground, or when an arch or a Halo would stand under a raised deck.
+
 **What a glance shows.** `make glance CITY=<id>` renders 24 moments spread over visits from several
 seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It counts three times as many
 moments, and prints the share that show something of the city's own large enough to read, the kinds
@@ -444,6 +467,31 @@ town or in its arrival or departure shot, and a stretch of moments over the town
 begins there counts as the edge's to its end. A short peak in town may also pass the town's limit. The
 limits are the constants `GL_TRIS` and after in `tools/glance.ts`, and the tool prints `OVER BUDGET` for
 each one passed. The moments in town are too far apart to time a short peak, so the tool lists those.
+
+#### Palm Vista
+
+Palm Vista is a holiday resort of the 1950s: low pastel houses under swooping white roofs, palms, pools and a
+big sky. Most of its walls are plain paint, so that its landmarks stand out.
+
+1. **Trim** shapes the stock buildings. Bungalows have butterfly or folded roofs. Apartment houses are
+   motels, with white galleries past rows of doors in one colour to a house. Shops have a folded or a striped
+   canopy and a white fascia. Every other shop along a street has one picture on its front's glass, beside the
+   door that the block's file lists (`pviDoorOn`). A dock has a striped curtain on one of its shut doors. Two warehouses in five have a
+   window into a pool on the wall beside their front.
+2. **Pictures** are the city's cell of the facade atlas (`src_world/art/panel-desert-palm-vista.ts`): the
+   window into a pool in its first frame, and six posters in the other three. They shine after dark. One
+   hangs beside the stair door on each garage's roof, where a truck stops.
+3. **Recipes** are the palms that stand for all the stock trees, and a few each of pools with a deck and
+   loungers, parasols, tall signs, and giant holiday things on roofs (`PVI_GIANTS` in
+   `src/city-desert/palm-vista-dress.ts`). The dressing script holds the distances that keep them apart.
+   The undersides of the palms' leaves shine after dark, which makes them look lit from below.
+4. **Landmarks** (`PVI_TALL` and `PVI_TOWER` in `src/city-desert/palm-vista-look.ts`) are the Oasis
+   hotel and eleven giant things on low plinths. Each stands just behind a pavement, where the truck
+   has it ahead for longest on its usual routes. The dressing script reads the same lists to clear their
+   ground.
+5. **Movers** are the Skyride's cabins, which go out and back over one street (`PVI_SKY`), a diver and
+   a rubber flamingo at each pool, the glints on the water, and the hotel's searchlights. The glints
+   are a mover because a lamp batch in a pool's chunk would cost it a draw call.
 
 #### Red Rock's dressing
 
@@ -655,6 +703,39 @@ Everything that burns is drawn in colours that shine after dark (`IRO_OWN`). Tho
 than a screen can show (`iroFire`), which changes nothing by day or by night and keeps the fires bright at
 dusk, before the lamps come on. Flames sway and sparks fly in arcs, and no light switches on and off.
 
+#### Gray Haven
+
+Gray Haven is a fishing town of weathered grey walls, white trim and oxide red under a sea mist. Most of its
+walls are plain, and whales' ribs and boats' hulls over two of its streets are what make it its own. Its
+drawing is in `src/city-port/gray-haven-dress.ts`, its pictures are in `src/city-port/gray-haven-art.ts` and its
+placing is in `tools/dress/port-gray-haven.ts`.
+
+1. **Buildings.** A house has white corner boards, and one door in four has a lifebuoy over it or an oar on
+   either side (`gryPorch`). One in three, always a door without those, has a small amber ship's lantern beside it
+   that is lit after dark (`gryLantern`). A shop's front has a lit band, and many have a false gable. Garages are the
+   stock ones.
+2. **Pictures.** There are 17 of them, such as a lobster, a puffin and a cat with a fish, and they are lit after
+   dark. Every other shop has one on its front, one works in three has a large one on one wall, and a dock has
+   one, or a sign from the painted panel, on one shut door. The script gives each place the picture whose like
+   is farthest away, and keeps clear of the doors.
+3. **Districts.** Whalebone Walk is an avenue of whales' ribs (`gryArch`). It is the six blocks in a row, open to
+   the sky, that the recorded drives most often have ahead of them, which the script works out and prints
+   (Spruce Ave). The Fish Market on 2nd St has lines of painted fish over it (`gryLine`) and a few shoals on its
+   pavements. The Boatyard on 7th St has a few hulls slung over it (`gryDory`) and boats on props beside it.
+   1st St, under the freeway, has four strings of glass floats (`gryFloats`) and a picture on every eighth pier.
+   Where no two clear places on the kerbs are opposite, a piece crosses its street at an angle.
+4. **On the ground.** A few boats on props, nets on racks, lobster pots and rocking harbour buoys stand about the
+   rest of the town, where the pavements and the ground behind them are free. The script stops if one stands
+   in a dock's yard.
+5. **The landmark.** A lighthouse with a turning beam stands on a roof that the truck's recorded drives
+   (`tools/dress/kit.ts` `use`) have in plain sight.
+6. **The backdrop.** A lighthouse, a whale's tail and a trawler stand in the mist to the west, the south and the
+   north, at the ends of the streets, and they shine after dark.
+
+A look that lists its trees' kinds has every tree's kind drawn afresh, which moves trees against doors, so
+`GRY_LOOK` leaves them out. More than 110 m away a chunk is drawn without its pictures' details, nets and pots
+(`Batch.fineFrom` in `src/geom.ts`).
+
 #### Seacliff's white town
 
 Seacliff is dressed as a whitewashed town with blue doors and domes, and its ordinary streets carry the
@@ -737,7 +818,6 @@ shine softly after dark. The hills are white when snow lies.
 
 White villages stand on the foothills of its backdrop. Their windows are in the backdrop's `glow`, which
 is drawn only after dark, and the whole skyline fades in fog.
-
 
 #### Elm Grove
 
