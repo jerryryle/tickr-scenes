@@ -402,27 +402,27 @@ the roof and a screened ground floor (`CityDress.garage`), with three cars. Left
 are the usual ones, as they are in every city.
 
 **Puget Point** is a forest that people built among. Firs up to 32 m tall take the places of about half
-of its trees, and some carry lanterns, a spiral of lights or a tree house. A young fir with a bare trunk
-stands in for a low conifer on a pavement, which would hide the street from a camera beside the truck.
-The pavements' big firs have bare trunks to 7.5 m for the same reason. The other trees are the usual ones. Its houses
-have log trim, its shops have moss porches and hanging signs, and its workshops have log footings and
-saw blades that glow after dark. Under snow its moss roofs turn white.
+of its trees, and here and there one carries a lantern, a spiral of lights or a tree house. A young fir
+with a bare trunk stands in for a low conifer on a pavement, which would hide the street from a camera
+beside the truck. The pavements' big firs have bare trunks to 7.5 m for the same reason. The other trees
+are the usual ones. Its houses have log trim, its shops have moss porches, and its workshops have log
+footings. Under snow its moss roofs and the hills round it turn white. Its windows and lamps come on
+from 17.5 and are fully lit by 19.3 (`glow` in its look).
 
-Painted pictures from a sheet of twelve (`src_world/art/panel-port-puget-point.ts`) glow after dark on its
-shop fronts, works walls, houses, halls and corner walls, and on the shut doors near a dock's working bay.
-Most hang 1 to 3 m up and start beside the door, since a camera at the kerb sees little of a wall above
-that. The dressing script puts a `pugSide` on each side wall that the street can see, and it draws that
-wall's pictures. A larger picture is painted on the pavement by each side's door, where a truck that stops there has its tail.
-The town's windows, lamps and pictures come on from 17.5 and are fully lit by 19.3 (`glow` in its look). Log gateways, rope bridges and log flumes cross its busiest streets. Its carvings are
-plain chainsaw carvings of single bears, salmon and owls; the town has no totem poles and no other
-Native designs.
+Everything else is rare, so that each piece is an event. The dressing script keeps each kind well apart
+from its like (`pugApart` in `tools/dress/port-puget-point.ts`): the log gateways, rope bridges and log
+flumes over the streets, the carvings on the pavements, the log decks and the small lookouts. Its painted
+pictures (`pugArt`, from the sheet of twelve in `src_world/art/panel-port-puget-point.ts`) stand at most one
+to a building, on some shops, works, warehouses and docks, and none shows twice in a view. Houses have
+none. Its carvings are plain chainsaw carvings of single bears, salmon and owls; the town has no totem
+poles and no other Native designs.
 
-Four stretches of street have a mix of pieces of their own (`pugArea` in
-`tools/dress/port-puget-point.ts`): Timber Street on Spruce Avenue, the sawmill, the log yard on 12th
-Street and the fir walk on 7th Street. Its landmarks are the Great Gate, a fire lookout and four sawmill
-burners, each where the truck most often drives towards it with nothing between. Twelve giants, which are
-carved owls, carved bears and lit firs up to 130 m tall, stand among the hills of its backdrop at the ends
-of its usual street directions, and the hills are dotted with cabin lights.
+Four stretches of street have a mix of pieces of their own (`pugArea` in the same script): Timber Street on
+Spruce Avenue, the sawmill, the log yard on 12th Street and the fir walk on 7th Street. Its landmarks are
+the Great Gate, a fire lookout and four sawmill burners, each where the truck most often drives towards it
+with nothing between. Four giants, which are a carved owl, a carved bear and two lit firs up to 130 m tall,
+stand among the hills of its backdrop, one at each end of its usual street directions, and the hills are
+dotted with cabin lights.
 
 **What a glance shows.** `make glance CITY=<id>` renders 24 moments spread over visits from several
 seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It counts three times as many
