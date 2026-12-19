@@ -69,7 +69,7 @@ export function paintMidPanel(g: CanvasRenderingContext2D) {
   // Five rows: four titles, and three short words.
   panelFrame(g, 3, (g) => {
     rect(g, CREAM, 0, 0, W, H);
-    ["THE GILDED OWL", "SEVEN LAMPS", "MIDNIGHT TANGO", "ELEPHANT WALTZ"].forEach((t, i) => panelText(g, t, W / 2, i * 15 + 8, W - 8, 15, i % 2 ? RED : INK));
-    ["TICKETS", "TONIGHT", "BRAVO!"].forEach((t, i) => { rect(g, [RED, INK, PLUM][i], i * W / 3, 61, W / 3, 15); panelText(g, t, (i + 0.5) * W / 3, 69, W / 3 - 5, 12, CREAM); });
+    ["THE GILDED OWL", "SEVEN LAMPS", "NINE BLUE HATS", "ELEPHANT WALTZ"].forEach((t, i) => panelText(g, t, W / 2, i * 15 + 8, W - 8, 15, i % 2 ? RED : INK));
+    ["TICKETS", "TONIGHT", "HOORAY!"].forEach((t, i) => { rect(g, [RED, INK, PLUM][i], i * W / 3, 61, W / 3, 15); panelText(g, t, (i + 0.5) * W / 3, 69, W / 3 - 5, 12, CREAM); });
   });
 }

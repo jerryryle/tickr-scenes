@@ -4,6 +4,7 @@ import { dresser } from "./kit.ts";
 import type { DressBlock } from "./kit.ts";
 import type { Recipe } from "../../src/contents.ts";
 import { BLADE_A } from "../../src/citykit.ts";
+import { hash2 } from "../../src/rng.ts";
 import { frontPt } from "../../src/shapes.ts";
 
 const D = await dresser("metro-midtown");
@@ -30,14 +31,15 @@ const endOf = (side: number, hi: number) => { const [ax, az] = frontPt(side, 10,
 const into = (r: Recipe, k: string, fields: Record<string, unknown>) => { for (const q of Object.keys(r)) if (q !== "at" && q !== "t") delete r[q]; Object.assign(r, { k, ...fields }); };
 
 // ---- buildings ----------------------------------------------------------------------------------
-const marquees: [x: number, z: number, side: number, half: number][] = [];   // where one hangs over the pavement
+const marquees: [x: number, z: number, side: number, half: number, sign: number][] = [];   // where one hangs over the pavement, and its upright sign (midtown-dress.ts midFront), from the middle
 for (const b of D.blocks) {
   const salt = Math.round(b.x / 60) + 2 * Math.round(b.z / 60);
   // (A roof keeps its billboard where it is the Ryder's or Baton's; the rest make room for the crests.)
   b.recipes = b.recipes.filter((r) => r.k !== "antenna" && !(r.k === "billboard" && (r.ad as [string, number])[0] === "billboard"));
   const boards = b.recipes.filter((r) => r.k === "billboard").map((r) => r.r as number[]), under = (R: number[]) => boards.some((q) => Math.abs(q[0] - R[0]) < 5 && Math.abs(q[1] - R[1]) < 5 && Math.abs(q[2] - R[2]) < 5);
   if (boards.length && b.recipes.some((r) => r.k === "podiumTower")) b.recipes = b.recipes.filter((r) => r.k !== "billboard");
-  const hang = (r: Recipe, f: number[]) => { for (const side of f) { const [[ax, az], [bx, bz]] = corner(r.rect as number[], side), [ox, oz] = at(r); marquees.push([ox + (ax + bx) / 2, oz + (az + bz) / 2, side, Math.hypot(bx - ax, bz - az) / 2]); } };
+  const hang = (r: Recipe, f: number[]) => { for (const side of f) { const [[ax, az], [bx, bz]] = corner(r.rect as number[], side), [ox, oz] = at(r); const half = Math.hypot(bx - ax, bz - az) / 2, R = r.rect as number[];
+    marquees.push([ox + (ax + bx) / 2, oz + (az + bz) / 2, side, half, Math.floor(hash2(Math.round(ox + R[0]), Math.round(oz + R[1]), side, 0x3d1) * 60) % 2 ? 1 - half : half - 1]); } };
   let i = 0;
   for (const r of b.recipes) {
     const v = ((salt + i) % 6 + 6) % 6;
@@ -55,39 +57,73 @@ for (const b of D.blocks) {
 // The doors stay where the stock walls had them: the marquees and posters are laid out round them, and
 // each is listed as a placed door, as a row house's is, since the plinth would otherwise end the wall it
 // is looked for in (tools/doorprobe.ts). A red carpet runs from each to the kerb.
+// (None where something already stands in its way, nor over another.)
+D.clear(0, 0, 0.1);
+const inWay = (D as any).stands as { x: number; z: number; r: number }[], laid: [number, number][] = [];
+let noCarpet = 0;
 for (const b of D.blocks) {
   const placed = new Set(b.recipes.filter((r) => r.k === "doorSpot").map((r) => r.side)), mine = b.recipes.some((r) => /^mid(Shop|Court|Tower)$/.test(r.k));
   for (const q of kerbDoorsOf(b)) if (q && !q.y) {
     if (mine && !placed.has(q.side)) D.addToBlock(b.id, "doorSpot", originOf(b), { side: q.side, a: q.a, n: q.n });
-    if (q.n < 3) { const [x, z] = frontPt(q.side, q.a, q.n), [ox, oz] = originOf(b); D.addToBlock(b.id, "midCarpet", [ox + x, oz + z, [0, Math.PI, Math.PI / 2, -Math.PI / 2][q.side]], { w: Math.round((q.half * 2 + 1.1) * 10) / 10, len: Math.round((q.n + 2.94) * 100) / 100 }); }
+    if (q.n < 3) {
+      const [lx, lz] = frontPt(q.side, q.a, q.n), [ox, oz] = originOf(b), x = ox + lx, z = oz + lz, rot = [0, Math.PI, Math.PI / 2, -Math.PI / 2][q.side], w = Math.round((q.half * 2 + 1.1) * 10) / 10, len = Math.round((q.n + 2.94) * 100) / 100;
+      const on = (px: number, pz: number, r: number) => { const dx = px - x, dz = pz - z, u = dx * Math.cos(rot) - dz * Math.sin(rot), o = -dx * Math.sin(rot) - dz * Math.cos(rot); return Math.hypot(Math.max(0, Math.abs(u) - w / 2), Math.max(0, -o, o - len)) < r; };
+      if (inWay.some((p) => on(p.x, p.z, p.r)) || laid.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1.5)) { noCarpet++; continue; }
+      laid.push([x, z]); D.addToBlock(b.id, "midCarpet", [x, z, rot], { w, len });
+    }
   }
 }
+
+console.log(`${laid.length} carpets, ${noCarpet} doors without`);
 
 // Stage props left standing on the open ground behind the pavements (lawns, yards and parks), turned a little
 // either way so that the road sees their faces as it comes up to them. (Where the block has walls, only on
 // ground deep enough to keep one off the pictures on them.)
 // A trio of the chorus kicks on a stage in the middle of those the truck is most often near.
-const open = D.blocks.flatMap((b) => D.faces(b.id).flatMap((f) => D.strips(f, { depth: b.recipes.some((r) => /^(mid(Row|Shop|Court|Tower)|dock|warehouse|garage)$/.test(r.k)) ? 3.6 : 1.4, min: 7, from: 0.6 }).map((st) => ({ b, st, x: st.at[0], z: st.at[1] }))));
+// (The rental lot's railings are too slight for D.strips to find, so it has none.)
+const open = D.blocks.filter((b) => !b.recipes.some((r) => r.k === "rentalLot")).flatMap((b) => D.faces(b.id).flatMap((f) => D.strips(f, { depth: b.recipes.some((r) => /^(mid(Row|Shop|Court|Tower)|dock|warehouse|garage)$/.test(r.k)) ? 3.6 : 1.4, min: 7, from: 0.6 }).map((st) => ({ b, st, x: st.at[0], z: st.at[1] }))));
 const { picks, share } = D.bestSpots(open.filter((o) => o.st.len >= 8.5), 28, 40), trios = new Set(picks);
 console.log(`${trios.size} trios: one is within 40 m for ${(100 * share).toFixed(1)}% of the time in town`);
+// (Each keeps clear of those before it: a stage has 3.7 m either side of its middle, a prop 1.7.)
+const stood: [x: number, z: number, r: number][] = [...trios].map((o) => [o.x, o.z, 3.7]);
 let props = 0;
-for (const o of open) {
-  const { b, st } = o, n = Math.max(1, Math.min(3, Math.floor(st.len / 13))), [x, z, rot] = st.at, trio = trios.has(o);
-  if (trio) D.addToBlock(b.id, "midTrio", [x, z, rot], {});
-  for (let i = 0; i < n; i++) { const d = ((i + 0.5) / n - 0.5) * st.len; if (!trio || Math.abs(d) > 6.5) D.addToBlock(b.id, "midProp", [Math.round((x + Math.cos(rot) * d) * 100) / 100, Math.round((z - Math.sin(rot) * d) * 100) / 100, rot + (props % 2 ? 0.6 : -0.6)], { v: props++ % 6 }); }
+for (const o of trios) D.addToBlock(o.b.id, "midTrio", o.st.at, {});
+for (const { b, st } of open) {
+  const n = Math.max(1, Math.min(3, Math.floor(st.len / 13))), [x, z, rot] = st.at;
+  for (let i = 0; i < n; i++) {
+    const d = ((i + 0.5) / n - 0.5) * st.len, px = Math.round((x + Math.cos(rot) * d) * 100) / 100, pz = Math.round((z - Math.sin(rot) * d) * 100) / 100;
+    if (stood.some(([qx, qz, r]) => Math.hypot(qx - px, qz - pz) < r + 1.9)) continue;
+    stood.push([px, pz, 1.7]); D.addToBlock(b.id, "midProp", [px, pz, rot + (props % 2 ? 0.6 : -0.6)], { v: props++ % 6 });
+  }
 }
+console.log(`${props} props`);
 
 // ---- streets ------------------------------------------------------------------------------------
-// A star in every junction of four arms, and no tree under a marquee nor every other one elsewhere.
+// A star in every junction of four arms. Every stock tree stays. One before a marquee is trained up on a taller
+// stem, so that its ball is over the bulbs, and one beside an upright sign is moved along the kerb from it, or left
+// out where there is no room. (A gate's foot takes the place of a tree only where the street has no other place for it.)
 for (const n of D.G.nodes) if (n.arms.length === 4 && n.arms.every((a) => D.streets[a.street].inCity)) {
   D.addToStreet(D.streets[n.arms[0].street].id, "midStar", [n.x, n.z, 0], { v: (((n.x + 2 * n.z) / 60 | 0) % 3 + 3) % 3 });
 }
+let up = 0, moved = 0;
 D.edit((r, { street }) => {
   if (!street || r.k !== "tree") return;
   const t = r.t as [number, number], x = (r.at ? at(r)[0] : t[0] * 60) + (r.x as number), z = (r.at ? at(r)[1] : t[1] * 60) + (r.z as number);
-  if (marquees.some(([mx, mz, side, half]) => { const along = side % 2 ? Math.abs(z - mz) : Math.abs(x - mx), out = side === 0 ? z - mz : side === 1 ? x - mx : side === 2 ? mz - z : mx - x; return along < half + 1.5 && out > -0.5 && out < 4; })) return false;
-  return D.rand(x, z, 3) < 0.6;
+  const over = marquees.map(([mx, mz, side, half, sign]) => { const along = side % 2 ? mz - z : x - mx, out = side === 0 ? z - mz : side === 1 ? x - mx : side === 2 ? mz - z : mx - x; return { side, u: side < 2 ? along : -along, half, sign, out }; }).find((q) => Math.abs(q.u) < q.half + 1.2 && q.out > -0.5 && q.out < 4);
+  if (!over) return;
+  r.r = Math.min(r.r as number, 1.1); r.h = Math.max(r.h as number, 9.2); up++;
+  const off = over.u - over.sign;
+  if (Math.abs(off) > 1.5) return;
+  for (let k = 1.5 - Math.abs(off); k < 4; k += 0.25) for (const e of off < 0 ? [-1, 1] : [1, -1]) {
+    const go = e * (e * off < 0 ? k + 2 * Math.abs(off) : k), [dx, dz] = [[go, 0], [0, -go], [-go, 0], [0, go]][over.side];
+    if (!D.clear(x + dx, z + dz, 0.45)) continue;
+    D.stand(x + dx, z + dz, 0.45); r.x = Math.round(((r.x as number) + dx) * 100) / 100; r.z = Math.round(((r.z as number) + dz) * 100) / 100; moved++;
+    return;
+  }
+  console.log(`a tree at ${x}, ${z} is left out: it runs through an upright sign`);
+  return false;
 });
+console.log(`${up} trees on taller stems, ${moved} moved along`);
 
 // What stands across the streets. The chorus lines go first, each where the truck most often has it ahead, 35
 // to 260 m down the street it is driving, after those already placed; then the giant props, which are seen
@@ -98,7 +134,7 @@ const across = (st: (typeof D.streets)[number], k: string, r: number, room: numb
   const [mx, mz] = D.onStreet(st.id, s);
   if (spanned.some(([x, z, q]) => Math.hypot(x - mx, z - mz) < Math.max(q, room))) return false;
   D.cap = Infinity;
-  const G = D.gantry(st.id, s, { r, reach: 14, over: ["tree", "lamp"] });
+  const G = D.gantry(st.id, s, { r, reach: 14 }) ?? D.gantry(st.id, s, { r, reach: 14, over: ["tree"] });
   D.cap = 12_000;
   if (!G) return false;
   D.addToStreet(st.id, k, G.at, { half: G.half, ...fields(spanned.length) });
