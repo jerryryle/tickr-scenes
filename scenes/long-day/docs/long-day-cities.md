@@ -467,6 +467,31 @@ begins there counts as the edge's to its end. A short peak in town may also pass
 limits are the constants `GL_TRIS` and after in `tools/glance.ts`, and the tool prints `OVER BUDGET` for
 each one passed. The moments in town are too far apart to time a short peak, so the tool lists those.
 
+#### Palm Vista
+
+Palm Vista is a holiday resort of the 1950s: low pastel houses under swooping white roofs, palms, pools and a
+big sky. Most of its walls are plain paint, so that its landmarks stand out.
+
+1. **Trim** shapes the stock buildings. Bungalows have butterfly or folded roofs. Apartment houses are
+   motels, with white galleries past rows of doors in one colour to a house. Shops have a folded or a striped
+   canopy and a white fascia. Every other shop along a street has one picture on its front's glass, beside the
+   door that the block's file lists (`pviDoorOn`). A dock has a striped curtain on one of its shut doors. Two warehouses in five have a
+   window into a pool on the wall beside their front.
+2. **Pictures** are the city's cell of the facade atlas (`src_world/art/panel-desert-palm-vista.ts`): the
+   window into a pool in its first frame, and six posters in the other three. They shine after dark. One
+   hangs beside the stair door on each garage's roof, where a truck stops.
+3. **Recipes** are the palms that stand for all the stock trees, and a few each of pools with a deck and
+   loungers, parasols, tall signs, and giant holiday things on roofs (`PVI_GIANTS` in
+   `src/city-desert/palm-vista-dress.ts`). The dressing script holds the distances that keep them apart.
+   The undersides of the palms' leaves shine after dark, which makes them look lit from below.
+4. **Landmarks** (`PVI_TALL` and `PVI_TOWER` in `src/city-desert/palm-vista-look.ts`) are the Oasis
+   hotel and eleven giant things on low plinths. Each stands just behind a pavement, where the truck
+   has it ahead for longest on its usual routes. The dressing script reads the same lists to clear their
+   ground.
+5. **Movers** are the Skyride's cabins, which go out and back over one street (`PVI_SKY`), a diver and
+   a rubber flamingo at each pool, the glints on the water, and the hotel's searchlights. The glints
+   are a mover because a lamp batch in a pool's chunk would cost it a draw call.
+
 #### Red Rock's dressing
 
 Red Rock is a canyon town built among red rock, and the rock is its light after dark. Its drawing is in
