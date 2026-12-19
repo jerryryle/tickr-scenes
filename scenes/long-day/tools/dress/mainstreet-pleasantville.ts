@@ -95,7 +95,7 @@ for (const b of D.buildings("lotBuilding")) {
 console.log(`${sides} side walls on another street`);
 
 // Giant things on the roofs near where the truck goes: food and play on the shops, the space age on the works.
-for (const [uses, kinds, count, w0] of [[["shop", "tower"], [0, 1, 2, 4, 5, 6], 130, 4], [["works"], [7, 8, 3], 110, 4]] as const) {
+for (const [uses, kinds, count, w0] of [[["shop", "tower"], [0, 1, 2, 4, 5, 6], 130, 4], [["works"], [7, 4, 3], 110, 4]] as const) {
   const spots = D.buildings("lotBuilding").filter((b) => (uses as readonly string[]).includes(b.r.use as string) && b.w > 6 && b.d > 5 && !PLE_TALL.some(([x, z]) => Math.hypot(b.at[0] - x, b.at[1] - z) < 30)).map((b) => ({ b, x: b.at[0], z: b.at[1] }));
   const { picks, share } = D.bestSpots(spots, count, 38);
   let i = 0;

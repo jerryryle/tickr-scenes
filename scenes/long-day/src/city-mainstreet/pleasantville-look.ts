@@ -41,8 +41,8 @@ export const PLE_FIELDS: Record<string, string[]> = {
 // One stands within 170 m of nearly every street the truck drives (tools/dress/mainstreet-pleasantville.ts
 // clears their yards).
 export const PLE_TALL: [x: number, z: number, what: number, h: number, mast: number][] = [
-  [440, 28, 8, 15, 13], [478, -507, 1, 15, 13], [-209, 26, 5, 14, 13], [501, 251, 0, 20, 8], [-335, 629, 6, 13, 14],
-  [124, 492, 4, 20, 7], [-369, -263, 0, 20, 8], [631, -615, 4, 20, 7], [251, -608, 8, 15, 13], [117, 207, 6, 13, 14], [-227, -439, 3, 15, 13],
+  [440, 28, 4, 15, 13], [478, -507, 1, 15, 13], [-209, 26, 5, 14, 13], [501, 251, 0, 20, 8], [-335, 629, 6, 13, 14],
+  [124, 492, 2, 20, 7], [-369, -263, 0, 20, 8], [631, -615, 2, 20, 7], [251, -608, 4, 15, 13], [117, 207, 6, 13, 14], [-227, -439, 3, 15, 13],
 ];
 // The town's water tower, a milkshake on legs.
 export const PLE_TOWER: [number, number, number] = [-182, 436, 0];
