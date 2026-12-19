@@ -567,12 +567,12 @@ DRAW.carPark = (R, g, s) => {
     const back = k % 2 ? -1 : 1;
     let xx = b.x0 + 0.3;
     for (; xx + 2.6 <= b.x1 - 0.3; xx += 2.6) {
-      g.box(xx, CURB_H + 0.03, zz + 2.5, 0.12, 0.01, 5, C.white);
+      g.boxTop(xx, CURB_H + 0.03, zz + 2.5, 0.12, 0.01, 5, C.white);
       const cc = cars[bay] ?? 0;
       if (cc) car(s, bay, xx + 1.3, CURB_H + 0.02, zz + 2.5, back * Math.PI / 2, cc);
       bay++;
     }
-    g.box(xx, CURB_H + 0.03, zz + 2.5, 0.12, 0.01, 5, C.white);   // (the last bay's other line)
+    g.boxTop(xx, CURB_H + 0.03, zz + 2.5, 0.12, 0.01, 5, C.white);   // (the last bay's other line)
   }
 };
 // A kerbed planter (its tree is a tree of its own).

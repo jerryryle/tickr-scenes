@@ -100,7 +100,7 @@ DRAW.shop = (R, _g, s, rnd) => {
 DRAW.parkingLot = (R, g, s) => {
   const r = rectFrom(R.rect), cars = R.cars as (number[] | 0)[];
   g.span(r.x0, CURB_H, r.z0, r.x1, CURB_H + 0.01, r.z1, C.asphalt);
-  for (let x = r.x0 + 1; x < r.x1 - 1; x += 2.6) g.box(x, CURB_H + 0.02, (r.z0 + r.z1) / 2, 0.1, 0.01, (r.z1 - r.z0) * 0.7, C.white);
+  for (let x = r.x0 + 1; x < r.x1 - 1; x += 2.6) g.boxTop(x, CURB_H + 0.02, (r.z0 + r.z1) / 2, 0.1, 0.01, (r.z1 - r.z0) * 0.7, C.white);
   for (let i = 0; i < cars.length; i++) {
     const c = cars[i];
     if (!c) continue;
