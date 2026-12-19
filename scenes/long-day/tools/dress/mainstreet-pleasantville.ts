@@ -77,6 +77,21 @@ for (const [st] of busy) for (const f of [2 * st.id, 2 * st.id + 1]) {
   }
 }
 
+// The side walls of corner shops and towers that stand on another street near where the truck goes. The
+// trim dresses a building's front alone (src/contents.ts frontOf).
+let sides = 0;
+for (const b of D.buildings("lotBuilding")) {
+  const r = b.r as any; if (r.use !== "shop" && r.use !== "tower") continue;
+  const [x0, z0, x1, z1] = r.rect as number[], [ox, oz, a] = r.at as number[], c = Math.cos(a), s = Math.sin(a), w = z1 - z0, zm = (z0 + z1) / 2;
+  for (const k of [-1, 1]) {
+    const at = (out: number, along: number) => { const u = (k < 0 ? x0 : x1) + k * out, v = zm + along; return [ox + c * u + s * v, oz - s * u + c * v] as const; };
+    const open = [1, 2.5, 4].every((o) => [-0.3, 0, 0.3].every((f) => { const [x, z] = at(o, f * w); return D.topAt(x, z) < 3; })), [x, z] = at(0, 0);
+    if (w < 5 || !open || !(D.nearShare(...at(8, 0), 22) > 0)) continue;
+    D.addToBlock(b.block.id, "pleSide", [x, z, a - k * Math.PI / 2], { w: Math.round(w * 100) / 100, top: Math.round((r.use === "tower" ? 5.15 + 3.6 * r.floors : 4.35 + 3.4 * (r.floors - 1)) * 100) / 100 }); sides++;
+  }
+}
+console.log(`${sides} side walls on another street`);
+
 // Giant things on the roofs near where the truck goes: food and play on the shops, the space age on the works.
 for (const [uses, kinds, count, w0] of [[["shop", "tower"], [0, 1, 2, 3, 4, 5, 6], 130, 4], [["works"], [7, 8, 9], 110, 4]] as const) {
   const spots = D.buildings("lotBuilding").filter((b) => (uses as readonly string[]).includes(b.r.use as string) && b.w > 6 && b.d > 5 && !PLE_TALL.some(([x, z]) => Math.hypot(b.at[0] - x, b.at[1] - z) < 30)).map((b) => ({ b, x: b.at[0], z: b.at[1] }));

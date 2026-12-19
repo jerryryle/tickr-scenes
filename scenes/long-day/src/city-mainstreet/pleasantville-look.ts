@@ -26,6 +26,7 @@ export const PLE_LOOK: CityLook = {
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
 // name starts with "ple" and then a capital. `what` picks a giant thing (pleasantville-dress.ts PLE_GIANTS).
 export const PLE_FIELDS: Record<string, string[]> = {
+  pleSide: ["w", "top"],                  // a corner shop's wall on its other street: its width and height
   pleRoof: ["what", "y", "h", "turn"],      // a giant thing on a roof y up, h m tall; `turn`: it turns
   pleBunting: ["half"],                  // pennants across a street
   pleBlade: ["w", "c"],                  // a sign on a post at the back of the pavement

@@ -253,6 +253,7 @@ function pleLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
 // ---- recipes ---------------------------------------------------------------------------------------
 const PLE_WORDS = ["MALTS", "EATS", "SODA", "TOYS", "PIES", "HATS", "SHOES", "DRUGS", "CAFE", "BOWL", "RADIO", "DANCE"];
 const PLE_DRAWS: CityDress["draws"] = {
+  pleSide(r, _g, s, rnd) { const h = r.w as number / 2, top = r.top as number; pleShop(s, rnd, { x0: -h, x1: h, z0: 0, z1: 1, top, high: top, front: 2 }); },
   pleRoof(r, _g, s) {
     const y = r.y as number, h = r.h as number;
     if (r.turn) { s.cyl(0, y + 0.5, 0, 0.16, 1.0, PLE.chrome, 6); s.cyl(0, y + 0.1, 0, 0.8, 0.2, PLE.red, 8); return; }   // (its head is a mover's)
