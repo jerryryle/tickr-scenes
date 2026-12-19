@@ -34,6 +34,9 @@ function gryPut(s: Batch, key: string, draw: (b: Batch) => void, x: number, y: n
   s.stamp(m, x, y, z, rot);
 }
 function gryLit(b: Batch, draw: () => void, tag = GRY_GLOW) { b.aux.set(0, 0, tag); draw(); b.aux.set(0, 0, -1); }
+type GryP = readonly [number, number, number];
+// A face of four corners in turn, which faces towards n.
+function gryFour(b: Batch, c: number, p: GryP, q: GryP, r: GryP, t: GryP, n: GryP, tagged = false) { b.tri(...p, ...q, ...r, c, n, tagged); b.tri(...p, ...r, ...t, c, n, tagged); }
 // A rectangle on the plane z, facing local -z.
 const gryRect = (b: Batch, c: number, x0: number, y0: number, x1: number, y1: number, z: number) => gryFan(b, c, [x0, y0, x1, y0, x1, y1, x0, y1], z);
 // An eight-sided bead, a float or a small buoy: `r` across its half and `h` tall.
@@ -63,7 +66,7 @@ function grySwag(b: Batch, w: number, h: number, c: number, z: number, one = tru
   const n = 6, y = (i: number) => -h * (0.35 + 0.65 * Math.sin(Math.PI * i / n));
   for (let i = 0; i < n; i++) {
     const x0 = (i / n - 0.5) * w, x1 = ((i + 1) / n - 0.5) * w, k = shade(c, i % 2 ? 0.82 : 1);
-    for (const f of one ? [-1] : [-1, 1]) { b.tri(x0, 0, z, x1, 0, z, x1, y(i + 1), z, k, [0, 0, f]); b.tri(x0, 0, z, x1, y(i + 1), z, x0, y(i), z, k, [0, 0, f]); }
+    for (const f of one ? [-1] : [-1, 1]) gryFour(b, k, [x0, 0, z], [x1, 0, z], [x1, y(i + 1), z], [x0, y(i), z], [0, 0, f]);
   }
   gryLit(b, () => { for (let i = 0; i < n; i++) { const u = i + 0.5; gryBead(b, (u / n - 0.5) * w, y(u), z - 0.12, 0.2, 0.44, i % 2 ? 0xfff0d0 : GRY_ORANGE); } });
 }
@@ -74,9 +77,9 @@ function gryHull(b: Batch, len: number, beam: number, h: number, c: number, deck
   const U = [-0.5, -0.2, 0.16, 0.38, 0.52], W = [0.74, 1, 0.94, 0.56, 0.03], Y = [0.98, 0.9, 0.94, 1.08, 1.24], K = [0.1, 0, 0, 0.1, 0.5];
   for (let i = 0; i < 4; i++) for (const f of [-1, 1]) {
     const P = (j: number, t: number): [number, number, number] => { const w = W[j] * beam / 2, yk = K[j] * h, yt = Y[j] * h; return [U[j] * len + (t > 1 && j === 4 ? 0.03 * len : 0), t === 0 ? yk : t === 1 ? yk + (yt - yk) * 0.45 : yt, f * (t === 0 ? 0.04 : t === 1 ? w * 0.78 : w)]; };
-    for (const [t, col] of [[0, 0x8c3b2e], [1, c]] as const) { b.tri(...P(i, t), ...P(i + 1, t), ...P(i + 1, t + 1), col, [0.2, -0.2, f]); b.tri(...P(i, t), ...P(i + 1, t + 1), ...P(i, t + 1), col, [0.2, -0.2, f]); }
+    for (const [t, col] of [[0, 0x8c3b2e], [1, c]] as const) gryFour(b, col, P(i, t), P(i + 1, t), P(i + 1, t + 1), P(i, t + 1), [0.2, -0.2, f]);
     const A = P(i, 2), B = P(i + 1, 2);
-    b.tri(A[0], A[1] - 0.16, A[2] + f * 0.04, B[0], B[1] - 0.16, B[2] + f * 0.04, B[0], B[1] + 0.06, B[2] + f * 0.04, GRY_WHITE, [0, 0, f]); b.tri(A[0], A[1] - 0.16, A[2] + f * 0.04, B[0], B[1] + 0.06, B[2] + f * 0.04, A[0], A[1] + 0.06, A[2] + f * 0.04, GRY_WHITE, [0, 0, f]);
+    const e = (p: number[], h: number): GryP => [p[0], p[1] + h, p[2] + f * 0.04]; gryFour(b, GRY_WHITE, e(A, -0.16), e(B, -0.16), e(B, 0.06), e(A, 0.06), [0, 0, f]);
     b.tri(A[0], A[1] - 0.12, 0, B[0], B[1] - 0.12, 0, B[0], B[1] - 0.12, B[2], deck); b.tri(A[0], A[1] - 0.12, 0, B[0], B[1] - 0.12, B[2], A[0], A[1] - 0.12, A[2], deck);
   }
   const w = W[0] * beam / 2, x = -0.5 * len;
@@ -104,7 +107,7 @@ function gryRibs(b: Batch, half: number, top: number, lit: boolean) {
     const P = (c: number, q: number, r: number, k: number): [number, number, number] => { const [ny, nz] = [N(c, q)[1], N(c, q)[0]], l = Math.hypot(ny, nz), u = [[1, 0], [0, 1], [-1, 0], [0, -1]][k & 3]; return [u[0] * r, q * top + u[1] * r * ny / l, f * (c * half + u[1] * r * nz / l)]; };
     for (let k = 0; k < 4; k++) {
       const p = P(c0, s0, r0, k), q = P(c0, s0, r0, k + 1), t = P(c1, s1, r1, k + 1), u = P(c1, s1, r1, k), my = (s0 + s1) / 2 * top, mz = f * (c0 + c1) / 2 * half, o = [(p[0] + t[0]) / 2, (p[1] + t[1]) / 2 - my, (p[2] + t[2]) / 2 - mz] as const, c = shade(GRY_BONE, k === 1 || k === 2 ? 0.86 : 1);
-      b.tri(...p, ...q, ...t, c, o, true); b.tri(...p, ...t, ...u, c, o, true);
+      gryFour(b, c, p, q, t, u, o, true);
     }
   }
   b.aux.set(0, 0, -1);
@@ -284,7 +287,7 @@ export const GRY_DRESS: CityDress = {
     gryLine(r, _g, s) {
       const h = r.half as number, v = r.v as number, K = [2, 1, 0, 14, 8, 3, 12];
       for (const z of [-h, h]) gryMast(s, z, 9.2);
-      gryPut(s, `wire${h}`, (b) => { for (let i = 0; i < 4; i++) { const u0 = i / 2 - 1, u1 = u0 + 0.5, y = (u: number) => 9 - 0.45 * (1 - u * u); for (const f of [-1, 1]) { b.tri(0, y(u0), u0 * h, 0, y(u1), u1 * h, 0, y(u1) - 0.09, u1 * h, GRY_TAR, [f, 0, 0]); b.tri(0, y(u0), u0 * h, 0, y(u1) - 0.09, u1 * h, 0, y(u0) - 0.09, u0 * h, GRY_TAR, [f, 0, 0]); } } }, 0, CURB_H, 0);
+      gryPut(s, `wire${h}`, (b) => { for (let i = 0; i < 4; i++) { const u0 = i / 2 - 1, u1 = u0 + 0.5, y = (u: number) => 9 - 0.45 * (1 - u * u); for (const f of [-1, 1]) gryFour(b, GRY_TAR, [0, y(u0), u0 * h], [0, y(u1), u1 * h], [0, y(u1) - 0.09, u1 * h], [0, y(u0) - 0.09, u0 * h], [f, 0, 0]); } }, 0, CURB_H, 0);
       for (let i = 0; i < 5; i++) gryCutout(s, K[(v + i * 3) % 7], 1.12, 0, CURB_H + 7.75 - (i % 2) * 0.12, (i - 2) * 2.45);
       overhead(-0.5, 0.5 - h, 0.5, h - 0.5, true);
     },
