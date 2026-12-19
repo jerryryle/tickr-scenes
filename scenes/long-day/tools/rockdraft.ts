@@ -247,7 +247,7 @@ function rrOnRock(r: Recipe): boolean {
 }
 // What the rules drafted, cut to what the town can draw: nothing on the land kept for rock, RR_TREES of
 // the trees (a planter going with its tree), RR_PARKS car parks a block with a car or two in each, red
-// earth with boulders and a tree in place of the others (its garages stand empty by its look: red-rock-look.ts). A butte's block is
+// earth with boulders and a tree in place of the others. A butte's block is
 // bare earth where a block of shops is paved.
 function rrDress(P: CityPlan, C: CityContents) {
   const keep = (x: number, z: number, u: number, v: number) => hash2(Math.round(x * 100 + u * 100), Math.round(z * 100 + v * 100), 0x7ee, 1) < RR_TREES;
