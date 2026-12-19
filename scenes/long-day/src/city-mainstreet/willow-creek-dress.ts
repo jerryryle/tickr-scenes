@@ -1,8 +1,8 @@
 // Willow Creek's own drawing (docs/long-day-cities.md, "A city's own dressing"): a drawer for each kind in
-// willow-creek-look.ts, its trim, its streetlight, its backdrop, its landmarks, its movers and its smoke.
+// willow-creek-look.ts, its trim, its streetlight, its backdrop, its landmarks and its movers.
 // Every top-level name starts with "wil", "WIL" or "Wil", since the build joins all modules in one scope.
 import type { CityDress } from "../citydress.ts";
-import type { CityMark, CityMover, MoverPose } from "../citymovers.ts";
+import type { CityMover, MoverPose } from "../citymovers.ts";
 import { cityString, stringAcross } from "../citystrings.ts";
 import type { CityString } from "../citystrings.ts";
 import { PK } from "../cityprobes.ts";
@@ -204,8 +204,8 @@ const WIL_TRIM: Record<string, TrimDrawer> = {
 // lantern or a painted sign.
 function wilLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   const L = Math.hypot(hx - x, hz - z) || 1, ux = (hx - x) / L, uz = (hz - z) / L, h = wilHash(DC.cx * 60 + x, DC.cz * 60 + z), bx = x - ux * 0.85, bz = z - uz * 0.85;
-  wilBar(s, [x, 0.1, z], [x, 7.9, z], 0.26, C.pole); wilBar(s, [bx, 7.5, bz], [hx, 7.75, hz], 0.18, C.pole);
-  wilLantern(s, hx, 7.75, hz, 1.15, 2);
+  wilBar(s, [x, 0.1, z], [x, 7.3, z], 0.26, C.pole); wilBar(s, [bx, 6.9, bz], [hx, 7.15, hz], 0.18, C.pole);
+  wilLantern(s, hx, 7.15, hz, 1.15, 2);
   if (h < 0.4) wilLantern(s, bx, 4.9, bz, 1.1, Math.floor(h * 97));
   else { const i = Math.floor(h * 331), px = x - ux * 0.95, pz = z - uz * 0.95; wilPic(s, px, 4.2, pz, -uz, ux, 1.5, 1.2, i); wilPic(s, px, 4.2, pz, uz, -ux, 1.5, 1.2, i); }
   wilBar(s, [x, 4.95, z], [x - ux * 1.5, 4.95, z - uz * 1.5], 0.1, C.pole);
@@ -218,38 +218,28 @@ const WIL_MILL_YAW = wilYaw(WIL_REACHES[7]);
 const wilMillWin = (fn: (x: number, y: number, z: number, w: number, d: number) => void) => {
   for (const k of [-1, 1]) { fn(0, 13.4, k * 7, 1.5, 0.2); for (const y of [6.1, 9.6]) { for (const z of [-4.9, -1.6, 1.6, 4.9]) fn(k * 4.5, y, z, 0.2, 1.3); for (const x of [-2.4, 2.4]) fn(x, y, k * 7, 1.3, 0.2); } }
 };
-const wilMill: CityMark = {
-  name: "mill", at: [...WIL_MILL, WIL_MILL_YAW],
-  draw(b) {
-    b.box(0, 0.6, 0, 9.4, 6.4, 14.4, WIL_STONE); b.box(0, 7.6, 0, 9, 7.6, 14, WIL_WHITE); b.box(0, 3.95, 0, 9.7, 0.35, 14.7, WIL_WOOD);
-    b.prism(0, 14.6, 0, 15.2, 6.6, 10.6, 0x8a6a4a, Math.PI / 2);
-    for (const k of [-1, 1]) { b.tri(-4.6, 11.4, k * 7.64, 4.6, 11.4, k * 7.64, 0, 17.2, k * 7.64, WIL_WHITE, [0, 0, k]); b.box(0, 15.9, k * 8.2, 0.4, 0.4, 2, WIL_DARK); }
-    // (The hoist's gable over the road and the creek, and its beam.)
-    b.prism(0, 14.3, 0, 11.4, 4.4, 4.6, 0x7a5c40, 0); b.box(0, 15.2, 0, 14.4, 0.3, 0.3, WIL_DARK);
-    for (const k of [-1, 1]) b.tri(k * 5.74, 12.1, -2.2, k * 5.74, 12.1, 2.2, k * 5.74, 16.2, 0, WIL_RED, [k, 0, 0]);
-    wilMillWin((x, y, z, w, d) => b.box(x, y, z, w + 0.35, 2.1, d + 0.35, WIL_TEAL));
-    b.box(0, 18.3, 0, 2.6, 1.6, 2.6, WIL_WHITE);
-    b.cone(0, 22.8, 0, 2.3, 2.8, WIL_RED, 4, 0, Math.PI / 4); b.box(0, 20.2, 0, 1.4, 1.8, 1.4, WIL_GOLD); wilVane(b, 0, 24, 0, 0);
-  },
-  lights(b) {
-    wilMillWin((x, y, z, w, d) => b.box(x, y, z, w + 0.56, 1.6, d + 0.06, 0xffc868)); b.box(0, 20.2, 0, 1.8, 1.9, 1.8, 0xffd880);
-    for (const k of [-1, 1]) b.box(k * 5, 11.05, 0, 0.16, 0.2, 14.4, 0xffb040);
-  },
-};
+function wilMill(b: Batch) {
+  b.box(0, 0.6, 0, 9.4, 6.4, 14.4, WIL_STONE); b.box(0, 7.6, 0, 9, 7.6, 14, WIL_WHITE); b.box(0, 3.95, 0, 9.7, 0.35, 14.7, WIL_WOOD);
+  b.prism(0, 14.6, 0, 15.2, 6.6, 10.6, 0x8a6a4a, Math.PI / 2);
+  for (const k of [-1, 1]) { b.tri(-4.6, 11.4, k * 7.64, 4.6, 11.4, k * 7.64, 0, 17.2, k * 7.64, WIL_WHITE, [0, 0, k]); b.box(0, 15.9, k * 8.2, 0.4, 0.4, 2, WIL_DARK); }
+  // (The hoist's gable over the road and the creek, and its beam.)
+  b.prism(0, 14.3, 0, 11.4, 4.4, 4.6, 0x7a5c40, 0); b.box(0, 15.2, 0, 14.4, 0.3, 0.3, WIL_DARK);
+  for (const k of [-1, 1]) b.tri(k * 5.74, 12.1, -2.2, k * 5.74, 12.1, 2.2, k * 5.74, 16.2, 0, WIL_RED, [k, 0, 0]);
+  b.box(0, 18.3, 0, 2.6, 1.6, 2.6, WIL_WHITE); b.cone(0, 22.8, 0, 2.3, 2.8, WIL_RED, 4, 0, Math.PI / 4); wilGlow(b, () => b.box(0, 20.2, 0, 1.4, 1.8, 1.4, WIL_GOLD)); wilVane(b, 0, 24, 0, 0);
+  // (Its shutters are lit after dark.)
+  b.aux.set(0, 0, -2); wilMillWin((x, y, z, w, d) => b.box(x, y, z, w + 0.35, 2.1, d + 0.35, WIL_TEAL)); b.aux.set(0, 0, -1);
+}
 // The great willows, 19 m tall, hung with lanterns: each one's place and size.
-// The last stands on an island in Willow Lake.
+// The last stands on an island in Willow Lake, and is drawn with the movers.
 const wilStand = (r: number, d: number, u: number, k: number): [number, number, number] => [...wilAt(WIL_REACHES[r], d, u), k];
 export const WIL_GREAT = [wilStand(0, 97, 17, 0.9), wilStand(2, 52, -16.5, 1), wilStand(5, 62, 16.5, 1), wilStand(8, 48, -16.5, 1), wilStand(9, 222, -20, 1.05)];
-const wilGreat = ([x, z, k]: [number, number, number], i: number): CityMark => ({
-  name: "great willow", at: [x, z, i],
-  draw(b) {
-    const c = wilGreen(i);
-    if (i === 4) { b.ico(0, -2.6, 0, 10.5, WIL_STONE, 0.26); b.ico(0, -2.2, 0, 9, wilSnowy() ? SNOW : 0x5fa544, 0.3); }
-    b.cyl(0, 5 * k, 0, 0.9 * k, 12 * k, 0x6a5038, 7); for (let j = 0; j < 4; j++) wilBar(b, [0, 7 * k, 0], [Math.cos(j * 1.57) * 5 * k, 14 * k, Math.sin(j * 1.57) * 5 * k], 0.9 * k, 0x6a5038);
-    wilWeep(b, 0, 19 * k, 0, 7 * k, 7 * k, c, 20, () => 1.6, i, 0);
-  },
-  lights(b) { for (let j = 0; j < 26; j++) { const a = j * 2.4, y = (4.2 + (j % 9) * 1.35) * k; wilBead(b, Math.cos(a) * 7.35 * k, y, Math.sin(a) * 7.35 * k, 0.42, WIL_LAMPS[j % 4]); } },
-});
+function wilGreat(b: Batch, k: number, i: number) {
+  if (i > 3) { b.ico(0, -2.6, 0, 10.5, WIL_STONE, 0.26); b.ico(0, -2.2, 0, 9, wilSnowy() ? SNOW : 0x5fa544, 0.3); }
+  b.cyl(0, 5 * k, 0, 0.9 * k, 12 * k, 0x6a5038, 7); for (const [x, z] of [[5, 0], [0, 5], [-5, 0], [0, -5]]) wilBar(b, [0, 7 * k, 0], [x * k, 14 * k, z * k], 0.9 * k, 0x6a5038);
+  wilWeep(b, 0, 19 * k, 0, 7 * k, 7 * k, wilGreen(i), 20, () => 1.6, i, 0);
+  for (let j = 0; j < 26; j++) wilBead(b, Math.cos(j * 2.4) * 7.35 * k, (4.2 + (j % 9) * 1.35) * k, Math.sin(j * 2.4) * 7.35 * k, 0.42, WIL_LAMPS[j % 4]);
+}
+
 // ---- what moves -------------------------------------------------------------------------------------
 // A yellow duck riding on the water, `k` times a metre, facing +x.
 function wilDuck(b: Batch, k: number) {
@@ -310,24 +300,31 @@ function wilWheel(b: Batch) {
 const WIL_AXLE = wilAt(WIL_REACHES[7], 55.9, 11.9);
 // A cloud of specks over the banks: yellow butterflies by day and fireflies after dark.
 function wilSpecks(b: Batch) { for (let i = 0; i < 12; i++) wilBead(b, (wilHash(i, 1) - 0.5) * 13, wilHash(i, 2) * 3.4, (wilHash(i, 3) - 0.5) * 8, 0.13, 0xe8ff5a); }
+// Spray thrown up under the weir and at the riffles, which falls back within 2 s. (It is drawn here and
+// not as the city's smoke, which would be a draw call of its own.)
+// Three of its six places are under the weir.
+function wilSpray(t: number, i: number, p: MoverPose) {
+  const j = i % 6, weir = j < 3, R = WIL_REACHES[weir ? 7 : 3], d = weir ? 53.5 : j * 20 - 23.2, v = t / 1.8 + i / 96, n = Math.floor(v), f = v - n, k = weir ? 0.5 : 0.36, a = wilHash(i, n) * 6.283, q = k * 3 * f * wilHash(n, i);
+  [p.x, p.z] = wilAt(R, d, weir ? j * 6.5 - 7 : 2); p.x += Math.cos(a) * q; p.z += Math.sin(a) * q; p.y = wilWater(R, d)[0] + 0.1 + k * 5 * f * (1 - f);
+  p.scale = Math.max(0.01, k * (1.2 + 1.2 * f) * Math.min(1, (1 - f) / 0.35));
+}
 // Paper lanterns let go from the banks, in sevens.
 function wilSkyLamps(b: Batch) { for (let i = 0; i < 7; i++) { const x = (wilHash(i, 5) - 0.5) * 22, y = i * 3.4, z = (wilHash(i, 6) - 0.5) * 18, c = WIL_LAMPS[i % 3]; wilGlow(b, () => { b.cyl(x, y, z, 0.72, 1.5, c, 6); b.cone(x, y + 0.98, z, 0.72, 0.46, shade(c, 1.1), 6); }); } }
 
 export const WIL_DRESS: CityDress = {
-  markReach: 520,
-  marks: () => [wilMill, ...WIL_GREAT.map(wilGreat)],
-  movers: () => [
-    { draw: wilWheel, reach: 260, pose(t, _i, p) { [p.x, p.z] = WIL_AXLE; p.y = 2; p.yaw = WIL_MILL_YAW - Math.PI / 2; p.pitch = t * 1.6 / 4.3; } },
+  movers: (plan) => [
+    { draw: (b) => wilGreat(b, WIL_GREAT[4][2], 4), pose(_t, _i, p) { [p.x, p.z] = WIL_GREAT[4]; p.y = plan.ground.at(p.x, p.z); } },
+    { n: 96, reach: 150, draw: (b) => b.ico(0, 0, 0, 0.42, 0xf0f6fa), pose: wilSpray },
+    { draw: wilWheel, pose(t, _i, p) { [p.x, p.z] = WIL_AXLE; p.y = 2; p.yaw = WIL_MILL_YAW - Math.PI / 2; p.pitch = t * 1.6 / 4.3; } },
     { n: 8, draw: wilSwan, pose: (t, i, p) => wilLoop(t, [0, 2, 5, 7, 12, 14, 11, 10][i], 1.1, p) },
     { n: 8, draw: wilRow, pose: (t, i, p) => wilLoop(t, [1, 3, 6, 8, 13, 15, 4, 9][i], 0.8, p) },
     { n: 50, reach: 150, draw: (b) => wilDuck(b, 1), pose: (t, i, p) => wilDrift(t, i, 50, 1.6, (Math.floor(i / 10) % 2 - 0.5) * 1.32, p) },
     { n: 50, reach: 150, draw: wilLily, pose: (t, i, p) => wilDrift(t, i, 50, 0.7, 0, p) },
     // The great duck on Willow Lake, 11 m tall.
-    { reach: 420, draw: (b) => wilDuck(b, 7.5), pose(t, _i, p) { p.x = -42; p.z = 488; p.y = -2.4 + Math.sin(t * 0.8) * 0.25; p.yaw = 1.2 + t * 0.06; p.roll = Math.sin(t * 0.7) * 0.04; } },
-    { n: 20, reach: 90, draw: wilSpecks, pose(t, i, p) { const R = WIL_REACHES[i >> 1], L = wilLen(R), d = L * (i % 2 ? 0.28 : 0.72) + Math.sin(t * 0.13 + i) * 6, half = wilWater(R, d)[1]; [p.x, p.z] = wilAt(R, d, (i % 2 ? 1 : -1) * (half + 5)); p.y = wilWater(R, d)[0] + 2 + Math.sin(t * 0.5 + i) * 0.5; p.yaw = Math.sin(t * 0.17 + i) * 1.5; } },
-    { n: 10, reach: 320, draw: wilSkyLamps, pose(t, i, p) { const u = ((t / 90 + wilHash(i, 9)) % 1 + 1) % 1; [p.x, p.z] = wilAt(WIL_REACHES[i], 50, 0); p.x += u * 24; p.z -= u * 10; p.y = 8 + u * 46; p.scale = Math.max(0.01, Math.min(1, u * 8, (1 - u) * 8)); p.yaw = u * 1.4; } },
+    { draw: (b) => wilDuck(b, 7.5), pose(t, _i, p) { p.x = -42; p.z = 488; p.y = -2.4 + Math.sin(t * 0.8) * 0.25; p.yaw = 1.2 + t * 0.06; p.roll = Math.sin(t * 0.7) * 0.04; } },
+    { n: 20, reach: 90, draw: wilSpecks, pose(t, i, p) { const R = WIL_REACHES[i >> 1], L = wilLen(R), d = L * (i % 2 ? 0.28 : 0.72) + Math.sin(t * 0.13 + i) * 6, half = wilWater(R, d)[1]; [p.x, p.z] = wilAt(R, d, (i % 2 ? 1 : -1) * (half + 5)); p.y = wilWater(R, d)[0] + 2 + Math.sin(t * 0.5 + i) * 0.5; } },
+    { n: 10, draw: wilSkyLamps, pose(t, i, p) { const u = ((t / 90 + wilHash(i, 9)) % 1 + 1) % 1; [p.x, p.z] = wilAt(WIL_REACHES[i], 50, 0); p.x += u * 24; p.z -= u * 10; p.y = 8 + u * 46; p.scale = Math.max(0.01, Math.min(1, u * 8, (1 - u) * 8)); } },
   ],
-  smoke: () => [[7, 53.5, -7], [7, 53.5, 0], [7, 53.5, 6], [3, 36.8, 2], [3, 56.8, 2], [3, 76.8, 2]].map(([r, d, u]) => { const R = WIL_REACHES[r], [x, z] = wilAt(R, d, u); return { x, y: wilWater(R, d)[0] + 0.1, z, size: r > 3 ? 0.5 : 0.36, c: 0xf0f6fa, kind: "spray" }; }),
   // Round hills in two greens.
   backdrop(b, B) {
     for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2 + B.rnd() * 0.06, [x, z] = B.at(a, B.R + B.rnd() * 200), r = 90 + B.rnd() * 110; b.ico(x, -r * 0.32, z, r, B.haze(i % 2 ? 0x5f8f4e : 0x7ba868, 0.36), 0.56); }
@@ -406,7 +403,9 @@ export const WIL_DRESS: CityDress = {
       s.box(1.05, y + 1.6, 0, 0.1, 1.4, 0.1, WIL_DARK); wilLantern(s, 1.05, y + 2.7, 0, 0.75, c);
     },
     wilString(r, _g, s) { stringAcross(s, r.half as number, 7.6, C.pole, WIL_HANG); },
+    wilGreat: (r, _g, s) => wilGreat(s, r.size as number, r.i as number),
     wilMill(_r, _g, s) {
+      wilMill(s);
       // (In the mill's own frame. The trough runs from over the lip to the top of the wheel.)
       for (const k of [-1, 1]) wilPic(s, k * 4.95, 7.75, k > 0 ? -3.2 : 0, k, 0, k > 0 ? 6.2 : 7, 2.2, WIL_MILL_PIC);
       wilBar(s, [-5.8, 1.4, -8], [-5.8, 1.4, -1.5], 0.5, WIL_WOOD); s.box(-6.9, -1.2, 2.2, 0.5, 4.4, 1, WIL_STONE); s.box(-4.9, -1.5, 6, 0.8, 4, 12, WIL_STONE);

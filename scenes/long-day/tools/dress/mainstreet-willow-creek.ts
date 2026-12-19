@@ -37,7 +37,7 @@ D.edit((r, { street }) => {
 });
 for (const [id, s, n] of trees) {
   const [x, z] = D.onStreet(id, s, n), k = D.rand(x, z, 1);
-  D.addToStreet(id, "wilTree", D.onStreet(id, s), { n: cm(n), out: cm(Math.max(0.9, Math.min(3.6, room(id, s, n)))), r: cm(2.7 + k * 0.7), h: cm(7.9 + k * 0.9), g: Math.floor(D.rand(x, z, 2) * 3), ...(lit.has(id) ? { lit: 1 } : {}) });
+  D.addToStreet(id, "wilTree", D.onStreet(id, s), { n: cm(n), out: cm(Math.max(0.9, Math.min(3.6, room(id, s, n)))), r: cm(2.7 + k * 0.7), h: cm(7.3 + k * 0.7), g: Math.floor(D.rand(x, z, 2) * 3), ...(lit.has(id) ? { lit: 1 } : {}) });
 }
 
 for (const b of bridges) {
@@ -98,6 +98,7 @@ WIL_REACHES.forEach((R, i) => {
   }
 });
 land("wilMill", [...WIL_MILL, wilYaw(WIL_REACHES[7])]);
+WIL_GREAT.slice(0, 4).forEach(([x, z, k], i) => land("wilGreat", [x, z, i], { size: k, i }));
 
 // ---- Willow Lake -----------------------------------------------------------------------------------
 const lake = D.blockAt(-40, 440)!.b.poly;

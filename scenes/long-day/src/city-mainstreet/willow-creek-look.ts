@@ -36,7 +36,8 @@ export const WIL_FIELDS: Record<string, string[]> = {
   wilCover: ["len", "half", "c"],                    // a covered bridge over a street
   wilBoat: ["c"],                                    // a rowing boat full of flowers
   wilString: ["half"],                       // lanterns or pennants across a street
-  wilMill: [],                                       // the signs, trough and yard of the mill
+  wilMill: [],                                       // the mill beside the weir
+  wilGreat: ["size", "i"],                           // a great willow hung with lanterns, its size and its place in WIL_GREAT
   wilGate: ["half", "y"],                            // the duck derby's arch over the creek
   wilJetty: ["y", "c"],                              // a jetty with an angler and a moored boat
   wilPicnic: ["c"], wilBed: ["r", "c"], wilTent: ["c"],   // a parasol and a blanket, a drift of flowers, a striped stall

@@ -415,10 +415,13 @@ drives a road beside the creek, and its willows, lanterns and painted signs carr
 3. Three of the ten road bridges are covered and the others have lit rails. A covered bridge is drawn
    with boxes and open trusses, with no `facadeBox` across its opening.
 4. The landmarks are the mill beside the weir and five great willows hung with lanterns, one
-   on an island in Willow Lake. The mill's wheel is a mover whose rim keeps the water's 1.6 m/s.
+   on an island in Willow Lake. They are recipes in their chunks (`wilMill`, `wilGreat`), so they cost
+   a draw call only where their chunk is in view. The island's willow is drawn with the movers. The
+   mill's wheel is a mover whose rim keeps the water's 1.6 m/s.
 5. The other movers are swan boats, rowing boats, sky lanterns, fireflies, the derby's yellow
    ducks and floating lilies, and one duck 11 m tall on Willow Lake. A derby duck rides a reach from
-   bridge to bridge, so it appears and leaves under a deck.
+   bridge to bridge, so it appears and leaves under a deck. The spray at the weir and the riffles is a
+   mover too, since `CityDress.smoke` would cost a draw call of its own.
 6. A loading dock's unused doors are painted with the town's signs, and a string of lanterns runs along
    its wall (`wilDock`). This is a recipe, since the trim's cap leaves none for the full chunk that a
    dock stands in. Shop windows hold lit posters at the height of the loading cameras.
