@@ -1515,7 +1515,7 @@ export class Vignettes {
   }
   private where(v: Vig): [number, number] {
     if (v.k === "courier") return [v.st[1], v.st[2]];
-    const a = v.k === "dogPack" || v.k === "sled" || v.k === "lamplighter" || v.k === "sweep" || v.k === "muffin" || v.k === "stiltPet" || v.k === "hatStack" || v.k === "lanterns" ? v.st[1] : v.k === "umbrella" ? v.a - 10 + umbU(v.t) : v.a;
+    const a = v.k === "dogPack" || v.k === "sled" || v.k === "lamplighter" || v.k === "sweep" || v.k === "muffin" || v.k === "stiltPet" || v.k === "hatStack" || v.k === "lanterns" || v.k === "tourGuide" || v.k === "marchingBand" ? v.st[1] : v.k === "umbrella" ? v.a - 10 + umbU(v.t) : v.a;
     return P(frameOf(v.bx, v.bz, v.side, v.a), a, v.n);
   }
 

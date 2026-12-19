@@ -66,12 +66,13 @@ export const WHIMSY_VIG: Record<WhimsyVK, Kind> = {
       for (const [hd, s] of [[F.handL, 1], [F.handR, -1]] as const) F.box(hd[0], hd[1] + 0.08, hd[2], 0.02, 0.35, 0.02, f.h0, s * 0.6, 0xd4af37);
       // held up, the scarf's end hangs from the hands
       if (up > 0.05) for (let i = 0; i < 4; i++) { const hx = (F.handL[0] + F.handR[0]) / 2, hz = (F.handL[2] + F.handR[2]) / 2, hy = (F.handL[1] + F.handR[1]) / 2; F.box(hx, hy - 0.1 - i * 0.16 * up, hz, 0.3, 0.16 * up, 0.04, f.h0, 0, i % 2 ? c2 : c1); }
-      // the scarf runs from the lap down over the bench's front and away along the pavement, wavering
+      // the scarf runs from the lap down over the bench's front and away along the pavement, wavering, its
+      // second colour 8 mm higher (its pieces overlap, and level they would flicker)
       const L = Math.min(9, len0 + t * 0.04), seg = 0.22, n = Math.floor(L / seg);
       for (let i = 0; i < n; i++) {
         const u = i * seg, drop = Math.min(1, u / 0.5), a = v.a + dir * Math.max(0, u - 0.5) * 0.9, nn = v.n - 0.45 - Math.max(0, u - 0.5) * 0.1 + Math.sin(u * 1.3) * 0.25;
-        const [sx, sz] = P(f, a, i < 3 ? v.n - 0.1 - u * 0.5 : nn), y = Y0 + (i < 3 ? 0.55 - drop * 0.5 : 0.02);
-        F.box(sx, y, sz, 0.24, 0.03, 0.32, f.h0 + Math.sin(u * 1.3) * 0.3, 0, Math.floor(i / 2) % 2 ? c2 : c1);
+        const second = Math.floor(i / 2) % 2, [sx, sz] = P(f, a, i < 3 ? v.n - 0.1 - u * 0.5 : nn), y = Y0 + (i < 3 ? 0.55 - drop * 0.5 : 0.02) + second * 0.008;
+        F.box(sx, y, sz, 0.24, 0.03, 0.32, f.h0 + Math.sin(u * 1.3) * 0.3, 0, second ? c2 : c1);
       }
       // the ball of yarn lies at their feet
       const roll = Math.max(0, Math.sin(t * 0.4)) ** 4 * 0.6, [bx, bz] = P(f, v.a - dir * (0.35 + roll), v.n - 0.35);
