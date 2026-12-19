@@ -453,26 +453,27 @@ export const PUG_DRESS: CityDress = {
     ];
   },
   smoke: () => [...PUG_BURNERS.map(([x, z, k]) => ({ x, y: 26 * k, z, size: 1.5 * k, c: 0xb8bcc4 }))],
-  // Three ridges of fir tops, each paler than the one in front, with the mist lying between them. The
-  // backdrop dims to the night's haze (atmosphere.ts), so the windows of the
-  // cabins on the nearest ridge are far brighter than white: pale by day, they still glow after dark.
+  // Three ridges of fir tops, each paler than the one in front, with the mist lying between them, and the
+  // lights of cabins on the nearest.
   backdrop(b, B) {
-    const bright = (c: number, k: number, d: number, y0: number, y1: number, a0: number, a1: number) => {
-      const p = new Batch(), [x0, z0] = B.at(a0, B.R + d), [x1, z1] = B.at(a1, B.R + d), f = [-x0, 0, -z0] as const;
-      p.tri(x0, y0, z0, x1, y0, z1, x1, y1, z1, c, f); p.tri(x0, y0, z0, x1, y1, z1, x0, y1, z0, c, f);
-      const m = p.take(); for (let i = 0; i < m.count * 3; i++) m.col[i] *= k; b.stamp(m, 0, 0, 0, 0);
-    };
+    B.fog();
     // Giant carvings and lit firs stand among the hills, up to 130 m tall, three at each end of the two
     // ways that most of its streets run: a street frames one far more often than any landmark in the town.
-    // (Their lights are far brighter than white too, but for their blue, so they are yellow by day.)
     for (const [i, deg] of [270, 261, 281, 180, 189, 170, 90, 99, 81, 0, 352, 10].entries()) {
-      const p = new Batch(), kind = i % 3, a = deg * Math.PI / 180, k = [78, 5.2, 46][kind], [x, z] = B.at(a, B.R + 40);
+      const p = new Batch(), g = new Batch(), kind = i % 3, a = deg * Math.PI / 180, k = [78, 5.2, 46][kind], [x, z] = B.at(a, B.R + 40);
       if (kind === 0) pugOwl(p); else if (kind === 1) pugFirModel(24, 5.5, 0x4ba46a, false, 2, 3)(p); else { pugBear(p, 0xb06c34, 1); pugLantern(p, 1.0, 2.3, -0.55, 0.9); }
       const m = p.take(); if (kind === 1) pugFirShade(m);
-      for (let q = 0; q < m.count * 3; q++) { const j = q - q % 3, lit = m.aux?.[j + 2] === PUG_GLOW && m.col[j] > m.col[j + 1]; m.pos[q] *= k; if (q % 3 === 2) for (let e = j; e <= q; e++) m.col[e] *= lit ? (e < q ? 40 : 2) : 0.8 + 0.2 * m.nrm[j + 1] + 0.12 * m.nrm[j]; }
-      b.stamp(m, x, 12, z, Math.PI / 2 - a);
+      for (let q = 0; q < m.count * 3; q++) m.pos[q] *= k;
+      const r = Math.PI / 2 - a;
+      g.stamp(m, x, 12, z, r, 0xffffff, false);
+      B.glow.stamp(g.take((i) => m.aux?.[i * 9 + 2] === PUG_GLOW && m.col[i * 9] > m.col[i * 9 + 1]), 0, 0, 0, 0);
+      for (let j = 0; j < m.count * 3; j += 3) for (let e = j; e < j + 3; e++) m.col[e] *= 0.8 + 0.2 * m.nrm[j + 1] + 0.12 * m.nrm[j];
+      b.stamp(m, x, 12, z, r);
     }
-    for (let i = 0; i < 110; i++) { const a = B.rnd() * 6.2832, y = 5 + B.rnd() * 24; bright(i % 4 ? 0xffb020 : 0xff6020, 45, -30, y, y + 7, a, a + 0.009); }
+    for (let i = 0; i < 110; i++) {
+      const a = B.rnd() * 6.2832, y = 5 + B.rnd() * 24, c = i % 4 ? 0xffc040 : 0xff8040, [x0, z0] = B.at(a, B.R - 30), [x1, z1] = B.at(a + 0.009, B.R - 30), f = [-x0, 0, -z0] as const;
+      for (const q of [b, B.glow]) { q.tri(x0, y, z0, x1, y, z1, x1, y + 7, z1, c, f); q.tri(x0, y, z0, x1, y + 7, z1, x0, y + 7, z0, c, f); }
+    }
     for (const [d, n, base, h0, h1, c, k] of [[260, 130, 96, 26, 60, 0x9cc4bc, 0.5], [120, 150, 54, 26, 50, 0x5f9c86, 0.36], [-20, 170, 16, 26, 46, 0x2f7656, 0.16]]) {
       const col = B.haze(c, k), w = 2 * Math.PI * (B.R + d) / n, hill = (a: number) => base * (0.75 + 0.45 * Math.sin(a * 3 + d) * Math.sin(a * 2 + d * 0.3));
       for (let i = 0; i < n; i++) {
@@ -505,8 +506,8 @@ function pugHungSign(s: Batch, f: number, x: number, y: number, z: number) {
   pugPut(s, `hung${f}`, (b) => {
     pugFlat(b, PUG_IRON, 0, [-1.9, 0.78, 0, 0.78, 0, 0.94, -1.9, 0.94], true); pugFlat(b, PUG_LOG2, 0, [-1.93, -0.68, -0.17, -0.68, -0.17, 0.68, -1.93, 0.68], true);
     const q = panelTile("port-puget-point", "lit", f), h = 0.58, z0 = -1.83, z1 = -0.27;
-    b.quad([0.1, -h, z1], [0.1, -h, z0], [0.1, h, z0], [0.1, h, z1], 0xffffff, q);
-    b.quad([-0.1, -h, z0], [-0.1, -h, z1], [-0.1, h, z1], [-0.1, h, z0], 0xffffff, q);
+    b.quad([0.12, -h, z1], [0.12, -h, z0], [0.12, h, z0], [0.12, h, z1], 0xffffff, q);
+    b.quad([-0.12, -h, z0], [-0.12, -h, z1], [-0.12, h, z1], [-0.12, h, z0], 0xffffff, q);
   }, x, y, z);
 }
 function pugWallSign(s: Batch, f: number, x: number, y: number, z: number, w: number, rot: number) { pugPut(s, `wallsign${f},${w.toFixed(1)}`, (b) => pugSign(b, f, 0, 0, 0, w, w * 0.59), x, y, z, rot); }
