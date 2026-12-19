@@ -5,7 +5,8 @@
 // which lays it over the street's own slope, and what stands anywhere else goes in the outskirts list,
 // whose pieces each stand on the ground under them.
 import { inPoly } from "../../src/citygraph.ts";
-import { BLOCK } from "../../src/grid.ts";
+import { recipeLift } from "../../src/city.ts";
+import { BLOCK, CURB_H } from "../../src/grid.ts";
 import { frameApply } from "../../src/placed.ts";
 import type { Place } from "./kit.ts";
 import { dresser } from "./kit.ts";
@@ -23,6 +24,14 @@ const rrkdButtes: [number, number][] = [[-268, 57], [287, 60], [-378, -383], [28
 D.cap = Infinity;
 const rrkdUsed = D.use().pts, rrkdTaken: [number, number, number][] = [];
 const rrkdFree = (x: number, z: number, r: number) => !rrkdNearRoad(x, z, r + 1.2) && rrkdTaken.every((q) => Math.hypot(q[0] - x, q[1] - z) > q[2] + r) && D.topAt(x, z) <= D.plan.ground.at(x, z) + 0.5 && rrkdUsed.every((p) => Math.abs(p[0] - x) > r + 4 || Math.abs(p[1] - z) > r + 4);
+// The feet of the balanced rocks (red-rock-dress.ts RRK_SPIRES), kept clear of what this script places.
+// Each is the open yard that puts a 46 m rock ahead of the truck, over the roofs and within 280 m, for
+// the largest share of its driving (DressKit.use) that had none ahead yet. Its block has no dock, garage,
+// rental lot or boxes, it is 9 m or more from any car park, path or shed, and no roof within 8.6 m of
+// its middle reaches the wide part of the rock. The buttes and the arch are ahead for 9% of the driving
+// by that reckoning, and with the 23 rocks a landmark is for 65%.
+const rrkdSpires: [number, number][] = [[-8, -84], [-64, 588], [640, -196], [320, 652], [768, -444], [416, -132], [-264, 372], [528, 356], [-240, -188], [528, -404], [584, -628], [184, -132], [632, 644], [-224, 564], [112, 668], [-528, 364], [240, 460], [776, -204], [-192, -444], [8, 92], [-456, -188], [-216, -644], [536, 116]];
+for (const [x, z] of rrkdSpires) rrkdTaken.push([x, z, 6.5]);
 for (const [bx, bz] of rrkdButtes) {
   const B = D.blockAt(bx, bz)!;
   for (let i = 0; i < 150; i++) {
@@ -76,6 +85,24 @@ for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(
     }
   }
 }
+// ---- on the side walls ---------------------------------------------------------------------------
+// A building at a corner, or beside an open lot, shows its side to the street. Each such wall has a
+// picture or two at eye level, the first toward its own street.
+const rrkdOpen = (x: number, z: number) => D.topAt(x, z) <= D.plan.ground.at(x, z) + 1.5;
+for (const b of D.blocks) for (const r of b.recipes) {
+  if (r.k !== "lotBuilding" || !r.at) continue;
+  const [x0, z0, x1, z1] = r.rect as number[], [ox, oz, rot] = r.at, base = recipeLift(D.plan, b.b, r), big = r.use === "works", w = big ? 5.4 : 2.8, h = big ? 2.5 : 1.7;
+  for (const side of [-1, 1]) {
+    const P = (out: number, z: number) => frameApply({ ox, oz, rot }, side < 0 ? x0 - out : x1 + out, z);
+    for (let i = 0, z = z0 + w / 2 + 0.9; i < 2 && z + w / 2 + 0.5 < z1; i++, z += w + 2.6) {
+      const reach = [2, 4, 6, 8, 10, 12, 14, 16, 18].find((o) => { const [x, y] = P(o, z); return rrkdNearRoad(x, y, 0); });
+      if (!reach || ![0.8, ...[2, 4, 6, 8, 10, 12, 14, 16, 18].filter((o) => o < reach)].every((o) => rrkdOpen(...P(o, z)))) continue;
+      const [x, y] = P(0.005, z), up = base - D.plan.ground.at(x, y);
+      rrkdLand("rrkPanel", [x, y, rot - side * Math.PI / 2], { w, h, y: Math.round((up + CURB_H + 1) * 100) / 100, kind: Math.floor(D.rand(x, y, 7) * 5) });
+    }
+  }
+}
+
 // Banners on the kerbs of the gallery streets and the busiest ones, only in tiles with traffic signals:
 // their cloth waves in the mesh of the signals' lamps, which in any other tile would be a draw call more.
 const rrkdLamps = new Set(D.file.nodes.filter((n) => (n as { poles?: unknown[] }).poles?.length).map((n) => `${Math.floor(n.x / BLOCK)},${Math.floor(n.z / BLOCK)}`));

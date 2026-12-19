@@ -12,6 +12,7 @@ import { cityString } from "../citystrings.ts";
 import { PK } from "../cityprobes.ts";
 import { shade } from "../colour.ts";
 import { DC, overhead, pavementObstacle } from "../decor.ts";
+import { BAY } from "../facade.ts";
 import { panelTile } from "../facadetiles.ts";
 import type { Batch } from "../geom.ts";
 import { fspan } from "../citykit.ts";
@@ -111,6 +112,15 @@ const rrkArchLit = (b: Batch): RrkFace => (p, q, r, s, y, side) => {
   const l = (v: RrkP) => (0.34 + 0.78 * Math.exp(-Math.max(0, v[1]) / 13)) * (0.86 + 0.28 * hash2(side, Math.round(y), 4, 6));
   b.fade(p, q, r, s, rrkDim(rrkBand(y), l([0, (p[1] + q[1]) / 2, 0])), rrkDim(rrkBand(y), l([0, (r[1] + s[1]) / 2, 0])));
 };
+// Balanced rocks, 42 to 52 m tall, in the yards between the streets. Each stands where it is ahead of the
+// truck for much of its driving (tools/dress/desert-red-rock.ts rrkdSpires has the rule, and keeps their feet
+// clear). They are narrow up to the roofs, and wide above them.
+const RRK_SPIRES: [number, number][] = [[-8, -84], [-64, 588], [640, -196], [320, 652], [768, -444], [416, -132], [-264, 372], [528, 356], [-240, -188], [528, -404], [584, -628], [184, -132], [632, 644], [-224, 564], [112, 668], [-528, 364], [240, 460], [776, -204], [-192, -444], [8, 92], [-456, -188], [-216, -644], [536, 116]];
+const RRK_SPIRE: [number, number][][] = [   // (height and radius in m, the part over the roofs stretched to the rock's height)
+  [[-5, 5.5], [5, 4.9], [12, 4.4], [17, 7], [21, 8.4], [25, 7], [28, 4.6], [31, 7.6], [37, 8.6], [42, 7], [45, 3]],
+  [[-5, 5.5], [4, 5.1], [12, 4.8], [18, 6.6], [22, 7.6], [24, 6], [30, 5.2], [35, 4.2], [37, 8.4], [41, 8], [43, 4]],
+  [[-5, 5.5], [6, 4.8], [13, 5], [16, 7.8], [24, 8.4], [27, 6.6], [35, 6.2], [37, 7.4], [45, 6.4], [47, 4]],
+];
 function rrkMarks(): CityMark[] {
   const butte = (B: RrkButte, skin: number, face: (seed: number, n: number, y: number) => RrkFace) => B.parts.forEach((p, i) => rrkStack({ ...p, x: B.at?.[i][0] ?? 0, z: B.at?.[i][1] ?? 0, y: 0, out: skin }, face(p.seed, p.n, i && B.name === "thumb" ? 9 : 0)));
   return [
@@ -119,6 +129,10 @@ function rrkMarks(): CityMark[] {
       draw(b) { butte(B, 0, (seed) => rrkRock(b, seed)); rrkScree(b, B.parts[0].seed, 14, 50, 60); },
       lights(b) { butte(B, 0.8, (seed, n, y) => rrkLit(b, seed, B.parts.length > 2 ? 2 : 6, n, y, 17)); },
     })),
+    ...RRK_SPIRES.map(([x, z], i): CityMark => {
+      const k = 1 + 0.16 * hash2(i, 5, 1, 1), st = { x: 0, z: 0, y: 0, n: 11, seed: 60 + i, rough: 0.2, lean: 0.02 * (i % 3 - 1), prof: RRK_SPIRE[i % 3].map(([y, q]) => [y > 13 ? 13 + (y - 13) * k : y, q] as [number, number]) };
+      return { name: `spire${i}`, at: [x, z, i], draw(b) { rrkStack(st, rrkRock(b, 60 + i)); }, lights(b) { rrkStack({ ...st, out: 0.3 }, rrkLit(b, 60 + i, 2, 11, 10, 30)); } };
+    }),
     { name: "arch", at: RRK_ARCH, draw(b) { rrkArch(rrkRock(b, 41)); }, lights(b) { rrkArch(rrkArchLit(b), 0.35); } },
   ];
 }
@@ -174,10 +188,10 @@ function rrkTree(s: Batch, h: number, r: number, g: number, rnd: () => number) {
 function rrkWallAt(s: Batch, len: number, pier: number, rnd: () => number) {
   let x = -len / 2;
   for (let i = 0; x < len / 2 - 0.2; i++) {
-    const w = Math.min(len / 2 - x, 1.5 + rnd() * 1.6), y = 0.78 + rnd() * 0.2;
+    const w = Math.min(len / 2 - x, 1.5 + rnd() * 1.6), y = 0.85 + rnd() * 0.04;
     s.span(x, -0.4 - 0.03 * (i % 2), -0.24 - rnd() * 0.05, x + w - 0.02, CURB_H + y, 0.22 + 0.03 * (i % 2), RRK_STONE[i % 4]); x += w;   // (no face of one stone lies in its neighbour's plane)
   }
-  s.aux.set(0, 0, -5); s.span(-len / 2, CURB_H + 0.84, -0.33, len / 2, CURB_H + 0.95, 0.31, RRK_AMBER); s.aux.set(0, 0, -1);   // (a line of light under the coping)
+  s.aux.set(0, 0, -5); s.span(-len / 2 - 0.03, CURB_H + 0.84, -0.33, len / 2 + 0.03, CURB_H + 0.95, 0.31, RRK_AMBER); s.aux.set(0, 0, -1);   // (a line of light under the coping)
   s.span(-len / 2 - 0.06, CURB_H + 0.94, -0.36, len / 2 + 0.06, CURB_H + 1.1, 0.34, 0xe0a578);
   for (const e of pier === 2 ? [-1, 1] : pier ? [pier] : []) {
     const px = e * (len / 2 + 0.4);
@@ -226,6 +240,36 @@ function rrkMural(s: Batch, P: (u: number, y: number, d: number) => RrkP, w: num
   s.aux.set(0, 0, -1);
 }
 
+// A framed picture on a wall that faces local -z, its middle at x and its foot at y0: a canyon at sunset,
+// a mesa under the moon, an arch over a river, a sun with its rays, or the layers of a dune.
+function rrkPicture(s: Batch, x: number, y0: number, z0: number, w: number, h: number, kind: number, seed: number) {
+  rrkSlab(s, x - w / 2 - 0.12, x + w / 2 + 0.12, y0 - 0.12, y0 + h + 0.12, z0 - 0.1, z0, 0xe8b484);
+  const P = (u: number, v: number, d: number): RrkP => [x + w / 2 - u, y0 + v, z0 - 0.12 - d * 0.4];
+  if (kind === 0) { rrkMural(s, P, w, h, seed); return; }
+  // (Each piece is four corners as shares of the picture, from its lower left round by the right.)
+  const q = (d: number, c: number, ...p: number[]) => s.quad(P(p[0] * w, p[1] * h, d), P(p[2] * w, p[3] * h, d), P(p[4] * w, p[5] * h, d), P(p[6] * w, p[7] * h, d), c, -6);
+  const box = (d: number, c: number, a: number, b: number, e: number, f: number, in0 = 0) => q(d, c, a, b, e, b, e - in0, f, a + in0, f);
+  const j = 0.12 * hash2(seed, 4, 1, 3);
+  if (kind === 1) {
+    box(0, 0x34549c, 0, 0, 1, 0.5); box(0, 0x24397c, 0, 0.5, 1, 1);
+    box(0.04, 0xf6ead0, 0.66 + j, 0.62, 0.8 + j, 0.86); box(0.04, 0xf6ead0, 0.63 + j, 0.68, 0.83 + j, 0.8);
+    for (const [a, b] of [[0.1, 0.84], [0.28, 0.7], [0.44, 0.88], [0.54, 0.64]]) box(0.04, 0xf0d890, a, b, a + 0.03, b + 0.05);
+    box(0.08, 0xc8553a, 0.1 + j, 0.16, 0.58 + j, 0.4, 0.08); box(0.08, 0xa43c28, 0.2 + j, 0.4, 0.48 + j, 0.58, 0.02); box(0.12, 0x6a2a38, 0, 0, 1, 0.18);
+  } else if (kind === 2) {
+    box(0, 0x58b4b8, 0, 0.3, 1, 1); box(0, 0xe8a45c, 0, 0, 1, 0.3);
+    box(0.04, 0xb8482c, 0.14, 0.2, 0.32, 0.56); box(0.04, 0xb8482c, 0.68, 0.2, 0.86, 0.56);
+    q(0.04, 0xcc5c36, 0.14, 0.56, 0.32, 0.56, 0.44, 0.7, 0.3, 0.88); q(0.04, 0xd86a3e, 0.44, 0.7, 0.56, 0.7, 0.7, 0.88, 0.3, 0.88); q(0.04, 0xcc5c36, 0.56, 0.7, 0.68, 0.56, 0.86, 0.56, 0.7, 0.88);
+    q(0.08, 0x1f8f94, 0.22, 0, 0.6, 0, 0.56, 0.16, 0.4, 0.16); q(0.08, 0x1f8f94, 0.4, 0.16, 0.56, 0.16, 0.54, 0.32, 0.47, 0.32);
+  } else if (kind === 3) {
+    box(0, 0xf2b040, 0, 0, 1, 1);
+    for (let i = 0; i < 7; i++) { const a = Math.PI * (i + 0.2) / 7, b = Math.PI * (i + 0.8) / 7, R = 0.94; q(0.04, 0xe0602c, 0.5, 0.14, 0.5 + 0.5 * Math.cos(a), 0.14 + R * 0.86 * Math.sin(a), 0.5 + 0.5 * Math.cos((a + b) / 2), 0.14 + R * 0.9 * Math.sin((a + b) / 2), 0.5 + 0.5 * Math.cos(b), 0.14 + R * 0.86 * Math.sin(b)); }
+    box(0.08, 0xfbeec4, 0.34, 0.14, 0.66, 0.46, 0.07); box(0.12, 0x9c3420, 0, 0, 1, 0.18);
+  } else {
+    const C = [0x8a2c1c, 0xe0602c, 0xf6ead0, 0x1f9a94, 0xf2b040];
+    C.forEach((c, i) => { const a = i * 0.2, up = 0.07 * (i % 2 ? 1 : -1) * (i && 1), un = i === 4 ? 0 : 0.07 * (i % 2 ? -1 : 1); q(0, c, 0, a + up, 1, a - up, 1, a + 0.2 - un, 0, a + 0.2 + un); });
+  }
+}
+
 // ---- its movers ------------------------------------------------------------------------------------
 // Hot-air balloons on tethers over three fields. Each rises and sinks over three minutes out of step
 // with the others, and after dark they stay low and glow.
@@ -259,6 +303,7 @@ export const RRK_DRESS: CityDress = {
     rrkWall(r, _g, s, rnd) { rrkWallAt(s, r.len as number, (r.pier as number | undefined) ?? 0, rnd); },
     rrkFin(r, _g, s, rnd) { const k = Math.floor(rnd() * 999), len = r.len as number, h = r.h as number; rrkFinAt(s, 0, 0, len, h, k); s.ico(len * 0.42, 0.5, -2.4, 1.1, RRK_STONE[1], 0.7, k); },
     rrkSign(r, _g, s) { rrkSignAt(s, r.art as number); },
+    rrkPanel(r, _g, s, rnd) { rrkPicture(s, 0, r.y as number, 0, r.w as number, r.h as number, r.kind as number, Math.round(rnd() * 99)); },
     rrkArt(r, _g, s, rnd) { rrkArtAt(s, r.kind as number, Math.floor(rnd() * 99)); },
     // A banner on a tall post: cloth that waves, by the lamp batch's shader.
     rrkBanner(r, _g, s) {
@@ -277,7 +322,10 @@ export const RRK_DRESS: CityDress = {
     },
     // A quarry's yard: sawn blocks, a stack of slabs, or the timber derrick that lifts them.
     rrkQuarry(r, _g, s, rnd) {
-      if (r.kind === 0) for (let i = 0; i < 5; i++) s.box((i % 3 - 1) * 2.5, CURB_H + 0.8 + Math.floor(i / 3) * 1.6, (rnd() - 0.5) * 0.5, 2.2, 1.6, 1.9, RRK_STONE[i % 3], 0.06 * (rnd() - 0.5));
+      if (r.kind === 0) {   // (the upper blocks on amber-lit battens)
+        for (let i = 0; i < 5; i++) s.box((i % 3 - 1) * 2.5, CURB_H + (i < 3 ? 0.8 : 2.35), (rnd() - 0.5) * 0.5, 2.2, i < 3 ? 1.6 : 1.1, 1.9, RRK_STONE[i % 3], 0.06 * (rnd() - 0.5));
+        s.aux.set(0, 0, -5); s.box(-1.25, CURB_H + 1.7, 0, 4.9, 0.2, 1.5, RRK_AMBER); s.aux.set(0, 0, -1);
+      }
       else if (r.kind === 1) for (let i = 0; i < 7; i++) s.box(0.1 * (i % 2), CURB_H + 0.2 + i * 0.34, 0, 3.6, 0.26, 2, i % 3 ? 0xd98050 : 0xe8a878);
       else {
         for (const [x, z] of [[-1.6, -1.3], [1.6, -1.3], [0, 1.6]]) s.boxR(x / 2, CURB_H + 5.6, z / 2, 0.34, 11.4, 0.34, RRK_TIMBER, -z / 11.5, 0, x / 11.5);
@@ -292,25 +340,39 @@ export const RRK_DRESS: CityDress = {
   // its corners. Houses have a stone chimney, a band of red stone at the foot and a copper lantern.
   trim: {
     lotBuilding(r, _g, s, rnd, t) {
-      const w = t.x1 - t.x0, shop = r.use === "shop" || r.use === "pavilion";
-      for (const x of [t.x0 + 0.3, t.x1 - 0.3]) rrkSlab(s, x - 0.34, x + 0.34, CURB_H, Math.min(t.top - 0.2, shop ? 4.3 : 3.1), t.z0 - 0.13, t.z0, RRK_STONE[(x * 10 & 1)], !shop);
-      if (r.use === "house") for (const x of [t.x0 + 0.3, t.x1 - 0.3]) rrkSlab(s, x - 0.37, x + 0.37, CURB_H, CURB_H + 1.2, t.z0 - 0.17, t.z0, RRK_GLOW[1], true, -6);   // (a house's piers are lit from below after dark)
+      const w = t.x1 - t.x0, shop = r.use === "shop" || r.use === "pavilion", bays = Math.max(1, Math.round(w / BAY));
+      // (Where city.ts DRAW.lotBuilding puts the door, in all but a house.)
+      const door = bays > 1 ? t.x0 + w * Math.round(bays / 2) / bays : (t.x0 + t.x1) / 2;
+      for (const x of [t.x0 + 0.3, t.x1 - 0.3]) rrkSlab(s, x - 0.28, x + 0.28, CURB_H, Math.min(t.top - 0.2, shop ? 4.3 : 3.1), t.z0 - 0.13, t.z0, RRK_STONE[(x * 10 & 1)], !shop);
+      if (r.use === "house") for (const x of [t.x0 + 0.3, t.x1 - 0.3]) rrkSlab(s, x - 0.29, x + 0.29, CURB_H, CURB_H + 1.2, t.z0 - 0.17, t.z0, RRK_GLOW[1], true, -6);   // (a house's piers are lit from below after dark)
       if (shop) {
         // (The porch, its amber edge, two lanterns under it, and a foot of red stone each side of the door.)
-        const mid = (t.x0 + t.x1) / 2, side = (w - 4.2) / 2;
+        const mid = (t.x0 + t.x1) / 2;
         s.boxR(mid, CURB_H + 3.72, t.z0 - 0.75, w + 0.3, 0.16, 1.7, 0x7a4c34, -0.14, 0, 0);
         rrkSlab(s, t.x0, t.x1, CURB_H + 3.39, CURB_H + 3.53, t.z0 - 1.48, t.z0 - 1.36, RRK_AMBER, false, -5);
-        if (side > 1.5) for (const k of [-1, 1]) {
-          const x = mid + k * (2.1 + side / 2);
+        for (const k of [-1, 1]) {
+          const side = (k < 0 ? door - t.x0 : t.x1 - door) - 1.9, x = door + k * (1.9 + side / 2);
+          if (side < 1.5) continue;
           const h = side / 2 - 0.3;
           rrkSlab(s, x - h + 0.05, x + h - 0.05, CURB_H, CURB_H + 0.66, t.z0 - 0.18, t.z0, RRK_STONE[k + 1], false); rrkSlab(s, x - h, x + h, CURB_H + 0.66, CURB_H + 0.76, t.z0 - 0.24, t.z0, 0xe8b484);
           if (k > 0 || side > 3.5) rrkLantern(s, x, CURB_H + 2.85, t.z0 - 0.6, 0.95);
-          if (side > 2.6 && hash2(Math.round(x * 10), Math.round(t.z1 * 10), k, 7) < 0.45) {   // (a painting in some windows, as in a gallery's)
-            rrkSlab(s, x - 1.25, x + 1.25, CURB_H + 0.87, CURB_H + 2.37, t.z0 - 0.12, t.z0, 0xe8b484);
-            rrkMural(s, (u, v, d) => [x + 1.15 - u, CURB_H + 0.97 + v, t.z0 - 0.14 - d * 0.5], 2.3, 1.3, Math.round(x * 7 + t.z1));
-          }
+          const h2 = hash2(Math.round(x * 10), Math.round(t.z1 * 10), k, 7);
+          if (side > 2.6 && h2 < 0.8) rrkPicture(s, x, CURB_H + 1, t.z0, Math.min(2.9, side - 0.9), 1.5, Math.floor(h2 * 99) % 5, Math.round(x * 7 + t.z1));   // (a picture in most windows, as in a gallery's)
         }
         return;
+      }
+      // (Pictures at eye level: along a works' wall, on every other bay of a tower's lobby, and one beside a house's door.)
+      const kind = Math.floor(rnd() * 5);
+      if (r.use === "house") {
+        const own = t.x1 - w * (Math.floor(bays / 2) + 0.5) / bays, left = own - t.x0 > t.x1 - own, half = (left ? own - t.x0 : t.x1 - own) / 2, pw = Math.min(2.2, 2 * half - 2.3);
+        if (pw > 1.3) rrkPicture(s, left ? t.x0 + half + 0.25 : t.x1 - half + 0.1, CURB_H + 1, t.z0, pw, 1.45, kind, Math.round(rnd() * 99));
+      } else {
+// (As many as fit between each end of the wall and its door.)
+        const big = r.use === "works" ? 5.4 : 2.8;
+        for (const [a, b] of [[t.x0 + 0.8, door - 1.7], [door + 1.7, t.x1 - 0.8]]) {
+          const n = Math.max(1, Math.floor((b - a + 1.6) / (big + 1.6))), pw = Math.min(big, b - a - 0.4);
+          if (pw > 1.5) for (let i = 0; i < n; i++) rrkPicture(s, a + (b - a) * (i + 0.5) / n, CURB_H + 1, t.z0, pw, Math.min(r.use === "works" ? 2.5 : 1.9, pw * 0.8), (kind + i + (a > door ? 2 : 0)) % 5, i + Math.round(rnd() * 99));
+        }
       }
       if (rnd() < 0.4) s.box(t.x0 + 1.5, t.top + 0.9, (t.z0 + t.z1) / 2, 1.1, 2.2, 1.1, RRK_STONE[1]);
       if (r.use === "house") rrkLantern(s, t.x0 + 1.1, CURB_H + 2.5, t.z0 - 0.28, 0.9);
@@ -346,18 +408,31 @@ export const RRK_DRESS: CityDress = {
   },
   marks: rrkMarks, markReach: 700,
   movers: rrkMovers,
-  // Three rows of layered mesas with broken tops stand round the horizon, with a far arch and two spires.
+  // Three rows of layered mesas with broken tops stand round the horizon, with a far arch and two spires. The
+  // nearest row, the arch and the spires are lit from their feet after dark, the lit faces a little in front of the plain ones.
   backdrop(b, B) {
-    const r = B.rnd, mesa = (a: number, d: number, h: number, w: number, c: number, k: number) => {
-      const [x, z] = B.at(a, d), lay = (y0: number, y1: number, f: number, m: number) => b.box(x, (y0 + y1) / 2, z, w * f, y1 - y0, w * 0.4, B.haze(shade(c, m), k), -a + Math.PI / 2);
+    const r = B.rnd, lit = (c: number, u: number) => rrkDim(c, 0.95 * Math.exp(-1.15 * u));   // (u: the height, as a share of the rock's)
+    const mesa = (a: number, d: number, h: number, w: number, c: number, k: number, glow = false) => {
+      const [x, z] = B.at(a, d), lay = (y0: number, y1: number, f: number, m: number) => {
+        b.box(x, (y0 + y1) / 2, z, w * f, y1 - y0, w * 0.4, B.haze(shade(c, m), k), -a + Math.PI / 2);
+        if (glow) B.glow.box(x, (y0 + y1) / 2, z, w * f + 0.5, y1 - y0, w * 0.4 + 4, lit(shade(c, m), (y0 + y1) / 2 / h), -a + Math.PI / 2);
+      };
       lay(0, h * 0.34, 1.5, 0.82); lay(h * 0.34, h * 0.5, 1.16, 0.95); lay(h * 0.5, h * 0.8, 1, 1.08); lay(h * 0.8, h * 0.86, 1.01, 1.4); lay(h * 0.86, h, 0.97, 1);
     };
     B.ridge(24, 52, 0xc98c74, B.R + 320);
     for (let i = 0; i < 16; i++) mesa((i + r() * 0.8) / 16 * Math.PI * 2, B.R + 190 + r() * 60, 60 + r() * 55, 110 + r() * 170, 0xb5674c, 0.4);
-    for (let i = 0; i < 13; i++) mesa((i + r() * 0.8) / 13 * Math.PI * 2, B.R + r() * 60, 34 + r() * 50, 60 + r() * 110, 0xa84a30, 0.16);
-    for (let i = 0; i < 9; i++) { const a = r() * 6.28, [x, z] = B.at(a, B.R - 20), h = 60 + r() * 60; b.cyl(x, h / 2, z, 7 + r() * 5, h, B.haze(0xa84a30, 0.18), 6); b.cyl(x, h * 0.16, z, 24, h * 0.32, B.haze(0x8e3b24, 0.18), 7); b.box(x, h, z, 20, 8, 18, B.haze(0xd9774a, 0.18), a); }
+    for (let i = 0; i < 13; i++) mesa((i + r() * 0.8) / 13 * Math.PI * 2, B.R + r() * 60, 34 + r() * 50, 60 + r() * 110, 0xa84a30, 0.16, true);
+    for (let i = 0; i < 9; i++) {
+      const a = r() * 6.28, [x, z] = B.at(a, B.R - 20), h = 60 + r() * 60, q = 7 + r() * 5;
+      b.cyl(x, h / 2, z, q, h, B.haze(0xa84a30, 0.18), 6); b.cyl(x, h * 0.16, z, 24, h * 0.32, B.haze(0x8e3b24, 0.18), 7); b.box(x, h, z, 20, 8, 18, B.haze(0xd9774a, 0.18), a);
+      B.glow.cyl(x, h * 0.16, z, 25, h * 0.32, lit(0xa84a30, 0.16), 7); B.glow.cyl(x, h * 0.48, z, q + 1, h * 0.32, lit(0xa84a30, 0.48), 6); B.glow.cyl(x, h * 0.8, z, q + 1, h * 0.32, lit(0xa84a30, 0.8), 6);
+    }
     for (const a of [1.1, 4]) {   // (a natural arch, as two legs and the blocks between)
-      for (let i = 0; i < 9; i++) { const u = (i - 4) / 4, y = 88 * Math.sqrt(1 - u * u * 0.86), [x, z] = B.at(a + u * 0.07, B.R - 40); b.box(x, i === 0 || i === 8 ? 22 : y, z, 20, i === 0 || i === 8 ? 66 : 24, 22, B.haze(i % 2 ? 0xa84a30 : 0xb85030, 0.16), -a + Math.PI / 2); }
+      for (let i = 0; i < 9; i++) {
+        const u = (i - 4) / 4, y = 88 * Math.sqrt(1 - u * u * 0.86), [x, z] = B.at(a + u * 0.07, B.R - 40), leg = i === 0 || i === 8, at = leg ? 22 : y, tall = leg ? 66 : 24;
+        b.box(x, at, z, 20, tall, 22, B.haze(i % 2 ? 0xa84a30 : 0xb85030, 0.16), -a + Math.PI / 2);
+        B.glow.box(x, at, z, 20.6, tall + 0.6, 24, lit(0xb85030, at / 110), -a + Math.PI / 2);
+      }
     }
   },
 };

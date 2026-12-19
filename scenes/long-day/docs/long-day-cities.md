@@ -405,22 +405,30 @@ that playing the visit has there.
 Red Rock is a canyon town built among red rock, and the rock is its light after dark. Its drawing is in
 `src/city-desert/red-rock-dress.ts` and its places are in `tools/dress/desert-red-rock.ts`.
 
-1. **The landmarks** are the five buttes of the plan and the arch over Arch St. They are marks
-   (`RRK_BUTTES`, `RRK_ARCH`), so each is seen over the roofs from across the town. After dark a second
-   skin a little proud of the rock lights up, brightest at its foot, as floodlights would light it.
+1. **The landmarks** are the five buttes of the plan, the arch over Arch St, and 23 balanced rocks in the
+   yards between the streets. They are marks (`RRK_BUTTES`, `RRK_ARCH`, `RRK_SPIRES`), so each is seen
+   over the roofs from across the town. The dressing script's `rrkdSpires` says how the balanced rocks'
+   places were chosen from where the truck drives. After dark a second skin a little proud of the rock
+   lights up, brightest at its foot, as floodlights would light it.
 2. **The streets** have hoodoos, junipers, sage, red boulders, trail signs and banners in place of the
    desert style's palms and grey rocks. Low stone walls carry lanterns and a line of light under the
-   coping, and strings of lanterns cross the busy streets. Two walls of fins, the
-   Narrows, stand along Canyon Road at its crest. Fins and hoodoos stand along the rim roads and round
-   each butte.
+   coping, and strings of lanterns cross the busy streets. Two walls of fins, the Narrows, stand along
+   Canyon Road at its crest. Fins and hoodoos stand along the rim roads and round each butte.
 3. **The buildings** get a porch with an amber edge at each shop, red stone at the corners, chimneys and
-   copper lanterns. A house's corner piers are lit from below after dark. A painted canyon (`rrkMural`) hangs in some shop windows and covers each dock door
-   that no truck uses, and a dock has bands of rock painted over its doors. All of these are trim.
-4. **The banners** wave in the mesh of the traffic signals' lamps. They stand only in tiles that have
+   copper lanterns. A house's corner piers are lit from below after dark. A painted canyon (`rrkMural`)
+   covers each dock door that no truck uses, and a dock has bands of rock painted over its doors. All of
+   these are trim.
+4. **The pictures** (`rrkPicture`) hang from 1 to 3 m up, where the camera looks at a kerb stop, and glow
+   after dark. There are five designs. The trim puts them on the fronts of shops, houses, works and
+   towers. The script puts them on the side walls that show to a street (`rrkPanel`), since trim cannot
+   tell which those are.
+5. **The skyline** is three rows of mesas. The nearest row, its spires and its arches have lit faces in the backdrop's `glow`
+   batch (`BackdropKit`), which comes up with the night.
+6. **The banners** wave in the mesh of the traffic signals' lamps. They stand only in tiles that have
    signals, since in any other tile that mesh would be a draw call more.
-5. **The balloons** are three hot-air balloons, each rising and sinking over its own field
+7. **The balloons** are three hot-air balloons, each rising and sinking over its own field
    (`RRK_FIELDS_AT`) and glowing after dark. They are the town's only movers.
-6. **The land** is red out to the edge of the ring of countryside round the town, by the look's
+8. **The land** is red out to the edge of the ring of countryside round the town, by the look's
    `townGround`.
 
 ### Named districts
