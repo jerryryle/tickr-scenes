@@ -372,7 +372,8 @@ can also be read as four frames of 128 by 76. `panelTile` in `src/facadetiles.ts
 tile that shows the cell still, lit after dark, or as a video of its four frames.
 
 **Smoke, mist and the sea.** `CityDress.smoke` lists sources of smoke, steam or spray, of which the
-eight nearest are drawn (`src/stacksmoke.ts`). `CityLook.mist` gives the least fog at an hour.
+eight nearest are drawn (`src/stacksmoke.ts`). `CityLook.mist` gives the least fog at an hour. `CityLook.glow` gives the least
+that the windows, the lamps and the lit art are on, so a city can light up before sunset.
 `CityDress.sea` gives a port's ship and lighthouse a shape, a place or colours of their own.
 
 **What hides what.** A chunk that stands wholly behind buildings is not drawn (`src/chunkcull.ts`).
@@ -399,30 +400,6 @@ moments, and prints the share that show something of the city's own large enough
 that carry them, and the peak triangles and draw calls beside the city's saved baseline. Each visit
 is played through tick by tick between its moments, so a moment has the camera, the shot and the counts
 that playing the visit has there.
-
-#### Fogcrest
-
-Fogcrest is a misty town of tall painted houses round a red bridge, with paintings and stained glass
-at the height of a truck. Its ironwork is all in the bridge's red, and its sign is a rising sun.
-
-1. **Trim and lamps** are on every street. Houses have a bay window under a steep gable with a sun in
-   it, and flower boxes on the ground floor. Shops have a name board, a row of stained glass and a
-   picture in each window. Docks have a painting on every door that no truck uses, and works and dock
-   walls have paintings from 1 m up. The suns, the glass and the paintings shine after dark.
-2. **Recipes** follow the streets the truck drives most: paper fish strung over the road, small
-   towers of the red bridge, tubs of hydrangeas, pictures set in the pavement, whales clipped from
-   hedges, and whales, cupolas and octopuses on the flat roofs. `fogSide` gives a front to the other
-   street walls of a corner building. It is also the front of the shops in `FOG_FULL`, whose chunks
-   have no triangles left for trim. The script gives the trees near a crew's door the shapes that they
-   have in the stock files, because the door was placed by the wall that shows between them.
-3. **Landmarks** stand where `FOG_AT` in `src/city-coastal/fogcrest-look.ts` says: the red bridge, the
-   glasshouse and the giant octopus. The bridge crosses the river on
-   Octavia Ave, the avenue the truck drives most. Its towers and cables are a landmark, and its
-   girders and railings are a recipe of its street (`fogBridge`).
-4. **Movers** are seven paper whales that swim over two long avenues and climb over the bridge,
-   the carousel of whales and two serpents that swim in rings on the river.
-5. **Mist** is thin (`FOG_LOOK.mist`) and lies on the streets in the early morning and the evening.
-   The skyline stands in a bank of mist, with a larger red bridge on two sides, and is lit after dark.
 
 The peaks also cover 20 more moments of each visit, spread over the time the truck is outside the town
 and near it, and the 10 s after it comes in. A visit's heaviest frames are there, with a whole side of
@@ -454,6 +431,32 @@ After dark the beam of each arcade glows orange over its lanterns, and a line of
 the eaves of houses and barns, the tops of towers and the short vine rows. The farmhouses on the hills of
 the backdrop are lit as well (`BackdropKit.glow`). Hot air balloons drift over the garlands in dry weather without
 fog, and they glow at night.
+
+#### Fogcrest
+
+Fogcrest is a misty town of tall painted houses round a red bridge, with paintings and stained glass
+at the height of a truck. Its ironwork is all in the bridge's red, and its sign is a rising sun.
+
+1. **Trim and lamps** are on every street. Houses have a bay window under a steep gable with a sun in
+   it, and flower boxes on the ground floor. Shops have a name board, a row of stained glass and a
+   picture in each window. Docks have a painting on every door that no truck uses, and works and dock
+   walls have paintings from 1 m up. The suns, the glass and the paintings shine after dark,
+   and from shortly before sunset (`FOG_LOOK.glow`). A garage's stair tower has a picture on each side
+   of its door, and its cars and floors are the usual ones.
+2. **Recipes** follow the streets the truck drives most: paper fish strung over the road, small
+   towers of the red bridge, tubs of hydrangeas, pictures set in the pavement, whales clipped from
+   hedges, and whales, cupolas and octopuses on the flat roofs. `fogSide` gives a front to the other
+   street walls of a corner building. It is also the front of the shops in `FOG_FULL`, whose chunks
+   have no triangles left for trim. The script gives the trees near a crew's door the shapes that they
+   have in the stock files, because the door was placed by the wall that shows between them.
+3. **Landmarks** stand where `FOG_AT` in `src/city-coastal/fogcrest-look.ts` says: the red bridge, the
+   glasshouse and the giant octopus. The bridge crosses the river on
+   Octavia Ave, the avenue the truck drives most. Its towers and cables are a landmark, and its
+   girders and railings are a recipe of its street (`fogBridge`).
+4. **Movers** are seven paper whales that swim over two long avenues and climb over the bridge,
+   the carousel of whales and two serpents that swim in rings on the river.
+5. **Mist** is thin (`FOG_LOOK.mist`) and lies on the streets in the early morning and the evening.
+   The skyline stands in a bank of mist, with a larger red bridge on two sides, and is lit after dark.
 
 #### Pleasantville
 

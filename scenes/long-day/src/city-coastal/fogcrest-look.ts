@@ -19,6 +19,8 @@ export const FOG_LOOK: CityLook = {
   sky: 0x3f86d0, backdropColor: 0x6f8fa8, neon: 0, fireEscapes: false,
   weather: { fog: 0.4, rain: 0.6, storm: 0.5 },
   mist: (h) => 0.2 * Math.max(fogEase(h, 4.5, 5.3) * (1 - fogEase(h, 9, 9.8)), fogEase(h, 17, 17.8) * (1 - fogEase(h, 20.6, 21.4))) + 0.08 * Math.max(fogEase(h, 20.6, 21.4), 1 - fogEase(h, 4.5, 5.3)),
+  // Its glass and its paintings are lit before the sun is down.
+  glow: (h) => 0.65 * fogEase(h, 18, 19.2),
   street: { pole: 0x7a2a20, sidewalk: 0xb6aca8, curb: 0xe6ddd0 },
 };
 
