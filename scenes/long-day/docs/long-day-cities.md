@@ -514,6 +514,50 @@ carries most glances, because half of them are stops, where the camera is low an
 Most signs are lettered in the solid batch with `pleWord`. Few of the town's chunks have a lamp batch,
 and each chunk given one costs a draw call, so only the Rialto uses it.
 
+#### Saguaro Springs
+
+Saguaro Springs is an adobe town built round its hot springs. Its drawing is in
+`src/city-desert/saguaro-springs-dress.ts` and its places in `tools/dress/desert-saguaro-springs.ts`.
+
+Most of its walls are plain adobe in warm colours, and the trim keeps them so. It covers the walls of
+every lot's building with plaster. A shop's front gets painted windows, a door, a timber porch and a
+bright band along its foot. A house gets a blue door, painted windows on its front and one or two on each
+side. A works gets its door and lanterns. The pieces come from the city's painted panel, whose one lit
+cell holds them all, and `SAG_ART` in the dressing file gives each piece's place in it. Beam ends, crests,
+paper lanterns and bougainvillea run along the rooflines, and the lanterns and coloured lamps shine after
+dark.
+
+Pictures are few, and the script chooses them one by one as `sagPicture` recipes: a mural on some of the
+works and shops, on a wall the truck passes with no door in it, and the shops' signs. The same mural never
+hangs twice within about 160 m, nor the same sign within 110 m. A dock has a picture on one shut door, and a
+garage has two on its stair tower (`sagStair`). Their colours are multiplied by 1.5 before they are stored
+(`sagBright`), which keeps them bright in shade and at dusk, and the roof suns' by 1.9.
+
+A delivery's door in a shop's front stands beside the painted one, so the script puts a `sagDoor` there,
+which plasters over the windows it would cut and frames it in blue.
+
+Every stock tree's place keeps something: cactus, ocotillo, agave or a palo verde, with the same obstacle
+on the pavement. A few on the shopping streets are pinwheels, whose wheels are movers. Beds of
+bougainvillea and cactus stand in the gardens and at some corners, and none in a block with a loading
+dock. Beds and garden walls are pavement obstacles, so no food truck parks in one.
+
+Eight blocks have a cactus garden with a hot spring, and smaller springs stand behind the pavements. The
+script tests each spring against the walls round it. After dark the pools shine and paper sky lanterns
+rise from them. Only springs well apart steam, since each source of steam that is drawn costs 1,760
+triangles.
+
+Its landmarks in the town are a white mission, which is a gable and a bell tower raised from a roof across
+from the hot-spring plaza, great suns on seven other roofs, and a clay jar 11 m high near the end of
+44th St. A sun's rays are a mover and turn slowly. All the landmarks share one mesh, so another one adds
+triangles and no draw call.
+
+A giant stands on the hills at each end of the two ways most streets run: a saguaro in flower, a sun or a
+jar, so that each way looks at its own. They are also in the backdrop's `glow` at half their shade, so they
+shine softly after dark. The hills are white when snow lies.
+
+White villages stand on the foothills of its backdrop. Their windows are in the backdrop's `glow`, which
+is drawn only after dark, and the whole skyline fades in fog.
+
 #### Empire Point
 
 Empire Point is an Art Deco city of ivory and charcoal, trimmed in jade, coral and gold. Its style is
