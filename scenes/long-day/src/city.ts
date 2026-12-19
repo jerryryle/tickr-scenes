@@ -92,6 +92,7 @@ export interface CityMaterials { ground: THREE.Material; solid: THREE.Material; 
 // its white is repainted. `cab` gives that truck's cab colour, which repaints the cab's off-white:
 // fleet.ts CAB_WHITE.)
 export interface StallPose { model: TruckModel; x: number; z: number; h: number; y?: number; toon?: number; carriage?: number; atomic?: number; plain?: number; cab?: number }   // (fleet.ts describes the looks)
+const UNDER_EYE = 0.18;   // m: no camera is as low as this over a flat town's ground
 export type FleetBuilder = (stalls: StallPose[]) => THREE.Object3D | null;
 
 // Everything a city tile is made of, as batches (`takeSlot` null: no sign atlas use, for
@@ -1199,7 +1200,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     });
     const group = new THREE.Group();
     for (const [b, m] of [[ground, mats.ground], [solid, mats.solid], [lamps, mats.lamp]] as const) {
-      const mesh = b.build(m);
+      const mesh = b.build(m, plan.ground.flat && !plan.style.theme ? UNDER_EYE : -Infinity);   // (a themed city's blocks and signs move)
       if (mesh) group.add(mesh);
     }
     const ink = DC.ink.build();   // (the sketch city's lines: sketch.ts)
