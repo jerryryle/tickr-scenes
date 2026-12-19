@@ -783,7 +783,6 @@ buildings. `src/city-metro/empire-point-dress.ts` draws all of it.
 The buildings' piers and canopies are laid out round the doors, so the dressing script lists each door
 where the stock wall had it (`doorSpot`). Without that, `make clearstops DOORS=1` takes the wall
 between two piers for the whole wall and moves the door.
->>>>>>> claude/long-day-cities-enhancement-00f8c6
 
 ### Named districts
 
