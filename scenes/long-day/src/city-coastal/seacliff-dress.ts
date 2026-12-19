@@ -87,37 +87,40 @@ function sclBloom(s: Batch, x: number, y: number, z: number, nx: number, nz: num
 }
 // A pot, r across its half and h tall, with a plant in it.
 function sclPot(s: Batch, x: number, y: number, z: number, r: number, h: number, c: number, leaf: number, rnd: SclRnd) {
-  s.lathe("sclPot", [[0.6, 0], [1, 1]], x, y, z, r, h, c, 5); s.ico(x, y + h + r * 0.75, z, r * 1.25, leaf, 1, rnd() * 6);
+  const n0 = s.mark(); s.lathe("sclPot", [[0.6, 0], [1, 1]], x, y, z, r, h, c, 5); s.ico(x, y + h + r * 0.75, z, r * 1.25, leaf, 1, rnd() * 6); s.fineFrom(n0);
 }
 // A striped awning over x0..x1 on a front at z, from y down to y - 0.65 and `out` m towards the road.
 function sclAwning(s: Batch, x0: number, x1: number, z: number, y: number, out: number, c: number) {
   const n = Math.max(3, 2 * Math.round((x1 - x0) / 1.3) + 1), w = (x1 - x0) / n;
-  for (let i = 0; i < n; i++) {
+  // (Its underside and fringe are too small to see from afar: Batch.fineFrom.)
+  let n0 = 0;
+  for (const fine of [false, true]) { n0 = s.mark(); for (let i = 0; i < n; i++) {
     const a = x0 + i * w, b = a + w, k = i % 2 ? 0xf8f4ea : c, p: [number, number, number][] = [[a, y, z], [b, y, z], [b, y - 0.65, z - out], [a, y - 0.65, z - out]];
-    s.quad(p[0], p[1], p[2], p[3], k, -1); s.quad(p[3], p[2], p[1], p[0], shade(k, 0.75), -1);
-    s.quad([b, y - 0.95, z - out], [a, y - 0.95, z - out], p[3], p[2], k, -1);
-  }
+    if (!fine) { s.quad(p[0], p[1], p[2], p[3], k, -1); continue; }
+    s.quad(p[3], p[2], p[1], p[0], shade(k, 0.75), -1); s.quad([b, y - 0.95, z - out], [a, y - 0.95, z - out], p[3], p[2], k, -1);
+  } }
+  s.fineFrom(n0);
 }
 // A lantern on a wall or a post: a lit box under a blue cap, its middle at (x, y, z).
 function sclLantern(s: Batch, x: number, y: number, z: number, k: number, c = SCL_BLUES[0]) {
-  sclGlow(s, () => s.boxOpen(2, x, y, z, 0.3 * k, 0.42 * k, 0.3 * k, SCL_LIGHT)); s.cone(x, y + 0.34 * k, z, 0.32 * k, 0.28 * k, c, 4, 0, Math.PI / 4);
+  sclGlow(s, () => s.boxOpen(2, x, y, z, 0.3 * k, 0.42 * k, 0.3 * k, SCL_LIGHT)); const n0 = s.mark(); s.cone(x, y + 0.34 * k, z, 0.32 * k, 0.28 * k, c, 4, 0, Math.PI / 4); s.fineFrom(n0);
 }
 // A parasol, its top at y + 2.5, over a table.
 function sclParasol(s: Batch, x: number, y: number, z: number, c: number, r = 1.3) {
-  s.boxOpen(2, x, y + 1.15, z, 0.09, 2.3, 0.09, SCL_WOOD); s.cone(x, y + 2.35, z, r, 0.6, c, 6); s.cone(x, y + 2.03, z, r * 0.98, 0.02, shade(c, 1.3), 6, Math.PI);
+  s.cone(x, y + 2.35, z, r, 0.6, c, 6); const n0 = s.mark(); s.boxOpen(2, x, y + 1.15, z, 0.09, 2.3, 0.09, SCL_WOOD); s.cone(x, y + 2.03, z, r * 0.98, 0.02, shade(c, 1.3), 6, Math.PI); s.fineFrom(n0);
 }
 // A timber pergola over x0..x1, z0..z1 with blossom on it, its beams 2.3 m over y.
 function sclPergola(s: Batch, b: Rect, y: number, c: number, rnd: SclRnd) {
-  for (const x of [b.x0, b.x1]) s.boxOpen(3, x, y + 1.15, b.z0, 0.14, 2.3, 0.14, SCL_WHITE);
+  const n0 = s.mark(); for (const x of [b.x0, b.x1]) s.boxOpen(3, x, y + 1.15, b.z0, 0.14, 2.3, 0.14, SCL_WHITE);
   const n = Math.ceil((b.x1 - b.x0) / 1.5);
   s.box((b.x0 + b.x1) / 2, y + 2.3, b.z0, b.x1 - b.x0 + 0.5, 0.14, 0.14, SCL_WOOD);
-  for (let i = 0; i <= n; i++) { const x = b.x0 + (b.x1 - b.x0) * i / n; for (const q of [-0.08, 0.08]) s.quad([x - q, y + 2.4, b.z1], [x + q, y + 2.4, b.z1], [x + q, y + 2.4, b.z0 - 0.3], [x - q, y + 2.4, b.z0 - 0.3], SCL_WOOD, -1); }
+  for (let i = 0; i <= n; i++) { const x = b.x0 + (b.x1 - b.x0) * i / n; for (const q of [-0.08, 0.08]) s.quad([x - q, y + 2.4, b.z1], [x + q, y + 2.4, b.z1], [x + q, y + 2.4, b.z0 - 0.3], [x - q, y + 2.4, b.z0 - 0.3], SCL_WOOD, -1); } s.fineFrom(n0);
   s.ico(b.x0 + 0.7, y + 2.6, b.z0 + 0.5, 1.15, c, 0.5, rnd() * 6);
 }
 // A line of washing from (x0, z) to (x1, z) at y.
 function sclWash(s: Batch, x0: number, x1: number, z: number, y: number, rnd: SclRnd) {
-  for (const x of [x0, x1]) s.box(x, y - 0.8, z, 0.08, 1.7, 0.08, SCL_WOOD);
-  s.wall(x1, z, x0, z, y - 0.03, y, 0xf8f4ea, -1, 0, 1, 0, 1);
+  const n0 = s.mark(); for (const x of [x0, x1]) s.box(x, y - 0.8, z, 0.08, 1.7, 0.08, SCL_WOOD);
+  s.wall(x1, z, x0, z, y - 0.03, y, 0xf8f4ea, -1, 0, 1, 0, 1); s.fineFrom(n0);
   for (let x = x0 + 0.3; x < x1 - 0.9; x += 0.95) { const c = sclPick(rnd, [0xf8f4ea, 0x2f86c8, 0xe8432e, 0xf0b23c, 0xf8f4ea]), h = 0.7 + rnd() * 0.5; s.wall(x + 0.72, z - 0.02, x, z - 0.02, y - h, y, c, -1, 0, 1, 0, 1); s.wall(x, z + 0.02, x + 0.72, z + 0.02, y - h, y, c, -1, 0, 1, 0, 1); }
 }
 
@@ -205,10 +208,10 @@ function sclShop(s: Batch, R: Recipe, b: Rect, rnd: SclRnd) {
 const sclHash = (a: number, b: number) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 function sclLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   const L = Math.hypot(hx - x, hz - z) || 1, ux = (hx - x) / L, uz = (hz - z) / L, c = SCL_BLOOMS[Math.floor(sclHash(DC.cx * 60 + x, DC.cz * 60 + z) * 5)], bx = x - ux * 0.75, bz = z - uz * 0.75, yaw = Math.atan2(-uz, ux);
-  s.cyl(x, 4.05, z, 0.11, 7.9, SCL_WHITE, 4); s.cyl(x, 0.75, z, 0.2, 1.3, SCL_BLUES[0], 4);
+  s.cyl(x, 4.05, z, 0.11, 7.9, SCL_WHITE, 4);
   s.box((bx + hx) / 2, 7.95, (bz + hz) / 2, L + 0.95, 0.12, 0.12, SCL_BLUES[0], yaw);
   sclLantern(s, hx, 7.3, hz, 1.6);
-  s.ico(x - ux * 0.35, 4.9, z - uz * 0.35, 0.5, c, 0.85, x + z);
+  const n0 = s.mark(); s.cyl(x, 0.75, z, 0.2, 1.3, SCL_BLUES[0], 4); s.ico(x - ux * 0.35, 4.9, z - uz * 0.35, 0.5, c, 0.85, x + z); s.fineFrom(n0);
 }
 
 // ---- what the script places -----------------------------------------------------------------------
@@ -223,7 +226,7 @@ function sclYard(r: Recipe, _g: Batch, s: Batch, rnd: SclRnd) {
   spots.forEach((x, i) => {
     const q = (c + i) % 4;
     if (q < 2) { s.ico(x, 1.25, 0.6, 0.85, bloom, 0.8, rnd() * 6); s.ico(x + (x < dx ? 0.85 : -0.85), 1.1, 0.5, 0.6, shade(bloom, 1.15), 0.85, rnd() * 6); }
-    else if (q === 2) for (let k = 0; k < 3; k++) s.cone(x + (k - 1) * 0.62, 1.25, 1.1, 0.42, 1.5, k % 2 ? 0x9a78d8 : 0x7f5cc8, 5, 0, rnd() * 6);
+    else if (q === 2) { const n0 = s.mark(); for (let k = 0; k < 3; k++) s.cone(x + (k - 1) * 0.62, 1.25, 1.1, 0.42, 1.5, k % 2 ? 0x9a78d8 : 0x7f5cc8, 5, 0, rnd() * 6); s.fineFrom(n0); }
     else sclPot(s, x, 1.02, 0.49, 0.3, 0.55, sclPick(rnd, [blue, SCL_CLAY, 0xf0b23c]), sclPick(rnd, [SCL_LEAF, bloom]), rnd);
   });
 }
@@ -259,7 +262,7 @@ function sclPots(r: Recipe, _g: Batch, s: Batch, rnd: SclRnd) {
 function sclCafe(r: Recipe, _g: Batch, s: Batch) {
   const c = SCL_SHADES[(r.c as number) % 4]; pavementObstacle(0, 0, 0.95);
   sclParasol(s, 0, CURB_H, 0, c, 1.25); s.cyl(0, CURB_H + 0.7, 0, 0.45, 0.06, 0xf8f4ea, 5); sclGlow(s, () => s.ico(0, CURB_H + 0.88, 0, 0.12, SCL_LIGHT));
-  for (const k of [-1, 1]) { s.box(k * 0.68, CURB_H + 0.45, 0, 0.36, 0.06, 0.36, SCL_BLUES[0]); s.box(k * 0.85, CURB_H + 0.7, 0, 0.05, 0.5, 0.36, SCL_BLUES[0]); }
+  const n0 = s.mark(); for (const k of [-1, 1]) { s.box(k * 0.68, CURB_H + 0.45, 0, 0.36, 0.06, 0.36, SCL_BLUES[0]); s.box(k * 0.85, CURB_H + 0.7, 0, 0.05, 0.5, 0.36, SCL_BLUES[0]); } s.fineFrom(n0);
 }
 // A painted fishing boat ashore on chocks, full of flowers, or with its lamp lit; along x.
 function sclBoat(r: Recipe, _g: Batch, s: Batch, rnd: SclRnd) {
