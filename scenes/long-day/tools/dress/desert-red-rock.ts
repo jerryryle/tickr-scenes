@@ -45,7 +45,8 @@ D.cap = 12_000;
 // ---- across the streets ----------------------------------------------------------------------------
 const rrkdNamed = (n: string, x0: number, z0: number, x1: number, z1: number) => D.streets.filter((s) => { const p = D.onStreet(s.id, s.len / 2); return s.name === n && p[0] > x0 && p[0] < x1 && p[1] > z0 && p[1] < z1; });
 const rrkdGallery = [...rrkdNamed("Gallery St", -180, -100, 210, 0), ...rrkdNamed("Saddle St", -180, 0, 210, 120)], rrkdArchSt = rrkdNamed("Arch St", -100, -60, 100, 510);
-for (const st of [...rrkdArchSt, ...rrkdGallery]) for (const f of st.len > 70 ? [0.3, 0.7] : [0.5]) {
+const rrkdStrung = [...rrkdArchSt, ...rrkdGallery], rrkdBusy = D.busiest(110).map(([s]) => s).filter((s) => !rrkdStrung.includes(s));
+for (const st of [...rrkdStrung, ...rrkdBusy]) for (const f of st.len > 70 ? [0.3, 0.7] : [0.5]) {
   const p = D.onStreet(st.id, st.len * f);
   if (Math.hypot(p[0] + 39, p[1] - 240) < 30) continue;   // (clear of the arch)
   const W = D.gantry(st.id, st.len * f, { r: 0.25, over: ["tree"], reach: 14 });

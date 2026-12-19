@@ -177,6 +177,7 @@ function rrkWallAt(s: Batch, len: number, pier: number, rnd: () => number) {
     const w = Math.min(len / 2 - x, 1.5 + rnd() * 1.6), y = 0.78 + rnd() * 0.2;
     s.span(x, -0.4 - 0.03 * (i % 2), -0.24 - rnd() * 0.05, x + w - 0.02, CURB_H + y, 0.22 + 0.03 * (i % 2), RRK_STONE[i % 4]); x += w;   // (no face of one stone lies in its neighbour's plane)
   }
+  s.aux.set(0, 0, -5); s.span(-len / 2, CURB_H + 0.84, -0.33, len / 2, CURB_H + 0.95, 0.31, RRK_AMBER); s.aux.set(0, 0, -1);   // (a line of light under the coping)
   s.span(-len / 2 - 0.06, CURB_H + 0.94, -0.36, len / 2 + 0.06, CURB_H + 1.1, 0.34, 0xe0a578);
   for (const e of pier === 2 ? [-1, 1] : pier ? [pier] : []) {
     const px = e * (len / 2 + 0.4);
@@ -238,7 +239,7 @@ function rrkBalloon(b: Batch, cols: number[]) {
   b.aux.set(0, 0, -1);
 }
 function rrkMovers(): CityMover[] {
-  const cols = [[0x1f9a94, 0xf6ead0, 0xe8632c], [0xe8b23c, 0xd9452e, 0xf6ead0], [0xf6ead0, 0xc8442c, 0x1f7f9a]];
+  const cols = [[0x148a86, 0xf0701c, 0xf6ead0], [0xf2a81c, 0xc8281c, 0xf6ead0], [0xc8281c, 0x148a86, 0xf2a81c]];
   return cols.map((c, i): CityMover => ({
     draw: (b) => rrkBalloon(b, c), reach: 420,
     pose(t, _i, p) { const [x, z] = RRK_FIELDS_AT[i], u = 0.5 - 0.5 * Math.cos((t / 180 + i / 3) * Math.PI * 2); p.x = x + Math.sin(t / 23 + i) * 1.2; p.z = z + Math.cos(t / 29 + i) * 1.2; p.y = 17 + u * 20; p.yaw = t / 40 + i; },
@@ -293,6 +294,7 @@ export const RRK_DRESS: CityDress = {
     lotBuilding(r, _g, s, rnd, t) {
       const w = t.x1 - t.x0, shop = r.use === "shop" || r.use === "pavilion";
       for (const x of [t.x0 + 0.3, t.x1 - 0.3]) rrkSlab(s, x - 0.34, x + 0.34, CURB_H, Math.min(t.top - 0.2, shop ? 4.3 : 3.1), t.z0 - 0.13, t.z0, RRK_STONE[(x * 10 & 1)], !shop);
+      if (r.use === "house") for (const x of [t.x0 + 0.3, t.x1 - 0.3]) rrkSlab(s, x - 0.37, x + 0.37, CURB_H, CURB_H + 1.2, t.z0 - 0.17, t.z0, RRK_GLOW[1], true, -6);   // (a house's piers are lit from below after dark)
       if (shop) {
         // (The porch, its amber edge, two lanterns under it, and a foot of red stone each side of the door.)
         const mid = (t.x0 + t.x1) / 2, side = (w - 4.2) / 2;
