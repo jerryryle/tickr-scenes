@@ -184,7 +184,7 @@ export const GRY_DRESS: CityDress = {
       const x = (r.half as number) + 0.45, y = Math.min(r.h as number, 2.2) - 0.2;
       gryPut(s, `~lantern${x},${y}`, (b) => {
         b.box(x, y + 0.3, -0.12, 0.06, 0.06, 0.24, GRY_TAR); b.box(x, y - 0.19, -0.2, 0.24, 0.05, 0.24, GRY_TAR);
-        gryLit(b, () => b.box(x, y, -0.2, 0.2, 0.33, 0.2, 0xffc470), GRY_WARM); b.cone(x, y + 0.24, -0.2, 0.2, 0.14, GRY_TAR, 4, 0, Math.PI / 4);
+        gryLit(b, () => b.box(x, y, -0.2, 0.2, 0.33, 0.2, 0xffb04a)); b.cone(x, y + 0.24, -0.2, 0.2, 0.14, GRY_TAR, 4, 0, Math.PI / 4);
       }, 0, CURB_H, 0);
     },
     // A lifebuoy over a house's door, or an oar upright on either side of it.
