@@ -211,9 +211,10 @@ const PVI_TIP = [[0, 0], [1, 1]] as const;
 // A white mast under a wide coloured saucer with a ring of light, its arm to a smaller saucer over the road.
 function pviLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   const c = PVI_PAINT[Math.floor(pviHash(x, z) * 5)];
-  s.tubeSeg(x, 3.9, z, 0.1, 7.6, PVI.white, 5); s.span(Math.min(x, hx) - 0.05, 7.5, Math.min(z, hz) - 0.05, Math.max(x, hx) + 0.05, 7.62, Math.max(z, hz) + 0.05, PVI.white);
+  s.tubeSeg(x, 3.9, z, 0.1, 7.6, PVI.white, 5); pviGlow(s, () => s.cone(x, 8.0, z, 0.95, 0.4, c, 6));
+  const n = s.mark(); s.span(Math.min(x, hx) - 0.05, 7.5, Math.min(z, hz) - 0.05, Math.max(x, hx) + 0.05, 7.62, Math.max(z, hz) + 0.05, PVI.white);
   s.cone(hx, 7.6, hz, 0.75, 0.34, c, 6); pviGlow(s, () => s.lathe("pviTip", PVI_TIP, hx, 7.29, hz, 0.6, 0.14, 0xfff0d0, 6), -2);
-  pviGlow(s, () => s.cone(x, 8.0, z, 0.95, 0.4, c, 6));
+  s.fineFrom(n);
 }
 
 // ---- things in the round ------------------------------------------------------------------------------
@@ -304,7 +305,8 @@ const PVI_DRAWS: Record<string, Drawer> = {
   pviParasol(r, _g, s) {
     const c = r.c as number, y = CURB_H; pavementObstacle(0, 0, 0.75); overhead(-1.3, -1.3, 1.3, 1.3);
     pviShade(s, 0, y, 0, 2.55, 1.3, c, 8);
-    s.cyl(0, y + 0.72, 0, 0.5, 0.07, PVI.white, 6); for (const k of [-1, 1]) { s.box(k * 0.7, y + 0.4, 0, 0.3, 0.8, 0.42, c); }
+    const n = s.mark(); s.cyl(0, y + 0.72, 0, 0.5, 0.07, PVI.white, 6); for (const k of [-1, 1]) s.box(k * 0.7, y + 0.4, 0, 0.3, 0.8, 0.42, c);
+    s.fineFrom(n);
   },
   pviScreen(r, _g, s) {
     const n = r.n as number, y = CURB_H, c = r.c as number, v = r.v as number;
