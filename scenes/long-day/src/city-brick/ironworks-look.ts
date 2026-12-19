@@ -30,6 +30,5 @@ export const IRO_FIELDS: Record<string, string[]> = {
   iroDeck: ["len"],              // a stretch of viaduct over a street
   iroBent: ["half"],             // the columns under one
   iroShed: ["len"],              // the shed at a viaduct's end
-  iroRound: [],                  // the roundhouse
   iroCrown: ["y", "v"],          // the frame of a great gear or a steam hammer on a roof y m up
 };

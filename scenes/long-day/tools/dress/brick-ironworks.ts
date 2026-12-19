@@ -13,7 +13,7 @@ D.edit((r, { street }) => {
 });
 
 // ---- landmarks -----------------------------------------------------------------------------------
-// The blocks of the Iron Smith, the roundhouse and two of the Great Pours lose their trees, and so do the outskirts round
+// The blocks of the Iron Smith, a Great Wheel and two of the Great Pours lose their trees, and so do the outskirts round
 // the landmarks that close a street. (What each lists is where ironworks-dress.ts draws it.)
 const iroYards = [154, 329, 354, 468], iroEnds: [number, number, number][] = [[768, 489, 28], [609, -768, 28], [-768, 489, 28], [309, 776, 28], [-770, 9, 20], [609, 778, 20]];
 D.edit((r, { block }) => {
@@ -23,7 +23,6 @@ D.edit((r, { block }) => {
     if (iroEnds.some(([a, b, q]) => Math.hypot(x - a, z - b) < q)) return false;
   }
 });
-D.addToBlock(329, "iroRound", [39, 160, 0]);
 
 // ---- the ore railway -----------------------------------------------------------------------------
 // Each viaduct runs over the blocks of one street between two sheds, on a pair of columns every 20 m or so

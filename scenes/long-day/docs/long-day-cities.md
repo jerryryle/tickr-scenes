@@ -400,6 +400,30 @@ that carry them, and the peak triangles and draw calls beside the city's saved b
 is played through tick by tick between its moments, so a moment has the camera, the shot and the counts
 that playing the visit has there.
 
+#### Ironworks
+
+Ironworks is a brick town that works hot iron in every street. Its pieces are drawn in
+`src/city-brick/ironworks-dress.ts` and placed by `tools/dress/brick-ironworks.ts`, and four ideas
+carry it.
+
+1. **Fire at eye level.** A hearth behind bars, a painted sign or a gear fills each bay of the walls
+   on a street, from about half a metre to 3 m up, where a parked truck's camera looks. Shops, courts
+   and podiums get iron columns, a striped canopy and a gear hung over the pavement (`iroFront`). The
+   end walls of terraces have hearths too, since the trim on a row house reaches only its front. A
+   dock has a furnace door or a painted one at each bay.
+2. **Iron over the streets.** The streetlights are baskets of fire. Lattice gantries cross the
+   busiest streets with a turning gear in two of every three (`iroGantry`), and rails run down the
+   middle of those streets. The ore railway runs on a viaduct over 8th St and another over 40th St,
+   each between two sheds, and its trains carry tubs of molten iron.
+3. **Works on the roofs.** The docks that the truck sees most have a great gear or a steam hammer on
+   the roof (`iroCrown`), and a chimney with a flame at its mouth.
+4. **Landmarks.** The Iron Smith, 47 m tall, strikes his anvil in the park at (159, 219). A great
+   flywheel turns in the park at (39, 159) and closes four streets, and a Great Pour, a ladle that
+   empties into a mould, stands in two parks and closes two streets.
+
+Everything that burns is drawn in colours that shine after dark (`IRO_OWN`), so the town is lit by
+its own fires at night. Flames sway and sparks fly in arcs, and no light switches on and off.
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
