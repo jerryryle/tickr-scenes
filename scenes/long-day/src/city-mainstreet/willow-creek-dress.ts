@@ -408,7 +408,7 @@ export const WIL_DRESS: CityDress = {
     wilString(r, _g, s) { stringAcross(s, r.half as number, 7.6, C.pole, WIL_HANG); },
     wilMill(_r, _g, s) {
       // (In the mill's own frame. The trough runs from over the lip to the top of the wheel.)
-      for (const k of [-1, 1]) wilPic(s, k * 4.62, 7.75, k > 0 ? -3.2 : 0, k, 0, k > 0 ? 6.2 : 7, 2.2, WIL_MILL_PIC);
+      for (const k of [-1, 1]) wilPic(s, k * 4.95, 7.75, k > 0 ? -3.2 : 0, k, 0, k > 0 ? 6.2 : 7, 2.2, WIL_MILL_PIC);
       wilBar(s, [-5.8, 1.4, -8], [-5.8, 1.4, -1.5], 0.5, WIL_WOOD); s.box(-6.9, -1.2, 2.2, 0.5, 4.4, 1, WIL_STONE); s.box(-4.9, -1.5, 6, 0.8, 4, 12, WIL_STONE);
       for (const z of [-6.4, 0, 6.4]) wilLantern(s, 5, 3.9, z, 1.2, 0); for (const z of [-5, 6.5]) wilLantern(s, -5.1, 3.9, z, 1.3, 1);
       DC.lampSites.push(-6, 4, 0, 6, 5, 0);
