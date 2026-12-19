@@ -10,7 +10,7 @@ import type { Recipe, Trim } from "../contents.ts";
 import { DC, marqueeCanopy, overhead, pavementObstacle } from "../decor.ts";
 import { facadeBox } from "../facade.ts";
 import { FACADE, panelTile } from "../facadetiles.ts";
-import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockSign, dockUsedBays } from "../facilities.ts";
+import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockUsedBays } from "../facilities.ts";
 import type { DockLayout } from "../facilities.ts";
 import type { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
@@ -61,13 +61,13 @@ function empFan(s: Batch, w: EmpWall, u: number, y: number, r: number, o: number
 function empPanel(s: Batch, w: EmpWall, u: number, y: number, h: number, o: number, frame: number) {
   empQuad(s, w, u - h * 0.84, u + h * 0.84, y, y + h, o, 0xffffff, panelTile("metro-empire-point", "lit", frame));
 }
-// Art at eye level, about 2z wide with its foot at y, in one of four forms: half a sun, a painted panel,
-// nested arches, or a stepped tower of stripes. It shines after dark.
-function empArt(s: Batch, w: EmpWall, u: number, y: number, z: number, k: number, v: number, o: number) {
+// Art at eye level, about 2z wide with its foot at y: the painted panel `p`, or for 4 half a sun, for 5
+// nested arches, and for 6 a stepped tower of stripes. It shines after dark.
+function empArt(s: Batch, w: EmpWall, u: number, y: number, z: number, p: number, v: number, o: number) {
   const c = EMP_NEON[v % 3], d = EMP_TRIM[(v + 1) % 3];
-  if (k % 4 === 0) { empFan(s, w, u, y, z, o, [c, EMP_IVORY], 9, EMP_GLOW); empFan(s, w, u, y, z * 0.36, o + 0.02, [d], 5, EMP_GLOW); }
-  else if (k % 4 === 1) empPanel(s, w, u, y + z * 0.5, z * 1.19, o, v % 4);
-  else if (k % 4 === 2) [c, EMP_IVORY, d, EMP_BLACK].forEach((q, i) => empFan(s, w, u, y, z * (1 - i * 0.26), o + i * 0.02, [q], 7, i < 3 ? EMP_GLOW : -1));
+  if (p === 4) { empFan(s, w, u, y, z, o, [c, EMP_IVORY], 9, EMP_GLOW); empFan(s, w, u, y, z * 0.36, o + 0.02, [d], 5, EMP_GLOW); }
+  else if (p < 4) empPanel(s, w, u, y + z * 0.5, z * 1.19, o, p);
+  else if (p === 5) [c, EMP_IVORY, d, EMP_BLACK].forEach((q, i) => empFan(s, w, u, y, z * (1 - i * 0.26), o + i * 0.02, [q], 7, i < 3 ? EMP_GLOW : -1));
   else for (let i = -2; i <= 2; i++) empQuad(s, w, u + (i * 0.38 - 0.16) * z, u + (i * 0.38 + 0.16) * z, y, y + z * (1.75 - Math.abs(i) * 0.5), o, i % 2 ? EMP_IVORY : c, EMP_GLOW);
 }
 // A stepped parapet over a wall whose top is at y: each step is [half its width, its height over y, colour].
@@ -121,7 +121,7 @@ function empPier(s: Batch, w: EmpWall, u: number, hw: number, y1: number, o: num
 const empClear = (u: number, h: number, l: number[][]) => l.every(([m, half]) => Math.abs(u - m) > half + h);
 
 function empShop(R: Recipe, _g: Batch, s: Batch) {
-  const [x0, z0, x1, z1] = R.rect as number[], r = { x0, z0, x1, z1 }, floors = R.floors as number, wall = R.wall as number, v = R.v as number, low = !!R.low, F = R.f as number[];
+  const [x0, z0, x1, z1] = R.rect as number[], r = { x0, z0, x1, z1 }, floors = R.floors as number, wall = R.wall as number, v = R.v as number, low = !!R.low, F = R.f as number[], pic = R.pic as number[] | undefined;
   const bands = [{ tile: FACADE.STOREFRONT, floors: 1, floorH: 4.2 }, ...(floors > 1 ? [{ tile: R.tile as number, floors: floors - 1, floorH: 3.4 }] : [])];
   const top = facadeBox(s, x0, z0, x1, z1, CURB_H, bands, wall);
   empRoof(s, r, top, v);
@@ -130,20 +130,17 @@ function empShop(R: Recipe, _g: Batch, s: Batch) {
     for (const [a, b] of empSpans(0, L, doors.map(([u, h]) => [u, h + 0.35]))) empSlab(s, w, a, b, CURB_H, CURB_H + 0.62, 0.1, EMP_BLACK, EMP_T);
     const n = Math.round(L / 3.4);
     for (let i = 0; i <= n; i += 2) { const u = Math.min(L - 0.3, Math.max(0.3, i * L / n)); if (empClear(u, 0.75, doors)) empPier(s, w, u, 0.3, CURB_H + EMP_MQ0, 0.16); }
-    // Each window has its own art, and fluting under it. (The tile's window is its bay's left 0.7.)
-    for (let i = 0; i < n; i++) {
-      const bay = L / n, u = (i + 0.37) * bay, k = Math.floor(hash2(R.at![0] + x0, R.at![1] + z0, f, 0xe3) * 12);
-      if (!empClear(u, 1.1, doors)) continue;
-      empArt(s, w, u, CURB_H + 0.64, bay * 0.31, i % 2 ? 1 : k, k + i, 0.05);
+    // One window of the shop, the nearest to the middle, has a picture, and fluting under it. The others keep
+    // the goods their tile paints. (The tile's window is its bay's left 0.7.)
+    const bay = L / n, u = Array.from({ length: n }, (_, i) => (i + 0.37) * bay).filter((q) => empClear(q, 1.1, doors)).sort((p, q) => Math.abs(p - L / 2) - Math.abs(q - L / 2))[0];
+    if (pic?.[0] === f && u !== undefined) {
+      empArt(s, w, u, CURB_H + 0.64, bay * 0.31, pic[1], v, 0.05);
       for (let j = 0; j < 5; j++) empQuad(s, w, u - 0.95 + j * 0.42, u - 0.75 + j * 0.42, CURB_H + 0.06, CURB_H + 0.56, 0.125, j % 2 ? EMP_IVORY : tc, EMP_GLOW);
     }
     empCanopy(s, w, empSpans(prev ? 0.6 : 0.05, next ? L - 0.6 : L - 0.05, posts.map(([u]) => [u, 0.35])), v);
     const c = v % 2 ? EMP_BLACK : EMP_IVORY, mid = L / 2;
     if (low) empCrest(s, w, mid, top, [[L / 2 - 0.02, 0.6, c], [L * 0.3, 1.1, tc]]);
-    else {
-      empCrest(s, w, mid, top, [[L / 2 - 0.02, 0.6, c], [L * 0.32, 1.35, tc], [2.3, 3.1, c]]);
-      empPanel(s, w, mid, top + 0.35, 2.4, 0.27, (v + f) % 4);
-    }
+    else empCrest(s, w, mid, top, [[L / 2 - 0.02, 0.6, c], [L * 0.32, 1.35, tc], [L * 0.14, 2.1, c]]);
     if (floors > 1) for (const k of [-1, 1]) empSlab(s, w, mid + k * L * 0.3 - 0.22, mid + k * L * 0.3 + 0.22, CURB_H + EMP_MQ1, top - 0.5, 0.2, tc, EMP_E);
     if (next) empCorner(s, w, top, v);
   }
@@ -160,7 +157,6 @@ function empRow(R: Recipe, _g: Batch, s: Batch) {
   empQuad(s, w, 0.05, L - 0.05, top - 0.15, top + 0.05, 0.17, neon, EMP_GLOW);
   empSlab(s, w, 0.02, 0.42, CURB_H, top - 0.5, 0.14, c === wall ? EMP_BLACK : c, EMP_E);
   for (let i = 1; i < floors; i++) empQuad(s, w, 0.42, L - 0.02, CURB_H + i * 3.1 - 0.22, CURB_H + i * 3.1 + 0.16, 0.04, i % 2 ? tc : EMP_IVORY);
-  if (bays > 1) empArt(s, w, 0.27 * L, CURB_H + 0.2, 0.8, v % 2 ? 2 : 0, v, 0.06);
   for (const k of [-1, 1]) for (let j = 0; j < 3; j++) empQuad(s, w, door + k * (0.86 + j * 0.13) - 0.06, door + k * (0.86 + j * 0.13) + 0.06, CURB_H, CURB_H + 3.02, 0.08, j % 2 ? EMP_BLACK : neon, j % 2 ? -1 : EMP_GLOW);
   // The fan over the door, on its shelf.
   empSlab(s, w, door - 1.05, door + 1.05, CURB_H + 3.02, CURB_H + 3.2, 0.75, EMP_BLACK, EMP_T | EMP_B | EMP_E);
@@ -168,22 +164,21 @@ function empRow(R: Recipe, _g: Batch, s: Batch) {
 }
 
 function empCourt(R: Recipe, _g: Batch, s: Batch) {
-  const [x0, z0, x1, z1] = R.rect as number[], r = { x0, z0, x1, z1 }, wall = R.wall as number, floors = R.floors as number, v = R.v as number, F = R.f as number[];
+  const [x0, z0, x1, z1] = R.rect as number[], r = { x0, z0, x1, z1 }, wall = R.wall as number, floors = R.floors as number, v = R.v as number, F = R.f as number[], pic = R.pic as number[] | undefined;
   const top = facadeBox(s, x0, z0, x1, z1, CURB_H, [{ tile: FACADE.PUNCHED, floors: 1, floorH: 3.4 }, { tile: R.tile as number, floors: floors - 1, floorH: 3.2 }], wall, R.side as number, FACADE.DOOR);
   empRoof(s, r, top, v, 2);
   const tc = EMP_TRIM[v % 3], neon = EMP_NEON[v % 3], c = v % 2 ? EMP_BLACK : EMP_IVORY;
   for (const f of F) {
     const w = empWall(r, f), L = w.len, door = f === R.side, doors = empOf(R.d, f, 3);
-    // A bay of windows up the middle, proud of the wall, under a stepped head with a picture.
+    // A bay of windows up the middle, proud of the wall, under a stepped head, which has the building's picture.
     const b0 = L * 0.4, b1 = L * 0.6, y0 = CURB_H + 3.4, P = (u: number, o: number) => empAt(w, u, 0, o), [p, q] = [P(b0, 0.5), P(b1, 0.5)];
     s.wall(p[0], p[2], q[0], q[2], y0, top, wall, R.tile as number, 2, 1, 0, floors - 1);
     for (const u of [b0, b1]) empSlab(s, w, u - 0.22, u + 0.22, door ? y0 : CURB_H, top + 1.2, 0.62, c, EMP_E | EMP_B | EMP_T);
     s.quad(empAt(w, b0, y0, 0), empAt(w, b1, y0, 0), empAt(w, b1, y0, 0.5), empAt(w, b0, y0, 0.5), 0xcfc3a4, EMP_WARM);
-    empCrest(s, w, L / 2, top, [[L / 2 - 0.02, 0.6, c], [L * 0.34, 1.3, tc], [2.5, 3.4, c]]);
-    empPanel(s, w, L / 2, top + 0.6, 2.5, 0.72, (v + f) % 4);
+    empCrest(s, w, L / 2, top, [[L / 2 - 0.02, 0.6, c], [L * 0.34, 1.3, tc], pic?.[0] === f ? [2.5, 3.4, c] : [L * 0.14, 2.1, c]]);
+    if (pic?.[0] === f) empPanel(s, w, L / 2, top + 0.6, 2.5, 0.72, pic[1]);
     empQuad(s, w, 0.1, L - 0.1, top - 0.2, top + 0.05, 0.18, neon, EMP_GLOW);
     for (const u of [0.45, L * 0.2, L * 0.8, L - 0.45]) if (empClear(u, 0.4, doors)) empSlab(s, w, u - 0.28, u + 0.28, CURB_H, top - 0.5, 0.2, EMP_BLACK, EMP_E);
-    [0.3, 0.7].forEach((k, i) => { if (empClear(L * k, 1.4, doors)) empArt(s, w, L * k, CURB_H + 0.5, 1.3, v + f + i, v + i, 0.08); });
     if (door) {
       empSlab(s, w, L / 2 - 1.9, L / 2 + 1.9, CURB_H + 3.1, CURB_H + 3.36, 1.3, EMP_BLACK, EMP_T | EMP_E | EMP_B);
       empFan(s, w, L / 2, CURB_H + 3.36, 1.5, 1.1, [neon, EMP_IVORY], 9, EMP_GLOW);
@@ -192,7 +187,7 @@ function empCourt(R: Recipe, _g: Batch, s: Batch) {
 }
 
 function empTower(R: Recipe, _g: Batch, s: Batch) {
-  const [x0, z0, x1, z1] = R.rect as number[], r = { x0, z0, x1, z1 }, wall = R.wall as number, v = R.v as number, pod = R.pod as number, F = R.f as number[], tc = EMP_TRIM[v % 3], neon = EMP_NEON[v % 3];
+  const [x0, z0, x1, z1] = R.rect as number[], r = { x0, z0, x1, z1 }, wall = R.wall as number, v = R.v as number, pod = R.pod as number, F = R.f as number[], pic = R.pic as number[] | undefined, tc = EMP_TRIM[v % 3], neon = EMP_NEON[v % 3];
   const podTop = facadeBox(s, x0, z0, x1, z1, CURB_H, [{ tile: R.ground as number, floors: 1, floorH: 5 }, { tile: R.podTile as number, floors: pod - 1, floorH: 3.6 }], wall);
   if (R.sign === "marquee") marqueeCanopy(s, r, R.front as number);
   const c = wall === EMP_BLACK || v % 2 ? EMP_IVORY : EMP_BLACK;
@@ -200,7 +195,6 @@ function empTower(R: Recipe, _g: Batch, s: Batch) {
     const w = empWall(r, f), L = w.len, doors = empOf(R.d, f, 3), posts = empOf(R.b, f, 2), canopy = R.sign === "marquee" && f === R.front;
     const n = Math.max(2, Math.round(L / 6.8)), gap = (u: number) => empClear(u, 0.7, doors) && !(canopy && Math.abs(u - L / 2) < 6);
     for (let i = 0; i <= n; i++) { const u = Math.min(L - 0.5, Math.max(0.5, i * L / n)); if (gap(u)) empPier(s, w, u, 0.45, podTop + (i % 2 ? 0.6 : 1.5), 0.36, c); }
-    for (let i = 0; i < n; i++) { const u = (i + 0.5) * L / n; if (empClear(u, 2, doors) && !(canopy && Math.abs(u - L / 2) < 8)) empArt(s, w, u, CURB_H + 0.5, 1.9, v + f + i, v + i, 0.1); }
     empQuad(s, w, 0.1, L - 0.1, podTop - 0.1, podTop + 0.2, 0.06, neon, EMP_GLOW);
     for (const [a, b] of empSpans(0.1, L - 0.1, [...posts.map(([u]) => [u, 0.35]), ...(canopy ? [[L / 2, 5.6]] : [])])) empSlab(s, w, a, b, CURB_H + 4.75, CURB_H + 5.2, 0.28, EMP_GOLD, EMP_T | EMP_B, EMP_GLOW);
     for (const [u, h] of doors) {
@@ -209,7 +203,7 @@ function empTower(R: Recipe, _g: Batch, s: Batch) {
       empSlab(s, w, u - h - 1.4, u + h + 1.4, CURB_H + 3.3, CURB_H + 3.75, 1.0, EMP_BLACK, EMP_T | EMP_B | EMP_E);
       empFan(s, w, u, CURB_H + 3.75, 2, 0.8, [neon, EMP_IVORY, neon, EMP_GOLD], 9, EMP_GLOW);
     }
-    const mid = L / 2; if (!doors.some(([u]) => Math.abs(u - mid) < 3)) empPanel(s, w, n % 2 ? mid : mid + L / n / 2, podTop - 3.1, 2.6, 0.1, (v + f) % 4);
+    const mid = L / 2; if (pic?.[0] === f && !doors.some(([u]) => Math.abs(u - mid) < 3)) empPanel(s, w, n % 2 ? mid : mid + L / n / 2, podTop - 3.1, 2.6, 0.1, pic[1]);
   }
   if (R.floors === undefined) { empRoof(s, r, podTop, v, 2); return; }
   const q = { x0: x0 + (R.inset as number), z0: z0 + (R.inset as number), x1: x1 - (R.inset as number), z1: z1 - (R.inset as number) }, tw = R.towerWall as number, tile = R.tile as number;
@@ -230,43 +224,35 @@ function empTower(R: Recipe, _g: Batch, s: Batch) {
 }
 
 // ---- docks and works ----------------------------------------------------------------------------
-// A lit speed line round a blank wall, and painted panels between dark piers at eye level.
-function empBlank(s: Batch, w: EmpWall, v: number, top: number) {
-  const n = Math.max(1, Math.round(w.len / 9));
-  empQuad(s, w, 0.1, w.len - 0.1, CURB_H + 4.6, CURB_H + 4.95, 0.06, EMP_NEON[v % 3], EMP_GLOW);
-  for (let i = 0; i < n; i++) empPanel(s, w, (i + 0.5) * w.len / n, CURB_H + 1.3, 2.9, 0.07, (v + i) % 4);
-  for (let i = 0; i <= n; i++) empSlab(s, w, Math.max(0.05, i * w.len / n - 0.35), Math.min(w.len - 0.05, i * w.len / n + 0.35), CURB_H, top - 0.4, 0.2, EMP_BLACK, EMP_E);
+// A plain wall between dark piers at its ends.
+function empBlank(s: Batch, w: EmpWall, top: number) {
+  for (const u of [0.4, w.len - 0.4]) empSlab(s, w, u - 0.35, u + 0.35, CURB_H, top - 0.4, 0.2, EMP_BLACK, EMP_E);
 }
 function empDock(R: Recipe, g: Batch, s: Batch, _rnd: () => number, t: Trim) {
-  const L = R.L as DockLayout, side = L.side, P = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = Math.floor(L.look * 997), tc = EMP_TRIM[v % 3], neon = EMP_NEON[v % 3];
+  const L = R.L as DockLayout, side = L.side, P = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = Math.floor(L.look * 997), tc = EMP_TRIM[v % 3];
   const W: Rect = frontRect(side, L.a0, L.a1, L.wall, 39.5), f = FACE_OF[side], w = empWall(W, f);
   // (Frontage a to u along the wall, by where its own end falls.)
   const [ex, ez] = frontPt(side, L.a0, L.wall), flip = Math.hypot(ex - w.ax, ez - w.az) > 1, U = (a: number) => flip ? L.a1 - a : a - L.a0;
-  const lr = (salt: number) => hash2(Math.floor(L.look * 1e6), salt, 0x77, 0);   // (docksite.ts buildDockSite's own, which says which doors stand part open)
-  L.bays.forEach((b, i) => {
-    if (lr(i) < 0.18 && !used.some((u) => Math.abs(u - i) <= 1)) return;   // (part open)
-    // (A used door's is covered from the floor up as the door rises: dockfx.ts draws the dark 14 cm out.)
-    const hh = Math.min(H - 0.3, dw * 2 / 1.68 - 0.1);
-    empPanel(s, w, U(b), P + (H - hh) / 2, hh, 0.115, (v + i) % 4);
-  });
-  // Speed lines along the platform's face, and over the doors up to the sign.
-  const face = empWall(frontRect(side, L.a0, L.a1, L.edge, L.wall), f), y1 = P + H + 1.15;
+  // One shut door has a picture, beside a used one where it can be. (docksite.ts buildDockSite leaves some
+  // doors part open, by the same number as here.)
+  const shut = L.bays.map((_, i) => i).filter((i) => !used.includes(i) && (hash2(Math.floor(L.look * 1e6), i, 0x77, 0) >= 0.18 || used.some((q) => Math.abs(q - i) <= 1))).sort((i, j) => Math.abs(i - used[0]) - Math.abs(j - used[0]));
+  if (shut.length) { const hh = Math.min(H - 0.3, dw * 2 / 1.68 - 0.1); empPanel(s, w, U(L.bays[shut[0]]), P + (H - hh) / 2, hh, 0.115, v % 2 * 3); }
+  // Speed lines along the platform's face.
+  const face = empWall(frontRect(side, L.a0, L.a1, L.edge, L.wall), f);
   for (const [y, h, c] of [[0.18, 0.16, EMP_IVORY], [0.5, 0.16, tc], [0.82, 0.16, EMP_IVORY]] as const) empQuad(s, face, 0.05, face.len - 0.05, y, y + h, 0.03, c);
-  const S = L.deep ? dockSign(L, DC.fac) : null, cut = S ? [[U(S.a), 5.3]] : [];
-  if (t.top > y1 + 1.6) for (const [a, b] of empSpans(0.1, w.len - 0.1, cut)) { empQuad(s, w, a, b, y1, y1 + 0.3, 0.09, neon, EMP_GLOW); empQuad(s, w, a, b, y1 + 0.6, y1 + 0.9, 0.09, EMP_IVORY); }
   if (L.deep || t.top < 12) empCrest(s, w, w.len / 2, t.top, [[w.len * 0.42, 0.87, EMP_BLACK], [w.len * 0.28, 1.78, tc], [w.len * 0.14, 2.6, EMP_IVORY]]);
-  // A half sun laid in the yard, its middle at the platform.
+  // A half sun laid in the yard, its middle at the platform, where no door has a picture.
   const m = (L.bays[used[0]] + (L.a0 + L.a1) / 2) / 2, R0 = Math.min(L.edge - 1, 13), n = 13;
-  for (let i = 0; i < n; i += 2) {
+  if (!shut.length) for (let i = 0; i < n; i += 2) {
     const A = (k: number) => { const q = Math.PI * (0.06 + 0.88 * k / n), a = m + Math.cos(q) * R0, u = Math.max(9.4, Math.min(50.6, a)); return frontPt(side, u, L.edge - 0.06 - Math.sin(q) * R0); };
     const [p0, p1, p2] = [frontPt(side, m, L.edge - 0.06), A(i), A(i + 1)];
     g.tri(p0[0], 0.052, p0[1], p1[0], 0.052, p1[1], p2[0], 0.052, p2[1], i % 4 ? 0x3f7f78 : 0xb5aa8e);
   }
-  for (const k of [1, 2, 3]) empBlank(s, empWall(W, (f + k) % 4), v + k, t.top);
+  for (const k of [1, 2, 3]) empBlank(s, empWall(W, (f + k) % 4), t.top);
 }
 function empWorks(R: Recipe, _g: Batch, s: Batch, _rnd: () => number, t: Trim) {
   const r = { x0: t.x0, z0: t.z0, x1: t.x1, z1: t.z1 }, v = Math.floor(t.top * 100);
-  for (let i = 0; i < 4; i++) if (i !== R.yardSide) empBlank(s, empWall(r, i), v + i, t.top);
+  for (let i = 0; i < 4; i++) if (i !== R.yardSide) empBlank(s, empWall(r, i), t.top);
   const w = empWall(r, R.yardSide as number);
   empCrest(s, w, w.len / 2, t.top, [[w.len * 0.42, 0.87, EMP_BLACK], [w.len * 0.28, 1.78, EMP_TRIM[v % 3]], [w.len * 0.14, 2.6, EMP_IVORY]]);
 }
@@ -297,7 +283,7 @@ function empRays(g: Batch, x: number, y: number, z: number, v: number) {
 // On a garage's roof: art on the stair tower either side of its door, a fan over it, and a sun laid in the lane.
 function empGarage(R: Recipe, _g: Batch, s: Batch) {
   const side = R.side as number, v = R.v as number, w = empWall(frontRect(side, 29.5, 35.5, 40.2, 41.97), FACE_OF[side]), Y = GARAGE_H;
-  for (const k of [-1, 1]) empArt(s, w, 3 + k * 1.82, Y + 0.3, 1.1, v + (k > 0 ? 1 : 0), v + k + 1, 0.05);
+  for (const k of [-1, 1]) { const c = v + k + 1; empArt(s, w, 3 + k * 1.82, Y + 0.3, 1.1, [4, c % 4, 5, 6][(v + (k > 0 ? 1 : 0)) % 4], c, 0.05); }
   empFan(s, w, 3, Y + 3.6, 3, 0, EMP_RAYS[v % 3], 13, EMP_GLOW, true);
   const [x, z] = frontPt(side, 34, 33.6);
   empRays(s, x, Y + 0.015, z, v);   // (clear of the deck, its paint and the top of the ramp)

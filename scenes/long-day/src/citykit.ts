@@ -161,9 +161,17 @@ export function drawTree(s: Batch, x: number, y: number, z: number, h: number, r
   if (CT?.tree) { CT.tree(s, x, y, z, h, r, kind, color, rnd); return; }
   if (kind !== "conifer") pavementObstacle(x, z, 0.45, PK.tree);   // the trunk (and a street tree's pit), for the driver's walks (a conifer's own, its boughs low)
   if (kind === "palm") palm(s, x, y, z, h * 1.25, rnd);
+  else if (kind === "ball") ballTree(s, x, y, z, h, r, color);
   else if (kind === "column") columnTree(s, x, y, z, h, r, color);
   else if (kind === "conifer") conifer(s, x, y, z, h, BARE.includes(color) ? 0x2c4a34 : shade(color, 0.8), BARE.includes(color), true);
   else tree(s, x, y, z, h, r, color);
+}
+// Ball: a small tree clipped to one round head on a bare stem, leaved all year, white where snow lies. It has
+// about two fifths of a broadleaf's triangles.
+function ballTree(s: Batch, x: number, y: number, z: number, h: number, r: number, color: number) {
+  const turn = x * 1.7 + z, R = Math.min(r, h * 0.22);
+  s.tubeSeg(x, y + h * 0.3, z, 0.11, h * 0.6, C.trunk, 4, 0, 0, turn);
+  s.ico(x, y + h * 0.6 + R * 0.6, z, R, BARE.includes(color) ? 0xe4eaee : color, 1, turn);
 }
 // Column: a clipped evergreen spindle, narrower than a broadleaf of the same `r`, that keeps its leaves all year, capped with
 // snow where it lies. It has about half a broadleaf's triangles.
