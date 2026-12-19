@@ -6,6 +6,7 @@ import type { Place } from "./kit.ts";
 import { BLOCK } from "../../src/grid.ts";
 import { polyDist } from "../../src/citygraph.ts";
 import { frameApply } from "../../src/placed.ts";
+import { frontPt } from "../../src/shapes.ts";
 import { WIL_ISLE, WIL_MILL, WIL_REACHES, wilAt, wilLen, wilWater, wilYaw } from "../../src/city-mainstreet/willow-creek-dress.ts";
 import type { WilReach } from "../../src/city-mainstreet/willow-creek-dress.ts";
 
@@ -145,6 +146,28 @@ for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(
   for (const [x, z, rot, a] of D.kerbSpots(f, { r: 1.2, max: 1 })) { const st = G.streets[f >> 1]; if (!onCover(st.id, f % 2 ? st.len - a : a, 2)) D.addToBlock(b.id, "wilBoat", [x, z, rot], { c: c++ % 6 }); }
   if (b.b.field) continue;
   for (const s of D.strips(f, { depth: 2.8, min: 4, from: 0.6 }).slice(0, 2)) D.addToBlock(b.id, b.district === "residential" ? "wilBed" : "wilTent", s.at, b.district === "residential" ? { r: 1.4, c: c++ % 5 } : { c: c++ % 4 });
+}
+// A park's kiosk is a kerb stop on a bare lawn. Stalls, flowers and lanterns line the pavement on both
+// sides of it, with lit willows behind them.
+for (const b of D.blocks) for (const r of [...b.recipes]) {
+  const L = r.L as { stand?: string; a: number; side: number } | undefined;
+  if (r.k !== "stand" || L!.stand === "container") continue;
+  const at = r.at as Place, door = frameApply({ ox: at[0], oz: at[1], rot: at[2] }, ...frontPt(L!.side, L!.a, 0));
+  const off = (f: number) => { const [a0, a1] = D.span(f); let best = [Infinity, 0]; for (let a = a0; a <= a1; a += 0.5) { const [x, z] = D.onFace(f, a), d = Math.hypot(x - door[0], z - door[1]); if (d < best[0]) best = [d, a]; } return best; };
+  const f = D.faces(b.id).sort((p, q) => off(p)[0] - off(q)[0])[0], mid = off(f)[1], spots: number[] = [];
+  for (const s of D.strips(f, { depth: 2.8, min: 3.4, from: 0.6 })) for (let a = s.a0 + 1.7; a <= s.a1 - 1.6; a += 4) if (Math.abs(a - mid) < 24) spots.push(a);
+  spots.sort((p, q) => Math.abs(p - mid) - Math.abs(q - mid)).forEach((a, i) => {
+    if (i % 3 < 2) D.addToBlock(b.id, i % 3 ? "wilBed" : "wilTent", D.onFace(f, a, -2), i % 3 ? { r: 1.4, c: c++ % 5 } : { c: c++ % 4 });
+    else { const [x, z, rot] = D.onFace(f, a, -1.6); land("wilPost", [x, z, rot], { c: i }); }
+  });
+  let trees = 0;
+  for (let a = mid - 22; a <= mid + 22; a += 3) {
+    const [x, z] = D.onFace(f, a, -8.4);
+    if (Math.abs(a - mid) < 7 || polyDist(b.b.poly, x, z) < 4.4 || taken.some(([p, q, k]) => Math.hypot(p - x, q - z) < k + 3.6)) continue;
+    if ([0, 1, 2, 3, 4, 5, 6, 7, 8].some((k) => { const p = x + (k && Math.cos(k * 0.785) * 3.2), q = z + (k && Math.sin(k * 0.785) * 3.2); return D.topAt(p, q) > ground.at(p, q) + 0.6; })) continue;
+    land("wilWillow", [x, z, a], { r: 3.6, h: 7.4, g: trees % 3, lit: 1 }); taken.push([x, z, 4.2]); trees++;
+  }
+  console.log(`${L!.stand} at ${door.map(cm)}: ${spots.length} things by the pavement, ${trees} willows`);
 }
 for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "dock") D.addToBlock(b.id, "wilDock", r.at as Place, { L: r.L });
 D.write();
