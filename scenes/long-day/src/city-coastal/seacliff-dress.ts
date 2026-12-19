@@ -178,11 +178,14 @@ function sclShop(s: Batch, R: Recipe, b: Rect, rnd: SclRnd) {
   const y0 = CURB_H, up = floors > 1 ? Math.max(3, Math.min(d - 1.6, d * 0.8)) : d, y1 = sclCube(s, b, y0, 4.2, wall, roof);
   // The arcade, lit after dark, with a striped awning over each arch or a lantern between them. Its piers
   // are a door wide, since the shop's own door stands on the one in the middle.
-  const n = Math.max(1, Math.round(w / BAY)), aw = w / n - 1.16, k = rnd(), goods = sclPick(rnd, ["pots", "fruit", "cafe"] as const), stripe = sclPick(rnd, [blue, 0xe0a83a, blue, 0xd0483a]), awn = k < 0.62;
+  const n = Math.max(1, Math.round(w / BAY)), aw = w / n - 1.16, k = rnd(), goods = sclPick(rnd, ["pots", "fruit", "cafe"] as const), cut = R.ground ? 0.82 : 0, stripe = sclPick(rnd, [blue, 0xe0a83a, blue, 0xd0483a]), awn = k < 0.62;
+  const pier = Math.round(n / 2);
   for (let i = 0; i < n; i++) {
-    const x = b.x0 + (i + 0.5) * w / n;
-    sclArched(s, x, y0, b.z0 - 0.04, 0, -1, aw, 3.55, goods, true);
-    if (awn) sclAwning(s, x - aw / 2 - 0.12, x + aw / 2 + 0.12, b.z0 - 0.02, y0 + 3.95, 1.25, stripe);
+    // (A double door, which the script marks with a `ground`, needs a wider pier: the arch on either side of it is narrower.)
+    const q = i === pier ? 1 : i === pier - 1 ? -1 : 0, x = b.x0 + (i + 0.5) * w / n + q * cut / 2, a = aw - (q ? cut : 0);
+    if (cut && n < 2) break;
+    sclArched(s, x, y0, b.z0 - 0.04, 0, -1, a, 3.55, goods, true);
+    if (awn) sclAwning(s, x - a / 2 - 0.12, x + a / 2 + 0.12, b.z0 - 0.02, y0 + 3.95, 1.25, stripe);
     else sclLantern(s, b.x0 + i * w / n + 0.3, y0 + 3.1, b.z0 - 0.28, 1, blue);
   }
   s.wall(b.x1, b.z0 - 0.02, b.x0, b.z0 - 0.02, y0 + 4.18, y0 + 4.42, blue, -1, 0, 1, 0, 1);
@@ -272,13 +275,16 @@ function sclBoat(r: Recipe, _g: Batch, s: Batch, rnd: SclRnd) {
 }
 // A dock's wall: painted seas over its shut doors, a tiled sun and lanterns between them (L: its layout; `top`: its roof).
 function sclDock(r: Recipe, _g: Batch, s: Batch) {
-  const L = r.L as DockLayout, side = L.side, P = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), at = (a: number, n: number) => frontPt(side, a, n), [p0, p1] = [at(20, 0), at(20, -1)], nx = p1[0] - p0[0], nz = p1[1] - p0[1], top = r.top as number, y = P + H + 0.9;
+  const L = r.L as DockLayout, side = L.side, P = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), at = (a: number, n: number) => frontPt(side, a, n), [p0, p1] = [at(20, 0), at(20, -1)], nx = p1[0] - p0[0], nz = p1[1] - p0[1], top = r.top as number;
   L.bays.forEach((b, i) => {
     const [x, z] = at(b, L.wall - 0.16); if (!used.includes(i)) sclPic(s, x, P + 0.1, z, nx, nz, Math.min(2.7, dw * 1.7), Math.min(2.7, H - 0.2), i % 2 ? "sun" : "doorBlue", true);
     if (b + 2.3 < L.a1) { const [lx, lz] = at(b + 2.31, L.wall - 0.4); sclLantern(s, lx, P + H + 0.2, lz, 1.4, SCL_BLUES[i % 4]); }
   });
-  const room = Math.min(3.4, top - y - 0.5), W = room * 3.85;
-  if (room > 1.2) for (let a = L.a0 + W / 2 + 0.5, i = 0; a + W / 2 < L.a1; a += W + 1.4, i++) { const [x, z] = at(a, L.wall - 0.21); sclPic(s, x, y, z, nx, nz, W, room, sclHash(L.look * 991, i) < 0.3 ? "name" : "sea", true); }
+  // (On a dock with a canopy the town's name is on boards along the canopy's edge, and the seas are over it.)
+  const row = (n: number, y: number, h: number, w: number, name: number) => { for (let a = L.a0 + w / 2 + 0.5, i = 0; a + w / 2 < L.a1 && (i < 2 || !L.deep); a = L.deep ? 60 - a : a + w + 1.4, i++) { const [x, z] = at(a, n); sclPic(s, x, y, z, nx, nz, w, h, sclHash(L.look * 991, i) < name ? "name" : "sea", true); } };
+  const y = P + (r.can ? 5.2 : H + 0.9), h = Math.min(3.3, top - y - 0.5);
+  if (h > 1.2) row(L.wall - 0.21, y, h, h * 3.85, r.can ? 0 : 0.3);
+  if (r.can) row(L.edge - 0.56, P + 4, 1.4, 6.6, 1);
 }
 // Painted seas on the walls of a works, a shed or a dock, lit after dark: high over the doors of its front, and from
 // 1 m up on the others, where a camera at the kerb sees them. Side `skip` has its own.
@@ -328,21 +334,23 @@ function sclSails(b: Batch) {
 // The windmills stand on the headland's lawn and at the ends of three streets, past East Road; the yaw is the way the sails face.
 export const SCL_MILLS: [x: number, z: number, yaw: number][] = [[-574, 30, Math.PI], [-556, 36, Math.PI], [-538, 40, Math.PI], [757, 165, Math.PI], [757, 57, Math.PI], [757, -171, Math.PI]];
 export const SCL_CHURCH: [number, number, number] = [-490, 2, -Math.PI / 2];
-// A bell tower 25 m tall on (x, z): three storeys with a blue band over each, a clock on every side of the
-// third, and a belfry under a dome or a tiled cap. After dark its windows, clocks, bands and belfry shine.
-const sclClock = (b: Batch, x: number, z: number, r: number, w: number, c: number) => { b.cyl(x, 15, z, r, w, c, 10, Math.PI / 2); b.cyl(x, 15, z, r, w, c, 10, 0, Math.PI / 2); };
+// A bell tower on (x, z), 19, 25 or 31 m tall: two to four storeys with a blue band over each, a clock on every
+// side of the last, and a belfry under a dome or a tiled cap. After dark its windows, clocks, bands and belfry shine.
+const sclClock = (b: Batch, x: number, y: number, z: number, r: number, w: number, c: number) => { b.cyl(x, y, z, r, w, c, 10, Math.PI / 2); b.cyl(x, y, z, r, w, c, 10, 0, Math.PI / 2); };
 const sclCross = (b: Batch, x: number, y: number, z: number, w: number, h: number, d: number, c: number) => { b.box(x, y, z, w, h, d, c); b.box(x, y, z, d, h, w, c); };
+const sclStoreys = (c: number) => [3, 4, 2, 3, 4][c % 5];
 function sclTower(b: Batch, x: number, z: number, c: number) {
-  const blue = SCL_BLUES[c % 4];
-  for (let k = 0; k < 3; k++) { const y = 6 * k, w = 5.6 - k * 0.6; b.box(x, y + (k ? 3 : 2), z, w, k ? 6 : 8, w, k % 2 ? [0xe9e0cc, 0xf6b8a4, 0xf4d078, 0x9cc8e4][c % 4] : SCL_WHITE); b.box(x, y + 6, z, w + 0.5, 0.4, w + 0.5, blue); if (k < 2) sclCross(b, x, y + 3, z, w + 0.1, 2.6, 1.3, blue); }
-  sclClock(b, x, z, 1.75, 4.6, blue); sclClock(b, x, z, 1.45, 4.7, SCL_WHITE);
-  for (const p of [-1, 1]) for (const q of [-1, 1]) b.box(x + p * 1.6, 20.1, z + q * 1.6, 0.8, 3.6, 0.8, SCL_WHITE);
-  b.cone(x, 20, z, 1.1, 1.9, 0xe8b040, 6); b.box(x, 22, z, 4.5, 0.4, 4.5, SCL_WHITE);
-  if (c % 3 === 2) b.cone(x, 24, z, 3.4, 3.6, SCL_CLAY, 4, 0, Math.PI / 4); else b.lathe("sclDome", SCL_DOME, x, 22.2, z, 2.2, 2.6, blue, 8);
+  const blue = SCL_BLUES[c % 4], n = sclStoreys(c), T = 6 * n, v = 6.2 - n * 0.6;
+  for (let k = 0; k < n; k++) { const y = 6 * k, w = 5.6 - k * 0.6; b.box(x, y + (k ? 3 : 2), z, w, k ? 6 : 8, w, k % 2 ? [0xe9e0cc, 0xf6b8a4, 0xf4d078, 0x9cc8e4][c % 4] : SCL_WHITE); b.box(x, y + 6, z, w + 0.5, 0.4, w + 0.5, blue); if (k < n - 1) sclCross(b, x, y + 3, z, w + 0.1, 2.6, 1.3, blue); }
+  sclClock(b, x, T - 3, z, 1.75, v + 0.2, blue); sclClock(b, x, T - 3, z, 1.45, v + 0.3, SCL_WHITE);
+  for (const p of [-1, 1]) for (const q of [-1, 1]) b.box(x + p * 1.6, T + 2.1, z + q * 1.6, 0.8, 3.6, 0.8, SCL_WHITE);
+  b.cone(x, T + 2, z, 1.1, 1.9, 0xe8b040, 6); b.box(x, T + 4, z, 4.5, 0.4, 4.5, SCL_WHITE);
+  if (c % 3 === 2) b.cone(x, T + 6, z, 3.4, 3.6, SCL_CLAY, 4, 0, Math.PI / 4); else b.lathe("sclDome", SCL_DOME, x, T + 4.2, z, 2.2, 2.6, blue, 8);
 }
-function sclTowerLights(b: Batch, x: number, z: number) {
-  for (let k = 0; k < 3; k++) { const w = 5.6 - k * 0.6; b.box(x, 6 * k + 6, z, w + 0.6, 0.22, w + 0.6, 0xffd890); if (k < 2) sclCross(b, x, 6 * k + 3, z, w + 0.16, 2, 0.8, 0xffc860); }
-  sclClock(b, x, z, 1.3, 4.8, 0xfff0c0); b.box(x, 20, z, 1.9, 2.4, 1.9, 0xffc060);
+function sclTowerLights(b: Batch, x: number, z: number, c: number) {
+  const n = sclStoreys(c), T = 6 * n;
+  for (let k = 0; k < n; k++) { const w = 5.6 - k * 0.6; b.box(x, 6 * k + 6, z, w + 0.6, 0.22, w + 0.6, 0xffd890); if (k < n - 1) sclCross(b, x, 6 * k + 3, z, w + 0.16, 2, 0.8, 0xffc860); }
+  sclClock(b, x, T - 3, z, 1.3, 6.6 - n * 0.6, 0xfff0c0); b.box(x, T + 2, z, 1.9, 2.4, 1.9, 0xffc060);
 }
 // The church on the headland, the town's largest dome, with a bell tower beside it.
 function sclChurch(b: Batch) {
@@ -355,11 +363,11 @@ function sclChurch(b: Batch) {
 function sclChurchLights(b: Batch) {
   for (const z of [-3.1, 1.4]) for (const q of [-1, 1]) b.box(q * 4.56, 3.4, z, 0.1, 2.6, 1.3, 0xffc860);
   for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + 0.39; b.box(Math.sin(a) * 4.5, 9.3, 8.9 + Math.cos(a) * 4.5, 0.5, 1.4, 0.5, 0xffc860, a); }
-  sclTowerLights(b, -9, -2);
+  sclTowerLights(b, -9, -2, 0);
 }
 // A triangle seen from both sides, `f` the way one of them faces.
 const sclTwo = (b: Batch, p: number[], c: number, f: [number, number, number]) => { const [x, y, z, u, v, w, q, r, s] = p; b.tri(x, y, z, u, v, w, q, r, s, c, f); b.tri(x, y, z, u, v, w, q, r, s, c, [-f[0], -f[1], -f[2]]); };
-const SCL_RINGS: [x: number, z: number, y: number, r: number][] = [[-640, 57, 78, 26], [-300, 0, 92, 60], [-10, 57, 42, 55], [305, -60, 78, 60], [-400, 560, 26, 60], [200, 520, 26, 70], [-300, -600, 26, 60]];
+const SCL_RINGS: [x: number, z: number, y: number, r: number][] = [[-640, 57, 78, 26], [-300, 0, 92, 60], [-10, 57, 42, 55], [305, -60, 78, 60], [-400, 560, 46, 60], [200, 520, 46, 70], [-300, -600, 46, 60]];
 
 export const SCL_DRESS: CityDress = {
   building(s, R, b, rnd) { if (R.use === "shop") sclShop(s, R, b, rnd); else sclHouse(s, R, b, rnd); },
@@ -378,7 +386,7 @@ export const SCL_DRESS: CityDress = {
     sclChapel: (r, _g, s) => sclChapel(s, r.size as number, SCL_BLUES[(r.c as number) % 4]),
     sclRail,
     sclBastion,
-    sclTower: (r, _g, s) => { sclTower(s, 0, 0, r.c as number); sclGlow(s, () => sclTowerLights(s, 0, 0)); },
+    sclTower: (r, _g, s) => { sclTower(s, 0, 0, r.c as number); sclGlow(s, () => sclTowerLights(s, 0, 0, r.c as number)); },
     // (Blue and white pennants with bulbs among them, or coloured lanterns.)
     sclString(r, _g, s) {
       const l = r.kind === 1;
@@ -398,7 +406,7 @@ export const SCL_DRESS: CityDress = {
     { n: SCL_RINGS.length * 5, draw(b) { for (const k of [-1, 1]) { sclTwo(b, [0.35, 0, 0, -0.35, 0, 0, -0.1, 0.35, k], 0xf8f8f4, [0, 1, 0]); sclTwo(b, [0.2, 0.3, k * 0.85, -0.3, 0.33, k * 0.95, -0.55, 0.15, k * 2], 0xc8ccd0, [0, 1, 0]); } b.ico(0, 0, 0, 0.24, 0xf8f8f4, 0.8); },
       pose(t, i, p) { const [x, z, y, r] = SCL_RINGS[Math.floor(i / 5)], k = i % 5, w = 8.4 / r * (i % 2 ? 1 : -1), a = t * w + k * 1.3 + i, q = r * (0.7 + 0.12 * k); p.x = x + Math.cos(a) * q; p.z = z + Math.sin(a) * q; p.y = y + k * 1.6 + Math.sin(t * 0.4 + i) * 2; p.yaw = -a - Math.sign(w) * Math.PI / 2; p.roll = 0.35 * Math.sign(w) + 0.2 * Math.sin(t * 3.1 + i); p.scale = 1.25; } },
     // The lighthouse's two beams, which sweep over the town and the sea.
-    { n: 2, beam: true, draw: (b) => moverBeam(b, 420, 1, 11, 0x6a6250), pose(t, i, p) { p.x = -646; p.z = 57; p.y = 94; p.yaw = t * 0.42 + i * Math.PI; p.pitch = -Math.PI / 2 - 0.045; } },
+    { n: 2, beam: true, draw: (b) => moverBeam(b, 420, 1, 11, 0x6a6250), pose(t, i, p) { p.x = -646; p.z = 57; p.y = 89.4; p.yaw = t * 0.42 + i * Math.PI; p.pitch = -Math.PI / 2 - 0.045; } },
   ],
   // Open sea to the west with three islands on it, and dry hills to the east, with villages whose lights
   // shine on them after dark.
@@ -408,5 +416,5 @@ export const SCL_DRESS: CityDress = {
     land(2.72, 2.95, 46, 0x5f86a8, 1); land(3.1, 3.2, 26, 0x5f86a8, 3); land(3.3, 3.62, 64, 0x557ca0, 5);
     for (let i = 0; i < 70; i++) { const a = -2.15 + 4.3 * (i + 0.5) / 70, [p, q] = B.at(a, B.R + 120), h = (30 + 44 * (0.5 + 0.5 * Math.sin(a * 5 + 1) * Math.sin(a * 3.1))) * Math.cos(a * 0.72) ** 0.6; b.box(p, h / 2, q, (B.R + 120) * 4.3 / 70 * 1.1, h, 20, B.haze(0x86905e, 0.72), -a + Math.PI / 2); if (i % 3 !== 1) lights(a, B.R + 108, h * 0.75, 5); }
   },
-  sea: { lighthouse: { at: { x: -646, z: 57, y: 62.1, size: 1.55 }, bands: [0xf3efe4, 0x1f5fae] } },
+  sea: { lighthouse: { at: { x: -646, z: 57, y: 57.45, size: 1.55 }, bands: [0xf3efe4, 0x1f5fae] } },
 };
