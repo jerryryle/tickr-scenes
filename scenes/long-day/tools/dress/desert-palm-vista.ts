@@ -24,6 +24,7 @@ const pvdClear = (x: number, z: number, q: number) => Math.hypot(x - PVI_TOWER[0
 for (const [x, z] of [...PVI_TALL, PVI_TOWER]) { const d = x === PVI_TOWER[0] ? 4.6 : 4, top = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => D.topAt(x + Math.cos(k * 0.785) * d, z + Math.sin(k * 0.785) * d))); if (top > 7.5) console.log(`the landmark at ${x}, ${z} is ${Math.round(top * 10) / 10} m from what stands beside it`); }
 for (const [id, at] of pvdTrees.street) {
   const u = D.rand(at[0], at[1], 1);
+  if (!pvdClear(at[0], at[1], 0.8)) continue;
   D.addToStreet(id, "pviPalm", at, { h: pvdRound(u < 0.45 ? 8 + u * 6 : 4.6 + u * 1.2), v: u < 0.45 ? 0 : 1 });
 }
 const pvdN = { gone: 0, pools: 0, screens: 0, signs: 0, shades: 0, small: 0, roofs: 0, lawn: 0 };

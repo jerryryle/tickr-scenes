@@ -367,20 +367,22 @@ export const PVI_DRESS: CityDress = {
     shop: (_r, _g, s, rnd, t) => { for (const f of new Set([t.front, ...pviSides(t)])) if (f >= 0) pviShop(s, rnd, pviWall(t, f), t.top); },
     warehouse: (_r, _g, s, rnd, t) => { for (let f = 0; f < 4; f++) if (f !== t.front) pviMural(s, pviWall(t, f), CURB_H + 0.3, t.top - 1, rnd); pviFascia(s, t); },
   },
-  // Two jagged ranges of peaks, each with a side in the light and a side in shade, and snow on the tallest.
+  // Two jagged ranges of peaks, each with a side in the light and a side in shade, and snow on the tallest. The moon picks them
+  // out in violet after dark.
   backdrop(b, B) {
+    B.fog();
     for (const [n, h0, h1, d, c] of [[38, 70, 200, 260, 0x9f97ee], [44, 26, 96, 90, 0x7360cc]]) for (let i = 0; i < n; i++) {
-      const u = pviHash(i, d), o = 0.2 + pviHash(i, 5) * 0.6, e = 0.6 + u, P = (k: number, y: number, q = 1) => { const [x, z] = B.at((i + o + (k - 0.5) * e * 2) / n * PVI_TAU, (B.R + d + u * 40) * q); return [x, y, z]; }, h = h0 + (h1 - h0) * u * u, m = P(o, h), f = [-m[0], 0, -m[2]] as const;
-      pviTri(b, P(-0.5, 0), P(o, 0), m, B.haze(c, 0.1), f); pviTri(b, P(o, 0), P(1.5, 0), m, B.haze(c, 0.36), f);
-      if (h > 125) pviTri(b, P(o * 0.7 - 0.15, h * 0.7, 0.99), P(o * 0.7 + 0.45, h * 0.7, 0.99), P(o, h, 0.99), B.haze(0xffffff, 0.06), f);
+      const u = pviHash(i, d), o = 0.2 + pviHash(i, 5) * 0.6, e = 0.6 + u, P = (k: number, y: number, q = 1) => { const [x, z] = B.at((i + o + (k - 0.5) * e * 2) / n * PVI_TAU, (B.R + d + u * 40) * q); return [x, y, z]; }, h = h0 + (h1 - h0) * u * u, m = P(o, h), T = (p: number[], q: number[], r: number[], c: number, g: number) => { for (const [s, k] of [[b, c], [B.glow, g]] as const) pviTri(s, p, q, r, k, [-m[0], 0, -m[2]]); };
+      T(P(-0.5, 0), P(o, 0), m, B.haze(c, 0.1), 0x2a1a5a); T(P(o, 0), P(1.5, 0), m, B.haze(c, 0.36), 0x150e34);
+      if (h > 125) T(P(o * 0.7 - 0.15, h * 0.7, 0.99), P(o * 0.7 + 0.45, h * 0.7, 0.99), P(o, h, 0.99), B.haze(0xffffff, 0.06), 0x5a4a90);
     }
   },
   markReach: 600,
   marks: () => [
     { name: "inn", at: [...PVI_TOWER, 0], draw: (b) => pviHotel(b, false), lights: (b) => pviHotel(b, true) },
     ...PVI_TALL.map(([x, z, k, rot]): CityMark => ({ name: ["flamingo", "pineapple", "ball", "parasol", "drink", "sun", "ring", "diver"][k], at: [x, z, rot],
-      draw(b) { for (let i = 0; i < 4; i++) b.tubeSeg(0, 1 + i * 2, 0, 0.5, 2, i % 2 ? PVI.white : PVI.coral, 8); b.cyl(0, 8.1, 0, 1.9, 0.3, PVI.white, 10); pviGiant(b, k, 0, 8.2, 0, 9, 0, false); },
-      lights(b) { const n0 = b.mark(); pviGiant(b, k, 0, 0, 0, 9, 0, false); b.scaleFrom(n0, 1.03, 0, 4.5, 0); b.liftFrom(n0, 8.2); for (let i = 1; i < 4; i += 2) b.tubeSeg(0, 1 + i * 2, 0, 0.53, 1.9, PVI.warm, 8); } })),
+      draw(b) { b.tubeSeg(0, 1.2, 0, 0.8, 2.4, PVI.coral, 8); b.cyl(0, 2.45, 0, 1.6, 0.3, PVI.white, 10); pviGiant(b, k, 0, 2.6, 0, 6.5, 0, false); },
+      lights(b) { const n0 = b.mark(); pviGiant(b, k, 0, 0, 0, 6.5, 0, false); b.scaleFrom(n0, 1.03, 0, 3.2, 0); b.liftFrom(n0, 2.6); b.tubeSeg(0, 1.2, 0, 0.84, 1.2, PVI.warm, 8); } })),
   ],
   movers: (plan) => {
     const pools = pviPools(plan), water = pools.flatMap((r) => ((r.w as number) < 13 ? [0] : [-2.3, 2.3]).flatMap((x) => [[r, x, 1], [r, x, -1]] as const)), rides = PVI_SKY.flatMap(([x0, z0, x1, z1], j) => { const l = Math.hypot(x1 - x0, z1 - z0), dx = -(z1 - z0) / l * PVI_LANE, dz = (x1 - x0) / l * PVI_LANE, path = new MoverPath([[x0 - dx, z0 - dz], [x1 - dx, z1 - dz], [x1 + dx, z1 + dz], [x0 + dx, z0 + dz]], true), n = Math.round(path.length / 34); return Array.from({ length: n }, (_, i) => ({ path, s: i * path.length / n + j * 9 })); });

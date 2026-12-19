@@ -33,12 +33,12 @@ export const PVI_FIELDS: Record<string, string[]> = {
   pviCable: ["len"],              // len m of its two cables
 };
 
-// The landmarks: the Oasis hotel, and the giant things on masts: x, z, which of PVI_GIANTS it is and its
+// The landmarks: the Oasis hotel, and the giant things on plinths: x, z, which of PVI_GIANTS it is and its
 // turn. Each stands just behind the pavement where the truck has it ahead for the longest time.
 export const PVI_TOWER: [number, number] = [234.8, -188.5];
 export const PVI_TALL: [number, number, number, number][] = [
   [141.8, -62.4, 1, 1.57], [237.6, 88, 0, 0], [351.5, -339.6, 2, 1.57], [440.4, -541.8, 4, 0], [417.6, 91.5, 7, 0], [80.4, -100.2, 6, 0],
-  [380.4, -421.8, 3, 0], [657.6, -243.5, 5, 0], [-482.4, 24, 0, 0], [-542.4, 140, 2, 0], [357.6, -65, 5, 0], [-579.6, 221.8, 4, 0],
+  [380.4, -421.8, 6, 0], [657.6, -243.5, 5, 0], [-482.4, 24, 0, 0], [357.6, -65, 5, 0], [-579.6, 221.8, 4, 0],
 ];
 // The Skyride's lines, each from x0, z0 to x1, z1 down the middle of a street that the truck drives most.
 export const PVI_SKY: [number, number, number, number][] = [[135, -51, 723, -51], [69, -165, 69, 225], [75, 9, 483, 9]];
