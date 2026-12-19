@@ -1,5 +1,5 @@
-// Rainier Bay's own drawing (docs/long-day-cities.md, "Rainier Bay"): its blossom, lamps, shop, house and dock
-// fronts. Every top-level name starts with "rai", "RAI" or "Rai", since the build joins all modules in one
+// Rainier Bay's own drawing (docs/long-day-cities.md, "Rainier Bay"): its blossom, lamps and fronts, its market
+// hall, river, landmarks and movers. Every top-level name starts with "rai", "RAI" or "Rai", since the build joins all modules in one
 // scope.
 import type { CityDress } from "../citydress.ts";
 import { FACE_OF, doorSpot, frontRect } from "../citykit.ts";
@@ -143,8 +143,8 @@ const raiHouse = (R: Recipe, _g: Batch, s: Batch, rnd: () => number, t: Trim) =>
 const raiShopBlock = (R: Recipe, _g: Batch, s: Batch, rnd: () => number, t: Trim) => { if (t.front >= 0) raiShop(s, raiWall(t, t.front), t, rnd, R.floors as number); };
 
 // ---- docks and works ----------------------------------------------------------------------------
-// A dock: painted signs on the doors no truck uses, a striped awning over the doors, a canoe hung over
-// those, waves along the platform and blossom blown over the yard.
+// A dock: painted signs on the doors no truck uses, a striped awning over the row of doors, waves along the
+// platform and blossom blown over the yard.
 function raiDock(R: Recipe, g: Batch, s: Batch, _rnd: () => number, t: Trim) {
   const L = R.L as DockLayout, side = L.side, P = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = Math.floor(L.look * 997);
   const W: Rect = frontRect(side, L.a0, L.a1, L.wall, 39.5), f = FACE_OF[side], w = raiWall(W, f);
@@ -160,10 +160,10 @@ function raiDock(R: Recipe, g: Batch, s: Batch, _rnd: () => number, t: Trim) {
   raiQuad(s, face, 0.05, face.len - 0.05, 0.16, 0.6, 0.03, 0x2f6fb0);
   for (let i = 0; i < n; i++) { const a = raiAt(face, 0.05 + i * (face.len - 0.1) / n, 0.6, 0.03), b = raiAt(face, 0.05 + (i + 1) * (face.len - 0.1) / n, 0.6, 0.03), c = raiAt(face, 0.05 + (i + 0.5) * (face.len - 0.1) / n, 1.0, 0.03); s.aux.set(0, 0, RAI_OWN); s.tri(...a, ...b, ...c, i % 2 ? RAI_TEAL : RAI_CREAM, [-face.dz, 0, face.dx], true); s.aux.set(0, 0, -1); }
   const S = L.deep ? dockSign(L, DC.fac) : null, y1 = P + H + 1.0;
-  if (t.top > y1 + 0.5) for (const [a, b] of S ? [[0.1, U(S.a) - 5.3], [U(S.a) + 5.3, w.len - 0.1]] : [[0.1, w.len - 0.1]]) if (b - a > 1) raiQuad(s, w, a, b, y1, y1 + 0.4, 0.09, RAI_BRIGHT[v % 3], RAI_OWN);
+  if (t.top > y1 + 1) for (const [a, b] of S ? [[0.1, U(S.a) - 5.3], [U(S.a) + 5.3, w.len - 0.1]] : [[0.1, w.len - 0.1]]) if (b - a > 1) raiAwning(s, w, a, b, y1, 1.2, RAI_BRIGHT[v % 3]);
   // Petals on the yard, clear of the painted lines.
   const salt = (i: number) => hash2(v, i, 0x9e7, 1);
-  for (let i = 0; i < 14; i++) { const [x, z] = frontPt(side, 10 + salt(i) * 40, 1.5 + salt(i + 50) * Math.max(2, L.edge - 4)), r = 0.35 + salt(i + 90) * 0.5, q = salt(i + 130) * 6, y = 0.05 + i * 0.002; g.tri(x + Math.cos(q) * r, y, z + Math.sin(q) * r, x + Math.cos(q + 2.1) * r, y, z + Math.sin(q + 2.1) * r, x + Math.cos(q + 4.2) * r, y, z + Math.sin(q + 4.2) * r, i % 3 ? 0xf2a8bc : 0xfbd8e0); }
+  for (let i = 0; i < 14; i++) { const [x, z] = frontPt(side, 10 + salt(i) * 40, 1.5 + salt(i + 50) * Math.max(2, L.edge - 4)), r = 0.5 + salt(i + 90) * 0.6, q = salt(i + 130) * 6, y = 0.05 + i * 0.002; g.tri(x + Math.cos(q) * r, y, z + Math.sin(q) * r, x + Math.cos(q + 2.1) * r, y, z + Math.sin(q + 2.1) * r, x + Math.cos(q + 4.2) * r, y, z + Math.sin(q + 4.2) * r, i % 3 ? 0xf2a8bc : 0xfbd8e0); }
   for (const k of [1, 2, 3]) raiBlank(s, raiWall(W, (f + k) % 4), v + k, t.top);
 }
 function raiWorks(R: Recipe, _g: Batch, s: Batch, _rnd: () => number, t: Trim) {
@@ -173,7 +173,7 @@ function raiWorks(R: Recipe, _g: Batch, s: Batch, _rnd: () => number, t: Trim) {
 // ---- streets ------------------------------------------------------------------------------------
 function raiString(R: Recipe, _g: Batch, s: Batch) {
   const v = R.v as number, kites = v % 3 === 2;
-  stringAcross(s, R.half as number, 7.7, RAI_POST, { hang: kites ? ["kite", "bulb"] : "lantern", colors: [RAI_CORAL, RAI_CREAM, RAI_TEAL, RAI_GOLD, RAI_PINK], every: kites ? 1.3 : 2, size: kites ? 1 : 1.05, sag: 0.4 });
+  stringAcross(s, R.half as number, 8.5, RAI_POST, { hang: kites ? ["kite", "bulb"] : "lantern", colors: [RAI_CORAL, RAI_CREAM, RAI_TEAL, RAI_GOLD, RAI_PINK], every: kites ? 1.3 : 2, size: kites ? 1 : 1.05, sag: 0.4 });
 }
 // A body of six sides swept along points [x, y, z, half width, half height] that lie in one upright plane
 // across x: a fish, a canoe's hull.
@@ -234,8 +234,7 @@ function raiStall(R: Recipe, _g: Batch, s: Batch) {
   for (let i = 0; i < 4; i++) s.ico(-1.3 + i * 0.87, 1.05, 0.05, 0.5, [0xf06a2a, 0xe04a7a, 0xf0c030, 0x7ac04a, 0xc83a3a][(i + v) % 5], 0.7, i);
   for (const x of [-1.2, 0, 1.2]) raiBead(s, x, 2.15, -1.1, 0.16, 0.4, RAI_GOLD, RAI_WARM);
 }
-// Tulips in rows along the street, a colour to a row; pumpkins' orange in autumn, and bare earth with lit
-// stakes in winter.
+// Tulips in rows along the street, a colour to a row; pumpkins' orange in autumn, and bare earth in winter.
 function raiTulips(R: Recipe, _g: Batch, s: Batch) {
   const w = R.w as number, d = R.d as number, K = DC.plan.climate, bare = K?.season === "winter" || K?.snowCover, n = Math.round(d / 3);
   for (let i = 0; i < n; i++) {
@@ -388,7 +387,7 @@ function raiFerry(b: Batch) {
 
 // ---- movers -------------------------------------------------------------------------------------
 // The seaplanes' way: east along the river, south over Market Ave, west over 6th St and out over the sea, its
-// corners rounded. Each point has its height, and the planes lean into their turns.
+// corners rounded. The planes lean into their turns.
 const RAI_WAY = [[-780, -560], [-300, -558], [300, -562], [640, -560], [715, -530], [745, -450], [746, 0], [745, 230], [715, 298], [640, 318], [200, 306], [-450, 306], [-820, 300], [-960, 180], [-1000, 0], [-980, -300], [-900, -500]];
 const raiTrack = new MoverPath(RAI_WAY.flatMap((_, i) => [0, 1, 2, 3, 4, 5].map((k) => {
   const [a, b, c, d] = [-1, 0, 1, 2].map((q) => RAI_WAY[(i + q + RAI_WAY.length) % RAI_WAY.length]), u = k / 6;
