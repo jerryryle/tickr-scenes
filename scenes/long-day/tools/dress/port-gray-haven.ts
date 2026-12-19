@@ -30,18 +30,13 @@ const U = D.use();   // (after the scenic streets, which change the routes)
 
 // ---- the landmarks ------------------------------------------------------------------------------
 // Each stands on a lawn or a flat roof, clear of the streets, the water and everything else that stands.
-const GRY_FOOT = { light: 5, trawler: 9 }, gryTall: [number, number, number][] = [];
+const GRY_FOOT = { light: 5 }, gryTall: [number, number, number][] = [];
 for (const m of GRY_MARKS) {
   const r = GRY_FOOT[m.name], b = G.blockAt(m.x, m.z), ring = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((k) => [0.5, 1].map((q) => [m.x + Math.cos(k * Math.PI / 4) * r * q, m.z + Math.sin(k * Math.PI / 4) * r * q]));
   const bad = !b || !!b.water || ring.some(([x, z]) => { const q = G.blockAt(x, z); return !q || q.id !== b.id || (m.y ? Math.abs(D.topAt(x, z) - m.y) > 0.2 : false); });
   if (bad) throw new Error(`the ${m.name} at ${m.x}, ${m.z} does not stand on one lawn or one flat roof`);
   gryTall.push([m.x, m.z, r + 1]);
 }
-D.edit((r, { block }) => {   // (The lawn under one loses its trees.)
-  if (!block || (r.k !== "tree" && r.k !== "conifer")) return;
-  const at = r.at!, [x, z] = frameApply({ ox: at[0], oz: at[1], rot: at[2] }, r.x as number, r.z as number);
-  if (GRY_MARKS.some((m) => !m.y && Math.hypot(m.x - x, m.z - z) < GRY_FOOT[m.name] + 1.5)) return false;
-});
 
 // ---- the walls ----------------------------------------------------------------------------------
 // Every wall that a street can see gets its pictures at eye level, clear of its doors. Each picture is the one

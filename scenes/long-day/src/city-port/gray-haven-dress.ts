@@ -125,26 +125,16 @@ function gryMast(s: Batch, z: number, h: number) {
   gryPut(s, `mast${h}`, (b) => { b.tubeSeg(0, h / 2, 0, 0.13, h, GRY_WHITE, 5); b.tubeSeg(0, 2.6, 0, 0.17, 0.9, GRY_ORANGE, 5); gryLit(b, () => gryBead(b, 0, h + 0.2, 0, 0.26, 0.6, 0xffd070)); }, 0, CURB_H, z);
 }
 
-// ---- the landmarks ------------------------------------------------------------------------------
-// (Where each stands, and the height of what it stands on, are worked out by the dressing script's sight
-// lines from the truck's own drives: tools/dress/port-gray-haven.ts GRY_SEEN.)
-export const GRY_MARKS: { name: "light" | "trawler"; x: number; z: number; y: number; rot: number }[] = [
+// ---- the landmark -------------------------------------------------------------------------------
+// (It stands on a flat roof, which the dressing script checks: tools/dress/port-gray-haven.ts GRY_FOOT.)
+export const GRY_MARKS: { name: "light"; x: number; z: number; y: number; rot: number }[] = [
   { name: "light", x: 468, z: 89, y: 9.5, rot: 0 },
-  { name: "trawler", x: 219, z: 221, y: 4.75, rot: 0 }, { name: "trawler", x: -388, z: 585, y: 9.95, rot: Math.PI / 2 },
 ];
 const GRY_BEAM = 34;
 function gryTower(b: Batch, lit: boolean) {
   if (lit) { b.cyl(0, GRY_BEAM, 0, 1.7, 3.2, 0xfff0b0, 10); for (const [y, r] of [[8, 3.75], [17, 3.3], [26, 2.85]]) for (let i = 0; i < 4; i++) b.box(Math.sin(i * 1.571) * r, y, Math.cos(i * 1.571) * r, 1, 1.8, 1, 0xffc860); return; }
   for (let i = 0; i < 5; i++) b.lathe(`gryTower${i}`, [[1, 0], [0.9 + i * 0.002, 1]], 0, i * 6.2, 0, 4.1 - i * 0.4, 6.2, i % 2 ? 0xc0442e : GRY_WHITE, 16);
   b.cyl(0, 31.4, 0, 3.2, 0.7, GRY_TAR, 14); b.tubeSeg(0, 32.6, 0, 3.1, 0.2, GRY_WHITE, 14); b.cyl(0, GRY_BEAM, 0, 1.6, 4.4, 0xcfe8ea, 10); b.cone(0, 37.6, 0, 2.5, 2.8, 0xc0442e, 12); b.cyl(0, 39.6, 0, 0.12, 1.6, GRY_TAR, 4);
-}
-function gryTrawler(b: Batch, lit: boolean) {
-  if (lit) { b.box(-4.4, 10.6, 0, 5.4, 1.2, 4.2, 0xffdf98); for (const [x, y, c] of [[2.5, 21.6, 0xfff0b0], [9.4, 17.9, 0xff4a30], [-4.4, 17.9, 0x48ee90]]) b.ico(x, y, 0, 0.7, c); for (let i = -5; i < 6; i++) for (const k of [-1, 1]) b.ico(i * 1.9, 8.1 + (i > 2 ? (i - 2) * 0.35 : 0), k * (i > 3 ? 2.2 : 3.5), 0.32, i % 2 ? GRY_ORANGE : 0xfff0d0); return; }
-  for (const x of [-7, 0, 6]) for (const k of [-1, 1]) b.boxR(x, 2.4, k * 2.8, 0.6, 5.2, 0.6, GRY_WOOD, k * 0.22, 0, 0);
-  const n0 = b.mark(); gryHull(b, 24, 7, 6.5, 0x2f7a8c); b.liftFrom(n0, 1.6);
-  b.box(-4.4, 9.6, 0, 5.2, 4, 4, GRY_WHITE); b.box(-4.4, 11.8, 0, 6, 0.4, 4.8, 0xc0442e); b.cyl(-6.6, 13.2, 0, 0.7, 2.8, GRY_ORANGE, 8);
-  b.cyl(2.5, 14.4, 0, 0.28, 14, 0xd0a868, 6); for (const k of [-1, 1]) b.boxR(2.5 + k * 3.4, 14.6, 0, 0.3, 9.6, 0.3, 0xd0a868, 0, 0, -k * 0.82);
-  for (let i = 0; i < 2; i++) { b.tri(2.5, 20.6, 0.05 - i * 0.1, 9, 17.4, 0.05 - i * 0.1, 4, 9.4, 0.05 - i * 0.1, 0xd8702c, [0, 0, i ? -1 : 1]); }
 }
 // The pieces of the dressing script that a mover stands on, one kind at a time.
 const gryOwn = (plan: CityPlan, k: string): Recipe[] => [...(plan.contents?.tiles.values() ?? [])].flat().filter((r) => r.k === k);
@@ -295,7 +285,7 @@ export const GRY_DRESS: CityDress = {
   },
   markReach: 620,
   marks: () => GRY_MARKS.map((m) => {
-    const f = m.name === "light" ? gryTower : gryTrawler, up = (lit: boolean) => (b: Batch) => { const n0 = b.mark(); f(b, lit); b.liftFrom(n0, m.y); };
+    const up = (lit: boolean) => (b: Batch) => { const n0 = b.mark(); gryTower(b, lit); b.liftFrom(n0, m.y); };
     return { name: m.name, at: [m.x, m.z, m.rot] as [number, number, number], draw: up(false), lights: up(true) };
   }),
   movers(plan) {

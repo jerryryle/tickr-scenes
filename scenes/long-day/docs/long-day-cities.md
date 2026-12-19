@@ -481,8 +481,9 @@ street has a painted picture on it. Its drawing is in `src/city-port/gray-haven-
    where the pavements and the ground behind them are free. Shoals of fish are painted on the pavements.
    A street that none of the recorded drives takes has no boats or racks, because it is mostly drawn from far
    off as the truck comes into town.
-5. **Landmarks.** A lighthouse with a turning beam and two trawlers on cradles stand on roofs. Their sites are
-   the ones that the truck's recorded drives (`tools/dress/kit.ts` `use`) have most often in plain sight.
+5. **The landmark.** A lighthouse with a turning beam stands on a roof. Its site is one that the truck's recorded
+   drives (`tools/dress/kit.ts` `use`) have in plain sight. Its beam is what a glance sees, mostly as the truck
+   comes into town after dark.
 6. **The backdrop.** Lighthouses, trawlers, whales' tails and skippers stand in the mist at the ends of the
    streets' usual directions, and they shine after dark.
 
