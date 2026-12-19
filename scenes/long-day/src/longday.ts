@@ -16,7 +16,7 @@ import { Engine, EXACT_FOG, applyExactFog } from "./engine.ts";
 import { applySketchTone } from "./sketch.ts";
 import { THEME_BUILDS } from "./themebuild.ts";
 import { applyLampGlow, applyLampLight, Atmosphere, HEAD_LIGHTS, HEAD_Y, INTERIOR_LIGHT, setLampReach, updateHeadDirs, updateLampLights } from "./atmosphere.ts";
-import { LAMPS_ON } from "./nightlight.ts";
+import { LAMPS_ON, NIGHT_GLOW } from "./nightlight.ts";
 import { applyPaintTint } from "./cars.ts";
 import { Hud } from "./hud.ts";
 import { PuffSystem } from "./puffs.ts";
@@ -224,7 +224,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     EXACT_FOG.value = journey.plan.ground.flat ? 0 : 1;
     engine.setSky(journey.plan.style.sky);
     // (Already up on the road in, as the town's skyline rose: backdropState.)
-    if (backdrop.built !== `${journey.plan.style.id}/${journey.st.citySeed}`) backdrop.build(journey.plan.style, journey.st.citySeed);
+    if (backdrop.built !== `${journey.plan.style.id}/${journey.st.citySeed}`) backdrop.build(journey.plan.style, journey.st.citySeed, journey.climate.snowCover);
     // Each chunk's tall parts go into the occlusion map the camera consults (occlusion.ts).
     fleet.aheadCity(look);
     // (A themed city's ground draws its own paving, and the sketch city has materials of its own:
@@ -980,8 +980,8 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       fleet.work(FLEET_MS);
       {
         const bd = backdropState(pr);
-        const bc = bd.city === journey.st.city ? { style: journey.plan.style, seed: journey.st.citySeed } : { style: journey.exitRoad!.inp.toStyle, seed: journey.visits.citySeed(bd.city) };
-        if (backdrop.built !== `${bc.style.id}/${bc.seed}`) backdrop.build(bc.style, bc.seed);
+        const bc = bd.city === journey.st.city ? { style: journey.plan.style, seed: journey.st.citySeed, snow: journey.climate.snowCover } : { style: journey.exitRoad!.inp.toStyle, seed: journey.visits.citySeed(bd.city), snow: journey.exitRoad!.inp.toClimate.snowCover };
+        if (backdrop.built !== `${bc.style.id}/${bc.seed}`) backdrop.build(bc.style, bc.seed, bc.snow);
         backdrop.setPresence(bd.p); inTown = bd.city === journey.st.city ? bd.p : 0;
         // (Its landmarks are drawn from the plan, so they come with their city and rise over 8 s.)
         cityMovers.update(shown, journey.plan, engine.camera.position, inTown * smooth(Math.min(1, (shown - journey.st.cityStart) / 8)));
@@ -995,6 +995,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       if (journey.plan.style.mist) weather.fog = Math.max(weather.fog, journey.plan.style.mist(journey.hourAt(shown)) * inTown);
       const sky = road ? skyTmp.setHex(journey.plan.style.sky).lerp(skyTmp2.setHex(road.inp.toStyle.sky), road.blendAt(journey.countryS)).getHex() : journey.plan.style.sky;
       atmosphere.update(t, engine, backdrop, sky, weather, truck.toon, Math.max(truck.toon, truck.carriage, truck.atomic));
+      if (journey.plan.style.glow) NIGHT_GLOW.value = Math.max(NIGHT_GLOW.value, journey.plan.style.glow(journey.hourAt(shown)) * inTown);
       for (const th of THEMES) th.frame?.(parts, shown, weather);   // (the trucks' looks, the themes' skies: theme.ts)
       // What a themed land will want LOOK_AHEAD s on, readied a little a frame: the trucks' looks
       // (Truck.lookAhead) and the programs of what only its city draws (readyItems).
