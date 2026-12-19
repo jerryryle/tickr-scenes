@@ -384,8 +384,9 @@ export const NHC_DRESS: CityDress = {
     B.fog();
     for (let i = 0; i < 40; i++) {
       const P = (j: number, y: number, d: number) => { const [x, z] = B.at(j / 40 * 2 * Math.PI, B.R + d); return [x, y, z]; };
-      b.quad(P(i + 1, -4, 90), P(i, -4, 90), P(i, 9, 90), P(i + 1, 9, 90), i % 2 ? 0x3f9fb4 : 0x4aacbe, -1);
-      const h = 8 + 30 * Math.max(0, Math.sin(i * 0.9) * Math.sin(i * 2.3 + 1)); b.quad(P(i + 1, 8, 80), P(i, 8, 80), P(i, 8 + h, 80), P(i + 1, 8 + 30 * Math.max(0, Math.sin((i + 1) * 0.9) * Math.sin((i + 1) * 2.3 + 1)) + 8, 80), B.haze(0x3f9a5a, 0.25), -1);
+      const hill = (j: number) => 10 + 30 * Math.max(0, Math.sin(j * 0.9) * Math.sin(j * 2.3 + 1));
+      b.quad(P(i, -4, 90), P(i + 1, -4, 90), P(i + 1, 9, 90), P(i, 9, 90), i % 2 ? 0x3f9fb4 : 0x4aacbe, -1);
+      b.quad(P(i, 8, 80), P(i + 1, 8, 80), P(i + 1, hill((i + 1) % 40), 80), P(i, hill(i), 80), B.haze(0x3f9a5a, 0.25), -1);
     }
     const put = (a: number, draw: (to: Batch, lit: boolean) => void) => { const [x, z] = B.at(a, B.R + 20), r = Math.PI / 2 - a; for (const lit of [false, true]) { const p = new Batch(); draw(p, lit); (lit ? B.glow : b).stamp(p.take(), x, 4, z, r, 0xffffff, false); } };
     [270, 260, 281, 180, 190, 170, 90, 100, 80, 0, 350, 11].forEach((deg, i) => put(deg * Math.PI / 180, (p, lit) => {

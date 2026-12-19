@@ -393,6 +393,19 @@ says how a city's look: `"few"` parks half as many cars, `"none"` parks none, an
 the roof and a screened ground floor (`CityDress.garage`), with three cars. Left out, the garages
 are the usual ones, as they are in every city.
 
+**New Harbor City** is a city of glass and gardens. Pictures of flowers, birds, butterflies and fish, lit
+from behind after dark, stand 1 to 3 m up on its shop fronts, houses, side walls and shut dock doors. Its
+awnings are planted, with a line of light along the edge and leaves hanging below it, its streetlights are
+stalks with bells of flowers, and its garages have a glass tree on the stair tower and planting along the
+roof. Planted arches cross its busiest streets. Sixteen Halos, which are white rings 22 m across with a
+butterfly, a flower, a dragonfly or a koi of coloured glass in each, stand astride streets above every camera. The script puts them
+where the truck most often has one ahead of it. Gondolas run over the pavements on five lines, butterflies
+fly at the arches and the Halos, and glass cases, glasshouses, giant flowers and glass trees stand on the
+pavements and the open ground behind them. Its backdrop is open water with green islands and wind
+turbines, and giant Halos, glass trees and glasshouse domes stand at the ends of its usual street
+directions. The ground has water lilies in its junctions and pictures in its pavements, except in snow.
+`make dress` stops when one of these pieces would stand in a road, in a building or off open ground.
+
 **What a glance shows.** `make glance CITY=<id>` renders 24 moments spread over visits from several
 seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It counts three times as many
 moments, and prints the share that show something of the city's own large enough to read, the kinds

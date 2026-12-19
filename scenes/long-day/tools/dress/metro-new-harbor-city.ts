@@ -6,7 +6,7 @@ import type { DressBlock } from "./kit.ts";
 import { BLADE_A } from "../../src/citykit.ts";
 import { seedOf } from "../../src/contents.ts";
 import type { Recipe } from "../../src/contents.ts";
-import { CURB_H } from "../../src/grid.ts";
+import { BLOCK, CURB_H } from "../../src/grid.ts";
 import { frameApply } from "../../src/placed.ts";
 import { frontPt } from "../../src/shapes.ts";
 
@@ -44,6 +44,9 @@ D.blocks.forEach((b, i) => {
     const F = fronts(b, r, r.k === "court" ? 3 : 0.7);
     if (F.f.length) { D.addToBlock(b.id, "nhcFront", at(r), { rect: r.rect, top: cm(top + CURB_H), ...F, v, bay: r.k === "podiumTower" ? 4.6 : 3.4 }); n++; }
   }
+  // (Its doors are listed as placed ones, where the stock walls had them: the pictures hide the walls that
+  // tools/doorprobe.ts would look for them in.)
+  if (n) for (const q of kerbDoorsOf(b)) if (q && !q.y && !b.recipes.some((r) => r.k === "doorSpot" && r.side === q.side)) D.addToBlock(b.id, "doorSpot", [Math.floor(b.x / BLOCK) * BLOCK, Math.floor(b.z / BLOCK) * BLOCK, 0], { side: q.side, a: q.a, n: q.n });
 });
 
 // ---- the gondola lines --------------------------------------------------------------------------
@@ -116,9 +119,14 @@ function across(st: (typeof D.streets)[number], k: string, r: number, room: numb
 }
 const ahead: { x: number; z: number; dx: number; dz: number }[] = [], P = D.use().pts;
 for (let i = 1; i < P.length; i++) { const dx = P[i][0] - P[i - 1][0], dz = P[i][1] - P[i - 1][1], l = Math.hypot(dx, dz); if (l > 1 && l < 30) ahead.push({ x: P[i][0], z: P[i][1], dx: dx / l, dz: dz / l }); }
-const sees = D.busiest(600).map(([st]) => { const [x, z] = D.onStreet(st.id, st.len / 2); return { st, hits: ahead.flatMap((p, i) => { const f = (x - p.x) * p.dx + (z - p.z) * p.dz, o = Math.abs((x - p.x) * p.dz - (z - p.z) * p.dx); return f > 45 && f < 420 && o < 8 ? [i] : []; }) }; });
+// (A raised road or railway across the street ends the view of it.)
+const open = (x: number, z: number, dx: number, dz: number) => { for (let f = 12; f < 420; f += 3) if (D.topAt(x + dx * f, z + dz * f) > 5.5 && D.topAt(x + dx * (f + 3), z + dz * (f + 3)) > 5.5) return f; return 420; };
+const sees = D.busiest(600).map(([st]) => {
+  const [x, z, h] = D.onStreet(st.id, st.len / 2), dx = Math.cos(h), dz = -Math.sin(h), far = [open(x, z, dx, dz), open(x, z, -dx, -dz)];
+  return { st, hits: ahead.flatMap((p, i) => { const f = (x - p.x) * p.dx + (z - p.z) * p.dz, o = Math.abs((x - p.x) * p.dz - (z - p.z) * p.dx); return o < 8 && f > 45 && f < far[(p.x - x) * dx + (p.z - z) * dz > 0 ? 0 : 1] ? [i] : []; }) };
+});
 const seen = new Set<number>();
-for (let got = 0; got < 14 && sees.length;) {
+for (let got = 0; got < 16 && sees.length;) {
   const adds = (s: (typeof sees)[number]) => s.hits.reduce((m, h) => m + (seen.has(h) ? 0 : 1), 0), best = sees.reduce((p, q) => (adds(q) > adds(p) ? q : p));
   sees.splice(sees.indexOf(best), 1);
   if (across(best.st, "nhcHalo", 0.4, 100, got)) { got++; best.hits.forEach((h) => seen.add(h)); }
