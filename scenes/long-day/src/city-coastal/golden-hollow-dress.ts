@@ -489,7 +489,7 @@ export const GOL_DRESS: CityDress = {
     const n0 = b.mark();
     for (let i = 0; i < 90; i++) {
       const a = i < 45 ? (i / 45 + B.rnd() * 0.02) * Math.PI * 2 : (i % 6 + B.rnd() * 0.16) / 6 * Math.PI * 2 + 0.3, [x, z] = B.at(a, B.R - 110 + B.rnd() * 20);
-      b.box(x, 6 + B.rnd() * 20, z, 6, 4 + B.rnd() * 3, 5 + B.rnd() * 6, 0xffffff, -a);
+      b.box(x, 6 + B.rnd() * 20, z, 8, 7 + B.rnd() * 5, 10 + B.rnd() * 14, 0xffffff, -a);
     }
     for (let i = n0 * 3, c = b["col"]; i < b.mark() * 3; i += 3) { c[i] = 14; c[i + 1] = 7; c[i + 2] = 1.8; }
   },
