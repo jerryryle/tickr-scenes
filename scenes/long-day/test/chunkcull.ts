@@ -1,6 +1,6 @@
-// Test: the chunks chunkcull.ts leaves out of a frame show nothing in it. Each city's chunks round a
+// Test: the pieces of chunks chunkcull.ts leaves out of a frame show nothing in it. Each city's chunks round a
 // street camera are drawn by a small rasterizer here, at the board's size, each pixel keeping the
-// chunk in front, and a chunk left out that holds a pixel is a fault. The cameras stand over the
+// piece in front, and a piece left out that holds a pixel is a fault. The cameras stand over the
 // streets at random, VIEWS of them to a city, low as the truck's and high as the high shots.
 // It reports what share of the triangles in view is left out, and the time a frame's test takes (which
 // fails nothing). The optional args are the cities, by id. First it checks the undersides Batch.build leaves out.
@@ -66,6 +66,11 @@ function draw(root: THREE.Object3D, cam: THREE.PerspectiveCamera, z: Float32Arra
 {
   const left = (draw: (b: Batch) => void, under: number | ((x: number, z: number) => number) = 0.18) => { const b = new Batch(); draw(b); const n = b.view().count; return (n - (b.build(mat.solid, under)?.geometry.attributes.position.count ?? 0)) / 3; };
   const got = [left((b) => b.box(0, 0.5, 0, 1, 1, 1)), left((b) => b.box(0, 1.5, 0, 1, 1, 1)), left((b) => b.cyl(0, 0.5, 0, 0.5, 0.56, 0x1b1b1b, 8, Math.PI / 2)), left((b) => b.tri(0, 0, 0, 0, 0, 1, 0, 0, 2, 0xffffff))];
+  // (A batch drawn fine, coarse, fine, coarse: near it is whole, and far off only the coarse boxes are left, whose corners lie beyond x = 5.)
+  const b = new Batch(); b.box(0, 0.5, 0, 1, 1, 1); b.fineFrom(0); b.box(9, 0.5, 0, 1, 1, 1); const n0 = b.mark(); b.box(0, 3, 0, 1, 1, 1); b.fineFrom(n0); b.box(9, 3, 0, 1, 1, 1);
+  const fine = b.build(mat.solid, 0.18)!, g = fine.geometry, drawn = (x: number) => { (fine as any).onBeforeRender(null, null, { position: new THREE.Vector3(x, 0, 0) }); const n = Math.min(g.drawRange.count, g.attributes.position.count); return `${n / 3} ${Array.from({ length: n }, (_, i) => g.attributes.position.getX(i)).every((v) => v > 5)}`; };
+  const seen = [drawn(20), drawn(300)];
+  if (String(seen) !== "44 false,22 true") { faults++; console.log(`a batch with fine pieces draws ${seen} near and far, not 44 false,22 true`); }
   if (String(got) !== "2,0,0,0") { faults++; console.log(`undersides left out of a box, a raised box, a wheel and a line: ${got}, not 2,0,0,0`); }
   // (On ground that climbs 1 m in 5 along x: a box sunk into it, and one whose low side stands clear of it.)
   const hill = (x: number) => x / 5 + 0.18, sloped = [left((b) => b.box(0, 0.3, 0, 2, 1, 2), hill), left((b) => b.box(0, 0.6, 0, 2, 1, 2), hill)];
@@ -94,10 +99,11 @@ for (const id of CITIES) {
     const t0 = performance.now(); for (let k = 0; k < 50; k++) cull.update(cam, list, true); ms += (performance.now() - t0) / 50;
     const depth = new Float32Array(W * H), at = new Int16Array(W * H).fill(-1);
     ball.setFromProjectionMatrix(m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    list.forEach((c, k) => { let seen = false; c.obj.traverse((o: any) => { if (o.isMesh && ball.intersectsObject(o)) seen = true; }); if (!seen) return; const n = draw(c.obj, cam, depth, at, k); all += n; if (c.obj.visible) kept += n; });
-    const n = new Array(list.length).fill(0);
+    const pieces = list.flatMap((c) => c.obj.children);
+    pieces.forEach((o, k) => { let seen = false; o.traverse((c: any) => { if (c.isMesh && ball.intersectsObject(c)) seen = true; }); if (!seen) return; const n = draw(o, cam, depth, at, k); all += n; if (o.visible) kept += n; });
+    const n = new Array(pieces.length).fill(0);
     for (const k of at) if (k >= 0) n[k]++;
-    list.forEach((c, k) => { if (!c.obj.visible && n[k]) { bad++; faults++; if (bad < 4) console.log(`FAULT ${id}: view ${i} at ${x.toFixed(1)},${y.toFixed(1)},${zz.toFixed(1)} yaw ${yaw.toFixed(2)}: chunk ${c.obj.position.x / BLOCK},${c.obj.position.z / BLOCK} shows ${n[k]} px and was left out`); } });
+    pieces.forEach((o, k) => { if (!o.visible && n[k]) { bad++; faults++; if (bad < 4) console.log(`FAULT ${id}: view ${i} at ${x.toFixed(1)},${y.toFixed(1)},${zz.toFixed(1)} yaw ${yaw.toFixed(2)}: piece ${o.parent!.children.indexOf(o)} of chunk ${o.parent!.position.x / BLOCK},${o.parent!.position.z / BLOCK} shows ${n[k]} px and was left out`); } });
   }
   console.log(`${id}: ${VIEWS} views, ${bad} faults, ${(100 * (1 - kept / all)).toFixed(0)}% of the triangles in view left out, ${(ms / VIEWS).toFixed(3)} ms a frame`);
 }
