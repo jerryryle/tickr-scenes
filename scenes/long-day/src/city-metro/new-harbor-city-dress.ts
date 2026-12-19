@@ -78,10 +78,11 @@ class NhcWall {
     const a = this.at(u - w / 2, 0, o), b = this.at(u + w / 2, 0, o), n = ((i % 12) + 12) % 12;
     this.s.wall(a[0], a[2], b[0], b[2], y, y + w * NHC_TALL, 0xffffff, panelTile("metro-new-harbor-city", "lit"), (n % 4 + 0.01) / 4, 0.245, (2 - Math.floor(n / 4) + 0.01) / 3, 0.98 / 3);
   }
-  // Leaves that hang from a height y along u0 to u1, in two greens.
+  // Leaves that hang from a height y along u0 to u1, in two greens. (Too small to see from 110 m: geom.ts fineFrom.)
   leaves(u0: number, u1: number, y: number, o: number, drop = 0.5, every = 1.05) {
-    const n = Math.max(2, Math.round((u1 - u0) / every)), b = (u1 - u0) / n;
+    const n = Math.max(2, Math.round((u1 - u0) / every)), b = (u1 - u0) / n, n0 = this.s.mark();
     for (let i = 0; i < n; i++) this.shape(u0 + (i + 0.5) * b, y, 1, o, [-b * 0.55, 0, b * 0.55, 0, b * 0.1, -drop * (i % 3 ? 1 : 0.6)], NHC_GREENS[i % 2]);
+    this.s.fineFrom(n0);
   }
   // A planted awning: a white edge over a band of light, leaves hanging from it, planting on top, and its
   // underside lit. Its foot is at y and it reaches `out`.
@@ -90,9 +91,11 @@ class NhcWall {
     const P = this.at.bind(this), c = NHC_EDGES[v % 4];
     this.g(u0, u1, y, y + 0.26, out, c); this.q(u0, u1, y + 0.26, y + 0.5, out, NHC_WHITE);
     this.s.quad(P(u0, y + 0.5, out), P(u1, y + 0.5, out), P(u1, y + 0.72, 0.02), P(u0, y + 0.72, 0.02), NHC_GREENS[v % 2], -1);
+    const n0 = this.s.mark();
     this.s.quad(P(u0, y, 0.02), P(u1, y, 0.02), P(u1, y, out), P(u0, y, out), 0xdff0e4, NHC_WARM);
     for (const [u, k] of [[u0, -1], [u1, 1]]) { const f = this.fin(u, 0, out, k); f.q(0, f.len, y, y + 0.5, 0, NHC_WHITE); }
     this.leaves(u0 + 0.1, u1 - 0.1, y + 0.04, out + 0.02);
+    this.s.fineFrom(n0);   // (its underside, its ends and its leaves)
   }
   // A picture hung out from the wall, read from both ways along the street.
   hung(u: number, y: number, i: number, w = 1.75) {
@@ -270,7 +273,7 @@ function nhcBloom(R: any, _g: Batch, s: Batch) {
   const h = R.h, v = R.v, k = h * 0.36;
   pavementObstacle(0, 0, 0.3); overhead(-k, -0.5, k, 0.5);
   s.tubeSeg(0, h / 2, 0, 0.09, h, NHC_GREENS[0], 4);
-  for (const w of [new NhcWall(s, k, 0.06, -1, 0, k * 2), new NhcWall(s, -k, -0.06, 1, 0, k * 2)]) { w.art(0, k, h, k, 0.16, v); for (const e of [-1, 1]) w.shape(k, h * 0.2, h * 0.3, 0, [0, 0, e * 0.8, 0.5, e, 1.1, e * 0.2, 0.7], NHC_GREENS[1]); }
+  for (const w of [new NhcWall(s, k, 0.06, -1, 0, k * 2), new NhcWall(s, -k, -0.06, 1, 0, k * 2)]) { w.art(0, k, h, k, 0.16, v); const n0 = s.mark(); for (const e of [-1, 1]) w.shape(k, h * 0.2, h * 0.3, 0, [0, 0, e * 0.8, 0.5, e, 1.1, e * 0.2, 0.7], NHC_GREENS[1]); s.fineFrom(n0); }
 }
 // A small glasshouse on open ground, a picture on each side.
 function nhcHouse(R: any, _g: Batch, s: Batch) {
@@ -291,7 +294,9 @@ function nhcLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   for (const q of [w, w.back()]) {
     const U = (u: number) => (q === w ? u : L - u);
     for (const [i, j] of [[0, 1], [1, 2], [2, 3]]) { const [a, b] = q === w ? [arm[i], arm[j]] : [arm[j], arm[i]]; s.quad(q.at(U(a[0]), a[1] - 0.1, 0.03), q.at(U(b[0]), b[1] - 0.1, 0.03), q.at(U(b[0]), b[1] + 0.1, 0.03), q.at(U(a[0]), a[1] + 0.1, 0.03), NHC_WHITE, -1); }
+    const n0 = s.mark();
     for (const e of [-1, 1]) q.shape(U(0), 2.6, 1, 0.1, [0, 0, e * 0.5, 0.75, e * 0.62, 1.6, e * 0.12, 1], NHC_GREENS[1]);
+    s.fineFrom(n0);
   }
   s.aux.set(0, 0, NHC_GLOW);
   for (const [u, y, r] of [[-0.95, 6.55, 0.42], [L * 0.6, 7.3, 0.36], [L, 6.95, 0.46]]) { const [px, , pz] = w.at(u, 0, 0); s.cone(px, y, pz, r, 0.8, u === L ? 0xfff0c8 : c, 4); }
