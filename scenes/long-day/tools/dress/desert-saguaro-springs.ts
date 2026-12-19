@@ -60,14 +60,14 @@ function sagOpen(id: number, r: number, edge: number, near?: [number, number]): 
   return spots.sort((p, q) => Math.hypot(p[0] - cx, p[1] - cz) - Math.hypot(q[0] - cx, q[1] - cz)).find(([x, z]) => bare(x, z)) ?? null;
 }
 const sagAt = (x: number, z: number): number => D.blockAt(x, z)!.id;
-// The mission stands on a roof across from the hot-spring plaza, and a giant saguaro or a great sun on each of six
-// others. Of all the roofs in the city these are the ones the truck most often drives towards with a clear view. The
-// great jar stands where 43rd and 44th St end.
+// The mission stands on a roof across from the hot-spring plaza, and a giant saguaro or a great sun on each of
+// the others listed. Of all the roofs in the city those are the ones the truck most often drives towards with a clear
+// view, over 24 visits replayed. The great jar stands where 43rd and 44th St end.
 {
   const b = sagNear(295, -188), [x, z] = sagIn(b, 0, -b.d / 2);
   b.r.wall = 0xf4ead8;
   D.addToBlock(b.block.id, "sagMission", [x, z, b.at[2]], { y: Math.round(D.topAt(...sagIn(b, 0, 0)) * 100) / 100 });
-  for (const [k, px, pz] of [["sagSun", 647, -121], ["sagGiant", -18, -165], ["sagSun", 455, -480], ["sagGiant", 89, -451], ["sagSun", -442, -18], ["sagGiant", 334, 42]] as const) {
+  for (const [k, px, pz] of [["sagSun", -328, -69], ["sagGiant", 505, -161], ["sagSun", -254, -333], ["sagGiant", -434, -324], ["sagSun", -21, -200], ["sagGiant", -617, -125], ["sagSun", -451, 320], ["sagGiant", 646, -145], ["sagSun", 126, -131], ["sagGiant", -267, 271], ["sagSun", -223, -19], ["sagGiant", 156, 266], ["sagSun", -530, -15]] as const) {
     const c = sagNear(px, pz), q = D.roofSpot(c, 5, 4) ?? D.roofSpot(c, 3, 3);
     console.log(`${k} at ${q?.at} up ${q?.y}`);
     if (q) { D.addToBlock(c.block.id, k, q.at, { y: q.y }); }
