@@ -14,8 +14,8 @@ const at = (r: Recipe) => r.at as Place, r2 = (v: number) => Math.round(v * 100)
 // The sides of a rectangle that face a street, and the kerb doors and the blade signs' posts on them.
 // (A side's corners run as facadeBox's do, and u along it from the first.)
 const corner = ([x0, z0, x1, z1]: number[], f: number) => { const c = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]]; return [c[f], c[(f + 1) % 4]]; };
-function fronts(b: DressBlock, r: Recipe, reach: number, only = -1) {
-  const R = r.rect as number[], f = [60 - R[3], 60 - R[2], R[1] - 18, R[0] - 18].flatMap((gap, i) => gap < reach && (only < 0 || i === only) ? [i] : []), d: number[] = [], posts: number[] = [];
+function fronts(b: DressBlock, r: Recipe, reach: number) {
+  const R = r.rect as number[], f = [60 - R[3], 60 - R[2], R[1] - 18, R[0] - 18].flatMap((gap, i) => gap < reach ? [i] : []), d: number[] = [], posts: number[] = [];
   const doors = (D.file.blocks[D.blocks.indexOf(b)] as any).doors as ({ side: number; a: number; n: number; half: number; y?: number } | null)[] | undefined;
   const on = (x: number, z: number, near: number, put: (side: number, u: number) => void) => {
     for (const side of f) { const [[ax, az], [bx, bz]] = corner(R, side), L = Math.hypot(bx - ax, bz - az), u = ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L, o = Math.abs((x - ax) * (bz - az) - (z - az) * (bx - ax)) / L; if (o < near && u > -0.5 && u < L + 0.5) put(side, r2(u)); }
@@ -53,10 +53,10 @@ for (const b of D.blocks) {
     else if (r.k === "court") { const F = fronts(b, r, 3); painted(r, r.side as number, F); put("norFlats", CURB_H + 3.4 + 3.2 * ((r.floors as number) - 1), F); i++; }
     else if (r.k === "podiumTower") { put("norTower", CURB_H + 5 + 3.6 * ((r.pod as number) - 1), fronts(b, r, 0.7)); i++; }
     else if (r.k === "house") {
-      const box = D.rand(b.x + R[0], b.z + R[1], 3) < 0.6, F = fronts(b, r, 5, r.front as number);
+      const box = D.rand(b.x + R[0], b.z + R[1], 3) < 0.6, F = fronts(b, r, 5);
       // (A container lies on a flat roof.)
       if (box) { r.bungalow = true; delete r.gable; delete r.chimney; }
-      painted(r, r.front as number, F); put("norHome", CURB_H + 3 * (r.floors as number), F, box ? { box: true } : {}); i++;
+      F.f = [r.front as number, ...F.f.filter((f) => f !== r.front)]; painted(r, r.front as number, F); put("norHome", CURB_H + 3 * (r.floors as number), F, box ? { box: true } : {}); i++;
     } else if (r.k === "garage") D.addToBlock(b.id, "norGarage", at(r), { side: r.side, v });
   }
 }

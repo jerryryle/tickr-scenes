@@ -92,10 +92,10 @@ function norWord(s: Batch, P: NorFace, u: number, y: number, h: number, o: numbe
     x += 2.9 * k;
   }
 }
-// A ring (or, from r0 = 0, a disc) of `n` pieces from angle a0 to a1, in `cols` by turns.
-function norRing(s: Batch, P: NorFace, u: number, y: number, r0: number, r1: number, o: number, cols: number[], a0: number, a1: number, n: number, tile = NOR_OWN) {
+// A ring of `n` pieces from angle a0 to a1, in `cols` by turns.
+function norRing(s: Batch, P: NorFace, u: number, y: number, r0: number, r1: number, o: number, cols: number[], a0: number, a1: number, n: number) {
   const at = (i: number, r: number) => { const a = a0 + (a1 - a0) * i / n; return [u + Math.cos(a) * r, y + Math.sin(a) * r]; };
-  for (let i = 0; i < n; i++) norPoly(s, P, [at(i, r0), at(i, r1), at(i + 1, r1), at(i + 1, r0)], o, cols[i % cols.length], tile);
+  for (let i = 0; i < n; i++) norPoly(s, P, [at(i, r0), at(i, r1), at(i + 1, r1), at(i + 1, r0)], o, cols[i % cols.length]);
 }
 // A sign at eye level, `h` tall and at most 1.6 h wide, its middle at u and its foot at y. It shines after
 // dark. `k` picks one of ten in turn, so that the signs along a wall differ, and `v` its colours and words.
@@ -203,7 +203,7 @@ function norHome(R: Recipe, _g: Batch, s: Batch) {
     for (let i = 0; i < n && put < 2; i++) { const u = (v % 2 ? n - i - 0.5 : i + 0.5) * L / n; if (u > 1.15 && u < L - 1.15 && norClear(u, 1.6, doors) && (put === 0 || Math.abs(u - put) > 2.8)) { norSign(s, P, u, CURB_H + 0.85, 1.6, v + put * 3 + f, v, 0.06); put = u; } }
     if (top > 5) norQuad(s, P, 0.05, L - 0.05, CURB_H + 3.3, CURB_H + 3.55, 0.06, NOR_WHITE, NOR_OWN);
     // A container across the flat roof, out over the front: its end a lit window with a round frame.
-    if (R.box) {
+    if (R.box && f === (R.f as number[])[0]) {
       const c = NOR_BOX[(v + 2) % 6], cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, turn = f % 2 === 0, len = (turn ? z1 - z0 : x1 - x0) + 1.6, out = 0.54 * (f < 2 ? 1 : -1), y = top + 0.66;
       const r = norCrate(s, cx + (turn ? 0.05 : out), y, cz + (turn ? out : 0.05), len, c, v, turn), Q = norOn(norWall(r, f));
       s.quad([r.x0, y, r.z0], [r.x1, y, r.z0], [r.x1, y, r.z1], [r.x0, y, r.z1], shade(c, 0.6), -1);
@@ -318,10 +318,9 @@ function norPod(R: Recipe, _g: Batch, s: Batch) {
   for (let i = 0; i < 4; i++) {
     const P = norOn(norWall(r, i)); norQuad(s, P, 0, NOR_WIDE, CURB_H, hi, 0, c);
     if (i === 0) continue;
-    if (i === 2) {
-      norSign(s, P, b, CURB_H + 0.9, 1.4, v, v, 0.04);
-      norRing(s, P, b, CURB_H + 3.6, 0.55, 0.8, 0.05, [NOR_WHITE], 0, 6.28, 8); norRing(s, P, b, CURB_H + 3.6, 0, 0.58, 0.03, [0xffe0a0], 0, 6.28, 8, NOR_WARM);
-    } else { norQuad(s, P, 0.5, 0.75, CURB_H + 0.3, hi - 0.3, 0.02, shade(c, 0.78)); norQuad(s, P, 1.69, 1.94, CURB_H + 0.3, hi - 0.3, 0.02, shade(c, 0.78)); }
+    norSign(s, P, b, CURB_H + 0.9, 1.4, v + i, v, 0.04);
+    if (i === 2) { norRing(s, P, b, CURB_H + 3.6, 0.55, 0.8, 0.05, [NOR_WHITE], 0, 6.28, 8); norRing(s, P, b, CURB_H + 3.6, 0.02, 0.58, 0.03, [0xffe0a0], 0, 6.28, 8); }
+    else for (const u of [0.5, 1.69]) norQuad(s, P, u, u + 0.25, CURB_H + 2.6, hi - 0.3, 0.02, shade(c, 0.78));
   }
   s.quad([-b, hi, b], [b, hi, b], [b, hi, -b], [-b, hi, -b], shade(c, 0.9), -1);
   s.box(-0.8, hi + 1.3, 0, 0.1, 2.6, 0.1, NOR_WHITE); norFlagBoth(s, 0.05, hi + 1.0, 0, 1, 0, 1.5, NOR_CODES[(v * 5) % 12]);
