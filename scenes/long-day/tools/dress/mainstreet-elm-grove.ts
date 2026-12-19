@@ -17,7 +17,7 @@ function room(id: number, s: number, n: number): number {
 const elms = new Map<number, [number, number][]>();   // (each street's, by how far along it and to which side)
 function elm(id: number, s: number, n: number, lit: boolean) {
   const [x, z] = D.onStreet(id, s, n), k = D.rand(x, z, 1);
-  const r = D.addToStreet(id, "elmTree", D.onStreet(id, s), { n: Math.round(n * 100) / 100, out: Math.round(Math.max(0.6, Math.min(3.4, room(id, s, n))) * 100) / 100, h: 8.9 + Math.round(k * 6) / 10, g: Math.floor(D.rand(x, z, 2) * 4), ...(lit ? { lit: 1 } : {}) });
+  const r = D.addToStreet(id, "elmTree", D.onStreet(id, s), { n: Math.round(n * 100) / 100, out: Math.round(Math.max(0.6, Math.min(2.4, room(id, s, n))) * 100) / 100, h: 8.9 + Math.round(k * 6) / 10, g: Math.floor(D.rand(x, z, 2) * 4), ...(lit ? { lit: 1 } : {}) });
   elms.set(id, [...(elms.get(id) ?? []), [s, Math.sign(n)]]);
   return r;
 }
@@ -34,7 +34,8 @@ D.edit((r, { street }) => {
   were.push([street.id, s, n]);
   return false;
 });
-for (const [id, s, n] of were) elm(id, s, n, tunnel.has(id));
+// (None stands by a junction, where a camera that waits for a turning truck would look past its trunk.)
+for (const [id, s, n] of were) if (s > 12 && s < G.streets[id].len - 12) elm(id, s, n, tunnel.has(id));
 D.clear(0, 0, 1);   // (It gathers the doors and the crews' work areas.)
 const { doors, areas } = D as any as { doors: { x: number; z: number; nx: number; nz: number; half: number }[]; areas: { zones: { face: number; lo: number; hi: number }[] } };
 // Whether a place `s` along street `id` is by a stop, where a camera at the far kerb looks at the truck.
@@ -68,22 +69,23 @@ for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(
 }
 
 // ---- what the stops' cameras see ------------------------------------------------------------------
-// Every wall of a shop, a pavilion or a works that looks on a street nearby wears signs from a person's feet to a
+// Every wall of a shop, a pavilion, a works or a warehouse that looks on a street nearby wears signs from a person's feet to a
 // storey's height (a recipe, since a full chunk draws no trim), clear of the doors. A works' wall is
 // blank and takes a bay every 3 m. A shop's is glass, which its signs leave room between.
 let w = 0;
-for (const q of D.buildings("lotBuilding")) {
-  const use = q.r.use as string, works = use === "works";
+for (const q of D.buildings("lotBuilding", "warehouse")) {
+  const store = q.r.k === "warehouse", use = q.r.use as string, works = store || use === "works";
   if ((!works && use !== "shop" && use !== "tower" && use !== "pavilion") || !q.block.b.inCity) continue;
   const [bx, bz, rot] = q.at;
   for (let k = 0; k < 4; k++) {
     const len = k % 2 ? q.d : q.w, dep = (k % 2 ? q.w : q.d) / 2, th = rot + k * Math.PI / 2, f = { ox: bx, oz: bz, rot: th }, [x, z] = frameApply(f, 0, -dep), [ox, oz] = frameApply(f, 0, -dep - 2.5), st = D.streetNear(ox, oz), n = Math.abs(G.toStreet(st.id, ox, oz)[1]);
-    // (A hall may stand back behind its apron, so long as nothing stands between it and the street.)
-    if (len < 4 || n > st.half + 11 || [2.5, 5.5, 8.5].some((o) => o - 2.5 < n - st.half && D.topAt(...frameApply(f, 0, -dep - o)) > 2)) continue;
+    if (len < 4 || n > st.half + (store ? 14 : 11) || store && q.r.yardSide === [0, 3, 2, 1][k]) continue;   // (not a warehouse's dock doors)
     const step = works ? 3 : 4.6, m = Math.max(1, Math.floor((len - 0.8) / step)), p: number[][] = [];
     for (let i = 0; i < m; i++) {
       const u = (i + 0.5 - m / 2) * step, [px, pz] = frameApply(f, u, -dep);
       if (doors.some((d) => Math.hypot(d.x - px, d.z - pz) < d.half + 1.35)) continue;
+      // (A hall may stand back behind its apron: a bay is dressed where nothing stands between it and the street.)
+      if ([1.2, 2.5, 4, 5.5, 7, 8.5, 10, 11.5].some((o) => o - 2.5 < n - st.half && D.topAt(...frameApply(f, u, -dep - o)) > 2)) continue;
       p.push([Math.round(u * 100) / 100, (w + i) % 2 ? 4 + (w + i) % 4 : Math.floor(D.rand(px, pz) * 4)]);
     }
     w++;

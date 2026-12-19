@@ -419,14 +419,16 @@ export const ELM_DRESS: CityDress = {
       for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; g.tri(0, CURB_H + 0.038, 0, ...P(a, i % 2 ? 0.34 : 0.86, 0.038) as ElmP, ...P(a + Math.PI / 5, i % 2 ? 0.86 : 0.34, 0.038) as ElmP, c[1], up, true); }
       g.aux.set(0, 0, -1);
     },
-    // A dock's front: a poster on each door no truck uses, banners between the doors, and lanterns over them.
+    // A dock's front: a poster on each door no truck uses, the college's name over the others, banners between the doors over an owl on the platform's face, and lanterns over them.
     elmDock(r, _g, s) {
-      const L = r.L as DockLayout, n = L.wall - 0.17, P = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = Math.floor(L.look * 97);
-      const pic = (a: number, w: number, y0: number, y1: number, q: number[]) => { const [x0, z0] = frontPt(L.side, a - w / 2, n), [x1, z1] = frontPt(L.side, a + w / 2, n), [ox, oz] = frontPt(L.side, a, n - 1), [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2]; if ((z0 - z1) * (ox - mx) + (x1 - x0) * (oz - mz) > 0) elmPic(s, x0, z0, x1, z1, y0, y1, q); else elmPic(s, x1, z1, x0, z0, y0, y1, q); };
+      const L = r.L as DockLayout, P = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = Math.floor(L.look * 97);
+      const pic = (a: number, w: number, y0: number, y1: number, q: number[], n = L.wall - 0.17) => { const [x0, z0] = frontPt(L.side, a - w / 2, n), [x1, z1] = frontPt(L.side, a + w / 2, n), [ox, oz] = frontPt(L.side, a, n - 1), [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2]; if ((z0 - z1) * (ox - mx) + (x1 - x0) * (oz - mz) > 0) elmPic(s, x0, z0, x1, z1, y0, y1, q); else elmPic(s, x1, z1, x0, z0, y0, y1, q); };
       const gap = L.bays.length > 1 ? (L.bays[1] - L.bays[0] - dw) : 2, bw = Math.min(0.95, gap - 0.5);
       L.bays.forEach((a, i) => {
         if (!used.includes(i)) { const h = Math.min(H - 0.4, dw * 0.86); pic(a, h * 1.12, P + 0.25, P + 0.25 + h, ELM_WALL[(v + i) % 4]); }
-        if (bw > 0.4) pic(a + (dw + gap) / 2, bw, P + 0.5, P + 0.5 + bw * 2.78, elmBanner(v + i & 3));
+        else pic(a, 3.6, P + H + 0.82, P + H + 1.6, ELM_PIC.name);   // (over the lanterns, and under the dock's own sign)
+        const m = a + (dw + gap) / 2;
+        if (bw > 0.4 && m + 0.5 < L.a1) { pic(m, bw, P + 0.5, P + 0.5 + bw * 2.78, elmBanner(v + i & 3)); pic(m, 0.95, 0.2, 1.06, ELM_PIC.owl, L.edge - 0.05); }
         for (const k of [-0.5, 0, 0.5]) { const [x, z] = frontPt(L.side, a + k * dw, L.wall - 0.4); elmBead(s, x, P + H + 0.55 - (k ? 0 : 0.2), z, 0.2, k ? ELM_LIGHT : 0xff7a5a); }
       });
     },
