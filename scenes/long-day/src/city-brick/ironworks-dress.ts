@@ -2,7 +2,7 @@
 // chimneys, landmarks and movers. Every top-level name starts with "iro", "IRO" or "Iro", since the build
 // joins all modules in one scope.
 import type { CityDress } from "../citydress.ts";
-import { FACE_OF, frontRect } from "../citykit.ts";
+import { DOOR_SPOTS, FACE_OF, frontRect } from "../citykit.ts";
 import type { Recipe, Trim } from "../contents.ts";
 import type { MoverPose } from "../citymovers.ts";
 import type { CityPlan } from "../cityplan.ts";
@@ -268,7 +268,7 @@ function iroShed(R: Recipe, _g: Batch, s: Batch) {
     for (let i = 0; i < n; i++) { const u = (i + 0.5) * 2 * l / n, c = i % 2 ? IRO_GOLD : IRO_HOT; iroArch(s, q, u, 1.3, y0 + 1.4, y0 + 2.9, 0.03, c, IRO_OWN); iroQuad(s, q, u - 0.08, u + 0.08, y0 + 1.4, y0 + 4, 0.06, IRO_DARK); }
   }
   for (const u of [0, 2 * w - 1.5]) iroQuad(s, e, u, u + 1.5, y0, y1, 0, IRO_GREEN);
-  iroQuad(s, e, 1.5, 2 * w - 1.5, y0 + 0.4, y1, -2.5, IRO_DARK); s.prism(0, y1 + 1.3, 0, 2 * l + 0.6, 2.6, 2 * w + 0.8, 0x47525a); s.box(0, y1 + 2.5, 0, 2 * l - 4, 1, 1.8, IRO_GREEN);
+  iroQuad(s, e, 1.5, 2 * w - 1.5, y0 + 0.4, y1, -2.5, IRO_DARK); s.prism(0, y1 + 1.3, 0, 2 * l + 0.6, 2.6, 2 * w + 0.8, 0x47525a);
 }
 // The lines: each a street's middle from its west shed's to its east shed's, for its train.
 const IRO_LINES: { z: number; x0: number; x1: number; at: number }[] = [{ z: 429, x0: 39, x1: 459, at: 0 }, { z: -531, x0: -21, x1: 279, at: 37 }];
@@ -282,8 +282,8 @@ const iroWheels = (b: Batch, xs: number[], y: number, r: number) => { for (const
 // An engine, its nose to +x, and four tubs of molten iron.
 function iroTrain(b: Batch) {
   const x = 13, y = 0.6;
-  b.box(x, y + 1, 0, 8, 0.5, 2.2, IRO_RED); b.cyl(x + 1.2, y + 2.3, 0, 1.1, 5.4, IRO_GREEN, 10, 0, Math.PI / 2); b.cyl(x + 4, y + 2.3, 0, 1.15, 0.4, IRO_DARK, 10, 0, Math.PI / 2);
-  b.box(x - 2.4, y + 2.6, 0, 2.6, 2.8, 2.5, IRO_GREEN); b.box(x - 2.4, y + 4.15, 0, 3.2, 0.3, 2.9, IRO_CREAM); b.cyl(x + 2.8, y + 4, 0, 0.42, 1.5, IRO_DARK, 8); b.cyl(x + 2.8, y + 4.8, 0, 0.55, 0.3, IRO_GOLD, 8); b.cyl(x + 0.4, y + 3.6, 0, 0.42, 0.9, IRO_GOLD, 8);
+  b.box(x, y + 1, 0, 8, 0.5, 2.2, IRO_RED); b.cyl(x + 1.2, y + 2.3, 0, 1.1, 5.4, IRO_GREEN, 10, 0, Math.PI / 2);
+  b.box(x - 2.4, y + 2.6, 0, 2.6, 2.8, 2.5, IRO_GREEN); b.box(x - 2.4, y + 4.15, 0, 3.2, 0.3, 2.9, IRO_CREAM); b.cyl(x + 2.8, y + 4, 0, 0.42, 1.5, IRO_DARK, 8); b.cyl(x + 2.8, y + 4.8, 0, 0.55, 0.3, IRO_GOLD, 8);
   iroGlow(b, () => { b.box(x - 2.4, y + 3, 0, 1.4, 1, 2.56, IRO_GOLD); b.cyl(x + 4.3, y + 3, 0, 0.5, 0.3, IRO_PALE, 8, 0, Math.PI / 2); b.box(x - 3.75, y + 2.2, 0, 0.2, 1.6, 1.4, IRO_HOT); });
   iroWheels(b, [x - 2, x, x + 2], y, 0.65);
   for (let i = 0; i < 4; i++) { const x = 6 - i * 5.6; b.box(x, 1.35, 0, 4.8, 0.3, 2, IRO_DARK); iroWheels(b, [x - 1.5, x + 1.5], 0.6, 0.45); iroTub(b, x, 1.5, 1.7, 1.7, [IRO_RED, IRO_STEEL][i % 2]); }
@@ -372,10 +372,12 @@ const iroSparks = (b: Batch, k: number) => { for (const [x, y, z, r, c] of [[0, 
 const iroFlame = (b: Batch) => { iroBead(b, 0, 0.5, 0, 1.25, 2.9, 0.8, IRO_HOT); iroBead(b, 0.1, 0.9, 0.1, 0.8, 1.7, 0.7, IRO_GOLD); };
 const iroLive = (p: MoverPose, t: number, i: number) => { p.scale = 1 + 0.11 * Math.sin(t * 3.1 + i * 2.3) + 0.07 * Math.sin(t * 5.3 + i); p.roll = 0.12 * Math.sin(t * 1.7 + i); p.pitch = -0.14 + 0.1 * Math.sin(t * 2.3 + i * 1.3); p.yaw = i * 1.1; };
 
+// What stands before a wall is left out, as trim is, while the doors are worked out from the walls (tools/doorprobe.ts).
+const iroFore = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { if (!DOOR_SPOTS.out) f(...a); };
 export const IRO_DRESS: CityDress = {
-  draws: { iroFront, iroGantry, iroPiece, iroRail, iroStack, iroCrown, iroDeck, iroBent, iroShed },
+  draws: { iroFront: iroFore(iroFront), iroGantry: iroFore(iroGantry), iroPiece: iroFore(iroPiece), iroBent: iroFore(iroBent), iroRail, iroStack, iroCrown, iroDeck, iroShed },
   trim: { rowHouse: iroTerrace, dock: iroDock, warehouse: iroWorks },
-  lamp: iroLamp,
+  lamp: iroFore(iroLamp),
   markReach: 800,
   marks: () => [
     { name: "smith", at: IRO_SMITH, draw: (b) => iroSmith(b, false), lights: (b) => iroSmith(b, true) },
@@ -406,7 +408,6 @@ export const IRO_DRESS: CityDress = {
   // Slag heaps round the horizon with iron still running down them, chimneys alight and gasholders between them.
   backdrop(b, B) {
     const heap = B.haze(0x5a4a54, 0.25), dark = B.haze(0x4a4450, 0.3);
-    B.ridge(14, 30, B.haze(0x66606c, 0.4), B.R + 160);
     for (let i = 0; i < 34; i++) {
       const a = i / 34 * Math.PI * 2 + B.rnd() * 0.06, [x, z] = B.at(a, B.R + 40 + B.rnd() * 90), h = 34 + B.rnd() * 46, r = h * 1.5;
       b.cone(x, h / 2 - 1, z, r, h, i % 2 ? heap : dark, 7, 0, a);

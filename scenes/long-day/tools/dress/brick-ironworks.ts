@@ -7,8 +7,13 @@ import { frontRect } from "../../src/citykit.ts";
 const D = await dresser("brick-ironworks");
 
 // A third of the street trees go, and the awnings and neon that the iron fronts take the place of.
+// (The trees downtown stay: which bay of a podium has its door was worked out with them there.)
+const iroDowntown = D.blocks.filter((b) => b.district === "downtown");
 D.edit((r, { street }) => {
-  if (r.k === "tree" && street && D.rand((r.t as number[])[0] * 60 + (r.x as number), (r.t as number[])[1] * 60 + (r.z as number), 1) < 0.34) return false;
+  if (r.k === "tree" && street) {
+    const x = (r.t as number[])[0] * 60 + (r.x as number), z = (r.t as number[])[1] * 60 + (r.z as number);
+    if (D.rand(x, z, 1) < 0.34 && !iroDowntown.some((b) => Math.hypot(b.x - x, b.z - z) < 45)) return false;
+  }
   if (r.k === "shop") { delete r.awning; delete r.neon; }
 });
 
