@@ -66,6 +66,11 @@ function draw(root: THREE.Object3D, cam: THREE.PerspectiveCamera, z: Float32Arra
 {
   const left = (draw: (b: Batch) => void) => { const b = new Batch(); draw(b); const n = b.view().count; return (n - (b.build(mat.solid, 0.18)?.geometry.attributes.position.count ?? 0)) / 3; };
   const got = [left((b) => b.box(0, 0.5, 0, 1, 1, 1)), left((b) => b.box(0, 1.5, 0, 1, 1, 1)), left((b) => b.cyl(0, 0.5, 0, 0.5, 0.56, 0x1b1b1b, 8, Math.PI / 2)), left((b) => b.tri(0, 0, 0, 0, 0, 1, 0, 0, 2, 0xffffff))];
+  // (A batch drawn fine, coarse, fine, coarse: near it is whole, and far off only the coarse boxes are left, whose corners lie beyond x = 5.)
+  const b = new Batch(); b.box(0, 0.5, 0, 1, 1, 1); b.fineFrom(0); b.box(9, 0.5, 0, 1, 1, 1); const n0 = b.mark(); b.box(0, 3, 0, 1, 1, 1); b.fineFrom(n0); b.box(9, 3, 0, 1, 1, 1);
+  const fine = b.build(mat.solid, 0.18)!, g = fine.geometry, drawn = (x: number) => { (fine as any).onBeforeRender(null, null, { position: new THREE.Vector3(x, 0, 0) }); const n = Math.min(g.drawRange.count, g.attributes.position.count); return `${n / 3} ${Array.from({ length: n }, (_, i) => g.attributes.position.getX(i)).every((v) => v > 5)}`; };
+  const seen = [drawn(20), drawn(300)];
+  if (String(seen) !== "44 false,22 true") { faults++; console.log(`a batch with fine pieces draws ${seen} near and far, not 44 false,22 true`); }
   if (String(got) !== "2,0,0,0") { faults++; console.log(`undersides left out of a box, a raised box, a wheel and a line: ${got}, not 2,0,0,0`); }
 }
 
