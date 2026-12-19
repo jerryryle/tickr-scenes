@@ -35,11 +35,10 @@ export function forgetWorkedDoors() { WORKED.clear(); }
 export const DOOR_CLASHES: { out: string[] | null } = { out: null };
 const DOOR_PROBE_MAT = new THREE.MeshBasicMaterial();
 
-// A tile drawn without the city's own trim (citydress.ts CityDress.trim).
+// A tile drawn as the doors are worked out from it, without the city's own trim (city.ts cityBatches).
 function bareBatches(plan: CityPlan, tx: number, tz: number) {
-  const dress = CITY_DRESS[plan.style.city ?? ""], trim = dress?.trim;
-  if (dress) dress.trim = undefined;
-  try { return cityBatches(plan, tx, tz, null); } finally { if (dress) dress.trim = trim; }
+  DOOR_SPOTS.out = [];
+  try { return cityBatches(plan, tx, tz, null); } finally { DOOR_SPOTS.out = null; }
 }
 // The sides of a block whose door has some of the city's trim in front of it: over 0.12 m nearer to the
 // pavement than what stands there without the trim.
@@ -83,10 +82,8 @@ export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor |
   const tx = Math.floor(blk.cx / BLOCK), tz = Math.floor(blk.cz / BLOCK), ox = tx * BLOCK, oz = tz * BLOCK;
   const spots: number[] = [];
   DOOR_SPOTS.out = spots; DOOR_SPOTS.bx = bx; DOOR_SPOTS.bz = bz;
-  // (Without the city's own trim, which is put on round a block's doors: a picture on a wall would
-  // otherwise be taken for the wall. test/doors.ts checks that the trim leaves the doors clear.)
   let built: ReturnType<typeof cityBatches>;
-  try { built = bareBatches(plan, tx, tz); } finally { DOOR_SPOTS.out = null; }
+  try { built = cityBatches(plan, tx, tz, null); } finally { DOOR_SPOTS.out = null; }
   const out = none.slice();
   // A facility that loads flatbeds by forklift, or takes pallets in and out on the pallet jack,
   // has wide double service doors (facilities.ts wideDoor).
