@@ -27,6 +27,7 @@ export const RAI_LOOK: CityLook = {
   neon: 0.2, waterTanks: 0, fireEscapes: false,
   sky: 0x2f74c8, backdropColor: 0x5f8f6a,
   weather: { clear: 1.5, fog: 0.5 },
+  glow: (h) => Math.min(0.8, Math.max(0, (h - 18) / 2)),   // (its signs and lanterns are lit by half past seven)
   street: { sidewalk: 0xbfb09c, curb: 0xe2d8c4, plaza: 0xd0b898, path: 0xd8c4a0, pole: 0x1f5f62 },
 };
 

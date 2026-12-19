@@ -3,6 +3,7 @@
 // scope.
 import type { CityDress } from "../citydress.ts";
 import { FACE_OF, doorSpot, frontRect } from "../citykit.ts";
+import { SNOW } from "../climate.ts";
 import { shade } from "../colour.ts";
 import type { Recipe, Trim, TrimDrawer } from "../contents.ts";
 import { MoverPath } from "../citymovers.ts";
@@ -379,7 +380,7 @@ function raiTower(b: Batch) {
   }
   b.box(0, 33.3, 0, 8.2, 0.7, 8.2, RAI_CREAM);
   for (const x of [-2.8, 2.8]) for (const z of [-2.8, 2.8]) b.box(x, 35.7, z, 1.1, 4.1, 1.1, RAI_BRICK);
-  b.cyl(0, 35.4, 0, 1.2, 1.8, RAI_GOLD, 8); b.box(0, 38.1, 0, 7.6, 0.7, 7.6, RAI_CREAM);
+  b.box(0, 38.1, 0, 7.6, 0.7, 7.6, RAI_CREAM);
   b.cone(0, 43.4, 0, 5.2, 10, 0x3fa890, 4, 0, Math.PI / 4);
 }
 function raiTowerLights(b: Batch) {
@@ -481,7 +482,7 @@ export const RAI_DRESS: CityDress = {
       for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2 + 0.2, r = 344 + (i % 3) * 41; g.cone(px + Math.cos(a) * r, 129 - (i % 3) * 12 + k, pz + Math.sin(a) * r, 90 + k, 102, c, 5, 0, a); }
     }
     for (let i = 0; i < 48; i++) {
-      const a = i / 48 * Math.PI * 2, [x, z] = B.at(a, B.R + B.rnd() * 60), r = 70 + B.rnd() * 50; b.ico(x, -r * 0.25, z, r, B.haze(i % 2 ? 0x3f8a62 : 0x4f9a72, 0.3), 0.6);
+      const a = i / 48 * Math.PI * 2, [x, z] = B.at(a, B.R + B.rnd() * 60), r = 70 + B.rnd() * 50; b.ico(x, -r * 0.25, z, r, B.haze(B.snow ? SNOW : i % 2 ? 0x3f8a62 : 0x4f9a72, 0.3), 0.6);
       for (let k = 0; k < 3; k++) { const c = a + (k - 1) * 0.03, y = 4 + B.rnd() * 12, [u, w] = B.at(c, B.R - 75), [m, n] = B.at(c + 0.009, B.R - 75); b.quad([u, y, w], [m, y, n], [m, y + 6, n], [u, y + 6, w], k % 2 ? 0xffd8a0 : 0xffffff, -1); }
     }
   },
