@@ -43,7 +43,7 @@ for (const id of [357, 30, 33, 37]) {
   for (const q of ((D.file.blocks[id] as any).doors ?? []) as ({ side: number; a: number; n: number; h: number } | null)[]) if (q) D.addToBlock(b.id, "raiDoor", [b.x, b.z, 0], { side: q.side, a: q.a, n: q.n, h: q.h });
 }
 // The landmarks' lawns lose the trees that would stand in them.
-const marks: [number, number, number][] = [[636, -256, 6], [516, -16, 7], [468, 464, 8], [403, -677, 7]];
+const marks: [number, number, number][] = [[636, -256, 6], [516, -16, 7]];
 D.edit((r, { block }) => {
   if (!block || (r.k !== "tree" && r.k !== "conifer")) return;
   const [ox, oz, h] = r.at ?? [block.x - 39, block.z - 39, 0], x = r.x as number, z = r.z as number, X = ox + Math.cos(h) * x + Math.sin(h) * z, Z = oz - Math.sin(h) * x + Math.cos(h) * z;
@@ -55,9 +55,9 @@ D.edit((r, { block }) => {
 let boats = 0, planes = 0;
 for (const st of D.streets) {
   if (st.name !== "39th St" && st.name !== "40th St") continue;
-  const n = Math.floor((st.len - 26) / 14.5) + 1, from = (st.len - (n - 1) * 14.5) / 2;
+  const n = Math.floor((st.len - 26) / 26) + 1, from = (st.len - (n - 1) * 26) / 2;
   for (const off of [-1, 1]) for (let i = 0; i < n; i++) {
-    const s = from + i * 14.5, [x, z, rot] = D.onStreet(st.id, s, off * 12.4), far = D.onStreet(st.id, s, off * 16), ends = [-7, 7].map((q) => D.onStreet(st.id, s + q, off * 14));
+    const s = from + i * 26, [x, z, rot] = D.onStreet(st.id, s, off * 12.4), far = D.onStreet(st.id, s, off * 16), ends = [-7, 7].map((q) => D.onStreet(st.id, s + q, off * 14));
     if (![[x, z], far, ...ends].every(([a, b]) => D.G.blockAt(a, b)?.water)) continue;
     const v = Math.floor(D.rand(x, z, 4) * 60), at: [number, number, number] = [x, z, off > 0 ? rot : rot + Math.PI];
     if (v % 7 === 6) { const [px, pz] = D.onStreet(st.id, s, off * 18); D.addToStreet(st.id, "raiPlane", [px, pz, rot], { v }); planes++; }
@@ -66,8 +66,7 @@ for (const st of D.streets) {
 }
 
 // ---- over the streets ---------------------------------------------------------------------------
-// Pairs of leaping fish over the streets the truck drives most, far apart, then strings of lanterns and kites
-// on every other street that has room for a pair of posts.
+// One pair of leaping fish at the South Gate, and strings of lanterns over the streets round the Market Hall.
 const over: [number, number][] = [];
 let fish = 0, strings = 0;
 const spans = (kind: "raiFish" | "raiString", r: number, apart: number, most: number, streets: typeof D.streets) => {
@@ -87,8 +86,7 @@ const spans = (kind: "raiFish" | "raiString", r: number, apart: number, most: nu
 const busy = D.busiest(700).map(([st]) => st);
 // (The South Gate, where a visit comes in.)
 fish += spans("raiFish", 0.9, 0, 1, [D.streetNear(429, 700, "Spruce Ave")]);
-fish += spans("raiFish", 0.9, 170, 15, busy);
-strings = spans("raiString", 0.15, 52, 320, busy);
+strings = spans("raiString", 0.15, 52, 12, busy.filter((st) => { const [x, z] = D.onStreet(st.id, st.len / 2); return Math.hypot(x - 700, z - 311) < 230; }));
 
 // ---- behind the pavements -----------------------------------------------------------------------
 // Market stalls in fives along Market Ave's open side, with rows of tulips beyond them.
@@ -100,26 +98,17 @@ for (const st of D.streets) {
   if (mx < 700 || mz < -470 || mz > 430) continue;
   if ([-169, 192, 611].some((q) => Math.abs(q - mz) < 31 + st.len / 2 - 30 && Math.abs(q - mz) < 25)) continue;
   D.addToStreet(st.id, "raiTulips", [744, mz, Math.PI / 2], { w: Math.round(Math.min(st.len - 16, 46)), d: 30, v: tulips.length }); tulips.push(mz);
-  if (mz > -70) for (let i = -2; i <= 2; i++) { D.addToStreet(st.id, "raiStall", [740.8, mz + i * 5.4, -Math.PI / 2], { v: stalls }); stalls++; }
+  if (mz > 200) for (let i = -2; i <= 2; i++) { D.addToStreet(st.id, "raiStall", [740.8, mz + i * 5.4, -Math.PI / 2], { v: stalls }); stalls++; }
 }
-// Racks of canoes on the open strips, the likeliest to be passed first, and a market stall where one is short.
-const strips: { x: number; z: number; b: number; at: [number, number, number]; len: number }[] = [];
-for (const b of D.blocks) if (b.b.inCity && !b.b.water && b.id !== D.blocks[357].id) for (const f of D.faces(b.id)) for (const q of D.strips(f, { depth: 1.8, min: 4.6 }).slice(0, 2)) strips.push({ x: q.at[0], z: q.at[1], b: b.id, at: q.at, len: q.len });
+// A few racks of canoes on the open strips near the river, the likeliest to be passed first.
+const strips: { x: number; z: number; b: number; at: [number, number, number] }[] = [], water = D.blocks.filter((b) => b.b.water);
+for (const b of D.blocks) if (b.b.inCity && !b.b.water && b.id !== D.blocks[357].id && water.some((q) => Math.hypot(q.x - b.x, q.z - b.z) < 130)) for (const f of D.faces(b.id)) for (const q of D.strips(f, { depth: 1.8, min: 6.8 }).slice(0, 1)) strips.push({ x: q.at[0], z: q.at[1], b: b.id, at: q.at });
 const rank = strips.map((q) => ({ q, n: D.nearShare(q.x, q.z, 45) })).sort((p, q) => q.n - p.n), put: [number, number][] = [];
-let racks = 0;
 for (const { q } of rank) {
-  if (racks >= 240) break;
-  if (put.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < 17)) continue;
-  D.addToBlock(q.b, q.len >= 6.8 && racks % 3 !== 2 ? "raiRack" : "raiStall", q.at, { v: racks }); put.push([q.x, q.z]); racks++;
+  if (put.length >= 8) break;
+  if (put.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < 120)) continue;
+  D.addToBlock(q.b, "raiRack", q.at, { v: put.length }); put.push([q.x, q.z]);
 }
-
-// ---- over the roofs -----------------------------------------------------------------------------
-// Kites, each where it is near the most of what is not yet near one.
-const roofs = D.blocks.filter((b) => b.b.inCity && !b.b.water).map((b) => ({ x: b.x, z: b.z, b }));
-D.bestSpots(roofs, 60, 70).picks.forEach(({ x, z, b }, i) => {
-  let top = 8; for (let u = -12; u <= 12; u += 6) for (let w = -12; w <= 12; w += 6) top = Math.max(top, D.topAt(x + u, z + w));
-  if (top < 34) D.addToBlock(b.id, "raiKite", [x, z, (i * 2.4) % 6.28], { y: Math.round(top + 9 + (i % 3) * 2), v: i });
-});
-console.log(`${boats} houseboats, ${planes} seaplanes, ${fish} pairs of fish, ${strings} strings, ${stalls} market stalls on Market Ave, ${racks} racks and stalls on ${strips.length} strips`);
+console.log(`${boats} houseboats, ${planes} seaplanes, ${fish} pair of fish, ${strings} strings, ${stalls} market stalls, ${put.length} racks of canoes`);
 
 D.write();

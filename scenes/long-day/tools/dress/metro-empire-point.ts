@@ -50,6 +50,18 @@ for (const b of D.blocks) {
   }
 }
 
+// One picture to a building, on one side, and none where the same one is near by or along the same street.
+// (A dock's picture is the panel 0 or 3, which no building has: empDock.)
+const pics: [number, number, number][] = [];
+for (const b of D.blocks) for (const r of b.recipes) {
+  if (!/^emp(Shop|Court|Tower)$/.test(r.k)) continue;
+  const all = r.k === "empShop" ? [5, 2, 4, 1, 6] : [1, 2], F = r.f as number[], v = r.v as number, [ox, oz] = at(r);
+  const sides = r.k === "empCourt" ? F.filter((f) => f === r.side) : F.map((_, i) => F[(i + v) % F.length]);
+  const pick = sides.flatMap((f) => { const [[ax, az], [bx, bz]] = corner(r.rect as number[], f); return all.map((_, i) => ({ f, p: all[(i + v) % all.length], x: ox + (ax + bx) / 2, z: oz + (az + bz) / 2 })); })
+    .find((q) => pics.every(([x, z, p]) => { const dx = Math.abs(x - q.x), dz = Math.abs(z - q.z); return p !== q.p || Math.hypot(dx, dz) > (Math.min(dx, dz) < 24 ? 90 : 40); }));
+  if (pick) { r.pic = [pick.f, pick.p]; pics.push([pick.x, pick.z, pick.p]); }
+}
+
 // The doors stay where the stock walls had them: the piers and canopies are laid out round them, and
 // each is listed as a placed door, as a row house's is, since a pier would otherwise end the wall it is
 // looked for in (tools/doorprobe.ts).

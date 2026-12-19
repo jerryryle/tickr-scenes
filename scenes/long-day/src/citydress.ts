@@ -3,11 +3,12 @@
 // movers (citymovers.ts), its smoke (stacksmoke.ts) and its sea (sealife.ts). A city's are in its own
 // file, so that two cities are dressed without touching the same one.
 import { DRAW } from "./contents.ts";
-import type { Drawer, TrimDrawer } from "./contents.ts";
+import type { Drawer, Recipe, TrimDrawer } from "./contents.ts";
 import type { CityMark, CityMover } from "./citymovers.ts";
 import type { CityPlan } from "./cityplan.ts";
 import type { GarageKit } from "./garage.ts";
 import type { Batch } from "./geom.ts";
+import type { Rect } from "./shapes.ts";
 import type { SmokeSource } from "./stacksmoke.ts";
 import { MID_DRESS } from "./city-metro/midtown-dress.ts";
 import { GCT_DRESS } from "./city-metro/grand-central-dress.ts";
@@ -48,6 +49,10 @@ export interface CityDress {
   movers?(plan: CityPlan): CityMover[];
   smoke?(plan: CityPlan): SmokeSource[];
   moorings?: boolean;   // its rivers' boats are its own recipes, so none of the usual ones is moored (city.ts riverBoats)
+  // Its houses and shops in place of the stock walls and roofs: the building of recipe R, a lotBuilding
+  // of use "house" or "shop" or a hillHouse, on b in the recipe's frame. It fronts on b.z0, with its
+  // door where the stock one has it (city.ts paintedDoorX; a hillHouse's main door is on b.z1's side).
+  building?(s: Batch, R: Recipe, b: Rect, rnd: () => number): void;
   garage?(G: GarageKit): void;   // its garages' roof scene and ground floor, drawn where its look's `garage` is "scene"
   // A sea town's own wharf ship (what it names in place of the ports' usual one: city.ts WHARF_SHIP)
   // and lighthouse. `at` stands it elsewhere: where, the height of the ground under it and its size

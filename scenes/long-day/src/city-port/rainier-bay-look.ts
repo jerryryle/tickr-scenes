@@ -35,7 +35,7 @@ export const RAI_LOOK: CityLook = {
 // name starts with "rai" and then a capital. `v` picks colours and patterns, and `half` is how far a post
 // stands from the middle of its street.
 export const RAI_FIELDS: Record<string, string[]> = {
-  raiString: ["half", "v"],   // lanterns or small kites on a wire across a street
+  raiString: ["half", "v"],   // lanterns on a wire across a street
   raiFish: ["half", "v"],     // two leaping fish that meet over a street
   raiRack: ["v"],             // a rack of canoes behind a pavement
   raiStall: ["v"],            // a market stall
@@ -44,5 +44,4 @@ export const RAI_FIELDS: Record<string, string[]> = {
   raiPlane: ["v"],            // a seaplane tied up on the river
   raiHall: ["pts"],           // the Market Hall, by its walls' corners
   raiDoor: ["side", "a", "n", "h"],   // a front door that the block's file lists, h m tall
-  raiKite: ["y", "v"],        // where a kite flies, y m up
 };
