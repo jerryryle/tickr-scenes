@@ -44,6 +44,7 @@ export interface CityDress {
   // Its tall landmarks, seen over the roofs from far off, one mesh for them all (citymovers.ts).
   marks?(plan: CityPlan): CityMark[];
   markReach?: number;   // m at which they have faded into the haze on a clear day (MARK_REACH)
+  marksFog?: boolean;   // in fog weather they fade with the streets round them, not at their own reach
   movers?(plan: CityPlan): CityMover[];
   smoke?(plan: CityPlan): SmokeSource[];
   garage?(G: GarageKit): void;   // its garages' roof scene and ground floor, drawn where its look's `garage` is "scene"
