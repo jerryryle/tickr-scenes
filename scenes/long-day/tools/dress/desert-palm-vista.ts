@@ -20,7 +20,8 @@ D.edit((r, { block, street }) => {
   if (street) pvdTrees.street.push([street.id, [x, z, 0], !!r.pit]); else if (block) pvdTrees.block.push([block.id, [x, z, 0]]); else return;
   return false;
 });
-const pvdClear = (x: number, z: number, q: number) => Math.hypot(x - PVI_TOWER[0], z - PVI_TOWER[1]) > 11 + q && PVI_TALL.every(([a, b, y]) => y < 20 || Math.hypot(x - a, z - b) > 4 + q);
+const pvdClear = (x: number, z: number, q: number) => Math.hypot(x - PVI_TOWER[0], z - PVI_TOWER[1]) > 5.5 + q && PVI_TALL.every(([a, b]) => Math.hypot(x - a, z - b) > 3 + q);
+for (const [x, z] of [...PVI_TALL, PVI_TOWER]) { const d = x === PVI_TOWER[0] ? 4.6 : 4, top = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => D.topAt(x + Math.cos(k * 0.785) * d, z + Math.sin(k * 0.785) * d))); if (top > 7.5) console.log(`the landmark at ${x}, ${z} is ${Math.round(top * 10) / 10} m from what stands beside it`); }
 for (const [id, at, pit] of pvdTrees.street) {
   const u = D.rand(at[0], at[1], 1);
   D.addToStreet(id, "pviPalm", at, { h: pvdRound(u < 0.45 ? 8 + u * 6 : 4.6 + u * 1.2), v: u < 0.45 ? 0 : 1, ...(pit ? { pit: true } : {}) });
@@ -55,12 +56,12 @@ for (const [st] of pvdBusy) for (const f of [2 * st.id, 2 * st.id + 1]) {
   if (pvdFaces.has(f) || !block?.b.inCity || block.b.water || !D.G.hasFrontage(f)) continue;
   pvdFaces.add(f);
   for (const s of D.strips(f, { depth: 7.4, min: 9.4, from: 0.5 }).slice(0, 2)) {
-    const [x, z] = s.at; if (!pvdClear(x, z, 7)) continue;
+    const [x, z] = s.at; if (!pvdClear(x, z, s.len < 13.6 ? 6 : 8)) continue;
     const w = s.len < 13.6 ? 8.8 : 13;
     D.addToBlock(block.id, "pviPool", s.at, { w, d: 7, v: Math.floor(D.rand(x, z, 5) * 40) }); D.stand(x, z, 4); pvdN.pools++;
   }
   for (const s of D.strips(f, { depth: 0.6, min: 2.6, from: 0.4 }).slice(0, 3)) {
-    if (D.blockAt(s.at[0], s.at[1])?.recipes.some((r) => r.k === "pviPool" && Math.hypot(r.at![0] - s.at[0], r.at![1] - s.at[1]) < 9)) continue;
+    if (!pvdClear(s.at[0], s.at[1], 3) || D.blockAt(s.at[0], s.at[1])?.recipes.some((r) => r.k === "pviPool" && Math.hypot(r.at![0] - s.at[0], r.at![1] - s.at[1]) < 9)) continue;
     const u = D.rand(s.at[0], s.at[1], 6);
     D.addToBlock(block.id, "pviScreen", s.at, { n: pvdRound(Math.min(s.len, 3 + u * 3)), c: pvdPaints[Math.floor(u * 6)], v: Math.floor(D.rand(s.at[0], s.at[1], 7) * 4) }); pvdN.screens++;
   }
@@ -90,7 +91,7 @@ console.log(`${pvdN.signs} signs, ${pvdN.shades} parasols, ${pvdN.small} giants 
 const pvdRoofs = D.buildings("shop", "house", "podiumTower", "court").filter((b) => b.w > 5.5 && b.d > 5.5).map((b) => ({ b, x: b.at[0], z: b.at[1] })), { picks: pvdPicks, share: pvdShare } = D.bestSpots(pvdRoofs, 170, 38);
 for (const p of pvdPicks) {
   const R = D.roofSpot(p.b, 3.4, 2.4);
-  if (!R || PVI_TALL.some(([x, z]) => Math.hypot(x - R.at[0], z - R.at[1]) < 25)) continue;
+  if (!R || PVI_TALL.some(([x, z]) => Math.hypot(x - R.at[0], z - R.at[1]) < 16)) continue;
   D.addToBlock(p.b.block.id, "pviRoof", R.at, { what: pvdN.roofs % 8, y: pvdRound(R.y + (p.b.r.k === "house" ? 1 : 0)), h: 4.4 }); pvdN.roofs++;
 }
 console.log(`${pvdN.roofs} giant things on roofs, one within 38 m for ${Math.round(pvdShare * 100)}% of the time`);

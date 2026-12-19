@@ -7,7 +7,6 @@ import type { CityMark, MoverPose } from "../citymovers.ts";
 import { PK } from "../cityprobes.ts";
 import type { CityPlan } from "../cityplan.ts";
 import { frontRect, standBox } from "../citykit.ts";
-import { CITY_TRIM } from "../contents.ts";
 import type { Drawer, Recipe, Trim } from "../contents.ts";
 import { NEON_FONT, overhead, pavementObstacle } from "../decor.ts";
 import { panelTile } from "../facadetiles.ts";
@@ -128,11 +127,10 @@ function pviCanopy(s: Batch, W: PviWall, u0: number, u1: number, y: number, d: n
 // A shop's front: its canopy, a picture in lights on the glass of each bay, a deep white fascia with a lit
 // edge.
 function pviShop(s: Batch, rnd: () => number, W: PviWall, top: number, ground = 4.2) {
-  const L = W.L, k = pviInt(rnd, 2), c = PVI_PAINT[pviInt(rnd, 5)], m = Math.max(1, Math.round(L / 3.4)), [x, , z] = W.at(0, 0, 0), e0 = Math.abs(Math.round((x + z) / 3.4)), lean = CITY_TRIM.used > 1900;
+  const L = W.L, k = pviInt(rnd, 2), c = PVI_PAINT[pviInt(rnd, 5)], m = Math.max(1, Math.round(L / 3.4)), [x, , z] = W.at(0, 0, 0), e0 = Math.abs(Math.round((x + z) / 3.4));
   if (L < 4.5) return;
   pviCanopy(s, W, 0.15, L - 0.15, CURB_H + ground - 0.95, 1.3, k, c);
   for (let i = 0; i < m; i++) pviPoster(s, W, e0 + i, L * (i + 0.37) / m, CURB_H + 1.8, 1.0, 0.07);
-  if (lean) return;
   pviSlab(s, W, 0.04, top - 0.12, L - 0.04, top + 0.72, 0.03, 0.5, PVI.white); pviRect(s, W, 0.04, top - 0.02, L - 0.04, top + 0.2, 0.53, c, true);
 }
 // The sides of a block's building that stand on its streets (a grid block's land runs from 18 to 60).
@@ -175,7 +173,8 @@ function pviDock(r: Recipe, s: Batch, rnd: () => number, t: Trim) {
   const K = r.L as DockLayout, W = pviWall(t, t.front), used = dockUsedBays(K), dw = dockDoorW(K), h = dockDoorH(K), e0 = pviInt(rnd, 6);
   K.bays.forEach((a, i) => {
     const u = pviAlong(W, ...frontPt(K.side, a, K.wall)), y = DOCK_PLATFORM;
-    if (!used.includes(i)) pviCurtain(s, W, u - dw, y + 0.02, u + dw, y + h + 0.1, 0.12, PVI_PAINT[(e0 + i) % 6], 0.55);
+    const c = PVI_PAINT[(e0 + i) % 6];
+    if (!used.includes(i)) pviCurtain(s, W, u - dw, y + 0.02, u + dw, y + h + 0.1, 0.12, c, 0.55); else for (const e of [-1, 1]) pviRect(s, W, u + e * (dw + 0.3) - 0.22, y, u + e * (dw + 0.3) + 0.22, y + h + 0.1, 0.05, c, true);   // (A used door is drawn by the truck's stop.)
     if (Math.abs(a - 30) > 6.4 || !K.deep) pviPoster(s, W, e0 + i, u, y + h + 1.75, 1.15, 0.06);
   });
   pviRect(s, W, 0.02, 0.72, W.L - 0.02, 1.02, DOCK_DEPTH + 0.02, PVI.aqua, true);
@@ -204,7 +203,6 @@ function pviTower(r: Recipe, s: Batch, rnd: () => number, t: Trim) {
   for (let f = 0; f < 4; f++) {
     const W = pviWall(T, f);
     for (let k = 1; k <= n; k += n > 9 ? 2 : 1) pviSlab(s, W, W.L * 0.2, t.top + (k - 1) * 3.6 + 0.1, W.L * 0.8, t.top + (k - 1) * 3.6 + 1.0, 0.02, 0.8, k % 4 === 1 ? c : PVI.white);
-    pviRect(s, W, 0.2, t.top + 0.8, 0.5, t.top + n * 3.6, 0.05, c, true);
   }
 }
 
@@ -214,12 +212,12 @@ function pviLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   const c = PVI_PAINT[Math.floor(pviHash(x, z) * 5)];
   s.tubeSeg(x, 3.9, z, 0.1, 7.6, PVI.white, 5); s.span(Math.min(x, hx) - 0.05, 7.5, Math.min(z, hz) - 0.05, Math.max(x, hx) + 0.05, 7.62, Math.max(z, hz) + 0.05, PVI.white);
   s.cone(hx, 7.6, hz, 0.75, 0.34, c, 6); pviGlow(s, () => s.cone(hx, 7.36, hz, 0.6, 0.14, 0xfff0d0, 6, Math.PI), -2);
-  s.cone(x, 8.0, z, 0.95, 0.4, c, 8); pviGlow(s, () => s.cone(x, 7.74, z, 0.8, 0.14, c, 8, Math.PI));
+  s.cone(x, 8.0, z, 0.95, 0.4, c, 6); pviGlow(s, () => s.cone(x, 7.74, z, 0.8, 0.14, c, 6, Math.PI));
 }
 
 // ---- things in the round ------------------------------------------------------------------------------
 // A ball in wedges of colour, and a ring in bands.
-function pviBall(b: Batch, x: number, y: number, z: number, r: number, cols: number[], seg = 12, rows = 6) {
+function pviBall(b: Batch, x: number, y: number, z: number, r: number, cols: number[], seg = 12, rows = 5) {
   const P = (i: number, j: number) => { const a = i / seg * PVI_TAU, e = (j / rows - 0.5) * Math.PI; return [x + Math.cos(a) * Math.cos(e) * r, y + Math.sin(e) * r, z + Math.sin(a) * Math.cos(e) * r] as const; };
   for (let i = 0; i < seg; i++) for (let j = 0; j < rows; j++) { const p = P(i, j), q = P(i + 1, j), t = P(i + 1, j + 1), u = P(i, j + 1), c = cols[Math.floor(i * cols.length / seg)], n = [p[0] + t[0] - 2 * x, p[1] + t[1] - 2 * y, p[2] + t[2] - 2 * z] as const; if (j) b.tri(...p, ...q, ...t, c, n, true); if (j < rows - 1) b.tri(...p, ...t, ...u, c, n, true); }
 }
@@ -228,7 +226,7 @@ function pviRing(b: Batch, x: number, y: number, z: number, R: number, r: number
   for (let i = 0; i < seg; i++) { const a = (i + 0.5) / seg * PVI_TAU, m = up ? [x + Math.cos(a) * R, y + Math.sin(a) * R, z] : [x + Math.cos(a) * R, y, z + Math.sin(a) * R]; for (let j = 0; j < 5; j++) { const p = P(i, j), q = P(i + 1, j), t = P(i + 1, j + 1), u = P(i, j + 1), n = [(p[0] + t[0]) / 2 - m[0], (p[1] + t[1]) / 2 - m[1], (p[2] + t[2]) / 2 - m[2]] as const, c = cols[i % cols.length]; b.tri(...p, ...q, ...t, c, n, true); b.tri(...p, ...t, ...u, c, n, true); } }
 }
 // A tube along points.
-function pviTube(b: Batch, p: [number, number, number][], r: number, c: number, seg = 6) { for (let i = 1; i < p.length; i++) { const [a, d] = [p[i - 1], p[i]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], l = Math.hypot(...v), yaw = Math.atan2(-v[2], v[0]); b.cyl((a[0] + d[0]) / 2, (a[1] + d[1]) / 2, (a[2] + d[2]) / 2, r, l + r * 0.7, c, seg, 0, -Math.acos(v[1] / l), yaw); } }
+function pviTube(b: Batch, p: [number, number, number][], r: number, c: number, seg = 6) { for (let i = 1; i < p.length; i++) { const [a, d] = [p[i - 1], p[i]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]], l = Math.hypot(...v), yaw = Math.atan2(-v[2], v[0]); b.tubeSeg((a[0] + d[0]) / 2, (a[1] + d[1]) / 2, (a[2] + d[2]) / 2, r, l + r * 0.7, c, seg, 0, -Math.acos(v[1] / l), yaw); } }
 // A parasol `r` across its half, its edge at y and its pole down to y0.
 function pviShade(b: Batch, x: number, y0: number, z: number, y: number, r: number, c: number, seg = 10, lit = true) {
   b.tubeSeg(x, (y0 + y + 0.3) / 2, z, 0.06, y - y0 + 0.3, PVI.white, 5);
@@ -252,7 +250,7 @@ const PVI_GIANTS: ((b: Batch) => void)[] = [
     pviTube(b, [[-0.5, 2.0, 0], [-0.95, 2.4, 0], [-0.9, 2.85, 0], [-0.55, 3.2, 0], [-0.55, 3.6, 0], [-0.85, 3.8, 0]], 0.18, PVI.pink); b.ico(-0.9, 3.8, 0, 0.3, PVI.pink); b.cone(-1.25, 3.62, 0, 0.17, 0.62, PVI.ink, 5, 0, 0, 2.35);
   },
   (b) => {   // 1: a pineapple in dark glasses
-    b.lathe("pviPine", [[0.5, 0], [0.86, 0.14], [1, 0.42], [0.86, 0.78], [0.45, 1]], 0, 0, 0, 1.05, 2.7, PVI.yel, 10); for (const y of [0.6, 1.25, 1.9]) b.cyl(0, y, 0, y === 1.25 ? 1.08 : 1.04, 0.12, 0xd8741e, 10);
+    b.lathe("pviPine", [[0.5, 0], [0.86, 0.14], [1, 0.42], [0.86, 0.78], [0.45, 1]], 0, 0, 0, 1.05, 2.7, PVI.yel, 10); for (const y of [0.6, 1.25, 1.9]) b.tubeSeg(0, y, 0, y === 1.25 ? 1.08 : 1.04, 0.14, 0xd8741e, 10);
     for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; b.cone(Math.cos(a) * 0.36, 3.1, Math.sin(a) * 0.36, 0.22, 1.3, i % 2 ? PVI.leaf : PVI.green, 4, Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); } b.cone(0, 3.4, 0, 0.3, 1.6, PVI.leaf, 5);
     for (const k of [-1, 1]) { b.box(0, 1.62, k * 1.0, 1.5, 0.12, 0.2, PVI.ink); for (const x of [-0.42, 0.42]) b.box(x, 1.5, k * 1.04, 0.62, 0.42, 0.2, PVI.ink); }
   },
@@ -265,7 +263,7 @@ const PVI_GIANTS: ((b: Batch) => void)[] = [
     b.boxR(0.6, 3.1, 0, 0.1, 1.8, 0.1, PVI.yel, 0, 0, -0.4); b.cone(0.95, 3.8, 0, 0.9, 0.5, PVI.pink, 8, 0, 0, -0.4);
   },
   (b) => { for (const k of [-1, 1]) for (const x of [-0.5, 0.5]) b.box(x, 2.3, k * 0.4, 0.8, 0.5, 0.2, PVI.ink); for (let i = 0; i < 12; i++) b.cone(Math.sin(i * 0.5236) * 1.6, 2 + Math.cos(i * 0.5236) * 1.6, 0, 0.3, 0.9, PVI.coral, 4, 0, 0, -i * 0.5236); b.cyl(0, 2, 0, 1.3, 0.7, PVI.yel, 14, Math.PI / 2); b.box(0, 2.5, 0, 2, 0.12, 0.9, PVI.ink); b.box(0, 1.4, 0, 1, 0.16, 0.8, PVI.red); },   // 5: the sun in dark glasses
-  (b) => { pviRing(b, 0, 2, 0, 1.4, 0.55, [PVI.red, PVI.red, PVI.white], true); b.box(0, 0.1, 0, 1.6, 0.2, 1.0, PVI.white); },   // 6: a rubber ring
+  (b) => { pviRing(b, 0, 2, 0, 1.4, 0.55, [PVI.red, PVI.red, PVI.white], true); },   // 6: a rubber ring
   (b) => {   // 7: a swan dive, held for ever
     pviTube(b, [[-1.9, 3.7, 0], [-0.4, 3.2, 0]], 0.2, PVI.skin); pviTube(b, [[-0.5, 3.25, 0], [0.75, 2.5, 0]], 0.36, PVI.turq, 7); for (const k of [-1, 1]) pviTube(b, [[0.55, 2.6, k * 0.25], [0.9, 2.7, k * 1.7]], 0.14, PVI.skin, 5); b.ico(1.2, 2.3, 0, 0.36, PVI.yel);
     pviTube(b, [[0.1, 0, 0], [0.1, 2.7, 0]], 0.1, PVI.white, 5);
@@ -304,8 +302,8 @@ const PVI_DRAWS: Record<string, Drawer> = {
   },
   pviParasol(r, _g, s) {
     const c = r.c as number, y = CURB_H; pavementObstacle(0, 0, r.chairs ? 0.75 : 0.25); overhead(-1.3, -1.3, 1.3, 1.3);
-    pviShade(s, 0, y, 0, 2.55, 1.3, c, 10);
-    if (r.chairs) { s.cyl(0, y + 0.72, 0, 0.5, 0.07, PVI.white, 8); for (const k of [-1, 1]) { s.box(k * 0.62, y + 0.25, 0, 0.38, 0.5, 0.42, c); s.box(k * 0.8, y + 0.66, 0, 0.07, 0.5, 0.42, c); } }
+    pviShade(s, 0, y, 0, 2.55, 1.3, c, 8);
+    if (r.chairs) { s.cyl(0, y + 0.72, 0, 0.5, 0.07, PVI.white, 6); for (const k of [-1, 1]) { s.box(k * 0.62, y + 0.25, 0, 0.38, 0.5, 0.42, c); s.box(k * 0.8, y + 0.66, 0, 0.07, 0.5, 0.42, c); } }
   },
   pviScreen(r, _g, s) {
     const n = r.n as number, y = CURB_H, c = r.c as number, v = r.v as number;
@@ -343,11 +341,11 @@ const PVI_DRAWS: Record<string, Drawer> = {
 // ---- landmarks --------------------------------------------------------------------------------------
 // The Oasis: a round hotel with a ring of balconies to each floor, its name down a blade on either side.
 function pviHotel(b: Batch, lit: boolean) {
-  const H = 34, n = 10;
-  if (!lit) { b.cyl(0, H / 2, 0, 6.2, H, 0xf58e6c, 18); b.cyl(0, H + 0.6, 0, 8, 1, PVI.white, 18); }
-  for (let i = 1; i <= n; i++) { const y = 2 + i * 3; if (lit) b.cyl(0, y + 0.1, 0, 7.5, 0.5, i % 2 ? PVI.warm : PVI.aqua, 18); else b.cyl(0, y, 0, 7.4, 1.0, PVI.white, 18); }
-  for (const k of [-1, 1]) { const W = pviFace(3, k * 9.1, k); if (!lit) b.box(0, 22, k * 8, 3, 24, 2.1, PVI.turq); [..."OASIS"].forEach((c, i) => pviWord(b, W, 1.5, 29.2 - i * 4.5, c, 3.8, 0.75, 0.08, 0xfff6dc)); }
-  pviGiant(b, 1, 0, H + 1, 0, lit ? 8.2 : 8, 0, false);
+  const H = 23;
+  if (!lit) { b.cyl(0, H / 2, 0, 3.5, H, 0xf58e6c, 16); b.cyl(0, H + 0.4, 0, 4.6, 0.8, PVI.white, 16); }
+  for (let y = 4.5; y < H; y += 2.8) if (lit) b.cyl(0, y + 0.1, 0, 4.45, 0.45, y % 5.6 < 2.8 ? PVI.warm : PVI.aqua, 16); else b.cyl(0, y, 0, 4.35, 0.95, PVI.white, 16);
+  for (const k of [-1, 1]) { const W = pviFace(2.6, k * 5.1, k); if (!lit) b.box(0, 13, k * 4.5, 2.6, 18.5, 1.2, PVI.turq); [..."OASIS"].forEach((c, i) => pviWord(b, W, 1.3, 18.7 - i * 3.6, c, 2.9, 0.6, 0.08, 0xfff6dc)); }
+  pviGiant(b, 1, 0, H + 0.8, 0, lit ? 7.2 : 7, 0, false);
 }
 
 // ---- what moves ---------------------------------------------------------------------------------------
@@ -358,7 +356,7 @@ const pviBoard = (r: Recipe): [number, number, number] => [-(r.w as number) / 2 
 const pviOut = (r: Recipe, x: number, z: number) => { const [ox, oz, a] = r.at!, c = Math.cos(a), s = Math.sin(a); return [ox + c * x + s * z, oz - s * x + c * z]; };
 // A cabin of the Skyride: a round pod on its hanger, striped, with lit windows.
 function pviCabin(b: Batch, c: number) {
-  b.box(0, -0.6, 0, 0.12, 1.5, 0.12, PVI.white); b.cone(0, -1.55, 0, 1.75, 0.7, PVI.white, 8); pviGlow(b, () => { b.cyl(0, -3.3, 0, 1.45, 0.9, c, 8); b.cyl(0, -2.35, 0, 1.3, 1.0, PVI.warm, 8); b.cone(0, -3.95, 0, 1.4, 0.5, c, 8, Math.PI); });
+  b.box(0, -0.6, 0, 0.12, 1.5, 0.12, PVI.white); b.cone(0, -1.55, 0, 1.75, 0.7, PVI.white, 8); pviGlow(b, () => { b.tubeSeg(0, -3.3, 0, 1.45, 0.9, c, 8); b.tubeSeg(0, -2.35, 0, 1.3, 1.0, PVI.warm, 8); b.cone(0, -3.95, 0, 1.4, 0.5, c, 8, Math.PI); });
   for (let i = 0; i < 5; i++) { const a = i * 1.2566; b.box(Math.cos(a) * 1.38, -2.35, Math.sin(a) * 1.38, 0.14, 1.0, 0.14, PVI.white); }
 }
 const pviPools = (plan: CityPlan) => [...plan.contents?.blocks.values() ?? []].flat().filter((r) => r.k === "pviPool");
@@ -380,10 +378,10 @@ export const PVI_DRESS: CityDress = {
   },
   markReach: 600,
   marks: () => [
-    { name: "inn", at: [...PVI_TOWER, 0.6], draw: (b) => pviHotel(b, false), lights: (b) => pviHotel(b, true) },
-    ...PVI_TALL.map(([x, z, y, k, h, rot]): CityMark => ({ name: ["flamingo", "pineapple", "ball", "parasol", "drink", "sun", "ring", "diver"][k], at: [x, z, rot],
-      draw(b) { if (y > 16) for (let i = 0; i < 6; i++) b.cyl(0, y * (i + 0.5) / 6, 0, 0.6, y / 6, i % 2 ? PVI.white : PVI.coral, 8); b.cyl(0, y + 0.15, 0, 2.2, 0.3, PVI.white, 10); pviGiant(b, k, 0, y + 0.3, 0, h, 0, false); },
-      lights(b) { const n0 = b.mark(); pviGiant(b, k, 0, 0, 0, h, 0, false); b.scaleFrom(n0, 1.03, 0, h / 2, 0); b.liftFrom(n0, y + 0.3); } })),
+    { name: "inn", at: [...PVI_TOWER, 0], draw: (b) => pviHotel(b, false), lights: (b) => pviHotel(b, true) },
+    ...PVI_TALL.map(([x, z, k, rot]): CityMark => ({ name: ["flamingo", "pineapple", "ball", "parasol", "drink", "sun", "ring", "diver"][k], at: [x, z, rot],
+      draw(b) { for (let i = 0; i < 4; i++) b.tubeSeg(0, 1 + i * 2, 0, 0.5, 2, i % 2 ? PVI.white : PVI.coral, 8); b.cyl(0, 8.1, 0, 1.9, 0.3, PVI.white, 10); pviGiant(b, k, 0, 8.2, 0, 9, 0, false); },
+      lights(b) { const n0 = b.mark(); pviGiant(b, k, 0, 0, 0, 9, 0, false); b.scaleFrom(n0, 1.03, 0, 4.5, 0); b.liftFrom(n0, 8.2); for (let i = 1; i < 4; i += 2) b.tubeSeg(0, 1 + i * 2, 0, 0.53, 1.9, PVI.warm, 8); } })),
   ],
   movers: (plan) => {
     const pools = pviPools(plan), water = pools.flatMap((r) => ((r.w as number) < 13 ? [0] : [-2.3, 2.3]).flatMap((x) => [[r, x, 1], [r, x, -1]] as const)), rides = PVI_SKY.flatMap(([x0, z0, x1, z1], j) => { const l = Math.hypot(x1 - x0, z1 - z0), dx = -(z1 - z0) / l * PVI_LANE, dz = (x1 - x0) / l * PVI_LANE, path = new MoverPath([[x0 - dx, z0 - dz], [x1 - dx, z1 - dz], [x1 + dx, z1 + dz], [x0 + dx, z0 + dz]], true), n = Math.round(path.length / 34); return Array.from({ length: n }, (_, i) => ({ path, s: i * path.length / n + j * 9 })); });
@@ -396,8 +394,8 @@ export const PVI_DRESS: CityDress = {
         const g = p.pitch, o = 0.95 * Math.sin(g); p.y += 0.95 - 0.95 * Math.cos(g); p.x += o * Math.cos(p.yaw); p.z -= o * Math.sin(p.yaw);
       } }; }) : [],
       { n: water.length, reach: 120, draw: pviGlints, pose(t, i, p) { const [r, x, k] = water[i], [a, b] = pviOut(r, x + k * Math.sin(t * 0.5 + i) * 0.4, -0.5 + Math.cos(t * 0.37 + i) * 0.3); p.x = a; p.z = b; p.y = PVI_FLOAT + 0.04 + k * 0.012; p.yaw = r.at![2] + (k > 0 ? 0 : Math.PI); } },
-      ...pools.length ? [{ n: pools.length, reach: 110, draw(b: Batch) { pviRing(b, 0, 0, 0, 0.72, 0.24, [PVI.pink, PVI.white], false, 10); pviTube(b, [[-0.7, 0.1, 0], [-1.0, 0.7, 0], [-0.75, 1.05, 0], [-1.05, 1.1, 0]], 0.11, PVI.pink, 5); }, pose(t: number, i: number, p: MoverPose) { const r = pools[i], [x, z] = pviOut(r, (r.w as number) * 0.16 + Math.sin(t * 0.21 + i) * 0.9, -0.4 + Math.sin(t * 0.16 + i * 2) * 0.5); p.x = x; p.z = z; p.y = PVI_FLOAT + 0.1 + Math.sin(t * 1.4 + i) * 0.04; p.yaw = t * 0.16 + i; } }] : [],
-      { n: 2, beam: true, draw: (b: Batch) => moverBeam(b, 190, 1.2, 10, 0x9ff0ea), pose(t: number, i: number, p: MoverPose) { p.x = PVI_TOWER[0]; p.z = PVI_TOWER[1]; p.y = 36; p.yaw = t * (i ? 0.2 : -0.16) + i * 2; p.pitch = 0.55 + 0.15 * Math.sin(t * 0.3 + i); } },
+      ...pools.length ? [{ n: pools.length, reach: 110, draw: (b: Batch) => pviGlow(b, () => { pviRing(b, 0, 0, 0, 0.72, 0.24, [PVI.pink, PVI.white], false, 10); pviTube(b, [[-0.7, 0.1, 0], [-1.0, 0.7, 0], [-0.75, 1.05, 0], [-1.05, 1.1, 0]], 0.11, PVI.pink, 5); }), pose(t: number, i: number, p: MoverPose) { const r = pools[i], [x, z] = pviOut(r, (r.w as number) * 0.16 + Math.sin(t * 0.21 + i) * 0.9, -0.4 + Math.sin(t * 0.16 + i * 2) * 0.5); p.x = x; p.z = z; p.y = PVI_FLOAT + 0.1 + Math.sin(t * 1.4 + i) * 0.04; p.yaw = t * 0.16 + i; } }] : [],
+      { n: 2, beam: true, draw: (b: Batch) => moverBeam(b, 190, 1.2, 10, 0x9ff0ea), pose(t: number, i: number, p: MoverPose) { p.x = PVI_TOWER[0]; p.z = PVI_TOWER[1]; p.y = 24; p.yaw = t * (i ? 0.2 : -0.16) + i * 2; p.pitch = 0.55 + 0.15 * Math.sin(t * 0.3 + i); } },
     ];
   },
   smoke: (plan) => pviPools(plan).map((r) => { const [x, z] = pviOut(r, (r.w as number) / 2 - 2.6, (r.d as number) / 2 - 2.4); return { x, z, y: PVI_FLOAT + 0.5, size: 0.3, c: 0xe8ffff, kind: "spray" }; }),

@@ -419,8 +419,9 @@ glances at it are stops, where the camera is low and close to a wall, so its tri
    (`PVI_GIANTS` in `src/city-desert/palm-vista-dress.ts`). The undersides of the palms' leaves shine
    after dark, which makes them look lit from below.
 4. **Landmarks** (`PVI_TALL` and `PVI_TOWER` in `src/city-desert/palm-vista-look.ts`) are the Oasis
-   hotel, a beach ball on a mast, and eight giant things on warehouse roofs along the streets that the
-   truck drives most. The dressing script reads the same lists to clear their ground.
+   hotel and twelve giant things on striped masts. Each stands just behind a pavement, where the truck
+   has it ahead for longest on its usual routes. The dressing script reads the same lists to clear their
+   ground.
 5. **Movers** are the Skyride's cabins, which go out and back over three streets (`PVI_SKY`), a diver and
    a rubber flamingo at each pool, the glints on the water, and the hotel's searchlights. The glints
    are a mover because a lamp batch in a pool's chunk would cost it a draw call.
