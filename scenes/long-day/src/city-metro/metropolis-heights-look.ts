@@ -38,6 +38,6 @@ export const MHE_FIELDS: Record<string, string[]> = {
   mheStall: ["v", "ct"],            // a market stall on open ground behind a pavement
   mheGate: ["half", "v", "ct"],     // what stands over a street on posts `half` either side of its middle: a timber gate in Lantern Street's quarter, an iron arch elsewhere
   mheString: ["half", "y", "v", "ct"],    // what hangs between two fronts `half` either side of a street's middle, y m up
-  mheGarage: ["side", "v"],         // pictures on a garage's stair tower and its street front, and a rose on its deck
+  mheGarage: ["side", "v"],         // a picture on a garage's stair tower
   mheKite: ["v"],                   // the place a giant kite flies over (metropolis-heights-dress.ts MHE_DRESS.movers)
 };

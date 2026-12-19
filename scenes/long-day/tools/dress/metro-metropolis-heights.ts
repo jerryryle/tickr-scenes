@@ -68,17 +68,16 @@ for (const b of D.blocks) {
 }
 
 // ---- open ground --------------------------------------------------------------------------------
-// Market stalls behind the pavements. (Where the block has walls, only on ground deep enough to keep one off
-// the pictures on them.)
+// Market stalls behind the pavements of the parks and squares, up to four to a block.
 let stalls = 0;
 // (Whether anything stock, such as a hanging sign at a corner, is over a stall's footprint.)
 const under = (x: number, z: number, rot: number) => [-1.6, -0.8, 0, 0.8, 1.6].some((u) => [-1, 0, 1].some((v) => D.topAt(x + Math.cos(rot) * u + Math.sin(rot) * v, z - Math.sin(rot) * u + Math.cos(rot) * v) > 0.6));
 const stood: [number, number][] = [], clearOf = (l: [number, number][], x: number, z: number, d: number) => l.every(([a, b]) => Math.hypot(a - x, b - z) > d);
-for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(b.id)) {
-  const walls = b.recipes.some((r) => /^(mhe(Row|Shop|Court|Tower)|dock|warehouse|garage)$/.test(r.k));
+for (const b of D.blocks) if (b.b.inCity && !b.b.water && b.recipes.some((r) => /^(park|plaza|cornerPlaza)$/.test(r.k)) && !b.recipes.some((r) => /^(dock|warehouse|rentalLot|parkingLot)$/.test(r.k))) for (const f of D.faces(b.id)) {
+  const walls = b.recipes.some((r) => /^mhe/.test(r.k)), here = () => b.recipes.filter((r) => r.k === "mheStall").length;
   for (const st of D.strips(f, { depth: walls ? 3.8 : 2.4, min: 5, from: 0.6 })) {
     const n = Math.max(1, Math.min(4, Math.floor(st.len / 9))), [x, z, rot] = st.at;
-    for (let i = 0; i < n; i++) { const d = ((i + 0.5) / n - 0.5) * st.len, sx = x + Math.cos(rot) * d, sz = z - Math.sin(rot) * d; if (!clearOf(stood, sx, sz, 4) || under(sx, sz, rot)) continue; stood.push([sx, sz]); D.addToBlock(b.id, "mheStall", [sx, sz, rot], { v: stalls++ % 60, ...(quarter(x, z) ? { ct: 1 } : {}) }); }
+    for (let i = 0; i < n; i++) { if (here() >= 4) break; const d = ((i + 0.5) / n - 0.5) * st.len, sx = x + Math.cos(rot) * d, sz = z - Math.sin(rot) * d; if (!clearOf(stood, sx, sz, 4) || under(sx, sz, rot)) continue; stood.push([sx, sz]); D.addToBlock(b.id, "mheStall", [sx, sz, rot], { v: stalls++ % 60, ...(quarter(x, z) ? { ct: 1 } : {}) }); }
   }
 }
 
