@@ -401,21 +401,27 @@ is played through tick by tick between its moments, so a moment has the camera, 
 that playing the visit has there.
 
 **Golden Hollow.** Golden Hollow is a wine town, and its vines, fruit and lanterns are on every street
-so that a view of any corner of it has them. Trim carries most of this. A works is a gambrel barn with
-crate labels, painted doors and climbing vines. A shop has a vine arcade, tiles on its parapet and fruit
-labels painted on its side walls. A house has a pergola, a row of vines along its front or a lantern at
-its corner. Cypresses line the avenues and fruit trees the streets. Their leaf, blossom and fruit follow the season, and so do the
-vines.
+so that a view of any corner of it has them. Trim carries most of this. A works is a gambrel barn. A shop
+has a vine arcade and tiles on its parapet. A house has a pergola or a row of vines along its front, and
+boxes of flowers under its windows. Cypresses line the avenues and fruit trees the streets. Their leaf,
+blossom and fruit follow the season, and so do the vines.
+
+The camera at a stop sees the lowest 3 m of a wall, so the painted pieces stand from 1 to 3 m up it
+(`golLow`). They are crate labels, cask heads, rising suns and trellises of vine. They run along barns,
+shop windows, side walls and the dock doors no truck uses, each different from the last, and they glow
+after dark. None of them covers a door the crew uses (`golFree`).
 
 The script fills the open ground behind the busiest pavements with farm stalls round the market on
 42nd St, fruit crates on Pine and Oak Aves, and short vine rows elsewhere. Windpumps stand on 26 of
-the strips. The vineyards lie outside the north and south edges, beside the winery and the round press
-house. Those two and the cellar tower, which has a wine cask in its belfry, are the city's landmarks.
+the strips. The vineyards lie outside the north and south edges.
+
+The landmarks are giant wine casks, on roofs and on tall legs. They stand on the 14 places that a search
+over the streets the truck drives and the roofs between found to be in the clearest view.
 
 After dark the beam of each arcade glows orange over its lanterns, and a line of warm light runs along
-the eaves of houses and barns, the tops of towers and the short vine rows. The crate labels and the
-landmarks' windows light up, and the cask shines. Hot air balloons drift over the town in dry weather without fog,
-and they glow at night.
+the eaves of houses and barns, the tops of towers and the short vine rows. The casks shine, and so do the
+farmhouses on the hills of the backdrop. Hot air balloons drift over the garlands in dry weather without
+fog, and they glow at night.
 
 ### Named districts
 

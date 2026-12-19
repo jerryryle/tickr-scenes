@@ -10,10 +10,13 @@ import { DC, overhead, pavementObstacle } from "../decor.ts";
 import { panelTile } from "../facadetiles.ts";
 import type { Batch } from "../geom.ts";
 import type { CityMover, MoverPose } from "../citymovers.ts";
-import { cityString } from "../citystrings.ts";
 import type { CityPlan } from "../cityplan.ts";
+import { DOCK_PLATFORM, dockDoorW, dockUsedBays } from "../facilities.ts";
+import type { DockLayout } from "../facilities.ts";
 import { CURB_H } from "../grid.ts";
-import { FLAG_WAVE } from "../signallamps.ts";
+import { hash2 } from "../rng.ts";
+import { frontRect } from "../citykit.ts";
+import { FRONT_NODE, RIGHT, frontPt } from "../shapes.ts";
 
 const GOL_TIMBER = 0x8a5a34, GOL_IRON = 0x33291f, GOL_RUST = 0xb5623c, GOL_CREAM = 0xf2e6c8, GOL_OAK = 0xa8713c, GOL_HOOP = 0x4a3a2c;
 const GOL_AMBER = 0xffc860;
@@ -107,6 +110,14 @@ function golWall(front: number, w: number, d: number, off = 0) {
   GOL_LOT.wall = GOL_LOT.near.map(([u, v, half]) => [c * u - sn * v, sn * u + c * v, half]).filter(([x, z]) => Math.abs(z + d) < 1.2 && Math.abs(x) < w + 1).map(([x, , half]) => [x + off, half]);
 }
 const golFree = (a: number, b: number) => GOL_LOT.wall.every(([x, half]) => b < x - half - 0.35 || a > x + half + 0.35);
+// A row of vines from x0 to x1 standing round z, `h` m of leaf over its soil, with a bunch of fruit every `every` m.
+function golHedge(s: Batch, x0: number, x1: number, z: number, h: number, every: number, rnd: GolRnd) {
+  const K = golSeason(), n = Math.max(1, Math.round((x1 - x0) / every));
+  golQuad(s, [x0, CURB_H, z - 0.2], [x1, CURB_H, z - 0.2], [x1, CURB_H + 0.5, z - 0.25], [x0, CURB_H + 0.5, z - 0.25], 0x6a4a30, [0, 0, -1]);
+  golLeaf(s, x0, x1, z + 0.4, 0.8, CURB_H + 0.45, h, rnd, h > 1 ? 3 : 1.7);
+  golQuad(s, [x0, CURB_H, z + 0.4], [x1, CURB_H, z + 0.4], [x1, CURB_H + 0.3 + h * 0.8, z + 0.4], [x0, CURB_H + 0.3 + h * 0.8, z + 0.4], shade(K.leaf[0], 0.9), [0, 0, 1]);
+  for (let i = 0; i < n; i++) golDrop(s, x0 + (x1 - x0) * (i + 0.5) / n, CURB_H + 1, z - 0.42, 0.26, -0.62, K.hang[i % 2], i);
+}
 // A climbing vine on a wall at z, in bloom, about x from the ground to y1.
 function golClimb(s: Batch, x: number, z: number, y1: number, rnd: GolRnd, bloom: number) {
   if (!golFree(x - 0.9, x + 0.9)) return;
@@ -151,11 +162,40 @@ function golBase(s: Batch, x0: number, x1: number, z: number, c: number) {
   if (hit) { golBase(s, x0, hit[0] - hit[1] - 0.36, z, c); golBase(s, hit[0] + hit[1] + 0.36, x1, z, c); return; }
   for (const [a, b, q] of [[CURB_H, CURB_H + 0.95, c], [CURB_H + 0.95, CURB_H + 1.12, GOL_CREAM]]) golQuad(s, [x0, a, z], [x1, a, z], [x1, b, z], [x0, b, z], q, [0, 0, -1]);
 }
+// What stands 1 to 3 m up a wall at z, where the camera at a stop looks, about w m wide round x: a crate label,
+// a row of cask heads, a rising sun, or a trellis of vine in fruit. All of them glow after dark.
+function golLow(s: Batch, x: number, z: number, w: number, kind: number, rnd: GolRnd, y = CURB_H + 1.95) {
+  const K = golSeason(), k = kind % 6;
+  if (!golFree(x - w / 2, x + w / 2)) return;
+  if (k < 3) { golBoard(s, x, y, z, w, k); return; }
+  const disc = (cx: number, r: number, c: number, at: number) => { for (let i = 1; i < 7; i++) { const p = (j: number): GolPt => [cx + Math.cos(j * Math.PI / 4) * r, y + Math.sin(j * Math.PI / 4) * r, at]; s.tri(...p(0), ...p(i), ...p(i + 1), c, [0, 0, -1], true); } };
+  if (k === 3) { const n = Math.max(1, Math.floor(w / 1.5)); golLit(s, -5, () => { for (let i = 0; i < n; i++) { const cx = x + (i - (n - 1) / 2) * 1.5; disc(cx, 0.72, GOL_HOOP, z); disc(cx, 0.6, shade(GOL_OAK, i % 2 ? 1.3 : 1.1), z - 0.03); disc(cx, 0.14, 0x7b2444, z - 0.06); } }); return; }
+  if (k === 4) {
+    const h = Math.min(0.95, w * 0.3), q = (i: number): GolPt => [x + Math.max(-w / 2, Math.min(w / 2, Math.cos(i * Math.PI / 10) * w)), y - h + Math.min(2 * h, Math.sin(i * Math.PI / 10) * w), z - 0.03];
+    golLit(s, -6, () => { golQuad(s, [x - w / 2, y - h, z], [x + w / 2, y - h, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], 0xa8432e, [0, 0, -1], true); for (let i = 0; i < 10; i += 2) s.tri(x, y - h, z - 0.03, ...q(i + 0.5), ...q(i + 1.5), 0xf0b030, [0, 0, -1], true); const p = (i: number): GolPt => [x + Math.cos(i * Math.PI / 5) * h, y - h + Math.sin(i * Math.PI / 5) * h, z - 0.06]; for (let i = 0; i < 5; i++) s.tri(x, y - h, z - 0.06, ...p(i), ...p(i + 1), 0xf7d86a, [0, 0, -1], true); });
+    return;
+  }
+  for (const u of [-0.5, 0, 0.5]) golQuad(s, [x + u * w - 0.07, CURB_H + 0.3, z], [x + u * w + 0.07, CURB_H + 0.3, z], [x + u * w + 0.07, y + 0.8, z], [x + u * w - 0.07, y + 0.8, z], GOL_CREAM, [0, 0, -1]);
+  golLeaf(s, x - w / 2, x + w / 2, z, 0.35, y - 0.2, 0.95, rnd, 1.3); golLine(s, x - w / 2, x + w / 2, y - 0.4, z - 0.03, 0.1);
+  for (let a = x - w / 2 + 0.5; a < x + w / 2; a += 0.9) golDrop(s, a, y - 0.15, z - 0.2, 0.24, -0.75, K.hang[a > x ? 1 : 0], a);
+}
+// A box of flowers on a wall at z, under a window.
+function golBox(s: Batch, x: number, z: number, c: number, rnd: GolRnd) {
+  if (!golFree(x - 1.1, x + 1.1)) return;
+  golLeaf(s, x - 1, x + 1, z - 0.02, 0.4, CURB_H + 0.75, 0.4, rnd, 1);
+  for (const u of [-0.7, 0, 0.7]) golDrop(s, x + u, CURB_H + 1.05, z - 0.3, 0.3, 0.3, GOL_FLOWERS[(c + (u ? 1 : 0)) % 4], u, 4);
+}
+// A run of golLow's pieces along a wall from x0 to x1, each different from the last, `w` m wide and `every` m apart, clear of a
+// door at `door`.
+function golRun(s: Batch, x0: number, x1: number, z: number, w: number, every: number, rnd: GolRnd, door = NaN) {
+  const n = Math.max(1, Math.floor((x1 - x0 - 0.4) / every)), from = Math.floor(rnd() * 6), q = Math.min(w, x1 - x0 - 0.5);
+  for (let i = 0; i < n && q > 1.4; i++) { const x = x0 + (x1 - x0) * (i + 0.5) / n; if (!(Math.abs(x - door) < q / 2 + 0.8)) golLow(s, x, z, q, from + i * 5 + (i >> 1), rnd); }
+}
 // A works is a barn, or a row of them side by side when it is wide. Along its wall painted doors, crate labels,
 // climbing vines and lanterns stand clear of the real door, at the middle of the front.
 function golBarn(s: Batch, r: Recipe, t: Trim, rnd: GolRnd) {
   const w = t.x1 - t.x0, n = Math.max(1, Math.round(w / 12)), bw = w / n, wall = r.wall as number, roof = [0x8f4f36, GOL_RUST, 0x6e5a48][Math.floor(rnd() * 3)], label = Math.floor(rnd() * 3), y = t.top - 0.06;
-  const bays = Math.max(1, Math.round(w / 3.4)), door = t.x0 + w * Math.round(bays / 2) / bays, H = Math.min(t.top - CURB_H - 0.5, 4), base = label ? 0x8a3a2a : 0x5f7a34, clear = (x: number, half: number) => Math.abs(x - door) > half + 1.4;
+  const bays = Math.max(1, Math.round(w / 3.4)), door = t.x0 + w * Math.round(bays / 2) / bays, base = label ? 0x8a3a2a : 0x5f7a34, clear = (x: number, half: number) => Math.abs(x - door) > half + 1.4;
   for (let i = 0; i < n; i++) {
     const a = t.x0 + i * bw, c = a + bw / 2, top = golGambrel(s, a + (i ? 0.4 : 0), a + bw - (i < n - 1 ? 0.4 : 0), t.z0, t.z1, y, wall, roof), z = t.z0 - 0.42;
     if (bw > 5) golBoard(s, c, y + top * 0.42, z, Math.min(5.4, bw * 0.5), (label + i) % 3);
@@ -163,13 +203,12 @@ function golBarn(s: Batch, r: Recipe, t: Trim, rnd: GolRnd) {
   }
   golLine(s, t.x0 + 0.1, t.x1 - 0.1, t.top - 0.5, t.z0 - 0.085);
   // (A label on each side wall, for a barn on a corner.)
-  if (t.z1 - t.z0 > 3) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => { golBase(s, q.x0, q.x1, q.z0 - 0.03, base); if (q.x1 - q.x0 > 4.5) golBoard(s, (q.x0 + q.x1) / 2, CURB_H + 1.2 + H / 2, q.z0 - 0.05, Math.min(q.x1 - q.x0 - 0.6, 6, H * 1.5), (label + front) % 3); });
+  if (t.z1 - t.z0 > 3) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => { golBase(s, q.x0, q.x1, q.z0 - 0.03, base); golRun(s, q.x0, q.x1, q.z0 - 0.05, 3.2, 4, rnd); });
   golBase(s, t.x0, door - 1.5, t.z0 - 0.03, base); golBase(s, door + 1.5, t.x1, t.z0 - 0.03, base);
-  // (The wall either side of the door, in turn: a barn door, a label.)
-  if (w > 9) for (const [k, x] of [[0, (t.x0 + door) / 2 - 0.3], [1, (t.x1 + door) / 2 + 0.3]]) {
-    if (!clear(x, 2.5)) continue;
-    if (k === label % 2) golBoard(s, x, CURB_H + 1.65, t.z0 - 0.04, 5, 3, "still"); else golBoard(s, x, CURB_H + 0.7 + H / 2, t.z0 - 0.05, Math.min(6, H * 1.6), (label + (k ? n : 1)) % 3);
-  }
+  // (The wall either side of the door: the big barn door on one, and the low art along both.)
+  const big = w > 14 ? (label % 2 ? t.x0 + 4 : t.x1 - 4) : NaN;
+  if (clear(big, 2.5) && golFree(big - 2.5, big + 2.5)) golBoard(s, big, CURB_H + 1.65, t.z0 - 0.04, 5, 3, "still");
+  for (const [a, b] of [[t.x0 + 1.3, door - 2.2], [door + 2.2, t.x1 - 1.3]]) if (b - a > 1.8) { if (big > a && big < b) golRun(s, big < door ? big + 2.6 : a, big < door ? b : big - 2.6, t.z0 - 0.05, 3, 3.5, rnd); else golRun(s, a, b, t.z0 - 0.05, 3, 3.5, rnd); }
   for (const x of w > 5 ? [t.x0 + 0.7, t.x1 - 0.7, door + 1.9, door - 1.9] : []) {
     if (Math.abs(x - door) > 2.2) { if (clear(x, 0.8)) golClimb(s, x, t.z0 - 0.02, CURB_H + 3.4 + rnd() * 1.8, rnd, GOL_FLOWERS[label]); }
     else golLantern(s, x, CURB_H + 3.3, t.z0 - 0.3, 0.28, 0.7);
@@ -193,7 +232,9 @@ const golFacing = (s: Batch, t: Trim, fn: (t: Trim) => void) => {
   GOL_LOT.wall = was;
   s.transformFrom(n0, { ox: cx, oz: cz, rot });
 };
-const golFront = (y: number): TrimDrawer => (r, _g, s, rnd, t) => { golDoorsNear(r, t); if (t.front >= 0) golFacing(s, t, (q) => { if (q.x1 - q.x0 > 4) { golArcade(s, q.x0 + 0.15, q.x1 - 0.15, q.z0, 1.2, CURB_H + y, rnd); golClimb(s, q.x1 - 0.6, q.z0 - 0.02, CURB_H + y, rnd, GOL_FLOWERS[1]); } }); };
+const golFront = (y: number): TrimDrawer => (r, _g, s, rnd, t) => { golDoorsNear(r, t); if (t.front >= 0) golFacing(s, t, (q) => { if (q.x1 - q.x0 > 4) { golArcade(s, q.x0 + 0.15, q.x1 - 0.15, q.z0, 1.2, CURB_H + y, rnd); golClimb(s, q.x1 - 0.6, q.z0 - 0.02, CURB_H + y, rnd, GOL_FLOWERS[1]); } });
+  if (t.front >= 0) for (const k of [1, 3]) golFacing(s, { ...t, front: (t.front + k) % 4 }, (q) => { if (q.x1 - q.x0 > 4) golLow(s, 0, q.z0 - 0.04, 3, 5, rnd); });
+};
 const golLot: TrimDrawer = (r, _g, s, rnd, t) => {
   const w = t.x1 - t.x0;
   golDoorsNear(r, t); golWall(2, w / 2, (t.z1 - t.z0) / 2, (t.x0 + t.x1) / 2);
@@ -201,17 +242,25 @@ const golLot: TrimDrawer = (r, _g, s, rnd, t) => {
   if (w < 4) return;
   if (r.use === "house") {
     golHouse(s, t, rnd);
-    // (A vine up each side wall, which the camera at a stop often sees more of than the front.)
-    if (t.z1 - t.z0 > 4) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => { golClimb(s, q.x0 + (q.x1 - q.x0) * (rnd() < 0.5 ? 0.5 : 0.12), q.z0 - 0.02, Math.min(t.top - 0.3, CURB_H + 3 + rnd() * 2), rnd, GOL_FLOWERS[Math.floor(rnd() * 4)]); golLine(s, q.x0 + 0.05, q.x1 - 0.05, t.top - 0.42, q.z0 - 0.085); });
+    // (A vine or a trellis up each side wall, which the camera at a stop often sees more of than the front.)
+    if (t.z1 - t.z0 > 4) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => { if (rnd() < 0.6) golLow(s, (q.x0 + q.x1) / 2, q.z0 - 0.04, Math.min(3, q.x1 - q.x0 - 1), 5, rnd); else golClimb(s, q.x0 + (q.x1 - q.x0) * (rnd() < 0.5 ? 0.5 : 0.12), q.z0 - 0.02, Math.min(t.top - 0.3, CURB_H + 3 + rnd() * 2), rnd, GOL_FLOWERS[Math.floor(rnd() * 4)]); golLine(s, q.x0 + 0.05, q.x1 - 0.05, t.top - 0.42, q.z0 - 0.085); });
     return;
   }
   if (r.use === "shop" || r.use === "pavilion" || r.use === "tower") {
     // (A label painted large on each side wall, seen where a lot is on a corner or over a lower neighbour.)
     const sign = Math.floor(rnd() * 3), tall = Math.min(t.top - CURB_H - 1, 5);
     if (r.use === "pavilion") { if (t.z1 - t.z0 > 5) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => golArcade(s, q.x0 + 0.1, q.x1 - 0.1, q.z0, 0.9, CURB_H + 3.55, rnd)); }
-    else if (t.z1 - t.z0 > 7 && tall > 2) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => golBoard(s, (q.x0 + q.x1) / 2, CURB_H + 0.6 + tall / 2, q.z0 - 0.05, Math.min(7, tall * 1.68), (sign + front) % 3, "still"));
+    else if (t.z1 - t.z0 > 7 && tall > 2) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => golBoard(s, (q.x0 + q.x1) / 2, CURB_H + 0.6 + tall / 2, q.z0 - 0.05, Math.min(7, tall * 1.68), (sign + front) % 3));
     if (r.use === "tower") golLine(s, t.x0 + 0.1, t.x1 - 0.1, t.top - 0.6, t.z0 - 0.085, 0.3);
     golArcade(s, t.x0 + 0.15, t.x1 - 0.15, t.z0, 1.4, CURB_H + (r.use === "tower" ? 3.7 : 3.55), rnd);
+    // (In the windows, one bay in two, and flower boxes under the others.)
+    const bays = Math.max(1, Math.round(w / 3.4)), bw = w / bays, first = Math.floor(rnd() * 2), from = Math.floor(rnd() * 6);
+    for (let i = 0; i < bays; i++) {
+      const x = t.x0 + (i + 0.5) * bw;
+      if (i === bays >> 1 && bays > 1) continue;
+      if (i % 2 === first || bays < 3) golLow(s, x, t.z0 - 0.05, Math.min(2.7, bw - 0.5), from + i, rnd);
+      else golBox(s, x, t.z0, from + i, rnd);
+    }
     if (w > 6) golClimb(s, rnd() < 0.5 ? t.x0 + 0.5 : t.x1 - 0.5, t.z0 - 0.02, CURB_H + 3.7, rnd, GOL_FLOWERS[Math.floor(rnd() * 4)]);
     if (r.use === "tower") {
       if (t.high > t.top + 3.2 || t.top > 34 || w < 6) return;
@@ -237,23 +286,35 @@ const golLot: TrimDrawer = (r, _g, s, rnd, t) => {
     }
   }
 };
+// A dock's doors no truck backs up to, each with its own piece, so there is one either side of the bay in use.
+const golDock: TrimDrawer = (r, _g, s, rnd, t) => {
+  const L = r.L as DockLayout, used = dockUsedBays(L), from = Math.floor(rnd() * 6), w = Math.min(3.3, dockDoorW(L) * 2 - 0.3), d = FRONT_NODE[L.side][2], rot = Math.atan2(RIGHT[d][0], RIGHT[d][1]);
+  const hall = frontRect(L.side, L.a0, L.a1, L.wall, 39.5);
+  golDoorsNear(r, { ...t, ...hall });
+  for (let k = 0; k < 4; k++) if (k !== [2, 0, 3, 1][L.side]) golFacing(s, { ...t, ...hall, front: k }, (q) => golRun(s, q.x0, q.x1, q.z0 - 0.06, 3.2, 5, rnd));
+  GOL_LOT.wall = [];
+  L.bays.forEach((a, i) => {
+    // (One left part open shows the dark inside: docksite.ts.)
+    if (used.includes(i) || (used.every((u) => Math.abs(u - i) > 1) && hash2(Math.floor(L.look * 1e6), i, 0x77, 0) < 0.18)) return;
+    const n0 = s.mark(), [x, z] = frontPt(L.side, a, L.wall - 0.14);
+    golLow(s, 0, 0, w, from + i, rnd, DOCK_PLATFORM + 1.6);
+    s.transformFrom(n0, { ox: x, oz: z, rot });
+  });
+};
 // A house: a pergola over its front, or a vine row along its front garden, or both.
 function golHouse(s: Batch, t: Trim, rnd: () => number) {
-  const K = golSeason(), w = t.x1 - t.x0, pick = rnd();
+  const w = t.x1 - t.x0, pick = rnd();
   if (pick < 0.55 && t.z0 > 2.4) {
     const out = 1.9, y = CURB_H + 2.75, z = t.z0 - out;
     for (const x of [t.x0 + 0.2, t.x1 - 0.2]) s.tubeSeg(x, CURB_H + 1.35, z + 0.1, 0.15, 2.7, GOL_CREAM, 3);
     golArcade(s, t.x0, t.x1, t.z0, out, y, rnd);
   }
+  const bays = Math.max(1, Math.round(w / 3.4)), door = t.x1 - w * (Math.floor(bays / 2) + 0.5) / bays;
   if (pick >= 0.55) {
     // (The path to the door comes through it.)
-    const bays = Math.max(1, Math.round(w / 3.4)), door = t.x1 - w * (Math.floor(bays / 2) + 0.5) / bays, z = 0.75;
-    for (const [a, b] of [[t.x0, door - 1.1], [door + 1.1, t.x1]]) if (b - a > 1 && golFree(a, b)) {
-      golQuad(s, [a, CURB_H, z - 0.25], [b, CURB_H, z - 0.25], [b, CURB_H + 0.5, z - 0.3], [a, CURB_H + 0.5, z - 0.3], 0x6a4a30, [0, 0, -1]);
-      golLeaf(s, a, b, z + 0.35, 0.7, CURB_H + 0.45, 0.85, rnd, 1.7); golQuad(s, [a, CURB_H, z + 0.35], [b, CURB_H, z + 0.35], [b, CURB_H + 1, z + 0.35], [a, CURB_H + 1, z + 0.35], K.leaf[0], [0, 0, 1]);
-      for (let x = a + 0.5; x < b - 0.2; x += 1.9) golDrop(s, x, CURB_H + 1, z - 0.42, 0.24, -0.6, K.hang[0], x);
-    }
+    for (const [a, b] of [[t.x0, door - 1.1], [door + 1.1, t.x1]]) if (b - a > 1 && golFree(a, b)) golHedge(s, a, b, 0.75, 0.85, 1.9, rnd);
   }
+  for (let i = 0; i < bays; i++) { const x = t.x1 - w * (i + 0.5) / bays; if (Math.abs(x - door) > 1.9) golBox(s, x, t.z0, i + Math.floor(pick * 40), rnd); }
   golLine(s, t.x0 + 0.05, t.x1 - 0.05, t.top - 0.42, t.z0 - 0.085);
   // (Where there is no pergola a lantern hangs at the corner, and on some a vine climbs the other.)
   if (pick >= 0.78) golClimb(s, t.x1 - 0.6, t.z0 - 0.02, CURB_H + 3.4 + rnd() * 1.4, rnd, GOL_FLOWERS[Math.floor(pick * 40) % 4]);
@@ -280,20 +341,15 @@ GOL_DRAWS.golFruit = (r, g, s, rnd) => {
 
 // ---- on and over the pavement ------------------------------------------------------------------------
 // A streetlight: an iron post with a hook, its lantern hanging over the road, a hanging basket at its
-// waist and, on every other one, a banner.
+// waist.
 const GOL_FLOWERS = [0xc83a78, 0x8a3ab0, 0xf2b030, 0xe0502a, 0xf2e6c8];
 const golLamp = (s: Batch, x: number, z: number, hx: number, hz: number) => {
-  const dx = Math.sign(hx - x) * (Math.abs(hx - x) > 0.1 ? 1 : 0), dz = Math.sign(hz - z) * (Math.abs(hz - z) > 0.1 ? 1 : 0), yaw = Math.atan2(-(hz - z), hx - x), L = Math.hypot(hx - x, hz - z), t = golTurn(x + DC.cx * 60, z + DC.cz * 60);
+  const yaw = Math.atan2(-(hz - z), hx - x), L = Math.hypot(hx - x, hz - z), t = golTurn(x + DC.cx * 60, z + DC.cz * 60);
   s.tubeSeg(x, 3.8, z, 0.1, 7.6, GOL_IRON, 4);
   s.tubeSeg((x + hx) / 2, 7.6, (z + hz) / 2, 0.1, L, GOL_IRON, 3, 0, Math.PI / 2, yaw);
   golLantern(s, hx, 7.3, hz, 0.36, 0.85);
   s.cone(hx, 7.45, hz, 0.52, 0.4, GOL_IRON, 4, 0, yaw + Math.PI / 4);
   golDrop(s, x, 3.3, z, 0.6, 0.6, GOL_FLOWERS[Math.floor(t * 2) % 5], t, 6); golDrop(s, x, 3.3, z, 0.5, -0.6, golSeason().leaf[0], t);
-  // (Only in a tile that has signals or neon in its lamp batch already, since the first thing in it costs a call.)
-  if (t % 1 < 0.5 || DC.lamps.empty) return;
-  const B = DC.lamps, ax = dz, az = dx, c = t > 3 ? 0x7b2444 : 0xe0a02e, w = 1;
-  for (let i = 0; i < 2; i++) { const u = 0.14 + (i + 0.5) * w / 2; B.aux.set(u, FLAG_WAVE, Math.atan2(dz, dx)); B.box(x + ax * u, 5.5, z + az * u, w / 2, 2, 0.04, i ? GOL_CREAM : c, Math.atan2(-az, ax)); }
-  B.aux.set(0, 0, -1);
 };
 // A swag of vine across a street on two posts in barrels, with lanterns hanging from it.
 GOL_DRAWS.golGarland = (r, _g, s, rnd) => {
@@ -336,13 +392,9 @@ GOL_DRAWS.golStall = (r, _g, s) => {
 };
 // A short vine row along a pavement's back, `len` m long, on posts.
 GOL_DRAWS.golRow = (r, _g, s, rnd) => {
-  const L = r.len as number, K = golSeason(), n = Math.max(2, Math.round(L / 2.2));
+  const L = r.len as number;
   for (const x of [-L / 2, L / 2]) s.box(x, CURB_H + 0.9, 0, 0.18, 1.8, 0.18, GOL_TIMBER);
-  golQuad(s, [-L / 2, CURB_H, -0.2], [L / 2, CURB_H, -0.2], [L / 2, CURB_H + 0.5, -0.25], [-L / 2, CURB_H + 0.5, -0.25], 0x6a4a30, [0, 0, -1]);
-  golLeaf(s, -L / 2, L / 2, 0.4, 0.8, CURB_H + 0.45, 1.25, rnd);
-  golQuad(s, [-L / 2, CURB_H, 0.4], [L / 2, CURB_H, 0.4], [L / 2, CURB_H + 1.35, 0.4], [-L / 2, CURB_H + 1.35, 0.4], shade(K.leaf[0], 0.9), [0, 0, 1]);
-  golLine(s, -L / 2, L / 2, CURB_H + 1.72, -0.12, 0.1);
-  for (let i = 0; i < n; i++) golDrop(s, -L / 2 + L * (i + 0.5) / n, CURB_H + 1, -0.42, 0.27, -0.65, K.hang[i % 2], i);
+  golHedge(s, -L / 2, L / 2, 0, 1.25, 2.2, rnd); golLine(s, -L / 2, L / 2, CURB_H + 1.72, -0.12, 0.1);
 };
 // Vine rows: n of them `gap` m apart along x, each running `len` m away along +z from its rose bush.
 GOL_DRAWS.golVines = (r, g, s, rnd) => {
@@ -356,7 +408,7 @@ GOL_DRAWS.golVines = (r, g, s, rnd) => {
 };
 
 // A windpump over an orchard or a garden: a lattice mast, its tank and its tail. Its wheel is a mover, which
-// turns at golPumps' places.
+// turns at the places the contents file gives.
 const GOL_PUMP_H = 8.6;
 GOL_DRAWS.golPump = (_r, _g, s) => {
   for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) s.boxR(x * 0.55, CURB_H + 4.2, z * 0.55, 0.14, 8.5, 0.14, GOL_CREAM, z * -0.1, 0, x * 0.1);
@@ -364,83 +416,26 @@ GOL_DRAWS.golPump = (_r, _g, s) => {
   s.box(0, GOL_PUMP_H + CURB_H, 0.6, 0.12, 0.12, 2.4, GOL_IRON); s.box(0, GOL_PUMP_H + CURB_H, 2.1, 0.08, 1.1, 1.3, 0xc0392b);
   s.cyl(1.9, CURB_H + 0.7, 1.4, 0.95, 1.4, GOL_OAK, 8);
 };
-// Gold grass on the country ground, w by d m about its frame, with a pale drive `drive` m wide down its middle.
-GOL_DRAWS.golField = (r, g) => {
-  const w = r.w as number, d = r.d as number, v = (r.drive as number | undefined) ?? 0;
-  if (!v) { g.span(-w / 2, -0.2, -d / 2, w / 2, 0, d / 2, 0xc8ac50); return; }
-  for (const k of [-1, 1]) g.span(k * v / 2, -0.2, -d / 2, k * w / 2, 0, d / 2, 0xc8ac50);
-  g.span(-v / 2, -0.2, -d / 2, v / 2, 0, d / 2, 0xe6d3a4);
-};
-// What a landmark stands on: a paved round of radius r, kept clear on the pavement.
-GOL_DRAWS.golFoot = (r, g) => { const q = r.r as number; pavementObstacle(0, 0, q); g.cyl(0, CURB_H + 0.01, 0, q + 0.8, 0.06, GOL_STONE2, 14); };
-// Strings of bulbs over the winery's drive, post to post, `half` m either side of it, n of them 6 m apart along +z.
-GOL_DRAWS.golDrive = (r, _g, s) => {
-  const h = r.half as number, n = r.n as number;
-  for (let i = 0; i < n; i++) {
-    const z = i * 6;
-    for (const x of [-h, h]) s.box(x, 2.6, z, 0.16, 5.2, 0.16, GOL_TIMBER);
-    cityString(s, -h, 5.1, z, h, 5.1, z, { hang: "bulb", colors: [0xffc860, 0xffe2a0, 0xff9a50], every: 1.3, size: 0.42, sag: 0.8 });
-    if (i) for (const k of [-1, 1]) cityString(s, k * h, 5.1, z - 6, -k * h, 5.1, z, { hang: "bulb", colors: [0xffe2a0, 0xffc860], every: 1.7, size: 0.4, sag: 0.8 });
-  }
-};
-// Where the windpumps stand, from the contents file, as [x, z, heading].
-const golPumps = (plan: CityPlan): [number, number, number][] => plan.contents ? [...plan.contents.blocks.values()].flatMap((l) => l.filter((r) => r.k === "golPump").map((r) => r.at!)) : [];
+// The timber deck a giant cask's legs stand on (golVat), on a flat roof or on the ground at y.
+GOL_DRAWS.golDeck = (r, _g, s) => { s.box(0, (r.y as number) + 0.12, 0, 4.4, 0.22, 4.4, GOL_TIMBER); };
+// The blocks' recipes of a kind, from the contents file.
+const golOf = (plan: CityPlan, k: string): Recipe[] => [...plan.contents?.blocks.values() ?? []].flatMap((l) => l.filter((r) => r.k === k));
 
 // ---- landmarks ---------------------------------------------------------------------------------------
-const GOL_STONE = 0xe0c898, GOL_STONE2 = 0xc9ab78;
-// An arched opening on a wall facing -z (or +z), w wide and h tall to its crown.
-function golArch(s: Batch, x: number, y: number, z: number, w: number, h: number, c: number, k = -1) {
-  const r = w / 2, n = 6, P = (i: number): GolPt => { const a = Math.PI * i / n; return [x + Math.cos(a) * r, y + h - r + Math.sin(a) * r, z]; };
-  golQuad(s, [x - r, y, z], [x + r, y, z], [x + r, y + h - r, z], [x - r, y + h - r, z], c, [0, 0, k]);
-  for (let i = 0; i < n; i++) s.tri(x, y + h - r, z, ...P(i), ...P(i + 1), c, [0, 0, k]);
-}
-// The winery outside the south edge: a stone hall and its tower, facing north to 13th St.
-function golWinery(b: Batch, lit: boolean) {
-  const doors = [-12, -6, 0, 6, 12], face = -7.06;
-  if (lit) {
-    for (const x of doors) { golArch(b, x, 0.3, face - 0.05, 2.3, 3.5, 0xffb848); golArch(b, x, 5.6, face - 0.05, 1.3, 2.2, 0xffd27a); }
-    for (const y of [10.5, 15.5]) { golArch(b, 21, y, -3.22, 1.5, 3, 0xffc860); golArch(b, 21, y, 3.22, 1.5, 3, 0xffc860, 1); }
-    for (const x of [-15, -9, -3, 3, 9, 15]) b.box(x, 4.6, face - 0.3, 0.4, 0.6, 0.4, 0xffe0a0);
-    return;
-  }
-  b.span(-17, 0, -7, 17, 9, 7, 0xf2dcae); b.span(-17.2, 0, -7.2, 17.2, 1.1, 7.2, GOL_STONE2); b.span(-17.3, 8.6, -7.35, 17.3, 9.05, 7.35, GOL_CREAM);
-  b.prism(0, 12, 0, 35.2, 6, 16, GOL_RUST); b.box(0, 15, 0, 35, 0.3, 0.5, shade(GOL_RUST, 0.7));
-  for (const x of doors) { golArch(b, x, 0.3, face - 0.02, 3, 4, GOL_CREAM); golArch(b, x, 0.3, face - 0.04, 2.4, 3.6, 0x7b2444); golArch(b, x, 5.6, face - 0.02, 1.4, 2.3, 0x5a3a24); }
-  b.span(18, 0, -3.1, 24, 22, 3.1, 0xf2dcae); b.span(17.7, 8.4, -3.4, 24.3, 9, 3.4, GOL_CREAM); b.span(17.6, 21.4, -3.5, 24.4, 22.1, 3.5, GOL_CREAM);
-  b.cone(21, 25.5, 0, 5, 7, GOL_RUST, 4, 0, Math.PI / 4); b.box(21, 30, 0, 0.16, 2.6, 0.16, GOL_IRON); b.box(21.7, 30.6, 0, 1.6, 0.8, 0.1, 0xe0a02e);
-  for (const z of [-3.16, 3.16]) for (const y of [10.5, 15.5]) golArch(b, 21, y, z, 1.6, 3.1, 0x5a3a24, Math.sign(z));
-  for (const k of [-1, 1]) for (const [x, y] of [[0, 1.5], [3.2, 1.5], [1.6, 4.3]]) golCask(b, (k < 0 ? -20.5 : 27.5) - x * (k < 0 ? 1 : -1), y, -4, 1.5, 3.6, 10);
-}
 const GOL_CASK: [number, number][] = [[0.8, 0], [1, 0.3], [1, 0.7], [0.8, 1]];
-// The cellar tower on block 146: square stone, an open top with a giant cask in it under a pointed roof.
-function golTower(b: Batch, lit: boolean) {
-  const faces = (fn: (x: number, z: number, w: number) => void) => { for (let i = 0; i < 4; i++) { const n0 = b.mark(); fn(0, 0, 0); b.transformFrom(n0, { ox: 0, oz: 0, rot: i * Math.PI / 2 }); } };
-  if (lit) {
-    faces(() => { for (const y of [7, 12.5]) golArch(b, 0, y, -2.84, 1, 2.4, 0xffc860); b.box(0, 24.6, -2.7, 4.6, 0.25, 0.2, 0xffb040); golArch(b, 0, 0.5, -2.95, 1.5, 2.9, 0xffa838); });
-    b.lathe("golCask", GOL_CASK, 0, 19.15, 0, 2.26, 4.9, 0xd88a30, 12); for (const y of [20.1, 23]) b.tubeSeg(0, y, 0, 2.2, 0.3, 0x5a3010, 12); b.tubeSeg(0, 21.6, 0, 2.32, 0.7, 0xb03060, 12);
-    return;
-  }
-  b.span(-3.1, 0, -3.1, 3.1, 1.2, 3.1, GOL_STONE2); b.span(-2.75, 1, -2.75, 2.75, 18.4, 2.75, GOL_STONE); b.span(-3.2, 18.2, -3.2, 3.2, 19, 3.2, GOL_CREAM);
-  b.span(-3, 9.6, -3, 3, 10.1, 3, GOL_STONE2);
-  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) b.box(x * 2.6, 21.8, z * 2.6, 0.55, 5.8, 0.55, GOL_STONE);
-  b.span(-3.2, 24.4, -3.2, 3.2, 25, 3.2, GOL_CREAM); b.cone(0, 28, 0, 5, 6, GOL_RUST, 4, 0, Math.PI / 4); b.ico(0, 31.2, 0, 0.5, 0xf0c040);
-  // (The cask stands on its end, its bulge and hoops in the open top.)
-  b.lathe("golCask", GOL_CASK, 0, 19.2, 0, 2.2, 4.8, GOL_OAK, 12); for (const y of [20.1, 23]) b.tubeSeg(0, y, 0, 2.13, 0.3, GOL_HOOP, 12); b.tubeSeg(0, 21.6, 0, 2.26, 0.7, 0x7b2444, 12);
-  faces(() => { for (const y of [7, 12.5]) golArch(b, 0, y, -2.78, 1.3, 2.8, 0x5a3a24); golArch(b, 0, 0.3, -3.13, 2, 3.4, 0x7b2444); for (const x of [-2.1, 2.1]) b.box(x, 6.4, -2.86, 0.7, 8 + x, 0.22, 0x5f8f30); });
-}
-// The press house outside the north edge, facing south to 37th St: a round barn under a cone, with a lantern.
-function golPress(b: Batch, lit: boolean) {
-  const n = 14, at = (i: number, fn: () => void) => { const n0 = b.mark(); fn(); b.transformFrom(n0, { ox: 0, oz: 0, rot: i * Math.PI * 2 / n + Math.PI / n }); }, R = 8 * Math.cos(Math.PI / n);
-  if (lit) { for (let i = 0; i < n; i++) at(i, () => golArch(b, 0, i % 2 ? 3.6 : 0.4, -R - 0.06, 1.5, i % 2 ? 2 : 3.6, 0xffb848)); b.cyl(0, 15.2, 0, 1.15, 1.5, 0xffd27a, 8); return; }
-  b.cyl(0, 3.6, 0, 8, 7.2, 0xa8452e, n); b.cyl(0, 0.5, 0, 8.25, 1, GOL_STONE2, n); b.cyl(0, 7.2, 0, 8.4, 0.5, GOL_CREAM, n); b.cone(0, 10.9, 0, 9, 7, 0x7a4a34, n); b.cyl(0, 15, 0, 1.4, 1.9, GOL_CREAM, 8); b.cone(0, 17, 0, 1.9, 2, GOL_RUST, 8);
-  for (let i = 0; i < n; i++) at(i, () => { if (i % 2) golArch(b, 0, 3.4, -R - 0.03, 1.8, 2.4, GOL_CREAM); else { golArch(b, 0, 0.2, -R - 0.03, 2.4, 4.2, GOL_CREAM); } });
+// A giant cask on legs under a pointed roof, its deck at y0: what the streets driven most look up at.
+function golVat(b: Batch, lit: boolean, y0: number, leg: number, c: number) {
+  const y = y0 + leg;
+  if (lit) { b.lathe("golCask", GOL_CASK, 0, y, 0, 2.28, 4.9, 0xe09a38, 10); b.tubeSeg(0, y + 2.4, 0, 2.36, 1, shade(c, 1.5), 10); for (const u of [0.9, 4]) b.tubeSeg(0, y + u, 0, 2.2, 0.28, 0x5a3010, 10); return; }
+  for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) b.box(x * 1.4, y0 + leg / 2, z * 1.4, 0.3, leg, 0.3, GOL_TIMBER);
+  b.box(0, y - 0.1, 0, 4, 0.25, 4, GOL_TIMBER); b.lathe("golCask", GOL_CASK, 0, y, 0, 2.2, 4.8, GOL_OAK, 10);
+  b.tubeSeg(0, y + 2.4, 0, 2.28, 1, c, 10); for (const u of [0.9, 4]) b.tubeSeg(0, y + u, 0, 2.12, 0.28, GOL_HOOP, 10); b.cone(0, y + 5.7, 0, 2.7, 1.9, GOL_RUST, 10);
 }
 
 // ---- movers ------------------------------------------------------------------------------------------
-// Hot air balloons drift round these places by morning and late afternoon, in three liveries, their baskets over 28 m and their crowns
-// under 47 m; after dark they hang lower in the sky as lanterns.
 // Where the balloons float: over the garlands, which hang on the busiest streets, so that a truck driving one
-// looks along it at them. They drift along the street, clear of the towers beside it.
+// looks along it at them. They drift along the street, clear of the towers beside it, their baskets
+// over 16 m up.
 const golSky = (plan: CityPlan): [number, number, number][] => {
   const at: [number, number, number][] = [];
   for (const l of plan.contents?.streets.values() ?? []) for (const r of l) if (r.k === "golGarland" && at.length < 12 && at.every(([x, z]) => Math.hypot(r.at![0] - x, r.at![1] - z) > 150)) at.push(r.at!);
@@ -462,19 +457,17 @@ function golBalloon(b: Batch, a: number, c: number) {
 
 export const GOL_DRESS: CityDress = {
   draws: GOL_DRAWS,
-  trim: { lotBuilding: golLot, rowHouse: golFront(3), shop: golFront(3.55), court: golFront(3.3) },
+  trim: { lotBuilding: golLot, dock: golDock, rowHouse: golFront(3), shop: golFront(3.55), court: golFront(3.3) },
   lamp: golLamp,
-  marks: () => [
-    { name: "cellar tower", at: [218, -506, 0.3], draw: (b) => golTower(b, false), lights: (b) => golTower(b, true) },
-    { name: "winery", at: [165, 765, 0], draw: (b) => golWinery(b, false), lights: (b) => golWinery(b, true) },
-    { name: "press house", at: [430, -752, Math.PI], draw: (b) => golPress(b, false), lights: (b) => golPress(b, true) },
+  marks: (plan) => [
+    ...golOf(plan, "golDeck").map((r, i) => { const y = r.y as number + 0.2, leg = r.leg as number, c = [0x7b2444, 0xe0a02e, 0x1f8f94][i % 3]; return { name: "cask", at: r.at!, draw: (b: Batch) => golVat(b, false, y, leg, c), lights: (b: Batch) => golVat(b, true, y, leg, c) }; }),
   ],
   movers: (plan) => {
-    const sky = golSky(plan), pumps = golPumps(plan), calm = !["rain", "storm", "fog"].includes(plan.climate?.weather ?? "clear");
+    const sky = golSky(plan), pumps = golOf(plan, "golPump").map((r) => r.at!), calm = !["rain", "storm", "fog"].includes(plan.climate?.weather ?? "clear");
     return [
       ...GOL_LIVERY.map(([a, c], k): CityMover => ({
         n: Math.ceil((sky.length - k) / 3), reach: 420, draw: (b) => golBalloon(b, a, c),
-        pose(t, i, p) { const at = sky[i * 3 + k], u = t * 0.1 + k * 2 + i; const v = Math.cos(u) * 16; p.x = at[0] + Math.cos(at[2]) * v; p.z = at[1] - Math.sin(at[2]) * v; p.y = 28.5 + Math.sin(u * 1.7); p.yaw = u * 0.4; p.show = calm; },
+        pose(t, i, p) { const at = sky[i * 3 + k], u = t * 0.1 + k * 2 + i; const v = Math.cos(u) * 16; p.x = at[0] + Math.cos(at[2]) * v; p.z = at[1] - Math.sin(at[2]) * v; p.y = 17.6 + Math.sin(u * 1.7); p.yaw = u * 0.4; p.show = calm; },
       })),
       ...(pumps.length ? [{
         n: pumps.length, reach: 150,
@@ -491,5 +484,13 @@ export const GOL_DRESS: CityDress = {
     hill(B.R + 260, 13, 80, 120, 0x93925a, 0.55); hill(B.R + 120, 16, 45, 85, 0xb99a52, 0.36); hill(B.R, 20, 24, 48, 0xd8b45c, 0.2);
     for (let i = 0; i < 34; i++) { const a = B.rnd() * Math.PI * 2, [x, z] = B.at(a, B.R - 90 + B.rnd() * 60); b.ico(x, 8 + B.rnd() * 14, z, 7 + B.rnd() * 6, B.haze(0x4f6434, 0.25), 0.8, a); }
     for (let i = 0; i < 40; i++) { const a = B.rnd() * Math.PI * 2, [x, z] = B.at(a, B.R - 100); b.cone(x, 16, z, 3.4, 34, B.haze(0x3b5f36, 0.22), 5, 0, a); }
+    // Farmhouses on the near hills, some in villages. Their colour is far over white, so they are white by day and
+    // the night's tint (atmosphere.ts) leaves them as warm lights.
+    const n0 = b.mark();
+    for (let i = 0; i < 90; i++) {
+      const a = i < 45 ? (i / 45 + B.rnd() * 0.02) * Math.PI * 2 : (i % 6 + B.rnd() * 0.16) / 6 * Math.PI * 2 + 0.3, [x, z] = B.at(a, B.R - 110 + B.rnd() * 20);
+      b.box(x, 6 + B.rnd() * 20, z, 6, 4 + B.rnd() * 3, 5 + B.rnd() * 6, 0xffffff, -a);
+    }
+    for (let i = n0 * 3, c = b["col"]; i < b.mark() * 3; i += 3) { c[i] = 14; c[i + 1] = 7; c[i + 2] = 1.8; }
   },
 };

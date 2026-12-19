@@ -35,23 +35,26 @@ for (const [st] of D.busiest(320)) for (const f of [2 * st.id, 2 * st.id + 1]) {
   if (D.G.faceBlock[f] < 0 || !D.G.blocks[D.G.faceBlock[f]].inCity) continue;
   D.kerbSpots(f, { r: 0.5, out: 0.7, every: 12, max: 3 }).forEach((p, i) => D.addToStreet(st.id, "golBarrel", [p[0], p[1], p[2]], { c: FLOWERS[(st.id + i) % 4] }));
 }
-// The cellar tower's foot on its island (golden-hollow-dress.ts marks).
+// The landmarks (golden-hollow-dress.ts marks): giant casks on roofs, or on tall legs on open ground. They stand
+// where a search found the clearest view of them from the streets the truck drives, over the roofs between.
+// [x, z, turn, the roof's height, or 0 on the ground]
 D.cap = Infinity;
-D.addToStreet(null, "golFoot", [218, -506, 0.3], { r: 3.4 });
+const VATS: [number, number, number, number][] = [
+  [249.4, -413.8, 3.21, 0], [379.5, -318.7, 1.59, 4.4], [219.1, -303.5, -0.83, 0], [243.9, 639.3, -0.14, 11.2], [383.2, 493.4, 0.19, 14.6], [22.8, -477.8, 1.14, 0], [554.3, 503.8, 1.63, 0],
+  [-30.3, -640.5, 1.97, 0], [391.8, -519.8, 3.1, 7.8], [470.8, -124.2, -1.21, 7.8], [-166.8, -225.2, 1.41, 0], [132.8, -443.5, -0.13, 0], [220.3, -64, 2.89, 0], [101, -287.1, -0.01, 0],
+];
+for (const [x, z, h, y] of VATS) D.addToBlock(D.blockAt(x, z)!.id, "golDeck", [x, z, h], { y: y || 0.15, leg: y ? 2.6 : 11 });
+const taken = (x: number, z: number) => VATS.some((p) => Math.hypot(p[0] - x, p[1] - z) < 6.5);
 // The vineyards outside the south and north edges, in pieces of up to nine rows, clear of the gates' roads
-// (x 9, 305 and 543) and of the two landmarks.
+// (x 9, 305 and 543).
 const vines = (x0: number, x1: number, z: number, rot: number) => {
   for (let n = Math.floor((x1 - x0) / 6), x = x0; n > 0; n -= 9) { const k = Math.min(9, n); D.addToStreet(null, "golVines", [x + k * 3, z, rot], { n: k, len: 46, gap: 6 }); x += k * 6; }
 };
-vines(-112, -6, 742, 0); vines(24, 132, 742, 0); vines(204, 290, 742, 0); vines(320, 400, 742, 0);
-vines(236, 414, -724, Math.PI); vines(446, 524, -724, Math.PI);
-D.addToStreet(null, "golField", [150, 765, 0], { w: 36, d: 52 }); D.addToStreet(null, "golField", [186, 765, 0], { w: 36, d: 52 });
-D.addToStreet(null, "golField", [430, -750, 0], { w: 31, d: 56 });
-D.addToStreet(null, "golDrive", [165, 741, 0], { half: 5, n: 3 });
-for (const k of [-1, 1]) for (let i = 0; i < 3; i++) D.addToStreet(null, "golCypress", [165 + k * 8.5, 741.5 + i * 5.5, 0], { x: 0, z: 0, h: 9 });
+vines(-112, -6, 742, 0); vines(24, 290, 742, 0); vines(320, 400, 742, 0);
+vines(236, 524, -724, Math.PI);
 // Windpumps on open ground behind the pavements the truck passes most.
 D.cap = 12000;
-const spots = D.blocks.filter((b) => b.b.inCity && !b.b.water && !bare.has(b.id)).flatMap((b) => D.faces(b.id).flatMap((f) => D.strips(f, { depth: 3.4, min: 4.5 }).slice(0, 1).map((s) => ({ x: s.at[0], z: s.at[1], at: s.at, id: b.id }))));
+const spots = D.blocks.filter((b) => b.b.inCity && !b.b.water && !bare.has(b.id)).flatMap((b) => D.faces(b.id).flatMap((f) => D.strips(f, { depth: 3.4, min: 4.5 }).slice(0, 1).map((s) => ({ x: s.at[0], z: s.at[1], at: s.at, id: b.id })))).filter((p) => !taken(p.x, p.z));
 const pumps = D.bestSpots(spots, 26, 55);
 console.log(`windpumps: ${spots.length} places, ${pumps.picks.length} taken, near the truck ${Math.round(pumps.share * 100)}% of the time`);
 for (const p of pumps.picks) D.addToBlock(p.id, "golPump", p.at);
@@ -62,7 +65,7 @@ for (const b of D.blocks) if (b.b.inCity && !b.b.water && !bare.has(b.id)) for (
   if (!near.has(f >> 1)) continue;
   const name = D.G.streets[f >> 1].name, market = name === "42nd St" && b.x > 180 && b.x < 720, packing = b.z < -280 && (name === "Pine Ave" || name === "Oak Ave");
   D.strips(f, { depth: 2.2, min: 4.6 }).slice(0, 3).forEach((s, i) => {
-    if (pumps.picks.some((p) => Math.hypot(p.x - s.at[0], p.z - s.at[1]) < 4)) return;
+    if (taken(s.at[0], s.at[1]) || pumps.picks.some((p) => Math.hypot(p.x - s.at[0], p.z - s.at[1]) < 4)) return;
     const k = D.rand(s.at[0], s.at[1], 3);
     if (market || k < 0.16) { const n = Math.min(3, Math.floor(s.len / 4.8)) || 1; for (let j = 0; j < n; j++) { const p = D.onFace(f, (s.a0 + s.a1) / 2 + (j - (n - 1) / 2) * 4.8, -1.6); D.addToBlock(b.id, "golStall", p, { c: AWN[(i + j + b.id) % 4] }); } }
     else if (packing || k < 0.36) D.addToBlock(b.id, "golCrates", s.at, { n: Math.min(5, Math.floor(s.len / 1.4)) });
