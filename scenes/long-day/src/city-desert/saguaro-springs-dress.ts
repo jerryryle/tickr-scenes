@@ -9,7 +9,7 @@ import { PK } from "../cityprobes.ts";
 import { shade } from "../colour.ts";
 import { CITY_TRIM } from "../contents.ts";
 import type { Recipe, Trim } from "../contents.ts";
-import { pavementObstacle } from "../decor.ts";
+import { frontDoor, pavementObstacle } from "../decor.ts";
 import { FACADE, PANEL_H, PANEL_W, panelTile } from "../facadetiles.ts";
 import { Batch } from "../geom.ts";
 import { DOCK_PLATFORM, GARAGE_DOOR, dockDoorH, dockDoorW, dockUsedBays } from "../facilities.ts";
@@ -100,22 +100,19 @@ function sagLot(r: Recipe, _g: Batch, s: Batch, rnd: () => number, t: Trim) {
   const use = r.use as string, wall = r.wall as number, floors = (r.floors as number | undefined) ?? 1, sides = [0, 1, 2, 3].map((k) => sagSide(t, k)), F = sides[2], L = F.L;
   const high = use === "shop" ? 4.2 : use === "tower" ? 5 : use === "house" ? floors * 3.1 : t.top - CURB_H, bays = Math.max(1, Math.round(L / 3.4)), bw = L / bays, y0 = CURB_H;
   for (const S of sides) sagPlaster(s, S, y0, y0 + high, wall);
-  const v = Math.floor(rnd() * 99);
+  const v = Math.floor(rnd() * 99), d = Math.floor(bays / 2), du = use === "house" ? (d + 0.5) * bw : bays > 1 ? L - L * Math.round(bays / 2) / bays : L / 2;
   for (const k of [0, 1, 3]) sagRow(s, sides[k], 0.3, sides[k].L - 0.3, v + k * 4 + 3);
   if (use === "house") {
-    const d = Math.floor(bays / 2), du = (d + 0.5) * bw;
     for (let f = 0; f < floors; f++) for (let i = 0; i < bays; i++) if (f || i !== d) sagArt(s, F, "window", (i + 0.5) * bw, y0 + 0.95 + f * 3.1, 1.2, 1.6);
     sagArt(s, F, "door", du, y0, 1.15, 2.7);
     if (bw > 2.4) sagSconce(s, F, du + 0.95, y0 + 1.75);
     sagGlow(s, F, du, y0 + 2.85);
   } else if (use === "works") {
-    // (A delivery's door stands at du, on the line between two bays: city.ts DRAW.lotBuilding.)
-    const du = bays > 1 ? L - L * Math.round(bays / 2) / bays : L / 2;
+    // (A works' or a shop's door stands at du, on the line between two bays: city.ts DRAW.lotBuilding.)
     sagRow(s, F, 0.6, du - 1.5, v, 4.8); sagRow(s, F, du + 1.5, L - 0.6, v + 6, 4.8);
     for (const e of [-1, 1]) if (L > 5) sagSconce(s, F, du + e * 1.4, y0 + 2.1);
     sagGlow(s, F, du, y0 + 5.2);
   } else {
-    const du = bays > 1 ? L - L * Math.round(bays / 2) / bays : L / 2;
     if (bays > 1) for (let i = 0; i < bays; i++) sagArt(s, F, SAG_GOODS[(i + v) % 9], (i + 0.5) * bw, y0 + 0.75, Math.min(2.15, bw - 1.1), 2.05);
     sagArt(s, F, "glassDoor", du, y0, 1.1, 2.75);
     // A timber porch roof over the pavement, as an awning would be, with lanterns under its edge.
@@ -125,7 +122,9 @@ function sagLot(r: Recipe, _g: Batch, s: Batch, rnd: () => number, t: Trim) {
     if (L > 5 && rnd() < 0.75) { const w = Math.min(4.7, L - 1); sagArt(s, F, SAG_SIGNS[Math.floor(rnd() * 4)], L / 2, py + 0.18, w, w / 7.94); }
   }
   sagRoofline(s, F, t, wall, rnd, use === "works" || use === "tower" ? 2.8 : 1.9);
-  if (use !== "house") for (const u of [0.38, L - 0.38]) sagPier(s, F, u, 0.7, y0 + Math.min(high, 5) * 0.8, 0.34, shade(wall, 0.93));
+  // (No pier where a delivery's door stands at the corner.)
+  const D = frontDoor(r.at, t.x0, t.x1, t.z0);
+  if (use !== "house") for (const u of [0.38, L - 0.38]) if (!D || Math.abs(u - D[0]) > D[1] + 0.4) sagPier(s, F, u, 0.7, y0 + Math.min(high, 5) * 0.8, 0.34, shade(wall, 0.93));
 }
 // The roofline over a front: beam ends, a stepped crest, paper lanterns, and bougainvillea over the edge.
 function sagRoofline(s: Batch, F: SagSide, t: Trim, wall: number, rnd: () => number, gap: number) {
