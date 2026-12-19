@@ -1,5 +1,5 @@
 // Fogcrest's own drawing (docs/long-day-cities.md, "A city's own dressing"): a drawer for each kind in
-// fogcrest-look.ts, its backdrop, its movers and its smoke. Every top-level name starts with "fog",
+// fogcrest-look.ts, its backdrop, its landmarks and its carousel. Every top-level name starts with "fog",
 // "FOG" or "Fog", since the build joins all modules in one scope.
 import type { BackdropKit, CityDress } from "../citydress.ts";
 import type { CityMark } from "../citymovers.ts";
@@ -9,8 +9,6 @@ import { FACADE, panelTile } from "../facadetiles.ts";
 import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockUsedBays, type DockLayout } from "../facilities.ts";
 import { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
-import { FACE_OF, frontRect } from "../citykit.ts";
-import { GARAGE_H } from "../route.ts";
 import { FOG_AT, FOG_FULL } from "./fogcrest-look.ts";
 import { shade } from "../colour.ts";
 import { cityString } from "../citystrings.ts";
@@ -20,6 +18,8 @@ const FOG_R = 0xd8402a, FOG_C = 0xfaf0d8, FOG_G = 0xf2b52c, FOG_L = 0xffe9b8, FO
 const FOG_GLASS = [0x1fb8b0, 0xffc23a, 0xe8405a, 0x8a6af0, 0x3fa0f0];   // stained glass, which shines in its own colours after dark
 const FOG_FISH = [0xff6a4a, 0xffc23a, 0x2fc0b4, 0xa884ff, 0xff86b0, 0x58b0ff];
 const FOG_BLOOM = [0x5a7cf0, 0xa06ae8, 0xf07ab0, 0x58b8e8];
+// Which of the three paintings a wall or a door has, by a number of its own from 0 to 1. (451 leaves no two alike in one view.)
+const fogPick = (v: number) => Math.floor(v * 451) % 3;
 const fogPanel = (f: number) => panelTile("coastal-fogcrest", "lit", f);
 
 // What `fn` draws shines after dark: in its own colour (facade.ts, aux.z -6), or as a warm lamp (-2).
@@ -105,7 +105,7 @@ function fogHouse(s: Batch, t: Trim, wall: number, rnd: FogRnd) {
     if (D.n > 1) {
       const i = D.col > (D.n - 1) / 2 ? 0 : D.n - 1, x = cw * (i + 0.5), w = Math.min(3.1, cw - 0.25);
       fogBay(s, x, w, out, CURB_H + 0.3, top - 0.1, (top - 0.4 - CURB_H) / H, wall, rnd);
-      fogGable(s, x - w / 2 - 0.2, x + w / 2 + 0.2, top - 0.1, w * 0.85, out, 2.4, hat, wall, sun);
+      fogGable(s, x - w / 2 - 0.2, x + w / 2 + 0.2, top - 0.1, w * 0.85, out, 2.3, hat, wall, sun);
     } else fogGable(s, 0.3, L - 0.3, top - 0.1, L * 0.5, 0.2, 2, hat, wall, sun);
   });
 }
@@ -141,7 +141,7 @@ function fogShop(s: Batch, t: Trim, f: number, wall: number, rnd: FogRnd, ground
       fogSun(s, m, top + 0.16, w * 0.94, -0.33, 7, FOG_G, c);
     }
     const b = Math.min(L - 0.6, 6.4) / 2, y = CURB_H + ground - 0.02;
-    fogRect(s, 0.03, y - 0.06, L - 0.03, y + 0.86, -0.2, c);
+    fogRect(s, 0.03, y - 0.06, L - 0.03, y + 0.86, -0.23, c);
     s.wall(m + b, -0.27, m - b, -0.27, y, y + 0.8, 0xffffff, fogPanel(3), 0, 1, k * 0.25 + 0.01, 0.23);
     // (An end window, clear of the door, which is the middle one.)
     const q = Math.max(1, Math.round(L / 3.4)), i = k % 2 && q > 2 ? q - 1 : 0, x = L * (i + 0.5) / q;
@@ -159,9 +159,9 @@ function fogMural(s: Batch, L: number, lo: number, hi: number, k: number) {
 function fogEaves(s: Batch, t: Trim) { for (let f = 0; f < 4; f++) fogFront(s, t, f, (L) => fogRect(s, 0.04, t.top - 0.5, L - 0.04, t.top - 0.1, -0.085, FOG_C)); }
 function fogWorks(s: Batch, t: Trim, rnd: FogRnd) {
   fogEaves(s, t);
-  if (rnd() < 0.4) fogFront(s, t, (t.front + (rnd() < 0.5 ? 1 : 3)) % 4, (L) => fogMural(s, L, CURB_H + 1.6, t.top - 0.8, Math.floor(rnd() * 3)));
+  if (rnd() < 0.4) fogFront(s, t, (t.front + (rnd() < 0.5 ? 1 : 3)) % 4, (L) => fogMural(s, L, CURB_H + 1.6, t.top - 0.8, fogPick(rnd())));
 }
-// A dock: the cornice, and a painting on one door that no truck uses, beside one that a truck does. (docksite.ts
+// A dock: the cornice, and on about half of the docks a painting on one door that no truck uses, beside one that a truck does. (docksite.ts
 // leaves some of the others part open, by this same hash.)
 function fogDock(r: Recipe, _g: Batch, s: Batch, _rnd: FogRnd, t: Trim) {
   const L = r.L as DockLayout, P = DOCK_PLATFORM, H = P + dockDoorH(L), w = dockDoorW(L), f = t.front, used = dockUsedBays(L);
@@ -169,9 +169,9 @@ function fogDock(r: Recipe, _g: Batch, s: Batch, _rnd: FogRnd, t: Trim) {
   fogFront(s, t, f, (W) => {
     const h = Math.min(H - P - 0.3, w * 2 / 1.68 - 0.1), q = h * 0.84, y = (H + P - h) / 2, by = (i: number) => Math.min(...used.map((u) => Math.abs(u - i)));
     const i = L.bays.findIndex((_b, i) => by(i) === 1);
-    if (i < 0) return;
+    if (i < 0 || L.look * 27 % 1 >= 0.5) return;
     const b = L.bays[i], x = f === 2 || f === 1 ? b - L.a0 : W - (b - L.a0);
-    fogPic(s, x - q, x + q, y, y + h, -0.125, Math.floor(L.look * 97) % 3);
+    fogPic(s, x - q, x + q, y, y + h, -0.125, fogPick(L.look));
   });
 }
 // A tower: a shop's front round its foot, and a mansard with lit dormers.
@@ -231,11 +231,6 @@ const FOG_DRAWS: CityDress["draws"] = {
     fogBeds(s, 9.6, 16.6, 16);
   },
   fogRound(_r, _g, s) { s.cyl(0, CURB_H + 0.2, 0, 6.4, 0.4, 0xe8dcc8, 14); pavementObstacle(0, 0, 6.6); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.3; fogLight(s, Math.cos(a) * 6, CURB_H + 0.7, Math.sin(a) * 6, 0.34); } },
-  // On a garage's roof (a recipe, since a garage's chunk is often too full for trim) the stair tower has a picture beside its door.
-  fogGarage(r, _g, s) {
-    const side = r.side as number, top = GARAGE_H + 3.62, t: Trim = { ...frontRect(side, 29.5, 35.5, 40.2, 41.97), top, high: top, front: FACE_OF[side] };
-    fogFront(s, t, t.front, (L) => { const m = L / 2 + 1.82, y = GARAGE_H + 1; fogRect(s, m - 1.12, y - 0.1, m + 1.12, y + 1.4, -0.04, FOG_C); fogPic(s, m - 1.02, m + 1.02, y, y + 1.3, -0.07, side % 3); });
-  },
   fogStore(r, _g, s, rnd) { const h = r.w as number / 2, top = r.top as number; fogShop(s, { x0: -h, x1: h, z0: 0, z1: 1, top, high: top, front: 2 }, 2, 0x7a3040, rnd); },
   fogShoal(r, _g, s) {
     const h = r.half as number, y = CURB_H + 8.6, n = Math.max(3, Math.floor((h * 2 - 2.4) / 2.5)), c = r.c as number;

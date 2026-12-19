@@ -512,10 +512,10 @@ them are plain.
 
 1. **Trim and lamps** are on every street. Houses have a bay window under a steep gable, with a sun in
    about half of the gables and no pictures. A shop has a name board and one window with a picture in
-   stained glass, and its sides and back are plain. A dock has a painting on one door that no truck
-   uses, and two in five works and warehouses have one large painting on a side wall. The suns, the glass
-   and the paintings shine after dark, and from shortly before sunset (`FOG_LOOK.glow`). A garage's
-   stair tower has a picture beside its door.
+   stained glass, and its sides and back are plain. About half of the docks have a
+   painting on one door that no truck uses, and two in five works and warehouses have one large painting
+   on a side wall. `fogPick` chooses the paintings so that no two in one view are alike. The suns, the
+   glass and the paintings shine after dark, and from shortly before sunset (`FOG_LOOK.glow`).
 2. **Recipes** are few: paper fish strung over the road at least 220 m apart, and tubs of hydrangeas
    round the carousel's park and the glasshouse's. `fogStore` is the front of the shops in `FOG_FULL`,
    whose chunks have no triangles left for trim. The script gives the trees near a crew's door the
