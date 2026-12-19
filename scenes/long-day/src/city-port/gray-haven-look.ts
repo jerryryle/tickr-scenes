@@ -12,7 +12,8 @@ export const GRY_LOOK: CityLook = {
   },
   roofs: [0x5f676a, 0x525a5e], gables: [0x566064, 0x4c565a, 0x636a6a],
   awnings: [0xf0e8d8, 0xe8702c, 0x3f8a96],
-  trees: { kinds: ["conifer", "conifer", "broad"], greens: [0x4a7862, 0x55846a, 0x628e70] },
+  // (No `kinds`, though they are the port's own: a look that lists them has every tree's kind drawn afresh.)
+  trees: { greens: [0x4a7862, 0x55846a, 0x628e70], seasons: { spring: [0x4f8066, 0x5c8f70, 0x70a078], autumn: [0x4a7460, 0x557f64, 0x6c8a62], winter: [0x486e5e, 0x527866, 0x5f826c] } },
   grass: 0xa09c58, pavers: 0xbcb29c,
   sky: 0x7f97a8, backdropColor: 0x6f8088,
   weather: { fog: 2.5, overcast: 1.5, rain: 1.5, clear: 0.8 },
@@ -30,8 +31,10 @@ export const GRY_FIELDS: Record<string, string[]> = {
   gryPots: ["n", "v"],                         // lobster pots in a stack, n across
   gryBuoy: ["v"],                              // a harbour buoy's foot: the buoy rocks on it (movers)
   gryShoal: ["n", "v"],                        // a shoal of fish painted on the pavement
+  gryRoof: ["side", "v"],                      // a garage's roof: paint on its deck, fish on its parapet and floats over it
+  gryPorch: ["half", "h", "v", "y"],           // a house's door: its half width and height, and the height of the ground before it
   gryArch: ["half"],                           // a whale's ribs over a street
   gryDory: ["half", "v"],                      // a rowing boat slung over a street
-  gryLine: ["half", "v"],                      // great painted fish pegged on a line over a street
-  gryFloats: ["half", "v"],                    // glass floats on a string over a street
+  gryLine: ["half", "v", "low"],                   // great painted fish pegged on a line over a street
+  gryFloats: ["half", "v", "low"],                  // glass floats on a string over a street
 };
