@@ -93,12 +93,14 @@ console.log(`${pvdN.pools} pools, ${pvdN.lawn} giants on lawns, ${pvdN.screens} 
 
 // Along the pavements: tall signs, parasols with tables, and giant things at a man's height.
 const pvdWords = { residential: [2, 5, 8], commercial: [0, 1, 3, 4, 9], downtown: [4, 6, 8, 9, 0], industrial: [1, 2, 5, 7, 0], park: [1, 7, 5] } as Record<string, number[]>;
+// Where the crews work once the finishing tools have redrawn the doors: no parasol stands there.
+const pvdCrews = [[376.7, -363.9], [518.6, -238.7], [638.4, -43.3]];
 // Whether a tall sign here would reach under something higher than its foot, such as the freeway's deck.
 const pvdUnder = (x: number, z: number) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => D.topAt(x + a, z + b) > 9);
 for (const f of pvdFaces) {
   const block = D.blocks.find((b) => b.b.faces.includes(f))!, W = pvdWords[block.district] ?? pvdWords.park, id = f >> 1;
   for (const [x, z, rot] of D.kerbSpots(f, { r: 0.25, out: 0.75, every: 26, max: 1, over: ["tree"] })) { if (pvdUnder(x, z) || !pvdClear(x, z, 40)) continue; D.addToStreet(id, "pviSign", [x, z, rot], { w: W[pvdN.signs % W.length], c: [0x10a3a6, 0xf2583c, 0xd83a6a, 0x2c7fc4][pvdN.signs % 4], v: Math.floor(D.rand(x, z) * 8) }); pvdN.signs++; }
-  for (const [x, z, rot] of D.kerbSpots(f, { r: 0.85, out: 1.3, every: 12, max: 2 })) { D.addToStreet(id, "pviParasol", [x, z, rot], { c: pvdPaints[Math.floor(D.rand(x, z, 2) * 5)], chairs: true }); pvdN.shades++; }
+  for (const [x, z, rot] of D.kerbSpots(f, { r: 0.85, out: 1.3, every: 12, max: 2 })) { if (pvdCrews.some(([a, b]) => Math.hypot(a - x, b - z) < 4)) continue; D.addToStreet(id, "pviParasol", [x, z, rot], { c: pvdPaints[Math.floor(D.rand(x, z, 2) * 5)], chairs: true }); pvdN.shades++; }
   for (const [x, z, rot] of D.kerbSpots(f, { r: 0.65, out: 1.0, every: 20, max: 1 })) { if (D.rand(x, z, 3) < 0.35) continue; D.addToStreet(id, "pviRoof", [x, z, rot], { what: [0, 1, 2, 6][pvdN.small % 4], y: 0.15, h: 2.3 }); pvdN.small++; }
 }
 console.log(`${pvdN.signs} signs, ${pvdN.shades} parasols, ${pvdN.small} giants on pavements`);
