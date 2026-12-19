@@ -23,6 +23,8 @@ const PLE_PAINTS = [0x35b3ad, 0xf47fa4, 0xe8473c, 0xf5c542, 0x6fb7e8, 0xf6ecd2];
 // What `fn` draws shines in its own colour after dark (facade.ts, aux.z -6), or as a warm lamp (-2).
 function pleGlow(s: Batch, fn: () => void, tag = -6) { s.aux.set(0, 0, tag); fn(); s.aux.set(0, 0, -1); }
 const PLE_FOUR = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+// With a third of its chunk's allowance of trim gone, a building has less, so that every one has some.
+const pleLean = () => CITY_TRIM.used > 1000;
 const pleHash = (x: number, z: number) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
 
 // A word in strokes `w` thick, centred on (x, y) and reading along (dx, dz), its letters h tall; after dark
@@ -79,12 +81,13 @@ const PLE_ARTS: PleLayer[][] = [
 ];
 // Picture q, r m in size, lit after dark: 0 and 2 are a starburst and a boomerang in `c`.
 function pleArt(s: Batch, W: PleWall, q: number, u: number, y: number, r: number, out: number, c: number) {
+  if (q > 2 && pleLean()) q -= 3;   // (the dear ones are the last three)
   if (!q) return pleBurst(s, W, u, y, r, out, c);
   if (q === 2) return pleBoomerang(s, W, u, y - r * 0.5, r * 1.1, 1.27, out, c, true);
-  if (q === 5) for (const k of [-1, 1]) for (let i = 0; i < 12; i++) pleFan(s, W, [[i, 1], [i + 1, 1], [i + 1, 0.86], [i, 0.86]].map(([j, m]) => { const a = Math.cos(j * Math.PI / 6) * m * r, b = Math.sin(j * Math.PI / 6) * m * r * 0.38; return [u + a * 0.85 - b * 0.53 * k, y + a * 0.53 * k + b * 0.85]; }), out + 0.02 * k + 0.02, k > 0 ? PLE.cream : PLE.yel, true);
+  if (q === 5) for (const k of [-1, 1]) for (let i = 0; i < 8; i++) pleFan(s, W, [[i, 1], [i + 1, 1], [i + 1, 0.86], [i, 0.86]].map(([j, m]) => { const a = Math.cos(j * Math.PI / 4) * m * r, b = Math.sin(j * Math.PI / 4) * m * r * 0.38; return [u + a * 0.85 - b * 0.53 * k, y + a * 0.53 * k + b * 0.85]; }), out + 0.02 * k + 0.02, k > 0 ? PLE.cream : PLE.yel, true);
   PLE_ARTS[[0, 0, 0, 1, 2, 3][q]].forEach(([d, ...p], i) => {
     const o = out + 0.02 * i + (q === 5 ? 0.06 : 0);
-    if (p.length === 3) pleDisc(s, W, u + p[0] * r, y + p[1] * r, p[2] * r, p[2] * r, o, d);
+    if (p.length === 3) pleDisc(s, W, u + p[0] * r, y + p[1] * r, p[2] * r, p[2] * r, o, d, true, p[2] > 0.5 ? 10 : p[2] > 0.2 ? 7 : 5);
     else pleFan(s, W, p.flatMap((x, n): [number, number][] => n % 2 ? [] : [[u + x * r, y + p[n + 1] * r]]), o, d, true);
   });
 }
@@ -205,6 +208,7 @@ function pleHouse(s: Batch, rnd: () => number, t: Trim) {
   pleBulbs(s, W, 0.4, W.L - 0.4, y - 0.95, 1.19, 0.9);
   for (const k of [-1, 1]) {
     pleRect(s, W, u + k * 0.8 - 0.09, CURB_H + 0.05, u + k * 0.8 + 0.09, CURB_H + 2.35, 0.17, 0xffdc90, true);
+    if (pleLean()) continue;
     const [x, , z] = W.at(u + k * 1.25, 0, 1.3); s.box(x, CURB_H + 0.4, z, 0.12, 0.8, 0.12, PLE.cream); pleGlow(s, () => s.box(x, CURB_H + 0.98, z, 0.36, 0.42, 0.36, 0xffe6a0));
   }
   if (v > 0.7 && v < W.L - 0.7) pleArt(s, W, Math.floor(rnd() * 6), v, CURB_H + 1.6, 0.62, 0.145, c);
@@ -215,7 +219,7 @@ function pleShop(s: Batch, rnd: () => number, t: Trim) {
   // A fascia with a chrome lip above the roof's edge, checks along it and a tube of light over it.
   const P = (u: number, y: number, o: number) => W.at(u, y, o), slab = (u0: number, y0: number, u1: number, y1: number, o0: number, o1: number, col: number) => { const a = P(u0, y0, o0), b = P(u1, y1, o1); s.span(Math.min(a[0], b[0]), y0, Math.min(a[2], b[2]), Math.max(a[0], b[0]), y1, Math.max(a[2], b[2]), col); };
   slab(0.04, top - 0.72, L - 0.04, top + 0.72, 0.03, 0.34, c);
-  const lean = CITY_TRIM.used > 1500;   // (with half its chunk's allowance gone, less to each shop, so that every one has some)
+  const lean = pleLean();
   if (k !== 1 && !lean) pleChecks(s, W, 0.06, L - 0.06, top - 0.66, 0.46, 2, k ? PLE.ink : c, 0.37);
   pleGlow(s, () => slab(0.04, top + 0.74, L - 0.04, top + 0.9, 0.08, 0.4, k === 2 ? 0x46e0d8 : 0xff5a6a));
   // At one end a fin rises from the pavement's height over the roof, with a star or an arrow's bulbs.
