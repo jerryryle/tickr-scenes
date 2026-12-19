@@ -400,6 +400,31 @@ that carry them, and the peak triangles and draw calls beside the city's saved b
 is played through tick by tick between its moments, so a moment has the camera, the shot and the counts
 that playing the visit has there.
 
+#### Metropolis Heights
+
+Metropolis Heights is a district of brownstones under water tanks, with a Chinatown along 42nd Street
+that its signs call Lantern Street. `src/city-metro/metropolis-heights-dress.ts` draws all of it. The
+shops and street names on its signs are invented.
+
+1. **Pictures** are the city's main ornament: 24 small paintings share its cell of the facade atlas, and
+   `MheWall.pic` puts up one at a time for two triangles. Twelve are trades' signs, six are what a family
+   keeps in its front window, and six are for blank walls.
+2. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `mheRow`, `mheShop`,
+   `mheCourt` and `mheTower`. The last three share a street front (`mheFront`): window displays, striped
+   awnings, the trade's name, a tall sign and balconies of flowers. In Lantern Street's quarter (`ct`) the
+   awnings are jade tiles with paper lanterns under them.
+3. **Docks, warehouses and garages** are the stock ones with additions. Closed dock doors and blank walls
+   carry pictures at eye level, and a rose of brick lies in the yard. Garages have pictures at
+   their street front and stair tower.
+4. **Streets** have gas lanterns with a small sign on each side, a brick rose in each four-way junction
+   (`mheRose`) and market stalls on open ground (`mheStall`). Timber gates and lantern strings cross the
+   streets of the quarter, and iron arches and strings of bulbs or kites cross the others (`mheGate`,
+   `mheString`). The dressing script puts the gates where the truck most often has one ahead of it, and
+   hangs a string only between two tall fronts with no tree near.
+5. **Giant kites** fly beside the streets (`mheKite`), and paper lanterns rise over the timber gates.
+6. **The skyline** is low roofs under tanks, with a giant timber gate at each end of the streets along x
+   and three giant tanks at each end of those along z.
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
