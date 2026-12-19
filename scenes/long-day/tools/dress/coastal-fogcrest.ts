@@ -7,7 +7,7 @@ const D = await dresser("coastal-fogcrest");
 // Octavia Ave from 4th St to 10th St, with the red bridge in the middle of it.
 D.scenic([211, 212, 213, 214, 215, 216]);
 // The landmarks' gardens, with the trees gone from where each stands.
-const ROOM: [[number, number, number], number][] = [[FOG_AT.hall, 17], [FOG_AT.mast, 12], [FOG_AT.horn, 11], [FOG_AT.octopus, 14], [FOG_AT.round, 9]];
+const ROOM: [[number, number, number], number][] = [[FOG_AT.hall, 17], [FOG_AT.octopus, 14], [FOG_AT.round, 9]];
 D.edit((r) => {
   if (!["tree", "conifer"].includes(r.k) || !r.at) return;
   const [ox, oz, rot] = r.at, c = Math.cos(rot), s = Math.sin(rot), u = r.x as number, v = r.z as number, x = ox + c * u + s * v, z = oz - s * u + c * v;
@@ -16,8 +16,6 @@ D.edit((r) => {
 D.addToStreet(213, "fogBridge", [-51, 339, 0], { side: 0 });
 D.addToBlock(201, "fogHall", FOG_AT.hall);
 D.addToBlock(32, "fogRound", FOG_AT.round);
-D.addToBlock(39, "fogMast", FOG_AT.mast, { r: 9.6 });
-D.addToBlock(225, "fogMast", FOG_AT.horn, { r: 4.4 });
 D.addToBlock(90, "fogMast", FOG_AT.octopus, { r: 12 });
 const busy = D.busiest(170);
 
@@ -41,6 +39,9 @@ for (const [st] of busy) for (const f of [2 * st.id, 2 * st.id + 1]) {
   for (const [x, z, rot] of D.kerbSpots(f, { r: 1.2, out: st.kerb - 1.6, every: 13, max: 4 })) D.addToStreet(st.id, "fogWalk", [x, z, rot], { f: walks++ % 3 });
   const wide = D.strips(f, { depth: 6.2, min: 6.4, from: 0.4 })[0];
   if (wide && whales < 60) { D.addToBlock(block.id, "fogTopiary", wide.at, { c: whales++ % 4 }); continue; }
+  // (Across a park's lawn from a stop, clear of the crew, where a truck at the kerb looks.)
+  const lawn = block.district === "park" ? D.strips(f, { depth: 6.2, min: 6.4, from: 4.5 })[0] : undefined;
+  if (lawn) D.addToBlock(block.id, "fogTopiary", lawn.at, { c: whales++ % 4 });
   for (const s of D.strips(f, { depth: 1.3, min: 3, from: 0.1 }).slice(0, 2)) { D.addToBlock(block.id, "fogGarden", s.at, { n: Math.min(9, Math.round(s.len * 10) / 10), c: beds++ % 4 }); }
 }
 console.log(`${walks} pictures in the pavement, ${tubs} tubs, ${beds} beds and ${whales} whales`);
@@ -55,9 +56,15 @@ for (const b of D.buildings("lotBuilding")) {
   for (const k of [-1, 1, 0]) {
     // (0: its back. Each goes over the wall as its drawer faces, local -z outward.)
     const w = k ? z1 - z0 : x1 - x0, at = (out: number, along: number) => { const u = k ? (k < 0 ? x0 : x1) + k * out : (x0 + x1) / 2 + along, v = k ? zm + along : z1 + out; return [ox + c * u + s * v, oz - s * u + c * v] as const; };
-    const open = [1.2, 2.5, 4].every((o) => [-0.3, 0, 0.3].filter((f) => { const [x, z] = at(o, f * w); return D.topAt(x, z) < 3; }).length > 1), [x, z] = at(0, 0);
-    if (w < 4.2 || !open || !(D.nearShare(...at(8, 0), 24) > 0)) continue;
-    D.addToBlock(b.block.id, "fogSide", [x, z, k ? a - k * Math.PI / 2 : a + Math.PI], { w: Math.round(w * 100) / 100, use: r.use === "house" ? "house" : "shop",
+    // The longest stretch of it with nothing against it: a house's side is dressed whole or not at all.
+    let from = -w / 2, e0 = 0, e1 = 0;
+    for (let e = -w / 2; e <= w / 2 + 0.01; e += 0.25) {
+      if ([1.2, 2.5].some((o) => D.topAt(...at(o, e)) >= 3)) from = e + 0.25; else if (e - from > e1 - e0) { e0 = from; e1 = e; }
+    }
+    if (e1 - e0 > w - 0.6) { e0 = -w / 2; e1 = w / 2; }
+    if (e1 - e0 < (r.use === "house" ? w : 4.2) || w < 4.2 || !(D.nearShare(...at(8, 0), 24) > 0)) continue;
+    const [x, z] = at(0, (e0 + e1) / 2);
+    D.addToBlock(b.block.id, "fogSide", [x, z, k ? a - k * Math.PI / 2 : a + Math.PI], { w: Math.round((e1 - e0) * 100) / 100, use: r.use === "house" ? "house" : "shop",
       top: Math.round((r.use === "tower" ? 5.75 : r.use === "house" ? 0.15 + 3.1 * r.floors : 4.35 + 3.4 * (r.floors - 1)) * 100) / 100 }); sides++;
   }
 }

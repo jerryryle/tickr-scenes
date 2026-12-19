@@ -25,9 +25,7 @@ export const FOG_LOOK: CityLook = {
 // Where its landmarks stand, [x, z, turn]: its dressing script clears the trees from round them.
 export const FOG_AT = {
   bridge: [-51, 339, 0] as [number, number, number], hall: [-134.5, -291.5, 0] as [number, number, number],
-  mast: [-81, -139, 0] as [number, number, number], horn: [101, 403, Math.PI] as [number, number, number],
   octopus: [-169, 638, 0.4] as [number, number, number], round: [41, -319, 0] as [number, number, number],
-  jelly: [[-21, -262], [39, -262], [-51, -231], [9, -350], [-51, 580], [-110, 600], [300, 655], [480, 590], [-180, -700], [9, -600]],
 };
 
 // The rows of shops, by the x of their frames, in the chunks whose stock buildings take all the
