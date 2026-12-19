@@ -400,6 +400,34 @@ that carry them, and the peak triangles and draw calls beside the city's saved b
 is played through tick by tick between its moments, so a moment has the camera, the shot and the counts
 that playing the visit has there.
 
+#### North Harbor
+
+North Harbor is a container port whose boxes have spread inland. Its houses are painted like
+containers, and signal flags and great cranes mark its streets. `src/city-port/north-harbor-dress.ts`
+draws all of it.
+
+1. **Signs at eye level** (`norSign`) stand 1 to 3 m up on every shop, home, block of flats, tower,
+   dock and works that faces a street, since a camera at a stop sees little higher. There are ten in
+   turn along a wall: four painted pictures, a number, a container's doors, pairs of code flags, a
+   warning board, a lifebuoy and an anchor. All of them shine after dark. The dressing script lists
+   the doors on each wall, and the signs keep clear of them.
+2. **Signal flags** are the international code flags, drawn as rectangles (`NOR_FLAGS`). They fly
+   from every streetlight, on wires across the streets (`norFlags`), in hoists up the taller fronts
+   and in a line over the dock doors. A shop on a corner carries N and H.
+3. **Containers** stand in stacks behind the pavements (`norStack`), on end beside the homes
+   (`norPod`) and on the roofs of shops (`norRoof`). One lies across the roof of three homes in five,
+   which have flat roofs for it.
+4. **Yard gantries** (`norGantry`) stand astride the busier streets, and a lit container crosses the
+   street under each, at least 15.3 m over the road.
+5. **The great cranes** stand astride eight streets, where the truck most often has one ahead of it.
+   Their legs are a recipe (`norCrane`), so they are cut away before the truck, and the rest of each
+   is a landmark that starts 15.6 m up. A container runs out along each boom.
+6. **The ship** at the container wharf is 210 m long, and the horizon is a line of cranes, with their
+   booms lit after dark.
+
+The city has two in five of the style's street trees and none of its conifers. That opens the fronts
+to the street, and it pays for part of the dressing.
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
