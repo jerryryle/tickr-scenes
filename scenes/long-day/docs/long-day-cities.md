@@ -457,6 +457,30 @@ carries most glances, because half of them are stops, where the camera is low an
 Most signs are lettered in the solid batch with `pleWord`. Few of the town's chunks have a lamp batch,
 and each chunk given one costs a draw call, so only the Rialto uses it.
 
+#### Gray Haven
+
+Gray Haven is a fishing town of silver cedar, white trim and oxide red, and nearly every wall that faces a
+street has a painted picture on it. Its drawing is in `src/city-port/gray-haven-dress.ts`, its pictures are in
+`src/city-port/gray-haven-art.ts` and its placing is in `tools/dress/port-gray-haven.ts`.
+
+1. **Pictures.** There are 17 of them, such as a lobster, a puffin, a skipper in a sou'wester and a cat with a
+   fish. They hang 1 to 3 m up, since a camera at a kerb sees little above that, and they are lit after dark.
+   The script gives each place the picture whose like is farthest away, and keeps clear of the doors. The
+   pictures are not drawn while a block's doors are worked out (`DOOR_SPOTS`), so no door moves.
+2. **Docks.** Every shut door has a picture. A working door has a flat sign from the painted panel, which lies
+   behind the dark doorway that `src/dockfx.ts` draws as the door opens. A shoal of fish runs along the
+   platform's face. A dock's yard is kept empty, since any of its bays may take a truck, and the script stops
+   if a piece stands in one.
+3. **Over the streets.** A whale's two ribs, a rowing boat on ropes, a line of painted fish and a string of
+   glass floats (`gryArch`, `gryDory`, `gryLine`, `gryFloats`) take turns over the busiest streets. Whalebone
+   Walk on 1st St has the ribs alone, and the Fish Market on 2nd St has mostly fish.
+4. **On the ground.** Boats on props, nets on racks, stacks of lobster pots and rocking harbour buoys stand
+   where the pavements and the ground behind them are free. Shoals of fish are painted on the pavements.
+5. **Landmarks.** A lighthouse with a turning beam and two trawlers on cradles stand on roofs. Their sites are
+   the ones that the truck's recorded drives (`tools/dress/kit.ts` `use`) have most often in plain sight.
+6. **The backdrop.** Lighthouses, trawlers, whales' tails and skippers stand in the mist at the ends of the
+   streets' usual directions, and they shine after dark.
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
