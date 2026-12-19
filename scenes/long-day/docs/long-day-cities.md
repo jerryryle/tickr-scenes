@@ -402,6 +402,28 @@ seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It coun
 moments, and prints the share that show something of the city's own large enough to read, the kinds
 that carry them, and the peak triangles and draw calls beside the city's saved baseline.
 
+#### Seacliff's white town
+
+Seacliff is dressed as a whitewashed town with blue doors and domes, and its ordinary streets carry the
+look, since the truck is on the cliff road for under a twentieth of its time there. The plan of the town
+is under "Seacliff". `src/city-coastal/seacliff-dress.ts` draws the dressing.
+
+1. **The houses and shops** are the town's own (`CityDress.building`). A house is a stair of white cubes
+   with a terrace, topped by a blue dome, a vault, a low tiled roof, a pergola, a parasol or washing. A
+   shop has an arcade whose painted arches light up after dark. Both cut their windows, doors, signs and
+   murals from the city's one painted panel (`SCL_PICS`).
+2. **The streets** have a white gateway with a bell (`sclGate`) or a string of pennants or lanterns
+   (`sclString`) over the ones the truck drives most. The cable line and the shore road stay open. Garden
+   walls with blossom stand before the houses that take no deliveries (`sclYard`), and pots, café tables
+   and painted boats stand on the pavements, clear of the crews' work areas.
+3. **The headland** has the lighthouse on a bastion of rock out from the cliff (`sclBastion`), a
+   church with the town's largest dome and three windmills. Its two beams sweep over the town after
+   dark. The lanterns on the sea wall (`sclRail`) mark the cliff's edge.
+4. **The parks** have chapels, lavender, boats and tables. These are outskirts recipes, since each then
+   stands at the height of the ground under it, where a block's own recipes all stand at one height.
+
+Nothing is added to the two garages' tiles, which are the town's heaviest.
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
