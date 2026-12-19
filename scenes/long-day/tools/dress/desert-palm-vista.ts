@@ -12,19 +12,19 @@ const pvdBusy = D.busiest(150), pvdRound = (v: number) => Math.round(v * 100) / 
 
 // Every tree of the stock city becomes a palm: tall fan palms along the streets, and low date palms and
 // beds of agave and bougainvillea on the blocks. One in the middle of a block, where the truck never comes near, goes.
-const pvdTrees = { street: [] as [number, Place, boolean][], block: [] as [number, Place][] };
+const pvdTrees = { street: [] as [number, Place][], block: [] as [number, Place][] };
 D.edit((r, { block, street }) => {
   if (r.k !== "tree" && r.k !== "conifer") return;
   if (r.y !== undefined) return;   // (It stands on a roof or in a tub.)
   const t = r.t as [number, number] | undefined, f = r.at ?? [t![0] * BLOCK, t![1] * BLOCK, 0], [x, z] = frameApply({ ox: f[0], oz: f[1], rot: f[2] }, r.x as number, r.z as number);
-  if (street) pvdTrees.street.push([street.id, [x, z, 0], !!r.pit]); else if (block) pvdTrees.block.push([block.id, [x, z, 0]]); else return;
+  if (street) pvdTrees.street.push([street.id, [x, z, 0]]); else if (block) pvdTrees.block.push([block.id, [x, z, 0]]); else return;
   return false;
 });
 const pvdClear = (x: number, z: number, q: number) => Math.hypot(x - PVI_TOWER[0], z - PVI_TOWER[1]) > 5.5 + q && PVI_TALL.every(([a, b]) => Math.hypot(x - a, z - b) > 3 + q);
 for (const [x, z] of [...PVI_TALL, PVI_TOWER]) { const d = x === PVI_TOWER[0] ? 4.6 : 4, top = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => D.topAt(x + Math.cos(k * 0.785) * d, z + Math.sin(k * 0.785) * d))); if (top > 7.5) console.log(`the landmark at ${x}, ${z} is ${Math.round(top * 10) / 10} m from what stands beside it`); }
-for (const [id, at, pit] of pvdTrees.street) {
+for (const [id, at] of pvdTrees.street) {
   const u = D.rand(at[0], at[1], 1);
-  D.addToStreet(id, "pviPalm", at, { h: pvdRound(u < 0.45 ? 8 + u * 6 : 4.6 + u * 1.2), v: u < 0.45 ? 0 : 1, ...(pit ? { pit: true } : {}) });
+  D.addToStreet(id, "pviPalm", at, { h: pvdRound(u < 0.45 ? 8 + u * 6 : 4.6 + u * 1.2), v: u < 0.45 ? 0 : 1 });
 }
 const pvdN = { gone: 0, pools: 0, screens: 0, signs: 0, shades: 0, small: 0, roofs: 0, lawn: 0 };
 for (const [id, at] of pvdTrees.block) {
