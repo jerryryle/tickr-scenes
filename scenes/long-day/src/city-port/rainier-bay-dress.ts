@@ -195,7 +195,7 @@ function raiTulips(R: Recipe, _g: Batch, s: Batch) {
   for (let i = 0; i < n; i++) {
     const z = 1 + i * 3, c = bare ? 0x6a5442 : K?.season === "autumn" ? [0xe8802a, 0x8a9a3a][i % 2] : [0xe03a3a, 0xf7c733, 0xf06a9a, 0xfbeed2, 0x9a4ac0][(i + (R.v as number)) % 5], h = bare ? 0.2 : 0.75;
     const A = (x: number, y: number, q: number): [number, number, number] => [x, y, z + q];
-    s.quad(A(w / 2, 0, 0), A(-w / 2, 0, 0), A(-w / 2, h, 0.5), A(w / 2, h, 0.5), shade(c, 0.85), RAI_OWN); s.quad(A(w / 2, h, 0.5), A(-w / 2, h, 0.5), A(-w / 2, h, 1.5), A(w / 2, h, 1.5), c, -1); s.quad(A(-w / 2, 0, 2), A(w / 2, 0, 2), A(w / 2, h, 1.5), A(-w / 2, h, 1.5), shade(c, 0.85), -1);
+    s.quad(A(w / 2, 0, 0), A(-w / 2, 0, 0), A(-w / 2, h, 0.5), A(w / 2, h, 0.5), shade(c, 0.85), -1); s.quad(A(w / 2, h, 0.5), A(-w / 2, h, 0.5), A(-w / 2, h, 1.5), A(w / 2, h, 1.5), c, -1); s.quad(A(-w / 2, 0, 2), A(w / 2, 0, 2), A(w / 2, h, 1.5), A(-w / 2, h, 1.5), shade(c, 0.85), -1);
   }
 }
 
@@ -366,10 +366,10 @@ export const RAI_DRESS: CityDress = {
     { reach: 420, draw: raiWheel, pose(t, _i, p) { [p.x, p.z, p.yaw] = RAI_WHEEL; p.y = RAI_WHEEL_Y; p.pitch = t * Math.PI / 20; } },
   ],
   // One broad snowy mountain alone on the horizon due south, where the avenues point, over a line of green hills
-  // with houses on them. Its snow is in the glow too: rose as the sun goes, and pale under the stars.
+  // with houses on them. Its snow is in the glow too: rose as the sun goes, and a faint cool tone after dark.
   backdrop(b, B) {
     const [px, pz] = B.at(Math.PI / 2, B.R + 700), snow = B.haze(0xb8dcff, 0.05);
-    B.fog();
+    B.fog(); B.glowNight(0, 0.03, 0.08);
     b.cone(px, 130, pz, 900, 265, B.haze(0x6a98cc, 0.25), 11);
     for (const [g, c, k] of [[b, snow, 0], [B.glow, 0x9a6e96, 2]] as const) {
       g.cone(px, 204 + k, pz, 415 + k, 129, c, 11, 0, 0.12);

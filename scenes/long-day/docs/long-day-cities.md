@@ -610,7 +610,7 @@ plain. Its drawing is in `src/city-port/rainier-bay-dress.ts` and its placing in
 `tools/dress/port-rainier-bay.ts`.
 
 1. **The mountain** stands due south, where the avenues point. Its snow is in `BackdropKit.glow` too, which
-   turns it rose after sunset.
+   turns it rose as the sun sets. `BackdropKit.glowNight` then dims it to a faint cool tone for the night.
 2. **Trees.** The script gives every tree a place in the look's list of six colours: three cherries, a red
    maple and two greens. The order is the same in each season's list, so a cherry stays a cherry when it
    turns red in autumn and stands bare in winter. Every broad tree of the stock city is broad.
