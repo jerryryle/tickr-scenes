@@ -467,24 +467,32 @@ street has a painted picture on it. Its drawing is in `src/city-port/gray-haven-
    fish. They hang 1 to 3 m up, since a camera at a kerb sees little above that, and they are lit after dark.
    The script gives each place the picture whose like is farthest away, and keeps clear of the doors. The
    pictures are not drawn while a block's doors are worked out (`DOOR_SPOTS`), so no door moves. A stand at a
-   kerb, such as a bait shack or a container, has one over its window and one on each end, and the stair tower
-   on a garage's roof has four. More than 110 m away a chunk is drawn with the pictures' lit boards alone, and
-   without its nets, pots, shoals and lamps' glass floats (`Batch.fineFrom` in `src/geom.ts`).
+   kerb, such as a bait shack or a container, has one over its window and one on each end. More than 110 m
+   away a chunk is drawn with the pictures' lit boards alone, and without its nets, pots, shoals and lamps'
+   glass floats (`Batch.fineFrom` in `src/geom.ts`).
 2. **Docks.** Every shut door has a picture. A working door has a flat sign from the painted panel, which lies
    behind the dark doorway that `src/dockfx.ts` draws as the door opens. A shoal of fish runs along the
    platform's face. A dock's yard is kept empty, since any of its bays may take a truck, and the script stops
    if a piece stands in one.
-3. **Over the streets.** A whale's two ribs, a rowing boat on ropes, a line of painted fish and a string of
-   glass floats (`gryArch`, `gryDory`, `gryLine`, `gryFloats`) take turns over the busiest streets. Whalebone
-   Walk on 1st St has the ribs alone, and the Fish Market on 2nd St has mostly fish.
-4. **On the ground.** Boats on props, nets on racks, stacks of lobster pots and rocking harbour buoys stand
+3. **Houses and garages.** A house's door has a lifebuoy over it, an oar on either side and a picture painted on
+   the ground before it (`gryPorch`). A garage's roof has great pictures on its deck and on its back parapet,
+   fish along its front parapet, floats strung over it and four pictures on its stair tower (`gryRoof`).
+4. **Over the streets.** A whale's two ribs, a rowing boat on ropes, a line of painted fish and a string of
+   glass floats (`gryArch`, `gryDory`, `gryLine`, `gryFloats`) take turns over the busiest streets. Where no two
+   clear places on the kerbs are opposite, a piece in one of the districts below crosses the street at an angle.
+5. **Districts.** Whalebone Walk has the ribs alone. It is the six blocks in a row, open to the sky, that the
+   recorded drives most often have ahead of them, which the script works out and prints (Spruce Ave). The Fish
+   Market on 2nd St has mostly fish, and the Boatyard on 7th St has mostly rowing boats. 1st St, where every
+   visit comes in, lies under the freeway: it has fish and floats hung low enough to clear the deck, and
+   pictures on three sides of each of the freeway's piers.
+6. **On the ground.** Boats on props, nets on racks, stacks of lobster pots and rocking harbour buoys stand
    where the pavements and the ground behind them are free. Shoals of fish are painted on the pavements.
    A street that none of the recorded drives takes has no boats or racks, because it is mostly drawn from far
    off as the truck comes into town.
-5. **The landmark.** A lighthouse with a turning beam stands on a roof. Its site is one that the truck's recorded
+7. **The landmark.** A lighthouse with a turning beam stands on a roof. Its site is one that the truck's recorded
    drives (`tools/dress/kit.ts` `use`) have in plain sight. Its beam is what a glance sees, mostly as the truck
    comes into town after dark.
-6. **The backdrop.** Lighthouses, trawlers, whales' tails and skippers stand in the mist at the ends of the
+8. **The backdrop.** Lighthouses, trawlers, whales' tails and skippers stand in the mist at the ends of the
    streets' usual directions, and they shine after dark.
 
 #### Empire Point
