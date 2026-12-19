@@ -55,9 +55,8 @@ const land = (k: string, at: Place, f: Record<string, unknown> = {}) => D.addToS
 const inBlock = (x: number, z: number, r: number) => { const b = G.blockAt(x, z); return !!b && !!b.field && polyDist(b.poly, x, z) > r; };
 // The great willows and great ducks stand on open ground at the places that the truck looks at most. They
 // were picked one after another from every open spot in the town, each the one in view for the most of
-// D.use()'s driving seconds that had none yet, with no roof in the way. Together they are in view for
-// 22% of them.
-const GREATS: [x: number, z: number, duck?: 1][] = [[-213.7, -419, 1], [-90.2, 307], [-53.6, 221, 1], [47.4, 65], [-12.9, -179, 1], [6.1, -79], [-93.2, -283], [-1.2, 137, 1], [-112.4, -443], [-37.9, -579, 1], [-85.2, -211, 1], [42.1, -23, 1], [-5.7, 645], [-65, -379, 1]];
+// D.use()'s driving seconds that had none yet, with no roof in the way. (The mill's own bank has none.)
+const GREATS: [x: number, z: number, duck?: 1][] = [[-213.7, -419, 1], [-90.2, 307], [-53.6, 221, 1], [47.4, 65], [-12.9, -179, 1], [6.1, -79], [-93.2, -283], [-112.4, -443], [-37.9, -579, 1], [-85.2, -211, 1], [42.1, -23, 1], [-5.7, 645], [-65, -379, 1]];
 const taken: [number, number, number][] = [[...WIL_MILL, 11], [...WIL_ISLE, 8.4], ...GREATS.map(([x, z]): [number, number, number] => [x, z, 8])];
 const open = (x: number, z: number, r: number) => inBlock(x, z, r) && !taken.some(([a, b, q]) => Math.hypot(a - x, b - z) < q + r);
 const WALKS: Record<number, number> = { 1: 52, 2: 70, 4: 57, 5: 52, 6: 52, 8: 60 }, STEPS: Record<number, number[]> = { 3: [35.6, 55.6, 75.6], 7: [51] };
