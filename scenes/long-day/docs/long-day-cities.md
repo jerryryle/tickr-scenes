@@ -400,6 +400,33 @@ that carry them, and the peak triangles and draw calls beside the city's saved b
 is played through tick by tick between its moments, so a moment has the camera, the shot and the counts
 that playing the visit has there.
 
+#### Grand Central
+
+Grand Central is a railway city of warm limestone under copper-green roofs, trimmed in maroon and bottle
+green. Railway pictures at eye level and clocks on every street carry its style, since the truck's camera
+stays low. `src/city-metro/grand-central-dress.ts` draws all of it.
+
+1. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `gctRow`, `gctShop`,
+   `gctCourt` and `gctTower`. They have copper mansards with lit arched dormers, and station canopies with a
+   fringe of pointed boards. A shop has a clock turret on its street corner.
+2. **Pictures at eye level** (`GctWall.art`) fill the bays between the stone piers, 0.5 to 3.4 m up. There are
+   eight: a lit arch, travel posters, a clock, a ceiling of stars, a locomotive's face, luggage, a departure
+   board and a carriage. They come from the city's painted cell (`GCT_PIC`), so each costs a few triangles,
+   and they shine after dark. A long blank wall has a whole train painted along it (`GctWall.train`).
+3. **Docks** are the stock ones with trim that makes an engine shed of each. Every closed door has a picture on
+   it, and tracks run out from the doors across the yard.
+4. **Streets** have a lamp with a four-sided box clock between two globes, and a clock face laid in each
+   four-way junction (`gctDial`). Trunks, signals, buffer stops and a toy engine stand on open ground
+   (`gctProp`).
+5. **Clock towers and locomotives** stand astride the streets in turn (`gctGate`), 15.6 m over the road. A toy
+   train runs round each tower, and each locomotive rolls to and fro on its bridge with its wheels turning. The
+   dressing script places them where the truck most often has one ahead of it.
+6. **The skyline** has a great station with a clock at the end of every street, and a stone viaduct with trains
+   on it between them. Its clocks, arches and carriages are lit after dark (`BackdropKit.glow`).
+
+The buildings' piers are laid out round the doors, so the dressing script lists each door where the stock wall
+had it (`doorSpot`).
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
