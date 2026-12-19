@@ -83,14 +83,14 @@ for (const [x0, z0, x1, z1] of PARKS) for (let x = x0 + 5, i = 0; x < x1 - 4; x 
   else if (q < 0.66) lawn("sclBoat", px, pz, q * 40, 2.5, { c: i % 20 });
   else if (q < 0.86) lawn("sclCafe", px, pz, q * 9, 2, { c: i % 20 });
 }
+// A third of the cars in the car parks go, and two in five of the streets' trees. More go from the blocks
+// inside the north gate: the truck sees 44 car parks there at once as it arrives, the town's dearest view.
+const dear = (x: number, z: number) => x > -240 && x < 480 && z < -380;
 D.edit((r, w) => {
-  // (A third of the cars in the car parks go. Over the north gate the truck sees 44 car parks at once as it
-  // arrives, which is the town's dearest view.)
-  if (r.k === "carPark") r.cars = (r.cars as number[]).map((c, i) => D.rand(r.at![0] + i, r.at![1], 9) < 0.35 ? 0 : c);
+  if (r.k === "carPark") { const go = dear(r.at![0], r.at![1]) ? 0.6 : 0.35; r.cars = (r.cars as number[]).map((c, i) => D.rand(r.at![0] + i, r.at![1], 9) < go ? 0 : c); }
   if (r.k !== "tree" || !r.at) return true;
   const [ox, oz, rot] = r.at!, [x, z] = frameApply({ ox, oz, rot }, r.x as number, r.z as number);
-  // (Three in five of the streets' trees stay, for the triangles.)
-  if (w.street) return D.rand(x, z, 8) < 0.6;
+  if (w.street) return D.rand(x, z, 8) < (dear(x, z) ? 0.35 : 0.6);
   if (!w.block) return true;
   // (Two in nine of the trees on the other blocks' lawns stay: more hide the white houses behind them.)
   if (w.block.district !== "park") if (D.rand(x, z, 7) > 0.22) return false;

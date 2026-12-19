@@ -438,8 +438,8 @@ is under "Seacliff". `src/city-coastal/seacliff-dress.ts` draws the dressing.
    stands at the height of the ground under it, where a block's own recipes all stand at one height.
 
 Nothing is added to the tiles 2,-12 and -2,10, which hold garages and are the town's heaviest.
-A third of the stock cars are left out of the car parks, since the view over the north gate as the truck
-arrives holds 44 of them and is the town's dearest.
+A third of the stock cars are left out of the car parks. The view over the north gate as the truck arrives
+holds 44 car parks and is the town's dearest, so more of the cars and the streets' trees go from there.
 
 ### Named districts
 
