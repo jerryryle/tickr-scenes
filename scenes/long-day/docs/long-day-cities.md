@@ -424,6 +424,29 @@ The city lights up before sunset (`CityLook.glow`): its pictures, lamps and wind
 nearly full by 19:15. `make dress` stops when one of its pieces would stand in a road, in a building or off
 open ground, or when an arch or a Halo would stand under a raised deck.
 
+**Puget Point** is a forest that people built among. Firs up to 32 m tall take the places of about half
+of its trees, and here and there one carries a lantern, a spiral of lights or a tree house. A young fir
+with a bare trunk stands in for a low conifer on a pavement, which would hide the street from a camera
+beside the truck. The pavements' big firs have bare trunks to 7.5 m for the same reason. The other trees
+are the usual ones. Its houses have log trim, its shops have moss porches, and its workshops have log
+footings. Under snow its moss roofs and the hills round it turn white. Its windows and lamps come on
+from 17.5 and are fully lit by 19.3 (`glow` in its look).
+
+Everything else is rare, so that each piece is an event. The dressing script keeps each kind well apart
+from its like (`pugApart` in `tools/dress/port-puget-point.ts`): the log gateways, rope bridges and log
+flumes over the streets, the carvings on the pavements, the log decks and the small lookouts. Its painted
+pictures (`pugArt`, from the sheet of twelve in `src_world/art/panel-port-puget-point.ts`) stand at most one
+to a building, on some shops, works, warehouses and docks, and none shows twice in a view. Houses have
+none. Its carvings are plain chainsaw carvings of single bears, salmon and owls; the town has no totem
+poles and no other Native designs.
+
+Four stretches of street have a mix of pieces of their own (`pugArea` in the same script): Timber Street on
+Spruce Avenue, the sawmill, the log yard on 12th Street and the fir walk on 7th Street. Its landmarks are
+the Great Gate, a fire lookout and four sawmill burners, each where the truck most often drives towards it
+with nothing between. Four giants, which are a carved owl, a carved bear and two lit firs up to 130 m tall,
+stand among the hills of its backdrop, one at each end of its usual street directions, and the hills are
+dotted with cabin lights.
+
 **What a glance shows.** `make glance CITY=<id>` renders 24 moments spread over visits from several
 seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It counts three times as many
 moments, and prints the share that show something of the city's own large enough to read, the kinds
