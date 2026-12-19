@@ -52,6 +52,7 @@ import { StackSmoke } from "./stacksmoke.ts";
 import { FreewayReach, FreewayTraffic, HeadSpots } from "./freeway.ts";
 import { Frame, FW_TIP } from "./freewaygeom.ts";
 import { Backdrop } from "./backdrop.ts";
+import { pbkGlowMat } from "./city-popup/popup-backdrop.ts";
 import { Traffic } from "./traffic.ts";
 import { TrafficView } from "./trafficview.ts";
 import { Crowd } from "./crowd.ts";
@@ -683,7 +684,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     // The road (its cars and train at this moment), and the far land under everything in the city's
     // own countryside colour in town (below a river's water, in a town with one: city.ts buildRiver).
     if (pr) { countryWorld.update(pr.u, pr.s, switched); if (journey.plan.lowWater) countryWorld.lowerBase(-1.7); }
-    else countryWorld.setBase(truck.root.position.x, truck.root.position.z, journey.plan.style.townGround ?? countryWorld.groundOf(BIOME_OF[journey.plan.style.id], journey.climate), journey.plan.lowWater ? -1.7 : -0.3);
+    else countryWorld.setBase(truck.root.position.x, truck.root.position.z, (journey.plan.style.theme && journey.plan.style.townGround) ?? countryWorld.groundOf(BIOME_OF[journey.plan.style.id], journey.climate), journey.plan.lowWater ? -1.7 : -0.3);
     const inCountry = journey.st.mode === "country";
     syncTrucks();
     // (The lights run on the city's clock, as the journey and street life see them.)
@@ -912,6 +913,11 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // too: their streetlight makes the puffs' program a long one, and the first puff comes in the
       // first seconds.)
       engine.warm((o: any) => o.material === movers || o.material === people || o.material === puffs.mesh.material);
+      // (And a skyline and its lights, which first show on the road to a city: drawn without fog and
+      // with it, since three.js makes the skyline's material another program for each.)
+      const skyFog = backdrop.scene.fog;
+      for (const fog of [null, engine.fog]) { backdrop.scene.fog = fog; engine.warm((o: any) => o.material === backdrop.mat || o.material === pbkGlowMat); }
+      backdrop.scene.fog = skyFog;
       countryWorld.group.visible = false; atmosphere.prepare(false); for (const th of THEMES) th.compile?.(false); truck.honk(-1);
     },
     render(ctx, frame) {
