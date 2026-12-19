@@ -416,7 +416,7 @@ carry it.
    middle of those streets. The ore railway runs on a viaduct over 8th St and another over 40th St,
    each between two sheds, and its trains carry tubs of molten iron.
 3. **Works on the roofs.** The docks that the truck sees most have a great gear or a steam hammer on
-   the roof (`iroCrown`), and a chimney with a flame at its mouth.
+   the roof (`iroCrown`), and the first 45 of them also have a chimney with a flame at its mouth.
 4. **Landmarks.** The Iron Smith, 47 m tall, strikes his anvil in the park at (159, 219). A great
    flywheel turns in the park at (39, 159) and closes four streets, and a Great Pour, a ladle that
    empties into a mould, stands in three parks and closes two streets.
