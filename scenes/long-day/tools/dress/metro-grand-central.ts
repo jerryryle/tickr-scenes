@@ -64,7 +64,7 @@ for (const b of D.blocks) {
 let props = 0;
 for (const b of D.blocks) for (const f of D.faces(b.id)) for (const st of D.strips(f, { depth: 3.6, min: 7, from: 0.6 })) {
   const n = Math.max(1, Math.min(3, Math.floor(st.len / 12))), [x, z, rot] = st.at;
-  for (let i = 0; i < n; i++) { const d = ((i + 0.5) / n - 0.5) * st.len; D.addToBlock(b.id, "gctProp", [x + Math.cos(rot) * d, z - Math.sin(rot) * d, rot + (props % 2 ? 0.45 : -0.45)], { v: props++ % 6 }); }
+  for (let i = 0; i < n; i++) { const d = ((i + 0.5) / n - 0.5) * st.len; D.addToBlock(b.id, "gctProp", [x + Math.cos(rot) * d, z - Math.sin(rot) * d, rot + (props % 2 ? 0.45 : -0.45)], { v: props++ % 4 }); }
 }
 
 // ---- streets ------------------------------------------------------------------------------------

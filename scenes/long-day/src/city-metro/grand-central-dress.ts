@@ -32,7 +32,7 @@ const GCT_ROUND = gctDisc(12), GCT_HALF = gctDisc(8, 0, Math.PI);
 // Parts of the city's painted cell (src_world/art/panel-metro-grand-central.ts) as [x, y, w, h] in its pixels
 // from the top left.
 const GCT_PIC = {
-  board: [0, 0, 104, 60], poster: [0, 1, 2, 3].map((i) => [104 + i * 38, 0, 38, 60]), car: [0, 60, 160, 40], loco: [160, 60, 96, 40],
+  board: [0, 0, 104, 60], poster: [0, 1, 2, 3].map((i) => [104 + i * 38, 0, 38, 60]), loco: [160, 60, 96, 40],
   arch: [0, 100, 44, 52], stars: [44, 100, 44, 52], clock: [88, 100, 52, 52], front: [140, 100, 52, 52], bags: [192, 100, 64, 52],
 };
 // One side of a box footprint, and what is drawn on it into batch `s`: u runs along it from its left as the
@@ -75,7 +75,7 @@ class GctWall {
   }
   // What one window shows, about 2z wide and 2.35z tall with its foot at y: a lit arch, two travel posters, a
   // clock over a bench of maroon tile, the ceiling of stars, a locomotive's face, luggage under a
-  // departure board, the board alone, or a carriage standing at the platform.
+  // departure board, the board alone, or a locomotive side on.
   art(u: number, y: number, z: number, k: number, v: number, o: number) {
     const tiles = (h: number) => { this.q(u - z, u + z, y, y + h, o, GCT_CLOTH[v & 1]); this.g(u - z, u + z, y + h - 0.16, y + h - 0.04, o + 0.02, GCT_GOLD); };
     if (k === 0) this.hang(u, y, z * 2.36, o, GCT_PIC.arch, 0);
@@ -85,7 +85,7 @@ class GctWall {
     else if (k === 4) { tiles(z * 0.34); this.hang(u, y + z * 0.44, z * 1.9, o, GCT_PIC.front); }
     else if (k === 5) { this.pic(u - z, u + z, y, y + z * 1.62, o, GCT_PIC.bags); this.g(u - z, u + z, y + z * 1.64, y + z * 1.78, o + 0.03, GCT_GOLD); }
     else if (k === 6) { tiles(z * 0.8); this.hang(u, y + z * 0.96, z * 1.12, o, GCT_PIC.board); }
-    else { tiles(z * 0.4); this.hang(u, y + z * 0.56, z * 1.24, o, [v % 3 * 31, 60, 62, 40], 0.07); }
+    else { tiles(z * 0.7); this.hang(u, y + z * 0.92, z * 0.78, o, GCT_PIC.loco, 0.07); }
   }
   // A train painted along a wall from u0 to u1, its locomotive at the left end.
   train(u0: number, u1: number, y: number, h: number, o: number) {
@@ -322,22 +322,15 @@ function gctDial(R: any, g: Batch) {
   hand(-1.05, -0.5, 1.7, 0.2, 0.056, GCT_INK); hand(1.05, -0.6, 2.6, 0.13, 0.074, c[0]);
 }
 
-// Railway things left standing on open ground: a trolley of trunks, a little shunting engine, a buffer stop, a
-// semaphore, a station's name board and a clock on a post. Each faces local -z and +z alike.
+// Railway things left standing on open ground: a trolley of trunks, a little shunting engine, a
+// departure board and a clock on a post. Each faces local -z and +z alike.
 function gctProp(R: any, _g: Batch, s: Batch) {
-  const Y = CURB_H - 0.05, k = R.v % 6, w = new GctWall(s, -1.6, 0, 1, 0, 3.2), both = [new GctWall(s, 1.6, -0.1, -1, 0, 3.2), new GctWall(s, -1.6, 0.1, 1, 0, 3.2)];
+  const Y = CURB_H - 0.05, k = R.v, w = new GctWall(s, -1.6, 0, 1, 0, 3.2), both = [new GctWall(s, 1.6, -0.1, -1, 0, 3.2), new GctWall(s, -1.6, 0.1, 1, 0, 3.2)];
   if (k === 0) {
     s.box(0, Y + 0.55, 0, 3.4, 0.16, 1.4, GCT_GREEN); for (const x of [-1.1, 1.1]) for (const z of [-0.62, 0.62]) s.cyl(x, Y + 0.32, z, 0.32, 0.14, GCT_RED, 8, Math.PI / 2);
     for (const [x, y, z, a, h, d, c] of [[-0.8, 0.63, 0, 1.7, 0.85, 1.1, GCT_MAROON], [0.9, 0.63, 0, 1.3, 1.15, 1, 0xc8792c], [-0.7, 1.48, 0, 1.3, 0.65, 0.9, 0x2c8fb0], [0.75, 1.78, 0, 0.9, 0.5, 0.8, GCT_CREAM]]) { s.box(x, Y + y + h / 2, z, a, h, d, c); for (const e of [-0.28, 0.28]) s.box(x + e * a, Y + y + h / 2, z, 0.12, h + 0.04, d + 0.04, GCT_GOLD); }
   } else if (k === 1) gctToy(s, 0, Y, 0, 1);
-  else if (k === 2) {
-    for (const z of [-0.7, 0.7]) { s.box(0, Y + 0.16, z, 4.4, 0.14, 0.12, 0xb4babd); s.boxR(0.75, Y + 0.8, z, 0.2, 1.7, 0.2, GCT_INK, 0, 0, 0.6); s.box(0.1, Y + 0.75, z, 0.2, 1.3, 0.2, GCT_INK); }
-    for (let i = -2; i <= 2; i++) s.box(i, Y + 0.06, 0, 0.35, 0.12, 2.2, 0x6b4a34); s.box(0, Y + 1.35, 0, 0.3, 0.5, 2.6, GCT_RED);
-    s.aux.set(0, 0, GCT_GLOW); for (const z of [-0.8, 0.8]) s.box(0, Y + 1.35, z, 0.36, 0.34, 0.5, GCT_CREAM); s.box(0, Y + 1.85, 0, 0.5, 0.5, 0.5, GCT_RED); s.aux.set(0, 0, -1);
-  } else if (k === 3) {
-    s.box(0, Y + 3, 0, 0.26, 6, 0.26, GCT_CREAM); s.box(0, Y + 0.3, 0, 0.9, 0.6, 0.9, GCT_GREEN); s.cone(0, Y + 6.3, 0, 0.25, 0.6, GCT_RED, 4);
-    s.aux.set(0, 0, GCT_GLOW); for (const [y, a, c] of [[5.1, 0.5, GCT_RED], [3.6, 0, GCT_GOLD]] as const) { s.boxR(Math.cos(a) * 0.95, Y + y + Math.sin(a) * 0.95, 0.2, 1.9, 0.5, 0.08, c, 0, 0, a); s.boxR(Math.cos(a) * 1.5, Y + y + Math.sin(a) * 1.5, 0.2, 0.22, 0.52, 0.1, GCT_CREAM, 0, 0, a); } s.aux.set(0, 0, -1);
-  } else if (k === 4) { for (const x of [-1.5, 1.5]) s.box(x, Y + 1.4, 0, 0.18, 2.8, 0.18, GCT_GREEN); for (const q of both) q.hang(1.6, Y + 0.95, 1.66, 0, GCT_PIC.board); w.slab(0, 3.2, Y + 2.8, Y + 2.95, 0.2, GCT_COPPER, GCT_T | GCT_B | GCT_E | GCT_K, -1, -0.2); }
+  else if (k === 2) { for (const x of [-1.5, 1.5]) s.box(x, Y + 1.4, 0, 0.18, 2.8, 0.18, GCT_GREEN); for (const q of both) q.hang(1.6, Y + 0.95, 1.66, 0, GCT_PIC.board); w.slab(0, 3.2, Y + 2.8, Y + 2.95, 0.2, GCT_COPPER, GCT_T | GCT_B | GCT_E | GCT_K, -1, -0.2); }
   else { s.box(0, Y + 0.4, 0, 0.8, 0.8, 0.8, GCT_GREEN); s.tubeSeg(0, Y + 1.5, 0, 0.14, 1.8, GCT_GREEN, 6); gctBoxClock(s, 0, Y + 3.2, 0, 1.7); }
 }
 // A toy locomotive about 3.4 m long at k 1, its nose along +x and the rail's top at y.
@@ -441,6 +434,7 @@ export const GCT_DRESS: CityDress = {
   // Blue hills behind a stone viaduct that runs all the way round, and a great station with a clock at the end
   // of both sets of streets: nothing in the backdrop moves as the truck does, so every street looks down to one.
   backdrop(b, B) {
+    B.fog();
     B.ridge(34, 78, 0x6f88a6, B.R + 250, 60);
     const face = (to: Batch, ang: number, d: number, u0: number, u1: number, y0: number, y1: number, c: number, c1 = c) => { const [x, z] = B.at(ang, B.R - d), cs = Math.cos(ang), sn = Math.sin(ang), P = (u: number, y: number): GctPt => [x - sn * u, y, z + cs * u]; to.fade(P(u0, y0), P(u1, y0), P(u1, y1), P(u0, y1), c, c1); };
     // A flat shape, by its points about (u, y), each k times as large.
@@ -459,10 +453,10 @@ export const GCT_DRESS: CityDress = {
       shape(b, a, 18, 0, 50, 48, GCT_HALF, C); face(b, a, 24, -48, 48, 0, 62, S); face(b, a, 26, -50, 50, 60, 65, D);
       shape(b, a, 26, 0, 66, 24, [-1, 0, 1, 0, 1, 0.9, 0, 1.4, -1, 0.9], S);
       shape(b, a, 28, 0, 78, 16.5, GCT_ROUND, GCT_MAROON);
-      for (const [to, d] of [[b, 30], [B.glow, 34]] as const) {
-        shape(to, a, d, 0, 78, 14, GCT_ROUND, GCT_CREAM); shape(to, a, d + 1, 0, 78, 12, [-0.1, -0.1, 0.1, 0.1, -0.55, 0.5], GCT_INK); shape(to, a, d + 1, 0, 78, 12, [0.12, -0.08, -0.08, 0.1, 0.72, 0.6], GCT_INK);
-        for (const u of [-31, 0, 31]) { face(to, a, d, u - 11, u + 11, 6, 40, to === b ? 0xe8b868 : 0xffc45c); shape(to, a, d, u, 40, 11, GCT_HALF, to === b ? 0xe8b868 : 0xffc45c); for (const y of [16, 28, 40]) face(to, a, d + 1, u - 11, u + 11, y - 0.8, y + 0.8, 0x4a3c28); for (const e of [-4, 4]) face(to, a, d + 1, u + e - 0.8, u + e + 0.8, 6, 49, 0x4a3c28); }
-      }
+      // (What glows stands behind the hands and the window bars, which stay dark against it.)
+      for (const [to, d] of [[b, 30], [B.glow, 30.5]] as const) { shape(to, a, d, 0, 78, 14, GCT_ROUND, GCT_CREAM); for (const u of [-31, 0, 31]) { face(to, a, d, u - 11, u + 11, 6, 40, 0xe8b868); shape(to, a, d, u, 40, 11, GCT_HALF, 0xe8b868); } }
+      for (const h of [[-0.1, -0.1, 0.1, 0.1, -0.55, 0.5], [0.12, -0.08, -0.08, 0.1, 0.72, 0.6]]) shape(b, a, 31, 0, 78, 12, h, GCT_INK);
+      for (const u of [-31, 0, 31]) { for (const y of [16, 28, 40]) face(b, a, 31, u - 11, u + 11, y - 0.8, y + 0.8, 0x4a3c28); for (const e of [-4, 4]) face(b, a, 31, u + e - 0.8, u + e + 0.8, 6, 49, 0x4a3c28); }
       for (const k of [-1, 1]) for (const y of [14, 32, 50]) face(B.glow, a, 30, k * 62 - 8, k * 62 + 8, y, y + 9, 0xc08a3c);
     }
   },
