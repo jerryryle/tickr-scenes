@@ -4,6 +4,8 @@
 import { dresser } from "./kit.ts";
 import type { Place } from "./kit.ts";
 import { frameApply } from "../../src/placed.ts";
+import { GARAGE_DOOR } from "../../src/facilities.ts";
+import { FRONT_NODE, RIGHT, frontPt } from "../../src/shapes.ts";
 
 const D = await dresser("port-puget-point");
 const G = D.G;
@@ -77,6 +79,13 @@ for (const t of [...pugTrees.values()].sort((p, q) => q.near - p.near)) {
   pugTall.push([t.x, t.z, w]);
   pugTook.set(t.r, { ...t, w, o, h: 2 * Math.round((t.pit ? 17 + h * 7 : 22 + h * 10) / 2) });
 }
+// Pictures go on the stair tower of each garage's roof, beside its door. (A garage's tile is too full for trim.)
+let pugRoofs = 0;
+for (const b of D.blocks) for (const r of b.recipes.filter((r) => r.k === "garage" && r.open)) {
+  const [ox, oz, rot] = r.at!, side = r.side as number, [gx, gz] = frontPt(side, GARAGE_DOOR[0], 40.2), [rx, rz] = RIGHT[FRONT_NODE[side][2]], [x, z] = frameApply({ ox, oz, rot }, gx, gz);
+  D.addToBlock(b.id, "pugRoof", [x, z, rot + Math.atan2(rx, rz)], {}); pugRoofs++;
+}
+console.log(`${pugRoofs} garage roofs have pictures`);
 // Pictures go on each side wall of a lot's building that no other building hides from 2.4 m away.
 const pugLots = D.blocks.flatMap((b) => b.recipes.filter((r) => r.k === "lotBuilding").map((r) => { const [ox, oz, rot] = r.at!; return { ox, oz, rot, q: r.rect as number[], r, b }; }));
 let pugSides = 0;

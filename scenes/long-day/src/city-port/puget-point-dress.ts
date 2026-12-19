@@ -365,6 +365,8 @@ export const PUG_DRESS: CityDress = {
       if (!house) pugLogWall(s, -L / 2, L / 2, 0, true);
       for (let o = 2.6, i = 0; o < L - 1.6 && i < (house ? 1 : 4); o += 5, i++) pugMural(s, 1 + (n + i * 3) % PUG_PICS, (r.f as number) * (L / 2 - o), CURB_H + 2, 0, 2.7);
     },
+    // Two pictures beside the door of the stair tower on a garage's roof, where trucks stop.
+    pugRoof(_r, _g, s) { for (const k of [-1, 1]) pugMural(s, 4 + k, k * 1.85, GARAGE_H + 1.9, 0, 1.9); },
     // The feet of the Great Gate, which is a landmark (marks).
     pugFeet() { for (const x of [-8.4, 8.4]) pavementObstacle(x, 0, 0.75); },
     pugCarving(r, _g, s) {
@@ -406,11 +408,6 @@ export const PUG_DRESS: CityDress = {
       // (Pictures hang on the shut doors near a bay that trucks use.)
       const L = r.L as unknown as DockLayout, used = dockUsedBays(L), n = Math.floor(rnd() * 40), h = dockDoorH(L), w = Math.min(2 * dockDoorW(L) - 0.4, h * 1.15);
       L.bays.forEach((a, i) => { if (!used.includes(i) && used.some((u) => Math.abs(u - i) < 4)) { const [x, z] = frontPt(L.side, a, L.wall - 0.1); pugMural(s, 1 + (n + i * 3) % PUG_PICS, x, DOCK_PLATFORM + h * 0.5, z, w, pugFace(L.side)); } });
-    },
-    // Two pictures hang beside the door of the stair tower on a garage's roof, where trucks stop.
-    garage(r, _g, s) {
-      const side = r.side as number;
-      for (const a of [30.65, 34.35]) { const [x, z] = frontPt(side, a, 40.2); pugMural(s, 1 + (side * 3 + Math.round(a)) % PUG_PICS, x, GARAGE_H + 1.9, z, 1.9, pugFace(side)); }
     },
     lotBuilding(r, _g, s, rnd, t) {
       const x = (t.x0 + t.x1) / 2, w = t.x1 - t.x0, zf = t.z0, u = rnd(), n = Math.floor(rnd() * 400);
@@ -498,7 +495,7 @@ export const PUG_DRESS: CityDress = {
     // ways that most of its streets run: a street frames one far more often than any landmark in the town.
     for (const [i, deg] of [275, 266, 283, 185, 176, 170, 95, 86, 103, 5, 356, 10].entries()) {
       const p = new Batch(), g = new Batch(), kind = i % 3, a = deg * Math.PI / 180, k = [78, 5.2, 46][kind], [x, z] = B.at(a, B.R + 40);
-      if (kind === 0) pugOwl(p); else if (kind === 1) pugFirModel(24, 5.5, 0x4ba46a, false, 2, 3)(p); else { pugBear(p, 0x94714e, 1); pugLantern(p, 1.0, 2.3, -0.55, 0.9); }
+      if (kind === 0) pugOwl(p); else if (kind === 1) pugFirModel(24, 5.5, 0x4ba46a, B.snow, 2, 3)(p); else { pugBear(p, 0x94714e, 1); pugLantern(p, 1.0, 2.3, -0.55, 0.9); }
       const m = p.take(); if (kind === 1) pugFirShade(m);
       for (let q = 0; q < m.count * 3; q++) m.pos[q] *= k;
       const r = Math.PI / 2 - a;
@@ -514,12 +511,12 @@ export const PUG_DRESS: CityDress = {
       for (const g of [b, B.glow]) pugQuad(g, [x0, y, z0], [x1, y, z1], [x1, y + 7, z1], [x0, y + 7, z0], c, q);
     }
     for (const [d, n, base, h0, h1, c, k] of [[260, 130, 96, 26, 60, 0x9cc4bc, 0.5], [120, 150, 54, 26, 50, 0x5f9c86, 0.36], [-20, 170, 16, 26, 46, 0x2f7656, 0.16]]) {
-      const col = B.haze(c, k), w = 2 * Math.PI * (B.R + d) / n, hill = (a: number) => base * (0.75 + 0.45 * Math.sin(a * 3 + d) * Math.sin(a * 2 + d * 0.3));
+      const W = B.snow && B.haze(0xe4ecf2, k), col = W || B.haze(c, k), w = 2 * Math.PI * (B.R + d) / n, hill = (a: number) => base * (0.75 + 0.45 * Math.sin(a * 3 + d) * Math.sin(a * 2 + d * 0.3));
       for (let i = 0; i < n; i++) {
         const a = i / n * 6.283, e = (i + 1) / n * 6.283, [x0, z0] = B.at(a, B.R + d), [x1, z1] = B.at(e, B.R + d), f: PugP = [-x0, 0, -z0];
         pugQuad(b, [x0, -4, z0], [x1, -4, z1], [x1, hill(e), z1], [x0, hill(a), z0], col, f);
         const m = a + B.rnd() * 0.02, h = h0 + (h1 - h0) * B.rnd(), q = w * (0.55 + B.rnd() * 0.4), [tx, tz] = B.at(m, B.R + d - 6), ux = -Math.sin(m) * q, uz = Math.cos(m) * q, y = hill(m) - 6, hue = B.haze(shade(c, 0.9 + B.rnd() * 0.2), k);
-        b.tri(tx - ux, y, tz - uz, tx + ux, y, tz + uz, tx, y + h * 0.7, tz, hue, f); b.tri(tx - ux * 0.65, y + h * 0.4, tz - uz * 0.65, tx + ux * 0.65, y + h * 0.4, tz + uz * 0.65, tx, y + h, tz, hue, f);
+        b.tri(tx - ux, y, tz - uz, tx + ux, y, tz + uz, tx, y + h * 0.7, tz, hue, f); b.tri(tx - ux * 0.65, y + h * 0.4, tz - uz * 0.65, tx + ux * 0.65, y + h * 0.4, tz + uz * 0.65, tx, y + h, tz, W || hue, f);
       }
     }
   },

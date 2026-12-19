@@ -28,6 +28,7 @@ export const PUG_FIELDS: Record<string, string[]> = {
   pugFlume: ["half"],                      // a log flume over a street
   pugSide: ["len", "f", "house"],           // pictures on a side wall that the street sees
   pugPaint: ["kind", "k2"],                 // a cut-out painted on the pavement, and its size
+  pugRoof: [],                              // pictures on the stair tower of a garage's roof
   pugFeet: [],                              // the feet of the Great Gate, on the pavements
   pugCarving: ["kind", "size"],             // a chainsaw carving on a stump, and its size
   pugHut: ["c"],                            // a small fire lookout on legs
