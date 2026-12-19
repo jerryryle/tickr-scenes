@@ -66,20 +66,32 @@ for (const n of D.G.nodes) if (n.arms.length === 4 && n.arms.every((a) => D.stre
   D.addToStreet(st.id, "empSun", [n.x, n.z, 0], { v: (((n.x + 2 * n.z) / 60 | 0) % 3 + 3) % 3 });
 }
 const gates: [number, number][] = [];
-for (const [st] of D.busiest(400)) {
-  if (gates.length >= 44) break;
-  if (st.tags.elevated || st.tags.freeway || st.len < 50) continue;
+const span = (st: (typeof D.streets)[number], tower?: number) => {
+  if (st.tags.elevated || st.tags.freeway || st.len < 50) return false;
   const [mx, mz] = D.onStreet(st.id, st.len / 2);
-  if (gates.some(([x, z]) => Math.hypot(x - mx, z - mz) < 110)) continue;
+  if (gates.some(([x, z]) => Math.hypot(x - mx, z - mz) < 110)) return false;
   D.cap = Infinity;
   const G = D.gantry(st.id, st.len / 2, { r: 0.75, reach: 14, over: ["tree", "lamp"] });
   D.cap = 12_000;
-  if (!G) continue;
-  D.addToStreet(st.id, "empGate", G.at, { half: G.half, v: gates.length % 3 });
+  if (!G) return false;
+  D.addToStreet(st.id, "empGate", G.at, { half: G.half, v: gates.length % 3, ...(tower ? { tower } : {}) });
   gates.push([mx, mz]);
+  return true;
+};
+// The spire and nine lower ones stand where the truck most often has one ahead of it, 45 to 420 m down
+// the street it is driving: each in turn where it adds the most.
+const ahead: { x: number; z: number; dx: number; dz: number }[] = [], P = D.use().pts;
+for (let i = 1; i < P.length; i++) { const dx = P[i][0] - P[i - 1][0], dz = P[i][1] - P[i - 1][1], l = Math.hypot(dx, dz); if (l > 1 && l < 30) ahead.push({ x: P[i][0], z: P[i][1], dx: dx / l, dz: dz / l }); }
+const sees = D.busiest(600).map(([st]) => { const [x, z] = D.onStreet(st.id, st.len / 2); return { st, hits: ahead.flatMap((p, i) => { const f = (x - p.x) * p.dx + (z - p.z) * p.dz, o = Math.abs((x - p.x) * p.dz - (z - p.z) * p.dx); return f > 45 && f < 420 && o < 8 ? [i] : []; }) }; });
+const seen = new Set<number>();
+for (let towers = 0; towers < 10 && sees.length;) {
+  const adds = (s: (typeof sees)[number]) => s.hits.reduce((n, h) => n + (seen.has(h) ? 0 : 1), 0);
+  const best = sees.reduce((p, q) => (adds(q) > adds(p) ? q : p));
+  sees.splice(sees.indexOf(best), 1);
+  if (span(best.st, towers ? 2 : 1)) { towers++; best.hits.forEach((h) => seen.add(h)); }
 }
-console.log("gates", gates.map((g) => g.map(Math.round).join(",")).join("  "));
-
-// The spire's foot on its park: the trees under it go.
-D.edit((r, { block }) => !(block && block.id === 294 && (r.k === "tree" || r.k === "conifer") && Math.abs(at(r)[0] + (r.x as number) - 459) < 15 && Math.abs(at(r)[1] + (r.z as number) - 46) < 15));
+console.log(`spires ${gates.map((g) => g.map(Math.round).join(",")).join("  ")}: one is ahead for ${(100 * seen.size / ahead.length).toFixed(1)}% of the driving`);
+for (const [st] of D.busiest(400)) if (gates.length < 50) span(st);
+// Art on the garages' roofs.
+for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "garage") D.addToBlock(b.id, "empGarage", at(r), { side: r.side, v: (b.id % 12) });
 D.write();

@@ -34,7 +34,7 @@ export const EMP_FIELDS: Record<string, string[]> = {
   empCourt: ["rect", "wall", "floors", "side", "tile", "f", "d", "b", "v"],
   empTower: ["rect", "wall", "pod", "ground", "podTile", "f", "d", "b", "sign", "front", "inset", "floors", "towerWall", "tile", "crown", "v"],
   empSun: ["v"],          // the sunburst laid in a junction
-  empGate: ["half", "v"],   // a sun gate across a street, its pylons `half` either side of the middle
+  empGate: ["half", "v", "tower"],   // a sun gate across a street, its pylons `half` either side of the middle; or with `tower` the legs of the spire (1) or of a lower one (2)
   empGarage: ["side", "v"],
   empWheel: ["y", "v"],     // where a sun wheel turns, on a shop's corner drum
 };

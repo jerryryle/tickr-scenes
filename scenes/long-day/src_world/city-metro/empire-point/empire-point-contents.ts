@@ -18,6 +18,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     1: [
       ["asphalt", [-360, -720, 0], 0],
       ["garage", [-360, -720, 0], 0, 1, true],
+      ["empGarage", [-360, -720, 0], 0, 1, 1],
     ],
     2: [
       ["asphalt", [-300, -720, 0], 0],
@@ -120,6 +121,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     10: [
       ["asphalt", [180, -720, 0], 0],
       ["garage", [180, -720, 0], 0, 3, true],
+      ["empGarage", [180, -720, 0], 0, 3, 10],
     ],
     11: [
       ["asphalt", [240, -720, 0], 0],
@@ -197,14 +199,17 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     17: [
       ["asphalt", [-540, -660, 0], 0],
       ["garage", [-540, -660, 0], 0, 0, true],
+      ["empGarage", [-540, -660, 0], 0, 0, 5],
     ],
     18: [
       ["asphalt", [-480, -660, 0], 0],
       ["garage", [-480, -660, 0], 0, 3, true],
+      ["empGarage", [-480, -660, 0], 0, 3, 6],
     ],
     19: [
       ["asphalt", [-420, -660, 0], 0],
       ["garage", [-420, -660, 0], 0, 2, true],
+      ["empGarage", [-420, -660, 0], 0, 2, 7],
     ],
     20: [
       ["asphalt", [-360, -660, 0], 0],
@@ -233,6 +238,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     24: [
       ["asphalt", [-120, -660, 0], 0],
       ["garage", [-120, -660, 0], 0, 0, true],
+      ["empGarage", [-120, -660, 0], 0, 0, 0],
     ],
     25: [
       ["asphalt", [-60, -660, 0], 0],
@@ -307,6 +313,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     29: [
       ["asphalt", [180, -660, 0], 0],
       ["garage", [180, -660, 0], 0, 3, true],
+      ["empGarage", [180, -660, 0], 0, 3, 5],
     ],
     30: [
       ["asphalt", [240, -660, 0], 0],
@@ -450,6 +457,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     41: [
       ["asphalt", [-540, -600, 0], 0],
       ["garage", [-540, -600, 0], 0, 3, true],
+      ["empGarage", [-540, -600, 0], 0, 3, 5],
     ],
     42: [
       ["asphalt", [-480, -600, 0], 0],
@@ -555,6 +563,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     50: [
       ["asphalt", [0, -600, 0], 0],
       ["garage", [0, -600, 0], 0, 3, true],
+      ["empGarage", [0, -600, 0], 0, 3, 2],
     ],
     51: [
       ["asphalt", [60, -600, 0], 0],
@@ -575,10 +584,12 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     52: [
       ["asphalt", [120, -600, 0], 0],
       ["garage", [120, -600, 0], 0, 2, true],
+      ["empGarage", [120, -600, 0], 0, 2, 4],
     ],
     53: [
       ["asphalt", [180, -600, 0], 0],
       ["garage", [180, -600, 0], 0, 1, true],
+      ["empGarage", [180, -600, 0], 0, 1, 5],
     ],
     54: [
       ["asphalt", [240, -600, 0], 0],
@@ -766,6 +777,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     68: [
       ["asphalt", [-360, -540, 0], 0],
       ["garage", [-360, -540, 0], 0, 0, true],
+      ["empGarage", [-360, -540, 0], 0, 0, 8],
     ],
     69: [
       ["asphalt", [-300, -540, 0], 0],
@@ -869,10 +881,12 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     78: [
       ["asphalt", [240, -540, 0], 0],
       ["garage", [240, -540, 0], 0, 0, true],
+      ["empGarage", [240, -540, 0], 0, 0, 6],
     ],
     79: [
       ["asphalt", [300, -540, 0], 0],
       ["garage", [300, -540, 0], 0, 3, true],
+      ["empGarage", [300, -540, 0], 0, 3, 7],
     ],
     80: [
       ["asphalt", [360, -540, 0], 0],
@@ -1080,10 +1094,12 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     94: [
       ["asphalt", [-180, -480, 0], 0],
       ["garage", [-180, -480, 0], 0, 3, true],
+      ["empGarage", [-180, -480, 0], 0, 3, 10],
     ],
     95: [
       ["asphalt", [-120, -480, 0], 0],
       ["garage", [-120, -480, 0], 0, 3, true],
+      ["empGarage", [-120, -480, 0], 0, 3, 11],
     ],
     96: [
       ["asphalt", [-60, -480, 0], 0],
@@ -1225,6 +1241,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     105: [
       ["asphalt", [480, -480, 0], 0],
       ["garage", [480, -480, 0], 0, 3, true],
+      ["empGarage", [480, -480, 0], 0, 3, 9],
     ],
     106: [
       ["asphalt", [540, -480, 0], 0],
@@ -1600,6 +1617,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     126: [
       ["asphalt", [360, -420, 0], 0],
       ["garage", [360, -420, 0], 0, 3, true],
+      ["empGarage", [360, -420, 0], 0, 3, 6],
     ],
     127: [
       ["asphalt", [420, -420, 0], 0],
@@ -1845,6 +1863,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     137: [
       ["asphalt", [-420, -360, 0], 0],
       ["garage", [-420, -360, 0], 0, 3, true],
+      ["empGarage", [-420, -360, 0], 0, 3, 5],
     ],
     138: [
       ["asphalt", [-360, -360, 0], 0],
@@ -1909,6 +1928,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     141: [
       ["asphalt", [-180, -360, 0], 0],
       ["garage", [-180, -360, 0], 0, 2, true],
+      ["empGarage", [-180, -360, 0], 0, 2, 9],
     ],
     142: [
       ["asphalt", [-120, -360, 0], 0],
@@ -1992,6 +2012,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     147: [
       ["asphalt", [180, -360, 0], 0],
       ["garage", [180, -360, 0], 0, 0, true],
+      ["empGarage", [180, -360, 0], 0, 0, 3],
     ],
     148: [
       ["asphalt", [240, -360, 0], 0],
@@ -2858,6 +2879,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     183: [
       ["asphalt", [-540, -240, 0], 0],
       ["garage", [-540, -240, 0], 0, 0, true],
+      ["empGarage", [-540, -240, 0], 0, 0, 3],
     ],
     184: [
       ["asphalt", [-480, -240, 0], 0],
@@ -3750,6 +3772,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     216: [
       ["asphalt", [0, -180, 0], 0],
       ["garage", [0, -180, 0], 0, 1, true],
+      ["empGarage", [0, -180, 0], 0, 1, 0],
     ],
     217: [
       ["asphalt", [60, -180, 0], 0],
@@ -4556,6 +4579,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     257: [
       ["asphalt", [-420, -60, 0], 0],
       ["garage", [-420, -60, 0], 0, 1, true],
+      ["empGarage", [-420, -60, 0], 0, 1, 5],
     ],
     258: [
       ["asphalt", [-360, -60, 0], 0],
@@ -4688,6 +4712,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     263: [
       ["asphalt", [-60, -60, 0], 0],
       ["garage", [-60, -60, 0], 0, 2, true],
+      ["empGarage", [-60, -60, 0], 0, 2, 11],
     ],
     264: [
       ["asphalt", [0, -60, 0], 0],
@@ -5252,7 +5277,10 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     294: [
       ["asphalt", [420, 0, 0], 0],
       ["park", [420, 0, 0], 0, [18, 18, 60, 60], true],
+      ["tree", [420, 0, 0], 0, 27.14, 55.56, 8.29, 2.21, 0, 0],
       ["conifer", [420, 0, 0], 0, 56.22, 21.1, 6.56, 2054708],
+      ["tree", [420, 0, 0], 0, 24.33, 31.44, 6.36, 2.02, 0, 2],
+      ["tree", [420, 0, 0], 0, 29.12, 32.98, 7.87, 1.95, 0, 2],
       ["conifer", [420, 0, 0], 0, 21.72, 26, 7.52, 2054708],
       ["tree", [420, 0, 0], 0, 54.2, 27.38, 6.12, 2.34, 0, 2],
       ["conifer", [420, 0, 0], 0, 54.41, 42.13, 6.74, 2054708],
@@ -5260,10 +5288,14 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", [420, 0, 0], 0, 21.36, 35.49, 6.82, 1.75, 0, 1],
       ["tree", [420, 0, 0], 0, 50.21, 27.61, 5.59, 2.55, 0, 1],
       ["tree", [420, 0, 0], 0, 56.84, 48.37, 8.08, 2.33, 0, 1],
+      ["conifer", [420, 0, 0], 0, 31.72, 52.3, 8.84, 2054708],
+      ["tree", [420, 0, 0], 0, 33.44, 34.2, 6.7, 2.37, 0, 0],
       ["tree", [420, 0, 0], 0, 33.16, 28.89, 6.43, 1.81, 0, 1],
       ["tree", [420, 0, 0], 0, 23.25, 24.79, 7.9, 1.9, 0, 1],
       ["tree", [420, 0, 0], 0, 21.06, 43.17, 8.29, 2.52, 0, 0],
+      ["tree", [420, 0, 0], 0, 28.97, 44.33, 7.77, 2.43, 0, 2],
       ["tree", [420, 0, 0], 0, 20.05, 50.73, 5.58, 1.98, 0, 1],
+      ["tree", [420, 0, 0], 0, 33.01, 56.89, 8.1, 1.94, 0, 0],
       ["stand", [420, 0, 0], 0, { kind: "stand", side: 0, a: 25, stand: "salesHut", look: 0.8307732043322176, forklift: true }],
       ["bladeSigns", [420, 0, 0], 0],
     ],
@@ -6803,6 +6835,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     363: [
       ["asphalt", [420, 180, 0], 0],
       ["garage", [420, 180, 0], 0, 0, true],
+      ["empGarage", [420, 180, 0], 0, 0, 3],
     ],
     364: [
       ["asphalt", [480, 180, 0], 0],
@@ -7695,6 +7728,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     407: [
       ["asphalt", [180, 300, 0], 0],
       ["garage", [180, 300, 0], 0, 0, true],
+      ["empGarage", [180, 300, 0], 0, 0, 11],
     ],
     408: [
       ["asphalt", [240, 300, 0], 0],
@@ -7826,6 +7860,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     415: [
       ["asphalt", [660, 300, 0], 0],
       ["garage", [660, 300, 0], 0, 1, true],
+      ["empGarage", [660, 300, 0], 0, 1, 7],
     ],
     416: [
       ["asphalt", [-720, 360, 0], 0],
@@ -7990,6 +8025,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     424: [
       ["asphalt", [-240, 360, 0], 0],
       ["garage", [-240, 360, 0], 0, 3, true],
+      ["empGarage", [-240, 360, 0], 0, 3, 4],
     ],
     425: [
       ["asphalt", [-180, 360, 0], 0],
@@ -8481,6 +8517,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     455: [
       ["asphalt", [180, 420, 0], 0],
       ["garage", [180, 420, 0], 0, 1, true],
+      ["empGarage", [180, 420, 0], 0, 1, 11],
     ],
     456: [
       ["asphalt", [240, 420, 0], 0],
@@ -8535,6 +8572,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     460: [
       ["asphalt", [480, 420, 0], 0],
       ["garage", [480, 420, 0], 0, 0, true],
+      ["empGarage", [480, 420, 0], 0, 0, 4],
     ],
     461: [
       ["asphalt", [540, 420, 0], 0],
@@ -8554,14 +8592,17 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     463: [
       ["asphalt", [660, 420, 0], 0],
       ["garage", [660, 420, 0], 0, 2, true],
+      ["empGarage", [660, 420, 0], 0, 2, 7],
     ],
     464: [
       ["asphalt", [-720, 480, 0], 0],
       ["garage", [-720, 480, 0], 0, 1, true],
+      ["empGarage", [-720, 480, 0], 0, 1, 8],
     ],
     465: [
       ["asphalt", [-660, 480, 0], 0],
       ["garage", [-660, 480, 0], 0, 3, true],
+      ["empGarage", [-660, 480, 0], 0, 3, 9],
     ],
     466: [
       ["asphalt", [-600, 480, 0], 0],
@@ -9003,6 +9044,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     496: [
       ["asphalt", [-240, 540, 0], 0],
       ["garage", [-240, 540, 0], 0, 3, true],
+      ["empGarage", [-240, 540, 0], 0, 3, 4],
     ],
     497: [
       ["asphalt", [-180, 540, 0], 0],
@@ -9081,6 +9123,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     500: [
       ["asphalt", [0, 540, 0], 0],
       ["garage", [0, 540, 0], 0, 0, true],
+      ["empGarage", [0, 540, 0], 0, 0, 8],
     ],
     501: [
       ["asphalt", [60, 540, 0], 0],
@@ -9348,6 +9391,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     521: [
       ["asphalt", [-180, 600, 0], 0],
       ["garage", [-180, 600, 0], 0, 2, true],
+      ["empGarage", [-180, 600, 0], 0, 2, 5],
     ],
     522: [
       ["asphalt", [-120, 600, 0], 0],
@@ -9410,6 +9454,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     525: [
       ["asphalt", [60, 600, 0], 0],
       ["garage", [60, 600, 0], 0, 0, true],
+      ["empGarage", [60, 600, 0], 0, 0, 9],
     ],
     526: [
       ["asphalt", [120, 600, 0], 0],
@@ -9509,6 +9554,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     533: [
       ["asphalt", [540, 600, 0], 0],
       ["garage", [540, 600, 0], 0, 2, true],
+      ["empGarage", [540, 600, 0], 0, 2, 5],
     ],
     534: [
       ["asphalt", [600, 600, 0], 0],
@@ -9585,10 +9631,12 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     538: [
       ["asphalt", [-600, 660, 0], 0],
       ["garage", [-600, 660, 0], 0, 2, true],
+      ["empGarage", [-600, 660, 0], 0, 2, 10],
     ],
     539: [
       ["asphalt", [-180, 660, 0], 0],
       ["garage", [-180, 660, 0], 0, 0, true],
+      ["empGarage", [-180, 660, 0], 0, 0, 11],
     ],
     540: [
       ["asphalt", [-120, 660, 0], 0],
@@ -10401,7 +10449,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [3, -8], 24.5, 1.6, 7.74, 1.62, 0, 0, null, null, true],
       ["tree", 0, [3, -8], 36.5, 1.6, 7.17, 1.94, 0, 2, null, null, true],
       ["tree", 0, [3, -8], 52.5, 16.4, 7.41, 1.57, 0, 1, null, null, true],
-      ["empGate", [223, -471, 0], [3, -8], 7.05, 0],
+      ["empGate", [223, -471, 0], [3, -8], 7.05, 1],
     ],
     102: [
       ["lamp", 0, [4, -8], 28, 2.4, 28, 4],
@@ -10557,7 +10605,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [-2, -7], 42.5, 1.6, 7.34, 1.91, 0, 1, null, null, true],
       ["tree", 0, [-2, -7], 51.5, 1.6, 7.14, 1.88, 0, 0, null, null, true],
       ["tree", 0, [-2, -7], 46.5, 16.4, 6.98, 1.76, 0, 2, null, null, true],
-      ["empGate", [-75, -411, 0], [-2, -7], 7.05, 2],
+      ["empGate", [-75, -411, 0], [-2, -7], 7.05, 1],
     ],
     120: [
       ["lamp", 0, [-1, -7], 28, 2.4, 28, 4],
@@ -10770,7 +10818,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [0, -6], 33.5, 1.6, 7.34, 1.53, 0, 1, null, null, true],
       ["tree", 0, [0, -6], 51.5, 1.6, 7.94, 1.7, 0, 2, null, null, true],
       ["tree", 0, [0, -6], 46.5, 16.4, 7.69, 1.98, 0, 2, null, null, true],
-      ["empGate", [43, -351, 0], [0, -6], 7.05, 2],
+      ["empGate", [43, -351, 0], [0, -6], 7.05, 1],
     ],
     146: [
       ["lamp", 0, [1, -6], 28, 2.4, 28, 4],
@@ -10961,7 +11009,6 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [-3, -5], 51.5, 1.6, 7.6, 1.58, 0, 0, null, null, true],
       ["tree", 0, [-3, -5], 37.5, 16.4, 7.93, 1.7, 0, 2, null, null, true],
       ["tree", 0, [-3, -5], 46.5, 16.4, 7.33, 1.66, 0, 1, null, null, true],
-      ["empGate", [-139, -291, 0], [-3, -5], 7.05, 2],
     ],
     167: [
       ["lamp", 0, [-2, -5], 28, 2.4, 28, 4],
@@ -10969,9 +11016,9 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [-2, -5], 24.5, 1.6, 7.48, 1.92, 0, 1, null, null, true],
       ["tree", 0, [-2, -5], 33.5, 1.6, 7.84, 1.85, 0, 2, null, null, true],
       ["tree", 0, [-2, -5], 40, 1.6, 7.2, 1.94, 0, 1, null, null, true],
-      ["tree", 0, [-2, -5], 51.5, 1.6, 7.06, 1.75, 0, 2, null, null, true],
       ["tree", 0, [-2, -5], 37.5, 16.4, 7.43, 1.57, 0, 1, null, null, true],
       ["tree", 0, [-2, -5], 46.5, 16.4, 7.75, 1.79, 0, 2, null, null, true],
+      ["empGate", [-69.5, -291, 0], [-2, -5], 7.05, 0, 2],
     ],
     168: [
       ["lamp", 0, [-1, -5], 49, 15.6, 49, 14],
@@ -11198,10 +11245,9 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["lamp", 0, [5, -4], 49, 15.6, 49, 14],
       ["tree", 0, [5, -4], 24.5, 1.6, 7.48, 1.5, 0, 2, null, null, true],
       ["tree", 0, [5, -4], 33.5, 1.6, 6.82, 1.79, 0, 2, null, null, true],
-      ["tree", 0, [5, -4], 39, 1.6, 7.05, 1.57, 0, 0, null, null, true],
       ["tree", 0, [5, -4], 51.5, 1.6, 6.9, 1.86, 0, 1, null, null, true],
-      ["tree", 0, [5, -4], 37.5, 16.4, 7.93, 1.83, 0, 2, null, null, true],
       ["tree", 0, [5, -4], 46.5, 16.4, 7.31, 1.87, 0, 1, null, null, true],
+      ["empGate", [338.5, -231, 0], [5, -4], 7.05, 1, 2],
     ],
     199: [
       ["lamp", 0, [6, -4], 28, 2.4, 28, 4],
@@ -11257,7 +11303,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [11, -4], 33.5, 1.6, 7.05, 1.95, 0, 2, null, null, true],
       ["tree", 0, [11, -4], 37.5, 16.4, 7.13, 1.53, 0, 1, null, null, true],
       ["tree", 0, [11, -4], 46.5, 16.4, 7.39, 1.71, 0, 0, null, null, true],
-      ["empGate", [710.5, -231, 0], [11, -4], 7.05, 0],
+      ["empGate", [710.5, -231, 0], [11, -4], 7.05, 2],
     ],
     205: [
       ["lamp", 0, [-12, -3], 28, 2.4, 28, 4],
@@ -11540,7 +11586,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     253: [
       ["lamp", 0, [-12, -1], 28, 2.4, 28, 4],
       ["lamp", 0, [-12, -1], 49, 15.6, 49, 14],
-      ["empGate", [-685, -51, 0], [-12, -1], 7.05, 0],
+      ["empGate", [-685, -51, 0], [-12, -1], 7.05, 2],
     ],
     254: [
       ["lamp", 0, [-11, -1], 28, 2.4, 28, 4],
@@ -11549,21 +11595,20 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     255: [
       ["lamp", 0, [-10, -1], 28, 2.4, 28, 4],
       ["lamp", 0, [-10, -1], 49, 15.6, 49, 14],
+      ["empGate", [-562, -51, 0], [-10, -1], 7.05, 1, 2],
     ],
     256: [
       ["lamp", 0, [-9, -1], 28, 2.4, 28, 4],
       ["lamp", 0, [-9, -1], 49, 15.6, 49, 14],
-      ["empGate", [-501, -51, 0], [-9, -1], 7.05, 1],
     ],
     257: [
       ["lamp", 0, [-8, -1], 28, 2.4, 28, 4],
       ["lamp", 0, [-8, -1], 49, 15.6, 49, 14],
       ["tree", 0, [-8, -1], 24.5, 1.6, 7.38, 1.56, 0, 0, null, null, true],
       ["tree", 0, [-8, -1], 33.5, 1.6, 6.51, 1.5, 0, 0, null, null, true],
-      ["tree", 0, [-8, -1], 39.25, 1.6, 7.8, 1.75, 0, 2, null, null, true],
       ["tree", 0, [-8, -1], 51.5, 1.6, 7.51, 1.63, 0, 1, null, null, true],
-      ["tree", 0, [-8, -1], 37.5, 16.4, 6.55, 1.86, 0, 0, null, null, true],
       ["tree", 0, [-8, -1], 46.5, 16.4, 7.53, 1.52, 0, 0, null, null, true],
+      ["empGate", [-441.5, -51, 0], [-8, -1], 7.05, 2],
     ],
     258: [
       ["lamp", 0, [-7, -1], 28, 2.4, 28, 4],
@@ -11599,26 +11644,27 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [-4, -1], 24.5, 1.6, 6.52, 1.56, 0, 1, null, null, true],
       ["tree", 0, [-4, -1], 33.5, 1.6, 7.95, 1.63, 0, 2, null, null, true],
       ["tree", 0, [-4, -1], 39.75, 1.6, 6.67, 1.97, 0, 1, null, null, true],
-      ["tree", 0, [-4, -1], 51.5, 1.6, 7.01, 1.83, 0, 1, null, null, true],
       ["tree", 0, [-4, -1], 46.5, 16.4, 7.46, 1.98, 0, 1, null, null, true],
+      ["empGate", [-189.5, -51, 0], [-4, -1], 7.05, 0, 2],
     ],
     262: [
       ["lamp", 0, [-3, -1], 28, 2.4, 28, 4],
       ["lamp", 0, [-3, -1], 49, 15.6, 49, 14],
       ["tree", 0, [-3, -1], 24.5, 1.6, 7.11, 1.59, 0, 0, null, null, true],
       ["tree", 0, [-3, -1], 33.5, 1.6, 7.9, 1.82, 0, 1, null, null, true],
+      ["tree", 0, [-3, -1], 41, 1.6, 7.97, 1.68, 0, 2, null, null, true],
       ["tree", 0, [-3, -1], 51.5, 1.6, 7.84, 1.7, 0, 1, null, null, true],
+      ["tree", 0, [-3, -1], 40.25, 16.4, 7.31, 1.6, 0, 0, null, null, true],
       ["tree", 0, [-3, -1], 46.5, 16.4, 7.9, 1.62, 0, 1, null, null, true],
-      ["empGate", [-139.5, -51, 0], [-3, -1], 7.05, 1],
     ],
     263: [
       ["lamp", 0, [-2, -1], 28, 2.4, 28, 4],
       ["lamp", 0, [-2, -1], 49, 15.6, 49, 14],
       ["tree", 0, [-2, -1], 33.5, 1.6, 6.87, 1.85, 0, 1, null, null, true],
       ["tree", 0, [-2, -1], 38.5, 1.6, 7.42, 1.56, 0, 1, null, null, true],
-      ["tree", 0, [-2, -1], 51.5, 1.6, 7.97, 1.93, 0, 1, null, null, true],
       ["tree", 0, [-2, -1], 37.5, 16.4, 6.68, 1.62, 0, 0, null, null, true],
       ["tree", 0, [-2, -1], 46.5, 16.4, 6.67, 2, 0, 2, null, null, true],
+      ["empGate", [-69.5, -51, 0], [-2, -1], 7.05, 1],
     ],
     264: [
       ["lamp", 0, [-1, -1], 28, 2.4, 28, 4],
@@ -11647,7 +11693,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [1, -1], 33.5, 1.6, 6.66, 1.66, 0, 0, null, null, true],
       ["tree", 0, [1, -1], 50, 1.6, 6.84, 1.73, 0, 2, null, null, true],
       ["tree", 0, [1, -1], 46.5, 16.4, 6.66, 1.78, 0, 2, null, null, true],
-      ["empGate", [112, -51, 0], [1, -1], 7.05, 0],
+      ["empGate", [112, -51, 0], [1, -1], 7.05, 2],
     ],
     267: [
       ["lamp", 0, [2, -1], 28, 2.4, 28, 4],
@@ -11661,11 +11707,11 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     ],
     268: [
       ["lamp", 0, [3, -1], 28, 2.4, 28, 4],
+      ["lamp", 0, [3, -1], 49, 15.6, 49, 14],
       ["tree", 0, [3, -1], 33.5, 1.6, 7.07, 1.73, 0, 2, null, null, true],
       ["tree", 0, [3, -1], 51.5, 1.6, 7.55, 1.61, 0, 0, null, null, true],
       ["tree", 0, [3, -1], 37.5, 16.4, 7.86, 1.85, 0, 0, null, null, true],
       ["tree", 0, [3, -1], 46.5, 16.4, 6.67, 1.85, 0, 0, null, null, true],
-      ["empGate", [228.5, -51, 0], [3, -1], 7.05, 1],
     ],
     269: [
       ["lamp", 0, [4, -1], 28, 2.4, 28, 4],
@@ -11674,7 +11720,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     270: [
       ["lamp", 0, [5, -1], 28, 2.4, 28, 4],
       ["lamp", 0, [5, -1], 49, 15.6, 49, 14],
-      ["empGate", [340, -51, 0], [5, -1], 7.05, 1],
+      ["empGate", [340, -51, 0], [5, -1], 7.05, 0, 1],
     ],
     271: [
       ["lamp", 0, [6, -1], 28, 2.4, 28, 4],
@@ -11683,7 +11729,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     272: [
       ["lamp", 0, [7, -1], 28, 2.4, 28, 4],
       ["lamp", 0, [7, -1], 49, 15.6, 49, 14],
-      ["empGate", [459, -51, 0], [7, -1], 7.05, 0],
+      ["empGate", [459, -51, 0], [7, -1], 7.05, 1],
     ],
     273: [
       ["lamp", 0, [8, -1], 28, 2.4, 28, 4],
@@ -11826,9 +11872,9 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [3, 0], 24.5, 1.6, 6.58, 1.68, 0, 0, null, null, true],
       ["tree", 0, [3, 0], 33.5, 1.6, 7.16, 1.58, 0, 0, null, null, true],
       ["tree", 0, [3, 0], 39.5, 1.6, 7.68, 1.6, 0, 1, null, null, true],
-      ["tree", 0, [3, 0], 51.5, 1.6, 7.69, 1.99, 0, 0, null, null, true],
       ["tree", 0, [3, 0], 37.5, 16.4, 7.58, 1.8, 0, 2, null, null, true],
       ["tree", 0, [3, 0], 46.5, 16.4, 7.6, 1.79, 0, 0, null, null, true],
+      ["empGate", [231.5, 9, 0], [3, 0], 7.05, 2, 2],
     ],
     293: [
       ["lamp", 0, [4, 0], 28, 2.4, 28, 4],
@@ -11919,8 +11965,8 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [-4, 1], 24.5, 1.6, 7.21, 1.54, 0, 1, null, null, true],
       ["tree", 0, [-4, 1], 33.5, 1.6, 7.3, 1.62, 0, 0, null, null, true],
       ["tree", 0, [-4, 1], 39.5, 1.6, 6.79, 1.73, 0, 0, null, null, true],
-      ["tree", 0, [-4, 1], 51.5, 1.6, 7.72, 1.59, 0, 0, null, null, true],
       ["tree", 0, [-4, 1], 46.5, 16.4, 7.71, 1.73, 0, 2, null, null, true],
+      ["empGate", [-188, 69, 0], [-4, 1], 7.05, 0],
     ],
     309: [
       ["lamp", 0, [-3, 1], 28, 2.4, 28, 4],
@@ -11967,8 +12013,8 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["lamp", 0, [1, 1], 49, 15.6, 49, 14],
       ["tree", 0, [1, 1], 33.5, 1.6, 7.55, 1.67, 0, 0, null, null, true],
       ["tree", 0, [1, 1], 41, 1.6, 7.47, 1.69, 0, 2, null, null, true],
-      ["tree", 0, [1, 1], 51.5, 1.6, 6.79, 1.99, 0, 2, null, null, true],
       ["tree", 0, [1, 1], 46.5, 16.4, 6.54, 1.56, 0, 1, null, null, true],
+      ["empGate", [110.5, 69, 0], [1, 1], 7.05, 1, 2],
     ],
     314: [
       ["lamp", 0, [2, 1], 28, 2.4, 28, 4],
@@ -12000,7 +12046,6 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     318: [
       ["lamp", 0, [6, 1], 28, 2.4, 28, 4],
       ["lamp", 0, [6, 1], 49, 15.6, 49, 14],
-      ["empGate", [399, 69, 0], [6, 1], 7.05, 2],
     ],
     319: [
       ["lamp", 0, [7, 1], 28, 2.4, 28, 4],
@@ -12472,9 +12517,10 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["lamp", 0, [-8, 4], 49, 15.6, 49, 14],
       ["tree", 0, [-8, 4], 24.5, 1.6, 7.81, 1.58, 0, 1, null, null, true],
       ["tree", 0, [-8, 4], 33.5, 1.6, 7.27, 1.52, 0, 2, null, null, true],
+      ["tree", 0, [-8, 4], 40, 1.6, 7.15, 1.82, 0, 1, null, null, true],
       ["tree", 0, [-8, 4], 51.5, 1.6, 6.69, 1.73, 0, 2, null, null, true],
+      ["tree", 0, [-8, 4], 39, 16.4, 6.56, 1.95, 0, 0, null, null, true],
       ["tree", 0, [-8, 4], 46.5, 16.4, 6.52, 1.65, 0, 1, null, null, true],
-      ["empGate", [-440.5, 249, 0], [-8, 4], 7.05, 1],
     ],
     376: [
       ["lamp", 0, [-7, 4], 28, 2.4, 28, 4],
@@ -12788,7 +12834,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [-5, 6], 33.5, 1.6, 6.9, 1.56, 0, 1, null, null, true],
       ["tree", 0, [-5, 6], 42.5, 1.6, 7.15, 1.75, 0, 1, null, null, true],
       ["tree", 0, [-5, 6], 51.5, 1.6, 6.54, 1.86, 0, 1, null, null, true],
-      ["empGate", [-253, 369, 0], [-5, 6], 7.05, 0],
+      ["empGate", [-253, 369, 0], [-5, 6], 7.05, 2],
     ],
     427: [
       ["lamp", 0, [-4, 6], 28, 2.4, 28, 4],
@@ -13745,6 +13791,9 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [11, 11], 33.5, 1.6, 6.9, 1.74, 0, 1, null, null, true],
       ["tree", 0, [11, 11], 46.5, 16.4, 6.59, 1.65, 0, 2, null, null, true],
     ],
+    566: [
+      ["empGate", [-141, 729, 0], [-3, 12], 7.05, 1],
+    ],
     574: [
       ["lamp", 0, [-12, -11], 2.4, 28, 4, 28],
       ["lamp", 0, [-12, -11], 15.6, 49, 14, 49],
@@ -14434,8 +14483,8 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [-9, 4], 1.6, 42.5, 6.91, 1.53, 0, 2, null, null, true],
       ["tree", 0, [-9, 4], 1.6, 51.5, 6.63, 1.82, 0, 1, null, null, true],
       ["tree", 0, [-9, 4], 16.4, 37.5, 7.57, 1.58, 0, 0, null, null, true],
-      ["tree", 0, [-9, 4], 16.4, 41, 6.73, 1.6, 0, 1, null, null, true],
       ["empSun", [-531, 249, 0], [-9, 4], 0],
+      ["empGate", [-531, 280.5, -1.570796], [-9, 4], 7.05, 2, 2],
     ],
     655: [
       ["lamp", 0, [-9, 5], 2.4, 28, 4, 28],
@@ -14841,14 +14890,12 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     ],
     699: [
       ["lamp", 0, [-7, 3], 2.4, 28, 4, 28],
-      ["lamp", 0, [-7, 3], 15.6, 50, 14, 50],
       ["tree", 0, [-7, 3], 1.6, 24.5, 7.92, 1.68, 0, 0, null, null, true],
       ["tree", 0, [-7, 3], 1.6, 25.75, 6.92, 1.71, 0, 2, null, null, true],
       ["tree", 0, [-7, 3], 1.6, 42.5, 6.72, 1.56, 0, 0, null, null, true],
-      ["tree", 0, [-7, 3], 1.6, 51.5, 7.67, 1.8, 0, 0, null, null, true],
       ["tree", 0, [-7, 3], 16.4, 37.5, 7.7, 1.71, 0, 0, null, null, true],
-      ["tree", 0, [-7, 3], 16.4, 50.5, 7.02, 1.93, 0, 0, null, null, true],
       ["empSun", [-411, 189, 0], [-7, 3], 0],
+      ["empGate", [-411, 230.5, -1.570796], [-7, 3], 7.05, 2],
     ],
     700: [
       ["lamp", 0, [-7, 4], 2.4, 28, 4, 28],
@@ -15022,9 +15069,9 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [-6, 2], 1.6, 25.75, 6.61, 1.87, 0, 1, null, null, true],
       ["tree", 0, [-6, 2], 1.6, 42.5, 7.95, 1.99, 0, 2, null, null, true],
       ["tree", 0, [-6, 2], 1.6, 51.5, 6.85, 1.81, 0, 0, null, null, true],
+      ["tree", 0, [-6, 2], 16.4, 37.5, 7.52, 1.51, 0, 2, null, null, true],
       ["tree", 0, [-6, 2], 16.4, 50.5, 7.4, 1.84, 0, 1, null, null, true],
       ["empSun", [-351, 129, 0], [-6, 2], 2],
-      ["empGate", [-351, 158.5, -1.570796], [-6, 2], 7.05, 1],
     ],
     722: [
       ["lamp", 0, [-6, 3], 2.4, 28, 4, 28],
@@ -15153,7 +15200,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [-5, -4], 1.6, 24.5, 6.9, 1.96, 0, 2, null, null, true],
       ["tree", 0, [-5, -4], 16.4, 37.5, 6.56, 1.88, 0, 1, null, null, true],
       ["empSun", [-291, -231, 0], [-5, -4], 0],
-      ["empGate", [-291, -188, -1.570796], [-5, -4], 7.05, 0],
+      ["empGate", [-291, -188, -1.570796], [-5, -4], 7.05, 2],
     ],
     739: [
       ["lamp", 0, [-5, -3], 2.4, 28, 4, 28],
@@ -15500,7 +15547,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", [-180, -462, 1.570796], [-3, -9], 40.5, 16.4, 7.71, 1.88, 0, 2, null, null, true],
       ["tree", [-180, -462, 1.570796], [-3, -9], 52.5, 16.4, 7.19, 1.83, 0, 1, null, null, true],
       ["empSun", [-171, -531, 0], [-3, -9], 1],
-      ["empGate", [-171, -497, 1.570796], [-3, -9], 7.05, 1],
+      ["empGate", [-171, -497, 1.570796], [-3, -9], 7.05, 0],
     ],
     780: [
       ["lamp", 0, [-3, -8], 2.4, 28, 4, 28],
@@ -15980,7 +16027,6 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [-1, -3], 16.4, 37.5, 6.83, 1.93, 0, 0, null, null, true],
       ["tree", 0, [-1, -3], 16.4, 52, 6.76, 1.88, 0, 1, null, null, true],
       ["empSun", [-51, -171, 0], [-1, -3], 0],
-      ["empGate", [-51, -144, -1.570796], [-1, -3], 7.05, 0],
     ],
     834: [
       ["lamp", 0, [-1, -2], 2.4, 28, 4, 28],
@@ -16130,7 +16176,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [0, -12], 1.6, 42.5, 7.91, 1.59, 0, 2, null, null, true],
       ["tree", 0, [0, -12], 1.6, 51.5, 7.82, 1.68, 0, 2, null, null, true],
       ["tree", 0, [0, -12], 16.4, 50, 7.18, 1.93, 0, 1, null, null, true],
-      ["empGate", [9, -695, -1.570796], [0, -12], 7.05, 2],
+      ["empGate", [9, -695, -1.570796], [0, -12], 7.05, 1],
     ],
     849: [
       ["lamp", 0, [0, -11], 2.4, 28, 4, 28],
@@ -16149,7 +16195,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [0, -10], 16.4, 37.5, 7.06, 1.81, 0, 0, null, null, true],
       ["tree", 0, [0, -10], 16.4, 46.5, 6.57, 1.66, 0, 1, null, null, true],
       ["empSun", [9, -591, 0], [0, -10], 2],
-      ["empGate", [9, -552, -1.570796], [0, -10], 7.05, 1],
+      ["empGate", [9, -552, -1.570796], [0, -10], 7.05, 0],
     ],
     851: [
       ["lamp", 0, [0, -9], 2.4, 28, 4, 28],
@@ -16344,7 +16390,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [0, 11], 1.6, 51.5, 6.65, 1.9, 0, 1, null, null, true],
       ["tree", 0, [0, 11], 16.4, 55.25, 7.72, 1.51, 0, 0, null, null, true],
       ["empSun", [9, 669, 0], [0, 11], 1],
-      ["empGate", [9, 689.5, -1.570796], [0, 11], 7.05, 0],
+      ["empGate", [9, 689.5, -1.570796], [0, 11], 7.05, 1],
     ],
     872: [
       ["lamp", 0, [1, -12], 2.4, 28, 4, 28],
@@ -16625,7 +16671,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["lamp", 0, [2, -4], 2.4, 28, 4, 28],
       ["lamp", 0, [2, -4], 15.6, 49, 14, 49],
       ["empSun", [129, -231, 0], [2, -4], 1],
-      ["empGate", [129, -197, -1.570796], [2, -4], 7.05, 1],
+      ["empGate", [129, -197, -1.570796], [2, -4], 7.05, 0],
     ],
     905: [
       ["lamp", 0, [2, -3], 2.4, 28, 4, 28],
@@ -17052,13 +17098,13 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["empSun", [249, -291, 0], [4, -5], 1],
     ],
     951: [
+      ["lamp", 0, [4, -4], 2.4, 28, 4, 28],
       ["lamp", 0, [4, -4], 15.6, 49.75, 14, 49.75],
       ["tree", 0, [4, -4], 1.6, 24.5, 6.78, 1.9, 0, 1, null, null, true],
       ["tree", 0, [4, -4], 1.6, 51.5, 6.91, 1.85, 0, 1, null, null, true],
       ["tree", 0, [4, -4], 16.4, 37.5, 7.15, 1.65, 0, 0, null, null, true],
       ["tree", 0, [4, -4], 16.4, 50.25, 7.83, 1.89, 0, 1, null, null, true],
       ["empSun", [249, -231, 0], [4, -4], 0],
-      ["empGate", [249, -212, -1.570796], [4, -4], 7.05, 1],
     ],
     952: [
       ["lamp", 0, [4, -3], 2.4, 28, 4, 28],
@@ -17218,6 +17264,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [5, -7], 16.4, 37.5, 7, 1.51, 0, 1, null, null, true],
       ["tree", 0, [5, -7], 16.4, 46.5, 7.45, 1.58, 0, 1, null, null, true],
       ["empSun", [309, -411, 0], [5, -7], 1],
+      ["empGate", [309, -375, -1.570796], [5, -7], 7.05, 1],
     ],
     972: [
       ["lamp", 0, [5, -6], 2.4, 28, 4, 28],
@@ -17280,7 +17327,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [5, 2], 1.6, 51.5, 6.83, 1.69, 0, 1, null, null, true],
       ["tree", 0, [5, 2], 16.4, 51.5, 7.59, 1.64, 0, 0, null, null, true],
       ["empSun", [309, 129, 0], [5, 2], 0],
-      ["empGate", [309, 157.5, -1.570796], [5, 2], 7.05, 1],
+      ["empGate", [309, 157.5, -1.570796], [5, 2], 7.05, 2],
     ],
     981: [
       ["lamp", 0, [5, 3], 2.4, 28, 4, 28],
@@ -17400,8 +17447,8 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [6, -5], 1.6, 25.75, 7.81, 1.51, 0, 1, null, null, true],
       ["tree", 0, [6, -5], 1.6, 42.5, 7.6, 1.86, 0, 2, null, null, true],
       ["tree", 0, [6, -5], 1.6, 51.5, 7.38, 1.5, 0, 2, null, null, true],
+      ["tree", 0, [6, -5], 16.4, 41, 7.13, 1.58, 0, 2, null, null, true],
       ["empSun", [369, -291, 0], [6, -5], 0],
-      ["empGate", [369, -260, -1.570796], [6, -5], 7.05, 1],
     ],
     997: [
       ["lamp", 0, [6, -4], 2.4, 28, 4, 28],
@@ -17461,7 +17508,6 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["empSun", [369, 189, 0], [6, 3], 0],
     ],
     1005: [
-      ["lamp", 0, [6, 4], 2.4, 28, 4, 28],
       ["lamp", 0, [6, 4], 15.6, 51, 14, 51],
       ["tree", 0, [6, 4], 1.6, 24.5, 6.55, 1.53, 0, 0, null, null, true],
       ["tree", 0, [6, 4], 1.6, 33.5, 7.38, 1.65, 0, 0, null, null, true],
@@ -17469,6 +17515,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [6, 4], 1.6, 51.5, 7.63, 1.92, 0, 1, null, null, true],
       ["tree", 0, [6, 4], 16.4, 51.5, 6.54, 1.64, 0, 0, null, null, true],
       ["empSun", [369, 249, 0], [6, 4], 2],
+      ["empGate", [369, 269, -1.570796], [6, 4], 7.05, 2],
     ],
     1006: [
       ["lamp", 0, [6, 5], 2.4, 28, 4, 28],
@@ -17562,10 +17609,10 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["lamp", 0, [7, -6], 15.6, 54.25, 14, 54.25],
       ["tree", 0, [7, -6], 1.6, 24.5, 7.25, 1.61, 0, 2, null, null, true],
       ["tree", 0, [7, -6], 1.6, 25.75, 7.71, 1.62, 0, 2, null, null, true],
-      ["tree", 0, [7, -6], 1.6, 42.5, 7.69, 1.66, 0, 1, null, null, true],
       ["tree", 0, [7, -6], 1.6, 51.5, 6.94, 1.64, 0, 0, null, null, true],
       ["tree", 0, [7, -6], 16.4, 41, 7.78, 1.8, 0, 1, null, null, true],
       ["empSun", [429, -351, 0], [7, -6], 2],
+      ["empGate", [429, -317.5, -1.570796], [7, -6], 7.05, 0, 2],
     ],
     1019: [
       ["lamp", 0, [7, -5], 2.4, 28, 4, 28],
@@ -17617,14 +17664,13 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["empSun", [429, 69, 0], [7, 1], 0],
     ],
     1026: [
-      ["lamp", 0, [7, 2], 2.4, 28, 4, 28],
       ["lamp", 0, [7, 2], 15.6, 51, 14, 51],
       ["tree", 0, [7, 2], 1.6, 24.5, 7.25, 1.52, 0, 2, null, null, true],
-      ["tree", 0, [7, 2], 1.6, 27.5, 6.59, 1.88, 0, 0, null, null, true],
       ["tree", 0, [7, 2], 1.6, 42.5, 7.2, 1.6, 0, 2, null, null, true],
       ["tree", 0, [7, 2], 1.6, 51.5, 7.89, 1.94, 0, 0, null, null, true],
       ["tree", 0, [7, 2], 16.4, 51.5, 6.67, 1.66, 0, 2, null, null, true],
       ["empSun", [429, 129, 0], [7, 2], 2],
+      ["empGate", [429, 147.5, -1.570796], [7, 2], 7.05, 2, 2],
     ],
     1027: [
       ["lamp", 0, [7, 3], 2.4, 28, 4, 28],
@@ -17658,7 +17704,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [7, 6], 1.6, 36.5, 7.82, 1.9, 0, 1, null, null, true],
       ["tree", 0, [7, 6], 16.4, 52.5, 7.84, 1.96, 0, 1, null, null, true],
       ["empSun", [429, 369, 0], [7, 6], 1],
-      ["empGate", [429, 389, -1.570796], [7, 6], 7.05, 2],
+      ["empGate", [429, 389, -1.570796], [7, 6], 7.05, 1],
     ],
     1031: [
       ["lamp", 0, [7, 7], 2.4, 28, 4, 28],
@@ -17875,7 +17921,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["lamp", 0, [9, -11], 15.6, 52.25, 14, 52.25],
       ["tree", 0, [9, -11], 1.6, 51.5, 7.1, 1.94, 0, 2, null, null, true],
       ["tree", 0, [9, -11], 16.4, 51.5, 7.06, 1.99, 0, 0, null, null, true],
-      ["empGate", [549, -635, -1.570796], [9, -11], 7.05, 1],
+      ["empGate", [549, -635, -1.570796], [9, -11], 7.05, 0],
     ],
     1058: [
       ["lamp", 0, [9, -10], 15.6, 49.75, 14, 49.75],
@@ -17974,7 +18020,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [9, 2], 16.4, 37.5, 7.33, 1.67, 0, 2, null, null, true],
       ["tree", 0, [9, 2], 16.4, 50.25, 6.52, 1.72, 0, 2, null, null, true],
       ["empSun", [549, 129, 0], [9, 2], 1],
-      ["empGate", [549, 147, -1.570796], [9, 2], 7.05, 2],
+      ["empGate", [549, 147, -1.570796], [9, 2], 7.05, 0],
     ],
     1071: [
       ["lamp", 0, [9, 3], 2.4, 28, 4, 28],
@@ -18073,7 +18119,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [10, -8], 1.6, 38.75, 7.8, 1.75, 0, 1, null, null, true],
       ["tree", 0, [10, -8], 16.4, 37.5, 6.85, 1.74, 0, 2, null, null, true],
       ["empSun", [609, -471, 0], [10, -8], 1],
-      ["empGate", [609, -429.5, -1.570796], [10, -8], 7.05, 2],
+      ["empGate", [609, -429.5, -1.570796], [10, -8], 7.05, 0],
     ],
     1084: [
       ["lamp", 0, [10, -7], 2.4, 28, 4, 28],
@@ -18093,7 +18139,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [10, -6], 16.4, 37.5, 6.78, 1.79, 0, 0, null, null, true],
       ["tree", 0, [10, -6], 16.4, 53.5, 7.61, 1.79, 0, 2, null, null, true],
       ["empSun", [609, -351, 0], [10, -6], 2],
-      ["empGate", [609, -335, -1.570796], [10, -6], 7.05, 2],
+      ["empGate", [609, -335, -1.570796], [10, -6], 7.05, 1],
     ],
     1086: [
       ["lamp", 0, [10, -5], 2.4, 28, 4, 28],
@@ -18135,7 +18181,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
     ],
     1090: [
       ["empSun", [609, -51, 0], [10, -1], 2],
-      ["empGate", [609, -11.5, -1.570796], [10, -1], 7.05, 2],
+      ["empGate", [609, -11.5, -1.570796], [10, -1], 7.05, 1],
     ],
     1091: [
       ["lamp", 0, [10, 0], 2.4, 28, 4, 28],
@@ -18171,7 +18217,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [10, 4], 1.6, 24.5, 7.26, 1.95, 0, 0, null, null, true],
       ["tree", 0, [10, 4], 1.6, 27.5, 7.54, 1.72, 0, 1, null, null, true],
       ["empSun", [609, 249, 0], [10, 4], 0],
-      ["empGate", [609, 292.5, -1.570796], [10, 4], 7.05, 0],
+      ["empGate", [609, 292.5, -1.570796], [10, 4], 7.05, 2],
     ],
     1096: [
       ["lamp", 0, [10, 5], 2.4, 28, 4, 28],
@@ -18344,7 +18390,7 @@ export const CONTENTS_METRO_EMPIRE_POINT: CityFileContents = {
       ["tree", 0, [11, 2], 1.6, 51.5, 6.75, 1.53, 0, 0, null, null, true],
       ["tree", 0, [11, 2], 16.4, 46.5, 7.75, 1.94, 0, 1, null, null, true],
       ["empSun", [669, 129, 0], [11, 2], 0],
-      ["empGate", [669, 164, -1.570796], [11, 2], 7.05, 2],
+      ["empGate", [669, 164, -1.570796], [11, 2], 7.05, 0],
     ],
     1117: [
       ["lamp", 0, [11, 3], 2.4, 28, 4, 28],
