@@ -204,7 +204,7 @@ function nhcDock(R: any, g: Batch, s: Batch, _rnd: () => number, t: Trim) {
     const u = U(b), y0 = P + 0.06, y1 = P + H - 0.1, pw = Math.min(dw * 2 - 0.16, (y1 - y0 - 0.3) / NHC_TALL), py = y1 - pw * NHC_TALL - 0.06;
     w.g(u - dw + 0.04, u + dw - 0.04, y0, y1, 0.1, [NHC_DEEP, 0x1c6a44, 0x2a5aa0][(v + i) % 3]);
     for (const k of [-1, 0, 1]) w.shape(u + k * dw * 0.62, y0, 1, 0.107, [-dw * 0.3, 0, dw * 0.3, 0, k * 0.1, py - y0 + 0.1], NHC_GREENS[(i + k + 1) % 2]);
-    w.pic(u, py, pw, v + i * 5, 0.116);
+    w.pic(u, py, pw, v + i * [5, 7, 1][v % 3], 0.116);
   });
   // A lit line and hanging leaves over the doors, light along the platform's face, and flowers on the roof's edge.
   const face = nhcWall(s, frontRect(side, L.a0, L.a1, L.edge, L.wall), f), y1 = P + H + 1.15, S = L.deep ? dockSign(L, DC.fac) : null;
