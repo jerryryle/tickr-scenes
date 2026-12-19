@@ -11,7 +11,7 @@ const D = await dresser("desert-saguaro-springs");
 const sagR = (p: Place, k: number) => D.rand(p[0], p[1], k);
 
 // The shops lose their awnings to timber porches, and one building in eight is whitewashed. Every tree becomes
-// cactus, ocotillo or agave, or now and then a palo verde, and one street tree in nine a pinwheel.
+// cactus, ocotillo or agave, or now and then a palo verde, and on a shopping street one in eight is a pinwheel.
 const sagStreetTrees: [number, Place][] = [], sagBlockTrees: [number, Place, number | undefined][] = [];
 D.edit((r, { block, street }) => {
   if (r.k === "lotBuilding") {
@@ -29,12 +29,20 @@ D.edit((r, { block, street }) => {
 });
 // (v: 0 a saguaro, 1 one lit after dark, 2 ocotillo, 3 prickly pear, 4 agave.)
 const sagKind = (u: number) => u < 0.16 ? 0 : u < 0.56 ? 1 : u < 0.7 ? 2 : u < 0.86 ? 3 : 4;
+// (A street is for shopping where most of the buildings beside its trees are shops.)
+const sagFronts = D.buildings("lotBuilding"), sagBeside = new Map<number, boolean[]>(), sagTrade = (id: number) => { const l = sagBeside.get(id)!; return l.length > 3 && l.filter(Boolean).length > l.length * 0.6; };
+for (const [id, at] of sagStreetTrees) { const b = sagFronts.reduce((p, q) => Math.hypot(q.at[0] - at[0], q.at[1] - at[1]) < Math.hypot(p.at[0] - at[0], p.at[1] - at[1]) ? q : p); if (!sagBeside.has(id)) sagBeside.set(id, []); sagBeside.get(id)!.push(b.r.use === "shop" && Math.hypot(b.at[0] - at[0], b.at[1] - at[1]) < 16); }
+let sagWheels = 0;
 for (const [id, at] of sagStreetTrees) {
   const u = sagR(at, 2), v = sagKind(sagR(at, 3));
-  if (u < 0.13) D.addToStreet(id, "sagWhirl", at, { h: Math.round((3.4 + sagR(at, 4) * 1.1) * 10) / 10, c: Math.floor(sagR(at, 5) * 3), pit: true });
+  if (u < 0.13 && sagTrade(id)) sagWheels++, D.addToStreet(id, "sagWhirl", at, { h: Math.round((3.4 + sagR(at, 4) * 1.1) * 10) / 10, c: Math.floor(sagR(at, 5) * 3), pit: true });
   else D.addToStreet(id, "sagPlant", at, { v, h: Math.round((v < 2 ? 5 + sagR(at, 4) * 2.8 : v === 2 ? 4.4 : 3.6) * 10) / 10, pit: true });
 }
+console.log(`${sagWheels} pinwheels`);
+// (A tree's place within a garden's spring moves out to its edge.)
+const SAG_BASINS = [[-125.98, 468.78], [-136.91, 286.28]];
 for (const [id, at, y] of sagBlockTrees) {
+  for (const [x, z] of SAG_BASINS) { const d = Math.hypot(at[0] - x, at[1] - z); if (d < 5.3) { at[0] = x + (at[0] - x) / d * 5.3; at[1] = z + (at[1] - z) / d * 5.3; } }
   const v = sagKind(sagR(at, 3)), up = y !== undefined;
   // (In the middle of a block little of a cactus shows, so there it is an agave or a prickly pear.)
   const deep = !up && D.nearShare(at[0], at[1], 45) < 0.004;
@@ -122,21 +130,16 @@ for (const [id, f] of sagFaces) {
   }
   for (const [x, z, rot] of D.kerbSpots(f, { r: 0.62, every: 13, max: 3 })) { D.addToBlock(id, "sagPots", [x, z, rot], { c: sagPotN % 12 }); sagPotN++; }
 }
-// Beds of cactus and bougainvillea on the sand that is still bare behind the pavements, where the truck stops or turns.
-// (Within 26 m the share tells a stop from a street only driven along, where a bed would add to the heaviest views.)
+// A bed of cactus or bougainvillea on the bare sand at a few corners, well apart, and none in a block with a loading dock.
 let sagBeds = 0;
-const sagSeen = (x: number, z: number, k: number) => D.nearShare(x, z, 40) >= k || D.nearShare(x, z, 26) >= 0.0008;
-for (const [id, f] of sagFaces) {
-  for (const st of D.strips(f, { depth: 2.8, min: 3, from: 0.4 })) for (let a = st.a0 + 1.5; a <= st.a1 - 1.5; a += 5.5) {
-    const [x, z] = D.onFace(f, a, -1.9); if (!sagSeen(x, z, 0.002) || !sagDry(x, z, 1.3)) continue;
-    D.addToBlock(id, "sagBed", [x, z, D.rand(x, z, 3) * 6], { r: 1.4, c: sagBeds % 4 }); sagTaken.push([x, z, 1.6]); sagBeds++;
-  }
-  for (const n of [9, 16]) for (let a = D.span(f)[0] + 4; a < D.span(f)[1] - 3; a += 9) {
-    const [x, z] = D.onFace(f, a, -n); if (D.blockAt(x, z)?.id !== id || !sagSeen(x, z, 0.003) || !D.fits(x, z) || !sagDry(x, z, 1.7) || D.use().pts.some((p) => Math.hypot(p[0] - x, p[1] - z) < 6)) continue;
-    D.addToBlock(id, "sagBed", [x, z, D.rand(x, z, 3) * 6], { r: 1.6, c: sagBeds % 4 }); sagTaken.push([x, z, 1.8]); sagBeds++;
-  }
+const sagCorners = sagFaces.filter(([id]) => !D.blocks.find((b) => b.id === id)!.recipes.some((r) => r.k === "dock")).flatMap(([id, f]) => [D.span(f)[0] + 5, D.span(f)[1] - 5].map((a) => { const [x, z] = D.onFace(f, a, -2.6); return { id, x, z, seen: D.nearShare(x, z, 40) }; })).sort((p, q) => q.seen - p.seen);
+const sagSet: { x: number; z: number }[] = [];
+for (const { id, x, z } of sagCorners) {
+  if (sagBeds >= 140) break;
+  if (D.blockAt(x, z)?.id !== id || sagSet.some((q) => Math.hypot(q.x - x, q.z - z) < 55) || !D.fits(x, z) || !sagDry(x, z, 1.8) || D.use().pts.some((p) => Math.hypot(p[0] - x, p[1] - z) < 5)) continue;
+  D.addToBlock(id, "sagBed", [x, z, D.rand(x, z, 3) * 6], { r: 1.6, c: sagBeds % 4 }); sagTaken.push([x, z, 1.8]); sagSet.push({ x, z }); sagBeds++;
 }
-console.log(`${sagBeds} beds on bare sand`);
+console.log(`${sagBeds} beds at corners`);
 console.log(`${sagWalls} walls, ${sagSprings.length} springs, ${sagPotN} pots`);
 // A delivery's door in a shop's front stands beside the door painted there (tools/doorprobe.ts), so it gets a surround,
 // and plaster over what it cuts. The windows' places are the trim's (saguaro-springs-dress.ts sagLot).
@@ -157,9 +160,32 @@ for (const { b: B } of D.blocks) for (const d of B.inCity ? kerbDoors(D.plan, B.
   // (No lantern where a corner pier stands: 1 is the one at the lower u of the recipe's side, 2 the other.)
   const lamps = [-1, 1].reduce((n, e) => { const w = u + e * (half + 0.65); return Math.min(Math.abs(w - 0.38), Math.abs(w - L + 0.38)) < 0.62 ? n : n + (e + 3) / 2; }, 0);
   const [x, z] = sagIn(at, L / 2 - u, -at.d / 2);
-  D.addToBlock(at.block.id, "sagDoor", [x, z, at.at[2]], { wall: at.r.wall, half, h: d.h, cuts, lamps });
+  D.addToBlock(at.block.id, "sagDoor", [x, z, at.at[2]], { wall: at.r.wall, half, h: d.h, cuts, lamps, ...(at.r.use === "shop" ? { band: true } : {}) });
   sagDoors++;
 }
 console.log(`${sagDoors} doors framed`);
 for (const b of D.blocks) for (const g of b.recipes.filter((r) => r.k === "garage")) D.addToBlock(b.id, "sagStair", (g.at as Place | undefined) ?? [b.b.kx * BLOCK, b.b.kz * BLOCK, 0], { side: g.side });
+// One mural on a works in three and on a shop in six, on the wall with no door in it that the truck sees most, and the
+// shops' signs. The same one never hangs twice within 170 m (a sign, 110 m).
+const sagHung: [number, number, number][] = [], SAG_WIDE = [62 / 33, 62 / 33, 62 / 33, 62 / 33, 62 / 33, 62 / 33, 50 / 46, 1], sagAllDoors = D.blocks.flatMap(({ b: B }) => B.inCity ? kerbDoors(D.plan, B.kx, B.kz).filter((d) => d !== null) : []);
+const sagFree = (x: number, z: number, from: number, to: number, gap: number) => Array.from({ length: to - from }, (_, i) => { const c = from + i; return { c, near: Math.min(...sagHung.filter((q) => q[2] === c).map((q) => Math.hypot(q[0] - x, q[1] - z)), 1e4 + D.rand(x, z, 20 + c)) }; }).filter((q) => q.near > gap).sort((p, q) => q.near - p.near)[0];
+const sagCount = { works: 0, shop: 0, sign: 0 };
+for (const b of sagShops) {
+  const use = b.r.use as string; if (use !== "works" && use !== "shop") continue;
+  const [fx, fz] = sagIn(b, 0, -b.d / 2);
+  if (use === "shop" && b.w > 5) { const s = sagFree(fx, fz, 8, 12, 110); if (s) { D.addToBlock(b.block.id, "sagPicture", [fx, fz, b.at[2]], { c: s.c, w: Math.round(Math.min(4.7, b.w - 1) * 10) / 10, y: 3.63 }); sagHung.push([fx, fz, s.c]); sagCount.sign++; } }
+  if (D.rand(b.at[0], b.at[1], 11) > (use === "works" ? 0.36 : 0.2)) continue;
+  const top = D.topAt(...sagIn(b, 0, 0)), free = sagFree(b.at[0], b.at[1], 0, 8, 170); if (!free) continue;
+  // (Each wall: the middle of its picture, its turn and the room along it. A works' front has its door in the middle.)
+  const walls = [[-b.w / 2, 0, Math.PI / 2, b.d - 1], [b.w / 2, 0, -Math.PI / 2, b.d - 1], [0, b.d / 2, Math.PI, b.w - 1], ...(use === "works" ? [[b.w / 4 + 0.6, -b.d / 2, 0, b.w / 2 - 2.6]] : [])].flatMap(([u, v, turn, room]) => {
+    const h = Math.min(3, top - 1.6, room / SAG_WIDE[free.c]), w = h * SAG_WIDE[free.c], [x, z] = sagIn(b, u, v), rot = b.at[2] + turn, out: [number, number] = [-Math.sin(rot), -Math.cos(rot)];
+    if (h < 1.6) return [];
+    for (const n of [0.6, 2, 4]) for (const e of [-0.5, 0, 0.5]) if (D.topAt(x + out[0] * n + Math.cos(rot) * w * e, z + out[1] * n - Math.sin(rot) * w * e) > 2.5) return [];
+    if (sagAllDoors.some((d) => Math.hypot(d.x - x, d.z - z) < w / 2 + d.half + 0.8)) return [];
+    const seen = D.nearShare(x + out[0] * 8, z + out[1] * 8, 30); return seen > 0.0003 ? [{ x, z, rot, w, seen }] : [];
+  }).sort((p, q) => q.seen - p.seen);
+  const m = walls[0]; if (!m) continue;
+  D.addToBlock(b.block.id, "sagPicture", [m.x, m.z, m.rot], { c: free.c, w: Math.round(m.w * 10) / 10, y: 1 }); sagHung.push([m.x, m.z, free.c]); sagCount[use]++;
+}
+console.log(`murals on ${sagCount.works} of ${sagShops.filter((b) => b.r.use === "works").length} works and ${sagCount.shop} of ${sagShops.filter((b) => b.r.use === "shop").length} shops, ${sagCount.sign} signs`);
 D.write();

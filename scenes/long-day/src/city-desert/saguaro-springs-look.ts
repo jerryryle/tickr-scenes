@@ -22,8 +22,8 @@ export const SAG_FIELDS: Record<string, string[]> = {
   sagWall: ["len", "gate"],
   sagSpring: ["r", "steam"],
   sagBed: ["r", "c"],
-  sagDoor: ["wall", "half", "h", "cuts", "lamps"], sagPump: [],
+  sagDoor: ["wall", "half", "h", "cuts", "lamps", "band"], sagPump: [],
   sagOlla: [],
   sagMission: ["y"],
-  sagSun: ["y"], sagStair: ["side"],
+  sagSun: ["y"], sagStair: ["side"], sagPicture: ["c", "w", "y"],
 };

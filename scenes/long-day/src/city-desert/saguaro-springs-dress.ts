@@ -35,10 +35,9 @@ const SAG_ART = {
   sign0: [0, 118, 127, 16], sign1: [129, 118, 127, 16], sign2: [0, 136, 127, 16], sign3: [129, 136, 127, 16],
 } as const;
 type SagArt = keyof typeof SAG_ART;
-const SAG_SIGNS: SagArt[] = ["sign0", "sign1", "sign2", "sign3"];
-// The pictures in the order a wall shows them, so that no two alike hang side by side; those that fill a square; and a shop's windows.
-const SAG_ROW: SagArt[] = ["balloons", "bloom", "pickup", "bird", "moon", "chilli", "quail", "sun", "bath", "window", "runner"];
-const SAG_SQUARES: SagArt[] = ["sun", "bird", "chilli", "bloom"], SAG_GOODS: SagArt[] = ["pots", "bird", "books", "pots", "chilli", "books", "bloom", "pots", "sun"];
+// What a wall's own picture may be (sagArt's recipe, by number), the last four the shops' signs; and a shop's windows.
+const SAG_WALLS: SagArt[] = ["balloons", "pickup", "moon", "quail", "bath", "runner", "sun", "chilli", "sign0", "sign1", "sign2", "sign3"];
+const SAG_GOODS: SagArt[] = ["pots", "books", "window"];
 const SAG_TILE = panelTile("desert-saguaro-springs", "lit");
 
 // One side of a box of walls, its u running left to right as seen from outside (facade.ts facadeBox's
@@ -52,8 +51,8 @@ function sagFlat(s: Batch, S: SagSide, u0: number, u1: number, y0: number, y1: n
   const [ax, az] = S.at(u0, n), [bx, bz] = S.at(u1, n);
   s.wall(ax, az, bx, bz, y0, y1, c, tile, a0, aLen, v0, vLen);
 }
-// Plaster over a side of a building, from y0 to y1, with a band of bright paint at its foot.
-const sagPlaster = (s: Batch, S: SagSide, y0: number, y1: number, c: number) => { const y = y0 + 0.65; sagFlat(s, S, 0, S.L, y, y1, 0.03, c, FACADE.BLANK, 0, S.L / 3.4, 0, (y1 - y) / 3.4); sagFlat(s, S, 0, S.L, y0, y, 0.03, sagFoot(c), FACADE.BLANK, 0, 1, 0, 0.2); };
+// Plaster over a side of a building, from y0 to y1, with a band of bright paint at its foot where `band`.
+const sagPlaster = (s: Batch, S: SagSide, y0: number, y1: number, c: number, band: boolean) => { const y = band ? y0 + 0.65 : y0; sagFlat(s, S, 0, S.L, y, y1, 0.03, c, FACADE.BLANK, 0, S.L / 3.4, 0, (y1 - y) / 3.4); if (band) sagFlat(s, S, 0, S.L, y0, y, 0.03, sagFoot(c), FACADE.BLANK, 0, 1, 0, 0.2); };
 // What `draw` puts in a batch, its colours times k: over 1 they hold up in the shade and at dusk, before the lamps are lit.
 let sagSpare: Batch | null = null;
 function sagBright(s: Batch, k: number, draw: (b: Batch) => void) { const b = sagSpare ??= new Batch(); draw(b); const m = b.take(); for (let i = 0; i < m.col.length; i++) m.col[i] *= k; s.stamp(m, 0, 0, 0, 0); }
@@ -61,11 +60,6 @@ function sagBright(s: Batch, k: number, draw: (b: Batch) => void) { const b = sa
 function sagArt(s: Batch, S: SagSide, art: SagArt, u: number, y: number, w: number, h: number, flip = false, n = 0.06) {
   const [x, top, pw, ph] = SAG_ART[art], a = x / PANEL_W, l = pw / PANEL_W;
   sagBright(s, 1.5, (b) => sagFlat(b, S, u - w / 2, u + w / 2, y, y + h, n, 0xffffff, SAG_TILE, flip ? a + l : a, flip ? -l : l, 1 - (top + ph) / PANEL_H, ph / PANEL_H));
-}
-// Pictures at eye level along a side from a to b, one about every `gap` m, the v-th of SAG_ROW first.
-function sagRow(s: Batch, S: SagSide, a: number, b: number, v: number, gap = 3.9, n = 0.06) {
-  const m = Math.max(1, Math.round((b - a) / gap)), slot = (b - a) / m;
-  for (let i = 0; i < m && slot > 1.2; i++) { const art = slot < 2 ? "window" : SAG_ROW[(v + i) % 11], asp = SAG_ART[art][2] / SAG_ART[art][3], h = Math.min(gap * 0.62, (slot - 0.4) / asp); sagArt(s, S, art, a + (i + 0.5) * slot, CURB_H + 0.85, h * asp, h, false, n); }
 }
 // The colour of the band along the foot of a wall.
 const sagFoot = (wall: number) => [SAG_BLUE, SAG_TURQ, 0xd8584a, 0xb8447a][(wall ^ wall >> 9) & 3];
@@ -99,27 +93,25 @@ function sagGlow(s: Batch, S: SagSide, du: number, y: number) {
 function sagLot(r: Recipe, _g: Batch, s: Batch, rnd: () => number, t: Trim) {
   const use = r.use as string, wall = r.wall as number, floors = (r.floors as number | undefined) ?? 1, sides = [0, 1, 2, 3].map((k) => sagSide(t, k)), F = sides[2], L = F.L;
   const high = use === "shop" ? 4.2 : use === "tower" ? 5 : use === "house" ? floors * 3.1 : t.top - CURB_H, bays = Math.max(1, Math.round(L / 3.4)), bw = L / bays, y0 = CURB_H;
-  for (const S of sides) sagPlaster(s, S, y0, y0 + high, wall);
+  for (const S of sides) sagPlaster(s, S, y0, y0 + high, wall, S === F && (use === "shop" || use === "house"));
   const v = Math.floor(rnd() * 99), d = Math.floor(bays / 2), du = use === "house" ? (d + 0.5) * bw : bays > 1 ? L - L * Math.round(bays / 2) / bays : L / 2;
-  for (const k of [0, 1, 3]) sagRow(s, sides[k], 0.3, sides[k].L - 0.3, v + k * 4 + 3);
   if (use === "house") {
     for (let f = 0; f < floors; f++) for (let i = 0; i < bays; i++) if (f || i !== d) sagArt(s, F, "window", (i + 0.5) * bw, y0 + 0.95 + f * 3.1, 1.2, 1.6);
     sagArt(s, F, "door", du, y0, 1.15, 2.7);
+    for (const k of [1, 3]) for (let i = 0, n = sides[k].L > 8 ? 2 : 1; i < n; i++) sagArt(s, sides[k], "window", sides[k].L * (i + 0.5) / n, y0 + 0.95, 1.2, 1.6);
     if (bw > 2.4) sagSconce(s, F, du + 0.95, y0 + 1.75);
     sagGlow(s, F, du, y0 + 2.85);
   } else if (use === "works") {
     // (A works' or a shop's door stands at du, on the line between two bays: city.ts DRAW.lotBuilding.)
-    sagRow(s, F, 0.6, du - 1.5, v, 4.8); sagRow(s, F, du + 1.5, L - 0.6, v + 6, 4.8);
     for (const e of [-1, 1]) if (L > 5) sagSconce(s, F, du + e * 1.4, y0 + 2.1);
     sagGlow(s, F, du, y0 + 5.2);
   } else {
-    if (bays > 1) for (let i = 0; i < bays; i++) sagArt(s, F, SAG_GOODS[(i + v) % 9], (i + 0.5) * bw, y0 + 0.75, Math.min(2.15, bw - 1.1), 2.05);
+    if (bays > 1) for (let i = 0; i < bays; i++) sagArt(s, F, SAG_GOODS[(i + v) % 3], (i + 0.5) * bw, y0 + 0.75, Math.min(2.15, bw - 1.1), 2.05);
     sagArt(s, F, "glassDoor", du, y0, 1.1, 2.75);
     // A timber porch roof over the pavement, as an awning would be, with lanterns under its edge.
     const [cx, cz] = F.at(L / 2, 0.62), py = y0 + 3.3;
     s.box(cx, py + 0.08, cz, L - 0.5, 0.16, 1.2, SAG_WOOD);
     for (const e of [0.18, 0.82]) sagBlock(s, F, L * e - 0.16, L * e + 0.16, py - 0.46, py - 0.02, 0.75, 1.05, SAG_PAPER, false, true);
-    if (L > 5 && rnd() < 0.75) { const w = Math.min(4.7, L - 1); sagArt(s, F, SAG_SIGNS[Math.floor(rnd() * 4)], L / 2, py + 0.18, w, w / 7.94); }
   }
   sagRoofline(s, F, t, wall, rnd, use === "works" || use === "tower" ? 2.8 : 1.9);
   // (No pier where a delivery's door stands at the corner.)
@@ -143,21 +135,20 @@ const sagEdge = (r: Recipe, _g: Batch, s: Batch, rnd: () => number, t: Trim) => 
   sagRoofline(s, S, t, (r.wall as number | undefined) ?? 0xd09a66, rnd, 2);
   if (r.k !== "dock") for (let i = 0; i < n; i++) { const u = (i + 0.5) * S.L / n, y = CURB_H + 3.1 - 0.25 * Math.sin((i % 6 + 0.5) / 6 * Math.PI), [ax, az] = S.at(u - 0.3, 0.4), [bx, bz] = S.at(u + 0.3, 0.4), [cx, cz] = S.at(u, 0.4); s.quad([ax, y, az], [cx, y - 0.65, cz], [bx, y, bz], [cx, y, cz], [0xffd23a, 0xe8307f, 0x1fb8ae, 0xff6a3c][i % 4], SAG_GLOWS); }
 };
-const sagWorks = (r: Recipe, g: Batch, s: Batch, rnd: () => number, t: Trim) => { sagEdge(r, g, s, rnd, t); const v = Math.floor(rnd() * 99); for (let k = 0; k < 4; k++) if (k !== t.front) { const S = sagSide(t, k); sagRow(s, S, 0.5, S.L - 0.5, v + k * 4, 5.6, 0.12); } };
 // A side along a street's frontage from a0 to a1 (shapes.ts frontPt), `p` giving the point a along it and n m out from the wall, and `of` the u at a.
 function sagFace(p: (a: number, n: number) => [number, number], a0: number, a1: number): SagSide & { of(a: number): number } {
   const [ax, az] = p(0, 0), [bx, bz] = p(1, 0), [ox, oz] = p(0, 1), turned = (ox - ax) * (az - bz) + (oz - az) * (bx - ax) < 0;
   const of = (a: number) => turned ? a1 - a : a - a0;
   return { L: a1 - a0, of, at: (u, n) => p(turned ? a1 - u : a0 + u, n) };
 }
-// A dock: a picture on each shut door that no truck uses, lanterns between the doors and stripes along the platform.
+// A dock: a picture on one shut door that no truck uses, lanterns between the doors and stripes along the platform.
 function sagDock(r: Recipe, g: Batch, s: Batch, rnd: () => number, t: Trim) {
-  sagWorks(r, g, s, rnd, t);
+  sagEdge(r, g, s, rnd, t); let hung = false;
   const L = r.L as DockLayout, P = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), h = Math.min(H, dw * 2) - 0.2, used = dockUsedBays(L), S = sagFace((a, n) => frontPt(L.side, a, L.wall - n), L.a0, L.a1);
   L.bays.forEach((b, i) => {
     const u = S.of(b), q = S.of(b - dw / 0.82); if (i) sagBlock(s, S, q - 0.16, q + 0.16, P + H + 0.05, P + H + 0.5, 0.35, 0.65, SAG_PAPER, false, true);
     // (docksite.ts buildDockSite says which doors stand part open.)
-    if (!used.includes(i) && (hash2(Math.floor(L.look * 1e6), i, 0x77, 0) >= 0.18 || used.some((q) => Math.abs(q - i) <= 1))) sagArt(s, S, SAG_SQUARES[(i + Math.floor(L.look * 997)) % 4], u, P + (H - h) / 2, h, h, false, 0.13);
+    if (!hung && !used.includes(i) && (hash2(Math.floor(L.look * 1e6), i, 0x77, 0) >= 0.18 || used.some((q) => Math.abs(q - i) <= 1))) { hung = true; sagArt(s, S, L.look * 97 % 1 < 0.5 ? "bird" : "bloom", u, P + (H - h) / 2, h, h, false, 0.13); }
   });
   for (const [y, q, c] of [[0.3, 0.26, SAG_TURQ], [0.68, 0.14, SAG_PALE]]) sagFlat(s, S, 0.05, S.L - 0.05, y, y + q, L.wall - L.edge + 0.03, c, FACADE.BLANK);
 }
@@ -272,11 +263,11 @@ const sagDraws: CityDress["draws"] = {
   },
   // A garden wall `len` m long in the open ground behind a pavement, with an arched blue gate in it, cactus behind and lanterns on it.
   sagWall(r, _g, s, rnd) {
-    const L = r.len as number, w = rnd() < 0.4 ? SAG_PALE : 0xd09a66, gate = r.gate as boolean, y0 = 0, half = L / 2 - 0.04, cap = w === SAG_PALE ? 1.43 : 1.38, parts = gate ? [[-half, -1.25], [1.25, half]] : [[-half, half]];
+    const L = r.len as number; for (let x = 0.5 - L / 2; x < L / 2; x++) pavementObstacle(x, 0, 0.7);
+    const w = rnd() < 0.4 ? SAG_PALE : 0xd09a66, gate = r.gate as boolean, y0 = 0, half = L / 2 - 0.04, cap = w === SAG_PALE ? 1.43 : 1.38, parts = gate ? [[-half, -1.25], [1.25, half]] : [[-half, half]];
     for (const [a, b] of parts) {
       s.span(a, y0, -0.2, b, 1.25, 0.2, w); s.span(a, 1.25, -0.27, b, cap, 0.27, shade(w, 0.82));
       const n = Math.max(1, Math.round((b - a) / 2.8)); for (let i = 0; i < n; i++) { const x = a + (b - a) * (i + 0.5) / n; sagBag(s, x, 0, cap, 0.45); }
-      const S = sagSide({ x0: a, z0: -0.2, x1: b, z1: 0.2 }, 2); if (b - a > 4) sagArt(s, S, SAG_SQUARES[Math.floor(rnd() * 4)], (b - a) / 2, 0.14, 1.12, 1.03);
     }
     if (gate) {
       for (const e of [-1, 1]) s.box(e * 1.05, 1.35, 0, 0.5, 2.7, 0.55, w);
@@ -296,7 +287,7 @@ const sagDraws: CityDress["draws"] = {
   },
   // A round bed with a stone edge: a bougainvillea where c is even, else a cactus with an ocotillo or an agave, and flowers.
   sagBed(r, _g, s, rnd) {
-    const R = r.r as number, c = r.c as number; s.cyl(0, 0.2, 0, R, 0.4, 0x8a6a50, 10);
+    const R = r.r as number, c = r.c as number; pavementObstacle(0, 0, R + 0.2); s.cyl(0, 0.2, 0, R, 0.4, 0x8a6a50, 10);
     if (c % 2) { sagPlant(s, 1, 4.6 + rnd() * 2, -0.3, 0.3, 0.2, rnd); sagPlant(s, c > 1 ? 2 : 4, 4, 0.6, 0.35, -0.5, rnd); }
     else { const q = SAG_BLOOM[c]; for (const [x, y, z, k, e] of [[0, 1.2, 0, 1.15, 1], [0.8, 0.8, -0.5, 0.75, 0.82], [-0.7, 1.9, 0.3, 0.7, 1.15]]) s.ico(x, y, z, k, shade(q, e), 0.9, y); }
     for (let i = 0; i < 3; i++) sagBud(s, Math.cos(i * 2.1) * R * 0.75, 0.55, Math.sin(i * 2.1) * R * 0.75, 0.3, SAG_BLOOM[(i + c) % 3]);
@@ -312,14 +303,16 @@ const sagDraws: CityDress["draws"] = {
   // window or door it would cut (`cuts`, pairs of ends from the door's middle), a blue surround and a lantern each side.
   sagDoor(r, _g, s) {
     const half = r.half as number, top = CURB_H + (r.h as number), cuts = r.cuts as number[], S: SagSide = { L: 1, at: (u, n) => [-u, -n] };
-    for (let i = 0; i < cuts.length; i += 2) for (const [a, b] of [[cuts[i], Math.min(cuts[i + 1], -half - 0.1)], [Math.max(cuts[i], half + 0.1), cuts[i + 1]]]) if (b > a) for (const [y0, y1, c] of [[0, 0.65, sagFoot(r.wall as number)], [0.65, 2.95, r.wall as number]]) sagFlat(s, S, a, b, CURB_H + y0, CURB_H + y1, 0.085, c, FACADE.BLANK, 0, (b - a) / 3.4, 0, (y1 - y0) / 3.4);
+    for (let i = 0; i < cuts.length; i += 2) for (const [a, b] of [[cuts[i], Math.min(cuts[i + 1], -half - 0.1)], [Math.max(cuts[i], half + 0.1), cuts[i + 1]]]) if (b > a) for (const [y0, y1, c] of r.band ? [[0, 0.65, sagFoot(r.wall as number)], [0.65, 2.95, r.wall as number]] : [[0, 2.95, r.wall as number]]) sagFlat(s, S, a, b, CURB_H + y0, CURB_H + y1, 0.085, c, FACADE.BLANK, 0, (b - a) / 3.4, 0, (y1 - y0) / 3.4);
     for (const e of [-1, 1]) { const u = e * (half + 0.2); sagBlock(s, S, u - 0.12, u + 0.12, CURB_H, top + 0.08, 0, 0.17, SAG_BLUE, false); if ((r.lamps as number) & (e + 3) / 2) sagSconce(s, S, e * (half + 0.65), CURB_H + 1.75); }
     sagBlock(s, S, -half - 0.42, half + 0.42, top + 0.08, top + 0.28, 0, 0.23, SAG_BLUE);
   },
   // Pictures on the stair tower of a garage's roof, each side of its door (garage.ts).
-  sagStair(r, _g, s, rnd) { const S = sagFace((a, n) => frontPt(r.side as number, a, GARAGE_DOOR[1] - n), 29.5, 35.5), v = Math.floor(rnd() * 4); for (const i of [0, 1]) sagArt(s, S, SAG_SQUARES[(v + i) % 4], 1.2 + i * 3.6, GARAGE_H + 0.55, 2, 1.85); },
+  sagStair(r, _g, s, rnd) { const S = sagFace((a, n) => frontPt(r.side as number, a, GARAGE_DOOR[1] - n), 29.5, 35.5), v = rnd() < 0.5 ? 0 : 1; for (const i of [0, 1]) sagArt(s, S, i === v ? "bird" : "bloom", 1.2 + i * 3.6, GARAGE_H + 0.55, 2, 1.85); },
   // The great jar's ring of flowers, and the mission's courtyard (both stand under landmarks).
   sagOlla(_r, _g, s) { pavementObstacle(0, 0, 6.6); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; sagBag(s, Math.cos(a) * 6.1, Math.sin(a) * 6.1, 1, 0.5); } },
+  // A wall's one picture, or a shop's sign: the c-th of SAG_WALLS, w m wide with its foot y up.
+  sagPicture(r, _g, s) { const a = SAG_WALLS[r.c as number], w = r.w as number; sagArt(s, { L: 1, at: (u, n) => [-u, -n] }, a, 0, r.y as number, w, w * SAG_ART[a][3] / SAG_ART[a][2]); },
   sagMission() { /* (sagMarks draws it, and the next) */ }, sagSun() {},
 };
 
@@ -358,14 +351,13 @@ function sagMovers(plan: CityPlan): CityMover[] {
 
 export const SAG_DRESS: CityDress = {
   draws: sagDraws,
-  trim: { lotBuilding: sagLot, shop: sagEdge, house: sagEdge, court: sagEdge, warehouse: sagWorks, podiumTower: sagEdge, dock: sagDock },
-  // A timber post with a lantern over the road, one at eye level and a picture banner to both ways of the street.
+  trim: { lotBuilding: sagLot, shop: sagEdge, house: sagEdge, court: sagEdge, warehouse: sagEdge, podiumTower: sagEdge, dock: sagDock },
+  // A timber post with a lantern over the road and one at eye level.
   lamp(s, x, z, hx, hz) {
     const ux = Math.sign(hx - x), uz = Math.sign(hz - z), box = (px: number, y: number, pz: number, w: number, h: number, c: number) => s.box(px, y, pz, w, h, w, c);
     s.box(x, 3.7, z, 0.24, 7.4, 0.24, SAG_WOOD); s.span(Math.min(x, hx) - 0.08, 7.2, Math.min(z, hz) - 0.08, Math.max(x, hx) + 0.08, 7.38, Math.max(z, hz) + 0.08, SAG_WOOD);
     const lx = x + ux * 0.02 - (uz ? 0.42 : 0), lz = z - (ux ? 0.42 : 0);
     s.aux.set(0, 0, SAG_GLOWS); box(hx, 6.78, hz, 0.46, 0.66, SAG_PAPER); box(lx, 3.1, lz, 0.36, 0.55, SAG_PAPER); s.aux.set(0, 0, -1);
-    for (const e of [-1, 1]) sagArt(s, { L: 1, at: (u, n) => [x - ux * (0.8 + e * u) + uz * e * n, z - uz * (0.8 + e * u) - ux * e * n] }, SAG_SQUARES[Math.abs(Math.round(x + z)) % 4], 0, 4, 1.3, 1.3);
     box(hx, 7.15, hz, 0.66, 0.1, SAG_TURQ); box(lx, 3.42, lz, 0.5, 0.1, SAG_TURQ);
   },
   marks: sagMarks, markReach: 640, movers: sagMovers,
@@ -386,15 +378,14 @@ export const SAG_DRESS: CityDress = {
     const flat = (a: number, dist: number, c: number, to: Batch, ...p: number[][]) => { const [x, z] = B.at(a, dist), P = (i: number) => [x - Math.sin(a) * p[i][0], p[i][1], z + Math.cos(a) * p[i][0]] as const; for (let i = 1; i + 1 < p.length; i++) to.tri(...P(0), ...P(i), ...P(i + 1), c, [-x, 0, -z]); };
     const up = (a: number, dist: number, u0: number, u1: number, y0: number, y1: number, c: number, to = b) => flat(a, dist, c, to, [u0, y0], [u1, y0], [u1, y1], [u0, y1]);
     const cactus = (a: number, dist: number, h: number, w: number, c: number, to = b) => { for (const [u0, u1, y0, y1] of [[-1, 1, 0, 1], [-4, 0, 0.4, 0.484], [-4, -2.6, 0.4, 0.74], [0, 4, 0.3, 0.384], [2.6, 4, 0.3, 0.62]]) up(a, dist, u0 * w, u1 * w, y0 * h, y1 * h, c, to); };
-    // Giants on the hills at both ends of the two ways most streets run, where a street frames one far more often than
-    // a landmark in the town: a saguaro in flower, a sun and a jar, each lit softly after dark.
-    for (const [i, deg] of [0, -9, 10, 90, 81, 100, 180, 171, 190, 270, 261, 280].entries()) for (const [to, k] of [[b, 0], [B.glow, 1]] as const) {
+    // A giant on the hills at each end of the two ways most streets run, lit softly after dark: a saguaro in flower, a sun, a jar.
+    for (const [i, deg] of [0, 90, 180, 270].entries()) for (const [to, k] of [[b, 0], [B.glow, 1]] as const) {
       const a = deg * Math.PI / 180, D = B.R + 20 - k, C = (c: number) => k ? shade(c, 0.5) : B.haze(c, 0.06), ring = (u: number, y: number, r: number, c: number) => flat(a, D - r / 9, C(c), to, ...Array.from({ length: 14 }, (_, j) => [u + Math.cos(j * 0.449) * r, y + Math.sin(j * 0.449) * r]));
       if (i % 3 === 0) { cactus(a, D, 130, 9, C(0x2f9a5a), to); for (const [u, y] of [[0, 134], [-30, 100], [30, 85]]) ring(u, y, 10, 0xff4f9a); }
       else if (i % 3 === 1) { for (let j = 0; j < 16; j++) { const q = j * 0.3927, P = (d: number, r: number) => [Math.cos(q + d) * r, 78 + Math.sin(q + d) * r]; flat(a, D, C(j % 2 ? 0xff6a24 : 0xff4f9a), to, P(-0.13, 30), P(0.13, 30), P(0, 62)); } ring(0, 78, 32, 0xff9a2c); ring(0, 78, 24, 0xffd84a); }
       else { const J = [[14, 10], [34, 26], [44, 52], [40, 70], [22, 90], [19, 98], [28, 108]]; for (let j = 0; j < 6; j++) { const [r0, y0] = J[j], [r1, y1] = J[j + 1]; flat(a, D, C(j === 2 ? 0xfff0d0 : j % 2 ? 0xd85a34 : 0xc4482a), to, [-r0, y0], [r0, y0], [r1, y1], [-r1, y1]); } ring(0, 112, 18, 0x3ce0d4); }
     }
-    ridge(84, 50, 185, B.R + 320, B.haze(0x5a62a8, 0.3), 1); ridge(72, 30, 92, B.R + 180, B.haze(0x8a5f9a, 0.22), 4); const hill = ridge(64, 12, 40, B.R + 60, B.haze(0xb9744a, 0.15), 7);
+    const hue = (c: number, k: number) => B.haze(B.snow ? 0xa0d0e0 : c, k); ridge(84, 50, 185, B.R + 320, hue(0x5a62a8, 0.3), 1); ridge(72, 30, 92, B.R + 180, hue(0x8a5f9a, 0.22), 4); const hill = ridge(64, 12, 40, B.R + 60, hue(0xb9744a, 0.15), 7);
     for (let i = 0; i < 46; i++) { const a = B.rnd() * Math.PI * 2, h = 34 + B.rnd() * 30; cactus(a, B.R - 30, h, h * 0.06, B.haze(0x2f6a4c, 0.12)); }
     for (let i = 0; i < 30; i++) for (let k = 0, a0 = i / 30 * Math.PI * 2 + B.rnd() * 0.1; k < 9; k++) { const a = a0 + (k % 5 - 2 + (k > 4 ? 0.5 : 0)) * 0.021, y = k > 4 ? 12 : 0, h = 9 + B.rnd() * 5; if (y + h > hill(a) + 3) continue; up(a, B.R + 50 - y / 2, -8, 8, 0, y + h, B.haze(k % 3 ? 0xf4ead8 : 0xe0b080, 0.1)); for (const u of [-4, 3.5]) up(a, B.R + 42 - y / 2, u - 1.7, u + 1.7, y + 3, y + 7, [0xff9a3c, 0xffc870][(i + k) % 2], B.glow); }
   },

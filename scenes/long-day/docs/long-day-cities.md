@@ -494,41 +494,41 @@ and each chunk given one costs a draw call, so only the Rialto uses it.
 Saguaro Springs is an adobe town built round its hot springs. Its drawing is in
 `src/city-desert/saguaro-springs-dress.ts` and its places in `tools/dress/desert-saguaro-springs.ts`.
 
-Its trim carries most of the look. It covers the walls of every lot's building with plaster, then
-lays pieces of the city's painted panel over them: arched windows, blue and teal doors, murals on the
-works' long walls and signs over the shops. The panel's one lit cell holds them all, and `SAG_ART` in
-the dressing file gives each piece's place in it. A painted door stands where the style puts the
-building's own. A delivery's door in a shop's front stands beside that one, so the script puts a
-`sagDoor` there, which plasters over the windows it would cut and frames it in blue. Beam ends,
-crests, paper lanterns and bougainvillea run along the rooflines, and the lanterns and coloured lamps
-shine after dark.
+Most of its walls are plain adobe in warm colours, and the trim keeps them so. It covers the walls of
+every lot's building with plaster. A shop's front gets painted windows, a door, a timber porch and a
+bright band along its foot. A house gets a blue door, painted windows on its front and one or two on each
+side. A works gets its door and lanterns. The pieces come from the city's painted panel, whose one lit
+cell holds them all, and `SAG_ART` in the dressing file gives each piece's place in it. Beam ends, crests,
+paper lanterns and bougainvillea run along the rooflines, and the lanterns and coloured lamps shine after
+dark.
 
-The camera at a kerb stop sees only the lowest 3 m of a wall, so a row of pictures hangs there about every
-4 m, on the sides and backs of buildings as well as their fronts, over a bright painted band at the wall's
-foot. Eleven pictures take turns, so neighbours differ. Their colours are multiplied by 1.5 before they are
-stored (`sagBright`), which keeps them bright in shade and at dusk, and the roof suns' by 1.9. A dock has a
-picture on every shut door that no truck uses. A garage has two on its stair tower (`sagStair`), since a
-garage is too heavy to take trim. A stock shop or house that keeps its own front has pennants over the
-pavement.
+Pictures are few, and the script chooses them one by one as `sagPicture` recipes: a mural on some of the
+works and shops, on a wall the truck passes with no door in it, and the shops' signs. The same mural never
+hangs twice within 170 m, nor the same sign within 110 m. A dock has a picture on one shut door, and a
+garage has two on its stair tower (`sagStair`). Their colours are multiplied by 1.5 before they are stored
+(`sagBright`), which keeps them bright in shade and at dusk, and the roof suns' by 1.9.
+
+A delivery's door in a shop's front stands beside the painted one, so the script puts a `sagDoor` there,
+which plasters over the windows it would cut and frames it in blue.
 
 Every stock tree's place keeps something: cactus, ocotillo, agave or a palo verde, with the same obstacle
-on the pavement. About one street tree in nine becomes a pinwheel, whose wheel is a mover. Beds of
-bougainvillea and cactus fill the bare sand behind the pavements where the truck passes or stops.
+on the pavement. A few on the shopping streets are pinwheels, whose wheels are movers. Beds of
+bougainvillea and cactus stand in the gardens and at some corners, and none in a block with a loading
+dock. Beds and garden walls are pavement obstacles, so no food truck parks in one.
 
-Eight blocks have a cactus garden, with a hot spring where there is room for one, and smaller springs stand
-behind the pavements. The script tests each spring against the walls round it. After dark the pools shine
-and paper sky lanterns rise from them. Only springs well apart steam, since each source of steam that is
-drawn costs 1,760 triangles.
+Eight blocks have a cactus garden with a hot spring, and smaller springs stand behind the pavements. The
+script tests each spring against the walls round it. After dark the pools shine and paper sky lanterns
+rise from them. Only springs well apart steam, since each source of steam that is drawn costs 1,760
+triangles.
 
 Its landmarks in the town are a white mission, which is a gable and a bell tower raised from a roof across
 from the hot-spring plaza, great suns on seven other roofs, and a clay jar 11 m high near the end of
-44th St. A sun's rays are a mover and turn slowly. The roofs are ones the truck often drives towards with
-nothing in between, counted over 24 visits. All the landmarks share one mesh, so another one adds triangles
-and no draw call.
+44th St. A sun's rays are a mover and turn slowly. All the landmarks share one mesh, so another one adds
+triangles and no draw call.
 
-The camera mostly looks down on the truck or back at it and sees those landmarks seldom, so the backdrop
-has giants of its own: a saguaro in flower, a sun and a jar on the hills at both ends of the two ways most
-streets run. They are also in the backdrop's `glow` at half their shade, so they shine softly after dark.
+A giant stands on the hills at each end of the two ways most streets run: a saguaro in flower, a sun or a
+jar, so that each way looks at its own. They are also in the backdrop's `glow` at half their shade, so they
+shine softly after dark. The hills are white when snow lies.
 
 White villages stand on the foothills of its backdrop. Their windows are in the backdrop's `glow`, which
 is drawn only after dark, and the whole skyline fades in fog.
