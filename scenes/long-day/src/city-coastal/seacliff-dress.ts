@@ -51,11 +51,13 @@ function sclSide(b: Rect, i: number, t: number, o: number): [x: number, z: numbe
 const sclFlat = (s: Batch, x0: number, z0: number, x1: number, z1: number, y: number, c: number) => s.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], c, -1);
 // Plain walls round b, h m tall from y, which hide what is behind them (facade.ts). It gives their top.
 const sclWalls = (s: Batch, b: Rect, y: number, h: number, c: number) => facadeBox(s, b.x0, b.z0, b.x1, b.z1, y, [{ tile: -1, floors: 1, floorH: h }], c);
-// A whitewashed cube: plain walls up to a parapet, and the roof inside it. It gives the roof's height.
+// A whitewashed cube: plain walls up to a parapet, and the roof inside it, or a `flat` roof with a pale rim for
+// an upper storey. It gives the roof's height.
 const SCL_PAR = 0.55, SCL_THICK = 0.42;
-function sclCube(s: Batch, b: Rect, y0: number, h: number, wall: number, roof: number): number {
+function sclCube(s: Batch, b: Rect, y0: number, h: number, wall: number, roof: number, flat = false): number {
   const top = sclWalls(s, b, y0, h + SCL_PAR, wall), y = top - SCL_PAR, t = SCL_THICK, c = shade(wall, 1.03), i = shade(wall, 0.97);
   const { x0, z0, x1, z1 } = b, a = x0 + t, e = x1 - t, f = z0 + t, g = z1 - t;
+  if (flat) { sclFlat(s, x0, z0, x1, z1, top, c); sclFlat(s, a, f, e, g, top + 0.03, roof); return top + 0.03; }
   sclFlat(s, a, f, e, g, y, roof);
   for (const [p, q, u, v] of [[e, g, a, g], [a, f, e, f], [a, g, a, f], [e, f, e, g]]) s.wall(p, q, u, v, y, top, i, -1, 0, 1, 0, 1);
   for (const [p, q, u, v] of [[x0, z0, x1, f], [x0, g, x1, z1], [x0, f, a, g], [e, f, x1, g]]) sclFlat(s, p, q, u, v, top, c);
@@ -96,7 +98,7 @@ function sclBloom(s: Batch, x: number, y: number, z: number, nx: number, nz: num
 }
 // A pot, r across its half and h tall, with a plant in it.
 function sclPot(s: Batch, x: number, y: number, z: number, r: number, h: number, c: number, leaf: number, rnd: SclRnd) {
-  s.lathe("sclPot", [[0.62, 0], [1, 0.62], [0.78, 1]], x, y, z, r, h, c, 7); s.ico(x, y + h + r * 0.75, z, r * 1.25, leaf, 1, rnd() * 6);
+  s.lathe("sclPot", [[0.6, 0], [1, 1]], x, y, z, r, h, c, 5); s.ico(x, y + h + r * 0.75, z, r * 1.25, leaf, 1, rnd() * 6);
 }
 // A striped awning over x0..x1 on a front at z, from y down to y - 0.65 and `out` m towards the road.
 function sclAwning(s: Batch, x0: number, x1: number, z: number, y: number, out: number, c: number) {
@@ -113,13 +115,13 @@ function sclLantern(s: Batch, x: number, y: number, z: number, k: number, c = SC
 }
 // A parasol, its top at y + 2.5, over a table.
 function sclParasol(s: Batch, x: number, y: number, z: number, c: number, r = 1.3) {
-  s.cyl(x, y + 1.15, z, 0.05, 2.3, SCL_WOOD, 4); s.cone(x, y + 2.35, z, r, 0.6, c, 8); s.cone(x, y + 2.05 - 0.02, z, r * 0.98, 0.02, shade(c, 1.3), 8, Math.PI); s.cyl(x, y + 0.7, z, 0.45, 0.06, 0xf8f4ea, 7);
+  s.cyl(x, y + 1.15, z, 0.05, 2.3, SCL_WOOD, 4); s.cone(x, y + 2.35, z, r, 0.6, c, 8); s.cone(x, y + 2.05 - 0.02, z, r * 0.98, 0.02, shade(c, 1.3), 8, Math.PI); s.cyl(x, y + 0.7, z, 0.45, 0.06, 0xf8f4ea, 5);
 }
 // A timber pergola over x0..x1, z0..z1 with blossom on it, its beams 2.3 m over y.
 function sclPergola(s: Batch, b: Rect, y: number, c: number, rnd: SclRnd) {
-  for (const x of [b.x0, b.x1]) for (const z of [b.z0, b.z1]) s.box(x, y + 1.15, z, 0.14, 2.3, 0.14, SCL_WHITE);
-  const n = Math.max(2, Math.round((b.x1 - b.x0) / 1.1));
-  for (const z of [b.z0, b.z1]) s.box((b.x0 + b.x1) / 2, y + 2.3, z, b.x1 - b.x0 + 0.5, 0.14, 0.14, SCL_WOOD);
+  for (const x of [b.x0, b.x1]) s.box(x, y + 1.15, b.z0, 0.14, 2.3, 0.14, SCL_WHITE);
+  const n = Math.round((b.x1 - b.x0) / 1.5) || 1;
+  s.box((b.x0 + b.x1) / 2, y + 2.3, b.z0, b.x1 - b.x0 + 0.5, 0.14, 0.14, SCL_WOOD);
   for (let i = 0; i <= n; i++) s.box(b.x0 + (b.x1 - b.x0) * i / n, y + 2.42, (b.z0 + b.z1) / 2, 0.12, 0.1, b.z1 - b.z0 + 0.5, SCL_WOOD);
   s.ico(b.x0 + 0.5, y + 2.6, b.z0 + 0.3, 1, c, 0.5, rnd() * 6); s.ico((b.x0 + b.x1) / 2 + 0.2, y + 2.65, b.z1 - 0.4, 0.85, shade(c, 1.15), 0.5, rnd() * 6);
 }
@@ -127,7 +129,7 @@ function sclPergola(s: Batch, b: Rect, y: number, c: number, rnd: SclRnd) {
 function sclWash(s: Batch, x0: number, x1: number, z: number, y: number, rnd: SclRnd) {
   for (const x of [x0, x1]) s.box(x, y - 0.8, z, 0.08, 1.7, 0.08, SCL_WOOD);
   s.box((x0 + x1) / 2, y, z, x1 - x0, 0.03, 0.03, 0xf8f4ea);
-  for (let x = x0 + 0.3; x < x1 - 0.9; x += 0.95) { const c = sclPick(rnd, [0xf8f4ea, 0x2f86c8, 0xe8432e, 0xf0b23c, 0xf8f4ea]), h = 0.7 + rnd() * 0.5; s.box(x + 0.35, y - h / 2, z, 0.75, h, 0.04, c); }
+  for (let x = x0 + 0.3; x < x1 - 0.9; x += 0.95) { const c = sclPick(rnd, [0xf8f4ea, 0x2f86c8, 0xe8432e, 0xf0b23c, 0xf8f4ea]), h = 0.7 + rnd() * 0.5; s.wall(x + 0.72, z - 0.02, x, z - 0.02, y - h, y, c, -1, 0, 1, 0, 1); s.wall(x, z + 0.02, x + 0.72, z + 0.02, y - h, y, c, -1, 0, 1, 0, 1); }
 }
 
 // ---- houses and shops -----------------------------------------------------------------------------
@@ -174,7 +176,7 @@ function sclHouse(s: Batch, R: Recipe, b: Rect, rnd: SclRnd) {
   u.z1 -= 0.02;
   if (q < 0.2 && uw < 6.5) { const t = sclWalls(s, u, y1, 2.5, wall); sclVault(s, u, t, shade(wall, 1.03)); }
   else if (q < 0.34) { const t = sclWalls(s, u, y1, 2.7, wall); sclHip(s, u, t, 1.2, sclPick(rnd, [SCL_CLAY, 0xd07a48, 0xb55a38])); }
-  else sclTop(s, u, sclCube(s, u, y1, 2.75, wall, roof), wall, rnd, blue);
+  else sclTop(s, u, sclCube(s, u, y1, 2.45, wall, roof, true), wall, rnd, blue);
   for (const i of [2, 0]) sclWindows(s, u, i, y1 + 0.05, 2.7, shut, rnd);
   // The terrace in front of it.
   const T: Rect = { x0: b.x0, x1: b.x1, z0: b.z0, z1: u.z0 }, td = T.z1 - T.z0, m = rnd();
@@ -214,7 +216,7 @@ function sclLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   s.cyl(x, 4.05, z, 0.1, 7.9, SCL_WHITE, 5); s.cyl(x, 0.75, z, 0.18, 1.3, SCL_BLUES[0], 6);
   s.box((bx + hx) / 2, 7.95, (bz + hz) / 2, L + 0.95, 0.12, 0.12, SCL_BLUES[0], yaw);
   sclGlow(s, () => s.cyl(hx, 7.3, hz, 0.28, 0.7, SCL_LIGHT, 6)); s.cone(hx, 7.82, hz, 0.46, 0.4, SCL_BLUES[0], 6);
-  s.ico(bx, 4.9, bz, 0.5, c, 0.85, x + z); s.box((x + bx) / 2, 5.3, (z + bz) / 2, 0.8, 0.07, 0.07, SCL_BLUES[0], yaw);
+  s.ico(x - ux * 0.35, 4.9, z - uz * 0.35, 0.5, c, 0.85, x + z);
 }
 
 // ---- what the script places -----------------------------------------------------------------------
@@ -222,7 +224,7 @@ function sclLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
 // `c` picks what grows over it: blossom, lavender or pots. Its foot goes 0.4 m into a pavement that falls away.
 function sclYard(r: Recipe, _g: Batch, s: Batch, rnd: SclRnd) {
   const [x0, , x1] = r.rect as number[], w = x1 - x0, bays = Math.max(1, Math.round(w / BAY)), dx = x1 - w * (Math.floor(bays / 2) + 0.5) / bays, c = r.c as number, blue = SCL_BLUES[c % 4], bloom = SCL_BLOOMS[c % 5];
-  const wall = (a: number, b: number) => { if (b - a < 0.7) return; s.span(a, -0.4, 0.35, b, 0.92, 0.63, SCL_WHITE); s.span(a - 0.04, 0.92, 0.31, b + 0.04, 1.02, 0.67, c % 3 ? SCL_CREAM : blue); };
+  const wall = (a: number, b: number) => { if (b - a < 0.7) return; s.span(a, -0.4, 0.35, b, 1.02, 0.63, SCL_WHITE); };
   wall(x0 - 0.1, dx - 1.2); wall(dx + 1.2, x1 + 0.1);
   for (const k of [-1, 1]) { s.box(dx + k * 1.05, 0.5, 0.49, 0.42, 1.8, 0.42, SCL_WHITE); sclLantern(s, dx + k * 1.05, 1.66, 0.49, 1.05, blue); }
   const spots = [x0 + 0.9, x1 - 0.9].filter((x) => Math.abs(x - dx) > 2.1);
@@ -286,13 +288,13 @@ function sclDock(r: Recipe, _g: Batch, s: Batch) {
     if (b + 2.3 < L.a1) { const [lx, lz] = at(b + 2.31, L.wall - 0.4); sclLantern(s, lx, P + H + 0.2, lz, 1.4, SCL_BLUES[i % 4]); }
   });
   const room = Math.min(3.4, top - y - 0.5), W = room * 3.85;
-  if (room > 1.2) for (let a = L.a0 + W / 2 + 0.5, i = 0; a + W / 2 < L.a1; a += W + 1.4, i++) { const [x, z] = at(a, L.wall - 0.12); sclPic(s, x, y, z, nx, nz, W, room, sclHash(L.look * 991, i) < 0.3 ? "name" : "sea", true); }
+  if (room > 1.2) for (let a = L.a0 + W / 2 + 0.5, i = 0; a + W / 2 < L.a1; a += W + 1.4, i++) { const [x, z] = at(a, L.wall - 0.21); sclPic(s, x, y, z, nx, nz, W, room, sclHash(L.look * 991, i) < 0.3 ? "name" : "sea", true); }
 }
 // Painted seas high on the walls of a works, a shed or a dock, lit after dark: not on side `skip`, which has its own.
 function sclMural(s: Batch, t: Trim, skip: number) {
   for (let i = 0; i < 4; i++) {
     const len = i % 2 ? t.z1 - t.z0 : t.x1 - t.x0, h = Math.min(4.2, t.top - 3.7, (len - 1) / 3.85), w = h * 3.85, n = Math.floor((len - 1) / (w + 1.5)) || 1;
-    if (i !== skip && h > 1.4) for (let k = 0; k < n; k++) { const [x, z, nx, nz] = sclSide(t, i, (k + 0.5 - n / 2) * len / n, 0.06); sclPic(s, x, t.top - h - 0.45, z, nx, nz, w, h, "sea", true); }
+    if (i !== skip && h > 1.4) for (let k = 0; k < n; k++) { const [x, z, nx, nz] = sclSide(t, i, (k + 0.5 - n / 2) * len / n, 0.11); sclPic(s, x, t.top - h - 0.45, z, nx, nz, w, h, "sea", true); }
   }
 }
 // A chapel: a vaulted nave with a bell gable over its door, and a blue dome behind. It faces local -z.

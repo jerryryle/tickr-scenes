@@ -49,7 +49,7 @@ for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(
   const put = (k: string, l: [number, number, number, number][]) => { for (const [x, z, rot] of l) D.addToStreet(st.id, k, [x, z, rot], { c: c++ % 20 }); };
   if (foot && !shops) put("sclBoat", D.kerbSpots(f, { r: 1.45, max: 1, out: 1.5, over: ["tree"] }));
   if (shops) put("sclCafe", D.kerbSpots(f, { r: 1, every: 14, max: 3, out: 1.2, over: ["tree"] }));
-  put("sclPots", D.kerbSpots(f, { r: 0.6, every: 22, max: shops ? 2 : 3, out: 0.75 }));
+  put("sclPots", D.kerbSpots(f, { r: 0.6, every: 30, max: 2, out: 0.75 }));
 }
 for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "dock" && !garage(r.at![0], r.at![1])) D.addToBlock(b.id, "sclDock", r.at as Place, { L: r.L, top: D.roof(b.id)?.y ?? 0 });
 
@@ -70,8 +70,10 @@ for (const [x0, z0, x1, z1] of PARKS) for (let x = x0 + 5, i = 0; x < x1 - 4; x 
   else if (q < 0.86) lawn("sclCafe", px, pz, q * 9, 2, { c: i % 20 });
 }
 D.edit((r, w) => {
-  if (r.k !== "tree" || !w.block || w.block.district !== "park") return true;
+  if (r.k !== "tree" || !w.block) return true;
   const [ox, oz, rot] = r.at!, [x, z] = frameApply({ ox, oz, rot }, r.x as number, r.z as number);
+  // (Two in five of the trees on the other blocks' lawns stay: more hide the white houses behind them.)
+  if (w.block.district !== "park") return D.rand(x, z, 7) < 0.4;
   return !taken.some((q) => Math.hypot(q[0] - x, q[1] - z) < q[2] + 1.5);
 });
 
