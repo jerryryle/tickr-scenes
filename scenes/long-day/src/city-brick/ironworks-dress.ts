@@ -55,10 +55,11 @@ function iroHearth(s: Batch, w: IroWall, u: number, y: number, hw: number, h: nu
   for (const [k, e, m, q] of [[-0.62, 0.36, 0.62, IRO_HOT], [0.62, 0.36, 0.7, IRO_HOT], [0, 0.6, 0.94, IRO_HOT], [-0.45, 0.25, 0.36, IRO_PALE], [0.4, 0.28, 0.42, IRO_PALE], [0, 0.32, 0.64, IRO_GOLD]]) iroTri(s, w, [u + (k - e) * hw, y], [u + (k + e) * hw, y], [u + k * hw * 0.8, y + h * m], o + (q === IRO_HOT ? 0.05 : 0.075), q, IRO_OWN);
   for (const k of [-0.5, 0, 0.5]) iroQuad(s, w, u + k * hw - 0.045, u + k * hw + 0.045, y, up + hw * 0.8, o + 0.1, IRO_DARK);
 }
-// A gear flat on a wall, with a hot hub.
-function iroGear(s: Batch, w: IroWall, u: number, y: number, r: number, o: number, c: number, hub = IRO_GOLD) {
+// A gear flat on a wall, with a hot hub unless what is drawn over it hides one.
+function iroGear(s: Batch, w: IroWall, u: number, y: number, r: number, o: number, c: number, hub: number | null = IRO_GOLD) {
   iroDisc(s, w, u, y, r * 0.82, o, c, IRO_OWN);
   for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4, x = Math.cos(a), z = Math.sin(a); iroBar(s, w, u + x * r * 0.7, y + z * r * 0.7, u + x * r, y + z * r, r * 0.34, o, c, IRO_OWN); }
+  if (hub === null) return;
   iroDisc(s, w, u, y, r * 0.5, o + 0.025, IRO_DARK, -1, 6); iroDisc(s, w, u, y, r * 0.36, o + 0.05, hub, IRO_OWN, 6);
 }
 // What fills a bay of a wall between 0.5 and 3 m up: a hearth, a painted sign or a gear, by k.
@@ -99,7 +100,7 @@ function iroHung(s: Batch, w: IroWall, u: number, y: number, r: number, c: numbe
     // (The sign's own plane stands out from the wall: its wall frame runs along o.)
     const e = (o: number) => { const q = iroAt(w, u + k * 0.07, 0, o); return [q[0], q[2]]; }, l = 2 * m, p = iroBetween(e(k > 0 ? 0 : l), e(k > 0 ? l : 0));
     iroBar(s, p, 0, y + r + 0.16, l, y + r + 0.16, 0.12, 0, IRO_DARK);
-    iroGear(s, p, m, y, r * 1.1, 0, c); iroDisc(s, p, m, y, r * 0.62, 0.06, IRO_GOLD, IRO_OWN, 6);
+    iroGear(s, p, m, y, r * 1.1, 0, c, null); iroDisc(s, p, m, y, r * 0.62, 0.06, IRO_GOLD, IRO_OWN, 6);
     for (const [h, a, b] of [[0.42, 0, 0.22], [0.14, -0.22, 0], [0.3, -0.36, -0.2]]) iroQuad(s, p, m - r * h, m + r * h, y + r * a, y + r * b, 0.09, IRO_DARK);
   }
 }
@@ -111,12 +112,17 @@ function iroBays(s: Batch, w: IroWall, doors: number[], v: number, bay: number, 
   const n = Math.max(1, Math.round(w.len / bay)), b = w.len / n;
   for (let i = 0; i < n; i++) { const u = (i + 0.5) * b; if (iroClear(u, b * 0.3, doors)) iroArt(s, w, u, y0, b * 0.37, h, 0.05, v + i * (bay > 4 && !(v % 2) ? 3 : 1)); }
 }
+// A post against a wall: its front and its two sides.
+function iroPost(s: Batch, w: IroWall, u: number, y: number, c: number) {
+  iroQuad(s, w, u - 0.19, u + 0.19, 0, y, 0.17, c);
+  for (const k of [-1, 1]) { const a = k > 0 ? 0.17 : 0, b = 0.17 - a, q = u + k * 0.19; s.quad(iroAt(w, q, 0, a), iroAt(w, q, 0, b), iroAt(w, q, y, b), iroAt(w, q, y, a), c, -1); }
+}
 // An iron shopfront: columns between the bays, something burning or painted in each, a canopy, and on half of them a hung gear.
 function iroShopfront(s: Batch, w: IroWall, doors: number[], v: number, lift: number, deep: number) {
   const L = w.len, n = Math.max(1, Math.round(L / 3.4)), c = IRO_PAINT[v % 3], y = CURB_H + 3.05 + lift;
   for (let i = 0; i <= n; i++) {
-    const u = Math.min(L - 0.2, Math.max(0.2, i * L / n)), [x, , z] = iroAt(w, u, 0, 0.08);
-    if (iroClear(u, 0.2, doors)) { s.box(x, y / 2 + 0.1, z, w.dx ? 0.38 : 0.18, y, w.dx ? 0.18 : 0.38, c); iroQuad(s, w, u - 0.21, u + 0.21, y - 0.55, y - 0.2, 0.19, IRO_GOLD, IRO_OWN); }
+    const u = Math.min(L - 0.2, Math.max(0.2, i * L / n));
+    if (iroClear(u, 0.2, doors)) { iroPost(s, w, u, y + 0.1, c); iroQuad(s, w, u - 0.21, u + 0.21, y - 0.55, y - 0.2, 0.19, IRO_GOLD, IRO_OWN); }
   }
   iroBays(s, w, doors, v, 3.4, CURB_H + 0.45, 2.35 + lift * 0.6); iroCanopy(s, w, 0.05, L - 0.05, y, deep, c);
   if (L > 5 && v & 1) iroHung(s, w, v & 2 ? L * 0.25 : L * 0.75, y + 2.3, 1, IRO_PAINT[(v >> 2) % 2]);
@@ -285,6 +291,7 @@ function iroTrain(b: Batch) {
   const x = 13, y = 0.6;
   b.box(x, y + 1, 0, 8, 0.5, 2.2, IRO_RED); b.cyl(x + 1.2, y + 2.3, 0, 1.1, 5.4, IRO_GREEN, 10, 0, Math.PI / 2);
   b.box(x - 2.4, y + 2.6, 0, 2.6, 2.8, 2.5, IRO_GREEN); b.box(x - 2.4, y + 4.15, 0, 3.2, 0.3, 2.9, IRO_CREAM); b.cyl(x + 2.8, y + 4, 0, 0.42, 1.5, IRO_DARK, 8); b.cyl(x + 2.8, y + 4.8, 0, 0.55, 0.3, IRO_GOLD, 8);
+  for (const [a, h, z, q] of [[2.8, 5.8, 0, 0.6], [2.5, 7, 0.3, 0.9], [3, 8.6, -0.2, 1.3]]) b.ico(x + a, y + h, z, q, 0xf0e8e0);
   iroGlow(b, () => { b.box(x - 2.4, y + 3, 0, 1.4, 1, 2.56, IRO_GOLD); b.cyl(x + 4.3, y + 3, 0, 0.5, 0.3, IRO_PALE, 8, 0, Math.PI / 2); b.box(x - 3.75, y + 2.2, 0, 0.2, 1.6, 1.4, IRO_HOT); });
   iroWheels(b, [x - 2, x, x + 2], y, 0.65);
   for (let i = 0; i < 4; i++) { const x = 6 - i * 5.6; b.box(x, 1.35, 0, 4.8, 0.3, 2, IRO_DARK); iroWheels(b, [x - 1.5, x + 1.5], 0.6, 0.45); iroTub(b, x, 1.5, 1.7, 1.7, [IRO_RED, IRO_STEEL][i % 2]); }
@@ -376,7 +383,7 @@ export const IRO_DRESS: CityDress = {
   draws: { iroFront: iroFore(iroFront), iroGantry: iroFore(iroGantry), iroPiece: iroFore(iroPiece), iroBent: iroFore(iroBent), iroRail, iroStack, iroCrown, iroDeck, iroShed },
   trim: { rowHouse: iroTerrace, dock: iroDock, warehouse: iroWorks },
   lamp: iroFore(iroLamp),
-  markReach: 800,
+  markReach: 450,   // (each landmark in reach costs up to four draw calls)
   marks: () => [
     { name: "smith", at: IRO_SMITH, draw: (b) => iroSmith(b, false), lights: (b) => iroSmith(b, true) },
     ...IRO_WHEELS.map((at) => ({ name: "wheel", at, draw: (b: Batch) => iroWheelHouse(b, false), lights: (b: Batch) => iroWheelHouse(b, true) })),
@@ -387,16 +394,14 @@ export const IRO_DRESS: CityDress = {
     const turn = (p: MoverPose, [x, z, rot]: readonly number[], dx: number, dz: number) => { p.x = x + Math.cos(rot) * dx + Math.sin(rot) * dz; p.z = z - Math.sin(rot) * dx + Math.cos(rot) * dz; p.yaw = rot; };
     return [
       { n: 2, reach: 260, draw: iroTrain, pose(t, i, p) { const L = IRO_LINES[i]; p.x = iroTrainAt(L, t)[0]; p.z = L.z; p.y = IRO_DECK; } },
-      // Puffs off each engine's chimney, left behind as it goes.
-      { n: 12, reach: 260, draw: (b) => b.ico(0, 0, 0, 1, 0xf0e8e0), pose(t, i, p) { const L = IRO_LINES[i % 2], k = i >> 1, n = t / 3 + k / 6, u = n - Math.floor(n), [x] = iroTrainAt(L, t - u * 3); p.x = x + 15.8 + u; p.y = IRO_DECK + 6 + u * 5; p.z = L.z + u * (k % 2 ? 1 : -1); p.scale = 0.4 + u * 1.5 * (u < 0.7 ? 1 : (1 - u) / 0.3); } },
-      { reach: 700, draw: iroSmithArm, pose(t, _i, p) { turn(p, IRO_SMITH, 0.5 * IRO_K, 5.2 * IRO_K); p.y = 25.5 * IRO_K; p.scale = IRO_K; p.pitch = 1.15 - 1.9 * iroBlow(t); } },
-      { n: IRO_WHEELS.length, reach: 700, draw: iroFlywheel, pose(t, i, p) { [p.x, p.z, p.yaw] = IRO_WHEELS[i]; p.y = IRO_WHEEL_Y; p.pitch = t * 0.42; } },
+      { reach: 450, draw: iroSmithArm, pose(t, _i, p) { turn(p, IRO_SMITH, 0.5 * IRO_K, 5.2 * IRO_K); p.y = 25.5 * IRO_K; p.scale = IRO_K; p.pitch = 1.15 - 1.9 * iroBlow(t); } },
+      { n: IRO_WHEELS.length, reach: 450, draw: iroFlywheel, pose(t, i, p) { [p.x, p.z, p.yaw] = IRO_WHEELS[i]; p.y = IRO_WHEEL_Y; p.pitch = t * 0.42; } },
       // A gear turning in a gantry's beam or on a roof, one way in one and the other in the next.
       { n: G.length, reach: 260, draw(b) { for (const k of [0, 2]) iroGear(b, iroWall({ x0: -2, x1: 2, z0: -0.14, z1: 0.14 }, k), 2, 0, 1.75, 0, IRO_RED); }, pose(t, i, p) { const r = G[i], up = r.k === "iroCrown"; turn(p, r.at!, 0, 0); p.y = up ? (r.y as number) + IRO_GEAR_Y : 8.3; if (up) p.scale = 2.9; else p.yaw += Math.PI / 2; p.pitch = t * (i % 2 ? 0.6 : -0.6); } },
       // A steam hammer's ram, which lifts slowly and drops.
-      { n: H.length, reach: 260, draw: (b) => iroGlow(b, () => { b.box(0, 1.2, 0, 1.9, 2.4, 1.6, 0x8e9aa2); b.box(0, -0.1, 0, 2, 0.4, 1.7, IRO_HOT); b.box(0, 4, 0, 0.5, 3.6, 0.5, IRO_STEEL); }), pose(t, i, p) { const r = H[i]; turn(p, r.at!, 0, 0); p.y = (r.y as number) + 5.4 - IRO_RAM_Y * iroBlow(t + i * 1.7); } },
+      { n: H.length, reach: 160, draw: (b) => iroGlow(b, () => { b.box(0, 1.2, 0, 1.9, 2.4, 1.6, 0x8e9aa2); b.box(0, -0.1, 0, 2, 0.4, 1.7, IRO_HOT); b.box(0, 4, 0, 0.5, 3.6, 0.5, IRO_STEEL); }), pose(t, i, p) { const r = H[i]; turn(p, r.at!, 0, 0); p.y = (r.y as number) + 5.4 - IRO_RAM_Y * iroBlow(t + i * 1.7); } },
       // The sparks of the Smith's blows, the pours and the steam hammers, in one mover since each mover is a draw call.
-      { n: 14 + P + H.length * 5, reach: 420, draw: (b) => iroSparks(b, 1), pose(t, i, p) {
+      { n: 14 + P + H.length * 5, reach: 300, draw: (b) => iroSparks(b, 1), pose(t, i, p) {
         const blow = (T: number) => ((T % IRO_BLOW) + IRO_BLOW) % IRO_BLOW;
         if (i < 14) { turn(p, IRO_SMITH, IRO_ANVIL * IRO_K, 0); iroSpark(p, blow(t), 2.4, i + Math.floor(t / IRO_BLOW) * 14, p.x, 15.6 * IRO_K, p.z, 18, 13); p.scale *= 2.2; return; }
         if ((i -= 14) < P) { const k = i / IRO_POURS.length | 0, n = t / 1.5 + k / 8, f = Math.floor(n); turn(p, IRO_POURS[i % IRO_POURS.length], 7, 0); iroSpark(p, (n - f) * 1.5, 1.5, k + f * 8, p.x, 2.8, p.z, 9, 6); p.scale *= 1.5; return; }
