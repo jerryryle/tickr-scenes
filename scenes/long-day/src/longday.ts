@@ -117,12 +117,15 @@ export interface LongDayOptions {
 // cast vignette's log lines, and `snapSkipped` collects the snapshot fields left unsaved (snap.ts).
 // `holdSecs` stands for a sign hold's compile time (a test render's own is nothing: its clock is
 // virtual), so a render shows the hold.
+// `playOn` plays every tick from the journey's start up to each frame, however far on it is, where
+// a jump restarts at the 10 s boundary before it: what a frame shows is then what playing shows.
 export interface TestHooks {
   camera?: (parts: SceneParts) => TestCamera;
   frameTime?: (t: number) => number;
   onTick?: (parts: SceneParts) => void;
   onRoad?: (pr: RoadPick) => void;
   onFrame?: (parts: SceneParts, t: number) => void;
+  playOn?: boolean;
   holdSecs?: number;
   journeyLog?: (line: string) => void;
   vigLog?: (line: string) => void;
@@ -946,10 +949,10 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       const K = Math.floor(target * TICK_HZ + 1e-6);
       // (A board keeps no snapshots: after a hitch it ticks on from where it was, keeping the
       // camera and the rest, unless starting afresh at the last 10 s boundary is fewer ticks.)
-      const far = K > presK + 5 * TICK_HZ;
+      const far = !T?.playOn && K > presK + 5 * TICK_HZ;
       if (presK < 0 || K < presK || (far && (PREVIEW || K - presK > K - boundaryAtOrBefore(K) || journey.cityAt(K / TICK_HZ) !== presCity))) {
         const ts = performance.now();
-        if (presK < 0 && !PREVIEW) freshAt(K); else jumpTo(K);
+        if (presK < 0 && T?.playOn) freshAt(0); else if (presK < 0 && !PREVIEW) freshAt(K); else jumpTo(K);
         seekMs = performance.now() - ts;
       }
       while (presK < K) tick();

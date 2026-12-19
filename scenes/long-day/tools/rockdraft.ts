@@ -247,7 +247,7 @@ function rrOnRock(r: Recipe): boolean {
 }
 // What the rules drafted, cut to what the town can draw: nothing on the land kept for rock, RR_TREES of
 // the trees (a planter going with its tree), RR_PARKS car parks a block with a car or two in each, red
-// earth with boulders and a tree in place of the others, and no cars in the garages. A butte's block is
+// earth with boulders and a tree in place of the others (its garages stand empty by its look: red-rock-look.ts). A butte's block is
 // bare earth where a block of shops is paved.
 function rrDress(P: CityPlan, C: CityContents) {
   const keep = (x: number, z: number, u: number, v: number) => hash2(Math.round(x * 100 + u * 100), Math.round(z * 100 + v * 100), 0x7ee, 1) < RR_TREES;
@@ -257,7 +257,6 @@ function rrDress(P: CityPlan, C: CityContents) {
     const parks = rows.filter((r) => r.k === "carPark").map((r) => ({ r, h: hash2(Math.round(r.at![0]), Math.round(r.at![1]), b, 0xca5) })).sort((p, q) => p.h - q.h).slice(0, RR_PARKS).map((p) => p.r);
     C.blocks.set(b, rows.filter((r) => !rrOnRock(r) && ((r.k !== "tree" && r.k !== "planter") || keep(r.at![0], r.at![1], (r.x as number | undefined) ?? 0, (r.z as number | undefined) ?? 0))).flatMap((r): Recipe[] => {
       if (r.k === "ground" && butte) return [{ ...r, c: "grass" }];
-      if (r.k === "garage") return [{ ...r, open: false }];
       if (r.k !== "carPark") return [r];
       const [x, z] = r.at!, h = (k: number) => hash2(Math.round(x), Math.round(z), b, 0xca6 + k);
       if (parks.includes(r)) {
@@ -294,7 +293,6 @@ function rrCheck(P: CityPlan, T: ReturnType<typeof rrTown>, written?: { F: CityF
     const n = rows.filter((r) => r.k === "carPark").length, bad = rows.filter(rrOnRock);
     trees += rows.filter((r) => r.k === "tree").length; parks += n;
     if (n > RR_PARKS) problems.push(`block ${b}: ${n} car parks, at most ${RR_PARKS}`);
-    if (rows.some((r) => r.k === "garage" && r.open)) problems.push(`block ${b}: a garage with cars in it`);
     for (const r of bad) problems.push(`block ${b}: a ${r.k} on land kept for rock, at ${rrFoot(r)[0].map((v) => v.toFixed(1)).join(", ")}`);
   }
   facts.push(`${trees} trees and ${parks} car parks.`);
