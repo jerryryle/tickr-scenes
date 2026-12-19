@@ -396,7 +396,9 @@ are the usual ones, as they are in every city but Red Rock, whose garages stand 
 **What a glance shows.** `make glance CITY=<id>` renders 24 moments spread over visits from several
 seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It counts three times as many
 moments, and prints the share that show something of the city's own large enough to read, the kinds
-that carry them, and the peak triangles and draw calls beside the city's saved baseline.
+that carry them, and the peak triangles and draw calls beside the city's saved baseline. Each visit
+is played through tick by tick between its moments, so a moment has the camera, the shot and the counts
+that playing the visit has there.
 
 ### Named districts
 
