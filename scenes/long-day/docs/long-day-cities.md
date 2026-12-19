@@ -504,7 +504,7 @@ dark.
 
 Pictures are few, and the script chooses them one by one as `sagPicture` recipes: a mural on some of the
 works and shops, on a wall the truck passes with no door in it, and the shops' signs. The same mural never
-hangs twice within 170 m, nor the same sign within 110 m. A dock has a picture on one shut door, and a
+hangs twice within about 160 m, nor the same sign within 110 m. A dock has a picture on one shut door, and a
 garage has two on its stair tower (`sagStair`). Their colours are multiplied by 1.5 before they are stored
 (`sagBright`), which keeps them bright in shade and at dusk, and the roof suns' by 1.9.
 
