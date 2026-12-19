@@ -2,7 +2,7 @@
 // and chorus lines over its streets, and its giant stage props. Every top-level name starts with "mid",
 // "MID" or "Mid", since the build joins all modules in one scope.
 import type { CityDress } from "../citydress.ts";
-import { moverBeam } from "../citymovers.ts";
+import { moverBeam, type MoverPose } from "../citymovers.ts";
 import type { CityPlan } from "../cityplan.ts";
 import { FACE_OF, frontRect } from "../citykit.ts";
 import type { Recipe, Trim } from "../contents.ts";
@@ -44,12 +44,17 @@ const MID_PIC = {
 const MID_ART_OF = [0, 1, 2, 0, 3, 1, 0, 2, 1, 3];   // (the windows' turns along a street)
 
 const MID_MQ0 = 3.5, MID_MQ1 = 4.75;   // a marquee's underside and top
-const MID_WORDS = ["STAGE", "LYRIC", "REVUE", "SHOW", "DANCE", "DRAMA", "COMEDY", "PALOMA", "MAGIC", "TANGO", "CIRCUS", "ORPHEA"];
+const MID_WORDS = ["STAGE", "VELVET", "REVUE", "SHOW", "DANCE", "DRAMA", "COMEDY", "PALOMA", "MAGIC", "TANGO", "CIRCUS", "ORPHEA"];
 const MID_HUB = midDisc(16);
 // A prop left standing on a lawn or at a yard's edge, with its feet in a box.
 function midProp(R: any, _g: Batch, s: Batch) {
   const w = new MidWall(s, -1.65, 0, 1, 0, 3.3);
   for (const q of [w, w.back()]) { q.fig(1.65, CURB_H + 0.3, 1, 0.06, R.v); q.slab(0.5, 2.8, CURB_H - 0.1, CURB_H + 0.4, 0.3, MID_BOARD[R.v % 3], MID_T | MID_E); }
+}
+// A low stage on open ground for three of the chorus (MID_DRESS.movers), its edge set with bulbs.
+function midTrio(_R: any, _g: Batch, s: Batch) {
+  const w = new MidWall(s, -3.6, 0, 1, 0, 7.2);
+  for (const q of [w, w.back()]) { q.slab(0, 7.2, CURB_H - 0.1, MID_STAGE_Y, 0.6, MID_RED, MID_T | MID_E); for (let i = 0; i < 8; i++) q.g(0.3 + i * 0.9, 0.6 + i * 0.9, 0.45, 0.75, 0.63); }
 }
 // One side of a box footprint, and what is drawn on it into batch `s`: u runs along it from its left as the
 // street sees it, o out from it.
@@ -241,7 +246,7 @@ function midFront(s: Batch, R: any, f: number, bay: number, top: number, sign: n
   for (let i = 0; i < n; i++) {
     const u = (i + 0.45) * b;
     if (midClear(u, z * 1.1 + 0.25, shut)) w.art(u, CURB_H + 0.62, z, MID_ART_OF[(h + i) % 10], v + h + i, 0.06);
-    else if (midClear(u + b * 0.42, 0.85, shut)) w.poster(u + b * 0.42, CURB_H + 0.75, 1.7, v + i, 0.06);
+    else { const q = [0.42, 0.15, -0.15, -0.35].find((k) => midClear(u + b * k, 0.7, shut)); if (q) w.poster(u + b * q, CURB_H + 0.75, 1.7, v + i, 0.06); }
   }
   const e0 = F.includes((f + 3) % 4) ? 0.5 : 0.1, e1 = F.includes((f + 1) % 4) ? 0.5 : 0.1;
   w.marquee(midSpans(mid ? Math.max(e0, L / 2 - 5.5) : e0, mid ? Math.min(L - e1, L / 2 + 5.5) : L - e1, posts.map(([u]) => [u, 0.35])), v + f);
@@ -265,7 +270,8 @@ function midRow(R: any, _g: Batch, s: Batch) {
   const top = facadeBox(s, r.x0, r.z0, r.x1, r.z1, CURB_H, [{ tile: R.tile, floors, floorH: 3.1 }], R.wall, f, FACADE.DOOR);
   midFlat(s, r, top, v);
   const w = midWall(s, r, f), L = w.len, d = MID_DRAPES[v % 3], bays = Math.max(1, Math.round(L / 3.4)), dc = Math.floor(bays / 2), door = (dc + 0.5) / bays * L;
-  w.slab(0.02, L - 0.02, top - 0.5, top + 0.45 + (v % 2) * 0.35, 0.22, c, MID_T | MID_B | MID_K | MID_E, -1, -0.12); w.g(0.1, L - 0.1, top - 0.05, top + 0.2, 0.24);
+  w.slab(0.02, L - 0.02, top - 0.75 - (v % 2) * 0.1, top + 0.08, 0.22, c, MID_T | MID_B | MID_E); w.g(0.1, L - 0.1, top - 0.45, top - 0.2, 0.24);
+  // (No higher than the roof: a row that rises over its walls has its tile drawn behind the rows in front.)
   // The hood over the stage door: a striped awning with a lit lip, and a star above it.
   const y = CURB_H + 3.06, o = 0.95, P = (u: number, yy: number, q: number) => w.at(u, yy, q), hw = 1.15;
   for (let i = 0; i < 4; i++) { const a = door - hw + i * hw / 2, b = a + hw / 2; s.quad(P(a, y, o), P(b, y, o), P(b, y + 0.62, 0.02), P(a, y + 0.62, 0.02), i % 2 ? MID_CREAM : d[0], MID_GLOW); }
@@ -285,7 +291,7 @@ function midCourt(R: any, _g: Batch, s: Batch) {
   const top = facadeBox(s, r.x0, r.z0, r.x1, r.z1, CURB_H, [{ tile: FACADE.PUNCHED, floors: 1, floorH: 3.4 }, { tile: R.tile, floors: floors - 1, floorH: 3.2 }], R.wall, R.side, FACADE.DOOR);
   midRoof(s, r, top, v, R.f);
   for (const f of R.f) {
-    const { w, L, posts } = midFront(s, R, f, 5.2, top, floors > 2 ? Math.min(top - 0.8, CURB_H + 14) : 0, true), n = Math.max(1, Math.round(L / 5.2)), d = MID_DRAPES[(v + f) % 3];
+    const { w, L, posts } = midFront(s, R, f, 3.4, top, floors > 2 ? Math.min(top - 0.8, CURB_H + 14) : 0, true), n = Math.max(1, Math.round(L / 5.2)), d = MID_DRAPES[(v + f) % 3];
     // Boxes, as in an opera house: a bow of gold rail and drapery under the windows above.
     for (let i = 0; i < n; i++) for (let k = 2; k < Math.min(floors, 4); k++) {
       const u = (i + 0.5) * L / n, y = CURB_H + 0.7 + 3.2 * k; if (!midClear(u, 2.6, [...posts, [0, 0], [L, 0]])) continue;
@@ -412,7 +418,7 @@ function midOver(b: Batch, R: any, lit: boolean) {
 }
 // ---- the chorus line ----------------------------------------------------------------------------
 // A dancer about 5 m tall in a top hat and tails, her kicking leg a copy of its own, both flat, facing along x.
-const MID_CHORUS = 5, MID_CHORUS_STEP = 2.75;
+const MID_CHORUS_STEP = 2.75, MID_STAGE_Y = 0.9;
 function midDancer(b: Batch) {
   for (const k of [-1, 1]) {
     const w = new MidWall(b, 0, 0, 0, -k, 1), q = (o: number, c: number, p: number[]) => w.shape(0, 0, 1, o + 0.04, p, c);
@@ -429,18 +435,21 @@ function* midListed(plan: CityPlan, k: string): Generator<Recipe> {
   for (const l of [...plan.contents!.blocks.values(), ...plan.contents!.streets.values()]) for (const r of l) if (r.k === k) yield r;
 }
 export const MID_DRESS: CityDress = {
-  draws: { midRow, midShop, midCourt, midTower, midStar, midCarpet, midGate, midProp },
+  draws: { midRow, midShop, midCourt, midTower, midStar, midCarpet, midGate, midProp, midTrio },
   trim: { dock: midDock, warehouse: midWorks },
   lamp: midLamp,
   markReach: 1400,
   marks: (plan) => [...midListed(plan, "midGate")].map((r, i) => ({ name: `${["curtain", "chorus", "prop"][r.kind as number]} ${r.v} ${i}`, at: r.at!, draw: (b) => midOver(b, r, false), lights: (b) => midOver(b, r, true) })),
   movers: (plan) => {
-    const G = [...midListed(plan, "midGate")], C = G.filter((r) => r.kind === 1), B = G.filter((r) => r.kind === 2).slice(0, 3);
-    // (The line bobs together, and the kick runs along it.)
+    const G = [...midListed(plan, "midGate")], line = (r: Recipe, n: number, turn: number, y: number, size: number, face = 0) => Array.from({ length: n }, (_, j) => {
+      const [x, z, a] = r.at!, rot = a + turn, u = (j - (n - 1) / 2) * MID_CHORUS_STEP * size; return { j, x: x + Math.sin(rot) * u, z: z + Math.cos(rot) * u, yaw: rot + face, y, size };
+    });
+    const C = [...G.filter((r) => r.kind === 1).flatMap((r) => line(r, 5, 0, MID_GATE_Y + 1.6, 1)), ...[...midListed(plan, "midTrio")].flatMap((r) => line(r, 3, Math.PI / 2, MID_STAGE_Y, 0.75, 0.7))], B = G.filter((r) => r.kind === 2).slice(0, 3);
+    // (The line bobs together, and the kick runs along it. The dancers are flat, so those beside a road turn to face the near lane.)
     return [
-      ...[midDancer, midLeg].map((draw, leg) => ({ n: C.length * MID_CHORUS, reach: 200, draw, pose(t: number, i: number, p: { x: number; y: number; z: number; yaw: number; roll: number }) {
-        const j = i % MID_CHORUS, r = C[(i - j) / MID_CHORUS], [x, z, rot] = r.at!, u = (j - (MID_CHORUS - 1) / 2) * MID_CHORUS_STEP, k = Math.max(0, Math.sin((t * 0.55 - j * 0.09) * 2 * Math.PI));
-        p.x = x + Math.sin(rot) * u; p.z = z + Math.cos(rot) * u; p.yaw = rot; p.y = MID_GATE_Y + 1.6 + 0.25 * k + leg * 2.35; p.roll = leg * 2.1 * k;
+      ...[midDancer, midLeg].map((draw, leg) => ({ n: C.length, reach: 200, draw, pose(t: number, i: number, p: MoverPose) {
+        const d = C[i], k = Math.max(0, Math.sin((t * 0.55 - d.j * 0.09) * 2 * Math.PI));
+        p.x = d.x; p.z = d.z; p.yaw = d.yaw; p.scale = d.size; p.y = d.y + d.size * (0.25 * k + leg * 2.35); p.roll = leg * 2.1 * k;
       } })),
       { // Searchlights from the giants' feet.
         beam: true, n: B.length * 2, draw: (b) => moverBeam(b, 240, 1.4, 13, 0xfff0d0, 10),

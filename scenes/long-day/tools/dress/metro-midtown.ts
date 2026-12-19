@@ -64,11 +64,17 @@ for (const b of D.blocks) {
 }
 
 // Stage props left standing on the open ground behind the pavements (lawns, yards and parks), turned a little
-// either way so that the road sees their faces as it comes up to them.
+// either way so that the road sees their faces as it comes up to them. (Where the block has walls, only on
+// ground deep enough to keep one off the pictures on them.)
+// A trio of the chorus kicks on a stage in the middle of those the truck is most often near.
+const open = D.blocks.flatMap((b) => D.faces(b.id).flatMap((f) => D.strips(f, { depth: b.recipes.some((r) => /^(mid(Row|Shop|Court|Tower)|dock|warehouse|garage)$/.test(r.k)) ? 3.6 : 1.4, min: 7, from: 0.6 }).map((st) => ({ b, st, x: st.at[0], z: st.at[1] }))));
+const { picks, share } = D.bestSpots(open.filter((o) => o.st.len >= 8.5), 28, 40), trios = new Set(picks);
+console.log(`${trios.size} trios: one is within 40 m for ${(100 * share).toFixed(1)}% of the time in town`);
 let props = 0;
-for (const b of D.blocks) for (const f of D.faces(b.id)) for (const st of D.strips(f, { depth: 3.6, min: 7, from: 0.6 })) {
-  const n = Math.max(1, Math.min(3, Math.floor(st.len / 13))), [x, z, rot] = st.at;
-  for (let i = 0; i < n; i++) { const d = ((i + 0.5) / n - 0.5) * st.len; D.addToBlock(b.id, "midProp", [Math.round((x + Math.cos(rot) * d) * 100) / 100, Math.round((z - Math.sin(rot) * d) * 100) / 100, rot + (props % 2 ? 0.6 : -0.6)], { v: props++ % 6 }); }
+for (const o of open) {
+  const { b, st } = o, n = Math.max(1, Math.min(3, Math.floor(st.len / 13))), [x, z, rot] = st.at, trio = trios.has(o);
+  if (trio) D.addToBlock(b.id, "midTrio", [x, z, rot], {});
+  for (let i = 0; i < n; i++) { const d = ((i + 0.5) / n - 0.5) * st.len; if (!trio || Math.abs(d) > 6.5) D.addToBlock(b.id, "midProp", [Math.round((x + Math.cos(rot) * d) * 100) / 100, Math.round((z - Math.sin(rot) * d) * 100) / 100, rot + (props % 2 ? 0.6 : -0.6)], { v: props++ % 6 }); }
 }
 
 // ---- streets ------------------------------------------------------------------------------------

@@ -408,7 +408,7 @@ and red curtains. Most of it is drawn 1 to 3 m up, where the camera of a parked 
 
 1. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `midRow`,
    `midShop`, `midCourt` and `midTower`. Each ground-floor window is a pair of posters, a small stage
-   with a player on it, a ticket booth or a chorus line on a blind (`midArt`). The three theatre kinds
+   with a player on it, a ticket booth or a chorus line on a blind (`MidWall.art`). The three theatre kinds
    share a street front (`midFront`): a marquee with a letter board and chasing bulbs, an upright
    sign, and a stage prop on the parapet.
 2. **Docks and warehouses** are the stock ones with trim. Closed doors carry curtains, players and
@@ -420,8 +420,11 @@ and red curtains. Most of it is drawn 1 to 3 m up, where the camera of a parked 
 4. **Gates** cross the busier streets, 15.6 m over the road: a theatre's curtain, the boards of a
    kicking chorus line, or a prop some 19 m tall. The dressing script puts the chorus lines and the
    props where the truck most often has one ahead of it.
+5. **Stages** on open ground each hold three more of the chorus, kicking at eye level (`midTrio`).
+   The dressing script puts them where the truck, driving or parked, is most often within 40 m.
+   Every dancer in the city is a copy in one pair of movers, so more of them add no draw call.
 
-One function, `midFig`, draws the six stage props at every size, from a parapet's to a gate's.
+One method, `MidWall.fig`, draws the six stage props at every size, from a parapet's to a gate's.
 
 A gate has two parts. Its feet are a recipe (`midGate`), and all that is over the street is one of the
 city's landmarks (`midOver`). A city tile is drawn when its tallest piece shows over the roofs, so a
