@@ -66,9 +66,11 @@ function raiBlooms(s: Batch, w: RaiWall, u0: number, u1: number, y: number, c: n
 // A striped awning over a front, sloping down from the wall, its hem lit after dark.
 function raiAwning(s: Batch, w: RaiWall, u0: number, u1: number, y: number, o: number, c: number) {
   const n = Math.max(3, Math.round((u1 - u0) / 1.45) | 1), W = (u1 - u0) / n, hi = y + 0.95;
-  for (let i = 0; i < n; i++) { const a = u0 + i * W, k = i % 2 ? RAI_CREAM : c; raiQuad(s, w, a, a + W, y + 0.36, hi, o, k, -1, 0.03); raiQuad(s, w, a, a + W, i % 2 ? y + 0.08 : y, y + 0.36, o, k, RAI_OWN); }
-  s.quad(raiAt(w, u0, y + 0.34, 0.02), raiAt(w, u1, y + 0.34, 0.02), raiAt(w, u1, y + 0.34, o - 0.02), raiAt(w, u0, y + 0.34, o - 0.02), RAI_LAMP, RAI_OWN);
+  const strip = (a: number, b: number, low: number, k: number, e: number) => { raiQuad(s, w, a, b, y + 0.36 + e, hi + e, o + e, k, -1, 0.03 + e); raiQuad(s, w, a, b, low, y + 0.36 + e, o + e, k, RAI_OWN); };
+  strip(u0, u1, y, c, 0); for (let i = 1; i < n; i += 2) strip(u0 + i * W, u0 + i * W + W, y + 0.08, RAI_CREAM, 0.03);   // (cream stripes laid over the whole)
+  const n0 = s.mark(); s.quad(raiAt(w, u0, y + 0.34, 0.02), raiAt(w, u1, y + 0.34, 0.02), raiAt(w, u1, y + 0.34, o - 0.02), raiAt(w, u0, y + 0.34, o - 0.02), RAI_LAMP, RAI_OWN);
   for (const [u, k] of [[u0, 1], [u1, -1]]) { const p = raiAt(w, u, y + 0.35, 0.02), q = raiAt(w, u, y + 0.35, o), t = raiAt(w, u, hi, 0.02); s.tri(...p, ...q, ...t, c, [-w.dx * k, 0, -w.dz * k]); }
+  s.fineFrom(n0);
 }
 
 // ---- trees and lamps ----------------------------------------------------------------------------
@@ -119,7 +121,7 @@ function raiShop(s: Batch, w: RaiWall, t: Trim, rnd: () => number, floors: numbe
 // and on each side wall by the street, and a box of flowers at its upper windows. (Its door stands in the bay
 // after the middle: facade.ts facadeBox.)
 function raiHome(s: Batch, r: Rect, side: number, rnd: () => number, floors: number) {
-  const w = raiWall(r, side), v = Math.floor(rnd() * 64), L = w.len, y = CURB_H + 2.75, o = 1.7, c = RAI_BRIGHT[v % 4], m = Math.max(1, Math.round(L / 3.4)), d = Math.floor(m / 2), p = d + 1 < m && v & 4 ? d + 1 : d - 1;
+  const w = raiWall(r, side), v = Math.floor(rnd() * 64), L = w.len, y = CURB_H + 2.75, o = 1.7, c = RAI_BRIGHT[v % 4], m = (Math.round(L / 3.4) || 1), d = Math.floor(m / 2), p = d + 1 < m && v & 4 ? d + 1 : d - 1;
   raiQuad(s, w, 0, L, y, y + 0.75, o, c, -1, 0.03);
   raiQuad(s, w, 0, L, y - 0.22, y, o, RAI_LAMP, RAI_OWN);
   if (p >= 0) raiPanel(s, w, (p + 0.5) * L / m, 0.95, 1.75, 0.05, v);
@@ -134,12 +136,13 @@ function raiHome(s: Batch, r: Rect, side: number, rnd: () => number, floors: num
 // A works' or a warehouse's wall: painted signs at eye level between a painted band and a lit border of blocks.
 // (A wall with a front door at `door` along it has its signs on either side of the door.)
 function raiBlank(s: Batch, w: RaiWall, v: number, top: number, door = 0) {
-  const n = Math.max(1, Math.round(w.len / 6)), h = w.len / n / 2;
-  raiQuad(s, w, 0.1, w.len - 0.1, CURB_H + 0.02, 0.75, 0.05, RAI_BRIGHT[1 + v % 2]); raiQuad(s, w, 0.1, w.len - 0.1, 0.75, 0.92, 0.05, RAI_CREAM, RAI_OWN);
+  const n = Math.round(w.len / 6) || 1, h = w.len / n / 2, n0 = s.mark();
   for (let i = 0; i < n * 2; i++) raiQuad(s, w, i * h, i * h + h, top - 1, top - 0.4, 0.09, i % 2 ? RAI_CREAM : RAI_BRIGHT[v & 3], RAI_OWN);
-  if (top > 4.4) for (const [a, b] of door ? [[0, door - 1.3], [door + 1.3, w.len]] : [[0, w.len]]) {
-    const m = Math.max(1, Math.round((b - a) / 4)), q = (b - a) / m, y = Math.min(2.4, (q - 0.3) / 1.68);
-    if (y > 0.9) for (let i = 0; i < m; i++) raiPanel(s, w, a + (i + 0.5) * q, 1.05, y, 0.07, v++);
+  s.fineFrom(n0);
+  for (const [a, b] of door ? [[0.1, door - 1.3], [door + 1.3, w.len - 0.1]] : [[0.1, w.len - 0.1]]) {
+    raiQuad(s, w, a, b, CURB_H + 0.02, 0.75, 0.05, RAI_BRIGHT[1 + n % 2]); raiQuad(s, w, a, b, 0.75, 0.92, 0.05, RAI_CREAM, RAI_OWN);
+    const m = Math.round((b - a) / 4) || 1, q = (b - a) / m, y = Math.min(2.4, (q - 0.3) / 1.68);
+    if (top > 4.4 && y > 0.9) for (let i = 0; i < m; i++) raiPanel(s, w, a + (i + 0.5) * q, 1.05, y, 0.07, v++);
   }
 }
 // Painted signs in the bays of a shop's front, but for the two its door stands between (city.ts DRAW.lotBuilding).
@@ -164,7 +167,7 @@ const raiLot: TrimDrawer = (R, _g, s, rnd, t) => {
     raiAwning(s, w, 0.4, w.len - 0.4, CURB_H + 3.4, 1.7, RAI_BRIGHT[v % 3]);
     for (let f = 1; f < Math.min(floors, 9); f += 2) raiBlooms(s, w, 0.3, w.len - 0.3, CURB_H + 5 + (f - 1) * 3.6 + 0.02, RAI_BLOOM[(v + f) % 4]);
     raiQuad(s, w, 0.02, w.len - 0.02, t.top - 0.6, t.top - 0.1, 0.06, RAI_BRIGHT[v % 4], RAI_OWN);
-  } else { const n = Math.max(1, Math.round(w.len / 3.4)); raiBlank(s, w, v, t.top, w.len * (n > 1 ? 1 - Math.round(n / 2) / n : 0.5)); for (const k of [1, 3]) raiBlank(s, raiWall(t, k), v + k, t.top); }
+  } else { const n = (Math.round(w.len / 3.4) || 1); raiBlank(s, w, v, t.top, w.len * (n > 1 ? 1 - Math.round(n / 2) / n : 0.5)); for (const k of [1, 3]) raiBlank(s, raiWall(t, k), v + k, t.top); }
 };
 const raiHouse: TrimDrawer = (R, _g, s, rnd, t) => raiHome(s, t, t.front, rnd, R.floors as number);
 const raiShopBlock: TrimDrawer = (R, _g, s, rnd, t) => { if (t.front < 0) return; const w = raiWall(t, t.front); raiSigns(s, w, Math.floor(t.top * 9)); raiShop(s, w, t, rnd, R.floors as number); };
@@ -240,8 +243,7 @@ function raiFish(R: Recipe, _g: Batch, s: Batch) {
     const P = [[0, 0.16, 0.2], [0.1, 0.2, 0.3], [0.24, 0.42, 0.62], [0.42, 0.66, 0.95], [0.6, 0.8, 1.15], [0.78, 0.74, 1.05], [0.92, 0.5, 0.75], [1, 0.16, 0.2]].map(([u, w, h]) => [...at(u), w, h]);
     raiSweep(s, P, cols, RAI_OWN);
     // Its tail fin spread at the foot, and its eyes.
-    const z = k * half, fin = (a: number[], b: number[], c: number[], col: number) => { for (const f of [-1, 1]) s.tri(a[0] + f * 0.02, a[1], a[2], b[0] + f * 0.02, b[1], b[2], c[0] + f * 0.02, c[1], c[2], col, [f, 0, 0]); };
-    fin([0, 3.6, z * 0.995], [0, 1.3, z - k * 0.1], [0, 2.0, z + k * 0.8], cols[0]); fin([0, 3.6, z * 0.995], [0, 1.3, z - k * 0.1], [0, 1.9, z - k * 1.1], cols[0]);
+    const z = k * half; for (const q of [0.8, -1.1]) for (const f of [-1, 1]) s.tri(f * 0.02, 3.6, z * 0.995, f * 0.02, 1.3, z - k * 0.1, f * 0.02, 1.95, z + k * q, cols[0], [f, 0, 0]);
     const e = at(0.88); for (const f of [-1, 1]) raiBead(s, f * 0.6, e[1] + 0.15, e[2], 0.26, 0.56, RAI_NAVY, -1);
   }
   raiBead(s, 0, RAI_FISH_H + 0.6, 0, 0.8, 1.7, 0xfff0cc, RAI_WARM);
@@ -472,6 +474,7 @@ export const RAI_DRESS: CityDress = {
   // with houses on them. Its snow is in the glow too: rose as the sun goes, and pale under the stars.
   backdrop(b, B) {
     const [px, pz] = B.at(Math.PI / 2, B.R + 700), snow = B.haze(0xb8dcff, 0.05);
+    B.fog();
     b.cone(px, 130, pz, 900, 265, B.haze(0x6a98cc, 0.25), 11);
     for (const [g, c, k] of [[b, snow, 0], [B.glow, 0x9a6e96, 2]] as const) {
       g.cone(px, 204 + k, pz, 415 + k, 129, c, 11, 0, 0.12);

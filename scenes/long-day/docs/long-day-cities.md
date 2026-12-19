@@ -465,12 +465,12 @@ its busiest corner, houseboats along its river and seaplanes over its avenues. I
 
 1. **Trees.** The script gives every tree a place in the look's list of six colours: three cherries, a red
    maple and two greens. The order is the same in each season's list, so a cherry stays a cherry when it
-   turns orange in autumn and stands bare in winter. Each cherry wears three paper lanterns all year, which
+   turns red in autumn and stands bare in winter. Every broad tree of the stock city is broad. Each cherry wears three paper lanterns all year, which
    are what shows of it in winter and after dark.
 2. **Fronts.** Trim dresses the stock buildings where they stand, so no door moves. A shop has a striped
    awning and a painted sign on its roof's edge, and a house has a porch with lanterns. Painted signs, lit
-   after dark, hang from 1 to 3.5 m up on shops' fronts and side walls and on the walls of works and
-   warehouses, since a camera at a kerb stop sees no higher. A front door has its signs on either side of
+   after dark, hang from 1 to 3.5 m up on shops' and houses' fronts and side walls and on the walls of works
+   and warehouses, since a camera at a kerb stop sees no higher. A front door has its signs on either side of
    it. The little buildings at docks' kerbs (`raiStand`) have a sign on the roof.
 3. **Docks.** Every door has a painted sign. A working door's sign lies behind the dark doorway that
    `src/dockfx.ts` draws as the door opens, so it goes with the door. The yard has flowers painted on it.
@@ -482,11 +482,15 @@ its busiest corner, houseboats along its river and seaplanes over its avenues. I
    the same water.
 6. **Over the streets.** Pairs of leaping fish (`raiFish`) stand far apart on the streets the truck drives
    most, and strings of lanterns and kites (`raiString`) hang over the streets between them.
-7. **Landmarks.** The hall's clock tower, a Ferris wheel at the east end of 6th St, a seaplane on a mast, an
-   octopus in a top hat and two stands of giant tulips stand where the truck's recorded drives
+7. **Landmarks.** The hall's clock tower, a Ferris wheel at the east end of 6th St, a seaplane on a mast, two
+   octopuses in top hats and a stand of giant tulips stand where the truck's recorded drives
    (`tools/dress/kit.ts` `use`) have the most of their way ahead in plain sight of them.
 8. **Movers.** Two seaplanes fly one closed way along the river, Market Ave and 6th St and out over the sea.
    The wheel turns, and kites fly over the roofs (`raiKite`).
+9. **The mountain** stands due south, where the avenues point. Its snow is in `BackdropKit.glow` too, which
+   turns it rose at dusk and keeps it pale at night.
+10. **Far chunks** are drawn without the small parts, such as lanterns, flower baskets, porch posts and
+   canoes (`Batch.fineFrom`).
 
 #### Empire Point
 
