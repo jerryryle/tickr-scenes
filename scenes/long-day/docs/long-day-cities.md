@@ -397,10 +397,9 @@ ground to the top of its walls. Four rules keep that true:
    travels further is a mover.
 4. Landmarks, movers, smoke and the backdrop are not in chunks, so they are always drawn.
 
-**Garages.** A parking garage with its cars is the dearest chunk of a modern city. `CityLook.garage`
-says how a city's look: `"few"` parks half as many cars, `"none"` parks none, and `"scene"` draws the city's own low scene on
-the roof and a screened ground floor (`CityDress.garage`), with three cars. Left out, the garages
-are the usual ones, as they are in every city.
+**Garages.** Every city draws its parking garages alike (`src/garage.ts`). A garage with its cars is the
+dearest chunk of a modern city, so a city's own pieces there are few: a picture on the stair tower, or
+planting on the parapets.
 
 **New Harbor City** is a city of glass and gardens, with green roofs and plain, pale walls. A planted awning
 runs along each shop and tower front, with a line of light on its edge and leaves hanging below it. Its
@@ -453,7 +452,8 @@ seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It coun
 moments, and prints the share that show something of the city's own large enough to read, the kinds
 that carry them, and the peak triangles and draw calls beside the city's saved baseline. Each visit
 is played through tick by tick between its moments, so a moment has the camera, the shot and the counts
-that playing the visit has there.
+that playing the visit has there. The share is for information and no city is held to one: a
+town's sheet is judged by eye, as a place with a few strong things and calm between them.
 
 #### Metropolis Heights
 
