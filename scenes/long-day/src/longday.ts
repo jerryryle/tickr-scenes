@@ -52,6 +52,7 @@ import { StackSmoke } from "./stacksmoke.ts";
 import { FreewayReach, FreewayTraffic, HeadSpots } from "./freeway.ts";
 import { Frame, FW_TIP } from "./freewaygeom.ts";
 import { Backdrop } from "./backdrop.ts";
+import { SignNight } from "./signlight.ts";
 import { pbkGlowMat } from "./city-popup/popup-backdrop.ts";
 import { Traffic } from "./traffic.ts";
 import { TrafficView } from "./trafficview.ts";
@@ -918,6 +919,8 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       const skyFog = backdrop.scene.fog;
       for (const fog of [null, engine.fog]) { backdrop.scene.fog = fog; engine.warm((o: any) => o.material === backdrop.mat || o.material === pbkGlowMat); }
       backdrop.scene.fog = skyFog;
+      // (And the two materials of the light on roadside signs, which can both first show in one frame of the road.)
+      engine.compileNow(SignNight.samples());
       countryWorld.group.visible = false; atmosphere.prepare(false); for (const th of THEMES) th.compile?.(false); truck.honk(-1);
     },
     render(ctx, frame) {
