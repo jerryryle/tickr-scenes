@@ -1207,11 +1207,12 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     let signMesh: SignMesh | null = null;
     if (DC.quads.length) {
       const mesh = new THREE.Mesh(quadGeometry(DC.quads), signAtlas.material);
-      group.add(mesh); signMesh = signAtlas.attach(mesh, slots, DC.ads);
+      // (In a group of its own, as the plates are: their atlas hides the mesh until it is drawn, and chunkcull.ts hides the group.)
+      group.add(new THREE.Group().add(mesh)); signMesh = signAtlas.attach(mesh, slots, DC.ads);
     }
     if (DC.mquads.length) group.add(new THREE.Mesh(quadGeometry(DC.mquads), marquee.material));
     const plateMesh = DC.plates?.build() ?? null;
-    if (plateMesh) group.add(plateMesh.mesh);
+    if (plateMesh) group.add(new THREE.Group().add(plateMesh.mesh));
     const pools = DC.pools.build(); if (pools) group.add(pools);
     for (const m of DC.falls!.build()) group.add(m);
     const lampSites = DC.lampSites.slice();

@@ -1,13 +1,16 @@
-// Leaves out the city chunks that stand wholly behind buildings or out of view (longday.ts, just
-// before each frame is drawn). In a street the nearest buildings hide most of the town round it, and
-// the GPU still transforms every triangle of a chunk that is only behind a wall.
+// Leaves out the pieces of the city's chunks that stand wholly behind buildings or out of view
+// (longday.ts, just before each frame is drawn). A piece is one child of a chunk's group: its ground, its
+// solid things, its lamps, its signs or its parked trucks, each a draw call or more of its own. In a
+// street the nearest buildings hide most of the town round it, and the GPU still transforms every
+// triangle of a piece that is only behind a wall. The test sets each piece's `visible`, so anything else
+// that hides part of a chunk hides something inside the piece (the signs' and plates' meshes: city.ts).
 //
 // The test looks across the view from the camera's eye: for each of SIGHT_LINES directions it keeps
-// how steeply the buildings so far hide what is behind them, nearest first, and a chunk is hidden
+// how steeply the buildings so far hide what is behind them, nearest first, and a piece is hidden
 // when all it holds lies lower than that all the way across it. A building is a box from the ground
 // to its walls' top (placed.ts solidMass), which hides everything behind it lower than its top.
-// A chunk is its bounds, cut into squares of CHUNK_CELL m with a height each, so a tower in one
-// corner doesn't show the whole chunk. A slit between two buildings narrower than half a pixel is
+// A piece is its bounds, cut into squares of CHUNK_CELL m with a height each, so a tower in one
+// corner doesn't show the whole of it. A slit between two buildings narrower than half a pixel is
 // taken as closed.
 //
 // The squares are held against the top, bottom and sides of the view too, which three.js tests with
@@ -28,20 +31,24 @@ const SIGHT_FAR = 480;       // m: no chunk is streamed so far off
 const SIGHT_MARGIN = 0.003;  // how much lower than a roof line a chunk must lie, as a slope (half a pixel)
 const EYE_CLEAR = 0.7;       // m: with the eye nearer a building's walls than this, or inside it, every chunk is shown (the near plane cuts it open)
 
-// What a chunk holds, in its own frame: the cells' corners and tops, flat [x0, z0, x1, z1, top, ...]
-// with the bounds of them all first; and its buildings, flat [x, z of four corners, top, ...].
-// (low: the lowest height of any of it.)
-export interface ChunkSight { cells: Float32Array; low: number; masses: Float32Array }
+// One piece of a chunk, in the chunk's frame: the corners and tops of its cells, flat
+// [x0, z0, x1, z1, top, ...] with the bounds of them all first, and the lowest height of any of it.
+interface PieceSight { obj: THREE.Object3D; cells: Float32Array; low: number }
+// A chunk's pieces, and its buildings, flat [x, z of four corners, top, ...].
+export interface ChunkSight { pieces: PieceSight[]; masses: Float32Array }
 
 export function chunkSight(root: THREE.Object3D, masses: readonly number[]): ChunkSight {
   root.updateMatrixWorld(true);
+  return { pieces: root.children.map((o) => pieceSight(root, o)), masses: new Float32Array(masses) };
+}
+function pieceSight(root: THREE.Object3D, obj: THREE.Object3D): PieceSight {
   const tris: number[] = [], m = new THREE.Matrix4(), inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), v = new THREE.Vector3(), box = new THREE.Box3();
   let X0 = Infinity, Z0 = Infinity, X1 = -Infinity, Z1 = -Infinity, low = Infinity;
   const put = (x0: number, z0: number, x1: number, z1: number, top: number) => {
     tris.push(x0, z0, x1, z1, top);
     if (x0 < X0) X0 = x0; if (z0 < Z0) Z0 = z0; if (x1 > X1) X1 = x1; if (z1 > Z1) Z1 = z1;
   };
-  root.traverse((o: any) => {
+  obj.traverse((o: any) => {
     const pos = o.geometry?.attributes?.position;
     if (!pos) return;
     m.multiplyMatrices(inv, o.matrixWorld);
@@ -57,7 +64,7 @@ export function chunkSight(root: THREE.Object3D, masses: readonly number[]): Chu
       put(x0, z0, x1, z1, top);
     }
   });
-  if (!tris.length) return { cells: new Float32Array(0), low: 0, masses: new Float32Array(masses) };
+  if (!tris.length) return { obj, cells: new Float32Array(0), low: 0 };
   X0 -= CHUNK_SLACK; Z0 -= CHUNK_SLACK; X1 += CHUNK_SLACK; Z1 += CHUNK_SLACK;
   const nx = Math.max(1, Math.ceil((X1 - X0) / CHUNK_CELL)), nz = Math.max(1, Math.ceil((Z1 - Z0) / CHUNK_CELL)), top = new Float32Array(nx * nz).fill(-Infinity);
   for (let i = 0; i < tris.length; i += 5) {
@@ -68,7 +75,7 @@ export function chunkSight(root: THREE.Object3D, masses: readonly number[]): Chu
   const out: number[] = [X0, Z0, X1, Z1, Math.max(...top) + CHUNK_SLACK];
   for (let k = 0; k < nz; k++) for (let j = 0; j < nx; j++) if (top[k * nx + j] > -Infinity)
     out.push(X0 + j * CHUNK_CELL, Z0 + k * CHUNK_CELL, Math.min(X1, X0 + (j + 1) * CHUNK_CELL), Math.min(Z1, Z0 + (k + 1) * CHUNK_CELL), top[k * nx + j] + CHUNK_SLACK);
-  return { cells: new Float32Array(out), low: low - CHUNK_SLACK, masses: new Float32Array(masses) };
+  return { obj, cells: new Float32Array(out), low: low - CHUNK_SLACK };
 }
 
 interface SightChunk { obj: THREE.Object3D }
@@ -80,39 +87,49 @@ export class ChunkCull {
   private fx = 1; private fz = 0; private half = 1;   // the view: its heading, and the tangent it reaches either side
   private up = 0; private down = 0;                   // (and the slopes of its top and bottom edges)
   // The walls (each the two ends' place across the view and 1 / distance, and the roof's height over the
-  // eye) and the chunks, in lists by distance: `next` links them, from the head of each step.
+  // eye) and the pieces, in lists by distance: `next` links them, from the head of each step.
   // (Arrays kept from frame to frame, which grow when a frame needs more.)
   private walls = new Float32Array(5 * 1024); private wallHead = new Int32Array(SIGHT_STEPS); private wallNext = new Int32Array(1024); private nWalls = 0;
-  private list: THREE.Object3D[] = []; private chunkHead = new Int32Array(SIGHT_STEPS); private chunkNext = new Int32Array(256);
+  private list: PieceSight[] = []; private at: THREE.Vector3[] = [];   // (at: where each piece's chunk stands)
+  private pieceHead = new Int32Array(SIGHT_STEPS); private pieceNext = new Int32Array(1024);
+  private roots: THREE.Object3D[] = [];
   private cuts: CutSpan[] = [];
   private facing = [0, 0, 0, 0];
 
-  // Show each chunk that could be seen from `camera` and hide the rest. `on` false shows them all.
+  // Show each piece that could be seen from `camera` and hide the rest. `on` false shows them all.
   update(camera: THREE.PerspectiveCamera, chunks: Iterable<SightChunk>, on: boolean) {
-    const list = this.list;
+    const { list, at, roots } = this;
     let n = 0;
-    for (const c of chunks) { c.obj.visible = true; if (c.obj.userData.sight) list[n++] = c.obj; }
-    list.length = n;
-    if (!on || !this.aim(camera)) return;
-    if (n > this.chunkNext.length) this.chunkNext = new Int32Array(2 * n);
-    this.wallHead.fill(-1); this.chunkHead.fill(-1); this.nWalls = 0;
-    this.line.fill(-Infinity);
-    for (let i = 0; i < n; i++) {
-      const o = list[i], S = o.userData.sight as ChunkSight, ox = o.position.x - this.eye.x, oz = o.position.z - this.eye.z;
-      for (let k = 0; k < S.masses.length; k += 9) if (!this.mass(S.masses, k, ox, oz, o.position.y)) return;
-      // (A chunk round the eye, or reaching behind it, is in view.)
-      const at = S.cells.length ? Math.floor(this.nearest(S.cells, 0, ox, oz) / SIGHT_STEP) : -1;
-      if (at >= 1 && at < SIGHT_STEPS) { this.chunkNext[i] = this.chunkHead[at]; this.chunkHead[at] = i; }
+    roots.length = 0;
+    for (const { obj } of chunks) {
+      const S = obj.userData.sight as ChunkSight | undefined;
+      if (!S) continue;
+      roots.push(obj);
+      for (const p of S.pieces) { p.obj.visible = true; list[n] = p; at[n++] = obj.position; }
     }
-    // (A new chunk's triangles go to the GPU the first time it is drawn. One hidden chunk a frame is drawn
+    list.length = at.length = n;
+    if (!on || !this.aim(camera)) return;
+    if (n > this.pieceNext.length) this.pieceNext = new Int32Array(2 * n);
+    this.wallHead.fill(-1); this.pieceHead.fill(-1); this.nWalls = 0;
+    this.line.fill(-Infinity);
+    for (const { userData, position: o } of roots) {
+      const M = (userData.sight as ChunkSight).masses;
+      for (let k = 0; k < M.length; k += 9) if (!this.mass(M, k, o.x - this.eye.x, o.z - this.eye.z, o.y)) return;
+    }
+    for (let i = 0; i < n; i++) {
+      // (A piece round the eye, or reaching behind it, is in view.)
+      const C = list[i].cells, d = C.length ? Math.floor(this.nearest(C, 0, at[i].x - this.eye.x, at[i].z - this.eye.z) / SIGHT_STEP) : -1;
+      if (d >= 1 && d < SIGHT_STEPS) { this.pieceNext[i] = this.pieceHead[d]; this.pieceHead[d] = i; }
+    }
+    // (A new piece's triangles go to the GPU the first time it is drawn. One hidden piece a frame is drawn
     // for that, so the turn of a corner that brings several into view doesn't send them all at once.)
     let send = true;
     for (let d = 1; d < SIGHT_STEPS; d++) {
-      // (The walls that end before this step starts, then the chunks that start in it.)
+      // (The walls that end before this step starts, then the pieces that start in it.)
       for (let w = this.wallHead[d - 1]; w >= 0; w = this.wallNext[w]) this.raise(w * 5);
-      for (let i = this.chunkHead[d]; i >= 0; i = this.chunkNext[i]) {
-        const o = list[i];
-        if (this.seen(o)) { o.userData.sent = true; continue; }
+      for (let i = this.pieceHead[d]; i >= 0; i = this.pieceNext[i]) {
+        const o = list[i].obj;
+        if (this.seen(list[i], at[i])) { o.userData.sent = true; continue; }
         if (send && !o.userData.sent) { send = false; o.userData.sent = true; continue; }
         o.visible = false;
       }
@@ -192,21 +209,20 @@ export class ChunkCull {
     return false;
   }
 
-  private seen(o: THREE.Object3D): boolean {
-    const C = (o.userData.sight as ChunkSight).cells;
-    if (!this.shows(C, 0, o)) return false;
-    for (let k = 5; k < C.length; k += 5) if (this.shows(C, k, o)) return true;
+  private seen(p: PieceSight, at: THREE.Vector3): boolean {
+    if (!this.shows(p, 0, at)) return false;
+    for (let k = 5; k < p.cells.length; k += 5) if (this.shows(p, k, at)) return true;
     return false;
   }
-  // Whether the box on the rectangle at C[k], up to its top, could show in any direction in view.
-  private shows(C: Float32Array, k: number, o: THREE.Object3D): boolean {
-    const ox = o.position.x - this.eye.x, oz = o.position.z - this.eye.z, rise = C[k + 4] + o.position.y - this.eye.y, { fx, fz } = this;
+  // Whether the box on the rectangle at cells[k], up to its top, could show in any direction in view.
+  private shows(p: PieceSight, k: number, at: THREE.Vector3): boolean {
+    const C = p.cells, ox = at.x - this.eye.x, oz = at.z - this.eye.z, rise = C[k + 4] + at.y - this.eye.y, { fx, fz } = this;
     let u0 = Infinity, u1 = -Infinity, g0 = Infinity, g1 = 0;
     for (let i = 0; i < 4; i++) {
       const x = C[k + (i & 1 ? 2 : 0)] + ox, z = C[k + (i & 2 ? 3 : 1)] + oz, g = 1 / (x * fx + z * fz), u = (z * fx - x * fz) * g;
       if (u < u0) u0 = u; if (u > u1) u1 = u; if (g < g0) g0 = g; if (g > g1) g1 = g;
     }
-    const foot = (o.userData.sight as ChunkSight).low + o.position.y - this.eye.y, top = rise * (rise > 0 ? g1 : g0);
+    const foot = p.low + at.y - this.eye.y, top = rise * (rise > 0 ? g1 : g0);
     if (foot * (foot > 0 ? g0 : g1) > this.up || top < this.down) return false;
     const s = top + SIGHT_MARGIN, step = 2 * this.half / SIGHT_LINES, L = this.line;
     const i0 = Math.max(0, Math.floor((u0 + this.half) / step) - 1), i1 = Math.min(SIGHT_LINES - 1, Math.floor((u1 + this.half) / step) + 1);
