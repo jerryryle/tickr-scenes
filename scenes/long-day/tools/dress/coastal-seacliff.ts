@@ -14,6 +14,20 @@ const garage = (x: number, z: number) => ["2,-12", "-2,10"].includes(`${Math.flo
 D.fits = (x, z) => !garage(x, z) && fits(x, z);
 const cm = (v: number) => Math.round(v * 100) / 100;
 
+// ---- the bell towers ------------------------------------------------------------------------------
+// Each stands on open ground that the truck's drives look at from 38 to 125 m off, where it reads at the
+// board's size. The sites are those that together are seen for longest over the dresser's visits (D.use),
+// most first, clear of doors, driveways, car parks, docks and the crews' work areas.
+const TOWERS = ([
+  [-410, -600], [-350, 555], [-200, -65], [-405, 545], [-200, -515], [-545, 510], [-230, 250], [-200, 400],
+  [-340, 450], [-345, -500], [-200, -195], [-600, -20], [-445, -510], [695, -75], [-415, 450], [-200, -340],
+  [-455, 40], [-235, 555], [-100, -515], [-605, 85], [-555, -595], [-145, 245], [-350, -605], [-310, 315],
+  [675, -555], [-610, 510], [-100, -310], [-100, 335], [-495, -75], [-165, -685], [115, -555], [-450, 255],
+  [-310, -430], [-295, -35], [-230, 190], [560, -560], [705, 220], [705, -250], [-200, -435], [-565, -510],
+  [-340, -305], [-300, 550], [-240, 40], [655, 610],
+] as [number, number][]).filter(([x, z]) => D.fits(x, z));
+TOWERS.forEach(([x, z], i) => D.addToStreet(null, "sclTower", [x, z, 0], { c: i }));
+
 // ---- over the streets -----------------------------------------------------------------------------
 // The truck's busiest streets carry a white gateway or a string each, and a long one carries both. The
 // cable line's streets and the shore road stay open.
@@ -36,7 +50,7 @@ for (const b of D.blocks) {
   for (const r of [...b.recipes]) {
     if (r.k !== "lotBuilding" || r.use !== "house" || (r.side as number) < 0) continue;
     const [x0, z0, x1] = r.rect as number[], [ox, oz, rot] = r.at!, [x, z] = frameApply({ ox, oz, rot }, (x0 + x1) / 2, 0.5), f = b.b.sides[r.side as number];
-    if (z0 < 2.2 || x1 - x0 < 4.5 || !near.has(f >> 1) || !D.fits(x, z) || garage(ox, oz) || doors.some((d) => Math.hypot(d.x - x, d.z - z) < 9 + (x1 - x0) / 2)) continue;
+    if (z0 < 2.2 || x1 - x0 < 4.5 || !near.has(f >> 1) || !D.fits(x, z) || garage(ox, oz) || doors.some((d) => Math.hypot(d.x - x, d.z - z) < 9 + (x1 - x0) / 2) || TOWERS.some((q) => Math.hypot(q[0] - x, q[1] - z) < 5 + (x1 - x0) / 2)) continue;
     D.addToBlock(b.id, "sclYard", r.at as Place, { side: r.side, rect: r.rect, c: Math.floor(D.rand(x, z) * 420) });
   }
 }
@@ -57,7 +71,7 @@ for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "dock" && 
 // The headland's church and windmills are landmarks (seacliff-dress.ts SCL_CHURCH, SCL_MILLS): their
 // ground is cleared of trees. Round them, and over the valley's park, stand chapels, lavender, broom,
 // boats and café tables. Each piece is an outskirts recipe, which stands at the ground under it.
-const taken: [number, number, number][] = [[SCL_CHURCH[0], SCL_CHURCH[1], 17], ...SCL_MILLS.map(([x, z]): [number, number, number] => [x, z, 7])];
+const taken: [number, number, number][] = [[SCL_CHURCH[0], SCL_CHURCH[1], 17], ...SCL_MILLS.map(([x, z]): [number, number, number] => [x, z, 7]), ...TOWERS.map(([x, z]): [number, number, number] => [x, z, 4.5])];
 const PARKS: [number, number, number, number][] = [[-600, -34, -448, 40], [8, -34, 78, 40]];
 const bare = (x: number, z: number, r: number) => !taken.some((q) => Math.hypot(q[0] - x, q[1] - z) < q[2] + r) && D.blockAt(x, z) !== null && [0, 1, 2, 3, 4, 5].every((k) => { const a = k * Math.PI / 3, p = x + Math.cos(a) * r, q = z + Math.sin(a) * r; return D.topAt(p, q) - D.plan.ground.at(p, q) < 0.5; });
 const lawn = (k: string, x: number, z: number, rot: number, r: number, fields: Record<string, unknown>) => { D.addToStreet(null, k, [x, z, rot], fields); taken.push([x, z, r]); };
@@ -70,10 +84,16 @@ for (const [x0, z0, x1, z1] of PARKS) for (let x = x0 + 5, i = 0; x < x1 - 4; x 
   else if (q < 0.86) lawn("sclCafe", px, pz, q * 9, 2, { c: i % 20 });
 }
 D.edit((r, w) => {
-  if (r.k !== "tree" || !w.block) return true;
+  // (A third of the cars in the car parks go. Over the north gate the truck sees 44 car parks at once as it
+  // arrives, which is the town's dearest view.)
+  if (r.k === "carPark") r.cars = (r.cars as number[]).map((c, i) => D.rand(r.at![0] + i, r.at![1], 9) < 0.35 ? 0 : c);
+  if (r.k !== "tree" || !r.at) return true;
   const [ox, oz, rot] = r.at!, [x, z] = frameApply({ ox, oz, rot }, r.x as number, r.z as number);
-  // (Two in five of the trees on the other blocks' lawns stay: more hide the white houses behind them.)
-  if (w.block.district !== "park") return D.rand(x, z, 7) < 0.4;
+  // (Three in five of the streets' trees stay, for the triangles.)
+  if (w.street) return D.rand(x, z, 8) < 0.6;
+  if (!w.block) return true;
+  // (Two in nine of the trees on the other blocks' lawns stay: more hide the white houses behind them.)
+  if (w.block.district !== "park") if (D.rand(x, z, 7) > 0.22) return false;
   return !taken.some((q) => Math.hypot(q[0] - x, q[1] - z) < q[2] + 1.5);
 });
 

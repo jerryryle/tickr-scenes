@@ -414,23 +414,32 @@ look, since the truck is on the cliff road for under a twentieth of its time the
 is under "Seacliff". `src/city-coastal/seacliff-dress.ts` draws the dressing.
 
 1. **The houses and shops** are the town's own (`CityDress.building`). A house is a stair of white cubes
-   with a terrace, topped by a blue dome, a vault, a low tiled roof, a pergola, a parasol or washing. A
-   shop has an arcade whose painted arches light up after dark. Both cut their windows, doors, signs and
-   murals from the city's one painted panel (`SCL_PICS`).
+   with a terrace, topped by a blue dome, a vault, a low tiled roof, a pergola, a parasol or washing.
+   Painted tiles hang among its windows. A shop has an arcade whose painted arches light up after dark.
+   Both cut their windows, doors, signs and murals from the city's one painted panel (`SCL_PICS`).
 2. **The streets** have a white gateway with a bell (`sclGate`) or a string of pennants or lanterns
    (`sclString`) over the ones the truck drives most. The cable line and the shore road stay open. Garden
    walls with blossom stand before the houses that take no deliveries (`sclYard`), and pots, café tables
-   and painted boats stand on the pavements, clear of the crews' work areas. Two in five of the stock
-   trees stay on the lawns, so the white houses show behind them.
-3. **The docks and works** have painted seas high on their walls (`sclMural`), and each dock has tiled
-   suns on its shut doors and a row of lanterns (`sclDock`). All of them are lit after dark.
-4. **The headland** has the lighthouse on a bastion of rock out from the cliff (`sclBastion`), a
+   and painted boats stand on the pavements, clear of the crews' work areas. Three in five
+   of the streets' stock trees stay and two in nine of the lawns', so the white houses show behind them.
+3. **The bell towers** (`sclTower`) are 25 m tall, with clocks and bands that light up after dark. A
+   tower reads on the board only from within about 125 m, so each stands beside a street, at one of the
+   sites that the truck's drives look at for longest (`TOWERS` in `tools/dress/coastal-seacliff.ts`).
+4. **The docks and works** have painted seas on their walls (`sclMural`), high over the doors of a
+   front and from 1 m up on the other sides, where a camera at the kerb sees them. Each dock has tiled
+   suns and painted doors on its shut bays and a row of lanterns (`sclDock`). All of them are lit after
+   dark.
+5. **The headland** has the lighthouse on a bastion of rock out from the cliff (`sclBastion`), a
    church with the town's largest dome and three windmills. Its two beams sweep over the town after
    dark. The lanterns on the sea wall (`sclRail`) mark the cliff's edge.
-5. **The parks** have chapels, lavender, boats and tables. These are outskirts recipes, since each then
+6. **The backdrop** is open sea with three islands to the west and dry hills to the east. Villages on
+   them light up after dark.
+7. **The parks** have chapels, lavender, boats and tables. These are outskirts recipes, since each then
    stands at the height of the ground under it, where a block's own recipes all stand at one height.
 
 Nothing is added to the tiles 2,-12 and -2,10, which hold garages and are the town's heaviest.
+A third of the stock cars are left out of the car parks, since the view over the north gate as the truck
+arrives holds 44 of them and is the town's dearest.
 
 ### Named districts
 

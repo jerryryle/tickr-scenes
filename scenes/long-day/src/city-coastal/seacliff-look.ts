@@ -35,5 +35,6 @@ export const SCL_FIELDS: Record<string, string[]> = {
   sclChapel: ["size", "c"],         // a small chapel
   sclRows: ["w", "d", "c"],         // rows of lavender (0) or broom (1)
   sclRail: ["c"],                   // a lantern on the sea wall
+  sclTower: ["c"],                  // a bell tower
   sclBastion: [],                   // the rock the lighthouse stands on
 };

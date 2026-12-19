@@ -66,9 +66,9 @@ function sclCube(s: Batch, b: Rect, y0: number, h: number, wall: number, roof: n
 // A blue dome on a white drum whose windows are lit after dark, r m across its half.
 const SCL_DOME = [[1, 0], [0.9, 0.44], [0.6, 0.8], [0, 1]] as const;
 function sclDome(s: Batch, x: number, y: number, z: number, r: number, c: number, drum = r * 0.42) {
-  s.tubeSeg(x, y + drum / 2, z, r * 0.94, drum, SCL_WHITE, 10);
-  sclGlow(s, () => { for (let k = 0; k < 5; k++) { const a = k * Math.PI * 0.4 + 0.314, q = r * 0.94 * Math.cos(Math.PI / 10) + 0.03, w = r * 0.13, cs = Math.cos(a), sn = Math.sin(a); s.quad([x + sn * q - cs * w, y + drum * 0.3, z + cs * q + sn * w], [x + sn * q + cs * w, y + drum * 0.3, z + cs * q - sn * w], [x + sn * q + cs * w, y + drum * 0.85, z + cs * q - sn * w], [x + sn * q - cs * w, y + drum * 0.85, z + cs * q + sn * w], SCL_LIGHT, -2); } });
-  sclGlow(s, () => s.lathe("sclDome", SCL_DOME, x, y + drum, z, r, r * 0.94, c, 10), -6);
+  s.tubeSeg(x, y + drum / 2, z, r * 0.94, drum, SCL_WHITE, 8);
+  sclGlow(s, () => { for (let k = 0; k < 4; k++) { const a = (k + 0.25) * Math.PI / 2, q = r * 0.94 * Math.cos(Math.PI / 8) + 0.03, w = r * 0.13, cs = Math.cos(a), sn = Math.sin(a); s.quad([x + sn * q - cs * w, y + drum * 0.3, z + cs * q + sn * w], [x + sn * q + cs * w, y + drum * 0.3, z + cs * q - sn * w], [x + sn * q + cs * w, y + drum * 0.85, z + cs * q - sn * w], [x + sn * q - cs * w, y + drum * 0.85, z + cs * q + sn * w], SCL_LIGHT, -2); } });
+  sclGlow(s, () => s.lathe("sclDome", SCL_DOME, x, y + drum, z, r, r * 0.94, c, 8), -6);
   s.cone(x, y + drum + r * 0.94 + r * 0.16, z, r * 0.1, r * 0.4, SCL_WHITE, 4);
 }
 // A vaulted roof along z over b, its round gables at either end.
@@ -80,21 +80,10 @@ function sclVault(s: Batch, b: Rect, y: number, c: number) {
     if (k && k < n) for (const [z, q] of [[b.z0, -1], [b.z1, 1]] as const) s.tri(b.x0, y, z, ax, ay, z, bx, by, z, c, [0, 0, q]);
   }
 }
-// A low tiled roof over b, hipped at both ends.
-function sclHip(s: Batch, b: Rect, y: number, h: number, c: number) {
-  const e = 0.22, x0 = b.x0 - e, x1 = b.x1 + e, z0 = b.z0 - e, z1 = b.z1 + e, alongX = x1 - x0 > z1 - z0, q = Math.min(x1 - x0, z1 - z0) / 2, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-  const [A, B]: [number, number][] = alongX ? [[x0 + q, cz], [x1 - q, cz]] : [[cx, z0 + q], [cx, z1 - q]], K: [number, number][] = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-  K.forEach(([ax, az], i) => {
-    const [bx, bz] = K[(i + 1) % 4], f: [number, number, number] = [[0, 1, -1], [1, 1, 0], [0, 1, 1], [-1, 1, 0]][i] as [number, number, number], near = (x: number, z: number) => (Math.hypot(A[0] - x, A[1] - z) <= Math.hypot(B[0] - x, B[1] - z) ? A : B), p = near(ax, az), r = near(bx, bz), k = shade(c, i % 2 ? 0.94 : 1.04);
-    s.tri(ax, y, az, bx, y, bz, r[0], y + h, r[1], k, f); if (p !== r) s.tri(ax, y, az, r[0], y + h, r[1], p[0], y + h, p[1], k, f);
-  });
-  s.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], SCL_WHITE, -1);
-}
 // Bougainvillea over a wall: it spills from (x, y, z) down `drop` m, about 2 m wide, `o` the way out of the wall.
 function sclBloom(s: Batch, x: number, y: number, z: number, nx: number, nz: number, drop: number, c: number, rnd: SclRnd, k = 1) {
   const a = rnd() * 6, sd = rnd() < 0.5 ? -1 : 1, at = (u: number, v: number, o: number, r: number, col: number, sy: number, t: number) => s.ico(x + nz * u * sd + nx * o, y - v, z - nx * u * sd + nz * o, r * k, col, sy, a + t);
-  at(0, 0.1, 0.1, 1.12, c, 0.72, 0); at(1.15 * k, 0.15, 0.05, 0.85, shade(c, 1.15), 0.72, 1.1); at(0.35 * k, drop * 0.5, 0.02, 0.78, shade(c, 0.88), 1.05, 2.2);
-  if (drop > 1.6) at(-0.1, drop * 0.92, 0, 0.5, c, 1.15, 3.3);
+  at(0, 0.1, 0.1, 1.2, c, 0.72, 0); at(0.8 * k, drop * 0.5, 0.02, 0.9, shade(c, 1.12), 1.05, 2.2);
 }
 // A pot, r across its half and h tall, with a plant in it.
 function sclPot(s: Batch, x: number, y: number, z: number, r: number, h: number, c: number, leaf: number, rnd: SclRnd) {
@@ -115,32 +104,33 @@ function sclLantern(s: Batch, x: number, y: number, z: number, k: number, c = SC
 }
 // A parasol, its top at y + 2.5, over a table.
 function sclParasol(s: Batch, x: number, y: number, z: number, c: number, r = 1.3) {
-  s.cyl(x, y + 1.15, z, 0.05, 2.3, SCL_WOOD, 4); s.cone(x, y + 2.35, z, r, 0.6, c, 8); s.cone(x, y + 2.05 - 0.02, z, r * 0.98, 0.02, shade(c, 1.3), 8, Math.PI); s.cyl(x, y + 0.7, z, 0.45, 0.06, 0xf8f4ea, 5);
+  s.box(x, y + 1.15, z, 0.09, 2.3, 0.09, SCL_WOOD); s.cone(x, y + 2.35, z, r, 0.6, c, 6); s.cone(x, y + 2.03, z, r * 0.98, 0.02, shade(c, 1.3), 6, Math.PI);
 }
 // A timber pergola over x0..x1, z0..z1 with blossom on it, its beams 2.3 m over y.
 function sclPergola(s: Batch, b: Rect, y: number, c: number, rnd: SclRnd) {
   for (const x of [b.x0, b.x1]) s.box(x, y + 1.15, b.z0, 0.14, 2.3, 0.14, SCL_WHITE);
   const n = Math.ceil((b.x1 - b.x0) / 1.5);
   s.box((b.x0 + b.x1) / 2, y + 2.3, b.z0, b.x1 - b.x0 + 0.5, 0.14, 0.14, SCL_WOOD);
-  for (let i = 0; i <= n; i++) s.box(b.x0 + (b.x1 - b.x0) * i / n, y + 2.42, (b.z0 + b.z1) / 2, 0.12, 0.1, b.z1 - b.z0 + 0.5, SCL_WOOD);
-  s.ico(b.x0 + 0.5, y + 2.6, b.z0 + 0.3, 1, c, 0.5, rnd() * 6); s.ico((b.x0 + b.x1) / 2 + 0.2, y + 2.65, b.z1 - 0.4, 0.85, shade(c, 1.15), 0.5, rnd() * 6);
+  for (let i = 0; i <= n; i++) { const x = b.x0 + (b.x1 - b.x0) * i / n; for (const q of [-0.08, 0.08]) s.quad([x - q, y + 2.4, b.z1], [x + q, y + 2.4, b.z1], [x + q, y + 2.4, b.z0 - 0.3], [x - q, y + 2.4, b.z0 - 0.3], SCL_WOOD, -1); }
+  s.ico(b.x0 + 0.7, y + 2.6, b.z0 + 0.5, 1.15, c, 0.5, rnd() * 6);
 }
 // A line of washing from (x0, z) to (x1, z) at y.
 function sclWash(s: Batch, x0: number, x1: number, z: number, y: number, rnd: SclRnd) {
   for (const x of [x0, x1]) s.box(x, y - 0.8, z, 0.08, 1.7, 0.08, SCL_WOOD);
-  s.box((x0 + x1) / 2, y, z, x1 - x0, 0.03, 0.03, 0xf8f4ea);
+  s.wall(x1, z, x0, z, y - 0.03, y, 0xf8f4ea, -1, 0, 1, 0, 1);
   for (let x = x0 + 0.3; x < x1 - 0.9; x += 0.95) { const c = sclPick(rnd, [0xf8f4ea, 0x2f86c8, 0xe8432e, 0xf0b23c, 0xf8f4ea]), h = 0.7 + rnd() * 0.5; s.wall(x + 0.72, z - 0.02, x, z - 0.02, y - h, y, c, -1, 0, 1, 0, 1); s.wall(x, z + 0.02, x + 0.72, z + 0.02, y - h, y, c, -1, 0, 1, 0, 1); }
 }
 
 // ---- houses and shops -----------------------------------------------------------------------------
-// The windows of a wall: side i of b, its storey's floor at y, one every `every` m clear of `keep` (a door's place).
+// The windows of a wall, with a painted tile here and there in place of one: side i of b, its storey's floor at y, one every `every` m clear of `keep` (a door's place).
 function sclWindows(s: Batch, b: Rect, i: number, y: number, every: number, shut: SclPic, rnd: SclRnd, keep = NaN) {
   const len = i % 2 ? b.z1 - b.z0 : b.x1 - b.x0, n = Math.floor((len - 0.5) / every);
   for (let k = 0; k < n; k++) {
     const t = (k + 0.5 - n / 2) * len / n, [x, z, nx, nz] = sclSide(b, i, t, 0.03);
     if (Math.abs(x - keep) < 1.75) continue;
     const q = rnd();
-    if (i % 2 || q < 0.25) sclPic(s, x, y + 0.75, z, nx, nz, 0.95, 1.85, "arch", q * 7 % 1 < 0.6); else sclPic(s, x, y + 0.6, z, nx, nz, 1.85, 2.1, shut, q * 7 % 1 < 0.6);
+    const lit = q * 7 % 1 < 0.8;
+    if (q > 0.82) sclPic(s, x, y + 0.95, z, nx, nz, 1.7, q > 0.91 ? 1.3 : 1.7, q > 0.955 ? "fish" : q > 0.91 ? "boat" : "sun", true); else if (i % 2 || q < 0.22) sclPic(s, x, y + 0.75, z, nx, nz, 0.95, 1.85, "arch", lit); else sclPic(s, x, y + 0.6, z, nx, nz, 1.85, 2.1, shut, lit);
   }
 }
 // What stands on a roof r at y: a dome, a vault, tiles, or a terrace with a pergola, a parasol or washing.
@@ -175,7 +165,7 @@ function sclHouse(s: Batch, R: Recipe, b: Rect, rnd: SclRnd) {
   const u: Rect = { x0: left ? b.x0 : b.x1 - uw, x1: left ? b.x0 + uw : b.x1, z0: b.z1 - deep, z1: b.z1 }, q = rnd();
   u.z1 -= 0.02;
   if (q < 0.2 && uw < 6.5) { const t = sclWalls(s, u, y1, 2.5, wall); sclVault(s, u, t, shade(wall, 1.03)); }
-  else if (q < 0.34) { const t = sclWalls(s, u, y1, 2.7, wall); sclHip(s, u, t, 1.2, sclPick(rnd, [SCL_CLAY, 0xd07a48, 0xb55a38])); }
+  else if (q < 0.34) { const t = sclWalls(s, u, y1, 2.6, wall); s.prism((u.x0 + u.x1) / 2, t + 0.6, (u.z0 + u.z1) / 2, uw + 0.4, 1.2, deep + 0.4, sclPick(rnd, [SCL_CLAY, 0xd07a48, 0xb55a38])); }
   else sclTop(s, u, sclCube(s, u, y1, 2.45, wall, roof, true), wall, rnd, blue);
   for (const i of [2, 0]) sclWindows(s, u, i, y1 + 0.05, 2.7, shut, rnd);
   // The terrace in front of it.
@@ -213,9 +203,9 @@ function sclShop(s: Batch, R: Recipe, b: Rect, rnd: SclRnd) {
 const sclHash = (a: number, b: number) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 function sclLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   const L = Math.hypot(hx - x, hz - z) || 1, ux = (hx - x) / L, uz = (hz - z) / L, c = SCL_BLOOMS[Math.floor(sclHash(DC.cx * 60 + x, DC.cz * 60 + z) * 5)], bx = x - ux * 0.75, bz = z - uz * 0.75, yaw = Math.atan2(-uz, ux);
-  s.cyl(x, 4.05, z, 0.1, 7.9, SCL_WHITE, 5); s.cyl(x, 0.75, z, 0.18, 1.3, SCL_BLUES[0], 6);
+  s.cyl(x, 4.05, z, 0.11, 7.9, SCL_WHITE, 4); s.cyl(x, 0.75, z, 0.2, 1.3, SCL_BLUES[0], 4);
   s.box((bx + hx) / 2, 7.95, (bz + hz) / 2, L + 0.95, 0.12, 0.12, SCL_BLUES[0], yaw);
-  sclGlow(s, () => s.cyl(hx, 7.3, hz, 0.28, 0.7, SCL_LIGHT, 6)); s.cone(hx, 7.82, hz, 0.46, 0.4, SCL_BLUES[0], 6);
+  sclLantern(s, hx, 7.3, hz, 1.6);
   s.ico(x - ux * 0.35, 4.9, z - uz * 0.35, 0.5, c, 0.85, x + z);
 }
 
@@ -230,7 +220,7 @@ function sclYard(r: Recipe, _g: Batch, s: Batch, rnd: SclRnd) {
   const spots = [x0 + 0.9, x1 - 0.9].filter((x) => Math.abs(x - dx) > 2.1);
   spots.forEach((x, i) => {
     const q = (c + i) % 4;
-    if (q < 2) { s.ico(x, 1.25, 0.6, 0.85, bloom, 0.8, rnd() * 6); s.ico(x + (x < dx ? 0.85 : -0.85), 1.1, 0.5, 0.6, shade(bloom, 1.15), 0.85, rnd() * 6); s.ico(x - 0.1, 0.55, 0.28, 0.45, shade(bloom, 0.9), 1.1, rnd() * 6); }
+    if (q < 2) { s.ico(x, 1.25, 0.6, 0.85, bloom, 0.8, rnd() * 6); s.ico(x + (x < dx ? 0.85 : -0.85), 1.1, 0.5, 0.6, shade(bloom, 1.15), 0.85, rnd() * 6); }
     else if (q === 2) for (let k = 0; k < 3; k++) s.cone(x + (k - 1) * 0.62, 1.25, 1.1, 0.42, 1.5, k % 2 ? 0x9a78d8 : 0x7f5cc8, 5, 0, rnd() * 6);
     else sclPot(s, x, 1.02, 0.49, 0.3, 0.55, sclPick(rnd, [blue, SCL_CLAY, 0xf0b23c]), sclPick(rnd, [SCL_LEAF, bloom]), rnd);
   });
@@ -266,7 +256,7 @@ function sclPots(r: Recipe, _g: Batch, s: Batch, rnd: SclRnd) {
 // A café table under a parasol with a lit rim, and two blue chairs.
 function sclCafe(r: Recipe, _g: Batch, s: Batch) {
   const c = SCL_SHADES[(r.c as number) % 4]; pavementObstacle(0, 0, 0.95);
-  sclParasol(s, 0, CURB_H, 0, c, 1.25); sclGlow(s, () => s.ico(0, CURB_H + 0.88, 0, 0.12, SCL_LIGHT));
+  sclParasol(s, 0, CURB_H, 0, c, 1.25); s.cyl(0, CURB_H + 0.7, 0, 0.45, 0.06, 0xf8f4ea, 5); sclGlow(s, () => s.ico(0, CURB_H + 0.88, 0, 0.12, SCL_LIGHT));
   for (const k of [-1, 1]) { s.box(k * 0.68, CURB_H + 0.45, 0, 0.36, 0.06, 0.36, SCL_BLUES[0]); s.box(k * 0.85, CURB_H + 0.7, 0, 0.05, 0.5, 0.36, SCL_BLUES[0]); }
 }
 // A painted fishing boat ashore on chocks, full of flowers, or with its lamp lit; along x.
@@ -277,7 +267,7 @@ function sclBoat(r: Recipe, _g: Batch, s: Batch, rnd: SclRnd) {
     s.tri(...lo(p), ...lo(q), ...mi(q), hull, f); s.tri(...lo(p), ...mi(q), ...mi(p), hull, f); s.tri(...mi(p), ...mi(q), ...hi(q), 0xf8f4ea, f); s.tri(...mi(p), ...hi(q), ...hi(p), 0xf8f4ea, f);
     if (i < 4) s.tri(T[0][0], y + 0.72, 0, p[0], y + 0.72, p[2] * 0.95, q[0], y + 0.72, q[2] * 0.95, SCL_WOOD); });
   for (const x of [-0.8, 0.8]) s.box(x, CURB_H + 0.2, 0, 0.18, 0.4, 0.9, SCL_WOOD);
-  for (let i = 0; i < 4; i++) s.ico(-1.05 + i * 0.62, y + 0.95, (i % 2 ? 0.12 : -0.12), 0.4, SCL_BLOOMS[(c + i) % 5], 0.8, rnd() * 6);
+  for (let i = 0; i < 3; i++) s.ico(-1 + i * 0.8, y + 0.95, (i % 2 ? 0.12 : -0.12), 0.4, SCL_BLOOMS[(c + i) % 5], 0.8, rnd() * 6);
   s.cyl(L - 0.45, y + 1.35, 0, 0.04, 1.2, SCL_WOOD, 4); sclLantern(s, L - 0.45, y + 2, 0, 0.9, hull);
 }
 // A dock's wall: painted seas over its shut doors, a tiled sun and lanterns between them (L: its layout; `top`: its roof).
@@ -290,11 +280,12 @@ function sclDock(r: Recipe, _g: Batch, s: Batch) {
   const room = Math.min(3.4, top - y - 0.5), W = room * 3.85;
   if (room > 1.2) for (let a = L.a0 + W / 2 + 0.5, i = 0; a + W / 2 < L.a1; a += W + 1.4, i++) { const [x, z] = at(a, L.wall - 0.21); sclPic(s, x, y, z, nx, nz, W, room, sclHash(L.look * 991, i) < 0.3 ? "name" : "sea", true); }
 }
-// Painted seas high on the walls of a works, a shed or a dock, lit after dark: not on side `skip`, which has its own.
+// Painted seas on the walls of a works, a shed or a dock, lit after dark: high over the doors of its front, and from
+// 1 m up on the others, where a camera at the kerb sees them. Side `skip` has its own.
 function sclMural(s: Batch, t: Trim, skip: number) {
   for (let i = 0; i < 4; i++) {
     const len = i % 2 ? t.z1 - t.z0 : t.x1 - t.x0, h = Math.min(4.2, t.top - 3.7, (len - 1) / 3.85), w = h * 3.85, n = Math.floor((len - 1) / (w + 1.5)) || 1;
-    if (i !== skip && h > 1.4) for (let k = 0; k < n; k++) { const [x, z, nx, nz] = sclSide(t, i, (k + 0.5 - n / 2) * len / n, 0.11); sclPic(s, x, t.top - h - 0.45, z, nx, nz, w, h, "sea", true); }
+    if (i !== skip && h > 1.4) for (let k = 0; k < n; k++) { const [x, z, nx, nz] = sclSide(t, i, (k + 0.5 - n / 2) * len / n, 0.11); sclPic(s, x, i === t.front ? t.top - h - 0.45 : 1, z, nx, nz, w, h, "sea", true); }
   }
 }
 // A chapel: a vaulted nave with a bell gable over its door, and a blue dome behind. It faces local -z.
@@ -337,27 +328,38 @@ function sclSails(b: Batch) {
 // The windmills stand on the headland's lawn and at the ends of three streets, past East Road; the yaw is the way the sails face.
 export const SCL_MILLS: [x: number, z: number, yaw: number][] = [[-574, 30, Math.PI], [-556, 36, Math.PI], [-538, 40, Math.PI], [757, 165, Math.PI], [757, 57, Math.PI], [757, -171, Math.PI]];
 export const SCL_CHURCH: [number, number, number] = [-490, 2, -Math.PI / 2];
+// A bell tower 25 m tall on (x, z): three storeys with a blue band over each, a clock on every side of the
+// third, and a belfry under a dome or a tiled cap. After dark its windows, clocks, bands and belfry shine.
+const sclClock = (b: Batch, x: number, z: number, r: number, w: number, c: number) => { b.cyl(x, 15, z, r, w, c, 10, Math.PI / 2); b.cyl(x, 15, z, r, w, c, 10, 0, Math.PI / 2); };
+const sclCross = (b: Batch, x: number, y: number, z: number, w: number, h: number, d: number, c: number) => { b.box(x, y, z, w, h, d, c); b.box(x, y, z, d, h, w, c); };
+function sclTower(b: Batch, x: number, z: number, c: number) {
+  const blue = SCL_BLUES[c % 4];
+  for (let k = 0; k < 3; k++) { const y = 6 * k, w = 5.6 - k * 0.6; b.box(x, y + (k ? 3 : 2), z, w, k ? 6 : 8, w, k % 2 ? [0xe9e0cc, 0xf6b8a4, 0xf4d078, 0x9cc8e4][c % 4] : SCL_WHITE); b.box(x, y + 6, z, w + 0.5, 0.4, w + 0.5, blue); if (k < 2) sclCross(b, x, y + 3, z, w + 0.1, 2.6, 1.3, blue); }
+  sclClock(b, x, z, 1.75, 4.6, blue); sclClock(b, x, z, 1.45, 4.7, SCL_WHITE);
+  for (const p of [-1, 1]) for (const q of [-1, 1]) b.box(x + p * 1.6, 20.1, z + q * 1.6, 0.8, 3.6, 0.8, SCL_WHITE);
+  b.cone(x, 20, z, 1.1, 1.9, 0xe8b040, 6); b.box(x, 22, z, 4.5, 0.4, 4.5, SCL_WHITE);
+  if (c % 3 === 2) b.cone(x, 24, z, 3.4, 3.6, SCL_CLAY, 4, 0, Math.PI / 4); else b.lathe("sclDome", SCL_DOME, x, 22.2, z, 2.2, 2.6, blue, 8);
+}
+function sclTowerLights(b: Batch, x: number, z: number) {
+  for (let k = 0; k < 3; k++) { const w = 5.6 - k * 0.6; b.box(x, 6 * k + 6, z, w + 0.6, 0.22, w + 0.6, 0xffd890); if (k < 2) sclCross(b, x, 6 * k + 3, z, w + 0.16, 2, 0.8, 0xffc860); }
+  sclClock(b, x, z, 1.3, 4.8, 0xfff0c0); b.box(x, 20, z, 1.9, 2.4, 1.9, 0xffc060);
+}
 // The church on the headland, the town's largest dome, with a bell tower beside it.
 function sclChurch(b: Batch) {
   sclChapel(b, 1.75, SCL_BLUES[0]);
   // (A landmark's material has no panel, so its door and windows are boxes.)
   b.box(0, 2.5, -6.36, 2.9, 5, 0.2, SCL_BLUES[0]); b.cyl(0, 5, -6.36, 1.45, 0.2, SCL_BLUES[0], 10, Math.PI / 2); b.cyl(0, 8.3, -6.36, 0.8, 0.2, SCL_BLUES[1], 8, Math.PI / 2);
   for (const z of [-3.1, 1.4]) for (const q of [-1, 1]) b.box(q * 4.56, 3.4, z, 0.08, 3.1, 1.8, SCL_BLUES[0]);
-  for (const y of [3, 9, 15]) for (const q of [-1, 1]) b.box(-9, y, -2 + q * 2.2, 1.3, 2.6, 0.16, SCL_BLUES[0]);
-  for (let k = 0; k < 3; k++) { const y = 6 * k, w = 4.4 - k * 0.5; b.box(-9, y + 3, -2, w, 6, w, k % 2 ? 0xe9e0cc : SCL_WHITE); b.box(-9, y + 6, -2, w + 0.5, 0.4, w + 0.5, SCL_BLUES[0]); }
-  for (const x of [-1, 1]) for (const z of [-1, 1]) b.box(-9 + x * 1.2, 20.1, -2 + z * 1.2, 0.7, 3.6, 0.7, SCL_WHITE);
-  b.cone(-9, 20, -2, 0.9, 1.7, 0xe8b040, 7); b.box(-9, 22, -2, 3.6, 0.4, 3.6, SCL_WHITE); b.lathe("sclDome", SCL_DOME, -9, 22.2, -2, 1.7, 2, SCL_BLUES[0], 10);
+  sclTower(b, -9, -2, 0);
 }
 function sclChurchLights(b: Batch) {
   for (const z of [-3.1, 1.4]) for (const q of [-1, 1]) b.box(q * 4.56, 3.4, z, 0.1, 2.6, 1.3, 0xffc860);
   for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + 0.39; b.box(Math.sin(a) * 4.5, 9.3, 8.9 + Math.cos(a) * 4.5, 0.5, 1.4, 0.5, 0xffc860, a); }
-  b.box(-9, 20, -2, 1.5, 2, 1.5, 0xffc060); for (const y of [3, 9, 15]) for (const q of [-1, 1]) b.box(-9, y, -2 + q * 2.25, 0.8, 2, 0.2, 0xffc860);
+  sclTowerLights(b, -9, -2);
 }
 // A triangle seen from both sides, `f` the way one of them faces.
 const sclTwo = (b: Batch, p: number[], c: number, f: [number, number, number]) => { const [x, y, z, u, v, w, q, r, s] = p; b.tri(x, y, z, u, v, w, q, r, s, c, f); b.tri(x, y, z, u, v, w, q, r, s, c, [-f[0], -f[1], -f[2]]); };
 const SCL_RINGS: [x: number, z: number, y: number, r: number][] = [[-640, 57, 78, 26], [-300, 0, 92, 60], [-10, 57, 42, 55], [305, -60, 78, 60], [-400, 560, 26, 60], [200, 520, 26, 70], [-300, -600, 26, 60]];
-// A paper kite with a tail, flying over the parks and the beaches.
-const SCL_KITES: [x: number, z: number, y: number][] = [[-505, -12, 80], [-540, -8, 84], [30, 0, 33], [62, 12, 36], [-600, 600, 17], [-590, -640, 17]];
 
 export const SCL_DRESS: CityDress = {
   building(s, R, b, rnd) { if (R.use === "shop") sclShop(s, R, b, rnd); else sclHouse(s, R, b, rnd); },
@@ -376,6 +378,7 @@ export const SCL_DRESS: CityDress = {
     sclChapel: (r, _g, s) => sclChapel(s, r.size as number, SCL_BLUES[(r.c as number) % 4]),
     sclRail,
     sclBastion,
+    sclTower: (r, _g, s) => { sclTower(s, 0, 0, r.c as number); sclGlow(s, () => sclTowerLights(s, 0, 0)); },
     // (Blue and white pennants with bulbs among them, or coloured lanterns.)
     sclString(r, _g, s) {
       const l = r.kind === 1;
@@ -394,16 +397,16 @@ export const SCL_DRESS: CityDress = {
     // (A gull, its wings raised.)
     { n: SCL_RINGS.length * 5, draw(b) { for (const k of [-1, 1]) { sclTwo(b, [0.35, 0, 0, -0.35, 0, 0, -0.1, 0.35, k], 0xf8f8f4, [0, 1, 0]); sclTwo(b, [0.2, 0.3, k * 0.85, -0.3, 0.33, k * 0.95, -0.55, 0.15, k * 2], 0xc8ccd0, [0, 1, 0]); } b.ico(0, 0, 0, 0.24, 0xf8f8f4, 0.8); },
       pose(t, i, p) { const [x, z, y, r] = SCL_RINGS[Math.floor(i / 5)], k = i % 5, w = 8.4 / r * (i % 2 ? 1 : -1), a = t * w + k * 1.3 + i, q = r * (0.7 + 0.12 * k); p.x = x + Math.cos(a) * q; p.z = z + Math.sin(a) * q; p.y = y + k * 1.6 + Math.sin(t * 0.4 + i) * 2; p.yaw = -a - Math.sign(w) * Math.PI / 2; p.roll = 0.35 * Math.sign(w) + 0.2 * Math.sin(t * 3.1 + i); p.scale = 1.25; } },
-    { n: SCL_KITES.length, draw(b) { const K = [[0, 1.7], [1.2, 0.4], [0, -1.5], [-1.2, 0.4]]; K.forEach(([y, z], i) => { const [v, w] = K[(i + 1) % 4]; sclTwo(b, [0, 0.4, 0, 0, z, y, 0, w, v], SCL_SHADES[i], [1, 0, 0]); sclTwo(b, [0, -1.6 - i * 0.8, 0, 0.1, -2.3 - i * 0.8, 0.4, 0.1, -2.3 - i * 0.8, -0.4], SCL_SHADES[i], [1, 0, 0]); }); },
-      pose(t, i, p) { const [x, z, y] = SCL_KITES[i]; p.x = x + Math.sin(t * 0.31 + i * 2) * 7; p.z = z + Math.cos(t * 0.23 + i) * 4; p.y = y + Math.sin(t * 0.5 + i) * 2.2; p.yaw = Math.sin(t * 0.4 + i) * 0.5 + i; p.roll = Math.sin(t * 0.9 + i) * 0.3; p.pitch = 0.35; p.scale = 1.5; } },
     // The lighthouse's two beams, which sweep over the town and the sea.
     { n: 2, beam: true, draw: (b) => moverBeam(b, 420, 1, 11, 0x6a6250), pose(t, i, p) { p.x = -646; p.z = 57; p.y = 94; p.yaw = t * 0.42 + i * Math.PI; p.pitch = -Math.PI / 2 - 0.045; } },
   ],
-  // Open sea to the west with three islands on it, and dry hills to the east.
+  // Open sea to the west with three islands on it, and dry hills to the east, with villages whose lights
+  // shine on them after dark.
   backdrop(b, B) {
-    const land = (a0: number, a1: number, h: number, c: number, k: number) => { const n = 14; for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, a = a0 + (a1 - a0) * u, [x, z] = B.at(a), t = Math.max(3, h * (Math.sin(u * Math.PI) ** 0.7) * (0.72 + 0.28 * Math.sin(u * 17 + k))); b.box(x, t / 2 - 1, z, B.R * Math.abs(a1 - a0) / n * 1.15, t, 14, B.haze(c, 0.45), -a + Math.PI / 2); } };
+    const lights = (a: number, d: number, h: number, n: number) => { for (let k = 0; k < n; k++) { const q = a + (B.rnd() - 0.5) * 0.05, [x, z] = B.at(q, d); B.glow.box(x, 4 + h * B.rnd(), z, 4, 4, 5, sclPick(B.rnd, [0xffc860, 0xffe0a0, 0xf09040]), -q); } };
+    const land = (a0: number, a1: number, h: number, c: number, k: number) => { const n = 14; for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, a = a0 + (a1 - a0) * u, [x, z] = B.at(a), t = Math.max(3, h * (Math.sin(u * Math.PI) ** 0.7) * (0.72 + 0.28 * Math.sin(u * 17 + k))); b.box(x, t / 2 - 1, z, B.R * Math.abs(a1 - a0) / n * 1.15, t, 14, B.haze(c, 0.45), -a + Math.PI / 2); if (i % 2) lights(a, B.R - 9, t * 0.5, 4); } };
     land(2.72, 2.95, 46, 0x5f86a8, 1); land(3.1, 3.2, 26, 0x5f86a8, 3); land(3.3, 3.62, 64, 0x557ca0, 5);
-    for (let i = 0; i < 70; i++) { const a = -2.15 + 4.3 * (i + 0.5) / 70, [p, q] = B.at(a, B.R + 120), h = (30 + 44 * (0.5 + 0.5 * Math.sin(a * 5 + 1) * Math.sin(a * 3.1))) * Math.cos(a * 0.72) ** 0.6; b.box(p, h / 2, q, (B.R + 120) * 4.3 / 70 * 1.1, h, 20, B.haze(0x86905e, 0.72), -a + Math.PI / 2); }
+    for (let i = 0; i < 70; i++) { const a = -2.15 + 4.3 * (i + 0.5) / 70, [p, q] = B.at(a, B.R + 120), h = (30 + 44 * (0.5 + 0.5 * Math.sin(a * 5 + 1) * Math.sin(a * 3.1))) * Math.cos(a * 0.72) ** 0.6; b.box(p, h / 2, q, (B.R + 120) * 4.3 / 70 * 1.1, h, 20, B.haze(0x86905e, 0.72), -a + Math.PI / 2); if (i % 3 !== 1) lights(a, B.R + 108, h * 0.75, 5); }
   },
   sea: { lighthouse: { at: { x: -646, z: 57, y: 62.1, size: 1.55 }, bands: [0xf3efe4, 0x1f5fae] } },
 };
