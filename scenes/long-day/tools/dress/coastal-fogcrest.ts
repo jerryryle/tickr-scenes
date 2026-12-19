@@ -27,6 +27,8 @@ D.edit((r) => {
   if (r.k === "tree" && DOORS.some((d) => Math.hypot(x - d.x, z - d.z) < 20)) r.kind = FIRS.has(treeKey(r)) ? 2 : 0;
   if (ROOM.some(([[a, b], q]) => Math.hypot(x - a, z - b) < q)) return false;
 });
+// Pictures on the stair towers of the garages' roofs.
+for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "garage") D.addToBlock(b.id, "fogGarage", r.at as [number, number, number], { side: r.side });
 D.addToStreet(213, "fogBridge", [-51, 339, 0], { side: 0 });
 D.addToBlock(201, "fogHall", FOG_AT.hall);
 D.addToBlock(32, "fogRound", FOG_AT.round);

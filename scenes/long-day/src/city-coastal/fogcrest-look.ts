@@ -38,6 +38,7 @@ export const FOG_FULL = [145.79, 501.63, 144.43, -318.03, 140.45, -291, 149.83, 
 // name starts with "fog" and then a capital.
 export const FOG_FIELDS: Record<string, string[]> = {
   fogSide: ["w", "top", "use"],      // the side wall of a corner building on its other street: its width, its height, and whose front it wears
+  fogGarage: ["side"],               // the stair tower on a garage's roof
   fogShoal: ["half", "c"],           // paper fish and whales on a string across a street
   fogPortal: ["half"],               // a small red bridge's tower over a street, its cables strung with bulbs
   fogTub: ["c"],                     // a tub of hydrangeas and a globe lamp on the pavement

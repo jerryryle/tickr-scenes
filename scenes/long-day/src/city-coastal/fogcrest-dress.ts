@@ -250,15 +250,6 @@ function fogLot(r: Recipe, _g: Batch, s: Batch, rnd: FogRnd, t: Trim) {
   else if (!FOG_FULL.includes(r.at![0])) use === "shop" ? fogShop(s, t, t.front, wall, rnd) : fogTower(s, t, rnd);
 }
 
-// On a garage's roof the stair tower has a picture on each side of its door and a sun over it.
-function fogGarage(r: Recipe, s: Batch) {
-  const side = r.side as number, top = GARAGE_H + 3.62, t: Trim = { ...frontRect(side, 29.5, 35.5, 40.2, 41.97), top, high: top, front: FACE_OF[side] };
-  fogFront(s, t, t.front, (L) => {
-    for (const k of [-1, 1]) { const m = L / 2 + k * 1.82, y = GARAGE_H + 1; fogRect(s, m - 1.12, y - 0.1, m + 1.12, y + 1.4, -0.04, FOG_C); fogPic(s, m - 1.02, m + 1.02, y, y + 1.3, -0.07, k + 1); }
-    fogSunBack(s, L / 2, top, 2.4);
-  });
-}
-
 // ---- the streetlight ---------------------------------------------------------------------------------
 // A post in the bridge's red with a curled arm, a globe over the road and two at its neck.
 function fogLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
@@ -297,6 +288,14 @@ const FOG_DRAWS: CityDress["draws"] = {
   fogRound(_r, _g, s) { s.cyl(0, CURB_H + 0.2, 0, 6.4, 0.4, 0xe8dcc8, 14); pavementObstacle(0, 0, 6.6); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.3; fogLight(s, Math.cos(a) * 6, CURB_H + 0.7, Math.sin(a) * 6, 0.34); } },
   fogMast(r, _g, s) { const R = r.r as number; pavementObstacle(0, 0, R); fogBeds(s, R + 0.6, R + 0.6, 9); },
 
+  // On a garage's roof (a recipe, since a garage's chunk is often too full for trim) the stair tower has a picture on each side of its door and a sun over it.
+  fogGarage(r, _g, s) {
+    const side = r.side as number, top = GARAGE_H + 3.62, t: Trim = { ...frontRect(side, 29.5, 35.5, 40.2, 41.97), top, high: top, front: FACE_OF[side] };
+    fogFront(s, t, t.front, (L) => {
+      for (const k of [-1, 1]) { const m = L / 2 + k * 1.82, y = GARAGE_H + 1; fogRect(s, m - 1.12, y - 0.1, m + 1.12, y + 1.4, -0.04, FOG_C); fogPic(s, m - 1.02, m + 1.02, y, y + 1.3, -0.07, k + 1); }
+      fogSunBack(s, L / 2, top, 2.4);
+    });
+  },
   fogSide(r, _g, s, rnd) {
     const h = r.w as number / 2, top = r.top as number, t: Trim = { x0: -h, x1: h, z0: 0, z1: 1, top, high: top, front: 2 };
     if (r.use === "shop") { fogShop(s, t, 2, 0x7a3040, rnd); return; }
@@ -409,9 +408,9 @@ function fogCarousel(b: Batch) {
 function fogSerpent(b: Batch) {
   const R = 11, at = (a: number) => [Math.cos(a) * R, Math.sin(a) * R];
   fogGlow(b, () => {
-    for (let i = 0; i < 25; i++) {
-      const a = 0.75 + i * 0.18, [x, z] = at(a), r = 1 - i * 0.02, y = Math.abs(Math.sin(i * 0.63)) * (3 - i * 0.06) - 0.9;
-      b.ico(x, y, z, r, i % 2 ? 0x1fb08a : 0x2fc4b0, 0.9, i); b.cone(x, y + r, z, 0.45, 1, FOG_G, 4);
+    for (let i = 0; i < 40; i++) {
+      const a = 0.45 + i * 0.11, [x, z] = at(a), r = 1.35 - i * 0.02, y = Math.abs(Math.sin(i * 0.4)) * 2.6 - 0.9;
+      b.ico(x, y, z, r, i % 2 ? 0x1fb08a : 0x2fc4b0, 1, i); if (i % 2) b.cone(x, y + r, z, 0.45, 1, FOG_G, 4);
     }
     // (Its neck and head, which look the way it swims.)
     const [x, z] = at(0.25); b.tubeSeg(x, 1.6, z, 0.75, 5.2, 0x2fc4b0, 7); b.ico(x + 0.35, 4.6, z - 1.0, 1.35, 0x2fc4b0, 0.85); b.box(x + 0.5, 4.2, z - 2.5, 1.3, 0.8, 1.8, 0x1fb08a);
@@ -452,7 +451,7 @@ export const FOG_DRESS: CityDress = {
     house: (r, _g, s, rnd, t) => fogHouse(s, t, r.wall as number, rnd), closeHouse: (r, _g, s, rnd, t) => fogHouse(s, t, r.wall as number, rnd),
     court: (r, _g, s, rnd, t) => fogCourt(s, r, t, rnd), shop: (r, _g, s, rnd, t) => { if (t.front >= 0) fogShop(s, t, t.front, r.wall as number, rnd); },
     warehouse(_r, _g, s, rnd, t) { for (let f = 0; f < 4; f++) fogHallSide(s, t, f, rnd, CURB_H + (f === t.front ? 5.2 : 1.6)); },
-    dock: fogDock, garage: (r, _g, s) => fogGarage(r, s),
+    dock: fogDock,
   },
   lamp: fogLamp,
   backdrop: fogSky,
