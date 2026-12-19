@@ -476,6 +476,9 @@ street has a painted picture on it. Its drawing is in `src/city-port/gray-haven-
    Walk on 1st St has the ribs alone, and the Fish Market on 2nd St has mostly fish.
 4. **On the ground.** Boats on props, nets on racks, stacks of lobster pots and rocking harbour buoys stand
    where the pavements and the ground behind them are free. Shoals of fish are painted on the pavements.
+   A street that none of the recorded drives takes is a quiet one (`gryQuiet` in the script). It has no
+   boats, racks or shoals, at most one pot or buoy at each kerb and at most two pictures on a wall, because
+   such streets are mostly drawn from far off as the truck comes into town.
 5. **Landmarks.** A lighthouse with a turning beam and two trawlers on cradles stand on roofs. Their sites are
    the ones that the truck's recorded drives (`tools/dress/kit.ts` `use`) have most often in plain sight.
 6. **The backdrop.** Lighthouses, trawlers, whales' tails and skippers stand in the mist at the ends of the
