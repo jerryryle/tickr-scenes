@@ -35,7 +35,7 @@ for (const [st] of D.busiest(320)) for (const f of [2 * st.id, 2 * st.id + 1]) {
   if (D.G.faceBlock[f] < 0 || !D.G.blocks[D.G.faceBlock[f]].inCity) continue;
   D.kerbSpots(f, { r: 0.5, out: 0.7, every: 12, max: 3 }).forEach((p, i) => D.addToStreet(st.id, "golBarrel", [p[0], p[1], p[2]], { c: FLOWERS[(st.id + i) % 4] }));
 }
-// The landmarks (golden-hollow-dress.ts marks): giant casks on roofs, or on tall legs on open ground. They stand
+// The landmarks (golden-hollow-dress.ts marks): giant casks on roofs, or on legs on open ground. They stand
 // where a search found the clearest view of them from the streets the truck drives, over the roofs between.
 // [x, z, turn, the roof's height, or 0 on the ground]
 D.cap = Infinity;
@@ -43,7 +43,7 @@ const VATS: [number, number, number, number][] = [
   [249.4, -413.8, 3.21, 0], [379.5, -318.7, 1.59, 4.4], [219.1, -303.5, -0.83, 0], [243.9, 639.3, -0.14, 11.2], [383.2, 493.4, 0.19, 14.6], [22.8, -477.8, 1.14, 0], [554.3, 503.8, 1.63, 0],
   [-30.3, -640.5, 1.97, 0], [391.8, -519.8, 3.1, 7.8], [470.8, -124.2, -1.21, 7.8], [-166.8, -225.2, 1.41, 0], [132.8, -443.5, -0.13, 0], [220.3, -64, 2.89, 0], [101, -287.1, -0.01, 0],
 ];
-for (const [x, z, h, y] of VATS) D.addToBlock(D.blockAt(x, z)!.id, "golDeck", [x, z, h], { y: y || 0.15, leg: y ? 2.6 : 11 });
+for (const [x, z, h, y] of VATS) D.addToBlock(D.blockAt(x, z)!.id, "golDeck", [x, z, h], { y: y || 0.15, leg: y ? 2.6 : 5 });
 const taken = (x: number, z: number) => VATS.some((p) => Math.hypot(p[0] - x, p[1] - z) < 6.5);
 // The vineyards outside the south and north edges, in pieces of up to nine rows, clear of the gates' roads
 // (x 9, 305 and 543).

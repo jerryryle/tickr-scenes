@@ -176,8 +176,8 @@ function golLow(s: Batch, x: number, z: number, w: number, kind: number, rnd: Go
     return;
   }
   for (const u of [-0.5, 0, 0.5]) golQuad(s, [x + u * w - 0.07, CURB_H + 0.3, z], [x + u * w + 0.07, CURB_H + 0.3, z], [x + u * w + 0.07, y + 0.8, z], [x + u * w - 0.07, y + 0.8, z], GOL_CREAM, [0, 0, -1]);
-  golLeaf(s, x - w / 2, x + w / 2, z, 0.35, y - 0.2, 0.95, rnd, 1.3); golLine(s, x - w / 2, x + w / 2, y - 0.4, z - 0.03, 0.1);
-  for (let a = x - w / 2 + 0.5; a < x + w / 2; a += 0.9) golDrop(s, a, y - 0.15, z - 0.2, 0.24, -0.75, K.hang[a > x ? 1 : 0], a);
+  golLeaf(s, x - w / 2, x + w / 2, z, 0.35, y - 0.2, 0.95, rnd, 2); golLine(s, x - w / 2, x + w / 2, y - 0.4, z - 0.03, 0.1);
+  for (let a = x - w / 2 + 0.5; a < x + w / 2; a += 1) golDrop(s, a, y - 0.15, z - 0.2, 0.24, -0.75, K.hang[a > x ? 1 : 0], a);
 }
 // A box of flowers on a wall at z, under a window.
 function golBox(s: Batch, x: number, z: number, c: number, rnd: GolRnd) {
@@ -239,11 +239,11 @@ const golLot: TrimDrawer = (r, _g, s, rnd, t) => {
   const w = t.x1 - t.x0;
   golDoorsNear(r, t); golWall(2, w / 2, (t.z1 - t.z0) / 2, (t.x0 + t.x1) / 2);
   if (r.use === "works") { golBarn(s, r, t, rnd); return; }
-  if (w < 4) return;
+  if (w < (r.use === "house" ? 2.5 : 4)) return;
   if (r.use === "house") {
     golHouse(s, t, rnd);
     // (A vine or a trellis up each side wall, which the camera at a stop often sees more of than the front.)
-    if (t.z1 - t.z0 > 4) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => { if (rnd() < 0.6) golLow(s, (q.x0 + q.x1) / 2, q.z0 - 0.04, Math.min(3, q.x1 - q.x0 - 1), 5, rnd); else golClimb(s, q.x0 + (q.x1 - q.x0) * (rnd() < 0.5 ? 0.5 : 0.12), q.z0 - 0.02, Math.min(t.top - 0.3, CURB_H + 3 + rnd() * 2), rnd, GOL_FLOWERS[Math.floor(rnd() * 4)]); golLine(s, q.x0 + 0.05, q.x1 - 0.05, t.top - 0.42, q.z0 - 0.085); });
+    if (t.z1 - t.z0 > 3) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => { if (rnd() < 0.6) golLow(s, (q.x0 + q.x1) / 2, q.z0 - 0.04, Math.min(3, q.x1 - q.x0 - 1), 5, rnd); else golClimb(s, q.x0 + (q.x1 - q.x0) * (rnd() < 0.5 ? 0.5 : 0.12), q.z0 - 0.02, Math.min(t.top - 0.3, CURB_H + 3 + rnd() * 2), rnd, GOL_FLOWERS[Math.floor(rnd() * 4)]); golLine(s, q.x0 + 0.05, q.x1 - 0.05, t.top - 0.42, q.z0 - 0.085); });
     return;
   }
   if (r.use === "shop" || r.use === "pavilion" || r.use === "tower") {

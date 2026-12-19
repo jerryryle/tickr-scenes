@@ -415,7 +415,7 @@ The script fills the open ground behind the busiest pavements with farm stalls r
 42nd St, fruit crates on Pine and Oak Aves, and short vine rows elsewhere. Windpumps stand on 26 of
 the strips. The vineyards lie outside the north and south edges.
 
-The landmarks are giant wine casks, on roofs and on tall legs. They stand on the 14 places that a search
+The landmarks are giant wine casks, on roofs and on legs of their own. They stand on the 14 places that a search
 over the streets the truck drives and the roofs between found to be in the clearest view.
 
 After dark the beam of each arcade glows orange over its lanterns, and a line of warm light runs along
