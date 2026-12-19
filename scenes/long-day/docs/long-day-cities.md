@@ -400,6 +400,31 @@ that carry them, and the peak triangles and draw calls beside the city's saved b
 is played through tick by tick between its moments, so a moment has the camera, the shot and the counts
 that playing the visit has there.
 
+#### Palm Vista
+
+Palm Vista is a holiday resort of the 1950s: pastel walls, pools, palms and striped cloth. Half of the
+glances at it are stops, where the camera is low and close to a wall, so its trim comes first.
+
+1. **Trim** puts something at the height of a parked truck on every wall that faces a street. The dock
+   doors that no truck uses hang cabana curtains, so the truck's neighbours are always dressed. Shops
+   have posters on their glass under a folded or a striped canopy, and a corner shop has them on both
+   streets. Works have windows into a pool, posters and walls of pierced blocks from near the ground up.
+   Apartment houses are motels with galleries and doors of every colour, and bungalows have butterfly
+   or folded roofs.
+2. **Posters** are the city's cell of the facade atlas (`src_world/art/panel-desert-palm-vista.ts`): a
+   window into a pool in its first frame, and six pictures in the other three. Each costs four
+   triangles with its frame, and shines after dark.
+3. **Recipes** are the palms that stand for all the stock trees, pools with a deck and loungers, walls of
+   pierced blocks, parasols, tall signs, and giant holiday things on roofs, lawns and pavements
+   (`PVI_GIANTS` in `src/city-desert/palm-vista-dress.ts`). The undersides of the palms' leaves shine
+   after dark, which makes them look lit from below.
+4. **Landmarks** (`PVI_TALL` and `PVI_TOWER` in `src/city-desert/palm-vista-look.ts`) are the Oasis
+   hotel, a beach ball on a mast, and eight giant things on warehouse roofs along the streets that the
+   truck drives most. The dressing script reads the same lists to clear their ground.
+5. **Movers** are the Skyride's cabins, which go out and back over three streets (`PVI_SKY`), a diver and
+   a rubber flamingo at each pool, the glints on the water, and the hotel's searchlights. The glints
+   are a mover because a lamp batch in a pool's chunk would cost it a draw call.
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
