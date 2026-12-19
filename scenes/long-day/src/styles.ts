@@ -21,7 +21,7 @@ export type StyleId = "coastal" | "metro" | "desert" | "brick" | "mainstreet" | 
 // The styles that remake everything near them, the trucks too, and reach out along the roads to them
 // (theme.ts).
 export type ThemeId = "whimsy" | "victorian" | "sketch" | "popup" | "fair";
-export type TreeKind = "broad" | "palm" | "conifer" | "tuft" | "pancake" | "droop" | "spiral";
+export type TreeKind = "broad" | "palm" | "conifer" | "tuft" | "pancake" | "droop" | "spiral" | "ball";
 type BackdropKind = "bridge" | "skyline" | "fair" | "mesas" | "stacks" | "farmhills" | "evergreens" | "whimsyhills" | "spires" | "sketch" | "tunnel";
 
 export interface CityStyle {
