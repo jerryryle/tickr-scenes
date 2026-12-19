@@ -13,7 +13,7 @@ const pvdPaints = [0xf2583c, 0x10a3a6, 0xf8c42c, 0xff7f9f, 0x4fb4ea, 0x7fdcc0];
 const pvdBusy = D.busiest(150), pvdRound = (v: number) => Math.round(v * 100) / 100;
 
 // Every tree of the stock city becomes a palm: tall fan palms along the streets, and low date palms and
-// beds of agave and bougainvillea on the blocks. One in the middle of a block, where the truck never comes near, goes.
+// beds of agave and bougainvillea on the blocks. One where a landmark stands goes.
 const pvdTrees = { street: [] as [number, Place][], block: [] as [number, Place][] };
 D.edit((r, { block, street }) => {
   if (r.k !== "tree" && r.k !== "conifer") return;
@@ -23,7 +23,15 @@ D.edit((r, { block, street }) => {
   return false;
 });
 const pvdClear = (x: number, z: number, q: number) => Math.hypot(x - PVI_TOWER[0], z - PVI_TOWER[1]) > 5.5 + q && PVI_TALL.every(([a, b]) => Math.hypot(x - a, z - b) > 3 + q);
-for (const [x, z] of [...PVI_TALL, PVI_TOWER]) { const d = x === PVI_TOWER[0] ? 4.6 : 4, top = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => D.topAt(x + Math.cos(k * 0.785) * d, z + Math.sin(k * 0.785) * d))); if (top > 7.5) console.log(`the landmark at ${x}, ${z} is ${Math.round(top * 10) / 10} m from what stands beside it`); }
+// A landmark stands on open ground inside a block, and the Skyride's cabins clear every roof, or the script stops.
+for (const [x, z] of [...PVI_TALL, PVI_TOWER]) {
+  const B = D.blockAt(x, z), r = x === PVI_TOWER[0] ? 4.6 : 3.3, round = Array.from({ length: 12 }, (_, k) => [x + Math.cos(k * 0.5236) * r, z + Math.sin(k * 0.5236) * r]);
+  if (!B?.b.inCity || B.b.water || Math.max(D.topAt(x, z), ...round.map(([a, b]) => D.topAt(a, b))) > 1) throw new Error(`the landmark at ${x}, ${z} stands in a road, water or a building`);
+}
+for (const [x0, z0, x1, z1] of PVI_SKY) for (let s = 0; s <= 1; s += 0.01) for (const o of [-3, 3]) {
+  const across = x0 === x1, x = x0 + (x1 - x0) * s + (across ? o : 0), z = z0 + (z1 - z0) * s + (across ? 0 : o);
+  if (D.topAt(x, z) > 15) throw new Error(`the Skyride meets something ${D.topAt(x, z).toFixed(1)} m high at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+}
 for (const [id, at] of pvdTrees.street) {
   const u = D.rand(at[0], at[1], 1);
   if (!pvdClear(at[0], at[1], 0.8)) continue;
@@ -32,7 +40,7 @@ for (const [id, at] of pvdTrees.street) {
 const pvdN = { gone: 0, pools: 0, screens: 0, signs: 0, shades: 0, small: 0, roofs: 0, lawn: 0 };
 for (const [id, at] of pvdTrees.block) {
   const u = D.rand(at[0], at[1], 2);
-  if (!pvdClear(at[0], at[1], 0) || D.nearShare(at[0], at[1], 45) < 0.004) { pvdN.gone++; continue; }
+  if (!pvdClear(at[0], at[1], 0)) { pvdN.gone++; continue; }
   D.addToBlock(id, "pviPalm", at, { h: pvdRound(u < 0.3 ? 7 + u * 9 : 4.2 + u), v: u < 0.3 ? 0 : u < 0.62 ? 1 : 2 });
 }
 console.log(`palms: ${pvdTrees.street.length} on streets, ${pvdTrees.block.length - pvdN.gone} on blocks, ${pvdN.gone} trees gone`);
