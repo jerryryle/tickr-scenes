@@ -783,18 +783,19 @@ export class Director {
         const oldT = handed ? inp.other : truck, newT = handed ? truck : inp.other;
         if (!oldT || !newT) { this.at(s.pos, ex.front + 8, 4, -9); this.at(s.look, ex.center, 1.5, 0); return s; }
         s.cutaway = false; s.fov = 36; s.pan = 2.4;
+        // (Heights over the ground under the driver, which a hill town's lot may raise. The walk ends at
+        // the new truck's door, so the place the camera stops at is worked out afresh and not
+        // remembered: a scene can start, or be sought to, after the walk.)
+        this.truckFrame(oldT);
+        const D = swapWalkPoint(j, oldT, newT, this.v3), gy = j.plan.ground.at(D.x, D.z);
+        s.pos.copy(D).addScaledVector(R, -3.2).addScaledVector(F, -1.4).setY(gy + 1.8);
         if (ph.phase === "enter" || handed) {
           this.truckFrame(newT);
           const ne = this.ext(newT.model);
-          s.pos.copy(this.loadPos);
           if (handed) this.at(s.look, ne.center, 1.6, 0); else this.at(s.look, ne.doorX, 1.8, ne.doorZ * 0.5);
           return s;
         }
-        // (Heights over the ground under the driver, which a hill town's lot may raise.)
-        const D = swapWalkPoint(j, oldT, newT, this.v3), gy = j.plan.ground.at(D.x, D.z);
-        s.pos.copy(D).addScaledVector(R, -3.2).addScaledVector(F, -1.4).setY(gy + 1.8);
         s.look.copy(D).addScaledVector(F, 3).setY(gy + 1.3);
-        this.loadPos.copy(s.pos);
         return s;
       }
 
