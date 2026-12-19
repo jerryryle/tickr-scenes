@@ -36,10 +36,11 @@ const GOL_DRAWS: Record<string, Drawer> = {};
 type GolRnd = () => number;
 type GolPt = [number, number, number];
 const golQuad = (s: Batch, a: GolPt, b: GolPt, c: GolPt, d: GolPt, col: number, face: readonly [number, number, number], tagged = false) => { s.tri(...a, ...b, ...c, col, face, tagged); s.tri(...a, ...c, ...d, col, face, tagged); };
-// What hangs or blooms: three sides down (or up) to a point, its open end hidden in the leaf.
-function golDrop(s: Batch, x: number, y: number, z: number, r: number, h: number, c: number, turn = 0) {
-  const P = (i: number): GolPt => [x + Math.cos(turn + i * 2.0944) * r, y, z + Math.sin(turn + i * 2.0944) * r];
-  for (let i = 0; i < 3; i++) { const a = turn + (i + 0.5) * 2.0944; s.tri(...P(i), ...P(i + 1), x, y + h, z, c, [Math.cos(a), h > 0 ? 0.3 : -0.3, Math.sin(a)]); }
+// What hangs or blooms: n sides down (or up) to a point, its open end hidden in the leaf. With six sides it is
+// a mound of flowers or fruit.
+function golDrop(s: Batch, x: number, y: number, z: number, r: number, h: number, c: number, turn = 0, n = 3) {
+  const q = Math.PI * 2 / n, P = (i: number): GolPt => [x + Math.cos(turn + i * q) * r, y, z + Math.sin(turn + i * q) * r];
+  for (let i = 0; i < n; i++) { const a = turn + (i + 0.5) * q; s.tri(...P(i), ...P(i + 1), x, y + h, z, i % 2 && n > 3 ? shade(c, 1.12) : c, [Math.cos(a), h > 0 ? 0.3 : -0.3, Math.sin(a)]); }
 }
 // A lantern that glows amber after dark: an eight-sided bead, r across its half and h tall, its top at y.
 function golLantern(s: Batch, x: number, y: number, z: number, r = 0.24, h = 0.62) {
@@ -132,9 +133,9 @@ function golBarn(s: Batch, r: Recipe, t: Trim, rnd: GolRnd) {
 
 // ---- casks ----------------------------------------------------------------------------------------
 // A cask lying along z with its head to the street.
-function golCask(s: Batch, x: number, y: number, z: number, r: number, len: number, seg = 7) {
+function golCask(s: Batch, x: number, y: number, z: number, r: number, len: number, seg = 6) {
   const q = Math.PI / 2;
-  s.tubeSeg(x, y, z, r, len * 0.62, GOL_HOOP, seg, q); s.tubeSeg(x, y, z, r * 1.04, len * 0.46, GOL_OAK, seg, q); s.cyl(x, y, z, r * 0.88, len, shade(GOL_OAK, 1.25), seg, q);
+  s.tubeSeg(x, y, z, r, len * 0.6, GOL_HOOP, seg, q); s.cyl(x, y, z, r * 0.9, len, shade(GOL_OAK, 1.25), seg, q);
 }
 
 // ---- trim on the stock pieces -----------------------------------------------------------------------
@@ -152,8 +153,7 @@ const golLot: TrimDrawer = (r, _g, s, rnd, t) => {
   if (r.use === "house") { golHouse(s, t, rnd); return; }
   if (r.use === "shop" || r.use === "pavilion" || r.use === "tower") {
     golArcade(s, t.x0 + 0.15, t.x1 - 0.15, t.z0, 1.4, CURB_H + (r.use === "tower" ? 3.7 : 3.55), rnd);
-    if (w > 6) golClimb(s, t.x0 + 0.5, t.z0 - 0.02, CURB_H + 3.7, rnd, GOL_FLOWERS[Math.floor(rnd() * 4)]);
-    if (w > 9) golClimb(s, t.x1 - 0.5, t.z0 - 0.02, CURB_H + 3.7, rnd, GOL_FLOWERS[Math.floor(rnd() * 4)]);
+    if (w > 6) golClimb(s, rnd() < 0.5 ? t.x0 + 0.5 : t.x1 - 0.5, t.z0 - 0.02, CURB_H + 3.7, rnd, GOL_FLOWERS[Math.floor(rnd() * 4)]);
     if (r.use === "tower") {
       if (t.high > t.top + 3.2 || t.top > 34 || w < 6) return;
       const cr = Math.min(2.1, w * 0.17), cx = (t.x0 + t.x1) / 2 + (rnd() - 0.5) * (w - 2 * cr - 2);
@@ -162,7 +162,12 @@ const golLot: TrimDrawer = (r, _g, s, rnd, t) => {
       return;
     }
     // A shop's parapet wears a skirt of roof tiles; a pavilion has a hipped roof of them.
-    if (r.use === "shop") s.boxR((t.x0 + t.x1) / 2, t.top + 0.42, t.z0 - 0.22, w + 0.3, 0.16, 1.5, [GOL_RUST, 0xa8522f, 0xc87848][Math.floor(rnd() * 3)], -0.62, 0, 0);
+    if (r.use === "shop") {
+      const a = t.x0 - 0.15, b = t.x1 + 0.15, y = t.top, z = t.z0, c = [GOL_RUST, 0xa8522f, 0xc87848][Math.floor(rnd() * 3)];
+      golQuad(s, [a, y, z - 0.85], [b, y, z - 0.85], [b, y + 0.88, z + 0.38], [a, y + 0.88, z + 0.38], c, [0, 1, -1]);
+      golQuad(s, [a, y, z - 0.85], [b, y, z - 0.85], [b, y - 0.1, z], [a, y - 0.1, z], shade(c, 0.6), [0, -1, 0]);
+      for (const [x, n] of [[a, -1], [b, 1]]) s.tri(x, y, z - 0.85, x, y + 0.88, z + 0.38, x, y - 0.1, z + 0.38, c, [n, 0, 0]);
+    }
     else {
       const o = 0.7, y = t.top + 0.62, e = Math.min(w, t.z1 - t.z0) / 2, cx = (t.x0 + t.x1) / 2, cz = (t.z0 + t.z1) / 2, hx = Math.max(0.1, w / 2 - e), x0 = t.x0 - o, x1 = t.x1 + o, z0 = t.z0 - o, z1 = t.z1 + o, h = y + 2, c = GOL_RUST;
       s.box(cx, y - 0.08, cz, x1 - x0, 0.14, z1 - z0, shade(c, 0.7));
@@ -203,13 +208,12 @@ const GOL_CYPRESS: [number, number][] = [[0.45, 0], [1, 0.22], [0.72, 0.66], [0,
 GOL_DRAWS.golCypress = (r, g, s, rnd) => {
   const x = r.x as number, z = r.z as number, h = r.h as number, t = golTurn(x, z);
   golPit(r, g, s, rnd);
-  s.tubeSeg(x, CURB_H + 0.5, z, 0.16, 1, 0x5a4030, 4, 0, 0, t);
-  s.lathe("golCypress", GOL_CYPRESS, x, CURB_H + 0.75, z, h * 0.12, h, t > 3 ? 0x3f6a38 : 0x4a7440, 5, t);
+  s.lathe("golCypress", GOL_CYPRESS, x, CURB_H + 0.02, z, h * 0.12, h + 0.7, t > 3 ? 0x3f6a38 : 0x4a7440, 5, t);
 };
 GOL_DRAWS.golFruit = (r, g, s, rnd) => {
   const x = r.x as number, z = r.z as number, h = r.h as number, t = golTurn(x, z), K = golSeason(), q = h * 0.27, y = CURB_H + h * 0.64;
   golPit(r, g, s, rnd);
-  s.tubeSeg(x, CURB_H + h * 0.26, z, 0.15, h * 0.52, 0x6a4a34, 4, 0, 0, t);
+  s.tubeSeg(x, CURB_H + h * 0.26, z, 0.17, h * 0.52, 0x6a4a34, 3, 0, 0, t);
   s.ico(x, y, z, q, K.crown[t > 3 ? 1 : 0], 0.88, t);
   for (let i = 0; i < 3; i++) { const a = t + i * 2.0944, u = i % 2 ? 0.45 : -0.3, c = Math.sqrt(1 - u * u) * 0.93; golDrop(s, x + Math.cos(a) * q * c, y + u * q * 0.88 + 0.2, z + Math.sin(a) * q * c, 0.24, -0.42, K.fruit, a); }
 };
@@ -224,7 +228,7 @@ const golLamp = (s: Batch, x: number, z: number, hx: number, hz: number) => {
   s.tubeSeg((x + hx) / 2, 7.6, (z + hz) / 2, 0.1, L, GOL_IRON, 3, 0, Math.PI / 2, yaw);
   golLantern(s, hx, 7.3, hz, 0.36, 0.85);
   s.cone(hx, 7.45, hz, 0.52, 0.4, GOL_IRON, 4, 0, yaw + Math.PI / 4);
-  s.ico(x, 3.5, z, 0.52, GOL_FLOWERS[Math.floor(t * 2) % 5], 0.75, t); golDrop(s, x, 3.3, z, 0.5, -0.6, golSeason().leaf[0], t);
+  golDrop(s, x, 3.3, z, 0.6, 0.6, GOL_FLOWERS[Math.floor(t * 2) % 5], t, 6); golDrop(s, x, 3.3, z, 0.5, -0.6, golSeason().leaf[0], t);
   // (Only in a tile that has signals or neon in its lamp batch already, since the first thing in it costs a call.)
   if (t % 1 < 0.5 || DC.lamps.empty) return;
   const B = DC.lamps, ax = dz, az = dx, c = t > 3 ? 0x7b2444 : 0xe0a02e, w = 1;
@@ -246,7 +250,7 @@ GOL_DRAWS.golGarland = (r, _g, s, rnd) => {
 GOL_DRAWS.golBarrel = (r, _g, s, rnd) => {
   pavementObstacle(0, 0, 0.5);
   s.tubeSeg(0, CURB_H + 0.38, 0, 0.5, 0.76, GOL_OAK, 7);
-  s.ico(0, CURB_H + 0.98, 0, 0.58, r.c as number, 0.75, rnd() * 6);
+  golDrop(s, 0, CURB_H + 0.74, 0, 0.64, 0.62, r.c as number, rnd() * 6, 6);
 };
 // A stack of fruit crates with the season's fruit heaped in the top ones.
 GOL_DRAWS.golCrates = (r, _g, s, rnd) => {
@@ -255,14 +259,14 @@ GOL_DRAWS.golCrates = (r, _g, s, rnd) => {
   for (let i = 0; i < n; i++) {
     const x = (i - (n - 1) / 2) * 1.15, k = 1 + Math.floor(rnd() * 2.6), w = 1.02;
     s.box(x, CURB_H + k * 0.31, 0, w, k * 0.62, 0.8, i % 2 ? 0xc89a5c : 0xb5834a, (rnd() - 0.5) * 0.12);
-    s.ico(x, CURB_H + k * 0.62, 0, 0.42, fruit[i % 3], 0.6, i);
+    golDrop(s, x, CURB_H + k * 0.62 + 0.01, 0, 0.39, 0.34, fruit[i % 3], i, 6);
   }
 };
 // A farm stall facing local -z: a counter of fruit under a striped awning, with a lantern at each end.
 GOL_DRAWS.golStall = (r, _g, s) => {
   const K = golSeason(), w = 3.6, c = r.c as number, n = 4;
   s.box(0, CURB_H + 0.5, 0, w, 1, 1.1, GOL_TIMBER);
-  for (let i = 0; i < 4; i++) s.ico(-w / 2 + w * (i + 0.5) / 4, CURB_H + 1.05, -0.1, 0.45, [K.fruit, 0xe8b830, K.hang[0], 0x7fa83c][i], 0.6, i);
+  for (let i = 0; i < 3; i++) golDrop(s, -w / 2 + w * (i + 0.5) / 3, CURB_H + 1.01, 0, 0.52, 0.45, [K.fruit, 0xe8b830, K.hang[0]][i], i, 6);
   for (const x of [-w / 2 - 0.1, w / 2 + 0.1]) { s.tubeSeg(x, CURB_H + 1.4, 0.5, 0.08, 2.8, GOL_CREAM, 3); golLantern(s, x, CURB_H + 2.3, -0.75, 0.24, 0.6); }
   for (let i = 0; i < n; i++) {
     const a = -w / 2 - 0.3 + (w + 0.6) * i / n, b = a + (w + 0.6) / n, q = i % 2 ? GOL_CREAM : c;
@@ -417,8 +421,8 @@ export const GOL_DRESS: CityDress = {
     const hill = (d: number, n: number, h0: number, h1: number, c: number, k: number) => {
       for (let i = 0; i < n; i++) { const a = (i + B.rnd() * 0.5) / n * Math.PI * 2, [x, z] = B.at(a, d), h = h0 + (h1 - h0) * B.rnd(); b.ico(x, 0, z, d * 4.2 / n, B.haze(shade(c, 0.92 + B.rnd() * 0.16), k), h / (d * 4.2 / n), a); }
     };
-    hill(B.R + 260, 16, 80, 120, 0x93925a, 0.55); hill(B.R + 120, 20, 45, 85, 0xb99a52, 0.36); hill(B.R, 24, 24, 48, 0xd8b45c, 0.2);
-    for (let i = 0; i < 46; i++) { const a = B.rnd() * Math.PI * 2, [x, z] = B.at(a, B.R - 90 + B.rnd() * 60); b.ico(x, 8 + B.rnd() * 14, z, 7 + B.rnd() * 6, B.haze(0x4f6434, 0.25), 0.8, a); }
+    hill(B.R + 260, 13, 80, 120, 0x93925a, 0.55); hill(B.R + 120, 16, 45, 85, 0xb99a52, 0.36); hill(B.R, 20, 24, 48, 0xd8b45c, 0.2);
+    for (let i = 0; i < 34; i++) { const a = B.rnd() * Math.PI * 2, [x, z] = B.at(a, B.R - 90 + B.rnd() * 60); b.ico(x, 8 + B.rnd() * 14, z, 7 + B.rnd() * 6, B.haze(0x4f6434, 0.25), 0.8, a); }
     for (let i = 0; i < 40; i++) { const a = B.rnd() * Math.PI * 2, [x, z] = B.at(a, B.R - 100); b.cone(x, 16, z, 3.4, 34, B.haze(0x3b5f36, 0.22), 5, 0, a); }
   },
 };

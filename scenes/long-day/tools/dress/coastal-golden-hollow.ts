@@ -5,13 +5,12 @@ import { dresser } from "./kit.ts";
 const D = await dresser("coastal-golden-hollow");
 
 // Street trees: cypresses line the avenues, which run north to south, and fruit trees the streets. Trees
-// off the street are either, with the stock broadleaf kept for one in four.
+// off the street are either, so no stock broadleaf is left.
 D.edit((r, { street }) => {
   if (r.k !== "tree") return;
   const x = r.x as number, z = r.z as number, k = D.rand(x, z, 1);
   const cypress = street ? Math.abs(Math.sin(street.h0)) > 0.7 : k < 0.4;
-  if (!street && k > 0.75) return;
-  const h = r.h as number;
+    const h = r.h as number;
   for (const f of ["r", "kind", "g", "y", "c"]) if (f !== "y") delete r[f];
   if (r.y !== undefined) delete r.y;
   r.k = cypress ? "golCypress" : "golFruit";
@@ -28,9 +27,9 @@ D.busiest(150).forEach(([st], i) => {
 });
 // Half barrels of flowers along the busiest kerbs.
 const FLOWERS = [0xc83a78, 0x8a3ab0, 0xf2b030, 0xe0502a];
-for (const [st] of D.busiest(320)) for (const f of [2 * st.id, 2 * st.id + 1]) {
+for (const [st] of D.busiest(280)) for (const f of [2 * st.id, 2 * st.id + 1]) {
   if (D.G.faceBlock[f] < 0 || !D.G.blocks[D.G.faceBlock[f]].inCity) continue;
-  D.kerbSpots(f, { r: 0.5, out: 0.7, every: 12, max: 3 }).forEach((p, i) => D.addToStreet(st.id, "golBarrel", [p[0], p[1], p[2]], { c: FLOWERS[(st.id + i) % 4] }));
+  D.kerbSpots(f, { r: 0.5, out: 0.7, every: 16, max: 2 }).forEach((p, i) => D.addToStreet(st.id, "golBarrel", [p[0], p[1], p[2]], { c: FLOWERS[(st.id + i) % 4] }));
 }
 // The cellar tower's foot on its island (golden-hollow-dress.ts marks).
 D.cap = Infinity;
