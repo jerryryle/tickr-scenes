@@ -422,9 +422,12 @@ glances at it are stops, where the camera is low and close to a wall, so its tri
    streets. Works have windows into a pool, posters and walls of pierced blocks from near the ground up.
    Apartment houses are motels with galleries and doors of every colour, and bungalows have butterfly
    or folded roofs.
+   A shop's posters are spaced out from the door that its block's file lists (`pviDoorOn`), so none hangs
+   over it.
 2. **Posters** are the city's cell of the facade atlas (`src_world/art/panel-desert-palm-vista.ts`): a
    window into a pool in its first frame, and six pictures in the other three. Each costs four
    triangles with its frame, and shines after dark.
+   Two of them hang beside the stair door on each garage's roof, where a truck stops.
 3. **Recipes** are the palms that stand for all the stock trees, pools with a deck and loungers, walls of
    pierced blocks, parasols, tall signs, and giant holiday things on roofs, lawns and pavements
    (`PVI_GIANTS` in `src/city-desert/palm-vista-dress.ts`). The undersides of the palms' leaves shine
