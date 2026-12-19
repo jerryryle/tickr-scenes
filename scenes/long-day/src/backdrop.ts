@@ -25,6 +25,9 @@ export function hazeColor(sky: number) { return new THREE.Color(sky).lerp(new TH
 const ownFog = new THREE.Fog(0xffffff, 1400, 2400);
 export function fogSkyline(color: THREE.Color, k: number) { ownFog.color.copy(color); ownFog.near = 1400 - 1500 * k; ownFog.far = ownFog.near + 1000; }
 
+// What a city's own skyline glow (BackdropKit.glow) is multiplied by once the dusk is over: white leaves it as it is.
+export const skylineGlowNight = new THREE.Color(1, 1, 1);
+
 export class Backdrop {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(38, 3, 10, 4000);
@@ -43,7 +46,7 @@ export class Backdrop {
     if (this.mesh) { this.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh = null; }
     if (this.ink) { this.scene.remove(this.ink); this.ink.geometry.dispose(); this.ink = null; }
     for (const m of this.extra) { this.scene.remove(m); m.geometry.dispose(); }
-    this.extra = [];
+    this.extra = []; skylineGlowNight.setRGB(1, 1, 1);
     this.scene.fog = style.backdrop === "tunnel" ? pbkFog : null;
     const b = new Batch(), r = mulberry32(seed ^ 0xbac4d);
     // (The sketch city's is drawn on its paper: its ground is the paper's colour.)
@@ -65,7 +68,7 @@ export class Backdrop {
     const own = CITY_DRESS[style.city ?? ""]?.backdrop;
     if (own) {
       const glow = new Batch();
-      own(b, { rnd: r, R: BACKDROP_R, haze, at, ridge, snow, glow, fog: () => { this.scene.fog = ownFog; } });
+      own(b, { rnd: r, R: BACKDROP_R, haze, at, ridge, snow, glow, fog: () => { this.scene.fog = ownFog; }, glowNight: (r, g, b) => { skylineGlowNight.setRGB(r, g, b); } });
       const g = glow.build(pbkGlowMat);
       if (g) { g.renderOrder = 1; this.extra.push(g); }
     }

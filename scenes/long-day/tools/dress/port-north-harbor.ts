@@ -49,19 +49,25 @@ D.edit((r) => {
 });
 
 // ---- buildings ----------------------------------------------------------------------------------
+// Whether the sea is within d m of (x, z).
+const wet = (x: number, z: number, d: number) => [0, 1, 2, 3].some((i) => D.plan.outline.inSea(x + [d, 0, -d, 0][i], z + [0, d, 0, -d][i]));
+// The first of the four painted pictures that no shop within 150 m shows, for one window of a shop.
+const shown: { x: number; z: number; p: number }[] = [];
+const picture = (x: number, z: number) => { const p = [0, 1, 2, 3].find((q) => !shown.some((o) => o.p === q && Math.hypot(o.x - x, o.z - z) < 150)); if (p === undefined) return {}; shown.push({ x, z, p }); return { p }; };
+let hoists = 0;
 for (const b of D.blocks) {
   const salt = Math.round(b.x / 60) * 5 + Math.round(b.z / 60) * 7; let i = 0;
   for (const r of [...b.recipes]) {
     const v = (((salt + i * 3) % 60) + 60) % 60, R = r.rect as number[], put = (k: string, top: number, F: object, more = {}) => { if ((F as { f: number[] }).f.length) D.addToBlock(b.id, k, at(r), { rect: R, top: r2(top), ...F, v, ...more }); };
-    if (r.k === "shop") { put("norShop", CURB_H + 4.2 + 3.4 * ((r.floors as number) - 1), fronts(b, r, 0.5)); i++; }
+    if (r.k === "shop") { const F = fronts(b, r, 0.5); put("norShop", CURB_H + 4.2 + 3.4 * ((r.floors as number) - 1), F, F.f.length ? picture(b.x, b.z) : {}); i++; }
     else if (r.k === "court") { const F = fronts(b, r, 3); painted(r, r.side as number, F); put("norFlats", CURB_H + 3.4 + 3.2 * ((r.floors as number) - 1), F); i++; }
-    else if (r.k === "podiumTower") { put("norTower", CURB_H + 5 + 3.6 * ((r.pod as number) - 1), fronts(b, r, 0.7)); i++; }
+    else if (r.k === "podiumTower") { const F = fronts(b, r, 0.7), h = F.f.length > 0 && hoists < 4 && wet(b.x, b.z, 240); if (h) hoists++; put("norTower", CURB_H + 5 + 3.6 * ((r.pod as number) - 1), F, h ? { h: 1 } : {}); i++; }
     else if (r.k === "house") {
-      const box = D.rand(b.x + R[0], b.z + R[1], 3) < 0.6, F = fronts(b, r, 5);
+      const box = D.rand(b.x + R[0], b.z + R[1], 3) < 0.15, F = fronts(b, r, 5);
       // (A container lies on a flat roof.)
       if (box) { r.bungalow = true; delete r.gable; delete r.chimney; }
       F.f = [r.front as number, ...F.f.filter((f) => f !== r.front)]; painted(r, r.front as number, F); put("norHome", CURB_H + 3 * (r.floors as number), F, box ? { box: true } : {}); i++;
-    } else if (r.k === "garage") D.addToBlock(b.id, "norGarage", at(r), { side: r.side, v });
+    }
   }
 }
 
@@ -96,8 +102,8 @@ while (cranes < 8 && sees.length) {
   }
 }
 console.log(`cranes ${taken.map((g) => g.map(Math.round).join(",")).join("  ")}: one is ahead for ${(100 * seen.size / ahead.length).toFixed(1)}% of the driving`);
-// Yard gantries over the next streets, and strings of flags over the rest that have room.
-let gantries = 0, strings = 0;
+// Yard gantries over the next streets, and strings of flags over the busiest few by the water.
+let gantries = 0, strings = 0, flown = 0;
 const span = (st: (typeof D.streets)[number], r: number) => {
   const half = st.half - st.kerb + r + 0.3;
   for (let k = 0; k <= 26; k++) for (const s of k ? [st.len / 2 + k / 2, st.len / 2 - k / 2] : [st.len / 2]) {
@@ -112,11 +118,13 @@ for (const [st] of D.busiest(700)) {
   if (!st.inCity || st.len < 50 || filmed.has(st.id)) continue;
   const [mx, mz] = D.onStreet(st.id, st.len / 2);
   if (gantries < 46 && far(mx, mz, 100)) { const G = span(st, 0.55); if (G) { D.addToStreet(st.id, "norGantry", G.at, { half: r2(G.half), v: gantries++ }); taken.push([mx, mz]); continue; } }
-  // (A camera passes through the string on street 659. It is left out and still counted, so the others stay as they are.)
-  if (strings < 260 && far(mx, mz, 50)) { const G = span(st, 0.15); if (G) { if (st.id !== 659) D.addToStreet(st.id, "norFlags", G.at, { half: r2(G.half), v: strings }); strings++; taken.push([mx, mz]); } }
+  // (Every place with room is counted, flags or none, so that the rest of the town keeps its places.)
+  if (strings < 260 && far(mx, mz, 50)) { const G = span(st, 0.15); if (G) { if (flown < 6 && st.id !== 659 && wet(mx, mz, 200)) { D.addToStreet(st.id, "norFlags", G.at, { half: r2(G.half), v: strings }); flown++; } strings++; taken.push([mx, mz]); } }
 }
 D.cap = 12_000;
-for (const n of D.G.nodes) if (n.arms.length === 4 && n.arms.every((a) => D.streets[a.street].inCity)) D.addToStreet(n.arms[0].street, "norHatch", [n.x, n.z, 0]);
+// Yellow hatching at the six busiest crossings by the water.
+const crossings = D.G.nodes.filter((n) => n.arms.length === 4 && n.arms.every((a) => D.streets[a.street].inCity) && wet(n.x, n.z, 260)).map((n) => ({ n, w: D.nearShare(n.x, n.z, 30) })).sort((p, q) => q.w - p.w);
+for (const { n } of crossings.slice(0, 6)) D.addToStreet(n.arms[0].street, "norHatch", [n.x, n.z, 0]);
 
 // ---- containers ---------------------------------------------------------------------------------
 // Stacks behind the pavements of the works, the likeliest to be passed first, and containers on end by the homes.
@@ -128,12 +136,14 @@ let stacks = 0, pods = 0, roofs = 0;
 const strips = D.blocks.flatMap((b) => b.b.inCity && !b.b.water ? D.faces(b.id).flatMap((f) => D.strips(f, { depth: 2.7, min: 2.9 }).slice(0, 2).map((q) => ({ b, q, n: D.nearShare(q.at[0], q.at[1], 45) }))) : []).sort((p, q) => q.n - p.n);
 for (const { b, q } of strips) {
   if (D.tris(q.at[0], q.at[1]) > 10_500 || mouths.some(([x, z]) => Math.hypot(x - q.at[0], z - q.at[1]) < 24)) continue;
+  if (Math.hypot(q.at[0] - 538.25, q.at[1] - 629) < 1) continue;   // (a yard left open, though its tile has the triangles for a stack)
   const v = Math.floor(D.rand(q.at[0], q.at[1], 5) * 60);
   if (q.len >= 6.6 && b.district !== "residential") { const len = q.len >= 12.8 ? 12.19 : 6.06; if (!lay(q.at, len + 2.2)) continue; D.addToBlock(b.id, "norStack", q.at, { len, n: 1 + (v % 3), v }); stacks++; }
-  else if (pods < 300 && lay(q.at, 2.5)) { D.addToBlock(b.id, "norPod", q.at, { v }); pods++; }
+  // (A place with room for a container on end is kept free past the first 40, so that no stack takes it.)
+  else if (lay(q.at, 2.5) && pods < 40) { D.addToBlock(b.id, "norPod", q.at, { v }); pods++; }
 }
 for (const q of D.buildings("shop")) {
-  if ((q.r.floors as number) > 2 || D.rand(q.at[0], q.at[1], 6) > 0.75) continue;
+  if ((q.r.floors as number) > 2 || D.rand(q.at[0], q.at[1], 6) > 0.25) continue;
   const S = D.roofSpot(q, 7.2, 2.7); if (!S) continue;
   const v = Math.floor(D.rand(q.at[0], q.at[1], 7) * 60); D.addToBlock(q.block.id, "norRoof", S.at, { y: r2(S.y), n: 1 + (v % 2), v }); roofs++;
 }
@@ -154,5 +164,5 @@ for (const { id, r } of large) {
   if (D.topAt(x, z) > 1) stop("stands over something");
 }
 if (faults.length) throw new Error([...new Set(faults)].join("\n"));
-console.log(`${cranes} cranes, ${gantries} gantries, ${strings} strings, ${stacks} stacks of ${strips.length} strips, ${pods} pods, ${roofs} on roofs`);
+console.log(`${cranes} cranes, ${gantries} gantries, ${flown} strings of ${strings} places, ${hoists} hoists, ${shown.length} pictures in shops, ${stacks} stacks of ${strips.length} strips, ${pods} pods, ${roofs} on roofs`);
 D.write();

@@ -27,11 +27,10 @@ export const NOR_LOOK: CityLook = {
 // three and `b` the blade signs' posts as [side, u] two by two. A side is a wall's in facadeBox's order
 // (0 +z, 1 +x, 2 -z, 3 -x), and u runs along it from its left as the street sees it.
 export const NOR_FIELDS: Record<string, string[]> = {
-  norShop: ["rect", "top", "f", "d", "b", "v"],
+  norShop: ["rect", "top", "f", "d", "b", "v", "p"],
   norHome: ["rect", "top", "f", "d", "b", "v", "box"],     // `box`: a container lies across its flat roof
   norFlats: ["rect", "top", "f", "d", "b", "v"],
-  norTower: ["rect", "top", "f", "d", "b", "v"],
-  norGarage: ["side", "v"],
+  norTower: ["rect", "top", "f", "d", "b", "v", "h"],
   norRoof: ["y", "n", "v"],        // n containers stacked on a roof, y m up
   norStack: ["len", "n", "v"],     // a stack of containers behind a pavement, n high
   norPod: ["v"],                   // a container stood on end

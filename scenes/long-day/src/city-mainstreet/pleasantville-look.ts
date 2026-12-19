@@ -27,6 +27,7 @@ export const PLE_LOOK: CityLook = {
 // name starts with "ple" and then a capital. `what` picks a giant thing (pleasantville-dress.ts PLE_GIANTS).
 export const PLE_FIELDS: Record<string, string[]> = {
   pleSide: ["w", "top"],                  // a corner shop's wall on its other street: its width and height
+  pleArt: ["what", "r", "y", "c", "bg"],    // a picture on a wall, r its radius and y its middle; `bg`: the oval behind it
   pleRoof: ["what", "y", "h", "turn"],      // a giant thing on a roof y up, h m tall; `turn`: it turns
   pleBunting: ["half"],                  // pennants across a street
   pleBlade: ["w", "c"],                  // a sign on a post at the back of the pavement
