@@ -374,11 +374,11 @@ export const WIL_DRESS: CityDress = {
       const a0 = r.a0 as number, L = r.a1 as number - a0, m = a0 + L / 2, st = !!r.stone, c = st ? WIL_STONE : WIL_WHITE, n = 9;
       for (const k of [-1, 1]) {
         const z = k * (r.half as number + 0.28), box = (y: number, h: number, d: number, q: number) => s.box(m, y, z, L, h, d, q);
-        if (st) box(0.5, 1.5, 0.45, c); else { box(1.15, 0.16, 0.2, c); box(0.65, 0.12, 0.12, c); for (let i = 0; i <= n; i++) s.box(a0 + L * i / n, 0.6, z, 0.2, 1.2, 0.24, c); }
+        if (st) box(0.65, 1.3, 0.45, c); else { box(1.15, 0.16, 0.2, c); box(0.65, 0.12, 0.12, c); for (let i = 0; i <= n; i++) s.box(a0 + L * i / n, 0.6, z, 0.2, 1.2, 0.24, c); }
         // (The bridge's own face over the water, with a row of lights along it.)
         box(-0.5, 1, 0.5, st ? shade(c, 0.85) : WIL_WOOD);
         for (let i = 0; i < n; i++) wilGlow(s, () => s.box(a0 + L * (i + 0.5) / n, -0.1, z + k * 0.22, 0.44, 0.34, 0.1, WIL_LAMPS[i % 3]));
-        for (const u of [0.02, 0.35, 0.65, 0.98]) { const x = a0 + L * u; if (st) s.box(x, 0.9, z, 0.7, 2, 0.7, shade(c, 1.1)); s.box(x, 2, z, 0.16, 2, 0.16, WIL_DARK); wilLantern(s, x, 3.75, z, 1.2, Math.round(u * 10)); }
+        for (const u of [0.02, 0.35, 0.65, 0.98]) { const x = a0 + L * u; if (st) s.box(x, 1, z, 0.7, 2.1, 0.7, shade(c, 1.1)); s.box(x, 2, z, 0.16, 2, 0.16, WIL_DARK); wilLantern(s, x, 3.75, z, 1.2, Math.round(u * 10)); }
       }
     },
     wilCover(r, _g, s) {
@@ -386,7 +386,7 @@ export const WIL_DRESS: CityDress = {
       for (const k of [-1, 1]) {
         const z = k * H, rail = (y: number, h: number, d: number, q: number) => s.box(0, y, z, L, h, d, q);
         rail(5.35, 3.1, 0.2, c); rail(0.5, 1.3, 0.2, c); for (const y of [1.2, 3.75]) rail(y, 0.2, 0.34, WIL_WHITE);
-        for (let i = 0; i <= n; i++) { const x = -L / 2 + L * i / n; s.box(x, 3.4, z, 0.35, 7, 0.38, WIL_WHITE); if (i < n) { wilBar(s, [x, 1.2, z], [x + L / n, 3.7, z], 0.2, WIL_WHITE); wilGlow(s, () => s.box(x + L / n / 2, 5.4, z, 1.1, 1, 0.26, WIL_LIGHT)); } }
+        for (let i = 0; i <= n; i++) { const x = -L / 2 + L * i / n; s.box(x, 3.3, z, 0.35, 7, 0.38, WIL_WHITE); if (i < n) { wilBar(s, [x, 1.2, z], [x + L / n, 3.7, z], 0.2, WIL_WHITE); wilGlow(s, () => s.box(x + L / n / 2, 5.4, z, 1.1, 1, 0.26, WIL_LIGHT)); } }
         s.boxR(0, e + rise / 2 + 0.1, k * w / 2, L + 1.2, 0.22, Math.hypot(w, rise) + 0.1, CS.gables[0], k * a, 0, 0);
         // (The gable over each end, with its painted sign, and bulbs along its eaves.)
         const x = k * L / 2;

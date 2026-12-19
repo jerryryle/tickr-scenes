@@ -417,9 +417,12 @@ drives a road beside the creek, and its willows, lanterns and painted signs carr
 5. The other movers are swan boats, rowing boats, sky lanterns, fireflies, the derby's yellow
    ducks and floating lilies, and one duck 11 m tall on Willow Lake. A derby duck rides a reach from
    bridge to bridge, so it appears and leaves under a deck.
-6. A loading dock's unused doors are painted with the town's signs (`wilDock`). This is a recipe,
-   since the trim's cap leaves none for the full chunk that a dock stands in.
+6. A loading dock's unused doors are painted with the town's signs, and a string of lanterns runs along
+   its wall (`wilDock`). This is a recipe, since the trim's cap leaves none for the full chunk that a
+   dock stands in. Shop windows hold lit posters at the height of the loading cameras.
 7. The recipe lights do not light the creek's water, so what floats on it glows in its own colour.
+8. A snowy winter has bare strands on the willows, snow on their crowns and holly for flowers. It has
+   fewer greens than the other seasons, so `wilGreen` picks within the season's own list.
 
 ### Named districts
 
