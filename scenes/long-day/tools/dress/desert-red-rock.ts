@@ -1,7 +1,111 @@
 // Red Rock's dressing script (make dress CITY=desert-red-rock): what it puts on the streets and blocks of
 // its stock files. tools/dress/kit.ts has what it is written with.
+//
+// The town is sloped, so what it places is of two sorts. What stands at a pavement goes on the street,
+// which lays it over the street's own slope, and what stands anywhere else goes in the outskirts list,
+// whose pieces each stand on the ground under them.
+import { inPoly } from "../../src/citygraph.ts";
+import { BLOCK } from "../../src/grid.ts";
+import { frameApply } from "../../src/placed.ts";
+import type { Place } from "./kit.ts";
 import { dresser } from "./kit.ts";
 
 // (Its street plan is newer than the other cities' stock files: tools/rockdraft.ts.)
 const D = await dresser("desert-red-rock", { stock: "42cfab1" });
+const rrkdLand = (k: string, at: Place, f: Record<string, unknown> = {}) => D.addToStreet(null, k, at, f);
+// (Measured to the nearest point of each street, since past a street's end its own offset is no distance.)
+const rrkdNearRoad = (x: number, z: number, m: number) => D.streets.some((st) => { const p = D.onStreet(st.id, Math.max(0, Math.min(st.len, D.G.toStreet(st.id, x, z)[0]))); return Math.hypot(p[0] - x, p[1] - z) < st.half + m; });
+
+// ---- the red land round each butte ---------------------------------------------------------------
+// Between a butte and the streets that ring it stand fins, hoodoos, boulders and junipers, thickest
+// toward the street. The rock itself reaches 62 m from its middle (red-rock-dress.ts RRK_BUTTES).
+const rrkdButtes: [number, number][] = [[-268, 57], [287, 60], [-378, -383], [280, -385], [61, 393]];
+D.cap = Infinity;
+const rrkdUsed = D.use().pts, rrkdTaken: [number, number, number][] = [];
+const rrkdFree = (x: number, z: number, r: number) => !rrkdNearRoad(x, z, r + 1.2) && rrkdTaken.every((q) => Math.hypot(q[0] - x, q[1] - z) > q[2] + r) && D.topAt(x, z) <= D.plan.ground.at(x, z) + 0.5 && rrkdUsed.every((p) => Math.abs(p[0] - x) > r + 4 || Math.abs(p[1] - z) > r + 4);
+for (const [bx, bz] of rrkdButtes) {
+  const B = D.blockAt(bx, bz)!;
+  for (let i = 0; i < 150; i++) {
+    const a = D.rand(bx, i, 1) * Math.PI * 2, d = 66 + 46 * D.rand(bx, i, 2), x = bx + Math.cos(a) * d, z = bz + Math.sin(a) * d, u = D.rand(bx, i, 3);
+    if (!inPoly(B.b.poly, x, z)) continue;
+    const put = (k: string, r: number, f: Record<string, unknown>, rot = D.rand(bx, i, 4) * 6.28) => { if (rrkdFree(x, z, r)) { rrkdLand(k, [x, z, rot], f); rrkdTaken.push([x, z, r + 0.5]); } };
+    if (u < 0.16) put("rrkHoodoo", 2.2, { h: 5 + Math.round(40 * D.rand(bx, i, 5)) / 10 });
+    else if (u < 0.28) { const len = 9 + Math.round(6 * D.rand(bx, i, 6)); put("rrkFin", len / 2, { len, h: 4 + Math.round(35 * D.rand(bx, i, 5)) / 10 }, -a - Math.PI / 2); }
+    else if (u < 0.5) put("rrkRock", 2, { r: 1 + Math.round(12 * D.rand(bx, i, 5)) / 10 });
+    else if (u < 0.75) put("rrkTree", 2, { h: 5 + Math.round(20 * D.rand(bx, i, 5)) / 10, r: 1.7, g: i % 2 });
+    else put("rrkSage", 1.6, { n: 3 });
+  }
+}
+
+// ---- the Narrows ---------------------------------------------------------------------------------
+// Two walls of rock flank Canyon Road at its crest (tools/rockdraft.ts RR_NARROWS keeps the land).
+for (const [z, rot] of [[-185, Math.PI], [-135, 0]] as const) for (const x of [-27, 5, 37]) rrkdLand("rrkNarrows", [x, z, rot], { len: 30, h: 16 });
+D.cap = 12_000;
+
+// ---- across the streets ----------------------------------------------------------------------------
+const rrkdNamed = (n: string, x0: number, z0: number, x1: number, z1: number) => D.streets.filter((s) => { const p = D.onStreet(s.id, s.len / 2); return s.name === n && p[0] > x0 && p[0] < x1 && p[1] > z0 && p[1] < z1; });
+const rrkdGallery = [...rrkdNamed("Gallery St", -180, -100, 210, 0), ...rrkdNamed("Saddle St", -180, 0, 210, 120)], rrkdArchSt = rrkdNamed("Arch St", -100, -60, 100, 510);
+for (const st of [...rrkdArchSt, ...rrkdGallery]) for (const f of st.len > 70 ? [0.3, 0.7] : [0.5]) {
+  const p = D.onStreet(st.id, st.len * f);
+  if (Math.hypot(p[0] + 39, p[1] - 240) < 30) continue;   // (clear of the arch)
+  const W = D.gantry(st.id, st.len * f, { r: 0.25, over: ["tree"], reach: 14 });
+  if (W) D.addToStreet(st.id, "rrkLights", W.at, { half: W.half });
+}
+
+// ---- behind every pavement -----------------------------------------------------------------------
+// The open ground along the front of the lots holds low walls with lit piers, hoodoos, trail signs and
+// sage, and on the gallery streets a piece of art between each wall and the next.
+const rrkdArt = new Set(rrkdGallery.flatMap((s) => [2 * s.id, 2 * s.id + 1])), rrkdTall = new Set(rrkdNamed("Thumb Rd", -500, 300, 180, 450).flatMap((s) => [2 * s.id, 2 * s.id + 1]));
+const rrkdQuarry = new Set([...rrkdNamed("Depot St", -800, 400, 800, 600), ...rrkdNamed("Tamarisk St", -800, 500, 800, 700)].flatMap((s) => [2 * s.id, 2 * s.id + 1]));
+let rrkdSigns = 0;
+for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(b.id)) {
+  for (const s of D.strips(f, { depth: 2.4, min: 4, from: 0.6 })) {
+    for (let a = s.a0, i = 0; a + 3.4 < s.a1; i++) {
+      const u = D.rand(f, a, 9), at = (w: number, n: number) => D.onFace(f, a + w / 2, -n);
+      const put = (k: string, w: number, n: number, r: Record<string, unknown>) => { D.addToStreet(f >> 1, k, at(w, n), r); a += w + 2.4; };
+      const room = s.a1 - a;
+      if (!D.fits(...(at(4, 1.6).slice(0, 2) as [number, number]))) break;
+      if (rrkdTall.has(f) && i % 2 === 0) put("rrkHoodoo", 3.6, 2, { h: 8 + Math.round(30 * D.rand(f, a, 5)) / 10 });
+      else if (rrkdArt.has(f) && i % 2 === 0) put("rrkArt", 2, 1.7, { kind: Math.floor(D.rand(f, a, 6) * 4) });
+      else if (rrkdQuarry.has(f) && u < 0.4) { const kind = Math.floor(D.rand(f, a, 6) * 2); put("rrkQuarry", kind ? 4 : 7.4, 1.9, { kind }); }
+      else if (u < 0.5 && room > 7) { const len = Math.min(11, Math.floor(room - 1.6)); put("rrkWall", len + 1.6, 1.1, { len, pier: i % 2 ? 1 : 2 }); }
+      else if (u < 0.78) put("rrkHoodoo", 2.2, 1.9, { h: 3.4 + Math.round(16 * D.rand(f, a, 5)) / 10 });
+      else if (u < 0.84 && room > 6) put("rrkSign", 5.4, 1.5, { art: rrkdSigns++ % 4 });
+      else put("rrkSage", 2.4, 1.8, { n: 3 });
+    }
+  }
+}
+// Banners on the kerbs of the gallery streets and the busiest ones, only in tiles with traffic signals:
+// their cloth waves in the mesh of the signals' lamps, which in any other tile would be a draw call more.
+const rrkdLamps = new Set(D.file.nodes.filter((n) => (n as { poles?: unknown[] }).poles?.length).map((n) => `${Math.floor(n.x / BLOCK)},${Math.floor(n.z / BLOCK)}`));
+for (const f of new Set([...rrkdArt, ...D.busiest(60).flatMap(([s]) => [2 * s.id, 2 * s.id + 1])])) for (const [x, z, rot, a] of D.kerbSpots(f, { r: 0.2, every: 18, over: ["tree"] })) {
+  if (rrkdLamps.has(`${Math.floor(x / BLOCK)},${Math.floor(z / BLOCK)}`)) D.addToStreet(f >> 1, "rrkBanner", [x, z, rot], { c: Math.floor(a) % 3 });
+}
+
+// ---- the rim ---------------------------------------------------------------------------------------
+// Low red fins stand along the land outside the town's four edge streets.
+for (const st of D.streets) if (/^(East|West|North|South) Road$/.test(st.name)) for (let s = 14; s < st.len - 10; s += 24) {
+  const u = D.rand(st.id, s, 3), [x, z, rot] = [1, -1].map((k) => D.onStreet(st.id, s, k * (20 + 8 * D.rand(st.id, s)))).sort((p, q) => Math.max(Math.abs(q[0]), Math.abs(q[1])) - Math.max(Math.abs(p[0]), Math.abs(p[1])))[0];
+  if (!rrkdFree(x, z, 6)) continue;
+  if (u < 0.7) rrkdLand("rrkFin", [x, z, rot], { len: 10 + Math.round(6 * D.rand(st.id, s, 1)), h: 4 + Math.round(50 * D.rand(st.id, s, 2)) / 10 });
+  else rrkdLand("rrkHoodoo", [x, z, rot], { h: 7 });
+}
+
+// ---- its trees and boulders ------------------------------------------------------------------------
+// Every stock tree becomes a juniper or, one street tree in four, a cottonwood, and every boulder turns
+// red. A tree by a street stays on the street, and the others go on the ground they stand on.
+const rrkdMoved: [string, Place, Record<string, unknown>][] = [];
+D.edit((r, { block, street }) => {
+  if (r.k !== "tree" && r.k !== "rock") return true;
+  // (A recipe with no frame of its own is in its tile's.)
+  const T = (r.t as [number, number] | undefined) ?? [Math.floor(block!.x / BLOCK), Math.floor(block!.z / BLOCK)], [ox, oz, rot] = r.at ?? [T[0] * BLOCK, T[1] * BLOCK, 0], [x, z] = frameApply({ ox, oz, rot }, r.x as number, r.z as number);
+  if (r.k === "rock") { rrkdMoved.push(["rrkRock", [x, z, 0], { r: r.r }]); return false; }
+  const g = D.rand(x, z, 1) < (street ? 0.28 : 0.1) ? 2 : D.rand(x, z, 2) < 0.5 ? 0 : 1, f = { h: r.h, r: r.r, g, ...(r.pit ? { pit: true } : {}) };
+  if (!street) { rrkdMoved.push(["rrkTree", [x, z, 0], f]); return false; }
+  for (const k of Object.keys(r)) if (k !== "at" && k !== "t") delete r[k];
+  Object.assign(r, { k: "rrkTree", at: [Math.round(x * 100) / 100, Math.round(z * 100) / 100, 0], ...f });
+  return true;
+});
+for (const [k, at, f] of rrkdMoved) rrkdLand(k, at, f);
+
 D.write();

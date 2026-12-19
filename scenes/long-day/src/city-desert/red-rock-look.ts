@@ -2,8 +2,39 @@
 // journey reads this file, so it imports types only.
 import type { CityLook } from "../styles.ts";
 
-export const RRK_LOOK: CityLook = {};
+// The land is red earth, the houses are clay and cream, and the paintwork is teal. The last of the
+// greens is the cottonwoods', which turn gold in autumn; the others are the junipers' (red-rock-dress.ts
+// DRAW rrkTree).
+export const RRK_LOOK: CityLook = {
+  walls: {
+    downtown: [0xd98a5c, 0xb8663f, 0xe8c79a, 0xc2734a, 0x9c4f35],
+    commercial: [0xc45f3a, 0xe2a06c, 0x8f9a7a, 0xf0d6ac, 0xa84a30, 0xd9b04e],
+    residential: [0xd08e66, 0xb8684a, 0xe6b886, 0xa85a40, 0xf0dcb8],
+    industrial: [0xc08058, 0xa8623f, 0xd8a878],
+  },
+  gables: [0x8a4a34, 0x6f4232, 0xa35c3c], roofs: [0x9c6248, 0xb98a68, 0x7d4c3a],
+  awnings: [0x1f8f8c, 0xe8b23c, 0xf0e2c0, 0x2a6f7a],
+  grass: 0xb4583a, pavers: 0xc98a66, rock: 0xa8452a, townGround: 0xa85336,
+  trees: { kinds: ["broad"], greens: [0x4a6b48, 0x5f7f52, 0x9ab84a], size: 1,
+    seasons: { spring: [0x52754c, 0x688a56, 0xa4cc54], autumn: [0x4a6b48, 0x5f7a4e, 0xf0b02a], winter: [0x486048, 0x5a7050, 0xb08a52] } },
+  weather: { overcast: 0.3, rain: 0.5, fog: 0 },
+  street: { asphalt: 0x38302f, sidewalk: 0xc79a78, curb: 0xe0bd98, concrete: 0x9a7a66, pole: 0x4a3028, path: 0xd8a47c, trunk: 0x6a4a38, plaza: 0xcf9d78 },
+  sky: 0x1464c4, backdropColor: 0x9a4a34, neon: 0.12,
+};
 
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
 // name starts with "rrk" and then a capital.
-export const RRK_FIELDS: Record<string, string[]> = {};
+export const RRK_FIELDS: Record<string, string[]> = {
+  rrkTree: ["h", "r", "g", "pit"],      // a juniper, or a cottonwood (g 2)
+  rrkSage: ["n"],
+  rrkRock: ["r"],
+  rrkHoodoo: ["h", "stand"],            // `stand`: it is on a pavement, where walkers go round it
+  rrkWall: ["len", "pier"],             // a low wall, with a pier and its lantern at one end (-1 or 1), or at both (2)
+  rrkFin: ["len", "h"],
+  rrkSign: ["art"],                     // a trail sign, with a frame of the city's cell of the atlas
+  rrkArt: ["kind"],
+  rrkBanner: ["c"],
+  rrkLights: ["half"],
+  rrkQuarry: ["kind"],
+  rrkNarrows: ["len", "h"],
+};
