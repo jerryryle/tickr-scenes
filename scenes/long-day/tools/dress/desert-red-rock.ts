@@ -53,7 +53,7 @@ for (const [bx, bz] of rrkdButtes) {
 // ---- the Narrows ---------------------------------------------------------------------------------
 // Two walls of rock flank Canyon Road at its crest (tools/rockdraft.ts RR_NARROWS keeps the land).
 for (const [z, rot] of [[-185, Math.PI], [-135, 0]] as const) for (const x of [-27, 5, 37]) rrkdLand("rrkNarrows", [x, z, rot], { len: 30, h: 16 });
-D.cap = 12_000;
+D.cap = 11_000;
 
 // ---- across the streets ----------------------------------------------------------------------------
 const rrkdNamed = (n: string, x0: number, z0: number, x1: number, z1: number) => D.streets.filter((s) => { const p = D.onStreet(s.id, s.len / 2); return s.name === n && p[0] > x0 && p[0] < x1 && p[1] > z0 && p[1] < z1; });
@@ -73,7 +73,7 @@ const rrkdArt = new Set(rrkdGallery.flatMap((s) => [2 * s.id, 2 * s.id + 1])), r
 const rrkdQuarry = new Set([...rrkdNamed("Depot St", -800, 400, 800, 600), ...rrkdNamed("Tamarisk St", -800, 500, 800, 700)].flatMap((s) => [2 * s.id, 2 * s.id + 1]));
 let rrkdSigns = 0;
 for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(b.id)) {
-  for (const s of D.strips(f, { depth: 2.4, min: 4, from: 0.6 })) {
+  for (const s of D.strips(f, { depth: 2.4, min: 4, from: 0.8 })) {
     for (let a = s.a0, i = 0; a + 3.4 < s.a1; i++) {
       const u = D.rand(f, a, 9), at = (w: number, n: number) => D.onFace(f, a + w / 2, -n);
       const put = (k: string, w: number, n: number, r: Record<string, unknown>) => { D.addToStreet(f >> 1, k, at(w, n), r); a += w + 2.4; };
