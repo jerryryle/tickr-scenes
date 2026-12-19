@@ -417,14 +417,17 @@ is under "Seacliff". `src/city-coastal/seacliff-dress.ts` draws the dressing.
 2. **The streets** have a white gateway with a bell (`sclGate`) or a string of pennants or lanterns
    (`sclString`) over the ones the truck drives most. The cable line and the shore road stay open. Garden
    walls with blossom stand before the houses that take no deliveries (`sclYard`), and pots, café tables
-   and painted boats stand on the pavements, clear of the crews' work areas.
-3. **The headland** has the lighthouse on a bastion of rock out from the cliff (`sclBastion`), a
+   and painted boats stand on the pavements, clear of the crews' work areas. Two in five of the stock
+   trees stay on the lawns, so the white houses show behind them.
+3. **The docks and works** have painted seas high on their walls (`sclMural`), and each dock has tiled
+   suns on its shut doors and a row of lanterns (`sclDock`). All of them are lit after dark.
+4. **The headland** has the lighthouse on a bastion of rock out from the cliff (`sclBastion`), a
    church with the town's largest dome and three windmills. Its two beams sweep over the town after
    dark. The lanterns on the sea wall (`sclRail`) mark the cliff's edge.
-4. **The parks** have chapels, lavender, boats and tables. These are outskirts recipes, since each then
+5. **The parks** have chapels, lavender, boats and tables. These are outskirts recipes, since each then
    stands at the height of the ground under it, where a block's own recipes all stand at one height.
 
-Nothing is added to the two garages' tiles, which are the town's heaviest.
+Nothing is added to the tiles 2,-12 and -2,10, which hold garages and are the town's heaviest.
 
 ### Named districts
 
