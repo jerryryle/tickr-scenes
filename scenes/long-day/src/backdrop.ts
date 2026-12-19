@@ -6,7 +6,7 @@
 import * as THREE from "three@0.187.0";
 import { mulberry32 } from "./rng.ts";
 import { whCurve, whTube } from "./city-whimsy/whimsy-buildings-town.ts";
-import { Batch } from "./geom.ts";
+import { Batch, keepMaterialWarm } from "./geom.ts";
 import type { CityStyle } from "./styles.ts";
 import { shade } from "./colour.ts";
 import { InkBatch, skSkyInkMaterial } from "./sketch.ts";
@@ -28,12 +28,15 @@ export function fogSkyline(color: THREE.Color, k: number) { ownFog.color.copy(co
 export class Backdrop {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(38, 3, 10, 4000);
-  // The atmosphere tints this material. It is fogged only where this pass has fog, and only
-  // Storybrook's tunnel book has (city-popup/popup-backdrop.ts pbkFog).
+  // The atmosphere tints this material. It is fogged only where this pass has fog: Storybrook's tunnel
+  // book (city-popup/popup-backdrop.ts pbkFog), and a city's own skyline that asks for it (ownFog).
   readonly mat = new THREE.MeshBasicMaterial({ vertexColors: true });
   private mesh: THREE.Mesh | null = null;
   private ink: THREE.LineSegments | null = null;   // (the sketch city's outlines: city-sketch/sketch-sky.ts skSkyline)
   private extra: THREE.Mesh[] = [];   // (Storybrook's backlight: city-popup/popup-backdrop.ts)
+
+  // (A speck of a skyline's lights, for the setup to compile them by: longday.ts.)
+  constructor() { keepMaterialWarm(this.scene, pbkGlowMat); }
 
   // `snow`: whether snow lies in the city's visit.
   build(style: CityStyle, seed: number, snow = false) {
