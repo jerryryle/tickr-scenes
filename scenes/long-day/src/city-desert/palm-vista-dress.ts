@@ -95,18 +95,13 @@ function pviCurtain(s: Batch, W: PviWall, u0: number, y0: number, u1: number, y1
     pviFan(s, W, [[a, y1], [a, y1 - 0.3], [a + w * 0.25, y1 - 0.48], [a + w * 0.75, y1 - 0.48], [a + w, y1 - 0.3], [a + w, y1]], out + 0.06, i % 2 ? c : PVI.white, i % 2 === 1);
   }
 }
-// A long blank wall from `lo` up: pool windows, pierced blocks and pictures on cabana stripes by turns.
-function pviMural(s: Batch, W: PviWall, lo: number, top: number, rnd: () => number) {
-  const w = W.L - 0.8, n = Math.max(1, Math.floor(w / 5.6)), k0 = pviInt(rnd, 12), hi = Math.min(top - 0.3, lo + 3.7);
-  if (w < 2.2 || hi - lo < 1.6) return;
-  for (let i = 0; i < n; i++) {
-    const m = w / n, a = 0.7 + m * i, b = a + m - 0.6, k = (k0 + i) % 4, c = PVI_PAINT[(k0 + i * 2) % 6];
-    if (k % 2 === 0 && m > 4) { const h = Math.min(hi - lo, (b - a) * 0.62), A = W.at(a, 0, 0.09), B = W.at(b, 0, 0.09), y = lo + 0.2, t = k / 2;
-      pviRect(s, W, a - 0.2, lo, b + 0.2, y + h + 0.2, 0.06, PVI.white); s.wall(A[0], A[2], B[0], B[2], y, y + h, 0xffffff, panelTile("desert-palm-vista", "lit", 0), t, 1 - 2 * t, 0, 1);   // (a pool with swimmers behind glass, every other one turned about)
-    }
-    else if (k === 1) { const q = Math.min(1.7, (hi - lo) / 2); pviRect(s, W, a, lo, b, hi, 0.03, c); pviPoster(s, W, k0 + i, (a + b) / 2, (lo + hi) / 2, Math.min(q, (b - a) / 2) * 0.92, 0.07); }
-    else pviBlocks(s, W, a, lo, b, hi, 0.04, c, k, 1.15);
-  }
+// One window into a pool, with swimmers behind its glass, in the middle of a works' wall on a street. Three works in five have none.
+function pviMural(s: Batch, t: Trim, lo: number, rnd: () => number) {
+  const f = pviSides(t).find((f) => f !== t.front), k = rnd();
+  if (f === undefined || k > 0.4) return;
+  const W = pviWall(t, f), h = Math.min(3.7, t.top - 1.4 - lo, (W.L - 2) * 0.62), w = h / 1.24, A = W.at(W.L / 2 - w, 0, 0.09), B = W.at(W.L / 2 + w, 0, 0.09), m = k < 0.2 ? 1 : 0;
+  if (h < 1.6) return;
+  pviRect(s, W, W.L / 2 - w - 0.2, lo - 0.2, W.L / 2 + w + 0.2, lo + h + 0.2, 0.06, PVI.white); s.wall(A[0], A[2], B[0], B[2], lo, lo + h, 0xffffff, panelTile("desert-palm-vista", "lit", 0), m, 1 - 2 * m, 0, 1);
 }
 
 // ---- trim on the stock buildings --------------------------------------------------------------------
@@ -121,15 +116,13 @@ function pviCanopy(s: Batch, W: PviWall, u0: number, u1: number, y: number, d: n
 }
 // The door that the block's file lists on a wall of recipe r: how far along it is, and its half width.
 const pviDoorOn = (r: Recipe, W: PviWall) => { const [x, , z] = W.at(0, 0, 0); return frontDoor([...pviOut(r, x, z), r.at![2] + Math.atan2(-W.n[0], -W.n[2])], -W.L, 0, 0); };
-// A shop's front: its canopy, a picture in lights on the glass of each bay, a deep white fascia with a lit
-// edge.
-function pviShop(r: Recipe, s: Batch, rnd: () => number, W: PviWall, top: number, ground = 4.2) {
-  const L = W.L, k = pviInt(rnd, 2), c = PVI_PAINT[pviInt(rnd, 5)], m = Math.max(1, Math.round(L / 3.4)), [x, , z] = W.at(0, 0, 0), e0 = Math.abs(Math.round((x + z) / 3.4));
+// A shop's front: its canopy and a deep white fascia with a lit edge, and on its main front (`art`) one picture
+// on the glass, beside the door that its block's file lists.
+function pviShop(r: Recipe, s: Batch, rnd: () => number, W: PviWall, top: number, art: boolean, ground = 4.2) {
+  const L = W.L, k = pviInt(rnd, 2), c = PVI_PAINT[pviInt(rnd, 5)];
   if (L < 4.5) return;
   pviCanopy(s, W, 0.15, L - 0.15, CURB_H + ground - 0.95, 1.3, k, c);
-  // (The pictures stand out from the door its block's file lists, if it has one, so none covers it.)
-  const p = L / m, v = pviDoorOn(r, W), o = v && Math.max(p / 2, v[1] + 1); let i = e0;
-  for (const [a, d] of v ? [[v[0] + o!, p], [v[0] - o!, -p]] : [[p * 0.37, p]]) for (let u = a; u > 1 && u < L - 1; u += d) pviPoster(s, W, i++, u, CURB_H + 1.8, 1, 0.12);
+  if (art) { const v = pviDoorOn(r, W), o = v ? v[1] + 1.1 : 0, a = v ? v[0] : L / 2, u = a + o < L - 1 ? a + o : a - o; if (u > 1) pviPoster(s, W, Math.abs(Math.round((r.at![0] + r.at![1] * 2) / 78)), u, CURB_H + 1.8, 1, 0.12); }
   pviSlab(s, W, 0.04, top - 0.12, L - 0.04, top + 0.72, 0.03, 0.5, PVI.white); pviRect(s, W, 0.04, top - 0.02, L - 0.04, top + 0.2, 0.53, c, true);
 }
 // The sides of a block's building that stand on its streets (a grid block's land runs from 18 to 60).
@@ -146,57 +139,36 @@ function pviHouseRoof(s: Batch, t: Trim, k: number, c: number) {
   }
   s.transformFrom(n0, { ox: (t.x0 + t.x1) / 2, oz: (t.z0 + t.z1) / 2, rot: X ? 0 : Math.PI / 2 }); s.liftFrom(n0, t.top);
 }
-// Its front: pierced blocks, a picture or a striped curtain beside the door.
-function pviHouse(r: Recipe, s: Batch, rnd: () => number, t: Trim) {
-  const W = pviWall(t, t.front), L = W.L, c = PVI_PAINT[pviInt(rnd, 6)], bays = Math.max(1, Math.round(L / 3.4)), door = Math.min(pviDoorOn(r, W)?.[0] ?? L, L * (Math.floor(bays / 2) + 0.5) / bays), a = 0.25, b = door - 1, k = rnd(), y = CURB_H;
-  if (r.bungalow) pviHouseRoof(s, t, pviInt(rnd, 2), c);
-  if (b - a > 1.2) { if (k < 0.4) pviBlocks(s, W, a, y + 0.2, b, y + 2.65, 0.12, c, pviInt(rnd, 3)); else if (k < 0.7) pviCurtain(s, W, a, y + 0.15, b, y + 2.7, 0.12, c); else { pviRect(s, W, a, y + 0.1, b, y + 2.75, 0.12, c); pviPoster(s, W, pviInt(rnd, 6), (a + b) / 2, y + 1.45, Math.min(1.15, (b - a) / 1.8), 0.16); } }
-}
-// An apartment house as a motel: galleries with white rails past a row of doors in every colour.
+// An apartment house as a motel: white galleries past rows of doors in its one colour.
 function pviMotel(r: Recipe, s: Batch, rnd: () => number, t: Trim) {
   const n = r.floors as number, e0 = pviInt(rnd, 6);
   for (const f of new Set([t.front, ...pviSides({ x0: t.x0 - 1.5, z0: t.z0 - 1.5, x1: t.x1 + 1.5, z1: t.z1 + 1.5 })])) {
     const W = pviWall(t, f), L = W.L, m = Math.max(2, Math.round(L / 3.4)), mid = f === t.front ? Math.floor(m / 2) : -1;
     for (let i = 0; i < Math.min(n, 4); i++) {
       const y = i ? CURB_H + 3.4 + (i - 1) * 3.2 : CURB_H;
-      if (i) { pviSlab(s, W, 0.1, y - 0.16, L - 0.1, y, 0.02, 1.25, PVI.white); pviSlab(s, W, 0.1, y + 0.85, L - 0.1, y + 0.97, 1.15, 1.25, PVI.white); pviRect(s, W, 0.1, y + 0.1, L - 0.1, y + 0.75, 1.2, PVI_PAINT[(e0 + i) % 6]); }
-      for (let j = 0; j < m; j++) { if (!i && j === mid) continue; const u = L * (j + 0.5) / m, c = PVI_PAINT[(e0 + i + j) % 5]; pviRect(s, W, u - 0.6, y + 0.02, u + 0.6, y + 2.35, 0.07, c, true); pviFan(s, W, pviOval(u, y + 1.65, 0.34, 0.34, 4), 0.11, PVI.warm, true); }
+      if (i) { pviSlab(s, W, 0.1, y - 0.16, L - 0.1, y, 0.02, 1.25, PVI.white); pviSlab(s, W, 0.1, y + 0.85, L - 0.1, y + 0.97, 1.15, 1.25, PVI.white); pviRect(s, W, 0.1, y + 0.1, L - 0.1, y + 0.75, 1.2, PVI.white); }
+      for (let j = 0; j < m; j++) { if (!i && j === mid) continue; const u = L * (j + 0.5) / m, c = PVI_PAINT[e0]; pviRect(s, W, u - 0.6, y + 0.02, u + 0.6, y + 2.35, 0.07, c, true); pviFan(s, W, pviOval(u, y + 1.65, 0.34, 0.34, 4), 0.11, PVI.warm, true); }
     }
     for (const u of [0.2, L / 3, 2 * L / 3, L - 0.2]) { const [x, , z] = W.at(u, 0, 1.2); s.tubeSeg(x, (CURB_H + t.top) / 2, z, 0.1, t.top - CURB_H, PVI.white, 4, 0, 0, Math.PI / 4); }
     pviSlab(s, W, 0, t.top - 0.02, L, t.top + 0.5, 0.03, 1.6, PVI.white); pviRect(s, W, 0, t.top + 0.05, L, t.top + 0.36, 1.63, PVI_PAINT[e0], true);
   }
 }
-// A loading dock: the doors that no truck uses hang cabana curtains, the platform's face has a line of
-// pool light, and the other walls have the long walls' pictures.
+// A loading dock: a cabana's curtain on the first door past those that trucks use, and a line of pool light on the
+// platform's face.
 function pviDock(r: Recipe, s: Batch, rnd: () => number, t: Trim) {
-  const K = r.L as DockLayout, W = pviWall(t, t.front), used = dockUsedBays(K), dw = dockDoorW(K), h = dockDoorH(K), e0 = pviInt(rnd, 6);
-  K.bays.forEach((a, i) => {
-    const u = pviAlong(W, ...frontPt(K.side, a, K.wall)), y = DOCK_PLATFORM;
-    const c = PVI_PAINT[(e0 + i) % 6];
-    if (!used.includes(i)) pviCurtain(s, W, u - dw, y + 0.02, u + dw, y + h + 0.1, 0.12, c, 0.55); else for (const x of [u - dw - 0.7, u + dw + 0.7]) pviRect(s, W, x - 0.18, y, x + 0.18, y + h + 0.1, i % 2 ? 0.23 : 0.26, c, true);   // (A used door is drawn by the truck's stop.)
-    if (Math.abs(a - 30) > 6.4 || !K.deep) pviPoster(s, W, e0 + i, u, y + h + 1.75, 1.15, 0.09);
-  });
+  const K = r.L as DockLayout, W = pviWall(t, t.front), used = dockUsedBays(K), dw = dockDoorW(K), i = K.bays.findIndex((_, i) => !used.includes(i) && (used.includes(i - 1) || used.includes(i + 1)));
+  if (i >= 0) { const u = pviAlong(W, ...frontPt(K.side, K.bays[i], K.wall)), y = DOCK_PLATFORM; pviCurtain(s, W, u - dw, y + 0.02, u + dw, y + dockDoorH(K) + 0.1, 0.12, PVI_PAINT[pviInt(rnd, 6)], 0.55); }
   pviRect(s, W, 0.02, 0.72, W.L - 0.02, 1.02, DOCK_DEPTH + 0.02, PVI.aqua, true);
-  for (const f of [1, 2, 3]) pviMural(s, pviWall(t, (t.front + f) % 4), 1.0, t.top - 0.4, rnd);
-  pviFascia(s, t);
+  pviMural(s, t, 1.4, rnd);
 }
-// A white folded edge round a works' roof.
-function pviFascia(s: Batch, t: Trim) {
-  for (let f = 0; f < 4; f++) { const W = pviWall(t, f), n = Math.max(2, Math.round(W.L / 4)), w = W.L / n; for (let i = 0; i < n; i++) pviFan(s, W, [[i * w, t.top + 0.1], [(i + 0.5) * w, t.top - 1.0], [(i + 1) * w, t.top + 0.1]], 0.08, i % 2 ? PVI.white : PVI_PAINT[(f + i) % 5], i % 2 === 0); }
-}
-// The little building of a park or a yard: cabana stripes beside its door, under an awning.
+// The little building of a park or a yard: a striped awning.
 function pviStand(r: Recipe, s: Batch, rnd: () => number) {
-  const K = r.L as StandLayout, q = standBox(K), R = frontRect(K.side, q.a0, q.a1, q.n0, q.n1), face = [2, 0, 3, 1][K.side], W = pviWall(R, face), c = PVI_PAINT[pviInt(rnd, 5)], box = K.stand === "container", top = CURB_H + (box ? 2.9 : 3.0);
-  const door = pviAlong(W, ...frontPt(K.side, K.a, q.n0)), e0 = pviInt(rnd, 6);
-  if (!(box && K.forklift)) {
-    for (const [a, b] of [[0.1, door - 1.45], [door + 2.2, W.L - 0.1]]) if (b - a > 0.7) pviCurtain(s, W, a, CURB_H + 0.3, b, top - 0.25, 0.1, c, 0.36);
-    pviCanopy(s, W, -0.2, W.L + 0.2, top + 0.02, 1.0, 1, c);
-  }
-  for (const f of [(face + 1) % 4, (face + 3) % 4]) { const V = pviWall(R, f); if (box) pviRect(s, V, 0.1, CURB_H + 0.35, V.L - 0.1, top - 0.25, 0.09, c); pviPoster(s, V, e0 + f, V.L / 2, CURB_H + 1.5, 1.05, 0.12); }
+  const K = r.L as StandLayout, q = standBox(K), W = pviWall(frontRect(K.side, q.a0, q.a1, q.n0, q.n1), [2, 0, 3, 1][K.side]), box = K.stand === "container";
+  if (!(box && K.forklift)) pviCanopy(s, W, -0.2, W.L + 0.2, CURB_H + (box ? 2.92 : 3.02), 1.0, 1, PVI_PAINT[pviInt(rnd, 5)]);
 }
 // A downtown tower on its podium: a shop's front below, and bands of balconies in white over colour above.
 function pviTower(r: Recipe, s: Batch, rnd: () => number, t: Trim) {
-  for (const f of pviSides(t)) pviShop(r, s, rnd, pviWall(t, f), t.top, 5);
+  pviSides(t).forEach((f, i) => pviShop(r, s, rnd, pviWall(t, f), t.top, !i, 5));
   if (r.floors === undefined) return;
   const i = r.inset as number, T = { x0: t.x0 + i, z0: t.z0 + i, x1: t.x1 - i, z1: t.z1 - i }, n = r.floors as number, c = PVI_PAINT[pviInt(rnd, 5)];
   for (let f = 0; f < 4; f++) {
@@ -208,9 +180,9 @@ function pviTower(r: Recipe, s: Batch, rnd: () => number, t: Trim) {
 // ---- the streetlight --------------------------------------------------------------------------------
 // A cone on its point, for lathe: open at the top, where something hides the inside.
 const PVI_TIP = [[0, 0], [1, 1]] as const;
-// A white mast under a wide coloured saucer with a ring of light, its arm to a smaller saucer over the road.
+// A white mast under a wide turquoise saucer with a ring of light, its arm to a smaller saucer over the road.
 function pviLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
-  const c = PVI_PAINT[Math.floor(pviHash(x, z) * 5)];
+  const c = PVI.turq;
   s.tubeSeg(x, 3.9, z, 0.1, 7.6, PVI.white, 5); pviGlow(s, () => s.cone(x, 8.0, z, 0.95, 0.4, c, 6));
   const n = s.mark(); s.span(Math.min(x, hx) - 0.05, 7.5, Math.min(z, hz) - 0.05, Math.max(x, hx) + 0.05, 7.62, Math.max(z, hz) + 0.05, PVI.white);
   s.cone(hx, 7.6, hz, 0.75, 0.34, c, 6); pviGlow(s, () => s.lathe("pviTip", PVI_TIP, hx, 7.29, hz, 0.6, 0.14, 0xfff0d0, 6), -2);
@@ -270,10 +242,10 @@ const PVI_GIANTS: ((b: Batch) => void)[] = [
     pviTube(b, [[-1.9, 3.7, 0], [-0.4, 3.2, 0]], 0.2, PVI.skin); pviTube(b, [[-0.5, 3.25, 0], [0.75, 2.5, 0]], 0.36, PVI.turq, 7); for (const k of [-1, 1]) pviTube(b, [[0.55, 2.6, k * 0.25], [0.9, 2.7, k * 1.7]], 0.14, PVI.skin, 5); b.ico(1.2, 2.3, 0, 0.36, PVI.yel);
     pviTube(b, [[0.1, 0, 0], [0.1, 2.7, 0]], 0.1, PVI.white, 5);
   },
-  (b) => { for (const k of [1, 2]) pviPoster(b, pviFace(6, 0, -1), k * 2, k * 3.64 - 2.46, 1.7, 1, 0.07); },   // 8: no giant, but two posters either side of a garage roof's stair door
+  (b) => pviPoster(b, pviFace(6, 0, -1), 4, 4.82, 1.7, 1, 0.07),   // 8: no giant, but a poster beside a garage roof's stair door
 ];
-function pviGiant(b: Batch, k: number, y: number, h: number, yaw = 0, lit = true) {
-  const n0 = b.mark(); pviGlow(b, () => PVI_GIANTS[k](b), lit ? -6 : -1); b.scaleFrom(n0, h / 4, 0, 0, 0); b.transformFrom(n0, { ox: 0, oz: 0, rot: yaw }); b.liftFrom(n0, y);
+function pviGiant(b: Batch, k: number, y: number, h: number, lit = true) {
+  const n0 = b.mark(); pviGlow(b, () => PVI_GIANTS[k](b), lit ? -6 : -1); b.scaleFrom(n0, h / 4, 0, 0, 0); b.liftFrom(n0, y);
 }
 
 // ---- pools --------------------------------------------------------------------------------------------
@@ -308,11 +280,6 @@ const PVI_DRAWS: Record<string, Drawer> = {
     const n = s.mark(); s.cyl(0, y + 0.72, 0, 0.5, 0.07, PVI.white, 6); for (const k of [-1, 1]) s.box(k * 0.7, y + 0.4, 0, 0.3, 0.8, 0.42, c);
     s.fineFrom(n);
   },
-  pviScreen(r, _g, s) {
-    const n = r.n as number, y = CURB_H, c = r.c as number, v = r.v as number;
-    s.span(-n / 2, y, -0.12, n / 2, y + 2.3, 0.12, PVI.white); s.span(-n / 2 - 0.1, y + 2.3, -0.3, n / 2 + 0.1, y + 2.42, 0.3, PVI.white);
-    for (const k of [-1, 1]) pviBlocks(s, pviFace(n, k * 0.12, k), 0.1, y + 0.25, n - 0.1, y + 2.2, 0.03, c, v);
-  },
   pviPool(r, g, s) {
     const w = r.w as number / 2, d = r.d as number / 2, y = CURB_H, v = r.v as number, c = PVI_PAINT[v % 5], a = w - 1.7, b0 = -d + 0.5, b1 = d - 1.5, top = 0.56;
     g.span(-w, 0, -d, w, y + 0.02, d, 0xf6e3c6);
@@ -331,7 +298,7 @@ const PVI_DRAWS: Record<string, Drawer> = {
     s.tubeSeg(0, y0 / 2, 0, 0.13, y0, PVI.white, 6); s.span(-0.16, y0, -0.8, 0.16, y1, 0.8, c); pviGlow(s, () => { for (const z of [-0.84, 0.84]) s.box(0, (y0 + y1) / 2, z, 0.4, y1 - y0, 0.09, PVI.warm); });
     for (const k of [-1, 1]) { const W = pviWall({ x0: -0.16, x1: 0.16, z0: -0.8, z1: 0.8 }, k > 0 ? 1 : 3); [...word].forEach((ch, i) => pviWord(s, W, 0.8, y1 - 1.3 - i * 1.35, ch, 1.05, 0.2, 0.03, 0xfff6dc)); pviPoster(s, W, r.v as number, 0.8, y1 + 1.1, 1, 0); }
   },
-  pviRoof(r, _g, s) { const y = r.y as number; pviGiant(s, r.what as number, y, r.h as number, y < 1 ? -Math.PI / 2 : 0); if (y < 1) pavementObstacle(0, 0, 0.6); },
+  pviRoof: (r, _g, s) => pviGiant(s, r.what as number, r.y as number, r.h as number),
   // A mast of the Skyride either side of the street, with the beam that holds its two cables.
   pviPylon(r, _g, s) {
     const h = r.half as number; overhead(-0.4, -h + 0.5, 0.4, h - 0.5);
@@ -348,7 +315,7 @@ function pviHotel(b: Batch, lit: boolean) {
   if (!lit) { b.cyl(0, H / 2, 0, 3.5, H, 0xf58e6c, 16); b.cyl(0, H + 0.4, 0, 4.6, 0.8, PVI.white, 16); }
   for (let y = 4.5; y < H; y += 2.8) if (lit) b.tubeSeg(0, y + 0.1, 0, 4.45, 0.45, y % 5.6 < 2.8 ? PVI.warm : PVI.aqua, 16); else b.cyl(0, y, 0, 4.35, 0.95, PVI.white, 16);
   for (const k of [-1, 1]) { const W = pviFace(2.6, k * 5.1, k); if (!lit) b.box(0, 13, k * 4.5, 2.6, 18.5, 1.2, PVI.turq); [..."OASIS"].forEach((c, i) => pviWord(b, W, 1.3, 18.7 - i * 3.6, c, 2.9, 0.6, 0.08, 0xfff6dc)); }
-  pviGiant(b, 1, H + 0.8, lit ? 7.2 : 7, 0, false);
+  pviGiant(b, 1, H + 0.8, lit ? 7.2 : 7, false);
 }
 
 // ---- what moves ---------------------------------------------------------------------------------------
@@ -367,9 +334,9 @@ const pviPools = (plan: CityPlan) => [...plan.contents?.blocks.values() ?? []].f
 export const PVI_DRESS: CityDress = {
   draws: PVI_DRAWS, garage: pviGarage, lamp: pviLamp,
   trim: {
-    house: (r, _g, s, rnd, t) => pviHouse(r, s, rnd, t), court: (r, _g, s, rnd, t) => pviMotel(r, s, rnd, t), dock: (r, _g, s, rnd, t) => pviDock(r, s, rnd, t), stand: (r, _g, s, rnd) => pviStand(r, s, rnd), podiumTower: (r, _g, s, rnd, t) => pviTower(r, s, rnd, t),
-    shop: (r, _g, s, rnd, t) => { for (const f of new Set([t.front, ...pviSides(t)])) if (f >= 0) pviShop(r, s, rnd, pviWall(t, f), t.top); },
-    warehouse: (_r, _g, s, rnd, t) => { for (let f = 0; f < 4; f++) if (f !== t.front) pviMural(s, pviWall(t, f), CURB_H + 0.3, t.top - 1, rnd); pviFascia(s, t); },
+    house: (r, _g, s, rnd, t) => { if (r.bungalow) pviHouseRoof(s, t, pviInt(rnd, 2), PVI_PAINT[pviInt(rnd, 6)]); }, court: (r, _g, s, rnd, t) => pviMotel(r, s, rnd, t), dock: (r, _g, s, rnd, t) => pviDock(r, s, rnd, t), stand: (r, _g, s, rnd) => pviStand(r, s, rnd), podiumTower: (r, _g, s, rnd, t) => pviTower(r, s, rnd, t),
+    shop: (r, _g, s, rnd, t) => { for (const f of new Set([t.front, ...pviSides(t)])) if (f >= 0) pviShop(r, s, rnd, pviWall(t, f), t.top, f === t.front); },
+    warehouse: (_r, _g, s, rnd, t) => pviMural(s, t, 1.2, rnd),
   },
   // Two jagged ranges of peaks, each with a side in the light and a side in shade, and snow on the tallest. The moon picks them
   // out in violet after dark.
@@ -385,8 +352,8 @@ export const PVI_DRESS: CityDress = {
   marks: () => [
     { name: "inn", at: [...PVI_TOWER, 0], draw: (b) => pviHotel(b, false), lights: (b) => pviHotel(b, true) },
     ...PVI_TALL.map(([x, z, k, rot]): CityMark => ({ name: ["flamingo", "pineapple", "ball", "parasol", "drink", "sun", "ring", "diver"][k], at: [x, z, rot],
-      draw(b) { b.tubeSeg(0, 1.2, 0, 0.8, 2.4, PVI.coral, 8); b.cyl(0, 2.45, 0, 1.6, 0.3, PVI.white, 10); pviGiant(b, k, 2.6, 6.5, 0, false); },
-      lights(b) { const n0 = b.mark(); pviGiant(b, k, 0, 6.5, 0, false); b.scaleFrom(n0, 1.03, 0, 3.2, 0); b.liftFrom(n0, 2.6); b.tubeSeg(0, 1.2, 0, 0.84, 1.2, PVI.warm, 8); } })),
+      draw(b) { b.tubeSeg(0, 1.2, 0, 0.8, 2.4, PVI.coral, 8); b.cyl(0, 2.45, 0, 1.6, 0.3, PVI.white, 10); pviGiant(b, k, 2.6, 6.5, false); },
+      lights(b) { const n0 = b.mark(); pviGiant(b, k, 0, 6.5, false); b.scaleFrom(n0, 1.03, 0, 3.2, 0); b.liftFrom(n0, 2.6); b.tubeSeg(0, 1.2, 0, 0.84, 1.2, PVI.warm, 8); } })),
   ],
   movers: (plan) => {
     const pools = pviPools(plan), water = pools.flatMap((r) => ((r.w as number) < 13 ? [0] : [-2.3, 2.3]).flatMap((x) => [[r, x, 1], [r, x, -1]] as const)), rides = PVI_SKY.flatMap(([x0, z0, x1, z1], j) => { const l = Math.hypot(x1 - x0, z1 - z0), dx = -(z1 - z0) / l * PVI_LANE, dz = (x1 - x0) / l * PVI_LANE, path = new MoverPath([[x0 - dx, z0 - dz], [x1 - dx, z1 - dz], [x1 + dx, z1 + dz], [x0 + dx, z0 + dz]], true), n = Math.round(path.length / 34); return Array.from({ length: n }, (_, i) => ({ path, s: i * path.length / n + j * 9 })); });

@@ -25,7 +25,6 @@ export const PVI_LOOK: CityLook = {
 export const PVI_FIELDS: Record<string, string[]> = {
   pviPalm: ["h", "v"],     // a fan palm (v 0), a date palm (1) or a bed of agave and bougainvillea (2)
   pviParasol: ["c"],    // a striped parasol, over a table and two chairs
-  pviScreen: ["n", "c", "v"],     // n m of pierced block wall, its blocks' pattern `v`
   pviPool: ["w", "d", "v"],       // a pool w by d m over all with its deck, and a diving tower from 13 m of width up
   pviSign: ["w", "c", "v"],       // a tall sign with a word (palm-vista-dress.ts PVI_WORDS) under a poster `v`
   pviRoof: ["what", "y", "h"],    // a giant holiday thing (PVI_GIANTS) y m up, h m tall
@@ -40,5 +39,5 @@ export const PVI_TALL: [number, number, number, number][] = [
   [142.8, -62.4, 1, 1.57], [237.6, 88, 0, 0], [351.5, -339.6, 2, 1.57], [440.4, -541.8, 4, 0], [416.6, 91.5, 7, 0], [81.9, -100.2, 6, 0],
   [379.9, -421.8, 6, 0], [657.6, -243.5, 5, 0], [-482.4, 24, 0, 0], [357.6, -65, 5, 0], [-579.6, 222.8, 4, 0],
 ];
-// The Skyride's lines, each from x0, z0 to x1, z1 down the middle of a street that the truck drives most.
-export const PVI_SKY: [number, number, number, number][] = [[135, -51, 723, -51], [69, -165, 69, 225], [75, 9, 483, 9]];
+// The Skyride's line, from x0, z0 to x1, z1 down the middle of the street that the truck drives most.
+export const PVI_SKY: [number, number, number, number][] = [[135, -51, 723, -51]];
