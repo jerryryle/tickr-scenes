@@ -8,7 +8,7 @@ import type { CityString } from "../citystrings.ts";
 import { PK } from "../cityprobes.ts";
 import { BARE, SNOW } from "../climate.ts";
 import { shade } from "../colour.ts";
-import type { Recipe, Trim, TrimDrawer } from "../contents.ts";
+import { CITY_TRIM, type Recipe, type Trim, type TrimDrawer } from "../contents.ts";
 import { DC, overhead, pavementObstacle } from "../decor.ts";
 import { BAY } from "../facade.ts";
 import { panelTile } from "../facadetiles.ts";
@@ -94,7 +94,7 @@ function wilPic(s: Batch, x: number, y: number, z: number, nx: number, nz: numbe
 }
 // A lantern, a lit box under a small pitched cap, hung from (x, y, z). `i` picks its colour.
 function wilLantern(s: Batch, x: number, y: number, z: number, k: number, i: number) {
-  const c = WIL_LAMPS[Math.floor(i) % 4], K: [number, number][] = [[-1, 1], [1, 1], [1, -1], [-1, -1]], P = (i: number, r: number, dy: number): WilP => [x + K[i % 4][0] * r * k, y + dy * k, z + K[i % 4][1] * r * k];
+  const c = WIL_LAMPS[i % 4 | 0], K: [number, number][] = [[-1, 1], [1, 1], [1, -1], [-1, -1]], P = (i: number, r: number, dy: number): WilP => [x + K[i % 4][0] * r * k, y + dy * k, z + K[i % 4][1] * r * k];
   for (let i = 0; i < 4; i++) { s.quad(P(i, 0.25, -0.9), P(i + 1, 0.25, -0.9), P(i + 1, 0.25, -0.2), P(i, 0.25, -0.2), c, -6); s.tri(...P(i, 0.38, -0.22), ...P(i + 1, 0.38, -0.22), x, y + 0.1 * k, z, WIL_DARK); }
   s.quad(P(3, 0.25, -0.9), P(2, 0.25, -0.9), P(1, 0.25, -0.9), P(0, 0.25, -0.9), c, -6);
 }
@@ -127,7 +127,10 @@ function wilFlowers(s: Batch, x: number, y: number, z: number, rx: number, rz: n
 }
 
 // ---- trim on the stock buildings ------------------------------------------------------------------
-const wilShingle = (rnd: () => number) => CS.gables[Math.floor(rnd() * CS.gables.length)];
+// With half of its chunk's allowance of trim gone (contents.ts TRIM_MAX), a building has only its signs and
+// lanterns, so that every one has some.
+const wilLean = () => CITY_TRIM.used > 1500;
+const wilShingle = (rnd: () => number) => CS.gables[rnd() * CS.gables.length | 0];
 // A gable on a front, x0 to x1 at z0, its foot at y, with its roof behind it back to z1, white boards
 // along its slopes and a painted sign under its peak.
 function wilGable(s: Batch, x0: number, x1: number, z0: number, z1: number, y: number, h: number, wall: number, roof: number, pic: number) {
@@ -153,39 +156,40 @@ function wilSides(s: Batch, t: Trim, i: number) {
   for (const k of [-1, 1]) for (let z = t.z0 + 2.2; z < t.z1 - 1.5; z += 4.5) wilPic(s, k < 0 ? t.x0 - 0.1 : t.x1 + 0.1, CURB_H + 2, z, k, 0, 1.9, 1.5, i++);
 }
 function wilHouse(s: Batch, rnd: () => number, t: Trim) {
-  const { x0, x1, z0, z1, top } = t, w = x1 - x0, bays = Math.max(1, Math.round(w / BAY)), door = x1 - w * (Math.floor(bays / 2) + 0.5) / bays, k = rnd(), roof = wilShingle(rnd), D = Math.min(1.6, z0 - 0.25), y = CURB_H + 2.8;
-  // (A narrow front has a sign and a lantern beside its door.)
-  if (w < 4.5) { wilPic(s, x0 + 0.72, CURB_H + 1.9, z0 - 0.08, 0, -1, 1.2, 0.94, k * 97); wilLantern(s, x1 - 0.5, y, z0 - 0.35, 1, k * 53); return; }
+  const { x0, x1, z0, z1, top } = t, w = x1 - x0, cx = (x0 + x1) / 2, bays = Math.round(w / BAY), door = x1 - w * ((bays >> 1) + 0.5) / bays, k = rnd(), roof = wilShingle(rnd), D = Math.min(1.6, z0 - 0.25), y = CURB_H + 2.8;
+  // (A narrow or a lean front has a sign and a lantern beside its door.)
+  if (w < 4.5 || wilLean()) { wilPic(s, x0 + 0.72, CURB_H + 1.9, z0 - 0.08, 0, -1, 1.2, 0.94, k * 97); wilLantern(s, door + 1.1, y, z0 - 0.35, 1, k * 53); return; }
   if (D > 0.8 && k < 0.8) {
-    s.boxR((x0 + x1) / 2, y + 0.4, z0 - D / 2, w + 0.3, 0.12, D + 0.35, roof, -0.26, 0, 0);
+    s.boxR(cx, y + 0.4, z0 - D / 2, w + 0.3, 0.12, D + 0.35, roof, -0.26, 0, 0);
     s.span(x0 - 0.1, y - 0.08, z0 - D - 0.05, x1 + 0.1, y + 0.2, z0 - D + 0.1, WIL_WHITE);
-    for (const [a, b] of [[x0 + 0.15, door - 1.1], [door + 1.1, x1 - 0.15]]) { const x = (a + b) / 2; wilLantern(s, x, y - 0.1, z0 - D - 0.02, 0.9, k * 53); if (b - a < 0.8) continue; for (const u of [a, b]) s.box(u, CURB_H + 1.4, z0 - D, 0.2, 2.8, 0.2, WIL_WHITE); s.box(x, CURB_H + 0.6, z0 - D, b - a, 0.75, 0.1, WIL_WHITE); wilFlowers(s, x, CURB_H + 1, z0 - D, (b - a) * 0.45, 0.12, 5, 0.5, rnd, Math.floor(k * 37)); }
+    for (const [a, b] of [[x0 + 0.15, door - 1.1], [door + 1.1, x1 - 0.15]]) { const x = (a + b) / 2; wilLantern(s, x, y - 0.1, z0 - D - 0.02, 0.9, k * 53); if (b - a < 0.8) continue; for (const u of [a, b]) s.box(u, CURB_H + 1.4, z0 - D, 0.2, 2.8, 0.2, WIL_WHITE); s.box(x, CURB_H + 0.6, z0 - D, b - a, 0.75, 0.1, WIL_WHITE); wilFlowers(s, x, CURB_H + 1, z0 - D, (b - a) * 0.45, 0.12, 5, 0.5, rnd, k * 37 | 0); }
   }
   else for (const x of [x0 + 0.7, x1 - 0.7]) wilLantern(s, x, y + 0.3, z0 - 0.35, 1, k * 53);
   // (A painted sign hangs between two windows.)
   for (let i = 1; i < bays; i++) { const x = x0 + w * i / bays; if (Math.abs(x - door) > 1.3) wilPic(s, x, CURB_H + 1.9, z0 - 0.08, 0, -1, 1.4, 1.1, k * 97 + i); }
-  if (k > 0.42) { const gw = Math.min(3.8, w * 0.5), gx = door < (x0 + x1) / 2 ? x1 - gw / 2 - 0.2 : x0 + gw / 2 + 0.2; wilGable(s, gx - gw / 2, gx + gw / 2, z0 - 0.5, z0 + 2.2, top, gw * 0.6, WIL_WHITE, roof, k * 400); }
-  if (k < 0.3) wilVane(s, (x0 + x1) / 2, t.high, (z0 + z1) / 2, k * 20);
+  if (k > 0.42) { const gw = Math.min(3.8, w / 2), gx = door < cx ? x1 - gw / 2 - 0.2 : x0 + gw / 2 + 0.2; wilGable(s, gx - gw / 2, gx + gw / 2, z0 - 0.5, z0 + 2.2, top, gw * 0.6, WIL_WHITE, roof, k * 400); }
+  if (k < 0.3) wilVane(s, cx, t.high, (z0 + z1) / 2, k * 20);
 }
 // A round of signs, lanterns and flower baskets on a shop, and a shingled gable or a turret over it.
 function wilShop(s: Batch, rnd: () => number, t: Trim, use: string, wall: number) {
-  const { x0, x1, z0, z1, top } = t, w = x1 - x0, cx = (x0 + x1) / 2, k = rnd(), roof = wilShingle(rnd), y = top + 0.02, pic = Math.floor(rnd() * 18);
+  const { x0, x1, z0, z1, top } = t, w = x1 - x0, cx = (x0 + x1) / 2, k = rnd(), roof = wilShingle(rnd), y = top + 0.02, pic = rnd() * 18 | 0;
   if (w < 4.5) return;
   // (Lanterns hang from a timber rail over the awnings.)
-  const ly = CURB_H + 3.95, n = Math.max(2, Math.round(w / 2.2));
+  const ly = CURB_H + 3.95, n = Math.round(w / (wilLean() ? 5 : 2.2));
   s.span(x0 + 0.1, ly, z0 - 0.5, x1 - 0.1, ly + 0.18, z0 - 0.3, WIL_WOOD);
   for (let i = 0; i < n; i++) { const x = x0 + w * (i + 0.5) / n; if (i % 2) { wilTuft(s, x, ly - 0.75, z0 - 0.42, 0.4, 0.5, 0x4f9a38, i); wilTuft(s, x, ly - 0.35, z0 - 0.42, 0.42, -0.6, WIL_BLOOM[(pic + i) % 5], i + 1); } else wilLantern(s, x, ly + 0.02, z0 - 0.42, 0.8, pic + (i >> 1)); }
   // A lit poster hangs in every shop window, at eye level, clear of the door between two bays.
-  const bays = Math.max(1, Math.round(w / BAY)), door = x0 + w * Math.round(bays / 2) / bays;
+  const bays = Math.round(w / BAY), door = x0 + w * Math.round(bays / 2) / bays;
   if (use !== "works") for (let i = 0; i < bays; i++) { const x = x0 + w * (i + 0.5) / bays; if (bays > 1 && Math.abs(x - door) > 1.5) wilPic(s, x, CURB_H + 1.95, z0 - 0.07, 0, -1, 1.66, 1.3, pic + i + 1); }
   // A painted sign stands out from the front, to be read along the street.
   const bx = k < 0.5 ? x0 + 0.5 : x1 - 0.5, by = CURB_H + 5.15;
   if (top > 5.6) { s.box(bx, by, z0 - 1.0, 0.12, 1.5, 1.8, WIL_DARK); for (const f of [-1, 1]) wilPic(s, bx + f * 0.075, by, z0 - 1.0, f, 0, 1.72, 1.42, pic); }
   else wilPic(s, cx, top - 0.02, z0 - 0.52, 0, -1, 1.9, 1.5, pic);
+  if (wilLean()) return;
   // (A narrow one is all gable, and a wide one has a roof along the street with a gable in its middle.)
   const d = z1 - z0, big = w > 13, h = big ? Math.min(4.2, d * 0.32) : 0, gw = big ? Math.min(9, w * 0.45) : w - 0.04;
   if (big) s.prism(cx, y + h / 2, z0 + d / 2, w - 0.3, h, d - 0.3, roof, 0);
-  if (big || k < 0.7) wilGable(s, cx - gw / 2, cx + gw / 2, z0 - 0.04, z0 + d * (big ? 0.5 : 0.96), y, Math.min(5, gw * 0.5), k < 0.35 || big ? WIL_WHITE : wall, shade(roof, 0.9), pic + 3);
+  if (big || k < 0.7) wilGable(s, cx - gw / 2, cx + gw / 2, z0 - 0.04, z0 + d * (big ? 0.5 : 0.96), y, Math.min(5, gw / 2), k < 0.35 || big ? WIL_WHITE : wall, shade(roof, 0.9), pic + 3);
   if (big) wilCupola(s, cx, y + h - 0.5, z0 + d / 2, 1.7, roof);
 }
 // A dock's doors are painted with the town's signs, and a string of lanterns runs along the wall over them. (It
@@ -205,7 +209,7 @@ const wilHash = (a: number, b: number) => { const v = Math.sin(a * 12.9898 + b *
 const WIL_TRIM: Record<string, TrimDrawer> = {
   lotBuilding(r, _g, s, rnd, t) { wilSides(s, t, rnd() * 18); if (r.use === "house" || r.use === "row") wilHouse(s, rnd, t); else wilShop(s, rnd, t, r.use as string, r.wall as number); },
   closeHouse(_r, _g, s, rnd, t) { wilSides(s, t, rnd() * 18); },
-  hillHouse(_r, _g, s, rnd, t) { wilSides(s, t, rnd() * 18); const gw = Math.min(4, (t.x1 - t.x0) * 0.5); wilGable(s, t.x0 + 0.3, t.x0 + 0.3 + gw, t.z0 - 0.45, t.z0 + 2.2, t.top, gw * 0.6, WIL_WHITE, wilShingle(rnd), rnd() * 18); },
+  hillHouse(_r, _g, s, rnd, t) { wilSides(s, t, rnd() * 18); const gw = Math.min(4, (t.x1 - t.x0) / 2); wilGable(s, t.x0 + 0.3, t.x0 + 0.3 + gw, t.z0 - 0.45, t.z0 + 2.2, t.top, gw * 0.6, WIL_WHITE, wilShingle(rnd), rnd() * 18); },
 };
 
 // The streetlight: a timber post with an arm, a lantern over the road, and at its back a second
@@ -281,7 +285,7 @@ function wilLily(b: Batch) {
 // Down a reach at a steady pace `v` from under one bridge to under the next, u m from its middle line,
 // over its drops as well. Copy i of a kind that has n of them.
 function wilDrift(t: number, i: number, n: number, v: number, u: number, p: MoverPose) {
-  const r = i % 10, R = WIL_REACHES[r], L = wilLen(R), s = ((t * v + (Math.floor(i / 10) + wilHash(r, n)) * L / Math.ceil(n / 10)) % L + L) % L, w = Math.sin(t * 0.21 + i * 2.1) * 0.5;
+  const r = i % 10, R = WIL_REACHES[r], L = wilLen(R), s = ((t * v + ((i / 10 | 0) + wilHash(r, n)) * L / Math.ceil(n / 10)) % L + L) % L, w = Math.sin(t * 0.21 + i * 2.1) * 0.5;
   const d = r ? s : 20 + s * (L - 20) / L, [y, half] = wilWater(R, d), k = Math.max(-half + 1.6, Math.min(half - 1.6, u * half + w)), dy = wilWater(R, d + 0.4)[0] - wilWater(R, d - 0.4)[0];
   [p.x, p.z] = wilAt(R, d, k); p.y = y + Math.sin(t * 1.7 + i) * 0.05; p.pitch = Math.max(-0.9, dy); p.yaw = wilYaw(R) - Math.PI / 2 + Math.sin(t * 0.33 + i) * 0.35;
   if (r === 0) p.scale = Math.min(1, s / 4);
@@ -324,7 +328,7 @@ export const WIL_DRESS: CityDress = {
     { draw: wilWheel, pose(t, _i, p) { [p.x, p.z] = WIL_AXLE; p.y = 2; p.yaw = WIL_MILL_YAW - Math.PI / 2; p.pitch = t * 1.6 / 4.3; } },
     { n: 8, draw: wilSwan, pose: (t, i, p) => wilLoop(t, [0, 2, 5, 7, 12, 14, 11, 10][i], 1.1, p) },
     { n: 8, draw: wilRow, pose: (t, i, p) => wilLoop(t, [1, 3, 6, 8, 13, 15, 4, 9][i], 0.8, p) },
-    { n: 50, reach: 150, draw: (b) => wilDuck(b, 1), pose: (t, i, p) => wilDrift(t, i, 50, 1.6, (Math.floor(i / 10) % 2 - 0.5) * 1.32, p) },
+    { n: 50, reach: 150, draw: (b) => wilDuck(b, 1), pose: (t, i, p) => wilDrift(t, i, 50, 1.6, ((i / 10 & 1) - 0.5) * 1.32, p) },
     { n: 50, reach: 150, draw: wilLily, pose: (t, i, p) => wilDrift(t, i, 50, 0.7, 0, p) },
     // The great duck on Willow Lake, 11 m tall.
     { draw: (b) => wilDuck(b, 7.5), pose(t, _i, p) { p.x = -42; p.z = 488; p.y = -2.4 + Math.sin(t * 0.8) * 0.25; p.yaw = 1.2 + t * 0.06; } },
