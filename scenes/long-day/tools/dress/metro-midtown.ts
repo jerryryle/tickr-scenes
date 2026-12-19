@@ -97,6 +97,7 @@ for (const { b, st } of open) {
   }
 }
 console.log(`${props} props`);
+for (const b of D.blocks) for (const r of b.recipes.filter((q) => q.k === "garage")) D.addToBlock(b.id, "midGarage", at(r), { side: r.side });
 
 // ---- streets ------------------------------------------------------------------------------------
 // A star in every junction of four arms. Every stock tree stays. One before a marquee is trained up on a taller

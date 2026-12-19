@@ -448,8 +448,8 @@ function* midListed(plan: CityPlan, k: string): Generator<Recipe> {
   for (const l of [...plan.contents!.blocks.values(), ...plan.contents!.streets.values()]) for (const r of l) if (r.k === k) yield r;
 }
 export const MID_DRESS: CityDress = {
-  draws: { midRow, midShop, midCourt, midTower, midStar, midCarpet, midGate, midProp, midTrio },
-  trim: { dock: midDock, warehouse: midWorks, stand: midStand, garage: midGarage },
+  draws: { midRow, midShop, midCourt, midTower, midStar, midCarpet, midGate, midProp, midTrio, midGarage },
+  trim: { dock: midDock, warehouse: midWorks, stand: midStand },
   lamp: midLamp,
   markReach: 1400,
   marks: (plan) => [...midListed(plan, "midGate")].map((r, i) => ({ name: `${["curtain", "chorus", "prop"][r.kind as number]} ${r.v} ${i}`, at: r.at!, draw: (b) => midOver(b, r, false), lights: (b) => midOver(b, r, true) })),

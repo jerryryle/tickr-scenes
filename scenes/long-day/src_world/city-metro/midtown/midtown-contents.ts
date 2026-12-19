@@ -661,6 +661,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     27: [
       ["asphalt", [0, -660, 0], 0],
       ["garage", [0, -660, 0], 0, 0, true],
+      ["midGarage", [0, -660, 0], 0, 0],
     ],
     28: [
       ["asphalt", [60, -660, 0], 0],
@@ -1510,6 +1511,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     59: [
       ["asphalt", [480, -600, 0], 0],
       ["garage", [480, -600, 0], 0, 2, true],
+      ["midGarage", [480, -600, 0], 0, 2],
     ],
     60: [
       ["asphalt", [540, -600, 0], 0],
@@ -1762,6 +1764,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     68: [
       ["asphalt", [-420, -540, 0], 0],
       ["garage", [-420, -540, 0], 0, 1, true],
+      ["midGarage", [-420, -540, 0], 0, 1],
     ],
     69: [
       ["asphalt", [-360, -540, 0], 0],
@@ -2091,6 +2094,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     80: [
       ["asphalt", [300, -540, 0], 0],
       ["garage", [300, -540, 0], 0, 1, true],
+      ["midGarage", [300, -540, 0], 0, 1],
     ],
     81: [
       ["asphalt", [360, -540, 0], 0],
@@ -2302,6 +2306,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     90: [
       ["asphalt", [-480, -480, 0], 0],
       ["garage", [-480, -480, 0], 0, 1, true],
+      ["midGarage", [-480, -480, 0], 0, 1],
     ],
     91: [
       ["asphalt", [-420, -480, 0], 0],
@@ -2742,6 +2747,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     110: [
       ["asphalt", [-600, -420, 0], 0],
       ["garage", [-600, -420, 0], 0, 0, true],
+      ["midGarage", [-600, -420, 0], 0, 0],
     ],
     111: [
       ["asphalt", [-540, -420, 0], 0],
@@ -2764,10 +2770,12 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     113: [
       ["asphalt", [-420, -420, 0], 0],
       ["garage", [-420, -420, 0], 0, 3, true],
+      ["midGarage", [-420, -420, 0], 0, 3],
     ],
     114: [
       ["asphalt", [-360, -420, 0], 0],
       ["garage", [-360, -420, 0], 0, 0, true],
+      ["midGarage", [-360, -420, 0], 0, 0],
     ],
     115: [
       ["asphalt", [-300, -420, 0], 0],
@@ -3042,6 +3050,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     128: [
       ["asphalt", [480, -420, 0], 0],
       ["garage", [480, -420, 0], 0, 2, true],
+      ["midGarage", [480, -420, 0], 0, 2],
     ],
     129: [
       ["asphalt", [540, -420, 0], 0],
@@ -3051,6 +3060,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     130: [
       ["asphalt", [600, -420, 0], 0],
       ["garage", [600, -420, 0], 0, 3, true],
+      ["midGarage", [600, -420, 0], 0, 3],
     ],
     131: [
       ["asphalt", [-720, -360, 0], 0],
@@ -3392,6 +3402,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     148: [
       ["asphalt", [300, -360, 0], 0],
       ["garage", [300, -360, 0], 0, 2, true],
+      ["midGarage", [300, -360, 0], 0, 2],
     ],
     149: [
       ["asphalt", [360, -360, 0], 0],
@@ -3836,6 +3847,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     175: [
       ["asphalt", [480, -300, 0], 0],
       ["garage", [480, -300, 0], 0, 3, true],
+      ["midGarage", [480, -300, 0], 0, 3],
     ],
     176: [
       ["asphalt", [540, -300, 0], 0],
@@ -3938,6 +3950,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     182: [
       ["asphalt", [-540, -240, 0], 0],
       ["garage", [-540, -240, 0], 0, 2, true],
+      ["midGarage", [-540, -240, 0], 0, 2],
     ],
     183: [
       ["asphalt", [-480, -240, 0], 0],
@@ -3972,10 +3985,12 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     185: [
       ["asphalt", [-360, -240, 0], 0],
       ["garage", [-360, -240, 0], 0, 0, true],
+      ["midGarage", [-360, -240, 0], 0, 0],
     ],
     186: [
       ["asphalt", [-300, -240, 0], 0],
       ["garage", [-300, -240, 0], 0, 1, true],
+      ["midGarage", [-300, -240, 0], 0, 1],
     ],
     187: [
       ["asphalt", [-240, -240, 0], 0],
@@ -4308,6 +4323,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     206: [
       ["asphalt", [-540, -180, 0], 0],
       ["garage", [-540, -180, 0], 0, 1, true],
+      ["midGarage", [-540, -180, 0], 0, 1],
     ],
     207: [
       ["asphalt", [-480, -180, 0], 0],
@@ -4377,6 +4393,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     211: [
       ["asphalt", [-240, -180, 0], 0],
       ["garage", [-240, -180, 0], 0, 2, true],
+      ["midGarage", [-240, -180, 0], 0, 2],
     ],
     212: [
       ["asphalt", [-180, -180, 0], 0],
@@ -4592,6 +4609,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     219: [
       ["asphalt", [240, -180, 0], 0],
       ["garage", [240, -180, 0], 0, 2, true],
+      ["midGarage", [240, -180, 0], 0, 2],
     ],
     220: [
       ["asphalt", [300, -180, 0], 0],
@@ -4795,6 +4813,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     231: [
       ["asphalt", [-480, -120, 0], 0],
       ["garage", [-480, -120, 0], 0, 1, true],
+      ["midGarage", [-480, -120, 0], 0, 1],
     ],
     232: [
       ["asphalt", [-420, -120, 0], 0],
@@ -4835,10 +4854,12 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     233: [
       ["asphalt", [-360, -120, 0], 0],
       ["garage", [-360, -120, 0], 0, 1, true],
+      ["midGarage", [-360, -120, 0], 0, 1],
     ],
     234: [
       ["asphalt", [-300, -120, 0], 0],
       ["garage", [-300, -120, 0], 0, 0, true],
+      ["midGarage", [-300, -120, 0], 0, 0],
     ],
     235: [
       ["asphalt", [-240, -120, 0], 0],
@@ -5033,6 +5054,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     244: [
       ["asphalt", [300, -120, 0], 0],
       ["garage", [300, -120, 0], 0, 0, true],
+      ["midGarage", [300, -120, 0], 0, 0],
     ],
     245: [
       ["asphalt", [360, -120, 0], 0],
@@ -5451,6 +5473,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     270: [
       ["asphalt", [420, -60, 0], 0],
       ["garage", [420, -60, 0], 0, 3, true],
+      ["midGarage", [420, -60, 0], 0, 3],
     ],
     271: [
       ["asphalt", [480, -60, 0], 0],
@@ -5475,6 +5498,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     272: [
       ["asphalt", [540, -60, 0], 0],
       ["garage", [540, -60, 0], 0, 0, true],
+      ["midGarage", [540, -60, 0], 0, 0],
     ],
     273: [
       ["asphalt", [600, -60, 0], 0],
@@ -5961,6 +5985,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     302: [
       ["asphalt", [-480, 60, 0], 0],
       ["garage", [-480, 60, 0], 0, 3, true],
+      ["midGarage", [-480, 60, 0], 0, 3],
     ],
     303: [
       ["asphalt", [-420, 60, 0], 0],
@@ -5987,6 +6012,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     304: [
       ["asphalt", [-360, 60, 0], 0],
       ["garage", [-360, 60, 0], 0, 3, true],
+      ["midGarage", [-360, 60, 0], 0, 3],
     ],
     305: [
       ["asphalt", [-300, 60, 0], 0],
@@ -6097,6 +6123,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     315: [
       ["asphalt", [300, 60, 0], 0],
       ["garage", [300, 60, 0], 0, 1, true],
+      ["midGarage", [300, 60, 0], 0, 1],
     ],
     316: [
       ["asphalt", [360, 60, 0], 0],
@@ -6213,6 +6240,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     323: [
       ["asphalt", [-660, 120, 0], 0],
       ["garage", [-660, 120, 0], 0, 0, true],
+      ["midGarage", [-660, 120, 0], 0, 0],
     ],
     324: [
       ["asphalt", [-600, 120, 0], 0],
@@ -6235,6 +6263,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     326: [
       ["asphalt", [-480, 120, 0], 0],
       ["garage", [-480, 120, 0], 0, 0, true],
+      ["midGarage", [-480, 120, 0], 0, 0],
     ],
     327: [
       ["asphalt", [-420, 120, 0], 0],
@@ -6271,6 +6300,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     329: [
       ["asphalt", [-300, 120, 0], 0],
       ["garage", [-300, 120, 0], 0, 3, true],
+      ["midGarage", [-300, 120, 0], 0, 3],
     ],
     330: [
       ["asphalt", [-240, 120, 0], 0],
@@ -6509,6 +6539,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     342: [
       ["asphalt", [480, 120, 0], 0],
       ["garage", [480, 120, 0], 0, 3, true],
+      ["midGarage", [480, 120, 0], 0, 3],
     ],
     343: [
       ["asphalt", [540, 120, 0], 0],
@@ -6537,6 +6568,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     344: [
       ["asphalt", [600, 120, 0], 0],
       ["garage", [600, 120, 0], 0, 1, true],
+      ["midGarage", [600, 120, 0], 0, 1],
     ],
     345: [
       ["asphalt", [660, 120, 0], 0],
@@ -7026,6 +7058,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     367: [
       ["asphalt", [540, 180, 0], 0],
       ["garage", [540, 180, 0], 0, 3, true],
+      ["midGarage", [540, 180, 0], 0, 3],
     ],
     368: [
       ["asphalt", [600, 180, 0], 0],
@@ -7130,6 +7163,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     376: [
       ["asphalt", [-360, 240, 0], 0],
       ["garage", [-360, 240, 0], 0, 0, true],
+      ["midGarage", [-360, 240, 0], 0, 0],
     ],
     377: [
       ["asphalt", [-300, 240, 0], 0],
@@ -7179,6 +7213,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     379: [
       ["asphalt", [-180, 240, 0], 0],
       ["garage", [-180, 240, 0], 0, 3, true],
+      ["midGarage", [-180, 240, 0], 0, 3],
     ],
     380: [
       ["asphalt", [-120, 240, 0], 0],
@@ -7488,6 +7523,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     389: [
       ["asphalt", [420, 240, 0], 0],
       ["garage", [420, 240, 0], 0, 1, true],
+      ["midGarage", [420, 240, 0], 0, 1],
     ],
     390: [
       ["asphalt", [480, 240, 0], 0],
@@ -7614,6 +7650,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     401: [
       ["asphalt", [-300, 300, 0], 0],
       ["garage", [-300, 300, 0], 0, 1, true],
+      ["midGarage", [-300, 300, 0], 0, 1],
     ],
     402: [
       ["asphalt", [-240, 300, 0], 0],
@@ -7940,6 +7977,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     413: [
       ["asphalt", [420, 300, 0], 0],
       ["garage", [420, 300, 0], 0, 0, true],
+      ["midGarage", [420, 300, 0], 0, 0],
     ],
     414: [
       ["asphalt", [480, 300, 0], 0],
@@ -8544,6 +8582,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     439: [
       ["asphalt", [540, 360, 0], 0],
       ["garage", [540, 360, 0], 0, 3, true],
+      ["midGarage", [540, 360, 0], 0, 3],
     ],
     440: [
       ["asphalt", [600, 360, 0], 0],
@@ -8604,6 +8643,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     443: [
       ["asphalt", [-660, 420, 0], 0],
       ["garage", [-660, 420, 0], 0, 0, true],
+      ["midGarage", [-660, 420, 0], 0, 0],
     ],
     444: [
       ["asphalt", [-600, 420, 0], 0],
@@ -8672,6 +8712,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     447: [
       ["asphalt", [-420, 420, 0], 0],
       ["garage", [-420, 420, 0], 0, 0, true],
+      ["midGarage", [-420, 420, 0], 0, 0],
     ],
     448: [
       ["asphalt", [-360, 420, 0], 0],
@@ -9113,6 +9154,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     461: [
       ["asphalt", [420, 420, 0], 0],
       ["garage", [420, 420, 0], 0, 2, true],
+      ["midGarage", [420, 420, 0], 0, 2],
     ],
     462: [
       ["asphalt", [480, 420, 0], 0],
@@ -9161,6 +9203,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     465: [
       ["asphalt", [660, 420, 0], 0],
       ["garage", [660, 420, 0], 0, 2, true],
+      ["midGarage", [660, 420, 0], 0, 2],
     ],
     466: [
       ["asphalt", [-720, 480, 0], 0],
@@ -9807,6 +9850,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     494: [
       ["asphalt", [-480, 540, 0], 0],
       ["garage", [-480, 540, 0], 0, 3, true],
+      ["midGarage", [-480, 540, 0], 0, 3],
     ],
     495: [
       ["asphalt", [-420, 540, 0], 0],
@@ -10608,6 +10652,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     533: [
       ["asphalt", [420, 600, 0], 0],
       ["garage", [420, 600, 0], 0, 1, true],
+      ["midGarage", [420, 600, 0], 0, 1],
     ],
     534: [
       ["asphalt", [480, 600, 0], 0],
@@ -10673,6 +10718,7 @@ export const CONTENTS_METRO_MIDTOWN: CityFileContents = {
     536: [
       ["asphalt", [600, 600, 0], 0],
       ["garage", [600, 600, 0], 0, 2, true],
+      ["midGarage", [600, 600, 0], 0, 2],
     ],
     537: [
       ["asphalt", [660, 600, 0], 0],

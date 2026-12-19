@@ -37,5 +37,6 @@ export const MID_FIELDS: Record<string, string[]> = {
   midCarpet: ["w", "len"],           // a red carpet from a door to the kerb, `w` wide
   midProp: ["v"],                    // a stage prop standing on a lawn or at a yard's edge
   midTrio: [],                       // a stage for three of the chorus, on the same ground
+  midGarage: ["side"],               // what stands on a garage's roof, its ramp on side `side`; listed, since a full garage's tile takes no trim
   midGate: ["half", "v", "kind"],    // what stands across a street on posts `half` either side of its middle: 0 a stage's curtain, 1 a chorus line, 2 the legs of a giant (midtown-dress.ts midFig)
 };
