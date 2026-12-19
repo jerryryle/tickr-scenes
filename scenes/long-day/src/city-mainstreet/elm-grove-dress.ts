@@ -51,8 +51,8 @@ function elmBead(s: Batch, x: number, y: number, z: number, r: number, c: number
 // upright from (x0, z0) to (x1, z1) that faces (z0 - z1, x1 - x0).
 const ELM_PIC = { go: [144, 0, 56, 50], owl: [200, 0, 56, 50], books: [144, 50, 56, 50], jazz: [200, 50, 56, 50], name: [0, 100, 204, 52] };
 const elmBanner = (i: number) => [i * 36, 0, 36, 100];
-function elmPic(s: Batch, x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, p: number[], lit = true) {
-  s.wall(x0, z0, x1, z1, y0, y1, 0xffffff, panelTile("mainstreet-elm-grove", lit ? "lit" : "still"), p[0] / 256, p[2] / 256, 1 - (p[1] + p[3]) / 152, p[3] / 152);
+function elmPic(s: Batch, x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, p: number[]) {
+  s.wall(x0, z0, x1, z1, y0, y1, 0xffffff, panelTile("mainstreet-elm-grove", "lit"), p[0] / 256, p[2] / 256, 1 - (p[1] + p[3]) / 152, p[3] / 152);
 }
 // A disc on an upright facing -z.
 function elmDisc(s: Batch, x: number, y: number, z: number, r: number, c: number, tag = -1, n = 8) {
@@ -248,11 +248,11 @@ const elmRing = (s: Batch, x: number, y: number, z: number, r: number, c: number
 // four sides of a square tower: `fn` is given a box's place on a side by how far along it, how far up
 // and how far out from the middle.
 type ElmSide = (u: number, y: number, n: number, w: number, h: number, d: number, c: number) => void;
-function elmSides(b: Batch, x: number, z: number, fn: (box: ElmSide) => void) {
+function elmFour(b: Batch, x: number, z: number, fn: (box: ElmSide) => void) {
   for (let k = 0; k < 4; k++) { const c = Math.round(Math.cos(k * Math.PI / 2)), q = Math.round(Math.sin(k * Math.PI / 2)); fn((u, y, n, w, h, d, col) => b.box(x + c * u + q * n, y, z - q * u + c * n, c ? w : d, h, c ? d : w, col)); }
 }
 // A disc on each of those sides, from its middle (`u` 0) out at n.
-function elmDials(b: Batch, x: number, y: number, z: number, n: number, r: number, c: number) {
+function elmDial(b: Batch, x: number, y: number, z: number, n: number, r: number, c: number) {
   for (let k = 0; k < 4; k++) b.cyl(x + Math.sin(k * Math.PI / 2) * n, y, z + Math.cos(k * Math.PI / 2) * n, r, 0.12, c, 14, k % 2 ? 0 : Math.PI / 2, k % 2 ? Math.PI / 2 : 0);
 }
 const ELM_LIT = 0xffd488, ELM_SLATE = 0x4a5868;
@@ -263,13 +263,13 @@ const elmMain: CityMark = {
     b.box(0, 12.2, 0, 7, 24.4, 7, ELM_BRICK);
     for (const x of [-3.3, 3.3]) for (const z of [-3.3, 3.3]) { b.box(x, 12.3, z, 1.1, 24.6, 1.1, ELM_STONE); b.box(x, 27.6, z, 1.3, 7.2, 1.3, ELM_STONE); b.cone(x, 33.6, z, 0.9, 4, ELM_STONE, 4, 0, Math.PI / 4); }
     for (const y of [8.4, 16.4, 24.4, 31.2]) b.box(0, y, 0, 8.2, 0.6, 8.2, ELM_STONE);
-    elmSides(b, 0, 0, (box) => {
+    elmFour(b, 0, 0, (box) => {
       box(0, 2.2, 3.5, 3.2, 4.4, 0.2, 0x2a2420); box(0, 4.6, 3.55, 4, 0.5, 0.4, ELM_STONE);
       for (const u of [-1.3, 1.3]) { box(u, 12.4, 3.5, 1.3, 5.2, 0.24, ELM_STONE); box(u, 12.4, 3.6, 0.8, 4.6, 0.14, 0x3a5068); }
       box(0, 30.2, 3.3, 5.6, 1.4, 0.8, ELM_STONE);
     });
-    elmDials(b, 0, 20.4, 0, 3.55, 2.7, ELM_STONE); elmDials(b, 0, 20.4, 0, 3.64, 2.25, 0xfff4d0);
-    elmSides(b, 0, 0, (box) => { box(0, 21.1, 3.74, 0.3, 1.5, 0.1, 0x201c1a); box(0.55, 20.4, 3.74, 1.3, 0.3, 0.1, 0x201c1a); });
+    elmDial(b, 0, 20.4, 0, 3.55, 2.7, ELM_STONE); elmDial(b, 0, 20.4, 0, 3.64, 2.25, 0xfff4d0);
+    elmFour(b, 0, 0, (box) => { box(0, 21.1, 3.74, 0.3, 1.5, 0.1, 0x201c1a); box(0.55, 20.4, 3.74, 1.3, 0.3, 0.1, 0x201c1a); });
     b.cone(0, 26.7, 0, 1.3, 2, ELM_GOLD, 8); b.ico(0, 27.4, 0, 0.9, ELM_GOLD);
     b.cone(0, 38.6, 0, 4.6, 14.4, ELM_SLATE, 4, 0, Math.PI / 4); b.ico(0, 46, 0, 0.7, ELM_GOLD); b.cone(0, 47.3, 0, 0.2, 2.4, ELM_GOLD, 4);
     for (const x of ELM_WINGS) {
@@ -280,9 +280,9 @@ const elmMain: CityMark = {
     }
   },
   lights(b) {
-    elmDials(b, 0, 20.4, 0, 3.68, 2.15, 0xffe6a0);
-    elmSides(b, 0, 0, (box) => { box(0, 21.1, 3.8, 0.3, 1.5, 0.1, 0x201c1a); box(0.55, 20.4, 3.8, 1.3, 0.3, 0.1, 0x201c1a); for (const u of [-1.3, 1.3]) box(u, 12.4, 3.66, 0.6, 4.4, 0.14, ELM_LIT); box(0, 27.2, 2.2, 4, 4.8, 0.2, 0xd89a48); });
-    for (const x of ELM_WINGS) for (const y of [2.4, 6]) for (const u of [-3.2, 0, 3.2]) if ((x + y + u) % 2 > -1) b.box(x + u, y, 0, 0.95, 1.75, 9.6, ELM_LIT);
+    elmDial(b, 0, 20.4, 0, 3.68, 2.15, 0xffe6a0);
+    elmFour(b, 0, 0, (box) => { box(0, 21.1, 3.8, 0.3, 1.5, 0.1, 0x201c1a); box(0.55, 20.4, 3.8, 1.3, 0.3, 0.1, 0x201c1a); for (const u of [-1.3, 1.3]) box(u, 12.4, 3.66, 0.6, 4.4, 0.14, ELM_LIT); box(0, 27.2, 2.2, 4, 4.8, 0.2, 0xd89a48); });
+    for (const x of ELM_WINGS) for (const y of [2.4, 6]) for (const u of [-3.2, 0, 3.2]) b.box(x + u, y, 0, 0.95, 1.75, 9.6, ELM_LIT);
   },
 };
 const elmLibrary: CityMark = {
@@ -307,9 +307,9 @@ const elmObservatory: CityMark = {
   draw(b) {
     b.box(0, 4, 0, 11, 8, 11, ELM_BRICK); b.box(0, 8.2, 0, 11.6, 0.6, 11.6, ELM_STONE); b.cyl(0, 9.2, 0, 5.4, 1.6, ELM_STONE, 18);
     for (const x of [-5.3, 5.3]) for (const z of [-5.3, 5.3]) b.box(x, 4.1, z, 1, 8.2, 1, ELM_STONE);
-    elmSides(b, 0, 0, (box) => { for (const u of [-2.6, 0, 2.6]) { box(u, 4.4, 5.5, 1.5, 4.4, 0.2, ELM_STONE); box(u, 4.4, 5.6, 1, 3.8, 0.14, 0x3a5068); } });
+    elmFour(b, 0, 0, (box) => { for (const u of [-2.6, 0, 2.6]) { box(u, 4.4, 5.5, 1.5, 4.4, 0.2, ELM_STONE); box(u, 4.4, 5.6, 1, 3.8, 0.14, 0x3a5068); } });
   },
-  lights(b) { elmSides(b, 0, 0, (box) => { for (const u of [-2.6, 0, 2.6]) box(u, 4.4, 5.66, 0.9, 3.6, 0.14, ELM_LIT); }); b.cyl(0, 10.05, 0, 5.6, 0.2, 0xff7a4a, 18); },
+  lights(b) { elmFour(b, 0, 0, (box) => { for (const u of [-2.6, 0, 2.6]) box(u, 4.4, 5.66, 0.9, 3.6, 0.14, ELM_LIT); }); b.cyl(0, 10.05, 0, 5.6, 0.2, 0xff7a4a, 18); },
 };
 const elmChapel: CityMark = {
   name: "chapel", at: [ELM_CHAPEL[0], ELM_CHAPEL[1], 0.21],
@@ -317,10 +317,10 @@ const elmChapel: CityMark = {
     b.box(0, 3.5, 1.5, 8, 7, 13, ELM_BRICK); b.prism(0, 9.6, 1.5, 13.6, 5.2, 9, ELM_SLATE, Math.PI / 2);
     b.tri(-4.1, 7, -5.06, 4.1, 7, -5.06, 0, 11.9, -5.06, ELM_BRICK, [0, 0, -1]);
     b.box(0, 7, -5.2, 4, 14, 3.4, ELM_WHITE); b.box(0, 14.2, -5.2, 4.6, 0.5, 4, ELM_STONE); b.box(0, 17, -5.2, 2.9, 5, 2.9, ELM_WHITE); b.box(0, 19.6, -5.2, 3.5, 0.4, 3.5, ELM_STONE); b.cone(0, 25.2, -5.2, 2.2, 11, ELM_COPPER, 8); b.ico(0, 31, -5.2, 0.45, ELM_GOLD);
-    b.box(0, 2, -6.95, 1.9, 3.6, 0.16, ELM_MAROON); elmSides(b, 0, -5.2, (box) => box(0, 17, 1.5, 1.4, 3.2, 0.1, 0x3a5068));
+    b.box(0, 2, -6.95, 1.9, 3.6, 0.16, ELM_MAROON); elmFour(b, 0, -5.2, (box) => box(0, 17, 1.5, 1.4, 3.2, 0.1, 0x3a5068));
     for (const z of [-2, 1.6, 5.2]) { b.box(0, 3.9, z, 8.2, 3.8, 1.5, ELM_STONE); b.box(0, 3.9, z, 8.36, 3.3, 1, 0x3a6a8a); }
   },
-  lights(b) { elmSides(b, 0, -5.2, (box) => box(0, 17, 1.54, 1.3, 3.1, 0.1, ELM_LIT)); [-2, 1.6, 5.2].forEach((z, i) => b.box(0, 3.9, z, 8.5, 3.1, 0.9, [0xff8a5a, 0xffd25a, 0x6ac0ff][i])); b.box(0, 10.5, -6.96, 1.6, 1.6, 0.16, 0xffb04a, 0); },
+  lights(b) { elmFour(b, 0, -5.2, (box) => box(0, 17, 1.54, 1.3, 3.1, 0.1, ELM_LIT)); [-2, 1.6, 5.2].forEach((z, i) => b.box(0, 3.9, z, 8.5, 3.1, 0.9, [0xff8a5a, 0xffd25a, 0x6ac0ff][i])); b.box(0, 10.5, -6.96, 1.6, 1.6, 0.16, 0xffb04a, 0); },
 };
 
 // ---- what moves -------------------------------------------------------------------------------------
