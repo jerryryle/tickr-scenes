@@ -3,11 +3,12 @@
 // movers (citymovers.ts), its smoke (stacksmoke.ts) and its sea (sealife.ts). A city's are in its own
 // file, so that two cities are dressed without touching the same one.
 import { DRAW } from "./contents.ts";
-import type { Drawer, TrimDrawer } from "./contents.ts";
+import type { Drawer, Recipe, TrimDrawer } from "./contents.ts";
 import type { CityMark, CityMover } from "./citymovers.ts";
 import type { CityPlan } from "./cityplan.ts";
 import type { GarageKit } from "./garage.ts";
 import type { Batch } from "./geom.ts";
+import type { Rect } from "./shapes.ts";
 import type { SmokeSource } from "./stacksmoke.ts";
 import { MID_DRESS } from "./city-metro/midtown-dress.ts";
 import { GCT_DRESS } from "./city-metro/grand-central-dress.ts";
@@ -44,8 +45,13 @@ export interface CityDress {
   // Its tall landmarks, seen over the roofs from far off, one mesh for them all (citymovers.ts).
   marks?(plan: CityPlan): CityMark[];
   markReach?: number;   // m at which they have faded into the haze on a clear day (MARK_REACH)
+  marksFog?: boolean;   // in fog weather they fade with the streets round them, not at their own reach
   movers?(plan: CityPlan): CityMover[];
   smoke?(plan: CityPlan): SmokeSource[];
+  // Its houses and shops in place of the stock walls and roofs: the building of recipe R, a lotBuilding
+  // of use "house" or "shop" or a hillHouse, on b in the recipe's frame. It fronts on b.z0, with its
+  // door where the stock one has it (city.ts paintedDoorX; a hillHouse's main door is on b.z1's side).
+  building?(s: Batch, R: Recipe, b: Rect, rnd: () => number): void;
   garage?(G: GarageKit): void;   // its garages' roof scene and ground floor, drawn where its look's `garage` is "scene"
   // A sea town's own wharf ship (what it names in place of the ports' usual one: city.ts WHARF_SHIP)
   // and lighthouse. `at` stands it elsewhere: where, the height of the ground under it and its size
@@ -68,6 +74,7 @@ export interface BackdropKit {
   haze(c: number, k?: number): number;                    // a colour, the share k of the way to the sky's haze
   at(ang: number, dist?: number): readonly [number, number];
   ridge(h0: number, h1: number, c: number, dist?: number, n?: number): void;   // a low ridge all the way round
+  snow: boolean;   // whether snow lies in the visit (climate.ts snowCover)
   glow: Batch;   // what shines after dark, added to what is behind it; drawn only then, as one more call
   fog(): void;   // has the skyline fade in fog
 }

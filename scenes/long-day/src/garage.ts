@@ -96,7 +96,7 @@ export function buildGarage(ground: Batch, solid: Batch, side: number, rnd: Rand
       // (Only where the deck is: on the roof, not out over a ramp; underneath, clear of one.)
       const here = (a: number, n: number) => (y < 1 ? R.at(a, n) !== 2 : R.at(a, n) === 1);
       const [lx, lz] = fp(side, a - 1.3, n);
-      if (here(a - 1.3, n - 2.4) && here(a - 1.3, n + 2.4)) (y < 1 ? ground : solid).box(lx, y + 0.01, lz, 0.1, 0.02, 4.8, STRIPE, h);
+      if (here(a - 1.3, n - 2.4) && here(a - 1.3, n + 2.4)) (y < 1 ? ground : solid).boxTop(lx, y + 0.01, lz, 0.1, 0.02, 4.8, STRIPE, h);
       const parked = cars !== "none" && (scene ? y > 1 && SCENE_BAYS.includes(`${row},${k}`) : hash2(k + row * 7, salt, seed, 0x9a7) < 0.62);
       if (parked && [-1, 1].every((u) => here(a + u, n - 2.4) && here(a + u, n + 2.4)) && !(y < 1 && columnIn(a, n)) && !(cars === "few" && !scene && stood++ % 2)) {
         // Nose in (towards the bay's back: the deck's edge or the back wall), cars in car-sized bays.

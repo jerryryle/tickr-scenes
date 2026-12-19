@@ -85,9 +85,9 @@ export class GlanceLog {
     const i = this.at.findIndex((m) => m.t === t);
     if (i === this.last) return;
     // (A moment is counted on its second frame. The first draws what is drawn once for the GPU's sake:
-    // the warm-up's specks, and one chunk behind the buildings (chunkcull.ts), which playing on to the
+    // the warm-up's specks, and one piece of a chunk behind the buildings (chunkcull.ts), which playing on to the
     // moment without a frame drawn has left unsent.)
-    if (i !== this.shown) { this.shown = i; for (const c of S.streamer.chunks.values()) c.obj.userData.sent = true; return; }
+    if (i !== this.shown) { this.shown = i; for (const c of S.streamer.chunks.values()) for (const o of c.obj.children) o.userData.sent = true; return; }
     this.last = i;
     const { engine, journey, director } = S, cam = engine.camera, eye = cam.position, { calls, triangles: tris } = engine.renderer.info.render, plan = journey.plan, city = plan.style.city ?? "";
     this.view.copy(cam.matrixWorldInverse); this.m.multiplyMatrices(cam.projectionMatrix, this.view);

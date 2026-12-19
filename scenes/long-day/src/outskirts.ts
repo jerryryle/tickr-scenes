@@ -10,6 +10,7 @@ import { BLOCK, STREET, RING } from "./grid.ts";
 import { CityGraph } from "./citygraph.ts";
 import { CITY_HI, CITY_LO, cityDistance, gateEnd } from "./citylimits.ts";
 import { CT } from "./palette.ts";
+import { lerpColor, shade } from "./colour.ts";
 import type { Rand } from "./rng.ts";
 import { CityPlan } from "./cityplan.ts";
 import { SAND, SEA_Y, cm2 } from "./citykit.ts";
@@ -32,7 +33,16 @@ export function inGateCorridor(plan: CityPlan, wx: number, wz: number, margin = 
 export function buildOutskirts(ground: Batch, solid: Batch, plan: CityPlan, cx: number, cz: number, rnd: Rand) {
   if (cityDistance(cx, cz) > RING) return;
   const G = plan.graph, O = plan.outline, c = plan.climate, id = BIOME_OF[plan.style.id], b = BIOMES[id];
+  // (A city whose look names a land colour has it round the town, in the season's shade and in two tones, and it gives way
+  // to the biome's over the ring, in patches, so that the country road's land meets its own colour.)
   const g0 = c ? seasonGround(b.ground, c) : b.ground, g1 = c ? seasonGround(b.ground2, c) : b.ground2;
+  const own = plan.style.townGround === undefined || plan.style.theme ? null : c ? seasonGround(plan.style.townGround, c) : plan.style.townGround;
+  const own2 = own === null ? 0 : shade(own, 0.93);
+  const spread = (mine: number, wx: number, wz: number, land: number) => {
+    const lo = CITY_LO * BLOCK, hi = (CITY_HI + 1) * BLOCK, d = Math.hypot(Math.max(lo - wx, wx - hi, 0), Math.max(lo - wz, wz - hi, 0)) / BLOCK;
+    const patch = (m: number, salt: number) => hash2(Math.floor(wx / m), Math.floor(wz / m), plan.seed, salt) - 0.5;
+    return lerpColor(mine, land, Math.min(1, Math.max(0, (d - 1.9) / 1.6 + 0.5 * patch(48, 0x6b) + 0.35 * patch(24, 0x6c))));
+  };
   const fields = b.fields?.map((f) => c ? seasonGround(f, c) : f);
   const keep = id === "whimsy", greens = c && !keep ? seasonGreens(b.greens, c) : b.greens, cgreens = c && !keep ? seasonGreens(b.greens, c, true) : b.greens;
   const ox = cx * BLOCK, oz = cz * BLOCK, line = plan.elevatedSides(cz).includes(cx < (CITY_LO + CITY_HI) / 2 ? -1 : 1);
@@ -59,8 +69,9 @@ export function buildOutskirts(ground: Batch, solid: Batch, plan: CityPlan, cx: 
     const wx = ox + x + 6, wz = oz + z + 6;
     if (O.seaward(wx, wz) || covered(wx, wz)) continue;
     land++;
-    const col = fields ? fields[Math.floor(hash2(Math.floor(wx / 48), Math.floor(wz / 36), plan.seed, 0xf1e) * fields.length)]
-      : hash2(Math.floor(wx / 36), Math.floor(wz / 36), plan.seed, 0x6a) < 0.6 ? g0 : g1;
+    const first = hash2(Math.floor(wx / 36), Math.floor(wz / 36), plan.seed, 0x6a) < 0.6;
+    const land0 = fields ? fields[Math.floor(hash2(Math.floor(wx / 48), Math.floor(wz / 36), plan.seed, 0xf1e) * fields.length)] : first ? g0 : g1;
+    const col = own === null ? land0 : spread(first ? own : own2, wx, wz, land0);
     const coast = O.sea !== null && [[12, 0], [-12, 0], [0, 12], [0, -12]].some(([dx, dz]) => O.seaward(wx + dx, wz + dz));
     // (A coastal town's coast is sand, as the country road's is: countryworld.ts.)
     if (CT?.outskirtCell) { CT.outskirtCell(ground, x, z, wx, wz, plan.seed); continue; }   // (a themed city's own land: ThemeBuild.outskirtCell)
