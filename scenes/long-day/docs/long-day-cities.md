@@ -394,17 +394,18 @@ the roof and a screened ground floor (`CityDress.garage`), with three cars. Left
 are the usual ones, as they are in every city.
 
 **Puget Point** is a forest that people built among. Firs up to 32 m tall take the places of about half
-of its trees, and some carry lanterns, a spiral of lights or a tree house. The other trees are the usual
-ones, except that a broad tree stands in for a low conifer on a pavement, which would hide the street
-from a camera beside the truck. Pavement firs have bare trunks to 7.5 m for the same reason. Its houses
+of its trees, and some carry lanterns, a spiral of lights or a tree house. A young fir with a bare trunk
+stands in for a low conifer on a pavement, which would hide the street from a camera beside the truck.
+The pavements' big firs have bare trunks to 7.5 m for the same reason. The other trees are the usual ones. Its houses
 have log trim, its shops have moss porches and hanging signs, and its workshops have log footings and
 saw blades that glow after dark. Under snow its moss roofs turn white.
 
 Painted pictures from a sheet of twelve (`src_world/art/panel-port-puget-point.ts`) glow after dark on its
 shop fronts, works walls, houses, halls and corner walls, and on the shut doors near a dock's working bay.
 Most hang 1 to 3 m up and start beside the door, since a camera at the kerb sees little of a wall above
-that. The dressing script marks the side walls that the next building hides (`shut` on a `lotBuilding`),
-and those get none. Log gateways, rope bridges and log flumes cross its busiest streets. Its carvings are
+that. The dressing script puts a `pugSide` on each side wall that the street can see, and it draws that
+wall's pictures. A larger picture is painted on the pavement by each side's door, where a truck that stops there has its tail.
+The town's windows, lamps and pictures come on from 17.5 and are fully lit by 19.3 (`glow` in its look). Log gateways, rope bridges and log flumes cross its busiest streets. Its carvings are
 plain chainsaw carvings of single bears, salmon and owls; the town has no totem poles and no other
 Native designs.
 
