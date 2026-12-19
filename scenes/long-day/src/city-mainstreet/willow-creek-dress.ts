@@ -29,10 +29,9 @@ const wilNum = (r: Recipe) => r as unknown as Record<string, number>;   // (a re
 // ---- the creek ------------------------------------------------------------------------------------
 // The ten reaches as tools/willowdraft.ts WC_REACHES has them: their two ends, and their water as [m
 // from the first end, its height, its width]. The script and the movers find their places by it.
-type WilRow = [number, number, number];
-export interface WilReach { a: [number, number]; b: [number, number]; water: WilRow[] }
+export interface WilReach { a: [number, number]; b: [number, number]; water: WilP[] }
 const WIL_ENDS: [number, number][] = [[-50, -600], [-80, -500], [-105, -400], [-85, -300], [-35, -200], [20, -100], [50, 0], [25, 100], [-25, 200], [-70, 290], [-65, 380]];
-const WIL_WATER: WilRow[][] = [
+const WIL_WATER: WilP[][] = [
   [[14, 4.6, 8], [38, 4.6, 34], [54, 4.6, 44], [70, 4.6, 40], [90, 4.55, 20], [104.4, 4.5, 12]],
   [[0, 4.48, 12], [52, 4.45, 16], [103.1, 4.4, 12]], [[0, 4.38, 12], [102, 4.3, 12]],
   [[0, 4.28, 12], [35, 4.26, 14], [36.2, 3.36, 14], [55, 3.34, 14], [56.2, 2.44, 14], [75, 2.42, 14], [76.2, 1.52, 14], [111.8, 1.5, 12]],
@@ -338,7 +337,8 @@ export const WIL_DRESS: CityDress = {
   backdrop(b, B) {
     // Farm windows, lit after dark, just in front of the hills' nearest slopes.
     B.fog(); for (let i = 0; i < 170; i++) { const a = i * i, k = 2.8 + wilHash(i, 3) * 2.3; B.glow.box(Math.cos(a) * 690, 1.4 + wilHash(i, 4) ** 2 * 12, Math.sin(a) * 690, k, k, k, WIL_LAMPS[i % 3]); }
-    for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2 + B.rnd() * 0.06, [x, z] = B.at(a, B.R + B.rnd() * 200), r = 90 + B.rnd() * 110; b.ico(x, -r * 0.32, z, r, B.haze(i % 2 ? 0x5f8f4e : 0x7ba868, 0.36), 0.56); }
+    // (The snow on them is SNOW with less red: the light of a snowfall warms the skyline, and SNOW turns pink.)
+    for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2 + B.rnd() * 0.06, [x, z] = B.at(a, B.R + B.rnd() * 200), r = 90 + B.rnd() * 110; b.ico(x, -r * 0.32, z, r, B.haze(B.snow ? shade(0xa0d0e0, i % 2 ? 0.9 : 1) : i % 2 ? 0x5f8f4e : 0x7ba868, 0.36), 0.56); }
   },
   draws: {
     wilDock: (r, _g, s) => wilDock(r, s),
