@@ -87,6 +87,11 @@ export class Batch {
   box(x: number, y: number, z: number, w: number, h: number, d: number, color = 0xffffff, rotY = 0) {
     this.emit(batchTemplate("box", () => new THREE.BoxGeometry(1, 1, 1)), x, y, z, color, rotY, 0, 0, w, h, d);
   }
+  // A box without one side (0 +x, 1 -x, 2 its top, 3 its foot, 4 +z, 5 -z), for one that has that side inside
+  // another piece or flat on it.
+  boxOpen(side: number, x: number, y: number, z: number, w: number, h: number, d: number, color: number, rotY = 0) {
+    this.emit(batchTemplate("boxOpen" + side, () => { const g = new THREE.BoxGeometry(1, 1, 1); g.setIndex([...g.index!.array].filter((_, i) => Math.floor(i / 6) !== side)); return g; }), x, y, z, color, rotY, 0, 0, w, h, d);
+  }
   // Box with full rotation (radians, XYZ order), for slopes and tilted parts.
   boxR(x: number, y: number, z: number, w: number, h: number, d: number, color: number, rotX: number, rotY: number, rotZ: number) {
     this.emit(batchTemplate("box", () => new THREE.BoxGeometry(1, 1, 1)), x, y, z, color, rotY, rotX, rotZ, w, h, d);
@@ -434,21 +439,34 @@ export class Batch {
     const k = this.n * 3;
     return { pos: this.pos.subarray(0, k), aux: this.auxUsed ? this.auxArr.subarray(0, k) : null, count: this.n };
   }
+  // Takes out the triangles written since mark n0 that `gone` picks by the place of their first number in
+  // `pos`. What stays moves down a run at a time.
+  private drop(n0: number, gone: (i: number) => boolean) {
+    const end = this.n * 3; let o = n0 * 3, from = o;
+    const keep = (to: number) => { if (o !== from) for (const a of [this.pos, this.nrm, this.col, this.auxArr]) a.copyWithin(o, from, to); o += to - from; from = to + 9; };
+    for (let i = from; i < end; i += 9) if (gone(i)) keep(i);
+    keep(end);
+    this.n = o / 3;
+  }
+  // Takes out the triangles written since mark n0 that lie wholly inside the ball ico(x, y, z, r, colour, sy)
+  // drew, where nothing sees them. (0.79: the largest sphere inside an icosahedron of radius 1.)
+  dropInside(n0: number, x: number, y: number, z: number, r: number, sy = 1) {
+    const { pos } = this, q = r * 0.79, cy = y + this.dy, inside = (k: number) => ((pos[k] - x) / q) ** 2 + ((pos[k + 1] - cy) / (q * sy)) ** 2 + ((pos[k + 2] - z) / q) ** 2 < 1;
+    this.drop(n0, (i) => inside(i) && inside(i + 3) && inside(i + 6));
+  }
   // `under` leaves out the faces that look straight down from no higher than that: an eye above them
-  // never sees them, and most lie on the ground.
-  build(material: THREE.Material, under = -Infinity): THREE.Mesh | null {
-    if (under > -Infinity) {
-      const { pos, nrm } = this;
-      let o = 0;
-      for (let i = 0; i < this.n * 3; i += 9) {
+  // never sees them, and most lie on the ground. It is a height, or on uneven ground the height at (x, z),
+  // and then no corner of a face left out is above it.
+  build(material: THREE.Material, under: number | ((x: number, z: number) => number) = -Infinity): THREE.Mesh | null {
+    if (under !== -Infinity) {
+      const { pos } = this, at = (k: number) => pos[k + 1] <= (under as (x: number, z: number) => number)(pos[k], pos[k + 2]);
+      this.drop(0, (i) => {
         // (Flat and wound to face down. A wheel's lowest facets slope, and show from the side. One of no
         // area, along the edge of a ground piece, may cover a pixel where two pieces meet.)
-        const y = pos[i + 1], level = Math.abs(pos[i + 4] - y) < 1e-4 && Math.abs(pos[i + 7] - y) < 1e-4;
-        if (level && y <= under && (pos[i + 5] - pos[i + 2]) * (pos[i + 6] - pos[i]) - (pos[i + 3] - pos[i]) * (pos[i + 8] - pos[i + 2]) < -1e-6) continue;
-        if (o !== i) for (const a of [pos, nrm, this.col, this.auxArr]) a.copyWithin(o, i, i + 9);
-        o += 9;
-      }
-      this.n = o / 3;
+        const y = pos[i + 1];
+        return Math.abs(pos[i + 4] - y) < 1e-4 && Math.abs(pos[i + 7] - y) < 1e-4 && (pos[i + 5] - pos[i + 2]) * (pos[i + 6] - pos[i]) - (pos[i + 3] - pos[i]) * (pos[i + 8] - pos[i + 2]) < -1e-6
+          && (typeof under === "number" ? y <= under : at(i) && at(i + 3) && at(i + 6));
+      });
     }
     if (this.n === 0) return null;
     const g = new THREE.BufferGeometry();
