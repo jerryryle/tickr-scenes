@@ -40,7 +40,7 @@ D.scenic(D.streets.filter((s) => s.inCity && ["timber", "mill"].includes(pugArea
 // ---- over the streets ---------------------------------------------------------------------------
 // The districts' streets and the busiest others get gateways, flumes and rope bridges.
 // Each kind keeps well apart from its like, so that one is an event.
-const PUG_BIG = 40, pugLike: [x: number, z: number, kind: string][] = [];
+const PUG_BIG = 60, pugLike: [x: number, z: number, kind: string][] = [];
 const pugApart = (x: number, z: number, kind: string, d: number) => !pugLike.some(([a, b, k]) => k === kind && Math.hypot(a - x, b - z) < d);
 const pugSpans: [number, number][] = [], pugCount: Record<string, number> = {};
 let pugBig = 0;
@@ -49,7 +49,7 @@ for (const [st] of D.busiest(400).sort(([p], [q]) => Number(!!pugArea(q.id)) - N
   const area = pugArea(st.id), big = !!area || pugBig < PUG_BIG;
   for (const u of area || st.len > 90 ? [0.28, 0.72] : [0.5]) {
     const at = G.streetPt(st.id, st.len * u, 0), mix = pugMix[area], kind = big ? mix[(pugCount[area] ?? 0) % mix.length] : "";
-    if (!big || D.topAt(at.x, at.z) > 3 || pugSpans.some(([x, z]) => Math.hypot(x - at.x, z - at.z) < (area ? 60 : 110)) || Math.hypot(at.x - 427, at.z + 145) < 90 || !pugApart(at.x, at.z, kind, area ? 120 : 260)) continue;
+    if (!big || D.topAt(at.x, at.z) > 3 || pugSpans.some(([x, z]) => Math.hypot(x - at.x, z - at.z) < (area ? 60 : 90)) || Math.hypot(at.x - 427, at.z + 145) < 90 || !pugApart(at.x, at.z, kind, area ? 120 : 200)) continue;
     const g = D.gantry(st.id, st.len * u, { r: kind === "flume" ? 0.85 : 0.5, reach: st.len * 0.2, over: ["tree"] });
     if (!g || Math.hypot(g.at[0] - 173, g.at[1] + 108) < 9) continue;   // (a post there is in a crew's work area)
     pugCount[area] = (pugCount[area] ?? 0) + 1; pugSpans.push([g.at[0], g.at[1]]); pugLike.push([g.at[0], g.at[1], kind]);
@@ -167,7 +167,7 @@ const pugFaces = D.blocks.filter((b) => b.b.inCity && !b.b.water).flatMap((b) =>
 for (const { b, f, s: pugDrives } of pugFaces) {
   const area = pugArea(f >> 1), [a0, a1] = D.span(f), mid = D.onFace(f, (a0 + a1) / 2);
   pugUse.pts = pugWent.filter((p) => Math.hypot(p[0] - mid[0], p[1] - mid[1]) < a1 - a0 + 12);   // (strips looks through them all at every step)
-  if (pugDrives && pugApart(mid[0], mid[1], "carving", area ? 130 : 220)) for (const [x, z, rot] of D.kerbSpots(f, { r: 0.85, out: 2.0, every: 30, max: 1 })) { D.addToStreet(f >> 1, "pugCarving", [x, z, rot], { kind: [0, 2, 1, 3][pugCarve++ % 4], size: 1.15 }); pugLike.push([x, z, "carving"]); }
+  if (pugDrives && pugApart(mid[0], mid[1], "carving", area ? 130 : 170)) for (const [x, z, rot] of D.kerbSpots(f, { r: 0.85, out: 2.0, every: 30, max: 1 })) { D.addToStreet(f >> 1, "pugCarving", [x, z, rot], { kind: [0, 2, 1, 3][pugCarve++ % 4], size: 1.15 }); pugLike.push([x, z, "carving"]); }
   // (A log deck belongs by a works, and a lookout stands where there is room on its own.)
   const works = b.recipes.some((r) => r.use === "works" || r.k === "warehouse"), piece = works ? "logs" : "hut";
   if (!pugDrives || b.district === "residential" && D.rand(mid[0], mid[1], 7) > 0.4 || !pugApart(mid[0], mid[1], piece, works ? 80 : 200)) continue;

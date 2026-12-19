@@ -41,9 +41,7 @@ function pugPut(s: Batch, key: string, draw: (b: Batch) => void, x: number, y: n
     if (low) { const { nrm, pos } = m; b.stamp(m, 0, 0, 0, 0); m = b.take((i) => nrm[i * 9 + 1] > -0.7 || pos[i * 9 + 1] > 1.3); }
     fix?.(m); pugModels.set(key, m);
   }
-  const n0 = s.mark();
   s.stamp(m, x, y, z, rot);
-  if (/^(carve|stump|logs|band)/.test(key)) s.fineFrom(n0);   // (too small to see across the town)
 }
 function pugLit(b: Batch, tag: number, draw: () => void) { b.aux.set(0, 0, tag); draw(); b.aux.set(0, 0, -1); }
 type PugP = [number, number, number];
@@ -381,7 +379,7 @@ export const PUG_DRESS: CityDress = {
       } else if (r.use === "tower") pugEave(s, x, Math.min(t.top - 0.5, CURB_H + 14.2), zf - 0.3, w, PUG_AMBER);
     },
   },
-  // Its streetlight is a log with a braced arm and an iron lantern. 
+  // Its streetlight is a log with a braced arm and an iron lantern.
   lamp(s, x, z, hx, hz) {
     const L = Math.hypot(hx - x, hz - z), rot = Math.atan2(-(hz - z), hx - x);
     pugPut(s, `lamp${L.toFixed(2)}`, (b) => {
@@ -437,7 +435,7 @@ export const PUG_DRESS: CityDress = {
       for (const g of [b, B.glow]) pugQuad(g, [x0, y, z0], [x1, y, z1], [x1, y + 7, z1], [x0, y + 7, z0], c, q);
     }
     for (const [d, n, base, h0, h1, c, k] of [[260, 130, 96, 26, 60, 0x9cc4bc, 0.5], [120, 150, 54, 26, 50, 0x5f9c86, 0.36], [-20, 170, 16, 26, 46, 0x2f7656, 0.16]]) {
-      const W = B.snow && B.haze(0xe4ecf2, k), col = W || B.haze(c, k), w = 2 * Math.PI * (B.R + d) / n, hill = (a: number) => base * (0.75 + 0.45 * Math.sin(a * 3 + d) * Math.sin(a * 2 + d * 0.3));
+      const W = B.snow && B.haze(0xb0cce0, k), col = W || B.haze(c, k), w = 2 * Math.PI * (B.R + d) / n, hill = (a: number) => base * (0.75 + 0.45 * Math.sin(a * 3 + d) * Math.sin(a * 2 + d * 0.3));
       for (let i = 0; i < n; i++) {
         const a = i / n * 6.283, e = (i + 1) / n * 6.283, [x0, z0] = B.at(a, B.R + d), [x1, z1] = B.at(e, B.R + d), f: PugP = [-x0, 0, -z0];
         pugQuad(b, [x0, -4, z0], [x1, -4, z1], [x1, hill(e), z1], [x0, hill(a), z0], col, f);
