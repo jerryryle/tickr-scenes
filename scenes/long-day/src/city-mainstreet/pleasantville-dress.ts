@@ -4,6 +4,7 @@
 import type { CityDress } from "../citydress.ts";
 import { MoverPath, moverBeam } from "../citymovers.ts";
 import type { CityMark, MoverPose } from "../citymovers.ts";
+import { CITY_TRIM } from "../contents.ts";
 import type { Recipe, Trim } from "../contents.ts";
 import { DC, NEON_FONT, overhead, pavementObstacle } from "../decor.ts";
 import { panelTile } from "../facadetiles.ts";
@@ -171,7 +172,7 @@ function pleCar(s: Batch, x: number, y: number, z: number, yaw: number, c: numbe
 // ---- trim on the stock buildings --------------------------------------------------------------------
 // A striped awning along a wall from u0 to u1, its top at y, `d` deep, with a valance.
 function pleAwning(s: Batch, W: PleWall, u0: number, u1: number, y: number, d: number, c: number, pitch = 0.65) {
-  const n = Math.max(3, Math.round((u1 - u0) / 0.6)) | 1, w = (u1 - u0) / n, up = [W.n[0] * 0.4, 1, W.n[2] * 0.4] as const, dn = [0, -1, 0] as const;
+  const n = Math.max(3, Math.round((u1 - u0) / 0.85)) | 1, w = (u1 - u0) / n, up = [W.n[0] * 0.4, 1, W.n[2] * 0.4] as const, dn = [0, -1, 0] as const;
   for (let i = 0; i < n; i++) {
     const a = u0 + i * w, b = a + w, k = i % 2 ? PLE.cream : c, p = W.at(a, y, 0.02), q = W.at(b, y, 0.02), r = W.at(b, y - pitch, d), t = W.at(a, y - pitch, d);
     s.tri(...p, ...q, ...r, k, up); s.tri(...p, ...r, ...t, k, up); pleRect(s, W, a, y - pitch - 0.28, b, y - pitch, d, k);
@@ -196,25 +197,29 @@ function pleShop(s: Batch, rnd: () => number, t: Trim) {
   // A fascia with a chrome lip above the roof's edge, checks along it and a tube of light over it.
   const P = (u: number, y: number, o: number) => W.at(u, y, o), slab = (u0: number, y0: number, u1: number, y1: number, o0: number, o1: number, col: number) => { const a = P(u0, y0, o0), b = P(u1, y1, o1); s.span(Math.min(a[0], b[0]), y0, Math.min(a[2], b[2]), Math.max(a[0], b[0]), y1, Math.max(a[2], b[2]), col); };
   slab(0.04, top - 0.72, L - 0.04, top + 0.72, 0.03, 0.34, c);
-  if (k !== 1) pleChecks(s, W, 0.06, L - 0.06, top - 0.66, 0.36, 2, k ? PLE.ink : c, 0.37);
+  const lean = CITY_TRIM.used > 1500;   // (with half its chunk's allowance gone, less to each shop, so that every one has some)
+  if (k !== 1 && !lean) pleChecks(s, W, 0.06, L - 0.06, top - 0.66, 0.46, 2, k ? PLE.ink : c, 0.37);
   pleGlow(s, () => slab(0.04, top + 0.74, L - 0.04, top + 0.9, 0.08, 0.4, k === 2 ? 0x46e0d8 : 0xff5a6a));
   // At one end a fin rises from the pavement's height over the roof, with a star or an arrow's bulbs.
-  if (L > 7) {
+  if (L > 7 && !lean) {
     const left = rnd() < 0.5, u0 = left ? 0.5 : L - 1.5, H = top + 2.3 + rnd() * 0.9;
     slab(u0, CURB_H + 3.6, u0 + 1.0, H, 0.06, 0.62, d === PLE.cream ? PLE.turq : d);
     for (const q of [0.2, 0.5, 0.8]) { const a = P(u0 + q, 0, 0.66); pleGlow(s, () => s.box(a[0], (CURB_H + 3.9 + H) / 2, a[2], 0.12, H - CURB_H - 4.5, 0.12, q === 0.5 ? 0xfff2c8 : 0xff5a6a)); }
     const b = P(u0 + 0.5, 0, 0.34); pleStar(s, b[0], H + 0.75, b[2], t.front % 2 ? Math.PI / 2 : 0);
   }
-  if (k === 1) pleBulbs(s, W, 0.4, L - 0.4, top, 0.37, 0.7);
-  pleChecks(s, W, 0.1, L - 0.1, CURB_H + 0.04, 0.3, 1, PLE.ink, 0.155);
+  if (k === 1 && !lean) pleBulbs(s, W, 0.4, L - 0.4, top, 0.37, 0.7);
+  pleChecks(s, W, 0.1, L - 0.1, CURB_H + 0.04, 0.42, 1, k ? PLE.ink : c, 0.155);
+  // On the glass of each bay, at the height a truck at the kerb sees, a starburst or a boomerang in lights.
+  const m = Math.max(1, Math.round(L / 3.4));
+  for (let i = 0; i < m; i++) { const u = L * (i + 0.36) / m, y = CURB_H + 2.35, q = [PLE.red, PLE.turq, PLE.pink, PLE.yel][(i + k) % 4]; if (i % 2) pleBoomerang(s, W, u, y, 0.75, 1.2, 0.145, q, true); else pleBurst(s, W, u, y, 0.8, 0.145, q, true); }
 }
 // A works: checks along its top and its foot, and the patterns either side of its door, from near the
 // ground up, since a truck at the kerb stands under them. `door` is how far along its front the door is.
 function pleWorks(s: Batch, rnd: () => number, t: Trim, door: number, lo = CURB_H + 1.0) {
   const W = pleWall(t, t.front), c = [PLE.red, PLE.turq, PLE.ink][Math.floor(rnd() * 3)];
   if (t.top < 5) return;
-  pleChecks(s, W, 0.05, W.L - 0.05, t.top - 0.62, 0.6, 1, c);
-  for (const [a, b] of door < 0 ? [[0.3, W.L - 0.3]] : [[0.3, door - 1.2], [door + 1.2, W.L - 0.3]]) if (b - a > 1.5) { if (door >= 0) pleChecks(s, W, a, b, CURB_H + 0.05, 0.5, 1, c, 0.155); pleMural(s, W, lo, t.top - 0.8, rnd, a, b); }
+  pleChecks(s, W, 0.05, W.L - 0.05, t.top - 0.82, 0.8, 1, c);
+  for (const [a, b] of door < 0 ? [[0.3, W.L - 0.3]] : [[0.3, door - 1.2], [door + 1.2, W.L - 0.3]]) if (b - a > 1.5) { if (door >= 0) pleChecks(s, W, a, b, CURB_H + 0.05, 0.6, 1, c, 0.155); pleMural(s, W, lo, t.top - 0.9, rnd, a, b); }
   for (const f of [(t.front + 1) % 4, (t.front + 3) % 4]) { const V = pleWall(t, f); if (V.L > 7) pleMural(s, V, CURB_H + 1.2, t.top - 0.5, rnd); }
 }
 // A park's pavilion, as a fair's booth: a striped hipped roof with a flag.

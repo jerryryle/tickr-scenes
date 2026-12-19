@@ -404,7 +404,7 @@ Pleasantville is a small town in the 1950s, mad about the space age and about it
 carries most glances, because half of them are stops, where the camera is low and close to a wall.
 
 1. **Trim and lamps** are on every street. Houses have striped awnings, shops have a checkered fascia
-   with a lit tube and a fin, works have starbursts and boomerangs painted from near the ground up, and
+   with a lit tube and a fin, and lights in their windows at the height of a truck at the kerb, works have starbursts and boomerangs painted from near the ground up, and
    park pavilions have striped tent roofs. The starbursts and tubes shine after dark.
 2. **Recipes** follow the streets the truck drives most: bunting over the road, signs that spell a
    word, drinks machines, telephone boxes, picket fences, carports with finned cars, and giant food
