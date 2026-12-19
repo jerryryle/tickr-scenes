@@ -417,7 +417,7 @@ drives a road beside the creek, and its willows, lanterns and painted signs carr
    with boxes and open trusses, with no `facadeBox` across its opening.
 4. The landmarks are the mill beside the weir, great willows hung with lanterns and great yellow ducks
    (`GREATS` in the dressing script). They stand on open ground at the places the truck looks at most,
-   worked out from its routes, and one more willow is on an island in Willow Lake. They are recipes in their chunks (`wilMill`, `wilGreat`), so they cost
+   worked out from its routes, and the script stops if one is not clear of road and water. One more willow is on an island in Willow Lake. They are recipes in their chunks (`wilMill`, `wilGreat`), so they cost
    a draw call only where their chunk is in view. The island's willow is drawn with the movers. The
    mill's wheel is a mover whose rim keeps the water's 1.6 m/s.
 5. The other movers are swan boats, rowing boats, sky lanterns, the derby's yellow

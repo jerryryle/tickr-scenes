@@ -56,7 +56,13 @@ const inBlock = (x: number, z: number, r: number) => { const b = G.blockAt(x, z)
 // The great willows and great ducks stand on open ground at the places that the truck looks at most. They
 // were picked one after another from every open spot in the town, each the one in view for the most of
 // D.use()'s driving seconds that had none yet, with no roof in the way. (The mill's own bank has none.)
-const GREATS: [x: number, z: number, duck?: 1][] = [[-213.7, -419, 1], [-90.2, 307], [-53.6, 221, 1], [47.4, 65], [-12.9, -179, 1], [6.1, -79], [-93.2, -283], [-112.4, -443], [-37.9, -579, 1], [-85.2, -211, 1], [42.1, -23, 1], [-5.7, 645], [-65, -379, 1]];
+// Each one's 8 m circle is clear of the streets, the water and everything that stands.
+const GREATS: [x: number, z: number, duck?: 1][] = [[-213.7, -419, 1], [-90.2, 307], [-53.6, 221, 1], [47.4, 65], [-5, -180, 1], [6.1, -79], [-93.2, -283], [-112.4, -443], [-37.9, -579, 1], [-60, -220, 1], [25, 30, 1], [-5.7, 645], [-80, -370, 1]];
+for (const [x, z] of GREATS) {
+  const b = G.blockAt(x, z), wet = WIL_REACHES.some((R) => { const w = wilYaw(R), dx = x - R.a[0], dz = z - R.a[1], d = Math.sin(w) * dx + Math.cos(w) * dz; return d > -5 && d < wilLen(R) + 5 && Math.abs(Math.cos(w) * dx - Math.sin(w) * dz) < wilWater(R, d)[1] + 4.8; });
+  const built = [0, 1, 2, 3, 4, 5, 6, 7].some((k) => { const p = x + Math.cos(k * Math.PI / 4) * 6, q = z + Math.sin(k * Math.PI / 4) * 6; return D.topAt(p, q) > ground.at(p, q) + 2; });
+  if (!b || polyDist(b.poly, x, z) < 7.9 || wet || built) throw new Error(`the great landmark at ${x}, ${z} is not on open ground`);
+}
 const taken: [number, number, number][] = [[...WIL_MILL, 11], [...WIL_ISLE, 8.4], ...GREATS.map(([x, z]): [number, number, number] => [x, z, 8])];
 const open = (x: number, z: number, r: number) => inBlock(x, z, r) && !taken.some(([a, b, q]) => Math.hypot(a - x, b - z) < q + r);
 const WALKS: Record<number, number> = { 1: 52, 2: 70, 4: 57, 5: 52, 6: 52, 8: 60 }, STEPS: Record<number, number[]> = { 3: [35.6, 55.6, 75.6], 7: [51] };
