@@ -145,7 +145,7 @@ for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(
   if (!near.has(f >> 1)) continue;
   for (const [x, z, rot, a] of D.kerbSpots(f, { r: 1.2, max: 1 })) { const st = G.streets[f >> 1]; if (!onCover(st.id, f % 2 ? st.len - a : a, 2)) D.addToBlock(b.id, "wilBoat", [x, z, rot], { c: c++ % 6 }); }
   if (b.b.field) continue;
-  for (const s of D.strips(f, { depth: 2.8, min: 4, from: 0.6 }).slice(0, 2)) D.addToBlock(b.id, b.district === "residential" ? "wilBed" : "wilTent", s.at, b.district === "residential" ? { r: 1.4, c: c++ % 5 } : { c: c++ % 4 });
+  for (const s of D.strips(f, { depth: 2.8, min: 4, from: 0.6 }).slice(0, 2)) { D.addToBlock(b.id, b.district === "residential" ? "wilBed" : "wilTent", s.at, b.district === "residential" ? { r: 1.4, c: c++ % 5 } : { c: c++ % 4 }); taken.push([s.at[0], s.at[1], 1.8]); }
 }
 // A park's kiosk is a kerb stop on a bare lawn. Stalls, flowers and lanterns line the pavement on both
 // sides of it, with lit willows behind them.
@@ -154,8 +154,8 @@ for (const b of D.blocks) for (const r of [...b.recipes]) {
   if (r.k !== "stand" || L!.stand === "container") continue;
   const at = r.at as Place, door = frameApply({ ox: at[0], oz: at[1], rot: at[2] }, ...frontPt(L!.side, L!.a, 0));
   const off = (f: number) => { const [a0, a1] = D.span(f); let best = [Infinity, 0]; for (let a = a0; a <= a1; a += 0.5) { const [x, z] = D.onFace(f, a), d = Math.hypot(x - door[0], z - door[1]); if (d < best[0]) best = [d, a]; } return best; };
-  const f = D.faces(b.id).sort((p, q) => off(p)[0] - off(q)[0])[0], mid = off(f)[1], spots: number[] = [];
-  for (const s of D.strips(f, { depth: 2.8, min: 3.4, from: 0.6 })) for (let a = s.a0 + 1.7; a <= s.a1 - 1.6; a += 4) if (Math.abs(a - mid) < 24) spots.push(a);
+  const f = D.faces(b.id).sort((p, q) => off(p)[0] - off(q)[0])[0], mid = off(f)[1], spots: number[] = [];   // (the metres along the face that are free of what stands there already)
+  for (const s of D.strips(f, { depth: 2.8, min: 3.4, from: 0.6 })) for (let a = s.a0 + 1.7; a <= s.a1 - 1.6; a += 4) { const [x, z] = D.onFace(f, a, -2); if (Math.abs(a - mid) < 24 && !taken.some(([p, q, k]) => Math.hypot(p - x, q - z) < k + 1.8)) spots.push(a); }
   spots.sort((p, q) => Math.abs(p - mid) - Math.abs(q - mid)).forEach((a, i) => {
     if (i % 3 < 2) D.addToBlock(b.id, i % 3 ? "wilBed" : "wilTent", D.onFace(f, a, -2), i % 3 ? { r: 1.4, c: c++ % 5 } : { c: c++ % 4 });
     else { const [x, z, rot] = D.onFace(f, a, -1.6); land("wilPost", [x, z, rot], { c: i }); }
