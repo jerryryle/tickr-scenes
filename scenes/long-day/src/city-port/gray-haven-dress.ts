@@ -44,6 +44,8 @@ function gryBead(b: Batch, x: number, y: number, z: number, r: number, h: number
   const R = [[r, 0], [0, r], [-r, 0], [0, -r]];
   for (let i = 0; i < 4; i++) { const [ax, az] = R[i], [bx, bz] = R[(i + 1) % 4]; for (const k of [-1, 1]) b.tri(x + ax, y, z + az, x + bx, y, z + bz, x, y + k * h / 2, z, k > 0 ? c : c2, [ax + bx, k * 0.5, az + bz], true); }
 }
+// A float or buoy that is only seen from the street: a flat diamond, which costs a quarter of a bead.
+function gryDrop(b: Batch, x: number, y: number, z: number, r: number, h: number, c: number, c2 = c) { for (const k of [-1, 1]) b.tri(x - r, y, z, x + r, y, z, x, y + k * h / 2, z, k > 0 ? c : c2, [0, 0, -1], true); }
 // A painted picture on its ground: `shape` 0 a whitewashed board, 1 a boat's stern, 2 a porthole. `w` is its
 // width, its middle at the origin, its back on the plane z = 0, and it faces local -z.
 function gryBoard(b: Batch, kind: number, ground: number, shape: number, w: number) {
@@ -68,7 +70,7 @@ function grySwag(b: Batch, w: number, h: number, c: number, z: number, one = tru
     const x0 = (i / n - 0.5) * w, x1 = ((i + 1) / n - 0.5) * w, k = shade(c, i % 2 ? 0.82 : 1);
     for (const f of one ? [-1] : [-1, 1]) gryFour(b, k, [x0, 0, z], [x1, 0, z], [x1, y(i + 1), z], [x0, y(i), z], [0, 0, f]);
   }
-  gryLit(b, () => { for (let i = 0; i < n; i++) { const u = i + 0.5; gryBead(b, (u / n - 0.5) * w, y(u), z - 0.12, 0.2, 0.44, i % 2 ? 0xfff0d0 : GRY_ORANGE); } });
+  gryLit(b, () => { for (let i = 0; i < n; i++) { const u = i + 0.5; gryDrop(b, (u / n - 0.5) * w, y(u), z - 0.12, 0.2, 0.44, i % 2 ? 0xfff0d0 : GRY_ORANGE); } });
 }
 const GRY_NETS = [0x3f9a9c, 0xd8702c, 0x4a7a5c, 0xb8503c];
 
@@ -155,13 +157,13 @@ export const GRY_DRESS: CityDress = {
         gryPut(s, `home${w.toFixed(1)},${top.toFixed(1)},${v % 3}`, (b) => {
           for (const k of [-1, 1]) gryRect(b, GRY_WHITE, k * (w / 2 - 0.14) - 0.14, 0, k * (w / 2 - 0.14) + 0.14, top, -0.04);
           gryRect(b, GRY_WHITE, -w / 2, top - 0.3, w / 2, top, -0.05);
-          const n = Math.max(3, Math.round(w / 1.9)); gryLit(b, () => { for (let i = 0; i < n; i++) gryBead(b, (i - (n - 1) / 2) * w / (n + 0.4), top - 0.72, -0.26, 0.2, 0.66, [GRY_ORANGE, 0xfff0d0, [0x58c8e8, 0xffc81e, 0xe8452c][v % 3]][i % 3], i % 2 ? GRY_WHITE : 0xc8402c); });
+          const n = Math.max(3, Math.round(w / 1.9)); gryLit(b, () => { for (let i = 0; i < n; i++) gryDrop(b, (i - (n - 1) / 2) * w / (n + 0.4), top - 0.72, -0.26, 0.2, 0.66, [GRY_ORANGE, 0xfff0d0, [0x58c8e8, 0xffc81e, 0xe8452c][v % 3]][i % 3], i % 2 ? GRY_WHITE : 0xc8402c); });
         }, 0, CURB_H, 0);
       } else {   // a lit band of planks with buoys under it, and nets on the wall above
         const y = use === 3 ? 4.7 : Math.min(top - 0.5, use === 2 ? 5.2 : 4.1), c = [GRY_ORANGE, 0x58c8e8, 0xffc81e, 0xf4ead2][v % 4];
         if (y < 3.3) return;
         gryPut(s, `band${w.toFixed(1)},${y.toFixed(1)},${c},${use}`, (b) => {
-          b.box(0, y + 0.14, -0.1, w - 0.1, 0.34, 0.18, GRY_TAR); gryLit(b, () => gryRect(b, c, -w / 2 + 0.1, y, w / 2 - 0.1, y + 0.22, -0.215));
+          gryRect(b, GRY_TAR, 0.05 - w / 2, y - 0.04, w / 2 - 0.05, y + 0.32, -0.19); gryLit(b, () => gryRect(b, c, -w / 2 + 0.1, y, w / 2 - 0.1, y + 0.22, -0.215));
         }, 0, CURB_H, 0);
         const n = Math.floor((w - 1) / 6.4);
         if (top > y + 2.2 && use !== 3) for (let i = 0; i < n; i++) if ((i + v) % 3 !== 2) gryPut(s, `swag${(v + i) % 4}`, (b) => grySwag(b, 5, 1.7, GRY_NETS[(v + i) % 4], -0.08), (i - (n - 1) / 2) * 6.4, CURB_H + y + 2.2, 0);
@@ -218,7 +220,7 @@ export const GRY_DRESS: CityDress = {
         for (const x of [-2.1, 2.1]) { b.boxR(x, 1.75, -0.3, 0.14, 3.6, 0.14, GRY_WOOD, 0.17, 0, 0); b.boxR(x, 1.75, 0.3, 0.14, 3.6, 0.14, GRY_WOOD, -0.17, 0, 0); }
         b.box(0, 3.5, 0, 4.6, 0.14, 0.14, GRY_WOOD);
         const q = new Batch(); grySwag(q, 4.1, 2.5, GRY_NETS[v % 4], 0, false); b.stamp(q.take(), 0, 3.4, -0.02, 0);
-        for (const f of [-1, 1]) { const p = new Batch(); gryPaint(p, [2, 8, 14, 1][(v >> 1) % 4], 0, 0, 0, 0.8); b.stamp(p.take(), 0, 2.3, f * 0.14, f > 0 ? Math.PI : 0); }
+        gryPaint(b, [2, 8, 14, 1][(v >> 1) % 4], 0, 2.3, -0.14, 0.8);
         gryLit(b, () => { for (const x of [-2.1, 2.1]) gryBead(b, x, 3.95, 0, 0.3, 0.74, GRY_GLASS[v % 4]); });
       }, 0, CURB_H, 0);
     },
@@ -230,7 +232,7 @@ export const GRY_DRESS: CityDress = {
           const x = (i - (Math.max(1, n - (k > 1 ? 1 : 0)) - 1) / 2) * 1.14, y = 0.27 + k * 0.54;
           b.box(x, y, 0, 1.06, 0.48, 0.7, [0xd8b070, 0xc09458, 0x58a8a0][(i + k + v) % 3]); gryRect(b, 0x3a3630, x - 0.36, y - 0.14, x + 0.36, y + 0.14, -0.37);
         }
-        gryLit(b, () => { for (let i = 0; i < n + 1; i++) gryBead(b, (i - n / 2) * 1.0, 1.25 - (i % 2) * 0.5, -0.5, 0.24, 0.78, [GRY_ORANGE, 0xffe04a, 0x7fdcec][(i + v) % 3], i % 2 ? 0xffffff : 0xe8452c); gryBead(b, 0, 1.95, 0, 0.3, 0.8, GRY_GLASS[v % 4]); });
+        gryLit(b, () => { for (let i = 0; i < n + 1; i++) (n > 1 ? gryDrop : gryBead)(b, (i - n / 2) * 1.0, 1.25 - (i % 2) * 0.5, -0.5, 0.24, 0.78, [GRY_ORANGE, 0xffe04a, 0x7fdcec][(i + v) % 3], i % 2 ? 0xffffff : 0xe8452c); gryBead(b, 0, 1.95, 0, 0.3, 0.8, GRY_GLASS[v % 4]); });
       }, 0, CURB_H, 0);
     },
     gryBuoy(_r, _g, s) { pavementObstacle(0, 0, 0.8); gryPut(s, "buoyfoot", (b) => { b.cyl(0, 0.1, 0, 0.78, 0.2, 0x8c8f8a, 8); }, 0, CURB_H, 0); },

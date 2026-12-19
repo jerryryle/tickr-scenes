@@ -70,6 +70,8 @@ const gryKind = (x: number, z: number, n = 17) => {
   gryPlaced[best].push([x, z]);
   return best;
 };
+// A street that none of the recorded drives takes has fewer pieces, since they cost most in the views of the whole town.
+const gryQuiet = (id: number) => !U.streets.get(id);
 let gryPics = 0, gryWalls = 0;
 D.cap = 15_000;
 for (const q of gryBoxes) {
@@ -81,13 +83,14 @@ for (const q of gryBoxes) {
     const others = (gryIn.get(q.block) ?? []).filter((e) => e !== q), shut = (u: number, o: number) => { const [a, c] = P(u, o); return others.some((e) => e.face(a, c)); };
     const open = (u: number) => { for (let o = 0.6; o < 21; o += 1.4) { if (shut(u, o)) return false; if (!G.blockAt(...P(u, o))) return true; } return false; };
     if (![-0.3, 0, 0.3].some((k) => open(along * k)) || !D.fits(x, z)) continue;
+    const [sx, sz] = P(0, 8), few = q.use === 1 || gryQuiet(D.streetNear(sx, sz).id);
     // (A house's front door is the middle bay of its front: facade.ts facadeBox.)
     const gaps: [number, number][] = doors.flatMap((d) => { const dx = d!.x - x, dz = d!.z - z, u = Math.cos(rot) * dx - Math.sin(rot) * dz, o = -(Math.sin(rot) * dx + Math.cos(rot) * dz); return Math.abs(o) < 2 ? [[u, d!.half + 0.45] as [number, number]] : []; });
     if (side === q.front && (q.use === 1 || q.use === 3)) { const bays = Math.max(1, Math.round(along / BAY)); gaps.push([along / 2 - (Math.floor(bays / 2) + 0.5) / bays * along, along / bays / 2 + 0.1]); }
     const low = q.use === 1 && q.top < 4, size = low ? 1.7 : q.use === 1 ? 2.1 : q.use === 0 ? 2.5 : 3, y = low ? 1.15 : q.use > 1 ? 2.05 : q.use ? 1.75 : 1.9, pics: number[][] = [];
     for (const w of q.use === 1 ? [size, size * 0.75, size * 0.58] : [size, size * 0.75]) for (let u = -along / 2 + w / 2 + 0.35; u <= along / 2 - w / 2 - 0.35; u += 0.4) {
       if (pics.some((p) => Math.abs(p[0] - u) < (p[3] + w) / 2 + (q.use === 1 ? 1.2 : 1.7)) || gaps.some(([a, h]) => Math.abs(a - u) < h + w / 2 + 0.15) || [-w / 2, 0, w / 2].some((e) => shut(u + e, 0.4)) || !open(u)) continue;
-      if (q.use === 1 && pics.length > 1) break;
+      if (few && pics.length > 1) break;
       const [a, c] = P(u, 0), k = gryKind(a, c); pics.push([cm(u), k, GRY_ON[k][Math.floor(D.rand(a, c, 3) * GRY_ON[k].length)], cm(w), y]); gryPics++;
     }
     const v = Math.floor(D.rand(x, z, 7) * 400), roofed = q.use === 0 && side === q.front && along > 5.5, high = D.topAt(...P(0, -1.2)), plain = !roofed || v % 4 === 3 || high > q.top + 0.8;
@@ -131,6 +134,7 @@ for (const { b, f, s } of gryFaces) {
   gryKit.stands = all.filter((_, i) => by[i]); gryKit.keeps = gryKeeps.filter(close);
   U.pts = gryPtsAll.filter((p) => Math.hypot(p[0] - mid[0], p[1] - mid[1]) < a1 - a0 + 12);   // (strips looks through them all at every step)
   for (const [x, z, rot] of D.kerbSpots(f, { r: 0.82, every: 24, max: s ? 2 : 1 })) if (gryN++ % 2) D.addToStreet(f >> 1, "gryPots", [x, z, rot], { n: 1, v: gryN % 12 }); else D.addToStreet(f >> 1, "gryBuoy", [x, z, rot], { v: gryB++ % 3 });
+  if (!s) { gryKit.stands = [...rest, ...gryKit.stands]; continue; }
   const far = (x: number, z: number, r: number) => !gryInYard(x, z, r) && !gryTall.some(([a, c, q]) => Math.hypot(a - x, c - z) < q + r);
   for (const t of D.strips(f, { depth: 2.9, min: 6.6 }).slice(0, 2)) {
     const len = t.len > 10 ? 9 : t.len > 8.4 ? 7.6 : 6;
@@ -150,6 +154,7 @@ const gryPits: [number, number][] = [];
 for (const l of D.streetRecipes.values()) for (const r of l) if (r.k === "pit" || (r.k === "tree" && r.pit)) { const at = r.at ?? [(r.t as number[])[0] * 60, (r.t as number[])[1] * 60, 0]; gryPits.push(frameApply({ ox: at[0], oz: at[1], rot: at[2] }, r.x as number, r.z as number)); }
 let gryFish = 0;
 for (const b of D.blocks.filter((q) => q.b.inCity && !q.b.water)) for (const f of b.b.faces) {
+  if (gryQuiet(f >> 1)) continue;
   const [a0, a1] = D.span(f), kerb = G.streets[f >> 1].kerb;
   for (let a = a0 + 4; a < a1 - 3.5; a += 8.5) {
     const at = [0, 1.6, -1.6, 3].map((d) => D.onFace(f, a + d, kerb / 2)).find(([x, z]) => !gryPits.some((p) => Math.hypot(p[0] - x, p[1] - z) < 3.1));
