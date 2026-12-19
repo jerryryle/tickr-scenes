@@ -78,6 +78,7 @@ export interface BackdropKit {
   snow: boolean;   // whether snow lies in the visit (climate.ts snowCover)
   glow: Batch;   // what shines after dark, added to what is behind it; drawn only then, as one more call
   fog(): void;   // has the skyline fade in fog
+  glowNight(r: number, g: number, b: number): void;   // what the glow is multiplied by once dusk is over
 }
 
 export const CITY_DRESS: Record<string, CityDress> = {
