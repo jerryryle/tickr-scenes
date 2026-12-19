@@ -686,7 +686,8 @@ drawing is in `src/city-port/gray-haven-dress.ts`, its pictures are in `src/city
 placing is in `tools/dress/port-gray-haven.ts`.
 
 1. **Buildings.** A house has white corner boards, and one door in four has a lifebuoy over it or an oar on
-   either side (`gryPorch`). A shop's front has a lit band, and many have a false gable. Garages are the
+   either side (`gryPorch`). One in three, always a door without those, has a small amber ship's lantern beside it
+   that is lit after dark (`gryLantern`). A shop's front has a lit band, and many have a false gable. Garages are the
    stock ones.
 2. **Pictures.** There are 17 of them, such as a lobster, a puffin and a cat with a fish, and they are lit after
    dark. Every other shop has one on its front, one works in three has a large one on one wall, and a dock has

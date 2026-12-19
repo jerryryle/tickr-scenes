@@ -31,6 +31,7 @@ export const GRY_FIELDS: Record<string, string[]> = {
   gryPots: ["n", "v"],                         // lobster pots in a stack, n across
   gryBuoy: ["v"],                              // a harbour buoy's foot: the buoy rocks on it (movers)
   gryShoal: ["n", "v"],                        // a shoal of fish painted on the pavement
+  gryLantern: ["half", "h"],                   // a ship's lantern beside a house's door, whose half width and height these are
   gryPorch: ["half", "h", "v"],                // a lifebuoy or two oars at a house's door, whose half width and height these are
   gryArch: ["half"],                           // a whale's ribs over a street
   gryDory: ["half", "v"],                      // a rowing boat slung over a street
