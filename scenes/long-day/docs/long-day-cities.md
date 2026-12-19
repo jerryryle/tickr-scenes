@@ -478,7 +478,7 @@ carry it.
    stair tower on each parking garage's roof carries hearths, fires and a great lit sign (`iroTower`).
 4. **Landmarks.** The Iron Smith, 47 m tall, strikes his anvil in the park at (159, 219). A great
    flywheel turns in the park at (39, 159) and closes two streets, and a Great Pour, a ladle that
-   empties into a mould, stands in two parks and closes two streets. The dressing script stops if one
+   empties into a mould, stands at two of the town's gates. The dressing script stops if one
    of them reaches into a street, water or a building.
 5. **A skyline of giants.** A smith, a wheel and a ladle up to about 130 m tall stand at each end of
    both ways that the streets run, so a street nearly always frames one.

@@ -47,12 +47,13 @@ function iroBar(s: Batch, w: IroWall, ua: number, ya: number, ub: number, yb: nu
 const iroTri = (s: Batch, w: IroWall, p: number[], q: number[], r: number[], o: number, c: number, tile = -1) => {
   s.aux.set(0, 0, tile); s.tri(...iroAt(w, p[0], p[1], o), ...iroAt(w, q[0], q[1], o), ...iroAt(w, r[0], r[1], o), c, [-w.dz, 0, w.dx], true); s.aux.set(0, 0, -1);
 };
-// Part of a disc standing flat on a wall, `n` slices of it from angle a0 to a1.
-function iroDisc(s: Batch, w: IroWall, u: number, y: number, r: number, o: number, c: number, tile = -1, n = 8, a0 = 0, a1 = Math.PI * 2) {
-  for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * i / n, b = a0 + (a1 - a0) * (i + 1) / n; iroTri(s, w, [u, y], [u + Math.cos(a) * r, y + Math.sin(a) * r], [u + Math.cos(b) * r, y + Math.sin(b) * r], o, c, tile); }
+// A disc standing flat on a wall with n corners, or with `k` of its n sides from angle 0 up.
+function iroDisc(s: Batch, w: IroWall, u: number, y: number, r: number, o: number, c: number, tile = -1, n = 8, k = n - 1) {
+  const p = (i: number) => [u + Math.cos(i / n * 2 * Math.PI) * r, y + Math.sin(i / n * 2 * Math.PI) * r];
+  for (let i = 1; i < k; i++) iroTri(s, w, p(0), p(i), p(i + 1), o, c, tile);
 }
 // An arch: hw half its width, its springing at y1.
-function iroArch(s: Batch, w: IroWall, u: number, hw: number, y0: number, y1: number, o: number, c: number, tile = -1) { iroQuad(s, w, u - hw, u + hw, y0, y1, o, c, tile); iroDisc(s, w, u, y1, hw, o, c, tile, 5, 0, Math.PI); }
+function iroArch(s: Batch, w: IroWall, u: number, hw: number, y0: number, y1: number, o: number, c: number, tile = -1) { iroQuad(s, w, u - hw, u + hw, y0, y1, o, c, tile); iroDisc(s, w, u, y1, hw, o, c, tile, 10, 5); }
 // One of the nine painted signs (src_world/art/panel-brick-ironworks.ts), 1.68 times as wide as it is high.
 const iroPanel = (s: Batch, w: IroWall, u: number, y: number, h: number, o: number, i: number) => {
   const n = ((i % 9) + 9) % 9, [ax, , az] = iroAt(w, u - h * 0.84, 0, o), [bx, , bz] = iroAt(w, u + h * 0.84, 0, o);
@@ -68,7 +69,8 @@ function iroHearth(s: Batch, w: IroWall, u: number, y: number, hw: number, h: nu
 // A gear flat on a wall, with a hot hub, or none if hub is 0.
 function iroGear(s: Batch, w: IroWall, u: number, y: number, r: number, o: number, c: number, hub = IRO_GOLD) {
   iroDisc(s, w, u, y, r * 0.82, o, c, IRO_OWN);
-  for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4, x = Math.cos(a), z = Math.sin(a); iroBar(s, w, u + x * r * 0.7, y + z * r * 0.7, u + x * r, y + z * r, r * 0.34, o, c, IRO_OWN); }
+  // (Its teeth are the ends of four bars across it, in its own plane and colour.)
+  for (let i = 0; i < 4; i++) { const a = (i + 0.5) * Math.PI / 4, x = Math.cos(a) * r, z = Math.sin(a) * r; iroBar(s, w, u - x, y - z, u + x, y + z, r * 0.34, o, c, IRO_OWN); }
   if (!hub) return;
   iroDisc(s, w, u, y, r * 0.5, o + 0.025, IRO_DARK, -1, 6); iroDisc(s, w, u, y, r * 0.36, o + 0.05, hub, IRO_OWN, 6);
 }
@@ -205,7 +207,9 @@ function iroTower(R: Recipe, _g: Batch, s: Batch) {
   const c = frontRect(side, 29.9, 35.1, 41, 41.3);
   s.span(c.x0, top, c.z0, c.x1, top + 3.1, c.z1, IRO_PAINT[n % 2]);
   for (const k of [0, 2]) iroPanel(s, iroWall(c, (f + k) % 4), 2.6, top + 0.15, 2.8, 0.03, n + k);
-  for (const a of [29.6, 35.4]) { const [x, z] = frontPt(side, a, 41.1); iroShaft(s, x, z, 0.16, 0.42, top, top + 0.8, IRO_DARK); iroBead(s, x, top + 0.8, z, 0.4, 1.4, 0, IRO_HOT); }
+  const fire = (x: number, y: number, z: number, k: number) => { iroShaft(s, x, z, 0.16 * k, 0.42 * k, y, y + 0.8 * k, IRO_DARK); iroBead(s, x, y + 0.8 * k, z, 0.4 * k, 1.4 * k, 0, IRO_HOT); }, l = R.l as number[];
+  for (const a of [29.6, 35.4]) { const [x, z] = frontPt(side, a, 41.1); fire(x, top, z, 1); }
+  for (let i = 0; i < l.length; i += 3) fire(l[i], l[i + 1], l[i + 2], 0.75);
 }
 
 // A round brick chimney with two cream bands, a flared cap and a ring of fire.
@@ -241,7 +245,7 @@ function iroGantry(R: Recipe, _g: Batch, s: Batch) {
   for (const k of [-1, 1]) {
     const z = k * half; pavementObstacle(0, z, 0.45);
     iroShaft(s, 0, z, 0.42, 0.42, 0, 1, IRO_CREAM);
-    for (const a of [-0.3, 0.3]) s.box(a, 5, z, 0.14, 8, 0.14, c);
+    for (const a of [-0.3, 0.3]) iroShaft(s, a, z, 0.07, 0.07, 1, 9, c);
     for (let i = 0; i < 4; i++) for (const q of [-1, 1]) s.quad([q * 0.3, 1 + i * 2, z - 0.07], [q * 0.3, 1 + i * 2, z + 0.07], [-q * 0.3, 3 + i * 2, z + 0.07], [-q * 0.3, 3 + i * 2, z - 0.07], c, -1);
     iroBead(s, 0, 9.1, z, 0.5, 1.45, 0, IRO_HOT); iroBead(s, 0, 9.11, z, 0.6, 0.85, 0, IRO_GOLD);
   }
@@ -258,7 +262,7 @@ function iroRail(R: Recipe, g: Batch) {
 function iroPiece(R: Recipe, _g: Batch, s: Batch) {
   const v = R.v as number, c = IRO_PAINT[v % 3], y = CURB_H, hot = (x: number, yy: number, z: number, w: number, h: number, d: number, q: number) => iroGlow(s, () => s.box(x, yy, z, w, h, d, q));
   if (v % 4 === 0) {   // a slag cart, its load still molten
-    for (const x of [-1.1, 1.1]) for (const z of [-0.6, 0.6]) s.cyl(x, y + 0.35, z, 0.35, 0.16, IRO_DARK, 8, Math.PI / 2);
+    for (const k of [0, 2]) for (const u of [0.9, 3.1]) iroDisc(s, iroWall({ x0: -2, x1: 2, z0: -0.7, z1: 0.7 }, k), u, y + 0.36, 0.36, 0, IRO_DARK);
     s.box(0, y + 0.75, 0, 3.4, 0.25, 1.3, IRO_DARK); iroTub(s, 0, y + 0.9, 1.35, 1.2, c);
   } else if (v % 4 === 1) for (let i = 0; i < 3; i++) for (let k = 0; k < 3 - i; k++) hot((k - (2 - i) / 2) * 1.35, y + 0.3 + i * 0.56, 0, 1.15, 0.5, 1.4, [IRO_EMBER, IRO_HOT, IRO_GOLD][i]);
   else if (v % 4 === 2) {
@@ -326,7 +330,7 @@ function iroFlywheel(b: Batch) {
 }
 
 // The Great Pour: a ladle as big as a house tipped on a portal of lattice iron, its iron running down into a mould.
-export const IRO_POURS: [number, number, number][] = [[644, -321, 0], [96, 522, 0], [-770, 9, 0], [609, 778, Math.PI / 2]], IRO_POUR_Y = 18;
+export const IRO_POURS: [number, number, number][] = [[644, -321, 0], [-770, 9, 0]], IRO_POUR_Y = 18;
 function iroPour(b: Batch, lit: boolean) {
   const e = lit ? 0.12 : 0;
   if (!lit) for (const z of [-9, 9]) {
@@ -390,21 +394,20 @@ export const IRO_DRESS: CityDress = {
   },
   smoke: (plan) => iroListed(plan, "iroStack").filter((r) => r.smoke).map((r) => ({ x: r.at![0], y: (r.y as number) + (r.h as number) + 2.5, z: r.at![1], size: 1.1, c: 0xd8ccc4 })),
   // Slag heaps round the horizon with iron still running down them, chimneys alight and gasholders between them.
-  backdrop(b, B) {
+  backdrop(sky, B) {
     B.fog();
-    // A giant smith, wheel and ladle stand at each end of both ways that the streets run, in the light of their fires
-    // after dark. (The backdrop is seen from its middle alone, so what faces away is left out.)
+    const b = new Batch(), glow = new Batch(), h = new THREE.Color(B.haze(0x808080, 1));
+    // A giant smith, wheel and ladle stand at each end of both ways that the streets run, in the light of their
+    // fires after dark.
     for (let i = 0; i < 12; i++) {
-      const a = Math.floor(i / 3) * Math.PI / 2 + [0, 0.2, -0.2][i % 3], kind = (i + Math.floor(i / 3)) % 3, k = [2.9, 3.3, 3.9][kind], yaw = [0.5, 0, 0.7][kind] - Math.PI / 2 - a, [x, z] = B.at(a, B.R - 40), h = new THREE.Color(B.haze(0x808080, 1));
+      const e = Math.floor(i / 3), a = e * Math.PI / 2 + [0, 0.2, -0.2][i % 3], kind = (i + e) % 3, k = [2.9, 3.3, 3.9][kind], [x, z] = B.at(a, B.R - 40);
       for (const lit of [false, true]) {
         const q = new Batch();
         if (kind === 0) { iroSmith(q, lit); iroSmithArm(q, 1, 0.5 * IRO_K, 25.5 * IRO_K, 5.2 * IRO_K); }
-        else if (kind === 1) { iroWheelHouse(q, lit); q.dy = IRO_WHEEL_Y; iroFlywheel(q); } else iroPour(q, lit);
-        q.dy = 0; const p = new Batch(); p.stamp(q.take(), 0, 0, 0, yaw); const t = p.take(), N = t.nrm, P = t.pos; p.stamp(t, 0, 0, 0, 0);
-        const m = p.take((i) => { const o = i * 9; return N[o] * (x + k * P[o]) + N[o + 1] * k * P[o + 1] + N[o + 2] * (z + k * P[o + 2]) < 0; });
-        for (let j = 0; j < m.count * 3; j++) m.pos[j] *= k;
-        for (let j = 0; j < m.count * 3; j++) m.col[j] = lit ? Math.min(1, m.col[j]) * 0.4 : m.col[j] * (0.62 + 0.25 * m.nrm[j - j % 3 + 1]) + [h.r, h.g, h.b][j % 3] * 0.22;
-        (lit ? B.glow : b).stamp(m, x, 0, z, 0, 0xffffff, false);
+        else if (kind === 1) { iroWheelHouse(q, lit); q.dy = IRO_WHEEL_Y; iroFlywheel(q); q.dy = 0; } else iroPour(q, lit);
+        const m = q.take();
+        for (let j = 0; j < m.count * 3; j++) { m.pos[j] *= k; m.col[j] = lit ? Math.min(1, m.col[j]) * 0.4 : m.col[j] * (0.62 + 0.25 * m.nrm[j - j % 3 + 1]) + [h.r, h.g, h.b][j % 3] * 0.22; }
+        (lit ? glow : b).stamp(m, x, 0, z, [0.5, 0, 0.7][kind] - Math.PI / 2 - a, 0xffffff, false);
       }
     }
     const heap = B.haze(0x5a4a54, 0.25), dark = B.haze(0x4a4450, 0.3);
@@ -417,6 +420,11 @@ export const IRO_DRESS: CityDress = {
       const a = (i + 0.5) / 26 * Math.PI * 2 + B.rnd() * 0.1, [x, z] = B.at(a, B.R - 20), h = 70 + B.rnd() * 50;
       if (i % 5 === 2) { for (let k = 0; k < 7; k++) { const [u, w] = B.at(a + (k - 3) * 0.013, B.R - 20); b.box(u, 32, w, 2, 64, 2, B.haze(IRO_GREEN, 0.3), -a); } for (const y of [30, 63]) b.box(x, y, z, 2, 3, 74, B.haze(IRO_GREEN, 0.3), -a); continue; }
       b.cyl(x, h / 2, z, 4, h, B.haze(0x8a4c3c, 0.3), 6); b.cyl(x, h * 0.82, z, 4.5, 4, B.haze(IRO_CREAM, 0.2), 6); b.cone(x, h + 7, z, 4.6, 16, 0xff8a28, 5); b.cone(x, h + 5, z, 3, 10, 0xffd060, 5);
+    }
+    // (The skyline is seen from its middle alone, so what faces away from there is left out.)
+    for (const [from, to] of [[b, sky], [glow, B.glow]]) {
+      const m = from.take(), N = m.nrm, P = m.pos; from.stamp(m, 0, 0, 0, 0);
+      to.stamp(from.take((t) => N[t * 9] * P[t * 9] + N[t * 9 + 1] * P[t * 9 + 1] + N[t * 9 + 2] * P[t * 9 + 2] < 0), 0, 0, 0, 0);
     }
   },
 };

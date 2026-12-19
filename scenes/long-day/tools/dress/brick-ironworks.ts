@@ -3,6 +3,8 @@
 import { dresser } from "./kit.ts";
 import type { DressBlock } from "./kit.ts";
 import { frontRect } from "../../src/citykit.ts";
+import { GARAGE_H } from "../../src/route.ts";
+import { frontPt } from "../../src/shapes.ts";
 import { IRO_POURS, IRO_SMITH, IRO_WHEELS } from "../../src/city-brick/ironworks-dress.ts";
 
 const D = await dresser("brick-ironworks");
@@ -74,9 +76,19 @@ for (const { b } of iroWorksIn) {
   }
 }
 
-// The stair tower of each parking garage.
+// The stair tower of each parking garage, and up to six fires on its roof's outer wall, those nearest the truck's
+// bay, 8 m apart and clear of the tower. (`l` lists where each stands in the garage's frame: x, y and z.)
 let iroTowers = 0;
-for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "garage" && r.open) D.addToBlock(b.id, "iroTower", r.at as [number, number, number], { side: r.side, v: iroTowers++ });
+for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "garage" && r.open) {
+  const [ox, oz] = r.at!, side = r.side as number, near = frontPt(side, 33, 34), tower = frontPt(side, 32.5, 41), l: number[] = [], spots: [number, number, number, number][] = [];
+  for (let x = 1; x < 60; x += 0.25) for (let z = 1; z < 60; z += 0.25) { const y = D.topAt(ox + x, oz + z) - GARAGE_H; if (y > 0.7 && y < 1.3 && [0.1, -0.1].every((e) => Math.abs(D.topAt(ox + x + e, oz + z + e) - GARAGE_H - y) < 0.02)) spots.push([Math.hypot(x - near[0], z - near[1]), x, y + GARAGE_H, z]); }
+  for (const [, x, y, z] of spots.sort((p, q) => p[0] - q[0])) {
+    if (l.length >= 18) break;
+    if (Math.hypot(x - tower[0], z - tower[1]) < 5 || l.some((_, i) => i % 3 === 0 && Math.hypot(l[i] - x, l[i + 2] - z) < 8)) continue;
+    l.push(x, Math.round(y * 100) / 100, z);
+  }
+  D.addToBlock(b.id, "iroTower", r.at as [number, number, number], { side, v: iroTowers++, l });
+}
 
 // ---- streets ------------------------------------------------------------------------------------
 let iroGantries = 0, iroRails = 0;
