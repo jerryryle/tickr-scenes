@@ -122,6 +122,9 @@ for (const [st] of D.busiest(460).sort(([p], [q]) => Number(!!gryArea(q.id)) - N
 }
 
 // ---- the pavements and the ground behind them ----------------------------------------------------
+// (A dock's whole yard stays empty, from its platform out to the street: any of its bays may take a truck.)
+const gryYards = D.blocks.flatMap((b) => b.recipes.filter((r) => r.k === "dock").map((r) => { const L = r.L as DockLayout; return { at: r.at as Place, q: frontRect(L.side, L.a0, L.a1, 0, L.edge) }; }));
+const gryInYard = (x: number, z: number, r: number) => gryYards.some(({ at, q }) => { const dx = x - at[0], dz = z - at[1], c = Math.cos(at[2]), s = Math.sin(at[2]), a = c * dx - s * dz, n = s * dx + c * dz; return a > q.x0 - r && a < q.x1 + r && n > q.z0 - r && n < q.z1 + r; });
 let gryN = 0, gryB = 0;
 type GryItem = { x: number; z: number; r: number; kind: number };
 const gryKit = D as unknown as { stands: GryItem[]; keeps: GryItem[] }, gryKeeps = gryKit.keeps;
@@ -134,7 +137,7 @@ for (const { b, f, s } of gryFaces) {
   gryKit.stands = all.filter((_, i) => by[i]); gryKit.keeps = gryKeeps.filter(close);
   U.pts = gryPtsAll.filter((p) => Math.hypot(p[0] - mid[0], p[1] - mid[1]) < a1 - a0 + 12);   // (strips looks through them all at every step)
   for (const [x, z, rot] of D.kerbSpots(f, { r: 0.82, every: 24, max: s ? 2 : 1 })) if (gryN++ % 2) D.addToStreet(f >> 1, "gryPots", [x, z, rot], { n: 1, v: gryN % 12 }); else D.addToStreet(f >> 1, "gryBuoy", [x, z, rot], { v: gryB++ % 3 });
-  const far = (x: number, z: number, r: number) => !gryTall.some(([a, c, q]) => Math.hypot(a - x, c - z) < q + r);
+  const far = (x: number, z: number, r: number) => !gryInYard(x, z, r) && !gryTall.some(([a, c, q]) => Math.hypot(a - x, c - z) < q + r);
   for (const t of D.strips(f, { depth: 2.9, min: 6.6 }).slice(0, 2)) {
     const len = t.len > 10 ? 9 : t.len > 8.4 ? 7.6 : 6;
     if (far(t.at[0], t.at[1], len / 2)) { D.addToBlock(b.id, "gryBoat", t.at, { len, v: gryN++ % 24 }); gryTall.push([t.at[0], t.at[1], len / 2 + 0.5]); }
@@ -178,4 +181,5 @@ for (const { b } of D.blocks.filter((q) => q.recipes.some((r) => r.k === "dock" 
 }
 const gryBy: Record<string, number> = {}; for (const [, , k] of grySpans) gryBy[k] = (gryBy[k] ?? 0) + 1;
 console.log(`${gryWalls} walls with ${gryPics} pictures, ${gryHangs} hung signs, ${gryRoofs} roof signs; over the streets ${JSON.stringify(gryBy)}, by district ${JSON.stringify(gryCount)}; ${gryVanes} vanes, ${gryStacks} stacks`);
+for (const b of D.blocks) for (const r of b.recipes) if (["gryBoat", "gryRack", "gryPots"].includes(r.k) && gryInYard(r.at![0], r.at![1], 1)) throw new Error(`a ${r.k} at ${r.at![0]}, ${r.at![1]} stands in a dock's yard`);
 D.write();
