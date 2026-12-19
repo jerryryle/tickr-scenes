@@ -71,12 +71,14 @@ for (const b of D.blocks) {
 // Market stalls behind the pavements. (Where the block has walls, only on ground deep enough to keep one off
 // the pictures on them.)
 let stalls = 0;
+// (Whether anything stock, such as a hanging sign at a corner, is over a stall's footprint.)
+const under = (x: number, z: number, rot: number) => [-1.6, -0.8, 0, 0.8, 1.6].some((u) => [-1, 0, 1].some((v) => D.topAt(x + Math.cos(rot) * u + Math.sin(rot) * v, z - Math.sin(rot) * u + Math.cos(rot) * v) > 0.6));
 const stood: [number, number][] = [], clearOf = (l: [number, number][], x: number, z: number, d: number) => l.every(([a, b]) => Math.hypot(a - x, b - z) > d);
 for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(b.id)) {
   const walls = b.recipes.some((r) => /^(mhe(Row|Shop|Court|Tower)|dock|warehouse|garage)$/.test(r.k));
   for (const st of D.strips(f, { depth: walls ? 3.8 : 2.4, min: 5, from: 0.6 })) {
     const n = Math.max(1, Math.min(4, Math.floor(st.len / 9))), [x, z, rot] = st.at;
-    for (let i = 0; i < n; i++) { const d = ((i + 0.5) / n - 0.5) * st.len, sx = x + Math.cos(rot) * d, sz = z - Math.sin(rot) * d; if (!clearOf(stood, sx, sz, 4)) continue; stood.push([sx, sz]); D.addToBlock(b.id, "mheStall", [sx, sz, rot], { v: stalls++ % 60, ...(quarter(x, z) ? { ct: 1 } : {}) }); }
+    for (let i = 0; i < n; i++) { const d = ((i + 0.5) / n - 0.5) * st.len, sx = x + Math.cos(rot) * d, sz = z - Math.sin(rot) * d; if (!clearOf(stood, sx, sz, 4) || under(sx, sz, rot)) continue; stood.push([sx, sz]); D.addToBlock(b.id, "mheStall", [sx, sz, rot], { v: stalls++ % 60, ...(quarter(x, z) ? { ct: 1 } : {}) }); }
   }
 }
 
@@ -90,7 +92,13 @@ function gate(id: number, s: number, room: number, ct: boolean) {
   const st = D.streets[id], [mx, mz] = D.onStreet(id, s);
   if (st.tags.elevated || st.tags.freeway || st.len < 50 || !clearOf(gates, mx, mz, room)) return false;
   D.cap = Infinity;
-  const at = D.gantry(id, s, { r: 0.55, reach: 16 });
+  // (The nearest place whose posts stand clear of the street trees' crowns. D.gantry takes the place it
+  // finds, so it is asked only about one that is.)
+  let at: ReturnType<typeof D.gantry> = null;
+  for (let k = 0; k <= 64 && !at; k++) {
+    const u = s + (k % 2 ? 1 : -1) * Math.ceil(k / 2) / 2, half = st.half - st.kerb + 0.85;
+    if ([-1, 1].every((e) => { const [x, z] = D.onStreet(id, u, e * half); return D.topAt(x, z) < 0.6; })) at = D.gantry(id, u, { r: 0.55, reach: 0 });
+  }
   D.cap = 12_000;
   if (!at) return false;
   D.addToStreet(id, "mheGate", at.at, { half: cm(at.half), v: gates.length % 6, ...(ct ? { ct: 1 } : {}) });
