@@ -389,12 +389,11 @@ Its trim carries most of the look. It covers the walls of every lot's building w
 lays pieces of the city's painted panel over them: arched windows, blue and teal doors, murals on the
 works' long walls and signs over the shops. The panel's one lit cell holds them all, and `SAG_ART` in
 the dressing file gives each piece's place in it. A painted door stands where the style puts the
-building's own, so a delivery goes through it. Beam ends, crests, paper lanterns and bougainvillea
+building's own. Beam ends, crests, paper lanterns and bougainvillea
 run along the rooflines, and the lanterns and coloured lamps shine after dark.
 
 Most of its trees become cactus, ocotillo and agave at the same places, with the same obstacle on the
-pavement. They cost less than half of a stock tree, which pays for part of the trim. About one street
-tree in nine becomes a pinwheel, whose wheel is a mover.
+pavement. About one street tree in nine becomes a pinwheel, whose wheel is a mover.
 
 Eight blocks have a hot spring in a cactus garden, and smaller springs stand behind the pavements.
 After dark the pools shine and paper sky lanterns rise from them. Only springs well apart steam,
