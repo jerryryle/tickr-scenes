@@ -414,18 +414,22 @@ drives a road beside the creek, and its willows, lanterns and painted signs carr
    `D.addToStreet(null, ...)`, which lifts each piece by the ground under it.
 3. Three of the ten road bridges are covered and the others have lit rails. A covered bridge is drawn
    with boxes and open trusses, with no `facadeBox` across its opening.
-4. The landmarks are the mill beside the weir and five great willows hung with lanterns, one
-   on an island in Willow Lake. They are recipes in their chunks (`wilMill`, `wilGreat`), so they cost
+4. The landmarks are the mill beside the weir, great willows hung with lanterns and great yellow ducks
+   (`GREATS` in the dressing script). They stand on open ground at the places the truck looks at most,
+   worked out from its routes, and one more willow is on an island in Willow Lake. They are recipes in their chunks (`wilMill`, `wilGreat`), so they cost
    a draw call only where their chunk is in view. The island's willow is drawn with the movers. The
    mill's wheel is a mover whose rim keeps the water's 1.6 m/s.
-5. The other movers are swan boats, rowing boats, sky lanterns, fireflies, the derby's yellow
+5. The other movers are swan boats, rowing boats, sky lanterns, the derby's yellow
    ducks and floating lilies, and one duck 11 m tall on Willow Lake. A derby duck rides a reach from
    bridge to bridge, so it appears and leaves under a deck. The spray at the weir and the riffles is a
    mover too, since `CityDress.smoke` would cost a draw call of its own.
-6. A loading dock's unused doors are painted with the town's signs, and a string of lanterns runs along
+6. A loading dock's doors are all painted with the town's signs, and a string of lanterns runs along
    its wall (`wilDock`). This is a recipe, since the trim's cap leaves none for the full chunk that a
-   dock stands in. Shop windows hold lit posters at the height of the loading cameras.
+   dock stands in. A bay in use has its picture behind the dark doorway that `src/dockfx.ts` draws.
+   Shop windows, house fronts and side walls hold lit signs 1 to 3 m up, where the cameras at a kerb
+   stop look.
 7. The recipe lights do not light the creek's water, so what floats on it glows in its own colour.
+   Farm windows on the hills light the horizon after dark. They are a beam mover, one draw call at night.
 8. A snowy winter has bare strands on the willows, snow on their crowns and holly for flowers. It has
    fewer greens than the other seasons, so `wilGreen` picks within the season's own list.
 

@@ -6,7 +6,7 @@ import type { Place } from "./kit.ts";
 import { BLOCK } from "../../src/grid.ts";
 import { polyDist } from "../../src/citygraph.ts";
 import { frameApply } from "../../src/placed.ts";
-import { WIL_GREAT, WIL_MILL, WIL_REACHES, wilAt, wilLen, wilWater, wilYaw } from "../../src/city-mainstreet/willow-creek-dress.ts";
+import { WIL_ISLE, WIL_MILL, WIL_REACHES, wilAt, wilLen, wilWater, wilYaw } from "../../src/city-mainstreet/willow-creek-dress.ts";
 import type { WilReach } from "../../src/city-mainstreet/willow-creek-dress.ts";
 
 // (The commit that holds the town's new street plan, undressed.)
@@ -53,7 +53,12 @@ const up = (R: WilReach, d: number, u: number) => { const [x, z] = wilAt(R, d, u
 const land = (k: string, at: Place, f: Record<string, unknown> = {}) => D.addToStreet(null, k, at, f);
 // Whether a round thing of radius r stands wholly inside its creek block, clear of the pavements.
 const inBlock = (x: number, z: number, r: number) => { const b = G.blockAt(x, z); return !!b && !!b.field && polyDist(b.poly, x, z) > r; };
-const taken: [number, number, number][] = [[...WIL_MILL, 11], ...WIL_GREAT.map(([x, z, k]): [number, number, number] => [x, z, 8 * k])];
+// The great willows and great ducks stand on open ground at the places that the truck looks at most. They
+// were picked one after another from every open spot in the town, each the one in view for the most of
+// D.use()'s driving seconds that had none yet, with no roof in the way. Together they are in view for
+// 22% of them.
+const GREATS: [x: number, z: number, duck?: 1][] = [[-213.7, -419, 1], [-90.2, 307], [-53.6, 221, 1], [47.4, 65], [-12.9, -179, 1], [6.1, -79], [-93.2, -283], [-1.2, 137, 1], [-112.4, -443], [-37.9, -579, 1], [-85.2, -211, 1], [42.1, -23, 1], [-5.7, 645], [-65, -379, 1]];
+const taken: [number, number, number][] = [[...WIL_MILL, 11], [...WIL_ISLE, 8.4], ...GREATS.map(([x, z]): [number, number, number] => [x, z, 8])];
 const open = (x: number, z: number, r: number) => inBlock(x, z, r) && !taken.some(([a, b, q]) => Math.hypot(a - x, b - z) < q + r);
 const WALKS: Record<number, number> = { 1: 52, 2: 70, 4: 57, 5: 52, 6: 52, 8: 60 }, STEPS: Record<number, number[]> = { 3: [35.6, 55.6, 75.6], 7: [51] };
 WIL_REACHES.forEach((R, i) => {
@@ -98,7 +103,7 @@ WIL_REACHES.forEach((R, i) => {
   }
 });
 land("wilMill", [...WIL_MILL, wilYaw(WIL_REACHES[7])]);
-WIL_GREAT.slice(0, 4).forEach(([x, z, k], i) => land("wilGreat", [x, z, i], { size: k, i }));
+GREATS.forEach(([x, z, duck], i) => land("wilGreat", [x, z, i * 2.4], duck ? { size: 8.5, i: 0, duck } : { size: 1, i: i % 4 }));
 
 // ---- Willow Lake -----------------------------------------------------------------------------------
 const lake = D.blockAt(-40, 440)!.b.poly;

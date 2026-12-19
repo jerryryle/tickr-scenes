@@ -149,6 +149,10 @@ function wilCupola(s: Batch, x: number, y: number, z: number, k: number, roof: n
   s.cone(x, y + 2.15 * k, z, 1.2 * k, 1.1 * k, roof, 4, 0, Math.PI / 4); wilVane(s, x, y + 2.7 * k, z, x * 7 + z);
 }
 // Most houses with room for it have a white porch, and the rest have lanterns on the wall. Some have a gable.
+// Painted signs along both side walls of a building, at the height of the cameras at a kerb stop.
+function wilSides(s: Batch, t: Trim, i: number) {
+  for (const k of [-1, 1]) for (let z = t.z0 + 2.2; z < t.z1 - 1.5; z += 4.5) wilPic(s, k < 0 ? t.x0 - 0.1 : t.x1 + 0.1, CURB_H + 2, z, k, 0, 1.9, 1.5, i++);
+}
 function wilHouse(s: Batch, rnd: () => number, t: Trim) {
   const { x0, x1, z0, z1, top } = t, w = x1 - x0, bays = Math.max(1, Math.round(w / BAY)), door = x1 - w * (Math.floor(bays / 2) + 0.5) / bays, k = rnd(), roof = wilShingle(rnd), D = Math.min(1.6, z0 - 0.25), y = CURB_H + 2.8;
   if (w < 4.5) return;
@@ -158,6 +162,8 @@ function wilHouse(s: Batch, rnd: () => number, t: Trim) {
     for (const [a, b] of [[x0 + 0.15, door - 1.1], [door + 1.1, x1 - 0.15]]) if (b - a > 0.8) { const x = (a + b) / 2; for (const u of [a, b]) s.box(u, CURB_H + 1.4, z0 - D, 0.2, 2.8, 0.2, WIL_WHITE); s.box(x, CURB_H + 0.6, z0 - D, b - a, 0.75, 0.1, WIL_WHITE); wilFlowers(s, x, CURB_H + 1, z0 - D, (b - a) * 0.45, 0.12, 5, 0.5, rnd, Math.floor(k * 37)); wilLantern(s, x, y - 0.1, z0 - D - 0.02, 0.72, k * 53); }
   }
   else for (const x of [x0 + 0.7, x1 - 0.7]) wilLantern(s, x, y + 0.3, z0 - 0.35, 1, k * 53);
+  // (A painted sign hangs between two windows.)
+  for (let i = 1; i < bays; i++) { const x = x0 + w * i / bays; if (Math.abs(x - door) > 1.3) wilPic(s, x, CURB_H + 1.9, z0 - 0.08, 0, -1, 1.4, 1.1, Math.floor(k * 97) + i); }
   if (k > 0.42) { const gw = Math.min(3.8, w * 0.5), gx = door < (x0 + x1) / 2 ? x1 - gw / 2 - 0.2 : x0 + gw / 2 + 0.2; wilGable(s, gx - gw / 2, gx + gw / 2, z0 - 0.5, z0 + 2.2, top, gw * 0.6, WIL_WHITE, roof, Math.floor(k * 400)); }
   if (k < 0.3) wilVane(s, (x0 + x1) / 2, t.high, (z0 + z1) / 2, k * 20);
 }
@@ -182,22 +188,24 @@ function wilShop(s: Batch, rnd: () => number, t: Trim, use: string, wall: number
   if (big || k < 0.7) wilGable(s, cx - gw / 2, cx + gw / 2, z0 - 0.04, z0 + d * (big ? 0.5 : 0.96), y, Math.min(5, gw * 0.5), k < 0.35 || big ? WIL_WHITE : wall, shade(roof, 0.9), pic + 3);
   if (big) wilCupola(s, cx, y + h - 0.5, z0 + d / 2, 1.7, roof);
 }
-// A dock's shut doors are painted with the town's signs, and a string of lanterns runs along the wall over them. (It
+// A dock's doors are painted with the town's signs, and a string of lanterns runs along the wall over them. (It
 // is a recipe in the dock's own frame: a dock's tile holds too much for trim.)
 function wilDock(R: Recipe, s: Batch) {
   const L = R.L as DockLayout, side = L.side, P = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = Math.floor(L.look * 997);
   const at = (a: number, n: number) => frontPt(side, a, n), [p0, p1] = [at(20, 0), at(20, -1)], nx = p1[0] - p0[0], nz = p1[1] - p0[1];
   L.bays.forEach((b, i) => {
-    const [x, z] = at(b, L.wall - 0.16), h = Math.min(H - 0.3, dw * 1.5);
-    if (!used.includes(i)) wilPic(s, x, P + H / 2, z, nx, nz, h * 1.28, h, v + i);
+    // (A bay in use has its picture behind the dark doorway that dockfx.ts draws when the door goes up.)
+    const [x, z] = at(b, L.wall - (used.includes(i) ? 0.12 : 0.16)), h = Math.min(H - 0.3, dw * 1.5);
+    wilPic(s, x, P + H / 2, z, nx, nz, h * 1.28, h, v + i);
   });
   const [ax, az] = at(L.a0 + 0.4, L.wall - 0.4), [bx, bz] = at(L.a1 - 0.4, L.wall - 0.4), y = P + H + 0.6;
   cityString(s, ax, y, az, bx, y, bz, WIL_HANG);
 }
 const wilHash = (a: number, b: number) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 const WIL_TRIM: Record<string, TrimDrawer> = {
-  lotBuilding(r, _g, s, rnd, t) { if (r.use === "house" || r.use === "row") wilHouse(s, rnd, t); else wilShop(s, rnd, t, r.use as string, r.wall as number); },
-  hillHouse(_r, _g, s, rnd, t) { const gw = Math.min(4, (t.x1 - t.x0) * 0.5); wilGable(s, t.x0 + 0.3, t.x0 + 0.3 + gw, t.z0 - 0.45, t.z0 + 2.2, t.top, gw * 0.6, WIL_WHITE, wilShingle(rnd), Math.floor(rnd() * 8)); },
+  lotBuilding(r, _g, s, rnd, t) { wilSides(s, t, Math.floor(rnd() * 8)); if (r.use === "house" || r.use === "row") wilHouse(s, rnd, t); else wilShop(s, rnd, t, r.use as string, r.wall as number); },
+  closeHouse(_r, _g, s, rnd, t) { wilSides(s, t, Math.floor(rnd() * 8)); },
+  hillHouse(_r, _g, s, rnd, t) { wilSides(s, t, Math.floor(rnd() * 8)); const gw = Math.min(4, (t.x1 - t.x0) * 0.5); wilGable(s, t.x0 + 0.3, t.x0 + 0.3 + gw, t.z0 - 0.45, t.z0 + 2.2, t.top, gw * 0.6, WIL_WHITE, wilShingle(rnd), Math.floor(rnd() * 8)); },
 };
 
 // The streetlight: a timber post with an arm, a lantern over the road, and at its back a second
@@ -229,10 +237,10 @@ function wilMill(b: Batch) {
   // (Its shutters are lit after dark.)
   b.aux.set(0, 0, -2); wilMillWin((x, y, z, w, d) => b.box(x, y, z, w + 0.35, 2.1, d + 0.35, WIL_TEAL)); b.aux.set(0, 0, -1);
 }
-// The great willows, 19 m tall, hung with lanterns: each one's place and size.
-// The last stands on an island in Willow Lake, and is drawn with the movers.
-const wilStand = (r: number, d: number, u: number, k: number): [number, number, number] => [...wilAt(WIL_REACHES[r], d, u), k];
-export const WIL_GREAT = [wilStand(0, 97, 17, 0.9), wilStand(2, 52, -16.5, 1), wilStand(5, 62, 16.5, 1), wilStand(8, 48, -16.5, 1), wilStand(9, 222, -20, 1.05)];
+// A great willow, 19 m tall at size 1, hung with lanterns. The dressing script stands them, and great
+// ducks, where the truck's routes look most. One more, with i = 4, is on an island in Willow Lake and
+// is drawn with the movers.
+export const WIL_ISLE: [number, number] = wilAt(WIL_REACHES[9], 222, -20);
 function wilGreat(b: Batch, k: number, i: number) {
   if (i > 3) { b.ico(0, -2.6, 0, 10.5, WIL_STONE, 0.26); b.ico(0, -2.2, 0, 9, wilSnowy() ? SNOW : 0x5fa544, 0.3); }
   b.cyl(0, 5 * k, 0, 0.9 * k, 12 * k, 0x6a5038, 7); for (const [x, z] of [[5, 0], [0, 5], [-5, 0], [0, -5]]) wilBar(b, [0, 7 * k, 0], [x * k, 14 * k, z * k], 0.9 * k, 0x6a5038);
@@ -298,8 +306,6 @@ function wilWheel(b: Batch) {
   b.box(0, 0, 0, 0.7, 0.7, 3.4, WIL_DARK);
 }
 const WIL_AXLE = wilAt(WIL_REACHES[7], 55.9, 11.9);
-// A cloud of specks over the banks: yellow butterflies by day and fireflies after dark.
-function wilSpecks(b: Batch) { for (let i = 0; i < 12; i++) wilBead(b, (wilHash(i, 1) - 0.5) * 13, wilHash(i, 2) * 3.4, (wilHash(i, 3) - 0.5) * 8, 0.13, 0xe8ff5a); }
 // Spray thrown up under the weir and at the riffles, which falls back within 2 s. (It is drawn here and
 // not as the city's smoke, which would be a draw call of its own.)
 // Three of its six places are under the weir.
@@ -313,7 +319,9 @@ function wilSkyLamps(b: Batch) { for (let i = 0; i < 7; i++) { const x = (wilHas
 
 export const WIL_DRESS: CityDress = {
   movers: (plan) => [
-    { draw: (b) => wilGreat(b, WIL_GREAT[4][2], 4), pose(_t, _i, p) { [p.x, p.z] = WIL_GREAT[4]; p.y = plan.ground.at(p.x, p.z); } },
+    // The windows of farms on the hills all round, after dark.
+    { beam: true, draw(b) { for (let i = 0; i < 170; i++) { const a = i * 0.037, r = 1500, k = 7 + wilHash(i, 3) * 6; b.box(Math.cos(a) * r, 14 + wilHash(i, 4) * 34, Math.sin(a) * r, k, k, k, WIL_LAMPS[i % 3]); } }, pose() {} },
+    { draw: (b) => wilGreat(b, 1.05, 4), pose(_t, _i, p) { [p.x, p.z] = WIL_ISLE; p.y = plan.ground.at(p.x, p.z); } },
     { n: 96, reach: 150, draw: (b) => b.ico(0, 0, 0, 0.42, 0xf0f6fa), pose: wilSpray },
     { draw: wilWheel, pose(t, _i, p) { [p.x, p.z] = WIL_AXLE; p.y = 2; p.yaw = WIL_MILL_YAW - Math.PI / 2; p.pitch = t * 1.6 / 4.3; } },
     { n: 8, draw: wilSwan, pose: (t, i, p) => wilLoop(t, [0, 2, 5, 7, 12, 14, 11, 10][i], 1.1, p) },
@@ -322,7 +330,6 @@ export const WIL_DRESS: CityDress = {
     { n: 50, reach: 150, draw: wilLily, pose: (t, i, p) => wilDrift(t, i, 50, 0.7, 0, p) },
     // The great duck on Willow Lake, 11 m tall.
     { draw: (b) => wilDuck(b, 7.5), pose(t, _i, p) { p.x = -42; p.z = 488; p.y = -2.4 + Math.sin(t * 0.8) * 0.25; p.yaw = 1.2 + t * 0.06; p.roll = Math.sin(t * 0.7) * 0.04; } },
-    { n: 20, reach: 90, draw: wilSpecks, pose(t, i, p) { const R = WIL_REACHES[i >> 1], L = wilLen(R), d = L * (i % 2 ? 0.28 : 0.72) + Math.sin(t * 0.13 + i) * 6, half = wilWater(R, d)[1]; [p.x, p.z] = wilAt(R, d, (i % 2 ? 1 : -1) * (half + 5)); p.y = wilWater(R, d)[0] + 2 + Math.sin(t * 0.5 + i) * 0.5; } },
     { n: 10, draw: wilSkyLamps, pose(t, i, p) { const u = ((t / 90 + wilHash(i, 9)) % 1 + 1) % 1; [p.x, p.z] = wilAt(WIL_REACHES[i], 50, 0); p.x += u * 24; p.z -= u * 10; p.y = 8 + u * 46; p.scale = Math.max(0.01, Math.min(1, u * 8, (1 - u) * 8)); } },
   ],
   // Round hills in two greens.
@@ -403,7 +410,7 @@ export const WIL_DRESS: CityDress = {
       s.box(1.05, y + 1.6, 0, 0.1, 1.4, 0.1, WIL_DARK); wilLantern(s, 1.05, y + 2.7, 0, 0.75, c);
     },
     wilString(r, _g, s) { stringAcross(s, r.half as number, 7.6, C.pole, WIL_HANG); },
-    wilGreat: (r, _g, s) => wilGreat(s, r.size as number, r.i as number),
+    wilGreat: (r, _g, s) => (r.duck ? wilDuck : wilGreat)(s, r.size as number, r.i as number),
     wilMill(_r, _g, s) {
       wilMill(s);
       // (In the mill's own frame. The trough runs from over the lip to the top of the wheel.)
