@@ -460,14 +460,15 @@ export class Batch {
   // `under` leaves out the faces that look straight down from no higher than that: an eye above them
   // never sees them, and most lie on the ground.
   build(material: THREE.Material, under = -Infinity): THREE.Mesh | null {
+    let near = this.fine.length ? this.fineLast() : 0;   // (before any face is left out: the ranges are of all of them)
     if (under > -Infinity) {
-      const { pos, nrm } = this;
+      const { pos, nrm } = this, coarse = near * 3;
       let o = 0;
       for (let i = 0; i < this.n * 3; i += 9) {
         // (Flat and wound to face down. A wheel's lowest facets slope, and show from the side. One of no
         // area, along the edge of a ground piece, may cover a pixel where two pieces meet.)
         const y = pos[i + 1], level = Math.abs(pos[i + 4] - y) < 1e-4 && Math.abs(pos[i + 7] - y) < 1e-4;
-        if (level && y <= under && (pos[i + 5] - pos[i + 2]) * (pos[i + 6] - pos[i]) - (pos[i + 3] - pos[i]) * (pos[i + 8] - pos[i + 2]) < -1e-6) continue;
+        if (level && y <= under && (pos[i + 5] - pos[i + 2]) * (pos[i + 6] - pos[i]) - (pos[i + 3] - pos[i]) * (pos[i + 8] - pos[i + 2]) < -1e-6) { if (i < coarse) near -= 3; continue; }
         if (o !== i) for (const a of [pos, nrm, this.col, this.auxArr]) a.copyWithin(o, i, i + 9);
         o += 9;
       }
@@ -475,7 +476,7 @@ export class Batch {
     }
     if (this.n === 0) return null;
     const g = new THREE.BufferGeometry();
-    const k = this.n * 3, near = this.fine.length ? this.fineLast() : 0;
+    const k = this.n * 3;
     g.setAttribute("position", new THREE.BufferAttribute(this.pos.slice(0, k), 3));
     g.setAttribute("normal", new THREE.BufferAttribute(this.nrm.slice(0, k), 3));
     g.setAttribute("color", new THREE.BufferAttribute(this.col.slice(0, k), 3));
