@@ -27,7 +27,7 @@ const U = D.use();   // (after the scenic streets, which change the routes)
 
 // ---- the landmarks ------------------------------------------------------------------------------
 // Each stands on a lawn or a flat roof, clear of the streets, the water and everything else that stands.
-const GRY_FOOT = { light: 5, trawler: 9, whale: 2.5 }, gryTall: [number, number, number][] = [];
+const GRY_FOOT = { light: 5, trawler: 9 }, gryTall: [number, number, number][] = [];
 for (const m of GRY_MARKS) {
   const r = GRY_FOOT[m.name], b = G.blockAt(m.x, m.z), ring = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((k) => [0.5, 1].map((q) => [m.x + Math.cos(k * Math.PI / 4) * r * q, m.z + Math.sin(k * Math.PI / 4) * r * q]));
   const bad = !b || !!b.water || ring.some(([x, z]) => { const q = G.blockAt(x, z); return !q || q.id !== b.id || (m.y ? Math.abs(D.topAt(x, z) - m.y) > 0.2 : false); });
@@ -166,7 +166,7 @@ let gryVanes = 0, gryStacks = 0;
 for (const { x, z, q } of D.bestSpots(gryHomes, 170, 55).picks) {
   const y = D.ridge(q), here = D.topAt(x, z);
   if (y > 13 || here < y - 0.4 || grySet.some(([a, c]) => Math.hypot(a - x, c - z) < 30)) continue;
-  D.addToStreet(D.streetNear(x, z).id, "gryVane", [x, z, D.rand(x, z) * 6.28], { h: 2.2, v: gryVanes++ % 2, y: cm(here - 0.1) }); grySet.push([x, z]);
+  D.addToStreet(D.streetNear(x, z).id, "gryVane", [x, z, D.rand(x, z) * 6.28], { h: 2.2, y: cm(here - 0.1) }); gryVanes++; grySet.push([x, z]);
 }
 for (const { b } of D.blocks.filter((q) => q.recipes.some((r) => r.k === "dock" || r.k === "warehouse")).map((b) => ({ b, s: D.nearShare(b.x, b.z) })).sort((p, q) => q.s - p.s).slice(0, 60)) {
   const r = D.roof(b.id);

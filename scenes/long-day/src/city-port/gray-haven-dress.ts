@@ -20,7 +20,7 @@ import { hash2 } from "../rng.ts";
 import { FRONT_NODE, RIGHT, frontPt } from "../shapes.ts";
 import { GRY_ART, GRY_GROUND, GRY_ON, gryFan, gryPaint, gryRing } from "./gray-haven-art.ts";
 
-const GRY_WHITE = 0xf0ece0, GRY_RED = 0xa8402e, GRY_ORANGE = 0xff7a1e, GRY_TAR = 0x2c3236, GRY_WOOD = 0xa89a84, GRY_BONE = 0xe8dfc6, GRY_COPPER = 0x5cb49c;
+const GRY_WHITE = 0xf0ece0, GRY_RED = 0xa8402e, GRY_ORANGE = 0xff7a1e, GRY_TAR = 0x2c3236, GRY_WOOD = 0xa89a84, GRY_BONE = 0xe8dfc6;
 const GRY_GLASS = [0x4fe0a8, 0x58c8e8, 0xffc04a, 0x9af0c8], GRY_HULLS = [0x2f7a8c, 0xc8402c, 0xf0ece0, 0x3f8a5c, 0xe8a02c, 0x2c4a6c, 0xe8702c, 0x7fc0c8];
 const GRY_GLOW = -6, GRY_WARM = -2;   // (the solid batch's tags: facade.ts)
 
@@ -122,10 +122,9 @@ function gryMast(s: Batch, z: number, h: number) {
 // ---- the landmarks ------------------------------------------------------------------------------
 // (Where each stands, and the height of what it stands on, are worked out by the dressing script's sight
 // lines from the truck's own drives: tools/dress/port-gray-haven.ts GRY_SEEN.)
-export const GRY_MARKS: { name: "light" | "trawler" | "whale"; x: number; z: number; y: number; rot: number }[] = [
+export const GRY_MARKS: { name: "light" | "trawler"; x: number; z: number; y: number; rot: number }[] = [
   { name: "light", x: 468, z: 89, y: 9.5, rot: 0 },
-  { name: "whale", x: 146, z: -91, y: 10, rot: 0.6 },
-  { name: "trawler", x: 219, z: 221, y: 4.75, rot: 0 },
+  { name: "trawler", x: 219, z: 221, y: 4.75, rot: 0 }, { name: "trawler", x: -388, z: 585, y: 9.95, rot: Math.PI / 2 },
 ];
 const GRY_BEAM = 34;
 function gryTower(b: Batch, lit: boolean) {
@@ -134,23 +133,12 @@ function gryTower(b: Batch, lit: boolean) {
   b.cyl(0, 31.4, 0, 3.2, 0.7, GRY_TAR, 14); b.tubeSeg(0, 32.6, 0, 3.1, 0.2, GRY_WHITE, 14); b.cyl(0, GRY_BEAM, 0, 1.6, 4.4, 0xcfe8ea, 10); b.cone(0, 37.6, 0, 2.5, 2.8, 0xc0442e, 12); b.cyl(0, 39.6, 0, 0.12, 1.6, GRY_TAR, 4);
 }
 function gryTrawler(b: Batch, lit: boolean) {
-  if (lit) { b.box(-4.4, 10.6, 0, 5.4, 1.2, 4.2, 0xffdf98); for (const [x, y, c] of [[2.5, 21.6, 0xfff0b0], [9.5, 15, 0xff4a30], [-9, 15, 0x48ee90]]) b.ico(x, y, 0, 0.7, c); for (let i = -5; i < 6; i++) for (const k of [-1, 1]) b.ico(i * 1.9, 8.1 + (i > 2 ? (i - 2) * 0.35 : 0), k * (i > 3 ? 2.2 : 3.5), 0.32, i % 2 ? GRY_ORANGE : 0xfff0d0); return; }
+  if (lit) { b.box(-4.4, 10.6, 0, 5.4, 1.2, 4.2, 0xffdf98); for (const [x, y, c] of [[2.5, 21.6, 0xfff0b0], [9.4, 17.9, 0xff4a30], [-4.4, 17.9, 0x48ee90]]) b.ico(x, y, 0, 0.7, c); for (let i = -5; i < 6; i++) for (const k of [-1, 1]) b.ico(i * 1.9, 8.1 + (i > 2 ? (i - 2) * 0.35 : 0), k * (i > 3 ? 2.2 : 3.5), 0.32, i % 2 ? GRY_ORANGE : 0xfff0d0); return; }
   for (const x of [-7, 0, 6]) for (const k of [-1, 1]) b.boxR(x, 2.4, k * 2.8, 0.6, 5.2, 0.6, GRY_WOOD, k * 0.22, 0, 0);
   const n0 = b.mark(); gryHull(b, 24, 7, 6.5, 0x2f7a8c); b.liftFrom(n0, 1.6);
   b.box(-4.4, 9.6, 0, 5.2, 4, 4, GRY_WHITE); b.box(-4.4, 11.8, 0, 6, 0.4, 4.8, 0xc0442e); b.cyl(-6.6, 13.2, 0, 0.7, 2.8, GRY_ORANGE, 8);
   b.cyl(2.5, 14.4, 0, 0.28, 14, 0xd0a868, 6); for (const k of [-1, 1]) b.boxR(2.5 + k * 3.4, 14.6, 0, 0.3, 9.6, 0.3, 0xd0a868, 0, 0, -k * 0.82);
   for (let i = 0; i < 2; i++) { b.tri(2.5, 20.6, 0.05 - i * 0.1, 9, 17.4, 0.05 - i * 0.1, 4, 9.4, 0.05 - i * 0.1, 0xd8702c, [0, 0, i ? -1 : 1]); }
-}
-const GRY_WHALE: [number, number][] = [[0.5, 0], [0.9, 0.14], [1, 0.34], [0.8, 0.6], [0.42, 0.82], [0.12, 1]];
-function gryWhale(b: Batch) {   // (about 1 long, facing +x, its middle at the origin)
-  const n0 = b.mark(); b.pod("gryWhale", GRY_WHALE, -0.5, 0, 0, 1, 0.2, 0.17, GRY_COPPER, 8);
-  b.recolorFrom(n0, (_x, y) => (y < -0.45 ? 0xd8f0dc : null)); b.transformFrom(n0, { ox: 0, oz: 0, rot: Math.PI });
-  for (const k of [-1, 1]) { for (const f of [-1, 1]) { b.tri(-0.46, 0.03, 0, -0.66, 0.24, k * 0.3, -0.56, 0.24, k * 0.04, GRY_COPPER, [0, f, 0]); b.tri(0.16, -0.08, k * 0.15, -0.06, -0.2, k * 0.36, 0.02, -0.1, k * 0.15, 0x4a9a86, [0, f, 0]); } b.box(0.33, 0, k * 0.135, 0.03, 0.03, 0.03, GRY_TAR); }
-}
-function gryGreatWhale(b: Batch, lit: boolean) {
-  if (lit) { b.ico(0, 1.2, 0, 1, 0xffc04a); for (let i = 0; i < 7; i++) { const a = i / 6 * Math.PI; b.ico(-Math.cos(a) * 7, 9 - Math.sin(a) * 3.4, 0, 0.5, 0x7af0c8); } return; }
-  b.cyl(0, 4, 0, 0.45, 8, GRY_TAR, 6); const n0 = b.mark(); gryWhale(b); b.scaleFrom(n0, 17, 0, 0, 0); b.liftFrom(n0, 10.5);
-  for (const k of [-1, 1]) for (const f of [-1, 1]) b.tri(5.5, 13.4, 0, 5.5 + k * 1, 17.4, 0, 5.5 + k * 3, 16.2, 0, 0xd8f4fa, [0, 0, f]);
 }
 // The pieces of the dressing script that a mover stands on, one kind at a time.
 const gryOwn = (plan: CityPlan, k: string): Recipe[] => [...(plan.contents?.tiles.values() ?? [])].flat().filter((r) => r.k === k);
@@ -318,7 +306,7 @@ export const GRY_DRESS: CityDress = {
   },
   markReach: 620,
   marks: () => GRY_MARKS.map((m) => {
-    const f = m.name === "light" ? gryTower : m.name === "trawler" ? gryTrawler : gryGreatWhale, up = (lit: boolean) => (b: Batch) => { const n0 = b.mark(); f(b, lit); b.liftFrom(n0, m.y); };
+    const f = m.name === "light" ? gryTower : gryTrawler, up = (lit: boolean) => (b: Batch) => { const n0 = b.mark(); f(b, lit); b.liftFrom(n0, m.y); };
     return { name: m.name, at: [m.x, m.z, m.rot] as [number, number, number], draw: up(false), lights: up(true) };
   }),
   movers(plan) {
@@ -332,13 +320,10 @@ export const GRY_DRESS: CityDress = {
           b.box(0, 2.5, 0, 0.6, 0.1, 0.6, GRY_WHITE); gryLit(b, () => gryBead(b, 0, 2.95, 0, 0.36, 0.84, [0xff6a50, 0x6affb8, 0xffe890][c]));
         },
         pose(t: number, i: number, p: MoverPose) { const r = l[i], a = i * 1.7 + c; p.x = r.at![0]; p.z = r.at![1]; p.y = CURB_H + 0.12; p.yaw = r.at![2]; p.roll = Math.sin(t * 1.5 + a) * 0.13; p.pitch = Math.sin(t * 1.15 + a * 2) * 0.1; } }; }).filter((m) => m.n),
-      // The copper fish and whales swing about in the wind.
-      ...[0, 1].map((c) => { const l = vanes.filter((r) => (r.v as number) % 2 === c); return { n: l.length, reach: 210,
-        draw(b: Batch) {
-          if (c) { const n0 = b.mark(); gryLit(b, () => gryWhale(b)); b.scaleFrom(n0, 3.6, 0, 0, 0); return; }
-          for (const f of [0, Math.PI]) { const q = new Batch(); gryPaint(q, 2, f ? 0.2 : -0.2, 0, -0.02, 1.7); b.stamp(q.take(), 0, 0, 0, f); }
-        },
-        pose(t: number, i: number, p: MoverPose) { const r = l[i], a = i * 2.1 + c; p.x = r.at![0]; p.z = r.at![1]; p.y = (r.y as number) + (r.h as number) + 0.3; p.yaw = r.at![2] + Math.sin(t * 0.33 + a) * 0.9 + Math.sin(t * 0.9 + a) * 0.18; } }; }).filter((m) => m.n),
+      // The fish on the vanes swing about in the wind.
+      ...(vanes.length ? [{ n: vanes.length, reach: 210,
+        draw(b: Batch) { for (const f of [0, Math.PI]) { const q = new Batch(); gryPaint(q, 2, f ? 0.2 : -0.2, 0, -0.02, 1.7); b.stamp(q.take(), 0, 0, 0, f); } },
+        pose(t: number, i: number, p: MoverPose) { const r = vanes[i], a = i * 2.1; p.x = r.at![0]; p.z = r.at![1]; p.y = (r.y as number) + (r.h as number) + 0.3; p.yaw = r.at![2] + Math.sin(t * 0.33 + a) * 0.9 + Math.sin(t * 0.9 + a) * 0.18; } }] : []),
       // The Harbour Light's two beams go round once in 14 s after dark.
       ...(light ? [{ n: 2, beam: true, draw: (b: Batch) => moverBeam(b, 170, 1.1, 9, 0xfff0c0), pose(t: number, i: number, p: MoverPose) { p.x = light.x; p.z = light.z; p.y = light.y + GRY_BEAM; p.pitch = -Math.PI / 2 + 0.05; p.yaw = t * Math.PI * 2 / 14 + i * Math.PI; } }] : []),
     ];
