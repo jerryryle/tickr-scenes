@@ -128,8 +128,8 @@ function pviShop(r: Recipe, s: Batch, rnd: () => number, W: PviWall, top: number
   if (L < 4.5) return;
   pviCanopy(s, W, 0.15, L - 0.15, CURB_H + ground - 0.95, 1.3, k, c);
   // (The pictures stand out from the door its block's file lists, if it has one, so none covers it.)
-  const p = L / m, v = pviDoorOn(r, W), o = v && Math.max(p / 2, v[1] + 1);
-  for (const [a, d] of v ? [[v[0] + o!, p], [v[0] - o!, -p]] : [[p * 0.37, p]]) for (let u = a; u > 1 && u < L - 1; u += d) pviPoster(s, W, e0 + Math.round(u), u, CURB_H + 1.8, 1, 0.12);
+  const p = L / m, v = pviDoorOn(r, W), o = v && Math.max(p / 2, v[1] + 1); let i = e0;
+  for (const [a, d] of v ? [[v[0] + o!, p], [v[0] - o!, -p]] : [[p * 0.37, p]]) for (let u = a; u > 1 && u < L - 1; u += d) pviPoster(s, W, i++, u, CURB_H + 1.8, 1, 0.12);
   pviSlab(s, W, 0.04, top - 0.12, L - 0.04, top + 0.72, 0.03, 0.5, PVI.white); pviRect(s, W, 0.04, top - 0.02, L - 0.04, top + 0.2, 0.53, c, true);
 }
 // The sides of a block's building that stand on its streets (a grid block's land runs from 18 to 60).
