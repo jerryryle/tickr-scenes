@@ -26,9 +26,7 @@ export const PUG_FIELDS: Record<string, string[]> = {
   pugGate: ["half", "top"],                 // a log gateway across a street, and what stands on it
   pugBridge: ["half"],                      // two tree houses with a rope bridge across the street
   pugFlume: ["half"],                      // a log flume over a street
-  pugSide: ["len", "f", "house"],           // pictures on a side wall that the street sees
-  pugPaint: ["kind", "k2"],                 // a cut-out painted on the pavement, and its size
-  pugRoof: [],                              // pictures on the stair tower of a garage's roof
+  pugArt: ["f", "w", "y", "hang"],          // a picture of the painted sheet, its width and its middle's height, on a wall or a hanging sign
   pugFeet: [],                              // the feet of the Great Gate, on the pavements
   pugCarving: ["kind", "size"],             // a chainsaw carving on a stump, and its size
   pugHut: ["c"],                            // a small fire lookout on legs

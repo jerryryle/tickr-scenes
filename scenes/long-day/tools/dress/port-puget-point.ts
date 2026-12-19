@@ -4,7 +4,11 @@
 import { dresser } from "./kit.ts";
 import type { Place } from "./kit.ts";
 import { frameApply } from "../../src/placed.ts";
-import { GARAGE_DOOR } from "../../src/facilities.ts";
+import { kerbDoors } from "../../src/city.ts";
+import { BAY } from "../../src/facade.ts";
+import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockUsedBays } from "../../src/facilities.ts";
+import type { DockLayout } from "../../src/facilities.ts";
+import { CURB_H } from "../../src/grid.ts";
 import { FRONT_NODE, RIGHT, frontPt } from "../../src/shapes.ts";
 
 const D = await dresser("port-puget-point");
@@ -35,7 +39,9 @@ D.scenic(D.streets.filter((s) => s.inCity && ["timber", "mill"].includes(pugArea
 
 // ---- over the streets ---------------------------------------------------------------------------
 // The districts' streets and the busiest others get gateways, flumes and rope bridges.
-const PUG_BIG = 120;
+// Each kind keeps well apart from its like, so that one is an event.
+const PUG_BIG = 40, pugLike: [x: number, z: number, kind: string][] = [];
+const pugApart = (x: number, z: number, kind: string, d: number) => !pugLike.some(([a, b, k]) => k === kind && Math.hypot(a - x, b - z) < d);
 const pugSpans: [number, number][] = [], pugCount: Record<string, number> = {};
 let pugBig = 0;
 for (const [st] of D.busiest(400).sort(([p], [q]) => Number(!!pugArea(q.id)) - Number(!!pugArea(p.id)))) {
@@ -43,10 +49,10 @@ for (const [st] of D.busiest(400).sort(([p], [q]) => Number(!!pugArea(q.id)) - N
   const area = pugArea(st.id), big = !!area || pugBig < PUG_BIG;
   for (const u of area || st.len > 90 ? [0.28, 0.72] : [0.5]) {
     const at = G.streetPt(st.id, st.len * u, 0), mix = pugMix[area], kind = big ? mix[(pugCount[area] ?? 0) % mix.length] : "";
-    if (!big || D.topAt(at.x, at.z) > 3 || pugSpans.some(([x, z]) => Math.hypot(x - at.x, z - at.z) < (area ? 22 : 34)) || Math.hypot(at.x - 427, at.z + 145) < 62) continue;
+    if (!big || D.topAt(at.x, at.z) > 3 || pugSpans.some(([x, z]) => Math.hypot(x - at.x, z - at.z) < (area ? 60 : 110)) || Math.hypot(at.x - 427, at.z + 145) < 90 || !pugApart(at.x, at.z, kind, area ? 120 : 260)) continue;
     const g = D.gantry(st.id, st.len * u, { r: kind === "flume" ? 0.85 : 0.5, reach: st.len * 0.2, over: ["tree"] });
     if (!g || Math.hypot(g.at[0] - 173, g.at[1] + 108) < 9) continue;   // (a post there is in a crew's work area)
-    pugCount[area] = (pugCount[area] ?? 0) + 1; pugSpans.push([g.at[0], g.at[1]]);
+    pugCount[area] = (pugCount[area] ?? 0) + 1; pugSpans.push([g.at[0], g.at[1]]); pugLike.push([g.at[0], g.at[1], kind]);
     const half = Math.round(g.half * 100) / 100;
     pugBig++;
     for (const k of [-1, 1]) { const [x, z] = frameApply({ ox: g.at[0], oz: g.at[1], rot: g.at[2] }, 0, k * half); pugTall.push([x, z, kind === "bridge" ? 2.7 : 1.7]); }
@@ -75,40 +81,61 @@ for (const t of [...pugTrees.values()].sort((p, q) => q.near - p.near)) {
   if (w < 2 || pugTall.some(([x, z, r]) => Math.hypot(x - t.x, z - t.z) < Math.max(r + w + (t.pit ? 2 : 1), r > 1.8 && r < 4 && !walk ? 11 : 0))) continue;
   if ([0, 1, 2, 3, 4, 5, 6, 7].some((k) => D.topAt(t.x + Math.cos(k * Math.PI / 4) * w * 0.95, t.z + Math.sin(k * Math.PI / 4) * w * 0.95) > 8 + w * 0.2)) continue;
   if (t.pit && !walk && D.rand(t.x, t.z, 4) < 0.12) continue;
-  const h = D.rand(t.x, t.z, 1), u = D.rand(t.x, t.z, 2), o = !t.pit && w > 3 && off < 20 && u < 0.35 ? 3 : u < 0.6 ? 1 : u < (walk ? 1 : 0.78) ? 2 : 0;
+  const h = D.rand(t.x, t.z, 1), u = D.rand(t.x, t.z, 2), want = !t.pit && w > 3 && off < 20 ? 3 : u < 0.5 ? 1 : 2;
+  // (A tree house, a lantern or a spiral of lights is found here and there.)
+  const o = pugApart(t.x, t.z, `fir${want}`, want === 1 ? 45 : walk ? 60 : 170) ? want : 0;
+  if (o) pugLike.push([t.x, t.z, `fir${o}`]);
   pugTall.push([t.x, t.z, w]);
   pugTook.set(t.r, { ...t, w, o, h: 2 * Math.round((t.pit ? 17 + h * 7 : 22 + h * 10) / 2) });
 }
-// Pictures go on the stair tower of each garage's roof, beside its door. (A garage's tile is too full for trim.)
-let pugRoofs = 0;
-for (const b of D.blocks) for (const r of b.recipes.filter((r) => r.k === "garage" && r.open)) {
-  const [ox, oz, rot] = r.at!, side = r.side as number, [gx, gz] = frontPt(side, GARAGE_DOOR[0], 40.2), [rx, rz] = RIGHT[FRONT_NODE[side][2]], [x, z] = frameApply({ ox, oz, rot }, gx, gz);
-  D.addToBlock(b.id, "pugRoof", [x, z, rot + Math.atan2(rx, rz)], {}); pugRoofs++;
+// The town's few pictures: at most one to a building, a good way apart, and no picture twice in a view.
+// A shop has one over a window or on a sign that hangs out over the pavement. A works, a warehouse and
+// a dock have one on a wall or a shut door. Houses have none.
+const pugArts: [x: number, z: number, f: number][] = [];
+function pugArtAt(x: number, z: number, apart: number): number {
+  let best = 0, far = 150;
+  for (let f = 1; f < 12; f++) {
+    const d = Math.min(1e4 + D.rand(x, z, 20 + f), ...pugArts.filter((a) => a[2] === f).map((a) => Math.hypot(a[0] - x, a[1] - z)));
+    if (d > far) { far = d; best = f; }
+  }
+  if (!best || pugArts.some((a) => Math.hypot(a[0] - x, a[1] - z) < apart)) return 0;
+  pugArts.push([x, z, best]);
+  return best;
 }
-console.log(`${pugRoofs} garage roofs have pictures`);
-// Pictures go on each side wall of a lot's building that no other building hides from 2.4 m away.
-const pugLots = D.blocks.flatMap((b) => b.recipes.filter((r) => r.k === "lotBuilding").map((r) => { const [ox, oz, rot] = r.at!; return { ox, oz, rot, q: r.rect as number[], r, b }; }));
-let pugSides = 0;
-for (const l of pugLots) {
-  const [x0, z0, x1, z1] = l.q, near = pugLots.filter((m) => m !== l && Math.hypot(m.ox - l.ox, m.oz - l.oz) < 120), len = Math.round((z1 - z0) * 10) / 10;
-  if (len > 5) for (const k of [1, -1]) {
-    const hid = [0.5, len / 2, len - 0.5].filter((d) => {
-      const [X, Z] = frameApply(l, k > 0 ? x0 - 2.4 : x1 + 2.4, z0 + d);
-      return near.some((m) => { const c = Math.cos(m.rot), s = Math.sin(m.rot), dx = X - m.ox, dz = Z - m.oz, u = dx * c - dz * s, v = dx * s + dz * c; return u > m.q[0] && u < m.q[2] && v > m.q[1] - 0.6 && v < m.q[3]; });
-    }).length;
-    if (hid > 1) continue;
-    const [x, z] = frameApply(l, k > 0 ? x0 : x1, (z0 + z1) / 2);
-    D.addToBlock(l.b.id, "pugSide", [x, z, l.rot + k * Math.PI / 2], { len, f: k, ...(l.r.use === "house" ? { house: 1 } : {}) }); pugSides++;
+const pugDoors = D.blocks.flatMap(({ b }) => b.inCity && !b.water ? kerbDoors(D.plan, b.kx, b.kz).flatMap((d) => d ? [d] : []) : []);
+const pugCands: { near: number; put: () => void }[] = [];
+for (const b of D.blocks) for (const r of b.recipes) {
+  const at = r.at, q = r.rect as number[] | undefined;
+  if (!at) continue;
+  const F = { ox: at[0], oz: at[1], rot: at[2] }, big = r.k === "warehouse" || r.use === "works";
+  if (r.k === "dock") {   // on a shut door near a bay that trucks use
+    const L = r.L as unknown as DockLayout, used = dockUsedBays(L), h = dockDoorH(L), i = L.bays.findIndex((_, k) => !used.includes(k) && used.some((u) => Math.abs(u - k) < 3));
+    if (i < 0) continue;
+    const [x, z] = frameApply(F, ...frontPt(L.side, L.bays[i], L.wall - 0.1)), [rx, rz] = RIGHT[FRONT_NODE[L.side][2]];
+    pugCands.push({ near: D.nearShare(x, z, 45), put: () => { const f = pugArtAt(x, z, 70); if (f) D.addToBlock(b.id, "pugArt", [x, z, F.rot + Math.atan2(rx, rz)], { f, w: Math.round(Math.min(2 * dockDoorW(L) - 0.4, h * 1.15) * 10) / 10, y: Math.round((DOCK_PLATFORM + h * 0.5) * 100) / 100 }); } });
+  } else if (q && (big || r.k === "lotBuilding" && r.use === "shop")) {
+    const [x0, z0, x1, z1] = q, w = x1 - x0, d = z1 - z0, front = r.k === "warehouse" ? r.yardSide as number : 2, top = D.topAt(...frameApply(F, (x0 + x1) / 2, (z0 + z1) / 2));
+    if (big) {   // in the middle of a side wall that the street sees
+      const W = Math.round(Math.min(5.5, d - 3, (top - 2) / 0.78) * 10) / 10;
+      if (W < 3) continue;
+      for (const [k, x, turn] of [[1, x1, -Math.PI / 2], [3, x0, Math.PI / 2]]) {
+        const [X, Z] = frameApply(F, x, (z0 + z1) / 2), [ax, az] = frameApply(F, x + (k === 1 ? 5 : -5), (z0 + z1) / 2);
+        if (k === front || D.topAt(ax, az) > 2.5) continue;
+        pugCands.push({ near: D.nearShare(X, Z, 45), put: () => { const f = pugArtAt(X, Z, 80); if (f) D.addToBlock(b.id, "pugArt", [X, Z, F.rot + turn], { f, w: W, y: Math.round((W * 0.39 + 1.5) * 100) / 100 }); } });
+      }
+    } else if (w > 7) {
+      const c = Math.cos(F.rot), s = Math.sin(F.rot), n = Math.max(1, Math.round(w / BAY));
+      const own = pugDoors.map((e) => { const dx = e.x - F.ox, dz = e.z - F.oz; return [dx * c - dz * s, dx * s + dz * c, e.half]; }).find(([u, v]) => u > x0 && u < x1 && Math.abs(v - z0) < 1.2);
+      const [door, half] = own ? [own[0], own[2]] : [x0 + w * (n > 1 ? Math.round(n / 2) / n : 0.5), 0.85], k = x1 - door > door - x0 ? 1 : -1;
+      const room = (k > 0 ? x1 - door : door - x0) - half - 0.6, W = Math.round(Math.min(2.7, room) * 10) / 10, hang = D.rand(F.ox + x0, F.oz + z0, 31) < 0.5;
+      if (W < 1.8) continue;
+      const [X, Z] = frameApply(F, hang ? (k > 0 ? x1 - 0.5 : x0 + 0.5) : door + k * (half + 0.3 + W / 2), z0);
+      pugCands.push({ near: D.nearShare(X, Z, 45), put: () => { const f = pugArtAt(X, Z, 45); if (f) D.addToBlock(b.id, "pugArt", [X, Z, F.rot], hang ? { f, w: 1.6, y: CURB_H + 6.2, hang: 1 } : { f, w: W, y: Math.round((CURB_H + 0.85 + W * 0.39) * 100) / 100 }); } });
+    }
   }
 }
-// A warehouse gets them on every wall but its front.
-for (const b of D.blocks) for (const r of b.recipes.filter((q) => q.k === "warehouse")) {
-  const [ox, oz, rot] = r.at!, [x0, z0, x1, z1] = r.rect as number[], w = x1 - x0, d = z1 - z0, side = r.yardSide as number;
-  for (const [k, x, z, turn, len] of [[0, (x0 + x1) / 2, z1, Math.PI, w], [1, x1, (z0 + z1) / 2, -Math.PI / 2, d], [2, (x0 + x1) / 2, z0, 0, w], [3, x0, (z0 + z1) / 2, Math.PI / 2, d]]) {
-    if (k !== side) D.addToBlock(b.id, "pugSide", [...frameApply({ ox, oz, rot }, x, z), rot + turn], { len: Math.round(len * 10) / 10, f: 1 });
-  }
-}
-console.log(`${pugSides} of ${pugLots.length * 2} side walls can be seen`);
+for (const c of pugCands.sort((p, q) => q.near - p.near)) c.put();
+console.log(`${pugArts.length} pictures, of ${pugCands.length} places for one`);
 let pugGone = 0;
 const pugYoung: (PugTree & { w: number; h: number; o: number })[] = [];
 D.edit((r) => {
@@ -140,34 +167,21 @@ const pugFaces = D.blocks.filter((b) => b.b.inCity && !b.b.water).flatMap((b) =>
 for (const { b, f, s: pugDrives } of pugFaces) {
   const area = pugArea(f >> 1), [a0, a1] = D.span(f), mid = D.onFace(f, (a0 + a1) / 2);
   pugUse.pts = pugWent.filter((p) => Math.hypot(p[0] - mid[0], p[1] - mid[1]) < a1 - a0 + 12);   // (strips looks through them all at every step)
-  if (area || D.rand(mid[0], mid[1], 6) < (pugDrives ? 0.5 : 0.03)) for (const [x, z, rot] of D.kerbSpots(f, { r: 0.85, out: 2.0, every: 30, max: 1 })) D.addToStreet(f >> 1, "pugCarving", [x, z, rot], { kind: [0, 1, 2, 1, 3][pugCarve++ % 5], size: 1.15 });
-  if (!pugDrives && D.rand(mid[0], mid[1], 7) > 0.4) continue;
-  for (const s of D.strips(f, { depth: 3.4, min: 4.4 }).slice(0, 2)) {
+  if (pugDrives && pugApart(mid[0], mid[1], "carving", area ? 130 : 220)) for (const [x, z, rot] of D.kerbSpots(f, { r: 0.85, out: 2.0, every: 30, max: 1 })) { D.addToStreet(f >> 1, "pugCarving", [x, z, rot], { kind: [0, 2, 1, 3][pugCarve++ % 4], size: 1.15 }); pugLike.push([x, z, "carving"]); }
+  // (A log deck belongs by a works, and a lookout stands where there is room on its own.)
+  const works = b.recipes.some((r) => r.use === "works" || r.k === "warehouse"), piece = works ? "logs" : "hut";
+  if (!pugDrives || b.district === "residential" && D.rand(mid[0], mid[1], 7) > 0.4 || !pugApart(mid[0], mid[1], piece, works ? 80 : 200)) continue;
+  for (const s of D.strips(f, { depth: 3.4, min: 4.4 }).slice(0, 1)) {
     for (const dx of Array.from({ length: Math.max(1, Math.ceil(s.len - 3.6)) }, (_, i) => (i % 2 ? -1 : 1) * Math.ceil(i / 2))) {
       const room = s.len / 2 - Math.abs(dx), [x, z] = frameApply({ ox: s.at[0], oz: s.at[1], rot: s.at[2] }, dx, 0), n = Math.min(4, Math.floor(2 * room / 1.15));
       if (room < 1.8 || pugTall.some(([a, c, r]) => Math.hypot(a - x, c - z) < Math.max(r, 2) * 0.8 + 1.7)) continue;
-      if (n >= 3 && D.rand(x, z, 3) < (b.district === "residential" ? 0.25 : 0.7)) D.addToBlock(b.id, "pugLogs", [x, z, s.at[2]], { n, rows: Math.min(3, n - 1), deep: 3 });
+      if (works && n < 3) continue;
+      if (works) D.addToBlock(b.id, "pugLogs", [x, z, s.at[2]], { n, rows: Math.min(3, n - 1), deep: 3 });
       else D.addToBlock(b.id, "pugHut", [x, z, s.at[2]], { c: pugHuts++ % 3 });
+      pugLike.push([x, z, piece]);
       pugTall.push([x, z, 2]);
       break;
     }
-  }
-}
-// Painted cut-outs along every pavement, clear of the trees' pits. They lie flat, so they may
-// cross a crew's work area.
-let pugPaints = 0;
-const pugPainted: Place[] = [];
-D.cap = Infinity;   // (a cut-out is 10 triangles or so)
-// (The first is where a truck at the side's door has its tail, so that each stop has one in view.)
-for (const [b, f] of D.blocks.filter((b) => b.b.inCity && !b.b.water).flatMap((b) => G.blocks[b.id].faces.map((f) => [b, f] as const))) {
-  const [a0, a1] = D.span(f), kerb = G.streets[f >> 1].kerb, door = (D.plan.fileDoors(b.id) ?? []).find((d) => b.b.sides[d.side] === f)?.a;
-  const first = Math.min(a1 - 4, Math.max(a0 + 4, (door ?? a0 + 10) - 6)), all = [first];
-  for (let k = 26; k < a1 - a0; k += 26) all.push(first + k, first - k);
-  for (const a of all) {
-    if (kerb < 2.7 || a < a0 + 4 || a > a1 - 4 || !pugUse.streets.get(f >> 1) && a !== first) continue;   // (one on a street that the truck hardly drives)
-    const at = [0, 2, -2, 4].map((d) => D.onFace(f, a + d, kerb / 2)).find(([x, z]) => ![...pugTrees.values()].some((t) => t.pit && Math.hypot(t.x - x, t.z - z) < 2.9) && !pugPainted.some((q) => Math.hypot(q[0] - x, q[1] - z) < 6));
-    if (at) pugPainted.push(at);
-    if (at) D.addToStreet(f >> 1, "pugPaint", at, { kind: [0, 3, 2, 4, 1][pugPaints++ % 5], k2: Math.min(1.9, Math.floor(kerb * 4.8) / 10) });
   }
 }
 console.log(`${pugFaces.filter((f) => f.s).length} of ${pugFaces.length} faces are on streets that the truck drives`);

@@ -13,17 +13,12 @@ import type { Recipe, Trim } from "../contents.ts";
 import { BAY } from "../facade.ts";
 import { PK } from "../cityprobes.ts";
 import { shade } from "../colour.ts";
-import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockUsedBays } from "../facilities.ts";
-import type { DockLayout } from "../facilities.ts";
-import { FRONT_NODE, RIGHT, frontPt } from "../shapes.ts";
 import { frontDoor, NEON_FONT, overhead, pavementObstacle } from "../decor.ts";
 import { panelTile } from "../facadetiles.ts";
 import { Batch, BATCH } from "../geom.ts";
 import type { BatchModel } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
-import { GARAGE_H } from "../route.ts";
 import { CS } from "../palette.ts";
-import { hash2 } from "../rng.ts";
 
 const PUG_BARK = 0x8a5a38, PUG_LOG = 0xc08848, PUG_LOG2 = 0xa87038, PUG_CUT = 0xf0cc90, PUG_IRON = 0x3a3f40;
 const PUG_AMBER = 0xffb23c, PUG_CORAL = 0xf0704c, PUG_SILVER = 0xf4e8d4;
@@ -48,7 +43,7 @@ function pugPut(s: Batch, key: string, draw: (b: Batch) => void, x: number, y: n
   }
   const n0 = s.mark();
   s.stamp(m, x, y, z, rot);
-  if (/^(carve|stump|logs|paint|band)/.test(key)) s.fineFrom(n0);   // (too small to see across the town)
+  if (/^(carve|stump|logs|band)/.test(key)) s.fineFrom(n0);   // (too small to see across the town)
 }
 function pugLit(b: Batch, tag: number, draw: () => void) { b.aux.set(0, 0, tag); draw(); b.aux.set(0, 0, -1); }
 type PugP = [number, number, number];
@@ -191,7 +186,6 @@ function pugBlade(b: Batch, r: number, tagged = false, back = true) {
 }
 // Picture f of the painted sheet (panel-port-puget-point.ts), between the corners p0 p1 p2 p3 in the order of
 // Batch.quad. It glows after dark. 0 is the town's name.
-const PUG_PICS = 11;   // (the rest)
 function pugPic(b: Batch, f: number, ...p: [number[], number[], number[], number[]]) {
   b.quad(...p, 0xffffff, panelTile("port-puget-point", "lit"));
   const { aux, count } = b.view();
@@ -205,34 +199,11 @@ function pugMural(s: Batch, f: number, x: number, y: number, z: number, w: numbe
     pugPic(b, f, [q, -h, -0.12], [-q, -h, -0.12], [-q, h, -0.12], [q, h, -0.12]);
   }, x, y, z, rot);
 }
-// The turn of a picture on the front of a site whose street is on its side `side`.
-function pugFace(side: number) { const [x, z] = RIGHT[FRONT_NODE[side][2]]; return Math.atan2(x, z); }
 // The door in a front: its middle, and its half width. Where the block's file lists none, it is at the bay
 // nearest the middle (city.ts).
 function pugDoor(r: Recipe, t: Trim): [number, number] {
   const w = t.x1 - t.x0, n = Math.max(1, Math.round(w / BAY)), d = frontDoor(r.at, t.x0, t.x1, t.z0);
   return d ? [t.x1 - d[0], d[1]] : [t.x0 + w * (n > 1 ? Math.round(n / 2) / n : 0.5), 0.85];
-}
-// Pictures along a front, each up to W m wide and `gap` apart, from its door outwards.
-function pugRow(s: Batch, r: Recipe, n: number, t: Trim, z: number, W: number, gap: number) {
-  const [door, half] = pugDoor(r, t);
-  for (const j of [-1, 1]) {
-    const room = Math.abs((j < 0 ? t.x0 : t.x1) - door) - half - 0.4, w = Math.min(W, Math.floor(room * 5) / 5);
-    if (w > 1.2) for (let i = 0; i * (w + gap) + w <= room; i++) pugMural(s, 1 + (n + i * 3 + (j > 0 ? 5 : 0)) % PUG_PICS, door + j * (half + 0.3 + w / 2 + i * (w + gap)), CURB_H + 0.85 + w * PUG_TALL / 2, z, w);
-  }
-}
-
-// Cut-outs about 1.8 m across, each a list of flat shapes from back to front, which glow after dark: a
-// salmon, a fir, a mug, a rowing boat and two axes.
-const PUG_CUTS: [c: number, pts: number[]][][] = [
-  [[PUG_CORAL, [0.85, 0.15, 0.4, 0.48, -0.2, 0.42, -0.5, 0.1, -0.3, -0.14, 0.35, -0.16]], [0xd8503a, [-0.42, 0.12, -0.88, 0.45, -0.75, -0.3]], [0xffe0c0, [0.7, 0.1, 0.1, 0.12, -0.35, 0, 0.35, -0.12]]],
-  [[0x46a860, [0, 0.45, 0.65, -0.65, -0.65, -0.65]], [0x58c070, [0, 0.95, 0.5, 0.05, -0.5, 0.05]]],
-  [[0xe0482c, [0.3, -0.35, 0.85, -0.2, 0.85, 0.3, 0.3, 0.4]], [0xfff0d8, [-0.6, -0.65, 0.45, -0.65, 0.5, 0.45, -0.65, 0.45]], [0xe0482c, [-0.63, -0.15, 0.48, -0.15, 0.49, 0.15, -0.64, 0.15]], [0x9fd8e0, [-0.3, 0.55, -0.1, 0.55, 0.1, 0.95, -0.1, 0.95]]],
-  [[0x3f9ab8, [-0.9, -0.6, 0.9, -0.6, 0.9, -0.3, -0.9, -0.3]], [0xe0482c, [-0.55, -0.45, 0.55, -0.45, 0.88, 0.15, -0.88, 0.15]], [0xfff0d8, [-0.8, 0.02, 0.8, 0.02, 0.88, 0.16, -0.88, 0.16]], [0xf0c070, [-0.3, 0.16, 0.02, 0.16, 0.5, 0.85, 0.36, 0.9]]],
-  [-1, 1].flatMap((k) => [[0xe8b870, [-0.62 * k, -0.72, -0.5 * k, -0.8, 0.55 * k, 0.62, 0.43 * k, 0.7]], [0xe4eaec, [0.22 * k, 0.72, 0.5 * k, 0.4, 0.82 * k, 0.5, 0.45 * k, 0.95]]] as [number, number[]][]),
-];
-function pugCut(b: Batch, kind: number, x: number, y: number) {
-  pugLit(b, PUG_GLOW, () => PUG_CUTS[kind].forEach(([c, pts], i) => pugFlat(b, c, 0, pts.map((v, j) => v + (j % 2 ? y : x)), false, true, 0.02 + i * 0.025)));
 }
 // A moss roof on logs over a shop's front, w m wide, its eave lit after dark.
 function pugPorch(s: Batch, x: number, z: number, w: number, c: number) {
@@ -349,24 +320,10 @@ export const PUG_DRESS: CityDress = {
       }, 0, CURB_H, 0);
       overhead(-1.6, -h - 1.6, 1.6, h + 1.6);
     },
-    // A cut-out painted on the pavement, `k` times its size, its foot to the road. It glows after dark, and the
-    // crews walk over it.
-    pugPaint(r, _g, s) {
-      const kind = r.kind as number, k = r.k2 as number, K = k * 1.4;
-      pugPut(s, `paint${kind},${k}`, (b) => PUG_CUTS[kind].forEach(([c, p], i) => {
-        const P = (j: number) => [-p[j] * K, 0.022 + i * 0.012, p[j + 1] * k] as const;
-        for (let j = 2; j + 3 < p.length; j += 2) b.tri(...P(0), ...P(j), ...P(j + 2), c, [0, 1, 0], true);
-      }), 0, CURB_H, 0, 0, (m) => { m.aux ??= new Float32Array(m.count * 3); for (let i = 2; i < m.count * 3; i += 3) m.aux[i] = PUG_GLOW; });
+    // A picture of the painted sheet: `w` m wide on a wall or a shut door, or on a sign that hangs out from one (`hang`).
+    pugArt(r, _g, s) {
+      if (r.hang) pugHungSign(s, r.f as number, 0, r.y as number, 0); else pugMural(s, r.f as number, 0, r.y as number, 0, r.w as number);
     },
-    // A building's side wall that the street sees, at its middle, `len` m long with its front end to local x
-    // where `f` is 1: logs along its foot, and pictures.
-    pugSide(r, _g, s, rnd) {
-      const L = r.len as number, house = r.house, n = Math.floor(rnd() * 400);
-      if (!house) pugLogWall(s, -L / 2, L / 2, 0, true);
-      for (let o = 2.6, i = 0; o < L - 1.6 && i < (house ? 1 : 4); o += 5, i++) pugMural(s, 1 + (n + i * 3) % PUG_PICS, (r.f as number) * (L / 2 - o), CURB_H + 2, 0, 2.7);
-    },
-    // Two pictures beside the door of the stair tower on a garage's roof, where trucks stop.
-    pugRoof(_r, _g, s) { for (const k of [-1, 1]) pugMural(s, 4 + k, k * 1.85, GARAGE_H + 1.9, 0, 1.9); },
     // The feet of the Great Gate, which is a landmark (marks).
     pugFeet() { for (const x of [-8.4, 8.4]) pavementObstacle(x, 0, 0.75); },
     pugCarving(r, _g, s) {
@@ -404,64 +361,33 @@ export const PUG_DRESS: CityDress = {
     },
   },
   trim: {
-    dock(r, _g, s, rnd, t) {
-      // (Pictures hang on the shut doors near a bay that trucks use.)
-      const L = r.L as unknown as DockLayout, used = dockUsedBays(L), n = Math.floor(rnd() * 40), h = dockDoorH(L), w = Math.min(2 * dockDoorW(L) - 0.4, h * 1.15);
-      L.bays.forEach((a, i) => { if (!used.includes(i) && used.some((u) => Math.abs(u - i) < 4)) { const [x, z] = frontPt(L.side, a, L.wall - 0.1); pugMural(s, 1 + (n + i * 3) % PUG_PICS, x, DOCK_PLATFORM + h * 0.5, z, w, pugFace(L.side)); } });
-    },
-    lotBuilding(r, _g, s, rnd, t) {
-      const x = (t.x0 + t.x1) / 2, w = t.x1 - t.x0, zf = t.z0, u = rnd(), n = Math.floor(rnd() * 400);
+    lotBuilding(r, _g, s, _rnd, t) {
+      const x = (t.x0 + t.x1) / 2, w = t.x1 - t.x0, zf = t.z0;
       if (r.use === "house") {
-        // A band of logs under its eaves, and a lit picture between its floors, or beside the window of a low one.
+        // A band of logs under its eaves.
         pugPut(s, `band${w.toFixed(1)}`, (b) => { const a = w / 2 + 0.55; pugFlat(b, PUG_LOG, -0.15, [-a, -0.17, a, -0.17, a, 0.17, -a, 0.17], false, false, 0.02, true); }, x, t.top - 0.1, zf - 0.14);
-        const bays = Math.round(w / BAY), low = t.top < 5, d = frontDoor(r.at, t.x0, t.x1, zf);
-        for (const u of low ? [1 / bays, ...(bays > 2 ? [1 - 1 / bays] : [])].filter((u) => u < 1 && !(d && Math.abs(w * (1 - u) - d[0]) < d[1] + 0.75)) : w > 7.4 ? [0.26, 0.74] : [n % 2 ? 0.3 : 0.7]) pugMural(s, 1 + (n + Math.round(u * 9)) % PUG_PICS, t.x0 + w * u, CURB_H + (low ? 1.9 : 3.15), zf, low ? 1.4 : 1.9);
         if (pugSnow()) {   // (snow on its gable: city.ts draws the roof)
           const a = w / 2 + 0.27, zm = (t.z0 + t.z1) / 2, d = (t.z1 - t.z0) / 2 + 0.42, h = t.top + d * 0.72 + 0.06;
           for (const k of [-1, 1]) { const y = t.top + 0.07, e = zm + k * d; pugQuad(s, [x - a, y, e], [x + a, y, e], [x + a, h, zm], [x - a, h, zm], pugMoss(), [0, 1, k]); }
         }
       } else if (r.use === "shop" || r.use === "pavilion") {
         if (w < 5) return;
-        const E = [PUG_AMBER, PUG_CORAL, 0x58d0a0];
-        pugEave(s, x, t.top - 0.5, zf - 0.3, w, E[n % 3]);
-        pugRow(s, r, n, t, zf, 2.7, 1.7);
-        if (t.top > 6) pugPorch(s, x, zf, w - 0.4, E[(n + 1) % 3]);
-        pugHungSign(s, 1 + (n + 4) % PUG_PICS, n % 2 ? t.x0 + 0.5 : t.x1 - 0.5, CURB_H + 6.2, zf);
-        if (u < 0.5) {   // a painted sign on two logs on its roof
-          const f = 1 + (n + 8) % PUG_PICS, sw = Math.min(4.6, w - 0.6);
-          pugPut(s, `roofsign${sw.toFixed(1)}`, (b) => { const h = sw * PUG_TALL + 0.24; for (const k of [-1, 1]) { const e = k * sw * 0.36; pugFlat(b, PUG_BARK, 0.1, [e - 0.14, -0.1, e + 0.14, -0.1, e + 0.14, 1, e - 0.14, 1]); } pugFlat(b, PUG_LOG2, 0, [-sw / 2, 0.8, sw / 2, 0.8, sw / 2, 0.8 + h, -sw / 2, 0.8 + h]); }, x, t.top, zf + 0.35);
-          pugMural(s, f, x, t.top + 0.92 + sw * PUG_TALL / 2, zf + 0.33, sw);
-        }
+        if (t.top > 6) pugPorch(s, x, zf, w - 0.4, PUG_AMBER); else pugEave(s, x, t.top - 0.5, zf - 0.3, w, PUG_AMBER);
       } else if (r.use === "works") {
-        const W = Math.min(w - 1, 10);
-        if (w > 9) pugPut(s, `mill${W.toFixed(1)}`, (b) => {
-          pugFlat(b, 0xb8482c, 0, [-W / 2, -0.3, W / 2, -0.3, 0, 4.6]);
-          for (const k of [-1, 1]) pugFlat(b, PUG_CUT, -0.1, [k * W / 2, -0.5, k * (W / 2 + 0.45), -0.2, 0, 5, 0, 4.4]);
-          pugPut(b, "bladeglow", (q) => pugLit(q, PUG_GLOW, () => pugBlade(q, 1.25, true, false)), 0, 1.5, -0.15);
-        }, x, t.top, zf - 0.1);
-        // Pictures along its wall, from the door outwards.
         const [dx, half] = pugDoor(r, t);
-        pugRow(s, r, n, t, zf - 0.16, 3.5, 2);
         // Logs along its foot, and lamps under its eaves.
         pugLogWall(s, t.x0, dx - half - 0.4, zf - 0.02); pugLogWall(s, dx + half + 0.4, t.x1, zf - 0.02);
-        if (t.top > 6.5) pugPorch(s, x, zf, w - 0.4, 0x58d0a0);
-        pugEave(s, x, t.top - 0.5, zf - 0.3, w, PUG_AMBER);
-      } else if (r.use === "tower") {   // pictures along its front, and a sign at each end
-        pugEave(s, x, Math.min(t.top - 0.5, CURB_H + 14.2), zf - 0.3, w, PUG_AMBER);
-        pugRow(s, r, n, t, zf, 2.8, 1.8);
-        for (const e of [t.x0 + 0.6, t.x1 - 0.6]) pugHungSign(s, 1 + (n + (e > x ? 3 : 6)) % PUG_PICS, e, CURB_H + 6.2, zf);
-      }
+        if (t.top > 6.5) pugPorch(s, x, zf, w - 0.4, PUG_AMBER); else pugEave(s, x, t.top - 0.5, zf - 0.3, w, PUG_AMBER);
+      } else if (r.use === "tower") pugEave(s, x, Math.min(t.top - 0.5, CURB_H + 14.2), zf - 0.3, w, PUG_AMBER);
     },
   },
-  // Its streetlight is a log with a braced arm and an iron lantern. A cut-out hangs over the
-  // pavement on the other side.
+  // Its streetlight is a log with a braced arm and an iron lantern. 
   lamp(s, x, z, hx, hz) {
-    const L = Math.hypot(hx - x, hz - z), rot = Math.atan2(-(hz - z), hx - x), kind = Math.floor(hash2(x * 4, z * 4, 0x9d6) * PUG_CUTS.length);
-    pugPut(s, `lamp${L.toFixed(2)},${kind}`, (b) => {
+    const L = Math.hypot(hx - x, hz - z), rot = Math.atan2(-(hz - z), hx - x);
+    pugPut(s, `lamp${L.toFixed(2)}`, (b) => {
       b.tubeSeg(0, 3.85, 0, 0.17, 7.7, PUG_BARK, 3);
       b.tubeSeg(L / 2 - 0.7, 7.42, 0, 0.11, L + 1.6, PUG_BARK, 3, 0, Math.PI / 2);
       pugLit(b, PUG_WARM, () => b.tubeSeg(L, 6.95, 0, 0.42, 0.62, 0xffe2a0, 4, 0, 0, 0.7854)); pugTip(b, L, 7.4, 0, 0.6, 0.35, PUG_IRON, 4);
-      pugCut(b, kind, -0.95, 6.5);
     }, x, CURB_H, z, rot);
   },
   markReach: 620,
@@ -491,10 +417,10 @@ export const PUG_DRESS: CityDress = {
   // lights of cabins on the nearest.
   backdrop(b, B) {
     B.fog();
-    // Giant carvings and lit firs stand among the hills, up to 130 m tall, three at each end of the two
-    // ways that most of its streets run: a street frames one far more often than any landmark in the town.
-    for (const [i, deg] of [275, 266, 283, 185, 176, 170, 95, 86, 103, 5, 356, 10].entries()) {
-      const p = new Batch(), g = new Batch(), kind = i % 3, a = deg * Math.PI / 180, k = [78, 5.2, 46][kind], [x, z] = B.at(a, B.R + 40);
+    // Giant carvings and lit firs stand among the hills, up to 130 m tall, one at each end of the two
+    // ways that most of its streets run, so that no view holds two.
+    for (const [deg, kind] of [[275, 0], [183, 1], [95, 2], [3, 1]]) {
+      const p = new Batch(), g = new Batch(), a = deg * Math.PI / 180, k = [78, 5.2, 46][kind], [x, z] = B.at(a, B.R + 40);
       if (kind === 0) pugOwl(p); else if (kind === 1) pugFirModel(24, 5.5, 0x4ba46a, B.snow, 2, 3)(p); else { pugBear(p, 0x94714e, 1); pugLantern(p, 1.0, 2.3, -0.55, 0.9); }
       const m = p.take(); if (kind === 1) pugFirShade(m);
       for (let q = 0; q < m.count * 3; q++) m.pos[q] *= k;
