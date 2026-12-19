@@ -32,6 +32,12 @@ for (const F of catalogue()) {
   const C = unpackWorld("contents", F.id);
   if (!C) fails.push(`${F.id}: no contents`);
   else if (JSON.stringify(contentsRowsOf(plan)) !== C) fails.push(`${F.id}: its contents do not read back as listed`);
+  // (A recipe's own seed comes after all its kind's fields. Listed before a field was added to the kind,
+  // it reads as that field: a waterfall's as the mark of a creek.)
+  const c = plan.contents;
+  if (c) for (const r of [...c.blocks.values(), ...c.tiles.values(), ...c.streets.values(), c.outskirts].flat()) for (const [f, v] of Object.entries(r)) {
+    if (v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).join() === "s") fails.push(`${F.id}: a ${r.k}'s seed is listed as its ${f}`);
+  }
   console.log(`${F.id}: ${plan.graph.nodes.length} nodes, ${plan.graph.streets.length} streets, ${plan.graph.blocks.length} blocks`);
 }
 // (Every style has five, but there is one whimsy town, and one Victorian, sketch, pop-up and fair

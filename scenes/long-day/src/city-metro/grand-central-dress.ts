@@ -119,7 +119,7 @@ function gctMansard(s: Batch, r: Rect, y: number, h: number, lean: number, on: n
 // An arched window standing in a mansard's slope, lit after dark.
 function gctDormer(w: GctWall, u: number, y: number, h: number, lean: number) {
   const z = h * 0.4; w.pic(u - z, u + z, y, y + h, -0.12, GCT_PIC.arch);
-  const P = w.at.bind(w), y1 = y + h;
+  const P = (a: number, b: number, c: number) => w.at(a, b, c), y1 = y + h;
   w.s.quad(P(u - z - 0.1, y1, 0), P(u + z + 0.1, y1, 0), P(u + z + 0.1, y1 + 0.1, -lean), P(u - z - 0.1, y1 + 0.1, -lean), gctTop(GCT_GREEN), -1); const n0 = w.s.mark();
   for (const e of [-1, 1]) w.s.tri(...P(u + e * z, y, -0.12), ...P(u + e * z, y1, -0.12), ...P(u + e * z, y1, -lean), GCT_SHADE, [w.dx * e, 0, w.dz * e]);
   w.s.fineFrom(n0);
@@ -151,7 +151,7 @@ function gctTurret(s: Batch, x: number, z: number, top: number, v: number, f: nu
     const w = gctWall(s, r, i);
     w.q(0, 2.7, y0, y1 + 2.9, 0, GCT_STONE); w.pic(0.1, 2.6, y1 + 0.2, y1 + 2.7, 0.03, GCT_PIC.clock);
     if ((i - f + 4) % 4 < 2 && y1 - y0 > 3.4) w.hang(1.35, y0 + 0.7, 2.1, 0.03, GCT_PIC.arch, 0);
-    const o = 0.25, P = w.at.bind(w); s.tri(...P(-o, y1 + 2.9, o), ...P(2.7 + o, y1 + 2.9, o), x, y1 + 6.4, z, gctTop(v % 2 ? GCT_COPPER : GCT_PATINA), [-w.dz, 0.4, w.dx]);
+    const o = 0.25, P = (a: number, b: number, c: number) => w.at(a, b, c); s.tri(...P(-o, y1 + 2.9, o), ...P(2.7 + o, y1 + 2.9, o), x, y1 + 6.4, z, gctTop(v % 2 ? GCT_COPPER : GCT_PATINA), [-w.dz, 0.4, w.dx]);
   }
   s.quad([r.x0, y0, r.z0], [r.x1, y0, r.z0], [r.x1, y0, r.z1], [r.x0, y0, r.z1], GCT_SHADE, -1);
 }
