@@ -3,6 +3,7 @@
 import { dresser } from "./kit.ts";
 import type { DressBlock, Place } from "./kit.ts";
 import type { Recipe } from "../../src/contents.ts";
+import { kerbDoors } from "../../src/city.ts";
 import { BLADE_A } from "../../src/citykit.ts";
 import { CURB_H } from "../../src/grid.ts";
 import { frontPt } from "../../src/shapes.ts";
@@ -32,9 +33,14 @@ function painted(r: Recipe, side: number, F: { d?: number[] }) {
 
 // ---- trees --------------------------------------------------------------------------------------
 // A port has few trees: the conifers go, and three in five of the rest, which opens the fronts to the street.
-D.edit((r) => {
+// Street trees within 16 m of a listed door stay, since tools/doorprobe.ts reads a wall's ends between them.
+const listed = D.blocks.flatMap(({ b }) => b.inCity && !b.water ? kerbDoors(D.plan, b.kx, b.kz).filter((d) => d !== null) : []);
+D.edit((r, { block }) => {
   if (r.k === "conifer") return false;
-  if (r.k === "tree") { const [x, z] = (r.at as number[] | undefined) ?? [(r.t as number[])[0] * 60, (r.t as number[])[1] * 60]; return D.rand(x + (r.x as number), z + (r.z as number), 1) > 0.6; }
+  if (r.k === "tree") {
+    const [x, z] = (r.at as number[] | undefined) ?? [(r.t as number[])[0] * 60, (r.t as number[])[1] * 60], X = x + (r.x as number), Z = z + (r.z as number);
+    return (!block && listed.some((d) => Math.hypot(d.x - X, d.z - Z) < 16)) || D.rand(X, Z, 1) > 0.6;
+  }
   if (r.k === "shop") { delete r.awning; delete r.neon; }
 });
 
@@ -94,13 +100,17 @@ for (const n of D.G.nodes) if (n.arms.length === 4 && n.arms.every((a) => D.stre
 
 // ---- containers ---------------------------------------------------------------------------------
 // Stacks behind the pavements of the works, the likeliest to be passed first, and containers on end by the homes.
+// (A camera in the street films each truck that backs into a dock, so none stands within 24 m of a dock's mouth.)
+const mouths = D.blocks.flatMap((b) => b.recipes.filter((r) => r.k === "dock").map((r) => { const [x, z] = frontPt((r.L as { side: number }).side, 30, -4), q = at(r); return [q[0] + x, q[1] + z]; }));
+// (Strips along two sides of a block can meet at its corner: the first has it.)
+const laid: number[][] = [], lay = ([x, z, rot]: Place, len: number) => { const along = Math.abs(Math.cos(rot)) > 0.7, hx = (along ? len : 2.5) / 2 + 0.3, hz = (along ? 2.5 : len) / 2 + 0.3; if (laid.some(([a, b, p, q]) => Math.abs(a - x) < p + hx && Math.abs(b - z) < q + hz)) return false; laid.push([x, z, hx, hz]); return true; };
 let stacks = 0, pods = 0, roofs = 0;
 const strips = D.blocks.flatMap((b) => b.b.inCity && !b.b.water ? D.faces(b.id).flatMap((f) => D.strips(f, { depth: 2.7, min: 2.9 }).slice(0, 2).map((q) => ({ b, q, n: D.nearShare(q.at[0], q.at[1], 45) }))) : []).sort((p, q) => q.n - p.n);
 for (const { b, q } of strips) {
-  if (D.tris(q.at[0], q.at[1]) > 10_500) continue;
+  if (D.tris(q.at[0], q.at[1]) > 10_500 || mouths.some(([x, z]) => Math.hypot(x - q.at[0], z - q.at[1]) < 24)) continue;
   const v = Math.floor(D.rand(q.at[0], q.at[1], 5) * 60);
-  if (q.len >= 6.6 && b.district !== "residential") { const len = q.len >= 12.8 ? 12.19 : 6.06; D.addToBlock(b.id, "norStack", q.at, { len, n: 1 + (v % 3), v }); stacks++; }
-  else if (pods < 300) { D.addToBlock(b.id, "norPod", q.at, { v }); pods++; }
+  if (q.len >= 6.6 && b.district !== "residential") { const len = q.len >= 12.8 ? 12.19 : 6.06; if (!lay(q.at, len + 2.2)) continue; D.addToBlock(b.id, "norStack", q.at, { len, n: 1 + (v % 3), v }); stacks++; }
+  else if (pods < 300 && lay(q.at, 2.5)) { D.addToBlock(b.id, "norPod", q.at, { v }); pods++; }
 }
 for (const q of D.buildings("shop")) {
   if ((q.r.floors as number) > 2 || D.rand(q.at[0], q.at[1], 6) > 0.75) continue;

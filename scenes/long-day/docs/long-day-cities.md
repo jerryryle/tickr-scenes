@@ -415,8 +415,9 @@ draws all of it.
    from every streetlight, on wires across the streets (`norFlags`), in hoists up the taller fronts
    and in a line over the dock doors. A shop on a corner carries N and H.
 3. **Containers** stand in stacks behind the pavements (`norStack`), on end beside the homes
-   (`norPod`) and on the roofs of shops (`norRoof`). One lies across the roof of three homes in five,
-   which have flat roofs for it.
+   (`norPod`) and on the roofs of shops (`norRoof`). None stands within 24 m of a dock's mouth, where a
+   camera films trucks backing in. One lies across the roof of three homes in five, which have flat
+   roofs for it.
 4. **Yard gantries** (`norGantry`) stand astride the busier streets, and a lit container crosses the
    street under each, at least 15.3 m over the road.
 5. **The great cranes** stand astride eight streets, where the truck most often has one ahead of it.
@@ -425,8 +426,9 @@ draws all of it.
 6. **The ship** at the container wharf is 210 m long, and the horizon is a line of cranes, with their
    booms lit after dark.
 
-The city has two in five of the style's street trees and none of its conifers. That opens the fronts
-to the street, and it pays for part of the dressing.
+The city has none of the style's conifers and two in five of its trees, apart from the street trees
+within 16 m of a facility's door, which all stay. That opens the fronts to the street, and it pays for
+part of the dressing.
 
 ### Named districts
 
