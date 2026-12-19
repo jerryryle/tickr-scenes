@@ -765,12 +765,13 @@ buildings. `src/city-metro/empire-point-dress.ts` draws all of it.
 1. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `empRow`,
    `empShop`, `empCourt` and `empTower`. They have stepped crests, dark piers and a fan of rays over
    each door. A shop has a lit canopy along its front and a ringed drum on its street corner.
-2. **Art at eye level** (`empArt`) fills the shop windows and stands on the other buildings' ground
-   floors, 0.5 to 3 m up, since a camera at a kerb stop sees little higher. It has four forms, which
-   vary from front to front, and it shines after dark.
-3. **Docks and warehouses** are the stock ones with trim. Every closed dock door carries a painted
-   panel, half a sun is laid in the yard, and the plain walls have panels too. A garage has art on its
-   roof's stair tower (`empGarage`).
+2. **Pictures** are few, at most one to a building, and they shine after dark. A shop's fills one
+   window (`empArt`), a court's is on its crest and a tower's is over its ground floor. The dressing script
+   picks each one (`pic`) and leaves it out where the same picture is near by or along the same street.
+3. **Docks and warehouses** are the stock ones with trim. One shut dock door has a painted panel, and
+   the platform's edge has speed lines. A dock with no shut door has half a sun laid in its yard
+   instead. The other walls are plain between dark piers at their ends. A garage has art on its roof's stair
+   tower (`empGarage`).
 4. **Streets** have a torch-shaped lamp, clipped evergreen columns for trees and a sunburst laid in
    each four-way junction (`empSun`). A sun gate (`empGate`) crosses each of the busier streets on
    two pylons, its fan of rays 15.6 m over the road.
@@ -785,7 +786,6 @@ buildings. `src/city-metro/empire-point-dress.ts` draws all of it.
 The buildings' piers and canopies are laid out round the doors, so the dressing script lists each door
 where the stock wall had it (`doorSpot`). Without that, `make clearstops DOORS=1` takes the wall
 between two piers for the whole wall and moves the door.
->>>>>>> claude/long-day-cities-enhancement-00f8c6
 
 ### Named districts
 
