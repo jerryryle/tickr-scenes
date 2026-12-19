@@ -85,7 +85,7 @@ for (const q of gryBoxes) {
     const gaps: [number, number][] = doors.flatMap((d) => { const dx = d!.x - x, dz = d!.z - z, u = Math.cos(rot) * dx - Math.sin(rot) * dz, o = -(Math.sin(rot) * dx + Math.cos(rot) * dz); return Math.abs(o) < 2 ? [[u, d!.half + 0.45] as [number, number]] : []; });
     if (side === q.front && (q.use === 1 || q.use === 3)) { const bays = Math.max(1, Math.round(along / BAY)); gaps.push([along / 2 - (Math.floor(bays / 2) + 0.5) / bays * along, along / bays / 2 + 0.1]); }
     const low = q.use === 1 && q.top < 4, size = low ? 1.7 : q.use === 1 ? 2.1 : q.use === 0 ? 2.5 : 3, y = low ? 1.15 : q.use > 1 ? 2.05 : q.use ? 1.75 : 1.9, pics: number[][] = [];
-    for (const w of [size, size * 0.75]) for (let u = -along / 2 + w / 2 + 0.35; u <= along / 2 - w / 2 - 0.35; u += 0.4) {
+    for (const w of q.use === 1 ? [size, size * 0.75, size * 0.58] : [size, size * 0.75]) for (let u = -along / 2 + w / 2 + 0.35; u <= along / 2 - w / 2 - 0.35; u += 0.4) {
       if (pics.some((p) => Math.abs(p[0] - u) < (p[3] + w) / 2 + (q.use === 1 ? 1.2 : 1.7)) || gaps.some(([a, h]) => Math.abs(a - u) < h + w / 2 + 0.15) || [-w / 2, 0, w / 2].some((e) => shut(u + e, 0.4)) || !open(u)) continue;
       if (q.use === 1 && pics.length > 1) break;
       const [a, c] = P(u, 0), k = gryKind(a, c); pics.push([cm(u), k, GRY_ON[k][Math.floor(D.rand(a, c, 3) * GRY_ON[k].length)], cm(w), y]); gryPics++;
