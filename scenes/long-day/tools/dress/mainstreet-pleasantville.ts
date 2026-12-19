@@ -37,7 +37,7 @@ D.addToBlock(144, "pleMarquee", RIALTO, { w: 9.2 });
 // Two corners a trailer's tail only just clears (make tractorturns bans a turn there otherwise).
 const tight = (x: number, z: number) => [[379.18, -295.29], [309, -231]].some(([a, b]) => Math.hypot(x - a, z - b) < 36);
 // Places left open (x, z, radius): tiles with room for more small things, beside the plain walls of the works.
-const LEFT_OPEN = [[563, -457, 19.5], [587.6, -436.5, 1], [-374, -210, 20], [-173, 312, 10], [-145, 343, 12], [-212, 190, 24], [-247, 288, 5], [-280, 283, 4], [-272, 241, 8], [393, 526, 37], [400, 580, 20.5]];
+const LEFT_OPEN = [[563, -457, 19.5], [587.6, -436.5, 1], [-374, -210, 20], [-173, 312, 10], [-145, 343, 12], [-212, 190, 24], [-247, 288, 5], [-280, 283, 4], [-272, 241, 8], [-253, 261, 10], [-286, 424, 14], [-254, 468, 24], [-370, -34, 28], [393, 526, 37], [400, 580, 20.5]];
 const leftOpen = (x: number, z: number) => LEFT_OPEN.some(([a, b, r]) => Math.hypot(x - a, z - b) < r);
 // Bunting over the busiest streets, one or two strings to a block.
 let n = 0;
