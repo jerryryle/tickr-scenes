@@ -149,10 +149,13 @@ for (const { b, f, s: pugDrives } of pugFaces) {
 let pugPaints = 0;
 const pugPainted: Place[] = [];
 D.cap = Infinity;   // (a cut-out is 10 triangles or so)
-for (const f of D.blocks.filter((b) => b.b.inCity && !b.b.water).flatMap((b) => G.blocks[b.id].faces)) {
-  const [a0, a1] = D.span(f), kerb = G.streets[f >> 1].kerb;
-  for (let a = a0 + 4; a < a1 - 4; a += 26) {
-    if (kerb < 2.7 || !pugUse.streets.get(f >> 1) && a > a0 + 4) continue;   // (one on a street that the truck hardly drives)
+// (The first is where a truck at the side's door has its tail, so that each stop has one in view.)
+for (const [b, f] of D.blocks.filter((b) => b.b.inCity && !b.b.water).flatMap((b) => G.blocks[b.id].faces.map((f) => [b, f] as const))) {
+  const [a0, a1] = D.span(f), kerb = G.streets[f >> 1].kerb, door = (D.plan.fileDoors(b.id) ?? []).find((d) => b.b.sides[d.side] === f)?.a;
+  const first = Math.min(a1 - 4, Math.max(a0 + 4, (door ?? a0 + 10) - 6)), all = [first];
+  for (let k = 26; k < a1 - a0; k += 26) all.push(first + k, first - k);
+  for (const a of all) {
+    if (kerb < 2.7 || a < a0 + 4 || a > a1 - 4 || !pugUse.streets.get(f >> 1) && a !== first) continue;   // (one on a street that the truck hardly drives)
     const at = [0, 2, -2, 4].map((d) => D.onFace(f, a + d, kerb / 2)).find(([x, z]) => ![...pugTrees.values()].some((t) => t.pit && Math.hypot(t.x - x, t.z - z) < 2.9) && !pugPainted.some((q) => Math.hypot(q[0] - x, q[1] - z) < 6));
     if (at) pugPainted.push(at);
     if (at) D.addToStreet(f >> 1, "pugPaint", at, { kind: [0, 3, 2, 4, 1][pugPaints++ % 5], k2: Math.min(1.9, Math.floor(kerb * 4.8) / 10) });

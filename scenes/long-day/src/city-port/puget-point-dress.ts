@@ -46,7 +46,9 @@ function pugPut(s: Batch, key: string, draw: (b: Batch) => void, x: number, y: n
     if (low) { const { nrm, pos } = m; b.stamp(m, 0, 0, 0, 0); m = b.take((i) => nrm[i * 9 + 1] > -0.7 || pos[i * 9 + 1] > 1.3); }
     fix?.(m); pugModels.set(key, m);
   }
+  const n0 = s.mark();
   s.stamp(m, x, y, z, rot);
+  if (/^(carve|stump|logs|paint|band)/.test(key)) s.fineFrom(n0);   // (too small to see across the town)
 }
 function pugLit(b: Batch, tag: number, draw: () => void) { b.aux.set(0, 0, tag); draw(); b.aux.set(0, 0, -1); }
 type PugP = [number, number, number];
@@ -243,7 +245,7 @@ function pugPorch(s: Batch, x: number, z: number, w: number, c: number) {
 
 // ---- the landmarks and the movers ---------------------------------------------------------------
 // (Each stands where the truck, as its visits were played, most often drives towards it with nothing between.)
-const PUG_BURNERS: [x: number, z: number, k: number][] = [[529, 92, 0.74], [304, 563, 0.74], [587, -588, 0.74], [-127, 577, 0.74]];
+const PUG_BURNERS = [[529, 92], [304, 563], [587, -588], [-127, 577]];
 function pugLongLog(b: Batch, len: number, r: number) { b.cyl(0, 0, 0, r, len, PUG_LOG2, 7, 0, Math.PI / 2); for (const k of [-1, 1]) pugFlat(b, PUG_CUT, k * (len / 2 + 0.02), [0, r, r * 0.8, r * 0.4, r * 0.8, -r * 0.5, 0, -r, -r * 0.8, -r * 0.5, -r * 0.8, r * 0.4], true); }
 // The town's name over the Great Gate, read from either side: its letters on the beam, or their lights.
 function pugTown(b: Batch, light: boolean) {
@@ -279,12 +281,12 @@ function pugLookout(b: Batch) {
   pugLegs(b, 25, 4, 2.8, PUG_LOG2); b.box(0, 25, 0, 9.4, 0.4, 9.4, PUG_LOG2);
   b.box(0, 25.8, 0, 7, 1.2, 7, 0xc85038); b.box(0, 27.3, 0, 6.9, 1.9, 6.9, 0xcfe8ea); b.cone(0, 30.2, 0, 6.6, 4, pugMoss(), 4, 0, 0.7854); b.cyl(0, 32.6, 0, 0.12, 2.2, PUG_IRON, 4);
 }
-// A sawmill's burner, a rusty cone under a wire dome, 26 m tall at k = 1.
-function pugBurner(b: Batch, k: number) {
+// A sawmill's burner, a rusty cone under a wire dome, 19 m tall.
+function pugBurner(b: Batch) {
   const P: [number, number][] = [[1, 0], [0.82, 0.3], [0.64, 0.6], [0.46, 0.9], [0.44, 0.94]];
-  for (let i = 0; i < 4; i++) b.lathe(`pugBurn${i}`, [[P[i][0], 0], [P[i + 1][0], 1]], 0, P[i][1] * 22 * k, 0, 7 * k, (P[i + 1][1] - P[i][1]) * 22 * k, [0xb85a34, 0xa04c2e, 0xc46a3c, 0x5a4a44][i], 12);
-  b.lathe("pugDome", [[1, 0], [0.9, 0.45], [0.55, 0.85], [0, 1]], 0, 20.8 * k, 0, 3.6 * k, 5 * k, 0x8a6a58, 10);
-  b.box(0, 1.6 * k, -6.6 * k, 3 * k, 3.2 * k, 0.8, 0x4a3a34);
+  for (let i = 0; i < 4; i++) b.lathe(`pugBurn${i}`, [[P[i][0], 0], [P[i + 1][0], 1]], 0, P[i][1] * 16.3, 0, 5.2, (P[i + 1][1] - P[i][1]) * 16.3, [0xb85a34, 0xa04c2e, 0xc46a3c, 0x5a4a44][i], 12);
+  b.lathe("pugDome", [[1, 0], [0.9, 0.45], [0.55, 0.85], [0, 1]], 0, 15.4, 0, 2.7, 3.7, 0x8a6a58, 10);
+  b.box(0, 1.2, -4.9, 2.2, 2.4, 0.8, 0x4a3a34);
 }
 
 export const PUG_DRESS: CityDress = {
@@ -469,7 +471,7 @@ export const PUG_DRESS: CityDress = {
   marks: () => [
     { name: "great gate", at: [427, -145, 0], draw: pugGreatGate, lights(b) { pugTown(b, true); for (const x of [-8.4, 8.4]) for (const z of [-0.8, 0.8]) b.box(x, 6, z, 1.1, 1.5, 0.7, PUG_AMBER); } },
     { name: "fire lookout", at: [460, -75, 0], draw: pugLookout, lights(b) { b.box(0, 27.3, 0, 7.1, 1.9, 7.1, 0xffdf98); b.ico(0, 33.6, 0, 0.6, 0xff5030); } },
-    ...PUG_BURNERS.map(([x, z, k]) => ({ name: "burner", at: [x, z, 0] as [number, number, number], draw: (b: Batch) => pugBurner(b, k), lights(b: Batch) { b.ico(0, 23.2 * k, 0, 3.5 * k, 0xff7a20, 0.8); b.ico(0, 23 * k, 0, 2.4 * k, 0xffd060, 1.15); for (let i = 0; i < 3; i++) b.box(Math.sin(i * 2.1) * 4.6 * k, (4 + i * 5) * k, Math.cos(i * 2.1) * 4.6 * k, 0.8, 1.4, 0.8, 0xff8a30); } })),
+    ...PUG_BURNERS.map(([x, z]) => ({ name: "burner", at: [x, z, 0] as PugP, draw: pugBurner, lights(b: Batch) { b.ico(0, 17.2, 0, 2.6, 0xff7a20, 0.8); b.ico(0, 17, 0, 1.8, 0xffd060); for (let i = 0; i < 3; i++) b.box(Math.sin(i * 2.1) * 3.4, 3 + i * 3.7, Math.cos(i * 2.1) * 3.4, 0.8, 1.4, 0.8, 0xff8a30); } })),
   ],
   movers(plan) {
     // (The saws turn over the gateways that the dressing script gave one.)
@@ -487,7 +489,7 @@ export const PUG_DRESS: CityDress = {
       { beam: true, draw: (b) => moverBeam(b, 170, 0.8, 8, 0xffe0a0), pose(t, _i, p) { p.x = 460; p.y = 33.2; p.z = -75; p.pitch = -1.36; p.yaw = t * 0.36; } },
     ];
   },
-  smoke: () => [...PUG_BURNERS.map(([x, z, k]) => ({ x, y: 26 * k, z, size: 1.5 * k, c: 0xb8bcc4 }))],
+  smoke: () => PUG_BURNERS.map(([x, z]) => ({ x, y: 19.2, z, size: 1.1, c: 0xb8bcc4 })),
   // Three ridges of fir tops, each paler than the one in front, with the mist lying between them, and the
   // lights of cabins on the nearest.
   backdrop(b, B) {

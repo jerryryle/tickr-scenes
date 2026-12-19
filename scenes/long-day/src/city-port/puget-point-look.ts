@@ -15,6 +15,7 @@ export const PUG_LOOK: CityLook = {
   grass: 0x5a9248, pavers: 0xb0a690,
   sky: 0x5fa9c4, backdropColor: 0x4a8468,
   weather: { rain: 1.3, fog: 2 },
+  glow: (h) => Math.min(1, Math.max(0, (h - 17.5) / 1.8)),   // (its pictures and lanterns are lit by 19.3)
   street: { trunk: 0x8a5a38, path: 0xd8b884, curb: 0xd8ccb4, sidewalk: 0xb8ab94 },
 };
 
