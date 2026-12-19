@@ -44,8 +44,8 @@ function norPoly(s: Batch, P: NorFace, q: number[][], o: number, c: number, tile
 // A shelf on a wall: its front, its top, its underside and its ends.
 function norShelf(s: Batch, P: NorFace, u0: number, u1: number, y0: number, y1: number, o: number, c: number, tile = -1, under = c, underTile = -1) {
   norQuad(s, P, u0, u1, y0, y1, o, c, tile);
-  s.quad(P(u0, y1, o), P(u1, y1, o), P(u1, y1, 0), P(u0, y1, 0), c, -1); s.quad(P(u0, y0, 0), P(u1, y0, 0), P(u1, y0, o), P(u0, y0, o), under, underTile);
-  s.quad(P(u0, y0, 0), P(u0, y0, o), P(u0, y1, o), P(u0, y1, 0), c, -1); s.quad(P(u1, y0, o), P(u1, y0, 0), P(u1, y1, 0), P(u1, y1, o), c, -1);
+  s.quad(P(u0, y1, o), P(u1, y1, o), P(u1, y1, 0), P(u0, y1, 0), c, -1); const n0 = s.mark(); s.quad(P(u0, y0, 0), P(u1, y0, 0), P(u1, y0, o), P(u0, y0, o), under, underTile);
+  s.quad(P(u0, y0, 0), P(u0, y0, o), P(u0, y1, o), P(u0, y1, 0), c, -1); s.quad(P(u1, y0, o), P(u1, y0, 0), P(u1, y1, 0), P(u1, y1, o), c, -1); s.fineFrom(n0);
 }
 
 // ---- signal flags, letters and signs ------------------------------------------------------------
@@ -195,8 +195,8 @@ function norShop(R: NorLot, s: Batch) {
 }
 // A yellow frame and a lit canopy round a front door, clear of its leaf and its swing.
 function norDoor(s: Batch, P: NorFace, u: number, half: number, v: number) {
-  const q = half + 0.2; for (const k of [-1, 1]) norQuad(s, P, u + k * (q + 0.14) - 0.14, u + k * (q + 0.14) + 0.14, CURB_H, CURB_H + 2.95, 0.09, NOR_SAFE);
-  norShelf(s, P, u - q - 0.35, u + q + 0.35, CURB_H + 2.95, CURB_H + 3.2, 0.95, NOR_BOX[v % 6], NOR_OWN, NOR_WHITE, NOR_WARM);
+  const q = half + 0.34; for (const k of [-1, 1]) norQuad(s, P, u + k * q - 0.14, u + k * q + 0.14, CURB_H, CURB_H + 2.95, 0.09, NOR_SAFE);
+  norShelf(s, P, u - q - 0.21, u + q + 0.21, CURB_H + 2.95, CURB_H + 3.2, 0.95, NOR_BOX[v % 6], NOR_OWN, NOR_WHITE, NOR_WARM);
 }
 function norHome(R: NorLot, s: Batch) {
   const { v, top, rect: [x0, z0, x1, z1] } = R;
@@ -333,14 +333,14 @@ function norPod(R: NorRow, s: Batch) {
 // ---- streets ------------------------------------------------------------------------------------
 // A square shaft from half width r0 at y0 to r1 at y1.
 function norShaft(s: Batch, x: number, z: number, r0: number, r1: number, y0: number, y1: number, c: number, tile = -1) {
-  for (const [a, b] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) { const p = (r: number, y: number): NorPt => [x + a * r, y, z + b * r], q = (r: number, y: number): NorPt => [x + b * r, y, z - a * r]; s.quad(p(r0, y0), q(r0, y0), q(r1, y1), p(r1, y1), c, tile); }
+  for (const [a, b] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) { const p = (r: number, y: number, a: number, b: number): NorPt => [x + a * r, y, z + b * r]; s.quad(p(r0, y0, a, b), p(r0, y0, b, -a), p(r1, y1, b, -a), p(r1, y1, a, b), c, tile); }
 }
 // The streetlight: a yellow mast with black bands, a floodlight over the road, and a signal flag out along the pavement.
 function norLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   const L = Math.hypot(hx - x, hz - z) || 1, ux = (hx - x) / L, uz = (hz - z) / L, n = Math.abs(Math.round(x * 7 + z * 3 + DC.cx * 5 + DC.cz * 11)), k = n % 2 ? 1 : -1, along = Math.abs(uz) > Math.abs(ux);
   pavementObstacle(x, z, 0.2);
-  norShaft(s, x, z, 0.12, 0.1, 1.5, 7.5, NOR_SAFE); const n0 = s.mark(); norShaft(s, x, z, 0.15, 0.15, CURB_H, 1.5, NOR_INK); norShaft(s, x, z, 0.14, 0.14, 2.1, 2.7, NOR_INK); s.fineFrom(n0);
-  s.box((x + hx) / 2, 7.4, (z + hz) / 2, along ? 0.12 : L, 0.12, along ? L : 0.12, NOR_SAFE);
+  norShaft(s, x, z, 0.12, 0.1, 1.5, 7.5, NOR_SAFE); const n0 = s.mark(); norShaft(s, x, z, 0.15, 0.15, CURB_H, 1.5, NOR_INK); norShaft(s, x, z, 0.14, 0.14, 2.1, 2.7, NOR_INK);
+  s.box((x + hx) / 2, 7.4, (z + hz) / 2, along ? 0.12 : L, 0.12, along ? L : 0.12, NOR_SAFE); s.fineFrom(n0);
   s.aux.set(0, 0, NOR_WARM); s.box(hx, 7.25, hz, along ? 0.8 : 0.45, 0.2, along ? 0.45 : 0.8, 0xffc070); s.aux.set(0, 0, -1);
   // (The flag hangs along the street, so it keeps out of the lane and the wall.)
   norFlagBoth(s, x - uz * k * 0.95, 4.7, z + ux * k * 0.95, Math.abs(uz), Math.abs(ux), 1.5, NOR_CODES[n % 12]);
