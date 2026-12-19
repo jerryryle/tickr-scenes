@@ -359,6 +359,13 @@ the street, so it needs no recipes. A chunk takes `TRIM_MAX` triangles of it and
 (`src/contents.ts`). `CityDress.lamp` draws the city's own streetlight where each of the usual ones
 stands.
 
+**Buildings.** `CityDress.building` draws a city's houses, shops and hill houses in place of the stock
+walls and roofs, for a town whose houses have a shape of their own. The stock porch, stoop and lot
+around them stay, and the front door belongs where the stock one is, since the crews go to it.
+
+**A lit backdrop.** What `CityDress.backdrop` draws into `BackdropKit.glow` is light added to the
+skyline, seen after dark only, such as the windows of a far village. It costs one draw call at night.
+
 **Movers.** `src/citymovers.ts` draws everything a city has that moves and is not traffic: cable
 cars, wheels, birds, beams of light. A pose is a function of the journey time, so a visit can be
 shown from any moment. All of a city's solid movers are one draw call and its beams a second.
@@ -594,6 +601,45 @@ carries most glances, because half of them are stops, where the camera is low an
 
 Most signs are lettered in the solid batch with `pleWord`. Few of the town's chunks have a lamp batch,
 and each chunk given one costs a draw call, so only the Rialto uses it.
+
+#### Seacliff's white town
+
+Seacliff is dressed as a whitewashed town with blue doors and domes, and its ordinary streets carry the
+look, since the truck is on the cliff road for under a twentieth of its time there. The plan of the town
+is under "Seacliff". `src/city-coastal/seacliff-dress.ts` draws the dressing. All of the town's stock trees
+and cars stay, but for the trees where one of its own pieces stands.
+
+1. **The houses and shops** are the town's own (`CityDress.building`). A house is a stair of white cubes
+   with a terrace, topped by a blue dome, a vault, a low tiled roof, a pergola, a parasol or washing.
+   Its walls are plain between the shuttered windows. A shop has an arcade whose painted arches light up after dark. The
+   arches narrow beside a double delivery door.
+   Both cut their windows, doors and signs from the city's one painted panel (`SCL_PICS`).
+2. **The streets** have a white gateway with a bell (`sclGate`) over a third of the ones the truck drives
+   most. Valley Ave, the main shopping street, is the only one with strings of pennants and lanterns
+   (`sclString`). The cable line and the shore road stay open. Garden walls with blossom stand before the
+   houses that take no deliveries (`sclYard`). Pots stand before houses and shops, café tables before the
+   shops that are cafés, and painted boats only near the cliff. All are clear of the crews' work areas.
+3. **The bell towers** (`sclTower`) are 19, 25 or 31 m tall, with clocks and bands that light up after dark. A
+   tower reads on the board only from within about 125 m, so each stands beside a street, at one of the
+   sites that the truck's drives look at for longest (`TOWERS` in `tools/dress/coastal-seacliff.ts`).
+4. **The docks** (`sclDock`) have a row of lanterns between their doors and the town's name once, on the
+   edge of a canopy or on the wall. Three docks, each out of sight of the others, also have a painted sea
+   (`SEAS` in the dressing script). Both are lit after dark. The works and sheds are plain.
+5. **The headland** has the lighthouse on a bastion of rock out from the cliff (`sclBastion`), a
+   church with the town's largest dome and three windmills. Its two beams sweep over the town after
+   dark. The lanterns on the sea wall (`sclRail`) mark the cliff's edge.
+6. **The backdrop** is open sea with three islands to the west and dry hills to the east. Villages on
+   them light up after dark.
+7. **The parks** have chapels, lavender and broom, with a boat or two by the sea. These are outskirts recipes, since each then
+   stands at the height of the ground under it, where a block's own recipes all stand at one height.
+8. **The rim** is the field side of North Road, East Road and South Road. Garden walls with lit gates,
+   lavender, broom, chapels and a few bell towers stand along it. North Road has them only
+   at its west end, clear of the view that the truck has as it arrives by the north gate.
+
+Nothing is added to the tiles 2,-12 and -2,10, which hold garages and are the town's heaviest.
+
+The script stops when a landmark stands in a road, in the water, on a turning circle, against a building or
+across a garden's fence.
 
 #### Saguaro Springs
 
