@@ -36,6 +36,19 @@ export interface TankRoof { pts: [number, number][]; spot: [number, number, numb
 // the drawing sets it. `keep`: where nothing may be moved to along the pavements, as (x, z, r): a
 // driveway, a stretch kept clear, a sign (tools/clearstops.ts).)
 export const PAVEMENT: { out: number[] | null; boxes: number[] | null; src: unknown[] | null; tag: unknown; keep: number[] | null } = { out: null, boxes: null, src: null, tag: null, keep: null };
+// The door the block's file lists on a front, for a city's trim to keep clear of (city.ts kerbDoors): how far
+// along it stands from the left end as seen from the street, and its half width; null with none there. The
+// front faces local -z at z0, from x0 to x1, of a recipe whose frame is in the world (a lotBuilding's).
+export function frontDoor(at: readonly number[] | undefined, x0: number, x1: number, z0: number): [number, number] | null {
+  const P = DC.plan, b = P.blockOf(DC.cx, DC.cz);
+  if (!at || !b) return null;
+  const s = Math.sin(at[2]), c = Math.cos(at[2]);
+  for (const d of P.fileDoors(b.id) ?? []) {
+    const p = P.graph.facePt(b.sides[d.side], d.a, d.n), x = p.x - at[0], z = p.z - at[1], u = x1 - c * x + s * z;
+    if (u > 0 && u < x1 - x0 && Math.abs(s * x + c * z - z0) < 0.6) return [u, d.half];
+  }
+  return null;
+}
 export function pavementObstacle(x: number, z: number, r: number, kind = 0) { PAVEMENT.out?.push(x, z, r, kind); PAVEMENT.src?.push(PAVEMENT.tag); }
 export function keepClear(x: number, z: number, r: number) { PAVEMENT.keep?.push(x, z, r); }
 // A vehicle parked off the street (in a dock's yard), axis-aligned from (x0, z0) to (x1, z1).
