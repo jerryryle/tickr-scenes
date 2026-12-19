@@ -15,7 +15,7 @@ import { elevationAt, glowAt, sunTimes } from "./dayclock.ts";
 import { Engine } from "./engine.ts";
 import { startClock, weatherMix } from "./climate.ts";
 import type { WeatherMix } from "./climate.ts";
-import { Backdrop, hazeColor } from "./backdrop.ts";
+import { Backdrop, hazeColor, fogSkyline } from "./backdrop.ts";
 import { Clouds } from "./clouds.ts";
 import { SK_PAPER } from "./city-sketch/sketch-style.ts";
 import { pbkGlowMat, pbkFog, PBK_FOG_DAY, PBK_FOG_NIGHT, PBK_FOG_NEAR, PBK_FOG_FAR, PBK_FOG_PULL } from "./city-popup/popup-backdrop.ts";
@@ -414,7 +414,6 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
     const base = hazeColor(daySky);
     const tint = backdrop.mat;
     tint.color.setRGB(Math.min(1.2, this.haze.r / base.r), Math.min(1.2, this.haze.g / base.g), Math.min(1.2, this.haze.b / base.b));
-    backdrop.glowMat.color.setScalar(this.night * (1 - 0.5 * weather.cloud) * (1 - weather.fog)); backdrop.glowMat.visible = this.night > 0.03;
     // Light: a warm low sun, flattened by cloud; a cool moon after dark.
     const az = Math.PI * (0.15 + 0.7 * THREE.MathUtils.clamp((h - rise) / (set - rise), 0, 1));
     const sunUp = e > -0.02;
@@ -477,6 +476,7 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
     (this.rain.material as THREE.MeshBasicMaterial).color.setHex(on ? KGA_RAIN : 0xaab8cc);
     // (Only real fog: rain's and snow's light haze leave the tint away or nearly.)
     const fog = THREE.MathUtils.clamp((this.weather.fog - 0.2) / 0.6, 0, 1), k = fog * pop;
+    fogSkyline(this.haze, fog);
     pbkGlowMat.color.setScalar(this.night * (1 - 0.7 * this.weather.cloud) * (1 - fog)); pbkGlowMat.visible = this.night > 0.03 && fog < 0.98;
     this.fogPull = PBK_FOG_PULL * k;
     const paper = this.tmp.setHex(PBK_FOG_DAY).lerp(this.tmp2.setHex(PBK_FOG_NIGHT), this.night);
