@@ -771,9 +771,9 @@ function riverBoats(plan: CityPlan): Map<number, RiverBoat[]> {
   let out = RIVER_BOATS.get(G);
   if (out) return out;
   out = new Map();
-  const kept: RiverBoat[] = [];
+  const kept: RiverBoat[] = [], own = CITY_DRESS[plan.style.city ?? ""]?.moorings;
   for (const blk of G.blocks) {
-    if (!blk.water) continue;
+    if (!blk.water || own) continue;
     const poly = blk.poly, wd = winding(poly), mine: RiverBoat[] = [];
     for (let i = 0; i < poly.length; i++) {
       const [ax, az] = poly[i], [bx, bz] = poly[(i + 1) % poly.length], L = Math.hypot(bx - ax, bz - az);

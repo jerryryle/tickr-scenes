@@ -46,6 +46,7 @@ export interface CityDress {
   markReach?: number;   // m at which they have faded into the haze on a clear day (MARK_REACH)
   movers?(plan: CityPlan): CityMover[];
   smoke?(plan: CityPlan): SmokeSource[];
+  moorings?: boolean;   // its rivers' boats are its own recipes, so none of the usual ones is moored (city.ts riverBoats)
   garage?(G: GarageKit): void;   // its garages' roof scene and ground floor, drawn where its look's `garage` is "scene"
   // A sea town's own wharf ship (what it names in place of the ports' usual one: city.ts WHARF_SHIP)
   // and lighthouse. `at` stands it elsewhere: where, the height of the ground under it and its size

@@ -6,6 +6,7 @@ import { FACE_OF, frontRect } from "../citykit.ts";
 import { shade } from "../colour.ts";
 import type { Recipe, Trim } from "../contents.ts";
 import { MoverPath } from "../citymovers.ts";
+import type { MoverPose } from "../citymovers.ts";
 import type { CityPlan } from "../cityplan.ts";
 import { cityString, stringAcross } from "../citystrings.ts";
 import { DC, neonWord, overhead, pavementObstacle } from "../decor.ts";
@@ -114,11 +115,11 @@ function raiShop(s: Batch, w: RaiWall, t: Trim, rnd: () => number, floors: numbe
 function raiHome(s: Batch, w: RaiWall, rnd: () => number, floors: number) {
   const v = Math.floor(rnd() * 64), L = w.len, y = CURB_H + 2.75, o = 1.7, c = [RAI_CORAL, RAI_TEAL, RAI_NAVY, RAI_GOLD][v % 4];
   raiQuad(s, w, 0, L, y, y + 0.75, o, c, -1, 0.03);
-  raiQuad(s, w, 0, L, y - 0.22, y, o, RAI_CREAM);
+  raiQuad(s, w, 0, L, y - 0.22, y, o, RAI_CREAM, RAI_WARM);
   s.quad(raiAt(w, 0, y - 0.02, 0.02), raiAt(w, L, y - 0.02, 0.02), raiAt(w, L, y - 0.02, o - 0.02), raiAt(w, 0, y - 0.02, o - 0.02), RAI_CREAM, RAI_WARM);
   for (const u of [0.1, L - 0.1]) { const [x, , z] = raiAt(w, u, 0, o - 0.1); raiShaft(s, x, z, 0.08, 0.08, CURB_H, y - 0.2, RAI_CREAM); }
   const n = Math.max(3, Math.round(L / 1.7));
-  for (let i = 0; i < n; i++) { const [x, yy, z] = raiAt(w, (i + 0.5) * L / n, y - 0.42, o); raiBead(s, x, yy, z, 0.15, 0.34, RAI_BRIGHT[(i + v) % 4]); }
+  for (let i = 0; i < n; i++) { const [x, yy, z] = raiAt(w, (i + 0.5) * L / n, y - 0.42, o); raiBead(s, x, yy, z, 0.21, 0.5, RAI_BRIGHT[(i + v) % 4]); }
   if (floors > 1) raiBlooms(s, w, 0.5, L - 0.5, y + 0.95, RAI_BLOOM[v % 4]);
 }
 // A works' or a warehouse's wall: a painted band and painted signs at eye level.
@@ -197,7 +198,7 @@ function raiSweep(s: Batch, P: number[][], cols: number[], tile = -1) {
   }
 }
 // Two fish that leap from either pavement and meet nose to nose over the road, a lantern between them.
-const RAI_FISH_H = 19.5;
+const RAI_FISH_H = 20.2;
 function raiFish(R: Recipe, _g: Batch, s: Batch) {
   const half = R.half as number, cols = [[RAI_CORAL, 0xff8a5c, RAI_CREAM], [RAI_TEAL, 0x5fd0c4, RAI_CREAM], [RAI_GOLD, 0xffd98a, RAI_CORAL]][(R.v as number) % 3];
   overhead(-1.2, 0.8 - half, 1.2, half - 0.8);
@@ -238,14 +239,13 @@ function raiStall(R: Recipe, _g: Batch, s: Batch) {
 }
 // Tulips in rows along the street, a colour to a row; pumpkins' orange in autumn, and bare earth with lit
 // stakes in winter.
-function raiTulips(R: Recipe, g: Batch, s: Batch) {
+function raiTulips(R: Recipe, _g: Batch, s: Batch) {
   const w = R.w as number, d = R.d as number, K = DC.plan.climate, bare = K?.season === "winter" || K?.snowCover, n = Math.round(d / 3);
   for (let i = 0; i < n; i++) {
     const z = 1 + i * 3, c = bare ? 0x6a5442 : K?.season === "autumn" ? [0xe8802a, 0x8a9a3a][i % 2] : [0xe03a3a, 0xf7c733, 0xf06a9a, 0xfbeed2, 0x9a4ac0][(i + (R.v as number)) % 5], h = bare ? 0.2 : 0.75;
     const A = (x: number, y: number, q: number): [number, number, number] => [x, y, z + q];
     s.quad(A(w / 2, 0, 0), A(-w / 2, 0, 0), A(-w / 2, h, 0.5), A(w / 2, h, 0.5), shade(c, 0.85), RAI_OWN); s.quad(A(w / 2, h, 0.5), A(-w / 2, h, 0.5), A(-w / 2, h, 1.5), A(w / 2, h, 1.5), c, -1); s.quad(A(-w / 2, 0, 2), A(w / 2, 0, 2), A(w / 2, h, 1.5), A(-w / 2, h, 1.5), shade(c, 0.85), -1);
   }
-  void g;
 }
 
 // ---- the river ----------------------------------------------------------------------------------
@@ -388,10 +388,6 @@ function raiFerry(b: Batch) {
   for (const [w, y, d] of [[14.5, 4.7, 4.8], [10.5, 7.5, 4.2]]) { b.box(0, y, 0, w, 2.4, d, RAI_CREAM); b.box(0, y + 1.3, 0, w + 1.2, 0.24, d + 1, 0x1f6f52); for (const z of [-1, 1]) for (let i = 0; i < 5; i++) b.box((i - 2) * w / 5.4, y + 0.2, z * (d / 2 + 0.02), w / 9, 1, 0.08, RAI_NAVY); }
   b.box(3.4, 10, 0, 3, 2.4, 3.2, RAI_CREAM); b.cyl(-1.5, 12.4, 0, 1.3, 7.4, RAI_CORAL, 10); b.cyl(-1.5, 16.4, 0, 1.36, 1.4, RAI_NAVY, 10); b.ico(3.4, 12.1, 0, 0.8, RAI_GOLD);
 }
-function raiLight(b: Batch) {
-  b.lathe("raiLight", [[1, 0], [0.82, 0.4], [0.7, 1]], 0, 0, 0, 3.4, 19, RAI_CREAM, 10); b.cyl(0, 19.3, 0, 3.1, 0.6, RAI_NAVY, 10); b.cyl(0, 21, 0, 1.7, 2.8, 0xffe9a8, 8); b.cone(0, 23.8, 0, 2.5, 2.8, RAI_CORAL, 10);
-  for (const y of [5, 12]) b.box(0, y, 2.9 - y * 0.03, 1, 1.6, 0.6, RAI_NAVY);
-}
 
 // ---- movers -------------------------------------------------------------------------------------
 // The seaplanes' way: east along the river, south over Market Ave, west over 6th St and out over the sea, its
@@ -405,14 +401,13 @@ const raiFlight = (() => {
   }
   return out;
 })();
-// Along the way on the ground, and its heights along the same way.
 const raiTrack = new MoverPath(raiFlight.map(([x, z]) => [x, z] as [number, number]), true);
-const raiClimb = new MoverPath(raiFlight.map(([x, , y], i) => { let l = 0; for (let k = 1; k <= i; k++) l += Math.hypot(raiFlight[k][0] - raiFlight[k - 1][0], raiFlight[k][1] - raiFlight[k - 1][1]); void x; return [l, y] as [number, number]; }));
-const raiSwing = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, scale: 1, show: true };
-function raiHeight(s: number) {   // (raiClimb's first coordinate is the distance, so its place there is found by halving)
-  const L = raiTrack.length, d = ((s % L) + L) % L; let lo = 0, hi = raiClimb.length;
-  for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; raiClimb.at(m, raiSwing); if (raiSwing.x < d) lo = m; else hi = m; }
-  return raiSwing.z;
+// How far along the way each of its points is, and so the height s metres along it.
+const raiFar = [...raiFlight, raiFlight[0]].reduce((l: number[], p, i, P) => [...l, i ? l[i - 1] + Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0], []);
+function raiHeight(s: number) {
+  const L = raiTrack.length, d = ((s % L) + L) % L, n = raiFlight.length; let i = 1;
+  while (i < n && raiFar[i] < d) i++;
+  const u = (d - raiFar[i - 1]) / (raiFar[i] - raiFar[i - 1]); return raiFlight[i - 1][2] * (1 - u) + raiFlight[i % n][2] * u;
 }
 // Kites: a diamond, a fish and a bird, each with a tail, its face to local +z.
 function raiKiteShape(b: Batch, kind: number) {
@@ -429,7 +424,7 @@ const raiKites = (plan: CityPlan) => { const l: Recipe[] = []; for (const q of [
 export const RAI_DRESS: CityDress = {
   draws: { raiString, raiFish, raiRack, raiStall, raiTulips, raiBoat, raiPlane, raiHall, raiKite() {} },
   trim: { tree: raiTree, planter: raiPlanter, lotBuilding: raiLot, house: raiHouse, shop: raiShopBlock, dock: raiDock, warehouse: raiWorks },
-  lamp: raiLamp,
+  lamp: raiLamp, moorings: true,
   markReach: 700,
   marks: () => [
     { name: "tower", at: [RAI_TOWER[0], RAI_TOWER[1], 0.018], draw: raiTower, lights: raiTowerLights },
@@ -437,7 +432,6 @@ export const RAI_DRESS: CityDress = {
     { name: "flyingBoat", at: [519, 161, 2.4], draw(b) { b.boxR(0, 9, 0, 0.9, 18, 0.9, RAI_CREAM, 0, 0, 0.06); b.cyl(0, 0.5, 0, 3, 1, RAI_TEAL, 10); const n0 = b.mark(); raiPlaneShape(b, RAI_CORAL, false, 1.5); b.liftFrom(n0, 22.5); } },
     { name: "ferry", at: [701, 45, 0.4], draw: raiFerry, lights(b) { for (const [y, w, d] of [[4.9, 13, 4.9], [7.7, 9.4, 4.3]]) for (const z of [-1, 1]) b.box(0, y, z * d / 2, w, 0.8, 0.2, 0xffc870); b.cyl(-1.5, 14.2, 0, 1.36, 0.5, 0xffe0a0, 10); } },
     { name: "conservatory", at: [462, 643, 0], draw: raiConservatory, lights(b) { b.tubeSeg(0, 3.4, 0, 5.02, 4.6, 0xb8e08a, 12); b.cyl(0, 13.2, 0, 1.14, 1.6, 0xffe9a8, 8); } },
-    { name: "light", at: [286, -507, 0], draw: raiLight, lights(b) { b.cyl(0, 21, 0, 1.8, 2.4, 0xfff0b0, 8); } },
   ],
   movers: (plan) => {
     const K = raiKites(plan);
@@ -449,7 +443,7 @@ export const RAI_DRESS: CityDress = {
         } },
       { reach: 420, draw: raiWheel, pose(t, _i, p) { [p.x, p.z, p.yaw] = RAI_WHEEL; p.y = RAI_WHEEL_Y; p.pitch = t * Math.PI / 20; } },
       ...[0, 1, 2].map((kind) => { const l = K.filter((r) => (r.v as number) % 3 === kind); return { n: l.length, reach: 200, draw: (b: Batch) => raiKiteShape(b, kind),
-        pose(t: number, i: number, p: typeof raiSwing) { const r = l[i], a = i * 1.9 + kind; p.x = r.at![0] + Math.sin(t * 0.4 + a) * 2.5; p.z = r.at![1] + Math.cos(t * 0.31 + a) * 2.5; p.y = (r.y as number) + Math.sin(t * 0.7 + a) * 1.2; p.yaw = r.at![2] + Math.sin(t * 0.5 + a) * 0.35; p.pitch = Math.sin(t * 0.9 + a) * 0.18; p.roll = -0.25 + Math.sin(t * 0.6 + a) * 0.12; } }; }).filter((m) => m.n > 0),
+        pose(t: number, i: number, p: MoverPose) { const r = l[i], a = i * 1.9 + kind; p.x = r.at![0] + Math.sin(t * 0.4 + a) * 2.5; p.z = r.at![1] + Math.cos(t * 0.31 + a) * 2.5; p.y = (r.y as number) + Math.sin(t * 0.7 + a) * 1.2; p.yaw = r.at![2] + Math.sin(t * 0.5 + a) * 0.35; p.pitch = Math.sin(t * 0.9 + a) * 0.18; p.roll = -0.25 + Math.sin(t * 0.6 + a) * 0.12; } }; }).filter((m) => m.n > 0),
     ];
   },
   // One broad white mountain alone on the horizon, over a line of green hills.

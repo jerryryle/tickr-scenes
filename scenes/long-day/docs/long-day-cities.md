@@ -398,6 +398,30 @@ seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It coun
 moments, and prints the share that show something of the city's own large enough to read, the kinds
 that carry them, and the peak triangles and draw calls beside the city's saved baseline.
 
+#### Rainier Bay
+
+Rainier Bay is a town of cherry trees and painted houses under one white mountain, with a market hall at
+its busiest corner, houseboats along its river and seaplanes over its avenues. Its drawing is in
+`src/city-port/rainier-bay-dress.ts` and its placing in `tools/dress/port-rainier-bay.ts`.
+
+1. **Trees.** The script gives every tree a place in the look's list of six colours: three cherries, a red
+   maple and two greens. The order is the same in each season's list, so a cherry stays a cherry when it
+   turns orange in autumn and stands bare in winter. Each cherry wears three paper lanterns all year, which
+   are what shows of it in winter and after dark.
+2. **Fronts.** Trim dresses the stock buildings where they stand, so no door moves. A shop has a striped
+   awning and a painted sign on its roof's edge, a house a porch with bulbs, and a works, a warehouse or a
+   dock the painted signs on its blank walls and unused doors.
+3. **The Market Hall** (`raiHall`) stands on block 357 in place of a park. The script lists the doors of the
+   four pavilions that stood there with `doorSpot`, so its deliveries are as they were. Its clock tower is a
+   landmark of its own.
+4. **The river.** Houseboats (`raiBoat`) and moored seaplanes (`raiPlane`) lie along both quays.
+   `CityDress.moorings` says that a city's recipes moor its boats, so that none of the usual ones lies in
+   the same water.
+5. **Over the streets.** Pairs of leaping fish (`raiFish`) stand far apart on the streets the truck drives
+   most, and strings of lanterns and kites (`raiString`) hang over the streets between them.
+6. **Movers.** Two seaplanes fly one closed way along the river, Market Ave and 6th St and out over the sea.
+   A Ferris wheel turns in block 353, and kites fly over the roofs (`raiKite`).
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
