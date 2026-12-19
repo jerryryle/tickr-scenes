@@ -313,7 +313,7 @@ const sagDraws: CityDress["draws"] = {
   // window or door it would cut (`cuts`, pairs of ends from the door's middle), a blue surround and a lantern each side.
   sagDoor(r, _g, s) {
     const half = r.half as number, top = CURB_H + (r.h as number), cuts = r.cuts as number[], S: SagSide = { L: 1, at: (u, n) => [-u, -n] };
-    for (let i = 0; i < cuts.length; i += 2) for (const [a, b] of [[cuts[i], Math.min(cuts[i + 1], -half)], [Math.max(cuts[i], half), cuts[i + 1]]]) if (b > a) for (const [y0, y1, c] of [[0, 0.65, sagFoot(r.wall as number)], [0.65, 2.95, r.wall as number]]) sagFlat(s, S, a, b, CURB_H + y0, CURB_H + y1, 0.085, c, FACADE.BLANK, 0, (b - a) / 3.4, 0, (y1 - y0) / 3.4);
+    for (let i = 0; i < cuts.length; i += 2) for (const [a, b] of [[cuts[i], Math.min(cuts[i + 1], -half - 0.1)], [Math.max(cuts[i], half + 0.1), cuts[i + 1]]]) if (b > a) for (const [y0, y1, c] of [[0, 0.65, sagFoot(r.wall as number)], [0.65, 2.95, r.wall as number]]) sagFlat(s, S, a, b, CURB_H + y0, CURB_H + y1, 0.085, c, FACADE.BLANK, 0, (b - a) / 3.4, 0, (y1 - y0) / 3.4);
     for (const e of [-1, 1]) { const u = e * (half + 0.2); sagBlock(s, S, u - 0.12, u + 0.12, CURB_H, top + 0.08, 0, 0.17, SAG_BLUE, false); if ((r.lamps as number) & (e + 3) / 2) sagSconce(s, S, e * (half + 0.65), CURB_H + 1.75); }
     sagBlock(s, S, -half - 0.42, half + 0.42, top + 0.08, top + 0.28, 0, 0.23, SAG_BLUE);
   },

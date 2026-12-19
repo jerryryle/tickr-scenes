@@ -125,7 +125,7 @@ for (const [id, f] of sagFaces) {
 // Beds of cactus and bougainvillea on the sand that is still bare behind the pavements, where the truck stops or turns.
 // (Within 26 m the share tells a stop from a street only driven along, where a bed would add to the heaviest views.)
 let sagBeds = 0;
-const sagSeen = (x: number, z: number, k: number) => D.nearShare(x, z, 40) >= k || D.nearShare(x, z, 26) >= 0.0012;
+const sagSeen = (x: number, z: number, k: number) => D.nearShare(x, z, 40) >= k || D.nearShare(x, z, 26) >= 0.0008;
 for (const [id, f] of sagFaces) {
   for (const st of D.strips(f, { depth: 2.8, min: 3, from: 0.4 })) for (let a = st.a0 + 1.5; a <= st.a1 - 1.5; a += 5.5) {
     const [x, z] = D.onFace(f, a, -1.9); if (!sagSeen(x, z, 0.002) || !sagDry(x, z, 1.3)) continue;
