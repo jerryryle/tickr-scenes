@@ -3,9 +3,9 @@
 import { dresser } from "./kit.ts";
 import type { DressBlock, Place } from "./kit.ts";
 import type { Recipe } from "../../src/contents.ts";
-import { kerbDoors } from "../../src/city.ts";
 import { BLADE_A } from "../../src/citykit.ts";
 import { CURB_H } from "../../src/grid.ts";
+import { frameApply } from "../../src/placed.ts";
 import { frontPt } from "../../src/shapes.ts";
 
 const D = await dresser("port-north-harbor");
@@ -32,14 +32,18 @@ function painted(r: Recipe, side: number, F: { d?: number[] }) {
 }
 
 // ---- trees --------------------------------------------------------------------------------------
-// A port has few trees: the conifers go, and three in five of the rest, which opens the fronts to the street.
-// Street trees within 16 m of a listed door stay, since tools/doorprobe.ts reads a wall's ends between them.
-const listed = D.blocks.flatMap(({ b }) => b.inCity && !b.water ? kerbDoors(D.plan, b.kx, b.kz).filter((d) => d !== null) : []);
-D.edit((r, { block }) => {
-  if (r.k === "conifer") return false;
+// Every broad tree stays, and a shrub stands where each conifer did.
+// (Each tree keeps its kind's place in the style's list, all of them broad in this look, for the search for doors:
+// tools/doorprobe.ts.)
+const trees: { x: number; z: number; r: number }[] = [], stood = (r: Recipe) => JSON.stringify([r.at ?? r.t, r.x, r.z]);
+const kinds = new Map([...D.plan.contents!.blocks.values(), ...D.plan.contents!.tiles.values()].flat().filter((r) => r.k === "tree").map((r) => [stood(r), r.kind]));
+D.edit((r) => {
+  if (r.k === "conifer") { r.k = "norShrub"; delete r.c; }
   if (r.k === "tree") {
-    const [x, z] = (r.at as number[] | undefined) ?? [(r.t as number[])[0] * 60, (r.t as number[])[1] * 60], X = x + (r.x as number), Z = z + (r.z as number);
-    return (!block && listed.some((d) => Math.hypot(d.x - X, d.z - Z) < 16)) || D.rand(X, Z, 1) > 0.6;
+    const [ox, oz, rot] = (r.at as Place | undefined) ?? [(r.t as number[])[0] * 60, (r.t as number[])[1] * 60, 0], [x, z] = frameApply({ ox, oz, rot }, r.x as number, r.z as number);
+    trees.push({ x, z, r: r.r as number });
+    if (!kinds.has(stood(r))) throw new Error(`no stock tree at ${stood(r)}`);
+    r.kind = kinds.get(stood(r));
   }
   if (r.k === "shop") { delete r.awning; delete r.neon; }
 });
@@ -67,33 +71,48 @@ for (const b of D.blocks) {
 const ahead: { x: number; z: number; dx: number; dz: number }[] = [], P = D.use().pts;
 for (let i = 1; i < P.length; i++) { const dx = P[i][0] - P[i - 1][0], dz = P[i][1] - P[i - 1][1], l = Math.hypot(dx, dz); if (l > 1 && l < 30) ahead.push({ x: P[i][0], z: P[i][1], dx: dx / l, dz: dz / l }); }
 const sees = D.busiest(700).map(([st]) => { const [x, z] = D.onStreet(st.id, st.len / 2); return { st, hits: ahead.flatMap((p, i) => { const f = (x - p.x) * p.dx + (z - p.z) * p.dz, o = Math.abs((x - p.x) * p.dz - (z - p.z) * p.dx); return f > 45 && f < 420 && o < 8 ? [i] : []; }) }; });
-const seen = new Set<number>(), taken: [number, number][] = [], over = ["tree", "lamp"], far = (x: number, z: number, d: number) => taken.every(([a, c]) => Math.hypot(a - x, c - z) > d);
+const seen = new Set<number>(), taken: [number, number][] = [], far = (x: number, z: number, d: number) => taken.every(([a, c]) => Math.hypot(a - x, c - z) > d);
+// A post of half width w keeps out of every tree's crown as well as of what stands on the pavement. A street
+// with no such place has none.
+const bare = (x: number, z: number, w: number) => trees.every((t) => Math.hypot(t.x - x, t.z - z) > t.r + w);
+// Streets where a recorded camera had a post or a string at its lens or across the truck most often, which have none.
+const filmed = new Set([34, 39, 80, 199, 709, 744, 756, 821, 884]);
 let cranes = 0;
 D.cap = Infinity;
 while (cranes < 8 && sees.length) {
   const adds = (s: (typeof sees)[number]) => s.hits.reduce((n, h) => n + (seen.has(h) ? 0 : 1), 0), best = sees.reduce((p, q) => (adds(q) > adds(p) ? q : p)), st = best.st, half = r2(st.half - st.kerb + 0.6 + 0.3);
   sees.splice(sees.indexOf(best), 1);
-  if (st.len < 50 || !far(...(D.onStreet(st.id, st.len / 2).slice(0, 2) as [number, number]), 170)) continue;
+  if (st.len < 50 || filmed.has(st.id) || !far(...(D.onStreet(st.id, st.len / 2).slice(0, 2) as [number, number]), 170)) continue;
   let done = false;
   for (const gap of [14, 12, 10, 8]) for (let k = 0; k <= 12 && !done; k++) for (const e of k ? [-1, 1] : [1]) {
     if (done) break;
     const s = st.len / 2 + e * k, L = [-gap / 2, gap / 2].flatMap((g) => [-half, half].map((o) => D.onStreet(st.id, s + g, o)));
-    if (!L.every(([x, z]) => D.clear(x, z, 0.6, over))) continue;
-    // (The boom reaches over the roofs on one side or the other: it needs them under 30 m.)
-    const c = D.onStreet(st.id, s), side = [0, Math.PI].find((t) => { const q: Place = [c[0], c[1], c[2] + t]; for (let o = -20; o <= 44; o += 3) if (D.topAt(q[0] + Math.sin(q[2]) * o, q[1] + Math.cos(q[2]) * o) > 26) return false; return true; });
+    if (!L.every(([x, z]) => D.clear(x, z, 0.6) && bare(x, z, 0.5))) continue;
+    // (The boom reaches over the roofs on one side or the other: it needs them under 30 m, and under the box it carries.)
+    const c = D.onStreet(st.id, s), side = [0, Math.PI].find((t) => { const q: Place = [c[0], c[1], c[2] + t]; for (let o = -20; o <= 44; o += 2) for (const a of o > -7 && o < 41 ? [-6.1, -3, 0, 3, 6.1] : [0]) if (D.topAt(...frameApply({ ox: q[0], oz: q[1], rot: q[2] }, a, o)) > 26) return false; return true; });
     if (side === undefined) continue;
-    for (const [x, z] of L) D.stand(x, z, 0.6, over);
+    for (const [x, z] of L) D.stand(x, z, 0.6);
     D.addToStreet(st.id, "norCrane", [c[0], c[1], c[2] + side], { half, gap, v: cranes }); taken.push([c[0], c[1]]); cranes++; best.hits.forEach((h) => seen.add(h)); done = true;
   }
 }
 console.log(`cranes ${taken.map((g) => g.map(Math.round).join(",")).join("  ")}: one is ahead for ${(100 * seen.size / ahead.length).toFixed(1)}% of the driving`);
 // Yard gantries over the next streets, and strings of flags over the rest that have room.
 let gantries = 0, strings = 0;
+const span = (st: (typeof D.streets)[number], r: number) => {
+  const half = st.half - st.kerb + r + 0.3;
+  for (let k = 0; k <= 26; k++) for (const s of k ? [st.len / 2 + k / 2, st.len / 2 - k / 2] : [st.len / 2]) {
+    const L = [-half, half].map((o) => D.onStreet(st.id, s, o));
+    if (!L.every(([x, z]) => D.fits(x, z) && D.clear(x, z, r) && bare(x, z, r))) continue;
+    for (const [x, z] of L) D.stand(x, z, r);
+    return { at: D.onStreet(st.id, s), half };
+  }
+  return null;
+};
 for (const [st] of D.busiest(700)) {
-  if (!st.inCity || st.len < 50) continue;
+  if (!st.inCity || st.len < 50 || filmed.has(st.id)) continue;
   const [mx, mz] = D.onStreet(st.id, st.len / 2);
-  if (gantries < 46 && far(mx, mz, 100)) { const G = D.gantry(st.id, st.len / 2, { r: 0.55, reach: 13, over }); if (G) { D.addToStreet(st.id, "norGantry", G.at, { half: r2(G.half), v: gantries++ }); taken.push([mx, mz]); continue; } }
-  if (strings < 260 && far(mx, mz, 50)) { const G = D.gantry(st.id, st.len / 2, { r: 0.15, reach: 13, over: ["tree"] }); if (G) { D.addToStreet(st.id, "norFlags", G.at, { half: r2(G.half), v: strings++ }); taken.push([mx, mz]); } }
+  if (gantries < 46 && far(mx, mz, 100)) { const G = span(st, 0.55); if (G) { D.addToStreet(st.id, "norGantry", G.at, { half: r2(G.half), v: gantries++ }); taken.push([mx, mz]); continue; } }
+  if (strings < 260 && far(mx, mz, 50)) { const G = span(st, 0.15); if (G) { D.addToStreet(st.id, "norFlags", G.at, { half: r2(G.half), v: strings++ }); taken.push([mx, mz]); } }
 }
 D.cap = 12_000;
 for (const n of D.G.nodes) if (n.arms.length === 4 && n.arms.every((a) => D.streets[a.street].inCity)) D.addToStreet(n.arms[0].street, "norHatch", [n.x, n.z, 0]);
@@ -117,5 +136,22 @@ for (const q of D.buildings("shop")) {
   const S = D.roofSpot(q, 7.2, 2.7); if (!S) continue;
   const v = Math.floor(D.rand(q.at[0], q.at[1], 7) * 60); D.addToBlock(q.block.id, "norRoof", S.at, { y: r2(S.y), n: 1 + (v % 2), v }); roofs++;
 }
+// What is large stands where it may: each leg on a dry pavement, clear of the carriageway and of every building, and
+// the box under each girder or boom over nothing that reaches up to it.
+const faults: string[] = [], large = [...D.streetRecipes].flatMap(([id, l]) => l.filter((r) => r.k === "norCrane" || r.k === "norGantry").map((r) => ({ id, r })));
+for (const { id, r } of large) {
+  const [x, z, rot] = at(r), h = r.half as number, crane = r.k === "norCrane", g = crane ? (r.gap as number) / 2 : 0, P = (a: number, o: number) => frameApply({ ox: x, oz: z, rot }, a, o);
+  const legs = [-g, g].flatMap((a) => [P(a, -h), P(a, h)]), stop = (why: string) => { faults.push(`the ${r.k} at ${Math.round(x)}, ${Math.round(z)} (street ${id}) ${why}`); };
+  for (const [px, pz] of legs) {
+    if (D.streets.some((q) => { const [s, o] = D.G.toStreet(q.id, px, pz); return s > 0 && s < q.len && Math.abs(o) < q.half - q.kerb + 0.5; })) stop("has a leg in a carriageway");
+    if (D.G.blockAt(px, pz)?.water) stop("has a leg in the water");
+    if ([-0.35, 0, 0.35].some((a) => [-0.35, 0, 0.35].some((o) => D.topAt(px + a, pz + o) > 2.5))) stop("has a leg in a building or a tree");
+  }
+  // (A gantry's box crosses 15.3 m up from kerb to kerb, a crane's 27.2 m up from 4 m behind its middle to 38 m before it.)
+  const [o0, o1, y] = crane ? [-4, 38, 27] : [2.2 - h, h - 2.2, 15];
+  for (let o = o0 - 1.2; o <= o1 + 1.2; o += 1.2) for (let a = -6.1; a <= 6.1; a += 1.22) if (D.topAt(...P(a, o)) > y) stop("carries its box through something");
+  if (D.topAt(x, z) > 1) stop("stands over something");
+}
+if (faults.length) throw new Error([...new Set(faults)].join("\n"));
 console.log(`${cranes} cranes, ${gantries} gantries, ${strings} strings, ${stacks} stacks of ${strips.length} strips, ${pods} pods, ${roofs} on roofs`);
 D.write();

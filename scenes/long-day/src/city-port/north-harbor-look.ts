@@ -13,7 +13,7 @@ export const NOR_LOOK: CityLook = {
   },
   roofs: [0xa9b0b4, 0x8f989e], gables: [0xa9b0b4, 0x8f989e], awnings: [0xf0c020, 0xe06a20, 0xeceff0],
   grass: 0x8f9a6a, pavers: 0xb9bbb8,
-  trees: { kinds: ["broad"], greens: [0x5f7f4a, 0x6f8a54] },
+  trees: { kinds: ["broad", "broad", "broad"], greens: [0x5f7f4a, 0x6f8a54] },
   neon: 0, waterTanks: 0,
   sky: 0x3f86cc, backdropColor: 0x7f8c80,
   weather: { clear: 1.4, cloudy: 1.4, fog: 0.5 },
@@ -38,5 +38,6 @@ export const NOR_FIELDS: Record<string, string[]> = {
   norFlags: ["half", "v"],         // signal flags on a wire across a street
   norGantry: ["half", "v"],        // a yard gantry astride a street
   norCrane: ["half", "gap", "v"],  // the legs of a great crane astride a street, `gap` m apart along it
+  norShrub: ["x", "z", "h"],       // a shrub where the style has a conifer
   norHatch: [],                    // the yellow hatching in a junction
 };

@@ -422,13 +422,13 @@ draws all of it.
    street under each, at least 15.3 m over the road.
 5. **The great cranes** stand astride eight streets, where the truck most often has one ahead of it.
    Their legs are a recipe (`norCrane`), so they are cut away before the truck, and the rest of each
-   is a landmark that starts 15.6 m up. A container runs out along each boom.
+   is a landmark that starts 15.6 m up. A container runs out along each boom. In fog they fade with the
+   streets round them (`CityDress.marksFog`).
 6. **The ship** at the container wharf is 210 m long, and the horizon is a line of cranes, with their
    booms lit after dark.
 
-The city has none of the style's conifers and two in five of its trees, apart from the street trees
-within 16 m of a facility's door, which all stay. That opens the fronts to the street, and it pays for
-part of the dressing.
+Every broad tree of the style stays, and a shrub (`norShrub`) stands where each conifer did. The posts
+of the cranes, gantries and strings keep out of the trees' crowns.
 
 ### Named districts
 
