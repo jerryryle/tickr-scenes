@@ -71,12 +71,12 @@ WIL_REACHES.forEach((R, i) => {
     for (const u of [-e, -e + 3, e - 3, e]) taken.push([...wilAt(R, d, u), 2.2]);
   }
   if (i === 2 || i === 5) { const d = i === 2 ? 26 : 78, e = wilWater(R, d)[1] + 1.2; land("wilGate", onReach(R, d, 0), { half: cm(e), y: cm(up(R, d, 0)) }); for (const u of [-e, e]) taken.push([...wilAt(R, d, u), 1.5]); }
-  // Jetties and picnics.
+  // Jetties and picnics. (A jetty stands back, since the ducks swim 2 m off the bank.)
   for (const [k, q] of [[-1, 0.27], [1, 0.75]]) {
     if (i === 3 || i === 7) continue;
-    const d = L * q + D.rand(i, k) * 6, h = wilWater(R, d)[1], w = wilYaw(R), p = wilAt(R, d, k * (h + 1.2));
+    const d = L * q + D.rand(i, k) * 6, u = k * (wilWater(R, d)[1] + 2.7), w = wilYaw(R), p = wilAt(R, d, u);
     if (!open(...p, 1.5)) continue;
-    land("wilJetty", [...p, Math.atan2(-k * Math.cos(w), k * Math.sin(w))], { y: cm(up(R, d, k * (h + 1.2))), c: i + (k > 0 ? 3 : 0) }); taken.push([...p, 1.8]);
+    land("wilJetty", [...p, Math.atan2(-k * Math.cos(w), k * Math.sin(w))], { y: cm(up(R, d, u)), c: i + (k > 0 ? 3 : 0) }); taken.push([...p, 1.8]);
   }
   for (const k of [-1, 1]) {
     for (const [kind, q, out, r] of [["wilPicnic", 0.4, 9, 2.2], ["wilPicnic", 0.62, 6.5, 2.2], ["wilPicnic", 0.2, 8, 2.2]] as const) {
