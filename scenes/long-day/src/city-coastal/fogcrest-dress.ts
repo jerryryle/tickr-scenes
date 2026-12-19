@@ -341,7 +341,7 @@ const FOG_DRAWS: CityDress["draws"] = {
   },
   fogTopiary(r, _g, s) {
     const y = CURB_H, g = 0x2f8a4c; s.cyl(0, y + 0.2, 0, 2.9, 0.4, FOG_R, 10); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; s.ico(Math.cos(a) * 2.3, y + 0.55, Math.sin(a) * 2.3, 0.5, FOG_BLOOM[((r.c as number) + i % 2) % 4], 0.7, a); }
-    fogWhale(s, 5.4, g, 0x7ac070, -1, 0, y + 2.4, 0);
+    fogWhale(s, 5.4, g, 0x7ac070, -6, 0, y + 2.4, 0);
     fogGlow(s, () => { for (let i = 0; i < 6; i++) s.box(Math.cos(i * 1.05 + 0.5) * 2.6, y + 0.75, Math.sin(i * 1.05 + 0.5) * 2.6, 0.2, 0.2, 0.2, FOG_L); });
   },
   fogRoof(r, _g, s) {
@@ -450,7 +450,11 @@ function fogSky(b: Batch, B: BackdropKit) {
   }
 }
 
-const fogGiant = (b: Batch, k: number) => { fogOctopus(b, 0, 0xe8506a); b.scaleFrom(0, k, 0, 0, 0); };
+const fogGiant = (b: Batch, k: number) => {
+  fogOctopus(b, 0, 0xe8506a);
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 1.36 - (i % 3) * 0.3; b.ico(Math.cos(a) * r, 2.0 + (i % 3) * 0.62, Math.sin(a) * r, 0.24, i % 2 ? 0xffb45a : 0xffa0b0); }
+  b.scaleFrom(0, k, 0, 0, 0);
+};
 export const FOG_DRESS: CityDress = {
   draws: FOG_DRAWS,
   trim: {
@@ -478,12 +482,18 @@ export const FOG_DRESS: CityDress = {
   ],
   smoke: () => [{ x: FOG_AT.hall[0], y: 23, z: FOG_AT.hall[1], size: 0.9, c: 0xf4f6f8, kind: "steam" }],
 };
-// An apartment court: two bays and a stepped front with a sun.
+// An apartment court: two bays from the first floor up, and under them a strip of stained glass over each
+// window, higher than a door, since the block's doors stand anywhere along the wall.
 function fogCourt(s: Batch, r: Recipe, t: Trim, rnd: FogRnd) {
-  const wall = r.wall as number, top = t.top, H = (r.floors as number);
+  const wall = r.wall as number, top = t.top, h = (top - 0.4 - CURB_H) / (r.floors as number);
   fogFront(s, t, t.front, (L) => {
-    const D = fogDoor(L), cw = L / D.n, cols = [...Array(D.n).keys()].filter((i) => i !== D.col);
-    for (const i of fogLean() ? [cols[0]] : [cols[0], cols[cols.length - 1]]) { const x = cw * (i + 0.5); fogBay(s, x, 2.9, 0.85, CURB_H + 0.3, top - 0.1, (top - 0.4 - CURB_H) / H, wall, rnd); fogGable(s, x - 1.65, x + 1.65, top - 0.1, 2.7, 0.85, 2.2, FOG_HATS[i % 4], wall); }
+    const D = fogDoor(L), n = D.n, cw = L / n;
+    for (const i of fogLean() ? [0] : [0, n - 1]) { const x = cw * (i + 0.5); fogBay(s, x, 2.9, 0.85, CURB_H + h + 0.1, top - 0.1, h, wall, rnd); fogGable(s, x - 1.65, x + 1.65, top - 0.1, 2.7, 0.85, 2.2, FOG_HATS[i % 4], wall); }
+    for (let i = 0; i < n; i++) if (i !== D.col) {
+      const x = cw * (i + 0.5);
+      fogRect(s, x - 1.05, CURB_H + 2.12, x + 1.05, CURB_H + 2.78, -0.05, FOG_C);
+      for (let k = 0; k < 4; k++) fogRect(s, x - 0.97 + k * 0.49, CURB_H + 2.2, x - 0.5 + k * 0.49, CURB_H + 2.7, -0.07, FOG_GLASS[(i + k) % 5], true);
+    }
     s.span(0, top - 0.3, -0.3, L, top + 0.9, -0.02, FOG_C); fogSunBack(s, L / 2, top + 0.92, 2.2); fogHood(s, D.x);
   });
 }

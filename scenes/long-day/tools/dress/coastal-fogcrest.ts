@@ -1,16 +1,28 @@
 // Fogcrest's dressing script (make dress CITY=coastal-fogcrest): what it puts on the streets and blocks of
 // its stock files. tools/dress/kit.ts has what it is written with.
 import { FOG_AT, FOG_FULL } from "../../src/city-coastal/fogcrest-look.ts";
+import { kerbDoors } from "../../src/city.ts";
+import { BLOCK } from "../../src/grid.ts";
+import { recipeOf, type Recipe } from "../../src/contents.ts";
+import type { CityFileContents } from "../../src/cityfile.ts";
 import { dresser } from "./kit.ts";
 
 const D = await dresser("coastal-fogcrest");
 // Octavia Ave from 4th St to 10th St, with the red bridge in the middle of it.
 D.scenic([211, 212, 213, 214, 215, 216]);
+// Where the crews' doors are. A door was placed by the walls that show between the trees, so near one each
+// tree keeps the shape that it has in the stock files: the last of the stock kinds is a fir.
+const treeKey = (r: Recipe) => [...((r.at ?? r.t) as number[]), r.x, r.z].join();
+const FIRS = new Set<string>(), stock = Object.values(await import(`file://${(globalThis as any).process.cwd()}/build/dress/coastal-fogcrest/stock/fogcrest-contents.ts`))[0] as CityFileContents;
+for (const rows of [...Object.values(stock.blocks), ...Object.values(stock.streets)]) for (const r of rows.map(recipeOf)) if (r.k === "tree" && r.kind === 2) FIRS.add(treeKey(r));
+const DOORS = D.blocks.flatMap(({ b }) => b.inCity && !b.water ? kerbDoors(D.plan, b.kx, b.kz).filter((d) => d !== null) : []);
 // The landmarks' gardens, with the trees gone from where each stands.
 const ROOM: [[number, number, number], number][] = [[FOG_AT.hall, 17], [FOG_AT.octopus, 14], [FOG_AT.round, 9]];
 D.edit((r) => {
-  if (!["tree", "conifer"].includes(r.k) || !r.at) return;
-  const [ox, oz, rot] = r.at, c = Math.cos(rot), s = Math.sin(rot), u = r.x as number, v = r.z as number, x = ox + c * u + s * v, z = oz - s * u + c * v;
+  if (!["tree", "conifer"].includes(r.k) || !(r.at || r.t)) return;
+  // (A street's own tree is in its tile's frame.)
+  const [ox, oz, rot] = r.at ?? [...(r.t as number[]).map((k) => k * BLOCK), 0], c = Math.cos(rot), s = Math.sin(rot), u = r.x as number, v = r.z as number, x = ox + c * u + s * v, z = oz - s * u + c * v;
+  if (r.k === "tree" && DOORS.some((d) => Math.hypot(x - d.x, z - d.z) < 20)) r.kind = FIRS.has(treeKey(r)) ? 2 : 0;
   if (ROOM.some(([[a, b], q]) => Math.hypot(x - a, z - b) < q)) return false;
 });
 D.addToStreet(213, "fogBridge", [-51, 339, 0], { side: 0 });
@@ -29,7 +41,7 @@ for (const [st] of busy.slice(0, 110)) for (const f of st.len > 75 ? [0.35, 0.68
 }
 console.log(`${n} shoals and ${m} portals`);
 
-// On the busiest pavements: tubs of hydrangeas. Behind them: hydrangeas behind a railing, and in the
+// On the busiest pavements: tubs of hydrangeas. Behind them: hydrangeas behind a railing, away from a crew's door, and in the
 // wider open places a whale clipped from a hedge.
 let walks = 0, tubs = 0, beds = 0, whales = 0;
 for (const [st] of busy) for (const f of [2 * st.id, 2 * st.id + 1]) {
@@ -40,9 +52,9 @@ for (const [st] of busy) for (const f of [2 * st.id, 2 * st.id + 1]) {
   const wide = D.strips(f, { depth: 6.2, min: 6.4, from: 0.4 })[0];
   if (wide && whales < 60) { D.addToBlock(block.id, "fogTopiary", wide.at, { c: whales++ % 4 }); continue; }
   // (Across a park's lawn from a stop, clear of the crew, where a truck at the kerb looks.)
-  const lawn = block.district === "park" ? D.strips(f, { depth: 6.2, min: 6.4, from: 4.5 })[0] : undefined;
+  const lawn = block.district === "park" ? [4.5, 5.5, 6.5, 7.5].map((from) => D.strips(f, { depth: 6.2, min: 6.4, from })[0]).find((w) => w) : undefined;
   if (lawn) D.addToBlock(block.id, "fogTopiary", lawn.at, { c: whales++ % 4 });
-  for (const s of D.strips(f, { depth: 1.3, min: 3, from: 0.1 }).slice(0, 2)) { D.addToBlock(block.id, "fogGarden", s.at, { n: Math.min(9, Math.round(s.len * 10) / 10), c: beds++ % 4 }); }
+  for (const s of D.strips(f, { depth: 1.3, min: 3, from: 0.1 }).filter(({ at }) => !DOORS.some((d) => Math.hypot(at[0] - d.x, at[1] - d.z) < 14)).slice(0, 2)) { D.addToBlock(block.id, "fogGarden", s.at, { n: Math.min(9, Math.round(s.len * 10) / 10), c: beds++ % 4 }); }
 }
 console.log(`${walks} pictures in the pavement, ${tubs} tubs, ${beds} beds and ${whales} whales`);
 
@@ -62,7 +74,7 @@ for (const b of D.buildings("lotBuilding")) {
       if ([1.2, 2.5].some((o) => D.topAt(...at(o, e)) >= 3)) from = e + 0.25; else if (e - from > e1 - e0) { e0 = from; e1 = e; }
     }
     if (e1 - e0 > w - 0.6) { e0 = -w / 2; e1 = w / 2; }
-    if (e1 - e0 < (r.use === "house" ? w : 4.2) || w < 4.2 || !(D.nearShare(...at(8, 0), 24) > 0)) continue;
+    if (e1 - e0 < (r.use === "house" ? w : 4.2) || w < 4.2 || !(D.nearShare(...at(8, 0), 60) > 0)) continue;
     const [x, z] = at(0, (e0 + e1) / 2);
     D.addToBlock(b.block.id, "fogSide", [x, z, k ? a - k * Math.PI / 2 : a + Math.PI], { w: Math.round((e1 - e0) * 100) / 100, use: r.use === "house" ? "house" : "shop",
       top: Math.round((r.use === "tower" ? 5.75 : r.use === "house" ? 0.15 + 3.1 * r.floors : 4.35 + 3.4 * (r.floors - 1)) * 100) / 100 }); sides++;
