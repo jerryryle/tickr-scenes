@@ -79,7 +79,7 @@ class NhcWall {
     this.s.wall(a[0], a[2], b[0], b[2], y, y + w * NHC_TALL, 0xffffff, panelTile("metro-new-harbor-city", "lit"), (n % 4 + 0.01) / 4, 0.245, (2 - Math.floor(n / 4) + 0.01) / 3, 0.98 / 3);
   }
   // Leaves that hang from a height y along u0 to u1, in two greens.
-  leaves(u0: number, u1: number, y: number, o: number, drop = 0.5, every = 0.85) {
+  leaves(u0: number, u1: number, y: number, o: number, drop = 0.5, every = 1.05) {
     const n = Math.max(2, Math.round((u1 - u0) / every)), b = (u1 - u0) / n;
     for (let i = 0; i < n; i++) this.shape(u0 + (i + 0.5) * b, y, 1, o, [-b * 0.55, 0, b * 0.55, 0, b * 0.1, -drop * (i % 3 ? 1 : 0.6)], NHC_GREENS[i % 2]);
   }
@@ -269,14 +269,14 @@ function nhcCase(R: any, _g: Batch, s: Batch) {
 function nhcLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   const L = Math.hypot(hx - x, hz - z) || 1, w = new NhcWall(s, x, z, (hx - x) / L, (hz - z) / L, L), v = Math.floor(hash2(Math.round(x * 7), Math.round(z * 7), 0, 0x91) * 60), c = NHC_HUES[v % 6];
   s.tubeSeg(x, 3.2, z, 0.1, 6.2, NHC_WHITE, 4);
-  const arm = [[-0.95, 6.95], [-0.55, 7.25], [0, 6.2], [0.35, 7.3], [L * 0.6, 7.75], [L, 7.45]];
+  const arm = [[-0.95, 7.1], [0, 6.2], [L * 0.45, 7.7], [L, 7.45]];
   for (const q of [w, w.back()]) {
     const U = (u: number) => (q === w ? u : L - u);
-    for (const [i, j] of [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]) { const [a, b] = q === w ? [arm[i], arm[j]] : [arm[j], arm[i]]; s.quad(q.at(U(a[0]), a[1] - 0.1, 0.03), q.at(U(b[0]), b[1] - 0.1, 0.03), q.at(U(b[0]), b[1] + 0.1, 0.03), q.at(U(a[0]), a[1] + 0.1, 0.03), NHC_WHITE, -1); }
+    for (const [i, j] of [[0, 1], [1, 2], [2, 3]]) { const [a, b] = q === w ? [arm[i], arm[j]] : [arm[j], arm[i]]; s.quad(q.at(U(a[0]), a[1] - 0.1, 0.03), q.at(U(b[0]), b[1] - 0.1, 0.03), q.at(U(b[0]), b[1] + 0.1, 0.03), q.at(U(a[0]), a[1] + 0.1, 0.03), NHC_WHITE, -1); }
     for (const e of [-1, 1]) q.shape(U(0), 2.6, 1, 0.1, [0, 0, e * 0.5, 0.75, e * 0.62, 1.6, e * 0.12, 1], NHC_GREENS[1]);
   }
   s.aux.set(0, 0, NHC_GLOW);
-  for (const [u, y, r] of [[-0.95, 6.55, 0.42], [L * 0.6, 7.3, 0.36], [L, 6.95, 0.46]]) { const [px, , pz] = w.at(u, 0, 0); s.cone(px, y, pz, r, 0.8, u === L ? 0xfff0c8 : c, 5); }
+  for (const [u, y, r] of [[-0.95, 6.55, 0.42], [L * 0.6, 7.3, 0.36], [L, 6.95, 0.46]]) { const [px, , pz] = w.at(u, 0, 0); s.cone(px, y, pz, r, 0.8, u === L ? 0xfff0c8 : c, 4); }
   s.aux.set(0, 0, -1);
 }
 // A planted arch across a street: white ribs with leaves and flowers, and a picture over the middle.
