@@ -400,6 +400,37 @@ that carry them, and the peak triangles and draw calls beside the city's saved b
 is played through tick by tick between its moments, so a moment has the camera, the shot and the counts
 that playing the visit has there.
 
+The peaks also cover 20 more moments of each visit, spread over the time the truck is outside the town
+and near it, and the 10 s after it comes in. A visit's heaviest frames are there, with a whole side of
+the town in view. These moments count for the peaks alone, and the sheet's last picture is the heaviest
+moment of all.
+
+The limits at the edge are higher than in town. A moment is at the edge while the truck is outside the
+town or in its arrival or departure shot, and a stretch of moments over the town's triangle limit that
+begins there counts as the edge's to its end. A short peak in town may also pass the town's limit. The
+limits are the constants `GL_TRIS` and after in `tools/glance.ts`, and the tool prints `OVER BUDGET` for
+each one passed. The moments in town are too far apart to time a short peak, so the tool lists those.
+
+**Golden Hollow.** Golden Hollow is a wine town, and its vines, fruit and lanterns are on every street
+so that a view of any corner of it has them. Trim carries most of this. A works is a gambrel barn. A shop
+has a vine arcade and tiles on its parapet. A house has a pergola or a row of vines along its front, and
+boxes of flowers under its windows. Cypresses line the avenues and fruit trees the streets. Their leaf,
+blossom and fruit follow the season, and so do the vines.
+
+The camera at a stop sees the lowest 3 m of a wall, so the painted pieces stand from 1 to 3 m up it
+(`golLow`). They are crate labels, cask heads, rising suns and trellises of vine. They run along barns,
+shop windows, side walls and the dock doors no truck uses, each different from the last, and they glow
+after dark. None of them covers a door the crew uses (`golFree`).
+
+The script fills the open ground behind the busiest pavements with farm stalls round the market on
+42nd St, fruit crates on Pine and Oak Aves, and short vine rows elsewhere. Windpumps stand on 26 of
+the strips. The vineyards lie outside the north and south edges.
+
+After dark the beam of each arcade glows orange over its lanterns, and a line of warm light runs along
+the eaves of houses and barns, the tops of towers and the short vine rows. The farmhouses on the hills of
+the backdrop are lit as well (`BackdropKit.glow`). Hot air balloons drift over the garlands in dry weather without
+fog, and they glow at night.
+
 #### Grand Central
 
 Grand Central is a railway city of warm limestone under copper-green roofs, trimmed in maroon and bottle
