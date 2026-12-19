@@ -39,8 +39,7 @@ export interface CityDress {
   // light it throws comes from 7.2 m up there, as the usual one's does.
   lamp?(s: Batch, x: number, z: number, hx: number, hz: number): void;
   // Its skyline, drawn into the backdrop's batch in place of its style's (backdrop.ts Backdrop.build).
-  // `B` gives the style's own tools: the haze, a place on the horizon, the low ridge, and a batch
-  // for what is lit after dark.
+  // `B` gives the style's own tools: the haze, a place on the horizon, the low ridge.
   backdrop?(b: Batch, B: BackdropKit): void;
   // Its tall landmarks, seen over the roofs from far off, one mesh for them all (citymovers.ts).
   marks?(plan: CityPlan): CityMark[];
@@ -66,7 +65,6 @@ export interface WharfShip {
 export interface BackdropKit {
   rnd: () => number;
   R: number;                                              // m to the silhouettes
-  glow: Batch;                                            // drawn over the rest after dark, in the colours it is given (one draw call, when used)
   haze(c: number, k?: number): number;                    // a colour, the share k of the way to the sky's haze
   at(ang: number, dist?: number): readonly [number, number];
   ridge(h0: number, h1: number, c: number, dist?: number, n?: number): void;   // a low ridge all the way round

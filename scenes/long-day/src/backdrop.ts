@@ -15,7 +15,6 @@ import { skSkyline } from "./city-sketch/sketch-sky.ts";
 import { pbkTunnel, pbkGlowMat, pbkFog } from "./city-popup/popup-backdrop.ts";
 import { KG } from "./city-popup/popup-palette.ts";
 import { CITY_DRESS } from "./citydress.ts";
-import { NIGHT_GLOW } from "./nightlight.ts";
 
 const BACKDROP_R = 900;
 // Horizon haze for a sky colour: the fog colour, the backdrop's ground and what distant
@@ -28,9 +27,6 @@ export class Backdrop {
   // The atmosphere tints this material. It is fogged only where this pass has fog, and only
   // Storybrook's tunnel book has (city-popup/popup-backdrop.ts pbkFog).
   readonly mat = new THREE.MeshBasicMaterial({ vertexColors: true });
-  // What a city's own backdrop lights after dark (citydress.ts BackdropKit.glow). It keeps its colours, which
-  // the tint above would darken, and comes up with the night.
-  private readonly glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, visible: false });
   private mesh: THREE.Mesh | null = null;
   private ink: THREE.LineSegments | null = null;   // (the sketch city's outlines: city-sketch/sketch-sky.ts skSkyline)
   private extra: THREE.Mesh[] = [];   // (Storybrook's backlight: city-popup/popup-backdrop.ts)
@@ -59,12 +55,7 @@ export class Backdrop {
     };
     // (A city with a skyline of its own draws it in place of its style's: citydress.ts.)
     const own = CITY_DRESS[style.city ?? ""]?.backdrop;
-    if (own) {
-      const glow = new Batch();
-      own(b, { rnd: r, R: BACKDROP_R, glow, haze, at, ridge });
-      const g = glow.build(this.glowMat);
-      if (g) this.extra.push(g);
-    }
+    if (own) own(b, { rnd: r, R: BACKDROP_R, haze, at, ridge });
     else switch (style.backdrop) {
       case "bridge": {
         ridge(20, 70, col);
@@ -262,7 +253,6 @@ export class Backdrop {
 
   // Match the main camera's direction and lens; the backdrop has no parallax.
   sync(main: THREE.PerspectiveCamera) {
-    this.glowMat.opacity = NIGHT_GLOW.value; this.glowMat.visible = NIGHT_GLOW.value > 0.02;
     this.camera.position.set(0, main.position.y, 0);
     this.camera.quaternion.copy(main.quaternion);
     if (this.camera.fov !== main.fov || this.camera.aspect !== main.aspect) {
