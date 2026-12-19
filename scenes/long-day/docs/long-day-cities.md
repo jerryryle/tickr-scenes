@@ -604,41 +604,35 @@ and each chunk given one costs a draw call, so only the Rialto uses it.
 
 #### Gray Haven
 
-Gray Haven is a fishing town of silver cedar, white trim and oxide red, and nearly every wall that faces a
-street has a painted picture on it. Its drawing is in `src/city-port/gray-haven-dress.ts`, its pictures are in
-`src/city-port/gray-haven-art.ts` and its placing is in `tools/dress/port-gray-haven.ts`.
+Gray Haven is a fishing town of weathered grey walls, white trim and oxide red under a sea mist. Most of its
+walls are plain, and whales' ribs and boats' hulls over two of its streets are what make it its own. Its
+drawing is in `src/city-port/gray-haven-dress.ts`, its pictures are in `src/city-port/gray-haven-art.ts` and its
+placing is in `tools/dress/port-gray-haven.ts`.
 
-1. **Pictures.** There are 17 of them, such as a lobster, a puffin, a skipper in a sou'wester and a cat with a
-   fish. They hang 1 to 3 m up, since a camera at a kerb sees little above that, and they are lit after dark.
-   The script gives each place the picture whose like is farthest away, and keeps clear of the doors. The
-   pictures are not drawn while a block's doors are worked out (`DOOR_SPOTS`), so no door moves. A stand at a
-   kerb, such as a bait shack or a container, has one over its window and one on each end. More than 110 m
-   away a chunk is drawn with the pictures' lit boards alone, and without its nets, pots, shoals and lamps'
-   glass floats (`Batch.fineFrom` in `src/geom.ts`).
-2. **Docks.** Every shut door has a picture. A working door has a flat sign from the painted panel, which lies
-   behind the dark doorway that `src/dockfx.ts` draws as the door opens. A shoal of fish runs along the
-   platform's face. A dock's yard is kept empty, since any of its bays may take a truck, and the script stops
-   if a piece stands in one.
-3. **Houses and garages.** A house's door has a lifebuoy over it, an oar on either side and a picture painted on
-   the ground before it (`gryPorch`). A garage's roof has great pictures on its deck and on its back parapet,
-   fish along its front parapet, floats strung over it and four pictures on its stair tower (`gryRoof`).
-4. **Over the streets.** A whale's two ribs, a rowing boat on ropes, a line of painted fish and a string of
-   glass floats (`gryArch`, `gryDory`, `gryLine`, `gryFloats`) take turns over the busiest streets. Where no two
-   clear places on the kerbs are opposite, a piece in one of the districts below crosses the street at an angle.
-5. **Districts.** Whalebone Walk has the ribs alone. It is the six blocks in a row, open to the sky, that the
-   recorded drives most often have ahead of them, which the script works out and prints (Spruce Ave). The Fish
-   Market on 2nd St has mostly fish, and the Boatyard on 7th St has mostly rowing boats. 1st St, where every
-   visit comes in, lies under the freeway: it has fish and floats hung low enough to clear the deck, and
-   pictures on three sides of each of the freeway's piers.
-6. **On the ground.** Boats on props, nets on racks, stacks of lobster pots and rocking harbour buoys stand
-   where the pavements and the ground behind them are free. Shoals of fish are painted on the pavements.
-   A street that none of the recorded drives takes has no boats or racks, because it is mostly drawn from far
-   off as the truck comes into town.
-7. **The landmark.** A lighthouse with a turning beam stands on a roof. Its site is one that the truck's recorded
-   drives (`tools/dress/kit.ts` `use`) have in plain sight. Its beam is what a glance sees, mostly as the truck
-   comes into town after dark.
-8. **The backdrop.** Lighthouses, trawlers, whales' tails and skippers stand in the mist at the ends of the
-   streets' usual directions, and they shine after dark.
+1. **Buildings.** A house has white corner boards, and one door in four has a lifebuoy over it or an oar on
+   either side (`gryPorch`). A shop's front has a lit band, and many have a false gable. Garages are the
+   stock ones.
+2. **Pictures.** There are 17 of them, such as a lobster, a puffin and a cat with a fish, and they are lit after
+   dark. Every other shop has one on its front, one works in three has a large one on one wall, and a dock has
+   one, or a sign from the painted panel, on one shut door. The script gives each place the picture whose like
+   is farthest away, and keeps clear of the doors.
+3. **Districts.** Whalebone Walk is an avenue of whales' ribs (`gryArch`). It is the six blocks in a row, open to
+   the sky, that the recorded drives most often have ahead of them, which the script works out and prints
+   (Spruce Ave). The Fish Market on 2nd St has lines of painted fish over it (`gryLine`) and a few shoals on its
+   pavements. The Boatyard on 7th St has a few hulls slung over it (`gryDory`) and boats on props beside it.
+   1st St, under the freeway, has four strings of glass floats (`gryFloats`) and a picture on every eighth pier.
+   Where no two clear places on the kerbs are opposite, a piece crosses its street at an angle.
+4. **On the ground.** A few boats on props, nets on racks, lobster pots and rocking harbour buoys stand about the
+   rest of the town, where the pavements and the ground behind them are free. The script stops if one stands
+   in a dock's yard.
+5. **The landmark.** A lighthouse with a turning beam stands on a roof that the truck's recorded drives
+   (`tools/dress/kit.ts` `use`) have in plain sight.
+6. **The backdrop.** A lighthouse, a whale's tail and a trawler stand in the mist to the west, the south and the
+   north, at the ends of the streets, and they shine after dark.
+
+A look that lists its trees' kinds has every tree's kind drawn afresh, which moves trees against doors, so
+`GRY_LOOK` leaves them out. More than 110 m away a chunk is drawn without its pictures' details, nets and pots
+(`Batch.fineFrom` in `src/geom.ts`).
 
 #### Seacliff's white town
 

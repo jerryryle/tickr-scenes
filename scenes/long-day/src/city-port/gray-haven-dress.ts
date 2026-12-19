@@ -169,13 +169,13 @@ export const GRY_DRESS: CityDress = {
       }
     },
     // A dock: a picture or one of the painted panel's signs on one of its shut doors, the one nearest the bays that
-    // trucks use.
+    // trucks use. (A sign is flat, so it hangs off the plane of the door's ribs.)
     gryDock(r, _g, s) {
       const L = r.L as DockLayout, side = L.side, H = dockDoorH(L), used = dockUsedBays(L), v = r.v as number, [rx, rz] = RIGHT[FRONT_NODE[side][2]], rot = Math.atan2(rx, rz);
       const ajar = (i: number) => hash2(Math.floor(L.look * 1e6), i, 0x77, 0) < 0.18 && !used.some((u) => Math.abs(u - i) <= 1);   // (docksite.ts: a door that stands part open)
       const near = (i: number) => Math.min(...used.map((u) => Math.abs(u - i))), shut = L.bays.map((_, i) => i).filter((i) => !used.includes(i) && !ajar(i)).sort((p, q) => near(p) - near(q) || p - q);
       if (!shut.length) return;
-      const [x, z] = frontPt(side, L.bays[shut[0]], L.wall - 0.1), q = Math.min(dockDoorW(L) - 0.15, (H - 0.3) * 0.84), f = v % 8 / 2;
+      const [x, z] = frontPt(side, L.bays[shut[0]], L.wall - (v % 2 ? 0.1 : 0.125)), q = Math.min(dockDoorW(L) - 0.15, (H - 0.3) * 0.84), f = v % 8 / 2;
       if (v % 2 === 0) { gryPut(s, `door${q.toFixed(2)},${f}`, (b) => b.quad([q, -q * 0.594, 0], [-q, -q * 0.594, 0], [-q, q * 0.594, 0], [q, q * 0.594, 0], 0xffffff, panelTile("port-gray-haven", "lit", f)), x, DOCK_PLATFORM + H * 0.5 + 0.03, z, rot); return; }
       gryPic(s, v, GRY_ON[v][0], Math.min(2 * dockDoorW(L) - 0.35, (H - 0.35) / 0.82), x, DOCK_PLATFORM + H * 0.5 + 0.03, z, rot);
     },
