@@ -472,10 +472,12 @@ and red curtains. Most of it is drawn 1 to 3 m up, where the camera of a parked 
    posters, dancers and stars run along the platform's face, the yard has stars painted on it, and the
    plain walls have pictures at eye level. A stand has a theatre's marquee and pictures on its walls. A
    garage has posters on its stair tower and along the roof's back wall; its cars and floors are the stock ones.
-3. **Streets** have a three-globe lamp with a poster on each side, every stock tree clipped into a ball, a gold
+   They are listed (`midGarage`), since a full garage's tile holds too many triangles to take trim.
+3. **Streets** have a three-globe lamp with a poster on each side, the stock trees clipped into balls, a gold
    star in each four-way junction (`midStar`) and a red carpet from each door to the kerb
    (`midCarpet`), which is left out under snow and where something stands in its way. A tree in front of a
-   marquee has a taller stem, which holds its ball over the bulbs. Stage props stand on open ground (`midProp`).
+   marquee has a taller stem, which holds its ball over the bulbs. Of the 3,836 stock street trees 21 are left
+   out, where one would run through a gate's foot or an upright sign. Stage props stand on open ground (`midProp`).
 4. **Gates** cross the busier streets, 15.6 m over the road: a theatre's curtain, the boards of a
    kicking chorus line, or a prop some 19 m tall. The dressing script puts the chorus lines and the
    props where the truck most often has one ahead of it.
