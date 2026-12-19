@@ -45,23 +45,23 @@ for (const [name, z, x0, x1] of [["8th St", 429, 9, 429], ["40th St", -531, -51,
 // wall of a terrace has a works' wall. (A grid block fills 18 to 60 m of its tile both ways.)
 const iroDoors = (b: DressBlock) => ((D.file.blocks[b.id] as any).doors ?? []).filter(Boolean).map((q: { side: number; a: number; n: number }) => D.G.facePt(b.b.sides[q.side], q.a, q.n)) as { x: number; z: number }[];
 let iroFronts = 0;
-const iroWallAt = (b: DressBlock, ox: number, oz: number, rect: number[], k: number, use: string, top: number, floors: number, skip: (u: number) => boolean = () => false) => {
+const iroWallAt = (b: DressBlock, ox: number, oz: number, rect: number[], k: number, use: string, top: number) => {
   const [x0, z0, x1, z1] = rect, n = [[0, 1], [1, 0], [0, -1], [-1, 0]][k], at: [number, number] = k % 2 ? [k === 1 ? x1 : x0, (z0 + z1) / 2] : [(x0 + x1) / 2, k ? z0 : z1];
   const out = [60 - z1, 60 - x1, z0 - 18, x0 - 18][k], w = k % 2 ? z1 - z0 : x1 - x0;
-  if (out > 4.5 || w < 3 || skip(w)) return;
+  if (out > 4.5 || w < 3) return;
   const rot = Math.atan2(-n[0], -n[1]), X = ox + at[0], Z = oz + at[1], d: number[] = [];
   for (const q of iroDoors(b)) { const e = (q.x - X) * n[0] + (q.z - Z) * n[1], l = (q.x - X) * Math.cos(rot) - (q.z - Z) * Math.sin(rot); if (Math.abs(e) < 1.6 && Math.abs(l) < w / 2 + 0.6) d.push(Math.round((w / 2 - l) * 100) / 100); }
-  D.addToBlock(b.id, "iroFront", [X, Z, rot], { w: Math.round(w * 100) / 100, top: Math.round(top * 10) / 10, use, floors, v: Math.floor(D.rand(X, Z, 2) * 60), ...(d.length ? { d } : {}) }); iroFronts++;
+  D.addToBlock(b.id, "iroFront", [X, Z, rot], { w: Math.round(w * 100) / 100, top: Math.round(top * 10) / 10, use, v: Math.floor(D.rand(X, Z, 2) * 60), ...(d.length ? { d } : {}) }); iroFronts++;
 };
 for (const b of D.blocks) if (b.b.inCity) for (const r of [...b.recipes]) {
   const [ox, oz] = r.at ?? [0, 0];
-  if (r.k === "shop") for (let k = 0; k < 4; k++) iroWallAt(b, ox, oz, r.rect as number[], k, "shop", 4.2 + ((r.floors as number) - 1) * 3.4, r.floors as number);
-  if (r.k === "court") for (let k = 0; k < 4; k++) iroWallAt(b, ox, oz, r.rect as number[], k, "court", 3.4, r.floors as number);
-  if (r.k === "podiumTower") for (let k = 0; k < 4; k++) iroWallAt(b, ox, oz, r.rect as number[], k, r.sign === "marquee" && r.front === k ? "works" : "podium", 5, 1);
+  if (r.k === "shop") for (let k = 0; k < 4; k++) iroWallAt(b, ox, oz, r.rect as number[], k, "shop", 4.2 + ((r.floors as number) - 1) * 3.4);
+  if (r.k === "court") for (let k = 0; k < 4; k++) iroWallAt(b, ox, oz, r.rect as number[], k, "court", 3.4);
+  if (r.k === "podiumTower") for (let k = 0; k < 4; k++) iroWallAt(b, ox, oz, r.rect as number[], k, r.sign === "marquee" && r.front === k ? "works" : "podium", 5);
   if (r.k === "rowHouse") {
     // (A row house's side as boxes have them: shapes.ts FRONT_NODE.)
     const side = r.side as number, a0 = r.a0 as number, a1 = r.a1 as number, n0 = r.n0 as number, f = frontRect(side, a0, a1, n0, n0 + 10), own = [2, 0, 3, 1][side];
-    for (let k = 0; k < 4; k++) if (k % 2 !== own % 2) iroWallAt(b, ox, oz, [f.x0, f.z0, f.x1, f.z1], k, "works", (r.floors as number) * 3.1, r.floors as number);
+    for (let k = 0; k < 4; k++) if (k % 2 !== own % 2) iroWallAt(b, ox, oz, [f.x0, f.z0, f.x1, f.z1], k, "works", (r.floors as number) * 3.1);
   }
 }
 

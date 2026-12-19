@@ -22,7 +22,7 @@ export const IRO_LOOK: CityLook = {
 // name starts with "iro" and then a capital. `v` picks colours and patterns, and `half` is how far a post
 // stands from the middle of its street.
 export const IRO_FIELDS: Record<string, string[]> = {
-  iroFront: ["w", "top", "use", "floors", "v", "d"],   // a wall on a street, w m long, its doors at `d` along it from its left
+  iroFront: ["w", "top", "use", "v", "d"],   // a wall on a street, w m long, its doors at `d` along it from its left
   iroGantry: ["half", "v"],      // a lattice beam across a street with a gear turning in it
   iroPiece: ["v"],               // a slag cart, ingots, a gear or an anvil behind a pavement
   iroRail: ["len"],              // two pairs of rails set in a street
