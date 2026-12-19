@@ -457,6 +457,36 @@ carries most glances, because half of them are stops, where the camera is low an
 Most signs are lettered in the solid batch with `pleWord`. Few of the town's chunks have a lamp batch,
 and each chunk given one costs a draw call, so only the Rialto uses it.
 
+#### Empire Point
+
+Empire Point is an Art Deco city of ivory and charcoal, trimmed in jade, coral and gold. Its style is
+carried by the pieces that line every street, since the truck's camera stays low and sees few tall
+buildings. `src/city-metro/empire-point-dress.ts` draws all of it.
+
+1. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `empRow`,
+   `empShop`, `empCourt` and `empTower`. They have stepped crests, dark piers and a fan of rays over
+   each door. A shop has a lit canopy along its front and a ringed drum on its street corner.
+2. **Art at eye level** (`empArt`) fills the shop windows and stands on the other buildings' ground
+   floors, 0.5 to 3 m up, since a camera at a kerb stop sees little higher. It has four forms, which
+   vary from front to front, and it shines after dark.
+3. **Docks and warehouses** are the stock ones with trim. Every closed dock door carries a painted
+   panel, half a sun is laid in the yard, and the plain walls have panels too. A garage has art on its
+   roof's stair tower (`empGarage`).
+4. **Streets** have a torch-shaped lamp, clipped evergreen columns for trees and a sunburst laid in
+   each four-way junction (`empSun`). A sun gate (`empGate`) crosses each of the busier streets on
+   two pylons, its fan of rays 15.6 m over the road.
+5. **The spire** stands astride a street on two legs, and nine lower ones stand astride others. The
+   dressing script places them where the truck most often has one ahead of it, since a tower set back
+   from a street is hidden by the buildings along it. The spire has an airship moored to its mast and
+   searchlights after dark. Lit cars climb all ten. The scene's blimp flies well over anything tall,
+   so it never meets the airship.
+6. **The skyline** has a likeness of the spire at the end of every street, with lit crowns and windows
+   after dark (`BackdropKit.glow`). It fades in fog (`BackdropKit.fog`).
+
+The buildings' piers and canopies are laid out round the doors, so the dressing script lists each door
+where the stock wall had it (`doorSpot`). Without that, `make clearstops DOORS=1` takes the wall
+between two piers for the whole wall and moves the door.
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
