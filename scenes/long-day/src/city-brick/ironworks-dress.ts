@@ -82,7 +82,7 @@ function iroShaft(s: Batch, x: number, z: number, r0: number, r1: number, y0: nu
 }
 // An iron canopy over a front: a striped slope, a lit hem cut in points, and its underside.
 function iroCanopy(s: Batch, w: IroWall, u0: number, u1: number, y: number, o: number, c: number) {
-  const n = Math.max(3, Math.round((u1 - u0) / 1.3) | 1), W = (u1 - u0) / n;
+  const n = Math.max(3, Math.round((u1 - u0) / 1.8) | 1), W = (u1 - u0) / n;
   for (let i = 0; i < n; i++) {
     const a = u0 + i * W, k = i % 2 ? IRO_CREAM : c;
     iroQuad(s, w, a, a + W, y + 0.34, y + 0.95, o, k, -1, 0.03);
@@ -166,13 +166,14 @@ function iroDock(R: Recipe, _g: Batch, s: Batch, _rnd: () => number, t: Trim) {
 function iroWorks(R: Recipe, _g: Batch, s: Batch, _rnd: () => number, t: Trim) {
   for (let i = 0; i < 4; i++) if (i !== R.yardSide) iroWorksWall(s, iroWall(t, i), [], Math.floor(t.top * 100) + i, t.top);
 }
-// A round brick chimney with two cream bands, a flared cap and a ring of fire.
+// A round brick chimney with two cream bands, a flared cap, a ring of fire and a flame at its mouth.
 function iroStack(R: Recipe, _g: Batch, s: Batch) {
   const y = R.y as number, h = R.h as number, c = (R.v as number) % 2 ? 0x8a4c3c : IRO_BRICK, n = 8, r = (k: number) => 1.75 - 0.75 * k;
   const ring = (k0: number, k1: number, e: number, q: number, tile = -1) => {
     for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, b = (i + 1) / n * 2 * Math.PI, A = r(k0) + e, B = r(k1) + e, p = (an: number, q: number, k: number): [number, number, number] => [Math.cos(an) * q, y + h * k, -Math.sin(an) * q]; s.quad(p(a, A, k0), p(b, A, k0), p(b, B, k1), p(a, B, k1), q, tile); }
   };
   ring(0, 0.62, 0, c); ring(0.62, 0.68, 0.12, IRO_CREAM); ring(0.68, 0.84, 0, c); ring(0.84, 0.9, 0.12, IRO_HOT, IRO_OWN); ring(0.9, 1, 0.3, IRO_CREAM);
+  iroBead(s, 0, y + h + 0.5, 0, 1.25, 2.9, 0.8, IRO_HOT); iroBead(s, 0.35, y + h + 0.9, 0, 0.8, 1.7, 0.7, IRO_GOLD);
 }
 
 // On a works' roof, odd ones the frame of a great gear and even ones a steam hammer's: the gear and the ram are movers.
@@ -189,7 +190,7 @@ function iroCrown(R: Recipe, _g: Batch, s: Batch) {
 function iroLamp(s: Batch, x: number, z: number) {
   pavementObstacle(x, z, 0.2);
   iroShaft(s, x, z, 0.24, 0.18, CURB_H, 1.1, IRO_RED); iroShaft(s, x, z, 0.11, 0.08, 1.1, 5.9, IRO_GREEN);
-  iroShaft(s, x, z, 0.16, 0.46, 5.75, 6.35, IRO_DARK); iroShaft(s, x, z, 0.47, 0.5, 6.35, 6.5, IRO_RED);
+  iroShaft(s, x, z, 0.16, 0.46, 5.75, 6.35, IRO_DARK);
   iroBead(s, x, 6.6, z, 0.44, 1.15, 0.15, IRO_HOT); iroBead(s, x, 6.62, z, 0.52, 0.55, 0.1, IRO_GOLD);
 }
 // A lattice beam across a street on two lattice towers, with a fire at each end and a gear or a ladle hung from it.
@@ -368,9 +369,6 @@ function iroSpark(p: MoverPose, age: number, life: number, i: number, x: number,
 }
 // Four sparks that fly together.
 const iroSparks = (b: Batch, k: number) => { for (const [x, y, z, r, c] of [[0, 0, 0, 0.3, IRO_PALE], [0.9, 0.5, 0.3, 0.22, IRO_GOLD], [0.2, -0.7, 0.8, 0.2, IRO_GOLD], [-0.7, 0.4, -0.7, 0.2, IRO_HOT]]) iroBead(b, x * k, y * k, z * k, r * k, r * k * 1.5, r * k * 1.5, c); };
-// A tongue of fire that swells and leans slowly.
-const iroFlame = (b: Batch) => { iroBead(b, 0, 0.5, 0, 1.25, 2.9, 0.8, IRO_HOT); iroBead(b, 0.1, 0.9, 0.1, 0.8, 1.7, 0.7, IRO_GOLD); };
-const iroLive = (p: MoverPose, t: number, i: number) => { p.scale = 1 + 0.11 * Math.sin(t * 3.1 + i * 2.3) + 0.07 * Math.sin(t * 5.3 + i); p.roll = 0.12 * Math.sin(t * 1.7 + i); p.pitch = -0.14 + 0.1 * Math.sin(t * 2.3 + i * 1.3); p.yaw = i * 1.1; };
 
 // What stands before a wall is left out, as trim is, while the doors are worked out from the walls (tools/doorprobe.ts).
 const iroFore = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { if (!DOOR_SPOTS.out) f(...a); };
@@ -385,22 +383,25 @@ export const IRO_DRESS: CityDress = {
     ...IRO_POURS.map((at) => ({ name: "pour", at, draw: (b: Batch) => iroPour(b, false), lights: (b: Batch) => iroPour(b, true) })),
   ],
   movers: (plan) => {
-    const C = iroListed(plan, "iroCrown"), G = [...iroListed(plan, "iroGantry").filter((r) => (r.v as number) % 3 < 2), ...C.filter((r) => (r.v as number) % 2)], H = C.filter((r) => !((r.v as number) % 2)), K = iroListed(plan, "iroStack"), A = iroListed(plan, "iroPiece").filter((r) => (r.v as number) % 4 === 3);
+    const C = iroListed(plan, "iroCrown"), G = [...iroListed(plan, "iroGantry").filter((r) => (r.v as number) % 3 < 2), ...C.filter((r) => (r.v as number) % 2)], H = C.filter((r) => !((r.v as number) % 2)), A = iroListed(plan, "iroPiece").filter((r) => (r.v as number) % 4 === 3), P = IRO_POURS.length * 8;
     const turn = (p: MoverPose, [x, z, rot]: readonly number[], dx: number, dz: number) => { p.x = x + Math.cos(rot) * dx + Math.sin(rot) * dz; p.z = z - Math.sin(rot) * dx + Math.cos(rot) * dz; p.yaw = rot; };
     return [
       { n: 2, reach: 260, draw: iroTrain, pose(t, i, p) { const L = IRO_LINES[i]; p.x = iroTrainAt(L, t)[0]; p.z = L.z; p.y = IRO_DECK; } },
       // Puffs off each engine's chimney, left behind as it goes.
       { n: 12, reach: 260, draw: (b) => b.ico(0, 0, 0, 1, 0xf0e8e0), pose(t, i, p) { const L = IRO_LINES[i % 2], k = i >> 1, n = t / 3 + k / 6, u = n - Math.floor(n), [x] = iroTrainAt(L, t - u * 3); p.x = x + 15.8 + u; p.y = IRO_DECK + 6 + u * 5; p.z = L.z + u * (k % 2 ? 1 : -1); p.scale = 0.4 + u * 1.5 * (u < 0.7 ? 1 : (1 - u) / 0.3); } },
       { reach: 700, draw: iroSmithArm, pose(t, _i, p) { turn(p, IRO_SMITH, 0.5 * IRO_K, 5.2 * IRO_K); p.y = 25.5 * IRO_K; p.scale = IRO_K; p.pitch = 1.15 - 1.9 * iroBlow(t); } },
-      { n: 14, reach: 500, draw: (b) => iroSparks(b, 2.2), pose(t, i, p) { const u = ((t % IRO_BLOW) + IRO_BLOW) % IRO_BLOW; turn(p, IRO_SMITH, IRO_ANVIL * IRO_K, 0); iroSpark(p, u, 2.4, i + Math.floor(t / IRO_BLOW) * 14, p.x, 15.6 * IRO_K, p.z, 18, 13); } },
       { n: IRO_WHEELS.length, reach: 700, draw: iroFlywheel, pose(t, i, p) { [p.x, p.z, p.yaw] = IRO_WHEELS[i]; p.y = IRO_WHEEL_Y; p.pitch = t * 0.42; } },
-      { n: IRO_POURS.length * 8, reach: 420, draw: (b) => iroSparks(b, 1.5), pose(t, i, p) { const at = IRO_POURS[i % IRO_POURS.length], k = i / IRO_POURS.length | 0, n = t / 1.5 + k / 8, f = Math.floor(n); turn(p, at, 7, 0); iroSpark(p, (n - f) * 1.5, 1.5, k + f * 8, p.x, 2.8, p.z, 9, 6); } },
       // A gear turning in a gantry's beam or on a roof, one way in one and the other in the next.
       { n: G.length, reach: 260, draw(b) { for (const k of [0, 2]) iroGear(b, iroWall({ x0: -2, x1: 2, z0: -0.14, z1: 0.14 }, k), 2, 0, 1.75, 0, IRO_RED); }, pose(t, i, p) { const r = G[i], up = r.k === "iroCrown"; turn(p, r.at!, 0, 0); p.y = up ? (r.y as number) + IRO_GEAR_Y : 8.3; if (up) p.scale = 2.9; else p.yaw += Math.PI / 2; p.pitch = t * (i % 2 ? 0.6 : -0.6); } },
-      // A steam hammer's ram, which lifts slowly and drops, and the sparks of its blow.
+      // A steam hammer's ram, which lifts slowly and drops.
       { n: H.length, reach: 260, draw: (b) => iroGlow(b, () => { b.box(0, 1.2, 0, 1.9, 2.4, 1.6, 0x8e9aa2); b.box(0, -0.1, 0, 2, 0.4, 1.7, IRO_HOT); b.box(0, 4, 0, 0.5, 3.6, 0.5, IRO_STEEL); }), pose(t, i, p) { const r = H[i]; turn(p, r.at!, 0, 0); p.y = (r.y as number) + 5.4 - IRO_RAM_Y * iroBlow(t + i * 1.7); } },
-      { n: H.length * 5, reach: 200, draw: (b) => iroSparks(b, 1), pose(t, i, p) { const n = i / 5 | 0, r = H[n], T = t + n * 1.7; iroSpark(p, ((T % IRO_BLOW) + IRO_BLOW) % IRO_BLOW, 1.5, i % 5 + Math.floor(T / IRO_BLOW) * 5, r.at![0], (r.y as number) + 2.6, r.at![1], 10, 6); } },
-      { n: K.length, reach: 260, draw: iroFlame, pose(t, i, p) { const r = K[i]; p.x = r.at![0]; p.z = r.at![1]; p.y = (r.y as number) + (r.h as number); iroLive(p, t, i); } },
+      // The sparks of the Smith's blows, the pours and the steam hammers, in one mover since each mover is a draw call.
+      { n: 14 + P + H.length * 5, reach: 420, draw: (b) => iroSparks(b, 1), pose(t, i, p) {
+        const blow = (T: number) => ((T % IRO_BLOW) + IRO_BLOW) % IRO_BLOW;
+        if (i < 14) { turn(p, IRO_SMITH, IRO_ANVIL * IRO_K, 0); iroSpark(p, blow(t), 2.4, i + Math.floor(t / IRO_BLOW) * 14, p.x, 15.6 * IRO_K, p.z, 18, 13); p.scale *= 2.2; return; }
+        if ((i -= 14) < P) { const k = i / IRO_POURS.length | 0, n = t / 1.5 + k / 8, f = Math.floor(n); turn(p, IRO_POURS[i % IRO_POURS.length], 7, 0); iroSpark(p, (n - f) * 1.5, 1.5, k + f * 8, p.x, 2.8, p.z, 9, 6); p.scale *= 1.5; return; }
+        const n = (i -= P) / 5 | 0, r = H[n], T = t + n * 1.7; iroSpark(p, blow(T), 1.5, i % 5 + Math.floor(T / IRO_BLOW) * 5, r.at![0], (r.y as number) + 2.6, r.at![1], 10, 6);
+      } },
       { n: A.length * 4, reach: 70, draw: (b) => iroSparks(b, 0.5), pose(t, i, p) { const r = A[i >> 2], n = t / 1.8 + (i & 3) / 4 + (i >> 2) * 0.37, f = Math.floor(n); turn(p, r.at!, 0.3, 0); iroSpark(p, (n - f) * 1.8, 1.4, (i & 3) + f * 4, p.x, CURB_H + 2.2, p.z, 5, 2); } },
     ];
   },
