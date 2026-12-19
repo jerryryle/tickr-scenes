@@ -717,6 +717,9 @@ low. A test render's `memlog=<s>` reports the cache's size and hits.
 buildings or outside the view, which are about two fifths of the triangles that three.js would send. It
 compares each chunk's height with the roof lines in front of it, across the view, from the buildings'
 walls as `facadeBox` drew them. `test/chunkcull.ts` checks that no chunk it leaves out would have shown.
+A chunk of a modern town is also built without the undersides that lie on its ground, which no camera is below
+(`Batch.build` in `src/geom.ts`). Faces of a street tree's small crown that lie wholly inside
+its large one are left out too (`dropInside` there).
 `TrafficView.draw` leaves out the cars and vans behind the camera in the same way.
 
 `src/slices.ts` runs work a piece at a time. While the truck is in a city, the next city's street

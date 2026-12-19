@@ -3,12 +3,13 @@
 // chunk in front, and a chunk left out that holds a pixel is a fault. The cameras stand over the
 // streets at random, VIEWS of them to a city, low as the truck's and high as the high shots.
 // It reports what share of the triangles in view is left out, and the time a frame's test takes (which
-// fails nothing). The optional args are the cities, by id.
+// fails nothing). The optional args are the cities, by id. First it checks the undersides Batch.build leaves out.
 import * as THREE from "three@0.187.0";
 import { ChunkCull, chunkSight } from "../src/chunkcull.ts";
 import { makeCityChunkBuilder } from "../src/city.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { CITY_HI, CITY_LO } from "../src/citylimits.ts";
+import { Batch } from "../src/geom.ts";
 import { BLOCK } from "../src/grid.ts";
 import { mulberry32 } from "../src/rng.ts";
 import { STYLES } from "../src/styles.ts";
@@ -58,6 +59,17 @@ function draw(root: THREE.Object3D, cam: THREE.PerspectiveCamera, z: Float32Arra
     }
   });
   return n;
+}
+
+// Batch.build leaves out a box's underside on the ground. It keeps a raised one's, the whole of a wheel,
+// whose lowest facets slope and show from the side, and a triangle of no area.
+{
+  const left = (draw: (b: Batch) => void, under: number | ((x: number, z: number) => number) = 0.18) => { const b = new Batch(); draw(b); const n = b.view().count; return (n - (b.build(mat.solid, under)?.geometry.attributes.position.count ?? 0)) / 3; };
+  const got = [left((b) => b.box(0, 0.5, 0, 1, 1, 1)), left((b) => b.box(0, 1.5, 0, 1, 1, 1)), left((b) => b.cyl(0, 0.5, 0, 0.5, 0.56, 0x1b1b1b, 8, Math.PI / 2)), left((b) => b.tri(0, 0, 0, 0, 0, 1, 0, 0, 2, 0xffffff))];
+  if (String(got) !== "2,0,0,0") { faults++; console.log(`undersides left out of a box, a raised box, a wheel and a line: ${got}, not 2,0,0,0`); }
+  // (On ground that climbs 1 m in 5 along x: a box sunk into it, and one whose low side stands clear of it.)
+  const hill = (x: number) => x / 5 + 0.18, sloped = [left((b) => b.box(0, 0.3, 0, 2, 1, 2), hill), left((b) => b.box(0, 0.6, 0, 2, 1, 2), hill)];
+  if (String(sloped) !== "2,0") { faults++; console.log(`undersides left out of a box sunk in a slope and one clear of it: ${sloped}, not 2,0`); }
 }
 
 for (const id of CITIES) {
