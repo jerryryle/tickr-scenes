@@ -435,7 +435,7 @@ fog, and they glow at night.
 #### Willow Creek's dressing
 
 Willow Creek is a mill town under weeping willows. Its banks are the stage, since nearly every visit
-drives a road beside the creek, and its willows, lanterns and painted signs carry the look elsewhere.
+drives a road beside the creek. The streets between are plain, with willows, porches and lanterns.
 "Willow Creek" under "Hill towns" has the streets and the water.
 
 1. Every stock street tree is a weeping willow (`wilTree`). Its crown keeps off the road, and its
@@ -457,15 +457,16 @@ drives a road beside the creek, and its willows, lanterns and painted signs carr
    ducks and floating lilies, and one duck 11 m tall on Willow Lake. A derby duck rides a reach from
    bridge to bridge, so it appears and leaves under a deck. The spray at the weir and the riffles is a
    mover too, since `CityDress.smoke` would cost a draw call of its own.
-6. A loading dock's doors are all painted with the town's signs, and a string of lanterns runs along
+6. One of a loading dock's doors is painted with a sign, and a string of lanterns runs along
    its wall (`wilDock`). This is a recipe, since the trim's cap leaves none for the full chunk that a
    dock stands in. A bay in use has its picture behind the dark doorway that `src/dockfx.ts` draws.
-   Every shop window, house fronts and side walls hold lit signs 1 to 3 m up, where the cameras at a kerb
-   stop look.
-   Once a chunk has used half its allowance of trim (`wilLean`), its other buildings have signs and lanterns
-   and no porch, gable or roof, so that a full chunk's last houses are not bare.
-7. A park's kiosk is a kerb stop on a lawn, so the script lines the pavement beside each one with stalls,
-   flowers and lanterns, and puts lit willows behind them.
+   A shop has one painted sign, which stands out from its front, and a few shops have a poster in a
+   window. Houses and works sheds have no signs.
+   Once a chunk has used nearly half its allowance of trim (`wilLean`), its other buildings have a lantern
+   or two and no porch, gable or roof.
+7. Flower boats, stalls and flower beds stand at least 60 m apart on the streets (`APART` in the dressing
+   script), so that a corner has one at most and many have none. A park's kiosk is a kerb stop on a lawn. It
+   has one stall, one bed and one lantern by the pavement, with lit willows behind them.
    On a garage's roof, the derby's arch (`wilGate`) stands round the stair tower with its sign above it.
 8. The recipe lights do not light the creek's water, so what floats on it glows in its own colour.
    Farm windows on the hills light the horizon after dark. They are the backdrop's `glow`, one draw call at night.

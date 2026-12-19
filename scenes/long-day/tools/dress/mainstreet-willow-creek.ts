@@ -141,13 +141,21 @@ D.busiest(110).forEach(([st]) => {
   const at = D.gantry(st.id, st.len * (b ? 0.2 : 0.35 + 0.3 * D.rand(st.id)), { r: 0.15, reach: 14 });
   if (at) D.addToStreet(st.id, "wilString", at.at, { half: cm(at.half) });
 });
+// The kiosks in the parks, with the place of each one's door.
+const kiosks = D.blocks.flatMap((b) => b.recipes.filter((r) => r.k === "stand" && (r.L as { stand?: string }).stand !== "container").map((r) => {
+  const at = r.at as Place, L = r.L as { stand: string; a: number; side: number };
+  return { b, name: L.stand, door: frameApply({ ox: at[0], oz: at[1], rot: at[2] }, ...frontPt(L.side, L.a, 0)) };
+}));
+// Boats, stalls and beds stand far apart, so that a corner has one at most and many have none.
+const APART = 60, props: [number, number][] = kiosks.map((k) => [k.door[0], k.door[1]]);
+const calm = (x: number, z: number) => !props.some(([a, b]) => Math.hypot(a - x, b - z) < APART) && props.push([x, z]) > 0;
 const near = new Set(D.busiest(420).map(([st]) => st.id));
 let c = 0;
 for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(b.id)) {
   if (!near.has(f >> 1)) continue;
-  for (const [x, z, rot, a] of D.kerbSpots(f, { r: 1.2, max: 1 })) { const st = G.streets[f >> 1]; if (!onCover(st.id, f % 2 ? st.len - a : a, 2)) D.addToBlock(b.id, "wilBoat", [x, z, rot], { c: c++ % 6 }); }
+  for (const [x, z, rot, a] of D.kerbSpots(f, { r: 1.2, max: 1 })) { const st = G.streets[f >> 1]; if (!onCover(st.id, f % 2 ? st.len - a : a, 2) && calm(x, z)) D.addToBlock(b.id, "wilBoat", [x, z, rot], { c: c++ % 6 }); }
   if (b.b.field) continue;
-  for (const s of D.strips(f, { depth: 2.8, min: 4, from: 0.6 }).slice(0, 2)) { D.addToBlock(b.id, b.district === "residential" ? "wilBed" : "wilTent", s.at, b.district === "residential" ? { r: 1.4, c: c++ % 5 } : { c: c++ % 4 }); taken.push([s.at[0], s.at[1], 1.8]); }
+  for (const s of D.strips(f, { depth: 2.8, min: 4, from: 0.6 }).slice(0, 2)) { if (!calm(s.at[0], s.at[1])) continue; D.addToBlock(b.id, b.district === "residential" ? "wilBed" : "wilTent", s.at, b.district === "residential" ? { r: 1.4, c: c++ % 5 } : { c: c++ % 4 }); taken.push([s.at[0], s.at[1], 1.8]); }
 }
 // The derby's arch stands round the stair tower on a garage's roof, where a truck stops, with its sign over the
 // tower and its string of lights over the door.
@@ -156,17 +164,14 @@ for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "garage") 
   if (r.side !== 0) throw new Error("a garage's tower is placed for side 0");
   D.addToBlock(b.id, "wilGate", [x, z, at[2] + Math.PI], { half: 3.5, y: cm(GARAGE_H + 0.85) });
 }
-// A park's kiosk is a kerb stop on a bare lawn. Stalls, flowers and lanterns line the pavement on both
-// sides of it, with lit willows behind them.
-for (const b of D.blocks) for (const r of [...b.recipes]) {
-  const L = r.L as { stand?: string; a: number; side: number } | undefined;
-  if (r.k !== "stand" || L!.stand === "container") continue;
-  const at = r.at as Place, door = frameApply({ ox: at[0], oz: at[1], rot: at[2] }, ...frontPt(L!.side, L!.a, 0));
+// A park's kiosk is a kerb stop on a lawn. A stall, a drift of flowers and a lantern stand by the pavement near
+// it, with lit willows behind them.
+for (const { b, name, door } of kiosks) {
   const off = (f: number) => { const [a0, a1] = D.span(f); let best = [Infinity, 0]; for (let a = a0; a <= a1; a += 0.5) { const [x, z] = D.onFace(f, a), d = Math.hypot(x - door[0], z - door[1]); if (d < best[0]) best = [d, a]; } return best; };
   const f = D.faces(b.id).sort((p, q) => off(p)[0] - off(q)[0])[0], mid = off(f)[1], spots: number[] = [];   // (the metres along the face that are free of what stands there already)
   for (const s of D.strips(f, { depth: 2.8, min: 3.4, from: 0.6 })) for (let a = s.a0 + 1.7; a <= s.a1 - 1.6; a += 4) { const [x, z] = D.onFace(f, a, -2); if (Math.abs(a - mid) < 24 && !taken.some(([p, q, k]) => Math.hypot(p - x, q - z) < k + 1.8)) spots.push(a); }
-  spots.sort((p, q) => Math.abs(p - mid) - Math.abs(q - mid)).forEach((a, i) => {
-    if (i % 3 < 2) D.addToBlock(b.id, i % 3 ? "wilBed" : "wilTent", D.onFace(f, a, -2), i % 3 ? { r: 1.4, c: c++ % 5 } : { c: c++ % 4 });
+  spots.sort((p, q) => Math.abs(p - mid) - Math.abs(q - mid)).slice(0, 3).forEach((a, i) => {
+    if (i < 2) D.addToBlock(b.id, i ? "wilBed" : "wilTent", D.onFace(f, a, -2), i ? { r: 1.4, c: c++ % 5 } : { c: c++ % 4 });
     else { const [x, z, rot] = D.onFace(f, a, -1.6); land("wilPost", [x, z, rot], { c: i }); }
   });
   let trees = 0;
@@ -176,7 +181,7 @@ for (const b of D.blocks) for (const r of [...b.recipes]) {
     if ([0, 1, 2, 3, 4, 5, 6, 7, 8].some((k) => { const p = x + (k && Math.cos(k * 0.785) * 3.2), q = z + (k && Math.sin(k * 0.785) * 3.2); return D.topAt(p, q) > ground.at(p, q) + 0.6; })) continue;
     land("wilWillow", [x, z, a], { r: 3.6, h: 7.4, g: trees % 3, lit: 1 }); taken.push([x, z, 4.2]); trees++;
   }
-  console.log(`${L!.stand} at ${door.map(cm)}: ${spots.length} things by the pavement, ${trees} willows`);
+  console.log(`${name} at ${door.map(cm)}: ${trees} willows`);
 }
 for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "dock") D.addToBlock(b.id, "wilDock", r.at as Place, { L: r.L });
 D.write();

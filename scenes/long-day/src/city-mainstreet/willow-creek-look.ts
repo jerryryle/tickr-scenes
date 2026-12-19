@@ -41,5 +41,5 @@ export const WIL_FIELDS: Record<string, string[]> = {
   wilGate: ["half", "y"],                            // the duck derby's arch over the creek
   wilJetty: ["y", "c"],                              // a jetty with an angler and a moored boat
   wilPicnic: ["c"], wilBed: ["r", "c"], wilTent: ["c"],   // a parasol and a blanket, a drift of flowers, a striped stall
-  wilDock: ["L"],                                    // the painted doors and lanterns of a dock (its layout)
+  wilDock: ["L"],                                    // the painted door and the lanterns of a dock (its layout)
 };
