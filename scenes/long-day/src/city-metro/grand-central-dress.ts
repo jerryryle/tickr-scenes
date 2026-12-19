@@ -181,7 +181,8 @@ function gctRow(R: any, _g: Batch, s: Batch) {
   w.slab(0.01, L - 0.01, top - 0.25, top + 0.15, 0.22, GCT_STONE, GCT_T | GCT_B);
   gctDormer(w, L / 2, top + 0.3, 1.5, 1.05);
   // The door stands in stone between two lamps of brass, under a stone hood.
-  w.slab(door - 1.25, door + 1.25, CURB_H + 2.95, CURB_H + 3.15, 0.55, GCT_STONE, GCT_T | GCT_B | GCT_E);
+  // (Its top is 6 cm over the stock door frame's.)
+  w.slab(door - 1.25, door + 1.25, CURB_H + 2.95, CURB_H + 3.21, 0.55, GCT_STONE, GCT_T | GCT_B | GCT_E);
   const n0 = s.mark(); for (const e of [-1, 1]) { w.slab(door + e * 1.02 - 0.16, door + e * 1.02 + 0.16, CURB_H, CURB_H + 2.95, 0.16, GCT_STONE, GCT_E); w.g(door + e * 1.02 - 0.1, door + e * 1.02 + 0.1, CURB_H + 1.7, CURB_H + 2.3, 0.2); } s.fineFrom(n0);
 }
 function gctCourt(R: any, _g: Batch, s: Batch) {
