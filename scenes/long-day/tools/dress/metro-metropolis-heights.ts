@@ -120,7 +120,8 @@ for (const [st] of D.busiest(420)) {
   if (st.tags.elevated || st.tags.freeway || st.len < 40) continue;
   const [mx, mz] = D.onStreet(st.id, st.len / 2), ct = quarter(mx, mz);
   let last = -99;
-  for (let s = 13.4; s < st.len - 13; s += 1) {
+  // (Off the round decimetre, where no sign's face lies along a string.)
+  for (let s = 13.437; s < st.len - 13; s += 1) {
     if (s - last < (ct ? 11 : 24) || strings > 260) continue;
     const [x, z] = D.onStreet(st.id, s), A = wallAt(st.id, s, -1), B = wallAt(st.id, s, 1);
     if (!A || !B || !clearOf(gates, x, z, 9) || trees.some(([a, b]) => { const [u, n] = G.toStreet(st.id, a, b); return Math.abs(n) < 9 && Math.abs(u - s) < 2.4; })) continue;
