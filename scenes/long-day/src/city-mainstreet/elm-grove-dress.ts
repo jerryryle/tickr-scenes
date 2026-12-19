@@ -170,7 +170,7 @@ function elmHouse(s: Batch, rnd: () => number, t: Trim, floors: number) {
   else if (rnd() < 0.5) elmIvy(s, x1, z0 - 0.03, -1, top, rnd);
   // A lawn sign, where the lawn is deep enough for one.
   const lx = door < cx ? x1 - 1.1 : x0 + 1.1;
-  if (z0 > 2.8 && rnd() < 0.4) {
+  if (z0 > 2.8 && rnd() < 0.12) {
     const p = rnd() < 0.5 ? ELM_PIC.go : ELM_PIC.owl, z = z0 - 2.15;
     s.box(lx, CURB_H + 0.75, z, 1.3, 1.1, 0.06, ELM_MAROON);
     elmPic(s, lx + 0.65, z - 0.05, lx - 0.65, z - 0.05, CURB_H + 0.2, CURB_H + 1.3, p); elmPic(s, lx - 0.65, z + 0.05, lx + 0.65, z + 0.05, CURB_H + 0.2, CURB_H + 1.3, p);
@@ -192,7 +192,7 @@ function elmHall(s: Batch, rnd: () => number, t: Trim, use: string, wall: number
     return;
   }
   s.box(cx, CURB_H + 4.24, z0 - 0.02, w - 0.02, 0.3, 0.2, ELM_STONE);
-  elmPennants(s, x0 + 0.6, x1 - 0.6, CURB_H + 4.08, z0 - 0.14, Math.round((w - 1.2) / 0.95));
+  if (use !== "works" && k < 0.5) elmPennants(s, x0 + 0.6, x1 - 0.6, CURB_H + 4.08, z0 - 0.14, Math.round((w - 1.2) / 0.95));
   if (w <= 12.5 && k < 0.72) {
     const h = elmGable(s, x0 + 0.02, x1 - 0.02, z0, z1 - 0.3, y, Math.min(5.2, w * 0.5), brick, slate);
     if (k < 0.16) elmCupola(s, cx, h - 0.7, (z0 + z1) / 2, 1.15);
@@ -221,7 +221,7 @@ const ELM_TRIM: Record<string, TrimDrawer> = {
 };
 
 // The streetlight: a green iron post with a globe over the road and a smaller one at its foot's side,
-// and on most of them a college banner that shines after dark.
+// and on a third of them a college banner that shines after dark.
 function elmLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   const L = Math.hypot(hx - x, hz - z) || 1, ux = (hx - x) / L, uz = (hz - z) / L, h = Math.abs(Math.sin((DC.cx * 60 + x) * 12.9898 + (DC.cz * 60 + z) * 78.233) * 43758.5453) % 1;
   s.tubeSeg(x, 3.75, z, 0.1, 7.5, C.pole, 6); const n0 = s.mark(); s.cyl(x, 0.5, z, 0.2, 0.8, C.pole, 6); s.fineFrom(n0);
@@ -230,7 +230,7 @@ function elmLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   s.cone(hx, 7.72, hz, 0.42, 0.3, C.pole, 6);
   const bx = x - ux * 0.75, bz = z - uz * 0.75;
   elmBar(s, [x, 4.9, z], [x - ux * 1.2, 4.9, z - uz * 1.2], 0.07, C.pole);
-  if (h < 0.3) { elmBead(s, bx, 4.6, bz, 0.26, 0xfff0c0, -2); return; }
+  if (h < 0.65) { elmBead(s, bx, 4.6, bz, 0.26, 0xfff0c0, -2); return; }
   const i = Math.floor(h * 97) % 4, ax = x - ux * 0.14, az = z - uz * 0.14, ex = x - ux * 1.14, ez = z - uz * 1.14;
   elmPic(s, ax, az, ex, ez, 2.35, 4.85, elmBanner(i)); elmPic(s, ex, ez, ax, az, 2.35, 4.85, elmBanner(i));
 }
@@ -337,13 +337,14 @@ function elmBasket(b: Batch, y: number, r: number) {
   b.aux.set(0, 0, -2); b.box(0, y + 2, 0, 0.5, 0.5, 0.5, 0xffd080); b.aux.set(0, 0, -1);
 }
 // Where the balloons ride at their tethers, over the blocks beside the streets the trucks drive most. Each
-// sways about its place and turns, and kind k of the three has every third place.
-const ELM_AIR: [number, number][] = [
-  [260, -568], [152, -568], [272, -448], [32, -436], [332, -628], [80, -40], [-88, -436], [152, -436], [-196, -436], [-268, -496], [224, -496], [56, 92], [392, -688], [44, 416], [-136, -182], [-28, -64], [224, -676], [-88, -304], [104, 20], [332, -520], [464, -628], [-64, -160], [-208, -88], [140, -628], [212, -568], [-328, -508], [-196, -268], [92, -508], [380, -604], [-40, 44],
+// sways about its place and turns, and kind k of the three has every third place. A third number lifts
+// one over the roof under it.
+const ELM_AIR: number[][] = [
+  [260, -568], [152, -568], [272, -448, 2], [32, -436], [332, -628], [80, -40], [-88, -436], [152, -436], [-196, -436], [-268, -496], [224, -496, 2], [56, 92], [392, -688], [44, 416], [-136, -182], [-28, -64], [224, -676], [-88, -304], [104, 20], [332, -520], [464, -628], [-64, -160], [-208, -88], [140, -628], [212, -568, 2], [-328, -508], [-196, -268], [92, -508], [380, -604], [-40, 44, 2],
 ];
 const elmAir = (k: number): Pick<CityMover, "n" | "pose"> => ({ n: Math.ceil((ELM_AIR.length - k) / 3), pose(t, i, p) {
-  const j = i * 3 + k, [x, z] = ELM_AIR[j];
-  p.x = x + Math.sin(t * 0.21 + j) * 3; p.z = z + Math.cos(t * 0.17 + j * 2) * 3; p.y = 19.5 + (j * 5) % 3 + Math.sin(t * 0.3 + j) * 1.2; p.scale = 0.75; p.yaw = t * 0.16 + j; p.roll = Math.sin(t * 0.5 + j) * 0.05;
+  const j = i * 3 + k, [x, z, up = 0] = ELM_AIR[j];
+  p.x = x + Math.sin(t * 0.21 + j) * 3; p.z = z + Math.cos(t * 0.17 + j * 2) * 3; p.y = 19.5 + up + (j * 5) % 3 + Math.sin(t * 0.3 + j) * 1.2; p.scale = 0.75; p.yaw = t * 0.16 + j; p.roll = Math.sin(t * 0.5 + j) * 0.05;
 } });
 // The college band, in ranks of three, marches round a ring on each of these lawns: its middle and radius.
 export const ELM_LAWNS = [[-132, -340, 6], [-187.6, -515.4, 5.6], [228, 76, 6], [-84, -80, 6], [-36, -196, 4.6], [262, -516, 4.4]];
@@ -423,18 +424,17 @@ export const ELM_DRESS: CityDress = {
       s.aux.set(0, 0, -2); s.cyl(0, CURB_H + 2.98, 0, 0.72, 0.18, 0xfff0c0, 8); s.aux.set(0, 0, -1);
       s.cone(0, CURB_H + 3.5, 0, 0.9, 0.9, ELM_COPPER, 8); s.ico(0, CURB_H + 4.02, 0, 0.14, ELM_GOLD);
     },
-    // What a wall that faces a street wears from a person's feet to a storey's height, where the stops'
-    // cameras look: bays of brick that glow after dark, each with a poster, a banner or a lantern. Its
-    // frame stands at the wall, and each of `p` is a bay's place along it and what hangs there.
+    // What hangs on a wall that faces a street, from a person's feet to a storey's height, and glows after
+    // dark: a poster, or two banners under a lantern. Its frame stands at the wall, and each of `p` is a
+    // place along it and what hangs there.
     elmWall(r, _g, s) {
+      const y = CURB_H;
       for (const [x, i] of r.p as number[][]) {
-        const y = CURB_H, pic = i < 4 ? ELM_WALL[i] : elmBanner(i - 4);
-        if (r.c) s.quad([x + 1.12, y + 0.2, -0.03], [x - 1.12, y + 0.2, -0.03], [x - 1.12, y + 3.02, -0.03], [x + 1.12, y + 3.02, -0.03], r.c as number, -6);
-        if (i < 4) { s.box(x, y + 1.85, -0.08, 1.96, 1.76, 0.08, ELM_GOLD); elmPic(s, x + 0.9, -0.14, x - 0.9, -0.14, y + 1.05, y + 2.65, pic); }
-        else { for (const k of [-0.57, 0.57]) elmPic(s, x + k + 0.43, -0.16, x + k - 0.43, -0.16, y + 0.5, y + 2.89, k < 0 ? pic : elmBanner((i - 3) % 4)); elmBead(s, x, y + 2.55, -0.3, 0.2, ELM_LIGHT); }
+        if (i < 4) { s.box(x, y + 1.85, -0.08, 1.96, 1.76, 0.08, ELM_GOLD); elmPic(s, x + 0.9, -0.14, x - 0.9, -0.14, y + 1.05, y + 2.65, ELM_WALL[i]); }
+        else { for (const k of [-0.57, 0.57]) elmPic(s, x + k + 0.43, -0.16, x + k - 0.43, -0.16, y + 0.5, y + 2.89, elmBanner((k < 0 ? i : i + 1) % 4)); elmBead(s, x, y + 2.55, -0.3, 0.2, ELM_LIGHT); }
       }
     },
-    // A star in a ring, laid in the pavement where the crews work. It shines after dark.
+    // A star in a ring, laid in the pavement. It shines after dark.
     elmPave(r, g) {
       const P = (a: number, q: number, y: number) => [Math.cos(a) * q, CURB_H + y, Math.sin(a) * q], c = r.c ? [ELM_GOLD, ELM_MAROON] : [ELM_MAROON, ELM_GOLD], up: ElmP = [0, 1, 0];
       const n0 = g.mark(); g.aux.set(0, 0, -6);
@@ -444,18 +444,14 @@ export const ELM_DRESS: CityDress = {
       g.aux.set(0, 0, -1);
       g.fineFrom(n0);
     },
-    // A dock's front: a poster on each door no truck uses, the college's name over the others, banners between the doors over an owl on the platform's face, and lanterns over them.
+    // A dock's front: the college's name over the first door trucks use, and at each such door lanterns over it and a banner either side.
     elmDock(r, _g, s) {
       const L = r.L as DockLayout, P = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = Math.floor(L.look * 97);
-      const pic = (a: number, w: number, y0: number, y1: number, q: number[], n = L.wall - 0.17) => { const [x0, z0] = frontPt(L.side, a - w / 2, n), [x1, z1] = frontPt(L.side, a + w / 2, n), [ox, oz] = frontPt(L.side, a, n - 1), [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2]; if ((z0 - z1) * (ox - mx) + (x1 - x0) * (oz - mz) > 0) elmPic(s, x0, z0, x1, z1, y0, y1, q); else elmPic(s, x1, z1, x0, z0, y0, y1, q); };
-      const gap = L.bays.length > 1 ? (L.bays[1] - L.bays[0] - dw) : 2, bw = Math.min(0.95, gap - 0.5);
-      L.bays.forEach((a, i) => {
-        if (!used.includes(i)) { const h = Math.min(H - 0.4, dw * 0.86); pic(a, h * 1.12, P + 0.25, P + 0.25 + h, ELM_WALL[(v + i) % 4]); }
-        else pic(a, 3.6, P + H + 0.82, P + H + 1.6, ELM_PIC.name);   // (over the lanterns, and under the dock's own sign)
-        const m = a + (dw + gap) / 2;
-        if (bw > 0.4 && m + 0.5 < L.a1) { pic(m, bw, P + 0.5, P + 0.5 + bw * 2.78, elmBanner(v + i & 3)); pic(m, 0.95, 0.2, 1.06, ELM_PIC.owl, L.edge - 0.05); }
-        for (const k of [-0.5, 0, 0.5]) { const [x, z] = frontPt(L.side, a + k * dw, L.wall - 0.4); elmBead(s, x, P + H + 0.55 - (k ? 0 : 0.2), z, 0.2, k ? ELM_LIGHT : 0xff7a5a); }
-      });
+      const pic = (a: number, w: number, y0: number, y1: number, q: number[]) => { const n = L.wall - 0.17, [x0, z0] = frontPt(L.side, a - w / 2, n), [x1, z1] = frontPt(L.side, a + w / 2, n), [ox, oz] = frontPt(L.side, a, n - 1), [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2]; if ((z0 - z1) * (ox - mx) + (x1 - x0) * (oz - mz) > 0) elmPic(s, x0, z0, x1, z1, y0, y1, q); else elmPic(s, x1, z1, x0, z0, y0, y1, q); };
+      const step = L.bays.length > 1 ? L.bays[1] - L.bays[0] : dw + 2, bw = Math.min(0.95, step - dw - 0.5);
+      pic(L.bays[used[0]], 3.6, P + H + 0.82, P + H + 1.6, ELM_PIC.name);   // (over the lanterns, and under the dock's own sign)
+      for (const i of used) for (const k of [-0.5, 0, 0.5]) { const [x, z] = frontPt(L.side, L.bays[i] + k * dw, L.wall - 0.4); elmBead(s, x, P + H + 0.55 - (k ? 0 : 0.2), z, 0.2, k ? ELM_LIGHT : 0xff7a5a); }
+      for (const i of new Set(used.flatMap((u) => [u - 1, u]))) { const m = (L.bays[0] ?? 0) + (i + 0.5) * step; if (bw > 0.4 && m > L.a0 + 0.5 && m + 0.5 < L.a1 && i >= 0) pic(m, bw, P + 0.5, P + 0.5 + bw * 2.78, elmBanner(v + i & 3)); }
     },
     // A lamp with two globes beside a campus path.
     elmPost(_r, _g, s) {

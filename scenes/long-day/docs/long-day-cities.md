@@ -493,8 +493,7 @@ and each chunk given one costs a draw call, so only the Rialto uses it.
 #### Elm Grove
 
 Elm Grove is a college town of red brick, pale stone and slate under tall elms, hung with the
-college's maroon and gold. Trim, streetlights and elms carry the look on nearly every street, and the
-college's towers stand out over the roofs.
+college's maroon and gold. Trim, streetlights and elms carry the look, and the college's towers stand out over the roofs.
 
 1. The stock street trees are elms (`elmTree`), and more stand between them on the streets the truck
    uses most, so that the two rows make an avenue. A crown stays 5.3 m or more from the street's
@@ -506,15 +505,14 @@ college's towers stand out over the roofs.
 2. The trim gives shops and halls brick gables, stone copings, pennants and cupolas. It gives houses
    porches or tall white columns. It is all in the solid batch, since a waving flag would add a draw
    call to each chunk that has no signals.
-3. The walls, docks and pavements the trucks stop at have recipes of their own, since a chunk that
-   is already full draws no trim. `elmWall` hangs posters, banners and lanterns on each wall that
-   looks on a street, from a person's feet to a storey's height and clear of the doors. `elmDock`
-   hangs banners between a dock's doors, a poster on each door no truck uses and the college's name
-   over the others. `elmPave` lays stars in the pavement along the stops and the busiest streets.
-   All of them shine after dark.
-4. The college's owl stands on plinths along the pavements in ten paint schemes. It has a face on
-   each side and is turned towards the traffic. Five giant ones stand on park lawns and on the two
-   roundabout islands.
+3. Posters and banners hang here and there on the walls of shops and works (`elmWall`), clear of the
+   doors. Each is 20 m or more from the next, and none of the same kind is within 50 m. A dock has the
+   college's name, lanterns and banners at the doors its trucks use (`elmDock`). Stars lie in the
+   pavements of the busiest shopping streets (`elmPave`), 40 m or more apart. All of them shine after
+   dark, and they are recipes of their own because a chunk that is already full draws no trim.
+4. The college's owl stands on plinths along the pavements in ten paint schemes, 90 m or more apart. It
+   has a face on each side, and the front one looks to the road, turned a little to the traffic. Five
+   giant ones stand on park lawns and on the two roundabout islands.
 5. The landmarks are towers of three kinds, which rise at the ends of the streets the trucks drive
    most (`ELM_TOWERS`): a clock tower, a white steeple and a drum under a copper dome. The movers
    are the college band on its lawns (`ELM_LAWNS`) and hot-air balloons that ride at tethers beside
