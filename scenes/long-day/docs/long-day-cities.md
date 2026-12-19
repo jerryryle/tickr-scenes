@@ -576,25 +576,26 @@ of the cranes, gantries and strings keep out of the trees' crowns.
 
 #### Pleasantville
 
-Pleasantville is a small town in the 1950s, mad about the space age and about its supper. Its trim
-carries most glances, because half of them are stops, where the camera is low and close to a wall.
+Pleasantville is a small town in the 1950s, mad about the space age and about its supper. Its shops and
+landmarks are bright, and the plain coloured walls of its works lie between them.
 
 1. **Trim and lamps** are on every street. Houses have striped awnings, and park pavilions have striped
-   tent roofs. Shops have a checkered fascia with a lit tube and a fin, and lights in their windows at
-   the height of a truck at the kerb. Works have starbursts and boomerangs painted from near the
-   ground up, with the town's pictures between them: a rocket, a record, an atom and a sundae
-   (`pleArt`). All shine after dark. Houses have bulbs along the awning, and a lit door, lanterns and
-   a picture low beside it. The trim dresses a building's front alone, so
-   the dressing script gives a corner shop's other street wall a front of its own (`pleSide`).
-2. **Recipes** follow the streets the truck drives most: bunting over the road, signs that spell a
+   tent roofs. Shops have a checkered fascia with a lit tube and a fin, and a band of checks along the
+   foot that stops either side of the door. Houses have bulbs along the awning, and a lit door and
+   lanterns. Works, warehouses and docks have no trim. The trim dresses a building's front alone, so the
+   dressing script gives a corner shop's other street wall a front of its own (`pleSide`).
+2. **Pictures** (`pleArt`) are a starburst, a rocket, a boomerang, a record, a sundae and an atom, and
+   they shine after dark. The dressing script puts a giant one beside the door of a few works, far
+   apart, and one in a window of some shops. It keeps two of the same picture streets apart.
+3. **Recipes** follow the streets the truck drives most: bunting over the road, signs that spell a
    word, drinks machines, telephone boxes, picket fences, carports with finned cars, and giant food
    and rockets on the roofs. A third of the roof things turn.
-3. **Tall signs** (`PLE_TALL` in `src/city-mainstreet/pleasantville-look.ts`) stand all over town: a
+4. **Tall signs** (`PLE_TALL` in `src/city-mainstreet/pleasantville-look.ts`) stand all over town: a
    cone, a doughnut, a television and others on striped masts, with a milkshake for a water tower
    (`PLE_TOWER`). The dressing script reads the same lists to clear their yards.
-4. **Landmarks** are the Starlite drive-in, whose screen plays the city's four painted frames, the
+5. **Landmarks** are the Starlite drive-in, whose screen plays the city's four painted frames, the
    Comet diner, the bandstand, the rocket playground and the Rialto picture house.
-5. **Movers** are three flying saucers with green beams, carhops on skates, the turning signs and the
+6. **Movers** are three flying saucers with green beams, carhops on skates, the turning signs and the
    searchlights of the drive-in and the Rialto.
 
 Most signs are lettered in the solid batch with `pleWord`. Few of the town's chunks have a lamp batch,
