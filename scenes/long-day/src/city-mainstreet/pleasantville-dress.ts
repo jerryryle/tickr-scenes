@@ -8,7 +8,6 @@ import { CITY_TRIM } from "../contents.ts";
 import type { Recipe, Trim } from "../contents.ts";
 import { DC, NEON_FONT, frontDoor, overhead, pavementObstacle } from "../decor.ts";
 import { panelTile } from "../facadetiles.ts";
-import { DOCK_DEPTH, DOCK_PLATFORM } from "../facilities.ts";
 import { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
 import { PLE_TALL, PLE_TOWER } from "./pleasantville-look.ts";
@@ -23,8 +22,8 @@ const PLE_PAINTS = [0x35b3ad, 0xf47fa4, 0xe8473c, 0xf5c542, 0x6fb7e8, 0xf6ecd2];
 // What `fn` draws shines in its own colour after dark (facade.ts, aux.z -6), or as a warm lamp (-2).
 function pleGlow(s: Batch, fn: () => void, tag = -6) { s.aux.set(0, 0, tag); fn(); s.aux.set(0, 0, -1); }
 const PLE_FOUR = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
-// With a third of its chunk's allowance of trim gone, a building has less, so that every one has some.
-const pleLean = () => CITY_TRIM.used > 1000;
+// Once its chunk has drawn this many triangles of trim, a building has less: a shop no fin or bulbs, a house no lanterns.
+const pleLean = (most: number) => CITY_TRIM.used > most;
 
 // A word in strokes `w` thick, centred on (x, y) and reading along (dx, dz), its letters h tall; after dark
 // it shines. (Most of the town's signs are drawn in the solid batch, since few of its chunks have a lamp
@@ -74,7 +73,6 @@ const PLE_ARTS: [number, ...number[]][][] = [
 ];
 // Picture q, r m in size, lit after dark: 0 and 2 are a starburst and a boomerang in `c`.
 function pleArt(s: Batch, W: PleWall, q: number, u: number, y: number, r: number, out: number, c: number) {
-  if (q > 2 && pleLean()) q -= 3;   // (the dear ones are the last three)
   if (!q) return pleBurst(s, W, u, y, r, out, c);
   if (q === 2) return pleBoom(s, W, u, y - r * 0.5, r * 1.1, 1.27, out, c, true);
   if (q === 5) for (const k of [-1, 1]) for (let i = 0; i < 8; i++) pleFan(s, W, [[i, 1], [i + 1, 1], [i + 1, 0.86], [i, 0.86]].map(([j, m]) => { const a = Math.cos(j * Math.PI / 4) * m * r, b = Math.sin(j * Math.PI / 4) * m * r * 0.38; return [u + a * 0.85 - b * 0.53 * k, y + a * 0.53 * k + b * 0.85]; }), out + 0.02 * k + 0.02, k > 0 ? PLE.cream : PLE.yel, true);
@@ -84,17 +82,6 @@ function pleArt(s: Batch, W: PleWall, q: number, u: number, y: number, r: number
     else pleFan(s, W, p.flatMap((x, n): [number, number][] => n % 2 ? [] : [[u + x * r, y + p[n + 1] * r]]), o, d, true);
   });
 }
-// A long blank wall, from `lo` up to `hi`: ovals in candy colours, each with one of the pictures, the next
-// along from its neighbour's, and boomerangs between them.
-function pleMural(s: Batch, W: PleWall, lo: number, hi: number, rnd: () => number, from = 0, to = W.L) {
-  const h = hi - lo, w = to - from, n = Math.max(1, Math.min(4, Math.round(w / 6))), cols = [PLE.red, PLE.turq, PLE.yel, PLE.pink, PLE.cream, PLE.blue], k0 = Math.floor(rnd() * 6), j = Math.floor(rnd() * 6);
-  for (let i = 0; i < n; i++) {
-    const u = from + w * (i + 0.5) / n, y = lo + h * (0.42 + 0.1 * rnd()), r = Math.min(h * 0.55, w / n * 0.4), c = cols[(k0 + i) % 6], d = cols[(k0 + i + 2) % 6];
-    if ((i + j) % 6 !== 2) { pleDisc(s, W, u, y, r * 1.2, r * 0.85, 0.03, c, false); pleArt(s, W, (i + j) % 6, u, y, r * 0.74, 0.067, c === PLE.cream || c === PLE.yel ? PLE.red : PLE.cream); }
-    else { pleBoom(s, W, u, y - r * 0.3, r * 1.15, Math.PI / 2 + (rnd() - 0.5), 0.03, c, true); pleBurst(s, W, u, y - r * 0.2, r * 0.42, 0.06, d); }
-  }
-}
-
 // ---- giant things ----------------------------------------------------------------------------------
 // Each stands on the origin about 4 m tall, and is the same from its front and its back, so that it can
 // turn or be passed on either side. They shine after dark.
@@ -192,14 +179,13 @@ function pleHouse(s: Batch, rnd: () => number, t: Trim) {
   pleAwning(s, W, 0.3, W.L - 0.3, y, 1.15, c);
   // After dark it has bulbs along the awning, a lit frame round its door, a lantern either side of the
   // step and a picture in lights beside them, all as low as a truck at the kerb sees.
-  const n = Math.max(1, Math.round(W.L / 3.4)), u = W.L * (Math.floor(n / 2) + 0.5) / n, v = u > W.L / 2 ? u - 2.1 : u + 2.1;
+  const n = Math.max(1, Math.round(W.L / 3.4)), u = W.L * (Math.floor(n / 2) + 0.5) / n;
   pleBulbs(s, W, 0.4, W.L - 0.4, y - 0.95, 1.19, 0.9);
   for (const k of [-1, 1]) {
     pleRect(s, W, u + k * 0.8 - 0.09, CURB_H + 0.05, u + k * 0.8 + 0.09, CURB_H + 2.35, 0.17, 0xffdc90, true);
-    if (pleLean()) continue;
+    if (pleLean(850)) continue;
     const [x, , z] = W.at(u + k * 1.25, 0, 1.3); s.box(x, CURB_H + 0.4, z, 0.12, 0.8, 0.12, PLE.cream); pleGlow(s, () => s.box(x, CURB_H + 0.98, z, 0.36, 0.42, 0.36, 0xffe6a0));
   }
-  if (v > 0.7 && v < W.L - 0.7) pleArt(s, W, Math.floor(rnd() * 6), v, CURB_H + 1.6, 0.62, 0.145, c);
 }
 function pleShop(r: Recipe, s: Batch, rnd: () => number, t: Trim) {
   const W = pleWall(t, t.front), L = W.L, k = Math.floor(rnd() * 3), c = [PLE.red, PLE.turq, 0xe0559a][Math.floor(rnd() * 3)], d = [PLE.yel, PLE.cream, PLE.yel][k], top = t.top;
@@ -207,7 +193,7 @@ function pleShop(r: Recipe, s: Batch, rnd: () => number, t: Trim) {
   // A fascia with a chrome lip above the roof's edge, checks along it and a tube of light over it.
   const P = W.at, slab = (u0: number, y0: number, u1: number, y1: number, o0: number, o1: number, col: number) => { const a = P(u0, y0, o0), b = P(u1, y1, o1); s.span(Math.min(a[0], b[0]), y0, Math.min(a[2], b[2]), Math.max(a[0], b[0]), y1, Math.max(a[2], b[2]), col); };
   slab(0.04, top - 0.72, L - 0.04, top + 0.72, 0.03, 0.34, c);
-  const lean = pleLean();
+  const lean = pleLean(700);
   if (k !== 1 && !lean) pleChecks(s, W, 0.06, L - 0.06, top - 0.66, 0.46, 2, k ? PLE.ink : c, 0.37);
   pleGlow(s, () => slab(0.04, top + 0.74, L - 0.04, top + 0.9, 0.08, 0.4, k === 2 ? 0x46e0d8 : 0xff5a6a));
   // At one end a fin rises from the pavement's height over the roof, with a star or an arrow's bulbs.
@@ -221,21 +207,6 @@ function pleShop(r: Recipe, s: Batch, rnd: () => number, t: Trim) {
   // Checks along its foot, with a gap at the door its block's file lists on it (the crew walks through there).
   const [v, w] = frontDoor(r.at, t.x0, t.x1, t.z0) ?? [0, 0], q = w && w + 0.2;
   for (const [a, e] of [[0.1, v - q], [v + q || 0.1, L - 0.1]]) if (e - a > 0.42) pleChecks(s, W, a, e, CURB_H + 0.04, 0.42, 1, k ? PLE.ink : c, 0.155);
-  // On the glass of each bay, at the height a truck at the kerb sees, a picture in lights.
-  const m = Math.max(1, Math.round(L / 3.4)), j = Math.floor(rnd() * 6);
-  for (let i = 0; i < m; i++) {
-    const u = L * (i + 0.36) / m, d = u - v, o = q + 0.8;   // (beside the door, if there is one)
-    pleArt(s, W, (i + j) % 6, q && Math.abs(d) < o ? v + Math.sign(d) * o : u, CURB_H + 2.25, 0.8, 0.145, [PLE.red, PLE.turq, PLE.pink, PLE.yel][(i + k) % 4]);
-  }
-}
-// A works: checks along its top and its foot, and the patterns either side of its door, from near the
-// ground up, since a truck at the kerb stands under them. `door` is how far along its front the door is.
-function pleWorks(s: Batch, rnd: () => number, t: Trim, door: number, lo = CURB_H + 1.0) {
-  const W = pleWall(t, t.front), c = [PLE.red, PLE.turq, PLE.ink][Math.floor(rnd() * 3)];
-  if (t.top < 5) return;
-  pleChecks(s, W, 0.05, W.L - 0.05, t.top - 0.82, 0.8, 1, c);
-  for (const [a, b] of door < 0 ? [[0.3, W.L - 0.3]] : [[0.3, door - 1.2], [door + 1.2, W.L - 0.3]]) if (b - a > 1.5) { if (door >= 0) pleChecks(s, W, a, b, CURB_H + 0.05, 0.6, 1, c, 0.155); pleMural(s, W, lo, t.top - 0.9, rnd, a, b); }
-  for (const f of [(t.front + 1) % 4, (t.front + 3) % 4]) { const V = pleWall(t, f); if (V.L > 7) pleMural(s, V, CURB_H + 1.2, t.top - 0.5, rnd); }
 }
 // A striped tent roof over the corners `q`, each side in n stripes, its peak h over (cx, y, cz).
 function pleTent(s: Batch, q: number[][], n: number, cx: number, y: number, cz: number, h: number, c: number) {
@@ -251,8 +222,7 @@ function plePavilion(s: Batch, rnd: () => number, t: Trim) {
 function pleLot(r: Recipe, _g: Batch, s: Batch, rnd: () => number, t: Trim) {
   if (r.use === "house") pleHouse(s, rnd, t);
   else if (r.use === "pavilion") plePavilion(s, rnd, t);
-  else if (r.use === "works") { const L = t.x1 - t.x0, n = Math.max(1, Math.round(L / 3.4)); pleWorks(s, rnd, t, n > 1 ? L - L * Math.round(n / 2) / n : L / 2); }
-  else pleShop(r, s, rnd, t);
+  else if (r.use !== "works") pleShop(r, s, rnd, t);   // (a works is plain metal, and some have a picture: pleArt)
 }
 
 // ---- the streetlight --------------------------------------------------------------------------------
@@ -272,6 +242,12 @@ function pleLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
 const PLE_WORDS = ["MALTS", "EATS", "SODA", "TOYS", "PIES", "HATS", "SHOES", "DRUGS", "CAFE", "BOWL", "RADIO", "DANCE"];
 const PLE_DRAWS: CityDress["draws"] = {
   pleSide(r, _g, s, rnd) { const h = r.w as number / 2, top = r.top as number; pleShop(r, s, rnd, { x0: -h, x1: h, z0: 0, z1: 1, top, high: top, front: 2 }); },
+  // One of the town's pictures: in a shop's window, or giant on an oval (`bg`) on a works' wall.
+  pleArt(r, _g, s) {
+    const W = pleWall({ x0: -5, x1: 5, z0: 0, z1: 1, top: 0, high: 0, front: 2 }, 2), q = r.r as number, y = r.y as number;
+    if (r.bg !== undefined) pleDisc(s, W, 5, y, q * 1.6, q * 1.15, 0.03, r.bg as number, false, 14);
+    pleArt(s, W, r.what as number, 5, y, q, r.bg !== undefined ? 0.067 : 0.145, r.c as number);
+  },
   pleRoof(r, _g, s) {
     const y = r.y as number, h = r.h as number;
     if (r.turn) { s.cyl(0, y + 0.5, 0, 0.16, 1.0, PLE.chrome, 6); s.cyl(0, y + 0.1, 0, 0.8, 0.2, PLE.red, 8); return; }   // (its head is a mover's)
@@ -406,12 +382,6 @@ export const PLE_DRESS: CityDress = {
   draws: PLE_DRAWS,
   trim: {
     lotBuilding: pleLot,
-    dock(_r, _g, s, rnd, t) { 
-      const W = pleWall(t, t.front), y = t.top; pleChecks(s, W, 0.05, W.L - 0.05, y - 1.0, 0.45, 2, PLE.red, 0.1);
-      pleChecks(s, W, 0.05, W.L - 0.05, 0.04, (DOCK_PLATFORM - 0.14) / 2, 2, PLE.red, DOCK_DEPTH + 0.015);   // (the platform's face, where the trucks back up)
-      for (const u of [0.4, W.L * 0.68]) pleMural(s, W, y - 3.2, y - 1.1, rnd, u, u + W.L * 0.3);   // (either side of its sign)
-       for (const f of [1, 2, 3]) pleMural(s, pleWall(t, (t.front + f) % 4), 2.2, t.top - 1.1, rnd); },
-    warehouse(_r, _g, s, rnd, t) { pleWorks(s, rnd, t, -1, CURB_H + 5.2); },
     shop: (r, _g, s, rnd, t) => pleShop(r, s, rnd, t),
   },
   lamp: pleLamp,

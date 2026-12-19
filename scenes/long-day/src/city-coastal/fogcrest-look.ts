@@ -14,7 +14,7 @@ export const FOG_LOOK: CityLook = {
   },
   roofs: [0x3d424b, 0x4d3a3f, 0x46545a], gables: [0x3d424b, 0x55343f, 0x2a5a5c, 0x7a3040],
   awnings: [0x9c2438, 0x1f6f70, 0xf0e2c0, 0xd8a53a],
-  trees: { kinds: ["broad", "conifer", "conifer"], greens: [0x3f8050, 0x2e7f58, 0x3a8a94], seasons: { spring: [0xe89ac0, 0x2e7f58, 0x58a060], autumn: [0xd8702c, 0x2e7f58, 0xc0384a] } },
+  trees: { kinds: ["broad", "conifer", "conifer"], greens: [0x3f8050, 0x24603f, 0x3a8a94], seasons: { spring: [0xe89ac0, 0x24603f, 0x58a060], autumn: [0xd8702c, 0x24603f, 0xc0384a] } },
   grass: 0x4f9450, pavers: 0xa39aa0,
   sky: 0x3f86d0, backdropColor: 0x6f8fa8, neon: 0, fireEscapes: false,
   weather: { fog: 0.4, rain: 0.6, storm: 0.5 },
@@ -27,7 +27,7 @@ export const FOG_LOOK: CityLook = {
 // Where its landmarks stand, [x, z, turn]: its dressing script clears the trees from round them.
 export const FOG_AT = {
   bridge: [-51, 339, 0] as [number, number, number], hall: [-134.5, -291.5, 0] as [number, number, number],
-  octopus: [-169, 638, 0.4] as [number, number, number], round: [51, -333, 0] as [number, number, number],
+  round: [51, -333, 0] as [number, number, number],
 };
 
 // The rows of shops, by the x of their frames, in the chunks whose stock buildings take all the
@@ -37,17 +37,11 @@ export const FOG_FULL = [145.79, 501.63, 144.43, -318.03, 140.45, -291, 149.83, 
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
 // name starts with "fog" and then a capital.
 export const FOG_FIELDS: Record<string, string[]> = {
-  fogSide: ["w", "top", "use", "part"],   // the side wall of a corner building on its other street: its width, its height, whose front it wears, and 1 for a stretch of a wall
+  fogStore: ["w", "top"],            // a shop's front on a building in FOG_FULL: its width and its height
   fogGarage: ["side"],               // the stair tower on a garage's roof
-  fogShoal: ["half", "c"],           // paper fish and whales on a string across a street
-  fogPortal: ["half"],               // a small red bridge's tower over a street, its cables strung with bulbs
-  fogTub: ["c"],                     // a tub of hydrangeas and a globe lamp on the pavement
-  fogWalk: ["f"],                    // a picture set in the pavement
-  fogGarden: ["n", "c"],             // hydrangeas behind a red railing, n m long
-  fogTopiary: ["c"],                 // a hedge clipped into a whale
-  fogRoof: ["what", "y"],            // a thing on a flat roof, y m up
+  fogShoal: ["half", "c"],           // paper fish on a string across a street
+  fogTub: ["c"],                     // a tub of hydrangeas on the pavement
   fogBridge: ["side"],               // a side of the red bridge's deck
   fogHall: [],                       // the glasshouse's garden
   fogRound: [],                      // the carousel's pavilion
-  fogMast: ["r"],                    // flowers round the foot of a landmark r m across
 };

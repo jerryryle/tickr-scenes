@@ -90,6 +90,10 @@ export class Batch {
   box(x: number, y: number, z: number, w: number, h: number, d: number, color = 0xffffff, rotY = 0) {
     this.emit(batchTemplate("box", () => new THREE.BoxGeometry(1, 1, 1)), x, y, z, color, rotY, 0, 0, w, h, d);
   }
+  // A box's top alone, for a painted line whose sides are too low to see.
+  boxTop(x: number, y: number, z: number, w: number, h: number, d: number, color: number, rotY = 0) {
+    this.emit(batchTemplate("boxTop", () => { const g = new THREE.BoxGeometry(1, 1, 1); g.setIndex([...g.index!.array].filter((_, i) => Math.floor(i / 6) === 2)); return g; }), x, y, z, color, rotY, 0, 0, w, h, d);
+  }
   // A box without one side (0 +x, 1 -x, 2 its top, 3 its foot, 4 +z, 5 -z), for one that has that side inside
   // another piece or flat on it.
   boxOpen(side: number, x: number, y: number, z: number, w: number, h: number, d: number, color: number, rotY = 0) {
@@ -476,16 +480,6 @@ export class Batch {
   dropInside(n0: number, x: number, y: number, z: number, r: number, sy = 1) {
     const { pos } = this, q = r * 0.79, cy = y + this.dy, inside = (k: number) => ((pos[k] - x) / q) ** 2 + ((pos[k + 1] - cy) / (q * sy)) ** 2 + ((pos[k + 2] - z) / q) ** 2 < 1;
     this.drop(n0, (i) => inside(i) && inside(i + 3) && inside(i + 6));
-  }
-  // Takes out the triangles written since mark n0 whose fronts no eye on the y axis between heights 0 and
-  // `hi` can see: a skyline's, whose camera stays there (backdrop.ts sync).
-  dropAway(n0: number, hi = 1e6) {
-    const P = this.pos;
-    this.drop(n0, (i) => {
-      const ax = P[i + 3] - P[i], ay = P[i + 4] - P[i + 1], az = P[i + 5] - P[i + 2], bx = P[i + 6] - P[i], by = P[i + 7] - P[i + 1], bz = P[i + 8] - P[i + 2];
-      const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, d = x * P[i] + y * P[i + 1] + z * P[i + 2];
-      return d >= 0 && d >= y * hi;
-    });
   }
   // `under` leaves out the faces that look straight down from no higher than that: an eye above them
   // never sees them, and most lie on the ground. It is a height, or on uneven ground the height at (x, z),

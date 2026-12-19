@@ -98,8 +98,6 @@ export class CityMovers {
   private marks: CityMark[] = []; private markPlan: CityPlan | null = null;
   private markGeos: { solid: THREE.BufferGeometry[]; light: THREE.BufferGeometry[]; map: ReturnType<typeof OCCLUSION.add>[] } = { solid: [], light: [], map: [] };
   private markMeshes: THREE.Mesh[] = [];
-  private markBalls: THREE.Sphere[] = [];   // (one round each landmark and its lights, in the world group's frame)
-  private readonly frustum = new THREE.Frustum(); private readonly ball = new THREE.Sphere();
   private tops: { x: number; z: number; top: number }[] = [];   // (where the landmarks stand tall, for what flies: clearOver)
   private readonly markFog = { solid: { value: 1 }, light: { value: 1 } };
   private readonly markMat: THREE.Material; private readonly markLight: THREE.MeshBasicMaterial;
@@ -151,7 +149,7 @@ export class CityMovers {
     for (const m of this.markMeshes) { m.removeFromParent(); m.geometry.dispose(); }
     for (const g of [...this.markGeos.solid, ...this.markGeos.light]) g.dispose();
     for (const f of this.markGeos.map) OCCLUSION.remove(f);
-    this.batches = []; this.shapes.clear(); this.markMeshes = []; this.markGeos = { solid: [], light: [], map: [] }; this.tops = []; this.markBalls = [];
+    this.batches = []; this.shapes.clear(); this.markMeshes = []; this.markGeos = { solid: [], light: [], map: [] }; this.tops = [];
   }
   // The city's batches, once every shape is drawn.
   private gather(all: CityMover[]) {
@@ -181,7 +179,7 @@ export class CityMovers {
         if (y > (cells.get(k) ?? 30)) cells.set(k, y);
       }
       g.setAttribute("aLow", new THREE.BufferAttribute(low, 1));
-      list.push(g); g.computeBoundingSphere(); this.markBalls.push(g.boundingSphere!.clone());
+      list.push(g);
       if (list !== this.markGeos.solid) continue;
       for (const [k, top] of cells) { const [x, z] = k.split(",").map(Number); this.tops.push({ x: x * 20, z: z * 20, top }); }
       this.markGeos.map.push(OCCLUSION.add(mesh, 0, 0, [], "mark", null, 0, "all"));
@@ -256,16 +254,6 @@ export class CityMovers {
       }
       mesh.visible = any;
     }
-  }
-
-  // Leaves the landmarks out of a frame that none of them is in, just before it is drawn. (They are drawn
-  // past the far plane (pastFar), so only the view's four sides count.)
-  cull(camera: THREE.PerspectiveCamera) {
-    if (!this.markMeshes.some((m) => m.visible)) return;
-    this.world.updateWorldMatrix(true, false); camera.updateMatrixWorld();
-    const F = this.frustum.setFromProjectionMatrix(this.mat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    if (this.markBalls.some((b) => { this.ball.copy(b).applyMatrix4(this.world.matrixWorld); return F.planes.slice(0, 4).every((p) => p.distanceToPoint(this.ball.center) >= -this.ball.radius); })) return;
-    for (const m of this.markMeshes) m.visible = false;
   }
 
   // The middle and radius of each copy drawn this frame, seen from `cam`, and of each landmark (its
