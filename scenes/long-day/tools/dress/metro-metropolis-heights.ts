@@ -71,11 +71,12 @@ for (const b of D.blocks) {
 // Market stalls behind the pavements. (Where the block has walls, only on ground deep enough to keep one off
 // the pictures on them.)
 let stalls = 0;
+const stood: [number, number][] = [], clearOf = (l: [number, number][], x: number, z: number, d: number) => l.every(([a, b]) => Math.hypot(a - x, b - z) > d);
 for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(b.id)) {
   const walls = b.recipes.some((r) => /^(mhe(Row|Shop|Court|Tower)|dock|warehouse|garage)$/.test(r.k));
   for (const st of D.strips(f, { depth: walls ? 3.8 : 2.4, min: 5, from: 0.6 })) {
     const n = Math.max(1, Math.min(4, Math.floor(st.len / 9))), [x, z, rot] = st.at;
-    for (let i = 0; i < n; i++) { const d = ((i + 0.5) / n - 0.5) * st.len; D.addToBlock(b.id, "mheStall", [x + Math.cos(rot) * d, z - Math.sin(rot) * d, rot], { v: stalls++ % 60, ...(quarter(x, z) ? { ct: 1 } : {}) }); }
+    for (let i = 0; i < n; i++) { const d = ((i + 0.5) / n - 0.5) * st.len, sx = x + Math.cos(rot) * d, sz = z - Math.sin(rot) * d; if (!clearOf(stood, sx, sz, 4)) continue; stood.push([sx, sz]); D.addToBlock(b.id, "mheStall", [sx, sz, rot], { v: stalls++ % 60, ...(quarter(x, z) ? { ct: 1 } : {}) }); }
   }
 }
 
@@ -84,7 +85,7 @@ for (const n of G.nodes) if (n.arms.length === 4 && n.arms.every((a) => D.street
 
 // The gates: the two timber gates at either end of Lantern Street, more where the truck enters the quarter,
 // and iron arches where the truck most often has one ahead of it, 12 to 120 m down the street it is driving.
-const gates: [number, number][] = [], clearOf = (l: [number, number][], x: number, z: number, d: number) => l.every(([a, b]) => Math.hypot(a - x, b - z) > d);
+const gates: [number, number][] = [];
 function gate(id: number, s: number, room: number, ct: boolean) {
   const st = D.streets[id], [mx, mz] = D.onStreet(id, s);
   if (st.tags.elevated || st.tags.freeway || st.len < 50 || !clearOf(gates, mx, mz, room)) return false;
@@ -111,14 +112,15 @@ for (let n = 0; n < 34 && sees.length;) {
 }
 console.log(`${gates.length} gates: one is 12 to 120 m ahead for ${(100 * seen.size / ahead.length).toFixed(1)}% of the driving`);
 
-// The strings hang from wall to wall, where the fronts on both sides are tall enough and no tree or gate is near.
+// The strings hang from wall to wall, where the fronts on both sides are tall enough for 0.9 m either way and
+// no tree or gate is near.
 let strings = 0;
-const wallAt = (id: number, s: number, k: number) => { for (let o = 9.1; o < 12.6; o += 0.5) { const [x, z] = D.onStreet(id, s, k * o); const y = D.topAt(x, z); if (y > 8) return [o, y]; } return null; };
+const wallAt = (id: number, s: number, k: number) => { for (let o = 9.1; o < 12.6; o += 0.5) { const y = Math.min(...[-0.9, 0, 0.9].map((d) => D.topAt(...(D.onStreet(id, s + d, k * o).slice(0, 2) as [number, number])))); if (y > 8) return [o, y]; } return null; };
 for (const [st] of D.busiest(420)) {
   if (st.tags.elevated || st.tags.freeway || st.len < 40) continue;
   const [mx, mz] = D.onStreet(st.id, st.len / 2), ct = quarter(mx, mz);
   let last = -99;
-  for (let s = 13; s < st.len - 13; s += 1) {
+  for (let s = 13.4; s < st.len - 13; s += 1) {
     if (s - last < (ct ? 11 : 24) || strings > 260) continue;
     const [x, z] = D.onStreet(st.id, s), A = wallAt(st.id, s, -1), B = wallAt(st.id, s, 1);
     if (!A || !B || !clearOf(gates, x, z, 9) || trees.some(([a, b]) => { const [u, n] = G.toStreet(st.id, a, b); return Math.abs(n) < 9 && Math.abs(u - s) < 2.4; })) continue;
