@@ -437,6 +437,45 @@ begins there counts as the edge's to its end. A short peak in town may also pass
 limits are the constants `GL_TRIS` and after in `tools/glance.ts`, and the tool prints `OVER BUDGET` for
 each one passed. The moments in town are too far apart to time a short peak, so the tool lists those.
 
+#### Red Rock's dressing
+
+Red Rock is a canyon town built among red rock, and the rock is its light after dark. Its drawing is in
+`src/city-desert/red-rock-dress.ts` and its places are in `tools/dress/desert-red-rock.ts`.
+
+1. **The landmarks** are the five buttes of the plan, the arch over Arch St, and 21 balanced rocks in the
+   yards between the streets and just outside the edge roads. They are marks (`RRK_BUTTES`, `RRK_ARCH`,
+   `RRK_SPIRES`), so each is seen over the roofs from across the town. The dressing script says how the
+   balanced rocks' places were chosen from what the director's cameras see. The arch's opening is wide
+   enough for the camera that glides past the truck (`rrkArch`), and no hoodoo
+   stands behind the pavement near it. After dark a second skin a little proud of the rock
+   lights up, brightest at its foot, as floodlights would light it.
+2. **The streets** have hoodoos, junipers, sage, red boulders, trail signs and banners in place of the
+   desert style's palms and grey rocks. Low stone walls carry lanterns and a line of light under the
+   coping, and strings of lanterns cross the busy streets. Two walls of fins, the Narrows, stand along
+   Canyon Road at its crest. Fins and hoodoos stand along the rim roads and round each butte.
+3. **The buildings** get a porch with an amber edge at each shop, red stone at the corners, chimneys and
+   copper lanterns. These are trim. A dock's pieces are a recipe in the dock's own frame (`rrkDock`),
+   since a dock's chunk can be too full for trim. It paints bands of rock over the doors and a canyon
+   (`rrkMural`) on the first unused door past each end of the doors that trucks use. Any door
+   between those stays plain. A dock whose every door is used has a trail sign's picture
+   on one of them. One picture hangs on the shop's wall beside a shallow dock, and one on each end wall.
+4. **The pictures** (`rrkPicture`) hang from 1 to 3 m up and glow from dusk on (the look's `glow`). There are
+   seven designs, and `rrkKind` gives neighbours on one wall or along one front different ones. A wall has
+   at most one, and no house has any. The trim hangs them on the fronts of every other shop, of works and
+   of towers. The script hangs them on the side walls that show to a street (`rrkPanel`), since trim
+   cannot tell which those are.
+5. **The skyline** is three rows of mesas. The nearest row, its spires and its arches have lit
+   faces in the backdrop's `glow` batch (`BackdropKit`), which comes up with the night. The skyline fades
+   in fog.
+6. **The banners** wave in the mesh of the traffic signals' lamps. They stand only in tiles that have
+   signals, since in any other tile that mesh would be a draw call more.
+7. **The balloons** are three hot-air balloons, each rising and sinking over its own field
+   (`RRK_FIELDS_AT`) and glowing after dark. They are the town's only movers.
+8. **The land** is red round the town, by the look's `townGround` in the season's shade,
+   in patches of two tones. It gives way in
+   patches to the desert's own sand across the ring of countryside (`buildOutskirts`), so there is no
+   line where the country road's land begins.
+
 **Golden Hollow.** Golden Hollow is a wine town, and its vines, fruit and lanterns are on every street
 so that a view of any corner of it has them. Trim carries most of this. A works is a gambrel barn. A shop
 has a vine arcade and tiles on its parapet. A house has a pergola or a row of vines along its front, and
@@ -1006,7 +1045,8 @@ in its spec.
    the Candles and Old Thumb, ringed at 15 m. Each stands in one level block, made by leaving out a
    junction and its four streets. Eight streets ring the block and four end at it. Shops line the ring,
    with a gap of `RR_GAP` opposite each street that ends there, and everything else keeps `RR_FOOT` off
-   the block's middle. The plan holds the land for the rock and does not draw it.
+   the block's middle. The plan holds the land for the rock, and the dressing draws it ("Red Rock's
+   dressing").
 3. **The terraces** fall 15 m for each lattice step out from a ring. Canyon Road crests at 30 m between
    Arch St and Window St (`RR_CREST`), where two strips along it are kept clear for rock walls
    (`RR_NARROWS`). Eighteen climbing streets are left out, which makes longer blocks.
