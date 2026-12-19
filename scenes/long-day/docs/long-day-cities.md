@@ -408,7 +408,9 @@ carries most glances, because half of them are stops, where the camera is low an
 1. **Trim and lamps** are on every street. Houses have striped awnings, and park pavilions have striped
    tent roofs. Shops have a checkered fascia with a lit tube and a fin, and lights in their windows at
    the height of a truck at the kerb. Works have starbursts and boomerangs painted from near the
-   ground up. The starbursts and tubes shine after dark. The trim dresses a building's front alone, so
+   ground up, with the town's pictures between them: a rocket, a record, an atom and a sundae
+   (`pleArt`). All shine after dark. Houses have bulbs along the awning, and a lit door, lanterns and
+   a picture low beside it. The trim dresses a building's front alone, so
    the dressing script gives a corner shop's other street wall a front of its own (`pleSide`).
 2. **Recipes** follow the streets the truck drives most: bunting over the road, signs that spell a
    word, drinks machines, telephone boxes, picket fences, carports with finned cars, and giant food
@@ -422,7 +424,7 @@ carries most glances, because half of them are stops, where the camera is low an
    searchlights of the drive-in and the Rialto.
 
 Most signs are lettered in the solid batch with `pleWord`. Few of the town's chunks have a lamp batch,
-and each chunk given one costs a draw call, so only the Rialto and the drive-in's ticket booth use it.
+and each chunk given one costs a draw call, so only the Rialto uses it.
 
 ### Named districts
 

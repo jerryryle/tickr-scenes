@@ -22,6 +22,8 @@ D.edit((r, { street }) => {
   const [x, z] = placeOf(r);
   if (yards.some(([a, b, q]) => Math.hypot(x - a, z - b) < q)) return false;
   if (r.k === "tree" && views.some(([a, b, q]) => Math.hypot(x - a, z - b) < q)) return false;
+  // (Nor between the rocket and the corner the truck sees it from, 300 -112.)
+  if (r.k === "tree") { const u = ((x - 300) * 25 - (z + 112) * 31) / 39.8, v = Math.abs((x - 300) * 31 + (z + 112) * 25) / 39.8; if (u > -2 && u < 40 && v < 6) { console.log(`a tree at ${x.toFixed(0)}, ${z.toFixed(0)} hid the rocket`); return false; } }
   if (street && r.k === "tree" && Math.hypot(x - RIALTO[0], z - RIALTO[1]) < 7) return false;   // (from under the Rialto's canopy)
 });
 D.addToBlock(245, "pleDrive", [346, 154, Math.PI / 2 - 0.0873]);
@@ -93,7 +95,7 @@ for (const b of D.buildings("lotBuilding")) {
 console.log(`${sides} side walls on another street`);
 
 // Giant things on the roofs near where the truck goes: food and play on the shops, the space age on the works.
-for (const [uses, kinds, count, w0] of [[["shop", "tower"], [0, 1, 2, 3, 4, 5, 6], 130, 4], [["works"], [7, 8, 9], 110, 4]] as const) {
+for (const [uses, kinds, count, w0] of [[["shop", "tower"], [0, 1, 2, 4, 5, 6], 130, 4], [["works"], [7, 8, 3], 110, 4]] as const) {
   const spots = D.buildings("lotBuilding").filter((b) => (uses as readonly string[]).includes(b.r.use as string) && b.w > 6 && b.d > 5 && !PLE_TALL.some(([x, z]) => Math.hypot(b.at[0] - x, b.at[1] - z) < 30)).map((b) => ({ b, x: b.at[0], z: b.at[1] }));
   const { picks, share } = D.bestSpots(spots, count, 38);
   let i = 0;

@@ -1,5 +1,5 @@
 // Pleasantville's own drawing (docs/long-day-cities.md, "A city's own dressing"): a drawer for each kind in
-// pleasantville-look.ts, its backdrop, its movers and its smoke. Every top-level name starts with "ple",
+// pleasantville-look.ts, its landmarks and its movers. Every top-level name starts with "ple",
 // "PLE" or "Ple", since the build joins all modules in one scope.
 import type { CityDress } from "../citydress.ts";
 import { MoverPath, moverBeam } from "../citymovers.ts";
@@ -17,11 +17,12 @@ import { NEON_CHASE } from "../signallamps.ts";
 
 const PLE = { red: 0xe0302a, turq: 0x19aaa4, pink: 0xff86ae, yel: 0xffc832, cream: 0xfff2d8, chrome: 0xd5dde2, steel: 0x7b868e, ink: 0x24262c, blue: 0x3f8fe0, orange: 0xff8a3a, tan: 0xd69a52, brown: 0x7a4526 };
 // The saucers' round over the middle of town, the drive-in and Main Street.
-const PLE_ROUND: [number, number][] = [[335, 150], [430, 130], [560, 60], [560, -200], [430, -330], [200, -300], [-60, -180], [-250, 60], [-180, 240], [-60, 160], [120, 130]];
+const PLE_ROUND: [number, number][] = [[335, 150], [560, 60], [560, -200], [430, -330], [200, -300], [-60, -180], [-250, 60], [-180, 240], [-60, 160]];
 const PLE_PAINTS = [0x35b3ad, 0xf47fa4, 0xe8473c, 0xf5c542, 0x6fb7e8, 0xf6ecd2];   // the finned cars'
 
 // What `fn` draws shines in its own colour after dark (facade.ts, aux.z -6), or as a warm lamp (-2).
 function pleGlow(s: Batch, fn: () => void, tag = -6) { s.aux.set(0, 0, tag); fn(); s.aux.set(0, 0, -1); }
+const PLE_FOUR = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
 const pleHash = (x: number, z: number) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
 
 // A word in strokes `w` thick, centred on (x, y) and reading along (dx, dz), its letters h tall; after dark
@@ -56,7 +57,7 @@ function pleChecks(s: Batch, W: PleWall, u0: number, u1: number, y0: number, q: 
   const n = Math.floor((u1 - u0) / q), w = (u1 - u0) / n;
   for (let r = 0; r < rows; r++) for (let i = r % 2; i < n; i += 2) pleRect(s, W, u0 + i * w, y0 + r * q, u0 + (i + 1) * w, y0 + (r + 1) * q, out + 0.025, c);
 }
-// The age's wall patterns: a starburst of crossed needles, a boomerang, and a kidney.
+// The age's wall patterns: a starburst of crossed needles, and a boomerang.
 function pleBurst(s: Batch, W: PleWall, u: number, y: number, r: number, out: number, c: number, lit = true) {
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 4 + Math.PI / 2, l = r * (i % 2 ? 0.66 : 1), k = r * 0.11, ca = Math.cos(a), sa = Math.sin(a);
@@ -67,18 +68,33 @@ function pleBoomerang(s: Batch, W: PleWall, u: number, y: number, r: number, a: 
   const P = (t: number, k: number): [number, number] => { const b = a + t * 1.15, w = r * (k ? 1 : 0.52 + 0.44 * t * t); return [u + Math.cos(b) * w, y + Math.sin(b) * w]; };
   for (let i = 0; i < 6; i++) { const t0 = i / 3 - 1, t1 = (i + 1) / 3 - 1; pleFan(s, W, [P(t0, 0), P(t0, 1), P(t1, 1), P(t1, 0)], out, c, lit); }
 }
-function pleKidney(s: Batch, W: PleWall, u: number, y: number, r: number, a: number, out: number, c: number) {
-  const p: [number, number][] = [];
-  for (let i = 0; i < 12; i++) { const t = i / 12 * Math.PI * 2, q = r * (1 - 0.3 * Math.cos(t - a) ** 2 * (Math.cos(t - a) > 0 ? 1 : 0) + 0.12 * Math.sin(2 * t)); p.push([u + Math.cos(t) * q * 1.35, y + Math.sin(t) * q * 0.8]); }
-  pleFan(s, W, p, out, c);
+const pleDisc = (s: Batch, W: PleWall, u: number, y: number, rx: number, ry: number, out: number, c: number, lit = true, n = 10) => pleFan(s, W, Array.from({ length: n }, (_, i): [number, number] => [u + Math.cos(i / n * Math.PI * 2) * rx, y + Math.sin(i / n * Math.PI * 2) * ry]), out, c, lit);
+// The town's pictures, 1 from the middle to the edge, each layer a colour and its corners or a disc (x, y, radius).
+type PleLayer = [color: number, ...shape: number[]];
+const PLE_ARTS: PleLayer[][] = [
+  [[PLE.yel, -0.46, -0.43, -0.11, -0.62, -0.55, -1.01], [PLE.red, 0.14, 0.26, -0.9, -0.36, -0.39, -0.3, -0.04, -0.49, 0.18, -0.96], [PLE.cream, -0.48, -0.42, -0.09, -0.63, 0.28, -0.15, 0.46, 0.38, 0.07, 0.59, -0.28, 0.15], [PLE.red, 0.06, 0.59, 0.47, 0.37, 0.53, 0.97], [PLE.turq, 0.17, 0.11, 0.15]],   // a rocket
+  [[PLE.cream, 0, 0, 0.95], [PLE.ink, 0, 0, 0.87], [0x7f8fb0, 0, 0, 0.7, 0.49, 0.47, 0.71], [0x7f8fb0, 0, 0, -0.7, -0.49, -0.47, -0.71], [PLE.red, 0, 0, 0.36], [PLE.cream, 0, 0, 0.09]],   // a record
+  [[PLE.brown, 0.3, 0.25, 0.36], [PLE.pink, -0.3, 0.25, 0.36], [PLE.cream, 0, 0.5, 0.36], [PLE.red, 0.02, 0.9, 0.14], [0x7fe0e6, -0.14, -0.65, -0.42, -0.95, 0.42, -0.95, 0.14, -0.65, 0.7, 0.2, -0.7, 0.2]],   // a sundae
+  [[PLE.red, 0, 0, 0.26], [PLE.pink, 0.85, 0.53, 0.13], [PLE.pink, -0.85, 0.53, 0.13], [PLE.pink, 0, -0.36, 0.13]],   // an atom, its rounds drawn by pleArt
+];
+// Picture q, r m in size, lit after dark: 0 and 2 are a starburst and a boomerang in `c`.
+function pleArt(s: Batch, W: PleWall, q: number, u: number, y: number, r: number, out: number, c: number) {
+  if (!q) return pleBurst(s, W, u, y, r, out, c);
+  if (q === 2) return pleBoomerang(s, W, u, y - r * 0.5, r * 1.1, 1.27, out, c, true);
+  if (q === 5) for (const k of [-1, 1]) for (let i = 0; i < 12; i++) pleFan(s, W, [[i, 1], [i + 1, 1], [i + 1, 0.86], [i, 0.86]].map(([j, m]) => { const a = Math.cos(j * Math.PI / 6) * m * r, b = Math.sin(j * Math.PI / 6) * m * r * 0.38; return [u + a * 0.85 - b * 0.53 * k, y + a * 0.53 * k + b * 0.85]; }), out + 0.02 * k + 0.02, k > 0 ? PLE.cream : PLE.yel, true);
+  PLE_ARTS[[0, 0, 0, 1, 2, 3][q]].forEach(([d, ...p], i) => {
+    const o = out + 0.02 * i + (q === 5 ? 0.06 : 0);
+    if (p.length === 3) pleDisc(s, W, u + p[0] * r, y + p[1] * r, p[2] * r, p[2] * r, o, d);
+    else pleFan(s, W, p.flatMap((x, n): [number, number][] => n % 2 ? [] : [[u + x * r, y + p[n + 1] * r]]), o, d, true);
+  });
 }
-// A long blank wall, from `lo` up to `hi`: kidneys and boomerangs in candy colours, with a starburst on
-// each, lit after dark.
+// A long blank wall, from `lo` up to `hi`: ovals in candy colours, each with one of the pictures, the next
+// along from its neighbour's, and boomerangs between them.
 function pleMural(s: Batch, W: PleWall, lo: number, hi: number, rnd: () => number, from = 0, to = W.L) {
-  const h = hi - lo, w = to - from, n = Math.max(1, Math.min(4, Math.round(w / 6))), cols = [PLE.red, PLE.turq, PLE.yel, PLE.pink, PLE.cream, PLE.blue], k0 = Math.floor(rnd() * 6);
+  const h = hi - lo, w = to - from, n = Math.max(1, Math.min(4, Math.round(w / 6))), cols = [PLE.red, PLE.turq, PLE.yel, PLE.pink, PLE.cream, PLE.blue], k0 = Math.floor(rnd() * 6), j = Math.floor(rnd() * 6);
   for (let i = 0; i < n; i++) {
-    const u = from + w * (i + 0.5) / n, y = lo + h * (0.42 + 0.1 * rnd()), r = Math.min(h * 0.55, w / n * 0.4), c = cols[(k0 + i) % 6], d = cols[(k0 + i + 2) % 6], a = rnd() * 6.3;
-    if (i % 2 === 0) { pleKidney(s, W, u, y, r, a, 0.03, c); pleBurst(s, W, u + r * 0.2, y, r * 0.78, 0.06, c === PLE.cream || c === PLE.yel ? PLE.red : PLE.cream); }
+    const u = from + w * (i + 0.5) / n, y = lo + h * (0.42 + 0.1 * rnd()), r = Math.min(h * 0.55, w / n * 0.4), c = cols[(k0 + i) % 6], d = cols[(k0 + i + 2) % 6];
+    if ((i + j) % 6 !== 2) { pleDisc(s, W, u, y, r * 1.3, r * 0.85, 0.03, c, false); pleArt(s, W, (i + j) % 6, u, y, r * 0.74, 0.06, c === PLE.cream || c === PLE.yel ? PLE.red : PLE.cream); }
     else { pleBoomerang(s, W, u, y - r * 0.3, r * 1.15, Math.PI / 2 + (rnd() - 0.5), 0.03, c, true); pleBurst(s, W, u, y - r * 0.2, r * 0.42, 0.06, d); }
   }
 }
@@ -108,11 +124,9 @@ const PLE_GIANTS: ((s: Batch) => void)[] = [
     s.ico(0, 3.1, 0, 0.92, PLE.cream, 0.75); s.ico(0, 3.7, 0, 0.52, PLE.cream, 0.8, 1); s.ico(0, 4.2, 0, 0.27, PLE.red);
     s.boxR(0.55, 3.7, 0.1, 0.16, 1.9, 0.16, PLE.red, 0, 0, -0.3);
   },
-  (s) => {   // 3: a hot dog, tipped up on its stand
-    for (const k of [-1, 1]) s.pod("pleBun", PLE_PIN.map(([r], i) => [i === 0 || i === 7 ? 0 : 0.8 + 0.2 * r, i / 7] as const), -2, 0.1, k * 0.5, 4, 0.55, 0.5, PLE.tan, 8);
-    s.cyl(0, 0.42, 0, 0.42, 4.7, 0xd0492c, 8, 0, Math.PI / 2);
-    for (let i = 0; i < 6; i++) s.boxR(-1.6 + i * 0.64, 0.88, 0, 0.78, 0.16, 0.2, PLE.yel, 0, i % 2 ? 0.5 : -0.5, 0);
-    s.box(0, -0.55, 0, 0.3, 1.2, 0.3, PLE.chrome);
+  (s) => {   // 3: an atom: a ball in its starburst
+    s.box(0, 0.5, 0, 0.18, 1.2, 0.18, PLE.chrome); s.ico(0, 2.3, 0, 0.62, PLE.red);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4 + 0.2, c = [PLE.yel, PLE.turq, PLE.pink, PLE.yel][i]; s.boxR(0, 2.3, 0, 3.8, 0.12, 0.12, PLE.cream, 0, i * 0.5, a); for (const k of [-1, 1]) s.box(Math.cos(a) * 1.9 * k * Math.cos(i * 0.5), 2.3 + Math.sin(a) * 1.9 * k, -Math.cos(a) * 1.9 * k * Math.sin(i * 0.5), 0.42, 0.42, 0.42, c, 0.6); }
   },
   (s) => {   // 4: a bowling pin and its ball
     s.lathe("plePin", PLE_PIN, 0, 0, 0, 0.82, 4, PLE.cream, 10); s.cyl(0, 2.62, 0, 0.4, 0.24, PLE.red, 10); s.cyl(0, 2.98, 0, 0.42, 0.2, PLE.red, 10);
@@ -135,10 +149,6 @@ const PLE_GIANTS: ((s: Batch) => void)[] = [
   (s) => {   // 8: a ringed planet
     s.box(0, 0.5, 0, 0.2, 1, 0.2, PLE.chrome); s.lathe("plePlanet", [[0, 0], [0.55, 0.08], [0.9, 0.28], [1, 0.5], [0.9, 0.72], [0.55, 0.92], [0, 1]], 0, 0.9, 0, 1.35, 2.7, PLE.orange, 10);
     s.cyl(0, 2.25, 0, 2.5, 0.12, PLE.yel, 14, 0.42, 0.25); s.ico(1.9, 3.7, 0, 0.34, PLE.turq);
-  },
-  (s) => {   // 9: an atom: a ball in its starburst
-    s.box(0, 0.5, 0, 0.18, 1.2, 0.18, PLE.chrome); s.ico(0, 2.3, 0, 0.62, PLE.red);
-    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4 + 0.2, c = [PLE.yel, PLE.turq, PLE.pink, PLE.yel][i]; s.boxR(0, 2.3, 0, 3.8, 0.12, 0.12, PLE.cream, 0, i * 0.5, a); for (const k of [-1, 1]) s.box(Math.cos(a) * 1.9 * k * Math.cos(i * 0.5), 2.3 + Math.sin(a) * 1.9 * k, -Math.cos(a) * 1.9 * k * Math.sin(i * 0.5), 0.42, 0.42, 0.42, c, 0.6); }
   },
 ];
 function pleGiant(s: Batch, k: number, x: number, y: number, z: number, h: number, yaw = 0, lit = true) {
@@ -189,7 +199,15 @@ function pleHouse(s: Batch, rnd: () => number, t: Trim) {
   const W = pleWall(t, t.front), c = [PLE.red, PLE.turq, 0xe0559a, PLE.blue, 0xf0a020][Math.floor(rnd() * 5)], y = CURB_H + 3.0;
   if (W.L < 4) return;
   pleAwning(s, W, 0.3, W.L - 0.3, y, 1.15, c);
-  { const [x, , z] = W.at(W.L * 0.5 + 1.1, 0, 0.12); pleGlow(s, () => s.box(x, CURB_H + 2.0, z, 0.24, 0.34, 0.24, 0xfff0c8), -2); }
+  // After dark it has bulbs along the awning, a lit frame round its door, a lantern either side of the
+  // step and a picture in lights beside them, all as low as a truck at the kerb sees.
+  const n = Math.max(1, Math.round(W.L / 3.4)), u = W.L * (Math.floor(n / 2) + 0.5) / n, v = u > W.L / 2 ? u - 2.1 : u + 2.1;
+  pleBulbs(s, W, 0.4, W.L - 0.4, y - 0.95, 1.19, 0.9);
+  for (const k of [-1, 1]) {
+    pleRect(s, W, u + k * 0.8 - 0.09, CURB_H + 0.05, u + k * 0.8 + 0.09, CURB_H + 2.35, 0.17, 0xffdc90, true);
+    const [x, , z] = W.at(u + k * 1.25, 0, 1.3); s.box(x, CURB_H + 0.4, z, 0.12, 0.8, 0.12, PLE.cream); pleGlow(s, () => s.box(x, CURB_H + 0.98, z, 0.36, 0.42, 0.36, 0xffe6a0));
+  }
+  if (v > 0.7 && v < W.L - 0.7) pleArt(s, W, Math.floor(rnd() * 6), v, CURB_H + 1.6, 0.62, 0.145, c);
 }
 function pleShop(s: Batch, rnd: () => number, t: Trim) {
   const W = pleWall(t, t.front), L = W.L, k = Math.floor(rnd() * 3), c = [PLE.red, PLE.turq, 0xe0559a][Math.floor(rnd() * 3)], d = [PLE.yel, PLE.cream, PLE.yel][k], top = t.top;
@@ -209,9 +227,9 @@ function pleShop(s: Batch, rnd: () => number, t: Trim) {
   }
   if (k === 1 && !lean) pleBulbs(s, W, 0.4, L - 0.4, top, 0.37, 0.7);
   pleChecks(s, W, 0.1, L - 0.1, CURB_H + 0.04, 0.42, 1, k ? PLE.ink : c, 0.155);
-  // On the glass of each bay, at the height a truck at the kerb sees, a starburst or a boomerang in lights.
-  const m = Math.max(1, Math.round(L / 3.4));
-  for (let i = 0; i < m; i++) { const u = L * (i + 0.36) / m, y = CURB_H + 2.35, q = [PLE.red, PLE.turq, PLE.pink, PLE.yel][(i + k) % 4]; if (i % 2) pleBoomerang(s, W, u, y, 0.75, 1.2, 0.145, q, true); else pleBurst(s, W, u, y, 0.8, 0.145, q, true); }
+  // On the glass of each bay, at the height a truck at the kerb sees, a picture in lights.
+  const m = Math.max(1, Math.round(L / 3.4)), j = Math.floor(rnd() * 6);
+  for (let i = 0; i < m; i++) pleArt(s, W, (i + j) % 6, L * (i + 0.36) / m, CURB_H + 2.25, 0.8, 0.145, [PLE.red, PLE.turq, PLE.pink, PLE.yel][(i + k) % 4]);
 }
 // A works: checks along its top and its foot, and the patterns either side of its door, from near the
 // ground up, since a truck at the kerb stands under them. `door` is how far along its front the door is.
@@ -222,11 +240,14 @@ function pleWorks(s: Batch, rnd: () => number, t: Trim, door: number, lo = CURB_
   for (const [a, b] of door < 0 ? [[0.3, W.L - 0.3]] : [[0.3, door - 1.2], [door + 1.2, W.L - 0.3]]) if (b - a > 1.5) { if (door >= 0) pleChecks(s, W, a, b, CURB_H + 0.05, 0.6, 1, c, 0.155); pleMural(s, W, lo, t.top - 0.9, rnd, a, b); }
   for (const f of [(t.front + 1) % 4, (t.front + 3) % 4]) { const V = pleWall(t, f); if (V.L > 7) pleMural(s, V, CURB_H + 1.2, t.top - 0.5, rnd); }
 }
+// A striped tent roof over the corners `q`, each side in n stripes, its peak h over (cx, y, cz).
+function pleTent(s: Batch, q: number[][], n: number, cx: number, y: number, cz: number, h: number, c: number) {
+  q.forEach((a, i) => { const b = q[(i + 1) % q.length], P = (f: number) => [a[0] + (b[0] - a[0]) * f / n, y, a[1] + (b[1] - a[1]) * f / n] as const; for (let k = 0; k < n; k++) s.tri(...P(k), ...P(k + 1), cx, y + h, cz, (n > 1 ? k : i) % 2 ? PLE.cream : c, [(a[0] + b[0]) / 2 - cx, 1.5, (a[1] + b[1]) / 2 - cz]); });
+}
 // A park's pavilion, as a fair's booth: a striped hipped roof with a flag.
 function plePavilion(s: Batch, rnd: () => number, t: Trim) {
   const e = 0.5, y = t.high + 0.02, h = 2.0, cx = (t.x0 + t.x1) / 2, cz = (t.z0 + t.z1) / 2, c = rnd() < 0.5 ? PLE.red : PLE.turq;
-  const q = [[t.x0 - e, t.z0 - e], [t.x1 + e, t.z0 - e], [t.x1 + e, t.z1 + e], [t.x0 - e, t.z1 + e]];
-  for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; for (let k = 0; k < 6; k++) { const P = (f: number) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; const [p, r] = [P(k / 6), P((k + 1) / 6)]; s.tri(p[0], y, p[1], r[0], y, r[1], cx, y + h, cz, k % 2 ? PLE.cream : c, [(a[0] + b[0]) / 2 - cx, 1.5, (a[1] + b[1]) / 2 - cz]); } }
+  pleTent(s, [[t.x0 - e, t.z0 - e], [t.x0 - e, t.z1 + e], [t.x1 + e, t.z1 + e], [t.x1 + e, t.z0 - e]], 6, cx, y, cz, h, c);
   s.span(t.x0 - e, y - 0.5, t.z0 - e, t.x1 + e, y, t.z1 + e, PLE.cream);
   pleGlow(s, () => s.ico(cx, y + h + 0.1, cz, 0.35, PLE.yel));
 }
@@ -257,18 +278,18 @@ const PLE_DRAWS: CityDress["draws"] = {
   pleRoof(r, _g, s) {
     const y = r.y as number, h = r.h as number;
     if (r.turn) { s.cyl(0, y + 0.5, 0, 0.16, 1.0, PLE.chrome, 6); s.cyl(0, y + 0.1, 0, 0.8, 0.2, PLE.red, 8); return; }   // (its head is a mover's)
-    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) s.box(a * 0.62, y + 0.4, b * 0.3, 0.12, 0.8, 0.12, PLE.steel);
+    for (const [a, b] of PLE_FOUR) s.box(a * 0.62, y + 0.4, b * 0.3, 0.12, 0.8, 0.12, PLE.steel);
     s.box(0, y + 0.8, 0, 1.6, 0.12, 0.9, PLE.red);
     pleGiant(s, r.what as number, 0, y + 0.86, 0, h);
   },
   pleBunting(r, _g, s) { stringAcross(s, r.half as number, 8.0, PLE.turq, { hang: ["pennant", "pennant", "pennant", "bulb"], colors: [PLE.red, PLE.cream, PLE.turq, 0xffe08a, PLE.yel, PLE.cream, PLE.pink, 0xffe08a], every: 1.15, sag: 0.7 }); },
   pleBlade(r, _g, s) {
-    const w = PLE_WORDS[r.w as number], c = r.c as number, lh = 0.82, H = w.length * (lh + 0.22) + 0.5, y0 = CURB_H + 3.0, y1 = y0 + H;
-    pavementObstacle(0, 0, 0.16); overhead(-0.3, -1.9, 0.3, -0.3);
-    s.cyl(0, (y1 + 0.9) / 2, 0, 0.1, y1 + 0.9, PLE.chrome, 6); s.span(-0.17, y0, -1.55, 0.17, y1, -0.22, c);
-    for (const z of [-1.6, -0.2]) pleGlow(s, () => s.box(0, (y0 + y1) / 2, z, 0.4, H, 0.1, 0xfff0c0));
-    for (const k of [-1, 1]) for (let i = 0; i < w.length; i++) pleWord(s, k * 0.2, y1 - 0.4 - lh - i * (lh + 0.22), -0.9, 0, k > 0 ? -1 : 1, w[i], lh, 0.13, 0xfff6d8);
-    pleStar(s, 0, y1 + 0.75, -0.9, Math.PI / 2);
+    const w = PLE_WORDS[r.w as number], c = r.c as number, lh = 0.74, H = w.length * (lh + 0.2) + 0.4, y0 = CURB_H + 5.7, y1 = y0 + H;   // (over the view of a camera passing it)
+    pavementObstacle(0, 0, 0.16); overhead(-0.3, -1.5, 0.3, -0.3);
+    s.cyl(0, (y1 + 0.9) / 2, 0, 0.1, y1 + 0.9, PLE.chrome, 6); s.span(-0.17, y0, -1.25, 0.17, y1, -0.22, c);
+    for (const z of [-1.3, -0.2]) pleGlow(s, () => s.box(0, (y0 + y1) / 2, z, 0.4, H, 0.1, 0xfff0c0));
+    for (const k of [-1, 1]) for (let i = 0; i < w.length; i++) pleWord(s, k * 0.2, y1 - 0.3 - lh - i * (lh + 0.2), -0.75, 0, k > 0 ? -1 : 1, w[i], lh, 0.13, 0xfff6d8);
+    pleStar(s, 0, y1 + 0.75, -0.75, Math.PI / 2);
   },
   pleVend(r, _g, s) {
     const c = r.c as number, y = CURB_H; pavementObstacle(0, 0, 0.5);
@@ -277,12 +298,12 @@ const PLE_DRAWS: CityDress["draws"] = {
   },
   pleBooth(_r, _g, s) {
     const y = CURB_H; pavementObstacle(0, 0, 0.65);
-    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) s.box(a * 0.46, y + 1.15, b * 0.46, 0.12, 2.3, 0.12, PLE.red);
+    for (const [a, b] of PLE_FOUR) s.box(a * 0.46, y + 1.15, b * 0.46, 0.12, 2.3, 0.12, PLE.red);
     s.box(0, y + 0.3, 0, 0.9, 0.6, 0.9, PLE.red); s.box(0, y + 2.62, 0, 1.1, 0.14, 1.1, PLE.red); pleGlow(s, () => { s.box(0, y + 2.42, 0, 1.08, 0.28, 1.08, 0xfff2c8); s.box(0, y + 1.45, 0, 0.8, 1.66, 0.8, 0x9fd8e0); });
   },
   pleFence(r, _g, s) {
-    const n = r.n as number, y = CURB_H, m = Math.max(2, Math.round(n / 0.42)), W = pleWall({ x0: -n / 2, x1: n / 2, z0: 0, z1: 0, top: 0, high: 0, front: 2 }, 2), V = pleWall({ x0: -n / 2, x1: n / 2, z0: 0, z1: 0, top: 0, high: 0, front: 0 }, 0);
-    for (let i = 0; i < m; i++) { const u = n * (i + 0.5) / m; for (const X of [W, V]) pleFan(s, X, [[u - 0.13, y], [u + 0.13, y], [u + 0.13, y + 0.82], [u, y + 1.0], [u - 0.13, y + 0.82]], 0.045, 0xfaf8f0); }
+    const n = r.n as number, y = CURB_H, m = Math.max(2, Math.round(n / 0.42)), X = [0, 2].map((f) => pleWall({ x0: -n / 2, x1: n / 2, z0: 0, z1: 0, top: 0, high: 0, front: f }, f));
+    for (let i = 0; i < m; i++) { const u = n * (i + 0.5) / m; for (const V of X) pleFan(s, V, [[u - 0.13, y], [u + 0.13, y], [u + 0.13, y + 0.82], [u, y + 1.0], [u - 0.13, y + 0.82]], 0.045, 0xfaf8f0); }
     s.box(0, y + 0.6, 0, n, 0.1, 0.05, 0xfaf8f0); s.box(0, y + 0.25, 0, n, 0.1, 0.05, 0xfaf8f0);
   },
   pleCarport(r, g, s) {
@@ -295,7 +316,7 @@ const PLE_DRAWS: CityDress["draws"] = {
   // The Starlite drive-in, its screen at the origin facing local -z over its yard.
   pleDrive(_r, g, s) {
     const y = CURB_H;
-    g.span(-12, y, -24, 12, y + 0.03, -7, 0xc4b79c); for (const z of [-21.5, -11.5]) g.span(-12, y + 0.03, z - 0.1, 12, y + 0.05, z + 0.1, PLE.cream);
+    g.span(-12, y, -24, 12, y + 0.03, -7, 0xc4b79c);
     const w = 9.2, y0 = 5.2, y1 = 16;
     s.span(-w, y0 - 0.3, 0.05, w, y1 + 0.3, 0.7, PLE.turq); for (const q of [y0 - 0.25, y1 + 0.25]) s.span(-w - 0.3, q - 0.25, -0.15, w + 0.3, q + 0.25, 0.9, PLE.red);
     for (const x of [-w - 0.05, w + 0.05]) s.span(x - 0.25, y0, -0.15, x + 0.25, y1, 0.9, PLE.cream);
@@ -308,10 +329,9 @@ const PLE_DRAWS: CityDress["draws"] = {
   // Its ticket booth and arrow sign, on a frame whose local -z faces the street.
   pleTicket(_r, _g, s) {
     const y = CURB_H; pavementObstacle(0, 0, 1.4);
-    s.cyl(0, y + 1.2, 0, 1.1, 2.4, PLE.cream, 10); pleGlow(s, () => s.cyl(0, y + 1.6, 0, 1.14, 0.8, 0xffe0a0, 10)); s.cone(0, y + 2.9, 0, 1.9, 1.1, PLE.red, 10); pleGiant(s, 9, 0, y + 3.2, 0, 2.6);
-    s.cyl(3.4, 4.6, 0, 0.2, 9.2, PLE.chrome, 8); s.span(1.4, 6.0, -0.2, 7.2, 8.6, 0.2, PLE.red); pleWord(s, 4.4, 6.5, -0.28, -1, 0, "MOVIES", 1.5, 0.17, 0xfff2c8); pleWord(s, 4.4, 6.5, 0.28, 1, 0, "MOVIES", 1.5, 0.17, 0xfff2c8);
+    s.cyl(0, y + 1.2, 0, 1.1, 2.4, PLE.cream, 10); pleGlow(s, () => s.cyl(0, y + 1.6, 0, 1.14, 0.8, 0xffe0a0, 10)); s.cone(0, y + 2.9, 0, 1.9, 1.1, PLE.red, 10); pleGiant(s, 3, 0, y + 3.2, 0, 2.6);
+    s.cyl(3.4, 4.6, 0, 0.2, 9.2, PLE.chrome, 8); s.span(1.4, 6.0, -0.2, 7.2, 8.6, 0.2, PLE.red); for (const k of [-1, 1]) pleWord(s, 4.4, 6.5, k * 0.28, k, 0, "MOVIES", 1.5, 0.17, 0xfff2c8);
     pleGlow(s, () => { for (const k of [-1, 1]) s.tri(7.2, 9.4, k * 0.12, 9.6, 6.6, k * 0.12, 7.2, 3.9, k * 0.12, PLE.yel, [0, 0, k], true); });
-    const L = DC.lamps; for (let i = 0; i < 16; i++) { L.aux.set(i % 4, NEON_CHASE, 4); const a = i < 10 ? [1.6 + i * 0.6, 9.0] : [1.6 + (i - 10) * 1.1, 5.75]; L.box(a[0], a[1], 0, 0.28, 0.28, 0.28, 0xffe2a0); } L.aux.set(0, 0, -1);
   },
   // The Comet diner, a railway carriage in chrome, its front on local -z.
   pleDiner(_r, g, s) {
@@ -326,29 +346,28 @@ const PLE_DRAWS: CityDress["draws"] = {
     pleGlow(s, () => { for (const k of [-1, 1]) s.span(-w, y + 4.25, k * (d - 0.15) - 0.1, w, y + 4.42, k * (d - 0.15) + 0.1, 0xff4a6a); });
     s.cyl(0, y + 8.3, 0, 0.22, 8, PLE.chrome, 8); s.span(-4.6, y + 5.5, -0.3, 4.6, y + 9.0, 0.3, PLE.red); for (const k of [-1, 1]) pleWord(s, 0, y + 6.1, k * 0.4, k, 0, "EATS", 2.4, 0.3, 0xfff2c8);
     s.span(-1.2, y, -d - 2.2, 1.2, y + 3.0, -d, PLE.cream); g.span(-12, y, d, 12, y + 0.02, d + 12, 0x5c5f66);
-    for (const [x, i] of [[-8, 0], [-3, 1], [3, 2], [8, 3]]) pleCar(s, x, y + 0.02, d + 4.4, Math.PI / 2, PLE_PAINTS[i]);
+    for (const [x, i] of [[-8, 0], [-3, 1], [3, 2], [8, 3]]) pleCar(s, x, y + 0.02, d + 4.9, Math.PI / 2, PLE_PAINTS[i]);
   },
   // The bandstand on its green: eight posts under a striped roof, with strings of bulbs out to poles.
   pleStand(_r, g, s) {
     const y = CURB_H, P = (a: number, r: number) => [Math.cos(a) * r, Math.sin(a) * r];
-    for (const [r, c] of [[9.6, 0xe0463a], [8.9, 0xf7d046], [8.2, 0xfaf6ea], [7.5, 0x5cb040]]) g.cyl(0, y + (10 - r) * 0.04, 0, r, 0.16, c, 20);
+    for (const [r, c] of [[9.6, 0xe0463a], [8.6, 0xf7d046], [7.6, 0x5cb040]]) g.cyl(0, y + (10 - r) * 0.04, 0, r, 0.16, c, 20);
     s.cyl(0, y + 0.6, 0, 5.4, 1.2, PLE.cream, 8); s.cyl(0, y + 1.22, 0, 5.5, 0.14, PLE.red, 8);
     const E = y + 6.6;   // (its eaves, over the booths' roofs)
-    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + Math.PI / 8, b = a + Math.PI / 8, [x0, z0] = P(a, 6.3), [x1, z1] = P(b, 6.3), m = P((a + b) / 2, 1); s.tri(x0, E, z0, x1, E, z1, 0, E + 4.4, 0, i % 2 ? PLE.cream : PLE.red, [m[0], 1.5, m[1]]); s.tri(x0, E, z0, x1, E, z1, 0, E + 0.3, 0, PLE.cream, [0, -1, 0]); }
+    pleTent(s, Array.from({ length: 16 }, (_, i) => P((i + 1) * Math.PI / 8, 6.3)), 1, 0, E, 0, 4.4, PLE.red);
+    // (Under it a lit ceiling and a ring of bulbs.)
+    pleGlow(s, () => { s.cyl(0, E - 0.02, 0, 6.1, 0.1, 0xffe2a8, 16); for (let i = 0; i < 16; i++) { const [x, z] = P(i * Math.PI / 8, 5.9); s.ico(x, E - 0.3, z, 0.24, i % 2 ? 0xffe08a : PLE.red); } });
     for (let i = 0; i < 8; i++) {
       const a = i / 8 * Math.PI * 2 + Math.PI / 8, [x, z] = P(a, 5.1), [u, v] = P(a, 9.2), [e, f] = P(a, 6.2);
       s.cyl(x, (y + 1.2 + E) / 2 + 0.1, z, 0.15, E - y - 1.1, PLE.cream, 6); s.box(u, y + 2.9, v, 0.14, 5.8, 0.14, PLE.turq); pleGlow(s, () => s.ico(u, y + 5.95, v, 0.36, [PLE.red, PLE.yel, PLE.turq, PLE.pink][i % 4]));
       cityString(s, e, E + 0.1, f, u, y + 5.8, v, { hang: ["bulb", "pennant"], colors: [0xffe08a, PLE.red, 0xffe08a, PLE.turq], every: 0.7, sag: 0.4 });
     }
     pleGlow(s, () => { s.ico(0, E + 4.8, 0, 0.7, PLE.yel); s.cyl(0, E - 0.1, 0, 1.2, 0.2, 0xfff0c8, 8); });
-    // (Five of the town's band, in red coats.)
-    for (let i = 0; i < 5; i++) { const [x, z] = P(i * 1.25, 2.6); s.cyl(x, y + 1.7, z, 0.26, 0.9, 0x2a3358, 6); s.cyl(x, y + 2.4, z, 0.32, 0.8, PLE.red, 6); s.ico(x, y + 3.0, z, 0.22, [0xf0c8a0, 0x9a6444, 0xd8a078][i % 3]); s.cyl(x, y + 3.2, z, 0.23, 0.2, PLE.cream, 6); const [p, q] = P(i * 1.25, 3.1); s.cone(p, y + 2.6, q, 0.3, 0.8, PLE.yel, 7, Math.PI / 2, -i * 1.25 - Math.PI / 2); }
   },
-  // The playground round the rocket (the rocket is a landmark): a slide and a ring to climb.
+  // The playground round the rocket (the rocket is a landmark): a slide.
   pleRocket(_r, g, s) {
     const y = CURB_H; g.cyl(0, y + 0.02, 0, 9, 0.06, 0xe6d3a0, 18);
     s.boxR(4.6, y + 2.0, 0, 6.6, 0.16, 1.1, PLE.yel, 0, 0, -0.62); s.box(7.5, y + 0.25, 0, 1.4, 0.16, 1.1, PLE.yel);
-    for (let i = 0; i < 10; i++) { const a = i / 9 * Math.PI; s.boxR(Math.cos(a) * 2.2 - 5.4, y + Math.sin(a) * 2.2 + 0.1, 4, 0.82, 0.16, 1.0, i % 2 ? PLE.turq : PLE.pink, 0, 0, a + Math.PI / 2); }
   },
   // The Rialto picture house's front, on a shop `w` wide: a canopy of lights over the pavement with
   // tonight's picture on it, and its name up a tall sign. Its front wall is on z = 0.
@@ -360,7 +379,7 @@ const PLE_DRAWS: CityDress["draws"] = {
     for (const y of [4.42, 5.98]) for (let i = 0; i < 15; i++) { L.aux.set(i % 3, NEON_CHASE, 3); L.box(-h + 0.2 + i * (w - 0.4) / 14, y, -2.5, 0.22, 0.22, 0.22, 0xffe2a0); } L.aux.set(0, 0, -1);
     s.span(-0.3, 6.1, -2.1, 0.3, 17.2, -0.1, PLE.turq); for (const z of [-2.15, -0.05]) pleGlow(s, () => s.box(0, 11.6, z, 0.72, 11, 0.12, 0xff5a6a));
     for (const k of [-1, 1]) [..."RIALTO"].forEach((c, i) => pleWord(s, k * 0.36, 15.2 - i * 1.65, -1.1, 0, -k, c, 1.3, 0.2, 0xfff2c8));
-    pleGiant(s, 9, 0, 16.6, -1.1, 4, Math.PI / 2);
+    pleGiant(s, 3, 0, 16.6, -1.1, 4, Math.PI / 2);
   },
 };
 
@@ -385,6 +404,10 @@ function pleShake(b: Batch) {
   b.cyl(0, 26.2, 0, 5.9, 0.9, PLE.chrome, 14); b.ico(0, 27.2, 0, 5.2, PLE.cream, 0.7); b.ico(0.4, 30.4, 0, 3.2, PLE.cream, 0.75, 1); b.ico(0.4, 33.1, 0, 1.4, PLE.red); b.boxR(3.2, 31, 0.5, 0.8, 11, 0.8, PLE.red, 0, 0, -0.28);
 }
 
+// A carhop's round in a landmark's frame (ox, oz, rot): a ring to x = -h and h, from z = a to b, its
+// corners cut, through the gaps between the parked cars.
+const pleHops = (ox: number, oz: number, rot: number, h: number, a: number, b: number) => new MoverPath([[-h, a + 1], [1 - h, a], [h - 1, a], [h, a + 1], [h, b - 1], [h - 1, b], [1 - h, b], [-h, b - 1]].map(([x, z]) => [ox + Math.cos(rot) * x + Math.sin(rot) * z, oz - Math.sin(rot) * x + Math.cos(rot) * z]), true);
+
 export const PLE_DRESS: CityDress = {
   draws: PLE_DRAWS,
   trim: {
@@ -400,7 +423,7 @@ export const PLE_DRESS: CityDress = {
   lamp: pleLamp,
   markReach: 600,
   marks: () => [
-    ...PLE_TALL.map(([x, z, k, h, m], i): CityMark => ({ name: ["cone", "doughnut", "", "hot dog", "pin", "television", "burger", "", "planet", "atom"][k], at: [x, z, i * 0.7], draw(b) {
+    ...PLE_TALL.map(([x, z, k, h, m], i): CityMark => ({ name: `tall sign ${k}`, at: [x, z, i * 0.7], draw(b) {
       for (let j = 0; j < 4; j++) b.cyl(0, m * (j + 0.5) / 4, 0, 0.7, m / 4, j % 2 ? PLE.cream : PLE.red, 8);
       b.cyl(0, m, 0, 2.2, 0.5, PLE.turq, 10); pleGiant(b, k, 0, m, 0, h, 0, false);
     }, lights(b) { pleLit(b, k, m, h); pleRing(b, m, 2.3); } })),
@@ -413,15 +436,15 @@ export const PLE_DRESS: CityDress = {
   ],
   movers: (plan) => {
     const pleRound = new MoverPath(PLE_ROUND, true), spins = [...plan.contents?.blocks.values() ?? []].flat().filter((r) => r.k === "pleRoof" && r.turn), kinds = [...new Set(spins.map((r) => r.what as number))];
+    const hops = [pleHops(-84, 151, -0.054, 5.5, 4.5, 12.3), pleHops(346, 154, Math.PI / 2 - 0.0873, 7.1, -15.45, -6.6)];
     return [
       ...kinds.map((k) => { const at = spins.filter((r) => r.what === k); return { n: at.length, reach: 170, draw: (b: Batch) => pleGiant(b, k, 0, 0, 0, at[0].h as number), pose(t: number, i: number, p: MoverPose) { const r = at[i], h = r.at!; p.x = h[0]; p.z = h[1]; p.y = (r.y as number) + 1; p.yaw = t * 0.63 + i; } }; }),
       { n: 3, reach: 320, draw: pleSaucer, pose(t, i, p) { pleRound.at(t * 9 + i * pleRound.length / 3, p); p.y = 33 + Math.sin(t * 0.7 + i * 2) * 1.8; p.yaw = t * 0.5; p.roll = Math.sin(t * 0.9 + i) * 0.12; p.pitch = Math.cos(t * 0.8 + i) * 0.1; } },
-      { n: 4, reach: 130, draw: pleCarhop, pose(t, i, p) { const [cx, cz, a, b] = i < 2 ? [-83, 160.6, 10, 1.1] : [331, 154, 2.2, 9], w = t * 0.28 + (i % 2) * Math.PI; p.x = cx + Math.cos(w) * a; p.z = cz + Math.sin(w) * b; p.yaw = Math.atan2(-Math.cos(w) * b, -Math.sin(w) * a); p.roll = Math.sin(t * 3) * 0.08; p.y = CURB_H; } },
-      { n: 1, reach: 170, draw: (b) => pleGiant(b, 9, 0, 0, 0, 4.6), pose(t, _i, p) { p.x = -84; p.z = 151; p.y = 12; p.yaw = t * 0.78; } },
+      { n: 4, reach: 130, draw: pleCarhop, pose(t, i, p) { const h = hops[i >> 1]; h.at(t * 1.7 + (i % 2) * h.length / 2, p); p.roll = Math.sin(t * 3) * 0.08; p.y = CURB_H; } },
+      { n: 1, reach: 170, draw: (b) => pleGiant(b, 3, 0, 0, 0, 4.6), pose(t, _i, p) { p.x = -84; p.z = 151; p.y = 12; p.yaw = t * 0.78; } },
       // The saucers' beams, and the searchlights of the drive-in and the Rialto.
       { n: 3, beam: true, reach: 320, draw: (b) => moverBeam(b, 33, 1.4, 8, 0x8affb0), pose(t, i, p) { pleRound.at(t * 9 + i * pleRound.length / 3, p); p.y = 32 + Math.sin(t * 0.7 + i * 2) * 1.8; p.yaw = 0; p.roll = Math.PI; } },
-      { n: 4, beam: true, draw: (b) => moverBeam(b, 190, 1.2, 10, 0xffe9c0), pose(t, i, p) { p.x = [356, 350, 462, 470][i]; p.z = [146, 168, -206, -206][i]; p.y = 3; p.yaw = t * (i % 2 ? 0.21 : -0.17) + i * 1.7; p.pitch = 0.5 + 0.16 * Math.sin(t * 0.3 + i); } },
+      { n: 4, beam: true, draw: (b) => moverBeam(b, 190, 0.35, 6, 0x6e6350), pose(t, i, p) { p.x = [356, 350, 462, 470][i]; p.z = [146, 168, -206, -206][i]; p.y = 3; p.yaw = t * (i % 2 ? 0.21 : -0.17) + i * 1.7; p.pitch = 0.5 + 0.16 * Math.sin(t * 0.3 + i); } },
     ];
   },
-  smoke: () => [{ x: -78, y: 5.2, z: 151.5, size: 0.7, c: 0xf2f2f6, kind: "steam" }],
 };
