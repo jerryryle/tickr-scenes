@@ -431,7 +431,7 @@ drives a road beside the creek, and its willows, lanterns and painted signs carr
    Shop windows, house fronts and side walls hold lit signs 1 to 3 m up, where the cameras at a kerb
    stop look.
 7. The recipe lights do not light the creek's water, so what floats on it glows in its own colour.
-   Farm windows on the hills light the horizon after dark. They are a beam mover, one draw call at night.
+   Farm windows on the hills light the horizon after dark. They are the backdrop's `glow`, one draw call at night.
 8. A snowy winter has bare strands on the willows, snow on their crowns and holly for flowers. It has
    fewer greens than the other seasons, so `wilGreen` picks within the season's own list.
 
