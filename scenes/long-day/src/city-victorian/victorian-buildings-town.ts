@@ -430,7 +430,7 @@ export function vicCorner(s: Batch, q: VicPt[], y0: number, district: VicDistric
   });
   door(o[4][0], o[4][0] + (o[3][0] - o[4][0]) / fb, o[3][1]);
   // the cornice and the parapet over it along the fronts, a hipped slate roof behind, a stack on
-  // each back wall
+  // each back wall, its cap inside the wall (a stack of the house next door may stand against it)
   for (let i = 1; i <= 3; i++) {
     vicLedge(s, o[i], o[i + 1], top - 0.2, 0.36, 0.15, 0.34, vicShade(render ? wall : VIC.stone, 0.95), [i > 1 ? 0.17 : -0.02, i < 3 ? 0.17 : -0.02]);
     vicLedge(s, o[i], o[i + 1], top + 0.4, 0.8, -0.12, 0.24, bank ? vicShade(wall, 0.97) : wall, [i > 1 ? 0.12 : -0.02, i < 3 ? 0.12 : -0.02]);
@@ -438,7 +438,7 @@ export function vicCorner(s: Batch, q: VicPt[], y0: number, district: VicDistric
   vicHipPoly(s, o, top, 3.0, roof);
   for (const i of [0, 4]) {
     const a = o[i], b = o[(i + 1) % 5], [nx, nz] = vicOut(a, b);
-    vicStack(s, (a[0] + b[0]) / 2 - nx * 0.45, (a[1] + b[1]) / 2 - nz * 0.45, top + 0.4, 0.8, 0.8, 2.8, wall, 2 + Math.floor(rnd() * 2));
+    vicStack(s, (a[0] + b[0]) / 2 - nx * 0.5, (a[1] + b[1]) / 2 - nz * 0.5, top + 0.4, 0.8, 0.8, 2.8, wall, 2 + Math.floor(rnd() * 2));
   }
   const [cx, cz] = [(o[2][0] + o[3][0]) / 2, (o[2][1] + o[3][1]) / 2], [nx, nz] = vicOut(o[2], o[3]);
   // half the banks: a dome over the corner, on a drum, with its lantern and finial
@@ -579,10 +579,10 @@ function vicGrandLot(s: Batch, b: VicRect, y0: number, hs: number, walls: readon
     const m = vicMansard(s, X0 + 0.02, zf + 0.02, X1 - 0.02, zb - 0.02, top, 3.0, 0.9, roof);
     for (let i = 0; i < bays; i++) { const [a0, a1] = vicBayX(X0, X1, i); if (i === 0 || i === bays - 1) continue; vicDormer(s, (a0 + a1) / 2, zf + 0.35, top + 0.4, 1.3, 1.8, VIC.stone, roof, 1.0); }
     // the corner dome on half of the stores 20 m wide or more: a drum, the dome in copper gone
-    // green, a lantern and its finial
+    // green, a lantern and its finial (the drum's foot 2 cm over the mansard's: shared planes flicker)
     if (W < 20 || rnd() < 0.5) return;
     const cx = rnd() < 0.5 ? X0 + 2.4 : X1 - 2.4, cz = zf + 2.4;
-    s.cyl(cx, top + 1.6, cz, 2.5, 3.2, VIC.stone, 10);
+    s.cyl(cx, top + 1.61, cz, 2.5, 3.18, VIC.stone, 10);
     s.cyl(cx, top + 3.3, cz, 2.75, 0.25, vicShade(VIC.stone, 0.9), 10);
     s.lathe("vicDome", VIC_DOME, cx, top + 3.4, cz, 2.5, 3.4, VIC.copper, 10);
     s.cyl(cx, top + 7.1, cz, 0.5, 1.0, VIC.stone, 6); s.cone(cx, top + 8.0, cz, 0.55, 0.8, VIC.copper, 6); s.cyl(cx, top + 8.9, cz, 0.05, 1.2, VIC.black, 4);

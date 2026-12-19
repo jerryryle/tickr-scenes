@@ -118,7 +118,7 @@ export function entranceDoor(s: Batch, d: KerbDoor, foot = 0) {
   // under it where the door leaves room, else just over it.)
   let ly = y0 + DH + 0.3;
   if (ly + 0.15 > y0 + AWNING_Y && ly < y0 + AWNING_Y + AWNING_T) ly = y0 + (DH + 0.12 + 0.15 <= AWNING_Y ? AWNING_Y - 0.15 : AWNING_Y + AWNING_T + 0.02);
-  fspan(s, side, a - 0.12, a + 0.12, ly, ly + 0.15, n - 0.2, n - 0.005, 0x2a2b2e);                         // light (its back off the wall's plane, which a marquee's shares)
+  fspan(s, side, a - 0.12, a + 0.12, ly, ly + 0.15, n - 0.2, n + 0.02, 0x2a2b2e);                          // light (its back in the wall, off the wall's plane, which a marquee's and a cornice's backs share)
 }
 // How a kerb door looks to FrontDoorFx as the city draws it, in the style given (the stop's city's,
 // or the stage's). kerbDoorLeaves gives its leaves: two on a wide door, and on a sketch city's cargo

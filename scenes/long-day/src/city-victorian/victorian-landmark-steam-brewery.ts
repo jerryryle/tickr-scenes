@@ -133,8 +133,8 @@ function brArchWall(s: Batch, F: BreweryFrame, n0: number, n1: number, a0: numbe
       const ya = spring + hw * j / 4, yb = spring + hw * (j + 1) / 4, wj = hw * Math.sqrt(1 - ((j + 0.5) / 4) ** 2);
       brBox(s, F, ac - hw, ac - wj, ya, yb, n0, n1, c); brBox(s, F, ac + wj, ac + hw, ya, yb, n0, n1, c);
     }
-    // a stone keystone and a sill
-    brBox(s, F, ac - 0.22, ac + 0.22, archTop - 0.25, archTop + 0.3, n0 - 0.06, n1, BR_COL.stone);
+    // a stone keystone, its back 2 cm inside the wall's (shared planes flicker), and a sill
+    brBox(s, F, ac - 0.22, ac + 0.22, archTop - 0.25, archTop + 0.3, n0 - 0.06, n1 - 0.02, BR_COL.stone);
     brBox(s, F, ac - hw - 0.15, ac + hw + 0.15, y0 - 0.12, y0, n0 - 0.12, n1, BR_COL.stone);
   }
 }
@@ -336,9 +336,9 @@ export function buildBreweryStatic(s: Batch, F: BreweryFrame, L: DockLayout): nu
       const [fx, , fz] = brAt(F, 47.0, S.n0 - 0.95, 0); s.boxR(fx, 1.75, fz, 0.32, 0.36, 0.75, BR_COL.horse, 0.35, yaw, 0);
       s.boxR(fx, 1.8, fz, 0.12, 0.38, 0.77, BR_COL.white, 0.35, yaw, 0);
       for (const d of [-0.1, 0.1]) { const [ex, , ez] = brAt(F, 47.0 + d, S.n0 - 0.75, 0); s.box(ex, 2.18, ez, 0.07, 0.2, 0.07, BR_COL.horse); } }
-    // the loft door, a hay bale in it, and the hoist beam
+    // the loft door, a hay bale in it, 3 cm proud of the roof's end, and the hoist beam
     brBox(s, F, am - 0.7, am + 0.7, st + 0.1, st + 1.5, S.n0 - 0.1, S.n0 - 0.04, BR_COL.dark);
-    brBox(s, F, am - 0.5, am + 0.5, st + 0.1, st + 0.6, S.n0 - 0.3, S.n0 - 0.05, BR_COL.hay);
+    brBox(s, F, am - 0.5, am + 0.5, st + 0.12, st + 0.6, S.n0 - 0.33, S.n0 - 0.05, BR_COL.hay);
     brBox(s, F, am - 0.14, am + 0.14, S.ridge - 0.9, S.ridge - 0.6, S.n0 - 1.4, S.n0 + 0.2, BR_COL.timber);
     { const [px, , pz] = brAt(F, am, S.n0 - 1.25, 0); s.cyl(px, S.ridge - 1.6, pz, 0.015, 1.4, BR_COL.black, 3); s.box(px, S.ridge - 2.35, pz, 0.12, 0.18, 0.12, BR_COL.black); }
     // the cask loft's door, onto the ramp
@@ -375,8 +375,9 @@ export function buildBreweryStatic(s: Batch, F: BreweryFrame, L: DockLayout): nu
       for (let row = 0; row < rows; row++) for (let i = 0; i < rows - row; i++) brCask(s, F, a0 + i * d + row * r, nB, BR_GROUND + r + row * r * 1.75);
     for (const [a, n] of [[43.6, 2.0], [44.4, 2.4], [43.9, 3.2], [32.9, 11.6], [33.8, 11.9]] as const) brCask(s, F, a, n, BR_GROUND + BR.caskL / 2, true);
   }
-  // The yard is paved in setts (a hair over the block's base, which it would flicker against).
-  brBox(s, F, 32.8, 51, BR_GROUND, BR_GROUND + 0.015, 0.6, 41.5, BR_COL.setts);
+  // The yard is paved in setts (a hair over the block's base, and
+  // its sides 2 cm out past the walls that stand on them: shared planes flicker).
+  brBox(s, F, 32.78, 51.02, BR_GROUND, BR_GROUND + 0.015, 0.6, 41.5, BR_COL.setts);
   // A low brick wall with iron railings runs along the street in front of the yard.
   brBox(s, F, 32.8, BR.stable.a0, BR_GROUND, 0.6, 0.3, 0.6, BR_COL.brick);
   brBox(s, F, 32.8, BR.stable.a0, 0.6, 0.68, 0.26, 0.64, BR_COL.stone);

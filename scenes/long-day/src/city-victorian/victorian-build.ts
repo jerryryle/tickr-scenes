@@ -10,7 +10,7 @@ import { constableSpot } from "../signals.ts";
 import { pavementObstacle } from "../decor.ts";
 import { PK } from "../cityprobes.ts";
 import { vicCabShelter, vicConstable, vicDustBin, vicHitchPost, vicNewsStand, vicPillarBox, vicPump, vicSignal, vicTrough } from "./victorian-street.ts";
-import { DC } from "../decor.ts";
+import { DC, climbProud } from "../decor.ts";
 import { C, CS } from "../palette.ts";
 import { shade } from "../colour.ts";
 import { CURB_H, KERB, STREET } from "../grid.ts";
@@ -105,7 +105,7 @@ export const VICTORIAN_BUILD: ThemeBuild = {
   medianLamp(s, px, pz, axis) { const l = vicLamp(s, px, pz, axis === 0 ? px : px + 1, axis === 0 ? pz + 1 : pz, CURB_H); DC.lampSites.push(l[0], l[1], l[2]); },
   // Its crossings are strips of flat stone laid across the setts, two flags wide, and it has no stop lines.
   crossings(c) {
-    for (const c0 of [c.a0 + 0.8, c.a1 - 2.8]) for (const [u0, u1] of [[c0, c0 + 0.99], [c0 + 1.01, c0 + 2]]) c.flat(u0, u1, KERB + 0.4, STREET - KERB - 0.4, 0.006, shade(C.sidewalk, 0.9));
+    for (const c0 of [c.a0 + 0.8, c.a1 - 2.8]) for (const [u0, u1] of [[c0, c0 + 0.99], [c0 + 1.01, c0 + 2]]) c.flat(u0, u1, KERB + 0.4, STREET - KERB - 0.4, 0.006 + climbProud(), shade(C.sidewalk, 0.9));
   },
   // (A gas lamp standing on the parapet; a bench of cast iron, its seat a little nearer the water.)
   parapetLamp(s, x, z, hx, hz) { const l = vicLamp(s, x, z, hx, hz, CURB_H + 1.07); DC.lampSites.push(l[0], l[1], l[2]); },

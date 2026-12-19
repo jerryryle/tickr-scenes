@@ -338,10 +338,11 @@ export function breweryDock(s: Batch, L: DockLayout, quads: Quad[], uv: ReturnTy
     const [lx, lz] = frontPt(side, la, n); DC.lampSites.push(lx, y - 0.3, lz);
   }
   // Stone steps and an iron handrail up to the platform for each used bay, where any dock has them.
+  // (Each step stands before the next, not under it: their sides would share a plane and flicker.)
   const flights = new Set<number>();
   for (const p of usedA) flights.add(Math.round((p + dockStair(L, p)) * 10) / 10);
   for (const aS of flights) {
-    for (let k = 0; k < 5; k++) fspan(s, side, aS - 0.55, aS + 0.55, 0, (k + 1) * P / 5, L.edge - 2.6 + k * 0.52, L.edge, k === 4 ? coping : stone);
+    for (let k = 0; k < 5; k++) fspan(s, side, aS - 0.55, aS + 0.55, 0, (k + 1) * P / 5, L.edge - 2.6 + k * 0.52, L.edge - 2.08 + k * 0.52, k === 4 ? coping : stone);
     const ra = aS + (aS < (L.a0 + L.a1) / 2 ? -1 : 1) * 0.6;
     fspan(s, side, ra - 0.03, ra + 0.03, 0, 1.0, L.edge - 2.53, L.edge - 2.47, iron);
     fspan(s, side, ra - 0.035, ra + 0.035, 0, P + 1.0, L.edge - 0.13, L.edge - 0.07, iron);

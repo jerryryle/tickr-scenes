@@ -114,7 +114,7 @@ export function kgTabStopSign(c: PpCards, slot: number, px: number, pz: number, 
   c.piece({ block: { x: px, z: pz, y0, slot }, mech: ["extra", "extra"] });
   kgHinge(c, px, y0, pz, U, [-ux, 0, -uz]);
   kgCut(c.b, [px, y0, pz], U, [0, 1, 0], [[-0.07, 0], [0.07, 0], [0.07, 2.0], [-0.07, 2.0]], 0.06, PCF_STICK);
-  kgCut(c.b, [px + ux * 0.05, y0, pz + uz * 0.05], U, [0, 1, 0], oct(0.55, 2.3), 0.05, KG.red);
+  kgCut(c.b, [px + ux * 0.055, y0, pz + uz * 0.055], U, [0, 1, 0], oct(0.55, 2.3), 0.05, KG.red);
   kgCut(c.b, [px + ux * 0.09, y0, pz + uz * 0.09], U, [0, 1, 0], oct(0.3, 2.3), 0.04, KG.white);
   c.flap(null);
 }
