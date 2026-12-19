@@ -76,6 +76,7 @@ export default function createScene(inputs: SceneInputs): Scene {
     frameTime: glance ? glance.time : S > 0 ? (t) => t < S ? t : Math.min(S, S / 2 + (t - S) * 2.1 + 0.004) : undefined,
     onTick: logs && ticks ? (parts) => logs.tick(parts) : undefined,
     onRoad: logs && spec.camLog ? (pr) => logs.road(pr) : undefined,
+    playOn: !!glance,
     onFrame: glance ? (parts, t) => glance.frame(parts, t) : logs && spec.memLog > 0 ? (parts, t) => logs.frame(parts, t) : undefined,
     holdSecs: spec.hold,
     journeyLog: spec.camLog ? (line) => sys.log(`J ${line}`) : undefined,
