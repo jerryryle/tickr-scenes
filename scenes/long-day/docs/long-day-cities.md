@@ -410,7 +410,7 @@ drives a road beside the creek, and its willows, lanterns and painted signs carr
    curtains end 2.5 m over the pavement. One curtain in three glows faintly after dark, as do the
    flowers at its foot, and a lantern hangs on its trunk.
 2. Both banks have reeds, stones, lily pads and flowers along the water's edge (`wilEdge`), which
-   hide the terrain's 2 m steps. Willows, lanterns, jetties and picnics stand behind them.
+   hide the terrain's 2 m steps. The dressing script ends them short of the pavements. Willows, lanterns, jetties and picnics stand behind them.
    These are placed in the frames of `WIL_REACHES`, the creek's ten reaches, through
    `D.addToStreet(null, ...)`, which lifts each piece by the ground under it.
 3. Three of the ten road bridges are covered and the others have lit rails. A covered bridge is drawn
@@ -428,11 +428,12 @@ drives a road beside the creek, and its willows, lanterns and painted signs carr
 6. A loading dock's doors are all painted with the town's signs, and a string of lanterns runs along
    its wall (`wilDock`). This is a recipe, since the trim's cap leaves none for the full chunk that a
    dock stands in. A bay in use has its picture behind the dark doorway that `src/dockfx.ts` draws.
-   Shop windows, house fronts and side walls hold lit signs 1 to 3 m up, where the cameras at a kerb
+   Every shop window, house fronts and side walls hold lit signs 1 to 3 m up, where the cameras at a kerb
    stop look.
 7. The recipe lights do not light the creek's water, so what floats on it glows in its own colour.
    Farm windows on the hills light the horizon after dark. They are the backdrop's `glow`, one draw call at night.
-8. A snowy winter has bare strands on the willows, snow on their crowns and holly for flowers. It has
+8. A snowy winter has thin bare strands on the willows, one in three of them white, under a cap of
+   snow, and holly for flowers. It has
    fewer greens than the other seasons, so `wilGreen` picks within the season's own list.
 
 ### Named districts

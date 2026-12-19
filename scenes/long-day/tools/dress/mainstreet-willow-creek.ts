@@ -69,7 +69,13 @@ const WALKS: Record<number, number> = { 1: 52, 2: 70, 4: 57, 5: 52, 6: 52, 8: 60
 WIL_REACHES.forEach((R, i) => {
   const L = wilLen(R);
   // Reeds, stones, lilies and flowers along both edges.
-  const ends = [i ? 8 : 16, ...(STEPS[i] ?? []), L - 8];
+  // (They stop where they would reach a pavement, since a street may cross the creek at a slant.)
+  const clear = (d: number) => [-1, 1].every((k) => inBlock(...wilAt(R, d, k * (wilWater(R, d)[1] + 2)), 1));
+  let d0 = i ? 8 : 16, d1 = L - 8;
+  while (!clear(d0) && d0 < L / 2) d0 += 0.5;
+  while (!clear(d1) && d1 > L / 2) d1 -= 0.5;
+  console.log(`reach ${i}: reeds from ${d0} to ${L.toFixed(1)} - ${(L - d1).toFixed(1)} m`);
+  const ends = [d0, ...(STEPS[i] ?? []), d1];
   for (let e = 0; e + 1 < ends.length; e++) {
     const a = ends[e] + (e ? 1 : 0), b = ends[e + 1] - (e + 2 < ends.length ? 1 : 0), n = Math.max(1, Math.round((b - a) / 20));
     for (let j = 0; j < n; j++) { const d0 = a + (b - a) * j / n, d1 = a + (b - a) * (j + 1) / n, d = (d0 + d1) / 2; land("wilEdge", onReach(R, d, 0), { len: cm(d1 - d0), w0: cm(wilWater(R, d0 + 0.1)[1]), w1: cm(wilWater(R, d1 - 0.1)[1]), y: cm(up(R, d, 0)) }); }
