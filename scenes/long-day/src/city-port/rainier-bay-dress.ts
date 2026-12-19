@@ -453,10 +453,10 @@ export const RAI_DRESS: CityDress = {
         pose(t: number, i: number, p: MoverPose) { const r = l[i], a = i * 1.9 + kind; p.x = r.at![0] + Math.sin(t * 0.4 + a) * 2.5; p.z = r.at![1] + Math.cos(t * 0.31 + a) * 2.5; p.y = (r.y as number) + Math.sin(t * 0.7 + a) * 1.2; p.yaw = r.at![2] + Math.sin(t * 0.5 + a) * 0.35; p.pitch = Math.sin(t * 0.9 + a) * 0.18; p.roll = -0.25 + Math.sin(t * 0.6 + a) * 0.12; } }; }).filter((m) => m.n > 0),
     ];
   },
-  // One broad white mountain alone on the horizon, over a line of green hills with houses on them. Its colours
-  // lean to blue, since the night's tint (atmosphere.ts) takes the blue of so blue a day sky out of them.
+  // One broad snowy mountain alone on the horizon, over a line of green hills with houses on them. The snow
+  // is a pale blue, since the night's tint (atmosphere.ts) dims blue the most and turns white snow tan.
   backdrop(b, B) {
-    const [px, pz] = B.at(2.35, B.R + 700), rock = B.haze(0x6a98cc, 0.25), snow = B.haze(0xdcecff, 0.1);
+    const [px, pz] = B.at(2.35, B.R + 700), rock = B.haze(0x6a98cc, 0.25), snow = B.haze(0xb8dcff, 0.05);
     b.cone(px, 190, pz, 900, 390, rock, 11); b.cone(px, 300, pz, 415, 190, snow, 11, 0, 0.12);
     for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2 + 0.2, r = 420 + (i % 3) * 50; b.cone(px + Math.cos(a) * r * 0.82, 190 - (i % 3) * 18, pz + Math.sin(a) * r * 0.82, 90, 150, snow, 5, 0, a); }
     for (let i = 0; i < 48; i++) {
