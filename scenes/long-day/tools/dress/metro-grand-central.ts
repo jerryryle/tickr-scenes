@@ -25,11 +25,39 @@ function fronts(b: DressBlock, r: Recipe, reach: number) {
 }
 // (A grid block's recipes stand in its tile's frame.)
 const originOf = (b: DressBlock): [number, number, number] => [Math.floor(b.x / 60) * 60, Math.floor(b.z / 60) * 60, 0];
-// The side of a row house's box at the low or high end of its row.
-const endOf = (side: number, hi: number) => { const [ax, az] = frontPt(side, 10, 0), [bx, bz] = frontPt(side, 50, 0), k = hi ? 1 : -1, dx = Math.sign(Math.round(bx - ax)) * k, dz = Math.sign(Math.round(bz - az)) * k; return dz > 0 ? 0 : dx > 0 ? 1 : dz < 0 ? 2 : 3; };
 const into = (r: Recipe, k: string, fields: Record<string, unknown>) => { for (const q of Object.keys(r)) if (q !== "at" && q !== "t") delete r[q]; Object.assign(r, { k, ...fields }); };
 
+// ---- landmarks and clocks -----------------------------------------------------------------------
+// Where the town's clocks stand. A clock is the town's sign, so there are few: each is 180 m or more from every other, and
+// `own` metres or more from the others of its kind.
+const clocks: [x: number, z: number, kind: string][] = [];
+function clockAt(kind: string, x: number, z: number, own: number) {
+  if (clocks.some(([p, q, k]) => Math.hypot(p - x, q - z) < (k === kind ? own : 180))) return false;
+  clocks.push([x, z, kind]);
+  return true;
+}
+// What stands astride the streets: three clock towers and three locomotives, each in its own colour. The streets
+// are in order of how often the director's own cameras, recorded over twelve visits, had a landmark there in the
+// picture. Two of a kind stand 420 m or more apart and never on one line of streets, and any two 200 m or more.
+const GATES: number[] = [1041, 195, 330, 1085, 263, 1108, 518, 332, 1103, 143, 384, 85, 1058, 1089, 999, 324];   // (street ids)
+const gates: { x: number; z: number; kind: number }[] = [];
+for (const id of GATES) {
+  const st = D.streets[id], [x, z] = D.onStreet(id, st.len / 2), n = [0, 1].map((k) => gates.filter((g) => g.kind === k).length);
+  if (gates.some((g) => Math.hypot(g.x - x, g.z - z) < 200)) continue;
+  const kind = (n[0] <= n[1] ? [0, 1] : [1, 0]).find((k) => n[k] < 3 && gates.every((g) => g.kind !== k || Math.hypot(g.x - x, g.z - z) >= 420 && Math.abs(g.x - x) > 30 && Math.abs(g.z - z) > 30));
+  if (kind === undefined) continue;
+  D.cap = Infinity;
+  const G = D.gantry(id, st.len / 2, { r: 0.75, reach: 14, over: ["tree", "lamp"] });
+  D.cap = 12_000;
+  if (!G) throw new Error(`no room for a landmark on street ${id}`);
+  D.addToStreet(id, "gctGate", G.at, { half: G.half, v: n[kind], kind });
+  gates.push({ x, z, kind });
+  if (!kind) clockAt("tower", x, z, 0);
+}
+console.log("landmarks:", gates.map((g) => `${g.kind ? "locomotive" : "clock tower"} at ${Math.round(g.x)}, ${Math.round(g.z)}`).join("; "));
+
 // ---- buildings ----------------------------------------------------------------------------------
+const CANOPY = 4.6;   // half a hotel's canopy, at most (src/city-metro/grand-central-dress.ts GCT_AWN)
 const canopies: [x: number, z: number, side: number, half: number][] = [];   // where one hangs over the pavement
 for (const b of D.blocks) {
   const salt = Math.round(b.x / 60) + 2 * Math.round(b.z / 60);
@@ -37,21 +65,28 @@ for (const b of D.blocks) {
   b.recipes = b.recipes.filter((r) => r.k !== "antenna" && !(r.k === "billboard" && (r.ad as [string, number])[0] === "billboard"));
   const boards = b.recipes.filter((r) => r.k === "billboard").map((r) => r.r as number[]), under = (R: number[]) => boards.some((q) => Math.abs(q[0] - R[0]) < 5 && Math.abs(q[1] - R[1]) < 5 && Math.abs(q[2] - R[2]) < 5);
   if (boards.length && b.recipes.some((r) => r.k === "podiumTower")) b.recipes = b.recipes.filter((r) => r.k !== "billboard");
-  const hang = (r: Recipe, f: number[]) => { for (const side of f) { const [[ax, az], [bx, bz]] = corner(r.rect as number[], side), [ox, oz] = at(r); canopies.push([ox + (ax + bx) / 2, oz + (az + bz) / 2, side, Math.hypot(bx - ax, bz - az) / 2]); } };
+  // (A hotel's canopy is over its first door.)
+  const hang = (r: Recipe, [side, u]: number[]) => { const [[ax, az], [bx, bz]] = corner(r.rect as number[], side), L = Math.hypot(bx - ax, bz - az), [ox, oz] = at(r); canopies.push([ox + ax + (bx - ax) * u / L, oz + az + (bz - az) * u / L, side, CANOPY]); };
   let i = 0;
   for (const r of b.recipes) {
     const v = ((salt + i) % 6 + 6) % 6;
-    if (r.k === "shop") { const R = r.rect as number[], F = fronts(b, r, 0.5); into(r, "gctShop", { rect: R, floors: r.floors, wall: r.wall, ...(r.tile !== undefined ? { tile: r.tile } : {}), ...F, v, ...(under(R) ? { low: true } : {}) }); hang(r, F.f); i++; }
-    else if (r.k === "court") { const F = fronts(b, r, 3); into(r, "gctCourt", { rect: r.rect, wall: r.wall, floors: r.floors, side: r.side, tile: r.tile, ...F, v }); hang(r, F.f); i++; }
-    else if (r.k === "podiumTower") { const { k: _k, at: _a, t: _t, s: _s, sign: _g, ...q } = r, F = fronts(b, r, 0.7); into(r, "gctTower", { ...q, ...F, v }); hang(r, F.f); i++; }
+    const R = r.rect as number[], [ox, oz] = r.rect ? at(r) : [0, 0], x = r.rect ? ox + (R[0] + R[2]) / 2 : 0, z = r.rect ? oz + (R[1] + R[3]) / 2 : 0;
+    if (r.k === "shop") {
+      const { f, d } = fronts(b, r, 0.5), clock = f.some((s) => f.includes((s + 1) % 4)) && !under(R) && clockAt("turret", x, z, 360);
+      into(r, "gctShop", { rect: R, floors: r.floors, wall: r.wall, ...(r.tile !== undefined ? { tile: r.tile } : {}), f, ...(d ? { d } : {}), v, pic: ((salt * 3 + i) % 8 + 8) % 8, ...(clock ? { clock } : {}), ...(under(R) ? { low: true } : {}) }); i++;
+    } else if (r.k === "court") {
+      const { f, d } = fronts(b, r, 3); into(r, "gctCourt", { rect: R, wall: r.wall, floors: r.floors, side: r.side, tile: r.tile, f, ...(d ? { d } : {}), v }); i++;
+    } else if (r.k === "podiumTower") {
+      const { k: _k, at: _a, t: _t, s: _s, sign: _g, ...q } = r, F = fronts(b, r, 0.7), hotel = v % 2 === 0 && !!F.d, clock = r.floors !== undefined && clockAt("hotel", x, z, 420);
+      into(r, "gctTower", { ...q, ...F, v, ...(hotel ? { hotel } : {}), ...(clock ? { clock } : {}) }); if (hotel) hang(r, F.d!); i++;
+    }
   }
   for (let side = 0; side < 4; side++) {
     const row = b.recipes.filter((r) => r.k === "rowHouse" && r.side === side).sort((p, q) => (p.a0 as number) - (q.a0 as number));
-    // (`e`: the sides of its box that look along the row at a cross street, at either end of the block.)
-    row.forEach((r, j) => into(r, "gctRow", { ...((e) => e.length ? { e } : {})([[r.a0, 0], [r.a1, 1]].flatMap(([a, hi]) => (hi ? (a as number) > 46 : (a as number) < 14) ? [endOf(side, hi as number)] : [])), side, a0: r.a0, a1: r.a1, n0: r.n0, wall: r.wall, floors: r.floors, tile: r.tile, v: ((salt * 5 + side * 2 + j) % 12 + 12) % 12 }));
+    row.forEach((r, j) => into(r, "gctRow", { side, a0: r.a0, a1: r.a1, n0: r.n0, wall: r.wall, floors: r.floors, tile: r.tile, v: ((salt * 5 + side * 2 + j) % 12 + 12) % 12 }));
   }
 }
-// The doors stay where the stock walls had them: the piers and pictures are laid out round them, and each is
+// The doors stay where the stock walls had them: the piers are laid out round them, and each is
 // listed as a placed door, as a row house's is, since the plinth would otherwise end the wall it is looked for
 // in (tools/doorprobe.ts).
 for (const b of D.blocks) {
@@ -59,19 +94,20 @@ for (const b of D.blocks) {
   const placed = new Set(b.recipes.filter((r) => r.k === "doorSpot").map((r) => r.side));
   for (const q of kerbDoorsOf(b)) if (q && !q.y && !placed.has(q.side)) D.addToBlock(b.id, "doorSpot", originOf(b), { side: q.side, a: q.a, n: q.n });
 }
-// Railway things on the open ground behind the pavements, turned a little either way so that the road sees
-// their faces as it comes up to them.
-let props = 0;
+// A clock on a post or a little shunting engine on a lawn here and there, turned a little so that the road sees its
+// face as it comes up to it.
+const engines: [number, number][] = [];
 for (const b of D.blocks) for (const f of D.faces(b.id)) for (const st of D.strips(f, { depth: 3.6, min: 7, from: 0.6 })) {
-  const n = Math.max(1, Math.min(3, Math.floor(st.len / 12))), [x, z, rot] = st.at;
-  for (let i = 0; i < n; i++) { const d = ((i + 0.5) / n - 0.5) * st.len; D.addToBlock(b.id, "gctProp", [x + Math.cos(rot) * d, z - Math.sin(rot) * d, rot + (props % 2 ? 0.45 : -0.45)], { v: props++ % 3 }); }
+  const [x, z, rot] = st.at, engine = engines.length < clocks.filter((c) => c[2] === "post").length && !engines.some(([p, q]) => Math.hypot(p - x, q - z) < 300);
+  if (!engine && !clockAt("post", x, z, 360)) continue;
+  if (engine) engines.push([x, z]);
+  D.addToBlock(b.id, "gctProp", [x, z, rot + 0.45], { v: engine ? 1 : 0 });
 }
 
 // ---- streets ------------------------------------------------------------------------------------
-// A clock face in every junction of four arms. Every tree stays but the odd one whose trunk stands in a canopy.
-for (const n of D.G.nodes) if (n.arms.length === 4 && n.arms.every((a) => D.streets[a.street].inCity)) {
-  D.addToStreet(D.streets[n.arms[0].street].id, "gctDial", [n.x, n.z, 0], { v: (((n.x + 2 * n.z) / 60 | 0) % 3 + 3) % 3 });
-}
+// A clock face in a junction of four arms here and there. Every tree stays but the odd one whose trunk stands in a canopy.
+let faces = 0;
+for (const n of D.G.nodes) if (n.arms.length === 4 && n.arms.every((a) => D.streets[a.street].inCity) && clockAt("dial", n.x, n.z, 360)) D.addToStreet(D.streets[n.arms[0].street].id, "gctDial", [n.x, n.z, 0], { v: faces++ % 3 });
 let felled = 0;
 D.edit((r, { street }) => {
   if (!street || r.k !== "tree") return;
@@ -82,20 +118,5 @@ D.edit((r, { street }) => {
   return false;
 });
 
-// What stands astride the streets: clock towers and locomotives in turn, on the streets below. These put one of
-// them in the most of 3,552 pictures taken by the director's own cameras over twelve visits, the larger ones
-// counting for more, at 110 m or more from each other. Most of the truck's time is spent at stops, so the streets that it drives most are not the
-// ones that show a landmark most.
-const GATES: number[] = [1041, 195, 330, 1085, 263, 1108, 518, 332, 1103, 143, 384, 85, 1058, 1089, 999, 324];   // (street ids)
-GATES.forEach((id, i) => {
-  const st = D.streets[id];
-  D.cap = Infinity;
-  const G = D.gantry(id, st.len / 2, { r: 0.75, reach: 14, over: ["tree", "lamp"] });
-  D.cap = 12_000;
-  if (!G) throw new Error(`no room for a landmark on street ${id}`);
-  D.addToStreet(id, "gctGate", G.at, { half: G.half, v: i % 4, kind: i % 2 });
-});
-// Pictures and a clock on the garages' stair towers.
-for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "garage") D.addToBlock(b.id, "gctGarage", at(r), { side: r.side, v: b.id % 12 });
-console.log(`${felled} trees stood in a canopy`);
+console.log(`${felled} trees stood in a canopy; clocks: ${["tower", "hotel", "turret", "post", "dial"].map((k) => `${clocks.filter((c) => c[2] === k).length} ${k}`).join(", ")}`);
 D.write();

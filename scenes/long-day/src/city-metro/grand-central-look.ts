@@ -26,15 +26,14 @@ export const GCT_LOOK: CityLook = {
 // name starts with "gct" and then a capital. The first four stand in place of the stock rowHouse, shop,
 // court and podiumTower (tools/dress/metro-grand-central.ts), on the same walls.
 // `f` lists the sides that face a street, `d` the doors on them as [side, u, half] three by three, `b`
-// the blade signs' posts as [side, u] two by two, and `v` picks colours and pictures. A side is a wall's
+// the blade signs' posts as [side, u] two by two, and `v` picks colours. A side is a wall's
 // in facadeBox's order (0 +z, 1 +x, 2 -z, 3 -x), and u runs along it from its left as the street sees it.
 export const GCT_FIELDS: Record<string, string[]> = {
-  gctRow: ["side", "a0", "a1", "n0", "wall", "floors", "tile", "v", "e"],   // `e`: the sides of its box that look at a cross street
-  gctShop: ["rect", "floors", "wall", "tile", "f", "d", "b", "v", "low"],
-  gctCourt: ["rect", "wall", "floors", "side", "tile", "f", "d", "b", "v"],
-  gctTower: ["rect", "wall", "pod", "ground", "podTile", "f", "d", "b", "front", "inset", "floors", "towerWall", "tile", "crown", "v"],
+  gctRow: ["side", "a0", "a1", "n0", "wall", "floors", "tile", "v"],
+  gctShop: ["rect", "floors", "wall", "tile", "f", "d", "v", "pic", "clock", "low"],   // `pic`: what its one picture window shows; `clock`: it has a clock turret on its corner
+  gctCourt: ["rect", "wall", "floors", "side", "tile", "f", "d", "v"],
+  gctTower: ["rect", "wall", "pod", "ground", "podTile", "f", "d", "b", "front", "inset", "floors", "towerWall", "tile", "crown", "v", "hotel", "clock"],   // `hotel`: a canopy over its first door; `clock`: clocks under its eaves
   gctDial: ["v"],                    // the clock face laid in a junction
-  gctProp: ["v"],                    // railway things left standing on a lawn or at a yard's edge
+  gctProp: ["v"],                    // on a lawn: 0 a clock on a post, 1 a shunting engine
   gctGate: ["half", "v", "kind"],    // the feet of what stands astride a street, `half` either side of its middle: 0 a clock tower with a train round it, 1 a bridge with a locomotive on it
-  gctGarage: ["side", "v"],
 };

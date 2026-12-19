@@ -789,33 +789,28 @@ between two piers for the whole wall and moves the door.
 
 #### Grand Central
 
-Grand Central is a railway city of warm limestone under copper-green roofs, trimmed in maroon and bottle
-green. Railway pictures at eye level and clocks on every street carry its style, since the truck's camera
-stays low. `src/city-metro/grand-central-dress.ts` draws all of it.
+Grand Central is a railway city of warm stone and brick under copper-green roofs. Most of its walls are plain,
+so its landmarks, its roofs and its lamps stand out. `src/city-metro/grand-central-dress.ts` draws all of it.
 
-1. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `gctRow`, `gctShop`,
-   `gctCourt` and `gctTower`. They have copper mansards with lit arched dormers, and station canopies with a
-   fringe of pointed boards. A shop has a clock turret on its street corner.
-2. **Pictures at eye level** (`GctWall.art`) fill the bays between the stone piers, 0.5 to 3.4 m up. There are
-   eight: a lit arch, travel posters, a clock, a ceiling of stars, a locomotive's face, a locomotive side
-   on, luggage and a departure board. They come from the city's painted cell (`GCT_PIC`), so each costs a few triangles,
-   and they shine after dark. A long blank wall has a whole train painted along it (`GctWall.train`).
-3. **Docks** are the stock ones with trim that makes an engine shed of each. Every closed door has a picture on
-   it, and tracks run out from the doors across the yard, where a clock face is laid for the cameras that
-   look down.
-4. **Streets** have a lamp with a four-sided box clock between two globes, and a clock face laid in each
-   four-way junction (`gctDial`). Trunks, clocks and toy engines stand on open
-   ground (`gctProp`).
-5. **Clock towers and locomotives** stand astride the streets in turn (`gctGate`), 15.6 m over the road. A toy
-   train runs round each tower, and each locomotive stands on its bridge in steam with its wheels turning. They
-   stand where the director's own cameras, recorded over twelve visits, most often have one in the picture.
-   They fade in fog with the streets (`CityDress.marksFog`).
-6. **The skyline** has a great station with a clock at the end of every street, and a stone viaduct with trains
-   on it between them. Its clocks, arches and carriages are lit after dark (`BackdropKit.glow`).
+1. **The skyline** has a great station with a lit clock at the end of every street, and a stone viaduct with trains
+   on it between them (`CityDress.backdrop`).
+2. **Landmarks** stand astride six streets (`gctGate`), 15.6 m over the road. Three are clock towers with a toy train
+   running round each, and three are locomotives on bridges, in steam with their wheels turning. Each has a colour of
+   its own. The dressing script keeps two of a kind 420 m or more apart and off one line of streets.
+3. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `gctRow`, `gctShop`,
+   `gctCourt` and `gctTower`. They have copper mansards with lit arched dormers. A house has a stone hood over its door and no
+   pictures. A shop has an awning and one picture window (`GCT_SHOW`). Half the towers are hotels, with a station canopy over
+   the door and tall lit arches above it.
+4. **Docks and works** have one picture at most: a train over a dock's doors, something on one dock door that stays shut,
+   or a large picture on one wall of a works.
+5. **Clocks** are few. The script's `clockAt` keeps each 180 m or more from every other, whether it is on a landmark, a hotel's
+   head, a shop's corner turret, a post on a lawn or laid in a junction.
+6. **Lamps** have two globes on a green post with a copper finial. A little shunting engine stands on a lawn here and there.
 
 The buildings' piers are laid out round the doors, so the dressing script lists each door where the stock wall
-had it (`doorSpot`). Lying snow covers the copper (`gctTop`). Fringes, frames and the shallow sides of slabs are
-marked fine, so a chunk over 110 m away is drawn without them (`Batch.fineFrom`).
+had it (`doorSpot`). Lying snow covers the copper (`gctTop`), and the landmarks fade in fog with the streets
+(`CityDress.marksFog`). Fringes, frames and the shallow sides of slabs are marked fine, so a chunk over 110 m away is
+drawn without them (`Batch.fineFrom`).
 
 ### Named districts
 
