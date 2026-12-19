@@ -47,7 +47,7 @@ for (const [x0, z0, x1, z1] of PVI_SKY) {
   for (let s = 0; s < L; s += 30) { const l = Math.min(30, L - s), x = x0 + ux * (s + l / 2), z = z0 + uz * (s + l / 2); D.addToStreet(D.streetNear(x, z).id, "pviCable", [x, z, rot], { len: pvdRound(l) }); }
   console.log(`the Skyride's line from ${x0}, ${z0}: ${masts} pairs of masts over ${Math.round(L)} m`);
 }
-D.cap = 10_500;
+D.cap = 9_500;
 
 // Behind the pavements of the streets that the truck drives: pools where there is room, then walls of pierced blocks.
 const pvdFaces = new Set<number>();
@@ -83,7 +83,7 @@ for (const f of pvdFaces) {
   const block = D.blocks.find((b) => b.b.faces.includes(f))!, W = pvdWords[block.district] ?? pvdWords.park, id = f >> 1;
   for (const [x, z, rot] of D.kerbSpots(f, { r: 0.25, out: 0.75, every: 26, max: 1, over: ["tree"] })) { D.addToStreet(id, "pviSign", [x, z, rot], { w: W[pvdN.signs % W.length], c: [0x10a3a6, 0xf2583c, 0xd83a6a, 0x2c7fc4][pvdN.signs % 4], v: Math.floor(D.rand(x, z) * 8) }); pvdN.signs++; }
   for (const [x, z, rot] of D.kerbSpots(f, { r: 0.85, out: 1.3, every: 12, max: 2 })) { D.addToStreet(id, "pviParasol", [x, z, rot], { c: pvdPaints[Math.floor(D.rand(x, z, 2) * 5)], chairs: true }); pvdN.shades++; }
-  for (const [x, z, rot] of D.kerbSpots(f, { r: 0.65, out: 1.0, every: 20, max: 1 })) { D.addToStreet(id, "pviRoof", [x, z, rot], { what: [0, 1, 2, 6][pvdN.small % 4], y: 0.15, h: 2.3 }); pvdN.small++; }
+  for (const [x, z, rot] of D.kerbSpots(f, { r: 0.65, out: 1.0, every: 20, max: 1 })) { if (D.rand(x, z, 3) < 0.35) continue; D.addToStreet(id, "pviRoof", [x, z, rot], { what: [0, 1, 2, 6][pvdN.small % 4], y: 0.15, h: 2.3 }); pvdN.small++; }
 }
 console.log(`${pvdN.signs} signs, ${pvdN.shades} parasols, ${pvdN.small} giants on pavements`);
 

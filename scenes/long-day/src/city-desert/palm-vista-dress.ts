@@ -174,7 +174,7 @@ function pviDock(r: Recipe, s: Batch, rnd: () => number, t: Trim) {
   K.bays.forEach((a, i) => {
     const u = pviAlong(W, ...frontPt(K.side, a, K.wall)), y = DOCK_PLATFORM;
     const c = PVI_PAINT[(e0 + i) % 6];
-    if (!used.includes(i)) pviCurtain(s, W, u - dw, y + 0.02, u + dw, y + h + 0.1, 0.12, c, 0.55); else for (const e of [-1, 1]) pviRect(s, W, u + e * (dw + 0.7) - 0.18, y, u + e * (dw + 0.7) + 0.18, y + h + 0.1, i % 2 ? 0.07 : 0.09, c, true);   // (A used door is drawn by the truck's stop.)
+    if (!used.includes(i)) pviCurtain(s, W, u - dw, y + 0.02, u + dw, y + h + 0.1, 0.12, c, 0.55); else for (const e of [-1, 1]) pviRect(s, W, u + e * (dw + 0.7) - 0.18, y, u + e * (dw + 0.7) + 0.18, y + h + 0.1, i % 2 ? 0.2 : 0.22, c, true);   // (A used door is drawn by the truck's stop.)
     if (Math.abs(a - 30) > 6.4 || !K.deep) pviPoster(s, W, e0 + i, u, y + h + 1.75, 1.15, 0.09);
   });
   pviRect(s, W, 0.02, 0.72, W.L - 0.02, 1.02, DOCK_DEPTH + 0.02, PVI.aqua, true);
@@ -193,7 +193,7 @@ function pviStand(r: Recipe, s: Batch, rnd: () => number) {
     for (const [a, b] of [[0.1, door - 1.45], [door + 2.2, W.L - 0.1]]) if (b - a > 0.7) pviCurtain(s, W, a, CURB_H + 0.3, b, top - 0.25, 0.1, c, 0.36);
     pviCanopy(s, W, -0.2, W.L + 0.2, top + 0.02, 1.0, 1, c);
   }
-  for (const f of [(face + 1) % 4, (face + 3) % 4]) { const V = pviWall(R, f); if (box) pviRect(s, V, 0.1, CURB_H + 0.35, V.L - 0.1, top - 0.25, 0.07, c); pviPoster(s, V, e0 + f, V.L / 2, CURB_H + 1.5, 1.05, 0.1); }
+  for (const f of [(face + 1) % 4, (face + 3) % 4]) { const V = pviWall(R, f); if (box) pviRect(s, V, 0.1, CURB_H + 0.35, V.L - 0.1, top - 0.25, 0.09, c); pviPoster(s, V, e0 + f, V.L / 2, CURB_H + 1.5, 1.05, 0.12); }
 }
 // A downtown tower on its podium: a shop's front below, and bands of balconies in white over colour above.
 function pviTower(r: Recipe, s: Batch, rnd: () => number, t: Trim) {
@@ -302,7 +302,7 @@ const PVI_DRAWS: Record<string, Drawer> = {
   pviParasol(r, _g, s) {
     const c = r.c as number, y = CURB_H; pavementObstacle(0, 0, r.chairs ? 0.75 : 0.25); overhead(-1.3, -1.3, 1.3, 1.3);
     pviShade(s, 0, y, 0, 2.55, 1.3, c, 8);
-    if (r.chairs) { s.cyl(0, y + 0.72, 0, 0.5, 0.07, PVI.white, 6); for (const k of [-1, 1]) { s.box(k * 0.62, y + 0.25, 0, 0.38, 0.5, 0.42, c); s.box(k * 0.8, y + 0.66, 0, 0.07, 0.5, 0.42, c); } }
+    if (r.chairs) { s.cyl(0, y + 0.72, 0, 0.5, 0.07, PVI.white, 6); for (const k of [-1, 1]) { s.box(k * 0.7, y + 0.4, 0, 0.3, 0.8, 0.42, c); } }
   },
   pviScreen(r, _g, s) {
     const n = r.n as number, y = CURB_H, c = r.c as number, v = r.v as number;
@@ -318,7 +318,7 @@ const PVI_DRAWS: Record<string, Drawer> = {
     pviBlocks(s, pviFace(w * 2, d - 0.15, -1), 0.05, y, w * 2 - 0.05, y + 2.3, 0.03, c, v % 4); s.span(0.01 - w, y + 0.02, d - 0.15, w - 0.01, y + 2.36, d - 0.01, PVI.white);
     for (const k of [-1, 1]) { pviShade(s, k * (w - 0.9), y, d - 1.0, 2.7, 1.5, PVI_PAINT[(v + 1 + (k > 0 ? 2 : 0)) % 5]); pviLounger(s, k * (w - 0.8), -0.4, Math.PI / 2, PVI_PAINT[(v + 3) % 5]); }
     const [bx, by, bz] = pviBoard(r);
-    s.span(bx - 0.35, by - 0.1, bz - 0.6, bx + 0.35, by, bz + 0.5, PVI.yel); s.box(bx, by / 2 - 0.05, bz - 0.38, 0.3, by, 0.24, by > 2 ? c : PVI.white);
+    s.span(bx - 0.35, by - 0.1, bz - 0.6, bx + 0.35, by, bz + 0.5, PVI.yel); s.box(bx, by / 2 - 0.05, bz - 0.35, 0.3, by, 0.24, by > 2 ? c : PVI.white);
     if (by > 2) for (let i = 1; i < 7; i++) s.box(bx, i * 0.75, bz - 0.56, 0.6, 0.07, 0.07, PVI.white);
   },
   // A tall sign on one post, its word down both faces that look along the street.
