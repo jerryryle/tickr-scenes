@@ -375,6 +375,24 @@ tile that shows the cell still, lit after dark, or as a video of its four frames
 eight nearest are drawn (`src/stacksmoke.ts`). `CityLook.mist` gives the least fog at an hour.
 `CityDress.sea` gives a port's ship and lighthouse a shape, a place or colours of their own.
 
+**What hides what.** A chunk that stands wholly behind buildings is not drawn (`src/chunkcull.ts`).
+Only a box walled by `facadeBox` hides anything, and only one that starts within `MASS_FOOT` of the
+ground or stands on another such box (`solidMass` in `src/placed.ts`). It is taken as solid from the
+ground to the top of its walls. Four rules keep that true:
+
+1. Wall a piece with `facadeBox` only where it is solid. An arch, a passage, a gateway's legs or a
+   covered bridge is drawn with `box`, `span` or `wall`, and hides nothing.
+2. Roofs, trim, signs and fronts may be any shape. They never hide a chunk, and as they are part of
+   their chunk's triangles they count towards what shows.
+3. Anything that a shader moves stays within `CHUNK_SLACK` (0.6 m) of where it was built. Whatever
+   travels further is a mover.
+4. Landmarks, movers, smoke and the backdrop are not in chunks, so they are always drawn.
+
+**Garages.** A parking garage with its cars is the dearest chunk of a modern city. `CityLook.garage`
+says how a city's look: `"few"` parks half as many cars, and `"scene"` draws the city's own low scene on
+the roof and a screened ground floor (`CityDress.garage`), with three cars. Left out, as it is in every
+city, the garages are the usual ones.
+
 **What a glance shows.** `make glance CITY=<id>` renders 24 moments spread over visits from several
 seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It counts three times as many
 moments, and prints the share that show something of the city's own large enough to read, the kinds
@@ -497,8 +515,8 @@ carries a height, and its streets and level blocks take their heights from the j
 sloped blocks take theirs from the file's baked height field. Millbrook (`brick-millbrook`),
 Ravensgate (`victorian-ravensgate`), Dry Gulch (`desert-dry-gulch`), Ferryport (`port-ferryport`),
 Cedar Junction (`mainstreet-cedar-junction`), Maple Falls (`mainstreet-maple-falls`), Twin Peaks
-Bay (`coastal-twin-peaks-bay`), Brickport (`brick-brickport`) and Willow Creek
-(`mainstreet-willow-creek`) are the hill towns, and each is drawn
+Bay (`coastal-twin-peaks-bay`), Brickport (`brick-brickport`), Red Rock (`desert-red-rock`), Willow
+Creek (`mainstreet-willow-creek`) and Seacliff (`coastal-seacliff`) are the hill towns, and each is drawn
 whole by its own drafting tool, as "The drafting tools" describes. Every
 format-1 city is flat, and it is drawn, driven and filmed exactly as it was before hill towns
 existed.
@@ -767,6 +785,39 @@ The town has 278 nodes, joints included, 406 streets and 129 blocks. All but ele
 delivered to, every one of them by a tractor-trailer. The eleven are the river's four stretches of
 water, its three weirs and four hillsides with no lots. The steepest street climbs at 24.2%.
 
+### Red Rock
+
+Red Rock is a low desert town laid out round five sites for red buttes, with streets that climb to
+each butte and stop square at its foot. Its parts are these, and `tools/rockdraft.ts` holds the numbers
+in its spec.
+
+1. **The lattice** is fourteen rows and fourteen columns (`RR_Z`, `RR_X`), whose junctions a seeded
+   warp moves up to `RR_WARP.m` off the grid. The outer two lines on every side are at 0, and the rim's
+   junctions stand where the gates need them (`RR_RIM`).
+2. **The buttes** (`RR_BUTTES`) are the Anvil and Kettle Rock, ringed by streets at 30 m, and Loaf Rock,
+   the Candles and Old Thumb, ringed at 15 m. Each stands in one level block, made by leaving out a
+   junction and its four streets. Eight streets ring the block and four end at it. Shops line the ring,
+   with a gap of `RR_GAP` opposite each street that ends there, and everything else keeps `RR_FOOT` off
+   the block's middle. The plan holds the land for the rock and does not draw it.
+3. **The terraces** fall 15 m for each lattice step out from a ring. Canyon Road crests at 30 m between
+   Arch St and Window St (`RR_CREST`), where two strips along it are kept clear for rock walls
+   (`RR_NARROWS`). Eighteen climbing streets are left out, which makes longer blocks.
+4. **The arch's feet** (`RR_ARCH_FEET`) are two strips beside Arch St at z 240, kept clear for a rock
+   arch over the street.
+5. **The freight** stands on the level land along the rims, dealt to the town's four corners so that
+   its loads cross the town. The north-west has room for three sites and the south for nineteen.
+6. **The cuts** (`rrDress`) hold the town's triangles down. It keeps 37% of the trees the rules draft,
+   `RR_PARKS` car parks a block with one or two cars in each, and no cars in its garages. Red earth with
+   boulders and a tree takes the place of every other car park, and a butte's block is bare red earth.
+
+The six streets that lead between the rocks and under the arch (`RR_SCENIC`) carry the `scenic` tag.
+Red Rock had a freeway until it became a hill town, so its gate `g0` is an ordinary gate and road r5
+arrives by an ordinary road.
+
+The town has 204 junctions, 339 streets and 136 blocks. Its 59 hand-lotted blocks, the sloped ones and
+the buttes', hold 1,110 lots, all 136 blocks are delivered to, every one of them by a tractor-trailer,
+and its steepest street climbs at 21.5%.
+
 ### Willow Creek
 
 Willow Creek is a low town wrapped round a creek that winds through its middle. Its parts are these, and
@@ -792,6 +843,51 @@ Willow Creek is a low town wrapped round a creek that winds through its middle. 
 The town has 238 nodes, 422 streets and 185 blocks. All but fifteen blocks are delivered to, every one
 of them by a tractor-trailer. The fifteen are the creek's ten, the lake and four hillsides with no lots.
 The steepest street climbs at 8.0%.
+
+### Seacliff
+
+Seacliff is a coastal town on a headland, with its shore road along the top of the sea cliffs. Its parts
+are these, and `tools/cliffdraft.ts` holds the numbers in its spec.
+
+1. **The heights** are five contours (`SC_STEP`). The town climbs from level land in the north and the
+   south to the headland at 62 m, and from the valley in its middle to the headland in the west and a hill
+   at 50 m in the east. The streets are a grid, and a junction stands at the lower of its column's and its
+   row's heights, so every block keeps a level face.
+2. **The shore road** runs the length of the west edge. North Strand and Harbour Strand are its level
+   ends, beside beaches. North Corniche and South Corniche are winding roads that climb from them to
+   Lighthouse Rd, which is level along the headland's top. The corniches and Lighthouse Rd carry the
+   `scenic` tag.
+3. **The sea cliffs** stand below the corniches and Lighthouse Rd. "Sea cliffs" describes them.
+4. **The cable line** (`SC_CABLE`) runs the whole length of Market Ave, over the hill. A cable car turns
+   round on the level street at each end.
+5. **The shopping streets** (`SC_SHOPS`) are Valley Ave, Market Ave and parts of Beacon St and Net St. A block
+   holds at most 16 shops and 6 car parks (`SC_COURT`), and lawns with trees fill the rest of it.
+6. **The freight** stands on the level land at both feet of the hill, so the truck's loads go over it. Homes
+   take deliveries only on blocks that reach 50 m (`SC_HOMES`).
+7. **The parks** (`SC_PARKS`) are the headland's block beside Lighthouse Rd and the valley's middle block.
+
+The town has 206 junctions, 12 joints, 384 streets and 167 blocks, 84 of them sloped with 1,060 lots. All
+167 are delivered to, every one of them by a tractor-trailer, and the steepest street climbs at 24.8%.
+
+### Sea cliffs
+
+Where a hill town's shore road stands 1 m or more over the sea's datum, the land ends at the pavement's back in
+a cliff (`src/seacliff.ts`). Seacliff is the one town with such a road.
+
+1. `seaCliff` cuts the shore (`CityPlan.shore`) into columns about 6 m apart, and each holds its profile from
+   the pavement down to its foot under the water. Two neighbouring panels share a column, so no gap opens
+   between them.
+2. The face is nine beds of rock that rise and fall along the shore, in buttresses and gullies, with ledges,
+   scrub and rocks at the foot. A beach beside the cliff narrows to the cliff's foot.
+3. A white wall runs along the top on the pavement's back, where the rail or quay railing of another road
+   stands. The wall is an obstacle to people on the pavement.
+4. The surf follows the cliff's foot, boats keep 34 m off the shore line, jet skis keep to the beaches, and
+   the gulls over the shore fly above the road (`src/sealife.ts`, `src/crowd.ts`).
+5. The camera's floor over the sea beside the cliff is the road's height, and it falls to the sea's between 14
+   and 50 m out (`cliffFloor`).
+6. The drafting tool holds the field beyond the shore road at the road's own height, because nothing draws
+   it there and samples at the sea's height would bound the slope behind the road (`HillTown.bluff` in
+   `tools/hilltown.ts`).
 
 ### Winding roads
 
@@ -841,7 +937,7 @@ gives the model in full, and its parts are these.
 7. Off a hill town on the sea, the ring is held at 0 within `COAST_HOLD` of the sea and rises to
    its full height by `COAST_FULL` inland (`src/ground.ts`, from `coastIn` in `src/outline.ts`).
    The town keeps its own ground at 0 within `HD_SHORE` of the shore line, which refusal check F5
-   holds every junction and field sample to.
+   holds every junction and field sample to, except above sea cliffs.
 
 A hill town may have cable car streets. It has no freeway, elevated line or monorail, and
 `src/cityfile.ts` refuses a format-2 file that has one. A cable car's streets are straight, because a
@@ -991,10 +1087,17 @@ gap or ends on a street that climbs. `make brickdraft` runs `tools/brickdraft.ts
 its report in `build/brickdraft/` and the plan's outline in `build/brickdraft/plan.svg`. Its tool holds
 each weir's bed and banks in the field and checks them against the water. `make willowdraft` runs
 `tools/willowdraft.ts` for Willow Creek, with its report in `build/willowdraft/` and the plan's outline in
-`build/willowdraft/plan.svg`. Its tool does the same for each reach of the creek, at any heading. Cedar
-Junction's, Maple Falls', Twin Peaks Bay's and Brickport's tools share the
-winding roads through `tools/hillroads.ts`, and Willow Creek's takes its lots and checks from there. The rest of
-this section describes
+`build/willowdraft/plan.svg`. Its tool does the same for each reach of the creek, at any heading. `make cliffdraft` runs
+`tools/cliffdraft.ts` for Seacliff, with its report in `build/cliffdraft/` and the plan's outline in
+`build/cliffdraft/plan.svg`. Its tool tags and checks the cable line as Twin Peaks Bay's does, and refuses a
+shore with a gap along the cliffs or a block over `SC_COURT`. 
+`make rockdraft` runs
+`tools/rockdraft.ts` for Red Rock, with its report in `build/rockdraft/` and the plan's outline in
+`build/rockdraft/plan.svg`. Its tool keeps lots, houses and trees off the land the rocks stand on, thins
+the trees and car parks, and refuses a file where either has come back.
+Cedar Junction's, Maple Falls', Twin Peaks Bay's, Brickport's and Seacliff's tools share the winding
+roads through `tools/hillroads.ts`, and Red Rock's and Willow Creek's take their lots and checks from
+there. The rest of this section describes
 Millbrook's tool, and the others differ only where
 this paragraph says.
 
@@ -1026,8 +1129,8 @@ gives it.
 
 `test/hills.ts` checks Millbrook against its flat twin, the same city file without heights.
 Ravensgate's stops and ground are checked by its drafting tool's refusal checks, and the cost of
-every hill town's chunks by `test/chunkcost.ts`. `test/cablehills.ts` checks Twin Peaks Bay's cable
-lines, their rails and the cars that run on them.
+every hill town's chunks by `test/chunkcost.ts`. `test/cablehills.ts` checks Twin Peaks Bay's and
+Seacliff's cable lines, their rails and the cars that run on them.
 The comment at the top of `test/hills.ts` lists its checks: the heights, grades and plateaus, the stops and their footprints,
 the ground lookup's cost, the streets and junctions, street life, lots and doors, the height
 field, the park recipe and the ring, the trucks at every kind of stop, and the camera's view. With `ARGS="sweep <seed>
