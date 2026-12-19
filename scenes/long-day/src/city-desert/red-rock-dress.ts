@@ -116,7 +116,7 @@ const rrkArchLit = (b: Batch): RrkFace => (p, q, r, s, y, side) => {
 // (tools/dress/desert-red-rock.ts has the rule, and keeps their feet clear). Those in the yards of the town
 // have a narrow stem up to the roofs and a cap 26 m wide over them. The rest stand outside its edge
 // streets, with a foot 25 m wide and a cap of 34 m.
-export const RRK_SPIRES: [x: number, z: number][] = [[548, 332], [532, 460], [-404, 764], [764, -444], [-108, 556], [-340, 436], [-196, -668], [652, -220], [-116, 124], [332, 460], [548, 12], [540, 764], [460, -564], [148, 764], [-748, 28], [-364, -100], [444, -268], [-44, -748]];
+export const RRK_SPIRES: [x: number, z: number][] = [[540, 412], [-324, 428], [-100, 548], [548, 332], [764, -444], [556, 140], [540, -444], [332, 460], [-196, -668], [-412, 764], [-636, -556], [-308, -204], [660, -548], [124, 684], [332, -628], [-84, 332], [-748, 20], [644, -196], [-340, -628], [-44, -748], [-524, 364]];
 export const rrkRim = (x: number, z: number) => Math.max(Math.abs(x), Math.abs(z)) > 735;
 const RRK_SPIRE: [number, number][][] = [   // (height and radius in m, the part over the roofs stretched to the rock's height; the last is the one outside the town)
   [[-5, 6.2], [4, 5.4], [11, 4.8], [15, 6.5], [17.5, 11.5], [22, 13], [28, 12.4], [32, 8.5], [35, 9.8], [40, 8.5], [43, 4.5]],
@@ -270,7 +270,7 @@ function rrkFramed(s: Batch, P: (u: number, y: number, d: number) => RrkP, w: nu
     for (let i = 0; i < 7; i++) { const a = Math.PI * (i + 0.2) / 7, b = Math.PI * (i + 0.8) / 7, R = 0.94; q(0.04, 0xe0602c, 0.5, 0.14, 0.5 + 0.5 * Math.cos(a), 0.14 + R * 0.86 * Math.sin(a), 0.5 + 0.5 * Math.cos((a + b) / 2), 0.14 + R * 0.9 * Math.sin((a + b) / 2), 0.5 + 0.5 * Math.cos(b), 0.14 + R * 0.86 * Math.sin(b)); }
     box(0.08, 0xfbeec4, 0.34, 0.14, 0.66, 0.46, 0.07); box(0.12, 0x9c3420, 0, 0, 1, 0.18);
   } else if (kind === 4) {
-    box(0, 0xf6e2b8, 0, 0, 1, 1); box(0.04, 0xd98050, 0.5, 0.14, 1, 0.34, 0.06); box(0.08, 0xb8482c, 0, 0, 1, 0.16);
+    box(0, 0xe8a878, 0, 0, 1, 1); box(0.04, 0xd98050, 0.5, 0.14, 1, 0.34, 0.06); box(0.08, 0xb8482c, 0, 0, 1, 0.16);
     for (const [c, y, k, a, b] of [[0.34 + j, 0.36, 1, 0xd03a24, 0x1f8f94], [0.8, 0.52, 0.55, 0xf0a020, 0xd03a24]]) {
       q(0.08, a, c - 0.06 * k, y, c + 0.06 * k, y, c + 0.2 * k, y + 0.3 * k, c - 0.2 * k, y + 0.3 * k); box(0.08, a, c - 0.2 * k, y + 0.3 * k, c + 0.2 * k, y + 0.56 * k, 0.1 * k);
       box(0.12, b, c - 0.06 * k, y, c + 0.06 * k, y + 0.56 * k); box(0.12, 0x6a3a20, c - 0.04 * k, y - 0.12 * k, c + 0.04 * k, y - 0.03 * k);
@@ -291,8 +291,8 @@ const rrkPicture = (s: Batch, x: number, y0: number, z0: number, w: number, h: n
 
 // A dock's wall has the rock's bands painted over its doors, and a pier of red stone with a lantern at each
 // end. A canyon is painted over each door no truck uses. A trail sign's picture hangs on each of the others,
-// flat enough for the dark of the open door (dockfx.ts) to rise in front of it. The shop beside a shallow
-// dock has pictures along the wall that faces the yard.
+// flat enough for the dark of the open door (dockfx.ts) to rise in front of it. The walls at the
+// building's ends have pictures low along them, and so has the shop's wall beside a shallow dock's yard.
 function rrkDockAt(s: Batch, L: DockLayout) {
   const y = DOCK_PLATFORM + dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = Math.round(L.look * 99);
   const at = (a: number, y: number, n: number): RrkP => { const [x, z] = frontPt(L.side, a, n); return [x, y, z]; };
@@ -302,7 +302,10 @@ function rrkDockAt(s: Batch, L: DockLayout) {
     if (!used.includes(i)) rrkMural(s, P, dw * 2, dockDoorH(L), i + v, -1);   // (the dock's lamps light it)
     else s.quad(P(0.06, 0.3, 0), P(dw * 2 - 0.06, 0.3, 0), P(dw * 2 - 0.06, 0.3 + h, 0), P(0.06, 0.3 + h, 0), 0xffffff, panelTile("desert-red-rock", "lit", (v + i) % 4));
   });
-  if (!L.deep) for (let n = L.edge - 5.6, i = v; n > 2.6; n -= 6.4, i++) rrkFramed(s, (u, y, d) => at(L.a1 - d, CURB_H + 1 + y, n + u), 4.8, 2.4, i % RRK_KINDS, i);
+  // (Along a wall at `a` that faces side e: pictures w by h from n0 in to n1, `y0` up.)
+  const row = (a: number, e: number, n0: number, n1: number, w: number, h: number, y0: number) => { for (let n = n0, i = v; n + w < n1; n += w + 1.6, i++) rrkFramed(s, (u, y, d) => at(a + e * d, y0 + y, e < 0 ? n + u : n + w - u), w, h, i % RRK_KINDS, i); };
+  if (!L.deep) row(L.a1, -1, 3, L.edge - 0.8, 4.8, 2.4, CURB_H + 1);
+  for (const e of L.deep ? [-1, 1] : [-1]) row(e < 0 ? L.a0 : L.a1, e, L.wall + 1, 38, 3.4, 1.9, CURB_H + 0.5);
   for (const [a, k] of [[L.a0, 1], [L.a1, -1]]) {
     fspan(s, L.side, Math.min(a, a + k * 0.5), Math.max(a, a + k * 0.5), DOCK_PLATFORM, y + 2.4, L.wall - 0.3, L.wall - 0.003, RRK_STONE[1]);
     const [x, , z] = at(a + k * 0.25, 0, L.wall - 0.55); rrkLantern(s, x, y - 0.1, z, 1.1);
