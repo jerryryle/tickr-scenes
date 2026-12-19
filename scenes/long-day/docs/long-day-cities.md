@@ -389,14 +389,16 @@ ground to the top of its walls. Four rules keep that true:
 4. Landmarks, movers, smoke and the backdrop are not in chunks, so they are always drawn.
 
 **Garages.** A parking garage with its cars is the dearest chunk of a modern city. `CityLook.garage`
-says how a city's look: `"few"` parks half as many cars, and `"scene"` draws the city's own low scene on
-the roof and a screened ground floor (`CityDress.garage`), with three cars. Left out, as it is in every
-city, the garages are the usual ones.
+says how a city's look: `"few"` parks half as many cars, `"none"` parks none, and `"scene"` draws the city's own low scene on
+the roof and a screened ground floor (`CityDress.garage`), with three cars. Left out, the garages
+are the usual ones, as they are in every city but Red Rock, whose garages stand empty.
 
 **What a glance shows.** `make glance CITY=<id>` renders 24 moments spread over visits from several
 seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It counts three times as many
 moments, and prints the share that show something of the city's own large enough to read, the kinds
-that carry them, and the peak triangles and draw calls beside the city's saved baseline.
+that carry them, and the peak triangles and draw calls beside the city's saved baseline. Each visit
+is played through tick by tick between its moments, so a moment has the camera, the shot and the counts
+that playing the visit has there.
 
 #### Red Rock's dressing
 
@@ -807,7 +809,7 @@ in its spec.
 5. **The freight** stands on the level land along the rims, dealt to the town's four corners so that
    its loads cross the town. The north-west has room for three sites and the south for nineteen.
 6. **The cuts** (`rrDress`) hold the town's triangles down. It keeps 37% of the trees the rules draft,
-   `RR_PARKS` car parks a block with one or two cars in each, and no cars in its garages. Red earth with
+   `RR_PARKS` car parks a block with one or two cars in each. Its look leaves its garages empty. Red earth with
    boulders and a tree takes the place of every other car park, and a butte's block is bare red earth.
 
 The six streets that lead between the rocks and under the arch (`RR_SCENIC`) carry the `scenic` tag.
