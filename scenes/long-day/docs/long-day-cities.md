@@ -463,23 +463,30 @@ Ironworks is a brick town that works hot iron in every street. Its pieces are dr
 `src/city-brick/ironworks-dress.ts` and placed by `tools/dress/brick-ironworks.ts`, and four ideas
 carry it.
 
-1. **Fire at eye level.** A hearth behind bars, a painted sign or a gear fills each bay of the walls
-   on a street, from about half a metre to 3 m up, where a parked truck's camera looks. Shops, courts
-   and podiums get iron columns, a striped canopy and a gear hung over the pavement (`iroFront`). The
-   end walls of terraces have hearths too, since the trim on a row house reaches only its front. A
-   dock has a furnace door or a painted one at each bay.
+1. **Fire at eye level.** A hearth behind bars, a painted sign or a gear stands on an iron plate over
+   each ground-floor window of the walls on a street, from about half a metre to 3 m up, where a
+   parked truck's camera looks. Shops, courts and podiums get iron columns, a striped canopy and a
+   gear hung over the pavement (`iroFront`). The end walls of terraces have hearths too, since the
+   trim on a row house reaches only its front. A dock's doors are black iron with a furnace or a sign
+   on each. The nine signs share the city's cell of the facade atlas
+   (`src_world/art/panel-brick-ironworks.ts`).
 2. **Iron over the streets.** The streetlights are baskets of fire. Lattice gantries cross the
    busiest streets with a turning gear in two of every three (`iroGantry`), and rails run down the
-   middle of those streets. The ore railway runs on a viaduct over 8th St and another over 40th St,
-   each between two sheds, and its trains carry tubs of molten iron.
+   middle of those streets.
 3. **Works on the roofs.** The docks that the truck sees most have a great gear or a steam hammer on
-   the roof (`iroCrown`), and the first 45 of them also have a chimney with a flame at its mouth.
+   the roof (`iroCrown`), and the first 45 of them also have a chimney with a flame at its mouth. The
+   stair tower on each parking garage's roof carries hearths, fires and a great lit sign (`iroTower`).
 4. **Landmarks.** The Iron Smith, 47 m tall, strikes his anvil in the park at (159, 219). A great
-   flywheel turns in the park at (39, 159) and closes four streets, and a Great Pour, a ladle that
-   empties into a mould, stands in three parks and closes two streets.
+   flywheel turns in the park at (39, 159) and closes two streets, and a Great Pour, a ladle that
+   empties into a mould, stands in two parks and closes two streets. The dressing script stops if one
+   of them reaches into a street, water or a building.
+5. **A skyline of giants.** A smith, a wheel and a ladle up to about 130 m tall stand at each end of
+   both ways that the streets run, so a street nearly always frames one.
 
 Everything that burns is drawn in colours that shine after dark (`IRO_OWN`), so the town is lit by
-its own fires at night. Flames sway and sparks fly in arcs, and no light switches on and off.
+its own fires at night. Those colours are also redder than a screen can show (`iroFire`), which changes
+nothing by day or by night and keeps the fires bright at dusk, before the lamps come on.
+Flames sway and sparks fly in arcs, and no light switches on and off.
 
 ### Named districts
 

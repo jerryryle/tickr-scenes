@@ -27,8 +27,6 @@ export const IRO_FIELDS: Record<string, string[]> = {
   iroPiece: ["v"],               // a slag cart, ingots, a gear or an anvil behind a pavement
   iroRail: ["len"],              // two pairs of rails set in a street
   iroStack: ["y", "h", "v", "smoke"],   // a banded chimney on a roof y m up
-  iroDeck: ["len"],              // a stretch of viaduct over a street
-  iroBent: ["half"],             // the columns under one
-  iroShed: ["len"],              // the shed at a viaduct's end
+  iroTower: ["side", "v"],       // what stands on a garage's stair tower
   iroCrown: ["y", "v"],          // the frame of a great gear or a steam hammer on a roof y m up
 };

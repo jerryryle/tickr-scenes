@@ -3,42 +3,30 @@
 import { dresser } from "./kit.ts";
 import type { DressBlock } from "./kit.ts";
 import { frontRect } from "../../src/citykit.ts";
+import { IRO_POURS, IRO_SMITH, IRO_WHEELS } from "../../src/city-brick/ironworks-dress.ts";
 
 const D = await dresser("brick-ironworks");
 
-// A third of the street trees go, and the awnings and neon that the iron fronts take the place of.
-// (The trees downtown stay: which bay of a podium has its door was worked out with them there.)
-const iroDowntown = D.blocks.filter((b) => b.district === "downtown");
-D.edit((r, { street }) => {
-  if (r.k === "tree" && street) {
-    const x = (r.t as number[])[0] * 60 + (r.x as number), z = (r.t as number[])[1] * 60 + (r.z as number);
-    if (D.rand(x, z, 1) < 0.34 && !iroDowntown.some((b) => Math.hypot(b.x - x, b.z - z) < 45)) return false;
-  }
-  if (r.k === "shop") { delete r.awning; delete r.neon; }
-});
+// The awnings and neon that the iron fronts take the place of go.
+D.edit((r) => { if (r.k === "shop") { delete r.awning; delete r.neon; } });
 
 // ---- landmarks -----------------------------------------------------------------------------------
-// The blocks of the Iron Smith, a Great Wheel and three of the Great Pours lose their trees, and so do the outskirts round
-// the landmarks that close a street. (What each lists is where ironworks-dress.ts draws it.)
-const iroYards = [99, 154, 329, 354, 468], iroEnds: [number, number, number][] = [[768, 489, 28], [609, -768, 28], [-768, 489, 28], [309, 776, 28], [-770, 9, 20], [609, 778, 20]];
-D.edit((r, { block }) => {
-  if (block && iroYards.includes(block.id) && (r.k === "tree" || r.k === "conifer")) return false;
-  if (!block && (r.k === "landTree" || r.k === "rock") && r.x !== undefined) {
-    const [ox, oz] = r.at ?? [(r.t as number[])[0] * 60, (r.t as number[])[1] * 60], x = ox + (r.x as number), z = oz + (r.z as number);
-    if (iroEnds.some(([a, b, q]) => Math.hypot(x - a, z - b) < q)) return false;
-  }
-});
-
-// ---- the ore railway -----------------------------------------------------------------------------
-// Each viaduct runs over the blocks of one street between two sheds, on a pair of columns every 20 m or so
-// where there is room for one.
-let iroBents = 0;
-for (const [name, z, x0, x1] of [["8th St", 429, 9, 429], ["40th St", -531, -51, 249]] as [string, number, number, number][]) for (let x = x0; x <= x1; x += 60) {
-  const st = D.streetNear(x + 30, z, name), end = x === x0 ? -1 : x === x1 ? 1 : 0, first = x === x0 + 60, last = x === x1 - 60;
-  if (end) D.addToStreet(st.id, "iroShed", [x + 30, z, end < 0 ? 0 : Math.PI], { len: 42 });
-  else D.addToStreet(st.id, "iroDeck", [x + 30 + (first ? -4.5 : last ? 4.5 : 0), z, 0], { len: first || last ? 69 : 60 });
-  for (const s of end ? [12, 30, 48] : [13, 30, 47]) { const G = D.gantry(st.id, s, { r: 0.45, reach: 7, over: ["tree"] }); if (G) { D.addToStreet(st.id, "iroBent", G.at, { half: Math.round(G.half * 100) / 100 }); iroBents++; } }
+// A tree or a rock goes only from under a landmark, whose foot reaches `a` m along its local x and `b` along its
+// local z. None stands in a street, in water or in a building.
+const iroFeet = [[...IRO_SMITH, 16, 10, 3], ...IRO_WHEELS.map((q) => [...q, 20.4, 6, 0]), ...IRO_POURS.map((q) => [...q, 7, 10.5, 2])];
+const iroUnder = (x: number, z: number, e: number) => iroFeet.some(([u, w, rot, a, b, c]) => { const i = x - u, j = z - w, p = i * Math.cos(rot) - j * Math.sin(rot), q = i * Math.sin(rot) + j * Math.cos(rot); return Math.abs(p - c) < a + e && Math.abs(q) < b + e; });
+const iroBad = new Set<string>();
+for (const [u, w, rot, a, b, c] of iroFeet) for (let i = -4; i <= 4; i++) for (let k = -2; k <= 2; k++) {
+  const p = c + a * i / 4, q = b * k / 2, x = u + p * Math.cos(rot) + q * Math.sin(rot), z = w - p * Math.sin(rot) + q * Math.cos(rot), at = D.G.blockAt(x, z);
+  if (at?.water || D.streets.some((st) => { const [x0, z0] = D.onStreet(st.id, 0), [x1, z1] = D.onStreet(st.id, st.len), l = st.len || 1, t = Math.max(0, Math.min(1, ((x - x0) * (x1 - x0) + (z - z0) * (z1 - z0)) / l / l)); return Math.hypot(x - x0 - (x1 - x0) * t, z - z0 - (z1 - z0) * t) < st.half; }) || D.topAt(x, z) > 8) iroBad.add(`${u}, ${w} at ${x.toFixed(1)}, ${z.toFixed(1)}`);
 }
+if (iroBad.size) throw new Error(`landmarks are not on open ground: ${[...iroBad].join("; ")}`);
+let iroFelled = 0;
+D.edit((r, { block }) => {
+  if (!["tree", "conifer", "landTree", "rock"].includes(r.k) || r.x === undefined) return;
+  const t = r.t as number[] | undefined, [ox, oz] = r.at ?? (t ? [t[0] * 60, t[1] * 60] : [0, 0]);
+  if (iroUnder(ox + (r.x as number), oz + (r.z as number), block ? 1.2 : 2)) { iroFelled++; return false; }
+});
 
 // ---- fronts -------------------------------------------------------------------------------------
 // Every wall of a shop, a court or a podium that stands on a street has an iron front, and the end
@@ -86,6 +74,10 @@ for (const { b } of iroWorksIn) {
   }
 }
 
+// The stair tower of each parking garage.
+let iroTowers = 0;
+for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "garage" && r.open) D.addToBlock(b.id, "iroTower", r.at as [number, number, number], { side: r.side, v: iroTowers++ });
+
 // ---- streets ------------------------------------------------------------------------------------
 let iroGantries = 0, iroRails = 0;
 const iroOver: [number, number][] = [];
@@ -93,9 +85,8 @@ for (const [st] of D.busiest(700)) {
   if (!st.inCity || st.len < 45) continue;
   if (iroRails < 160) { D.addToStreet(st.id, "iroRail", D.onStreet(st.id, st.len / 2), { len: Math.round(st.len - 22) }); iroRails++; }
   const [mx, mz] = D.onStreet(st.id, st.len / 2);
-  if ((mz === 429 && mx > 0 && mx < 480) || (mz === -531 && mx > -60 && mx < 310)) continue;   // (under a viaduct)
   if (iroGantries >= 230 || iroOver.some(([x, z]) => Math.hypot(x - mx, z - mz) < 52)) continue;
-  const G = D.gantry(st.id, st.len / 2, { r: 0.45, reach: 14, over: ["tree"] });
+  const G = D.gantry(st.id, st.len / 2, { r: 0.45, reach: 14 }) ?? D.gantry(st.id, st.len / 2, { r: 0.45, reach: 14, over: ["tree"] });   // (a tree goes only where no place is clear of them)
   if (!G) continue;
   D.addToStreet(st.id, "iroGantry", G.at, { half: Math.round(G.half * 100) / 100, v: iroGantries }); iroOver.push([G.at[0], G.at[1]]); iroGantries++;
 }
@@ -108,6 +99,6 @@ for (const { q } of iroStrips.map((q) => ({ q, n: D.nearShare(q.x, q.z, 45) })).
   if (iroPut.length >= 330 || iroPut.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < 15)) continue;
   D.addToBlock(q.b, "iroPiece", q.at, { v: iroPut.length }); iroPut.push([q.x, q.z]);
 }
-console.log(`${iroFronts} fronts, ${iroCrowns} roof crowns, ${iroStacks} chimneys, ${iroGantries} gantries, ${iroRails} streets of rails, ${iroPut.length} pieces on ${iroStrips.length} strips, ${iroBents} bents`);
+console.log(`${iroFronts} fronts, ${iroCrowns} roof crowns, ${iroStacks} chimneys, ${iroGantries} gantries, ${iroRails} streets of rails, ${iroPut.length} pieces on ${iroStrips.length} strips, ${iroTowers} garage towers, ${iroFelled} trees felled`);
 
 D.write();
