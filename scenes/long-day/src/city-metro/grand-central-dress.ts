@@ -104,7 +104,7 @@ class GctWall {
       s.quad(this.at(a, y, reach), this.at(b, y, reach), this.at(b, y + 0.72, 0), this.at(a, y + 0.72, 0), v % 3 ? GCT_COPPER : GCT_PATINA, -1);
       s.quad(this.at(a, y - 0.2, 0), this.at(b, y - 0.2, 0), this.at(b, y - 0.2, reach - 0.02), this.at(a, y - 0.2, reach - 0.02), 0xf2dcae, GCT_WARM);
       this.g(a, b, y - 0.2, y, reach, GCT_GOLD);
-      for (let i = 0; i < n; i++) this.shape(a + (i + 0.5) * w, y - 0.2, w / 2, reach, [-1, 0, -1, -0.5, 0, -1.5, 1, -0.5, 1, 0], i % 2 ? GCT_CREAM : c);
+      for (let i = 0; i < n; i++) this.shape(a + (i + 0.5) * w, y - 0.2, w / 2, reach, [-1, 0, 0, -1.6, 1, 0], i % 2 ? GCT_CREAM : c);
       for (const [u, k] of [[a, -1], [b, 1]]) { const p = [this.at(u, y - 0.2, 0), this.at(u, y - 0.2, reach), this.at(u, y, reach), this.at(u, y + 0.72, 0)], f = [this.dx * k, 0, this.dz * k] as const; s.tri(...p[0], ...p[1], ...p[2], c, f); s.tri(...p[0], ...p[2], ...p[3], c, f); }
     }
   }
@@ -168,12 +168,12 @@ function gctFront(s: Batch, R: any, f: number, bay: number, big: number, mid = f
   return { w, L, n, h, posts };
 }
 // A clock turret on a street corner, its faces over the roof: a stone shaft, four lit dials and a copper cap.
-function gctTurret(s: Batch, x: number, z: number, top: number, v: number) {
+function gctTurret(s: Batch, x: number, z: number, top: number, v: number, f: number) {
   const r = { x0: x - 1.35, x1: x + 1.35, z0: z - 1.35, z1: z + 1.35 }, y0 = CURB_H + 4.6, y1 = top + 1.2;
   for (let i = 0; i < 4; i++) {
     const w = gctWall(s, r, i);
-    w.q(0, 2.7, y0, y1 + 2.9, 0, GCT_STONE); w.pic(0.1, 2.6, y1 + 0.2, y1 + 2.7, 0.03, GCT_PIC.clock); w.g(0, 2.7, y0 + 0.1, y0 + 0.4, 0.03, GCT_GOLD);
-    if (y1 - y0 > 3.4) w.hang(1.35, y0 + 0.7, 2.1, 0.03, GCT_PIC.arch, 0);
+    w.q(0, 2.7, y0, y1 + 2.9, 0, GCT_STONE); w.pic(0.1, 2.6, y1 + 0.2, y1 + 2.7, 0.03, GCT_PIC.clock);
+    if ((i - f + 4) % 4 < 2) { w.g(0, 2.7, y0 + 0.1, y0 + 0.4, 0.03, GCT_GOLD); if (y1 - y0 > 3.4) w.hang(1.35, y0 + 0.7, 2.1, 0.03, GCT_PIC.arch, 0); }
     const o = 0.25, P = w.at.bind(w); s.tri(...P(-o, y1 + 2.9, o), ...P(2.7 + o, y1 + 2.9, o), x, y1 + 6.4, z, v % 2 ? GCT_COPPER : GCT_PATINA, [-w.dz, 0.4, w.dx]);
   }
   s.quad([r.x0, y0, r.z0], [r.x1, y0, r.z0], [r.x1, y0, r.z1], [r.x0, y0, r.z1], GCT_SHADE, -1);
@@ -188,7 +188,7 @@ function gctShop(R: any, _g: Batch, s: Batch) {
     const { w, L, n, h } = gctFront(s, R, f, 3.4, 1.28);
     w.slab(0.01, L - 0.01, top - 0.35, top + 0.25, 0.28, GCT_STONE, GCT_T | GCT_B | GCT_E);
     if (tall) for (let i = 0; i < n; i += 2) gctDormer(w, (i + (n % 2 ? 0.5 : 1)) * L / n, top + 0.45, 1.55, 1.1, h + i);
-    if (tall && R.f.includes((f + 1) % 4)) { const [x, , z] = w.at(L - 0.9, 0, -0.9); gctTurret(s, x, z, top, v); }
+    if (tall && R.f.includes((f + 1) % 4)) { const [x, , z] = w.at(L - 0.9, 0, -0.9); gctTurret(s, x, z, top, v, f); }
   }
 }
 function gctRow(R: any, _g: Batch, s: Batch) {
@@ -324,7 +324,7 @@ function gctDial(R: any, g: Batch) {
 function gctProp(R: any, _g: Batch, s: Batch) {
   const Y = CURB_H - 0.05, k = R.v;
   if (k === 0) {
-    s.box(0, Y + 0.55, 0, 3.4, 0.16, 1.4, GCT_GREEN); for (const x of [-1.1, 1.1]) for (const z of [-0.62, 0.62]) s.cyl(x, Y + 0.32, z, 0.32, 0.14, GCT_RED, 8, Math.PI / 2);
+    s.box(0, Y + 0.55, 0, 3.4, 0.16, 1.4, GCT_GREEN); for (const x of [-1.1, 1.1]) s.cyl(x, Y + 0.32, 0, 0.32, 1.38, GCT_RED, 8, Math.PI / 2);
     for (const [x, y, z, a, h, d, c] of [[-0.8, 0.63, 0, 1.7, 0.85, 1.1, GCT_MAROON], [0.9, 0.63, 0, 1.3, 1.15, 1, 0xc8792c], [-0.7, 1.48, 0, 1.3, 0.65, 0.9, 0x2c8fb0], [0.75, 1.78, 0, 0.9, 0.5, 0.8, GCT_CREAM]]) { s.box(x, Y + y + h / 2, z, a, h, d, c); for (const e of [-0.28, 0.28]) s.box(x + e * a, Y + y + h / 2, z, 0.12, h + 0.04, d + 0.04, GCT_GOLD); }
   } else if (k === 1) gctToy(s, 0, Y, 0, 1);
   else { s.box(0, Y + 0.4, 0, 0.8, 0.8, 0.8, GCT_GREEN); s.tubeSeg(0, Y + 1.5, 0, 0.14, 1.8, GCT_GREEN, 6); gctBoxClock(s, 0, Y + 3.2, 0, 1.7); }
@@ -333,8 +333,8 @@ function gctProp(R: any, _g: Batch, s: Batch) {
 function gctToy(b: Batch, x: number, y: number, z: number, k: number) {
   const box = (u: number, v: number, w: number, h: number, d: number, c: number) => b.box(x + u * k, y + v * k, z, w * k, h * k, d * k, c);
   box(0, 0.55, 3.3, 0.22, 1.1, GCT_RED); b.cyl(x + 0.55 * k, y + 1.15 * k, z, 0.5 * k, 2 * k, GCT_GREEN, 8, 0, Math.PI / 2); box(-1, 1.35, 1.1, 1.4, 1.2, GCT_MAROON); box(-1, 2.12, 1.4, 0.16, 1.4, GCT_INK);
-  b.cyl(x + 1.2 * k, y + 1.95 * k, z, 0.2 * k, 0.8 * k, GCT_INK, 6); b.cyl(x + 1.2 * k, y + 2.35 * k, z, 0.3 * k, 0.16 * k, GCT_GOLD, 6); b.ico(x + 0.35 * k, y + 1.7 * k, z, 0.28 * k, GCT_GOLD);
-  for (const u of [-1, 0, 1]) for (const e of [-1, 1]) b.cyl(x + u * k, y + 0.42 * k, z + e * 0.58 * k, 0.42 * k, 0.14 * k, GCT_RED, 8, Math.PI / 2);
+  b.tubeSeg(x + 1.2 * k, y + 1.95 * k, z, 0.2 * k, 0.8 * k, GCT_INK, 6); b.cyl(x + 1.2 * k, y + 2.35 * k, z, 0.3 * k, 0.16 * k, GCT_GOLD, 6); b.ico(x + 0.35 * k, y + 1.7 * k, z, 0.28 * k, GCT_GOLD);
+  for (const u of [-1, 0, 1]) b.cyl(x + u * k, y + 0.42 * k, z, 0.42 * k, 1.3 * k, GCT_RED, 8, Math.PI / 2);
   b.aux.set(0, 0, GCT_GLOW); b.box(x + 1.58 * k, y + 1.2 * k, z, 0.12 * k, 0.5 * k, 0.5 * k, GCT_CREAM); b.box(x - 1 * k, y + 1.55 * k, z, 0.6 * k, 0.6 * k, 1.24 * k, GCT_AMBER); b.aux.set(0, 0, -1);
 }
 // On a garage's roof: pictures on the stair tower either side of its door and a clock over it.
