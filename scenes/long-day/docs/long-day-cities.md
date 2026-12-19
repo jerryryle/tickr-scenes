@@ -457,6 +457,48 @@ the eaves of houses and barns, the tops of towers and the short vine rows. The f
 the backdrop are lit as well (`BackdropKit.glow`). Hot air balloons drift over the garlands in dry weather without
 fog, and they glow at night.
 
+#### Willow Creek's dressing
+
+Willow Creek is a mill town under weeping willows. Its banks are the stage, since nearly every visit
+drives a road beside the creek. The streets between are plain, with willows, porches and lanterns.
+"Willow Creek" under "Hill towns" has the streets and the water.
+
+1. Every stock street tree is a weeping willow (`wilTree`). Its crown keeps off the road, and its
+   curtains end 2.5 m over the pavement. One curtain in three glows faintly after dark, as do the
+   flowers at its foot, and a lantern hangs on its trunk.
+2. Both banks have reeds, stones, lily pads and flowers along the water's edge (`wilEdge`), which
+   hide the terrain's 2 m steps. The dressing script ends them short of the pavements. Willows, lanterns, jetties and picnics stand behind them.
+   These are placed in the frames of `WIL_REACHES`, the creek's ten reaches, through
+   `D.addToStreet(null, ...)`, which lifts each piece by the ground under it.
+3. Three of the ten road bridges are covered and the others have lit rails. A covered bridge is drawn
+   with boxes and open trusses, with no `facadeBox` across its opening.
+4. The landmarks are the mill beside the weir, great willows hung with lanterns and great yellow
+   ducks (`GREATS` in the dressing script). They stand on open ground at the places the truck looks
+   at most, worked out from its routes, and the script stops if one is not clear of road and water.
+   One more willow is on an island in Willow Lake. They are recipes in their chunks (`wilMill`,
+   `wilGreat`), so they cost a draw call only where their chunk is in view. The island's willow is
+   drawn with the movers. The mill's wheel is a mover whose rim keeps the water's 1.6 m/s.
+5. The other movers are swan boats, rowing boats, sky lanterns, the derby's yellow
+   ducks and floating lilies, and one duck 11 m tall on Willow Lake. A derby duck rides a reach from
+   bridge to bridge, so it appears and leaves under a deck. The spray at the weir and the riffles is a
+   mover too, since `CityDress.smoke` would cost a draw call of its own.
+6. One of a loading dock's doors is painted with a sign, and a string of lanterns runs along
+   its wall (`wilDock`). This is a recipe, since the trim's cap leaves none for the full chunk that a
+   dock stands in. A bay in use has its picture behind the dark doorway that `src/dockfx.ts` draws.
+   A shop has one painted sign, which stands out from its front, and a few shops have a poster in a
+   window. Houses and works sheds have no signs.
+   Once a chunk has used nearly half its allowance of trim (`wilLean`), its other buildings have a lantern
+   or two and no porch, gable or roof.
+7. Flower boats, stalls and flower beds stand at least 60 m apart on the streets (`APART` in the dressing
+   script), so that a corner has one at most and many have none. A park's kiosk is a kerb stop on a lawn. It
+   has one stall, one bed and one lantern by the pavement, with lit willows behind them.
+   On a garage's roof, the derby's arch (`wilGate`) stands round the stair tower with its sign above it.
+8. The recipe lights do not light the creek's water, so what floats on it glows in its own colour.
+   Farm windows on the hills light the horizon after dark. They are the backdrop's `glow`, one draw call at night.
+9. A snowy winter has thin bare strands on the willows, one in three of them white, under a cap of
+   snow, and holly for flowers. It has
+   fewer greens than the other seasons, so `wilGreen` picks within the season's own list.
+
 #### North Harbor
 
 North Harbor is a container port whose boxes have spread inland. Its houses are painted like
