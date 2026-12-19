@@ -14,7 +14,9 @@ import { facilityAt, GARAGE_DOOR, siteLayout, wideDoor } from "../src/facilities
 import { BLOCK } from "../src/grid.ts";
 import { hash2 } from "../src/rng.ts";
 import { GARAGE_H } from "../src/route.ts";
+import { CITY_DRESS } from "../src/citydress.ts";
 import { DC } from "../src/decor.ts";
+import { STYLES } from "../src/styles.ts";
 import { DOOR_H, DOOR_HALF, DOOR_SPOTS, WIDE_DOOR_H, WIDE_DOOR_HALF } from "../src/citykit.ts";
 import type { KerbDoor } from "../src/doors.ts";
 import { SPOT, doorSill, overPaintedDoor, paintedDoorWalls, paintedDoorsAlong } from "../src/doors.ts";
@@ -33,6 +35,30 @@ export function forgetWorkedDoors() { WORKED.clear(); }
 // a real one. Only blocks worked out while it is set: the doors are cached.)
 export const DOOR_CLASHES: { out: string[] | null } = { out: null };
 const DOOR_PROBE_MAT = new THREE.MeshBasicMaterial();
+
+// A tile drawn as the doors are worked out from it, without the city's own trim (city.ts cityBatches).
+function bareBatches(plan: CityPlan, tx: number, tz: number) {
+  DOOR_SPOTS.out = [];
+  try { return cityBatches(plan, tx, tz, null); } finally { DOOR_SPOTS.out = null; }
+}
+// The sides of a block whose door has some of the city's trim in front of it: over 0.12 m nearer to the
+// pavement than what stands there without the trim.
+export function trimmedOver(plan: CityPlan, bx: number, bz: number): number[] {
+  const blk = plan.blockOf(bx, bz), doors = kerbDoors(plan, bx, bz).filter((d) => d !== null);
+  if (!blk || !doors.length || !plan.ground.flat || !CITY_DRESS[plan.style.city ?? ""]?.trim) return [];
+  const tx = Math.floor(blk.cx / BLOCK), tz = Math.floor(blk.cz / BLOCK), o = new THREE.Vector3(), dir = new THREE.Vector3();
+  const [own, bare] = [cityBatches, bareBatches].map((build) => {
+    const mesh = build(plan, tx, tz, null).solid.build(DOOR_PROBE_MAT)!, pos = mesh.geometry.getAttribute("position").array;
+    mesh.geometry.dispose();
+    return new LevelProbe(pos, 24);
+  });
+  return doors.filter((d) => [0.5, 1, 1.6].some((y) => [-0.8, 0, 0.8].some((k) => {
+    // (From 1.5 m out in front of the door, in towards it.)
+    o.set(d.x + d.nx * 1.5 - d.nz * d.half * k - tx * BLOCK, y, d.z + d.nz * 1.5 + d.nx * d.half * k - tz * BLOCK); dir.set(-d.nx, 0, -d.nz);
+    const near = (p: LevelProbe) => Math.min(1.5, p.first(o, dir)?.distance ?? 1.5);
+    return near(own) < near(bare) - 0.12;
+  }))).map((d) => d.side);
+}
 
 // A block's doors worked out from its buildings, whatever its file lists. Cached per block.
 export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor | null)[] {
@@ -57,8 +83,12 @@ export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor |
   const tx = Math.floor(blk.cx / BLOCK), tz = Math.floor(blk.cz / BLOCK), ox = tx * BLOCK, oz = tz * BLOCK;
   const spots: number[] = [];
   DOOR_SPOTS.out = spots; DOOR_SPOTS.bx = bx; DOOR_SPOTS.bz = bz;
+  // (A city's doors were drafted with its style's trees, which the search takes for the end of a wall.
+  // A look that gives each of their kinds another shape moves no door.)
   let built: ReturnType<typeof cityBatches>;
-  try { built = cityBatches(plan, tx, tz, null); } finally { DOOR_SPOTS.out = null; }
+  const st = plan.style, trees = st.trees, stock = STYLES[st.id]?.trees.kinds;
+  if (st.city && stock?.length === trees.kinds.length) st.trees = { ...trees, kinds: stock };
+  try { built = cityBatches(plan, tx, tz, null); } finally { DOOR_SPOTS.out = null; st.trees = trees; }
   const out = none.slice();
   // A facility that loads flatbeds by forklift, or takes pallets in and out on the pallet jack,
   // has wide double service doors (facilities.ts wideDoor).

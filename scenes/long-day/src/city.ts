@@ -92,7 +92,7 @@ export interface CityMaterials { ground: THREE.Material; solid: THREE.Material; 
 // its white is repainted. `cab` gives that truck's cab colour, which repaints the cab's off-white:
 // fleet.ts CAB_WHITE.)
 export interface StallPose { model: TruckModel; x: number; z: number; h: number; y?: number; toon?: number; carriage?: number; atomic?: number; plain?: number; cab?: number }   // (fleet.ts describes the looks)
-const UNDER_EYE = 0.18;   // m: no camera is as low as this over a flat town's ground
+const UNDER_EYE = 0.18;   // m: no camera is as low as this over a town's ground
 export type FleetBuilder = (stalls: StallPose[]) => THREE.Object3D | null;
 
 // Everything a city tile is made of, as batches (`takeSlot` null: no sign atlas use, for
@@ -1191,11 +1191,16 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
         }
       });
     });
-    const group = new THREE.Group();
+    const group = new THREE.Group(), gr = plan.ground;
+    // (A themed city's blocks and signs move, so it keeps its undersides.)
+    const under = plan.style.theme ? -Infinity : gr.flat ? UNDER_EYE : (x: number, z: number) => gr.at(cx * BLOCK + x, cz * BLOCK + z) + UNDER_EYE;
     for (const [b, m] of [[ground, mats.ground], [solid, mats.solid], [lamps, mats.lamp]] as const) {
-      const mesh = b.build(m, plan.ground.flat && !plan.style.theme ? UNDER_EYE : -Infinity);   // (a themed city's blocks and signs move)
+      const mesh = b.build(m, under);
       if (mesh) group.add(mesh);
+      if (mesh && b === lamps) mesh.userData.small = true;   // (chunkcull.ts)
     }
+    // (A group for what an atlas draws: it hides the mesh until that is done, and chunkcull.ts hides the group.)
+    const small = (mesh: THREE.Mesh) => { const g = new THREE.Group().add(mesh); g.userData.small = true; return g; };
     const ink = DC.ink.build();   // (the sketch city's lines: sketch.ts)
     if (ink) group.add(ink);
     // (The pop-up city's cards, built after the rest, into a place kept for them among the rest:
@@ -1205,11 +1210,11 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     let signMesh: SignMesh | null = null;
     if (DC.quads.length) {
       const mesh = new THREE.Mesh(quadGeometry(DC.quads), signAtlas.material);
-      group.add(mesh); signMesh = signAtlas.attach(mesh, slots, DC.ads);
+      group.add(small(mesh)); signMesh = signAtlas.attach(mesh, slots, DC.ads);
     }
     if (DC.mquads.length) group.add(new THREE.Mesh(quadGeometry(DC.mquads), marquee.material));
     const plateMesh = DC.plates?.build() ?? null;
-    if (plateMesh) group.add(plateMesh.mesh);
+    if (plateMesh) group.add(small(plateMesh.mesh));
     const pools = DC.pools.build(); if (pools) group.add(pools);
     for (const m of DC.falls!.build()) group.add(m);
     const lampSites = DC.lampSites.slice();
