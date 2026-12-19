@@ -41,8 +41,11 @@ export class Backdrop {
   // (A speck of a skyline's lights, for the setup to compile them by: longday.ts.)
   constructor() { keepMaterialWarm(this.scene, pbkGlowMat); }
 
-  // `snow`: whether snow lies in the city's visit.
+  // `snow`: whether snow lies in the city's visit. (Asked again for the skyline that already stands, it does nothing.)
   build(style: CityStyle, seed: number, snow = false) {
+    const name = `${style.id}/${seed}/${snow}`;
+    if (name === this.built) return;
+    this.built = name;
     if (this.mesh) { this.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh = null; }
     if (this.ink) { this.scene.remove(this.ink); this.ink.geometry.dispose(); this.ink = null; }
     for (const m of this.extra) { this.scene.remove(m); m.geometry.dispose(); }
@@ -259,9 +262,8 @@ export class Backdrop {
     }
     this.mesh = b.build(this.mat);
     for (const m of [this.mesh, this.ink, ...this.extra]) if (m) { m.scale.y = Math.max(0.001, this.presence); this.scene.add(m); }
-    this.built = `${style.id}/${seed}`;
   }
-  built = "";
+  private built = "";
   // How far the silhouettes stand above the horizon (1: the city's own; they sink away on the road
   // out of town and the next city's rise on the road in).
   private presence = 1;

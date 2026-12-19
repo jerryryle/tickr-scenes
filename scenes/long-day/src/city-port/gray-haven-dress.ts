@@ -217,7 +217,7 @@ export const GRY_DRESS: CityDress = {
     gryPots(r, _g, s) {
       const n = r.n as number, v = r.v as number;
       if (n < 2) pavementObstacle(0, 0, 0.75);
-      gryPut(s, `~pots${n},${v % 4}`, (b) => {
+      gryPut(s, `~pots${n},${v % 12}`, (b) => {
         for (let k = 0, m = n; k < 3; k++) for (let i = 0; i < (m = Math.max(1, n - (k > 1 ? 1 : 0))); i++) {
           const x = (i - (m - 1) / 2) * 1.14, y = 0.27 + k * 0.54;
           b.box(x, y, 0, 1.06, 0.48, 0.7, [0xd8b070, 0xc09458, 0x58a8a0][(i + k + v) % 3]); gryRect(b, 0x3a3630, x - 0.36, y - 0.14, x + 0.36, y + 0.14, -0.37);
