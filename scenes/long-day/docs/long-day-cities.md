@@ -441,7 +441,8 @@ draws all of it.
    dock and works that faces a street, since a camera at a stop sees little higher. There are ten in
    turn along a wall: four painted pictures, a number, a container's doors, pairs of code flags, a
    warning board, a lifebuoy and an anchor. All of them shine after dark. The dressing script lists
-   the doors on each wall, and the signs keep clear of them.
+   the doors on each wall, and the signs keep clear of them. A hut at a kerb stop (`norStand`) has a
+   painted picture over its window, beside the door.
 2. **Signal flags** are the international code flags, drawn as rectangles (`NOR_FLAGS`). They fly
    from every streetlight, on wires across the streets (`norFlags`), in hoists up the taller fronts
    and in a line over the dock doors. A shop on a corner carries N and H.

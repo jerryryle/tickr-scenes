@@ -112,7 +112,8 @@ for (const [st] of D.busiest(700)) {
   if (!st.inCity || st.len < 50 || filmed.has(st.id)) continue;
   const [mx, mz] = D.onStreet(st.id, st.len / 2);
   if (gantries < 46 && far(mx, mz, 100)) { const G = span(st, 0.55); if (G) { D.addToStreet(st.id, "norGantry", G.at, { half: r2(G.half), v: gantries++ }); taken.push([mx, mz]); continue; } }
-  if (strings < 260 && far(mx, mz, 50)) { const G = span(st, 0.15); if (G) { D.addToStreet(st.id, "norFlags", G.at, { half: r2(G.half), v: strings++ }); taken.push([mx, mz]); } }
+  // (A camera passes through the string on street 659. It is left out and still counted, so the others stay as they are.)
+  if (strings < 260 && far(mx, mz, 50)) { const G = span(st, 0.15); if (G) { if (st.id !== 659) D.addToStreet(st.id, "norFlags", G.at, { half: r2(G.half), v: strings }); strings++; taken.push([mx, mz]); } }
 }
 D.cap = 12_000;
 for (const n of D.G.nodes) if (n.arms.length === 4 && n.arms.every((a) => D.streets[a.street].inCity)) D.addToStreet(n.arms[0].street, "norHatch", [n.x, n.z, 0]);

@@ -12137,7 +12137,6 @@ export const CONTENTS_PORT_NORTH_HARBOR: CityFileContents = {
       ["tree", 0, [-4, -4], 1.6, 42.5, 7.56, 1.83, 0, 0, null, null, true],
       ["tree", 0, [-4, -4], 1.6, 51.5, 7.44, 1.98, 0, 1, null, null, true],
       ["tree", 0, [-4, -4], 16.4, 46.5, 7.44, 1.98, 0, 0, null, null, true],
-      ["norFlags", [-231, -200.5, -1.570796], [-4, -4], 6.45, 68],
       ["norHatch", [-231, -231, 0], [-4, -4]],
     ],
     660: [
