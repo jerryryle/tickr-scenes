@@ -26,9 +26,9 @@ D.cap = Infinity;
 const rrkdUsed = D.use().pts, rrkdTaken: [number, number, number][] = [];
 const rrkdFree = (x: number, z: number, r: number) => !rrkdNearRoad(x, z, r + 1.2) && rrkdTaken.every((q) => Math.hypot(q[0] - x, q[1] - z) > q[2] + r) && D.topAt(x, z) <= D.plan.ground.at(x, z) + 0.5 && rrkdUsed.every((p) => Math.abs(p[0] - x) > r + 4 || Math.abs(p[1] - z) > r + 4);
 // The feet of the balanced rocks (red-rock-dress.ts RRK_SPIRES), kept clear of what this script places.
-// Each is the site that shows a rock over at least 300 of the picture's pixels, in sight of the director's
+// Each is the site that shows a rock over at least 330 of the picture's pixels, within 200 m, in sight of the director's
 // own camera or of one behind the truck (DressKit.use), in the largest share of moments that had none yet.
-// A site is open ground 8 m or more past the cap from any street, with no roof over 13 m under the cap.
+// A site is open ground 7 m or more past the cap from any street, with no roof over 13 m under the cap.
 // In town its block has no dock, garage, rental lot or boxes, and it is 9 m from any car park or path.
 for (const [x, z] of RRK_SPIRES) rrkdTaken.push([x, z, rrkRim(x, z) ? 13.5 : 7]);
 for (const [bx, bz] of rrkdButtes) {

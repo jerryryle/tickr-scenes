@@ -405,7 +405,7 @@ that playing the visit has there.
 Red Rock is a canyon town built among red rock, and the rock is its light after dark. Its drawing is in
 `src/city-desert/red-rock-dress.ts` and its places are in `tools/dress/desert-red-rock.ts`.
 
-1. **The landmarks** are the five buttes of the plan, the arch over Arch St, and 18 balanced rocks in the
+1. **The landmarks** are the five buttes of the plan, the arch over Arch St, and 21 balanced rocks in the
    yards between the streets and just outside the edge roads. They are marks (`RRK_BUTTES`, `RRK_ARCH`,
    `RRK_SPIRES`), so each is seen over the roofs from across the town. The dressing script says how the
    balanced rocks' places were chosen from what the director's cameras see. The arch's opening is wide
