@@ -77,8 +77,39 @@ function golArcade(s: Batch, x0: number, x1: number, z: number, out: number, y: 
     else golDrop(s, x, y - 0.05, f - 0.08, 0.3, -0.95, K.hang[(i >> 1) % 2], i);
   }
 }
+// The doors a truck's crew uses, from the city file, by the tile each is in: [x, z, half its width].
+const GOL_DOORS = new WeakMap<CityPlan, Map<string, [number, number, number][]>>();
+function golDoorsOf(plan: CityPlan) {
+  let m = GOL_DOORS.get(plan);
+  if (!m) {
+    GOL_DOORS.set(plan, m = new Map());
+    for (const b of plan.graph.blocks) for (const d of plan.fileDoors(b.id) ?? []) {
+      const p = plan.graph.facePt(b.sides[d.side], d.a, d.n), k = `${Math.floor(p.x / 60)},${Math.floor(p.z / 60)}`, l = m.get(k);
+      if (l) l.push([p.x, p.z, d.half]); else m.set(k, [[p.x, p.z, d.half]]);
+    }
+  }
+  return m;
+}
+// The doors near the lot being drawn, from the middle of its walls, and those in the wall being drawn on (golWall),
+// as [place along it, half its width]. No vine, label or painted base covers one (golFree).
+const GOL_LOT = { near: [] as [number, number, number][], wall: [] as [number, number][] };
+function golDoorsNear(r: Recipe, t: Trim) {
+  GOL_LOT.near = []; GOL_LOT.wall = [];
+  const at = r.at;
+  if (!at || !DC.plan) return;
+  const c = Math.cos(at[2]), sn = Math.sin(at[2]), mx = (t.x0 + t.x1) / 2, mz = (t.z0 + t.z1) / 2, x0 = at[0] + c * mx + sn * mz, z0 = at[1] - sn * mx + c * mz, m = golDoorsOf(DC.plan);
+  for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) for (const [x, z, half] of m.get(`${Math.floor(x0 / 60) + i},${Math.floor(z0 / 60) + k}`) ?? []) GOL_LOT.near.push([c * (x - x0) - sn * (z - z0), sn * (x - x0) + c * (z - z0), half]);
+}
+// The turn that puts what fronts on local -z on a side (Trim.front), and the doors of that side's wall.
+const golTurnOf = (front: number) => ((front + 2) % 4) * Math.PI / 2;
+function golWall(front: number, w: number, d: number, off = 0) {
+  const c = Math.cos(golTurnOf(front)), sn = Math.sin(golTurnOf(front));
+  GOL_LOT.wall = GOL_LOT.near.map(([u, v, half]) => [c * u - sn * v, sn * u + c * v, half]).filter(([x, z]) => Math.abs(z + d) < 1.2 && Math.abs(x) < w + 1).map(([x, , half]) => [x + off, half]);
+}
+const golFree = (a: number, b: number) => GOL_LOT.wall.every(([x, half]) => b < x - half - 0.35 || a > x + half + 0.35);
 // A climbing vine on a wall at z, in bloom, about x from the ground to y1.
 function golClimb(s: Batch, x: number, z: number, y1: number, rnd: GolRnd, bloom: number) {
+  if (!golFree(x - 0.9, x + 0.9)) return;
   const K = golSeason().leaf, n = 3, at = (i: number) => [CURB_H + 0.04 + (y1 - CURB_H) * i / n, x + (rnd() - 0.5) * 0.3, 0.3 + rnd() * 0.3 + (i === 2 ? 0.2 : 0)];
   let [y, cx, w] = at(0);
   for (let i = 1; i <= n; i++) {
@@ -110,11 +141,14 @@ function golGambrel(s: Batch, x0: number, x1: number, z0: number, z1: number, y:
 // A painted board facing the street (local -z), w m wide: frame `f` of the city's cell.
 function golBoard(s: Batch, x: number, y: number, z: number, w: number, f: number, show: "lit" | "still" = "lit") {
   const h = w * 76 / 128;
+  if (y - h / 2 < CURB_H + 2.9 && !golFree(x - w / 2, x + w / 2)) return;
   s.quad([x + w / 2, y - h / 2, z], [x - w / 2, y - h / 2, z], [x - w / 2, y + h / 2, z], [x + w / 2, y + h / 2, z], 0xffffff, panelTile("coastal-golden-hollow", show, f));
 }
 // A painted base along a wall at z, rust under a cream line, from x0 to x1.
 function golBase(s: Batch, x0: number, x1: number, z: number, c: number) {
   if (x1 - x0 < 0.5) return;
+  const hit = GOL_LOT.wall.find(([x, half]) => x + half + 0.35 > x0 && x - half - 0.35 < x1);
+  if (hit) { golBase(s, x0, hit[0] - hit[1] - 0.36, z, c); golBase(s, hit[0] + hit[1] + 0.36, x1, z, c); return; }
   for (const [a, b, q] of [[CURB_H, CURB_H + 0.95, c], [CURB_H + 0.95, CURB_H + 1.12, GOL_CREAM]]) golQuad(s, [x0, a, z], [x1, a, z], [x1, b, z], [x0, b, z], q, [0, 0, -1]);
 }
 // A works is a barn, or a row of them side by side when it is wide. Along its wall painted doors, crate labels,
@@ -127,9 +161,9 @@ function golBarn(s: Batch, r: Recipe, t: Trim, rnd: GolRnd) {
     if (bw > 5) golBoard(s, c, y + top * 0.42, z, Math.min(5.4, bw * 0.5), (label + i) % 3);
     else if (bw > 3.5) golLit(s, -2, () => s.box(c, y + top * 0.42, z, 1.3, 1.2, 0.08, 0xe8b860));
   }
-  golLine(s, t.x0 + 0.1, t.x1 - 0.1, t.top - 0.5, t.z0 - 0.06);
+  golLine(s, t.x0 + 0.1, t.x1 - 0.1, t.top - 0.5, t.z0 - 0.085);
   // (A label on each side wall, for a barn on a corner.)
-  if (t.z1 - t.z0 > 8) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => { golBase(s, q.x0, q.x1, q.z0 - 0.03, base); golBoard(s, (q.x0 + q.x1) / 2, CURB_H + 0.7 + H / 2, q.z0 - 0.05, Math.min(6, H * 1.6), (label + front) % 3); });
+  if (t.z1 - t.z0 > 3) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => { golBase(s, q.x0, q.x1, q.z0 - 0.03, base); if (q.x1 - q.x0 > 4.5) golBoard(s, (q.x0 + q.x1) / 2, CURB_H + 1.2 + H / 2, q.z0 - 0.05, Math.min(q.x1 - q.x0 - 0.6, 6, H * 1.5), (label + front) % 3); });
   golBase(s, t.x0, door - 1.5, t.z0 - 0.03, base); golBase(s, door + 1.5, t.x1, t.z0 - 0.03, base);
   // (The wall either side of the door, in turn: a barn door, a label.)
   if (w > 9) for (const [k, x] of [[0, (t.x0 + door) / 2 - 0.3], [1, (t.x1 + door) / 2 + 0.3]]) {
@@ -152,19 +186,23 @@ function golCask(s: Batch, x: number, y: number, z: number, r: number, len: numb
 // ---- trim on the stock pieces -----------------------------------------------------------------------
 // One drawn as if it fronted on local -z, on a piece whose front is another side (Trim.front).
 const golFacing = (s: Batch, t: Trim, fn: (t: Trim) => void) => {
-  const n0 = s.mark(), k = (t.front + 2) % 4, rot = -k * Math.PI / 2, cx = (t.x0 + t.x1) / 2, cz = (t.z0 + t.z1) / 2, w = (k % 2 ? t.z1 - t.z0 : t.x1 - t.x0) / 2, d = (k % 2 ? t.x1 - t.x0 : t.z1 - t.z0) / 2;
+  const n0 = s.mark(), k = (t.front + 2) % 4, rot = golTurnOf(t.front), cx = (t.x0 + t.x1) / 2, cz = (t.z0 + t.z1) / 2, w = (k % 2 ? t.z1 - t.z0 : t.x1 - t.x0) / 2, d = (k % 2 ? t.x1 - t.x0 : t.z1 - t.z0) / 2;
+  const was = GOL_LOT.wall;
+  golWall(t.front, w, d);
   fn({ ...t, x0: -w, x1: w, z0: -d, z1: d, front: 2 });
+  GOL_LOT.wall = was;
   s.transformFrom(n0, { ox: cx, oz: cz, rot });
 };
-const golFront = (y: number): TrimDrawer => (_r, _g, s, rnd, t) => { if (t.front >= 0) golFacing(s, t, (q) => { if (q.x1 - q.x0 > 4) { golArcade(s, q.x0 + 0.15, q.x1 - 0.15, q.z0, 1.2, CURB_H + y, rnd); golClimb(s, q.x1 - 0.6, q.z0 - 0.02, CURB_H + y, rnd, GOL_FLOWERS[1]); } }); };
+const golFront = (y: number): TrimDrawer => (r, _g, s, rnd, t) => { golDoorsNear(r, t); if (t.front >= 0) golFacing(s, t, (q) => { if (q.x1 - q.x0 > 4) { golArcade(s, q.x0 + 0.15, q.x1 - 0.15, q.z0, 1.2, CURB_H + y, rnd); golClimb(s, q.x1 - 0.6, q.z0 - 0.02, CURB_H + y, rnd, GOL_FLOWERS[1]); } }); };
 const golLot: TrimDrawer = (r, _g, s, rnd, t) => {
   const w = t.x1 - t.x0;
+  golDoorsNear(r, t); golWall(2, w / 2, (t.z1 - t.z0) / 2, (t.x0 + t.x1) / 2);
   if (r.use === "works") { golBarn(s, r, t, rnd); return; }
   if (w < 4) return;
   if (r.use === "house") {
     golHouse(s, t, rnd);
     // (A vine up each side wall, which the camera at a stop often sees more of than the front.)
-    if (t.z1 - t.z0 > 4) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => { golClimb(s, q.x0 + (q.x1 - q.x0) * (rnd() < 0.5 ? 0.5 : 0.12), q.z0 - 0.02, Math.min(t.top - 0.3, CURB_H + 3 + rnd() * 2), rnd, GOL_FLOWERS[Math.floor(rnd() * 4)]); golLine(s, q.x0 + 0.05, q.x1 - 0.05, t.top - 0.42, q.z0 - 0.06); });
+    if (t.z1 - t.z0 > 4) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => { golClimb(s, q.x0 + (q.x1 - q.x0) * (rnd() < 0.5 ? 0.5 : 0.12), q.z0 - 0.02, Math.min(t.top - 0.3, CURB_H + 3 + rnd() * 2), rnd, GOL_FLOWERS[Math.floor(rnd() * 4)]); golLine(s, q.x0 + 0.05, q.x1 - 0.05, t.top - 0.42, q.z0 - 0.085); });
     return;
   }
   if (r.use === "shop" || r.use === "pavilion" || r.use === "tower") {
@@ -172,7 +210,7 @@ const golLot: TrimDrawer = (r, _g, s, rnd, t) => {
     const sign = Math.floor(rnd() * 3), tall = Math.min(t.top - CURB_H - 1, 5);
     if (r.use === "pavilion") { if (t.z1 - t.z0 > 5) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => golArcade(s, q.x0 + 0.1, q.x1 - 0.1, q.z0, 0.9, CURB_H + 3.55, rnd)); }
     else if (t.z1 - t.z0 > 7 && tall > 2) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => golBoard(s, (q.x0 + q.x1) / 2, CURB_H + 0.6 + tall / 2, q.z0 - 0.05, Math.min(7, tall * 1.68), (sign + front) % 3, "still"));
-    if (r.use === "tower") golLine(s, t.x0 + 0.1, t.x1 - 0.1, t.top - 0.6, t.z0 - 0.06, 0.3);
+    if (r.use === "tower") golLine(s, t.x0 + 0.1, t.x1 - 0.1, t.top - 0.6, t.z0 - 0.085, 0.3);
     golArcade(s, t.x0 + 0.15, t.x1 - 0.15, t.z0, 1.4, CURB_H + (r.use === "tower" ? 3.7 : 3.55), rnd);
     if (w > 6) golClimb(s, rnd() < 0.5 ? t.x0 + 0.5 : t.x1 - 0.5, t.z0 - 0.02, CURB_H + 3.7, rnd, GOL_FLOWERS[Math.floor(rnd() * 4)]);
     if (r.use === "tower") {
@@ -190,7 +228,7 @@ const golLot: TrimDrawer = (r, _g, s, rnd, t) => {
       for (const [x, n] of [[a, -1], [b, 1]]) s.tri(x, y, z - 0.85, x, y + 0.88, z + 0.38, x, y - 0.1, z + 0.38, c, [n, 0, 0]);
     }
     else {
-      const o = 0.7, y = t.top + 0.62, e = Math.min(w, t.z1 - t.z0) / 2, cx = (t.x0 + t.x1) / 2, cz = (t.z0 + t.z1) / 2, hx = Math.max(0.1, w / 2 - e), x0 = t.x0 - o, x1 = t.x1 + o, z0 = t.z0 - o, z1 = t.z1 + o, h = y + 2, c = GOL_RUST;
+      const o = 0.7, y = t.top + 0.7, e = Math.min(w, t.z1 - t.z0) / 2, cx = (t.x0 + t.x1) / 2, cz = (t.z0 + t.z1) / 2, hx = Math.max(0.1, w / 2 - e), x0 = t.x0 - o, x1 = t.x1 + o, z0 = t.z0 - o, z1 = t.z1 + o, h = y + 2, c = GOL_RUST;
       s.box(cx, y - 0.08, cz, x1 - x0, 0.14, z1 - z0, shade(c, 0.7));
       for (const [k, a, b] of [[-1, z0, z1], [1, z1, z0]] as const) {
         s.tri(x0, y, a, x1, y, a, cx + hx, h, cz, c, [0, 1, k]); s.tri(x0, y, a, cx + hx, h, cz, cx - hx, h, cz, c, [0, 1, k]);
@@ -210,13 +248,13 @@ function golHouse(s: Batch, t: Trim, rnd: () => number) {
   if (pick >= 0.55) {
     // (The path to the door comes through it.)
     const bays = Math.max(1, Math.round(w / 3.4)), door = t.x1 - w * (Math.floor(bays / 2) + 0.5) / bays, z = 0.75;
-    for (const [a, b] of [[t.x0, door - 1.1], [door + 1.1, t.x1]]) if (b - a > 1) {
+    for (const [a, b] of [[t.x0, door - 1.1], [door + 1.1, t.x1]]) if (b - a > 1 && golFree(a, b)) {
       golQuad(s, [a, CURB_H, z - 0.25], [b, CURB_H, z - 0.25], [b, CURB_H + 0.5, z - 0.3], [a, CURB_H + 0.5, z - 0.3], 0x6a4a30, [0, 0, -1]);
       golLeaf(s, a, b, z + 0.35, 0.7, CURB_H + 0.45, 0.85, rnd, 1.7); golQuad(s, [a, CURB_H, z + 0.35], [b, CURB_H, z + 0.35], [b, CURB_H + 1, z + 0.35], [a, CURB_H + 1, z + 0.35], K.leaf[0], [0, 0, 1]);
       for (let x = a + 0.5; x < b - 0.2; x += 1.9) golDrop(s, x, CURB_H + 1, z - 0.42, 0.24, -0.6, K.hang[0], x);
     }
   }
-  golLine(s, t.x0 + 0.05, t.x1 - 0.05, t.top - 0.42, t.z0 - 0.06);
+  golLine(s, t.x0 + 0.05, t.x1 - 0.05, t.top - 0.42, t.z0 - 0.085);
   // (Where there is no pergola a lantern hangs at the corner, and on some a vine climbs the other.)
   if (pick >= 0.78) golClimb(s, t.x1 - 0.6, t.z0 - 0.02, CURB_H + 3.4 + rnd() * 1.4, rnd, GOL_FLOWERS[Math.floor(pick * 40) % 4]);
   if (pick >= 0.55 || t.z0 <= 2.4) golLantern(s, t.x0 + 0.5, CURB_H + 2.8, t.z0 - 0.3, 0.26, 0.65);
@@ -254,7 +292,7 @@ const golLamp = (s: Batch, x: number, z: number, hx: number, hz: number) => {
   // (Only in a tile that has signals or neon in its lamp batch already, since the first thing in it costs a call.)
   if (t % 1 < 0.5 || DC.lamps.empty) return;
   const B = DC.lamps, ax = dz, az = dx, c = t > 3 ? 0x7b2444 : 0xe0a02e, w = 1;
-  for (let i = 0; i < 2; i++) { const u = 0.14 + (i + 0.5) * w / 2; B.aux.set(u, FLAG_WAVE, Math.atan2(dz, dx)); B.box(x + ax * u, 5.5, z + az * u, w / 2 + 0.01, 2, 0.04, i ? GOL_CREAM : c, Math.atan2(-az, ax)); }
+  for (let i = 0; i < 2; i++) { const u = 0.14 + (i + 0.5) * w / 2; B.aux.set(u, FLAG_WAVE, Math.atan2(dz, dx)); B.box(x + ax * u, 5.5, z + az * u, w / 2, 2, 0.04, i ? GOL_CREAM : c, Math.atan2(-az, ax)); }
   B.aux.set(0, 0, -1);
 };
 // A swag of vine across a street on two posts in barrels, with lanterns hanging from it.
@@ -263,7 +301,7 @@ GOL_DRAWS.golGarland = (r, _g, s, rnd) => {
   for (const z of [-half, half]) { pavementObstacle(0, z, 0.45); s.cyl(0, CURB_H + 0.45, z, 0.42, 0.9, GOL_OAK, 8); s.box(0, CURB_H + 4, z, 0.2, 7.8, 0.2, GOL_TIMBER); s.ico(0, CURB_H + 1.1, z, 0.5, K.leaf[1], 0.7, z); }
   for (let i = 0; i < n; i++) {
     const a = i / n, b = (i + 1) / n, za = -half + 2 * half * a, zb = -half + 2 * half * b, dy = y(b) - y(a);
-    s.boxR(0, (y(a) + y(b)) / 2, (za + zb) / 2, 0.55 + rnd() * 0.35, 0.5 + rnd() * 0.3, (zb - za) * 1.08, K.leaf[i % 2], -Math.atan2(dy, zb - za), 0, 0);
+    s.boxR(0, (y(a) + y(b)) / 2, (za + zb) / 2, 0.55 + rnd() * 0.35, 0.5 + rnd() * 0.3, (zb - za) * 0.98, K.leaf[i % 2], -Math.atan2(dy, zb - za), 0, 0);
     if (i % 2) golLit(s, -2, () => s.box(0, y((a + b) / 2) - 0.75, (za + zb) / 2, 0.42, 0.55, 0.42, GOL_AMBER)); else if (i) s.cone(0, y((a + b) / 2) - 0.6, (za + zb) / 2, 0.3, 0.8, K.hang[0], 4, Math.PI);
   }
   overhead(-0.6, -half + 0.5, 0.6, half - 0.5, true);
@@ -312,7 +350,7 @@ GOL_DRAWS.golVines = (r, g, s, rnd) => {
   g.span(-w / 2, -0.2, -3.4, w / 2, 0, len + 3, bare ? 0xd8c23a : 0xb0a44c);
   for (let i = 0; i < n; i++) {
     const x = -w / 2 + (i + 0.5) * gap;
-    for (let k = 0; k < 3; k++) { const h = 1.5 + rnd() * 0.4; s.box(x, h / 2, len * (k + 0.5) / 3, 1.6 + rnd() * 0.3, h, len / 3 + 0.05, bare ? 0x7a5a3c : K.leaf[(i + k) % 2]); }
+    for (let k = 0; k < 3; k++) { const h = 1.5 + rnd() * 0.4; s.box(x, h / 2, len * (k + 0.5) / 3, 1.6 + rnd() * 0.3, h, len / 3 - 0.02, bare ? 0x7a5a3c : K.leaf[(i + k) % 2]); }
     s.box(x, 1.1, -0.3, 0.3, 2.2, 0.3, GOL_TIMBER); s.ico(x, 0.6, -0.8, 0.7, GOL_FLOWERS[i % 2 ? 0 : 3], 0.9, i);
   }
 };
@@ -401,7 +439,13 @@ function golPress(b: Batch, lit: boolean) {
 // ---- movers ------------------------------------------------------------------------------------------
 // Hot air balloons drift round these places by morning and late afternoon, in three liveries, their baskets over 28 m and their crowns
 // under 47 m; after dark they hang lower in the sky as lanterns.
-const GOL_SKY: [number, number][] = [[150, -500], [330, -400], [60, -250], [-120, 60], [250, 180], [70, 790], [400, -780]];
+// Where the balloons float: over the garlands, which hang on the busiest streets, so that a truck driving one
+// looks along it at them. They drift along the street, clear of the towers beside it.
+const golSky = (plan: CityPlan): [number, number, number][] => {
+  const at: [number, number, number][] = [];
+  for (const l of plan.contents?.streets.values() ?? []) for (const r of l) if (r.k === "golGarland" && at.length < 12 && at.every(([x, z]) => Math.hypot(r.at![0] - x, r.at![1] - z) > 150)) at.push(r.at!);
+  return at;
+};
 const GOL_LIVERY: [number, number][] = [[0x8c2448, 0xf6ecd0], [0xf0b030, 0xe0602a], [0x1f8f94, 0xf6f0e0]];
 function golBalloon(b: Batch, a: number, c: number) {
   // (Its gores in two colours, each a strip of five flats from the mouth up to the crown.)
@@ -426,11 +470,11 @@ export const GOL_DRESS: CityDress = {
     { name: "press house", at: [430, -752, Math.PI], draw: (b) => golPress(b, false), lights: (b) => golPress(b, true) },
   ],
   movers: (plan) => {
-    const pumps = golPumps(plan), calm = !["rain", "storm", "fog"].includes(plan.climate?.weather ?? "clear");
+    const sky = golSky(plan), pumps = golPumps(plan), calm = !["rain", "storm", "fog"].includes(plan.climate?.weather ?? "clear");
     return [
       ...GOL_LIVERY.map(([a, c], k): CityMover => ({
-        n: Math.ceil((GOL_SKY.length - k) / 3), reach: 420, draw: (b) => golBalloon(b, a, c),
-        pose(t, i, p) { const at = GOL_SKY[i * 3 + k], u = t * 0.06 + k * 2 + i; p.x = at[0] + Math.cos(u) * 30; p.z = at[1] + Math.sin(u * 0.8) * 30; p.y = 28.5 + Math.sin(u * 1.7); p.yaw = u * 0.4; p.show = calm; },
+        n: Math.ceil((sky.length - k) / 3), reach: 420, draw: (b) => golBalloon(b, a, c),
+        pose(t, i, p) { const at = sky[i * 3 + k], u = t * 0.1 + k * 2 + i; const v = Math.cos(u) * 16; p.x = at[0] + Math.cos(at[2]) * v; p.z = at[1] - Math.sin(at[2]) * v; p.y = 28.5 + Math.sin(u * 1.7); p.yaw = u * 0.4; p.show = calm; },
       })),
       ...(pumps.length ? [{
         n: pumps.length, reach: 150,

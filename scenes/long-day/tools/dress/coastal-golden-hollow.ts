@@ -4,10 +4,14 @@ import { dresser } from "./kit.ts";
 
 const D = await dresser("coastal-golden-hollow");
 
+// The blocks of bare ground and trees, such as traffic islands. The journey makes no stop at one while it holds
+// nothing else (facilities.ts holdsNoStop), so nothing of the city's own is listed on them.
+const bare = new Set(D.blocks.filter((b) => b.recipes.every((r) => ["ground", "lamp", "tree"].includes(r.k))).map((b) => b.id));
+
 // Street trees: cypresses line the avenues, which run north to south, and fruit trees the streets. Trees
 // off the street are either, so no stock broadleaf is left.
-D.edit((r, { street }) => {
-  if (r.k !== "tree") return;
+D.edit((r, { street, block }) => {
+  if (r.k !== "tree" || (block && bare.has(block.id))) return;
   const x = r.x as number, z = r.z as number, k = D.rand(x, z, 1);
   const cypress = street ? Math.abs(Math.sin(street.h0)) > 0.7 : k < 0.4;
     const h = r.h as number;
@@ -27,13 +31,13 @@ D.busiest(150).forEach(([st], i) => {
 });
 // Half barrels of flowers along the busiest kerbs.
 const FLOWERS = [0xc83a78, 0x8a3ab0, 0xf2b030, 0xe0502a];
-for (const [st] of D.busiest(280)) for (const f of [2 * st.id, 2 * st.id + 1]) {
+for (const [st] of D.busiest(320)) for (const f of [2 * st.id, 2 * st.id + 1]) {
   if (D.G.faceBlock[f] < 0 || !D.G.blocks[D.G.faceBlock[f]].inCity) continue;
-  D.kerbSpots(f, { r: 0.5, out: 0.7, every: 16, max: 2 }).forEach((p, i) => D.addToStreet(st.id, "golBarrel", [p[0], p[1], p[2]], { c: FLOWERS[(st.id + i) % 4] }));
+  D.kerbSpots(f, { r: 0.5, out: 0.7, every: 12, max: 3 }).forEach((p, i) => D.addToStreet(st.id, "golBarrel", [p[0], p[1], p[2]], { c: FLOWERS[(st.id + i) % 4] }));
 }
 // The cellar tower's foot on its island (golden-hollow-dress.ts marks).
 D.cap = Infinity;
-D.addToBlock(D.blockAt(218, -506)!.id, "golFoot", [218, -506, 0.3], { r: 3.4 });
+D.addToStreet(null, "golFoot", [218, -506, 0.3], { r: 3.4 });
 // The vineyards outside the south and north edges, in pieces of up to nine rows, clear of the gates' roads
 // (x 9, 305 and 543) and of the two landmarks.
 const vines = (x0: number, x1: number, z: number, rot: number) => {
@@ -47,14 +51,14 @@ D.addToStreet(null, "golDrive", [165, 741, 0], { half: 5, n: 3 });
 for (const k of [-1, 1]) for (let i = 0; i < 3; i++) D.addToStreet(null, "golCypress", [165 + k * 8.5, 741.5 + i * 5.5, 0], { x: 0, z: 0, h: 9 });
 // Windpumps on open ground behind the pavements the truck passes most.
 D.cap = 12000;
-const spots = D.blocks.filter((b) => b.b.inCity && !b.b.water).flatMap((b) => D.faces(b.id).flatMap((f) => D.strips(f, { depth: 3.4, min: 4.5 }).slice(0, 1).map((s) => ({ x: s.at[0], z: s.at[1], at: s.at, id: b.id }))));
+const spots = D.blocks.filter((b) => b.b.inCity && !b.b.water && !bare.has(b.id)).flatMap((b) => D.faces(b.id).flatMap((f) => D.strips(f, { depth: 3.4, min: 4.5 }).slice(0, 1).map((s) => ({ x: s.at[0], z: s.at[1], at: s.at, id: b.id }))));
 const pumps = D.bestSpots(spots, 26, 55);
 console.log(`windpumps: ${spots.length} places, ${pumps.picks.length} taken, near the truck ${Math.round(pumps.share * 100)}% of the time`);
 for (const p of pumps.picks) D.addToBlock(p.id, "golPump", p.at);
 // Open ground behind the pavements, on the faces the truck passes most: farm stalls round the market plaza,
 // crates on Packing row, and short vine rows everywhere else.
 const AWN = [0x7b2444, 0xe0a02e, 0x5f8a34, 0xc0502a], near = new Set(D.busiest(260).map(([st]) => st.id));
-for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(b.id)) {
+for (const b of D.blocks) if (b.b.inCity && !b.b.water && !bare.has(b.id)) for (const f of D.faces(b.id)) {
   if (!near.has(f >> 1)) continue;
   const name = D.G.streets[f >> 1].name, market = name === "42nd St" && b.x > 180 && b.x < 720, packing = b.z < -280 && (name === "Pine Ave" || name === "Oak Ave");
   D.strips(f, { depth: 2.2, min: 4.6 }).slice(0, 3).forEach((s, i) => {
