@@ -25,14 +25,13 @@ export const NHC_LOOK: CityLook = {
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
 // name starts with "nhc" and then a capital. `v` picks colours and pictures.
 export const NHC_FIELDS: Record<string, string[]> = {
-  nhcFront: ["rect", "top", "f", "d", "b", "v", "bay"],   // what a grid block's building wears: `f` lists its sides on a street, `d` the doors on them as [side, u, half] three by three, `b` the blade signs' posts as [side, u] two by two
-  nhcRoof: ["side", "v"],       // a garage's stair tower and parapets
+  nhcFront: ["rect", "top", "f", "b", "v"],   // what a grid block's building wears: `f` lists its sides on a street, `b` the blade signs' posts as [side, u] two by two
+  nhcPic: ["y", "w", "v"],      // a picture on a wall, `w` m wide, its foot at `y`
+  nhcRoof: ["side"],            // the planting on a garage's parapets
   nhcArch: ["half", "v"],       // a planted arch across a street, its feet `half` either side of the middle
   nhcHalo: ["half", "v"],       // the feet of a Halo, which is a landmark (new-harbor-city-dress.ts nhcRing)
   nhcLily: ["v"],               // a water lily laid in a junction
-  nhcInlay: ["v"],              // a picture in lit glass laid in a pavement
-  nhcBloom: ["h", "v"],         // a giant flower
-  nhcHouse: ["v"],              // a small glasshouse on open ground
+  nhcHouse: ["v"],              // a small glasshouse in a park
   nhcCase: ["v"],               // two pictures in a glass case on a pavement
   nhcTree: ["h", "v"],          // a glass tree, `h` m tall
   nhcPylon: ["next", "line", "end"],   // a gondola line's post: where the next one's cable is in its own frame, the whole line from its first post, and the number of the station on it

@@ -401,23 +401,28 @@ says how a city's look: `"few"` parks half as many cars, `"none"` parks none, an
 the roof and a screened ground floor (`CityDress.garage`), with three cars. Left out, the garages
 are the usual ones, as they are in every city.
 
-**New Harbor City** is a city of glass and gardens. Pictures of flowers, birds, butterflies and fish, lit
-from behind after dark, stand 1 to 3 m up on its shop fronts, houses, side walls and shut dock doors. Its
-awnings are planted, with a line of light along the edge and leaves hanging below it, its streetlights are
-stalks with bells of flowers, and its garages have a glass tree on the stair tower and planting along the
-roof. Its parks' huts have pictures on their walls, a planted awning all round and a green roof. Planted
-arches cross its busiest streets, but for those under a raised road or railway. Three Halos, which are white rings 22 m across with a
-butterfly, a flower or a dragonfly of coloured glass in each, stand astride streets above every camera.
-The script puts them where the truck most often has one ahead of it at a distance that shows the whole
-ring, and leaves out any that would add under 1% of the driving. Gondolas run over the pavements on five lines, butterflies
-fly at the arches and the Halos, and glass cases, glasshouses, giant flowers and glass trees stand on the
-pavements and the open ground behind them. Its backdrop is open water with green islands and wind
-turbines, and giant Halos, glass trees and glasshouse domes stand at the ends of its usual street
-directions. The ground has water lilies in its junctions and pictures in its pavements, except in snow.
-The city lights up before sunset (`CityLook.glow`): its art, lamps and windows come on from 17:48 and are
-nearly full by 19:15. The flowers beside a dock's yard are low, so none hides the truck at its door.
-`make dress` stops when one of these pieces would stand in a road, in a building or off open ground, or when
-an arch or a Halo would stand under a raised deck.
+**New Harbor City** is a city of glass and gardens, with green roofs and plain, pale walls. A planted awning
+runs along each shop and tower front, with a line of light on its edge and leaves hanging below it. Its
+streetlights are stalks with bells of flowers. Its parks' huts have a planted awning all round and a green
+roof, and its garages have planting along the roof. Its houses, works and warehouses are the stock ones in
+the city's colours.
+
+Three Halos, which are white rings 22 m across with a butterfly, a flower or a dragonfly of coloured glass
+in each, stand astride streets above every camera. The script puts them where the truck most often has one
+ahead of it at a distance that shows the whole ring. Planted arches are few and far apart, and each frames a
+park's gate or a main street. Gondolas run over the pavements on two lines, and butterflies fly at the arches
+and the Halos. Each park has a small glasshouse or a glass tree, and a few of the busiest junctions have a
+water lily, except in snow. Its backdrop is open water with green islands and wind turbines, and giant
+Halos, glass trees and glasshouse domes stand at the ends of its usual street directions.
+
+Twelve painted pictures of flowers, birds, butterflies and fish hang singly (`nhcPic`): in one window of some
+shops, on one shut door of a dock, and on a garage's stair tower. A few glass cases on the busiest pavements
+hold two each. `tools/dress/metro-new-harbor-city.ts` hangs them all, so that no two alike are within its
+`APART` of each other, and a place with no picture left to it stays plain.
+
+The city lights up before sunset (`CityLook.glow`): its pictures, lamps and windows come on from 17:48 and are
+nearly full by 19:15. `make dress` stops when one of its pieces would stand in a road, in a building or off
+open ground, or when an arch or a Halo would stand under a raised deck.
 
 **What a glance shows.** `make glance CITY=<id>` renders 24 moments spread over visits from several
 seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It counts three times as many

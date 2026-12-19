@@ -4,12 +4,11 @@
 import type { CityDress } from "../citydress.ts";
 import { MoverPath, type MoverPose } from "../citymovers.ts";
 import type { CityPlan } from "../cityplan.ts";
-import { DOOR_H, DOOR_HALF, FACE_OF, frontRect, standBox, WIDE_DOOR_H, WIDE_DOOR_HALF } from "../citykit.ts";
+import { DOOR_H, FACE_OF, frontRect, standBox, WIDE_DOOR_H } from "../citykit.ts";
 import type { Recipe, Trim } from "../contents.ts";
 import { DC, overhead, pavementObstacle } from "../decor.ts";
-import { BAY } from "../facade.ts";
 import { panelTile } from "../facadetiles.ts";
-import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockSign, dockUsedBays, wideDoor } from "../facilities.ts";
+import { DOCK_PLATFORM, dockDoorH, dockSign, wideDoor } from "../facilities.ts";
 import type { DockLayout, StandLayout } from "../facilities.ts";
 import { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
@@ -25,7 +24,7 @@ const NHC_GLOW = -6, NHC_WARM = -2;   // (tiles that shine after dark in their o
 
 // ---- flat art -----------------------------------------------------------------------------------
 // Each kind is a list of flat shapes from back to front, about 2 across round its middle, every one fanned
-// from its first point: 0 a flower, 1 a butterfly, 2 a koi, 3 a leaf, 4 a dragonfly, 5 a lily pad.
+// from its first point: 0 a flower, 1 a butterfly, 2 a koi, 3 a dragonfly.
 type NhcLayers = [c: number, pts: number[]][];
 const nhcRing = (n: number, r: number) => Array.from({ length: n }, (_, i) => [Math.cos(i / n * 2 * Math.PI) * r, Math.sin(i / n * 2 * Math.PI) * r]).flat();
 const nhcPetals = (n: number, r: number, c: number, d: number, turn = 0): NhcLayers => Array.from({ length: n }, (_, i) => {
@@ -40,9 +39,7 @@ function nhcArt(kind: number, v: number): NhcLayers {
   if (!L) nhcArts.set(key, L = kind === 0 ? [...nhcPetals(8, 1, c, 0xfff4e8), [v % 6 === 1 ? 0xa04a1c : 0xffd23c, nhcRing(6, 0.3)]]
     : kind === 1 ? [...nhcPair(c, [0.02, 0, 0.3, 0.8, 0.95, 0.9, 0.86, 0.06]), ...nhcPair(d, [0.02, 0, 0.8, -0.08, 0.6, -0.8, 0.14, -0.62]), ...nhcPair(0xfff4e8, [0.22, 0.16, 0.4, 0.62, 0.78, 0.7, 0.68, 0.2]), [0x12303c, [-0.06, 0.45, 0.06, 0.45, 0.06, -0.55, -0.06, -0.55]]]
     : kind === 2 ? [[0xff7a2a, [0.95, 0, 0.5, 0.36, -0.2, 0.3, -0.55, 0, -0.2, -0.26, 0.5, -0.32]], [0xff9c4a, [-0.45, 0, -1, 0.45, -0.85, 0, -1, -0.4]], [0xfff4e8, [0.3, 0.3, -0.05, 0.28, 0, -0.28, 0.4, -0.3]]]
-    : kind === 3 ? [[NHC_GREENS[v % 2], [0, -1, 0.5, -0.4, 0.5, 0.25, 0, 1, -0.5, 0.25, -0.5, -0.4]], [0xc8f08a, [-0.04, -1, 0.04, -1, 0, 0.8]]]
-    : kind === 4 ? [...nhcPair(0x9cf4f0, [0, 0.35, 0.9, 0.75, 1, 0.5]), ...nhcPair(0xd8fbf6, [0, 0.25, 0.85, 0.1, 0.8, -0.12]), [c, [-0.09, 0.6, 0.09, 0.6, 0.04, -1, -0.04, -1]]]
-    : [[0x3fb070, nhcRing(9, 0.95).slice(0, 16)], ...nhcPetals(6, 0.62, c, 0xfff4e8)]);
+    : [...nhcPair(0x9cf4f0, [0, 0.35, 0.9, 0.75, 1, 0.5]), ...nhcPair(0xd8fbf6, [0, 0.25, 0.85, 0.1, 0.8, -0.12]), [c, [-0.09, 0.6, 0.09, 0.6, 0.04, -1, -0.04, -1]]]);
   return L;
 }
 
@@ -78,11 +75,10 @@ class NhcWall {
     const a = this.at(u - w / 2, 0, o), b = this.at(u + w / 2, 0, o), n = ((i % 12) + 12) % 12;
     this.s.wall(a[0], a[2], b[0], b[2], y, y + w * NHC_TALL, 0xffffff, panelTile("metro-new-harbor-city", "lit"), (n % 4 + 0.01) / 4, 0.245, (2 - Math.floor(n / 4) + 0.01) / 3, 0.98 / 3);
   }
-  // Leaves that hang from a height y along u0 to u1, in two greens. (Too small to see from 110 m: geom.ts fineFrom.)
+  // Leaves that hang from a height y along u0 to u1, in two greens.
   leaves(u0: number, u1: number, y: number, o: number, drop = 0.5, every = 1.05) {
-    const n = Math.max(2, Math.round((u1 - u0) / every)), b = (u1 - u0) / n, n0 = this.s.mark();
+    const n = Math.max(2, Math.round((u1 - u0) / every)), b = (u1 - u0) / n;
     for (let i = 0; i < n; i++) this.shape(u0 + (i + 0.5) * b, y, 1, o, [-b * 0.55, 0, b * 0.55, 0, b * 0.1, -drop * (i % 3 ? 1 : 0.6)], NHC_GREENS[i % 2]);
-    this.s.fineFrom(n0);
   }
   // A planted awning: a white edge over a band of light, leaves hanging from it, planting on top, and its
   // underside lit. Its foot is at y and it reaches `out`.
@@ -91,31 +87,9 @@ class NhcWall {
     const P = this.at.bind(this), c = NHC_EDGES[v % 4];
     this.g(u0, u1, y, y + 0.26, out, c); this.q(u0, u1, y + 0.26, y + 0.5, out, NHC_WHITE);
     this.s.quad(P(u0, y + 0.5, out), P(u1, y + 0.5, out), P(u1, y + 0.72, 0.02), P(u0, y + 0.72, 0.02), NHC_GREENS[v % 2], -1);
-    const n0 = this.s.mark();
     this.s.quad(P(u0, y, 0.02), P(u1, y, 0.02), P(u1, y, out), P(u0, y, out), 0xdff0e4, NHC_WARM);
     for (const [u, k] of [[u0, -1], [u1, 1]]) { const f = this.fin(u, 0, out, k); f.q(0, f.len, y, y + 0.5, 0, NHC_WHITE); }
     this.leaves(u0 + 0.1, u1 - 0.1, y + 0.04, out + 0.02);
-    this.s.fineFrom(n0);   // (its underside, its ends and its leaves)
-  }
-  // A picture hung out from the wall, read from both ways along the street.
-  hung(u: number, y: number, i: number, w = 1.75) {
-    this.slab(u - 0.09, u + 0.09, y - 0.5, y + w * NHC_TALL + 0.1, 0.16, NHC_WHITE, NHC_E | NHC_T);
-    for (const k of [-1, 1]) this.fin(u + k * 0.06, 0.12, 0.12 + w, k).pic(w / 2, y, w, i + (k > 0 ? 5 : 0), 0);
-    this.slab(u - 0.06, u + 0.06, y, y + w * NHC_TALL, 0.12 + w, NHC_WHITE, NHC_T | NHC_B, NHC_GLOW, 0.12);
-  }
-  // Planting up a wall from y0 to y1, in leaves that lean from side to side, with a flower here and there.
-  vine(u: number, y0: number, y1: number, r: number, v: number) {
-    const n = Math.max(1, Math.round((y1 - y0) / 2.6)), h = (y1 - y0) / n;
-    for (let i = 0; i < n; i++) { const k = (i + v) % 2 ? 1 : -1, y = y0 + i * h; this.shape(u, y, 1, 0.1 + (i % 2) * 0.05, [-r, 0, r, k * r * 0.5, r * 0.8, h * 1.05, -r * 0.8, h * 1.05 - k * r * 0.5], NHC_GREENS[(i + v) % 3]); }
-    for (let i = 0; i < n; i += 3) this.art(0, u + ((i + v) % 2 ? 0.4 : -0.4) * r, y0 + (i + 0.6) * h, r * 0.6, 0.2, v + i);
-  }
-  // A blank wall: pictures over planting in leaning bands, under a line of light.
-  blank(v: number, top: number) {
-    const L = this.len, n = Math.max(1, Math.round(L / 5.2)), b = L / n, y1 = Math.min(top - 0.3, CURB_H + 4.4), w = Math.min(3.1, b * 0.72, (y1 - CURB_H - 0.9) / NHC_TALL);
-    if (L < 2.2 || w < 1) return;
-    for (let i = 0; i < n * 2; i++) this.shape((i + 0.5) * b / 2, CURB_H + 0.3, 1, 0.05, [-b / 4, 0, b / 4, 0, i === n * 2 - 1 ? b / 4 : b / 2.4, y1 - CURB_H - 0.3, i ? -b / 12 : -b / 4, y1 - CURB_H - 0.3], NHC_GREENS[(i + v) % 3], -1);
-    for (let i = 0; i < n; i++) this.pic((i + 0.5) * b, CURB_H + 0.85, w, v + i * 5, 0.09);
-    this.g(0.05, L - 0.05, y1, y1 + 0.28, 0.08, NHC_EDGES[v % 4]);
   }
   // A ring standing in the wall's plane.
   hoop(u: number, y: number, r0: number, r1: number, o: number, c: number, n: number, tile = -1) {
@@ -137,122 +111,46 @@ function nhcSpans(u0: number, u1: number, cuts: number[][]) {
   return out;
 }
 const nhcOf = (L: number[] = [], side: number, n: number) => { const out: number[][] = []; for (let i = 0; i < L.length; i += n) if (L[i] === side) out.push(L.slice(i + 1, i + n)); return out; };
-const nhcClear = (u: number, h: number, l: number[][]) => l.every(([m, half]) => Math.abs(u - m) > half + h);
-
 // ---- street fronts ------------------------------------------------------------------------------
-// A street front: a picture in each bay but the doors', the awning over them, and a picture hung out at one end.
-function nhcShopfront(w: NhcWall, v: number, bay: number, doors: number[][], posts: number[][]) {
-  const L = w.len, n = Math.max(1, Math.round(L / bay)), b = L / n;
-  for (let i = 0; i < n; i++) for (const [k, hw] of [[0.5, Math.min(1.4, b * 0.43)], [0.24, Math.min(0.9, b * 0.22)], [0.76, Math.min(0.9, b * 0.22)]]) {
-    const u = (i + k) * b;
-    if (hw < 0.55 || !nhcClear(u, hw + 0.15, doors)) continue;
-    w.pic(u, CURB_H + 0.85, hw * 2, v + i * 5 + (k < 0.5 ? 3 : 0), 0.07);
-    if (k === 0.5) break;
-  }
-  for (const [a, e] of nhcSpans(0.05, L - 0.05, posts.map(([u]) => [u, 0.35]))) w.awning(a, e, CURB_H + 3.3, 1.15, v);
-  const u = v % 2 ? 0.5 : L - 0.5;
-  if (L > 3 && nhcClear(u, 1.2, posts)) w.hung(u, CURB_H + 4.15, v * 5 + 2);
-}
-// A tall front over its awning: planting up it, and lines of light at its corners and along its top.
-function nhcHigh(w: NhcWall, v: number, top: number) {
-  const L = w.len, y0 = CURB_H + 4.3;
-  if (top < y0 + 4) return;
-  for (const u of [0.02, L - 0.3]) w.g(u, u + 0.28, y0, top, 0.06, 0xa8e8f0);
-  w.g(0.02, L - 0.02, top - 0.35, top + 0.05, 0.08, NHC_EDGES[v % 3]);
-  w.vine(L * (v % 2 ? 0.3 : 0.7), y0, Math.min(top - 0.6, y0 + 13), Math.min(1.3, L * 0.1), v);
+// A street front is the stock one's glass and plain wall under a planted awning. A tall one has a line of light
+// along its top.
+function nhcShopfront(w: NhcWall, v: number, top: number, posts: number[][]) {
+  for (const [a, e] of nhcSpans(0.05, w.len - 0.05, posts.map(([u]) => [u, 0.35]))) w.awning(a, e, CURB_H + 3.3, 1.15, v);
+  if (top > CURB_H + 8.3) w.g(0.02, w.len - 0.02, top - 0.35, top + 0.05, 0.08, NHC_EDGES[v % 3]);
 }
 function nhcFront(R: any, _g: Batch, s: Batch) {
-  const [x0, z0, x1, z1] = R.rect, r = { x0, z0, x1, z1 };
-  for (const f of R.f as number[]) { const w = nhcWall(s, r, f), v = R.v + f * 3; nhcShopfront(w, v, R.bay, nhcOf(R.d, f, 3), nhcOf(R.b, f, 2)); nhcHigh(w, v, R.top); }
+  const [x0, z0, x1, z1] = R.rect;
+  for (const f of R.f as number[]) nhcShopfront(nhcWall(s, { x0, z0, x1, z1 }, f), R.v, R.top, nhcOf(R.b, f, 2));
 }
 function nhcLot(R: any, _g: Batch, s: Batch, rnd: () => number, t: Trim) {
-  const w = nhcWall(s, t, 2), L = w.len, v = Math.floor(rnd() * 60), bays = Math.max(1, Math.round(L / BAY)), D = t.z1 - t.z0;
-  const house = R.use === "house" || R.use === "row", door = house ? L * (Math.floor(bays / 2) + 0.5) / bays : bays > 1 ? L - L * Math.round(bays / 2) / bays : L / 2;
-  if (R.use === "row") return;
-  if (house) {
-    const b = L / bays;
-    for (let i = 0; i < bays; i++) { const u = (i + 0.5) * b; if (Math.abs(u - door) > b * 0.6) w.pic(u, CURB_H + 0.8, Math.min(2.3, b * 0.8), v + i * 5, 0.07); }
-    w.awning(0.1, L - 0.1, CURB_H + 2.73, 0.7, v);
-    if (v % 3 === 0 && L > 4) for (const q of [w, w.back()]) q.art(0, q === w ? L * 0.3 : L * 0.7, t.top + 1.2, 0.95, -0.2, v);   // a flower on its parapet
-  } else {
-    nhcShopfront(w, v, BAY, [[door, 0.8]], []);
-    if (R.use === "tower" || t.top > 9) nhcHigh(w, v, t.top);
-  }
-  // Its side walls, which a corner or a gap shows to the street.
-  if (D > 4) for (const k of [1, 3]) {
-    const q = nhcWall(s, t, k), P = (u: number) => (k === 1 ? D - u : u);   // (u from the street's end)
-    for (let u = 2.3, i = 0; u < D - 1.6 && i < (house ? 1 : 3); u += 4.6, i++) q.pic(P(u), CURB_H + 0.85, house ? 2.1 : 2.6, v + k * 3 + i * 5 + 1, 0.06);
-    if (t.top > 3.6) q.g(0.1, D - 0.1, CURB_H + 3.05, CURB_H + 3.28, 0.06, NHC_EDGES[(v + k) % 4]);
-  }
+  const v = Math.floor(rnd() * 60);
+  if (R.use === "shop" || R.use === "tower" || R.use === "pavilion") nhcShopfront(nhcWall(s, t, 2), v, t.top, []);
 }
-function nhcRow(R: any, _g: Batch, s: Batch, rnd: () => number, t: Trim) {
-  if (t.front < 0) return;
-  const w = nhcWall(s, t, t.front), L = w.len, v = Math.floor(rnd() * 60), n = Math.max(1, Math.round(L / BAY)), b = L / n;
-  for (let i = 0; i < n; i++) if (i !== Math.floor(n / 2)) w.pic((i + 0.5) * b, CURB_H + 0.85, b * 0.74, v + i * 5, R.gable === undefined ? 0.07 : 0.8);
-  if (R.gable === undefined) w.awning(0.1, L - 0.1, CURB_H + 2.75, 0.8, v);
-  for (const k of [1, 3]) { const q = nhcWall(s, t, (t.front + k) % 4); q.pic(q.len / 2, CURB_H + 0.85, 2.8, v + k * 5, 0.06); }
-}
-
-// A park's hut, or a yard's container: pictures round it under a planted awning, a green roof and a flower on it.
+// A park's hut: a planted awning all round it and a green roof.
 function nhcStand(R: any, _g: Batch, s: Batch) {
-  const L = R.L as StandLayout, B = standBox(L), box = L.stand === "container", f = FACE_OF[L.side], r = frontRect(L.side, B.a0, B.a1, B.n0, B.n1), v = Math.floor(L.look * 997), wide = wideDoor(DC.fac);
-  const top = CURB_H + (box ? 2.9 : (wide ? WIDE_DOOR_H : DOOR_H) + 0.75), y = CURB_H + 0.3, dh = wide ? WIDE_DOOR_HALF : DOOR_HALF;
-  for (let i = 0; i < 4; i++) {
-    const w = nhcWall(s, r, (f + i) % 4), l = w.len;
-    if (i) for (let j = 0, n = Math.max(1, Math.floor(l / 2.4)); j < n; j++) w.pic((j + 0.5) * l / n, y, Math.min(2.3, l / n - 0.15), v + i * 5 + j * 7, 0.16);
-    else if (!box) {
-      const [x, z] = frontPt(L.side, L.a + dh + 0.3, B.n0), [x1, z1] = frontPt(L.side, B.a1, B.n0), u = [[x, z], [x1, z1]].map(([p, q]) => Math.hypot(p - w.ax, q - w.az)), m = Math.abs(u[1] - u[0]);
-      w.pic((u[0] + u[1]) / 2, y, Math.min(2.1, m), v, 0.16);
-    }
-    w.awning(-0.1, l + 0.1, top - 0.5, 0.95, v);
-  }
-  const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, w = nhcWall(s, r, f), d = B.n1 - B.n0;
-  if (!box) s.prism(cx, top + 0.95, cz, B.a1 - B.a0 + 0.7, 1.8, d + 1.2, NHC_GREENS[v % 2], L.side < 2 ? 0 : Math.PI / 2);
-  for (const q of [w, w.back()]) q.art(0, q.len / 2, top + (box ? 1 : 2.4), 1, -d / 2 * (q === w ? 1 : -1) + 0.05, v);
+  const L = R.L as StandLayout, B = standBox(L), r = frontRect(L.side, B.a0, B.a1, B.n0, B.n1), v = Math.floor(L.look * 997);
+  if (L.stand === "container") return;
+  const top = CURB_H + (wideDoor(DC.fac) ? WIDE_DOOR_H : DOOR_H) + 0.75;
+  for (let f = 0; f < 4; f++) { const w = nhcWall(s, r, f); w.awning(-0.1, w.len + 0.1, top - 0.5, 0.95, v); }
+  s.prism((r.x0 + r.x1) / 2, top + 0.95, (r.z0 + r.z1) / 2, B.a1 - B.a0 + 0.7, 1.8, B.n1 - B.n0 + 1.2, NHC_GREENS[v % 2], L.side < 2 ? 0 : Math.PI / 2);
 }
+// One picture on a wall, w wide, its foot at y. The frame's +z is out from the wall. Every picture on a building is
+// one of these, so that the script can keep two alike out of a view.
+function nhcPic(R: any, _g: Batch, s: Batch) { new NhcWall(s, -R.w / 2, 0, 1, 0, R.w).pic(R.w / 2, R.y, R.w, R.v, 0); }
 
 // ---- docks and garages --------------------------------------------------------------------------
-function nhcDock(R: any, g: Batch, s: Batch, _rnd: () => number, t: Trim) {
-  const L = R.L as DockLayout, side = L.side, P = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = Math.floor(L.look * 997);
-  const W: Rect = frontRect(side, L.a0, L.a1, L.wall, 39.5), f = FACE_OF[side], w = nhcWall(s, W, f);
-  // (Frontage a to u along the wall, by where its own end falls.)
+// Over a dock's doors, a white ledge with a line of light and hanging leaves.
+function nhcDock(R: any, _g: Batch, s: Batch, _rnd: () => number, t: Trim) {
+  const L = R.L as DockLayout, side = L.side, w = nhcWall(s, frontRect(side, L.a0, L.a1, L.wall, 39.5), FACE_OF[side]), v = Math.floor(L.look * 997);
   const [ex, ez] = frontPt(side, L.a0, L.wall), flip = Math.hypot(ex - w.ax, ez - w.az) > 1, U = (a: number) => flip ? L.a1 - a : a - L.a0;
-  L.bays.forEach((b, i) => {
-    // (docksite.ts buildDockSite leaves some doors part open, by this same number.)
-    if (hash2(Math.floor(L.look * 1e6), i, 0x77, 0) < 0.18 && !used.some((u) => Math.abs(u - i) <= 1)) return;
-    // Each door is a window into the glasshouse: a picture over planting.
-    // (A used door's lies under the dark that covers the door from the floor up as it rises, 14 cm out: dockfx.ts.)
-    const u = U(b), y0 = P + 0.06, y1 = P + H - 0.1, pw = Math.min(dw * 2 - 0.16, (y1 - y0 - 0.3) / NHC_TALL), py = y1 - pw * NHC_TALL - 0.06;
-    w.g(u - dw + 0.04, u + dw - 0.04, y0, y1, 0.112, [NHC_DEEP, 0x1c6a44, 0x2a5aa0][(v + i) % 3]);
-    for (const k of [-1, 0, 1]) w.shape(u + k * dw * 0.62, y0, 1, 0.12, [-dw * 0.3, 0, dw * 0.3, 0, k * 0.1, py - y0 + 0.1], NHC_GREENS[(i + k + 1) % 2]);
-    w.pic(u, py, pw, v + i * [5, 7, 1][v % 3], 0.128);
-  });
-  // A lit line and hanging leaves over the doors, light along the platform's face, and flowers on the roof's edge.
-  const face = nhcWall(s, frontRect(side, L.a0, L.a1, L.edge, L.wall), f), y1 = P + H + 1.15, S = L.deep ? dockSign(L, DC.fac) : null;
-  face.g(0.05, face.len - 0.05, 0.3, 0.62, 0.03, NHC_EDGES[v % 4]);
-  if (t.top > y1 + 1) for (const [a, b] of nhcSpans(0.1, w.len - 0.1, S ? [[U(S.a), 5.3]] : [])) { w.slab(a, b, y1, y1 + 0.5, 0.3, NHC_WHITE, NHC_T | NHC_B | NHC_E); w.g(a, b, y1 + 0.12, y1 + 0.38, 0.32, NHC_EDGES[v % 4]); w.leaves(a, b, y1 + 0.05, 0.31, 0.7, 1.3); }
-  for (let i = 0; i < 5; i++) { const u = (i + 0.5) * w.len / 5, k = [1.2, 1.7, 2.1, 1.6, 1.3][i]; w.art(i % 2 ? 3 : 0, u, t.top + k * 0.9, k, 0.09, v + i); }
-  // Lily pads painted on the yard's floor.
-  const m = (L.bays[used[0]] + (L.a0 + L.a1) / 2) / 2, deep = Math.min(L.edge - 1.2, 15);
-  for (const [a, n, k] of [[m, 0.55, 3.4], [m - 7.5, 0.3, 1.8], [m + 7.5, 0.72, 2], [m - 13, 0.7, 1.5], [m + 13, 0.35, 1.6]]) if (L.deep || k > 3) { const r = Math.min(k, deep * 0.4), [x, z] = frontPt(side, Math.max(10 + r, Math.min(50 - r, a)), L.edge - deep * n); nhcFlat(g, 5, x, 0.052, z, r, v + Math.round(a), -1); }
-  for (const k of [1, 2, 3]) nhcWall(s, W, (f + k) % 4).blank(v + k * 3, t.top);
+  const y = DOCK_PLATFORM + dockDoorH(L) + 1.15, S = L.deep ? dockSign(L, DC.fac) : null;
+  if (t.top > y + 1) for (const [a, b] of nhcSpans(0.1, w.len - 0.1, S ? [[U(S.a), 5.3]] : [])) { w.slab(a, b, y, y + 0.5, 0.3, NHC_WHITE, NHC_T | NHC_B | NHC_E); w.g(a, b, y + 0.12, y + 0.38, 0.32, NHC_EDGES[v % 4]); w.leaves(a, b, y + 0.05, 0.31, 0.7, 1.3); }
 }
-// A picture lying flat.
-function nhcFlat(b: Batch, kind: number, x: number, y: number, z: number, k: number, v: number, tile = NHC_GLOW) {
-  b.aux.set(0, 0, tile);
-  nhcArt(kind, v).forEach(([c, p], i) => { for (let j = 2; j + 3 < p.length; j += 2) b.tri(x + p[0] * k, y + i * 0.007, z - p[1] * k, x + p[j] * k, y + i * 0.007, z - p[j + 1] * k, x + p[j + 2] * k, y + i * 0.007, z - p[j + 3] * k, c, [0, 1, 0], tile !== -1); });
-  b.aux.set(0, 0, -1);
-}
-// On a garage's roof: pictures on the stair tower either side of its door, a glass tree on top of it, and
-// planting along the parapets.
+// Planting along the parapets of a garage's roof.
 function nhcRoof(R: any, _g: Batch, s: Batch) {
-  const side = R.side, v = R.v, w = nhcWall(s, frontRect(side, 29.5, 35.5, 40.2, 41.97), FACE_OF[side]), Y = GARAGE_H;
-  for (const k of [-1, 1]) w.pic(3 + k * 1.95, Y + 0.5, 1.75, v + k * 4 + 4, 0.05);
-  w.g(0.1, 5.9, Y + 2.55, Y + 2.85, 0.06, NHC_EDGES[v % 4]);
-  const [x, z] = frontPt(side, 32.5, 41.1); nhcGlassTree(s, x, Y + 2.9, z, 5.2, v);
   for (const [a0, a1, n0, n1] of [[25, 41.5, 3, 3.3], [29, 37.5, 41.7, 42]]) {   // (garage.ts garageRoof's)
-    const r = frontRect(side, a0, a1, n0, n1), c = NHC_EDGES[v % 4], long = r.x1 - r.x0 > r.z1 - r.z0;
-    for (const f of long ? [0, 2] : [1, 3]) { const q = nhcWall(s, r, f); if (q.len > 2) { q.g(0.1, q.len - 0.1, Y + 0.55, Y + 0.8, 0.03, c); q.leaves(0.1, q.len - 0.1, Y + 1.0, 0.05, -0.45, 1.5); } }
+    const r = frontRect(R.side, a0, a1, n0, n1), long = r.x1 - r.x0 > r.z1 - r.z0;
+    for (const f of long ? [0, 2] : [1, 3]) { const q = nhcWall(s, r, f); if (q.len > 2) q.leaves(0.1, q.len - 0.1, GARAGE_H + 1.0, 0.05, -0.45, 1.5); }
   }
 }
 
@@ -268,17 +166,14 @@ function nhcGlassTree(s: Batch, x: number, y: number, z: number, h: number, v: n
   }
   s.aux.set(0, 0, -1);
 }
-// A giant flower, h m to its middle, its face to the road and from it.
-function nhcBloom(R: any, _g: Batch, s: Batch) {
-  const h = R.h, v = R.v, k = h * 0.36;
-  pavementObstacle(0, 0, 0.3); overhead(-k, -0.5, k, 0.5);
-  s.tubeSeg(0, h / 2, 0, 0.09, h, NHC_GREENS[0], 4);
-  for (const w of [new NhcWall(s, k, 0.06, -1, 0, k * 2), new NhcWall(s, -k, -0.06, 1, 0, k * 2)]) { w.art(0, k, h, k, 0.16, v); const n0 = s.mark(); for (const e of [-1, 1]) w.shape(k, h * 0.2, h * 0.3, 0, [0, 0, e * 0.8, 0.5, e, 1.1, e * 0.2, 0.7], NHC_GREENS[1]); s.fineFrom(n0); }
-}
-// A small glasshouse on open ground, a picture on each side.
+// A small glasshouse on a park's grass.
 function nhcHouse(R: any, _g: Batch, s: Batch) {
-  const r = { x0: -1.7, z0: -1.3, x1: 1.7, z1: 1.3 }, v = R.v, y = CURB_H - 0.1;
-  for (let f = 0; f < 4; f++) { const w = nhcWall(s, r, f), L = w.len; w.slab(-0.1, L + 0.1, y, y + 0.55, 0.1, NHC_WHITE, NHC_T); w.g(0, L, y + 0.55, y + 2.7, 0, [0x58c8c0, 0x68b8d8, 0x78c890][v % 3]); w.pic(L / 2, y + 0.68, 2.4, v + f * 5, 0.03); }
+  const r = { x0: -1.7, z0: -1.3, x1: 1.7, z1: 1.3 }, y = CURB_H - 0.1;
+  for (let f = 0; f < 4; f++) {
+    const w = nhcWall(s, r, f), L = w.len;
+    w.slab(-0.1, L + 0.1, y, y + 0.55, 0.1, NHC_WHITE, NHC_T); w.g(0, L, y + 0.55, y + 2.7, 0, [0x58c8c0, 0x68b8d8, 0x78c890][R.v % 3]);
+    for (const u of [0.06, L / 2, L - 0.06]) w.q(u - 0.06, u + 0.06, y + 0.55, y + 2.7, 0.03, NHC_WHITE);
+  }
   s.prism(0, y + 3.2, 0, 3.8, 1, 3, NHC_WHITE); s.aux.set(0, 0, NHC_GLOW); s.prism(0, y + 3.27, 0, 3.3, 1, 3, 0x8ff0dc); s.aux.set(0, 0, -1);
 }
 // Two pictures in a glass case on the pavement, seen from both ways along it.
@@ -294,15 +189,12 @@ function nhcLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   for (const q of [w, w.back()]) {
     const U = (u: number) => (q === w ? u : L - u);
     for (const [i, j] of [[0, 1], [1, 2], [2, 3]]) { const [a, b] = q === w ? [arm[i], arm[j]] : [arm[j], arm[i]]; s.quad(q.at(U(a[0]), a[1] - 0.1, 0.03), q.at(U(b[0]), b[1] - 0.1, 0.03), q.at(U(b[0]), b[1] + 0.1, 0.03), q.at(U(a[0]), a[1] + 0.1, 0.03), NHC_WHITE, -1); }
-    const n0 = s.mark();
-    for (const e of [-1, 1]) q.shape(U(0), 2.6, 1, 0.1, [0, 0, e * 0.5, 0.75, e * 0.62, 1.6, e * 0.12, 1], NHC_GREENS[1]);
-    s.fineFrom(n0);
   }
   s.aux.set(0, 0, NHC_GLOW);
   for (const [u, y, r] of [[-0.95, 6.55, 0.42], [L * 0.6, 7.3, 0.36], [L, 6.95, 0.46]]) { const [px, , pz] = w.at(u, 0, 0); s.cone(px, y, pz, r, 0.8, u === L ? 0xfff0c8 : c, 4); }
   s.aux.set(0, 0, -1);
 }
-// A planted arch across a street: white ribs with leaves and flowers, and a picture over the middle.
+// A planted arch across a street: white ribs with leaves, and a great flower at its crown.
 function nhcArch(R: any, _g: Batch, s: Batch) {
   const h = R.half, v = R.v, n = 8, Y = (u: number) => CURB_H + 6.5 + 1.5 * (1 - (u / h - 1) ** 2), c = NHC_EDGES[v % 4];
   for (const k of [-1, 1]) { pavementObstacle(0, k * h, 0.3); s.box(0, 3.4, k * h, 0.4, 6.9, 0.4, NHC_WHITE); }
@@ -312,12 +204,11 @@ function nhcArch(R: any, _g: Batch, s: Batch) {
       q(0, 0.26, c, NHC_GLOW); q(0.26, 0.55, NHC_WHITE, -1);
       w.shape((a + b) / 2, (ya + yb) / 2 + 0.06, 1, 0.02, [-0.5, 0, 0.5, 0, i % 2 ? 0.2 : -0.2, -0.7], NHC_GREENS[i % 2]);
     }
-    for (const k of [0.34, 1.66]) w.art(0, h * k, Y(h * k) + 0.35, 0.85, 0.06, v + (k > 1 ? 2 : 0));
-    w.pic(h, Y(h) + 0.4, 2.7, v * 5, 0.02);
+    w.art(0, h, Y(h) + 0.75, 1.5, 0.06, v);
   }
   overhead(-0.6, -h - 0.3, 0.6, h + 0.3);
 }
-// What shines in each junction: a water lily, inside the crossings and clear of every painted line.
+// A water lily in a junction, inside the crossings and clear of every painted line.
 function nhcLily(R: any, _g: Batch, s: Batch) {
   if (DC.plan?.climate?.snowCover) return;
   s.aux.set(0, 0, NHC_GLOW);
@@ -325,8 +216,6 @@ function nhcLily(R: any, _g: Batch, s: Batch) {
   ring([[0x155a62, P]], 1, 0.03); ring(nhcPetals(10, 1, c, 0xd8a8c8), 3.7, 0.055); ring(nhcPetals(6, 1, 0xe8d8e0, 0xe8c840, 0.3), 1.7, 0.08);
   s.aux.set(0, 0, -1);
 }
-// A picture in lit glass in a pavement. (None under snow.)
-function nhcInlay(R: any, _g: Batch, s: Batch) { if (!DC.plan?.climate?.snowCover) nhcFlat(s, [2, 5, 1, 2, 4][R.v % 5], 0, CURB_H + 0.024, 0, 1.15, R.v); }
 
 // ---- the gondolas -------------------------------------------------------------------------------
 const NHC_LINE = 1.4, NHC_CABLE = 12.9;   // m from a pylon to the line it holds, and the cable's height
@@ -341,7 +230,7 @@ function nhcPylon(R: any, _g: Batch, s: Batch) {
   }
   if (R.end) {
     const r = { x0: -2.3, x1: 2.3, z0: 0.3, z1: 2.45 };
-    for (let f = 0; f < 4; f++) { const w = nhcWall(s, r, f); w.q(0, w.len, 9.5, 13.4, 0, NHC_WHITE); w.pic(w.len / 2, 10.1, Math.min(3, w.len - 0.1), R.end * 3 + f * 5, 0.03); w.g(0, w.len, 13.1, 13.5, 0.03, NHC_TEAL); }
+    for (let f = 0; f < 4; f++) { const w = nhcWall(s, r, f); w.q(0, w.len, 9.5, 13.4, 0, NHC_WHITE); w.g(0, w.len, 13.1, 13.5, 0.03, NHC_TEAL); }
     s.quad([-2.3, 13.4, 2.45], [2.3, 13.4, 2.45], [2.3, 13.4, 0.3], [-2.3, 13.4, 0.3], NHC_GREENS[1], -1); s.quad([-2.3, 9.5, 0.3], [2.3, 9.5, 0.3], [2.3, 9.5, 2.45], [-2.3, 9.5, 2.45], 0xdff0e4, NHC_WARM);
   }
   overhead(-2.4, 0.26, 2.4, 2.6);
@@ -365,7 +254,7 @@ function nhcHalo(b: Batch, w: NhcWall, u: number, y: number, k: number, v: numbe
   const o = lit ? 0.1 * k : 0, R = NHC_HALO_R * k;
   if (!lit) w.hoop(u, y, R - 1.3 * k, R, 0, NHC_WHITE, 24);
   w.hoop(u, y, R - 0.95 * k, R - 0.4 * k, o + 0.04 * k, NHC_EDGES[v % 4], 24);
-  w.art([1, 0, 4, 2][v % 4], u, y, 8.6 * k, o + 0.06 * k - 0.6 * k, v, -1);
+  w.art([1, 0, 3, 2][v % 4], u, y, 8.6 * k, o + 0.06 * k - 0.6 * k, v, -1);
 }
 function nhcHaloMark(b: Batch, half: number, v: number, lit: boolean) {
   const y = NHC_HALO_Y + NHC_HALO_R, foot = y - Math.sqrt(NHC_HALO_R ** 2 - half * half) + 0.4;
@@ -381,11 +270,11 @@ function* nhcListed(plan: CityPlan, k: string): Generator<any> {
 }
 export const NHC_DRESS: CityDress = {
   draws: {
-    nhcFront, nhcRoof, nhcArch, nhcLily, nhcInlay, nhcBloom, nhcHouse, nhcCase, nhcPylon,
-    nhcHalo: (R: any, _g, s) => { for (const k of [-1, 1]) { pavementObstacle(0, k * R.half, 0.4); for (const w of nhcAcross(s, 0.4, 0.66)) { const q = new NhcWall(s, w.ax, w.az + k * R.half, w.dx, w.dz, w.len); q.vine(0.4, CURB_H, 5.6, 0.36, R.v); } } },
+    nhcFront, nhcPic, nhcRoof, nhcArch, nhcLily, nhcHouse, nhcCase, nhcPylon,
+    nhcHalo: (R: any, _g, s) => { for (const k of [-1, 1]) { pavementObstacle(0, k * R.half, 0.4); for (const w of nhcAcross(s, 0.4, 0.66)) { const q = new NhcWall(s, w.ax, w.az + k * R.half, w.dx, w.dz, w.len); for (let i = 0; i < 3; i++) q.shape(0.4, CURB_H + i * 1.9, 0.36, 0.1 + i % 2 * 0.05, [-1, 0, 1, 0.4, 0.8, 5.4, -0.8, 4.8], NHC_GREENS[i]); } } },
     nhcTree: (R: any, _g, s) => { pavementObstacle(0, 0, 0.4); const k = R.h * 0.4; overhead(-k, -k, k, k); nhcGlassTree(s, 0, 0, 0, R.h, R.v); },
   },
-  trim: { lotBuilding: nhcLot, rowHouse: nhcRow, dock: nhcDock, stand: nhcStand },
+  trim: { lotBuilding: nhcLot, dock: nhcDock, stand: nhcStand },
   lamp: nhcLamp,
   markReach: 900,
   marks: (plan) => [...nhcListed(plan, "nhcHalo")].map((r: Recipe & { half: number; v: number }, i) => ({ name: `halo ${i}`, at: r.at!, draw: (b: Batch) => nhcHaloMark(b, r.half, r.v, false), lights: (b: Batch) => nhcHaloMark(b, r.half, r.v, true) })),
