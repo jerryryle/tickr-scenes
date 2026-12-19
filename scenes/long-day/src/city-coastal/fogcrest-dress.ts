@@ -17,7 +17,7 @@ import { cityString } from "../citystrings.ts";
 import { hash2 } from "../rng.ts";
 
 type FogRnd = () => number;
-const FOG_R = 0xd8402a, FOG_C = 0xfaf0d8, FOG_G = 0xf2b52c, FOG_L = 0xffe9b8, FOG = { ink: 0x2b2f45, amber: 0xffc56a };
+const FOG_R = 0xd8402a, FOG_C = 0xfaf0d8, FOG_G = 0xf2b52c, FOG_L = 0xffe9b8, FOG_I = 0x2b2f45, FOG_A = 0xffc56a;
 const FOG_GLASS = [0x1fb8b0, 0xffc23a, 0xe8405a, 0x8a6af0, 0x3fa0f0];   // stained glass, which shines in its own colours after dark
 const FOG_FISH = [0xff6a4a, 0xffc23a, 0x2fc0b4, 0xa884ff, 0xff86b0, 0x58b0ff];
 const FOG_BLOOM = [0x5a7cf0, 0xa06ae8, 0xf07ab0, 0x58b8e8];
@@ -25,6 +25,9 @@ const fogPanel = (f: number) => panelTile("coastal-fogcrest", "lit", f);
 
 // What `fn` draws shines after dark: in its own colour (facade.ts, aux.z -6), or as a warm lamp (-2).
 function fogGlow(s: Batch, fn: () => void, tag = -6) { s.aux.set(0, 0, tag); fn(); s.aux.set(0, 0, -1); }
+
+// What `fn` draws is too small to see from a far chunk (geom.ts fineFrom).
+function fogFine(s: Batch, fn: () => void) { const n0 = s.mark(); fn(); s.fineFrom(n0); }
 
 // A small lamp's globe, or leaves under a flower: eight triangles, where an ico has twenty.
 function fogOrb(s: Batch, x: number, y: number, z: number, r: number, c: number) {
@@ -58,7 +61,7 @@ const fogPic = (s: Batch, x0: number, x1: number, y0: number, y1: number, z: num
 function fogSun(s: Batch, x: number, y: number, r: number, z: number, n = 7, a = FOG_G, b: number = FOG_R, flat = 1) {
   const P = (i: number, k: number): [number, number] => { const t = Math.PI * i / n; return [x + Math.cos(t) * r * k, y + Math.sin(t) * r * k * flat]; };
   for (let i = 0; i < n; i++) fogFan(s, [[x, y], P(i, 1), P(i + 1, 1)], z, i % 2 ? b : a, true);
-  fogFan(s, [P(0, 0.36), P(n / 4, 0.36), P(n / 2, 0.36), P(n * 3 / 4, 0.36), P(n, 0.36)], z - 0.03, FOG_C, true);
+  fogFine(s, () => fogFan(s, [P(0, 0.36), P(n / 4, 0.36), P(n / 2, 0.36), P(n * 3 / 4, 0.36), P(n, 0.36)], z - 0.03, FOG_C, true));
 }
 // A thin parapet's front at z0 and its back at z1: its ends and its foot are out of sight.
 function fogSlab(s: Batch, x0: number, y0: number, x1: number, y1: number, z0: number, z1: number, c: number) {
@@ -87,7 +90,7 @@ function fogBay(s: Batch, x: number, w: number, out: number, y0: number, y1: num
     for (let j = 0; j < n; j++) {
       const a = y0 + (y1 - y0) * j / n, e = 0.14 / L, on = rnd() < 0.72;
       if (i === 1) face(e, 1 - e, a + 0.1, a + 0.72, 0.02, wall);
-      face(e, 1 - e, a + 0.86, a + floorH * 0.66, 0.02, on ? FOG.amber : 0x2c3c50, on);
+      face(e, 1 - e, a + 0.86, a + floorH * 0.66, 0.02, on ? FOG_A : 0x2c3c50, on);
       face(e, 1 - e, a + floorH * 0.68, a + floorH - 0.2, 0.02, c, true);
     }
   }
@@ -101,17 +104,20 @@ const FOG_HATS = [0x2a5a5c, 0x7a3040, 0x3c4660, 0x5a3a66];
 function fogDoor(L: number) { const n = Math.max(1, Math.round(L / 3.4)), c = Math.floor(n / 2); return { n, x: L - L * (c + 0.5) / n, col: n - 1 - c }; }
 // A hood over a door, with a lantern beside it.
 function fogHood(s: Batch, x: number) {
+  const n0 = s.mark();
   fogLight(s, x + 1.28, CURB_H + 1.95, -0.2, 0.2);
-  const y = CURB_H + 2.75; s.prism(x, y + 0.35, -0.4, 1.0, 0.7, 2.1, FOG_R, Math.PI / 2); fogFan(s, [[x - 0.9, y + 0.02], [x + 0.9, y + 0.02], [x, y + 0.6]], -0.92, FOG_G, true);
+  const y = CURB_H + 2.75; s.prism(x, y + 0.35, -0.4, 1.0, 0.7, 2.1, FOG_R, Math.PI / 2); fogFan(s, [[x - 0.9, y + 0.02], [x + 0.9, y + 0.02], [x, y + 0.6]], -0.92, FOG_G, true); s.fineFrom(n0);
 }
 // A window of the ground floor: stained glass over clear, shutters in a colour, and a box of hydrangeas.
 function fogSill(s: Batch, x: number, w: number, z: number, i: number, lit: boolean, shut = true) {
   const y = CURB_H + 0.95, c = FOG_GLASS[i % 5], q = FOG_BLOOM[i % 4];
-  fogRect(s, x - w - 0.1, y - 0.1, x + w + 0.1, y + 1.65, z, FOG_C); fogRect(s, x - w, y, x + w, y + 0.95, z - 0.02, lit ? FOG.amber : 0x3c5068, lit);
+  fogRect(s, x - w - 0.1, y - 0.1, x + w + 0.1, y + 1.65, z, FOG_C); fogRect(s, x - w, y, x + w, y + 0.95, z - 0.02, lit ? FOG_A : 0x3c5068, lit);
+  const n0 = s.mark();
   for (let k = 0; k < 3; k++) fogRect(s, x - w + k * w * 2 / 3 + 0.02, y + 1.02, x - w + (k + 1) * w * 2 / 3 - 0.02, y + 1.55, z - 0.02, FOG_GLASS[(i + k) % 5], true);
   if (shut) for (const k of [-1, 1]) fogRect(s, x + k * (w + 0.32) - 0.2, y - 0.05, x + k * (w + 0.32) + 0.2, y + 1.6, z - 0.01, c);
   fogRect(s, x - w - 0.15, y - 0.47, x + w + 0.15, y - 0.17, z - 0.33, FOG_R);
   for (let k = 0; k < 3; k++) { const m = x + (k - 1) * w * 0.7; fogFan(s, [[m - 0.36, y - 0.16], [m + 0.36, y - 0.16], [m + 0.2, y + 0.16], [m - 0.2, y + 0.16]], z - 0.35 - k * 0.02, k % 2 ? shade(q, 1.25) : q); }
+  s.fineFrom(n0);
 }
 // A house: a bay of stained glass up its front under a gable with a sun in it, and a hood over its door.
 function fogHouse(s: Batch, t: Trim, wall: number, rnd: FogRnd) {
@@ -121,7 +127,7 @@ function fogHouse(s: Batch, t: Trim, wall: number, rnd: FogRnd) {
     fogRect(s, 0, top - 0.42, L, top, -0.03, FOG_C);
     if (D.n > 1) {
       const i = D.col > (D.n - 1) / 2 ? 0 : D.n - 1, x = cw * (i + 0.5), w = Math.min(3.1, cw - 0.25);
-      fogBay(s, x, w, out, CURB_H + 0.3, top - 0.05, (top - 0.35 - CURB_H) / H, wall, rnd);
+      fogBay(s, x, w, out, CURB_H + 0.3, top - 0.1, (top - 0.4 - CURB_H) / H, wall, rnd);
       fogGable(s, x - w / 2 - 0.2, x + w / 2 + 0.2, top - 0.1, w * 0.85, out, 2.4, hat, wall);
     } else fogGable(s, 0.3, L - 0.3, top - 0.1, L * 0.5, 0.2, 2, hat, wall);
     if (D.n > 2) for (let i = 0; i < D.n; i++) if (i !== D.col) fogSill(s, cw * (i + 0.5), Math.min(0.62, cw / 2 - 0.6), -0.05, i + Math.floor(top * 7), rnd() < 0.7, cw > 2.6);
@@ -155,7 +161,7 @@ function fogGlassArt(s: Batch, x: number, y: number, k: number, g: number) {
 // A shop: a false front stepped up over the roof with a sun in it, a painted name board, and over its
 // windows a row of stained glass, at the height that a truck at the kerb looks at.
 function fogShop(s: Batch, t: Trim, f: number, wall: number, rnd: FogRnd, ground = 4.2) {
-  const top = t.top, lean = fogLean(), k = Math.floor(rnd() * 4), c = [0x1f6f70, 0x9c2438, FOG.ink, 0x5a3a86][Math.floor(rnd() * 4)];
+  const top = t.top, lean = fogLean(), k = Math.floor(rnd() * 4), c = [0x1f6f70, 0x9c2438, FOG_I, 0x5a3a86][Math.floor(rnd() * 4)];
   fogFront(s, t, f, (L) => {
     if (L < 4) return;
     const m = L / 2, w = Math.min(L * 0.3, 3.2);
@@ -165,18 +171,23 @@ function fogShop(s: Batch, t: Trim, f: number, wall: number, rnd: FogRnd, ground
     // The name board over the stained glass.
     const b = Math.min(L - 0.6, 6.4) / 2, y = CURB_H + ground - 0.02, n = Math.max(4, Math.round(L / (lean ? 1.9 : 1.4)));
     fogRect(s, 0.03, y - 0.06, L - 0.03, y + 0.86, -0.2, c);
-    s.wall(m + b, -0.27, m - b, -0.27, y, y + 0.8, 0xffffff, fogPanel(3), 0, 1, k * 0.25 + 0.01, 0.23);
+    s.wall(m + b, -0.27, m - b, -0.27, y, y + 0.8, 0xffffff, fogPanel(3), 0, 1, (k * 11 + 0.6) / 76, 9.8 / 76);
     fogRect(s, 0.05, y - 1.02, L - 0.05, y - 0.06, -0.13, FOG_C);
     for (let i = 0; i < n; i++) { const a = 0.14 + (L - 0.28) * i / n, e = a + (L - 0.28) / n - 0.1; fogRect(s, a, y - 0.94, e, y - 0.14, -0.16, FOG_GLASS[(i * 2 + k) % 5], true); }
     // Between the windows red columns, and in each window a sun or a fish in stained glass.
-    const q = Math.max(1, Math.round(L / 3.4)), door = Math.round(q / 2);
+    const q = Math.max(1, Math.round(L / 3.4)), door = Math.round(q / 2), art = Math.floor(rnd() * 6);
     for (let i = 0; i < q; i++) {
       const a = L * i / q, x = a + L / q / 2, g = FOG_GLASS[(i + k) % 5];
       if (i !== q - door || q === 1) fogRect(s, Math.max(0.05, a - 0.16), CURB_H + 0.05, a + 0.16, y - 1.02, -0.12, FOG_R);
-      fogGlassArt(s, x, CURB_H + 1.7, (i * 3 + k * 2 + Math.floor(rnd() * 2)) % 6, g);
+      fogFine(s, () => fogGlassArt(s, x, CURB_H + 1.7, (i * 5 + art) % 6, g));
     }
-    if (!lean) for (const x of [0.5, L - 0.5]) fogLight(s, x, y - 0.18, -0.45, 0.34);
+    if (!lean) fogFine(s, () => { for (const x of [0.5, L - 0.5]) fogLight(s, x, y - 0.18, -0.45, 0.34); });
   });
+}
+// The long picture of the serpent, four times as wide as it is high, about x = m.
+function fogFrieze(s: Batch, m: number, w: number, y: number, z: number) {
+  const h = w / 4; fogRect(s, m - w / 2 - 0.12, y - 0.12, m + w / 2 + 0.12, y + h + 0.12, z, FOG_C);
+  s.wall(m + w / 2, z - 0.03, m - w / 2, z - 0.03, y, y + h, 0xffffff, fogPanel(3), 0, 1, 44.6 / 76, 30.8 / 76);
 }
 // A wall of paint: a picture or two w m wide between lo and hi, in a cream frame.
 function fogMural(s: Batch, x0: number, x1: number, lo: number, hi: number, z: number, k: number) {
@@ -193,7 +204,7 @@ function fogHallSide(s: Batch, t: Trim, f: number, rnd: FogRnd, lo: number, suns
   const k = Math.floor(rnd() * 3), top = t.top;
   fogFront(s, t, f, (L) => {
     if (L < 5) return;
-    fogRect(s, 0.04, top - 0.5, L - 0.04, top - 0.1, -0.06, FOG_C);
+    fogRect(s, 0.04, top - 0.5, L - 0.04, top - 0.1, -0.085, FOG_C);
     if (suns) for (let i = 0, n = Math.max(1, Math.min(5, Math.round(L / 8))); i < n; i++) fogSunBack(s, L * (i + 0.5) / n, top + 0.02, Math.min(2.6, L / n * 0.4));
     const n = Math.max(1, Math.round(L / 3.4)), d = L * Math.round(n / 2) / n, hi = Math.min(top - 0.8, lo + 3.4);
     if (!door) fogMural(s, 0.6, L - 0.6, lo, hi, -0.05, k); else if (n > 1) { fogMural(s, 0.4, d - 1.2, lo, hi, -0.05, k); fogMural(s, d + 1.2, L - 0.4, lo, hi, -0.05, k + 1); }
@@ -210,7 +221,7 @@ function fogDock(r: Recipe, _g: Batch, s: Batch, rnd: FogRnd, t: Trim) {
   // Over every door a fan of stained glass, and between the doors cream pilasters with a globe on each.
   fogFront(s, t, f, (W) => {
     const at = (a: number) => (f === 2 || f === 1 ? a - L.a0 : W - (a - L.a0)), bw = L.bays.length > 1 ? L.bays[1] - L.bays[0] : 4;
-    fogRect(s, 0.04, t.top - 0.5, W - 0.04, t.top - 0.1, -0.06, FOG_C);
+    fogRect(s, 0.04, t.top - 0.5, W - 0.04, t.top - 0.1, -0.085, FOG_C);
     // A painting on every door that no truck uses, so that both beside the truck's own have one. (docksite.ts
     // leaves some of the others part open, by this same hash.)
     const used = dockUsedBays(L), v = Math.floor(L.look * 97), h = Math.min(H - P - 0.3, w * 2 / 1.68 - 0.1), q = h * 0.84, y = (H + P - h) / 2;
@@ -223,7 +234,7 @@ function fogDock(r: Recipe, _g: Batch, s: Batch, rnd: FogRnd, t: Trim) {
     });
     if (L.deep) { const x = at(S.a); for (const [a, b] of [[0.5, x - 5.4], [x + 5.4, W - 0.5]]) if (b - a > 3) fogMural(s, a, b, H + 2.35, t.top - 0.7, -0.1, v % 3); }
     // (The platform's face, where the trucks back up.)
-    for (let i = 0, n = Math.round(W / 2); i < n; i++) if (Math.abs(((i + 0.5) * W / n + L.a0 - L.bays[0]) % bw) > 0.1) fogRect(s, i * W / n + 0.06, 0.12, (i + 1) * W / n - 0.06, 0.55, -DOCK_DEPTH - 0.02, i % 2 ? FOG_R : FOG_C);
+    fogFine(s, () => { for (let i = 0, n = Math.round(W / 2); i < n; i++) if (Math.abs(((i + 0.5) * W / n + L.a0 - L.bays[0]) % bw) > 0.1) fogRect(s, i * W / n + 0.06, 0.12, (i + 1) * W / n - 0.06, 0.55, -DOCK_DEPTH - 0.02, i % 2 ? FOG_R : FOG_C); });
     for (let i = 0, n = Math.max(1, Math.round(W / 11)); i < n; i++) fogSunBack(s, W * (i + 0.5) / n, t.top + 0.02, 2.2);
   });
 }
@@ -233,7 +244,7 @@ function fogTower(s: Batch, t: Trim, rnd: FogRnd) {
   fogShop(s, { ...t, top: CURB_H + 5 + 0.6 }, t.front, 0x7a3040, rnd, 4.3);
   for (let f = 0; f < 4; f++) fogFront(s, t, f, (L) => {
     s.quad([L, y, 0], [0, y, 0], [i, y + h, i], [L - i, y + h, i], c, -1);
-    for (let k = 0, m = Math.round(L / 5); k < m; k++) { const x = L * (k + 0.5) / m; fogFan(s, [[x - 0.8, y + 0.2], [x + 0.8, y + 0.2], [x + 0.8, y + 1.6], [x, y + 2.4], [x - 0.8, y + 1.6]], -0.04, FOG_C); fogRect(s, x - 0.55, y + 0.4, x + 0.55, y + 1.6, -0.07, FOG.amber, true); }
+    for (let k = 0, m = Math.round(L / 5); k < m; k++) { const x = L * (k + 0.5) / m; fogFan(s, [[x - 0.8, y + 0.2], [x + 0.8, y + 0.2], [x + 0.8, y + 1.6], [x, y + 2.4], [x - 0.8, y + 1.6]], -0.04, FOG_C); fogRect(s, x - 0.55, y + 0.4, x + 0.55, y + 1.6, -0.07, FOG_A, true); }
   });
 }
 // A park's pavilion is a little glasshouse.
@@ -275,8 +286,8 @@ const FOG_DRAWS: CityDress["draws"] = {
   // The bridge's red girders and railings along both sides of its street (the towers and the cables are a landmark).
   fogBridge(_r, _g, s) {
     for (const k of [-1, 1]) {
-      for (let z = -27; z < 27; z += 9) { s.span(k * 9.45 - 0.08, -1.2, z, k * 9.45 + 0.08, 0.1, z + 8.9, FOG_R); s.box(k * 9.5, 1.75, z + 4.5, 0.2, 0.18, 9, FOG_R); }
-      for (let z = -27; z <= 27; z += 3) { s.box(k * 9.5, 0.95, z, 0.2, 1.7, 0.2, FOG_R); if (z % 6 === 0) fogGlow(s, () => s.box(k * 9.5, 2.0, z, 0.3, 0.34, 0.3, FOG_L), -2); }
+      for (let z = -21; z < 21; z += 7) { s.span(k * 9.45 - 0.08, -1.2, z, k * 9.45 + 0.08, 0.1, z + 6.9, FOG_R); s.box(k * 9.5, 1.75, z + 3.5, 0.2, 0.18, 7, FOG_R); }
+      for (let z = -21; z <= 21; z += 3) { s.box(k * 9.5, 0.95, z, 0.2, 1.7, 0.2, FOG_R); if (z % 2) fogLight(s, k * 9.5, 2, z, 0.24); }
       for (const z of [-11.5, 11.5]) pavementObstacle(k * 10.4, z, 1.1);
     }
   },
@@ -300,7 +311,7 @@ const FOG_DRAWS: CityDress["draws"] = {
     const h = r.w as number / 2, top = r.top as number, t: Trim = { x0: -h, x1: h, z0: 0, z1: 1, top, high: top, front: 2 };
     if (r.use === "shop") { fogShop(s, t, 2, 0x7a3040, rnd); return; }
     // (A house's side has a picture at the height of a truck, and the sun in its gable.)
-    fogFront(s, t, 2, (L) => { fogMural(s, 0.5, L - 0.5, CURB_H + 1, Math.min(top - 0.6, CURB_H + 3.6), -0.05, Math.floor(rnd() * 3)); fogRect(s, 0, top - 0.3, L, top, -0.04, FOG_C); fogSun(s, L / 2, top + 0.2, L * 0.23, -0.1, 7, FOG_G, 0x9c2438); });
+    fogFront(s, t, 2, (L) => { const k = Math.floor(rnd() * 5); if (k > 2 && L > 6.4) fogFrieze(s, L / 2, Math.min(L - 0.8, 10), CURB_H + 1, -0.05); else fogMural(s, 0.5, L - 0.5, CURB_H + 1, Math.min(top - 0.6, CURB_H + 3.6), -0.05, k % 3); if (r.part) return; fogRect(s, 0, top - 0.3, L, top, -0.04, FOG_C); fogSun(s, L / 2, top + 0.2, L * 0.23, -0.1, 7, FOG_G, 0x9c2438); });
   },
   fogShoal(r, _g, s) {
     const h = r.half as number, y = CURB_H + 8.6, n = Math.max(3, Math.floor((h * 2 - 2.4) / 2.5)), c = r.c as number;
@@ -319,19 +330,20 @@ const FOG_DRAWS: CityDress["draws"] = {
   },
   fogTub(r, _g, s) {
     pavementObstacle(0, 0, 0.6);
-    s.tubeSeg(0, CURB_H + 0.3, 0, 0.6, 0.6, FOG_R, 6); fogHydrangea(s, 0.1, 0, 0.62, r.c as number, CURB_H + 0.5);
-    s.tubeSeg(0, CURB_H + 1.4, 0.2, 0.06, 2.2, FOG_R, 3); fogLight(s, 0, CURB_H + 2.65, 0.2, 0.32);
+    const n0 = s.mark(); s.tubeSeg(0, CURB_H + 0.3, 0, 0.6, 0.6, FOG_R, 6); fogHydrangea(s, 0.1, 0, 0.62, r.c as number, CURB_H + 0.5);
+    s.tubeSeg(0, CURB_H + 1.4, 0.2, 0.06, 2.2, FOG_R, 3); fogLight(s, 0, CURB_H + 2.65, 0.2, 0.32); s.fineFrom(n0);
   },
   // A picture set in the pavement, its foot to the road.
-  fogWalk(r, _g, s) { const w = 1.9, h = 1.13, y = CURB_H + 0.025; s.span(-w - 0.1, CURB_H - 0.1, -h - 0.1, w + 0.1, y - 0.012, h + 0.1, FOG_G); s.quad([w, y, -h], [-w, y, -h], [-w, y, h], [w, y, h], 0xffffff, fogPanel(r.f as number)); },
+  fogWalk(r, _g, s) { const w = 1.9, h = 1.13, y = CURB_H + 0.05, n0 = s.mark(); s.span(-w - 0.1, CURB_H - 0.1, -h - 0.1, w + 0.1, y - 0.012, h + 0.1, FOG_G); s.quad([w, y, -h], [-w, y, -h], [-w, y, h], [w, y, h], 0xffffff, fogPanel(r.f as number)); s.fineFrom(n0); },
   fogGarden(r, _g, s, rnd) {
-    const n = r.n as number, c = r.c as number, m = Math.max(1, Math.round(n / 1.9));
+    const n = r.n as number, c = r.c as number, m = Math.max(1, Math.round(n / 1.9)), n0 = s.mark();
     for (const y of [0.3, 0.8]) s.box(0, CURB_H + y, -0.6, n, 0.08, 0.08, FOG_R); for (let i = 0; i <= m; i += 2) s.box((i / m - 0.5) * (n - 0.1), CURB_H + 0.5, -0.6, 0.12, 1.0, 0.12, FOG_R);
     for (let i = 0; i < m; i++) fogHydrangea(s, ((i + 0.5) / m - 0.5) * n, 0.1 + rnd() * 0.15, 0.6 + rnd() * 0.22, FOG_BLOOM[(c + (i % 2)) % 4]);
     for (const k of [-1, 1]) fogLight(s, k * (n / 2 - 0.05), CURB_H + 1.2, -0.6, 0.25);
+    s.fineFrom(n0);
   },
   fogTopiary(r, _g, s) {
-    const y = CURB_H; s.cyl(0, y + 0.2, 0, 2.9, 0.4, FOG_R, 8); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; fogOrb(s, Math.cos(a) * 2.3, y + 0.5, Math.sin(a) * 2.3, 0.6, FOG_BLOOM[((r.c as number) + i % 2) % 4]); }
+    const y = CURB_H; s.cyl(0, y + 0.2, 0, 2.9, 0.4, FOG_R, 8); fogFine(s, () => { for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; fogOrb(s, Math.cos(a) * 2.3, y + 0.5, Math.sin(a) * 2.3, 0.6, FOG_BLOOM[((r.c as number) + i % 2) % 4]); } });
     fogWhale(s, 5.4, 0x2f8a4c, 0x7ac070, -6, 0, y + 2.4, 0, 0, 6);
   },
   fogRoof(r, _g, s) {
@@ -355,7 +367,7 @@ function fogWhale(s: Batch, l: number, c: number, belly: number, tag: number, x:
       for (const f of [-1, 1]) { s.tri(-l * 0.43, 0.02 * l, 0, -l * 0.6, l * 0.1, k * l * 0.17, -l * 0.5, l * 0.05, 0, c, [0, f, 0], true); s.tri(l * 0.16, -r * 0.5, k * r * 0.8, -l * 0.08, -r * 1.1, k * r * 2.1, -l * 0.02, -r * 0.6, k * r * 0.8, c, [0, f, 0], true); }
     }
   }, tag);
-  for (const k of [-1, 1]) { s.box(l * 0.33, r * 0.22, k * r * 0.72, l * 0.035, l * 0.035, 0.1, FOG.ink); }
+  for (const k of [-1, 1]) s.box(l * 0.33, r * 0.22, k * r * 0.72, l * 0.035, l * 0.035, 0.1, FOG_I);
   s.transformFrom(n0, { ox: x, oz: z, rot: yaw }); s.liftFrom(n0, y);
 }
 function fogOctopus(s: Batch, y: number, c: number) {
@@ -363,7 +375,7 @@ function fogOctopus(s: Batch, y: number, c: number) {
     s.ico(0, y + 1.9, 0, 1.45, c, 1.15); s.cyl(0, y + 0.7, 0, 1.2, 1.2, c, 7);
     for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + 0.2, u = Math.cos(a), v = Math.sin(a); s.boxR(u * 1.6, y + 0.45, v * 1.6, 1.5, 0.42, 0.46, c, 0, -a, -0.3); s.boxR(u * 2.45, y + 0.75, v * 2.45, 1.0, 0.3, 0.34, shade(c, 1.2), 0, -a, 0.9); fogOrb(s, u * 2.6, y + 1.2, v * 2.6, 0.3, FOG_G); }
   });
-  for (const f of [0, Math.PI]) for (const k of [-1, 1]) { const x = k * 0.55, z = Math.cos(f) * 1.28; s.ico(x, y + 2.2, z, 0.34, 0xffffff); s.box(x, y + 2.2, z + Math.cos(f) * 0.3, 0.2, 0.3, 0.12, FOG.ink); }
+  for (const f of [0, Math.PI]) for (const k of [-1, 1]) { const x = k * 0.55, z = Math.cos(f) * 1.28; s.ico(x, y + 2.2, z, 0.34, 0xffffff); s.box(x, y + 2.2, z + Math.cos(f) * 0.3, 0.2, 0.3, 0.12, FOG_I); }
 }
 
 // ---- landmarks ---------------------------------------------------------------------------------------
@@ -425,18 +437,25 @@ function fogSwim(t: number, i: number, p: MoverPose) {
   p.x = (a.x + b.x) / 2; p.z = (a.z + b.z) / 2; p.yaw = Math.atan2(a.z - b.z, b.x - a.x);
   p.y = 20.5 + Math.sin(t * 0.5 + i * 2) * 1.1 + (p.x < 0 ? 13 * Math.exp(-(((p.z - 339) / 34) ** 2)) : 0); p.pitch = Math.cos(t * 0.5 + i * 2) * 0.1;
 }
+// (What shines adds its light once for each face that is seen through, so one face stands in for a box in twice its light.)
+const fogTwice = (c: number) => shade(c, 1.37);
+function fogPane(b: Batch, x: number, y: number, z: number, w: number, h: number, c: number) {
+  const L = Math.hypot(x, z), u = -z / L * w / 2, v = x / L * w / 2;
+  b.quad([x - u, y - h / 2, z - v], [x + u, y - h / 2, z + v], [x + u, y + h / 2, z + v], [x - u, y + h / 2, z - v], fogTwice(c), -1);
+}
 // The skyline: dark hills, a bank of mist all round their feet, and the bridge's big sister out of it. After
 // dark the mist has the town's light on it, and windows show along the hills.
 function fogSky(b: Batch, B: BackdropKit) {
-  B.fog();
+  const n0 = b.mark(); B.fog();
   B.ridge(50, 125, 0x4f6f8a, B.R + 160, 60);
-  for (let i = 0; i < 54; i++) { const a = i / 54 * Math.PI * 2, [x, z] = B.at(a, B.R - 20 - (i % 3) * 25); b.ico(x, 4, z, 62 + B.rnd() * 26, B.haze(i % 2 ? 0xf4f8fb : 0xdfe8ef, 0.12), 0.42, i); B.glow.ico(x * 0.97, 2, z * 0.97, 62, i % 2 ? 0x2a3566 : 0x3a2c5c, 0.42, i); }
-  for (let i = 0; i < 160; i++) { const [x, z] = B.at(i * 2.4, B.R - 5); B.glow.box(x, 34 + (i * 17 % 46), z, 2.6, 2.6, 2.6, 0xffc870); }
+  for (let i = 0; i < 54; i++) { const a = i / 54 * Math.PI * 2, [x, z] = B.at(a, B.R - 20 - (i % 3) * 25); b.ico(x, 4, z, 62 + B.rnd() * 26, B.haze(i % 2 ? 0xf4f8fb : 0xdfe8ef, 0.12), 0.42, i); B.glow.ico(x * 0.97, 2, z * 0.97, 62, fogTwice(i % 2 ? 0x2a3566 : 0x3a2c5c), 0.42, i); }
+  for (let i = 0; i < 160; i++) { const [x, z] = B.at(i * 2.4, B.R - 5); fogPane(B.glow, x, 34 + (i * 17 % 46), z, 2.6, 2.6, 0xffc870); }
   const n = 44, w = 0.75, red = B.haze(FOG_R, 0.12);
   for (const a0 of [-1.5, 1.7]) {
-    for (let i = 0; i < n; i++) { const u = i / n - 0.5, a = a0 + u * w, e = Math.PI / 2 - a, [x, z] = B.at(a, B.R - 10), v = u / 0.22, y = Math.abs(v) < 1 ? 62 + 84 * v * v : 146 - 92 * (Math.abs(v) - 1) / 1.27, l = B.R * w / n * 1.12; B.glow.box(x, y + 4, z, 3.4, 3.4, 4, 0xffd890, -a); b.box(x, 48, z, l, 6, 8, red, e); b.box(x, y, z, l, 4, 3, red, e); if (i % 2) b.box(x, (48 + y) / 2, z, 1.4, y - 48, 1.4, red, -a); }
-    for (const k of [-1, 1]) { const a = a0 + k * 0.22 * w, [x, z] = B.at(a, B.R - 12); B.glow.box(x, 156, z, 9, 7, 9, 0xff3a24, -a); B.glow.box(x, 80, z, 8.4, 130, 22, 0x8a2416, -a); for (const q of [-8, 8]) b.box(x - Math.sin(a) * q, 76, z + Math.cos(a) * q, 7, 152, 7, red, -a); for (const y of [86, 116, 146]) b.box(x, y, z, 6, 6, 18, red, -a); }
+    for (let i = 0; i < n; i++) { const u = i / n - 0.5, a = a0 + u * w, e = Math.PI / 2 - a, [x, z] = B.at(a, B.R - 10), v = u / 0.22, y = Math.abs(v) < 1 ? 62 + 84 * v * v : 146 - 92 * (Math.abs(v) - 1) / 1.27, l = B.R * w / n * 1.12; fogPane(B.glow, x, y + 4, z, 3.7, 3.4, 0xffd890); b.box(x, 48, z, l, 6, 8, red, e); b.box(x, y, z, l, 4, 3, red, e); if (i % 2) b.box(x, (48 + y) / 2, z, 1.4, y - 48, 1.4, red, -a); }
+    for (const k of [-1, 1]) { const a = a0 + k * 0.22 * w, [x, z] = B.at(a, B.R - 12); fogPane(B.glow, x, 156, z, 9, 7, 0xff3a24); fogPane(B.glow, x, 80, z, 22, 130, 0x8a2416); for (const q of [-8, 8]) b.box(x - Math.sin(a) * q, 76, z + Math.cos(a) * q, 7, 152, 7, red, -a); for (const y of [86, 116, 146]) b.box(x, y, z, 6, 6, 18, red, -a); }
   }
+  b.dropAway(n0); B.glow.dropAway(0, 20);
 }
 
 const fogGiant = (b: Batch, k: number) => {

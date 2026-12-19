@@ -19,6 +19,8 @@ const FIRS = new Set<string>(), stock = Object.values(await import(`file://${(gl
 for (const rows of [...Object.values(stock.blocks), ...Object.values(stock.streets)]) for (const r of rows.map(recipeOf)) if (r.k === "tree" && r.kind === 2) FIRS.add(treeKey(r));
 const DOORS = D.blocks.flatMap(({ b }) => b.inCity && !b.water ? kerbDoors(D.plan, b.kx, b.kz).filter((d) => d !== null) : []);
 // The landmarks' gardens, with the trees gone from where each stands.
+// Every tree that is left, [x, z, r]: what shows over a wall's foot in topAt may be a crown alone.
+const TREES: [number, number, number][] = [];
 const ROOM: [[number, number, number], number][] = [[FOG_AT.hall, 17], [FOG_AT.octopus, 14], [FOG_AT.round, 9]];
 D.edit((r) => {
   if (!["tree", "conifer"].includes(r.k) || !(r.at || r.t)) return;
@@ -26,6 +28,7 @@ D.edit((r) => {
   const [ox, oz, rot] = r.at ?? [...(r.t as number[]).map((k) => k * BLOCK), 0], c = Math.cos(rot), s = Math.sin(rot), u = r.x as number, v = r.z as number, x = ox + c * u + s * v, z = oz - s * u + c * v;
   if (r.k === "tree" && DOORS.some((d) => Math.hypot(x - d.x, z - d.z) < 20)) r.kind = FIRS.has(treeKey(r)) ? 2 : 0;
   if (ROOM.some(([[a, b], q]) => Math.hypot(x - a, z - b) < q)) return false;
+  TREES.push([x, z, (r.r as number) ?? 1.5]);
 });
 // Pictures on the stair towers of the garages' roofs.
 for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "garage") D.addToBlock(b.id, "fogGarage", r.at as [number, number, number], { side: r.side });
@@ -75,12 +78,12 @@ for (const b of D.buildings("lotBuilding")) {
     // The longest stretch of it with nothing against it: a house's side is dressed whole or not at all.
     let from = -w / 2, e0 = 0, e1 = 0;
     for (let e = -w / 2; e <= w / 2 + 0.01; e += 0.25) {
-      if ([1.2, 2.5].some((o) => D.topAt(...at(o, e)) >= 3)) from = e + 0.25; else if (e - from > e1 - e0) { e0 = from; e1 = e; }
+      if ([1.2, 2.5].some((o) => { const [p, q] = at(o, e); return D.topAt(p, q) >= 3 && !(r.use === "house" && TREES.some((t) => Math.hypot(t[0] - p, t[1] - q) < t[2] * 1.4 + 0.5)); })) from = e + 0.25; else if (e - from > e1 - e0) { e0 = from; e1 = e; }
     }
     if (e1 - e0 > w - 0.6) { e0 = -w / 2; e1 = w / 2; }
-    if (e1 - e0 < (r.use === "house" ? w : 4.2) || w < 4.2 || !(D.nearShare(...at(8, 0), k ? 40 : 18) > 0)) continue;
+    if (e1 - e0 < 4.2 || w < 4.2 || !(D.nearShare(...at(8, 0), k ? 40 : 18) > 0)) continue;
     const [x, z] = at(0, (e0 + e1) / 2);
-    D.addToBlock(b.block.id, "fogSide", [x, z, k ? a - k * Math.PI / 2 : a + Math.PI], { w: Math.round((e1 - e0) * 100) / 100, use: r.use === "house" ? "house" : "shop",
+    D.addToBlock(b.block.id, "fogSide", [x, z, k ? a - k * Math.PI / 2 : a + Math.PI], { w: Math.round((e1 - e0) * 100) / 100, use: r.use === "house" ? "house" : "shop", ...(r.use === "house" && e1 - e0 < w ? { part: 1 } : {}),
       top: Math.round((r.use === "tower" ? 5.75 : r.use === "house" ? 0.15 + 3.1 * r.floors : 4.35 + 3.4 * (r.floors - 1)) * 100) / 100 }); sides++;
   }
 }
