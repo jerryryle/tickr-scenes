@@ -16,6 +16,7 @@ const pvdBusy = D.busiest(150), pvdRound = (v: number) => Math.round(v * 100) / 
 // beds of agave and bougainvillea on the blocks. One where a landmark stands goes.
 const pvdTrees = { street: [] as [number, Place][], block: [] as [number, Place][] };
 D.edit((r, { block, street }) => {
+  if (block?.id === 103 && r.k === "podiumTower" && r.sign === "neon") r.sign = null;   // (its neon cup hangs in front of a door)
   if (r.k !== "tree" && r.k !== "conifer") return;
   if (r.y !== undefined) return;   // (It stands on a roof or in a tub.)
   const t = r.t as [number, number] | undefined, f = r.at ?? [t![0] * BLOCK, t![1] * BLOCK, 0], [x, z] = frameApply({ ox: f[0], oz: f[1], rot: f[2] }, r.x as number, r.z as number);
@@ -79,6 +80,7 @@ for (const [st] of pvdBusy) for (const f of [2 * st.id, 2 * st.id + 1]) {
   }
 }
 // On the lawns behind the pavements, bigger ones stand, two to a face of a park and one elsewhere.
+
 for (const f of pvdFaces) {
   const block = D.blocks.find((b) => b.b.faces.includes(f))!;
   for (const s of D.strips(f, { depth: 3.4, min: 3.4, from: 0.6 }).slice(0, block.district === "park" ? 2 : 1)) for (const a of block.district === "park" && s.len > 16 ? [s.a0 + s.len * 0.25, s.a0 + s.len * 0.75] : [(s.a0 + s.a1) / 2]) {
@@ -91,9 +93,11 @@ console.log(`${pvdN.pools} pools, ${pvdN.lawn} giants on lawns, ${pvdN.screens} 
 
 // Along the pavements: tall signs, parasols with tables, and giant things at a man's height.
 const pvdWords = { residential: [2, 5, 8], commercial: [0, 1, 3, 4, 9], downtown: [4, 6, 8, 9, 0], industrial: [1, 2, 5, 7, 0], park: [1, 7, 5] } as Record<string, number[]>;
+// Whether a tall sign here would reach under something higher than its foot, such as the freeway's deck.
+const pvdUnder = (x: number, z: number) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => D.topAt(x + a, z + b) > 9);
 for (const f of pvdFaces) {
   const block = D.blocks.find((b) => b.b.faces.includes(f))!, W = pvdWords[block.district] ?? pvdWords.park, id = f >> 1;
-  for (const [x, z, rot] of D.kerbSpots(f, { r: 0.25, out: 0.75, every: 26, max: 1, over: ["tree"] })) { if (D.streetNear(x, z).tags.freeway || D.streetNear(x, z).tags.elevated || !pvdClear(x, z, 40)) continue; D.addToStreet(id, "pviSign", [x, z, rot], { w: W[pvdN.signs % W.length], c: [0x10a3a6, 0xf2583c, 0xd83a6a, 0x2c7fc4][pvdN.signs % 4], v: Math.floor(D.rand(x, z) * 8) }); pvdN.signs++; }
+  for (const [x, z, rot] of D.kerbSpots(f, { r: 0.25, out: 0.75, every: 26, max: 1, over: ["tree"] })) { if (pvdUnder(x, z) || !pvdClear(x, z, 40)) continue; D.addToStreet(id, "pviSign", [x, z, rot], { w: W[pvdN.signs % W.length], c: [0x10a3a6, 0xf2583c, 0xd83a6a, 0x2c7fc4][pvdN.signs % 4], v: Math.floor(D.rand(x, z) * 8) }); pvdN.signs++; }
   for (const [x, z, rot] of D.kerbSpots(f, { r: 0.85, out: 1.3, every: 12, max: 2 })) { D.addToStreet(id, "pviParasol", [x, z, rot], { c: pvdPaints[Math.floor(D.rand(x, z, 2) * 5)], chairs: true }); pvdN.shades++; }
   for (const [x, z, rot] of D.kerbSpots(f, { r: 0.65, out: 1.0, every: 20, max: 1 })) { if (D.rand(x, z, 3) < 0.35) continue; D.addToStreet(id, "pviRoof", [x, z, rot], { what: [0, 1, 2, 6][pvdN.small % 4], y: 0.15, h: 2.3 }); pvdN.small++; }
 }
