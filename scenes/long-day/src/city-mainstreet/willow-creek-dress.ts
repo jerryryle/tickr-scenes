@@ -319,7 +319,7 @@ function wilSkyLamps(b: Batch) { for (let i = 0; i < 7; i++) { const x = (wilHas
 export const WIL_DRESS: CityDress = {
   movers: (plan) => [
     // The windows of farms on the hills all round, after dark.
-    { beam: true, draw(b) { for (let i = 0; i < 170; i++) { const a = wilHash(i, 1) * 6.283, r = 1500, k = 6 + wilHash(i, 3) * 5; b.box(Math.cos(a) * r, 3 + wilHash(i, 4) ** 2 * 26, Math.sin(a) * r, k, k, k, WIL_LAMPS[i % 3]); } }, pose() {} },
+    { beam: true, draw(b) { for (let i = 0; i < 170; i++) { const a = i * i, k = 6 + wilHash(i, 3) * 5; b.box(Math.cos(a) * 1500, 3 + wilHash(i, 4) ** 2 * 26, Math.sin(a) * 1500, k, k, k, WIL_LAMPS[i % 3]); } }, pose() {} },
     { draw: (b) => wilGreat(b, 1.05, 4), pose(_t, _i, p) { [p.x, p.z] = WIL_ISLE; p.y = plan.ground.at(p.x, p.z); } },
     { n: 96, reach: 150, draw: (b) => b.ico(0, 0, 0, 0.42, 0xf0f6fa), pose: wilSpray },
     { draw: wilWheel, pose(t, _i, p) { [p.x, p.z] = WIL_AXLE; p.y = 2; p.yaw = WIL_MILL_YAW - Math.PI / 2; p.pitch = t * 1.6 / 4.3; } },
