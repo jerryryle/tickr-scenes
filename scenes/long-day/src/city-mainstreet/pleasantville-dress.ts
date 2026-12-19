@@ -111,7 +111,7 @@ const PLE_GIANTS: ((s: Batch) => void)[] = [
     for (const k of [-1, 1]) s.pod("pleBun", PLE_PIN.map(([r], i) => [i === 0 || i === 7 ? 0 : 0.8 + 0.2 * r, i / 7] as const), -2, 0.1, k * 0.5, 4, 0.55, 0.5, PLE.tan, 8);
     s.cyl(0, 0.42, 0, 0.42, 4.7, 0xd0492c, 8, 0, Math.PI / 2);
     for (let i = 0; i < 6; i++) s.boxR(-1.6 + i * 0.64, 0.88, 0, 0.78, 0.16, 0.2, PLE.yel, 0, i % 2 ? 0.5 : -0.5, 0);
-    s.box(0, -0.6, 0, 0.3, 1.2, 0.3, PLE.chrome);
+    s.box(0, -0.55, 0, 0.3, 1.2, 0.3, PLE.chrome);
   },
   (s) => {   // 4: a bowling pin and its ball
     s.lathe("plePin", PLE_PIN, 0, 0, 0, 0.82, 4, PLE.cream, 10); s.cyl(0, 2.62, 0, 0.4, 0.24, PLE.red, 10); s.cyl(0, 2.98, 0, 0.42, 0.2, PLE.red, 10);
@@ -197,7 +197,7 @@ function pleShop(s: Batch, rnd: () => number, t: Trim) {
   const P = (u: number, y: number, o: number) => W.at(u, y, o), slab = (u0: number, y0: number, u1: number, y1: number, o0: number, o1: number, col: number) => { const a = P(u0, y0, o0), b = P(u1, y1, o1); s.span(Math.min(a[0], b[0]), y0, Math.min(a[2], b[2]), Math.max(a[0], b[0]), y1, Math.max(a[2], b[2]), col); };
   slab(0.04, top - 0.72, L - 0.04, top + 0.72, 0.03, 0.34, c);
   if (k !== 1) pleChecks(s, W, 0.06, L - 0.06, top - 0.66, 0.36, 2, k ? PLE.ink : c, 0.37);
-  pleGlow(s, () => slab(0.04, top + 0.74, L - 0.04, top + 0.9, 0.06, 0.4, k === 2 ? 0x46e0d8 : 0xff5a6a));
+  pleGlow(s, () => slab(0.04, top + 0.74, L - 0.04, top + 0.9, 0.08, 0.4, k === 2 ? 0x46e0d8 : 0xff5a6a));
   // At one end a fin rises from the pavement's height over the roof, with a star or an arrow's bulbs.
   if (L > 7) {
     const left = rnd() < 0.5, u0 = left ? 0.5 : L - 1.5, H = top + 2.3 + rnd() * 0.9;
@@ -206,7 +206,7 @@ function pleShop(s: Batch, rnd: () => number, t: Trim) {
     const b = P(u0 + 0.5, 0, 0.34); pleStar(s, b[0], H + 0.75, b[2], t.front % 2 ? Math.PI / 2 : 0);
   }
   if (k === 1) pleBulbs(s, W, 0.4, L - 0.4, top, 0.37, 0.7);
-  pleChecks(s, W, 0.1, L - 0.1, CURB_H + 0.04, 0.3, 1, PLE.ink);
+  pleChecks(s, W, 0.1, L - 0.1, CURB_H + 0.04, 0.3, 1, PLE.ink, 0.155);
 }
 // A works: checks along its top and its foot, and the patterns either side of its door, from near the
 // ground up, since a truck at the kerb stands under them. `door` is how far along its front the door is.
@@ -214,7 +214,7 @@ function pleWorks(s: Batch, rnd: () => number, t: Trim, door: number, lo = CURB_
   const W = pleWall(t, t.front), c = [PLE.red, PLE.turq, PLE.ink][Math.floor(rnd() * 3)];
   if (t.top < 5) return;
   pleChecks(s, W, 0.05, W.L - 0.05, t.top - 0.62, 0.6, 1, c);
-  for (const [a, b] of door < 0 ? [[0.3, W.L - 0.3]] : [[0.3, door - 1.2], [door + 1.2, W.L - 0.3]]) if (b - a > 1.5) { if (door >= 0) pleChecks(s, W, a, b, CURB_H + 0.05, 0.5, 1, c); pleMural(s, W, lo, t.top - 0.8, rnd, a, b); }
+  for (const [a, b] of door < 0 ? [[0.3, W.L - 0.3]] : [[0.3, door - 1.2], [door + 1.2, W.L - 0.3]]) if (b - a > 1.5) { if (door >= 0) pleChecks(s, W, a, b, CURB_H + 0.05, 0.5, 1, c, 0.155); pleMural(s, W, lo, t.top - 0.8, rnd, a, b); }
   for (const f of [(t.front + 1) % 4, (t.front + 3) % 4]) { const V = pleWall(t, f); if (V.L > 7) pleMural(s, V, CURB_H + 1.2, t.top - 0.5, rnd); }
 }
 // A park's pavilion, as a fair's booth: a striped hipped roof with a flag.
