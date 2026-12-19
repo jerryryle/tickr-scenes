@@ -103,8 +103,8 @@ class NhcWall {
   // Planting up a wall from y0 to y1, in leaves that lean from side to side, with a flower here and there.
   vine(u: number, y0: number, y1: number, r: number, v: number) {
     const n = Math.max(1, Math.round((y1 - y0) / 2.6)), h = (y1 - y0) / n;
-    for (let i = 0; i < n; i++) { const k = (i + v) % 2 ? 1 : -1, y = y0 + i * h; this.shape(u, y, 1, 0.12, [-r, 0, r, k * r * 0.5, r * 0.8, h * 1.05, -r * 0.8, h * 1.05 - k * r * 0.5], NHC_GREENS[(i + v) % 3]); }
-    for (let i = 0; i < n; i += 3) this.art(0, u + ((i + v) % 2 ? 0.4 : -0.4) * r, y0 + (i + 0.6) * h, r * 0.6, 0.15, v + i);
+    for (let i = 0; i < n; i++) { const k = (i + v) % 2 ? 1 : -1, y = y0 + i * h; this.shape(u, y, 1, 0.08 + (i % 2) * 0.05, [-r, 0, r, k * r * 0.5, r * 0.8, h * 1.05, -r * 0.8, h * 1.05 - k * r * 0.5], NHC_GREENS[(i + v) % 3]); }
+    for (let i = 0; i < n; i += 3) this.art(0, u + ((i + v) % 2 ? 0.4 : -0.4) * r, y0 + (i + 0.6) * h, r * 0.6, 0.18, v + i);
   }
   // A blank wall: pictures over planting in leaning bands, under a line of light.
   blank(v: number, top: number) {
@@ -374,7 +374,7 @@ export const NHC_DRESS: CityDress = {
     return [
       ...[0xff6f8f, 0xffc21f].map((c, j) => { const C = cabins.filter((_, i) => i % 2 === j); return { n: C.length, reach: 260, draw: (b: Batch) => nhcCabin(b, c), pose(t: number, i: number, p: MoverPose) { const q = C[i]; q.p.at((q.d + t * 4) % q.p.length, p); p.y = NHC_CABLE; p.roll = Math.sin(t * 1.1 + i) * 0.04; } }; }),
       ...[0, 1, 2, 3].map((j) => { const H = homes.filter((_, i) => i % 2 === j >> 1), k = j % 2 ? 1 : -1; return { n: H.length, reach: 110, draw: (b: Batch) => nhcWing(b, NHC_HUES[(j >> 1) * 3], k), pose(t: number, i: number, p: MoverPose) {
-        const h = H[i], a = t * 0.5 * (i % 2 ? 1 : -1) + i * 2.4; p.x = h.x + Math.cos(a) * 1.3; p.z = h.z + Math.sin(a) * 1.3; p.y = 6.6 + Math.sin(t * 0.7 + i * 1.7) * 1.1; p.yaw = -a - (i % 2 ? 1 : -1) * Math.PI / 2; p.roll = k * -(0.35 + 0.75 * Math.sin(t * 7 + i)); p.scale = 1.1;
+        const h = H[i], a = t * 0.5 * (i % 2 ? 1 : -1) + i * 2.4; p.x = h.x + Math.cos(a) * 1.3; p.z = h.z + Math.sin(a) * 1.3; p.y = 6.6 + Math.sin(t * 0.7 + i * 1.7) * 1.1; p.yaw = -a - (i % 2 ? 1 : -1) * Math.PI / 2; p.roll = k * -(0.75 + 0.55 * Math.sin(t * 7 + i)); p.scale = 1.1;
       } }; }),
     ].filter((m) => m.n);
   },
