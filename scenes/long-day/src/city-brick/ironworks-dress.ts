@@ -52,7 +52,7 @@ const iroPanel = (s: Batch, w: IroWall, u: number, y: number, h: number, o: numb
 function iroHearth(s: Batch, w: IroWall, u: number, y: number, hw: number, h: number, o: number, c: number) {
   const up = y + h - hw;
   iroArch(s, w, u, hw + 0.26, y - 0.12, up, o, c); iroArch(s, w, u, hw, y, up, o + 0.025, IRO_EMBER, IRO_OWN);
-  for (const [k, e, m, q] of [[-0.62, 0.36, 0.62, IRO_HOT], [0.62, 0.36, 0.7, IRO_HOT], [0, 0.6, 0.94, IRO_HOT], [-0.45, 0.25, 0.36, IRO_PALE], [0.4, 0.28, 0.42, IRO_PALE], [0, 0.32, 0.64, IRO_GOLD]]) iroTri(s, w, [u + (k - e) * hw, y], [u + (k + e) * hw, y], [u + k * hw * 0.8, y + h * m], o + (q === IRO_HOT ? 0.05 : 0.075), q, IRO_OWN);
+  [[-0.62, 0.36, 0.62, IRO_HOT], [0.62, 0.36, 0.7, IRO_HOT], [0, 0.6, 0.94, IRO_HOT], [0, 0.32, 0.64, IRO_GOLD], [-0.45, 0.25, 0.36, IRO_PALE], [0.4, 0.28, 0.42, IRO_PALE]].forEach(([k, e, m, q], i) => iroTri(s, w, [u + (k - e) * hw, y], [u + (k + e) * hw, y], [u + k * hw * 0.8, y + h * m], o + 0.05 + 0.007 * i, q, IRO_OWN));
   for (const k of [-0.5, 0, 0.5]) iroQuad(s, w, u + k * hw - 0.045, u + k * hw + 0.045, y, up + hw * 0.8, o + 0.1, IRO_DARK);
 }
 // A gear flat on a wall, with a hot hub, or none if hub is 0.
@@ -216,7 +216,7 @@ function iroGantry(R: Recipe, _g: Batch, s: Batch) {
 // Two pairs of rails, each in a strip of dark setts, along a street.
 function iroRail(R: Recipe, g: Batch) {
   const l = (R.len as number) / 2, strip = (z: number, w: number, y: number, c: number) => g.quad([-l, y, z + w], [l, y, z + w], [l, y, z - w], [-l, y, z - w], c, -1);
-  for (const z of [-2.6, 2.6]) { strip(z, 1.05, 0.014, 0x4a4648); for (const k of [-0.72, 0.72]) strip(z + k, 0.09, 0.034, 0xb4bcc0); }
+  for (const z of [-2.6, 2.6]) { strip(z, 1.05, 0.018, 0x4a4648); for (const k of [-0.72, 0.72]) strip(z + k, 0.09, 0.034, 0xb4bcc0); }
 }
 // What stands behind a pavement: a slag cart, hot ingots, a great gear or an anvil.
 function iroPiece(R: Recipe, _g: Batch, s: Batch) {
@@ -273,7 +273,7 @@ function iroShed(R: Recipe, _g: Batch, s: Batch) {
     const q = iroWall(r, side); iroQuad(s, q, 0, 2 * l, y0 + 0.4, y1, 0, IRO_BRICK); iroQuad(s, q, 0, 2 * l, y0 + 0.4, y0 + 0.9, 0.04, IRO_GREEN);
     for (let i = 0; i < n; i++) { const u = (i + 0.5) * 2 * l / n, c = i % 2 ? IRO_GOLD : IRO_HOT; iroArch(s, q, u, 1.3, y0 + 1.4, y0 + 2.9, 0.03, c, IRO_OWN); iroQuad(s, q, u - 0.08, u + 0.08, y0 + 1.4, y0 + 4, 0.06, IRO_DARK); }
   }
-  for (const u of [0, 2 * w - 1.5]) iroQuad(s, e, u, u + 1.5, y0, y1, 0, IRO_GREEN);
+  for (const u of [0, 2 * w - 1.5]) iroQuad(s, e, u, u + 1.5, y0, y1, 0.03, IRO_GREEN);
   iroQuad(s, e, 1.5, 2 * w - 1.5, y0 + 0.4, y1, -2.5, IRO_DARK); s.prism(0, y1 + 1.3, 0, 2 * l + 0.6, 2.6, 2 * w + 0.8, 0x47525a);
 }
 // The lines: each a street's middle from its west shed's to its east shed's, for its train.
@@ -412,6 +412,7 @@ export const IRO_DRESS: CityDress = {
   smoke: (plan) => iroListed(plan, "iroStack").filter((r) => r.smoke).map((r) => ({ x: r.at![0], y: (r.y as number) + (r.h as number) + 2.5, z: r.at![1], size: 1.1, c: 0xd8ccc4 })),
   // Slag heaps round the horizon with iron still running down them, chimneys alight and gasholders between them.
   backdrop(b, B) {
+    B.fog();
     const heap = B.haze(0x5a4a54, 0.25), dark = B.haze(0x4a4450, 0.3);
     for (let i = 0; i < 34; i++) {
       const a = i / 34 * Math.PI * 2 + B.rnd() * 0.06, [x, z] = B.at(a, B.R + 40 + B.rnd() * 90), h = 34 + B.rnd() * 46, r = h * 1.5;
