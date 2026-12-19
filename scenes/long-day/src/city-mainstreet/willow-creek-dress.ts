@@ -140,8 +140,7 @@ function wilGable(s: Batch, x0: number, x1: number, z0: number, z1: number, y: n
 }
 // A weathervane, a gold duck on a staff, its foot at y.
 function wilVane(s: Batch, x: number, y: number, z: number, a: number) {
-  const c = Math.cos(a) * 0.55, q = Math.sin(a) * 0.55;
-  s.box(x, y + 0.5, z, 0.08, 1.8, 0.08, WIL_DARK); s.box(x, y + 1.4, z, 1.2, 0.5, 0.1, WIL_GOLD, -a); s.box(x + c, y + 1.8, z + q, 0.45, 0.45, 0.1, WIL_GOLD, -a);
+  s.box(x, y + 0.5, z, 0.08, 1.8, 0.08, WIL_DARK); s.box(x, y + 1.4, z, 1.2, 0.5, 0.1, WIL_GOLD, -a);
 }
 // A turret with a lit lantern under a shingled cap.
 function wilCupola(s: Batch, x: number, y: number, z: number, k: number, roof: number) {
@@ -329,7 +328,7 @@ export const WIL_DRESS: CityDress = {
     { n: 50, reach: 150, draw: (b) => wilDuck(b, 1), pose: (t, i, p) => wilDrift(t, i, 50, 1.6, (Math.floor(i / 10) % 2 - 0.5) * 1.32, p) },
     { n: 50, reach: 150, draw: wilLily, pose: (t, i, p) => wilDrift(t, i, 50, 0.7, 0, p) },
     // The great duck on Willow Lake, 11 m tall.
-    { draw: (b) => wilDuck(b, 7.5), pose(t, _i, p) { p.x = -42; p.z = 488; p.y = -2.4 + Math.sin(t * 0.8) * 0.25; p.yaw = 1.2 + t * 0.06; p.roll = Math.sin(t * 0.7) * 0.04; } },
+    { draw: (b) => wilDuck(b, 7.5), pose(t, _i, p) { p.x = -42; p.z = 488; p.y = -2.4 + Math.sin(t * 0.8) * 0.25; p.yaw = 1.2 + t * 0.06; } },
     { n: 10, draw: wilSkyLamps, pose(t, i, p) { const u = ((t / 90 + wilHash(i, 9)) % 1 + 1) % 1; [p.x, p.z] = wilAt(WIL_REACHES[i], 50, 0); p.x += u * 24; p.z -= u * 10; p.y = 8 + u * 46; p.scale = Math.max(0.01, Math.min(1, u * 8, (1 - u) * 8)); } },
   ],
   // Round hills in two greens.
@@ -343,7 +342,8 @@ export const WIL_DRESS: CityDress = {
       pavementObstacle(0, n, 0.4, PK.tree);
       const pit = (u: number, v: number) => [u * 0.7, CURB_H + 0.025, n + v * 0.7]; g.quad(pit(-1, 1), pit(1, 1), pit(1, -1), pit(-1, -1), 0x5a4a38, -1);
       s.tubeSeg(0, CURB_H + 1.4, n, 0.2, 2.8, C.trunk, 5, 0, 0, q); for (const k of [-1, 1]) wilBar(s, [0, 2.7, n], [k * rx * 0.5, h - 1.6, z], 0.3, C.trunk);
-      wilFlowers(s, 0, CURB_H, n, 0.6, 0.6, 3, 0.45, rnd, tint);
+      // (The flowers at its foot and the lantern on its trunk light the pavement at a kerb stop.)
+      wilGlow(s, () => wilFlowers(s, 0, CURB_H, n, 0.6, 0.6, 3, 0.45, rnd, tint)); wilLantern(s, 0.4, 3, n, 1, q * 9);
       // (The crown keeps off the road. Its curtains end over people's heads, and higher beside the kerb.)
       wilWeep(s, 0, h, z, rx, rz, c, 11, (a) => (Math.sin(a) * sg < -0.3 ? 4.5 : 2.5), q, lit ? 4 : 0);
     },

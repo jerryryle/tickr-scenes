@@ -407,7 +407,8 @@ drives a road beside the creek, and its willows, lanterns and painted signs carr
 "Willow Creek" under "Hill towns" has the streets and the water.
 
 1. Every stock street tree is a weeping willow (`wilTree`). Its crown keeps off the road, and its
-   curtains end 2.5 m over the pavement. One curtain in three glows faintly after dark.
+   curtains end 2.5 m over the pavement. One curtain in three glows faintly after dark, as do the
+   flowers at its foot, and a lantern hangs on its trunk.
 2. Both banks have reeds, stones, lily pads and flowers along the water's edge (`wilEdge`), which
    hide the terrain's 2 m steps. Willows, lanterns, jetties and picnics stand behind them.
    These are placed in the frames of `WIL_REACHES`, the creek's ten reaches, through
