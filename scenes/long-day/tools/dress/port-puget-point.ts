@@ -10,8 +10,8 @@ const G = D.G;
 
 // ---- the landmarks' ground ----------------------------------------------------------------------
 // What stands at each is a landmark (marks). Nothing else is put there, and its trees go.
-const PUG_MARKS: [x: number, z: number, r: number][] = [[502, -32, 7], [27, -248, 10], [37, 643, 4], [-218, -136, 8.5], [694, -204, 7.5], [676, -429, 6], [416, -145, 4], [438, -145, 4], [427, -145, 4]];
-for (const [x, z, r] of PUG_MARKS.slice(0, 6)) { let top = 0; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) top = Math.max(top, D.topAt(x + a, z + b)); console.log(`landmark at ${x}, ${z}: what stands there is up to ${top.toFixed(1)} m tall`); }
+const PUG_MARKS: [x: number, z: number, r: number][] = [[502, -32, 7], [27, -248, 10], [-218, -136, 8.5], [694, -204, 7.5], [416, -145, 4], [438, -145, 4], [427, -145, 4]];
+for (const [x, z, r] of PUG_MARKS.slice(0, 4)) { let top = 0; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) top = Math.max(top, D.topAt(x + a, z + b)); console.log(`landmark at ${x}, ${z}: what stands there is up to ${top.toFixed(1)} m tall`); }
 for (const x of [418.6, 435.4]) D.stand(x, -145, 0.8, ["tree"]);
 D.addToStreet(D.streetNear(427, -145, "Spruce Ave").id, "pugFeet", [427, -145, 0]);
 // Crowns and carvings keep clear of what is here: [x, z, radius].
@@ -106,10 +106,10 @@ const pugFaces = D.blocks.filter((b) => b.b.inCity && !b.b.water).flatMap((b) =>
 for (const { b, f } of pugFaces) {
   const area = pugArea(f >> 1), [a0, a1] = D.span(f), mid = D.onFace(f, (a0 + a1) / 2);
   pugUse.pts = pugWent.filter((p) => Math.hypot(p[0] - mid[0], p[1] - mid[1]) < a1 - a0 + 12);   // (strips looks through them all at every step)
-  for (const [x, z, rot] of D.kerbSpots(f, { r: 0.85, out: 2.0, every: area ? 17 : 70, max: area ? 3 : 1 })) D.addToStreet(f >> 1, "pugCarving", [x, z, rot], { kind: [0, 1, 2, 1, 3][pugCarve++ % 5], size: 1.15 });
+  if (area || D.rand(mid[0], mid[1], 6) < 0.55) for (const [x, z, rot] of D.kerbSpots(f, { r: 0.85, out: 2.0, every: 30, max: 1 })) D.addToStreet(f >> 1, "pugCarving", [x, z, rot], { kind: [0, 1, 2, 1, 3][pugCarve++ % 5], size: 1.15 });
   for (const s of D.strips(f, { depth: 3.4, min: 4.4 }).slice(0, 2)) {
     for (const dx of Array.from({ length: Math.max(1, Math.ceil(s.len - 3.6)) }, (_, i) => (i % 2 ? -1 : 1) * Math.ceil(i / 2))) {
-      const room = s.len / 2 - Math.abs(dx), [x, z] = frameApply({ ox: s.at[0], oz: s.at[1], rot: s.at[2] }, dx, 0), n = Math.min(5, Math.floor(2 * room / 1.15));
+      const room = s.len / 2 - Math.abs(dx), [x, z] = frameApply({ ox: s.at[0], oz: s.at[1], rot: s.at[2] }, dx, 0), n = Math.min(4, Math.floor(2 * room / 1.15));
       if (room < 1.8 || pugTall.some(([a, c, r]) => Math.hypot(a - x, c - z) < Math.max(r, 2) * 0.8 + 1.7)) continue;
       if (n >= 3 && D.rand(x, z, 3) < (b.district === "residential" ? 0.25 : 0.7)) D.addToBlock(b.id, "pugLogs", [x, z, s.at[2]], { n, rows: Math.min(3, n - 1), deep: 3 });
       else D.addToBlock(b.id, "pugHut", [x, z, s.at[2]], { c: pugHuts++ % 3 });
@@ -117,7 +117,7 @@ for (const { b, f } of pugFaces) {
       break;
     }
   }
-  for (const s of D.strips(f, { depth: 1.2, min: 6 }).slice(0, 1)) if (!pugTall.some(([a, c]) => Math.hypot(a - s.at[0], c - s.at[1]) < 4)) D.addToBlock(b.id, "pugFern", s.at, { n: Math.min(7, Math.floor(s.len / 1.6)) });
+  for (const s of D.strips(f, { depth: 1.2, min: 6 }).slice(0, 1)) if (!pugTall.some(([a, c]) => Math.hypot(a - s.at[0], c - s.at[1]) < 4)) D.addToBlock(b.id, "pugFern", s.at, { n: Math.min(5, Math.floor(s.len / 1.6)) });
 }
 console.log(`spans by district: ${JSON.stringify(pugCount)}; ${pugTrees.size} trees, ${pugTook.size} big firs, ${[...pugTook.values()].filter((t) => t.o === 3).length} with a house`);
 D.write();

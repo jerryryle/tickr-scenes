@@ -7,7 +7,7 @@
 // The town has no totem poles, no stacked or painted figures and no other Native designs.
 import type { CityDress } from "../citydress.ts";
 import type { MoverPose } from "../citymovers.ts";
-import { moverBeam, MoverPath } from "../citymovers.ts";
+import { moverBeam } from "../citymovers.ts";
 import { BARE } from "../climate.ts";
 import type { Trim } from "../contents.ts";
 import { BAY } from "../facade.ts";
@@ -106,8 +106,9 @@ function pugTreeHouse(b: Batch, y: number) {
 function pugBear(b: Batch, c = 0x9a5a2c, hold = 0) {
   const lo = shade(c, 1.5);
   b.ico(0, 0.95, 0, 0.72, c, 1.35, 0.4); b.ico(0, 0.92, -0.26, 0.52, lo, 1.3, 1.1);
-  b.ico(0, 2.02, -0.08, 0.47, c, 0.95, 0.7); b.box(0, 1.93, -0.5, 0.34, 0.28, 0.36, lo); b.box(0, 2.02, -0.68, 0.18, 0.12, 0.06, 0x2a1a10);
-  for (const x of [-0.34, 0.34]) { b.cone(x, 2.46, 0, 0.2, 0.28, c, 3); b.box(x * 1.25, 0.2, -0.3, 0.42, 0.4, 0.8, c); }
+  b.ico(0, 2.02, -0.08, 0.47, c, 0.95, 0.7); b.box(0, 1.93, -0.5, 0.34, 0.28, 0.36, lo); b.tri(-0.12, 2.06, -0.69, 0.12, 2.06, -0.69, 0, 1.92, -0.69, 0x2a1a10, [0, 0, -1]);
+  for (const x of [-0.34, 0.34]) { b.cone(x, 2.46, 0, 0.2, 0.28, c, 3); }
+  b.box(0, 0.2, -0.3, 1.25, 0.4, 0.8, c);
   b.boxR(-0.72, 1.35, -0.3, 0.3, 0.85, 0.3, c, -0.8, 0, 0.2);
   b.boxR(0.74, hold ? 1.75 : 1.35, hold ? -0.25 : -0.3, 0.3, 0.95, 0.3, c, hold ? 0.35 : -0.8, 0, hold ? -0.35 : -0.2);
 }
@@ -139,7 +140,12 @@ function pugOwl(b: Batch) {
 function pugMushroom(b: Batch, x: number, z: number, h: number, c: number) {
   b.cyl(x, h * 0.4, z, h * 0.16, h * 0.8, 0xf4e6cc, 5); b.cone(x, h * 0.9, z, h * 0.52, h * 0.5, c, 7);
 }
-function pugStump(b: Batch, r: number, h: number) { b.tubeSeg(0, h / 2, 0, r, h, PUG_BARK, 7); b.cyl(0, h - 0.03, 0, r * 0.94, 0.1, PUG_CUT, 7); }
+function pugStump(b: Batch, r: number, h: number) { b.tubeSeg(0, h / 2, 0, r, h, PUG_BARK, 6); pugDisc(b, 0, h, 0, r, PUG_CUT); }
+// A six-sided disc, facing up.
+function pugDisc(b: Batch, x: number, y: number, z: number, r: number, c: number) {
+  const P = (j: number) => [x + Math.sin(j * Math.PI / 3) * r, y, z + Math.cos(j * Math.PI / 3) * r] as const;
+  for (let j = 1; j < 5; j++) b.tri(...P(0), ...P(j), ...P(j + 1), c);
+}
 // The carving `kind` at height y: 0 a bear, 1 a bear with a lantern up, 2 a salmon, 3 an owl.
 function pugCarved(s: Batch, kind: number, k: number, x: number, y: number, z: number, rot: number) {
   if (kind === 2) { pugSalmon(s, x, y + 0.2, z, 2.3 * k, rot); return; }
@@ -160,32 +166,16 @@ function pugBlade(b: Batch, r: number, tagged = false, back = true) {
 }
 // One of the painted signs (panel-port-puget-point.ts), w by h m on a board, facing local -z: 0 the
 // town's name, 1 a salmon, 2 a bear, 3 a saw.
-function pugSign(b: Batch, f: number, x: number, y: number, z: number, w: number, h: number, both = false) {
+function pugSign(b: Batch, f: number, x: number, y: number, z: number, w: number, h: number) {
   const t = panelTile("port-puget-point", "lit", f);
   b.box(x, y, z, w + 0.3, h + 0.3, 0.2, PUG_LOG2);
   b.quad([x + w / 2, y - h / 2, z - 0.13], [x - w / 2, y - h / 2, z - 0.13], [x - w / 2, y + h / 2, z - 0.13], [x + w / 2, y + h / 2, z - 0.13], 0xffffff, t);
-  if (both) b.quad([x - w / 2, y - h / 2, z + 0.13], [x + w / 2, y - h / 2, z + 0.13], [x + w / 2, y + h / 2, z + 0.13], [x - w / 2, y + h / 2, z + 0.13], 0xffffff, t);
 }
 
 // ---- the landmarks and the movers ---------------------------------------------------------------
 const PUG_BURNERS: [x: number, z: number, k: number][] = [[-218, -136, 1], [694, -204, 0.85]];
 const PUG_EAGLES: [x: number, z: number, r: number, y: number][] = [[27, -248, 24, 40], [427, -110, 30, 30], [502, -32, 22, 38], [645, -131, 34, 27], [-411, 600, 26, 24], [100, 660, 30, 25], [-218, -136, 28, 36], [430, 40, 26, 21]];
-const pugLoop = new MoverPath([[427, 130], [430, -160], [640, -150], [670, -420], [520, -560], [200, -420], [27, -230], [-200, -130], [-390, 300], [-411, 640], [-100, 670], [200, 660], [380, 420]], true);
-const pugHeliTo: MoverPose = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, scale: 1, show: true };
-// (It looks 18 m ahead along its way, which rounds the corners.)
-function pugHeliAt(t: number, p: MoverPose) {
-  const s = t * 13; pugLoop.at(s, p); pugLoop.at(s + 36, pugHeliTo);
-  const x = (p.x + pugHeliTo.x) / 2, z = (p.z + pugHeliTo.z) / 2; p.yaw = Math.atan2(-(pugHeliTo.z - p.z), pugHeliTo.x - p.x);
-  p.x = x; p.z = z; p.y = 33 + Math.sin(t * 0.5) * 1.5; p.pitch = -0.07;
-}
-function pugLongLog(b: Batch, len: number, r: number) { b.cyl(0, 0, 0, r, len, PUG_LOG2, 7, 0, Math.PI / 2); for (const k of [-1, 1]) b.cyl(k * (len / 2 + 0.02), 0, 0, r * 0.95, 0.06, PUG_CUT, 7, 0, Math.PI / 2); }
-function pugHeli(b: Batch) {
-  b.ico(0.6, 0.5, 0, 1.6, 0xe85030, 0.85); b.boxR(1.55, 0.75, 0, 1.0, 1.0, 1.7, 0xbfe4ee, 0, 0, -0.3); b.box(-3.2, 1.0, 0, 5.2, 0.5, 0.5, 0xe85030);
-  b.box(-5.6, 1.7, 0, 0.9, 1.8, 0.16, 0xf2d048); b.box(0, 1.9, 0, 0.5, 0.7, 0.5, 0x3a3f40);
-  for (const z of [-1.1, 1.1]) b.box(0.4, -1.25, z, 3.8, 0.14, 0.14, 0x3a3f40);
-  b.box(0.2, -5.4, 0, 0.14, 8.6, 0.14, 0x303434); b.aux.set(0, 0, -6); b.box(-5.9, 2.6, 0, 0.5, 0.5, 0.5, 0xff4030); b.box(1.9, -0.6, 0, 0.6, 0.4, 0.6, 0xfff0c0); b.aux.set(0, 0, -1);
-  const n0 = b.mark(); pugLongLog(b, 9, 0.75); b.liftFrom(n0, -10);
-}
+function pugLongLog(b: Batch, len: number, r: number) { b.cyl(0, 0, 0, r, len, PUG_LOG2, 7, 0, Math.PI / 2); for (const k of [-1, 1]) pugFlat(b, PUG_CUT, k * (len / 2 + 0.02), [0, r, r * 0.8, r * 0.4, r * 0.8, -r * 0.5, 0, -r, -r * 0.8, -r * 0.5, -r * 0.8, r * 0.4], true); }
 function pugEagle(b: Batch) {
   b.ico(0, 0, 0, 0.42, 0x5a3c28, 0.8); b.box(0.1, 0, 0, 1.5, 0.4, 0.4, 0x5a3c28); b.ico(0.95, 0.08, 0, 0.3, 0xffffff); b.box(1.3, 0.02, 0, 0.3, 0.14, 0.14, 0xffc030);
   for (const f of [1, -1]) {
@@ -232,14 +222,9 @@ function pugSolomon(b: Batch) {
   b.cone(0, 3, 0, 2.6, 6, PUG_BARK, 8); b.cyl(0, 7, 0, 1.3, 14, PUG_BARK, 8);
   for (let i = 0; i < 18; i++) { const a = i * 0.5; b.boxR(Math.cos(a) * 2.3, 0.8 + i * 0.47, Math.sin(a) * 2.3, 2, 0.2, 0.8, PUG_CUT, 0, -a, 0); }
   b.cyl(0, 9, 0, 4.4, 0.4, PUG_LOG2, 10); b.box(0, 10.3, 0, 5, 2.6, 5, PUG_LOG); b.cone(0, 12.6, 0, 4.7, 2.4, 0xc85038, 4, 0, Math.PI / 4);
-  const n0 = b.mark(), q = new Batch(); pugFirModel(46, 8, 0x3f9460, false, 0, 13)(q);
-  const m = q.take(); pugFirShade(m); b.stamp(m, 0, 0, 0, 0); void n0;
+  const q = new Batch(); pugFirModel(46, 8, 0x3f9460, false, 0, 13)(q);
+  const m = q.take(); pugFirShade(m); b.stamp(m, 0, 0, 0, 0);
   pugPut(b, "owl2.4", (o) => { pugOwl(o); o.scaleFrom(0, 2.4, 0, 0, 0); }, 0, 49, 0, 0);
-}
-function pugSpar(b: Batch) {
-  b.cyl(0, 18, 0, 0.6, 36, PUG_LOG2, 8); b.cyl(0, 36.1, 0, 0.8, 0.4, PUG_IRON, 8);
-  for (const [x, z] of [[26, 4], [-18, 16], [-14, -20], [10, -24]]) { const L = Math.hypot(x, 35, z); b.boxR(x / 2, 17.5, z / 2, L, 0.16, 0.16, 0x3a4040, 0, Math.atan2(-z, x), -Math.atan2(35, Math.hypot(x, z))); }
-  b.boxR(0, 26, 0, 12, 0.5, 0.5, PUG_LOG, 0, 0.5, 0.5);
 }
 // A sawmill's burner, a rusty cone under a wire dome, 26 m tall at k = 1.
 function pugBurner(b: Batch, k: number) {
@@ -247,11 +232,6 @@ function pugBurner(b: Batch, k: number) {
   for (let i = 0; i < 4; i++) b.lathe(`pugBurn${i}`, [[P[i][0], 0], [P[i + 1][0], 1]], 0, P[i][1] * 22 * k, 0, 7 * k, (P[i + 1][1] - P[i][1]) * 22 * k, [0xb85a34, 0xa04c2e, 0xc46a3c, 0x5a4a44][i], 12);
   b.lathe("pugDome", [[1, 0], [0.9, 0.45], [0.55, 0.85], [0, 1]], 0, 20.8 * k, 0, 3.6 * k, 5 * k, 0x8a6a58, 10);
   b.box(0, 1.6 * k, -6.6 * k, 3 * k, 3.2 * k, 0.8, 0x4a3a34);
-}
-function pugBearTower(b: Batch) {
-  pugLegs(b, 14, 3.2, 2.5, PUG_LOG2); b.box(0, 14.2, 0, 6.6, 0.5, 6.6, PUG_LOG); b.box(0, 16.2, 0, 5, 3.6, 5, PUG_LOG2); b.box(0, 18.3, 0, 6.4, 0.6, 6.4, PUG_MOSS);
-  for (const [x, z] of [[0, -2.55], [0, 2.55], [2.55, 0], [-2.55, 0]]) b.box(x, 16.2, z, x ? 0.1 : 2.5, 2.5, x ? 2.5 : 0.1, 0xf6dfa8);
-  pugPut(b, "bear3.6", (q) => { pugBear(q, 0xa8622e, 1); q.scaleFrom(0, 3.6, 0, 0, 0); }, 0, 18.5, 0, 0);
 }
 
 export const PUG_DRESS: CityDress = {
@@ -369,7 +349,7 @@ export const PUG_DRESS: CityDress = {
       for (let i = 0; i < n; i++) {
         const x = (i - (n - 1) / 2) * 1.5, z = rnd() * 0.5 - 0.25;
         if (rnd() < 0.3) pugPut(s, "shroom", (b) => { pugMushroom(b, 0, 0, 1.3, 0xe0482c); pugMushroom(b, 0.6, 0.3, 0.8, 0xf09a3c); }, x, 0.1, z, rnd() * 6);
-        else pugPut(s, "fern", (b) => { for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283, c = Math.cos(a), d = Math.sin(a); for (const f of [1]) { b.tri(c * 0.1 - d * 0.22, 0.35, d * 0.1 + c * 0.3, c * 0.1 + d * 0.3, 0.35, d * 0.1 - c * 0.3, c * 1.05, 0.8, d * 1.05, k % 2 ? 0x6cc060 : 0x54a850, [0, f, 0]); } } }, x, 0.1, z, rnd() * 6);
+        else pugPut(s, "fern", (b) => { for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283, c = Math.cos(a), d = Math.sin(a); for (const f of [1]) { b.tri(c * 0.1 - d * 0.22, 0.35, d * 0.1 + c * 0.3, c * 0.1 + d * 0.3, 0.35, d * 0.1 - c * 0.3, c * 1.05, 0.8, d * 1.05, k % 2 ? 0x4c9a4a : 0x3f8844, [0, f, 0]); } } }, x, 0.1, z, rnd() * 6);
       }
     },
   },
@@ -380,13 +360,13 @@ export const PUG_DRESS: CityDress = {
       if (r.use === "house") {
         // Log ends and a band of logs at each floor, a stone chimney and a porch lantern.
         const at = Math.floor(v * 10);
-        pugPut(s, `band${w.toFixed(1)}`, (b) => { b.cyl(0, 0, 0, 0.2, w + 1.1, PUG_LOG, 5, 0, Math.PI / 2); }, x, t.top - 0.1, zf - 0.14);
+        pugPut(s, `band${w.toFixed(1)}`, (b) => { b.box(0, 0, 0, w + 1.1, 0.34, 0.34, PUG_LOG); }, x, t.top - 0.1, zf - 0.14);
         if (u < 0.45) { s.box(t.x1 + 0.55, (t.high + 1) / 2, (t.z0 + t.z1) / 2, 1.1, t.high + 1, 1.5, 0xa8a296); s.box(t.x1 + 0.55, t.high + 1.05, (t.z0 + t.z1) / 2, 1.35, 0.3, 1.75, 0x8a857a); }
         if (at === 0) pugCarved(s, 3, 1.4, x + w * 0.3, t.high - 0.1, (t.z0 + t.z1) / 2, 0);
       } else if (r.use === "shop" || r.use === "pavilion") {
         if (w < 5) return;
         const W = Math.min(w - 0.6, 8);
-        pugEave(s, x, t.top + 0.02, zf - 0.03, w, [PUG_AMBER, PUG_CORAL, 0x58d0a0][Math.floor(v * 30) % 3]);
+        pugEave(s, x, t.top - 0.5, zf - 0.3, w, [PUG_AMBER, PUG_CORAL, 0x58d0a0][Math.floor(v * 30) % 3]);
         if (v * 7 % 1 < 0.6) pugHungSign(s, 1 + Math.floor(v * 3), t.x0 + 0.5, CURB_H + 4.9, zf);
         if (u < 0.3) {   // a gable of crossed beams over a lit fan window
           pugPut(s, `gable${W.toFixed(1)}`, (b) => {
@@ -397,7 +377,7 @@ export const PUG_DRESS: CityDress = {
           }, x, t.top, zf - 0.1);
         } else if (u < 0.62) {   // a painted sign on two logs
           const f = 1 + Math.floor(v * 3), sw = Math.min(5.2, W);
-          pugPut(s, `roofsign${f},${sw.toFixed(1)}`, (b) => { for (const k of [-1, 1]) b.box(k * sw * 0.36, 0.5, 0.2, 0.25, 1.6, 0.25, PUG_BARK); pugSign(b, f, 0, 0.8 + sw * 0.3, 0, sw, sw * 0.59); }, x, t.top, zf + 0.35);
+          pugPut(s, `roofsign${f},${sw.toFixed(1)}`, (b) => { for (const k of [-1, 1]) { const e = k * sw * 0.36; pugFlat(b, PUG_BARK, 0.1, [e - 0.14, -0.1, e + 0.14, -0.1, e + 0.14, 1, e - 0.14, 1]); } pugSign(b, f, 0, 0.8 + sw * 0.3, 0, sw, sw * 0.59); }, x, t.top, zf + 0.35);
         } else if (u < 0.8) {   // a carving on the roof's edge
           if (v < 0.5) pugSalmon(s, x, t.top + 0.75, zf + 0.8, Math.min(5, W), v < 0.25 ? 0 : Math.PI); else pugCarved(s, v < 0.8 ? 1 : 3, v < 0.8 ? 1.3 : 1.7, x, t.top + 0.5, zf + 0.9, 0);
         }
@@ -416,11 +396,12 @@ export const PUG_DRESS: CityDress = {
         const dz = t.z1 - t.z0, mz = (t.z0 + t.z1) / 2;
         pugLogWall(s, t.x0, dx - 1.3, zf - 0.02); pugLogWall(s, dx + 1.3, t.x1, zf - 0.02);
         for (const [X, rot] of [[t.x0 - 0.02, Math.PI / 2], [t.x1 + 0.02, -Math.PI / 2]]) { pugLogWall(s, 0, dz, 0, rot, X, mz); if (dz > 8) pugWallSign(s, 1 + Math.floor(v * 30) % 3, X + (rot > 0 ? -0.1 : 0.1), CURB_H + 3.6, t.z0 + 4, 4, rot); }
-        pugEave(s, x, t.top + 0.02, zf - 0.03, w, PUG_AMBER);
+        pugEave(s, x, t.top - 0.5, zf - 0.3, w, PUG_AMBER);
       } else if (r.use === "tower") {   // firs on its roof, and a sign at each end of its front
+        pugEave(s, x, Math.min(t.top - 0.5, CURB_H + 14.2), zf - 0.3, w, [PUG_AMBER, 0x58d0a0][Math.floor(v * 30) % 2]);
         for (const e of [t.x0 + 0.6, t.x1 - 0.6]) pugHungSign(s, 1 + Math.floor(v * 3), e, CURB_H + 5.2, zf);
         for (const [a, b] of [[0.24, 0.2], [0.76, 0.26]]) pugPut(s, `rooffir${Math.floor(u * 3)},${v < 0.5}`, (q) => {
-          for (let k = 0; k < 3; k++) { if (v < 0.5 && !k) q.aux.set(0, 0, PUG_GLOW); q.cone(0, 2.2 + k * 1.7, 0, 2 - k * 0.45, 3.2, shade([0x3f9460, 0x4ba46a, 0x64b474][Math.floor(u * 3)], 0.9 + k * 0.14), 6, 0, k); q.aux.set(0, 0, -1); }
+          for (let k = 0; k < 2; k++) { if (v < 0.5 && !k) q.aux.set(0, 0, PUG_GLOW); q.cone(0, 2.2 + k * 2.4, 0, 2 - k * 0.6, 4, shade([0x3f9460, 0x4ba46a, 0x64b474][Math.floor(u * 3)], 0.9 + k * 0.18), 5, 0, k); q.aux.set(0, 0, -1); }
         }, t.x0 + w * a, t.top, t.z0 + (t.z1 - t.z0) * b, u * 6);
       }
     },
@@ -430,11 +411,10 @@ export const PUG_DRESS: CityDress = {
   lamp(s, x, z, hx, hz) {
     const L = Math.hypot(hx - x, hz - z), rot = Math.atan2(-(hz - z), hx - x), kind = Math.floor(hash2(x * 4, z * 4, 0x9d6) * 4);
     pugPut(s, `lamp${L.toFixed(2)},${kind}`, (b) => {
-      b.tubeSeg(0, 3.85, 0, 0.16, 7.7, PUG_BARK, 5); b.cone(0, 7.95, 0, 0.26, 0.5, PUG_MOSS, 3);
-      b.box(L / 2 - 0.5, 7.42, 0, L + 1, 0.16, 0.16, PUG_BARK);
+      b.tubeSeg(0, 3.85, 0, 0.16, 7.7, PUG_BARK, 5);
+      b.box(L / 2 - 0.7, 7.42, 0, L + 1.6, 0.16, 0.16, PUG_BARK);
       pugLit(b, PUG_WARM, () => b.box(L, 6.95, 0, 0.6, 0.62, 0.6, 0xffe2a0)); b.cone(L, 7.4, 0, 0.6, 0.35, PUG_IRON, 4, 0, Math.PI / 4);
-      const X = -0.95, Y = 5.9;
-      b.box(X / 2 - 0.3, 6.9, 0, 1.7, 0.1, 0.1, PUG_BARK);
+      const X = -0.95, Y = 6.5;
       const F = (c: number, pts: number[]) => pugFlat(b, c, 0, pts.map((v, i) => v + (i % 2 ? Y : X)), false, true);
       b.aux.set(0, 0, PUG_GLOW);
       if (kind === 0) { F(PUG_CORAL, [0.75, 0.2, 0.35, 0.5, -0.2, 0.42, -0.5, 0.1, -0.3, -0.12, 0.3, -0.1]); F(PUG_CORAL, [-0.42, 0.12, -0.85, 0.42, -0.72, -0.28]); }
@@ -450,9 +430,7 @@ export const PUG_DRESS: CityDress = {
     { name: "great gate", at: [427, -145, 0], draw: pugGreatGate, lights(b) { pugTown(b, true); for (const x of [-8.4, 8.4]) for (const z of [-0.8, 0.8]) b.box(x, 6, z, 1.1, 1.5, 0.7, PUG_AMBER); } },
     { name: "fire lookout", at: [502, -32, 0], draw: pugLookout, lights(b) { b.box(0, 27.3, 0, 7.1, 1.9, 7.1, 0xffdf98); b.ico(0, 33.6, 0, 0.6, 0xff5030); } },
     { name: "old solomon", at: [27, -248, 0.4], draw: pugSolomon, lights(b) { for (let i = 0; i < 46; i++) { const u = i / 46, a = u * 26, y = 13 + u * 36, r = 7.4 * (1 - u * 0.94); b.ico(Math.cos(a) * r, y, Math.sin(a) * r, 0.42, [0xffe0a0, 0xffb040, 0xff7a50][i % 3]); } b.box(0, 10.2, 0, 5.1, 1.5, 5.1, 0xffdf98); } },
-    { name: "spar pole", at: [37, 643, 0.3], draw: pugSpar, lights(b) { b.ico(0, 37, 0, 0.7, 0xff5030); } },
     ...PUG_BURNERS.map(([x, z, k]) => ({ name: "burner", at: [x, z, 0] as [number, number, number], draw: (b: Batch) => pugBurner(b, k), lights(b: Batch) { b.ico(0, 23.2 * k, 0, 3.5 * k, 0xff7a20, 0.8); b.ico(0, 23 * k, 0, 2.4 * k, 0xffd060, 1.15); for (let i = 0; i < 3; i++) b.box(Math.sin(i * 2.1) * 4.6 * k, (4 + i * 5) * k, Math.cos(i * 2.1) * 4.6 * k, 0.8, 1.4, 0.8, 0xff8a30); } })),
-    { name: "bear tower", at: [676, -429, 0], draw: pugBearTower, lights(b) { b.box(3.5, 29.4, -2, 2, 2.6, 2, PUG_AMBER); for (const [x, z] of [[0, -2.6], [0, 2.6], [2.6, 0], [-2.6, 0]]) b.box(x, 16.2, z, x ? 0.2 : 2.6, 2.6, x ? 2.6 : 0.2, 0xffdf98); } },
   ],
   movers(plan) {
     // (The saws turn over the gateways that the dressing script gave one.)
@@ -466,18 +444,13 @@ export const PUG_DRESS: CityDress = {
         const f = flumes[i >> 1], [x, z, rot] = f.at!, h = f.half as number, u = (t / 9 + i * 0.5 + (i >> 1) * 0.31) % 1, d = h * (1 - 2 * u);
         p.x = x + Math.sin(rot) * d; p.z = z + Math.cos(rot) * d; p.y = CURB_H + 7.62 + Math.sin(t * 5 + i) * 0.04; p.yaw = rot + Math.PI / 2; p.show = u < 0.97;
       } }] : []),
-      // The fire lookout and the bear tower sweep the sky after dark.
-      { beam: true, n: 2, draw: (b) => moverBeam(b, 170, 0.8, 8, 0xffe0a0), pose(t, i, p) { [p.x, p.y, p.z] = i ? [679.5, 29.4, -431] : [502, 33.2, -32]; p.pitch = -1.36; p.yaw = t * (i ? -0.3 : 0.36); } },
+      // The fire lookout's beam sweeps the sky after dark.
+      { beam: true, draw: (b) => moverBeam(b, 170, 0.8, 8, 0xffe0a0), pose(t, _i, p) { p.x = 502; p.y = 33.2; p.z = -32; p.pitch = -1.36; p.yaw = t * 0.36; } },
       // Eagles wheel over the streets and the parks.
       { n: PUG_EAGLES.length, draw: pugEagle, pose(t, i, p) {
         const [x, z, r, y] = PUG_EAGLES[i], a = t * (i % 2 ? -1 : 1) * 6.5 / r + i * 2.2;
         p.x = x + Math.cos(a) * r; p.z = z + Math.sin(a) * r; p.y = y + Math.sin(t * 0.45 + i) * 2.5; p.yaw = -a - (i % 2 ? -1 : 1) * Math.PI / 2; p.roll = (i % 2 ? -1 : 1) * (0.42 + 0.12 * Math.sin(t * 0.9 + i));
       } },
-      // The helicopter brings a log in from the hills, round over the town.
-      { draw: pugHeli, reach: 320, pose(t, _i, p) { pugHeliAt(t, p); } },
-      { draw(b) { b.box(0, 0, 0, 11, 0.1, 0.45, 0x2a2e30); b.box(0, 0.02, 0, 0.45, 0.1, 11, 0xf2d048); }, reach: 320, pose(t, _i, p) { pugHeliAt(t, p); p.y += 2.25; p.pitch = 0; p.yaw = t * 17; } },
-      // The spar pole swings a log up its cable and down.
-      { draw(b) { pugLongLog(b, 8, 0.6); b.box(0, 1.5, 0, 0.1, 2.4, 0.1, 0x202424); }, pose(t, _i, p) { const u = 0.5 - 0.5 * Math.cos(t * 0.22); p.x = 37 + 3 + 25 * (1 - u); p.z = 643 + 4 - 8 * u; p.y = 6 + 22 * u; p.yaw = 0.4 + Math.sin(t * 0.5) * 0.35; p.pitch = Math.sin(t * 0.8) * 0.08; } },
     ];
   },
   smoke: () => [...PUG_BURNERS.map(([x, z, k]) => ({ x, y: 26 * k, z, size: 1.5 * k, c: 0xb8bcc4 }))],
@@ -513,7 +486,7 @@ function pugEave(s: Batch, x: number, y: number, z: number, w: number, c: number
 // A painted sign that hangs out from a wall over the pavement, to be read along the street.
 function pugHungSign(s: Batch, f: number, x: number, y: number, z: number) {
   pugPut(s, `hung${f}`, (b) => {
-    b.box(0, 0.85, -0.95, 0.12, 0.12, 1.9, PUG_IRON); b.box(0, 0, -1.05, 0.12, 1.35, 1.75, PUG_LOG2);
+    pugFlat(b, PUG_IRON, 0, [-1.9, 0.78, 0, 0.78, 0, 0.94, -1.9, 0.94], true); pugFlat(b, PUG_LOG2, 0, [-1.93, -0.68, -0.17, -0.68, -0.17, 0.68, -1.93, 0.68], true);
     const q = panelTile("port-puget-point", "lit", f), h = 0.58, z0 = -1.83, z1 = -0.27;
     b.quad([0.08, -h, z1], [0.08, -h, z0], [0.08, h, z0], [0.08, h, z1], 0xffffff, q);
     b.quad([-0.08, -h, z0], [-0.08, -h, z1], [-0.08, h, z1], [-0.08, h, z0], 0xffffff, q);
