@@ -409,9 +409,9 @@ college's towers stand out over the roofs.
 1. The stock street trees are elms (`elmTree`), and more stand between them on the streets the truck
    uses most, so that the two rows make an avenue. A crown stays 5.3 m or more from the street's
    centre line, which leaves the high camera a clear slot between the rows. The script shortens a
-   crown that would meet a building. It puts no elm within 4.5 m of a corner and adds none within
-   12 m of a stop, since a camera at the kerb would look past its trunk. Under snow an elm is bare,
-   with snow on its twigs and along the pavement's two edges.
+   crown that would meet a building. It puts no elm within 4.5 m of a corner, or within 7 m on a busy
+   street, and adds none within 12 m of a stop, since a camera at the kerb would look past its trunk.
+   Under snow an elm is bare, with snow on its twigs and along the pavement's two edges.
 2. The trim gives shops and halls brick gables, stone copings, pennants and cupolas. It gives houses
    porches or tall white columns. It is all in the solid batch, since a waving flag would add a draw
    call to each chunk that has no signals.
@@ -430,6 +430,9 @@ college's towers stand out over the roofs.
    the busiest streets (`ELM_AIR`).
 6. The city's cell of the facade atlas is one sheet that `elmPic` cuts into banners, signs and
    posters.
+7. The smallest pieces, such as pennants, porch posts, lights, stars and bicycles, are marked as fine
+   (`Batch.fineFrom` in `src/geom.ts`). A chunk is drawn without them while all of it is over 110 m
+   from the camera, where they are too small to see.
 
 ### Named districts
 

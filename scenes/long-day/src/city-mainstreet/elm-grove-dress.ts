@@ -23,7 +23,7 @@ type ElmP = [number, number, number];
 
 // ---- shapes ---------------------------------------------------------------------------------------
 // A three-sided bar from p to q, `w` across.
-function elmBar(s: Batch, p: ElmP, q: ElmP, w: number, c: number) {
+function elmBar(s: Batch, p: ElmP, q: ElmP, w: number, c: number) { const n0 = s.mark();
   const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], L = Math.hypot(...d), up = Math.abs(d[1]) > 0.9 * L ? [1, 0, 0] : [0, 1, 0];
   const a = [d[1] * up[2] - d[2] * up[1], d[2] * up[0] - d[0] * up[2], d[0] * up[1] - d[1] * up[0]], la = Math.hypot(...a) || 1, u = a.map((v) => v / la);
   const v = [(d[1] * u[2] - d[2] * u[1]) / L, (d[2] * u[0] - d[0] * u[2]) / L, (d[0] * u[1] - d[1] * u[0]) / L];
@@ -32,23 +32,36 @@ function elmBar(s: Batch, p: ElmP, q: ElmP, w: number, c: number) {
     const t = (k + 0.5) * Math.PI * 2 / 3, n: ElmP = [0, 1, 2].map((i) => u[i] * Math.cos(t) + v[i] * Math.sin(t)) as ElmP;
     s.tri(...at(p, k), ...at(p, k + 1), ...at(q, k + 1), c, n, true); s.tri(...at(p, k), ...at(q, k + 1), ...at(q, k), c, n, true);
   }
+  s.fineFrom(n0);
 }
 // A clump of leaves: a 20-sided ball stretched to rx, ry and rz, turned by `a` before it is stretched.
+// With `f` 1 or -1 it has only the faces towards that side of z, for one whose other side is buried.
 const ELM_T = (1 + Math.sqrt(5)) / 2, ELM_K = Math.hypot(1, ELM_T);
 const ELM_V = [[-1, ELM_T, 0], [1, ELM_T, 0], [-1, -ELM_T, 0], [1, -ELM_T, 0], [0, -1, ELM_T], [0, 1, ELM_T], [0, -1, -ELM_T], [0, 1, -ELM_T], [ELM_T, 0, -1], [ELM_T, 0, 1], [-ELM_T, 0, -1], [-ELM_T, 0, 1]].map((v) => v.map((q) => q / ELM_K));
 const ELM_F = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1];
-function elmClump(s: Batch, x: number, y: number, z: number, rx: number, ry: number, rz: number, c: number, a: number) {
+function elmClump(s: Batch, x: number, y: number, z: number, rx: number, ry: number, rz: number, c: number, a: number, f = 0) {
   const co = Math.cos(a), si = Math.sin(a), P = ELM_V.map(([u, v, w]): ElmP => [(co * u + si * w) * rx, v * ry, (co * w - si * u) * rz]);
   for (let i = 0; i < 60; i += 3) {
     const p = P[ELM_F[i]], q = P[ELM_F[i + 1]], r = P[ELM_F[i + 2]];
+    if (f * (p[2] + q[2] + r[2]) < -0.6 * rz) continue;
     s.tri(x + p[0], y + p[1], z + p[2], x + q[0], y + q[1], z + q[2], x + r[0], y + r[1], z + r[2], c, [p[0] + q[0] + r[0], p[1] + q[1] + r[1], p[2] + q[2] + r[2]], true);
   }
 }
-// A light: an eight-sided bead that shines in its own colour after dark, or its upper half (`half` 1).
-function elmBead(s: Batch, x: number, y: number, z: number, r: number, c: number, tag = -6, half = -1) {
+// The four sides of a box whose top and bottom are covered.
+function elmSides(s: Batch, x: number, y: number, z: number, w: number, h: number, d: number, c: number) {
+  for (const [a, e, f, g] of [[-1, 1, 1, 1], [1, 1, 1, -1], [1, -1, -1, -1], [-1, -1, -1, 1]]) s.wall(x + a * w / 2, z + e * d / 2, x + f * w / 2, z + g * d / 2, y - h / 2, y + h / 2, c, s.aux.z, 0, 0, 0, 0);
+}
+// A four-sided spike about its middle, as Batch.cone's but with no base, which what it stands on hides.
+function elmSpike(s: Batch, x: number, y: number, z: number, r: number, h: number, c: number, rotX = 0, rotY = 0, rotZ = 0) {
+  const u = -h / 2 * Math.cos(rotX);
+  s.lathe("elmSpike", [[1, 0], [0, 1]], x - u * Math.sin(rotZ) * Math.cos(rotY), y + u * Math.cos(rotZ), z + u * Math.sin(rotZ) * Math.sin(rotY), r, h, c, 4, rotY, rotX, rotZ);
+}
+// A light: a bead of `n` sides above and as many below that shines in its own colour after dark, or its upper half (`half` 1).
+function elmBead(s: Batch, x: number, y: number, z: number, r: number, c: number, tag = -6, half = -1, n = 4) { const n0 = s.mark();
   s.aux.set(0, 0, tag);
-  for (let k = half; k < 2; k += 2) for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, b = a + Math.PI / 2; s.tri(x + Math.cos(a) * r, y, z + Math.sin(a) * r, x + Math.cos(b) * r, y, z + Math.sin(b) * r, x, y + k * r * 1.2, z, c, [Math.cos(a + 0.8), k, Math.sin(a + 0.8)], true); }
+  for (let k = half; k < 2; k += 2) for (let i = 0; i < n; i++) { const a = i * Math.PI * 2 / n, b = a + Math.PI * 2 / n, m = (a + b) / 2; s.tri(x + Math.cos(a) * r, y, z + Math.sin(a) * r, x + Math.cos(b) * r, y, z + Math.sin(b) * r, x, y + k * r * 1.2, z, c, [Math.cos(m), k, Math.sin(m)], true); }
   s.aux.set(0, 0, -1);
+  s.fineFrom(n0);
 }
 // A piece of the city's painted sheet (panel-mainstreet-elm-grove.ts), [x, y, w, h] in its pixels, on an
 // upright from (x0, z0) to (x1, z1) that faces (z0 - z1, x1 - x0).
@@ -59,42 +72,45 @@ function elmPic(s: Batch, x0: number, z0: number, x1: number, z1: number, y0: nu
   s.wall(x0, z0, x1, z1, y0, y1, 0xffffff, panelTile("mainstreet-elm-grove", "lit"), p[0] / 256, p[2] / 256, 1 - (p[1] + p[3]) / 152, p[3] / 152);
 }
 // A disc on an upright facing -z, or +z (`f` 1).
-function elmDisc(s: Batch, x: number, y: number, z: number, r: number, c: number, tag = -1, n = 8, f = -1) {
+function elmDisc(s: Batch, x: number, y: number, z: number, r: number, c: number, tag = -1, n = 8, f = -1) { const n0 = s.mark();
   const was = s.aux.z;
   s.aux.set(0, 0, tag);
   const P = (i: number): ElmP => [x + Math.cos((i + 0.5) * Math.PI * 2 / n) * r, y + Math.sin((i + 0.5) * Math.PI * 2 / n) * r, z];
   for (let i = 1; i + 1 < n; i++) s.tri(...P(0), ...P(i), ...P(i + 1), c, [0, 0, f], true);
   s.aux.set(0, 0, was);
+  s.fineFrom(n0);
 }
 // A square light facing -z.
-function elmGlow(s: Batch, x: number, y: number, z: number, h: number, c = ELM_LIGHT) { s.quad([x + h, y - h, z], [x - h, y - h, z], [x - h, y + h, z], [x + h, y + h, z], c, -6); }
+function elmGlow(s: Batch, x: number, y: number, z: number, h: number, c = ELM_LIGHT) { const n0 = s.mark(); s.quad([x + h, y - h, z], [x - h, y - h, z], [x - h, y + h, z], [x + h, y + h, z], c, -6); s.fineFrom(n0); }
 // Pennants along a front between x0 and x1, hung at y, facing -z.
-function elmPennants(s: Batch, x0: number, x1: number, y: number, z: number, n: number) {
+function elmPennants(s: Batch, x0: number, x1: number, y: number, z: number, n: number) { const n0 = s.mark();
   const w = (x1 - x0) / n;
   s.aux.set(0, 0, -6);
   for (let i = 0; i < n; i++) s.tri(x0 + w * (i + 0.12), y, z, x0 + w * (i + 0.88), y, z, x0 + w * (i + 0.5), y - 0.62, z, i % 2 ? ELM_GOLD : ELM_MAROON, [0, 0, -1], true);
   s.aux.set(0, 0, -1);
+  s.fineFrom(n0);
 }
 // A white cupola with a lit window each side, a copper cap and a gold ball, its foot at y.
 function elmCupola(s: Batch, x: number, y: number, z: number, k: number) {
   s.box(x, y + k * 0.25, z, k * 1.54, k * 0.5, k * 1.54, ELM_STONE);
-  s.box(x, y + k * 1.1, z, k * 1.15, k * 1.2, k * 1.15, ELM_WHITE);
+  elmSides(s, x, y + k * 1.1, z, k * 1.15, k * 1.2, k * 1.15, ELM_WHITE);
   const h = k * 0.585, w = k * 0.36;
   for (const [nx, nz] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) {
     const cx = x + nx * h, cz = z + nz * h, ux = nz * w, uz = -nx * w;
     s.quad([cx - ux, y + k * 0.65, cz - uz], [cx + ux, y + k * 0.65, cz + uz], [cx + ux, y + k * 1.55, cz + uz], [cx - ux, y + k * 1.55, cz - uz], 0xe8c070, -2);
   }
   s.cone(x, y + k * 2.15, z, k * 1.05, k * 0.95, ELM_COPPER, 4, 0, Math.PI / 4);
-  s.cone(x, y + k * 2.9, z, k * 0.14, k * 0.8, ELM_GOLD, 4);
+  elmSpike(s, x, y + k * 2.9, z, k * 0.14, k * 0.8, ELM_GOLD);
 }
 // A cloth on a slanting staff from a front at z, reaching out over the lawn or the pavement. It is in
 // the solid batch and still, since a waving one costs a draw call in each chunk with no signals.
-function elmFlag(s: Batch, x: number, y: number, z: number, c: number) {
+function elmFlag(s: Batch, x: number, y: number, z: number, c: number) { const n0 = s.mark();
   elmBar(s, [x, y, z], [x, y + 0.75, z - 1.3], 0.07, ELM_WHITE);
   for (const f of [-1, 1]) for (const [a, b, k] of [[0.25, 0.75, c], [0.75, 1.3, ELM_GOLD]]) {
     const P = (u: number, dy: number): ElmP => [x + f * 0.015 + (u - 0.25) * 0.15, y + u * 0.577 - dy, z - u];
     s.tri(...P(a, 0), ...P(b, 0), ...P(b, 0.8), k, [f, 0, 0]); s.tri(...P(a, 0), ...P(b, 0.8), ...P(a, 0.8), k, [f, 0, 0]);
   }
+  s.fineFrom(n0);
 }
 // Ivy up a front from its corner at x, spreading towards +x or -x (`d`).
 function elmIvy(s: Batch, x: number, z: number, d: number, top: number, rnd: () => number) {
@@ -139,7 +155,7 @@ function elmHouse(s: Batch, rnd: () => number, t: Trim, floors: number) {
   }
   // A porch on white posts, strung with lights, and over half of them a gable with a lit window.
   const y = CURB_H + 2.75;
-  for (const x of [x0 + 0.25, door - 1.35, door + 1.35, x1 - 0.25]) if (x > x0 + 0.2 && x < x1 - 0.2) col(x, y, 0.11);
+  for (const x of [x0 + 0.25, door - 1.35, door + 1.35, x1 - 0.25]) if (x > x0 + 0.2 && x < x1 - 0.2) { const n0 = s.mark(); s.tubeSeg(x, (CURB_H + y) / 2, front, 0.145, y - CURB_H, ELM_WHITE, 4, 0, 0, Math.PI / 4); s.fineFrom(n0); }
   s.boxR(cx, y + 0.36, z0 - 0.62, w + 0.3, 0.12, 1.6, k < 0.6 || elmSnowy() ? elmSlate(rnd) : ELM_MAROON, -0.28, 0, 0);
   s.span(x0 - 0.05, y, front - 0.1, x1 + 0.05, y + 0.22, front + 0.08, ELM_WHITE);
   const n = Math.round(w / 1.15);
@@ -166,7 +182,7 @@ function elmHall(s: Batch, rnd: () => number, t: Trim, use: string, wall: number
   const brick = wall === 0xd8cdb4 || wall === 0xc9b48e ? ELM_BRICK : wall;
   // Corner stones, standing on the course over the ground floor: a door may stand at a wall's very end.
   const foot = CURB_H + 4.3;
-  if (top > 6) for (const x of [x0 + 0.25, x1 - 0.25]) s.box(x, (foot + CURB_H + top) / 2, z0 + 0.12, 0.6, CURB_H + top - foot, 0.38, ELM_STONE);
+  if (top > 6) for (const x of [x0 + 0.25, x1 - 0.25]) { const n0 = s.mark(); s.box(x, (foot + CURB_H + top) / 2, z0 + 0.12, 0.6, CURB_H + top - foot, 0.38, ELM_STONE); s.fineFrom(n0); }
   if (use === "pavilion") {
     // A park's pavilion: a hipped slate roof with a cupola.
     const h = 2.2, cz = (z0 + z1) / 2, P: ElmP[] = [[x0 - 0.4, y + 0.6, z0 - 0.3], [x1 + 0.4, y + 0.6, z0 - 0.3], [x1 + 0.4, y + 0.6, z1 + 0.3], [x0 - 0.4, y + 0.6, z1 + 0.3]];
@@ -208,7 +224,7 @@ const ELM_TRIM: Record<string, TrimDrawer> = {
 // and on most of them a college banner that shines after dark.
 function elmLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   const L = Math.hypot(hx - x, hz - z) || 1, ux = (hx - x) / L, uz = (hz - z) / L, h = Math.abs(Math.sin((DC.cx * 60 + x) * 12.9898 + (DC.cz * 60 + z) * 78.233) * 43758.5453) % 1;
-  s.tubeSeg(x, 3.75, z, 0.1, 7.5, C.pole, 6); s.cyl(x, 0.5, z, 0.2, 0.8, C.pole, 6);
+  s.tubeSeg(x, 3.75, z, 0.1, 7.5, C.pole, 6); const n0 = s.mark(); s.cyl(x, 0.5, z, 0.2, 0.8, C.pole, 6); s.fineFrom(n0);
   elmBar(s, [x, 6.5, z], [hx, 7.75, hz], 0.11, C.pole); elmBar(s, [x, 7.4, z], [hx, 7.75, hz], 0.09, C.pole);
   s.aux.set(0, 0, -2); s.ico(hx, 7.3, hz, 0.36, 0xfff2cc); s.aux.set(0, 0, -1);
   s.cone(hx, 7.72, hz, 0.42, 0.3, C.pole, 6);
@@ -222,20 +238,22 @@ function elmLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
 // ---- recipes --------------------------------------------------------------------------------------
 // A painted owl's body and its breast and cap, by `c`. It has a face on each side, so that traffic sees
 // one whichever way it comes.
-const ELM_OWLS: [number, number][] = [[ELM_MAROON, ELM_GOLD], [ELM_GOLD, ELM_MAROON], [0x1f8f8a, 0xffe08a], [0x6a3fa0, 0xff9fc0], [0xe8622a, 0xfff0d0], [0x2a62c8, 0xf6f1e2], [0xf27fa8, 0x8c1f30], [0x3f9a3a, 0xf8e04a], [0xf6f1e2, 0x2a62c8], [0x2c3038, 0x46d0e0]];
+const ELM_OWLS: [number, number][] = [[ELM_MAROON, ELM_GOLD], [ELM_GOLD, ELM_MAROON], [0x1f8f8a, 0xffe08a], [0x6a3fa0, 0xff9fc0], [0xe8622a, 0xfff0d0], [0x2a62c8, 0xf6f1e2], [0xf27fa8, 0x8c1f30], [0x3f9a3a, 0xf8e04a], [0xf6f1e2, 0x2a62c8], [0x46d0e0, 0x2c3038]];
 function elmOwl(s: Batch, y: number, k: number, c: number) {
   const [body, trim] = ELM_OWLS[c % ELM_OWLS.length];
   elmClump(s, 0, y + k * 0.95, 0, k * 0.7, k * 0.95, k * 0.62, body, 0.3);
-  for (const f of [-1, 1]) elmClump(s, 0, y + k * 0.85, f * k * 0.2, k * 0.5, k * 0.68, k * 0.52, trim, 0.9);
   elmClump(s, 0, y + k * 2.05, 0, k * 0.72, k * 0.6, k * 0.6, body, 1.4);
+  const n0 = s.mark();
+  for (const f of [-1, 1]) elmClump(s, 0, y + k * 0.85, f * k * 0.2, k * 0.5, k * 0.68, k * 0.52, trim, 0.9, f);
   for (const e of [-1, 1]) {
-    s.cone(e * k * 0.5, y + k * 2.6, -k * 0.05, k * 0.2, k * 0.5, body, 4, 0, 0.4, -e * 0.25);
+    elmSpike(s, e * k * 0.5, y + k * 2.6, -k * 0.05, k * 0.2, k * 0.5, body, 0, 0.4, -e * 0.25);
     s.boxR(e * k * 0.7, y + k * 1.05, k * 0.05, k * 0.18, k * 1.15, k * 0.6, shade(body, 0.75), 0, 0, e * 0.16);
     for (const f of [-1, 1]) { elmDisc(s, e * k * 0.3, y + k * 2.08, f * k * 0.62, k * 0.31, 0xfff4c0, -6, 8, f); elmDisc(s, e * k * 0.28, y + k * 2.08, f * k * 0.65, k * 0.14, 0x14100c, -1, 6, f); }
   }
-  for (const f of [-1, 1]) s.cone(0, y + k * 1.82, f * k * 0.64, k * 0.13, k * 0.32, 0xf08a1c, 4, Math.PI);
-  s.box(0, y + k * 2.62, 0, k * 0.8, k * 0.2, k * 0.8, 0x23262c); s.box(0, y + k * 2.75, 0, k * 1.5, k * 0.08, k * 1.5, 0x23262c, 0.5);
-  elmBar(s, [0, y + k * 2.8, 0], [k * 0.75, y + k * 2.78, -k * 0.35], 0.06 * k, ELM_GOLD); s.box(k * 0.75, y + k * 2.55, -k * 0.35, k * 0.1, k * 0.45, k * 0.1, ELM_GOLD);
+  for (const f of [-1, 1]) elmSpike(s, 0, y + k * 1.82, f * k * 0.64, k * 0.13, k * 0.32, 0xf08a1c, Math.PI);
+  elmSides(s, 0, y + k * 2.62, 0, k * 0.8, k * 0.2, k * 0.8, 0x23262c); s.box(0, y + k * 2.75, 0, k * 1.5, k * 0.08, k * 1.5, 0x23262c, 0.5);
+  elmBar(s, [0, y + k * 2.8, 0], [k * 0.75, y + k * 2.78, -k * 0.35], 0.06 * k, ELM_GOLD); elmBar(s, [k * 0.75, y + k * 2.78, -k * 0.35], [k * 0.75, y + k * 2.32, -k * 0.35], 0.11 * k, ELM_GOLD);
+  s.fineFrom(n0);
 }
 const elmRing = (s: Batch, x: number, y: number, z: number, r: number, c: number) => {
   for (let i = 0; i < 7; i++) {
@@ -254,7 +272,11 @@ function elmFour(b: Batch, x: number, z: number, fn: (box: ElmSide) => void) {
 }
 // A disc on each of those sides, from its middle (`u` 0) out at n.
 function elmDial(b: Batch, x: number, y: number, z: number, n: number, r: number, c: number) {
-  for (let k = 0; k < 4; k++) b.cyl(x + Math.sin(k * Math.PI / 2) * n, y, z + Math.cos(k * Math.PI / 2) * n, r, 0.12, c, 14, k % 2 ? 0 : Math.PI / 2, k % 2 ? Math.PI / 2 : 0);
+  for (let k = 0; k < 4; k++) {
+    const q = Math.round(Math.sin(k * Math.PI / 2)), o = Math.round(Math.cos(k * Math.PI / 2)), m = n + 0.06;
+    const P = (i: number): ElmP => { const a = i * Math.PI / 7, u = Math.sin(a) * r; return [x + q * m + o * u, y + Math.cos(a) * r, z + o * m - q * u]; };
+    for (let i = 1; i < 13; i++) b.tri(...P(0), ...P(i), ...P(i + 1), c, [q, 0, o]);
+  }
 }
 const ELM_LIT = 0xffd488;
 // The towers rise through a hall's roof, so nothing of them but a plain shaft is drawn below 10 m. Each
@@ -317,7 +339,7 @@ function elmBasket(b: Batch, y: number, r: number) {
 // Where the balloons ride at their tethers, over the blocks beside the streets the trucks drive most. Each
 // sways about its place and turns, and kind k of the three has every third place.
 const ELM_AIR: [number, number][] = [
-  [260, -568], [152, -568], [272, -448], [32, -436], [332, -628], [80, -40], [-88, -436], [152, -436], [-196, -436], [-268, -496], [224, -496], [56, 92], [392, -688], [44, 416], [-148, -184], [-28, -64], [224, -676], [-88, -304], [104, 20], [332, -520], [464, -628], [-64, -160], [-208, -88], [140, -628], [212, -568], [-328, -508], [-196, -268], [92, -508], [380, -604], [-40, 44],
+  [260, -568], [152, -568], [272, -448], [32, -436], [332, -628], [80, -40], [-88, -436], [152, -436], [-196, -436], [-268, -496], [224, -496], [56, 92], [392, -688], [44, 416], [-136, -182], [-28, -64], [224, -676], [-88, -304], [104, 20], [332, -520], [464, -628], [-64, -160], [-208, -88], [140, -628], [212, -568], [-328, -508], [-196, -268], [92, -508], [380, -604], [-40, 44],
 ];
 const elmAir = (k: number): Pick<CityMover, "n" | "pose"> => ({ n: Math.ceil((ELM_AIR.length - k) / 3), pose(t, i, p) {
   const j = i * 3 + k, [x, z] = ELM_AIR[j];
@@ -351,10 +373,10 @@ export const ELM_DRESS: CityDress = {
     elmTree(r, g, s, rnd) {
       const n = r.n as number, sg = Math.sign(n), a = Math.abs(n), out = r.out as number, up = r.h as number, greens = CS.trees.greens, c = greens[(r.g as number) % greens.length], bare = BARE.includes(c);
       pavementObstacle(0, n, 0.45, PK.tree);
-      g.box(0, CURB_H + 0.0125, n, 1.4, 0.025, 1.4, 0x5a4a38);
+      g.quad([-0.7, CURB_H + 0.025, n + 0.7], [0.7, CURB_H + 0.025, n + 0.7], [0.7, CURB_H + 0.025, n - 0.7], [-0.7, CURB_H + 0.025, n - 0.7], 0x5a4a38, -1); g.fineFrom(g.mark() - 6);
       const y = CURB_H, bark = C.trunk, A = 5.3, B = a + out, m = (A + B) / 2, R = (B - A) / 2, q = rnd() * 3, at = (k: number) => sg * (m + k * R);
       s.tubeSeg(0, y + 2.6, n, 0.21, 5.2, bark, 5, 0, 0, q);
-      s.aux.set(0, 0, -6); s.tubeSeg(0, y + 1.7, n, 0.26, 0.4, ELM_GOLD, 5, 0, 0, q); s.aux.set(0, 0, -1);
+      s.aux.set(0, 0, -6); const n0 = s.mark(); s.tubeSeg(0, y + 1.7, n, 0.26, 0.4, ELM_GOLD, 5, 0, 0, q); s.fineFrom(n0); s.aux.set(0, 0, -1);
       for (const [x, k] of [[-2.8, -0.3], [2.8, 0.2], [-0.9, 0.55], [1, -0.5]]) elmBar(s, [0, y + 4.8, n], [x, up - 1.2, at(k)], 0.34, bark);
       if (bare) {
         // Bare twigs with snow along their tops, and snow swept to the pavement's two edges.
@@ -364,18 +386,18 @@ export const ELM_DRESS: CityDress = {
         // (Lower on the pavement's side, and clear of the road's middle, where the high camera rides.)
         const d = rnd() * 0.4, l = shade(c, 1.12);
 // Lights lie on the crown, since the high camera looks down on it.
-        for (const [x, e, k] of [[-4.4, 0.1, -0.3], [-2.2, 0.75, 0.45], [0.2, 1.75, -0.2], [2.4, 0.95, 0.5], [4.5, 0.2, -0.1]]) elmBead(s, x, up + e, at(k), 0.22, x > 0 && x < 3 ? 0xff8a5a : ELM_LIGHT, -6, 1);
+        for (const [x, e, k] of [[-4.4, 0.1, -0.3], [-2.2, 0.75, 0.45], [0.2, 1.75, -0.2], [2.4, 0.95, 0.5], [4.5, 0.2, -0.1]]) elmBead(s, x, up + e, at(k), 0.23, x > 0 && x < 3 ? 0xff8a5a : ELM_LIGHT, -6, 1, 3);
         elmClump(s, -3, up - 0.9 + d, at(0.12), 2.6, 1.5, R * 0.86, shade(c, 0.94), q);
         elmClump(s, 3, up - 0.7 - d, at(0.05), 2.6, 1.5, R * 0.92, c, q + 1);
         elmClump(s, 0.2, up + 0.5, at(0), 3, 1.3, R * 0.98, l, q + 2);
       }
-      if (r.lit) for (const x of [-2.2, 0.2, 2.5]) { const z = at(x > 0 ? -0.2 : -0.5), ly = up - 2.3 - Math.abs(x) * 0.1; elmBar(s, [x, up - 1, z], [x, ly, z], 0.03, bark); elmBead(s, x, ly - 0.2, z, 0.27, x > 2 ? 0xff7a5a : ELM_LIGHT); }
+      if (r.lit) for (const x of [-2.2, 0.2, 2.5]) { const z = at(x > 0 ? -0.2 : -0.5), ly = up - 2.3 - Math.abs(x) * 0.1; elmSpike(s, x, (up - 1 + ly) / 2, z, 0.025, up - 1 - ly, bark, Math.PI); elmBead(s, x, ly - 0.2, z, 0.27, x > 2 ? 0xff7a5a : ELM_LIGHT); }
       overhead(-5.9, sg * A, 5.9, sg * B);
     },
     elmOwl(r, _g, s) {
       const k = (r.size as number | undefined) ?? 1;
       pavementObstacle(0, 0, 0.75 * k);
-      s.box(0, CURB_H + 0.25 * k, 0, 1.5 * k, 0.5 * k, 1.5 * k, ELM_STONE); s.box(0, CURB_H + 0.3 * k, -0.77 * k, 0.9 * k, 0.25 * k, 0.06 * k, ELM_GOLD);
+      s.box(0, CURB_H + 0.25 * k, 0, 1.5 * k, 0.5 * k, 1.5 * k, ELM_STONE); s.quad([0.45 * k, CURB_H + 0.175 * k, -0.79 * k], [-0.45 * k, CURB_H + 0.175 * k, -0.79 * k], [-0.45 * k, CURB_H + 0.425 * k, -0.79 * k], [0.45 * k, CURB_H + 0.425 * k, -0.79 * k], ELM_GOLD, -1);
       s.aux.set(0, 0, -6); elmOwl(s, CURB_H + 0.5 * k, 0.8 * k, r.c as number); s.aux.set(0, 0, -1);   // (It shines after dark as a paper lantern does.)
     },
     elmString(r, _g, s) {
@@ -383,7 +405,7 @@ export const ELM_DRESS: CityDress = {
       stringAcross(s, half, 7.5, C.pole, r.kind ? { hang: ["bulb", "lantern", "bulb"], colors: [0xffd27a, 0xff5a4a, 0xffd27a, 0xffb02e], every: 1.25, sag: 0.45, size: 0.55 } : { hang: ["pennant", "pennant", "bulb"], colors: [ELM_MAROON, ELM_GOLD, 0xffd27a, ELM_GOLD, ELM_MAROON, 0xffd27a], every: 0.85, sag: 0.5 });
     },
     elmRack(r, _g, s, rnd) {
-      const n = r.n as number;
+      const n = r.n as number, n0 = s.mark();
       pavementObstacle(0, 0, 1.15);
       for (let i = 0; i < n; i++) {
         const z = (i - (n - 1) / 2) * 0.55, c = [0xe23c3c, 0x2a7ad0, 0xf0b82e, 0x2fa05a, 0xf27fa8][Math.floor(rnd() * 5)], y = CURB_H + 0.38;
@@ -391,10 +413,11 @@ export const ELM_DRESS: CityDress = {
         elmBar(s, [-0.52, y, z], [-0.18, y + 0.52, z], 0.07, c); elmBar(s, [-0.18, y + 0.52, z], [0.4, y + 0.55, z], 0.07, c); elmBar(s, [0.4, y + 0.6, z], [0.52, y, z], 0.07, c); elmBar(s, [-0.1, y, z], [0.4, y + 0.5, z], 0.07, c); elmBar(s, [-0.52, y, z], [-0.1, y, z], 0.06, c);
         s.box(-0.2, y + 0.66, z, 0.3, 0.09, 0.14, 0x2a2420); s.box(0.38, y + 0.72, z, 0.08, 0.06, 0.5, 0x2a2420);
       }
+      s.fineFrom(n0);
     },
     elmKiosk(_r, _g, s) {
       pavementObstacle(0, 0, 0.8);
-      s.cyl(0, CURB_H + 1.45, 0, 0.62, 2.9, 0x1f5a44, 8); s.cyl(0, CURB_H + 0.2, 0, 0.75, 0.4, ELM_STONE, 8);
+      s.tubeSeg(0, CURB_H + 1.45, 0, 0.62, 2.9, 0x1f5a44, 8); s.cyl(0, CURB_H + 0.2, 0, 0.75, 0.4, ELM_STONE, 8);
       const P = [ELM_PIC.go, ELM_PIC.jazz, ELM_PIC.books, ELM_PIC.owl];
       for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, c = Math.cos(a), q = Math.sin(a), n = 0.68, w = 0.55; elmPic(s, c * n + q * w, q * n - c * w, c * n - q * w, q * n + c * w, CURB_H + 0.85, CURB_H + 2.5, P[i]); }
       s.aux.set(0, 0, -2); s.cyl(0, CURB_H + 2.98, 0, 0.72, 0.18, 0xfff0c0, 8); s.aux.set(0, 0, -1);
@@ -414,10 +437,12 @@ export const ELM_DRESS: CityDress = {
     // A star in a ring, laid in the pavement where the crews work. It shines after dark.
     elmPave(r, g) {
       const P = (a: number, q: number, y: number) => [Math.cos(a) * q, CURB_H + y, Math.sin(a) * q], c = r.c ? [ELM_GOLD, ELM_MAROON] : [ELM_MAROON, ELM_GOLD], up: ElmP = [0, 1, 0];
-      g.aux.set(0, 0, -6);
-      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, b = a + Math.PI / 4; g.tri(0, CURB_H + 0.014, 0, ...P(a, 1.15, 0.014) as ElmP, ...P(b, 1.15, 0.014) as ElmP, c[1], up, true); g.tri(0, CURB_H + 0.026, 0, ...P(a, 1, 0.026) as ElmP, ...P(b, 1, 0.026) as ElmP, shade(c[0], 0.85), up, true); }
-      for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; g.tri(0, CURB_H + 0.038, 0, ...P(a, i % 2 ? 0.34 : 0.86, 0.038) as ElmP, ...P(a + Math.PI / 5, i % 2 ? 0.86 : 0.34, 0.038) as ElmP, c[1], up, true); }
+      const n0 = g.mark(); g.aux.set(0, 0, -6);
+      for (const [q, y, k] of [[1.15, 0.014, c[1]], [1, 0.026, shade(c[0], 0.85)]]) for (let i = 1; i < 7; i++) g.tri(...P(0, q, y) as ElmP, ...P(i * Math.PI / 4, q, y) as ElmP, ...P((i + 1) * Math.PI / 4, q, y) as ElmP, k, up, true);
+      // (Three triangles laid over each other make the star: each spans two of its points and the notch across from them.)
+      for (const i of [1, 3, 5]) g.tri(...P((i - 2) * Math.PI / 5, 0.86, 0.038) as ElmP, ...P((i + 2) * Math.PI / 5, 0.86, 0.038) as ElmP, ...P((i + 5) * Math.PI / 5, 0.34, 0.038) as ElmP, c[1], up, true);
       g.aux.set(0, 0, -1);
+      g.fineFrom(n0);
     },
     // A dock's front: a poster on each door no truck uses, the college's name over the others, banners between the doors over an owl on the platform's face, and lanterns over them.
     elmDock(r, _g, s) {
@@ -444,7 +469,7 @@ export const ELM_DRESS: CityDress = {
     },
     elmGate(_r, _g, s, rnd) {
       pavementObstacle(0, 0, 0.8);
-      s.box(0, CURB_H + 1.7, 0, 1.1, 3.4, 1.1, ELM_BRICK); s.box(0, CURB_H + 3.5, 0, 1.35, 0.25, 1.35, ELM_STONE); s.box(0, CURB_H + 0.2, 0, 1.3, 0.4, 1.3, ELM_STONE);
+      elmSides(s, 0, CURB_H + 1.7, 0, 1.1, 3.4, 1.1, ELM_BRICK); s.box(0, CURB_H + 3.5, 0, 1.35, 0.25, 1.35, ELM_STONE); s.box(0, CURB_H + 0.2, 0, 1.3, 0.4, 1.3, ELM_STONE);
       elmBead(s, 0, CURB_H + 4.1, 0, 0.42, 0xfff0c0, -2);
       elmPic(s, 0.42, -0.57, -0.42, -0.57, CURB_H + 0.9, CURB_H + 3.0, elmBanner(Math.floor(rnd() * 4)));
     },

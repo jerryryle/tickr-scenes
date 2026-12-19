@@ -34,8 +34,9 @@ D.edit((r, { street }) => {
   were.push([street.id, s, n]);
   return false;
 });
-// None stands within 4.5 m of a corner, where a camera that waits for a turning truck would look past its trunk.
-const byCorner = (id: number, s: number) => [2 * id, 2 * id + 1].some((f) => { const [a0, a1] = D.span(f); return Math.abs(s - G.streets[id].len / 2) > Math.abs(a1 - a0) / 2 - 4.5; });
+// None stands within 4.5 m of a corner, or 7 m on a busy street, where a camera that waits for a turning truck would look past its trunk.
+const busy = new Set(D.busiest(250).map(([st]) => st.id));
+const byCorner = (id: number, s: number) => [2 * id, 2 * id + 1].some((f) => { const [a0, a1] = D.span(f); return Math.abs(s - G.streets[id].len / 2) > Math.abs(a1 - a0) / 2 - (busy.has(id) || tunnel.has(id) ? 7 : 4.5); });
 for (const [id, s, n] of were) if (!byCorner(id, s)) elm(id, s, n, tunnel.has(id));
 D.clear(0, 0, 1);   // (It gathers the doors and the crews' work areas.)
 const { doors, areas } = D as any as { doors: { x: number; z: number; nx: number; nz: number; half: number }[]; areas: { zones: { face: number; lo: number; hi: number }[] } };
