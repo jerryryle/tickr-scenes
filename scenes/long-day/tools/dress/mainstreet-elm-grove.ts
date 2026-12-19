@@ -34,8 +34,9 @@ D.edit((r, { street }) => {
   were.push([street.id, s, n]);
   return false;
 });
-// (None stands by a junction, where a camera that waits for a turning truck would look past its trunk.)
-for (const [id, s, n] of were) if (s > 12 && s < G.streets[id].len - 12) elm(id, s, n, tunnel.has(id));
+// None stands within 4.5 m of a corner, where a camera that waits for a turning truck would look past its trunk.
+const byCorner = (id: number, s: number) => [2 * id, 2 * id + 1].some((f) => { const [a0, a1] = D.span(f); return Math.abs(s - G.streets[id].len / 2) > Math.abs(a1 - a0) / 2 - 4.5; });
+for (const [id, s, n] of were) if (!byCorner(id, s)) elm(id, s, n, tunnel.has(id));
 D.clear(0, 0, 1);   // (It gathers the doors and the crews' work areas.)
 const { doors, areas } = D as any as { doors: { x: number; z: number; nx: number; nz: number; half: number }[]; areas: { zones: { face: number; lo: number; hi: number }[] } };
 // Whether a place `s` along street `id` is by a stop, where a camera at the far kerb looks at the truck.
@@ -45,7 +46,7 @@ for (const id of tunnel) {
   const st = G.streets[id], n = st.half - st.kerb + 0.75;
   for (const sg of [-1, 1]) for (let s = 14; s < st.len - 14; s += 0.5) {
     const L = elms.get(id) ?? [], [x, z] = D.onStreet(id, s, sg * n);
-    if (L.some(([u, q]) => q === sg && Math.abs(u - s) < 13) || byStop(id, s) || !D.fits(x, z) || !D.clear(x, z, 0.45)) continue;
+    if (L.some(([u, q]) => q === sg && Math.abs(u - s) < 13) || byCorner(id, s) || byStop(id, s) || !D.fits(x, z) || !D.clear(x, z, 0.45)) continue;
     D.stand(x, z, 0.45); elm(id, s, sg * n, true);
   }
 }

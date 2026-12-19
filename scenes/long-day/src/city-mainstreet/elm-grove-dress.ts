@@ -321,7 +321,7 @@ const ELM_AIR: [number, number][] = [
 ];
 const elmAir = (k: number): Pick<CityMover, "n" | "pose"> => ({ n: Math.ceil((ELM_AIR.length - k) / 3), pose(t, i, p) {
   const j = i * 3 + k, [x, z] = ELM_AIR[j];
-  p.x = x + Math.sin(t * 0.21 + j) * 3; p.z = z + Math.cos(t * 0.17 + j * 2) * 3; p.y = 23 + (j * 5) % 4 + Math.sin(t * 0.3 + j) * 1.6; p.yaw = t * 0.16 + j; p.roll = Math.sin(t * 0.5 + j) * 0.05;
+  p.x = x + Math.sin(t * 0.21 + j) * 3; p.z = z + Math.cos(t * 0.17 + j * 2) * 3; p.y = 19.5 + (j * 5) % 3 + Math.sin(t * 0.3 + j) * 1.2; p.scale = 0.75; p.yaw = t * 0.16 + j; p.roll = Math.sin(t * 0.5 + j) * 0.05;
 } });
 // The college band, in ranks of three, marches round a ring on each of these lawns: its middle and radius.
 export const ELM_LAWNS = [[-132, -340, 6], [-187.6, -515.4, 5.6], [228, 76, 6], [-84, -80, 6], [-36, -196, 4.6], [262, -516, 4.4]];
