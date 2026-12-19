@@ -163,7 +163,7 @@ function pviMotel(r: Recipe, s: Batch, rnd: () => number, t: Trim) {
       if (i) { pviSlab(s, W, 0.1, y - 0.16, L - 0.1, y, 0.02, 1.25, PVI.white); pviSlab(s, W, 0.1, y + 0.85, L - 0.1, y + 0.97, 1.15, 1.25, PVI.white); pviRect(s, W, 0.1, y + 0.1, L - 0.1, y + 0.75, 1.2, PVI_PAINT[(e0 + i) % 6]); }
       for (let j = 0; j < m; j++) { if (!i && j === mid) continue; const u = L * (j + 0.5) / m, c = PVI_PAINT[(e0 + i + j) % 5]; pviRect(s, W, u - 0.6, y + 0.02, u + 0.6, y + 2.35, 0.07, c, true); pviFan(s, W, pviOval(u, y + 1.65, 0.34, 0.34, 4), 0.11, PVI.warm, true); }
     }
-    for (const u of [0.2, L / 3, 2 * L / 3, L - 0.2]) { const [x, , z] = W.at(u, 0, 1.2); s.box(x, (CURB_H + t.top) / 2, z, 0.14, t.top - CURB_H, 0.14, PVI.white); }
+    for (const u of [0.2, L / 3, 2 * L / 3, L - 0.2]) { const [x, , z] = W.at(u, 0, 1.2); s.tubeSeg(x, (CURB_H + t.top) / 2, z, 0.1, t.top - CURB_H, PVI.white, 4, 0, 0, Math.PI / 4); }
     pviSlab(s, W, 0, t.top - 0.02, L, t.top + 0.5, 0.03, 1.6, PVI.white); pviRect(s, W, 0, t.top + 0.05, L, t.top + 0.36, 1.63, PVI_PAINT[e0], true);
   }
 }
@@ -208,10 +208,12 @@ function pviTower(r: Recipe, s: Batch, rnd: () => number, t: Trim) {
 
 // ---- the streetlight --------------------------------------------------------------------------------
 // A white mast under a wide coloured saucer with a ring of light, its arm to a smaller saucer over the road.
+// A cone on its point, for lathe: open at the top, where something hides the inside.
+const PVI_TIP = [[0, 0], [1, 1]] as const;
 function pviLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   const c = PVI_PAINT[Math.floor(pviHash(x, z) * 5)];
   s.tubeSeg(x, 3.9, z, 0.1, 7.6, PVI.white, 5); s.span(Math.min(x, hx) - 0.05, 7.5, Math.min(z, hz) - 0.05, Math.max(x, hx) + 0.05, 7.62, Math.max(z, hz) + 0.05, PVI.white);
-  s.cone(hx, 7.6, hz, 0.75, 0.34, c, 6); pviGlow(s, () => s.cone(hx, 7.36, hz, 0.6, 0.14, 0xfff0d0, 6, Math.PI), -2);
+  s.cone(hx, 7.6, hz, 0.75, 0.34, c, 6); pviGlow(s, () => s.lathe("pviTip", PVI_TIP, hx, 7.29, hz, 0.6, 0.14, 0xfff0d0, 6), -2);
   pviGlow(s, () => s.cone(x, 8.0, z, 0.95, 0.4, c, 6));
 }
 
@@ -292,7 +294,7 @@ const PVI_DRAWS: Record<string, Drawer> = {
     pavementObstacle(0, 0, 0.45, PK.tree);
     const date = v === 1, R = date ? 2.5 : 1.9, n = date ? 8 : 7, w = date ? 0.26 : 0.17, top = y + h, q = rnd() * 6;
     pviGlow(s, () => s.tubeSeg(0, y + h * 0.22, 0, w * 1.1, h * 0.44, PVI.skirt, 4, 0, 0, q)); s.tubeSeg(0, y + h * 0.7, 0, w, h * 0.56, 0x9a7448, 4, 0, 0, q);
-    if (!date) s.cone(0, top - 0.75, 0, 0.62, 1.5, 0xb98f58, 4, Math.PI, q);
+    if (!date) s.lathe("pviTip", PVI_TIP, 0, top - 1.5, 0, 0.62, 1.5, 0xb98f58, 4, q);
     for (let i = 0; i < n; i++) {
       const a = q + i / n * PVI_TAU, e = i % 2 ? 0.55 : 0.05, c = Math.cos(a), d = Math.sin(a), m = [c * R * 0.5, top + 0.35 + e, d * R * 0.5], t = [c * R, top - 0.75 + e, d * R], k = date ? 0.34 : 0.42;
       const A = [m[0] - d * k, m[1] - 0.1, m[2] + c * k], B = [m[0] + d * k, m[1] - 0.1, m[2] - c * k];
@@ -355,8 +357,8 @@ const pviBoard = (r: Recipe): [number, number, number] => [-(r.w as number) / 2 
 const pviOut = (r: Recipe, x: number, z: number) => { const [ox, oz, a] = r.at!, c = Math.cos(a), s = Math.sin(a); return [ox + c * x + s * z, oz - s * x + c * z]; };
 // A cabin of the Skyride: a round pod on its hanger, striped, with lit windows.
 function pviCabin(b: Batch, c: number) {
-  b.box(0, -0.6, 0, 0.12, 1.5, 0.12, PVI.white); b.cone(0, -1.55, 0, 1.75, 0.7, PVI.white, 8); pviGlow(b, () => { b.tubeSeg(0, -3.3, 0, 1.45, 0.9, c, 8); b.tubeSeg(0, -2.35, 0, 1.3, 1.0, PVI.warm, 8); b.cone(0, -3.95, 0, 1.4, 0.5, c, 8, Math.PI); });
-  for (let i = 0; i < 5; i++) { const a = i * 1.2566; b.box(Math.cos(a) * 1.38, -2.35, Math.sin(a) * 1.38, 0.14, 1.0, 0.14, PVI.white); }
+  b.box(0, -0.6, 0, 0.12, 1.5, 0.12, PVI.white); b.cone(0, -1.55, 0, 1.75, 0.7, PVI.white, 8); pviGlow(b, () => { b.tubeSeg(0, -3.3, 0, 1.45, 0.9, c, 8); b.tubeSeg(0, -2.35, 0, 1.3, 1.0, PVI.warm, 8); b.lathe("pviTip", PVI_TIP, 0, -4.2, 0, 1.4, 0.5, c, 8); });
+  for (let i = 0; i < 5; i++) { const a = i * 1.2566; b.tubeSeg(Math.cos(a) * 1.38, -2.35, Math.sin(a) * 1.38, 0.1, 1, PVI.white, 4); }
 }
 const pviPools = (plan: CityPlan) => [...plan.contents?.blocks.values() ?? []].flat().filter((r) => r.k === "pviPool");
 
