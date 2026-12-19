@@ -400,6 +400,29 @@ that carry them, and the peak triangles and draw calls beside the city's saved b
 is played through tick by tick between its moments, so a moment has the camera, the shot and the counts
 that playing the visit has there.
 
+#### Fogcrest
+
+Fogcrest is a misty town of tall painted houses round a red bridge, with paintings and stained glass
+at the height of a truck. Its ironwork is all in the bridge's red, and its sign is a rising sun.
+
+1. **Trim and lamps** are on every street. Houses have a bay window under a steep gable with a sun in
+   it, and flower boxes on the ground floor. Shops have a name board, a row of stained glass and a
+   picture in each window. Docks have a painting on every door that no truck uses, and works and dock
+   walls have paintings from 1 m up. The suns, the glass and the paintings shine after dark.
+2. **Recipes** follow the streets the truck drives most: paper fish strung over the road, small
+   towers of the red bridge, tubs of hydrangeas, pictures set in the pavement, whales clipped from
+   hedges, and whales, cupolas and octopuses on the flat roofs. `fogSide` gives a front to the other
+   street walls of a corner building. It is also the front of the shops in `FOG_FULL`, whose chunks
+   have no triangles left for trim.
+3. **Landmarks** stand where `FOG_AT` in `src/city-coastal/fogcrest-look.ts` says: the red bridge, the
+   glasshouse, the striped mast, the foghorn and the giant octopus. The bridge crosses the river on
+   Octavia Ave, the avenue the truck drives most. Its towers and cables are a landmark, and its
+   girders and railings are a recipe of its street (`fogBridge`).
+4. **Movers** are seven paper whales that swim over two long avenues and climb over the bridge, paper
+   jellyfish, the carousel of whales and two serpents that swim in rings on the river.
+5. **Mist** is thin (`FOG_LOOK.mist`) and lies on the streets in the early morning and the evening.
+   The skyline stands in a bank of mist, with a larger red bridge on two sides, and is lit after dark.
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in

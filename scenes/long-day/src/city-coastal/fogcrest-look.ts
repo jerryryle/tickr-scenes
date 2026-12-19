@@ -14,7 +14,7 @@ export const FOG_LOOK: CityLook = {
   },
   roofs: [0x3d424b, 0x4d3a3f, 0x46545a], gables: [0x3d424b, 0x55343f, 0x2a5a5c, 0x7a3040],
   awnings: [0x9c2438, 0x1f6f70, 0xf0e2c0, 0xd8a53a],
-  trees: { kinds: ["broad", "conifer", "conifer"], greens: [0x3f8050, 0x24603f, 0x7a5cc0], seasons: { spring: [0xe89ac0, 0x24603f, 0x58a060], autumn: [0xd8702c, 0x24603f, 0xc0384a] } },
+  trees: { kinds: ["broad", "conifer", "conifer"], greens: [0x3f8050, 0x24603f, 0x3a8a94], seasons: { spring: [0xe89ac0, 0x24603f, 0x58a060], autumn: [0xd8702c, 0x24603f, 0xc0384a] } },
   grass: 0x4f9450, pavers: 0xa39aa0,
   sky: 0x3f86d0, backdropColor: 0x6f8fa8, neon: 0, fireEscapes: false,
   weather: { fog: 0.4, rain: 0.6, storm: 0.5 },
@@ -30,6 +30,10 @@ export const FOG_AT = {
   jelly: [[-21, -262], [39, -262], [-51, -231], [9, -350], [-51, 580], [-110, 600], [300, 655], [480, 590], [-180, -700], [9, -600]],
 };
 
+// The rows of shops, by the x of their frames, in the chunks whose stock buildings take all the
+// triangles that trim may have (contents.ts TRIM_FULL). Their fronts are recipes of the city's own.
+export const FOG_FULL = [145.79, 501.63, 144.43, -318.03, 140.45, -291, 149.83, -575.11, 137.31, -167.62, -209.92, 547.11, 559.11];
+
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
 // name starts with "fog" and then a capital.
 export const FOG_FIELDS: Record<string, string[]> = {
@@ -37,6 +41,7 @@ export const FOG_FIELDS: Record<string, string[]> = {
   fogShoal: ["half", "c"],           // paper fish and whales on a string across a street
   fogPortal: ["half"],               // a small red bridge's tower over a street, its cables strung with bulbs
   fogTub: ["c"],                     // a tub of hydrangeas and a globe lamp on the pavement
+  fogWalk: ["f"],                    // a picture set in the pavement
   fogGarden: ["n", "c"],             // hydrangeas behind a red railing, n m long
   fogTopiary: ["c"],                 // a hedge clipped into a whale
   fogRoof: ["what", "y"],            // a thing on a flat roof, y m up

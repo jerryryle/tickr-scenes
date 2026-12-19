@@ -1,6 +1,6 @@
 // Fogcrest's dressing script (make dress CITY=coastal-fogcrest): what it puts on the streets and blocks of
 // its stock files. tools/dress/kit.ts has what it is written with.
-import { FOG_AT } from "../../src/city-coastal/fogcrest-look.ts";
+import { FOG_AT, FOG_FULL } from "../../src/city-coastal/fogcrest-look.ts";
 import { dresser } from "./kit.ts";
 
 const D = await dresser("coastal-fogcrest");
@@ -33,28 +33,31 @@ console.log(`${n} shoals and ${m} portals`);
 
 // On the busiest pavements: tubs of hydrangeas. Behind them: hydrangeas behind a railing, and in the
 // wider open places a whale clipped from a hedge.
-let tubs = 0, beds = 0, whales = 0;
+let walks = 0, tubs = 0, beds = 0, whales = 0;
 for (const [st] of busy) for (const f of [2 * st.id, 2 * st.id + 1]) {
   const block = D.blocks.find((b) => b.b.faces.includes(f));
   if (!block?.b.inCity || block.b.water || !D.G.hasFrontage(f)) continue;
   for (const [x, z, rot] of D.kerbSpots(f, { r: 0.62, every: 17, max: 3 })) { D.addToStreet(st.id, "fogTub", [x, z, rot], { c: [0x5a7cf0, 0xa06ae8, 0xf07ab0, 0x58b8e8][tubs++ % 4] }); }
+  for (const [x, z, rot] of D.kerbSpots(f, { r: 1.2, out: st.kerb - 1.6, every: 13, max: 4 })) D.addToStreet(st.id, "fogWalk", [x, z, rot], { f: walks++ % 3 });
   const wide = D.strips(f, { depth: 6.2, min: 6.4, from: 0.4 })[0];
   if (wide && whales < 60) { D.addToBlock(block.id, "fogTopiary", wide.at, { c: whales++ % 4 }); continue; }
   for (const s of D.strips(f, { depth: 1.3, min: 3, from: 0.1 }).slice(0, 2)) { D.addToBlock(block.id, "fogGarden", s.at, { n: Math.min(9, Math.round(s.len * 10) / 10), c: beds++ % 4 }); }
 }
-console.log(`${tubs} tubs, ${beds} beds and ${whales} whales`);
+console.log(`${walks} pictures in the pavement, ${tubs} tubs, ${beds} beds and ${whales} whales`);
 
 // The side walls of corner buildings that stand on another street near where the truck goes. The trim
 // dresses a building's front alone (src/contents.ts frontOf).
 let sides = 0;
 for (const b of D.buildings("lotBuilding")) {
   const r = b.r as any; if (!["shop", "house", "tower"].includes(r.use)) continue;
-  const [x0, z0, x1, z1] = r.rect as number[], [ox, oz, a] = r.at as number[], c = Math.cos(a), s = Math.sin(a), w = z1 - z0, zm = (z0 + z1) / 2;
-  for (const k of [-1, 1]) {
-    const at = (out: number, along: number) => { const u = (k < 0 ? x0 : x1) + k * out, v = zm + along; return [ox + c * u + s * v, oz - s * u + c * v] as const; };
-    const open = [1, 2.5, 4].every((o) => [-0.3, 0, 0.3].every((f) => { const [x, z] = at(o, f * w); return D.topAt(x, z) < 3; })), [x, z] = at(0, 0);
-    if (w < 5 || !open || !(D.nearShare(...at(8, 0), 24) > 0)) continue;
-    D.addToBlock(b.block.id, "fogSide", [x, z, a - k * Math.PI / 2], { w: Math.round(w * 100) / 100, use: r.use === "house" ? "house" : "shop",
+  const [x0, z0, x1, z1] = r.rect as number[], [ox, oz, a] = r.at as number[], c = Math.cos(a), s = Math.sin(a), zm = (z0 + z1) / 2;
+  if (r.use !== "house" && FOG_FULL.includes(ox)) D.addToBlock(b.block.id, "fogSide", [ox + c * (x0 + x1) / 2 + s * z0, oz - s * (x0 + x1) / 2 + c * z0, a], { w: Math.round((x1 - x0) * 100) / 100, use: "shop", top: r.use === "tower" ? 5.75 : Math.round((4.35 + 3.4 * (r.floors - 1)) * 100) / 100 });
+  for (const k of [-1, 1, 0]) {
+    // (0: its back. Each goes over the wall as its drawer faces, local -z outward.)
+    const w = k ? z1 - z0 : x1 - x0, at = (out: number, along: number) => { const u = k ? (k < 0 ? x0 : x1) + k * out : (x0 + x1) / 2 + along, v = k ? zm + along : z1 + out; return [ox + c * u + s * v, oz - s * u + c * v] as const; };
+    const open = [1.2, 2.5, 4].every((o) => [-0.3, 0, 0.3].filter((f) => { const [x, z] = at(o, f * w); return D.topAt(x, z) < 3; }).length > 1), [x, z] = at(0, 0);
+    if (w < 4.2 || !open || !(D.nearShare(...at(8, 0), 24) > 0)) continue;
+    D.addToBlock(b.block.id, "fogSide", [x, z, k ? a - k * Math.PI / 2 : a + Math.PI], { w: Math.round(w * 100) / 100, use: r.use === "house" ? "house" : "shop",
       top: Math.round((r.use === "tower" ? 5.75 : r.use === "house" ? 0.15 + 3.1 * r.floors : 4.35 + 3.4 * (r.floors - 1)) * 100) / 100 }); sides++;
   }
 }
