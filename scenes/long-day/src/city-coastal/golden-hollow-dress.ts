@@ -112,11 +112,16 @@ function golBoard(s: Batch, x: number, y: number, z: number, w: number, f: numbe
   const h = w * 76 / 128;
   s.quad([x + w / 2, y - h / 2, z], [x - w / 2, y - h / 2, z], [x - w / 2, y + h / 2, z], [x + w / 2, y + h / 2, z], 0xffffff, panelTile("coastal-golden-hollow", show, f));
 }
+// A painted base along a wall at z, rust under a cream line, from x0 to x1.
+function golBase(s: Batch, x0: number, x1: number, z: number, c: number) {
+  if (x1 - x0 < 0.5) return;
+  for (const [a, b, q] of [[CURB_H, CURB_H + 0.95, c], [CURB_H + 0.95, CURB_H + 1.12, GOL_CREAM]]) golQuad(s, [x0, a, z], [x1, a, z], [x1, b, z], [x0, b, z], q, [0, 0, -1]);
+}
 // A works is a barn, or a row of them side by side when it is wide. Along its wall painted doors, crate labels,
 // climbing vines and lanterns stand clear of the real door, at the middle of the front.
 function golBarn(s: Batch, r: Recipe, t: Trim, rnd: GolRnd) {
   const w = t.x1 - t.x0, n = Math.max(1, Math.round(w / 12)), bw = w / n, wall = r.wall as number, roof = [0x8f4f36, GOL_RUST, 0x6e5a48][Math.floor(rnd() * 3)], label = Math.floor(rnd() * 3), y = t.top - 0.06;
-  const bays = Math.max(1, Math.round(w / 3.4)), door = t.x0 + w * Math.round(bays / 2) / bays, H = Math.min(t.top - CURB_H - 0.5, 4), clear = (x: number, half: number) => Math.abs(x - door) > half + 1.4;
+  const bays = Math.max(1, Math.round(w / 3.4)), door = t.x0 + w * Math.round(bays / 2) / bays, H = Math.min(t.top - CURB_H - 0.5, 4), base = label ? 0x8a3a2a : 0x5f7a34, clear = (x: number, half: number) => Math.abs(x - door) > half + 1.4;
   for (let i = 0; i < n; i++) {
     const a = t.x0 + i * bw, c = a + bw / 2, top = golGambrel(s, a + (i ? 0.4 : 0), a + bw - (i < n - 1 ? 0.4 : 0), t.z0, t.z1, y, wall, roof), z = t.z0 - 0.42;
     if (bw > 5) golBoard(s, c, y + top * 0.42, z, Math.min(5.4, bw * 0.5), (label + i) % 3);
@@ -124,7 +129,8 @@ function golBarn(s: Batch, r: Recipe, t: Trim, rnd: GolRnd) {
   }
   golLine(s, t.x0 + 0.1, t.x1 - 0.1, t.top - 0.5, t.z0 - 0.06);
   // (A label on each side wall, for a barn on a corner.)
-  if (t.z1 - t.z0 > 8) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => golBoard(s, (q.x0 + q.x1) / 2, CURB_H + 0.7 + H / 2, q.z0 - 0.05, Math.min(6, H * 1.6), (label + front) % 3));
+  if (t.z1 - t.z0 > 8) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => { golBase(s, q.x0, q.x1, q.z0 - 0.03, base); golBoard(s, (q.x0 + q.x1) / 2, CURB_H + 0.7 + H / 2, q.z0 - 0.05, Math.min(6, H * 1.6), (label + front) % 3); });
+  golBase(s, t.x0, door - 1.5, t.z0 - 0.03, base); golBase(s, door + 1.5, t.x1, t.z0 - 0.03, base);
   // (The wall either side of the door, in turn: a barn door, a label.)
   if (w > 9) for (const [k, x] of [[0, (t.x0 + door) / 2 - 0.3], [1, (t.x1 + door) / 2 + 0.3]]) {
     if (!clear(x, 2.5)) continue;
@@ -155,8 +161,17 @@ const golLot: TrimDrawer = (r, _g, s, rnd, t) => {
   const w = t.x1 - t.x0;
   if (r.use === "works") { golBarn(s, r, t, rnd); return; }
   if (w < 4) return;
-  if (r.use === "house") { golHouse(s, t, rnd); return; }
+  if (r.use === "house") {
+    golHouse(s, t, rnd);
+    // (A vine up each side wall, which the camera at a stop often sees more of than the front.)
+    if (t.z1 - t.z0 > 4) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => { golClimb(s, q.x0 + (q.x1 - q.x0) * (rnd() < 0.5 ? 0.5 : 0.12), q.z0 - 0.02, Math.min(t.top - 0.3, CURB_H + 3 + rnd() * 2), rnd, GOL_FLOWERS[Math.floor(rnd() * 4)]); golLine(s, q.x0 + 0.05, q.x1 - 0.05, t.top - 0.42, q.z0 - 0.06); });
+    return;
+  }
   if (r.use === "shop" || r.use === "pavilion" || r.use === "tower") {
+    // (A label painted large on each side wall, seen where a lot is on a corner or over a lower neighbour.)
+    const sign = Math.floor(rnd() * 3), tall = Math.min(t.top - CURB_H - 1, 5);
+    if (r.use === "pavilion") { if (t.z1 - t.z0 > 5) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => golArcade(s, q.x0 + 0.1, q.x1 - 0.1, q.z0, 0.9, CURB_H + 3.55, rnd)); }
+    else if (t.z1 - t.z0 > 7 && tall > 2) for (const front of [1, 3]) golFacing(s, { ...t, front }, (q) => golBoard(s, (q.x0 + q.x1) / 2, CURB_H + 0.6 + tall / 2, q.z0 - 0.05, Math.min(7, tall * 1.68), (sign + front) % 3, "still"));
     if (r.use === "tower") golLine(s, t.x0 + 0.1, t.x1 - 0.1, t.top - 0.6, t.z0 - 0.06, 0.3);
     golArcade(s, t.x0 + 0.15, t.x1 - 0.15, t.z0, 1.4, CURB_H + (r.use === "tower" ? 3.7 : 3.55), rnd);
     if (w > 6) golClimb(s, rnd() < 0.5 ? t.x0 + 0.5 : t.x1 - 0.5, t.z0 - 0.02, CURB_H + 3.7, rnd, GOL_FLOWERS[Math.floor(rnd() * 4)]);

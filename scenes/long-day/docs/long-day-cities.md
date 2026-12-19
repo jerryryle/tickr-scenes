@@ -400,9 +400,9 @@ that carry them, and the peak triangles and draw calls beside the city's saved b
 
 **Golden Hollow.** Golden Hollow is a wine town, and its vines, fruit and lanterns are on every street
 so that a view of any corner of it has them. Trim carries most of this. A works is a gambrel barn with
-crate labels, painted doors and climbing vines, a shop has a vine arcade with tiles on its parapet, and
-a house has a pergola, a row of vines along its front or a lantern at its corner. Cypresses line the
-avenues and fruit trees the streets. Their leaf, blossom and fruit follow the season, and so do the
+crate labels, painted doors and climbing vines. A shop has a vine arcade, tiles on its parapet and fruit
+labels painted on its side walls. A house has a pergola, a row of vines along its front or a lantern at
+its corner. Cypresses line the avenues and fruit trees the streets. Their leaf, blossom and fruit follow the season, and so do the
 vines.
 
 The script fills the open ground behind the busiest pavements with farm stalls round the market on
@@ -410,8 +410,9 @@ The script fills the open ground behind the busiest pavements with farm stalls r
 the strips. The vineyards lie outside the north and south edges, beside the winery and the round press
 house. Those two and the cellar tower, which has a wine cask in its belfry, are the city's landmarks.
 
-After dark the beam of each arcade glows orange over its lanterns, the crate labels and the landmarks'
-windows light up, and the cask shines. Hot air balloons drift over the town in dry weather without fog,
+After dark the beam of each arcade glows orange over its lanterns, and a line of warm light runs along
+the eaves of houses and barns, the tops of towers and the short vine rows. The crate labels and the
+landmarks' windows light up, and the cask shines. Hot air balloons drift over the town in dry weather without fog,
 and they glow at night.
 
 ### Named districts
