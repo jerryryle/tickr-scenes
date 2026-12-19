@@ -25,8 +25,9 @@ D.edit((r, { block, street }) => {
 const pvdClear = (x: number, z: number, q: number) => Math.hypot(x - PVI_TOWER[0], z - PVI_TOWER[1]) > 5.5 + q && PVI_TALL.every(([a, b]) => Math.hypot(x - a, z - b) > 3 + q);
 // A landmark stands on open ground inside a block, and the Skyride's cabins clear every roof, or the script stops.
 for (const [x, z] of [...PVI_TALL, PVI_TOWER]) {
-  const B = D.blockAt(x, z), r = x === PVI_TOWER[0] ? 4.6 : 3.3, round = Array.from({ length: 12 }, (_, k) => [x + Math.cos(k * 0.5236) * r, z + Math.sin(k * 0.5236) * r]);
-  if (!B?.b.inCity || B.b.water || Math.max(D.topAt(x, z), ...round.map(([a, b]) => D.topAt(a, b))) > 1) throw new Error(`the landmark at ${x}, ${z} stands in a road, water or a building`);
+  const B = D.blockAt(x, z), r = x === PVI_TOWER[0] ? 4.6 : 3.3;
+  if (!B?.b.inCity || B.b.water) throw new Error(`the landmark at ${x}, ${z} stands in a road or water`);
+  for (let a = -r; a <= r; a += 0.25) for (let b = -r; b <= r; b += 0.25) if (Math.hypot(a, b) <= r && D.topAt(x + a, z + b) > 1) throw new Error(`the landmark at ${x}, ${z} meets something ${D.topAt(x + a, z + b).toFixed(1)} m high`);
 }
 for (const [x0, z0, x1, z1] of PVI_SKY) for (let s = 0; s <= 1; s += 0.01) for (const o of [-3, 3]) {
   const across = x0 === x1, x = x0 + (x1 - x0) * s + (across ? o : 0), z = z0 + (z1 - z0) * s + (across ? 0 : o);
