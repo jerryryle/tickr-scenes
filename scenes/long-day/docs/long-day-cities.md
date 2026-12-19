@@ -547,31 +547,29 @@ drives a road beside the creek. The streets between are plain, with willows, por
 
 #### North Harbor
 
-North Harbor is a container port whose boxes have spread inland. Its houses are painted like
-containers, and signal flags and great cranes mark its streets. `src/city-port/north-harbor-dress.ts`
+North Harbor is a container port whose boxes have spread inland. Its ideas are the working harbour,
+houses painted like containers, plain warehouses with one great word or number, and a few strings of
+signal flags by the water. The walls between them are left plain. `src/city-port/north-harbor-dress.ts`
 draws all of it.
 
-1. **Signs at eye level** (`norSign`) stand 1 to 3 m up on every shop, home, block of flats, tower,
-   dock and works that faces a street, since a camera at a stop sees little higher. There are ten in
-   turn along a wall: four painted pictures, a number, a container's doors, pairs of code flags, a
-   warning board, a lifebuoy and an anchor. All of them shine after dark. The dressing script lists
-   the doors on each wall, and the signs keep clear of them. A hut at a kerb stop (`norStand`) has a
-   painted picture over its window, beside the door.
-2. **Signal flags** are the international code flags, drawn as rectangles (`NOR_FLAGS`). They fly
-   from every streetlight, on wires across the streets (`norFlags`), in hoists up the taller fronts
-   and in a line over the dock doors. A shop on a corner carries N and H.
-3. **Containers** stand in stacks behind the pavements (`norStack`), on end beside the homes
-   (`norPod`) and on the roofs of shops (`norRoof`). None stands within 24 m of a dock's mouth, where a
-   camera films trucks backing in. One lies across the roof of three homes in five, which have flat
-   roofs for it.
-4. **Yard gantries** (`norGantry`) stand astride the busier streets, and a lit container crosses the
-   street under each, at least 15.3 m over the road.
-5. **The great cranes** stand astride eight streets, where the truck most often has one ahead of it.
+1. **The great cranes** stand astride eight streets, where the truck most often has one ahead of it.
    Their legs are a recipe (`norCrane`), so they are cut away before the truck, and the rest of each
    is a landmark that starts 15.6 m up. A container runs out along each boom. In fog they fade with the
    streets round them (`CityDress.marksFog`).
-6. **The ship** at the container wharf is 210 m long, and the horizon is a line of cranes, with their
+2. **Yard gantries** (`norGantry`) stand astride the busier streets, and a lit container crosses the
+   street under each, at least 15.3 m over the road.
+3. **The ship** at the container wharf is 210 m long, and the horizon is a line of cranes, with their
    booms lit after dark.
+4. **Containers** stand in stacks behind the pavements (`norStack`), and a few stand on end
+   (`norPod`) or lie on the roofs of shops and houses (`norRoof`, `norHome`). Each has a number on its
+   sides. None stands within 24 m of a dock's mouth, where a camera films trucks backing in.
+5. **One sign to a building** is the most there is, and it shines after dark (`norSign`). A dock has one
+   painted door, which trucks do not use, and the hut at a kerb stop has a number beside its door. A shop has
+   at most one of the four painted pictures, in a window, and no two shops within 150 m show the same one.
+6. **Great words and numbers** (`norGreat`) stand on one wall of a warehouse or a dock.
+7. **Signal flags** are the international code flags, drawn as rectangles (`NOR_FLAGS`). They fly on
+   wires across six streets by the water (`norFlags`), and in a hoist up four towers there.
+8. **Yellow hatching** (`norHatch`) marks the six busiest crossings by the water.
 
 Every broad tree of the style stays, and a shrub (`norShrub`) stands where each conifer did. The posts
 of the cranes, gantries and strings keep out of the trees' crowns.
