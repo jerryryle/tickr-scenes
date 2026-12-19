@@ -82,32 +82,19 @@ D.edit((r, { street }) => {
   return false;
 });
 
-// What stands astride the streets. Each goes where the truck most often has it ahead, 45 to 420 m down the street
-// it is driving, after those already placed: clock towers and locomotives in turn.
-const gates: [number, number][] = [];
-const across = (st: (typeof D.streets)[number], kind: number) => {
-  if (st.tags.elevated || st.tags.freeway || st.len < 50) return false;
-  const [mx, mz] = D.onStreet(st.id, st.len / 2);
-  if (gates.some(([x, z]) => Math.hypot(x - mx, z - mz) < 110)) return false;
+// What stands astride the streets: clock towers and locomotives in turn, on the streets below. These put one of
+// them in the most of 3,600 pictures taken by the director's own cameras over twelve visits, at 110 m or more
+// from each other. Most of the truck's time is spent at stops, so the streets that it drives most are not the
+// ones that show a landmark most.
+const GATES: number[] = [1041, 330, 291, 518, 1108, 332, 1043, 143, 999, 1115, 1102, 1058, 275, 324, 814, 1110];   // (street ids)
+GATES.forEach((id, i) => {
+  const st = D.streets[id];
   D.cap = Infinity;
-  const G = D.gantry(st.id, st.len / 2, { r: 0.75, reach: 14, over: ["tree", "lamp"] });
+  const G = D.gantry(id, st.len / 2, { r: 0.75, reach: 14, over: ["tree", "lamp"] });
   D.cap = 12_000;
-  if (!G) return false;
-  D.addToStreet(st.id, "gctGate", G.at, { half: G.half, v: gates.length % 4, kind });
-  gates.push([mx, mz]);
-  return true;
-};
-const ahead: { x: number; z: number; dx: number; dz: number }[] = [], P = D.use().pts;
-for (let i = 1; i < P.length; i++) { const dx = P[i][0] - P[i - 1][0], dz = P[i][1] - P[i - 1][1], l = Math.hypot(dx, dz); if (l > 1 && l < 30) ahead.push({ x: P[i][0], z: P[i][1], dx: dx / l, dz: dz / l }); }
-const sees = D.busiest(600).map(([st]) => { const [x, z] = D.onStreet(st.id, st.len / 2); return { st, hits: ahead.flatMap((p, i) => { const f = (x - p.x) * p.dx + (z - p.z) * p.dz, o = Math.abs((x - p.x) * p.dz - (z - p.z) * p.dx); return f > 45 && f < 420 && o < 8 ? [i] : []; }) }; });
-const seen = new Set<number>();
-for (let got = 0; got < 16 && sees.length;) {
-  const adds = (s: (typeof sees)[number]) => s.hits.reduce((m, h) => m + (seen.has(h) ? 0 : 1), 0);
-  const best = sees.reduce((p, q) => (adds(q) > adds(p) ? q : p));
-  sees.splice(sees.indexOf(best), 1);
-  if (across(best.st, got % 2)) { got++; best.hits.forEach((h) => seen.add(h)); }
-}
-console.log(`${gates.length} over the streets: one is ahead for ${(100 * seen.size / ahead.length).toFixed(1)}% of the driving`);
+  if (!G) throw new Error(`no room for a landmark on street ${id}`);
+  D.addToStreet(id, "gctGate", G.at, { half: G.half, v: i % 4, kind: i % 2 });
+});
 // Pictures and a clock on the garages' stair towers.
 for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "garage") D.addToBlock(b.id, "gctGarage", at(r), { side: r.side, v: b.id % 12 });
 console.log(`${felled} trees stood in a canopy`);

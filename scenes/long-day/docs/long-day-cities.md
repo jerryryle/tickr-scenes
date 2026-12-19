@@ -501,18 +501,21 @@ stays low. `src/city-metro/grand-central-dress.ts` draws all of it.
    on, luggage and a departure board. They come from the city's painted cell (`GCT_PIC`), so each costs a few triangles,
    and they shine after dark. A long blank wall has a whole train painted along it (`GctWall.train`).
 3. **Docks** are the stock ones with trim that makes an engine shed of each. Every closed door has a picture on
-   it, and tracks run out from the doors across the yard.
+   it, and tracks run out from the doors across the yard, where a clock face is laid for the cameras that
+   look down.
 4. **Streets** have a lamp with a four-sided box clock between two globes, and a clock face laid in each
    four-way junction (`gctDial`). Trunks, clocks and toy engines stand on open
    ground (`gctProp`).
 5. **Clock towers and locomotives** stand astride the streets in turn (`gctGate`), 15.6 m over the road. A toy
-   train runs round each tower, and each locomotive stands on its bridge in steam with its wheels turning. The
-   dressing script places them where the truck most often has one ahead of it.
+   train runs round each tower, and each locomotive stands on its bridge in steam with its wheels turning. They
+   stand where the director's own cameras, recorded over twelve visits, most often have one in the picture.
+   They fade in fog with the streets (`CityDress.marksFog`).
 6. **The skyline** has a great station with a clock at the end of every street, and a stone viaduct with trains
    on it between them. Its clocks, arches and carriages are lit after dark (`BackdropKit.glow`).
 
 The buildings' piers are laid out round the doors, so the dressing script lists each door where the stock wall
-had it (`doorSpot`).
+had it (`doorSpot`). Lying snow covers the copper (`gctTop`). Fringes, frames and the shallow sides of slabs are
+marked fine, so a chunk over 110 m away is drawn without them (`Batch.fineFrom`).
 
 ### Named districts
 

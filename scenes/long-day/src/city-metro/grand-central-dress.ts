@@ -5,6 +5,7 @@
 import type { CityDress } from "../citydress.ts";
 import type { CityPlan } from "../cityplan.ts";
 import { FACE_OF, frontRect } from "../citykit.ts";
+import { seasonGround } from "../climate.ts";
 import type { Recipe, Trim } from "../contents.ts";
 import { DC, overhead, pavementObstacle } from "../decor.ts";
 import { facadeBox } from "../facade.ts";
@@ -23,10 +24,12 @@ import type { Rect } from "../shapes.ts";
 const GCT_STONE = 0xe6dabb, GCT_SHADE = 0xb9a67e, GCT_COPPER = 0x5f9e8a, GCT_PATINA = 0x7cbca4, GCT_MAROON = 0x7a2430, GCT_GREEN = 0x1f5a44, GCT_GOLD = 0xe0a83a, GCT_CREAM = 0xfff0cc, GCT_AMBER = 0xffc45c, GCT_INK = 0x23282b, GCT_RED = 0xd8402e;
 const GCT_GLOW = -6, GCT_WARM = -2;   // (tiles that shine after dark in their own colour, and in lamplight)
 const GCT_CLOTH = [GCT_MAROON, GCT_GREEN];
+// A roof's colour, under snow where it lies.
+const gctTop = (c: number, K = DC.plan?.climate) => K?.snowCover ? seasonGround(c, K) : c;
 
 // ---- walls and pictures -------------------------------------------------------------------------
 type GctPt = [number, number, number];
-const GCT_T = 1, GCT_B = 2, GCT_E = 4, GCT_K = 8;   // a slab's faces besides its front: top, underside, ends, back
+const GCT_T = 1, GCT_B = 2, GCT_E = 4;   // a slab's faces besides its front: top, underside, ends
 const gctDisc = (n: number, a0 = 0, a1 = Math.PI * 2) => Array.from({ length: n + (a1 - a0 < 6 ? 1 : 0) }, (_, i) => [Math.cos(a0 + i / n * (a1 - a0)), Math.sin(a0 + i / n * (a1 - a0))]).flat();
 const GCT_ROUND = gctDisc(12), GCT_HALF = gctDisc(8, 0, Math.PI), GCT_ARCH = gctDisc(5, 0, Math.PI);
 // Parts of the city's painted cell (src_world/art/panel-metro-grand-central.ts) as [x, y, w, h] in its pixels
@@ -47,14 +50,17 @@ class GctWall {
   }
   // A flat that shines in its own colour after dark.
   g(u0: number, u1: number, y0: number, y1: number, o: number, c = GCT_AMBER) { this.q(u0, u1, y0, y1, o, c, GCT_GLOW); }
+  // A thin flat of gold, which is left out far off (Batch.fineFrom).
+  fine(u0: number, u1: number, y0: number, y1: number, o: number) { const n0 = this.s.mark(); this.g(u0, u1, y0, y1, o, GCT_GOLD); this.s.fineFrom(n0); }
   // A slab from o0 to o out of the wall: its front, and those of its other faces that can be seen.
-  slab(u0: number, u1: number, y0: number, y1: number, o: number, c: number, faces: number, tile = -1, o0 = 0) {
+  slab(u0: number, u1: number, y0: number, y1: number, o: number, c: number, faces: number) {
     const P = this.at.bind(this), s = this.s;
-    this.q(u0, u1, y0, y1, o, c, tile);
-    if (faces & GCT_T) s.quad(P(u0, y1, o), P(u1, y1, o), P(u1, y1, o0), P(u0, y1, o0), c, -1);
-    if (faces & GCT_B) s.quad(P(u0, y0, o0), P(u1, y0, o0), P(u1, y0, o), P(u0, y0, o), c, -1);
-    if (faces & GCT_E) { s.quad(P(u0, y0, o0), P(u0, y0, o), P(u0, y1, o), P(u0, y1, o0), c, -1); s.quad(P(u1, y0, o), P(u1, y0, o0), P(u1, y1, o0), P(u1, y1, o), c, -1); }
-    if (faces & GCT_K) s.quad(P(u1, y0, o0), P(u0, y0, o0), P(u0, y1, o0), P(u1, y1, o0), c, -1);
+    this.q(u0, u1, y0, y1, o, c);
+    const n0 = s.mark();
+    if (faces & GCT_T) s.quad(P(u0, y1, o), P(u1, y1, o), P(u1, y1, 0), P(u0, y1, 0), c, -1);
+    if (faces & GCT_B) s.quad(P(u0, y0, 0), P(u1, y0, 0), P(u1, y0, o), P(u0, y0, o), c, -1);
+    if (faces & GCT_E) { s.quad(P(u0, y0, 0), P(u0, y0, o), P(u0, y1, o), P(u0, y1, 0), c, -1); s.quad(P(u1, y0, o), P(u1, y0, 0), P(u1, y1, 0), P(u1, y1, o), c, -1); }
+    s.fineFrom(n0);
   }
   // A flat shape on a wall, fanned from its first point, each [u, y] from (u0, y0) and times k.
   shape(u0: number, y0: number, k: number, o: number, pts: number[], c: number, tile = GCT_GLOW) {
@@ -70,20 +76,20 @@ class GctWall {
   // A picture h tall with its foot at y and its middle at u, in a brass frame.
   hang(u: number, y: number, h: number, o: number, p: number[], rim = 0.08) {
     const w = h * p[2] / p[3] / 2;
-    if (rim) this.g(u - w - rim, u + w + rim, y - rim, y + h + rim, o, GCT_GOLD);
+    if (rim) this.fine(u - w - rim, u + w + rim, y - rim, y + h + rim, o);
     this.pic(u - w, u + w, y, y + h, o + (rim ? 0.025 : 0), p);
   }
   // What one window shows, about 2z wide and 2.35z tall with its foot at y: a lit arch, two travel posters, a
   // clock over a bench of maroon tile, the ceiling of stars, a locomotive's face, luggage under a
   // departure board, the board alone, or a locomotive side on.
   art(u: number, y: number, z: number, k: number, v: number, o: number) {
-    const tiles = (h: number) => { this.q(u - z, u + z, y, y + h, o, GCT_CLOTH[v & 1]); this.g(u - z, u + z, y + h - 0.16, y + h - 0.04, o + 0.02, GCT_GOLD); };
+    const tiles = (h: number) => { this.q(u - z, u + z, y, y + h, o, GCT_CLOTH[v & 1]); this.fine(u - z, u + z, y + h - 0.16, y + h - 0.04, o + 0.02); };
     if (k === 0) this.hang(u, y, z * 2.36, o, GCT_PIC.arch, 0);
     else if (k === 1) for (const e of [-1, 1]) this.hang(u + e * z * 0.52, y + z * 0.45, z * 1.45, o, GCT_PIC.poster[(v + (e > 0 ? 1 + (v >> 2) % 3 : 0)) % 4], 0.07);
     else if (k === 2) { tiles(z * 0.5); this.hang(u, y + z * 0.62, z * 1.72, o, GCT_PIC.clock); }
     else if (k === 3) this.hang(u, y, z * 2.36, o, GCT_PIC.stars, 0);
     else if (k === 4) { tiles(z * 0.34); this.hang(u, y + z * 0.44, z * 1.9, o, GCT_PIC.front); }
-    else if (k === 5) { this.pic(u - z, u + z, y, y + z * 1.62, o, GCT_PIC.bags); this.g(u - z, u + z, y + z * 1.64, y + z * 1.78, o + 0.03, GCT_GOLD); }
+    else if (k === 5) { this.pic(u - z, u + z, y, y + z * 1.62, o, GCT_PIC.bags); this.fine(u - z, u + z, y + z * 1.64, y + z * 1.78, o + 0.03); }
     else if (k === 6) { tiles(z * 0.8); this.hang(u, y + z * 0.96, z * 1.12, o, GCT_PIC.board); }
     else { tiles(z * 0.7); this.hang(u, y + z * 0.92, z * 0.78, o, GCT_PIC.loco, 0.07); }
   }
@@ -101,11 +107,12 @@ class GctWall {
     for (const [a, b] of spans) {
       if (b - a < 0.8) continue;
       const n = Math.max(1, Math.round((b - a) / 0.62)), w = (b - a) / n;
-      s.quad(this.at(a, y, reach), this.at(b, y, reach), this.at(b, y + 0.72, 0), this.at(a, y + 0.72, 0), v % 3 ? GCT_COPPER : GCT_PATINA, -1);
+      s.quad(this.at(a, y, reach), this.at(b, y, reach), this.at(b, y + 0.72, 0), this.at(a, y + 0.72, 0), gctTop(v % 3 ? GCT_COPPER : GCT_PATINA), -1);
       s.quad(this.at(a, y - 0.2, 0), this.at(b, y - 0.2, 0), this.at(b, y - 0.2, reach - 0.02), this.at(a, y - 0.2, reach - 0.02), 0xf2dcae, GCT_WARM);
-      this.g(a, b, y - 0.2, y, reach, GCT_GOLD);
+      this.g(a, b, y - 0.2, y, reach, GCT_GOLD); const n0 = s.mark();
       for (let i = 0; i < n; i++) this.shape(a + (i + 0.5) * w, y - 0.2, w / 2, reach, [-1, 0, 0, -1.6, 1, 0], i % 2 ? GCT_CREAM : c);
       for (const [u, k] of [[a, -1], [b, 1]]) { const p = [this.at(u, y - 0.2, 0), this.at(u, y - 0.2, reach), this.at(u, y, reach), this.at(u, y + 0.72, 0)], f = [this.dx * k, 0, this.dz * k] as const; s.tri(...p[0], ...p[1], ...p[2], c, f); s.tri(...p[0], ...p[2], ...p[3], c, f); }
+      s.fineFrom(n0);
     }
   }
   // A blank wall at eye level: a train along it, or lit arches and other pictures between stone piers.
@@ -128,15 +135,16 @@ const gctFlat = (s: Batch, r: Rect, y: number, c: number) => s.quad([r.x0, y, r.
 // sides upright.
 function gctMansard(s: Batch, r: Rect, y: number, h: number, lean: number, on: number[], c: number) {
   const k = (i: number) => (on.includes(i) ? lean : 0), t = { x0: r.x0 + k(3), x1: r.x1 - k(1), z0: r.z0 + k(2), z1: r.z1 - k(0) };
-  for (let i = 0; i < 4; i++) { const a = gctWall(s, r, i), b = gctWall(s, t, i); s.quad(a.at(0, y, 0), a.at(a.len, y, 0), b.at(b.len, y + h, 0), b.at(0, y + h, 0), c, -1); }
-  gctFlat(s, t, y + h, GCT_PATINA);
+  for (let i = 0; i < 4; i++) { const a = gctWall(s, r, i), b = gctWall(s, t, i); s.quad(a.at(0, y, 0), a.at(a.len, y, 0), b.at(b.len, y + h, 0), b.at(0, y + h, 0), gctTop(c), -1); }
+  gctFlat(s, t, y + h, gctTop(GCT_PATINA));
 }
 // An arched window standing in a mansard's slope, lit after dark.
 function gctDormer(w: GctWall, u: number, y: number, h: number, lean: number, k: number) {
   const z = h * 0.4; w.pic(u - z, u + z, y, y + h, -0.12, k % 4 === 1 ? GCT_PIC.stars : GCT_PIC.arch);
   const P = w.at.bind(w), y1 = y + h;
-  w.s.quad(P(u - z - 0.1, y1, 0), P(u + z + 0.1, y1, 0), P(u + z + 0.1, y1 + 0.1, -lean), P(u - z - 0.1, y1 + 0.1, -lean), GCT_GREEN, -1);
+  w.s.quad(P(u - z - 0.1, y1, 0), P(u + z + 0.1, y1, 0), P(u + z + 0.1, y1 + 0.1, -lean), P(u - z - 0.1, y1 + 0.1, -lean), gctTop(GCT_GREEN), -1); const n0 = w.s.mark();
   for (const e of [-1, 1]) w.s.tri(...P(u + e * z, y, -0.12), ...P(u + e * z, y1, -0.12), ...P(u + e * z, y1, -lean), GCT_SHADE, [w.dx * e, 0, w.dz * e]);
+  w.s.fineFrom(n0);
 }
 // u0 to u1 without the stretches round the places in `cuts` (pairs: middle, half).
 function gctSpans(u0: number, u1: number, cuts: number[][]) {
@@ -173,11 +181,11 @@ function gctTurret(s: Batch, x: number, z: number, top: number, v: number, f: nu
   for (let i = 0; i < 4; i++) {
     const w = gctWall(s, r, i);
     w.q(0, 2.7, y0, y1 + 2.9, 0, GCT_STONE); w.pic(0.1, 2.6, y1 + 0.2, y1 + 2.7, 0.03, GCT_PIC.clock);
-    if ((i - f + 4) % 4 < 2) { w.g(0, 2.7, y0 + 0.1, y0 + 0.4, 0.03, GCT_GOLD); if (y1 - y0 > 3.4) w.hang(1.35, y0 + 0.7, 2.1, 0.03, GCT_PIC.arch, 0); }
-    const o = 0.25, P = w.at.bind(w); s.tri(...P(-o, y1 + 2.9, o), ...P(2.7 + o, y1 + 2.9, o), x, y1 + 6.4, z, v % 2 ? GCT_COPPER : GCT_PATINA, [-w.dz, 0.4, w.dx]);
+    if ((i - f + 4) % 4 < 2) { w.fine(0, 2.7, y0 + 0.1, y0 + 0.4, 0.03); if (y1 - y0 > 3.4) w.hang(1.35, y0 + 0.7, 2.1, 0.03, GCT_PIC.arch, 0); }
+    const o = 0.25, P = w.at.bind(w); s.tri(...P(-o, y1 + 2.9, o), ...P(2.7 + o, y1 + 2.9, o), x, y1 + 6.4, z, gctTop(v % 2 ? GCT_COPPER : GCT_PATINA), [-w.dz, 0.4, w.dx]);
   }
-  s.quad([r.x0, y0, r.z0], [r.x1, y0, r.z0], [r.x1, y0, r.z1], [r.x0, y0, r.z1], GCT_SHADE, -1);
-  s.tubeSeg(x, y1 + 6.7, z, 0.1, 1.1, GCT_GOLD, 3);
+  const n0 = s.mark(); s.quad([r.x0, y0, r.z0], [r.x1, y0, r.z0], [r.x1, y0, r.z1], [r.x0, y0, r.z1], GCT_SHADE, -1);
+  s.tubeSeg(x, y1 + 6.7, z, 0.1, 1.1, GCT_GOLD, 3); s.fineFrom(n0);
 }
 function gctShop(R: any, _g: Batch, s: Batch) {
   const r = gctRect(R), floors = R.floors, v = R.v;
@@ -192,19 +200,18 @@ function gctShop(R: any, _g: Batch, s: Batch) {
   }
 }
 function gctRow(R: any, _g: Batch, s: Batch) {
-  const side = R.side, r = frontRect(side, R.a0, R.a1, R.n0, R.n0 + 10), f = FACE_OF[side], floors = R.floors, v = R.v, c = GCT_CLOTH[v & 1];
-  const top = facadeBox(s, r.x0, r.z0, r.x1, r.z1, CURB_H, [{ tile: R.tile, floors, floorH: 3.1 }], R.wall, f, FACADE.DOOR);
+  const side = R.side, r = frontRect(side, R.a0, R.a1, R.n0, R.n0 + 10), f = FACE_OF[side], v = R.v;
+  const top = facadeBox(s, r.x0, r.z0, r.x1, r.z1, CURB_H, [{ tile: R.tile, floors: R.floors, floorH: 3.1 }], R.wall, f, FACADE.DOOR);
   gctMansard(s, r, top + 0.15, 2.2, 1.2, [f, (f + 2) % 4], v % 3 ? GCT_COPPER : GCT_PATINA);
   const w = gctWall(s, r, f), L = w.len, bays = Math.max(1, Math.round(L / 3.4)), dc = Math.floor(bays / 2), door = (dc + 0.5) / bays * L;
   w.slab(0.01, L - 0.01, top - 0.25, top + 0.15, 0.22, GCT_STONE, GCT_T | GCT_B);
   gctDormer(w, L / 2, top + 0.3, 1.5, 1.05, v);
-  // The door stands in stone between two lamps of brass, under a little canopy with its own fringe.
+  // The door stands in stone between two lamps of brass, under a canopy: along the whole front of two houses in three.
   for (const e of [-1, 1]) { w.slab(door + e * 1.02 - 0.16, door + e * 1.02 + 0.16, CURB_H, CURB_H + 2.95, 0.16, GCT_STONE, GCT_E); w.g(door + e * 1.02 - 0.1, door + e * 1.02 + 0.1, CURB_H + 1.7, CURB_H + 2.3, 0.2); }
-  w.canopy([[door - 1.35, door + 1.35]], v, CURB_H + 3.3, 0.95);
+  w.canopy([v % 3 ? [0.08, L - 0.08] : [door - 1.35, door + 1.35]], v, CURB_H + 3.3, 0.95);
   for (let i = 0; i < bays; i++) if (i !== dc) {
     const u = (i + 0.5) / bays * L, k = GCT_ART_OF[(v * 5 + i) % 12];
     w.art(u, CURB_H + 0.5, Math.min(1.05, L / bays * 0.4), k, v + i, 0.06);
-    if (floors > 1) w.slab(u - 1.05, u + 1.05, CURB_H + 3.12, CURB_H + 3.3, 0.14, c, GCT_T);
   }
   // A gable end that a cross street looks at has its own pictures.
   for (const e of (R.e ?? []) as number[]) gctWall(s, r, e).blank(v + e, top);
@@ -227,20 +234,20 @@ function gctTower(R: any, _g: Batch, s: Batch) {
     const { w, L, n, h, posts } = gctFront(s, R, f, 4.6, 1.34), y = CURB_H + 4.9, hh = Math.min(6.4, pod - y - 0.8), z = Math.min(hh * 0.42, L / n * 0.42);
     // Tall arches over the canopy, some lit and some full of stars.
     if (hh > 2.4) for (let i = 0; i < n; i++) if (gctClear((i + 0.5) * L / n, z + 0.3, posts)) w.hang((i + 0.5) * L / n, y, z / 0.423, 0.08, (h + i) % 3 ? GCT_PIC.arch : GCT_PIC.stars, 0);
-    w.slab(0.01, L - 0.01, pod - 0.5, pod + 0.5, 0.3, GCT_STONE, GCT_T | GCT_B | GCT_E | GCT_K, -1, -0.2); w.g(0.1, L - 0.1, pod - 0.15, pod + 0.1, 0.33, GCT_GOLD);
+    w.slab(0.01, L - 0.01, pod - 0.5, pod + 0.5, 0.3, GCT_STONE, GCT_T | GCT_B | GCT_E); w.g(0.1, L - 0.1, pod - 0.15, pod + 0.1, 0.33, GCT_GOLD);
   }
   gctFlat(s, r, pod, CS.roofs[v % 3]);
   if (floors === undefined) return;
   let q = r, top = pod;
   for (const [i, n] of [[R.inset, floors], ...(R.crown !== undefined ? [[2.5, R.crown]] : [])]) {
     q = { x0: q.x0 + i, z0: q.z0 + i, x1: q.x1 - i, z1: q.z1 - i }; top = facadeBox(s, q.x0, q.z0, q.x1, q.z1, top, [{ tile: R.tile, floors: n, floorH: 3.6 }], R.towerWall);
-    gctFlat(s, q, top, GCT_COPPER);
+    gctFlat(s, q, top, gctTop(GCT_COPPER));
     for (let k = 0; k < 4; k++) { const w = gctWall(s, q, k); w.slab(0, w.len, top - 0.9, top + 0.1, 0.35, GCT_STONE, GCT_B); }
   }
   // The head: a copper roof with a lantern on it, and a clock on each street side under its eaves.
   const cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, h = Math.min(q.x1 - q.x0, q.z1 - q.z0) * (0.5 + v % 3 * 0.14), y1 = top + h;
-  for (let k = 0; k < 4; k++) { const w = gctWall(s, q, k), a = w.at(-0.2, top + 0.1, 0.2), b = w.at(w.len + 0.2, top + 0.1, 0.2); s.tri(...a, ...b, cx, y1, cz, v % 2 ? GCT_COPPER : GCT_PATINA, [-w.dz, 0.5, w.dx]); }
-  s.aux.set(0, 0, GCT_GLOW); s.box(cx, y1 + 0.3, cz, 1.5, 2.2, 1.5, GCT_AMBER); s.aux.set(0, 0, -1); s.cone(cx, y1 + 2.5, cz, 1.4, 2.2, GCT_GREEN, 4, 0, Math.PI / 4);
+  for (let k = 0; k < 4; k++) { const w = gctWall(s, q, k), a = w.at(-0.2, top + 0.1, 0.2), b = w.at(w.len + 0.2, top + 0.1, 0.2); s.tri(...a, ...b, cx, y1, cz, gctTop(v % 2 ? GCT_COPPER : GCT_PATINA), [-w.dz, 0.5, w.dx]); }
+  s.aux.set(0, 0, GCT_GLOW); s.box(cx, y1 + 0.3, cz, 1.5, 2.2, 1.5, GCT_AMBER); s.aux.set(0, 0, -1); s.cone(cx, y1 + 2.5, cz, 1.4, 2.2, gctTop(GCT_GREEN), 4, 0, Math.PI / 4);
   for (const f of F) { const w = gctWall(s, q, f), d = Math.min(5, w.len - 1.5); w.slab(w.len / 2 - d / 2 - 0.3, w.len / 2 + d / 2 + 0.3, top - d - 1.1, top - 0.5, 0.36, GCT_STONE, GCT_B | GCT_E); w.hang(w.len / 2, top - d - 0.8, d, 0.39, GCT_PIC.clock, 0); }
 }
 
@@ -266,6 +273,7 @@ function gctDock(R: any, g: Batch, s: Batch, _rnd: () => number, t: Trim) {
     w.q(u - dw + 0.03, u + dw - 0.03, P + 0.03, P + H - 0.04, o - 0.004, GCT_CLOTH[(v + i) & 1]);
     w.art(u, y0 + (H - z * 2.36) / 2 - 0.05, z, GCT_DOORS[(v + i) % 8], v + i, o);
   });
+  const [cx, cz] = frontPt(side, (L.bays[0] + L.bays[L.bays.length - 1]) / 2, L.edge * 0.45); gctFace(g, cx, cz, 1.25, 0.07, v);
   // The platform's face in cream and maroon tile, a departure board and a run of amber over the doors.
   const face = gctWall(s, frontRect(side, L.a0, L.a1, L.edge, L.wall), f), y1 = P + H + 1.15;
   face.g(0.05, face.len - 0.05, 0.16, 0.5, 0.03, GCT_MAROON); face.g(0.05, face.len - 0.05, 0.6, 0.78, 0.03, GCT_GOLD);
@@ -290,32 +298,37 @@ function gctWorks(R: any, _g: Batch, s: Batch, _rnd: () => number, t: Trim) {
 
 // ---- streets ------------------------------------------------------------------------------------
 function gctGlobe(s: Batch, x: number, y: number, z: number, r: number) {
-  const K = [[r, 0], [0, r], [-r, 0], [0, -r]];
+  const K = [r, 0, -r, 0, r];
   s.aux.set(0, 0, GCT_WARM);
-  for (let i = 0; i < 4; i++) { const [ax, az] = K[i], [bx, bz] = K[(i + 1) % 4]; for (const k of [-1, 1]) s.tri(x + ax, y, z + az, x + bx, y, z + bz, x, y + k * r * 1.1, z, 0xfff0c8, [ax + bx, k * 0.6 * r, az + bz], true); }
+  for (let i = 0; i < 4; i++) for (const k of [-r, r]) s.tri(x + K[i], y, z + K[i + 1 & 3], x + K[i + 1], y, z + K[i + 2 & 3], x, y + k * 1.1, z, 0xfff0c8, [K[i] + K[i + 1], k * 0.6, K[i + 1 & 3] + K[i + 2 & 3]], true);
   s.aux.set(0, 0, -1);
 }
 // A clock in a box, w across, with a dial on each of its four sides and a copper cap.
 function gctBoxClock(s: Batch, x: number, y: number, z: number, w: number) {
   const h = w / 2, r = { x0: x - h, x1: x + h, z0: z - h, z1: z + h };
-  for (let i = 0; i < 4; i++) { const q = gctWall(s, r, i); q.pic(0, w, y - h, y + h, 0, GCT_PIC.clock); s.tri(...q.at(-0.1, y + h, 0.1), ...q.at(w + 0.1, y + h, 0.1), x, y + h + w * 0.6, z, GCT_COPPER, [-q.dz, 0.6, q.dx]); }
+  for (let i = 0; i < 4; i++) { const q = gctWall(s, r, i); q.pic(0, w, y - h, y + h, 0, GCT_PIC.clock); s.tri(...q.at(-0.1, y + h, 0.1), ...q.at(w + 0.1, y + h, 0.1), x, y + h + w * 0.6, z, gctTop(GCT_COPPER), [-q.dz, 0.6, q.dx]); }
   s.quad([r.x0, y - h, r.z0], [r.x1, y - h, r.z0], [r.x1, y - h, r.z1], [r.x0, y - h, r.z1], GCT_GREEN, -1);
 }
 // The streetlight: a green post with a box clock on it between two globes.
 function gctLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   pavementObstacle(x, z, 0.23);
   const d = Math.hypot(hx - x, hz - z) || 1, nx = (hx - x) / d, nz = (hz - z) / d;
-  s.tubeSeg(x, CURB_H + 0.4, z, 0.22, 0.8, GCT_GOLD, 4); s.tubeSeg(x, 2.9, z, 0.1, 5, GCT_GREEN, 4);
+  s.tubeSeg(x, 2.9, z, 0.1, 5, GCT_GREEN, 4); const n0 = s.mark(); s.tubeSeg(x, CURB_H + 0.4, z, 0.22, 0.8, GCT_GOLD, 4);
+  s.tubeSeg(x, 5.12, z, 0.07, 2.3, GCT_GREEN, 3, 0, Math.PI / 2, Math.atan2(-nx, -nz)); s.fineFrom(n0);
   gctBoxClock(s, x, 5.75, z, 1.12);
-  s.tubeSeg(x, 5.12, z, 0.07, 2.3, GCT_GREEN, 3, 0, Math.PI / 2, Math.atan2(-nx, -nz));
   for (const k of [-1, 1]) gctGlobe(s, x - nz * k * 1.1, 5.5, z + nx * k * 1.1, 0.36);
 }
 // A clock face laid in the middle of a junction, inside the crossings and clear of every painted line.
-function gctDial(R: any, g: Batch) {
-  const n = 16, c = [[0x6d2a32, 0xcdbf9a], [0x2b5a48, 0xcdbf9a], [0x2f3a3c, 0xc9ab62]][R.v % 3], P = (a: number, r: number) => [Math.sin(a) * r, -Math.cos(a) * r];
-  for (let i = 0; i < n; i++) for (const [r, y, q] of [[4.3, 0.02, c[0]], [3.6, 0.038, c[1]]] as const) { const [ax, az] = P(i / n * 2 * Math.PI, r), [bx, bz] = P((i + 1) / n * 2 * Math.PI, r); g.tri(0, y, 0, ax, y, az, bx, y, bz, q); }
-  const hand = (a: number, r0: number, r1: number, w: number, y: number, q: number) => { const [ux, uz] = P(a, 1), p = (r: number, e: number) => [ux * r - uz * e, y, uz * r + ux * e]; const [A, B, C, D] = [p(r0, -w), p(r1, -w), p(r1, w), p(r0, w)]; g.tri(A[0], y, A[2], B[0], y, B[2], C[0], y, C[2], q); g.tri(A[0], y, A[2], C[0], y, C[2], D[0], y, D[2], q); };
+function gctDial(R: any, g: Batch) { gctFace(g, 0, 0, 1, 0, R.v); }
+// A clock face laid on the ground at (x, z), 4.3 m in radius at k 1, its foot at y.
+function gctFace(g: Batch, x: number, z: number, k: number, y: number, v: number) {
+  const n = 16, c = [[0x6d2a32, 0xcdbf9a], [0x2b5a48, 0xcdbf9a], [0x2f3a3c, 0xc9ab62]][v % 3];
+  // (A flat from angle a, r out and e across, by its points.)
+  const flat = (a: number, pts: number[][], h: number, q: number) => { const P = pts.map(([r, e]) => [x + (Math.sin(a) * r + Math.cos(a) * e) * k, z + (Math.sin(a) * e - Math.cos(a) * r) * k]); for (let i = 2; i < P.length; i++) g.tri(P[0][0], y + h, P[0][1], P[i - 1][0], y + h, P[i - 1][1], P[i][0], y + h, P[i][1], q); };
+  for (const [r, h, q] of [[4.3, 0.02, c[0]], [3.6, 0.038, c[1]]]) flat(0, Array.from({ length: n }, (_, i) => [Math.cos(i / n * 2 * Math.PI) * r, Math.sin(i / n * 2 * Math.PI) * r]), h, q);
+  const hand = (a: number, r0: number, r1: number, w: number, h: number, q: number) => flat(a, [[r0, -w], [r1, -w], [r1, w], [r0, w]], h, q), n0 = g.mark();
   for (let i = 0; i < 12; i++) hand(i * Math.PI / 6, i % 3 ? 2.9 : 2.5, 3.35, i % 3 ? 0.1 : 0.2, 0.056, GCT_INK);
+  g.fineFrom(n0);
   hand(-1.05, -0.5, 1.7, 0.2, 0.056, GCT_INK); hand(1.05, -0.6, 2.6, 0.13, 0.074, c[0]);
 }
 
@@ -325,7 +338,7 @@ function gctProp(R: any, _g: Batch, s: Batch) {
   const Y = CURB_H - 0.05, k = R.v;
   if (k === 0) {
     s.box(0, Y + 0.55, 0, 3.4, 0.16, 1.4, GCT_GREEN); for (const x of [-1.1, 1.1]) s.cyl(x, Y + 0.32, 0, 0.32, 1.38, GCT_RED, 6, Math.PI / 2);
-    for (const [x, y, z, a, h, d, c] of [[-0.8, 0.63, 0, 1.7, 0.85, 1.1, GCT_MAROON], [0.9, 0.63, 0, 1.3, 1.15, 1, 0xc8792c], [-0.7, 1.48, 0, 1.3, 0.65, 0.9, 0x2c8fb0], [0.75, 1.78, 0, 0.9, 0.5, 0.8, GCT_CREAM]]) { s.box(x, Y + y + h / 2, z, a, h, d, c); for (const e of [-0.28, 0.28]) s.box(x + e * a, Y + y + h / 2, z, 0.12, h + 0.04, d + 0.04, GCT_GOLD); }
+    for (const [x, y, z, a, h, d, c] of [[-0.8, 0.63, 0, 1.7, 0.85, 1.1, GCT_MAROON], [0.9, 0.63, 0, 1.3, 1.15, 1, 0xc8792c], [-0.7, 1.48, 0, 1.3, 0.65, 0.9, 0x2c8fb0], [0.75, 1.78, 0, 0.9, 0.5, 0.8, GCT_CREAM]]) { s.box(x, Y + y + h / 2, z, a, h, d, c); const n0 = s.mark(); for (const e of [-0.28, 0.28]) s.box(x + e * a, Y + y + h / 2, z, 0.12, h + 0.04, d + 0.04, GCT_GOLD); s.fineFrom(n0); }
   } else if (k === 1) gctToy(s, 0, Y, 0, 1);
   else { s.box(0, Y + 0.4, 0, 0.8, 0.8, 0.8, GCT_GREEN); s.tubeSeg(0, Y + 1.5, 0, 0.14, 1.8, GCT_GREEN, 6); gctBoxClock(s, 0, Y + 3.2, 0, 1.7); }
 }
@@ -358,25 +371,25 @@ function gctGate(R: any, _g: Batch, s: Batch) {
 }
 // The rest of it, over the roofs, is a landmark, which no tile holds: a tile with a piece 20 m up would be
 // drawn behind every roof between. `lit` draws only what shines, a little proud.
-function gctOver(b: Batch, R: any, lit: boolean) {
+function gctOver(b: Batch, R: any, lit: boolean, K: CityPlan["climate"]) {
   const half = R.half, Y = GCT_GATE_Y, e = lit ? 0.1 : 0;
   if (!lit) for (const z of [-half, half]) { b.box(0, Y / 2 + 1.85, z, 1, Y - 3.7, 1, GCT_STONE); b.box(0, Y - 0.6, z * 0.93, 1.7, 1.2, 2, GCT_SHADE); }
   if (R.kind) {
     // A riveted deck with a lit edge, where the locomotive stands.
     if (!lit) b.box(0, Y + 0.5, 0, 4, 1, half * 2 + 3, GCT_GREEN);
-    gctLoco(b, lit);
+    gctLoco(b, lit, K);
     for (const k of [-1, 1]) { const w = new GctWall(b, 0, k * (half + 1.5), 0, -k, half * 2 + 3); for (let i = 0; i < 6; i++) w.shape((i + 0.5) * w.len / 6, Y + 0.12, 0.8, 2.04 + e, GCT_ARCH, i % 2 ? GCT_AMBER : 0xffe2a0, -1); }
     return;
   }
   const ring = gctDisc(12), P = (i: number, r: number, y: number): GctPt => [ring[i % 12 * 2] * r, y, ring[i % 12 * 2 + 1] * r], R1 = 8.3;
   for (let i = 0; i < 12; i++) {
-    if (!lit) { b.tri(...P(i, R1, Y), ...P(i + 1, R1, Y), 0, Y, 0, GCT_SHADE, [0, -1, 0]); b.tri(...P(i, R1, Y + 1.2), ...P(i + 1, R1, Y + 1.2), 0, Y + 1.2, 0, GCT_COPPER); }
+    if (!lit) { b.tri(...P(i, R1, Y), ...P(i + 1, R1, Y), 0, Y, 0, GCT_SHADE, [0, -1, 0]); b.tri(...P(i, R1, Y + 1.2), ...P(i + 1, R1, Y + 1.2), 0, Y + 1.2, 0, gctTop(GCT_COPPER, K)); }
     b.quad(P(i + 1, R1 + e, Y), P(i, R1 + e, Y), P(i, R1 + e, Y + 1.2), P(i + 1, R1 + e, Y + 1.2), lit ? (i % 2 ? GCT_AMBER : 0x8a3038) : i % 2 ? GCT_STONE : GCT_MAROON, -1);
   }
   const T = { x0: -3.7, x1: 3.7, z0: -3.7, z1: 3.7 }, top = Y + 17;
   for (let i = 0; i < 4; i++) {
     const w = gctWall(b, T, i);
-    if (!lit) { w.q(0, 7.4, Y + 1.2, top, 0, GCT_STONE); for (const y of [Y + 9.2, top - 0.5]) w.slab(-0.3, 7.7, y, y + 0.5, 0.35, GCT_SHADE, GCT_T | GCT_B); b.tri(...w.at(-0.5, top, 0.5), ...w.at(7.9, top, 0.5), 0, top + 9, 0, GCT_COPPER, [-w.dz, 0.5, w.dx]); w.q(0.4, 7, top - 7, top - 0.5, 0.06, GCT_MAROON); }
+    if (!lit) { w.q(0, 7.4, Y + 1.2, top, 0, GCT_STONE); for (const y of [Y + 9.2, top - 0.5]) w.slab(-0.3, 7.7, y, y + 0.5, 0.35, GCT_SHADE, GCT_T | GCT_B); b.tri(...w.at(-0.5, top, 0.5), ...w.at(7.9, top, 0.5), 0, top + 9, 0, gctTop(GCT_COPPER, K), [-w.dz, 0.5, w.dx]); w.q(0.4, 7, top - 7, top - 0.5, 0.06, GCT_MAROON); }
     w.shape(3.7, top - 3.7, 2.85, 0.1 + e, GCT_ROUND, GCT_CREAM, -1);
     for (const [a, r, t] of [[-1.05, 1.5, 0.24], [1.05, 2.3, 0.16]]) { const u = Math.sin(a), c = Math.cos(a); w.shape(3.7, top - 3.7, 1, 0.15 + e, [-c * t, u * t, c * t, -u * t, u * r + c * t, c * r - u * t, u * r - c * t, c * r + u * t], GCT_INK, -1); }
     for (const u of [1.9, 5.5]) { w.q(u - 1.1, u + 1.1, Y + 1.9, Y + 6.4, 0.08 + e, GCT_AMBER); w.shape(u, Y + 6.4, 1.1, 0.08 + e, GCT_ARCH, GCT_AMBER, -1); w.q(u - 0.1, u + 0.1, Y + 1.9, Y + 7.4, 0.12 + e, GCT_INK); w.q(u - 1.1, u + 1.1, Y + 4, Y + 4.2, 0.12 + e, GCT_INK); }
@@ -385,13 +398,13 @@ function gctOver(b: Batch, R: any, lit: boolean) {
 }
 // The big locomotive, 14 m from its lamp to its tender's end and side on to the street. It belongs to the landmark,
 // since a mover is lost in the haze 100 m off; only its wheels are movers.
-function gctLoco(b: Batch, lit: boolean) {
+function gctLoco(b: Batch, lit: boolean, K: CityPlan["climate"]) {
   const n0 = b.mark(), e = lit ? 0.1 : 0, up = Math.PI / 2;
   if (!lit) {
     b.box(-0.6, 1.35, 0, 13.4, 0.4, 2.2, GCT_RED); b.tubeSeg(2.4, 2.85, 0, 1.2, 6.6, GCT_GREEN, 8, 0, up); b.cyl(5.9, 2.85, 0, 1.26, 0.8, GCT_INK, 8, 0, up);
     for (const x of [0.4, 2.4, 4.4]) b.tubeSeg(x, 2.85, 0, 1.27, 0.2, GCT_GOLD, 8, 0, up);
     b.tubeSeg(5.5, 4.6, 0, 0.36, 1.6, GCT_INK, 6); b.cyl(5.5, 5.4, 0, 0.56, 0.3, GCT_GOLD, 6); for (const x of [1.4, 3.4]) b.box(x, 4.2, 0, 0.8, 0.8, 0.8, GCT_GOLD);
-    b.box(-2, 3, 0, 2.4, 3, 2.5, GCT_MAROON); b.box(-2.1, 4.65, 0, 3.1, 0.3, 2.9, GCT_INK); b.box(-5.3, 2.5, 0, 3.6, 2, 2.4, GCT_GREEN); b.boxR(6.4, 0.9, 0, 0.9, 1, 2.2, GCT_RED, 0, 0, 0.5);
+    b.box(-2, 3, 0, 2.4, 3, 2.5, GCT_MAROON); b.box(-2.1, 4.65, 0, 3.1, 0.3, 2.9, gctTop(GCT_INK, K)); b.box(-5.3, 2.5, 0, 3.6, 2, 2.4, GCT_GREEN); b.boxR(6.4, 0.9, 0, 0.9, 1, 2.2, GCT_RED, 0, 0, 0.5);
     for (const x of [-6.3, -4.4]) b.cyl(x, 0.6, 0, 0.6, 2.3, GCT_RED, 6, up);
   }
   b.box(-2, 3.5, 0, 1.4, 1.1, 2.56 + e, GCT_AMBER); b.box(6.4, 2.9, 0, 0.4 + e, 0.8, 0.8, GCT_CREAM); b.box(-5.3, 2.5, 0, 2.6, 0.5, 2.46 + e, GCT_GOLD);
@@ -399,15 +412,12 @@ function gctLoco(b: Batch, lit: boolean) {
 }
 // One of its driving wheels with its spokes, turning about z.
 function gctWheel(b: Batch) {
-  for (const k of [-1, 1]) {
-    const w = new GctWall(b, -k, 0, k, 0, 2);
-    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, c = (i + 1) * Math.PI / 6, p = (q: number, r: number) => [Math.cos(q) * r, Math.sin(q) * r]; w.shape(1, 0, 1, 1.28, [...p(a, 1), ...p(c, 1), ...p(c, 0.74), ...p(a, 0.74)], GCT_RED); if (i % 2) w.shape(1, 0, 1, 1.27, [...p(a - 0.16, 0.78), ...p(a + 0.16, 0.78), 0, 0], GCT_GOLD); }
-  }
+  for (const k of [-1.28, 1.28]) { b.cyl(0, 0, k, 1, 0.1, GCT_RED, 8, Math.PI / 2); for (const a of [0.4, 1.97]) b.boxR(0, 0, k * 1.04, 1.8, 0.2, 0.08, GCT_GOLD, 0, 0, a); }
 }
 // A carriage of the trains that run round the clock towers.
 function gctCoach(b: Batch) {
   b.box(0, 0.5, 0, 2.5, 0.2, 1, GCT_INK); b.box(0, 1.15, 0, 2.5, 1.15, 1.15, GCT_MAROON); b.box(0, 1.8, 0, 2.6, 0.2, 1.25, GCT_PATINA);
-  b.aux.set(0, 0, GCT_GLOW); b.box(0, 1.35, 0, 2.1, 0.5, 1.2, GCT_AMBER); b.aux.set(0, 0, -1); for (const x of [-0.8, 0.8]) b.box(x, 0.3, 0, 0.6, 0.5, 1.1, GCT_GOLD);
+  b.aux.set(0, 0, GCT_GLOW); b.box(0, 1.35, 0, 2.1, 0.5, 1.2, GCT_AMBER); b.aux.set(0, 0, -1);
 }
 
 function* gctListed(plan: CityPlan, k: string): Generator<Recipe> {
@@ -417,8 +427,8 @@ export const GCT_DRESS: CityDress = {
   draws: { gctRow, gctShop, gctCourt, gctTower, gctDial, gctProp, gctGate, gctGarage },
   trim: { dock: gctDock, warehouse: gctWorks },
   lamp: gctLamp,
-  markReach: 500,
-  marks: (plan) => [...gctListed(plan, "gctGate")].map((r, i) => ({ name: `${r.kind ? "loco" : "clock"} ${i}`, at: r.at!, draw: (b) => gctOver(b, r, false), lights: (b) => gctOver(b, r, true) })),
+  markReach: 500, marksFog: true,
+  marks: (plan) => [...gctListed(plan, "gctGate")].map((r, i) => ({ name: `${r.kind ? "loco" : "clock"} ${i}`, at: r.at!, draw: (b) => gctOver(b, r, false, plan.climate), lights: (b) => gctOver(b, r, true, plan.climate) })),
   movers: (plan) => {
     const G = [...gctListed(plan, "gctGate")], C = G.filter((r) => !r.kind), B = G.filter((r) => r.kind), CARS = 4;
     const round = (t: number, i: number, car: number, p: { x: number; y: number; z: number; yaw: number }) => { const [x, z] = C[i].at!, a = t * 0.42 + i * 1.3 - car * 0.42; p.x = x + Math.cos(a) * GCT_RING; p.z = z - Math.sin(a) * GCT_RING; p.y = GCT_RAIL - 0.12; p.yaw = a + Math.PI / 2; };
@@ -446,7 +456,7 @@ export const GCT_DRESS: CityDress = {
       face(B.glow, a, 4, -W / 2 + 14, W / 2 - 2, 2, 24, 0x7a5426, 0x2a2420);
     }
     for (let q = 0; q < 4; q++) {
-      const a = q * Math.PI / 2 + 0.004, S = B.haze(0xe6dabb, 0.08), C = B.haze(GCT_COPPER, 0.1), D = B.haze(0x9c8a66, 0.1);
+      const a = q * Math.PI / 2 + 0.004, S = B.haze(0xe6dabb, 0.3), C = B.haze(GCT_COPPER, 0.3), D = B.haze(0x9c8a66, 0.3);
       for (const k of [-1, 1]) { face(b, a, 20, k * 62 - 15, k * 62 + 15, 0, 72, S); shape(b, a, 20, k * 62, 72, 17, [-1, 0, 1, 0, 0.5, 1, -0.5, 1], C); face(b, a, 22, k * 62 - 15, k * 62 + 15, 66, 70, D); }
       shape(b, a, 18, 0, 50, 48, GCT_HALF, C); face(b, a, 24, -48, 48, 0, 62, S); face(b, a, 26, -50, 50, 60, 65, D);
       shape(b, a, 26, 0, 66, 24, [-1, 0, 1, 0, 1, 0.9, 0, 1.4, -1, 0.9], S);
@@ -454,7 +464,7 @@ export const GCT_DRESS: CityDress = {
       // (What glows stands behind the hands and the window bars, which stay dark against it.)
       for (const [to, d] of [[b, 30], [B.glow, 30.5]] as const) { shape(to, a, d, 0, 78, 14, GCT_ROUND, GCT_CREAM); for (const u of [-31, 0, 31]) { face(to, a, d, u - 11, u + 11, 6, 40, 0xe8b868); shape(to, a, d, u, 40, 11, GCT_HALF, 0xe8b868); } }
       for (const h of [[-0.1, -0.1, 0.1, 0.1, -0.55, 0.5], [0.12, -0.08, -0.08, 0.1, 0.72, 0.6]]) shape(b, a, 31, 0, 78, 12, h, GCT_INK);
-      for (const u of [-31, 0, 31]) { for (const y of [16, 28, 40]) face(b, a, 31, u - 11, u + 11, y - 0.8, y + 0.8, 0x4a3c28); for (const e of [-4, 4]) face(b, a, 31, u + e - 0.8, u + e + 0.8, 6, 49, 0x4a3c28); }
+      for (const u of [-31, 0, 31]) { for (const y of [16, 28, 40]) face(b, a, 31, u - 11, u + 11, y - 0.8, y + 0.8, 0x4a3c28); face(b, a, 31, u - 0.8, u + 0.8, 6, 49, 0x4a3c28); }
       for (const k of [-1, 1]) for (const y of [14, 32, 50]) face(B.glow, a, 30, k * 62 - 8, k * 62 + 8, y, y + 9, 0xc08a3c);
     }
   },
