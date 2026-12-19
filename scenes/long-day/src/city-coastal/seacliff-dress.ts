@@ -69,7 +69,7 @@ function sclDome(s: Batch, x: number, y: number, z: number, r: number, c: number
   s.tubeSeg(x, y + drum / 2, z, r * 0.94, drum, SCL_WHITE, 8);
   sclGlow(s, () => { for (let k = 0; k < 4; k++) { const a = (k + 0.25) * Math.PI / 2, q = r * 0.94 * Math.cos(Math.PI / 8) + 0.03, w = r * 0.13, cs = Math.cos(a), sn = Math.sin(a); s.quad([x + sn * q - cs * w, y + drum * 0.3, z + cs * q + sn * w], [x + sn * q + cs * w, y + drum * 0.3, z + cs * q - sn * w], [x + sn * q + cs * w, y + drum * 0.85, z + cs * q - sn * w], [x + sn * q - cs * w, y + drum * 0.85, z + cs * q + sn * w], SCL_LIGHT, -2); } });
   sclGlow(s, () => s.lathe("sclDome", SCL_DOME, x, y + drum, z, r, r * 0.94, c, 8), -6);
-  s.cone(x, y + drum + r * 0.94 + r * 0.16, z, r * 0.1, r * 0.4, SCL_WHITE, 4);
+  s.lathe("sclSpike", [[1, 0], [0, 1]], x, y + drum + r * 0.9, z, r * 0.1, r * 0.4, SCL_WHITE, 4);
 }
 // A vaulted roof along z over b, its round gables at either end.
 function sclVault(s: Batch, b: Rect, y: number, c: number) {
@@ -100,15 +100,15 @@ function sclAwning(s: Batch, x0: number, x1: number, z: number, y: number, out: 
 }
 // A lantern on a wall or a post: a lit box under a blue cap, its middle at (x, y, z).
 function sclLantern(s: Batch, x: number, y: number, z: number, k: number, c = SCL_BLUES[0]) {
-  sclGlow(s, () => s.box(x, y, z, 0.3 * k, 0.42 * k, 0.3 * k, SCL_LIGHT)); s.cone(x, y + 0.34 * k, z, 0.32 * k, 0.28 * k, c, 4, 0, Math.PI / 4);
+  sclGlow(s, () => s.boxOpen(2, x, y, z, 0.3 * k, 0.42 * k, 0.3 * k, SCL_LIGHT)); s.cone(x, y + 0.34 * k, z, 0.32 * k, 0.28 * k, c, 4, 0, Math.PI / 4);
 }
 // A parasol, its top at y + 2.5, over a table.
 function sclParasol(s: Batch, x: number, y: number, z: number, c: number, r = 1.3) {
-  s.box(x, y + 1.15, z, 0.09, 2.3, 0.09, SCL_WOOD); s.cone(x, y + 2.35, z, r, 0.6, c, 6); s.cone(x, y + 2.03, z, r * 0.98, 0.02, shade(c, 1.3), 6, Math.PI);
+  s.boxOpen(2, x, y + 1.15, z, 0.09, 2.3, 0.09, SCL_WOOD); s.cone(x, y + 2.35, z, r, 0.6, c, 6); s.cone(x, y + 2.03, z, r * 0.98, 0.02, shade(c, 1.3), 6, Math.PI);
 }
 // A timber pergola over x0..x1, z0..z1 with blossom on it, its beams 2.3 m over y.
 function sclPergola(s: Batch, b: Rect, y: number, c: number, rnd: SclRnd) {
-  for (const x of [b.x0, b.x1]) s.box(x, y + 1.15, b.z0, 0.14, 2.3, 0.14, SCL_WHITE);
+  for (const x of [b.x0, b.x1]) s.boxOpen(3, x, y + 1.15, b.z0, 0.14, 2.3, 0.14, SCL_WHITE);
   const n = Math.ceil((b.x1 - b.x0) / 1.5);
   s.box((b.x0 + b.x1) / 2, y + 2.3, b.z0, b.x1 - b.x0 + 0.5, 0.14, 0.14, SCL_WOOD);
   for (let i = 0; i <= n; i++) { const x = b.x0 + (b.x1 - b.x0) * i / n; for (const q of [-0.08, 0.08]) s.quad([x - q, y + 2.4, b.z1], [x + q, y + 2.4, b.z1], [x + q, y + 2.4, b.z0 - 0.3], [x - q, y + 2.4, b.z0 - 0.3], SCL_WOOD, -1); }
@@ -141,7 +141,7 @@ function sclTop(s: Batch, b: Rect, y: number, wall: number, rnd: SclRnd, blue: n
   if (k < 0.52) sclPergola(s, { x0: cx - Math.min(w / 2 - 0.6, 2.2), x1: cx + Math.min(w / 2 - 0.6, 2.2), z0: b.z0 + 0.5, z1: Math.min(b.z1 - 0.5, b.z0 + 3) }, y, bloom, rnd);
   else if (k < 0.68) { sclParasol(s, cx - 0.8, y, b.z0 + 1.6, sclPick(rnd, SCL_SHADES)); sclPot(s, b.x1 - 0.8, y, b.z0 + 0.8, 0.35, 0.6, SCL_CLAY, bloom, rnd); }
   else if (k < 0.84) sclWash(s, b.x0 + 0.6, b.x1 - 0.6, cz, y + 1.75, rnd);
-  else s.box(b.x1 - 1, y + 0.7, b.z1 - 1, 0.8, 1.4, 0.8, shade(wall, 0.96));
+  else s.boxOpen(3, b.x1 - 1, y + 0.7, b.z1 - 1, 0.8, 1.4, 0.8, shade(wall, 0.96));
 }
 function sclHouse(s: Batch, R: Recipe, b: Rect, rnd: SclRnd) {
   const hill = R.k === "hillHouse", wall = R.wall as number, w = b.x1 - b.x0, d = b.z1 - b.z0, plinth = hill ? R.plinth as number : 0, y0 = hill ? plinth : CURB_H, floors = R.floors as number;
@@ -217,8 +217,8 @@ function sclLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
 // `c` picks what grows over it: blossom, lavender or pots. Its foot goes 0.4 m into a pavement that falls away.
 function sclYard(r: Recipe, _g: Batch, s: Batch, rnd: SclRnd) {
   const [x0, , x1] = r.rect as number[], w = x1 - x0, bays = Math.max(1, Math.round(w / BAY)), dx = x1 - w * (Math.floor(bays / 2) + 0.5) / bays, c = r.c as number, blue = SCL_BLUES[c % 4], bloom = SCL_BLOOMS[c % 5];
-  const wall = (a: number, b: number) => { if (b - a < 0.7) return; s.span(a, -0.4, 0.35, b, 1.02, 0.63, SCL_WHITE); };
-  wall(x0 - 0.1, dx - 1.2); wall(dx + 1.2, x1 + 0.1);
+  const wall = (i: number, a: number, b: number) => { if (b - a > 0.7) s.boxOpen(i, (a + b) / 2, 0.31, 0.49, b - a, 1.42, 0.28, SCL_WHITE); };   // (its end i is in the gate's post)
+  wall(0, x0 - 0.1, dx - 1.2); wall(1, dx + 1.2, x1 + 0.1);
   for (const k of [-1, 1]) { s.box(dx + k * 1.05, 0.5, 0.49, 0.42, 1.8, 0.42, SCL_WHITE); sclLantern(s, dx + k * 1.05, 1.66, 0.49, 1.05, blue); }
   const spots = [x0 + 0.9, x1 - 0.9].filter((x) => Math.abs(x - dx) > 2.1);
   spots.forEach((x, i) => {
