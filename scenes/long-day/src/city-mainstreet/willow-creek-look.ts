@@ -35,11 +35,10 @@ export const WIL_FIELDS: Record<string, string[]> = {
   wilRail: ["a0", "a1", "half", "stone"],            // a road bridge's two sides
   wilCover: ["len", "half", "c"],                    // a covered bridge over a street
   wilBoat: ["c"],                                    // a rowing boat full of flowers
-  wilString: ["half", "kind"],                       // lanterns or pennants across a street
+  wilString: ["half"],                       // lanterns or pennants across a street
   wilMill: [],                                       // the signs, trough and yard of the mill
   wilGate: ["half", "y"],                            // the duck derby's arch over the creek
   wilJetty: ["y", "c"],                              // a jetty with an angler and a moored boat
-  wilPicnic: ["c"], wilGazebo: ["c"], wilBed: ["r", "c"], wilTent: ["c"],   // a parasol and a blanket, a lit gazebo, a drift of flowers, a striped stall
-  wilDock: ["L", "top"],                             // the painted doors and lanterns of a dock (its layout, and its roof's height)
-  wilShed: [],                                       // the boathouse
+  wilPicnic: ["c"], wilBed: ["r", "c"], wilTent: ["c"],   // a parasol and a blanket, a drift of flowers, a striped stall
+  wilDock: ["L"],                                    // the painted doors and lanterns of a dock (its layout)
 };

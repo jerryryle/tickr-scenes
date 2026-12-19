@@ -380,6 +380,29 @@ seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It coun
 moments, and prints the share that show something of the city's own large enough to read, the kinds
 that carry them, and the peak triangles and draw calls beside the city's saved baseline.
 
+#### Willow Creek's dressing
+
+Willow Creek is a mill town under weeping willows. Its banks are the stage, since nearly every visit
+drives a road beside the creek, and its willows, lanterns and painted signs carry the look elsewhere.
+"Willow Creek" under "Hill towns" has the streets and the water.
+
+1. Every stock street tree is a weeping willow (`wilTree`). Its crown keeps off the road, and its
+   curtains end 2.5 m over the pavement. One curtain in three glows faintly after dark.
+2. Both banks have reeds, stones, lily pads and flowers along the water's edge (`wilEdge`), which
+   hide the terrain's 2 m steps. Willows, lanterns, jetties and picnics stand behind them.
+   These are placed in the frames of `WIL_REACHES`, the creek's ten reaches, through
+   `D.addToStreet(null, ...)`, which lifts each piece by the ground under it.
+3. Three of the ten road bridges are covered and the others have lit rails. A covered bridge is drawn
+   with boxes and open trusses, with no `facadeBox` across its opening.
+4. The landmarks are the mill beside the weir and five great willows hung with lanterns, one
+   on an island in Willow Lake. The mill's wheel is a mover whose rim keeps the water's 1.6 m/s.
+5. The other movers are swan boats, rowing boats, sky lanterns, fireflies, the derby's yellow
+   ducks and floating lilies, and one duck 11 m tall on Willow Lake. A derby duck rides a reach from
+   bridge to bridge, so it appears and leaves under a deck.
+6. A loading dock's unused doors are painted with the town's signs (`wilDock`). This is a recipe,
+   since the trim's cap leaves none for the full chunk that a dock stands in.
+7. The recipe lights do not light the creek's water, so what floats on it glows in its own colour.
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in

@@ -71,7 +71,7 @@ WIL_REACHES.forEach((R, i) => {
     for (const u of [-e, -e + 3, e - 3, e]) taken.push([...wilAt(R, d, u), 2.2]);
   }
   if (i === 2 || i === 5) { const d = i === 2 ? 26 : 78, e = wilWater(R, d)[1] + 1.2; land("wilGate", onReach(R, d, 0), { half: cm(e), y: cm(up(R, d, 0)) }); for (const u of [-e, e]) taken.push([...wilAt(R, d, u), 1.5]); }
-  // Jetties, gazebos and picnics.
+  // Jetties and picnics.
   for (const [k, q] of [[-1, 0.27], [1, 0.75]]) {
     if (i === 3 || i === 7) continue;
     const d = L * q + D.rand(i, k) * 6, h = wilWater(R, d)[1], w = wilYaw(R), p = wilAt(R, d, k * (h + 1.2));
@@ -79,8 +79,7 @@ WIL_REACHES.forEach((R, i) => {
     land("wilJetty", [...p, Math.atan2(-k * Math.cos(w), k * Math.sin(w))], { y: cm(up(R, d, k * (h + 1.2))), c: i + (k > 0 ? 3 : 0) }); taken.push([...p, 1.8]);
   }
   for (const k of [-1, 1]) {
-    for (const [kind, q, out, r] of [["wilGazebo", 0.36, 9, 3.2], ["wilPicnic", 0.62, 6.5, 2.2], ["wilPicnic", 0.2, 8, 2.2]] as const) {
-      if (kind === "wilGazebo" && (i + (k > 0 ? 1 : 0)) % 2) continue;
+    for (const [kind, q, out, r] of [["wilPicnic", 0.4, 9, 2.2], ["wilPicnic", 0.62, 6.5, 2.2], ["wilPicnic", 0.2, 8, 2.2]] as const) {
       for (let t = 0; t < 12; t++) {
         const d = L * q + t * 2 * (t % 2 ? 1 : -1) * 0.8, [x, z] = wilAt(R, d, k * (wilWater(R, d)[1] + out));
         if (d < 14 || d > L - 14 || !open(x, z, r) || ground.slope(x, z) > 0.3) continue;
@@ -101,7 +100,6 @@ WIL_REACHES.forEach((R, i) => {
 land("wilMill", [...WIL_MILL, wilYaw(WIL_REACHES[7])]);
 
 // ---- Willow Lake -----------------------------------------------------------------------------------
-land("wilShed", [-86, 462, -Math.PI / 2]);
 const lake = D.blockAt(-40, 440)!.b.poly;
 lake.forEach(([x0, z0], i) => {
   const [x1, z1] = lake[(i + 1) % lake.length], l = Math.hypot(x1 - x0, z1 - z0), n = Math.round(l / 22), dx = (x1 - x0) / l, dz = (z1 - z0) / l;
@@ -117,11 +115,11 @@ lake.forEach(([x0, z0], i) => {
 });
 
 // ---- across the streets and on the pavements --------------------------------------------------------
-D.busiest(110).forEach(([st], i) => {
+D.busiest(110).forEach(([st]) => {
   const b = bridges.find((q) => q.st.id === st.id);
   if (b?.cover !== undefined) return;
   const at = D.gantry(st.id, st.len * (b ? 0.2 : 0.35 + 0.3 * D.rand(st.id)), { r: 0.15, reach: 14 });
-  if (at) D.addToStreet(st.id, "wilString", at.at, { half: cm(at.half), kind: i % 3 === 2 ? 1 : 0 });
+  if (at) D.addToStreet(st.id, "wilString", at.at, { half: cm(at.half) });
 });
 const near = new Set(D.busiest(420).map(([st]) => st.id));
 let c = 0;
@@ -131,5 +129,5 @@ for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(
   if (b.b.field) continue;
   for (const s of D.strips(f, { depth: 2.8, min: 4, from: 0.6 }).slice(0, 2)) D.addToBlock(b.id, b.district === "residential" ? "wilBed" : "wilTent", s.at, b.district === "residential" ? { r: 1.4, c: c++ % 5 } : { c: c++ % 4 });
 }
-for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "dock") D.addToBlock(b.id, "wilDock", r.at as Place, { L: r.L, top: D.roof(b.id)?.y ?? 0 });
+for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "dock") D.addToBlock(b.id, "wilDock", r.at as Place, { L: r.L });
 D.write();
