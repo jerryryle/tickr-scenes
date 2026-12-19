@@ -95,10 +95,10 @@ function pviCurtain(s: Batch, W: PviWall, u0: number, y0: number, u1: number, y1
     pviFan(s, W, [[a, y1], [a, y1 - 0.3], [a + w * 0.25, y1 - 0.48], [a + w * 0.75, y1 - 0.48], [a + w, y1 - 0.3], [a + w, y1]], out + 0.06, i % 2 ? c : PVI.white, i % 2 === 1);
   }
 }
-// One window into a pool, with swimmers behind its glass, in the middle of the wall beside a works'
-// front. Three works in five have none.
-function pviMural(s: Batch, t: Trim, lo: number, rnd: () => number) {
-  const k = rnd();
+// One window into a pool, with swimmers behind its glass, in the middle of the wall beside a
+// warehouse's front. Three warehouses in five have none.
+function pviMural(s: Batch, t: Trim, rnd: () => number) {
+  const k = rnd(), lo = 1.2;
   if (k > 0.4) return;
   const W = pviWall(t, (t.front + 1) % 4), h = Math.min(3.7, t.top - 1.4 - lo, (W.L - 2) * 0.62), w = h / 1.24, A = W.at(W.L / 2 - w, 0, 0.09), B = W.at(W.L / 2 + w, 0, 0.09), m = k < 0.2 ? 1 : 0;
   if (h < 1.6) return;
@@ -162,7 +162,6 @@ function pviDock(r: Recipe, s: Batch, rnd: () => number, t: Trim) {
   const K = r.L as DockLayout, W = pviWall(t, t.front), used = dockUsedBays(K), dw = dockDoorW(K), i = K.bays.findIndex((_, i) => !used.includes(i) && (used.includes(i - 1) || used.includes(i + 1)));
   if (i >= 0) { const u = pviAlong(W, ...frontPt(K.side, K.bays[i], K.wall)), y = DOCK_PLATFORM; pviCurtain(s, W, u - dw, y + 0.02, u + dw, y + dockDoorH(K) + 0.1, 0.12, PVI_PAINT[pviInt(rnd, 6)], 0.55); }
   pviRect(s, W, 0.02, 0.72, W.L - 0.02, 1.02, DOCK_DEPTH + 0.02, PVI.aqua, true);
-  pviMural(s, t, 1.4, rnd);
 }
 // The little building of a park or a yard: a striped awning.
 function pviStand(r: Recipe, s: Batch, rnd: () => number) {
@@ -339,7 +338,7 @@ export const PVI_DRESS: CityDress = {
   trim: {
     house: (r, _g, s, rnd, t) => { if (r.bungalow) pviHouseRoof(s, t, pviInt(rnd, 2), PVI_PAINT[pviInt(rnd, 6)]); }, court: (r, _g, s, rnd, t) => pviMotel(r, s, rnd, t), dock: (r, _g, s, rnd, t) => pviDock(r, s, rnd, t), stand: (r, _g, s, rnd) => pviStand(r, s, rnd), podiumTower: (r, _g, s, rnd, t) => pviTower(r, s, rnd, t),
     shop: (r, _g, s, rnd, t) => { for (const f of new Set([t.front, ...pviSides(t)])) if (f >= 0) pviShop(r, s, rnd, pviWall(t, f), t.top, f === t.front); },
-    warehouse: (_r, _g, s, rnd, t) => pviMural(s, t, 1.2, rnd),
+    warehouse: (_r, _g, s, rnd, t) => pviMural(s, t, rnd),
   },
   // Two jagged ranges of peaks, each with a side in the light and a side in shade, and snow on the tallest. The moon picks them
   // out in violet after dark.
