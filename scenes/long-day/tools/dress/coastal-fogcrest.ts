@@ -3,6 +3,8 @@
 import { FOG_AT, FOG_FULL } from "../../src/city-coastal/fogcrest-look.ts";
 import { kerbDoors } from "../../src/city.ts";
 import { BLOCK } from "../../src/grid.ts";
+import { polyDist } from "../../src/citygraph.ts";
+import { fogWay } from "../../src/city-coastal/fogcrest-dress.ts";
 import { recipeOf, type Recipe } from "../../src/contents.ts";
 import type { CityFileContents } from "../../src/cityfile.ts";
 import { dresser } from "./kit.ts";
@@ -74,7 +76,7 @@ for (const b of D.buildings("lotBuilding")) {
       if ([1.2, 2.5].some((o) => D.topAt(...at(o, e)) >= 3)) from = e + 0.25; else if (e - from > e1 - e0) { e0 = from; e1 = e; }
     }
     if (e1 - e0 > w - 0.6) { e0 = -w / 2; e1 = w / 2; }
-    if (e1 - e0 < (r.use === "house" ? w : 4.2) || w < 4.2 || !(D.nearShare(...at(8, 0), 60) > 0)) continue;
+    if (e1 - e0 < (r.use === "house" ? w : 4.2) || w < 4.2 || !(D.nearShare(...at(8, 0), k ? 40 : 18) > 0)) continue;
     const [x, z] = at(0, (e0 + e1) / 2);
     D.addToBlock(b.block.id, "fogSide", [x, z, k ? a - k * Math.PI / 2 : a + Math.PI], { w: Math.round((e1 - e0) * 100) / 100, use: r.use === "house" ? "house" : "shop",
       top: Math.round((r.use === "tower" ? 5.75 : r.use === "house" ? 0.15 + 3.1 * r.floors : 4.35 + 3.4 * (r.floors - 1)) * 100) / 100 }); sides++;
@@ -91,4 +93,18 @@ for (const p of picks) {
   if (R) D.addToBlock(p.b.block.id, "fogRoof", R.at, { what: [0, 1, 2, 1, 0, 3][i++ % 6], y: Math.round(R.y * 100) / 100 });
 }
 console.log(`${i} things on roofs, one within 40 m for ${Math.round(share * 100)}% of the time`);
+// Each landmark in a garden is clear of the streets, the water and the buildings, each serpent's ring lies in
+// the river, and the whales swim over every roof on their way. (The stock trees that stood in a garden still
+// show in topAt, at a point or two of a ring.)
+const fogRing = (x: number, z: number, r: number) => Array.from({ length: 16 }, (_, k) => [x + Math.cos(k * Math.PI / 8) * r, z + Math.sin(k * Math.PI / 8) * r]);
+for (const [[x, z], r] of [[FOG_AT.hall, 7.5], [FOG_AT.octopus, 12], [FOG_AT.round, 8]] as const) {
+  const b = D.G.blockAt(x, z);
+  if (!b || b.water || polyDist(b.poly, x, z) < r || [0.5, 1].some((k) => fogRing(x, z, r * k).filter(([p, q]) => D.topAt(p, q) > 3).length > 3)) throw new Error(`the landmark at ${x}, ${z} is not on open ground`);
+}
+for (const x of [-21, 39]) if (fogRing(x, 339, 12.5).some(([p, q]) => !D.G.blockAt(p, q)?.water)) throw new Error(`the serpent at ${x} leaves the river`);
+for (let s = 0; s < fogWay.length; s += 1.5) {
+  const p = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, scale: 1, show: true };
+  fogWay.at(s, p);
+  if (fogRing(p.x, p.z, 4).some(([a, b]) => D.topAt(a, b) > 16)) throw new Error(`a roof stands in the whales' way at ${p.x}, ${p.z}`);
+}
 D.write();
