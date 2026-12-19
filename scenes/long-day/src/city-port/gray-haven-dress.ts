@@ -179,6 +179,14 @@ export const GRY_DRESS: CityDress = {
       if (v % 2 === 0) { gryPut(s, `door${q.toFixed(2)},${f}`, (b) => b.quad([q, -q * 0.594, 0], [-q, -q * 0.594, 0], [-q, q * 0.594, 0], [q, q * 0.594, 0], 0xffffff, panelTile("port-gray-haven", "lit", f)), x, DOCK_PLATFORM + H * 0.5 + 0.03, z, rot); return; }
       gryPic(s, v, GRY_ON[v][0], Math.min(2 * dockDoorW(L) - 0.35, (H - 0.35) / 0.82), x, DOCK_PLATFORM + H * 0.5 + 0.03, z, rot);
     },
+    // A small ship's lantern on a bracket beside a house's door, lit with the streetlights.
+    gryLantern(r, _g, s) {
+      const x = (r.half as number) + 0.45, y = Math.min(r.h as number, 2.2) - 0.2;
+      gryPut(s, `~lantern${x},${y}`, (b) => {
+        b.box(x, y + 0.3, -0.12, 0.06, 0.06, 0.24, GRY_TAR); b.box(x, y - 0.19, -0.2, 0.24, 0.05, 0.24, GRY_TAR);
+        gryLit(b, () => b.box(x, y, -0.2, 0.2, 0.33, 0.2, 0xffc470), GRY_WARM); b.cone(x, y + 0.24, -0.2, 0.2, 0.14, GRY_TAR, 4, 0, Math.PI / 4);
+      }, 0, CURB_H, 0);
+    },
     // A lifebuoy over a house's door, or an oar upright on either side of it.
     gryPorch(r, _g, s) {
       const v = r.v as number, w = r.half as number, h = r.h as number, c = [0xd8602a, 0xc0442e, 0x3f8a96][(v >> 1) % 3];
