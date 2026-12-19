@@ -92,11 +92,6 @@ function raiLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   s.box(x, 5.05, z, Math.abs(uz) * 2 + 0.08, 0.08, Math.abs(ux) * 2 + 0.08, RAI_POST);
   for (const k of [-1, 1]) { const bx = x - uz * k * 0.95, bz = z + ux * k * 0.95; s.ico(bx, 4.45, bz, 0.62, k > 0 ? c : d, 0.85, n + k); }
 }
-// A planter's tulips, in one colour to a bed.
-function raiPlanter(R: Recipe, _g: Batch, s: Batch, rnd: () => number) {
-  const c = RAI_BLOOM[Math.floor(rnd() * 4)];
-  for (const [x, z] of [[-0.5, -0.4], [0.45, 0.5]]) s.ico(x, CURB_H + 0.5, z, 0.62, c, 0.7, x * 9 + rnd());
-}
 
 // ---- street fronts ------------------------------------------------------------------------------
 // A shop: its striped awning, its upper windows' flowers, and a painted sign on its roof's edge.
@@ -323,9 +318,9 @@ function raiHall(R: Recipe, _g: Batch, s: Batch) {
     raiFan(s, w, L / 2, N1 - 0.6, 4.6, 0.03, RAI_CREAM, -1, 8); raiFan(s, w, L / 2, N1 - 0.6, 4.1, 0.05, 0x7fb4c0, RAI_WARM, 8);
   }
   // PUBLIC MARKET in red neon along the north and east edges of the roof, each word on its own board.
-  for (const [i, words] of [[2, ["PUBLIC", "MARKET"]], [1, ["PUBLIC", "MARKET"]]] as const) {
+  for (const i of [2, 1]) {
     const w = wall(P[i], P[(i + 1) % 4]), o = 0.25;
-    words.forEach((word, k) => {
+    ["PUBLIC", "MARKET"].forEach((word, k) => {
       const u = w.len * (i === 1 ? 0.2 + k * 0.4 : 0.36 + k * 0.4), y = E + 0.5, hw = 7.1, [x, , z] = raiAt(w, u, y, o), q = raiAt(w, u, y, o + 0.02);
       raiQuad(s, w, u - hw, u + hw, y - 0.35, y + 3.15, o, RAI_NAVY); raiQuad(s, w, u + hw, u - hw, y - 0.35, y + 3.15, o - 0.12, RAI_NAVY);
       for (const [a, b] of [[y - 0.35, y - 0.12], [y + 2.92, y + 3.15]]) raiQuad(s, w, u - hw, u + hw, a, b, o + 0.03, RAI_GOLD, RAI_OWN);
@@ -394,23 +389,13 @@ function raiFerry(b: Batch) {
 // ---- movers -------------------------------------------------------------------------------------
 // The seaplanes' way: east along the river, south over Market Ave, west over 6th St and out over the sea, its
 // corners rounded. Each point has its height, and the planes lean into their turns.
-const RAI_WAY: [number, number, number][] = [[-780, -560, 30], [-300, -558, 30], [300, -562, 34], [640, -560, 38], [715, -530, 42], [745, -450, 48], [746, 0, 54], [745, 230, 60], [715, 298, 60], [640, 318, 58], [200, 306, 50], [-450, 306, 44], [-820, 300, 30], [-960, 180, 8], [-1000, 0, 6], [-980, -300, 8], [-900, -500, 20]];
-const raiFlight = (() => {
-  const n = RAI_WAY.length, out: [number, number, number][] = [];
-  for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) {
-    const [a, b, c, d] = [-1, 0, 1, 2].map((q) => RAI_WAY[(i + q + n) % n]), u = k / 6, w = [(-u + 2 * u * u - u * u * u) / 2, (2 - 5 * u * u + 3 * u * u * u) / 2, (u + 4 * u * u - 3 * u * u * u) / 2, (u * u * u - u * u) / 2];
-    out.push([0, 1, 2].map((q) => a[q] * w[0] + b[q] * w[1] + c[q] * w[2] + d[q] * w[3]) as [number, number, number]);
-  }
-  return out;
-})();
-const raiTrack = new MoverPath(raiFlight.map(([x, z]) => [x, z] as [number, number]), true);
-// How far along the way each of its points is, and so the height s metres along it.
-const raiFar = [...raiFlight, raiFlight[0]].reduce((l: number[], p, i, P) => [...l, i ? l[i - 1] + Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0], []);
-function raiHeight(s: number) {
-  const L = raiTrack.length, d = ((s % L) + L) % L, n = raiFlight.length; let i = 1;
-  while (i < n && raiFar[i] < d) i++;
-  const u = (d - raiFar[i - 1]) / (raiFar[i] - raiFar[i - 1]); return raiFlight[i - 1][2] * (1 - u) + raiFlight[i % n][2] * u;
-}
+const RAI_WAY = [[-780, -560], [-300, -558], [300, -562], [640, -560], [715, -530], [745, -450], [746, 0], [745, 230], [715, 298], [640, 318], [200, 306], [-450, 306], [-820, 300], [-960, 180], [-1000, 0], [-980, -300], [-900, -500]];
+const raiTrack = new MoverPath(RAI_WAY.flatMap((_, i) => [0, 1, 2, 3, 4, 5].map((k) => {
+  const [a, b, c, d] = [-1, 0, 1, 2].map((q) => RAI_WAY[(i + q + RAI_WAY.length) % RAI_WAY.length]), u = k / 6;
+  return [0, 1].map((q) => b[q] + u * ((c[q] - a[q]) / 2 + u * (a[q] - 2.5 * b[q] + 2 * c[q] - d[q] / 2 + u * (1.5 * (b[q] - c[q]) + (d[q] - a[q]) / 2)))) as [number, number];
+})), true);
+// They skim the sea in the west and climb to 48 m before the town's first roofs.
+const raiHeight = (x: number) => { const u = Math.min(1, Math.max(0, (x + 1000) / 400)); return 6 + 42 * u * u * (3 - 2 * u); };
 // Kites: a diamond, a fish and a bird, each with a tail, its face to local +z.
 function raiKiteShape(b: Batch, kind: number) {
   const T = (p: number[], q: number[], r: number[], c: number) => { for (const k of [-1, 1]) b.tri(p[0], p[1], k * 0.03, q[0], q[1], k * 0.03, r[0], r[1], k * 0.03, c, [0, 0, k], true); };
@@ -421,12 +406,12 @@ function raiKiteShape(b: Batch, kind: number) {
   for (let i = 0; i < 5; i++) { const x = kind === 1 ? -5 - i * 0.9 : Math.sin(i * 1.3) * 0.5, y = kind === 1 ? Math.sin(i) * 0.4 : -4.2 - i * 1.3; T([x - 0.5, y + 0.35], [x + 0.5, y + 0.35], [x, y - 0.5], RAI_BRIGHT[i % 4]); }
   b.aux.set(0, 0, -1);
 }
-const raiKites = (plan: CityPlan) => { const l: Recipe[] = []; for (const q of [...plan.contents!.blocks.values(), ...plan.contents!.streets.values()]) for (const r of q) if (r.k === "raiKite") l.push(r); return l; };
+const raiKites = (plan: CityPlan) => [...plan.contents!.blocks.values()].flat().filter((r) => r.k === "raiKite");
 
 export const RAI_DRESS: CityDress = {
   draws: { raiString, raiFish, raiRack, raiStall, raiTulips, raiBoat, raiPlane, raiHall, raiKite() {},
     raiDoor(R) { doorSpot(R.side as number, R.a as number, R.n as number, { h: R.h as number }); } },
-  trim: { tree: raiTree, planter: raiPlanter, lotBuilding: raiLot, house: raiHouse, shop: raiShopBlock, dock: raiDock, warehouse: raiWorks },
+  trim: { tree: raiTree, lotBuilding: raiLot, house: raiHouse, shop: raiShopBlock, dock: raiDock, warehouse: raiWorks },
   lamp: raiLamp, moorings: true,
   markReach: 700,
   marks: () => [
@@ -441,8 +426,8 @@ export const RAI_DRESS: CityDress = {
     return [
       { n: 2, reach: 420, draw: (b) => raiPlaneShape(b, RAI_CORAL, true, 1.25),
         pose(t, i, p) {
-          const s = t * 18 + i * raiTrack.length / 2; raiTrack.at(s + 14, p); const y1 = raiHeight(s + 14), h1 = p.yaw; raiTrack.at(s - 14, p); const h0 = p.yaw, y0 = raiHeight(s - 14), d = Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0));
-          raiTrack.at(s, p); p.yaw = h0 + d / 2; p.y = raiHeight(s); p.pitch = Math.atan2(y1 - y0, 28); p.roll = -d * 1.4;
+          const s = t * 18 + i * raiTrack.length / 2; raiTrack.at(s + 14, p); const y1 = raiHeight(p.x), h1 = p.yaw; raiTrack.at(s - 14, p); const y0 = raiHeight(p.x), h0 = p.yaw, d = Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0));
+          raiTrack.at(s, p); p.yaw = h0 + d / 2; p.y = raiHeight(p.x); p.pitch = Math.atan2(y1 - y0, 28); p.roll = -d * 1.4;
         } },
       { reach: 420, draw: raiWheel, pose(t, _i, p) { [p.x, p.z, p.yaw] = RAI_WHEEL; p.y = RAI_WHEEL_Y; p.pitch = t * Math.PI / 20; } },
       ...[0, 1, 2].map((kind) => { const l = K.filter((r) => (r.v as number) % 3 === kind); return { n: l.length, reach: 200, draw: (b: Batch) => raiKiteShape(b, kind),
