@@ -9,6 +9,7 @@ import type { Season } from "./climate.ts";
 import { captureCanvasClass } from "./canvas.ts";
 import { ChunkStreamer, disposeTree } from "./chunks.ts";
 import type { ChunkBuild } from "./chunks.ts";
+import { ChunkCull, chunkSight } from "./chunkcull.ts";
 import { OCCLUSION } from "./occlusion.ts";
 import { applyCutaway, applyDriverSpot, updateCutaway, updateDriverSpot } from "./cutaway.ts";
 import { Engine, EXACT_FOG, applyExactFog } from "./engine.ts";
@@ -58,6 +59,7 @@ import { CrowdView } from "./crowdview.ts";
 import { recordSkipped } from "./snap.ts";
 import { Ambient } from "./ambient.ts";
 import { Blimp } from "./blimp.ts";
+import { cliffFloor } from "./seacliff.ts";
 import { SeaLife } from "./sealife.ts";
 import { applySetts, SETT_WET } from "./city-victorian/victorian-street.ts";
 import { applyCandyPaving } from "./city-whimsy/whimsy-street.ts";
@@ -75,6 +77,7 @@ import { newJourney } from "./simrun.ts";
 import { popupBlocks } from "./citypopup.ts";
 
 const STREAM_RADIUS = 3;
+const CULL_HIDDEN = true;   // (Chunks behind buildings are left out: chunkcull.ts. DEFINE it false to compare.)
 // A town with a waterfall is seen further than the others: streamed FALLS_RADIUS cells round the truck,
 // with the haze starting FALLS_HAZE of the way to the view distance instead of HAZE_START, easing from
 // one to the other over the last HAZE_EASE m of the road to the town's edge.
@@ -135,6 +138,7 @@ export type RoadPick = { road: CountryRoad; u: number; s: number; dx: number; dz
 export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
   const cfg = o.cfg, T = o.test;
   let engine: Engine, streamer: ChunkStreamer, hud: Hud;
+  const chunkCull = new ChunkCull();
   let puffs: PuffSystem, kit: TruckKit, fleet: FleetBaker, truck: Truck, journey: Journey, mats: CityMaterials, director: Director, crew: Crew, dockFx: DockFx, frontDoor: FrontDoorFx;
   let other: Truck | null = null;
   const backdrop = new Backdrop();
@@ -228,10 +232,15 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     const ground = journey.plan.ground;
     const withOcclusion = function* (cx: number, cz: number): ChunkBuild {
       const g = yield* build(cx, cz);
-      // (The block holds its sign slots and lamp sites from here: dropped at this yield, as
-      // ChunkStreamer.clear does, it hands them back.)
+      // (The block holds its sign slots and lamp sites from here: dropped at one of these yields, as
+      // ChunkStreamer.clear does, it hands them back. Measuring a large chunk for the culling takes
+      // as long as a small one takes to build, so it has a frame to itself.)
       let dropped = true;
-      try { yield; dropped = false; } finally { if (dropped && g) disposeTree(g); }
+      try {
+        yield "frame";
+        if (g?.userData.masses) { g.userData.sight = chunkSight(g, g.userData.masses); yield "frame"; }
+        dropped = false;
+      } finally { if (dropped && g) disposeTree(g); }
       if (g) {
         // (A hill town's ground goes in under the whole chunk: occlusion.ts.)
         const f = OCCLUSION.add(g, cx * BLOCK, cz * BLOCK, [chunkMats.ground, ...fallsWaters()], "city", ground, BLOCK, g.userData.over ?? null), u = g.userData;
@@ -774,12 +783,13 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
           // CONE_M metres for each such span. A camera crossing a terrace's edge upwards then
           // climbs a tier over at most CONE_S seconds, in steps of CONE_M / CONE_N metres, and a
           // camera starting or stopping fades the cone in and out with its speed.
-          let floor = gr.at(pos.x, pos.z);
+          const ground = (x: number, z: number) => cliffFloor(journey.plan, x, z, gr.at(x, z));
+          let floor = ground(pos.x, pos.z);
           const dx = pos.x - from.x, dz = pos.z - from.z, d = Math.hypot(dx, dz);
           const L = cut || dt <= 0 ? 0 : Math.min(CONE_M, d / dt * CONE_S);
           if (L > 1e-3) for (let i = 1; i <= CONE_N; i++) {
             const k = L * i / CONE_N;
-            floor = Math.max(floor, gr.at(pos.x + dx / d * k, pos.z + dz / d * k) - CONE_M * i / CONE_N);
+            floor = Math.max(floor, ground(pos.x + dx / d * k, pos.z + dz / d * k) - CONE_M * i / CONE_N);
           }
           // Coming down (off a raised lot, or once the cone has passed) it sinks at most CONE_DROP
           // metres a second.
@@ -954,7 +964,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       const road = journey.st.mode === "country" ? journey.exitRoad : null;
       // Street life around the truck (none on the open road): simulated with the journey, drawn
       // between its last two steps.
-      trafficView.time = shown; trafficView.draw(traffic, alpha, crowd.clowns, journey.plan.ground);
+      trafficView.time = shown; trafficView.draw(traffic, alpha, crowd.clowns, journey.plan.ground, CULL_HIDDEN ? engine.camera : null);
       testCam?.drawn?.();   // (the "traffic" view follows a vehicle as drawn this frame: TrafficView.vehiclePose)
       crowd.draw(crowdView, alpha, shown, journey.hourAt(shown));
       ambient.update(shown, alpha, journey.plan, testCam?.streams() ? focus : truck.root.position, inCity, blimp, cityMovers);
@@ -1035,6 +1045,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       engine.followSun(focus);
       crew.firstPerson(engine.camera);
       engine.compileStep();
+      chunkCull.update(engine.camera, streamer.chunks.values(), CULL_HIDDEN);
       engine.draw(ctx);
       // (This frame the first of a sign's shot on the road to a themed city not readied yet: the next
       // compiles for it. The preview, which scrubs, has no holds, unless a test render asks for one.)

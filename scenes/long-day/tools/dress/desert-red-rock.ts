@@ -2,5 +2,6 @@
 // its stock files. tools/dress/kit.ts has what it is written with.
 import { dresser } from "./kit.ts";
 
-const D = await dresser("desert-red-rock");
+// (Its street plan is newer than the other cities' stock files: tools/rockdraft.ts.)
+const D = await dresser("desert-red-rock", { stock: "42cfab1" });
 D.write();
