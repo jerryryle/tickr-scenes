@@ -31,11 +31,13 @@ D.addToBlock(396, "pleStand", [-171, 249, 0]);
 D.addToBlock(158, "pleRocket", [325, -143, 0.1]);
 D.addToBlock(144, "pleMarquee", RIALTO, { w: 9.2 });
 
+// Two corners a trailer's tail only just clears (make tractorturns bans a turn there otherwise).
+const tight = (x: number, z: number) => [[379.18, -295.29], [309, -231]].some(([a, b]) => Math.hypot(x - a, z - b) < 36);
 // Bunting over the busiest streets, one or two strings to a block.
 let n = 0;
 for (const [st] of busy.slice(0, 70)) for (const f of st.len > 70 ? [0.33, 0.67] : [0.5]) {
   const G = D.gantry(st.id, st.len * f, { r: 0.15, reach: 14, over: ["tree"] });
-  if (G) { D.addToStreet(st.id, "pleBunting", G.at, { half: G.half }); n++; }
+  if (G && !tight(G.at[0], G.at[1])) { D.addToStreet(st.id, "pleBunting", G.at, { half: G.half }); n++; }
 }
 console.log(`${n} strings of bunting`);
 
@@ -46,7 +48,7 @@ for (const [st] of busy) for (const f of [2 * st.id, 2 * st.id + 1]) {
   if (!block?.b.inCity || block.b.water || !D.G.hasFrontage(f)) continue;
   const district = block.district, out = 0.5;
   if (district === "commercial" || district === "downtown") for (const [x, z, rot] of D.kerbSpots(f, { r: 0.9, out: 1.0, every: 30, max: 1, over: ["tree"] })) D.addToStreet(st.id, "pleBlade", [x, z, rot], { w: w++ % 12, c: [0xd8322a, 0x128f8a, 0x2a62b8][w % 3] });
-  for (const [x, z, rot] of D.kerbSpots(f, { r: 0.5, out: out + 0.1, every: 24, max: 2 })) if (D.rand(x, z, 3) < 0.75) D.addToStreet(st.id, "pleVend", [x, z, rot], { c: [0xe0302a, 0x19aaa4, 0xe0302a, 0xf0a020][Math.floor(D.rand(x, z) * 4)] }); else D.addToStreet(st.id, "pleBooth", [x, z, rot]);
+  for (const [x, z, rot] of D.kerbSpots(f, { r: 0.5, out: out + 0.1, every: 24, max: 2 })) if (tight(x, z)) continue; else if (D.rand(x, z, 3) < 0.75) D.addToStreet(st.id, "pleVend", [x, z, rot], { c: [0xe0302a, 0x19aaa4, 0xe0302a, 0xf0a020][Math.floor(D.rand(x, z) * 4)] }); else D.addToStreet(st.id, "pleBooth", [x, z, rot]);
 }
 
 // Behind the pavements of the streets with houses: white picket fences with a gap at each path, and
