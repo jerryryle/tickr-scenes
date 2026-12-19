@@ -414,6 +414,7 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
     const base = hazeColor(daySky);
     const tint = backdrop.mat;
     tint.color.setRGB(Math.min(1.2, this.haze.r / base.r), Math.min(1.2, this.haze.g / base.g), Math.min(1.2, this.haze.b / base.b));
+    backdrop.glowMat.color.setScalar(this.night * (1 - 0.5 * weather.cloud) * (1 - weather.fog)); backdrop.glowMat.visible = this.night > 0.03;
     // Light: a warm low sun, flattened by cloud; a cool moon after dark.
     const az = Math.PI * (0.15 + 0.7 * THREE.MathUtils.clamp((h - rise) / (set - rise), 0, 1));
     const sunUp = e > -0.02;

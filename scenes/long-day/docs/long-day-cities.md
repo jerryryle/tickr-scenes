@@ -363,6 +363,9 @@ stands.
 walls and roofs, for a town whose houses have a shape of their own. The stock porch, stoop and lot
 around them stay, and the front door belongs where the stock one is, since the crews go to it.
 
+**A lit backdrop.** What `CityDress.backdrop` draws into `BackdropKit.glow` is light added to the
+skyline, seen after dark only, such as the windows of a far village. It costs one draw call at night.
+
 **Movers.** `src/citymovers.ts` draws everything a city has that moves and is not traffic: cable
 cars, wheels, birds, beams of light. A pose is a function of the journey time, so a visit can be
 shown from any moment. All of a city's solid movers are one draw call and its beams a second.

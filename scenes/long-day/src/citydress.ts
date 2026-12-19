@@ -73,6 +73,7 @@ export interface BackdropKit {
   haze(c: number, k?: number): number;                    // a colour, the share k of the way to the sky's haze
   at(ang: number, dist?: number): readonly [number, number];
   ridge(h0: number, h1: number, c: number, dist?: number, n?: number): void;   // a low ridge all the way round
+  glow: Batch;                                            // what is drawn here is light, seen after dark only (one draw call)
 }
 
 export const CITY_DRESS: Record<string, CityDress> = {
