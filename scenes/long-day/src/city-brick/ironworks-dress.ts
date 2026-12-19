@@ -25,10 +25,10 @@ const IRO_PAINT = [IRO_GREEN, IRO_RED, 0x3f6f8c];
 // One side of a box footprint (0 +z, 1 +x, 2 -z, 3 -x): u runs along it from its left as the street sees
 // it, and o out from it.
 interface IroWall { ax: number; az: number; dx: number; dz: number; len: number }
-function iroWall(r: Rect, side: number): IroWall {
-  const c = [[r.x0, r.z1], [r.x1, r.z1], [r.x1, r.z0], [r.x0, r.z0]], [ax, az] = c[side], [bx, bz] = c[(side + 1) % 4], len = Math.hypot(bx - ax, bz - az);
-  return { ax, az, dx: (bx - ax) / len, dz: (bz - az) / len, len };
-}
+function iroBetween([ax, az]: number[], [bx, bz]: number[]): IroWall { const len = Math.hypot(bx - ax, bz - az); return { ax, az, dx: (bx - ax) / len, dz: (bz - az) / len, len }; }
+function iroWall(r: Rect, side: number) { const c = [[r.x0, r.z1], [r.x1, r.z1], [r.x1, r.z0], [r.x0, r.z0]]; return iroBetween(c[side], c[(side + 1) % 4]); }
+// Whatever fn draws shines in its own colour after dark.
+const iroGlow = (s: Batch, fn: () => void) => { s.aux.set(0, 0, IRO_OWN); fn(); s.aux.set(0, 0, -1); };
 const iroAt = (w: IroWall, u: number, y: number, o: number): [number, number, number] => [w.ax + w.dx * u - w.dz * o, y, w.az + w.dz * u + w.dx * o];
 function iroQuad(s: Batch, w: IroWall, u0: number, u1: number, y0: number, y1: number, o: number, c: number, tile = -1, o1 = o) {
   s.quad(iroAt(w, u0, y0, o), iroAt(w, u1, y0, o), iroAt(w, u1, y1, o1), iroAt(w, u0, y1, o1), c, tile);
@@ -97,7 +97,7 @@ function iroHung(s: Batch, w: IroWall, u: number, y: number, r: number, c: numbe
   s.quad(iroAt(w, u - 0.06, y + r + 0.22, 0), iroAt(w, u + 0.06, y + r + 0.22, 0), iroAt(w, u + 0.06, y + r + 0.22, m + r), iroAt(w, u - 0.06, y + r + 0.22, m + r), IRO_DARK, -1);
   for (const k of [-1, 1]) {
     // (The sign's own plane stands out from the wall: its wall frame runs along o.)
-    const [ax, , az] = iroAt(w, u + k * 0.07, 0, k > 0 ? 0 : 2 * m), [bx, , bz] = iroAt(w, u + k * 0.07, 0, k > 0 ? 2 * m : 0), l = 2 * m, p: IroWall = { ax, az, dx: (bx - ax) / l, dz: (bz - az) / l, len: l };
+    const e = (o: number) => { const q = iroAt(w, u + k * 0.07, 0, o); return [q[0], q[2]]; }, l = 2 * m, p = iroBetween(e(k > 0 ? 0 : l), e(k > 0 ? l : 0));
     iroBar(s, p, 0, y + r + 0.16, l, y + r + 0.16, 0.12, 0, IRO_DARK);
     iroDisc(s, p, m, y, r * 0.8, 0, c, IRO_OWN); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, b = 0.28; iroTri(s, p, [m + Math.cos(a - b) * r * 0.78, y + Math.sin(a - b) * r * 0.78], [m + Math.cos(a) * r * 1.12, y + Math.sin(a) * r * 1.12], [m + Math.cos(a + b) * r * 0.78, y + Math.sin(a + b) * r * 0.78], 0, c, IRO_OWN); }
     iroDisc(s, p, m, y, r * 0.6, 0.025, IRO_GOLD, IRO_OWN, 6);
@@ -179,15 +179,6 @@ function iroDock(R: Recipe, _g: Batch, s: Batch, _rnd: () => number, t: Trim) {
 function iroWorks(R: Recipe, _g: Batch, s: Batch, _rnd: () => number, t: Trim) {
   for (let i = 0; i < 4; i++) if (i !== R.yardSide) iroWorksWall(s, iroWall(t, i), [], Math.floor(t.top * 100) + i, t.top);
 }
-// A saw-tooth roof: each tooth a hot pane to one side and slates to the other.
-function iroSaw(R: Recipe, _g: Batch, s: Batch) {
-  const W = (R.w as number) / 2, D = R.d as number, y = R.y as number, n = Math.max(2, Math.round(D / 7)), q = D / n, h = 2.4;
-  for (let i = 0; i < n; i++) {
-    const a = -D / 2 + i * q, b = a + q - 0.4, m = a + q * 0.3;
-    s.quad([W, y, a], [-W, y, a], [-W, y + h, m], [W, y + h, m], i % 2 ? IRO_HOT : IRO_GOLD, IRO_OWN); s.quad([-W, y, b], [W, y, b], [W, y + h, m], [-W, y + h, m], 0x4a5258, -1);
-    for (const k of [-1, 1]) { s.tri(k * W, y, a, k * W, y, b, k * W, y + h, m, IRO_BRICK, [k, 0, 0]); s.quad([k * W * 0.34 + 0.12, y + 0.05, a - 0.03], [k * W * 0.34 - 0.12, y + 0.05, a - 0.03], [k * W * 0.34 - 0.12, y + h, m - 0.03], [k * W * 0.34 + 0.12, y + h, m - 0.03], IRO_DARK, -1); }
-  }
-}
 // A round brick chimney with two cream bands, a flared cap and a ring of fire.
 function iroStack(R: Recipe, _g: Batch, s: Batch) {
   const y = R.y as number, h = R.h as number, c = (R.v as number) % 2 ? 0x8a4c3c : IRO_BRICK, n = 8, r = (k: number) => 1.75 - 0.75 * k;
@@ -195,6 +186,15 @@ function iroStack(R: Recipe, _g: Batch, s: Batch) {
     for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, b = (i + 1) / n * 2 * Math.PI, A = r(k0) + e, B = r(k1) + e, p = (an: number, q: number, k: number): [number, number, number] => [Math.cos(an) * q, y + h * k, -Math.sin(an) * q]; s.quad(p(a, A, k0), p(b, A, k0), p(b, B, k1), p(a, B, k1), q, tile); }
   };
   ring(0, 0.62, 0, c); ring(0.62, 0.68, 0.12, IRO_CREAM); ring(0.68, 0.84, 0, c); ring(0.84, 0.9, 0.12, IRO_HOT, IRO_OWN); ring(0.9, 1, 0.3, IRO_CREAM);
+}
+
+// On a works' roof, odd ones the frame of a great gear and even ones a steam hammer's: the gear and the ram are movers.
+const IRO_GEAR_Y = 6.4, IRO_RAM_Y = 3.2;
+function iroCrown(R: Recipe, _g: Batch, s: Batch) {
+  const y = R.y as number, odd = (R.v as number) % 2, c = odd ? IRO_GREEN : IRO_RED, h = odd ? IRO_GEAR_Y : 9.5, q = odd ? 2.6 : 3.4, a = Math.atan2(q - 0.8, h);
+  for (const z of odd ? [-0.9, 0.9] : [0]) for (const k of [-1, 1]) s.boxR(k * (q + 0.8) / 2, y + h / 2, z, 0.5, h * 1.06, odd ? 0.4 : 1.4, c, 0, 0, k * a);
+  if (odd) { s.box(0, y + 0.3, 0, 6.6, 0.6, 2.6, IRO_DARK); return; }
+  s.box(0, y + h, 0, 3, 0.9, 2, IRO_CREAM); s.cyl(0, y + h + 1.5, 0, 0.9, 2.4, IRO_STEEL, 8); s.box(0, y + 0.8, 0, 3, 1.6, 2.4, IRO_DARK); iroGlow(s, () => s.box(0, y + 1.9, 0, 2.2, 0.6, 1.6, IRO_GOLD));
 }
 
 // ---- streets ------------------------------------------------------------------------------------
@@ -225,21 +225,20 @@ function iroRail(R: Recipe, g: Batch) {
   const l = (R.len as number) / 2, strip = (z: number, w: number, y: number, c: number) => g.quad([-l, y, z + w], [l, y, z + w], [l, y, z - w], [-l, y, z - w], c, -1);
   for (const z of [-2.6, 2.6]) { strip(z, 1.05, 0.014, 0x4a4648); for (const k of [-0.72, 0.72]) strip(z + k, 0.09, 0.034, 0xb4bcc0); }
 }
-// What stands behind a pavement: a slag cart, hot ingots, a great gear, an anvil or a pair of engine wheels.
+// What stands behind a pavement: a slag cart, hot ingots, a great gear or an anvil.
 function iroPiece(R: Recipe, _g: Batch, s: Batch) {
-  const v = R.v as number, c = IRO_PAINT[v % 3], y = CURB_H, hot = (x: number, yy: number, z: number, w: number, h: number, d: number, q: number) => { s.aux.set(0, 0, IRO_OWN); s.box(x, yy, z, w, h, d, q); s.aux.set(0, 0, -1); };
-  const wheel = (x: number, r: number, z: number, q: number) => { s.cyl(x, y + r, z, r, 0.2, q, 10, Math.PI / 2); s.aux.set(0, 0, IRO_OWN); s.cyl(x, y + r, z, r * 0.3, 0.3, IRO_GOLD, 6, Math.PI / 2); s.aux.set(0, 0, -1); };
-  if (v % 5 === 0) {   // a slag cart, its load still molten
+  const v = R.v as number, c = IRO_PAINT[v % 3], y = CURB_H, hot = (x: number, yy: number, z: number, w: number, h: number, d: number, q: number) => iroGlow(s, () => s.box(x, yy, z, w, h, d, q));
+  if (v % 4 === 0) {   // a slag cart, its load still molten
     for (const x of [-1.1, 1.1]) for (const z of [-0.6, 0.6]) s.cyl(x, y + 0.35, z, 0.35, 0.16, IRO_DARK, 8, Math.PI / 2);
     s.box(0, y + 0.75, 0, 3.4, 0.25, 1.3, IRO_DARK); iroTub(s, 0, y + 0.9, 1.35, 1.2, c);
-  } else if (v % 5 === 1) for (let i = 0; i < 3; i++) for (let k = 0; k < 3 - i; k++) hot((k - (2 - i) / 2) * 1.35, y + 0.3 + i * 0.56, 0, 1.15, 0.5, 1.4, [IRO_EMBER, IRO_HOT, IRO_GOLD][i]);
-  else if (v % 5 === 2) {
+  } else if (v % 4 === 1) for (let i = 0; i < 3; i++) for (let k = 0; k < 3 - i; k++) hot((k - (2 - i) / 2) * 1.35, y + 0.3 + i * 0.56, 0, 1.15, 0.5, 1.4, [IRO_EMBER, IRO_HOT, IRO_GOLD][i]);
+  else if (v % 4 === 2) {
     const w = iroWall({ x0: -1.8, x1: 1.8, z0: 0, z1: 0.3 }, 2), b = iroWall({ x0: -1.8, x1: 1.8, z0: 0, z1: 0.3 }, 0);
     iroGear(s, w, 1.8, y + 1.65, 1.65, 0, c); iroGear(s, b, 1.8, y + 1.65, 1.65, 0, c); s.box(0, y + 0.25, 0.15, 2.6, 0.5, 1.1, IRO_STEEL);
-  } else if (v % 5 === 3) {
+  } else {
     s.box(0, y + 0.45, 0, 1.5, 0.9, 1.1, 0x7a5236); s.box(0, y + 1.15, 0, 1.3, 0.5, 0.7, IRO_DARK); s.box(0.1, y + 1.65, 0, 2.6, 0.5, 1, 0x3a4048); s.cone(-1.7, y + 1.7, 0, 0.42, 1, 0x3a4048, 6, 0, 0, Math.PI / 2);
     hot(0.3, y + 2.02, 0, 1.6, 0.24, 0.5, IRO_GOLD);
-  } else for (const z of [-0.6, 0.6]) { wheel(-1, 1.15, z, c); wheel(1.3, 0.95, z, c); }
+  }
 }
 // An open iron tub flared to r at its brim, brim-full of molten iron.
 function iroTub(s: Batch, x: number, y: number, r: number, h: number, c: number) {
@@ -272,16 +271,17 @@ function iroBent(R: Recipe, _g: Batch, s: Batch) {
   for (const k of [-1, 1]) { pavementObstacle(0, k * half, 0.45); iroShaft(s, 0, k * half, 0.42, 0.22, 0, 1.4, IRO_CREAM); iroShaft(s, 0, k * half, 0.22, 0.22, 1.4, 6.4, IRO_GREEN); iroBead(s, 0, 4.6, k * (half - 0.45), 0.2, 0.5, 0.25, IRO_GOLD); }
   s.box(0, 6.1, 0, 0.5, 0.6, half * 2 + 0.5, IRO_GREEN);
 }
-// The shed a train waits in, which spans its street between two crossings: hot windows and a vented roof. Its mouth faces local +x.
+// The shed a train waits in, over its street between two crossings, with hot windows. Its mouth faces local +x.
 function iroShed(R: Recipe, _g: Batch, s: Batch) {
-  const l = (R.len as number) / 2, y0 = 6.5, y1 = 11.2, w = 4.3, r: Rect = { x0: -l, x1: l, z0: -w, z1: w };
+  const l = (R.len as number) / 2, y0 = 6.5, y1 = 11.2, w = 4.3, r: Rect = { x0: -l, x1: l, z0: -w, z1: w }, n = Math.round(l / 2.6), e = iroWall(r, 1);
   overhead(-l, -w, l, w);
-  s.span(-l, y0, -w, l, y0 + 0.4, w, IRO_DARK);
-  for (const side of [0, 2, 3]) iroQuad(s, iroWall(r, side), 0, side === 3 ? 2 * w : 2 * l, y0 + 0.4, y1, 0, 0x7c4638);
-  for (const side of [0, 2]) { const q = iroWall(r, side), n = Math.round(l / 2.6); for (let i = 0; i < n; i++) { const u = (i + 0.5) * 2 * l / n; iroQuad(s, q, u - 1.3, u + 1.3, y0 + 1.4, y0 + 2.9, 0.03, i % 2 ? IRO_GOLD : IRO_HOT, IRO_OWN); iroDisc(s, q, u, y0 + 2.9, 1.3, 0.03, i % 2 ? IRO_GOLD : IRO_HOT, IRO_OWN, 4, 0, Math.PI); for (const k of [-0.45, 0.45]) iroQuad(s, q, u + k - 0.06, u + k + 0.06, y0 + 1.4, y0 + 4, 0.06, IRO_DARK); } iroQuad(s, q, 0, 2 * l, y0 + 0.4, y0 + 0.9, 0.04, IRO_GREEN); }
-  const e = iroWall(r, 1);
-  iroQuad(s, e, 0, 1.5, y0, y1, 0, IRO_GREEN); iroQuad(s, e, 2 * w - 1.5, 2 * w, y0, y1, 0, IRO_GREEN); iroQuad(s, e, 1.5, 2 * w - 1.5, y0 + 0.4, y1, -2.5, 0x141418);
-  s.prism(0, y1 + 1.3, 0, 2 * l + 0.6, 2.6, 2 * w + 0.8, 0x47525a); s.box(0, y1 + 2.5, 0, 2 * l - 4, 1, 1.8, IRO_GREEN); for (const k of [-1, 1]) s.quad([k * (l - 2.2), y1 + 2.2, k * 0.94], [-k * (l - 2.2), y1 + 2.2, k * 0.94], [-k * (l - 2.2), y1 + 2.85, k * 0.94], [k * (l - 2.2), y1 + 2.85, k * 0.94], IRO_HOT, IRO_OWN);
+  s.span(-l, y0, -w, l, y0 + 0.4, w, IRO_DARK); iroQuad(s, iroWall(r, 3), 0, 2 * w, y0 + 0.4, y1, 0, IRO_BRICK);
+  for (const side of [0, 2]) {
+    const q = iroWall(r, side); iroQuad(s, q, 0, 2 * l, y0 + 0.4, y1, 0, IRO_BRICK); iroQuad(s, q, 0, 2 * l, y0 + 0.4, y0 + 0.9, 0.04, IRO_GREEN);
+    for (let i = 0; i < n; i++) { const u = (i + 0.5) * 2 * l / n, c = i % 2 ? IRO_GOLD : IRO_HOT; iroQuad(s, q, u - 1.3, u + 1.3, y0 + 1.4, y0 + 2.9, 0.03, c, IRO_OWN); iroDisc(s, q, u, y0 + 2.9, 1.3, 0.03, c, IRO_OWN, 4, 0, Math.PI); iroQuad(s, q, u - 0.08, u + 0.08, y0 + 1.4, y0 + 4, 0.06, IRO_DARK); }
+  }
+  for (const u of [0, 2 * w - 1.5]) iroQuad(s, e, u, u + 1.5, y0, y1, 0, IRO_GREEN);
+  iroQuad(s, e, 1.5, 2 * w - 1.5, y0 + 0.4, y1, -2.5, IRO_DARK); s.prism(0, y1 + 1.3, 0, 2 * l + 0.6, 2.6, 2 * w + 0.8, 0x47525a); s.box(0, y1 + 2.5, 0, 2 * l - 4, 1, 1.8, IRO_GREEN);
 }
 // The lines: each a street's middle from its west shed's to its east shed's, for its train.
 const IRO_LINES: { z: number; x0: number; x1: number; at: number }[] = [{ z: 429, x0: 39, x1: 459, at: 0 }, { z: -531, x0: -21, x1: 279, at: 37 }];
@@ -291,48 +291,45 @@ function iroTrainAt(L: (typeof IRO_LINES)[0], t: number): [x: number, dir: numbe
   const run = (L.x1 - L.x0) / IRO_TRAIN_V, T = run + 9, n = (t + L.at) / T, k = Math.floor(n), u = Math.min(1, (n - k) * T / run), e = u * u * (3 - 2 * u) * 0.25 + u * 0.75;
   return k % 2 ? [L.x1 - (L.x1 - L.x0) * e, -1] : [L.x0 + (L.x1 - L.x0) * e, 1];
 }
+const iroWheels = (b: Batch, xs: number[], y: number, r: number) => { for (const x of xs) for (const z of [-1.1, 1.1]) b.cyl(x, y + r, z, r, 0.2, IRO_RED, 8, Math.PI / 2); };
+// An engine standing at (x, y), its nose to +x.
+function iroEngine(b: Batch, x: number, y: number) {
+  b.box(x, y + 1, 0, 8, 0.5, 2.2, IRO_RED); b.cyl(x + 1.2, y + 2.3, 0, 1.1, 5.4, IRO_GREEN, 10, 0, Math.PI / 2); b.cyl(x + 4, y + 2.3, 0, 1.15, 0.4, IRO_DARK, 10, 0, Math.PI / 2);
+  b.box(x - 2.4, y + 2.6, 0, 2.6, 2.8, 2.5, IRO_GREEN); b.box(x - 2.4, y + 4.15, 0, 3.2, 0.3, 2.9, IRO_CREAM); b.cyl(x + 2.8, y + 4, 0, 0.42, 1.5, IRO_DARK, 8); b.cyl(x + 2.8, y + 4.8, 0, 0.55, 0.3, IRO_GOLD, 8); b.cyl(x + 0.4, y + 3.6, 0, 0.42, 0.9, IRO_GOLD, 8);
+  iroGlow(b, () => { b.box(x - 2.4, y + 3, 0, 1.4, 1, 2.56, IRO_GOLD); b.cyl(x + 4.3, y + 3, 0, 0.5, 0.3, IRO_PALE, 8, 0, Math.PI / 2); b.box(x - 3.75, y + 2.2, 0, 0.2, 1.6, 1.4, IRO_HOT); });
+  iroWheels(b, [x - 2, x, x + 2], y, 0.65);
+}
+// An engine and four tubs of molten iron.
 function iroTrain(b: Batch) {
-  const y = 0.6, hot = (fn: () => void) => { b.aux.set(0, 0, IRO_OWN); fn(); b.aux.set(0, 0, -1); };
-  const wheels = (x: number, r: number) => { for (const z of [-1.1, 1.1]) b.cyl(x, y + r, z, r, 0.2, IRO_RED, 8, Math.PI / 2); };
-  // The engine, its nose to +x: its boiler, cab, tanks, chimney and lamp.
-  b.box(13, y + 1, 0, 8, 0.5, 2.2, IRO_RED); b.cyl(14.2, y + 2.3, 0, 1.1, 5.4, IRO_GREEN, 10, 0, Math.PI / 2); b.cyl(17, y + 2.3, 0, 1.15, 0.4, IRO_DARK, 10, 0, Math.PI / 2);
-  b.box(10.6, y + 2.6, 0, 2.6, 2.8, 2.5, IRO_GREEN); b.box(10.6, y + 4.15, 0, 3.2, 0.3, 2.9, IRO_CREAM); b.cyl(15.8, y + 4, 0, 0.42, 1.5, IRO_DARK, 8); b.cyl(15.8, y + 4.8, 0, 0.55, 0.3, IRO_GOLD, 8); b.cyl(13.4, y + 3.6, 0, 0.42, 0.9, IRO_GOLD, 8);
-  hot(() => { b.box(10.6, y + 3, 0, 1.4, 1, 2.56, IRO_GOLD); b.cyl(17.3, y + 3, 0, 0.5, 0.3, IRO_PALE, 8, 0, Math.PI / 2); b.box(9.25, y + 2.2, 0, 0.2, 1.6, 1.4, IRO_HOT); });
-  for (const x of [11, 13, 15]) wheels(x, 0.65);
-  // Four tubs of molten iron behind it.
-  for (let i = 0; i < 4; i++) {
-    const x = 6 - i * 5.6; b.box(x, y + 0.75, 0, 4.8, 0.3, 2, IRO_DARK); wheels(x - 1.5, 0.45); wheels(x + 1.5, 0.45);
-    iroTub(b, x, y + 0.9, 1.7, 1.7, [IRO_RED, IRO_STEEL][i % 2])
-  }
+  iroEngine(b, 13, 0.6);
+  for (let i = 0; i < 4; i++) { const x = 6 - i * 5.6; b.box(x, 1.35, 0, 4.8, 0.3, 2, IRO_DARK); iroWheels(b, [x - 1.5, x + 1.5], 0.6, 0.45); iroTub(b, x, 1.5, 1.7, 1.7, [IRO_RED, IRO_STEEL][i % 2]); }
 }
 
 // ---- the roundhouse -----------------------------------------------------------------------------
 // A half ring of six engine stalls round a turntable, open to the south. (The turntable's bridge is a mover.)
 const IRO_TABLE: [number, number] = [39, 160];
 function iroRound(_R: Recipe, g: Batch, s: Batch) {
-  const A = (i: number) => Math.PI * i / 6, P = (a: number, r: number, y: number): [number, number, number] => [Math.cos(a) * r, y, -Math.sin(a) * r], r0 = 9.6, r1 = 18.4, y0 = CURB_H, h0 = 7.4, h1 = 5.4;
-  g.cyl(0, y0 + 0.03, 0, 20.5, 0.06, 0x4c4846, 18); g.cyl(0, y0 + 0.09, 0, 7, 0.06, IRO_CREAM, 18); g.cyl(0, y0 + 0.15, 0, 6.4, 0.06, 0x26242a, 18);
+  const P = (i: number, r: number) => [Math.cos(i * Math.PI / 6) * r, -Math.sin(i * Math.PI / 6) * r], r0 = 9.6, r1 = 18.4, y0 = CURB_H, y1 = 6.6, at = ([x, z]: number[], y: number): [number, number, number] => [x, y, z];
+  g.cyl(0, y0 + 0.03, 0, 20.5, 0.06, 0x6a6460, 18); g.cyl(0, y0 + 0.09, 0, 7, 0.06, IRO_CREAM, 18); g.cyl(0, y0 + 0.15, 0, 6.4, 0.06, 0x36323a, 18);
+  for (const i of [0, 6]) { const a = P(i, r0), b = P(i, r1); for (const w of [iroBetween(a, b), iroBetween(b, a)]) iroQuad(s, w, 0, w.len, y0, y1, 0, IRO_BRICK); }
   for (let i = 0; i < 6; i++) {
-    const a = A(i), b = A(i + 1), m = (a + b) / 2, mouth: IroWall = (() => { const p = P(a, r0, 0), q = P(b, r0, 0), l = Math.hypot(q[0] - p[0], q[2] - p[2]); return { ax: q[0], az: q[2], dx: (p[0] - q[0]) / l, dz: (p[2] - q[2]) / l, len: l }; })();
-    s.quad(P(a, r1, y0), P(b, r1, y0), P(b, r1, h1), P(a, r1, h1), IRO_BRICK, -1); s.quad(P(a, r1 + 0.4, h1), P(b, r1 + 0.4, h1), P(b, r0 - 0.5, h0), P(a, r0 - 0.5, h0), 0x47525a, -1);
-    iroQuad(s, mouth, 0, mouth.len, y0, h0, 0, IRO_BRICK);
-    const u = mouth.len / 2; iroQuad(s, mouth, u - 1.8, u + 1.8, y0, 3.6, 0.05, IRO_PAINT[i % 2]); iroDisc(s, mouth, u, 3.6, 1.8, 0.05, IRO_PAINT[i % 2], -1, 6, 0, Math.PI);
-    if (i % 2) { iroQuad(s, mouth, u - 1.45, u + 1.45, y0, 3.6, 0.08, IRO_HOT, IRO_OWN); iroDisc(s, mouth, u, 3.6, 1.45, 0.08, IRO_HOT, IRO_OWN, 6, 0, Math.PI); iroDisc(s, mouth, u, 2.2, 1.15, 0.11, IRO_DARK, -1, 10); iroDisc(s, mouth, u, 2.9, 0.42, 0.14, IRO_PALE, IRO_OWN, 6); iroQuad(s, mouth, u - 1.4, u + 1.4, 0.7, 1.15, 0.14, IRO_RED); }
-    for (let k = 0; k < 2; k++) { const w: IroWall = (() => { const p = P(a + (b - a) * k / 2, r1, 0), q = P(a + (b - a) * (k + 1) / 2, r1, 0), l = Math.hypot(q[0] - p[0], q[2] - p[2]); return { ax: p[0], az: p[2], dx: (q[0] - p[0]) / l, dz: (q[2] - p[2]) / l, len: l }; })(); iroHearth(s, w, w.len / 2, 0.8, 1.1, 3, (r1 - r1 * Math.cos(Math.PI / 12)) + 0.06, IRO_PAINT[(i + k) % 3]); }
-    const c = P(m, 13.5, 0); iroShaft(s, c[0], c[2], 0.55, 0.4, 6, 9.6, IRO_DARK); iroBead(s, c[0], 9.8, c[2], 0.6, 0.9, 0.3, IRO_HOT);
-    s.boxR(P(m, 8.3, 0)[0], y0 + 0.2, P(m, 8.3, 0)[2], 2.6, 0.12, 0.2, 0xb4bcc0, 0, m, 0);
+    const w = iroBetween(P(i + 1, r0), P(i, r0)), u = w.len / 2, c = P(i + 0.5, 13.5);
+    iroQuad(s, w, 0, w.len, y0, y1, 0, IRO_BRICK); s.quad(at(P(i, r1), y1), at(P(i + 1, r1), y1), at(P(i + 1, r0), y1), at(P(i, r0), y1), 0x56626a, -1);
+    iroQuad(s, w, u - 1.8, u + 1.8, y0, 3.6, 0.05, IRO_HOT, IRO_OWN); iroDisc(s, w, u, 3.6, 1.8, 0.05, IRO_HOT, IRO_OWN, 6, 0, Math.PI);
+    if (i % 2) { iroDisc(s, w, u, 2.2, 1.3, 0.08, IRO_DARK, -1, 10); iroDisc(s, w, u, 2.9, 0.45, 0.11, IRO_PALE, IRO_OWN, 6); iroQuad(s, w, u - 1.5, u + 1.5, 0.7, 1.15, 0.11, IRO_RED); }
+    for (const k of [0, 0.5]) { const o = iroBetween(P(i + k, r1), P(i + k + 0.5, r1)); iroQuad(s, o, 0, o.len, y0, y1, 0, IRO_BRICK); iroHearth(s, o, o.len / 2, 0.8, 1.1, 3, 0.06, IRO_PAINT[(i + k * 2) % 3]); }
+    iroShaft(s, c[0], c[1], 0.55, 0.4, y1, 9.6, IRO_DARK); iroBead(s, c[0], 9.8, c[1], 0.6, 0.9, 0.3, IRO_HOT);
   }
-  for (const k of [0, 6]) { const a = A(k), p = P(a, r0, 0), q = P(a, r1, 0), f = k ? [q, p] : [p, q]; for (const [u, v] of [[f[0], f[1]], [f[1], f[0]]]) { const hu = Math.hypot(u[0], u[2]) < 12 ? h0 : h1, hv = Math.hypot(v[0], v[2]) < 12 ? h0 : h1; s.quad([u[0], y0, u[2]], [v[0], y0, v[2]], [v[0], hv, v[2]], [u[0], hu, u[2]], IRO_BRICK, -1); } }
 }
 
 // ---- landmarks ----------------------------------------------------------------------------------
-// The Iron Smith, 35 m tall, who faces +x with an anvil before him. His hammer arm is a mover. After dark he is
+// The Iron Smith, drawn 35 m tall and then IRO_K times as large, who faces +x with an anvil before him. His hammer arm is a mover. After dark he is
 // drawn again a little larger in the light of the fire he works at.
-const IRO_SMITH: [number, number, number] = [778, 489, Math.PI], IRO_SHOULDER: [number, number, number] = [0.5, 25.5, 5.2], IRO_ANVIL: [number, number] = [11.5, 14.6], IRO_BLOW = 4.2;
+const IRO_SMITH: [number, number, number] = [166, 223, Math.PI], IRO_K = 1.35, IRO_ANVIL = 11.5, IRO_BLOW = 4.2;
 function iroSmith(b: Batch, lit: boolean) {
   const e = lit ? 0.16 : 0, box = (x: number, y: number, z: number, w: number, h: number, d: number, c: number, k: number, r = 0) => b.boxR(x, y, z, w + e, h + e, d + e, lit ? k : c, 0, 0, r);
-  const S = 0x5f7078, A = 0x9a4a2a, SK = 0xb07a58;
-  box(0, 3.6, 0, 12, 7.2, 14, 0x6a4038, 0x3a2420); box(0, 7.5, 0, 13, 0.8, 15, IRO_CREAM, 0x8a6040); box(IRO_ANVIL[0], 3.9, 0, 7, 7.8, 8, 0x6a4038, 0x4a2a22);
+  const S = 0x8fa6b0, A = 0xc05a2c, SK = 0xd89a6c, n0 = b.mark();
+  box(0, 3.6, 0, 12, 7.2, 14, 0x6a4038, 0x3a2420); box(0, 7.5, 0, 13, 0.8, 15, IRO_CREAM, 0x8a6040); box(IRO_ANVIL, 3.9, 0, 7, 7.8, 8, 0x6a4038, 0x4a2a22);
   for (const z of [-2.5, 2.5]) { box(0, 12, z, 3.4, 8.4, 3, S, 0x6a4a40); box(0.9, 8.6, z, 5, 1.5, 3.2, IRO_DARK, 0x3a2a28); }
   box(0, 20.5, 0, 4.8, 10, 8.4, S, 0x8a5a48); box(0, 24.6, 0, 5.2, 3, 11, S, 0x96604a);
   box(2.2, 17, 0, 1.2, 12.4, 6, A, 0xd86a2a); box(2.6, 19.4, 0, 1.2, 0.9, 6.4, IRO_GOLD, IRO_GOLD);
@@ -340,19 +337,18 @@ function iroSmith(b: Batch, lit: boolean) {
   if (lit) for (const z of [-1.1, 1.1]) b.box(2.5, 29.5, z, 0.5, 0.7, 0.8, IRO_PALE); else for (const z of [-1.1, 1.1]) b.box(2.35, 29.5, z, 0.4, 0.6, 0.8, IRO_DARK);
   // His left arm reaches down to the anvil with the tongs, which hold the hot bar.
   box(3.6, 21.8, -5.6, 8.4, 2.6, 2.6, SK, 0xe08a50, -0.72); box(8, 17.4, -4, 5, 0.9, 0.9, IRO_DARK, 0x4a3430, -0.35);
-  box(IRO_ANVIL[0], 9.2, 0, 4.2, 2.8, 4.4, 0x3a424a, 0x5a3c34); box(IRO_ANVIL[0], 12.4, 0, 5, 3.6, 8.6, 0x4a545c, 0x7a4a34); b.cone(IRO_ANVIL[0], 12.8, 6, 2, 4.6, lit ? 0x7a4a34 : 0x4a545c, 6, Math.PI / 2);
-  b.box(IRO_ANVIL[0], IRO_ANVIL[1] + 0.1, -1, 1.5 + e, 1 + e, 7.6, lit ? IRO_PALE : IRO_GOLD);
+  box(IRO_ANVIL, 9.2, 0, 4.2, 2.8, 4.4, 0x3a424a, 0x5a3c34); box(IRO_ANVIL, 12.4, 0, 5, 3.6, 8.6, 0x4a545c, 0x7a4a34); b.cone(IRO_ANVIL, 12.8, 6, 2, 4.6, lit ? 0x7a4a34 : 0x4a545c, 6, Math.PI / 2);
+  b.box(IRO_ANVIL, 14.7, -1, 1.5 + e, 1 + e, 7.6, lit ? IRO_PALE : IRO_GOLD);
   for (const side of [0, 1, 2]) { const w = iroWall({ x0: -6, x1: 6, z0: -7, z1: 7 }, side), n = side === 1 ? 2 : 1; for (let i = 0; i < n; i++) { const u = (i + 0.5) * w.len / n; iroQuad(b, w, u - 1.7, u + 1.7, 0.6, 4, 0.1 + e, IRO_HOT); iroDisc(b, w, u, 4, 1.7, 0.1 + e, IRO_HOT, -1, 6, 0, Math.PI); iroTri(b, w, [u - 1.2, 0.6], [u + 1.2, 0.6], [u, 4.8], 0.2 + e, IRO_GOLD); } }
+  b.scaleFrom(n0, IRO_K, 0, 0, 0);
 }
 // His right arm and hammer about his shoulder, lying along +x.
-function iroSmithArm(b: Batch) {
-  b.aux.set(0, 0, IRO_OWN); b.box(0, 0, 0, 3.2, 3.2, 2.8, 0x8a5a48); b.box(3.4, 0, 0, 6.4, 2.5, 2.4, 0xb07048); b.box(7.2, 0, 0, 2, 2.2, 2.2, 0xd08a58); b.box(11, 0, 0, 8, 0.7, 0.7, 0x8a5a36); b.box(14.4, 0, 0, 2.6, 5.4, 3, 0x7a868e); b.box(14.4, -2.5, 0, 2.7, 0.8, 3.1, IRO_HOT); b.aux.set(0, 0, -1);
-}
+const iroSmithArm = (b: Batch) => iroGlow(b, () => { for (const [x, y, w, h, d, c] of [[0, 0, 3.2, 3.2, 2.8, 0xa06a54], [3.4, 0, 6.4, 2.5, 2.4, 0xc88050], [7.2, 0, 2, 2.2, 2.2, 0xe09a60], [11, 0, 8, 0.7, 0.7, 0x9a6a40], [14.4, 0, 2.6, 5.4, 3, 0x8e9aa2], [14.4, -2.5, 2.7, 0.8, 3.1, IRO_HOT]]) b.box(x, y, 0, w, h, d, c); });
 // 0 at rest over his head, 1 on the anvil: a slow lift, a quick blow and a short stay.
 const iroBlow = (t: number) => { const u = ((t % IRO_BLOW) + IRO_BLOW) % IRO_BLOW; if (u < 0.5) return 1; if (u < 3) { const k = (u - 0.5) / 2.5; return 1 - k * k * (3 - 2 * k); } return u < 3.75 ? 0 : ((u - 3.75) / 0.45) ** 2; };
 
 // The Great Wheel's engine house, its wheel in the plane of local x and y.
-const IRO_WHEELS: [number, number, number][] = [[609, -768, 0], [-768, 489, Math.PI / 2], [309, 776, 0]], IRO_WHEEL_Y = 15.5, IRO_WHEEL_R = 12.5;
+const IRO_WHEELS: [number, number, number][] = [[609, -768, 0], [-768, 489, Math.PI / 2], [768, 489, Math.PI / 2], [309, 776, 0]], IRO_WHEEL_Y = 15.5, IRO_WHEEL_R = 12.5;
 function iroWheelHouse(b: Batch, lit: boolean) {
   for (const z of [-3, 3]) {
     if (!lit) { for (const k of [-1, 1]) b.boxR(k * 3.6, IRO_WHEEL_Y / 2, z, 1.2, IRO_WHEEL_Y * 1.06, 1, IRO_GREEN, 0, 0, k * 0.24); b.box(0, 6.5, z, 7, 0.9, 0.9, IRO_GREEN); }
@@ -375,7 +371,7 @@ function iroFlywheel(b: Batch) {
 }
 
 // The Great Pour: a ladle as big as a house tipped on a portal of lattice iron, its iron running down into a mould.
-const IRO_POURS: [number, number, number][] = [[159, 221, Math.PI / 2], [-770, 9, 0], [609, 778, Math.PI / 2]], IRO_POUR_Y = 18;
+const IRO_POURS: [number, number, number][] = [[644, -321, 0], [96, 522, 0], [-770, 9, 0], [609, 778, Math.PI / 2]], IRO_POUR_Y = 18;
 function iroPour(b: Batch, lit: boolean) {
   const e = lit ? 0.12 : 0;
   if (!lit) for (const z of [-9, 9]) {
@@ -395,20 +391,6 @@ function iroPour(b: Batch, lit: boolean) {
   b.box(6, 2.65, 0, 6.4, 0.2 + e, 7, lit ? IRO_GOLD : IRO_HOT);
 }
 
-// A gasholder: a ribbed drum under a dome in a tall ring of columns, lamps at their heads.
-const IRO_GAS: [number, number, number, number][] = [[636, -321, 0, 17], [99, 516, 0, 9], [99, -444, 0, 13]], IRO_GAS_H = 30;
-function iroGas(b: Batch, tank: number, lit: boolean) {
-  const n = 10, P = (i: number, r: number): [number, number] => [Math.cos(i / n * 2 * Math.PI) * r, Math.sin(i / n * 2 * Math.PI) * r];
-  if (!lit) { b.cyl(0, tank / 2, 0, 11, tank, 0x8a9a98, 20); b.cyl(0, tank - 1.6, 0, 11.08, 1, IRO_RED, 20); b.cone(0, tank + 1.2, 0, 11, 2.4, 0x9aaaa6, 20); }
-  for (let i = 0; i < n; i++) {
-    const [x, z] = P(i, 12.4), [u, w] = P(i + 1, 12.4), a = Math.atan2(-(w - z), u - x), l = Math.hypot(u - x, w - z);
-    if (lit) { b.ico(x, IRO_GAS_H + 0.9, z, 0.8, i % 2 ? 0xff3a20 : IRO_GOLD); b.box((x + u) / 2, tank + 0.1, (z + w) / 2, l, 0.5, 0.3, IRO_HOT, a); continue; }
-    b.box(x, IRO_GAS_H / 2, z, 0.7, IRO_GAS_H, 0.7, IRO_GREEN);
-    for (const y of [IRO_GAS_H * 0.4, IRO_GAS_H * 0.7, IRO_GAS_H]) b.box((x + u) / 2, y, (z + w) / 2, l, y === IRO_GAS_H ? 1 : 0.6, 0.4, y === IRO_GAS_H ? IRO_RED : IRO_GREEN, a);
-    b.boxR((x + u) / 2, IRO_GAS_H * 0.85, (z + w) / 2, Math.hypot(l, IRO_GAS_H * 0.3), 0.35, 0.3, IRO_GREEN, 0, a, (i % 2 ? 1 : -1) * Math.atan2(IRO_GAS_H * 0.3, l));
-  }
-}
-
 // ---- movers, smoke and sky ----------------------------------------------------------------------
 const iroListed = (plan: CityPlan, k: string) => [...plan.contents!.blocks.values(), ...plan.contents!.streets.values()].flat().filter((r) => r.k === k);
 // A spark thrown from (x, y, z): copy i of a shower that lasts `life` s, up at v m/s and out at w.
@@ -425,7 +407,7 @@ const iroLive = (p: MoverPose, t: number, i: number) => { p.scale = 1 + 0.11 * M
 const iroTable = (t: number) => { const n = Math.floor(t / 26), u = Math.min(1, (t / 26 - n) * 26 / 14); return Math.PI * (1 / 12 + (n + u * u * (3 - 2 * u)) / 6); };
 
 export const IRO_DRESS: CityDress = {
-  draws: { iroFront, iroGantry, iroPiece, iroRail, iroStack, iroSaw, iroDeck, iroBent, iroShed, iroRound },
+  draws: { iroFront, iroGantry, iroPiece, iroRail, iroStack, iroCrown, iroDeck, iroBent, iroShed, iroRound },
   trim: { rowHouse: iroTerrace, dock: iroDock, warehouse: iroWorks },
   lamp: iroLamp,
   markReach: 800,
@@ -433,24 +415,26 @@ export const IRO_DRESS: CityDress = {
     { name: "smith", at: IRO_SMITH, draw: (b) => iroSmith(b, false), lights: (b) => iroSmith(b, true) },
     ...IRO_WHEELS.map((at) => ({ name: "wheel", at, draw: (b: Batch) => iroWheelHouse(b, false), lights: (b: Batch) => iroWheelHouse(b, true) })),
     ...IRO_POURS.map((at) => ({ name: "pour", at, draw: (b: Batch) => iroPour(b, false), lights: (b: Batch) => iroPour(b, true) })),
-    ...IRO_GAS.map(([x, z, r, h]) => ({ name: "gasholder", at: [x, z, r] as [number, number, number], draw: (b: Batch) => iroGas(b, h, false), lights: (b: Batch) => iroGas(b, h, true) })),
   ],
   movers: (plan) => {
-    const G = iroListed(plan, "iroGantry").filter((r) => (r.v as number) % 3 < 2), K = iroListed(plan, "iroStack"), A = iroListed(plan, "iroPiece").filter((r) => (r.v as number) % 5 === 3);
+    const C = iroListed(plan, "iroCrown"), G = [...iroListed(plan, "iroGantry").filter((r) => (r.v as number) % 3 < 2), ...C.filter((r) => (r.v as number) % 2)], H = C.filter((r) => !((r.v as number) % 2)), K = iroListed(plan, "iroStack"), A = iroListed(plan, "iroPiece").filter((r) => (r.v as number) % 4 === 3);
     const turn = (p: MoverPose, [x, z, rot]: readonly number[], dx: number, dz: number) => { p.x = x + Math.cos(rot) * dx + Math.sin(rot) * dz; p.z = z - Math.sin(rot) * dx + Math.cos(rot) * dz; p.yaw = rot; };
     return [
       { n: 2, reach: 260, draw: iroTrain, pose(t, i, p) { const L = IRO_LINES[i]; p.x = iroTrainAt(L, t)[0]; p.z = L.z; p.y = IRO_DECK; } },
       // Puffs off each engine's chimney, left behind as it goes.
       { n: 12, reach: 260, draw: (b) => b.ico(0, 0, 0, 1, 0xf0e8e0), pose(t, i, p) { const L = IRO_LINES[i % 2], k = i >> 1, n = t / 3 + k / 6, u = n - Math.floor(n), [x] = iroTrainAt(L, t - u * 3); p.x = x + 15.8 + u; p.y = IRO_DECK + 6 + u * 5; p.z = L.z + u * (k % 2 ? 1 : -1); p.scale = 0.4 + u * 1.5 * (u < 0.7 ? 1 : (1 - u) / 0.3); } },
-      { reach: 700, draw: iroSmithArm, pose(t, _i, p) { turn(p, IRO_SMITH, IRO_SHOULDER[0], IRO_SHOULDER[2]); p.y = IRO_SHOULDER[1]; p.pitch = 1.15 - 1.9 * iroBlow(t); } },
-      { n: 14, reach: 500, draw: (b) => iroSparks(b, 2.2), pose(t, i, p) { const u = ((t % IRO_BLOW) + IRO_BLOW) % IRO_BLOW; turn(p, IRO_SMITH, IRO_ANVIL[0], 0); iroSpark(p, u, 2, i + Math.floor(t / IRO_BLOW) * 14, p.x, IRO_ANVIL[1] + 1, p.z, 15, 10); } },
+      { reach: 700, draw: iroSmithArm, pose(t, _i, p) { turn(p, IRO_SMITH, 0.5 * IRO_K, 5.2 * IRO_K); p.y = 25.5 * IRO_K; p.scale = IRO_K; p.pitch = 1.15 - 1.9 * iroBlow(t); } },
+      { n: 14, reach: 500, draw: (b) => iroSparks(b, 2.2), pose(t, i, p) { const u = ((t % IRO_BLOW) + IRO_BLOW) % IRO_BLOW; turn(p, IRO_SMITH, IRO_ANVIL * IRO_K, 0); iroSpark(p, u, 2.4, i + Math.floor(t / IRO_BLOW) * 14, p.x, 15.6 * IRO_K, p.z, 18, 13); } },
       { n: IRO_WHEELS.length, reach: 700, draw: iroFlywheel, pose(t, i, p) { [p.x, p.z, p.yaw] = IRO_WHEELS[i]; p.y = IRO_WHEEL_Y; p.pitch = t * 0.42; } },
       { n: IRO_POURS.length * 8, reach: 420, draw: (b) => iroSparks(b, 1.5), pose(t, i, p) { const at = IRO_POURS[i % IRO_POURS.length], k = i / IRO_POURS.length | 0, n = t / 1.5 + k / 8, f = Math.floor(n); turn(p, at, 7, 0); iroSpark(p, (n - f) * 1.5, 1.5, k + f * 8, p.x, 2.8, p.z, 9, 6); } },
-      // A gear turning in a gantry's beam, one way in one and the other in the next.
-      { n: G.length, reach: 150, draw(b) { for (const k of [0, 2]) { const w = iroWall({ x0: -2, x1: 2, z0: -0.14, z1: 0.14 }, k); iroGear(b, w, 2, 0, 1.75, 0, IRO_RED); } }, pose(t, i, p) { const [x, z, rot] = G[i].at!; p.x = x; p.z = z; p.y = 8.3; p.yaw = rot + Math.PI / 2; p.pitch = t * (i % 2 ? 0.7 : -0.7); } },
+      // A gear turning in a gantry's beam or on a roof, one way in one and the other in the next.
+      { n: G.length, reach: 260, draw(b) { for (const k of [0, 2]) iroGear(b, iroWall({ x0: -2, x1: 2, z0: -0.14, z1: 0.14 }, k), 2, 0, 1.75, 0, IRO_RED); }, pose(t, i, p) { const r = G[i], up = r.k === "iroCrown"; turn(p, r.at!, 0, 0); p.y = up ? (r.y as number) + IRO_GEAR_Y : 8.3; if (up) p.scale = 2.9; else p.yaw += Math.PI / 2; p.pitch = t * (i % 2 ? 0.6 : -0.6); } },
+      // A steam hammer's ram, which lifts slowly and drops, and the sparks of its blow.
+      { n: H.length, reach: 260, draw: (b) => iroGlow(b, () => { b.box(0, 1.2, 0, 1.9, 2.4, 1.6, 0x8e9aa2); b.box(0, -0.1, 0, 2, 0.4, 1.7, IRO_HOT); b.box(0, 4, 0, 0.5, 3.6, 0.5, IRO_STEEL); }), pose(t, i, p) { const r = H[i]; turn(p, r.at!, 0, 0); p.y = (r.y as number) + 5.4 - IRO_RAM_Y * iroBlow(t + i * 1.7); } },
+      { n: H.length * 5, reach: 200, draw: (b) => iroSparks(b, 1), pose(t, i, p) { const n = i / 5 | 0, r = H[n], T = t + n * 1.7; iroSpark(p, ((T % IRO_BLOW) + IRO_BLOW) % IRO_BLOW, 1.5, i % 5 + Math.floor(T / IRO_BLOW) * 5, r.at![0], (r.y as number) + 2.6, r.at![1], 10, 6); } },
       { n: K.length, reach: 260, draw: iroFlame, pose(t, i, p) { const r = K[i]; p.x = r.at![0]; p.z = r.at![1]; p.y = (r.y as number) + (r.h as number); iroLive(p, t, i); } },
       { n: A.length * 4, reach: 70, draw: (b) => iroSparks(b, 0.5), pose(t, i, p) { const r = A[i >> 2], n = t / 1.1 + (i & 3) / 4 + (i >> 2) * 0.37, f = Math.floor(n); turn(p, r.at!, 0.3, 0); iroSpark(p, (n - f) * 1.1, 1.1, (i & 3) + f * 4, p.x, CURB_H + 2.2, p.z, 5, 2); } },
-      { draw(b) { b.box(0, 0.3, 0, 12.4, 0.4, 2.6, IRO_GREEN); for (const z of [-1.25, 1.25]) b.box(0, 0.9, z, 12.4, 0.9, 0.14, IRO_RED); b.box(-1, 1.2, 0, 7, 0.6, 2, IRO_RED); b.cyl(0.4, 2.4, 0, 1, 5, IRO_GREEN, 8, 0, Math.PI / 2); b.box(-3, 2.8, 0, 2.2, 2.6, 2.3, IRO_GREEN); b.box(-3, 4.2, 0, 2.7, 0.3, 2.6, IRO_CREAM); b.cyl(2, 3.9, 0, 0.4, 1.3, IRO_DARK, 6); b.aux.set(0, 0, IRO_OWN); b.cyl(3.1, 2.8, 0, 0.5, 0.2, IRO_PALE, 6, 0, Math.PI / 2); b.box(-3, 3.1, 0, 1.2, 0.8, 2.36, IRO_GOLD); b.aux.set(0, 0, -1); },
+      { draw(b) { b.box(0, 0.1, 0, 12.4, 0.4, 2.8, IRO_STEEL); iroEngine(b, 0, 0.3); },
         pose(t, _i, p) { [p.x, p.z] = IRO_TABLE; p.y = CURB_H + 0.2; p.yaw = iroTable(t); } },
     ];
   },

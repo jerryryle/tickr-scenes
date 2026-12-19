@@ -13,9 +13,9 @@ D.edit((r, { street }) => {
 });
 
 // ---- landmarks -----------------------------------------------------------------------------------
-// The blocks of the gasholders, the roundhouse and the Great Pour lose their trees, and so do the outskirts round
+// The blocks of the Iron Smith, the roundhouse and two of the Great Pours lose their trees, and so do the outskirts round
 // the landmarks that close a street. (What each lists is where ironworks-dress.ts draws it.)
-const iroYards = [99, 154, 329, 354, 468], iroEnds: [number, number, number][] = [[778, 489, 24], [609, -768, 28], [-768, 489, 28], [309, 776, 28], [-770, 9, 20], [609, 778, 20]];
+const iroYards = [154, 329, 354, 468], iroEnds: [number, number, number][] = [[768, 489, 28], [609, -768, 28], [-768, 489, 28], [309, 776, 28], [-770, 9, 20], [609, 778, 20]];
 D.edit((r, { block }) => {
   if (block && iroYards.includes(block.id) && (r.k === "tree" || r.k === "conifer")) return false;
   if (!block && (r.k === "landTree" || r.k === "rock") && r.x !== undefined) {
@@ -62,19 +62,23 @@ for (const b of D.blocks) if (b.b.inCity) for (const r of [...b.recipes]) {
 }
 
 // ---- roofs --------------------------------------------------------------------------------------
-let iroSaws = 0, iroStacks = 0;
+// A works has a burning chimney at a corner of its roof, and the ones the truck sees most a great gear or a
+// steam hammer in the middle of theirs, turned to the busier of the streets round it.
+let iroStacks = 0, iroCrowns = 0;
 const iroSmoke: [number, number][] = [];   // (which chimneys smoke: far enough apart that few do at once)
-for (const b of D.blocks) if (b.b.inCity && b.district === "industrial" && b.site === "dock") {
+const iroWorksIn = D.blocks.filter((b) => b.b.inCity && b.site === "dock").map((b) => ({ b, n: D.nearShare(b.x, b.z, 150) })).sort((p, q) => q.n - p.n);
+for (const { b } of iroWorksIn) {
   const R = D.roof(b.id); if (!R || R.x1 - R.x0 < 9 || R.z1 - R.z0 < 9 || R.y > 16) continue;
-  const x = (R.x0 + R.x1) / 2, z = (R.z0 + R.z1) / 2, w = R.x1 - R.x0 - 3, d = R.z1 - R.z0 - 3, flat = (u: number, q: number, r: number) => [[0, 0], [-r, -r], [r, -r], [-r, r], [r, r]].every(([i, j]) => Math.abs(D.topAt(u + i, q + j) - R.y) < 0.12);
-  const wide = w >= d, W = wide ? w : d, dd = wide ? d : w;
-  if (D.rand(b.id, 3) < 0.6) {
-    let ok = true; for (let i = -2; i <= 2 && ok; i++) for (let j = -2; j <= 2; j++) if (Math.abs(D.topAt(x + i * w / 4.4, z + j * d / 4.4) - R.y) > 0.5) ok = false;
-    if (ok) { D.addToBlock(b.id, "iroSaw", [x, z, wide ? 0 : Math.PI / 2], { y: R.y, w: Math.round(W - 5), d: Math.round(dd) }); iroSaws++; }
+  const flat = (u: number, q: number, r: number) => [[0, 0], [-r, -r], [r, -r], [-r, r], [r, r]].every(([i, j]) => Math.abs(D.topAt(u + i, q + j) - R.y) < 0.12);
+  const at = iroCrowns < 90 && [0.5, 0.3, 0.7].flatMap((i) => [0.5, 0.3, 0.7].map((j) => [R.x0 + (R.x1 - R.x0) * i, R.z0 + (R.z1 - R.z0) * j])).find(([x, z]) => flat(x, z, 3.4));
+  if (at) {
+    const [x, z] = at, across = D.nearShare(x + 45, z, 45) + D.nearShare(x - 45, z, 45) > D.nearShare(x, z + 45, 45) + D.nearShare(x, z - 45, 45);
+    D.addToBlock(b.id, "iroCrown", [x, z, across ? Math.PI / 2 : 0], { y: R.y, v: iroCrowns++ });
   }
-  if (b.id % 4) for (const [u, q] of [[R.x0 + 2.6, R.z0 + 2.6], [R.x1 - 2.6, R.z0 + 2.6], [R.x0 + 2.6, R.z1 - 2.6], [R.x1 - 2.6, R.z1 - 2.6]]) if (flat(u, q, 1.8)) {
-    D.addToBlock(b.id, "iroStack", [u, q, 0], { y: R.y, h: 17 + Math.round(D.rand(b.id, 4) * 8), v: iroStacks, ...(iroSmoke.some(([p, c]) => Math.hypot(p - u, c - q) < 260) ? {} : { smoke: true }) }); iroStacks++;
-    if (!iroSmoke.some(([p, c]) => Math.hypot(p - u, c - q) < 260)) iroSmoke.push([u, q]); break; }
+  if (iroStacks < 70) for (const [u, q] of [[R.x0 + 2.6, R.z0 + 2.6], [R.x1 - 2.6, R.z0 + 2.6], [R.x0 + 2.6, R.z1 - 2.6], [R.x1 - 2.6, R.z1 - 2.6]]) if (flat(u, q, 1.8)) {
+    const smoke = !iroSmoke.some(([p, c]) => Math.hypot(p - u, c - q) < 260); if (smoke) iroSmoke.push([u, q]);
+    D.addToBlock(b.id, "iroStack", [u, q, 0], { y: R.y, h: 17 + Math.round(D.rand(b.id, 4) * 8), v: iroStacks++, ...(smoke ? { smoke } : {}) }); break;
+  }
 }
 
 // ---- streets ------------------------------------------------------------------------------------
@@ -99,6 +103,6 @@ for (const { q } of iroStrips.map((q) => ({ q, n: D.nearShare(q.x, q.z, 45) })).
   if (iroPut.length >= 330 || iroPut.some(([x, z]) => Math.hypot(x - q.x, z - q.z) < 15)) continue;
   D.addToBlock(q.b, "iroPiece", q.at, { v: iroPut.length }); iroPut.push([q.x, q.z]);
 }
-console.log(`${iroFronts} fronts, ${iroSaws} saw-tooth roofs, ${iroStacks} chimneys, ${iroGantries} gantries, ${iroRails} streets of rails, ${iroPut.length} pieces on ${iroStrips.length} strips, ${iroBents} bents`);
+console.log(`${iroFronts} fronts, ${iroCrowns} roof crowns, ${iroStacks} chimneys, ${iroGantries} gantries, ${iroRails} streets of rails, ${iroPut.length} pieces on ${iroStrips.length} strips, ${iroBents} bents`);
 
 D.write();
