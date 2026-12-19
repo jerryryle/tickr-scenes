@@ -408,12 +408,13 @@ Red Rock is a canyon town built among red rock, and the rock is its light after 
 1. **The landmarks** are the five buttes of the plan and the arch over Arch St. They are marks
    (`RRK_BUTTES`, `RRK_ARCH`), so each is seen over the roofs from across the town. After dark a second
    skin a little proud of the rock lights up, brightest at its foot, as floodlights would light it.
-2. **The streets** have hoodoos, junipers, sage, red boulders, low stone walls with lanterns, trail
-   signs and banners in place of the desert style's palms and grey rocks. Two walls of fins, the
+2. **The streets** have hoodoos, junipers, sage, red boulders, trail signs and banners in place of the
+   desert style's palms and grey rocks. Low stone walls carry lanterns and a line of light under the
+   coping, and strings of lanterns cross the busy streets. Two walls of fins, the
    Narrows, stand along Canyon Road at its crest. Fins and hoodoos stand along the rim roads and round
    each butte.
 3. **The buildings** get a porch with an amber edge at each shop, red stone at the corners, chimneys and
-   copper lanterns. A painted canyon (`rrkMural`) hangs in some shop windows and covers each dock door
+   copper lanterns. A house's corner piers are lit from below after dark. A painted canyon (`rrkMural`) hangs in some shop windows and covers each dock door
    that no truck uses, and a dock has bands of rock painted over its doors. All of these are trim.
 4. **The banners** wave in the mesh of the traffic signals' lamps. They stand only in tiles that have
    signals, since in any other tile that mesh would be a draw call more.
