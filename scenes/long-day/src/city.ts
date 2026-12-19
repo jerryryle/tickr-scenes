@@ -1197,7 +1197,10 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     for (const [b, m] of [[ground, mats.ground], [solid, mats.solid], [lamps, mats.lamp]] as const) {
       const mesh = b.build(m, under);
       if (mesh) group.add(mesh);
+      if (mesh && b === lamps) mesh.userData.small = true;   // (chunkcull.ts)
     }
+    // (A group for what an atlas draws: it hides the mesh until that is done, and chunkcull.ts hides the group.)
+    const small = (mesh: THREE.Mesh) => { const g = new THREE.Group().add(mesh); g.userData.small = true; return g; };
     const ink = DC.ink.build();   // (the sketch city's lines: sketch.ts)
     if (ink) group.add(ink);
     // (The pop-up city's cards, built after the rest, into a place kept for them among the rest:
@@ -1207,12 +1210,11 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     let signMesh: SignMesh | null = null;
     if (DC.quads.length) {
       const mesh = new THREE.Mesh(quadGeometry(DC.quads), signAtlas.material);
-      // (In a group of its own, as the plates are: their atlas hides the mesh until it is drawn, and chunkcull.ts hides the group.)
-      group.add(new THREE.Group().add(mesh)); signMesh = signAtlas.attach(mesh, slots, DC.ads);
+      group.add(small(mesh)); signMesh = signAtlas.attach(mesh, slots, DC.ads);
     }
     if (DC.mquads.length) group.add(new THREE.Mesh(quadGeometry(DC.mquads), marquee.material));
     const plateMesh = DC.plates?.build() ?? null;
-    if (plateMesh) group.add(new THREE.Group().add(plateMesh.mesh));
+    if (plateMesh) group.add(small(plateMesh.mesh));
     const pools = DC.pools.build(); if (pools) group.add(pools);
     for (const m of DC.falls!.build()) group.add(m);
     const lampSites = DC.lampSites.slice();

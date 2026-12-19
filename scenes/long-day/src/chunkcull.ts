@@ -13,6 +13,10 @@
 // corner doesn't show the whole of it. A slit between two buildings narrower than half a pixel is
 // taken as closed.
 //
+// Signs, plates and lamps wholly past the haze are left out too, where they lie below the line from the
+// eye to the far edge of the land: what is behind them there is as deep in the haze, and the same colour.
+// Buildings and ground past it are drawn, since they stand out against a sea, which fogs out farther off.
+//
 // The squares are held against the top, bottom and sides of the view too, which three.js tests with
 // one ball round the whole chunk: from a high shot looking down, the balls of the far chunks reach
 // into view and the chunks don't. The test starts afresh each frame from the camera and the chunks.
@@ -29,11 +33,13 @@ const SIGHT_LINES = 768;     // across the view, two to a pixel
 const SIGHT_STEP = 4;        // m: buildings and chunks are taken in order of distance in steps of this
 const SIGHT_FAR = 480;       // m: no chunk is streamed so far off
 const SIGHT_MARGIN = 0.003;  // how much lower than a roof line a chunk must lie, as a slope (half a pixel)
+const LAND_DROP = 2;         // m: the land round a flat town, out to the camera's far plane, lies no lower than this below its streets
 const EYE_CLEAR = 0.7;       // m: with the eye nearer a building's walls than this, or inside it, every chunk is shown (the near plane cuts it open)
 
 // One piece of a chunk, in the chunk's frame: the corners and tops of its cells, flat
 // [x0, z0, x1, z1, top, ...] with the bounds of them all first, and the lowest height of any of it.
-interface PieceSight { obj: THREE.Object3D; cells: Float32Array; low: number }
+// (small: its signs, plates or lamps, which the haze hides: city.ts.)
+interface PieceSight { obj: THREE.Object3D; cells: Float32Array; low: number; small: boolean }
 // A chunk's pieces, and its buildings, flat [x, z of four corners, top, ...].
 export interface ChunkSight { pieces: PieceSight[]; masses: Float32Array }
 
@@ -42,7 +48,7 @@ export function chunkSight(root: THREE.Object3D, masses: readonly number[]): Chu
   return { pieces: root.children.map((o) => pieceSight(root, o)), masses: new Float32Array(masses) };
 }
 function pieceSight(root: THREE.Object3D, obj: THREE.Object3D): PieceSight {
-  const tris: number[] = [], m = new THREE.Matrix4(), inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), v = new THREE.Vector3(), box = new THREE.Box3();
+  const small = !!obj.userData.small, tris: number[] = [], m = new THREE.Matrix4(), inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), v = new THREE.Vector3(), box = new THREE.Box3();
   let X0 = Infinity, Z0 = Infinity, X1 = -Infinity, Z1 = -Infinity, low = Infinity;
   const put = (x0: number, z0: number, x1: number, z1: number, top: number) => {
     tris.push(x0, z0, x1, z1, top);
@@ -64,7 +70,7 @@ function pieceSight(root: THREE.Object3D, obj: THREE.Object3D): PieceSight {
       put(x0, z0, x1, z1, top);
     }
   });
-  if (!tris.length) return { obj, cells: new Float32Array(0), low: 0 };
+  if (!tris.length) return { obj, cells: new Float32Array(0), low: 0, small };
   X0 -= CHUNK_SLACK; Z0 -= CHUNK_SLACK; X1 += CHUNK_SLACK; Z1 += CHUNK_SLACK;
   const nx = Math.max(1, Math.ceil((X1 - X0) / CHUNK_CELL)), nz = Math.max(1, Math.ceil((Z1 - Z0) / CHUNK_CELL)), top = new Float32Array(nx * nz).fill(-Infinity);
   for (let i = 0; i < tris.length; i += 5) {
@@ -75,7 +81,7 @@ function pieceSight(root: THREE.Object3D, obj: THREE.Object3D): PieceSight {
   const out: number[] = [X0, Z0, X1, Z1, Math.max(...top) + CHUNK_SLACK];
   for (let k = 0; k < nz; k++) for (let j = 0; j < nx; j++) if (top[k * nx + j] > -Infinity)
     out.push(X0 + j * CHUNK_CELL, Z0 + k * CHUNK_CELL, Math.min(X1, X0 + (j + 1) * CHUNK_CELL), Math.min(Z1, Z0 + (k + 1) * CHUNK_CELL), top[k * nx + j] + CHUNK_SLACK);
-  return { obj, cells: new Float32Array(out), low: low - CHUNK_SLACK };
+  return { obj, cells: new Float32Array(out), low: low - CHUNK_SLACK, small };
 }
 
 interface SightChunk { obj: THREE.Object3D }
@@ -96,8 +102,11 @@ export class ChunkCull {
   private cuts: CutSpan[] = [];
   private facing = [0, 0, 0, 0];
 
-  // Show each piece that could be seen from `camera` and hide the rest. `on` false shows them all.
-  update(camera: THREE.PerspectiveCamera, chunks: Iterable<SightChunk>, on: boolean) {
+  private haze = Infinity; private level = 0;         // (how far off the haze hides all, and the slope down to the far edge of the land)
+
+  // Show each piece that could be seen from `camera` and hide the rest. `on` false shows them all. `haze`
+  // is how far off the fog hides everything, in a flat town (longday.ts).
+  update(camera: THREE.PerspectiveCamera, chunks: Iterable<SightChunk>, on: boolean, haze = Infinity) {
     const { list, at, roots } = this;
     let n = 0;
     roots.length = 0;
@@ -109,6 +118,8 @@ export class ChunkCull {
     }
     list.length = at.length = n;
     if (!on || !this.aim(camera)) return;
+    const h = this.eye.y + LAND_DROP;
+    this.haze = h < camera.far ? haze : Infinity; this.level = -h / (camera.far - h);
     if (n > this.pieceNext.length) this.pieceNext = new Int32Array(2 * n);
     this.wallHead.fill(-1); this.pieceHead.fill(-1); this.nWalls = 0;
     this.line.fill(-Infinity);
@@ -224,6 +235,7 @@ export class ChunkCull {
     }
     const foot = p.low + at.y - this.eye.y, top = rise * (rise > 0 ? g1 : g0);
     if (foot * (foot > 0 ? g0 : g1) > this.up || top < this.down) return false;
+    if (p.small && g1 * this.haze <= 1 && top < this.level) return false;
     const s = top + SIGHT_MARGIN, step = 2 * this.half / SIGHT_LINES, L = this.line;
     const i0 = Math.max(0, Math.floor((u0 + this.half) / step) - 1), i1 = Math.min(SIGHT_LINES - 1, Math.floor((u1 + this.half) / step) + 1);
     for (let i = i0; i <= i1; i++) if (L[i] < s) return true;

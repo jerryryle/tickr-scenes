@@ -717,6 +717,7 @@ low. A test render's `memlog=<s>` reports the cache's size and hits.
 things, lamps, signs or parked trucks) that stand wholly behind buildings or outside the view, which are about two fifths of the triangles that three.js would send. It
 compares each piece's height with the roof lines in front of it, across the view, from the buildings'
 walls as `facadeBox` drew them. `test/chunkcull.ts` checks that no piece it leaves out would have shown.
+In a flat town it also leaves out a chunk's signs, plates and lamps once they are wholly past the haze.
 A chunk of a modern town is also built without the undersides that lie on its ground, which no camera is below
 (`Batch.build` in `src/geom.ts`). Faces of a street tree's small crown that lie wholly inside
 its large one are left out too (`dropInside` there).

@@ -1048,7 +1048,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       engine.followSun(focus);
       crew.firstPerson(engine.camera);
       engine.compileStep();
-      chunkCull.update(engine.camera, streamer.chunks.values(), CULL_HIDDEN);
+      chunkCull.update(engine.camera, streamer.chunks.values(), CULL_HIDDEN, journey.plan.ground.flat ? engine.fog.far : Infinity);
       engine.draw(ctx);
       // (This frame the first of a sign's shot on the road to a themed city not readied yet: the next
       // compiles for it. The preview, which scrubs, has no holds, unless a test render asks for one.)
