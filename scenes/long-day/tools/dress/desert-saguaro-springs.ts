@@ -1,6 +1,7 @@
 // Saguaro Springs's dressing script (make dress CITY=desert-saguaro-springs): what it puts on the streets and blocks of
 // its stock files. tools/dress/kit.ts has what it is written with.
 import { seedOf } from "../../src/contents.ts";
+import { kerbDoors } from "../../src/city.ts";
 import { BLOCK } from "../../src/grid.ts";
 import { frameApply } from "../../src/placed.ts";
 import { dresser } from "./kit.ts";
@@ -114,4 +115,25 @@ for (const [id, f] of sagFaces) {
   for (const [x, z, rot] of D.kerbSpots(f, { r: 0.62, every: 13, max: 3 })) { D.addToBlock(id, "sagPots", [x, z, rot], { c: sagPotN % 12 }); sagPotN++; }
 }
 console.log(`${sagWalls} walls, ${sagSprings.length} springs, ${sagPotN} pots`);
+// A delivery's door in a shop's front stands beside the door painted there (tools/doorprobe.ts), so it gets a surround,
+// and plaster over what it cuts. The windows' places are the trim's (saguaro-springs-dress.ts sagLot).
+D.cap = Infinity;
+let sagDoors = 0;
+for (const { b: B } of D.blocks) for (const d of B.inCity ? kerbDoors(D.plan, B.kx, B.kz) : []) {
+  if (!d) continue;
+  const at = sagShops.find((b) => {
+    if (Math.hypot(b.at[0] - d.x, b.at[1] - d.z) > b.w + b.d) return false;
+    const [fx, fz] = sagIn(b, 0, -b.d / 2), [ux, uz] = [Math.cos(b.at[2]), -Math.sin(b.at[2])];
+    return Math.abs((d.x - fx) * ux + (d.z - fz) * uz) < b.w / 2 && Math.abs((d.x - fx) * uz - (d.z - fz) * ux) < 0.4;
+  });
+  if (!at || at.r.use === "house" || at.r.use === "works") continue;
+  const [fx, fz] = sagIn(at, 0, -at.d / 2), L = at.w, bays = Math.max(1, Math.round(L / 3.4)), bw = L / bays, u = L / 2 - ((d.x - fx) * Math.cos(at.at[2]) - (d.z - fz) * Math.sin(at.at[2]));
+  const half = d.half, pieces: [number, number][] = [[bays > 1 ? L - L * Math.round(bays / 2) / bays : L / 2, 0.55]], cuts: number[] = [];
+  if (bays > 1) for (let i = 0; i < bays; i++) pieces.push([(i + 0.5) * bw, Math.min(2.15, bw - 1.1) / 2]);
+  for (const [m, w] of pieces) if (Math.abs(m - u) < w + half + 0.85 && m - w > 0 && m + w < L) cuts.push(Math.round((m - w - 0.04 - u) * 100) / 100, Math.round((m + w + 0.04 - u) * 100) / 100);
+  const [x, z] = sagIn(at, L / 2 - u, -at.d / 2);
+  D.addToBlock(at.block.id, "sagDoor", [x, z, at.at[2]], { wall: at.r.wall, half, h: d.h, cuts });
+  sagDoors++;
+}
+console.log(`${sagDoors} doors framed`);
 D.write();
