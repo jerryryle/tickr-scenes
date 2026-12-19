@@ -88,12 +88,12 @@ function raiShop(s: Batch, w: RaiWall, t: Trim, rnd: () => number, floors: numbe
     s.quad(raiAt(w, u + H, y, 0.02), raiAt(w, u - H, y, 0.02), raiAt(w, u - H, y + h, 0.02), raiAt(w, u + H, y + h, 0.02), RAI_POST, -1);
   }
 }
-// A house: a porch across its front with a warm light under its eave, and a lantern beside its door, which stands
+// A house: a porch across its front, lit warm along its edge and beneath, and a lantern beside its door, which stands
 // in the bay after the middle (facade.ts facadeBox).
 function raiHome(s: Batch, r: Rect, side: number, rnd: () => number) {
   const w = raiWall(r, side), v = Math.floor(rnd() * 64), L = w.len, y = CURB_H + 2.75, o = 1.7, m = Math.round(L / 3.4) || 1;
   raiQuad(s, w, 0, L, y, y + 0.75, o, RAI_BRIGHT[v % 4], -1, 0.03);
-  raiQuad(s, w, 0, L, y - 0.22, y, o, RAI_CREAM);
+  raiQuad(s, w, 0, L, y - 0.22, y, o, RAI_LAMP, RAI_OWN);
   s.quad(raiAt(w, 0, y - 0.06, 0.02), raiAt(w, L, y - 0.06, 0.02), raiAt(w, L, y - 0.06, o - 0.02), raiAt(w, 0, y - 0.06, o - 0.02), RAI_LAMP, RAI_OWN);
   for (const u of [0.1, L - 0.1]) { const [x, , z] = raiAt(w, u, 0, o - 0.1); raiShaft(s, x, z, 0.08, 0.08, CURB_H, y - 0.2, RAI_CREAM, -1, w); }
   const [x, , z] = raiAt(w, (Math.floor(m / 2) + 0.5) * L / m + 1.2, 0, o); raiBead(s, x, y - 0.5, z, 0.23, 0.56, RAI_BRIGHT[(v >> 2) % 4]);

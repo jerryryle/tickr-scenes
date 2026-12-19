@@ -614,8 +614,8 @@ plain. Its drawing is in `src/city-port/rainier-bay-dress.ts` and its placing in
 2. **Trees.** The script gives every tree a place in the look's list of six colours: three cherries, a red
    maple and two greens. The order is the same in each season's list, so a cherry stays a cherry when it
    turns red in autumn and stands bare in winter. Every broad tree of the stock city is broad.
-3. **Fronts.** Trim dresses the stock buildings where they stand, so no door moves. A house has a porch with a
-   lantern beside its door, and a shop has a striped awning. One shop in four has a painted sign on its
+3. **Fronts.** Trim dresses the stock buildings where they stand, so no door moves. A house has a porch, lit warm
+   along its edge after dark, with a lantern beside its door, and a shop has a striped awning. One shop in four has a painted sign on its
    roof's edge, and one in four has a painted window. One works in four has a large picture on a side wall.
 4. **Docks** have a picture on one shut door that no truck uses.
 5. **The Market Hall** (`raiHall`) stands on block 357 in place of a park. The script lists the doors of the
