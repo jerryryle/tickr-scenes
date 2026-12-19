@@ -16,6 +16,7 @@ import { hash2 } from "../src/rng.ts";
 import { GARAGE_H } from "../src/route.ts";
 import { CITY_DRESS } from "../src/citydress.ts";
 import { DC } from "../src/decor.ts";
+import { STYLES } from "../src/styles.ts";
 import { DOOR_H, DOOR_HALF, DOOR_SPOTS, WIDE_DOOR_H, WIDE_DOOR_HALF } from "../src/citykit.ts";
 import type { KerbDoor } from "../src/doors.ts";
 import { SPOT, doorSill, overPaintedDoor, paintedDoorWalls, paintedDoorsAlong } from "../src/doors.ts";
@@ -82,8 +83,12 @@ export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor |
   const tx = Math.floor(blk.cx / BLOCK), tz = Math.floor(blk.cz / BLOCK), ox = tx * BLOCK, oz = tz * BLOCK;
   const spots: number[] = [];
   DOOR_SPOTS.out = spots; DOOR_SPOTS.bx = bx; DOOR_SPOTS.bz = bz;
+  // (A city's doors were drafted with its style's trees, which the search takes for the end of a wall.
+  // A look that gives each of their kinds another shape moves no door.)
   let built: ReturnType<typeof cityBatches>;
-  try { built = cityBatches(plan, tx, tz, null); } finally { DOOR_SPOTS.out = null; }
+  const st = plan.style, trees = st.trees, stock = STYLES[st.id]?.trees.kinds;
+  if (st.city && stock?.length === trees.kinds.length) st.trees = { ...trees, kinds: stock };
+  try { built = cityBatches(plan, tx, tz, null); } finally { DOOR_SPOTS.out = null; st.trees = trees; }
   const out = none.slice();
   // A facility that loads flatbeds by forklift, or takes pallets in and out on the pallet jack,
   // has wide double service doors (facilities.ts wideDoor).

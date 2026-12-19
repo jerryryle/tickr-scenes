@@ -162,6 +162,7 @@ export function drawTree(s: Batch, x: number, y: number, z: number, h: number, r
   if (kind !== "conifer") pavementObstacle(x, z, 0.45, PK.tree);   // the trunk (and a street tree's pit), for the driver's walks (a conifer's own, its boughs low)
   if (kind === "palm") palm(s, x, y, z, h * 1.25, rnd);
   else if (kind === "ball") ballTree(s, x, y, z, h, r, color);
+  else if (kind === "column") columnTree(s, x, y, z, h, r, color);
   else if (kind === "conifer") conifer(s, x, y, z, h, BARE.includes(color) ? 0x2c4a34 : shade(color, 0.8), BARE.includes(color), true);
   else tree(s, x, y, z, h, r, color);
 }
@@ -171,6 +172,14 @@ function ballTree(s: Batch, x: number, y: number, z: number, h: number, r: numbe
   const turn = x * 1.7 + z, R = Math.min(r, h * 0.22);
   s.tubeSeg(x, y + h * 0.3, z, 0.11, h * 0.6, C.trunk, 4, 0, 0, turn);
   s.ico(x, y + h * 0.6 + R * 0.6, z, R, BARE.includes(color) ? 0xe4eaee : color, 1, turn);
+}
+// Column: a clipped evergreen spindle, narrower than a broadleaf of the same `r`, that keeps its leaves all year, capped with
+// snow where it lies. It has about half a broadleaf's triangles.
+function columnTree(s: Batch, x: number, y: number, z: number, h: number, r: number, color: number) {
+  const snow = BARE.includes(color), turn = x * 1.7 + z;
+  s.tubeSeg(x, y + 0.4, z, 0.16, 0.8, C.trunk, 4, 0, 0, turn);
+  s.lathe("column", [[0.55, 0], [1, 0.22], [0.86, 0.62], [0, 1]], x, y + 0.6, z, r * 0.6, h - 0.6, snow ? 0x2c4a34 : color, 6, turn);
+  if (snow) s.cone(x, y + h * 0.82 + 0.1, z, r * 0.37, h * 0.36, SNOW, 6, 0, turn);
 }
 // Palm: a gently leaning ringed trunk and a crown of drooping fronds.
 export function palm(s: Batch, x: number, y: number, z: number, h: number, rnd: Rand) {

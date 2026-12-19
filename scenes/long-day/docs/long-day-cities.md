@@ -431,6 +431,37 @@ the eaves of houses and barns, the tops of towers and the short vine rows. The f
 the backdrop are lit as well (`BackdropKit.glow`). Hot air balloons drift over the garlands in dry weather without
 fog, and they glow at night.
 
+#### North Harbor
+
+North Harbor is a container port whose boxes have spread inland. Its houses are painted like
+containers, and signal flags and great cranes mark its streets. `src/city-port/north-harbor-dress.ts`
+draws all of it.
+
+1. **Signs at eye level** (`norSign`) stand 1 to 3 m up on every shop, home, block of flats, tower,
+   dock and works that faces a street, since a camera at a stop sees little higher. There are ten in
+   turn along a wall: four painted pictures, a number, a container's doors, pairs of code flags, a
+   warning board, a lifebuoy and an anchor. All of them shine after dark. The dressing script lists
+   the doors on each wall, and the signs keep clear of them. A hut at a kerb stop (`norStand`) has a
+   painted picture over its window, beside the door.
+2. **Signal flags** are the international code flags, drawn as rectangles (`NOR_FLAGS`). They fly
+   from every streetlight, on wires across the streets (`norFlags`), in hoists up the taller fronts
+   and in a line over the dock doors. A shop on a corner carries N and H.
+3. **Containers** stand in stacks behind the pavements (`norStack`), on end beside the homes
+   (`norPod`) and on the roofs of shops (`norRoof`). None stands within 24 m of a dock's mouth, where a
+   camera films trucks backing in. One lies across the roof of three homes in five, which have flat
+   roofs for it.
+4. **Yard gantries** (`norGantry`) stand astride the busier streets, and a lit container crosses the
+   street under each, at least 15.3 m over the road.
+5. **The great cranes** stand astride eight streets, where the truck most often has one ahead of it.
+   Their legs are a recipe (`norCrane`), so they are cut away before the truck, and the rest of each
+   is a landmark that starts 15.6 m up. A container runs out along each boom. In fog they fade with the
+   streets round them (`CityDress.marksFog`).
+6. **The ship** at the container wharf is 210 m long, and the horizon is a line of cranes, with their
+   booms lit after dark.
+
+Every broad tree of the style stays, and a shrub (`norShrub`) stands where each conifer did. The posts
+of the cranes, gantries and strings keep out of the trees' crowns.
+
 #### Pleasantville
 
 Pleasantville is a small town in the 1950s, mad about the space age and about its supper. Its trim
@@ -494,6 +525,36 @@ gate held by its tile would have the whole tile drawn from streets away.
 The bulbs chase only on a tile with traffic signals, which has a mesh of lamps already. Elsewhere they
 shine steadily, since a mesh of lamps for them would cost a draw call.
 
+#### Empire Point
+
+Empire Point is an Art Deco city of ivory and charcoal, trimmed in jade, coral and gold. Its style is
+carried by the pieces that line every street, since the truck's camera stays low and sees few tall
+buildings. `src/city-metro/empire-point-dress.ts` draws all of it.
+
+1. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `empRow`,
+   `empShop`, `empCourt` and `empTower`. They have stepped crests, dark piers and a fan of rays over
+   each door. A shop has a lit canopy along its front and a ringed drum on its street corner.
+2. **Art at eye level** (`empArt`) fills the shop windows and stands on the other buildings' ground
+   floors, 0.5 to 3 m up, since a camera at a kerb stop sees little higher. It has four forms, which
+   vary from front to front, and it shines after dark.
+3. **Docks and warehouses** are the stock ones with trim. Every closed dock door carries a painted
+   panel, half a sun is laid in the yard, and the plain walls have panels too. A garage has art on its
+   roof's stair tower (`empGarage`).
+4. **Streets** have a torch-shaped lamp, clipped evergreen columns for trees and a sunburst laid in
+   each four-way junction (`empSun`). A sun gate (`empGate`) crosses each of the busier streets on
+   two pylons, its fan of rays 15.6 m over the road.
+5. **The spire** stands astride a street on two legs, and nine lower ones stand astride others. The
+   dressing script places them where the truck most often has one ahead of it, since a tower set back
+   from a street is hidden by the buildings along it. The spire has an airship moored to its mast and
+   searchlights after dark. Lit cars climb all ten. The scene's blimp flies well over anything tall,
+   so it never meets the airship.
+6. **The skyline** has a likeness of the spire at the end of every street, with lit crowns and windows
+   after dark (`BackdropKit.glow`). It fades in fog (`BackdropKit.fog`).
+
+The buildings' piers and canopies are laid out round the doors, so the dressing script lists each door
+where the stock wall had it (`doorSpot`). Without that, `make clearstops DOORS=1` takes the wall
+between two piers for the whole wall and moves the door.
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in
@@ -523,7 +584,6 @@ crosswalks. Every neon tube and bulb is drawn in its tile's lamp batch, which bl
 and chases them (`src/signallamps.ts`), so the strip adds triangles to batches that are already
 drawn and no draw call, object or light. Its pylons, gateways and fronts come to about 19k, 8k and
 23k triangles.
-
 
 #### Anvil Lane
 
