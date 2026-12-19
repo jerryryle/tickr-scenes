@@ -653,6 +653,38 @@ Everything that burns is drawn in colours that shine after dark (`IRO_OWN`). Tho
 than a screen can show (`iroFire`), which changes nothing by day or by night and keeps the fires bright at
 dusk, before the lamps come on. Flames sway and sparks fly in arcs, and no light switches on and off.
 
+#### Gray Haven
+
+Gray Haven is a fishing town of weathered grey walls, white trim and oxide red under a sea mist. Most of its
+walls are plain, and whales' ribs and boats' hulls over two of its streets are what make it its own. Its
+drawing is in `src/city-port/gray-haven-dress.ts`, its pictures are in `src/city-port/gray-haven-art.ts` and its
+placing is in `tools/dress/port-gray-haven.ts`.
+
+1. **Buildings.** A house has white corner boards, and one door in four has a lifebuoy over it or an oar on
+   either side (`gryPorch`). A shop's front has a lit band, and many have a false gable. Garages are the
+   stock ones.
+2. **Pictures.** There are 17 of them, such as a lobster, a puffin and a cat with a fish, and they are lit after
+   dark. Every other shop has one on its front, one works in three has a large one on one wall, and a dock has
+   one, or a sign from the painted panel, on one shut door. The script gives each place the picture whose like
+   is farthest away, and keeps clear of the doors.
+3. **Districts.** Whalebone Walk is an avenue of whales' ribs (`gryArch`). It is the six blocks in a row, open to
+   the sky, that the recorded drives most often have ahead of them, which the script works out and prints
+   (Spruce Ave). The Fish Market on 2nd St has lines of painted fish over it (`gryLine`) and a few shoals on its
+   pavements. The Boatyard on 7th St has a few hulls slung over it (`gryDory`) and boats on props beside it.
+   1st St, under the freeway, has four strings of glass floats (`gryFloats`) and a picture on every eighth pier.
+   Where no two clear places on the kerbs are opposite, a piece crosses its street at an angle.
+4. **On the ground.** A few boats on props, nets on racks, lobster pots and rocking harbour buoys stand about the
+   rest of the town, where the pavements and the ground behind them are free. The script stops if one stands
+   in a dock's yard.
+5. **The landmark.** A lighthouse with a turning beam stands on a roof that the truck's recorded drives
+   (`tools/dress/kit.ts` `use`) have in plain sight.
+6. **The backdrop.** A lighthouse, a whale's tail and a trawler stand in the mist to the west, the south and the
+   north, at the ends of the streets, and they shine after dark.
+
+A look that lists its trees' kinds has every tree's kind drawn afresh, which moves trees against doors, so
+`GRY_LOOK` leaves them out. More than 110 m away a chunk is drawn without its pictures' details, nets and pots
+(`Batch.fineFrom` in `src/geom.ts`).
+
 #### Seacliff's white town
 
 Seacliff is dressed as a whitewashed town with blue doors and domes, and its ordinary streets carry the
@@ -735,7 +767,6 @@ shine softly after dark. The hills are white when snow lies.
 
 White villages stand on the foothills of its backdrop. Their windows are in the backdrop's `glow`, which
 is drawn only after dark, and the whole skyline fades in fog.
-
 
 #### Elm Grove
 
