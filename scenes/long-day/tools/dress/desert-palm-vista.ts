@@ -5,6 +5,8 @@
 import { PVI_SKY, PVI_TALL, PVI_TOWER } from "../../src/city-desert/palm-vista-look.ts";
 import { BLOCK } from "../../src/grid.ts";
 import { frameApply } from "../../src/placed.ts";
+import { GARAGE_H } from "../../src/route.ts";
+import { FRONT_NODE, frontPt, RIGHT } from "../../src/shapes.ts";
 import { dresser } from "./kit.ts";
 import type { Place } from "./kit.ts";
 
@@ -100,12 +102,17 @@ const pvdUnder = (x: number, z: number) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0,
 for (const f of pvdFaces) {
   const block = D.blocks.find((b) => b.b.faces.includes(f))!, W = pvdWords[block.district] ?? pvdWords.park, id = f >> 1;
   for (const [x, z, rot] of D.kerbSpots(f, { r: 0.25, out: 0.75, every: 26, max: 1, over: ["tree"] })) { if (pvdUnder(x, z) || !pvdClear(x, z, 40)) continue; D.addToStreet(id, "pviSign", [x, z, rot], { w: W[pvdN.signs % W.length], c: [0x10a3a6, 0xf2583c, 0xd83a6a, 0x2c7fc4][pvdN.signs % 4], v: Math.floor(D.rand(x, z) * 8) }); pvdN.signs++; }
-  for (const [x, z, rot] of D.kerbSpots(f, { r: 0.85, out: 1.3, every: 12, max: 2 })) { if (pvdCrews.some(([a, b]) => Math.hypot(a - x, b - z) < 4)) continue; D.addToStreet(id, "pviParasol", [x, z, rot], { c: pvdPaints[Math.floor(D.rand(x, z, 2) * 5)], chairs: true }); pvdN.shades++; }
+  for (const [x, z, rot] of D.kerbSpots(f, { r: 0.85, out: 1.3, every: 12, max: 2 })) { if (pvdCrews.some(([a, b]) => Math.hypot(a - x, b - z) < 4)) continue; D.addToStreet(id, "pviParasol", [x, z, rot], { c: pvdPaints[Math.floor(D.rand(x, z, 2) * 5)] }); pvdN.shades++; }
   for (const [x, z, rot] of D.kerbSpots(f, { r: 0.65, out: 1.0, every: 20, max: 1 })) { if (D.rand(x, z, 3) < 0.35) continue; D.addToStreet(id, "pviRoof", [x, z, rot], { what: [0, 1, 2, 6][pvdN.small % 4], y: 0.15, h: 2.3 }); pvdN.small++; }
 }
 console.log(`${pvdN.signs} signs, ${pvdN.shades} parasols, ${pvdN.small} giants on pavements`);
 
 // Giant things on the roofs near where the truck goes.
+// Posters on the stair tower of each garage's roof, beside the trucks that stop there.
+for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "garage") {
+  const side = r.side as number, [x, z] = frontPt(side, 32.5, 40.2), [nx, nz] = RIGHT[FRONT_NODE[side][2]];
+  D.addToBlock(b.id, "pviRoof", [r.at![0] + x, r.at![1] + z, Math.atan2(nx, nz)], { what: 8, y: GARAGE_H, h: 4 });
+}
 const pvdRoofs = D.buildings("shop", "house", "podiumTower", "court").filter((b) => b.w > 5.5 && b.d > 5.5).map((b) => ({ b, x: b.at[0], z: b.at[1] })), { picks: pvdPicks, share: pvdShare } = D.bestSpots(pvdRoofs, 170, 38);
 for (const p of pvdPicks) {
   const R = D.roofSpot(p.b, 3.4, 2.4);

@@ -23,8 +23,8 @@ export const PVI_LOOK: CityLook = {
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
 // name starts with "pvi" and then a capital.
 export const PVI_FIELDS: Record<string, string[]> = {
-  pviPalm: ["h", "v", "pit"],     // a fan palm (v 0), a date palm (1) or a bed of agave and bougainvillea (2), its pit paved
-  pviParasol: ["c", "chairs"],    // a striped parasol, over a table and two chairs
+  pviPalm: ["h", "v"],     // a fan palm (v 0), a date palm (1) or a bed of agave and bougainvillea (2)
+  pviParasol: ["c"],    // a striped parasol, over a table and two chairs
   pviScreen: ["n", "c", "v"],     // n m of pierced block wall, its blocks' pattern `v`
   pviPool: ["w", "d", "v"],       // a pool w by d m over all with its deck, and a diving tower from 13 m of width up
   pviSign: ["w", "c", "v"],       // a tall sign with a word (palm-vista-dress.ts PVI_WORDS) under a poster `v`
