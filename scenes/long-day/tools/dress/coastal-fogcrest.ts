@@ -1,6 +1,72 @@
 // Fogcrest's dressing script (make dress CITY=coastal-fogcrest): what it puts on the streets and blocks of
 // its stock files. tools/dress/kit.ts has what it is written with.
+import { FOG_AT } from "../../src/city-coastal/fogcrest-look.ts";
 import { dresser } from "./kit.ts";
 
 const D = await dresser("coastal-fogcrest");
+// Octavia Ave from 4th St to 10th St, with the red bridge in the middle of it.
+D.scenic([211, 212, 213, 214, 215, 216]);
+// The landmarks' gardens, with the trees gone from where each stands.
+const ROOM: [[number, number, number], number][] = [[FOG_AT.hall, 17], [FOG_AT.mast, 12], [FOG_AT.horn, 11], [FOG_AT.octopus, 14], [FOG_AT.round, 9]];
+D.edit((r) => {
+  if (!["tree", "conifer"].includes(r.k) || !r.at) return;
+  const [ox, oz, rot] = r.at, c = Math.cos(rot), s = Math.sin(rot), u = r.x as number, v = r.z as number, x = ox + c * u + s * v, z = oz - s * u + c * v;
+  if (ROOM.some(([[a, b], q]) => Math.hypot(x - a, z - b) < q)) return false;
+});
+D.addToStreet(213, "fogBridge", [-51, 339, 0], { side: 0 });
+D.addToBlock(201, "fogHall", FOG_AT.hall);
+D.addToBlock(32, "fogRound", FOG_AT.round);
+D.addToBlock(39, "fogMast", FOG_AT.mast, { r: 9.6 });
+D.addToBlock(225, "fogMast", FOG_AT.horn, { r: 4.4 });
+D.addToBlock(90, "fogMast", FOG_AT.octopus, { r: 12 });
+const busy = D.busiest(170);
+
+// Over the busiest streets: shoals of paper fish, and at every third place a little red bridge's tower.
+let n = 0, m = 0;
+for (const [st] of busy.slice(0, 110)) for (const f of st.len > 75 ? [0.35, 0.68] : [0.5]) {
+  const G = D.gantry(st.id, st.len * f, { r: 0.3, reach: 14, over: ["tree"] });
+  if (!G) continue;
+  if ((n + m) % 3 === 2 && !st.tags.freeway) { D.addToStreet(st.id, "fogPortal", G.at, { half: G.half }); m++; }
+  else { D.addToStreet(st.id, "fogShoal", G.at, { half: G.half, c: n % 6 }); n++; }
+}
+console.log(`${n} shoals and ${m} portals`);
+
+// On the busiest pavements: tubs of hydrangeas. Behind them: hydrangeas behind a railing, and in the
+// wider open places a whale clipped from a hedge.
+let tubs = 0, beds = 0, whales = 0;
+for (const [st] of busy) for (const f of [2 * st.id, 2 * st.id + 1]) {
+  const block = D.blocks.find((b) => b.b.faces.includes(f));
+  if (!block?.b.inCity || block.b.water || !D.G.hasFrontage(f)) continue;
+  for (const [x, z, rot] of D.kerbSpots(f, { r: 0.62, every: 17, max: 3 })) { D.addToStreet(st.id, "fogTub", [x, z, rot], { c: [0x5a7cf0, 0xa06ae8, 0xf07ab0, 0x58b8e8][tubs++ % 4] }); }
+  const wide = D.strips(f, { depth: 6.2, min: 6.4, from: 0.4 })[0];
+  if (wide && whales < 60) { D.addToBlock(block.id, "fogTopiary", wide.at, { c: whales++ % 4 }); continue; }
+  for (const s of D.strips(f, { depth: 1.3, min: 3, from: 0.1 }).slice(0, 2)) { D.addToBlock(block.id, "fogGarden", s.at, { n: Math.min(9, Math.round(s.len * 10) / 10), c: beds++ % 4 }); }
+}
+console.log(`${tubs} tubs, ${beds} beds and ${whales} whales`);
+
+// The side walls of corner buildings that stand on another street near where the truck goes. The trim
+// dresses a building's front alone (src/contents.ts frontOf).
+let sides = 0;
+for (const b of D.buildings("lotBuilding")) {
+  const r = b.r as any; if (!["shop", "house", "tower"].includes(r.use)) continue;
+  const [x0, z0, x1, z1] = r.rect as number[], [ox, oz, a] = r.at as number[], c = Math.cos(a), s = Math.sin(a), w = z1 - z0, zm = (z0 + z1) / 2;
+  for (const k of [-1, 1]) {
+    const at = (out: number, along: number) => { const u = (k < 0 ? x0 : x1) + k * out, v = zm + along; return [ox + c * u + s * v, oz - s * u + c * v] as const; };
+    const open = [1, 2.5, 4].every((o) => [-0.3, 0, 0.3].every((f) => { const [x, z] = at(o, f * w); return D.topAt(x, z) < 3; })), [x, z] = at(0, 0);
+    if (w < 5 || !open || !(D.nearShare(...at(8, 0), 24) > 0)) continue;
+    D.addToBlock(b.block.id, "fogSide", [x, z, a - k * Math.PI / 2], { w: Math.round(w * 100) / 100, use: r.use === "house" ? "house" : "shop",
+      top: Math.round((r.use === "tower" ? 5.75 : r.use === "house" ? 0.15 + 3.1 * r.floors : 4.35 + 3.4 * (r.floors - 1)) * 100) / 100 }); sides++;
+  }
+}
+console.log(`${sides} side walls on another street`);
+
+// On the flat roofs near where the truck goes: gold whales, cupolas of stained glass and octopuses.
+const spots = D.buildings("lotBuilding", "shop", "court").filter((b) => b.r.use !== "house" && b.w > 6 && b.d > 6).map((b) => ({ b, x: b.at[0], z: b.at[1] }));
+const { picks, share } = D.bestSpots(spots, 150, 40);
+let i = 0;
+for (const p of picks) {
+  const R = D.roofSpot(p.b, 5, 3.4);
+  if (R) D.addToBlock(p.b.block.id, "fogRoof", R.at, { what: [0, 1, 2, 1, 0, 3][i++ % 6], y: Math.round(R.y * 100) / 100 });
+}
+console.log(`${i} things on roofs, one within 40 m for ${Math.round(share * 100)}% of the time`);
 D.write();
