@@ -207,8 +207,14 @@ export class Batch {
     this.pos = grow(this.pos); this.nrm = grow(this.nrm); this.col = grow(this.col); this.auxArr = grow(this.auxArr);
   }
 
-  // What has been emitted so far, as a model to stamp elsewhere (see stamp), and start afresh.
-  take(): BatchModel {
+  // What has been emitted so far, as a model to stamp elsewhere (see stamp), and start afresh. With
+  // `keep`, only the triangles it returns true for.
+  take(keep?: (tri: number) => boolean): BatchModel {
+    if (keep) {
+      let o = 0;
+      for (let i = 0; i < this.n / 3; i++) if (keep(i)) { for (const a of [this.pos, this.nrm, this.col, this.auxArr]) a.copyWithin(o, i * 9, i * 9 + 9); o += 9; }
+      this.n = o / 3;
+    }
     const k = this.n * 3;
     const m: BatchModel = { pos: this.pos.slice(0, k), nrm: this.nrm.slice(0, k), col: this.col.slice(0, k), aux: this.auxUsed ? this.auxArr.slice(0, k) : null, count: this.n };
     this.n = 0; this.auxUsed = false; this.bare = [];
