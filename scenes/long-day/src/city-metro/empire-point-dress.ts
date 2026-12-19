@@ -300,7 +300,7 @@ function empGarage(R: Recipe, _g: Batch, s: Batch) {
   for (const k of [-1, 1]) empArt(s, w, 3 + k * 1.82, Y + 0.3, 1.1, v + (k > 0 ? 1 : 0), v + k + 1, 0.05);
   empFan(s, w, 3, Y + 3.6, 3, 0, EMP_RAYS[v % 3], 13, EMP_GLOW, true);
   const [x, z] = frontPt(side, 34, 33.6);
-  empRays(s, x, Y - 0.01, z, v);
+  empRays(s, x, Y + 0.015, z, v);   // (clear of the deck, its paint and the top of the ramp)
 }
 
 // ---- landmarks ----------------------------------------------------------------------------------
