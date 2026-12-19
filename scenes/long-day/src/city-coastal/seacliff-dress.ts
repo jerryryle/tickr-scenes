@@ -83,7 +83,7 @@ function sclVault(s: Batch, b: Rect, y: number, c: number) {
 // Bougainvillea over a wall: it spills from (x, y, z) down `drop` m, about 2 m wide, `o` the way out of the wall.
 function sclBloom(s: Batch, x: number, y: number, z: number, nx: number, nz: number, drop: number, c: number, rnd: SclRnd, k = 1) {
   const a = rnd() * 6, sd = rnd() < 0.5 ? -1 : 1, at = (u: number, v: number, o: number, r: number, col: number, sy: number, t: number) => s.ico(x + nz * u * sd + nx * o, y - v, z - nx * u * sd + nz * o, r * k, col, sy, a + t);
-  at(0, 0.1, 0.1, 1.2, c, 0.72, 0); at(0.8 * k, drop * 0.5, 0.02, 0.9, shade(c, 1.12), 1.05, 2.2);
+  at(0, 0.1, 0.1, 1.2, c, 0.72, 0); const n0 = s.mark(); at(0.8 * k, drop * 0.5, 0.02, 0.9, shade(c, 1.12), 1.05, 2.2); s.fineFrom(n0);
 }
 // A pot, r across its half and h tall, with a plant in it.
 function sclPot(s: Batch, x: number, y: number, z: number, r: number, h: number, c: number, leaf: number, rnd: SclRnd) {
@@ -120,8 +120,9 @@ function sclPergola(s: Batch, b: Rect, y: number, c: number, rnd: SclRnd) {
 // A line of washing from (x0, z) to (x1, z) at y.
 function sclWash(s: Batch, x0: number, x1: number, z: number, y: number, rnd: SclRnd) {
   const n0 = s.mark(); for (const x of [x0, x1]) s.box(x, y - 0.8, z, 0.08, 1.7, 0.08, SCL_WOOD);
-  s.wall(x1, z, x0, z, y - 0.03, y, 0xf8f4ea, -1, 0, 1, 0, 1); s.fineFrom(n0);
+  s.wall(x1, z, x0, z, y - 0.03, y, 0xf8f4ea, -1, 0, 1, 0, 1);
   for (let x = x0 + 0.3; x < x1 - 0.9; x += 0.95) { const c = sclPick(rnd, [0xf8f4ea, 0x2f86c8, 0xe8432e, 0xf0b23c, 0xf8f4ea]), h = 0.7 + rnd() * 0.5; s.wall(x + 0.72, z - 0.02, x, z - 0.02, y - h, y, c, -1, 0, 1, 0, 1); s.wall(x, z + 0.02, x + 0.72, z + 0.02, y - h, y, c, -1, 0, 1, 0, 1); }
+  s.fineFrom(n0);
 }
 
 // ---- houses and shops -----------------------------------------------------------------------------
