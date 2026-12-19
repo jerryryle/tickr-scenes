@@ -120,7 +120,7 @@ function sclParasol(s: Batch, x: number, y: number, z: number, c: number, r = 1.
 // A timber pergola over x0..x1, z0..z1 with blossom on it, its beams 2.3 m over y.
 function sclPergola(s: Batch, b: Rect, y: number, c: number, rnd: SclRnd) {
   for (const x of [b.x0, b.x1]) s.box(x, y + 1.15, b.z0, 0.14, 2.3, 0.14, SCL_WHITE);
-  const n = Math.round((b.x1 - b.x0) / 1.5) || 1;
+  const n = Math.ceil((b.x1 - b.x0) / 1.5);
   s.box((b.x0 + b.x1) / 2, y + 2.3, b.z0, b.x1 - b.x0 + 0.5, 0.14, 0.14, SCL_WOOD);
   for (let i = 0; i <= n; i++) s.box(b.x0 + (b.x1 - b.x0) * i / n, y + 2.42, (b.z0 + b.z1) / 2, 0.12, 0.1, b.z1 - b.z0 + 0.5, SCL_WOOD);
   s.ico(b.x0 + 0.5, y + 2.6, b.z0 + 0.3, 1, c, 0.5, rnd() * 6); s.ico((b.x0 + b.x1) / 2 + 0.2, y + 2.65, b.z1 - 0.4, 0.85, shade(c, 1.15), 0.5, rnd() * 6);
