@@ -604,34 +604,32 @@ and each chunk given one costs a draw call, so only the Rialto uses it.
 
 #### Ironworks
 
-Ironworks is a brick town that works hot iron in every street. Its pieces are drawn in
-`src/city-brick/ironworks-dress.ts` and placed by `tools/dress/brick-ironworks.ts`, and five ideas
+Ironworks is a brick town that works hot iron, with plain streets between a few great fires. Its pieces are
+drawn in `src/city-brick/ironworks-dress.ts` and placed by `tools/dress/brick-ironworks.ts`, and five ideas
 carry it.
 
-1. **Fire at eye level.** A hearth behind bars, a painted sign or a gear stands on an iron plate over
-   each ground-floor window of the walls on a street, from about half a metre to 3 m up, where a
-   parked truck's camera looks. Shops, courts and podiums get iron columns, a striped canopy and a
-   gear hung over the pavement (`iroFront`). The end walls of terraces have hearths too, since the
-   trim on a row house reaches only its front. A dock's doors are black iron with a furnace or a sign
-   on each. The nine signs share the city's cell of the facade atlas
-   (`src_world/art/panel-brick-ironworks.ts`).
-2. **Iron over the streets.** The streetlights are baskets of fire. Lattice gantries cross the
-   busiest streets with a turning gear in two of every three (`iroGantry`), and rails run down the
-   middle of those streets.
-3. **Works on the roofs.** The docks that the truck sees most have a great gear or a steam hammer on
-   the roof (`iroCrown`), and the first 45 of them also have a chimney with a flame at its mouth. The
-   stair tower on each parking garage's roof carries hearths, fires and a great lit sign (`iroTower`).
-4. **Landmarks.** The Iron Smith, 47 m tall, strikes his anvil in the park at (159, 219). A great
-   flywheel turns in the park at (39, 159) and closes two streets, and a Great Pour, a ladle that
-   empties into a mould, stands at two of the town's gates. The dressing script stops if one
-   of them reaches into a street, water or a building.
-5. **A skyline of giants.** A smith, a wheel and a ladle up to about 130 m tall stand at each end of
-   both ways that the streets run, so a street nearly always frames one.
+1. **Landmarks.** The Iron Smith, 47 m tall, strikes his anvil in the park at (166, 223). A great flywheel
+   turns in the park at (39, 164) and two more turn elsewhere. A Great Pour, a ladle that empties into a
+   mould, stands at two of the town's gates. The dressing script stops if one of them reaches into a street,
+   water or a building.
+2. **A skyline of giants.** A smith, a wheel and a ladle up to about 130 m tall stand at each end of both
+   ways that the streets run, so a street nearly always frames one.
+3. **Iron over the streets.** Lattice gantries cross some of the busiest streets, with a turning gear in two
+   of every three (`iroGantry`), and rails run down the middle of those streets. The streetlights are
+   baskets of fire.
+4. **The works.** Dock doors are black iron. A few works have one great picture, furnace or gear on a wall or
+   on one shut dock door (`iroArt`), and the others are plain. A few have a great gear or a steam hammer on
+   the roof (`iroCrown`), or a chimney with a flame at its mouth.
+5. **The shops.** A shop has dark iron columns and a canopy with a lit hem on its street side, and one
+   picture window (`iroFront`). Houses and flats are the stock ones in the town's brick.
 
-Everything that burns is drawn in colours that shine after dark (`IRO_OWN`), so the town is lit by
-its own fires at night. Those colours are also redder than a screen can show (`iroFire`), which changes
-nothing by day or by night and keeps the fires bright at dusk, before the lamps come on.
-Flames sway and sparks fly in arcs, and no light switches on and off.
+The dressing script gives each place the painted sign whose nearest copy is furthest away (`iroPic`). The
+nine signs share the city's cell of the facade atlas (`src_world/art/panel-brick-ironworks.ts`). The stair
+tower of every other parking garage carries one between two fires, and the rest have a hearth (`iroTower`).
+
+Everything that burns is drawn in colours that shine after dark (`IRO_OWN`). Those colours are also redder
+than a screen can show (`iroFire`), which changes nothing by day or by night and keeps the fires bright at
+dusk, before the lamps come on. Flames sway and sparks fly in arcs, and no light switches on and off.
 
 #### Seacliff's white town
 

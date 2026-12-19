@@ -22,11 +22,12 @@ export const IRO_LOOK: CityLook = {
 // name starts with "iro" and then a capital. `v` picks colours and patterns, and `half` is how far a post
 // stands from the middle of its street.
 export const IRO_FIELDS: Record<string, string[]> = {
-  iroFront: ["w", "top", "use", "v", "d"],   // a wall on a street, w m long, its doors at `d` along it from its left
+  iroArt: ["w", "h", "y", "p", "door"],   // a works' one great picture (`p`: 0 to 8), furnace (-1) or gear (-2), on a wall or a dock's door
+  iroFront: ["w", "v", "p", "d"],   // a shop's front, w m long, a picture in one window, its doors at `d` along it from its left
   iroGantry: ["half", "v"],      // a lattice beam across a street with a gear turning in it
-  iroPiece: ["v"],               // a slag cart, ingots, a gear or an anvil behind a pavement
+  iroPiece: ["v"],               // a slag cart, ingots or an anvil in a works' yard
   iroRail: ["len"],              // two pairs of rails set in a street
   iroStack: ["y", "h", "v", "smoke"],   // a banded chimney on a roof y m up
-  iroTower: ["side", "v", "l"],  // what stands on a garage's stair tower, and fires on its roof's wall at `l`: x, y and z of each
+  iroTower: ["side", "p"],       // a garage's stair tower: the picture `p` between two fires on top of it, or a hearth in its front
   iroCrown: ["y", "v"],          // the frame of a great gear or a steam hammer on a roof y m up
 };
