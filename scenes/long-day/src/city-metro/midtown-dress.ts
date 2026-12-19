@@ -4,15 +4,15 @@
 import type { CityDress } from "../citydress.ts";
 import { moverBeam, type MoverPose } from "../citymovers.ts";
 import type { CityPlan } from "../cityplan.ts";
-import { FACE_OF, frontRect, standBox } from "../citykit.ts";
+import { FACE_OF, frontRect } from "../citykit.ts";
 import type { Recipe, Trim } from "../contents.ts";
 import { DC, NEON_FONT, overhead, pavementObstacle } from "../decor.ts";
 import { facadeBox } from "../facade.ts";
 import { FACADE, panelTile } from "../facadetiles.ts";
 import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockSign, dockUsedBays } from "../facilities.ts";
-import type { DockLayout, StandLayout } from "../facilities.ts";
+import type { DockLayout } from "../facilities.ts";
 import type { Batch } from "../geom.ts";
-import { CURB_H } from "../grid.ts";
+import { BLOCK, CURB_H } from "../grid.ts";
 import { CS } from "../palette.ts";
 import { hash2 } from "../rng.ts";
 import { GARAGE_H } from "../route.ts";
@@ -149,14 +149,15 @@ class MidWall {
       this.q(u - z - 0.08, u + z + 0.08, y - 0.1, y + h * 0.36, o, MID_BOARD[v % 3]); for (const i of [-1, 0, 1]) this.star(u + i * z * 0.64, y + h * 0.13, z * 0.26, o + 0.03);
     }
   }
-  // The marquee along a front: a white board of titles between two gold lips, bulbs along both and under it.
-  marquee(spans: [number, number][], v: number) {
-    const y0 = CURB_H + MID_MQ0, y1 = CURB_H + MID_MQ1, reach = 1.35, c = MID_BOARD[v % 3];
-    for (const [a, b] of spans) {
+  // The marquee along a front: a band between two gold lips, bulbs along both and under it, and on its longest
+  // stretch the building's one title on a white board.
+  marquee(spans: [number, number][], v: number, title: number) {
+    const y0 = CURB_H + MID_MQ0, y1 = CURB_H + MID_MQ1, reach = 1.35, c = MID_BOARD[v % 3], long = spans.reduce((p, q) => (q[1] - q[0] > p[1] - p[0] ? q : p), [0, 0]);
+    for (const span of spans) {
+      const [a, b] = span;
       if (b - a < 1) continue;
-      this.g(a, b, y0, y0 + 0.22, reach); this.g(a, b, y0 + 0.22, y1 - 0.22, reach, MID_CREAM); this.slab(a, b, y1 - 0.22, y1, reach, c, MID_T);
-      const n = Math.max(1, Math.floor((b - a) / 7.55)), fit = Math.min(6.15, b - a - 0.3);
-      for (let i = 0; i < n; i++) { const u = a + (i + 0.5) * (b - a) / n; this.pic(u - fit / 2, u + fit / 2, y0 + 0.25, y1 - 0.25, reach + 0.02, MID_PIC.title[(v + i) % 4]); }
+      this.g(a, b, y0, y0 + 0.22, reach); this.g(a, b, y0 + 0.22, y1 - 0.22, reach, c); this.slab(a, b, y1 - 0.22, y1, reach, c, MID_T);
+      if (span === long) { const u = (a + b) / 2, w = Math.min(6.15, b - a - 0.5) / 2; this.g(u - w - 0.2, u + w + 0.2, y0 + 0.22, y1 - 0.22, reach + 0.015, MID_CREAM); this.pic(u - w, u + w, y0 + 0.25, y1 - 0.25, reach + 0.03, MID_PIC.title[title]); }
       this.s.quad(this.at(a, y0, 0), this.at(b, y0, 0), this.at(b, y0, reach), this.at(a, y0, reach), 0xffe2a0, MID_WARM);
       for (const [u, k] of [[a, -1], [b, 1]]) {
         const f = this.fin(u, 0, reach, k);
@@ -205,14 +206,6 @@ class MidWall {
     for (const e of [-1, 1]) this.shape(u + e * 0.45 * r, y + 0.25 * r, r, o + 0.05, [-0.28, 0.06 * k, 0, 0.22 * k, 0.28, 0.06 * k, 0.16, -0.12 * k, -0.16, -0.12 * k], 0x2a0c16, tile);
     this.shape(u, y - 0.42 * r, r * k, o + 0.05, [0, -0.36, 0.34, -0.2, 0.55, 0.1, 0, -0.08, -0.55, 0.1, -0.34, -0.2], 0x2a0c16, tile);
   }
-  // A blank wall at eye level: posters, little stages and chorus boards in turn between gilt uprights, with a
-  // string of bulbs over them.
-  blank(v: number, top: number) {
-    const l = this.len, n = Math.max(1, Math.round(l / 6)), d = l / n;
-    for (let i = 0; i < n; i++) this.art((i + 0.5) * d, CURB_H + 0.85, 1.45, [0, 1, 3, 1][(v + i) % 4], v * 3 + i, 0.07);
-    for (let i = 0; i <= n; i++) this.slab(Math.max(0.05, i * d - 0.28), Math.min(l - 0.05, i * d + 0.28), CURB_H, Math.min(top - 0.4, 6), 0.18, MID_BOARD[v % 3], MID_E | MID_T);
-    this.q(0.1, l - 0.1, CURB_H + 4.75, CURB_H + 5.35, 0.2, MID_INK); this.bulbs(0.3, l - 0.3, CURB_H + 5.05, 0.23, 1.3, 0.2);
-  }
 }
 function midWall(s: Batch, r: Rect, side: number): MidWall {
   const c = [[r.x0, r.z1], [r.x1, r.z1], [r.x1, r.z0], [r.x0, r.z0]], [ax, az] = c[side], [bx, bz] = c[(side + 1) % 4], len = Math.hypot(bx - ax, bz - az);
@@ -223,8 +216,6 @@ const midFlat = (s: Batch, r: Rect, y: number, v: number) => s.quad([r.x0, y, r.
 function midRoof(s: Batch, r: Rect, y: number, v: number, F: number[]) {
   midFlat(s, r, y, v);
   for (const f of F) { const w = midWall(s, r, f); w.slab(0.02, w.len - 0.02, y - 0.55, y + 0.5, 0.16, MID_BOARD[v % 3], MID_T | MID_B | MID_K, -1, -0.2); w.g(0.02, w.len - 0.02, y - 0.1, y + 0.2, 0.18); }
-  const R = Math.min(r.x1 - r.x0, r.z1 - r.z0) * 0.3;
-  if (R > 2.4) midFlatStar(s, (r.x0 + r.x1) / 2, y + 0.03, (r.z0 + r.z1) / 2, R, v * 0.7, [MID_GOLD, MID_RED, 0x8a5ab8][v % 3]);
 }
 // A star lying flat, r from its middle to a point.
 function midFlatStar(b: Batch, x: number, y: number, z: number, r: number, turn: number, c: number) {
@@ -242,19 +233,18 @@ function midSpans(u0: number, u1: number, cuts: number[][]) {
 const midOf = (L: number[] = [], side: number, n: number) => { const out: number[][] = []; for (let i = 0; i < L.length; i += n) if (L[i] === side) out.push(L.slice(i + 1, i + n)); return out; };
 const midClear = (u: number, h: number, l: number[][]) => l.every(([m, half]) => Math.abs(u - m) > half + h);
 
-// One street front of a theatre: its plinth, a window's art in each bay but the doors', the marquee (along it all,
+// One street front of a theatre: its plinth, art in every other window clear of the doors, the marquee (along it all,
 // or 11 m over the middle with `mid`), an upright sign, and what stands on its parapet.
 function midFront(s: Batch, R: any, f: number, bay: number, top: number, sign: number, mid = false) {
   const w = midWall(s, midRect(R), f), L = w.len, F = R.f, v = R.v, doors = midOf(R.d, f, 3), posts = midOf(R.b, f, 2);
   const n = Math.max(1, Math.round(L / bay)), b = L / n, h = Math.floor(hash2(Math.round(R.at[0] + R.rect[0]), Math.round(R.at[1] + R.rect[1]), f, 0x3d1) * 60), shut = [...doors, ...(mid ? [[L / 2, 1.4]] : [])], z = Math.min(1.3, b * 0.35);
   for (const [a, e] of midSpans(0, L, doors.map(([u, q]) => [u, q + 0.35]))) w.slab(a, e, CURB_H, CURB_H + 0.5, 0.08, MID_INK, MID_T);
-  for (let i = 0; i < n; i++) {
+  for (let i = h % 2, j = 0; i < n; i += 2) {
     const u = (i + 0.45) * b;
-    if (midClear(u, z * 1.1 + 0.25, shut)) w.art(u, CURB_H + 0.62, z, MID_ART_OF[(h + i) % 10], v + h + i, 0.06);
-    else { const q = [0.42, 0.15, -0.15, -0.35].find((k) => midClear(u + b * k, 0.7, shut)); if (q) w.poster(u + b * q, CURB_H + 0.75, 1.7, v + i, 0.06); }
+    if (midClear(u, z * 1.1 + 0.25, shut)) { w.art(u, CURB_H + 0.62, z, MID_ART_OF[(h + j) % 10], v + h + j, 0.06); j++; }
   }
   const e0 = F.includes((f + 3) % 4) ? 0.5 : 0.1, e1 = F.includes((f + 1) % 4) ? 0.5 : 0.1;
-  w.marquee(midSpans(mid ? Math.max(e0, L / 2 - 5.5) : e0, mid ? Math.min(L - e1, L / 2 + 5.5) : L - e1, posts.map(([u]) => [u, 0.35])), v + f);
+  w.marquee(midSpans(mid ? Math.max(e0, L / 2 - 5.5) : e0, mid ? Math.min(L - e1, L / 2 + 5.5) : L - e1, posts.map(([u]) => [u, 0.35])), v + f, R.t);
   const at = h % 2 ? 1 : L - 1;
   if (midClear(at, 1, posts)) w.upright(at, CURB_H + MID_MQ1 + 0.5, sign, v + h);
   if (!R.low) w.crest(L / 2, top + 0.5, h);
@@ -270,26 +260,18 @@ function midShop(R: any, _g: Batch, s: Batch) {
     if (floors > 2 && L > 7) w.poster(L / 2, CURB_H + MID_MQ1 + 0.9, Math.min(5.4, top - CURB_H - MID_MQ1 - 1.9), v + h + 1, 0.1);
   }
 }
+// A house: gold cornice and a striped hood over its door.
 function midRow(R: any, _g: Batch, s: Batch) {
-  const side = R.side, r = frontRect(side, R.a0, R.a1, R.n0, R.n0 + 10), f = FACE_OF[side], floors = R.floors, v = R.v, c = MID_BOARD[v % 3];
+  const side = R.side, r = frontRect(side, R.a0, R.a1, R.n0, R.n0 + 10), f = FACE_OF[side], floors = R.floors, v = R.v;
   const top = facadeBox(s, r.x0, r.z0, r.x1, r.z1, CURB_H, [{ tile: R.tile, floors, floorH: 3.1 }], R.wall, f, FACADE.DOOR);
   midFlat(s, r, top, v);
   const w = midWall(s, r, f), L = w.len, d = MID_DRAPES[v % 3], bays = Math.max(1, Math.round(L / 3.4)), dc = Math.floor(bays / 2), door = (dc + 0.5) / bays * L;
-  w.slab(0.02, L - 0.02, top - 0.75 - (v % 2) * 0.1, top + 0.08, 0.22, c, MID_TBE); w.g(0.1, L - 0.1, top - 0.45, top - 0.2, 0.24);
+  w.slab(0.02, L - 0.02, top - 0.75 - (v % 2) * 0.1, top + 0.08, 0.22, MID_BOARD[v % 3], MID_TBE); w.g(0.1, L - 0.1, top - 0.45, top - 0.2, 0.24);
   // (No higher than the roof: a row that rises over its walls has its tile drawn behind the rows in front.)
-  // The hood over the stage door: a striped awning with a lit lip, and a star above it.
+  // The hood over the stage door: a striped awning with a lit lip.
   const y = CURB_H + 3.06, o = 0.95, P = w.at.bind(w), a = door - 1.15, b = door + 1.15;
   for (let i = 0; i < 4; i++) { const p = a + i * 0.575, q = p + 0.575; s.quad(P(p, y, o), P(q, y, o), P(q, y + 0.62, 0.02), P(p, y + 0.62, 0.02), i % 2 ? MID_CREAM : d[0], MID_GLOW); }
   w.g(a, b, y - 0.26, y, o); s.quad(P(a, y - 0.02, 0.02), P(b, y - 0.02, 0.02), P(b, y - 0.02, o - 0.01), P(a, y - 0.02, o - 0.01), 0xffe2a0, MID_WARM);
-  w.star(door, y + 1.05, 0.42, 0.06);
-  // A player behind the blind, or a show's poster, in the ground floor's other windows, and drapery under the next floor's.
-  for (let i = 0; i < bays; i++) if (i !== dc) {
-    const u = (i + 0.5) / bays * L;
-    w.art(u, CURB_H + 0.7, 0.95, (v + i) % 3 ? 1 : 0, v + i, 0.06);
-    if (floors > 1) w.g(u - 0.85, u + 0.85, CURB_H + 3.58, CURB_H + 4, 0.12, d[0]);
-  }
-  // A gable end that a cross street looks at has its own pictures.
-  for (const e of (R.e ?? []) as number[]) { const q = midWall(s, r, e); q.blank(v + e, top); if (floors > 2) q.poster(q.len / 2, CURB_H + 5.6, Math.min(5.4, top - 6.8), v + e, 0.1); }
 }
 function midCourt(R: any, _g: Batch, s: Batch) {
   const r = midRect(R), floors = R.floors, v = R.v;
@@ -327,67 +309,51 @@ function midTower(R: any, _g: Batch, s: Batch) {
   }
 }
 
-// ---- docks and works ----------------------------------------------------------------------------
+// ---- docks and garages --------------------------------------------------------------------------
 const MID_CRATES = ["SCENERY", "COSTUMES", "PROPS", "LIGHTS", "STAGE DOOR", "ORCHESTRA"];
-function midDock(R: any, g: Batch, s: Batch, _rnd: () => number, t: Trim) {
+// A dock where the theatres' stores come in: a curtain on one of its doors, and a word on a band over them.
+function midDock(R: any, _g: Batch, s: Batch, _rnd: () => number, t: Trim) {
   const L = R.L as DockLayout, side = L.side, P = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = Math.floor(L.look * 997);
-  const W = frontRect(side, L.a0, L.a1, L.wall, 39.5), f = FACE_OF[side], w = midWall(s, W, f);
+  const W = frontRect(side, L.a0, L.a1, L.wall, 39.5), w = midWall(s, W, FACE_OF[side]);
   // (Frontage a to u along the wall, by where its own end falls.)
   const [ex, ez] = frontPt(side, L.a0, L.wall), flip = Math.hypot(ex - w.ax, ez - w.az) > 1, U = (a: number) => flip ? L.a1 - a : a - L.a0;
-  L.bays.forEach((b, i) => {
-    // (docksite.ts buildDockSite leaves some doors part open, by this same number.)
-    if (hash2(Math.floor(L.look * 1e6), i, 0x77, 0) < 0.18 && !used.some((u) => Math.abs(u - i) <= 1)) return;
-    // Each door is a small stage: a curtain with a star, a player between two curtains, or a pair of posters.
-    // (A used door's star lies under the dark that covers the door from the floor up as it rises, 14 cm out: dockfx.ts.)
-    const u = U(b), o = used.includes(i) ? 0.115 : 0.122, y0 = P + 0.06, y1 = P + H - 0.12, k = (v + i) % 3;
-    if (k === 0 || used.includes(i)) { w.folds(u - dw + 0.04, u + dw - 0.04, y0, y1, o, v + i, 0.42); w.star(u, (y0 + y1) / 2, Math.min(dw, H / 2) * 0.62, o + 0.02); }
-    else w.art(u, y0, Math.min(dw * 0.95, (y1 - y0) / 2.25), 2 - k, v + i, o);
-  });
-  // Dancers and stars along the platform's face, and a valance with bulbs over the doors.
-  const face = midWall(s, frontRect(side, L.a0, L.a1, L.edge, L.wall), f), y1 = P + H + 1.15, n = Math.round(face.len / 1.2), e = face.len / n;
-  face.g(0.05, face.len - 0.05, 0.1, 1, 0.03, MID_DEEP); for (let i = 0; i < n; i++) if (i % 2) face.star((i + 0.5) * e, 0.54, 0.36, 0.05); else face.pic(i * e, (i + 1) * e, 0.16, 0.94, 0.05, MID_PIC.chorus);
-  const S = L.deep ? dockSign(L, DC.fac) : null, cut = S ? [[U(S.a), 5.3]] : [];
-  if (t.top > y1 + 1.6) for (const [a, b] of midSpans(0.1, w.len - 0.1, cut)) {
-    w.q(a, b, y1, y1 + 1.5, 0.09, MID_BOARD[v % 3]); for (const y of [0.14, 1.36]) w.bulbs(a + 0.1, b - 0.1, y1 + y, 0.12, 1.1, 0.14);
-    const word = MID_CRATES[(v + (a > 1 ? 3 : 0)) % 6], h = Math.min(0.85, (b - a - 0.8) / word.length / 0.74);
-    if (h > 0.4) w.word(word, (a + b) / 2, y1 + 0.75 - h / 2, h, 0.13, MID_CREAM);
-  }
-  if (L.deep || t.top < 12) w.crest(w.len * 0.3, t.top + 0.55, v);
-  // Stars on the yard's floor, where the stage hands would mark the actors' places.
-  const m = (L.bays[used[0]] + (L.a0 + L.a1) / 2) / 2, deep = Math.min(L.edge - 1.2, 15);
-  const put = (a: number, q: number, r: number, c: number) => { const [x, z] = frontPt(side, Math.max(10 + r, Math.min(50 - r, a)), L.edge - q); midFlatStar(g, x, 0.052, z, r, side * Math.PI / 2 + 0.3, c); };
-  put(m, deep * 0.55, Math.min(4.6, deep * 0.4), 0xd09a2a); for (const i of L.deep ? [-2, -1, 1, 2] : [-1, 1]) put(m + i * 6.5, deep * (i % 2 ? 0.3 : 0.7), Math.min(2, deep * 0.2), i % 2 ? 0xa02a30 : 0x6f4a90);
-  for (const k of [1, 2, 3]) midWall(s, W, (f + k) % 4).blank(v + k, t.top);
+  // (The door is one no truck stands before, unless docksite.ts buildDockSite leaves that part open, by this same number.)
+  const n = L.bays.length, spare = (used[0] + 3) % n, i = used.includes(spare) || hash2(Math.floor(L.look * 1e6), spare, 0x77, 0) < 0.18 ? used[0] : spare;
+  // (A used door's star lies under the dark that covers the door from the floor up as it rises, 14 cm out: dockfx.ts.)
+  const u = U(L.bays[i]), o = i === used[0] ? 0.115 : 0.122, y0 = P + 0.06, yt = P + H - 0.12;
+  w.folds(u - dw + 0.04, u + dw - 0.04, y0, yt, o, v + i, 0.42); w.star(u, (y0 + yt) / 2, Math.min(dw, H / 2) * 0.62, o + 0.02);
+  const S = L.deep ? dockSign(L, DC.fac) : null, y1 = P + H + 1.15, spans = midSpans(0.1, w.len - 0.1, S ? [[U(S.a), 5.3]] : []);
+  if (t.top <= y1 + 1.6 || !spans.length) return;
+  for (const [a, b] of spans) w.q(a, b, y1, y1 + 1.5, 0.09, MID_BOARD[v % 3]);
+  const [a, b] = spans.reduce((p, q) => (q[1] - q[0] > p[1] - p[0] ? q : p)), word = MID_CRATES[v % 6], h = Math.min(0.85, (b - a - 0.8) / word.length / 0.74);
+  if (h > 0.4) w.word(word, (a + b) / 2, y1 + 0.75 - h / 2, h, 0.13, MID_CREAM);
 }
-function midWorks(R: any, _g: Batch, s: Batch, _rnd: () => number, t: Trim) {
-  const v = Math.floor(t.top * 100);
-  for (let i = 0; i < 4; i++) if (i !== R.yardSide) midWall(s, t, i).blank(v + i, t.top);
-}
-
-// A stand has a theatre's marquee over its door, a prop on that, and pictures on its other walls. (A container has no marquee.)
-function midStand(R: any, _g: Batch, s: Batch, _rnd: () => number, t: Trim) {
-  const L = R.L as StandLayout, b = standBox(L), r = frontRect(L.side, b.a0, b.a1, b.n0, b.n1), f = FACE_OF[L.side], v = Math.floor(L.look * 99), w = midWall(s, r, f), hut = L.stand !== "container";
-  if (hut) w.marquee([[0.1, w.len - 0.1]], v);
-  w.crest(w.len / 2, hut ? CURB_H + MID_MQ1 : t.high, v);
-  for (const k of [1, 2, 3]) { const q = midWall(s, r, (f + k) % 4); q.art(q.len / 2, CURB_H + 0.3, Math.min(1.15, q.len / 2 - 0.2), k === 2 ? 3 : 1, v + k, 0.15); }
-}
-// A garage's stair tower has posters on it and a prop on top, and more posters stand on the wall either side of it.
+// A garage's stair tower has a poster either side of its door and a prop on top.
 function midGarage(R: any, _g: Batch, s: Batch, rnd: () => number) {
-  const f = FACE_OF[R.side], H = GARAGE_H, v = Math.floor(rnd() * 60), back = midWall(s, frontRect(R.side, 25, 41, 41.7, 42), f);
-  for (let k = 0; k < 4; k++) { const w = midWall(s, frontRect(R.side, 29.5, 35.5, 40.2, 41.97), (f + k) % 4); for (const u of k % 2 ? [0.885] : [1.25, 4.75]) w.poster(u, H + 0.35, 2.5, v + k + u, 0.06); if (!k) w.crest(3, H + 3.6, v); }
-  for (const w of [back, back.back()]) for (const u of [0.65, 2.1, 3.55, 12.45, 13.9, 15.35]) w.poster(u, H + 1.09, 1.9, v + u, -0.12);
+  const H = GARAGE_H, v = Math.floor(rnd() * 60), w = midWall(s, frontRect(R.side, 29.5, 35.5, 40.2, 41.97), FACE_OF[R.side]);
+  for (const u of [1.25, 4.75]) w.poster(u, H + 0.35, 2.5, v + u, 0.06);
+  w.crest(3, H + 3.6, v);
 }
 
 // ---- streets ------------------------------------------------------------------------------------
-// The streetlight: three globes over a dark post, with a show's banner hung along the kerb.
+// The streetlight: three globes over a dark post, with a show's banner hung along the kerb before a theatre.
 const midGlobe = (s: Batch, x: number, y: number, z: number, r: number) => s.lathe("midGlobe", [[0, 0], [1, 0.5], [0, 1]], x, y - r * 1.15, z, r, r * 2.3, 0xfff0c8, 4);
+// Whether a theatre's wall stands within 7 m of a place in the world: on the same side of the street.
+const MID_HOUSES = new WeakMap<CityPlan, number[][]>();
+function midByTheatre(x: number, z: number) {
+  const plan = DC.plan;
+  if (!plan?.contents) return false;
+  let l = MID_HOUSES.get(plan);
+  if (!l) MID_HOUSES.set(plan, l = ["midShop", "midCourt", "midTower"].flatMap((k) => [...midListed(plan, k)].map((r) => { const q = r.rect as number[], [ox, oz] = r.at!; return [ox + q[0], oz + q[1], ox + q[2], oz + q[3]]; })));
+  return l.some(([x0, z0, x1, z1]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) < 7);
+}
 function midLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   pavementObstacle(x, z, 0.23);
   const d = Math.hypot(hx - x, hz - z) || 1, nx = (hx - x) / d, nz = (hz - z) / d, i = Math.floor(hash2(Math.round(x * 7), Math.round(z * 7), 0, 0x91) * 6);
   s.tubeSeg(x, CURB_H + 0.35, z, 0.23, 0.7, MID_GOLD, 5); s.tubeSeg(x, 3.5, z, 0.1, 6.3, 0x24202a, 4);
   s.aux.set(0, 0, MID_WARM); midGlobe(s, x, 6.95, z, 0.42); for (const k of [-1, 1]) midGlobe(s, x - nz * k * 0.75, 6.2, z + nx * k * 0.75, 0.34); s.aux.set(0, 0, -1);
   s.tubeSeg(x, 6, z, 0.05, 1.7, 0x24202a, 3, Math.abs(nx) > 0.7 ? Math.PI / 2 : 0, Math.abs(nx) > 0.7 ? 0 : Math.PI / 2);
-  for (const k of [-1, 1]) new MidWall(s, x, z, -nz * k, nx * k, 1).pic(-0.74, 0.74, 3.5, 5.9, 0.1, MID_PIC.poster[(i + k + 1) % 6]);
+  if (midByTheatre(DC.cx * BLOCK + x, DC.cz * BLOCK + z)) for (const k of [-1, 1]) new MidWall(s, x, z, -nz * k, nx * k, 1).pic(-0.74, 0.74, 3.5, 5.9, 0.1, MID_PIC.poster[(i + k + 1) % 6]);
 }
 // A star laid in the middle of a junction, inside the crossings and clear of every painted line.
 function midStar(R: any, g: Batch) {
@@ -435,21 +401,22 @@ function midOver(b: Batch, R: any, lit: boolean) {
 }
 // ---- the chorus line ----------------------------------------------------------------------------
 // A dancer about 5 m tall in a top hat and tails, facing along x, her kicking leg a copy of its own. Both are
-// solid, since the truck drives past them and stops beside them.
-const MID_CHORUS_STEP = 2.95, MID_STAGE_Y = 0.9;
-const midBoxes = (b: Batch, l: number[][]) => { b.aux.set(0, 0, -6); for (const [x, y, w, h, d, c] of l) b.box(x, y, 0, d, h, w, c); };   // (x ahead, y, wide, high, deep, colour)
+// solid, since the truck drives past them and stops beside them. Her hips are MID_HIP either side of her middle.
+const MID_CHORUS_STEP = 3.2, MID_STAGE_Y = 0.9, MID_HIP = 0.26;
+const midBoxes = (b: Batch, l: number[][]) => { b.aux.set(0, 0, -6); for (const [x, y, w, h, d, c, z = 0] of l) b.box(x, y, z, d, h, w, c); };   // (x ahead, y, wide, high, deep, colour, along the line)
 const midDancer = (b: Batch) => midBoxes(b, [
-  [0, 1.2, 0.4, 2.4, 0.36, 0xffc9a0], [0, 3.05, 0.92, 1.7, 0.6, MID_RED], [0, 3.62, 2.7, 0.26, 0.24, MID_GOLD],
+  [0, 1.2, 0.34, 2.4, 0.36, 0xffc9a0, MID_HIP], [0.05, 0.24, 0.46, 0.48, 0.5, MID_RED, MID_HIP], [0, 3.05, 0.92, 1.7, 0.6, MID_RED], [0, 3.62, 2.7, 0.26, 0.24, MID_GOLD],
   [0, 4.28, 0.72, 0.78, 0.66, 0xffc9a0], [0, 4.7, 1.24, 0.14, 1.1, MID_GOLD], [0, 5.08, 0.76, 0.66, 0.7, MID_GOLD],
+  ...[-0.17, 0.17].map((z) => [0.33, 4.42, 0.13, 0.17, 0.06, MID_INK, z]), [0.33, 4.1, 0.34, 0.1, 0.06, MID_RED],   // (her eyes and mouth)
 ]);
-const midLeg = (b: Batch) => midBoxes(b, [[0.31, -1, 0.36, 2, 0.34, 0xffc9a0], [0.37, -2.15, 0.46, 0.5, 0.46, MID_RED]]);   // (it hangs from its hip at the origin and swings about x, ahead of the next one's arm)
+const midLeg = (b: Batch) => midBoxes(b, [[0.34, -1, 0.34, 2, 0.34, 0xffc9a0], [0.4, -2.15, 0.46, 0.5, 0.46, MID_RED]]);   // (it hangs from its hip at the origin and swings about x, ahead of the next one's arm)
 
 function* midListed(plan: CityPlan, k: string): Generator<Recipe> {
   for (const l of [...plan.contents!.blocks.values(), ...plan.contents!.streets.values()]) for (const r of l) if (r.k === k) yield r;
 }
 export const MID_DRESS: CityDress = {
   draws: { midRow, midShop, midCourt, midTower, midStar, midCarpet, midGate, midProp, midTrio, midGarage },
-  trim: { dock: midDock, warehouse: midWorks, stand: midStand },
+  trim: { dock: midDock },
   lamp: midLamp,
   markReach: 1400,
   marks: (plan) => [...midListed(plan, "midGate")].map((r, i) => ({ name: `${["curtain", "chorus", "prop"][r.kind as number]} ${r.v} ${i}`, at: r.at!, draw: (b) => midOver(b, r, false), lights: (b) => midOver(b, r, true) })),
@@ -462,7 +429,7 @@ export const MID_DRESS: CityDress = {
     return [
       ...[midDancer, midLeg].map((draw, leg) => ({ n: C.length, reach: 200, draw, pose(t: number, i: number, p: MoverPose) {
         const d = C[i], k = Math.max(0, Math.sin((t * 0.55 - d.j * 0.09) * 2 * Math.PI));
-        p.x = d.x; p.z = d.z; p.yaw = d.yaw; p.scale = d.size; p.y = d.y + d.size * (0.25 * k + leg * 2.35); p.roll = leg * 2.1 * k;
+        const e = leg * MID_HIP * d.size; p.x = d.x - Math.sin(d.yaw) * e; p.z = d.z - Math.cos(d.yaw) * e; p.yaw = d.yaw; p.scale = d.size; p.y = d.y + d.size * (0.25 * k + leg * 2.35); p.roll = leg * 1.95 * k;
       } })),
       { // Searchlights from the giants' feet.
         beam: true, n: B.length * 2, draw: (b) => moverBeam(b, 240, 1.4, 13, 0xfff0d0, 10),

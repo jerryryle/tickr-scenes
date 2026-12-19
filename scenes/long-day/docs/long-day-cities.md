@@ -491,30 +491,30 @@ and each chunk given one costs a draw call, so only the Rialto uses it.
 
 #### Midtown
 
-Midtown is a theatre district of dark brick under white letter boards, round bulbs, painted posters
-and red curtains. Most of it is drawn 1 to 3 m up, where the camera of a parked truck looks.
-`src/city-metro/midtown-dress.ts` draws all of it. The theatres, shows and signs are invented.
+Midtown is a calm town of dark brick whose theatre streets blaze with white letter boards, round bulbs and
+red curtains. `src/city-metro/midtown-dress.ts` draws all of it. The theatres, shows and signs are invented.
 
-1. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `midRow`,
-   `midShop`, `midCourt` and `midTower`. Each ground-floor window is a pair of posters, a small stage
-   with a player on it, a ticket booth or a chorus line on a blind (`MidWall.art`). The three theatre kinds
-   share a street front (`midFront`): a marquee with a letter board and chasing bulbs, an upright
-   sign, and a stage prop on the parapet.
-2. **Docks and warehouses** are the stock ones with trim. Closed doors carry curtains, players and
-   posters, dancers and stars run along the platform's face, the yard has stars painted on it, and the
-   plain walls have pictures at eye level. A stand has a theatre's marquee and pictures on its walls. A
-   garage has posters on its stair tower and along the roof's back wall; its cars and floors are the stock ones.
-   They are listed (`midGarage`), since a full garage's tile holds too many triangles to take trim.
-3. **Streets** have a three-globe lamp with a poster on each side, the stock trees clipped into balls, a gold
-   star in each four-way junction (`midStar`) and a red carpet from each door to the kerb
-   (`midCarpet`), which is left out under snow and where something stands in its way. A tree in front of a
-   marquee has a taller stem, which holds its ball over the bulbs. Of the 3,836 stock street trees 21 are left
-   out, where one would run through a gate's foot or an upright sign. Stage props stand on open ground (`midProp`).
-4. **Gates** cross the busier streets, 15.6 m over the road: a theatre's curtain, the boards of a
+1. **Theatres** stand in place of the stock shops, courts and towers, on the same walls (`midShop`,
+   `midCourt` and `midTower`). They share a street front (`midFront`): a marquee with chasing bulbs and
+   the building's one title, an upright sign, and a stage prop on the parapet. Every other ground-floor
+   window has a pair of posters, a small stage with a player on it, a ticket booth or a chorus line on a
+   blind (`MidWall.art`), and the rest are plain glass. The dressing script picks the titles, and keeps
+   two theatres side by side or face to face from sharing one wherever the four titles allow it.
+2. **Houses** (`midRow`) have brick walls, ordinary windows, a gold cornice and a striped hood over the door.
+3. **Docks and garages** are the stock ones with a little trim. A dock has a curtain on one of its
+   doors and a word on a band over them. A garage has two posters and a prop on its stair tower
+   (`midGarage`, which is listed, since a full garage's tile holds too many triangles to take trim).
+   Warehouses, park huts and yards are the stock ones.
+4. **Streets** have a three-globe lamp, with a poster on each side of it before a theatre, and the stock
+   trees clipped into balls. A crossing with theatres at three corners or more has a gold star
+   (`midStar`), and one door of a theatre a red carpet to the kerb (`midCarpet`), which is left out under
+   snow and where something stands in its way. A tree in front of a marquee has a taller stem, which
+   holds its ball over the bulbs. Of the 3,836 stock street trees 21 are left out, where one would run
+   through a gate's foot or an upright sign. Five of the parks have one stage prop each (`midProp`).
+5. **Gates** cross the busier streets, 15.6 m over the road: a theatre's curtain, the boards of a
    kicking chorus line, or a prop some 19 m tall. The dressing script puts the chorus lines and the
    props where the truck most often has one ahead of it.
-5. **Stages** on open ground each hold three more of the chorus, kicking at eye level (`midTrio`).
-   The dressing script puts them where the truck, driving or parked, is most often within 40 m.
+6. **Stages** beside a few theatres each hold three more of the chorus, kicking at eye level (`midTrio`).
    Every dancer in the city is a copy in one pair of movers, so more of them add no draw call.
 
 One method, `MidWall.fig`, draws the six stage props at every size, from a parapet's to a gate's.

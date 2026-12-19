@@ -26,8 +26,6 @@ function fronts(b: DressBlock, r: Recipe, reach: number) {
 }
 // (A grid block's recipes stand in its tile's frame.)
 const originOf = (b: DressBlock): [number, number, number] => [Math.floor(b.x / 60) * 60, Math.floor(b.z / 60) * 60, 0];
-// The side of a row house's box at the low or high end of its row.
-const endOf = (side: number, hi: number) => { const [ax, az] = frontPt(side, 10, 0), [bx, bz] = frontPt(side, 50, 0), k = hi ? 1 : -1, dx = Math.sign(Math.round(bx - ax)) * k, dz = Math.sign(Math.round(bz - az)) * k; return dz > 0 ? 0 : dx > 0 ? 1 : dz < 0 ? 2 : 3; };
 const into = (r: Recipe, k: string, fields: Record<string, unknown>) => { for (const q of Object.keys(r)) if (q !== "at" && q !== "t") delete r[q]; Object.assign(r, { k, ...fields }); };
 
 // ---- buildings ----------------------------------------------------------------------------------
@@ -49,63 +47,74 @@ for (const b of D.blocks) {
   }
   for (let side = 0; side < 4; side++) {
     const row = b.recipes.filter((r) => r.k === "rowHouse" && r.side === side).sort((p, q) => (p.a0 as number) - (q.a0 as number));
-    // (`e`: the sides of its box that look along the row at a cross street, at either end of the block.)
-    row.forEach((r, j) => into(r, "midRow", { ...((e) => e.length ? { e } : {})([[r.a0, 0], [r.a1, 1]].flatMap(([a, hi]) => (hi ? (a as number) > 46 : (a as number) < 14) ? [endOf(side, hi as number)] : [])), side, a0: r.a0, a1: r.a1, n0: r.n0, wall: r.wall, floors: r.floors, tile: r.tile, v: ((salt * 5 + side * 2 + j) % 12 + 12) % 12 }));
+    row.forEach((r, j) => into(r, "midRow", { side, a0: r.a0, a1: r.a1, n0: r.n0, wall: r.wall, floors: r.floors, tile: r.tile, v: ((salt * 5 + side * 2 + j) % 12 + 12) % 12 }));
   }
 }
 
-// The doors stay where the stock walls had them: the marquees and posters are laid out round them, and
+// Each theatre, its walls in the world, and one title for it (`t`), unlike its neighbours' and those across the street.
+const houses = D.blocks.flatMap((b) => b.recipes.filter((r) => /^mid(Shop|Court|Tower)$/.test(r.k)).map((r) => { const q = r.rect as number[], [ox, oz] = at(r); return { b, r, x0: ox + q[0], z0: oz + q[1], x1: ox + q[2], z1: oz + q[3] }; }));
+type House = (typeof houses)[number];
+const gapTo = (h: House, x: number, z: number) => Math.hypot(Math.max(h.x0 - x, 0, x - h.x1), Math.max(h.z0 - z, 0, z - h.z1));
+const gap = (p: House, q: House) => Math.hypot(Math.max(p.x0 - q.x1, 0, q.x0 - p.x1), Math.max(p.z0 - q.z1, 0, q.z0 - p.z1));
+// (Two theatres with one title cost most as neighbours or face to face over a street, and the rest little. Each in turn takes the title that costs least, until
+// none changes, and the best of forty such starts is kept.)
+const facing = (p: House, q: House) => p.b !== q.b && (Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0) > 1 || Math.min(p.z1, q.z1) - Math.max(p.z0, q.z0) > 1);
+const near = houses.map((h) => houses.flatMap((q, i) => { const d = gap(h, q), close = d < 8 || facing(h, q); return q !== h && d < 30 ? [{ i, d, close, w: 31 - d + (close ? 4000 : 0) }] : []; }));
+let least = Infinity, titles: number[] = [];
+for (let go = 0; go < 40; go++) {
+  const T = houses.map((h) => Math.floor(D.rand(h.x0, h.z0, go) * 4)), cost = (i: number, k: number) => near[i].reduce((s, q) => s + (T[q.i] === k ? q.w : 0), 0);
+  for (let moved = true, n = 0; moved && n < 60; n++) { moved = false; houses.forEach((_, i) => { const c = [0, 1, 2, 3].map((k) => cost(i, k)), k = c.indexOf(Math.min(...c)); if (c[k] < c[T[i]]) { T[i] = k; moved = true; } }); }
+  const all = houses.reduce((s, _, i) => s + cost(i, T[i]), 0);
+  if (all < least) { least = all; titles = T; }
+}
+houses.forEach((h, i) => { h.r.t = titles[i]; });
+const pairs = near.flatMap((l, i) => l.filter((q) => q.close && q.i > i).map((q) => ({ i, q })));
+console.log(`${houses.length} theatres; ${pairs.filter(({ i, q }) => titles[q.i] === titles[i]).length} of the ${pairs.length} pairs side by side or face to face share a title`);
+
+// The doors stay where the stock walls had them: the marquees and pictures are laid out round them, and
 // each is listed as a placed door, as a row house's is, since the plinth would otherwise end the wall it
-// is looked for in (tools/doorprobe.ts). A red carpet runs from each to the kerb.
+// is looked for in (tools/doorprobe.ts). A red carpet runs to the kerb from one door of each theatre.
 // (None where something already stands in its way, nor over another.)
 D.clear(0, 0, 0.1);
-const inWay = (D as any).stands as { x: number; z: number; r: number }[], laid: [number, number][] = [];
-let noCarpet = 0;
+const inWay = (D as any).stands as { x: number; z: number; r: number }[], laid: [number, number][] = [], served = new Set<House>();
 for (const b of D.blocks) {
   const placed = new Set(b.recipes.filter((r) => r.k === "doorSpot").map((r) => r.side)), mine = b.recipes.some((r) => /^mid(Shop|Court|Tower)$/.test(r.k));
   for (const q of kerbDoorsOf(b)) if (q && !q.y) {
     if (mine && !placed.has(q.side)) D.addToBlock(b.id, "doorSpot", originOf(b), { side: q.side, a: q.a, n: q.n });
     if (q.n < 3) {
-      const [lx, lz] = frontPt(q.side, q.a, q.n), [ox, oz] = originOf(b), x = ox + lx, z = oz + lz, rot = [0, Math.PI, Math.PI / 2, -Math.PI / 2][q.side], w = Math.round((q.half * 2 + 1.1) * 10) / 10, len = Math.round((q.n + 2.94) * 100) / 100;
+      const [lx, lz] = frontPt(q.side, q.a, q.n), [ox, oz] = originOf(b), x = ox + lx, z = oz + lz, house = houses.find((h) => h.b === b && gapTo(h, x, z) < 0.6), rot = [0, Math.PI, Math.PI / 2, -Math.PI / 2][q.side], w = Math.round((q.half * 2 + 1.1) * 10) / 10, len = Math.round((q.n + 2.94) * 100) / 100;
+      if (!house || served.has(house)) continue;
       const on = (px: number, pz: number, r: number) => { const dx = px - x, dz = pz - z, u = dx * Math.cos(rot) - dz * Math.sin(rot), o = -dx * Math.sin(rot) - dz * Math.cos(rot); return Math.hypot(Math.max(0, Math.abs(u) - w / 2), Math.max(0, -o, o - len)) < r; };
-      if (inWay.some((p) => on(p.x, p.z, p.r)) || laid.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1.5)) { noCarpet++; continue; }
-      laid.push([x, z]); D.addToBlock(b.id, "midCarpet", [x, z, rot], { w, len });
+      if (inWay.some((p) => on(p.x, p.z, p.r)) || laid.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1.5)) continue;
+      served.add(house); laid.push([x, z]); D.addToBlock(b.id, "midCarpet", [x, z, rot], { w, len });
     }
   }
 }
 
-console.log(`${laid.length} carpets, ${noCarpet} doors without`);
+console.log(`${laid.length} carpets`);
 
-// Stage props left standing on the open ground behind the pavements (lawns, yards and parks), turned a little
-// either way so that the road sees their faces as it comes up to them. (Where the block has walls, only on
-// ground deep enough to keep one off the pictures on them.)
-// A trio of the chorus kicks on a stage in the middle of those the truck is most often near.
-// (The rental lot's railings are too slight for D.strips to find, so it has none.)
-const open = D.blocks.filter((b) => !b.recipes.some((r) => r.k === "rentalLot")).flatMap((b) => D.faces(b.id).flatMap((f) => D.strips(f, { depth: b.recipes.some((r) => /^(mid(Row|Shop|Court|Tower)|dock|warehouse|garage)$/.test(r.k)) ? 3.6 : 1.4, min: 7, from: 0.6 }).map((st) => ({ b, st, x: st.at[0], z: st.at[1] }))));
-const { picks, share } = D.bestSpots(open.filter((o) => o.st.len >= 8.5), 28, 40), trios = new Set(picks);
-console.log(`${trios.size} trios: one is within 40 m for ${(100 * share).toFixed(1)}% of the time in town`);
-// (Each keeps clear of those before it: a stage has 3.7 m either side of its middle, a prop 1.7.)
-const stood: [x: number, z: number, r: number][] = [...trios].map((o) => [o.x, o.z, 3.7]);
-let props = 0;
+// A trio of the chorus kicks on a stage beside a few of the theatres, where the truck is most often near, and one
+// stage prop stands in each of five parks. Yards and other open ground have nothing.
+const open = D.blocks.filter((b) => !b.recipes.some((r) => /^(rentalLot|dock|warehouse|garage|parkingLot)$/.test(r.k))).flatMap((b) => D.faces(b.id).flatMap((f) => D.strips(f, { depth: 3.6, min: 5, from: 0.6 }).map((st) => ({ b, st, x: st.at[0], z: st.at[1] }))));
+const trios = D.bestSpots(open.filter((o) => o.st.len >= 8.5 && houses.some((h) => h.b === o.b && gapTo(h, o.x, o.z) < 12)), 9, 40).picks;
 for (const o of trios) D.addToBlock(o.b.id, "midTrio", o.st.at, {});
-for (const { b, st } of open) {
-  const n = Math.max(1, Math.min(3, Math.floor(st.len / 13))), [x, z, rot] = st.at;
-  for (let i = 0; i < n; i++) {
-    const d = ((i + 0.5) / n - 0.5) * st.len, px = Math.round((x + Math.cos(rot) * d) * 100) / 100, pz = Math.round((z - Math.sin(rot) * d) * 100) / 100;
-    if (stood.some(([qx, qz, r]) => Math.hypot(qx - px, qz - pz) < r + 1.9)) continue;
-    stood.push([px, pz, 1.7]); D.addToBlock(b.id, "midProp", [px, pz, rot + (props % 2 ? 0.6 : -0.6)], { v: props++ % 6 });
-  }
-}
-console.log(`${props} props`);
+const lawns = new Map<number, (typeof open)[number]>();
+for (const o of open) if (o.b.recipes.some((r) => r.k === "park") && !lawns.has(o.b.id)) lawns.set(o.b.id, o);
+const props = D.bestSpots([...lawns.values()], 5, 60).picks;
+props.forEach((o, i) => D.addToBlock(o.b.id, "midProp", [o.x, o.z, o.st.at[2] + 0.5], { v: i }));   // (the first five: the sixth, a dancing shoe, looks like a slide in a park)
+console.log(`${trios.length} stages, ${props.length} props in ${lawns.size} parks`);
 for (const b of D.blocks) for (const r of b.recipes.filter((q) => q.k === "garage")) D.addToBlock(b.id, "midGarage", at(r), { side: r.side });
 
 // ---- streets ------------------------------------------------------------------------------------
-// A star in every junction of four arms. Every stock tree stays. One before a marquee is trained up on a taller
+// A star in every junction of four arms with theatres at three corners or more. Every stock tree stays. One before a marquee is trained up on a taller
 // stem, so that its ball is over the bulbs, and one beside an upright sign is moved along the kerb from it, or left
 // out where there is no room. (A gate's foot takes the place of a tree only where the street has no other place for it.)
-for (const n of D.G.nodes) if (n.arms.length === 4 && n.arms.every((a) => D.streets[a.street].inCity)) {
+let stars = 0;
+for (const n of D.G.nodes) if (n.arms.length === 4 && n.arms.every((a) => D.streets[a.street].inCity) && new Set(houses.filter((h) => gapTo(h, n.x, n.z) < 24).map((h) => (h.x0 + h.x1 > 2 * n.x ? 1 : 0) + (h.z0 + h.z1 > 2 * n.z ? 2 : 0))).size > 2) {
+  stars++;
   D.addToStreet(D.streets[n.arms[0].street].id, "midStar", [n.x, n.z, 0], { v: (((n.x + 2 * n.z) / 60 | 0) % 3 + 3) % 3 });
 }
+console.log(`${stars} stars`);
 let up = 0, moved = 0;
 D.edit((r, { street }) => {
   if (!street || r.k !== "tree") return;

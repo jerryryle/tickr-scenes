@@ -26,16 +26,16 @@ export const MID_LOOK: CityLook = {
 // name starts with "mid" and then a capital. The first four stand in place of the stock rowHouse, shop,
 // court and podiumTower (tools/dress/metro-midtown.ts), on the same walls.
 // `f` lists the sides that face a street, `d` the doors on them as [side, u, half] three by three, `b`
-// the blade signs' posts as [side, u] two by two, and `v` picks colours and pictures. A side is a wall's
+// the blade signs' posts as [side, u] two by two, `v` picks colours and pictures, and `t` the title on its marquee (0 to 3). A side is a wall's
 // in facadeBox's order (0 +z, 1 +x, 2 -z, 3 -x), and u runs along it from its left as the street sees it.
 export const MID_FIELDS: Record<string, string[]> = {
-  midRow: ["side", "a0", "a1", "n0", "wall", "floors", "tile", "v", "e"],   // `e`: the sides of its box that look at a cross street
-  midShop: ["rect", "floors", "wall", "tile", "f", "d", "b", "v", "low"],
-  midCourt: ["rect", "wall", "floors", "side", "tile", "f", "d", "b", "v"],
-  midTower: ["rect", "wall", "pod", "ground", "podTile", "f", "d", "b", "front", "inset", "floors", "towerWall", "tile", "crown", "v"],
+  midRow: ["side", "a0", "a1", "n0", "wall", "floors", "tile", "v"],
+  midShop: ["rect", "floors", "wall", "tile", "f", "d", "b", "v", "t", "low"],
+  midCourt: ["rect", "wall", "floors", "side", "tile", "f", "d", "b", "v", "t"],
+  midTower: ["rect", "wall", "pod", "ground", "podTile", "f", "d", "b", "front", "inset", "floors", "towerWall", "tile", "crown", "v", "t"],
   midStar: ["v"],                    // the star laid in a junction
-  midCarpet: ["w", "len"],           // a red carpet from a door to the kerb, `w` wide
-  midProp: ["v"],                    // a stage prop standing on a lawn or at a yard's edge
+  midCarpet: ["w", "len"],           // a red carpet from a theatre's door to the kerb, `w` wide
+  midProp: ["v"],                    // a stage prop standing in a park
   midTrio: [],                       // a stage for three of the chorus, on the same ground
   midGarage: ["side"],               // what stands on a garage's roof, its ramp on side `side`; listed, since a full garage's tile takes no trim
   midGate: ["half", "v", "kind"],    // what stands across a street on posts `half` either side of its middle: 0 a stage's curtain, 1 a chorus line, 2 the legs of a giant (midtown-dress.ts midFig)
