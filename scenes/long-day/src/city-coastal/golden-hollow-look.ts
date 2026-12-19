@@ -27,7 +27,6 @@ export const GOL_FIELDS: Record<string, string[]> = {
   golGarland: ["half", "c"],
   golBarrel: ["c"],
   golPump: [],
-  golDeck: ["y", "leg"],
   golCrates: ["n", "kerb"],
   golStall: ["c"],
   golRow: ["len"],

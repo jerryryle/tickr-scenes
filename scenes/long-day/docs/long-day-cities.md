@@ -415,12 +415,9 @@ The script fills the open ground behind the busiest pavements with farm stalls r
 42nd St, fruit crates on Pine and Oak Aves, and short vine rows elsewhere. Windpumps stand on 26 of
 the strips. The vineyards lie outside the north and south edges.
 
-The landmarks are giant wine casks, on roofs and on legs of their own. They stand on the 14 places that a search
-over the streets the truck drives and the roofs between found to be in the clearest view.
-
 After dark the beam of each arcade glows orange over its lanterns, and a line of warm light runs along
-the eaves of houses and barns, the tops of towers and the short vine rows. The casks shine, and so do the
-farmhouses on the hills of the backdrop. Hot air balloons drift over the garlands in dry weather without
+the eaves of houses and barns, the tops of towers and the short vine rows. The farmhouses on the hills of
+the backdrop are lit as well (`BackdropKit.glow`). Hot air balloons drift over the garlands in dry weather without
 fog, and they glow at night.
 
 ### Named districts
