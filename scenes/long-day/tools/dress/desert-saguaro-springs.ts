@@ -60,11 +60,18 @@ function sagOpen(id: number, r: number, edge: number, near?: [number, number]): 
   return spots.sort((p, q) => Math.hypot(p[0] - cx, p[1] - cz) - Math.hypot(q[0] - cx, q[1] - cz)).find(([x, z]) => bare(x, z)) ?? null;
 }
 const sagAt = (x: number, z: number): number => D.blockAt(x, z)!.id;
-// The mission, on the roof of the shop that closes 46th St; and the great jar where 43rd and 44th St end.
+// The mission stands on a roof across from the hot-spring plaza, and a giant saguaro or a great sun on each of six
+// others. Of all the roofs in the city these are the ones the truck most often drives towards with a clear view. The
+// great jar stands where 43rd and 44th St end.
 {
-  const b = sagNear(593, -153), [x, z] = sagIn(b, 0, -b.d / 2);
+  const b = sagNear(295, -188), [x, z] = sagIn(b, 0, -b.d / 2);
   b.r.wall = 0xf4ead8;
-  D.addToBlock(b.block.id, "sagMission", [x, z, b.at[2]], { y: 4.35 });
+  D.addToBlock(b.block.id, "sagMission", [x, z, b.at[2]], { y: Math.round(D.topAt(...sagIn(b, 0, 0)) * 100) / 100 });
+  for (const [k, px, pz] of [["sagSun", 647, -121], ["sagGiant", -18, -165], ["sagSun", 455, -480], ["sagGiant", 89, -451], ["sagSun", -442, -18], ["sagGiant", 334, 42]] as const) {
+    const c = sagNear(px, pz), q = D.roofSpot(c, 5, 4) ?? D.roofSpot(c, 3, 3);
+    console.log(`${k} at ${q?.at} up ${q?.y}`);
+    if (q) { D.addToBlock(c.block.id, k, q.at, { y: q.y }); }
+  }
   const id = sagAt(694, -324), p = sagOpen(id, 7, 2) ?? sagOpen(id, 5.5, 1);
   console.log(`jar at ${p}`);
   if (p) { D.addToBlock(id, "sagOlla", [p[0], p[1], 0]); sagTaken.push([p[0], p[1], 7]); }
@@ -80,18 +87,12 @@ for (const [x, z] of [[286, -146], [337, -138], [527, -79], [699, 290], [-137, 2
   console.log(`garden ${id}: ${p ? "spring" : "no spring"}, ${beds} beds, ${cacti} cacti`);
 }
 D.cap = 12_000;
-// Windpumps in the open middles of blocks, blue domes and white bell gables on the shops' roofs, each where the truck most often passes.
+// Windpumps in the open middles of blocks, where the truck most often passes.
 {
   const pumps = D.blocks.filter((b) => b.b.inCity && !b.b.water && !sagGreens.has(b.id) && D.fits(b.x, b.z)).flatMap((b) => { const p = sagOpen(b.id, 2.4, 2); return p ? [{ x: p[0], z: p[1], id: b.id }] : []; });
   const got = D.bestSpots(pumps, 22, 75);
   for (const p of got.picks) { D.addToBlock(p.id, "sagPump", [p.x, p.z, D.rand(p.x, p.z) * 6]); sagTaken.push([p.x, p.z, 4]); }
-  // (A bell gable stands on a level stretch of roof, clear of what else is up there.)
-  const flat = (b: (typeof sagShops)[number]) => { const y = [-3.2, -1.6, 0, 1.6, 3.2].flatMap((u) => [1.05, 1.75].map((v) => D.topAt(...sagIn(b, u, -b.d / 2 + v)))); return Math.max(...y) - Math.min(...y) < 0.06; };
-  const low = sagShops.filter((b) => b.r.use === "shop" && b.w > 7.4 && b.d > 7 && D.fits(b.at[0], b.at[1])).map((b) => ({ x: b.at[0], z: b.at[1], b }));
-  const bells = D.bestSpots(low.filter((l) => flat(l.b)), 16, 60), rest = low.filter((l) => !bells.picks.includes(l)), domes = D.bestSpots(rest, 16, 60);
-  for (const { b } of bells.picks) { const [x, z] = sagIn(b, 0, -b.d / 2 + 1.4); D.addToBlock(b.block.id, "sagBells", [x, z, b.at[2]], { y: Math.round(D.topAt(x, z) * 100) / 100 }); }
-  for (const { b } of domes.picks) { const q = D.roofSpot(b, 5, 5); if (q) D.addToBlock(b.block.id, "sagDome", q.at, { y: q.y, r: 2.4 }); }
-  console.log(`pumps near ${got.share.toFixed(2)} of the time, bells ${bells.share.toFixed(2)}, domes ${domes.share.toFixed(2)}`);
+  console.log(`pumps near ${got.share.toFixed(2)} of the time`);
 }
 
 // Garden walls, springs and beds in the open ground behind the pavements, busiest streets first.
@@ -131,8 +132,10 @@ for (const { b: B } of D.blocks) for (const d of B.inCity ? kerbDoors(D.plan, B.
   const half = d.half, pieces: [number, number][] = [[bays > 1 ? L - L * Math.round(bays / 2) / bays : L / 2, 0.55]], cuts: number[] = [];
   if (bays > 1) for (let i = 0; i < bays; i++) pieces.push([(i + 0.5) * bw, Math.min(2.15, bw - 1.1) / 2]);
   for (const [m, w] of pieces) if (Math.abs(m - u) < w + half + 0.85 && m - w > 0 && m + w < L) cuts.push(Math.round((m - w - 0.04 - u) * 100) / 100, Math.round((m + w + 0.04 - u) * 100) / 100);
+  // (No lantern where a corner pier stands: 1 is the one at the lower u of the recipe's side, 2 the other.)
+  const lamps = [-1, 1].reduce((n, e) => { const w = u + e * (half + 0.65); return Math.min(Math.abs(w - 0.38), Math.abs(w - L + 0.38)) < 0.62 ? n : n + (e + 3) / 2; }, 0);
   const [x, z] = sagIn(at, L / 2 - u, -at.d / 2);
-  D.addToBlock(at.block.id, "sagDoor", [x, z, at.at[2]], { wall: at.r.wall, half, h: d.h, cuts });
+  D.addToBlock(at.block.id, "sagDoor", [x, z, at.at[2]], { wall: at.r.wall, half, h: d.h, cuts, lamps });
   sagDoors++;
 }
 console.log(`${sagDoors} doors framed`);

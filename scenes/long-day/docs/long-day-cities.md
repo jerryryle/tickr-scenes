@@ -414,6 +414,10 @@ building's own. A delivery's door in a shop's front stands beside that one, so t
 crests, paper lanterns and bougainvillea run along the rooflines, and the lanterns and coloured lamps
 shine after dark.
 
+The camera at a kerb stop sees only the lowest 3 m of a wall, so the murals hang there, on the sides and
+backs of buildings as well as their fronts. A dock has a picture on every shut door that no truck uses,
+and a stock shop or house that keeps its own front has pennants over the pavement.
+
 Most of its trees become cactus, ocotillo and agave at the same places, with the same obstacle on the
 pavement. About one street tree in nine becomes a pinwheel, whose wheel is a mover.
 
@@ -421,8 +425,15 @@ Eight blocks have a hot spring in a cactus garden, and smaller springs stand beh
 After dark the pools shine and paper sky lanterns rise from them. Only springs well apart steam,
 since each source of steam that is drawn costs 1,760 triangles.
 
-Its landmarks are a white mission, which is a gable and a bell tower raised from the roof of the shop
-that closes 46th St, and a clay jar 11 m high near the end of 44th St.
+Its landmarks are a white mission, which is a gable and a bell tower raised from a roof across from
+the hot-spring plaza, three giant neon saguaros and three great suns on other roofs, and a clay jar 11 m
+high near the end of 44th St. A sun's rays are a mover and turn slowly. The seven roofs are the ones the
+truck most often drives towards with a clear view, counted over the visits that `D.use()` plays. All the
+landmarks share one mesh, so another one adds triangles and no draw call.
+
+White villages stand on the foothills of its backdrop. The atmosphere dims the whole backdrop by
+night, so the villages' windows have colours far brighter than white: they are white by day and
+lamplit after dark.
 
 ### Named districts
 

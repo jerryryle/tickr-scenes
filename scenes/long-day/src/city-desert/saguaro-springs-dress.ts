@@ -2,6 +2,7 @@
 // hot springs. Its trim plasters every stock wall and gives it painted doors, windows, murals, beam
 // ends and paper lanterns; its recipes are its cactus, its springs and what stands in its streets.
 // Every top-level name starts with "sag", "SAG" or "Sag", since the build joins all modules in one scope.
+import * as THREE from "three@0.187.0";
 import type { BackdropKit, CityDress } from "../citydress.ts";
 import type { CityMark, CityMover } from "../citymovers.ts";
 import type { CityPlan } from "../cityplan.ts";
@@ -11,8 +12,12 @@ import type { Recipe, Trim } from "../contents.ts";
 import { pavementObstacle } from "../decor.ts";
 import { FACADE, PANEL_H, PANEL_W, panelTile } from "../facadetiles.ts";
 import type { Batch } from "../geom.ts";
+import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockUsedBays } from "../facilities.ts";
+import type { DockLayout } from "../facilities.ts";
 import { CURB_H } from "../grid.ts";
+import { hash2 } from "../rng.ts";
 import { PLACED, toTile } from "../placed.ts";
+import { frontPt } from "../shapes.ts";
 import type { SmokeSource } from "../stacksmoke.ts";
 
 const SAG_WOOD = 0x5a3a24, SAG_BLUE = 0x2a6fa8, SAG_TURQ = 0x1fa39a, SAG_PALE = 0xf4ead8, SAG_CHILLI = 0xc0281e;
@@ -25,10 +30,13 @@ const SAG_GLOWS = -6;   // (the tag of what shines in its own colour after dark:
 const SAG_ART = {
   sunrise: [0, 0, 100, 62], runner: [102, 0, 100, 62], door: [204, 0, 25, 62], glassDoor: [231, 0, 25, 62],
   pots: [0, 64, 56, 48], books: [58, 64, 56, 48], window: [116, 64, 36, 48], bloom: [154, 64, 50, 48], lizard: [206, 64, 50, 48],
+  sun: [19, 0, 62, 62], run: [146, 0, 56, 62],   // (the middles of the first two)
   sign0: [0, 114, 127, 18], sign1: [129, 114, 127, 18], sign2: [0, 134, 127, 18], sign3: [129, 134, 127, 18],
 } as const;
 type SagArt = keyof typeof SAG_ART;
 const SAG_SIGNS: SagArt[] = ["sign0", "sign1", "sign2", "sign3"];
+const SAG_MURALS: [SagArt, number][] = [["sunrise", 1.61], ["bloom", 1.04], ["runner", 1.61], ["lizard", 1.04]];   // (with their widths over their heights)
+const SAG_SQUARES: SagArt[] = ["sun", "bloom", "run", "lizard"], SAG_GOODS: SagArt[] = ["pots", "books", "lizard", "pots", "sun", "books", "bloom"];
 const SAG_TILE = panelTile("desert-saguaro-springs", "lit");
 
 // One side of a box of walls, its u running left to right as seen from outside (facade.ts facadeBox's
@@ -45,9 +53,9 @@ function sagFlat(s: Batch, S: SagSide, u0: number, u1: number, y0: number, y1: n
 // Plaster over a side of a building, from y0 to y1.
 const sagPlaster = (s: Batch, S: SagSide, y0: number, y1: number, c: number) => sagFlat(s, S, 0, S.L, y0, y1, 0.03, c, FACADE.BLANK, 0, S.L / 3.4, 0, (y1 - y0) / 3.4);
 // A piece of the sheet on a side, its middle u along and its foot y up.
-function sagArt(s: Batch, S: SagSide, art: SagArt, u: number, y: number, w: number, h: number, flip = false) {
+function sagArt(s: Batch, S: SagSide, art: SagArt, u: number, y: number, w: number, h: number, flip = false, n = 0.05) {
   const [x, top, pw, ph] = SAG_ART[art], a = x / PANEL_W, l = pw / PANEL_W;
-  sagFlat(s, S, u - w / 2, u + w / 2, y, y + h, 0.05, 0xffffff, SAG_TILE, flip ? a + l : a, flip ? -l : l, 1 - (top + ph) / PANEL_H, ph / PANEL_H);
+  sagFlat(s, S, u - w / 2, u + w / 2, y, y + h, n, 0xffffff, SAG_TILE, flip ? a + l : a, flip ? -l : l, 1 - (top + ph) / PANEL_H, ph / PANEL_H);
 }
 // An upright box on a side from u0 to u1, its back on the wall and left out with its foot and, unless `top`, its top.
 function sagBlock(s: Batch, S: SagSide, u0: number, u1: number, y0: number, y1: number, n0: number, n1: number, c: number, top = true, glow = false) {
@@ -80,8 +88,9 @@ function sagLot(r: Recipe, _g: Batch, s: Batch, rnd: () => number, t: Trim) {
   for (const S of sides) sagPlaster(s, S, y0, y0 + high, wall);
   const window = (S: SagSide, u: number, y: number) => sagArt(s, S, "window", u, y, 1.2, 1.6);
   // (The back and the ends of a shop or a house have small windows, where they are wide enough.)
-  if (use !== "works") for (const k of [1, 3]) { const S = sides[k], n = Math.floor(S.L / 4); for (let i = 0; i < n; i++) window(S, (i + 0.5) * S.L / n, y0 + 1); }
-  else for (const k of [1, 3]) { const S = sides[k]; if (S.L > 5.5) { sagArt(s, S, rnd() < 0.5 ? "bloom" : "lizard", S.L / 2, y0 + 1.1, 3.3, 3.2); for (const e of [-1, 1]) if (S.L > 9) window(S, S.L / 2 + e * 3.1, y0 + 1.1); } }
+  const v = Math.abs(Math.floor(t.x0 * 3 + t.z0 * 7));
+  if (use !== "works") for (const k of [0, 1, 3]) { const S = sides[k], n = Math.floor(S.L / 4); for (let i = 0; i < n; i++) if (use !== "house" && (i + v) % 2) sagArt(s, S, SAG_SQUARES[(v + i + k) % 4], (i + 0.5) * S.L / n, y0 + 0.8, 2.6, 2.5); else window(S, (i + 0.5) * S.L / n, y0 + 1); }
+  else for (const k of [0, 1, 3]) { const S = sides[k]; if (S.L > 5.5) { sagArt(s, S, rnd() < 0.5 ? "bloom" : "lizard", S.L / 2, y0 + 1.1, 3.3, 3.2); for (const e of [-1, 1]) if (S.L > 9) window(S, S.L / 2 + e * 3.1, y0 + 1.1); } }
   if (use === "house") {
     const d = Math.floor(bays / 2), du = (d + 0.5) * bw;
     for (let f = 0; f < floors; f++) for (let i = 0; i < bays; i++) if (f || i !== d) window(F, (i + 0.5) * bw, y0 + 0.95 + f * 3.1);
@@ -90,9 +99,9 @@ function sagLot(r: Recipe, _g: Batch, s: Batch, rnd: () => number, t: Trim) {
     sagGlow(s, F, du, y0 + 2.85);
   } else if (use === "works") {
     // (A delivery's door stands at du, on the line between two bays: city.ts DRAW.lotBuilding.)
-    const du = bays > 1 ? L - L * Math.round(bays / 2) / bays : L / 2, arts: [SagArt, number][] = [["sunrise", 1.61], ["runner", 1.61], ["bloom", 1.04], ["lizard", 1.04]], from = Math.floor(rnd() * 4);
+    const du = bays > 1 ? L - L * Math.round(bays / 2) / bays : L / 2, from = Math.floor(rnd() * 4);
     [[0.5, du - 1.6], [du + 1.6, L - 0.5]].forEach(([a, b], i) => {
-      const len = b - a, [art, asp] = arts[(from + i * (1 + from % 2)) % 4];
+      const len = b - a, [art, asp] = SAG_MURALS[(from + i * (1 + from % 2)) % 4];
       if (len < 1.3) return;
       if (len < 3.4) { window(F, (a + b) / 2, y0 + 1.1); return; }
       const w = Math.min(len, 6.4, 3.9 * asp), n = Math.floor((len - w) / 2.6), gap = (len - w - n * 1.2) / (n + 1), left = i === 0;
@@ -104,7 +113,7 @@ function sagLot(r: Recipe, _g: Batch, s: Batch, rnd: () => number, t: Trim) {
     sagGlow(s, F, du, y0 + 5.2);
   } else {
     const du = bays > 1 ? L - L * Math.round(bays / 2) / bays : L / 2;
-    if (bays > 1) for (let i = 0; i < bays; i++) sagArt(s, F, (i + Math.floor(t.x0)) % 2 ? "books" : "pots", (i + 0.5) * bw, y0 + 0.75, Math.min(2.15, bw - 1.1), 2.05);
+    if (bays > 1) for (let i = 0; i < bays; i++) sagArt(s, F, SAG_GOODS[(i + v) % 7], (i + 0.5) * bw, y0 + 0.75, Math.min(2.15, bw - 1.1), 2.05);
     sagArt(s, F, "glassDoor", du, y0, 1.1, 2.75);
     // A timber porch roof over the pavement, as an awning would be, with lanterns under its edge.
     const [cx, cz] = F.at(L / 2, 0.62), py = y0 + 3.3;
@@ -116,19 +125,41 @@ function sagLot(r: Recipe, _g: Batch, s: Batch, rnd: () => number, t: Trim) {
   sagRoofline(s, F, t, wall, rnd, use === "works" || use === "tower" ? 2.8 : 1.9);
   if (use !== "house") for (const u of [0.38, L - 0.38]) sagPier(s, F, u, 0.7, y0 + Math.min(high, 5) * 0.8, 0.34, shade(wall, 0.93));
 }
-// The roofline over a front: beam ends, a stepped or a shouldered crest, paper lanterns, and bougainvillea over the edge.
+// The roofline over a front: beam ends, a stepped crest, paper lanterns, and bougainvillea over the edge.
 function sagRoofline(s: Batch, F: SagSide, t: Trim, wall: number, rnd: () => number, gap: number) {
   const L = F.L, n = Math.max(2, Math.floor((L - 0.6) / gap)), top = t.top, lip = top + 0.6, pale = shade(wall, 1.06);
   for (let i = 0; i < n; i++) { const u = L * (i + 0.5) / n; sagBlock(s, F, u - 0.13, u + 0.13, top + 0.06, top + 0.32, 0, 0.5, SAG_WOOD, false); }
-  const kind = rnd(), mid = Math.min(L * 0.5, 6), step = (u: number) => kind < 0.45 ? (Math.abs(u - L / 2) < mid * 0.25 ? 1.3 : Math.abs(u - L / 2) < mid / 2 ? 0.7 : 0) : kind < 0.75 && Math.min(u, L - u) < 1.3 ? 0.6 : 0;
+  const kind = rnd(), mid = Math.min(L * 0.5, 6), step = (u: number) => kind < 0.45 ? (Math.abs(u - L / 2) < mid * 0.25 ? 1.3 : Math.abs(u - L / 2) < mid / 2 ? 0.7 : 0) : 0;
   const crest = (a: number, b: number, h0: number, h1: number) => { const P = (u: number, y: number, m: number) => { const [x, z] = F.at(u, m); return [x, y, z]; }; sagBlock(s, F, a, b, lip + h0, lip + h1, -0.4, 0.02, pale); s.quad(P(b, lip + h0, -0.4), P(a, lip + h0, -0.4), P(a, lip + h1, -0.4), P(b, lip + h1, -0.4), pale, -1); };
   if (kind < 0.45) { crest(L / 2 - mid / 2, L / 2 + mid / 2, -0.2, 0.7); crest(L / 2 - mid / 4, L / 2 + mid / 4, 0.7, 1.3); }
-  else if (kind < 0.75) { crest(0.05, 1.3, -0.2, 0.6); crest(L - 1.3, L - 0.05, -0.2, 0.6); }
   if (rnd() < 0.62) { const m = Math.max(2, Math.round(L / 2.4)); for (let i = 0; i < m; i++) { const u = L * (i + 0.5) / m; sagBlock(s, F, u - 0.17, u + 0.17, lip + step(u), lip + step(u) + 0.46, -0.32, 0, SAG_PAPER, false, true); } }
   else { const c = SAG_BLOOM[rnd() < 0.7 ? 0 : 3], u = rnd() < 0.5 ? 1 : L - 1, [x, z] = F.at(u, -0.25), [x1, z1] = F.at(u + 0.7, 0.05); s.ico(x, lip + step(u) + 0.2, z, 0.95, c, 0.7, u); s.ico(x1, top - 0.35, z1, 0.66, shade(c, 0.85), 1.3, 1); }
 }
-// The roofline alone, on a stock piece whose walls keep their own doors and windows.
-const sagEdge = (r: Recipe, _g: Batch, s: Batch, rnd: () => number, t: Trim) => { if (t.front >= 0) sagRoofline(s, sagSide(t, t.front), t, (r.wall as number | undefined) ?? 0xd09a66, rnd, 2); };
+// On a stock piece whose walls keep their own doors and windows: the roofline, and bright pennants over the pavement.
+const sagEdge = (r: Recipe, _g: Batch, s: Batch, rnd: () => number, t: Trim) => {
+  if (t.front < 0) return;
+  const S = sagSide(t, t.front), n = Math.round(S.L / 0.8);
+  sagRoofline(s, S, t, (r.wall as number | undefined) ?? 0xd09a66, rnd, 2);
+  if (r.k !== "dock" && r.k !== "garage") for (let i = 0; i < n; i++) { const u = (i + 0.5) * S.L / n, y = CURB_H + 3.1 - 0.25 * Math.sin((i % 6 + 0.5) / 6 * Math.PI), [ax, az] = S.at(u - 0.3, 0.4), [bx, bz] = S.at(u + 0.3, 0.4), [cx, cz] = S.at(u, 0.4); s.quad([ax, y, az], [cx, y - 0.65, cz], [bx, y, bz], [cx, y, cz], [0xffd23a, 0xe8307f, 0x1fb8ae, 0xff6a3c][i % 4], SAG_GLOWS); }
+};
+// Murals along a long wall at eye level, no two alike side by side, with a lantern between each two.
+function sagMurals(s: Batch, S: SagSide, v: number) {
+  const n = Math.floor((S.L - 1) / 6.5);
+  for (let i = 0; i < n; i++) { const [art, asp] = SAG_MURALS[(v + i) % 4]; sagArt(s, S, art, (i + 0.5) * S.L / n, CURB_H + 0.8, 3.2 * asp, 3.2, i % 2 > 0, 0.12); if (i) sagSconce(s, S, i * S.L / n, CURB_H + 1.8); }
+}
+const sagWorks = (r: Recipe, g: Batch, s: Batch, rnd: () => number, t: Trim) => { sagEdge(r, g, s, rnd, t); for (let k = 0; k < 4; k++) if (k !== t.front) sagMurals(s, sagSide(t, k), k + Math.floor(Math.abs(t.x0))); };
+// A dock: a picture on each shut door that no truck uses, lanterns between the doors and stripes along the platform.
+function sagDock(r: Recipe, g: Batch, s: Batch, rnd: () => number, t: Trim) {
+  sagWorks(r, g, s, rnd, t);
+  const L = r.L as DockLayout, P = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), h = Math.min(H, dw * 2) - 0.2, used = dockUsedBays(L), p = (a: number, n: number) => frontPt(L.side, a, L.wall - n);
+  const [ax, az] = p(0, 0), [bx, bz] = p(1, 0), [ox, oz] = p(0, 1), turned = (ox - ax) * (az - bz) + (oz - az) * (bx - ax) < 0, S: SagSide = { L: L.a1 - L.a0, at: (u, n) => p(turned ? L.a1 - u : L.a0 + u, n) };
+  L.bays.forEach((b, i) => {
+    const u = turned ? L.a1 - b : b - L.a0, w = dw / 0.82; if (i) sagBlock(s, S, u + (turned ? w : -w) - 0.16, u + (turned ? w : -w) + 0.16, P + H + 0.05, P + H + 0.5, 0.35, 0.65, SAG_PAPER, false, true);
+    // (docksite.ts buildDockSite says which doors stand part open.)
+    if (!used.includes(i) && (hash2(Math.floor(L.look * 1e6), i, 0x77, 0) >= 0.18 || used.some((q) => Math.abs(q - i) <= 1))) sagArt(s, S, SAG_SQUARES[(i + Math.floor(L.look * 997)) % 4], u, P + (H - h) / 2, h, h, false, 0.13);
+  });
+  for (const [y, q, c] of [[0.3, 0.26, SAG_TURQ], [0.68, 0.14, SAG_PALE]]) sagFlat(s, S, 0.05, S.L - 0.05, y, y + q, L.wall - L.edge + 0.03, c, FACADE.BLANK);
+}
 
 // ---- plants ---------------------------------------------------------------------------------------
 // A ribbed column, its lower part shining after dark with `glow`.
@@ -149,8 +180,6 @@ function sagSaguaro(s: Batch, x: number, y: number, z: number, h: number, c: num
     s.boxR((x + ax) / 2, lo, (z + az) / 2, out + r * 0.9, r * 1.15, r * 1.15, shade(c, 0.85), 0, -d, 0);
     sagColumn(s, ax, lo - r * 0.5, az, r * 0.68, h * (0.26 + rnd() * 0.16), c, 4, turn + i);
   }
-  // (Beads of light wound up the trunk.)
-  if (lit) for (let i = 0; i < 7; i++) { const t = a + i * 1.9, yy = y + h * (0.12 + i * 0.12), k = r + 0.04, w = 0.11, cx = x + Math.cos(t) * k, cz = z + Math.sin(t) * k, ux = -Math.sin(t) * w, uz = Math.cos(t) * w; s.quad([cx + ux, yy, cz + uz], [cx - ux, yy, cz - uz], [cx - ux, yy + 0.24, cz - uz], [cx + ux, yy + 0.24, cz + uz], i % 3 ? 0xffd070 : 0xff7a4a, SAG_GLOWS); }
 }
 // A blade or a wand, seen from both sides.
 function sagBlade(s: Batch, x: number, y: number, z: number, d: number, out: number, h: number, w: number, c: number, tip?: number) {
@@ -167,7 +196,7 @@ function sagPlant(s: Batch, v: number, h: number, x: number, y: number, z: numbe
   else if (v === 2) { const a = rnd() * 6; for (let i = 0; i < 8; i++) sagBlade(s, x, y, z, a + i * 0.785, h * (0.22 + 0.16 * rnd()), h * (0.75 + 0.25 * rnd()), 0.1, 0x6d8a48, 0xf04a24); }   // ocotillo
   else if (v === 3) {   // prickly pear: flat pads, in flower
     const a = rnd() * 3, pads: [number, number, number][] = [[0, 0.5, 0.62], [-0.55, 1.15, 0.5], [0.5, 1.25, 0.52], [0.05, 1.75, 0.42]];
-    pads.forEach(([u, yy, r], i) => { const d = a + i * 0.8, px = x + Math.cos(a) * u, pz = z + Math.sin(a) * u, q = i % 2 ? c : shade(c, 1.2); for (const f of [-1, 1]) for (let k = 0; k < 4; k++) { const E = (j: number) => { const t = [0, 1, 2, 3, 4, 5][j % 6] * Math.PI / 3; return [px + Math.cos(d) * Math.cos(t) * r * 0.8, y + yy + Math.sin(t) * r, pz + Math.sin(d) * Math.cos(t) * r * 0.8]; }, A = E(0), B = E(k + 1), C = E(k + 2); s.tri(A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2], q, [-Math.sin(d) * f, 0.1, Math.cos(d) * f]); } if (i) sagBud(s, px, y + yy + r, pz, 0.2, SAG_BLOOM[i % 3]); });
+    pads.forEach(([u, yy, r], i) => { const d = a + i * 0.8, px = x + Math.cos(a) * u, pz = z + Math.sin(a) * u, q = i % 2 ? c : shade(c, 1.2); for (const f of [-1, 1]) for (let k = 0; k < 4; k++) { const E = (j: number) => { const t = j % 6 * Math.PI / 3; return [px + Math.cos(d) * Math.cos(t) * r * 0.8, y + yy + Math.sin(t) * r, pz + Math.sin(d) * Math.cos(t) * r * 0.8]; }, A = E(0), B = E(k + 1), C = E(k + 2); s.tri(A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2], q, [-Math.sin(d) * f, 0.1, Math.cos(d) * f]); } if (i) sagBud(s, px, y + yy + r, pz, 0.2, SAG_BLOOM[i % 3]); });
   } else { const a = rnd() * 6; for (let i = 0; i < 9; i++) sagBlade(s, x, y, z, a + i * 0.7, 0.95, 0.75 + (i % 2) * 0.5, 0.17, i % 2 ? 0x7fae9a : 0x6a9a88); if (h > 3) { s.cyl(x, y + h / 2, z, 0.05, h, 0x9a8a4a, 4); s.cone(x, y + h * 0.8, z, 0.42, h * 0.45, 0xf2d040, 5); } }   // agave, in flower
 }
 
@@ -208,18 +237,18 @@ function sagTower(b: Batch) {
   b.cyl(0, 4.2, -0.1, 1, 0.12, SAG_BLUE, 10, Math.PI / 2); b.cyl(0, 2.6, -0.12, 3.9, 0.02, S, 4, Math.PI / 2); b.ico(0, 8.9, 0.3, 0.5, 0xe0a030);
   b.span(-4, 0, 0.7, 4, 3.2, 7.2, shade(W, 0.94));
   // The bell tower: a shaft, two open storeys and a blue dome.
-  const t = 0, zt = 4.7;
-  b.box(t, 5.5, zt, 5, 11, 5, W); b.box(t, 11.2, zt, 5.7, 0.5, 5.7, S);
-  for (const [y, w, p, h] of [[11.4, 4.6, 1.15, 3.4], [15.4, 3.6, 0.9, 2.8]]) { for (const i of [-1, 1]) for (const k of [-1, 1]) b.box(t + i * (w - p) / 2, y + h / 2, zt + k * (w - p) / 2, p, h, p, W); b.box(t, y + h + 0.3, zt, w + 0.5, 0.65, w + 0.5, S); }
-  b.lathe("sagDome", [[1, 0], [0.97, 0.3], [0.78, 0.65], [0.42, 0.9], [0, 1]], t, 18.8, zt, 1.9, 2.4, SAG_BLUE, 10); b.cyl(t, 21.4, zt, 0.25, 0.7, S, 6); b.ico(t, 22, zt, 0.42, 0xe0a030);
+  const zt = 4.7;
+  b.box(0, 5.5, zt, 5, 11, 5, W); b.box(0, 11.2, zt, 5.7, 0.5, 5.7, S);
+  for (const [y, w, p, h] of [[11.4, 4.6, 1.15, 3.4], [15.4, 3.6, 0.9, 2.8]]) { for (const i of [-1, 1]) for (const k of [-1, 1]) b.box(i * (w - p) / 2, y + h / 2, zt + k * (w - p) / 2, p, h, p, W); b.box(0, y + h + 0.3, zt, w + 0.5, 0.65, w + 0.5, S); }
+  b.lathe("sagDome", [[1, 0], [0.97, 0.3], [0.78, 0.65], [0.42, 0.9], [0, 1]], 0, 18.8, zt, 1.9, 2.4, SAG_BLUE, 10); b.cyl(0, 21.4, zt, 0.25, 0.7, S, 6); b.ico(0, 22, zt, 0.42, 0xe0a030);
 }
 function sagTowerLights(b: Batch) {
-  const t = 0, zt = 4.7;
-  b.box(t, 11.75, zt, 2.6, 0.25, 2.6, 0xffb860); b.box(t, 15.75, zt, 2, 0.25, 2, 0xffb860); for (const y of [14.55, 17.95]) b.box(t, y, zt, 1.9, 0.12, 1.9, 0xffc878);
-  for (const [y, w] of [[11.68, 2.7], [15.55, 2.2], [18.95, 1.9]]) for (let i = 0; i < 4; i++) for (const e of [-1, 1]) { const a = (i / 3 - 0.5) * 2 * w; b.box(t + a, y, zt + e * w, 0.3, 0.45, 0.3, SAG_PAPER); if (i && i < 3) b.box(t + e * w, y, zt + a, 0.3, 0.45, 0.3, SAG_PAPER); }
+  const zt = 4.7;
+  b.box(0, 11.75, zt, 2.6, 0.25, 2.6, 0xffb860); b.box(0, 15.75, zt, 2, 0.25, 2, 0xffb860); for (const y of [14.55, 17.95]) b.box(0, y, zt, 1.9, 0.12, 1.9, 0xffc878);
+  for (const [y, w] of [[11.68, 2.7], [15.55, 2.2], [18.95, 1.9]]) for (let i = 0; i < 4; i++) for (const e of [-1, 1]) { const a = (i / 3 - 0.5) * 2 * w; b.box(a, y, zt + e * w, 0.3, 0.45, 0.3, SAG_PAPER); if (i && i < 3) b.box(e * w, y, zt + a, 0.3, 0.45, 0.3, SAG_PAPER); }
   b.cyl(0, 4.2, -0.2, 0.8, 0.08, 0x4fa8e8, 10, Math.PI / 2);
   // Its walls floodlit from the roof below, dimmer as they rise, and lamps along the gable's curve.
-  for (const k of [0, 1, 2, 3]) { const S = sagSide({ x0: t - 2.52, z0: zt - 2.52, x1: t + 2.52, z1: zt + 2.52 }, k); [0xb88a58, 0xa07449, 0x7c5a3c, 0x5c4432].forEach((c, i) => { const P = (u: number, y: number): [number, number, number] => { const [x, z] = S.at(u, 0.01); return [x, y, z]; }, y0 = 0.3 + i * 2.65; b.quad(P(0, y0), P(S.L, y0), P(S.L, y0 + 2.65), P(0, y0 + 2.65), c, -1); }); }
+  for (const k of [0, 1, 2, 3]) { const S = sagSide({ x0: -2.52, z0: zt - 2.52, x1: 2.52, z1: zt + 2.52 }, k); [0xb88a58, 0xa07449, 0x7c5a3c, 0x5c4432].forEach((c, i) => sagBlock(b, S, 0, S.L, 0.3 + i * 2.65, 2.95 + i * 2.65, 0, 0.01, c, false)); }
   for (const [w, y] of [[4.1, 0.4], [4.1, 1.6], [3.9, 2.8], [3.2, 4.2], [2.6, 5.4], [1.9, 6.4], [1.2, 7.7]]) for (const e of [-1, 1]) b.box(e * w, y, -0.12, 0.24, 0.3, 0.16, 0xffd890);
 }
 // The great clay jar, tipped with water.
@@ -258,12 +287,12 @@ const sagDraws: CityDress["draws"] = {
     }
     for (let i = 0, n = Math.max(2, Math.round(L / 3.6)); i < n; i++) { const x = -half + L * (i + 0.5) / n, k = rnd(); if (gate && Math.abs(x) < 1.4) continue; sagPlant(s, k < 0.35 ? 1 : k < 0.5 ? 2 : k < 0.8 ? 3 : 4, 3 + rnd() * 2.2, x, 0.12, 0.95 + rnd() * 0.3, rnd); }
   },
-  // A hot spring: a pool, or three stepping up to the back, with boulders and reeds round it.
+  // A hot spring: a pool with boulders and reeds round it.
   sagSpring(r, _g, s, rnd) {
-    const R = r.r as number, n = (r.steps as number | undefined) ?? 1;
+    const R = r.r as number;
     pavementObstacle(0, 0, R + 0.6);
-    for (let i = 0; i < n; i++) sagPool(s, 0, i * R * 1.55, R * (1 - i * 0.22), 0.35 + i * 0.55);
-    for (let i = 0; i < 7; i++) { const a = rnd() * 0.5 + i * 0.9, d = R + 0.85; if (n > 1 && Math.sin(a) > 0.5) continue; s.ico(Math.cos(a) * d, 0.3, Math.sin(a) * d, 0.35 + rnd() * 0.35, 0xb98a68, 0.8, a); }
+    sagPool(s, 0, 0, R, 0.35);
+    for (let i = 0; i < 7; i++) { const a = rnd() * 0.5 + i * 0.9, d = R + 0.85; s.ico(Math.cos(a) * d, 0.3, Math.sin(a) * d, 0.35 + rnd() * 0.35, 0xb98a68, 0.8, a); }
     for (const a of [0.2, 2.9]) sagPlant(s, 4, 3.4, Math.cos(a) * (R + 1.6), CURB_H, Math.sin(a) * (R + 1.6), rnd);
     for (let i = 0; i < 6; i++) { const a = -2.6 + i * 0.42; sagBag(s, Math.cos(a) * (R + 0.28), Math.sin(a) * (R + 0.28), 0.5, 0.4); }
   },
@@ -272,17 +301,6 @@ const sagDraws: CityDress["draws"] = {
     const R = r.r as number, c = r.c as number; s.cyl(0, 0.2, 0, R, 0.4, 0x8a6a50, 10);
     for (let i = 0; i < 9; i++) { const a = i * 2.4, d = R * 0.8 * Math.sqrt((i + 0.4) / 9); s.ico(Math.cos(a) * d, 0.5, Math.sin(a) * d, R * 0.3, SAG_BLOOM[(c + i % 2) % 4], 0.7, a); }
   },
-  // A blue dome on a roof, and a white bell gable.
-  sagDome(r, _g, s) {
-    const R = r.r as number, y = r.y as number; s.cyl(0, y + 0.5, 0, R + 0.15, 1.1, SAG_PALE, 10); s.lathe("sagDome", [[1, 0], [0.97, 0.3], [0.78, 0.65], [0.42, 0.9], [0, 1]], 0, y + 1, 0, R, R * 1.05, SAG_TURQ, 10); s.ico(0, y + 1.2 + R * 1.05, 0, 0.35, 0xe0a030);
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; sagBag(s, Math.cos(a) * (R + 0.5), Math.sin(a) * (R + 0.5), y, 0.5); }
-  },
-  sagBells(r, _g, s) {
-    const y = r.y as number, W = SAG_PALE;
-    for (const x of [-2.8, -0.95, 0.95, 2.8]) s.box(x, y + 1.6, 0, 0.6, 3.2, 0.7, W);
-    s.box(0, y + 3.4, 0, 6.4, 0.6, 0.75, W); for (const x of [-1.65, 1.65]) s.box(x, y + 4.2, 0, 0.5, 1.2, 0.7, W); s.box(0, y + 5, 0, 4, 0.55, 0.75, W); s.box(0, y + 5.5, 0, 2.2, 0.6, 0.7, W); s.ico(0, y + 6.1, 0, 0.35, 0xe0a030);
-    for (const [x, yy] of [[-1.87, 1.9], [0, 1.9], [1.87, 1.9], [0, 4.05]]) { s.cone(x, y + yy + 0.1, 0, 0.5, 1, 0x2a6fa8, 6); s.aux.set(0, 0, SAG_GLOWS); s.box(x, y + yy - 1.3, 0, 0.9, 0.18, 0.4, SAG_PAPER); s.aux.set(0, 0, -1); }
-  },
   // A windpump's tower, its tank and its trough (its wheel is a mover).
   sagPump(_r, _g, s) {
     const H = SAG_PUMP_H, c = 0xd8dcdc, leg = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, w: number) => { const l = Math.hypot(x1 - x0, y1 - y0, z1 - z0); s.boxR((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, w, l, w, c, Math.atan2(z1 - z0, Math.hypot(x1 - x0, y1 - y0)), 0, Math.atan2(x0 - x1, y1 - y0)); };
@@ -290,24 +308,33 @@ const sagDraws: CityDress["draws"] = {
     for (const y of [3.6, 7.2, 10.8]) { const w = 1.7 - 1.4 * y / H; for (const e of [-1, 1]) { s.box(0, y, e * w, 2 * w, 0.12, 0.12, c); s.box(e * w, y, 0, 0.12, 0.12, 2 * w, c); } }
     s.cyl(3.6, 1.2, 0.4, 1.5, 2.4, 0x8f6a48, 10); s.cyl(3.6, 2.42, 0.4, 1.35, 0.05, 0x35c4ba, 10); s.box(0, H - 2.2, 0, 1.6, 0.12, 1.6, SAG_WOOD);
   },
-  // A clay oven with its fire showing.
-  sagOven(_r, _g, s) { s.cyl(0, 0.25, 0, 1.5, 0.5, 0xa8744a, 8); s.lathe("sagDome", [[1, 0], [0.97, 0.3], [0.78, 0.65], [0.42, 0.9], [0, 1]], 0, 0.5, 0, 1.25, 1.6, 0xc98e5c, 8); s.aux.set(0, 0, SAG_GLOWS); s.box(0, 0.9, -1.12, 0.7, 0.75, 0.3, 0xff6a1e); s.aux.set(0, 0, -1); },
   // Round a delivery's door in a shop's front, which stands beside the door painted there: plaster over each painted
   // window or door it would cut (`cuts`, pairs of ends from the door's middle), a blue surround and a lantern each side.
   sagDoor(r, _g, s) {
     const half = r.half as number, top = CURB_H + (r.h as number), cuts = r.cuts as number[], S: SagSide = { L: 1, at: (u, n) => [-u, -n] };
     for (let i = 0; i < cuts.length; i += 2) for (const [a, b] of [[cuts[i], Math.min(cuts[i + 1], -half)], [Math.max(cuts[i], half), cuts[i + 1]]]) if (b > a) sagFlat(s, S, a, b, CURB_H, CURB_H + 2.95, 0.075, r.wall as number, FACADE.BLANK, 0, (b - a) / 3.4, 0, 0.87);
-    for (const e of [-1, 1]) { const u = e * (half + 0.2); sagBlock(s, S, u - 0.12, u + 0.12, CURB_H, top + 0.08, 0, 0.17, SAG_BLUE, false); sagSconce(s, S, e * (half + 0.65), CURB_H + 1.75); }
+    for (const e of [-1, 1]) { const u = e * (half + 0.2); sagBlock(s, S, u - 0.12, u + 0.12, CURB_H, top + 0.08, 0, 0.17, SAG_BLUE, false); if ((r.lamps as number) & (e + 3) / 2) sagSconce(s, S, e * (half + 0.65), CURB_H + 1.75); }
     sagBlock(s, S, -half - 0.42, half + 0.42, top + 0.08, top + 0.28, 0, 0.23, SAG_BLUE);
   },
   // The great jar's ring of flowers, and the mission's courtyard (both stand under landmarks).
   sagOlla(_r, _g, s) { pavementObstacle(0, 0, 6.6); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; sagBag(s, Math.cos(a) * 6.1, Math.sin(a) * 6.1, 1, 0.5); if (i % 2) s.ico(Math.cos(a) * 7, 0.35, Math.sin(a) * 7, 0.7, SAG_BLOOM[i % 4], 0.7, a); } },
-  sagMission() { /* (sagMarks draws it) */ },
+  sagMission() { /* (sagMarks draws it, and the next two) */ }, sagGiant() {}, sagSun() {},
 };
 
 // ---- far off, and moving ----------------------------------------------------------------------------
+// A saguaro 20 m tall as a roadside sign, its ribs neon after dark; and the post and disc of a great sun, whose rays are a mover.
+const SAG_LIMBS = [[0, 1, 18, 1.5], [-4.6, 7, 14, 1.05], [4.4, 9.5, 16, 1.05]];
+function sagGiant(b: Batch) {
+  b.box(0, 0.5, 0, 5, 1, 4, SAG_TURQ); b.cyl(-2.4, 7, 0, 1, 4.6, 0x3f8a4a, 8, 0, Math.PI / 2); b.cyl(2.3, 9.5, 0, 1, 4.4, 0x3f8a4a, 8, 0, Math.PI / 2);
+  SAG_LIMBS.forEach(([x, y0, y1, r], i) => { b.cyl(x, (y0 + y1) / 2, 0, r, y1 - y0, 0x4f9a50, 8); b.ico(x, y1, 0, r, 0x4f9a50); if (i) b.ico(x, y0, 0, r, 0x3f8a4a); b.ico(x, y1 + r, 0, r * 0.75, SAG_BLOOM[i], 0.6); });
+}
+function sagGiantLights(b: Batch) {
+  for (const [x, y0, y1, r] of SAG_LIMBS) { for (const e of [-1, 1]) { for (const k of [-0.5, 0.5]) b.box(x + k * r, (y0 + y1) / 2, e * r * 0.92, 0.26, y1 - y0, 0.2, 0x3cff8a); b.box(x + e * r, (y0 + y1) / 2, 0, 0.2, y1 - y0, 0.26, 0x3cff8a); } b.ico(x, y1 + r, 0, r * 0.8, 0xff4fa0, 0.6); }
+}
+function sagSun(b: Batch) { for (const e of [-1, 1]) b.boxR(e * 1.6, 5.8, 0.6, 0.5, 11.8, 0.4, SAG_WOOD, 0, 0, e * 0.22); b.box(0, 0.4, 0.6, 6, 0.8, 2, SAG_TURQ); b.cyl(0, 12, 0, 3.9, 0.7, 0xf2a02c, 14, Math.PI / 2); b.cyl(0, 12, 0, 2.9, 0.9, 0xffd23a, 14, Math.PI / 2); }
 const sagMarks = (plan: CityPlan): CityMark[] => [
   ...sagStands(plan, "sagMission").map(({ x, z, rot, r }): CityMark => { const y = r.y as number; return { name: "mission", at: [x, z, rot], draw(b) { sagTower(b); b.liftFrom(0, y); }, lights(b) { sagTowerLights(b); b.liftFrom(0, y); } }; }),
+  ...([["sagGiant", sagGiant, sagGiantLights], ["sagSun", sagSun, (b: Batch) => { b.cyl(0, 12, 0, 3.94, 0.8, 0xff7a24, 14, Math.PI / 2); b.cyl(0, 12, 0, 2.94, 1, 0xffd850, 14, Math.PI / 2); }]] as const).flatMap(([k, draw, lights]) => sagStands(plan, k).map(({ x, z, rot, r }): CityMark => { const y = r.y as number; return { name: k, at: [x, z, rot], draw(b) { draw(b); b.liftFrom(0, y); }, lights(b) { lights(b); b.liftFrom(0, y); } }; })),
   ...sagStands(plan, "sagOlla").map(({ x, z }): CityMark => ({ name: "jar", at: [x, z, 0], draw: sagJar, lights(b) { b.cyl(0, 1.06, 0, 5.6, 0.1, 0x2fd0c0, 14); b.tubeSeg(0, 5.7, 0, 3.46, 0.18, 0xffc060, 12); b.tubeSeg(0, 8.1, 0, 3.13, 0.16, 0xffc060, 12); } })),
 ];
 
@@ -323,10 +350,10 @@ function sagWheel(b: Batch, R: number, n: number, cols: number[], glow: boolean)
 }
 const sagHash = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 function sagMovers(plan: CityPlan): CityMover[] {
-  const pumps = sagStands(plan, "sagPump"), whirls = sagStands(plan, "sagWhirl"), bells = sagStands(plan, "sagMission"), springs = sagStands(plan, "sagSpring"), out: CityMover[] = [];
+  const pumps = sagStands(plan, "sagPump"), whirls = sagStands(plan, "sagWhirl"), springs = sagStands(plan, "sagSpring"), out: CityMover[] = [];
   if (pumps.length) out.push({ n: pumps.length, draw(b) { sagWheel(b, 2.9, 14, [0xe8ecec, 0xd04a30], false); b.box(-1.4, 0, 0, 2.6, 0.12, 0.12, 0xd8dcdc); b.box(-3, 0, 0, 1.3, 1.5, 0.08, 0xd04a30); }, pose(t, i, p) { const P = pumps[i]; p.x = P.x; p.y = SAG_PUMP_H + 0.6; p.z = P.z; p.yaw = P.rot + Math.PI / 2 + Math.sin(t * 0.05 + i) * 0.25; p.roll = t * 1.5 + i; } });
+  const suns = sagStands(plan, "sagSun"); if (suns.length) out.push({ n: suns.length, reach: 420, draw: (b) => sagWheel(b, 9, 16, [0xff7a24, 0xffc83c, 0xe8307f, 0xffc83c], true), pose(t, i, p) { const P = suns[i]; p.x = P.x; p.y = (P.r.y as number) + 12; p.z = P.z; p.yaw = P.rot + Math.PI / 2; p.roll = t * 0.25 + i; } });
   SAG_SPIN.forEach((cols, c) => { const l = whirls.filter((w) => w.r.c === c); if (l.length) out.push({ n: l.length, reach: 130, draw: (b) => sagWheel(b, 1.25, 8, cols, true), pose(t, i, p) { const P = l[i]; p.x = P.x; p.y = CURB_H + (P.r.h as number); p.z = P.z; p.yaw = P.rot + Math.PI / 4 + Math.sin(t * 0.11 + i) * 0.5; p.roll = t * (1.6 + sagHash(i, c) * 1.6) + i; } }); });
-  for (const P of bells) out.push({ n: 2, draw(b) { b.lathe("sagBell", [[1, 0], [0.8, 0.2], [0.6, 0.6], [0.4, 0.9], [0, 1]], 0, -1.5, 0, 0.85, 1.5, 0xe0a030, 8); }, pose(t, i, p) { const c = Math.cos(P.rot), s = Math.sin(P.rot), z = 4.7, u = t % 60; p.x = P.x + s * z; p.z = P.z + c * z; p.y = (P.r.y as number) + [14.6, 18][i]; p.scale = i ? 0.8 : 1; p.yaw = P.rot; p.pitch = u < 24 ? Math.sin(t * 3 + i * 1.6) * 0.7 * Math.min(1, (24 - u) / 5) : 0; } });
   // Paper lanterns let go from the springs after dark, rising over the roofs on the warm air.
   if (springs.length) { const each = 14, LIFE = 84; out.push({ beam: true, n: springs.length * each, reach: 420, draw(b) { for (const [y0, y1, r0, r1, c] of [[-0.9, -0.3, 0.5, 0.75, 0xffc050], [-0.3, 1, 0.75, 0.6, 0xe06a14]]) for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, d = a + Math.PI / 2; b.quad([Math.cos(a) * r0, y0, Math.sin(a) * r0], [Math.cos(d) * r0, y0, Math.sin(d) * r0], [Math.cos(d) * r1, y1, Math.sin(d) * r1], [Math.cos(a) * r1, y1, Math.sin(a) * r1], c, -1); } },
     pose(t, i, p) { const S = springs[i % springs.length], k = Math.floor(i / springs.length), n = t / LIFE + k / each + sagHash(i % springs.length, 3), u = n - Math.floor(n), f = Math.floor(n) * 31 + i, a = sagHash(f, 1) * 6.28; p.x = S.x + Math.cos(a) * (3 + 26 * u) + Math.sin(t * 0.2 + i) * 1.5; p.z = S.z + Math.sin(a) * (3 + 26 * u); p.y = 2 + 58 * u; p.yaw = a + t * 0.2; p.scale = 1.15 * Math.min(1, u * 12, (1 - u) * 5); } }); }
@@ -335,13 +362,14 @@ function sagMovers(plan: CityPlan): CityMover[] {
 
 export const SAG_DRESS: CityDress = {
   draws: sagDraws,
-  trim: { lotBuilding: sagLot, shop: sagEdge, house: sagEdge, court: sagEdge, warehouse: sagEdge, podiumTower: sagEdge, dock: sagEdge, garage: sagEdge },
-  // A timber post with a lantern over the road and one at eye level.
+  trim: { lotBuilding: sagLot, shop: sagEdge, house: sagEdge, court: sagEdge, warehouse: sagWorks, podiumTower: sagEdge, dock: sagDock, garage: sagEdge },
+  // A timber post with a lantern over the road, one at eye level and a picture banner to both ways of the street.
   lamp(s, x, z, hx, hz) {
     const ux = Math.sign(hx - x), uz = Math.sign(hz - z), box = (px: number, y: number, pz: number, w: number, h: number, c: number) => s.box(px, y, pz, w, h, w, c);
     s.box(x, 3.7, z, 0.24, 7.4, 0.24, SAG_WOOD); s.span(Math.min(x, hx) - 0.08, 7.2, Math.min(z, hz) - 0.08, Math.max(x, hx) + 0.08, 7.38, Math.max(z, hz) + 0.08, SAG_WOOD);
     const lx = x + ux * 0.02 - (uz ? 0.42 : 0), lz = z - (ux ? 0.42 : 0);
     s.aux.set(0, 0, SAG_GLOWS); box(hx, 6.78, hz, 0.46, 0.66, SAG_PAPER); box(lx, 3.1, lz, 0.36, 0.55, SAG_PAPER); s.aux.set(0, 0, -1);
+    for (const e of [-1, 1]) sagArt(s, { L: 1, at: (u, n) => [x - ux * (0.8 + e * u) + uz * e * n, z - uz * (0.8 + e * u) - ux * e * n] }, SAG_SQUARES[Math.abs(Math.round(x + z)) % 4], 0, 4, 1.3, 1.3);
     box(hx, 7.15, hz, 0.66, 0.1, SAG_TURQ); box(lx, 3.42, lz, 0.5, 0.1, SAG_TURQ);
   },
   marks: sagMarks, markReach: 640, movers: sagMovers,
@@ -350,16 +378,19 @@ export const SAG_DRESS: CityDress = {
     for (const { x, z } of sagStands(plan, "sagOlla")) out.push({ x, y: 11.2, z, size: 0.9, c: 0xc8f4f0, kind: "spray" });
     return out;
   },
-  // A long blue range, and near it foothills with cactus standing on them.
+  // A long blue range, and near it foothills with cactus and white villages on them. The atmosphere dims all of it
+  // by night (atmosphere.ts), so the villages' windows are far brighter than white: white by day, lamplit after dark.
   backdrop(b, B: BackdropKit) {
     const ridge = (n: number, h0: number, h1: number, dist: number, c: number, seed: number) => {
       const H = (i: number) => h0 + (h1 - h0) * (0.35 * sagHash(i % n, seed) + 0.65 * (0.5 + 0.5 * Math.sin(i * 0.37 + seed) * Math.sin(i * 0.13)));
       for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, d = (i + 1) / n * Math.PI * 2, [x0, z0] = B.at(a, dist), [x1, z1] = B.at(d, dist), q = i % 2 ? c : shade(c, 0.93), f = [-x0, 0, -z0] as const; b.tri(x0, 0, z0, x1, 0, z1, x1, H(i + 1), z1, q, f); b.tri(x0, 0, z0, x1, H(i + 1), z1, x0, H(i), z0, q, f); }
+      return (a: number) => H(Math.floor(a / Math.PI / 2 * n + n) % n);
     };
-    ridge(84, 50, 185, B.R + 320, B.haze(0x5a62a8, 0.3), 1); ridge(72, 30, 92, B.R + 180, B.haze(0x8a5f9a, 0.22), 4); ridge(64, 12, 40, B.R + 60, B.haze(0xb9744a, 0.15), 7);
-    for (let i = 0; i < 46; i++) {
-      const a = B.rnd() * Math.PI * 2, [x, z] = B.at(a, B.R - 30), h = 34 + B.rnd() * 30, w = h * 0.06, c = B.haze(0x2f6a4c, 0.12), ux = -Math.sin(a), uz = Math.cos(a), up = (u0: number, u1: number, y0: number, y1: number) => { const A = [x + ux * u0, z + uz * u0], C = [x + ux * u1, z + uz * u1], f = [-x, 0, -z] as const; b.tri(A[0], y0, A[1], C[0], y0, C[1], C[0], y1, C[1], c, f); b.tri(A[0], y0, A[1], C[0], y1, C[1], A[0], y1, A[1], c, f); };
-      up(-w, w, 0, h); up(-w * 4, 0, h * 0.4, h * 0.4 + w * 1.4); up(-w * 4, -w * 2.6, h * 0.4, h * 0.74); up(0, w * 4, h * 0.3, h * 0.3 + w * 1.4); up(w * 2.6, w * 4, h * 0.3, h * 0.62);
-    }
+    // (An upright panel at angle a, u across and y up.)
+    const up = (a: number, dist: number, u0: number, u1: number, y0: number, y1: number, c: number) => { const [x, z] = B.at(a, dist), ux = -Math.sin(a), uz = Math.cos(a), P = (u: number, y: number) => [x + ux * u, y, z + uz * u] as const, f = [-x, 0, -z] as const; b.tri(...P(u0, y0), ...P(u1, y0), ...P(u1, y1), c, f); b.tri(...P(u0, y0), ...P(u1, y1), ...P(u0, y1), c, f); };
+    ridge(84, 50, 185, B.R + 320, B.haze(0x5a62a8, 0.3), 1); ridge(72, 30, 92, B.R + 180, B.haze(0x8a5f9a, 0.22), 4); const hill = ridge(64, 12, 40, B.R + 60, B.haze(0xb9744a, 0.15), 7);
+    for (let i = 0; i < 46; i++) { const a = B.rnd() * Math.PI * 2, h = 34 + B.rnd() * 30, w = h * 0.06; for (const [u0, u1, y0, y1] of [[-1, 1, 0, 1], [-4, 0, 0.4, 0.484], [-4, -2.6, 0.4, 0.74], [0, 4, 0.3, 0.384], [2.6, 4, 0.3, 0.62]]) up(a, B.R - 30, u0 * w, u1 * w, y0 * h, y1 * h, B.haze(0x2f6a4c, 0.12)); }
+    const lamp = [new THREE.Color(14, 6, 1), new THREE.Color(14, 9, 2.4)] as unknown as number[];
+    for (let i = 0; i < 30; i++) for (let k = 0, a0 = i / 30 * Math.PI * 2 + B.rnd() * 0.1; k < 9; k++) { const a = a0 + (k % 5 - 2 + (k > 4 ? 0.5 : 0)) * 0.021, y = k > 4 ? 12 : 0, h = 9 + B.rnd() * 5; if (y + h > hill(a) + 3) continue; up(a, B.R + 50 - y / 2, -8, 8, 0, y + h, B.haze(k % 3 ? 0xf4ead8 : 0xe0b080, 0.1)); for (const u of [-4, 3.5]) up(a, B.R + 42 - y / 2, u - 1.7, u + 1.7, y + 3, y + 7, lamp[(i + k) % 2]); }
   },
 };
