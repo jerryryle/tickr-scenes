@@ -36,8 +36,8 @@ const TOWERS = ([
 TOWERS.forEach(([x, z], i) => D.addToStreet(null, "sclTower", [x, z, 0], { c: i }));
 
 // ---- over the streets -----------------------------------------------------------------------------
-// The truck's busiest streets carry a white gateway or a string each, and a long one carries both. The
-// cable line's streets and the shore road stay open.
+// A third of the truck's busiest streets carry a white gateway. Valley Ave, the main shopping street, alone has
+// strings over it. The cable line's streets and the shore road stay open.
 const open = (tags: { cable?: boolean; scenic?: boolean }) => tags.cable || tags.scenic;
 let gates = 0;
 // (A place between the street's trees, or else one that takes a tree's.)
@@ -46,7 +46,7 @@ D.busiest(260).forEach(([st], i) => {
   if (open(st.tags) || st.len < 46) return;
   const gate = gates < 46 && i % 3 === 0 ? span(st.id, st.len * 0.5, { r: 0.65, reach: 16 }) : null;
   if (gate) D.addToStreet(st.id, "sclGate", gate.at, { half: cm(gate.half), c: gates++ });
-  for (const u of gate ? (st.len > 92 ? [0.22] : []) : st.len > 92 ? [0.3, 0.7] : [0.5]) { const q = span(st.id, st.len * u, { r: 0.15, reach: 12 }); if (q) D.addToStreet(st.id, "sclString", q.at, { half: cm(q.half), kind: (i + (u > 0.5 ? 1 : 0)) % 2 }); }
+  if (st.name === "Valley Ave") for (const u of gate ? (st.len > 92 ? [0.22] : []) : st.len > 92 ? [0.3, 0.7] : [0.5]) { const q = span(st.id, st.len * u, { r: 0.15, reach: 12 }); if (q) D.addToStreet(st.id, "sclString", q.at, { half: cm(q.half), kind: (i + (u > 0.5 ? 1 : 0)) % 2 }); }
 });
 
 // ---- before the houses ----------------------------------------------------------------------------
@@ -65,26 +65,41 @@ for (const b of D.blocks) {
 }
 
 // ---- on the pavements -----------------------------------------------------------------------------
+// Boats stand only within 100 m of the cliff, where the ground is level under the whole keel.
+// (The cliff is at the first block from the west within 40 m along it, since a street here is on no block.)
+const shoreAt = (z: number) => Math.min(...[-40, -20, 0, 20, 40].map((d) => { let w = -700; while (w < 0 && !D.onLand(w, z + d)) w += 5; return w; }));
+const ashore = (x: number, z: number) => x - shoreAt(z) < 100;
+const level = (x: number, z: number, rot: number) => { const h = (t: number) => D.plan.ground.at(x + Math.cos(rot) * t, z - Math.sin(rot) * t); return Math.max(...[-1.6, -0.8, 0.8, 1.6].map((t) => Math.abs(h(t) - h(0)))) < 0.08; };
+// A third of the shops are cafés, with a table or two before them: an even `ground` gives one its painted arches
+// (sclShop). Pots stand before houses and shops, and not on a block that has works, a dock, a shed or containers.
+const heavy = (r: Recipe) => ["dock", "shed", "containers"].includes(r.k) || (r.k === "lotBuilding" && r.use === "works");
+const cafeAt = (b: (typeof D.blocks)[number], f: number, x: number, z: number) => b.recipes.find((r) => {
+  if (r.k !== "lotBuilding" || r.use !== "shop" || !r.at || b.b.sides[r.side as number] !== f) return false;
+  const [ox, oz, h] = r.at, u = (x - ox) * Math.cos(h) - (z - oz) * Math.sin(h), [x0, z0, x1] = r.rect as number[];
+  return u > x0 + 1 && u < x1 - 1 && D.rand(ox + x0, oz + z0, 5) < 0.34;
+});
 for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(b.id)) {
   const st = G.streets[f >> 1];
   if (!near.has(st.id)) continue;
   const shops = b.recipes.some((r) => r.k === "lotBuilding" && r.use === "shop" && b.b.sides[r.side as number] === f), foot = Math.abs(b.z) > 430;
   const put = (k: string, l: [number, number, number, number][]) => { for (const [x, z, rot] of l) D.addToStreet(st.id, k, [x, z, rot], { c: c++ % 20 }); };
-  if (foot && !shops) put("sclBoat", D.kerbSpots(f, { r: 1.45, max: 1, out: 1.5 }));
-  if (shops) put("sclCafe", D.kerbSpots(f, { r: 1, every: 14, max: 3, out: 1.2 }));
-  put("sclPots", D.kerbSpots(f, { r: 0.6, every: 30, max: 2, out: 0.75 }));
+  if (foot && !shops) put("sclBoat", D.kerbSpots(f, { r: 1.45, max: 1, out: 1.5 }).filter(([x, z, rot]) => ashore(x, z) && level(x, z, rot)));
+  if (shops) put("sclCafe", D.kerbSpots(f, { r: 1, every: 7, max: 12, out: 1.2 }).filter(([x, z]) => { const r = cafeAt(b, f, x, z); if (r) r.ground = 2; return !!r; }));
+  if (!b.recipes.some(heavy)) put("sclPots", D.kerbSpots(f, { r: 0.6, every: 30, max: shops ? 2 : 1, out: 0.75 }));
 }
+// The docks with a painted sea are far enough apart that no view holds two.
+const SEAS = [[-614, -631], [-290, -720], [-514, 560]];
 // (A dock's canopy is drawn by chance, so it is looked for over the platform's edge.)
 const canopy = (r: Recipe) => { const L = r.L as DockLayout, [ox, oz, rot] = r.at!, [x, z] = frameApply({ ox, oz, rot }, ...frontPt(L.side, L.a0 + 3.3, L.edge - 0.2)); return D.topAt(x, z) - D.plan.ground.at(x, z) > 4; };
-for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "dock" && !garage(r.at![0], r.at![1])) D.addToBlock(b.id, "sclDock", r.at as Place, { L: r.L, top: D.roof(b.id)?.y ?? 0, ...(canopy(r) ? { can: 1 } : {}) });
+for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "dock" && !garage(r.at![0], r.at![1])) D.addToBlock(b.id, "sclDock", r.at as Place, { L: r.L, top: D.roof(b.id)?.y ?? 0, ...(canopy(r) ? { can: 1 } : {}), ...(SEAS.some(([x, z]) => Math.hypot(x - r.at![0], z - r.at![1]) < 5) ? { sea: 1 } : {}) });
 
 // ---- the parks ------------------------------------------------------------------------------------
 // The headland's church and windmills are landmarks (seacliff-dress.ts SCL_CHURCH, SCL_MILLS): their
-// ground is cleared of trees. Round them, and over the valley's park, stand chapels, lavender, broom,
-// boats and café tables. Each piece is an outskirts recipe, which stands at the ground under it.
+// ground is cleared of trees. Round them, and over the valley's park, stand chapels, lavender, broom
+// and, by the sea, boats. Each piece is an outskirts recipe, which stands at the ground under it.
 // (Each piece's outline in its own frame, x0, z0, x1 and z1, and whether it is as tall as a tree's crown.)
 type Box = [x0: number, z0: number, x1: number, z1: number, tall: boolean];
-const BOXES: Record<string, (k: number) => Box> = { sclChapel: (k) => [-3 * k, -3.7 * k, 3 * k, 8 * k, true], sclRows: () => [-3.6, -3.4, 4.2, 3.4, false], sclBoat: () => [-1.75, -0.65, 1.75, 0.65, false], sclCafe: () => [-1.25, -1.25, 1.25, 1.25, false] };
+const BOXES: Record<string, (k: number) => Box> = { sclChapel: (k) => [-3 * k, -3.7 * k, 3 * k, 8 * k, true], sclRows: () => [-3.6, -3.4, 4.2, 3.4, false], sclBoat: () => [-1.75, -0.65, 1.75, 0.65, false] };
 const TOWER: Box = [-3.05, -3.05, 3.05, 3.05, true], boxes: [number, number, number, ...Box][] = [[...SCL_CHURCH, ...BOXES.sclChapel(1.75)], [...SCL_CHURCH, -12.05, -5.05, -5.95, 1.05, true], ...SCL_MILLS.map(([x, z, a]): [number, number, number, ...Box] => [x, z, a, -3.5, -5.3, 4.5, 5.3, true]), ...TOWERS.map(([x, z]): [number, number, number, ...Box] => [x, z, 0, ...TOWER])];
 const taken: [number, number, number][] = [[SCL_CHURCH[0], SCL_CHURCH[1], 17], ...SCL_MILLS.map(([x, z]): [number, number, number] => [x, z, 7]), ...TOWERS.map(([x, z]): [number, number, number] => [x, z, 4.5])];
 const PARKS: [number, number, number, number][] = [[-600, -34, -448, 40], [8, -34, 78, 40]];
@@ -95,8 +110,7 @@ for (const [x0, z0, x1, z1] of PARKS) for (let x = x0 + 5, i = 0; x < x1 - 4; x 
   const q = D.rand(x, z, 3), px = x + (q - 0.5) * 4, pz = z + (D.rand(x, z, 4) - 0.5) * 3;
   if (!bare(px, pz, 3.4)) continue;
   if (q < 0.5) lawn("sclRows", px, pz, 0, 4.2, { w: 7.2, d: 5.1, c: q < 0.16 ? 1 : 0 });
-  else if (q < 0.66) lawn("sclBoat", px, pz, q * 40, 2.5, { c: i % 20 });
-  else if (q < 0.86) lawn("sclCafe", px, pz, q * 9, 2, { c: i % 20 });
+  else if (q < 0.55 && ashore(px, pz)) { const rot = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => q * 40 + k * Math.PI / 8).find((a) => level(px, pz, a)); if (rot !== undefined) lawn("sclBoat", px, pz, rot, 2.5, { c: i % 20 }); }
 }
 // Every stock car and tree stays but the trees that run through one of these: a tall one by the tree's crown, a
 // low one by its trunk.
@@ -105,17 +119,17 @@ D.edit((r, w) => {
   const [ox, oz, rot] = r.at!, [x, z] = frameApply({ ox, oz, rot }, r.x as number, r.z as number);
   return !boxes.some(([a, b, h, x0, z0, x1, z1, tall]) => { const c = Math.cos(h), s = Math.sin(h), u = (x - a) * c - (z - b) * s, v = (x - a) * s + (z - b) * c; return Math.hypot(Math.max(x0 - u, 0, u - x1), Math.max(z0 - v, 0, v - z1)) < (tall ? r.r as number : 0.25); });
 });
-// A shop whose arcade a double delivery door opens in has a wider pier there (sclShop): it is marked by its `ground`.
+// A shop whose arcade a double delivery door opens in has a wider pier there (sclShop): it is marked by an odd `ground`.
 for (const b of D.blocks) if (b.b.inCity && !b.b.water) {
   const doors = kerbDoors(D.plan, b.b.kx, b.b.kz).filter((d) => d?.wide) as { x: number; z: number }[];
   for (const r of b.recipes) if (r.k === "lotBuilding" && r.use === "shop" && r.at) {
     const [x0, z0, x1] = r.rect as number[], [ox, oz, rot] = r.at, n = Math.max(1, Math.round((x1 - x0) / BAY)), [x, z] = frameApply({ ox, oz, rot }, x0 + (x1 - x0) * (n > 1 ? Math.round(n / 2) / n : 0.5), z0);
-    if (doors.some((d) => Math.hypot(d.x - x, d.z - z) < 1.5)) r.ground = 1;
+    if (doors.some((d) => Math.hypot(d.x - x, d.z - z) < 1.5)) r.ground = (r.ground as number || 0) + 1;
   }
 }
 
 // ---- the rim ---------------------------------------------------------------------------------------
-// The field side of the roads round the town: garden walls with lit gates, lavender, broom and painted boats
+// The field side of the roads round the town: garden walls with lit gates, lavender and broom
 // behind them, a chapel now and then, and a bell tower or two. North Road keeps them to its west end, away from the view the
 // truck has as it arrives by the north gate, the town's dearest. Nothing stands within 13 m of a road out.
 const out = G.streets.filter((s) => !s.inCity), mills = SCL_MILLS.map(([x, z]) => [x, z]);
@@ -131,9 +145,9 @@ for (const st of D.streets) {
     };
     const q = rim % 8;
     if (q === 3) put("sclChapel", 0, 15, 9, 0, { size: 1.1, c: rim % 4 });
-    else if (q === 6) { put("sclBoat", -3, 3, 2, 0.4, { c: rim % 20 }); put("sclRows", 1, 9, 4.5, 0, { w: 9.6, d: 5.1, c: 1 }); }
+    else if (q === 6) put("sclRows", 1, 9, 4.5, 0, { w: 9.6, d: 5.1, c: 1 });
     else if (rim % 24 === 13) put("sclTower", 0, 14, 4.5, 0, { c: [1, 4, 6][Math.floor(rim / 24) % 3] });
-    else { put("sclYard", 0, 1.2, 6, 0, { side: 0, rect: [-5.5, 2.2, 5.5, 8], c: rim * 7 % 420 }); if (q % 2) put("sclRows", 0, 7, 5, 0, { w: 9.6, d: 3.4, c: 0 }); else put("sclBoat", 4, 5.5, 2, -0.5, { c: rim % 20 }); }
+    else { put("sclYard", 0, 1.2, 6, 0, { side: 0, rect: [-5.5, 2.2, 5.5, 8], c: rim * 7 % 420 }); if (q % 2) put("sclRows", 0, 7, 5, 0, { w: 9.6, d: 3.4, c: 0 }); }
   }
 }
 

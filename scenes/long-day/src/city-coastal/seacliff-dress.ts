@@ -5,11 +5,11 @@
 import type { CityDress } from "../citydress.ts";
 import { moverBeam } from "../citymovers.ts";
 import { stringAcross } from "../citystrings.ts";
-import type { Recipe, Trim } from "../contents.ts";
+import type { Recipe } from "../contents.ts";
 import { DC, overhead, pavementObstacle } from "../decor.ts";
 import { BAY, facadeBox } from "../facade.ts";
 import { panelTile } from "../facadetiles.ts";
-import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockUsedBays } from "../facilities.ts";
+import { DOCK_PLATFORM, dockDoorH } from "../facilities.ts";
 import type { DockLayout } from "../facilities.ts";
 import type { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
@@ -28,7 +28,7 @@ const sclPick = <T>(rnd: SclRnd, l: readonly T[]) => l[Math.floor(rnd() * l.leng
 function sclGlow(s: Batch, fn: () => void, tag = -2) { s.aux.set(0, 0, tag); fn(); s.aux.set(0, 0, -1); }
 // The pieces of the painted sheet (src_world/art/panel-coastal-seacliff.ts): each one's place, in pixels.
 const SCL_PICS = {
-  shutBlue: [0, 0, 44, 50], arch: [47, 1, 26, 50], doorBlue: [76, 0, 34, 56], doorTeal: [112, 0, 34, 56], shutTeal: [148, 0, 44, 50], sun: [194, 0, 56, 56],
+  shutBlue: [0, 0, 44, 50], arch: [47, 1, 26, 50], doorBlue: [76, 0, 34, 56], doorTeal: [112, 0, 34, 56], shutTeal: [148, 0, 44, 50],
   pots: [0, 57, 60, 54], fruit: [62, 57, 60, 54], cafe: [124, 57, 60, 54], fish: [186, 57, 34, 26], boat: [222, 57, 34, 26], jar: [186, 85, 34, 26], cup: [222, 85, 34, 26],
   sea: [0, 113, 150, 39], name: [152, 113, 104, 22],
 } as const;
@@ -122,7 +122,7 @@ function sclWash(s: Batch, x0: number, x1: number, z: number, y: number, rnd: Sc
 }
 
 // ---- houses and shops -----------------------------------------------------------------------------
-// The windows of a wall, with a painted tile here and there in place of one: side i of b, its storey's floor at y, one every `every` m clear of `keep` (a door's place).
+// The windows of a wall: side i of b, its storey's floor at y, one every `every` m clear of `keep` (a door's place).
 function sclWindows(s: Batch, b: Rect, i: number, y: number, every: number, shut: SclPic, rnd: SclRnd, keep = NaN) {
   const len = i % 2 ? b.z1 - b.z0 : b.x1 - b.x0, n = Math.floor((len - 0.5) / every);
   for (let k = 0; k < n; k++) {
@@ -130,7 +130,7 @@ function sclWindows(s: Batch, b: Rect, i: number, y: number, every: number, shut
     if (Math.abs(x - keep) < 1.75) continue;
     const q = rnd();
     const lit = q * 7 % 1 < 0.8;
-    if (q > 0.82) sclPic(s, x, y + 0.95, z, nx, nz, 1.7, q > 0.91 ? 1.3 : 1.7, q > 0.955 ? "fish" : q > 0.91 ? "boat" : "sun", true); else if (i % 2 || q < 0.22) sclPic(s, x, y + 0.75, z, nx, nz, 0.95, 1.85, "arch", lit); else sclPic(s, x, y + 0.6, z, nx, nz, 1.85, 2.1, shut, lit);
+    if (i % 2 || q < 0.22) sclPic(s, x, y + 0.75, z, nx, nz, 0.95, 1.85, "arch", lit); else sclPic(s, x, y + 0.6, z, nx, nz, 1.85, 2.1, shut, lit);
   }
 }
 // What stands on a roof r at y: a dome, a vault, tiles, or a terrace with a pergola, a parasol or washing.
@@ -178,10 +178,10 @@ function sclShop(s: Batch, R: Recipe, b: Rect, rnd: SclRnd) {
   const y0 = CURB_H, up = floors > 1 ? Math.max(3, Math.min(d - 1.6, d * 0.8)) : d, y1 = sclCube(s, b, y0, 4.2, wall, roof);
   // The arcade, lit after dark, with a striped awning over each arch or a lantern between them. Its piers
   // are a door wide, since the shop's own door stands on the one in the middle.
-  const n = Math.max(1, Math.round(w / BAY)), aw = w / n - 1.16, k = rnd(), goods = sclPick(rnd, ["pots", "fruit", "cafe"] as const), cut = R.ground ? 0.82 : 0, stripe = sclPick(rnd, [blue, 0xe0a83a, blue, 0xd0483a]), awn = k < 0.62;
+  const n = Math.max(1, Math.round(w / BAY)), aw = w / n - 1.16, k = rnd(), goods = R.ground as number > 1 ? "cafe" : sclPick(rnd, ["pots", "fruit"] as const), cut = R.ground as number % 2 ? 0.82 : 0, stripe = sclPick(rnd, [blue, 0xe0a83a, blue, 0xd0483a]), awn = k < 0.62;
   const pier = Math.round(n / 2);
   for (let i = 0; i < n; i++) {
-    // (A double door, which the script marks with a `ground`, needs a wider pier: the arch on either side of it is narrower.)
+    // (A double door, which the script marks with an odd `ground`, needs a wider pier: the arch on either side of it is narrower.)
     const q = i === pier ? 1 : i === pier - 1 ? -1 : 0, x = b.x0 + (i + 0.5) * w / n + q * cut / 2, a = aw - (q ? cut : 0);
     if (cut && n < 2) break;
     sclArched(s, x, y0, b.z0 - 0.04, 0, -1, a, 3.55, goods, true);
@@ -192,7 +192,6 @@ function sclShop(s: Batch, R: Recipe, b: Rect, rnd: SclRnd) {
   // A sign hung out over the pavement.
   const sx = k * 13 % 1 < 0.5 ? b.x0 + 0.25 : b.x1 - 0.25, sg = sclPick(rnd, ["fish", "boat", "jar", "cup"] as const);
   s.box(sx, y0 + 4.72, b.z0 - 0.75, 0.07, 0.07, 1.5, SCL_WOOD); for (const q of [-1, 1]) sclPic(s, sx + q * 0.04, y0 + 3.62, b.z0 - 0.8, q, 0, 1.35, 1.05, sg, true);
-  for (const i of [1, 3]) if (d > 8) { const [x, z, nx, nz] = sclSide(b, i, 0, 0.03); sclPic(s, x, y0 + 1.1, z, nx, nz, Math.min(8, d - 2), Math.min(8, d - 2) * 0.26, "sea", true); }
   if (floors === 1) { if (rnd() < 0.5) sclBloom(s, b.x0 + w * rnd(), y1 + SCL_PAR + 0.2, b.z0, 0, -1, 0.9, bloom, rnd); sclTop(s, b, y1, wall, rnd, blue, true); return; }
   const u: Rect = { x0: b.x0 + 0.02, x1: b.x1 - 0.02, z0: b.z1 - up, z1: b.z1 - 0.02 }, h = (floors - 1) * 3.2;
   const y2 = sclCube(s, u, y1, h, wall, roof);
@@ -273,26 +272,17 @@ function sclBoat(r: Recipe, _g: Batch, s: Batch, rnd: SclRnd) {
   for (let i = 0; i < 3; i++) s.ico(-1 + i * 0.8, y + 0.95, (i % 2 ? 0.12 : -0.12), 0.4, SCL_BLOOMS[(c + i) % 5], 0.8, rnd() * 6);
   s.cyl(L - 0.45, y + 1.35, 0, 0.04, 1.2, SCL_WOOD, 4); sclLantern(s, L - 0.45, y + 2, 0, 0.9, hull);
 }
-// A dock's wall: painted seas over its shut doors, a tiled sun and lanterns between them (L: its layout; `top`: its roof).
+// A dock's wall: lanterns between its doors and the town's name at one end of it, on the edge of its canopy or on
+// the wall. A few docks have a painted sea (`sea`) at the other end. (L: its layout; `top`: its roof.)
 function sclDock(r: Recipe, _g: Batch, s: Batch) {
-  const L = r.L as DockLayout, side = L.side, P = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), at = (a: number, n: number) => frontPt(side, a, n), [p0, p1] = [at(20, 0), at(20, -1)], nx = p1[0] - p0[0], nz = p1[1] - p0[1], top = r.top as number;
+  const L = r.L as DockLayout, side = L.side, P = DOCK_PLATFORM, H = dockDoorH(L), at = (a: number, n: number) => frontPt(side, a, n), [p0, p1] = [at(20, 0), at(20, -1)], nx = p1[0] - p0[0], nz = p1[1] - p0[1], top = r.top as number;
   L.bays.forEach((b, i) => {
-    const [x, z] = at(b, L.wall - 0.16); if (!used.includes(i)) sclPic(s, x, P + 0.1, z, nx, nz, Math.min(2.7, dw * 1.7), Math.min(2.7, H - 0.2), i % 2 ? "sun" : "doorBlue", true);
     if (b + 2.3 < L.a1) { const [lx, lz] = at(b + 2.31, L.wall - 0.4); sclLantern(s, lx, P + H + 0.2, lz, 1.4, SCL_BLUES[i % 4]); }
   });
-  // (On a dock with a canopy the town's name is on boards along the canopy's edge, and the seas are over it.)
-  const row = (n: number, y: number, h: number, w: number, name: number) => { for (let a = L.a0 + w / 2 + 0.5, i = 0; a + w / 2 < L.a1 && (i < 2 || !L.deep); a = L.deep ? 60 - a : a + w + 1.4, i++) { const [x, z] = at(a, n); sclPic(s, x, y, z, nx, nz, w, h, sclHash(L.look * 991, i) < name ? "name" : "sea", true); } };
+  const sign = (a: number, n: number, y: number, w: number, h: number, k: SclPic) => { const [x, z] = at(a, n); sclPic(s, x, y, z, nx, nz, w, h, k, true); };
   const y = P + (r.can ? 5.2 : H + 0.9), h = Math.min(3.3, top - y - 0.5);
-  if (h > 1.2) row(L.wall - 0.21, y, h, h * 3.85, r.can ? 0 : 0.3);
-  if (r.can) row(L.edge - 0.56, P + 4, 1.4, 6.6, 1);
-}
-// Painted seas on the walls of a works, a shed or a dock, lit after dark: high over the doors of its front, and from
-// 1 m up on the others, where a camera at the kerb sees them. Side `skip` has its own.
-function sclMural(s: Batch, t: Trim, skip: number) {
-  for (let i = 0; i < 4; i++) {
-    const len = i % 2 ? t.z1 - t.z0 : t.x1 - t.x0, h = Math.min(4.2, t.top - 3.7, (len - 1) / 3.85), w = h * 3.85, n = Math.floor((len - 1) / (w + 1.5)) || 1;
-    if (i !== skip && h > 1.4) for (let k = 0; k < n; k++) { const [x, z, nx, nz] = sclSide(t, i, (k + 0.5 - n / 2) * len / n, 0.11); sclPic(s, x, i === t.front ? t.top - h - 0.45 : 1, z, nx, nz, w, h, "sea", true); }
-  }
+  if (r.can) sign(L.a0 + 3.8, L.edge - 0.56, P + 4, 6.6, 1.4, "name"); else if (h > 1.2) sign(L.a0 + h * 2.36 + 0.5, L.wall - 0.21, y, h * 4.72, h, "name");
+  if (r.sea && h > 1.2) sign(L.a1 - h * 1.925 - 0.5, L.wall - 0.21, y, h * 3.85, h, "sea");
 }
 // A chapel: a vaulted nave with a bell gable over its door, and a blue dome behind. It faces local -z.
 function sclChapel(s: Batch, k: number, blue: number, y0 = 0) {
@@ -372,10 +362,6 @@ const SCL_RINGS: [x: number, z: number, y: number, r: number][] = [[-640, 57, 78
 export const SCL_DRESS: CityDress = {
   building(s, R, b, rnd) { if (R.use === "shop") sclShop(s, R, b, rnd); else sclHouse(s, R, b, rnd); },
   lamp: sclLamp,
-  trim: {
-    lotBuilding: (r, _g, s, _rnd, t) => { if (r.use === "works") sclMural(s, t, -1); },
-    dock: (_r, _g, s, _rnd, t) => sclMural(s, t, t.front), shed: (_r, _g, s, _rnd, t) => sclMural(s, t, -1),
-  },
   draws: {
     sclYard,
     sclGate,

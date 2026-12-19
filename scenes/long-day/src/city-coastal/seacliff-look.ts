@@ -31,7 +31,7 @@ export const SCL_FIELDS: Record<string, string[]> = {
   sclGate: ["half", "c"],           // a white gateway over a street
   sclString: ["half", "kind"],      // pennants (0) or lanterns (1) across a street
   sclPots: ["c"], sclCafe: ["c"], sclBoat: ["c"],   // pots, a table under a parasol and a painted boat on a pavement
-  sclDock: ["L", "top", "can"],     // a dock's painted wall: its layout, its roof's height, and 1 for a canopy over its doors
+  sclDock: ["L", "top", "can", "sea"],   // a dock's wall: its layout, its roof's height, 1 for a canopy over its doors and 1 for a painted sea
   sclChapel: ["size", "c"],         // a small chapel
   sclRows: ["w", "d", "c"],         // rows of lavender (0) or broom (1)
   sclRail: ["c"],                   // a lantern on the sea wall
