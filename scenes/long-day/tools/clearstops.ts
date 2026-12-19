@@ -45,7 +45,8 @@ else if (csDoors) {
   let changed = 0, doors = 0, kept = 0, dirty = false;
   const blocks = file.blocks.map((b) => ({ ...b }));
   bare.graph.blocks.forEach((B, i) => {
-    const own = file.blocks[i].doors, has = fileDoorsOf(bare, B.kx, B.kz), now = has ?? [];
+    // (A river block lists none, though houseboats lie along it.)
+    const own = file.blocks[i].doors, has = B.water ? undefined : fileDoorsOf(bare, B.kx, B.kz), now = has ?? [];
     // (A facility block with none listed that now has some, as one whose site has become a kerb
     // stop, gets them added at its line's end.)
     if (!own) {

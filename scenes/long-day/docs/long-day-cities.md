@@ -711,6 +711,35 @@ A look that lists its trees' kinds has every tree's kind drawn afresh, which mov
 `GRY_LOOK` leaves them out. More than 110 m away a chunk is drawn without its pictures' details, nets and pots
 (`Batch.fineFrom` in `src/geom.ts`).
 
+#### Rainier Bay
+
+Rainier Bay is a town of cherry trees and painted houses under one white mountain, with a market hall at
+its busiest corner, a flower farm beside Market Ave and seaplanes over its avenues. Most of its walls are
+plain. Its drawing is in `src/city-port/rainier-bay-dress.ts` and its placing in
+`tools/dress/port-rainier-bay.ts`.
+
+1. **The mountain** stands due south, where the avenues point. Its snow is in `BackdropKit.glow` too, which
+   turns it rose as the sun sets. `BackdropKit.glowNight` then dims it to a faint cool tone for the night.
+2. **Trees.** The script gives every tree a place in the look's list of six colours: three cherries, a red
+   maple and two greens. The order is the same in each season's list, so a cherry stays a cherry when it
+   turns red in autumn and stands bare in winter. Every broad tree of the stock city is broad.
+3. **Fronts.** Trim dresses the stock buildings where they stand, so no door moves. A house has a porch, lit warm
+   along its edge after dark, with a lantern beside its door, and a shop has a striped awning. One shop in four has a painted sign on its
+   roof's edge, and one in four has a painted window. One works in four has a large picture on a side wall.
+4. **Docks** have a picture on one shut door that no truck uses.
+5. **The Market Hall** (`raiHall`) stands on block 357 in place of a park. The script lists the doors of the
+   four pavilions that stood there with `raiDoor`, so its deliveries are as they were. Its clock tower is a
+   landmark of its own. The market stalls (`raiStall`) and the strings of lanterns (`raiString`) are near it.
+6. **The river.** Houseboats (`raiBoat`) and moored seaplanes (`raiPlane`) lie along both quays, and a few
+   racks of canoes stand near the water. `CityDress.moorings` says that a city's recipes moor its boats, so
+   that none of the usual ones lies in the same water.
+7. **Landmarks.** One pair of leaping fish (`raiFish`) spans the street at the South Gate, where a visit comes
+   in. The hall's clock tower, a Ferris wheel at the east end of 6th St, a seaplane on a mast and an octopus
+   in a top hat stand where the truck's recorded drives (`tools/dress/kit.ts` `use`) have the most of their
+   way ahead in plain sight of them.
+8. **Movers.** Two seaplanes fly one closed way along the river, Market Ave and 6th St and out over the sea,
+   and the wheel turns.
+
 #### Seacliff's white town
 
 Seacliff is dressed as a whitewashed town with blue doors and domes, and its ordinary streets carry the

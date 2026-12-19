@@ -48,6 +48,7 @@ export interface CityDress {
   marksFog?: boolean;   // in fog weather they fade with the streets round them, not at their own reach
   movers?(plan: CityPlan): CityMover[];
   smoke?(plan: CityPlan): SmokeSource[];
+  moorings?: boolean;   // its rivers' boats are its own recipes, so none of the usual ones is moored (city.ts riverBoats)
   // Its houses and shops in place of the stock walls and roofs: the building of recipe R, a lotBuilding
   // of use "house" or "shop" or a hillHouse, on b in the recipe's frame. It fronts on b.z0, with its
   // door where the stock one has it (city.ts paintedDoorX; a hillHouse's main door is on b.z1's side).
@@ -77,6 +78,7 @@ export interface BackdropKit {
   snow: boolean;   // whether snow lies in the visit (climate.ts snowCover)
   glow: Batch;   // what shines after dark, added to what is behind it; drawn only then, as one more call
   fog(): void;   // has the skyline fade in fog
+  glowNight(r: number, g: number, b: number): void;   // what the glow is multiplied by once dusk is over
 }
 
 export const CITY_DRESS: Record<string, CityDress> = {
