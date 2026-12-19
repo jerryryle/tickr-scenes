@@ -25,11 +25,11 @@ export const PUG_FIELDS: Record<string, string[]> = {
   pugGate: ["half", "top"],                 // a log gateway across a street, and what stands on it
   pugBridge: ["half"],                      // two tree houses with a rope bridge across the street
   pugFlume: ["half"],                      // a log flume over a street
-  pugRun: ["i", "up"],                     // a leaping salmon of the Salmon Run, by its place along it, and whether it leaps along the face
+  pugPaint: ["kind", "k2"],                 // a cut-out painted on the pavement, and its size
   pugFeet: [],                              // the feet of the Great Gate, on the pavements
   pugString: ["half"],                      // lanterns across a street between two logs
   pugCarving: ["kind", "size"],             // a chainsaw carving on a stump, and its size
   pugHut: ["c"],                            // a small fire lookout on legs
   pugLogs: ["n", "rows", "deep"],           // a log deck, its cut ends to the street
-  pugFern: ["n"],                           // ferns and mushrooms along a lot's edge
+  pugFern: ["n"],                           // ferns along a lot's edge
 };

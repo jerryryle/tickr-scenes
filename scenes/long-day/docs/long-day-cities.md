@@ -394,13 +394,18 @@ the roof and a screened ground floor (`CityDress.garage`), with three cars. Left
 are the usual ones, as they are in every city but Red Rock, whose garages stand empty.
 
 **Puget Point** is a forest that people built among. Firs up to 32 m tall take the places of its
-trees, and some carry lanterns, a spiral of lights or a tree house. Its houses have log trim, its
-workshops have log footings and saw blades that glow after dark, and log gateways, rope bridges and
-log flumes cross its busiest streets. Its carvings are plain chainsaw carvings of single bears, salmon
-and owls; the town has no totem poles and no other Native designs. Five stretches of street have a mix
+trees, and some carry lanterns, a spiral of lights or a tree house. Its houses have log trim, its shops have
+moss porches and hanging signs, and its workshops have log footings and saw blades that glow after
+dark. Log gateways, rope bridges and log flumes cross its busiest streets. Painted boards with cut-out
+pictures that glow after dark hang 1 to 3 m up on its shop fronts, side walls and halls, and on the
+shut doors beside a dock's working bay, since a camera at the kerb sees little of a wall above that. Its carvings are plain chainsaw carvings of single bears, salmon
+and owls; the town has no totem poles and no other Native designs. Four stretches of street have a mix
 of pieces of their own (`pugArea` in `tools/dress/port-puget-point.ts`): Timber Street on Spruce Avenue,
-the sawmill, the log yard on 12th Street, the fir walk on 7th Street and the Salmon Run on Mission
-Avenue. Pavement firs have bare trunks to 7.5 m, so that a camera beside the truck looks under their
+the sawmill, the log yard on 12th Street and the fir walk on 7th Street. Its landmarks are the Great
+Gate, a fire lookout and four sawmill burners, each where the truck most often drives towards it with
+nothing between. Twelve giants, which are carved owls, carved bears and lit firs up to 130 m tall, stand
+among the hills of its backdrop at the ends of its usual street directions, and the hills are dotted
+with cabin lights. Pavement firs have bare trunks to 7.5 m, so that a camera beside the truck looks under their
 boughs, and the low conifers that stood there are gone for the same reason.
 
 **What a glance shows.** `make glance CITY=<id>` renders 24 moments spread over visits from several
