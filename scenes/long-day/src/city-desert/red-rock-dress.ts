@@ -16,7 +16,7 @@ import { BAY } from "../facade.ts";
 import { panelTile } from "../facadetiles.ts";
 import type { Batch } from "../geom.ts";
 import { fspan } from "../citykit.ts";
-import { DOCK_PLATFORM, dockDoorH, dockUsedBays, type DockLayout } from "../facilities.ts";
+import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockUsedBays, type DockLayout } from "../facilities.ts";
 import { CURB_H } from "../grid.ts";
 import { frontPt } from "../shapes.ts";
 import { CS } from "../palette.ts";
@@ -86,13 +86,13 @@ const RRK_BUTTES: RrkButte[] = [
 ];
 // The arch stands over Arch St at its block's middle: local x runs across the road, and z along it.
 const RRK_ARCH: [number, number, number] = [-39, 240, 0.1224];
-// Its opening, 23 m wide at the road and 15 m high, is wider than the pavements and clears the high
-// camera. Outside, it is a fin of rock that steps down to either side, the longer shoulder to the west.
+// Its opening is 32 m wide at the road and 15 m high. The camera gliding past the truck rides up to 13.4 m
+// from the middle of the road, and stays inside it. Outside, it is a fin of rock that steps down to either side, the longer shoulder to the west.
 // `out` is how far a skin stands off it.
-const RRK_RIM: [number, number][] = [[-35, -3], [-33, 5], [-29, 7], [-27, 13], [-22, 14.5], [-20, 20], [-14, 23], [-6, 24.4], [2, 23.6], [8, 25], [14, 23], [18, 17], [21, 15], [24, 8.5], [30, 6], [33, -3]];
+const RRK_RIM: [number, number][] = [[-35, -3], [-34, 5], [-31, 8], [-29, 13.5], [-25, 15], [-22, 20.5], [-15, 23.4], [-6, 24.6], [2, 23.8], [9, 25.4], [16, 23.6], [21, 18], [25, 15.5], [28, 9], [33, 6], [36, -3]];
 function rrkArch(face: RrkFace, out = 0) {
   const n = RRK_RIM.length - 1, L = 5;
-  const inner = (i: number): [number, number] => { const a = Math.PI * (1 - i / n), hw = 11.9 - out, c = Math.cos(a); return [Math.sign(c) * Math.abs(c) ** 0.85 * hw, i === 0 || i === n ? -3 : Math.max(0, Math.sin(a)) ** 0.62 * (15.6 - out)]; };
+  const inner = (i: number): [number, number] => { const a = Math.PI * (1 - i / n), hw = 16.2 - out, c = Math.cos(a); return [Math.sign(c) * Math.abs(c) ** 0.85 * hw, i === 0 || i === n ? -3 : Math.max(0, Math.sin(a)) ** 0.62 * (15.6 - out)]; };
   const pt = (i: number, t: number, g: number): RrkP => {
     const [u, v] = inner(i), [U, V] = RRK_RIM[i], m = Math.hypot(U - u, V - v) || 1, thick = (4.2 + 4.4 * Math.max(0, 1 - Math.min(v, V) / 15)) * (0.8 + 0.42 * Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.1))) * (0.88 + 0.24 * hash2(i, Math.round(t * L), g + 2, 9));
     return [u + (U + (U - u) / m * out - u) * t, v + (V + (V - v) / m * out - v) * t, g * (thick + out)];
@@ -240,20 +240,22 @@ function rrkMural(s: Batch, P: (u: number, y: number, d: number) => RrkP, w: num
   s.aux.set(0, 0, -1);
 }
 
-// A framed picture on a wall that faces local -z, its middle at x and its foot at y0: a canyon at sunset,
-// a mesa under the moon, an arch over a river, a sun with its rays, or the layers of a dune.
-function rrkPicture(s: Batch, x: number, y0: number, z0: number, w: number, h: number, kind: number, seed: number) {
-  rrkSlab(s, x - w / 2 - 0.12, x + w / 2 + 0.12, y0 - 0.12, y0 + h + 0.12, z0 - 0.1, z0, 0xe8b484);
-  const P = (u: number, v: number, d: number): RrkP => [x + w / 2 - u, y0 + v, z0 - 0.12 - d * 0.4];
-  if (kind === 0) { rrkMural(s, P, w, h, seed); return; }
+// A framed picture, w by h, on a wall: P gives the point u across (0 at the left as it is looked at), y up
+// from its foot and d out from the wall. Its kinds are a canyon at sunset, a mesa under the moon, an arch
+// over a river, a sun with its rays, balloons, a tent under the stars, and a slot canyon.
+const RRK_KINDS = 7;
+function rrkFramed(s: Batch, P: (u: number, y: number, d: number) => RrkP, w: number, h: number, kind: number, seed: number) {
+  const e = 0.12, F = (u: number, v: number, d: number) => P(u * (w + 2 * e) - e, v * (h + 2 * e) - e, d * 0.1), O = (u: number, v: number, d: number) => P(u, v, 0.12 + d * 0.4);
+  for (const [a, b, c, d] of [[[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]]] as RrkP[][]) s.quad(F(...a), F(...b), F(...c), F(...d), 0xe8b484, -1);
+  if (kind === 0) { rrkMural(s, O, w, h, seed); return; }
   // (Each piece is four corners as shares of the picture, from its lower left round by the right.)
-  const q = (d: number, c: number, ...p: number[]) => s.quad(P(p[0] * w, p[1] * h, d), P(p[2] * w, p[3] * h, d), P(p[4] * w, p[5] * h, d), P(p[6] * w, p[7] * h, d), c, -6);
+  const q = (d: number, c: number, ...p: number[]) => s.quad(O(p[0] * w, p[1] * h, d), O(p[2] * w, p[3] * h, d), O(p[4] * w, p[5] * h, d), O(p[6] * w, p[7] * h, d), c, -6);
   const box = (d: number, c: number, a: number, b: number, e: number, f: number, in0 = 0) => q(d, c, a, b, e, b, e - in0, f, a + in0, f);
-  const j = 0.12 * hash2(seed, 4, 1, 3);
+  const j = 0.12 * hash2(seed, 4, 1, 3), stars = (l: number[][]) => { for (const [a, b] of l) box(0.04, 0xf0d890, a, b, a + 0.03, b + 0.05); };
   if (kind === 1) {
     box(0, 0x34549c, 0, 0, 1, 0.5); box(0, 0x24397c, 0, 0.5, 1, 1);
     box(0.04, 0xf6ead0, 0.66 + j, 0.62, 0.8 + j, 0.86); box(0.04, 0xf6ead0, 0.63 + j, 0.68, 0.83 + j, 0.8);
-    for (const [a, b] of [[0.1, 0.84], [0.28, 0.7], [0.44, 0.88], [0.54, 0.64]]) box(0.04, 0xf0d890, a, b, a + 0.03, b + 0.05);
+    stars([[0.1, 0.84], [0.28, 0.7], [0.44, 0.88], [0.54, 0.64]]);
     box(0.08, 0xc8553a, 0.1 + j, 0.16, 0.58 + j, 0.4, 0.08); box(0.08, 0xa43c28, 0.2 + j, 0.4, 0.48 + j, 0.58, 0.02); box(0.12, 0x6a2a38, 0, 0, 1, 0.18);
   } else if (kind === 2) {
     box(0, 0x58b4b8, 0, 0.3, 1, 1); box(0, 0xe8a45c, 0, 0, 1, 0.3);
@@ -264,9 +266,43 @@ function rrkPicture(s: Batch, x: number, y0: number, z0: number, w: number, h: n
     box(0, 0xf2b040, 0, 0, 1, 1);
     for (let i = 0; i < 7; i++) { const a = Math.PI * (i + 0.2) / 7, b = Math.PI * (i + 0.8) / 7, R = 0.94; q(0.04, 0xe0602c, 0.5, 0.14, 0.5 + 0.5 * Math.cos(a), 0.14 + R * 0.86 * Math.sin(a), 0.5 + 0.5 * Math.cos((a + b) / 2), 0.14 + R * 0.9 * Math.sin((a + b) / 2), 0.5 + 0.5 * Math.cos(b), 0.14 + R * 0.86 * Math.sin(b)); }
     box(0.08, 0xfbeec4, 0.34, 0.14, 0.66, 0.46, 0.07); box(0.12, 0x9c3420, 0, 0, 1, 0.18);
+  } else if (kind === 4) {
+    box(0, 0xf6e2b8, 0, 0, 1, 1); box(0.04, 0xd98050, 0.5, 0.14, 1, 0.34, 0.06); box(0.08, 0xb8482c, 0, 0, 1, 0.16);
+    for (const [c, y, k, a, b] of [[0.34 + j, 0.36, 1, 0xd03a24, 0x1f8f94], [0.8, 0.52, 0.55, 0xf0a020, 0xd03a24]]) {
+      q(0.08, a, c - 0.06 * k, y, c + 0.06 * k, y, c + 0.2 * k, y + 0.3 * k, c - 0.2 * k, y + 0.3 * k); box(0.08, a, c - 0.2 * k, y + 0.3 * k, c + 0.2 * k, y + 0.56 * k, 0.1 * k);
+      box(0.12, b, c - 0.06 * k, y, c + 0.06 * k, y + 0.56 * k); box(0.12, 0x6a3a20, c - 0.04 * k, y - 0.12 * k, c + 0.04 * k, y - 0.03 * k);
+    }
+  } else if (kind === 5) {
+    box(0, 0x5c3a80, 0, 0, 1, 1); box(0.04, 0x3c2a60, 0.5 + j, 0.2, 1, 0.5, 0.06); stars([[0.12, 0.8], [0.3, 0.9], [0.62, 0.84], [0.84, 0.72]]);
+    box(0.04, 0x7a3430, 0, 0, 1, 0.22); q(0.08, 0xf08a30, 0.14, 0.14, 0.76, 0.14, 0.46, 0.74, 0.44, 0.74); q(0.12, 0xffe49a, 0.36, 0.14, 0.54, 0.14, 0.455, 0.56, 0.445, 0.56);
   } else {
-    const C = [0x8a2c1c, 0xe0602c, 0xf6ead0, 0x1f9a94, 0xf2b040];
-    C.forEach((c, i) => { const a = i * 0.2, up = 0.07 * (i % 2 ? 1 : -1) * (i && 1), un = i === 4 ? 0 : 0.07 * (i % 2 ? -1 : 1); q(0, c, 0, a + up, 1, a - up, 1, a + 0.2 - un, 0, a + 0.2 + un); });
+    box(0, 0xffd880, 0, 0, 1, 1); q(0.04, 0xe07840, 0, 0, 0.46, 0, 0.36, 1, 0, 1); q(0.04, 0xe07840, 0.6, 0, 1, 0, 1, 1, 0.56, 1);
+    q(0.08, 0xa83e22, 0, 0, 0.34, 0, 0.2 + j, 1, 0, 1); q(0.08, 0x8c3020, 0.72, 0, 1, 0, 1, 1, 0.78 - j, 1); q(0.12, 0x1f8f94, 0.3, 0, 0.74, 0, 0.55, 0.3, 0.49, 0.3);
+  }
+}
+// The kind of the picture at a place on a wall. No two from 2.4 to 14.4 m apart along one line are alike.
+// (x, z) is a point on the wall in the world and rot is the turn of its frame.
+export const rrkKind = (x: number, z: number, rot: number) => { const i = Math.floor((x * Math.cos(rot) - z * Math.sin(rot)) / 2.4) * 3; return ((i % RRK_KINDS) + RRK_KINDS) % RRK_KINDS; };
+// A framed picture on a wall that faces local -z, its middle at x and its foot at y0.
+const rrkPicture = (s: Batch, x: number, y0: number, z0: number, w: number, h: number, kind: number, seed: number) => rrkFramed(s, (u, v, d) => [x + w / 2 - u, y0 + v, z0 - d], w, h, kind, seed);
+
+// A dock's wall has the rock's bands painted over its doors, and a pier of red stone with a lantern at each
+// end. A canyon is painted over each door no truck uses. A trail sign's picture hangs on each of the others,
+// flat enough for the dark of the open door (dockfx.ts) to rise in front of it. The shop beside a shallow
+// dock has pictures along the wall that faces the yard.
+function rrkDockAt(s: Batch, L: DockLayout) {
+  const y = DOCK_PLATFORM + dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = Math.round(L.look * 99);
+  const at = (a: number, y: number, n: number): RrkP => { const [x, z] = frontPt(L.side, a, n); return [x, y, z]; };
+  [0xa8452a, 0xe8b484, 0xc65a33].forEach((c, i) => fspan(s, L.side, L.a0 + 0.5, L.a1 - 0.5, y + 1.02 + i * 0.4, y + 1.42 + i * 0.4, L.wall - 0.066, L.wall + 0.02, c));   // (proud of the posts on some walls, and its back inside the wall)
+  L.bays.forEach((b, i) => {
+    const P = (u: number, y: number, d: number) => at(b + dw - u, DOCK_PLATFORM + 0.02 + y, L.wall - 0.12 - d), h = Math.min(dockDoorH(L) - 0.5, dw * 1.12);
+    if (!used.includes(i)) rrkMural(s, P, dw * 2, dockDoorH(L), i + v, -1);   // (the dock's lamps light it)
+    else s.quad(P(0.06, 0.3, 0), P(dw * 2 - 0.06, 0.3, 0), P(dw * 2 - 0.06, 0.3 + h, 0), P(0.06, 0.3 + h, 0), 0xffffff, panelTile("desert-red-rock", "lit", (v + i) % 4));
+  });
+  if (!L.deep) for (let n = L.edge - 5.6, i = v; n > 2.6; n -= 6.4, i++) rrkFramed(s, (u, y, d) => at(L.a1 - d, CURB_H + 1 + y, n + u), 4.8, 2.4, i % RRK_KINDS, i);
+  for (const [a, k] of [[L.a0, 1], [L.a1, -1]]) {
+    fspan(s, L.side, Math.min(a, a + k * 0.5), Math.max(a, a + k * 0.5), DOCK_PLATFORM, y + 2.4, L.wall - 0.3, L.wall - 0.003, RRK_STONE[1]);
+    const [x, , z] = at(a + k * 0.25, 0, L.wall - 0.55); rrkLantern(s, x, y - 0.1, z, 1.1);
   }
 }
 
@@ -304,6 +340,7 @@ export const RRK_DRESS: CityDress = {
     rrkFin(r, _g, s, rnd) { const k = Math.floor(rnd() * 999), len = r.len as number, h = r.h as number; rrkFinAt(s, 0, 0, len, h, k); s.ico(len * 0.42, 0.5, -2.4, 1.1, RRK_STONE[1], 0.7, k); },
     rrkSign(r, _g, s) { rrkSignAt(s, r.art as number); },
     rrkPanel(r, _g, s, rnd) { rrkPicture(s, 0, r.y as number, 0, r.w as number, r.h as number, r.kind as number, Math.round(rnd() * 99)); },
+    rrkDock(r, _g, s) { rrkDockAt(s, r.L as DockLayout); },
     rrkArt(r, _g, s, rnd) { rrkArtAt(s, r.kind as number, Math.floor(rnd() * 99)); },
     // A banner on a tall post: cloth that waves, by the lamp batch's shader.
     rrkBanner(r, _g, s) {
@@ -342,9 +379,8 @@ export const RRK_DRESS: CityDress = {
     lotBuilding(r, _g, s, rnd, t) {
       const w = t.x1 - t.x0, shop = r.use === "shop" || r.use === "pavilion", bays = Math.max(1, Math.round(w / BAY));
       // (Where city.ts DRAW.lotBuilding puts the door, in all but a house.)
-      const door = bays > 1 ? t.x0 + w * Math.round(bays / 2) / bays : (t.x0 + t.x1) / 2;
+      const door = bays > 1 ? t.x0 + w * Math.round(bays / 2) / bays : (t.x0 + t.x1) / 2, [ox, oz, rot] = r.at ?? [0, 0, 0], kind = (x: number) => rrkKind(ox + x * Math.cos(rot), oz - x * Math.sin(rot), rot);
       for (const x of [t.x0 + 0.3, t.x1 - 0.3]) rrkSlab(s, x - 0.28, x + 0.28, CURB_H, Math.min(t.top - 0.2, shop ? 4.3 : 3.1), t.z0 - 0.13, t.z0, RRK_STONE[(x * 10 & 1)], !shop);
-      if (r.use === "house") for (const x of [t.x0 + 0.3, t.x1 - 0.3]) rrkSlab(s, x - 0.29, x + 0.29, CURB_H, CURB_H + 1.2, t.z0 - 0.17, t.z0, RRK_GLOW[1], true, -6);   // (a house's piers are lit from below after dark)
       if (shop) {
         // (The porch, its amber edge, two lanterns under it, and a foot of red stone each side of the door.)
         const mid = (t.x0 + t.x1) / 2;
@@ -357,21 +393,21 @@ export const RRK_DRESS: CityDress = {
           rrkSlab(s, x - h + 0.05, x + h - 0.05, CURB_H, CURB_H + 0.66, t.z0 - 0.18, t.z0, RRK_STONE[k + 1], false); rrkSlab(s, x - h, x + h, CURB_H + 0.66, CURB_H + 0.76, t.z0 - 0.24, t.z0, 0xe8b484);
           if (k > 0 || side > 3.5) rrkLantern(s, x, CURB_H + 2.85, t.z0 - 0.6, 0.95);
           const h2 = hash2(Math.round(x * 10), Math.round(t.z1 * 10), k, 7);
-          if (side > 2.6 && h2 < 0.8) rrkPicture(s, x, CURB_H + 1, t.z0, Math.min(2.9, side - 0.9), 1.5, Math.floor(h2 * 99) % 5, Math.round(x * 7 + t.z1));   // (a picture in most windows, as in a gallery's)
+          if (side > 2.6 && h2 < 0.8) rrkPicture(s, x, CURB_H + 1, t.z0, Math.min(2.9, side - 0.9), 1.5, kind(x), Math.round(x * 7 + t.z1));   // (a picture in most windows, as in a gallery's)
         }
         return;
       }
       // (Pictures at eye level: along a works' wall, on every other bay of a tower's lobby, and one beside a house's door.)
-      const kind = Math.floor(rnd() * 5);
       if (r.use === "house") {
         const own = t.x1 - w * (Math.floor(bays / 2) + 0.5) / bays, left = own - t.x0 > t.x1 - own, half = (left ? own - t.x0 : t.x1 - own) / 2, pw = Math.min(2.2, 2 * half - 2.3);
-        if (pw > 1.3) rrkPicture(s, left ? t.x0 + half + 0.25 : t.x1 - half + 0.1, CURB_H + 1, t.z0, pw, 1.45, kind, Math.round(rnd() * 99));
+        const x = left ? t.x0 + half + 0.25 : t.x1 - half + 0.1;
+        if (pw > 1.3) rrkPicture(s, x, CURB_H + 1, t.z0, pw, 1.45, kind(x), Math.round(rnd() * 99));
       } else {
-// (As many as fit between each end of the wall and its door.)
+        // (As many as fit between each end of the wall and its door.)
         const big = r.use === "works" ? 5.4 : 2.8;
         for (const [a, b] of [[t.x0 + 0.8, door - 1.7], [door + 1.7, t.x1 - 0.8]]) {
           const n = Math.max(1, Math.floor((b - a + 1.6) / (big + 1.6))), pw = Math.min(big, b - a - 0.4);
-          if (pw > 1.5) for (let i = 0; i < n; i++) rrkPicture(s, a + (b - a) * (i + 0.5) / n, CURB_H + 1, t.z0, pw, Math.min(r.use === "works" ? 2.5 : 1.9, pw * 0.8), (kind + i + (a > door ? 2 : 0)) % 5, i + Math.round(rnd() * 99));
+          if (pw > 1.5) for (let i = 0; i < n; i++) { const x = a + (b - a) * (i + 0.5) / n; rrkPicture(s, x, CURB_H + 1, t.z0, pw, Math.min(r.use === "works" ? 2.5 : 1.9, pw * 0.8), kind(x), i + Math.round(rnd() * 99)); }
         }
       }
       if (rnd() < 0.4) s.box(t.x0 + 1.5, t.top + 0.9, (t.z0 + t.z1) / 2, 1.1, 2.2, 1.1, RRK_STONE[1]);
@@ -380,21 +416,6 @@ export const RRK_DRESS: CityDress = {
     hillHouse(_r, _g, s, rnd, t) {
       s.box(t.x0 + 1.3, t.high + 0.4, (t.z0 + t.z1) / 2, 1.1, 2.4, 1.1, RRK_STONE[Math.floor(rnd() * 3)]);
       rrkLantern(s, t.x0 + 0.8, t.top - 0.7, t.z0 - 0.3);
-    },
-    // A dock's wall has the rock's bands painted over its doors, and a pier of red stone with a lantern at each end.
-    dock(r, _g, s) {
-      const L = r.L as DockLayout, y = DOCK_PLATFORM + dockDoorH(L);
-      [0xa8452a, 0xe8b484, 0xc65a33].forEach((c, i) => fspan(s, L.side, L.a0 + 0.5, L.a1 - 0.5, y + 1.02 + i * 0.4, y + 1.42 + i * 0.4, L.wall - 0.066, L.wall + 0.02, c));   // (proud of the posts on some walls, and its back inside the wall)
-      // (A canyon is painted over each door no truck uses.)
-      const gap = L.bays.length > 1 ? L.bays[1] - L.bays[0] : L.a1 - L.a0, dw = gap * 0.41, used = dockUsedBays(L);
-      L.bays.forEach((b, i) => {
-        if (used.includes(i)) return;
-        rrkMural(s, (u, v, d) => { const [x, z] = frontPt(L.side, b + dw - u, L.wall - 0.12 - d); return [x, DOCK_PLATFORM + 0.02 + v, z]; }, dw * 2, dockDoorH(L), i + Math.round(L.look * 99), -1);   // (the dock's lamps light it)
-      });
-      for (const [a, k] of [[L.a0, 1], [L.a1, -1]]) {
-        fspan(s, L.side, Math.min(a, a + k * 0.5), Math.max(a, a + k * 0.5), DOCK_PLATFORM, y + 2.4, L.wall - 0.3, L.wall - 0.003, RRK_STONE[1]);
-        const [x, z] = frontPt(L.side, a + k * 0.25, L.wall - 0.55); rrkLantern(s, x, y - 0.1, z, 1.1);
-      }
     },
     closeHouse(_r, _g, s, _rnd, t) { s.box(t.x0 + 1.2, t.top + 0.9, (t.z0 + t.z1) / 2, 1, 2.2, 1, RRK_STONE[1]); rrkLantern(s, t.x0 + 0.8, CURB_H + 2.5, t.z0 - 0.3); },
   },
@@ -419,6 +440,7 @@ export const RRK_DRESS: CityDress = {
       };
       lay(0, h * 0.34, 1.5, 0.82); lay(h * 0.34, h * 0.5, 1.16, 0.95); lay(h * 0.5, h * 0.8, 1, 1.08); lay(h * 0.8, h * 0.86, 1.01, 1.4); lay(h * 0.86, h, 0.97, 1);
     };
+    B.fog();
     B.ridge(24, 52, 0xc98c74, B.R + 320);
     for (let i = 0; i < 16; i++) mesa((i + r() * 0.8) / 16 * Math.PI * 2, B.R + 190 + r() * 60, 60 + r() * 55, 110 + r() * 170, 0xb5674c, 0.4);
     for (let i = 0; i < 13; i++) mesa((i + r() * 0.8) / 13 * Math.PI * 2, B.R + r() * 60, 34 + r() * 50, 60 + r() * 110, 0xa84a30, 0.16, true);

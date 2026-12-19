@@ -34,6 +34,7 @@ export const RRK_FIELDS: Record<string, string[]> = {
   rrkSign: ["art"],                     // a trail sign, with a frame of the city's cell of the atlas
   rrkArt: ["kind"],
   rrkPanel: ["w", "h", "y", "kind"],    // a picture on a side wall, its foot y over the ground there
+  rrkDock: ["L"],                       // what hangs on a stock dock's wall, in the dock's frame
   rrkBanner: ["c"],
   rrkLights: ["half"],
   rrkQuarry: ["kind"],

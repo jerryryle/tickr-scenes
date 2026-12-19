@@ -6,6 +6,7 @@
 // whose pieces each stand on the ground under them.
 import { inPoly } from "../../src/citygraph.ts";
 import { recipeLift } from "../../src/city.ts";
+import { rrkKind } from "../../src/city-desert/red-rock-dress.ts";
 import { BLOCK, CURB_H } from "../../src/grid.ts";
 import { frameApply } from "../../src/placed.ts";
 import type { Place } from "./kit.ts";
@@ -98,10 +99,12 @@ for (const b of D.blocks) for (const r of b.recipes) {
       const reach = [2, 4, 6, 8, 10, 12, 14, 16, 18].find((o) => { const [x, y] = P(o, z); return rrkdNearRoad(x, y, 0); });
       if (!reach || ![0.8, ...[2, 4, 6, 8, 10, 12, 14, 16, 18].filter((o) => o < reach)].every((o) => rrkdOpen(...P(o, z)))) continue;
       const [x, y] = P(0.005, z), up = base - D.plan.ground.at(x, y);
-      rrkdLand("rrkPanel", [x, y, rot - side * Math.PI / 2], { w, h, y: Math.round((up + CURB_H + 1) * 100) / 100, kind: Math.floor(D.rand(x, y, 7) * 5) });
+      rrkdLand("rrkPanel", [x, y, rot - side * Math.PI / 2], { w, h, y: Math.round((up + CURB_H + 1) * 100) / 100, kind: rrkKind(x, y, rot - side * Math.PI / 2) });
     }
   }
 }
+
+for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "dock") D.addToBlock(b.id, "rrkDock", r.at as Place, { L: r.L });
 
 // Banners on the kerbs of the gallery streets and the busiest ones, only in tiles with traffic signals:
 // their cloth waves in the mesh of the signals' lamps, which in any other tile would be a draw call more.
