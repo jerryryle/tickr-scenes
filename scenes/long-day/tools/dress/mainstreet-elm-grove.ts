@@ -25,19 +25,19 @@ function elm(id: number, s: number, n: number, lit: boolean) {
 const NAMED = [93, 95, 97, 99, 101, 104, 107, 109, 147, 149, 151, 153, 154, 156, 159, 162, 105, 157, 208, 254, 1156, 1211, 1242, 224, 226, 228, 230];
 const tunnel = new Set([...NAMED, ...D.busiest(110).map(([st]) => st.id)]);
 
-// Every street tree becomes an elm where it stands. (They are put down once the stock ones are out.)
+// Every street tree becomes an elm where it stands, but for those within 4.5 m of a corner, which stay as
+// they are: a camera over a junction would look down on an elm's wide crown. (The elms are put down once the
+// stock trees they replace are out.)
+const byCorner = (id: number, s: number) => [2 * id, 2 * id + 1].some((f) => { const [a0, a1] = D.span(f); return Math.abs(s - G.streets[id].len / 2) > Math.abs(a1 - a0) / 2 - 4.5; });
 const were: [number, number, number][] = [];
 D.edit((r, { street }) => {
   if (!street || r.k !== "tree" || !street.inCity) return;
   const at = r.at ?? [(r.t as number[])[0] * BLOCK, (r.t as number[])[1] * BLOCK, 0], [x, z] = frameApply({ ox: at[0], oz: at[1], rot: at[2] }, r.x as number, r.z as number), [s, n] = G.toStreet(street.id, x, z);
-  if (Math.abs(n) < 6.2 || s < 1 || s > street.len - 1) return;
+  if (Math.abs(n) < 6.2 || s < 1 || s > street.len - 1 || byCorner(street.id, s)) return;
   were.push([street.id, s, n]);
   return false;
 });
-// None stands within 4.5 m of a corner, or 7 m on a busy street, where a camera that waits for a turning truck would look past its trunk.
-const busy = new Set(D.busiest(250).map(([st]) => st.id));
-const byCorner = (id: number, s: number) => [2 * id, 2 * id + 1].some((f) => { const [a0, a1] = D.span(f); return Math.abs(s - G.streets[id].len / 2) > Math.abs(a1 - a0) / 2 - (busy.has(id) || tunnel.has(id) ? 7 : 4.5); });
-for (const [id, s, n] of were) if (!byCorner(id, s)) elm(id, s, n, tunnel.has(id));
+for (const [id, s, n] of were) elm(id, s, n, tunnel.has(id));
 D.clear(0, 0, 1);   // (It gathers the doors and the crews' work areas.)
 const { doors, areas } = D as any as { doors: { x: number; z: number; nx: number; nz: number; half: number }[]; areas: { zones: { face: number; lo: number; hi: number }[] } };
 // Whether a place `s` along street `id` is by a stop, where a camera at the far kerb looks at the truck.
@@ -109,13 +109,14 @@ for (const id of tunnel) for (const f of [2 * id, 2 * id + 1]) {
 for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "dock") D.addToBlock(b.id, "elmDock", r.at as [number, number, number], { L: r.L });
 
 // ---- the campus and its lawns ---------------------------------------------------------------------
-// What stands on a park's grass takes the place of the trees within `r` m of it.
+// What stands on a park's grass takes the place of the trees within `r` m of it. The band's takes that of the
+// trees in its ring's way alone.
 const lawns: [number, number, number][] = [...ELM_TOWERS.map(([x, z]): [number, number, number] => [x, z, 7]), ...ELM_LAWNS.map(([x, z, r]): [number, number, number] => [x, z, r + 2]),
   [171.6, 85.5, 9], [216.1, 74.8, 7], [-19.2, -191.5, 6]];
 D.edit((r, { block }) => {
   if (!block || (r.k !== "tree" && r.k !== "conifer")) return;
   const [ox, oz, rot] = r.at ?? [0, 0, 0], [x, z] = frameApply({ ox, oz, rot }, r.x as number, r.z as number);
-  return !lawns.some(([a, b, q]) => Math.hypot(a - x, b - z) < q);
+  return !lawns.some(([a, b, q], i) => { const d = Math.hypot(a - x, b - z); return d < q && !(i >= ELM_TOWERS.length && i < ELM_TOWERS.length + ELM_LAWNS.length && d < q - 4); });
 });
 const put = (k: string, x: number, z: number, rot: number, f: Record<string, unknown> = {}) => D.addToBlock(D.blockAt(x, z)!.id, k, [x, z, rot], f);
 put("elmOwl", 171.6, 85.5, -1.32, { c: 4, size: 3.4 }); put("elmBed", 171.6, 85.5, 0, { r: 4.8 });

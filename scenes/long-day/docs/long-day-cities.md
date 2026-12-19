@@ -409,8 +409,9 @@ college's towers stand out over the roofs.
 1. The stock street trees are elms (`elmTree`), and more stand between them on the streets the truck
    uses most, so that the two rows make an avenue. A crown stays 5.3 m or more from the street's
    centre line, which leaves the high camera a clear slot between the rows. The script shortens a
-   crown that would meet a building. It puts no elm within 4.5 m of a corner, or within 7 m on a busy
-   street, and adds none within 12 m of a stop, since a camera at the kerb would look past its trunk.
+   crown that would meet a building. Within 4.5 m of a corner the stock tree stays as it is, since a camera over a
+   junction would look down on an elm's wide crown. None is added within 12 m of a stop, where a
+   camera at the kerb would look past its trunk. Two park trees in the way of the band are left out.
    Under snow an elm is bare, with snow on its twigs and along the pavement's two edges.
 2. The trim gives shops and halls brick gables, stone copings, pennants and cupolas. It gives houses
    porches or tall white columns. It is all in the solid batch, since a waving flag would add a draw
