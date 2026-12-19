@@ -4,6 +4,7 @@
 import type { CityDress } from "../citydress.ts";
 import type { CityMark, CityMover, MoverPose } from "../citymovers.ts";
 import { cityString, stringAcross } from "../citystrings.ts";
+import type { CityString } from "../citystrings.ts";
 import { PK } from "../cityprobes.ts";
 import { BARE, SNOW } from "../climate.ts";
 import { shade } from "../colour.ts";
@@ -21,6 +22,7 @@ import { frontPt } from "../shapes.ts";
 const WIL_WHITE = 0xf6f2e4, WIL_WOOD = 0x7a5232, WIL_DARK = 0x4a3422, WIL_STONE = 0xa39c8e, WIL_RED = 0xb03a2a, WIL_TEAL = 0x3a9a96, WIL_GOLD = 0xffcf3a, WIL_LIGHT = 0xffc860;
 const WIL_PAINT = [WIL_RED, WIL_TEAL, WIL_GOLD, 0x3f6fb0, WIL_WHITE, 0xe8743a], WIL_BLOOM = [0xff6f9c, WIL_GOLD, 0xf8f4ff, 0x9a62d8, 0xff8a3c];
 const WIL_LAMPS = [0xffb84a, 0xff7a4a, 0xffe08a, 0x7ae0c8];
+const WIL_HANG: CityString = { hang: ["lantern", "pennant", "bulb"], colors: [0xffb84a, WIL_GOLD, 0xffe08a, 0xff7a4a, WIL_TEAL, 0xffe08a], every: 1, sag: 0.45, size: 0.8 };   // (what hangs on a string)
 type WilP = [number, number, number];
 const wilNum = (r: Recipe) => r as unknown as Record<string, number>;   // (a recipe whose fields are all numbers)
 
@@ -179,7 +181,7 @@ function wilShop(s: Batch, rnd: () => number, t: Trim, use: string, wall: number
   if (big || k < 0.7) wilGable(s, cx - gw / 2, cx + gw / 2, z0 - 0.04, z0 + d * (big ? 0.5 : 0.96), y, Math.min(5, gw * 0.5), k < 0.35 || big ? WIL_WHITE : wall, shade(roof, 0.9), pic + 3);
   if (big) wilCupola(s, cx, y + h - 0.5, z0 + d / 2, 1.7, roof);
 }
-// A dock's shut doors are painted with the town's signs, and lanterns hang along the wall over them. (It
+// A dock's shut doors are painted with the town's signs, and a string of lanterns runs along the wall over them. (It
 // is a recipe in the dock's own frame: a dock's tile holds too much for trim.)
 function wilDock(R: Recipe, s: Batch) {
   const L = R.L as DockLayout, side = L.side, P = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = Math.floor(L.look * 997);
@@ -187,9 +189,9 @@ function wilDock(R: Recipe, s: Batch) {
   L.bays.forEach((b, i) => {
     const [x, z] = at(b, L.wall - 0.16), h = Math.min(H - 0.3, dw * 1.5);
     if (!used.includes(i)) wilPic(s, x, P + H / 2, z, nx, nz, h * 1.28, h, v + i);
-    const [lx, lz] = at(b + dw + 0.3, L.wall - 0.4);
-    if (b + dw + 0.6 < L.a1) wilLantern(s, lx, P + H + 0.45, lz, 0.95, v + i);
   });
+  const [ax, az] = at(L.a0 + 0.4, L.wall - 0.4), [bx, bz] = at(L.a1 - 0.4, L.wall - 0.4), y = P + H + 0.6;
+  cityString(s, ax, y, az, bx, y, bz, WIL_HANG);
 }
 const wilHash = (a: number, b: number) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
 const WIL_TRIM: Record<string, TrimDrawer> = {
@@ -225,7 +227,7 @@ const wilMill: CityMark = {
     b.prism(0, 14.3, 0, 11.4, 4.4, 4.6, 0x7a5c40, 0); b.box(0, 15.2, 0, 14.4, 0.3, 0.3, WIL_DARK);
     for (const k of [-1, 1]) b.tri(k * 5.74, 12.1, -2.2, k * 5.74, 12.1, 2.2, k * 5.74, 16.2, 0, WIL_RED, [k, 0, 0]);
     wilMillWin((x, y, z, w, d) => b.box(x, y, z, w + 0.35, 2.1, d + 0.35, WIL_TEAL));
-    b.box(0, 18.3, 0, 2.6, 1.6, 2.6, WIL_WHITE); b.box(0, 21.4, 0, 2.8, 0.3, 2.8, WIL_WHITE);
+    b.box(0, 18.3, 0, 2.6, 1.6, 2.6, WIL_WHITE);
     b.cone(0, 22.8, 0, 2.3, 2.8, WIL_RED, 4, 0, Math.PI / 4); b.box(0, 20.2, 0, 1.4, 1.8, 1.4, WIL_GOLD); wilVane(b, 0, 24, 0, 0);
   },
   lights(b) {
@@ -327,7 +329,7 @@ export const WIL_DRESS: CityDress = {
   smoke: () => [[7, 53.5, -7], [7, 53.5, 0], [7, 53.5, 6], [3, 36.8, 2], [3, 56.8, 2], [3, 76.8, 2]].map(([r, d, u]) => { const R = WIL_REACHES[r], [x, z] = wilAt(R, d, u); return { x, y: wilWater(R, d)[0] + 0.1, z, size: r > 3 ? 0.5 : 0.36, c: 0xf0f6fa, kind: "spray" }; }),
   // Round hills in two greens.
   backdrop(b, B) {
-    for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2 + B.rnd() * 0.06, [x, z] = B.at(a, B.R + B.rnd() * 200), r = 90 + B.rnd() * 110; b.ico(x, -r * 0.32, z, r, B.haze(wilSnowy() ? 0xd4dde4 : i % 2 ? 0x5f8f4e : 0x7ba868, 0.36), 0.56); }
+    for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2 + B.rnd() * 0.06, [x, z] = B.at(a, B.R + B.rnd() * 200), r = 90 + B.rnd() * 110; b.ico(x, -r * 0.32, z, r, B.haze(i % 2 ? 0x5f8f4e : 0x7ba868, 0.36), 0.56); }
   },
   draws: {
     wilDock: (r, _g, s) => wilDock(r, s),
@@ -389,7 +391,7 @@ export const WIL_DRESS: CityDress = {
         // (The gable over each end, with its painted sign, and bulbs along its eaves.)
         const x = k * L / 2;
         for (const f of [-1, 1]) s.tri(x + f * 0.1, 6.5, -H, x + f * 0.1, 6.5, H, x + f * 0.1, e + rise - 0.1, 0, c, [f, 0, 0]);
-        s.box(x, 6.45, 0, 0.5, 0.3, 2 * H, WIL_WHITE); wilPic(s, x + k * 0.16, 8.05, 0, k, 0, 3, 2.3, c === WIL_RED ? 1 : 0);
+        wilPic(s, x + k * 0.16, 8.05, 0, k, 0, 3, 2.3, c === WIL_RED ? 1 : 0);
         for (let i = 0; i < 12; i++) { const u = (i + 0.5) / 6 - 1; wilBead(s, x + k * 0.6, e + rise * (1 - Math.abs(u)) - 0.15, u * w, 0.2, WIL_LAMPS[i % 3]); }
       }
       for (let i = 1; i < n; i += 2) { const x = -L / 2 + L * i / n; s.box(x, 6.6, 0, 0.3, 0.3, 2 * H, WIL_WOOD); for (const z of [-3, 3]) wilLantern(s, x, 6.6, z, 0.9, 2); }
@@ -402,11 +404,11 @@ export const WIL_DRESS: CityDress = {
       wilHull(s, 0, y + 0.95, 0, 2.5, 1.1, 0.7, WIL_PAINT[c % 6]); wilFlowers(s, -0.1, y + 0.85, 0, 0.95, 0.42, 14, 0.75, rnd, c);
       s.box(1.05, y + 1.6, 0, 0.1, 1.4, 0.1, WIL_DARK); wilLantern(s, 1.05, y + 2.7, 0, 0.75, c);
     },
-    wilString(r, _g, s) { stringAcross(s, r.half as number, 7.6, C.pole, { hang: ["lantern", "pennant", "bulb"], colors: [0xffb84a, WIL_GOLD, 0xffe08a, 0xff7a4a, WIL_TEAL, 0xffe08a], every: 1, sag: 0.45, size: 0.8 }); },
+    wilString(r, _g, s) { stringAcross(s, r.half as number, 7.6, C.pole, WIL_HANG); },
     wilMill(_r, _g, s, rnd) {
       // (In the mill's own frame. The trough runs from over the lip to the top of the wheel.)
       for (const k of [-1, 1]) wilPic(s, k * 4.62, 7.75, k > 0 ? -3.2 : 0, k, 0, k > 0 ? 6.2 : 7, 2.2, WIL_MILL_PIC);
-      wilBar(s, [-5.8, 1.4, -8], [-5.8, 1.4, -1.5], 0.5, WIL_WOOD); s.box(-6.9, -1.2, 2.2, 0.5, 4.4, 1, WIL_STONE); s.box(-4.9, -1.5, 6.3, 0.8, 4, 12, WIL_STONE);
+      wilBar(s, [-5.8, 1.4, -8], [-5.8, 1.4, -1.5], 0.5, WIL_WOOD); s.box(-6.9, -1.2, 2.2, 0.5, 4.4, 1, WIL_STONE); s.box(-4.9, -1.5, 6, 0.8, 4, 12, WIL_STONE);
       wilFlowers(s, 5.5, CURB_H, 4.9, 0.6, 1.7, 18, 0.7, rnd, 0);
       for (const z of [-6.4, 0, 6.4]) wilLantern(s, 5, 3.9, z, 1.2, 0); for (const z of [-5, 6.5]) wilLantern(s, -5.1, 3.9, z, 1.3, 1);
       DC.lampSites.push(-6, 4, 0, 6, 5, 0);
