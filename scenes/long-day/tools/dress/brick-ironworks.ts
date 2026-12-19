@@ -61,7 +61,9 @@ for (const b of D.blocks) if (b.b.inCity) for (const r of [...b.recipes]) {
 // round it.
 let iroStacks = 0, iroCrowns = 0;
 const iroSmoke: [number, number][] = [];   // (which chimneys smoke: far enough apart that few do at once)
-const iroWorksIn = D.blocks.filter((b) => b.b.inCity && b.site === "dock").map((b) => ({ b, n: D.nearShare(b.x, b.z, 150) })).sort((p, q) => q.n - p.n);
+// (None stands in these two tiles: a truck at the gate saw them over the roofs, which cost 10 draw calls a frame.)
+const iroLow = ["8,-10", "8,-11"];
+const iroWorksIn = D.blocks.filter((b) => b.b.inCity && b.site === "dock" && !iroLow.includes(`${Math.floor(b.x / 60)},${Math.floor(b.z / 60)}`)).map((b) => ({ b, n: D.nearShare(b.x, b.z, 150) })).sort((p, q) => q.n - p.n);
 for (const { b } of iroWorksIn) {
   const R = D.roof(b.id); if (!R || R.x1 - R.x0 < 9 || R.z1 - R.z0 < 9 || R.y > 16) continue;
   const flat = (u: number, q: number, r: number) => [[0, 0], [-r, -r], [r, -r], [-r, r], [r, r]].every(([i, j]) => Math.abs(D.topAt(u + i, q + j) - R.y) < 0.12);
