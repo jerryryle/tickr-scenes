@@ -38,6 +38,12 @@ const raiAt = (w: RaiWall, u: number, y: number, o: number): [number, number, nu
 function raiQuad(s: Batch, w: RaiWall, u0: number, u1: number, y0: number, y1: number, o0: number, c: number, tile = -1, o1 = o0) {
   s.quad(raiAt(w, u0, y0, o0), raiAt(w, u1, y0, o0), raiAt(w, u1, y1, o1), raiAt(w, u0, y1, o1), c, tile);
 }
+// The four edges of a thin board on a wall, from o0 to o1 out of it.
+function raiRim(s: Batch, w: RaiWall, u0: number, u1: number, y0: number, y1: number, o0: number, o1: number, c: number) {
+  raiQuad(s, w, u0, u1, y1, y1, o1, c, -1, o0); raiQuad(s, w, u0, u1, y0, y0, o0, c, -1, o1);
+  s.quad(raiAt(w, u0, y0, o0), raiAt(w, u0, y0, o1), raiAt(w, u0, y1, o1), raiAt(w, u0, y1, o0), c, -1);
+  s.quad(raiAt(w, u1, y0, o1), raiAt(w, u1, y0, o0), raiAt(w, u1, y1, o0), raiAt(w, u1, y1, o1), c, -1);
+}
 // One frame of the city's painted cell, `h` tall, its middle at u: 0 the seaplane, 1 the octopus, 2 the
 // blossom, 3 the houseboat.
 function raiPanel(s: Batch, w: RaiWall, u: number, y: number, h: number, o: number, frame: number) {
@@ -80,12 +86,14 @@ function raiLamp(s: Batch, x: number, z: number) {
 function raiShop(s: Batch, w: RaiWall, t: Trim, rnd: () => number, floors: number) {
   const v = Math.floor(rnd() * 64), c = RAI_BRIGHT[v % 3], L = w.len, k = v >> 4;
   raiAwning(s, w, 0.15, L - 0.15, CURB_H + 3.1, 1.45, c);
-  raiQuad(s, w, 0.02, L - 0.02, t.top - 0.3, t.top + 0.32, 0.1, c); raiQuad(s, w, 0.02, L - 0.02, t.top + 0.32, t.top + 0.32, 0.1, c, -1, -0.1);
+  raiQuad(s, w, 0.02, L - 0.02, t.top - 0.3, t.top + 0.32, 0.1, c); raiQuad(s, w, 0.02, L - 0.02, t.top + 0.32, t.top + 0.32, 0, c, -1, -0.1);
+  raiRim(s, w, 0.02, L - 0.02, t.top - 0.3, t.top + 0.32, 0, 0.1, c);   // (The roof's own parapet backs it.)
   if (k === 1 && L > 12) raiPanel(s, w, 1.7, 1, 1.75, 0.05, v >> 2);
   if (!k && floors < 3 && L > 5.5) {
     const y = t.top + 0.4, u = L / 2, h = 2.1, H = h * 0.84;
     raiPanel(s, w, u, y, h, 0.14, v >> 2);
     s.quad(raiAt(w, u + H, y, 0.02), raiAt(w, u - H, y, 0.02), raiAt(w, u - H, y + h, 0.02), raiAt(w, u + H, y + h, 0.02), RAI_POST, -1);
+    raiRim(s, w, u - H, u + H, y, y + h, 0.02, 0.14, RAI_POST);
   }
 }
 // A house: a porch across its front, lit warm along its edge and beneath, and a lantern beside its door, which stands
@@ -95,6 +103,8 @@ function raiHome(s: Batch, r: Rect, side: number, rnd: () => number) {
   raiQuad(s, w, 0, L, y, y + 0.75, o, RAI_BRIGHT[v % 4], -1, 0.03);
   raiQuad(s, w, 0, L, y - 0.22, y, o, RAI_LAMP, RAI_OWN);
   s.quad(raiAt(w, 0, y - 0.06, 0.02), raiAt(w, L, y - 0.06, 0.02), raiAt(w, L, y - 0.06, o - 0.02), raiAt(w, 0, y - 0.06, o - 0.02), RAI_LAMP, RAI_OWN);
+  const end = (u: number) => [raiAt(w, u, y - 0.22, 0.02), raiAt(w, u, y - 0.22, o), raiAt(w, u, y, o), raiAt(w, u, y + 0.75, 0.03)], [a, b] = [end(0), end(L)];
+  s.quad(a[0], a[1], a[2], a[3], RAI_BRIGHT[v % 4], -1); s.quad(b[1], b[0], b[3], b[2], RAI_BRIGHT[v % 4], -1);
   for (const u of [0.1, L - 0.1]) { const [x, , z] = raiAt(w, u, 0, o - 0.1); raiShaft(s, x, z, 0.08, 0.08, CURB_H, y - 0.2, RAI_CREAM, -1, w); }
   const [x, , z] = raiAt(w, (Math.floor(m / 2) + 0.5) * L / m + 1.2, 0, o); raiBead(s, x, y - 0.5, z, 0.23, 0.56, RAI_BRIGHT[(v >> 2) % 4]);
 }
@@ -106,6 +116,7 @@ const raiLot: TrimDrawer = (R, _g, s, rnd, t) => {
     // A market tent: a striped roof over the little shop, with a lit hem.
     raiAwning(s, w, 0.1, w.len - 0.1, CURB_H + 2.95, 1.3, RAI_BRIGHT[v % 3]);
     const x = (t.x0 + t.x1) / 2, z = (t.z0 + t.z1) / 2, hx = (t.x1 - t.x0) / 2 + 0.2, hz = (t.z1 - t.z0) / 2 + 0.2, K = [[-hx, -hz], [0, -hz], [hx, -hz], [hx, 0], [hx, hz], [0, hz], [-hx, hz], [-hx, 0]], y = t.high + 0.03;
+    s.quad([x - hx, y, z - hz], [x + hx, y, z - hz], [x + hx, y, z + hz], [x - hx, y, z + hz], RAI_CREAM, -1);
     for (let i = 0; i < 8; i++) { const p = K[i], q = K[(i + 1) % 8]; s.tri(x + p[0], y, z + p[1], x + q[0], y, z + q[1], x, y + 2.4, z, i % 2 ? RAI_CREAM : RAI_BRIGHT[v % 3]); }
   } else if (R.use === "tower") raiAwning(s, w, 0.4, w.len - 0.4, CURB_H + 3.4, 1.7, RAI_BRIGHT[v % 3]);
   else if (v < 16) raiMural(s, raiWall(t, v & 1 ? 1 : 3), v >> 1, t.top);
@@ -160,7 +171,7 @@ function raiFish(R: Recipe, _g: Batch, s: Batch) {
     pavementObstacle(0, k * half, 0.85);
     raiShaft(s, 0, k * half, 0.8, 0.7, 0, 1.1, RAI_NAVY); s.quad([-0.7, 1.1, k * half + 0.7], [0.7, 1.1, k * half + 0.7], [0.7, 1.1, k * half - 0.7], [-0.7, 1.1, k * half - 0.7], RAI_CREAM, RAI_WARM);
     const at = (u: number) => { const a = u * Math.PI / 2 * 0.97; return [0, 1.1 + Math.sin(a) * (RAI_FISH_H - 1.1), k * half * Math.cos(a)]; };
-    const P = [[0, 0.16, 0.2], [0.1, 0.2, 0.3], [0.24, 0.42, 0.62], [0.42, 0.66, 0.95], [0.6, 0.8, 1.15], [0.78, 0.74, 1.05], [0.92, 0.5, 0.75], [1, 0.16, 0.2]].map(([u, w, h]) => [...at(u), w, h]);
+    const P = [[0, 0.16, 0.2], [0.1, 0.2, 0.3], [0.24, 0.42, 0.62], [0.42, 0.66, 0.95], [0.6, 0.8, 1.15], [0.78, 0.74, 1.05], [0.92, 0.5, 0.75], [1, 0.01, 0.01]].map(([u, w, h]) => [...at(u), w, h]);
     raiSweep(s, P, cols, RAI_OWN);
     // Its tail fin spread at the foot, and its eyes.
     const z = k * half; for (const q of [0.8, -1.1]) for (const f of [-1, 1]) s.tri(f * 0.02, 3.6, z * 0.995, f * 0.02, 1.3, z - k * 0.1, f * 0.02, 1.95, z + k * q, cols[0], [f, 0, 0]);
@@ -170,7 +181,7 @@ function raiFish(R: Recipe, _g: Batch, s: Batch) {
 }
 function raiCanoe(s: Batch, x: number, y: number, z: number, len: number, c: number, c2: number) {
   // (Swept along z, then turned to lie along x, as a rack and a wall hold one.)
-  const n0 = s.mark(); raiSweep(s, [[-0.5, 0.06, 0.1], [-0.25, 0.42, 0.34], [0.25, 0.42, 0.34], [0.5, 0.06, 0.1]].map(([u, w, h]) => [0, y + Math.abs(u) * 0.5, u * len, w, h]), [c, c, c2]);
+  const n0 = s.mark(); raiSweep(s, [[-0.5, 0.01, 0.01], [-0.25, 0.42, 0.34], [0.25, 0.42, 0.34], [0.5, 0.01, 0.01]].map(([u, w, h]) => [0, y + Math.abs(u) * 0.5, u * len, w, h]), [c, c, c2]);
   s.transformFrom(n0, { ox: x, oz: z, rot: Math.PI / 2 });
 }
 // A rack of canoes behind the pavement, under a lit sign of its own.
@@ -184,6 +195,8 @@ function raiRack(R: Recipe, _g: Batch, s: Batch) {
 function raiStall(R: Recipe, _g: Batch, s: Batch) {
   const v = R.v as number, w = raiWall({ x0: -1.9, x1: 1.9, z0: 0.2, z1: 1.2 }, 2), c = RAI_BRIGHT[v % 3];
   raiAwning(s, w, 0, w.len, 2.4, 1.5, c); s.quad([-1.9, 2.75, 1.2], [1.9, 2.75, 1.2], [1.9, 3.35, 0.2], [-1.9, 3.35, 0.2], c, -1);
+  s.quad([-1.9, 2.75, 0.2], [1.9, 2.75, 0.2], [1.9, 2.75, 1.2], [-1.9, 2.75, 1.2], RAI_CREAM, -1);
+  for (const k of [-1, 1]) s.tri(k * 1.9, 2.75, 0.2, k * 1.9, 2.75, 1.2, k * 1.9, 3.35, 0.2, c, [k, 0, 0], true);
   for (const x of [-1.8, 1.8]) for (const z of [-1.2, 1.1]) raiShaft(s, x, z, 0.06, 0.06, CURB_H, 2.75, RAI_CREAM);
   s.boxOpen(3, 0, 0.55, 0.1, 3.5, 0.8, 1.5, shade(c, 0.8)); s.boxOpen(2, 0, 1.9, 1.1, 3.6, 1.9, 0.06, RAI_CREAM);
   for (let i = 0; i < 4; i++) s.ico(-1.3 + i * 0.87, 1.05, 0.05, 0.5, [0xf06a2a, 0xe04a7a, 0xf0c030, 0x7ac04a, 0xc83a3a][(i + v) % 5], 0.7, i);
@@ -194,8 +207,10 @@ function raiTulips(R: Recipe, _g: Batch, s: Batch) {
   const w = R.w as number, d = R.d as number, K = DC.plan.climate, bare = K?.season === "winter" || K?.snowCover, n = Math.round(d / 3);
   for (let i = 0; i < n; i++) {
     const z = 1 + i * 3, c = bare ? 0x6a5442 : K?.season === "autumn" ? [0xe8802a, 0x8a9a3a][i % 2] : [0xe03a3a, 0xf7c733, 0xf06a9a, 0xfbeed2, 0x9a4ac0][(i + (R.v as number)) % 5], h = bare ? 0.2 : 0.75;
-    const A = (x: number, y: number, q: number): [number, number, number] => [x, y, z + q];
-    s.quad(A(w / 2, 0, 0), A(-w / 2, 0, 0), A(-w / 2, h, 0.5), A(w / 2, h, 0.5), shade(c, 0.85), -1); s.quad(A(w / 2, h, 0.5), A(-w / 2, h, 0.5), A(-w / 2, h, 1.5), A(w / 2, h, 1.5), c, -1); s.quad(A(-w / 2, 0, 2), A(w / 2, 0, 2), A(w / 2, h, 1.5), A(-w / 2, h, 1.5), shade(c, 0.85), -1);
+    // (A bank with all four sides sloped, so that a row is solid from its ends too.)
+    const X = w / 2, T = X - h * 0.67, side = shade(c, 0.85), A = (x: number, y: number, q: number): [number, number, number] => [x, y, z + q];
+    s.quad(A(X, 0, 0), A(-X, 0, 0), A(-T, h, 0.5), A(T, h, 0.5), side, -1); s.quad(A(T, h, 0.5), A(-T, h, 0.5), A(-T, h, 1.5), A(T, h, 1.5), c, -1); s.quad(A(-X, 0, 2), A(X, 0, 2), A(T, h, 1.5), A(-T, h, 1.5), side, -1);
+    s.quad(A(X, 0, 2), A(X, 0, 0), A(T, h, 0.5), A(T, h, 1.5), side, -1); s.quad(A(-X, 0, 0), A(-X, 0, 2), A(-T, h, 1.5), A(-T, h, 0.5), side, -1);
   }
 }
 
@@ -272,7 +287,7 @@ function raiHall(R: Recipe, _g: Batch, s: Batch) {
     const w = wall(P[i], P[(i + 1) % 4]), o = 0.25;
     ["PUBLIC", "MARKET"].forEach((word, k) => {
       const u = w.len * (i === 1 ? 0.2 + k * 0.4 : 0.36 + k * 0.4), y = E + 0.5, hw = 7.1, [x, , z] = raiAt(w, u, y, o), q = raiAt(w, u, y, o + 0.02);
-      raiQuad(s, w, u - hw, u + hw, y - 0.35, y + 3.15, o, RAI_NAVY); raiQuad(s, w, u + hw, u - hw, y - 0.35, y + 3.15, o - 0.12, RAI_NAVY);
+      raiQuad(s, w, u - hw, u + hw, y - 0.35, y + 3.15, o, RAI_NAVY); raiQuad(s, w, u + hw, u - hw, y - 0.35, y + 3.15, o - 0.12, RAI_NAVY); raiRim(s, w, u - hw, u + hw, y - 0.35, y + 3.15, o - 0.12, o, RAI_NAVY);
       for (const [a, b] of [[y - 0.35, y - 0.12], [y + 2.92, y + 3.15]]) raiQuad(s, w, u - hw, u + hw, a, b, o + 0.03, RAI_GOLD, RAI_OWN);
       neonWord(DC.lamps, s, q[0], y, q[2], w.dx, w.dz, -w.dz, w.dx, word, 2.6, 0xff4030, NEON_STEADY, (x + z) % 7, false);
     });
