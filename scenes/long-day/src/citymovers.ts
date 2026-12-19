@@ -18,7 +18,7 @@ import { CITY_DRESS } from "./citydress.ts";
 import type { CityPlan } from "./cityplan.ts";
 import { applyExactFog } from "./engine.ts";
 import { Batch, keepWarm } from "./geom.ts";
-import { CITY_GLOW, LAMPS_ON, NIGHT_GLOW } from "./nightlight.ts";
+import { LAMPS_ON, NIGHT_GLOW } from "./nightlight.ts";
 import { OCCLUSION } from "./occlusion.ts";
 import { farFog } from "./sealife.ts";
 
@@ -233,7 +233,7 @@ export class CityMovers {
     }
     this.world.localToWorld(this.v.set(0, 0, 0));
     const ox = this.v.x, oz = this.v.z;
-    for (const m of this.markMeshes) { m.scale.y = Math.max(0.001, presence); m.visible = presence > 0.01 && (m.material !== this.markLight || LAMPS_ON.value > 0.05 || CITY_GLOW.value > 0.3); }
+    for (const m of this.markMeshes) { m.scale.y = Math.max(0.001, presence); m.visible = presence > 0.01 && (m.material !== this.markLight || LAMPS_ON.value > 0.05); }
     const night = NIGHT_GLOW.value, p = this.pose;
     this.light.opacity = night;
     for (const { mesh, items } of this.batches) {

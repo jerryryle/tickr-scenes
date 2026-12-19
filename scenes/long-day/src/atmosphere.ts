@@ -19,7 +19,7 @@ import { Backdrop, hazeColor, fogSkyline } from "./backdrop.ts";
 import { Clouds } from "./clouds.ts";
 import { SK_PAPER } from "./city-sketch/sketch-style.ts";
 import { pbkGlowMat, pbkFog, PBK_FOG_DAY, PBK_FOG_NIGHT, PBK_FOG_NEAR, PBK_FOG_FAR, PBK_FOG_PULL } from "./city-popup/popup-backdrop.ts";
-import { CITY_GLOW, LAMPS_ON, NIGHT_GLOW } from "./nightlight.ts";
+import { LAMPS_ON, NIGHT_GLOW } from "./nightlight.ts";
 import type { Ground } from "./ground.ts";
 
 // Storybrook's night sky, dark blue construction paper, and its horizon, and its paper raindrops
@@ -477,8 +477,7 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
     // (Only real fog: rain's and snow's light haze leave the tint away or nearly.)
     const fog = THREE.MathUtils.clamp((this.weather.fog - 0.2) / 0.6, 0, 1), k = fog * pop;
     fogSkyline(this.haze, fog);
-    const lit = Math.max(this.night, CITY_GLOW.value);
-    pbkGlowMat.color.setScalar(lit * (1 - 0.7 * this.weather.cloud) * (1 - fog)); pbkGlowMat.visible = lit > 0.03 && fog < 0.98;
+    pbkGlowMat.color.setScalar(this.night * (1 - 0.7 * this.weather.cloud) * (1 - fog)); pbkGlowMat.visible = this.night > 0.03 && fog < 0.98;
     this.fogPull = PBK_FOG_PULL * k;
     const paper = this.tmp.setHex(PBK_FOG_DAY).lerp(this.tmp2.setHex(PBK_FOG_NIGHT), this.night);
     pbkFog.color.copy(paper);
