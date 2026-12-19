@@ -376,7 +376,8 @@ eight nearest are drawn (`src/stacksmoke.ts`). `CityLook.mist` gives the least f
 that the windows, the lamps and the lit art are on, so a city can light up before sunset.
 `CityDress.sea` gives a port's ship and lighthouse a shape, a place or colours of their own.
 
-**What hides what.** A chunk that stands wholly behind buildings is not drawn (`src/chunkcull.ts`).
+**What hides what.** A piece of a chunk, such as its signs or its lamps, that stands wholly behind
+buildings is not drawn (`src/chunkcull.ts`).
 Only a box walled by `facadeBox` hides anything, and only one that starts within `MASS_FOOT` of the
 ground or stands on another such box (`solidMass` in `src/placed.ts`). It is taken as solid from the
 ground to the top of its walls. Four rules keep that true:
