@@ -55,7 +55,12 @@ export class Backdrop {
     };
     // (A city with a skyline of its own draws it in place of its style's: citydress.ts.)
     const own = CITY_DRESS[style.city ?? ""]?.backdrop;
-    if (own) own(b, { rnd: r, R: BACKDROP_R, haze, at, ridge });
+    if (own) {
+      const glow = new Batch();
+      own(b, { rnd: r, R: BACKDROP_R, haze, at, ridge, glow });
+      const g = glow.build(pbkGlowMat);
+      if (g) { g.renderOrder = 1; this.extra.push(g); }
+    }
     else switch (style.backdrop) {
       case "bridge": {
         ridge(20, 70, col);
