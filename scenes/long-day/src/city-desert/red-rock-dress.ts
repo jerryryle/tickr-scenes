@@ -221,13 +221,13 @@ function rrkArtAt(s: Batch, kind: number, seed: number) {
   } else for (let i = 0, h = y; i < 5; i++) { const r = 0.78 - i * 0.12; s.ico(0.08 * (i % 2 ? 1 : -1), h + r * 0.5, 0, r, [0xe8b23c, 0x1f8f8c, 0xd9542e, 0xf0e2c0, 0x2a5f9a][(i + seed) % 5], 0.62, i * 1.3); h += r * 0.95; }
 }
 // A trail sign: a painted board in a timber frame between two stones.
-function rrkSignAt(s: Batch, art: number) {
-  for (const k of [-1, 1]) { s.box(k * 2.2, CURB_H + 1.5, 0, 0.28, 3.4, 0.28, RRK_TIMBER); s.ico(k * 2.3, CURB_H + 0.2, 0, 0.7, RRK_STONE[k + 1], 0.7, k); }
-  s.boxR(0, CURB_H + 3.35, 0, 5.4, 0.2, 1.1, 0x7a4a30, 0.16, 0, 0);
-  s.box(0, CURB_H + 1.95, 0, 4.2, 2.5, 0.16, RRK_TIMBER);
-  const y0 = CURB_H + 0.8, y1 = CURB_H + 3.1, t = panelTile("desert-red-rock", "lit", art);
-  s.quad([2, y0, -0.11], [-2, y0, -0.11], [-2, y1, -0.11], [2, y1, -0.11], 0xffffff, t);
-  s.quad([-2, y0, 0.11], [2, y0, 0.11], [2, y1, 0.11], [-2, y1, 0.11], 0xffffff, t);
+function rrkSignAt(s: Batch, art: number) {   // (2.45 m tall: the camera can ride over the pavement's edge from 2.6 m up)
+  for (const k of [-1, 1]) { s.box(k * 1.75, CURB_H + 1, 0, 0.24, 2.6, 0.24, RRK_TIMBER); s.ico(k * 1.85, CURB_H + 0.15, 0, 0.55, RRK_STONE[k + 1], 0.7, k); }
+  s.boxR(0, CURB_H + 2.28, 0, 4.3, 0.16, 0.9, 0x7a4a30, 0.12, 0, 0);
+  s.box(0, CURB_H + 1.28, 0, 3.4, 1.9, 0.16, RRK_TIMBER);
+  const y0 = CURB_H + 0.4, y1 = CURB_H + 2.16, t = panelTile("desert-red-rock", "lit", art);
+  s.quad([1.6, y0, -0.11], [-1.6, y0, -0.11], [-1.6, y1, -0.11], [1.6, y1, -0.11], 0xffffff, t);
+  s.quad([-1.6, y0, 0.11], [1.6, y0, 0.11], [1.6, y1, 0.11], [-1.6, y1, 0.11], 0xffffff, t);
 }
 
 // A painted canyon: a sunset sky, a low sun, and two rows of mesas before it, w by h. P gives the point u

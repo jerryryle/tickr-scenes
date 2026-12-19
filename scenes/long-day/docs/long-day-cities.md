@@ -400,6 +400,17 @@ that carry them, and the peak triangles and draw calls beside the city's saved b
 is played through tick by tick between its moments, so a moment has the camera, the shot and the counts
 that playing the visit has there.
 
+The peaks also cover 20 more moments of each visit, spread over the time the truck is outside the town
+and near it, and the 10 s after it comes in. A visit's heaviest frames are there, with a whole side of
+the town in view. These moments count for the peaks alone, and the sheet's last picture is the heaviest
+moment of all.
+
+The limits at the edge are higher than in town. A moment is at the edge while the truck is outside the
+town or in its arrival or departure shot, and a stretch of moments over the town's triangle limit that
+begins there counts as the edge's to its end. A short peak in town may also pass the town's limit. The
+limits are the constants `GL_TRIS` and after in `tools/glance.ts`, and the tool prints `OVER BUDGET` for
+each one passed. The moments in town are too far apart to time a short peak, so the tool lists those.
+
 #### Red Rock's dressing
 
 Red Rock is a canyon town built among red rock, and the rock is its light after dark. Its drawing is in
@@ -409,7 +420,8 @@ Red Rock is a canyon town built among red rock, and the rock is its light after 
    yards between the streets and just outside the edge roads. They are marks (`RRK_BUTTES`, `RRK_ARCH`,
    `RRK_SPIRES`), so each is seen over the roofs from across the town. The dressing script says how the
    balanced rocks' places were chosen from what the director's cameras see. The arch's opening is wide
-   enough for the camera that glides past the truck (`rrkArch`). After dark a second skin a little proud of the rock
+   enough for the camera that glides past the truck (`rrkArch`), and no hoodoo
+   stands behind the pavement near it. After dark a second skin a little proud of the rock
    lights up, brightest at its foot, as floodlights would light it.
 2. **The streets** have hoodoos, junipers, sage, red boulders, trail signs and banners in place of the
    desert style's palms and grey rocks. Low stone walls carry lanterns and a line of light under the
@@ -421,9 +433,8 @@ Red Rock is a canyon town built among red rock, and the rock is its light after 
    (`rrkMural`) on each door that no truck uses and a trail sign's picture on each of the others, and
    hangs pictures on the shop's wall beside a shallow dock.
 4. **The pictures** (`rrkPicture`) hang from 1 to 3 m up, where the camera looks at a kerb stop, and glow
-   after dark. There are seven designs, and
-   `rrkKind` gives neighbours on one wall or along one front different ones. The trim puts them on the fronts of shops, houses, works and
-   towers. The script puts them on the side walls that show to a street (`rrkPanel`), since trim cannot
+   after dark. There are seven designs, and `rrkKind` gives neighbours on one wall or along one front
+   different ones. The trim puts them on the fronts of shops, houses, works and towers. The script puts them on the side walls that show to a street (`rrkPanel`), since trim cannot
    tell which those are.
 5. **The skyline** is three rows of mesas. The nearest row, its spires and its arches have lit
    faces in the backdrop's `glow` batch (`BackdropKit`), which comes up with the night. The skyline fades
@@ -435,6 +446,26 @@ Red Rock is a canyon town built among red rock, and the rock is its light after 
 8. **The land** is red round the town, by the look's `townGround` in the season's shade. It gives way in
    patches to the desert's own sand across the ring of countryside (`buildOutskirts`), so there is no
    line where the country road's land begins.
+
+**Golden Hollow.** Golden Hollow is a wine town, and its vines, fruit and lanterns are on every street
+so that a view of any corner of it has them. Trim carries most of this. A works is a gambrel barn. A shop
+has a vine arcade and tiles on its parapet. A house has a pergola or a row of vines along its front, and
+boxes of flowers under its windows. Cypresses line the avenues and fruit trees the streets. Their leaf,
+blossom and fruit follow the season, and so do the vines.
+
+The camera at a stop sees the lowest 3 m of a wall, so the painted pieces stand from 1 to 3 m up it
+(`golLow`). They are crate labels, cask heads, rising suns and trellises of vine. They run along barns,
+shop windows, side walls and the dock doors no truck uses, each different from the last, and they glow
+after dark. None of them covers a door the crew uses (`golFree`).
+
+The script fills the open ground behind the busiest pavements with farm stalls round the market on
+42nd St, fruit crates on Pine and Oak Aves, and short vine rows elsewhere. Windpumps stand on 26 of
+the strips. The vineyards lie outside the north and south edges.
+
+After dark the beam of each arcade glows orange over its lanterns, and a line of warm light runs along
+the eaves of houses and barns, the tops of towers and the short vine rows. The farmhouses on the hills of
+the backdrop are lit as well (`BackdropKit.glow`). Hot air balloons drift over the garlands in dry weather without
+fog, and they glow at night.
 
 ### Named districts
 

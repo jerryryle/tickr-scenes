@@ -30,6 +30,11 @@ const rrkdFree = (x: number, z: number, r: number) => !rrkdNearRoad(x, z, r + 1.
 // own camera or of one behind the truck (DressKit.use), in the largest share of moments that had none yet.
 // A site is open ground 7 m or more past the cap from any street, with no roof over 13 m under the cap.
 // In town its block has no dock, garage, rental lot or boxes, and it is 9 m from any car park or path.
+for (const [x, z] of RRK_SPIRES) {
+  const r = rrkRim(x, z) ? 12.5 : 6.2;
+  for (let k = 0; k < 8; k++) for (const d of [r / 2, r]) { const p = x + Math.cos(k * Math.PI / 4) * d, q = z + Math.sin(k * Math.PI / 4) * d, u = D.topAt(p, q) - D.plan.ground.at(p, q); if (u > 1) console.log("SITE", x, z, "at", k * 45, d, u.toFixed(1)); }
+  if ([660, -636, 332, 652].includes(x)) for (const c of D.blocks) for (const q of c.recipes) if (q.at && Math.hypot((q.at as number[])[0] - x, (q.at as number[])[1] - z) < 24) console.log("ITEM", x, z, q.k, JSON.stringify(q).slice(0, 200));
+}
 for (const [x, z] of RRK_SPIRES) rrkdTaken.push([x, z, rrkRim(x, z) ? 13.5 : 7]);
 for (const [bx, bz] of rrkdButtes) {
   const B = D.blockAt(bx, bz)!;
@@ -72,12 +77,13 @@ for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(
     for (let a = s.a0, i = 0; a + 3.4 < s.a1; i++) {
       const u = D.rand(f, a, 9), at = (w: number, n: number) => D.onFace(f, a + w / 2, -n);
       const put = (k: string, w: number, n: number, r: Record<string, unknown>) => { D.addToStreet(f >> 1, k, at(w, n), r); a += w + 2.4; };
-      const room = s.a1 - a;
+      const room = s.a1 - a, [ax, az] = at(4, 1.6), low = Math.hypot(ax + 39, az - 240) < 65;   // (by the arch the camera glides over the front of the lots, so nothing tall stands there)
       if (!D.fits(...(at(4, 1.6).slice(0, 2) as [number, number]))) break;
       if (rrkdTall.has(f) && i % 3 === 0) put("rrkHoodoo", 3.6, 2, { h: 8 + Math.round(30 * D.rand(f, a, 5)) / 10 });
       else if (rrkdArt.has(f) && i % 2 === 0) put("rrkArt", 2, 1.7, { kind: Math.floor(D.rand(f, a, 6) * 4) });
       else if (rrkdQuarry.has(f) && u < 0.4) { const kind = Math.floor(D.rand(f, a, 6) * 2); put("rrkQuarry", kind ? 4 : 7.4, 1.9, { kind }); }
       else if (u < 0.5 && room > 7) { const len = Math.min(11, Math.floor(room - 1.6)); put("rrkWall", len + 1.6, 1.1, { len, pier: i % 2 ? 1 : 2 }); }
+      else if (low) put("rrkSage", 2.4, 1.8, { n: 3 });
       else if (u < 0.7) put("rrkHoodoo", 2.2, 1.9, { h: 3.4 + Math.round(16 * D.rand(f, a, 5)) / 10 });
       else if (u < 0.84 && room > 6) put("rrkSign", 5.4, 1.5, { art: rrkdSigns++ % 4 });
       else put("rrkSage", 2.4, 1.8, { n: 3 });
