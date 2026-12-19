@@ -52,6 +52,7 @@ import { StackSmoke } from "./stacksmoke.ts";
 import { FreewayReach, FreewayTraffic, HeadSpots } from "./freeway.ts";
 import { Frame, FW_TIP } from "./freewaygeom.ts";
 import { Backdrop } from "./backdrop.ts";
+import { pbkGlowMat } from "./city-popup/popup-backdrop.ts";
 import { Traffic } from "./traffic.ts";
 import { TrafficView } from "./trafficview.ts";
 import { Crowd } from "./crowd.ts";
@@ -224,7 +225,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
     EXACT_FOG.value = journey.plan.ground.flat ? 0 : 1;
     engine.setSky(journey.plan.style.sky);
     // (Already up on the road in, as the town's skyline rose: backdropState.)
-    if (backdrop.built !== `${journey.plan.style.id}/${journey.st.citySeed}`) backdrop.build(journey.plan.style, journey.st.citySeed);
+    if (backdrop.built !== `${journey.plan.style.id}/${journey.st.citySeed}`) backdrop.build(journey.plan.style, journey.st.citySeed, journey.climate.snowCover);
     // Each chunk's tall parts go into the occlusion map the camera consults (occlusion.ts).
     fleet.aheadCity(look);
     // (A themed city's ground draws its own paving, and the sketch city has materials of its own:
@@ -912,6 +913,11 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       // too: their streetlight makes the puffs' program a long one, and the first puff comes in the
       // first seconds.)
       engine.warm((o: any) => o.material === movers || o.material === people || o.material === puffs.mesh.material);
+      // (And a skyline and its lights, which first show on the road to a city: drawn without fog and
+      // with it, since three.js makes the skyline's material another program for each.)
+      const skyFog = backdrop.scene.fog;
+      for (const fog of [null, engine.fog]) { backdrop.scene.fog = fog; engine.warm((o: any) => o.material === backdrop.mat || o.material === pbkGlowMat); }
+      backdrop.scene.fog = skyFog;
       countryWorld.group.visible = false; atmosphere.prepare(false); for (const th of THEMES) th.compile?.(false); truck.honk(-1);
     },
     render(ctx, frame) {
@@ -980,8 +986,8 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       fleet.work(FLEET_MS);
       {
         const bd = backdropState(pr);
-        const bc = bd.city === journey.st.city ? { style: journey.plan.style, seed: journey.st.citySeed } : { style: journey.exitRoad!.inp.toStyle, seed: journey.visits.citySeed(bd.city) };
-        if (backdrop.built !== `${bc.style.id}/${bc.seed}`) backdrop.build(bc.style, bc.seed);
+        const bc = bd.city === journey.st.city ? { style: journey.plan.style, seed: journey.st.citySeed, snow: journey.climate.snowCover } : { style: journey.exitRoad!.inp.toStyle, seed: journey.visits.citySeed(bd.city), snow: journey.exitRoad!.inp.toClimate.snowCover };
+        if (backdrop.built !== `${bc.style.id}/${bc.seed}`) backdrop.build(bc.style, bc.seed, bc.snow);
         backdrop.setPresence(bd.p); inTown = bd.city === journey.st.city ? bd.p : 0;
         CITY_GLOW.value = (journey.plan.style.glow?.(journey.hourAt(shown)) ?? 0) * inTown;
         // (Its landmarks are drawn from the plan, so they come with their city and rise over 8 s.)
@@ -1045,12 +1051,12 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       const lit = LAMPS_ON.value > 0, cab = other && other.cabDoor > 0 ? other : truck;
       truck.cargoLight(INTERIOR_LIGHT.value, lit && truck.backOpen > 0);
       cab.cabLight(INTERIOR_LIGHT.value, lit && cab.cabDoor > 0);
-      atmosphere.applyFog(engine);
+      atmosphere.applyFog(engine); cityMovers.setFog(weather.fog);
       atmosphere.precipitation(t, engine.camera, journey.plan.ground);
       engine.followSun(focus);
       crew.firstPerson(engine.camera);
       engine.compileStep();
-      chunkCull.update(engine.camera, streamer.chunks.values(), CULL_HIDDEN);
+      chunkCull.update(engine.camera, streamer.chunks.values(), CULL_HIDDEN, journey.plan.ground.flat ? engine.fog.far : Infinity);
       engine.draw(ctx);
       // (This frame the first of a sign's shot on the road to a themed city not readied yet: the next
       // compiles for it. The preview, which scrubs, has no holds, unless a test render asks for one.)

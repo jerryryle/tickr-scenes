@@ -208,13 +208,20 @@ export class CityMovers {
   }
   private movers: CityMover[] = [];
 
+  // How the landmarks fog in weather this foggy (0 to 1): out to their own reach, and as fog comes in
+  // as near as the land does, in a city that asks for that (CityDress.marksFog).
+  setFog(fog: number) {
+    const D = this.plan && CITY_DRESS[this.plan.style.city ?? ""], far = MARK_FOG / (D?.markReach ?? MARK_REACH);
+    this.markFog.solid.value = this.markFog.light.value = D?.marksFog ? far + (1 - far) * fog : far;
+  }
+
   // The plan's movers at journey time t, seen from `cam`. `presence` is how far the town's skyline
   // stands (Backdrop.setPresence), by which its landmarks rise.
   update(t: number, plan: CityPlan, cam: THREE.Vector3, presence: number) {
     const D = CITY_DRESS[plan.style.city ?? ""];
     if (plan !== this.plan) {
       this.plan = plan; this.clear();
-      this.movers = D?.movers?.(plan) ?? []; this.queue = [...this.movers]; this.marks = [...(D?.marks?.(plan) ?? [])]; this.markFog.solid.value = this.markFog.light.value = MARK_FOG / (D?.markReach ?? MARK_REACH);
+      this.movers = D?.movers?.(plan) ?? []; this.queue = [...this.movers]; this.marks = [...(D?.marks?.(plan) ?? [])];
     }
     if (this.queue.length) {
       do { const m = this.queue.shift()!; this.shapes.set(m, this.shapeOf(m)); } while (this.exact && this.queue.length);
