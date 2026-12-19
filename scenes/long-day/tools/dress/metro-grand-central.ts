@@ -68,15 +68,18 @@ for (const b of D.blocks) for (const f of D.faces(b.id)) for (const st of D.stri
 }
 
 // ---- streets ------------------------------------------------------------------------------------
-// A clock face in every junction of four arms, and no tree under a canopy nor two in five elsewhere.
+// A clock face in every junction of four arms. Every tree stays but the odd one whose trunk stands in a canopy.
 for (const n of D.G.nodes) if (n.arms.length === 4 && n.arms.every((a) => D.streets[a.street].inCity)) {
   D.addToStreet(D.streets[n.arms[0].street].id, "gctDial", [n.x, n.z, 0], { v: (((n.x + 2 * n.z) / 60 | 0) % 3 + 3) % 3 });
 }
+let felled = 0;
 D.edit((r, { street }) => {
   if (!street || r.k !== "tree") return;
   const t = r.t as [number, number], x = (r.at ? at(r)[0] : t[0] * 60) + (r.x as number), z = (r.at ? at(r)[1] : t[1] * 60) + (r.z as number);
-  if (canopies.some(([mx, mz, side, half]) => { const along = side % 2 ? Math.abs(z - mz) : Math.abs(x - mx), out = side === 0 ? z - mz : side === 1 ? x - mx : side === 2 ? mz - z : mx - x; return along < half + 1.5 && out > -0.5 && out < 4; })) return false;
-  return D.rand(x, z, 3) < 0.6;
+  // (A canopy reaches 1.3 m out from its wall, and a trunk is about 0.2 m thick.)
+  if (!canopies.some(([mx, mz, side, half]) => { const along = side % 2 ? Math.abs(z - mz) : Math.abs(x - mx), out = side === 0 ? z - mz : side === 1 ? x - mx : side === 2 ? mz - z : mx - x; return along < half + 0.2 && out > -0.2 && out < 1.5; })) return;
+  felled++;
+  return false;
 });
 
 // What stands astride the streets. Each goes where the truck most often has it ahead, 45 to 420 m down the street
@@ -107,4 +110,5 @@ for (let got = 0; got < 16 && sees.length;) {
 console.log(`${gates.length} over the streets: one is ahead for ${(100 * seen.size / ahead.length).toFixed(1)}% of the driving`);
 // Pictures and a clock on the garages' stair towers.
 for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "garage") D.addToBlock(b.id, "gctGarage", at(r), { side: r.side, v: b.id % 12 });
+console.log(`${felled} trees stood in a canopy`);
 D.write();
