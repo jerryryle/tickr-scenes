@@ -24,6 +24,7 @@ import { shade } from "./colour.ts";
 import { CityPlan } from "./cityplan.ts";
 import type { District } from "./cityplan.ts";
 import { cityTree, cm2, plantTree, roadTag, walkTag } from "./citykit.ts";
+import { cliffFace } from "./seacliff.ts";
 import { MONO, monorailPylon, monorailStation, STATION } from "./monorail.ts";
 import { BV_BED, BV_CROSSING, BV_PAVEMENT } from "./boulevard.ts";
 import type { Frontage } from "./citykit.ts";
@@ -152,11 +153,12 @@ export function buildCurve(g: Batch, plan: CityPlan, st: CStreet, ox: number, oz
 // The guard rails of a winding road's street st (tile-local): on a side where the land past the
 // pavement falls RAIL_DROP m or more within RAIL_LOOK m, a steel beam on posts along the pavement's
 // back, so the road reads as cut into its hill. A span where a house's path meets the pavement is
-// left open.
+// left open. Over a sea cliff a wall stands in the rail's place (seacliff.ts).
 const RAIL_DROP = 1.2, RAIL_LOOK = 7, RAIL_POST = 4, RAIL_STEEL = 0xb4b9bd;
 export function guardRails(s: Batch, plan: CityPlan, st: CStreet, ox: number, oz: number) {
   const G = plan.graph, gr = plan.ground, a0 = G.faceA0(st.id * 2), a1 = G.faceA1(st.id * 2), n = Math.max(1, Math.round((a1 - a0) / RAIL_POST)), q = { x: 0, z: 0, h: 0 }, ends = pathEnds(plan);
   for (const sd of [-1, 1]) {
+    if (cliffFace(plan, st.id * 2 + (sd > 0 ? 0 : 1))) continue;
     let last: [number, number, number] | null = null;
     for (let i = 0; i <= n; i++) {
       const a = a0 + (a1 - a0) * i / n, y = gr.street(st.id, a);
@@ -175,7 +177,7 @@ export function guardRails(s: Batch, plan: CityPlan, st: CStreet, ox: number, oz
   }
 }
 export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District, rnd: Rand, loF: Frontage, hiF: Frontage,
-  loAl: (a: number) => number, hiAl: (a: number) => number, a0: number, a1: number, feat: { el: boolean; fw: boolean; joints?: [boolean, boolean]; buried?: boolean; icClear: [number, number] | null; oneway?: boolean; ring?: boolean; lane?: boolean; loading?: (number | null)[]; median?: boolean; boulevard?: boolean; wet?: boolean[]; salt?: number; posts?: { right: boolean; s: number; r: number }[]; furniture?: [FurnitureItem[], FurnitureItem[]] | null; mono?: { ac: number; a0: number; a1: number; st: [number, number] | null } | null }) {
+  loAl: (a: number) => number, hiAl: (a: number) => number, a0: number, a1: number, feat: { el: boolean; fw: boolean; joints?: [boolean, boolean]; buried?: boolean; icClear: [number, number] | null; oneway?: boolean; ring?: boolean; lane?: boolean; loading?: (number | null)[]; median?: boolean; boulevard?: boolean; walled?: boolean[]; wet?: boolean[]; salt?: number; posts?: { right: boolean; s: number; r: number }[]; furniture?: [FurnitureItem[], FurnitureItem[]] | null; mono?: { ac: number; a0: number; a1: number; st: [number, number] | null } | null }) {
   const box = (b: Batch, al: number, y: number, ac: number, lal: number, h: number, lac: number, color: number) =>
     axis === 0 ? b.box(al, y, ac, lal, h, lac, color) : b.box(ac, y, al, lac, h, lal, color);
   const len = a1 - a0, mid = (a0 + a1) / 2, cl = STREET / 2, [j0, j1] = feat.joints ?? [false, false];
@@ -438,7 +440,7 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
     }
   }
   const wet = feat.wet ?? [false, false], bridge = wet[0] && wet[1];
-  if (wet[0] || wet[1]) waterEdges(s, box, axis, a0, a1, wet, busy);
+  if (wet[0] || wet[1]) waterEdges(s, box, axis, a0, a1, wet, busy, feat.walled);
   if (district !== "industrial" && !el && !fw && !listed) {
     const step = district === "downtown" ? 12 : 9;
     for (const side of [1.6, STREET - 1.6]) {
@@ -462,7 +464,7 @@ export function buildStreet(g: Batch, s: Batch, axis: 0 | 1, district: District,
 // The river's side of a street (wet: lo side, hi side). A bridge: a stone parapet along each side's
 // outer edge with a lantern on it every 15 m or so, and the deck's stone fascia down to the water.
 // A quay: an iron railing along the river side, with a bench facing the water every 20 m.
-export function waterEdges(s: Batch, box: BoxFn, axis: 0 | 1, a0: number, a1: number, wet: boolean[], busy: number[][][]) {
+export function waterEdges(s: Batch, box: BoxFn, axis: 0 | 1, a0: number, a1: number, wet: boolean[], busy: number[][][], walled: boolean[] = []) {
   const bridge = wet[0] && wet[1], len = a1 - a0, mid = (a0 + a1) / 2, STONE = 0x9c968a, IRON = 0x2b2e33;
   for (const i of [0, 1]) {
     if (!wet[i]) continue;
@@ -480,9 +482,10 @@ export function waterEdges(s: Batch, box: BoxFn, axis: 0 | 1, a0: number, a1: nu
         DC.lampSites.push(x, CURB_H + 3.7, z);
       }
     } else {
-      for (let p = a0 + 1; p <= a1 - 1; p += 2.4) { const [x, z] = axis === 0 ? [p, edge] : [edge, p]; s.cyl(x, CURB_H + 0.5, z, 0.035, 1.0, IRON, 4); }
-      box(s, mid, CURB_H + 1.0, edge, len - 2, 0.06, 0.06, IRON);
-      box(s, mid, CURB_H + 0.55, edge, len - 2, 0.04, 0.04, IRON);
+      // (Over a sea cliff a wall stands in the railing's place: seacliff.ts.)
+      if (!walled[i]) for (let p = a0 + 1; p <= a1 - 1; p += 2.4) { const [x, z] = axis === 0 ? [p, edge] : [edge, p]; s.cyl(x, CURB_H + 0.5, z, 0.035, 1.0, IRON, 4); }
+      if (!walled[i]) box(s, mid, CURB_H + 1.0, edge, len - 2, 0.06, 0.06, IRON);
+      if (!walled[i]) box(s, mid, CURB_H + 0.55, edge, len - 2, 0.04, 0.04, IRON);
       for (let p = a0 + 10; p < a1 - 6; p += 20) {
         // (A bench a metre in from the railing, its back to the street.)
         const ac = edge - out * 1.1;

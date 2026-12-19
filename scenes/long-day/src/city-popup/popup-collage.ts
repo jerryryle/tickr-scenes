@@ -65,7 +65,8 @@ export function kgNewBlock() { kgLast = -1; }
 
 // A cut-out: polygon pts (u, v) in the plane through o spanned by U and V (unit vectors; its front
 // faces U x V), `t` thick, its faces in `col` toned as a sheet. Its cut edge is a rim: the outline
-// grown KG_RIM, lying in the back face's plane and facing the front, in `col` dyed or in `edge`. The
+// grown KG_RIM, lying 4 mm before the back face and facing the front (in the back face's own plane
+// it would flicker against the front of the card it is glued on), in `col` dyed or in `edge`. The
 // rim is a card's corners less two in triangles, where a strip round its edge would be twice its
 // corners, and on the board the outline reads as the edge did. It casts its shadow from its front
 // face alone (Batch.unshaded): squashed onto the page, the back face and the rim fall where the
@@ -97,7 +98,8 @@ export function kgCut(b: Batch, o: KgV3, U: KgV3, V: KgV3, pts: KgP2[], t: numbe
     const k = KG_RIM / Math.max(0.5, (mu * n1[0] + mv * n1[1]) / ml) / ml;
     return [p[0] + mu * k, p[1] + mv * k];
   });
-  for (const [i, j, k] of tris) b.tri(...P(rim[i], -h), ...P(rim[j], -h), ...P(rim[k], -h), edge, N, tagged);
+  const e = -h + Math.min(h, 0.004);
+  for (const [i, j, k] of tris) b.tri(...P(rim[i], e), ...P(rim[j], e), ...P(rim[k], e), edge, N, tagged);
   if (!glued) for (const [i, j, k] of tris) b.tri(...P(pts[i], -h), ...P(pts[j], -h), ...P(pts[k], -h), col, nN, tagged);
   b.unshaded(n0);
 }
@@ -427,7 +429,7 @@ export function kgHouse(c: PpCards, B: PpBlockRef, x0: number, x1: number, F: nu
     if (y + 1.6 <= tall) {   // a flag on a stick on top
       const fu = kgJ(r, 0.6), [fx, fz] = map(fu, 0.3 + 1.6), o: KgV3 = [fx, B.y0 + y, fz];
       kgCut(b, o, [-e, 0, 0], KG_UP, kgRect(r, 0, 0.75, 0.09, 1.5, 0.01), 0.05, KG.brown);
-      kgCut(b, o, [-e, 0, 0], KG_UP, [[0.04, 1.5], [0.04, 0.95], [0.8, 1.25]], 0.05, kgPick([KG.red, KG.yellow, KG.blue], r));
+      kgCut(b, o, [-e, 0, 0], KG_UP, [[0.04, 1.5], [0.04, 0.95], [0.8, 1.25]], 0.07, kgPick([KG.red, KG.yellow, KG.blue], r));
     }
     lean(); return kgDoorPt(b, dm0, dm1, dd, B.y0);
   }
@@ -467,9 +469,12 @@ export function kgHouse(c: PpCards, B: PpBlockRef, x0: number, x1: number, F: nu
 // A lollipop tree at (x, z) on the ground at y0, h tall: a brown strip for a trunk and a green circle,
 // sometimes with red apples, as two crossed cards so it reads from every side. In Batch b (a piece's
 // cards, or a city's solid batch).
+// (Its cards stand two degrees off the block's lines, so that trees in a row, whose crowns meet, do
+// not share a plane and flicker.)
+const KG_LEAN = [Math.cos(Math.PI / 90), Math.sin(Math.PI / 90)] as const;
 export function kgLolly(b: Batch, x: number, z: number, y0: number, h: number, r: () => number, cross = true, each: ((i: number) => void) | null = null) {
   const rad = Math.min(1.7, h * 0.3), cy = h - rad, green = r() < 0.6 ? KG.green : KG.lime, apples = r() < 0.4;
-  ((cross ? [[1, 0, 0], [0, 0, 1]] : [[1, 0, 0]]) as KgV3[]).forEach((U, i) => {
+  ((cross ? [[KG_LEAN[0], 0, KG_LEAN[1]], [-KG_LEAN[1], 0, KG_LEAN[0]]] : [[KG_LEAN[0], 0, KG_LEAN[1]]]) as KgV3[]).forEach((U, i) => {
     each?.(i);
     const o: KgV3 = [x, y0, z];
     kgCut(b, o, U, KG_UP, kgRect(r, 0, cy / 2 + 0.05, 0.36, cy + 0.1, 0.03), 0.1, KG.brown);
@@ -507,11 +512,13 @@ export function kgCorner(c: PpCards, B: PpBlockRef, cx: number, cz: number, sx: 
       kgCut(b, kgAt(F, KG_STEP), F.U, KG_UP, kgDisc(r, 0, H - 0.85, 0.55, 10), KG_TG, KG.yellow, -1, false, false, true);
     } else if (j === shop) {
       { const m0 = b.mark(), d = kgDoor(b, F, r, du, 1.3, 2.2, wall); dm.push([m0, b.mark(), ...d]); }
-      // A kid's awning: a strip of red and white triangles hanging over the door.
+      // A kid's awning: a strip of red and white triangles hanging over the door (the reds a cm behind
+      // the strip and the whites two: shared planes flicker).
       const aw = w - 1.4, n = Math.round(aw / 0.7), tw = aw / n, ya = 2.9, o = kgAt(F, KG_STEP * 3);
       kgCut(b, o, F.U, KG_UP, kgRect(r, 0, ya + 0.2, aw + 0.2, 0.4, 0.03), KG_TG, KG.red, -1, false, false, true);
-      for (let m = 0; m < n; m++) kgCut(b, o, F.U, KG_UP, [[-aw / 2 + m * tw, ya + 0.02], [-aw / 2 + (m + 1) * tw, ya + 0.02], [-aw / 2 + (m + 0.5) * tw, ya - 0.5]], KG_TG, m % 2 ? KG.white : KG.red, -1, false, false, true);
-      if (H > 4.4) { kgCut(b, kgAt(F, KG_STEP), F.U, KG_UP, kgDisc(r, du, H - 0.9, 0.62, 12), KG_TG, KG.white, -1, false, false, true); kgCut(b, kgAt(F, KG_STEP * 2), F.U, KG_UP, kgStar(du, H - 0.9, 0.5, kgJ(r, 0.3)), KG_TG, kgPick([KG.red, KG.blue, KG.purple], r, wall), -1, false, false, true); }
+      for (let m = 0; m < n; m++) kgCut(b, kgAt(F, KG_STEP * 3 - (m % 2 ? 0.02 : 0.01)), F.U, KG_UP, [[-aw / 2 + m * tw, ya + 0.02], [-aw / 2 + (m + 1) * tw, ya + 0.02], [-aw / 2 + (m + 0.5) * tw, ya - 0.5]], KG_TG, m % 2 ? KG.white : KG.red, -1, false, false, true);
+      // (The shop's sign stands 2 cm proud of the windows upstairs, which it can overlap.)
+      if (H > 4.4) { kgCut(b, kgAt(F, KG_STEP + 0.02), F.U, KG_UP, kgDisc(r, du, H - 0.9, 0.62, 12), KG_TG, KG.white, -1, false, false, true); kgCut(b, kgAt(F, KG_STEP * 2), F.U, KG_UP, kgStar(du, H - 0.9, 0.5, kgJ(r, 0.3)), KG_TG, kgPick([KG.red, KG.blue, KG.purple], r, wall), -1, false, false, true); }
     } else if (j === 0 || j === 3) {
       { const m0 = b.mark(), d = kgDoor(b, F, r, du, 1.2, 2.2, wall); dm.push([m0, b.mark(), ...d]); }
       for (const s of [-1, 1]) kgWindow(b, F, r, du + s * 2.0, 1.4, 1.15, wall);
@@ -521,7 +528,8 @@ export function kgCorner(c: PpCards, B: PpBlockRef, cx: number, cz: number, sx: 
   });
   // (The lot runs PP_CORNER back from its outer corner; the rows' lots begin a little past that.)
   const [lx, lz] = map(3.85, 3.7), [fx, fz] = map(-0.3, -0.3), [bx, bz] = map(7.95, 7.95);
-  kgLean(b, n0, lx, B.y0, lz, kgJ(r, 0.02), kgJ(r, 0.02), kgJ(r, 0.01)); kgFit(b, n0, fx, bx, fz, bz);
+  // (Its walls are wide: twisted more than this, their flat triangles would bulge out to the sign's rim.)
+  kgLean(b, n0, lx, B.y0, lz, kgJ(r, 0.02), kgJ(r, 0.02), kgJ(r, 0.005)); kgFit(b, n0, fx, bx, fz, bz);
   return dm.map(([m0, m1, ...d]) => kgDoorPt(b, m0, m1, d, B.y0));
 }
 
@@ -570,7 +578,8 @@ export function kgCentre(c: PpCards, B: PpBlockRef, kind: KgCentre, r: () => num
           .map(([u, v]) => [u * Math.cos(ang) - (v - vm) * Math.sin(ang), (ti || v > vm ? vm + u * Math.sin(ang) + (v - vm) * Math.cos(ang) : v)]);
         kgCutQ(b, B, [X + nx * (T.a + KG_WALL_CARD / 2), Y, Z + nz * (T.a + KG_WALL_CARD / 2)], U, pts, KG_WALL_CARD, T.col, false, true);
       }
-      // Windows: rows of squares, a pair either side of the middle (never across it).
+      // Windows: rows of squares, a pair either side of the middle (never across it). They stand a cm
+      // or two behind the door's front, turn about, since a door or a crooked neighbour can overlap one.
       if (T.wins) {
         const rows = Math.max(1, Math.floor((H - 0.5) / 2.2)), pw = Math.min(1.1, T.a / (T.wins + 0.5));
         for (let k = 0; k < rows; k++) for (let i = 0; i < T.wins; i++) for (const s of [-1, 1]) {
@@ -578,7 +587,7 @@ export function kgCentre(c: PpCards, B: PpBlockRef, kind: KgCentre, r: () => num
           const cu = s * (0.4 + pw / 2 + i * (T.a - 0.6) / T.wins), cv = y0 + (k + 0.6) * H / (rows + 0.2);
           if (Math.abs(cu) + pw / 2 > T.a - 0.2) continue;
           const ang = kgJ(r, 0.09), col = kgPick(KG_PANES, r, T.col);
-          kgPane(b, at(KG_STEP), U, kgRect(r, cu, cv, pw, pw, 0.04, ang), KG_TG / 2, KG_T_WIN[i % 2], col);
+          kgPane(b, at(KG_STEP - 0.01 * (1 + i % 2)), U, kgRect(r, cu, cv, pw, pw, 0.04, ang), KG_TG / 2, KG_T_WIN[i % 2], col);
         }
       }
       if (ti === 0) {

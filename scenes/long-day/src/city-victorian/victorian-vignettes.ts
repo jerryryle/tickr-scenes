@@ -147,7 +147,7 @@ export const VIC_VIG: Record<VicVK, Kind> = {
       for (const k of [-1, 1]) {
         const [x, z] = P(f, v.a - 0.75, v.n + k * 0.12), yaw = k < 0 ? toStreet(f) : toBldg(f);
         F.box(x, Y0 + 0.42, z, 0.04, 0.84, 0.52, yaw, 0.15, 0x3a2a1c); F.box(x, Y0 + 0.47, z, 0.05, 0.64, 0.44, yaw, 0.15, 0xece4d0);
-        for (const y of [0.64, 0.52, 0.4]) F.box(x + Math.cos(yaw) * (0.43 - y) * 0.15, Y0 + y, z - Math.sin(yaw) * (0.43 - y) * 0.15, 0.06, y > 0.6 ? 0.08 : 0.04, 0.34, yaw, 0.15, 0x1a1a1a);
+        for (const y of [0.64, 0.52, 0.4]) F.box(x + Math.cos(yaw) * (0.47 - y) * 0.15, Y0 + y, z - Math.sin(yaw) * (0.47 - y) * 0.15, 0.06, y > 0.6 ? 0.08 : 0.04, 0.34, yaw, 0.15, 0x1a1a1a);
       }
       { const [x, z] = P(f, v.a + 0.45, v.n - 0.15); F.box(x, Y0 + 0.08, z, 0.32, 0.16, 0.42, f.h0, 0, 0xdcd4c0); F.box(x, Y0 + 0.08, z, 0.33, 0.03, 0.43, f.h0, 0, 0x8a6a3a); }
       // The boy: a paper up over his head as he cries it, turning to look along the street; handing
@@ -221,7 +221,8 @@ export const VIC_VIG: Record<VicVK, Kind> = {
       // The booth: striped cloth round a frame, the opening and its playboard, the name board on top.
       for (let i = 0; i < 6; i++) { const [x, z] = P(f, v.a - 0.55 + 0.1 + i * 0.18, v.n - 0.4); F.box(x, Y0 + 1.2, z, 0.04, 2.4, 0.18, yaw, 0, i % 2 ? 0xf2ece0 : 0xb82a2a); }
       for (const k of [-1, 1]) { const [x, z] = P(f, v.a + k * 0.55, v.n); F.box(x, Y0 + 1.2, z, 0.8, 2.4, 0.04, yaw, 0, k > 0 ? 0xb82a2a : 0xf2ece0); }
-      { let [x, z] = P(f, v.a, v.n + 0.4); F.box(x, Y0 + 1.2, z, 0.04, 2.4, 1.14, yaw, 0, 0xb82a2a);
+      // (The back's ends are inside the sides: flush with them, they flickered.)
+      { let [x, z] = P(f, v.a, v.n + 0.4); F.box(x, Y0 + 1.2, z, 0.04, 2.4, 1.1, yaw, 0, 0xb82a2a);
         [x, z] = P(f, v.a, v.n - 0.43); F.box(x, Y0 + 1.78, z, 0.03, 0.5, 0.82, yaw, 0, 0x1a1418);
         [x, z] = P(f, v.a, v.n - 0.47); F.box(x, Y0 + 1.53, z, 0.12, 0.05, 0.96, yaw, 0, 0x2a5a3a);
         [x, z] = P(f, v.a, v.n - 0.43); F.box(x, Y0 + 2.6, z, 0.06, 0.32, 1.0, yaw, 0, 0xd8a838); F.box(x, Y0 + 2.6, z, 0.07, 0.08, 0.7, yaw, 0, 0x8a2a1a);

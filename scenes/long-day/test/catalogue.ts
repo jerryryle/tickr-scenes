@@ -5,6 +5,7 @@
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { CityFile } from "../src/cityfile.ts";
 import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import type { StyleId } from "../src/styles.ts";
 import { catalogue } from "../src/world.ts";
 import { citiesOfStyle } from "../src/visits.ts";
@@ -18,7 +19,7 @@ for (const F of catalogue()) {
   if (ids.has(F.id)) fails.push(`${F.id}: two cities with this id`);
   ids.add(F.id);
   let plan: CityPlan;
-  try { plan = new CityPlan(F.key, STYLES[F.style]); void plan.graph; }
+  try { plan = new CityPlan(F.key, cityStyleOf(F)); void plan.graph; }
   catch (e) { fails.push(`${F.id}: ${(e as Error).message}`); continue; }
   if (plan.file !== F) { fails.push(`${F.id}: its key ${F.key} is not read as this city`); continue; }
   for (const p of cityProblems(plan)) fails.push(`${F.id}: ${p}`);
@@ -31,6 +32,12 @@ for (const F of catalogue()) {
   const C = unpackWorld("contents", F.id);
   if (!C) fails.push(`${F.id}: no contents`);
   else if (JSON.stringify(contentsRowsOf(plan)) !== C) fails.push(`${F.id}: its contents do not read back as listed`);
+  // (A recipe's own seed comes after all its kind's fields. Listed before a field was added to the kind,
+  // it reads as that field: a waterfall's as the mark of a creek.)
+  const c = plan.contents;
+  if (c) for (const r of [...c.blocks.values(), ...c.tiles.values(), ...c.streets.values(), c.outskirts].flat()) for (const [f, v] of Object.entries(r)) {
+    if (v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).join() === "s") fails.push(`${F.id}: a ${r.k}'s seed is listed as its ${f}`);
+  }
   console.log(`${F.id}: ${plan.graph.nodes.length} nodes, ${plan.graph.streets.length} streets, ${plan.graph.blocks.length} blocks`);
 }
 // (Every style has five, but there is one whimsy town, and one Victorian, sketch, pop-up and fair

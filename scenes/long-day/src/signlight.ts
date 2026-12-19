@@ -90,6 +90,12 @@ export class SignNight {
       }
     }
   }
+  // A speck of each, for the setup to compile them by (longday.ts).
+  static samples(): THREE.Mesh[] {
+    const n = new SignNight(), R = { x: 0, y: 0, w: 0.4, h: 0.4 };
+    n.add(0, 0, 0, 0, { lamps: [0], edge: 0 }, [R, { ...R, color: 0xffffff }]);
+    return n.build();
+  }
   // The segment's shade and glow (those it has), its lists emptied.
   build(): THREE.Mesh[] {
     const out: THREE.Mesh[] = [], [shadeMat, glowMat] = slMaterials();

@@ -36,10 +36,29 @@ export interface TankRoof { pts: [number, number][]; spot: [number, number, numb
 // the drawing sets it. `keep`: where nothing may be moved to along the pavements, as (x, z, r): a
 // driveway, a stretch kept clear, a sign (tools/clearstops.ts).)
 export const PAVEMENT: { out: number[] | null; boxes: number[] | null; src: unknown[] | null; tag: unknown; keep: number[] | null } = { out: null, boxes: null, src: null, tag: null, keep: null };
+// The door the block's file lists on a front, for a city's trim to keep clear of (city.ts kerbDoors): how far
+// along it stands from the left end as seen from the street, and its half width; null with none there. The
+// front faces local -z at z0, from x0 to x1, of a recipe whose frame is in the world (a lotBuilding's).
+export function frontDoor(at: readonly number[] | undefined, x0: number, x1: number, z0: number): [number, number] | null {
+  const P = DC.plan, b = P.blockOf(DC.cx, DC.cz);
+  if (!at || !b) return null;
+  const s = Math.sin(at[2]), c = Math.cos(at[2]);
+  for (const d of P.fileDoors(b.id) ?? []) {
+    const p = P.graph.facePt(b.sides[d.side], d.a, d.n), x = p.x - at[0], z = p.z - at[1], u = x1 - c * x + s * z;
+    if (u > 0 && u < x1 - x0 && Math.abs(s * x + c * z - z0) < 0.6) return [u, d.half];
+  }
+  return null;
+}
 export function pavementObstacle(x: number, z: number, r: number, kind = 0) { PAVEMENT.out?.push(x, z, r, kind); PAVEMENT.src?.push(PAVEMENT.tag); }
 export function keepClear(x: number, z: number, r: number) { PAVEMENT.keep?.push(x, z, r); }
 // A vehicle parked off the street (in a dock's yard), axis-aligned from (x0, z0) to (x1, z1).
 export function parkedObstacle(x0: number, z0: number, x1: number, z1: number) { PAVEMENT.boxes?.push(x0, z0, x1, z1); }
+// Something hanging over the ground within (x0, z0) to (x1, z1) in the recipe's own frame, such as a
+// footbridge: the camera looks and drives under it (occlusion.ts, director.ts). Its underside and top
+// are read off what the recipe draws there in its solid batch. Without this it counts as solid down
+// to the ground. `open` says that what hangs there is seen through (bunting, cables), so it hides
+// nothing and is left out of the camera's map.
+export function overhead(x0: number, z0: number, x1: number, z1: number, open = false) { DC.over.push({ q: [x0, z0, x1, z0, x1, z1, x0, z1], open }); }
 export const DC = {
   lamps: null as unknown as Batch,     // neon and flags (the lamp material animates them)
   ink: new InkBatch(),                 // the sketch city's ink lines (sketch.ts)
@@ -58,6 +77,7 @@ export const DC = {
   cx: 0, cz: 0,
   pools: null as unknown as PoolBuilder,   // light pools under the streetlights
   lampSites: [] as number[],   // streetlight heads (x, y, z), for applyLampLight
+  over: [] as { q: number[]; open: boolean }[],   // what hangs over the ground (overhead), each by its four corners (x, z)
   falls: null as FallsBuilder | null,      // This collects the moving water (falls.ts).
   lampTabs: [] as number[],   // pairs hold a pop-up lamp's index in lampSites and its tab's slot; its light waits for the tab (PpBlocks.lit)
 };
@@ -221,6 +241,14 @@ export function fireEscape(s: Batch, b: Rect, side: number, floors: number, firs
   }
 }
 
+// What lies on the road of the street being drawn (FURNITURE.street) stands this much prouder where
+// the street climbs: where the road's profile bends, a manhole cover or a crossing, the lane's dash
+// under it and the asphalt are cut into chords of their own, which miss each other by up to 1.5 cm.
+export function climbProud(): number {
+  const gr = DC.plan.ground, st = DC.plan.graph.streets[FURNITURE.street];
+  return st && gr.node(st.n0) !== gr.node(st.n1) ? 0.015 : 0;
+}
+
 // ---- street furniture ---------------------------------------------------------------------------
 // Along one sidewalk of a street segment: `at(p, across)` maps the segment's along coordinate and
 // an across offset to a box call; `busy` holds along positions already taken (trees, lights,
@@ -309,10 +337,7 @@ export function streetFurniture(s: Batch, g: Batch, district: District, kerbAcro
     const mh = a0 + 8 + hash2(FURNITURE.street, inward, Math.round(a0 * 10), DC.plan.seed) * Math.max(0, a1 - a0 - 16);
     // (A themed city's may be its own: ThemeBuild.manhole.)
     const [mx, mz] = axis === 0 ? [mh, STREET / 2 + inward * -3] : [STREET / 2 + inward * -3, mh];
-    // (On a climbing street it stands 1.5 cm prouder: where the road's profile bends, the cover, the lane's
-    // dash under it and the asphalt are cut into chords of their own, which miss each other by up to 1.5 cm.)
-    const gr = DC.plan.ground, st = DC.plan.graph.streets[FURNITURE.street], proud = st && gr.node(st.n0) !== gr.node(st.n1) ? 0.015 : 0;
-    if (CT?.manhole) CT.manhole(g, mx, mz); else g.cyl(mx, 0.014 + proud, mz, 0.38, 0.01, 0x3a3b3e, 10);
+    if (CT?.manhole) CT.manhole(g, mx, mz); else g.cyl(mx, 0.014 + climbProud(), mz, 0.38, 0.01, 0x3a3b3e, 10);
   }
   for (const [kind, p] of given ?? []) {
     PAVEMENT.tag = { street: FURNITURE.street, kind, p, inward };

@@ -22,7 +22,7 @@ import { KINGPIN_TO_AXLES, SPECS, TRAILER, truckExtents } from "../src/truckspec
 import { Path } from "../src/route.ts";
 import { roadChains } from "../src/ground.ts";
 import { CityPlan } from "../src/cityplan.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { cityById } from "../src/visits.ts";
 import { TILE } from "../src/citygraph.ts";
 {
@@ -35,7 +35,7 @@ import { TILE } from "../src/citygraph.ts";
     const OVER_MAX = 0.25, RUN_IN = 30, STEP = 0.1, ROAD = 6, HALF = 1.25;
     const fw = SPECS.tractor.fifthWheel!, nose = truckExtents("tractor").front;
     let worstMid = 0, worstKerb = 0, roads = 0;
-    const towns = ["mainstreet-cedar-junction", "mainstreet-maple-falls", "coastal-twin-peaks-bay", "brick-brickport"].map((id) => { const F = cityById(id)!, G = new CityPlan(F.key, STYLES[F.style]).graph; return { id, G, chains: roadChains(G) }; });
+    const towns = ["mainstreet-cedar-junction", "mainstreet-maple-falls", "coastal-twin-peaks-bay", "brick-brickport"].map((id) => { const F = cityById(id)!, G = new CityPlan(F.key, cityStyleOf(F)).graph; return { id, G, chains: roadChains(G) }; });
     for (const { id, chains } of towns) if (!chains.length) errs.push(`${id}: no winding roads to drive`);
     for (const { id, G, chains } of towns) for (const one of chains) for (const ch of [one, [...one].reverse().map((d) => d ^ 1)]) {
       const end = ch[ch.length - 1], p = new Path(G, { d: ch[0], before: G.faceLen(ch[0]) - 14, edges: ch.slice(1), after: G.faceLen(end) - 14, wide: true, lane: 1.5 });

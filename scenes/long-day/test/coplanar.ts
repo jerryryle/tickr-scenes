@@ -32,7 +32,7 @@ import { kerbDoors, makeCityChunkBuilder, pavementObstacles } from "../src/city.
 import { CityPlan } from "../src/cityplan.ts";
 import { cityDistance, CITY_LO, CITY_HI } from "../src/citylimits.ts";
 import { cityById } from "../src/visits.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import type { CityHead } from "../src/cityfile.ts";
 import { catalogue } from "../src/world.ts";
 import { worldDrive } from "../tools/run/drive.ts";
@@ -61,6 +61,7 @@ import { faceSpan } from "../src/vignettekit.ts";
 import type { Vig } from "../src/vignettes.ts";
 import { weatherMix } from "../src/climate.ts";
 import { mulberry32 } from "../src/rng.ts";
+import { ppShadowMaterials } from "../src/city-popup/popup-cards.ts";
 
 // (The city's doors and pavement for the vignettes, as the scene sets them: cityprobes.ts.)
 const streetProbes = { doors: kerbDoors, pavement: pavementObstacles };
@@ -84,15 +85,17 @@ const AREA = 0.01;           // m²: smaller overlaps (a sliver where two edges 
                              // across at 10 m on the board) are let be
 const COS = Math.cos(0.5 * Math.PI / 180);   // facing the same way: within half a degree
 const CELL = 8;              // m: the spatial hash's cell
-const DOWN_LOW = 1.2;        // m: faces turned down below this go unseen (see trianglesOf)
+const DOWN_LOW = 1.2;        // m over the ground: faces turned down below this go unseen (see trianglesOf)
 
 // ---- provenance: which functions drew each vertex ------------------------------------------------
 // Each outermost call of a Batch primitive records the vertex count it began at and the first two
-// callers outside geom.ts; build() hands the records to the mesh.
+// callers outside geom.ts; build() writes them on the mesh's vertices as an
+// attribute, which stays with a vertex that is moved later (popup-cards.ts ppShare).
 const PRIMS = ["box", "boxR", "span", "cyl", "cone", "ico", "prism", "wall", "tri", "stamp"];
 let depth = 0;
 const BP = Batch.prototype as any;
-const sites = new WeakMap<object, [number, string][]>();
+const sites = new WeakMap<object, [number, string][]>(), siteNames = ["?"], siteIds = new Map<string, number>();
+const siteId = (name: string) => siteIds.get(name) ?? (siteIds.set(name, siteNames.length), siteNames.push(name) - 1);
 function caller(): string {
   const lines = (new Error().stack ?? "").split("\n").slice(1);
   const out: string[] = [];
@@ -114,23 +117,23 @@ for (const k of PRIMS) {
 const build0 = BP.build;
 BP.build = function (this: any, m: THREE.Material) {
   const s = sites.get(this) ?? []; sites.delete(this);
-  const mesh = build0.call(this, m); if (mesh) mesh.userData.sites = s;
+  const mesh = build0.call(this, m);
+  if (mesh) {
+    const id = new Float32Array(mesh.geometry.attributes.position.count);
+    s.forEach(([from, name], i) => id.fill(siteId(name), from, s[i + 1]?.[0]));
+    mesh.geometry.setAttribute("aSite", new THREE.BufferAttribute(id, 1));
+  }
   return mesh;
 };
 BP.take = ((t) => function (this: any) { sites.delete(this); return t.call(this); })(BP.take);
-const siteOf = (s: [number, string][] | undefined, v: number) => {
-  if (!s || !s.length) return "?";
-  let lo = 0, hi = s.length - 1;
-  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (s[m][0] <= v) lo = m; else hi = m - 1; }
-  return s[lo][1];
-};
 
 // ---- triangles ----------------------------------------------------------------------------------
 interface Tri { p: number[]; n: [number, number, number]; d: number; col: number; mat: number; site: string; lo: number[]; hi: number[] }
 const matIds = new Map<string, number>();
 const tmpC = new THREE.Color();   // (vertex colours are linear: reported as the sRGB hex they were given as)
 const hex = (r: number, g: number, b: number) => tmpC.setRGB(r, g, b, THREE.LinearSRGBColorSpace).getHex();
-function trianglesOf(root: THREE.Object3D, out: Tri[]) {
+// (`ground`: the height of the land at a place, for a town on hills.)
+function trianglesOf(root: THREE.Object3D, out: Tri[], ground: (x: number, z: number) => number = () => 0) {
   root.updateMatrixWorld(true);
   const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nn = new THREE.Vector3();
   root.traverse((o) => {
@@ -138,6 +141,7 @@ function trianglesOf(root: THREE.Object3D, out: Tri[]) {
     if (!mesh.isMesh || !mesh.visible) return;
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     if (mats.some((m) => (m.transparent && !m.depthWrite) || !m.depthTest || !m.depthWrite)) return;   // (blended without depth: no z-fight)
+    if (mats.some((m) => ppShadowMaterials().includes(m))) return;   // (the pop-up cards' shadows, which the GPU lays on the page: authored where the cards stand)
     const both = mats.some((m) => m.side === THREE.DoubleSide);   // (seen from either side: each face both ways)
     const back = !both && mats.every((m) => m.side === THREE.BackSide);   // (seen from behind only: each face turned round)
     // (Materials told apart by how they shade: the shared vertex-coloured Lambert ones look alike.)
@@ -145,7 +149,7 @@ function trianglesOf(root: THREE.Object3D, out: Tri[]) {
     const mat = matIds.get(mk) ?? (matIds.set(mk, matIds.size), matIds.size - 1);
     const g = mesh.geometry, pos = g.attributes.position, col = g.attributes.color, idx = g.index;
     const mc = (mats[0] as any).color as THREE.Color | undefined;
-    const count = idx ? idx.count : pos.count, S = mesh.userData.sites as [number, string][] | undefined;
+    const count = idx ? idx.count : pos.count, at = g.attributes.aSite;
     // (Instanced: each instance placed and tinted as drawn; none placed yet, the model once.)
     const inst = (mesh as THREE.InstancedMesh).isInstancedMesh ? mesh as THREE.InstancedMesh : null;
     const n = inst && inst.count > 0 ? inst.count : 1, im = new THREE.Matrix4(), M = new THREE.Matrix4(), ic = new THREE.Color();
@@ -167,9 +171,9 @@ function trianglesOf(root: THREE.Object3D, out: Tri[]) {
           const q = sg > 0 ? [v[0], v[1], v[2]] : [v[0], v[2], v[1]], nx = nn.x * sg, ny = nn.y * sg, nz = nn.z * sg;
           // (A face turned down near the ground is only seen from below it, where no camera goes:
           // the director keeps the camera 1.3 m up or more.)
-          if (ny < -0.5 && Math.max(v[0].y, v[1].y, v[2].y) < DOWN_LOW) continue;
+          if (ny < -0.5 && v.every((q) => q.y - ground(q.x, q.z) < DOWN_LOW)) continue;
           const p = [q[0].x, q[0].y, q[0].z, q[1].x, q[1].y, q[1].z, q[2].x, q[2].y, q[2].z];
-          out.push({ p, n: [nx, ny, nz], d: nx * v[0].x + ny * v[0].y + nz * v[0].z, col: c, mat, site: mesh.userData.sites ? siteOf(S, ia) : mesh.name || "(unbatched)",
+          out.push({ p, n: [nx, ny, nz], d: nx * v[0].x + ny * v[0].y + nz * v[0].z, col: c, mat, site: at ? siteNames[at.getX(ia)] : mesh.name || "(unbatched)",
             lo: [Math.min(p[0], p[3], p[6]), Math.min(p[1], p[4], p[7]), Math.min(p[2], p[5], p[8])],
             hi: [Math.max(p[0], p[3], p[6]), Math.max(p[1], p[4], p[7]), Math.max(p[2], p[5], p[8])] });
         }
@@ -287,8 +291,8 @@ function sweep(tris: Tri[], style: string, clashes: Map<string, Clash>, fresh = 
           const k = `${x},${y},${z}`; let c = grid.get(k); if (!c) grid.set(k, c = []); c.push(i);
         }
   });
-  const seen = new Set<number>();
-  for (const cell of grid.values()) {
+  for (const [ck, cell] of grid) {
+    const C = ck.split(",").map(Number);
     for (let i = 0; i < cell.length; i++) for (let j = i + 1; j < cell.length; j++) {
       if (fresh && cell[i] >= fresh && cell[j] >= fresh) continue;
       const a = tris[cell[i]], b = tris[cell[j]];
@@ -299,8 +303,7 @@ function sweep(tris: Tri[], style: string, clashes: Map<string, Clash>, fresh = 
       for (let k = 0; k < 9; k += 3) gap = Math.max(gap, Math.abs(a.n[0] * b.p[k] + a.n[1] * b.p[k + 1] + a.n[2] * b.p[k + 2] - a.d));
       if (gap > GAP) continue;
       if (a.lo[0] > b.hi[0] + GAP || b.lo[0] > a.hi[0] + GAP || a.lo[1] > b.hi[1] + GAP || b.lo[1] > a.hi[1] + GAP || a.lo[2] > b.hi[2] + GAP || b.lo[2] > a.hi[2] + GAP) continue;
-      const pk = Math.min(cell[i], cell[j]) * 4194304 + Math.max(cell[i], cell[j]);   // (a pair shares several cells)
-      if (seen.has(pk)) continue; seen.add(pk);
+      if (C.some((c, k) => c !== Math.floor(Math.max(a.lo[k], b.lo[k]) / CELL))) continue;   // (a pair shares several cells: looked at in the first of them)
       const ov = overlap(a, b), A = ov.area; if (A < AREA) continue;
       const [s, t] = a.site < b.site ? [a, b] : [b, a];
       const axis = Math.abs(a.n[1]) > 0.99 ? (a.n[1] > 0 ? "up" : "down") : "side";
@@ -330,7 +333,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
   const [what, a, b] = part.split(":"), N = Number(a);
   if (what === "city") {
   {
-    const F = CITIES[N], style = STYLES[F.style], plan = new CityPlan(F.key, style), sid = style.id;
+    const F = CITIES[N], style = cityStyleOf(F), plan = new CityPlan(F.key, style), sid = style.id;
     plan.climate = { season: SEASON[0], weather: SEASON[1] as any, snowCover: /snow/.test(SEASON[1]) };
     const build = makeCityChunkBuilder(mat, plan);
     const tris: Tri[] = [];
@@ -339,7 +342,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
       if (cityDistance(cx, cz) > RING) continue;
       const gen = build(cx, cz); let r = gen.next(); while (!r.done) r = gen.next();
       const g = r.value; if (!g) continue;
-      g.position.set(cx * BLOCK, 0, cz * BLOCK); trianglesOf(g, tris); chunks++;
+      g.position.set(cx * BLOCK, 0, cz * BLOCK); trianglesOf(g, tris, (x, z) => plan.ground.at(x, z)); chunks++;
     }
     sweep(tris, sid, clashes);
     console.log(`city ${N} (${sid}): ${chunks} chunks, ${tris.length} triangles`);
@@ -398,7 +401,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
     objs("trains", fresh((sc) => new Ambient(sc, mat.solid)));
     // (A town on the sea's: the first of CITIES that is, else of the catalogue.)
     for (const F of [...CITIES, ...catalogue()]) {
-      const plan = new CityPlan(F.key, STYLES[F.style]);
+      const plan = new CityPlan(F.key, cityStyleOf(F));
       if (plan.outline.sea === null) continue;
       const w = new THREE.Group(), sl = new SeaLife(w, mat.solid); sl.build(plan);
       objs("sea", [...w.children]); break;
@@ -415,11 +418,11 @@ function runPart(part: string, clashes: Map<string, Clash>) {
     const ctxs = [{ hour: 12, weather: "clear" }, { hour: 16, weather: "rain" }, { hour: 22, weather: "clear" }, { hour: 9, weather: "snow" }, { hour: 7.5, weather: "clear" }, { hour: 15.2, weather: "clear" }];
     const placed = new Map<string, number>();
     {
-      const C = CITIES[N], style = STYLES[C.style], plan = new CityPlan(C.key, style), G = plan.graph, sid = style.id;
+      const C = CITIES[N], style = cityStyleOf(C), plan = new CityPlan(C.key, style), G = plan.graph, sid = style.id;
       const chunks = new Map<string, Tri[]>(), build = makeCityChunkBuilder(mat, plan);
       const chunkTris = (cx: number, cz: number) => {
         const key = `${cx},${cz}`; let t = chunks.get(key);
-        if (!t) { t = []; const gen = build(cx, cz); let r = gen.next(); while (!r.done) r = gen.next(); if (r.value) { r.value.position.set(cx * BLOCK, 0, cz * BLOCK); trianglesOf(r.value, t); } chunks.set(key, t); }
+        if (!t) { t = []; const gen = build(cx, cz); let r = gen.next(); while (!r.done) r = gen.next(); if (r.value) { r.value.position.set(cx * BLOCK, 0, cz * BLOCK); trianglesOf(r.value, t, (x, z) => plan.ground.at(x, z)); } chunks.set(key, t); }
         return t;
       };
       const r = mulberry32(977 + N), blocks = G.blocks.filter((b) => b.inCity);

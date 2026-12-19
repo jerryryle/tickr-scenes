@@ -126,10 +126,10 @@ const vmCarLot: Subject = {
   },
 };
 const vmGarage: Subject = {
-  about: "a parking garage (garage.ts): seed=, cars=0 empty; cam=1..4 the views the showroom preset uses",
+  about: "a parking garage (garage.ts): seed=, cars=none; cam=1..4 the views the showroom preset uses",
   make(ctx, p) {
     const root = new THREE.Group(), g = new Batch(), s = new Batch(), seed = num(p, "seed", 7);
-    buildGarage(g, s, 0, mulberry32(seed), seed, p.cars !== "0");
+    buildGarage(g, s, 0, mulberry32(seed), seed, p.cars !== "none");
     vmAdd(root, g, ctx.mats.solid); vmAdd(root, s, ctx.mats.solid);
     const B = vmBounds(root), c = B.focus;
     // ([dx, height, dz from its middle, the height looked at, fov])

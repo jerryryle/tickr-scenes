@@ -301,7 +301,7 @@ export const PVG_KINDS: Record<PvgK, Kind> = {
       if (!sideOk(c, v.bx, v.bz, v.side)) return false;
       const sp = spanOf(v.bx, v.bz, v.side);
       if (sp.a1 - sp.a0 < 20) return false;
-      v.a = sp.a0 + 2 + PVG_LANTERN_GAP * (PVG_LANTERNS - 1); v.n = -1.2;
+      v.a = sp.a0 + 2 + PVG_LANTERN_GAP * (PVG_LANTERNS - 1); v.n = -0.7;   // (inside the signal posts and the trees)
       for (let i = 0; i < PVG_LANTERNS; i++) v.c.push(pick(r, PVG_LANTERN_COLS));
       v.st = [0, v.a]; v.pst = v.st.slice();
       return true;

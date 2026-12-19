@@ -30,9 +30,11 @@ const FVG_BUNCH = 8, FVG_SLIP = 4, FVG_GO = 7;
 const FVG_LINE = 0.3, FVG_OUT = 2.1, FVG_MEET = 0.79;
 // The tour: how many follow the guide, how far apart and how fast (m/s).
 const FVG_TOURISTS = 6, FVG_TOUR_GAP = 1.3, FVG_TOUR_PACE = 0.75;
-// The band: the drum majorette and rows of two behind her, how far apart the rows are and how fast
-// it marches (m/s), and the two files' places across the pavement.
-const FVG_ROWS = 3, FVG_ROW_GAP = 1.4, FVG_BAND_PACE = 0.9, FVG_FILES = [-0.8, -1.9];
+// The band: how many march in file behind the drum majorette, how far apart and how fast (m/s).
+const FVG_PLAYERS = 6, FVG_BAND_GAP = 1.3, FVG_BAND_PACE = 0.9;
+// A procession's line across the pavement: one person's width between the buildings and the bus shelters'
+// backs, signal posts and trees, which stand from about 1 m out.
+const FVG_LANE = -0.6;
 // The fireworks: a rocket goes up every FVG_FW_T s, climbs for FVG_FW_UP s and bursts into
 // FVG_FW_N sparks that fall and fade over FVG_FW_LIFE s.
 const FVG_FW_T = 1.7, FVG_FW_UP = 1.3, FVG_FW_N = 22, FVG_FW_LIFE = 2.4;
@@ -72,11 +74,11 @@ function fvgTrail(v: Vig, lead: number, back: number, n: number): GPt {
   return G.facePt(fc, a, n, FVG_PT);
 }
 // A procession's start: on a long enough side, the leader `len` m along from its start.
-function fvgProcession(v: Vig, c: Ctx, len: number, n: number): boolean {
+function fvgProcession(v: Vig, c: Ctx, len: number): boolean {
   if (!sideOk(c, v.bx, v.bz, v.side)) return false;
   const sp = spanOf(v.bx, v.bz, v.side);
   if (sp.a1 - sp.a0 < len + 12) return false;
-  v.a = sp.a0 + 2 + len; v.n = n; v.st = [0, v.a]; v.pst = v.st.slice();
+  v.a = sp.a0 + 2 + len; v.n = FVG_LANE; v.st = [0, v.a]; v.pst = v.st.slice();
   return true;
 }
 
@@ -103,8 +105,8 @@ export const FVG_KINDS: Record<FvgK, Kind> = {
       F.person({ x, z, yaw: f.h0 + lerp(Math.PI / 2 + 0.5, FVG_LINE, face), arms: [lerp(lerp(lerp(0.1, 2.5, reach), 0.95, offer), 0.1, away), 2.5], armOut: [lerp(lerp(-0.5 * reach, -0.16, offer), 0, away), lerp(0.2, -0.35, reach * (1 - offer))],
         nod: -0.5 * up, ...castAt(v, 0), shirt: FV.white, hat: FV.navy, dress: "own" });
       const hr: V3 = [F.handR[0], F.handR[1], F.handR[2]], hl: V3 = [F.handL[0], F.handL[1], F.handL[2]];
-      // The bunch sways on its strings. The first balloon is the one he sells, and it is drawn below.
-      const inBunch = (i: number): V3 => { const ang = i * 2.4, sw = 0.08 * Math.sin(t * 1.3 + i); return [hr[0] + Math.cos(ang) * 0.32 + sw * f.fx, hr[1] + 1.0 + (i % 3) * 0.22, hr[2] - Math.sin(ang) * 0.32 + sw * f.fz]; };
+      // The bunch sways on its strings, no two balloons at one height (where they overlap they would flicker). The first balloon is the one he sells, and it is drawn below.
+      const inBunch = (i: number): V3 => { const ang = i * 2.4, sw = 0.08 * Math.sin(t * 1.3 + i); return [hr[0] + Math.cos(ang) * 0.32 + sw * f.fx, hr[1] + 1.0 + (i % 3) * 0.22 + i * 0.012, hr[2] - Math.sin(ang) * 0.32 + sw * f.fz]; };
       for (let i = 1; i < FVG_BUNCH; i++) {
         const [bx, by, bz] = inBunch(i);
         F.seg(hr[0], hr[1], hr[2], bx, by - 0.2, bz, 0.01, FV.string);
@@ -152,7 +154,7 @@ export const FVG_KINDS: Record<FvgK, Kind> = {
   tourGuide: {
     w: (d, c) => (fvgTown(c) && city(d, "commercial", "downtown", "park") && !wet(c) && day(c, 9, 18) ? 1.8 : 0), trigger: 0,
     place(v, c, r) {
-      if (!fvgProcession(v, c, FVG_TOUR_GAP * FVG_TOURISTS, -1.2)) return false;
+      if (!fvgProcession(v, c, FVG_TOUR_GAP * FVG_TOURISTS)) return false;
       v.c.push(pick(r, [FV.coral, FV.gold, FV.teal]));
       return true;
     },
@@ -160,7 +162,7 @@ export const FVG_KINDS: Record<FvgK, Kind> = {
     draw(v, F, t, D) {
       const point = Math.sin(Math.PI * ramp(t % 11, 6, 8.5));
       for (let i = 0; i <= FVG_TOURISTS; i++) {
-        const q = fvgTrail(v, D.st[1], i === 0 ? 0 : 0.6 + i * FVG_TOUR_GAP, v.n + (i % 2 ? 0.3 : -0.2)), s = i > 0 && i % 4 === 2 ? 0.66 : 1;
+        const q = fvgTrail(v, D.st[1], i === 0 ? 0 : 0.6 + i * FVG_TOUR_GAP, v.n + (i % 2 ? 0.1 : -0.1)), s = i > 0 && i % 4 === 2 ? 0.66 : 1;
         const ws = walkSwing((t * FVG_TOUR_PACE) / s + i * 0.41);
         if (i === 0) {
           // The guide: the pennant's pole up from the right hand; pointing with the left at the buildings.
@@ -180,10 +182,10 @@ export const FVG_KINDS: Record<FvgK, Kind> = {
   },
 
   // A marching band in white and gold marches round a block, a drum majorette ahead twirling her
-  // baton, then trumpets, drums and a sousaphone in rows of two, high-stepping in time.
+  // baton, then trumpets, drums, a sousaphone and a trombone in file, high-stepping in time.
   marchingBand: {
     w: (d, c) => (fvgTown(c) && city(d, "park", "downtown") && !wet(c) && day(c, 11, 17) ? 1.6 : 0), trigger: 0,
-    place(v, c) { return fvgProcession(v, c, FVG_ROW_GAP * (FVG_ROWS + 1), -1.35); },
+    place(v, c) { return fvgProcession(v, c, FVG_BAND_GAP * FVG_PLAYERS); },
     step(v) { v.st[1] += FVG_BAND_PACE * SIM_DT; roundCorner(v); },
     draw(v, F, t, D) {
       const ws = walkSwing(t * FVG_BAND_PACE), legs: [number, number] = [ws.legs[0] * 1.7, ws.legs[1] * 1.7], skin = (i: number) => extra(v, i).skin;
@@ -194,9 +196,9 @@ export const FVG_KINDS: Record<FvgK, Kind> = {
       { const h = F.handR, a = t * 9, fx = Math.cos(m.h), fz = -Math.sin(m.h), rx = Math.sin(m.h), rz = Math.cos(m.h), dx = Math.cos(a) * 0.35, dy = Math.sin(a) * 0.35;
         F.seg(h[0] - rx * dx - fx * 0.05, h[1] - dy, h[2] - rz * dx - fz * 0.05, h[0] + rx * dx + fx * 0.05, h[1] + dy, h[2] + rz * dx + fz * 0.05, 0.025, FV.chrome);
         F.box(h[0] + rx * dx, h[1] + dy, h[2] + rz * dx, 0.06, 0.06, 0.06, m.h, 0, FV.white); }
-      // The rows: trumpets, drums, then a sousaphone and a trombone; each player's plume gold.
-      for (let row = 0; row < FVG_ROWS; row++) for (let k = 0; k < 2; k++) {
-        const i = 1 + row * 2 + k, q = fvgTrail(v, D.st[1], (row + 1) * FVG_ROW_GAP, FVG_FILES[k]), fx = Math.cos(q.h), fz = -Math.sin(q.h);
+      // The file: two trumpets, two drums, then a sousaphone and a trombone; each player's plume gold.
+      for (let i = 1; i <= FVG_PLAYERS; i++) {
+        const row = (i - 1) >> 1, k = (i - 1) % 2, q = fvgTrail(v, D.st[1], i * FVG_BAND_GAP, v.n), fx = Math.cos(q.h), fz = -Math.sin(q.h);
         const horn = row === 0 || (row === 2 && k === 1), drum = row === 1;
         F.person({ ...dress(i), x: q.x, z: q.z, yaw: q.h, y: Y0 + ws.bob, legs, arms: horn ? [1.2, 1.2] : drum ? [0.6, 0.6] : [0.9, 0.9], fore: horn ? [2.0, 2.0] : drum ? [1.4 + 0.4 * Math.sin(t * 12), 1.4 - 0.4 * Math.sin(t * 12)] : [1.5, 1.5], foreOut: horn ? [-0.3, 0.3] : [0, 0] });
         const hd = F.head;

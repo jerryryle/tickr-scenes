@@ -9,10 +9,10 @@
 // left out), and each must be where the file lists it.
 // Args (all optional): a catalogue city id (by default every catalogue city).
 import { kerbDoors } from "../src/city.ts";
-import { DOOR_CLASHES, doorsOf } from "../tools/doorprobe.ts";
+import { DOOR_CLASHES, doorsOf, trimmedOver } from "../tools/doorprobe.ts";
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import { cityById } from "../src/visits.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import { doorlessPark, facilityAt, holdsNoStop, siteLayout } from "../src/facilities.ts";
 {
@@ -21,7 +21,7 @@ import { doorlessPark, facilityAt, holdsNoStop, siteLayout } from "../src/facili
   let sides = 0;
   const errs: string[] = [], cities = proc.argv[2] ? [cityById(proc.argv[2])!] : catalogue();
   for (const head of cities) {
-    const F = fileOf(head), filed = new CityPlan(F.key, STYLES[F.style]);
+    const F = fileOf(head), filed = new CityPlan(F.key, cityStyleOf(F));
     const bare = new CityPlan(F.key, filed.style, filed.dressing, { ...F, blocks: F.blocks.map(({ doors: _d, ...b }) => b) });
     const j = { plan: bare };
     for (const blk of j.plan.graph.blocks) {
@@ -40,11 +40,12 @@ import { doorlessPark, facilityAt, holdsNoStop, siteLayout } from "../src/facili
         if (!!fd !== !!d || (fd && d && (Math.abs(fd.a - d.a) > 0.02 || Math.abs(fd.n - d.n) > 0.02 || Math.abs(fd.x - d.x) > 0.03 || Math.abs(fd.z - d.z) > 0.03 || fd.panel !== d.panel || Math.abs(fd.h - d.h) > 0.02)))
           if (errs.length < 10) errs.push(`${F.id} block ${bx},${bz} side ${side}: the file's door is not where its buildings put one (${fd ? fd.a.toFixed(2) : "none"} against ${d ? d.a.toFixed(2) : "none"})`);
       }
+      for (const side of trimmedOver(filed, bx, bz)) if (errs.length < 10) errs.push(`${F.id} block ${bx},${bz} side ${side}: the city's trim stands in front of the door`);
       if (!doored && bare.length && errs.length < 10) errs.push(`${F.id}: no door: ${facilityAt(j.plan, bx, bz)} (${j.plan.district(bx, bz)}) block ${bx},${bz} sides ${bare.join(", ")}`);
     }
   }
   const clashes = DOOR_CLASHES.out;
-  console.log(`doors: ${cities.length} cities, ${sides} block sides checked, ${errs.length} problems (a block without a door, or a door off its place), ${clashes.length} beside a painted door`);
+  console.log(`doors: ${cities.length} cities, ${sides} block sides checked, ${errs.length} problems (a block without a door, or a door off its place or behind trim), ${clashes.length} beside a painted door`);
   for (const c of clashes.slice(0, 10)) errs.push(c);
   if (errs.length) { for (const e of errs) console.error(e); proc.exit(1); }
 }

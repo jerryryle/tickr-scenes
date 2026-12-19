@@ -133,8 +133,8 @@ function brArchWall(s: Batch, F: BreweryFrame, n0: number, n1: number, a0: numbe
       const ya = spring + hw * j / 4, yb = spring + hw * (j + 1) / 4, wj = hw * Math.sqrt(1 - ((j + 0.5) / 4) ** 2);
       brBox(s, F, ac - hw, ac - wj, ya, yb, n0, n1, c); brBox(s, F, ac + wj, ac + hw, ya, yb, n0, n1, c);
     }
-    // a stone keystone and a sill
-    brBox(s, F, ac - 0.22, ac + 0.22, archTop - 0.25, archTop + 0.3, n0 - 0.06, n1, BR_COL.stone);
+    // a stone keystone, its back 2 cm inside the wall's (shared planes flicker), and a sill
+    brBox(s, F, ac - 0.22, ac + 0.22, archTop - 0.25, archTop + 0.3, n0 - 0.06, n1 - 0.02, BR_COL.stone);
     brBox(s, F, ac - hw - 0.15, ac + hw + 0.15, y0 - 0.12, y0, n0 - 0.12, n1, BR_COL.stone);
   }
 }
@@ -150,6 +150,13 @@ function brCask(s: Batch, F: BreweryFrame, a: number, n: number, y: number, up =
   // (A cylinder laid along n: turned a quarter about x, then about y to face along inn.)
   s.cyl(x, y, z, r, len, BR_COL.stave, 8, Math.PI / 2, 0, yaw);
   for (const d of [-0.32, 0.32]) { const [hx, , hz] = brAt(F, a, n + d * len, y); s.cyl(hx, y, hz, r + 0.03, 0.07, BR_COL.black, 8, Math.PI / 2, 0, yaw); }
+}
+
+// A pitched slate roof on a building with its gable to the street, `rise` high from `y`, its eaves and its
+// back `over` m out from the walls. Its front end is just behind the front wall, so the gable there shows.
+function brRoof(s: Batch, F: BreweryFrame, b: { a0: number; a1: number; n0: number; n1: number }, y: number, rise: number, over: number) {
+  const n0 = b.n0 + 0.02, n1 = b.n1 + over, [x, , z] = brAt(F, (b.a0 + b.a1) / 2, (n0 + n1) / 2, 0);
+  s.prism(x, y + rise / 2, z, n1 - n0, rise, b.a1 - b.a0 + 2 * over, BR_COL.slate, brRot(F) + Math.PI / 2);
 }
 
 // ---- the still parts --------------------------------------------------------------------------
@@ -251,8 +258,7 @@ export function buildBreweryStatic(s: Batch, F: BreweryFrame, L: DockLayout): nu
     const et = facadeBox(s, x0, z0, x1, z1, BR_GROUND, [{ tile: FACADE.VICT_MILL, floors: 2, floorH: (E.top - BR_GROUND) / 2 }], BR_COL.stock);
     for (const ca of [E.a0, E.a1]) brBox(s, F, ca - 0.3, ca + 0.3, BR_GROUND, et, E.n0 - 0.3, E.n1 + 0.3, BR_COL.brick);
     brBox(s, F, E.a0 - 0.15, E.a1 + 0.15, et - 0.25, et, E.n0 - 0.15, E.n1 + 0.15, BR_COL.stone);
-    const [rx, , rz] = brAt(F, (E.a0 + E.a1) / 2, (E.n0 + E.n1) / 2, 0);
-    s.prism(rx, et + E.gable / 2, rz, E.n1 - E.n0 + 0.8, E.gable, E.a1 - E.a0 + 0.8, BR_COL.slate, brRot(F) + Math.PI / 2);
+    brRoof(s, F, E, et, E.gable, 0.4);
     // (The front gable is brick, a little proud of the roof's end, with a stone coping and a round window.)
     const am = (E.a0 + E.a1) / 2, g0 = brAt(F, E.a0, E.n0 - 0.05, et), g1 = brAt(F, E.a1, E.n0 - 0.05, et), g2 = brAt(F, am, E.n0 - 0.05, et + E.gable);
     brTri(s, g0, g1, g2, brAt(F, am, E.n0 + 2, et), BR_COL.stock);
@@ -321,8 +327,8 @@ export function buildBreweryStatic(s: Batch, F: BreweryFrame, L: DockLayout): nu
   // in its side the cask loft's door at the head of the ramp.
   { const S = BR.stable, [x0, z0, x1, z1] = rect(S.a0, S.a1, S.n0, S.n1);
     const st = facadeBox(s, x0, z0, x1, z1, BR_GROUND, [{ tile: FACADE.BLANK, floors: 1, floorH: S.eaves - BR_GROUND }], BR_COL.stock);
-    const am = (S.a0 + S.a1) / 2, [rx, , rz] = brAt(F, am, (S.n0 + S.n1) / 2, 0);
-    s.prism(rx, st + (S.ridge - st) / 2, rz, S.n1 - S.n0 + 0.6, S.ridge - st, S.a1 - S.a0 + 0.6, BR_COL.slate, brRot(F) + Math.PI / 2);
+    const am = (S.a0 + S.a1) / 2;
+    brRoof(s, F, S, st, S.ridge - st, 0.3);
     brTri(s, brAt(F, S.a0, S.n0 - 0.04, st), brAt(F, S.a1, S.n0 - 0.04, st), brAt(F, am, S.n0 - 0.04, S.ridge), brAt(F, am, S.n0 + 2, st), BR_COL.stock);
     for (const [d0, d1] of [[46.3, 47.7], [48.3, 49.7]]) {
       brBox(s, F, d0 - 0.12, d1 + 0.12, BR_GROUND, 2.55, S.n0 - 0.08, S.n0 - 0.02, BR_COL.stone);
@@ -338,7 +344,7 @@ export function buildBreweryStatic(s: Batch, F: BreweryFrame, L: DockLayout): nu
       for (const d of [-0.1, 0.1]) { const [ex, , ez] = brAt(F, 47.0 + d, S.n0 - 0.75, 0); s.box(ex, 2.18, ez, 0.07, 0.2, 0.07, BR_COL.horse); } }
     // the loft door, a hay bale in it, and the hoist beam
     brBox(s, F, am - 0.7, am + 0.7, st + 0.1, st + 1.5, S.n0 - 0.1, S.n0 - 0.04, BR_COL.dark);
-    brBox(s, F, am - 0.5, am + 0.5, st + 0.1, st + 0.6, S.n0 - 0.3, S.n0 - 0.05, BR_COL.hay);
+    brBox(s, F, am - 0.5, am + 0.5, st + 0.12, st + 0.6, S.n0 - 0.3, S.n0 - 0.05, BR_COL.hay);
     brBox(s, F, am - 0.14, am + 0.14, S.ridge - 0.9, S.ridge - 0.6, S.n0 - 1.4, S.n0 + 0.2, BR_COL.timber);
     { const [px, , pz] = brAt(F, am, S.n0 - 1.25, 0); s.cyl(px, S.ridge - 1.6, pz, 0.015, 1.4, BR_COL.black, 3); s.box(px, S.ridge - 2.35, pz, 0.12, 0.18, 0.12, BR_COL.black); }
     // the cask loft's door, onto the ramp
@@ -354,8 +360,7 @@ export function buildBreweryStatic(s: Batch, F: BreweryFrame, L: DockLayout): nu
     brBox(s, F, Co.a0, Co.a1, BR_GROUND, Co.top, Co.n0, Co.n1, BR_COL.timber);
     for (let a = Co.a0 + 0.5; a < Co.a1; a += 0.9) brBox(s, F, a - 0.05, a + 0.05, BR_GROUND, Co.top, Co.n0 - 0.04, Co.n0, 0x4e3624);   // its boards
     brBox(s, F, Co.a1, Co.a1 + 0.04, BR_GROUND, 1.45, R.n - 0.7, R.n + 0.7, BR_COL.dark);
-    const [rx, , rz] = brAt(F, am, (Co.n0 + Co.n1) / 2, 0);
-    s.prism(rx, Co.top + pitch / 2, rz, Co.n1 - Co.n0 + 0.5, pitch, Co.a1 - Co.a0 + 0.5, BR_COL.slate, brRot(F) + Math.PI / 2);
+    brRoof(s, F, Co, Co.top, pitch, 0.25);
     brTri(s, brAt(F, Co.a0, Co.n0 - 0.04, Co.top), brAt(F, Co.a1, Co.n0 - 0.04, Co.top), brAt(F, am, Co.n0 - 0.04, Co.top + pitch), brAt(F, am, Co.n0 + 2, Co.top), BR_COL.timber);
     brBox(s, F, Co.a0 + 0.5, Co.a0 + 1.3, Co.top - 0.5, Co.top + pitch + 1.0, Co.n1 - 1.6, Co.n1 - 0.9, BR_COL.brick);
     const len = R.aTop - R.aFoot, rise = R.yTop - BR_GROUND;
@@ -375,8 +380,9 @@ export function buildBreweryStatic(s: Batch, F: BreweryFrame, L: DockLayout): nu
       for (let row = 0; row < rows; row++) for (let i = 0; i < rows - row; i++) brCask(s, F, a0 + i * d + row * r, nB, BR_GROUND + r + row * r * 1.75);
     for (const [a, n] of [[43.6, 2.0], [44.4, 2.4], [43.9, 3.2], [32.9, 11.6], [33.8, 11.9]] as const) brCask(s, F, a, n, BR_GROUND + BR.caskL / 2, true);
   }
-  // The yard is paved in setts (a hair over the block's base, which it would flicker against).
-  brBox(s, F, 32.8, 51, BR_GROUND, BR_GROUND + 0.015, 0.6, 41.5, BR_COL.setts);
+  // The yard is paved in setts (a hair over the block's base, and
+  // its sides 2 cm out past the walls that stand on them: shared planes flicker).
+  brBox(s, F, 32.78, 51.02, BR_GROUND, BR_GROUND + 0.015, 0.6, 41.5, BR_COL.setts);
   // A low brick wall with iron railings runs along the street in front of the yard.
   brBox(s, F, 32.8, BR.stable.a0, BR_GROUND, 0.6, 0.3, 0.6, BR_COL.brick);
   brBox(s, F, 32.8, BR.stable.a0, 0.6, 0.68, 0.26, 0.64, BR_COL.stone);

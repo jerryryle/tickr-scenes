@@ -18,7 +18,7 @@ import { readConfig } from "../src/env.ts";
 import { Journey } from "../src/journey.ts";
 import { SIM_DT } from "../src/sim.ts";
 import { CityPlan } from "../src/cityplan.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import { parseVisitSpec } from "../src/visits.ts";
 import type { VisitSpec } from "../src/visits.ts";
@@ -33,7 +33,7 @@ import { tractorBans } from "../tools/tractorsweep.ts";
   for (const id of named) {
     const F = catalogue().find((c) => c.id === id);
     if (!F) { errs.push(`no city ${id}`); continue; }
-    const plan = new CityPlan(F.key, STYLES[F.style]), G = plan.graph, swept = tractorBans(plan);
+    const plan = new CityPlan(F.key, cityStyleOf(F)), G = plan.graph, swept = tractorBans(plan);
     const missing = [...swept].filter((k) => !G.noTractor.has(k)), extra = [...G.noTractor].filter((k) => !swept.has(k));
     const name = (k: number) => { const d = Math.floor(k / 65536), e = k % 65536; return `node ${G.dedgeTo(d)}, street ${d >> 1} to ${e >> 1}`; };
     if (missing.length) errs.push(`${id}: ${missing.length} moves the sweep bans are not in its file (${missing.slice(0, 3).map(name).join("; ")}): make tractorturns ARGS=${id}`);
@@ -42,7 +42,7 @@ import { tractorBans } from "../tools/tractorsweep.ts";
   }
   // 2. In by any gate, a tractor reaches all it is left; and it leaves by any gate from there.
   for (const F of catalogue()) {
-    const G = new CityPlan(F.key, STYLES[F.style]).graph, reach = G.tractorReach();
+    const G = new CityPlan(F.key, cityStyleOf(F)).graph, reach = G.tractorReach();
     const ok = (d: number) => { const st = G.streets[d >> 1]; return (st.inCity || st.gate >= 0) && !(st.oneway && (d & 1)); };
     G.gates.forEach((g, i) => {
       if (!g) return;

@@ -19,7 +19,7 @@ import { ROAD_R24 } from "../src_world/roads/road-r24.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
 import { WORLD_ASSET } from "../build/world/world-packed.ts";
 import { CityPlan, fileOf } from "../src/cityplan.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { cityById } from "../src/visits.ts";
 import { Path, planRoute } from "../src/route.ts";
 
@@ -32,7 +32,7 @@ const HILL_FROM = [448, 235, Math.PI / 2], HILL_TO = [376, 150, Math.PI / 2];
 
 // The hill route: the town's plan and a path from HILL_FROM to HILL_TO.
 function hillPath() {
-  const F = fileOf(cityById("brick-millbrook")!), plan = new CityPlan(F.key, STYLES[F.style]), G = plan.graph;
+  const F = fileOf(cityById("brick-millbrook")!), plan = new CityPlan(F.key, cityStyleOf(F)), G = plan.graph;
   const a = G.locate(HILL_FROM[0], HILL_FROM[1], HILL_FROM[2]), b = G.locate(HILL_TO[0], HILL_TO[1], HILL_TO[2]);
   const r = planRoute(G, a.d, a.before, [{ d: b.d, after: G.faceLen(b.d) - b.before }], 6000, (e) => G.drivable(e));
   if (!r) throw new Error("crest: no route up Millbrook's terraces");

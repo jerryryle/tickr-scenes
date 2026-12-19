@@ -112,7 +112,9 @@ export function signQuad(quads: Quad[], uv: ReturnType<SignAtlas["uv"]>, side: n
 export const frontAlong = (side: number, a: number) => (side === 0 || side === 3 ? 9 + a : 69 - a);
 export function tree(s: Batch, x: number, y: number, z: number, h: number, r: number, color: number) {
   if (BARE.includes(color)) { bareTree(s, x, y, z, h, x * 1.7 + z); return; }
-  s.cyl(x, y + h * 0.3, z, 0.16, h * 0.6, C.trunk, 5, 0, 0, x * 1.7 + z);   // (turned its own way: a face square to a wall beside it could share its plane)
+  // (Turned its own way: a face square to a wall beside it could share its plane. Its ends are open where the
+  // crown covers its top, since its foot is on the ground.)
+  s[r * 0.6 > h * 0.08 + 0.1 ? "tubeSeg" : "cyl"](x, y + h * 0.3, z, 0.16, h * 0.6, C.trunk, 5, 0, 0, x * 1.7 + z);
   // (Each crown turned by a hash of where it stands: turned by its position, trees in a row could
   // come out turned alike, as the crowns are symmetric, and their faces share planes.)
   const turn = (k: number) => { const v = Math.sin(x * 12.9898 + z * 78.233 + k) * 43758.5453; return (v - Math.floor(v)) * Math.PI * 2; };
@@ -121,7 +123,9 @@ export function tree(s: Batch, x: number, y: number, z: number, h: number, r: nu
   // they never share a plane.)
   const t = turn(0), c = Math.cos(t), sn = Math.sin(t), dx = r * 0.35, dz = -r * 0.25;
   s.ico(x, y + h * 0.68, z, r, color, 0.9, t);
+  const n0 = s.mark();
   s.ico(x + c * dx + sn * dz, y + h * 0.82, z - sn * dx + c * dz, r * 0.6, shade(color, 1.18), 0.9, t + 1.12);
+  s.dropInside(n0, x, y + h * 0.68, z, r, 0.9);
 }
 // A tree of the city's kind: broadleaf, conifer or palm.
 // Whether a tree's trunk can stand at (x, z), in the frame being drawn in: not within 1.6 m of
@@ -157,8 +161,25 @@ export function drawTree(s: Batch, x: number, y: number, z: number, h: number, r
   if (CT?.tree) { CT.tree(s, x, y, z, h, r, kind, color, rnd); return; }
   if (kind !== "conifer") pavementObstacle(x, z, 0.45, PK.tree);   // the trunk (and a street tree's pit), for the driver's walks (a conifer's own, its boughs low)
   if (kind === "palm") palm(s, x, y, z, h * 1.25, rnd);
+  else if (kind === "ball") ballTree(s, x, y, z, h, r, color);
+  else if (kind === "column") columnTree(s, x, y, z, h, r, color);
   else if (kind === "conifer") conifer(s, x, y, z, h, BARE.includes(color) ? 0x2c4a34 : shade(color, 0.8), BARE.includes(color), true);
   else tree(s, x, y, z, h, r, color);
+}
+// Ball: a small tree clipped to one round head on a bare stem, leaved all year, white where snow lies. It has
+// about two fifths of a broadleaf's triangles.
+function ballTree(s: Batch, x: number, y: number, z: number, h: number, r: number, color: number) {
+  const turn = x * 1.7 + z, R = Math.min(r, h * 0.22);
+  s.tubeSeg(x, y + h * 0.3, z, 0.11, h * 0.6, C.trunk, 4, 0, 0, turn);
+  s.ico(x, y + h * 0.6 + R * 0.6, z, R, BARE.includes(color) ? 0xe4eaee : color, 1, turn);
+}
+// Column: a clipped evergreen spindle, narrower than a broadleaf of the same `r`, that keeps its leaves all year, capped with
+// snow where it lies. It has about half a broadleaf's triangles.
+function columnTree(s: Batch, x: number, y: number, z: number, h: number, r: number, color: number) {
+  const snow = BARE.includes(color), turn = x * 1.7 + z;
+  s.tubeSeg(x, y + 0.4, z, 0.16, 0.8, C.trunk, 4, 0, 0, turn);
+  s.lathe("column", [[0.55, 0], [1, 0.22], [0.86, 0.62], [0, 1]], x, y + 0.6, z, r * 0.6, h - 0.6, snow ? 0x2c4a34 : color, 6, turn);
+  if (snow) s.cone(x, y + h * 0.82 + 0.1, z, r * 0.37, h * 0.36, SNOW, 6, 0, turn);
 }
 // Palm: a gently leaning ringed trunk and a crown of drooping fronds.
 export function palm(s: Batch, x: number, y: number, z: number, h: number, rnd: Rand) {

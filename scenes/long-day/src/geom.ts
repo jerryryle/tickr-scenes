@@ -55,6 +55,8 @@ export interface BatchModel { pos: Float32Array; nrm: Float32Array; col: Float32
 export const BATCH = { dry: false };
 const TRI_PLAIN = { x: 0, y: 0, z: -1 }, TRI_UP = [0, 1, 0] as const;
 
+const FINE_FAR = 110;   // m
+export interface Bounds3 { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number }
 export class Batch {
   private pos = new Float32Array(36 * 3 * 64);
   private nrm = new Float32Array(36 * 3 * 64);
@@ -68,6 +70,8 @@ export class Batch {
   private n = 0; // vertices written
   // Vertex ranges [from, to) that cast no shadow, as flat pairs (unshaded, castIndex).
   private bare: number[] = [];
+  // Vertex ranges [from, to) of fine pieces, as flat pairs in order (fineFrom).
+  private fine: number[] = [];
   private m = new THREE.Matrix4();
   private nm = new THREE.Matrix3();
   private q = new THREE.Quaternion();
@@ -85,6 +89,15 @@ export class Batch {
 
   box(x: number, y: number, z: number, w: number, h: number, d: number, color = 0xffffff, rotY = 0) {
     this.emit(batchTemplate("box", () => new THREE.BoxGeometry(1, 1, 1)), x, y, z, color, rotY, 0, 0, w, h, d);
+  }
+  // A box's top alone, for a painted line whose sides are too low to see.
+  boxTop(x: number, y: number, z: number, w: number, h: number, d: number, color: number, rotY = 0) {
+    this.emit(batchTemplate("boxTop", () => { const g = new THREE.BoxGeometry(1, 1, 1); g.setIndex([...g.index!.array].filter((_, i) => Math.floor(i / 6) === 2)); return g; }), x, y, z, color, rotY, 0, 0, w, h, d);
+  }
+  // A box without one side (0 +x, 1 -x, 2 its top, 3 its foot, 4 +z, 5 -z), for one that has that side inside
+  // another piece or flat on it.
+  boxOpen(side: number, x: number, y: number, z: number, w: number, h: number, d: number, color: number, rotY = 0) {
+    this.emit(batchTemplate("boxOpen" + side, () => { const g = new THREE.BoxGeometry(1, 1, 1); g.setIndex([...g.index!.array].filter((_, i) => Math.floor(i / 6) !== side)); return g; }), x, y, z, color, rotY, 0, 0, w, h, d);
   }
   // Box with full rotation (radians, XYZ order), for slopes and tilted parts.
   boxR(x: number, y: number, z: number, w: number, h: number, d: number, color: number, rotX: number, rotY: number, rotZ: number) {
@@ -206,11 +219,17 @@ export class Batch {
     this.pos = grow(this.pos); this.nrm = grow(this.nrm); this.col = grow(this.col); this.auxArr = grow(this.auxArr);
   }
 
-  // What has been emitted so far, as a model to stamp elsewhere (see stamp), and start afresh.
-  take(): BatchModel {
+  // What has been emitted so far, as a model to stamp elsewhere (see stamp), and start afresh. With
+  // `keep`, only the triangles it returns true for.
+  take(keep?: (tri: number) => boolean): BatchModel {
+    if (keep) {
+      let o = 0;
+      for (let i = 0; i < this.n / 3; i++) if (keep(i)) { for (const a of [this.pos, this.nrm, this.col, this.auxArr]) a.copyWithin(o, i * 9, i * 9 + 9); o += 9; }
+      this.n = o / 3;
+    }
     const k = this.n * 3;
     const m: BatchModel = { pos: this.pos.slice(0, k), nrm: this.nrm.slice(0, k), col: this.col.slice(0, k), aux: this.auxUsed ? this.auxArr.slice(0, k) : null, count: this.n };
-    this.n = 0; this.auxUsed = false; this.bare = [];
+    this.n = 0; this.auxUsed = false; this.bare = []; this.fine = [];
     return m;
   }
   // A model (from take) turned by `rotY` and set down at (x, y + dy, z). Pure white in it (paint
@@ -245,6 +264,13 @@ export class Batch {
       this.paint(c); C[o] = this.c.r; C[o + 1] = this.c.g; C[o + 2] = this.c.b;
     }
   }
+  // A quad whose colour runs from `near` along p0-p1 to `far` along p2-p3, with no tag.
+  fade(p0: readonly number[], p1: readonly number[], p2: readonly number[], p3: readonly number[], near: number, far: number) {
+    if (BATCH.dry) return;
+    this.quad(p0, p1, p2, p3, near, -1);
+    this.paint(far);
+    for (const k of [4, 2, 1]) this.c.toArray(this.col, (this.n - k) * 3);   // (its corners p2, p2 and p3: quad writes 0, 1, 2, 0, 2, 3)
+  }
   // A flat quad p0 p1 p2 p3 (in order round it, facing the side from which they run anticlockwise),
   // its aux running u from 0 at p0 to uLen at p1 and v from 0 at p0 to vLen at p3, aux.z = `tile`.
   quad(p0: readonly number[], p1: readonly number[], p2: readonly number[], p3: readonly number[], color: number, tile: number, uLen = 1, vLen = 1) {
@@ -272,6 +298,26 @@ export class Batch {
     if (n0 >= this.n) return;
     if (k && B[k - 1] === n0) B[k - 1] = this.n; else B.push(n0, this.n);
   }
+  // The vertices written since mark n0 are too small to see from FINE_FAR m: build puts them last in the
+  // mesh, which is drawn without them while all of it is farther from the camera than that.
+  fineFrom(n0: number) {
+    const F = this.fine;
+    while (F.length && F[F.length - 2] >= n0) F.length -= 2;
+    if (n0 < this.n) F.push(n0, this.n);
+  }
+  // Moves the fine vertices behind the others, and returns how many the others are.
+  private fineLast(): number {
+    const F = [...this.fine, this.n, this.n], of = (a: Float32Array) => {
+      const out = new Float32Array(this.n * 3); let o = 0;
+      for (let i = 0, at = 0; i < F.length; at = F[i + 1], i += 2) { out.set(a.subarray(at * 3, F[i] * 3), o); o += (F[i] - at) * 3; }
+      near = o / 3;
+      for (let i = 0; i < F.length; i += 2) { out.set(a.subarray(F[i] * 3, F[i + 1] * 3), o); o += (F[i + 1] - F[i]) * 3; }
+      a.set(out);
+    };
+    let near = 0;
+    for (const a of [this.pos, this.nrm, this.col, this.auxArr]) of(a);
+    return near;
+  }
   // The vertices that cast a shadow, as an index into the batch, or null when every vertex does.
   castIndex(): Uint32Array | null {
     const B = this.bare;
@@ -287,6 +333,17 @@ export class Batch {
   get vertexCount() { return this.n; }
   // Vertices written so far (a mark for transformFrom).
   mark() { return this.n; }
+  // The bounds of the vertices written since mark n0; null with none.
+  boundsFrom(n0: number): Bounds3 | null {
+    if (this.n <= n0) return null;
+    const b: Bounds3 = { x0: Infinity, y0: Infinity, z0: Infinity, x1: -Infinity, y1: -Infinity, z1: -Infinity }, p = this.pos;
+    for (let i = n0 * 3; i < this.n * 3; i += 3) {
+      if (p[i] < b.x0) b.x0 = p[i]; if (p[i] > b.x1) b.x1 = p[i];
+      if (p[i + 1] < b.y0) b.y0 = p[i + 1]; if (p[i + 1] > b.y1) b.y1 = p[i + 1];
+      if (p[i + 2] < b.z0) b.z0 = p[i + 2]; if (p[i + 2] > b.z1) b.z1 = p[i + 2];
+    }
+    return b;
+  }
   // Scale the vertices written since mark n0 by k about (cx, cy, cz) (normals keep: the scale is uniform).
   scaleFrom(n0: number, k: number, cx: number, cy: number, cz: number) {
     const P = this.pos;
@@ -409,7 +466,38 @@ export class Batch {
     const k = this.n * 3;
     return { pos: this.pos.subarray(0, k), aux: this.auxUsed ? this.auxArr.subarray(0, k) : null, count: this.n };
   }
-  build(material: THREE.Material): THREE.Mesh | null {
+  // Takes out the triangles written since mark n0 that `gone` picks by the place of their first number in
+  // `pos`. What stays moves down a run at a time.
+  private drop(n0: number, gone: (i: number) => boolean) {
+    const end = this.n * 3; let o = n0 * 3, from = o;
+    const keep = (to: number) => { if (o !== from) for (const a of [this.pos, this.nrm, this.col, this.auxArr]) a.copyWithin(o, from, to); o += to - from; from = to + 9; };
+    for (let i = from; i < end; i += 9) if (gone(i)) keep(i);
+    keep(end);
+    this.n = o / 3;
+  }
+  // Takes out the triangles written since mark n0 that lie wholly inside the ball ico(x, y, z, r, colour, sy)
+  // drew, where nothing sees them. (0.79: the largest sphere inside an icosahedron of radius 1.)
+  dropInside(n0: number, x: number, y: number, z: number, r: number, sy = 1) {
+    const { pos } = this, q = r * 0.79, cy = y + this.dy, inside = (k: number) => ((pos[k] - x) / q) ** 2 + ((pos[k + 1] - cy) / (q * sy)) ** 2 + ((pos[k + 2] - z) / q) ** 2 < 1;
+    this.drop(n0, (i) => inside(i) && inside(i + 3) && inside(i + 6));
+  }
+  // `under` leaves out the faces that look straight down from no higher than that: an eye above them
+  // never sees them, and most lie on the ground. It is a height, or on uneven ground the height at (x, z),
+  // and then no corner of a face left out is above it.
+  build(material: THREE.Material, under: number | ((x: number, z: number) => number) = -Infinity): THREE.Mesh | null {
+    let near = this.fine.length ? this.fineLast() : 0;   // (before any face is left out: the ranges are of all of them)
+    if (under !== -Infinity) {
+      const { pos } = this, coarse = near * 3, at = (k: number) => pos[k + 1] <= (under as (x: number, z: number) => number)(pos[k], pos[k + 2]);
+      this.drop(0, (i) => {
+        // (Flat and wound to face down. A wheel's lowest facets slope, and show from the side. One of no
+        // area, along the edge of a ground piece, may cover a pixel where two pieces meet.)
+        const y = pos[i + 1];
+        const out = Math.abs(pos[i + 4] - y) < 1e-4 && Math.abs(pos[i + 7] - y) < 1e-4 && (pos[i + 5] - pos[i + 2]) * (pos[i + 6] - pos[i]) - (pos[i + 3] - pos[i]) * (pos[i + 8] - pos[i + 2]) < -1e-6
+          && (typeof under === "number" ? y <= under : at(i) && at(i + 3) && at(i + 6));
+        if (out && i < coarse) near -= 3;
+        return out;
+      });
+    }
     if (this.n === 0) return null;
     const g = new THREE.BufferGeometry();
     const k = this.n * 3;
@@ -419,7 +507,13 @@ export class Batch {
     if (this.auxUsed) g.setAttribute("aAux", new THREE.BufferAttribute(this.auxArr.slice(0, k), 3));
     g.computeBoundingSphere();
     this.n = 0; this.auxUsed = false; this.bare = [];
-    return new THREE.Mesh(g, material);
+    const mesh = new THREE.Mesh(g, material);
+    if (this.fine.length) {
+      this.fine = [];
+      const at = new THREE.Vector3(), { center, radius } = g.boundingSphere!;
+      mesh.onBeforeRender = (_r, _s, camera) => g.setDrawRange(0, at.copy(center).applyMatrix4(mesh.matrixWorld).distanceTo(camera.position) - radius > FINE_FAR ? near : Infinity);
+    }
+    return mesh;
   }
 }
 

@@ -243,7 +243,8 @@ export function boxWorksDock(s: Batch, g: Batch, side: number, L: DockLayout, P:
     s.span(Math.min(xa, xb), y0, Math.min(za, zb), Math.max(xa, xb), y1, Math.max(za, zb), col);
   };
   span(L.a0, L.a1, 0, Pf, E, L.wall, BXW_STONE);
-  span(L.a0, L.a1, Pf - 0.2, Pf + 0.01, E - 0.02, E + 0.2, PP_EDGE_WHITE);
+  // (Its white lip stands 1 cm proud at either end, out of the plane of the platform's ends.)
+  span(L.a0 - 0.01, L.a1 + 0.01, Pf - 0.2, Pf + 0.01, E - 0.02, E + 0.2, PP_EDGE_WHITE);
   // The warehouse stands behind the platform, with a white edge round its red roof.
   span(L.a0 - 0.3, L.a1 + 0.3, 0, Hd, W - 0.25, L.wall + D, BXW_DOCK_WALL);
   span(L.a0 - 0.32, L.a1 + 0.32, Hd - 0.02, Hd + 0.2, W - 0.27, L.wall + D + 0.02, PP_EDGE_WHITE);

@@ -125,8 +125,9 @@ DRAW.stripBlade = (R, _g, s) => {
   for (const y of [yb + 0.6, yt - 0.6]) P.bar(0, y, uc, y, 0.25, 0.2, PY_MAST);
   P.slab(uc, yb + h / 2, W + 0.4, h + 0.4, T - 0.14, PY_CREAM);
   P.slab(uc, yb + h / 2, W, h, T, P.body);
-  // The two-tone band down the blade's back edge, and its pointed foot.
-  P.slab(uc - W / 2 + 0.25, yb + h / 2, 0.5, h, T + 0.04, P.two);
+  // The two-tone band down the blade's back edge, 2 cm proud of it all round (shared planes
+  // flicker), and its pointed foot.
+  P.slab(uc - W / 2 + 0.25, yb + h / 2, 0.54, h + 0.04, T + 0.04, P.two);
   P.tri(uc - W / 2 - 0.2, yb - 0.2, uc + W / 2 + 0.2, yb - 0.2, uc, yb - 1.1, T - 0.14, PY_CREAM);
   for (let i = 0; i < w.length; i++) P.letters(w[i], uc + 0.15, yt - 0.25 - (i + 1) * PITCH + (PITCH - H) / 2, H, T, P.c, NEON_STEADY, P.x + i);
   // Bulbs up the frame's edges, chasing upwards.
@@ -164,10 +165,10 @@ DRAW.stripArrow = (R, _g, s) => {
   P.k = 0;
   for (let i = 0; i + 1 < path.length; i++) P.bulbs(path[i][0], path[i][1], path[i + 1][0], path[i + 1][1], 0.3, 4);
   P.bulbs(uB, headV, uB, tip + 0.3, 0.3, 4);
-  // The head's edges in neon.
+  // The head's edges in neon, proud of the bulbs, which are 0.42 m through.
   DC.lamps.aux.set(P.x, NEON_STEADY, 0);
-  for (const e of [-1, 1]) P.tube(uB + e * 0.75, headV, uB, tip, 0.14, 0.42, P.c);
-  P.tube(uB - 0.75, headV, uB + 0.75, headV, 0.14, 0.42, P.c);
+  for (const e of [-1, 1]) P.tube(uB + e * 0.75, headV, uB, tip, 0.14, 0.46, P.c);
+  P.tube(uB - 0.75, headV, uB + 0.75, headV, 0.14, 0.46, P.c);
   DC.lamps.aux.set(0, 0, -1);
 };
 
@@ -189,10 +190,11 @@ DRAW.stripAtom = (R, _g, s) => {
   DC.lamps.aux.set(0, 0, -1);
   P.k = 0; P.bulbs(uc - len / 2, vc + RAD + 0.11, uc + len / 2, vc + RAD + 0.11, T - 0.14, 2);
   P.k = 0; P.bulbs(uc + len / 2, vc - RAD - 0.11, uc - len / 2, vc - RAD - 0.11, T - 0.14, 2);
-  // The boomerang: two arms meeting at a point out over the road, each with a tube down its middle.
+  // The boomerang: two arms meeting at a point out over the road, each with a tube down its middle,
+  // the upper 2 cm proud of the lower on each face where they cross.
   const a0: [number, number] = [-0.3, PY_G + 10.4], apex: [number, number] = [4.2, PY_G + 12.4], a1: [number, number] = [0.4, PY_G + 14.6];
-  for (const [p, col] of [[a0, P.two], [a1, P.body]] as const) {
-    P.bar(p[0], p[1], apex[0], apex[1], 0.8, 0.3, col);
+  for (const [p, col, t] of [[a0, P.two, 0.3], [a1, P.body, 0.34]] as const) {
+    P.bar(p[0], p[1], apex[0], apex[1], 0.8, t, col);
     DC.lamps.aux.set(P.x + p[0], NEON_STEADY, 0);
     P.tube(p[0] + 0.3, p[1] + (apex[1] - p[1]) * 0.3 / (apex[0] - p[0]), apex[0] - 0.4, apex[1] - (apex[1] - p[1]) * 0.4 / (apex[0] - p[0]), 0.2, 0.42, p === a0 ? P.c : PY_CREAM);
   }
@@ -234,7 +236,7 @@ DRAW.stripMotel = (R, _g, s) => {
   P.slab(uc, vc, W + 0.4, CH + 0.4, T - 0.14, PY_CREAM);
   P.tri(u0 + 0.01, vc + CH / 2 + 0.2, u0 + 0.01, vc - CH / 2 - 0.2, u0 - 1.4, vc, T - 0.14, PY_CREAM);
   P.slab(uc, vc, W, CH, T, P.body);
-  P.tri(u0 + 0.01, vc + CH / 2, u0 + 0.01, vc - CH / 2, u0 - 1.15, vc, T, P.two);
+  P.tri(u0, vc + CH / 2, u0, vc - CH / 2, u0 - 1.15, vc, T, P.two);   // (it ends where the oblong starts)
   P.letters(w, uc, vc - h / 2, h, T, P.c);
   const r = u0 + W + 0.2, l = u0 + 0.01, bT = T - 0.14;
   P.k = 0;
@@ -248,8 +250,8 @@ DRAW.stripMotel = (R, _g, s) => {
   P.slab(vu, vv + (vh + 0.45) / 2, vw + 0.15, 0.12, 0.3, P.two);
   P.slab(vu, vv - (vh + 0.45) / 2, vw + 0.15, 0.12, 0.3, P.two);
   P.letters("VACANCY", vu, vv - vh / 2, vh, 0.25, 0xff3030, NEON_BLINK, P.x % 1.3);
-  // The star: four crossed enamel bars, a neon ray along each point.
-  for (let i = 0; i < 4; i++) P.slab(0.05, vs, i % 2 ? 2.2 : 3.2, 0.42, 0.3, i % 2 ? PY_CREAM : P.two, (i * Math.PI) / 4);
+  // The star: four crossed enamel bars, the cream ones 2 cm behind the others' faces, a neon ray along each point.
+  for (let i = 0; i < 4; i++) P.slab(0.05, vs, i % 2 ? 2.2 : 3.2, 0.42, i % 2 ? 0.26 : 0.3, i % 2 ? PY_CREAM : P.two, (i * Math.PI) / 4);
   P.star(0.05, vs, 1.5, 8, 0.42, P.c, (P.x + 0.6) % 1.3);
   DC.lamps.aux.set(P.x, NEON_STEADY, 0);
   DC.lamps.ico(P.px(0.05), vs, P.pz(0.05), 0.3, PY_BULB, 1);

@@ -374,9 +374,9 @@ export const HD_WALL_GAP = 0.03;
 export const HD_SLOPE_FIX = { margin: 0.003, rounds: 200 };   // (the triangles are brought that much under FIELD_STEEP, in at most that many rounds)
 export const HD_NOISE = { octaves: [[30, 0.6], [12, 0.3]], fade: [4, 14] };
 export const HD_SOR = { omega: 1.9, sweeps: 400, still: 0.001 };
-// Whether block B is sloped: a land block whose junctions are not all at one height (ground.ts
-// Ground.sloped, which the scene answers from the field).
-export const hdSloped = (G: CityGraph, gr: Ground, B: CBlock) => !B.water && new Set(B.faces.flatMap((f) => [gr.node(G.streets[f >> 1].n0), gr.node(G.streets[f >> 1].n1)])).size > 1;
+// Whether block B is sloped: a land block whose junctions are not all at one height, or one marked
+// `field` (ground.ts Ground.sloped, which the scene answers from the field).
+export const hdSloped = (G: CityGraph, gr: Ground, B: CBlock) => !B.water && (!!B.field || new Set(B.faces.flatMap((f) => [gr.node(G.streets[f >> 1].n0), gr.node(G.streets[f >> 1].n1)])).size > 1);
 // What the field is designed from, by sample k (row k / W, column k % W): the sloped block it lies
 // in (or -1), whether it is held, and its bounds (lo = hi = its hold where held); holds that
 // disagree at one sample; and for the checks, each lot's pad with its open area's points, each
@@ -403,8 +403,24 @@ export const HD_HOLD_CLEAR = 6;
 // that height, in a street's pavement too, as under a bridge where a river's bed runs on. Any
 // other bounds only a sample of a sloped block that nothing holds.
 export type HdLand = (x: number, z: number) => [number, number] | null;
+// The land above a town's sea cliffs (HillTown.bluff): where its shore road may stand high at the town's
+// edge, with the cliff below it to the sea (src/seacliff.ts).
+export type HdBluff = (x: number, z: number) => boolean;
+// hdSeaOff gives how far (x, z) lies out past the back of the nearest pavement that looks out of town, and
+// the street's height there: the sea's side of the shore road in a bluff.
+function hdSeaOff(P: CityPlan): (x: number, z: number) => { off: number; y: number } {
+  const G = P.graph, faces = G.streets.flatMap((st) => (st.inCity ? [st.id * 2, st.id * 2 + 1] : [])).filter((f) => G.faceBlock[f] < 0), at = { x: 0, z: 0, h: 0 };
+  return (x, z) => {
+    let best = Infinity, off = -Infinity, y = 0;
+    for (const f of faces) {
+      const [a0, n] = G.toFace(f, x, z), a = Math.min(G.faceLen(f), Math.max(0, a0)), p = G.facePt(f, a, 0, at), d = Math.hypot(x - p.x, z - p.z);
+      if (d < best) { best = d; off = n; y = P.ground.face(f, a); }
+    }
+    return { off, y };
+  };
+}
 export const hdSampleX = (k: number, W: number) => FIELD_BOX.x0 + (k % W) * FIELD_CELL, hdSampleZ = (k: number, W: number) => FIELD_BOX.z0 + Math.floor(k / W) * FIELD_CELL;
-export function hdFieldSpec(P: CityPlan, holds: readonly HdHold[] = [], cliff?: HdCliff, land?: HdLand): HdFieldSpec {
+export function hdFieldSpec(P: CityPlan, holds: readonly HdHold[] = [], cliff?: HdCliff, land?: HdLand, bluff?: HdBluff): HdFieldSpec {
   const G = P.graph, gr = P.ground, n = FIELD_BOX.n, W = n + 1, N = W * W, c = FIELD_CELL, x0 = FIELD_BOX.x0, z0 = FIELD_BOX.z0;
   const lim = new Float64Array(N).fill(FIELD_STEEP);
   if (cliff) for (let k = 0; k < N; k++) lim[k] = Math.min(CLIFF_STEEP, Math.max(FIELD_STEEP, cliff(hdSampleX(k, W), hdSampleZ(k, W))));
@@ -427,10 +443,17 @@ export function hdFieldSpec(P: CityPlan, holds: readonly HdHold[] = [], cliff?: 
       for (let i = Math.max(0, Math.ceil((Math.min(...xs) - x0) / c)); i <= Math.min(n, Math.floor((Math.max(...xs) - x0) / c)); i++)
         if (inPoly(B.poly, x0 + i * c, z0 + j * c)) block[j * W + i] = B.id;
   }
-  // 1. Off the sloped blocks, the ground's own answer; in them, the pavement backs' datum.
+  // 1. Off the sloped blocks, the ground's own answer; in them, the pavement backs' datum. (Out past a
+  // bluff's shore road, the road's own height beside it: nothing draws those samples, and at the sea's
+  // height they would bound the slope behind the road.)
+  const seaOff = bluff ? hdSeaOff(P) : null;
   for (let k = 0; k < N; k++) {
     const x = hdSampleX(k, W), z = hdSampleZ(k, W), b = block[k];
-    if (b < 0) { hold(k, gr.at(x, z), "the ground"); continue; }
+    if (b < 0) {
+      const sea = seaOff && bluff!(x, z) ? seaOff(x, z) : null;
+      hold(k, sea && sea.off > 0 ? sea.y : gr.at(x, z), "the ground");
+      continue;
+    }
     let best = -1, bd = FIELD_HOLD;
     for (const f of G.blocks[b].faces) { const d = hdBackDist(G, f, x, z); if (d <= bd) { bd = d; best = f; } }
     if (best >= 0) { hold(k, gr.face(best, G.toFace(best, x, z)[0]), `face ${best}`); continue; }
@@ -872,10 +895,10 @@ export function hdHouseChecks(P: CityPlan, problems: string[], facts: string[], 
 // F1 to F7 and the rest of check 11: the plan's height field (`stored`, decoded from its file) is
 // the one its spec bakes, sample for sample, and holds what the spec asks of it. F8 is in hdRoofs.
 // It returns the field's highest point, for hdRoofs.
-export function hdFieldChecks(P: CityPlan, problems: string[], facts: string[], holds: readonly HdHold[] = [], cliff?: HdCliff, land?: HdLand): number {
+export function hdFieldChecks(P: CityPlan, problems: string[], facts: string[], holds: readonly HdHold[] = [], cliff?: HdCliff, land?: HdLand, bluff?: HdBluff): number {
   const G = P.graph, gr = P.ground, stored = gr.grid;
   if (!stored) { problems.push("the file has no height field"); return -Infinity; }
-  const S = hdFieldSpec(P, holds, cliff, land), K = hdField(S, P.seed), g = stored, W = S.W, N = W * W, n = FIELD_BOX.n, c = FIELD_CELL;
+  const S = hdFieldSpec(P, holds, cliff, land, bluff), K = hdField(S, P.seed), g = stored, W = S.W, N = W * W, n = FIELD_BOX.n, c = FIELD_CELL;
   const y = (k: number) => (g.h[k] - FIELD_ZERO) * 0.01, at = (k: number) => `${hdSampleX(k, W)}, ${hdSampleZ(k, W)}`;
   const where = (k: number) => { const b = S.block[k] >= 0 ? S.block[k] : -1; return b >= 0 ? ` in block ${G.blocks[b].kx},${G.blocks[b].kz}` : ""; };
   // 11 (the field). The stored field is the baked one.
@@ -947,10 +970,12 @@ export function hdFieldChecks(P: CityPlan, problems: string[], facts: string[], 
   //     outermost pavement backs (the ground's rim) against the town's ground just inside it, every
   //     2 m round it. Where the rim climbs, the ring's flat RING_CELL triangles meet a street's
   //     vertical curve within that curve's sag over a cell, RING_CELL² / (8 VERT_RADIUS), 7 cm, which
-  //     the check allows besides the 1 cm.
+  //     the check allows besides the 1 cm. Out past a bluff's shore road there is no ground to check.
   const rim = (gr as unknown as { rim: Float64Array }).rim, edge: [number, number, number, number][] = [];
   for (let t = rim[0]; t <= rim[2]; t += 2) edge.push([t, rim[1] - 0.01, t, rim[1] + 0.01], [t, rim[3] + 0.01, t, rim[3] - 0.01]);
   for (let t = rim[1]; t <= rim[3]; t += 2) edge.push([rim[0] - 0.01, t, rim[0] + 0.01, t], [rim[2] + 0.01, t, rim[2] - 0.01, t]);
+  const seaOff = bluff ? hdSeaOff(P) : null, offBluff = (x: number, z: number) => !!seaOff && bluff!(x, z) && P.outline.coastIn(x, z) < HD_SHORE && seaOff(x, z).off > -0.05;
+  if (bluff) for (let i = edge.length - 1; i >= 0; i--) if (offBluff(edge[i][2], edge[i][3])) edge.splice(i, 1);
   const flatRim = edge.every(([, , x, z]) => Math.abs(gr.at(x, z)) < 0.005);
   let rimPts = 0, rimOff = 0, ringOff = 0, rimAt = "", ringAt = "";
   if (flatRim) for (let k = 0; k < N; k++) {
@@ -959,7 +984,7 @@ export function hdFieldChecks(P: CityPlan, problems: string[], facts: string[], 
     const dW = x - HD_RIM.x0, dN = z - HD_RIM.z0, dE = HD_RIM.x1 - x, dS = HD_RIM.z1 - z, m = Math.min(dW, dN, dE, dS);
     const rx = m === dW ? HD_RIM.x0 : m === dE ? HD_RIM.x1 : Math.min(HD_RIM.x1, Math.max(HD_RIM.x0, x));
     const rz = m === dN ? HD_RIM.z0 : m === dS ? HD_RIM.z1 : Math.min(HD_RIM.z1, Math.max(HD_RIM.z0, z));
-    if (m <= 30 && gr.ring(rx, rz) === 0) { rimPts++; if (Math.abs(y(k)) > rimOff) { rimOff = Math.abs(y(k)); rimAt = `${x}, ${z}`; } }
+    if (m <= 30 && gr.ring(rx, rz) === 0 && !offBluff(x, z)) { rimPts++; if (Math.abs(y(k)) > rimOff) { rimOff = Math.abs(y(k)); rimAt = `${x}, ${z}`; } }
   }
   for (const [ox, oz, ix, iz] of edge) { const d = Math.abs(gr.ring(ox, oz) - gr.at(ix, iz)); if (d > ringOff) { ringOff = d; ringAt = `${ix.toFixed(1)}, ${iz.toFixed(1)}`; } }
   if (rimOff > 0) problems.push(`F5: the field is ${rimOff.toFixed(2)} m off 0 within 30 m of the rim, at ${rimAt}`);
@@ -967,10 +992,10 @@ export function hdFieldChecks(P: CityPlan, problems: string[], facts: string[], 
   if (ringOff > ringTol) problems.push(`F5: the countryside ring meets the town's edge ${(ringOff * 100).toFixed(1)} cm off, at ${ringAt}`);
   // F5 (the sea). In a town on the sea, its ground at 0 within HD_SHORE m of the shore line: every
   //     junction and every sample of the field, so its shore, quays and the land along the sea meet
-  //     the water and the coast's countryside ring (ground.ts COAST_HOLD) at 0.
+  //     the water and the coast's countryside ring (ground.ts COAST_HOLD) at 0. A bluff is left out.
   const O = P.outline;
   if (O.sea !== null) {
-    const nearSea = (x: number, z: number) => O.coastIn(x, z) + SEA_REACH < HD_SHORE;
+    const nearSea = (x: number, z: number) => O.coastIn(x, z) + SEA_REACH < HD_SHORE && !bluff?.(x, z);
     let shoreOff = 0, shoreAt = "", pts = 0;
     for (const nd of G.nodes) if (nearSea(nd.x, nd.z)) { pts++; if (Math.abs(gr.node(nd.id)) > shoreOff) { shoreOff = Math.abs(gr.node(nd.id)); shoreAt = `junction ${nd.x}, ${nd.z}`; } }
     for (let k = 0; k < N; k++) if (nearSea(hdSampleX(k, W), hdSampleZ(k, W))) { pts++; if (Math.abs(y(k)) > shoreOff) { shoreOff = Math.abs(y(k)); shoreAt = at(k); } }
@@ -1017,6 +1042,8 @@ export interface HillTown {
   cliff?: HdCliff;
   // (`land` gives what else it asks of the land, as a shaped rock face or a river's bed: HdLand.)
   land?: HdLand;
+  // (Where the town's shore stands high over sea cliffs, and F5 does not hold it at 0: HdBluff.)
+  bluff?: HdBluff;
   // (`tree` changes each broad tree set on the field's free land to the town's own look.)
   tree?: (r: Recipe) => Recipe;
   // (The houses of a block that is an open hillside with winding roads, with lots or without:
@@ -1061,7 +1088,7 @@ export function runHillTool(town: HillTown) {
       // from the plan that holds them, and trees set on the field's free land.
       const drafted = cityContentsOf(twin), cleared = hdClearStrips(twin, drafted, T.info);
       town.dress?.(twin, drafted);
-      const P0 = readBack(F2, contentsRowsOf(twin, drafted)), S = hdFieldSpec(P0, town.holds, town.cliff, town.land), K = hdField(S, T.key), avoid = [...(town.holds ?? []).map((H) => H.poly), ...town.clear ?? []];
+      const P0 = readBack(F2, contentsRowsOf(twin, drafted)), S = hdFieldSpec(P0, town.holds, town.cliff, town.land, town.bluff), K = hdField(S, T.key), avoid = [...(town.holds ?? []).map((H) => H.poly), ...town.clear ?? []];
       // (The bank houses read the baked field, on a plan that has it; the trees keep clear of them.)
       const PF = readBack({ ...F2, field: fieldOf(K.grid) }, contentsRowsOf(twin, drafted));
       let trees = 0, rocks = 0, houses = 0, stepped = 0, felled = 0;

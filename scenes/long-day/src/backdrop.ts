@@ -6,7 +6,7 @@
 import * as THREE from "three@0.187.0";
 import { mulberry32 } from "./rng.ts";
 import { whCurve, whTube } from "./city-whimsy/whimsy-buildings-town.ts";
-import { Batch } from "./geom.ts";
+import { Batch, keepMaterialWarm } from "./geom.ts";
 import type { CityStyle } from "./styles.ts";
 import { shade } from "./colour.ts";
 import { InkBatch, skSkyInkMaterial } from "./sketch.ts";
@@ -14,27 +14,42 @@ import { SK_PAPER } from "./city-sketch/sketch-style.ts";
 import { skSkyline } from "./city-sketch/sketch-sky.ts";
 import { pbkTunnel, pbkGlowMat, pbkFog } from "./city-popup/popup-backdrop.ts";
 import { KG } from "./city-popup/popup-palette.ts";
+import { CITY_DRESS } from "./citydress.ts";
 
 const BACKDROP_R = 900;
 // Horizon haze for a sky colour: the fog colour, the backdrop's ground and what distant
 // silhouettes fade towards.
 export function hazeColor(sky: number) { return new THREE.Color(sky).lerp(new THREE.Color(0xa8c2ec), 0.3); }
 
+// The fog that takes a city's own skyline (BackdropKit.fog), as thick as the weather's: 0 to 1.
+const ownFog = new THREE.Fog(0xffffff, 1400, 2400);
+export function fogSkyline(color: THREE.Color, k: number) { ownFog.color.copy(color); ownFog.near = 1400 - 1500 * k; ownFog.far = ownFog.near + 1000; }
+
+// What a city's own skyline glow (BackdropKit.glow) is multiplied by once the dusk is over: white leaves it as it is.
+export const skylineGlowNight = new THREE.Color(1, 1, 1);
+
 export class Backdrop {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(38, 3, 10, 4000);
-  // The atmosphere tints this material. It is fogged only where this pass has fog, and only
-  // Storybrook's tunnel book has (city-popup/popup-backdrop.ts pbkFog).
+  // The atmosphere tints this material. It is fogged only where this pass has fog: Storybrook's tunnel
+  // book (city-popup/popup-backdrop.ts pbkFog), and a city's own skyline that asks for it (ownFog).
   readonly mat = new THREE.MeshBasicMaterial({ vertexColors: true });
   private mesh: THREE.Mesh | null = null;
   private ink: THREE.LineSegments | null = null;   // (the sketch city's outlines: city-sketch/sketch-sky.ts skSkyline)
   private extra: THREE.Mesh[] = [];   // (Storybrook's backlight: city-popup/popup-backdrop.ts)
 
-  build(style: CityStyle, seed: number) {
+  // (A speck of a skyline's lights, for the setup to compile them by: longday.ts.)
+  constructor() { keepMaterialWarm(this.scene, pbkGlowMat); }
+
+  // `snow`: whether snow lies in the city's visit. (Asked again for the skyline that already stands, it does nothing.)
+  build(style: CityStyle, seed: number, snow = false) {
+    const name = `${style.id}/${seed}/${snow}`;
+    if (name === this.built) return;
+    this.built = name;
     if (this.mesh) { this.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh = null; }
     if (this.ink) { this.scene.remove(this.ink); this.ink.geometry.dispose(); this.ink = null; }
     for (const m of this.extra) { this.scene.remove(m); m.geometry.dispose(); }
-    this.extra = [];
+    this.extra = []; skylineGlowNight.setRGB(1, 1, 1);
     this.scene.fog = style.backdrop === "tunnel" ? pbkFog : null;
     const b = new Batch(), r = mulberry32(seed ^ 0xbac4d);
     // (The sketch city's is drawn on its paper: its ground is the paper's colour.)
@@ -52,7 +67,15 @@ export class Backdrop {
         b.box(x, h / 2, z, 2 * Math.PI * dist / n * 1.08, h, 20, haze(c, 0.5), -a + Math.PI / 2);
       }
     };
-    switch (style.backdrop) {
+    // (A city with a skyline of its own draws it in place of its style's: citydress.ts.)
+    const own = CITY_DRESS[style.city ?? ""]?.backdrop;
+    if (own) {
+      const glow = new Batch();
+      own(b, { rnd: r, R: BACKDROP_R, haze, at, ridge, snow, glow, fog: () => { this.scene.fog = ownFog; }, glowNight: (r, g, b) => { skylineGlowNight.setRGB(r, g, b); } });
+      const g = glow.build(pbkGlowMat);
+      if (g) { g.renderOrder = 1; this.extra.push(g); }
+    }
+    else switch (style.backdrop) {
       case "bridge": {
         ridge(20, 70, col);
         // A long suspension bridge across part of the horizon.
@@ -239,9 +262,8 @@ export class Backdrop {
     }
     this.mesh = b.build(this.mat);
     for (const m of [this.mesh, this.ink, ...this.extra]) if (m) { m.scale.y = Math.max(0.001, this.presence); this.scene.add(m); }
-    this.built = `${style.id}/${seed}`;
   }
-  built = "";
+  private built = "";
   // How far the silhouettes stand above the horizon (1: the city's own; they sink away on the road
   // out of town and the next city's rise on the road in).
   private presence = 1;

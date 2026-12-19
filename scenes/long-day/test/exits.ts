@@ -9,14 +9,14 @@
 import { pavementObstacles } from "../src/city.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { cityById } from "../src/visits.ts";
-import { STYLES } from "../src/styles.ts";
+import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
 import { interchangeFace, interchangeTrack } from "../src/interchange.ts";
 {
   const proc = (globalThis as any).process;
   const errs: string[] = [], seen: Record<string, number> = {};
   for (const F of proc.argv[2] ? [cityById(proc.argv[2])!] : catalogue()) {
-    const plan = new CityPlan(F.key, STYLES[F.style]), ic = plan.interchange;
+    const plan = new CityPlan(F.key, cityStyleOf(F)), ic = plan.interchange;
     if (!ic) continue;
     seen[ic.kind] = (seen[ic.kind] ?? 0) + 1;
     if (interchangeFace(plan) < 0) errs.push(`${F.id} (${plan.layout}): no street on into town from the interchange`);

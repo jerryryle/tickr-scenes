@@ -100,7 +100,7 @@ DRAW.shop = (R, _g, s, rnd) => {
 DRAW.parkingLot = (R, g, s) => {
   const r = rectFrom(R.rect), cars = R.cars as (number[] | 0)[];
   g.span(r.x0, CURB_H, r.z0, r.x1, CURB_H + 0.01, r.z1, C.asphalt);
-  for (let x = r.x0 + 1; x < r.x1 - 1; x += 2.6) g.box(x, CURB_H + 0.02, (r.z0 + r.z1) / 2, 0.1, 0.01, (r.z1 - r.z0) * 0.7, C.white);
+  for (let x = r.x0 + 1; x < r.x1 - 1; x += 2.6) g.boxTop(x, CURB_H + 0.02, (r.z0 + r.z1) / 2, 0.1, 0.01, (r.z1 - r.z0) * 0.7, C.white);
   for (let i = 0; i < cars.length; i++) {
     const c = cars[i];
     if (!c) continue;
@@ -259,9 +259,9 @@ DRAW.warehouse = (R, g, s, rnd) => {
   const top = facadeBox(s, r.x0, r.z0, r.x1, r.z1, CURB_H, [{ tile: tiles, floors: 1, floorH: 5 }, { tile: FACADE.INDUSTRIAL, floors: 1, floorH: height - 5 }], wall);
   flatRoof(s, r, top, wall, rnd, 0);
   if (R.ghost !== undefined) ghostSign(r, R.ghost as number, CURB_H + 5 + (height - 5) / 2, rnd);
-  // Roof vents in a row.
-  const vx = (r.x0 + r.x1) / 2;
-  for (let z = r.z0 + 3; z < r.z1 - 2; z += 6) s.cyl(vx, top + 0.6, z, 0.5, 1.2, C.metal, 6);
+  // Roof vents in a row, with none where a storage tank stands.
+  const vx = (r.x0 + r.x1) / 2, tanks = R.extra === "tanks" ? [r.x0 + 3, r.x0 + 8] : [], tz = r.z0 + 3;
+  for (let z = r.z0 + 3; z < r.z1 - 2; z += 6) if (!tanks.some((tx) => Math.hypot(vx - tx, z - tz) < 2.6)) s.cyl(vx, top + 0.6, z, 0.5, 1.2, C.metal, 6);
   // Yard: dock apron, and what stands in it.
   const yd = (l: Rect): Rect => yardSide === 0 ? { ...l, z0: r.z1 } : yardSide === 1 ? { ...l, x0: r.x1 } : yardSide === 2 ? { ...l, z1: r.z0 } : { ...l, x1: r.x0 };
   const Y = yd(inset(lot, 0.5)), apron = inset(Y, 0.01);   // (the apron a cm short of the yard's edges: a stand's container's sleepers stood on one)
@@ -280,7 +280,7 @@ DRAW.warehouse = (R, g, s, rnd) => {
   (R.trailers as number[]).forEach((col, i) => {
     if (col) parkedTrailer(s, tspan, pt, along, (along ? r.x0 : r.z0) + 2.5 + i * 4.5, 0.3, 0.3 + Math.min(12, room), CURB_H, col);
   });
-  if (R.extra === "tanks") { const tx = r.x0 + 3, tz = r.z0 + 3; for (let k = 0; k < 2; k++) s.cyl(tx + k * 5, top + 2.5, tz, 2, 5, 0xd8d8d0, 10); }
+  if (R.extra === "tanks") for (const tx of tanks) s.cyl(tx, top + 2.5, tz, 2, 5, 0xd8d8d0, 10);
   else if (R.extra === "stack") { s.cyl(r.x1 - 2.5, top + 6, r.z1 - 2.5, 0.9, 12, 0x8a4a3a, 8); s.cyl(r.x1 - 2.5, top + 11.5, r.z1 - 2.5, 0.95, 0.6, 0xf2f2ea, 8); }
   const A = R.annex as { rect: number[]; wall: number; side: number } | undefined;
   if (A) { const o = rectFrom(A.rect), ot = facadeBox(s, o.x0, o.z0, o.x1, o.z1, CURB_H, [{ tile: FACADE.RIBBON, floors: 2, floorH: 3.3 }], A.wall, A.side, FACADE.LOBBY); flatRoof(s, o, ot, A.wall, rnd, 0); }

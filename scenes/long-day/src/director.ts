@@ -137,6 +137,11 @@ const ROADSIDE_GAP = 20;        // seconds between set-piece shots by the road, 
 const ROADSIDE_MIN = 6;         // ...and only one that will be on screen this long
 const GLIDE = 5;                // seconds a camera move from one road setup to the next takes
 const ROAD_MOVING = 2;          // m/s: below this (standing, crawling) the road coverage doesn't change setup on the clock
+// The high camera rides HIGH_BACK m behind the truck and HIGH_UP m up, HIGH_LAT m across from it, and
+// side tracking in town TRACK_LAT m across (a negative distance is to the truck's left). Neither is started where something hanging
+// over the street would spoil it (hungAhead) within HUNG_S s of driving, taken at HUNG_V m/s at
+// least, since the truck may be pulling away.
+const HIGH_BACK = 11, HIGH_LAT = -3.5, HIGH_UP = 13, TRACK_LAT = -11.5, HUNG_S = 12, HUNG_V = 8;
 const DEPART_HOLD = 3;          // seconds the stop's camera watches the truck pull away before moving off with it
 // A jam (journey.ts jamT): the shot of it is cut to once the truck has stood held JAM_SHOT s
 // (before it honks, at JAM_HONK), set up JAM_AHEAD m on along its way from its nose, JAM_SIDE m to
@@ -562,6 +567,8 @@ export class Director {
     this.keepInView(shot, inp);
     // Never under the hills, nor through a tunnel's walls (longday.ts knows where they are).
     if (this.confine && !this.interior) this.confine(shot.pos, this.pos, dt, !!shot.cut || !this.started);
+    // Nor in what hangs over the street: under it (occlusion.ts).
+    if (!this.interior) shot.pos.y = OCCLUSION.under(shot.pos.x, shot.pos.y, shot.pos.z);
     if (this.tunnelAhead(j)) shot.cutaway = false;   // (in a bore, the spotlight would only dapple its walls)
     this.apply(shot, dt);
     truck.cutaway = false;
@@ -776,18 +783,19 @@ export class Director {
         const oldT = handed ? inp.other : truck, newT = handed ? truck : inp.other;
         if (!oldT || !newT) { this.at(s.pos, ex.front + 8, 4, -9); this.at(s.look, ex.center, 1.5, 0); return s; }
         s.cutaway = false; s.fov = 36; s.pan = 2.4;
+        // (Heights over the ground under the driver, which a hill town's lot may raise. The walk ends at
+        // the new truck's door, so the place the camera stops at is worked out afresh and not
+        // remembered: a scene can start, or be sought to, after the walk.)
+        this.truckFrame(oldT);
+        const D = swapWalkPoint(j, oldT, newT, this.v3), gy = j.plan.ground.at(D.x, D.z);
+        s.pos.copy(D).addScaledVector(R, -3.2).addScaledVector(F, -1.4).setY(gy + 1.8);
         if (ph.phase === "enter" || handed) {
           this.truckFrame(newT);
           const ne = this.ext(newT.model);
-          s.pos.copy(this.loadPos);
           if (handed) this.at(s.look, ne.center, 1.6, 0); else this.at(s.look, ne.doorX, 1.8, ne.doorZ * 0.5);
           return s;
         }
-        // (Heights over the ground under the driver, which a hill town's lot may raise.)
-        const D = swapWalkPoint(j, oldT, newT, this.v3), gy = j.plan.ground.at(D.x, D.z);
-        s.pos.copy(D).addScaledVector(R, -3.2).addScaledVector(F, -1.4).setY(gy + 1.8);
         s.look.copy(D).addScaledVector(F, 3).setY(gy + 1.3);
-        this.loadPos.copy(s.pos);
         return s;
       }
 
@@ -803,7 +811,9 @@ export class Director {
             return s;
           }
           // (Started or sought into a depart: straight into the follow, not a glide from nowhere.)
-          this.startRoad(inp, this.atDock ? "high" : "chase", this.departHold ? GLIDE + 1 : 0);
+          // (Where something hangs ahead, not from above: from in front, or behind.)
+          const low = this.atDock && this.hungAhead(j, "high", HUNG_S);
+          this.startRoad(inp, !this.atDock ? "chase" : !low ? "high" : this.roadOptions(inp).includes("lead") ? "lead" : "chase", this.departHold ? GLIDE + 1 : 0);
         }
         return this.roadCoverage(inp, s);
       }
@@ -1097,12 +1107,12 @@ export class Director {
   // The setups that can be used from here, with the truck where it is and the road ahead as it is.
   private roadOptions(inp: DirectorInput): RoadShot[] {
     const j = inp.journey, st = j.st, ex = this.ext(inp.truck.model);
-    const out: RoadShot[] = ["chase", "high"];
+    const out: RoadShot[] = this.hungAhead(j, "high", HUNG_S) ? ["chase"] : ["chase", "high"];
     if (st.mode === "drive" && j.path) {
       const v = Math.max(st.v, 4);
       if (st.s + ex.front + 10 + v * 10 < j.path.length) out.push("lead");
       // Side tracking wants a straight run.
-      if (!this.turnWithin(j, -8, v * 10 + 20) && st.v > 3) out.push("track");
+      if (!this.turnWithin(j, -8, v * 10 + 20) && st.v > 3 && !this.hungAhead(j, "track", HUNG_S)) out.push("track");
     } else if (j.country) out.push("lead", "track", "aerial");
     // Into a tunnel: only the rigs that ride low on the road go in with the truck.
     if (this.tunnelAhead(j)) return out.filter((o) => o === "chase" || o === "lead");
@@ -1142,7 +1152,7 @@ export class Director {
       // Weighted rotation, the follow most often; never the same setup twice running.
       const W: Record<RoadShot, number> = { chase: 3, high: 2, lead: 1.5, track: 1.5, aerial: 1.5 };
       let pool = this.roadOptions(inp).filter((o) => o !== prev);
-      if (!pool.length) pool = ["high"];
+      if (!pool.length) pool = [this.hungAhead(j, "high", HUNG_S) ? "chase" : "high"];
       let sum = 0; for (const o of pool) sum += W[o];
       let r = hash3(this.roadCount, 5, st.city, this.seed, 0x7d1) * sum;
       kind = pool[pool.length - 1];
@@ -1186,15 +1196,17 @@ export class Director {
       if ((fw === "up" && this.road !== "high" && this.road !== "aerial") || (fw === "under" && this.road !== "chase")) done = true;
       if (this.road === "lead" && st.mode === "drive" && j.path && st.s + ex.front + 10 > j.path.length - 2) done = true;
       if (!j.plan.ground.flat && this.road && this.slopeBars(j).includes(this.road) && this.roadOptions(inp).length) done = true;
-      if (done && !(this.blendLen !== 0 && this.time - this.blendStart < Math.abs(this.blendLen))) this.startRoad(inp, null, GLIDE);
+      // (Something hanging over the street ahead: down behind the truck before it goes under, as under a freeway.)
+      const hung = (this.road === "high" || this.road === "track") && this.hungAhead(j, this.road, GLIDE + 1);
+      if ((done || hung) && !(this.blendLen !== 0 && this.time - this.blendStart < Math.abs(this.blendLen))) this.startRoad(inp, hung ? "chase" : null, GLIDE);
     }
     this.variant = this.road;
     let e = this.time - this.roadStart, u = this.roadLen > 0 ? e / this.roadLen : 0;
     let onRoute = this.rigShot(inp, this.road as RoadShot, u, s);
     // In a hill town a rig whose spot stands over raised ground would film the lot's edge, its
     // grass and its trees from beside or above the truck (raisedAt): a cut to a setup clear of it,
-    // where there is one.
-    if (!j.plan.ground.flat && !cut && this.raisedAt(j, s.pos, ex) && this.roadOptions(inp).some((o) => o !== this.road)) {
+    // where there is one. So too a rig in what hangs over the street, or looking at its top.
+    if (!cut && this.spoiled(j, s.pos, ex) && this.roadOptions(inp).some((o) => o !== this.road)) {
       this.startRoad(inp, null); cut = true;
       this.variant = this.road; e = 0; u = 0;
       onRoute = this.rigShot(inp, this.road as RoadShot, u, s);
@@ -1226,14 +1238,15 @@ export class Director {
       this.blendLen = -this.blendLen + 6 * Math.abs(d) / Math.PI;   // (+6 s for a half turn)
       // In a hill town a swing that would pass over raised ground, or behind it from the truck
       // (raisedAt), is a cut instead, decided here so the move is never cut off part way. (The
-      // swing is sampled as planned now, toward the rig's spot as it is now.)
-      if (!j.plan.ground.flat) {
+      // swing is sampled as planned now, toward the rig's spot as it is now.) So too a swing through or
+      // over what hangs over the street.
+      if (!j.plan.ground.flat || OCCLUSION.hanging) {
         const r0 = Math.hypot(b.x, b.z), r1 = Math.hypot(to.x, to.z);
         this.v6.copy(this.pos);
         for (const k of [0.1, 0.25, 0.5, 0.75, 1]) {
           const a = a0 + d * k, r = r0 + (r1 - r0) * k;
           this.atRef(this.v5, ex.center, Math.cos(a) * r, b.y + (to.y - b.y) * k, Math.sin(a) * r);
-          if (this.raisedAt(j, this.v5, ex, this.v6)) { this.blendLen = 0; cut = true; break; }
+          if (this.spoiled(j, this.v5, ex, this.v6)) { this.blendLen = 0; cut = true; break; }
           this.v6.copy(this.v5);
         }
       }
@@ -1245,9 +1258,9 @@ export class Director {
       const a0 = Math.atan2(b.z, b.x), a1 = this.blendA1 = this.blendA1 + wrapAngle(Math.atan2(to.z, to.x) - this.blendA1);
       const r0 = Math.hypot(b.x, b.z), r1 = Math.hypot(to.x, to.z);
       const a = a0 + (a1 - a0) * k, r = r0 + (r1 - r0) * k, y = b.y + (to.y - b.y) * k;
-      // (In a hill town a swing over raised ground cuts to the rig instead: raisedAt.)
+      // (In a hill town a swing over raised ground cuts to the rig instead, as one into what hangs does: spoiled.)
       this.atRef(this.v5, ex.center, Math.cos(a) * r, y, Math.sin(a) * r);
-      if (!j.plan.ground.flat && this.raisedAt(j, this.v5, ex, this.pos)) { this.blendLen = 0; s.cut = true; return s; }
+      if (this.spoiled(j, this.v5, ex, this.pos)) { this.blendLen = 0; s.cut = true; return s; }
       s.pos.copy(this.v5);
       const lt = rel(s.look, this.v1b);
       this.atRef(s.look, ex.center, l.x + (lt.x - l.x) * k, l.y + (lt.y - l.y) * k, l.z + (lt.z - l.z) * k);
@@ -1284,8 +1297,8 @@ export class Director {
         break;
       }
       case "high": {
-        const back = 11 + L * 0.5;
-        onRoute = this.rig(j, back, -3.5, 13, s.pos, ex);
+        const back = HIGH_BACK + L * 0.5;
+        onRoute = this.rig(j, back, HIGH_LAT, HIGH_UP, s.pos, ex);
         this.at(s.look, ex.center + 5, 0.8, 0); s.sy = -0.2; s.fov = 36;
         break;
       }
@@ -1300,7 +1313,7 @@ export class Director {
       case "track": {
         // Side tracking from the left, level with the truck, which travels right to left with
         // room ahead of it.
-        const lat = st.mode === "drive" ? -11.5 : -(j.country ? j.country.laneAt(j.countryS) : 1.85) - 11;
+        const lat = st.mode === "drive" ? TRACK_LAT : -(j.country ? j.country.laneAt(j.countryS) : 1.85) - 11;
         if (!this.onRoute(j, ex.center + 1.5, lat, 2.0, s.pos)) { this.atRef(s.pos, ex.center, 1.5, 2.0, -12); onRoute = false; }
         s.look.copy(C).setY(this.T.y + 1.7); s.sx = 0.22; s.fov = 38;
         break;
@@ -1332,6 +1345,26 @@ export class Director {
     return false;
   }
   private sightC = new THREE.Vector3();
+  // Whether a road camera at p is badly placed: over or behind raised ground (raisedAt), or with
+  // something hanging over the street against it or between it and the truck (occlusion.ts).
+  private spoiled(j: Journey, p: THREE.Vector3, ex: ReturnType<typeof truckExtents>, from: THREE.Vector3 | null = null) {
+    if (!j.plan.ground.flat && this.raisedAt(j, p, ex, from)) return true;
+    return OCCLUSION.hanging > 0 && this.hung(p, this.at(this.sightC, ex.center, 1.5, 0));
+  }
+  private hung(p: THREE.Vector3, c: THREE.Vector3, posts = false) { return OCCLUSION.under(p.x, p.y, p.z) < p.y || OCCLUSION.hangsAcross(p, c, posts); }
+  // Whether something hanging over the street would spoil a setup anywhere the truck goes in the next
+  // `secs` seconds: the high camera's, which alone rides above it, or side tracking's, which looks
+  // between its posts. (Only what has streamed in is known, which reaches further than that.)
+  private hungAhead(j: Journey, kind: "high" | "track", secs: number) {
+    if (!OCCLUSION.hanging || j.st.mode !== "drive") return false;
+    const ex = this.ext(j.st.truck), high = kind === "high", at = high ? ex.center - HIGH_BACK - (ex.front - ex.rear) * 0.5 : ex.center + 1.5;
+    for (let d = 0, n = Math.max(j.st.v, HUNG_V) * secs; d <= n; d += 2) {
+      if (!this.onRoute(j, at + d, high ? HIGH_LAT : TRACK_LAT, high ? HIGH_UP : 2, this.hungP) || !this.onRoute(j, ex.center + d, 0, 1.5, this.sightC)) return false;
+      if (this.hung(this.hungP, this.sightC, !high)) return true;
+    }
+    return false;
+  }
+  private hungP = new THREE.Vector3();
 
   // ---- load coverage --------------------------------------------------------------------------
   // The whole stop in one setup, locked off, the operator panning with the driver: the camera that

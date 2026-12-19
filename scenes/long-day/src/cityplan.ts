@@ -129,6 +129,10 @@ export class CityPlan {
     }
     return this.shoreE = out;
   }
+  // The road's height beside the point (x, z) of stretch e of the shore.
+  shoreHeight(e: { nx: number; nz: number }, x: number, z: number): number {
+    return this.ground.flat ? 0 : this.ground.at(x - e.nx, z - e.nz);
+  }
   // Whether an avenue (a two-way street named one) downtown or in the shops has a planted median:
   // in about half of a city's avenues, the whole avenue alike (by its name), at least 50 m long,
   // not under an elevated line, cable car or freeway. (At least 50 m: a grid block.)
@@ -187,11 +191,11 @@ export class CityPlan {
     }
     return this.plazaId;
   }
-  // Whether a waterfall stands in the town (falls.ts draws it), so its air is clear further off than
+  // Whether a waterfall stands in the town (falls.ts draws it; a creek is none), so its air is clear further off than
   // elsewhere (longday.ts FALLS_HAZE).
   private falls: boolean | null = null;
   get hasFalls(): boolean {
-    return this.falls ??= !this.ground.flat && !!this.contents && [...this.contents.blocks.values()].some((rs) => rs.some((r) => r.k === "falls"));
+    return this.falls ??= !this.ground.flat && !!this.contents && [...this.contents.blocks.values()].some((rs) => rs.some((r) => r.k === "falls" && !r.creek));
   }
   // How this city's streets were laid out, as its file says: the old square grid, one bent out of
   // square, or an organic town (tools/citygen.ts).

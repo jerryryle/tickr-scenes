@@ -8,12 +8,13 @@
 // + FACADE_KINDS * variant), its mask also saying which pixels are glass lit from inside after dark, and how
 // brightly. Primitives in the same batch keep aux.z = -1 and render as plain vertex colour, so a
 // chunk's buildings, roofs and trim are a single draw call.
+import { WALLS } from "./contents.ts";
 import * as THREE from "three@0.187.0";
 import { Batch } from "./geom.ts";
-import { PLACED, toTile } from "./placed.ts";
-import { NIGHT_GLOW } from "./nightlight.ts";
+import { PLACED, solidMass, toTile } from "./placed.ts";
+import { NIGHT_GLOW, SIGNAL_TIME } from "./nightlight.ts";
 import { hash2 } from "./rng.ts";
-import { FACADE, FACADE_GRID, FACADE_KINDS, FACADE_PALE_GLASS, FACADE_ROWS, FACADE_TILE, FACADE_TILE_ROWS, FACADE_VARIANTS, MURAL_BASE, MURAL_COLS, MURAL_H, MURAL_LAMPS, MURAL_W } from "./facadetiles.ts";
+import { FACADE, FACADE_GRID, FACADE_KINDS, FACADE_PALE_GLASS, FACADE_ROWS, FACADE_TILE, FACADE_TILE_ROWS, FACADE_VARIANTS, MURAL_BASE, MURAL_COLS, MURAL_H, MURAL_LAMPS, MURAL_W, PANEL_BASE, PANEL_COLS, PANEL_H, PANEL_SECS, PANEL_TOP, PANEL_W } from "./facadetiles.ts";
 
 // The whimsy city's facade kinds, whose windows glow after dark in candle, rose and butter, a
 // little dimmer than other cities' so the hue survives the board; more of them lit, and the shops'
@@ -53,12 +54,12 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
   mat.userData.facade = { uFacade, uMask };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uFacade, uMask });
-    shader.uniforms.uNight = NIGHT_GLOW;
+    shader.uniforms.uNight = NIGHT_GLOW; shader.uniforms.uPanelTime = SIGNAL_TIME;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nattribute vec3 aAux;\nvarying vec3 vAux;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvAux = aAux;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vAux;\nuniform sampler2D uFacade;\nuniform float uNight;\nuniform sampler2D uMask;")
+      .replace("#include <common>", "#include <common>\nvarying vec3 vAux;\nuniform sampler2D uFacade;\nuniform float uNight;\nuniform float uPanelTime;\nuniform sampler2D uMask;")
       .replace("#include <color_fragment>", `
   // Gradients are taken unconditionally: derivatives inside non-uniform control flow are undefined
   // in GLSL, and some GPUs return garbage there. The samples, which take explicit gradients, are
@@ -84,12 +85,16 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
   float tileId = floor(max(vAux.z, 0.0) + 0.5); // interpolation can turn 8.0 into 7.9999
   // A mural (tile MURAL_BASE + i, facadetiles.ts MURALS) is one painting stretched across its whole
   // wall, vAux.xy running 0 to 1 over it, from its own rectangle of the atlas under the tiles.
-  float mural = step(${glslFloat(MURAL_BASE - 0.5)}, tileId), mi = max(tileId - ${glslFloat(MURAL_BASE)}, 0.0);
+  // A city's panel (tiles from PANEL_BASE, facadetiles.ts panelTile) is drawn the same way from the
+  // cell its tile names, or one of its four frames; a video wipes across from each frame to the next.
+  float panel = step(${glslFloat(PANEL_BASE - 0.5)}, tileId), pcode = max(tileId - ${glslFloat(PANEL_BASE)}, 0.0), pshow = mod(pcode, 16.0);
+  float video = panel * step(9.5, pshow), plit = panel * step(4.5, pshow) * (1.0 - video);
+  float mural = step(${glslFloat(MURAL_BASE - 0.5)}, tileId) * (1.0 - panel), mi = max(tileId - ${glslFloat(MURAL_BASE)}, 0.0);
   vec2 msz = vec2(${glslFloat(MURAL_W / FACADE_TILE)}, ${glslFloat(MURAL_H / FACADE_TILE)});
   vec2 mpos = vec2(mod(mi, ${glslFloat(MURAL_COLS)}) * msz.x, ROWS - ${glslFloat(FACADE_TILE_ROWS)} - (floor(mi / ${glslFloat(MURAL_COLS)}) + 1.0) * msz.y);
-  vec2 mgx = dFdx(vAux.xy) * msz * tsz, mgy = dFdy(vAux.xy) * msz * tsz;
+  vec2 ax = dFdx(vAux.xy), ay = dFdy(vAux.xy);
   // (A tile id past the atlas's tiles is FACADE_PALE_GLASS over a tile: its glass is turned the fair's blue.)
-  float pale = step(${glslFloat(FACADE_PALE_GLASS - 0.5)}, tileId) * (1.0 - mural);
+  float pale = step(${glslFloat(FACADE_PALE_GLASS - 0.5)}, tileId) * (1.0 - mural - panel);
   tileId -= pale * ${glslFloat(FACADE_PALE_GLASS)};
   float kind = mod(tileId, ${glslFloat(FACADE_KINDS)});
   // Tile i sits at column i % cols, row i / cols from the top of the image (flipY puts row 0 at the top of v).
@@ -97,9 +102,17 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
   // Keep half a texel inside the tile so filtering never picks up the neighbour.
   const float INSET = 0.5 / TILE;
   vec4 msk = vec4(0.0), fac = vec4(1.0);
-  if (mural > 0.5) {
-    vec2 sp = (mpos + clamp(vAux.xy, vec2(0.5) / vec2(${glslFloat(MURAL_W)}, ${glslFloat(MURAL_H)}), vec2(1.0) - vec2(0.5) / vec2(${glslFloat(MURAL_W)}, ${glslFloat(MURAL_H)})) * msz) * tsz;
-    fac = vec4(sRGBTransferEOTF(textureGrad(uFacade, sp, mgx, mgy)).rgb, 0.0);
+  if (mural + panel > 0.5) {
+    vec2 uv = vAux.xy;
+    if (panel > 0.5) {
+      float pc = floor(pcode / 16.0);
+      msz = vec2(${glslFloat(PANEL_W / FACADE_TILE)}, ${glslFloat(PANEL_H / FACADE_TILE)});
+      mpos = vec2(mod(pc, ${glslFloat(PANEL_COLS)}) * msz.x, ROWS - ${glslFloat(PANEL_TOP / FACADE_TILE)} - (floor(pc / ${glslFloat(PANEL_COLS)}) + 1.0) * msz.y);
+      float f = video > 0.5 ? mod(floor(uPanelTime / ${glslFloat(PANEL_SECS)} + pshow - 10.0 + uv.x * 0.12), 4.0) : pshow - 5.0 * plit - 1.0;
+      if (f > -0.5) { msz *= 0.5; mpos += vec2(mod(f, 2.0), 1.0 - floor(f / 2.0)) * msz; }
+    }
+    vec2 sp = (mpos + clamp(uv, vec2(0.5 / TILE) / msz, vec2(1.0) - vec2(0.5 / TILE) / msz) * msz) * tsz;
+    fac = vec4(sRGBTransferEOTF(textureGrad(uFacade, sp, ax * msz * tsz, ay * msz * tsz)).rgb, 0.0);
   } else if (vAux.z >= 0.0) {
     vec4 col = vec4(0.0);
     for (int i = 0; i < ${FACADE_TAPS}; i++) {
@@ -145,6 +158,7 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
     // just under each and fading down the wall.)
     float pool = 0.55 + 0.45 * cos(6.2832 * ${glslFloat(MURAL_LAMPS)} * (vAux.x - 0.5 / ${glslFloat(MURAL_LAMPS)}));
     totalEmissiveRadiance += uNight * mural * diffuseColor.rgb * vec3(1.0, 0.9, 0.75) * pool * (0.22 + 0.5 * smoothstep(0.1, 1.0, vAux.y));
+    totalEmissiveRadiance += (uNight * plit * 0.9 + video * (0.3 + 0.75 * uNight)) * diffuseColor.rgb;
     totalEmissiveRadiance += uNight * pale * fac.a * diffuseColor.rgb * vec3(1.0, 0.88, 0.7) * (0.08 + 0.30 * (1.0 - smoothstep(0.0, 2.5, vAux.y)));
     totalEmissiveRadiance += uNight * glass * lit * lc * 0.85 * bright;
     if (vAux.z < -5.5) totalEmissiveRadiance += uNight * diffuseColor.rgb;
@@ -152,7 +166,7 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
     else if (vAux.z < -1.5) totalEmissiveRadiance += uNight * vec3(1.0, 0.86, 0.55) * 1.3;
   }`);
   };
-  mat.customProgramCacheKey = () => "facade-v15";
+  mat.customProgramCacheKey = () => "facade-v16";
   return mat;
 }
 
@@ -192,6 +206,8 @@ export function facadeBox(b: Batch, x0: number, z0: number, x1: number, z1: numb
   const variant = buildingVariant(x0 + x1, z0 + z1);
   doorTile = withVariant(doorTile, variant);
   let y = y0;
+  const W = WALLS.at, size = (x1 - x0) * (z1 - z0);
+  if (!W || size > (W.x1 - W.x0) * (W.z1 - W.z0)) WALLS.at = { x0, z0, x1, z1, top: y0 + bands.reduce((a, q) => a + q.floors * q.floorH, 0) };
   bands.forEach((band, bi) => {
     const h = band.floors * band.floorH;
     for (let s = 0; s < 4; s++) {
@@ -214,6 +230,7 @@ export function facadeBox(b: Batch, x0: number, z0: number, x1: number, z1: numb
     }
     y += h;
   });
+  solidMass(corners, y0, y);   // (what it hides: chunkcull.ts)
   return y;
 }
 

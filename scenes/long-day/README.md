@@ -713,6 +713,18 @@ the truck's, and the waterfall's own chunks are kept the same way (`fallsHomes` 
 holds its sign and plate atlas slots, so the cache sheds its oldest chunks when either atlas runs
 low. A test render's `memlog=<s>` reports the cache's size and hits.
 
+`src/chunkcull.ts` leaves out of each frame the pieces of a modern city's chunks (a chunk's ground, solid
+things, lamps, signs or parked trucks) that stand wholly behind buildings or outside the view, which are about two fifths of the triangles that three.js would send. It
+compares each piece's height with the roof lines in front of it, across the view, from the buildings'
+walls as `facadeBox` drew them. `test/chunkcull.ts` checks that no piece it leaves out would have shown.
+In a flat town it also leaves out a chunk's signs, plates and lamps once they are wholly past the haze.
+A chunk of a modern town is also built without the undersides that lie on its ground, which no camera is below
+(`Batch.build` in `src/geom.ts`). Faces of a street tree's small crown that lie wholly inside
+its large one are left out too (`dropInside` there).
+A drawer can mark what it has just drawn as fine (`Batch.fineFrom`), and a chunk more than 110 m away is
+drawn without those pieces.
+`TrafficView.draw` leaves out the cars and vans behind the camera in the same way.
+
 `src/slices.ts` runs work a piece at a time. While the truck is in a city, the next city's street
 graph (`CityPlan.prepare`), then its sea and the boats on it, are built a few pieces a frame
 (`prepareNextCity` in `src/longday.ts`), so neither the way out of town nor the hand-over to the next
@@ -789,7 +801,11 @@ make run TEST=hills ARGS="sweep 3 tractor"   # journey seed 3, starting in a tra
 ```
 
 `test/falls.ts` checks the waterfall recipe (docs/long-day-cities.md, "Raised rivers and waterfalls"): the
-water's heights under every heading, its cost, and the tiles that keep it in the scene.
+water's heights under every heading, its cost, and the tiles that keep it in the scene. It checks a creek
+as well.
+
+`test/overhead.ts` checks how the camera's map holds a deck that hangs over a street
+(docs/long-day-cities.md, "Overhead pieces").
 
 `test/sketchcoplanar.ts` checks that no two faces overlap in one plane, which would flicker, in
 the sketch city's chunks, its traffic, goods, people and printing works, and every truck in both

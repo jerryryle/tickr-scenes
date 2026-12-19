@@ -15,7 +15,7 @@ import { FIELD_STEEP, FIELD_TOP } from "./ground.ts";
 import { CW } from "./biomes.ts";
 import type { Ground } from "./ground.ts";
 import { InkBatch } from "./sketch.ts";
-import { CONTENTS, DRAW, drawRecipe } from "./contents.ts";
+import { CONTENTS, DRAW, drawRecipe, CITY_TRIM } from "./contents.ts";
 import type { Recipe } from "./contents.ts";
 import type { Quad } from "./geom.ts";
 import type { Frame2 } from "./placed.ts";
@@ -67,8 +67,12 @@ import "./artsquarter.ts";   // (the drawers of a canal-side arts quarter's dres
 import "./strip.ts";   // (the drawers of a neon strip's pylon signs)
 import "./stripgate.ts";   // (its gateways)
 import "./stripfront.ts";   // (the dressing of its fronts)
+import { buildSeaCliff, cliffFace, seaCliff } from "./seacliff.ts";
 import { BV_PAVEMENT } from "./boulevard.ts";   // (a boulevard's paving, and the drawers of its palms, lamps and lights)
 import "./city-brick/steelton-landmark-blast-furnace.ts";
+import { CITY_DRESS } from "./citydress.ts";   // (and each city's own recipes)
+import type { WharfShip } from "./citydress.ts";
+import { isOwn } from "./citylooks.ts";
 import { carKindAt, parkedCar } from "./cars.ts";
 import { buildOutskirts } from "./outskirts.ts";
 import { FallsBuilder, fallsNear, fallsOf, fallsUnder, RIVER_BLUE } from "./falls.ts";
@@ -88,6 +92,7 @@ export interface CityMaterials { ground: THREE.Material; solid: THREE.Material; 
 // its white is repainted. `cab` gives that truck's cab colour, which repaints the cab's off-white:
 // fleet.ts CAB_WHITE.)
 export interface StallPose { model: TruckModel; x: number; z: number; h: number; y?: number; toon?: number; carriage?: number; atomic?: number; plain?: number; cab?: number }   // (fleet.ts describes the looks)
+const UNDER_EYE = 0.18;   // m: no camera is as low as this over a town's ground
 export type FleetBuilder = (stalls: StallPose[]) => THREE.Object3D | null;
 
 // Everything a city tile is made of, as batches (`takeSlot` null: no sign atlas use, for
@@ -98,14 +103,16 @@ export type FleetBuilder = (stalls: StallPose[]) => THREE.Object3D | null;
 export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((text: string, style: SignStyle) => ReturnType<SignAtlas["uv"]> | null) | null, ground = fieldBatch(plan, cx, cz)) {
   const seed = plan.seed, G = plan.graph, T = G.tile(cx, cz), ox = cx * BLOCK, oz = cz * BLOCK;
   setCityStyle(plan.style, plan.style.theme ? THEME_BUILDS[plan.style.theme.id] : null);
+  // (The doors are worked out from the buildings alone, so that a city's trim moves none: tools/doorprobe.ts.)
+  CITY_TRIM.on = BATCH.dry || DOOR_SPOTS.out ? null : CITY_DRESS[plan.style.city ?? ""]?.trim ?? null; CITY_TRIM.used = 0;
   const solid = new Batch(), lamps = new Batch();
   const rnd = mulberry32(Math.floor(hash2(cx, cz, seed, 99) * 4294967296));
   setFacadeChunk(cx, cz, seed);
   const district = plan.district(cx, cz);
   const plates = takeSlot ? new PlateSet() : null;
   const city = T.blocks.map((b) => G.blocks[b]).filter((b) => b.inCity), water = T.blocks.map((b) => G.blocks[b]).filter((b) => b.water);
-  PLACED.frames.length = 0; PLACED.trees.length = 0; PLACED.foot.length = 0; PLACED.lots.length = 0;
-  Object.assign(DC, { takeSlot, stalls: [], plates, lamps, ink: new InkBatch(), pp: null, quads: [], ads: false, mquads: [], roofs: [], tankRoofs: [], fac: city.length ? facilityAt(plan, city[0].kx, city[0].kz) : "residence", plan, cx, cz, pools: new PoolBuilder(), falls: new FallsBuilder(), lampSites: [] as number[], lampTabs: [] as number[] });
+  PLACED.frames.length = 0; PLACED.trees.length = 0; PLACED.foot.length = 0; PLACED.masses.length = 0; PLACED.lots.length = 0;
+  Object.assign(DC, { takeSlot, stalls: [], plates, lamps, ink: new InkBatch(), pp: null, quads: [], ads: false, mquads: [], roofs: [], tankRoofs: [], fac: city.length ? facilityAt(plan, city[0].kx, city[0].kz) : "residence", plan, cx, cz, pools: new PoolBuilder(), falls: new FallsBuilder(), lampSites: [] as number[], lampTabs: [] as number[], over: [] });
   CONTENTS.ox = ox; CONTENTS.oz = oz;
   for (const n of T.nodes) buildNode(ground, solid, lamps, plan, G.nodes[n], ox, oz, plates);
   // (Each owner's recipes afresh each time its tile is built: a probe build of the tile makes the same.)
@@ -122,7 +129,7 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
     // countryside lifted whole by the ground under it, the ring's hills out of town.)
     const drape = (f: Frame2): Frame2 => {
       if (!gr.flat && (r.k === "landTree" || r.k === "rock")) { const [x, z] = frameApply(f, r.x as number, r.z as number); return { ...f, oy: gr.at(ox + x, oz + z) }; }
-      if (sid === undefined) return f;
+      if (sid === undefined) return !gr.flat && isOwn(plan.style, r.k) ? { ...f, oy: gr.at(r.at![0], r.at![1]) } : f;
       if (gr.levelFace(2 * sid)) return { ...f, oy: gr.street(sid, 0) };   // (a level street's profile is one height)
       const c = Math.cos(f.rot), sn = Math.sin(f.rot);
       return { ...f, drape: (x, z) => gr.streetAt(sid, ox + f.ox + c * x + sn * z, oz + f.oz - sn * x + c * z) };
@@ -154,7 +161,7 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
 export function inFrame(f: Frame2, bs: Batch[], fn: () => void) {
   const oy = f.oy ?? 0, drape = f.drape, lift = oy !== 0 || !!drape;
   if (!lift && f.ox === 0 && f.oz === 0 && f.rot === 0) { fn(); return; }
-  const marks = bs.map((b) => b.mark()), i0 = DC.ink.mark(), q0 = DC.quads.length, m0 = DC.mquads.length, p0 = DC.plates?.quads.length ?? 0, l0 = DC.lampSites.length;
+  const marks = bs.map((b) => b.mark()), i0 = DC.ink.mark(), q0 = DC.quads.length, m0 = DC.mquads.length, p0 = DC.plates?.quads.length ?? 0, l0 = DC.lampSites.length, o0 = DC.over.length;
   const pl0 = DC.pools.mark(), r0 = PAVEMENT.out?.length ?? 0, x0 = PAVEMENT.boxes?.length ?? 0, k0 = PAVEMENT.keep?.length ?? 0, roofs0 = DC.roofs.length, t0 = DC.tankRoofs.length;
   PLACED.frames.push(f);
   try { fn(); } finally { PLACED.frames.pop(); }
@@ -170,6 +177,7 @@ export function inFrame(f: Frame2, bs: Batch[], fn: () => void) {
   }
   bs.forEach((b, i) => b.transformFrom(marks[i], f));
   DC.ink.transformFrom(i0, f);
+  for (let i = o0; i < DC.over.length; i++) { const q = DC.over[i].q; for (let k = 0; k < 8; k += 2) [q[k], q[k + 1]] = frameApply(f, q[k], q[k + 1]); }
   const tq = (q: Quad) => { [q.x, q.z] = frameApply(f, q.x, q.z); q.rotY = (q.rotY ?? 0) + f.rot; };
   for (let i = q0; i < DC.quads.length; i++) tq(DC.quads[i]);
   for (let i = m0; i < DC.mquads.length; i++) tq(DC.mquads[i]);
@@ -373,7 +381,7 @@ function buildStreetPart(g: Batch, s: Batch, plan: CityPlan, st: CStreet, ox: nu
   FURNITURE.street = st.id;
   inFrame(f, [g, s, DC.lamps], () => {
     buildStreet(g, s, axis, district, rnd, front(loFace), front(hiFace), along(loFace), along(hiFace), 9 + mA, 9 + st.len - mB,
-      { el: !!st.tags.elevated && axis === 0, fw: !!fw || fwCurve, joints, buried: climbs && [loFace, hiFace].every((fc) => G.faceBlock[fc] >= 0 && gr.sloped(G.faceBlock[fc])), icClear: ic?.clear ?? null, oneway: st.oneway, ring: !!st.ring, lane: !!st.tags.lane, loading: [zone(loFace), zone(hiFace)], wet: [water(loFace), water(hiFace)], median: (plan.avenueMedian(st, district) || !!st.tags.boulevard) && !front(loFace).drive && !front(hiFace).drive, boulevard: !!st.tags.boulevard, salt: st.id * 31 + plan.seed,
+      { el: !!st.tags.elevated && axis === 0, fw: !!fw || fwCurve, joints, buried: climbs && [loFace, hiFace].every((fc) => G.faceBlock[fc] >= 0 && gr.sloped(G.faceBlock[fc])), icClear: ic?.clear ?? null, oneway: st.oneway, ring: !!st.ring, lane: !!st.tags.lane, loading: [zone(loFace), zone(hiFace)], wet: [water(loFace), water(hiFace)], walled: [cliffFace(plan, loFace), cliffFace(plan, hiFace)], median: (plan.avenueMedian(st, district) || !!st.tags.boulevard) && !front(loFace).drive && !front(hiFace).drive, boulevard: !!st.tags.boulevard, salt: st.id * 31 + plan.seed,
         posts: junctionPosts(G, st), furniture: fileFurniture(plan, st, axis), mono: monoFeat(plan, st, axis) });
     // (Node to node, a little on past each end where the line bends on along the next street, so the
     // two close up on the outside of the bend; at the line's end, on over the junction as on the grid.)
@@ -418,7 +426,10 @@ function rowHouseAt(g: Batch, s: Batch, rnd: Rand, x0: number, x1: number, z0: n
   const [ox, oz] = frontPt(0, 0, 0);
   inFrame({ ox: -ox, oz: -oz, rot: 0, oy: y - CURB_H }, [g, s], () => DRAW.rowHouse({ k: "rowHouse", side: 0, a0: x0, a1: x1, n0: z0, wall, floors, tile: FACADE.SIDING, gable, alt }, g, s, rnd));
 }
+// The city's own houses and shops (citydress.ts CityDress.building), if it has any.
+const ownBuilding = () => CITY_DRESS[DC.plan.style.city ?? ""]?.building;
 DRAW.lotBuilding = (R, g, s, rnd) => {
+  const own = ownBuilding();
   const [x0, z0, x1, z1] = R.rect as number[], b: Rect = { x0, z0, x1, z1 }, wall = R.wall as number, side = R.side as number;
   const door = (dx0: number, dx1: number, n: number, painted = false) => {
     const bays = Math.max(1, Math.round((dx1 - dx0) / BAY));
@@ -442,6 +453,7 @@ DRAW.lotBuilding = (R, g, s, rnd) => {
     }
     case "shop": {
       door(b.x0, b.x1, b.z0);
+      if (own) { own(s, R, b, rnd); break; }
       const floors = R.floors as number, bands: FacadeBand[] = [{ tile: FACADE.STOREFRONT, floors: 1, floorH: 4.2 }];
       if (floors > 1) bands.push({ tile: R.tile as number, floors: floors - 1, floorH: 3.4 });
       const top = facadeBox(s, b.x0, b.z0, b.x1, b.z1, CURB_H, bands, wall);
@@ -460,6 +472,7 @@ DRAW.lotBuilding = (R, g, s, rnd) => {
     }
     case "house": {
       door(b.x0, b.x1, b.z0, true);
+      if (own) { own(s, R, b, rnd); break; }
       const kind = CS.houses === "row" && CS.id !== "coastal" ? "row" : CS.houses === "bungalow" ? "bungalow" : "gabled";
       const tile = kind === "gabled" ? FACADE.SIDING : kind === "bungalow" ? FACADE.PUNCHED : pick(rnd, [FACADE.BRICK, FACADE.RESIDENTIAL, FACADE.APARTMENT]);
       const top = facadeBox(s, b.x0, b.z0, b.x1, b.z1, CURB_H, [{ tile, floors: R.floors as number, floorH: 3.1 }], wall, 2, FACADE.DOOR);
@@ -554,12 +567,12 @@ DRAW.carPark = (R, g, s) => {
     const back = k % 2 ? -1 : 1;
     let xx = b.x0 + 0.3;
     for (; xx + 2.6 <= b.x1 - 0.3; xx += 2.6) {
-      g.box(xx, CURB_H + 0.03, zz + 2.5, 0.12, 0.01, 5, C.white);
+      g.boxTop(xx, CURB_H + 0.03, zz + 2.5, 0.12, 0.01, 5, C.white);
       const cc = cars[bay] ?? 0;
       if (cc) car(s, bay, xx + 1.3, CURB_H + 0.02, zz + 2.5, back * Math.PI / 2, cc);
       bay++;
     }
-    g.box(xx, CURB_H + 0.03, zz + 2.5, 0.12, 0.01, 5, C.white);   // (the last bay's other line)
+    g.boxTop(xx, CURB_H + 0.03, zz + 2.5, 0.12, 0.01, 5, C.white);   // (the last bay's other line)
   }
 };
 // A kerbed planter (its tree is a tree of its own).
@@ -623,8 +636,11 @@ function clipToTile(px: number, pz: number, qx: number, qz: number): [number, nu
 export const SEA_COLOR = 0x2f78b8;          // the sea (sea.ts TownSea), as the country road's (countryworld.ts CW.water)
 function buildShore(g: Batch, s: Batch, plan: CityPlan, ox: number, oz: number) {
   const port = plan.style.id === "port", c = plan.climate, sunny = !!c && c.season === "summer" && !/rain|storm|snow|fog/.test(c.weather);
-  const E = plan.shore;
+  // (Where the shore road stands high, sea cliffs, and the beaches that run up to them: seacliff.ts.)
+  const E = plan.shore, cliff = seaCliff(plan);
+  if (cliff) buildSeaCliff(g, s, plan, cliff, ox, oz);
   E.forEach((e, i) => {
+    if (cliff?.edges.has(i)) return;
     const ax = e.ax - ox, az = e.az - oz, bx = e.bx - ox, bz = e.bz - oz, L = Math.hypot(bx - ax, bz - az), { nx, nz } = e;
     // (Nothing of an edge's comes more than its beach's width from it: none of it here if it
     // passes further than that from the tile.)
@@ -648,7 +664,7 @@ function buildShore(g: Batch, s: Batch, plan: CityPlan, ox: number, oz: number) 
     }
     // (Where the shore turns, the gap between two edges' sand filled.)
     const nxt = E[(i + 1) % E.length];
-    if (inTile(bx, bz) && Math.hypot(nxt.ax - e.bx, nxt.az - e.bz) < 0.5 && Math.abs(nx * nxt.nz - nz * nxt.nx) > 1e-3)
+    if (!cliff?.edges.has((i + 1) % E.length) && inTile(bx, bz) && Math.hypot(nxt.ax - e.bx, nxt.az - e.bz) < 0.5 && Math.abs(nx * nxt.nz - nz * nxt.nx) > 1e-3)
       g.tri(bx, CURB_H - 0.02, bz, bx + nx * BEACH_W, y1, bz + nz * BEACH_W, bx + nxt.nx * BEACH_W, y1, bz + nxt.nz * BEACH_W, SAND);
     for (let k = 0; k < Math.floor(L / 12); k++) {
       const t = (k + 0.5) / Math.floor(L / 12), d = 4 + 9 * hash2(i, k, plan.seed, 0xbea1), x = ax + (bx - ax) * t + nx * d, z = az + (bz - az) * t + nz * d, r = hash2(i, k, plan.seed, 0xbea2);
@@ -685,7 +701,10 @@ function pier(s: Batch, x: number, z: number, nx: number, nz: number, ex: number
 export interface Mooring { kind: BoatKind; x: number; z: number; yaw: number; paint: number }
 export interface Wharf { x: number; z: number; nx: number; nz: number; ex: number; ez: number; len: number }
 const PIER_LEN = 34, PIER_W = 5, WHARF_LEN = 36;   // (a wharf fits a stretch of quay between two streets' corners)
-export const WHARF_SHIP_L = 84;   // the ship moored at it (sealife.ts), overhanging the wharf's stretch both ways
+// The ship moored at it (sealife.ts), overhanging the wharf's stretch both ways: the plan's own, where
+// its city has one (citydress.ts), or the ports' usual one.
+const WHARF_SHIP: WharfShip = { len: 84, beam: 13, deck: 8.5, tiers: 2, along: 2, hull: 0x1f2e45, boot: 0x8a2a22, house: 0xf1f0ea, funnel: 0xc0392b, crane: 0xd8a01c, boxes: [0xc0392b, 0x2a7fd4, 0x2e9a5a, 0xe8701a, 0x8a8f96, 0xd4a017] };
+export function wharfShip(plan: CityPlan | null): WharfShip { const own = plan && CITY_DRESS[plan.style.city ?? ""]?.sea?.ship; return own ? { ...WHARF_SHIP, ...own } : WHARF_SHIP; }
 const harbours = new WeakMap<CityPlan, { piers: { edge: number; x: number; z: number }[]; boats: Mooring[]; wharf: Wharf | null }>();
 export function shoreMoorings(plan: CityPlan) {
   let H = harbours.get(plan);
@@ -702,7 +721,8 @@ export function shoreMoorings(plan: CityPlan) {
   }
   const W = H.wharf;
   // (No pier out across the wharf's ship, where it overhangs the stretches either side.)
-  const byShip = (x: number, z: number) => !!W && Math.abs((x - W.x) * W.ex + (z - W.z) * W.ez) < WHARF_SHIP_L / 2 + PIER_W + 4 && (x - W.x) * W.nx + (z - W.z) * W.nz > -PIER_LEN;
+  const shipL = wharfShip(plan).len;
+  const byShip = (x: number, z: number) => !!W && Math.abs((x - W.x) * W.ex + (z - W.z) * W.ez) < shipL / 2 + PIER_W + 4 && (x - W.x) * W.nx + (z - W.z) * W.nz > -PIER_LEN;
   E.forEach((e, i) => {
     if (i === wi) return;   // (the wharf's stretch: nothing else moored there)
     const L = Math.hypot(e.bx - e.ax, e.bz - e.az), ex = (e.bx - e.ax) / L, ez = (e.bz - e.az) / L, { nx, nz } = e, yaw = Math.atan2(-ez, ex);
@@ -758,9 +778,9 @@ function riverBoats(plan: CityPlan): Map<number, RiverBoat[]> {
   let out = RIVER_BOATS.get(G);
   if (out) return out;
   out = new Map();
-  const kept: RiverBoat[] = [];
+  const kept: RiverBoat[] = [], own = CITY_DRESS[plan.style.city ?? ""]?.moorings;
   for (const blk of G.blocks) {
-    if (!blk.water) continue;
+    if (!blk.water || own) continue;
     const poly = blk.poly, wd = winding(poly), mine: RiverBoat[] = [];
     for (let i = 0; i < poly.length; i++) {
       const [ax, az] = poly[i], [bx, bz] = poly[(i + 1) % poly.length], L = Math.hypot(bx - ax, bz - az);
@@ -935,7 +955,7 @@ export function fieldGround(g: Batch, plan: CityPlan, cx: number, cz: number) {
   const colOf = (ka: number, kb: number, kc: number, rise: number) => {
     const ya = Y[ka], yb = Y[kb], yc = Y[kc];
     if (wet) {
-      const d = fallsNear(plan, (X(ka % W) + X(kb % W) + X(kc % W)) / 3, (Z(Math.floor(ka / W)) + Z(Math.floor(kb / W)) + Z(Math.floor(kc / W))) / 3), h = hash2(i0 + (ka % W), j0 + Math.floor(ka / W), kc - ka, 0x70d);
+      const d = fallsNear(plan, (X(ka % W) + X(kb % W) + X(kc % W)) / 3, (Z(Math.floor(ka / W)) + Z(Math.floor(kb / W)) + Z(Math.floor(kc / W))) / 3, true), h = hash2(i0 + (ka % W), j0 + Math.floor(ka / W), kc - ka, 0x70d);
       if (d < (rise > 0.3 ? 1.5 + 4 * h : 1 + h)) return shade(rock, (d < 1 + 2.5 * h ? 0.42 : 0.66) * (0.85 + 0.3 * h));
     }
     return rise > FIELD_STEEP + 0.02 ? shade(rock, 0.9 + 0.2 * hash2(i0 + (ka % W), j0 + Math.floor(ka / W), kc - ka, 0x70c)) : Math.max(ya, yb, yc) - Math.min(ya, yb, yc) > 0.02 ? slope : lawn;
@@ -1052,6 +1072,8 @@ export const STOOP_RUN = 1.4;
 const STOOP_RISE = 0.28;
 DRAW.hillHouse = (R, g, s, rnd) => {
   const [x0, z0, x1, z1] = R.rect as number[], b: Rect = { x0, z0, x1, z1 }, wall = R.wall as number, plinth = R.plinth as number, tile = R.tile as number;
+  const own = ownBuilding();
+  if (own) { own(s, R, b, rnd); return; }
   if (typeof R.stoop === "number") {
     const base = shade(wall, 0.8), x = paintedDoorX(x0, x1), n = Math.max(1, Math.ceil(R.stoop / STOOP_RISE)), mid = (x0 + x1) / 2;
     facadeBox(s, x0, z0, x1, z1, 0, [{ tile: FACADE.BLANK, floors: 1, floorH: plinth }], base);
@@ -1090,7 +1112,9 @@ DRAW.asphalt = (_R, g) => {
   g.aux.set(0, 0, -1);
 };
 // A parking garage (garage.ts), its ramp on side `side`; `open`, its top deck open.
-DRAW.garage = (R, g, s, rnd) => { buildGarage(g, s, R.side as number, rnd, DC.plan.seed, !!R.open); };
+DRAW.garage = (R, g, s, rnd) => {
+  buildGarage(g, s, R.side as number, rnd, DC.plan.seed, !!R.open);
+};
 // A dock site (facilities.ts DockLayout `L`): its warehouse (or the knitting works) and yard.
 DRAW.dock = (R, g, s, rnd) => {
   const rot = frameRot(), y = frameY(), stalls: StallPose[] = [];
@@ -1172,11 +1196,16 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
         }
       });
     });
-    const group = new THREE.Group();
+    const group = new THREE.Group(), gr = plan.ground;
+    // (A themed city's blocks and signs move, so it keeps its undersides.)
+    const under = plan.style.theme ? -Infinity : gr.flat ? UNDER_EYE : (x: number, z: number) => gr.at(cx * BLOCK + x, cz * BLOCK + z) + UNDER_EYE;
     for (const [b, m] of [[ground, mats.ground], [solid, mats.solid], [lamps, mats.lamp]] as const) {
-      const mesh = b.build(m);
+      const mesh = b.build(m, under);
       if (mesh) group.add(mesh);
+      if (mesh && b === lamps) mesh.userData.small = true;   // (chunkcull.ts)
     }
+    // (A group for what an atlas draws: it hides the mesh until that is done, and chunkcull.ts hides the group.)
+    const small = (mesh: THREE.Mesh) => { const g = new THREE.Group().add(mesh); g.userData.small = true; return g; };
     const ink = DC.ink.build();   // (the sketch city's lines: sketch.ts)
     if (ink) group.add(ink);
     // (The pop-up city's cards, built after the rest, into a place kept for them among the rest:
@@ -1186,11 +1215,11 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     let signMesh: SignMesh | null = null;
     if (DC.quads.length) {
       const mesh = new THREE.Mesh(quadGeometry(DC.quads), signAtlas.material);
-      group.add(mesh); signMesh = signAtlas.attach(mesh, slots, DC.ads);
+      group.add(small(mesh)); signMesh = signAtlas.attach(mesh, slots, DC.ads);
     }
     if (DC.mquads.length) group.add(new THREE.Mesh(quadGeometry(DC.mquads), marquee.material));
     const plateMesh = DC.plates?.build() ?? null;
-    if (plateMesh) group.add(plateMesh.mesh);
+    if (plateMesh) group.add(small(plateMesh.mesh));
     const pools = DC.pools.build(); if (pools) group.add(pools);
     for (const m of DC.falls!.build()) group.add(m);
     const lampSites = DC.lampSites.slice();
@@ -1208,6 +1237,9 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     group.userData.onRestore = () => { if (lampSites.length) LAMP_SITES.set(group, lampSites); };
     if (stalls.length && fleet) { const f = fleet(stalls); if (f) group.add(f); }
     group.userData.district = district;
+    // (What hangs over the ground, as rectangles square to the world: occlusion.ts.)
+    if (DC.over.length) group.userData.over = DC.over.map(({ q, open }) => { const xs = [q[0], q[2], q[4], q[6]], zs = [q[1], q[3], q[5], q[7]]; return { x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs), open }; });
+    if (!plan.style.theme) group.userData.masses = PLACED.masses.slice();   // (what the chunk's walls hide: chunkcull.ts. Not a themed city's, whose blocks and trades' signs move)
     registerTradeSpins(group);   // (the emblems' moving parts: whimsy-trades.ts TradeSpinners)
     if (cards) {
       let dropped = true;
@@ -1225,7 +1257,8 @@ DRAW.tree = (R, g, s, rnd) => {
   const greens = CS.trees.greens;
   if (R.pit) DRAW.pit(R, g, s, rnd);
   PLACED.trees.push(...toTile(R.x as number, R.z as number));   // (its trunk's place, for trees drawn by rule after it: treeRoom)
-  drawTree(s, R.x as number, (R.y as number | undefined) ?? CURB_H, R.z as number, R.h as number, R.r as number, CS.trees.kinds[R.kind as number] ?? CS.trees.kinds[0], R.g !== undefined ? greens[(R.g as number) % greens.length] : R.c as number, rnd);
+  const size = CS.trees.size ?? 1;
+  drawTree(s, R.x as number, (R.y as number | undefined) ?? CURB_H, R.z as number, (R.h as number) * size, (R.r as number) * size, CS.trees.kinds[R.kind as number] ?? CS.trees.kinds[0], R.g !== undefined ? greens[(R.g as number) % greens.length] : R.c as number, rnd);
 };
 // A streetlight (x, z), its lamp at the end of its arm over the road (hx, hz); a themed city's own
 // (ThemeBuild.lamp).
@@ -1233,6 +1266,8 @@ DRAW.lamp = (R, _g, s) => {
   const px = R.x as number, pz = R.z as number, hx = R.hx as number, hz = R.hz as number;
   pavementObstacle(px, pz, 0.15, PK.lamp);
   if (CT?.lamp) { CT.lamp(s, px, pz, hx, hz); return; }
+  const own = CITY_DRESS[DC.plan.style.city ?? ""]?.lamp;
+  if (own) { own(s, px, pz, hx, hz); DC.lampSites.push(hx, 7.2, hz); return; }
   const along = Math.abs(hz - pz) > Math.abs(hx - px);   // (the arm across an east-west street: along z)
   s.cyl(px, 3.75, pz, 0.1, 7.5, C.pole, 6);
   s.span(Math.min(px, hx) - 0.06, 7.35, Math.min(pz, hz) - 0.06, Math.max(px, hx) + 0.06, 7.47, Math.max(pz, hz) + 0.06, C.pole);
@@ -1242,7 +1277,7 @@ DRAW.lamp = (R, _g, s) => {
 // A street tree's pit (the tree itself is a tree of its own).
 DRAW.pit = (R, g) => {
   if (CT?.pit) { CT.pit(g, R.x as number, R.z as number); return; }   // (the sketch city's: its edge inked)
-  g.box(R.x as number, CURB_H + 0.0125, R.z as number, 1.4, 0.025, 1.4, 0x5a4a38); };   // (its top over a path's it can meet: shared planes flicker)
+  g.boxTop(R.x as number, CURB_H + 0.0125, R.z as number, 1.4, 0.025, 1.4, 0x5a4a38); };   // (its top over a path's it can meet: shared planes flicker)
 
 // ---- Ryder rental lot -------------------------------------------------------------------------
 // A lot of rental trucks parked nose to the street (longday.ts bakes the real models in), a

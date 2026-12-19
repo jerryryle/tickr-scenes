@@ -27,13 +27,14 @@ const saguaroMattresses: VisitSpec = {
 };
 
 // A box truck in Seacliff on a clear autumn morning: four mattresses from the furniture warehouse
-// at block 9,0, two into each of the houses at 9,2 and 9,1, a team lift through each front door.
+// at block -5,10, two into each of the houses at -3,3 and -3,-4, 50 m up the hill, a team lift through each
+// front door.
 const seacliffMattresses: VisitSpec = {
   city: "coastal-seacliff", arriveBy: "r83", truck: "box26", season: "autumn", weather: "clear", hour: 10, freight: "none",
   stops: [{ stops: [
-    { kind: "pickup", at: "9,0", cargo: "mattresses", units: 4 },
-    { kind: "drop", at: "9,2", cargo: "mattresses", units: 2 },
-    { kind: "drop", at: "9,1", cargo: "mattresses", units: 2 },
+    { kind: "pickup", at: "-5,10", cargo: "mattresses", units: 4 },
+    { kind: "drop", at: "-3,3", cargo: "mattresses", units: 2 },
+    { kind: "drop", at: "-3,-4", cargo: "mattresses", units: 2 },
   ] }],
 };
 
@@ -107,7 +108,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   "mattress-curve-in": { note: "mattresses into a house's front door, the team lift curving in round from along the pavement", visits: { 0: seacliffMattresses }, start: { stop: 2 } },
   "mattress-drop-dusk": { note: "the mattress drop as the lamps come on: the hour at the start set by the scenario", visits: { 0: { ...grandCentralMattresses, hour: undefined } }, hour: 18.25, start: { stop: 1 } },
   "jam": { note: "a car cast to stand on the truck's way along 38th St, holding it up till the clowns carry it off (view=jam films it)", visits: { 0: { ...grandCentralMattresses, cast: [{ car: "sedan", at: "38th St & Octavia Ave", from: "38th St & Fillmore Ave", stand: true }] } }, start: { at: 95 } },
-  "hydrant": { note: "an open fire hydrant across the street from where the mattresses go in (a cast vignette: view=vignette watches it)", visits: { 0: { ...seacliffMattresses, season: "summer", hour: 13, cast: [{ vignette: "hydrant", at: "10,1" }] } }, start: { stop: 2 } },
+  "hydrant": { note: "an open fire hydrant across the street from the block where the mattresses go in (a cast vignette: view=vignette watches it)", visits: { 0: { ...grandCentralMattresses, season: "summer", weather: "clear", snow: false, hour: 13, cast: [{ vignette: "hydrant", at: "2,-9", side: 2 }] } }, start: { stop: 1 } },
   // Millbrook, the hill town: a stop on each kind of ground it has, and tractor-trailers on its climbs.
   "hillKerb": { note: "a hand truck down the ramp at a kerb stop on Third Terrace, 22 m up (Millbrook)", visits: { 0: millbrookBeverages }, hour: 11, start: { stop: 1 } },
   "hillGate": { note: "a reefer's lift gate at a kerb stop on First Terrace, 7 m up (Millbrook)", visits: { 0: millbrookFrozen }, hour: 11, start: { stop: 0 } },

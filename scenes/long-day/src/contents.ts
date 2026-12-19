@@ -12,11 +12,36 @@ import type { Batch } from "./geom.ts";
 import type { Frame2 } from "./placed.ts";
 import { frameApply, PLACED } from "./placed.ts";
 import { CT } from "./palette.ts";
+import { OWN_FIELDS } from "./citylooks.ts";
 
 export interface Recipe { k: string; at?: [number, number, number]; s?: number; [field: string]: unknown }
 // A kind's drawer: its recipe's fields in the recipe's own frame, with its own random stream.
 export type Drawer = (r: Recipe, g: Batch, s: Batch, rnd: () => number) => void;
 export const DRAW: Record<string, Drawer> = {};
+// A city's trim on the stock pieces (citydress.ts CityDress.trim): what it draws with each piece of a
+// kind wherever one stands, right after it and in its frame, so a town of cupolas needs no recipe for
+// each. `t` is the piece as it was drawn (Trim). A chunk takes TRIM_MAX triangles of trim, and none once
+// it holds TRIM_FULL, and what comes after goes without. Trim stands on no pavement: the builds that
+// only record what does (BATCH.dry) leave it out.
+export interface Trim {
+  x0: number; z0: number; x1: number; z1: number;   // its walls' rectangle (a building's largest part; of anything else, its bounds)
+  top: number;      // the height of the top of those walls, on which a flat roof lies and a gable starts
+  high: number;     // its highest point
+  front: number;    // the side that faces its street: 0 +z, 1 +x, 2 -z, 3 -x; -1 for none
+}
+export type TrimDrawer = (r: Recipe, g: Batch, s: Batch, rnd: () => number, t: Trim) => void;
+export const CITY_TRIM = { on: null as Record<string, TrimDrawer> | null, used: 0 };   // (cityBatches sets the city's, and starts each chunk's count)
+export const TRIM_MAX = 3000, TRIM_FULL = 12_000;
+export const WALLS = { at: null as { x0: number; z0: number; x1: number; z1: number; top: number } | null };   // (the largest box facade.ts facadeBox has drawn since this was cleared)
+// The side a recipe's piece fronts on. A site's `side` is a block's (shapes.ts FRONT_NODE), and so is a row house's.
+const BLOCK_FACE = [2, 0, 3, 1];
+function frontOf(r: Recipe): number {
+  if (r.k === "lotBuilding" || r.k === "hillHouse" || r.k === "closeHouse") return 2;   // (Its frame is its face's.)
+  if (r.k === "dock" || r.k === "stand" || r.k === "rentalLot") return BLOCK_FACE[(r.L as { side: number }).side] ?? -1;
+  if (r.k === "rowHouse" || r.k === "garage") return BLOCK_FACE[r.side as number] ?? -1;
+  const f = r.front ?? (r.k === "warehouse" ? r.yardSide : r.side);
+  return typeof f === "number" ? f : -1;
+}
 
 // The recorder (drafting): each recipe made, under what owns it ("b<block id>", "s<street id>",
 // "o" for the countryside ring); and the tile being built, whose origin frames are drawn from.
@@ -46,7 +71,18 @@ export function place(k: string, fields: Record<string, unknown>, g: Batch, s: B
 function drawHere(r: Recipe, g: Batch, s: Batch) {
   const d = CT?.draws?.[r.k] ?? DRAW[r.k];   // (a themed city's own drawer for a shared kind: ThemeBuild.draws)
   if (!d) throw new Error(`no drawer for a ${r.k}`);
+  const trim = CITY_TRIM.on?.[r.k], n0 = s.mark();
+  if (trim) WALLS.at = null;
   d(r, g, s, mulberry32(seedOf(r)));
+  if (trim) drawTrim(trim, r, g, s, n0);
+}
+// (`n0`: the solid batch's mark from before the piece was drawn.)
+export function drawTrim(trim: TrimDrawer, r: Recipe, g: Batch, s: Batch, n0: number) {
+  const b = s.boundsFrom(n0), tris = () => (g.mark() + s.mark()) / 3, was = tris();
+  if (!b || CITY_TRIM.used >= TRIM_MAX || was >= TRIM_FULL) return;
+  const w = WALLS.at ?? { ...b, top: b.y1 };
+  trim(r, g, s, mulberry32(seedOf(r) ^ 0x5d2e55), { x0: w.x0, z0: w.z0, x1: w.x1, z1: w.z1, top: w.top, high: b.y1, front: frontOf(r) });
+  CITY_TRIM.used += tris() - was;
 }
 // A recipe's seed: its own (`s`, set by hand to change its detail), or else a hash of what it is
 // and where (so it needs no storing, and an edit to one recipe changes none of the others').
@@ -156,7 +192,7 @@ export const FIELDS: Record<string, string[]> = {
   bvBed: ["x0", "z0", "x1", "z1", "cols"],
   bvLamp: ["x", "z", "sx", "sz", "c"],
   bvLights: ["x0", "z0", "x1", "z1", "sag"],
-  falls: ["prof", "rocks", "lights", "boulders"],
+  falls: ["prof", "rocks", "lights", "boulders", "creek"],
   laneLantern: ["x", "z", "nx", "nz", "y"],
   laneBasket: ["x", "z", "nx", "nz", "y", "c"],
   laneLights: ["pts", "sag"],
@@ -164,6 +200,7 @@ export const FIELDS: Record<string, string[]> = {
   laneBollards: ["pts"],
   lanePlanter: ["x", "z", "c"],
   laneCafe: ["x", "z", "dx", "dz", "n", "cols"],
+  ...OWN_FIELDS,   // (each city's own kinds: city-<style>/<city>-look.ts)
 };
 export function rowOf(r: Recipe): RecipeRow {
   const F = FIELDS[r.k];

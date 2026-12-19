@@ -100,7 +100,7 @@ DRAW.stripGate = (R, _g, s) => {
     const [cx, cz] = P(u, 0);
     s.boxR(cx, y, cz, w, h, d, col, 0, yaw, 0);
   };
-  panel(0, pb + ph / 2, pw, ph, G_PANEL, 0.3);
+  panel(0, pb + ph / 2, pw, ph - 0.1, G_PANEL, 0.3);   // (its top and foot inside the trim's, which cover them: shared planes flicker)
   panel(0, pb + 0.1, pw + 0.4, 0.2, G_TRIM, 0.42);
   panel(0, pb + ph - 0.1, pw + 0.4, 0.2, G_TRIM, 0.42);
   for (const f of [-1, 1]) panel(f * (pw / 2 + 0.1), pb + ph / 2, 0.2, ph, G_TRIM, 0.42);
