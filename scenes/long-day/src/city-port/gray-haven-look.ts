@@ -23,15 +23,12 @@ export const GRY_LOOK: CityLook = {
 // name starts with "gry" and then a capital.
 export const GRY_FIELDS: Record<string, string[]> = {
   gryWall: ["w", "top", "use", "pics", "v"],   // one wall: its width and height, what it is the wall of (the drawer says), and [u, kind, ground, size, height] of each picture
-  gryHang: ["kind", "c", "v"],                 // a round sign hung out from a wall
-  gryRoof: ["w", "f", "y"],                       // a painted sign on a roof's front edge, w m wide, and its frame
   gryDock: ["L", "v", "top"],                  // a dock's doors, platform and yard
   gryStack: ["h", "y"],                           // a smokehouse's stack on a roof
   gryBoat: ["len", "v"],                       // a boat on props
   gryRack: ["v"],                              // nets drying on a rack
   gryPots: ["n", "v"],                         // lobster pots in a stack, n across
   gryBuoy: ["v"],                              // a harbour buoy's foot: the buoy rocks on it (movers)
-  gryVane: ["h", "y"],                       // a weathervane's pole: its fish turns (movers)
   gryShoal: ["n", "v"],                        // a shoal of fish painted on the pavement
   gryArch: ["half"],                           // a whale's ribs over a street
   gryDory: ["half", "v"],                      // a rowing boat slung over a street

@@ -70,7 +70,7 @@ const gryKind = (x: number, z: number, n = 17) => {
   gryPlaced[best].push([x, z]);
   return best;
 };
-let gryPics = 0, gryWalls = 0, gryHangs = 0, gryRoofs = 0;
+let gryPics = 0, gryWalls = 0;
 D.cap = 15_000;
 for (const q of gryBoxes) {
   const b = D.blocks.find((e) => e.id === q.block)!, doors = kerbDoors(D.plan, b.b.kx, b.b.kz).filter((d) => !!d);
@@ -92,12 +92,6 @@ for (const q of gryBoxes) {
     }
     const v = Math.floor(D.rand(x, z, 7) * 400), roofed = q.use === 0 && side === q.front && along > 5.5, high = D.topAt(...P(0, -1.2)), plain = !roofed || v % 4 === 3 || high > q.top + 0.8;
     D.addToBlock(q.block, "gryWall", [x, z, rot], { w: cm(along), top: cm(q.top), use: q.use === 0 && plain ? 4 : q.use, pics, v }); gryWalls++;
-    if (roofed && v % 4 === 3 && high < q.top + 0.8 && q.top < 12) { D.addToBlock(q.block, "gryRoof", [...P(0, -0.35), rot], { w: cm(Math.min(5.4, along - 0.6)), f: (v >> 2) % 4, y: cm(q.top) }); gryRoofs++; }
-    // A round sign hung out over the pavement, where no crown or other sign is in its place.
-    if (q.use !== 1 && q.top > 6.8 && along > 5) for (const u of [along / 2 - 0.9, -along / 2 + 0.9, along / 4]) {
-      if ([0.4, 1, 1.8].some((o) => D.topAt(...P(u, o)) > 3.75) || !open(u)) continue;
-      const [a, c] = P(u, 1), k = gryKind(a, c); D.addToBlock(q.block, "gryHang", [...P(u, 0), rot], { kind: k, c: GRY_ON[k][0] === 3 ? GRY_ON[k][1] : GRY_ON[k][0], v }); gryHangs++; break;
-    }
   }
 }
 for (const b of D.blocks) for (const r of [...b.recipes]) {
@@ -164,13 +158,7 @@ for (const b of D.blocks.filter((q) => q.b.inCity && !q.b.water)) for (const f o
 }
 
 // ---- the roofs ----------------------------------------------------------------------------------
-const gryHomes = D.buildings("house", "shop").map((q) => ({ x: q.at[0], z: q.at[1], q })), grySet: [number, number][] = [];
-let gryVanes = 0, gryStacks = 0;
-for (const { x, z, q } of D.bestSpots(gryHomes, 170, 55).picks) {
-  const y = D.ridge(q), here = D.topAt(x, z);
-  if (y > 13 || here < y - 0.4 || grySet.some(([a, c]) => Math.hypot(a - x, c - z) < 30)) continue;
-  D.addToStreet(D.streetNear(x, z).id, "gryVane", [x, z, D.rand(x, z) * 6.28], { h: 2.2, y: cm(here - 0.1) }); gryVanes++; grySet.push([x, z]);
-}
+let gryStacks = 0;
 for (const { b } of D.blocks.filter((q) => q.recipes.some((r) => r.k === "dock" || r.k === "warehouse")).map((b) => ({ b, s: D.nearShare(b.x, b.z) })).sort((p, q) => q.s - p.s).slice(0, 60)) {
   const r = D.roof(b.id);
   if (!r) continue;
@@ -180,6 +168,6 @@ for (const { b } of D.blocks.filter((q) => q.recipes.some((r) => r.k === "dock" 
   }
 }
 const gryBy: Record<string, number> = {}; for (const [, , k] of grySpans) gryBy[k] = (gryBy[k] ?? 0) + 1;
-console.log(`${gryWalls} walls with ${gryPics} pictures, ${gryHangs} hung signs, ${gryRoofs} roof signs; over the streets ${JSON.stringify(gryBy)}, by district ${JSON.stringify(gryCount)}; ${gryVanes} vanes, ${gryStacks} stacks`);
+console.log(`${gryWalls} walls with ${gryPics} pictures; over the streets ${JSON.stringify(gryBy)}, by district ${JSON.stringify(gryCount)}; ${gryStacks} stacks`);
 for (const b of D.blocks) for (const r of b.recipes) if (["gryBoat", "gryRack", "gryPots"].includes(r.k) && gryInYard(r.at![0], r.at![1], 1)) throw new Error(`a ${r.k} at ${r.at![0]}, ${r.at![1]} stands in a dock's yard`);
 D.write();
