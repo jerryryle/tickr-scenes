@@ -21,6 +21,10 @@ const BACKDROP_R = 900;
 // silhouettes fade towards.
 export function hazeColor(sky: number) { return new THREE.Color(sky).lerp(new THREE.Color(0xa8c2ec), 0.3); }
 
+// The fog that takes a city's own skyline (BackdropKit.fog), as thick as the weather's: 0 to 1.
+const ownFog = new THREE.Fog(0xffffff, 1400, 2400);
+export function fogSkyline(color: THREE.Color, k: number) { ownFog.color.copy(color); ownFog.near = 1400 - 1500 * k; ownFog.far = ownFog.near + 1000; }
+
 export class Backdrop {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(38, 3, 10, 4000);
@@ -57,7 +61,7 @@ export class Backdrop {
     const own = CITY_DRESS[style.city ?? ""]?.backdrop;
     if (own) {
       const glow = new Batch();
-      own(b, { rnd: r, R: BACKDROP_R, haze, at, ridge, glow });
+      own(b, { rnd: r, R: BACKDROP_R, haze, at, ridge, glow, fog: () => { this.scene.fog = ownFog; } });
       const g = glow.build(pbkGlowMat);
       if (g) { g.renderOrder = 1; this.extra.push(g); }
     }

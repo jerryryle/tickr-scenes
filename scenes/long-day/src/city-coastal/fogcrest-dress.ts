@@ -438,6 +438,7 @@ function fogSwim(t: number, i: number, p: MoverPose) {
 }
 // The skyline: dark hills, a bank of mist all round their feet, and the bridge's big sister out of it.
 function fogSky(b: Batch, B: BackdropKit) {
+  B.fog();
   B.ridge(50, 125, 0x4f6f8a, B.R + 160, 60);
   for (let i = 0; i < 54; i++) { const a = i / 54 * Math.PI * 2, [x, z] = B.at(a, B.R - 20 - (i % 3) * 25); b.ico(x, 4, z, 62 + B.rnd() * 26, B.haze(i % 2 ? 0xf4f8fb : 0xdfe8ef, 0.12), 0.42, i); }
   // (After dark the mist has the town's light on it, and windows show along the hills.)
