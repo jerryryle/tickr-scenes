@@ -30,11 +30,11 @@ const rrkdFree = (x: number, z: number, r: number) => !rrkdNearRoad(x, z, r + 1.
 // own camera or of one behind the truck (DressKit.use), in the largest share of moments that had none yet.
 // A site is open ground 7 m or more past the cap from any street, with no roof over 13 m under the cap.
 // In town its block has no dock, garage, rental lot or boxes, and it is 9 m from any car park or path.
-for (const [x, z] of RRK_SPIRES) {
-  const r = rrkRim(x, z) ? 12.5 : 6.2;
-  for (let k = 0; k < 8; k++) for (const d of [r / 2, r]) { const p = x + Math.cos(k * Math.PI / 4) * d, q = z + Math.sin(k * Math.PI / 4) * d, u = D.topAt(p, q) - D.plan.ground.at(p, q); if (u > 1) console.log("SITE", x, z, "at", k * 45, d, u.toFixed(1)); }
-  if ([660, -636, 332, 652].includes(x)) for (const c of D.blocks) for (const q of c.recipes) if (q.at && Math.hypot((q.at as number[])[0] - x, (q.at as number[])[1] - z) < 24) console.log("ITEM", x, z, q.k, JSON.stringify(q).slice(0, 200));
-}
+const rrkdStands = (x: number, z: number) => {
+  const rim = rrkRim(x, z), r = rim ? 12.5 : 6.2, clear = (d: number, up: number) => Array.from({ length: 16 }, (_, k) => [x + Math.cos(k * Math.PI / 8) * d, z + Math.sin(k * Math.PI / 8) * d]).every(([p, q]) => D.topAt(p, q) <= D.plan.ground.at(p, q) + up);
+  return !rrkdNearRoad(x, z, r + 8) && [0, r / 2, r, r + 0.8].every((d) => clear(d, 1)) && clear(rim ? 18 : 15, 14);
+};
+for (const [x, z] of RRK_SPIRES) if (!rrkdStands(x, z)) throw new Error(`the balanced rock at ${x}, ${z} is not on open ground`);
 for (const [x, z] of RRK_SPIRES) rrkdTaken.push([x, z, rrkRim(x, z) ? 13.5 : 7]);
 for (const [bx, bz] of rrkdButtes) {
   const B = D.blockAt(bx, bz)!;

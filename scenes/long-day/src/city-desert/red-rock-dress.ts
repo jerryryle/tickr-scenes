@@ -116,7 +116,7 @@ const rrkArchLit = (b: Batch): RrkFace => (p, q, r, s, y, side) => {
 // (tools/dress/desert-red-rock.ts has the rule, and keeps their feet clear). Those in the yards of the town
 // have a narrow stem up to the roofs and a cap 30 m wide over them. The rest stand outside its edge
 // streets, with a foot 25 m wide and a cap of 36 m.
-export const RRK_SPIRES: [x: number, z: number][] = [[532, 460], [-324, 452], [548, 332], [-100, 548], [764, -436], [332, 460], [660, -220], [692, -564], [-636, -556], [332, -628], [468, -12], [-372, 764], [-84, 332], [-52, -748], [124, 684], [-332, -540], [-212, -516], [-308, -204], [-748, 20], [652, 652], [660, 212]];
+export const RRK_SPIRES: [x: number, z: number][] = [[530, 461], [-324, 452], [548, 332], [-100, 548], [764, -436], [332, 460], [661, -218], [692, -564], [-635, -554], [335, -628], [468, -12], [-372, 764], [-84, 332], [-52, -748], [124, 684], [-332, -540], [-214, -518], [-309, -204], [-748, 20], [656, 654], [660, 212]];
 export const rrkRim = (x: number, z: number) => Math.max(Math.abs(x), Math.abs(z)) > 735;
 const RRK_SPIRE: [number, number][][] = [   // (height and radius in m, the part over the roofs stretched to the rock's height; the last is the one outside the town)
   [[-5, 6.2], [4, 5.4], [11, 4.8], [15, 6.5], [17, 13], [22, 15], [28, 14.4], [32, 9.8], [35, 11.4], [40, 10], [43, 5.5]],
