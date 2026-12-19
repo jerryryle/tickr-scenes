@@ -361,7 +361,7 @@ void main() { gl_FragColor = vec4(mix(uHorizon, uZenith, smoothstep(0.0, 0.32, m
   // Make everything drawable for a precompile (or put it back).
   prepare(on: boolean) {
     this.rain.count = this.snow.count = on ? 1 : 0;
-    this.stars.visible = this.moon.visible = this.clouds.mesh.visible = on;
+    this.stars.visible = this.moon.visible = this.clouds.mesh.visible = pbkGlowMat.visible = on;
   }
 
   // Hours (0..24) at scene time t.
