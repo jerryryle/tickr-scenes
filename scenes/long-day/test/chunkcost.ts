@@ -47,7 +47,9 @@ import { cityById } from "../src/visits.ts";
 const proc = (globalThis as any).process, argv: string[] = proc.argv.slice(2);
 const CITIES = (argv.length ? argv : ["port-north-harbor", "desert-palm-vista"]).map((id) => cityById(id)!);
 const TRI_MS = 1.0 / 100000, CALL_MS = 0.020;   // (These are the ms a triangle and the ms a draw call cost: header.)
-const BUDGET = 1.2, HILL_MEAN = 2.0, HILL_P95 = 1.3, HILL_MEAN_CAP = 5400;
+// (BUDGET is a ratio to the dearest ordinary chunks, which hold parking garages: 1.2 until the garages lost 2,300 hidden
+// triangles and their cars a seventh of theirs, which made that yardstick cheaper and left Ravensgate as it was.)
+const BUDGET = 1.3, HILL_MEAN = 2.0, HILL_P95 = 1.3, HILL_MEAN_CAP = 5400;
 // (The catalogue's hill towns make 1,700 to 6,900 lookups a chunk by mean, and at most 961 in a height
 // field stage, one for each of the tile's samples.)
 const HILL_LOOKUPS = 10000, FIELD_LOOKUPS = 1200, GROUND_FNS = ["at", "street", "streetAt", "grade", "cuts", "face", "ring", "field", "slope"];

@@ -109,7 +109,7 @@ export function cityBatches(plan: CityPlan, cx: number, cz: number, takeSlot: ((
   const district = plan.district(cx, cz);
   const plates = takeSlot ? new PlateSet() : null;
   const city = T.blocks.map((b) => G.blocks[b]).filter((b) => b.inCity), water = T.blocks.map((b) => G.blocks[b]).filter((b) => b.water);
-  PLACED.frames.length = 0; PLACED.trees.length = 0; PLACED.foot.length = 0; PLACED.lots.length = 0;
+  PLACED.frames.length = 0; PLACED.trees.length = 0; PLACED.foot.length = 0; PLACED.masses.length = 0; PLACED.lots.length = 0;
   Object.assign(DC, { takeSlot, stalls: [], plates, lamps, ink: new InkBatch(), pp: null, quads: [], ads: false, mquads: [], roofs: [], tankRoofs: [], fac: city.length ? facilityAt(plan, city[0].kx, city[0].kz) : "residence", plan, cx, cz, pools: new PoolBuilder(), falls: new FallsBuilder(), lampSites: [] as number[], lampTabs: [] as number[], over: [] });
   CONTENTS.ox = ox; CONTENTS.oz = oz;
   for (const n of T.nodes) buildNode(ground, solid, lamps, plan, G.nodes[n], ox, oz, plates);
@@ -1103,7 +1103,11 @@ DRAW.asphalt = (_R, g) => {
   g.aux.set(0, 0, -1);
 };
 // A parking garage (garage.ts), its ramp on side `side`; `open`, its top deck open.
-DRAW.garage = (R, g, s, rnd) => { buildGarage(g, s, R.side as number, rnd, DC.plan.seed, !!R.open); };
+// (How many cars it holds, or the city's own scene in place of most of them: the city's look, styles.ts `garage`.)
+DRAW.garage = (R, g, s, rnd) => {
+  const { garage, city } = DC.plan.style;
+  buildGarage(g, s, R.side as number, rnd, DC.plan.seed, !R.open ? "none" : garage === "few" ? "few" : "most", garage === "scene" ? CITY_DRESS[city ?? ""]?.garage : undefined);
+};
 // A dock site (facilities.ts DockLayout `L`): its warehouse (or the knitting works) and yard.
 DRAW.dock = (R, g, s, rnd) => {
   const rot = frameRot(), y = frameY(), stalls: StallPose[] = [];
@@ -1223,6 +1227,7 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     group.userData.district = district;
     // (What hangs over the ground, as rectangles square to the world: occlusion.ts.)
     if (DC.over.length) group.userData.over = DC.over.map(({ q, open }) => { const xs = [q[0], q[2], q[4], q[6]], zs = [q[1], q[3], q[5], q[7]]; return { x0: Math.min(...xs), z0: Math.min(...zs), x1: Math.max(...xs), z1: Math.max(...zs), open }; });
+    if (!plan.style.theme) group.userData.masses = PLACED.masses.slice();   // (what the chunk's walls hide: chunkcull.ts. Not a themed city's, whose blocks and trades' signs move)
     registerTradeSpins(group);   // (the emblems' moving parts: whimsy-trades.ts TradeSpinners)
     if (cards) {
       let dropped = true;
