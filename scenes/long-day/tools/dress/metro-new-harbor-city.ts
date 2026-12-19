@@ -102,8 +102,9 @@ for (const [st] of D.busiest(150)) {
 }
 
 // ---- over the streets ---------------------------------------------------------------------------
-// The Halos go where the truck most often has one ahead, 45 to 420 m down the street it is driving, each where
-// it adds the most, then arches over the other streets it drives.
+// The Halos go where the truck most often has one ahead, 120 to 330 m down the street it is driving: nearer, the
+// ring is over the frame's top, and further, it is too small to read. Each goes where it adds the most, and one
+// that adds under 1% of the driving is left out. Then come arches over the other streets it drives.
 const spans: [number, number, number][] = [];
 function across(st: (typeof D.streets)[number], k: string, r: number, room: number, v: number, u = 0.5) {
   if (raised(st.id) || st.len < 46 || !st.inCity) return false;
@@ -123,11 +124,12 @@ for (let i = 1; i < P.length; i++) { const dx = P[i][0] - P[i - 1][0], dz = P[i]
 const open = (x: number, z: number, dx: number, dz: number) => { for (let f = 12; f < 420; f += 3) if (D.topAt(x + dx * f, z + dz * f) > 5.5 && D.topAt(x + dx * (f + 3), z + dz * (f + 3)) > 5.5) return f; return 420; };
 const sees = D.busiest(600).map(([st]) => {
   const [x, z, h] = D.onStreet(st.id, st.len / 2), dx = Math.cos(h), dz = -Math.sin(h), far = [open(x, z, dx, dz), open(x, z, -dx, -dz)];
-  return { st, hits: ahead.flatMap((p, i) => { const f = (x - p.x) * p.dx + (z - p.z) * p.dz, o = Math.abs((x - p.x) * p.dz - (z - p.z) * p.dx); return o < 8 && f > 45 && f < far[(p.x - x) * dx + (p.z - z) * dz > 0 ? 0 : 1] ? [i] : []; }) };
+  return { st, hits: ahead.flatMap((p, i) => { const f = (x - p.x) * p.dx + (z - p.z) * p.dz, o = Math.abs((x - p.x) * p.dz - (z - p.z) * p.dx); return o < 8 && f > 120 && f < Math.min(330, far[(p.x - x) * dx + (p.z - z) * dz > 0 ? 0 : 1]) ? [i] : []; }) };
 });
 const seen = new Set<number>();
 for (let got = 0; got < 16 && sees.length;) {
   const adds = (s: (typeof sees)[number]) => s.hits.reduce((m, h) => m + (seen.has(h) ? 0 : 1), 0), best = sees.reduce((p, q) => (adds(q) > adds(p) ? q : p));
+  if (adds(best) < ahead.length / 100) break;
   sees.splice(sees.indexOf(best), 1);
   if (across(best.st, "nhcHalo", 0.4, 100, got)) { got++; best.hits.forEach((h) => seen.add(h)); }
 }
