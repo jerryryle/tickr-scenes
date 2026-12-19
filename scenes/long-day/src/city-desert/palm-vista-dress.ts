@@ -95,11 +95,12 @@ function pviCurtain(s: Batch, W: PviWall, u0: number, y0: number, u1: number, y1
     pviFan(s, W, [[a, y1], [a, y1 - 0.3], [a + w * 0.25, y1 - 0.48], [a + w * 0.75, y1 - 0.48], [a + w, y1 - 0.3], [a + w, y1]], out + 0.06, i % 2 ? c : PVI.white, i % 2 === 1);
   }
 }
-// One window into a pool, with swimmers behind its glass, in the middle of a works' wall on a street. Three works in five have none.
+// One window into a pool, with swimmers behind its glass, in the middle of the wall beside a works'
+// front. Three works in five have none.
 function pviMural(s: Batch, t: Trim, lo: number, rnd: () => number) {
-  const f = pviSides(t).find((f) => f !== t.front), k = rnd();
-  if (f === undefined || k > 0.4) return;
-  const W = pviWall(t, f), h = Math.min(3.7, t.top - 1.4 - lo, (W.L - 2) * 0.62), w = h / 1.24, A = W.at(W.L / 2 - w, 0, 0.09), B = W.at(W.L / 2 + w, 0, 0.09), m = k < 0.2 ? 1 : 0;
+  const k = rnd();
+  if (k > 0.4) return;
+  const W = pviWall(t, (t.front + 1) % 4), h = Math.min(3.7, t.top - 1.4 - lo, (W.L - 2) * 0.62), w = h / 1.24, A = W.at(W.L / 2 - w, 0, 0.09), B = W.at(W.L / 2 + w, 0, 0.09), m = k < 0.2 ? 1 : 0;
   if (h < 1.6) return;
   pviRect(s, W, W.L / 2 - w - 0.2, lo - 0.2, W.L / 2 + w + 0.2, lo + h + 0.2, 0.06, PVI.white); s.wall(A[0], A[2], B[0], B[2], lo, lo + h, 0xffffff, panelTile("desert-palm-vista", "lit", 0), m, 1 - 2 * m, 0, 1);
 }
@@ -116,13 +117,15 @@ function pviCanopy(s: Batch, W: PviWall, u0: number, u1: number, y: number, d: n
 }
 // The door that the block's file lists on a wall of recipe r: how far along it is, and its half width.
 const pviDoorOn = (r: Recipe, W: PviWall) => { const [x, , z] = W.at(0, 0, 0); return frontDoor([...pviOut(r, x, z), r.at![2] + Math.atan2(-W.n[0], -W.n[2])], -W.L, 0, 0); };
-// A shop's front: its canopy and a deep white fascia with a lit edge, and on its main front (`art`) one picture
+// A shop's front: its canopy and a deep white fascia with a lit edge, and on some main fronts (`art`) one picture
 // on the glass, beside the door that its block's file lists.
 function pviShop(r: Recipe, s: Batch, rnd: () => number, W: PviWall, top: number, art: boolean, ground = 4.2) {
   const L = W.L, k = pviInt(rnd, 2), c = PVI_PAINT[pviInt(rnd, 5)];
   if (L < 4.5) return;
   pviCanopy(s, W, 0.15, L - 0.15, CURB_H + ground - 0.95, 1.3, k, c);
-  if (art) { const v = pviDoorOn(r, W), o = v ? v[1] + 1.1 : 0, a = v ? v[0] : L / 2, u = a + o < L - 1 ? a + o : a - o; if (u > 1) pviPoster(s, W, Math.abs(Math.round((r.at![0] + r.at![1] * 2) / 78)), u, CURB_H + 1.8, 1, 0.12); }
+  // (Every other shop along a street has one, and the pictures go round in turn, so a row shows none twice.)
+  const [cx, , cz] = W.at(L / 2, 0, 0), [gx, gz] = pviOut(r, cx, cz), n = Math.abs(Math.round((gx + gz) / 9));
+  if (art && n % 2 === 0) { const v = pviDoorOn(r, W), o = v ? v[1] + 1.1 : 0, a = v ? v[0] : L / 2, u = a + o < L - 1 ? a + o : a - o; if (u > 1) pviPoster(s, W, n / 2, u, CURB_H + 1.8, 1, 0.12); }
   pviSlab(s, W, 0.04, top - 0.12, L - 0.04, top + 0.72, 0.03, 0.5, PVI.white); pviRect(s, W, 0.04, top - 0.02, L - 0.04, top + 0.2, 0.53, c, true);
 }
 // The sides of a block's building that stand on its streets (a grid block's land runs from 18 to 60).

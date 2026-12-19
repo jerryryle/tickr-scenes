@@ -451,9 +451,9 @@ big sky. Most of its walls are plain paint, so that its landmarks stand out.
 
 1. **Trim** shapes the stock buildings. Bungalows have butterfly or folded roofs. Apartment houses are
    motels, with white galleries past rows of doors in one colour to a house. Shops have a folded or a striped
-   canopy and a white fascia, and one picture on the front's glass, beside the door that the block's file
-   lists (`pviDoorOn`). A dock has a striped curtain on one of its shut doors. Two works in five have a window
-   into a pool on one wall that faces a street.
+   canopy and a white fascia. Every other shop along a street has one picture on its front's glass, beside the
+   door that the block's file lists (`pviDoorOn`). A dock has a striped curtain on one of its shut doors. Two works in five have a window
+   into a pool on the wall beside their front.
 2. **Pictures** are the city's cell of the facade atlas (`src_world/art/panel-desert-palm-vista.ts`): the
    window into a pool in its first frame, and six posters in the other three. They shine after dark. One
    hangs beside the stair door on each garage's roof, where a truck stops.
