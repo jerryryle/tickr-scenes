@@ -400,6 +400,63 @@ that carry them, and the peak triangles and draw calls beside the city's saved b
 is played through tick by tick between its moments, so a moment has the camera, the shot and the counts
 that playing the visit has there.
 
+The peaks also cover 20 more moments of each visit, spread over the time the truck is outside the town
+and near it, and the 10 s after it comes in. A visit's heaviest frames are there, with a whole side of
+the town in view. These moments count for the peaks alone, and the sheet's last picture is the heaviest
+moment of all.
+
+The limits at the edge are higher than in town. A moment is at the edge while the truck is outside the
+town or in its arrival or departure shot, and a stretch of moments over the town's triangle limit that
+begins there counts as the edge's to its end. A short peak in town may also pass the town's limit. The
+limits are the constants `GL_TRIS` and after in `tools/glance.ts`, and the tool prints `OVER BUDGET` for
+each one passed. The moments in town are too far apart to time a short peak, so the tool lists those.
+
+**Golden Hollow.** Golden Hollow is a wine town, and its vines, fruit and lanterns are on every street
+so that a view of any corner of it has them. Trim carries most of this. A works is a gambrel barn. A shop
+has a vine arcade and tiles on its parapet. A house has a pergola or a row of vines along its front, and
+boxes of flowers under its windows. Cypresses line the avenues and fruit trees the streets. Their leaf,
+blossom and fruit follow the season, and so do the vines.
+
+The camera at a stop sees the lowest 3 m of a wall, so the painted pieces stand from 1 to 3 m up it
+(`golLow`). They are crate labels, cask heads, rising suns and trellises of vine. They run along barns,
+shop windows, side walls and the dock doors no truck uses, each different from the last, and they glow
+after dark. None of them covers a door the crew uses (`golFree`).
+
+The script fills the open ground behind the busiest pavements with farm stalls round the market on
+42nd St, fruit crates on Pine and Oak Aves, and short vine rows elsewhere. Windpumps stand on 26 of
+the strips. The vineyards lie outside the north and south edges.
+
+After dark the beam of each arcade glows orange over its lanterns, and a line of warm light runs along
+the eaves of houses and barns, the tops of towers and the short vine rows. The farmhouses on the hills of
+the backdrop are lit as well (`BackdropKit.glow`). Hot air balloons drift over the garlands in dry weather without
+fog, and they glow at night.
+
+#### Pleasantville
+
+Pleasantville is a small town in the 1950s, mad about the space age and about its supper. Its trim
+carries most glances, because half of them are stops, where the camera is low and close to a wall.
+
+1. **Trim and lamps** are on every street. Houses have striped awnings, and park pavilions have striped
+   tent roofs. Shops have a checkered fascia with a lit tube and a fin, and lights in their windows at
+   the height of a truck at the kerb. Works have starbursts and boomerangs painted from near the
+   ground up, with the town's pictures between them: a rocket, a record, an atom and a sundae
+   (`pleArt`). All shine after dark. Houses have bulbs along the awning, and a lit door, lanterns and
+   a picture low beside it. The trim dresses a building's front alone, so
+   the dressing script gives a corner shop's other street wall a front of its own (`pleSide`).
+2. **Recipes** follow the streets the truck drives most: bunting over the road, signs that spell a
+   word, drinks machines, telephone boxes, picket fences, carports with finned cars, and giant food
+   and rockets on the roofs. A third of the roof things turn.
+3. **Tall signs** (`PLE_TALL` in `src/city-mainstreet/pleasantville-look.ts`) stand all over town: a
+   cone, a doughnut, a television and others on striped masts, with a milkshake for a water tower
+   (`PLE_TOWER`). The dressing script reads the same lists to clear their yards.
+4. **Landmarks** are the Starlite drive-in, whose screen plays the city's four painted frames, the
+   Comet diner, the bandstand, the rocket playground and the Rialto picture house.
+5. **Movers** are three flying saucers with green beams, carhops on skates, the turning signs and the
+   searchlights of the drive-in and the Rialto.
+
+Most signs are lettered in the solid batch with `pleWord`. Few of the town's chunks have a lamp batch,
+and each chunk given one costs a draw call, so only the Rialto uses it.
+
 #### Midtown
 
 Midtown is a theatre district of dark brick under white letter boards, round bulbs, painted posters
