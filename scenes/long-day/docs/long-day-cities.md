@@ -413,7 +413,8 @@ at the height of a truck. Its ironwork is all in the bridge's red, and its sign 
    towers of the red bridge, tubs of hydrangeas, pictures set in the pavement, whales clipped from
    hedges, and whales, cupolas and octopuses on the flat roofs. `fogSide` gives a front to the other
    street walls of a corner building. It is also the front of the shops in `FOG_FULL`, whose chunks
-   have no triangles left for trim.
+   have no triangles left for trim. The script gives the trees near a crew's door the shapes that they
+   have in the stock files, because the door was placed by the wall that shows between them.
 3. **Landmarks** stand where `FOG_AT` in `src/city-coastal/fogcrest-look.ts` says: the red bridge, the
    glasshouse and the giant octopus. The bridge crosses the river on
    Octavia Ave, the avenue the truck drives most. Its towers and cables are a landmark, and its
