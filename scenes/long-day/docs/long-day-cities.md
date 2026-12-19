@@ -375,6 +375,24 @@ tile that shows the cell still, lit after dark, or as a video of its four frames
 eight nearest are drawn (`src/stacksmoke.ts`). `CityLook.mist` gives the least fog at an hour.
 `CityDress.sea` gives a port's ship and lighthouse a shape, a place or colours of their own.
 
+**What hides what.** A chunk that stands wholly behind buildings is not drawn (`src/chunkcull.ts`).
+Only a box walled by `facadeBox` hides anything, and only one that starts within `MASS_FOOT` of the
+ground or stands on another such box (`solidMass` in `src/placed.ts`). It is taken as solid from the
+ground to the top of its walls. Four rules keep that true:
+
+1. Wall a piece with `facadeBox` only where it is solid. An arch, a passage, a gateway's legs or a
+   covered bridge is drawn with `box`, `span` or `wall`, and hides nothing.
+2. Roofs, trim, signs and fronts may be any shape. They never hide a chunk, and as they are part of
+   their chunk's triangles they count towards what shows.
+3. Anything that a shader moves stays within `CHUNK_SLACK` (0.6 m) of where it was built. Whatever
+   travels further is a mover.
+4. Landmarks, movers, smoke and the backdrop are not in chunks, so they are always drawn.
+
+**Garages.** A parking garage with its cars is the dearest chunk of a modern city. `CityLook.garage`
+says how a city's look: `"few"` parks half as many cars, and `"scene"` draws the city's own low scene on
+the roof and a screened ground floor (`CityDress.garage`), with three cars. Left out, as it is in every
+city, the garages are the usual ones.
+
 **What a glance shows.** `make glance CITY=<id>` renders 24 moments spread over visits from several
 seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It counts three times as many
 moments, and prints the share that show something of the city's own large enough to read, the kinds
@@ -496,8 +514,8 @@ carries a height, and its streets and level blocks take their heights from the j
 sloped blocks take theirs from the file's baked height field. Millbrook (`brick-millbrook`),
 Ravensgate (`victorian-ravensgate`), Dry Gulch (`desert-dry-gulch`), Ferryport (`port-ferryport`),
 Cedar Junction (`mainstreet-cedar-junction`), Maple Falls (`mainstreet-maple-falls`), Twin Peaks
-Bay (`coastal-twin-peaks-bay`), Brickport (`brick-brickport`), Willow Creek
-(`mainstreet-willow-creek`) and Seacliff (`coastal-seacliff`) are the hill towns, and each is drawn
+Bay (`coastal-twin-peaks-bay`), Brickport (`brick-brickport`), Red Rock (`desert-red-rock`), Willow
+Creek (`mainstreet-willow-creek`) and Seacliff (`coastal-seacliff`) are the hill towns, and each is drawn
 whole by its own drafting tool, as "The drafting tools" describes. Every
 format-1 city is flat, and it is drawn, driven and filmed exactly as it was before hill towns
 existed.
@@ -765,6 +783,39 @@ Its parts are these, and `tools/brickdraft.ts` holds the numbers in its spec.
 The town has 278 nodes, joints included, 406 streets and 129 blocks. All but eleven blocks are
 delivered to, every one of them by a tractor-trailer. The eleven are the river's four stretches of
 water, its three weirs and four hillsides with no lots. The steepest street climbs at 24.2%.
+
+### Red Rock
+
+Red Rock is a low desert town laid out round five sites for red buttes, with streets that climb to
+each butte and stop square at its foot. Its parts are these, and `tools/rockdraft.ts` holds the numbers
+in its spec.
+
+1. **The lattice** is fourteen rows and fourteen columns (`RR_Z`, `RR_X`), whose junctions a seeded
+   warp moves up to `RR_WARP.m` off the grid. The outer two lines on every side are at 0, and the rim's
+   junctions stand where the gates need them (`RR_RIM`).
+2. **The buttes** (`RR_BUTTES`) are the Anvil and Kettle Rock, ringed by streets at 30 m, and Loaf Rock,
+   the Candles and Old Thumb, ringed at 15 m. Each stands in one level block, made by leaving out a
+   junction and its four streets. Eight streets ring the block and four end at it. Shops line the ring,
+   with a gap of `RR_GAP` opposite each street that ends there, and everything else keeps `RR_FOOT` off
+   the block's middle. The plan holds the land for the rock and does not draw it.
+3. **The terraces** fall 15 m for each lattice step out from a ring. Canyon Road crests at 30 m between
+   Arch St and Window St (`RR_CREST`), where two strips along it are kept clear for rock walls
+   (`RR_NARROWS`). Eighteen climbing streets are left out, which makes longer blocks.
+4. **The arch's feet** (`RR_ARCH_FEET`) are two strips beside Arch St at z 240, kept clear for a rock
+   arch over the street.
+5. **The freight** stands on the level land along the rims, dealt to the town's four corners so that
+   its loads cross the town. The north-west has room for three sites and the south for nineteen.
+6. **The cuts** (`rrDress`) hold the town's triangles down. It keeps 37% of the trees the rules draft,
+   `RR_PARKS` car parks a block with one or two cars in each, and no cars in its garages. Red earth with
+   boulders and a tree takes the place of every other car park, and a butte's block is bare red earth.
+
+The six streets that lead between the rocks and under the arch (`RR_SCENIC`) carry the `scenic` tag.
+Red Rock had a freeway until it became a hill town, so its gate `g0` is an ordinary gate and road r5
+arrives by an ordinary road.
+
+The town has 204 junctions, 339 streets and 136 blocks. Its 59 hand-lotted blocks, the sloped ones and
+the buttes', hold 1,110 lots, all 136 blocks are delivered to, every one of them by a tractor-trailer,
+and its steepest street climbs at 21.5%.
 
 ### Willow Creek
 
@@ -1038,10 +1089,14 @@ each weir's bed and banks in the field and checks them against the water. `make 
 `build/willowdraft/plan.svg`. Its tool does the same for each reach of the creek, at any heading. `make cliffdraft` runs
 `tools/cliffdraft.ts` for Seacliff, with its report in `build/cliffdraft/` and the plan's outline in
 `build/cliffdraft/plan.svg`. Its tool tags and checks the cable line as Twin Peaks Bay's does, and refuses a
-shore with a gap along the cliffs or a block over `SC_COURT`. Cedar Junction's, Maple
-Falls', Twin Peaks Bay's, Brickport's and Seacliff's tools share the winding roads through
-`tools/hillroads.ts`, and Willow Creek's takes its lots and checks from there. The rest of this section
-describes
+shore with a gap along the cliffs or a block over `SC_COURT`. 
+`make rockdraft` runs
+`tools/rockdraft.ts` for Red Rock, with its report in `build/rockdraft/` and the plan's outline in
+`build/rockdraft/plan.svg`. Its tool keeps lots, houses and trees off the land the rocks stand on, thins
+the trees and car parks, and refuses a file where either has come back.
+Cedar Junction's, Maple Falls', Twin Peaks Bay's, Brickport's and Seacliff's tools share the winding
+roads through `tools/hillroads.ts`, and Red Rock's and Willow Creek's take their lots and checks from
+there. The rest of this section describes
 Millbrook's tool, and the others differ only where
 this paragraph says.
 

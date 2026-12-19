@@ -42,6 +42,7 @@ interface ViewKind {
 export class TrafficView {
   private kinds: ViewKind[] = [];
   private byKind = new Map<string, ViewKind>();
+  private view = new THREE.Frustum(); private ball = new THREE.Sphere();
   private beacons: THREE.InstancedMesh;     // the police car's light bar
   private m4 = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler();
   private v3 = new THREE.Vector3(); private one = new THREE.Vector3(1, 1, 1); private col = new THREE.Color();
@@ -166,8 +167,9 @@ export class TrafficView {
   // Write instance matrices and colours, `alpha` of the way from the last step's poses to these.
   // `clowns` fills in the vehicles they carry (clowns.ts lifted).
   // In a hill town (`ground`, the city's) each rides the ground under its wheels, pitched to it.
-  draw(traffic: Traffic, alpha: number, clowns: { lifted(alpha: number, out: LiftDraw[]): void } | null, ground: Ground = FLAT) {
+  draw(traffic: Traffic, alpha: number, clowns: { lifted(alpha: number, out: LiftDraw[]): void } | null, ground: Ground = FLAT, camera: THREE.Camera | null = null) {
     this.ground = ground;
+    if (camera) { camera.updateMatrixWorld(); this.view.setFromProjectionMatrix(this.m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
     for (const k of this.kinds) { if (k.mesh) k.mesh.count = 0; if (k.rigMeshes) for (const r of k.rigMeshes) r.mesh.count = 0; }
     let beacon = 0;
     const live = new Set<number>();
@@ -200,6 +202,8 @@ export class TrafficView {
         this.drawRig(vk, this.m4.compose(this.v3.set(x, y, z), this.q, this.one), { odo, v: c.v, t: this.time, seed: c.id * 0.37, k }, c.color);
         continue;
       }
+      // (One out of the camera's view is left out: the board would work through its triangles all the same.)
+      if (camera && !this.view.intersectsSphere(this.ball.set(this.v3.set(x, y + 1.5, z), hl + 2.5))) continue;
       const mesh = vk.mesh!;
       const i = mesh.count++;
       mesh.setMatrixAt(i, this.m4.compose(this.v3.set(x, y, z), this.q, this.one));

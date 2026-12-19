@@ -6,6 +6,7 @@ import { DRAW } from "./contents.ts";
 import type { Drawer, TrimDrawer } from "./contents.ts";
 import type { CityMark, CityMover } from "./citymovers.ts";
 import type { CityPlan } from "./cityplan.ts";
+import type { GarageKit } from "./garage.ts";
 import type { Batch } from "./geom.ts";
 import type { SmokeSource } from "./stacksmoke.ts";
 import { MID_DRESS } from "./city-metro/midtown-dress.ts";
@@ -45,6 +46,7 @@ export interface CityDress {
   markReach?: number;   // m at which they have faded into the haze on a clear day (MARK_REACH)
   movers?(plan: CityPlan): CityMover[];
   smoke?(plan: CityPlan): SmokeSource[];
+  garage?(G: GarageKit): void;   // its garages' roof scene and ground floor, drawn where its look's `garage` is "scene"
   // A sea town's own wharf ship (what it names in place of the ports' usual one: city.ts WHARF_SHIP)
   // and lighthouse. `at` stands it elsewhere: where, the height of the ground under it and its size
   // against the usual one's 22 m, its beam turning with it. The usual one stands on a rock at sea, and
