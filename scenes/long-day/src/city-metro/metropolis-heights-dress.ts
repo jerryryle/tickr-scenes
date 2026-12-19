@@ -150,15 +150,15 @@ function mheBead(s: Batch, x: number, y: number, z: number, r: number, h: number
   for (let i = 0; i < 4; i++) { const [ax, az] = K[i], [bx, bz] = K[(i + 1) % 4]; for (const k of [-1, 1]) s.tri(x + ax, y, z + az, x + bx, y, z + bz, x, y + k * h / 2, z, c, [ax + bx, k * r * 0.6, az + bz], true); }
   s.aux.set(0, 0, -1);
 }
-// A four-sided gas lantern, 2k across its top, its foot at y. One on a wall `w` has no pane towards the wall
-// and no iron foot, which is 5 cm tall there.
+// A four-sided gas lantern, 2k across its top, its foot at y. One on a wall `w` has no pane towards the
+// wall: a camera that swings inside a house as the truck turns would see it fill the frame.
 function mheGas(s: Batch, x: number, y: number, z: number, k: number, w?: MheWall) {
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 2 + Math.PI / 4, b = a + Math.PI / 2, P = (t: number, r: number, h: number): MhePt => [x + Math.cos(t) * r * k * 1.41, y + h * k, z + Math.sin(t) * r * k * 1.41];
     if (!w || Math.sin(a + 0.78) * w.dx - Math.cos(a + 0.78) * w.dz > -0.5) s.quad(P(b, 0.6, 0), P(a, 0.6, 0), P(a, 1, 2), P(b, 1, 2), 0xffd98a, MHE_GLOW);
     s.tri(...P(a, 1.15, 2), ...P(b, 1.15, 2), x, y + 2.8 * k, z, MHE_IRON, [Math.cos(a + 0.78), 1, Math.sin(a + 0.78)]);
   }
-  if (!w) s.box(x, y - 0.1 * k, z, k, 0.25 * k, k, MHE_IRON);
+  s.box(x, y - 0.1 * k, z, k, 0.25 * k, k, MHE_IRON);
 }
 
 // ---- roofs --------------------------------------------------------------------------------------
