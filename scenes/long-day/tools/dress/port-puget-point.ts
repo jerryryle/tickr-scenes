@@ -10,7 +10,7 @@ const G = D.G;
 
 // ---- the landmarks' ground ----------------------------------------------------------------------
 // What stands at each is a landmark (marks). Nothing else is put there, and its trees go.
-const PUG_MARKS: [x: number, z: number, r: number][] = [[502, -32, 7], [27, -248, 10], [-218, -136, 8.5], [694, -204, 7.5], [416, -145, 4], [438, -145, 4], [427, -145, 4]];
+const PUG_MARKS: [x: number, z: number, r: number][] = [[502, -32, 7], [27, -248, 10], [-218, -136, 8.5], [676, -212, 7], [416, -145, 4], [438, -145, 4], [427, -145, 4]];
 for (const [x, z, r] of PUG_MARKS.slice(0, 4)) { let top = 0; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) top = Math.max(top, D.topAt(x + a, z + b)); console.log(`landmark at ${x}, ${z}: what stands there is up to ${top.toFixed(1)} m tall`); }
 for (const x of [418.6, 435.4]) D.stand(x, -145, 0.8, ["tree"]);
 D.addToStreet(D.streetNear(427, -145, "Spruce Ave").id, "pugFeet", [427, -145, 0]);

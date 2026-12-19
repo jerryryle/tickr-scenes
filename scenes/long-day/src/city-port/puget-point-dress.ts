@@ -173,7 +173,7 @@ function pugSign(b: Batch, f: number, x: number, y: number, z: number, w: number
 }
 
 // ---- the landmarks and the movers ---------------------------------------------------------------
-const PUG_BURNERS: [x: number, z: number, k: number][] = [[-218, -136, 1], [694, -204, 0.85]];
+const PUG_BURNERS: [x: number, z: number, k: number][] = [[-218, -136, 1], [676, -212, 0.85]];
 const PUG_EAGLES: [x: number, z: number, r: number, y: number][] = [[27, -248, 24, 40], [427, -110, 30, 30], [502, -32, 22, 38], [645, -131, 34, 27], [-411, 600, 26, 24], [100, 660, 30, 25], [-218, -136, 28, 36], [430, 40, 26, 21]];
 function pugLongLog(b: Batch, len: number, r: number) { b.cyl(0, 0, 0, r, len, PUG_LOG2, 7, 0, Math.PI / 2); for (const k of [-1, 1]) pugFlat(b, PUG_CUT, k * (len / 2 + 0.02), [0, r, r * 0.8, r * 0.4, r * 0.8, -r * 0.5, 0, -r, -r * 0.8, -r * 0.5, -r * 0.8, r * 0.4], true); }
 function pugEagle(b: Batch) {
