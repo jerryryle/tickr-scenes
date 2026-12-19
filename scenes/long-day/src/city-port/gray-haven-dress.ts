@@ -4,7 +4,7 @@
 import type { CityDress } from "../citydress.ts";
 import type { MoverPose } from "../citymovers.ts";
 import { moverBeam } from "../citymovers.ts";
-import { FACE_OF, frontRect } from "../citykit.ts";
+import { DOOR_SPOTS, FACE_OF, frontRect } from "../citykit.ts";
 import type { CityPlan } from "../cityplan.ts";
 import { cityString } from "../citystrings.ts";
 import { shade } from "../colour.ts";
@@ -28,7 +28,7 @@ const GRY_GLOW = -6, GRY_WARM = -2;   // (the solid batch's tags: facade.ts)
 // `key` names it, with everything that changes it.
 const gryModels = new Map<string, BatchModel>();
 function gryPut(s: Batch, key: string, draw: (b: Batch) => void, x: number, y: number, z: number, rot = 0) {
-  if (BATCH.dry) return;
+  if (BATCH.dry || DOOR_SPOTS.out) return;   // (The doors are worked out from the buildings' own walls: tools/doorprobe.ts.)
   let m = gryModels.get(key);
   if (!m) { const b = new Batch(); draw(b); m = b.take(); gryModels.set(key, m); }
   s.stamp(m, x, y, z, rot);
