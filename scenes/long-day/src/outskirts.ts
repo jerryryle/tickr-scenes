@@ -10,6 +10,7 @@ import { BLOCK, STREET, RING } from "./grid.ts";
 import { CityGraph } from "./citygraph.ts";
 import { CITY_HI, CITY_LO, cityDistance, gateEnd } from "./citylimits.ts";
 import { CT } from "./palette.ts";
+import { shade } from "./colour.ts";
 import type { Rand } from "./rng.ts";
 import { CityPlan } from "./cityplan.ts";
 import { SAND, SEA_Y, cm2 } from "./citykit.ts";
@@ -32,7 +33,8 @@ export function inGateCorridor(plan: CityPlan, wx: number, wz: number, margin = 
 export function buildOutskirts(ground: Batch, solid: Batch, plan: CityPlan, cx: number, cz: number, rnd: Rand) {
   if (cityDistance(cx, cz) > RING) return;
   const G = plan.graph, O = plan.outline, c = plan.climate, id = BIOME_OF[plan.style.id], b = BIOMES[id];
-  const g0 = c ? seasonGround(b.ground, c) : b.ground, g1 = c ? seasonGround(b.ground2, c) : b.ground2;
+  // (A town with a land colour of its own keeps it out to the ring's edge, as the far land under it does: longday.ts setBase.)
+  const own = plan.style.townGround, g0 = own ?? (c ? seasonGround(b.ground, c) : b.ground), g1 = own !== undefined ? shade(own, 0.93) : c ? seasonGround(b.ground2, c) : b.ground2;
   const fields = b.fields?.map((f) => c ? seasonGround(f, c) : f);
   const keep = id === "whimsy", greens = c && !keep ? seasonGreens(b.greens, c) : b.greens, cgreens = c && !keep ? seasonGreens(b.greens, c, true) : b.greens;
   const ox = cx * BLOCK, oz = cz * BLOCK, line = plan.elevatedSides(cz).includes(cx < (CITY_LO + CITY_HI) / 2 ? -1 : 1);
