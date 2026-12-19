@@ -16,6 +16,7 @@ export const NHC_LOOK: CityLook = {
   grass: 0x62b04e, pavers: 0xc4cac6,
   sky: 0x2fa4dc, backdropColor: 0x4fb3c4,
   weather: { clear: 1.2 },
+  glow: (h) => Math.max(0, Math.min(0.95, (h - 17.8) / 1.5)),   // (its lit art, lamps and windows come on from 17:48 and are nearly full by 19:15)
   towerTiles: [FACADE.CURTAIN, FACADE.RIBBON, FACADE.CURTAIN, FACADE.OFFICE, FACADE.RIBBON], upperTiles: [FACADE.RIBBON, FACADE.APARTMENT, FACADE.OFFICE],
   neon: 0, waterTanks: 0, fireEscapes: false,
   street: { sidewalk: 0xbcc4c0, curb: 0xd8deda, plaza: 0xc4cac6, pole: 0x3f5a60, path: 0xd8d2bc },

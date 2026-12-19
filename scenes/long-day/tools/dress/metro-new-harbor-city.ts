@@ -34,6 +34,13 @@ function fronts(b: DressBlock, r: Recipe, reach: number) {
 // (The planted awnings take the place of the stock awnings and of the signs over a tower's door. A building
 // keeps its seed, so the rest of it stays as it was.)
 D.edit((r) => { for (const f of ["awning", "sign"]) if (r[f] !== undefined) { r.s ??= seedOf(r); delete r[f]; } });
+// (A house whose cornice would share the plane of its door light's back stands 1 cm further back: test/coplanar.ts.)
+let back = 0;
+for (const b of D.blocks) for (const r of b.recipes) if (r.k === "lotBuilding" && r.use === "house") for (const q of kerbDoorsOf(b)) if (q) {
+  const R = r.rect as number[], [ox, oz, rot] = at(r), p = D.G.facePt(b.b.sides[q.side], q.a, q.n), x = p.x - ox, z = p.z - oz, u = Math.cos(rot) * x - Math.sin(rot) * z, w = Math.sin(rot) * x + Math.cos(rot) * z;
+  if (u > R[0] && u < R[2] && Math.abs(w - 0.005 - R[1]) < 0.002) { r.s ??= seedOf(r); r.rect = [R[0], cm(R[1] + 0.01), R[2], R[3]]; back++; }
+}
+console.log(`${back} houses set back 1 cm`);
 D.blocks.forEach((b, i) => {
   let n = 0;
   for (const r of [...b.recipes]) {
@@ -106,10 +113,13 @@ for (const [st] of D.busiest(150)) {
 // ring is over the frame's top, and further, it is too small to read. Each goes where it adds the most, and one
 // that adds under 1% of the driving is left out. Then come arches over the other streets it drives.
 const spans: [number, number, number][] = [];
+// (A raised road or railway over a place on a street: an arch's picture would come up through its deck.)
+const under = (id: number, s: number) => [-5, 0, 5].some((a) => [-4, 0, 4].some((o) => { const [x, z] = D.onStreet(id, s + a, o); return D.topAt(x, z) > 5.5; }));
 function across(st: (typeof D.streets)[number], k: string, r: number, room: number, v: number, u = 0.5) {
   if (raised(st.id) || st.len < 46 || !st.inCity) return false;
   const [mx, mz] = D.onStreet(st.id, st.len * u);
   if (spans.some(([x, z, q]) => Math.hypot(x - mx, z - mz) < Math.max(q, room))) return false;
+  if (under(st.id, st.len * u)) return false;
   if (k === "nhcHalo") for (const a of [-1.2, 0, 1.2]) for (const n of [-11.4, -10.2, -9.2, 9.2, 10.2, 11.4]) { const [x, z] = D.onStreet(st.id, st.len * u + a, n); if (D.topAt(x, z) > 19) return false; }
   D.cap = k === "nhcHalo" ? Infinity : 12_000;
   const G = D.gantry(st.id, st.len * u, { r, reach: k === "nhcHalo" ? 3 : 14, over: ["tree", "lamp"] });
@@ -146,12 +156,15 @@ for (const n of D.G.nodes) if (n.arms.length === 4 && n.arms.every((a) => D.stre
 const U = D.use(), went = [...new Map(U.pts.map((p) => [`${Math.round(p[0])},${Math.round(p[1])}`, p])).values()];
 const faces = D.blocks.filter((b) => b.b.inCity && !b.b.water).flatMap((b) => D.faces(b.id).map((f) => ({ b, f, s: U.streets.get(f >> 1) ?? 0 }))).filter((q) => q.s > 0).sort((p, q) => q.s - p.s || p.f - q.f);
 const openAt = ([ox, oz]: number[], k: string) => Array.from({ length: 8 }, (_, a) => a * Math.PI / 4).every((a) => { const R = k === "nhcHouse" ? 2.1 : 0.4, x = ox + Math.cos(a) * R, z = oz + Math.sin(a) * R; return D.onLand(x, z) && D.topAt(x, z) < D.plan.ground.at(x, z) + 0.6; });
+// The open yards of the docks, where nothing tall stands between a camera and the truck at its door.
+const yards = D.blocks.flatMap((b) => b.recipes.filter((r) => r.k === "dock").flatMap((r) => { const L = r.L as { side: number; edge: number }, out: number[][] = []; for (let a = 5; a <= 55; a += 5) for (let q = -3; q <= L.edge; q += 5) out.push(local(at(r), ...frontPt(L.side, a, q))); return out; }));
+const byYard = (x: number, z: number) => yards.some(([a, c]) => Math.hypot(a - x, c - z) < 4.5);
 let n = 0;
 for (const { b, f } of faces) {
   const [a0, a1] = D.span(f), mid = D.onFace(f, (a0 + a1) / 2);
   U.pts = went.filter((p) => Math.hypot(p[0] - mid[0], p[1] - mid[1]) < a1 - a0 + 12);   // (strips looks through them all at every step)
   for (const [x, z, rot] of D.kerbSpots(f, { r: 0.66, out: 1.1, every: 34, max: 1 })) D.addToStreet(f >> 1, "nhcCase", [x, z, rot], { v: n++ * 5 % 12 });
-  const used: [number, number, number][] = [], put = (k: string, p: number[], dx: number, r: number, fields: Record<string, unknown>) => { const [x, z] = local(p, dx, 0).map(cm); if (!openAt([x, z], k) || used.some(([a, c, q]) => Math.hypot(a - x, c - z) < q + r)) return; used.push([x, z, r]); D.addToBlock(b.id, k, [x, z, p[2]], fields); };
+  const used: [number, number, number][] = [], put = (k: string, p: number[], dx: number, r: number, fields: Record<string, unknown>) => { const [x, z] = local(p, dx, 0).map(cm); if (!openAt([x, z], k) || used.some(([a, c, q]) => Math.hypot(a - x, c - z) < q + r)) return; used.push([x, z, r]); D.addToBlock(b.id, k, [x, z, p[2]], k === "nhcBloom" && byYard(x, z) ? { ...fields, h: 1.2 } : fields); };
   for (const g of D.strips(f, { depth: 3, min: 4.6, from: 1.4 })) for (let i = 0, m = Math.max(1, Math.min(4, Math.floor(g.len / 11))); i < m; i++) {
     const dx = ((i + 0.5) / m - 0.5) * g.len, k = n++ % 3;
     if (k === 1 && g.len > 7) put("nhcTree", g.at, dx, 3, { h: 7.2, v: n % 6 }); else put("nhcHouse", g.at, dx, 2.4, { v: n * 5 % 12 });
@@ -159,6 +172,17 @@ for (const { b, f } of faces) {
   for (const g of D.strips(f, { depth: 0.8, min: 2.6, from: 1.6 })) for (let i = 0, m = Math.max(1, Math.min(5, Math.floor(g.len / 6))); i < m; i++) put("nhcBloom", g.at, ((i + 0.5) / m - 0.5) * g.len, 1.3, { h: [2.9, 3.7, 3.2][n % 3], v: n++ % 6 });
 }
 U.pts = [...went];
+// (The two pictures of a case are v and v + 7. Each case takes the v that shares the fewest with the cases near it,
+// gone over until none has a better one.)
+const cases = [...D.streetRecipes.values()].flat().filter((r) => r.k === "nhcCase") as (Recipe & { v: number })[];
+const near = cases.map((r) => cases.flatMap((q) => { const d = Math.hypot(at(q)[0] - at(r)[0], at(q)[1] - at(r)[1]); return q !== r && d < 120 ? [[q, (1 - d / 120) ** 3] as const] : []; }));
+for (let moved = true, round = 0; moved && round < 20; round++) {
+  moved = false;
+  cases.forEach((r, i) => {
+    const cost = (v: number) => near[i].reduce((m, [q, w]) => m + w * [10, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0][(q.v - v + 12) % 12], 0);
+    for (let v = 0; v < 12; v++) if (cost(v) < cost(r.v) - 1e-6) { r.v = v; moved = true; }
+  });
+}
 // Pictures in lit glass along the pavements, clear of the trees' pits. They lie flat, so they may cross a
 // crew's work area.
 const pits: [number, number][] = [];
@@ -179,6 +203,7 @@ for (const [id, l] of D.streetRecipes) for (const r of l) {
   if (!/^nhc(Halo|Arch|Pylon|Case)$/.test(r.k)) continue;
   const p = at(r), st = D.streets[id], road = st.half - st.kerb;
   for (const k of r.half ? [-(r.half as number), r.half as number] : [0]) { const [x, z] = local(p, 0, k), off = Math.abs(D.G.toStreet(id, x, z)[1]); if (off < road + 0.2) throw new Error(`a ${r.k} at ${x.toFixed(1)}, ${z.toFixed(1)} stands in the road`); }
+  if (/^nhc(Halo|Arch)$/.test(r.k)) for (const o of [-4, 0, 4]) { const [x, z] = local(p, 0, o); if (D.topAt(x, z) > 5.5) throw new Error(`a ${r.k} at ${x.toFixed(1)}, ${z.toFixed(1)} stands under a raised deck`); }
   if (r.k === "nhcHalo") for (let a = -11; a <= 11; a++) { const [x, z] = local(p, 0, a); if (D.topAt(x, z) > 15.8 + 11 - Math.sqrt(Math.max(0, 121 - a * a)) - 0.2) throw new Error(`the Halo at ${x.toFixed(1)}, ${z.toFixed(1)} stands in a building`); }
 }
 for (const b of D.blocks) for (const r of b.recipes) if (/^nhc(Bloom|House|Tree)$/.test(r.k) && !openAt(at(r), r.k)) throw new Error(`a ${r.k} at ${at(r).slice(0, 2).join(", ")} is not on open ground`);

@@ -4,13 +4,13 @@
 import type { CityDress } from "../citydress.ts";
 import { MoverPath, type MoverPose } from "../citymovers.ts";
 import type { CityPlan } from "../cityplan.ts";
-import { FACE_OF, frontRect } from "../citykit.ts";
+import { DOOR_H, DOOR_HALF, FACE_OF, frontRect, standBox, WIDE_DOOR_H, WIDE_DOOR_HALF } from "../citykit.ts";
 import type { Recipe, Trim } from "../contents.ts";
 import { DC, overhead, pavementObstacle } from "../decor.ts";
 import { BAY } from "../facade.ts";
 import { panelTile } from "../facadetiles.ts";
-import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockSign, dockUsedBays } from "../facilities.ts";
-import type { DockLayout } from "../facilities.ts";
+import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockSign, dockUsedBays, wideDoor } from "../facilities.ts";
+import type { DockLayout, StandLayout } from "../facilities.ts";
 import { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
 import { hash2 } from "../rng.ts";
@@ -103,8 +103,8 @@ class NhcWall {
   // Planting up a wall from y0 to y1, in leaves that lean from side to side, with a flower here and there.
   vine(u: number, y0: number, y1: number, r: number, v: number) {
     const n = Math.max(1, Math.round((y1 - y0) / 2.6)), h = (y1 - y0) / n;
-    for (let i = 0; i < n; i++) { const k = (i + v) % 2 ? 1 : -1, y = y0 + i * h; this.shape(u, y, 1, 0.08 + (i % 2) * 0.05, [-r, 0, r, k * r * 0.5, r * 0.8, h * 1.05, -r * 0.8, h * 1.05 - k * r * 0.5], NHC_GREENS[(i + v) % 3]); }
-    for (let i = 0; i < n; i += 3) this.art(0, u + ((i + v) % 2 ? 0.4 : -0.4) * r, y0 + (i + 0.6) * h, r * 0.6, 0.18, v + i);
+    for (let i = 0; i < n; i++) { const k = (i + v) % 2 ? 1 : -1, y = y0 + i * h; this.shape(u, y, 1, 0.1 + (i % 2) * 0.05, [-r, 0, r, k * r * 0.5, r * 0.8, h * 1.05, -r * 0.8, h * 1.05 - k * r * 0.5], NHC_GREENS[(i + v) % 3]); }
+    for (let i = 0; i < n; i += 3) this.art(0, u + ((i + v) % 2 ? 0.4 : -0.4) * r, y0 + (i + 0.6) * h, r * 0.6, 0.2, v + i);
   }
   // A blank wall: pictures over planting in leaning bands, under a line of light.
   blank(v: number, top: number) {
@@ -169,7 +169,7 @@ function nhcLot(R: any, _g: Batch, s: Batch, rnd: () => number, t: Trim) {
   if (house) {
     const b = L / bays;
     for (let i = 0; i < bays; i++) { const u = (i + 0.5) * b; if (Math.abs(u - door) > b * 0.6) w.pic(u, CURB_H + 0.8, Math.min(2.3, b * 0.8), v + i * 5, 0.07); }
-    w.awning(0.1, L - 0.1, CURB_H + 2.75, 0.7, v);
+    w.awning(0.1, L - 0.1, CURB_H + 2.73, 0.7, v);
     if (v % 3 === 0 && L > 4) for (const q of [w, w.back()]) q.art(0, q === w ? L * 0.3 : L * 0.7, t.top + 1.2, 0.95, -0.2, v);   // a flower on its parapet
   } else {
     nhcShopfront(w, v, BAY, [[door, 0.8]], []);
@@ -190,6 +190,24 @@ function nhcRow(R: any, _g: Batch, s: Batch, rnd: () => number, t: Trim) {
   for (const k of [1, 3]) { const q = nhcWall(s, t, (t.front + k) % 4); q.pic(q.len / 2, CURB_H + 0.85, 2.8, v + k * 5, 0.06); }
 }
 
+// A park's hut, or a yard's container: pictures round it under a planted awning, a green roof and a flower on it.
+function nhcStand(R: any, _g: Batch, s: Batch) {
+  const L = R.L as StandLayout, B = standBox(L), box = L.stand === "container", f = FACE_OF[L.side], r = frontRect(L.side, B.a0, B.a1, B.n0, B.n1), v = Math.floor(L.look * 997), wide = wideDoor(DC.fac);
+  const top = CURB_H + (box ? 2.9 : (wide ? WIDE_DOOR_H : DOOR_H) + 0.75), y = CURB_H + 0.3, dh = wide ? WIDE_DOOR_HALF : DOOR_HALF;
+  for (let i = 0; i < 4; i++) {
+    const w = nhcWall(s, r, (f + i) % 4), l = w.len;
+    if (i) for (let j = 0, n = Math.max(1, Math.floor(l / 2.4)); j < n; j++) w.pic((j + 0.5) * l / n, y, Math.min(2.3, l / n - 0.15), v + i * 5 + j * 7, 0.16);
+    else if (!box) {
+      const [x, z] = frontPt(L.side, L.a + dh + 0.3, B.n0), [x1, z1] = frontPt(L.side, B.a1, B.n0), u = [[x, z], [x1, z1]].map(([p, q]) => Math.hypot(p - w.ax, q - w.az)), m = Math.abs(u[1] - u[0]);
+      w.pic((u[0] + u[1]) / 2, y, Math.min(2.1, m), v, 0.16);
+    }
+    w.awning(-0.1, l + 0.1, top - 0.5, 0.95, v);
+  }
+  const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, w = nhcWall(s, r, f), d = B.n1 - B.n0;
+  if (!box) s.prism(cx, top + 0.95, cz, B.a1 - B.a0 + 0.7, 1.8, d + 1.2, NHC_GREENS[v % 2], L.side < 2 ? 0 : Math.PI / 2);
+  for (const q of [w, w.back()]) q.art(0, q.len / 2, top + (box ? 1 : 2.4), 1, -d / 2 * (q === w ? 1 : -1) + 0.05, v);
+}
+
 // ---- docks and garages --------------------------------------------------------------------------
 function nhcDock(R: any, g: Batch, s: Batch, _rnd: () => number, t: Trim) {
   const L = R.L as DockLayout, side = L.side, P = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = Math.floor(L.look * 997);
@@ -202,15 +220,15 @@ function nhcDock(R: any, g: Batch, s: Batch, _rnd: () => number, t: Trim) {
     // Each door is a window into the glasshouse: a picture over planting.
     // (A used door's lies under the dark that covers the door from the floor up as it rises, 14 cm out: dockfx.ts.)
     const u = U(b), y0 = P + 0.06, y1 = P + H - 0.1, pw = Math.min(dw * 2 - 0.16, (y1 - y0 - 0.3) / NHC_TALL), py = y1 - pw * NHC_TALL - 0.06;
-    w.g(u - dw + 0.04, u + dw - 0.04, y0, y1, 0.1, [NHC_DEEP, 0x1c6a44, 0x2a5aa0][(v + i) % 3]);
-    for (const k of [-1, 0, 1]) w.shape(u + k * dw * 0.62, y0, 1, 0.107, [-dw * 0.3, 0, dw * 0.3, 0, k * 0.1, py - y0 + 0.1], NHC_GREENS[(i + k + 1) % 2]);
-    w.pic(u, py, pw, v + i * [5, 7, 1][v % 3], 0.116);
+    w.g(u - dw + 0.04, u + dw - 0.04, y0, y1, 0.112, [NHC_DEEP, 0x1c6a44, 0x2a5aa0][(v + i) % 3]);
+    for (const k of [-1, 0, 1]) w.shape(u + k * dw * 0.62, y0, 1, 0.12, [-dw * 0.3, 0, dw * 0.3, 0, k * 0.1, py - y0 + 0.1], NHC_GREENS[(i + k + 1) % 2]);
+    w.pic(u, py, pw, v + i * [5, 7, 1][v % 3], 0.128);
   });
   // A lit line and hanging leaves over the doors, light along the platform's face, and flowers on the roof's edge.
   const face = nhcWall(s, frontRect(side, L.a0, L.a1, L.edge, L.wall), f), y1 = P + H + 1.15, S = L.deep ? dockSign(L, DC.fac) : null;
   face.g(0.05, face.len - 0.05, 0.3, 0.62, 0.03, NHC_EDGES[v % 4]);
   if (t.top > y1 + 1) for (const [a, b] of nhcSpans(0.1, w.len - 0.1, S ? [[U(S.a), 5.3]] : [])) { w.slab(a, b, y1, y1 + 0.5, 0.3, NHC_WHITE, NHC_T | NHC_B | NHC_E); w.g(a, b, y1 + 0.12, y1 + 0.38, 0.32, NHC_EDGES[v % 4]); w.leaves(a, b, y1 + 0.05, 0.31, 0.7, 1.3); }
-  for (let i = 0; i < 5; i++) { const u = (i + 0.5) * w.len / 5, k = [1.2, 1.7, 2.1, 1.6, 1.3][i]; w.art(i % 2 ? 3 : 0, u, t.top + k * 0.9, k, 0.06, v + i); }
+  for (let i = 0; i < 5; i++) { const u = (i + 0.5) * w.len / 5, k = [1.2, 1.7, 2.1, 1.6, 1.3][i]; w.art(i % 2 ? 3 : 0, u, t.top + k * 0.9, k, 0.09, v + i); }
   // Lily pads painted on the yard's floor.
   const m = (L.bays[used[0]] + (L.a0 + L.a1) / 2) / 2, deep = Math.min(L.edge - 1.2, 15);
   for (const [a, n, k] of [[m, 0.55, 3.4], [m - 7.5, 0.3, 1.8], [m + 7.5, 0.72, 2], [m - 13, 0.7, 1.5], [m + 13, 0.35, 1.6]]) if (L.deep || k > 3) { const r = Math.min(k, deep * 0.4), [x, z] = frontPt(side, Math.max(10 + r, Math.min(50 - r, a)), L.edge - deep * n); nhcFlat(g, 5, x, 0.052, z, r, v + Math.round(a), -1); }
@@ -219,7 +237,7 @@ function nhcDock(R: any, g: Batch, s: Batch, _rnd: () => number, t: Trim) {
 // A picture lying flat.
 function nhcFlat(b: Batch, kind: number, x: number, y: number, z: number, k: number, v: number, tile = NHC_GLOW) {
   b.aux.set(0, 0, tile);
-  nhcArt(kind, v).forEach(([c, p], i) => { for (let j = 2; j + 3 < p.length; j += 2) b.tri(x + p[0] * k, y + (i ? 0.02 : 0), z - p[1] * k, x + p[j] * k, y + (i ? 0.02 : 0), z - p[j + 1] * k, x + p[j + 2] * k, y + (i ? 0.02 : 0), z - p[j + 3] * k, c, [0, 1, 0], tile !== -1); });
+  nhcArt(kind, v).forEach(([c, p], i) => { for (let j = 2; j + 3 < p.length; j += 2) b.tri(x + p[0] * k, y + i * 0.007, z - p[1] * k, x + p[j] * k, y + i * 0.007, z - p[j + 1] * k, x + p[j + 2] * k, y + i * 0.007, z - p[j + 3] * k, c, [0, 1, 0], tile !== -1); });
   b.aux.set(0, 0, -1);
 }
 // On a garage's roof: pictures on the stair tower either side of its door, a glass tree on top of it, and
@@ -362,7 +380,7 @@ export const NHC_DRESS: CityDress = {
     nhcHalo: (R: any, _g, s) => { for (const k of [-1, 1]) { pavementObstacle(0, k * R.half, 0.4); for (const w of nhcAcross(s, 0.4, 0.66)) { const q = new NhcWall(s, w.ax, w.az + k * R.half, w.dx, w.dz, w.len); q.vine(0.4, CURB_H, 5.6, 0.36, R.v); } } },
     nhcTree: (R: any, _g, s) => { pavementObstacle(0, 0, 0.4); const k = R.h * 0.4; overhead(-k, -k, k, k); nhcGlassTree(s, 0, 0, 0, R.h, R.v); },
   },
-  trim: { lotBuilding: nhcLot, rowHouse: nhcRow, dock: nhcDock },
+  trim: { lotBuilding: nhcLot, rowHouse: nhcRow, dock: nhcDock, stand: nhcStand },
   lamp: nhcLamp,
   markReach: 900,
   marks: (plan) => [...nhcListed(plan, "nhcHalo")].map((r: Recipe & { half: number; v: number }, i) => ({ name: `halo ${i}`, at: r.at!, draw: (b: Batch) => nhcHaloMark(b, r.half, r.v, false), lights: (b: Batch) => nhcHaloMark(b, r.half, r.v, true) })),
