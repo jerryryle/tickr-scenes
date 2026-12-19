@@ -11,6 +11,7 @@
 import * as THREE from "three@0.187.0";
 import { Batch, BATCH, keepWarm, markInstances } from "./geom.ts";
 import type { BatchModel } from "./geom.ts";
+import { PARKED_SEEN } from "./parkedcull.ts";
 import { CAR_SIZE } from "./vehiclekinds.ts";
 import type { CarKind } from "./vehiclekinds.ts";
 
@@ -216,16 +217,22 @@ export function carGeometry(kind: CarKind, material: THREE.Material): THREE.Buff
   return b.build(material)!.geometry;
 }
 
-// parkedCar bakes a parked car (lamps unlit, built light) into a static batch: `x, y, z` the middle of it on the ground,
+// A parked car's model: lamps unlit, built light, and without the sixth of its triangles that cannot
+// be seen from anywhere (parkedcull.ts).
+export function parkedModel(kind: CarKind, all = false): BatchModel {
+  const t = new Batch(); carModel(t, kind, 0xffffff, false, true);
+  return t.take(all ? undefined : (i) => ((parseInt(PARKED_SEEN[kind][1][i >> 2], 16) >> (i & 3)) & 1) === 1);
+}
+// parkedCar bakes a parked car into a static batch: `x, y, z` the middle of it on the ground,
 // `yaw` its heading (its nose along +x turned by yaw, as Batch.box's rotY).
 const parkedModels = new Map<CarKind, BatchModel>();
 export function parkedCar(b: Batch, kind: CarKind, x: number, y: number, z: number, yaw: number, paint: number) {
   let m = parkedModels.get(kind);
   if (!m) {
     // (Built for real even in a dry run: a probe build can be the first to ask, and the model is kept.)
-    const dry = BATCH.dry, t = new Batch();
-    BATCH.dry = false; carModel(t, kind, 0xffffff, false, true); BATCH.dry = dry;
-    m = t.take(); parkedModels.set(kind, m);
+    const dry = BATCH.dry;
+    BATCH.dry = false; m = parkedModel(kind); BATCH.dry = dry;
+    parkedModels.set(kind, m);
   }
   b.stamp(m, x, y, z, yaw, paint, false);
 }

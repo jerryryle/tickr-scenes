@@ -69,13 +69,17 @@ export interface CityStyle {
   // The least fog the city has at an hour of the day (0 to 24), 0 to 1: at 0.2 the view closes by about
   // an eighth. Over 0.5 counts as fog, and the streetlights come on.
   mist?: (hour: number) => number;
+  // How its parking garages look (garage.ts): the usual one, with cars in most of its bays, where left
+  // out; "few" has about half as many cars; "scene" has the city's own low scene on the roof and
+  // screened ground floor (citydress.ts CityDress `garage`), and three cars.
+  garage?: "few" | "scene";
 }
 
 // What one city may change of its style (docs/long-day-cities.md, "A city's own dressing"). It holds
 // colours, surfaces and weather only: what the layout, the districts, the facilities and the traffic
 // are drawn from stays the style's. `walls` and `trees` are laid over the style's part by part.
 export type CityLook = Partial<Pick<CityStyle, "roofs" | "gables" | "awnings" | "grass" | "pavers" | "rock" | "towerTiles" | "upperTiles" | "neon"
-  | "waterTanks" | "tankHeights" | "fireEscapes" | "sky" | "backdrop" | "backdropColor" | "townGround" | "street" | "weather" | "mist">>
+  | "waterTanks" | "tankHeights" | "fireEscapes" | "sky" | "backdrop" | "backdropColor" | "townGround" | "street" | "weather" | "mist" | "garage">>
   & { walls?: Partial<CityStyle["walls"]>; trees?: Partial<CityStyle["trees"]> };
 
 // How a city's own trucks look, parked and in traffic: cartoons in the whimsy city, carriages in

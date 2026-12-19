@@ -29,7 +29,8 @@
 // route) are built in frames with nothing in range left to build, straight into the cache.
 import * as THREE from "three@0.187.0";
 
-export type ChunkBuild = Generator<void, THREE.Object3D | null, void>;
+// (A yield of "frame" ends the frame's building there, whatever is left of its time.)
+export type ChunkBuild = Generator<void | "frame", THREE.Object3D | null, void>;
 type ChunkBuilder = (cx: number, cz: number) => THREE.Object3D | null | ChunkBuild;
 const isChunkBuild = (v: unknown): v is ChunkBuild => !!v && typeof (v as any).next === "function" && typeof (v as any)[Symbol.iterator] === "function";
 interface Chunk { cx: number; cz: number; obj: THREE.Object3D; bytes: number }
@@ -176,6 +177,7 @@ export class ChunkStreamer {
         const r = j.gen.next();
         j.ms += performance.now() - t0;
         if (r.done) { this.job = null; this.place(j.cx, j.cz, r.value, j.ms); }
+        else if (r.value === "frame" && !this.filling) break;
       }
       if (performance.now() - start >= ms) break;
     }

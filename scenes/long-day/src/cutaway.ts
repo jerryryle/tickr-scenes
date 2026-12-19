@@ -170,3 +170,20 @@ export function cutReaches(S: THREE.Sphere): boolean {
   for (let i = 0; i < 2; i++) if (R[i] > 0 && nearLine(p, F[i], S.radius + R[i])) return true;
   return false;
 }
+
+// What this frame's cuts and spots see through, as a camera on the heading (fx, fz) has them across its
+// view: the tangents u0 to u1 either side of straight ahead, and how far ahead the cut reaches. (Each is
+// taken as a ball, the cut box's or the spot's. One beside or behind the camera spans the whole view.)
+export interface CutSpan { u0: number; u1: number; far: number }
+export function cutSpans(camera: THREE.Camera, fx: number, fz: number): CutSpan[] {
+  const out: CutSpan[] = [], U = cutUniforms, F = spotUniforms.uSpotFocus.value, R = spotUniforms.uSpotRadius.value;
+  const ball = (c: THREE.Vector3, r: number) => {
+    const p = reachP.copy(c).transformDirection(camera.matrixWorld).multiplyScalar(c.length()), f = p.x * fx + p.z * fz, s = p.z * fx - p.x * fz;
+    // (The directions that touch the ball's outline seen from above.)
+    const a = Math.atan2(s, f), d = Math.hypot(f, s), w = d > r ? Math.asin(r / d) : Math.PI;
+    out.push(a - w < -1.5 || a + w > 1.5 ? { u0: -Infinity, u1: Infinity, far: f + r } : { u0: Math.tan(a - w), u1: Math.tan(a + w), far: f + r });
+  };
+  for (let i = 0; i < U.uCutN.value; i++) ball(U.uCutC.value[i], U.uCutH.value[i].length());
+  for (let i = 0; i < 2; i++) if (R[i] > 0) ball(F[i], R[i]);
+  return out;
+}
