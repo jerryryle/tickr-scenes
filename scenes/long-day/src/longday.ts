@@ -1050,7 +1050,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       const lit = LAMPS_ON.value > 0, cab = other && other.cabDoor > 0 ? other : truck;
       truck.cargoLight(INTERIOR_LIGHT.value, lit && truck.backOpen > 0);
       cab.cabLight(INTERIOR_LIGHT.value, lit && cab.cabDoor > 0);
-      atmosphere.applyFog(engine);
+      atmosphere.applyFog(engine); cityMovers.setFog(weather.fog);
       atmosphere.precipitation(t, engine.camera, journey.plan.ground);
       engine.followSun(focus);
       crew.firstPerson(engine.camera);
