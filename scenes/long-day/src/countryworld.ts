@@ -20,7 +20,7 @@ import { DC, waterTower } from "./decor.ts";
 import { excavator, roadRoller, roadStockpile } from "./roadworks.ts";
 import { ATTRACTIONS } from "./attractions.ts";
 import { attractionSigns } from "./attsigns.ts";
-import { shade } from "./colour.ts";
+import { lerpColor, shade } from "./colour.ts";
 import type { CityMaterials, FleetBuilder, StallPose } from "./city.ts";
 import type { Rand } from "./rng.ts";
 import { AD_BATON, AD_BILLBOARD, AD_RYDER, PlateSet, signAtlas, SignAtlas } from "./signs.ts";
@@ -157,11 +157,6 @@ const WHIMSY_MODERN = 0.5;
 // Whether the road at s is past either city's point of no modern dress.
 const PYLON_GAP = 180;   // the power line's towers' spacing, along the road
 const unmodern = (R: { themeAt(id: ThemeId, s: number): number }, s: number) => R.themeAt("victorian", s) > PERIOD_MODERN || R.themeAt("whimsy", s) > WHIMSY_MODERN;
-// This mixes colour a k of the way (0..1) to colour b, channel by channel.
-function lerpColor(a: number, b: number, k: number) {
-  const ch = (sh: number) => Math.round(((a >> sh) & 255) * (1 - k) + ((b >> sh) & 255) * k) << sh;
-  return ch(16) | ch(8) | ch(0);
-}
 
 // A double-ended car ferry, its car deck at the origin's height, facing +x (along the road),
 // +z to the road's right (boats.ts lofts its hull): a navy hull, flared at its bluff ends, with a

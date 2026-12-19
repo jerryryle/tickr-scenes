@@ -21,7 +21,7 @@ export type StyleId = "coastal" | "metro" | "desert" | "brick" | "mainstreet" | 
 // The styles that remake everything near them, the trucks too, and reach out along the roads to them
 // (theme.ts).
 export type ThemeId = "whimsy" | "victorian" | "sketch" | "popup" | "fair";
-export type TreeKind = "broad" | "palm" | "conifer" | "tuft" | "pancake" | "droop" | "spiral" | "column";
+export type TreeKind = "broad" | "palm" | "conifer" | "tuft" | "pancake" | "droop" | "spiral" | "ball" | "column";
 type BackdropKind = "bridge" | "skyline" | "fair" | "mesas" | "stacks" | "farmhills" | "evergreens" | "whimsyhills" | "spires" | "sketch" | "tunnel";
 
 export interface CityStyle {
@@ -53,7 +53,7 @@ export interface CityStyle {
   rail?: boolean;                     // rail spurs through industrial yards
   townSquare?: boolean;               // courthouse clock tower and a water tower with the town name
   theme?: CityTheme;                  // a themed style's record: which theme it is, its landmark, trades, freight and traffic (citytheme.ts); its builders are themebuild.ts THEME_BUILDS[theme.id]
-  townGround?: number;                // the land's colour under the whole town, in place of its biome's (longday.ts countryWorld.setBase): the sketch city's paper, the pop-up town's green
+  townGround?: number;                // the land's colour round the town, in place of its biome's: under a whole themed town (longday.ts countryWorld.setBase), the sketch city's paper and the pop-up town's green, and over the ring's inner land in a city whose look names one (outskirts.ts)
   snowTufts?: boolean;                // (it is set for a whimsy city under snow: its trees keep their colours, capped with snow)
   // How likely each street layout is (cityplan.ts CityPlan.layout): the square grid, a grid bent out
   // of square, an organic town with no grid. Relative weights; organic only where nothing needs a
@@ -69,6 +69,9 @@ export interface CityStyle {
   // The least fog the city has at an hour of the day (0 to 24), 0 to 1: at 0.2 the view closes by about
   // an eighth. Over 0.5 counts as fog, and the streetlights come on.
   mist?: (hour: number) => number;
+  // How far the city's windows, lamps and lit art are on at an hour of the day, 0 to 1, where that is
+  // more than the dark asks for (nightlight.ts NIGHT_GLOW): a city may light up before sunset.
+  glow?: (hour: number) => number;
   // How its parking garages look (garage.ts): the usual one, with cars in most of its bays, where left
   // out; "few" has about half as many cars and "none" has none; "scene" has the city's own low scene on
   // the roof and screened ground floor (citydress.ts CityDress `garage`), and three cars.
@@ -79,7 +82,7 @@ export interface CityStyle {
 // colours, surfaces and weather only: what the layout, the districts, the facilities and the traffic
 // are drawn from stays the style's. `walls` and `trees` are laid over the style's part by part.
 export type CityLook = Partial<Pick<CityStyle, "roofs" | "gables" | "awnings" | "grass" | "pavers" | "rock" | "towerTiles" | "upperTiles" | "neon"
-  | "waterTanks" | "tankHeights" | "fireEscapes" | "sky" | "backdrop" | "backdropColor" | "townGround" | "street" | "weather" | "mist" | "garage">>
+  | "waterTanks" | "tankHeights" | "fireEscapes" | "sky" | "backdrop" | "backdropColor" | "townGround" | "street" | "weather" | "mist" | "glow" | "garage">>
   & { walls?: Partial<CityStyle["walls"]>; trees?: Partial<CityStyle["trees"]> };
 
 // How a city's own trucks look, parked and in traffic: cartoons in the whimsy city, carriages in

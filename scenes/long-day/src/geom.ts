@@ -90,6 +90,10 @@ export class Batch {
   box(x: number, y: number, z: number, w: number, h: number, d: number, color = 0xffffff, rotY = 0) {
     this.emit(batchTemplate("box", () => new THREE.BoxGeometry(1, 1, 1)), x, y, z, color, rotY, 0, 0, w, h, d);
   }
+  // A box's top alone, for a painted line whose sides are too low to see.
+  boxTop(x: number, y: number, z: number, w: number, h: number, d: number, color: number, rotY = 0) {
+    this.emit(batchTemplate("boxTop", () => { const g = new THREE.BoxGeometry(1, 1, 1); g.setIndex([...g.index!.array].filter((_, i) => Math.floor(i / 6) === 2)); return g; }), x, y, z, color, rotY, 0, 0, w, h, d);
+  }
   // A box without one side (0 +x, 1 -x, 2 its top, 3 its foot, 4 +z, 5 -z), for one that has that side inside
   // another piece or flat on it.
   boxOpen(side: number, x: number, y: number, z: number, w: number, h: number, d: number, color: number, rotY = 0) {

@@ -426,7 +426,10 @@ function rowHouseAt(g: Batch, s: Batch, rnd: Rand, x0: number, x1: number, z0: n
   const [ox, oz] = frontPt(0, 0, 0);
   inFrame({ ox: -ox, oz: -oz, rot: 0, oy: y - CURB_H }, [g, s], () => DRAW.rowHouse({ k: "rowHouse", side: 0, a0: x0, a1: x1, n0: z0, wall, floors, tile: FACADE.SIDING, gable, alt }, g, s, rnd));
 }
+// The city's own houses and shops (citydress.ts CityDress.building), if it has any.
+const ownBuilding = () => CITY_DRESS[DC.plan.style.city ?? ""]?.building;
 DRAW.lotBuilding = (R, g, s, rnd) => {
+  const own = ownBuilding();
   const [x0, z0, x1, z1] = R.rect as number[], b: Rect = { x0, z0, x1, z1 }, wall = R.wall as number, side = R.side as number;
   const door = (dx0: number, dx1: number, n: number, painted = false) => {
     const bays = Math.max(1, Math.round((dx1 - dx0) / BAY));
@@ -450,6 +453,7 @@ DRAW.lotBuilding = (R, g, s, rnd) => {
     }
     case "shop": {
       door(b.x0, b.x1, b.z0);
+      if (own) { own(s, R, b, rnd); break; }
       const floors = R.floors as number, bands: FacadeBand[] = [{ tile: FACADE.STOREFRONT, floors: 1, floorH: 4.2 }];
       if (floors > 1) bands.push({ tile: R.tile as number, floors: floors - 1, floorH: 3.4 });
       const top = facadeBox(s, b.x0, b.z0, b.x1, b.z1, CURB_H, bands, wall);
@@ -468,6 +472,7 @@ DRAW.lotBuilding = (R, g, s, rnd) => {
     }
     case "house": {
       door(b.x0, b.x1, b.z0, true);
+      if (own) { own(s, R, b, rnd); break; }
       const kind = CS.houses === "row" && CS.id !== "coastal" ? "row" : CS.houses === "bungalow" ? "bungalow" : "gabled";
       const tile = kind === "gabled" ? FACADE.SIDING : kind === "bungalow" ? FACADE.PUNCHED : pick(rnd, [FACADE.BRICK, FACADE.RESIDENTIAL, FACADE.APARTMENT]);
       const top = facadeBox(s, b.x0, b.z0, b.x1, b.z1, CURB_H, [{ tile, floors: R.floors as number, floorH: 3.1 }], wall, 2, FACADE.DOOR);
@@ -562,12 +567,12 @@ DRAW.carPark = (R, g, s) => {
     const back = k % 2 ? -1 : 1;
     let xx = b.x0 + 0.3;
     for (; xx + 2.6 <= b.x1 - 0.3; xx += 2.6) {
-      g.box(xx, CURB_H + 0.03, zz + 2.5, 0.12, 0.01, 5, C.white);
+      g.boxTop(xx, CURB_H + 0.03, zz + 2.5, 0.12, 0.01, 5, C.white);
       const cc = cars[bay] ?? 0;
       if (cc) car(s, bay, xx + 1.3, CURB_H + 0.02, zz + 2.5, back * Math.PI / 2, cc);
       bay++;
     }
-    g.box(xx, CURB_H + 0.03, zz + 2.5, 0.12, 0.01, 5, C.white);   // (the last bay's other line)
+    g.boxTop(xx, CURB_H + 0.03, zz + 2.5, 0.12, 0.01, 5, C.white);   // (the last bay's other line)
   }
 };
 // A kerbed planter (its tree is a tree of its own).
@@ -1067,6 +1072,8 @@ export const STOOP_RUN = 1.4;
 const STOOP_RISE = 0.28;
 DRAW.hillHouse = (R, g, s, rnd) => {
   const [x0, z0, x1, z1] = R.rect as number[], b: Rect = { x0, z0, x1, z1 }, wall = R.wall as number, plinth = R.plinth as number, tile = R.tile as number;
+  const own = ownBuilding();
+  if (own) { own(s, R, b, rnd); return; }
   if (typeof R.stoop === "number") {
     const base = shade(wall, 0.8), x = paintedDoorX(x0, x1), n = Math.max(1, Math.ceil(R.stoop / STOOP_RISE)), mid = (x0 + x1) / 2;
     facadeBox(s, x0, z0, x1, z1, 0, [{ tile: FACADE.BLANK, floors: 1, floorH: plinth }], base);
@@ -1197,7 +1204,10 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     for (const [b, m] of [[ground, mats.ground], [solid, mats.solid], [lamps, mats.lamp]] as const) {
       const mesh = b.build(m, under);
       if (mesh) group.add(mesh);
+      if (mesh && b === lamps) mesh.userData.small = true;   // (chunkcull.ts)
     }
+    // (A group for what an atlas draws: it hides the mesh until that is done, and chunkcull.ts hides the group.)
+    const small = (mesh: THREE.Mesh) => { const g = new THREE.Group().add(mesh); g.userData.small = true; return g; };
     const ink = DC.ink.build();   // (the sketch city's lines: sketch.ts)
     if (ink) group.add(ink);
     // (The pop-up city's cards, built after the rest, into a place kept for them among the rest:
@@ -1207,11 +1217,11 @@ export function makeCityChunkBuilder(mats: CityMaterials, plan: CityPlan, fleet:
     let signMesh: SignMesh | null = null;
     if (DC.quads.length) {
       const mesh = new THREE.Mesh(quadGeometry(DC.quads), signAtlas.material);
-      group.add(mesh); signMesh = signAtlas.attach(mesh, slots, DC.ads);
+      group.add(small(mesh)); signMesh = signAtlas.attach(mesh, slots, DC.ads);
     }
     if (DC.mquads.length) group.add(new THREE.Mesh(quadGeometry(DC.mquads), marquee.material));
     const plateMesh = DC.plates?.build() ?? null;
-    if (plateMesh) group.add(plateMesh.mesh);
+    if (plateMesh) group.add(small(plateMesh.mesh));
     const pools = DC.pools.build(); if (pools) group.add(pools);
     for (const m of DC.falls!.build()) group.add(m);
     const lampSites = DC.lampSites.slice();
@@ -1269,7 +1279,7 @@ DRAW.lamp = (R, _g, s) => {
 // A street tree's pit (the tree itself is a tree of its own).
 DRAW.pit = (R, g) => {
   if (CT?.pit) { CT.pit(g, R.x as number, R.z as number); return; }   // (the sketch city's: its edge inked)
-  g.box(R.x as number, CURB_H + 0.0125, R.z as number, 1.4, 0.025, 1.4, 0x5a4a38); };   // (its top over a path's it can meet: shared planes flicker)
+  g.boxTop(R.x as number, CURB_H + 0.0125, R.z as number, 1.4, 0.025, 1.4, 0x5a4a38); };   // (its top over a path's it can meet: shared planes flicker)
 
 // ---- Ryder rental lot -------------------------------------------------------------------------
 // A lot of rental trucks parked nose to the street (longday.ts bakes the real models in), a
