@@ -393,20 +393,27 @@ says how a city's look: `"few"` parks half as many cars, `"none"` parks none, an
 the roof and a screened ground floor (`CityDress.garage`), with three cars. Left out, the garages
 are the usual ones, as they are in every city.
 
-**Puget Point** is a forest that people built among. Firs up to 32 m tall take the places of its
-trees, and some carry lanterns, a spiral of lights or a tree house. Its houses have log trim, its shops have
-moss porches and hanging signs, and its workshops have log footings and saw blades that glow after
-dark. Log gateways, rope bridges and log flumes cross its busiest streets. Painted boards with cut-out
-pictures that glow after dark hang 1 to 3 m up on its shop fronts, side walls and halls, and on the
-shut doors beside a dock's working bay, since a camera at the kerb sees little of a wall above that. Its carvings are plain chainsaw carvings of single bears, salmon
-and owls; the town has no totem poles and no other Native designs. Four stretches of street have a mix
-of pieces of their own (`pugArea` in `tools/dress/port-puget-point.ts`): Timber Street on Spruce Avenue,
-the sawmill, the log yard on 12th Street and the fir walk on 7th Street. Its landmarks are the Great
-Gate, a fire lookout and four sawmill burners, each where the truck most often drives towards it with
-nothing between. Twelve giants, which are carved owls, carved bears and lit firs up to 130 m tall, stand
-among the hills of its backdrop at the ends of its usual street directions, and the hills are dotted
-with cabin lights. Pavement firs have bare trunks to 7.5 m, so that a camera beside the truck looks under their
-boughs, and the low conifers that stood there are gone for the same reason.
+**Puget Point** is a forest that people built among. Firs up to 32 m tall take the places of about half
+of its trees, and some carry lanterns, a spiral of lights or a tree house. The other trees are the usual
+ones, except that a broad tree stands in for a low conifer on a pavement, which would hide the street
+from a camera beside the truck. Pavement firs have bare trunks to 7.5 m for the same reason. Its houses
+have log trim, its shops have moss porches and hanging signs, and its workshops have log footings and
+saw blades that glow after dark. Under snow its moss roofs turn white.
+
+Painted pictures from a sheet of twelve (`src_world/art/panel-port-puget-point.ts`) glow after dark on its
+shop fronts, works walls, houses, halls and corner walls, and on the shut doors near a dock's working bay.
+Most hang 1 to 3 m up and start beside the door, since a camera at the kerb sees little of a wall above
+that. The dressing script marks the side walls that the next building hides (`shut` on a `lotBuilding`),
+and those get none. Log gateways, rope bridges and log flumes cross its busiest streets. Its carvings are
+plain chainsaw carvings of single bears, salmon and owls; the town has no totem poles and no other
+Native designs.
+
+Four stretches of street have a mix of pieces of their own (`pugArea` in
+`tools/dress/port-puget-point.ts`): Timber Street on Spruce Avenue, the sawmill, the log yard on 12th
+Street and the fir walk on 7th Street. Its landmarks are the Great Gate, a fire lookout and four sawmill
+burners, each where the truck most often drives towards it with nothing between. Twelve giants, which are
+carved owls, carved bears and lit firs up to 130 m tall, stand among the hills of its backdrop at the ends
+of its usual street directions, and the hills are dotted with cabin lights.
 
 **What a glance shows.** `make glance CITY=<id>` renders 24 moments spread over visits from several
 seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It counts three times as many
