@@ -375,7 +375,8 @@ tile that shows the cell still, lit after dark, or as a video of its four frames
 eight nearest are drawn (`src/stacksmoke.ts`). `CityLook.mist` gives the least fog at an hour.
 `CityDress.sea` gives a port's ship and lighthouse a shape, a place or colours of their own.
 
-**What hides what.** A chunk that stands wholly behind buildings is not drawn (`src/chunkcull.ts`).
+**What hides what.** A piece of a chunk, such as its signs or its lamps, that stands wholly behind
+buildings is not drawn (`src/chunkcull.ts`).
 Only a box walled by `facadeBox` hides anything, and only one that starts within `MASS_FOOT` of the
 ground or stands on another such box (`solidMass` in `src/placed.ts`). It is taken as solid from the
 ground to the top of its walls. Four rules keep that true:
@@ -472,6 +473,37 @@ drives a road beside the creek, and its willows, lanterns and painted signs carr
    snow, and holly for flowers. It has
    fewer greens than the other seasons, so `wilGreen` picks within the season's own list.
 
+#### North Harbor
+
+North Harbor is a container port whose boxes have spread inland. Its houses are painted like
+containers, and signal flags and great cranes mark its streets. `src/city-port/north-harbor-dress.ts`
+draws all of it.
+
+1. **Signs at eye level** (`norSign`) stand 1 to 3 m up on every shop, home, block of flats, tower,
+   dock and works that faces a street, since a camera at a stop sees little higher. There are ten in
+   turn along a wall: four painted pictures, a number, a container's doors, pairs of code flags, a
+   warning board, a lifebuoy and an anchor. All of them shine after dark. The dressing script lists
+   the doors on each wall, and the signs keep clear of them. A hut at a kerb stop (`norStand`) has a
+   painted picture over its window, beside the door.
+2. **Signal flags** are the international code flags, drawn as rectangles (`NOR_FLAGS`). They fly
+   from every streetlight, on wires across the streets (`norFlags`), in hoists up the taller fronts
+   and in a line over the dock doors. A shop on a corner carries N and H.
+3. **Containers** stand in stacks behind the pavements (`norStack`), on end beside the homes
+   (`norPod`) and on the roofs of shops (`norRoof`). None stands within 24 m of a dock's mouth, where a
+   camera films trucks backing in. One lies across the roof of three homes in five, which have flat
+   roofs for it.
+4. **Yard gantries** (`norGantry`) stand astride the busier streets, and a lit container crosses the
+   street under each, at least 15.3 m over the road.
+5. **The great cranes** stand astride eight streets, where the truck most often has one ahead of it.
+   Their legs are a recipe (`norCrane`), so they are cut away before the truck, and the rest of each
+   is a landmark that starts 15.6 m up. A container runs out along each boom. In fog they fade with the
+   streets round them (`CityDress.marksFog`).
+6. **The ship** at the container wharf is 210 m long, and the horizon is a line of cranes, with their
+   booms lit after dark.
+
+Every broad tree of the style stays, and a shrub (`norShrub`) stands where each conifer did. The posts
+of the cranes, gantries and strings keep out of the trees' crowns.
+
 #### Pleasantville
 
 Pleasantville is a small town in the 1950s, mad about the space age and about its supper. Its trim
@@ -557,7 +589,6 @@ crosswalks. Every neon tube and bulb is drawn in its tile's lamp batch, which bl
 and chases them (`src/signallamps.ts`), so the strip adds triangles to batches that are already
 drawn and no draw call, object or light. Its pylons, gateways and fronts come to about 19k, 8k and
 23k triangles.
-
 
 #### Anvil Lane
 
