@@ -78,10 +78,10 @@ class MheWall {
   tins(u: number, y: number, z: number, v: number) {
     const h = z * 2, o = 0.06;
     this.q(u - z, u + z, y, y + h, o, MHE_CREAM, MHE_WARM);
-    for (let r = 0; r < 3; r++) {
-      for (let n = 0; n < 4; n++) { const m = u + (n - 1.5) * z * 0.46, y0 = y + 0.1 + r * h * 0.33; this.g(m - z * 0.17, m + z * 0.17, y0, y0 + h * (0.2 + ((n * 5 + r * 3 + v) % 3) * 0.03), o + 0.03, [...MHE_CLOTH, MHE_GOLD, 0x8a3fa0][(n * 2 + r * 3 + v) % 6]); }
-      this.q(u - z, u + z, y + r * h * 0.33, y + 0.09 + r * h * 0.33, o + 0.06, 0x7a4a2a);
-    }
+    for (let r = 0; r < 3; r++) this.q(u - z, u + z, y + r * h * 0.33, y + 0.09 + r * h * 0.33, o + 0.06, 0x7a4a2a);
+    const n0 = this.s.mark();
+    for (let r = 0; r < 3; r++) for (let n = 0; n < 4; n++) { const m = u + (n - 1.5) * z * 0.46, y0 = y + 0.1 + r * h * 0.33; this.g(m - z * 0.17, m + z * 0.17, y0, y0 + h * (0.2 + ((n * 5 + r * 3 + v) % 3) * 0.03), o + 0.03, [...MHE_CLOTH, MHE_GOLD, 0x8a3fa0][(n * 2 + r * 3 + v) % 6]); }
+    this.s.fineFrom(n0);   // (fine: what is too small to see from 110 m, geom.ts)
   }
   // A striped awning over a stretch of front, its valance lit; or, in Lantern Street's quarter, a tiled eave
   // with a row of lanterns under it.
@@ -103,7 +103,7 @@ class MheWall {
     const w = MHE_TRADE[i], c = MHE_BOARD[v % 5], step = Math.min(1.05, (y1 - y0 - 0.5) / w.length), t = 0.15, top = y0 + 0.4 + step * w.length;
     if (step < 0.6) return false;
     this.slab(u - t, u + t, y0, top, 1.35, MHE_GOLD, 7, MHE_GLOW, 0.15);
-    for (const k of [-1, 1]) { const f = this.fin(u + k * t, 0.15, 1.35, k); f.q(0.07, 1.13, y0 + 0.07, top - 0.07, 0.02, c, MHE_GLOW); [...w].forEach((ch, n) => f.word(ch, 0.6, top - 0.2 - step * (n + 0.9), step * 0.74, 0.05, MHE_CREAM, 0.22)); }
+    for (const k of [-1, 1]) { const f = this.fin(u + k * t, 0.15, 1.35, k); f.q(0.07, 1.13, y0 + 0.07, top - 0.07, 0.02, c, MHE_GLOW); const n0 = this.s.mark(); [...w].forEach((ch, n) => f.word(ch, 0.6, top - 0.2 - step * (n + 0.9), step * 0.74, 0.05, MHE_CREAM, 0.22)); this.s.fineFrom(n0); }
     return true;
   }
   // Iron balconies with flowers on them, round u on n floors; or jade ones with lanterns.
@@ -111,7 +111,7 @@ class MheWall {
     for (let i = 0; i < n; i++) {
       const y = from + i * floorH, c = ct ? MHE_JADE : MHE_IRON, o = 1.05;
       this.slab(u - hw, u + hw, y, y + 0.14, o, c); this.slab(u - hw, u + hw, y + 0.9, y + 1.02, o, ct ? MHE_GOLD : c, 1, ct ? MHE_GLOW : -1, o - 0.1);
-      for (let k = 0; k <= 6; k++) this.q(u + (k / 3 - 1) * hw - 0.05, u + (k / 3 - 1) * hw + 0.05, y + 0.14, y + 0.95, o - 0.01, c);
+      const n0 = this.s.mark(); for (let k = 0; k <= 6; k++) this.q(u + (k / 3 - 1) * hw - 0.05, u + (k / 3 - 1) * hw + 0.05, y + 0.14, y + 0.95, o - 0.01, c); this.s.fineFrom(n0);
       for (const e of [-0.5, 0.5]) if (ct) this.bead(u + e * hw, y + 2.1, 0.7, 0.26, 0.64, MHE_RED); else this.g(u + (e - 0.3) * hw, u + (e + 0.3) * hw, y + 0.2, y + 0.62, o + 0.1, MHE_BLOOM[(i + (e > 0 ? 1 : 0) + Math.floor(u)) % 4]);
     }
   }
@@ -186,17 +186,17 @@ const mheOf = (L: number[] = [], side: number, n: number) => { const out: number
 const mheClear = (u: number, h: number, l: number[][]) => l.every(([m, half]) => Math.abs(u - m) > (half ?? 0) + h);
 
 // One street front: its plinth, the awning, the trade's name, a tall sign, and balconies over it. One window
-// of the building shows what it sells and every third has shelves of tins; the rest are plain glass. `up` is the height of the ground floor and of each above it.
+// of the building shows what it sells and one of each front has shelves of tins. The rest are plain glass. `up` is the height of the ground floor and of each above it.
 function mheFront(s: Batch, R: any, f: number, bay: number, top: number, up: [number, number], floors: number, mid = false) {
   const [x0, z0, x1, z1] = R.rect, w = mheWall(s, { x0, z0, x1, z1 }, f), L = w.len, F = R.f, v = R.v, ct = !!R.ct, doors = mheOf(R.d, f, 3), posts = mheOf(R.b, f, 2), trees = mheOf(R.t, f, 2);
   const n = Math.max(1, Math.round(L / bay)), b = L / n, h = Math.floor(hash2(Math.round(R.at![0] + x0), Math.round(R.at![1] + z0), f, 0x4e1) * 60), shut = [...doors, ...(mid ? [[L / 2, 1.4]] : [])], z = Math.min(1.25, b * 0.36), trade = v * 5 % 12;
   for (const [a, e] of mheSpans(0, L, shut.map(([u, q]) => [u, q + 0.3]))) w.slab(a, e, CURB_H, CURB_H + 0.55, 0.1, ct ? 0x9a241c : 0x4a342c, 1);
   const C = Array.from({ length: n }, (_, i) => (i + 0.45) * b).filter((u) => mheClear(u, z * 1.15 + 0.2, shut)), m = Math.floor(C.length / 2);
-  C.forEach((u, i) => { if (i === m && f === F[0]) w.pic(u, CURB_H + 0.78, z * 1.96, 0.09, trade, MHE_GOLD); else if ((i - m) % 3 === 1 || (i - m) % 3 === -2) w.tins(u, CURB_H + 0.68, z, v + i); });
+  C.forEach((u, i) => { if (i === m && f === F[0]) w.pic(u, CURB_H + 0.78, z * 1.96, 0.09, trade, MHE_GOLD); else if (i === m + 1) w.tins(u, CURB_H + 0.68, z, v + i); });
   const e0 = F.includes((f + 3) % 4) ? 0.45 : 0.08, e1 = F.includes((f + 1) % 4) ? 0.45 : 0.08;
   for (const [a, e] of mheSpans(e0, L - e1, posts.map(([u]) => [u, 0.35]))) w.awning(a, e, v + f, ct);
   const y = CURB_H + 4.1, word = MHE_TRADE[trade], lh = Math.min(0.62, (L - 1.4) / word.length / 0.74);
-  if (top > y + 1) { w.slab(0.1, L - 0.1, y, y + 0.95, 0.12, MHE_BOARD[(v + h) % 5], 3, MHE_GLOW); if (lh > 0.3) w.word(word, L / 2, y + 0.47 - lh / 2, lh, 0.15, MHE_GOLD); }
+  if (top > y + 1) { w.slab(0.1, L - 0.1, y, y + 0.95, 0.12, MHE_BOARD[(v + h) % 5], 3, MHE_GLOW); const n0 = s.mark(); if (lh > 0.3) w.word(word, L / 2, y + 0.47 - lh / 2, lh, 0.15, MHE_GOLD); s.fineFrom(n0); }
   const at = [1, L - 1, L * 0.3, L * 0.7].find((u) => mheClear(u, 1, posts) && mheClear(u, 2.6, trees));
   const high = at !== undefined && floors > 2 && w.tall(at, y + 1.1, Math.min(top - 0.6, CURB_H + 14.5), trade, v + h + 2);
   if (floors > 1 && L > 5) {
@@ -236,14 +236,15 @@ function mheRow(R: any, _g: Batch, s: Batch) {
   mheRoof(s, r, top, v, [f]);
   const w = mheWall(s, r, f), L = w.len, bays = Math.max(1, Math.round(L / 3.4)), dc = Math.floor(bays / 2), door = (dc + 0.5) / bays * L, y = CURB_H + 2.85;
   w.slab(door - 1.1, door + 1.1, y, y + 0.32, 0.85, R.ct ? MHE_RED : MHE_STONE);
-  for (const e of [-1, 1]) {
+  const n0 = s.mark(); for (const e of [-1, 1]) {
     const [x, , z] = w.at(door + e * 0.98, 0, 0.28);
     if (R.ct) mheBead(s, x, y - 0.62, z, 0.26, 0.7, MHE_RED); else mheGas(s, x, y - 0.95, z, 0.2, w);
   }
+  s.fineFrom(n0);
   for (let i = 0; i < bays; i++) if (i !== dc) {
     const u = (i + 0.5) / bays * L, c = MHE_BLOOM[(v + i) % 4];
     if (v % 3 === 0 && i === (dc ? 0 : 1)) w.pic(u, CURB_H + 1.0, 1.9, 0.1, 12 + (v / 3 + side) % 6, MHE_STONE, 0.14);
-    w.slab(u - 1, u + 1, CURB_H + 0.45, CURB_H + 0.72, 0.32, 0x4a3426, 5); if (!DC.plan?.climate?.snowCover) for (let k = 0; k < 4; k++) w.g(u - 0.98 + k * 0.5, u - 0.52 + k * 0.5, CURB_H + 0.7, CURB_H + 0.92 + (k % 2) * 0.08, 0.3, k % 2 ? c : 0x6fae3a);
+    w.slab(u - 1, u + 1, CURB_H + 0.45, CURB_H + 0.72, 0.32, 0x4a3426, 5); const n1 = s.mark(); if (!DC.plan?.climate?.snowCover) for (let k = 0; k < 4; k++) w.g(u - 0.98 + k * 0.5, u - 0.52 + k * 0.5, CURB_H + 0.7, CURB_H + 0.92 + (k % 2) * 0.08, 0.3, k % 2 ? c : 0x6fae3a); s.fineFrom(n1);
   }
   for (let i = 0; i < bays; i++) if (floors > 1) { const u = (i + 0.5) / bays * L; w.g(u - 0.82, u + 0.82, CURB_H + 3.7, CURB_H + 4.05, 0.28, MHE_BLOOM[(v + i + 1) % 4]); }
   // (One gable end in three that a cross street looks at.)
