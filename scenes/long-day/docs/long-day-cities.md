@@ -466,7 +466,10 @@ street has a painted picture on it. Its drawing is in `src/city-port/gray-haven-
 1. **Pictures.** There are 17 of them, such as a lobster, a puffin, a skipper in a sou'wester and a cat with a
    fish. They hang 1 to 3 m up, since a camera at a kerb sees little above that, and they are lit after dark.
    The script gives each place the picture whose like is farthest away, and keeps clear of the doors. The
-   pictures are not drawn while a block's doors are worked out (`DOOR_SPOTS`), so no door moves.
+   pictures are not drawn while a block's doors are worked out (`DOOR_SPOTS`), so no door moves. A stand at a
+   kerb, such as a bait shack or a container, has one over its window and one on each end, and the stair tower
+   on a garage's roof has four. More than 110 m away a chunk is drawn with the pictures' lit boards alone, and
+   without its nets, pots and shoals (`Batch.fineFrom` in `src/geom.ts`).
 2. **Docks.** Every shut door has a picture. A working door has a flat sign from the painted panel, which lies
    behind the dark doorway that `src/dockfx.ts` draws as the door opens. A shoal of fish runs along the
    platform's face. A dock's yard is kept empty, since any of its bays may take a truck, and the script stops
@@ -476,9 +479,8 @@ street has a painted picture on it. Its drawing is in `src/city-port/gray-haven-
    Walk on 1st St has the ribs alone, and the Fish Market on 2nd St has mostly fish.
 4. **On the ground.** Boats on props, nets on racks, stacks of lobster pots and rocking harbour buoys stand
    where the pavements and the ground behind them are free. Shoals of fish are painted on the pavements.
-   A street that none of the recorded drives takes is a quiet one (`gryQuiet` in the script). It has no
-   boats, racks or shoals, at most one pot or buoy at each kerb and at most two pictures on a wall, because
-   such streets are mostly drawn from far off as the truck comes into town.
+   A street that none of the recorded drives takes has no boats or racks, because it is mostly drawn from far
+   off as the truck comes into town.
 5. **Landmarks.** A lighthouse with a turning beam and two trawlers on cradles stand on roofs. Their sites are
    the ones that the truck's recorded drives (`tools/dress/kit.ts` `use`) have most often in plain sight.
 6. **The backdrop.** Lighthouses, trawlers, whales' tails and skippers stand in the mist at the ends of the

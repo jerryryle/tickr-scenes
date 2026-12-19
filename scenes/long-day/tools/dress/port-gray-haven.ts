@@ -5,10 +5,13 @@
 import { dresser } from "./kit.ts";
 import type { Place } from "./kit.ts";
 import { kerbDoors } from "../../src/city.ts";
-import { frontRect } from "../../src/citykit.ts";
-import type { DockLayout } from "../../src/facilities.ts";
+import { frontRect, standBox } from "../../src/citykit.ts";
+import { GARAGE_DOOR } from "../../src/facilities.ts";
+import type { DockLayout, StandLayout } from "../../src/facilities.ts";
+import { GARAGE_H } from "../../src/route.ts";
 import { BAY } from "../../src/facade.ts";
 import { frameApply } from "../../src/placed.ts";
+import { frontPt } from "../../src/shapes.ts";
 import { GRY_MARKS } from "../../src/city-port/gray-haven-dress.ts";
 import { GRY_ON } from "../../src/city-port/gray-haven-art.ts";
 
@@ -70,8 +73,6 @@ const gryKind = (x: number, z: number, n = 17) => {
   gryPlaced[best].push([x, z]);
   return best;
 };
-// A street that none of the recorded drives takes has fewer pieces, since they cost most in the views of the whole town.
-const gryQuiet = (id: number) => !U.streets.get(id);
 let gryPics = 0, gryWalls = 0;
 D.cap = 15_000;
 for (const q of gryBoxes) {
@@ -83,18 +84,40 @@ for (const q of gryBoxes) {
     const others = (gryIn.get(q.block) ?? []).filter((e) => e !== q), shut = (u: number, o: number) => { const [a, c] = P(u, o); return others.some((e) => e.face(a, c)); };
     const open = (u: number) => { for (let o = 0.6; o < 21; o += 1.4) { if (shut(u, o)) return false; if (!G.blockAt(...P(u, o))) return true; } return false; };
     if (![-0.3, 0, 0.3].some((k) => open(along * k)) || !D.fits(x, z)) continue;
-    const [sx, sz] = P(0, 8), few = q.use === 1 || gryQuiet(D.streetNear(sx, sz).id);
     // (A house's front door is the middle bay of its front: facade.ts facadeBox.)
     const gaps: [number, number][] = doors.flatMap((d) => { const dx = d!.x - x, dz = d!.z - z, u = Math.cos(rot) * dx - Math.sin(rot) * dz, o = -(Math.sin(rot) * dx + Math.cos(rot) * dz); return Math.abs(o) < 2 ? [[u, d!.half + 0.45] as [number, number]] : []; });
     if (side === q.front && (q.use === 1 || q.use === 3)) { const bays = Math.max(1, Math.round(along / BAY)); gaps.push([along / 2 - (Math.floor(bays / 2) + 0.5) / bays * along, along / bays / 2 + 0.1]); }
     const low = q.use === 1 && q.top < 4, size = low ? 1.7 : q.use === 1 ? 2.1 : q.use === 0 ? 2.5 : 3, y = low ? 1.15 : q.use > 1 ? 2.05 : q.use ? 1.75 : 1.9, pics: number[][] = [];
     for (const w of q.use === 1 ? [size, size * 0.75, size * 0.58] : [size, size * 0.75]) for (let u = -along / 2 + w / 2 + 0.35; u <= along / 2 - w / 2 - 0.35; u += 0.4) {
       if (pics.some((p) => Math.abs(p[0] - u) < (p[3] + w) / 2 + (q.use === 1 ? 1.2 : 1.7)) || gaps.some(([a, h]) => Math.abs(a - u) < h + w / 2 + 0.15) || [-w / 2, 0, w / 2].some((e) => shut(u + e, 0.4)) || !open(u)) continue;
-      if (few && pics.length > 1) break;
+      if (q.use === 1 && pics.length > 1) break;
       const [a, c] = P(u, 0), k = gryKind(a, c); pics.push([cm(u), k, GRY_ON[k][Math.floor(D.rand(a, c, 3) * GRY_ON[k].length)], cm(w), y]); gryPics++;
     }
     const v = Math.floor(D.rand(x, z, 7) * 400), roofed = q.use === 0 && side === q.front && along > 5.5, high = D.topAt(...P(0, -1.2)), plain = !roofed || v % 4 === 3 || high > q.top + 0.8;
     D.addToBlock(q.block, "gryWall", [x, z, rot], { w: cm(along), top: cm(q.top), use: q.use === 0 && plain ? 4 : q.use, pics, v }); gryWalls++;
+  }
+}
+// One picture, `w` wide, on a wall in a block side's frontage frame: the wall is at (a, n) and faces (da, dn), and
+// the picture hangs `off` clear of it with its middle `y` over the pavement.
+const gryHang = (block: number, at: Place, side: number, a: number, n: number, da: number, dn: number, off: number, w: number, y: number) => {
+  const [x0, z0] = frontPt(side, a, n), [x1, z1] = frontPt(side, a + da, n + dn), lx = x1 - x0, lz = z1 - z0;
+  const [x, z] = frameApply({ ox: at[0], oz: at[1], rot: at[2] }, x0 + lx * off, z0 + lz * off), k = gryKind(x, z); gryPics++;
+  D.addToBlock(block, "gryWall", [cm(x), cm(z), at[2] + Math.atan2(-lx, -lz)], { w: cm(w), top: 3, use: 2, pics: [[0, k, GRY_ON[k][0], cm(w), y]], v: 0 });
+};
+for (const b of D.blocks) for (const r of [...b.recipes]) {
+  const at = r.at as Place;
+  // A stand at a kerb, such as a bait shack or a container, has a painted shutter over its window and a picture on
+  // each end. The truck stops right beside one. (A forklift's container has doors for a front: districts.ts buildStand.)
+  if (r.k === "stand") {
+    const L = r.L as StandLayout, { a0, a1, n0, n1 } = standBox(L), box = L.stand === "container", mid = (n0 + n1) / 2, end = Math.min(2.4, n1 - n0 - 0.6);
+    const wide = (kerbDoors(D.plan, b.b.kx, b.b.kz)[L.side]?.half ?? 0) > 0.6;
+    if (!(box && L.forklift)) gryHang(b.id, at, L.side, box ? 27.8 : wide ? 27.35 : 27, n0, 0, -1, 0.12, box ? 2 : wide ? 1.2 : 1.7, 1.5);
+    for (const f of [-1, 1]) gryHang(b.id, at, L.side, f < 0 ? a0 : a1, mid, f, 0, 0.06, end, 1.6);
+  }
+  // The stair tower on a garage's roof has one on either side of its door and one on each end (garage.ts buildGarage).
+  if (r.k === "garage") for (const f of [-1, 1]) {
+    gryHang(b.id, at, r.side as number, GARAGE_DOOR[0] + f * 1.83, GARAGE_DOOR[1], 0, -1, 0, 1.9, GARAGE_H + 1.5);
+    gryHang(b.id, at, r.side as number, GARAGE_DOOR[0] + f * 3, 41.1, f, 0, 0, 1.3, GARAGE_H + 1.5);
   }
 }
 for (const b of D.blocks) for (const r of [...b.recipes]) {
@@ -154,7 +177,6 @@ const gryPits: [number, number][] = [];
 for (const l of D.streetRecipes.values()) for (const r of l) if (r.k === "pit" || (r.k === "tree" && r.pit)) { const at = r.at ?? [(r.t as number[])[0] * 60, (r.t as number[])[1] * 60, 0]; gryPits.push(frameApply({ ox: at[0], oz: at[1], rot: at[2] }, r.x as number, r.z as number)); }
 let gryFish = 0;
 for (const b of D.blocks.filter((q) => q.b.inCity && !q.b.water)) for (const f of b.b.faces) {
-  if (gryQuiet(f >> 1)) continue;
   const [a0, a1] = D.span(f), kerb = G.streets[f >> 1].kerb;
   for (let a = a0 + 4; a < a1 - 3.5; a += 8.5) {
     const at = [0, 1.6, -1.6, 3].map((d) => D.onFace(f, a + d, kerb / 2)).find(([x, z]) => !gryPits.some((p) => Math.hypot(p[0] - x, p[1] - z) < 3.1));
