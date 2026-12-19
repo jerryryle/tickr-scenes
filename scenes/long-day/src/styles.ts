@@ -70,9 +70,9 @@ export interface CityStyle {
   // an eighth. Over 0.5 counts as fog, and the streetlights come on.
   mist?: (hour: number) => number;
   // How its parking garages look (garage.ts): the usual one, with cars in most of its bays, where left
-  // out; "few" has about half as many cars; "scene" has the city's own low scene on the roof and
-  // screened ground floor (citydress.ts CityDress `garage`), and three cars.
-  garage?: "few" | "scene";
+  // out; "few" has about half as many cars and "none" has none; "scene" has the city's own low scene on
+  // the roof and screened ground floor (citydress.ts CityDress `garage`), and three cars.
+  garage?: "few" | "none" | "scene";
 }
 
 // What one city may change of its style (docs/long-day-cities.md, "A city's own dressing"). It holds
