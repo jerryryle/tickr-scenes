@@ -297,15 +297,16 @@ function rrkDockAt(s: Batch, L: DockLayout) {
   const y = DOCK_PLATFORM + dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = Math.round(L.look * 99);
   const at = (a: number, y: number, n: number): RrkP => { const [x, z] = frontPt(L.side, a, n); return [x, y, z]; };
   [0xa8452a, 0xe8b484, 0xc65a33].forEach((c, i) => fspan(s, L.side, L.a0 + 0.5, L.a1 - 0.5, y + 1.02 + i * 0.4, y + 1.42 + i * 0.4, L.wall - 0.066, L.wall + 0.02, c));   // (proud of the posts on some walls, and its back inside the wall)
+  const free = L.bays.findIndex((_, i) => !used.includes(i));
   L.bays.forEach((b, i) => {
     const P = (u: number, y: number, d: number) => at(b + dw - u, DOCK_PLATFORM + 0.02 + y, L.wall - 0.12 - d), h = Math.min(dockDoorH(L) - 0.5, dw * 1.12);
-    if (!used.includes(i)) rrkMural(s, P, dw * 2, dockDoorH(L), i + v, -1);   // (the dock's lamps light it)
-    else s.quad(P(0.06, 0.3, 0), P(dw * 2 - 0.06, 0.3, 0), P(dw * 2 - 0.06, 0.3 + h, 0), P(0.06, 0.3 + h, 0), 0xffffff, panelTile("desert-red-rock", "lit", (v + i) % 4));
+    if (i === free) rrkMural(s, P, dw * 2, dockDoorH(L), i + v);
+    else if (free < 0 && i === used[0]) s.quad(P(0.06, 0.3, 0), P(dw * 2 - 0.06, 0.3, 0), P(dw * 2 - 0.06, 0.3 + h, 0), P(0.06, 0.3 + h, 0), 0xffffff, panelTile("desert-red-rock", "lit", (v + i) % 4));
   });
-  // (Along a wall at `a` that faces side e: pictures w by h from n0 in to n1, `y0` up.)
-  const row = (a: number, e: number, n0: number, n1: number, w: number, h: number, y0: number) => { for (let n = n0, i = v; n + w < n1; n += w + 1.6, i++) rrkFramed(s, (u, y, d) => at(a + e * d, y0 + y, e < 0 ? n + u : n + w - u), w, h, i % RRK_KINDS, i); };
-  if (!L.deep) row(L.a1, -1, 3, L.edge - 0.8, 4.8, 2.4, CURB_H + 1);
-  for (const e of L.deep ? [-1, 1] : [-1]) row(e < 0 ? L.a0 : L.a1, e, L.wall + 1, 38, 3.4, 1.9, CURB_H + 0.5);
+  // (On a wall at `a` that faces side e: one picture w by h from n0 in, where it ends before n1, `y0` up.)
+  const hang = (a: number, e: number, n0: number, n1: number, w: number, h: number, y0: number) => { if (n0 + w < n1) rrkFramed(s, (u, y, d) => at(a + e * d, y0 + y, e < 0 ? n0 + u : n0 + w - u), w, h, v % RRK_KINDS, v); };
+  if (!L.deep) hang(L.a1, -1, 3, L.edge - 0.8, 4.8, 2.4, CURB_H + 1);
+  for (const e of L.deep ? [-1, 1] : [-1]) hang(e < 0 ? L.a0 : L.a1, e, L.wall + 1, 38, 3.4, 1.9, CURB_H + 0.5);
   for (const [a, k] of [[L.a0, 1], [L.a1, -1]]) {
     fspan(s, L.side, Math.min(a, a + k * 0.5), Math.max(a, a + k * 0.5), DOCK_PLATFORM, y + 2.4, L.wall - 0.3, L.wall - 0.003, RRK_STONE[1]);
     const [x, , z] = at(a + k * 0.25, 0, L.wall - 0.55); rrkLantern(s, x, y - 0.1, z, 1.1);
@@ -399,21 +400,19 @@ export const RRK_DRESS: CityDress = {
           rrkSlab(s, x - h + 0.05, x + h - 0.05, CURB_H, CURB_H + 0.66, t.z0 - 0.18, t.z0, RRK_STONE[k + 1], false); rrkSlab(s, x - h, x + h, CURB_H + 0.66, CURB_H + 0.76, t.z0 - 0.24, t.z0, 0xe8b484);
           if (k > 0 || side > 3.5) rrkLantern(s, x, CURB_H + 2.85, t.z0 - 0.6, 0.95);
           const h2 = hash2(Math.round(x * 10), Math.round(t.z1 * 10), k, 7);
-          if (side > 2.6 && h2 < 0.8) rrkPicture(s, x, CURB_H + 1, t.z0, Math.min(2.9, side - 0.9), 1.5, kind(x), Math.round(x * 7 + t.z1));   // (a picture in most windows, as in a gallery's)
+          if (side > 2.6 && h2 < 0.5 && k < 0 === door - t.x0 >= t.x1 - door) rrkPicture(s, x, CURB_H + 1, t.z0, Math.min(2.9, side - 0.9), 1.5, kind(x), Math.round(x * 7 + t.z1));   // (a picture in one window of every other shop)
         }
         return;
       }
-      // (Pictures at eye level: along a works' wall, on every other bay of a tower's lobby, and one beside a house's door.)
+      // (One picture at eye level, on the longer side of a works' or a tower's door. A house has none.)
       if (r.use === "house") {
         const own = t.x1 - w * (Math.floor(bays / 2) + 0.5) / bays, left = own - t.x0 > t.x1 - own, half = (left ? own - t.x0 : t.x1 - own) / 2, pw = Math.min(2.2, 2 * half - 2.3);
-        const x = left ? t.x0 + half + 0.25 : t.x1 - half + 0.1;
-        if (pw > 1.3) rrkPicture(s, x, CURB_H + 1, t.z0, pw, 1.45, kind(x), Math.round(rnd() * 99));
+        if (pw > 1.3) rnd();   // (keeps the draws after it, of the chimney, as they were)
       } else {
-        // (As many as fit between each end of the wall and its door.)
         const big = r.use === "works" ? 5.4 : 2.8;
         for (const [a, b] of [[t.x0 + 0.8, door - 1.7], [door + 1.7, t.x1 - 0.8]]) {
           const n = Math.max(1, Math.floor((b - a + 1.6) / (big + 1.6))), pw = Math.min(big, b - a - 0.4);
-          if (pw > 1.5) for (let i = 0; i < n; i++) { const x = a + (b - a) * (i + 0.5) / n; rrkPicture(s, x, CURB_H + 1, t.z0, pw, Math.min(r.use === "works" ? 2.5 : 1.9, pw * 0.8), kind(x), i + Math.round(rnd() * 99)); }
+          if (pw > 1.5) for (let i = 0; i < n; i++) { const x = a + (b - a) * (i + 0.5) / n, seed = i + Math.round(rnd() * 99); if (i === 0 && a > door === t.x1 - door > door - t.x0) rrkPicture(s, x, CURB_H + 1, t.z0, pw, Math.min(r.use === "works" ? 2.5 : 1.9, pw * 0.8), kind(x), seed); }
         }
       }
       if (rnd() < 0.4) s.box(t.x0 + 1.5, t.top + 0.9, (t.z0 + t.z1) / 2, 1.1, 2.2, 1.1, RRK_STONE[1]);

@@ -430,13 +430,14 @@ Red Rock is a canyon town built among red rock, and the rock is its light after 
    Canyon Road at its crest. Fins and hoodoos stand along the rim roads and round each butte.
 3. **The buildings** get a porch with an amber edge at each shop, red stone at the corners, chimneys and
    copper lanterns. These are trim. A dock's pieces are a recipe in the dock's own frame (`rrkDock`),
-   since a dock's chunk can be too full for trim. It paints bands of rock over the doors, a canyon
-   (`rrkMural`) on each door that no truck uses and a trail sign's picture on each of the others, and
-   hangs pictures on the shop's wall beside a shallow dock.
-4. **The pictures** (`rrkPicture`) hang from 1 to 3 m up, where the camera looks at a kerb stop, and glow
-   after dark. There are seven designs, and `rrkKind` gives neighbours on one wall or along one front
-   different ones. The trim puts them on the fronts of shops, houses, works and towers. The script puts them on the side walls that show to a street (`rrkPanel`), since trim cannot
-   tell which those are.
+   since a dock's chunk can be too full for trim. It paints bands of rock over the doors and a canyon
+   (`rrkMural`) on one door that no truck uses. A dock whose every door is used has a trail sign's picture
+   on one of them. One picture hangs on the shop's wall beside a shallow dock, and one on each end wall.
+4. **The pictures** (`rrkPicture`) hang from 1 to 3 m up and glow from dusk on (the look's `glow`). There are
+   seven designs, and `rrkKind` gives neighbours on one wall or along one front different ones. A wall has
+   at most one, and no house has any. The trim hangs them on the fronts of every other shop, of works and
+   of towers. The script hangs them on the side walls that show to a street (`rrkPanel`), since trim
+   cannot tell which those are.
 5. **The skyline** is three rows of mesas. The nearest row, its spires and its arches have lit
    faces in the backdrop's `glow` batch (`BackdropKit`), which comes up with the night. The skyline fades
    in fog.
@@ -444,7 +445,8 @@ Red Rock is a canyon town built among red rock, and the rock is its light after 
    signals, since in any other tile that mesh would be a draw call more.
 7. **The balloons** are three hot-air balloons, each rising and sinking over its own field
    (`RRK_FIELDS_AT`) and glowing after dark. They are the town's only movers.
-8. **The land** is red round the town, by the look's `townGround` in the season's shade. It gives way in
+8. **The land** is red round the town, by the look's `townGround` in the season's shade,
+   in patches of two tones. It gives way in
    patches to the desert's own sand across the ring of countryside (`buildOutskirts`), so there is no
    line where the country road's land begins.
 

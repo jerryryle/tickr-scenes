@@ -91,19 +91,20 @@ for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(
   }
 }
 // ---- on the side walls ---------------------------------------------------------------------------
-// A building at a corner, or beside an open lot, shows its side to the street. Each such wall has a
-// picture or two at eye level, the first toward its own street.
+// A building at a corner, or beside an open lot, shows its side to the street. Each such wall has one
+// picture at eye level, toward its own street. A house has none.
 const rrkdOpen = (x: number, z: number) => D.topAt(x, z) <= D.plan.ground.at(x, z) + 1.5;
 for (const b of D.blocks) for (const r of b.recipes) {
-  if (r.k !== "lotBuilding" || !r.at) continue;
+  if (r.k !== "lotBuilding" || !r.at || r.use === "house") continue;
   const [x0, z0, x1, z1] = r.rect as number[], [ox, oz, rot] = r.at, base = recipeLift(D.plan, b.b, r), big = r.use === "works", w = big ? 5.4 : 2.8, h = big ? 2.5 : 1.7;
   for (const side of [-1, 1]) {
     const P = (out: number, z: number) => frameApply({ ox, oz, rot }, side < 0 ? x0 - out : x1 + out, z);
-    for (let i = 0, z = z0 + w / 2 + 0.9; i < 2 && z + w / 2 + 0.5 < z1; i++, z += w + 2.6) {
+    for (let z = z0 + w / 2 + 0.9, hung = false; !hung && z + w / 2 + 0.5 < z1; z += w + 2.6) {
       const reach = [2, 4, 6, 8, 10, 12, 14, 16, 18].find((o) => { const [x, y] = P(o, z); return rrkdNearRoad(x, y, 0); });
       if (!reach || ![0.8, ...[2, 4, 6, 8, 10, 12, 14, 16, 18].filter((o) => o < reach)].every((o) => rrkdOpen(...P(o, z)))) continue;
       const [x, y] = P(0.005, z), up = base - D.plan.ground.at(x, y);
       rrkdLand("rrkPanel", [x, y, rot - side * Math.PI / 2], { w, h, y: Math.round((up + CURB_H + 1) * 100) / 100, kind: rrkKind(x, y, rot - side * Math.PI / 2) });
+      hung = true;
     }
   }
 }

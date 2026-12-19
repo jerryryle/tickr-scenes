@@ -20,6 +20,7 @@ export const RRK_LOOK: CityLook = {
   weather: { overcast: 0.3, rain: 0.5, fog: 0 },
   street: { asphalt: 0x38302f, sidewalk: 0xc79a78, curb: 0xe0bd98, concrete: 0x9a7a66, pole: 0x4a3028, path: 0xd8a47c, trunk: 0x6a4a38, plaza: 0xcf9d78 },
   sky: 0x1464c4, backdropColor: 0x9a4a34, neon: 0.12,
+  glow: (h) => h > 12 ? Math.min(0.8, Math.max(0, (h - 18) / 2)) : 0,   // (its lanterns and paintings come up from 18.0, before the sun is down)
 };
 
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
