@@ -281,7 +281,7 @@ function sclDock(r: Recipe, _g: Batch, s: Batch) {
   });
   const sign = (a: number, n: number, y: number, w: number, h: number, k: SclPic) => { const [x, z] = at(a, n); sclPic(s, x, y, z, nx, nz, w, h, k, true); };
   const y = P + (r.can ? 5.2 : H + 0.9), h = Math.min(3.3, top - y - 0.5);
-  if (r.can) sign(L.a0 + 3.8, L.edge - 0.56, P + 4, 6.6, 1.4, "name"); else if (h > 1.2) sign(L.a0 + h * 2.36 + 0.5, L.wall - 0.21, y, h * 4.72, h, "name");
+  if (r.can) sign(L.a0 + 3.8, L.edge - 0.56, P + 4, 6.6, 1.4, "name"); else if (h > 1.2) sign(L.a0 + h * 1.925 + 0.5, L.wall - 0.21, y, h * 3.85, h, "name");   // (clear of the dock's own sign, in the middle)
   if (r.sea && h > 1.2) sign(L.a1 - h * 1.925 - 0.5, L.wall - 0.21, y, h * 3.85, h, "sea");
 }
 // A chapel: a vaulted nave with a bell gable over its door, and a blue dome behind. It faces local -z.
