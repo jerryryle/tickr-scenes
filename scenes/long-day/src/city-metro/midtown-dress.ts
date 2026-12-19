@@ -417,19 +417,15 @@ function midOver(b: Batch, R: any, lit: boolean) {
   }
 }
 // ---- the chorus line ----------------------------------------------------------------------------
-// A dancer about 5 m tall in a top hat and tails, her kicking leg a copy of its own, both flat, facing along x.
+// A dancer about 5 m tall in a top hat and tails, facing along x, her kicking leg a copy of its own. Both are
+// solid, since the truck drives past them and stops beside them.
 const MID_CHORUS_STEP = 2.75, MID_STAGE_Y = 0.9;
-function midDancer(b: Batch) {
-  for (const k of [-1, 1]) {
-    const w = new MidWall(b, 0, 0, 0, -k, 1), q = (o: number, c: number, p: number[]) => w.shape(0, 0, 1, o + 0.04, p, c);
-    q(0, 0xffc9a0, [-0.2, 0, 0.2, 0, 0.2, 2.4, -0.2, 2.4]); q(0.02, MID_RED, [-0.5, 2.2, 0.5, 2.2, 0.42, 3.9, -0.42, 3.9]);
-    for (const e of [-1, 1]) q(0.01, MID_GOLD, [e * 0.36, 3.85, e * 1.35, 3.5, e * 1.35, 3.25, e * 0.36, 3.45]);
-    w.shape(0, 4.35, 0.42, 0.06, MID_HUB, 0xffc9a0); q(0.06, MID_GOLD, [-0.62, 4.62, 0.62, 4.62, 0.62, 4.75, -0.62, 4.75]); q(0.05, MID_GOLD, [-0.36, 4.75, 0.36, 4.75, 0.42, 5.4, -0.42, 5.4]);
-  }
-}
-function midLeg(b: Batch) {   // (it hangs from its hip at the origin and swings about x)
-  for (const k of [-1, 1]) { const w = new MidWall(b, 0, 0, 0, -k, 1); w.shape(0, 0, 1, 0.1, [-0.2, 0, 0.2, 0, 0.16, -2.2, -0.16, -2.2], 0xffc9a0); w.shape(0, 0, 1, 0.12, [-0.2, -1.95, 0.2, -1.95, 0.3, -2.4, -0.3, -2.4], MID_RED); }
-}
+const midBoxes = (b: Batch, l: number[][]) => { b.aux.set(0, 0, -6); for (const [x, y, w, h, d, c] of l) b.box(x, y, 0, d, h, w, c); };   // (x ahead, y, wide, high, deep, colour)
+const midDancer = (b: Batch) => midBoxes(b, [
+  [0, 1.2, 0.4, 2.4, 0.36, 0xffc9a0], [0, 3.05, 0.92, 1.7, 0.6, MID_RED], [0, 3.62, 2.7, 0.26, 0.24, MID_GOLD],
+  [0, 4.28, 0.72, 0.78, 0.66, 0xffc9a0], [0, 4.7, 1.24, 0.14, 1.1, MID_GOLD], [0, 5.08, 0.76, 0.66, 0.7, MID_GOLD],
+]);
+const midLeg = (b: Batch) => midBoxes(b, [[0.22, -1, 0.36, 2, 0.34, 0xffc9a0], [0.24, -2.15, 0.46, 0.5, 0.46, MID_RED]]);   // (it hangs from its hip at the origin and swings about x)
 
 function* midListed(plan: CityPlan, k: string): Generator<Recipe> {
   for (const l of [...plan.contents!.blocks.values(), ...plan.contents!.streets.values()]) for (const r of l) if (r.k === k) yield r;
@@ -441,11 +437,11 @@ export const MID_DRESS: CityDress = {
   markReach: 1400,
   marks: (plan) => [...midListed(plan, "midGate")].map((r, i) => ({ name: `${["curtain", "chorus", "prop"][r.kind as number]} ${r.v} ${i}`, at: r.at!, draw: (b) => midOver(b, r, false), lights: (b) => midOver(b, r, true) })),
   movers: (plan) => {
-    const G = [...midListed(plan, "midGate")], line = (r: Recipe, n: number, turn: number, y: number, size: number, face = 0) => Array.from({ length: n }, (_, j) => {
-      const [x, z, a] = r.at!, rot = a + turn, u = (j - (n - 1) / 2) * MID_CHORUS_STEP * size; return { j, x: x + Math.sin(rot) * u, z: z + Math.cos(rot) * u, yaw: rot + face, y, size };
+    const G = [...midListed(plan, "midGate")], line = (r: Recipe, n: number, turn: number, y: number, size: number) => Array.from({ length: n }, (_, j) => {
+      const [x, z, a] = r.at!, rot = a + turn, u = (j - (n - 1) / 2) * MID_CHORUS_STEP * size; return { j, x: x + Math.sin(rot) * u, z: z + Math.cos(rot) * u, yaw: rot, y, size };
     });
-    const C = [...G.filter((r) => r.kind === 1).flatMap((r) => line(r, 5, 0, MID_GATE_Y + 1.6, 1)), ...[...midListed(plan, "midTrio")].flatMap((r) => line(r, 3, Math.PI / 2, MID_STAGE_Y, 0.75, 0.7))], B = G.filter((r) => r.kind === 2).slice(0, 3);
-    // (The line bobs together, and the kick runs along it. The dancers are flat, so those beside a road turn to face the near lane.)
+    const C = [...G.filter((r) => r.kind === 1).flatMap((r) => line(r, 5, 0, MID_GATE_Y + 1.6, 1)), ...[...midListed(plan, "midTrio")].flatMap((r) => line(r, 3, Math.PI / 2, MID_STAGE_Y, 0.75))], B = G.filter((r) => r.kind === 2).slice(0, 3);
+    // (The line bobs together, and the kick runs along it.)
     return [
       ...[midDancer, midLeg].map((draw, leg) => ({ n: C.length, reach: 200, draw, pose(t: number, i: number, p: MoverPose) {
         const d = C[i], k = Math.max(0, Math.sin((t * 0.55 - d.j * 0.09) * 2 * Math.PI));
