@@ -297,7 +297,8 @@ function rrkDockAt(s: Batch, L: DockLayout) {
   const y = DOCK_PLATFORM + dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = Math.round(L.look * 99);
   const at = (a: number, y: number, n: number): RrkP => { const [x, z] = frontPt(L.side, a, n); return [x, y, z]; };
   [0xa8452a, 0xe8b484, 0xc65a33].forEach((c, i) => fspan(s, L.side, L.a0 + 0.5, L.a1 - 0.5, y + 1.02 + i * 0.4, y + 1.42 + i * 0.4, L.wall - 0.066, L.wall + 0.02, c));   // (proud of the posts on some walls, and its back inside the wall)
-  const free = L.bays.findIndex((_, i) => !used.includes(i));
+  // (The canyon is on the unused door nearest one that trucks use, where the camera looks.)
+  const gap = (i: number) => used.includes(i) ? Infinity : Math.min(...used.map((u) => Math.abs(u - i))), near = L.bays.reduce((m, _, i) => gap(i) < gap(m) ? i : m, 0), free = used.includes(near) ? -1 : near;
   L.bays.forEach((b, i) => {
     const P = (u: number, y: number, d: number) => at(b + dw - u, DOCK_PLATFORM + 0.02 + y, L.wall - 0.12 - d), h = Math.min(dockDoorH(L) - 0.5, dw * 1.12);
     if (i === free) rrkMural(s, P, dw * 2, dockDoorH(L), i + v);
