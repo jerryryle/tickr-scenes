@@ -150,14 +150,15 @@ function mheBead(s: Batch, x: number, y: number, z: number, r: number, h: number
   for (let i = 0; i < 4; i++) { const [ax, az] = K[i], [bx, bz] = K[(i + 1) % 4]; for (const k of [-1, 1]) s.tri(x + ax, y, z + az, x + bx, y, z + bz, x, y + k * h / 2, z, c, [ax + bx, k * r * 0.6, az + bz], true); }
   s.aux.set(0, 0, -1);
 }
-// A four-sided gas lantern, 2k across its top, its foot at y.
-function mheGas(s: Batch, x: number, y: number, z: number, k: number) {
+// A four-sided gas lantern, 2k across its top, its foot at y. One on a wall `w` has no pane towards the wall
+// and no iron foot, which is 5 cm tall there.
+function mheGas(s: Batch, x: number, y: number, z: number, k: number, w?: MheWall) {
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 2 + Math.PI / 4, b = a + Math.PI / 2, P = (t: number, r: number, h: number): MhePt => [x + Math.cos(t) * r * k * 1.41, y + h * k, z + Math.sin(t) * r * k * 1.41];
-    s.quad(P(b, 0.6, 0), P(a, 0.6, 0), P(a, 1, 2), P(b, 1, 2), 0xffd98a, MHE_GLOW);
+    if (!w || Math.sin(a + 0.78) * w.dx - Math.cos(a + 0.78) * w.dz > -0.5) s.quad(P(b, 0.6, 0), P(a, 0.6, 0), P(a, 1, 2), P(b, 1, 2), 0xffd98a, MHE_GLOW);
     s.tri(...P(a, 1.15, 2), ...P(b, 1.15, 2), x, y + 2.8 * k, z, MHE_IRON, [Math.cos(a + 0.78), 1, Math.sin(a + 0.78)]);
   }
-  s.box(x, y - 0.1 * k, z, k, 0.25 * k, k, MHE_IRON);
+  if (!w) s.box(x, y - 0.1 * k, z, k, 0.25 * k, k, MHE_IRON);
 }
 
 // ---- roofs --------------------------------------------------------------------------------------
@@ -259,7 +260,7 @@ function mheRow(R: any, _g: Batch, s: Batch) {
   w.slab(door - 1.1, door + 1.1, y, y + 0.32, 0.85, R.ct ? MHE_RED : MHE_STONE);
   for (const e of [-1, 1]) {
     const [x, , z] = w.at(door + e * 0.98, 0, 0.28);
-    if (R.ct) mheBead(s, x, y - 0.62, z, 0.26, 0.7, MHE_RED); else mheGas(s, x, y - 0.95, z, 0.2);
+    if (R.ct) mheBead(s, x, y - 0.62, z, 0.26, 0.7, MHE_RED); else mheGas(s, x, y - 0.95, z, 0.2, w);
   }
   for (let i = 0; i < bays; i++) if (i !== dc) {
     const u = (i + 0.5) / bays * L, p = R.ct && (v + i) % 2 ? (v * 5 + i) % 12 : 12 + (v * 5 + i) % 6, c = MHE_BLOOM[(v + i) % 4];
