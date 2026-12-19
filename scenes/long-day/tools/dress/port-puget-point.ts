@@ -67,7 +67,7 @@ function pugTreeAt(r: any) {
 for (const b of D.blocks) b.recipes.forEach(pugTreeAt);
 for (const l of D.streetRecipes.values()) l.forEach(pugTreeAt);
 for (const t of [...pugTrees.values()].sort((p, q) => q.near - p.near)) {
-  if (!D.fits(t.x, t.z)) continue;
+  if (!D.fits(t.x, t.z) || Math.abs(t.x - 427) < 16 && Math.abs(t.z + 145) < 100) continue;   // (none hides the name on the Great Gate)
   const st = D.streetNear(t.x, t.z), off = Math.abs(G.toStreet(st.id, t.x, t.z)[1]), walk = pugArea(st.id) === "walk";
   const w = Math.floor(2 * (t.pit || off < 9.4 ? Math.min(2.5, off - 4.8) : Math.min(3.5, off - 5.4))) / 2;
   if (w < 2 || pugTall.some(([x, z, r]) => Math.hypot(x - t.x, z - t.z) < Math.max(r + w + (t.pit ? 2 : 1), r > 1.8 && r < 4 && !walk ? 11 : 0))) continue;
@@ -131,7 +131,7 @@ const pugFaces = D.blocks.filter((b) => b.b.inCity && !b.b.water).flatMap((b) =>
 for (const { b, f, s: pugDrives } of pugFaces) {
   const area = pugArea(f >> 1), [a0, a1] = D.span(f), mid = D.onFace(f, (a0 + a1) / 2);
   pugUse.pts = pugWent.filter((p) => Math.hypot(p[0] - mid[0], p[1] - mid[1]) < a1 - a0 + 12);   // (strips looks through them all at every step)
-  if (area || D.rand(mid[0], mid[1], 6) < (pugDrives ? 0.65 : 0.03)) for (const [x, z, rot] of D.kerbSpots(f, { r: 0.85, out: 2.0, every: 30, max: 1 })) D.addToStreet(f >> 1, "pugCarving", [x, z, rot], { kind: [0, 1, 2, 1, 3][pugCarve++ % 5], size: 1.15 });
+  if (area || D.rand(mid[0], mid[1], 6) < (pugDrives ? 0.5 : 0.03)) for (const [x, z, rot] of D.kerbSpots(f, { r: 0.85, out: 2.0, every: 30, max: 1 })) D.addToStreet(f >> 1, "pugCarving", [x, z, rot], { kind: [0, 1, 2, 1, 3][pugCarve++ % 5], size: 1.15 });
   if (!pugDrives && D.rand(mid[0], mid[1], 7) > 0.4) continue;
   for (const s of D.strips(f, { depth: 3.4, min: 4.4 }).slice(0, 2)) {
     for (const dx of Array.from({ length: Math.max(1, Math.ceil(s.len - 3.6)) }, (_, i) => (i % 2 ? -1 : 1) * Math.ceil(i / 2))) {
@@ -155,7 +155,7 @@ for (const f of D.blocks.filter((b) => b.b.inCity && !b.b.water).flatMap((b) => 
     if (kerb < 2.7 || !pugUse.streets.get(f >> 1) && a > a0 + 4) continue;   // (one on a street that the truck hardly drives)
     const at = [0, 2, -2, 4].map((d) => D.onFace(f, a + d, kerb / 2)).find(([x, z]) => ![...pugTrees.values()].some((t) => t.pit && Math.hypot(t.x - x, t.z - z) < 2.9) && !pugPainted.some((q) => Math.hypot(q[0] - x, q[1] - z) < 6));
     if (at) pugPainted.push(at);
-    if (at) D.addToStreet(f >> 1, "pugPaint", at, { kind: [0, 4, 3, 1, 5, 2][pugPaints++ % 6], k2: Math.min(1.9, Math.floor(kerb * 4.8) / 10) });
+    if (at) D.addToStreet(f >> 1, "pugPaint", at, { kind: [0, 3, 2, 4, 1][pugPaints++ % 5], k2: Math.min(1.9, Math.floor(kerb * 4.8) / 10) });
   }
 }
 console.log(`${pugFaces.filter((f) => f.s).length} of ${pugFaces.length} faces are on streets that the truck drives`);
