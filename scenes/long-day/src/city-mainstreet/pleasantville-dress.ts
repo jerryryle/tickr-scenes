@@ -94,7 +94,7 @@ function pleMural(s: Batch, W: PleWall, lo: number, hi: number, rnd: () => numbe
   const h = hi - lo, w = to - from, n = Math.max(1, Math.min(4, Math.round(w / 6))), cols = [PLE.red, PLE.turq, PLE.yel, PLE.pink, PLE.cream, PLE.blue], k0 = Math.floor(rnd() * 6), j = Math.floor(rnd() * 6);
   for (let i = 0; i < n; i++) {
     const u = from + w * (i + 0.5) / n, y = lo + h * (0.42 + 0.1 * rnd()), r = Math.min(h * 0.55, w / n * 0.4), c = cols[(k0 + i) % 6], d = cols[(k0 + i + 2) % 6];
-    if ((i + j) % 6 !== 2) { pleDisc(s, W, u, y, r * 1.3, r * 0.85, 0.03, c, false); pleArt(s, W, (i + j) % 6, u, y, r * 0.74, 0.06, c === PLE.cream || c === PLE.yel ? PLE.red : PLE.cream); }
+    if ((i + j) % 6 !== 2) { pleDisc(s, W, u, y, r * 1.2, r * 0.85, 0.03, c, false); pleArt(s, W, (i + j) % 6, u, y, r * 0.74, 0.067, c === PLE.cream || c === PLE.yel ? PLE.red : PLE.cream); }
     else { pleBoomerang(s, W, u, y - r * 0.3, r * 1.15, Math.PI / 2 + (rnd() - 0.5), 0.03, c, true); pleBurst(s, W, u, y - r * 0.2, r * 0.42, 0.06, d); }
   }
 }
