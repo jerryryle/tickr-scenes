@@ -379,7 +379,8 @@ can also be read as four frames of 128 by 76. `panelTile` in `src/facadetiles.ts
 tile that shows the cell still, lit after dark, or as a video of its four frames.
 
 **Smoke, mist and the sea.** `CityDress.smoke` lists sources of smoke, steam or spray, of which the
-eight nearest are drawn (`src/stacksmoke.ts`). `CityLook.mist` gives the least fog at an hour.
+eight nearest are drawn (`src/stacksmoke.ts`). `CityLook.mist` gives the least fog at an hour. `CityLook.glow` gives the least
+that the windows, the lamps and the lit art are on, so a city can light up before sunset.
 `CityDress.sea` gives a port's ship and lighthouse a shape, a place or colours of their own.
 
 **What hides what.** A piece of a chunk, such as its signs or its lamps, that stands wholly behind
@@ -573,6 +574,30 @@ After dark the beam of each arcade glows orange over its lanterns, and a line of
 the eaves of houses and barns, the tops of towers and the short vine rows. The farmhouses on the hills of
 the backdrop are lit as well (`BackdropKit.glow`). Hot air balloons drift over the garlands in dry weather without
 fog, and they glow at night.
+
+#### Fogcrest
+
+Fogcrest is a misty town of tall painted houses round a red bridge. Its ideas are the bridge and its
+skyline in the mist, the houses' bays and gables, a carousel of whales and dark conifers. Most walls between
+them are plain.
+
+1. **Trim and lamps** are on every street. Houses have a bay window under a steep gable, with a sun in
+   about half of the gables and no pictures. A shop has a name board and one window with a picture in
+   stained glass, and its sides and back are plain. About half of the docks have a
+   painting on one door that no truck uses, and two in five works and warehouses have one large painting
+   on a side wall. `fogPick` chooses the paintings so that no two in one view are alike. The suns, the
+   glass and the paintings shine after dark, and from shortly before sunset (`FOG_LOOK.glow`).
+2. **Recipes** are few: paper fish strung over the road at least 220 m apart, and tubs of hydrangeas
+   round the carousel's park and the glasshouse's. `fogStore` is the front of the shops in `FOG_FULL`,
+   whose chunks have no triangles left for trim. The script gives the trees near a crew's door the
+   shapes that they have in the stock files, because the door was placed by the wall that shows
+   between them.
+3. **Landmarks** stand where `FOG_AT` in `src/city-coastal/fogcrest-look.ts` says: the red bridge and
+   the glasshouse. The bridge crosses the river on Octavia Ave, the avenue the truck drives most. Its
+   towers and cables are a landmark, and its girders and railings are a recipe of its street (`fogBridge`).
+4. **The carousel** is the one mover, and its pavilion is a recipe of its park (`fogRound`).
+5. **Mist** is thin (`FOG_LOOK.mist`) and lies on the streets in the early morning and the evening.
+   The skyline stands in a bank of mist, with a larger red bridge on two sides, and is lit after dark.
 
 #### Willow Creek's dressing
 
