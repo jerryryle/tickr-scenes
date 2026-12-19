@@ -413,6 +413,17 @@ that carry them, and the peak triangles and draw calls beside the city's saved b
 is played through tick by tick between its moments, so a moment has the camera, the shot and the counts
 that playing the visit has there.
 
+The peaks also cover 20 more moments of each visit, spread over the time the truck is outside the town
+and near it, and the 10 s after it comes in. A visit's heaviest frames are there, with a whole side of
+the town in view. These moments count for the peaks alone, and the sheet's last picture is the heaviest
+moment of all.
+
+The limits at the edge are higher than in town. A moment is at the edge while the truck is outside the
+town or in its arrival or departure shot, and a stretch of moments over the town's triangle limit that
+begins there counts as the edge's to its end. A short peak in town may also pass the town's limit. The
+limits are the constants `GL_TRIS` and after in `tools/glance.ts`, and the tool prints `OVER BUDGET` for
+each one passed. The moments in town are too far apart to time a short peak, so the tool lists those.
+
 ### Named districts
 
 A named district is a stretch of a city dressed by hand with recipes of its own kinds, listed in

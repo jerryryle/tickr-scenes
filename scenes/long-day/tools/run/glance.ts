@@ -1,5 +1,5 @@
 // The moments and the counts of make glance (tools/glance.ts), inside its test render: `glance=<n>`
-// in a run spec shows n moments spread over the first visit, each held GLANCE_HOLD s, and logs a
+// in a run spec shows n moments spread over the first visit and GLANCE_EDGE more at the town's edge, each held GLANCE_HOLD s, and logs a
 // GLANCE line for each with what was drawn and how many pixels each kind of the city's own things
 // covers.
 //
@@ -11,6 +11,7 @@ import { CITY_DRESS } from "../../src/citydress.ts";
 import { isOwn } from "../../src/citylooks.ts";
 import { DRAW, drawTrim, seedOf, CITY_TRIM, WALLS } from "../../src/contents.ts";
 import type { Recipe } from "../../src/contents.ts";
+import { cityDistance } from "../../src/citylimits.ts";
 import { BLOCK } from "../../src/grid.ts";
 import { Batch } from "../../src/geom.ts";
 import type { Bounds3 } from "../../src/geom.ts";
@@ -21,22 +22,36 @@ import { newJourney } from "../../src/simrun.ts";
 import type { RunSetup } from "../../src/simrun.ts";
 
 export const GLANCE_HOLD = 0.25;   // s of the render to a moment
+const GLANCE_EDGE = 20, EDGE_BLOCKS = 6, EDGE_TAIL = 10;   // the moments at the edge, how many blocks out of the town they reach, and for how many s after the truck is back inside
 const GLANCE_VIEW = 150, GLANCE_FILL = 0.6;   // m: past this a chunk is lost in the haze; and as above
 
-// n journey times of visit 0 while the truck is in town, one at random in each n-th of them, as the
-// visit plays with this setup.
-export function glanceMoments(setup: RunSetup, n: number): number[] {
-  const { journey: j } = newJourney(setup, 0), town: number[] = [];
-  for (let i = 0; i < 20000 && j.st.city === 0; i++) { j.step(); if (i % 10 === 9 && j.st.mode !== "country" && j.st.mode !== "inbound") town.push((i + 1) / 10); }
-  return Array.from({ length: n }, (_, k) => town[Math.floor((k + hash2(setup.cfg.seed, k, 0, 0x61a)) / n * town.length)]);
+// A moment of a visit: a journey time, and its number among the town's moments, or -1 at the edge.
+export interface GlanceMoment { t: number; nth: number }
+const fromTown = (p: { x: number; z: number }) => cityDistance(Math.floor(p.x / BLOCK), Math.floor(p.z / BLOCK));   // blocks, 0 inside its limits
+// Visit 0's moments in order of time, as it plays with this setup: n while the truck is in town, one at
+// random in each n-th of that time, and GLANCE_EDGE evenly over the time the truck is outside the
+// town's limits and near it, arriving, leaving or rounding it, and the EDGE_TAIL s after it comes in.
+// There a whole side of the town is in view and the streamer builds it furthest (longday.ts
+// truckOutside), so a visit's heaviest frames are there.
+export function glanceMoments(setup: RunSetup, n: number): GlanceMoment[] {
+  const { journey: j } = newJourney(setup, 0), town: number[] = [], edge: number[] = []; let inside = Infinity;   // (ticks since the truck came in)
+  for (let i = 0; i < 20000 && j.st.city === 0; i++) {
+    j.step();
+    if (i % 10 === 9 && j.st.mode !== "country" && j.st.mode !== "inbound") town.push((i + 1) / 10);
+    const d = fromTown(j.pose);
+    inside = d > 0 ? 0 : inside + 1;
+    if (i % 10 === 4 && d <= EDGE_BLOCKS && inside <= EDGE_TAIL * 10) edge.push((i + 1) / 10);
+  }
+  return [...Array.from({ length: n }, (_, k) => ({ t: town[Math.floor((k + hash2(setup.cfg.seed, k, 0, 0x61a)) / n * town.length)], nth: k })),
+    ...Array.from({ length: GLANCE_EDGE }, (_, k) => ({ t: edge[Math.floor((k + 0.5) / GLANCE_EDGE * edge.length)], nth: -1 }))].sort((a, b) => a.t - b.t);
 }
 
 export class GlanceLog {
   private last = -1; private shown = -1;
   private readonly view = new THREE.Matrix4(); private readonly m = new THREE.Matrix4(); private readonly v = new THREE.Vector3(); private readonly a = new THREE.Vector3();
   private readonly boxes = new Map<Recipe, Bounds3 | null>();
-  constructor(private readonly at: number[], private readonly log: (line: string) => void) {}
-  time = (t: number) => this.at[Math.min(this.at.length - 1, Math.floor(t / GLANCE_HOLD + 1e-6))];
+  constructor(private readonly at: GlanceMoment[], private readonly log: (line: string) => void) {}
+  time = (t: number) => this.at[Math.min(this.at.length - 1, Math.floor(t / GLANCE_HOLD + 1e-6))].t;
   // The box round what the city draws at a recipe, in the recipe's frame: all of its own one, or its
   // trim on a stock one. (The chunk's cap on trim is not looked at, so a full chunk's counts too.)
   private boxOf(r: Recipe, own: boolean, city: string): Bounds3 | null {
@@ -67,7 +82,7 @@ export class GlanceLog {
     return x1 > x0 && y1 > y0 ? (x1 - x0) / 2 * w * (y1 - y0) / 2 * h * (n / 45) * GLANCE_FILL : 0;
   }
   frame(S: SceneParts, t: number) {
-    const i = this.at.indexOf(t);
+    const i = this.at.findIndex((m) => m.t === t);
     if (i === this.last) return;
     // (A moment is counted on its second frame. The first draws what is drawn once for the GPU's sake:
     // the warm-up's specks, and one chunk behind the buildings (chunkcull.ts), which playing on to the
@@ -89,6 +104,6 @@ export class GlanceLog {
       if (b) see(own || lamp ? r.k : `${r.k} trim`, this.pixels(eye, b, at[0], plan.ground.at(at[0], at[1]), at[1], at[2], w, h, GLANCE_VIEW));
     }
     if (!director.interior) S.cityMovers.drawn(eye, (k, x, y, z, r, far) => see(k, this.pixels(eye, { x0: -r * 0.7, x1: r * 0.7, y0: -r * 0.7, y1: r * 0.7, z0: -r * 0.7, z1: r * 0.7 }, x, y, z, 0, w, h, far)));
-    this.log("GLANCE " + JSON.stringify({ i, t, mode: journey.st.mode, shot: director.interior ? "cab" : `${director.beat}/${director.variant}`, calls, tris, px }));
+    this.log("GLANCE " + JSON.stringify({ i, nth: this.at[i].nth, t, edge: fromTown(journey.pose) > 0 || journey.st.mode === "inbound" || journey.st.mode === "country", mode: journey.st.mode, shot: director.interior ? "cab" : `${director.beat}/${director.variant}`, calls, tris, px }));
   }
 }
