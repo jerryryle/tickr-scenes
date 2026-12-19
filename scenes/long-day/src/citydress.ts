@@ -44,6 +44,7 @@ export interface CityDress {
   // Its tall landmarks, seen over the roofs from far off, one mesh for them all (citymovers.ts).
   marks?(plan: CityPlan): CityMark[];
   markReach?: number;   // m at which they have faded into the haze on a clear day (MARK_REACH)
+  marksFog?: boolean;   // in fog weather they fade with the streets round them, not at their own reach
   movers?(plan: CityPlan): CityMover[];
   smoke?(plan: CityPlan): SmokeSource[];
   garage?(G: GarageKit): void;   // its garages' roof scene and ground floor, drawn where its look's `garage` is "scene"
@@ -68,6 +69,7 @@ export interface BackdropKit {
   haze(c: number, k?: number): number;                    // a colour, the share k of the way to the sky's haze
   at(ang: number, dist?: number): readonly [number, number];
   ridge(h0: number, h1: number, c: number, dist?: number, n?: number): void;   // a low ridge all the way round
+  snow: boolean;   // whether snow lies in the visit (climate.ts snowCover)
   glow: Batch;   // what shines after dark, added to what is behind it; drawn only then, as one more call
   fog(): void;   // has the skyline fade in fog
 }

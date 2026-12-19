@@ -35,7 +35,8 @@ export class Backdrop {
   private ink: THREE.LineSegments | null = null;   // (the sketch city's outlines: city-sketch/sketch-sky.ts skSkyline)
   private extra: THREE.Mesh[] = [];   // (Storybrook's backlight: city-popup/popup-backdrop.ts)
 
-  build(style: CityStyle, seed: number) {
+  // `snow`: whether snow lies in the city's visit.
+  build(style: CityStyle, seed: number, snow = false) {
     if (this.mesh) { this.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh = null; }
     if (this.ink) { this.scene.remove(this.ink); this.ink.geometry.dispose(); this.ink = null; }
     for (const m of this.extra) { this.scene.remove(m); m.geometry.dispose(); }
@@ -61,7 +62,7 @@ export class Backdrop {
     const own = CITY_DRESS[style.city ?? ""]?.backdrop;
     if (own) {
       const glow = new Batch();
-      own(b, { rnd: r, R: BACKDROP_R, haze, at, ridge, glow, fog: () => { this.scene.fog = ownFog; } });
+      own(b, { rnd: r, R: BACKDROP_R, haze, at, ridge, snow, glow, fog: () => { this.scene.fog = ownFog; } });
       const g = glow.build(pbkGlowMat);
       if (g) { g.renderOrder = 1; this.extra.push(g); }
     }
