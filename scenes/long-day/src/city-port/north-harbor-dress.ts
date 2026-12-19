@@ -9,12 +9,11 @@ import { shade } from "../colour.ts";
 import type { Recipe, Trim } from "../contents.ts";
 import { DC, NEON_FONT, overhead, pavementObstacle } from "../decor.ts";
 import { panelTile } from "../facadetiles.ts";
-import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockSign, dockUsedBays, wideDoor } from "../facilities.ts";
+import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockUsedBays, wideDoor } from "../facilities.ts";
 import type { DockLayout, StandLayout } from "../facilities.ts";
 import type { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
 import { hash2 } from "../rng.ts";
-import { GARAGE_H } from "../route.ts";
 import { frontPt } from "../shapes.ts";
 import type { Rect } from "../shapes.ts";
 
@@ -26,7 +25,7 @@ const NOR_OWN = -6, NOR_WARM = -2;   // (tiles that shine after dark in their ow
 // One side of a box footprint: u runs along it from its left as the street sees it, o out from it.
 type NorPt = [number, number, number];
 type NorRow = Record<string, number>;   // (a recipe whose fields are all numbers)
-type NorLot = { rect: number[]; top: number; f: number[]; d?: number[]; b?: number[]; v: number; box?: number };
+type NorLot = { rect: number[]; top: number; f: number[]; d?: number[]; b?: number[]; v: number; box?: number; p?: number; h?: number };
 type NorFace = (u: number, y: number, o: number) => NorPt;   // a flat place to paint on, o out of it
 function norWall(r: Rect, side: number) {
   const c = [[r.x0, r.z1], [r.x1, r.z1], [r.x1, r.z0], [r.x0, r.z0]], [ax, az] = c[side], [bx, bz] = c[(side + 1) % 4], len = Math.hypot(bx - ax, bz - az);
@@ -101,28 +100,23 @@ function norRing(s: Batch, P: NorFace, u: number, y: number, r0: number, r1: num
   const at = (i: number, r: number, a = a0 + (a1 - a0) * i / n) => [u + Math.cos(a) * r, y + Math.sin(a) * r];
   for (let i = 0; i < n; i++) norPoly(s, P, [at(i, r0), at(i, r1), at(i + 1, r1), at(i + 1, r0)], o, cols[i % cols.length]);
 }
-// A sign at eye level, `h` tall and at most 1.6 h wide, its middle at u and its foot at y. It shines after
-// dark. `k` picks one of ten in turn, so that the signs along a wall differ, and `v` its colours and words.
+// A sign `h` tall and at most 1.7 h wide, its middle at u and its foot at y. It shines after dark. `k` is what it
+// shows: one of the four painted pictures, then a number, a hook, a lifebuoy and an anchor.
 function norSign(s: Batch, P: NorFace, u: number, y: number, h: number, k: number, v: number, o: number) {
-  const n0 = s.mark(), K = k % 10, c = NOR_BOX[(k + v) % 6], W = h * 0.8, e = o + 0.02, board = (b: number, rim = NOR_WHITE) => { norQuad(s, P, u - W, u + W, y, y + h, o, rim); norQuad(s, P, u - W + h * 0.05, u + W - h * 0.05, y + h * 0.05, y + h * 0.95, e, b); };
-  if ([0, 4, 7].includes(K)) norQuad(s, P, u - h * 0.84, u + h * 0.84, y, y + h, o, 0xffffff, panelTile("port-north-harbor", "lit", (v + (K >> 1)) % 4));
-  else if (K === 1) { board(c === NOR_WHITE || c === NOR_YELLOW ? NOR_BLUE : c); norWord(s, P, u, y + h * 0.2, h * 0.6, e + 0.02, String(10 + (v * 7 + k * 3) % 89), NOR_WHITE); }
-  else if (K === 2) {   // the doors of a container
-    const bar = (q: number, z: number, col: number) => norQuad(s, P, u + W * (q - z), u + W * (q + z), y + h * 0.05, y + h * 0.95, e + 0.02, col), ink = c === NOR_WHITE;
-    board(c, shade(c, 0.6)); bar(0, 0.02, shade(c, 0.6)); for (const q of [-0.68, -0.28, 0.28, 0.68]) bar(q, 0.0275, ink ? NOR_INK : NOR_WHITE);
-    norQuad(s, P, u + W * 0.14, u + W * 0.82, y + h * 0.52, y + h * 0.8, e + 0.04, ink ? NOR_RED : NOR_WHITE);
-  } else if (K % 5 === 3) { const z = h * 0.78, a = (v + k) % 12; for (const q of [0, 1]) norFlag(s, P, u + (q - 0.5) * z * 1.04, y + h * 0.11, z, o, NOR_CODES[(a + q * 5) % 12]); }
-  else if (K === 5) {   // a warning board: a hook between stripes
+  const n0 = s.mark(), W = h * 0.8, e = o + 0.02, q = NOR_WHITE, board = (b: number, rim = q) => { norQuad(s, P, u - W, u + W, y, y + h, o, rim); norQuad(s, P, u - W + h * 0.05, u + W - h * 0.05, y + h * 0.05, y + h * 0.95, e, b); };
+  if (k < 4) norQuad(s, P, u - h * 0.84, u + h * 0.84, y, y + h, o, 0xffffff, panelTile("port-north-harbor", "lit", k));
+  else if (k === 4) { board([NOR_RED, NOR_BLUE, NOR_GREEN][v % 3]); norWord(s, P, u, y + h * 0.2, h * 0.6, e + 0.02, String(10 + v * 7 % 89), q); }
+  else if (k === 5) {   // a warning board: a hook between stripes
     board(NOR_YELLOW, NOR_INK);
     for (const q of [0, 1]) for (let i = 0; i < 4; i++) { const x = u - W + h * 0.05 + i * h * 0.375, y0 = y + (q ? 0.77 : 0.05) * h; norPoly(s, P, [[x, y0], [x + h * 0.19, y0], [x + h * 0.375, y0 + h * 0.18], [x + h * 0.19, y0 + h * 0.18]], e + 0.02, NOR_INK); }
     norQuad(s, P, u - h * 0.05, u + h * 0.05, y + h * 0.52, y + h * 0.72, e + 0.02, NOR_INK); norRing(s, P, u, y + h * 0.42, h * 0.09, h * 0.18, e + 0.02, [NOR_INK], -Math.PI, Math.PI * 0.5, 6);
-  } else if (K === 6) { board(NOR_BLUE); norRing(s, P, u, y + h / 2, h * 0.2, h * 0.4, e + 0.02, [NOR_RED, NOR_WHITE], 0.393, 6.676, 8); }   // a lifebuoy
-  else {   // an anchor
-    board(v % 2 ? NOR_RED : NOR_INK); const q = NOR_WHITE;
+  } else if (k === 6) { board(NOR_BLUE); norRing(s, P, u, y + h / 2, h * 0.2, h * 0.4, e + 0.02, [NOR_RED, q], 0.393, 6.676, 8); }
+  else {
+    board(v % 2 ? NOR_RED : NOR_INK);
     norQuad(s, P, u - h * 0.045, u + h * 0.045, y + h * 0.16, y + h * 0.7, e + 0.02, q); norQuad(s, P, u - h * 0.2, u + h * 0.2, y + h * 0.58, y + h * 0.66, e + 0.02, q);
     norRing(s, P, u, y + h * 0.78, h * 0.04, h * 0.1, e + 0.02, [q], 0, Math.PI * 2, 6); norRing(s, P, u, y + h * 0.44, h * 0.23, h * 0.33, e + 0.02, [q], -Math.PI * 0.98, -Math.PI * 0.02, 6);
   }
-  if (K % 5 !== 3) s.fineFrom(n0 + 12);   // (what lies on a board)
+  s.fineFrom(n0 + 12);   // (what lies on a board)
 }
 // A band of yellow and black blocks along a wall, lit.
 function norHazard(s: Batch, P: NorFace, u0: number, u1: number, y0: number, y1: number, o: number) {
@@ -165,7 +159,7 @@ function norCanopy(s: Batch, P: NorFace, spans: [number, number][], y: number, o
   for (const [a, b] of spans) {
     norShelf(s, P, a, b, y, y + 0.95, o, c, -1, NOR_WHITE, NOR_WARM);
     norQuad(s, P, a, b, y, y + 0.16, o + 0.02, NOR_SAFE);
-    const n = Math.round((b - a) / 1.1), n0 = s.mark(); for (let i = 0; i < n; i++) norQuad(s, P, a + (i + 0.3) * (b - a) / n, a + (i + 0.65) * (b - a) / n, y + 0.26, y + 0.85, o + 0.02, i % 4 === 2 ? NOR_WHITE : shade(c, 0.78), i % 4 === 2 ? NOR_OWN : -1); s.fineFrom(n0);
+    const n = Math.round((b - a) / 1.1), n0 = s.mark(); for (let i = 0; i < n; i++) norQuad(s, P, a + (i + 0.3) * (b - a) / n, a + (i + 0.65) * (b - a) / n, y + 0.26, y + 0.85, o + 0.02, shade(c, 0.78), -1); s.fineFrom(n0);
   }
 }
 function norFronts(R: NorLot) {
@@ -177,33 +171,23 @@ function norHoist(s: Batch, P: NorFace, u: number, y: number, z: number, n: numb
   norQuad(s, P, u - z / 2 - 0.16, u - z / 2 - 0.04, y - 0.2, y + n * (z + 0.16) + 0.2, o, NOR_WHITE, -1);
   for (let i = 0; i < n; i++) norFlag(s, P, u, y + i * (z + 0.16), z, o, NOR_CODES[(v + i * 5) % 12]);
 }
+// A shop: its canopy, and in one window at most the picture `p`.
 function norShop(R: NorLot, s: Batch) {
-  const { v, top, f: F } = R, c = NOR_BOX[v % 6];
-  for (const { P, L, doors, posts, f } of norFronts(R)) {
-    const n = Math.max(1, Math.round(L / 3.4)), bay = L / n, next = F.includes((f + 1) % 4), prev = F.includes((f + 3) % 4);
+  norFronts(R).forEach(({ P, L, doors, posts }, j) => {
+    const n = Math.max(1, Math.round(L / 3.4));
     // (The tile's window is its bay's left 0.7.)
-    for (let i = 0; i < n; i++) { const u = (i + 0.37) * bay; if (norClear(u, 1.5, doors)) norSign(s, P, u, CURB_H + 0.75, 1.65, v + i + f * 3, v + i, 0.05); }
-    norCanopy(s, P, norSpans(prev ? 1.1 : 0.05, next ? L - 1.1 : L - 0.05, posts.map(([u]) => [u, 0.35])), CURB_H + 3.2, 1, c);
-    if (top > 7) norHoist(s, P, L * 0.5, CURB_H + 4.5, 1.15, Math.min(5, Math.floor((top - 4.9) / 1.31)), v + f, 0.06);
-    else norQuad(s, P, 0.1, L - 0.1, top + 0.2, top + 0.5, 0.02, NOR_BOX[(v + 2) % 6]);
-    if (next) {
-      // The corner: a box with N and H on it, which the two canopies run into.
-      const at = P(L, 0, 0), y = CURB_H + 2.95; s.box(at[0], y + 1.25, at[2], 2.36, 2.5, 2.36, NOR_INK);
-      for (const i of [f, (f + 1) % 4]) norFlag(s, norSide({ x0: at[0] - 1.18, x1: at[0] + 1.18, z0: at[2] - 1.18, z1: at[2] + 1.18 }, i), 1.18, y + 0.2, 2.1, 0.03, i === f ? "N" : "H");
-    }
-  }
+    if (!j && R.p !== undefined) for (let i = 0; i < n; i++) { const u = (i + 0.37) * L / n; if (norClear(u, 1.5, doors)) { norSign(s, P, u, CURB_H + 0.75, 1.65, R.p, 0, 0.05); break; } }
+    norCanopy(s, P, norSpans(0.05, L - 0.05, posts.map(([u]) => [u, 0.35])), CURB_H + 3.2, 1, NOR_BOX[R.v % 6]);
+  });
 }
-// A yellow frame and a lit canopy round a front door, clear of its leaf and its swing.
+// A small painted canopy over a front door.
 function norDoor(s: Batch, P: NorFace, u: number, half: number, v: number) {
-  const q = half + 0.34; for (const k of [-1, 1]) norQuad(s, P, u + k * q - 0.14, u + k * q + 0.14, CURB_H, CURB_H + 2.95, 0.09, NOR_SAFE);
-  norShelf(s, P, u - q - 0.21, u + q + 0.21, CURB_H + 2.95, CURB_H + 3.2, 0.95, NOR_BOX[v % 6], NOR_OWN, NOR_WHITE, NOR_WARM);
+  const q = half + 0.55; norShelf(s, P, u - q, u + q, CURB_H + 2.95, CURB_H + 3.2, 0.95, NOR_BOX[v % 6], -1, NOR_WHITE, NOR_WARM);
 }
 function norHome(R: NorLot, s: Batch) {
   const { v, top, rect: [x0, z0, x1, z1] } = R;
   for (const { P, L, doors, f } of norFronts(R)) {
     for (const [u, h] of doors) norDoor(s, P, u, h, v);
-    const n = Math.max(1, Math.round(L / 1.1)); let put = 0;
-    for (let i = 0; i < n && put < 2; i++) { const u = (v % 2 ? n - i - 0.5 : i + 0.5) * L / n; if (u > 1.15 && u < L - 1.15 && norClear(u, 1.6, doors) && (put === 0 || Math.abs(u - put) > 2.8)) { norSign(s, P, u, CURB_H + 0.85, 1.6, v + put * 3 + f, v, 0.06); put = u; } }
     if (top > 5) norQuad(s, P, 0.05, L - 0.05, CURB_H + 3.3, CURB_H + 3.55, 0.06, NOR_WHITE);
     // A container across the flat roof, out over the front: its end a lit window with a round frame.
     if (R.box && f === R.f[0]) {
@@ -214,96 +198,60 @@ function norHome(R: NorLot, s: Batch) {
     }
   }
 }
-// A block of flats: signs at its foot, balconies made of containers, and a hoist of flags.
+// A block of flats: balconies made of containers, all in one colour.
 function norFlats(R: NorLot, s: Batch) {
-  const { v, top } = R;
-  for (const { P, L, doors, f } of norFronts(R)) {
-    const n = Math.round(L / 3.4), bay = L / n; for (const [u, h] of doors) norDoor(s, P, u, h, v);
-    for (let i = 0; i < n; i++) { const u = (i + 0.5) * bay; if (norClear(u, 1.65, doors)) norSign(s, P, u, CURB_H + 0.8, 1.8, v + i + f * 3, v + i, 0.06); }
+  const { v, top } = R, c = NOR_BOX[v % 6];
+  for (const { P, L, doors } of norFronts(R)) {
+    const n = Math.round(L / 3.4); for (const [u, h] of doors) norDoor(s, P, u, h, v);
     for (let fl = 1; CURB_H + 3.4 + fl * 3.2 < top + 0.1; fl++) for (let i = 0; i < n; i++) {
       if ((i + fl + v) % 3) continue;
-      const u = (i + 0.5) * bay, y = CURB_H + 3.4 + (fl - 1) * 3.2 + 0.1, c = NOR_BOX[(v + i + fl * 2) % 6];
-      norShelf(s, P, u - 1.4, u + 1.4, y, y + 1.1, 1.1, c); norQuad(s, P, u - 1.4, u + 1.4, y + 1.0, y + 1.12, 1.12, NOR_WHITE);
+      const u = (i + 0.5) * L / n, y = CURB_H + 3.4 + (fl - 1) * 3.2 + 0.1;
+      norShelf(s, P, u - 1.4, u + 1.4, y, y + 1.1, 1.1, c); norQuad(s, P, u - 1.4, u + 1.4, y + 1.0, y + 1.12, 1.12, NOR_WHITE, -1);
       for (const k of [-0.9, -0.3, 0.3, 0.9]) norQuad(s, P, u + k - 0.12, u + k + 0.12, y + 0.15, y + 0.9, 1.12, shade(c, 0.78), -1);
     }
-    norHazard(s, P, 0.1, L - 0.1, top - 0.45, top, 0.05);
   }
 }
+// A tower: a yellow line over its ground floor and, on the few by the water (`h`), a hoist of flags.
 function norTower(R: NorLot, s: Batch) {
   const { v, top } = R;
-  for (const { P, L, doors, posts, f } of norFronts(R)) {
-    const n = Math.max(2, Math.round(L / 5.2));
-    for (let i = 0; i < n; i++) { const u = (i + 0.5) * L / n; if (norClear(u, 2.05, doors)) norSign(s, P, u, CURB_H + 0.7, 2.3, v + i + f * 3, v + i, 0.08); }
+  norFronts(R).forEach(({ P, L, doors, posts }, j) => {
     for (const [u, h] of doors) norDoor(s, P, u, h + 0.2, v);
     for (const [a, b] of norSpans(0.1, L - 0.1, [...posts.map(([u]) => [u, 0.3]), ...doors.map(([u]) => [u, 1.4])])) norQuad(s, P, a, b, CURB_H + 3.5, CURB_H + 3.75, 0.1, NOR_SAFE);
-    const m = Math.floor((top - 6) / 2.2); if (m > 0) for (const u of [2.2, L - 2.2]) norHoist(s, P, u, 5.6, 2, Math.min(3, m), v + f + (u > 3 ? 3 : 0), 0.08);
-    norHazard(s, P, 0.1, L - 0.1, top + 0.02, top + 0.5, 0.05);
-  }
+    const m = Math.floor((top - 6) / 2.2); if (!j && R.h && m > 0) norHoist(s, P, 2.2, 5.6, 2, Math.min(3, m), v, 0.08);
+  });
 }
 
 // ---- docks and works ----------------------------------------------------------------------------
 const NOR_NAMES = ["NORTH HARBOR", "BERTH 12", "PIER 40", "GATE 7", "DOCK 9", "NORTH 40"];
-// A blank wall: stripes at its foot, signs at eye level, and a name high up where there is room.
-function norBlank(s: Batch, w: NorWall, v: number, top: number) {
-  const P = norOn(w), L = w.len, n = Math.max(1, Math.round(L / 5));
-  norHazard(s, P, 0.1, L - 0.1, CURB_H + 0.04, CURB_H + 0.5, 0.05);
-  for (let i = 0; i < n; i++) norSign(s, P, (i + 0.5) * L / n, CURB_H + 0.85, Math.min(2.4, L / n / 1.8), v + i, v * 3 + i, 0.06);
-  const word = NOR_NAMES[v % 6], h = Math.min(2.5, top - 5.2, (L - 3) / norWide(word, 1));
-  if (h > 1) norWord(s, P, L / 2, 3.9 + (top - 3.9 - h) / 2, h, 0.07, word, v % 2 ? NOR_WHITE : NOR_SAFE);
-  norQuad(s, P, 0.1, L - 0.1, top - 0.3, top + 0.05, 0.07, NOR_BOX[v % 6]);
-}
-// Every wall of `r` but side `front` and any that another of the site's buildings stands against.
-function norBack(s: Batch, r: Rect, front: number, v: number, top: number, by: Rect | null) {
-  for (const k of [1, 2, 3]) {
-    const i = (front + k) % 4, w = norWall(r, i), m = norOn(w)(w.len / 2, 0, 0.5);
-    if (!by || m[0] < by.x0 || m[0] > by.x1 || m[2] < by.z0 || m[2] > by.z1) norBlank(s, w, v + k * 4, top);
-  }
+// One great word or number on a blank wall, where there is room for it.
+function norGreat(s: Batch, w: NorWall, v: number, top: number) {
+  const word = v % 2 ? NOR_NAMES[(v >> 1) % 6] : String(2 + (v >> 1) % 37), h = Math.min(v % 2 ? 2.5 : 5, top - 5.2, (w.len - 3) / norWide(word, 1));
+  if (h > 1) norWord(s, norOn(w), w.len / 2, 3.9 + (top - 3.9 - h) / 2, h, 0.07, word, v % 4 < 2 ? NOR_WHITE : NOR_SAFE);
 }
 function norDock(R: Recipe, _g: Batch, s: Batch, _rnd: () => number, t: Trim) {
   const L = R.L as DockLayout, side = L.side, P0 = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = Math.floor(L.look * 997);
   const W = frontRect(side, L.a0, L.a1, L.wall, 39.5), f = FACE_OF[side], w = norWall(W, f), P = norOn(w), store = L.deep ? null : frontRect(side, L.a1, 48.5, 2, 39.5);
   const [ex, ez] = frontPt(side, L.a0, L.wall), flip = Math.hypot(ex - w.ax, ez - w.az) > 1, U = (a: number) => flip ? L.a1 - a : a - L.a0;
   const lr = (salt: number) => hash2(Math.floor(L.look * 1e6), salt, 0x77, 0);   // (docksite.ts buildDockSite's own, which says which doors stand part open)
-  L.bays.forEach((b, i) => {
-    if (lr(i) < 0.18 && !used.some((u) => Math.abs(u - i) <= 1)) return;
-    // (It lies just off the door's face. A used door's is one flat picture, under the dark that dockfx.ts draws 14 cm
-    // out as that door rises.)
-    const h = Math.min(H - 0.3, dw * 2 / 1.68 - 0.1); norSign(s, P, U(b), P0 + (H - h) / 2, h, used.includes(i) ? 0 : v + i, v + i, 0.115);
-  });
+  // One painted door, shut and clear of those that trucks use. (It lies just off the door's face.)
+  const near = (i: number, d: number) => used.some((u) => Math.abs(u - i) <= d), shut = L.bays.filter((_, i) => !near(i, 0) && (lr(i) >= 0.18 || near(i, 1))), h = Math.min(H - 0.3, dw * 2 / 1.68 - 0.1);
+  if (shut.length) norSign(s, P, U(shut[v % shut.length]), P0 + (H - h) / 2, h, 4 + ((DC.cx + DC.cz * 2 + side) & 3), v, 0.115);
   norHazard(s, norSide(frontRect(side, L.a0, L.a1, L.edge, L.wall), f), 0.05, w.len - 0.05, 0.2, 1.0, 0.03);
-  // A line of flags over the doors, either side of the name.
-  const S = L.deep ? dockSign(L, DC.fac) : null, y1 = P0 + H + 1.15, z = Math.min(1.5, t.top - y1 - 0.3), n = Math.floor((w.len - 1) / (z + 0.35)), step = (w.len - 0.6) / n;
-  if (z > 0.8) for (let i = 0; i < n; i++) { const u = 0.3 + (i + 0.5) * step; if (!S || Math.abs(u - U(S.a)) > 5.1 + z / 2) norFlag(s, P, u, y1, z, 0.09, NOR_CODES[(v + i * 5) % 12]); }
-  norQuad(s, P, 0.1, w.len - 0.1, t.top - 0.25, t.top + 0.1, 0.07, NOR_BOX[v % 6]);
-  norBack(s, W, f, v, t.top, store);
-  if (store) {
-    const q = norWall(store, f), Q = norOn(q), k = Math.round(q.len / 3.4);
-    for (let i = 0; i < k; i++) norSign(s, Q, (i + 0.37) * q.len / k, CURB_H + 0.75, 1.75, v + i + 3, v + i, 0.05);
-    norBack(s, store, f, v + 2, Math.min(CURB_H + 7.6, t.top), W);
+  // The word goes on the first wall, from one that `v` picks, that the site's other building does not stand against.
+  for (let k = 0; k < 3; k++) {
+    const q = norWall(W, (f + 1 + (v + k) % 3) % 4), m = norOn(q)(q.len / 2, 0, 0.5);
+    if (!store || m[0] < store.x0 || m[0] > store.x1 || m[2] < store.z0 || m[2] > store.z1) { norGreat(s, q, v, t.top); break; }
   }
 }
 function norWorks(R: Recipe, _g: Batch, s: Batch, _rnd: () => number, t: Trim) {
-  const v = Math.floor(t.top * 100); for (let i = 0; i < 4; i++) if (i !== R.yardSide) norBlank(s, norWall(t, i), v + i * 3, t.top);
+  norGreat(s, norWall(t, ((R.yardSide as number) + 2) % 4), Math.floor(t.top * 100), t.top);
 }
-// A little building at the kerb: a container's takes a second one on its roof, and a hut's a sign.
+// A little building at the kerb: a container's takes a second one on its roof, and a hut's a number over the window
+// beside its door.
 function norStand(R: Recipe, _g: Batch, s: Batch, _rnd: () => number, t: Trim) {
-  const L = R.L as StandLayout, b = standBox(L), r = frontRect(L.side, b.a0, b.a1, b.n0, b.n1), v = Math.floor(L.look * 99), f = FACE_OF[L.side];
-  if (L.stand === "container") {
-    norCrate(s, (r.x0 + r.x1) / 2, t.high + 0.03, (r.z0 + r.z1) / 2, 6.06, NOR_BOX[(v + 1) % 6], v, r.z1 - r.z0 > r.x1 - r.x0);
-    for (const i of [1, 3]) { const w = norWall(r, (f + i) % 4); norSign(s, norOn(w), w.len / 2, CURB_H + 0.8, Math.min(1.7, w.len / 1.75), v + i, v, 0.16); }
-  } else {
-    const w = norWall(r, f), P = norOn(w), y = t.high - 0.1; norSign(s, P, w.len / 2, y + 0.1, 2.1, v, v, -1.2);
-    norQuad(s, (u, yy, o) => P(w.len - u, yy, -o), w.len / 2 - 1.76, w.len / 2 + 1.76, y, y + 2.3, 1.26, NOR_INK, -1);
-    // (A lit picture fills the window beside the door.)
-    const wide = wideDoor(DC.fac), m = wide ? 27.27 : 26.95; norSign(s, norSide(frontRect(L.side, m - 1, m + 1, b.n0, b.n1), f), 1, CURB_H + 0.95, wide ? 1.05 : 1.15, [0, 4, 7][v % 3], v, 0.09);
-  }
-}
-// On a garage's roof: signs on the stair tower either side of its door, and flags over it.
-function norGarage(R: NorRow, s: Batch) {
-  const { side, v } = R, w = norWall(frontRect(side, 29.5, 35.5, 40.2, 41.97), FACE_OF[side]), P = norOn(w);
-  for (const k of [-1, 1]) {
-    norSign(s, P, 3 + k * 1.85, GARAGE_H + 0.5, 1.3, v + k + 1, v + k + 1, 0.05); const [x, , z] = P(3 + k * 1.1, 0, -0.5); norFlagBoth(s, x, GARAGE_H + 3.7, z, w.dx, w.dz, 2, k < 0 ? "N" : "H");
-  }
+  const L = R.L as StandLayout, b = standBox(L), r = frontRect(L.side, b.a0, b.a1, b.n0, b.n1), v = Math.floor(L.look * 99);
+  if (L.stand === "container") norCrate(s, (r.x0 + r.x1) / 2, t.high + 0.03, (r.z0 + r.z1) / 2, 6.06, NOR_BOX[(v + 1) % 6], v, r.z1 - r.z0 > r.x1 - r.x0);
+  else { const wide = wideDoor(DC.fac), m = wide ? 27.27 : 26.95; norSign(s, norSide(frontRect(L.side, m - 1, m + 1, b.n0, b.n1), FACE_OF[L.side]), 1, CURB_H + 0.95, wide ? 1.05 : 1.15, 4, v, 0.09); }
 }
 
 // ---- behind the pavements, on the roofs ---------------------------------------------------------
@@ -316,18 +264,16 @@ function norStack(R: NorRow, s: Batch) {
   for (let x = 1.2 - len / 2; x < len / 2; x += 2.2) pavementObstacle(x, 0, 1.6);
   for (let i = 0; i < n; i++) norCrate(s, i === n - 1 && n > 1 ? (v % 3 - 1) * 1.1 : 0, CURB_H + i * (NOR_HIGH + 0.01), 0, len, NOR_BOX[(v + i * 2 + (i >> 1)) % 6], v + i * 5, false, i < n - 1);
 }
-// A container on end: a lit round window, its name up its side and a flag on its roof.
+// A container on end, with a lit round window.
 function norPod(R: NorRow, s: Batch) {
   const { v } = R, b = NOR_WIDE / 2, c = NOR_BOX[v % 6], hi = CURB_H + 6.1, r = { x0: -b, x1: b, z0: -b, z1: b };
   pavementObstacle(0, 0, 1.6);
   for (let i = 0; i < 4; i++) {
     const P = norSide(r, i); norQuad(s, P, 0, NOR_WIDE, CURB_H, hi, 0, c, -1);
-    if (i) norSign(s, P, b, CURB_H + 0.9, 1.4, v + i, v, 0.04);
     if (i === 2) { norRing(s, P, b, CURB_H + 3.6, 0.55, 0.8, 0.05, [NOR_WHITE], 0, 6.28, 8); norRing(s, P, b, CURB_H + 3.6, 0.02, 0.58, 0.03, [0xffe0a0], 0, 6.28, 8); }
-    else if (i) for (const u of [0.5, 1.69]) norQuad(s, P, u, u + 0.25, CURB_H + 2.6, hi - 0.3, 0.02, shade(c, 0.78), -1);
+    else if (i) for (const u of [0.5, 1.69]) norQuad(s, P, u, u + 0.25, CURB_H + 0.3, hi - 0.3, 0.02, shade(c, 0.78), -1);
   }
   s.quad([-b, hi, b], [b, hi, b], [b, hi, -b], [-b, hi, -b], shade(c, 0.9), -1);
-  s.box(-0.8, hi + 1.3, 0, 0.1, 2.6, 0.1, NOR_WHITE); norFlagBoth(s, 0.05, hi + 1.0, 0, 1, 0, 1.5, NOR_CODES[(v * 5) % 12]);
 }
 
 // ---- streets ------------------------------------------------------------------------------------
@@ -335,15 +281,13 @@ function norPod(R: NorRow, s: Batch) {
 function norShaft(s: Batch, x: number, z: number, r0: number, r1: number, y0: number, y1: number, c: number, tile = -1) {
   for (const [a, b] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) { const p = (r: number, y: number, a: number, b: number): NorPt => [x + a * r, y, z + b * r]; s.quad(p(r0, y0, a, b), p(r0, y0, b, -a), p(r1, y1, b, -a), p(r1, y1, a, b), c, tile); }
 }
-// The streetlight: a yellow mast with black bands, a floodlight over the road, and a signal flag out along the pavement.
+// The streetlight: a yellow mast with black bands, and a floodlight over the road.
 function norLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
-  const L = Math.hypot(hx - x, hz - z) || 1, ux = (hx - x) / L, uz = (hz - z) / L, n = Math.abs(Math.round(x * 7 + z * 3 + DC.cx * 5 + DC.cz * 11)), k = n % 2 ? 1 : -1, along = Math.abs(uz) > Math.abs(ux);
+  const L = Math.hypot(hx - x, hz - z) || 1, along = Math.abs(hz - z) > Math.abs(hx - x);
   pavementObstacle(x, z, 0.2);
   norShaft(s, x, z, 0.12, 0.1, 1.5, 7.5, NOR_SAFE); const n0 = s.mark(); norShaft(s, x, z, 0.15, 0.15, CURB_H, 1.5, NOR_INK); norShaft(s, x, z, 0.14, 0.14, 2.1, 2.7, NOR_INK);
   s.box((x + hx) / 2, 7.4, (z + hz) / 2, along ? 0.12 : L, 0.12, along ? L : 0.12, NOR_SAFE); s.fineFrom(n0);
   s.aux.set(0, 0, NOR_WARM); s.box(hx, 7.25, hz, along ? 0.8 : 0.45, 0.2, along ? 0.45 : 0.8, 0xffc070); s.aux.set(0, 0, -1);
-  // (The flag hangs along the street, so it keeps out of the lane and the wall.)
-  norFlagBoth(s, x - uz * k * 0.95, 4.7, z + ux * k * 0.95, Math.abs(uz), Math.abs(ux), 1.5, NOR_CODES[n % 12]);
 }
 function norFlags(R: NorRow, s: Batch) {
   const { half, v } = R, top = 8.9, n = 7, sag = (u: number) => top - 2 * u * (1 - u);
@@ -450,7 +394,7 @@ function norHung(b: Batch, c: number, rope: number) {
 
 export const NOR_DRESS: CityDress = {
   // (The doors are worked out from the buildings alone: tools/doorprobe.ts.)
-  draws: Object.fromEntries(Object.entries({ norShop, norHome, norFlats, norTower, norGarage, norRoof, norStack, norPod, norFlags, norGantry, norCrane, norHatch, norShrub }).map(([k, f]) => [k, (R, g, s) => { if (!DOOR_SPOTS.out) f(R as never, s, g); }])),
+  draws: Object.fromEntries(Object.entries({ norShop, norHome, norFlats, norTower, norRoof, norStack, norPod, norFlags, norGantry, norCrane, norHatch, norShrub }).map(([k, f]) => [k, (R, g, s) => { if (!DOOR_SPOTS.out) f(R as never, s, g); }])),
   trim: { dock: norDock, warehouse: norWorks, stand: norStand },
   lamp: norLamp,
   markReach: 900, marksFog: true,

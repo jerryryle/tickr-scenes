@@ -401,6 +401,29 @@ says how a city's look: `"few"` parks half as many cars, `"none"` parks none, an
 the roof and a screened ground floor (`CityDress.garage`), with three cars. Left out, the garages
 are the usual ones, as they are in every city.
 
+**New Harbor City** is a city of glass and gardens, with green roofs and plain, pale walls. A planted awning
+runs along each shop and tower front, with a line of light on its edge and leaves hanging below it. Its
+streetlights are stalks with bells of flowers. Its parks' huts have a planted awning all round and a green
+roof, and its garages have planting along the roof. Its houses, works and warehouses are the stock ones in
+the city's colours.
+
+Three Halos, which are white rings 22 m across with a butterfly, a flower or a dragonfly of coloured glass
+in each, stand astride streets above every camera. The script puts them where the truck most often has one
+ahead of it at a distance that shows the whole ring. Planted arches are few and far apart, and each frames a
+park's gate or a main street. Gondolas run over the pavements on two lines, and butterflies fly at the arches
+and the Halos. Each park has a small glasshouse or a glass tree, and a few of the busiest junctions have a
+water lily, except in snow. Its backdrop is open water with green islands and wind turbines, and giant
+Halos, glass trees and glasshouse domes stand at the ends of its usual street directions.
+
+Twelve painted pictures of flowers, birds, butterflies and fish hang singly (`nhcPic`): in one window of some
+shops, on one shut door of a dock, and on a garage's stair tower. A few glass cases on the busiest pavements
+hold two each. `tools/dress/metro-new-harbor-city.ts` hangs them all, so that no two alike are within its
+`APART` of each other, and a place with no picture left to it stays plain.
+
+The city lights up before sunset (`CityLook.glow`): its pictures, lamps and windows come on from 17:48 and are
+nearly full by 19:15. `make dress` stops when one of its pieces would stand in a road, in a building or off
+open ground, or when an arch or a Halo would stand under a raised deck.
+
 **What a glance shows.** `make glance CITY=<id>` renders 24 moments spread over visits from several
 seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It counts three times as many
 moments, and prints the share that show something of the city's own large enough to read, the kinds
@@ -443,6 +466,31 @@ town or in its arrival or departure shot, and a stretch of moments over the town
 begins there counts as the edge's to its end. A short peak in town may also pass the town's limit. The
 limits are the constants `GL_TRIS` and after in `tools/glance.ts`, and the tool prints `OVER BUDGET` for
 each one passed. The moments in town are too far apart to time a short peak, so the tool lists those.
+
+#### Palm Vista
+
+Palm Vista is a holiday resort of the 1950s: low pastel houses under swooping white roofs, palms, pools and a
+big sky. Most of its walls are plain paint, so that its landmarks stand out.
+
+1. **Trim** shapes the stock buildings. Bungalows have butterfly or folded roofs. Apartment houses are
+   motels, with white galleries past rows of doors in one colour to a house. Shops have a folded or a striped
+   canopy and a white fascia. Every other shop along a street has one picture on its front's glass, beside the
+   door that the block's file lists (`pviDoorOn`). A dock has a striped curtain on one of its shut doors. Two warehouses in five have a
+   window into a pool on the wall beside their front.
+2. **Pictures** are the city's cell of the facade atlas (`src_world/art/panel-desert-palm-vista.ts`): the
+   window into a pool in its first frame, and six posters in the other three. They shine after dark. One
+   hangs beside the stair door on each garage's roof, where a truck stops.
+3. **Recipes** are the palms that stand for all the stock trees, and a few each of pools with a deck and
+   loungers, parasols, tall signs, and giant holiday things on roofs (`PVI_GIANTS` in
+   `src/city-desert/palm-vista-dress.ts`). The dressing script holds the distances that keep them apart.
+   The undersides of the palms' leaves shine after dark, which makes them look lit from below.
+4. **Landmarks** (`PVI_TALL` and `PVI_TOWER` in `src/city-desert/palm-vista-look.ts`) are the Oasis
+   hotel and eleven giant things on low plinths. Each stands just behind a pavement, where the truck
+   has it ahead for longest on its usual routes. The dressing script reads the same lists to clear their
+   ground.
+5. **Movers** are the Skyride's cabins, which go out and back over one street (`PVI_SKY`), a diver and
+   a rubber flamingo at each pool, the glints on the water, and the hotel's searchlights. The glints
+   are a mover because a lamp batch in a pool's chunk would cost it a draw call.
 
 #### Red Rock's dressing
 
@@ -547,60 +595,88 @@ drives a road beside the creek. The streets between are plain, with willows, por
 
 #### North Harbor
 
-North Harbor is a container port whose boxes have spread inland. Its houses are painted like
-containers, and signal flags and great cranes mark its streets. `src/city-port/north-harbor-dress.ts`
+North Harbor is a container port whose boxes have spread inland. Its ideas are the working harbour,
+houses painted like containers, plain warehouses with one great word or number, and a few strings of
+signal flags by the water. The walls between them are left plain. `src/city-port/north-harbor-dress.ts`
 draws all of it.
 
-1. **Signs at eye level** (`norSign`) stand 1 to 3 m up on every shop, home, block of flats, tower,
-   dock and works that faces a street, since a camera at a stop sees little higher. There are ten in
-   turn along a wall: four painted pictures, a number, a container's doors, pairs of code flags, a
-   warning board, a lifebuoy and an anchor. All of them shine after dark. The dressing script lists
-   the doors on each wall, and the signs keep clear of them. A hut at a kerb stop (`norStand`) has a
-   painted picture over its window, beside the door.
-2. **Signal flags** are the international code flags, drawn as rectangles (`NOR_FLAGS`). They fly
-   from every streetlight, on wires across the streets (`norFlags`), in hoists up the taller fronts
-   and in a line over the dock doors. A shop on a corner carries N and H.
-3. **Containers** stand in stacks behind the pavements (`norStack`), on end beside the homes
-   (`norPod`) and on the roofs of shops (`norRoof`). None stands within 24 m of a dock's mouth, where a
-   camera films trucks backing in. One lies across the roof of three homes in five, which have flat
-   roofs for it.
-4. **Yard gantries** (`norGantry`) stand astride the busier streets, and a lit container crosses the
-   street under each, at least 15.3 m over the road.
-5. **The great cranes** stand astride eight streets, where the truck most often has one ahead of it.
+1. **The great cranes** stand astride eight streets, where the truck most often has one ahead of it.
    Their legs are a recipe (`norCrane`), so they are cut away before the truck, and the rest of each
    is a landmark that starts 15.6 m up. A container runs out along each boom. In fog they fade with the
    streets round them (`CityDress.marksFog`).
-6. **The ship** at the container wharf is 210 m long, and the horizon is a line of cranes, with their
+2. **Yard gantries** (`norGantry`) stand astride the busier streets, and a lit container crosses the
+   street under each, at least 15.3 m over the road.
+3. **The ship** at the container wharf is 210 m long, and the horizon is a line of cranes, with their
    booms lit after dark.
+4. **Containers** stand in stacks behind the pavements (`norStack`), and a few stand on end
+   (`norPod`) or lie on the roofs of shops and houses (`norRoof`, `norHome`). Each has a number on its
+   sides. None stands within 24 m of a dock's mouth, where a camera films trucks backing in.
+5. **One sign to a building** is the most there is, and it shines after dark (`norSign`). A dock has one
+   painted door, which trucks do not use, and the hut at a kerb stop has a number beside its door. A shop has
+   at most one of the four painted pictures, in a window, and no two shops within 150 m show the same one.
+6. **Great words and numbers** (`norGreat`) stand on one wall of a warehouse or a dock.
+7. **Signal flags** are the international code flags, drawn as rectangles (`NOR_FLAGS`). They fly on
+   wires across six streets by the water (`norFlags`), and in a hoist up four towers there.
+8. **Yellow hatching** (`norHatch`) marks the six busiest crossings by the water.
 
 Every broad tree of the style stays, and a shrub (`norShrub`) stands where each conifer did. The posts
 of the cranes, gantries and strings keep out of the trees' crowns.
 
 #### Pleasantville
 
-Pleasantville is a small town in the 1950s, mad about the space age and about its supper. Its trim
-carries most glances, because half of them are stops, where the camera is low and close to a wall.
+Pleasantville is a small town in the 1950s, mad about the space age and about its supper. Its shops and
+landmarks are bright, and the plain coloured walls of its works lie between them.
 
 1. **Trim and lamps** are on every street. Houses have striped awnings, and park pavilions have striped
-   tent roofs. Shops have a checkered fascia with a lit tube and a fin, and lights in their windows at
-   the height of a truck at the kerb. Works have starbursts and boomerangs painted from near the
-   ground up, with the town's pictures between them: a rocket, a record, an atom and a sundae
-   (`pleArt`). All shine after dark. Houses have bulbs along the awning, and a lit door, lanterns and
-   a picture low beside it. The trim dresses a building's front alone, so
-   the dressing script gives a corner shop's other street wall a front of its own (`pleSide`).
-2. **Recipes** follow the streets the truck drives most: bunting over the road, signs that spell a
+   tent roofs. Shops have a checkered fascia with a lit tube and a fin, and a band of checks along the
+   foot that stops either side of the door. Houses have bulbs along the awning, and a lit door and
+   lanterns. Works, warehouses and docks have no trim. The trim dresses a building's front alone, so the
+   dressing script gives a corner shop's other street wall a front of its own (`pleSide`).
+2. **Pictures** (`pleArt`) are a starburst, a rocket, a boomerang, a record, a sundae and an atom, and
+   they shine after dark. The dressing script puts a giant one beside the door of a few works, far
+   apart, and one in a window of some shops. It keeps two of the same picture streets apart.
+3. **Recipes** follow the streets the truck drives most: bunting over the road, signs that spell a
    word, drinks machines, telephone boxes, picket fences, carports with finned cars, and giant food
    and rockets on the roofs. A third of the roof things turn.
-3. **Tall signs** (`PLE_TALL` in `src/city-mainstreet/pleasantville-look.ts`) stand all over town: a
+4. **Tall signs** (`PLE_TALL` in `src/city-mainstreet/pleasantville-look.ts`) stand all over town: a
    cone, a doughnut, a television and others on striped masts, with a milkshake for a water tower
    (`PLE_TOWER`). The dressing script reads the same lists to clear their yards.
-4. **Landmarks** are the Starlite drive-in, whose screen plays the city's four painted frames, the
+5. **Landmarks** are the Starlite drive-in, whose screen plays the city's four painted frames, the
    Comet diner, the bandstand, the rocket playground and the Rialto picture house.
-5. **Movers** are three flying saucers with green beams, carhops on skates, the turning signs and the
+6. **Movers** are three flying saucers with green beams, carhops on skates, the turning signs and the
    searchlights of the drive-in and the Rialto.
 
 Most signs are lettered in the solid batch with `pleWord`. Few of the town's chunks have a lamp batch,
 and each chunk given one costs a draw call, so only the Rialto uses it.
+
+#### Ironworks
+
+Ironworks is a brick town that works hot iron, with plain streets between a few great fires. Its pieces are
+drawn in `src/city-brick/ironworks-dress.ts` and placed by `tools/dress/brick-ironworks.ts`, and five ideas
+carry it.
+
+1. **Landmarks.** The Iron Smith, 47 m tall, strikes his anvil in the park at (166, 223). A great flywheel
+   turns in the park at (39, 164) and two more turn elsewhere. A Great Pour, a ladle that empties into a
+   mould, stands at two of the town's gates. The dressing script stops if one of them reaches into a street,
+   water or a building.
+2. **A skyline of giants.** A smith, a wheel and a ladle up to about 130 m tall stand at each end of both
+   ways that the streets run, so a street nearly always frames one.
+3. **Iron over the streets.** Lattice gantries cross some of the busiest streets, with a turning gear in two
+   of every three (`iroGantry`), and rails run down the middle of those streets. The streetlights are
+   baskets of fire.
+4. **The works.** Dock doors are black iron. A few works have one great picture, furnace or gear on a wall or
+   on one shut dock door (`iroArt`), and the others are plain. A few have a great gear or a steam hammer on
+   the roof (`iroCrown`), or a chimney with a flame at its mouth.
+5. **The shops.** A shop has dark iron columns and a canopy with a lit hem on its street side, and one
+   picture window (`iroFront`). Houses and flats are the stock ones in the town's brick.
+
+The dressing script gives each place the painted sign whose nearest copy is furthest away (`iroPic`). The
+nine signs share the city's cell of the facade atlas (`src_world/art/panel-brick-ironworks.ts`). The stair
+tower of every other parking garage carries one between two fires, and the rest have a hearth (`iroTower`).
+
+Everything that burns is drawn in colours that shine after dark (`IRO_OWN`). Those colours are also redder
+than a screen can show (`iroFire`), which changes nothing by day or by night and keeps the fires bright at
+dusk, before the lamps come on. Flames sway and sparks fly in arcs, and no light switches on and off.
 
 #### Gray Haven
 
