@@ -1044,12 +1044,12 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       const lit = LAMPS_ON.value > 0, cab = other && other.cabDoor > 0 ? other : truck;
       truck.cargoLight(INTERIOR_LIGHT.value, lit && truck.backOpen > 0);
       cab.cabLight(INTERIOR_LIGHT.value, lit && cab.cabDoor > 0);
-      atmosphere.applyFog(engine);
+      atmosphere.applyFog(engine); cityMovers.setFog(weather.fog);
       atmosphere.precipitation(t, engine.camera, journey.plan.ground);
       engine.followSun(focus);
       crew.firstPerson(engine.camera);
       engine.compileStep();
-      chunkCull.update(engine.camera, streamer.chunks.values(), CULL_HIDDEN);
+      chunkCull.update(engine.camera, streamer.chunks.values(), CULL_HIDDEN, journey.plan.ground.flat ? engine.fog.far : Infinity);
       engine.draw(ctx);
       // (This frame the first of a sign's shot on the road to a themed city not readied yet: the next
       // compiles for it. The preview, which scrubs, has no holds, unless a test render asks for one.)
