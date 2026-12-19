@@ -639,6 +639,40 @@ shine softly after dark. The hills are white when snow lies.
 White villages stand on the foothills of its backdrop. Their windows are in the backdrop's `glow`, which
 is drawn only after dark, and the whole skyline fades in fog.
 
+
+#### Elm Grove
+
+Elm Grove is a college town of red brick, pale stone and slate under tall elms, hung with the
+college's maroon and gold. Trim, streetlights and elms carry the look, and the college's towers stand out over the roofs.
+
+1. The stock street trees are elms (`elmTree`), and more stand between them on the streets the truck
+   uses most, so that the two rows make an avenue. A crown stays 5.3 m or more from the street's
+   centre line, which leaves the high camera a clear slot between the rows. The script shortens a
+   crown that would meet a building. Within 4.5 m of a corner the stock tree
+   stays as it is, since a camera over a junction would look down on an elm's wide crown. No elm is
+   added within 12 m of a stop, where a camera at the kerb would look past its trunk. Two park trees
+   in the way of the band are left out. Under snow an elm is bare, with snow on its twigs and along the pavement's two edges.
+2. The trim gives shops and halls brick gables, stone copings, pennants and cupolas. It gives houses
+   porches or tall white columns. It is all in the solid batch, since a waving flag would add a draw
+   call to each chunk that has no signals.
+3. Posters and banners hang here and there on the walls of shops and works (`elmWall`), clear of the
+   doors. Each is 20 m or more from the next, and none of the same kind is within 50 m. A dock has the
+   college's name, lanterns and banners at the doors its trucks use (`elmDock`). Stars lie in the
+   pavements of the busiest shopping streets (`elmPave`), 40 m or more apart. All of them shine after
+   dark, and they are recipes of their own because a chunk that is already full draws no trim.
+4. The college's owl stands on plinths along the pavements in ten paint schemes, 90 m or more apart. It
+   has a face on each side, and the front one looks to the road, turned a little to the traffic. Five
+   giant ones stand on park lawns and on the two roundabout islands.
+5. The landmarks are towers of three kinds, which rise at the ends of the streets the trucks drive
+   most (`ELM_TOWERS`): a clock tower, a white steeple and a drum under a copper dome. The movers
+   are the college band on its lawns (`ELM_LAWNS`) and hot-air balloons that ride at tethers beside
+   the busiest streets (`ELM_AIR`).
+6. The city's cell of the facade atlas is one sheet that `elmPic` cuts into banners, signs and
+   posters.
+7. The smallest pieces, such as pennants, porch posts, lights, stars and bicycles, are marked as fine
+   (`Batch.fineFrom` in `src/geom.ts`). A chunk is drawn without them while all of it is over 110 m
+   from the camera, where they are too small to see.
+
 #### Empire Point
 
 Empire Point is an Art Deco city of ivory and charcoal, trimmed in jade, coral and gold. Its style is
@@ -668,6 +702,7 @@ buildings. `src/city-metro/empire-point-dress.ts` draws all of it.
 The buildings' piers and canopies are laid out round the doors, so the dressing script lists each door
 where the stock wall had it (`doorSpot`). Without that, `make clearstops DOORS=1` takes the wall
 between two piers for the whole wall and moves the door.
+>>>>>>> claude/long-day-cities-enhancement-00f8c6
 
 ### Named districts
 
