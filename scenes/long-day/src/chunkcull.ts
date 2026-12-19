@@ -10,7 +10,7 @@
 // when all it holds lies lower than that all the way across it. A building is a box from the ground
 // to its walls' top (placed.ts solidMass), which hides everything behind it lower than its top.
 // A piece is its bounds, cut into squares of CHUNK_CELL m with a height each, so a tower in one
-// corner doesn't show the whole of it. A slit between two buildings narrower than half a pixel is
+// corner doesn't show the whole of it. A slit between two buildings narrower than a quarter of a pixel is
 // taken as closed.
 //
 // Signs, plates and lamps wholly past the haze are left out too, where they lie below the line from the
@@ -29,7 +29,7 @@ import type { CutSpan } from "./cutaway.ts";
 
 const CHUNK_CELL = 12;       // m
 const CHUNK_SLACK = 0.6;     // m round what a chunk holds: a flag's cloth and water move in their shaders
-const SIGHT_LINES = 768;     // across the view, two to a pixel
+const SIGHT_LINES = 1536;    // across the view, four to a pixel
 const SIGHT_STEP = 4;        // m: buildings and chunks are taken in order of distance in steps of this
 const SIGHT_FAR = 480;       // m: no chunk is streamed so far off
 const SIGHT_MARGIN = 0.003;  // how much lower than a roof line a chunk must lie, as a slope (half a pixel)
