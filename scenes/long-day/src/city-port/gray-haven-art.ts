@@ -55,11 +55,14 @@ export const GRY_GROUND = [0x1c5468, 0x7a2c24, 0x2c6a58, 0xe6dcc4, 0x26343e, 0xc
 // Which grounds each picture stands out from.
 export const GRY_ON: number[][] = [[3, 0, 2], [4, 0, 3], [3, 5, 1], [1, 4, 5], [0, 2, 1], [4, 0], [5, 2, 3], [0, 4, 2], [4, 1, 0], [3, 4, 2], [0, 2, 4], [5, 2, 3], [4, 0, 2], [0, 1, 4], [0, 2, 4], [1, 4, 5], [1, 5, 3]];
 
+// The corners of an oval, n of them.
+export const gryRing = (x: number, y: number, rx: number, ry = rx, n = 8) => Array.from({ length: 2 * n }, (_, i) => (i % 2 ? y + Math.sin((i - 1) * Math.PI / n) * ry : x + Math.cos(i * Math.PI / n) * rx));
+
 // The picture `kind`, `k` times its size, its middle at (x, y) on the plane z, facing local -z.
 export function gryPaint(b: Batch, kind: number, x: number, y: number, z: number, k: number) {
   b.aux.set(0, 0, -6);
   for (const [c, ...p] of GRY_ART[kind]) {
-    const q = p.length > 4 ? p : Array.from({ length: 16 }, (_, i) => (i % 2 ? p[1] + Math.sin((i - 1) * Math.PI / 8) * p[3] : p[0] + Math.cos(i * Math.PI / 8) * p[2]));
+    const q = p.length > 4 ? p : gryRing(p[0], p[1], p[2], p[3]);
     gryFan(b, c & 0xffffff, q.map((v, i) => (i % 2 ? y + v * k : x - v * k)), z - (c >>> 24) * GRY_STEP);
   }
   b.aux.set(0, 0, -1);

@@ -18,7 +18,7 @@ import type { BatchModel } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
 import { hash2 } from "../rng.ts";
 import { FRONT_NODE, RIGHT, frontPt } from "../shapes.ts";
-import { GRY_ART, GRY_GROUND, GRY_ON, gryFan, gryPaint } from "./gray-haven-art.ts";
+import { GRY_ART, GRY_GROUND, GRY_ON, gryFan, gryPaint, gryRing } from "./gray-haven-art.ts";
 
 const GRY_WHITE = 0xf0ece0, GRY_RED = 0xa8402e, GRY_ORANGE = 0xff7a1e, GRY_TAR = 0x2c3236, GRY_WOOD = 0xa89a84, GRY_BONE = 0xe8dfc6, GRY_COPPER = 0x5cb49c;
 const GRY_GLASS = [0x4fe0a8, 0x58c8e8, 0xffc04a, 0x9af0c8], GRY_HULLS = [0x2f7a8c, 0xc8402c, 0xf0ece0, 0x3f8a5c, 0xe8a02c, 0x2c4a6c, 0xe8702c, 0x7fc0c8];
@@ -48,7 +48,7 @@ function gryBoard(b: Batch, kind: number, ground: number, shape: number, w: numb
   const at = (e: number) => {
     const a = w / 2 + e, q = h / 2 + e;
     if (shape === 1) return [-a, q, a, q, a * 0.96, 0, a * 0.66, -q * 0.8, 0, -q * 1.06, -a * 0.66, -q * 0.8, -a * 0.96, 0];
-    if (shape === 2) return Array.from({ length: 20 }, (_, i) => (i % 2 ? Math.sin((i - 1) * Math.PI / 10) * (q + 0.12) : Math.cos(i * Math.PI / 10) * (q + 0.12)));
+    if (shape === 2) return gryRing(0, 0, q + 0.12, q + 0.12, 10);
     return [-a, -q, a, -q, a, q, -a, q];
   };
   gryFan(b, rim, at(0.13), -0.06); gryLit(b, () => gryFan(b, c, at(0), -0.085));
@@ -181,7 +181,7 @@ export const GRY_DRESS: CityDress = {
           const a = W / 2, p = [-a, 0, a, 0, a, 0.9, 0, 4, -a, 0.9];
           gryFan(b, c, p, -0.12); for (let i = 2; i + 3 < p.length; i += 2) b.tri(p[0], p[1], 0.1, p[i], p[i + 1], 0.1, p[i + 2], p[i + 3], 0.1, shade(c, 0.75), [0, 0, 1]);
           for (const k of [-1, 1]) b.boxR(k * a / 2, 2.5, -0.02, Math.hypot(a, 3.1) + 0.3, 0.3, 0.5, k * (v % 3 - 1) ? GRY_WHITE : GRY_TAR, 0, 0, -k * Math.atan2(3.1, a));
-          gryLit(b, () => gryFan(b, 0xffe08a, Array.from({ length: 16 }, (_, i) => (i % 2 ? 1.5 + Math.sin((i - 1) * Math.PI / 8) * 0.85 : Math.cos(i * Math.PI / 8) * 0.85)), -0.15));
+          gryLit(b, () => gryFan(b, 0xffe08a, gryRing(0, 1.5, 0.85), -0.15));
           gryRect(b, c, -0.07, 0.65, 0.07, 2.35, -0.18); gryRect(b, c, -0.85, 1.43, 0.85, 1.57, -0.18);
         }, 0, top, 0);
       }
@@ -234,7 +234,7 @@ export const GRY_DRESS: CityDress = {
       gryPut(s, `boat${len},${v % 24}`, (b) => {
         const q = new Batch(), h = 1.75 * k, n0 = q.mark(); gryHull(q, len, 2.5 * k, h, GRY_HULLS[v % 8]); gryWorks(q, len, h * 0.82, k * (v % 3 ? 1 : 0.9), v); q.liftFrom(n0, 0.55); b.stamp(q.take(), 0, 0, 0, 0);
         for (const x of [-0.28, 0.24]) for (const f of [-1, 1]) b.boxR(x * len, 0.6, f * 0.75 * k, 0.2, 1.3, 0.2, GRY_WOOD, f * 0.35, 0, 0);
-        gryLit(b, () => { for (let i = 0; i < 4; i++) gryFan(b, 0xffe08a, Array.from({ length: 12 }, (_, j) => (j % 2 ? 0.55 + h * 0.66 + Math.sin((j - 1) * Math.PI / 6) * 0.2 * k : (i * 0.15 - 0.3) * len + Math.cos(j * Math.PI / 6) * 0.2 * k)), -1.26 * k); });
+        gryLit(b, () => { for (let i = 0; i < 4; i++) gryFan(b, 0xffe08a, gryRing((i * 0.15 - 0.3) * len, 0.55 + h * 0.66, 0.2 * k, 0.2 * k, 6), -1.26 * k); });
       }, 0, 0.1, 0);
     },
     gryRack(r, _g, s) {
