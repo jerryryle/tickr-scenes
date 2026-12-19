@@ -18,10 +18,10 @@ D.edit((r, { street }) => {
 });
 const over = ["tree", "golCypress", "golFruit"];
 
-// A garland over one busy street in three, at its middle.
+// A garland over one busy street in two, at its middle.
 let garlands = 0;
 D.busiest(150).forEach(([st], i) => {
-  if (i % 3 || st.tags.freeway || st.len < 40) return;
+  if (i % 2 || st.tags.freeway || st.len < 40) return;
   const G = D.gantry(st.id, st.len / 2, { r: 0.45, over });
   if (G) { D.addToStreet(st.id, "golGarland", G.at, { half: G.half }); garlands++; }
 });
