@@ -100,7 +100,7 @@ class MheWall {
       this.s.quad(P(p, y0, o), P(q, y0, o), P(q, y1, 0.04), P(p, y1, 0.04), k, MHE_GLOW);
       if (!ct) this.g(p, q, y0 - (i % 2 ? 0.22 : 0.3), y0, o, k);
     }
-    this.s.quad(P(a, y0, 0.04), P(b, y0, 0.04), P(b, y0, o - 0.01), P(a, y0, o - 0.01), 0xffe2a0, MHE_WARM);
+    this.s.quad(P(a, y0, 0.04), P(b, y0, 0.04), P(b, y0, o - 0.01), P(a, y0, o - 0.01), 0xa8642c, MHE_WARM);
     if (!ct) return;
     this.g(a, b, y0 - 0.14, y0 + 0.1, o + 0.03); const m = Math.max(1, Math.round((b - a) / 1.5));
     for (let i = 0; i < m; i++) this.bead(a + (i + 0.5) * (b - a) / m, y0 - 0.42, o - 0.2, 0.24, 0.6, i % 3 === 1 ? MHE_GOLD : MHE_RED);
