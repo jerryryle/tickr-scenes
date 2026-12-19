@@ -64,7 +64,7 @@ for (const b of D.blocks) {
 let props = 0;
 for (const b of D.blocks) for (const f of D.faces(b.id)) for (const st of D.strips(f, { depth: 3.6, min: 7, from: 0.6 })) {
   const n = Math.max(1, Math.min(3, Math.floor(st.len / 12))), [x, z, rot] = st.at;
-  for (let i = 0; i < n; i++) { const d = ((i + 0.5) / n - 0.5) * st.len; D.addToBlock(b.id, "gctProp", [x + Math.cos(rot) * d, z - Math.sin(rot) * d, rot + (props % 2 ? 0.45 : -0.45)], { v: props++ % 4 }); }
+  for (let i = 0; i < n; i++) { const d = ((i + 0.5) / n - 0.5) * st.len; D.addToBlock(b.id, "gctProp", [x + Math.cos(rot) * d, z - Math.sin(rot) * d, rot + (props % 2 ? 0.45 : -0.45)], { v: props++ % 3 }); }
 }
 
 // ---- streets ------------------------------------------------------------------------------------
@@ -98,7 +98,7 @@ const ahead: { x: number; z: number; dx: number; dz: number }[] = [], P = D.use(
 for (let i = 1; i < P.length; i++) { const dx = P[i][0] - P[i - 1][0], dz = P[i][1] - P[i - 1][1], l = Math.hypot(dx, dz); if (l > 1 && l < 30) ahead.push({ x: P[i][0], z: P[i][1], dx: dx / l, dz: dz / l }); }
 const sees = D.busiest(600).map(([st]) => { const [x, z] = D.onStreet(st.id, st.len / 2); return { st, hits: ahead.flatMap((p, i) => { const f = (x - p.x) * p.dx + (z - p.z) * p.dz, o = Math.abs((x - p.x) * p.dz - (z - p.z) * p.dx); return f > 45 && f < 420 && o < 8 ? [i] : []; }) }; });
 const seen = new Set<number>();
-for (let got = 0; got < 20 && sees.length;) {
+for (let got = 0; got < 16 && sees.length;) {
   const adds = (s: (typeof sees)[number]) => s.hits.reduce((m, h) => m + (seen.has(h) ? 0 : 1), 0);
   const best = sees.reduce((p, q) => (adds(q) > adds(p) ? q : p));
   sees.splice(sees.indexOf(best), 1);

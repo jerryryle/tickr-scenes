@@ -82,8 +82,9 @@ export function paintGctPanel(g: CanvasRenderingContext2D) {
   });
   part(g, 192, 100, 64, 52, () => {
     rect(g, "#24566e", 0, 0, 64, 52); rect(g, "#1a4356", 0, 44, 64, 8);
-    const bag = (x: number, y: number, w: number, h: number, c: string, t: string) => { rect(g, c, x, y, w, h); for (const k of [0.2, 0.72]) rect(g, t, x + w * k, y, 3, h); rect(g, GOLD, x + w / 2 - 2, y + 2, 4, 3); };
-    bag(3, 30, 34, 17, MAROON, GOLD); bag(39, 25, 22, 22, "#c8792c", INK); bag(7, 17, 26, 13, GREEN, CREAM); bag(41, 12, 17, 13, "#d8402e", CREAM); bag(11, 6, 18, 11, CREAM, MAROON);
-    disc(g, GOLD, 28, 38, 4.5); disc(g, "#5cc0dc", 50, 37, 4.5); disc(g, "#5cc0dc", 22, 24, 3); disc(g, INK, 49, 11, 6, Math.PI, 0); rect(g, INK, 40, 10.5, 18, 2);
+    // (Broad cases, flat on each other: tall ones with round labels read as toy soldiers across a street.)
+    const bag = (x: number, y: number, w: number, h: number, c: string, t: string) => { rect(g, c, x, y, w, h); rect(g, t, x, y + h / 2 - 1, w, 1.6); for (const k of [0, 1]) rect(g, t, x + k * (w - 4), y, 4, h); rect(g, GOLD, x + w / 2 - 3, y + h / 2 - 2, 6, 4); };
+    bag(3, 31, 58, 16, MAROON, GOLD); bag(8, 18, 46, 12, "#c8792c", INK); bag(15, 7, 32, 10, GREEN, CREAM);
+    rect(g, INK, 25, 3, 12, 2); rect(g, INK, 25, 3, 2, 4); rect(g, INK, 35, 3, 2, 4);
   });
 }

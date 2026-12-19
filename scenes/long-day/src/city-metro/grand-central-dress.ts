@@ -216,11 +216,8 @@ function gctCourt(R: any, _g: Batch, s: Batch) {
   for (const f of R.f) {
     const { w, L, n, h } = gctFront(s, R, f, 4.2, 1.28, true);
     w.slab(0.01, L - 0.01, top - 0.4, top + 0.25, 0.3, GCT_STONE, GCT_T | GCT_B | GCT_E);
-    for (let i = 0; i < n; i += 2) if (Math.abs((i + 0.5) * L / n - L / 2) > 2.8) gctDormer(w, (i + 0.5) * L / n, top + 0.5, 1.9, 1.3, h + i);
-    // A clock in a stone gable over the middle.
-    w.slab(L / 2 - 2.1, L / 2 + 2.1, top - 0.4, top + 3.2, 0.34, GCT_STONE, GCT_E | GCT_K, -1, -1.6); w.shape(L / 2, top + 3.2, 1, 0.34, [-2.1, 0, 2.1, 0, 0, 1.5], GCT_STONE, -1); w.shape(L / 2, top + 3.2, 1, 0.3, [-2.5, -0.1, 2.5, -0.1, 0, 1.8], GCT_COPPER, -1);
-    w.back().shape(L / 2, top + 3.2, 1, 0.3, [-2.5, -0.1, 2.5, -0.1, 0, 1.8], GCT_COPPER, -1);
-    w.hang(L / 2, top + 0.1, 2.9, 0.37, GCT_PIC.clock, 0);
+    for (let i = 0; i < n; i += 2) if (Math.abs((i + 0.5) * L / n - L / 2) > 4) gctDormer(w, (i + 0.5) * L / n, top + 0.5, 1.9, 1.3, h + i);
+    gctGable(w, L / 2, top, v);
   }
 }
 function gctTower(R: any, _g: Batch, s: Batch) {
@@ -279,7 +276,7 @@ function gctDock(R: any, g: Batch, s: Batch, _rnd: () => number, t: Trim) {
   if (L.deep || t.top < 12) gctGable(w, w.len * 0.3, t.top, v);
   for (const k of [1, 2, 3]) gctWall(s, W, (f + k) % 4).blank(v + k, t.top);
 }
-// An arched gable with a clock in it, standing on a works' parapet.
+// An arched gable with a clock in it, standing on a parapet.
 function gctGable(w: GctWall, u: number, top: number, v: number) {
   const y = top + 0.3;
   for (const [q, m, o] of [[w, u, 0.2], [w.back(), w.len - u, 0.4]] as const) { q.shape(m, y, 3, o, [-1, 0, 1, 0, 0.95, 0.5, 0.6, 1, 0, 1.2, -0.6, 1, -0.95, 0.5], GCT_CLOTH[v & 1], -1); q.q(m - 3.2, m + 3.2, top - 0.3, y + 0.15, o + 0.03, GCT_STONE); q.hang(m, y + 0.35, 2.7, o + 0.03, GCT_PIC.clock, 0); }
@@ -322,15 +319,14 @@ function gctDial(R: any, g: Batch) {
   hand(-1.05, -0.5, 1.7, 0.2, 0.056, GCT_INK); hand(1.05, -0.6, 2.6, 0.13, 0.074, c[0]);
 }
 
-// Railway things left standing on open ground: a trolley of trunks, a little shunting engine, a
-// departure board and a clock on a post. Each faces local -z and +z alike.
+// Railway things left standing on open ground: a trolley of trunks, a little shunting engine and
+// a clock on a post. Each faces local -z and +z alike.
 function gctProp(R: any, _g: Batch, s: Batch) {
-  const Y = CURB_H - 0.05, k = R.v, w = new GctWall(s, -1.6, 0, 1, 0, 3.2), both = [new GctWall(s, 1.6, -0.1, -1, 0, 3.2), new GctWall(s, -1.6, 0.1, 1, 0, 3.2)];
+  const Y = CURB_H - 0.05, k = R.v;
   if (k === 0) {
     s.box(0, Y + 0.55, 0, 3.4, 0.16, 1.4, GCT_GREEN); for (const x of [-1.1, 1.1]) for (const z of [-0.62, 0.62]) s.cyl(x, Y + 0.32, z, 0.32, 0.14, GCT_RED, 8, Math.PI / 2);
     for (const [x, y, z, a, h, d, c] of [[-0.8, 0.63, 0, 1.7, 0.85, 1.1, GCT_MAROON], [0.9, 0.63, 0, 1.3, 1.15, 1, 0xc8792c], [-0.7, 1.48, 0, 1.3, 0.65, 0.9, 0x2c8fb0], [0.75, 1.78, 0, 0.9, 0.5, 0.8, GCT_CREAM]]) { s.box(x, Y + y + h / 2, z, a, h, d, c); for (const e of [-0.28, 0.28]) s.box(x + e * a, Y + y + h / 2, z, 0.12, h + 0.04, d + 0.04, GCT_GOLD); }
   } else if (k === 1) gctToy(s, 0, Y, 0, 1);
-  else if (k === 2) { for (const x of [-1.5, 1.5]) s.box(x, Y + 1.4, 0, 0.18, 2.8, 0.18, GCT_GREEN); for (const q of both) q.hang(1.6, Y + 0.95, 1.66, 0, GCT_PIC.board); w.slab(0, 3.2, Y + 2.8, Y + 2.95, 0.2, GCT_COPPER, GCT_T | GCT_B | GCT_E | GCT_K, -1, -0.2); }
   else { s.box(0, Y + 0.4, 0, 0.8, 0.8, 0.8, GCT_GREEN); s.tubeSeg(0, Y + 1.5, 0, 0.14, 1.8, GCT_GREEN, 6); gctBoxClock(s, 0, Y + 3.2, 0, 1.7); }
 }
 // A toy locomotive about 3.4 m long at k 1, its nose along +x and the rail's top at y.
@@ -367,34 +363,39 @@ function gctOver(b: Batch, R: any, lit: boolean) {
   if (!lit) for (const z of [-half, half]) { b.box(0, Y / 2 + 1.85, z, 1, Y - 3.7, 1, GCT_STONE); b.box(0, Y - 0.6, z * 0.93, 1.7, 1.2, 2, GCT_SHADE); }
   if (R.kind) {
     // A riveted deck with a lit edge, where the locomotive stands.
-    if (!lit) { b.box(0, Y + 0.5, 0, 4, 1, half * 2 + 3, GCT_GREEN); for (const x of [-0.72, 0.72]) b.box(x, Y + 1.08, 0, 0.16, 0.16, half * 2 + 3, 0xb4babd); }
-    for (const k of [-1, 1]) { const w = new GctWall(b, 0, k * (half + 1.5), 0, -k, half * 2 + 3); for (let i = 0; i < 8; i++) w.shape((i + 0.5) * w.len / 8, Y + 0.12, 0.72, 2.04 + e, GCT_HALF, i % 2 ? GCT_AMBER : 0xffe2a0, -1); }
+    if (!lit) b.box(0, Y + 0.5, 0, 4, 1, half * 2 + 3, GCT_GREEN);
+    gctLoco(b, lit);
+    for (const k of [-1, 1]) { const w = new GctWall(b, 0, k * (half + 1.5), 0, -k, half * 2 + 3); for (let i = 0; i < 6; i++) w.shape((i + 0.5) * w.len / 6, Y + 0.12, 0.8, 2.04 + e, GCT_HALF, i % 2 ? GCT_AMBER : 0xffe2a0, -1); }
     return;
   }
-  const ring = gctDisc(16), P = (i: number, r: number, y: number): GctPt => [ring[i % 16 * 2] * r, y, ring[i % 16 * 2 + 1] * r], R1 = 8.3;
-  for (let i = 0; i < 16; i++) {
+  const ring = gctDisc(12), P = (i: number, r: number, y: number): GctPt => [ring[i % 12 * 2] * r, y, ring[i % 12 * 2 + 1] * r], R1 = 8.3;
+  for (let i = 0; i < 12; i++) {
     if (!lit) { b.tri(...P(i, R1, Y), ...P(i + 1, R1, Y), 0, Y, 0, GCT_SHADE, [0, -1, 0]); b.tri(...P(i, R1, Y + 1.2), ...P(i + 1, R1, Y + 1.2), 0, Y + 1.2, 0, GCT_COPPER); }
     b.quad(P(i + 1, R1 + e, Y), P(i, R1 + e, Y), P(i, R1 + e, Y + 1.2), P(i + 1, R1 + e, Y + 1.2), lit ? (i % 2 ? GCT_AMBER : 0x8a3038) : i % 2 ? GCT_STONE : GCT_MAROON, -1);
   }
   const T = { x0: -3.7, x1: 3.7, z0: -3.7, z1: 3.7 }, top = Y + 17;
   for (let i = 0; i < 4; i++) {
     const w = gctWall(b, T, i);
-    if (!lit) { w.q(0, 7.4, Y + 1.2, top, 0, GCT_STONE); for (const y of [Y + 9.2, top - 0.5]) w.slab(-0.3, 7.7, y, y + 0.5, 0.35, GCT_SHADE, GCT_T | GCT_B); b.tri(...w.at(-0.5, top, 0.5), ...w.at(7.9, top, 0.5), 0, top + 9, 0, GCT_COPPER, [-w.dz, 0.5, w.dx]); w.shape(3.7, top - 3.7, 3.3, 0.06, GCT_ROUND, GCT_MAROON, -1); }
+    if (!lit) { w.q(0, 7.4, Y + 1.2, top, 0, GCT_STONE); for (const y of [Y + 9.2, top - 0.5]) w.slab(-0.3, 7.7, y, y + 0.5, 0.35, GCT_SHADE, GCT_T | GCT_B); b.tri(...w.at(-0.5, top, 0.5), ...w.at(7.9, top, 0.5), 0, top + 9, 0, GCT_COPPER, [-w.dz, 0.5, w.dx]); w.q(0.4, 7, top - 7, top - 0.5, 0.06, GCT_MAROON); }
     w.shape(3.7, top - 3.7, 2.85, 0.1 + e, GCT_ROUND, GCT_CREAM, -1);
     for (const [a, r, t] of [[-1.05, 1.5, 0.24], [1.05, 2.3, 0.16]]) { const u = Math.sin(a), c = Math.cos(a); w.shape(3.7, top - 3.7, 1, 0.15 + e, [-c * t, u * t, c * t, -u * t, u * r + c * t, c * r - u * t, u * r - c * t, c * r + u * t], GCT_INK, -1); }
-    for (let k = 0; k < 12; k += 3) { const a = k * Math.PI / 6; w.q(3.7 + Math.sin(a) * 2.35 - 0.2, 3.7 + Math.sin(a) * 2.35 + 0.2, top - 3.9 + Math.cos(a) * 2.35, top - 3.5 + Math.cos(a) * 2.35, 0.15 + e, GCT_INK); }
     for (const u of [1.9, 5.5]) { w.q(u - 1.1, u + 1.1, Y + 1.9, Y + 6.4, 0.08 + e, GCT_AMBER); w.shape(u, Y + 6.4, 1.1, 0.08 + e, GCT_HALF, GCT_AMBER, -1); w.q(u - 0.1, u + 0.1, Y + 1.9, Y + 7.4, 0.12 + e, GCT_INK); w.q(u - 1.1, u + 1.1, Y + 4, Y + 4.2, 0.12 + e, GCT_INK); }
   }
   if (lit) b.box(0, top + 8.6, 0, 0.9, 1.4, 0.9, GCT_CREAM); else b.box(0, top + 9.6, 0, 0.2, 3, 0.2, GCT_GOLD);
 }
-// The big locomotive, 14 m from its lamp to its tender's end, side on to the street, its nose along +x and the rail's top at 0.
-function gctLoco(b: Batch) {
-  b.box(-0.6, 1.35, 0, 13.4, 0.4, 2.2, GCT_RED); b.cyl(2.4, 2.85, 0, 1.2, 6.6, GCT_GREEN, 10, 0, Math.PI / 2); b.cyl(5.9, 2.85, 0, 1.26, 0.8, GCT_INK, 10, 0, Math.PI / 2);
-  for (const x of [0.4, 2.4, 4.4]) b.cyl(x, 2.85, 0, 1.25, 0.18, GCT_GOLD, 10, 0, Math.PI / 2);
-  b.cyl(5.5, 4.6, 0, 0.36, 1.6, GCT_INK, 8); b.cyl(5.5, 5.4, 0, 0.56, 0.3, GCT_GOLD, 8); b.ico(3.4, 4.1, 0, 0.6, GCT_GOLD); b.ico(1.4, 4.1, 0, 0.5, GCT_GOLD);
-  b.box(-2, 3, 0, 2.4, 3, 2.5, GCT_MAROON); b.box(-2.1, 4.65, 0, 3.1, 0.3, 2.9, GCT_INK); b.box(-5.3, 2.5, 0, 3.6, 2, 2.4, GCT_GREEN); b.box(-5.3, 3.6, 0, 3.2, 0.5, 2, GCT_INK); b.boxR(6.4, 0.9, 0, 0.9, 1, 2.2, GCT_RED, 0, 0, 0.5);
-  for (const x of [-6.3, -4.4]) for (const k of [-1, 1]) b.cyl(x, 0.6, k * 1.05, 0.6, 0.2, GCT_RED, 8, Math.PI / 2);
-  b.aux.set(0, 0, GCT_GLOW); b.box(-2, 3.5, 0, 1.4, 1.1, 2.56, GCT_AMBER); b.cyl(6.45, 2.9, 0, 0.5, 0.4, GCT_CREAM, 8, 0, Math.PI / 2); b.box(-5.3, 2.5, 0, 2.6, 0.5, 2.46, GCT_GOLD); b.aux.set(0, 0, -1);
+// The big locomotive, 14 m from its lamp to its tender's end and side on to the street. It belongs to the landmark,
+// since a mover is lost in the haze 100 m off; only its wheels are movers.
+function gctLoco(b: Batch, lit: boolean) {
+  const n0 = b.mark(), e = lit ? 0.1 : 0, up = Math.PI / 2;
+  if (!lit) {
+    b.box(-0.6, 1.35, 0, 13.4, 0.4, 2.2, GCT_RED); b.tubeSeg(2.4, 2.85, 0, 1.2, 6.6, GCT_GREEN, 8, 0, up); b.cyl(5.9, 2.85, 0, 1.26, 0.8, GCT_INK, 8, 0, up);
+    for (const x of [0.4, 2.4, 4.4]) b.tubeSeg(x, 2.85, 0, 1.27, 0.2, GCT_GOLD, 8, 0, up);
+    b.tubeSeg(5.5, 4.6, 0, 0.36, 1.6, GCT_INK, 6); b.cyl(5.5, 5.4, 0, 0.56, 0.3, GCT_GOLD, 6); for (const x of [1.4, 3.4]) b.box(x, 4.2, 0, 0.8, 0.8, 0.8, GCT_GOLD);
+    b.box(-2, 3, 0, 2.4, 3, 2.5, GCT_MAROON); b.box(-2.1, 4.65, 0, 3.1, 0.3, 2.9, GCT_INK); b.box(-5.3, 2.5, 0, 3.6, 2, 2.4, GCT_GREEN); b.boxR(6.4, 0.9, 0, 0.9, 1, 2.2, GCT_RED, 0, 0, 0.5);
+    for (const x of [-6.3, -4.4]) b.cyl(x, 0.6, 0, 0.6, 2.3, GCT_RED, 6, up);
+  }
+  b.box(-2, 3.5, 0, 1.4, 1.1, 2.56 + e, GCT_AMBER); b.box(6.4, 2.9, 0, 0.4 + e, 0.8, 0.8, GCT_CREAM); b.box(-5.3, 2.5, 0, 2.6, 0.5, 2.46 + e, GCT_GOLD);
+  b.liftFrom(n0, GCT_GATE_Y + 1.16); b.transformFrom(n0, { ox: 0, oz: 0, rot: -up });
 }
 // One of its driving wheels with its spokes, turning about z.
 function gctWheel(b: Batch) {
@@ -412,25 +413,22 @@ function gctCoach(b: Batch) {
 function* gctListed(plan: CityPlan, k: string): Generator<Recipe> {
   for (const l of [...plan.contents!.blocks.values(), ...plan.contents!.streets.values()]) for (const r of l) if (r.k === k) yield r;
 }
-const gctSway = (t: number, i: number) => Math.sin(t * 0.35 + i * 1.9) * 1.3;   // (m along its bridge that a locomotive has rolled)
 export const GCT_DRESS: CityDress = {
   draws: { gctRow, gctShop, gctCourt, gctTower, gctDial, gctProp, gctGate, gctGarage },
   trim: { dock: gctDock, warehouse: gctWorks },
   lamp: gctLamp,
-  markReach: 1400,
+  markReach: 500,
   marks: (plan) => [...gctListed(plan, "gctGate")].map((r, i) => ({ name: `${r.kind ? "loco" : "clock"} ${i}`, at: r.at!, draw: (b) => gctOver(b, r, false), lights: (b) => gctOver(b, r, true) })),
   movers: (plan) => {
     const G = [...gctListed(plan, "gctGate")], C = G.filter((r) => !r.kind), B = G.filter((r) => r.kind), CARS = 4;
     const round = (t: number, i: number, car: number, p: { x: number; y: number; z: number; yaw: number }) => { const [x, z] = C[i].at!, a = t * 0.42 + i * 1.3 - car * 0.42; p.x = x + Math.cos(a) * GCT_RING; p.z = z - Math.sin(a) * GCT_RING; p.y = GCT_RAIL - 0.12; p.yaw = a + Math.PI / 2; };
-    const roll = (t: number, i: number, p: { x: number; y: number; z: number; yaw: number }, u: number, y: number) => { const [x, z, rot] = B[i].at!, d = gctSway(t, i) + u; p.x = x + Math.sin(rot) * d; p.z = z + Math.cos(rot) * d; p.y = GCT_GATE_Y + 1.16 + y; p.yaw = rot - Math.PI / 2; };
     return [
       { n: C.length, reach: 320, draw: (b) => gctToy(b, 0, 0, 0, 0.9), pose(t, i, p) { round(t, i, 0, p); } },
       { n: C.length * (CARS - 1), reach: 320, draw: gctCoach, pose(t, i, p) { round(t, Math.floor(i / (CARS - 1)), 1 + i % (CARS - 1), p); } },
-      { n: B.length, reach: 400, draw: gctLoco, pose(t, i, p) { roll(t, i, p, 0.4, 0); } },
-      { n: B.length * 3, reach: 260, draw: gctWheel, pose(t, i, p) { const j = Math.floor(i / 3); roll(t, j, p, 0.4 + [0.6, 2.7, 4.8][i % 3], 1); p.pitch = -gctSway(t, j); } },
+      { n: B.length * 3, draw: gctWheel, pose(t, i, p) { const [x, z, rot] = B[Math.floor(i / 3)].at!, u = [0.6, 2.7, 4.8][i % 3]; p.x = x + Math.sin(rot) * u; p.z = z + Math.cos(rot) * u; p.y = GCT_GATE_Y + 2.16; p.yaw = rot - Math.PI / 2; p.pitch = -1.6 * t; } },
     ];
   },
-  smoke: (plan) => [...gctListed(plan, "gctGate")].filter((r) => r.kind).map((r) => { const [x, z, rot] = r.at!; return { x: x + Math.sin(rot) * 5.9, y: GCT_GATE_Y + 7, z: z + Math.cos(rot) * 5.9, size: 0.8, c: 0xeef0ee, kind: "steam" as const }; }),
+  smoke: (plan) => [...gctListed(plan, "gctGate")].filter((r) => r.kind).map((r) => { const [x, z, rot] = r.at!; return { x: x + Math.sin(rot) * 5.5, y: GCT_GATE_Y + 7, z: z + Math.cos(rot) * 5.5, size: 0.8, c: 0xeef0ee, kind: "steam" as const }; }),
   // Blue hills behind a stone viaduct that runs all the way round, and a great station with a clock at the end
   // of both sets of streets: nothing in the backdrop moves as the truck does, so every street looks down to one.
   backdrop(b, B) {
