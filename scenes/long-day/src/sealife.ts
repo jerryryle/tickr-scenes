@@ -1,5 +1,5 @@
 // Life on the sea off a coastal or port town (outline.ts): boats under way, the harbour at work,
-// surf running up the beach, and after dark their lights. Everything here is a function of journey
+// surf running up the beach or breaking at a cliff's foot, and after dark their lights. Everything here is a function of journey
 // time alone (as the elevated trains are), so a scrub finds it where it was.
 // Offshore, boats cruise along the coast and back: sailboats leaning a little off the wind,
 // cruisers faster, and off a port a container ship further out. Closer in, a few boats work loops
@@ -23,6 +23,8 @@ import type { WharfShip } from "./citydress.ts";
 import { CityPlan } from "./cityplan.ts";
 import { CURB_H } from "./grid.ts";
 import { LAMPS_ON } from "./nightlight.ts";
+import { seaCliff } from "./seacliff.ts";
+import type { CliffColumn } from "./seacliff.ts";
 import { ferryModel } from "./countryworld.ts";
 import { WATER_DROP } from "./country.ts";
 import { drain } from "./slices.ts";
@@ -35,6 +37,11 @@ const FOAM = 0xf2f5f4, WHITE_LIGHT = 0xfff4d8, RED_LIGHT = 0xff3020, GREEN_LIGHT
 // of sight of the road in along it before they turn.
 export const SEA_ALONG = 1500;
 const LIGHT_OUT = 46;   // the lighthouse's rock: this far out from the headland's shore
+const CLIFF_OFF = 34;   // a boat keeps this far out from the shore line of a town with sea cliffs: their foot, the rocks there and half a boat (m)
+// A stretch of surf between two points of the shore, each with the way out to sea, how far out the land's
+// foot lies, the land's height at the top and the waves' phase; at the foot of rock, or up a beach.
+interface SurfEnd { x: number; z: number; nx: number; nz: number; foot: number; top: number; ph: number }
+interface SurfEdge { a: SurfEnd; b: SurfEnd; rock: boolean }
 const seaStep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // A boat's way: a function of time to where it is and which way it heads.
 type Way = (t: number, out: { x: number; z: number; h: number }) => void;
@@ -51,7 +58,7 @@ export class SeaLife {
   private berth = wharfShip(null);   // the ship moored at it
   private beam: THREE.Object3D | null = null;
   private foam: THREE.Mesh | null = null;
-  private edges: { ax: number; az: number; bx: number; bz: number; nx: number; nz: number }[] = [];
+  private edges: SurfEdge[] = [];
   private p = { x: 0, z: 0, h: 0 };
   constructor(private readonly world: THREE.Object3D, base: THREE.Material, share?: SeaLife) {
     this.surface = share?.surface ?? farFog(base.clone());
@@ -116,7 +123,9 @@ export class SeaLife {
     yield;
     at(light, LIGHT_OUT, LP);
     // (Out round it: further out the nearer its point along the coast.)
-    const clearOut = (t: number, o: number) => o + Math.max(0, LIGHT_OUT + 30 - o) * (1 - seaStep(40, 110, Math.abs(t - light)));
+    // (And off a sea cliff's foot and the rocks there: seacliff.ts.)
+    const cliff = seaCliff(plan), off = (o: number) => (cliff ? Math.max(CLIFF_OFF, o) : o);
+    const clearOut = (t: number, o: number) => off(o) + Math.max(0, LIGHT_OUT + 30 - o) * (1 - seaStep(40, 110, Math.abs(t - light)));
     // Cruising along the coast and back, out of sight at either end before it turns.
     const cruise = (i: number, kind: BoatKind, v: number, o0: number, scale = 1) => {
       const dir = h(i * 7 + 1) < 0.5 ? 1 : -1, ph = h(i * 7 + 2) * span, sway = 8 + 14 * h(i * 7 + 3), w = 0.02 + 0.03 * h(i * 7 + 4), w0 = h(i * 7 + 5) * 6;
@@ -139,7 +148,7 @@ export class SeaLife {
     // (From a stretch of shore clear of the wharf.)
     const W = shoreMoorings(plan).wharf;
     yield;
-    const E0 = plan.shore.filter((e) => Math.hypot(e.bx - e.ax, e.bz - e.az) > 25 && (!W || Math.hypot((e.ax + e.bx) / 2 - W.x, (e.az + e.bz) / 2 - W.z) > 90));
+    const E0 = plan.shore.filter((e, i) => !cliff?.edges.has(i) && Math.hypot(e.bx - e.ax, e.bz - e.az) > 25 && (!W || Math.hypot((e.ax + e.bx) / 2 - W.x, (e.az + e.bz) / 2 - W.z) > 90));
     const loop = (i: number, make: () => THREE.Object3D, v: number, n0: number, len: number, wide: number, bob = 0.05) => {
       // (Nor round the lighthouse's rock.)
       const E = E0.filter((e) => {
@@ -184,7 +193,13 @@ export class SeaLife {
       // Jet skis looping off the beach (in summer, in fair weather, as the umbrellas are out).
       const c = plan.climate, fair = !c || (c.season === "summer" && !/rain|storm|snow|fog/.test(c.weather));
       if (fair) for (let i = 0; i < 2; i++) { loop(30 + i, () => this.boat("jetski", BOAT_PAINTS[Math.floor(h(975 + i) * BOAT_PAINTS.length)], 1, 9), 8 + 3 * h(970 + i), 40, 70 + 60 * h(980 + i), 26); yield; }
-      this.edges = plan.shore.slice();
+      for (const [i, e] of plan.shore.entries()) if (!cliff?.edges.has(i)) {
+        const end = (x: number, z: number): SurfEnd => ({ x, z, nx: e.nx, nz: e.nz, foot: BEACH_W, top: 0, ph: (e.ax + e.az) * 0.004 });
+        this.edges.push({ a: end(e.ax, e.az), b: end(e.bx, e.bz), rock: false });
+      }
+      // (Along a sea cliff and the beaches beside it, its columns: seacliff.ts.)
+      const surfEnd = (c: CliffColumn): SurfEnd => ({ x: c.x, z: c.z, nx: c.nx, nz: c.nz, foot: c.foot, top: c.y, ph: (c.x + c.z) * 0.03 });
+      for (const p of cliff?.panels ?? []) this.edges.push({ a: surfEnd(p.a), b: surfEnd(p.b), rock: p.rock });
       if (this.edges.length) { this.foam = foamMesh(this.edges.length * 2, this.surface); this.world.add(this.foam); }
     }
   }
@@ -366,15 +381,21 @@ export class SeaLife {
   // on whichever is higher, the sand or the sea.
   private surf(time: number) {
     const g = this.foam!.geometry, pos = g.getAttribute("position") as THREE.BufferAttribute, a = pos.array as Float32Array;
-    const sandY = (w: number) => CURB_H - 0.02 + (SEA_Y - 0.25 - CURB_H + 0.02) * (w / BEACH_W);
-    const y = (w: number) => Math.max(sandY(w), SEA_TOP) + 0.03;
+    const y = (e: SurfEnd, w: number) => Math.max(e.top + CURB_H - 0.02 + (SEA_Y - 0.25 - e.top - CURB_H + 0.02) * (w / e.foot), SEA_TOP) + 0.03;
     let o = 0;
     for (const e of this.edges) for (let k = 0; k < 2; k++) {
-      // (Up the beach and back every 7 s or so, the second line half a wave behind.)
-      const ph = time * 0.9 + k * Math.PI + (e.ax + e.az) * 0.004, c = 15.2 + 1.7 * Math.sin(ph), w0 = c - 0.6, w1 = c + 0.6 + 0.4 * k;
-      const q = [[e.ax + e.nx * w0, y(w0), e.az + e.nz * w0], [e.bx + e.nx * w0, y(w0), e.bz + e.nz * w0], [e.bx + e.nx * w1, y(w1), e.bz + e.nz * w1], [e.ax + e.nx * w1, y(w1), e.az + e.nz * w1]];
+      // (Up the beach and back every 7 s or so, the second line half a wave behind. At a cliff's foot the
+      // first breaks against the rock and the second rolls in behind it.)
+      const line = (p: SurfEnd): [number, number] => {
+        const sw = Math.sin(time * 0.9 + k * Math.PI + p.ph);
+        if (e.rock) return k ? [p.foot + 2.2 + 1.2 * sw, p.foot + 3 + 1.2 * sw] : [p.foot - 0.8, p.foot + 1 + 0.6 * sw];
+        const w = p.foot / BEACH_W, c = (15.2 + 1.7 * sw) * w;
+        return [c - 0.6 * w, c + (0.6 + 0.4 * k) * w];
+      };
+      const [a0, a1] = line(e.a), [b0, b1] = line(e.b), A = e.a, B = e.b, ya = e.rock ? () => SEA_TOP + 0.03 : y;
+      const q = [[A.x + A.nx * a0, ya(A, a0), A.z + A.nz * a0], [B.x + B.nx * b0, ya(B, b0), B.z + B.nz * b0], [B.x + B.nx * b1, ya(B, b1), B.z + B.nz * b1], [A.x + A.nx * a1, ya(A, a1), A.z + A.nz * a1]];
       // (Wound to face up, whichever way round the edge runs.)
-      const up = (e.bz - e.az) * e.nx - (e.bx - e.ax) * e.nz > 0;
+      const up = (B.z - A.z) * A.nx - (B.x - A.x) * A.nz > 0;
       for (const v of up ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) { a[o++] = q[v][0]; a[o++] = q[v][1]; a[o++] = q[v][2]; }
     }
     pos.needsUpdate = true;
