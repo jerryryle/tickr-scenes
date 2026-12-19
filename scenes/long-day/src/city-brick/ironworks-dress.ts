@@ -111,7 +111,7 @@ function iroBays(s: Batch, w: IroWall, doors: number[], v: number, bay: number, 
   const n = Math.max(1, Math.round(w.len / bay)), b = w.len / n;
   for (let i = 0; i < n; i++) { const u = (i + 0.5) * b; if (iroClear(u, b * 0.3, doors)) iroArt(s, w, u, y0, b * 0.37, h, 0.05, v + i * (bay > 4 && !(v % 2) ? 3 : 1)); }
 }
-// An iron shopfront: columns between the bays, something burning or painted in each, a canopy and a hung gear.
+// An iron shopfront: columns between the bays, something burning or painted in each, a canopy, and on half of them a hung gear.
 function iroShopfront(s: Batch, w: IroWall, doors: number[], v: number, lift: number, deep: number) {
   const L = w.len, n = Math.max(1, Math.round(L / 3.4)), c = IRO_PAINT[v % 3], y = CURB_H + 3.05 + lift;
   for (let i = 0; i <= n; i++) {
@@ -119,7 +119,7 @@ function iroShopfront(s: Batch, w: IroWall, doors: number[], v: number, lift: nu
     if (iroClear(u, 0.2, doors)) { s.box(x, y / 2 + 0.1, z, w.dx ? 0.38 : 0.18, y, w.dx ? 0.18 : 0.38, c); iroQuad(s, w, u - 0.21, u + 0.21, y - 0.55, y - 0.2, 0.19, IRO_GOLD, IRO_OWN); }
   }
   iroBays(s, w, doors, v, 3.4, CURB_H + 0.45, 2.35 + lift * 0.6); iroCanopy(s, w, 0.05, L - 0.05, y, deep, c);
-  if (L > 5) iroHung(s, w, v & 1 ? L * 0.25 : L * 0.75, y + 2.3, 1, IRO_PAINT[(v + 1) % 2]);
+  if (L > 5 && v & 1) iroHung(s, w, v & 2 ? L * 0.25 : L * 0.75, y + 2.3, 1, IRO_PAINT[(v >> 2) % 2]);
 }
 // A works' or a warehouse's wall: hearths, signs and gears at eye level, and a hot band above.
 function iroWorksWall(s: Batch, w: IroWall, doors: number[], v: number, top: number) {

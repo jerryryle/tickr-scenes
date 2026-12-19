@@ -99,7 +99,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
     7: [
       ["asphalt", [0, -720, 0], 0],
       ["dock", [0, -720, 0], 0, { kind: "dock", side: 3, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.181818181818182, 16.545454545454547, 19.90909090909091, 23.272727272727273, 26.636363636363637, 30, 33.36363636363636, 36.72727272727273, 40.09090909090909, 43.45454545454545, 46.81818181818182], active: 1, activeBox: 4, stair: "end", look: 0.1982289745938033 }, "industrial", 0],
-      ["iroStack", [22.6, -697.4, 0], 0, 11.95, 21, 55, true],
     ],
     8: [
       ["asphalt", [60, -720, 0], 0],
@@ -119,17 +118,15 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
       ["asphalt", [240, -720, 0], 0],
       ["dock", [240, -720, 0], 0, { kind: "dock", side: 2, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.8125, 18.4375, 23.0625, 27.6875, 32.3125, 36.9375, 41.5625, 46.1875], active: 1, activeBox: 0, stair: "left", look: 0.9108648363035172 }, "industrial", 0],
       ["iroCrown", [290, -681, 1.570796], 0, 10.1, 83],
-      ["iroStack", [284.6, -697.4, 0], 0, 10.1, 19, 42, true],
+      ["iroStack", [284.6, -697.4, 0], 0, 10.1, 19, 42],
     ],
     11: [
       ["asphalt", [300, -720, 0], 0],
       ["dock", [300, -720, 0], 0, { kind: "dock", side: 1, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.555555555555555, 17.666666666666664, 21.77777777777778, 25.888888888888886, 30, 34.11111111111111, 38.22222222222222, 42.33333333333333, 46.44444444444444], active: 0, activeBox: 1, stair: "end", look: 0.4692917133215815 }, "industrial", 0],
-      ["iroStack", [322.6, -697.4, 0], 0, 10.2, 17, 60],
     ],
     12: [
       ["asphalt", [360, -720, 0], 0],
       ["dock", [360, -720, 0], 0, { kind: "dock", side: 0, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.555555555555555, 17.666666666666664, 21.77777777777778, 25.888888888888886, 30, 34.11111111111111, 38.22222222222222, 42.33333333333333, 46.44444444444444], active: 0, activeBox: 2, stair: "right", look: 0.82914855517447 }, "industrial", 0],
-      ["iroStack", [382.6, -675.4, 0], 0, 9.1, 18, 69],
     ],
     13: [
       ["asphalt", [420, -720, 0], 0],
@@ -176,7 +173,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
       ["dock", [600, -720, 0], 0, { kind: "dock", side: 2, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.8125, 18.4375, 23.0625, 27.6875, 32.3125, 36.9375, 41.5625, 46.1875], active: 0, activeBox: 0, stair: "left", look: 0.49396753404289484 }, "industrial", 0],
       ["billboard", [600, -720, 0], 0, [42.5, 20.5, 57.5, 57.5], 13.12, 0, ["ryder", 0]],
       ["iroCrown", [650, -681, 0], 0, 13.15, 89],
-      ["iroStack", [644.6, -697.4, 0], 0, 13.15, 20, 46],
     ],
     17: [
       ["asphalt", [-720, -660, 0], 0],
@@ -285,7 +281,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
     29: [
       ["asphalt", [0, -660, 0], 0],
       ["dock", [0, -660, 0], 0, { kind: "dock", side: 2, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.181818181818182, 16.545454545454547, 19.90909090909091, 23.272727272727273, 26.636363636363637, 30, 33.36363636363636, 36.72727272727273, 40.09090909090909, 43.45454545454545, 46.81818181818182], active: 0, activeBox: 5, stair: "left", look: 0.5890497067011893 }, "industrial", 0],
-      ["iroStack", [55.4, -637.4, 0], 0, 11.4, 24, 54],
     ],
     30: [
       ["asphalt", [60, -660, 0], 0],
@@ -314,7 +309,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
     34: [
       ["asphalt", [300, -660, 0], 0],
       ["dock", [300, -660, 0], 0, { kind: "dock", side: 0, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.8125, 18.4375, 23.0625, 27.6875, 32.3125, 36.9375, 41.5625, 46.1875], active: 1, activeBox: 0, stair: "left", look: 0.9271429674699903 }, "industrial", 0],
-      ["iroStack", [322.6, -615.4, 0], 0, 9.75, 20, 47],
     ],
     35: [
       ["asphalt", [360, -660, 0], 0],
@@ -344,7 +338,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
       ["asphalt", [600, -660, 0], 0],
       ["dock", [600, -660, 0], 0, { kind: "dock", side: 1, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.8125, 18.4375, 23.0625, 27.6875, 32.3125, 36.9375, 41.5625, 46.1875], active: 0, activeBox: 2, stair: "right", look: 0.328145535197109 }, "industrial", 0],
       ["iroCrown", [639, -632, 0], 0, 10.15, 87],
-      ["iroStack", [622.6, -637.4, 0], 0, 10.15, 21, 45],
     ],
     40: [
       ["asphalt", [-720, -600, 0], 0],
@@ -783,7 +776,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
     70: [
       ["asphalt", [-300, -540, 0], 0],
       ["dock", [-300, -540, 0], 0, { kind: "dock", side: 2, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.555555555555555, 17.666666666666664, 21.77777777777778, 25.888888888888886, 30, 34.11111111111111, 38.22222222222222, 42.33333333333333, 46.44444444444444], active: 0, activeBox: 4, stair: "end", look: 0.7449740511365235 }, "industrial", 0],
-      ["iroStack", [-255.4, -484.6, 0], 0, 9.2, 20, 58],
     ],
     71: [
       ["asphalt", [-240, -540, 0], 0],
@@ -814,7 +806,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
       ["asphalt", [-120, -540, 0], 0],
       ["dock", [-120, -540, 0], 0, { kind: "dock", side: 1, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.555555555555555, 17.666666666666664, 21.77777777777778, 25.888888888888886, 30, 34.11111111111111, 38.22222222222222, 42.33333333333333, 46.44444444444444], active: 1, activeBox: 1, stair: "end", look: 0.0661436163354665 }, "industrial", 0],
       ["billboard", [-120, -540, 0], 0, [20.5, 20.5, 57.5, 35.5], 10.22, 1, ["ryder", 0]],
-      ["iroStack", [-64.6, -517.4, 0], 0, 10.25, 23, 53],
     ],
     74: [
       ["asphalt", [-60, -540, 0], 0],
@@ -827,7 +818,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
     75: [
       ["asphalt", [0, -540, 0], 0],
       ["dock", [0, -540, 0], 0, { kind: "dock", side: 2, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.8125, 18.4375, 23.0625, 27.6875, 32.3125, 36.9375, 41.5625, 46.1875], active: 1, activeBox: 3, stair: "left", look: 0.6561698326840997 }, "industrial", 0],
-      ["iroStack", [44.6, -517.4, 0], 0, 12.9, 22, 63],
     ],
     76: [
       ["asphalt", [60, -540, 0], 0],
@@ -1104,7 +1094,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
     93: [
       ["asphalt", [-300, -480, 0], 0],
       ["dock", [-300, -480, 0], 0, { kind: "dock", side: 0, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.181818181818182, 16.545454545454547, 19.90909090909091, 23.272727272727273, 26.636363636363637, 30, 33.36363636363636, 36.72727272727273, 40.09090909090909, 43.45454545454545, 46.81818181818182], active: 0, activeBox: 0, stair: "left", look: 0.408249928150326 }, "industrial", 0],
-      ["iroStack", [-277.4, -435.4, 0], 0, 13.15, 24, 57],
     ],
     94: [
       ["asphalt", [-240, -480, 0], 0],
@@ -1129,12 +1118,10 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
     97: [
       ["asphalt", [-60, -480, 0], 0],
       ["dock", [-60, -480, 0], 0, { kind: "dock", side: 0, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.555555555555555, 17.666666666666664, 21.77777777777778, 25.888888888888886, 30, 34.11111111111111, 38.22222222222222, 42.33333333333333, 46.44444444444444], active: 0, activeBox: 0, stair: "right", look: 0.3585186256095767 }, "industrial", 0],
-      ["iroStack", [-37.4, -435.4, 0], 0, 10.85, 18, 49, true],
     ],
     98: [
       ["asphalt", [0, -480, 0], 0],
       ["dock", [0, -480, 0], 0, { kind: "dock", side: 1, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.181818181818182, 16.545454545454547, 19.90909090909091, 23.272727272727273, 26.636363636363637, 30, 33.36363636363636, 36.72727272727273, 40.09090909090909, 43.45454545454545, 46.81818181818182], active: 0, activeBox: 0, stair: "end", look: 0.35374982957728207 }, "industrial", 0],
-      ["iroStack", [22.6, -457.4, 0], 0, 12.9, 24, 64],
     ],
     99: [
       ["asphalt", [60, -480, 0], 0],
@@ -1506,7 +1493,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
     119: [
       ["asphalt", [-120, -420, 0], 0],
       ["dock", [-120, -420, 0], 0, { kind: "dock", side: 1, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.555555555555555, 17.666666666666664, 21.77777777777778, 25.888888888888886, 30, 34.11111111111111, 38.22222222222222, 42.33333333333333, 46.44444444444444], active: 0, activeBox: 3, stair: "left", look: 0.13346343976445496 }, "industrial", 0],
-      ["iroStack", [-64.6, -397.4, 0], 0, 11.2, 21, 52],
     ],
     120: [
       ["asphalt", [-60, -420, 0], 0],
@@ -1608,7 +1594,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
     126: [
       ["asphalt", [300, -420, 0], 0],
       ["dock", [300, -420, 0], 0, { kind: "dock", side: 3, deep: false, edge: 12, wall: 14, a0: 11.5, a1: 29.5, bays: [13.75, 18.25, 22.75, 27.25], active: 1, activeBox: 0, stair: "left", look: 0.35871943761594594 }, "downtown", 0.81],
-      ["iroStack", [322.6, -397.4, 0], 0, 9.25, 23, 68, true],
     ],
     127: [
       ["asphalt", [360, -420, 0], 0],
@@ -1863,7 +1848,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
     143: [
       ["asphalt", [-60, -360, 0], 0],
       ["dock", [-60, -360, 0], 0, { kind: "dock", side: 0, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.8125, 18.4375, 23.0625, 27.6875, 32.3125, 36.9375, 41.5625, 46.1875], active: 1, activeBox: 0, stair: "end", look: 0.0020451152231544256 }, "industrial", 0],
-      ["iroStack", [-37.4, -315.4, 0], 0, 11.6, 22, 66],
     ],
     144: [
       ["asphalt", [0, -360, 0], 0],
@@ -2223,7 +2207,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
     167: [
       ["asphalt", [0, -300, 0], 0],
       ["dock", [0, -300, 0], 0, { kind: "dock", side: 1, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.555555555555555, 17.666666666666664, 21.77777777777778, 25.888888888888886, 30, 34.11111111111111, 38.22222222222222, 42.33333333333333, 46.44444444444444], active: 0, activeBox: 2, stair: "right", look: 0.41126966080628335 }, "industrial", 0],
-      ["iroStack", [22.6, -277.4, 0], 0, 12.35, 24, 67],
     ],
     168: [
       ["asphalt", [60, -300, 0], 0],
@@ -3193,7 +3176,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
     235: [
       ["asphalt", [0, -120, 0], 0],
       ["dock", [0, -120, 0], 0, { kind: "dock", side: 0, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.8125, 18.4375, 23.0625, 27.6875, 32.3125, 36.9375, 41.5625, 46.1875], active: 1, activeBox: 2, stair: "right", look: 0.33645218750461936 }, "industrial", 0],
-      ["iroStack", [22.6, -64.6, 0], 0, 12.35, 25, 65],
     ],
     236: [
       ["asphalt", [60, -120, 0], 0],
@@ -3480,7 +3462,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
       ["asphalt", [-120, -60, 0], 0],
       ["dock", [-120, -60, 0], 0, { kind: "dock", side: 0, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.555555555555555, 17.666666666666664, 21.77777777777778, 25.888888888888886, 30, 34.11111111111111, 38.22222222222222, 42.33333333333333, 46.44444444444444], active: 1, activeBox: 0, stair: "end", look: 0.25189522095024586 }, "industrial", 0],
       ["billboard", [-120, -60, 0], 0, [20.5, 42.5, 57.5, 57.5], 9.89, 0, ["billboard", 17]],
-      ["iroStack", [-64.6, -15.4, 0], 0, 9.95, 20, 61, true],
     ],
     258: [
       ["asphalt", [-60, -60, 0], 0],
@@ -5411,7 +5392,7 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
       ["asphalt", [-660, 300, 0], 0],
       ["dock", [-660, 300, 0], 0, { kind: "dock", side: 1, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.555555555555555, 17.666666666666664, 21.77777777777778, 25.888888888888886, 30, 34.11111111111111, 38.22222222222222, 42.33333333333333, 46.44444444444444], active: 0, activeBox: 4, stair: "right", look: 0.5720915640704334 }, "commercial", 0],
       ["iroCrown", [-621, 328, 0], 0, 12.9, 80],
-      ["iroStack", [-637.4, 322.6, 0], 0, 12.9, 25, 40, true],
+      ["iroStack", [-637.4, 322.6, 0], 0, 12.9, 25, 40],
     ],
     388: [
       ["asphalt", [-600, 300, 0], 0],
@@ -5908,12 +5889,10 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
     413: [
       ["asphalt", [-480, 360, 0], 0],
       ["dock", [-480, 360, 0], 0, { kind: "dock", side: 3, deep: false, edge: 12, wall: 14, a0: 11.5, a1: 29.5, bays: [13.3, 16.9, 20.5, 24.1, 27.7], active: 0, activeBox: 1, stair: "end", look: 0.625700686359778 }, "downtown", 0.5],
-      ["iroStack", [-457.4, 382.6, 0], 0, 9.65, 21, 51],
     ],
     414: [
       ["asphalt", [-420, 360, 0], 0],
       ["dock", [-420, 360, 0], 0, { kind: "dock", side: 1, deep: false, edge: 12, wall: 14, a0: 11.5, a1: 29.5, bays: [13.3, 16.9, 20.5, 24.1, 27.7], active: 1, activeBox: 0, stair: "left", look: 0.2124162099789828 }, "downtown", 0.07],
-      ["iroStack", [-377.4, 382.6, 0], 0, 9.65, 23, 50, true],
       ["iroPiece", [-392.5, 418.75, 3.141593], 0, 127],
       ["iroPiece", [-400.75, 397.5, 1.570796], 0, 128],
       ["iroPiece", [-361.25, 381, -1.570796], 0, 166],
@@ -6176,7 +6155,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
     434: [
       ["asphalt", [-600, 420, 0], 0],
       ["dock", [-600, 420, 0], 0, { kind: "dock", side: 0, deep: false, edge: 12, wall: 14, a0: 11.5, a1: 29.5, bays: [13.3, 16.9, 20.5, 24.1, 27.7], active: 1, activeBox: 2, stair: "right", look: 0.19377538352273405 }, "downtown", 0.35],
-      ["iroStack", [-577.4, 454.6, 0], 0, 9.6, 18, 59],
       ["iroPiece", [-561, 478.75, 3.141593], 0, 205],
       ["iroPiece", [-580.75, 477, 1.570796], 0, 207],
       ["iroPiece", [-541.25, 459, -1.570796], 0, 329],
@@ -6360,7 +6338,7 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
       ["asphalt", [180, 420, 0], 0],
       ["dock", [180, 420, 0], 0, { kind: "dock", side: 0, deep: false, edge: 12, wall: 14, a0: 11.5, a1: 29.5, bays: [13.75, 18.25, 22.75, 27.25], active: 1, activeBox: 1, stair: "left", look: 0.2209147068206221 }, "downtown", 0.54],
       ["iroCrown", [209, 465, 1.570796], 0, 9.35, 60],
-      ["iroStack", [215.4, 475.4, 0], 0, 9.35, 19, 34, true],
+      ["iroStack", [215.4, 475.4, 0], 0, 9.35, 19, 34],
     ],
     448: [
       ["asphalt", [240, 420, 0], 0],
@@ -6775,7 +6753,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
     480: [
       ["asphalt", [-540, 540, 0], 0],
       ["dock", [-540, 540, 0], 0, { kind: "dock", side: 0, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.555555555555555, 17.666666666666664, 21.77777777777778, 25.888888888888886, 30, 34.11111111111111, 38.22222222222222, 42.33333333333333, 46.44444444444444], active: 0, activeBox: 0, stair: "left", look: 0.8911512824706733 }, "commercial", 0],
-      ["iroStack", [-517.4, 584.6, 0], 0, 12.65, 21, 62],
     ],
     481: [
       ["asphalt", [-480, 540, 0], 0],
@@ -7168,7 +7145,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
     510: [
       ["asphalt", [-60, 600, 0], 0],
       ["dock", [-60, 600, 0], 0, { kind: "dock", side: 2, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.555555555555555, 17.666666666666664, 21.77777777777778, 25.888888888888886, 30, 34.11111111111111, 38.22222222222222, 42.33333333333333, 46.44444444444444], active: 0, activeBox: 4, stair: "end", look: 0.6209415425546467 }, "industrial", 0],
-      ["iroStack", [-15.4, 622.6, 0], 0, 9.45, 23, 48],
     ],
     511: [
       ["asphalt", [0, 600, 0], 0],
@@ -7353,7 +7329,6 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
       ["asphalt", [-480, 660, 0], 0],
       ["dock", [-480, 660, 0], 0, { kind: "dock", side: 2, deep: true, edge: 22.5, wall: 24.5, a0: 11.5, a1: 48.5, bays: [13.181818181818182, 16.545454545454547, 19.90909090909091, 23.272727272727273, 26.636363636363637, 30, 33.36363636363636, 36.72727272727273, 40.09090909090909, 43.45454545454545, 46.81818181818182], active: 0, activeBox: 2, stair: "left", look: 0.11031939485110343 }, "industrial", 0],
       ["billboard", [-480, 660, 0], 0, [42.5, 20.5, 57.5, 57.5], 9.89, 0, ["billboard", 11]],
-      ["iroStack", [-435.4, 682.6, 0], 0, 9.95, 23, 56],
     ],
     526: [
       ["asphalt", [-420, 660, 0], 0],

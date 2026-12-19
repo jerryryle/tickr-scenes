@@ -66,8 +66,9 @@ for (const b of D.blocks) if (b.b.inCity) for (const r of [...b.recipes]) {
 }
 
 // ---- roofs --------------------------------------------------------------------------------------
-// A works has a burning chimney at a corner of its roof, and the ones the truck sees most a great gear or a
-// steam hammer in the middle of theirs, turned to the busier of the streets round it.
+// The works that the truck sees most have a great gear or a steam hammer in the middle of their roofs, and the
+// ones it sees most of all a burning chimney at a corner too. A gear or a hammer faces the busier of the streets
+// round it.
 let iroStacks = 0, iroCrowns = 0;
 const iroSmoke: [number, number][] = [];   // (which chimneys smoke: far enough apart that few do at once)
 const iroWorksIn = D.blocks.filter((b) => b.b.inCity && b.site === "dock").map((b) => ({ b, n: D.nearShare(b.x, b.z, 150) })).sort((p, q) => q.n - p.n);
@@ -79,8 +80,8 @@ for (const { b } of iroWorksIn) {
     const [x, z] = at, across = D.nearShare(x + 45, z, 45) + D.nearShare(x - 45, z, 45) > D.nearShare(x, z + 45, 45) + D.nearShare(x, z - 45, 45);
     D.addToBlock(b.id, "iroCrown", [x, z, across ? Math.PI / 2 : 0], { y: R.y, v: iroCrowns++ });
   }
-  if (iroStacks < 70) for (const [u, q] of [[R.x0 + 2.6, R.z0 + 2.6], [R.x1 - 2.6, R.z0 + 2.6], [R.x0 + 2.6, R.z1 - 2.6], [R.x1 - 2.6, R.z1 - 2.6]]) if (flat(u, q, 1.8)) {
-    const smoke = !iroSmoke.some(([p, c]) => Math.hypot(p - u, c - q) < 260); if (smoke) iroSmoke.push([u, q]);
+  if (iroStacks < 45) for (const [u, q] of [[R.x0 + 2.6, R.z0 + 2.6], [R.x1 - 2.6, R.z0 + 2.6], [R.x0 + 2.6, R.z1 - 2.6], [R.x1 - 2.6, R.z1 - 2.6]]) if (flat(u, q, 1.8)) {
+    const smoke = !iroSmoke.some(([p, c]) => Math.hypot(p - u, c - q) < 420); if (smoke) iroSmoke.push([u, q]);
     D.addToBlock(b.id, "iroStack", [u, q, 0], { y: R.y, h: 17 + Math.round(D.rand(b.id, 4) * 8), v: iroStacks++, ...(smoke ? { smoke } : {}) }); break;
   }
 }
