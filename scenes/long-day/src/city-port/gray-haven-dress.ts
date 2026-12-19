@@ -277,9 +277,12 @@ export const GRY_DRESS: CityDress = {
   // Its streetlight is a ship's lantern on a white mast, and two glass floats in their nets hang along the kerb.
   lamp(s, x, z, hx, hz) {
     const L = Math.hypot(hx - x, hz - z), rot = Math.atan2(-(hz - z), hx - x), c = Math.floor(hash2(x * 4, z * 4, 0x9d6) * 4);
-    gryPut(s, `lamp${L.toFixed(2)},${c}`, (b) => {
-      b.tubeSeg(0, 3.8, 0, 0.12, 7.6, GRY_WHITE, 5); b.tubeSeg(0, 1.2, 0, 0.17, 1, GRY_ORANGE, 5); b.box(L / 2, 7.4, 0, L + 0.5, 0.12, 0.12, GRY_WHITE); b.box(0, 5.9, 0, 0.1, 0.1, 2.1, GRY_TAR);
+    gryPut(s, `lamp${L.toFixed(2)}`, (b) => {
+      b.tubeSeg(0, 3.8, 0, 0.12, 7.6, GRY_WHITE, 5); b.box(L / 2, 7.4, 0, L + 0.5, 0.12, 0.12, GRY_WHITE); b.box(0, 5.9, 0, 0.1, 0.1, 2.1, GRY_TAR);
       gryLit(b, () => b.box(L, 6.98, 0, 0.5, 0.55, 0.5, 0xffe2a0), GRY_WARM); b.cone(L, 7.42, 0, 0.5, 0.3, GRY_TAR, 4, 0, Math.PI / 4);
+    }, x, CURB_H, z, rot);
+    gryPut(s, `~lamp${c}`, (b) => {
+      b.tubeSeg(0, 1.2, 0, 0.17, 1, GRY_ORANGE, 5);
       gryLit(b, () => { for (const k of [-1, 1]) gryBead(b, 0, 5.3, k * 0.95, 0.46, 0.96, GRY_GLASS[(c + (k > 0 ? 1 : 0)) % 4], shade(GRY_GLASS[(c + (k > 0 ? 1 : 0)) % 4], 0.7)); });
     }, x, CURB_H, z, rot);
   },

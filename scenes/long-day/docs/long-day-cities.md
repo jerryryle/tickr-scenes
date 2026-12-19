@@ -469,7 +469,7 @@ street has a painted picture on it. Its drawing is in `src/city-port/gray-haven-
    pictures are not drawn while a block's doors are worked out (`DOOR_SPOTS`), so no door moves. A stand at a
    kerb, such as a bait shack or a container, has one over its window and one on each end, and the stair tower
    on a garage's roof has four. More than 110 m away a chunk is drawn with the pictures' lit boards alone, and
-   without its nets, pots and shoals (`Batch.fineFrom` in `src/geom.ts`).
+   without its nets, pots, shoals and lamps' glass floats (`Batch.fineFrom` in `src/geom.ts`).
 2. **Docks.** Every shut door has a picture. A working door has a flat sign from the painted panel, which lies
    behind the dark doorway that `src/dockfx.ts` draws as the door opens. A shoal of fish runs along the
    platform's face. A dock's yard is kept empty, since any of its bays may take a truck, and the script stops
