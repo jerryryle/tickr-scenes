@@ -84,7 +84,7 @@ const AREA = 0.01;           // m²: smaller overlaps (a sliver where two edges 
                              // across at 10 m on the board) are let be
 const COS = Math.cos(0.5 * Math.PI / 180);   // facing the same way: within half a degree
 const CELL = 8;              // m: the spatial hash's cell
-const DOWN_LOW = 1.2;        // m: faces turned down below this go unseen (see trianglesOf)
+const DOWN_LOW = 1.2;        // m over the ground: faces turned down below this go unseen (see trianglesOf)
 
 // ---- provenance: which functions drew each vertex ------------------------------------------------
 // Each outermost call of a Batch primitive records the vertex count it began at and the first two
@@ -130,7 +130,8 @@ interface Tri { p: number[]; n: [number, number, number]; d: number; col: number
 const matIds = new Map<string, number>();
 const tmpC = new THREE.Color();   // (vertex colours are linear: reported as the sRGB hex they were given as)
 const hex = (r: number, g: number, b: number) => tmpC.setRGB(r, g, b, THREE.LinearSRGBColorSpace).getHex();
-function trianglesOf(root: THREE.Object3D, out: Tri[]) {
+// (`ground`: the height of the land at a place, for a town on hills.)
+function trianglesOf(root: THREE.Object3D, out: Tri[], ground: (x: number, z: number) => number = () => 0) {
   root.updateMatrixWorld(true);
   const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nn = new THREE.Vector3();
   root.traverse((o) => {
@@ -167,7 +168,7 @@ function trianglesOf(root: THREE.Object3D, out: Tri[]) {
           const q = sg > 0 ? [v[0], v[1], v[2]] : [v[0], v[2], v[1]], nx = nn.x * sg, ny = nn.y * sg, nz = nn.z * sg;
           // (A face turned down near the ground is only seen from below it, where no camera goes:
           // the director keeps the camera 1.3 m up or more.)
-          if (ny < -0.5 && Math.max(v[0].y, v[1].y, v[2].y) < DOWN_LOW) continue;
+          if (ny < -0.5 && v.every((q) => q.y - ground(q.x, q.z) < DOWN_LOW)) continue;
           const p = [q[0].x, q[0].y, q[0].z, q[1].x, q[1].y, q[1].z, q[2].x, q[2].y, q[2].z];
           out.push({ p, n: [nx, ny, nz], d: nx * v[0].x + ny * v[0].y + nz * v[0].z, col: c, mat, site: mesh.userData.sites ? siteOf(S, ia) : mesh.name || "(unbatched)",
             lo: [Math.min(p[0], p[3], p[6]), Math.min(p[1], p[4], p[7]), Math.min(p[2], p[5], p[8])],
@@ -339,7 +340,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
       if (cityDistance(cx, cz) > RING) continue;
       const gen = build(cx, cz); let r = gen.next(); while (!r.done) r = gen.next();
       const g = r.value; if (!g) continue;
-      g.position.set(cx * BLOCK, 0, cz * BLOCK); trianglesOf(g, tris); chunks++;
+      g.position.set(cx * BLOCK, 0, cz * BLOCK); trianglesOf(g, tris, (x, z) => plan.ground.at(x, z)); chunks++;
     }
     sweep(tris, sid, clashes);
     console.log(`city ${N} (${sid}): ${chunks} chunks, ${tris.length} triangles`);
@@ -419,7 +420,7 @@ function runPart(part: string, clashes: Map<string, Clash>) {
       const chunks = new Map<string, Tri[]>(), build = makeCityChunkBuilder(mat, plan);
       const chunkTris = (cx: number, cz: number) => {
         const key = `${cx},${cz}`; let t = chunks.get(key);
-        if (!t) { t = []; const gen = build(cx, cz); let r = gen.next(); while (!r.done) r = gen.next(); if (r.value) { r.value.position.set(cx * BLOCK, 0, cz * BLOCK); trianglesOf(r.value, t); } chunks.set(key, t); }
+        if (!t) { t = []; const gen = build(cx, cz); let r = gen.next(); while (!r.done) r = gen.next(); if (r.value) { r.value.position.set(cx * BLOCK, 0, cz * BLOCK); trianglesOf(r.value, t, (x, z) => plan.ground.at(x, z)); } chunks.set(key, t); }
         return t;
       };
       const r = mulberry32(977 + N), blocks = G.blocks.filter((b) => b.inCity);

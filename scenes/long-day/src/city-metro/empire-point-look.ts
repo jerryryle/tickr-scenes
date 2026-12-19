@@ -28,11 +28,12 @@ export const EMP_LOOK: CityLook = {
 // `f` lists the sides that face a street, `d` the doors on them as [side, u, half] three by three, `b`
 // the blade signs' posts as [side, u] two by two, and `v` picks colours and patterns. A side is a wall's
 // in facadeBox's order (0 +z, 1 +x, 2 -z, 3 -x), and u runs along it from its left as the street sees it.
+// `pic` is a building's one picture as [side, which of empArt's], left out where the same one is in view.
 export const EMP_FIELDS: Record<string, string[]> = {
   empRow: ["side", "a0", "a1", "n0", "wall", "floors", "tile", "rise", "v"],
-  empShop: ["rect", "floors", "wall", "tile", "f", "d", "b", "v", "low"],
-  empCourt: ["rect", "wall", "floors", "side", "tile", "f", "d", "b", "v"],
-  empTower: ["rect", "wall", "pod", "ground", "podTile", "f", "d", "b", "sign", "front", "inset", "floors", "towerWall", "tile", "crown", "v"],
+  empShop: ["rect", "floors", "wall", "tile", "f", "d", "b", "v", "low", "pic"],
+  empCourt: ["rect", "wall", "floors", "side", "tile", "f", "d", "b", "v", "pic"],
+  empTower: ["rect", "wall", "pod", "ground", "podTile", "f", "d", "b", "sign", "front", "inset", "floors", "towerWall", "tile", "crown", "v", "pic"],
   empSun: ["v"],          // the sunburst laid in a junction
   empGate: ["half", "v", "tower"],   // a sun gate across a street, its pylons `half` either side of the middle; or with `tower` the legs of the spire (1) or of a lower one (2)
   empGarage: ["side", "v"],
