@@ -33,6 +33,7 @@ export const GCT_FIELDS: Record<string, string[]> = {
   gctShop: ["rect", "floors", "wall", "tile", "f", "d", "v", "pic", "clock", "low"],   // `pic`: what its one picture window shows; `clock`: it has a clock turret on its corner
   gctCourt: ["rect", "wall", "floors", "side", "tile", "f", "d", "v"],
   gctTower: ["rect", "wall", "pod", "ground", "podTile", "f", "d", "b", "front", "inset", "floors", "towerWall", "tile", "crown", "v", "hotel", "clock"],   // `hotel`: a canopy over its first door; `clock`: clocks under its eaves
+  gctStation: ["rect", "d"],         // the grand station that fills a block, with its front to the +z side
   gctDial: ["v"],                    // the clock face laid in a junction
   gctProp: ["v"],                    // on a lawn: 0 a clock on a post, 1 a shunting engine
   gctGate: ["half", "v", "kind"],    // the feet of what stands astride a street, `half` either side of its middle: 0 a clock tower with a train round it, 1 a bridge with a locomotive on it

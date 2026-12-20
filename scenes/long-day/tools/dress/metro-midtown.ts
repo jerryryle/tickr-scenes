@@ -138,6 +138,7 @@ console.log(`${up} trees on taller stems, ${moved} moved along`);
 // What stands across the streets. The chorus lines go first, each where the truck most often has it ahead, 35
 // to 260 m down the street it is driving, after those already placed; then the giant props, which are seen
 // from further off; then curtains along the streets the truck drives most.
+const giants: [number, number, number][] = [];   // (the giant props, each with its turn)
 const spanned: [number, number, number][] = [];   // (x, z, and the room it keeps)
 const across = (st: (typeof D.streets)[number], k: string, r: number, room: number, fields: (n: number) => Record<string, unknown>, s = st.len / 2) => {
   if (st.tags.elevated || st.tags.freeway || st.len < 50) return false;
@@ -149,6 +150,7 @@ const across = (st: (typeof D.streets)[number], k: string, r: number, room: numb
   if (!G) return false;
   D.addToStreet(st.id, k, G.at, { half: G.half, ...fields(spanned.length) });
   spanned.push([mx, mz, room]);
+  if (fields(0).kind === 2) giants.push(G.at as [number, number, number]);
   return true;
 };
 const ahead: { x: number; z: number; dx: number; dz: number }[] = [], P = D.use().pts;
@@ -166,6 +168,21 @@ function closers(n: number, near: number, far: number, put: (st: (typeof D.stree
 }
 closers(9, 35, 260, (st) => across(st, "midGate", 0.75, 110, () => ({ v: 0, kind: 1 })), "chorus lines");
 closers(12, 45, 420, (st, i) => across(st, "midGate", 0.75, 110, () => ({ v: i % 6, kind: 2 })), "props");
+// Four searchlights for each giant prop, a pair at either end, one on each side of the street where there is a roof: each on a flat roof with room
+// for it, under the prop's middle, and the nearest to 32 m from it.
+let spots = 0;
+for (const [gx, gz, rot] of giants) for (const end of [-1, 1]) for (const k of [0, 1]) {
+  let best: { x: number; z: number; y: number; w: number } | null = null;
+  for (const side of [1, -1]) for (let f = 16; f <= 74; f += 2) for (let o = 11; o <= 34; o += 1.5) {
+    const a = end * f, c = (k ? 1 : -1) * side * o, x = gx + Math.cos(rot) * a + Math.sin(rot) * c, z = gz - Math.sin(rot) * a + Math.cos(rot) * c, y = D.topAt(x, z);
+    if (y < 8 || y > 24 || [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6], [0, 0]].some(([p, q]) => Math.abs(D.topAt(x + p, z + q) - y) > 0.3)) continue;
+    const w = Math.abs(Math.hypot(f, o) - 32) + o * 0.3 + (side < 0 ? 60 : 0);
+    if (!best || w < best.w) best = { x, z, y, w };
+  }
+  if (!best) { console.log(`no roof for a searchlight by ${gx}, ${gz}`); continue; }
+  D.addToStreet(D.streetNear(gx, gz).id, "midSpot", [Math.round(best.x * 10) / 10, Math.round(best.z * 10) / 10, 0], { y: Math.round((best.y + 2) * 10) / 10, gx, gz, rot, spot: k }); spots++;
+}
+console.log(`${spots} searchlights for ${giants.length} props`);
 let gates = 0;
 for (const [st] of D.busiest(400)) if (gates < 20 && across(st, "midGate", 0.75, 100, (n) => ({ v: n % 6, kind: 0 }))) gates++;
 console.log(`${gates} curtains`);

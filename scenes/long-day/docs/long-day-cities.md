@@ -369,6 +369,9 @@ skyline, seen after dark only, such as the windows of a far village. It costs on
 **Movers.** `src/citymovers.ts` draws everything a city has that moves and is not traffic: cable
 cars, wheels, birds, beams of light. A pose is a function of the journey time, so a visit can be
 shown from any moment. All of a city's solid movers are one draw call and its beams a second.
+A beam (`moverBeam`) is one flat sheet, turned about its length to face the camera, which fades to nothing
+at its sides and its end. Every lighthouse has the same light (`lighthouseLight`): two opposite beams that
+turn once in 13 s, and a glow round the lantern that swells as a beam swings past the camera.
 
 **Landmarks.** `CityDress.marks` are tall things seen over the roofs from far off. They are the only
 drawing of the thing, they fade into the haze at `markReach` instead of at the streets' fogged edge,
@@ -407,13 +410,18 @@ streetlights are stalks with bells of flowers. Its parks' huts have a planted aw
 roof, and its garages have planting along the roof. Its houses, works and warehouses are the stock ones in
 the city's colours.
 
-Three Halos, which are white rings 22 m across with a butterfly, a flower or a dragonfly of coloured glass
-in each, stand astride streets above every camera. The script puts them where the truck most often has one
-ahead of it at a distance that shows the whole ring. Planted arches are few and far apart, and each frames a
-park's gate or a main street. Gondolas run over the pavements on two lines, and butterflies fly at the arches
-and the Halos. Each park has a small glasshouse or a glass tree, and a few of the busiest junctions have a
-water lily, except in snow. Its backdrop is open water with green islands and wind turbines, and giant
-Halos, glass trees and glasshouse domes stand at the ends of its usual street directions.
+Eight great Halos stand on the open ground past the ends of streets round the edge of town (`nhcGreat`). Each is a ring
+45 m across and 4 m deep on a planted plinth, square to its street, with a butterfly, a flower, a dragonfly or a
+koi of thick coloured glass in it, and it shines after dark. The truck's own camera shows the whole ring from about
+300 m off, and nearer than that the frame cuts off its top. The dressing script lists the ends (`ENDS`): of 40
+visits by day, 35 drove towards at least one. Those on the north side stand 3 m higher, since the elevated railway runs
+in front of them.
+
+Three small Halos, 22 m across, stand astride streets above every camera. The script puts them where the truck most
+often has one ahead of it at a distance that shows the whole ring, and never in front of a great one. Planted
+arches are few and far apart, and each frames a park's gate or a main street. Gondolas run over the pavements on two
+lines, and butterflies fly at the arches and the small Halos. Each park has a small glasshouse or a glass tree, and a few of
+the busiest junctions have a water lily, except in snow. The backdrop is open water with low green islands.
 
 Twelve painted pictures of flowers, birds, butterflies and fish hang singly (`nhcPic`): in one window of some
 shops, on one shut door of a dock, and on a garage's stair tower. A few glass cases on the busiest pavements
@@ -422,7 +430,8 @@ hold two each. `tools/dress/metro-new-harbor-city.ts` hangs them all, so that no
 
 The city lights up before sunset (`CityLook.glow`): its pictures, lamps and windows come on from 17:48 and are
 nearly full by 19:15. `make dress` stops when one of its pieces would stand in a road, in a building or off
-open ground, or when an arch or a Halo would stand under a raised deck.
+open ground, when an arch or a Halo would stand under a raised deck, or when a great Halo would stand on a block, a
+street, a road out of town or the freeway.
 
 **Puget Point** is a forest that people built among. Firs up to 32 m tall take the places of about half
 of its trees, and here and there one carries a lantern, a spiral of lights or a tree house. A young fir
@@ -440,12 +449,21 @@ to a building, on some shops, works, warehouses and docks, and none shows twice 
 none. Its carvings are plain chainsaw carvings of single bears, salmon and owls; the town has no totem
 poles and no other Native designs.
 
+Eight great carvings about 35 m tall stand past the ends of streets round the town (`pugGreat`): three bears,
+each with a salmon across its paws, three owls on logs and two leaping salmon. Each stands on a stump, centred on
+its street and facing back down it, at the town's edge or in a park that ends the street. After dark, warm
+light from below picks out the side that faces the street, and an owl's irises shine. The truck's own camera
+shows one best from 200 to 400 m off, and nearer than that the frame cuts off its top. The dressing script lists the
+streets (`GREATS`), and of 40 visits, 35 drove towards at least one. The script drops the trees between a
+carving and the end of its street, and puts no gateway, bridge or flume straight in front of it over the last 300 m. The bears on the pavements
+and the gateways are the same bear drawn with fewer facets.
+
 Four stretches of street have a mix of pieces of their own (`pugArea` in the same script): Timber Street on
-Spruce Avenue, the sawmill, the log yard on 12th Street and the fir walk on 7th Street. Its landmarks are
+Spruce Avenue, the sawmill, the log yard on 12th Street and the fir walk on 7th Street. Its other landmarks are
 the Great Gate, a fire lookout and four sawmill burners, each where the truck most often drives towards it
-with nothing between. Four giants, which are a carved owl, a carved bear and two lit firs up to 130 m tall,
-stand among the hills of its backdrop, one at each end of its usual street directions, and the hills are
-dotted with cabin lights.
+with nothing between. Its backdrop is three ridges of firs with mist between them, dotted with cabin lights, and
+two lit firs 130 m tall stand over it to the east and the west. `make dress` stops when a great carving would
+stand in the sea, a street, a road out of town, the freeway, a building or the truck's way.
 
 **What a glance shows.** `make glance CITY=<id>` renders 24 moments spread over visits from several
 seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It counts three times as many
@@ -468,17 +486,22 @@ shops and street names on its signs are invented.
    `mheCourt` and `mheTower`. The last three share a street front (`mheFront`): striped awnings, the
    trade's name, one window that shows that trade, a tall sign and balconies of flowers. In Lantern
    Street's quarter (`ct`) the awnings are jade tiles with paper lanterns under them.
-3. **Docks, warehouses and garages** are the stock ones in plain brick. A dock has its trade on a board and on
+3. **Three grand halls** each fill a block in the centre (`mheHall`). Lantern Hall, in Lantern Street's quarter, is
+   red timber under jade tiles, with a five-storey tower over its great roof. Tank Row Market is a
+   brick hall of tall arches that carries five water tanks, and the largest says MARKET in lights. The Flower
+   Market is iron and glass under a dome that glows after dark. A hall's tile draws its ground floor, and the rest
+   is a landmark (`mheHallTop`), so it shows over the roofs. The dressing script has the visits that drive past
+   each one. No street tree, gate, string or kite stands before a hall.
+4. **Docks, warehouses and garages** are the stock ones in plain brick. A dock has its trade on a board and on
    one shut door, and a tall wall may have one large picture high up. A garage has one picture, on its
    stair tower.
-4. **Streets** have gas lanterns with flowers, a brick rose in each four-way junction
+5. **Streets** have gas lanterns with flowers, a brick rose in each four-way junction
    (`mheRose`) and market stalls in the parks and squares (`mheStall`). Timber gates and lantern strings cross the
    streets of the quarter, and iron arches and strings of bulbs or kites cross the others (`mheGate`,
    `mheString`). The dressing script puts the gates where the truck most often has one ahead of it, and
    hangs a string only between two tall fronts with no tree near.
-5. **Giant kites** fly beside the streets (`mheKite`), and paper lanterns rise over the timber gates.
-6. **The skyline** is low roofs under tanks, with a giant timber gate at each end of the streets along x
-   and three giant tanks at each end of those along z.
+6. **Giant kites** fly beside the streets (`mheKite`), and paper lanterns rise over the timber gates.
+7. **The skyline** is two lines of hazy hills and the low roofs of the town's far side (`CityDress.backdrop`).
 
 The peaks also cover 20 more moments of each visit, spread over the time the truck is outside the town
 and near it, and the 10 s after it comes in. A visit's heaviest frames are there, with a whole side of
@@ -707,8 +730,7 @@ carry it.
    turns in the park at (39, 164) and two more turn elsewhere. A Great Pour, a ladle that empties into a
    mould, stands at two of the town's gates. The dressing script stops if one of them reaches into a street,
    water or a building.
-2. **A skyline of giants.** A smith, a wheel and a ladle up to about 130 m tall stand at each end of both
-   ways that the streets run, so a street nearly always frames one.
+2. **The skyline** is slag heaps with iron still running down them, and chimneys and gasholders between them.
 3. **Iron over the streets.** Lattice gantries cross some of the busiest streets, with a turning gear in two
    of every three (`iroGantry`), and rails run down the middle of those streets. The streetlights are
    baskets of fire.
@@ -750,10 +772,13 @@ placing is in `tools/dress/port-gray-haven.ts`.
 4. **On the ground.** A few boats on props, nets on racks, lobster pots and rocking harbour buoys stand about the
    rest of the town, where the pavements and the ground behind them are free. The script stops if one stands
    in a dock's yard.
-5. **The landmark.** A lighthouse with a turning beam stands on a roof that the truck's recorded drives
-   (`tools/dress/kit.ts` `use`) have in plain sight.
-6. **The backdrop.** A lighthouse, a whale's tail and a trawler stand in the mist to the west, the south and the
-   north, at the ends of the streets, and they shine after dark.
+5. **The landmark.** A lighthouse stands in the sea off the town's north-west corner, on a stone pier among
+   rocks (`gryTower`). It is the town's only one: `CityDress.sea.lighthouse.mark` leaves out the usual one
+   and keeps the boats clear of this one. In 17 of 40 visits played headless, a clear line runs to it from behind
+   the truck, as the road in from the west and the wharf's docks are both near it.
+6. **Its light** is the one every lighthouse has (`lighthouseLight`).
+7. **The backdrop.** A low headland and a bank of mist lie all round. One hazed tanker lies far out to the north,
+   over the sea, with a few faint lights after dark.
 
 A look that lists its trees' kinds has every tree's kind drawn afresh, which moves trees against doors, so
 `GRY_LOOK` leaves them out. More than 110 m away a chunk is drawn without its pictures' details, nets and pots
@@ -864,11 +889,7 @@ from the hot-spring plaza, great suns on seven other roofs, and a clay jar 11 m 
 44th St. A sun's rays are a mover and turn slowly. All the landmarks share one mesh, so another one adds
 triangles and no draw call.
 
-A giant stands on the hills at each end of the two ways most streets run: a saguaro in flower, a sun or a
-jar, so that each way looks at its own. They are also in the backdrop's `glow` at half their shade, so they
-shine softly after dark. The hills are white when snow lies.
-
-White villages stand on the foothills of its backdrop. Their windows are in the backdrop's `glow`, which
+Cactus and white villages stand on the foothills of its backdrop, which are white when snow lies. The villages' windows are in the backdrop's `glow`, which
 is drawn only after dark, and the whole skyline fades in fog.
 
 #### Elm Grove
@@ -928,7 +949,9 @@ red curtains. `src/city-metro/midtown-dress.ts` draws all of it. The theatres, s
    through a gate's foot or an upright sign. Five of the parks have one stage prop each (`midProp`).
 5. **Gates** cross the busier streets, 15.6 m over the road: a theatre's curtain, the boards of a
    kicking chorus line, or a prop some 19 m tall. The dressing script puts the chorus lines and the
-   props where the truck most often has one ahead of it.
+   props where the truck most often has one ahead of it. After dark four searchlights on nearby roofs
+   (`midSpot`) follow two spots that wander over each prop, and a prop shines only where a spot falls on
+   it (`CityMark.spot`, `spotAt` in `src/citymovers.ts`).
 6. **Stages** beside a few theatres each hold three more of the chorus, kicking at eye level (`midTrio`).
    Every dancer in the city is a copy in one pair of movers, so more of them add no draw call.
 
@@ -965,8 +988,15 @@ buildings. `src/city-metro/empire-point-dress.ts` draws all of it.
    from a street is hidden by the buildings along it. The spire has an airship moored to its mast and
    searchlights after dark. Lit cars climb all ten. The scene's blimp flies well over anything tall,
    so it never meets the airship.
-6. **The skyline** has a likeness of the spire at the end of every street, with lit crowns and windows
-   after dark (`BackdropKit.glow`). It fades in fog (`BackdropKit.fog`).
+6. **Three grand buildings** fill a block each (`empGrand`), in place of the shops there, on the blocks that the
+   most visits drive past and well away from the spires. The Sunburst is ivory under a crown of gold
+   arches, 142 m to the tip of its needle. The Ziggurat is a stair of jade and coral setbacks, 107 m tall. The Torch is black,
+   has eight sides over its lowest floors, and ends in a flame of gold fins at 138 m. A tile draws a
+   building's ground floor, with a great entrance and six fanlit bays on every side. The rest is a
+   landmark (`empGrandTop`), so it shows over the roofs. The kerb doors are where the shops had them, and each is
+   one of the three ways in at a great entrance.
+7. **The skyline** is two lines of hazy hills and the low blocks of the town's far side (`CityDress.backdrop`).
+   A few blocks have a light on after dark (`BackdropKit.glow`), and all of it fades in fog (`BackdropKit.fog`).
 
 The buildings' piers and canopies are laid out round the doors, so the dressing script lists each door
 where the stock wall had it (`doorSpot`). Without that, `make clearstops DOORS=1` takes the wall
@@ -977,20 +1007,23 @@ between two piers for the whole wall and moves the door.
 Grand Central is a railway city of warm stone and brick under copper-green roofs. Most of its walls are plain,
 so its landmarks, its roofs and its lamps stand out. `src/city-metro/grand-central-dress.ts` draws all of it.
 
-1. **The skyline** has a great station with a lit clock at the end of every street, and a stone viaduct with trains
-   on it between them (`CityDress.backdrop`).
-2. **Landmarks** stand astride six streets (`gctGate`), 15.6 m over the road. Three are clock towers with a toy train
+1. **The station** fills a block (`gctStation`), in place of four shops and across the street from a park. It is a stone
+   hall with three arched windows on every side, under a copper vault, with a clock tower 79 m high on one corner. Its tile
+   draws the ground floor. The rest is a landmark (`gctHall`), so it shows over the roofs. The dressing script puts it on
+   the block that the most visits drove past, 21 of 40.
+2. **The skyline** is two lines of hazy hills and the low roofs of the town's far side (`CityDress.backdrop`).
+3. **Landmarks** stand astride six streets (`gctGate`), 15.6 m over the road. Three are clock towers with a toy train
    running round each, and three are locomotives on bridges, in steam with their wheels turning. Each has a colour of
    its own. The dressing script keeps two of a kind 420 m or more apart and off one line of streets.
-3. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `gctRow`, `gctShop`,
+4. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `gctRow`, `gctShop`,
    `gctCourt` and `gctTower`. They have copper mansards with lit arched dormers. A house has a stone hood over its door and no
    pictures. A shop has an awning and one picture window (`GCT_SHOW`). Half the towers are hotels, with a station canopy over
    the door and tall lit arches above it.
-4. **Docks and works** have one picture at most: a train over a dock's doors, something on one dock door that stays shut,
+5. **Docks and works** have one picture at most: a train over a dock's doors, something on one dock door that stays shut,
    or a large picture on one wall of a works.
-5. **Clocks** are few. The script's `clockAt` keeps each 180 m or more from every other, whether it is on a landmark, a hotel's
+6. **Clocks** are few. The script's `clockAt` keeps each 180 m or more from every other, whether it is on a landmark, a hotel's
    head, a shop's corner turret, a post on a lawn or laid in a junction.
-6. **Lamps** have two globes on a green post with a copper finial. A little shunting engine stands on a lawn here and there.
+7. **Lamps** have two globes on a green post with a copper finial. A little shunting engine stands on a lawn here and there.
 
 The buildings' piers are laid out round the doors, so the dressing script lists each door where the stock wall
 had it (`doorSpot`). Lying snow covers the copper (`gctTop`), and the landmarks fade in fog with the streets

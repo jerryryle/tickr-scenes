@@ -242,7 +242,7 @@ DRAW.rowHouse = (R, _g, s, rnd) => {
   }
 };
 // Where a facility's driver uses a block's side's door (kerbDoors), when its builder knows: a row's.
-DRAW.doorSpot = (R) => { doorSpot(R.side as number, R.a as number, R.n as number); };
+DRAW.doorSpot = (R) => { doorSpot(R.side as number, R.a as number, R.n as number, { h: R.h as number | undefined }); };   // (`h`: its height, when it is not the standard one)
 // The steps up to a row's painted doors (`steps`: each its two ends along side `side`).
 DRAW.stoops = (R, _g, s) => {
   const side = R.side as number, n0 = R.n0 as number, st = R.steps as number[];

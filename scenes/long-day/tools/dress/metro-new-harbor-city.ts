@@ -10,6 +10,7 @@ import { BAY } from "../../src/facade.ts";
 import { seedOf } from "../../src/contents.ts";
 import type { Recipe } from "../../src/contents.ts";
 import { BLOCK, CURB_H } from "../../src/grid.ts";
+import { inGateCorridor } from "../../src/outskirts.ts";
 import { frameApply } from "../../src/placed.ts";
 import { hash2 } from "../../src/rng.ts";
 import { GARAGE_H } from "../../src/route.ts";
@@ -145,6 +146,29 @@ for (const [st] of D.busiest(150)) {
   }
 }
 
+// ---- the great Halos ----------------------------------------------------------------------------
+// Each stands GREAT_OUT m past the last junction of a street that ends at the town's edge with no road on from it, and
+// faces back along the street. The ends are among those that the most visits drove towards, spread round the town's four
+// sides.
+const GREAT_OUT = 38, GREAT_SIDE = 24, OVER_RAIL = 3;   // (OVER_RAIL: how much higher one stands behind the elevated railway along the town's north edge)
+const GREAT_V = [0, 1, 6, 3, 4, 9, 10, 3];   // (which creature and colours each has: a butterfly, a flower, a dragonfly, a koi, and round again)
+const ENDS: [x: number, z: number, dir: number][] = [[-291, -651, 1], [129, -651, 1], [669, -651, 1], [729, -51, 0], [729, 729, 3], [67.87, 729, 3], [-711, -351, 2], [-711, -651, 1]];   // (dir: 0 east, 1 north, 2 west, 3 south)
+const greats = ENDS.map(([x, z, dir], i) => {
+  const n = D.G.nodes.find((q) => Math.hypot(q.x - x, q.z - z) < 1)!, rot = dir * Math.PI / 2, dx = Math.cos(rot), dz = -Math.sin(rot);
+  return { x: cm(n.x + dx * GREAT_OUT), z: cm(n.z + dz * GREAT_OUT), dir, rot, dx, dz, v: GREAT_V[i] };
+});
+// How far (x, z) lies on past a great Halo, and to the side of its middle.
+const fromGreat = (g: (typeof greats)[number], x: number, z: number) => [(x - g.x) * g.dx + (z - g.z) * g.dz, Math.abs((x - g.x) * g.dz - (z - g.z) * g.dx)];
+// (The trees and rocks on its ground, and those between it and the street, make way for it.)
+D.edit((r) => { if (r.k === "landTree" || r.k === "rock") { const [cx, cz] = r.t as number[]; for (const g of greats) { const [a, o] = fromGreat(g, cx * BLOCK + (r.x as number), cz * BLOCK + (r.z as number)); if (a > -GREAT_OUT && a < 11 && o < 20) return false; } } });
+for (const g of greats) {
+  for (let o = -GREAT_SIDE; o <= GREAT_SIDE; o += 3) for (const a of [-7, 0, 7]) {
+    const x = g.x + g.dx * a + g.dz * o, z = g.z + g.dz * a - g.dx * o;
+    if (D.G.blockAt(x, z)?.inCity || D.streets.some((st) => { const q = D.G.streetPt(st.id, D.G.toStreet(st.id, x, z)[0], 0); return Math.hypot(q.x - x, q.z - z) < st.half + 1; }) || inGateCorridor(D.plan, x, z) || D.plan.freewayFrame?.corridor(x, z)) throw new Error(`the great Halo at ${g.x}, ${g.z} does not stand on open ground`);
+  }
+  D.addToStreet(null, "nhcGreat", [g.x, g.z, g.rot], { v: g.v, up: g.dir === 1 ? OVER_RAIL : 0 });
+}
+
 // ---- over the streets ---------------------------------------------------------------------------
 // The Halos go where the truck most often has one ahead, 120 to 330 m down the street it is driving: nearer, the
 // ring is over the frame's top, and further, it is too small to read. Each goes where it adds the most, and one
@@ -155,6 +179,8 @@ const under = (id: number, s: number) => [-5, 0, 5].some((a) => [-4, 0, 4].some(
 function across(st: (typeof D.streets)[number], k: string, r: number, room: number, v: number, u = 0.5) {
   if (raised(st.id) || st.len < 46 || !st.inCity) return false;
   const [mx, mz] = D.onStreet(st.id, st.len * u);
+  // (None stands between a great Halo and those who drive towards it.)
+  if (k === "nhcHalo" && greats.some((g) => { const [a, o] = fromGreat(g, mx, mz); return a < 0 && a > -500 && o < 12; })) return false;
   if (spans.some(([x, z, q]) => Math.hypot(x - mx, z - mz) < Math.max(q, room))) return false;
   if (under(st.id, st.len * u)) return false;
   if (k === "nhcHalo") for (const a of [-1.2, 0, 1.2]) for (const n of [-11.4, -10.2, -9.2, 9.2, 10.2, 11.4]) { const [x, z] = D.onStreet(st.id, st.len * u + a, n); if (D.topAt(x, z) > 19) return false; }

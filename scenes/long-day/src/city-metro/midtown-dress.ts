@@ -2,7 +2,7 @@
 // and chorus lines over its streets, and its giant stage props. Every top-level name starts with "mid",
 // "MID" or "Mid", since the build joins all modules in one scope.
 import type { CityDress } from "../citydress.ts";
-import { moverBeam, type MoverPose } from "../citymovers.ts";
+import { moverBeam, spotAt, type MoverPose } from "../citymovers.ts";
 import type { CityPlan } from "../cityplan.ts";
 import { FACE_OF, frontRect } from "../citykit.ts";
 import type { Recipe, Trim } from "../contents.ts";
@@ -268,10 +268,10 @@ function midRow(R: any, _g: Batch, s: Batch) {
   const w = midWall(s, r, f), L = w.len, d = MID_DRAPES[v % 3], bays = Math.max(1, Math.round(L / 3.4)), dc = Math.floor(bays / 2), door = (dc + 0.5) / bays * L;
   w.slab(0.02, L - 0.02, top - 0.75 - (v % 2) * 0.1, top + 0.08, 0.22, MID_BOARD[v % 3], MID_TBE); w.g(0.1, L - 0.1, top - 0.45, top - 0.2, 0.24);
   // (No higher than the roof: a row that rises over its walls has its tile drawn behind the rows in front.)
-  // The hood over the stage door: a striped awning with a lit lip.
+  // The hood over the door: a striped awning with a gold lip, all plain cloth that stays dark at night.
   const y = CURB_H + 3.06, o = 0.95, P = w.at.bind(w), a = door - 1.15, b = door + 1.15;
-  for (let i = 0; i < 4; i++) { const p = a + i * 0.575, q = p + 0.575; s.quad(P(p, y, o), P(q, y, o), P(q, y + 0.62, 0.02), P(p, y + 0.62, 0.02), i % 2 ? MID_CREAM : d[0], MID_GLOW); }
-  w.g(a, b, y - 0.26, y, o); s.quad(P(a, y - 0.02, 0.02), P(b, y - 0.02, 0.02), P(b, y - 0.02, o - 0.01), P(a, y - 0.02, o - 0.01), 0xffe2a0, MID_WARM);
+  for (let i = 0; i < 4; i++) { const p = a + i * 0.575, q = p + 0.575; s.quad(P(p, y, o), P(q, y, o), P(q, y + 0.62, 0.02), P(p, y + 0.62, 0.02), i % 2 ? MID_CREAM : d[0], -1); }
+  w.q(a, b, y - 0.26, y, o, MID_GOLD); s.quad(P(a, y - 0.02, 0.02), P(b, y - 0.02, 0.02), P(b, y - 0.02, o - 0.01), P(a, y - 0.02, o - 0.01), 0xffe2a0, -1);
 }
 function midCourt(R: any, _g: Batch, s: Batch) {
   const r = midRect(R), floors = R.floors, v = R.v;
@@ -389,7 +389,7 @@ function midOver(b: Batch, R: any, lit: boolean) {
   for (const k of [-1, 1]) {
     const w = new MidWall(b, 0, k * half, 0, -k, L);
     for (const h of kind ? [0.85] : [4.8, 6.8]) w.q(-1.85, L + 1.85, Y + h, Y + h + 0.3, o, MID_GOLD);
-    if (kind === 2) w.fig(half, Y + 1.2, 5.5, 0.4 + e * 2, v, -1, !lit);
+    if (kind === 2) w.fig(half, Y + 1.2, 5.5, 0.4 + e * 2, v, -1);
     if (kind) { if (lit) for (let i = 0; i < 9; i++) w.q((i + 0.22) * L / 9, (i + 0.78) * L / 9, Y + 0.2, Y + 0.7, 1.2, 0xffe9a8); continue; }
     // (The valance hangs in scallops, and its tails over the pavements, 1.9 m out from each post.)
     for (let i = -2; i < 10; i++) {
@@ -411,45 +411,53 @@ const midDancer = (b: Batch) => midBoxes(b, [
 ]);
 const midLeg = (b: Batch) => midBoxes(b, [[0.34, -1, 0.34, 2, 0.34, 0xffc9a0], [0.4, -2.15, 0.46, 0.5, 0.46, MID_RED]]);   // (it hangs from its hip at the origin and swings about x, ahead of the next one's arm)
 
+// ---- the searchlights ---------------------------------------------------------------------------
+// Four stand on roofs round each giant prop, a pair at either end, and each follows one of its two spots (citymovers.ts
+// spotAt). The middle of a prop is MID_PROP_MID m up, and `midPhase` sets its spots out of step with the next one's.
+const MID_PROP_MID = MID_GATE_Y + 10.5, midPhase = (x: number, z: number) => hash2(Math.round(x), Math.round(z), 0, 0x5b) * 6.28;
+// A searchlight's drum about its middle, its lens up +y.
+function midDrum(b: Batch) {
+  b.cyl(0, 0, 0, 1.1, 1.9, 0x3a3640, 10); b.cyl(0, 0.95, 0, 1.25, 0.3, MID_GOLD, 10);
+  b.aux.set(0, 0, MID_GLOW); b.cyl(0, 1.1, 0, 1, 0.1, 0xfff4d8, 10); b.aux.set(0, 0, -1);
+}
+
 function* midListed(plan: CityPlan, k: string): Generator<Recipe> {
   for (const l of [...plan.contents!.blocks.values(), ...plan.contents!.streets.values()]) for (const r of l) if (r.k === k) yield r;
 }
 export const MID_DRESS: CityDress = {
-  draws: { midRow, midShop, midCourt, midTower, midStar, midCarpet, midGate, midProp, midTrio, midGarage },
+  draws: { midRow, midShop, midCourt, midTower, midStar, midCarpet, midGate, midProp, midTrio, midGarage, midSpot: () => {} },
   trim: { dock: midDock },
   lamp: midLamp,
   markReach: 1400,
-  marks: (plan) => [...midListed(plan, "midGate")].map((r, i) => ({ name: `${["curtain", "chorus", "prop"][r.kind as number]} ${r.v} ${i}`, at: r.at!, draw: (b) => midOver(b, r, false), lights: (b) => midOver(b, r, true) })),
+  marks: (plan) => [...midListed(plan, "midGate")].map((r, i) => ({ name: `${["curtain", "chorus", "prop"][r.kind as number]} ${r.v} ${i}`, at: r.at!, draw: (b) => midOver(b, r, false), lights: (b) => midOver(b, r, true), ...(r.kind === 2 ? { spot: { y0: MID_GATE_Y + 1.1, mid: MID_PROP_MID, phase: midPhase(r.at![0], r.at![1]) } } : {}) })),
   movers: (plan) => {
     const G = [...midListed(plan, "midGate")], line = (r: Recipe, n: number, turn: number, y: number, size: number) => Array.from({ length: n }, (_, j) => {
       const [x, z, a] = r.at!, rot = a + turn, u = (j - (n - 1) / 2) * MID_CHORUS_STEP * size; return { j, x: x + Math.sin(rot) * u, z: z + Math.cos(rot) * u, yaw: rot, y, size };
     });
-    const C = [...G.filter((r) => r.kind === 1).flatMap((r) => line(r, 5, 0, MID_GATE_Y + 1.6, 1)), ...[...midListed(plan, "midTrio")].flatMap((r) => line(r, 3, Math.PI / 2, MID_STAGE_Y, 0.75))], B = G.filter((r) => r.kind === 2).slice(0, 3);
+    const C = [...G.filter((r) => r.kind === 1).flatMap((r) => line(r, 5, 0, MID_GATE_Y + 1.6, 1)), ...[...midListed(plan, "midTrio")].flatMap((r) => line(r, 3, Math.PI / 2, MID_STAGE_Y, 0.75))];
+    const L = [...midListed(plan, "midSpot")];
+    const aim = (t: number, i: number, p: MoverPose) => {
+      const { at, y, gx, gz, rot, spot } = L[i] as any, [u, v] = spotAt(t, midPhase(gx, gz), spot), dx = gx + Math.sin(rot) * u - at[0], dy = MID_PROP_MID + v - y, dz = gz + Math.cos(rot) * u - at[1];
+      p.x = at[0]; p.y = y; p.z = at[1]; p.yaw = Math.atan2(-dz, dx); p.pitch = -Math.atan2(Math.hypot(dx, dz), dy);
+    };
     // (The line bobs together, and the kick runs along it.)
     return [
       ...[midDancer, midLeg].map((draw, leg) => ({ n: C.length, reach: 200, draw, pose(t: number, i: number, p: MoverPose) {
         const d = C[i], k = Math.max(0, Math.sin((t * 0.55 - d.j * 0.09) * 2 * Math.PI));
         const e = leg * MID_HIP * d.size; p.x = d.x - Math.sin(d.yaw) * e; p.z = d.z - Math.cos(d.yaw) * e; p.yaw = d.yaw; p.scale = d.size; p.y = d.y + d.size * (0.25 * k + leg * 2.35); p.roll = leg * 1.95 * k;
       } })),
-      { // Searchlights from the giants' feet.
-        beam: true, n: B.length * 2, draw: (b) => moverBeam(b, 240, 1.4, 13, 0xfff0d0, 10),
-        pose(t, i, p) { const [x, z] = B[i >> 1].at!; p.x = x; p.z = z; p.y = 34; p.yaw = t * 0.13 * (i % 2 ? 1 : -1) + i * 2.1; p.pitch = -0.85 - 0.25 * Math.sin(t * 0.19 + i * 2); },
-      },
+      // The searchlights on the roofs, which follow their spots over the giant props.
+      { n: L.length, reach: 300, draw: midDrum, pose: aim },
+      { n: L.length, reach: 500, beam: true, draw: (b) => moverBeam(b, 95, 0.8, 11, 0xfff0d0), pose: aim },
     ];
   },
-  // A low skyline of dark roofs under lit signs on frames, all the way round.
+  // A low skyline of dark roofs with a few windows lit, all the way round.
   backdrop(b, B) {
     B.fog(); B.ridge(14, 26, 0x4a3f68, B.R + 250);
     for (let i = 0; i < 64; i++) {
       const a = (i + B.rnd() * 0.6) / 64 * Math.PI * 2, [x, z] = B.at(a, B.R + 60 + B.rnd() * 120), h = 24 + B.rnd() * 34, w = 34 + B.rnd() * 34, cs = Math.cos(a), sn = Math.sin(a);
-      const face = (to: Batch, u0: number, u1: number, y0: number, y1: number, c: number, e: number) => { const P = (u: number, y: number): MidPt => [x - cs * e - sn * u, y, z - sn * e + cs * u]; to.fade(P(u0, y0), P(u1, y0), P(u1, y1), P(u0, y1), c, c); };
       b.box(x, h / 2, z, w * 0.6, h, w, B.haze([0x6a3440, 0x4a3f68, 0x3f5560, 0x7a4a38][i % 4], 0.35), -a);
-      for (let k = 0; k < 3; k++) face(B.glow, -w * 0.42, w * (0.1 + B.rnd() * 0.3), 5 + k * h / 3.4, 9 + k * h / 3.4, 0xa8742c, w * 0.3 + 1);
-      if (i % 2) continue;
-      // A roof sign: a board on a leg, with stripes of light for its lines of type.
-      const W = 13 + B.rnd() * 13, H = 16 + B.rnd() * 14, c = [MID_RED, MID_GOLD, 0x8a3fc0, 0x1f9a88, 0xff6a9a][(i >> 1) % 5];
-      face(b, -2, 2, h, h + 7, B.haze(MID_INK, 0.4), 2);
-      for (const [to, e] of [[b, 3], [B.glow, 5]] as const) { face(to, -W, W, h + 6, h + 6 + H, c, e); for (const k of [0.2, 0.52]) face(to, -W * 0.8, W * 0.8, h + 6 + H * k, h + 6 + H * (k + 0.2), 0xffe2a0, e + 1); }
+      for (let k = 0; k < 4; k++) { const u = (B.rnd() - 0.5) * w * 0.7, y = 6 + B.rnd() * (h - 14), e = w * 0.3 + 1, P = (q: number, v: number): MidPt => [x - cs * e - sn * q, v, z - sn * e + cs * q]; B.glow.fade(P(u - 3, y), P(u + 3, y), P(u + 3, y + 4), P(u - 3, y + 4), 0xa8742c, 0xa8742c); }
     }
   },
 };

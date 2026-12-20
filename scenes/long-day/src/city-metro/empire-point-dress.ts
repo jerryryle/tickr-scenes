@@ -353,16 +353,210 @@ function empGate(R: Recipe, _g: Batch, s: Batch) {
   }
 }
 
+// ---- the grand buildings ------------------------------------------------------------------------
+// Three towers that each fill a block: the Sunburst (v 0) is ivory under a crown of gold arches, the Ziggurat
+// (1) a jade and coral stair of setbacks, and the Torch (2) black with a flame of gold fins on its eight sides.
+// A tile draws a ground floor, which the street sees close (empGrand), and a landmark the rest (empGrandTop).
+// Every side is laid out on one pitch from its middle, where the entrance fills three bays. The kerb door is one of
+// the entrance's three ways in, since it stands 2.8 to 3 m off the middle.
+const EMP_GLASS = 0x2b3d4e, EMP_HALL_Y = 6.4, EMP_BAY = 3.95;
+interface EmpCoat { wall: number; dark: number; base: number; band: number; trim: number; neon: number; up: number; down: number }
+const EMP_COATS: EmpCoat[] = [
+  { wall: EMP_IVORY, dark: 0xcdbb92, base: EMP_BLACK, band: EMP_GOLD, trim: EMP_CORAL, neon: 0xffc04a, up: 0xffdfa0, down: 0x56493f },
+  { wall: 0xe4dcc2, dark: 0x3a958a, base: 0x1f5450, band: EMP_JADE, trim: EMP_CORAL, neon: 0xff7a4c, up: 0xbdf0dc, down: 0x3a4c4e },
+  { wall: 0x474b56, dark: 0x8a6c30, base: 0x24272e, band: EMP_GOLD, trim: EMP_GOLD, neon: 0x3fe0c8, up: 0xe8a83c, down: 0x2a2830 },
+];
+// Side i of an upright prism of n sides, r from its middle at (0, 0) to each.
+function empSide(r: number, n: number, i: number): EmpWall {
+  const a = i / n * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), t = r * Math.tan(Math.PI / n);
+  return { ax: s * r - c * t, az: c * r + s * t, dx: c, dz: -s, len: 2 * t };
+}
+function empLid(b: Batch, r: number, n: number, y: number, c: number) {
+  for (let i = 0; i < n; i++) { const w = empSide(r, n, i); b.tri(0, y, 0, ...empAt(w, 0, y, 0), ...empAt(w, w.len, y, 0), c); }
+}
+// A half-round band from r0 to r1 on a wall, o out from it, with its underside back to the wall.
+function empArc(s: Batch, w: EmpWall, u: number, y: number, r0: number, r1: number, o: number, c: number, tile = -1) {
+  const n = 12, P = (i: number, r: number, q: number) => empAt(w, u - Math.cos(Math.PI * i / n) * r, y + Math.sin(Math.PI * i / n) * r, q);
+  for (let i = 0; i < n; i++) { s.quad(P(i, r0, o), P(i + 1, r0, o), P(i + 1, r1, o), P(i, r1, o), c, tile); s.quad(P(i + 1, r0, o), P(i, r0, o), P(i, r0, 0), P(i + 1, r0, 0), shade(c, 0.8), -1); }
+}
+
+function empGrand(R: Recipe, _g: Batch, s: Batch) {
+  const [x0, z0, x1, z1] = R.rect as number[], v = R.v as number, C = EMP_COATS[v], Y = EMP_HALL_Y, P = EMP_BAY;
+  for (let f = 0; f < 4; f++) {
+    const w = empWall({ x0, z0, x1, z1 }, f), m = w.len / 2, doors = empOf(R.d, f, 3), rays = [C.neon, EMP_IVORY];
+    empQuad(s, w, 0, w.len, CURB_H, Y, 0, C.base);
+    // The piers the tower stands on, with two dark flutes each, and its solid corners.
+    for (const k of [-1, 1]) {
+      for (const q of [2.5, 3.5]) { const u = m + k * q * P; empSlab(s, w, u - 0.5, u + 0.5, CURB_H, Y - 0.5, 0.5, C.wall, EMP_E); for (const j of [-0.2, 0.2]) empQuad(s, w, u + j - 0.07, u + j + 0.07, 1.3, Y - 0.9, 0.53, C.base); }
+      const e = m + k * 4.5 * P, [a, b] = k < 0 ? [-0.5, e + 0.5] : [e - 0.5, w.len + 0.5];
+      empSlab(s, w, a, b, CURB_H, Y - 0.5, 0.5, C.wall, EMP_E);
+      for (const j of [0.9, 1.5, 2.1]) empQuad(s, w, e + k * j - 0.12, e + k * j + 0.12, 1.3, Y - 0.9 - Math.abs(j - 1.5), 0.53, C.band, EMP_GLOW);
+      empQuad(s, w, a - 0.02, b + 0.02, CURB_H, 1, 0.54, C.base);
+      // Two shop windows, each under a fan of coloured glass.
+      for (const q of [2, 4]) {
+        const c = m + k * q * P;
+        empQuad(s, w, c - 1.42, c + 1.42, 0.85, 4.0, 0.05, C.band); empQuad(s, w, c - 1.3, c + 1.3, 0.97, 3.88, 0.08, EMP_GLASS, EMP_WARM);
+        const n0 = s.mark(); for (const j of [-0.65, 0, 0.65]) empQuad(s, w, c + j - 0.05, c + j + 0.05, 0.97, 3.88, 0.11, C.base); empQuad(s, w, c - 1.3, c + 1.3, 3.1, 3.2, 0.13, C.base); [[1.05, 0.4], [0.62, 0.85], [0.24, 1.5]].forEach(([hw, h], i) => empQuad(s, w, c - hw, c + hw, 0.97, 0.97 + h, 0.15 + i * 0.02, [C.base, C.band, C.trim][i])); s.fineFrom(n0);   // (what it shows: a little stepped stand)
+        empFan(s, w, c, 4.1, 1.42, 0.08, rays, 7, EMP_GLOW); empFan(s, w, c, 4.1, 0.5, 0.11, [C.trim], 5, EMP_GLOW);
+      }
+    }
+    // A lesser way in on either side, between gold jambs, under a shelf and a fan.
+    for (const c of [m - 3 * P, m + 3 * P]) {
+      empQuad(s, w, c - 0.8, c + 0.8, CURB_H, 3.3, 0.06, C.band);
+      for (const k of [-1, 1]) { empQuad(s, w, c + k * 0.38 - 0.3, c + k * 0.38 + 0.3, 0.45, 3.05, 0.09, EMP_GLASS, EMP_WARM); empSlab(s, w, c + k * 1.05 - 0.22, c + k * 1.05 + 0.22, CURB_H, 3.3, 0.34, C.band, EMP_E); }
+      empSlab(s, w, c - 1.4, c + 1.4, 3.3, 3.7, 0.7, C.wall, EMP_T | EMP_B | EMP_E); empQuad(s, w, c - 1.4, c + 1.4, 3.42, 3.58, 0.73, C.neon, EMP_GLOW);
+      empFan(s, w, c, 3.7, 1.35, 0.4, [...rays, C.trim, EMP_IVORY], 9, EMP_GLOW);
+    }
+    // The great entrance: three ways in between jambs that step in, under a lit canopy, with a window over it.
+    for (const [a, b, o, c] of [[5.1, 6.4, 0.95, C.wall], [4.6, 5.1, 0.7, C.band], [4.1, 4.6, 0.45, C.trim]]) for (const k of [-1, 1]) empSlab(s, w, m + (k < 0 ? -b : a), m + (k < 0 ? -a : b), CURB_H, Y, o, c, EMP_E);
+    empQuad(s, w, m - 4.1, m + 4.1, CURB_H, 3.6, 0.04, C.band);
+    for (const c of [m - 2.8, m, m + 2.8]) {
+      const door = doors.find(([u]) => Math.abs(u - c) < 0.5), leaf = (a: number, z: number) => empQuad(s, w, a, z, 0.45, 3.35, 0.08, EMP_GLASS, EMP_WARM);
+      if (door) { leaf(c - 1.2, door[0] - door[1] - 0.16); leaf(door[0] + door[1] + 0.16, c + 1.2); } else for (const k of [-1.2, -0.58, 0.04, 0.66]) leaf(c + k, c + k + 0.54);
+    }
+    empQuad(s, w, m - 4.1, m + 4.1, 4.5, Y, 0.05, EMP_GLASS, EMP_WARM);
+    for (let i = -3; i <= 3; i++) empQuad(s, w, m + i * 1.02 - 0.09, m + i * 1.02 + 0.09, 4.5, Y, 0.1, C.band);
+    empSlab(s, w, m - 4.9, m + 4.9, 3.6, 4.5, 1.6, C.base, EMP_T | EMP_E); empSlab(s, w, m - 3.2, m + 3.2, 4.5, 4.85, 1.35, C.band, EMP_T | EMP_E);
+    for (const [y, c] of [[3.68, C.neon], [4.28, C.neon]]) empQuad(s, w, m - 4.9, m + 4.9, y, y + 0.14, 1.63, c, EMP_GLOW);
+    for (let i = -4; i <= 4; i++) empFan(s, w, m + i * 1.06, 3.88, 0.36, 1.63, [i % 2 ? EMP_IVORY : C.neon], 3, EMP_GLOW);
+    s.quad(empAt(w, m - 4.9, 3.6, 0), empAt(w, m + 4.9, 3.6, 0), empAt(w, m + 4.9, 3.6, 1.6), empAt(w, m - 4.9, 3.6, 1.6), 0xcfc3a4, EMP_WARM);
+    // The ledge over it all, which the jambs break through.
+    for (const [a, b] of [[-0.75, m - 6.4], [m + 6.4, w.len + 0.75]]) { empSlab(s, w, a, b, Y - 0.5, Y, 0.75, C.band, EMP_T | EMP_B | EMP_E); empQuad(s, w, a, b, Y - 0.32, Y - 0.18, 0.78, C.neon, EMP_GLOW); }
+  }
+}
+
+// What stands on it. `lit` draws only what shines after dark, a little proud of the rest.
+function empGrandTop(b: Batch, half: number, v: number, lit: boolean) {
+  const C = EMP_COATS[v], e = 0.14;
+  // Light thrown up a wall.
+  const wash = (w: EmpWall, u0: number, u1: number, y0: number, y1: number, o: number) => b.fade(empAt(w, u0, y0, o + e), empAt(w, u1, y0, o + e), empAt(w, u1, y1, o + e), empAt(w, u0, y1, o + e), C.up, C.down);
+  // The lowest tier, from the ground floor's top to y1: on each side three bays of wide windows either side of the entrance.
+  const foot = (y1: number, floor: number) => {
+    for (let i = 0; i < 4; i++) {
+      const w = empSide(half, 4, i), m = w.len / 2, P = EMP_BAY, g = 4.5 * P, y0 = EMP_HALL_Y, floors = Math.floor((y1 - y0) / floor), edges: [number, number][] = [[-0.5, m - g], [m + g, w.len + 0.5], ...[-3.5, -2.5, 2.5, 3.5].map((k): [number, number] => [m + k * P - 0.4, m + k * P + 0.4])];
+      if (lit) for (const [u0, u1] of edges) wash(w, u0, u1, y0, y1 - 0.9, 0.5);
+      else {
+        empQuad(b, w, m - g, m + g, y0, y1, 0, EMP_GLASS);
+        for (let y = y0; y < y1 - 0.5; y += floor) empQuad(b, w, m - g, m + g, y, y + 0.9, 0.06, C.dark);
+        for (const [u0, u1] of edges) empSlab(b, w, u0, u1, y0, y1, 0.5, C.wall, EMP_E);
+      }
+      for (const k of [-4, -3, -2, 2, 3, 4]) {
+        const u = m + k * P;
+        if (!lit) for (const j of [-0.5, 0.5]) empQuad(b, w, u + j - 0.07, u + j + 0.07, y0, y1, 0.3, C.band);
+        else for (let j = 0; j < floors; j++) { const h = hash2(k, j + i * 9, v, 0); if (h < 0.6) empQuad(b, w, u - 1.4, u + 1.4, y0 + j * floor + 1, y0 + (j + 1) * floor - 0.1, e, h < 0.25 ? 0xffe6b4 : 0xf0b860); }
+      }
+      if (lit) empQuad(b, w, -0.8, w.len + 0.8, y1 - 0.55, y1 - 0.2, 0.8 + e, C.neon); else empSlab(b, w, -0.8, w.len + 0.8, y1 - 0.9, y1, 0.8, C.band, EMP_T | EMP_B);
+    }
+    if (!lit) empLid(b, half + 0.4, 4, y1 - 0.02, C.dark);
+  };
+  // A tier of the tower over it, n sides r out, from y0 to y1, its piers `p` apart and its windows `floor` tall. Its pieces
+  // lie side by side, and each light has the corners of the piece it lies on: a large quad's depth is a little out
+  // where the far plane's squeeze begins (citymovers.ts pastFar), and would hide a smaller one laid over it.
+  const tier = (n: number, r: number, y0: number, y1: number, p: number, floor: number) => {
+    const o = n > 4 ? 0.35 : 0.5, q = o * Math.tan(Math.PI / n), Y = y1 - 0.9, floors = Math.round((Y - y0) / floor), h = (Y - y0) / floors;   // (`q`: how far a side's corner slab runs on, to meet the next side's)
+    for (let i = 0; i < n; i++) {
+      const w = empSide(r, n, i), m = w.len / 2, bays = Math.max(1, Math.floor((m - 1.1) / p - 0.5) * 2 + 1), g = bays * p / 2, at = (k: number) => m - g + k * p;
+      for (let k = 0; k <= bays; k++) {
+        const u0 = k ? at(k) - 0.4 : -q, u1 = k < bays ? at(k) + 0.4 : w.len + q;
+        if (lit) wash(w, u0, u1, y0, Y, o); else empSlab(b, w, u0, u1, y0, Y, o, v === 2 && k % 2 && k < bays ? 0xb08a36 : C.wall, EMP_E);
+        // (The piers in the middle run on over the ledge, to a stepped head.)
+        const d = Math.abs(k - bays / 2);
+        if (!lit && d < 2) empSlab(b, w, u0, u1, y1, y1 + 3.2 - d, o + 0.05, C.wall, EMP_E | EMP_T | EMP_K);
+        if (k === bays) continue;
+        for (let j = 0; j < floors; j++) {
+          const a = at(k) + 0.4, c = at(k + 1) - 0.4, y = y0 + j * h, z = hash2(k + i * 31, j, Math.round(r * 10) + v, 0);
+          if (!lit) { empQuad(b, w, a, c, y, y + 0.9, 0, C.dark); empQuad(b, w, a, c, y + 0.9, y + h, 0, EMP_GLASS); } else if (z < 0.42) empQuad(b, w, a, c, y + 0.9, y + h, e, z < 0.12 ? 0xffc46a : z < 0.28 ? 0xffe6b4 : 0xf0b860);
+        }
+      }
+      const s = q * (o + 0.3) / o;
+      if (lit) empQuad(b, w, -s, w.len + s, Y, y1, o + 0.3 + e, C.neon); else empSlab(b, w, -s, w.len + s, Y, y1, o + 0.3, C.band, EMP_T | EMP_B);
+    }
+    if (!lit) empLid(b, r + 0.4, n, y1 - 0.02, C.dark);
+  };
+  // The head of the great entrance, up the middle of each side of the lowest tier.
+  const head = (f: number) => {
+    const w = empSide(half, 4, f), m = w.len / 2, y0 = EMP_HALL_Y, q = 1.5 * EMP_BAY;
+    if (v === 0) {
+      // A half-round window of rays in three nested arches.
+      const y = 9.4;
+      if (!lit) {
+        empQuad(b, w, m - q, m + q, y0, 20, 0.3, C.wall);
+        for (const [r0, r1, o, c] of [[5.1, 5.9, 0.95, C.wall], [4.6, 5.1, 0.7, C.band], [4.1, 4.6, 0.45, C.trim]]) { empArc(b, w, m, y, r0, r1, o, c); for (const k of [-1, 1]) empSlab(b, w, m + (k < 0 ? -r1 : r0), m + (k < 0 ? -r0 : r1), y0, y, o, c, EMP_E); }
+        empQuad(b, w, m - 4.1, m + 4.1, y0, y, 0.33, EMP_GLASS); empFan(b, w, m, y, 4.1, 0.33, [EMP_GLASS, 0x3c5366], 12);
+      } else { empQuad(b, w, m - 4.1, m + 4.1, y0, y, 0.33 + e, 0xffd890); empFan(b, w, m, y, 4.1, 0.33 + e, [0xffc04a, 0xfff0c8], 12); empArc(b, w, m, y, 4.65, 5.05, 0.7 + e, C.neon); }
+      for (let i = -3; i <= 3; i++) empQuad(b, w, m + i * 1.02 - 0.09, m + i * 1.02 + 0.09, y0, y, 0.55, C.band);
+      empFan(b, w, m, y, 1.5, 0.6, [C.trim, C.band], 5);
+    } else {
+      // Tall windows between fins, which step up to the middle on the Ziggurat and stand level on the Torch.
+      const tall = v === 1 ? [10.5, 13, 15.5, 18, 15.5, 13, 10.5] : [13.2, 13.2, 13.2, 13.2, 13.2], n = tall.length, a = 2 * q / n, U = (i: number) => m - q + i * a;
+      if (!lit) empQuad(b, w, m - q, m + q, y0, v === 1 ? 18 : 16, 0.04, C.wall);
+      tall.forEach((y, i) => {
+        empQuad(b, w, U(i) + 0.2, U(i + 1) - 0.2, y0, y, 0.1 + (lit ? e : 0), lit ? (i % 2 ? 0xffe2a0 : 0xffd080) : EMP_GLASS);
+        for (let h = y0 + 1.8; h < y - 0.6; h += 1.8) empQuad(b, w, U(i) + 0.2, U(i + 1) - 0.2, h, h + 0.35, 0.3, C.band);
+        empFan(b, w, (U(i) + U(i + 1)) / 2, y, a / 2 - 0.1, 0.2 + (lit ? e : 0), [C.neon, EMP_IVORY], 5);
+      });
+      for (let i = 0; i <= n; i++) { const y = Math.max(tall[i - 1] ?? 0, tall[i] ?? 0) + (v === 1 ? 1.5 : 8 - Math.abs(i - n / 2) * 1.2); if (!lit) empSlab(b, w, U(i) - 0.28, U(i) + 0.28, y0, y, 0.95, v === 1 ? C.wall : C.band, EMP_E | EMP_T | EMP_K); else if (v === 2) b.fade(empAt(w, U(i) - 0.28, 9, 0.95 + e), empAt(w, U(i) + 0.28, 9, 0.95 + e), empAt(w, U(i) + 0.28, y, 0.95 + e), empAt(w, U(i) - 0.28, y, 0.95 + e), C.up, 0x7a5420); }
+    }
+  };
+  for (let f = 0; f < 4; f++) head(f);
+  if (v === 0) {
+    foot(20, 4.5); tier(4, 13.8, 20, 50, 2.5, 7); tier(4, 10, 50, 90, 2.5, 7);
+    // The crown: five vaults crossed at right angles, each narrower and higher than the last, with rays in its ends.
+    let y = 90;
+    for (const [i, r] of [9.6, 7.8, 6, 4.2, 2.6].entries()) {
+      const n = 8, rise = r * 1.5, d = r + 0.2 - i * 0.1, cols = i % 2 ? [EMP_IVORY, EMP_CORAL] : [EMP_GOLD, EMP_IVORY];
+      for (let f = 0; f < 4; f++) {
+        const w = empSide(d, 4, f), o = lit ? e : 0, Q = (k: number, q: number, o: number) => { const a = Math.PI * k / n; return empAt(w, w.len / 2 - Math.cos(a) * q * r, y + Math.sin(a) * rise * q, o); }, M = empAt(w, w.len / 2, y, o), face = [-w.dz, 0, w.dx] as const;
+        for (let k = 0; k < n; k++) {
+          if (!lit || k % 2) b.tri(...M, ...Q(k, 0.88, o), ...Q(k + 1, 0.88, o), lit ? [0xffe2a0, 0xffb84a][i % 2] : cols[k % 2], face);
+          b.quad(Q(k + 1, 0.88, o), Q(k, 0.88, o), Q(k, 1, o), Q(k + 1, 1, o), lit ? 0xffc860 : EMP_GOLD, -1);
+          if (!lit) b.quad(Q(k + 1, 1, 0), Q(k, 1, 0), Q(k, 1, -d), Q(k + 1, 1, -d), shade(EMP_GOLD, k % 2 ? 1.05 : 0.95), -1);
+        }
+      }
+      y += rise * 0.6;
+    }
+    if (!lit) { b.cone(0, y + 3, 0, 1.7, 12, EMP_IVORY, 8); b.cone(0, y + 14, 0, 0.8, 22, 0xd5dde0, 6); } else b.box(0, y + 25, 0, 1.3, 1.3, 1.3, 0xff4a3a);
+  } else if (v === 1) {
+    foot(18, 3.8);
+    const T: [number, number, number][] = [[17.2, 18, 30], [13.8, 30, 44], [10.6, 44, 59], [7.6, 59, 73], [4.8, 73, 84]];
+    for (const [r, y0, y1] of T) {
+      tier(4, r, y0, y1, 3.2, 6.4);
+      // A stepped crest over the middle of each side, with a fan on it.
+      for (let i = 0; i < 4; i++) {
+        const w = empSide(r, 4, i), m = w.len / 2, k = r / 17;
+        if (!lit) empCrest(b, w, m, y1, [[5 * k, 1.6 * k, C.band], [3.6 * k, 3.4 * k, C.trim], [2.2 * k, 5.2 * k, C.wall]], 0.85);
+        empFan(b, w, m, y1 + 0.4 * k, 2 * k, 1.02 + (lit ? e : 0), [C.neon, EMP_IVORY], 7);
+      }
+    }
+    // A lantern over the top step.
+    for (const [r, y0, y1] of [[3.4, 84, 88], [2.4, 88, 93]]) for (let i = 0; i < 8; i++) { const w = empSide(r, 8, i); if (lit) empQuad(b, w, 0, w.len, y0 + 0.4, y1 - 0.5, e, i % 2 ? 0xfff0c8 : C.neon); else empQuad(b, w, 0, w.len, y0, y1, 0, i % 2 ? C.band : EMP_IVORY); }
+    if (!lit) { empLid(b, 3.4, 8, 88, C.band); b.cone(0, 97, 0, 2.6, 8, EMP_CORAL, 8); b.cone(0, 103, 0, 0.4, 8, EMP_GOLD, 5); }
+  } else {
+    foot(16, 4.6); tier(8, 16.5, 16, 34, 2.2, 8); tier(8, 11.8, 34, 80, 2.2, 7.5); tier(8, 9.6, 80, 92, 1.8, 5.5);
+    // The flame: rings of gold fins, each closer in and higher than the last.
+    for (const [r, y0, y1] of [[8.4, 92, 103], [6.2, 96, 111], [4, 103, 118]]) for (let i = 0; i < 8; i++) {
+      const w = empSide(r, 8, i), L = w.len, up = (a: number, c: number, y: number, o: number, q: number) => { const A = empAt(w, a, y0, o), B = empAt(w, c, y0, o), T = empAt(w, (a + c) / 2, y, o - r * 0.12), face = [-w.dz, 0.2, w.dx] as const; if (lit) b.tri(...A, ...B, ...T, q, face); else { b.tri(...A, ...B, ...T, q, face); b.tri(...A, ...B, ...T, q, [w.dz, 0.2, -w.dx]); } };
+      if (lit) { b.fade(empAt(w, 0, y0, e), empAt(w, L, y0, e), empAt(w, L, y1 - 5, e), empAt(w, 0, y1 - 5, e), 0xffc24e, 0xb06a20); }
+      else { empQuad(b, w, 0, L, y0, y1 - 5, 0, EMP_GOLD); empQuad(b, w, L * 0.36, L * 0.64, y0, y1 - 6, 0.1, C.base); }
+      up(0, L * 0.5, y1, 0.12 + (lit ? e : 0), lit ? 0xffd870 : 0xe6bc4c); up(L * 0.5, L, y1, 0.12 + (lit ? e : 0), lit ? 0xe89a34 : 0xc2922c);
+    }
+    if (!lit) { empLid(b, 8.4, 8, 98, C.base); empLid(b, 6.2, 8, 106, C.base); b.cone(0, 120, 0, 3.6, 14, EMP_GOLD, 8); b.cone(0, 131, 0, 0.5, 14, 0xd5dde0, 5); } else b.box(0, 138.4, 0, 1.2, 1.2, 1.2, 0xff4a3a);
+  }
+}
+
 function* empListed(plan: CityPlan, k: string): Generator<Recipe> {
   for (const l of [...plan.contents!.blocks.values(), ...plan.contents!.streets.values()]) for (const r of l) if (r.k === k) yield r;
 }
 const empSpires = (plan: CityPlan) => [...empListed(plan, "empGate")].filter((r) => r.tower);
 export const EMP_DRESS: CityDress = {
-  draws: { empRow, empShop, empCourt, empTower, empSun, empGate, empGarage, empWheel() {} },
+  draws: { empRow, empShop, empCourt, empTower, empGrand, empSun, empGate, empGarage, empWheel() {} },
   trim: { dock: empDock, warehouse: empWorks },
   lamp: empLamp,
   markReach: 1400,
-  marks: (plan) => empSpires(plan).map((r, i) => { const k = r.tower === 1 ? 1 : 0.62, v = r.v as number; return { name: `spire ${i}`, at: r.at!, draw: (b) => empSpire(b, r.half as number, v, k), lights: (b) => empSpireLights(b, v, k) }; }),
+  marks: (plan) => [
+    ...empSpires(plan).map((r, i) => { const k = r.tower === 1 ? 1 : 0.62, v = r.v as number; return { name: `spire ${i}`, at: r.at!, draw: (b: Batch) => empSpire(b, r.half as number, v, k), lights: (b: Batch) => empSpireLights(b, v, k) }; }),
+    ...[...empListed(plan, "empGrand")].map((r) => { const [x0, z0, x1, z1] = r.rect as number[], v = r.v as number, half = (x1 - x0) / 2; return { name: ["sunburst", "ziggurat", "torch"][v], at: [r.at![0] + (x0 + x1) / 2, r.at![1] + (z0 + z1) / 2, 0] as [number, number, number], draw: (b: Batch) => empGrandTop(b, half, v, false), lights: (b: Batch) => empGrandTop(b, half, v, true) }; }),
+  ],
   movers: (plan) => {
     const W = [...empListed(plan, "empWheel")], S = empSpires(plan), M = S.find((r) => r.tower === 1) ?? S[0];
     return [
@@ -383,34 +577,18 @@ export const EMP_DRESS: CityDress = {
         pose(t, i, p) { const r = S[i >> 1], [x, z, rot] = r.at!, d = i % 2 ? 8.9 : -8.9, u = (t / 9 + i * 0.37) % 2, k = r.tower === 1 ? 1 : 0.62; p.x = x + Math.cos(rot) * d; p.z = z - Math.sin(rot) * d; p.yaw = rot; p.y = 27 + (36 * k - 14) * (u < 1 ? u : 2 - u); },
       },
       { // Searchlights from the spire's crown.
-        beam: true, n: 3, draw: (b) => moverBeam(b, 260, 1.6, 15, 0xffe6b0, 10),
+        beam: true, n: 3, draw: (b) => moverBeam(b, 260, 1.6, 15, 0xffe6b0),
         pose(t, i, p) { p.x = M.at![0]; p.z = M.at![1]; p.y = 130; p.yaw = t * 0.11 + i * 2.1; p.pitch = -0.75 - 0.25 * Math.sin(t * 0.17 + i * 2); },
       },
     ];
   },
-  // Stepped towers round the horizon, with a likeness of the spire at each end of both sets of streets:
-  // nothing in the backdrop moves as the truck does, so every street looks down to one.
+  // Two lines of hazy hills, and before them the plain low blocks of the town's far side, some with a light on after dark.
   backdrop(b, B) {
-    B.fog(); B.ridge(8, 16, 0x6f9a98, B.R + 250);
-    const tower = (ang: number, w: number, h: number, k: number, c: number, cap: number, hero = false) => {
-      const [x, z] = B.at(ang, B.R + 20), rot = -ang, n = hero ? 9 : 5, cs = Math.cos(ang), sn = Math.sin(ang);
-      const face = (to: Batch, d: number, u0: number, u1: number, y0: number, y1: number, q: number, q1 = q) => { const P = (u: number, y: number): [number, number, number] => [x - cs * d - sn * u, y, z - sn * d + cs * u]; to.fade(P(u0, y0), P(u1, y0), P(u1, y1), P(u0, y1), q, q1); };
-      let y = 0;
-      for (const [f, e] of [[1, 0.42], [0.76, 0.26], [0.54, 0.17]]) {
-        const W = w * f, y1 = y + h * e;
-        b.box(x, (y + y1) / 2, z, W, h * e, W, B.haze(c, k), rot);
-        for (let i = 0; i < n; i++) { const u0 = (i / n - 0.5) * W, u1 = u0 + W / n; if (i % 2) face(b, W / 2 + 0.6, u0, u1, y, y1 - 2, B.haze(0x46525c, k)); else if (hero || B.rnd() < 0.5) face(B.glow, W / 2 + 1.2, u0 + W / n * 0.2, u1 - W / n * 0.2, y, y1 - 2, hero ? 0xd8b070 : 0x8a6c40, 0x2a2018); }
-        face(B.glow, W / 2 + 1.4, -W / 2, W / 2, y1 - 2.5, y1, cap);
-        y = y1;
-      }
-      for (const [f, e] of [[0.36, 0.05], [0.22, 0.04]]) { b.box(x, y + h * e / 2, z, w * f, h * e, w * f, B.haze(cap, k * 0.6), rot); face(B.glow, w * f / 2 + 1, -w * f / 2, w * f / 2, y, y + h * e, cap); y += h * e; }
-      b.cone(x, y + h * 0.03, z, w * 0.06, h * 0.06, B.haze(cap, k * 0.6), 4, 0, rot + Math.PI / 4);
-    };
-    const IV = 0xefe6d2, CAP = [EMP_GOLD, EMP_JADE, EMP_CORAL];
-    for (let i = 0; i < 4; i++) tower(i * Math.PI / 2 + 0.012, 70, 152, 0.1, IV, CAP[i % 3], true);
-    for (let i = 0; i < 30; i++) {
-      const a = (i + 0.3 + B.rnd() * 0.4) / 30 * Math.PI * 2, off = Math.abs(((a / (Math.PI / 2)) % 1 + 1.5) % 1 - 0.5);
-      if (off >= 0.045) tower(a, 30 + B.rnd() * 24, 45 + B.rnd() * 70, 0.4 + B.rnd() * 0.15, [IV, 0xd7c7a4, 0x5c6670, IV][i % 4], CAP[i % 3]);
+    B.fog(); B.ridge(22, 52, 0x7f9fb0, B.R + 300, 60); B.ridge(10, 26, 0x6f9a98, B.R + 220, 48);
+    for (let i = 0; i < 72; i++) {
+      const a = (i + B.rnd() * 0.6) / 72 * Math.PI * 2, [x, z] = B.at(a, B.R + 60 + B.rnd() * 110), h = 12 + B.rnd() * 20, w = 34 + B.rnd() * 44, cs = Math.cos(a), sn = Math.sin(a);
+      b.box(x, h / 2, z, w * 0.5, h, w, B.haze([0xb9c4c0, 0xa8b4b4, 0x8a9ca4][i % 3], 0.7), -a);
+      for (let k = 0; k < 2; k++) { const u = (B.rnd() - 0.5) * w * 0.7, y = 4 + B.rnd() * (h - 9), e = w * 0.25 + 1, P = (q: number, v: number): [number, number, number] => [x - cs * e - sn * q, v, z - sn * e + cs * q]; B.glow.fade(P(u - 2, y), P(u + 2, y), P(u + 2, y + 3), P(u - 2, y + 3), 0x8a6c40, 0x8a6c40); }
     }
   },
 };

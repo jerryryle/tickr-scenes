@@ -1,8 +1,9 @@
 // Metropolis Heights's own drawing (docs/long-day-cities.md, "Metropolis Heights"): its brownstones, shops,
-// docks, lamps, stalls and gates, the kites and paper lanterns over its streets, and the giants on its
-// skyline. Every top-level name starts with "mhe", "MHE" or "Mhe", since the build joins all modules in one
+// docks, lamps, stalls and gates, its three grand halls, and the kites and paper lanterns over its
+// streets. Every top-level name starts with "mhe", "MHE" or "Mhe", since the build joins all modules in one
 // scope.
 import { FACE_OF, frontRect } from "../citykit.ts";
+import { seasonGround } from "../climate.ts";
 import type { CityDress } from "../citydress.ts";
 import type { MoverPose } from "../citymovers.ts";
 import type { CityPlan } from "../cityplan.ts";
@@ -23,7 +24,7 @@ import type { Rect } from "../shapes.ts";
 
 // (`R: any`: a recipe's fields are those of MHE_FIELDS in metropolis-heights-look.ts, whose types no file states.)
 const MHE_JADE = 0x1f8f70, MHE_RED = 0xd8392a, MHE_GOLD = 0xf2b632, MHE_CREAM = 0xfff0cc, MHE_INK = 0x2a2220, MHE_IRON = 0x24302c, MHE_BLUE = 0x2a5fa8, MHE_STONE = 0xc9b594;
-const MHE_GLOW = -6, MHE_WARM = -2;   // (tiles that shine after dark in their own colour, and in lamplight)
+const MHE_GLOW = -6, MHE_WARM = -2, MHE_AMBER = -5;   // (tiles that shine after dark in their own colour, in lamplight, and in amber)
 const MHE_BOARD = [MHE_JADE, 0x9a241c, MHE_BLUE, 0x5a3426, 0x6a2f7a], MHE_BLOOM = [0xf58aa8, MHE_GOLD, MHE_RED, 0xf4f0e6], MHE_CLOTH = [MHE_JADE, MHE_RED, MHE_BLUE, 0xe8801e];
 // What each trade's picture is called, in the pictures' order.
 const MHE_TRADE = ["TEA", "NOODLES", "BAKERY", "SILK", "FISH", "CLOCKS", "BOOTS", "KEYS", "RAINWEAR", "DUMPLINGS", "FLOWERS", "BOOKS"];
@@ -250,6 +251,231 @@ function mheRow(R: any, _g: Batch, s: Batch) {
   if (v % 3 === 1) for (const e of (R.e ?? []) as number[]) mheWall(s, r, e).mural(v + e, top, R.ct);
 }
 
+// ---- the halls ----------------------------------------------------------------------------------
+// Three grand buildings, each filling a block: a timber hall under a tower of tiled roofs (kind 0), a brick market
+// hall that carries the town's water tanks (1), and a flower market of iron and glass under a dome (2).
+// A hall's tile draws its ground floor, which the street sees close. The rest is a landmark (mheHallTop).
+const MHE_HALL_Y = 5.4;   // m: the ground floor's height
+const MHE_HALL_BAYS = [9, 5, 11], MHE_HALL_WALL = [0x7a2219, 0x9a4a36, 0xe6dfc8];
+const MHE_GLASS = 0x2f4452, MHE_LIT = [0xffc268, 0xf0a648, 0xffd890, 0xd98c3a], MHE_LACQUER = 0xc4301f;
+const mheTop = (c: number, K = DC.plan?.climate) => K?.snowCover ? seasonGround(c, K) : c;
+function mheHall(R: any, _g: Batch, s: Batch) {
+  const r = mheRect(R), kind = R.kind as number, n = MHE_HALL_BAYS[kind], y0 = CURB_H;
+  for (let f = 0; f < 4; f++) {
+    const w = mheWall(s, r, f), L = w.len, b = L / n, doors = mheOf(R.d, f, 3), shut = doors.map(([u, q]) => [u, q + 0.35]), open = (u: number, h: number) => mheClear(u, h, doors);
+    w.q(0, L, y0, MHE_HALL_Y, 0, MHE_HALL_WALL[kind]);
+    for (const [a, e] of mheSpans(0, L, shut)) w.slab(a, e, y0, y0 + 0.7, kind === 1 ? 0.2 : 0.3, [0xa89c88, MHE_STONE, MHE_STONE][kind], 5);
+    if (kind === 0) {   // Lattice doors between red columns, under a tiled eave hung with lanterns.
+      for (let i = 0; i < n; i++) for (const [a, e] of mheSpans(i * b + 0.5, (i + 1) * b - 0.5, shut)) {
+        w.q(a, e, y0 + 0.8, 4.6, 0.05, MHE_GOLD); w.q(a + 0.1, e - 0.1, y0 + 0.9, 4.5, 0.08, MHE_GLASS, MHE_AMBER);
+        const n0 = s.mark(), m = Math.max(1, Math.round((e - a) / 0.9));
+        for (let k = 1; k < m; k++) w.q(a + (e - a) * k / m - 0.07, a + (e - a) * k / m + 0.07, y0 + 0.9, 4.5, 0.12, 0x5a1a12);
+        for (const y of [1.5, 2.5, 3.5]) w.q(a, e, y0 + y - 0.07, y0 + y + 0.07, 0.11, 0x5a1a12);
+        s.fineFrom(n0);
+      }
+      for (let i = 0; i <= n; i++) { const u = Math.min(L - 0.42, Math.max(0.42, i * b)); if (open(u, 0.5)) { w.slab(u - 0.42, u + 0.42, y0, 5.2, 0.6, MHE_LACQUER, 4); w.slab(u - 0.55, u + 0.55, y0, y0 + 0.55, 0.72, 0xb8ac98, 5); w.g(u - 0.43, u + 0.43, 4.2, 4.5, 0.62); } }
+      mheEave(w, 4.9, 6.3, 1.5, n * 3);
+      for (let i = 0; i < n * 2; i++) w.bead((i + 0.5) * b / 2, 4.3, 1.15, 0.32, 0.8, i % 3 === 1 ? MHE_GOLD : MHE_RED);
+    } else if (kind === 1) {   // A shop under each brick arch: a striped awning, and what it sells in crates before it.
+      for (let i = 0; i <= n; i++) { const u = Math.min(L - 0.95, Math.max(0.95, i * b)); w.slab(u - 0.95, u + 0.95, y0, MHE_HALL_Y, 0.7, 0x8a4030, 4); w.slab(u - 1.1, u + 1.1, y0, y0 + 1.1, 0.85, MHE_STONE, 5); }
+      for (let i = 0; i < n; i++) {
+        const u0 = Math.max(1.9, i * b + 1), u1 = Math.min(L - 1.9, (i + 1) * b - 1);
+        for (const [a, e] of mheSpans(u0, u1, shut)) {
+          w.q(a, e, y0 + 0.7, 3.5, 0.02, 0x24483e); const m = Math.max(1, Math.round((e - a) / 1.6));
+          for (let k = 0; k < m; k++) w.q(a + (e - a) * k / m + 0.1, a + (e - a) * (k + 1) / m - 0.1, y0 + 0.8, 3.4, 0.04, MHE_GLASS, MHE_AMBER);
+          w.slab(a + 0.1, e - 0.1, y0 + 0.5, y0 + 0.85, 0.75, 0x7a4a2a, 5, -1, 0.1);
+          const c = Math.max(1, Math.round((e - a) / 0.7)); for (let k = 0; k < c; k++) w.slab(a + 0.15 + (e - a - 0.3) * k / c, a + 0.1 + (e - a - 0.3) * (k + 0.9) / c, y0 + 0.85, y0 + 1.08, 0.7, [0xe8801e, 0x7cb83a, MHE_RED, 0xf2d04a, 0xb04a8a][(k + i + f) % 5], 1, MHE_GLOW, 0.2);
+        }
+        if (i % 2 && open((u0 + u1) / 2, 1.3)) w.tins((u0 + u1) / 2, y0 + 1.1, 1.1, i + f); w.awning(u0, u1, i + f, false); w.slab(u0, u1, 4.6, MHE_HALL_Y, 0.2, 0x24483e, 1);
+      }
+    } else {   // Glass between slim iron columns, ferns behind it and flowers along its foot.
+      for (let i = 0; i < n; i++) for (const [a, e] of mheSpans(i * b + 0.3, (i + 1) * b - 0.3, shut)) {
+        w.q(a, e, y0 + 0.75, 4.5, 0.04, 0x2c5450, MHE_AMBER);
+        const n0 = s.mark(); for (let k = 0; k < 5; k++) { const u = a + (e - a) * (k + 0.5) / 5, h = 1.3 + ((k * 7 + i * 3 + f) % 5) * 0.4, z = (e - a) / 8, o = 0.06 + k % 2 * 0.02; s.tri(...w.at(u - z, y0 + 0.75, o), ...w.at(u + z, y0 + 0.75, o), ...w.at(u + (k % 2 ? 0.2 : -0.2), y0 + 0.75 + h, o), [0x2f6a3a, 0x4a8a3c, 0x245a40][(k + i) % 3], [-w.dz, 0, w.dx]); }
+        w.q((a + e) / 2 - 0.05, (a + e) / 2 + 0.05, y0 + 0.75, 4.5, 0.1, 0xe6dfc8); w.q(a, e, 3.3, 3.42, 0.1, 0xe6dfc8); s.fineFrom(n0);
+        const c = Math.max(1, Math.round((e - a) / 0.6)); for (let k = 0; k < c; k++) w.slab(a + (e - a) * k / c, a + (e - a) * (k + 1) / c, y0 + 0.7, y0 + 1 + (k % 2) * 0.12, 0.55, MHE_BLOOM[(k + i + f) % 4], 5, MHE_GLOW);
+      }
+      for (let i = 0; i <= n; i++) { const u = Math.min(L - 0.3, Math.max(0.3, i * b)); if (open(u, 0.4)) { w.slab(u - 0.28, u + 0.28, y0, 4.9, 0.45, 0xf4efdc, 4); w.slab(u - 0.4, u + 0.4, 4.3, 4.55, 0.55, MHE_GOLD, 6, MHE_GLOW); } }
+      w.slab(0, L, 4.6, MHE_HALL_Y, 0.5, 0x2f7a66, 3); w.g(0, L, 4.6, 4.75, 0.53);
+      for (let i = 0; i < n; i++) if (i % 2) w.bead((i + 0.5) * b, 4.2, 0.5, 0.24, 0.5, 0xffd98a);
+    }
+  }
+}
+// A tiled eave along a whole wall, from o out at y0 up to the wall at y1, mitred with the next wall's.
+function mheEave(w: MheWall, y0: number, y1: number, o: number, n: number) {
+  const L = w.len, U = (k: number, q: number) => -q + (L + 2 * q) * k / n;
+  for (let i = 0; i < n; i++) w.s.quad(w.at(U(i, o), y0, o), w.at(U(i + 1, o), y0, o), w.at(U(i + 1, 0), y1, 0), w.at(U(i, 0), y1, 0), mheTop(i % 2 ? 0x2f9c7c : 0x24806a), -1);
+  w.g(-o, L + o, y0 - 0.22, y0 + 0.06, o + 0.02); w.s.quad(w.at(0, y0 - 0.1, 0), w.at(L, y0 - 0.1, 0), w.at(L + o, y0 - 0.1, o), w.at(-o, y0 - 0.1, o), 0x8a2a1c, -1);
+}
+
+// What a landmark's parts are drawn with: its solid (`lit` false) or its lights, which lie just in front of the
+// solid's glass and behind its bars.
+const mheBox = (h: number, x = 0, z = 0): Rect => ({ x0: x - h, x1: x + h, z0: z - h, z1: z + h });
+const mheLit = (k: number) => MHE_LIT[((k * 7) % 11 + 11) % 4];
+function mhePane(w: MheWall, lit: boolean, u0: number, u1: number, y0: number, y1: number, o: number, k = 0) { w.q(u0, u1, y0, y1, lit ? o + 0.12 : o, lit ? mheLit(k) : MHE_GLASS); }
+// The top half of a disc, r across its half, flat on a wall.
+function mheFan(w: MheWall, u: number, y: number, r: number, o: number, c: number, n = r > 3 ? 12 : r > 1.2 ? 8 : 5) {
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI, e = (i + 1) / n * Math.PI; w.s.tri(...w.at(u, y, o), ...w.at(u + Math.cos(a) * r, y + Math.sin(a) * r, o), ...w.at(u + Math.cos(e) * r, y + Math.sin(e) * r, o), c, [-w.dz, 0, w.dx]); }
+}
+// A round-headed window 2r wide from y0, its arch springing at y1, in a surround `t` wide (0: none), with m - 1 bars.
+function mheArch(w: MheWall, lit: boolean, u: number, y0: number, y1: number, r: number, o: number, t: number, c: number, bar: number, m: number) {
+  if (!lit && t) { w.q(u - r - t, u + r + t, y0, y1, o, c); mheFan(w, u, y1, r + t, o, c); }
+  mhePane(w, lit, u - r, u + r, y0, y1, o + 0.04, Math.round(u)); mheFan(w, u, y1, r, o + (lit ? 0.16 : 0.04), lit ? mheLit(Math.round(u)) : MHE_GLASS);
+  if (lit) return;
+  for (let i = 1; i < m; i++) { const x = (i / m * 2 - 1) * r; w.q(u + x - 0.1, u + x + 0.1, y0, y1 + Math.sqrt(r * r - x * x) * 0.97, o + 0.28, bar); }
+  w.q(u - r, u + r, y1 - 0.14, y1 + 0.14, o + 0.28, bar);
+}
+// A tiled roof all round a square tower: from its eave, e from the middle at y, up to i from the middle h higher,
+// its corners turned up. After dark its eave is a line of light with a lantern at each corner.
+function mheHip(b: Batch, lit: boolean, e: number, i: number, y: number, h: number, K: CityPlan["climate"], n = 8) {
+  const up = Math.min(1.9, h * 0.4), P = (f: number, u: number, t: number, o = 0, dy = 0): MhePt => {
+    const q = (e + (i - e) * t) * (1 + 0.05 * u ** 4 * (1 - t)) + o, x = u * q; return [[x, 0, q], [q, 0, -x], [-x, 0, -q], [-q, 0, x]][f].map((v, k) => k === 1 ? y + dy + h * t ** 1.5 + up * Math.abs(u) ** 3 * (1 - t) ** 2 : v) as MhePt;
+  };
+  for (let f = 0; f < 4; f++) {
+    for (let k = 0; k < n; k++) {
+      const a = k / n * 2 - 1, c = (k + 1) / n * 2 - 1, col = mheTop(k % 2 ? 0x2f9c7c : 0x24806a, K);
+      if (lit) { b.quad(P(f, a, 0, 0.15, -0.42), P(f, c, 0, 0.15, -0.42), P(f, c, 0, 0.15, -0.1), P(f, a, 0, 0.15, -0.1), MHE_GOLD, -1); continue; }
+      for (const [t, v] of [[0, 0.4], [0.4, 1]]) b.quad(P(f, a, t), P(f, c, t), P(f, c, v), P(f, a, v), col, -1);
+      b.quad(P(f, a, 0, 0, -0.5), P(f, c, 0, 0, -0.5), P(f, c, 0), P(f, a, 0), MHE_GOLD, -1);
+      b.quad(P(f, a, 1, 0, -h), P(f, c, 1, 0, -h), P(f, c, 0, 0, -0.5), P(f, a, 0, 0, -0.5), 0x8a2a1c, -1);
+    }
+    const [x, yc, z] = P(f, 1, 0, -0.5, -1.4), r = Math.min(0.55, e * 0.05); mheBead(b, x, yc, z, r, r * 2.6, MHE_RED);
+  }
+}
+// A vat of cedar staves on legs: r across its half and h tall with its foot at y, hooped, under a shingled cone
+// and a ring of lamps. Its name, if it has one, goes round it twice.
+function mheVat(b: Batch, lit: boolean, x: number, y: number, z: number, r: number, h: number, legs: number, K: CityPlan["climate"], name = "") {
+  const n = r > 5 ? 24 : 12, P = (i: number, q: number, v: number): MhePt => [x + Math.sin(i / n * Math.PI * 2) * q, v, z + Math.cos(i / n * Math.PI * 2) * q], cone = r * 0.75;
+  const ring = (q: number, y0: number, y1: number, c: number) => { for (let i = 0; i < n; i++) b.quad(P(i, q, y0), P(i + 1, q, y0), P(i + 1, q, y1), P(i, q, y1), c, -1); };
+  if (lit) ring(r + 0.45, y + h - 0.5, y + h - 0.1, MHE_GOLD);
+  else {
+    for (let i = 0; i < n; i++) {
+      b.quad(P(i, r, y), P(i + 1, r, y), P(i + 1, r, y + h), P(i, r, y + h), i % 2 ? 0xa86c3e : 0x97602f, -1);
+      b.tri(...P(i, r * 1.1, y + h - 0.2), ...P(i + 1, r * 1.1, y + h - 0.2), x, y + h + cone, z, mheTop(i % 2 ? 0x4a3628 : 0x5c4432, K), [Math.sin((i + 0.5) / n * Math.PI * 2), 1, Math.cos((i + 0.5) / n * Math.PI * 2)]);
+      b.tri(...P(i, r, y), ...P(i + 1, r, y), x, y, z, MHE_IRON, [0, -1, 0]);
+    }
+    for (const k of r > 5 ? [0.05, 0.22, 0.78] : [0.1, 0.5]) ring(r + 0.1, y + h * k, y + h * k + 0.35, MHE_IRON);
+    ring(r + 0.3, y + h - 0.6, y + h, 0x7a4a2a);
+    b.cone(x, y + h + cone + r * 0.08, z, r * 0.1, r * 0.35, MHE_GOLD, 6);
+    const m = r > 5 ? 8 : 4, o = r * 0.82; b.box(x, y - 0.3, z, r * 1.6, 0.6, r * 1.6, MHE_IRON);
+    for (let i = 0; i < m; i++) { const [a, , c] = P((i + 0.5) / m * n, o, 0); b.box(a, y - legs / 2, c, r * 0.09, legs, r * 0.09, MHE_IRON); }
+  }
+  const t = h * 0.36, step = t * 0.86 / r;
+  for (const turn of [Math.PI / 4, -Math.PI * 3 / 4]) [...name].forEach((ch, i) => {   // (each letter on a flat of its own)
+    const a = turn + (i - (name.length - 1) / 2) * step, c = Math.cos(a), q = Math.sin(a), R = r + 0.2 + (lit ? 0.12 : 0), w = new MheWall(b, x + q * R - c * t / 2, z + c * R + q * t / 2, c, -q, t);
+    w.word(ch, t / 2, y + h * 0.33, t, 0, lit ? MHE_GOLD : MHE_CREAM, 0.24);
+  });
+}
+// A glass dome on iron ribs: r across its half at y and h to its crown, in n panes round and m up.
+function mheDome(b: Batch, lit: boolean, x: number, y: number, z: number, r: number, h: number, n: number, m: number) {
+  const P = (i: number, j: number, o: number): MhePt => { const a = i / n * Math.PI * 2, e = j / m * Math.PI / 2, q = Math.cos(e) * r * (1 + 0.1 * Math.sin(2 * e)); return [x + Math.sin(a) * (q + o * Math.cos(e)), y + Math.sin(e) * (h + o), z + Math.cos(a) * (q + o * Math.cos(e))]; };
+  const t = 0.16 * n / 2 / Math.PI / r;   // (half a rib, in panes)
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+    const face = [Math.sin((i + 0.5) / n * Math.PI * 2), 0.6, Math.cos((i + 0.5) / n * Math.PI * 2)] as const, flat = (p: MhePt, q: MhePt, u: MhePt, v: MhePt, c: number) => { b.tri(...p, ...q, ...u, c, face); if (j < m - 1) b.tri(...p, ...u, ...v, c, face); };
+    flat(P(i, j, lit ? 0.12 : 0), P(i + 1, j, lit ? 0.12 : 0), P(i + 1, j + 1, lit ? 0.12 : 0), P(i, j + 1, lit ? 0.12 : 0), lit ? [0xffdc90, 0xffc868, 0xf2ac4c, 0xe09440, 0xc87c34][j] : i % 2 ? 0x4f7f86 : 0x447078);
+    if (lit) continue;
+    const k = Math.min(0.45, t / Math.max(0.2, Math.cos((j + 0.5) / m * Math.PI / 2)));
+    b.quad(P(i - k, j, 0.25), P(i + k, j, 0.25), P(i + k, j + 1, 0.25), P(i - k, j + 1, 0.25), 0xf4efdc, -1);
+    if (j) b.quad(P(i, j - 0.05, 0.28), P(i + 1, j - 0.05, 0.28), P(i + 1, j + 0.05, 0.28), P(i, j + 0.05, 0.28), j === 1 ? MHE_GOLD : 0xf4efdc, -1);
+  }
+}
+function mheHallTop(b: Batch, half: number, kind: number, lit: boolean, K: CityPlan["climate"]) {
+  const H = half, n = MHE_HALL_BAYS[kind], Y = MHE_HALL_Y, sides = (h: number, fn: (w: MheWall, f: number) => void, x = 0, z = 0) => { for (let f = 0; f < 4; f++) fn(mheWall(b, mheBox(h, x, z), f), f); };
+  if (!lit) sides(H - 0.12, (w) => w.q(0, w.len, 0, Y, 0, MHE_HALL_WALL[kind]));
+  if (kind === 0) {
+    // A storey of lattice windows between red columns, its foot at y.
+    const storey = (h: number, m: number, y: number, t: number) => sides(h, (w, f) => {
+      const L = w.len, d = L / m, p = Math.min(0.45, d * 0.12);
+      if (!lit) { w.q(0, L, y, y + t, 0, 0x7a2219); w.slab(-0.05, L + 0.05, y + t - 0.9, y + t, 0.35, MHE_BLUE, 2); }
+      for (let i = 0; i < m; i++) {
+        const a = i * d + p + 0.2, e = (i + 1) * d - p - 0.2, y0 = y + t * 0.16, y1 = y + t - 1.2; mhePane(w, lit, a, e, y0, y1, 0.05, i + f * 3 + Math.round(y));
+        if (!lit) { for (const k of [1, 2]) w.q(a + (e - a) * k / 3 - 0.08, a + (e - a) * k / 3 + 0.08, y0, y1, 0.3, 0x5a1a12); w.q(a, e, (y0 + y1) / 2 - 0.08, (y0 + y1) / 2 + 0.08, 0.31, 0x5a1a12); w.q((i + 0.3) * d, (i + 0.7) * d, y + t - 0.7, y + t - 0.25, 0.38, i % 2 ? MHE_GOLD : MHE_JADE); }
+      }
+      if (!lit) for (let i = 0; i <= m; i++) { const u = Math.min(L - p, Math.max(p, i * d)); w.slab(u - p, u + p, y, y + t - 0.9, 0.6, MHE_LACQUER, 4); }
+    });
+    storey(H, n, Y, 6.6);
+    mheHip(b, lit, H + 2.4, 11.6, 12, 6.2, K, 12);
+    sides(H, (w) => {   // The gable over the middle of each side, and the hall's name under it.
+      const u = w.len / 2, o = 0.75, e = lit ? 0.14 : 0, y = 12.2, t = 19.6, q = 8.2, P = (a: number, v: number, k: number) => w.at(u + a, v, k), up = [-w.dz, 0.4, w.dx] as const;
+      w.q(u - 7.2, u + 7.2, 7.2, 9.7, o + e, MHE_GOLD); if (!lit) { w.q(u - 7, u + 7, 7.4, 9.5, o + 0.04, 0x1c3f7a); }
+      if (lit) w.q(u - 7, u + 7, 7.4, 9.5, o + 0.2, 0x1c2f5a);
+      w.word("LANTERN HALL", u, 7.75, 1.4, o + (lit ? 0.28 : 0.1), MHE_GOLD, 0.22);
+      if (!lit) {
+        b.tri(...P(-q, y, 1.4), ...P(q, y, 1.4), ...P(0, t - 0.6, 1.4), 0x9a1f16, up); mheFan(w, u, y + 1.1, 2.5, 1.5, MHE_GOLD, 8);
+        for (const k of [-1, 1]) {   // (its roof runs back into the hall's)
+          b.tri(...P(k * (q + 1.6), y - 0.5, 2.4), ...P(0, t, 2.4), ...P(0, t, -9), mheTop(0x2f9c7c, K), [k * w.dx, 1, k * w.dz]); b.tri(...P(k * (q + 1.6), y - 0.5, 2.4), ...P(0, t, -9), ...P(k * (q + 1.6), y - 0.5, -2), mheTop(0x24806a, K), [k * w.dx, 1, k * w.dz]);
+        }
+      }
+      for (const k of [-1, 1]) { const a = P(k * (q + 1.6), y - 1.1, 2.4 + e), c = P(0, t - 0.75, 2.4 + e), d = P(0, t, 2.4 + e), g = P(k * (q + 1.6), y - 0.5, 2.4 + e); b.tri(...a, ...c, ...d, MHE_GOLD, up); b.tri(...a, ...d, ...g, MHE_GOLD, up); }
+      mheFan(w, u, y + 1.1, 2.1, lit ? 1.66 : 1.54, lit ? MHE_LIT[0] : MHE_GLASS, 8);
+    });
+    storey(11.6, 5, 17.8, 5.2); mheHip(b, lit, 15.2, 7.4, 23, 4.2, K);
+    let y = 27;
+    for (const [h, m] of [[7.4, 3], [6.5, 3], [5.6, 3], [4.7, 3]]) { const last = h < 5; storey(h, m, y, 4.4); mheHip(b, lit, h + 2.8, last ? 0.4 : h - 0.9, y + 4.4, last ? 5.6 : 2.3, K, 6); y += 6.6; }
+    y += 3.4; if (!lit) { b.cyl(0, y + 3, 0, 0.3, 8, MHE_GOLD, 6); for (let i = 0; i < 4; i++) b.cyl(0, y + 1.2 + i * 1.3, 0, 1.3 - i * 0.22, 0.35, MHE_GOLD, 8); }
+    mheBead(b, 0, y + 7.4, 0, 0.9, 2.2, MHE_GOLD);
+  } else if (kind === 1) {
+    const d = 2 * H / n, brick = 0x9a4a36, dark = 0x8a4030, iron = 0x24483e;
+    sides(H, (w, f) => {
+      const L = w.len, y1 = 8.4, r = d / 2 - 1.5;
+      if (!lit) w.q(0, L, Y, 15, 0, brick);
+      for (let i = 0; i < n; i++) mheArch(w, lit, (i + 0.5) * d, Y, y1, r, 0.06, 0.6, MHE_STONE, iron, 6);
+      if (lit) return;
+      for (let i = 0; i <= n; i++) { const u = Math.min(L - 0.95, Math.max(0.95, i * d)); w.slab(u - 0.95, u + 0.95, Y, 13, 0.7, dark, 4); w.slab(u - 1.1, u + 1.1, 8.1, 8.7, 0.85, MHE_STONE, 7); }
+      w.slab(0, L, 13, 15.4, 0.75, MHE_STONE, 2); w.slab(-0.9, L + 0.9, 15.4, 16.2, 1.2, dark, 7);
+      for (let i = 0; i < 24; i++) w.q((i + 0.25) * L / 24, (i + 0.75) * L / 24, 14.9, 15.4, 0.95, dark);
+      w.word("TANK ROW MARKET", L / 2, 13.35, 1.3, 0.8, 0x6a2c22, 0.22);
+    });
+    if (lit) sides(H, (w) => w.word("TANK ROW MARKET", w.len / 2, 13.35, 1.3, 0.94, MHE_GOLD, 0.22)); else mheFlat(b, mheBox(H), 16, 1);
+    const m = H - 3.6;
+    for (const [x, z] of [[m, m], [m, -m], [-m, -m], [-m, m]]) {   // A brick turret under a tank on each corner.
+      sides(3.5, (w) => {
+        if (!lit) { w.q(0, 7, 16, 21.6, 0, brick); w.slab(-0.4, 7.4, 21.6, 22.4, 0.4, MHE_STONE, 7); }
+        for (const u of [2.1, 4.9]) mheArch(w, lit, u, 17.2, 19.2, 0.8, 0.05, 0.3, MHE_STONE, iron, 1);
+      }, x, z);
+      if (!lit) mheFlat(b, mheBox(3.5, x, z), 22.4, 1);
+      mheVat(b, lit, x, 24, z, 3, 5.4, 1.7, K);
+    }
+    sides(11, (w) => {   // The lantern storey that lights the hall, with the great tank on it.
+      if (!lit) { w.q(0, 22, 16, 22, 0, dark); w.slab(-0.5, 22.5, 22, 22.9, 0.5, MHE_STONE, 7); }
+      for (let i = 0; i < 5; i++) mheArch(w, lit, (i + 0.5) * 4.4, 17.3, 19.3, 1.4, 0.05, 0.35, MHE_STONE, iron, 3);
+    });
+    if (!lit) mheFlat(b, mheBox(11), 22.8, 1);
+    mheVat(b, lit, 0, 31, 0, 9, 13, 8.4, K, "MARKET");
+  } else {
+    const cream = 0xf4efdc, d = 2 * H / n;
+    sides(H, (w) => {
+      const L = w.len, mid = L / 2;
+      if (!lit) { w.q(0, L, Y, 11.4, 0, 0xe6dfc8); w.slab(-0.2, L + 0.2, 10.4, 11.4, 0.6, 0x2f7a66, 3); w.q(-0.2, L + 0.2, 11.1, 11.4, 0.64, MHE_GOLD); }
+      for (let i = 0; i < n; i++) { if (Math.abs(i - 5) < 2) continue; mheArch(w, lit, (i + 0.5) * d, Y + 0.3, 8.4, d / 2 - 0.45, 0.05, 0, cream, cream, 3); }
+      if (!lit) for (let i = 0; i <= n; i++) { const u = Math.min(L - 0.3, Math.max(0.3, i * d)); w.slab(u - 0.28, u + 0.28, Y, 10.4, 0.45, cream, 4); }
+      // The great arch over the middle of each side.
+      if (!lit) { w.slab(mid - 6.4, mid + 6.4, Y, 11.6, 0.9, 0x2f7a66, 4); mheFan(w, mid, 11.6, 6.4, 0.9, 0x2f7a66, 14); mheFan(w, mid, 11.6, 6, 0.94, MHE_GOLD, 14); w.s.quad(w.at(mid - 6.4, 11.6, -4), w.at(mid + 6.4, 11.6, -4), w.at(mid + 6.4, 11.6, 0.9), w.at(mid - 6.4, 11.6, 0.9), 0x2f7a66, -1); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI, e = (i + 1) / 10 * Math.PI, A = (q: number, o: number) => w.at(mid + Math.cos(q) * 6.4, 11.6 + Math.sin(q) * 6.4, o); b.tri(...A(a, 0.9), ...A(e, 0.9), ...A(e, -6), 0x447078, [w.dx * Math.cos(a), Math.sin(a) + 0.2, w.dz * Math.cos(a)]); b.tri(...A(a, 0.9), ...A(e, -6), ...A(a, -6), 0x447078, [w.dx * Math.cos(a), Math.sin(a) + 0.2, w.dz * Math.cos(a)]); } }
+      mheArch(w, lit, mid, Y + 1.9, 11.6, 5.5, 0.96, 0, cream, cream, 8);
+      if (!lit) { for (const a of [0.25, 0.5, 0.75]) { const c = Math.cos(a * Math.PI), q = Math.sin(a * Math.PI); b.quad(w.at(mid - q * 0.12, 11.6 + c * 0.12, 1.28), w.at(mid + q * 0.12, 11.6 - c * 0.12, 1.28), w.at(mid + c * 5.5 + q * 0.12, 11.6 + q * 5.5 - c * 0.12, 1.28), w.at(mid + c * 5.5 - q * 0.12, 11.6 + q * 5.5 + c * 0.12, 1.28), cream, -1); } w.slab(mid - 6.4, mid + 6.4, Y, 7.1, 1, 0x2f7a66, 7); }
+      w.word("FLOWER MARKET", mid, 5.75, 1.05, lit ? 1.2 : 1.06, lit ? MHE_LIT[2] : MHE_GOLD, 0.22);
+    });
+    // Glass roofs up to the drum, a small dome on each corner and the great one in the middle.
+    for (let f = 0; f < 4; f++) {
+      const w = mheWall(b, mheBox(H), f), t = mheWall(b, mheBox(13.6), f), o = lit ? 0.14 : 0;
+      for (let i = 0; i < 8; i++) b.quad(w.at(i / 8 * w.len, 11.4 + o, 0), w.at((i + 1) / 8 * w.len, 11.4 + o, 0), t.at((i + 1) / 8 * t.len, 15.6 + o, 0), t.at(i / 8 * t.len, 15.6 + o, 0), lit ? [0x8a5c28, 0x6e4820][i % 2] : i % 2 ? 0x4f7f86 : 0x447078, -1);
+    }
+    for (const [x, z] of [[H - 4.4, H - 4.4], [H - 4.4, 4.4 - H], [4.4 - H, 4.4 - H], [4.4 - H, H - 4.4]]) {
+      sides(4.1, (w) => { if (!lit) { w.q(0, 8.2, 11.4, 15.4, 0, 0xe6dfc8); w.slab(-0.3, 8.5, 15.2, 15.8, 0.3, 0x2f7a66, 7); } for (const u of [1.5, 4.1, 6.7]) mheArch(w, lit, u, 12, 13.6, 0.9, 0.05, 0, cream, cream, 1); }, x, z);
+      mheDome(b, lit, x, 15.8, z, 3.9, 4.6, 10, 3); if (!lit) b.cone(x, 21.3, z, 0.4, 2.4, MHE_GOLD, 5);
+    }
+    const N = 20, R = 13.4, at = (i: number, r: number, y: number): MhePt => [Math.sin(i / N * Math.PI * 2) * r, y, Math.cos(i / N * Math.PI * 2) * r];
+    for (let i = 0; i < N; i++) {
+      const [ax, , az] = at(i, R, 0), [cx, , cz] = at(i + 1, R, 0), len = Math.hypot(cx - ax, cz - az), w = new MheWall(b, ax, az, (cx - ax) / len, (cz - az) / len, len);
+      if (!lit) { w.q(0, len, 13, 21, 0, 0xe6dfc8); w.slab(0, len, 20.2, 21, 0.6, 0x2f7a66, 3); w.q(0, len, 20.8, 21.05, 0.64, MHE_GOLD); w.slab(-0.25, 0.25, 15, 20.2, 0.4, cream, 4); }
+      mheArch(w, lit, len / 2, 15.8, 18, 1.35, 0.05, 0, cream, cream, 2);
+    }
+    mheDome(b, lit, 0, 21, 0, 13, 14, N, 5);
+    sides(1.9, (w) => { if (!lit) { w.q(0, 3.8, 34, 38.4, 0, cream); w.slab(-0.4, 4.2, 38.2, 38.8, 0.4, 0x2f7a66, 7); } mheArch(w, lit, 1.9, 35.4, 37, 0.9, 0.05, 0, cream, cream, 1); });
+    mheDome(b, lit, 0, 38.8, 0, 2.1, 2.6, 8, 2); if (!lit) b.cone(0, 43, 0, 0.4, 4, MHE_GOLD, 5); else mheBead(b, 0, 45.2, 0, 0.6, 1.4, MHE_GOLD);
+  }
+}
+
 // ---- docks and works ----------------------------------------------------------------------------
 function mheDock(R: any, _g: Batch, s: Batch, _rnd: () => number, t: Trim) {
   const L = R.L as DockLayout, side = L.side, P = DOCK_PLATFORM, H = dockDoorH(L), dw = dockDoorW(L), used = dockUsedBays(L), v = Math.floor(L.look * 997);
@@ -387,9 +613,14 @@ export const MHE_KITE_Y = 15.5;   // m up that a kite flies, beside the street o
 
 // ---- the skyline --------------------------------------------------------------------------------
 export const MHE_DRESS: CityDress = {
-  draws: { mheRow, mheShop: (R, _g, s) => mheHouse(R, s, false), mheCourt: (R, _g, s) => mheHouse(R, s, true), mheTower, mheRose: (R, g) => mheRoseAt(g, 0, 0.022, 0, 4.1, R.v as number), mheStall, mheGate, mheString, mheGarage: mheGarageArt, mheKite() {} },
+  draws: { mheRow, mheShop: (R, _g, s) => mheHouse(R, s, false), mheCourt: (R, _g, s) => mheHouse(R, s, true), mheTower, mheHall, mheRose: (R, g) => mheRoseAt(g, 0, 0.022, 0, 4.1, R.v as number), mheStall, mheGate, mheString, mheGarage: mheGarageArt, mheKite() {} },
   trim: { dock: mheDock, warehouse: mheWorks },
   lamp: mheLamp,
+  markReach: 500, marksFog: true,
+  marks: (plan) => [...mheListed(plan, "mheHall")].map((r) => {
+    const { x0, x1, z0, z1 } = mheRect(r), half = (x1 - x0) / 2, kind = r.kind as number;
+    return { name: ["timber hall", "market hall", "flower market"][kind], at: [r.at![0] + (x0 + x1) / 2, r.at![1] + (z0 + z1) / 2, 0] as [number, number, number], draw: (b: Batch) => mheHallTop(b, half, kind, false, plan.climate), lights: (b: Batch) => mheHallTop(b, half, kind, true, plan.climate) };
+  }),
   movers: (plan) => {
     const G = [...mheListed(plan, "mheGate")].filter((r) => r.ct), up = 9;
     return [
@@ -406,25 +637,14 @@ export const MHE_DRESS: CityDress = {
       },
     ];
   },
-  // A skyline of low roofs under water tanks. A street looks down to one of the giants at either end: a
-  // timber gate, and three water tanks as big as hills.
+  // Two lines of hazy hills, and before them the low flat roofs of the town's far side, a few with a light on
+  // after dark.
   backdrop(b, B) {
-    B.fog(); B.ridge(10, 20, 0x7a5a50, B.R + 250);
-    const giant = (deg: number, y: number, k: number, draw: (b: Batch) => void) => {
-      const p = new Batch(), a = deg * Math.PI / 180, [x, z] = B.at(a, B.R + 30); draw(p);
-      const m = p.take(), lit = (i: number) => (m.aux?.[i * 9 + 2] ?? -1) < -1.5;
-      for (let q = 0; q < m.count * 3; q++) m.pos[q] *= k;
-      p.stamp(m, x, y, z, -a); B.glow.stamp(p.take(lit), 0, 0, 0, 0);
-      for (let j = 0; j < m.count * 3; j += 3) for (let e = j; e < j + 3; e++) m.col[e] *= 0.8 + 0.18 * m.nrm[j + 1] + 0.1 * m.nrm[j];
-      b.stamp(m, x, y, z, -a, 0xffffff, false);
-    };
-    for (const d of [0, 180]) { giant(d, -6, 11, (p) => mheTimberGate(p, 6.8)); giant(d + 14, 20, 17, (p) => mheTank(p, 0, 0, 0, 1.6, 2)); }
-    for (const d of [90, 270]) { for (const [e, k] of [[-5, 19], [0, 26], [5.5, 21]]) giant(d + e, 16, k, (p) => mheTank(p, 0, 0, 0, 1.6, e & 1)); }
+    B.fog(); B.ridge(24, 52, 0x76809c, B.R + 300, 60); B.ridge(10, 26, 0x80706c, B.R + 220, 48);
     for (let i = 0; i < 72; i++) {
-      const a = (i + B.rnd() * 0.6) / 72 * Math.PI * 2, [x, z] = B.at(a, B.R + 70 + B.rnd() * 130), h = 20 + B.rnd() * 26, w = 40 + B.rnd() * 40, cs = Math.cos(a), sn = Math.sin(a), c = B.haze([0x8a4a38, 0x6f4a3a, 0xa8704e, 0x5a4a48][i % 4], 0.32);
-      b.box(x, h / 2, z, w * 0.5, h, w, c, -a);
-      for (let k = 0; k < 4; k++) { const u = (B.rnd() - 0.5) * w * 0.7, y = 6 + B.rnd() * (h - 12), P = (e: number, q: number): MhePt => [x - cs * (w * 0.25 + 1) - sn * e, q, z - sn * (w * 0.25 + 1) + cs * e]; B.glow.fade(P(u - 4, y), P(u + 4, y), P(u + 4, y + 6), P(u - 4, y + 6), k % 2 ? 0xd89a40 : 0xc86a30, 0x8a5020); }
-      if (i % 2) { const r = 5 + B.rnd() * 4; b.cyl(x, h + r * 1.4, z, r, r * 2.6, B.haze(0x7a5236, 0.25), 7); b.cone(x, h + r * 3.2, z, r * 1.15, r, B.haze(0x4a3424, 0.25), 7); }
+      const a = (i + B.rnd() * 0.6) / 72 * Math.PI * 2, [x, z] = B.at(a, B.R + 60 + B.rnd() * 110), h = 12 + B.rnd() * 18, w = 36 + B.rnd() * 40, cs = Math.cos(a), sn = Math.sin(a);
+      b.box(x, h / 2, z, w * 0.5, h, w, B.haze([0x9a6450, 0x84645a, 0xa8806a, 0x74686a][i % 4], 0.55), -a);
+      for (let k = 0; k < 2; k++) { const u = (B.rnd() - 0.5) * w * 0.7, y = 4 + B.rnd() * (h - 9), e = w * 0.25 + 1, P = (q: number, v: number): MhePt => [x - cs * e - sn * q, v, z - sn * e + cs * q]; B.glow.fade(P(u - 2, y), P(u + 2, y), P(u + 2, y + 3), P(u - 2, y + 3), 0x8a6428, 0x8a6428); }
     }
   },
 };

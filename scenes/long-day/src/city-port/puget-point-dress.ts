@@ -125,15 +125,7 @@ function pugTreeHouse(b: Batch, y: number) {
 }
 
 // ---- the carvings -------------------------------------------------------------------------------
-// Each faces local -z, its feet at y = 0. A bear is 2.4 m tall at k = 1.
-function pugBear(b: Batch, c = 0x9a5a2c, hold = 0) {
-  const lo = shade(c, 1.5);
-  b.ico(0, 0.95, 0, 0.72, c, 1.35, 0.4); b.recolorFrom(0, (_x, _y, z) => (z < -0.6 ? lo : null));
-  b.ico(0, 2.02, -0.08, 0.47, c, 0.95, 0.7); b.tubeSeg(0, 1.93, -0.5, 0.2, 0.36, lo, 4, Math.PI / 2); pugFlat(b, lo, -0.66, [-0.2, 1.93, 0, 1.73, 0.2, 1.93, 0, 2.13], false, false, 0.02, true); pugFlat(b, 0x2a1a10, -0.67, [-0.12, 2.06, 0.12, 2.06, 0, 1.92], false, false, 0.02, true);
-  for (const x of [-0.34, 0.34]) pugFlat(b, c, 0, [x - 0.2, 2.3, x + 0.2, 2.3, x + 0.14, 2.6, x - 0.14, 2.6]);
-  b.tubeSeg(-0.72, 1.35, -0.3, 0.19, 0.85, c, 3, -0.8, 0.2);
-  b.tubeSeg(0.74, hold ? 1.75 : 1.35, hold ? -0.25 : -0.3, 0.19, 0.95, c, 3, hold ? 0.35 : -0.8, hold ? -0.35 : -0.2);
-}
+// Each faces local -z, its feet at y = 0.
 // A salmon leaping along +x, `L` m long, bowed over its middle, its foot of the bow at y = 0.
 const PUG_FISH: [number, number][] = [[0.16, 0], [0.62, 0.22], [1, 0.52], [0.78, 0.82], [0, 1]];
 function pugFish(b: Batch) {
@@ -163,12 +155,13 @@ function pugStump(b: Batch, r: number, h: number) {
   b.tubeSeg(0, h / 2, 0, r, h, PUG_BARK, 6);
   for (let j = 1; j < 5; j++) b.tri(...P(0), ...P(j), ...P(j + 1), PUG_CUT);
 }
-// The carving `kind` at height y: 0 a bear, 1 a bear with a lantern up, 2 a salmon, 3 an owl.
+// The carving `kind` at height y: 0 a bear with a salmon, 1 a bear with a lantern, 2 a salmon, 3 an owl. A bear is the
+// great one (pugSitBear) drawn coarsely, 2.4 m tall at k = 1.
 function pugCarved(s: Batch, kind: number, k: number, x: number, y: number, z: number, rot: number, low = false) {
   if (kind === 2) { pugSalmon(s, x, y + 0.2, z, 2.3 * k, rot); return; }
   pugPut(s, `carve${kind},${k},${low}`, (b) => {
-    if (kind === 3) pugOwl(b); else { pugBear(b, [0x9a5a2c, 0xb06c34][kind], kind); if (kind) pugLantern(b, 1.0, 2.3, -0.55, 0.9); }
-    b.scaleFrom(0, k, 0, 0, 0);
+    if (kind === 3) pugOwl(b); else pugSitBear(b, false, kind === 1);
+    b.scaleFrom(0, kind === 3 ? k : k * 0.24, 0, 0, 0);
   }, x, y, z, rot, undefined, low);
 }
 
@@ -212,6 +205,104 @@ function pugPorch(s: Batch, x: number, z: number, w: number, c: number) {
   }, x, CURB_H + 4.25, z);
 }
 
+// ---- the great carvings -------------------------------------------------------------------------
+// A bear with a salmon in its paws, an owl on a log and a leaping salmon, each 35 m tall on a stump on the open ground
+// past the end of a street. They are drawn in units of PUG_GREAT_K metres, facing local -z.
+const PUG_GREAT_K = 2.9, PUG_GREAT_FOOT = 1.6;   // (the stump's height, in units)
+const PUG_FUR = 0x8a4a22, PUG_FUR2 = 0xb87038, PUG_CREAM = 0xf4d8a4, PUG_INK = 0x1c120e;
+// A ball of flat facets, `n` round and `m` up, its radii `r`, leaning by `lean` about z and narrower at the top by `egg`.
+// `c` may give a colour for each facet by its direction.
+function pugBlob(b: Batch, [x, y, z]: PugP, [rx, ry, rz]: PugP, c: number | ((x: number, y: number, z: number) => number), n: number, m: number, lean = 0, egg = 0) {
+  const C = Math.cos(lean), S = Math.sin(lean);
+  const at = (i: number, j: number): PugP => { const a = (i + 0.5) / n * 2 * Math.PI, v = (j / m - 0.5) * Math.PI, w = Math.cos(v) * (1 - egg * Math.sin(v)), u = Math.cos(a) * w * rx, h = Math.sin(v) * ry; return [x + u * C - h * S, y + u * S + h * C, z + Math.sin(a) * w * rz]; };
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+    const a = (i + 1) / n * 2 * Math.PI, v = ((j + 0.5) / m - 0.5) * Math.PI, d: PugP = [Math.cos(a) * Math.cos(v), Math.sin(v), Math.sin(a) * Math.cos(v)], col = typeof c === "number" ? c : c(...d);
+    const p = at(i, j), q = at(i + 1, j), r = at(i + 1, j + 1), o = at(i, j + 1), f: PugP = [d[0] * C - d[1] * S, d[0] * S + d[1] * C, d[2]];
+    if (j) b.tri(...p, ...q, ...r, col, f);
+    if (j < m - 1) b.tri(...p, ...r, ...o, col, f);
+  }
+}
+// A round flat patch facing local -z.
+function pugSpot(b: Batch, x: number, y: number, z: number, r: number, c: number, n = 10, tagged = false) {
+  pugFlat(b, c, z, Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * 6.283) * r, y + Math.sin(i / n * 6.283) * r]).flat(), false, tagged, 0.02, true);
+}
+// A salmon along a curve in the plane z = `z` from its tail `p` by way of `q` to its nose `o`, `k` times as deep as 1.
+function pugLeaper(b: Batch, p: number[], q: number[], o: number[], z: number, k: number, n = 8) {
+  const H = [[0, 0.3], [0.12, 0.38], [0.3, 0.86], [0.5, 1.12], [0.7, 1.08], [0.84, 0.84], [0.95, 0.45], [1, 0.12]];
+  const on = (u: number) => [0, 1].map((i) => (1 - u) ** 2 * p[i] + 2 * u * (1 - u) * q[i] + u * u * o[i]), way = (u: number) => { const d = [0, 1].map((i) => 2 * (1 - u) * (q[i] - p[i]) + 2 * u * (o[i] - q[i])), l = Math.hypot(d[0], d[1]); return [d[0] / l, d[1] / l]; };
+  // (A place on it: `u` along it, `h` towards its back and `w` to its side.)
+  const at = (u: number, h: number, w: number): PugP => { const [x, y] = on(u), [dx, dy] = way(u), s = Math.sign(o[0] - p[0]); return [x - dy * s * h * k, y + dx * s * h * k, z + w * k]; };
+  for (let j = 0; j + 1 < H.length; j++) for (let i = 0; i < n; i++) {
+    const [u0, h0] = H[j], [u1, h1] = H[j + 1], a = (i / n) * 6.283, e = ((i + 1) / n) * 6.283, m = (a + e) / 2, up = Math.cos(m), c = up < -0.5 ? PUG_SILVER : j > 4 ? 0x4c8058 : up > 0.75 ? 0xa83424 : PUG_CORAL;
+    const P = (u: number, h: number, t: number) => at(u, Math.cos(t) * h, Math.sin(t) * h * 0.5), [mx, my] = on((u0 + u1) / 2), s = P((u0 + u1) / 2, (h0 + h1) / 2, m), f: PugP = [s[0] - mx, s[1] - my, s[2] - z];
+    pugQuad(b, P(u0, h0, a), P(u1, h1, a), P(u1, h1, e), P(u0, h0, e), c, f);
+  }
+  const fin = (...l: [number, number][]) => { for (const f of [-1, 1]) for (let i = 2; i < l.length; i++) b.tri(...at(...l[0], f * 0.05), ...at(...l[i - 1], f * 0.05), ...at(...l[i], f * 0.05), 0xa83424, [0, 0, f]); };
+  const L = Math.hypot(o[0] - p[0], o[1] - p[1]) / k;
+  fin([0.05, 0], [-1.2 / L, 1.5], [-0.5 / L, 0], [-1.2 / L, -1.5]);
+  fin([0.4, 0.95], [0.36, 1.55], [0.56, 1.0]); fin([0.16, 0.4], [0.1, 0.85], [0.22, 0.55]); fin([0.24, -0.6], [0.14, -1.25], [0.34, -0.8]); fin([0.62, -0.95], [0.5, -1.5], [0.7, -0.95]);
+  for (const f of [-1, 1]) for (const [r, c, w] of [[0.2, PUG_SILVER, 0.44], [0.11, PUG_INK, 0.48]]) { const l = Array.from({ length: 6 }, (_, i) => at(0.88 + Math.cos(i * 1.047) * r / L, 0.22 + Math.sin(i * 1.047) * r, f * w)); for (let i = 2; i < 6; i++) b.tri(...l[0], ...l[i - 1], ...l[i], c, [0, 0, f]); }
+}
+// A bear sitting up, 10 units tall, with a salmon across its paws or a lantern in them. Its small copies are coarser
+// (`fine` false).
+function pugSitBear(b: Batch, fine: boolean, lantern = false) {
+  const n = fine ? 12 : 6, m = fine ? 7 : 3, n1 = fine ? 8 : 5, m1 = fine ? 5 : 3;
+  pugBlob(b, [0, 3.4, 0], [2.75, 3.7, 2.2], (x, y, z) => (z < -0.7 && y < 0.6 ? PUG_FUR2 : PUG_FUR), n, m, 0, 0.1);
+  pugBlob(b, [0, 7.9, -0.5], [2.25, 1.95, 1.8], PUG_FUR, n, m);
+  pugBlob(b, [0, 7.35, -2.1], [1.2, 0.88, 1.1], PUG_CREAM, n1, m1);
+  pugBlob(b, [0, 7.8, -3.05], [0.55, 0.38, 0.4], PUG_INK, n1, m1);
+  for (const k of [-1, 1]) {
+    pugBlob(b, [k * 1.75, 9.5, -0.3], [0.9, 0.9, 0.45], PUG_FUR, n1, m1); pugSpot(b, k * 1.75, 9.5, -0.8, 0.5, PUG_CREAM, n1);
+    pugSpot(b, k * 0.95, 8.7, -2.2, 0.34, PUG_INK, n1);
+    pugBlob(b, [k * 1.75, 0.9, -1.7], [1.1, 1.05, 1.5], PUG_FUR, n1, m1); pugSpot(b, k * 1.75, 0.95, -3.2, 0.62, PUG_CREAM, n1);
+    pugBlob(b, [k * 2.65, 4.9, -0.7], [0.85, 1.75, 1.0], PUG_FUR, n1, m1, k * 0.2);
+    pugBlob(b, [k * 1.95, 3.9, -2.1], [0.85, 0.8, 1.35], PUG_FUR, n1, m1);
+  }
+  if (lantern) pugLantern(b, 0, 3.9, -3.3, 2.4); else pugLeaper(b, [-3.3, 3.9], [0, 5.3], [3.3, 3.9], -3.2, 0.75, fine ? 8 : 4);
+}
+// An owl, 10 units tall, with its feet on a log.
+function pugGreatOwl(b: Batch) {
+  const dark = 0x5c3820, mid = 0x8c5a30;
+  pugBlob(b, [0, 4.3, 0], [2.7, 4.2, 2.2], (_x, y, z) => (z < -0.55 && y < 0.7 ? 0xdca868 : mid), 12, 8, 0, 0.05);
+  pugBlob(b, [0, 7.9, -0.2], [2.85, 2.0, 2.0], mid, 12, 7);
+  for (const k of [-1, 1]) {
+    for (const [z, f] of [[-1.3, -1], [0.5, 1]]) b.tri(k * 0.5, 9.4, z, k * 2.75, 8.6, z, k * 2.9, 11.0, -0.4, f < 0 ? dark : mid, [0, 0.3, f]);
+    b.tri(k * 2.75, 8.6, -1.3, k * 2.75, 8.6, 0.5, k * 2.9, 11.0, -0.4, dark, [k, 0, 0]); b.tri(k * 0.5, 9.4, -1.3, k * 0.5, 9.4, 0.5, k * 2.9, 11.0, -0.4, dark, [-k, 1, 0]);
+    pugBlob(b, [k * 2.55, 4.0, 0.2], [0.75, 3.5, 1.9], dark, 8, 6, k * 0.08);
+    const x = k * 1.25, y = 8.0;
+    pugSpot(b, x, y, -2.3, 1.4, PUG_CREAM, 14); pugLit(b, PUG_GLOW, () => pugSpot(b, x, y, -2.42, 1.0, 0xffd24a, 12, true)); pugSpot(b, x, y, -2.54, 0.55, PUG_INK, 10);
+    for (const u of [-0.45, 0, 0.45]) pugBlob(b, [k * 1.15 + u, 0.25, -1.55], [0.24, 0.55, 0.7], 0xe8a83c, 5, 3);
+  }
+  pugBlob(b, [0, 7.1, -2.6], [0.45, 0.85, 0.5], 0xd8862c, 6, 4);
+  // (Rows of dark feather marks down its breast.)
+  for (const [y, l] of [[5.4, [-0.8, 0.8]], [4.3, [-1.5, 0, 1.5]], [3.2, [-0.8, 0.8]], [2.1, [-1.3, 0, 1.3]]] as [number, number[]][]) for (const x of l) {
+    const z = -2.2 * Math.sqrt(Math.max(0, 1 - (x / 2.7) ** 2 - ((y - 4.3) / 4.2) ** 2)) - 0.1;
+    pugFlat(b, dark, z, [x, y - 0.5, x + 0.5, y + 0.2, x + 0.5, y + 0.5, x, y - 0.1, x - 0.5, y + 0.5, x - 0.5, y + 0.2], false, false, 0.02, true);
+  }
+  b.cyl(0, -0.5, -0.6, 0.85, 8, PUG_LOG2, 10, 0, Math.PI / 2); for (const k of [-1, 1]) b.cyl(k * 4.02, -0.5, -0.6, 0.7, 0.06, PUG_CUT, 10, 0, Math.PI / 2);
+}
+function pugGreatSalmon(b: Batch) {
+  pugLeaper(b, [-2.3, 2.7], [-1.9, 7.2], [3.6, 9.3], 0, 1.5, 10);
+  // (The water it leaps from.)
+  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; b.cone(Math.cos(a) * 1.9, 0.7, Math.sin(a) * 1.7, 0.85, 1.6 + (i % 3) * 0.5, i % 2 ? 0x58bcd8 : 0xd8f0f4, 5, 0, i, -Math.cos(a) * 0.35); }
+}
+// One great carving, or what the lamps at its foot light of it after dark: the facets that face the street, a little
+// proud, in the colours that warm light from below gives them. An owl's irises shine.
+function pugGreat(b: Batch, kind: number, lit: boolean) {
+  const f = new Batch(), q = new Batch(), n = 10, at = (i: number, r: number, y: number): PugP => [Math.cos(i / n * 6.283) * r, y, Math.sin(i / n * 6.283) * r];
+  if (kind === 0) pugSitBear(f, true); else if (kind === 1) pugGreatOwl(f); else pugGreatSalmon(f);
+  for (let i = 0; i < n; i++) { const c = i % 2 ? PUG_BARK : 0x6c4428; pugQuad(q, at(i, 3.1, -0.2), at(i + 1, 3.1, -0.2), at(i + 1, 2.6, PUG_GREAT_FOOT), at(i, 2.6, PUG_GREAT_FOOT), c, at(i + 0.5, 1, 0)); q.tri(0, PUG_GREAT_FOOT, 0, ...at(i, 2.6, PUG_GREAT_FOOT), ...at(i + 1, 2.6, PUG_GREAT_FOOT), PUG_CUT); }
+  q.stamp(f.take(), 0, PUG_GREAT_FOOT, 0, 0);
+  q.scaleFrom(0, PUG_GREAT_K, 0, 0, 0);
+  const all = q.take(); q.stamp(all, 0, 0, 0, 0);
+  const m = q.take((i) => !lit || all.nrm[i * 9 + 2] < 0.1);
+  for (let i = 0; i < m.count * 3; i += 3) {
+    const glow = m.aux?.[i + 2] === PUG_GLOW, l = !lit ? (glow ? 2.4 : 1.9) : glow ? 1 : 0.16 + 0.6 * Math.max(0, -0.85 * m.nrm[i + 2] - 0.5 * m.nrm[i + 1]);
+    for (let e = 0; e < 3; e++) m.col[i + e] *= l * (lit && !glow ? [1, 0.84, 0.6][e] : 1);
+  }
+  b.stamp(m, 0, 0, lit ? -0.3 : 0, 0, 0xffffff, false);
+}
+
 // ---- the landmarks and the movers ---------------------------------------------------------------
 // (Each stands where the truck, as its visits were played, most often drives towards it with nothing between.)
 const PUG_BURNERS = [[529, 92], [304, 563], [587, -588], [-127, 577]];
@@ -240,7 +331,7 @@ function pugGreatGate(b: Batch) {
   for (const k of [-1, 1]) b.cyl(k * 12.55, 16.2, 0, 0.6, 0.12, PUG_CUT, 8, 0, Math.PI / 2);
   b.prism(0, 21.6, 0, 21.5, 3.4, 5, pugMoss()); pugTown(b, false);
   pugSalmon(b, 0, 23.6, 0, 8, 0);
-  pugPut(b, "bear2.1", (q) => { pugBear(q); q.scaleFrom(0, 2.1, 0, 0, 0); }, 11.4, 16.8, 0, 0); pugPut(b, "bear2.1", () => {}, -11.4, 16.8, 0, Math.PI);
+  pugCarved(b, 0, 2.1, 11.4, 16.8, 0, 0); pugCarved(b, 0, 2.1, -11.4, 16.8, 0, Math.PI);
 }
 function pugLegs(b: Batch, h: number, w0: number, w1: number, c: number) {
   for (const x of [-1, 1]) for (const z of [-1, 1]) b.boxR(x * (w0 + w1) / 2, h / 2, z * (w0 + w1) / 2, 0.6, h * 1.01, 0.6, c, -z * (w0 - w1) / h, 0, x * (w0 - w1) / h);
@@ -324,6 +415,8 @@ export const PUG_DRESS: CityDress = {
     },
     // The feet of the Great Gate, which is a landmark (marks).
     pugFeet() { for (const x of [-8.4, 8.4]) pavementObstacle(x, 0, 0.75); },
+    // A great carving's place past the end of a street. It is a landmark (marks).
+    pugGreat() {},
     pugCarving(r, _g, s) {
       const k = r.size as number, kind = r.kind as number;
       pavementObstacle(0, 0, 0.6 * k);
@@ -389,7 +482,8 @@ export const PUG_DRESS: CityDress = {
     }, x, CURB_H, z, rot);
   },
   markReach: 620,
-  marks: () => [
+  marks: (plan) => [
+    ...(plan.contents?.outskirts ?? []).filter((r) => r.k === "pugGreat").map((r) => ({ name: `great ${["bear", "owl", "salmon"][r.kind as number]}`, at: r.at!, draw: (b: Batch) => pugGreat(b, r.kind as number, false), lights: (b: Batch) => pugGreat(b, r.kind as number, true) })),
     { name: "great gate", at: [427, -145, 0], draw: pugGreatGate, lights(b) { pugTown(b, true); for (const x of [-8.4, 8.4]) for (const z of [-0.8, 0.8]) b.box(x, 6, z, 1.1, 1.5, 0.7, PUG_AMBER); } },
     { name: "fire lookout", at: [460, -75, 0], draw: pugLookout, lights(b) { b.box(0, 27.3, 0, 7.1, 1.9, 7.1, 0xffdf98); b.ico(0, 33.6, 0, 0.6, 0xff5030); } },
     ...PUG_BURNERS.map(([x, z]) => ({ name: "burner", at: [x, z, 0] as PugP, draw: pugBurner, lights(b: Batch) { b.ico(0, 17.2, 0, 2.6, 0xff7a20, 0.8); b.ico(0, 17, 0, 1.8, 0xffd060); for (let i = 0; i < 3; i++) b.box(Math.sin(i * 2.1) * 3.4, 3 + i * 3.7, Math.cos(i * 2.1) * 3.4, 0.8, 1.4, 0.8, 0xff8a30); } })),
@@ -415,20 +509,16 @@ export const PUG_DRESS: CityDress = {
   // lights of cabins on the nearest.
   backdrop(b, B) {
     B.fog();
-    // Giant carvings and lit firs stand among the hills, up to 130 m tall, one at each end of the two
-    // ways that most of its streets run, so that no view holds two.
-    for (const [deg, kind] of [[275, 0], [183, 1], [95, 2], [3, 1]]) {
-      const p = new Batch(), g = new Batch(), a = deg * Math.PI / 180, k = [78, 5.2, 46][kind], [x, z] = B.at(a, B.R + 40);
-      if (kind === 0) pugOwl(p); else if (kind === 1) pugFirModel(24, 5.5, 0x4ba46a, B.snow, 2, 3)(p); else { pugBear(p, 0x94714e, 1); pugLantern(p, 1.0, 2.3, -0.55, 0.9); }
-      const m = p.take(); if (kind === 1) pugFirShade(m);
-      for (let q = 0; q < m.count * 3; q++) m.pos[q] *= k;
-      const r = Math.PI / 2 - a;
-      g.stamp(m, x, 12, z, r, 0xffffff, false);
-      const lit = g.take((i) => m.aux?.[i * 9 + 2] === PUG_GLOW && m.col[i * 9] > m.col[i * 9 + 1]);
-      if (!kind) for (let j = 0; j < lit.count * 3; j++) lit.col[j] = 0.07 + 0.02 * (j % 3);   // (an owl's eyes are pale and dim, so that no one takes them for a signal)
-      B.glow.stamp(lit, 0, 0, 0, 0);
+    // Two giant firs, 130 m tall and lit after dark, stand over the hills to the east and the west.
+    for (const deg of [183, 3]) {
+      const p = new Batch(), a = deg * Math.PI / 180, [x, z] = B.at(a, B.R + 40);
+      pugFirModel(24, 5.5, 0x4ba46a, B.snow, 2, 3)(p);
+      const m = p.take(); pugFirShade(m);
+      for (let q = 0; q < m.count * 3; q++) m.pos[q] *= 5.2;
+      p.stamp(m, x, 12, z, Math.PI / 2 - a, 0xffffff, false);
+      B.glow.stamp(p.take((i) => m.aux![i * 9 + 2] === PUG_GLOW && m.col[i * 9] > m.col[i * 9 + 1]), 0, 0, 0, 0);
       for (let j = 0; j < m.count * 3; j += 3) { const l = (m.col[j] + m.col[j + 1] + m.col[j + 2]) * 0.12; for (let e = j; e < j + 3; e++) m.col[e] = (m.col[e] * 0.64 + l) * (0.8 + 0.2 * m.nrm[j + 1] + 0.12 * m.nrm[j]); }
-      b.stamp(m, x, 12, z, r);
+      b.stamp(m, x, 12, z, Math.PI / 2 - a);
     }
     for (let i = 0; i < 110; i++) {
       const a = B.rnd() * 6.283, y = 5 + B.rnd() * 24, c = i % 4 ? 0xffc040 : 0xff8040, [x0, z0] = B.at(a, B.R - 30), [x1, z1] = B.at(a + 0.009, B.R - 30), q = [-x0, 0, -z0] as PugP;

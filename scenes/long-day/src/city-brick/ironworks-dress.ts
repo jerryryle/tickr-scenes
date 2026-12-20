@@ -221,7 +221,7 @@ function iroSmith(b: Batch, lit: boolean) {
   b.scaleFrom(n0, IRO_K, 0, 0, 0);
 }
 // His right arm and hammer about his shoulder at (x0, y0, z0), raised by the angle `a` from lying along +x.
-const iroSmithArm = (b: Batch, a = 0, x0 = 0, y0 = 0, z0 = 0) => iroGlow(b, () => { for (const [x, y, w, h, d, c] of [[0, 0, 3.2, 3.2, 2.8, 0xa06a54], [3.4, 0, 6.4, 2.5, 2.4, 0xc88050], [7.2, 0, 2, 2.2, 2.2, 0xe09a60], [11, 0, 8, 0.7, 0.7, 0x9a6a40], [14.4, 0, 2.6, 5.4, 3, 0x8e9aa2], [14.4, -2.5, 2.7, 0.8, 3.1, IRO_HOT]]) b.boxR(x0 + x * Math.cos(a) - y * Math.sin(a), y0 + x * Math.sin(a) + y * Math.cos(a), z0, w, h, d, c, 0, 0, a); });
+const iroSmithArm = (b: Batch) => iroGlow(b, () => { for (const [x, y, w, h, d, c] of [[0, 0, 3.2, 3.2, 2.8, 0xa06a54], [3.4, 0, 6.4, 2.5, 2.4, 0xc88050], [7.2, 0, 2, 2.2, 2.2, 0xe09a60], [11, 0, 8, 0.7, 0.7, 0x9a6a40], [14.4, 0, 2.6, 5.4, 3, 0x8e9aa2], [14.4, -2.5, 2.7, 0.8, 3.1, IRO_HOT]]) b.box(x, y, 0, w, h, d, c); });
 // 0 at rest over his head, 1 on the anvil: a slow lift, a quick blow and a short stay.
 const iroBlow = (t: number) => { const u = ((t % IRO_BLOW) + IRO_BLOW) % IRO_BLOW; if (u < 0.5) return 1; if (u < 3) { const k = (u - 0.5) / 2.5; return 1 - k * k * (3 - 2 * k); } return u < 3.75 ? 0 : ((u - 3.75) / 0.45) ** 2; };
 
@@ -313,22 +313,8 @@ export const IRO_DRESS: CityDress = {
   },
   smoke: (plan) => iroListed(plan, "iroStack").filter((r) => r.smoke).map((r) => ({ x: r.at![0], y: (r.y as number) + (r.h as number) + 2.5, z: r.at![1], size: 1.1, c: 0xd8ccc4 })),
   // Slag heaps round the horizon with iron still running down them, chimneys alight and gasholders between them.
-  backdrop(sky, B) {
+  backdrop(b, B) {
     B.fog();
-    const b = new Batch(), glow = new Batch(), h = new THREE.Color(B.haze(0x808080, 1));
-    // A giant smith, wheel and ladle stand at each end of both ways that the streets run, in the light of their
-    // fires after dark.
-    for (let i = 0; i < 12; i++) {
-      const e = Math.floor(i / 3), a = e * Math.PI / 2 + [0, 0.2, -0.2][i % 3], kind = (i + e) % 3, k = [2.9, 3.3, 3.9][kind], [x, z] = B.at(a, B.R - 40);
-      for (const lit of [false, true]) {
-        const q = new Batch();
-        if (kind === 0) { iroSmith(q, lit); iroSmithArm(q, 1, 0.5 * IRO_K, 25.5 * IRO_K, 5.2 * IRO_K); }
-        else if (kind === 1) { iroWheelHouse(q, lit); q.dy = IRO_WHEEL_Y; iroFlywheel(q); q.dy = 0; } else iroPour(q, lit);
-        const m = q.take();
-        for (let j = 0; j < m.count * 3; j++) { m.pos[j] *= k; m.col[j] = lit ? Math.min(1, m.col[j]) * 0.4 : m.col[j] * (0.62 + 0.25 * m.nrm[j - j % 3 + 1]) + [h.r, h.g, h.b][j % 3] * 0.22; }
-        (lit ? glow : b).stamp(m, x, 0, z, [0.5, 0, 0.7][kind] - Math.PI / 2 - a, 0xffffff, false);
-      }
-    }
     const heap = B.haze(0x5a4a54, 0.25), dark = B.haze(0x4a4450, 0.3);
     for (let i = 0; i < 34; i++) {
       const a = i / 34 * Math.PI * 2 + B.rnd() * 0.06, [x, z] = B.at(a, B.R + 40 + B.rnd() * 90), h = 34 + B.rnd() * 46, r = h * 1.5;
@@ -339,11 +325,6 @@ export const IRO_DRESS: CityDress = {
       const a = (i + 0.5) / 26 * Math.PI * 2 + B.rnd() * 0.1, [x, z] = B.at(a, B.R - 20), h = 70 + B.rnd() * 50;
       if (i % 5 === 2) { for (let k = 0; k < 7; k++) { const [u, w] = B.at(a + (k - 3) * 0.013, B.R - 20); b.box(u, 32, w, 2, 64, 2, B.haze(IRO_GREEN, 0.3), -a); } for (const y of [30, 63]) b.box(x, y, z, 2, 3, 74, B.haze(IRO_GREEN, 0.3), -a); continue; }
       b.cyl(x, h / 2, z, 4, h, B.haze(0x8a4c3c, 0.3), 6); b.cyl(x, h * 0.82, z, 4.5, 4, B.haze(IRO_CREAM, 0.2), 6); b.cone(x, h + 7, z, 4.6, 16, 0xff8a28, 5); b.cone(x, h + 5, z, 3, 10, 0xffd060, 5);
-    }
-    // (The skyline is seen from its middle alone, so what faces away from there is left out.)
-    for (const [from, to] of [[b, sky], [glow, B.glow]]) {
-      const m = from.take(), N = m.nrm, P = m.pos; from.stamp(m, 0, 0, 0, 0);
-      to.stamp(from.take((t) => N[t * 9] * P[t * 9] + N[t * 9 + 1] * P[t * 9 + 1] + N[t * 9 + 2] * P[t * 9 + 2] < 0), 0, 0, 0, 0);
     }
   },
 };

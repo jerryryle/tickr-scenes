@@ -58,7 +58,7 @@ import type { TruckModel } from "./truckspec.ts";
 import { CARGO_BY_ID } from "./cargo.ts";
 import type { Pose } from "./route.ts";
 import { CountryRoad, CUT_RUN, ONRAMP_SHOT, pieceSigns, TWO_WAY_SIGNS } from "./country.ts";
-import { FW_OFF_D } from "./freewaygeom.ts";
+import { FW_BELOW, FW_OFF_D } from "./freewaygeom.ts";
 import type { RoadSign } from "./country.ts";
 import { bladeSignA } from "./citykit.ts";
 import { hasSign, siteLayout, worksAnchor } from "./facilities.ts";
@@ -225,6 +225,9 @@ export class Director {
   // main: keeps the camera out of the ground, inside a tunnel's bore, under a deck. `from` is where
   // the camera stood last frame, `dt` the frame's length, `cut` true where the shot cuts.
   confine: ((pos: THREE.Vector3, from: THREE.Vector3, dt: number, cut: boolean) => void) | null = null;
+  // main: the highest a camera at (x, z) may stand under a freeway's deck there, with the truck below
+  // the deck too; null with no deck there, or the truck up on it.
+  underDeck: ((x: number, z: number) => number | null) | null = null;
   // The truck's heading, smoothed, for rigs that turn with the truck (a corner is a turn, not a jolt).
   private refYaw = 0; private refYawV = 0;
   private anchorPos = new THREE.Vector3(); private anchorLook = new THREE.Vector3(); private anchorH = 0;
@@ -250,6 +253,7 @@ export class Director {
   private road: RoadShot | "" = "";
   private roadStart = 0; private roadLen = 0; private roadCount = 0;
   private blendLen = 0; private blendStart = 0; private blendPos = new THREE.Vector3(); private blendLook = new THREE.Vector3();
+  private camRel = new THREE.Vector3(); private lookRel = new THREE.Vector3();   // (the camera's own offsets on the last tick, and those of a point 14 m ahead of it: keepRel)
   private lastRig = new THREE.Vector3(); private haveRig = false; private blendA1 = 0;   // the rig's last target, relative to the truck
   // The load coverage's current setup and its spot (a cut when it changes).
   private loadShot = ""; private loadPos = new THREE.Vector3(); private loadLook = new THREE.Vector3();
@@ -268,7 +272,7 @@ export class Director {
   // (`into`: an earlier save, filled again in place.)
   save(into?: DirectorSave): DirectorSave {
     const c = this.cam, s = into ?? { f: {}, p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 0 };
-    s.f = saveFields(this, null, ["cam", "avoidBuildings", "confine", "seed"], s.f);
+    s.f = saveFields(this, null, ["cam", "avoidBuildings", "confine", "underDeck", "seed"], s.f);
     s.p.copy(c.position); s.q.copy(c.quaternion); s.fov = c.fov;
     return s;
   }
@@ -567,10 +571,11 @@ export class Director {
     this.keepInView(shot, inp);
     // Never under the hills, nor through a tunnel's walls (longday.ts knows where they are).
     if (this.confine && !this.interior) this.confine(shot.pos, this.pos, dt, !!shot.cut || !this.started);
-    // Nor in what hangs over the street: under it (occlusion.ts).
-    if (!this.interior) shot.pos.y = OCCLUSION.under(shot.pos.x, shot.pos.y, shot.pos.z);
+    // Nor in what hangs over the street: under it (occlusion.ts), as under a freeway's deck with the truck.
+    if (!this.interior) shot.pos.y = Math.min(OCCLUSION.under(shot.pos.x, shot.pos.y, shot.pos.z), this.underDeck?.(shot.pos.x, shot.pos.z) ?? Infinity);
     if (this.tunnelAhead(j)) shot.cutaway = false;   // (in a bore, the spotlight would only dapple its walls)
     this.apply(shot, dt);
+    this.keepRel(truck);
     truck.cutaway = false;
   }
 
@@ -1092,7 +1097,7 @@ export class Director {
       return d < 850 && d > -FW_OFF_D - 10 ? "up" : null;
     }
     if (st.mode === "drive" && j.path?.route.garageOut?.kind) {   // (down an off-ramp, either kind)
-      if (j.path.yAt(st.s) > 1.5) return "up";
+      if (j.path.yAt(st.s) > FW_BELOW) return "up";
       return st.s < (j.path.ramps[0]?.s1 ?? 0) + 40 ? "under" : null;   // (out at the foot of the off-ramp, under the freeway)
     }
     return null;
@@ -1120,7 +1125,8 @@ export class Director {
     // while the truck crosses under it.
     const fw = this.freewayPhase(j);
     if (fw === "under") return ["chase"];
-    if (fw === "up") return j.country ? ["high", "aerial"] : ["high"];
+    // (The aerial swings out over the deck, so not while the truck is still climbing to it.)
+    if (fw === "up") return j.country && j.country.truckY(j.countryS) > FW_BELOW ? ["high", "aerial"] : ["high"];
     // In a hill town, none whose spot stands over raised ground (raisedAt).
     // Nor one that suits the grade badly (slopeBars).
     if (!j.plan.ground.flat) { const bars = this.slopeBars(j); return out.filter((o) => { if (bars.includes(o)) return false; this.rigShot(inp, o, 0, this.optShot); return !this.raisedAt(j, this.optShot.pos, ex); }); }
@@ -1143,15 +1149,15 @@ export class Director {
   }
   private optShot: Shot = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
   // Start a road setup (`kind`, or the next in the rotation), gliding there over `blend` seconds
-  // from where the camera is now (0: a cut).
-  private startRoad(inp: DirectorInput, kind: RoadShot | null, blend = 0) {
-    const j = inp.journey, st = j.st, ex = this.ext(inp.truck.model);
+  // from where the camera is now (0: a cut). The next comes from `from`.
+  private startRoad(inp: DirectorInput, kind: RoadShot | null, blend = 0, from?: RoadShot[]) {
+    const j = inp.journey, st = j.st;
     const prev = this.road;
     this.roadCount++;
     if (!kind) {
       // Weighted rotation, the follow most often; never the same setup twice running.
       const W: Record<RoadShot, number> = { chase: 3, high: 2, lead: 1.5, track: 1.5, aerial: 1.5 };
-      let pool = this.roadOptions(inp).filter((o) => o !== prev);
+      let pool = (from ?? this.roadOptions(inp)).filter((o) => o !== prev);
       if (!pool.length) pool = [this.hungAhead(j, "high", HUNG_S) ? "chase" : "high"];
       let sum = 0; for (const o of pool) sum += W[o];
       let r = hash3(this.roadCount, 5, st.city, this.seed, 0x7d1) * sum;
@@ -1166,16 +1172,22 @@ export class Director {
     // it has to swing: see roadCoverage.)
     this.blendLen = blend > 0 ? -blend : 0;
     this.blendStart = this.time; this.haveRig = false;
-    if (blend > 0) this.glideFrom(ex);
+    if (blend > 0) this.glideFrom();
   }
-  // Start a glide from where the camera is now (offsets relative to the truck, see blendPos).
-  private glideFrom(ex: ReturnType<typeof truckExtents>) {
-    const C = this.at(this.v3, ex.center, 0, 0), h = this.refYaw;
+  // Start a glide from where the camera stood against the truck on the last tick (blendPos).
+  private glideFrom() {
+    this.blendPos.copy(this.camRel); this.blendLook.copy(this.lookRel); this.blendFov = this.cam.fov;
+  }
+  // Where the camera stands against the truck (offsets as blendPos's), taken once both are placed for
+  // the tick: the truck has moved on by the time a glide starts, and an offset from its new place to
+  // the camera's old one would leave the camera a tick's drive behind.
+  private keepRel(truck: Truck) {
+    this.truckFrame(truck);
+    const C = this.at(this.v3, this.ext(truck.model).center, 0, 0), h = this.refYaw;
     const fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);
     const rel = (p: THREE.Vector3, out: THREE.Vector3) => { const dx = p.x - C.x, dz = p.z - C.z; return out.set(dx * fx + dz * fz, p.y - this.T.y, dx * rx + dz * rz); };
-    rel(this.pos, this.blendPos);
-    rel(this.cam.getWorldDirection(this.v4).multiplyScalar(14).add(this.pos), this.blendLook);
-    this.blendFov = this.cam.fov;
+    rel(this.pos, this.camRel);
+    rel(this.cam.getWorldDirection(this.v4).multiplyScalar(14).add(this.pos), this.lookRel);
   }
 
   private roadCoverage(inp: DirectorInput, s: Shot): Shot {
@@ -1206,8 +1218,9 @@ export class Director {
     // In a hill town a rig whose spot stands over raised ground would film the lot's edge, its
     // grass and its trees from beside or above the truck (raisedAt): a cut to a setup clear of it,
     // where there is one. So too a rig in what hangs over the street, or looking at its top.
-    if (!cut && this.spoiled(j, s.pos, ex) && this.roadOptions(inp).some((o) => o !== this.road)) {
-      this.startRoad(inp, null); cut = true;
+    const clear = !cut && this.spoiled(j, s.pos, ex) ? this.roadOptions(inp).filter((o) => { if (o === this.road) return false; this.rigShot(inp, o, 0, this.optShot); return !this.spoiled(j, this.optShot.pos, ex); }) : [];
+    if (clear.length) {
+      this.startRoad(inp, null, 0, clear); cut = true;
       this.variant = this.road; e = 0; u = 0;
       onRoute = this.rigShot(inp, this.road as RoadShot, u, s);
     }
@@ -1225,7 +1238,7 @@ export class Director {
       const to = rel(s.pos, this.v1b);
       const jumped = this.haveRig && to.distanceTo(this.lastRig) > 2;
       this.lastRig.copy(to); this.haveRig = true;
-      if (jumped && !cut) { this.glideFrom(ex); this.blendLen = -1.5; this.blendStart = this.time; }
+      if (jumped && !cut) { this.glideFrom(); this.blendLen = -1.5; this.blendStart = this.time; }
     }
     const eb = this.time - this.blendStart;
     if (this.blendLen < 0) {
@@ -1240,7 +1253,7 @@ export class Director {
       // (raisedAt), is a cut instead, decided here so the move is never cut off part way. (The
       // swing is sampled as planned now, toward the rig's spot as it is now.) So too a swing through or
       // over what hangs over the street.
-      if (!j.plan.ground.flat || OCCLUSION.hanging) {
+      if (!j.plan.ground.flat || OCCLUSION.hanging || j.plan.freeway) {
         const r0 = Math.hypot(b.x, b.z), r1 = Math.hypot(to.x, to.z);
         this.v6.copy(this.pos);
         for (const k of [0.1, 0.25, 0.5, 0.75, 1]) {
@@ -1349,14 +1362,17 @@ export class Director {
   // something hanging over the street against it or between it and the truck (occlusion.ts).
   private spoiled(j: Journey, p: THREE.Vector3, ex: ReturnType<typeof truckExtents>, from: THREE.Vector3 | null = null) {
     if (!j.plan.ground.flat && this.raisedAt(j, p, ex, from)) return true;
-    return OCCLUSION.hanging > 0 && this.hung(p, this.at(this.sightC, ex.center, 1.5, 0));
+    return this.hung(p, this.at(this.sightC, ex.center, 1.5, 0));
   }
-  private hung(p: THREE.Vector3, c: THREE.Vector3, posts = false) { return OCCLUSION.under(p.x, p.y, p.z) < p.y || OCCLUSION.hangsAcross(p, c, posts); }
+  private hung(p: THREE.Vector3, c: THREE.Vector3, posts = false) {
+    if (p.y > (this.underDeck?.(p.x, p.z) ?? Infinity)) return true;
+    return OCCLUSION.hanging > 0 && (OCCLUSION.under(p.x, p.y, p.z) < p.y || OCCLUSION.hangsAcross(p, c, posts));
+  }
   // Whether something hanging over the street would spoil a setup anywhere the truck goes in the next
   // `secs` seconds: the high camera's, which alone rides above it, or side tracking's, which looks
   // between its posts. (Only what has streamed in is known, which reaches further than that.)
   private hungAhead(j: Journey, kind: "high" | "track", secs: number) {
-    if (!OCCLUSION.hanging || j.st.mode !== "drive") return false;
+    if ((!OCCLUSION.hanging && !j.plan.freeway) || j.st.mode !== "drive") return false;
     const ex = this.ext(j.st.truck), high = kind === "high", at = high ? ex.center - HIGH_BACK - (ex.front - ex.rear) * 0.5 : ex.center + 1.5;
     for (let d = 0, n = Math.max(j.st.v, HUNG_V) * secs; d <= n; d += 2) {
       if (!this.onRoute(j, at + d, high ? HIGH_LAT : TRACK_LAT, high ? HIGH_UP : 2, this.hungP) || !this.onRoute(j, ex.center + d, 0, 1.5, this.sightC)) return false;

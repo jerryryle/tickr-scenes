@@ -50,7 +50,7 @@ import { Monorail } from "./monorail.ts";
 import { CityMovers } from "./citymovers.ts";
 import { StackSmoke } from "./stacksmoke.ts";
 import { FreewayReach, FreewayTraffic, HeadSpots } from "./freeway.ts";
-import { Frame, FW_TIP } from "./freewaygeom.ts";
+import { Frame, FW_BELOW, FW_TIP } from "./freewaygeom.ts";
 import { Backdrop } from "./backdrop.ts";
 import { SignNight } from "./signlight.ts";
 import { pbkGlowMat } from "./city-popup/popup-backdrop.ts";
@@ -800,11 +800,6 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
           // metres a second.
           pos.y = Math.max(pos.y, floor + 1.2, cut ? -1e9 : from.y - CONE_DROP * dt);
         }
-        // Under a freeway's deck with the truck: below it.
-        for (const F of [journey.plan.freewayFrame, roadFrame && roadShown === roadFrame.road ? roadFrame.F : null]) {
-          const c = F?.under(pos.x, pos.z);
-          if (c != null && truck.root.position.y < c - 2.5) pos.y = Math.min(pos.y, c - 0.6);
-        }
         const pr = pickRoad();
         if (!pr || pr.s < 0) return;
         const r = pr.road, at = r.locate(pos.x - pr.dx, pos.z - pr.dz, pr.s, 160);
@@ -818,6 +813,13 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
         // Elsewhere above the ground (where the land is level, the shots are as they are in town).
         const g = r.floorAt(at.s, at.n);
         if (Math.abs(g) >= 0.05 && pos.y < g + 1.2) pos.y = g + 1.2;
+      };
+      director.underDeck = (x, z) => {
+        for (const F of [journey.plan.freewayFrame, roadFrame && roadShown === roadFrame.road ? roadFrame.F : null]) {
+          const c = F?.under(x, z);
+          if (c != null && truck.root.position.y < FW_BELOW) return c - 0.6;
+        }
+        return null;
       };
       const crewMat = engine.mats.ground.clone(); applyLampLight(crewMat);   // streetlight falls on the driver and the load
       // The crew material (driver, worker, loads and tools) never thins out in the driver spotlight.
@@ -1018,7 +1020,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       LAMPS_ON.value = Math.max(THREE.MathUtils.clamp((atmosphere.night - 0.15) * 1.6, 0, 1), weather.fog > 0.5 || weather.rain > 0.5 ? 0.7 : 0);
       // (After the night is set, which its beams and lights read. Its landmarks are drawn from the plan, so they
       // come with their city and rise over 8 s.)
-      cityMovers.update(shown, journey.plan, engine.camera.position, inTown * smooth(Math.min(1, (shown - journey.st.cityStart) / 8)));
+      cityMovers.update(shown, journey.plan, engine.camera.position, inTown * smooth(Math.min(1, (shown - journey.st.cityStart) / 8)), seaLife.lamp);
       updateLampLights(truck.root.position);
       // The headlights' light on the road ahead (applyLampLight).
       {
