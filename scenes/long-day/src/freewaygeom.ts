@@ -11,6 +11,8 @@ import type { Gate } from "./citylimits.ts";
 import type { CountryRoad } from "./country.ts";
 
 export const FW_TOP = 9.6;             // the deck's top (clear of the streetlights' arms under it)
+export const FW_LOW = FW_TOP - 2.2;    // its underside
+export const FW_BELOW = FW_LOW - 2.5;  // a truck lower than this is below the deck, and its camera keeps below it too
 export const FW_HALF = 7.4;            // half the deck's width
 export const FW_COLS = 8.2;            // a bent's columns, either side of the deck's centre line
 export const FW_SHIFT = 16;            // out on the entry side the deck runs this far to the highway's right
@@ -245,7 +247,7 @@ export class Frame {
   under(x: number, z: number): number | null {
     const L = this.locate(x, z);
     if (Math.abs(L.off) > FW_HALF + 0.5 || L.d > FW_TIP || L.d < this.far - FW_TIP_FAR) return null;
-    return FW_TOP - 2.2;
+    return FW_LOW;
   }
   // Is (x, z) where the freeway or its on-ramp stands (scenery keeps out)?
   corridor(x: number, z: number) {

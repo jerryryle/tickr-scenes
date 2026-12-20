@@ -58,7 +58,7 @@ import type { TruckModel } from "./truckspec.ts";
 import { CARGO_BY_ID } from "./cargo.ts";
 import type { Pose } from "./route.ts";
 import { CountryRoad, CUT_RUN, ONRAMP_SHOT, pieceSigns, TWO_WAY_SIGNS } from "./country.ts";
-import { FW_OFF_D } from "./freewaygeom.ts";
+import { FW_BELOW, FW_OFF_D } from "./freewaygeom.ts";
 import type { RoadSign } from "./country.ts";
 import { bladeSignA } from "./citykit.ts";
 import { hasSign, siteLayout, worksAnchor } from "./facilities.ts";
@@ -225,6 +225,9 @@ export class Director {
   // main: keeps the camera out of the ground, inside a tunnel's bore, under a deck. `from` is where
   // the camera stood last frame, `dt` the frame's length, `cut` true where the shot cuts.
   confine: ((pos: THREE.Vector3, from: THREE.Vector3, dt: number, cut: boolean) => void) | null = null;
+  // main: the highest a camera at (x, z) may stand under a freeway's deck there, with the truck below
+  // the deck too; null with no deck there, or the truck up on it.
+  underDeck: ((x: number, z: number) => number | null) | null = null;
   // The truck's heading, smoothed, for rigs that turn with the truck (a corner is a turn, not a jolt).
   private refYaw = 0; private refYawV = 0;
   private anchorPos = new THREE.Vector3(); private anchorLook = new THREE.Vector3(); private anchorH = 0;
@@ -269,7 +272,7 @@ export class Director {
   // (`into`: an earlier save, filled again in place.)
   save(into?: DirectorSave): DirectorSave {
     const c = this.cam, s = into ?? { f: {}, p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 0 };
-    s.f = saveFields(this, null, ["cam", "avoidBuildings", "confine", "seed"], s.f);
+    s.f = saveFields(this, null, ["cam", "avoidBuildings", "confine", "underDeck", "seed"], s.f);
     s.p.copy(c.position); s.q.copy(c.quaternion); s.fov = c.fov;
     return s;
   }
@@ -568,8 +571,8 @@ export class Director {
     this.keepInView(shot, inp);
     // Never under the hills, nor through a tunnel's walls (longday.ts knows where they are).
     if (this.confine && !this.interior) this.confine(shot.pos, this.pos, dt, !!shot.cut || !this.started);
-    // Nor in what hangs over the street: under it (occlusion.ts).
-    if (!this.interior) shot.pos.y = OCCLUSION.under(shot.pos.x, shot.pos.y, shot.pos.z);
+    // Nor in what hangs over the street: under it (occlusion.ts), as under a freeway's deck with the truck.
+    if (!this.interior) shot.pos.y = Math.min(OCCLUSION.under(shot.pos.x, shot.pos.y, shot.pos.z), this.underDeck?.(shot.pos.x, shot.pos.z) ?? Infinity);
     if (this.tunnelAhead(j)) shot.cutaway = false;   // (in a bore, the spotlight would only dapple its walls)
     this.apply(shot, dt);
     this.keepRel(truck);
@@ -1094,7 +1097,7 @@ export class Director {
       return d < 850 && d > -FW_OFF_D - 10 ? "up" : null;
     }
     if (st.mode === "drive" && j.path?.route.garageOut?.kind) {   // (down an off-ramp, either kind)
-      if (j.path.yAt(st.s) > 1.5) return "up";
+      if (j.path.yAt(st.s) > FW_BELOW) return "up";
       return st.s < (j.path.ramps[0]?.s1 ?? 0) + 40 ? "under" : null;   // (out at the foot of the off-ramp, under the freeway)
     }
     return null;
@@ -1122,7 +1125,8 @@ export class Director {
     // while the truck crosses under it.
     const fw = this.freewayPhase(j);
     if (fw === "under") return ["chase"];
-    if (fw === "up") return j.country ? ["high", "aerial"] : ["high"];
+    // (The aerial swings out over the deck, so not while the truck is still climbing to it.)
+    if (fw === "up") return j.country && j.country.truckY(j.countryS) > FW_BELOW ? ["high", "aerial"] : ["high"];
     // In a hill town, none whose spot stands over raised ground (raisedAt).
     // Nor one that suits the grade badly (slopeBars).
     if (!j.plan.ground.flat) { const bars = this.slopeBars(j); return out.filter((o) => { if (bars.includes(o)) return false; this.rigShot(inp, o, 0, this.optShot); return !this.raisedAt(j, this.optShot.pos, ex); }); }
@@ -1248,7 +1252,7 @@ export class Director {
       // (raisedAt), is a cut instead, decided here so the move is never cut off part way. (The
       // swing is sampled as planned now, toward the rig's spot as it is now.) So too a swing through or
       // over what hangs over the street.
-      if (!j.plan.ground.flat || OCCLUSION.hanging) {
+      if (!j.plan.ground.flat || OCCLUSION.hanging || j.plan.freeway) {
         const r0 = Math.hypot(b.x, b.z), r1 = Math.hypot(to.x, to.z);
         this.v6.copy(this.pos);
         for (const k of [0.1, 0.25, 0.5, 0.75, 1]) {
@@ -1357,14 +1361,17 @@ export class Director {
   // something hanging over the street against it or between it and the truck (occlusion.ts).
   private spoiled(j: Journey, p: THREE.Vector3, ex: ReturnType<typeof truckExtents>, from: THREE.Vector3 | null = null) {
     if (!j.plan.ground.flat && this.raisedAt(j, p, ex, from)) return true;
-    return OCCLUSION.hanging > 0 && this.hung(p, this.at(this.sightC, ex.center, 1.5, 0));
+    return this.hung(p, this.at(this.sightC, ex.center, 1.5, 0));
   }
-  private hung(p: THREE.Vector3, c: THREE.Vector3, posts = false) { return OCCLUSION.under(p.x, p.y, p.z) < p.y || OCCLUSION.hangsAcross(p, c, posts); }
+  private hung(p: THREE.Vector3, c: THREE.Vector3, posts = false) {
+    if (p.y > (this.underDeck?.(p.x, p.z) ?? Infinity)) return true;
+    return OCCLUSION.hanging > 0 && (OCCLUSION.under(p.x, p.y, p.z) < p.y || OCCLUSION.hangsAcross(p, c, posts));
+  }
   // Whether something hanging over the street would spoil a setup anywhere the truck goes in the next
   // `secs` seconds: the high camera's, which alone rides above it, or side tracking's, which looks
   // between its posts. (Only what has streamed in is known, which reaches further than that.)
   private hungAhead(j: Journey, kind: "high" | "track", secs: number) {
-    if (!OCCLUSION.hanging || j.st.mode !== "drive") return false;
+    if ((!OCCLUSION.hanging && !j.plan.freeway) || j.st.mode !== "drive") return false;
     const ex = this.ext(j.st.truck), high = kind === "high", at = high ? ex.center - HIGH_BACK - (ex.front - ex.rear) * 0.5 : ex.center + 1.5;
     for (let d = 0, n = Math.max(j.st.v, HUNG_V) * secs; d <= n; d += 2) {
       if (!this.onRoute(j, at + d, high ? HIGH_LAT : TRACK_LAT, high ? HIGH_UP : 2, this.hungP) || !this.onRoute(j, ex.center + d, 0, 1.5, this.sightC)) return false;
