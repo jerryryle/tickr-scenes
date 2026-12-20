@@ -12,6 +12,7 @@ import { DOCK_PLATFORM, dockDoorH, dockSign, wideDoor } from "../facilities.ts";
 import type { DockLayout, StandLayout } from "../facilities.ts";
 import { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
+import { shade } from "../colour.ts";
 import { hash2 } from "../rng.ts";
 import { GARAGE_H } from "../route.ts";
 import { frontPt } from "../shapes.ts";
@@ -38,8 +39,8 @@ function nhcArt(kind: number, v: number): NhcLayers {
   let L = nhcArts.get(key);
   if (!L) nhcArts.set(key, L = kind === 0 ? [...nhcPetals(8, 1, c, 0xfff4e8), [v % 6 === 1 ? 0xa04a1c : 0xffd23c, nhcRing(6, 0.3)]]
     : kind === 1 ? [...nhcPair(c, [0.02, 0, 0.3, 0.8, 0.95, 0.9, 0.86, 0.06]), ...nhcPair(d, [0.02, 0, 0.8, -0.08, 0.6, -0.8, 0.14, -0.62]), ...nhcPair(0xfff4e8, [0.22, 0.16, 0.4, 0.62, 0.78, 0.7, 0.68, 0.2]), [0x12303c, [-0.06, 0.45, 0.06, 0.45, 0.06, -0.55, -0.06, -0.55]]]
-    : kind === 2 ? [[0xff7a2a, [0.95, 0, 0.5, 0.36, -0.2, 0.3, -0.55, 0, -0.2, -0.26, 0.5, -0.32]], [0xff9c4a, [-0.45, 0, -1, 0.45, -0.85, 0, -1, -0.4]], [0xfff4e8, [0.3, 0.3, -0.05, 0.28, 0, -0.28, 0.4, -0.3]]]
-    : [...nhcPair(0x9cf4f0, [0, 0.35, 0.9, 0.75, 1, 0.5]), ...nhcPair(0xd8fbf6, [0, 0.25, 0.85, 0.1, 0.8, -0.12]), [c, [-0.09, 0.6, 0.09, 0.6, 0.04, -1, -0.04, -1]]]);
+    : kind === 2 ? [[0xff9c4a, [-0.45, 0, -1, 0.45, -0.85, 0, -1, -0.4]], [0xff9c4a, [0.4, 0.3, 0.02, 0.52, -0.25, 0.5, -0.15, 0.25]], [0xff7a2a, [0.95, 0, 0.5, 0.36, -0.2, 0.3, -0.55, 0, -0.2, -0.26, 0.5, -0.32]], [0xfff4e8, [0.3, 0.3, -0.05, 0.28, 0, -0.28, 0.4, -0.3]], [0x12303c, [0.63, 0.08, 0.7, 0.14, 0.77, 0.08, 0.7, 0.02]]]
+    : [...nhcPair(d, [0, 0.34, 0.55, 0.78, 0.95, 0.72, 0.9, 0.46]), ...nhcPair(0xfff4e8, [0, 0.26, 0.9, 0.26, 0.86, -0.06, 0.45, -0.1]), [c, [-0.1, 0.6, 0.1, 0.6, 0.04, -1, -0.04, -1]], [0x12303c, nhcRing(6, 0.17).map((q, i) => (i % 2 ? q + 0.66 : q))]]);
   return L;
 }
 
@@ -250,34 +251,79 @@ function nhcWing(b: Batch, v: number, k: number) {
 // A Halo is a white ring 22 m across that stands astride a street on two posts, over the cameras, with a
 // creature or a flower of coloured glass in it. `lit` draws what shines after dark, a little proud.
 const NHC_HALO_R = 11, NHC_HALO_Y = 15.8;
-function nhcHalo(b: Batch, w: NhcWall, u: number, y: number, k: number, v: number, lit: boolean) {
-  const o = lit ? 0.1 * k : 0, R = NHC_HALO_R * k;
-  if (!lit) w.hoop(u, y, R - 1.3 * k, R, 0, NHC_WHITE, 24);
-  w.hoop(u, y, R - 0.95 * k, R - 0.4 * k, o + 0.04 * k, NHC_EDGES[v % 4], 24);
-  w.art([1, 0, 3, 2][v % 4], u, y, 8.6 * k, o + 0.06 * k - 0.6 * k, v, -1);
+function nhcHalo(w: NhcWall, u: number, y: number, v: number, lit: boolean) {
+  const o = lit ? 0.1 : 0, R = NHC_HALO_R;
+  if (!lit) w.hoop(u, y, R - 1.3, R, 0, NHC_WHITE, 24);
+  w.hoop(u, y, R - 0.95, R - 0.4, o + 0.04, NHC_EDGES[v % 4], 24);
+  w.art([1, 0, 3, 2][v % 4], u, y, 8.6, o + 0.06 - 0.6, v, -1);
 }
 function nhcHaloMark(b: Batch, half: number, v: number, lit: boolean) {
   const y = NHC_HALO_Y + NHC_HALO_R, foot = y - Math.sqrt(NHC_HALO_R ** 2 - half * half) + 0.4;
   nhcAcross(b, half, 1.3).forEach((w, i) => {
-    nhcHalo(b, w, half, y, 1, v, lit);
+    nhcHalo(w, half, y, v, lit);
     if (!lit && !i) for (let j = 0; j < 24; j++) for (const r of [NHC_HALO_R, NHC_HALO_R - 1.3]) { const P = (q: number, o: number) => w.at(half + Math.cos(q * Math.PI / 12) * r, y + Math.sin(q * Math.PI / 12) * r, o); const p = [P(j, 0), P(j + 1, 0), P(j + 1, -1.3), P(j, -1.3)]; if (r === NHC_HALO_R) p.reverse(); b.quad(p[0], p[1], p[2], p[3], 0xb4c8c8, -1); }
   });
   for (const k of [-1, 1]) if (lit) b.box(0, foot / 2 + 4, k * half, 0.68, 0.4, 0.68, NHC_EDGES[v % 4]); else b.box(0, foot / 2, k * half, 0.6, foot, 0.6, NHC_WHITE);
 }
 
+// What `draw` draws, k times as bright, which keeps an upright face's colours clear at noon, when the sun is overhead.
+function nhcBright(b: Batch, k: number, draw: (b: Batch) => void) { const q = new Batch(); draw(q); const m = q.take(); for (let i = 0; i < m.count * 9; i++) m.col[i] *= k; b.stamp(m, 0, 0, 0, 0); }
+// A great Halo stands on a plinth on the open ground past the end of a street, square to the street: the same ring,
+// 45 m across and 4 m deep and `up` m higher on its plinth, with its creature or flower cut from thick glass, the same from both sides.
+const NHC_GREAT_R = 22.5, NHC_GREAT_Y = 23.5, NHC_GREAT_RIM = 3.6, NHC_GREAT_T = 4;
+const NHC_GREAT_EDGES = [0xffc21f, 0xff5fa2, 0xff7a3c, 0xa8f05a];   // (colours that stand out against the sky)
+function nhcGreat(b: Batch, v: number, up: number, lit: boolean) {
+  const R = NHC_GREAT_R, r = R - NHC_GREAT_RIM, y = NHC_GREAT_Y + up, n = 32, edge = NHC_GREAT_EDGES[v % 4], kind = [1, 0, 3, 2][v % 4], o = lit ? 0.4 : 0;
+  const [w, back] = nhcAcross(b, R, 0), at = (a: number, q: number, t: number) => w.at(R + Math.cos(a) * q, y + Math.sin(a) * q, t);
+  for (const q of [w, back]) {
+    if (!lit) for (const a of [r, R - 0.9]) q.hoop(R, y, a, a + 0.9, NHC_GREAT_T / 2, NHC_WHITE, n);
+    q.hoop(R, y, r + 0.9, R - 0.9, NHC_GREAT_T / 2 + o, edge, n);
+  }
+  if (!lit) for (let i = 0; i < n; i++) for (const q of [R, r]) {
+    const a = i / n * 2 * Math.PI, e = (i + 1) / n * 2 * Math.PI, t = NHC_GREAT_T / 2, p = [at(a, q, t), at(e, q, t), at(e, q, -t), at(a, q, -t)];
+    if (q === R) p.reverse();
+    b.quad(p[0], p[1], p[2], p[3], 0xb4c8c8, -1);
+  }
+  // The creature reaches the ring all round it. A layer that lies over another is half a metre thicker, which keeps
+  // the two apart from hundreds of metres off.
+  const art = nhcArt(kind, v), k = r * 1.02 / Math.max(...art.flatMap(([, p]) => p.map((_, i) => (i % 2 ? 0 : Math.hypot(p[i], p[i + 1])))));
+  art.forEach(([c, p], i) => {
+    const t = 0.6 + 0.5 * (kind === 0 ? Math.floor(i / 8) : kind === 2 ? Math.max(0, i - 1) : i >> 1) + o, flip = p.map((q, j) => (j % 2 ? q : -q));
+    w.shape(R, y, k, t, p, c, -1); back.shape(R, y, k, t, flip, c, -1);
+    if (lit) return;
+    let area = 0; for (let j = 0; j < p.length; j += 2) { const m = (j + 2) % p.length; area += p[j] * p[m + 1] - p[m] * p[j + 1]; }
+    for (let j = 0; j < p.length; j += 2) {
+      const m = (j + 2) % p.length, P = (q: number, d: number) => w.at(R + p[q] * k, y + p[q + 1] * k, d), s = Math.sign(area), du = (p[m + 1] - p[j + 1]) * s, dy = (p[j] - p[m]) * s, face = [w.dx * du, dy, w.dz * du] as const, dark = shade(c, 0.72);
+      b.tri(...P(j, t), ...P(m, t), ...P(m, -t), dark, face); b.tri(...P(j, t), ...P(m, -t), ...P(j, -t), dark, face);
+    }
+  });
+  // The plinth, in two steps with a line of light round each, and leaves that rise from it along the ring.
+  for (const [hx, hz, y0, y1] of [[6.5, 15, -0.3, 1.6], [4.2, 12, 1.6, 4 + up]]) {
+    if (lit) for (let f = 0; f < 4; f++) { const q = nhcWall(b, { x0: -hx, x1: hx, z0: -hz, z1: hz }, f); q.q(0, q.len, y1 - 0.7, y1 - 0.25, 0.1, edge); }
+    else b.span(-hx, y0, -hz, hx, y1, hz, NHC_WHITE);
+  }
+  if (!lit) for (const q of [w, back]) for (const s of [1, -1]) [[6, 0, 11.5, 7], [9.5, 1, 15.5, 5]].forEach(([u, i, tip, h]) => q.shape(R, 3.8 + up, 1, 2.6 + i * 0.3, [s * (u - 2.4), 0, s * (u + 2.4), 0, s * (tip + 1.5), h * 0.7, s * (tip + 2.5), h * 1.5, s * (tip - 1.5), h], NHC_GREENS[i], -1));
+}
+
 function* nhcListed(plan: CityPlan, k: string): Generator<any> {
-  for (const l of [...plan.contents!.blocks.values(), ...plan.contents!.streets.values()]) for (const r of l) if (r.k === k) yield r;
+  const C = plan.contents!;
+  for (const l of [...C.blocks.values(), ...C.streets.values(), C.outskirts]) for (const r of l) if (r.k === k) yield r;
 }
 export const NHC_DRESS: CityDress = {
   draws: {
     nhcFront, nhcPic, nhcRoof, nhcArch, nhcLily, nhcHouse, nhcCase, nhcPylon,
     nhcHalo: (R: any, _g, s) => { for (const k of [-1, 1]) { pavementObstacle(0, k * R.half, 0.4); for (const w of nhcAcross(s, 0.4, 0.66)) { const q = new NhcWall(s, w.ax, w.az + k * R.half, w.dx, w.dz, w.len); for (let i = 0; i < 3; i++) q.shape(0.4, CURB_H + i * 1.9, 0.36, 0.1 + i % 2 * 0.05, [-1, 0, 1, 0.4, 0.8, 5.4, -0.8, 4.8], NHC_GREENS[i]); } } },
+    // (What a great Halo has of its own in the land's tile is the planting round its plinth.)
+    nhcGreat: (R: any, _g, s) => { for (const [x, z, r] of [[7.6, 5, 1.7], [7.4, 9, 1.4], [7.9, -2, 1.3], [7.5, -8, 1.8], [7.2, -13, 1.3], [4, 16.4, 1.8], [0, 16.8, 1.4], [3, -16.4, 1.5]]) for (const k of [1, -1]) s.ico(x * k, r * 0.4, z * k, r, NHC_GREENS[Math.round(r * 10 + R.v) % 3], 0.8); },
     nhcTree: (R: any, _g, s) => { pavementObstacle(0, 0, 0.4); const k = R.h * 0.4; overhead(-k, -k, k, k); nhcGlassTree(s, 0, 0, 0, R.h, R.v); },
   },
   trim: { lotBuilding: nhcLot, dock: nhcDock, stand: nhcStand },
   lamp: nhcLamp,
   markReach: 900,
-  marks: (plan) => [...nhcListed(plan, "nhcHalo")].map((r: Recipe & { half: number; v: number }, i) => ({ name: `halo ${i}`, at: r.at!, draw: (b: Batch) => nhcHaloMark(b, r.half, r.v, false), lights: (b: Batch) => nhcHaloMark(b, r.half, r.v, true) })),
+  marks: (plan) => [
+    ...[...nhcListed(plan, "nhcHalo")].map((r: Recipe & { half: number; v: number }, i) => ({ name: `halo ${i}`, at: r.at!, draw: (b: Batch) => nhcHaloMark(b, r.half, r.v, false), lights: (b: Batch) => nhcHaloMark(b, r.half, r.v, true) })),
+    ...[...nhcListed(plan, "nhcGreat")].map((r: Recipe & { v: number; up: number }, i) => ({ name: `great halo ${i}`, at: r.at!, draw: (b: Batch) => nhcBright(b, 1.6, (q) => nhcGreat(q, r.v, r.up, false)), lights: (b: Batch) => nhcGreat(b, r.v, r.up, true) })),
+  ],
   movers: (plan) => {
     const lines = [...nhcListed(plan, "nhcPylon")].filter((r) => r.line).map((r) => new MoverPath(Array.from({ length: r.line.length / 2 }, (_, i) => [r.line[i * 2], r.line[i * 2 + 1]] as [number, number])));
     const cabins = lines.flatMap((p) => Array.from({ length: Math.max(1, Math.floor(p.length / 48)) }, (_, i, l = Math.max(1, Math.floor(p.length / 48))) => ({ p, d: i * p.length / l })));
@@ -290,8 +336,7 @@ export const NHC_DRESS: CityDress = {
       } }; }),
     ].filter((m) => m.n);
   },
-  // Open water with green islands, wind turbines, and giants at both ends of the two ways that most of its
-  // streets run: glass trees, a glasshouse dome with a flower in it, and Halos, up to 150 m tall.
+  // Open water with low green islands.
   backdrop(b, B) {
     B.fog();
     for (let i = 0; i < 40; i++) {
@@ -300,24 +345,5 @@ export const NHC_DRESS: CityDress = {
       b.quad(P(i, -4, 90), P(i + 1, -4, 90), P(i + 1, 9, 90), P(i, 9, 90), i % 2 ? 0x3f9fb4 : 0x4aacbe, -1);
       b.quad(P(i, 8, 80), P(i + 1, 8, 80), P(i + 1, hill((i + 1) % 40), 80), P(i, hill(i), 80), B.haze(0x3f9a5a, 0.25), -1);
     }
-    const put = (a: number, draw: (to: Batch, lit: boolean) => void) => { const [x, z] = B.at(a, B.R + 20), r = Math.PI / 2 - a; for (const lit of [false, true]) { const p = new Batch(); draw(p, lit); (lit ? B.glow : b).stamp(p.take(), x, 4, z, r, 0xffffff, false); } };
-    [270, 260, 281, 180, 190, 170, 90, 100, 80, 0, 350, 11].forEach((deg, i) => put(deg * Math.PI / 180, (p, lit) => {
-      const w = new NhcWall(p, 70, 0, -1, 0, 140), v = i;   // (facing the town, local -z)
-      if (i % 3 === 0) { if (!lit) { w.q(64, 67, 0, 30, -1, 0xb8ccd0); w.q(73, 76, 0, 30, -1, 0xb8ccd0); } nhcHalo(p, w, 70, 78, 5, v, lit); }
-      else if (i % 3 === 1) for (const [x, h] of [[-34, 96], [0, 134], [32, 80]]) nhcGiantTree(p, x, h, v, lit);
-      else {
-        if (!lit) for (let j = 0; j < 10; j++) w.shape(70, 0, 62, 0, [0, 0, ...[j, j + 1].flatMap((m) => [Math.cos(m * Math.PI / 10), Math.sin(m * Math.PI / 10)])], j % 2 ? 0x7fc4c8 : 0x9fd8d4, -1);
-        for (let j = 0; j <= 10; j++) { const a = j / 10 * Math.PI, e = 0.015; w.shape(70, 0, 63, 0.5, [0, 0, Math.cos(a - e), Math.sin(a - e), Math.cos(a + e), Math.sin(a + e)], lit ? 0x58b8b0 : 0xe4eeec, -1); }
-        w.art(0, 70, 34, 27, 1, v, -1);
-      }
-    }));
-    for (let i = 0; i < 9; i++) put(0.5 + i * 0.69, (p, lit) => { const w = new NhcWall(p, 40, 0, -1, 0, 80); if (lit) { w.q(38.5, 41.5, 92, 95, 2, 0xff5a4a); return; } w.shape(40, 0, 1, 0, [-1.6, 0, 1.6, 0, 1, 92, -1, 92], 0xdce6e8, -1); for (let k = 0; k < 3; k++) { const a = i + k * 2.094; w.shape(40, 92, 40, 1, [0, 0, Math.cos(a - 0.12) * 0.3, Math.sin(a - 0.12) * 0.3, Math.cos(a), Math.sin(a)], 0xe8f0f0, -1); } });
   },
 };
-// A glass tree on the skyline, flat, its bowl up at h.
-function nhcGiantTree(b: Batch, x: number, h: number, v: number, lit: boolean) {
-  const w = new NhcWall(b, x + 60, 0, -1, 0, 120), R = h * 0.34, c = NHC_HUES[(v + (x > 0 ? 1 : x < 0 ? 2 : 0)) % 6];
-  if (!lit) { w.shape(60, 0, 1, 0, [-h * 0.06, 0, h * 0.06, 0, h * 0.025, h * 0.75, -h * 0.025, h * 0.75], 0xdce8e6, -1); w.shape(60, h * 0.08, 1, 1, [-h * 0.09, 0, h * 0.09, 0, 0, h * 0.5], 0x3f9a58, -1); }
-  for (let i = 0; i < 7; i++) { const a = (i - 3) * 0.36, P = (q: number, k: number) => [Math.sin(a + q) * R * k, Math.cos(a + q) * R * k * 0.75]; w.shape(60, h * 0.68, 1, 2, [0, 0, ...P(-0.16, 0.7), ...P(0, 1.25), ...P(0.16, 0.7)], i % 2 ? c : 0x7fe8c8, -1); }
-  w.shape(60, h * 0.68, R * 0.42, 3, nhcRing(8, 1), 0x58e0a0, -1);
-}

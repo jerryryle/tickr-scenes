@@ -9,7 +9,6 @@ import { frontRect, standBox } from "../../src/citykit.ts";
 import type { DockLayout, StandLayout } from "../../src/facilities.ts";
 import { frameApply } from "../../src/placed.ts";
 import { frontPt } from "../../src/shapes.ts";
-import { GRY_MARKS } from "../../src/city-port/gray-haven-dress.ts";
 import { GRY_ON } from "../../src/city-port/gray-haven-art.ts";
 
 const D = await dresser("port-gray-haven"), G = D.G, cm = (v: number) => Math.round(v * 100) / 100;
@@ -43,21 +42,12 @@ const gryFacing = (ids: number[], A: ReturnType<typeof gryAhead>) => A.filter((p
 }
 D.scenic([...gryMarket, ...gryBones]);
 const U = D.use();   // (after the scenic streets, which change the routes)
+const gryTall: [number, number, number][] = [];   // what stands on the ground here: where, and its radius
 {
   const A = gryAhead(), ids = [...gryBones], visits: [number, number][][] = [[]];
   U.pts.forEach((p, i) => { const q = U.pts[i - 1]; if (q && Math.hypot(p[0] - q[0], p[1] - q[1]) > 60) visits.push([]); visits[visits.length - 1].push([p[0], p[1]]); });
   const on = visits.filter((l) => l.some(([x, z]) => ids.some((id) => Math.hypot(gryMid(id).x - x, gryMid(id).z - z) < 25))).length;
   console.log(`Whalebone Walk: ${[...new Set(ids.map((id) => D.streets[id].name))].join(", ")}, ${ids.map((id) => `${Math.round(gryMid(id).x)},${Math.round(gryMid(id).z)}`).join(" ")}; ahead for ${(100 * gryFacing(ids, A) / A.length).toFixed(1)}% of the driving, and ${on} of ${visits.length} visits drive it`);
-}
-
-// ---- the landmarks ------------------------------------------------------------------------------
-// Each stands on a lawn or a flat roof, clear of the streets, the water and everything else that stands.
-const GRY_FOOT = { light: 5 }, gryTall: [number, number, number][] = [];
-for (const m of GRY_MARKS) {
-  const r = GRY_FOOT[m.name], b = G.blockAt(m.x, m.z), ring = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((k) => [0.5, 1].map((q) => [m.x + Math.cos(k * Math.PI / 4) * r * q, m.z + Math.sin(k * Math.PI / 4) * r * q]));
-  const bad = !b || !!b.water || ring.some(([x, z]) => { const q = G.blockAt(x, z); return !q || q.id !== b.id || (m.y ? Math.abs(D.topAt(x, z) - m.y) > 0.2 : false); });
-  if (bad) throw new Error(`the ${m.name} at ${m.x}, ${m.z} does not stand on one lawn or one flat roof`);
-  gryTall.push([m.x, m.z, r + 1]);
 }
 
 // ---- the walls ----------------------------------------------------------------------------------

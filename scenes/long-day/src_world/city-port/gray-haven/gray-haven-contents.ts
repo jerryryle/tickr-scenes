@@ -9064,6 +9064,7 @@ export const CONTENTS_PORT_GRAY_HAVEN: CityFileContents = {
     ],
     278: [
       ["lamp", 0, [7, 1], 49, 15.6, 49, 14],
+      ["gryStack", [466, 84, 0], [7, 1], 8, 9.4],
     ],
     279: [
       ["lamp", 0, [8, 1], 28, 2.4, 28, 4],
@@ -9245,7 +9246,6 @@ export const CONTENTS_PORT_GRAY_HAVEN: CityFileContents = {
     302: [
       ["lamp", 0, [7, 2], 49, 15.6, 49, 14],
       ["tree", 0, [7, 2], 46.5, 16.4, 6.8, 1.78, 0, 0, null, null, true],
-      ["gryStack", [466, 114, 0], [7, 1], 8, 9.4],
     ],
     303: [
       ["lamp", 0, [8, 2], 28, 2.4, 28, 4],

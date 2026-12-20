@@ -118,14 +118,14 @@ export class SeaLife {
       return Math.atan2(-dz, dx);
     };
     const lo = (ew ? O.Z0 : O.X0) - SEA_ALONG, span = (ew ? O.Z1 - O.Z0 : O.X1 - O.X0) + 2 * SEA_ALONG;
-    // The lighthouse first: the boats keep clear of its rock.
-    const light = this.lighthouse(plan, at), LP = { x: 0, z: 0 };
+    // The lighthouse first: the boats keep clear of its rock. (A city's marks may draw it: citydress.ts.)
+    const { t: light, out: lightOut } = CITY_DRESS[plan.style.city ?? ""]?.sea?.lighthouse?.mark ?? { t: this.lighthouse(plan, at), out: LIGHT_OUT }, LP = { x: 0, z: 0 };
     yield;
-    at(light, LIGHT_OUT, LP);
+    at(light, lightOut, LP);
     // (Out round it: further out the nearer its point along the coast.)
     // (And off a sea cliff's foot and the rocks there: seacliff.ts.)
     const cliff = seaCliff(plan), off = (o: number) => (cliff ? Math.max(CLIFF_OFF, o) : o);
-    const clearOut = (t: number, o: number) => off(o) + Math.max(0, LIGHT_OUT + 30 - o) * (1 - seaStep(40, 110, Math.abs(t - light)));
+    const clearOut = (t: number, o: number) => off(o) + Math.max(0, lightOut + 30 - o) * (1 - seaStep(40, 110, Math.abs(t - light)));
     // Cruising along the coast and back, out of sight at either end before it turns.
     const cruise = (i: number, kind: BoatKind, v: number, o0: number, scale = 1) => {
       const dir = h(i * 7 + 1) < 0.5 ? 1 : -1, ph = h(i * 7 + 2) * span, sway = 8 + 14 * h(i * 7 + 3), w = 0.02 + 0.03 * h(i * 7 + 4), w0 = h(i * 7 + 5) * 6;

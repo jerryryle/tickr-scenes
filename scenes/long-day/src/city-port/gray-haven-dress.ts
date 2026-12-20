@@ -3,7 +3,6 @@
 // Every top-level name starts with "gry", "GRY" or "Gry", since the build joins all modules in one scope.
 import type { CityDress } from "../citydress.ts";
 import type { MoverPose } from "../citymovers.ts";
-import { moverBeam } from "../citymovers.ts";
 import { DOOR_SPOTS, FACE_OF, frontRect } from "../citykit.ts";
 import type { CityPlan } from "../cityplan.ts";
 import { cityString } from "../citystrings.ts";
@@ -126,15 +125,53 @@ function gryMast(s: Batch, z: number, h: number) {
 }
 
 // ---- the landmark -------------------------------------------------------------------------------
-// (It stands on a flat roof, which the dressing script checks: tools/dress/port-gray-haven.ts GRY_FOOT.)
-export const GRY_MARKS: { name: "light"; x: number; z: number; y: number; rot: number }[] = [
-  { name: "light", x: 468, z: 89, y: 9.5, rot: 0 },
-];
-const GRY_BEAM = 34;
-function gryTower(b: Batch, lit: boolean) {
-  if (lit) { b.cyl(0, GRY_BEAM, 0, 1.7, 3.2, 0xfff0b0, 10); for (const [y, r] of [[8, 3.75], [17, 3.3], [26, 2.85]]) for (let i = 0; i < 4; i++) b.box(Math.sin(i * 1.571) * r, y, Math.cos(i * 1.571) * r, 1, 1.8, 1, 0xffc860); return; }
-  for (let i = 0; i < 5; i++) b.lathe(`gryTower${i}`, [[1, 0], [0.9 + i * 0.002, 1]], 0, i * 6.2, 0, 4.1 - i * 0.4, 6.2, i % 2 ? 0xc0442e : GRY_WHITE, 16);
-  b.cyl(0, 31.4, 0, 3.2, 0.7, GRY_TAR, 14); b.tubeSeg(0, 32.6, 0, 3.1, 0.2, GRY_WHITE, 14); b.cyl(0, GRY_BEAM, 0, 1.6, 4.4, 0xcfe8ea, 10); b.cone(0, 37.6, 0, 2.5, 2.8, 0xc0442e, 12); b.cyl(0, 39.6, 0, 0.12, 1.6, GRY_TAR, 4);
+// The lighthouse stands in the sea off the town's north-west corner, beside the road in, on a round stone pier
+// among rocks. Its lantern is GRY_LAMP m up, and its two beams reach GRY_REACH m and go round once in GRY_TURN s.
+type GryEye = { x: number; y: number; z: number };
+const GRY_LIGHT = { x: -690, z: -688 }, GRY_LAMP = 33, GRY_REACH = 260, GRY_TURN = 13;
+const gryShaft = (u: number) => 2.9 + 2.3 * (1 - u) ** 2.2;   // (the tower's radius, u of the way up its 26 m)
+function gryTower(b: Batch) {
+  for (const [x, z, r, c] of [[-5, 5, 6.5, 0x6d6a64], [6, 3, 5.5, 0x7a766e], [1, -7, 6, 0x64625e], [-9, -3, 3.6, 0x7a766e], [10, -4, 3, 0x6d6a64], [4, 10, 2.8, 0x64625e]]) b.ico(x, -1.6, z, r, c, 0.5, x);
+  b.cyl(0, 0.2, 0, 7, 4.2, 0x8f918c, 16); b.cyl(0, 2.4, 0, 7.4, 0.5, 0xb4b4ac, 16);
+  for (let i = 0; i < 4; i++) b.box(0, 1.6 - i * 0.9, 7.5 + i * 0.8, 2.6, 0.9, 1.4, 0xa4a59f);   // (steps down to the water)
+  for (let i = 0; i < 5; i++) {
+    const r0 = gryShaft(i / 5), at = [0, 0.5, 1].map((k) => [gryShaft((i + k) / 5) / r0, k] as [number, number]);
+    b.lathe(`gryShaft${i}`, at, 0, 2.6 + i * 5.2, 0, r0, 5.2, i % 2 ? 0xb8402c : GRY_WHITE, 20);
+  }
+  b.lathe("gryCorbel", [[0.68, 0], [0.8, 0.6], [1, 1]], 0, 28.2, 0, 4.3, 1.4, GRY_WHITE, 16); b.cyl(0, 29.8, 0, 4.5, 0.4, GRY_TAR, 16);
+  for (let i = 0; i < 10; i++) b.box(Math.sin(i * 0.628) * 4.25, 30.6, Math.cos(i * 0.628) * 4.25, 0.14, 1.2, 0.14, GRY_TAR);
+  b.tubeSeg(0, 31.15, 0, 4.3, 0.18, GRY_TAR, 16);
+  b.cyl(0, 30.6, 0, 2.7, 1.3, GRY_WHITE, 12); b.cyl(0, GRY_LAMP, 0, 2.2, 3.6, 0xa8c8d0, 12);
+  for (let i = 0; i < 6; i++) b.box(Math.sin(i * 1.047) * 2.3, GRY_LAMP, Math.cos(i * 1.047) * 2.3, 0.22, 3.6, 0.22, GRY_TAR);
+  b.cyl(0, 34.9, 0, 2.9, 0.4, 0x8c3222, 16); b.lathe("gryDome", [[1, 0], [0.9, 0.4], [0.62, 0.78], [0.2, 0.98], [0, 1]], 0, 35.1, 0, 2.7, 2.3, 0xb8402c, 16);
+  b.ico(0, 37.7, 0, 0.5, GRY_TAR); b.cyl(0, 38.8, 0, 0.09, 2, GRY_TAR, 4);
+  b.box(0, 4.2, gryShaft(0.03) - 0.2, 1.9, 3.4, 0.8, GRY_WHITE); b.box(0, 4, gryShaft(0.03) + 0.2, 1.3, 2.6, 0.16, GRY_TAR);   // (the keeper's door)
+  gryPanes(b, 0.8, 0x2c3a44);
+}
+// The windows up the tower, over the door and to either side of it in turn.
+function gryPanes(b: Batch, w: number, c: number) {
+  for (const [y, a] of [[10, 0], [10, 1.9], [15, -0.7], [15, -2.5], [20, 0.5], [20, 2.3], [25, -0.3], [25, -2.1]]) { const r = gryShaft((y - 2.6) / 26); b.box(Math.sin(a) * r, y, Math.cos(a) * r, w, 1.7 * w / 0.8, 0.5, c, a); }
+}
+// A beam is one sheet along +x, which its pose turns about its axis to face the camera. It is brightest along its
+// middle and fades to nothing at its sides and along its length.
+function gryBeam(b: Batch) {
+  const p = new Batch(), N = 14, K = 12, half = (u: number) => 2 + 17 * u;
+  const P = (i: number, k: number): GryP => { const u = (i / N) ** 1.5; return [u * GRY_REACH, (k / K * 2 - 1) * half(u), 0]; };
+  for (let i = 0; i < N; i++) for (let k = 0; k < K; k++) gryFour(p, 0xffffff, P(i, k), P(i + 1, k), P(i + 1, k + 1), P(i, k + 1), [0, 0, 1]);
+  gryShine(b, p, (x, r) => { const u = x / GRY_REACH, v = r / half(u); return Math.max(0, 1 - v * v) ** 1.5 * (1 - u) / (1 + 0.6 * u); });
+}
+// What `p` holds, in the lamp's colour, each corner as bright to the eye (0 to 1) as `light` has it, x m along and r m off
+// the axis.
+function gryShine(b: Batch, p: Batch, light: (x: number, r: number) => number) {
+  const m = p.take();
+  for (let o = 0; o < m.count * 3; o += 3) { const k = light(m.pos[o], Math.hypot(m.pos[o + 1], m.pos[o + 2])) ** 2.2; m.col[o] = k; m.col[o + 1] = k * 0.84; m.col[o + 2] = k * 0.5; }
+  b.stamp(m, 0, 0, 0, 0);
+}
+// The glow round the lantern, a disc facing +x.
+function gryGlare(b: Batch) {
+  const p = new Batch(), R = [0, 0.1, 0.2, 0.3, 0.45, 0.6, 0.8, 1].map((k) => k * 12), P = (a: number, r: number): GryP => [0, Math.cos(a * Math.PI / 10) * r, Math.sin(a * Math.PI / 10) * r];
+  for (let i = 1; i < R.length; i++) for (let a = 0; a < 20; a++) gryFour(p, 0xffffff, P(a, R[i - 1]), P(a + 1, R[i - 1]), P(a + 1, R[i]), P(a, R[i]), [1, 0, 0]);
+  gryShine(b, p, (_x, r) => 0.95 * Math.max(0, 1 - r / 12) ** 1.5);
 }
 // The pieces of the dressing script that a mover stands on, one kind at a time.
 const gryOwn = (plan: CityPlan, k: string): Recipe[] => [...(plan.contents?.tiles.values() ?? [])].flat().filter((r) => r.k === k);
@@ -289,12 +326,12 @@ export const GRY_DRESS: CityDress = {
     }, x, CURB_H, z, rot);
   },
   markReach: 620,
-  marks: () => GRY_MARKS.map((m) => {
-    const up = (lit: boolean) => (b: Batch) => { const n0 = b.mark(); gryTower(b, lit); b.liftFrom(n0, m.y); };
-    return { name: m.name, at: [m.x, m.z, m.rot] as [number, number, number], draw: up(false), lights: up(true) };
-  }),
+  marks: () => [{ name: "light", at: [GRY_LIGHT.x, GRY_LIGHT.z, 0.5], atSea: true, draw: gryTower, lights(b) {
+    b.cyl(0, GRY_LAMP, 0, 2.24, 3.3, 0xfff0b8, 12); gryPanes(b, 0.84, 0xffc860); b.box(0, 6.5, gryShaft(0.1) + 0.5, 0.7, 0.7, 0.7, 0xffd890);
+  } }],
+  sea: { lighthouse: { mark: { t: GRY_LIGHT.x, out: 94 } } },
   movers(plan) {
-    const buoys = gryOwn(plan, "gryBuoy"), light = GRY_MARKS.find((m) => m.name === "light");
+    const buoys = gryOwn(plan, "gryBuoy"), lamp = (p: MoverPose) => { p.x = GRY_LIGHT.x; p.z = GRY_LIGHT.z; p.y = GRY_LAMP; }, turn = Math.PI * 2 / GRY_TURN;
     return [
       // The buoys rock on their feet as if afloat.
       ...[0, 1, 2].map((c) => { const l = buoys.filter((r) => (r.v as number) % 3 === c), col = [0xe8452c, 0x2fa878, 0xffc81e][c]; return { n: l.length, reach: 150,
@@ -304,32 +341,22 @@ export const GRY_DRESS: CityDress = {
           b.box(0, 2.5, 0, 0.6, 0.1, 0.6, GRY_WHITE); gryLit(b, () => gryBead(b, 0, 2.95, 0, 0.36, 0.84, [0xff6a50, 0x6affb8, 0xffe890][c]));
         },
         pose(t: number, i: number, p: MoverPose) { const r = l[i], a = i * 1.7 + c; p.x = r.at![0]; p.z = r.at![1]; p.y = CURB_H + 0.12; p.yaw = r.at![2]; p.roll = Math.sin(t * 1.5 + a) * 0.13; p.pitch = Math.sin(t * 1.15 + a * 2) * 0.1; } }; }).filter((m) => m.n),
-      // The Harbour Light's two beams go round once in 14 s after dark.
-      ...(light ? [{ n: 2, beam: true, draw: (b: Batch) => moverBeam(b, 170, 1.1, 9, 0xfff0c0), pose(t: number, i: number, p: MoverPose) { p.x = light.x; p.z = light.z; p.y = light.y + GRY_BEAM; p.pitch = -Math.PI / 2 + 0.05; p.yaw = t * Math.PI * 2 / 14 + i * Math.PI; } }] : []),
+      // The lighthouse's two opposite beams, and the glare round its lantern, which swells as either swings past the camera.
+      { n: 2, beam: true, draw: gryBeam, pose(t: number, i: number, p: MoverPose, eye: GryEye) { lamp(p); p.yaw = t * turn + i * Math.PI; p.roll = Math.atan2(p.y - eye.y, (eye.x - p.x) * Math.sin(p.yaw) + (eye.z - p.z) * Math.cos(p.yaw)); } },
+      { beam: true, draw: gryGlare, pose(t: number, _i: number, p: MoverPose, eye: GryEye) { lamp(p); p.yaw = Math.atan2(p.z - eye.z, eye.x - p.x); p.scale = 0.7 + 1.3 * Math.abs(Math.cos(t * turn - p.yaw)) ** 60; } },
     ];
   },
   smoke: (plan) => gryOwn(plan, "gryStack").map((r) => ({ x: r.at![0], y: (r.y as number) + (r.h as number) + 0.6, z: r.at![1], size: 0.9, c: 0xd4d8da })),
-  // A lighthouse, a whale's tail and a trawler stand in the mist beyond the town, one each where its streets meet
-  // the horizon to the west, the south and the north. A low headland and a line of masts lie behind them.
+  // A low headland lies in the mist all round, with a paler bank of mist before it.
   backdrop(b, B) {
     B.fog();
-    const put = (deg: number, y: number, k: number, c: number, draw: (q: Batch) => void) => {
-      const p = new Batch(), g = new Batch(), a = deg * Math.PI / 180, [x, z] = B.at(a, B.R + 30), r = Math.PI / 2 - a;
-      draw(p); const m = p.take(); for (let i = 0; i < m.count * 3; i++) m.pos[i] *= k;
-      g.stamp(m, x, y, z, r, 0xffffff, true); B.glow.stamp(g.take((i) => m.aux?.[i * 9 + 2] === GRY_GLOW), 0, 0, 0, 0, 0xffffff, false);
-      for (let j = 0; j < m.count * 3; j += 3) for (let e = j; e < j + 3; e++) m.col[e] *= (0.76 + 0.2 * m.nrm[j + 1] + 0.12 * m.nrm[j]) * c;
-      b.stamp(m, x, y, z, r, 0xffffff, false);
-    };
-    put(180, 6, 2.9, 1, (q) => { gryTower(q, false); q.aux.set(0, 0, GRY_GLOW); q.box(0, 34, -0.2, 4.4, 3.4, 4.4, 0xffe890); for (const k of [-1, 1]) q.tri(0, 34, -1, k * 30, 39, -1, k * 30, 30, -1, 0xc8b06a, [0, 0, -1], true); });
-    put(90, 0, 62, 1, (q) => { gryPaint(q, 16, 0, 0.75, 0, 1); });
-    put(270, 0, 66, 1, (q) => { gryPaint(q, 6, 0, 0.72, 0, 1); });
-    const hill = B.haze(0x6f8088, 0.35), mist = B.haze(0xc4d0d4, 0.5);
-    B.ridge(14, 46, 0x6f8088, B.R + 220);
-    for (let i = 0; i < 64; i++) {   // masts, each with its lamp, over a bank of mist
-      const a = (i + B.rnd() * 0.7) / 64 * Math.PI * 2, [x, z] = B.at(a, B.R + 90), h = 34 + B.rnd() * 34, [x1, z1] = B.at(a + 0.012, B.R + 90);
-      b.box(x, h / 2, z, 1.8, h, 1.8, hill); for (const q of [b, B.glow]) q.box(x, h + 2, z, 4, 4, 4, i % 3 ? 0xd8b060 : 0x58b890);
-      b.tri(x, h * 0.95, z, x, h * 0.3, z, x1, h * 0.3, z1, B.haze([0xc8603c, 0xd8d0bc, 0x4a8490][i % 3], 0.3), [-x, 0, -z]);
-    }
-    for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2, [x, z] = B.at(a, B.R - 20); b.box(x, 4 + (i % 3) * 2, z, 152, 8 + (i % 3) * 4, 4, mist, -a + Math.PI / 2); }
+    B.ridge(10, 40, 0x6f8088, B.R + 220);
+    B.ridge(5, 13, 0xc4d0d4, B.R - 20);
+    // One tanker lies far out to the north, over the sea: a long low hull, its house and funnel aft, two masts.
+    const [x, z] = B.at(4.5, B.R - 60), yaw = Math.PI / 2 - 4.5, hull = B.haze(0x4e5a66, 0.35), house = B.haze(0xe4e6e2, 0.3), mast = B.haze(0x5a6670, 0.4);
+    const part = (q: Batch, u: number, y: number, w: number, h: number, d: number, c: number) => q.box(x + Math.cos(yaw) * u, y, z - Math.sin(yaw) * u, w, h, d, c, yaw);
+    part(b, 0, 7, 128, 8, 18, hull); part(b, 66, 8.5, 10, 5, 10, hull); part(b, -48, 18, 18, 15, 16, house); part(b, -48, 26, 12, 3, 18, house); part(b, -60, 18, 6, 13, 8, B.haze(0xa8503c, 0.35));
+    part(b, 12, 18, 1.6, 15, 1.6, mast); part(b, 58, 17, 1.6, 13, 1.6, mast); part(b, 0, 12, 90, 2, 6, mast);
+    part(B.glow, -48, 20, 13, 2, 17, 0x8a7448); part(B.glow, 58, 25, 2.4, 2.4, 2.4, 0xb0a888); part(B.glow, -48, 30, 2.4, 2.4, 2.4, 0xb0a888);
   },
 };

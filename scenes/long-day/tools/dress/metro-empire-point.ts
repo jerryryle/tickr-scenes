@@ -11,18 +11,33 @@ const at = (r: Recipe) => r.at as [number, number, number];
 
 // The sides of a rectangle that face a street, and the kerb doors and the blade signs' posts on them.
 // (A side's corners run as facadeBox's do, and u along it from the first.)
+type Door = { side: number; a: number; n: number; half: number; h: number; y?: number } | null;
+const kerbDoorsOf = (b: DressBlock) => ((D.file.blocks[D.blocks.indexOf(b)] as any).doors ?? []) as Door[];
 const corner = ([x0, z0, x1, z1]: number[], f: number) => { const c = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]]; return [c[f], c[(f + 1) % 4]]; };
 function fronts(b: DressBlock, r: Recipe, reach: number) {
   const R = r.rect as number[], f = [60 - R[3], 60 - R[2], R[1] - 18, R[0] - 18].flatMap((gap, i) => gap < reach ? [i] : []), d: number[] = [], posts: number[] = [];
-  const doors = (D.file.blocks[D.blocks.indexOf(b)] as any).doors as ({ side: number; a: number; n: number; half: number; y?: number } | null)[] | undefined;
+  const doors = kerbDoorsOf(b);
   const on = (x: number, z: number, near: number, put: (side: number, u: number) => void) => {
     for (const side of f) { const [[ax, az], [bx, bz]] = corner(R, side), L = Math.hypot(bx - ax, bz - az), u = ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L, o = Math.abs((x - ax) * (bz - az) - (z - az) * (bx - ax)) / L; if (o < near && u > -0.5 && u < L + 0.5) put(side, Math.round(u * 100) / 100); }
   };
-  for (const q of doors ?? []) if (q && !q.y) on(...frontPt(q.side, q.a, q.n), 0.5, (side, u) => d.push(side, u, q.half));
+  for (const q of doors) if (q && !q.y) on(...frontPt(q.side, q.a, q.n), 0.5, (side, u) => d.push(side, u, q.half));
   if (b.recipes.some((q) => q.k === "bladeSigns")) for (let side = 0; side < 4; side++) on(...frontPt(side, BLADE_A, -0.25), 2.6, (g, u) => posts.push(g, u));
   return { f, ...(d.length ? { d } : {}), ...(posts.length ? { b: posts } : {}) };
 }
 const into = (r: Recipe, k: string, fields: Record<string, unknown>) => { for (const q of Object.keys(r)) if (q !== "at" && q !== "t") delete r[q]; Object.assign(r, { k, ...fields }); };
+
+// ---- the grand buildings -------------------------------------------------------------------------
+// The Sunburst, the Ziggurat and the Torch, each in place of a block's shops, with its deliveries at the same kerb
+// doors. Of 40 visits 19, 12 and 10 drove past them. They stand 250 m or more from each other, and the nearest
+// spire is 108 m from one.
+const GRAND: [x: number, z: number][] = [[519, -141], [279, -321], [99, -141]];
+const grand = GRAND.map(([x, z], v) => {
+  const b = D.blockAt(x, z)!, rects = b.recipes.filter((r) => r.k === "shop").map((r) => r.rect as number[]), r = b.recipes.find((q) => q.k === "shop")!;
+  r.rect = [0, 1, 2, 3].map((i) => (i < 2 ? Math.min : Math.max)(...rects.map((q) => q[i])));
+  into(r, "empGrand", { rect: r.rect, d: fronts(b, r, 0.5).d, v });
+  b.recipes = b.recipes.filter((q) => q === r || !["shop", "bladeSigns", "parkingLot", "billboard"].includes(q.k));
+  return b;
+});
 
 // ---- buildings ----------------------------------------------------------------------------------
 for (const b of D.blocks) {
@@ -64,12 +79,12 @@ for (const b of D.blocks) for (const r of b.recipes) {
 
 // The doors stay where the stock walls had them: the piers and canopies are laid out round them, and
 // each is listed as a placed door, as a row house's is, since a pier would otherwise end the wall it is
-// looked for in (tools/doorprobe.ts).
-D.blocks.forEach((b, i) => {
-  if (!b.recipes.some((r) => /^emp(Shop|Court|Tower)$/.test(r.k))) return;
+// looked for in (tools/doorprobe.ts). A grand building's keep the height of the shops' doors they stand in place of.
+for (const b of D.blocks) {
+  if (!b.recipes.some((r) => /^emp(Shop|Court|Tower|Grand)$/.test(r.k))) continue;
   const placed = new Set(b.recipes.filter((r) => r.k === "doorSpot").map((r) => r.side));
-  for (const q of ((D.file.blocks[i] as any).doors ?? []) as ({ side: number; a: number; n: number; y?: number } | null)[]) if (q && !q.y && !placed.has(q.side)) D.addToBlock(b.id, "doorSpot", [b.x, b.z, 0], { side: q.side, a: q.a, n: q.n });
-});
+  for (const q of kerbDoorsOf(b)) if (q && !q.y && !placed.has(q.side)) D.addToBlock(b.id, "doorSpot", [b.x, b.z, 0], { side: q.side, a: q.a, n: q.n, ...(grand.includes(b) ? { h: q.h } : {}) });
+}
 
 // ---- streets ------------------------------------------------------------------------------------
 // A sun in every junction of four arms, and gates across the streets the truck drives most.

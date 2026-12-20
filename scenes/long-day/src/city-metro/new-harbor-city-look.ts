@@ -30,6 +30,7 @@ export const NHC_FIELDS: Record<string, string[]> = {
   nhcRoof: ["side"],            // the planting on a garage's parapets
   nhcArch: ["half", "v"],       // a planted arch across a street, its feet `half` either side of the middle
   nhcHalo: ["half", "v"],       // the feet of a Halo, which is a landmark (new-harbor-city-dress.ts nhcRing)
+  nhcGreat: ["v", "up"],        // the planting round a great Halo's plinth, which is `up` m taller than the others', past the end of a street; the Halo is a landmark (new-harbor-city-dress.ts nhcGreat)
   nhcLily: ["v"],               // a water lily laid in a junction
   nhcHouse: ["v"],              // a small glasshouse in a park
   nhcCase: ["v"],               // two pictures in a glass case on a pavement

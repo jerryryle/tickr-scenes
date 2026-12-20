@@ -19,7 +19,7 @@ D.edit((r, { street }) => { if (street && r.k === "tree") { const t = r.t as [nu
 
 // The sides of a rectangle that face a street, and the kerb doors, the blade signs' posts and the street
 // trees along them. (A side's corners run as facadeBox's do, and u along it from the first.)
-type Door = { side: number; a: number; n: number; half: number; y?: number } | null;
+type Door = { side: number; a: number; n: number; half: number; h: number; y?: number } | null;
 const kerbDoorsOf = (b: DressBlock) => ((D.file.blocks[D.blocks.indexOf(b)] as any).doors ?? []) as Door[];
 const corner = ([x0, z0, x1, z1]: number[], f: number) => { const c = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]]; return [c[f], c[(f + 1) % 4]]; };
 function fronts(b: DressBlock, r: Recipe, reach: number) {
@@ -37,6 +37,19 @@ const originOf = (b: DressBlock): Place => [Math.floor(b.x / BLOCK) * BLOCK, Mat
 // The side of a row house's box at the low or high end of its row.
 const endOf = (side: number, hi: number) => { const [ax, az] = frontPt(side, 10, 0), [bx, bz] = frontPt(side, 50, 0), k = hi ? 1 : -1, dx = Math.sign(Math.round(bx - ax)) * k, dz = Math.sign(Math.round(bz - az)) * k; return dz > 0 ? 0 : dx > 0 ? 1 : dz < 0 ? 2 : 3; };
 const into = (r: Recipe, k: string, fields: Record<string, unknown>) => { for (const q of Object.keys(r)) if (q !== "at" && q !== "t") delete r[q]; Object.assign(r, { k, ...fields }); };
+
+// ---- the halls ----------------------------------------------------------------------------------
+// Each of the three grand halls fills a whole block in place of the stock buildings there, and takes its
+// deliveries at the kerb as they did. Their blocks are the downtown and commercial ones, 180 m or more apart, that
+// together the most visits drove past: 13, 8 and 9 of 40, and 25 of them past at least one.
+const halls = [[-201, -501], [-141, -21], [219, -261]].map(([x, z]) => D.blockAt(x, z)!), atHall = (x: number, z: number) => halls.some((h) => Math.abs(h.x - x) < 40 && Math.abs(h.z - z) < 40);
+halls.forEach((b, kind) => {
+  const old = b.recipes.filter((r) => r.k === "shop" || r.k === "podiumTower"), rects = old.map((r) => r.rect as number[]), r = old[0];
+  r.rect = [0, 1, 2, 3].map((i) => (i < 2 ? Math.min : Math.max)(...rects.map((q) => q[i]))); into(r, "mheHall", { rect: r.rect, d: fronts(b, r, 0.7).d, kind });
+  b.recipes = b.recipes.filter((q) => q === r || !["shop", "podiumTower", "bladeSigns", "billboard", "antenna"].includes(q.k));
+});
+// (No street tree stands before a hall: its eaves hang over the pavement.)
+D.edit((r, { street }) => { if (street && r.k === "tree") { const t = r.t as [number, number]; return !atHall((r.at ? at(r)[0] : t[0] * BLOCK) + (r.x as number), (r.at ? at(r)[1] : t[1] * BLOCK) + (r.z as number)); } });
 
 // ---- buildings ----------------------------------------------------------------------------------
 for (const b of D.blocks) {
@@ -60,11 +73,12 @@ for (const b of D.blocks) {
   for (const r of [...b.recipes]) if (r.k === "garage") D.addToBlock(b.id, "mheGarage", at(r) ?? originOf(b), { side: r.side, v: mod(salt * 5, 12) });
 }
 // The doors stay where the stock walls had them, each listed as a placed door, as a row house's is, since a
-// plinth would otherwise end the wall it is looked for in (tools/doorprobe.ts).
+// plinth would otherwise end the wall it is looked for in (tools/doorprobe.ts). A hall's keep the height of the
+// doors they stand in place of.
 for (const b of D.blocks) {
-  if (!b.recipes.some((r) => /^mhe(Shop|Court|Tower)$/.test(r.k))) continue;
+  if (!b.recipes.some((r) => /^mhe(Shop|Court|Tower|Hall)$/.test(r.k))) continue;
   const placed = new Set(b.recipes.filter((r) => r.k === "doorSpot").map((r) => r.side));
-  for (const q of kerbDoorsOf(b)) if (q && !q.y && !placed.has(q.side)) D.addToBlock(b.id, "doorSpot", originOf(b), { side: q.side, a: q.a, n: q.n });
+  for (const q of kerbDoorsOf(b)) if (q && !q.y && !placed.has(q.side)) D.addToBlock(b.id, "doorSpot", originOf(b), { side: q.side, a: q.a, n: q.n, ...(halls.includes(b) ? { h: q.h } : {}) });
 }
 
 // ---- open ground --------------------------------------------------------------------------------
@@ -89,7 +103,7 @@ for (const n of G.nodes) if (n.arms.length === 4 && n.arms.every((a) => D.street
 const gates: [number, number][] = [];
 function gate(id: number, s: number, room: number, ct: boolean) {
   const st = D.streets[id], [mx, mz] = D.onStreet(id, s);
-  if (st.tags.elevated || st.tags.freeway || st.len < 50 || !clearOf(gates, mx, mz, room)) return false;
+  if (st.tags.elevated || st.tags.freeway || st.len < 50 || atHall(mx, mz) || !clearOf(gates, mx, mz, room)) return false;
   D.cap = Infinity;
   // (The nearest place whose posts stand clear of the street trees' crowns. D.gantry takes the place it
   // finds, so it is asked only about one that is.)
@@ -120,7 +134,7 @@ for (let n = 0; n < 34 && sees.length;) {
 console.log(`${gates.length} gates: one is 12 to 120 m ahead for ${(100 * seen.size / ahead.length).toFixed(1)}% of the driving`);
 
 // The strings hang from wall to wall, where the fronts on both sides are tall enough for 0.9 m either way and
-// no tree or gate is near.
+// no tree or gate is near. None hangs before a hall.
 let strings = 0;
 const wallAt = (id: number, s: number, k: number) => { for (let o = 9.1; o < 12.6; o += 0.5) { const y = Math.min(...[-0.9, 0, 0.9].map((d) => D.topAt(...(D.onStreet(id, s + d, k * o).slice(0, 2) as [number, number])))); if (y > 8) return [o, y]; } return null; };
 for (const [st] of D.busiest(420)) {
@@ -131,7 +145,7 @@ for (const [st] of D.busiest(420)) {
   for (let s = 13.437; s < st.len - 13; s += 1) {
     if (s - last < (ct ? 11 : 24) || strings > 260) continue;
     const [x, z] = D.onStreet(st.id, s), A = wallAt(st.id, s, -1), B = wallAt(st.id, s, 1);
-    if (!A || !B || !clearOf(gates, x, z, 9) || trees.some(([a, b]) => { const [u, n] = G.toStreet(st.id, a, b); return Math.abs(n) < 9 && Math.abs(u - s) < 2.4; })) continue;
+    if (!A || !B || atHall(x, z) || !clearOf(gates, x, z, 9) || trees.some(([a, b]) => { const [u, n] = G.toStreet(st.id, a, b); return Math.abs(n) < 9 && Math.abs(u - s) < 2.4; })) continue;
     D.addToStreet(st.id, "mheString", [x, z, D.onStreet(st.id, s)[2]], { half: cm(Math.max(A[0], B[0]) + 0.15), y: cm(Math.min(9, A[1] - 0.6, B[1] - 0.6)), v: strings++ % 6, ...(ct ? { ct: 1 } : {}) });
     last = s;
   }
@@ -143,7 +157,7 @@ const clearOfRoads = (x: number, z: number) => D.streets.every((st) => { const [
 const spots: { x: number; z: number; rot: number }[] = [];
 for (const [st] of D.busiest(420)) if (!st.tags.elevated && !st.tags.freeway) for (const k of [-1, 1]) for (const f of [0.35, 0.65]) {
   const [x, z, rot] = D.onStreet(st.id, st.len * f, k * 13.5);
-  if (D.onLand(x, z) && clearOfRoads(x, z) && [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4], [3, 3], [-3, -3], [3, -3], [-3, 3]].every(([a, b]) => D.topAt(x + a, z + b) < MHE_KITE_Y - 7)) spots.push({ x, z, rot });
+  if (D.onLand(x, z) && !atHall(x, z) && clearOfRoads(x, z) && [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4], [3, 3], [-3, -3], [3, -3], [-3, 3]].every(([a, b]) => D.topAt(x + a, z + b) < MHE_KITE_Y - 7)) spots.push({ x, z, rot });
 }
 const kites = D.bestSpots(spots, 48, 70);
 kites.picks.forEach((p, i) => D.addToStreet(D.streetNear(p.x, p.z).id, "mheKite", [p.x, p.z, p.rot], { v: i }));

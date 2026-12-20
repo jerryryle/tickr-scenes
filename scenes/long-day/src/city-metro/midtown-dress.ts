@@ -437,19 +437,13 @@ export const MID_DRESS: CityDress = {
       },
     ];
   },
-  // A low skyline of dark roofs under lit signs on frames, all the way round.
+  // A low skyline of dark roofs with a few windows lit, all the way round.
   backdrop(b, B) {
     B.fog(); B.ridge(14, 26, 0x4a3f68, B.R + 250);
     for (let i = 0; i < 64; i++) {
       const a = (i + B.rnd() * 0.6) / 64 * Math.PI * 2, [x, z] = B.at(a, B.R + 60 + B.rnd() * 120), h = 24 + B.rnd() * 34, w = 34 + B.rnd() * 34, cs = Math.cos(a), sn = Math.sin(a);
-      const face = (to: Batch, u0: number, u1: number, y0: number, y1: number, c: number, e: number) => { const P = (u: number, y: number): MidPt => [x - cs * e - sn * u, y, z - sn * e + cs * u]; to.fade(P(u0, y0), P(u1, y0), P(u1, y1), P(u0, y1), c, c); };
       b.box(x, h / 2, z, w * 0.6, h, w, B.haze([0x6a3440, 0x4a3f68, 0x3f5560, 0x7a4a38][i % 4], 0.35), -a);
-      for (let k = 0; k < 3; k++) face(B.glow, -w * 0.42, w * (0.1 + B.rnd() * 0.3), 5 + k * h / 3.4, 9 + k * h / 3.4, 0xa8742c, w * 0.3 + 1);
-      if (i % 2) continue;
-      // A roof sign: a board on a leg, with stripes of light for its lines of type.
-      const W = 13 + B.rnd() * 13, H = 16 + B.rnd() * 14, c = [MID_RED, MID_GOLD, 0x8a3fc0, 0x1f9a88, 0xff6a9a][(i >> 1) % 5];
-      face(b, -2, 2, h, h + 7, B.haze(MID_INK, 0.4), 2);
-      for (const [to, e] of [[b, 3], [B.glow, 5]] as const) { face(to, -W, W, h + 6, h + 6 + H, c, e); for (const k of [0.2, 0.52]) face(to, -W * 0.8, W * 0.8, h + 6 + H * k, h + 6 + H * (k + 0.2), 0xffe2a0, e + 1); }
+      for (let k = 0; k < 4; k++) { const u = (B.rnd() - 0.5) * w * 0.7, y = 6 + B.rnd() * (h - 14), e = w * 0.3 + 1, P = (q: number, v: number): MidPt => [x - cs * e - sn * q, v, z - sn * e + cs * q]; B.glow.fade(P(u - 3, y), P(u + 3, y), P(u + 3, y + 4), P(u - 3, y + 4), 0xa8742c, 0xa8742c); }
     }
   },
 };

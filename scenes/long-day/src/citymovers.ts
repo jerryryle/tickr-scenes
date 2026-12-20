@@ -32,7 +32,7 @@ export interface CityMover {
   // colours are light added to the sky, so black is nothing.
   draw(b: Batch): void;
   n?: number;                                        // copies (1 when not given): a fleet, or one at each of several sites
-  pose(t: number, i: number, p: MoverPose): void;    // copy i at journey time t (s)
+  pose(t: number, i: number, p: MoverPose, eye: { x: number; y: number; z: number }): void;    // copy i at journey time t (s), seen from `eye`
   reach?: number;                                    // m from the camera to its origin within which it is drawn (MOVER_REACH; a beam's, anywhere)
   beam?: boolean;                                    // drawn as light, only after dark
 }
@@ -41,8 +41,9 @@ export const MOVER_REACH = 230;   // m: past the streamed city's fogged edge
 
 // A tall landmark: its shape about its own origin, the ground under (at[0], at[1]), turned by at[2].
 // Its lights are boxes that shine after dark. What it stands on the pavement with is registered by a
-// recipe of the city's own (decor.ts pavementObstacle), since a chunk knows nothing of it.
-export interface CityMark { name: string; at: [x: number, z: number, rot: number]; draw(b: Batch): void; lights?(b: Batch): void }
+// recipe of the city's own (decor.ts pavementObstacle), since a chunk knows nothing of it. One that stands
+// in the sea (`atSea`) has no streets round its foot, which fades as the rest of it does.
+export interface CityMark { name: string; at: [x: number, z: number, rot: number]; draw(b: Batch): void; lights?(b: Batch): void; atSea?: boolean }
 export const MARK_REACH = 420;   // m: a landmark has faded into the haze here on a clear day
 // The distance at which a clear day's fog is full in town (engine.ts setViewDistance, with
 // STREAM_RADIUS cells streamed), and the heights over the ground between which a landmark goes from
@@ -174,7 +175,7 @@ export class CityMovers {
       const g = mesh.geometry.applyMatrix4(M), P = g.getAttribute("position") as THREE.BufferAttribute, low = new Float32Array(P.count), cells = new Map<string, number>();
       for (let i = 0; i < P.count; i++) {
         const x = P.getX(i), y = P.getY(i), z = P.getZ(i), u = Math.max(0, Math.min(1, (y - plan.ground.at(x, z) - MARK_FOOT[0]) / (MARK_FOOT[1] - MARK_FOOT[0])));
-        low[i] = 1 - u * u * (3 - 2 * u);
+        low[i] = m.atSea ? 0 : 1 - u * u * (3 - 2 * u);
         const k = `${Math.round(x / 20)},${Math.round(z / 20)}`;
         if (y > (cells.get(k) ?? 30)) cells.set(k, y);
       }
@@ -216,7 +217,7 @@ export class CityMovers {
   }
 
   // The plan's movers at journey time t, seen from `cam`. `presence` is how far the town's skyline
-  // stands (Backdrop.setPresence), by which its landmarks rise.
+  // stands (Backdrop.setPresence), by which its landmarks rise, and the lamps of its beams with them.
   update(t: number, plan: CityPlan, cam: THREE.Vector3, presence: number) {
     const D = CITY_DRESS[plan.style.city ?? ""];
     if (plan !== this.plan) {
@@ -232,7 +233,7 @@ export class CityMovers {
       if (!this.marks.length) this.joinMarks();
     }
     this.world.localToWorld(this.v.set(0, 0, 0));
-    const ox = this.v.x, oz = this.v.z;
+    const ox = this.v.x, oz = this.v.z, eye = { x: cam.x - ox, y: cam.y, z: cam.z - oz };
     for (const m of this.markMeshes) { m.scale.y = Math.max(0.001, presence); m.visible = presence > 0.01 && (m.material !== this.markLight || LAMPS_ON.value > 0.05); }
     const night = NIGHT_GLOW.value, p = this.pose;
     this.light.opacity = night;
@@ -243,13 +244,13 @@ export class CityMovers {
         const reach = m.reach ?? (beams ? Infinity : MOVER_REACH);
         for (let i = 0; i < ids.length; i++) {
           p.x = p.y = p.z = p.yaw = p.pitch = p.roll = 0; p.scale = 1; p.show = true;
-          m.pose(t, i, p);
+          m.pose(t, i, p, eye);
           const on = p.show && Math.hypot(p.x + ox - cam.x, p.z + oz - cam.z) < reach;
           mesh.setVisibleAt(ids[i], on);
           if (!on) continue;
           any = true;
           this.q.setFromEuler(this.e.set(p.roll, p.yaw, p.pitch));
-          mesh.setMatrixAt(ids[i], this.mat.compose(beams ? this.v.set(p.x + ox - cam.x, p.y, p.z + oz - cam.z) : this.v.set(p.x, p.y, p.z), this.q, this.s.setScalar(p.scale)));
+          mesh.setMatrixAt(ids[i], this.mat.compose(beams ? this.v.set(p.x + ox - cam.x, p.y * presence, p.z + oz - cam.z) : this.v.set(p.x, p.y, p.z), this.q, this.s.setScalar(p.scale)));
         }
       }
       mesh.visible = any;

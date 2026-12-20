@@ -34,6 +34,7 @@ export const MHE_FIELDS: Record<string, string[]> = {
   mheShop: ["rect", "floors", "wall", "tile", "f", "d", "b", "t", "v", "low", "ct"],   // `low`: a stock billboard stands on its roof
   mheCourt: ["rect", "wall", "floors", "side", "tile", "f", "d", "b", "t", "v", "ct"],
   mheTower: ["rect", "wall", "pod", "ground", "podTile", "f", "d", "b", "t", "front", "inset", "floors", "towerWall", "tile", "crown", "v", "ct"],
+  mheHall: ["rect", "d", "kind"],   // a grand building that fills a block (metropolis-heights-dress.ts mheHall has the kinds)
   mheRose: ["v"],                   // a rose of brick laid in a junction
   mheStall: ["v", "ct"],            // a market stall on open ground behind a pavement
   mheGate: ["half", "v", "ct"],     // what stands over a street on posts `half` either side of its middle: a timber gate in Lantern Street's quarter, an iron arch elsewhere
