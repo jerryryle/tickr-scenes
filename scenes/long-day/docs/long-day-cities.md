@@ -977,20 +977,23 @@ between two piers for the whole wall and moves the door.
 Grand Central is a railway city of warm stone and brick under copper-green roofs. Most of its walls are plain,
 so its landmarks, its roofs and its lamps stand out. `src/city-metro/grand-central-dress.ts` draws all of it.
 
-1. **The skyline** has a stone viaduct with trains on it all the way round, and one great station under a lit clock
-   tower at the east end of the streets (`CityDress.backdrop`).
-2. **Landmarks** stand astride six streets (`gctGate`), 15.6 m over the road. Three are clock towers with a toy train
+1. **The station** fills a block (`gctStation`), in place of four shops and across the street from a park. It is a stone
+   hall with three arched windows on every side, under a copper vault, with a clock tower 79 m high on one corner. Its tile
+   draws the ground floor. The rest is a landmark (`gctHall`), so it shows over the roofs. The dressing script puts it on
+   the block that the most visits drove past, 21 of 40.
+2. **The skyline** is two lines of hazy hills and the low roofs of the town's far side (`CityDress.backdrop`).
+3. **Landmarks** stand astride six streets (`gctGate`), 15.6 m over the road. Three are clock towers with a toy train
    running round each, and three are locomotives on bridges, in steam with their wheels turning. Each has a colour of
    its own. The dressing script keeps two of a kind 420 m or more apart and off one line of streets.
-3. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `gctRow`, `gctShop`,
+4. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `gctRow`, `gctShop`,
    `gctCourt` and `gctTower`. They have copper mansards with lit arched dormers. A house has a stone hood over its door and no
    pictures. A shop has an awning and one picture window (`GCT_SHOW`). Half the towers are hotels, with a station canopy over
    the door and tall lit arches above it.
-4. **Docks and works** have one picture at most: a train over a dock's doors, something on one dock door that stays shut,
+5. **Docks and works** have one picture at most: a train over a dock's doors, something on one dock door that stays shut,
    or a large picture on one wall of a works.
-5. **Clocks** are few. The script's `clockAt` keeps each 180 m or more from every other, whether it is on a landmark, a hotel's
+6. **Clocks** are few. The script's `clockAt` keeps each 180 m or more from every other, whether it is on a landmark, a hotel's
    head, a shop's corner turret, a post on a lawn or laid in a junction.
-6. **Lamps** have two globes on a green post with a copper finial. A little shunting engine stands on a lawn here and there.
+7. **Lamps** have two globes on a green post with a copper finial. A little shunting engine stands on a lawn here and there.
 
 The buildings' piers are laid out round the doors, so the dressing script lists each door where the stock wall
 had it (`doorSpot`). Lying snow covers the copper (`gctTop`), and the landmarks fade in fog with the streets

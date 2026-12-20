@@ -160,7 +160,7 @@ export const FIELDS: Record<string, string[]> = {
   conifer: ["x", "z", "h", "c"],
   rowHouse: ["side", "a0", "a1", "n0", "wall", "floors", "tile", "gable", "alt"],
   stoops: ["side", "n0", "steps"],
-  doorSpot: ["side", "a", "n"],
+  doorSpot: ["side", "a", "n", "h"],
   warehouse: ["lot", "rect", "yardSide", "wall", "height", "trailers", "ghost", "special", "extra", "annex"],
   park: ["rect", "pond"],
   asphalt: [],

@@ -11,7 +11,7 @@ const at = (r: Recipe) => r.at as [number, number, number];
 
 // The sides of a rectangle that face a street, and the kerb doors and the blade signs' posts on them.
 // (A side's corners run as facadeBox's do, and u along it from the first.)
-type Door = { side: number; a: number; n: number; half: number; y?: number } | null;
+type Door = { side: number; a: number; n: number; half: number; h: number; y?: number } | null;
 const kerbDoorsOf = (b: DressBlock) => ((D.file.blocks[D.blocks.indexOf(b)] as any).doors ?? []) as Door[];
 const corner = ([x0, z0, x1, z1]: number[], f: number) => { const c = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]]; return [c[f], c[(f + 1) % 4]]; };
 function fronts(b: DressBlock, r: Recipe, reach: number) {
@@ -56,9 +56,23 @@ for (const id of GATES) {
 }
 console.log("landmarks:", gates.map((g) => `${g.kind ? "locomotive" : "clock tower"} at ${Math.round(g.x)}, ${Math.round(g.z)}`).join("; "));
 
+// ---- the station --------------------------------------------------------------------------------
+// The grand station fills a whole block, which 21 of 40 visits drove past, across the street from a park. It stands
+// in place of the four shops there, and takes its deliveries at the kerb as they did.
+const CANOPY_OUT = 1.2;   // m a station canopy stops short of its corners (src/city-metro/grand-central-dress.ts gctStation)
+const station = D.blockAt(-321, 159)!;
+if (!clockAt("station", station.x, station.z, 0)) throw new Error("a clock stands too near the station");
+
 // ---- buildings ----------------------------------------------------------------------------------
 const CANOPY = 4.6;   // half a hotel's canopy, at most (src/city-metro/grand-central-dress.ts GCT_AWN)
 const canopies: [x: number, z: number, side: number, half: number][] = [];   // where one hangs over the pavement
+{
+  const old = station.recipes.filter((r) => r.k === "shop"), rects = old.map((r) => r.rect as number[]), r = old[0];
+  const R = [0, 1, 2, 3].map((i) => (i < 2 ? Math.min : Math.max)(...rects.map((q) => q[i]))), [ox, oz] = at(r);
+  r.rect = R; into(r, "gctStation", { rect: R, d: fronts(station, r, 0.7).d });
+  station.recipes = station.recipes.filter((q) => q === r || !["shop", "bladeSigns"].includes(q.k));
+  for (let side = 0; side < 4; side++) { const [[ax, az], [bx, bz]] = corner(R, side); canopies.push([ox + (ax + bx) / 2, oz + (az + bz) / 2, side, Math.hypot(bx - ax, bz - az) / 2 - CANOPY_OUT]); }
+}
 for (const b of D.blocks) {
   const salt = Math.round(b.x / 60) + 2 * Math.round(b.z / 60);
   // (A roof keeps its billboard where it is the Ryder's or Baton's; the rest make room for the copper.)
@@ -88,11 +102,11 @@ for (const b of D.blocks) {
 }
 // The doors stay where the stock walls had them: the piers are laid out round them, and each is
 // listed as a placed door, as a row house's is, since the plinth would otherwise end the wall it is looked for
-// in (tools/doorprobe.ts).
+// in (tools/doorprobe.ts). The station's keep the height of the shops' doors they stand in place of.
 for (const b of D.blocks) {
-  if (!b.recipes.some((r) => /^gct(Shop|Court|Tower)$/.test(r.k))) continue;
+  if (!b.recipes.some((r) => /^gct(Shop|Court|Tower|Station)$/.test(r.k))) continue;
   const placed = new Set(b.recipes.filter((r) => r.k === "doorSpot").map((r) => r.side));
-  for (const q of kerbDoorsOf(b)) if (q && !q.y && !placed.has(q.side)) D.addToBlock(b.id, "doorSpot", originOf(b), { side: q.side, a: q.a, n: q.n });
+  for (const q of kerbDoorsOf(b)) if (q && !q.y && !placed.has(q.side)) D.addToBlock(b.id, "doorSpot", originOf(b), { side: q.side, a: q.a, n: q.n, ...(b === station ? { h: q.h } : {}) });
 }
 // A clock on a post or a little shunting engine on a lawn here and there, turned a little so that the road sees its
 // face as it comes up to it.
