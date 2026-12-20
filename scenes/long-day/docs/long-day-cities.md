@@ -446,12 +446,21 @@ to a building, on some shops, works, warehouses and docks, and none shows twice 
 none. Its carvings are plain chainsaw carvings of single bears, salmon and owls; the town has no totem
 poles and no other Native designs.
 
+Eight great carvings about 35 m tall stand past the ends of streets round the town (`pugGreat`): three bears,
+each with a salmon across its paws, three owls on logs and two leaping salmon. Each stands on a stump, centred on
+its street and facing back down it, at the town's edge or in a park that ends the street. After dark, warm
+light from below picks out the side that faces the street, and an owl's irises shine. The truck's own camera
+shows one best from 200 to 400 m off, and nearer than that the frame cuts off its top. The dressing script lists the
+streets (`GREATS`), and of 40 visits, 35 drove towards at least one. The script drops the trees between a
+carving and the end of its street, and puts no gateway, bridge or flume straight in front of it over the last 300 m. The bears on the pavements
+and the gateways are the same bear drawn with fewer facets.
+
 Four stretches of street have a mix of pieces of their own (`pugArea` in the same script): Timber Street on
-Spruce Avenue, the sawmill, the log yard on 12th Street and the fir walk on 7th Street. Its landmarks are
+Spruce Avenue, the sawmill, the log yard on 12th Street and the fir walk on 7th Street. Its other landmarks are
 the Great Gate, a fire lookout and four sawmill burners, each where the truck most often drives towards it
-with nothing between. Four giants, which are a carved owl, a carved bear and two lit firs up to 130 m tall,
-stand among the hills of its backdrop, one at each end of its usual street directions, and the hills are
-dotted with cabin lights.
+with nothing between. Its backdrop is three ridges of firs with mist between them, dotted with cabin lights, and
+two lit firs 130 m tall stand over it to the east and the west. `make dress` stops when a great carving would
+stand in the sea, a street, a road out of town, the freeway, a building or the truck's way.
 
 **What a glance shows.** `make glance CITY=<id>` renders 24 moments spread over visits from several
 seeds, by day, at dusk and at night, into `build/glance/<id>/sheet.png`. It counts three times as many

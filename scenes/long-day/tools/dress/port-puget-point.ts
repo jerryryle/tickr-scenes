@@ -8,7 +8,8 @@ import { kerbDoors } from "../../src/city.ts";
 import { BAY } from "../../src/facade.ts";
 import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockUsedBays } from "../../src/facilities.ts";
 import type { DockLayout } from "../../src/facilities.ts";
-import { CURB_H } from "../../src/grid.ts";
+import { BLOCK, CURB_H } from "../../src/grid.ts";
+import { inGateCorridor } from "../../src/outskirts.ts";
 import { FRONT_NODE, RIGHT, frontPt } from "../../src/shapes.ts";
 
 const D = await dresser("port-puget-point");
@@ -20,6 +21,36 @@ const PUG_MARKS: [x: number, z: number, r: number][] = [[460, -75, 5.5], [529, 9
 for (const [x, z, r] of PUG_MARKS.slice(0, 5)) { let top = 0; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.hypot(a, b) < r) top = Math.max(top, D.topAt(x + a, z + b)); console.log(`landmark at ${x}, ${z}: what stands there is up to ${top.toFixed(1)} m tall`); }
 for (const x of [418.6, 435.4]) D.stand(x, -145, 0.8, ["tree"]);
 D.addToStreet(D.streetNear(427, -145, "Spruce Ave").id, "pugFeet", [427, -145, 0]);
+
+// ---- the great carvings -------------------------------------------------------------------------
+// Each stands `out` m past the last junction of a street that ends at the town's edge or at a park, square to the street
+// and facing back along it. The streets are among those that the most visits drive down, spread round the town.
+const GREAT_R = 8.5, GREATS: [street: number, end: 0 | 1, out: number, kind: 0 | 1 | 2][] = [   // (kind: 0 a bear, 1 an owl, 2 a salmon)
+  [753, 1, 38, 1], [589, 1, 38, 0], [672, 1, 42, 1], [893, 1, 30, 2], [241, 1, 26, 0], [982, 1, 36, 0], [57, 1, 38, 2], [101, 0, 38, 1],
+];
+const greats = GREATS.map(([id, end, out, kind]) => {
+  const st = D.streets[id], s = end * st.len, [x, z] = D.onStreet(id, s), [px, pz] = D.onStreet(id, end ? s - 8 : 8), dx = (x - px) / 8, dz = (z - pz) / 8;
+  return { x: x + dx * out, z: z + dz * out, dx, dz, out, kind, name: st.name };
+});
+// Whether (x, z) is on a great carving's ground, or within `wide` m of the line from it back along its street for `back` m.
+const byGreat = (x: number, z: number, back: number, wide: number) => greats.some((g) => { const a = (x - g.x) * g.dx + (z - g.z) * g.dz, o = Math.abs((x - g.x) * g.dz - (z - g.z) * g.dx); return Math.hypot(a, o) < GREAT_R + 1.5 || a < 0 && a > -g.out - back && o < wide; });
+for (const g of greats) {
+  const bad = new Set<string>();
+  for (let k = 0; k < 24; k++) {
+    const r = GREAT_R * (k % 2 ? 1 : 0.5), x = g.x + Math.cos(k * Math.PI / 12) * r, z = g.z + Math.sin(k * Math.PI / 12) * r;
+    if (D.plan.outline.seaward(x, z)) bad.add("the sea");
+    if (D.streets.some((st) => { const q = G.streetPt(st.id, G.toStreet(st.id, x, z)[0], 0); return Math.hypot(q.x - x, q.z - z) < st.half + 0.5; })) bad.add("a street");
+    if (inGateCorridor(D.plan, x, z)) bad.add("a road out of town");
+    if (D.plan.freewayFrame?.corridor(x, z)) bad.add("the freeway");
+    if (D.use().pts.some((p) => Math.hypot(p[0] - x, p[1] - z) < 5)) bad.add("the truck's way");
+    if (D.buildings("lotBuilding").some((b) => { const u = x - b.at[0], v = z - b.at[1], c = Math.cos(b.at[2]), n = Math.sin(b.at[2]); return Math.abs(u * c - v * n) < b.w / 2 + 0.5 && Math.abs(u * n + v * c) < b.d / 2 + 0.5; })) bad.add("a building");
+  }
+  if (bad.size) throw new Error(`the great carving on ${g.name} stands in ${[...bad].join(" and ")}`);
+  D.addToStreet(null, "pugGreat", [g.x, g.z, Math.atan2(g.dx, g.dz)], { kind: g.kind });
+  PUG_MARKS.push([g.x, g.z, GREAT_R]);
+}
+// (The trees and rocks out of town between one and its street make way for it.)
+D.edit((r) => { if (r.k === "landTree" || r.k === "rock") { const [cx, cz] = r.t as number[]; if (byGreat(cx * BLOCK + (r.x as number), cz * BLOCK + (r.z as number), 0, 9)) return false; } });
 // Crowns and carvings keep clear of what is here: [x, z, radius].
 const pugTall: [number, number, number][] = [...PUG_MARKS];
 
@@ -49,7 +80,7 @@ for (const [st] of D.busiest(400).sort(([p], [q]) => Number(!!pugArea(q.id)) - N
   const area = pugArea(st.id), big = !!area || pugBig < PUG_BIG;
   for (const u of area || st.len > 90 ? [0.28, 0.72] : [0.5]) {
     const at = G.streetPt(st.id, st.len * u, 0), mix = pugMix[area], kind = big ? mix[(pugCount[area] ?? 0) % mix.length] : "";
-    if (!big || D.topAt(at.x, at.z) > 3 || pugSpans.some(([x, z]) => Math.hypot(x - at.x, z - at.z) < (area ? 60 : 90)) || Math.hypot(at.x - 427, at.z + 145) < 90 || !pugApart(at.x, at.z, kind, area ? 120 : 200)) continue;
+    if (!big || byGreat(at.x, at.z, 300, 10) || D.topAt(at.x, at.z) > 3 || pugSpans.some(([x, z]) => Math.hypot(x - at.x, z - at.z) < (area ? 60 : 90)) || Math.hypot(at.x - 427, at.z + 145) < 90 || !pugApart(at.x, at.z, kind, area ? 120 : 200)) continue;
     const g = D.gantry(st.id, st.len * u, { r: kind === "flume" ? 0.85 : 0.5, reach: st.len * 0.2, over: ["tree"] });
     if (!g || Math.hypot(g.at[0] - 173, g.at[1] + 108) < 9) continue;   // (a post there is in a crew's work area)
     pugCount[area] = (pugCount[area] ?? 0) + 1; pugSpans.push([g.at[0], g.at[1]]); pugLike.push([g.at[0], g.at[1], kind]);
@@ -75,7 +106,7 @@ function pugTreeAt(r: any) {
 for (const b of D.blocks) b.recipes.forEach(pugTreeAt);
 for (const l of D.streetRecipes.values()) l.forEach(pugTreeAt);
 for (const t of [...pugTrees.values()].sort((p, q) => q.near - p.near)) {
-  if (!D.fits(t.x, t.z) || Math.abs(t.x - 427) < 16 && Math.abs(t.z + 145) < 100) continue;   // (none hides the name on the Great Gate)
+  if (!D.fits(t.x, t.z) || byGreat(t.x, t.z, 0, 10) || Math.abs(t.x - 427) < 16 && Math.abs(t.z + 145) < 100) continue;   // (none hides the name on the Great Gate)
   const st = D.streetNear(t.x, t.z), off = Math.abs(G.toStreet(st.id, t.x, t.z)[1]), walk = pugArea(st.id) === "walk";
   const w = Math.floor(2 * (t.pit || off < 9.4 ? Math.min(2.5, off - 4.8) : Math.min(3.5, off - 5.4))) / 2;
   if (w < 2 || pugTall.some(([x, z, r]) => Math.hypot(x - t.x, z - t.z) < Math.max(r + w + (t.pit ? 2 : 1), r > 1.8 && r < 4 && !walk ? 11 : 0))) continue;
@@ -141,7 +172,7 @@ const pugYoung: (PugTree & { w: number; h: number; o: number })[] = [];
 D.edit((r) => {
   const t = pugTrees.get(r);
   if (!t) return;
-  if (PUG_MARKS.some(([x, z, d]) => Math.hypot(x - t.x, z - t.z) < d + 1)) return false;
+  if (PUG_MARKS.some(([x, z, d]) => Math.hypot(x - t.x, z - t.z) < d + 1) || byGreat(t.x, t.z, 0, 7)) return false;
   if (!pugTook.has(r)) {
     // (Every other stock tree stays, but for one that would stand in a piece of the town's own. A low conifer on a
     // pavement hides the street from a camera beside the truck, so a young fir with a bare trunk takes its place.)
