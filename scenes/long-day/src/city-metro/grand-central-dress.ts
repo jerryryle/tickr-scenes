@@ -374,8 +374,8 @@ export const GCT_DRESS: CityDress = {
     ];
   },
   smoke: (plan) => [...gctListed(plan, "gctGate")].filter((r) => r.kind).map((r) => { const [x, z, rot] = r.at!; return { x: x + Math.sin(rot) * 5.5, y: GCT_GATE_Y + 7, z: z + Math.cos(rot) * 5.5, size: 0.8, c: 0xeef0ee, kind: "steam" as const }; }),
-  // Blue hills behind a stone viaduct that runs all the way round, and a great station with a clock at the end
-  // of both sets of streets: nothing in the backdrop moves as the truck does, so every street looks down to one.
+  // Blue hills behind a stone viaduct that runs all the way round, and one great station under a clock tower
+  // on it, at the east end of the streets. (Nothing in the backdrop moves as the truck does.)
   backdrop(b, B) {
     B.fog();
     B.ridge(34, 78, 0x6f88a6, B.R + 250, 60);
@@ -384,23 +384,26 @@ export const GCT_DRESS: CityDress = {
     const shape = (to: Batch, ang: number, d: number, u: number, y: number, k: number, pts: number[], c: number) => { const [x, z] = B.at(ang, B.R - d), cs = Math.cos(ang), sn = Math.sin(ang), P = (i: number): GctPt => [x - sn * (u + pts[i] * k), y + pts[i + 1] * k, z + cs * (u + pts[i] * k)]; for (let i = 2; i + 3 < pts.length; i += 2) to.tri(...P(0), ...P(i), ...P(i + 2), c, [-cs, 0, -sn]); };
     const N = 60, stone = B.haze(0xd2c09a, 0.3), W = 2 * Math.PI * B.R / N;
     for (let i = 0; i < N; i++) {
-      const a = (i + 0.5) / N * Math.PI * 2, near = Math.abs(((a / (Math.PI / 2)) % 1 + 1.5) % 1 - 0.5) < 0.06;
+      const a = (i + 0.5) / N * Math.PI * 2, near = i === 0 || i === N - 1;   // (where the station stands)
       if (near) continue;
       face(b, a, 0, -W / 2, W / 2, 30, 40, stone); face(b, a, 0, -W / 2, -W / 2 + 12, 0, 30, stone); shape(b, a, 1, -W / 2 + 6, 18, 12, [-0.5, 1, 1.5, 1, 0.5, 0.3, 0.5, 0], stone); shape(b, a, 1, W / 2 + 6, 18, 12, [0.5, 1, -1.5, 1, -0.5, 0.3, -0.5, 0], stone);
       if (i % 9 < 5) { face(b, a, 3, -W / 2, W / 2 - 3, 41, 52, B.haze(i % 9 ? GCT_MAROON : GCT_GREEN, 0.15)); face(B.glow, a, 5, -W / 2 + 4, W / 2 - 8, 45, 49, 0xe8b04c); }
       face(B.glow, a, 4, -W / 2 + 14, W / 2 - 2, 2, 24, 0x7a5426, 0x2a2420);
     }
-    for (let q = 0; q < 4; q++) {
-      const a = q * Math.PI / 2 + 0.004, h = B.snow ? 0.55 : 0.3, S = B.haze(0xe6dabb, h), C = B.haze(B.snow ? SNOW : GCT_COPPER, 0.3), D = B.haze(0x9c8a66, h);
-      for (const k of [-1, 1]) { face(b, a, 20, k * 62 - 15, k * 62 + 15, 0, 72, S); shape(b, a, 20, k * 62, 72, 17, [-1, 0, 1, 0, 0.5, 1, -0.5, 1], C); }
-      shape(b, a, 18, 0, 50, 48, GCT_HALF, C); face(b, a, 24, -48, 48, 0, 62, S); face(b, a, 26, -50, 50, 60, 65, D);
-      shape(b, a, 26, 0, 66, 24, [-1, 0, 1, 0, 1, 0.9, 0, 1.4, -1, 0.9], S);
-      shape(b, a, 28, 0, 78, 16.5, GCT_ROUND, GCT_MAROON);
-      // (What glows stands behind the hands and the window bars, which stay dark against it.)
-      for (const [to, d] of [[b, 30], [B.glow, 30.5]] as const) { shape(to, a, d, 0, 78, 14, GCT_ROUND, GCT_CREAM); for (const u of [-31, 0, 31]) { face(to, a, d, u - 11, u + 11, 6, 40, 0xe8b868); shape(to, a, d, u, 40, 11, GCT_HALF, 0xe8b868); } }
-      for (const h of [[-0.1, -0.1, 0.1, 0.1, -0.55, 0.5], [0.12, -0.08, -0.08, 0.1, 0.72, 0.6]]) shape(b, a, 31, 0, 78, 12, h, GCT_INK);
-      for (const u of [-31, 0, 31]) { for (const y of [16, 28, 40]) face(b, a, 31, u - 11, u + 11, y - 0.8, y + 0.8, 0x4a3c28); face(b, a, 31, u - 0.8, u + 0.8, 6, 49, 0x4a3c28); }
-      for (const k of [-1, 1]) for (const y of [14, 32, 50]) face(B.glow, a, 30, k * 62 - 8, k * 62 + 8, y, y + 9, 0xc08a3c);
-    }
+    const a = 0.004, h = B.snow ? 0.5 : 0.3, S = B.haze(0xd8c8a0, h), T = B.haze(0xc4ae80, h), D = B.haze(0x7c6a4c, h), C = B.haze(B.snow ? SNOW : 0x2f6f60, 0.2), G = B.haze(0x3c4a58, 0.25);
+    // The wings the viaduct runs into, and the hall between them under a long copper roof.
+    face(b, a, 20, -98, 98, 0, 40, T); face(b, a, 21, -98, 98, 40, 44, D);
+    face(b, a, 24, -58, 58, 0, 54, S); shape(b, a, 24, 0, 54, 1, [-62, 0, 62, 0, 50, 20, -50, 20], C);
+    // The clock tower over its middle: a shaft, a wider clock stage between two ledges, and a copper spire.
+    face(b, a, 28, -19, 19, 0, 112, S); face(b, a, 28, 9, 19, 0, 112, T);
+    face(b, a, 29, -24, 24, 112, 158, S); face(b, a, 29, 15, 24, 112, 158, T);
+    for (const y of [109, 156]) face(b, a, 30, -27, 27, y, y + 5, D);
+    shape(b, a, 29, 0, 161, 1, [-25, 0, 25, 0, 8, 26, 0, 62, -8, 26], C);
+    // (What glows stands behind the hands, which stay dark against it. The windows are dark glass by day.)
+    shape(b, a, 30, 0, 135, 20, GCT_ROUND, D);
+    for (const [to, d] of [[b, 31], [B.glow, 31.5]] as const) shape(to, a, d, 0, 135, 16.5, GCT_ROUND, GCT_CREAM);
+    for (const hand of [[-2.2, -2, 2.2, -2, 1.6, 13, -1.6, 13], [-1.5, -2.4, -1.5, 2.4, 9.5, 2.2, 9.5, -2.2]]) shape(b, a, 32, 0, 135, 1, hand, GCT_INK);
+    for (const u of [-40, 40]) for (const [to, d, c] of [[b, 30, G], [B.glow, 30.5, 0xe8b868]] as const) { face(to, a, d, u - 9, u + 9, 8, 32, c); shape(to, a, d, u, 32, 9, GCT_HALF, c); }
+    for (const y of [62, 84]) for (const [to, d, c] of [[b, 30, G], [B.glow, 30.5, 0xc08a3c]] as const) face(to, a, d, -4, 4, y, y + 13, c);
   },
 };

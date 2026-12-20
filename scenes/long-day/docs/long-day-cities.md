@@ -977,8 +977,8 @@ between two piers for the whole wall and moves the door.
 Grand Central is a railway city of warm stone and brick under copper-green roofs. Most of its walls are plain,
 so its landmarks, its roofs and its lamps stand out. `src/city-metro/grand-central-dress.ts` draws all of it.
 
-1. **The skyline** has a great station with a lit clock at the end of every street, and a stone viaduct with trains
-   on it between them (`CityDress.backdrop`).
+1. **The skyline** has a stone viaduct with trains on it all the way round, and one great station under a lit clock
+   tower at the east end of the streets (`CityDress.backdrop`).
 2. **Landmarks** stand astride six streets (`gctGate`), 15.6 m over the road. Three are clock towers with a toy train
    running round each, and three are locomotives on bridges, in steam with their wheels turning. Each has a colour of
    its own. The dressing script keeps two of a kind 420 m or more apart and off one line of streets.
