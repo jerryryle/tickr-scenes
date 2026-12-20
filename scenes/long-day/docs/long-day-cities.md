@@ -369,6 +369,9 @@ skyline, seen after dark only, such as the windows of a far village. It costs on
 **Movers.** `src/citymovers.ts` draws everything a city has that moves and is not traffic: cable
 cars, wheels, birds, beams of light. A pose is a function of the journey time, so a visit can be
 shown from any moment. All of a city's solid movers are one draw call and its beams a second.
+A beam (`moverBeam`) is one flat sheet, turned about its length to face the camera, which fades to nothing
+at its sides and its end. Every lighthouse has the same light (`lighthouseLight`): two opposite beams that
+turn once in 13 s, and a glow round the lantern that swells as a beam swings past the camera.
 
 **Landmarks.** `CityDress.marks` are tall things seen over the roofs from far off. They are the only
 drawing of the thing, they fade into the haze at `markReach` instead of at the streets' fogged edge,
@@ -773,9 +776,7 @@ placing is in `tools/dress/port-gray-haven.ts`.
    rocks (`gryTower`). It is the town's only one: `CityDress.sea.lighthouse.mark` leaves out the usual one
    and keeps the boats clear of this one. In 17 of 40 visits played headless, a clear line runs to it from behind
    the truck, as the road in from the west and the wharf's docks are both near it.
-6. **Its light.** After dark two opposite beams turn once in 13 s. Each is one sheet that its pose turns about its
-   axis to face the camera, and it fades along its length and to its sides (`gryBeam`). The glare round the lantern
-   swells as a beam swings past the camera (`gryGlare`). A pose is given the camera's place for this.
+6. **Its light** is the one every lighthouse has (`lighthouseLight`).
 7. **The backdrop.** A low headland and a bank of mist lie all round. One hazed tanker lies far out to the north,
    over the sea, with a few faint lights after dark.
 
@@ -948,7 +949,9 @@ red curtains. `src/city-metro/midtown-dress.ts` draws all of it. The theatres, s
    through a gate's foot or an upright sign. Five of the parks have one stage prop each (`midProp`).
 5. **Gates** cross the busier streets, 15.6 m over the road: a theatre's curtain, the boards of a
    kicking chorus line, or a prop some 19 m tall. The dressing script puts the chorus lines and the
-   props where the truck most often has one ahead of it.
+   props where the truck most often has one ahead of it. After dark four searchlights on nearby roofs
+   (`midSpot`) follow two spots that wander over each prop, and a prop shines only where a spot falls on
+   it (`CityMark.spot`, `spotAt` in `src/citymovers.ts`).
 6. **Stages** beside a few theatres each hold three more of the chorus, kicking at eye level (`midTrio`).
    Every dancer in the city is a copy in one pair of movers, so more of them add no draw call.
 

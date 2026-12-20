@@ -56,7 +56,7 @@ export class SeaLife {
   private cranes: Crane[] = [];
   private wharf: { x: number; z: number; nx: number; nz: number; ex: number; ez: number } | null = null;
   private berth = wharfShip(null);   // the ship moored at it
-  private beam: THREE.Object3D | null = null;
+  lamp: { x: number; y: number; z: number } | null = null;   // the usual lighthouse's lantern, whose light citymovers.ts draws
   private foam: THREE.Mesh | null = null;
   private edges: SurfEdge[] = [];
   private p = { x: 0, z: 0, h: 0 };
@@ -76,7 +76,7 @@ export class SeaLife {
     for (const c of this.cranes) for (const o of [c.trolley, c.cable, c.spreader, c.box]) drop(o);
     if (this.foam) drop(this.foam);
     this.movers.length = 0; this.statics.length = 0; this.cranes.length = 0;
-    this.foam = null; this.beam = null; this.wharf = null; this.edges = [];
+    this.foam = null; this.lamp = null; this.wharf = null; this.edges = [];
   }
 
   // The boats, the harbour, the lighthouse and the beach's surf for the town (none off a town not
@@ -98,7 +98,7 @@ export class SeaLife {
   private next: { seed: number; life: SeaLife; job: Steps<void>; done: boolean } | null = null;
   // (What another one built, into this one's world.)
   private adopt(o: SeaLife) {
-    this.movers = o.movers; this.statics = o.statics; this.cranes = o.cranes; this.wharf = o.wharf; this.berth = o.berth; this.beam = o.beam; this.foam = o.foam; this.edges = o.edges;
+    this.movers = o.movers; this.statics = o.statics; this.cranes = o.cranes; this.wharf = o.wharf; this.berth = o.berth; this.lamp = o.lamp; this.foam = o.foam; this.edges = o.edges;
     for (const c of [...o.world.children]) this.world.add(c);
   }
   private *buildSteps(plan: CityPlan): Steps<void> {
@@ -272,7 +272,7 @@ export class SeaLife {
   }
 
   // A lighthouse on a rock off the point of the town's headland (where the sea comes in least along
-  // its side of town), white with red bands; its lantern lit after dark, its beam sweeping round.
+  // its side of town), white with red bands; its lantern lit after dark.
   // Where along the coast it stands (t).
   private lighthouse(plan: CityPlan, at: (t: number, o: number, P: { x: number; z: number }) => void): number {
     const O = plan.outline, ew = O.sea === 0 || O.sea === 2, t0 = ew ? O.Z0 : O.X0, t1 = ew ? O.Z1 : O.X1;
@@ -298,12 +298,7 @@ export class SeaLife {
     const tower = this.meshOf(b, l);
     if (own) { tower.scale.setScalar(size); tower.position.set(P.x * (1 - size), y0 * (1 - size), P.z * (1 - size)); }
     this.keep(tower);
-    // (The beam: two long pale blades crossing at the lantern, turned round it.)
-    const k = new Batch();
-    for (const sd of [-1, 1]) { k.tri(0, 0, 0, sd * 70, -2, -2.5, sd * 70, 2.5, 0, 0xfff2c8); k.tri(0, 0, 0, sd * 70, 2.5, 0, sd * 70, -2, 2.5, 0xfff2c8); }
-    const beam = k.build(this.lights)!;
-    beam.position.set(P.x, y0 + 20.6 * size, P.z); beam.scale.setScalar(size);
-    this.beam = beam; this.keep(beam);
+    this.lamp = { x: P.x, y: y0 + 20.6 * size, z: P.z };
     return best;
   }
 
@@ -372,7 +367,6 @@ export class SeaLife {
       m.obj.position.set(P.x, SEA_TOP + m.bob * Math.sin(time * 1.3 + i * 1.7), P.z);
       m.obj.rotation.set(m.bob * 0.6 * Math.sin(time * 1.1 + i), P.h, 0, "YXZ");
     }
-    if (this.beam) this.beam.rotation.y = time * 0.9;
     for (const c of this.cranes) this.craneAt(c, time);
     if (this.foam) this.surf(time);
   }

@@ -409,7 +409,7 @@ export const PLE_DRESS: CityDress = {
       { n: 1, reach: 170, draw: (b) => pleGiant(b, 3, 0, 0, 0, 4.6), pose(t, _i, p) { p.x = -84; p.z = 151; p.y = 12; p.yaw = t * 0.78; } },
       // The saucers' beams, and the searchlights of the drive-in and the Rialto.
       { n: 3, beam: true, reach: 320, draw: (b) => moverBeam(b, 33, 1.4, 8, 0x8affb0), pose(t, i, p) { fly(t, i, p, 32); p.yaw = 0; p.roll = Math.PI; } },
-      { n: 4, beam: true, draw: (b) => moverBeam(b, 190, 0.35, 6, 0x6e6350), pose(t, i, p) { p.x = [356, 350, 462, 470][i]; p.z = [146, 168, -206, -206][i]; p.y = 3; p.yaw = t * (i % 2 ? 0.21 : -0.17) + i * 1.7; p.pitch = 0.5 + 0.16 * Math.sin(t * 0.3 + i); } },
+      { n: 4, beam: true, draw: (b) => moverBeam(b, 190, 0.6, 10, 0xa09070), pose(t, i, p) { p.x = [356, 350, 462, 470][i]; p.z = [146, 168, -206, -206][i]; p.y = 3; p.yaw = t * (i % 2 ? 0.21 : -0.17) + i * 1.7; p.pitch = 0.5 + 0.16 * Math.sin(t * 0.3 + i); } },
     ];
   },
 };

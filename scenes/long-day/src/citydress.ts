@@ -54,7 +54,7 @@ export interface CityDress {
   building?(s: Batch, R: Recipe, b: Rect, rnd: () => number): void;
   // A sea town's own wharf ship (what it names in place of the ports' usual one: city.ts WHARF_SHIP)
   // and lighthouse. `at` stands it elsewhere: where, the height of the ground under it and its size
-  // against the usual one's 22 m, its beam turning with it. The usual one stands on a rock at sea, and
+  // against the usual one's 22 m. The usual one stands on a rock at sea, and
   // one moved brings no rock. `bands` colours its tower from the foot up, the second its cap as well.
   // With `mark` the city's marks draw a lighthouse in place of the usual one, and the boats keep clear of it: `t` is its
   // coordinate along the coast and `out` is how far out to sea it stands from the shore line (m).

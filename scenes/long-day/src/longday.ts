@@ -1020,7 +1020,7 @@ export function buildLongDay({ sys }: SceneInputs, o: LongDayOptions): Scene {
       LAMPS_ON.value = Math.max(THREE.MathUtils.clamp((atmosphere.night - 0.15) * 1.6, 0, 1), weather.fog > 0.5 || weather.rain > 0.5 ? 0.7 : 0);
       // (After the night is set, which its beams and lights read. Its landmarks are drawn from the plan, so they
       // come with their city and rise over 8 s.)
-      cityMovers.update(shown, journey.plan, engine.camera.position, inTown * smooth(Math.min(1, (shown - journey.st.cityStart) / 8)));
+      cityMovers.update(shown, journey.plan, engine.camera.position, inTown * smooth(Math.min(1, (shown - journey.st.cityStart) / 8)), seaLife.lamp);
       updateLampLights(truck.root.position);
       // The headlights' light on the road ahead (applyLampLight).
       {

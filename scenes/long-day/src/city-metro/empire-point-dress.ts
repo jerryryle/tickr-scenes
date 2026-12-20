@@ -577,7 +577,7 @@ export const EMP_DRESS: CityDress = {
         pose(t, i, p) { const r = S[i >> 1], [x, z, rot] = r.at!, d = i % 2 ? 8.9 : -8.9, u = (t / 9 + i * 0.37) % 2, k = r.tower === 1 ? 1 : 0.62; p.x = x + Math.cos(rot) * d; p.z = z - Math.sin(rot) * d; p.yaw = rot; p.y = 27 + (36 * k - 14) * (u < 1 ? u : 2 - u); },
       },
       { // Searchlights from the spire's crown.
-        beam: true, n: 3, draw: (b) => moverBeam(b, 260, 1.6, 15, 0xffe6b0, 10),
+        beam: true, n: 3, draw: (b) => moverBeam(b, 260, 1.6, 15, 0xffe6b0),
         pose(t, i, p) { p.x = M.at![0]; p.z = M.at![1]; p.y = 130; p.yaw = t * 0.11 + i * 2.1; p.pitch = -0.75 - 0.25 * Math.sin(t * 0.17 + i * 2); },
       },
     ];

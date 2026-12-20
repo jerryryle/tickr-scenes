@@ -3,7 +3,6 @@
 // its lighthouse. Every top-level name starts with "scl", "SCL" or "Scl", since the build joins all
 // modules in one scope.
 import type { CityDress } from "../citydress.ts";
-import { moverBeam } from "../citymovers.ts";
 import { stringAcross } from "../citystrings.ts";
 import type { Recipe } from "../contents.ts";
 import { DC, overhead, pavementObstacle } from "../decor.ts";
@@ -395,8 +394,6 @@ export const SCL_DRESS: CityDress = {
     // (A gull, its wings raised.)
     { n: SCL_RINGS.length * 5, draw(b) { for (const k of [-1, 1]) { sclTwo(b, [0.35, 0, 0, -0.35, 0, 0, -0.1, 0.35, k], 0xf8f8f4, [0, 1, 0]); sclTwo(b, [0.2, 0.3, k * 0.85, -0.3, 0.33, k * 0.95, -0.55, 0.15, k * 2], 0xc8ccd0, [0, 1, 0]); } b.ico(0, 0, 0, 0.24, 0xf8f8f4, 0.8); },
       pose(t, i, p) { const [x, z, y, r] = SCL_RINGS[Math.floor(i / 5)], k = i % 5, w = 8.4 / r * (i % 2 ? 1 : -1), a = t * w + k * 1.3 + i, q = r * (0.7 + 0.12 * k); p.x = x + Math.cos(a) * q; p.z = z + Math.sin(a) * q; p.y = y + k * 1.6 + Math.sin(t * 0.4 + i) * 2; p.yaw = -a - Math.sign(w) * Math.PI / 2; p.roll = 0.35 * Math.sign(w) + 0.2 * Math.sin(t * 3.1 + i); p.scale = 1.25; } },
-    // The lighthouse's two beams, which sweep over the town and the sea.
-    { n: 2, beam: true, draw: (b) => moverBeam(b, 420, 1, 11, 0x6a6250), pose(t, i, p) { p.x = -646; p.z = 57; p.y = 89.4; p.yaw = t * 0.42 + i * Math.PI; p.pitch = -Math.PI / 2 - 0.045; } },
   ],
   // Open sea to the west with three islands on it, and dry hills to the east, with villages whose lights
   // shine on them after dark.
