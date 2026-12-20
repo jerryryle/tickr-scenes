@@ -268,10 +268,10 @@ function midRow(R: any, _g: Batch, s: Batch) {
   const w = midWall(s, r, f), L = w.len, d = MID_DRAPES[v % 3], bays = Math.max(1, Math.round(L / 3.4)), dc = Math.floor(bays / 2), door = (dc + 0.5) / bays * L;
   w.slab(0.02, L - 0.02, top - 0.75 - (v % 2) * 0.1, top + 0.08, 0.22, MID_BOARD[v % 3], MID_TBE); w.g(0.1, L - 0.1, top - 0.45, top - 0.2, 0.24);
   // (No higher than the roof: a row that rises over its walls has its tile drawn behind the rows in front.)
-  // The hood over the stage door: a striped awning with a lit lip.
+  // The hood over the door: a striped awning with a gold lip, all plain cloth that stays dark at night.
   const y = CURB_H + 3.06, o = 0.95, P = w.at.bind(w), a = door - 1.15, b = door + 1.15;
-  for (let i = 0; i < 4; i++) { const p = a + i * 0.575, q = p + 0.575; s.quad(P(p, y, o), P(q, y, o), P(q, y + 0.62, 0.02), P(p, y + 0.62, 0.02), i % 2 ? MID_CREAM : d[0], MID_GLOW); }
-  w.g(a, b, y - 0.26, y, o); s.quad(P(a, y - 0.02, 0.02), P(b, y - 0.02, 0.02), P(b, y - 0.02, o - 0.01), P(a, y - 0.02, o - 0.01), 0xffe2a0, MID_WARM);
+  for (let i = 0; i < 4; i++) { const p = a + i * 0.575, q = p + 0.575; s.quad(P(p, y, o), P(q, y, o), P(q, y + 0.62, 0.02), P(p, y + 0.62, 0.02), i % 2 ? MID_CREAM : d[0], -1); }
+  w.q(a, b, y - 0.26, y, o, MID_GOLD); s.quad(P(a, y - 0.02, 0.02), P(b, y - 0.02, 0.02), P(b, y - 0.02, o - 0.01), P(a, y - 0.02, o - 0.01), 0xffe2a0, -1);
 }
 function midCourt(R: any, _g: Batch, s: Batch) {
   const r = midRect(R), floors = R.floors, v = R.v;
