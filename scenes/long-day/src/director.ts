@@ -1149,15 +1149,15 @@ export class Director {
   }
   private optShot: Shot = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
   // Start a road setup (`kind`, or the next in the rotation), gliding there over `blend` seconds
-  // from where the camera is now (0: a cut).
-  private startRoad(inp: DirectorInput, kind: RoadShot | null, blend = 0) {
+  // from where the camera is now (0: a cut). The next comes from `from`.
+  private startRoad(inp: DirectorInput, kind: RoadShot | null, blend = 0, from?: RoadShot[]) {
     const j = inp.journey, st = j.st;
     const prev = this.road;
     this.roadCount++;
     if (!kind) {
       // Weighted rotation, the follow most often; never the same setup twice running.
       const W: Record<RoadShot, number> = { chase: 3, high: 2, lead: 1.5, track: 1.5, aerial: 1.5 };
-      let pool = this.roadOptions(inp).filter((o) => o !== prev);
+      let pool = (from ?? this.roadOptions(inp)).filter((o) => o !== prev);
       if (!pool.length) pool = [this.hungAhead(j, "high", HUNG_S) ? "chase" : "high"];
       let sum = 0; for (const o of pool) sum += W[o];
       let r = hash3(this.roadCount, 5, st.city, this.seed, 0x7d1) * sum;
@@ -1218,8 +1218,9 @@ export class Director {
     // In a hill town a rig whose spot stands over raised ground would film the lot's edge, its
     // grass and its trees from beside or above the truck (raisedAt): a cut to a setup clear of it,
     // where there is one. So too a rig in what hangs over the street, or looking at its top.
-    if (!cut && this.spoiled(j, s.pos, ex) && this.roadOptions(inp).some((o) => o !== this.road)) {
-      this.startRoad(inp, null); cut = true;
+    const clear = !cut && this.spoiled(j, s.pos, ex) ? this.roadOptions(inp).filter((o) => { if (o === this.road) return false; this.rigShot(inp, o, 0, this.optShot); return !this.spoiled(j, this.optShot.pos, ex); }) : [];
+    if (clear.length) {
+      this.startRoad(inp, null, 0, clear); cut = true;
       this.variant = this.road; e = 0; u = 0;
       onRoute = this.rigShot(inp, this.road as RoadShot, u, s);
     }
