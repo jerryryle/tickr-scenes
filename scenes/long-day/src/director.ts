@@ -250,6 +250,7 @@ export class Director {
   private road: RoadShot | "" = "";
   private roadStart = 0; private roadLen = 0; private roadCount = 0;
   private blendLen = 0; private blendStart = 0; private blendPos = new THREE.Vector3(); private blendLook = new THREE.Vector3();
+  private camRel = new THREE.Vector3(); private lookRel = new THREE.Vector3();   // (the camera's own offsets on the last tick, and those of a point 14 m ahead of it: keepRel)
   private lastRig = new THREE.Vector3(); private haveRig = false; private blendA1 = 0;   // the rig's last target, relative to the truck
   // The load coverage's current setup and its spot (a cut when it changes).
   private loadShot = ""; private loadPos = new THREE.Vector3(); private loadLook = new THREE.Vector3();
@@ -571,6 +572,7 @@ export class Director {
     if (!this.interior) shot.pos.y = OCCLUSION.under(shot.pos.x, shot.pos.y, shot.pos.z);
     if (this.tunnelAhead(j)) shot.cutaway = false;   // (in a bore, the spotlight would only dapple its walls)
     this.apply(shot, dt);
+    this.keepRel(truck);
     truck.cutaway = false;
   }
 
@@ -1145,7 +1147,7 @@ export class Director {
   // Start a road setup (`kind`, or the next in the rotation), gliding there over `blend` seconds
   // from where the camera is now (0: a cut).
   private startRoad(inp: DirectorInput, kind: RoadShot | null, blend = 0) {
-    const j = inp.journey, st = j.st, ex = this.ext(inp.truck.model);
+    const j = inp.journey, st = j.st;
     const prev = this.road;
     this.roadCount++;
     if (!kind) {
@@ -1166,16 +1168,22 @@ export class Director {
     // it has to swing: see roadCoverage.)
     this.blendLen = blend > 0 ? -blend : 0;
     this.blendStart = this.time; this.haveRig = false;
-    if (blend > 0) this.glideFrom(ex);
+    if (blend > 0) this.glideFrom();
   }
-  // Start a glide from where the camera is now (offsets relative to the truck, see blendPos).
-  private glideFrom(ex: ReturnType<typeof truckExtents>) {
-    const C = this.at(this.v3, ex.center, 0, 0), h = this.refYaw;
+  // Start a glide from where the camera stood against the truck on the last tick (blendPos).
+  private glideFrom() {
+    this.blendPos.copy(this.camRel); this.blendLook.copy(this.lookRel); this.blendFov = this.cam.fov;
+  }
+  // Where the camera stands against the truck (offsets as blendPos's), taken once both are placed for
+  // the tick: the truck has moved on by the time a glide starts, and an offset from its new place to
+  // the camera's old one would leave the camera a tick's drive behind.
+  private keepRel(truck: Truck) {
+    this.truckFrame(truck);
+    const C = this.at(this.v3, this.ext(truck.model).center, 0, 0), h = this.refYaw;
     const fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);
     const rel = (p: THREE.Vector3, out: THREE.Vector3) => { const dx = p.x - C.x, dz = p.z - C.z; return out.set(dx * fx + dz * fz, p.y - this.T.y, dx * rx + dz * rz); };
-    rel(this.pos, this.blendPos);
-    rel(this.cam.getWorldDirection(this.v4).multiplyScalar(14).add(this.pos), this.blendLook);
-    this.blendFov = this.cam.fov;
+    rel(this.pos, this.camRel);
+    rel(this.cam.getWorldDirection(this.v4).multiplyScalar(14).add(this.pos), this.lookRel);
   }
 
   private roadCoverage(inp: DirectorInput, s: Shot): Shot {
@@ -1225,7 +1233,7 @@ export class Director {
       const to = rel(s.pos, this.v1b);
       const jumped = this.haveRig && to.distanceTo(this.lastRig) > 2;
       this.lastRig.copy(to); this.haveRig = true;
-      if (jumped && !cut) { this.glideFrom(ex); this.blendLen = -1.5; this.blendStart = this.time; }
+      if (jumped && !cut) { this.glideFrom(); this.blendLen = -1.5; this.blendStart = this.time; }
     }
     const eb = this.time - this.blendStart;
     if (this.blendLen < 0) {
