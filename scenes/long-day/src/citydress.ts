@@ -21,6 +21,7 @@ import { SCL_DRESS } from "./city-coastal/seacliff-dress.ts";
 import { FOG_DRESS } from "./city-coastal/fogcrest-dress.ts";
 import { GOL_DRESS } from "./city-coastal/golden-hollow-dress.ts";
 import { IRO_DRESS } from "./city-brick/ironworks-dress.ts";
+import { STE_DRESS } from "./city-brick/steelton-dress.ts";
 import { ELM_DRESS } from "./city-mainstreet/elm-grove-dress.ts";
 import { PLE_DRESS } from "./city-mainstreet/pleasantville-dress.ts";
 import { WIL_DRESS } from "./city-mainstreet/willow-creek-dress.ts";
@@ -94,6 +95,7 @@ export const CITY_DRESS: Record<string, CityDress> = {
   "coastal-fogcrest": FOG_DRESS,
   "coastal-golden-hollow": GOL_DRESS,
   "brick-ironworks": IRO_DRESS,
+  "brick-steelton": STE_DRESS,
   "mainstreet-elm-grove": ELM_DRESS,
   "mainstreet-pleasantville": PLE_DRESS,
   "mainstreet-willow-creek": WIL_DRESS,

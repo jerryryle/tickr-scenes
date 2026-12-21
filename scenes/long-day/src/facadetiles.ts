@@ -33,6 +33,7 @@ export const PANEL_CITIES = [
   "coastal-fogcrest",
   "coastal-golden-hollow",
   "brick-ironworks",
+  "brick-steelton",
   "mainstreet-elm-grove",
   "mainstreet-pleasantville",
   "mainstreet-willow-creek",

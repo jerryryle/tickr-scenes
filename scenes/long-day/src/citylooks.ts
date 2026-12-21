@@ -15,6 +15,7 @@ import { SCL_FIELDS, SCL_LOOK } from "./city-coastal/seacliff-look.ts";
 import { FOG_FIELDS, FOG_LOOK } from "./city-coastal/fogcrest-look.ts";
 import { GOL_FIELDS, GOL_LOOK } from "./city-coastal/golden-hollow-look.ts";
 import { IRO_FIELDS, IRO_LOOK } from "./city-brick/ironworks-look.ts";
+import { STE_FIELDS, STE_LOOK } from "./city-brick/steelton-look.ts";
 import { ELM_FIELDS, ELM_LOOK } from "./city-mainstreet/elm-grove-look.ts";
 import { PLE_FIELDS, PLE_LOOK } from "./city-mainstreet/pleasantville-look.ts";
 import { WIL_FIELDS, WIL_LOOK } from "./city-mainstreet/willow-creek-look.ts";
@@ -38,6 +39,7 @@ export const OWN_CITIES: Record<string, OwnCity> = {
   "coastal-fogcrest": { prefix: "fog", look: FOG_LOOK, fields: FOG_FIELDS },
   "coastal-golden-hollow": { prefix: "gol", look: GOL_LOOK, fields: GOL_FIELDS },
   "brick-ironworks": { prefix: "iro", look: IRO_LOOK, fields: IRO_FIELDS },
+  "brick-steelton": { prefix: "ste", look: STE_LOOK, fields: STE_FIELDS },
   "mainstreet-elm-grove": { prefix: "elm", look: ELM_LOOK, fields: ELM_FIELDS },
   "mainstreet-pleasantville": { prefix: "ple", look: PLE_LOOK, fields: PLE_FIELDS },
   "mainstreet-willow-creek": { prefix: "wil", look: WIL_LOOK, fields: WIL_FIELDS },
