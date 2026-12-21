@@ -21,7 +21,7 @@ import type { StackMode, Stop } from "./journey.ts";
 import { jackArc, jackCurve, jackFlows, jackMotion, jackSmooth, jackBedJoin, jackBudget, jackLeft, jackSpent, jackDoorWays, jackStreet, jackDriverAt, jackDriverClear, jackPoseClear, jackLead, jackReverse, jackExtents, jackJoin, jackMoveClear, jackMoveLen, jackPivot, JACK_MID, jackPoseAt } from "./jackplan.ts";
 import type { JackWorld, JMove, JPose } from "./jackplan.ts";
 import { CURB_H } from "./grid.ts";
-import { wayMouth } from "./doors.ts";
+import { wayMouth } from "./doorway.ts";
 import type { KerbDoor } from "./doors.ts";
 
 type ChoreKind =
@@ -409,10 +409,10 @@ export function doorCloseLen(L: TruckLayout, feetY: number) {
 }
 
 interface TripStyle { item: ItemKind; tool: Chore["tool"]; speed: number; helper?: boolean }
-// Whether a cargo goes over a door's steps on a ramp (doors.ts wayPlank): all but what is carried.
+// Whether a cargo goes over a door's steps on a ramp (doorway.ts wayPlank): all but what is carried.
 export const needsPlank = (cargo: string) => { const h = CARGO_BY_ID.get(cargo)?.handling; return !!h && h !== "carry" && h !== "teamLift"; };
 // Where the crew stand to go in at a door with a cargo: `out` from it, half a metre from the mouth of its way in
-// (doors.ts DoorWay); half the width of the way; and how much further in the door is than the mouth.
+// (doorway.ts DoorWay); half the width of the way; and how much further in the door is than the mouth.
 export interface DoorFrame { x: number; z: number; yaw: number; half: number; kerb: number; deep: number }
 export function doorMouth(d: KerbDoor, cargo: string) {
   const deep = wayMouth(d.way, needsPlank(cargo));
@@ -1347,7 +1347,7 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
   // bed left on its jack: the jack pushed in empty and drawn back out loaded, the driver backing.
   const flipIn = (pickup: boolean, door = !!kerbDoor): Partial<Chore> => {
     if (!door) return {};
-    // (`deep`: how much further in the door is than the mouth of its way, doors.ts DoorWay.)
+    // (`deep`: how much further in the door is than the mouth of its way, doorway.ts DoorWay.)
     const deep = kerbDoor?.deep ?? 0, len = (d: number) => (kerbDoor ? 2.6 : 1.3) + 2 * d / FLIP_V;
     if (st.helper) {
       const d = (pickup ? 1.4 : teamSpan(size[0]) + 1.3) + deep;

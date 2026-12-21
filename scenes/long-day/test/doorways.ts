@@ -1,4 +1,4 @@
-// Test: nothing stands in the way in to any door the crews use (doors.ts DoorWay), from the kerb to the door, that
+// Test: nothing stands in the way in to any door the crews use (doorway.ts DoorWay), from the kerb to the door, that
 // they, or what they bring, would pass through: no step out of place, post, rail, awning, sign, tree or street furniture.
 // The passage is as wide as the way (or as the door, where there is none) and 2.05 m high over what they walk on.
 // Nor is a door that a flatbed's forklift uses up any steps.
@@ -9,7 +9,8 @@ import { cityBatches, kerbDoors } from "../src/city.ts";
 import { CityPlan } from "../src/cityplan.ts";
 import { catalogue } from "../src/world.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
-import { doorSill, wayHeight } from "../src/doors.ts";
+import { doorSill } from "../src/doors.ts";
+import { wayHeight } from "../src/doorway.ts";
 import { CARGO } from "../src/cargo.ts";
 import { facilityAt } from "../src/facilities.ts";
 import { BLOCK } from "../src/grid.ts";

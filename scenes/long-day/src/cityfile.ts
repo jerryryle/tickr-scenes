@@ -17,7 +17,7 @@
 // the loader checks. It may have a sea, as Ferryport does.
 import { CityGraph, inPoly } from "./citygraph.ts";
 import type { RecipeRow } from "./contents.ts";
-import type { DoorWay } from "./doors.ts";
+import type { DoorWay } from "./doorway.ts";
 import type { Control } from "./citygraph.ts";
 import { presetJunctionPosts } from "./signals.ts";
 import type { SignalPole } from "./signals.ts";

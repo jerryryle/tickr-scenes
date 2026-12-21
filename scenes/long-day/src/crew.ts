@@ -12,7 +12,9 @@ import { loadFields, saveFields } from "./snap.ts";
 import { ease, Truck } from "./truck.ts";
 import { GATE_LEN, LEAF_OPEN, truckLayout } from "./truckspec.ts";
 import type { TruckLayout, TruckModel } from "./truckspec.ts";
-import { doorSill, wayHeight, wayMouth, type DoorWay, type KerbDoor } from "./doors.ts";
+import { doorSill, type KerbDoor } from "./doors.ts";
+import { wayHeight, wayMouth } from "./doorway.ts";
+import type { DoorWay } from "./doorway.ts";
 import { CARGO_MODELS } from "./cargomodels.ts";
 import { DOCK_DEPTH, DOCK_PLATFORM } from "./facilities.ts";
 import { CARGO_BY_ID, WHEELED } from "./cargo.ts";
@@ -71,7 +73,7 @@ export class Crew {
   private ctl = { ramp: 0, gate: 0, drop: 0 };
   private docked = false;
   // (`out` is how far the door's wall stands behind the edge, KerbDoor.kerb. `way` is the way in to the door, `plank`
-  // whether the ramp lies over its steps, and `mouth` how far out from the door it starts: doors.ts DoorWay.)
+  // whether the ramp lies over its steps, and `mouth` how far out from the door it starts: doorway.ts DoorWay.)
   private kerb: { x: number; z: number; nx: number; nz: number; out: number; way?: DoorWay; plank: boolean; mouth: number } | null = null;
   // The kerb's edge the crew step up over: the front door's kerb, or with no door, the one along
   // the truck's right where its lane leaves it (Journey.kerbSide).

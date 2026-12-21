@@ -22,7 +22,7 @@ import { truckLayout } from "../src/truckspec.ts";
 import type { TruckModel } from "../src/truckspec.ts";
 import { makeStage, stageSpec } from "../src/stage.ts";
 import { RAMP_HW } from "../src/chores.ts";
-import type { RampPose } from "../src/doors.ts";
+import type { RampPose } from "../src/doorway.ts";
 import { CURB_H } from "../src/grid.ts";
 
 const proc = (globalThis as any).process;

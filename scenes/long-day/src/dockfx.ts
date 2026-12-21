@@ -6,7 +6,8 @@
 import * as THREE from "three@0.187.0";
 import { ease } from "./truck.ts";
 import { doorSill, doorWindow, kerbDoorLeaves, kerbDoorPanel, SHUTTER } from "./doors.ts";
-import type { DoorWay, KerbDoor, RampPose } from "./doors.ts";
+import type { KerbDoor } from "./doors.ts";
+import type { DoorWay, RampPose } from "./doorway.ts";
 import { shade } from "./colour.ts";
 import { applySketchTone } from "./sketch.ts";
 import { WHIMSY_PORTHOLE } from "./city-whimsy/whimsy-buildings-town.ts";
@@ -108,7 +109,7 @@ export class FrontDoorFx {
   private hole: THREE.Mesh;
   private leaves: THREE.Mesh[];
   private windows: { root: THREE.Group; ring: THREE.Mesh; round: THREE.Mesh; square: THREE.Mesh }[];
-  // The ramp over a door's steps, for what goes in on wheels or on its own legs (doors.ts wayPlank), brought out by the crew mate.
+  // The ramp over a door's steps, for what goes in on wheels or on its own legs (doorway.ts wayPlank), brought out by the crew mate.
   private plank: THREE.Mesh;
   private pmat = new THREE.MeshLambertMaterial({ color: 0x7a2b22 });
   private ringMat = new THREE.MeshLambertMaterial(); private glassMat = new THREE.MeshLambertMaterial();
@@ -127,7 +128,7 @@ export class FrontDoorFx {
     scene.add(this.hole, ...this.leaves, ...this.windows.map((w) => w.root));
   }
 
-  // Between its ends (doors.ts rampAt), its top face on the line between them.
+  // Between its ends (doorway.ts rampAt), its top face on the line between them.
   private layPlank(d: KerbDoor, w: DoorWay, { top, foot }: RampPose) {
     const run = foot[0] - top[0], drop = top[1] - foot[1], len = Math.hypot(run, drop), out = (top[0] + foot[0]) / 2;
     this.plank.position.set(d.x + d.nx * out, doorSill(d) - w.rise + (top[1] + foot[1]) / 2 + 0.012, d.z + d.nz * out);

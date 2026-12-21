@@ -5,7 +5,7 @@ import { Batch } from "./geom.ts";
 import { PLACED, toTile } from "./placed.ts";
 import { place } from "./contents.ts";
 import type { Quad } from "./geom.ts";
-import type { DoorWay } from "./doors.ts";
+import type { DoorWay } from "./doorway.ts";
 import { PAVE_ASPHALT, PAVE_CONCRETE } from "./paving.ts";
 import { BARE, SNOW } from "./climate.ts";
 import { SignAtlas } from "./signs.ts";

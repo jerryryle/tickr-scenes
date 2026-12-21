@@ -54,8 +54,9 @@ import { CityPlan } from "./cityplan.ts";
 import { lotFace } from "./cityfile.ts";
 import { CITY_HI, CITY_LO, gateEnd } from "./citylimits.ts";
 import { BLOCK, CURB_H, STREET } from "./grid.ts";
-import { rampAt, rampLens } from "./doors.ts";
-import type { KerbDoor, RampPose } from "./doors.ts";
+import { rampAt, rampLens } from "./doorway.ts";
+import type { KerbDoor } from "./doors.ts";
+import type { RampPose } from "./doorway.ts";
 import type { DriverProbes } from "./cityprobes.ts";
 import type { Ground } from "./ground.ts";
 import type { CityGraph, CNode } from "./citygraph.ts";
@@ -1280,7 +1281,7 @@ export class Journey {
     return on >= 0 && off > on && tc >= on && tc < off;
   }
 
-  // When the crew mate lays the ramp over the front door's steps and takes it in again (doors.ts rampAt), from the end of
+  // When the crew mate lays the ramp over the front door's steps and takes it in again (doorway.ts rampAt), from the end of
   // parking (s), or null at a stop that needs none. It is laid as the driver opens the truck, or in time for them to come
   // to the door, and taken in once the last load is through and clear of it.
   get rampTimes(): { lay: number; laid: number; take: number; taken: number } | null {

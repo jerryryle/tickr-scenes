@@ -1,10 +1,11 @@
 // The entrances of the buildings on street fronts (streetbuild.ts Building.entry): a door flush with the front, up a
 // stoop, in a recess or behind a porch, and what leads up to it. entryOf gives an entrance's measures, from which
 // drawEntry draws it, the drawers leave room for it, and the history tool gives the crews their way in to the door
-// (doors.ts DoorWay), so what they walk on is what is drawn.
+// (doorway.ts DoorWay), so what they walk on is what is drawn.
 import type { Batch } from "./geom.ts";
 import type { Building } from "./streetbuild.ts";
-import type { DoorWay, KerbDoor } from "./doors.ts";
+import type { KerbDoor } from "./doors.ts";
+import type { DoorWay } from "./doorway.ts";
 import { lookDoor, SHUTTER } from "./doors.ts";
 import { fpart } from "./citykit.ts";
 import { CURB_H } from "./grid.ts";

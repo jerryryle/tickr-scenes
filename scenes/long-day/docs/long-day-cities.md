@@ -1161,9 +1161,9 @@ finished buildings.
 5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its
    front, up a stoop, in a recess or behind a porch (`Building.entry`, `src/streetdoors.ts`). Each type lists the entrances it
    was given and in which years (`BuildingType.entries`). The crews go in the same way as the residents, by a way in
-   that the city file keeps with the door (`src/doors.ts` `DoorWay`). They walk up the steps with what they carry,
+   that the city file keeps with the door (`src/doorway.ts` `DoorWay`). They walk up the steps with what they carry,
    and a load on wheels or on its own legs goes up a metal ramp, which a crew mate brings out of the door and lays over the
-   steps while the driver opens the truck, and takes back in after the last load (`rampAt` in `src/doors.ts`). A flatbed's
+   steps while the driver opens the truck, and takes back in after the last load (`rampAt` in `src/doorway.ts`). A flatbed's
    forklift only uses a door on the ground. `test/doorways.ts` checks that
    nothing stands in the way in. A business that takes pallets keeps wide doors level with the
    pavement.
