@@ -155,6 +155,7 @@ export const FIELDS: Record<string, string[]> = {
   shop: ["rect", "floors", "wall", "side", "tile", "awning", "neon", "fireEscape"],
   parkingLot: ["rect", "cars"],
   court: ["rect", "wall", "floors", "side", "tile"],
+  bldg: ["side", "a0", "a1", "n0", "d", "type", "year", "floors", "model", "mat", "wall", "trim", "accent", "roof", "door", "flank", "shop", "done"],
   house: ["rect", "lot", "front", "wall", "floors", "bungalow", "gravel", "gable", "chimney"],
   pool: ["rect"],
   conifer: ["x", "z", "h", "c"],

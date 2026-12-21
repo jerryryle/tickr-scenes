@@ -62,6 +62,7 @@ import type { Frontage } from "./citykit.ts";
 import { buildCurve, buildPlaza, buildStreet, guardRails } from "./citystreets.ts";
 import { drawHousePath } from "./housepath.ts";
 import { buildStand, rectFrom } from "./districts.ts";
+import "./streetbuild.ts";   // (the drawer of buildings on street fronts with a history)
 import "./yards.ts";   // (the drawers of the industrial blocks' dressing)
 import "./artsquarter.ts";   // (the drawers of a canal-side arts quarter's dressing)
 import "./strip.ts";   // (the drawers of a neon strip's pylon signs)

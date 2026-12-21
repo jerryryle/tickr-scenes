@@ -124,7 +124,7 @@ SCRUB_ENTRY = tools/run.ts
 SCRUB_PREP  = $(call node-program,tools/runargs.ts,build/scrub/runargs)
 SCRUB_ARGS  = node build/scrub/runargs/runargs.mjs
 
-.PHONY: dress glance parkedcull view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft brickdraft rockdraft willowdraft cliffdraft flatsame draftworld draftroads relot redoor restyle clearstops tractorturns housepaths vicjunctions maps
+.PHONY: dress glance parkedcull view stage crest shot replay capture citymap draft hilldraft ravensdraft gulchdraft ferrydraft cedardraft mapledraft baydraft brickdraft rockdraft willowdraft cliffdraft flatsame draftworld draftroads relot streets redoor restyle clearstops tractorturns housepaths vicjunctions maps
 
 # each-id runs a tool once for each id, in a process of its own: the ids given, or those the tool
 # lists with --list. The list is written to a file first, so a tool that fails to list fails the
@@ -265,6 +265,13 @@ relot: | prebuild $(DEPS)
 	@test -n "$(ARGS)" || { echo "usage: make relot ARGS='<city id> ...'" >&2; exit 2; }
 	@$(call node-program,tools/relot.ts,build/relot)
 	@printf '%s\n' $(ARGS) | xargs -P $(TEST_JOBS) -I{} node build/relot/relot.mjs {} $(if $(SITES),--sites)
+
+# A catalogue city's street fronts built from their history (tools/streets.ts), each city named in
+# ARGS in a process of its own, TEST_JOBS at a time.
+streets: | prebuild $(DEPS)
+	@test -n "$(ARGS)" || { echo "usage: make streets ARGS='<city id> ...'" >&2; exit 2; }
+	@$(call node-program,tools/streets.ts,build/streets)
+	@printf '%s\n' $(ARGS) | xargs -P $(TEST_JOBS) -I{} node build/streets/streets.mjs {}
 
 # A new city of another style drafted on a catalogue city's street plan (tools/restyle.ts).
 restyle: | prebuild $(DEPS)

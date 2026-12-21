@@ -1,0 +1,53 @@
+// The viewer's subject for buildings on street fronts (src/streetbuild.ts): a row of them, side by side, as
+// a block's side has them, with a pavement and a road in front.
+import * as THREE from "three@0.187.0";
+import { Batch } from "../../src/geom.ts";
+import { BUILDING_TYPES } from "../../src/streetbuild.ts";
+import type { Building, Flank } from "../../src/streetbuild.ts";
+import { setCityStyle } from "../../src/palette.ts";
+import { STYLES } from "../../src/styles.ts";
+import { hash2, mulberry32 } from "../../src/rng.ts";
+import { CURB_H } from "../../src/grid.ts";
+import { num } from "./subject.ts";
+import type { Subject } from "./subject.ts";
+
+const VT_WALLS: Record<string, number[]> = {
+  wood: [0xe9e2d0, 0x8fa9b5, 0xb7c2a0, 0x6d7f8c, 0xd8b98a, 0xc98f7a], shingle: [0x7c6650, 0x8a7a66], stucco: [0xeadfca, 0xe3c7a0, 0xd9d4c8, 0xc9a48c, 0xb9c7bd],
+  brick: [0x8f4a3a, 0xa8674a, 0x7a4638, 0xb99a74], stone: [0xcfc6b2, 0xb8b0a0], concrete: [0xb5b2aa, 0x9d9c96], metal: [0x5b6670, 0x3f4549], glass: [0x6f8796, 0x55707e], tile: [0x2f6f6a, 0xd9cfae, 0x31456b],
+};
+const vtAt = (v: [number, number], k: number) => v[0] + (v[1] - v[0]) * k;
+const VT_X = 9;   // the frame's x at a = 0 (shapes.ts FRONT_NODE)
+export const SUBJECTS_STREET: Record<string, Subject> = {
+  bldgs: {
+    about: "a row of buildings on a street front: types=<type>,<type> n=<how many of each> seed= shop=<n> done=<change>,<change> corner=1; cam=front, street, close, above or corner",
+    make(ctx, p) {
+      setCityStyle(STYLES.coastal, null);
+      const g = new Batch(), s = new Batch(), n = num(p, "n", 3), seed = num(p, "seed", 1), corner = p.corner === "1", types = (p.types ?? Object.keys(BUILDING_TYPES).join(",")).split(",");
+      let a = 0, high = 0;
+      const list = types.flatMap((t) => Array.from({ length: n }, (_, i) => [t, i] as const));
+      list.forEach(([type, i], k) => {
+        const T = BUILDING_TYPES[type]; if (!T) throw new Error(`view: no building type ${type}; they are: ${Object.keys(BUILDING_TYPES).join(", ")}`);
+        const h = (salt: number) => hash2(k, i, seed, salt), mat = T.mats[i % T.mats.length], w = Math.round(vtAt(T.width, h(1)) * 100) / 100, ink = VT_WALLS[mat];
+        const flank: [Flank, Flank] = [k === 0 ? "street" : "party", k === list.length - 1 ? "gap" : "party"];
+        const b: Building = { side: 0, a0: a, a1: a + w, n0: p.n0 ? Number(p.n0) : 0.4, d: vtAt(T.depth, h(2)), type, year: Math.round(vtAt(T.years, h(3))), floors: Math.round(vtAt(T.floors, h(4))), model: Math.floor(h(5) * 1000), mat,
+          wall: ink[Math.floor(h(6) * ink.length)], trim: [0xf2efe6, 0xe0d8c4, 0x3a4048][Math.floor(h(7) * 3)], accent: [0x7a2b22, 0x23365e, 0x2e5a3a, 0xc08a2a][Math.floor(h(8) * 4)], roof: [0x55585c, 0x7a3b2e, 0x8b8a84][Math.floor(h(9) * 3)],
+          door: a + w * (0.3 + 0.4 * h(10)), flank: corner ? flank : [flank[0] === "street" ? "gap" : flank[0], flank[1]], shop: T.shop === "always" ? 1 + i : T.shop === "may" ? num(p, "shop", 0) && num(p, "shop", 0) + i : 0, done: (p.done ?? "").split(",").filter(Boolean) };
+        const m = s.mark(); T.draw(b, g, s, mulberry32(Math.floor(h(11) * 1e9)));
+        ctx.sys.log(`bldgs: ${type} model ${b.model} ${mat} ${w} m, ${b.floors} floors, ${b.year}: ${(s.mark() - m) / 3} triangles`);
+        const v = s.view(); for (let q = m; q < s.mark(); q++) high = Math.max(high, v.pos[q * 3 + 1]);
+        a += w;
+      });
+      const root = new THREE.Group();
+      g.span(VT_X - 30, 0, 14.4, VT_X + a + 30, CURB_H, 60, 0xa9a294); g.span(VT_X - 30, -0.1, -10, VT_X + a + 30, 0.01, 14.4, 0x3a3c40);
+      for (const b of [g, s]) { const m = b.build(ctx.mats.facade()); if (m) root.add(m); }
+      const mid = VT_X + a / 2, back = Math.max(16, a * 0.62, high * 1.7);
+      return { root, focus: new THREE.Vector3(mid, high / 2, 22), size: a / 2, ground: false, views: {
+        front: { eye: [mid, 3 + high * 0.2, 18 - back], at: [mid, high * 0.42, 20], fov: 34 },
+        street: { eye: [VT_X - 8, 3.4, 8], at: [VT_X + a * 0.5, 5, 19], fov: 38 },
+        close: { eye: [VT_X + 2, 2.6, 7], at: [VT_X + 9, 4, 18], fov: 45 },
+        above: { eye: [mid - a * 0.5, high + 14, -8], at: [mid, high * 0.4, 24], fov: 40 },
+        corner: { eye: [VT_X - 14, 4, 4], at: [VT_X + 4, 6, 22], fov: 42 },
+      } };
+    },
+  },
+};

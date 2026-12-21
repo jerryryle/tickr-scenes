@@ -1136,6 +1136,26 @@ furniture. The globes and bulbs glow after dark through the city material's lamp
 banners wave in the lamp batch, so the boulevard adds no draw call, object or light. Its recipes
 come to about 6k triangles a block.
 
+### Streets with a history
+
+Bayview's houses, shops and offices are built from the history of each street, so neighbours resemble
+each other for a reason and seldom repeat. `tools/streethistory.ts` works the history out when the
+city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
+built on each lot, what each boom replaced and what owners changed since. The scene draws only the
+finished buildings.
+
+1. **The recipe.** Each building is one `bldg` recipe, which holds its lot, type, year, storeys,
+   material, colours, front door and later changes (`src/streetbuild.ts` `Building`). `model` is its
+   builder's design number: two buildings of one type, size and model are the same design.
+2. **The types.** `src/streethouses.ts`, `src/streetshops.ts` and `src/streetblocks.ts` draw them,
+   and each lists the years, sizes and materials the type admits (`BuildingType`).
+3. **The town.** `TOWNS` holds what is particular to a city: when it was founded, its fire, its
+   booms and how rare its matching rows are. A city without an entry keeps the rules' blocks.
+4. **The commands.** `make streets ARGS=coastal-bayview` rebuilds the fronts of every square block
+   that has no site and is not the plaza, over any edits made by hand. Then refit the doors and the
+   tractors' turns as after `make relot` ("Authoring"). `make view VIEW='bldgs types=marina n=5'`
+   shows a row of one type (`tools/view/street.ts`).
+
 ## Hill towns
 
 A hill town is a city whose ground climbs. Its city file is format 2, each of its junctions
