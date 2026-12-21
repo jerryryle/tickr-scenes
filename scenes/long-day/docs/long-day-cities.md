@@ -1138,20 +1138,36 @@ come to about 6k triangles a block.
 
 ### Streets with a history
 
-Bayview's houses, shops and offices are built from the history of each street, so neighbours resemble
-each other for a reason and seldom repeat. `tools/streethistory.ts` works the history out when the
-city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
+The houses, shops and offices of Bayview and Ironworks are built from the history of each street, so
+neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
+history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
 finished buildings.
 
 1. **The recipe.** Each building is one `bldg` recipe, which holds its lot, type, year, storeys,
    material, colours, front door and later changes (`src/streetbuild.ts` `Building`). `model` is its
    builder's design number: two buildings of one type, size and model are the same design.
-2. **The types.** `src/streethouses.ts`, `src/streetshops.ts` and `src/streetblocks.ts` draw them,
-   and each lists the years, sizes and materials the type admits (`BuildingType`).
-3. **The town.** `TOWNS` holds what is particular to a city: when it was founded, its fire, its
-   booms and how rare its matching rows are. A city without an entry keeps the rules' blocks.
-4. **The commands.** `make streets ARGS=coastal-bayview` rebuilds the fronts of every square block
+2. **The types.** `src/streethouses.ts`, `src/streetshops.ts`, `src/streetblocks.ts`,
+   `src/streetmillhouses.ts` and `src/streetmilltown.ts` draw them, and each lists the years, sizes
+   and materials the type admits (`BuildingType`).
+3. **The town.** `TOWNS` in `tools/streettowns.ts` holds what is particular to a city: when it was
+   founded, its fire, its booms, how rare its matching rows are, the types each zone admits and its
+   paint and masonry. Ironworks' mills also built rows for their workers, on the streets beside the
+   works. A city without an entry keeps the rules' blocks.
+4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
+   belongs to one type (`Town.piece`), which is placed again. Ironworks' iron canopy stands on the
+   cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
+   that is dressed again needs `make streets` after it.
+5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its
+   front, up a stoop, in a recess or behind a porch (`Building.entry`, `src/streetdoors.ts`). Each type lists the entrances it
+   was given and in which years (`BuildingType.entries`). The crews go in the same way as the residents, by a way in
+   that the city file keeps with the door (`src/doors.ts` `DoorWay`). They walk up the steps with what they carry,
+   and a load on wheels or on its own legs goes up a metal ramp, which a crew mate brings out of the door and lays over the
+   steps while the driver opens the truck, and takes back in after the last load (`rampAt` in `src/doors.ts`). A flatbed's
+   forklift only uses a door on the ground. `test/doorways.ts` checks that
+   nothing stands in the way in. A business that takes pallets keeps wide doors level with the
+   pavement.
+6. **The commands.** `make streets ARGS=coastal-bayview` rebuilds the fronts of every square block
    that has no site and is not the plaza, over any edits made by hand. Then refit the doors and the
    tractors' turns as after `make relot` ("Authoring"). `make view VIEW='bldgs types=marina n=5'`
    shows a row of one type (`tools/view/street.ts`).

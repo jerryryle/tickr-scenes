@@ -109,13 +109,15 @@ export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor |
   for (let i = 0; i < spots.length; i += SPOT) {
     const side = spots[i], a = spots[i + 1], cur = out[side];
     if (doorless(side) || (cur && Math.abs(a - back(side)) >= Math.abs(cur.a - back(side)))) continue;
-    const dd = out[side] = door(side, a, spots[i + 2]), [, , , h, hf, panel, frame, plain, y] = spots.slice(i, i + SPOT);
+    const dd = out[side] = door(side, a, spots[i + 2]), [, , , h, hf, panel, frame, plain, y, look, run, rise, land, tread, steps, lane] = spots.slice(i, i + SPOT);
     if (h) dd.h = h;
-    if (hf) { dd.half = hf; dd.wide = hf > DOOR_HALF; }
+    if (hf) { dd.half = hf; dd.wide = hf > DOOR_HALF && !look; }
     if (panel >= 0) dd.panel = panel;
     if (frame >= 0) dd.frame = frame;
     dd.plain = plain > 0;
     if (y >= 0) dd.y = y;
+    if (look) dd.look = look;
+    if (run) dd.way = { run, rise, land, tread, steps, half: lane };
   }
   // The walls the tile's facades paint a door on (overPaintedDoor), taken before the probe's mesh
   // takes the batch.

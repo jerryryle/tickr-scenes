@@ -1389,7 +1389,7 @@ export function kerbDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor | n
     const d = own?.find((o) => o.side === side);
     if (!blk || !d) return null;
     const f = blk.sides[side], P = G.facePt(f, d.a, d.n), h = G.facePt(f, d.a, 0).h;
-    return { side, a: d.a, n: d.n, x: P.x, z: P.z, nx: -Math.sin(h), nz: -Math.cos(h), frame: d.frame, panel: d.panel, half: d.half, h: d.h, plain: !!d.plain, wide: !!d.wide, base: doorBase(plan, f, d.a, d.n), kerb: doorKerb(plan, site, blk, side, d.n), ...(d.y !== undefined ? { y: d.y } : {}) };
+    return { side, a: d.a, n: d.n, x: P.x, z: P.z, nx: -Math.sin(h), nz: -Math.cos(h), frame: d.frame, panel: d.panel, half: d.half, h: d.h, plain: !!d.plain, wide: !!d.wide, look: d.look, way: d.way, base: doorBase(plan, f, d.a, d.n), kerb: doorKerb(plan, site, blk, side, d.n), ...(d.y !== undefined ? { y: d.y } : {}) };
   });
   doors.set(key, out);
   return out;

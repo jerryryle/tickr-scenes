@@ -99,6 +99,10 @@ export class Batch {
   boxOpen(side: number, x: number, y: number, z: number, w: number, h: number, d: number, color: number, rotY = 0) {
     this.emit(batchTemplate("boxOpen" + side, () => { const g = new THREE.BoxGeometry(1, 1, 1); g.setIndex([...g.index!.array].filter((_, i) => Math.floor(i / 6) !== side)); return g; }), x, y, z, color, rotY, 0, 0, w, h, d);
   }
+  // A box's faces in `mask` alone (bit 0 +x, 1 -x, 2 its top, 3 its foot, 4 +z, 5 -z).
+  boxFaces(mask: number, x: number, y: number, z: number, w: number, h: number, d: number, color: number) {
+    this.emit(batchTemplate("boxFaces" + mask, () => { const g = new THREE.BoxGeometry(1, 1, 1); g.setIndex([...g.index!.array].filter((_, i) => mask >> Math.floor(i / 6) & 1)); return g; }), x, y, z, color, 0, 0, 0, w, h, d);
+  }
   // Box with full rotation (radians, XYZ order), for slopes and tilted parts.
   boxR(x: number, y: number, z: number, w: number, h: number, d: number, color: number, rotX: number, rotY: number, rotZ: number) {
     this.emit(batchTemplate("box", () => new THREE.BoxGeometry(1, 1, 1)), x, y, z, color, rotY, rotX, rotZ, w, h, d);

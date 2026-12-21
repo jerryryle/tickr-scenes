@@ -10,6 +10,8 @@
 //  - the driver in the front doorway while the door is shut;
 //  - the driver's head in what they hold (a warning only: a tall glass cake case, a museum crate
 //    drawn on its jack, known);
+//  - the ramp over a door's steps coming, going or moving with no crew mate's hands on it, the mate laying it or taking it
+//    in with the driver in their way or on the road, or not done in time;
 //  - a team lift's worker jumping, or in the building out of its doorway, or in sight past it.
 // Args (all optional): model:cargo:kind[:nodoor | :door=x] ... (src/stage.ts
 // stageSpec). With none, a set across the truck models, tools and loads.
@@ -20,6 +22,8 @@ import { truckLayout } from "../src/truckspec.ts";
 import type { TruckModel } from "../src/truckspec.ts";
 import { makeStage, stageSpec } from "../src/stage.ts";
 import { RAMP_HW } from "../src/chores.ts";
+import type { RampPose } from "../src/doors.ts";
+import { CURB_H } from "../src/grid.ts";
 
 const proc = (globalThis as any).process;
 // (IN_JACK: turning it on the spot in the bed, the driver steps in beside its pump, jackplan.ts
@@ -32,6 +36,9 @@ const CASES = proc.argv.length > 2 ? proc.argv.slice(2) : [
   "reefer:frozen:drop:door=0.2", "box26:boxes:drop:door=1", "box26:bagged:drop:door=1",
   "box26:sofa:drop", "box26:sofa:pickup", "box26:mattresses:drop", "box26:mattresses:pickup:door=3", "box26:canoes:pickup", "box26:canoes:drop",
   "box26:hotTub:pickup", "box26:hotTub:drop", "box26:museumCrate:pickup",
+  // (Up a stoop, through a recess and across a porch: STAGE_WAYS.)
+  "box16:boxes:drop:stoop", "box16:buns:pickup:stoop", "box26:bagged:drop:stoop", "box26:sofa:drop:stoop", "box26:goats:drop:stoop", "box26:cheese:pickup:stoop",
+  "box26:bagged:pickup:recess", "box26:mattresses:drop:recess", "box26:sofa:pickup:porch", "box26:kegs:drop:porch", "box26:motorcycles:pickup:porch", "box16:boxes:pickup:stoop", "box26:goats:pickup:stoop", "box26:arcade:drop:porch",
 ];
 const kit = new TruckKit();
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera();
@@ -44,12 +51,35 @@ for (const cs of CASES) {
   const crew = new Crew(scene, new THREE.MeshLambertMaterial()), C = crew as any;
   const tally = new Map<string, { n: number; worst: number; at: string }>();
   const bad = (what: string, v: number, at: string) => { const t = tally.get(what) ?? { n: 0, worst: 0, at: "" }; t.n++; if (v > t.worst) { t.worst = v; t.at = at; } tally.set(what, t); };
-  let pD: THREE.Vector3 | null = null, pW: THREE.Vector3 | null = null, pM: THREE.Vector3 | null = null, slid = 0;
+  let pR: RampPose | null = null, pD: THREE.Vector3 | null = null, pW: THREE.Vector3 | null = null, pM: THREE.Vector3 | null = null, slid = 0;
   for (let t = 0; t <= S.length; t += DT) {
     S.setTime(t);
     crew.update(DT, S.journey, truck, null, cam);
     const ph = S.journey.dwellPhase(), c = ph.chore;
     const at = `t${t.toFixed(1)} ${c ? c.kind + (c.item ? " " + c.item : "") + (c.tool ? " " + c.tool : "") + (c.flip ? " (turned round inside)" : "") + (c.a && c.b ? ` ${c.a.map((v) => v.toFixed(2))}>${c.b.map((v) => v.toFixed(2))}${c.over ? " over" : ""}${c.linear ? " linear" : ""}` : "") : ph.phase}`;
+    // The ramp: it moves only in the mate's hands, and comes and goes only behind the door.
+    const R = S.journey.doorRamp, T = S.journey.rampTimes, way = S.kerbDoor?.way;
+    if (T && (T.lay < 0.9 || T.taken + 0.9 > S.length - 4 || T.laid + 0.5 > (S.journey as any).choreStart[S.chores.findIndex((q) => q.kind === "fetch")])) bad("the ramp is laid or taken in too late", 1, at);
+    if (!!R !== !!pR && (R ?? pR)!.foot[0] > 0.1) bad("the ramp comes or goes in sight", (R ?? pR)!.foot[0], at);
+    if (R && pR) {
+      const moved = Math.max(Math.hypot(R.foot[0] - pR.foot[0], R.foot[1] - pR.foot[1]), Math.hypot(R.top[0] - pR.top[0], R.top[1] - pR.top[1]));
+      if (moved > 0.002 && R.hold < 0.99 && pR.hold < 0.99) bad("the ramp moves on its own", moved, at);
+      if (moved > 0.25) bad("the ramp jumps", moved, at);
+    }
+    if (R && R.mate !== null && S.kerbDoor && way) {
+      if (R.mate > S.kerbDoor.kerb - 0.2) bad("the mate with the ramp is in the road", R.mate - S.kerbDoor.kerb, at);
+      const D = crew.driver.root.position, gap = Math.hypot(D.x - S.kerbDoor.x, D.z - (S.kerbDoor.z - R.mate));
+      if (crew.driver.root.visible && gap < 0.6) bad("the driver is in the way of the mate with the ramp", 0.6 - gap, at);
+      if (R.hold > 0.99) {
+        // (Each glove by the foot of the ramp: a crouch takes them to about 0.2 m from the pavement.)
+        crew.helper.root.updateMatrixWorld(true);
+        for (const s of ["L", "R"] as const) {
+          const g = new THREE.Vector3(0, -0.32, 0).applyMatrix4((crew.helper as any)["el" + s].matrixWorld), off = Math.hypot(S.kerbDoor.z - R.foot[0] - g.z, CURB_H + R.foot[1] - g.y);
+          if (off > 0.21) bad("the mate's hands are off the ramp", off, at);
+        }
+      }
+    }
+    pR = R;
     // The worker (a team lift's other carrier).
     const m = crew.helper.root;
     if (m.visible) {

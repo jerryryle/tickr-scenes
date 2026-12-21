@@ -157,7 +157,8 @@ export function fileDoorsOf(plan: CityPlan, bx: number, bz: number): CityFileBlo
   const ds = doorsOf(plan, bx, bz).filter((d): d is KerbDoor => !!d);
   if (!ds.length && siteLayout(plan, bx, bz).kind !== "kerb") return undefined;
   return ds.map((d) => ({ side: d.side, a: toCm(d.a), n: toCm(d.n), frame: d.frame, panel: d.panel, half: toCm(d.half), h: toCm(d.h),
-    ...(d.plain ? { plain: true as const } : {}), ...(d.wide ? { wide: true as const } : {}), ...(d.y !== undefined ? { y: toCm(d.y) } : {}) }));
+    ...(d.plain ? { plain: true as const } : {}), ...(d.wide ? { wide: true as const } : {}), ...(d.y !== undefined ? { y: toCm(d.y) } : {}), ...(d.look ? { look: d.look } : {}),
+    ...(d.way ? { way: { ...d.way, run: toCm(d.way.run), rise: toCm(d.way.rise), land: toCm(d.way.land), tread: toCm(d.way.tread), half: toCm(d.way.half) } } : {}) }));
 }
 
 export function cityFileOfPlan(plan: CityPlan, id: string, name: string): CityFile {

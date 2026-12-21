@@ -12,6 +12,8 @@ import { DRAW } from "./contents.ts";
 import { HOUSE_TYPES } from "./streethouses.ts";
 import { SHOP_TYPES } from "./streetshops.ts";
 import { BLOCK_TYPES } from "./streetblocks.ts";
+import { MILLHOUSE_TYPES } from "./streetmillhouses.ts";
+import { MILLTOWN_TYPES } from "./streetmilltown.ts";
 
 // What a wall is made of. The type decides which it admits, and the history which it has.
 export type Material = "wood" | "shingle" | "stucco" | "brick" | "stone" | "concrete" | "metal" | "glass" | "tile";
@@ -38,6 +40,7 @@ export interface Building {
   // manner; not counted in `floors`), "reface" (its front redone in its period's modern manner, its shape kept), "garage" (a garage door cut into its
   // ground floor), "awning", "bricked" (some windows filled in), "solar", "deck" (a roof deck).
   done: string[];
+  entry?: number[];   // its entrance (streetdoors.ts entryOf); left out, a plain door the drawer puts in the front itself
 }
 export type BuildingDrawer = (b: Building, g: Batch, s: Batch, rnd: Rand) => void;
 // What a type of building admits. The history chooses within it, and the drawer copes with all of it.
@@ -47,9 +50,12 @@ export interface BuildingType {
   mats: Material[];
   shop?: "always" | "may" | "never";   // whether its ground floor holds a shop (left out: never)
   corner?: "only" | "may" | "never";   // whether it may stand on a corner (left out: may)
+  mid?: boolean;   // whether its door may stand in the middle of a wide front
+  // Its entrances: [kind, look, steps, depth] (streetdoors.ts entryOf), the weight of each, and the years it was made. Left out: a plain door.
+  entries?: { e: number[]; w: number; y?: [number, number] }[];
   done?: string[];                      // which later changes it takes
 }
-export const BUILDING_TYPES: Record<string, BuildingType> = { ...HOUSE_TYPES, ...SHOP_TYPES, ...BLOCK_TYPES };
+export const BUILDING_TYPES: Record<string, BuildingType> = { ...HOUSE_TYPES, ...SHOP_TYPES, ...BLOCK_TYPES, ...MILLHOUSE_TYPES, ...MILLTOWN_TYPES };
 
 DRAW.bldg = (R: Recipe, g, s, rnd) => {
   const b = { shop: 0, done: [], ...R } as unknown as Building;

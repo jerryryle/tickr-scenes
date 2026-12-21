@@ -4,6 +4,7 @@ import * as THREE from "three@0.187.0";
 import { Batch } from "../../src/geom.ts";
 import { BUILDING_TYPES } from "../../src/streetbuild.ts";
 import type { Building, Flank } from "../../src/streetbuild.ts";
+import { entryFits, entryOf } from "../../src/streetdoors.ts";
 import { setCityStyle } from "../../src/palette.ts";
 import { STYLES } from "../../src/styles.ts";
 import { hash2, mulberry32 } from "../../src/rng.ts";
@@ -19,9 +20,9 @@ const vtAt = (v: [number, number], k: number) => v[0] + (v[1] - v[0]) * k;
 const VT_X = 9;   // the frame's x at a = 0 (shapes.ts FRONT_NODE)
 export const SUBJECTS_STREET: Record<string, Subject> = {
   bldgs: {
-    about: "a row of buildings on a street front: types=<type>,<type> n=<how many of each> seed= shop=<n> done=<change>,<change> corner=1; cam=front, street, close, above or corner",
+    about: "a row of buildings on a street front: style=<city style> types=<type>,<type> n=<how many of each> seed= shop=<n> done=<change>,<change> corner=1 entry=<kind>:<look>:<steps>:<depth>|auto (the type's own, in turn) at=<the door, 0 to 1 across>; cam=front, street, close, above or corner",
     make(ctx, p) {
-      setCityStyle(STYLES.coastal, null);
+      setCityStyle(STYLES[(p.style ?? "coastal") as keyof typeof STYLES], null);
       const g = new Batch(), s = new Batch(), n = num(p, "n", 3), seed = num(p, "seed", 1), corner = p.corner === "1", types = (p.types ?? Object.keys(BUILDING_TYPES).join(",")).split(",");
       let a = 0, high = 0;
       const list = types.flatMap((t) => Array.from({ length: n }, (_, i) => [t, i] as const));
@@ -32,6 +33,8 @@ export const SUBJECTS_STREET: Record<string, Subject> = {
         const b: Building = { side: 0, a0: a, a1: a + w, n0: p.n0 ? Number(p.n0) : 0.4, d: vtAt(T.depth, h(2)), type, year: Math.round(vtAt(T.years, h(3))), floors: Math.round(vtAt(T.floors, h(4))), model: Math.floor(h(5) * 1000), mat,
           wall: ink[Math.floor(h(6) * ink.length)], trim: [0xf2efe6, 0xe0d8c4, 0x3a4048][Math.floor(h(7) * 3)], accent: [0x7a2b22, 0x23365e, 0x2e5a3a, 0xc08a2a][Math.floor(h(8) * 4)], roof: [0x55585c, 0x7a3b2e, 0x8b8a84][Math.floor(h(9) * 3)],
           door: a + w * (0.3 + 0.4 * h(10)), flank: corner ? flank : [flank[0] === "street" ? "gap" : flank[0], flank[1]], shop: T.shop === "always" ? 1 + i : T.shop === "may" ? num(p, "shop", 0) && num(p, "shop", 0) + i : 0, done: (p.done ?? "").split(",").filter(Boolean) };
+        if (p.at) b.door = a + w * Number(p.at);
+        if (p.entry) { const own = T.entries ?? []; b.entry = p.entry === "auto" ? own[(i + seed) % Math.max(1, own.length)]?.e : p.entry.split(":").map(Number); const E = entryOf(b); if (E) b.door = Math.max(a + E.half + 0.5, Math.min(a + w - E.half - 0.5, b.door)); if (!entryFits(b)) { ctx.sys.log(`bldgs: ${type} has no room for entry ${b.entry}`); b.entry = undefined; } }
         const m = s.mark(); T.draw(b, g, s, mulberry32(Math.floor(h(11) * 1e9)));
         ctx.sys.log(`bldgs: ${type} model ${b.model} ${mat} ${w} m, ${b.floors} floors, ${b.year}: ${(s.mark() - m) / 3} triangles`);
         const v = s.view(); for (let q = m; q < s.mark(); q++) high = Math.max(high, v.pos[q * 3 + 1]);

@@ -4,14 +4,14 @@
 // none), and a stand-in for the Journey that plays the stop's chores (chores.ts planChores) on a
 // clock of its own, as the journey's dwell does. Nothing in the scene imports this.
 import { CARGO_BY_ID, TRUCK_SLOTS } from "./cargo.ts";
-import { bedRearX, planChores, slotFrom } from "./chores.ts";
+import { bedRearX, doorMouth, planChores, slotFrom } from "./chores.ts";
 import type { Chore } from "./chores.ts";
 import { CARGO_MODELS } from "./cargomodels.ts";
 import { KERB } from "./grid.ts";
 import { Journey } from "./journey.ts";
 import { DWELL } from "./sim.ts";
 import type { Aboard, DwellNow, Stop } from "./journey.ts";
-import type { KerbDoor } from "./doors.ts";
+import type { DoorWay, KerbDoor } from "./doors.ts";
 import { truckLayout } from "./truckspec.ts";
 import type { TruckModel } from "./truckspec.ts";
 
@@ -25,6 +25,8 @@ export interface StageSpec {
   victorian?: boolean;         // in the Victorian city (tools/stage.ts "vic")
   whimsy?: boolean;            // in the whimsy city (tools/stage.ts "whimsy")
   doorHalf?: number;           // half the doorway's width (default: wide enough for a pallet)
+  way?: DoorWay;               // the way in to the door (STAGE_WAYS)
+  look?: number;               // its leaves (doors.ts KerbDoor.look)
   wider?: number;              // metres more pavement between the kerb and the building (default 0)
 }
 export interface Stage {
@@ -35,8 +37,15 @@ export interface Stage {
   setTime(t: number): void;
 }
 
+// The ways in to a door that a stage may have: a stoop, a recess, and a porch with steps.
+export const STAGE_WAYS: Record<string, DoorWay> = {
+  stoop: { run: 0.93, rise: 0.51, land: 0.35, tread: 0.29, steps: 3, half: 0.75 },
+  recess: { run: 1.2, rise: 0, land: 1.2, tread: 0, steps: 0, half: 0.8 },
+  porch: { run: 1.98, rise: 0.34, land: 1.7, tread: 0.28, steps: 2, half: 0.8 },
+};
 // A stage from its words: model cargo kind, then any of "nodoor", "door=x" (the door's middle
-// along the truck), "half=x" (half the doorway's width) and "wider=x" (that much more pavement).
+// along the truck), "half=x" (half the doorway's width) "wider=x" (that much more pavement),
+// "look=n" and a way in to the door (STAGE_WAYS).
 export function stageSpec(words: string[]): StageSpec {
   const [model, cargo, kind, ...rest] = words as [TruckModel, string, "pickup" | "drop", ...string[]];
   const bad = (why: string) => { throw new Error(`stage "${words.join(" ")}": ${why} (model cargo pickup|drop [nodoor | door=x] [half=x] [wider=x])`); };
@@ -44,11 +53,12 @@ export function stageSpec(words: string[]): StageSpec {
   if (!(model in TRUCK_SLOTS)) bad(`no truck model "${model}"`);
   if (!CARGO_BY_ID.has(cargo)) bad(`no cargo "${cargo}"`);
   for (const w of rest) {
-    const nums = w.startsWith("door=") || w.startsWith("half=") ? [w.slice(5)] : w.startsWith("wider=") ? [w.slice(6)] : w === "nodoor" ? [] : null;
+    const nums = w.startsWith("door=") || w.startsWith("half=") ? [w.slice(5)] : w.startsWith("wider=") ? [w.slice(6)] : w.startsWith("look=") ? [w.slice(5)] : w === "nodoor" || w in STAGE_WAYS ? [] : null;
     if (!nums || nums.some((n) => n === "" || !Number.isFinite(Number(n)))) bad(`can't read "${w}"`);
   }
   const at = rest.find((w) => w.startsWith("door=")), half = rest.find((w) => w.startsWith("half=")), wider = rest.find((w) => w.startsWith("wider="));
-  return { model, cargo, kind, door: !rest.includes("nodoor"), doorAt: at ? Number(at.slice(5)) : undefined, doorHalf: half ? Number(half.slice(5)) : undefined, wider: wider ? Number(wider.slice(6)) : undefined };
+  const look = rest.find((w) => w.startsWith("look=")), way = rest.find((w) => w in STAGE_WAYS);
+  return { model, cargo, kind, way: way ? STAGE_WAYS[way] : undefined, look: look ? Number(look.slice(5)) : undefined, door: !rest.includes("nodoor"), doorAt: at ? Number(at.slice(5)) : undefined, doorHalf: half ? Number(half.slice(5)) : undefined, wider: wider ? Number(wider.slice(6)) : undefined };
 }
 export function makeStage(spec: StageSpec): Stage {
   const L = truckLayout(spec.model), c = CARGO_BY_ID.get(spec.cargo)!;
@@ -59,18 +69,19 @@ export function makeStage(spec: StageSpec): Stage {
   // The kerb a little out from the truck's side, the building's front KERB beyond it, the door
   // in it facing the street (-z).
   // (With no door, an open lot: the building well back, the loads staged on the pavement.)
-  const door = spec.door ?? true, kerbZ = L.hw + 0.45, wallZ = kerbZ + KERB + (spec.wider ?? 0) + (door ? 0 : 9);
+  const door = spec.door ?? true, kerbZ = L.hw + 0.45, wallZ = kerbZ + KERB + (spec.wider ?? 0) + (door ? spec.way?.run ?? 0 : 9);
   // (Wide enough for a pallet, and for one on the pallet jack to go through flat, as the journey's
   // doors are: journey.ts doorTakes.)
   const pallet = c.handling === "palletJack" ? CARGO_MODELS[c.id]?.size[2] ?? 0 : 0;
   const dx = spec.doorAt ?? L.bedRear - 2, half = spec.doorHalf ?? Math.max(0.8, pallet / 2 + 0.1);
-  const kerbDoor: KerbDoor | null = door ? { side: 0, a: 0, n: 0, x: dx, z: wallZ, nx: 0, nz: -1, frame: 0xf2efe8, panel: 0x23365e, half, h: 2.3, plain: false, wide: half > 0.7, base: 0, kerb: wallZ - kerbZ } : null;
+  const kerbDoor: KerbDoor | null = door ? { side: 0, a: 0, n: 0, x: dx, z: wallZ, nx: 0, nz: -1, frame: 0xf2efe8, panel: 0x23365e, half, h: 2.3, plain: false, wide: half > 0.7 && !spec.look, base: 0, kerb: wallZ - kerbZ, way: spec.way, look: spec.look } : null;
   // The bed: this stop's loads aboard for a drop, nothing else.
   const aboard: Aboard[] = spec.kind === "drop" ? [{ job: 1, cargo: c.id, units, slotsPerUnit: c.slots, dest: "0,0", slot }] : [];
   const own = [{ slot, slotsPerUnit: c.slots, units }];
   const before = bedRearX(L, spec.model, spec.kind === "pickup" ? [] : own), after = bedRearX(L, spec.model, spec.kind === "pickup" ? own : []);
   // (In the truck's frame, half a metre out from the door, facing it: as the journey has it.)
-  const doorFrame = kerbDoor ? { x: kerbDoor.x, z: kerbDoor.z - 0.5, yaw: -Math.PI / 2, half, kerb: kerbDoor.kerb } : null;
+  const mouth = kerbDoor ? doorMouth(kerbDoor, spec.cargo) : null;
+  const doorFrame = kerbDoor && mouth ? { x: kerbDoor.x, z: kerbDoor.z - mouth.out, yaw: -Math.PI / 2, half: mouth.half, kerb: kerbDoor.kerb, deep: mouth.deep } : null;
   const chores = planChores(spec.model, stop, null, slot, before, after, doorFrame, [], null, [], true, 0, null);
   const choreStart: number[] = [];
   let s = 0;
@@ -83,7 +94,9 @@ export function makeStage(spec: StageSpec): Stage {
     st, frac: 0, country: null, countryU: -1, chores, choreStart, path: null, kerbDoor, stackMode: null, kerbSide: kerbZ,
     plan: { style: { theme: spec.victorian ? { id: "victorian" } : spec.whimsy ? { id: "whimsy" } : undefined } },   // (the city's theme, which the crew dresses for: crew.ts)
     isDockStop: () => false, dockPlan: () => null, doorlessAhead: () => null, stackAhead: () => null,
-    // (The front door as the journey has it: FrontDoorFx.)
+    // (The front door and its ramp as the journey has them: FrontDoorFx.)
+    get rampTimes() { return Object.getOwnPropertyDescriptor(Journey.prototype, "rampTimes")!.get!.call(this); },
+    get doorRamp() { return Object.getOwnPropertyDescriptor(Journey.prototype, "doorRamp")!.get!.call(this); },
     get frontDoorOpen() { return Object.getOwnPropertyDescriptor(Journey.prototype, "frontDoorOpen")!.get!.call(this); },
     dwellPhase(): DwellNow {
       const t = st.modeTime;

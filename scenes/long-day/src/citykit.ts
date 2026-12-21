@@ -5,6 +5,7 @@ import { Batch } from "./geom.ts";
 import { PLACED, toTile } from "./placed.ts";
 import { place } from "./contents.ts";
 import type { Quad } from "./geom.ts";
+import type { DoorWay } from "./doors.ts";
 import { PAVE_ASPHALT, PAVE_CONCRETE } from "./paving.ts";
 import { BARE, SNOW } from "./climate.ts";
 import { SignAtlas } from "./signs.ts";
@@ -43,11 +44,11 @@ export function modernPave(g: Batch, tag: number) { if (!CT?.paving?.own) { cons
 // block's anchor side, its frontage `delta` further on; its other sides are inside the block.)
 // (`bx`, `bz`: the block whose doors are wanted; a tile draws others too, whose spots are not its.)
 export const DOOR_SPOTS: { out: number[] | null; bx: number; bz: number; map: ((side: number, a: number) => [number, number] | null) | null } = { out: null, bx: 0, bz: 0, map: null };
-export interface SpotLook { h?: number; half?: number; panel?: number; frame?: number; plain?: boolean; y?: number }
+export interface SpotLook { h?: number; half?: number; panel?: number; frame?: number; plain?: boolean; y?: number; look?: number; way?: DoorWay }
 export const doorSpot = (side: number, a: number, n: number, o: SpotLook = {}) => {
   if (!DOOR_SPOTS.out || DC.cx !== DOOR_SPOTS.bx || DC.cz !== DOOR_SPOTS.bz) return;
   if (DOOR_SPOTS.map) { const m = DOOR_SPOTS.map(side, a); if (!m) return; [side, a] = m; }
-  DOOR_SPOTS.out?.push(side, a, n, o.h ?? 0, o.half ?? 0, o.panel ?? -1, o.frame ?? -1, o.plain ? 1 : 0, o.y ?? -1);
+  DOOR_SPOTS.out?.push(side, a, n, o.h ?? 0, o.half ?? 0, o.panel ?? -1, o.frame ?? -1, o.plain ? 1 : 0, o.y ?? -1, o.look ?? 0, ...(o.way ? [o.way.run, o.way.rise, o.way.land, o.way.tread, o.way.steps, o.way.half] : [0, 0, 0, 0, 0, 0]));
 };
 export const DOOR_HALF = 0.55, DOOR_H = 2.25, WIDE_DOOR_HALF = 1.2, WIDE_DOOR_H = 2.7;
 // These give the window on each leaf of a front door that has them: its middle's height over the sill
@@ -63,6 +64,14 @@ export function frontRect(side: number, a0: number, a1: number, n0: number, n1: 
 export function fspan(b: Batch, side: number, a0: number, a1: number, y0: number, y1: number, n0: number, n1: number, color: number) {
   const r = frontRect(side, a0, a1, n0, n1);
   b.span(r.x0, y0, r.z0, r.x1, y1, r.z1, color);
+}
+
+// fspan with only the faces named in `faces`: F its front (towards the street), T its top, U its underside, L its end at a0,
+// R its end at a1. The rest are inside or against something.
+export function fpart(b: Batch, faces: string, side: number, a0: number, a1: number, y0: number, y1: number, n0: number, n1: number, color: number) {
+  const r = frontRect(side, a0, a1, n0, n1), [px, pz] = frontPt(side, 0, 0), bit = (a: number, n: number) => { const [x, z] = frontPt(side, a, n), dx = x - px, dz = z - pz; return dx > 0.5 ? 1 : dx < -0.5 ? 2 : dz > 0.5 ? 16 : 32; };
+  const mask = (faces.includes("F") ? bit(0, -1) : 0) | (faces.includes("T") ? 4 : 0) | (faces.includes("U") ? 8 : 0) | (faces.includes("L") ? bit(-1, 0) : 0) | (faces.includes("R") ? bit(1, 0) : 0);
+  b.boxFaces(mask, (r.x0 + r.x1) / 2, (y0 + y1) / 2, (r.z0 + r.z1) / 2, r.x1 - r.x0, y1 - y0, r.z1 - r.z0, color);
 }
 
 // parkedTrailer draws a semi-trailer standing unhitched (a warehouse's yard, districts.ts; a deep

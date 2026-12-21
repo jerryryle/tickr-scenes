@@ -11,6 +11,8 @@
 import type { Batch } from "./geom.ts";
 import type { Rand } from "./rng.ts";
 import type { Building, BuildingType, Material } from "./streetbuild.ts";
+import type { Entry, EntryInk } from "./streetdoors.ts";
+import { drawEntry, ENTRY, entryCut, entryOf, SE_RISER } from "./streetdoors.ts";
 import { hash2 } from "./rng.ts";
 import { CURB_H } from "./grid.ts";
 import { FACE_OF, frontRect } from "./citykit.ts";
@@ -37,7 +39,9 @@ function shSeg(F: ShFace, ta: number, oa: number, tb: number, ob: number): ShFac
 
 interface ShKit {
   b: Building; g: Batch; s: Batch; rnd: Rand; F: ShFace; w: number; door: number;   // `door`: the front door's middle on the front face
-  y: number[]; top: number;                 // each storey's floor, then the top of the walls
+  y: number[]; top: number;                 // each storey's floor (the ground floor's is up its entrance's steps), then the top of the walls
+  E: Entry | null; k0: number; k1: number;  // its entrance (streetdoors.ts), if it has one of its own, and the stretch of the front that takes
+  C: { t0: number; t1: number; y1: number; d: number } | null;   // the opening of a recessed entrance
   W: number; T: number; S: number;          // the wall's, the trim's and the blank sides' colours
   m: (salt: number, n: number) => number;   // the model's choice of n
   p: (salt: number, odds: number) => boolean;
@@ -72,14 +76,25 @@ function shFlat(s: Batch, F: ShFace, pts: readonly (readonly [number, number])[]
 }
 
 // A wall's surface: a strip of a tile of its material with no window in it, repeated only where it can be.
-function shSkin(s: Batch, F: ShFace, t0: number, t1: number, y0: number, y1: number, o: number, c: number, mat: Material) {
-  const L = (t1 - t0) / 3.4, H = (y1 - y0) / 3.4, v = (k: number, n: number) => k + FACADE_KINDS * n;
-  if (mat === "wood") shPl(s, F, t0, t1, y0, y1, o, c, v(FACADE.SIDING, 0), 0.02, 0.26, 0, H);
-  else if (mat === "shingle") shPl(s, F, t0, t1, y0, y1, o, c, v(FACADE.SIDING, 3), 0.02, 0.13, 0, H);
-  else if (mat === "brick") shPl(s, F, t0, t1, y0, y1, o, c, v(FACADE.VICT_PLAIN, 0), 0, L, 0, H);
+// (Its boards and courses are counted up from `yb`.)
+function shSkin(s: Batch, F: ShFace, t0: number, t1: number, y0: number, y1: number, o: number, c: number, mat: Material, yb = y0) {
+  const L = (t1 - t0) / 3.4, H = (y1 - y0) / 3.4, V = (y0 - yb) / 3.4, v = (k: number, n: number) => k + FACADE_KINDS * n;
+  if (mat === "wood") shPl(s, F, t0, t1, y0, y1, o, c, v(FACADE.SIDING, 0), 0.02, 0.26, V, H);
+  else if (mat === "shingle") shPl(s, F, t0, t1, y0, y1, o, c, v(FACADE.SIDING, 3), 0.02, 0.13, V, H);
+  else if (mat === "brick") shPl(s, F, t0, t1, y0, y1, o, c, v(FACADE.VICT_PLAIN, 0), 0, L, V, H);
   else if (mat === "metal") shPl(s, F, t0, t1, y0, y1, o, c, v(FACADE.INDUSTRIAL, 0), 0, L, 0.05, 0.6);
-  else shPl(s, F, t0, t1, y0, y1, o, c, v(FACADE.BLANK, mat === "concrete" ? 1 : 0), 0, L, 0, H);
+  else shPl(s, F, t0, t1, y0, y1, o, c, v(FACADE.BLANK, mat === "concrete" ? 1 : 0), 0, L, V, H);
 }
+
+// A stretch of the front wall, drawn round the opening of a recessed entrance.
+function shRound(C: ShKit["C"], t0: number, t1: number, y0: number, y1: number, draw: (t0: number, t1: number, y0: number) => void) {
+  if (!C) { draw(t0, t1, y0); return; }
+  draw(t0, C.t0, y0); draw(C.t1, t1, y0);
+  if (y1 > C.y1) draw(C.t0, C.t1, C.y1);
+}
+
+// The opening as a facing laid on the wall leaves it: a little smaller, over the wall's cut edge.
+const shLapped = (C: ShKit["C"]) => C && { ...C, t0: C.t0 + 0.012, t1: C.t1 - 0.012, y1: C.y1 - 0.012 };
 
 // Glass, as crops of the tiles' window panes: [tile, x, y, w, h] in the tile's pixels, y from its top. Which of a
 // kind's crops a window shows is its tenant's (blinds, curtains).
@@ -156,14 +171,21 @@ function shBay(K: ShKit, F: ShFace, t0: number, t1: number, out: number, y0: num
     if (cw - 2 * f > 0.24) for (const e of at) for (let j = 0; j < n; j++) shWin(K, G, cw * (j + 0.5), e.y, cw - 2 * f - 0.14, e.h, { kind: q.kind, frame: f, keep: true });
   }
   shFlat(s, F, pts, y0, q.base ?? shade(c, 0.55), SH_DOWN);
-  if (y0 > CURB_H + 1) shPl(s, F, t0, t1, y0 - 0.35, y0, 0.016, shade(c, 0.68));   // (the shadow it throws on the wall)
+  if (y0 > CURB_H + 1) shPl(s, F, t0, t1, K.E && F === K.F ? Math.max(y0 - 0.35, K.E.top + 0.56) : y0 - 0.35, y0, 0.016, shade(c, 0.68));   // (the shadow it throws on the wall)
   if (q.cap !== undefined) shFlat(s, F, pts, y1, q.cap);
 }
 // The sills and heights of the windows of storeys i to j-1.
 const shLevels = (K: ShKit, i: number, j: number, sill: number, h: number): ShStorey[] => K.y.slice(i, j).map((y) => ({ y: y + sill, h }));
 
-// The front door, at the wall: its leaf, a light over it, and its frame of trim, `wide` for a pair.
-function shDoor(K: ShKit, q: { t?: number; h?: number; light?: number; w?: number; c?: number; arch?: number; dark?: boolean } = {}) {
+// How far the wall beside the front door is free, on its left and its right: `off` from its middle, or clear of its entrance.
+const shL = (K: ShKit, off: number) => (K.E ? Math.min(K.door - off, K.k0 - 0.15) : K.door - off);
+const shR = (K: ShKit, off: number) => (K.E ? Math.max(K.door + off, K.k1 + 0.15) : K.door + off);
+// Whether what stands across t0..t1 of the front is clear of the entrance.
+const shClear = (K: ShKit, t0: number, t1: number) => t1 <= K.k0 || t0 >= K.k1;
+// The front door, at the wall: its leaf, a light over it, and its frame of trim, `wide` for a pair. A house with an entrance of
+// its own has that in its place, in `ink`.
+function shDoor(K: ShKit, q: { t?: number; h?: number; light?: number; w?: number; c?: number; arch?: number; dark?: boolean; ink?: EntryInk } = {}) {
+  if (K.E && q.t === undefined) { drawEntry(K.s, K.b, { wood: K.plain ? 0xc4c6c4 : q.dark ? shade(K.T, 0.5) : K.T, ...q.ink }); return; }
   const { s, F } = K, t = q.t ?? K.door, w = q.w ?? 1.05, h = q.h ?? 2.2, l = q.light ?? 0.45, f = K.plain ? 0.08 : 0.16, y = CURB_H, c = q.c ?? K.b.accent;
   if (q.arch !== undefined) shPl(s, F, t - w / 2 - 0.45, t + w / 2 + 0.45, y, y + h + l + 0.5, 0.012, q.arch);
   shPl(s, F, t - w / 2 - f, t + w / 2 + f, y, y + h + l + f + (l ? 0.06 : 0), 0.022, K.plain ? 0xc4c6c4 : q.dark ? shade(K.T, 0.5) : K.T);
@@ -175,7 +197,9 @@ function shDoor(K: ShKit, q: { t?: number; h?: number; light?: number; w?: numbe
 }
 // A narrow window `off` from the front door on its `dir` side, where the wall has room for it.
 function shBeside(K: ShKit, dir: 1 | -1, off: number, y: number, w: number, h: number, q: ShWin = {}) {
+  if (K.E) off = Math.max(off, (dir > 0 ? K.k1 - K.door : K.door - K.k0) + w / 2 + 0.2);
   const t = Math.max(w / 2 + 0.25, Math.min(K.w - w / 2 - 0.25, K.door + dir * off));
+  if (K.E && !shClear(K, t - w / 2 - 0.15, t + w / 2 + 0.15)) return;
   if (Math.abs(t - K.door) > w / 2 + 0.95) shWin(K, K.F, t, y, w, h, q);
 }
 // A garage door, w by h, its middle at t: boards or panels in colour c.
@@ -191,13 +215,13 @@ function shGarage(K: ShKit, t: number, w: number, h: number, c: number, lit = fa
 function shGarageAt(K: ShKit, w: number): [number, number] | null {
   const l = w / 2 + 0.25, r = K.w - w / 2 - 0.25, d = Math.max(2.2, w / 2 + 0.8);
   const best = K.door - l > r - K.door ? l : r;
-  return Math.abs(best - K.door) >= d && l <= r ? [best, w] : w > 2.1 ? shGarageAt(K, 2.1) : null;
+  return (K.E ? shClear(K, best - w / 2 - 0.2, best + w / 2 + 0.2) : Math.abs(best - K.door) >= d) && l <= r ? [best, w] : w > 2.1 ? shGarageAt(K, 2.1) : null;
 }
 // The rest of the ground floor beside the front door: a garage door where the house has one, and windows of w by h over a
 // sill at y in what is left of the wider side, and of the other where one fits.
 function shGround(K: ShKit, q: { garage?: boolean; gc?: number; gw?: number; gh?: number; w: number; h: number; sill: number; max?: number; win?: ShWin; ends?: number }) {
   const e = q.ends ?? 0.3, [g, w] = (q.garage || shHas(K, "garage") ? shGarageAt(K, q.gw ?? 2.5) : null) ?? [null, 0];
-  const spans: [number, number][] = [[e, K.door - 0.95], [K.door + 0.95, K.w - e]];
+  const spans: [number, number][] = [[e, shL(K, 0.95)], [shR(K, 0.95), K.w - e]];
   for (const [t0, t1] of spans) {
     let a = t0, b = t1;
     if (g !== null && g > t0 && g < t1) {
@@ -306,24 +330,36 @@ function shOnTop(K: ShKit, y = K.top, o0 = 0) {
 // ---- the kit --------------------------------------------------------------------------------------
 // It starts a house: works out its storeys (`hs`, each one's height), and draws its solid body and its walls' surface.
 // `tone` is how near the wall's colour its trim is painted (0 the trim's own, 1 the wall's).
-function shStart(b: Building, g: Batch, s: Batch, rnd: Rand, hs: number[], q: { tone?: number; mat?: Material; tile?: number; low?: number; upto?: number; o?: number } = {}): ShKit {
+function shStart(b: Building, g: Batch, s: Batch, rnd: Rand, hs: number[], q: { tone?: number; mat?: Material; tile?: number; low?: number; upto?: number; o?: number; course?: boolean } = {}): ShKit {
   const F = shFront(b), y = [CURB_H], h01 = (k: number) => hash2(b.model, k, 0x5e11, 9);
   hs = hs.map((h) => h * (0.95 + 0.1 * h01(91)));   // (no two builders' storeys are of one height)
+  // (Its entrance's steps lift the ground floor, which is high enough for the entrance whatever its storeys are.)
+  const E = entryOf(b), rise = E ? E.steps * SE_RISER : 0, cut = entryCut(b);
+  if (E) hs[0] = Math.max(hs[0] + rise, E.top + (E.kind === ENTRY.porch ? 0.87 : 0.67) - CURB_H);
   for (const h of hs) y.push(y[y.length - 1] + h);
   const top = y[y.length - 1], plain = b.done.includes("reface"), W = b.wall, mat = plain ? "stucco" as const : q.mat ?? b.mat;
   const S = [shade(W, 0.86), lerpColor(W, 0xa39e94, 0.6), lerpColor(W, 0x8b857c, 0.45)][Math.floor(h01(90) * 3)];
-  const K: ShKit = { b, g, s, rnd, F, w: b.a1 - b.a0, door: b.door - b.a0, y, top, W, T: lerpColor(b.trim, W, q.tone ?? 0), S, m: (k, n) => Math.floor(h01(k) * n), p: (k, o) => h01(k) < o,
+  const K: ShKit = { b, g, s, rnd, F, w: b.a1 - b.a0, door: b.door - b.a0, y, top, W, E, k0: E ? E.keep[0] - b.a0 : 0, k1: E ? E.keep[1] - b.a0 : 0,
+    C: cut && { t0: cut.a0 - b.a0, t1: cut.a1 - b.a0, y1: cut.y1, d: cut.d }, T: lerpColor(b.trim, W, q.tone ?? 0), S, m: (k, n) => Math.floor(h01(k) * n), p: (k, o) => h01(k) < o,
     room: Math.floor(rnd() * 90), win: 0, plain, sides: ([0, 1] as const).filter((i) => b.flank[i] === "street") };
   // (The body stands 3 cm behind the faces that carry a surface of their own.)
-  const r = frontRect(b.side, b.a0 + (b.flank[0] === "street" ? 0.03 : 0), b.a1 - (b.flank[1] === "street" ? 0.03 : 0), b.n0 + 0.03, b.n0 + b.d);
+  const a0 = b.a0 + (b.flank[0] === "street" ? 0.03 : 0), a1 = b.a1 - (b.flank[1] === "street" ? 0.03 : 0), nb = cut ? b.n0 + cut.d + 0.02 : b.n0 + 0.03, r = frontRect(b.side, a0, a1, nb, b.n0 + b.d);
   // (Its back, and a side on a gap, show the stock tiles' windows. facadeBox's sides are +z, +x, -z, -x.)
   const N = [[0, 1], [1, 0], [0, -1], [-1, 0]], sideOf = (f: ShFace) => N.findIndex(([x, z]) => x * f.out[0] + z * f.out[2] > 0.5), tile = q.tile ?? (b.mat === "wood" || b.mat === "shingle" ? FACADE.SIDING : FACADE.PUNCHED);
   const tiles = [tile, tile, tile, tile]; tiles[FACE_OF[b.side]] = -1;
   for (const i of [0, 1] as const) if (b.flank[i] !== "gap") tiles[sideOf(shFlank(b, i))] = -1;
   const bands: FacadeBand[] = hs[0] === hs[hs.length - 1] ? [{ tile: tiles, floors: hs.length, floorH: hs[0] }] : [{ tile: tiles, floors: 1, floorH: hs[0] }, { tile: tiles, floors: hs.length - 1, floorH: (top - y[1]) / (hs.length - 1) }];
   facadeBox(s, r.x0, r.z0, r.x1, r.z1, CURB_H, bands, S);
-  shSkin(s, F, 0, K.w, y[0], top, 0, W, mat);
+  // (A recessed entrance leaves the body behind it, and a part on each side of it.)
+  if (cut) for (const [p, e] of [[a0, cut.a0], [cut.a1, a1]]) { const f = frontRect(b.side, p, e, b.n0 + 0.03, nb); facadeBox(s, f.x0, f.z0, f.x1, f.z1, CURB_H, [{ tile: -1, floors: 1, floorH: top - CURB_H }], S); }
+  shRound(K.C, 0, K.w, CURB_H, top, (t0, t1, yy) => shSkin(s, F, t0, t1, yy, top, 0, W, mat, CURB_H));
   for (const i of K.sides) shSkin(s, shFlank(b, i), 0, b.d, y[0], top, 0, W, mat);
+  y[0] += rise;
+  if (rise > 0.3 && q.course !== false) {   // (the base under a raised ground floor)
+    const c = lerpColor(shade(W, 0.8), 0x8d857a, 0.4), y1 = y[0] - 0.05;
+    for (const [t0, t1] of [[0, K.k0], [K.k1, K.w]]) shPl(s, F, t0, t1, CURB_H, y1, 0.02, c);
+    for (const i of K.sides) shPl(s, shFlank(b, i), 0, b.d, CURB_H, y1, 0.02, c);
+  }
   return K;
 }
 const shStoreys = (n: number, ground: number, up: number) => Array.from({ length: n }, (_, i) => (i ? up : ground));
@@ -338,11 +374,12 @@ function shGarden(K: ShKit) {
   const { g, s, F, w, rnd } = K, n0 = K.b.n0, y = CURB_H;
   if (n0 < 1.2) return;
   const o = n0 - 0.05, P = (t0: number, t1: number, o0: number, o1: number, yy: number, c: number) => shFlat(g, F, [[t0, o0], [t1, o0], [t1, o1], [t0, o1]], yy, c);
-  const grass = [0x6f8a4e, 0x7d8f52, 0x8a8a5a][K.m(70, 3)], p0 = Math.max(0.02, K.door - 0.7), p1 = Math.min(w - 0.02, K.door + 0.7);
+  const grass = [0x6f8a4e, 0x7d8f52, 0x8a8a5a][K.m(70, 3)], E = K.E, side = E?.kind === ENTRY.side, p0 = Math.max(0.02, side ? K.k0 : K.door - (E ? E.lane : 0.7)), p1 = Math.min(w - 0.02, side ? K.k1 : K.door + (E ? E.lane : 0.7));
   // (Side by side at one height, under the top of the doorstep that doors.ts lays.)
-  P(0.02, p0, 0.01, o, y + 0.02, grass); P(p1, w - 0.02, 0.01, o, y + 0.02, grass); P(p0, p1, 0.01, o, y + 0.02, 0xb9b2a4);
+  P(0.02, p0, 0.01, o, y + 0.02, grass); P(p1, w - 0.02, 0.01, o, y + 0.02, grass);
+  if (!E || side || n0 - E.out <= 0.4) P(p0, p1, 0.01, o, y + 0.02, 0xb9b2a4);   // (else drawEntry lays the path)
   const kind = K.m(71, 4), f0 = s.mark();
-  for (const [t0, t1] of [[0.05, K.door - 1.18], [K.door + 1.18, w - 0.05]]) {
+  for (const [t0, t1] of [[0.05, E ? Math.min(K.door - 1.18, K.k0 - 0.1) : K.door - 1.18], [E ? Math.max(K.door + 1.18, K.k1 + 0.1) : K.door + 1.18, w - 0.05]]) {
     if (t1 - t0 < 0.3) continue;
     if (kind === 0) shBox(s, F, t0, t1, y, y + 0.55, o - 0.3, o - 0.05, 0xa9a396);
     else if (kind === 1) shBox(s, F, t0, t1, y, y + 0.95, o - 0.6, o - 0.08, 0x3f6238);
@@ -355,15 +392,21 @@ function shGarden(K: ShKit) {
 // ---- the types -----------------------------------------------------------------------------------
 type ShDraw = BuildingType["draw"];
 
+// The width of a bay `e` in from one end of the front: `bw`, or as much narrower, to a point, as clears the entrance.
+function shBayW(K: ShKit, bw: number, left: boolean, e: number) {
+  const room = K.E ? (left ? shL(K, 1.1) : K.w - shR(K, 1.1)) - e - 0.02 : bw;
+  return room >= 1.9 && room < bw ? room : bw;
+}
+
 // A flat-fronted Victorian row house: tall windows in two or three columns, some of them in a slanted bay, under a deep
 // bracketed cornice on a wall that hides the roof.
 const shItalianate: ShDraw = (b, g, s, rnd) => {
   const K = shStart(b, g, s, rnd, shStoreys(b.floors, 3.85, 3.55), { tone: [0, 0.35, 0.7][Math.floor(hash2(b.model, 1, 3, 3) * 3)] }), { F, w, y, top } = K, n = b.floors;
   const lay = K.m(10, 4), hood = ([1, 2, 1, 0] as const)[K.m(11, 4)], ph = 0.75 + 0.35 * K.m(12, 3), wide = w > 6.6;   // (lay: 0 flat, 1 and 2 a bay to one side, 3 a bay with the door's column blank over it)
   const cols = wide ? 3 : 2, ww = K.p(13, 0.5) ? 0.95 : 1.1, wh = 2.15, proj = Math.min(0.75, b.n0 + 0.85);
-  const bayW = Math.min(3, w * 0.5), left = lay === 1 || (lay === 3 && K.door > w / 2), bt = left ? 0.3 : w - 0.3 - bayW;
-  shDoor(K, { h: 2.45, light: 0.6, arch: lerpColor(K.T, K.W, 0.4) });
-  const ground = lay !== 0 && b.n0 > 0.55 && (left ? bt + bayW < K.door - 1.1 : bt > K.door + 1.1);
+  const left = lay === 1 || (lay === 3 && K.door > w / 2), bayW = shBayW(K, Math.min(3, w * 0.5), left, 0.3), bt = left ? 0.3 : w - 0.3 - bayW;
+  shDoor(K, { h: 2.45, light: 0.6, arch: lerpColor(K.T, K.W, 0.4), ink: { hood: K.p(80, 0.6) } });
+  const ground = lay !== 0 && b.n0 > 0.55 && (left ? bt + bayW < shL(K, 1.1) : bt > shR(K, 1.1));
   if (!ground) shGround(K, { w: 0.95, h: 1.95, sill: 1.05, max: 2, win: { hood: K.p(14, 0.5) ? 1 : 0 } });
   else shBeside(K, left ? 1 : -1, 1.5, y[0] + 1.05, 0.7, 1.95);
   if (!lay) for (let i = 1; i < n; i++) shRow(K, F, 0.25, w - 0.25, cols, y[i] + 0.75, ww, wh, { hood: K.plain ? 0 : i === n - 1 && hood === 2 ? 1 : hood });
@@ -411,32 +454,35 @@ function shTurret(K: ShKit, t: number, o: number, R: number, y0: number, y1: num
   if (y0 > CURB_H + 1) s.cone(x, y0 - 0.55, z, R / Math.cos(rot) * 0.99, 1.1, shade(c, 0.75), 8, Math.PI, rot);
 }
 
+// Whether a house may put its own porch before its front door: over an entrance at the pavement's level that is no porch itself.
+const shOwnPorch = (K: ShKit) => !K.E || (!K.E.steps && (K.E.kind === ENTRY.flush || K.E.kind === ENTRY.recess));
+
 // A late Victorian house under a steep roof: a shingled gable to the street over a bay, or a hipped roof with a smaller gable to one side,
 // or a turret at a corner.
 const shQueenAnne: ShDraw = (b, g, s, rnd) => {
   const K = shStart(b, g, s, rnd, shStoreys(b.floors, 3.75, 3.25), { tone: hash2(b.model, 2, 3, 3) < 0.35 ? 0.5 : 0 }), { F, w, y, top } = K, n = b.floors;
   const street = K.sides.length > 0, turret = street || K.p(20, 0.3), hip = turret ? K.p(21, 0.5) : K.p(21, 0.35), left = street ? K.sides[0] === 1 : K.door > w / 2 !== K.p(22, 0.2);   // (left: the bay's side; a turret stands at the other)
   const fill = K.plain ? shade(K.W, 0.94) : [shade(K.W, 0.72), lerpColor(K.W, b.accent, 0.4), lerpColor(K.W, K.T, 0.5), lerpColor(b.accent, 0x8a8478, 0.45)][K.m(23, 4)];
-  const bw = Math.min(3.3, w * 0.42), bt = left ? 0.35 : w - 0.35 - bw, up = CURB_H + 3.62;
-  shDoor(K, { h: 2.4, light: 0.4 });
+  const bw = shBayW(K, Math.min(3.3, w * 0.42), left, 0.35), bt = left ? 0.35 : w - 0.35 - bw, up = y[0] + 3.62;
+  shDoor(K, { h: 2.4, light: 0.4, ink: { hood: K.p(80, 0.5) } });
   // The bay, from the ground where the house stands back and the door is clear of it.
-  const clear = left ? bt + bw < K.door - 1.1 : bt > K.door + 1.1, low = b.n0 > 0.5 && clear, y0 = low ? CURB_H : up, square = K.p(24, 0.3), out = shOut(K, square ? 0.6 : 0.8, y0), gable = Math.max(0.35, Math.min(out + 0.3, b.n0 + 0.85));
+  const clear = left ? bt + bw < shL(K, 1.1) : bt > shR(K, 1.1), low = b.n0 > 0.5 && clear, y0 = low ? CURB_H : up, square = K.p(24, 0.3), out = shOut(K, square ? 0.6 : 0.8, y0), gable = Math.max(0.35, Math.min(out + 0.3, b.n0 + 0.85));
   if (!low) shGround(K, { w: 1, h: 1.75, sill: 1.05, max: 2 });
   shBay(K, F, bt, bt + bw, out, y0, shLevels(K, low ? 0 : 1, n, 0.75, 1.85), { shape: square ? "square" : "cant", y1: top - (hip ? 0 : 0.02), panes: 2, cap: undefined });
   if (!K.plain && !square) for (let i = 1; i < n; i++) shBand(K, bt, bt + bw, out, Math.max(y[i], y0) - 0.02, 0.4, fill);
   if (!K.plain) shPl(s, F, 0.01, w - 0.01, y[1] - 0.12, y[1] + 0.16, 0.014, K.T);   // (the band between the storeys)
   const o0 = left ? bt + bw + 0.1 : 0.2, o1 = left ? w - 0.2 : bt - 0.1, R = Math.min(1.55, w * 0.2), tt = left ? w - (street ? 0.75 : R + 0.27) : street ? 0.75 : R + 0.27;
   if (turret) {
-    const o = Math.min(0.75, b.n0 + 0.6) - R * 0.92, t0 = low && n < 3 && b.n0 > 0.9 && Math.abs(tt - K.door) > R + 1.1 ? CURB_H : up + 1.15;
+    const o = Math.min(0.75, b.n0 + 0.6) - R * 0.92, t0 = low && n < 3 && b.n0 > 0.9 && (K.E ? shClear(K, tt - R - 0.15, tt + R + 0.15) : Math.abs(tt - K.door) > R + 1.1) ? CURB_H : up + 1.15;
     shTurret(K, tt, o, R, t0, top + 0.7, 3 + K.m(25, 3) * 0.6, shLevels(K, t0 > 1 ? 1 : 0, n, 1.05, 1.75), K.p(26, 0.4) ? fill : K.W);
   } else for (let i = 1; i < n; i++) shRow(K, F, o0, o1, o1 - o0 > 3.2 ? 2 : 1, y[i] + 0.8, 1, 1.8, { hood: K.p(27, 0.4) ? 1 : 0 });
   if (low) shBeside(K, left ? 1 : -1, 1.45, y[0] + 1.3, 0.6, 1.4, { kind: "lite" });
-  // A porch roof on posts across the door's side, where the house stands back far enough for one.
+  // A porch roof on posts across the door's side, where the house stands back far enough for one, and its entrance has no steps or porch.
   const po = Math.min(1.5, b.n0 - 0.08);
-  if (po > 0.7 && clear) {
+  if (po > 0.7 && clear && shOwnPorch(K)) {
     const a = left ? Math.max(o0, K.door - 1.35) : 0.05, d = left ? w - 0.05 : Math.min(o1, K.door + 1.35), yy = CURB_H + 3.02;
     shBox(s, F, a, d, yy, yy + 0.25, 0, po, K.T); shQuad(s, shAt(F, a, po + 0.03, yy + 0.25), shAt(F, d, po + 0.03, yy + 0.25), shAt(F, d, 0.01, yy + 0.62), shAt(F, a, 0.01, yy + 0.62), b.roof);
-    for (const t of [a + 0.06, d - 0.2]) if (Math.abs(t + 0.07 - K.door) > 1.2) shBox(s, F, t, t + 0.14, CURB_H, yy, po - 0.18, po - 0.04, K.T);
+    for (const t of [a + 0.06, d - 0.2]) if (K.E ? shClear(K, t, t + 0.14) : Math.abs(t + 0.07 - K.door) > 1.2) shBox(s, F, t, t + 0.14, CURB_H, yy, po - 0.18, po - 0.04, K.T);
   }
   // The roofs.
   const steep = 0.5 + 0.09 * K.m(28, 3), ph = w * steep * (n > 2 ? 0.85 : 1);
@@ -470,22 +516,22 @@ const shCottage: ShDraw = (b, g, s, rnd) => {
   shDoor(K, { h: 2.1, light: bungalow ? 0 : 0.35 });
   const wide = bungalow || K.p(32, 0.4), q: ShWin = { kind: bungalow ? "lite" : "sash", frame: 0.15 };
   // The ground floor: a group of three on the wider side of the door, a single one on the other.
-  const L = K.door > w / 2, a0 = L ? 0.35 : K.door + 0.95, a1 = L ? K.door - 0.95 : w - 0.35, sill = 0.85;
+  const L = K.door > w / 2, a0 = L ? 0.35 : shR(K, 0.95), a1 = L ? shL(K, 0.95) : w - 0.35, sill = 0.85;
   if (shHas(K, "garage") && shGarageAt(K, 2.3) !== null) shGround(K, { w: 1, h: 1.4, sill, garage: true, gw: 2.3, gh: 2.15, win: q });
   else {
-    if (wide && a1 - a0 > 2.2) { const gw = Math.min(3, a1 - a0 - 0.2), m = (a0 + a1) / 2; shWin(K, F, m, y[0] + sill, gw * 0.46, 1.5, { kind: "pane", frame: 0.12 }); for (const e of [-1, 1]) shWin(K, F, m + e * gw * 0.39, y[0] + sill, gw * 0.2, 1.5, { ...q, frame: 0.12 }); }
-    else shRow(K, F, a0, a1, a1 - a0 > 2.6 ? 2 : 1, y[0] + sill, 0.95, 1.6, q);
-    const c0 = L ? K.door + 0.85 : 0.25, c1 = L ? w - 0.25 : K.door - 0.85;
-    if (c1 - c0 > 0.9) shWin(K, F, (c0 + c1) / 2, y[0] + sill + 0.1, Math.min(0.95, c1 - c0 - 0.35), 1.4, q);
+    const c0 = L ? shR(K, 0.85) : 0.25, c1 = L ? w - 0.25 : shL(K, 0.85), even = K.E && c1 - c0 > (a1 - a0) * 0.7;   // (a door near the middle: both sides are alike)
+    for (const [p0, p1] of even ? [[a0, a1], [L ? c0 : 0.35, L ? w - 0.35 : c1]] : [[a0, a1]]) if (wide && p1 - p0 > 2.2) { const gw = Math.min(3, p1 - p0 - 0.2), m = (p0 + p1) / 2; shWin(K, F, m, y[0] + sill, gw * 0.46, 1.5, { kind: "pane", frame: 0.12 }); for (const e of [-1, 1]) shWin(K, F, m + e * gw * 0.39, y[0] + sill, gw * 0.2, 1.5, { ...q, frame: 0.12 }); }
+    else shRow(K, F, p0, p1, p1 - p0 > 2.6 ? 2 : 1, y[0] + sill, 0.95, 1.6, q);
+    if (!even && c1 - c0 > 0.9) shWin(K, F, (c0 + c1) / 2, y[0] + sill + 0.1, Math.min(0.95, c1 - c0 - 0.35), 1.4, q);
   }
   for (let i = 1; i < n; i++) shRow(K, F, 0.4, w - 0.4, w > 7.6 ? 3 : 2, y[i] + 0.75, K.p(33, 0.5) ? 1.3 : 0.95, 1.4, q);
   // The porch: a roof on two stout posts, in front of the wall where the house stands back.
   const po = Math.min(2, b.n0 - 0.5), yy = CURB_H + 3.02, pw = K.p(34, 0.5) ? w - 0.3 : Math.min(w - 0.3, 3.6);
-  if (po > 0.9) {
-    const pa = pw > w - 0.5 ? 0.15 : L ? w - 0.15 - pw : 0.15, pb = pa + pw, gabled = n === 1 ? false : K.p(35, 0.6);
+  if (po > 0.9 && shOwnPorch(K)) {
+    const pa = pw > w - 0.5 ? 0.15 : K.E ? Math.max(0.15, Math.min(w - 0.15 - pw, K.door - pw / 2)) : L ? w - 0.15 - pw : 0.15, pb = pa + pw, gabled = n === 1 ? false : K.p(35, 0.6);
     shBox(s, F, pa, pb, yy, yy + 0.22, 0, po, K.T);
     if (n > 1 || roof) { if (gabled) shGable(K, F, pa - 0.1, pb + 0.1, yy + 0.22, pw * 0.2, po + 0.15, 0, b.roof, K.T, fill, po); else shQuad(s, shAt(F, pa - 0.1, po + 0.12, yy + 0.23), shAt(F, pb + 0.1, po + 0.12, yy + 0.23), shAt(F, pb + 0.1, 0.01, yy + 0.75), shAt(F, pa - 0.1, 0.01, yy + 0.75), b.roof); }
-    for (const t of [pa + 0.05, pb - 0.4]) if (Math.abs(t + 0.17 - K.door) > 1.3) { shBox(s, F, t, t + 0.35, CURB_H, CURB_H + 1.15, po - 0.42, po - 0.07, bungalow ? 0x9a8a78 : K.T); shBox(s, F, t + 0.08, t + 0.27, CURB_H + 1.15, yy, po - 0.34, po - 0.15, K.T); }
+    for (const t of [pa + 0.05, pb - 0.4]) if (K.E ? shClear(K, t, t + 0.35) : Math.abs(t + 0.17 - K.door) > 1.3) { shBox(s, F, t, t + 0.35, CURB_H, CURB_H + 1.15, po - 0.42, po - 0.07, bungalow ? 0x9a8a78 : K.T); shBox(s, F, t + 0.08, t + 0.27, CURB_H + 1.15, yy, po - 0.34, po - 0.15, K.T); }
   }
   const st = shHas(K, "storey");
   if (roof === 0) shHip(K, top, w * (0.24 + 0.05 * K.m(36, 3)), over, b.roof, K.T);
@@ -514,14 +560,15 @@ const shCottage: ShDraw = (b, g, s, rnd) => {
 // plain cornice, over an entry with a door for each flat.
 const shEdwardian: ShDraw = (b, g, s, rnd) => {
   const K = shStart(b, g, s, rnd, shStoreys(b.floors, 3.65, 3.1), { tone: [0, 0.3, 0.85][Math.floor(hash2(b.model, 4, 3, 3) * 3)] }), { F, w, y, top } = K, n = b.floors;
-  const lay = K.m(10, 5), shape = (["cant", K.sides.length || n > 3 ? "cant" : "bow", "cant", "square"] as const)[K.m(11, 4)], y0 = CURB_H + 3.62, out = shOut(K, 0.85, y0), base = K.p(12, 0.45) ? lerpColor(K.W, 0x8d857a, 0.45) : K.p(12, 0.7) ? shade(K.W, 0.82) : K.W;
+  const lay = K.m(10, 5), shape = (["cant", K.sides.length || n > 3 ? "cant" : "bow", "cant", "square"] as const)[K.m(11, 4)], y0 = y[0] + 3.62, out = shOut(K, 0.85, y0), base = K.p(12, 0.45) ? lerpColor(K.W, 0x8d857a, 0.45) : K.p(12, 0.7) ? shade(K.W, 0.82) : K.W;
   const at = shLevels(K, 1, n, 0.75, 1.75), y1 = top + 0.06, kind: ShGlass = "sash";
   // The base storey in a colour of its own, with the doors and a garage or shopfront-sized windows.
-  if (!K.plain) { shPl(s, F, 0.01, w - 0.01, CURB_H, y[1] - 0.05, 0.008, base); shPl(s, F, 0.01, w - 0.01, y[1] - 0.1, y[1] + 0.12, 0.03, K.T); }
-  const recess = shade(base, 0.42), other = K.door > w / 2 ? K.door - 2.25 : K.door + 2.25, pair = K.p(13, 0.55) && other > 0.9 && other < w - 0.9;
-  shPl(s, F, Math.max(0.15, K.door - 0.95), Math.min(w - 0.15, K.door + 0.95), CURB_H, CURB_H + 2.95, 0.012, recess);
-  shDoor(K, { h: 2.15, light: 0.4 });
-  if (pair) { shPl(s, F, other - 0.8, other + 0.8, CURB_H, CURB_H + 2.95, 0.012, recess); shDoor(K, { t: other, h: 2.15, light: 0.4, c: K.p(19, 0.5) ? b.accent : [0x5b3c2a, 0x2c3a34, 0xb9ab8c][K.m(20, 3)] }); const f = other < K.door ? [0.3, other - 0.95] : [other + 0.95, w - 0.3]; if (f[1] - f[0] > 1) shWin(K, F, (f[0] + f[1]) / 2, y[0] + 1.1, Math.min(1.5, f[1] - f[0] - 0.5), 1.4); }
+  if (!K.plain) { shRound(shLapped(K.C), 0.01, w - 0.01, CURB_H, y[1] - 0.05, (t0, t1, yy) => shPl(s, F, t0, t1, yy, y[1] - 0.05, 0.008, base)); shPl(s, F, 0.01, w - 0.01, y[1] - 0.1, y[1] + 0.12, 0.03, K.T); }
+  const recess = shade(base, 0.42), other = K.door > w / 2 ? K.door - 2.25 : K.door + 2.25, pair = K.p(13, 0.55) && (!K.E || (!K.E.steps && shClear(K, other - 0.85, other + 0.85))) && other > 0.9 && other < w - 0.9;
+  if (!K.E) shPl(s, F, Math.max(0.15, K.door - 0.95), Math.min(w - 0.15, K.door + 0.95), CURB_H, CURB_H + 2.95, 0.012, recess);
+  shDoor(K, { h: 2.15, light: 0.4, ink: { hood: K.p(80, 0.4), wall: shade(base, 0.78) } });
+  if (pair) { shPl(s, F, other - 0.8, other + 0.8, CURB_H, CURB_H + 2.95, 0.012, recess); shDoor(K, { t: other, h: 2.15, light: 0.4, c: K.p(19, 0.5) ? b.accent : [0x5b3c2a, 0x2c3a34, 0xb9ab8c][K.m(20, 3)] }); const f = other < K.door ? [0.3, other - 0.95] : [other + 0.95, w - 0.3]; if (f[1] - f[0] > 1) shWin(K, F, (f[0] + f[1]) / 2, y[0] + 1.1, Math.min(1.5, f[1] - f[0] - 0.5), 1.4);
+    if (K.E) { const e = other < K.door ? [shR(K, 0.95), w - 0.3] : [0.3, shL(K, 0.95)]; if (e[1] - e[0] > 1) shWin(K, F, (e[0] + e[1]) / 2, y[0] + 1.1, Math.min(1.5, e[1] - e[0] - 0.5), 1.4); } }
   else shGround(K, { w: 1.1, h: 1.5, sill: 1.1, max: 2, garage: K.p(14, 0.3) });
   const bw = Math.min(2.9, (w - 1.1) / 2);
   if (lay <= 2) {   // a bay to each side, and a slot of small windows between them
@@ -557,8 +604,8 @@ const shEdwardian: ShDraw = (b, g, s, rnd) => {
 const shMarina: ShDraw = (b, g, s, rnd) => {
   const K = shStart(b, g, s, rnd, shStoreys(b.floors, 3.05, 3.15), { tone: hash2(b.model, 5, 3, 3) < 0.65 ? 0.6 : 0.1 }), { F, w, y, top } = K, n = b.floors, cap = K.m(10, 6), modern = cap === 5;
   const clay = [0xa9583a, 0xb56a44, 0x94492f][K.m(11, 3)], L = K.door > w / 2, win = K.m(12, 4), wrought = 0x2c2a28;
-  shPl(s, F, Math.max(0.1, K.door - 0.9), Math.min(w - 0.1, K.door + 0.9), CURB_H, CURB_H + 2.75, 0.012, shade(K.W, K.p(13, 0.5) ? 0.5 : 0.8));
-  shDoor(K, { h: 2.1, light: 0, w: 1 });
+  if (!K.E) shPl(s, F, Math.max(0.1, K.door - 0.9), Math.min(w - 0.1, K.door + 0.9), CURB_H, CURB_H + 2.75, 0.012, shade(K.W, K.p(13, 0.5) ? 0.5 : 0.8));
+  shDoor(K, { h: 2.1, light: 0, w: 1, ink: { hood: !modern && K.p(80, 0.4), wall: shade(K.W, 0.8) } });
   shGround(K, { garage: true, gc: [lerpColor(K.W, 0x6a5240, 0.75), lerpColor(b.accent, K.W, 0.35), lerpColor(K.W, 0xffffff, 0.4), shade(K.W, 0.7)][K.m(14, 4)], gw: 2.6, gh: 2.2, w: 0.7, h: 0.9, sill: 1.35, max: 1 });
   // The main floor: the broad window over the garage, and a small one over the door.
   const bw = Math.min(3.9, w * 0.5), bt = L ? 0.4 : w - 0.4 - bw, frame = modern ? 0.09 : 0.13;
@@ -605,21 +652,21 @@ const shMarina: ShDraw = (b, g, s, rnd) => {
 // Stucco flats of the 1950s to 70s: low storeys of aluminium windows over carports or garage doors, with the stairs or the balconies
 // on show.
 const shStuccoBox: ShDraw = (b, g, s, rnd) => {
-  const K = shStart(b, g, s, rnd, shStoreys(b.floors, 2.75, 2.65), { tone: 0.4 }), { F, w, y, top } = K, n = b.floors, alu = 0xc9cbc8, look = K.m(10, 4), y0 = y[1];
+  const K = shStart(b, g, s, rnd, shStoreys(b.floors, 2.75, 2.65), { tone: 0.4, course: false }), { F, w, y, top } = K, n = b.floors, alu = 0xc9cbc8, look = K.m(10, 4), y0 = y[1];
   // The ground floor under the flats' overhang: open carports between posts, or a row of garage doors.
-  const port = K.p(11, 0.55), dark = shade(K.W, 0.22), span: [number, number][] = [[0.25, K.door - 1.15], [K.door + 1.15, w - 0.25]], gc = [0xd6d2c6, 0x8f7f6a, 0x9fb0b0, shade(K.W, 0.8)][K.m(12, 4)];
+  const port = K.p(11, 0.55), dark = shade(K.W, 0.22), span: [number, number][] = [[0.25, shL(K, 1.15)], [shR(K, 1.15), w - 0.25]], gc = [0xd6d2c6, 0x8f7f6a, 0x9fb0b0, shade(K.W, 0.8)][K.m(12, 4)];
   for (const [t0, t1] of span) {
     const k = Math.floor((t1 - t0 + 0.2) / 2.45); if (k < 1) { if (t1 - t0 > 1) shWin(K, F, (t0 + t1) / 2, y[0] + 1.2, t1 - t0 - 0.6, 0.9, { kind: "slide", frame: 0.06, c: alu }); continue; }
     const cw = (t1 - t0) / k;
     if (port) {
-      s.fade(...(F.back ? [shAt(F, t1, 0.012, y[0]), shAt(F, t0, 0.012, y[0])] : [shAt(F, t0, 0.012, y[0]), shAt(F, t1, 0.012, y[0])]) as [ShP3, ShP3], ...(F.back ? [shAt(F, t0, 0.012, y0 - 0.35), shAt(F, t1, 0.012, y0 - 0.35)] : [shAt(F, t1, 0.012, y0 - 0.35), shAt(F, t0, 0.012, y0 - 0.35)]) as [ShP3, ShP3], shade(K.W, 0.42), dark);
+      s.fade(...(F.back ? [shAt(F, t1, 0.012, CURB_H), shAt(F, t0, 0.012, CURB_H)] : [shAt(F, t0, 0.012, CURB_H), shAt(F, t1, 0.012, CURB_H)]) as [ShP3, ShP3], ...(F.back ? [shAt(F, t0, 0.012, y0 - 0.35), shAt(F, t1, 0.012, y0 - 0.35)] : [shAt(F, t1, 0.012, y0 - 0.35), shAt(F, t0, 0.012, y0 - 0.35)]) as [ShP3, ShP3], shade(K.W, 0.42), dark);
       for (let i = 0; i < k; i++) {
-        if (i) shPl(s, F, t0 + i * cw - 0.08, t0 + i * cw + 0.08, y[0], y0 - 0.35, 0.024, K.T);
-        if (rnd() < 0.6) { const c = [0x8a2f2a, 0x2f4a6a, 0xb8bab8, 0x3a3d40, 0x6d7a5a][Math.floor(rnd() * 5)], m = t0 + (i + 0.5) * cw, q = s.mark(); shPl(s, F, m - 0.82, m + 0.82, y[0] + 0.3, y[0] + 0.95, 0.02, c); shPl(s, F, m - 0.62, m + 0.62, y[0] + 0.95, y[0] + 1.42, 0.02, 0x242c34); shPl(s, F, m - 0.8, m - 0.55, y[0] + 0.7, y[0] + 0.85, 0.03, 0xa02020); shPl(s, F, m + 0.55, m + 0.8, y[0] + 0.7, y[0] + 0.85, 0.03, 0xa02020); s.fineFrom(q); }
+        if (i) shPl(s, F, t0 + i * cw - 0.08, t0 + i * cw + 0.08, CURB_H, y0 - 0.35, 0.024, K.T);
+        if (rnd() < 0.6) { const c = [0x8a2f2a, 0x2f4a6a, 0xb8bab8, 0x3a3d40, 0x6d7a5a][Math.floor(rnd() * 5)], m = t0 + (i + 0.5) * cw, q = s.mark(); shPl(s, F, m - 0.82, m + 0.82, CURB_H + 0.3, CURB_H + 0.95, 0.02, c); shPl(s, F, m - 0.62, m + 0.62, CURB_H + 0.95, CURB_H + 1.42, 0.02, 0x242c34); shPl(s, F, m - 0.8, m - 0.55, CURB_H + 0.7, CURB_H + 0.85, 0.03, 0xa02020); shPl(s, F, m + 0.55, m + 0.8, CURB_H + 0.7, CURB_H + 0.85, 0.03, 0xa02020); s.fineFrom(q); }
       }
-    } else for (let i = 0; i < k; i++) if (Math.abs(t0 + (i + 0.5) * cw - K.door) > 2.2) shGarage(K, t0 + (i + 0.5) * cw, cw - 0.25, 2.1, gc);
+    } else for (let i = 0; i < k; i++) if (K.E || Math.abs(t0 + (i + 0.5) * cw - K.door) > 2.2) shGarage(K, t0 + (i + 0.5) * cw, cw - 0.25, 2.1, gc);
   }
-  shDoor(K, { h: 2.1, light: 0, w: 1.0 });
+  shDoor(K, { h: 2.1, light: 0, w: 1.0, ink: { hood: K.p(80, 0.4) } });
   // The flats.
   const cols = Math.max(2, Math.round(w / 3.7)), cw = (w - 0.4) / cols, panel = [shade(K.W, 0.72), lerpColor(b.accent, K.W, 0.4), lerpColor(K.W, 0x6e5f4c, 0.6), K.T][K.m(13, 4)], bal = look === 1 ? K.m(14, cols) : -1;
   if (look === 2) for (let c = 0; c < cols; c++) if (c % 2 === K.m(15, 2)) shPl(s, F, 0.2 + c * cw + 0.15, 0.2 + (c + 1) * cw - 0.15, y0 + 0.12, top - 0.12, 0.012, panel);   // (coloured panels up some columns)
@@ -637,14 +684,14 @@ const shStuccoBox: ShDraw = (b, g, s, rnd) => {
     }
   }
   // The lip the flats end in over the cars, and the roof's thin edge.
-  shPl(s, F, 0.01, w - 0.01, y0 - 0.35, y0 - 0.02, 0.03, look === 3 ? panel : shade(K.W, 0.88));
+  { const c = look === 3 ? panel : shade(K.W, 0.88), yl = y0 - 0.35; for (const [t0, t1, yy] of K.E ? [[0.01, K.k0, yl], [K.k0, K.k1, y0 - 0.12], [K.k1, w - 0.01, yl]] : [[0.01, w - 0.01, yl]]) shPl(s, F, t0, t1, yy, y0 - 0.02, 0.03, c); }   // (thin over an entrance)
   const eave = Math.min(K.p(17, 0.5) ? 0.55 : 0.12, b.n0 + 0.85); shBox(s, F, 0.01, w - 0.01, top - 0.02, top + 0.26, -0.3, eave, K.p(18, 0.5) ? K.T : shade(K.b.roof, 0.8)); if (eave > 0.3) shPl(s, F, 0.01, w - 0.01, top - 0.3, top - 0.02, 0.024, shade(K.W, 0.7));
   if (look === 0 && !K.plain) { const c = K.p(19, 0.5) ? w * 0.28 : w * 0.72, m = s.mark(); for (const k of [0, 1]) shBox(s, F, c - 0.5 + k * 0.7, c - 0.2 + k * 0.7, top - 0.95, top - 0.45, 0, 0.06, K.T); s.fineFrom(m); }
   for (const i of K.sides) {
     const G = shFlank(b, i), step = (b.d - 1) / 3;
     shSideWindows(K, i, 4, 1.8, 1.2, 0.95, { kind: "slide", frame: 0.06, c: alu }, 0.8, 1);
     for (let f = 1; f < n; f++) shPl(s, G, 0.02, b.d - 0.02, y[f] - 0.1, y[f] + 0.08, 0.03, K.T);
-    shPl(s, G, 0.6, 0.6 + step * 2, y[0], y0 - 0.35, 0.012, dark); shBox(s, G, 0, b.d, top - 0.03, top + 0.25, -0.3, 0.12, shade(K.b.roof, 0.8));
+    shPl(s, G, 0.6, 0.6 + step * 2, CURB_H, y0 - 0.35, 0.012, dark); shBox(s, G, 0, b.d, top - 0.03, top + 0.25, -0.3, 0.12, shade(K.b.roof, 0.8));
   }
   if (b.flank.includes("gap") && !K.sides.length) {   // the stair to the flats, up the side over the gap
     const i = b.flank[0] === "gap" ? 0 : 1, G = shFlank(b, i);
@@ -657,11 +704,11 @@ const shStuccoBox: ShDraw = (b, g, s, rnd) => {
 // model a balcony cut into it or a top floor set back behind a terrace.
 const shInfill: ShDraw = (b, g, s, rnd) => {
   const back = hash2(b.model, 6, 3, 3) < 0.45 && b.floors > 3, n = b.floors - (back ? 1 : 0), K = shStart(b, g, s, rnd, shStoreys(n, 3.2, 3), { tile: -1 }), { F, w, y, top } = K, dark = K.p(9, 0.7) ? 0x2b2f33 : 0x6a6f72;
-  const look = K.m(10, 4), left = K.p(11, 0.5), second = [0x8c623e, 0x3e4448, 0xd8d5cb, 0x5d6b66, 0xa8764a, 0x74787a][K.m(12, 6)], sm: Material = second === 0x8c623e || second === 0xa8764a ? "wood" : second === 0x3e4448 || second === 0x74787a ? "metal" : "stucco", y0 = CURB_H + 3.62;
+  const look = K.m(10, 4), left = K.p(11, 0.5), second = [0x8c623e, 0x3e4448, 0xd8d5cb, 0x5d6b66, 0xa8764a, 0x74787a][K.m(12, 6)], sm: Material = second === 0x8c623e || second === 0xa8764a ? "wood" : second === 0x3e4448 || second === 0x74787a ? "metal" : "stucco", y0 = y[0] + 3.62;
   const q: ShWin = { kind: "pane", frame: 0.08, c: dark, keep: true };
   // The base: dark or timber, with a flush garage door, the front door and a slot of glass.
-  const base = K.p(13, 0.5) ? second : 0x55585a; shSkin(s, F, 0.01, w - 0.01, CURB_H, y[1] - 0.05, 0.008, base, K.p(13, 0.5) ? sm : "concrete");
-  shDoor(K, { h: 2.4, light: 0, w: 1.1, c: b.accent, dark: true });
+  const base = K.p(13, 0.5) ? second : 0x55585a; shRound(shLapped(K.C), 0.01, w - 0.01, CURB_H, y[1] - 0.05, (t0, t1, yy) => shSkin(s, F, t0, t1, yy, y[1] - 0.05, 0.008, base, K.p(13, 0.5) ? sm : "concrete", CURB_H));
+  shDoor(K, { h: 2.4, light: 0, w: 1.1, c: b.accent, dark: true, ink: { stone: 0xa8a69e, wall: shade(base, 0.6), hood: K.p(80, 0.4) } });
   shGround(K, { garage: K.p(14, 0.65), gc: shade(base, 1.25), gw: 2.7, gh: 2.4, w: 1.4, h: 1.9, sill: 0.4, max: 1, win: q });
   if (look <= 1) {   // a box hung over the pavement, to one side or across all but a slot
     const bw = look ? w - 1.5 : Math.max(2.8, w * 0.58), bt = left ? 0.08 : w - 0.08 - bw, out = shOut(K, 0.8, y0), y1 = top - (K.p(15, 0.5) ? 0.02 : 1.0), c = second, G = shSeg(F, bt, out, bt + bw, out);
@@ -736,12 +783,19 @@ const shYard: ShDraw = (b, g, s, rnd) => {
 };
 
 export const HOUSE_TYPES: Record<string, BuildingType> = {
-  italianate: { draw: shItalianate, years: [1870, 1895], width: [5, 7.5], depth: [11, 17], floors: [2, 3], mats: ["wood"], done: ["storey", "reface", "garage", "bricked", "solar", "deck"] },
-  queenanne: { draw: shQueenAnne, years: [1885, 1908], width: [6, 9], depth: [11, 16], floors: [2, 3], mats: ["wood", "shingle"], done: ["storey", "reface", "garage", "bricked", "solar"] },
-  cottage: { draw: shCottage, years: [1890, 1928], width: [6, 10], depth: [8, 13], floors: [1, 2], mats: ["wood", "shingle", "stucco"], done: ["storey", "reface", "garage", "awning", "solar"] },
-  edwardian: { draw: shEdwardian, years: [1904, 1922], width: [7, 9], depth: [12, 18], floors: [3, 4], mats: ["wood", "stucco", "shingle"], done: ["storey", "reface", "garage", "bricked", "solar", "deck"] },
-  marina: { draw: shMarina, years: [1922, 1942], width: [7, 8.5], depth: [12, 17], floors: [2, 3], mats: ["stucco"], done: ["storey", "reface", "awning", "solar", "deck"] },
-  stuccobox: { draw: shStuccoBox, years: [1950, 1975], width: [7.5, 16], depth: [12, 20], floors: [2, 4], mats: ["stucco"], done: ["storey", "awning", "solar", "deck"] },
-  infill: { draw: shInfill, years: [1988, 2024], width: [5.5, 11], depth: [11, 17], floors: [3, 4], mats: ["stucco", "metal", "wood", "concrete"], done: ["solar", "deck"] },
+  italianate: { draw: shItalianate, years: [1870, 1895], width: [5, 7.5], depth: [11, 17], floors: [2, 3], mats: ["wood"], done: ["storey", "reface", "garage", "bricked", "solar", "deck"],
+    entries: [{ e: [2, 2, 4, 0.8], w: 3 }, { e: [2, 3, 3, 0.6], w: 3 }, { e: [1, 3], w: 2 }, { e: [1, 2], w: 2 }, { e: [3, 2, 1, 0.9], w: 2 }, { e: [2, 5, 4, 0.9], w: 1 }, { e: [4, 2, 3, 1.2], w: 1 }, { e: [5, 2, 5], w: 0.4 }] },
+  queenanne: { draw: shQueenAnne, years: [1885, 1908], width: [6, 9], depth: [11, 16], floors: [2, 3], mats: ["wood", "shingle"], done: ["storey", "reface", "garage", "bricked", "solar"], mid: true,
+    entries: [{ e: [4, 2, 3, 1.4], w: 3 }, { e: [4, 0, 2, 1.2], w: 2 }, { e: [1, 2], w: 3 }, { e: [2, 2, 3, 0.8], w: 2 }, { e: [2, 3, 2, 0.6], w: 2 }, { e: [3, 2, 1, 0.9], w: 1 }, { e: [5, 3, 4], w: 0.3 }] },
+  cottage: { draw: shCottage, years: [1890, 1928], width: [6, 10], depth: [8, 13], floors: [1, 2], mats: ["wood", "shingle", "stucco"], done: ["storey", "reface", "garage", "awning", "solar"], mid: true,
+    entries: [{ e: [1, 0], w: 3 }, { e: [1, 3], w: 2 }, { e: [4, 0, 2, 1.2], w: 3 }, { e: [4, 2, 1, 1.0], w: 2 }, { e: [2, 0, 2, 0.7], w: 2 }, { e: [2, 3, 3, 0.9], w: 1 }, { e: [3, 0, 1, 0.8], w: 1 }] },
+  edwardian: { draw: shEdwardian, years: [1904, 1922], width: [7, 9], depth: [12, 18], floors: [3, 4], mats: ["wood", "stucco", "shingle"], done: ["storey", "reface", "garage", "bricked", "solar", "deck"], mid: true,
+    entries: [{ e: [3, 2, 1, 1.0], w: 3 }, { e: [3, 0, 2, 1.1], w: 2 }, { e: [1, 2], w: 2 }, { e: [1, 3], w: 2 }, { e: [2, 2, 3, 0.7], w: 2 }, { e: [2, 0, 2, 0.6], w: 1 }, { e: [3, 5, 1, 1.2], w: 1 }, { e: [4, 4, 1, 1.0], w: 0.4, y: [1912, 1922] }] },
+  marina: { draw: shMarina, years: [1922, 1942], width: [7, 8.5], depth: [12, 17], floors: [2, 3], mats: ["stucco"], done: ["storey", "reface", "awning", "solar", "deck"],
+    entries: [{ e: [1, 3], w: 3 }, { e: [3, 3, 1, 0.9], w: 3 }, { e: [1, 0], w: 2 }, { e: [3, 0, 0, 0.8], w: 2 }, { e: [2, 3, 2, 0.6], w: 2 }, { e: [2, 0, 1, 0.5], w: 1 }] },
+  stuccobox: { draw: shStuccoBox, years: [1950, 1975], width: [7.5, 16], depth: [12, 20], floors: [2, 4], mats: ["stucco"], done: ["storey", "awning", "solar", "deck"], mid: true,
+    entries: [{ e: [1, 3], w: 3 }, { e: [1, 1], w: 2 }, { e: [3, 1, 0, 1.0], w: 2 }, { e: [3, 4, 0, 1.2], w: 2, y: [1958, 1975] }, { e: [2, 0, 1, 0.9], w: 1 }, { e: [4, 1, 0, 1.2], w: 1 }] },
+  infill: { draw: shInfill, years: [1988, 2024], width: [5.5, 11], depth: [11, 17], floors: [3, 4], mats: ["stucco", "metal", "wood", "concrete"], done: ["solar", "deck"], mid: true,
+    entries: [{ e: [1, 3], w: 3 }, { e: [3, 1, 0, 1.1], w: 3 }, { e: [1, 1], w: 2 }, { e: [2, 1, 2, 0.8], w: 1 }, { e: [2, 3, 3, 0.7], w: 1 }, { e: [3, 4, 0, 1.2], w: 1 }] },
   yard: { draw: shYard, years: [1870, 2024], width: [4, 14], depth: [8, 16], floors: [0, 0], mats: ["wood"], corner: "may", done: [] },
 };

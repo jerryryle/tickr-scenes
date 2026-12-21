@@ -3,7 +3,7 @@
 // what was pulled down and replaced since. Neighbours resemble each other because they share a tract, a
 // zone and a period. They differ because each lot has its own builder, and a year in which it was last built on.
 //
-//   make streets ARGS=<city id>     (a city with a Town below; tools/streets.ts writes its contents file)
+//   make streets ARGS=<city id>     (a city listed in tools/streettowns.ts; tools/streets.ts writes its contents file)
 //
 // In the order it works, for each block:
 // 1. Its **tract**: the part of the city one landowner laid out, several blocks together. It sets how wide the lots
@@ -19,80 +19,18 @@
 import type { CityPlan } from "../src/cityplan.ts";
 import type { CBlock } from "../src/citygraph.ts";
 import type { Recipe } from "../src/contents.ts";
-import { facilityAt } from "../src/facilities.ts";
+import { facilityAt, wideDoor } from "../src/facilities.ts";
 import { hash2, mulberry32 } from "../src/rng.ts";
 import type { Rand } from "../src/rng.ts";
 import { BLOCK } from "../src/grid.ts";
 import { frontPt } from "../src/shapes.ts";
 import { frontRect } from "../src/citykit.ts";
 import { BUILDING_TYPES } from "../src/streetbuild.ts";
+import { ENTRY, entryFits, entryOf } from "../src/streetdoors.ts";
+import { SHUTTER } from "../src/doors.ts";
 import type { Building, Flank, Material } from "../src/streetbuild.ts";
-
-export type HyZone = "houses" | "flats" | "shops" | "backstreet" | "downtown";
-export interface HyBoom { from: number; to: number; zones: Partial<Record<HyZone, number>>; join: Partial<Record<HyZone, number>> }   // the share of a zone's lots it rebuilds, and how likely such a project takes the next lot too
-export interface Town {
-  founded: number; growth: number;            // the first streets' year, and the years each block further out took
-  tract: number;                              // a tract's width, in blocks
-  fire?: { at: [number, number]; r: number; year: number };   // a fire that cleared everything within r blocks of a point (in metres)
-  booms: HyBoom[];
-  rows: number;                               // the share of house fronts one builder put up as a matching row
-}
-export const TOWNS: Record<string, Town> = {
-  "coastal-bayview": {
-    founded: 1874, growth: 6.6, tract: 4.3,
-    fire: { at: [-300, -300], r: 3.6, year: 1907 },
-    booms: [
-      { from: 1922, to: 1931, zones: { houses: 0.05, flats: 0.12, shops: 0.24, backstreet: 0.14, downtown: 0.34 }, join: { flats: 0.5, shops: 0.5, downtown: 0.755, backstreet: 0.4 } },
-      { from: 1954, to: 1974, zones: { houses: 0.09, flats: 0.14, shops: 0.13, backstreet: 0.16, downtown: 0.36 }, join: { houses: 0.25, flats: 0.5, shops: 0.4, downtown: 0.75, backstreet: 0.5 } },
-      { from: 1986, to: 2022, zones: { houses: 0.08, flats: 0.12, shops: 0.13, backstreet: 0.16, downtown: 0.36 }, join: { houses: 0.1, flats: 0.45, shops: 0.4, downtown: 0.75, backstreet: 0.45 } },
-    ],
-    rows: 0.03,
-  },
-};
-
-// What each zone admits: its types with their weights (a type's own years, widths, depths and floors in
-// BUILDING_TYPES narrow them), and its height limit in storeys by year.
-const HY_MIX: Record<HyZone, Record<string, number>> = {
-  houses: { italianate: 4, queenanne: 4, cottage: 1.8, edwardian: 4, marina: 6, stuccobox: 4, infill: 5, walkup: 0.5, condos: 0.3 },
-  flats: { italianate: 4, queenanne: 2, edwardian: 6, walkup: 5, courtapts: 3, decoapts: 2, stuccobox: 4, slabapts: 2, infill: 3, condos: 4 },
-  shops: { falsefront: 4, brickshop: 4.5, taxpayer: 6, bank: 1.2, cinema: 2, decoshop: 4, garageshop: 0.6, market: 2, midoffice: 3, mixednew: 4, walkup: 1.2 },
-  backstreet: { falsefront: 1, edwardian: 3, walkup: 3, garageshop: 5, loft: 3, brickshop: 2, decoshop: 1, midoffice: 1.5, stuccobox: 2, slabapts: 0.7, infill: 2, condos: 2, mixednew: 1 },
-  downtown: { brickshop: 2, bank: 1.5, loft: 1.5, officeblock: 7, setback: 4, decoapts: 1.5, midoffice: 0.5, slabtower: 5, slabapts: 1, postmodern: 4, glasstower: 7, mixednew: 0.3 },
-};
-// How each kind of house sits: the setback its period liked, as the least and most of its tract's own, and its usual storeys.
-const HY_HOUSES: Record<string, { set: [number, number]; floors: number }> = {
-  italianate: { set: [0.4, 1.3], floors: 2 }, queenanne: { set: [0.9, 2.4], floors: 2 }, cottage: { set: [2.2, 3.8], floors: 1 }, edwardian: { set: [0.4, 1], floors: 3 },
-  marina: { set: [0.55, 1], floors: 2 }, stuccobox: { set: [0.4, 1], floors: 3 }, infill: { set: [0.4, 1], floors: 3 },
-};
-const HY_SHOP: Record<HyZone, number> = { houses: 0, flats: 0.12, shops: 1, backstreet: 0.35, downtown: 0.8 };   // the chance of a shop on the ground floor of a building that may have one
-const HY_EMPTY: Record<HyZone, [string, number]> = { houses: ["yard", 0.02], flats: ["yard", 0.02], shops: ["yard", 0.015], backstreet: ["parkinglot", 0.02], downtown: ["parkinglot", 0.03] };
-function hyHeight(zone: HyZone, year: number, core: number) {
-  if (zone === "houses") return 3;
-  if (zone === "flats") return year < 1955 ? 5 : year < 1978 ? 8 : 6;
-  if (zone === "shops") return year < 1955 ? 4 : 5;
-  if (zone === "backstreet") return 5;
-  return Math.round(year < 1925 ? 5 + 6 * core : year < 1945 ? 8 + 15 * core : 7 + 20 * core);   // (`core`: 0 at the edge of downtown, 1 in its middle)
-}
-
-// Walls and trims by material and period. A tract favours a few of each (hyTract `paint`), as its painters and yards did.
-type HyPaint = { walls: number[]; trims: number[] };
-const HY_PAINTS: Record<Material, [number, HyPaint][]> = {   // (each until its year)
-  wood: [[1902, { walls: [0xf0d98c, 0x8fc0dc, 0x9fd0b4, 0xe8a08a, 0xf2ead8, 0x6f9cc0, 0xc79ac0, 0xe9b45c, 0x7fae88, 0xd6b6e0, 0xf0b8b8, 0x4f7f98], trims: [0xf6f2e6, 0xf6f2e6, 0xe8dcc0, 0x3f5a58, 0x7a3f42] }],
-    [1945, { walls: [0xf4eedd, 0xb8dccc, 0xa4cbe2, 0xf2dc9c, 0xb4cc9c, 0xf0c4a4, 0x86a8bc, 0xe8a894, 0xd2c0e2, 0xe6e2d4], trims: [0xf8f4ea, 0xf8f4ea, 0xe6dcc6, 0x4f6a68] }],
-    [2100, { walls: [0xa86a3c, 0x3d5a6a, 0xc88648, 0x4f7a70, 0x2f3a42, 0xc89a62], trims: [0x2b2e31, 0x4a4f52, 0xe8e6e0] }]],
-  shingle: [[2100, { walls: [0x9a7550, 0xa88a62, 0x6f8a7c, 0xb0987a, 0x7a8a94], trims: [0xf2ead6, 0x2f6a5a, 0x7e2f2a, 0xf6f0e2] }]],
-  stucco: [[1945, { walls: [0xf8e8c4, 0xf2c896, 0xf0ae94, 0xf4e6a8, 0xf6cfc4, 0xbfe0cc, 0xb4d8e6, 0xe8a478, 0xf4f0e4, 0xd8c8e8], trims: [0xfaf4e6, 0xfaf4e6, 0xb8764a, 0x4f8078] }],
-    [1980, { walls: [0xf0e4c0, 0xa4d0c0, 0xf0c898, 0xf2efe4, 0xa8cce0, 0xeec0b0, 0xd8dcb0], trims: [0xf6f4ec, 0x7a5a44, 0x3f7078] }],
-    [2100, { walls: [0xf2f0ea, 0xd8d0c0, 0x4f6a7c, 0xd8783c, 0x7fb0a4, 0xf0d49a], trims: [0x2d3135, 0x6a6f73, 0xf2f0ea] }]],
-  brick: [[1945, { walls: [0x9c4a36, 0xb86444, 0x84403a, 0xcc9c68, 0xac5a42, 0xd8b88a, 0xe0d8c8], trims: [0xe8dcc0, 0xdcc8a4, 0x35524a, 0xf0e8d6] }],
-    [2100, { walls: [0xb0704c, 0x84503f, 0xc8a07a, 0x6a4a42], trims: [0x34383b, 0xe4dfd2, 0x6a5a4a] }]],
-  stone: [[1945, { walls: [0xe6dabe, 0xd6c6a2, 0xcac4b4, 0xc4b498, 0xf0e8d6], trims: [0xf2ecdc, 0xd8ccb0] }], [2100, { walls: [0xdcc4a8, 0xd0a894, 0xc0bcb2, 0xe4d8c0], trims: [0x3f7a80, 0xeee6d6, 0x8a4a42] }]],
-  concrete: [[1945, { walls: [0xc4bca8, 0xb1aa9a, 0xcfc7b2], trims: [0xddd6c4, 0x4c5f58] }], [2100, { walls: [0xb4b0a6, 0x9b9a94, 0xc8c3b8, 0x8a8a86, 0xbfae98], trims: [0xd8d5cc, 0x5c6468, 0x3d4a52] }]],
-  metal: [[1980, { walls: [0x7f9aa0, 0xa8b0b0, 0x5f7f86, 0xc4b48a], trims: [0xd8dad8, 0x3f4a50] }], [2100, { walls: [0x4a5258, 0x7d868a, 0x343a3f, 0x8c5a40, 0x5f7078], trims: [0x24282b, 0xc9cccc] }]],
-  glass: [[1985, { walls: [0x4f6570, 0x3a4448, 0x6a5a48, 0x547068], trims: [0x9aa2a4, 0x2f3538] }], [2100, { walls: [0x9fb9c2, 0xa9c2be, 0xb4c0cc, 0x8fa9b4], trims: [0xe8ecea, 0xc9d2d4] }]],
-  tile: [[1950, { walls: [0x2f5f5c, 0xd9cfae, 0x3a4f6e, 0xc9d6c2, 0x7a2f2c, 0xe5dcc4, 0x20282c], trims: [0xe8dfc6, 0xc79a4a, 0x2c3a40] }], [2100, { walls: [0xb9c9c8, 0xc98a4a, 0x6a8f96, 0xe2dccb], trims: [0x3a4246, 0xf0ece0] }]],
-};
-const HY_MUTED = [0x2e4a3a, 0x5a1f1f, 0x23365e, 0x2c5e5a, 0x4a2c20, 0x33383c, 0x6a5a3a], HY_ACCENTS = [0x7a2620, 0x1f3a5f, 0x245240, 0xc4902e, 0x4a2a3f, 0x2a2d30, 0xb5532f, 0x2f6f78, 0x8a6a3a, 0xa83a3a], HY_ROOFS = [0x4d5052, 0x5e6062, 0x6b655c, 0x7a7872, 0x3f4346, 0x5a6a74, 0x7a4a40], HY_TILE_ROOFS = [0x9c5a40, 0x8a4a38, 0xa8694a];
+import { HY_ACCENTS, HY_HOUSES, HY_MUTED, HY_ONCE, HY_PAINTS, HY_ROOFS, HY_SHOP, HY_TILE_ROOFS, HY_TRIMS, hyHeight, TOWNS } from "./streettowns.ts";
+import type { HyZone, Town } from "./streettowns.ts";
 
 const hyCm = (v: number) => Math.round(v * 100) / 100, hyLerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const hyClamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -115,7 +53,7 @@ function hyTract(plan: CityPlan, T: Town, B: CBlock): HyTract {
   const year = Math.round(T.founded + T.growth * far + 10 * (h(803) - 0.5));
   // (The earliest tracts have narrow lots built up to the pavement. Later ones are wider, with front gardens.)
   const late = hyClamp((year - 1890) / 45, 0, 1), setback = h(804) < 0.35 - 0.2 * late ? 0.4 : hyCm(hyLerp(1.2, 3.6, late * 0.6 + 0.4 * h(805)));
-  return { id: at[0] * 4096 + at[1], year, lot: hyLerp(5.9, 7.7, late * 0.55 + 0.45 * h(806)), setback, gap: h(807) < 0.18 + 0.3 * late ? hyCm(0.5 + 0.7 * h(808)) : 0, face: h(809) < 0.5 ? 0 : 1, paint: Math.floor(h(810) * 1e6), depth: hyLerp(10.5, 13, h(811)) };
+  return { id: at[0] * 4096 + at[1], year, lot: hyLerp(...T.lots, late * 0.55 + 0.45 * h(806)), setback, gap: h(807) < 0.18 + 0.3 * late ? hyCm(0.5 + 0.7 * h(808)) : 0, face: h(809) < 0.5 ? 0 : 1, paint: Math.floor(h(810) * 1e6), depth: hyLerp(10.5, 13, h(811)) };
 }
 // How far a point (metres) is from the nearest downtown core, in blocks.
 function hyFar(plan: CityPlan, x: number, z: number) {
@@ -124,7 +62,7 @@ function hyFar(plan: CityPlan, x: number, z: number) {
   return d;
 }
 
-// How much of a hyShopping street each street is: the share of its blocks that are zoned for shops or offices.
+// How much of a shopping street each street is: the share of its blocks that are zoned for shops or offices.
 const hyShopping = new WeakMap<CityPlan, Map<string, number>>();
 function hyShopShare(plan: CityPlan, street: string) {
   let M = hyShopping.get(plan);
@@ -156,7 +94,9 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     if (district === "commercial") return main.includes(side) || far < 2 ? "shops" : "backstreet";
     return fac === "apartment" || far < 2.6 ? "flats" : "houses";
   };
-  const out: Recipe[] = [], built: Building[] = []; let lastWall = -1;
+  // Whether the mills stood round it when it was built.
+  const near = plan.graph.blocks.filter((q) => q.inCity && q !== B && Math.hypot(q.cx - B.cx, q.cz - B.cz) < 1.6 * BLOCK), works = near.filter((q) => plan.district(q.kx, q.kz) === "industrial").length >= near.length / 2;
+  const out: Recipe[] = [], built: Building[] = []; let lastWall = -1; const stood = new Set<string>();   // (`stood`: the types it has)
   const rectOf = (b: Pick<Building, "side" | "a0" | "a1" | "n0" | "d">) => frontRect(b.side, b.a0, b.a1, 0, b.n0 + b.d);
   // A side's lots back on to the other's: a block of towers or shops may use its whole depth, and then
   // has no lots on its cross streets.
@@ -175,11 +115,17 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     }
     built.push(...(hi - lo > 5 ? buildFront({ side, zone: zoneOf(side), lo, hi, ends: ["gap", "gap"], depth }) : []));
   }
+  // Where each front's door for a delivery is: the one nearest the back of a truck at the kerb. It is one the crews can
+  // go in at, and a business that takes pallets (facilities.ts wideDoor) has wide service doors there.
+  const deliveries = [0, 1, 2, 3].map((side) => built.filter((q) => q.side === side && q.type !== "yard" && q.type !== "parkinglot").sort((p, q) => Math.abs(p.door - 25) - Math.abs(q.door - 25))[0]);
+  if (T.entries) for (const b of deliveries) if (b) {
+    if (fac && wideDoor(fac)) { delete b.entry; if (BUILDING_TYPES[b.type].entries?.some((q) => q.e[1] === SHUTTER)) { b.entry = [ENTRY.flush, SHUTTER]; if (!entryFits(b)) delete b.entry; } }
+    else if (b.entry?.[0] === ENTRY.side) entrance(b, true);
+  }
   for (const b of built) out.push({ k: "bldg", ...b });
-  // Where each front's door for a delivery is: the one nearest the back of a truck at the kerb.
   for (let side = 0; side < 4; side++) {
-    const b = built.filter((q) => q.side === side && q.type !== "yard" && q.type !== "parkinglot").sort((p, q) => Math.abs(p.door - 25) - Math.abs(q.door - 25))[0];
-    if (b) out.push({ k: "doorSpot", side, a: b.door, n: b.n0 });
+    const b = deliveries[side];
+    if (b) out.push(b.entry ? spotOf(b) : { k: "doorSpot", side, a: b.door, n: b.n0 });
   }
   const paved = district !== "residential";
   out.unshift({ k: "asphalt" }, { k: "paving", rect: [18, 18, 60, 60], c: paved ? "pavers" : "grass" });
@@ -189,10 +135,10 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
   // A front's lots from its first platting to today, and a building on each.
   function buildFront(F: HyFront): Building[] {
     const { zone } = F, houses = zone === "houses" || zone === "flats", len = F.hi - F.lo;
-    const row = zone === "houses" && F.ends[0] === "street" && rnd() < T.rows / 0.6;
+    const whole = zone === "houses" && F.ends[0] === "street", mill = whole && works && T.mills && rnd() < T.mills.share / 0.6 ? T.mills.type : "", row = !!mill || (whole && rnd() < T.rows / 0.6);
     // Its lots: as many of the tract's width as fit, the corners' a little wider, each a surveyor's few inches out.
-    const width = houses ? tract.lot : zone === "downtown" ? hyLerp(10, 15, hash2(tract.id, 1, plan.seed, 830)) : hyLerp(6.6, 9, hash2(tract.id, 2, plan.seed, 831));
-    const n = Math.max(1, Math.min(Math.round(len / width), Math.floor(len / 6.4))), w = Array.from({ length: n }, (_, i) => (row ? 1 : 1 + 0.16 * (rnd() - 0.5)) * (!row && F.ends[i === 0 ? 0 : 1] === "street" && (i === 0 || i === n - 1) ? 1.18 : 1)), sum = w.reduce((a, b) => a + b, 0);
+    const width = mill ? Math.min(tract.lot, BUILDING_TYPES[mill].width[1] - 0.3) : houses ? tract.lot : zone === "downtown" ? hyLerp(10, 15, hash2(tract.id, 1, plan.seed, 830)) : hyLerp(6.6, 9, hash2(tract.id, 2, plan.seed, 831));
+    const n = Math.max(1, Math.min(Math.round(len / width), Math.floor(len / (mill ? BUILDING_TYPES[mill].width[0] : T.least)))), w = Array.from({ length: n }, (_, i) => (row ? 1 : 1 + 0.16 * (rnd() - 0.5)) * (!row && F.ends[i === 0 ? 0 : 1] === "street" && (i === 0 || i === n - 1) ? 1.18 : 1)), sum = w.reduce((a, b) => a + b, 0);
     let lots: HyLot[] = [], a = F.lo, run = 0;
     for (const k of w) { const a1 = a + k / sum * len; lots.push({ a0: a, a1, year: 0, run: 0 }); a = a1; }
     // The first buildings, a builder at a time. Shops and offices were always built one by one.
@@ -216,11 +162,12 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     // What was built.
     const made: Building[] = [], designs = new Map<number, { b: Building; gap: number }>();
     lots.forEach((L, i) => {
-      const first = i === 0, last = i === lots.length - 1, corner = (first && F.ends[0] === "street") || (last && F.ends[1] === "street"), [vacant, odds] = HY_EMPTY[zone];
+      const first = i === 0, last = i === lots.length - 1, corner = (first && F.ends[0] === "street") || (last && F.ends[1] === "street"), [vacant, odds] = T.empty[zone];
       const like = designs.get(L.run);
-      const b = rnd() < odds && !corner && !row ? emptyLot(F, L, vacant) : like ? repeat(F, L, like.b, like.gap, row, corner) : building(F, L, corner);
+      const b = rnd() < odds && !corner && !row ? emptyLot(F, L, vacant) : like ? repeat(F, L, like.b, like.gap, row, corner) : building(F, L, corner, mill && L.run === 1 ? mill : "", lots[i + 1]?.run === L.run);
       if (!like) designs.set(L.run, { b, gap: Math.max(0, hyCm(b.a0 - L.a0)) });
       b.flank = [first ? F.ends[0] : "party", last ? F.ends[1] : "party"];
+      if (b.floors) { b.door = doorOf(b); if (T.entries) entrance(b); }
       made.push(b);
     });
     // (A detached house has its side path on both sides, and an empty lot leaves its neighbours' side walls clear.)
@@ -238,16 +185,17 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
   }
 
   // A new building on a lot: a type its zone admits that was being built that year on a lot of that size.
-  function building(F: HyFront, L: HyLot, corner: boolean): Building {
-    const zone = F.zone, w = L.a1 - L.a0, mix = HY_MIX[zone], limit = hyHeight(zone, L.year, core);
+  function building(F: HyFront, L: HyLot, corner: boolean, only = "", run = false): Building {
+    const zone = F.zone, w = L.a1 - L.a0, mix = T.mix[zone], limit = hyHeight(zone, L.year, core);
     const setbackMax = F.depth + (zone === "houses" || zone === "flats" ? tract.setback : 0.4);
     let list: [string, number][] = [];
-    for (let slack = 0; !list.length && slack < 60; slack += 6) for (const [type, weight] of Object.entries(mix)) {
+    for (let slack = 0; !list.length && slack < 60; slack += 6) for (const [type, weight] of Object.entries(only ? { [only]: 1 } : mix)) {
       const K = BUILDING_TYPES[type];
       if (!K || (corner && K.corner === "never") || (!corner && K.corner === "only")) continue;
-      if (L.year < K.years[0] - slack || L.year > K.years[1] + slack || w < K.width[0] - 0.3 - slack / 20 || w > K.width[1] + 0.6 + slack / 6 || K.depth[0] > setbackMax - 0.4 + slack / 10 + (type === "cinema" || type === "market" ? 4 : 0) || K.floors[0] > limit + slack / 20) continue;
-      // (A picture house or a bank stands once in a while on a street, not twice on a block.)
-      if ((type === "cinema" || type === "bank" || type === "market") && built.some((q) => q.type === type)) continue;
+      if (L.year < K.years[0] - slack || L.year > K.years[1] + slack || w < K.width[0] - 0.3 - slack / 20 || w > K.width[1] + 0.6 + slack / 6 || K.depth[0] > setbackMax - 0.4 + slack / 10 + (type === "cinema" || type === "market" ? 4 : (type === "church" || type === "hall") && F.ends[0] === "street" ? 8 : 0) || K.floors[0] > limit + slack / 20) continue;
+      // (A picture house or a bank stands once in a while on a street, not twice on a block, and no builder repeats one along it.)
+      if (HY_ONCE.includes(type) && (stood.has(type) || run)) continue;
+      if (type === "church" && hash2(B.kx, B.kz, plan.seed, 842) > 0.35) continue;   // (a parish has several blocks)
       const fit = hyFacType(fac) === type && Math.abs((L.a0 + L.a1) / 2 - 25) < 9 ? 12 : 1;
       list.push([type, weight * fit]);
     }
@@ -262,33 +210,55 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     // (A detached house, and a gap for its side path.)
     const gap = !corner && (type === "cottage" ? 0.6 : year < 1950 && (zone === "houses") ? tract.gap / 2 : 0), wide = w - 2 * (gap || 0) >= K.width[0] ? gap || 0 : 0;
     const a0 = hyCm(L.a0 + wide), a1 = hyCm(L.a1 - wide), model = Math.floor(rnd() * 1000), mat = matOf(K.mats, year, zone), shop = K.shop === "always" || (K.shop === "may" && rnd() < HY_SHOP[zone]) ? 1 + Math.floor(rnd() * 1000) : 0;
-    const b: Building = { side: F.side, a0, a1, n0, d, type, year, floors: slim, model, mat, ...coloursOf(mat, year, zone), door: 0, flank: ["party", "party"], shop, done: changesTo(K.done ?? [], year, zone) };
-    b.door = doorOf(b);
+    stood.add(type);
+    const b: Building = { side: F.side, a0, a1, n0, d, type, year, floors: slim, model, mat, ...coloursOf(mat, year, zone, type), door: 0, flank: ["party", "party"], shop, done: changesTo(K.done ?? [], year, zone) };
     return b;
   }
   // The next building of a builder's run: the same design, on its own lot, in its owner's colours, and with its owner's changes.
   function repeat(F: HyFront, L: HyLot, like: Building, gap: number, row: boolean, corner: boolean): Building {
     if (like.type === "yard" || like.type === "parkinglot") return building(F, L, corner);
     const own = rnd() < (row ? 0.18 : 0.92), K = BUILDING_TYPES[like.type];
-    const b: Building = { ...like, a0: hyCm(L.a0 + gap), a1: hyCm(L.a1 - gap), ...(own ? coloursOf(like.mat, like.year, F.zone) : {}), flank: ["party", "party"], shop: like.shop ? 1 + Math.floor(rnd() * 1000) : 0, done: rnd() < 0.7 ? [] : changesTo(K.done ?? [], like.year, F.zone) };
+    const b: Building = { ...like, a0: hyCm(L.a0 + gap), a1: hyCm(L.a1 - gap), ...(own ? coloursOf(like.mat, like.year, F.zone, like.type) : {}), flank: ["party", "party"], shop: like.shop ? 1 + Math.floor(rnd() * 1000) : 0, done: rnd() < 0.7 ? [] : changesTo(K.done ?? [], like.year, F.zone) };
     if (corner && F.ends[0] === "street") b.d = Math.max(b.d, like.d);
-    b.door = doorOf(b);
     return b;
   }
 
   // Where a building's front door is: at the third its design puts it, so a matching row's all match.
   function doorOf(b: Building) {
-    const w = b.a1 - b.a0, k = hash2(b.model, 3, 7, 840), at = b.shop ? [0.5, 0.28, 0.72][Math.floor(k * 3)] : !HY_HOUSES[b.type] && (b.floors > 3 || w > 11) ? [0.5, 0.5, 0.36, 0.64][Math.floor(k * 4)] : k < 0.5 ? 1.2 / w : 1 - 1.2 / w;
+    const w = b.a1 - b.a0, k = hash2(b.model, 3, 7, 840), at = b.type === "church" || b.type === "hall" ? 0.5 : b.type === "icehouse" ? (k < 0.5 ? 0.28 : 0.72) : b.type === "tavern" && b.flank.includes("street") ? (b.flank[0] === "street" ? 0.7 : 0.3) : b.shop ? [0.5, 0.28, 0.72][Math.floor(k * 3)] : !HY_HOUSES[b.type] && (b.floors > 3 || w > 11) ? [0.5, 0.5, 0.36, 0.64][Math.floor(k * 4)] : k < 0.5 ? 1.2 / w : 1 - 1.2 / w;
     return hyCm(hyClamp(b.a0 + w * at, b.a0 + (HY_HOUSES[b.type] ? 1.2 : 1.4), b.a1 - (HY_HOUSES[b.type] ? 1.2 : 1.4)));
+  }
+  // A building's entrance: one its type had in its year, which its front has room for, set back a little further for its
+  // steps where the lot allows. It follows from the building's design, so a builder's row has one entrance throughout.
+  function entrance(b: Building, crews = false) {
+    const K = BUILDING_TYPES[b.type], w = b.a1 - b.a0, h = (k: number) => hash2(b.model, k, 11, 851), was = b.door, n0 = b.n0;
+    delete b.entry;
+    if (K.mid && w > 7.4 && !b.flank.includes("street") && h(1) < 0.45) b.door = hyCm(b.a0 + w / 2);
+    const most = HY_HOUSES[b.type] ? Math.max(n0, HY_HOUSES[b.type].set[1] + 0.6) : n0;
+    const list = (K.entries ?? []).map((q) => {
+      const c: Building = { ...b, entry: q.e }, E = entryOf(c)!, [k0, k1] = E.keep;
+      c.door = hyCm(hyClamp(c.door, b.a0 + c.door - k0 + 0.3, b.a1 - (k1 - c.door) - 0.3)); c.n0 = hyCm(hyClamp(E.out + 0.06, n0, most));
+      const ok = !(crews && q.e[0] === ENTRY.side) && (!q.y || (b.year >= q.y[0] && b.year <= q.y[1])) && entryFits(c);
+      return { c, w: ok ? q.w : 0 };
+    });
+    let r = h(2) * list.reduce((s, q) => s + q.w, 0);
+    const got = list.find((q) => q.w > 0 && (r -= q.w) <= 0);
+    if (!got) { b.door = was; return; }
+    b.door = got.c.door; b.entry = got.c.entry; b.d = hyCm(b.d - (got.c.n0 - n0)); b.n0 = got.c.n0;
+  }
+  function spotOf(b: Building): Recipe {
+    const E = entryOf(b)!, w = E.way;
+    return { k: "doorSpot", side: b.side, a: b.door, n: hyCm(E.n), h: E.h, half: E.half, look: E.look, panel: b.accent, frame: b.trim, ...(w ? { way: [w.run, w.rise, w.land, w.tread, w.steps, w.half].map(hyCm) } : {}) };
   }
   function matOf(admits: Material[], year: number, zone: HyZone): Material {
     const mats = admits.includes("shingle") ? [...admits.filter((m) => m !== "shingle"), ...admits.filter((m) => m !== "shingle"), ...admits] : admits;   // (painted board is commoner than shingles)
+    if (zone === "houses" || zone === "flats") if (mats.includes("brick") && mats.includes("stone") && rnd() < 0.8) return "brick";   // (and brick than stone, on a house)
     // (After a fire the code asked for masonry in the shops and offices.)
     const ok = burnt && year >= burnt && zone !== "houses" && zone !== "flats" && mats.some((m) => m !== "wood" && m !== "shingle") ? mats.filter((m) => m !== "wood" && m !== "shingle") : mats;
     return rnd() < 0.55 ? ok[Math.floor(hash2(tract.id, ok.length, plan.seed, 841) * ok.length)] : hyTake(rnd, ok);   // (the tract's yard supplied most of them)
   }
-  function coloursOf(mat: Material, year: number, zone: HyZone) {
-    const P = HY_PAINTS[mat].find(([until]) => year < until)![1], fav = (list: number[], salt: number) => {
+  function coloursOf(mat: Material, year: number, zone: HyZone, type: string) {
+    const P = (T.paints?.[mat] ?? HY_PAINTS[mat]).find(([until]) => year < until)![1], fav = (list: number[], salt: number) => {
       // (Half the time one of the tract's own few.)
       if (rnd() < 0.5) return list[Math.floor(hash2(tract.paint, Math.floor(rnd() * 3), 5, salt + Math.floor(year / 25)) * list.length)];
       return hyTake(rnd, list);
@@ -297,7 +267,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     for (let k = 0; k < 8 && hyNear(wall, lastWall); k++) wall = hyTake(rnd, P.walls);   // (nobody paints a house like next door's, but in a matching row)
     lastWall = wall;
     const tiled = mat === "stucco" && year < 1945;
-    return { wall, trim: fav(P.trims, 860), accent: hyTake(rnd, zone === "shops" || zone === "backstreet" || rnd() < 0.15 ? HY_ACCENTS : HY_MUTED), roof: tiled ? hyTake(rnd, HY_TILE_ROOFS) : hyTake(rnd, HY_ROOFS) };
+    return { wall, trim: fav(HY_TRIMS[type] ?? P.trims, 860), accent: hyTake(rnd, zone === "shops" || zone === "backstreet" || rnd() < 0.15 ? HY_ACCENTS : HY_MUTED), roof: tiled ? hyTake(rnd, HY_TILE_ROOFS) : hyTake(rnd, HY_ROOFS) };
   }
   // What its owners have done to it since: the older it is, the likelier.
   function changesTo(can: string[], year: number, zone: HyZone) {
@@ -317,7 +287,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     if (x1 - x0 < 3 || z1 - z0 < 3) return;
     if (district === "residential") {
       const n = 2 + Math.floor(rnd() * 3);
-      for (let i = 0; i < n; i++) out.push({ k: "tree", x: hyCm(hyLerp(x0 + 1, x1 - 1, rnd())), z: hyCm(hyLerp(z0 + 1, z1 - 1, rnd())), h: hyCm(hyLerp(5, 8, rnd())), r: hyCm(hyLerp(1.4, 2.1, rnd())), kind: 0, g: Math.floor(rnd() * 3) });
+      for (let i = 0; i < n; i++) out.push({ k: "tree", x: hyCm(hyLerp(x0 + 1, x1 - 1, rnd())), z: hyCm(hyLerp(z0 + 1, z1 - 1, rnd())), h: hyCm(hyLerp(5, 8, rnd())), r: hyCm(hyLerp(1.4, 2.1, rnd())), kind: 0, g: Math.floor(rnd() * plan.style.trees.greens.length) });
       if (rnd() < 0.4) out.push({ k: "shed", wall: hyTake(rnd, HY_PAINTS.shingle[0][1].walls), x: hyCm((x0 + x1) / 2), z: hyCm((z0 + z1) / 2) });
     } else if (x1 - x0 > 9 && z1 - z0 > 9) {
       const cars: (number[] | 0)[] = Array.from({ length: 4 }, () => rnd() < 0.6 ? [rnd() < 0.5 ? -2 : 2, Math.round(rnd() * 1e6) / 1e6] : 0);

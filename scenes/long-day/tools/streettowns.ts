@@ -1,0 +1,118 @@
+// What is particular to each city whose streets tools/streethistory.ts builds: when it was founded, what its zoning
+// admits, its booms and its fires, and what its builders and painters favoured.
+import type { Material } from "../src/streetbuild.ts";
+
+export type HyZone = "houses" | "flats" | "shops" | "backstreet" | "downtown";
+export interface HyBoom { from: number; to: number; zones: Partial<Record<HyZone, number>>; join: Partial<Record<HyZone, number>> }   // the share of a zone's lots it rebuilds, and how likely such a project takes the next lot too
+export interface Town {
+  founded: number; growth: number;            // the first streets' year, and the years each block further out took
+  tract: number;                              // a tract's width, in blocks
+  lots: [number, number]; least: number;      // the widths of its tracts' house lots, the early tracts' and the late ones', and the narrowest any may be
+  fire?: { at: [number, number]; r: number; year: number };   // a fire that cleared everything within r blocks of a point (in metres)
+  booms: HyBoom[];
+  rows: number;                               // the share of house fronts one builder put up as a matching row
+  // The mills' own housing: the share of the house fronts beside the works (half the blocks round theirs, or more,
+  // are industry) that a mill built as a row of one type.
+  mills?: { type: string; share: number };
+  mix: Record<HyZone, Record<string, number>>;   // what each zone admits: its types with their weights (a type's own years, widths, depths and floors in BUILDING_TYPES narrow them)
+  empty: Record<HyZone, [string, number]>;       // what an empty lot is in each zone, and how many are
+  paints?: Partial<Record<Material, HyPaints>>;  // its own paint and masonry, in place of HY_PAINTS'
+  entries?: true;                                // whether its buildings have their types' own entrances (BuildingType.entries), or all plain doors
+  piece?: [string, string];                      // a type whose shopfront is the city's own piece, and that piece's kind (tools/streets.ts)
+}
+export const TOWNS: Record<string, Town> = {
+  "coastal-bayview": {
+    founded: 1874, growth: 6.6, tract: 4.3, lots: [5.9, 7.7], least: 6.4,
+    fire: { at: [-300, -300], r: 3.6, year: 1907 },
+    booms: [
+      { from: 1922, to: 1931, zones: { houses: 0.05, flats: 0.12, shops: 0.24, backstreet: 0.14, downtown: 0.34 }, join: { flats: 0.5, shops: 0.5, downtown: 0.755, backstreet: 0.4 } },
+      { from: 1954, to: 1974, zones: { houses: 0.09, flats: 0.14, shops: 0.13, backstreet: 0.16, downtown: 0.36 }, join: { houses: 0.25, flats: 0.5, shops: 0.4, downtown: 0.75, backstreet: 0.5 } },
+      { from: 1986, to: 2022, zones: { houses: 0.08, flats: 0.12, shops: 0.13, backstreet: 0.16, downtown: 0.36 }, join: { houses: 0.1, flats: 0.45, shops: 0.4, downtown: 0.75, backstreet: 0.45 } },
+    ],
+    rows: 0.03,
+    mix: {
+      houses: { italianate: 4, queenanne: 4, cottage: 1.8, edwardian: 4, marina: 6, stuccobox: 4, infill: 5, walkup: 0.5, condos: 0.3 },
+      flats: { italianate: 4, queenanne: 2, edwardian: 6, walkup: 5, courtapts: 3, decoapts: 2, stuccobox: 4, slabapts: 2, infill: 3, condos: 4 },
+      shops: { falsefront: 4, brickshop: 4.5, taxpayer: 6, bank: 1.2, cinema: 2, decoshop: 4, garageshop: 0.6, market: 2, midoffice: 3, mixednew: 4, walkup: 1.2 },
+      backstreet: { falsefront: 1, edwardian: 3, walkup: 3, garageshop: 5, loft: 3, brickshop: 2, decoshop: 1, midoffice: 1.5, stuccobox: 2, slabapts: 0.7, infill: 2, condos: 2, mixednew: 1 },
+      downtown: { brickshop: 2, bank: 1.5, loft: 1.5, officeblock: 7, setback: 4, decoapts: 1.5, midoffice: 0.5, slabtower: 5, slabapts: 1, postmodern: 4, glasstower: 7, mixednew: 0.3 },
+    },
+    empty: { houses: ["yard", 0.02], flats: ["yard", 0.02], shops: ["yard", 0.015], backstreet: ["parkinglot", 0.02], downtown: ["parkinglot", 0.03] },
+  },
+  // A mill town: the works came first and housed their own hands beside them. It boomed until 1929, lost lots to
+  // clearance and car parks after the war, and has built little since.
+  "brick-ironworks": {
+    entries: true, founded: 1870, growth: 6.4, tract: 3.7, lots: [5.2, 7], least: 5.4,
+    booms: [
+      { from: 1916, to: 1930, zones: { houses: 0.12, flats: 0.24, shops: 0.28, backstreet: 0.2, downtown: 0.42 }, join: { flats: 0.55, shops: 0.5, downtown: 0.7, backstreet: 0.5 } },
+      { from: 1950, to: 1974, zones: { houses: 0.09, flats: 0.13, shops: 0.14, backstreet: 0.14, downtown: 0.28 }, join: { houses: 0.35, flats: 0.5, shops: 0.45, downtown: 0.75, backstreet: 0.5 } },
+      { from: 1990, to: 2022, zones: { houses: 0.04, flats: 0.06, shops: 0.07, backstreet: 0.08, downtown: 0.2 }, join: { houses: 0.15, flats: 0.5, shops: 0.5, downtown: 0.7, backstreet: 0.5 } },
+    ],
+    rows: 0.02, mills: { type: "companyrow", share: 0.14 },
+    mix: {
+      houses: { companyrow: 1.2, brickrow: 5, threedecker: 3.5, twoflat: 5, workercottage: 3.5, brickbungalow: 4, postwarflat: 3, infill: 2.5, tavern: 0.4, church: 1 },
+      flats: { brickrow: 5, threedecker: 4, twoflat: 5, walkup: 6, decoapts: 1.5, postwarflat: 4, slabapts: 2, infill: 2, condos: 2.5, tavern: 0.8, church: 1.5 },
+      shops: { ironfront: 16, brickshop: 5, falsefront: 1.2, tavern: 1.2, brickrow: 1.2, twoflat: 1.6, taxpayer: 5, bank: 1.6, hall: 1.8, cinema: 2, decoshop: 2.5, garageshop: 0.8, market: 2, midoffice: 1.5, clinic: 2, mixednew: 3, walkup: 1.2 },
+      backstreet: { ironfront: 3, icehouse: 5, loft: 5, garageshop: 5, brickrow: 2, threedecker: 2, twoflat: 2, tavern: 1, hall: 1.5, postwarflat: 2, clinic: 1.5, walkup: 1.5, mixednew: 1, infill: 1 },
+      downtown: { ironfront: 9, brickshop: 1.5, bank: 1.8, hall: 1, loft: 2, officeblock: 8, setback: 6, decoapts: 1.5, midoffice: 0.6, slabtower: 5, slabapts: 0.6, postmodern: 3, glasstower: 3, mixednew: 0.3 },
+    },
+    empty: { houses: ["yard", 0.05], flats: ["yard", 0.05], shops: ["yard", 0.04], backstreet: ["yard", 0.06], downtown: ["parkinglot", 0.03] },
+    paints: {
+      wood: [[1945, { walls: [0xe6d9a8, 0x9fb7a4, 0xc7cfd4, 0xd9b48a, 0x8c6a58, 0xf0ead8, 0x93a8a8, 0xc8b070, 0x7f8f78, 0x9a5a48], trims: [0xf4efe2, 0xf4efe2, 0xe8dcc0, 0x5a3f34] }],
+        [2100, { walls: [0x5a4a3e, 0x9a5f3c, 0x4a5a60, 0xb08a5a], trims: [0x2b2e31, 0xdcd8cc] }]],
+      brick: [[1905, { walls: [0x8f3f30, 0xa85238, 0x74352c, 0xb8683f, 0x9a4a3c, 0x63322c, 0xc0805a], trims: [0xd8c8a4, 0xcbb890, 0x3a4a42, 0xe6dac0, 0x5a3a30] }],
+        [1945, { walls: [0xb8906a, 0x9c4a36, 0xd0ac74, 0x7a3a34, 0xb4623e, 0x8a6a56, 0xc49a62], trims: [0xe8dcc0, 0xdcc8a4, 0x35524a, 0xc8bca4] }],
+        [1980, { walls: [0xd4b078, 0xc8784a, 0xb89a74, 0xa8583c, 0xd8c49a], trims: [0xf0ece0, 0x4f7078, 0x6a5a4a] }],
+        [2100, { walls: [0x9a5a44, 0x6a4a42, 0xb88a64, 0x4f4644], trims: [0x34383b, 0xe4dfd2] }]],
+      stone: [[1945, { walls: [0xc8b490, 0x9a7a62, 0xb4aa98, 0x8a6a56, 0xd8ccb4], trims: [0xe6dcc6, 0xb8a888, 0x4a4038] }], [2100, { walls: [0xc4ac90, 0xb0a89c, 0xd0c4ae], trims: [0x4a6a70, 0xe6decf] }]],
+      metal: [[1910, { walls: [0xd8cdb0, 0x6f8a7c, 0xb86a48, 0x8a9aa2, 0xc8a858, 0x4f6a62, 0xe6dcc6], trims: [0xf0e6cc, 0x2f3a3c, 0xc09a4a] }],
+        [1980, { walls: [0x7f9aa0, 0xa8b0b0, 0x5f7f86, 0xc4b48a], trims: [0xd8dad8, 0x3f4a50] }], [2100, { walls: [0x4a5258, 0x7d868a, 0x343a3f, 0x8c5a40], trims: [0x24282b, 0xc9cccc] }]],
+    },
+    piece: ["ironfront", "iroFront"],
+  },
+};
+
+// The types that stand once at most on a block.
+export const HY_ONCE = ["cinema", "bank", "market", "church", "hall", "tavern", "clinic"];
+// The trims of the types whose trim is most of what shows: an iron front is painted all over, and a church's or a hall's is its stone.
+export const HY_TRIMS: Record<string, number[]> = {
+  ironfront: [0xe8dcc0, 0xc8bc9c, 0x35524a, 0x5e7a6e, 0x7a4232, 0x4a5a62, 0xb9a47c, 0x8a9aa0], church: [0xe0d6bc, 0xcac0a8], hall: [0xe0d6bc, 0xcfc4a8, 0xd8ccb0],
+};
+export const HY_SHOP: Record<HyZone, number> = { houses: 0, flats: 0.12, shops: 1, backstreet: 0.35, downtown: 0.8 };   // the chance of a shop on the ground floor of a building that may have one
+
+// Its height limit in storeys by year.
+export function hyHeight(zone: HyZone, year: number, core: number) {
+  if (zone === "houses") return 3;
+  if (zone === "flats") return year < 1955 ? 5 : year < 1978 ? 8 : 6;
+  if (zone === "shops") return year < 1955 ? 4 : 5;
+  if (zone === "backstreet") return 5;
+  return Math.round(year < 1925 ? 5 + 6 * core : year < 1945 ? 8 + 15 * core : 7 + 20 * core);   // (`core`: 0 at the edge of downtown, 1 in its middle)
+}
+
+// How each kind of house sits: the setback its period liked, as the least and most of its tract's own, and its usual storeys.
+export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }> = {
+  italianate: { set: [0.4, 1.3], floors: 2 }, queenanne: { set: [0.9, 2.4], floors: 2 }, cottage: { set: [2.2, 3.8], floors: 1 }, edwardian: { set: [0.4, 1], floors: 3 },
+  companyrow: { set: [0.4, 0.4], floors: 2 }, brickrow: { set: [0.6, 1.2], floors: 3 }, threedecker: { set: [2.2, 2.8], floors: 3 }, twoflat: { set: [1.2, 2.2], floors: 2 },
+  workercottage: { set: [1.8, 3], floors: 1 }, brickbungalow: { set: [2.8, 3.6], floors: 1 }, postwarflat: { set: [1, 2.4], floors: 2 },
+  marina: { set: [0.55, 1], floors: 2 }, stuccobox: { set: [0.4, 1], floors: 3 }, infill: { set: [0.4, 1], floors: 3 },
+};
+
+// Walls and trims by material and period. A tract favours a few of each (hyTract `paint`), as its painters and yards did.
+export type HyPaints = [number, { walls: number[]; trims: number[] }][];   // (each until its year)
+export const HY_PAINTS: Record<Material, HyPaints> = {   // (each until its year)
+  wood: [[1902, { walls: [0xf0d98c, 0x8fc0dc, 0x9fd0b4, 0xe8a08a, 0xf2ead8, 0x6f9cc0, 0xc79ac0, 0xe9b45c, 0x7fae88, 0xd6b6e0, 0xf0b8b8, 0x4f7f98], trims: [0xf6f2e6, 0xf6f2e6, 0xe8dcc0, 0x3f5a58, 0x7a3f42] }],
+    [1945, { walls: [0xf4eedd, 0xb8dccc, 0xa4cbe2, 0xf2dc9c, 0xb4cc9c, 0xf0c4a4, 0x86a8bc, 0xe8a894, 0xd2c0e2, 0xe6e2d4], trims: [0xf8f4ea, 0xf8f4ea, 0xe6dcc6, 0x4f6a68] }],
+    [2100, { walls: [0xa86a3c, 0x3d5a6a, 0xc88648, 0x4f7a70, 0x2f3a42, 0xc89a62], trims: [0x2b2e31, 0x4a4f52, 0xe8e6e0] }]],
+  shingle: [[2100, { walls: [0x9a7550, 0xa88a62, 0x6f8a7c, 0xb0987a, 0x7a8a94], trims: [0xf2ead6, 0x2f6a5a, 0x7e2f2a, 0xf6f0e2] }]],
+  stucco: [[1945, { walls: [0xf8e8c4, 0xf2c896, 0xf0ae94, 0xf4e6a8, 0xf6cfc4, 0xbfe0cc, 0xb4d8e6, 0xe8a478, 0xf4f0e4, 0xd8c8e8], trims: [0xfaf4e6, 0xfaf4e6, 0xb8764a, 0x4f8078] }],
+    [1980, { walls: [0xf0e4c0, 0xa4d0c0, 0xf0c898, 0xf2efe4, 0xa8cce0, 0xeec0b0, 0xd8dcb0], trims: [0xf6f4ec, 0x7a5a44, 0x3f7078] }],
+    [2100, { walls: [0xf2f0ea, 0xd8d0c0, 0x4f6a7c, 0xd8783c, 0x7fb0a4, 0xf0d49a], trims: [0x2d3135, 0x6a6f73, 0xf2f0ea] }]],
+  brick: [[1945, { walls: [0x9c4a36, 0xb86444, 0x84403a, 0xcc9c68, 0xac5a42, 0xd8b88a, 0xe0d8c8], trims: [0xe8dcc0, 0xdcc8a4, 0x35524a, 0xf0e8d6] }],
+    [2100, { walls: [0xb0704c, 0x84503f, 0xc8a07a, 0x6a4a42], trims: [0x34383b, 0xe4dfd2, 0x6a5a4a] }]],
+  stone: [[1945, { walls: [0xe6dabe, 0xd6c6a2, 0xcac4b4, 0xc4b498, 0xf0e8d6], trims: [0xf2ecdc, 0xd8ccb0] }], [2100, { walls: [0xdcc4a8, 0xd0a894, 0xc0bcb2, 0xe4d8c0], trims: [0x3f7a80, 0xeee6d6, 0x8a4a42] }]],
+  concrete: [[1945, { walls: [0xc4bca8, 0xb1aa9a, 0xcfc7b2], trims: [0xddd6c4, 0x4c5f58] }], [2100, { walls: [0xb4b0a6, 0x9b9a94, 0xc8c3b8, 0x8a8a86, 0xbfae98], trims: [0xd8d5cc, 0x5c6468, 0x3d4a52] }]],
+  metal: [[1980, { walls: [0x7f9aa0, 0xa8b0b0, 0x5f7f86, 0xc4b48a], trims: [0xd8dad8, 0x3f4a50] }], [2100, { walls: [0x4a5258, 0x7d868a, 0x343a3f, 0x8c5a40, 0x5f7078], trims: [0x24282b, 0xc9cccc] }]],
+  glass: [[1985, { walls: [0x4f6570, 0x3a4448, 0x6a5a48, 0x547068], trims: [0x9aa2a4, 0x2f3538] }], [2100, { walls: [0x9fb9c2, 0xa9c2be, 0xb4c0cc, 0x8fa9b4], trims: [0xe8ecea, 0xc9d2d4] }]],
+  tile: [[1950, { walls: [0x2f5f5c, 0xd9cfae, 0x3a4f6e, 0xc9d6c2, 0x7a2f2c, 0xe5dcc4, 0x20282c], trims: [0xe8dfc6, 0xc79a4a, 0x2c3a40] }], [2100, { walls: [0xb9c9c8, 0xc98a4a, 0x6a8f96, 0xe2dccb], trims: [0x3a4246, 0xf0ece0] }]],
+};
+export const HY_MUTED = [0x2e4a3a, 0x5a1f1f, 0x23365e, 0x2c5e5a, 0x4a2c20, 0x33383c, 0x6a5a3a], HY_ACCENTS = [0x7a2620, 0x1f3a5f, 0x245240, 0xc4902e, 0x4a2a3f, 0x2a2d30, 0xb5532f, 0x2f6f78, 0x8a6a3a, 0xa83a3a], HY_ROOFS = [0x4d5052, 0x5e6062, 0x6b655c, 0x7a7872, 0x3f4346, 0x5a6a74, 0x7a4a40], HY_TILE_ROOFS = [0x9c5a40, 0x8a4a38, 0xa8694a];

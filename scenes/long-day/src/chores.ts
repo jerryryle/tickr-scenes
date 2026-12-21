@@ -21,6 +21,8 @@ import type { StackMode, Stop } from "./journey.ts";
 import { jackArc, jackCurve, jackFlows, jackMotion, jackSmooth, jackBedJoin, jackBudget, jackLeft, jackSpent, jackDoorWays, jackStreet, jackDriverAt, jackDriverClear, jackPoseClear, jackLead, jackReverse, jackExtents, jackJoin, jackMoveClear, jackMoveLen, jackPivot, JACK_MID, jackPoseAt } from "./jackplan.ts";
 import type { JackWorld, JMove, JPose } from "./jackplan.ts";
 import { CURB_H } from "./grid.ts";
+import { wayMouth } from "./doors.ts";
+import type { KerbDoor } from "./doors.ts";
 
 type ChoreKind =
   | "climbDown" | "climbUp" | "walk" | "doorOpen" | "doorClose" | "rampOut" | "rampIn"
@@ -407,6 +409,15 @@ export function doorCloseLen(L: TruckLayout, feetY: number) {
 }
 
 interface TripStyle { item: ItemKind; tool: Chore["tool"]; speed: number; helper?: boolean }
+// Whether a cargo goes over a door's steps on a ramp (doors.ts wayPlank): all but what is carried.
+export const needsPlank = (cargo: string) => { const h = CARGO_BY_ID.get(cargo)?.handling; return !!h && h !== "carry" && h !== "teamLift"; };
+// Where the crew stand to go in at a door with a cargo: `out` from it, half a metre from the mouth of its way in
+// (doors.ts DoorWay); half the width of the way; and how much further in the door is than the mouth.
+export interface DoorFrame { x: number; z: number; yaw: number; half: number; kerb: number; deep: number }
+export function doorMouth(d: KerbDoor, cargo: string) {
+  const deep = wayMouth(d.way, needsPlank(cargo));
+  return { out: deep + 0.5, half: d.way ? Math.min(d.half, d.way.half) : d.half, deep };
+}
 export const STYLE: Record<Handling, TripStyle> = {
   carry: { item: "box", tool: null, speed: CARRY },
   handTruck: { item: "stack", tool: "handTruck", speed: TOOL },
@@ -956,7 +967,7 @@ let jackTrying = false;
 let jackLast = 0;
 export function jackTrial<T>(f: () => T): T { jackTrying = true; try { return f(); } finally { jackTrying = false; } }   // (about 60 ms in node, all told, for a stop that uses it up)
 interface JackCtx { L: TruckLayout; model: TruckModel; stop: Stop; slot0: number; aboard: { cargo: string; slot: number; units: number }[];
-  kerbDoor: { x: number; z: number; yaw: number; half?: number; kerb: number } | null; size: number[]; speed: number; dock?: boolean;
+  kerbDoor: { x: number; z: number; yaw: number; half?: number; kerb: number; deep?: number } | null; size: number[]; speed: number; dock?: boolean;
   facade?: { x: number; z: number; yaw: number } | null;   // (with no door to go through: the building's front, from one that won't do, all wall)
   dockDoor?: number | null }   // (at a dock: its door's half width, on the bay's line, in the building's wall behind the platform)
 function jackLegs(out: Chore[], k: JackCtx): boolean {
@@ -1170,7 +1181,7 @@ function jackRuns(out: Chore[], k: JackCtx, canTurn: boolean): boolean {
     if (prev.flip && !k.dock && door) {
       const y0 = flipYawOut(prev);
       curvesOnly = true;
-      for (const off of JK_OUT_ANGLES) {
+      for (const off of k.kerbDoor?.deep ? [0] : JK_OUT_ANGLES) {   // (square down a way in: it has sides)
         if (jackSpent()) break;
         A = held(first.a, y0 + off);
         // (Out through the doorway that way, the jack's length and more straight on to where it
@@ -1237,7 +1248,7 @@ function jackRoute(a: [number, number, number], b: [number, number, number], w: 
 // it backs in, or closed once it has pulled out of it (journey.ts doorDwell): out of the cab, a
 // leaf at a time as at the kerb, and back in.
 export function planChores(model: TruckModel, stop: Stop, dockStair: number | null = null, slot0 = 0, rearBefore: number | null = null, rearAfter: number | null = null,
-                    kerbDoor: { x: number; z: number; yaw: number; half?: number; kerb: number } | null = null, boxes: WalkBox[] = [], stack: StackMode = null,
+                    kerbDoor: { x: number; z: number; yaw: number; half?: number; kerb: number; deep?: number } | null = null, boxes: WalkBox[] = [], stack: StackMode = null,
                     aboard: { cargo: string; slot: number; units: number }[] = [], jackPlan = true, pave = 0,
                     facade: { x: number; z: number; yaw: number } | null = null, dockDoor: number | null = null, doors: "open" | "close" | null = null): Chore[] {
   const L = truckLayout(model);
@@ -1336,14 +1347,15 @@ export function planChores(model: TruckModel, stop: Stop, dockStair: number | nu
   // bed left on its jack: the jack pushed in empty and drawn back out loaded, the driver backing.
   const flipIn = (pickup: boolean, door = !!kerbDoor): Partial<Chore> => {
     if (!door) return {};
-    const len = (d: number) => (kerbDoor ? 2.6 : 1.3) + 2 * d / FLIP_V;
+    // (`deep`: how much further in the door is than the mouth of its way, doors.ts DoorWay.)
+    const deep = kerbDoor?.deep ?? 0, len = (d: number) => (kerbDoor ? 2.6 : 1.3) + 2 * d / FLIP_V;
     if (st.helper) {
-      const d = pickup ? 1.4 : teamSpan(size[0]) + 1.3;
+      const d = (pickup ? 1.4 : teamSpan(size[0]) + 1.3) + deep;
       return { flip: d, len: len(d), flipYaw: pickup ? [0, 0] : [Math.PI, Math.PI] };
     }
     // (Animals left inside: the driver leads them in until the last is all a metre past the door,
     // half a metre past the wall, where crew.ts walkHerd puts it out of sight.)
-    const d = cargo.handling === "walkOn" && !pickup ? herdBack(size[0], herdCount(stop.cargo, stop.units) - 1) + size[0] / 2 + 1.0 : FLIP_DEPTH[st.tool ?? "none"] + (st.tool ? 0 : size[0] / 2);
+    const d = deep + (cargo.handling === "walkOn" && !pickup ? herdBack(size[0], herdCount(stop.cargo, stop.units) - 1) + size[0] / 2 + 1.0 : FLIP_DEPTH[st.tool ?? "none"] + (st.tool ? 0 : size[0] / 2));
     return { flip: d, len: len(d), ...(pickup && (jackStays(L, stop.cargo) || wideCrate) ? { flipYaw: [0, 0] as [number, number] } : {}) };
   };
   // (A dock's building door. Not a pallet jack: the platform is too shallow to hold it turned
