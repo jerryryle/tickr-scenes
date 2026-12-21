@@ -328,8 +328,8 @@ recipe as it draws it.
 ### A city's own dressing
 
 A city can have a look, recipes, movers, landmarks and painted panels that no other city has.
-Nineteen cities have a place for them: every metro, desert, coastal, main street and port city, and
-Ironworks. A dressing changes what a city looks like and leaves its layout, districts, sites, routes
+Twenty cities have a place for them: every metro, desert, coastal, main street and port city, and
+Ironworks and Steelton. A dressing changes what a city looks like and leaves its layout, districts, sites, routes
 and traffic as its style and its city file make them, and a city whose dressing is empty is drawn
 exactly as its style draws it.
 
@@ -747,6 +747,26 @@ tower of every other parking garage carries one between two fires, and the rest 
 Everything that burns is drawn in colours that shine after dark (`IRO_OWN`). Those colours are also redder
 than a screen can show (`iroFire`), which changes nothing by day or by night and keeps the fires bright at
 dusk, before the lamps come on. Flames sway and sparks fly in arcs, and no light switches on and off.
+
+#### Steelton
+
+Steelton is a brick city with three construction cranes turning over its streets. Its drawing is in
+`src/city-brick/steelton-dress.ts`, and `tools/dress/brick-steelton.ts` places the cranes. The stock
+city keeps its colours and Anvil Lane.
+
+1. **The feet** stand on pavements beside three of the streets the truck uses most, at least 300 m
+   apart. Each base needs a clear circle 1.1 m in radius, away from crew work areas, doors,
+   driveways, corners and everything already standing there.
+2. **The clearance** comes from the stock city's highest surface within 27 m of a base, sampled every
+   3 m by the dressing script. The slewing ring stands at least 34 m up and 14 m over that surface,
+   and the load's lowest flange is 11 m below the ring. The script rejects a site that needs a mast
+   over 48 m.
+3. **The drawing** splits each crane into a foot recipe, a lattice-mast landmark and a moving jib.
+   The foot registers its pavement obstacle, and the mast stays with the jib after the foot's chunk
+   fades out. These parts use the city's shared landmark and mover batches.
+4. **The motion** is one full turn in 240 seconds, with the three cranes a third of a turn out of
+   phase. Each jib carries an I-beam from its trolley, and its pose is a pure function of journey
+   time.
 
 #### Gray Haven
 

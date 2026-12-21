@@ -17,6 +17,7 @@ import { paintSclPanel } from "./panel-coastal-seacliff.ts";
 import { paintFogPanel } from "./panel-coastal-fogcrest.ts";
 import { paintGolPanel } from "./panel-coastal-golden-hollow.ts";
 import { paintIroPanel } from "./panel-brick-ironworks.ts";
+import { paintStePanel } from "./panel-brick-steelton.ts";
 import { paintElmPanel } from "./panel-mainstreet-elm-grove.ts";
 import { paintPlePanel } from "./panel-mainstreet-pleasantville.ts";
 import { paintWilPanel } from "./panel-mainstreet-willow-creek.ts";
@@ -38,6 +39,7 @@ export const PANEL_PAINTINGS: Record<(typeof PANEL_CITIES)[number], (g: CanvasRe
   "coastal-fogcrest": paintFogPanel,
   "coastal-golden-hollow": paintGolPanel,
   "brick-ironworks": paintIroPanel,
+  "brick-steelton": paintStePanel,
   "mainstreet-elm-grove": paintElmPanel,
   "mainstreet-pleasantville": paintPlePanel,
   "mainstreet-willow-creek": paintWilPanel,
