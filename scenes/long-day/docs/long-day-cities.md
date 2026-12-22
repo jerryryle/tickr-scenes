@@ -1174,7 +1174,8 @@ on the streets.
    steps while the driver opens the truck, and takes back in after the last load (`rampAt` in `src/doorway.ts`). A flatbed's
    forklift only uses a door on the ground. `test/doorways.ts` checks that
    nothing stands in the way in. A business that takes pallets keeps wide doors level with the
-   pavement.
+   pavement. A corner building's service door, on its side wall, is the one that street's deliveries use
+   (`sideDoorSpot` in `src/citykit.ts`), unless a front door there is nearer the truck.
 6. **The commands.** `make streets ARGS=coastal-bayview` rebuilds the fronts of every square block
    that has no site and is not the plaza, over any edits made by hand. Then refit the doors and the
    tractors' turns as after `make relot` ("Authoring"). `make view VIEW='bldgs types=marina n=5'`

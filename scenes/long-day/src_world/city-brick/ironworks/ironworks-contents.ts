@@ -7931,12 +7931,12 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
     ],
     216: [
       ["lamp", 0, [4, -3], 28, 2.4, 28, 4],
-      ["lamp", 0, [4, -3], 49, 15.6, 49, 14],
+      ["lamp", 0, [4, -3], 55.25, 15.6, 55.25, 14],
       ["tree", 0, [4, -3], 24.5, 1.6, 6.55, 1.68, 0, 0, null, null, true],
       ["tree", 0, [4, -3], 33.5, 1.6, 7.96, 1.52, 0, 1, null, null, true],
       ["tree", 0, [4, -3], 42.5, 1.6, 7.26, 1.89, 0, 0, null, null, true],
       ["tree", 0, [4, -3], 51.5, 1.6, 7.64, 1.63, 0, 0, null, null, true],
-      ["tree", 0, [4, -3], 46.5, 16.4, 7.46, 1.54, 0, 1, null, null, true],
+      ["tree", 0, [4, -3], 55.75, 16.4, 7.46, 1.54, 0, 1, null, null, true],
     ],
     217: [
       ["lamp", 0, [5, -3], 28, 2.4, 28, 4],
@@ -8691,12 +8691,12 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
     ],
     359: [
       ["lamp", 0, [5, 3], 28, 2.4, 28, 4],
-      ["lamp", 0, [5, 3], 49, 15.6, 49, 14],
+      ["lamp", 0, [5, 3], 49.25, 15.6, 49.25, 14],
       ["tree", 0, [5, 3], 24.5, 1.6, 7.47, 1.92, 0, 0, null, null, true],
       ["tree", 0, [5, 3], 33.5, 1.6, 7.54, 1.69, 0, 0, null, null, true],
       ["tree", 0, [5, 3], 42.5, 1.6, 7.69, 1.5, 0, 1, null, null, true],
       ["tree", 0, [5, 3], 51.5, 1.6, 6.79, 1.83, 0, 1, null, null, true],
-      ["tree", 0, [5, 3], 46.5, 16.4, 6.76, 1.58, 0, 0, null, null, true],
+      ["tree", 0, [5, 3], 53, 16.4, 6.76, 1.58, 0, 0, null, null, true],
     ],
     360: [
       ["lamp", 0, [6, 3], 49, 15.6, 49, 14],
@@ -9685,7 +9685,7 @@ export const CONTENTS_BRICK_IRONWORKS: CityFileContents = {
       ["lamp", 0, [3, 9], 49, 15.6, 49, 14],
       ["tree", 0, [3, 9], 24.5, 1.6, 6.77, 1.73, 0, 1, null, null, true],
       ["tree", 0, [3, 9], 33.5, 1.6, 7.45, 1.82, 0, 1, null, null, true],
-      ["tree", 0, [3, 9], 39.5, 1.6, 6.62, 1.74, 0, 1, null, null, true],
+      ["tree", 0, [3, 9], 29.5, 1.6, 6.62, 1.74, 0, 1, null, null, true],
       ["tree", 0, [3, 9], 51.5, 1.6, 6.81, 1.51, 0, 0, null, null, true],
       ["tree", 0, [3, 9], 37.5, 16.4, 6.61, 1.66, 0, 0, null, null, true],
       ["tree", 0, [3, 9], 46.5, 16.4, 7.35, 1.89, 0, 0, null, null, true],

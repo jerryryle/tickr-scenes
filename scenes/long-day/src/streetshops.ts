@@ -12,7 +12,7 @@ import { CURB_H } from "./grid.ts";
 import { hash2 } from "./rng.ts";
 import { lerpColor, shade } from "./colour.ts";
 import { frontPt } from "./shapes.ts";
-import { frontRect } from "./citykit.ts";
+import { frontRect, sideDoorSpot } from "./citykit.ts";
 import { facadeBox } from "./facade.ts";
 import { FACADE, FACADE_KINDS } from "./facadetiles.ts";
 import { drawEntry, entryCut, entryOf } from "./streetdoors.ts";
@@ -334,7 +334,7 @@ function spGround(b: Building, s: Batch, B: SpBody, yT: number, G: SpGround) {
     pier(F, lo, e0); solids.push([lo, e0, false]);
     if (front) { pier(F, e1, hi); solids.push([e1, hi, false], [door - dw, door + dw, true]); if (b.entry) spEntry(b, s, F, yT, G.doorC ?? G.T.frame, G.T.frame, shade(G.T.frame, 0.85)); else spDoor(s, F, door, yT, G.doorC ?? G.T.frame, G.leaf ?? b.accent, b.shop && B.W < 9 ? "lobbyB" : "strip"); }
     else { spWall(s, F, wrap, F.L, y0, yT, b.wall, b.mat); spSlab(s, F, wrap - 0.01, wrap + 0.02, y0, yT, -0.3, 0, b.wall, SP_L); solids.push([wrap, F.L, false]);
-      if (F.L - wrap > 3) { const t = F.L - 1.5; spRect(s, F, t - 0.6, t + 0.6, y0, y0 + 2.4, 0.02, shade(b.trim, 0.8)); spRect(s, F, t - 0.48, t + 0.48, y0, y0 + 2.28, 0.03, shade(b.accent, 0.8)); } }
+      if (F.L - wrap > 3) spSideDoor(b, s, F); }
     for (const c of front ? G.piers ?? [] : [lo + ew + (wrap - lo - ew) / 2]) if (!front || (Math.abs(c - door) > dw + pw / 2 + 0.3 && c > lo + ew + 0.8 && c < hi - ew - 0.8)) { pier(F, c - pw / 2, c + pw / 2); solids.push([c - pw / 2, c + pw / 2, false]); }
     solids.sort((p, q) => p[0] - q[0]);
     let best = -1, bw = 0; for (let i = 0; i + 1 < solids.length; i++) { const w = solids[i + 1][0] - solids[i][1]; if (w > bw) { bw = w; best = i; } }
@@ -533,12 +533,17 @@ function spGroundRow(b: Building, s: Batch, B: SpBody, yT: number, stops: [numbe
   for (let i = 0; i + 1 < cells.length; i++) { const p = cells[i][1], q = cells[i + 1][0], T = whose((p + q) / 2); if (q > p) spShop(b, s, F, p, q, yT, T.kind === "shut" && Math.abs((p + q) / 2 - door) < 4 ? { ...T, kind: "plate" } : T, i, door); }
   for (const [E, front] of spFronts(B)) if (!front) spFlankGround(b, s, E, yT, whose(B.st[0] ? 0.5 : B.W - 0.5), c, mat);
 }
+// The plain service door near the back of a corner building's side.
+function spSideDoor(b: Building, s: Batch, E: SpFace) {
+  const t = E.L - 1.5, frame = shade(b.trim, 0.8), panel = shade(b.accent, 0.8); sideDoorSpot(E.P, t, panel, frame);
+  spRect(s, E, t - 0.6, t + 0.6, CURB_H, CURB_H + 2.4, 0.02, frame); spRect(s, E, t - 0.48, t + 0.48, CURB_H, CURB_H + 2.28, 0.03, panel);
+}
 // The ground floor of a corner building's side: its shop's glass turning the corner, then wall and a service door.
 function spFlankGround(b: Building, s: Batch, E: SpFace, yT: number, T: SpTenant, c: number, mat: Material, glass = 4.4) {
   const y0 = CURB_H, g = Math.min(glass, E.L * 0.5);
   spWall(s, E, 0, 0.45, y0, yT, c, mat); spJambs(s, E, 0, 0.45, yT, -0.3, c); spShop(b, s, E, 0.45, g, yT, T, 9, -99, false);
   const own = b.mat === "glass" ? "concrete" : b.mat; spWall(s, E, g, E.L, y0, yT, b.wall, own); spSlab(s, E, g, g + 0.03, y0, yT, -0.3, 0, b.wall, SP_L);
-  if (E.L - g > 3) { const t = E.L - 1.5; spRect(s, E, t - 0.6, t + 0.6, y0, y0 + 2.4, 0.02, shade(b.trim, 0.8)); spRect(s, E, t - 0.48, t + 0.48, y0, y0 + 2.28, 0.03, shade(b.accent, 0.8)); }
+  if (E.L - g > 3) spSideDoor(b, s, E);
 }
 
 const spBank: SpDraw = (b, _g, s, rnd) => {
@@ -734,7 +739,7 @@ const spMidoffice: SpDraw = (b, _g, s, rnd) => {
   for (const [E] of spFronts(B)) spWall(s, E, 0, E.L, yT, P, fr, mat);
   spParapet(s, B, P, shade(fr, 0.85), kind === 1 ? b.trim : shade(fr, 0.8));
   // The street level: a stone-faced block round the door, thin columns, and glass set well back between.
-  const lc = spPick(h(6), [shade(b.accent, 0.9), 0x6c5a49, shade(b.wall, 0.7), 0x3d4a4c]), lw = b.entry ? Math.max(1.1, spHalf(b)) : 1.1, l0 = Math.max(0, door - lw - 1.2 * h(7)), l1 = Math.min(W, door + lw + 1.2 * h(8)), n = Math.max(2, Math.round(W / 4.2));
+  const lc = spPick(h(6), [shade(b.accent, 0.9), 0x6c5a49, shade(b.wall, 0.7), 0x3d4a4c]), lw = b.entry ? Math.max(1.1, spHalf(b)) : 1.1, d0 = door - lw - 1.2 * h(7), d1 = door + lw + 1.2 * h(8), l0 = d0 < 0.5 ? 0 : d0, l1 = d1 > W - 0.5 ? W : d1, n = Math.max(2, Math.round(W / 4.2));
   const lm = spPick(h(9), ["stone", "tile", "brick"] as Material[]);
   if (cut) { const c0 = cut.a0 - b.a0, c1 = cut.a1 - b.a0; spWall(s, F, l0, c0, CURB_H, yT, lc, lm); spWall(s, F, c1, l1, CURB_H, yT, lc, lm); spWall(s, F, c0, c1, cut.y1, yT, lc, lm); } else spWall(s, F, l0, l1, CURB_H, yT, lc, lm);
   spJambs(s, F, l0, l1, yT, -SP_REC, shade(lc, 0.85));

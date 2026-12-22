@@ -11,7 +11,7 @@ import { CURB_H } from "./grid.ts";
 import { hash2 } from "./rng.ts";
 import { shade } from "./colour.ts";
 import { frontPt } from "./shapes.ts";
-import { frontRect } from "./citykit.ts";
+import { frontRect, sideDoorSpot } from "./citykit.ts";
 import { facadeBox } from "./facade.ts";
 import { FACADE, FACADE_KINDS } from "./facadetiles.ts";
 import type { Entry } from "./streetdoors.ts";
@@ -267,7 +267,11 @@ function mtDoor(s: Batch, F: MtFace, t: number, yT: number, c: number, leaf: num
   if (yT > y0 + 2.75) mtRect(s, F, t - 0.5, t + 0.5, y0 + 2.42, Math.min(yT - 0.1, y0 + 3.1), 0.015, 0xffffff, mtGl("strip", 3));
 }
 // The plain service door near the back of a corner building's side.
-const mtSideDoor = (b: Building, s: Batch, E: MtFace) => { if (E.L < 8) return; const t = E.L - 1.5; mtRect(s, E, t - 0.6, t + 0.6, CURB_H, CURB_H + 2.4, 0.02, shade(b.trim, 0.8)); mtRect(s, E, t - 0.48, t + 0.48, CURB_H, CURB_H + 2.28, 0.03, shade(b.accent, 0.8)); };
+function mtSideDoor(b: Building, s: Batch, E: MtFace) {
+  if (E.L < 8) return;
+  const t = E.L - 1.5, frame = shade(b.trim, 0.8), panel = shade(b.accent, 0.8); sideDoorSpot(E.P, t, panel, frame);
+  mtRect(s, E, t - 0.6, t + 0.6, CURB_H, CURB_H + 2.4, 0.02, frame); mtRect(s, E, t - 0.48, t + 0.48, CURB_H, CURB_H + 2.28, 0.03, panel);
+}
 // A tenant's glass from t0 to t1 and the ground to yT, set back from the piers either side.
 interface MtShopfront { frame: number; bulk: number; sill: number; goods: MtGlass; pane: number; transom: number }
 function mtShopfront(s: Batch, F: MtFace, t0: number, t1: number, yT: number, T: MtShopfront, room: number, e = -0.22) {

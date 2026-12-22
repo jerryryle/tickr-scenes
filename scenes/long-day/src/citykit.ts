@@ -50,6 +50,12 @@ export const doorSpot = (side: number, a: number, n: number, o: SpotLook = {}) =
   if (DOOR_SPOTS.map) { const m = DOOR_SPOTS.map(side, a); if (!m) return; [side, a] = m; }
   DOOR_SPOTS.out?.push(side, a, n, o.h ?? 0, o.half ?? 0, o.panel ?? -1, o.frame ?? -1, o.plain ? 1 : 0, o.y ?? -1, o.look ?? 0, ...(o.way ? [o.way.run, o.way.rise, o.way.land, o.way.tread, o.way.steps, o.way.half] : [0, 0, 0, 0, 0, 0]));
 };
+// A service door painted on a corner building's side wall, 1.2 m wide and 2.4 m high about t on the face P (a point t along it and e out from
+// it, in the tile): deliveries on that street use it, and the door they open covers the painted one.
+export function sideDoorSpot(P: (t: number, e: number) => readonly [number, number], t: number, panel: number, frame: number) {
+  const [x, z] = P(t, 0), [ox, oz] = P(t, 1), side = Math.abs(oz - z) > 0.5 ? (oz < z ? 0 : 1) : ox < x ? 2 : 3;
+  doorSpot(side, [x - 9, 69 - x, 69 - z, z - 9][side], [z - 18, 60 - z, x - 18, 60 - x][side], { h: 2.35, half: 0.52, panel, frame });
+}
 export const DOOR_HALF = 0.55, DOOR_H = 2.25, WIDE_DOOR_HALF = 1.2, WIDE_DOOR_H = 2.7;
 // These give the window on each leaf of a front door that has them: its middle's height over the sill
 // and its height, and on a one-leaf door its inset from the door's sides, on a two-leaf door its width.
