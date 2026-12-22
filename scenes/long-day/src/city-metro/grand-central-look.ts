@@ -23,16 +23,12 @@ export const GCT_LOOK: CityLook = {
 };
 
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
-// name starts with "gct" and then a capital. The first four stand in place of the stock rowHouse, shop,
-// court and podiumTower (tools/dress/metro-grand-central.ts), on the same walls.
-// `f` lists the sides that face a street, `d` the doors on them as [side, u, half] three by three, `b`
-// the blade signs' posts as [side, u] two by two, and `v` picks colours. A side is a wall's
-// in facadeBox's order (0 +z, 1 +x, 2 -z, 3 -x), and u runs along it from its left as the street sees it.
+// name starts with "gct" and then a capital.
+// The station's `d` lists the doors on its sides as [side, u, half] three by three: a side is a wall's in facadeBox's order
+// (0 +z, 1 +x, 2 -z, 3 -x), and u runs along it from its left as the street sees it. `v` picks colours.
 export const GCT_FIELDS: Record<string, string[]> = {
-  gctRow: ["side", "a0", "a1", "n0", "wall", "floors", "tile", "v"],
-  gctShop: ["rect", "floors", "wall", "tile", "f", "d", "v", "pic", "clock", "low"],   // `pic`: what its one picture window shows; `clock`: it has a clock turret on its corner
-  gctCourt: ["rect", "wall", "floors", "side", "tile", "f", "d", "v"],
-  gctTower: ["rect", "wall", "pod", "ground", "podTile", "f", "d", "b", "front", "inset", "floors", "towerWall", "tile", "crown", "v", "hotel", "clock"],   // `hotel`: a canopy over its first door; `clock`: clocks under its eaves
+  gctSign: ["w", "p"],               // what hangs on one front `w` wide, its middle at the frame's origin: seven numbers for each piece (grand-central-dress.ts gctSign)
+  gctPoster: ["y", "w", "v"],        // a poster on a side wall over a lower roof, its foot at height y in the frame of the wall
   gctStation: ["rect", "d"],         // the grand station that fills a block, with its front to the +z side
   gctDial: ["v"],                    // the clock face laid in a junction
   gctProp: ["v"],                    // on a lawn: 0 a clock on a post, 1 a shunting engine

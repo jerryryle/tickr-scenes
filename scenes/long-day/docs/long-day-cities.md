@@ -1037,17 +1037,18 @@ so its landmarks, its roofs and its lamps stand out. `src/city-metro/grand-centr
 3. **Landmarks** stand astride six streets (`gctGate`), 15.6 m over the road. Three are clock towers with a toy train
    running round each, and three are locomotives on bridges, in steam with their wheels turning. Each has a colour of
    its own. The dressing script keeps two of a kind 420 m or more apart and off one line of streets.
-4. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `gctRow`, `gctShop`,
-   `gctCourt` and `gctTower`. They have copper mansards with lit arched dormers. A house has a stone hood over its door and no
-   pictures. A shop has an awning and one picture window (`GCT_SHOW`). Half the towers are hotels, with a station canopy over
-   the door and tall lit arches above it.
+4. **Buildings** come from the city's history ("Streets with a history"). `src/streetrailrows.ts` draws its houses and flats,
+   `src/streetfreight.ts` its shops, warehouses and freight houses, and `src/streetterminal.ts` its offices, hotels and
+   towers. `tools/streetclocks.ts` hangs one or two pieces on a front that has room for them (`gctSign`): a picture in a brass frame, a
+   painted train, a copper canopy, a clock on a bracket, or a pair of globes. A side wall over a lower roof may have a
+   poster (`gctPoster`).
 5. **Docks and works** have one picture at most: a train over a dock's doors, something on one dock door that stays shut,
    or a large picture on one wall of a works.
-6. **Clocks** are few. The script's `clockAt` keeps each 180 m or more from every other, whether it is on a landmark, a hotel's
-   head, a shop's corner turret, a post on a lawn or laid in a junction.
+6. **Clocks** are few. The script's `clockAt` keeps the clocks on landmarks, on lawn posts and in junctions 180 m or more
+   apart, and `tools/streetclocks.ts` keeps the brackets' clocks away from those.
 7. **Lamps** have two globes on a green post with a copper finial. A little shunting engine stands on a lawn here and there.
 
-The buildings' piers are laid out round the doors, so the dressing script lists each door where the stock wall
+The station's piers are laid out round its doors, so the dressing script lists each door where the stock wall
 had it (`doorSpot`). Lying snow covers the copper (`gctTop`), and the landmarks fade in fog with the streets
 (`CityDress.marksFog`). Fringes, frames and the shallow sides of slabs are marked fine, so a chunk over 110 m away is
 drawn without them (`Batch.fineFrom`).
@@ -1140,7 +1141,7 @@ come to about 6k triangles a block.
 
 ### Streets with a history
 
-The houses, shops and offices of Bayview, Ironworks, Midtown and Metropolis Heights are built from the history of each street, so
+The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights and Grand Central are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
@@ -1152,20 +1153,22 @@ on the streets.
    builder's design number: two buildings of one type, size and model are the same design.
 2. **The types.** `src/streethouses.ts`, `src/streetshops.ts`, `src/streetblocks.ts`,
    `src/streetmillhouses.ts`, `src/streetmilltown.ts`, `src/streetrows.ts`, `src/streetavenues.ts`,
-   `src/streettowers.ts`, `src/streetlantern.ts` and `src/streetuptown.ts` draw them, and each lists the years, sizes
+   `src/streettowers.ts`, `src/streetlantern.ts`, `src/streetuptown.ts`, `src/streetrailrows.ts`,
+   `src/streetfreight.ts` and `src/streetterminal.ts` draw them, and each lists the years, sizes
    and materials the type admits (`BuildingType`).
 3. **The town.** `TOWNS` in `tools/streettowns.ts` holds what is particular to a city: when it was
    founded, its fire, its booms, how rare its matching rows are, the types each zone admits and its
    paint and masonry. Ironworks' mills also built rows for their workers, on the streets beside the
    works. Midtown's lots were cut narrow and high buildings were allowed from the start (`plots`, `high`). Each boom joined the lots
    it could buy, so its towers stand next to old buildings whose owners never sold. Metropolis Heights has two parts with builders of their own: the blocks round Lantern Street (`quarter`) and the
-   streets beside the works (`beside`). A city without an entry keeps the rules' blocks.
+   streets beside the works (`beside`). Grand Central's quarter was leased in large plots from a set year (`quarter.from`,
+   `quarter.plots`), and its fire law decides what its roofs are made of (`roofs`). A city without an entry keeps the rules' blocks.
 4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
    belongs to one type (`Town.piece`), which is placed again, and the kinds that went with the old buildings (`Town.gone`). Ironworks' iron canopy stands on the
    cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
-   that is dressed again needs `make streets` after it. Metropolis Heights' dressing script puts up the history's
-   buildings first, so that its gates and strings are placed among them, and `make streets` then builds the same ones and
-   hangs the signs (`Town.signs`).
+   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights and Grand Central put up the history's
+   buildings first, so that what stands on the streets is placed among them, and `make streets` then builds the same ones and
+   hangs the signs (`Town.signs`, `Town.clocks`).
 5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its
    front, up a stoop, in a recess or behind a porch (`Building.entry`, `src/streetdoors.ts`). Each type lists the entrances it
    was given and in which years (`BuildingType.entries`). The crews go in the same way as the residents, by a way in

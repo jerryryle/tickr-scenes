@@ -92,3 +92,23 @@ Two parts of the district have builders of their own. **Lantern Street** is the 
 lots in ten went to the quarter's own people. They altered walk-ups, put restaurants upstairs, and paid for association halls with
 deep balconies. **The streets beside the works** are those where at least three blocks in ten round them are industry. Workshops,
 factories and garages took most of the shop lots there, and some of the house lots: 222 buildings in all.
+
+## Grand Central
+
+Grand Central is a town that four railways built, each round a terminus of its own, before they joined in one station.
+
+| Years | What happened | What it left |
+|---|---|---|
+| 1858 | Four railways reach the town, and each opens a terminus with its own shops and offices round it. | Several small downtowns in place of one, and streets of houses with mansard roofs between them. |
+| 1884 | Sparks from an engine burn a street of shingle roofs. The Cinder Law asks for copper, slate or tile on every new roof. | Green copper roofs in every part of the town. |
+| 1885 to 1899 | Railway money rebuilds the streets round the termini. | Red brick and brownstone with round arches: 336 houses of that kind, and offices and warehouses of up to ten storeys. |
+| 1911 | The lines join in one grand station, sink their tracks and lease the ground over them as Terminal City. | Large buildings of limestone and buff brick, with tall arches along the pavement. |
+| 1912 | The lines go electric, and the Cinder Law lapses. Builders keep to copper by habit. | Most later roofs are green too. |
+| 1920 to 1931 | Offices and hotels rise behind the station. | Towers with copper heads, the tallest of 24 storeys. |
+| 1955 to 1976 | The railways fail and sell their land. | Slabs over glass shops, plain flats and a few car parks: 249 buildings date from 1955 to 1985. |
+| 1986 on | A new law asks for copper, zinc or slate-coloured roofs, and people move into the old warehouses. | 188 narrow houses with metal roofs, and towers with glass halls shaped like a train shed. |
+
+Two parts of the town have builders of their own. **Terminal City** is the blocks over the sunk tracks, west of the station. Its
+ground was leased in large plots, and until 1920 nothing there could pass nine storeys, so its older fronts share a height. Of the
+169 buildings there, 130 date from 1911 or later. The others belong to owners who never sold. **The streets beside the works** have
+warehouses, merchants' houses, lodgings for railway workers and taverns.
