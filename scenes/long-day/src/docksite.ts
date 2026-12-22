@@ -138,7 +138,10 @@ export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: Distr
   const lr = (salt: number) => hash2(Math.floor(L.look * 1e6), salt, 0x77, 0);   // the dressing's own randoms (stable per site)
   fspan(s, side, L.a0, L.a1, 0, P, L.edge, L.wall, 0x9d9a91);
   fspan(s, side, L.a0, L.a1, P - 0.08, P + 0.01, L.edge - 0.01, L.edge + 0.1, C.yellow);   // (1 cm proud of the platform's top: nearer, they flicker)
+  // (The bumpers and rails, and each door's ribs and fittings, are too small to see from far off: Batch.fineFrom.)
+  let m0 = s.mark();
   for (const b of L.bays) for (const k of [-1.0, 1.0]) fspan(s, side, b + k - 0.14, b + k + 0.14, 0.6, 1.1, L.edge - 0.14, L.edge + 0.01, C.dark);   // (into the platform, off the steps' plane)
+  s.fineFrom(m0);
   const dw = bw * 0.41;
   const doorC = pick(rnd, [0xc4c8cc, 0xc4c8cc, 0x2d5f9a, 0xd8d2c4, 0x9b2a24, 0x3d6b3a, 0x5b6470, 0xe0b02a]);
   const doorH = dockDoorH(L), ribs = rnd() < 0.7, windows = rnd() < 0.35, shelter = rnd() < 0.4, frameC = rnd() < 0.5 ? C.dark : shade(doorC, 0.6);
@@ -153,18 +156,22 @@ export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: Distr
     fspan(s, side, b - dw, b + dw, y0, P + doorH, L.wall - 0.09, L.wall - 0.05, doorC);
     // (The window strip is on a panel of the door, so it rides up with it, between two ribs; on a
     // door part way up it may have rolled away into the head.)
+    m0 = s.mark();
     if (ribs) for (let y = y0 + 0.45; y < P + doorH - 0.1; y += 0.5) fspan(s, side, b - dw, b + dw, y, y + 0.04, L.wall - 0.1, L.wall - 0.09, shade(doorC, 0.75));
     if (windows && y0 + 1.85 < P + doorH - 0.1) fspan(s, side, b - dw + 0.2, b + dw - 0.2, y0 + 1.6, y0 + 1.85, L.wall - 0.1, L.wall - 0.09, 0x2a3644);
+    s.fineFrom(m0);
     if (shelter) {
       fspan(s, side, b - dw - 0.5, b - dw - 0.12, P, P + doorH + 0.4, L.wall - 0.55, L.wall, 0x232426);
       fspan(s, side, b + dw + 0.12, b + dw + 0.5, P, P + doorH + 0.4, L.wall - 0.55, L.wall, 0x232426);
       fspan(s, side, b - dw - 0.5, b + dw + 0.5, P + doorH + 0.15, P + doorH + 0.5, L.wall - 0.55, L.wall, 0x232426);
     }
     if (isUsed) {
+      m0 = s.mark();
       fspan(s, side, b - 1.05, b + 1.05, P, P + 0.025, L.edge, L.edge + 1.6, 0x70757a);                       // leveller plate
       fspan(s, side, b + dw + 0.55, b + dw + 0.85, P + 2.6, P + 2.9, L.wall - 0.2, L.wall - 0.005, 0xf2b200);  // dock light
       const bn = shelter ? L.wall - 0.6 : L.wall - 0.22;   // (out in front of a shelter where there is one, else by the wall)
       for (const k of [-1, 1]) fspan(s, side, b + k * (dw + 0.35) - 0.09, b + k * (dw + 0.35) + 0.09, P, P + 1.1, bn - 0.18, bn, C.yellow);   // bollards
+      s.fineFrom(m0);
     }
   });
   // Lights over the bays: a wall pack each, or a row of strip lights on some sites. Lit at night;
@@ -189,6 +196,7 @@ export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: Distr
   for (const aS of flights) {
     for (let k = 0; k < 5; k++) fspan(s, side, aS - 0.55, aS + 0.55, 0, (k + 1) * P / 5, L.edge - 2.6 + k * 0.52, L.edge, 0x8f8c84);
     const out = aS < (L.a0 + L.a1) / 2 ? -1 : 1, ra = aS + out * 0.6;
+    m0 = s.mark();
     fspan(s, side, ra - 0.03, ra + 0.03, 0, 1.0, L.edge - 2.53, L.edge - 2.47, C.yellow);
     fspan(s, side, ra - 0.035, ra + 0.035, 0, P + 1.0, L.edge - 0.13, L.edge - 0.07, C.yellow);   // (wider than the rail: a bumper's side can share a plane with its)
     const d = FRONT_NODE[side][2], [mx, mz] = frontPt(side, ra, L.edge - 1.3), [rx, rz] = RIGHT[d];
@@ -196,6 +204,7 @@ export function buildDockSite(g: Batch, s: Batch, L: DockLayout, district: Distr
     // Tilt a box lying along n so it rises towards the platform (+n).
     if (rx === 0) s.boxR(mx, 1.0 + P / 2, mz, 0.06, 0.06, len, C.yellow, -th * rz, 0, 0);
     else s.boxR(mx, 1.0 + P / 2, mz, len, 0.06, 0.06, C.yellow, 0, 0, th * rx);
+    s.fineFrom(m0);
   }
   const stairBlocked = (a: number) => [...flights].some((f) => Math.abs(f - a) < 1.6);
   // On the platform, away from the used bays and the steps: pallets, wrapped loads, cartons,

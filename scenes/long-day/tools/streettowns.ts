@@ -20,16 +20,25 @@ export interface Town {
   entries?: true;                                // whether its buildings have their types' own entrances (BuildingType.entries), or all plain doors
   piece?: [string, string];                      // a type whose shopfront is the city's own piece, and that piece's kind (tools/streets.ts)
   gone?: string[];                               // the kinds of the city's own pieces that went with its old buildings (tools/streets.ts)
+  keep?: string[];                               // the kinds of its own buildings that fill a block, which is left as it is
   shows?: true;                                  // whether it is a theatre town, whose playhouses are hung with marquees and signs (tools/streetshows.ts)
+  gardens?: true;                                // whether every block keeps back gardens in its middle, where a later town parks its cars behind the shops
+  signs?: true;                                  // whether its shops and houses are hung with Metropolis Heights' signs, awnings, flowers, tanks and murals (tools/streetsigns.ts)
   // What a denser city does its own way, where the defaults are a low city's (tools/streethistory.ts):
   high?: (zone: HyZone, year: number, core: number) => number;   // its height limits, in place of hyHeight's
   plots?: Partial<Record<HyZone, [number, number]>>;             // the widths its shops' and offices' lots were first cut to
   through?: number;                              // the share of its downtown blocks whose buildings run through to the street behind
+  widest?: number;                               // the most metres of front a project puts together downtown (42)
   slim?: number;                                 // the most storeys a building has for each metre of its front
   flats?: number;                                // how far from downtown, in blocks, its flats reach (2.6), and it has them along its shopping streets too
   corners?: HyZone;                              // the zone of the corner lots of its streets of houses
   masonry?: number;                              // the share of its brick or stone houses that are brick
   trades?: Record<string, string>;               // the types some facilities' trades take, over hyFacType's
+  // A quarter whose own people built and altered it: where it is (metres), the types they put up and how many of its shop fronts'
+  // and house fronts' lots are theirs, and its paint and masonry.
+  quarter?: { at: (x: number, z: number) => boolean; mix: Record<string, number>; part: { shops: number; houses: number }; paints?: Partial<Record<Material, HyPaints>> };
+  // The streets beside the works (blocks with at least this share of industry round them): the types that grew there, and their share of the lots.
+  beside?: { near: number; mix: Record<string, number>; part: { shops: number; houses: number } };
   often?: string[];                              // types that may stand on every front of a block, though HY_ONCE has them once on it
 }
 export const TOWNS: Record<string, Town> = {
@@ -128,10 +137,61 @@ export const TOWNS: Record<string, Town> = {
     },
     gone: ["midShop", "midCourt", "midTower", "midRow", "midCarpet", "midShow"], shows: true,
   },
+  // An uptown district that the city's towers never reached. Brownstone rows filled it, the tenements and the subway's apartment
+  // houses rebuilt its avenues, and a height cap in 1924 kept it low. Chinese merchants made Lantern Street their own from the
+  // 1890s. docs/long-day-histories.md tells it in full.
+  "metro-metropolis-heights": {
+    entries: true, founded: 1866, growth: 2.1, tract: 3.3, lots: [5.7, 6.9], least: 5.5,
+    plots: { downtown: [6.2, 8.4], shops: [6, 7.6], backstreet: [6, 8.2] }, through: 0.25, widest: 24, slim: 1.3, flats: 3.4, corners: "flats", masonry: 0.42,
+    high: (zone, year, core) => {
+      if (zone === "houses") return 5;
+      if (zone === "flats") return year < 1901 ? 5 : year < 1924 ? 8 : 6;
+      if (zone === "backstreet") return year < 1901 ? 5 : year < 1924 ? 7 : 6;
+      if (zone === "shops") return year < 1901 ? 5 : year < 1924 ? 9 : 8;
+      return Math.round(year < 1901 ? 5 : year < 1924 ? 8 + 4 * core : 9 + 3 * core);
+    },
+    booms: [
+      { from: 1889, to: 1901, zones: { houses: 0.05, flats: 0.24, shops: 0.26, backstreet: 0.24, downtown: 0.24 }, join: { flats: 0.12, shops: 0.15, backstreet: 0.3, downtown: 0.3 } },
+      { from: 1904, to: 1916, zones: { houses: 0.1, flats: 0.3, shops: 0.32, backstreet: 0.22, downtown: 0.4 }, join: { houses: 0.5, flats: 0.66, shops: 0.66, backstreet: 0.5, downtown: 0.72 } },
+      { from: 1920, to: 1930, zones: { houses: 0.04, flats: 0.14, shops: 0.18, backstreet: 0.18, downtown: 0.26 }, join: { houses: 0.6, flats: 0.7, shops: 0.6, backstreet: 0.55, downtown: 0.68 } },
+      { from: 1949, to: 1964, zones: { houses: 0.03, flats: 0.07, shops: 0.09, backstreet: 0.07, downtown: 0.1 }, join: { houses: 0.5, flats: 0.7, shops: 0.6, backstreet: 0.5, downtown: 0.7 } },
+      { from: 1984, to: 2022, zones: { houses: 0.008, flats: 0.05, shops: 0.08, backstreet: 0.1, downtown: 0.12 }, join: { flats: 0.3, shops: 0.4, backstreet: 0.4, downtown: 0.6 } },
+    ],
+    rows: 0.012,
+    mix: {
+      houses: { brownstone: 11, limestonehouse: 3.4, federalrow: 2, carriagehouse: 0.3, tenement: 1.4, newlawflat: 3, prewarflats: 1.6, whitebrick: 0.5, uptowninfill: 1.5, church: 1.8 },
+      flats: { brownstone: 6, limestonehouse: 1.6, tenement: 7, newlawflat: 7, prewarflats: 5, whitebrick: 1.6, uptowninfill: 3, stoopshop: 1.4, civichall: 1, church: 1 },
+      shops: { stoopshop: 6, tenement: 6, newlawflat: 3, avenueflats: 7, holdout: 1.8, eatery: 1.6, loftworks: 1.4, signhouse: 0.6, bank: 1, civichall: 1.2, automat: 0.8, decoshop: 1.2, brickshop: 2, garagerow: 0.6, retailbox: 1.2, midoffice: 0.8, uptowninfill: 3, cinema: 0.8, church: 0.4 },
+      backstreet: { stoopshop: 3, tenement: 4, newlawflat: 3, eatery: 1.8, workshop: 3, garagerow: 2, clothworks: 1.4, factoryflats: 1, carriagehouse: 1.4, brownstone: 2.6, civichall: 0.8, uptowninfill: 2, retailbox: 0.4 },
+      downtown: { stoopshop: 4, tenement: 4.5, avenueflats: 9, holdout: 2, eatery: 1.8, loftworks: 3, grandhotel: 1.6, bank: 1.4, departmentstore: 1, civichall: 1.2, cinema: 1, decoshop: 1, officeblock: 1.5, factoryflats: 1.2, whitebrick: 1.2, midoffice: 1, retailbox: 1, uptowninfill: 4 },
+    },
+    empty: { houses: ["yard", 0.01], flats: ["yard", 0.02], shops: ["yard", 0.015], backstreet: ["yard", 0.03], downtown: ["yard", 0.01] },
+    quarter: {
+      at: (x, z) => x > -705 && x < -105 && z > -515 && z < -305, part: { shops: 0.92, houses: 0.35 },
+      mix: { lanternshop: 11, assochall: 3.4, teahouse: 3.6, banquethall: 3, lanternbank: 1.4, lanternmarket: 3, lanternflats: 3.4 },
+      paints: {
+        brick: [[1945, { walls: [0x9a4632, 0xb07a4c, 0x7e3a30, 0xc49a68, 0x8a5a44, 0xa8583c, 0x6a3c36], trims: [0x2f6a58, 0xe2d2ac, 0x8a2a22, 0xd0b47c, 0x3f4a44] }], [2100, { walls: [0xc0a07c, 0x9a5a44, 0xd6c8ac, 0x7a4a40], trims: [0x2f6a58, 0xece2cc, 0x7e2a24, 0x34383a] }]],
+        stucco: [[2100, { walls: [0xe6d6b0, 0xd8b888, 0xc4705a, 0xb9c4a8, 0xe2cfc0], trims: [0x2f6a58, 0x8a2a22, 0xf0e6d0] }]],
+        tile: [[2100, { walls: [0xe2d8c0, 0x2f6a58, 0xa8402f, 0xd0b47c], trims: [0xe8dcc0, 0x2c3a36, 0xc79a4a] }]],
+      },
+    },
+    beside: { near: 0.3, part: { shops: 0.62, houses: 0.24 }, mix: { workshop: 7, clothworks: 3.6, factoryflats: 4.4, garagerow: 3.4, uptowninfill: 1, carriagehouse: 1 } },
+    trades: { hotel: "grandhotel", bigBox: "departmentstore", bar: "eatery", cornerStore: "stoopshop", gym: "factoryflats", laundromat: "workshop", hardware: "holdout", autoShop: "garagerow", school: "civichall", library: "civichall", hospital: "civichall" },
+    paints: {
+      wood: [[2100, { walls: [0x5c4a44, 0x3f5650, 0xc4b08c, 0x6e3a34, 0x8a7a68], trims: [0xd8c4a0, 0x2f2a30, 0xb89468] }]],
+      brick: [[1905, { walls: [0x9a4a36, 0x8a4232, 0xb0623e, 0x74382e, 0xa8704e, 0x94583e, 0x643c32], trims: [0xd8c4a0, 0x5c3a30, 0x3f5a50, 0xc8a878, 0xe2d6bc] }],
+        [1948, { walls: [0xcfae7c, 0xb8784a, 0xa85c42, 0xd8c090, 0x8c5a44, 0xc49066], trims: [0xe8d8b4, 0xd0bc94, 0x3f5a50, 0x6a4636] }],
+        [1983, { walls: [0xc8a88a, 0xb08a6a, 0xd2c0a0, 0x9a6a54], trims: [0xece4d2, 0x5a5048] }], [2100, { walls: [0x7a4634, 0xb08058, 0x5c4a44, 0xc8a47c], trims: [0x2c2a2c, 0xd8d0c0, 0x3f5a50] }]],
+      stone: [[1900, { walls: [0x7a5040, 0x8a5c48, 0x6a463a, 0x966c54, 0x5e4038, 0xa07a5e], trims: [0x5a3c32, 0x9a745c, 0x3c3430, 0xc8b08c] }],
+        [1948, { walls: [0xd8c8a4, 0xc8b490, 0xe0d2b0, 0xb8a488, 0xcab890], trims: [0xe8dcc0, 0xb8a47c, 0x8a7a64] }], [2100, { walls: [0xc8b496, 0xb49c84, 0xd6c8ac], trims: [0x4a4440, 0xe4dcc8] }]],
+      metal: [[1980, { walls: [0x4a4a42, 0x3f5650, 0x8a8478], trims: [0xc8a464, 0xd0ccc4] }], [2100, { walls: [0x4a4644, 0x7a6a5c, 0x34383a, 0x8c5a40], trims: [0x24282b, 0xc9c0b0] }]],
+    },
+    gone: ["mheSign", "mheCask", "mheMural"], keep: ["mheHall"], gardens: true, signs: true,
+  },
 };
 
 // The types that stand once at most on a block.
-export const HY_ONCE = ["cinema", "bank", "market", "church", "hall", "tavern", "clinic", "playhouse", "signhouse", "automat", "grandhotel", "departmentstore", "theatretower"];
+export const HY_ONCE = ["cinema", "bank", "market", "church", "hall", "tavern", "clinic", "playhouse", "signhouse", "automat", "grandhotel", "departmentstore", "theatretower", "assochall", "lanternbank", "civichall", "banquethall"];
 // The trims of the types whose trim is most of what shows: an iron front is painted all over, and a church's or a hall's is its stone.
 export const HY_TRIMS: Record<string, number[]> = {
   ironfront: [0xe8dcc0, 0xc8bc9c, 0x35524a, 0x5e7a6e, 0x7a4232, 0x4a5a62, 0xb9a47c, 0x8a9aa0], church: [0xe0d6bc, 0xcac0a8], hall: [0xe0d6bc, 0xcfc4a8, 0xd8ccb0],
@@ -153,6 +213,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   companyrow: { set: [0.4, 0.4], floors: 2 }, brickrow: { set: [0.6, 1.2], floors: 3 }, threedecker: { set: [2.2, 2.8], floors: 3 }, twoflat: { set: [1.2, 2.2], floors: 2 },
   workercottage: { set: [1.8, 3], floors: 1 }, brickbungalow: { set: [2.8, 3.6], floors: 1 }, postwarflat: { set: [1, 2.4], floors: 2 },
   federalrow: { set: [1, 1.8], floors: 3 }, brownstone: { set: [1.2, 2.4], floors: 4 }, limestonehouse: { set: [0.9, 1.8], floors: 5 }, carriagehouse: { set: [0.4, 0.9], floors: 2 }, tenement: { set: [0.4, 1.2], floors: 5 },
+  stoopshop: { set: [0.6, 1.4], floors: 4 },
   marina: { set: [0.55, 1], floors: 2 }, stuccobox: { set: [0.4, 1], floors: 3 }, infill: { set: [0.4, 1], floors: 3 },
 };
 

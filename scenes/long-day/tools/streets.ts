@@ -8,7 +8,6 @@ import { CityPlan, fileOf } from "../src/cityplan.ts";
 import type { CityFileContents } from "../src/cityfile.ts";
 import { recipeOf, rowOf } from "../src/contents.ts";
 import type { Recipe } from "../src/contents.ts";
-import { siteLayout } from "../src/facilities.ts";
 import { cityStyleOf, OWN_CITIES } from "../src/citylooks.ts";
 import { FACE_OF, frontRect } from "../src/citykit.ts";
 import { frontPt } from "../src/shapes.ts";
@@ -17,8 +16,9 @@ import { TILE } from "../src/citygraph.ts";
 import { catalogue } from "../src/world.ts";
 import { unpackWorld } from "../src/worlddata.ts";
 import { contentsFileText, contentsPath } from "./cityfiles.ts";
-import { historyOf } from "./streethistory.ts";
+import { historyOf, streetBlock } from "./streethistory.ts";
 import { streetShows } from "./streetshows.ts";
+import { streetSigns } from "./streetsigns.ts";
 import { TOWNS } from "./streettowns.ts";
 
 const srProc = (globalThis as any).process, srFs = srProc.getBuiltinModule("node:fs");
@@ -40,8 +40,8 @@ function srPiece(b: Building, ox: number, oz: number) {
   return rowOf({ k: srTown.piece![1], at: [cm(x), cm(z), Math.round(rot * 1e4) / 1e4], w: cm(w), v: srFronts++, p, d: [cm(w / 2 - ((px + ox - x) * Math.cos(rot) - (pz + oz - z) * Math.sin(rot)))] } as Recipe);
 }
 srFile.blocks.forEach((L, i) => {
-  const B = srPlan.graph.blockAt(L.at[0], L.at[1])!, d = srPlan.district(B.kx, B.kz), old = srListed.blocks[i] ?? [];
-  if (!B.square || B.id === srPlan.plaza || old.some((r) => r[0] === "plaza") || siteLayout(srPlan, B.kx, B.kz).kind !== "kerb" || (d !== "residential" && d !== "commercial" && d !== "downtown")) return;
+  const B = srPlan.graph.blockAt(L.at[0], L.at[1])!, old = srListed.blocks[i] ?? [];
+  if (!streetBlock(srPlan, B, old.map((r) => ({ k: r[0] as string })), srTown.keep)) return;
   const at: [number, number, number] = [B.kx * TILE, B.kz * TILE, 0], built = historyOf(srPlan, B), rows = built.map((r) => rowOf({ ...r, at } as Recipe));
   if (old.some((r) => r[0] === "bladeSigns")) rows.push(old.find((r) => r[0] === "bladeSigns")!);
   // (The city's own pieces stay, but those that went with the buildings.)
@@ -55,6 +55,7 @@ srFile.blocks.forEach((L, i) => {
 });
 const srBuilt: CityFileContents = { blocks: srBlocks, streets: srListed.streets, outskirts: srListed.outskirts };
 if (srTown.shows) streetShows(srFile, srBuilt);
+if (srTown.signs) streetSigns(srFile, srBuilt);
 srFs.writeFileSync(contentsPath(srFile), contentsFileText(srFile, srBuilt));
 console.log(`${srFile.id}: ${srCount} blocks built (${contentsPath(srFile)})`);
 console.log([...srTypes].sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} ${n}`).join(", "));

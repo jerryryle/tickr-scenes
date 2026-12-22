@@ -72,7 +72,7 @@ export async function dresser(id: string, opts: { stock?: string } = {}): Promis
 
 export class Dresser {
   readonly id: string; readonly prefix: string;
-  readonly plan: CityPlan;             // the stock city's plan: its streets, blocks and sites are the dressed city's too
+  plan: CityPlan;                      // the stock city's plan: its streets, blocks and sites are the dressed city's too
   readonly G: CityGraph;
   readonly blocks: DressBlock[];       // in the city file's order
   readonly streets: CStreet[];
@@ -100,6 +100,12 @@ export class Dresser {
     this.outskirts = contents.outskirts.map(recipeOf);
     for (const r of this.all()) if (this.own(r)) throw new Error(`${this.id}: its stock files hold a ${r.k}, which is its own: name an earlier commit as the stock`);
     this.repaint();
+  }
+  // Takes the city as the script has it so far for the city it asks about (topAt, clear, tris), once it has put up buildings of its own.
+  rebuilt() {   // (Its graph, which loads its contents, has the same streets and blocks as before.)
+    const C = this.contents(), P = this.plan = new CityPlan(this.file.key, cityStyleOf(this.file), this.file.key, { ...this.file, contents: () => C }); void P.graph;
+    this.listed.clear(); for (const [id, rows] of P.contents!.streets) rows.forEach((r, i) => this.listed.set(r, [id, this.streetRecipes.get(id)![i]]));
+    this.areas = null; this.stands = null; this.tiles.clear(); this.cells.clear(); this.added.clear();
   }
   private own(r: Recipe) { return new RegExp(`^${this.prefix}[A-Z]`).test(r.k); }
   private *all(): Generator<Recipe> { for (const b of this.blocks) yield* b.recipes; for (const l of this.streetRecipes.values()) yield* l; yield* this.outskirts; }

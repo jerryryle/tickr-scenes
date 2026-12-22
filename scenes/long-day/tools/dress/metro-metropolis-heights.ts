@@ -3,9 +3,9 @@
 import { dresser } from "./kit.ts";
 import type { DressBlock, Place } from "./kit.ts";
 import type { Recipe } from "../../src/contents.ts";
-import { BLADE_A } from "../../src/citykit.ts";
 import { BLOCK } from "../../src/grid.ts";
 import { frontPt } from "../../src/shapes.ts";
+import { historyOf, streetBlock } from "../streethistory.ts";
 import { MHE_KITE_Y } from "../../src/city-metro/metropolis-heights-dress.ts";
 
 const D = await dresser("metro-metropolis-heights"), G = D.G;
@@ -17,25 +17,20 @@ const quarter = (x: number, z: number) => x > -705 && x < -105 && z > -515 && z 
 const trees: [number, number][] = [];
 D.edit((r, { street }) => { if (street && r.k === "tree") { const t = r.t as [number, number]; trees.push([(r.at ? at(r)[0] : t[0] * BLOCK) + (r.x as number), (r.at ? at(r)[1] : t[1] * BLOCK) + (r.z as number)]); } });
 
-// The sides of a rectangle that face a street, and the kerb doors, the blade signs' posts and the street
-// trees along them. (A side's corners run as facadeBox's do, and u along it from the first.)
+// The sides of a rectangle that face a street, and the kerb doors along them. (A side's corners run as facadeBox's do, and u along it from the first.)
 type Door = { side: number; a: number; n: number; half: number; h: number; y?: number } | null;
 const kerbDoorsOf = (b: DressBlock) => ((D.file.blocks[D.blocks.indexOf(b)] as any).doors ?? []) as Door[];
 const corner = ([x0, z0, x1, z1]: number[], f: number) => { const c = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]]; return [c[f], c[(f + 1) % 4]]; };
 function fronts(b: DressBlock, r: Recipe, reach: number) {
-  const R = r.rect as number[], f = [60 - R[3], 60 - R[2], R[1] - 18, R[0] - 18].flatMap((gap, i) => gap < reach ? [i] : []), d: number[] = [], posts: number[] = [], t: number[] = [];
+  const R = r.rect as number[], f = [60 - R[3], 60 - R[2], R[1] - 18, R[0] - 18].flatMap((gap, i) => gap < reach ? [i] : []), d: number[] = [];
   const on = (x: number, z: number, near: number, put: (side: number, u: number) => void) => {
     for (const side of f) { const [[ax, az], [bx, bz]] = corner(R, side), L = Math.hypot(bx - ax, bz - az), u = ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L, o = Math.abs((x - ax) * (bz - az) - (z - az) * (bx - ax)) / L; if (o < near && u > -0.5 && u < L + 0.5) put(side, cm(u)); }
   };
   for (const q of kerbDoorsOf(b)) if (q && !q.y) on(...frontPt(q.side, q.a, q.n), 0.5, (side, u) => d.push(side, u, q.half));
-  if (b.recipes.some((q) => q.k === "bladeSigns")) for (let side = 0; side < 4; side++) on(...frontPt(side, BLADE_A, -0.25), 2.6, (g, u) => posts.push(g, u));
-  const [ox, oz] = at(r); for (const [x, z] of trees) on(x - ox, z - oz, 4.5, (g, u) => t.push(g, u));
-  return { f, ...(d.length ? { d } : {}), ...(posts.length ? { b: posts } : {}), ...(t.length ? { t } : {}) };
+  return { f, ...(d.length ? { d } : {}) };
 }
 // (A grid block's recipes stand in its tile's frame.)
 const originOf = (b: DressBlock): Place => [Math.floor(b.x / BLOCK) * BLOCK, Math.floor(b.z / BLOCK) * BLOCK, 0];
-// The side of a row house's box at the low or high end of its row.
-const endOf = (side: number, hi: number) => { const [ax, az] = frontPt(side, 10, 0), [bx, bz] = frontPt(side, 50, 0), k = hi ? 1 : -1, dx = Math.sign(Math.round(bx - ax)) * k, dz = Math.sign(Math.round(bz - az)) * k; return dz > 0 ? 0 : dx > 0 ? 1 : dz < 0 ? 2 : 3; };
 const into = (r: Recipe, k: string, fields: Record<string, unknown>) => { for (const q of Object.keys(r)) if (q !== "at" && q !== "t") delete r[q]; Object.assign(r, { k, ...fields }); };
 
 // ---- the halls ----------------------------------------------------------------------------------
@@ -52,34 +47,22 @@ halls.forEach((b, kind) => {
 D.edit((r, { street }) => { if (street && r.k === "tree") { const t = r.t as [number, number]; return !atHall((r.at ? at(r)[0] : t[0] * BLOCK) + (r.x as number), (r.at ? at(r)[1] : t[1] * BLOCK) + (r.z as number)); } });
 
 // ---- buildings ----------------------------------------------------------------------------------
+// A roof keeps its billboard where it is the Ryder's or Baton's. A garage has a picture on its stair tower.
 for (const b of D.blocks) {
-  const salt = Math.round(b.x / BLOCK) + 2 * Math.round(b.z / BLOCK), ct = quarter(b.x, b.z) ? { ct: 1 } : {};
-  // (A roof keeps its billboard where it is the Ryder's or Baton's; the rest make room for the tanks and boards.)
+  const salt = Math.round(b.x / BLOCK) + 2 * Math.round(b.z / BLOCK);
   b.recipes = b.recipes.filter((r) => r.k !== "antenna" && !(r.k === "billboard" && (r.ad as [string, number])[0] === "billboard"));
-  const boards = b.recipes.filter((r) => r.k === "billboard").map((r) => r.r as number[]), under = (R: number[]) => boards.some((q) => Math.abs(q[0] - R[0]) < 5 && Math.abs(q[1] - R[1]) < 5 && Math.abs(q[2] - R[2]) < 5);
-  if (boards.length && b.recipes.some((r) => r.k === "podiumTower")) b.recipes = b.recipes.filter((r) => r.k !== "billboard");
-  let i = 0;
-  for (const r of b.recipes) {
-    const v = mod(salt * 3 + i * 5, 12);
-    if (r.k === "shop") { const R = r.rect as number[]; into(r, "mheShop", { rect: R, floors: r.floors, wall: r.wall, ...(r.tile !== undefined ? { tile: r.tile } : {}), ...fronts(b, r, 0.5), v, ...(under(R) ? { low: true } : {}), ...ct }); i++; }
-    else if (r.k === "court") { into(r, "mheCourt", { rect: r.rect, wall: r.wall, floors: r.floors, side: r.side, tile: r.tile, ...fronts(b, r, 3), v, ...ct }); i++; }
-    else if (r.k === "podiumTower") { const { k: _k, at: _a, t: _t, s: _s, sign: _g, ...q } = r; into(r, "mheTower", { ...q, ...fronts(b, r, 0.7), v, ...ct }); i++; }
-  }
-  for (let side = 0; side < 4; side++) {
-    const row = b.recipes.filter((r) => r.k === "rowHouse" && r.side === side).sort((p, q) => (p.a0 as number) - (q.a0 as number));
-    // (`e`: the sides of its box that look along the row at a cross street, at either end of the block.)
-    row.forEach((r, j) => into(r, "mheRow", { ...((e) => e.length ? { e } : {})([[r.a0, 0], [r.a1, 1]].flatMap(([a, hi]) => (hi ? (a as number) > 46 : (a as number) < 14) ? [endOf(side, hi as number)] : [])), side, a0: r.a0, a1: r.a1, n0: r.n0, wall: r.wall, floors: r.floors, tile: r.tile, v: mod(salt * 5 + side * 2 + j, 12), ...ct }));
-  }
   for (const r of [...b.recipes]) if (r.k === "garage") D.addToBlock(b.id, "mheGarage", at(r) ?? originOf(b), { side: r.side, v: mod(salt * 5, 12) });
 }
-// The doors stay where the stock walls had them, each listed as a placed door, as a row house's is, since a
-// plinth would otherwise end the wall it is looked for in (tools/doorprobe.ts). A hall's keep the height of the
-// doors they stand in place of.
-for (const b of D.blocks) {
-  if (!b.recipes.some((r) => /^mhe(Shop|Court|Tower|Hall)$/.test(r.k))) continue;
+for (const b of halls) {
   const placed = new Set(b.recipes.filter((r) => r.k === "doorSpot").map((r) => r.side));
-  for (const q of kerbDoorsOf(b)) if (q && !q.y && !placed.has(q.side)) D.addToBlock(b.id, "doorSpot", originOf(b), { side: q.side, a: q.a, n: q.n, ...(halls.includes(b) ? { h: q.h } : {}) });
+  for (const q of kerbDoorsOf(b)) if (q && !q.y && !placed.has(q.side)) D.addToBlock(b.id, "doorSpot", originOf(b), { side: q.side, a: q.a, n: q.n, h: q.h });
 }
+// The houses and shops are those of the streets' history, put up here so that the strings, gates and kites are placed among them.
+// make streets ARGS=metro-metropolis-heights comes after this: it puts up the same ones and hangs their signs, tanks and pictures.
+for (const b of D.blocks) if (streetBlock(D.plan, b.b, b.recipes, ["mheHall"])) {
+  const [ox, oz] = originOf(b); b.recipes = [...historyOf(D.plan, b.b).map((r) => ({ ...r, at: [ox, oz, 0] as Place })), ...b.recipes.filter((r) => r.k === "bladeSigns" || r.k.startsWith("mhe"))];
+}
+D.rebuilt();
 
 // ---- open ground --------------------------------------------------------------------------------
 // Market stalls behind the pavements of the parks and squares, up to four to a block.
@@ -88,7 +71,7 @@ let stalls = 0;
 const under = (x: number, z: number, rot: number) => [-1.6, -0.8, 0, 0.8, 1.6].some((u) => [-1, 0, 1].some((v) => D.topAt(x + Math.cos(rot) * u + Math.sin(rot) * v, z - Math.sin(rot) * u + Math.cos(rot) * v) > 0.6));
 const stood: [number, number][] = [], clearOf = (l: [number, number][], x: number, z: number, d: number) => l.every(([a, b]) => Math.hypot(a - x, b - z) > d);
 for (const b of D.blocks) if (b.b.inCity && !b.b.water && b.recipes.some((r) => /^(park|plaza|cornerPlaza)$/.test(r.k)) && !b.recipes.some((r) => /^(dock|warehouse|rentalLot|parkingLot)$/.test(r.k))) for (const f of D.faces(b.id)) {
-  const walls = b.recipes.some((r) => /^mhe/.test(r.k)), here = () => b.recipes.filter((r) => r.k === "mheStall").length;
+  const walls = b.recipes.some((r) => /^(mhe|bldg)/.test(r.k)), here = () => b.recipes.filter((r) => r.k === "mheStall").length;
   for (const st of D.strips(f, { depth: walls ? 3.8 : 2.4, min: 5, from: 0.6 })) {
     const n = Math.max(1, Math.min(4, Math.floor(st.len / 9))), [x, z, rot] = st.at;
     for (let i = 0; i < n; i++) { if (here() >= 4) break; const d = ((i + 0.5) / n - 0.5) * st.len, sx = x + Math.cos(rot) * d, sz = z - Math.sin(rot) * d; if (!clearOf(stood, sx, sz, 4) || under(sx, sz, rot)) continue; stood.push([sx, sz]); D.addToBlock(b.id, "mheStall", [sx, sz, rot], { v: stalls++ % 60, ...(quarter(x, z) ? { ct: 1 } : {}) }); }

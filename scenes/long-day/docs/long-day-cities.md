@@ -482,10 +482,11 @@ shops and street names on its signs are invented.
 1. **Pictures** are few, and each says something about its building. 24 small paintings share the city's
    cell of the facade atlas, and `MheWall.pic` puts up one at a time for two triangles. Twelve are trades'
    signs, six are what a family keeps in its front window, and six are for painted walls (`mheMural`).
-2. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `mheRow`, `mheShop`,
-   `mheCourt` and `mheTower`. The last three share a street front (`mheFront`): striped awnings, the
-   trade's name, one window that shows that trade, a tall sign and balconies of flowers. In Lantern
-   Street's quarter (`ct`) the awnings are jade tiles with paper lanterns under them.
+2. **Buildings** come from the history of its streets ("Streets with a history"). Lantern Street's own types are in
+   `src/streetlantern.ts`, and the workshops, the shops in old houses and the avenue flats are in `src/streetuptown.ts`.
+   `tools/streetsigns.ts` then hangs three things on them: signs, awnings and flower boxes (`mheSign`), water tanks on
+   the roofs (`mheCask`), and large pictures on side walls that stand clear of a lower neighbour (`mheMural`). In
+   Lantern Street's quarter the awnings are jade tiles with paper lanterns under them.
 3. **Three grand halls** each fill a block in the centre (`mheHall`). Lantern Hall, in Lantern Street's quarter, is
    red timber under jade tiles, with a five-storey tower over its great roof. Tank Row Market is a
    brick hall of tall arches that carries five water tanks, and the largest says MARKET in lights. The Flower
@@ -1139,27 +1140,32 @@ come to about 6k triangles a block.
 
 ### Streets with a history
 
-The houses, shops and offices of Bayview, Ironworks and Midtown are built from the history of each street, so
+The houses, shops and offices of Bayview, Ironworks, Midtown and Metropolis Heights are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
-finished buildings.
+finished buildings. `docs/long-day-histories.md` tells each city's history: its laws and booms, and what each left
+on the streets.
 
 1. **The recipe.** Each building is one `bldg` recipe, which holds its lot, type, year, storeys,
    material, colours, front door and later changes (`src/streetbuild.ts` `Building`). `model` is its
    builder's design number: two buildings of one type, size and model are the same design.
 2. **The types.** `src/streethouses.ts`, `src/streetshops.ts`, `src/streetblocks.ts`,
-   `src/streetmillhouses.ts`, `src/streetmilltown.ts`, `src/streetrows.ts`, `src/streetavenues.ts` and `src/streettowers.ts` draw them, and each lists the years, sizes
+   `src/streetmillhouses.ts`, `src/streetmilltown.ts`, `src/streetrows.ts`, `src/streetavenues.ts`,
+   `src/streettowers.ts`, `src/streetlantern.ts` and `src/streetuptown.ts` draw them, and each lists the years, sizes
    and materials the type admits (`BuildingType`).
 3. **The town.** `TOWNS` in `tools/streettowns.ts` holds what is particular to a city: when it was
    founded, its fire, its booms, how rare its matching rows are, the types each zone admits and its
    paint and masonry. Ironworks' mills also built rows for their workers, on the streets beside the
    works. Midtown's lots were cut narrow and high buildings were allowed from the start (`plots`, `high`). Each boom joined the lots
-   it could buy, so its towers stand next to old buildings whose owners never sold. A city without an entry keeps the rules' blocks.
+   it could buy, so its towers stand next to old buildings whose owners never sold. Metropolis Heights has two parts with builders of their own: the blocks round Lantern Street (`quarter`) and the
+   streets beside the works (`beside`). A city without an entry keeps the rules' blocks.
 4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
    belongs to one type (`Town.piece`), which is placed again, and the kinds that went with the old buildings (`Town.gone`). Ironworks' iron canopy stands on the
    cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
-   that is dressed again needs `make streets` after it.
+   that is dressed again needs `make streets` after it. Metropolis Heights' dressing script puts up the history's
+   buildings first, so that its gates and strings are placed among them, and `make streets` then builds the same ones and
+   hangs the signs (`Town.signs`).
 5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its
    front, up a stoop, in a recess or behind a porch (`Building.entry`, `src/streetdoors.ts`). Each type lists the entrances it
    was given and in which years (`BuildingType.entries`). The crews go in the same way as the residents, by a way in

@@ -90,6 +90,7 @@ export function parkedTrailer(s: Batch, span: TrailerSpan, at: (a: number, n: nu
   sp(-1.25, 1.25, 1.27, 3.92, 0, len, col);   // (This is the van body.)
   sp(-1.27, 1.27, 3.92, 4.08, 0, len, shade(col, 0.82));   // (This is its roof rim.)
   sp(-1.27, 1.27, 1.12, 1.27, 0, len, 0x45484c);   // (This is its bottom rail.)
+  let m0 = s.mark();   // (From far off only the body, its rims and the wheels are drawn: Batch.fineFrom.)
   for (let k = 0.9; k < len - 0.4; k += 1.2) for (const e of [-1, 1]) sp(e * 1.25, e * 1.28, 1.27, 3.92, k - 0.05, k + 0.05, shade(col, 0.9));
   for (const e of [-1, 1]) for (const [k0, k1] of [[-0.04, 0.12], [len - 0.12, len + 0.03]]) sp(e * 1.13, e * 1.29, 1.1, 4.1, k0, k1, POST);   // (They reach a little past the rails' top and foot: shared planes flicker.)
   for (const o of [-0.9, 0, 0.9]) sp(o - 0.06, o + 0.06, 3.8, 3.9, len + 0.03, len + 0.07, AMBER);
@@ -97,6 +98,7 @@ export function parkedTrailer(s: Batch, span: TrailerSpan, at: (a: number, n: nu
   for (const o of [-0.5, 0.5]) sp(o - 0.08, o + 0.08, 0.95, 1.12, 0.2, len - 0.4, DARK);   // (These are the chassis rails.)
   sp(-1.2, 1.2, 1.0, 1.12, len - 1.2, len, DARK);   // (This is the kingpin plate.)
   sp(-0.55, 0.55, 0.85, 1.12, 0.8, 3.6, DARK);   // (This is the slider.)
+  s.fineFrom(m0);
   for (const k of [1.6, 2.85]) {
     for (const e of [-1, 1]) {
       const [wx, wz] = at(a + e * 0.93, n(k)), [hx, hz] = at(a + e * 1.215, n(k));
@@ -104,6 +106,7 @@ export function parkedTrailer(s: Batch, span: TrailerSpan, at: (a: number, n: nu
       s.cyl(hx, y0 + 0.5, hz, 0.24, 0.02, 0xa0a4a8, 6, aAlongX ? 0 : Math.PI / 2, aAlongX ? Math.PI / 2 : 0);
     }
   }
+  m0 = s.mark();
   for (const e of [-1, 1]) sp(e * 0.66, e * 1.2, 0.2, 0.95, 0.96, 1.0, 0x151515);   // (These are the mud flaps.)
   sp(-1.15, 1.15, 0.45, 0.62, 0.05, 0.2, DARK);   // (This is the rear bumper with its two stays.)
   for (const o of [-0.7, 0.7]) sp(o - 0.05, o + 0.05, 0.62, 1.12, 0.22, 0.32, DARK);
@@ -111,6 +114,7 @@ export function parkedTrailer(s: Batch, span: TrailerSpan, at: (a: number, n: nu
   for (const e of [-1, 1]) { sp(e * 0.9 - 0.08, e * 0.9 + 0.08, 0.12, 1.12, g - 0.08, g + 0.08, STEEL); sp(e * 0.9 - 0.16, e * 0.9 + 0.16, 0, 0.12, g - 0.16, g + 0.16, 0x3a3c40); }
   sp(-0.9, 0.9, 0.55, 0.65, g - 0.03, g + 0.03, STEEL);
   sp(1.0, 1.12, 0.82, 0.92, g - 0.02, g + 0.28, STEEL);   // (This is its crank.)
+  s.fineFrom(m0);
 }
 // A sign quad on side `side` at frontage (a, n), facing (dx, dz) in chunk axes.
 export function signQuad(quads: Quad[], uv: ReturnType<SignAtlas["uv"]>, side: number, a: number, n: number, y: number, w: number, h: number, dx: number, dz: number) {
