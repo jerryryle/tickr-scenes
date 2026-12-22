@@ -950,32 +950,33 @@ college's maroon and gold. Trim, streetlights and elms carry the look, and the c
 Midtown is a calm town of dark brick whose theatre streets blaze with white letter boards, round bulbs and
 red curtains. `src/city-metro/midtown-dress.ts` draws all of it. The theatres, shows and signs are invented.
 
-1. **Theatres** stand in place of the stock shops, courts and towers, on the same walls (`midShop`,
-   `midCourt` and `midTower`). They share a street front (`midFront`): a marquee with chasing bulbs and
-   the building's one title, an upright sign, and a stage prop on the parapet. Every other ground-floor
-   window has a pair of posters, a small stage with a player on it, a ticket booth or a chorus line on a
-   blind (`MidWall.art`), and the rest are plain glass. The dressing script picks the titles, and keeps
-   two theatres side by side or face to face from sharing one wherever the four titles allow it.
-2. **Houses** (`midRow`) have brick walls, ordinary windows, a gold cornice and a striped hood over the door.
+1. **Theatres** are some of the buildings that the history of its streets put up ("Streets with a history"):
+   playhouses, towers with a theatre in their base, and old houses let as walls for signs. Each has one piece on
+   its front (`midShow`), which `tools/streetshows.ts` lists when the streets are built. A theatre has a marquee
+   with chasing bulbs and a title, and an upright sign where no tree or post is in its way. Every other ground-floor window
+   has a pair of posters, a small stage with a player on it, a ticket booth or a chorus line on a blind
+   (`MidWall.art`). The tool gives each theatre the title whose nearest copy is furthest off.
+2. **Houses, shops and towers** are the dense city's types: brownstones, tenements and apartment houses
+   (`src/streetrows.ts`), hotels, lofts and small old shops (`src/streetavenues.ts`) and the towers of each zoning law
+   (`src/streettowers.ts`).
 3. **Docks and garages** are the stock ones with a little trim. A dock has a curtain on one of its
    doors and a word on a band over them. A garage has two posters and a prop on its stair tower
    (`midGarage`, which is listed, since a full garage's tile holds too many triangles to take trim).
    Warehouses, park huts and yards are the stock ones.
 4. **Streets** have a three-globe lamp, with a poster on each side of it before a theatre, and the stock
-   trees clipped into balls. A crossing with theatres at three corners or more has a gold star
-   (`midStar`), and one door of a theatre a red carpet to the kerb (`midCarpet`), which is left out under
-   snow and where something stands in its way. A tree in front of a marquee has a taller stem, which
-   holds its ball over the bulbs. Of the 3,836 stock street trees 21 are left out, where one would run
-   through a gate's foot or an upright sign. Five of the parks have one stage prop each (`midProp`).
+   trees clipped into balls. A crossing with a theatre by it has a gold star (`midStar`). A theatre whose door is
+   level with the pavement has a red carpet to the kerb (`midCarpet`), which is left out under snow and where something
+   stands in its way. A tree in front of a marquee has a taller stem, which holds its ball over the bulbs. Five of the
+   parks have one stage prop each (`midProp`).
 5. **Gates** cross the busier streets, 15.6 m over the road: a theatre's curtain, the boards of a
    kicking chorus line, or a prop some 19 m tall. The dressing script puts the chorus lines and the
    props where the truck most often has one ahead of it. After dark four searchlights on nearby roofs
    (`midSpot`) follow two spots that wander over each prop, and a prop shines only where a spot falls on
    it (`CityMark.spot`, `spotAt` in `src/citymovers.ts`).
-6. **Stages** beside a few theatres each hold three more of the chorus, kicking at eye level (`midTrio`).
+6. **Stages** in a few parks each hold three more of the chorus, kicking at eye level (`midTrio`).
    Every dancer in the city is a copy in one pair of movers, so more of them add no draw call.
 
-One method, `MidWall.fig`, draws the six stage props at every size, from a parapet's to a gate's.
+One method, `MidWall.fig`, draws the six stage props at every size, from a garage's to a gate's.
 
 A gate has two parts. Its feet are a recipe (`midGate`), and all that is over the street is one of the
 city's landmarks (`midOver`). A city tile is drawn when its tallest piece shows over the roofs, so a
@@ -1138,7 +1139,7 @@ come to about 6k triangles a block.
 
 ### Streets with a history
 
-The houses, shops and offices of Bayview and Ironworks are built from the history of each street, so
+The houses, shops and offices of Bayview, Ironworks and Midtown are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
@@ -1148,14 +1149,15 @@ finished buildings.
    material, colours, front door and later changes (`src/streetbuild.ts` `Building`). `model` is its
    builder's design number: two buildings of one type, size and model are the same design.
 2. **The types.** `src/streethouses.ts`, `src/streetshops.ts`, `src/streetblocks.ts`,
-   `src/streetmillhouses.ts` and `src/streetmilltown.ts` draw them, and each lists the years, sizes
+   `src/streetmillhouses.ts`, `src/streetmilltown.ts`, `src/streetrows.ts`, `src/streetavenues.ts` and `src/streettowers.ts` draw them, and each lists the years, sizes
    and materials the type admits (`BuildingType`).
 3. **The town.** `TOWNS` in `tools/streettowns.ts` holds what is particular to a city: when it was
    founded, its fire, its booms, how rare its matching rows are, the types each zone admits and its
    paint and masonry. Ironworks' mills also built rows for their workers, on the streets beside the
-   works. A city without an entry keeps the rules' blocks.
+   works. Midtown's lots were cut narrow and high buildings were allowed from the start (`plots`, `high`). Each boom joined the lots
+   it could buy, so its towers stand next to old buildings whose owners never sold. A city without an entry keeps the rules' blocks.
 4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
-   belongs to one type (`Town.piece`), which is placed again. Ironworks' iron canopy stands on the
+   belongs to one type (`Town.piece`), which is placed again, and the kinds that went with the old buildings (`Town.gone`). Ironworks' iron canopy stands on the
    cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
    that is dressed again needs `make streets` after it.
 5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its
