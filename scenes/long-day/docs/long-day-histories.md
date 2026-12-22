@@ -112,3 +112,21 @@ Two parts of the town have builders of their own. **Terminal City** is the block
 ground was leased in large plots, and until 1920 nothing there could pass nine storeys, so its older fronts share a height. Of the
 169 buildings there, 130 date from 1911 or later. The others belong to owners who never sold. **The streets beside the works** have
 warehouses, merchants' houses, lodgings for railway workers and taverns.
+
+## Empire Point
+
+Empire Point is a brickmakers' town that held a fair of electric light and has competed over lit crowns ever since.
+
+| Years | What happened | What it left |
+|---|---|---|
+| 1898 | A ferry landing opens between two brickworks. The White Kiln fires ivory, buff and rose brick, and the Black Kiln fires charcoal. Each landowner buys from one of them. | Pale streets and dark streets, block by block, with an odd house of the other brick among them. |
+| 1898 to 1921 | Dutch brickmakers build for their own families. | 674 buildings from before the Sky Law. The city's 402 houses with stepped gables are of this kind. |
+| 1922 | The Sky Law lets a front rise only so far before it steps back. | Stepped towers. |
+| 1924 to 1932 | The Exposition of Light opens in 1926 and starts a race for tall, lit heads. | 1273 buildings, the tallest of 22 storeys. Shops and houses alike bought lights: lines over windows, fans over doors, turning suns on corner drums. |
+| 1933 to 1949 | Money is short, and builders turn to smooth, rounded fronts with long bands of window. | 849 buildings. |
+| 1950 to 1979 | Cars bring drive-ins and showrooms, and offices become plain slabs. | 220 buildings, with fewer lights than the others. |
+| 1980 on | The Crest Law asks each new building for a stepped or lit head, in ivory, charcoal or jade. | 537 buildings. |
+
+One part of the town has builders of its own. **The fairground** of the Exposition lies between two of the parks. Its land was sold in
+large plots once the fair was planned, and 302 of the 409 buildings there date from 1925 or later. Few of the
+tiled exhibition halls are left: the whole city has 11, of which 6 are on the fairground.

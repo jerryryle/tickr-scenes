@@ -992,12 +992,12 @@ Empire Point is an Art Deco city of ivory and charcoal, trimmed in jade, coral a
 carried by the pieces that line every street, since the truck's camera stays low and sees few tall
 buildings. `src/city-metro/empire-point-dress.ts` draws all of it.
 
-1. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `empRow`,
-   `empShop`, `empCourt` and `empTower`. They have stepped crests, dark piers and a fan of rays over
-   each door. A shop has a lit canopy along its front and a ringed drum on its street corner.
-2. **Pictures** are few, at most one to a building, and they shine after dark. A shop's fills one
-   window (`empArt`), a court's is on its crest and a tower's is over its ground floor. The dressing script
-   picks each one (`pic`) and leaves it out where the same picture is near by or along the same street.
+1. **Buildings** come from the city's history ("Streets with a history"). `src/streetdecohouses.ts` draws its houses and flats,
+   `src/streetdecoshops.ts` its shops, workshops and exhibition halls, and `src/streetdecotowers.ts` its offices, hotels and
+   towers.
+2. **Lights and signs** are hung by `tools/streetrays.ts` where a front has room for them (`empSign`): a canopy with a lit edge, an
+   upright sign, a lit fan over a front door, and lit lines over shop windows and under the roof. A turning
+   sun stands on some corner drums (`empWheel`), and a side wall over a lower roof may have a picture (`empPoster`).
 3. **Docks and warehouses** are the stock ones with trim. One shut dock door has a painted panel, and
    the platform's edge has speed lines. A dock with no shut door has half a sun laid in its yard
    instead. The other walls are plain between dark piers at their ends. A garage has art on its roof's stair
@@ -1020,7 +1020,7 @@ buildings. `src/city-metro/empire-point-dress.ts` draws all of it.
 7. **The skyline** is two lines of hazy hills and the low blocks of the town's far side (`CityDress.backdrop`).
    A few blocks have a light on after dark (`BackdropKit.glow`), and all of it fades in fog (`BackdropKit.fog`).
 
-The buildings' piers and canopies are laid out round the doors, so the dressing script lists each door
+The grand buildings' piers are laid out round the doors, so the dressing script lists each of their doors
 where the stock wall had it (`doorSpot`). Without that, `make clearstops DOORS=1` takes the wall
 between two piers for the whole wall and moves the door.
 
@@ -1141,7 +1141,7 @@ come to about 6k triangles a block.
 
 ### Streets with a history
 
-The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights and Grand Central are built from the history of each street, so
+The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central and Empire Point are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
@@ -1154,7 +1154,8 @@ on the streets.
 2. **The types.** `src/streethouses.ts`, `src/streetshops.ts`, `src/streetblocks.ts`,
    `src/streetmillhouses.ts`, `src/streetmilltown.ts`, `src/streetrows.ts`, `src/streetavenues.ts`,
    `src/streettowers.ts`, `src/streetlantern.ts`, `src/streetuptown.ts`, `src/streetrailrows.ts`,
-   `src/streetfreight.ts` and `src/streetterminal.ts` draw them, and each lists the years, sizes
+   `src/streetfreight.ts`, `src/streetterminal.ts`, `src/streetdecohouses.ts`, `src/streetdecoshops.ts` and
+   `src/streetdecotowers.ts` draw them, and each lists the years, sizes
    and materials the type admits (`BuildingType`).
 3. **The town.** `TOWNS` in `tools/streettowns.ts` holds what is particular to a city: when it was
    founded, its fire, its booms, how rare its matching rows are, the types each zone admits and its
@@ -1162,13 +1163,14 @@ on the streets.
    works. Midtown's lots were cut narrow and high buildings were allowed from the start (`plots`, `high`). Each boom joined the lots
    it could buy, so its towers stand next to old buildings whose owners never sold. Metropolis Heights has two parts with builders of their own: the blocks round Lantern Street (`quarter`) and the
    streets beside the works (`beside`). Grand Central's quarter was leased in large plots from a set year (`quarter.from`,
-   `quarter.plots`), and its fire law decides what its roofs are made of (`roofs`). A city without an entry keeps the rules' blocks.
+   `quarter.plots`), and its fire law decides what its roofs are made of (`roofs`). In Empire Point each landowner bought from one of three
+   palettes of brick (`kilns`). A city without an entry keeps the rules' blocks.
 4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
    belongs to one type (`Town.piece`), which is placed again, and the kinds that went with the old buildings (`Town.gone`). Ironworks' iron canopy stands on the
    cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
-   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights and Grand Central put up the history's
+   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central and Empire Point put up the history's
    buildings first, so that what stands on the streets is placed among them, and `make streets` then builds the same ones and
-   hangs the signs (`Town.signs`, `Town.clocks`).
+   hangs the signs (`Town.signs`, `Town.clocks`, `Town.rays`).
 5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its
    front, up a stoop, in a recess or behind a porch (`Building.entry`, `src/streetdoors.ts`). Each type lists the entrances it
    was given and in which years (`BuildingType.entries`). The crews go in the same way as the residents, by a way in

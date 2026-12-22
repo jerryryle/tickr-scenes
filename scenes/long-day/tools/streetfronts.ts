@@ -1,4 +1,4 @@
-// The buildings on a city's rebuilt streets as they stand, for the tools that hang signs on them (tools/streetshows.ts, tools/streetsigns.ts, tools/streetclocks.ts).
+// The buildings on a city's rebuilt streets as they stand, for the tools that hang signs on them (tools/streetshows.ts, tools/streetsigns.ts, tools/streetclocks.ts, tools/streetrays.ts).
 import { CityPlan } from "../src/cityplan.ts";
 import type { CityFile, CityFileContents } from "../src/cityfile.ts";
 import { BLADE_A, frontRect } from "../src/citykit.ts";

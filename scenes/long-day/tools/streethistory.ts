@@ -267,7 +267,8 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     return rnd() < 0.55 ? ok[Math.floor(hash2(tract.id, ok.length, plan.seed, 841) * ok.length)] : hyTake(rnd, ok);   // (the tract's yard supplied most of them)
   }
   function coloursOf(mat: Material, year: number, zone: HyZone, type: string) {
-    const P = (quarter?.paints?.[mat] ?? T.paints?.[mat] ?? HY_PAINTS[mat]).find(([until]) => year < until)![1], fav = (list: number[], salt: number) => {
+    const K = T.kilns, kiln = K && year < K.until && !quarter?.paints?.[mat] && rnd() < K.loyal ? K.of[Math.floor(hash2(tract.id, 3, plan.seed, 843) * K.of.length)][mat] : undefined;
+    const P = kiln ?? [quarter?.paints?.[mat], T.paints?.[mat], HY_PAINTS[mat]].flatMap((l) => l ?? []).find(([until]) => year < until)![1], fav = (list: number[], salt: number) => {
       // (Half the time one of the tract's own few.)
       if (rnd() < 0.5) return list[Math.floor(hash2(tract.paint, Math.floor(rnd() * 3), 5, salt + Math.floor(year / 25)) * list.length)];
       return hyTake(rnd, list);
@@ -276,7 +277,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     for (let k = 0; k < 8 && hyNear(wall, lastWall); k++) wall = hyTake(rnd, P.walls);   // (nobody paints a house like next door's, but in a matching row)
     lastWall = wall;
     const tiled = mat === "stucco" && year < 1945;
-    return { wall, trim: fav(HY_TRIMS[type] ?? P.trims, 860), accent: hyTake(rnd, zone === "shops" || zone === "backstreet" || rnd() < 0.15 ? HY_ACCENTS : HY_MUTED), roof: tiled ? hyTake(rnd, HY_TILE_ROOFS) : hyTake(rnd, T.roofs?.find(([until]) => year < until)![1] ?? HY_ROOFS) };
+    return { wall, trim: fav(HY_TRIMS[type] ?? P.trims, 860), accent: hyTake(rnd, T.accents ?? (zone === "shops" || zone === "backstreet" || rnd() < 0.15 ? HY_ACCENTS : HY_MUTED)), roof: tiled ? hyTake(rnd, HY_TILE_ROOFS) : hyTake(rnd, T.roofs?.find(([until]) => year < until)![1] ?? HY_ROOFS) };
   }
   // What its owners have done to it since: the older it is, the likelier.
   function changesTo(can: string[], year: number, zone: HyZone) {

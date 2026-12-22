@@ -22,6 +22,9 @@ import { LANTERN_TYPES } from "./streetlantern.ts";
 import { RAILROW_TYPES } from "./streetrailrows.ts";
 import { TERMINAL_TYPES } from "./streetterminal.ts";
 import { FREIGHT_TYPES } from "./streetfreight.ts";
+import { DECOHOUSE_TYPES } from "./streetdecohouses.ts";
+import { DECOSHOP_TYPES } from "./streetdecoshops.ts";
+import { DECOTOWER_TYPES } from "./streetdecotowers.ts";
 
 // What a wall is made of. The type decides which it admits, and the history which it has.
 export type Material = "wood" | "shingle" | "stucco" | "brick" | "stone" | "concrete" | "metal" | "glass" | "tile";
@@ -63,7 +66,7 @@ export interface BuildingType {
   entries?: { e: number[]; w: number; y?: [number, number] }[];
   done?: string[];                      // which later changes it takes
 }
-export const BUILDING_TYPES: Record<string, BuildingType> = { ...HOUSE_TYPES, ...SHOP_TYPES, ...BLOCK_TYPES, ...MILLHOUSE_TYPES, ...MILLTOWN_TYPES, ...METROHOUSE_TYPES, ...AVENUE_TYPES, ...METROTOWER_TYPES, ...LANTERN_TYPES, ...UPTOWN_TYPES, ...RAILROW_TYPES, ...TERMINAL_TYPES, ...FREIGHT_TYPES };
+export const BUILDING_TYPES: Record<string, BuildingType> = { ...HOUSE_TYPES, ...SHOP_TYPES, ...BLOCK_TYPES, ...MILLHOUSE_TYPES, ...MILLTOWN_TYPES, ...METROHOUSE_TYPES, ...AVENUE_TYPES, ...METROTOWER_TYPES, ...LANTERN_TYPES, ...UPTOWN_TYPES, ...RAILROW_TYPES, ...TERMINAL_TYPES, ...FREIGHT_TYPES, ...DECOHOUSE_TYPES, ...DECOSHOP_TYPES, ...DECOTOWER_TYPES };
 
 DRAW.bldg = (R: Recipe, g, s, rnd) => {
   const b = { shop: 0, done: [], ...R } as unknown as Building;

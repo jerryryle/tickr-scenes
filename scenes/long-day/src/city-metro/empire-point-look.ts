@@ -23,20 +23,15 @@ export const EMP_LOOK: CityLook = {
 };
 
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
-// name starts with "emp" and then a capital. The first four stand in place of the stock rowHouse, shop,
-// court and podiumTower (tools/dress/metro-empire-point.ts), on the same walls.
-// `f` lists the sides that face a street, `d` the doors on them as [side, u, half] three by three, `b`
-// the blade signs' posts as [side, u] two by two, and `v` picks colours and patterns. A side is a wall's
-// in facadeBox's order (0 +z, 1 +x, 2 -z, 3 -x), and u runs along it from its left as the street sees it.
-// `pic` is a building's one picture as [side, which of empArt's], left out where the same one is in view.
+// name starts with "emp" and then a capital.
+// A grand building's `d` lists the doors on its sides as [side, u, half] three by three: a side is a wall's in facadeBox's order
+// (0 +z, 1 +x, 2 -z, 3 -x), and u runs along it from its left as the street sees it. `v` picks colours and patterns.
 export const EMP_FIELDS: Record<string, string[]> = {
-  empRow: ["side", "a0", "a1", "n0", "wall", "floors", "tile", "rise", "v"],
-  empShop: ["rect", "floors", "wall", "tile", "f", "d", "b", "v", "low", "pic"],
-  empCourt: ["rect", "wall", "floors", "side", "tile", "f", "d", "b", "v", "pic"],
-  empTower: ["rect", "wall", "pod", "ground", "podTile", "f", "d", "b", "sign", "front", "inset", "floors", "towerWall", "tile", "crown", "v", "pic"],
+  empSign: ["w", "p"],               // what hangs on one front `w` wide, its middle at the frame's origin: seven numbers for each piece (empire-point-dress.ts empSign)
+  empPoster: ["y", "w", "v"],        // a picture on a side wall over a lower roof, its foot at height y in the frame of the wall
   empGrand: ["rect", "d", "v"],      // a grand building that fills a block: 0 the Sunburst, 1 the Ziggurat, 2 the Torch
   empSun: ["v"],          // the sunburst laid in a junction
   empGate: ["half", "v", "tower"],   // a sun gate across a street, its pylons `half` either side of the middle; or with `tower` the legs of the spire (1) or of a lower one (2)
   empGarage: ["side", "v"],
-  empWheel: ["y", "v"],     // where a sun wheel turns, on a shop's corner drum
+  empWheel: ["y", "v"],     // where a sun wheel turns, on a corner drum
 };
