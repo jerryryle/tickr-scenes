@@ -26,6 +26,7 @@ export interface Town {
   signs?: true;                                  // whether its shops and houses are hung with Metropolis Heights' signs, awnings, flowers, tanks and murals (tools/streetsigns.ts)
   clocks?: true;                                 // whether its shops, hotels and warehouses are hung with Grand Central's clocks, canopies, signs and train pictures (tools/streetclocks.ts)
   rays?: true;                                   // whether its shops and houses are hung with Empire Point's lit canopies, fans, wheels and pictures (tools/streetrays.ts)
+  leaves?: true;                                 // whether its shops and houses are hung with New Harbor City's planted awnings, lanterns, signs and pictures (tools/streetleaves.ts)
   // What a denser city does its own way, where the defaults are a low city's (tools/streethistory.ts):
   high?: (zone: HyZone, year: number, core: number) => number;   // its height limits, in place of hyHeight's
   plots?: Partial<Record<HyZone, [number, number]>>;             // the widths its shops' and offices' lots were first cut to
@@ -40,12 +41,14 @@ export interface Town {
   kilns?: { until: number; loyal: number; of: Partial<Record<Material, { walls: number[]; trims: number[] }>>[] };
   roofs?: [number, number[]][];                  // its roofs' colours, each list until its year, in place of HY_ROOFS
   trades?: Record<string, string>;               // the types some facilities' trades take, over hyFacType's
-  // A quarter whose own people built and altered it: where it is (metres), the types they put up and how many of its shop fronts'
+  // A quarter whose own people built and altered it: where it is (metres), the types they put up (and on the streets of houses, `homes`, where those differ) and how many of its shop fronts'
   // and house fronts' lots are theirs, and its paint and masonry.
-  quarter?: { at: (x: number, z: number) => boolean; mix: Record<string, number>; part: { shops: number; houses: number }; paints?: Partial<Record<Material, HyPaints>>;
+  quarter?: { at: (x: number, z: number) => boolean; mix: Record<string, number>; homes?: Record<string, number>; part: { shops: number; houses: number }; paints?: Partial<Record<Material, HyPaints>>;
     from?: number; plots?: [number, number]; high?: (zone: HyZone, year: number, core: number) => number };   // the year its land was first built on, the widths its shops' and offices' lots were cut to, and its own height limits
   // The streets beside the works (blocks with at least this share of industry round them): the types that grew there, and their share of the lots.
-  beside?: { near: number; mix: Record<string, number>; part: { shops: number; houses: number } };
+  beside?: { near: number; mix: Record<string, number>; homes?: Record<string, number>; part: { shops: number; houses: number } };
+  // Doors moved along their front, in metres, from before a column of the elevated railway (test/doorways.ts finds them), by block and side.
+  doors?: Record<string, number>;
   often?: string[];                              // types that may stand on every front of a block, though HY_ONCE has them once on it
 }
 export const TOWNS: Record<string, Town> = {
@@ -308,10 +311,62 @@ export const TOWNS: Record<string, Town> = {
     },
     gone: ["empRow", "empShop", "empCourt", "empTower", "empWheel", "empSign", "empPoster"], keep: ["empGrand"], gardens: true, rays: true,
   },
+  "metro-new-harbor-city": {
+    entries: true, founded: 1871, growth: 4.5, tract: 3, lots: [5.6, 9.2], least: 5,
+    plots: { downtown: [9, 14], shops: [5.8, 8.6], backstreet: [8.5, 13] }, through: 0, widest: 38, slim: 1.35, flats: 3, corners: "flats", masonry: 0.5,
+    // (The Harbor Board lets offices rise from 1936. The Green Cover Law of 1986 lets a building rise higher for the leaves it carries.)
+    high: (zone, year, core) => {
+      if (zone === "houses") return 3;
+      if (zone === "flats") return year < 1936 ? 3 : year < 1966 ? 5 : 8;
+      if (zone === "shops") return year < 1936 ? 3 : year < 1966 ? 5 : 6;
+      if (zone === "backstreet") return year < 1936 ? 3 : 5;
+      return Math.round(year < 1936 ? 4 + 2 * core : year < 1966 ? 7 + 9 * core : year < 1986 ? 9 + 11 * core : 10 + 17 * core);
+    },
+    booms: [
+      { from: 1936, to: 1964, zones: { houses: 0.3, flats: 0.36, shops: 0.28, backstreet: 0.34, downtown: 0.5 }, join: { houses: 0.36, flats: 0.6, shops: 0.36, backstreet: 0.5, downtown: 0.72 } },
+      { from: 1966, to: 1985, zones: { houses: 0.05, flats: 0.18, shops: 0.1, backstreet: 0.12, downtown: 0.24 }, join: { houses: 0.4, flats: 0.74, shops: 0.5, backstreet: 0.5, downtown: 0.76 } },
+      { from: 1987, to: 2009, zones: { houses: 0.14, flats: 0.2, shops: 0.18, backstreet: 0.2, downtown: 0.36 }, join: { houses: 0.12, flats: 0.56, shops: 0.42, backstreet: 0.5, downtown: 0.74 } },
+      { from: 2010, to: 2023, zones: { houses: 0.1, flats: 0.12, shops: 0.1, backstreet: 0.14, downtown: 0.22 }, join: { houses: 0.12, flats: 0.5, shops: 0.42, backstreet: 0.5, downtown: 0.7 } },
+    ],
+    rows: 0.01,
+    mix: {
+      houses: { limehouse: 5, galleryhouse: 7, tilerow: 7, patiohouse: 8, screenflats: 1.4, greenhouseflats: 1, slimgreen: 6, church: 0.8, sailmaker: 0.4 },
+      flats: { tilerow: 5, galleryhouse: 3.4, limehouse: 1.6, screenflats: 8, terracehill: 6, galleryslab: 4, greenhouseflats: 6, slimgreen: 3, patiohouse: 1, church: 0.5, arcadeshop: 1.4, cornerarcade: 2, harborhouse: 2 },
+      shops: { arcadeshop: 12, galleryshop: 5, cornerarcade: 9, sunshop: 8, fishmarket: 1.6, sailmaker: 1, shellhall: 1.6, gardenshop: 7, screenflats: 2, greenhouseflats: 2, terracehill: 1.4, harborhouse: 1, boardoffice: 0.8, workyard: 0.8, cinema: 0.5 },
+      backstreet: { sailmaker: 8, galleryshop: 2.4, arcadeshop: 2.6, coldstore: 5, sunshop: 2.4, shellhall: 1.4, workyard: 6, screenflats: 1.6, greenhouseflats: 1.2, gardenshop: 1.4, galleryslab: 1 },
+      downtown: { harborhouse: 9, arcadeshop: 4, cornerarcade: 2.4, galleryshop: 1.4, boardoffice: 12, shadehotel: 7, sunshop: 1.4, shellhall: 0.6, capsuletower: 5, gridslab: 6, galleryslab: 1, terracehill: 1, portmodern: 5, skygarden: 10, terracetower: 9, sailtower: 6, timbertower: 11, gardenshop: 1.6 },
+    },
+    empty: { houses: ["yard", 0.015], flats: ["yard", 0.015], shops: ["yard", 0.01], backstreet: ["parkinglot", 0.03], downtown: ["yard", 0.012] },
+    // (The old harbor, in the middle of town: the first village's streets. The Harbor Board moved the ships away, and the city keeps the houses:
+    // a new building on one old lot takes an old house's form, and only joined lots take a modern type.)
+    quarter: {
+      at: (x, z) => x > -255 && x < 300 && z > -90 && z < 330, part: { shops: 0.86, houses: 0.72 },
+      mix: { arcadeshop: 14, galleryshop: 6, cornerarcade: 12, sailmaker: 3, fishmarket: 2, harborhouse: 1.6, boardoffice: 1, terracehill: 0.6, greenhouseflats: 1.4, portmodern: 0.4 },
+      homes: { limehouse: 9, galleryhouse: 7, tilerow: 7, sailmaker: 0.7, arcadeshop: 0.8, harborhouse: 1, screenflats: 1.6, terracehill: 1, greenhouseflats: 1.6 },
+    },
+    beside: { near: 0.3, part: { shops: 0.6, houses: 0.16 }, mix: { coldstore: 7, sailmaker: 5, workyard: 5, sunshop: 1.4, galleryslab: 3, shellhall: 1 } },
+    accents: [0x1f8f8a, 0xe0704c, 0xf0b03a, 0x2f6fa8, 0xd84f72, 0x3f9a58, 0x7a4f9a, 0x2c4a5a],
+    trades: { hotel: "shadehotel", bigBox: "shellhall", bar: "galleryshop", cornerStore: "arcadeshop", gym: "workyard", hardware: "sailmaker", autoShop: "sunshop", dealership: "shellhall", laundromat: "arcadeshop", electronicsStore: "gardenshop", cafe: "gardenshop", deli: "arcadeshop", grocery: "fishmarket", retail: "arcadeshop" },
+    // (Clay and green-glazed tile on the old houses, white roofs while the Board built, and lawns since the Green Cover Law.)
+    roofs: [[1936, [0xd08060, 0xc07050, 0x4f9a8a, 0xdc9a78, 0x5fa890]], [1986, [0xe4e4dc, 0xd4dcd8, 0xccd4d0, 0xe8e0d0]], [2100, [0x5f9e48, 0x74b054, 0x4c8c50, 0x86b860]]],
+    paints: {
+      stucco: [[1936, { walls: [0xf8f2e2, 0xf6c8bc, 0xa8dccc, 0xf8e09c, 0xa4d4e4, 0xf4b49c, 0xf2ead0, 0xc8e0a8, 0xe0c0dc, 0x84c4c0], trims: [0xffffff, 0xf8f4e8, 0x2f7f88, 0xd8604c, 0x3f7a58, 0x3a6a9a] }],
+        [1986, { walls: [0xf6f6f0, 0xeef0e8, 0xf4ecdc, 0xdcece8, 0xf8dcc8], trims: [0xffffff, 0x2f8f96, 0xf0a848, 0xe07858, 0x5a7a84] }],
+        [2100, { walls: [0xf8f8f4, 0xeae8dc, 0xf4d4c0, 0xc8e4dc, 0xf4e6b8], trims: [0xffffff, 0xc89a62, 0x4a6a70, 0x3f9488] }]],
+      wood: [[1936, { walls: [0xf4f0e2, 0x9ad4cc, 0xf6d884, 0xf0a890, 0xb4d8ec, 0xb8dc9c, 0xe8c4d4, 0x6fb0b8], trims: [0xffffff, 0xfaf6ea, 0x2f7f88, 0xc8584a, 0x3a6a9a] }], [2100, { walls: [0xd0a26c, 0xc08e58, 0xdcb684, 0xb8a080], trims: [0xf6f4ec, 0x4a5a5c, 0xffffff] }]],
+      tile: [[1940, { walls: [0xf2ead4, 0x7cc0bc, 0xf0c0a8, 0x90b8d8, 0xb4d4a0, 0xf4dc9c], trims: [0xffffff, 0x2f6f98, 0xd8604c, 0x2f8f80] }], [2100, { walls: [0xf4f4ee, 0x8ed0cc, 0xf0b890, 0xa0cce0], trims: [0xffffff, 0x2f8f96, 0xe8a03c] }]],
+      stone: [[1936, { walls: [0xf4e8d0, 0xf0dcc4, 0xe4e4d4, 0xf0d0bc], trims: [0xffffff, 0xf4ecd8, 0x4f8f90] }], [2100, { walls: [0xf4f0e6, 0xe6e6dc, 0xf0dcc8], trims: [0xffffff, 0x4a7a80, 0xc89a62] }]],
+      concrete: [[1966, { walls: [0xf6f6f0, 0xeceee8, 0xf4ecdc, 0xe4eeea], trims: [0xffffff, 0x5fb8b4, 0xf0a848, 0xe47c5c, 0x6fa8d0] }], [1986, { walls: [0xe8e6dc, 0xdcdcd4, 0xf0e8d8, 0xd4dcd8], trims: [0xf8f6ee, 0xe8784c, 0x3f9a9a, 0xf0b440, 0x5a8ab8] }], [2100, { walls: [0xf4f4ee, 0xe8ece8, 0xf0ece0], trims: [0xffffff, 0xc89a62, 0x5a7a7c] }]],
+      metal: [[1986, { walls: [0xf0f2ee, 0xc8dcdc, 0xf0c060], trims: [0xffffff, 0xe8784c, 0x3f8f96] }], [2100, { walls: [0xe8eeec, 0xb8d4d2, 0x9cc4c0, 0xf0ece0], trims: [0xffffff, 0xd0a26c, 0x5a7a7c] }]],
+      glass: [[1986, { walls: [0x8fc4c8, 0x7ab0b8], trims: [0xffffff, 0xe8e8e0] }], [2100, { walls: [0xb4e0dc, 0xa0d4d4, 0xc4e4e4, 0x9cd0c4, 0xacd4e4], trims: [0xffffff, 0xf4f4ec, 0xd8b07c] }]],
+    },
+    doors: { "6,-11,0": -1 },
+    gone: ["nhcFront", "nhcSign"], gardens: true, leaves: true,
+  },
 };
 
 // The types that stand once at most on a block.
-export const HY_ONCE = ["cinema", "bank", "market", "church", "hall", "tavern", "clinic", "playhouse", "signhouse", "automat", "grandhotel", "departmentstore", "theatretower", "assochall", "lanternbank", "civichall", "banquethall", "railhotel", "ticketoffice", "concourse", "stationtavern", "dinercar", "freighthouse", "fairpavilion", "radiohouse", "powerhouse", "starlite", "skyhotel", "clubhouse", "motorhall"];
+export const HY_ONCE = ["cinema", "bank", "market", "church", "hall", "tavern", "clinic", "playhouse", "signhouse", "automat", "grandhotel", "departmentstore", "theatretower", "assochall", "lanternbank", "civichall", "banquethall", "railhotel", "ticketoffice", "concourse", "stationtavern", "dinercar", "freighthouse", "fairpavilion", "radiohouse", "powerhouse", "starlite", "skyhotel", "clubhouse", "motorhall", "fishmarket", "shellhall", "coldstore", "shadehotel", "capsuletower"];
 // The trims of the types whose trim is most of what shows: an iron front is painted all over, and a church's or a hall's is its stone.
 export const HY_TRIMS: Record<string, number[]> = {
   ironfront: [0xe8dcc0, 0xc8bc9c, 0x35524a, 0x5e7a6e, 0x7a4232, 0x4a5a62, 0xb9a47c, 0x8a9aa0], church: [0xe0d6bc, 0xcac0a8], hall: [0xe0d6bc, 0xcfc4a8, 0xd8ccb0],
@@ -336,6 +391,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   stoopshop: { set: [0.6, 1.4], floors: 4 },
   mansardrow: { set: [0.9, 2], floors: 3 }, romanesquehouse: { set: [1, 2.4], floors: 3 }, porterrow: { set: [0.8, 0.8], floors: 2 }, signalcottage: { set: [1.8, 3.2], floors: 2 }, zincinfill: { set: [0.4, 1.2], floors: 4 },
   stepgable: { set: [0.8, 1.8], floors: 3 }, jazzrow: { set: [0.6, 1.6], floors: 3 }, streamhouse: { set: [0.8, 2.2], floors: 2 }, studiohouse: { set: [0.6, 1.4], floors: 3 }, mews: { set: [1, 2.6], floors: 2 }, crestinfill: { set: [0.4, 1.2], floors: 4 },
+  limehouse: { set: [0.4, 1.4], floors: 2 }, galleryhouse: { set: [1, 2.6], floors: 2 }, tilerow: { set: [0.4, 1], floors: 3 }, patiohouse: { set: [1.2, 3], floors: 1 }, slimgreen: { set: [0.4, 1.4], floors: 3 },
   marina: { set: [0.55, 1], floors: 2 }, stuccobox: { set: [0.4, 1], floors: 3 }, infill: { set: [0.4, 1], floors: 3 },
 };
 

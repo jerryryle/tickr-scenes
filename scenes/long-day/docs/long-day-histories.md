@@ -130,3 +130,20 @@ Empire Point is a brickmakers' town that held a fair of electric light and has c
 One part of the town has builders of its own. **The fairground** of the Exposition lies between two of the parks. Its land was sold in
 large plots once the fair was planned, and 302 of the 409 buildings there date from 1925 or later. Few of the
 tiled exhibition halls are left: the whole city has 11, of which 6 are on the fairground.
+
+## New Harbor City
+
+New Harbor City is a fishing village that lost its harbour to silt, dug another, and later made its builders pay for land in leaves.
+
+| Years | What happened | What it left |
+|---|---|---|
+| 1871 to 1888 | A fishing village on an estuary builds in lime burnt from oyster shells and paints its walls with leftover boat paint. | 61 buildings, in white, pink, sea green, yellow and aqua. |
+| 1889 to 1935 | The Shade Law asks every shop to shade the street before it. | 1664 buildings. The city's 763 arcaded and galleried shops follow the law's form, and some were built after it. |
+| 1936 to 1965 | The old harbour has silted up. The Harbor Board digs a new one between 1934 and 1948, gives the city its name, and lets offices rise. | 848 buildings, the tallest of 13 storeys: white walls behind sun screens, pierced blocks and folded roofs. |
+| 1966 to 1985 | The Board houses its workers. | 218 buildings: planted terraces, long gallery slabs and stacked capsules. |
+| 1986 to 2009 | The Green Cover Law makes a new building give back in leaves the ground it covers, and lets it rise higher for them. | 875 buildings, the tallest of 21 storeys, with gardens cut into them and planted roofs. |
+| 2010 on | Tall timber frames are allowed. | 464 buildings, with honey-coloured frames among the pale glass. |
+
+One part of the town has builders of its own. **The old harbour**, in the middle of town, kept its small lots when the ships left. A new
+building on one old lot takes an old house's form there, and only joined lots take a modern type. 295 of its 619
+buildings date from before 1936. The streets beside the works have cold stores, sail lofts and workshops of their own.

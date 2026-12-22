@@ -78,23 +78,40 @@ function hyShopShare(plan: CityPlan, street: string) {
 }
 
 interface HyLot { a0: number; a1: number; year: number; run: number }   // `run`: whose project it is; the lots one builder built together share it
-interface HyFront { side: number; zone: HyZone; lo: number; hi: number; ends: [Flank, Flank]; depth: number }
+interface HyFront { side: number; zone: HyZone; lo: number; hi: number; ends: [Flank, Flank]; depth: number; mid?: number }   // (`mid`: where a truck stopped there has its back, 25 on a square block)
 
-// Whether a block is one the history fills: a square block of houses, shops or offices, but the town's plaza, those with a site (a dock, a
-// stand, a garage) and those with a building of the city's own (`keep`).
+// What goes from a block that is not square with its old buildings. Its ground, its site and the city's own pieces stay.
+export const HY_CLEARED = ["bldg", "doorSpot", "lotBuilding", "garden", "housePath", "shed", "carPark", "planter", "tree", "conifer", "close", "closeHouse"];
+// Whether a block is one the history fills: a block of houses, shops or offices, but the town's plaza and those with a building of the city's own
+// (`keep`). A square block with a site (a dock, a stand, a garage) is left as it is. One of another shape is built up round its site.
 export function streetBlock(plan: CityPlan, B: CBlock, has: { k: string }[], keep: string[] = []) {
   const d = plan.district(B.kx, B.kz);
-  return B.square && B.id !== plan.plaza && !has.some((r) => r.k === "plaza" || keep.includes(r.k)) && siteLayout(plan, B.kx, B.kz).kind === "kerb" && (d === "residential" || d === "commercial" || d === "downtown");
+  if (B.water || B.park || B.id === plan.plaza || has.some((r) => r.k === "plaza" || keep.includes(r.k)) || !(d === "residential" || d === "commercial" || d === "downtown")) return false;
+  const site = siteLayout(plan, B.kx, B.kz).kind;
+  return site === "kerb" || (!B.square && !!B.anchor && site !== "interchange");
 }
-// The buildings of a block, and what else stands on it, as recipes (without their block's frame).
+// Each building's outline seen from above, on a block that is not square: its corners in the world.
+type HyQuad = [number, number][];
+const hyApart = (p: HyQuad, q: HyQuad, gap: number) => [p, q].some((P) => P.some(([ax, az], i) => {
+  const [bx, bz] = P[(i + 1) % P.length], l = Math.hypot(bx - ax, bz - az) || 1, nx = (bz - az) / l, nz = -(bx - ax) / l, on = (R: HyQuad) => R.map(([x, z]) => x * nx + z * nz), A = on(p), C = on(q);
+  return Math.max(...A) + gap <= Math.min(...C) || Math.max(...C) + gap <= Math.min(...A);
+}));
+const hyIn = (p: HyQuad, x: number, z: number) => { let on = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) on = !on; return on; };
+const hyEdge = (p: HyQuad, x: number, z: number) => Math.min(...p.map(([ax, az], i) => { const [bx, bz] = p[(i + 1) % p.length], dx = bx - ax, dz = bz - az, t = hyClamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(ax + dx * t - x, az + dz * t - z); }));
+
+// The buildings of a block, and what else stands on it, as recipes (without their block's frame, but where they carry one of their own: a
+// building on a block that is not square stands in the frame of its street, as on side 0 of a square one).
 export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
   const T = TOWNS[plan.file!.id], tract = hyTract(plan, T, B), district = plan.district(B.kx, B.kz), fac = facilityAt(plan, B.kx, B.kz);
   const rnd = mulberry32(Math.floor(hash2(B.kx, B.kz, plan.seed, 820) * 2 ** 31)), core = plan.downtownHeight(B.kx, B.kz), far = plan.coreDistance(B.kx, B.kz);
   const burnt = T.fire && Math.hypot(B.cx - T.fire.at[0], B.cz - T.fire.at[1]) < T.fire.r * BLOCK ? T.fire.year : 0;
   const share = B.sides.map((f) => hyShopShare(plan, plan.graph.streets[f >> 1].name));
   // The two fronts that run the block's full length: on the busier streets where there are shops, else as the tract was platted.
-  const pair: 0 | 1 = district === "residential" ? tract.face : share[0] + share[1] >= share[2] + share[3] ? 0 : 1;
-  const main = pair === 0 ? [0, 1] : [2, 3], cross = pair === 0 ? [2, 3] : [0, 1];
+  const G = plan.graph, free = !B.square, dirs = free ? B.sides.map((f) => (Math.round(G.facePt(f, 0, 0).h / (Math.PI / 2)) & 1) as 0 | 1) : ([0, 0, 1, 1] as const);   // (which way each side runs: 0 east-west, 1 north-south)
+  const count = (k: 0 | 1) => dirs.filter((q) => q === k).length, shop = (k: 0 | 1) => share.reduce((t, v, i) => t + (dirs[i] === k ? v : 0), 0) / Math.max(1, count(k));
+  // (A long block's main fronts are its long sides.)
+  const pair: 0 | 1 = free && count(0) !== count(1) ? (count(0) > count(1) ? 0 : 1) : district === "residential" ? tract.face : shop(0) >= shop(1) ? 0 : 1;
+  const main = dirs.flatMap((k, i) => (k === pair ? [i] : [])), cross = dirs.flatMap((k, i) => (k !== pair ? [i] : []));
   const zoneOf = (side: number): HyZone => {
     if (district === "downtown") return T.through !== undefined && cross.includes(side) && core < 0.7 ? "backstreet" : "downtown";
     if (district === "commercial") return main.includes(side) || far < 2 ? "shops" : "backstreet";
@@ -104,10 +121,13 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
   const near = plan.graph.blocks.filter((q) => q.inCity && q !== B && Math.hypot(q.cx - B.cx, q.cz - B.cz) < 1.6 * BLOCK), industry = near.filter((q) => plan.district(q.kx, q.kz) === "industrial").length, works = industry >= near.length / 2;
   // Who builds here besides the town at large: a quarter's own people, or the trades beside the works.
   const quarter = T.quarter?.at(B.cx, B.cz) ? T.quarter : undefined, local = quarter ?? (T.beside && industry >= near.length * T.beside.near ? T.beside : undefined);
-  const out: Recipe[] = [], built: Building[] = []; let lastWall = -1; const stood = new Set<string>();   // (`stood`: the types it has)
+  const out: Recipe[] = [], built: Building[] = []; let lastWall = -1, lost = 0; const stood = new Set<string>();   // (`stood`: the types it has)
   const rectOf = (b: Pick<Building, "side" | "a0" | "a1" | "n0" | "d">) => frontRect(b.side, b.a0, b.a1, 0, b.n0 + b.d);
   // A side's lots back on to the other's: a block of towers or shops may use its whole depth, and then
   // has no lots on its cross streets.
+  const quads: HyQuad[] = [], site = free ? siteLayout(plan, B.kx, B.kz) : null;
+  if (site && site.kind !== "kerb" && B.anchor) { const { face, delta } = B.anchor; quads.push(([[8.5, -0.5], [51.5, -0.5], [51.5, 42.5], [8.5, 42.5]] as const).map(([a, n]) => onFace(face, a + delta, n))); }
+  if (free) { freeFronts(); return finish(); }
   const through = district === "downtown" ? rnd() < (T.through ?? 0.75) : district === "commercial" ? rnd() < 0.3 : false;
   const fronts: HyFront[] = main.map((side) => ({ side, zone: zoneOf(side), lo: 9.4, hi: 50.6, ends: ["street", "street"], depth: through ? 20 : zoneOf(side) === "houses" || zoneOf(side) === "flats" ? tract.depth : 14.6 }));
   for (const f of fronts) built.push(...buildFront(f));
@@ -123,22 +143,77 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     }
     built.push(...(hi - lo > 5 ? buildFront({ side, zone: zoneOf(side), lo, hi, ends: ["gap", "gap"], depth }) : []));
   }
-  // Where each front's door for a delivery is: the one nearest the back of a truck at the kerb. It is one the crews can
-  // go in at, and a business that takes pallets (facilities.ts wideDoor) has wide service doors there.
-  const deliveries = [0, 1, 2, 3].map((side) => built.filter((q) => q.side === side && q.type !== "yard" && q.type !== "parkinglot").sort((p, q) => Math.abs(p.door - 25) - Math.abs(q.door - 25))[0]);
-  if (T.entries) for (const b of deliveries) if (b) {
-    if (fac && wideDoor(fac)) { delete b.entry; if (BUILDING_TYPES[b.type].entries?.some((q) => q.e[1] === SHUTTER)) { b.entry = [ENTRY.flush, SHUTTER]; if (!entryFits(b)) delete b.entry; } }
-    else if (b.entry?.[0] === ENTRY.side) entrance(b, true);
+  return finish();
+
+  // ---- a block that is not square -----------------------------------------------------------------
+  function onFace(f: number, a: number, n: number): [number, number] { const p = G.facePt(f, a, n); return [p.x, p.z]; }
+  // (A point in a face's frame, past the street's ends too.)
+  function toFace(f: number, x: number, z: number): [number, number] { const o = G.facePt(f, 0, 0), c = Math.cos(o.h), s = Math.sin(o.h), dx = x - o.x, dz = z - o.z; return [dx * c - dz * s, dx * s + dz * c]; }
+  function quadOf(side: number, a0: number, a1: number, n0: number, n1: number): HyQuad { const f = B.sides[side]; return [onFace(f, a0, n0), onFace(f, a1, n0), onFace(f, a1, n1), onFace(f, a0, n1)]; }
+  // Its main fronts first and the others between them, as on a square block, but each front ends where its own corners leave room: a
+  // corner's building keeps 0.4 m back from the other street all along its side.
+  function freeFronts() {
+    const N = B.faces.length;
+    for (const list of [main, cross]) for (const side of list) {
+      const f = B.sides[side], L = G.faceLen(f), home = district === "residential", want = list === main ? (home ? tract.depth : 14.6) : home ? Math.min(11.5, tract.depth) : 13;
+      let depth = want; const from = built.length;
+      // (No deeper than half of the block there, which the front behind shares.)
+      if (list === main) { let n = 2; while (n < 60 && hyIn(B.poly, ...onFace(f, L / 2, n))) n += 0.5; depth = Math.min(want, n / 2 - 0.6); }
+      const end = (k: 0 | 1): [number, Flank] => {   // (its end at a = 0 or L: how far along it reaches, and what it meets)
+        const g = B.faces[(B.faces.indexOf(f) + (k ? 1 : N - 1)) % N], turn = Math.abs(Math.atan2(Math.sin(G.facePt(g, 0, 0).h - G.facePt(f, 0, 0).h), Math.cos(G.facePt(g, 0, 0).h - G.facePt(f, 0, 0).h)));
+        if (turn < 0.4) return [k ? L - 0.12 : 0.12, "party"];   // (the street runs on past a side street opposite)
+        const at = [0.4, depth + 1.5].map((n) => { const p = toFace(g, ...onFace(f, 0, n))[1], q = toFace(g, ...onFace(f, 1, n))[1]; return (0.4 - p) / (q - p); });
+        return [k ? Math.min(...at) : Math.max(...at), "street"];
+      };
+      let [[lo, e0], [hi, e1]] = [end(0), end(1)];
+      for (const q of quads) {
+        const p = q.map(([x, z]) => toFace(f, x, z)), a0 = Math.min(...p.map((v) => v[0])), a1 = Math.max(...p.map((v) => v[0]));
+        if (Math.min(...p.map((v) => v[1])) >= depth + 1.5 || a1 <= lo || a0 >= hi) continue;
+        if (a0 + a1 < lo + hi) { lo = a1 + (e0 === "party" ? 0.02 : 1); if (e0 === "street") e0 = "gap"; } else { hi = a0 - (e1 === "party" ? 0.02 : 1); if (e1 === "street") e1 = "gap"; }
+      }
+      if (hi - lo < 5) continue;
+      for (const b of buildFront({ side, zone: zoneOf(side), lo, hi, ends: [e0, e1], depth, mid: middle(side) })) {
+        // (No building is so deep that it meets another front's.)
+        const least = BUILDING_TYPES[b.type].depth[0], d = [0, 0.5, 1, 1.5, 2, 3, 4, 5].map((k) => hyCm(b.d - k)).find((v) => v >= Math.min(least, b.d) - 0.01 && quads.every((q) => hyApart(q, quadOf(side, b.a0, b.a1, b.n0, b.n0 + v), -0.03)));
+        if (d === undefined) { lost++; continue; }
+        b.d = d; built.push(b);
+      }
+      for (const b of built.slice(from)) quads.push(quadOf(b.side, b.a0, b.a1, b.n0, b.n0 + b.d));
+    }
   }
-  for (const b of built) out.push({ k: "bldg", ...b });
-  for (let side = 0; side < 4; side++) {
-    const b = deliveries[side];
-    if (b) out.push(b.entry ? spotOf(b) : { k: "doorSpot", side, a: b.door, n: b.n0 });
+  function middle(side: number) { if (!free) return 25; const f = B.sides[side]; return (G.faceA0(f) + G.faceA1(f)) / 2 - 5; }
+  // Trees in what the buildings leave open in the middle.
+  function freeYard() {
+    const xs = B.poly.map((p) => p[0]), zs = B.poly.map((p) => p[1]), [ox, oz] = [B.cx, B.cz].map((v) => Math.floor(v / BLOCK) * BLOCK), put: number[][] = [];
+    for (let i = 0; i < 90 && put.length < B.area / 420; i++) {
+      const x = hyLerp(Math.min(...xs), Math.max(...xs), rnd()), z = hyLerp(Math.min(...zs), Math.max(...zs), rnd());
+      if (!hyIn(B.poly, x, z) || hyEdge(B.poly, x, z) < 4 || quads.some((q) => hyIn(q, x, z) || hyEdge(q, x, z) < 2.3) || put.some((q) => Math.hypot(q[0] - x, q[1] - z) < 4.5)) continue;
+      put.push([x, z]); out.push({ k: "tree", x: hyCm(x - ox), z: hyCm(z - oz), h: hyCm(hyLerp(5, 8, rnd())), r: hyCm(hyLerp(1.4, 2.1, rnd())), kind: 0, g: Math.floor(rnd() * plan.style.trees.greens.length) });
+    }
   }
-  const paved = district !== "residential";
-  out.unshift({ k: "asphalt" }, { k: "paving", rect: [18, 18, 60, 60], c: paved ? "pavers" : "grass" });
-  yardOf();
-  return out;
+
+  function finish(): Recipe[] {
+    // Where each front's door for a delivery is: the one nearest the back of a truck at the kerb. It is one the crews can
+    // go in at, and a business that takes pallets (facilities.ts wideDoor) has wide service doors there.
+    const deliveries = B.sides.map((_, side) => built.filter((q) => q.side === side && q.type !== "yard" && q.type !== "parkinglot").sort((p, q) => Math.abs(p.door - middle(side)) - Math.abs(q.door - middle(side)))[0]);
+    if (T.entries) for (const b of deliveries) if (b) {
+      if (fac && wideDoor(fac)) { delete b.entry; if (BUILDING_TYPES[b.type].entries?.some((q) => q.e[1] === SHUTTER)) { b.entry = [ENTRY.flush, SHUTTER]; if (!entryFits(b)) delete b.entry; } }
+      else if (b.entry?.[0] === ENTRY.side) entrance(b, true);
+    }
+    for (const b of built) out.push(free ? { k: "bldg", at: frameOf(b.side), ...b, side: 0 } : { k: "bldg", ...b });
+    for (let side = 0; side < deliveries.length; side++) {
+      const b = deliveries[side];
+      if (b) b.door = hyCm(b.door + (T.doors?.[`${B.kx},${B.kz},${side}`] ?? 0));
+      if (b) out.push(b.entry ? spotOf(b) : { k: "doorSpot", side, a: b.door, n: b.n0 });
+    }
+    if (free) { freeYard(); if (lost) console.log(`block ${B.cx.toFixed(0)}, ${B.cz.toFixed(0)}: no room for ${lost} buildings`); return out; }
+    const paved = district !== "residential";
+    out.unshift({ k: "asphalt" }, { k: "paving", rect: [18, 18, 60, 60], c: paved ? "pavers" : "grass" });
+    yardOf();
+    return out;
+  }
+  // The frame in which a square block's side 0 lies on a side of this one.
+  function frameOf(side: number): [number, number, number] { const f = B.sides[side], [x, z] = onFace(f, -9, -18); return [hyCm(x), hyCm(z), Math.round(G.facePt(f, 0, 0).h * 1e6) / 1e6]; }
 
   // A front's lots from its first platting to today, and a building on each.
   function buildFront(F: HyFront): Building[] {
@@ -195,7 +270,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
 
   // A new building on a lot: a type its zone admits that was being built that year on a lot of that size.
   function building(F: HyFront, L: HyLot, corner: boolean, only = "", run = false): Building {
-    const zone = F.zone, w = L.a1 - L.a0, home = zone === "houses" || zone === "flats", mix = local && !only && rnd() < (home ? local.part.houses : local.part.shops) ? local.mix : T.mix[zone], limit = (quarter?.high ?? T.high ?? hyHeight)(zone, L.year, core);
+    const zone = F.zone, w = L.a1 - L.a0, home = zone === "houses" || zone === "flats", mix = local && !only && rnd() < (home ? local.part.houses : local.part.shops) ? (home && local.homes) || local.mix : T.mix[zone], limit = (quarter?.high ?? T.high ?? hyHeight)(zone, L.year, core);
     const setbackMax = F.depth + (zone === "houses" || zone === "flats" ? tract.setback : 0.4);
     let list: [string, number][] = [];
     for (let slack = 0; !list.length && slack < 60; slack += 6) for (const [type, weight] of Object.entries(only ? { [only]: 1 } : mix)) {
@@ -205,7 +280,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
       // (A picture house or a bank stands once in a while on a street, not twice on a block, and no builder repeats one along it.)
       if (HY_ONCE.includes(type) && (stood.has(T.often?.includes(type) ? type + F.side : type) || run)) continue;
       if (type === "church" && hash2(B.kx, B.kz, plan.seed, 842) > 0.35) continue;   // (a parish has several blocks)
-      const fit = (T.trades?.[fac!] ?? hyFacType(fac)) === type && Math.abs((L.a0 + L.a1) / 2 - 25) < 9 ? 12 : 1;
+      const fit = (T.trades?.[fac!] ?? hyFacType(fac)) === type && Math.abs((L.a0 + L.a1) / 2 - (F.mid ?? 25)) < 9 ? 12 : 1;
       list.push([type, weight * fit]);
     }
     if (!list.length) list = [[Object.keys(mix).find((t) => BUILDING_TYPES[t]) ?? Object.keys(BUILDING_TYPES)[0], 1]];

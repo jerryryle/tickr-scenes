@@ -3,18 +3,17 @@
 // src/city-metro/new-harbor-city-dress.ts draws each piece.
 import { dresser } from "./kit.ts";
 import type { DressBlock } from "./kit.ts";
-import { BLADE_A } from "../../src/citykit.ts";
 import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockUsedBays } from "../../src/facilities.ts";
 import type { DockLayout } from "../../src/facilities.ts";
-import { BAY } from "../../src/facade.ts";
 import { seedOf } from "../../src/contents.ts";
 import type { Recipe } from "../../src/contents.ts";
-import { BLOCK, CURB_H } from "../../src/grid.ts";
+import { BLOCK } from "../../src/grid.ts";
 import { inGateCorridor } from "../../src/outskirts.ts";
 import { frameApply } from "../../src/placed.ts";
 import { hash2 } from "../../src/rng.ts";
 import { GARAGE_H } from "../../src/route.ts";
 import { frontPt } from "../../src/shapes.ts";
+import { HY_CLEARED, historyOf, streetBlock } from "../streethistory.ts";
 
 const D = await dresser("metro-new-harbor-city");
 const cm = (v: number) => Math.round(v * 100) / 100;
@@ -22,50 +21,20 @@ const at = (r: Recipe) => r.at as [number, number, number];
 const local = (p: number[], u: number, v: number) => frameApply({ ox: p[0], oz: p[1], rot: p[2] }, u, v);
 
 // ---- buildings ----------------------------------------------------------------------------------
-// What a grid block's building wears is a recipe of its own over the stock one. It needs the sides that face a
-// street, and the kerb doors and the blade signs' posts on them. (A side's corners run as facadeBox's do, and
-// u along it from the first.)
-const corner = ([x0, z0, x1, z1]: number[], f: number) => { const c = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]]; return [c[f], c[(f + 1) % 4]]; };
-type Door = { side: number; a: number; n: number; half: number; y?: number } | null;
-const kerbDoorsOf = (b: DressBlock) => ((D.file.blocks[D.blocks.indexOf(b)] as any).doors ?? []) as Door[];
-function fronts(b: DressBlock, r: Recipe, reach: number) {
-  const R = r.rect as number[], f = [60 - R[3], 60 - R[2], R[1] - 18, R[0] - 18].flatMap((gap, i) => gap < reach ? [i] : []), d: number[] = [], posts: number[] = [];
-  const on = (x: number, z: number, near: number, put: (side: number, u: number) => void) => {
-    for (const side of f) { const [[ax, az], [bx, bz]] = corner(R, side), L = Math.hypot(bx - ax, bz - az), u = ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L, o = Math.abs((x - ax) * (bz - az) - (z - az) * (bx - ax)) / L; if (o < near && u > -0.5 && u < L + 0.5) put(side, cm(u)); }
-  };
-  for (const q of kerbDoorsOf(b)) if (q && !q.y) on(...frontPt(q.side, q.a, q.n), 0.5, (side, u) => d.push(side, u, q.half));
-  if (b.recipes.some((q) => q.k === "bladeSigns")) for (let side = 0; side < 4; side++) on(...frontPt(side, BLADE_A, -0.25), 2.6, (g, u) => posts.push(g, u));
-  return { f, d, ...(posts.length ? { b: posts } : {}) };
-}
-// (The planted awnings take the place of the stock awnings and of the signs over a tower's door. A building
-// keeps its seed, so the rest of it stays as it was.)
-D.edit((r) => { for (const f of ["awning", "sign"]) if (r[f] !== undefined) { r.s ??= seedOf(r); delete r[f]; } });
-// (A house whose cornice would share the plane of its door light's back stands 1 cm further back: test/coplanar.ts.)
-let back = 0;
-for (const b of D.blocks) for (const r of b.recipes) if (r.k === "lotBuilding" && r.use === "house") for (const q of kerbDoorsOf(b)) if (q) {
-  const R = r.rect as number[], [ox, oz, rot] = at(r), p = D.G.facePt(b.b.sides[q.side], q.a, q.n), x = p.x - ox, z = p.z - oz, u = Math.cos(rot) * x - Math.sin(rot) * z, w = Math.sin(rot) * x + Math.cos(rot) * z;
-  if (u > R[0] && u < R[2] && Math.abs(w - 0.005 - R[1]) < 0.002) { r.s ??= seedOf(r); r.rect = [R[0], cm(R[1] + 0.01), R[2], R[3]]; back++; }
-}
-console.log(`${back} houses set back 1 cm`);
+// The houses, shops and offices are those of the streets' history, put up here so that what stands on the streets is placed among them. make streets
+// ARGS=metro-new-harbor-city comes after this: it puts up the same ones and hangs their awnings, lanterns and signs.
+const originOf = (b: DressBlock): [number, number, number] => [Math.floor(b.x / 60) * 60, Math.floor(b.z / 60) * 60, 0];
+for (const b of D.blocks) if (streetBlock(D.plan, b.b, b.recipes)) b.recipes = [...(b.b.square ? [] : b.recipes.filter((r) => !HY_CLEARED.includes(r.k))), ...historyOf(D.plan, b.b).map((r) => ({ at: originOf(b), ...r })), ...(b.b.square ? b.recipes.filter((r) => r.k === "bladeSigns") : [])];
+D.rebuilt();
+// (The planted awnings take the place of the stock awnings on the buildings that are left. A building keeps its seed, so the rest of it stays as it was.)
+D.edit((r) => { for (const f of ["awning", "sign"]) if (r[f] !== undefined && r.k !== "bldg") { r.s ??= seedOf(r); delete r[f]; } });
 // The places a picture may go, each with the width it has there. The script hangs few of them, further on.
 const TALL = 152 / 3 / 64;   // (new-harbor-city-dress.ts NHC_TALL)
 type PicSite = { x: number; z: number; rot: number; y: number; w: number; block: DressBlock };
-const shopSites: PicSite[] = [], dockSites: PicSite[] = [], garageSites: PicSite[] = [];
-// (A place `out` m before a wall, u m along it from (ax, az), in the frame of recipe r.)
-const picAt = (r: Recipe, [ax, az]: number[], [bx, bz]: number[], u: number, out: number) => {
-  const L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L, o = at(r), [x, z] = local(o, ax + dx * u - dz * out, az + dz * u + dx * out), [qx, qz] = local(o, ax + dx * u - dz * (out + 1), az + dz * u + dx * (out + 1));
-  return { x: cm(x), z: cm(z), rot: Math.atan2(qx - x, qz - z) };
-};
-// (The same before a site's wall, whose frontage a and depth n shapes.ts frontPt gives.)
+const dockSites: PicSite[] = [], garageSites: PicSite[] = [];
+// (A place `out` m before a site's wall, whose frontage a and depth n shapes.ts frontPt gives, in the frame of recipe r.)
 const picOn = (r: Recipe, side: number, a: number, n: number, out: number) => { const [x, z] = local(at(r), ...frontPt(side, a, n - out)), [qx, qz] = local(at(r), ...frontPt(side, a, n - out - 1)); return { x: cm(x), z: cm(z), rot: Math.atan2(qx - x, qz - z) }; };
-// A shop's window: the widest place on its front that is clear of its doors (pairs: middle, half), nearest its middle.
-const windowOf = (L: number, bay: number, doors: number[][]) => {
-  const n = Math.max(1, Math.round(L / bay)), b = L / n;
-  return Array.from({ length: n }, (_, i) => [[0.5, Math.min(1.4, b * 0.43)], [0.24, Math.min(0.9, b * 0.22)], [0.76, Math.min(0.9, b * 0.22)]].map(([k, h]) => ({ u: (i + k) * b, h }))).flat()
-    .filter(({ u, h }) => h >= 0.8 && doors.every(([m, q]) => Math.abs(u - m) > q + h + 0.15)).sort((p, q) => q.h - p.h || Math.abs(p.u - L / 2) - Math.abs(q.u - L / 2))[0];
-};
-D.blocks.forEach((b, i) => {
-  let n = 0;
+D.blocks.forEach((b) => {
   for (const r of [...b.recipes]) {
     if (r.k === "garage") {
       D.addToBlock(b.id, "nhcRoof", at(r), { side: r.side });
@@ -77,22 +46,10 @@ D.blocks.forEach((b, i) => {
       const j = shut.sort((p, q) => Math.abs(p - used[0]) - Math.abs(q - used[0]))[0];
       if (j !== undefined) dockSites.push({ ...picOn(r, L.side, L.bays[j], L.wall, 0.128), y: cm(DOCK_PLATFORM + dockDoorH(L) / 2 - w * TALL / 2), w: cm(w), block: b });
     }
-    if (r.k === "lotBuilding" && r.use === "shop") {
-      const [x0, z0, x1] = r.rect as number[], L = x1 - x0, m = Math.max(1, Math.round(L / BAY)), p = windowOf(L, BAY, [[m > 1 ? L - L * Math.round(m / 2) / m : L / 2, 0.8]]);
-      if (p) shopSites.push({ ...picAt(r, [x1, z0], [x0, z0], p.u, 0.07), y: cm(CURB_H + 0.85), w: cm(p.h * 2), block: b });
-    }
-    const floors = r.floors as number, top = r.k === "shop" ? 4.2 + 3.4 * (floors - 1) : r.k === "court" ? 3.4 + 3.2 * (floors - 1) : r.k === "podiumTower" ? 5 + 3.6 * ((r.pod as number) - 1) : 0;
-    if (!top) continue;
-    const { d, ...F } = fronts(b, r, r.k === "court" ? 3 : 0.7);
-    if (!F.f.length) continue;
-    D.addToBlock(b.id, "nhcFront", at(r), { rect: r.rect, top: cm(top + CURB_H), ...F, v: (i * 7 + n * 5) % 60 }); n++;
-    if (r.k !== "shop") continue;
-    const side = F.f[0], [p0, p1] = corner(r.rect as number[], side), doors: number[][] = [];
-    for (let k = 0; k < d.length; k += 3) if (d[k] === side) doors.push([d[k + 1], d[k + 2]]);
-    const p = windowOf(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), 3.4, doors);
-    if (p) shopSites.push({ ...picAt(r, p0, p1, p.u, 0.07), y: cm(CURB_H + 0.85), w: cm(p.h * 2), block: b });
   }
 });
+// (Where the shops are.)
+const shops = D.blocks.flatMap((b) => b.recipes.filter((r) => r.k === "bldg" && r.shop).map((r) => local(at(r), ...frontPt(r.side as number, ((r.a0 as number) + (r.a1 as number)) / 2, 0))));
 
 // ---- the gondola lines --------------------------------------------------------------------------
 // Each runs along one side of a straight stretch of the streets the truck drives most, over the pavement,
@@ -237,17 +194,17 @@ console.log(`${lilies.length} lilies, ${grown} glasshouses and glass trees in ${
 
 // ---- pictures -----------------------------------------------------------------------------------
 // There are twelve, and no two alike hang within APART of each other: a place with none left to it goes without, and
-// so does a shop within NEXT of another picture. Glass cases come first (two pictures each), on the busiest
-// pavements, then docks, garages and shops, those the truck is most often near before the others.
-const APART = 150, NEXT = 26, hung: { x: number; z: number; v: number }[] = [];
+// so does one near another picture. Glass cases come first (two pictures each), on the busiest
+// pavements, then docks and garages, those the truck is most often near before the others.
+const APART = 150, hung: { x: number; z: number; v: number }[] = [];
 const freeAt = (x: number, z: number) => { const l = hung.filter((q) => Math.hypot(q.x - x, q.z - z) < APART); return Array.from({ length: 12 }, (_, v) => v).filter((v) => !l.some((q) => q.v === v)); };
 // (Of those, the one whose nearest like is furthest away.)
 const likePic = (x: number, z: number, l: number[]) => { const far = (v: number) => Math.min(900, ...hung.filter((q) => q.v === v).map((q) => Math.hypot(q.x - x, q.z - z))) + D.rand(x, z, v); return l.sort((p, q) => far(q) - far(p))[0]; };
 const standing: number[][] = [];
 for (const [st] of busy) for (const f of [2 * st.id, 2 * st.id + 1]) {
   if (standing.length >= 10) break;
-  const mid = D.onFace(f, st.len / 2), shops = shopSites.filter((q) => Math.hypot(q.x - mid[0], q.z - mid[1]) < 40).length;
-  if (!st.inCity || shops < 3 || standing.some(([x, z]) => Math.hypot(x - mid[0], z - mid[1]) < 260)) continue;
+  const mid = D.onFace(f, st.len / 2), near = shops.filter(([x, z]) => Math.hypot(x - mid[0], z - mid[1]) < 40).length;
+  if (!st.inCity || near < 3 || standing.some(([x, z]) => Math.hypot(x - mid[0], z - mid[1]) < 260)) continue;
   for (const [x, z, rot] of D.kerbSpots(f, { r: 0.66, out: 1.1, max: 1 })) {
     const l = freeAt(x, z).filter((v, _, a) => a.includes((v + 7) % 12)), v = likePic(x, z, l);
     if (v !== undefined) { D.addToStreet(st.id, "nhcCase", [x, z, rot], { v }); standing.push([x, z]); hung.push({ x, z, v }, { x, z, v: (v + 7) % 12 }); }
@@ -263,7 +220,7 @@ const hangAll = (l: PicSite[], next: number) => {
   }
   return `${n} of ${l.length}`;
 };
-console.log(`pictures: ${standing.length} glass cases, docks ${hangAll(dockSites, 60)}, garages ${hangAll(garageSites, 60)}, shops ${hangAll(shopSites, NEXT)}`);
+console.log(`pictures: ${standing.length} glass cases, docks ${hangAll(dockSites, 60)}, garages ${hangAll(garageSites, 60)}`);
 
 // ---- checks -------------------------------------------------------------------------------------
 // Stops the script where a Halo's ring would stand in a building, or a piece over the pavement in a road.

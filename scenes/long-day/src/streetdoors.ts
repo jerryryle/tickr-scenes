@@ -6,7 +6,7 @@ import type { Batch } from "./geom.ts";
 import type { Building } from "./streetbuild.ts";
 import type { KerbDoor } from "./doors.ts";
 import type { DoorWay } from "./doorway.ts";
-import { lookDoor, SHUTTER } from "./doors.ts";
+import { DOOR_BACK, lookDoor, SHUTTER } from "./doors.ts";
 import { fpart } from "./citykit.ts";
 import { CURB_H } from "./grid.ts";
 import { frontPt } from "./shapes.ts";
@@ -59,7 +59,7 @@ export function drawEntry(s: Batch, b: Building, ink: EntryInk = {}) {
   const stone = ink.stone ?? lerpColor(b.wall, 0xc8c0b0, 0.7), wood = ink.wood ?? b.trim, iron = 0x24282a;
   const box = (a0: number, a1: number, y0: number, y1: number, n0: number, n1: number, c: number, faces = "FTLR") => fpart(s, faces, side, a0, a1, y0, y1, n0, n1, c);
   // The door, a little shallower than the one the crews open is drawn over it (doors.ts lookDoor).
-  lookDoor(s, { side, a: D, n: E.n, half: E.half, h: E.h, look: E.look, frame: wood, panel: b.accent } as KerbDoor, top, 0.045);
+  lookDoor(s, { side, a: D, n: E.n, half: E.half, h: E.h, look: E.look, frame: wood, panel: b.accent } as KerbDoor, top, DOOR_BACK);
   // A strip of glass over it.
   const head = E.kind === ENTRY.porch ? 0 : ink.head ?? 0, lit = E.look !== SHUTTER && h(1) < 0.6 && !head, y2 = E.top + (lit ? 0.4 : 0);
   if (lit && E.kind !== ENTRY.recess) { box(D - E.half - 0.087, D + E.half + 0.087, E.top, y2, E.n - 0.015, E.n + 0.01, wood, "FT"); box(D - E.half, D + E.half, E.top + 0.03, y2 - 0.07, E.n - 0.025, E.n - 0.015, 0x2f3c4a, "F"); }

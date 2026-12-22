@@ -128,6 +128,9 @@ export function entranceDoor(s: Batch, d: KerbDoor, foot = 0) {
 //   0 a panel with a window   1 a sheet of glass in a rail   2 a panel with a tall pane   3 a panel with a low light at its head
 //   4 a pair of glass leaves  5 a pair of panelled leaves     6 a shutter that rolls up
 export const DOOR_PAIR = (look = 0) => look === 4 || look === 5, SHUTTER = 6;
+// How far behind the crews' door a building draws its own: past the crews' door's frame by more than a centimetre, since a building turned to its
+// street and its door are each rounded to one.
+export const DOOR_BACK = 0.052;
 // (`y0`: its sill. `back`: how much further back into the wall it is drawn, as the building's own, behind the one the crews open.)
 export function lookDoor(s: Batch, d: KerbDoor, y0: number, back = 0) {
   const { side, a, frame, panel, half: H, h: DH } = d, n = d.n + back, e = back ? 0.012 : 0, two = kerbDoorLeaves(d, false) === 2, W = doorWindow(d, false, false);
