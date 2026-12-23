@@ -254,3 +254,18 @@ The hills between the streets hold 758 more houses of eight kinds. No house stan
 
 Two parts of the town have builders of their own. **The Quays**, round the basin, are where the brick was loaded, with tall warehouses,
 alehouses and gabled shops. The streets beside the works are the brickyards, with bottle kilns, drying sheds and workers' cottages.
+
+## Foundry Falls
+
+Foundry Falls is a foundry city whose roofs and windows are shaped to catch daylight, because a moulder has to see the sand.
+
+| Years | What happened | What it left |
+|---|---|---|
+| 1846 to 1867 | A furnace by the falls casts bells, stoves and lamps. Whitewashed rows and stone villas grow round it. | 171 buildings. |
+| 1868 to 1892 | The great foundries fill the north and east of the city, and their owners build shops and halls with tall arches of glass. | 627 buildings, the largest share of the city. |
+| 1893 to 1911 | Building slows. | 139 buildings. |
+| 1912 to 1933 | The Light Law of 1912 asks a tall building to step back or to open to a court, so that the street keeps its sky. Concrete frames with walls of glass follow. | 392 buildings, the tallest of 8 storeys. |
+| 1934 to 1987 | Shops and houses take up glass block and curved stucco, and later upswept roofs and floors hung in steel frames. | 366 buildings. |
+| 1988 on | Old halls become lofts, and builders bring back the sawtooth roof for houses and shops. | 454 buildings. |
+
+The streets beside the works have builders of their own, with casting halls, sawtooth mills, furnace houses and moulders' cottages.
