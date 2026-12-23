@@ -2,6 +2,7 @@
 // admits, its booms and its fires, and what its builders and painters favoured.
 import { PVI_TALL, PVI_TOWER } from "../src/city-desert/palm-vista-look.ts";
 import type { Material } from "../src/streetbuild.ts";
+import { DGU_MARKS, DGU_ROOM } from "../src/city-desert/dry-gulch-look.ts";
 import { RRK_SPIRES } from "../src/city-desert/red-rock-look.ts";
 
 export type HyZone = "houses" | "flats" | "shops" | "backstreet" | "downtown";
@@ -59,7 +60,7 @@ export interface Town {
   palms?: true;                                  // whether its buildings are hung with Palm Vista's stars, neon words, posters and globe lamps (tools/streetpalms.ts)
   springs?: true;                                // whether its buildings are hung with Saguaro Springs' signs, murals, lanterns, chillies and flowers (tools/streetsprings.ts)
   neon?: true;                                   // whether its buildings are hung with Sun Mesa's neon words, bulbs, roof letters and pictures (tools/streetneon.ts)
-  rock?: true;                                   // whether its buildings are hung with Red Rock's pictures, carved signs and lanterns (tools/streetledges.ts)
+  rock?: true;                                   // whether its buildings are hung with signs and lanterns, and Red Rock's with pictures (tools/streetledges.ts)
   often?: string[];                              // types that may stand on every front of a block, though HY_ONCE has them once on it
 }
 export const TOWNS: Record<string, Town> = {
@@ -537,6 +538,53 @@ export const TOWNS: Record<string, Town> = {
     },
     wide: true, forecourt: [0.4, 1.8], gone: ["tree"], gardens: true, clear: RRK_SPIRES.map(([x, z]) => [x, z, 8.6]), rock: true, often: ["firehall"],
   },
+  "desert-dry-gulch": {
+    entries: true, founded: 1879, growth: 4.5, tract: 3, lots: [8.2, 12], least: 7.2,
+    // (The boards of the first town burned from the assay office to the wash. The Brick Law of 1891 followed.)
+    fire: { at: [-110, 10], r: 3.2, year: 1891 },
+    plots: { downtown: [11, 17], shops: [7.6, 12], backstreet: [12, 17] }, through: 0.1, widest: 40, slim: 0.55, flats: 1.6, masonry: 1,
+    // (Silver built high on the mesa. The Boardwalk Rule of 1965 keeps a shop to two storeys and a hotel under the headframes.)
+    high: (zone, year, core) => {
+      if (zone === "houses") return year < 1912 ? 3 : 2;
+      if (zone === "flats") return year < 1965 ? 3 : 4;
+      if (zone === "shops") return year < 1965 ? 3 : 2;
+      if (zone === "backstreet") return 4;
+      return Math.round(year < 1891 ? 2 + core : year < 1908 ? 3 + 2 * core : year < 1965 ? 3 : 4 + 2 * core);
+    },
+    booms: [
+      { from: 1892, to: 1907, zones: { houses: 0.36, flats: 0.4, shops: 0.5, backstreet: 0.3, downtown: 0.62 }, join: { houses: 0.05, flats: 0.4, shops: 0.24, backstreet: 0.4, downtown: 0.6 } },
+      { from: 1920, to: 1940, zones: { houses: 0.1, flats: 0.06, shops: 0.12, backstreet: 0.14, downtown: 0.05 }, join: { houses: 0.03, flats: 0.3, shops: 0.24, backstreet: 0.3, downtown: 0.4 } },
+      { from: 1946, to: 1964, zones: { houses: 0.24, flats: 0.16, shops: 0.24, backstreet: 0.14, downtown: 0.14 }, join: { houses: 0.06, flats: 0.4, shops: 0.3, backstreet: 0.36, downtown: 0.6 } },
+      { from: 1965, to: 1985, zones: { houses: 0.12, flats: 0.24, shops: 0.22, backstreet: 0.12, downtown: 0.16 }, join: { houses: 0.05, flats: 0.5, shops: 0.36, backstreet: 0.36, downtown: 0.7 } },
+      { from: 1988, to: 2023, zones: { houses: 0.24, flats: 0.26, shops: 0.2, backstreet: 0.22, downtown: 0.24 }, join: { houses: 0.05, flats: 0.5, shops: 0.36, backstreet: 0.36, downtown: 0.7 } },
+    ],
+    rows: 0.006, lone: 0.84,
+    mix: {
+      houses: { minercabin: 11, ironcottage: 11, verandahouse: 12, baronhouse: 7, tankhouse: 8, ranchhouse: 14, gambrelhouse: 9, mineshedhouse: 13, orebinhouse: 7 },
+      flats: { minercabin: 3, ironcottage: 3, verandahouse: 5, baronhouse: 4, tankhouse: 2, ranchhouse: 4, gambrelhouse: 3, mineshedhouse: 4, orebinhouse: 4, bunkhouse: 14, adithomes: 12, galleryhotel: 3, orebinflats: 4 },
+      shops: { strikefront: 14, tinfront: 14, galleryfront: 10, saloon: 7, assayshop: 6, mercantile: 6, waystation: 9, walkshops: 13, shedmarket: 9, livery: 2, silverhotel: 2, silverblock: 3, galleryhotel: 3, mineshall: 1.4 },
+      backstreet: { livery: 10, stampmill: 9, shedmarket: 5, strikefront: 3, waystation: 3, tinfront: 2, bunkhouse: 1.4 },
+      downtown: { strikefront: 2, tinfront: 5, galleryfront: 3, saloon: 3, silverhotel: 12, silverblock: 14, operahouse: 4, mineexchange: 7, galleryhotel: 11, headframeblock: 12, orebinflats: 8, mineshall: 2 },
+    },
+    empty: { houses: ["open", 0.03], flats: ["open", 0.05], shops: ["open", 0.04], backstreet: ["parkinglot", 0.06], downtown: ["open", 0.02] },
+    // (The Rim, on top of the mesa, where the silver barons built and little has been pulled down.)
+    quarter: { at: (x, z) => x > 60 && x < 520 && z > -460 && z < -140, part: { shops: 0.62, houses: 0.6 }, mix: { silverhotel: 12, silverblock: 12, tinfront: 8, operahouse: 5, mineexchange: 6, saloon: 4, galleryfront: 5, headframeblock: 2 } },
+    // (The diggings beside the works: the mills and the miners' cabins.)
+    beside: { near: 0.4, part: { shops: 0.4, houses: 0.4 }, mix: { stampmill: 9, livery: 6, shedmarket: 3, strikefront: 2 }, homes: { minercabin: 8, ironcottage: 8, mineshedhouse: 3 } },
+    accents: [0x8a2f24, 0x2f5f5c, 0xd8a030, 0x33506a, 0x5f6f3a, 0xe0c890, 0x7a3f4a, 0x3f7a78],
+    trades: { hotel: "galleryhotel", bigBox: "mercantile", bar: "saloon", sportsBar: "saloon", restaurant: "galleryfront", diner: "waystation", iceCream: "walkshops", cornerStore: "strikefront", gym: "livery", hardware: "mercantile", autoShop: "livery", dealership: "livery", laundromat: "walkshops", electronicsStore: "shedmarket", grocery: "mercantile", arcade: "saloon", theater: "operahouse", concertHall: "operahouse", school: "mineshall", library: "mineshall", hospital: "mineshall", bank: "mineexchange" },
+    // (Shakes on the first roofs, sheet iron from the railroad, then rust and galvanised steel.)
+    roofs: [[1891, [0x8a7a64, 0x7a6a58, 0x9a8a70]], [1920, [0x8f9694, 0x7a4a38, 0x6a6f6c, 0x9a5a40]], [1965, [0x9a5538, 0x8a7a64, 0x8f9694]], [2100, [0xa05a38, 0xa8aca8, 0x5a5f60, 0x8a4a30]]],
+    paints: {
+      wood: [[1891, { walls: [0xb0a48c, 0xc4b08a, 0x9a8a74, 0xd8c8a0, 0xa89070], trims: [0xe8dcc0, 0x6a4a34, 0x3f5f5a] }], [1945, { walls: [0xe6d8b4, 0x8fa89c, 0xd0a868, 0xa86a4c, 0xb8b8a0, 0x7f94a0, 0xdcc0a0], trims: [0xf4ecd8, 0x6a3428, 0x2f4f4c, 0xf0e2c4] }], [1987, { walls: [0x9a5a3c, 0xb8874c, 0x7a5a44, 0xc8ac7c, 0x8a8a78], trims: [0xf0e4c8, 0x3a3028, 0x2f5f5c, 0xe0b868] }], [2100, { walls: [0x8a6a4c, 0xb08a5c, 0x5f5850, 0xa89a84], trims: [0x2f2c28, 0xb5603a, 0xd8ccb0] }]],
+      brick: [[1912, { walls: [0xa8563c, 0xb86a48, 0x8f4636, 0xc48a5c, 0x9a5a48], trims: [0xe8dcc0, 0x3f5f58, 0x7a3a2c, 0xd0b888] }], [2100, { walls: [0xb0684a, 0x8a4a38, 0xc49468], trims: [0xe8dcc0, 0x3a3a38, 0x2f5f5c] }]],
+      stone: [[2100, { walls: [0xc8b08c, 0xb89c78, 0xd8c4a0, 0xa89880], trims: [0xe8dcc0, 0x6a4a38, 0x3f5f58] }]],
+      stucco: [[2100, { walls: [0xe0cca0, 0xd0a878, 0xc8b898, 0xb8876a], trims: [0x5a4030, 0x2f5f5c, 0xf0e4c8] }]],
+      metal: [[1945, { walls: [0xa8aca4, 0x9a6a4c, 0xb8b4a4, 0x8a9490, 0xc0a888], trims: [0xf0e6cc, 0x7a3428, 0x2f5450] }], [2100, { walls: [0x9a5535, 0xa8aeac, 0x7a4630, 0x5f6666, 0xb87044], trims: [0x2f2c28, 0xd8b070, 0xe4dcc8] }]],
+      glass: [[2100, { walls: [0x7f9a9c, 0x8a9a94], trims: [0x3a3632, 0x9a5535] }]],
+    },
+    wide: true, forecourt: [0.3, 1.4], gone: ["tree"], gardens: true, clear: DGU_MARKS.map(([x, z, , kind]) => [x, z, DGU_ROOM[kind]]), rock: true, often: ["saloon", "mineshall", "operahouse"],
+  },
   "desert-palm-vista": {
     entries: true, founded: 1884, growth: 8, tract: 4, lots: [9.6, 13.6], least: 7.4,
     plots: { downtown: [12.5, 17], shops: [8, 12.5], backstreet: [10, 15] }, through: 0.1, widest: 30, slim: 1, flats: 2.4, masonry: 0.5,
@@ -626,6 +674,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   kitcottage: { set: [1.8, 3.6], floors: 1 }, linerhouse: { set: [1.4, 3.6], floors: 2 }, huthouse: { set: [1.6, 4], floors: 1 }, silvertrailer: { set: [1.8, 4], floors: 1 }, rangehouse: { set: [2, 4.4], floors: 1 }, aframe: { set: [1.6, 4], floors: 2 }, domehouse: { set: [1.6, 4], floors: 1 }, sunroofhouse: { set: [1.4, 3.8], floors: 1 }, boxhouse: { set: [1, 3.4], floors: 2 },
   marina: { set: [0.55, 1], floors: 2 }, stuccobox: { set: [0.4, 1], floors: 3 }, infill: { set: [0.4, 1], floors: 3 },
   quarrycottage: { set: [1.2, 3], floors: 1 }, shingleledge: { set: [1.8, 3.6], floors: 2 }, parkhouse: { set: [1.6, 3.4], floors: 1 }, boulderhouse: { set: [1.8, 3.6], floors: 1 }, prowhouse: { set: [2.4, 4], floors: 2 },
+  minercabin: { set: [1.6, 3.4], floors: 1 }, ironcottage: { set: [1.4, 3], floors: 1 }, verandahouse: { set: [1.2, 2.8], floors: 2 }, baronhouse: { set: [1.6, 3.4], floors: 2 }, tankhouse: { set: [1.6, 3.4], floors: 1 }, ranchhouse: { set: [2, 4], floors: 1 }, gambrelhouse: { set: [1.6, 3.4], floors: 2 }, mineshedhouse: { set: [1.4, 3.6], floors: 1 }, orebinhouse: { set: [1.2, 3], floors: 2 },
   ledgehouse: { set: [1.8, 3.8], floors: 2 }, copperhouse: { set: [1.2, 3], floors: 2 }, gabionhouse: { set: [1.6, 3.4], floors: 1 },
 };
 

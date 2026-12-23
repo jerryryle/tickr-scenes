@@ -1,20 +1,23 @@
-// What Red Rock hangs on its buildings, once those stand (tools/streets.ts): framed pictures of the canyon on plain walls, long signs of carved timber, signs with
+// What Red Rock and Dry Gulch hang on their buildings, once those stand (tools/streets.ts): in Red Rock framed pictures of the canyon on plain walls, long signs of carved timber, signs with
 // an emblem on brackets over the pavement, and copper lanterns by front doors. Each goes where the building has a wall for it and nothing in its way.
 import type { CityFile, CityFileContents } from "../src/cityfile.ts";
 import { rowOf } from "../src/contents.ts";
 import type { Recipe } from "../src/contents.ts";
 import { FACADE, FACADE_KINDS } from "../src/facadetiles.ts";
 import { BLOCK } from "../src/grid.ts";
+import { DGU_BOARDS, DGU_SIGNS } from "../src/city-desert/dry-gulch-look.ts";
 import { RRK_BOARDS, RRK_SIGNS } from "../src/city-desert/red-rock-look.ts";
 import { TOWNS } from "./streettowns.ts";
 import { sfCm, sfFront, streetFronts } from "./streetfronts.ts";
 
 const LEDGED = { picture: 0, board: 1, blade: 2, lantern: 3 };   // (red-rock-dress.ts RRK_HUNG)
+// Each town's kind of piece, its emblems and the colours of its boards, and how many pictures it has (none: it hangs no picture).
+const LEDGE_TOWNS: Record<string, { k: string; signs: number; boards: number[]; pictures: number }> = { "desert-red-rock": { k: "rrkFront", signs: RRK_SIGNS, boards: RRK_BOARDS, pictures: 7 }, "desert-dry-gulch": { k: "dguFront", signs: DGU_SIGNS, boards: DGU_BOARDS, pictures: 0 } };
 const LEDGE_PLAIN: number[] = [FACADE.BLANK, FACADE.VICT_PLAIN];   // (the tiles with no window)
 
 export function streetLedges(F: CityFile, C: CityFileContents) {
-  const { houses, things, shifted, meshOf } = streetFronts(F, C), n = Object.fromEntries(Object.keys(LEDGED).map((k) => [k, 0])) as Record<keyof typeof LEDGED, number>;
-  const hung: { x: number; z: number; k: string; t: number }[] = [], gallery = TOWNS[F.id].quarter!.at, rows = (C.outskirts ?? []).filter((r) => r[0] !== "rrkFront");
+  const K = LEDGE_TOWNS[F.id]; const { houses, things, shifted, meshOf } = streetFronts(F, C), n = Object.fromEntries(Object.keys(LEDGED).map((k) => [k, 0])) as Record<keyof typeof LEDGED, number>;
+  const hung: { x: number; z: number; k: string; t: number }[] = [], gallery = TOWNS[F.id].quarter!.at, rows = (C.outskirts ?? []).filter((r) => r[0] !== K.k);
   let dressed = 0, shops = 0, signed = 0;
   for (const h of houses) {
     const { b } = h; if (!b.floors) continue;
@@ -34,7 +37,7 @@ export function streetLedges(F: CityFile, C: CityFileContents) {
       for (let y = y0; y <= y1; y += 0.2) for (let i = 0; i <= (w - pw) / 0.5; i++) { const u = w / 2 + (i % 2 ? 1 : -1) * ((i + 1) >> 1) * 0.5, o = plain(u - pw / 2, u + pw / 2, y, y + ph); if (o !== null) return { u, y, o }; }
       return null;
     };
-    const sign = b.shop ? look("sign", RRK_SIGNS) + RRK_SIGNS * Math.floor(at(4) * RRK_BOARDS.length) : 0;
+    const sign = b.shop ? look("sign", K.signs) + K.signs * Math.floor(at(4) * K.boards.length) : 0;
     if (b.shop) {
       shops++; let got = false;
       if (at(3) < 0.6) { const s = [4.6, 3.6, 2.8].map((k) => ({ k, s: k < w - 0.5 ? place(k, k * 0.24, 2.7, 5) : null })).find((g) => g.s); if (s?.s) { put("board", s.s.u - s.k / 2, s.s.u + s.k / 2, s.s.y, s.s.y + s.k * 0.24, s.s.o, sign); got = true; } }
@@ -42,18 +45,18 @@ export function streetLedges(F: CityFile, C: CityFileContents) {
         const y = 2.75, e = y + 0.95, o = Math.max(-0.3, most(u - 0.14, u + 0.14, y - 0.05, e + 0.24));
         if (o < 0.1 && Math.abs(wall(u, e + 0.16) - o) < 0.12 && Math.abs(u - du) > half + 0.3 && !posts.some((g) => Math.abs(g - u) < 0.5) && !things.some((t) => Math.abs(uOf(t.x, t.z) - u) < 0.4 + t.r && out(t.x, t.z) < o + 1.7 && out(t.x, t.z) > -1)) { put("blade", u, u, y, e, o, sign); got = true; break; }
       }
-      if (got) { signed++; hung.push({ x, z, k: "sign", t: sign % RRK_SIGNS }); }
+      if (got) { signed++; hung.push({ x, z, k: "sign", t: sign % K.signs }); }
     }
-    if ((b.shop || b.floors > 2 || art) && at(7) < (art ? 0.8 : 0.36) && far("picture", -1) > (art ? 12 : 45)) {
-      const t = look("picture", 7), s = [4.4, 3.4, 2.4].map((k) => ({ k, s: k < w - 0.4 ? place(k, k * 0.56, 0.9, Math.max(1, (b.floors - 1) * 3)) : null })).find((g) => g.s);
-      if (s?.s && !P.some((_, i) => i % 7 === 0 && P[i + 1] < s.s!.u + s.k / 2 + 0.2 && P[i + 2] > s.s!.u - s.k / 2 - 0.2 && P[i + 3] < s.s!.y + s.k * 0.56 + 0.4 && P[i + 4] > s.s!.y - 0.2)) { put("picture", s.s.u - s.k / 2, s.s.u + s.k / 2, s.s.y, s.s.y + s.k * 0.56, s.s.o, t + 7 * Math.floor(at(8) * 14)); hung.push({ x, z, k: "picture", t }); }
+    if (K.pictures && (b.shop || b.floors > 2 || art) && at(7) < (art ? 0.8 : 0.36) && far("picture", -1) > (art ? 12 : 45)) {
+      const t = look("picture", K.pictures), s = [4.4, 3.4, 2.4].map((k) => ({ k, s: k < w - 0.4 ? place(k, k * 0.56, 0.9, Math.max(1, (b.floors - 1) * 3)) : null })).find((g) => g.s);
+      if (s?.s && !P.some((_, i) => i % 7 === 0 && P[i + 1] < s.s!.u + s.k / 2 + 0.2 && P[i + 2] > s.s!.u - s.k / 2 - 0.2 && P[i + 3] < s.s!.y + s.k * 0.56 + 0.4 && P[i + 4] > s.s!.y - 0.2)) { put("picture", s.s.u - s.k / 2, s.s.u + s.k / 2, s.s.y, s.s.y + s.k * 0.56, s.s.o, t + K.pictures * Math.floor(at(8) * 14)); hung.push({ x, z, k: "picture", t }); }
     }
     if (E && at(9) < 0.6) for (const k of at(10) < 0.4 ? [1, -1] : [at(11) < 0.5 ? 1 : -1]) {
       const u = du + k * (half + 0.42); if (u < 0.35 || u > w - 0.35) continue;
       const o = wall(u, 2.1); if (o > -4 && clear(u - 0.25, u + 0.25, 1.8, 2.8, o + 0.05) && Math.abs(wall(u, 2.4) - o) < 0.12) put("lantern", u, u, 2.15, 2.15, o, 0);
     }
     // (It goes in the outskirts list, whose pieces each stand on the ground under them: a slope's blocks have no one height.)
-    if (P.length) { dressed++; rows.push(rowOf({ k: "rrkFront", t: [Math.floor(x / BLOCK), Math.floor(z / BLOCK)], at: [sfCm(x), sfCm(z), Math.round(rot * 1e6) / 1e6], w: sfCm(w), p: P } as Recipe)); }
+    if (P.length) { dressed++; rows.push(rowOf({ k: K.k, t: [Math.floor(x / BLOCK), Math.floor(z / BLOCK)], at: [sfCm(x), sfCm(z), Math.round(rot * 1e6) / 1e6], w: sfCm(w), p: P } as Recipe)); }
   }
   C.outskirts = rows;
   console.log(`${dressed} fronts dressed, ${signed} of ${shops} shops with a sign (${Object.entries(n).map(([k, m]) => `${k} ${m}`).join(", ")}), ${shifted} doors moved`);

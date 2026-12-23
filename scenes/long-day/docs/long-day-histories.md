@@ -217,3 +217,22 @@ They are of eight kinds, and no house stands beside another of its own kind. The
 
 Two parts of the town have builders of their own. **The Gallery**, on both sides of Gallery Street, is where the painters settled, and art
 galleries are the commonest building there. The streets beside the works are the quarry's edge, with stone yards and workers' cottages.
+
+## Dry Gulch
+
+Dry Gulch is a silver town that went from boards to brick in one good decade, and it has patched itself with sheet iron ever since.
+
+| Years | What happened | What it left |
+|---|---|---|
+| 1879 to 1890 | Silver is struck, and board stores and cabins go up in weeks. | 66 buildings. Most of the first town burned. |
+| 1891 to 1907 | A fire clears everything within 3.2 blocks of the assay office. The Brick Law asks for masonry in the shops, and silver money builds hotels, offices and verandas on top of the mesa. | 376 buildings: brick shops under painted tin cornices, saloons and the silver barons' houses. |
+| 1908 to 1945 | The price of silver falls and the mines close one by one. Families settle the flats below in cabins, and in cottages clad in sheet iron. | 546 buildings, most of them small. |
+| 1946 to 1964 | A film company arrives, and builds ranch houses, barns and new false fronts. | 252 buildings, none over 3 storeys. |
+| 1965 to 1987 | The Boardwalk Rule asks every new shop for a covered walk and keeps it to two storeys. | 239 buildings. |
+| 1988 on | Builders take up the shapes of the old mines. | 407 buildings: houses like sheds and ore bins, and offices hung in frames like a headframe. |
+
+The hills between the streets hold 1,238 more houses of eight kinds, among them houses on stilts, tank houses and houses over the mouth
+of an old mine. No house stands beside another of its own kind. They have no year.
+
+Two parts of the town have builders of their own. **The Rim**, on top of the mesa, is where the silver money went, and hotels, brick offices and
+an opera house are common there. The streets beside the works are the diggings, with stamp mills, liveries and miners' cabins.

@@ -14,6 +14,7 @@ import { GCT_DRESS } from "./city-metro/grand-central-dress.ts";
 import { EMP_DRESS } from "./city-metro/empire-point-dress.ts";
 import { MHE_DRESS } from "./city-metro/metropolis-heights-dress.ts";
 import { NHC_DRESS } from "./city-metro/new-harbor-city-dress.ts";
+import { DGU_DRESS } from "./city-desert/dry-gulch-dress.ts";
 import { RRK_DRESS } from "./city-desert/red-rock-dress.ts";
 import { PVI_DRESS } from "./city-desert/palm-vista-dress.ts";
 import { SAG_DRESS } from "./city-desert/saguaro-springs-dress.ts";
@@ -93,6 +94,7 @@ export const CITY_DRESS: Record<string, CityDress> = {
   "desert-palm-vista": PVI_DRESS,
   "desert-saguaro-springs": SAG_DRESS,
   "desert-sun-mesa": SMN_DRESS,
+  "desert-dry-gulch": DGU_DRESS,
   "coastal-seacliff": SCL_DRESS,
   "coastal-fogcrest": FOG_DRESS,
   "coastal-golden-hollow": GOL_DRESS,
