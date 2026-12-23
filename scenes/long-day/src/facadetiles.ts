@@ -13,11 +13,11 @@ export const MURAL_W = 512, MURAL_H = 160, MURAL_COLS = 2, MURAL_BASE = 256;
 export const MURAL_LAMPS = 3;
 export const MURALS = ["canalHeron", "pourer", "koi", "lockKeeper", "nightBarge", "bloom", "skyline",
   "blastFurnace", "highSteel", "rollingMill", "oreTrain", "scrapCrane", "nightShift", "millPortrait", "trussBridge"] as const;
-// Under the murals each city with a dressing of its own has a cell of PANEL_W by PANEL_H pixels for
-// its signs and billboards (src_world/art/panels.ts), PANEL_COLS to a row, in PANEL_CITIES' order. A
-// cell is one picture, or four frames of half its width and height: 0 and 1 along the top, 2 and 3
-// along the bottom. The atlas is full with it: PANEL_ROWS rows bring it to 4096 pixels, the largest
-// texture every board takes.
+// Under the murals each city of PANEL_CITIES, which are in OWN_CITIES' order (citylooks.ts), has a
+// cell of PANEL_W by PANEL_H pixels for its signs and billboards (src_world/art/panels.ts), PANEL_COLS
+// to a row. A cell is one picture, or four frames of half its width and height: 0 and 1 along the top,
+// 2 and 3 along the bottom. The atlas is full with it: PANEL_ROWS rows bring it to 4096 pixels, the
+// largest texture every board takes. Sun Mesa has a dressing and no cell, since all its signs are neon.
 export const PANEL_W = 256, PANEL_H = 152, PANEL_COLS = 4, PANEL_ROWS = 5, PANEL_BASE = 512;
 export const PANEL_TOP = FACADE_TILE_ROWS * FACADE_TILE + Math.ceil(MURALS.length / MURAL_COLS) * MURAL_H;   // px from the atlas's top
 export const PANEL_CITIES = [

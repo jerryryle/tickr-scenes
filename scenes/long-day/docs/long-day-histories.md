@@ -181,3 +181,20 @@ Saguaro Springs is a mud-brick village round hot springs, and a law about earth 
 One part of the town has builders of its own. **The Old Pueblo**, round the first spring, has never been cleared, and the Springs
 Board holds it to two storeys, or to three on a downtown lot. 37 of its 134 buildings date from before 1913, against 703 of 2156
 in the whole town. The streets beside the works have wool stores, workshops and yards.
+
+## Sun Mesa
+
+Sun Mesa is a railway siding that became a highway town, and a rule about being known from the road made its owners compete in the shapes of their buildings.
+
+| Years | What happened | What it left |
+|---|---|---|
+| 1907 to 1925 | A siding on the desert railway. Settlers order cottages as kits from a catalogue, and storekeepers put tall false fronts on low shops. | 102 buildings. |
+| 1926 to 1945 | The highway comes through along 42nd Street in 1926. Cabins, filling stations and shops in sunburst tile go up for motorists, and some shops are built as giant boots and teapots. | 423 buildings, the tallest of 6 storeys: rounded white houses, cabin courts and tile fronts. |
+| 1946 to 1954 | The Army leaves its airfield and sells the metal huts and hangars. Families settle in silver trailers. | 412 buildings: huts turned into houses, shops and workshops. |
+| 1955 to 1970 | A rocket range brings engineers. The Quarter Mile Rule asks every business to be known by its shape from a quarter of a mile away, and sets no height. | 493 buildings, the largest share of the town: rocket diners, bright metal fronts, round hotels and long low houses. |
+| 1971 to 1993 | A freeway passes the town by. The casinos on the old highway build higher and brighter to bring the traffic back, and builders elsewhere paint what they cannot afford to shape. | 222 buildings, the tallest of 12 storeys: hotels of bronze mirror glass, shops striped with rainbows, domes and steep A-frames. |
+| 1994 on | The Sun Ordinance asks a new building to shade itself and make power. | 439 buildings, the tallest of 10 storeys, under sun panels and shade sails, many of them made from freight boxes. |
+
+One part of the town has builders of its own. **The Strip**, on both sides of 42nd Street between its two gateways, is the old highway. Its lots
+are the widest in town, and 13 of the city's 42 giant objects and casinos stand among its 51 buildings. The streets beside the works are the
+old airfield's edge, with huts, hangars and yards.

@@ -916,6 +916,25 @@ triangles and no draw call.
 Cactus and white villages stand on the foothills of its backdrop, which are white when snow lies. The villages' windows are in the backdrop's `glow`, which
 is drawn only after dark, and the whole skyline fades in fog.
 
+#### Sun Mesa
+
+Sun Mesa is a highway town whose buildings compete to be known by their shapes. Its drawing is in
+`src/city-desert/sun-mesa-dress.ts` and its places in `tools/dress/desert-sun-mesa.ts`.
+
+Its houses, shops, casinos and hotels come from the city's history ("Streets with a history").
+`src/streetroadhouses.ts` draws its houses and flats, `src/streetroadshops.ts` its shops, filling stations and giant
+objects, and `src/streetroadtowers.ts` its casinos, hotels and offices, from the shapes in `src/streetroad.ts`: domes and
+other turned shapes, metal huts, fins, banks of sun panels, shade sails and outlines cut from a thick board.
+
+`tools/streetneon.ts` hangs neon on the buildings (`smnFront`): words on boards or standing on a roof, pictures, upright
+signs with an arrow, and lines of bulbs and tubes. Nearly every front on the Strip has some, and fewer elsewhere. Each piece
+goes where the wall is flat, has no window and has nothing before it. The neon is drawn in the tile's lamp batch, so it
+adds no draw call.
+
+On the streets, Joshua trees stand in place of many stock trees (`smnTree`), and the streetlights are leaning masts with a saucer lamp.
+Eighteen roadside figures stand on lit plinths, in six kinds: a rocket, a dinosaur, a robot, a hare, a
+cactus and a saucer (`smnFigure`). Fourteen neon atoms on posts turn slowly (`smnSpin`), and they are movers.
+
 #### Elm Grove
 
 Elm Grove is a college town of red brick, pale stone and slate under tall elms, hung with the
@@ -1067,7 +1086,7 @@ junction at x = 249 to the one at x = 369, described under "Anvil Lane" below.
 Bayview's grand boulevard runs along Valencia Ave, from the junction at z = -651 to the one at
 z = -231, described under "Bayview's boulevard" below.
 
-The strip has three parts.
+The strip has two parts of its own, among shops, casinos and hotels from the city's history ("Sun Mesa").
 
 1. **Pylon signs** stand on both pavements, two to a block, in five kinds (`stripBlade`,
    `stripArrow`, `stripAtom`, `stripMotel` and `stripDisc` in `src/strip.ts`). Each is listed under
@@ -1075,16 +1094,11 @@ The strip has three parts.
    reaches back over the pavement or forward over the road, at least 5.9 m up.
 2. **Gateways** (`stripGate` in `src/stripgate.ts`) arch over the street at each end, their feet
    on the pavements, with a "THE STRIP" sign hung from the arch at least 7 m up.
-3. **Fronts** (`stripFront` in `src/stripfront.ts`) dress each shop and office podium facing the
-   street in one of seven looks, listed under its block beside the building. The strip's shops are
-   repainted in pastels and drop their stock awning and neon word, which their fronts replace.
-   A front reaches no closer than 7.6 m to the centre line and no lower than about 3.2 m.
 
 Every mast and gateway foot stands clear of the truck docks' driveways and the junctions'
 crosswalks. Every neon tube and bulb is drawn in its tile's lamp batch, which blinks
 and chases them (`src/signallamps.ts`), so the strip adds triangles to batches that are already
-drawn and no draw call, object or light. Its pylons, gateways and fronts come to about 19k, 8k and
-23k triangles.
+drawn and no draw call, object or light. Its pylons and gateways come to about 19k and 8k triangles.
 
 #### Anvil Lane
 
@@ -1144,7 +1158,7 @@ come to about 6k triangles a block.
 
 ### Streets with a history
 
-The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista and Saguaro Springs are built from the history of each street, so
+The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs and Sun Mesa are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
@@ -1158,7 +1172,7 @@ on the streets.
    `src/streetmillhouses.ts`, `src/streetmilltown.ts`, `src/streetrows.ts`, `src/streetavenues.ts`,
    `src/streettowers.ts`, `src/streetlantern.ts`, `src/streetuptown.ts`, `src/streetrailrows.ts`,
    `src/streetfreight.ts`, `src/streetterminal.ts`, `src/streetdecohouses.ts`, `src/streetdecoshops.ts`,
-   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts` and `src/streetearthtowers.ts` draw them, and each lists the years, sizes
+   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts` and `src/streetroadtowers.ts` draw them, and each lists the years, sizes
    and materials the type admits (`BuildingType`).
 3. **The town.** `TOWNS` in `tools/streettowns.ts` holds what is particular to a city: when it was
    founded, its fire, its booms, how rare its matching rows are, the types each zone admits and its
@@ -1169,13 +1183,13 @@ on the streets.
    `quarter.plots`), and its fire law decides what its roofs are made of (`roofs`). In Empire Point each landowner bought from one of three
    palettes of brick (`kilns`). New Harbor City's old harbor has one mix of types on its shopping streets and another on its
    streets of houses (`quarter.homes`). In Palm Vista a hotel or a shop may stand back behind a forecourt (`forecourt`), some lots are left open for a lawn or a
-   pool (`empty`, `pools`), and no building goes up under a landmark (`clear`). A city without an entry keeps the rules' blocks.
+   pool (`empty`, `pools`), and no building goes up under a landmark (`clear`). In Sun Mesa few of the first builders put up two houses alike (`lone`). A city without an entry keeps the rules' blocks.
 4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
    belongs to one type (`Town.piece`), which is placed again, and the kinds that went with the old buildings (`Town.gone`). Ironworks' iron canopy stands on the
    cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
-   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista and Saguaro Springs put up the history's
+   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs and Sun Mesa put up the history's
    buildings first, so that what stands on the streets is placed among them, and `make streets` then builds the same ones and
-   hangs the signs (`Town.signs`, `Town.clocks`, `Town.rays`, `Town.leaves`, `Town.palms`, `Town.springs`).
+   hangs the signs (`Town.signs`, `Town.clocks`, `Town.rays`, `Town.leaves`, `Town.palms`, `Town.springs`, `Town.neon`).
 5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its
    front, up a stoop, in a recess or behind a porch (`Building.entry`, `src/streetdoors.ts`). Each type lists the entrances it
    was given and in which years (`BuildingType.entries`). The crews go in the same way as the residents, by a way in

@@ -13,7 +13,7 @@ import type { CBlock, CityGraph, CStreet } from "../../src/citygraph.ts";
 import { inPoly } from "../../src/citygraph.ts";
 import { CityPlan } from "../../src/cityplan.ts";
 import { PK } from "../../src/cityprobes.ts";
-import { DRAW, recipeOf, rowOf, seedOf } from "../../src/contents.ts";
+import { FIELDS, DRAW, recipeOf, rowOf, seedOf } from "../../src/contents.ts";
 import type { Recipe } from "../../src/contents.ts";
 import { PAVEMENT } from "../../src/decor.ts";
 import { WAREHOUSE_WALLS } from "../../src/districts.ts";
@@ -58,7 +58,10 @@ async function dkStock(F: { id: string; style: string }, ref: string): Promise<{
     dkFs.writeFileSync(`${dir}/${dkPath.basename(p)}`, text); out.push(text);
   }
   const load = async (p: string) => Object.values(await import(`file://${dkPath.resolve(dir, dkPath.basename(p))}`))[0] as any;
-  return { file: await load(cityPath(F as any)), text: out[0], contents: await load(contentsPath(F as any)) };
+  const contents: CityFileContents = await load(contentsPath(F as any));
+  // (The commit's files may list a kind that has since been taken out of the scene.)
+  for (const of of [contents.blocks, contents.streets]) for (const k of Object.keys(of)) (of as any)[k] = (of as any)[k].filter((r: any) => FIELDS[r[0]]);
+  return { file: await load(cityPath(F as any)), text: out[0], contents };
 }
 
 // The city with this id, opened on its stock files. `stock`: a commit, or a folder holding the two

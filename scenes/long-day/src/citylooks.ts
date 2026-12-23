@@ -11,6 +11,7 @@ import { NHC_FIELDS, NHC_LOOK } from "./city-metro/new-harbor-city-look.ts";
 import { RRK_FIELDS, RRK_LOOK } from "./city-desert/red-rock-look.ts";
 import { PVI_FIELDS, PVI_LOOK } from "./city-desert/palm-vista-look.ts";
 import { SAG_FIELDS, SAG_LOOK } from "./city-desert/saguaro-springs-look.ts";
+import { SMN_FIELDS, SMN_LOOK } from "./city-desert/sun-mesa-look.ts";
 import { SCL_FIELDS, SCL_LOOK } from "./city-coastal/seacliff-look.ts";
 import { FOG_FIELDS, FOG_LOOK } from "./city-coastal/fogcrest-look.ts";
 import { GOL_FIELDS, GOL_LOOK } from "./city-coastal/golden-hollow-look.ts";
@@ -35,6 +36,7 @@ export const OWN_CITIES: Record<string, OwnCity> = {
   "desert-red-rock": { prefix: "rrk", look: RRK_LOOK, fields: RRK_FIELDS },
   "desert-palm-vista": { prefix: "pvi", look: PVI_LOOK, fields: PVI_FIELDS },
   "desert-saguaro-springs": { prefix: "sag", look: SAG_LOOK, fields: SAG_FIELDS },
+  "desert-sun-mesa": { prefix: "smn", look: SMN_LOOK, fields: SMN_FIELDS },
   "coastal-seacliff": { prefix: "scl", look: SCL_LOOK, fields: SCL_FIELDS },
   "coastal-fogcrest": { prefix: "fog", look: FOG_LOOK, fields: FOG_FIELDS },
   "coastal-golden-hollow": { prefix: "gol", look: GOL_LOOK, fields: GOL_FIELDS },

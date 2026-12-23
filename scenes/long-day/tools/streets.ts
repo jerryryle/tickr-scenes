@@ -24,6 +24,7 @@ import { streetRays } from "./streetrays.ts";
 import { streetLeaves } from "./streetleaves.ts";
 import { streetPalms } from "./streetpalms.ts";
 import { streetSprings } from "./streetsprings.ts";
+import { streetNeon } from "./streetneon.ts";
 import { TOWNS } from "./streettowns.ts";
 
 const srProc = (globalThis as any).process, srFs = srProc.getBuiltinModule("node:fs");
@@ -68,6 +69,7 @@ if (srTown.rays) streetRays(srFile, srBuilt);
 if (srTown.leaves) streetLeaves(srFile, srBuilt);
 if (srTown.palms) streetPalms(srFile, srBuilt);
 if (srTown.springs) streetSprings(srFile, srBuilt);
+if (srTown.neon) streetNeon(srFile, srBuilt);
 srFs.writeFileSync(contentsPath(srFile), contentsFileText(srFile, srBuilt));
 console.log(`${srFile.id}: ${srCount} blocks built (${contentsPath(srFile)})`);
 console.log([...srTypes].sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} ${n}`).join(", "));

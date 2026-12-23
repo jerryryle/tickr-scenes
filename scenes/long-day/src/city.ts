@@ -67,7 +67,6 @@ import "./yards.ts";   // (the drawers of the industrial blocks' dressing)
 import "./artsquarter.ts";   // (the drawers of a canal-side arts quarter's dressing)
 import "./strip.ts";   // (the drawers of a neon strip's pylon signs)
 import "./stripgate.ts";   // (its gateways)
-import "./stripfront.ts";   // (the dressing of its fronts)
 import { buildSeaCliff, cliffFace, seaCliff } from "./seacliff.ts";
 import { BV_PAVEMENT } from "./boulevard.ts";   // (a boulevard's paving, and the drawers of its palms, lamps and lights)
 import "./city-brick/steelton-landmark-blast-furnace.ts";

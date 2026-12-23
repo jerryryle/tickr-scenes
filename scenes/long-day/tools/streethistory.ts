@@ -227,7 +227,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     // The first buildings, a builder at a time. Shops and offices were always built one by one.
     const start = Math.max(tract.year, burnt, houses ? 0 : quarter?.from ?? 0) + (houses ? 0 : 4);
     for (let i = 0; i < lots.length;) {
-      const r = rnd(), many = row ? lots.length : houses ? (r < 0.8 ? 1 : r < 0.94 ? 2 : r < 0.985 ? 3 : 4) : r < 0.93 ? 1 : 2;
+      const r = rnd() * (T.lone ?? 1), many = row ? lots.length : houses ? (r < 0.8 ? 1 : r < 0.94 ? 2 : r < 0.985 ? 3 : 4) : r < 0.93 ? 1 : 2;
       const year = Math.round(start + (row ? 6 : (houses ? 14 : 30) * rnd() * rnd() + (rnd() < 0.1 ? 10 + 25 * rnd() : 0)));   // (a few lots stand empty for years)
       run++;
       // (Once the streetcars came, a builder of flats or shops might take two lots for one bigger building.)

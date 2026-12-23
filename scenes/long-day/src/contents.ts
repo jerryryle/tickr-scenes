@@ -188,7 +188,6 @@ export const FIELDS: Record<string, string[]> = {
   stripMotel: ["x", "z", "sx", "sz", "word", "c", "body", "two"],
   stripDisc: ["x", "z", "sx", "sz", "word", "c", "body", "two"],
   stripGate: ["x", "z", "sx", "sz", "hw", "word", "c"],
-  stripFront: ["x0", "x1", "z", "o", "top", "style", "word", "c", "body", "trim", "door"],
   bvPalm: ["x", "z", "h", "pit"],
   bvBed: ["x0", "z0", "x1", "z1", "cols"],
   bvLamp: ["x", "z", "sx", "sz", "c"],
