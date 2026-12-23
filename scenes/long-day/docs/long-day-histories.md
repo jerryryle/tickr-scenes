@@ -236,3 +236,21 @@ of an old mine. No house stands beside another of its own kind. They have no yea
 
 Two parts of the town have builders of their own. **The Rim**, on top of the mesa, is where the silver money went, and hotels, brick offices and
 an opera house are common there. The streets beside the works are the diggings, with stamp mills, liveries and miners' cabins.
+
+## Brickport
+
+Brickport is a brickyards' town on a river gorge. Its yards each dug a clay of another colour, so everything is brick and few walls match.
+
+| Years | What happened | What it left |
+|---|---|---|
+| 1862 to 1884 | The first kilns are fired by the basin, and the kiln workers' cottages follow. | 211 buildings. A fire in 1884 cleared everything within 2.4 blocks of the quays, and only brick has been allowed since. |
+| 1885 to 1908 | The yards sell brick up and down the river. Merchants show off their own with stepped, curved and pointed gables. | 518 buildings, the largest share of the town: gabled houses and shops, and warehouses with hoists. |
+| 1909 to 1920 | The yards have more orders than clay. | 240 buildings. |
+| 1921 to 1949 | The Chimney Rule of 1921 keeps every building below the kilns' chimneys, at nine storeys. Builders spend on pattern what they cannot spend on height. | 408 buildings, the tallest of 6 storeys: banded shops, waves of brick and dark towers of clinker. |
+| 1950 to 1991 | The kilns close, and architects build with wide windows, courts and sloping roofs. | 312 buildings. |
+| 1992 on | Builders take up the drying sheds' open brickwork, and turn kilns into lofts. | 378 buildings behind screens of pierced brick. |
+
+The hills between the streets hold 758 more houses of eight kinds. No house stands beside another of its own kind. They have no year.
+
+Two parts of the town have builders of their own. **The Quays**, round the basin, are where the brick was loaded, with tall warehouses,
+alehouses and gabled shops. The streets beside the works are the brickyards, with bottle kilns, drying sheds and workers' cottages.

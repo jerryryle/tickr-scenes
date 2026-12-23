@@ -18,3 +18,14 @@ export function hillDesigns(D: Dresser, kinds: number, walls: number[], tops: nu
     homes.push(h); r.design = h.kind + kinds * (h.shape + 30 * Math.floor(D.rand(x, z, 400) * 40)); r.wall = walls[h.wall]; r.gable = tops[h.top];
   }
 }
+// Thins the woods on the slopes: of the trees that have three or more others within 10 m, `share` are felled. Trees are most of a hill town's triangles,
+// and one inside a clump is hardly seen.
+export function thinWoods(D: Dresser, share: number) {
+  const trees: { x: number; z: number; l: Recipe[]; r: Recipe }[] = [], cell = new Map<string, number[]>(), key = (x: number, z: number) => `${Math.floor(x / 10)},${Math.floor(z / 10)}`;
+  for (const l of [...D.blocks.map((b) => b.recipes), D.outskirts]) for (const r of l) if (r.k === "tree" && r.x !== undefined) { const [ox, oz, rot] = r.at ?? [0, 0, 0], [x, z] = frameApply({ ox, oz, rot }, r.x as number, r.z as number); (cell.get(key(x, z)) ?? cell.set(key(x, z), []).get(key(x, z))!).push(trees.length); trees.push({ x, z, l, r }); }
+  const gone = new Set<number>(), around = (i: number) => { const t = trees[i]; let n = 0; for (const dx of [-10, 0, 10]) for (const dz of [-10, 0, 10]) for (const j of cell.get(key(t.x + dx, t.z + dz)) ?? []) if (j !== i && !gone.has(j) && Math.hypot(trees[j].x - t.x, trees[j].z - t.z) < 10) n++; return n; };
+  for (let i = 0; i < trees.length; i++) if (around(i) >= 3 && D.rand(trees[i].x, trees[i].z, 500) < share) gone.add(i);
+  const fell = new Set([...gone].map((i) => trees[i].r));
+  for (const l of new Set(trees.map((t) => t.l))) l.splice(0, l.length, ...l.filter((r) => !fell.has(r)));
+  console.log(`${fell.size} of ${trees.length} trees felled`);
+}

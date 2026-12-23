@@ -601,6 +601,19 @@ Dry Gulch is a silver-mining town of timber and iron. Its drawing is in `src/cit
 4. **The light** after dark is warm. The boards under covered walks and galleries shine as if lamps hung there.
 5. **The land** is golden dust, and its trees are cottonwoods that turn gold in autumn.
 
+#### Brickport's dressing
+
+Brickport is a brickyards' town of patterned walls and gables. Its drawing is in `src/city-brick/brickport-dress.ts` and its places are in
+`src/city-brick/brickport-look.ts`.
+
+1. **The buildings** come from the city's history ("Streets with a history"). `src/streetclayhouses.ts` draws its houses and flats,
+   `src/streetclayshops.ts` its shops, kilns and sheds, and `src/streetclaytowers.ts` its warehouses, offices and halls. The houses on the slopes
+   are `hillHouse` recipes, which `yclHouse` in `src/streetclayhill.ts` draws in one of eight kinds.
+2. **The landmarks** (`BKP_MARKS`) are two bottle ovens, two water towers and the brick exchange's clock. `tools/dress/brick-brickport.ts` keeps
+   trees and gardens off them and stops if one is not on open ground.
+3. **What hangs on the buildings** (`bkpFront`) is placed by `tools/streetledges.ts`: tiled boards, hanging tiles with an emblem, and globe lamps by front doors.
+4. **The woods** on the slopes are thinned where trees crowd together (`thinWoods` in `tools/dress/hillhouses.ts`), which keeps the town within its budget of triangles.
+
 **Golden Hollow.** Golden Hollow is a wine town, and its vines, fruit and lanterns are on every street
 so that a view of any corner of it has them. Trim carries most of this. A works is a gambrel barn. A shop
 has a vine arcade and tiles on its parapet. A house has a pergola or a row of vines along its front, and
@@ -1177,7 +1190,7 @@ come to about 6k triangles a block.
 
 ### Streets with a history
 
-The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock and Dry Gulch are built from the history of each street, so
+The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch and Brickport are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
@@ -1191,7 +1204,7 @@ on the streets.
    `src/streetmillhouses.ts`, `src/streetmilltown.ts`, `src/streetrows.ts`, `src/streetavenues.ts`,
    `src/streettowers.ts`, `src/streetlantern.ts`, `src/streetuptown.ts`, `src/streetrailrows.ts`,
    `src/streetfreight.ts`, `src/streetterminal.ts`, `src/streetdecohouses.ts`, `src/streetdecoshops.ts`,
-   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts`, `src/streetroadtowers.ts`, `src/streetrockhouses.ts`, `src/streetrockshops.ts`, `src/streetrocktowers.ts`, `src/streetsilverhouses.ts`, `src/streetsilvershops.ts` and `src/streetsilvertowers.ts` draw them, and each lists the years, sizes
+   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts`, `src/streetroadtowers.ts`, `src/streetrockhouses.ts`, `src/streetrockshops.ts`, `src/streetrocktowers.ts`, `src/streetsilverhouses.ts`, `src/streetsilvershops.ts`, `src/streetsilvertowers.ts`, `src/streetclayhouses.ts`, `src/streetclayshops.ts` and `src/streetclaytowers.ts` draw them, and each lists the years, sizes
    and materials the type admits (`BuildingType`).
 3. **The town.** `TOWNS` in `tools/streettowns.ts` holds what is particular to a city: when it was
    founded, its fire, its booms, how rare its matching rows are, the types each zone admits and its
@@ -1206,7 +1219,7 @@ on the streets.
 4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
    belongs to one type (`Town.piece`), which is placed again, and the kinds that went with the old buildings (`Town.gone`). Ironworks' iron canopy stands on the
    cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
-   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock and Dry Gulch put up the history's
+   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch and Brickport put up the history's
    buildings first, so that what stands on the streets is placed among them, and `make streets` then builds the same ones and
    hangs the signs (`Town.signs`, `Town.clocks`, `Town.rays`, `Town.leaves`, `Town.palms`, `Town.springs`, `Town.neon`, `Town.rock`).
 5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its

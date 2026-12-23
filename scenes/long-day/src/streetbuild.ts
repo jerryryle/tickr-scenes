@@ -43,6 +43,9 @@ import { ROCKTOWER_TYPES } from "./streetrocktowers.ts";
 import { SILVERHOUSE_TYPES } from "./streetsilverhouses.ts";
 import { SILVERSHOP_TYPES } from "./streetsilvershops.ts";
 import { SILVERTOWER_TYPES } from "./streetsilvertowers.ts";
+import { CLAYHOUSE_TYPES } from "./streetclayhouses.ts";
+import { CLAYSHOP_TYPES } from "./streetclayshops.ts";
+import { CLAYTOWER_TYPES } from "./streetclaytowers.ts";
 
 // What a wall is made of. The type decides which it admits, and the history which it has.
 export type Material = "wood" | "shingle" | "stucco" | "brick" | "stone" | "concrete" | "metal" | "glass" | "tile";
@@ -90,7 +93,7 @@ function sbAllTypes(tables: Record<string, BuildingType>[]) {
   for (const [name, T] of tables.flatMap((t) => Object.entries(t))) { if (all[name]) throw new Error(`two building types are called ${name}`); all[name] = T; }
   return all;
 }
-export const BUILDING_TYPES = sbAllTypes([HOUSE_TYPES, SHOP_TYPES, BLOCK_TYPES, MILLHOUSE_TYPES, MILLTOWN_TYPES, METROHOUSE_TYPES, AVENUE_TYPES, METROTOWER_TYPES, LANTERN_TYPES, UPTOWN_TYPES, RAILROW_TYPES, TERMINAL_TYPES, FREIGHT_TYPES, DECOHOUSE_TYPES, DECOSHOP_TYPES, DECOTOWER_TYPES, GARDENHOUSE_TYPES, GARDENSHOP_TYPES, GARDENTOWER_TYPES, OASISHOUSE_TYPES, OASISSHOP_TYPES, OASISTOWER_TYPES, EARTHHOUSE_TYPES, EARTHSHOP_TYPES, EARTHTOWER_TYPES, ROADHOUSE_TYPES, ROADSHOP_TYPES, ROADTOWER_TYPES, ROCKHOUSE_TYPES, ROCKSHOP_TYPES, ROCKTOWER_TYPES, SILVERHOUSE_TYPES, SILVERSHOP_TYPES, SILVERTOWER_TYPES]);
+export const BUILDING_TYPES = sbAllTypes([HOUSE_TYPES, SHOP_TYPES, BLOCK_TYPES, MILLHOUSE_TYPES, MILLTOWN_TYPES, METROHOUSE_TYPES, AVENUE_TYPES, METROTOWER_TYPES, LANTERN_TYPES, UPTOWN_TYPES, RAILROW_TYPES, TERMINAL_TYPES, FREIGHT_TYPES, DECOHOUSE_TYPES, DECOSHOP_TYPES, DECOTOWER_TYPES, GARDENHOUSE_TYPES, GARDENSHOP_TYPES, GARDENTOWER_TYPES, OASISHOUSE_TYPES, OASISSHOP_TYPES, OASISTOWER_TYPES, EARTHHOUSE_TYPES, EARTHSHOP_TYPES, EARTHTOWER_TYPES, ROADHOUSE_TYPES, ROADSHOP_TYPES, ROADTOWER_TYPES, ROCKHOUSE_TYPES, ROCKSHOP_TYPES, ROCKTOWER_TYPES, SILVERHOUSE_TYPES, SILVERSHOP_TYPES, SILVERTOWER_TYPES, CLAYHOUSE_TYPES, CLAYSHOP_TYPES, CLAYTOWER_TYPES]);
 
 DRAW.bldg = (R: Recipe, g, s, rnd) => {
   const b = { shop: 0, done: [], ...R } as unknown as Building;

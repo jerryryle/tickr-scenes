@@ -5,6 +5,7 @@ import { rowOf } from "../src/contents.ts";
 import type { Recipe } from "../src/contents.ts";
 import { FACADE, FACADE_KINDS } from "../src/facadetiles.ts";
 import { BLOCK } from "../src/grid.ts";
+import { BKP_BOARDS, BKP_SIGNS } from "../src/city-brick/brickport-look.ts";
 import { DGU_BOARDS, DGU_SIGNS } from "../src/city-desert/dry-gulch-look.ts";
 import { RRK_BOARDS, RRK_SIGNS } from "../src/city-desert/red-rock-look.ts";
 import { TOWNS } from "./streettowns.ts";
@@ -12,7 +13,7 @@ import { sfCm, sfFront, streetFronts } from "./streetfronts.ts";
 
 const LEDGED = { picture: 0, board: 1, blade: 2, lantern: 3 };   // (red-rock-dress.ts RRK_HUNG)
 // Each town's kind of piece, its emblems and the colours of its boards, and how many pictures it has (none: it hangs no picture).
-const LEDGE_TOWNS: Record<string, { k: string; signs: number; boards: number[]; pictures: number }> = { "desert-red-rock": { k: "rrkFront", signs: RRK_SIGNS, boards: RRK_BOARDS, pictures: 7 }, "desert-dry-gulch": { k: "dguFront", signs: DGU_SIGNS, boards: DGU_BOARDS, pictures: 0 } };
+const LEDGE_TOWNS: Record<string, { k: string; signs: number; boards: number[]; pictures: number }> = { "desert-red-rock": { k: "rrkFront", signs: RRK_SIGNS, boards: RRK_BOARDS, pictures: 7 }, "brick-brickport": { k: "bkpFront", signs: BKP_SIGNS, boards: BKP_BOARDS, pictures: 0 }, "desert-dry-gulch": { k: "dguFront", signs: DGU_SIGNS, boards: DGU_BOARDS, pictures: 0 } };
 const LEDGE_PLAIN: number[] = [FACADE.BLANK, FACADE.VICT_PLAIN];   // (the tiles with no window)
 
 export function streetLedges(F: CityFile, C: CityFileContents) {

@@ -2,6 +2,7 @@
 // admits, its booms and its fires, and what its builders and painters favoured.
 import { PVI_TALL, PVI_TOWER } from "../src/city-desert/palm-vista-look.ts";
 import type { Material } from "../src/streetbuild.ts";
+import { BKP_MARKS, BKP_ROOM } from "../src/city-brick/brickport-look.ts";
 import { DGU_MARKS, DGU_ROOM } from "../src/city-desert/dry-gulch-look.ts";
 import { RRK_SPIRES } from "../src/city-desert/red-rock-look.ts";
 
@@ -84,6 +85,54 @@ export const TOWNS: Record<string, Town> = {
   },
   // A mill town: the works came first and housed their own hands beside them. It boomed until 1929, lost lots to
   // clearance and car parks after the war, and has built little since.
+  "brick-brickport": {
+    entries: true, founded: 1862, growth: 5, tract: 3.4, lots: [7.8, 12.4], least: 6.6,
+    // (The yards' own fire, from the kilns by the basin. Brick is asked for everywhere after it.)
+    fire: { at: [-170, 230], r: 2.4, year: 1884 },
+    plots: { downtown: [10, 15], shops: [6.6, 10], backstreet: [11, 16] }, through: 0.1, widest: 40, slim: 0.5, flats: 1.6, masonry: 1,
+    // (The Chimney Rule of 1921: no building stands higher than the kilns' chimneys, nine storeys, and only round the basin.)
+    high: (zone, year, core) => {
+      if (zone === "houses") return 3;
+      if (zone === "flats") return 4;
+      if (zone === "shops") return year < 1950 ? 4 : 3;
+      if (zone === "backstreet") return 5;
+      return Math.round(year < 1921 ? 4 + 2 * core : year < 1950 ? 5 + 4 * core : 4 + 4 * core);
+    },
+    booms: [
+      { from: 1885, to: 1908, zones: { houses: 0.2, flats: 0.26, shops: 0.36, backstreet: 0.3, downtown: 0.42 }, join: { houses: 0.05, flats: 0.4, shops: 0.24, backstreet: 0.4, downtown: 0.5 } },
+      { from: 1921, to: 1940, zones: { houses: 0.24, flats: 0.24, shops: 0.28, backstreet: 0.16, downtown: 0.36 }, join: { houses: 0.05, flats: 0.4, shops: 0.3, backstreet: 0.36, downtown: 0.6 } },
+      { from: 1950, to: 1984, zones: { houses: 0.26, flats: 0.24, shops: 0.2, backstreet: 0.14, downtown: 0.24 }, join: { houses: 0.06, flats: 0.5, shops: 0.36, backstreet: 0.36, downtown: 0.7 } },
+      { from: 1992, to: 2023, zones: { houses: 0.26, flats: 0.24, shops: 0.18, backstreet: 0.24, downtown: 0.26 }, join: { houses: 0.05, flats: 0.5, shops: 0.36, backstreet: 0.36, downtown: 0.7 } },
+    ],
+    rows: 0.012, lone: 0.8,
+    mix: {
+      houses: { gablerow: 10, claycottage: 7, kilnhouse: 4, masterhouse: 6, waveshouse: 12, glazedvilla: 11, splithouse: 9, latticehouse: 9 },
+      flats: { gablerow: 7, claycottage: 3, masterhouse: 4, waveshouse: 6, splithouse: 4, latticehouse: 5, galleryrow: 12, courtbrick: 9, clayflats: 10, kilnlofts: 2 },
+      shops: { gableshop: 14, bandedshop: 13, tileshop: 11, alehouse: 6, brickhall: 3, stepshop: 11, archshop: 9, weaveshop: 11, hoisthouse: 5, guildhouse: 2, clayworks: 1.4 },
+      backstreet: { hoisthouse: 12, bottlekiln: 7, dryingshed: 7, bandedshop: 3, brickhall: 3, stepshop: 2, kilnlofts: 3, galleryrow: 1.4 },
+      downtown: { gableshop: 3, bandedshop: 3, tileshop: 2, hoisthouse: 5, quayhouse: 11, guildhouse: 8, clinkertower: 12, harbourhotel: 7, ribbonbrick: 8, weavetower: 11, kilnlofts: 9 },
+    },
+    empty: { houses: ["yard", 0.08], flats: ["yard", 0.04], shops: ["yard", 0.03], backstreet: ["yard", 0.05], downtown: ["parkinglot", 0.02] },
+    // (The Quays, round the basin, where the brick was loaded: tall warehouses with hoists.)
+    quarter: { at: (x, z) => x > -330 && x < 330 && z > 200 && z < 400, part: { shops: 0.6, houses: 0 }, mix: { hoisthouse: 12, quayhouse: 12, gableshop: 8, alehouse: 5, kilnlofts: 6, harbourhotel: 3, guildhouse: 3 } },
+    // (The brickyards.)
+    beside: { near: 0.4, part: { shops: 0.4, houses: 0.4 }, mix: { bottlekiln: 9, dryingshed: 8, hoisthouse: 4, bandedshop: 2 }, homes: { claycottage: 10, gablerow: 5, kilnhouse: 3 } },
+    // (Four yards dug four clays: rose, buff, plum and cream. A builder bought from the nearest.)
+    accents: [0x2f6f62, 0x2f4f7a, 0xd8a838, 0x8a2f34, 0x5a7a4a, 0xe8d8b8, 0x34525a, 0xb8602c],
+    trades: { hotel: "harbourhotel", bigBox: "brickhall", bar: "alehouse", sportsBar: "alehouse", restaurant: "tileshop", diner: "tileshop", iceCream: "archshop", cornerStore: "gableshop", gym: "hoisthouse", hardware: "hoisthouse", autoShop: "dryingshed", dealership: "brickhall", laundromat: "archshop", electronicsStore: "weaveshop", grocery: "brickhall", arcade: "stepshop", theater: "stepshop", concertHall: "guildhouse", school: "clayworks", library: "clayworks", hospital: "clayworks", bank: "guildhouse" },
+    roofs: [[1920, [0x8a3f30, 0x5a5f66, 0xa8583c, 0x4f565c]], [1960, [0x9a4a34, 0x4a4f55, 0x3f5a52]], [2100, [0x3f4448, 0x7a4a3c, 0x8a8f90]]],
+    paints: {
+      brick: [[1920, { walls: [0xb8604a, 0xd0a870, 0x7a3f42, 0xe0cba0, 0xa04a34, 0xc88058, 0x8f5648], trims: [0xf0e6cc, 0x4a2f34, 0xe0b878, 0x2f5a50, 0xc8b490] }],
+        [1949, { walls: [0x8a4a3c, 0xb87850, 0x6a3f44, 0xc89a60, 0x9a5a68], trims: [0xe8d4a4, 0x2f4f5a, 0x3a2f34, 0xd8a868] }],
+        [1989, { walls: [0xe4d4b0, 0xc88a5c, 0xd8b890, 0xa86a50, 0xb8a890], trims: [0x2f6f6a, 0x3a3f44, 0xf4ecdc, 0x9a4a34] }],
+        [2100, { walls: [0xd8c8a8, 0x8f5a50, 0xb0705a, 0x4f4a50, 0xe8dcc4, 0xc89868], trims: [0x2b2e31, 0xb08850, 0xf0e8d8] }]],
+      stone: [[2100, { walls: [0xd4c4a4, 0xbca88c, 0xc8b8a0], trims: [0x8a4a3c, 0xece0c8, 0x3f5a56] }]],
+      wood: [[2100, { walls: [0x8a6a4c, 0x5f5850, 0xb0906a], trims: [0xe8dcc4, 0x3a3f44] }]],
+      metal: [[2100, { walls: [0x4f5a5c, 0x8a5a44, 0xa8a49a], trims: [0xd8ccb0, 0x2b2e31] }]],
+      glass: [[2100, { walls: [0x7f969c, 0x8a9a98], trims: [0x3a3f44, 0xb0705a] }]],
+    },
+    clear: BKP_MARKS.map(([x, z, , kind]) => [x, z, BKP_ROOM[kind]]), rock: true, wide: true, forecourt: [0, 0.8], gardens: true, often: ["alehouse", "clayworks"],
+  },
   "brick-ironworks": {
     entries: true, founded: 1870, growth: 6.4, tract: 3.7, lots: [5.2, 7], least: 5.4,
     booms: [
@@ -675,6 +724,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   marina: { set: [0.55, 1], floors: 2 }, stuccobox: { set: [0.4, 1], floors: 3 }, infill: { set: [0.4, 1], floors: 3 },
   quarrycottage: { set: [1.2, 3], floors: 1 }, shingleledge: { set: [1.8, 3.6], floors: 2 }, parkhouse: { set: [1.6, 3.4], floors: 1 }, boulderhouse: { set: [1.8, 3.6], floors: 1 }, prowhouse: { set: [2.4, 4], floors: 2 },
   minercabin: { set: [1.6, 3.4], floors: 1 }, ironcottage: { set: [1.4, 3], floors: 1 }, verandahouse: { set: [1.2, 2.8], floors: 2 }, baronhouse: { set: [1.6, 3.4], floors: 2 }, tankhouse: { set: [1.6, 3.4], floors: 1 }, ranchhouse: { set: [2, 4], floors: 1 }, gambrelhouse: { set: [1.6, 3.4], floors: 2 }, mineshedhouse: { set: [1.4, 3.6], floors: 1 }, orebinhouse: { set: [1.2, 3], floors: 2 },
+  gablerow: { set: [0.8, 2], floors: 2 }, claycottage: { set: [1.4, 3], floors: 1 }, kilnhouse: { set: [1.6, 3.4], floors: 1 }, masterhouse: { set: [1.6, 3.2], floors: 2 }, waveshouse: { set: [1.2, 2.8], floors: 2 }, glazedvilla: { set: [2, 4], floors: 1 }, splithouse: { set: [1.4, 3], floors: 2 }, latticehouse: { set: [1, 2.4], floors: 2 },
   ledgehouse: { set: [1.8, 3.8], floors: 2 }, copperhouse: { set: [1.2, 3], floors: 2 }, gabionhouse: { set: [1.6, 3.4], floors: 1 },
 };
 
