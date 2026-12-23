@@ -22,6 +22,7 @@ import { streetSigns } from "./streetsigns.ts";
 import { streetClocks } from "./streetclocks.ts";
 import { streetRays } from "./streetrays.ts";
 import { streetLeaves } from "./streetleaves.ts";
+import { streetPalms } from "./streetpalms.ts";
 import { TOWNS } from "./streettowns.ts";
 
 const srProc = (globalThis as any).process, srFs = srProc.getBuiltinModule("node:fs");
@@ -46,7 +47,7 @@ function srPiece(b: Building, ox: number, oz: number) {
 srFile.blocks.forEach((L, i) => {
   const B = srPlan.graph.blockAt(L.at[0], L.at[1])!, old = srListed.blocks[i] ?? [];
   if (!streetBlock(srPlan, B, old.map((r) => ({ k: r[0] as string })), srTown.keep)) return;
-  const at: [number, number, number] = B.square ? [B.kx * TILE, B.kz * TILE, 0] : [Math.floor(B.cx / TILE) * TILE, Math.floor(B.cz / TILE) * TILE, 0], built = historyOf(srPlan, B), rows = built.map((r) => rowOf({ at, ...r } as Recipe));
+  const at: [number, number, number] = B.square ? [B.kx * TILE, B.kz * TILE, 0] : [Math.floor(B.cx / TILE) * TILE, Math.floor(B.cz / TILE) * TILE, 0], built = historyOf(srPlan, B), rows = built.filter((r) => !srTown.gone?.includes(r.k)).map((r) => rowOf({ at, ...r } as Recipe));
   if (old.some((r) => r[0] === "bladeSigns")) rows.push(old.find((r) => r[0] === "bladeSigns")!);
   // (The city's own pieces stay, but those that went with the buildings.)
   if (!B.square) rows.unshift(...old.filter((r) => !HY_CLEARED.includes(r[0] as string) && !(srOwn && (r[0] as string).startsWith(srOwn))));
@@ -64,6 +65,7 @@ if (srTown.signs) streetSigns(srFile, srBuilt);
 if (srTown.clocks) streetClocks(srFile, srBuilt);
 if (srTown.rays) streetRays(srFile, srBuilt);
 if (srTown.leaves) streetLeaves(srFile, srBuilt);
+if (srTown.palms) streetPalms(srFile, srBuilt);
 srFs.writeFileSync(contentsPath(srFile), contentsFileText(srFile, srBuilt));
 console.log(`${srFile.id}: ${srCount} blocks built (${contentsPath(srFile)})`);
 console.log([...srTypes].sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} ${n}`).join(", "));

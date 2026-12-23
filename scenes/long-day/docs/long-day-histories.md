@@ -147,3 +147,19 @@ New Harbor City is a fishing village that lost its harbour to silt, dug another,
 One part of the town has builders of its own. **The old harbour**, in the middle of town, kept its small lots when the ships left. A new
 building on one old lot takes an old house's form there, and only joined lots take a modern type. 295 of its 619
 buildings date from before 1936. The streets beside the works have cold stores, sail lofts and workshops of their own.
+
+## Palm Vista
+
+Palm Vista is a date-growers' halt in the desert that film people turned into a resort, and a law about low roofs made its owners compete in the shapes of them.
+
+| Years | What happened | What it left |
+|---|---|---|
+| 1884 to 1918 | A railway stops at a spring. Date growers and storekeepers build in mud brick. | 148 buildings: mud-brick stores and houses, and packing houses. |
+| 1919 to 1946 | Winter visitors and film people come from 1921 and build white Spanish houses, arcades and hotels under clay tiles. | 540 buildings, the tallest of 4 storeys. |
+| 1947 to 1966 | The Low Roof Law keeps every roof under the palms, so owners compete in the shape of the roof. The council lifts it round the middles of town in 1956, for hotels. | 924 buildings, the largest share of the town: folded, bent and butterfly roofs over houses, shops and motels, and hotels of up to 8 storeys. |
+| 1967 to 1985 | A convention trade brings slabs, and terraces in the colours of the earth. | 235 buildings, the tallest of 8 storeys. |
+| 1986 on | The Roof Register lists the famous roofs and asks a new building for a shaped roof and deep shade. | 397 buildings, the tallest of 11 storeys, in rammed earth, rusted steel and glass. |
+
+One part of the town has builders of its own. **The Old Spring**, round the plaza, is the town of the halt and the winter hotels.
+30 of its 77 buildings date from before 1947, against 688 of 2244 in the whole town. A building put up there since keeps to two
+storeys, or to four on a downtown lot. The streets beside the works have packing houses, garages and makers of pool cabanas.

@@ -521,11 +521,13 @@ each one passed. The moments in town are too far apart to time a short peak, so 
 Palm Vista is a holiday resort of the 1950s: low pastel houses under swooping white roofs, palms, pools and a
 big sky. Most of its walls are plain paint, so that its landmarks stand out.
 
-1. **Trim** shapes the stock buildings. Bungalows have butterfly or folded roofs. Apartment houses are
-   motels, with white galleries past rows of doors in one colour to a house. Shops have a folded or a striped
-   canopy and a white fascia. Every other shop along a street has one picture on its front's glass, beside the
-   door that the block's file lists (`pviDoorOn`). A dock has a striped curtain on one of its shut doors. Two warehouses in five have a
-   window into a pool on the wall beside their front.
+1. **Buildings** come from the city's history ("Streets with a history"). `src/streetoasishouses.ts` draws its houses and
+   flats, `src/streetoasisshops.ts` its shops, motels and works, and `src/streetoasistowers.ts` its hotels and offices, from
+   the desert parts in `src/streetoasis.ts`: bent roof plates, arches, pierced blocks, stone piers and desert plants. The
+   edges of many roofs shine after dark in the colour they have by day. `tools/streetpalms.ts` hangs the stars, neon words,
+   posters, globe lamps, lit lines and upright signs on the fronts (`pviFront`), clear of the doors that deliveries use.
+   A dock has a striped curtain on one of its shut doors. Two warehouses in five have a window into a pool on the wall
+   beside their front.
 2. **Pictures** are the city's cell of the facade atlas (`src_world/art/panel-desert-palm-vista.ts`): the
    window into a pool in its first frame, and six posters in the other three. They shine after dark. One
    hangs beside the stair door on each garage's roof, where a truck stops.
@@ -1142,7 +1144,7 @@ come to about 6k triangles a block.
 
 ### Streets with a history
 
-The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point and New Harbor City are built from the history of each street, so
+The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City and Palm Vista are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
@@ -1156,7 +1158,7 @@ on the streets.
    `src/streetmillhouses.ts`, `src/streetmilltown.ts`, `src/streetrows.ts`, `src/streetavenues.ts`,
    `src/streettowers.ts`, `src/streetlantern.ts`, `src/streetuptown.ts`, `src/streetrailrows.ts`,
    `src/streetfreight.ts`, `src/streetterminal.ts`, `src/streetdecohouses.ts`, `src/streetdecoshops.ts`,
-   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts` and `src/streetgardentowers.ts` draw them, and each lists the years, sizes
+   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts` and `src/streetoasistowers.ts` draw them, and each lists the years, sizes
    and materials the type admits (`BuildingType`).
 3. **The town.** `TOWNS` in `tools/streettowns.ts` holds what is particular to a city: when it was
    founded, its fire, its booms, how rare its matching rows are, the types each zone admits and its
@@ -1166,13 +1168,14 @@ on the streets.
    streets beside the works (`beside`). Grand Central's quarter was leased in large plots from a set year (`quarter.from`,
    `quarter.plots`), and its fire law decides what its roofs are made of (`roofs`). In Empire Point each landowner bought from one of three
    palettes of brick (`kilns`). New Harbor City's old harbor has one mix of types on its shopping streets and another on its
-   streets of houses (`quarter.homes`). A city without an entry keeps the rules' blocks.
+   streets of houses (`quarter.homes`). In Palm Vista a hotel or a shop may stand back behind a forecourt (`forecourt`), some lots are left open for a lawn or a
+   pool (`empty`, `pools`), and no building goes up under a landmark (`clear`). A city without an entry keeps the rules' blocks.
 4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
    belongs to one type (`Town.piece`), which is placed again, and the kinds that went with the old buildings (`Town.gone`). Ironworks' iron canopy stands on the
    cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
-   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point and New Harbor City put up the history's
+   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City and Palm Vista put up the history's
    buildings first, so that what stands on the streets is placed among them, and `make streets` then builds the same ones and
-   hangs the signs (`Town.signs`, `Town.clocks`, `Town.rays`, `Town.leaves`).
+   hangs the signs (`Town.signs`, `Town.clocks`, `Town.rays`, `Town.leaves`, `Town.palms`).
 5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its
    front, up a stoop, in a recess or behind a porch (`Building.entry`, `src/streetdoors.ts`). Each type lists the entrances it
    was given and in which years (`BuildingType.entries`). The crews go in the same way as the residents, by a way in
