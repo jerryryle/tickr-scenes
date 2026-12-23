@@ -22,7 +22,7 @@ export const BKP_FIELDS: Record<string, string[]> = {
 // Where its landmarks stand: x, z, how each is turned, and which it is (brickport-dress.ts BKP_MARK), and the room each kind needs, in metres.
 export const BKP_MARKS: [x: number, z: number, rot: number, kind: number][] = [
   [-360, 272, 0, 0], [672, 320, 0, 0],      // bottle ovens
-  [456, -248, 0, 1], [-72, -384, 0, 1],                        // water towers
+  [456, -248, 0, 1], [-440, -272, 0, 1],                        // water towers
   [272, 272, 0, 2],                                            // the brick exchange's clock
 ];
 export const BKP_ROOM = [9, 7, 12];

@@ -22,5 +22,5 @@ for (const l of [...D.blocks.map((b) => b.recipes), D.outskirts]) for (let i = l
   else if (["tree", "rock"].includes(r.k) && r.x !== undefined ? bkpdNear(...(bkpdSpot(r, r.x as number, r.z as number) as [number, number]), 3) : r.k === "garden" && q && bkpdNear(...(bkpdSpot(r, (q[0] + q[2]) / 2, (q[1] + q[3]) / 2) as [number, number]), 4)) l.splice(i, 1);
 }
 D.rebuilt();
-for (const [x, z, , k] of BKP_MARKS) for (let t = 0; t < 16; t++) for (const d of [0, BKP_ROOM[k] / 2, BKP_ROOM[k]]) { const p = x + Math.cos(t * Math.PI / 8) * d, q = z + Math.sin(t * Math.PI / 8) * d; if (D.topAt(p, q) > D.plan.ground.at(p, q) + 1) throw new Error(`the landmark at ${x}, ${z} is not on open ground`); }
+for (const [x, z, , k] of BKP_MARKS) for (let t = 0; t < 16; t++) for (const d of [0, BKP_ROOM[k] / 2, BKP_ROOM[k]]) { const p = x + Math.cos(t * Math.PI / 8) * d, q = z + Math.sin(t * Math.PI / 8) * d; if (D.plan.graph.blockAt(p, q)?.water !== false || D.topAt(p, q) > D.plan.ground.at(p, q) + 1) throw new Error(`the landmark at ${x}, ${z} is not on open ground`); }
 D.write();
