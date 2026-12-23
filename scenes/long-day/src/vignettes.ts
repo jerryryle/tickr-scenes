@@ -936,7 +936,7 @@ const K: Record<VK, Kind> = {
       { const [x, z] = P(f, v.a, -1.1); F.box(x, Y0 + 0.8, z, 1.8, 0.2, 0.05, f.h0, 0, 0xff5a1a); F.box(x, Y0 + 0.8, z, 0.6, 0.21, 0.055, f.h0, 0, 0xffffff); }
       // The head and shoulders in the hole (the rest is under the pavement).
       const cyc = t % 16, up = vEase(ramp(cyc, 1, 2)) * (1 - vEase(ramp(cyc, 11, 12))), [x, z] = P(f, v.a - 0.15, v.n);
-      F.person({ x, z, yaw: toStreet(f) + Math.sin(cyc * 0.9) * 0.4 * up, y: Y0 - 1.7 + up * 0.68, arms: [0.6 * up, 1.4 * up], fore: [0.6 * up, 2.4 * up], turn: Math.sin(cyc * 1.3) * 0.8 * up, ...castAt(v, 0), shirt: HIVIS, hat: HARDHAT });
+      F.person({ x, z, yaw: toStreet(f) + Math.sin(cyc * 0.9) * 0.4 * up, y: Y0 - 1.74 + up * 0.72, arms: [0.6 * up, 1.4 * up], fore: [0.6 * up, 2.4 * up], turn: Math.sin(cyc * 1.3) * 0.8 * up, ...castAt(v, 0), shirt: HIVIS, hat: HARDHAT });
       const [mx, mz] = P(f, v.a + 1.6, -1.55);
       F.person({ x: mx, z: mz, yaw: toStreet(f) + 1.1, lean: 0.3, nod: 0.5, arms: [1.0, 0.1], ...castAt(v, 1), shirt: HIVIS, hat: 0xffffff });
       F.box(F.handL[0], F.handL[1], F.handL[2], 0.08, 0.08, 0.2, toStreet(f) + 1.1, 0, 0x2a2a2a);

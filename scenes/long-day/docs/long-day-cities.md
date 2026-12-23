@@ -881,22 +881,22 @@ across a garden's fence.
 Saguaro Springs is an adobe town built round its hot springs. Its drawing is in
 `src/city-desert/saguaro-springs-dress.ts` and its places in `tools/dress/desert-saguaro-springs.ts`.
 
-Most of its walls are plain adobe in warm colours, and the trim keeps them so. It covers the walls of
-every lot's building with plaster. A shop's front gets painted windows, a door, a timber porch and a
-bright band along its foot. A house gets a blue door, painted windows on its front and one or two on each
-side. A works gets its door and lanterns. The pieces come from the city's painted panel, whose one lit
-cell holds them all, and `SAG_ART` in the dressing file gives each piece's place in it. Beam ends, crests,
-paper lanterns and bougainvillea run along the rooflines, and the lanterns and coloured lamps shine after
-dark.
+Its houses, shops, inns and offices come from the city's history ("Streets with a history").
+`src/streetearthhouses.ts` draws its houses and flats, `src/streetearthshops.ts` its shops, chapels, motels and
+workshops, and `src/streetearthtowers.ts` its bathhouses, inns and offices, from the earth parts in
+`src/streetearth.ts`: soft masses with worn edges, stepped and curved gables, beam ends, timber porches, brick
+copings, deep windows, domes and bell walls. Rammed earth is drawn as uneven bands of colour that turn a corner at
+one height. `tools/streetsprings.ts` hangs painted signs, a few murals, paper lanterns, strings of chillies, swags of
+coloured lamps and bougainvillea on the buildings (`sagFront`), clear of the doors that deliveries use.
 
-Pictures are few, and the script chooses them one by one as `sagPicture` recipes: a mural on some of the
-works and shops, on a wall the truck passes with no door in it, and the shops' signs. The same mural never
-hangs twice within about 160 m, nor the same sign within 110 m. A dock has a picture on one shut door, and a
-garage has two on its stair tower (`sagStair`). Their colours are multiplied by 1.5 before they are stored
-(`sagBright`), which keeps them bright in shade and at dusk, and the roof suns' by 1.9.
+The works and the park pavilions are stock buildings, which the trim covers with plaster (`sagLot`). A works has its
+door between lanterns, and a pavilion has painted windows and a timber porch. The painted pieces come from the city's
+painted panel, whose one lit cell holds them all, and `SAG_ART` in the dressing file gives each piece's place in it.
 
-A delivery's door in a shop's front stands beside the painted one, so the script puts a `sagDoor` there,
-which plasters over the windows it would cut and frames it in blue.
+The script chooses the murals of the works one by one as `sagPicture` recipes, each on a wall the truck passes with no
+door in it. The same mural never hangs twice within 170 m. A dock has a picture on one shut door, and a garage has two
+on its stair tower (`sagStair`). Their colours are multiplied by 1.5 before they are stored (`sagBright`), which keeps
+them bright in shade and at dusk, and the roof suns' by 1.9.
 
 Every stock tree's place keeps something: cactus, ocotillo, agave or a palo verde, with the same obstacle
 on the pavement. A few on the shopping streets are pinwheels, whose wheels are movers. Beds of
@@ -1144,7 +1144,7 @@ come to about 6k triangles a block.
 
 ### Streets with a history
 
-The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City and Palm Vista are built from the history of each street, so
+The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista and Saguaro Springs are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
@@ -1158,7 +1158,7 @@ on the streets.
    `src/streetmillhouses.ts`, `src/streetmilltown.ts`, `src/streetrows.ts`, `src/streetavenues.ts`,
    `src/streettowers.ts`, `src/streetlantern.ts`, `src/streetuptown.ts`, `src/streetrailrows.ts`,
    `src/streetfreight.ts`, `src/streetterminal.ts`, `src/streetdecohouses.ts`, `src/streetdecoshops.ts`,
-   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts` and `src/streetoasistowers.ts` draw them, and each lists the years, sizes
+   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts` and `src/streetearthtowers.ts` draw them, and each lists the years, sizes
    and materials the type admits (`BuildingType`).
 3. **The town.** `TOWNS` in `tools/streettowns.ts` holds what is particular to a city: when it was
    founded, its fire, its booms, how rare its matching rows are, the types each zone admits and its
@@ -1173,9 +1173,9 @@ on the streets.
 4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
    belongs to one type (`Town.piece`), which is placed again, and the kinds that went with the old buildings (`Town.gone`). Ironworks' iron canopy stands on the
    cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
-   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City and Palm Vista put up the history's
+   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista and Saguaro Springs put up the history's
    buildings first, so that what stands on the streets is placed among them, and `make streets` then builds the same ones and
-   hangs the signs (`Town.signs`, `Town.clocks`, `Town.rays`, `Town.leaves`, `Town.palms`).
+   hangs the signs (`Town.signs`, `Town.clocks`, `Town.rays`, `Town.leaves`, `Town.palms`, `Town.springs`).
 5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its
    front, up a stoop, in a recess or behind a porch (`Building.entry`, `src/streetdoors.ts`). Each type lists the entrances it
    was given and in which years (`BuildingType.entries`). The crews go in the same way as the residents, by a way in

@@ -163,3 +163,21 @@ Palm Vista is a date-growers' halt in the desert that film people turned into a 
 One part of the town has builders of its own. **The Old Spring**, round the plaza, is the town of the halt and the winter hotels.
 30 of its 77 buildings date from before 1947, against 688 of 2244 in the whole town. A building put up there since keeps to two
 storeys, or to four on a downtown lot. The streets beside the works have packing houses, garages and makers of pool cabanas.
+
+## Saguaro Springs
+
+Saguaro Springs is a mud-brick village round hot springs, and a law about earth walls has kept most of its later building in the same few colours.
+
+| Years | What happened | What it left |
+|---|---|---|
+| 1796 to 1845 | Settlers build round the first spring in mud brick, one room against the next. | 153 buildings: stepped earth houses with ladders to their roofs, and trading posts behind timber porches. |
+| 1846 to 1879 | Wagon freight arrives. Traders bring sawn timber and fired brick, and use the brick to cap mud walls. | 241 buildings: houses with brick copings and white painted porches, and long wagon stores. |
+| 1880 to 1912 | The railway brings bathers. Bathhouses and sanatoriums go up in tile and brick, with cottages of board and tin. | 309 buildings: domed baths, shops with metal cornices and the town's pitched roofs. |
+| 1913 to 1946 | The Earth Law asks for walls of earth or its colours and stops a wall at four storeys. Round the middle of town a building may go to eight if it steps back. | 480 buildings, the largest share of the town: round-edged houses in earth colours, porched shops and inns that climb in steps. |
+| 1947 to 1969 | Motorists come. Builders keep the flat roofs and earth colours, and cast the walls in concrete block. | 278 buildings: long low houses, motor lodges and workshops. |
+| 1970 to 1989 | Builders turn to the sun for heat. | 249 buildings: houses with sloped glass, bottle walls and heavy earth walls behind windows, flats in stepped cubes, and offices with deep shade. |
+| 1990 on | The Springs Board, set up in 1990, keeps the Earth Law's heights and favours rammed earth. | 446 buildings, the tallest of 7 storeys. Most of the city's 333 rammed-earth houses and shops date from these years. |
+
+One part of the town has builders of its own. **The Old Pueblo**, round the first spring, has never been cleared, and the Springs
+Board holds it to two storeys, or to three on a downtown lot. 37 of its 134 buildings date from before 1913, against 703 of 2156
+in the whole town. The streets beside the works have wool stores, workshops and yards.

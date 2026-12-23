@@ -55,6 +55,7 @@ export interface Town {
   wide?: true;                                   // whether its houses are wide enough for a door anywhere along the front, where others have it at one end
   pools?: number;                                // the share of its house blocks with a pool in the middle
   palms?: true;                                  // whether its buildings are hung with Palm Vista's stars, neon words, posters and globe lamps (tools/streetpalms.ts)
+  springs?: true;                                // whether its buildings are hung with Saguaro Springs' signs, murals, lanterns, chillies and flowers (tools/streetsprings.ts)
   often?: string[];                              // types that may stand on every front of a block, though HY_ONCE has them once on it
 }
 export const TOWNS: Record<string, Town> = {
@@ -369,6 +370,62 @@ export const TOWNS: Record<string, Town> = {
     doors: { "6,-11,0": -1 },
     gone: ["nhcFront", "nhcSign"], gardens: true, leaves: true,
   },
+  "desert-saguaro-springs": {
+    entries: true, founded: 1796, growth: 9.5, tract: 4, lots: [8.8, 13], least: 7,
+    plots: { downtown: [12.5, 17], shops: [7.6, 11.5], backstreet: [10, 15] }, through: 0.1, widest: 32, slim: 0.55, flats: 2.4, masonry: 0,
+    // (The Earth Law of 1913 stops a wall at four storeys, and one that steps back at twice that round the middle of town. The Springs Board keeps those heights.)
+    high: (zone, year, core) => {
+      if (zone === "houses") return 2;
+      if (zone === "flats") return year < 1913 ? 2 : year < 1974 ? 2 : 4;
+      if (zone === "shops") return year < 1913 ? 3 : 2;
+      if (zone === "backstreet") return 2;
+      return Math.round(year < 1880 ? 2 : year < 1913 ? 3 + core : year < 1947 ? 4 + 4 * core : 5 + 4 * core);
+    },
+    booms: [
+      { from: 1848, to: 1879, zones: { houses: 0.24, flats: 0.24, shops: 0.36, backstreet: 0.2, downtown: 0.3 }, join: { houses: 0.03, flats: 0.1, shops: 0.12, backstreet: 0.1, downtown: 0.2 } },
+      { from: 1881, to: 1912, zones: { houses: 0.24, flats: 0.3, shops: 0.36, backstreet: 0.4, downtown: 0.55 }, join: { houses: 0.04, flats: 0.3, shops: 0.16, backstreet: 0.36, downtown: 0.6 } },
+      { from: 1914, to: 1946, zones: { houses: 0.42, flats: 0.42, shops: 0.42, backstreet: 0.3, downtown: 0.52 }, join: { houses: 0.05, flats: 0.45, shops: 0.32, backstreet: 0.3, downtown: 0.66 } },
+      { from: 1948, to: 1969, zones: { houses: 0.24, flats: 0.24, shops: 0.2, backstreet: 0.28, downtown: 0.16 }, join: { houses: 0.05, flats: 0.45, shops: 0.32, backstreet: 0.36, downtown: 0.66 } },
+      { from: 1971, to: 1989, zones: { houses: 0.12, flats: 0.16, shops: 0.1, backstreet: 0.14, downtown: 0.2 }, join: { houses: 0.05, flats: 0.45, shops: 0.32, backstreet: 0.36, downtown: 0.66 } },
+      { from: 1990, to: 2023, zones: { houses: 0.24, flats: 0.24, shops: 0.2, backstreet: 0.18, downtown: 0.24 }, join: { houses: 0.05, flats: 0.45, shops: 0.36, backstreet: 0.36, downtown: 0.66 } },
+    ],
+    rows: 0.008,
+    mix: {
+      houses: { pueblohouse: 9, adobehouse: 3, territorialhouse: 9, springcottage: 6, revivalhouse: 15, ranchadobe: 9, sunhouse: 9, slothouse: 5, rammedhouse: 15, courthouses: 0.6, chapelhall: 0.3 },
+      flats: { pueblohouse: 6, territorialhouse: 6, springcottage: 6, courthouses: 9, revivalhouse: 5, ranchadobe: 2, terracecubes: 10, sunhouse: 3, slothouse: 2, rammedhouse: 5, motorlodge: 2 },
+      shops: { tradingpost: 8, adobestore: 3, wagonstore: 10, railstore: 9, porchshops: 13, chapelhall: 1.6, woolhouse: 1, gallerycourt: 8, motorlodge: 2, rammedshops: 9, lawoffice: 2, mudworks: 0.6 },
+      backstreet: { woolhouse: 9, tradingpost: 2, wagonstore: 2, porchshops: 3, mudworks: 9, gallerycourt: 3, courthouses: 1.6, rammedshops: 5, terracecubes: 1 },
+      downtown: { tradingpost: 1.6, wagonstore: 3, railstore: 2, bathhouse: 14, sanatorium: 7, stepinn: 18, lawoffice: 9, pueblocivic: 3, porchshops: 1.6, terracehotel: 10, sunoffice: 9, earthtower: 12, rammedshops: 1.4 },
+    },
+    empty: { houses: ["open", 0.012], flats: ["open", 0.05], shops: ["open", 0.03], backstreet: ["parkinglot", 0.05], downtown: ["open", 0.03] },
+    // (The Old Pueblo, round the first spring: the Springs Board holds it to two storeys of earth, and most of it has never been cleared.)
+    quarter: {
+      at: (x, z) => Math.hypot(x - 470, z + 80) < 150, from: 1796, part: { shops: 0.75, houses: 0.8 },
+      mix: { tradingpost: 10, adobestore: 5, wagonstore: 8, bathhouse: 3, porchshops: 8, chapelhall: 1, gallerycourt: 5, rammedshops: 2 },
+      homes: { pueblohouse: 14, adobehouse: 4, territorialhouse: 6, revivalhouse: 6, courthouses: 4, rammedhouse: 3 },
+      high: (zone) => zone === "downtown" ? 3 : 2,
+    },
+    beside: { near: 0.4, part: { shops: 0.45, houses: 0.1 }, mix: { woolhouse: 7, mudworks: 7, tradingpost: 1, courthouses: 1, rammedshops: 2 } },
+    accents: [0x2a6fa8, 0x1fa39a, 0xc8402c, 0xe8a820, 0x7a3a8a, 0x3f8f5a, 0xd8602c, 0x2f8fc8],
+    trades: { hotel: "stepinn", bigBox: "porchshops", bar: "porchshops", sportsBar: "porchshops", restaurant: "porchshops", diner: "gallerycourt", iceCream: "porchshops", cornerStore: "tradingpost", gym: "chapelhall", hardware: "mudworks", autoShop: "mudworks", dealership: "mudworks", laundromat: "porchshops", electronicsStore: "rammedshops", grocery: "porchshops", arcade: "gallerycourt", theater: "chapelhall", concertHall: "chapelhall", school: "pueblocivic", library: "pueblocivic", hospital: "sanatorium", bank: "lawoffice" },
+    // (Mud on every roof. The bathhouse years have painted metal and clay tile, and the newest roofs are pale gravel.)
+    roofs: [[1880, [0xd8b48c, 0xcca47c]], [1913, [0xb8604a, 0x5f9a90, 0xc87a54, 0xd8b48c]], [1970, [0xd6b48c, 0xc8a078, 0xdcc09c]], [2100, [0xe4d4b8, 0xd0b490, 0xdcc8a8]]],
+    paints: {
+      stucco: [[1846, { walls: [0xd98a50, 0xcc7a4c, 0xe6a45c, 0xd88a6c, 0xf0dcb8], trims: [0x2a6fa8, 0x1f9a94, 0x8a5a38, 0x6a4a30] }],
+        [1880, { walls: [0xeaa65c, 0xd9845a, 0xf0bc70, 0xf4e4c4, 0xe09880], trims: [0xffffff, 0xf8f0e0, 0xffffff, 0x2a6fa8] }],
+        [1913, { walls: [0xf2c478, 0xdf7f60, 0xf0d09c, 0xe8a24c, 0xdc8878], trims: [0xf8f0e0, 0x1f8f8c, 0x9a4a34, 0x2f6f9a] }],
+        [1947, { walls: [0xe09450, 0xd27c50, 0xeaae60, 0xdc9068, 0xecb878, 0xc8743e], trims: [0x7a4a2c, 0x1f9a94, 0x2a6fa8, 0x5a3a24, 0x9a5a38] }],
+        [1970, { walls: [0xecb070, 0xe08c6c, 0xf0c480, 0xd88850, 0xeca078], trims: [0x1fa39a, 0x8a5a3c, 0xf4e6cc, 0xc8502c] }],
+        [1990, { walls: [0xdc8c5c, 0xe8ac6c, 0xcc7c50, 0xe49c74], trims: [0x8a5a3c, 0x2a7f9a, 0x6a7a5a] }],
+        [2100, { walls: [0xeec088, 0xd6805c, 0xe6a060, 0xf4e4c8, 0xc86c48], trims: [0x8a5030, 0x4a6a68, 0xb0603a] }]],
+      wood: [[1914, { walls: [0xf4e8cc, 0xa8ccc0, 0xf0c890, 0xe8b0a0, 0xb8cc9c], trims: [0xffffff, 0x9a4a34, 0x2f6f8a] }], [2100, { walls: [0xc08c5c, 0xb07c50, 0xd0a070], trims: [0x7a4a2c, 0xf0e4cc, 0x2a7f8a] }]],
+      stone: [[1914, { walls: [0xe8b478, 0xdc9c64, 0xecc490], trims: [0xf8f0e0, 0x9a4a34, 0x1f8f8c] }], [1970, { walls: [0xe4a868, 0xd89060, 0xecbc80], trims: [0x7a4a2c, 0x1f9a94, 0xf4e6cc] }], [2100, { walls: [0xd8845a, 0xcc744c, 0xe6a268, 0xecbc84], trims: [0x8a5030, 0xf4ecdc, 0x4a6a68] }]],
+      concrete: [[1990, { walls: [0xe6ac74, 0xdc9464, 0xecc48c], trims: [0x8a5a3c, 0x1fa39a, 0xc8502c] }], [2100, { walls: [0xe8c090, 0xd8a070], trims: [0x8a5030, 0x4a6a68] }]],
+      metal: [[1914, { walls: [0xe8bc94, 0xa8c8bc, 0xe8a088, 0xf0dcb0], trims: [0xf8f0e0, 0x9a4a34, 0x1f7f7c] }], [2100, { walls: [0xc07848, 0xb06840, 0xe0c8a4], trims: [0xf4ecdc, 0x5a4a3c, 0x2a7f8a] }]],
+      tile: [[2100, { walls: [0xf4ead8, 0xa8dcd0, 0xf0c890, 0xf0b098], trims: [0x1f8f8c, 0x2a6fa8, 0xffffff] }]],
+    },
+    wide: true, forecourt: [0.8, 1.8], gone: ["sagFront", "tree"], gardens: true, springs: true,
+  },
   "desert-palm-vista": {
     entries: true, founded: 1884, growth: 8, tract: 4, lots: [9.6, 13.6], least: 7.4,
     plots: { downtown: [12.5, 17], shops: [8, 12.5], backstreet: [10, 15] }, through: 0.1, widest: 30, slim: 1, flats: 2.4, masonry: 0.5,
@@ -427,7 +484,7 @@ export const TOWNS: Record<string, Town> = {
 };
 
 // The types that stand once at most on a block.
-export const HY_ONCE = ["cinema", "bank", "market", "church", "hall", "tavern", "clinic", "playhouse", "signhouse", "automat", "grandhotel", "departmentstore", "theatretower", "assochall", "lanternbank", "civichall", "banquethall", "railhotel", "ticketoffice", "concourse", "stationtavern", "dinercar", "freighthouse", "fairpavilion", "radiohouse", "powerhouse", "starlite", "skyhotel", "clubhouse", "motorhall", "fishmarket", "shellhall", "coldstore", "shadehotel", "capsuletower", "starcafe", "starlounge", "goldbank", "civicpavilion", "winterhotel", "motorcourt", "wingservice", "packhouse", "wavehotel"];
+export const HY_ONCE = ["cinema", "bank", "market", "church", "hall", "tavern", "clinic", "playhouse", "signhouse", "automat", "grandhotel", "departmentstore", "theatretower", "assochall", "lanternbank", "civichall", "banquethall", "railhotel", "ticketoffice", "concourse", "stationtavern", "dinercar", "freighthouse", "fairpavilion", "radiohouse", "powerhouse", "starlite", "skyhotel", "clubhouse", "motorhall", "fishmarket", "shellhall", "coldstore", "shadehotel", "capsuletower", "starcafe", "starlounge", "goldbank", "civicpavilion", "winterhotel", "motorcourt", "wingservice", "packhouse", "wavehotel", "chapelhall", "bathhouse", "sanatorium", "pueblocivic", "terracehotel", "sunoffice", "motorlodge", "woolhouse"];
 // The trims of the types whose trim is most of what shows: an iron front is painted all over, and a church's or a hall's is its stone.
 export const HY_TRIMS: Record<string, number[]> = {
   ironfront: [0xe8dcc0, 0xc8bc9c, 0x35524a, 0x5e7a6e, 0x7a4232, 0x4a5a62, 0xb9a47c, 0x8a9aa0], church: [0xe0d6bc, 0xcac0a8], hall: [0xe0d6bc, 0xcfc4a8, 0xd8ccb0],
@@ -454,6 +511,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   stepgable: { set: [0.8, 1.8], floors: 3 }, jazzrow: { set: [0.6, 1.6], floors: 3 }, streamhouse: { set: [0.8, 2.2], floors: 2 }, studiohouse: { set: [0.6, 1.4], floors: 3 }, mews: { set: [1, 2.6], floors: 2 }, crestinfill: { set: [0.4, 1.2], floors: 4 },
   limehouse: { set: [0.4, 1.4], floors: 2 }, galleryhouse: { set: [1, 2.6], floors: 2 }, tilerow: { set: [0.4, 1], floors: 3 }, patiohouse: { set: [1.2, 3], floors: 1 }, slimgreen: { set: [0.4, 1.4], floors: 3 },
   adobehouse: { set: [0.8, 3], floors: 1 }, dateranch: { set: [2.2, 4.2], floors: 1 }, spanishhouse: { set: [1, 3.2], floors: 2 }, roofhouse: { set: [2.4, 4.4], floors: 1 }, patiohome: { set: [0.9, 3], floors: 1 }, dunehouse: { set: [1.4, 3.8], floors: 2 },
+  pueblohouse: { set: [0.6, 2.4], floors: 2 }, territorialhouse: { set: [0.6, 2.4], floors: 1 }, springcottage: { set: [1.6, 3.4], floors: 2 }, revivalhouse: { set: [1, 3.6], floors: 2 }, ranchadobe: { set: [2.2, 4.4], floors: 1 }, sunhouse: { set: [1.8, 4], floors: 1 }, slothouse: { set: [1, 3.6], floors: 2 }, rammedhouse: { set: [1.4, 4.2], floors: 1 },
   marina: { set: [0.55, 1], floors: 2 }, stuccobox: { set: [0.4, 1], floors: 3 }, infill: { set: [0.4, 1], floors: 3 },
 };
 
