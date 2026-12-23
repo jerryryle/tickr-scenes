@@ -972,9 +972,9 @@ const K: Record<VK, Kind> = {
         const g = S[2], cr = crossing(G, fc, true);
         if (cr) {
           const to = faceRef(G, cr.to), a0 = G.faceA0(cr.to);
-          for (let i = 0; i < guardKids(v, g); i++) {
+          for (let i = 0, kids = guardKids(v, g); i < kids; i++) {   // (the first over is the furthest along, as draw leaves them)
             const cs = extra(v, g * 10 + i);
-            adoptK(V, { ...to, a: a0 + 2 + i * 0.7, n: -0.75 - (i % 2) * 0.4, dir: 1, ...cs, s: 0.58 + (i % 3) * 0.04, speed: 1.3 });
+            adoptK(V, { ...to, a: a0 + 2 + (kids - 1 - i) * 0.7, n: -0.75 - (i % 2) * 0.4, dir: 1, ...cs, s: 0.58 + (i % 3) * 0.04, speed: 1.3 });
           }
         }
         S[0] = 0; S[1] = v.t; S[2] = g + 1;
@@ -996,7 +996,7 @@ const K: Record<VK, Kind> = {
         const cs = extra(v, g * 10 + i), s = 0.58 + (i % 3) * 0.04, waitA = A1 - 2.2 - i * 0.75, waitN = -1.2 - (i % 2) * 0.55;
         let a: number, n: number, mv = false, yaw = along(f);
         if (ph === 0) { const arr = ramp(since, i * 1.6, i * 1.6 + 8); a = lerp(waitA - 12, waitA, arr); n = lerp(-0.95, waitN, ramp(arr, 0.9, 1)); mv = arr > 0 && arr < 1; if (arr <= 0) continue; }   // (behind a bus shelter on the way, which reaches to 1.2)
-        else { const go = Math.max(0, since - 2.4 - i * 0.55) * 1.8, path = (crossA - waitA); a = waitA + Math.min(go, path + 1.5); n = go < 2 ? lerp(waitN, 1.7, vEase(go / 2)) : go > path - 1 ? lerp(1.7, crossN - 0.05, ramp(go, path - 1, path + 1)) : 1.7; mv = go > 0 && go < path + 1.5; }
+        else { const go = Math.max(0, since - 2.4 - i * 0.55) * 1.8, path = (crossA - waitA); a = waitA + Math.min(go, path + 1.5 + (kids - 1 - i) * 0.7); n = go < 2 ? lerp(waitN, 1.7, vEase(go / 2)) : go > path - 1 ? lerp(1.7, crossN - 0.05, ramp(go, path - 1, path + 1)) : 1.7; mv = go > 0 && go < path + 1.5; }
         const [x, z] = P(f, a, n), ww = walkSwing(t * 1.6 + i);
         F.person({ x, z, s, yaw, y: (a > A1 + 0.4 && a < crossA - 0.2 ? 0.02 : Y0) + (mv ? ww.bob : 0), legs: mv ? ww.legs : [0, 0], arms: mv ? ww.arms : [0.1, -0.1], turn: mv ? 0 : Math.sin(t * 0.8 + i) * 0.6, ...cs });
         F.box(x - Math.cos(yaw) * 0.16 * s, Y0 + 1.15 * s + (mv ? ww.bob : 0), z + Math.sin(yaw) * 0.16 * s, 0.14, 0.32 * s, 0.3 * s, yaw, 0, pick(mulberry32(v.seed + i + g * 7), [0xd0202a, 0x2e86c1, 0xf1c40f, 0x8e44ad, 0x27ae60]));   // backpack
