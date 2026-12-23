@@ -269,3 +269,19 @@ Foundry Falls is a foundry city whose roofs and windows are shaped to catch dayl
 | 1988 on | Old halls become lofts, and builders bring back the sawtooth roof for houses and shops. | 454 buildings. |
 
 The streets beside the works have builders of their own, with casting halls, sawtooth mills, furnace houses and moulders' cottages.
+
+## Millbrook
+
+Millbrook is a New England cotton town on a hill, built of clapboard, granite and slate.
+
+| Years | What happened | What it left |
+|---|---|---|
+| 1808 to 1825 | The first spinning mill goes up on the hill, with a few saltbox houses round it. | 9 buildings. |
+| 1826 to 1861 | The mills prosper and their agents build in the Greek taste. White paint becomes the rule on the Green, and the Steeple Rule of 1816 keeps every roof below the mill bell. | 562 buildings. |
+| 1862 to 1895 | The war's cotton money builds mansard roofs, main street blocks and a grand hotel or two. | 563 buildings, among them many of the biggest. |
+| 1896 to 1937 | Families from abroad fill three-deckers with a porch on every floor, and gambrel cottages follow. | 438 buildings. |
+| 1938 to 1973 | The mills close one by one. Capes, ranches and shops of brick and clapboard take the empty lots. | 328 buildings. |
+| 1974 on | Lofts fill the old mills, and new houses take the shape of a barn with an end of glass. | 350 buildings. |
+
+The Green, on top of the hill, has a mix of its own: country stores, granite fronts, meeting houses and hotels, painted white. The streets beside the
+works have dye houses, mills with water wheels, and three-deckers.

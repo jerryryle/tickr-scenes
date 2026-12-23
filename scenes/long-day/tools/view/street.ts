@@ -7,6 +7,7 @@ import type { Building, Flank } from "../../src/streetbuild.ts";
 import { rkhHouse, RKH_KINDS } from "../../src/streetrockhill.ts";
 import { svlHouse, SVL_KINDS } from "../../src/streetsilverhill.ts";
 import { yclHouse, YCL_KINDS } from "../../src/streetclayhill.ts";
+import { sdlHouse, SDL_KINDS } from "../../src/streetspindlehill.ts";
 import { entryFits, entryOf } from "../../src/streetdoors.ts";
 import { setCityStyle } from "../../src/palette.ts";
 import { STYLES } from "../../src/styles.ts";
@@ -57,11 +58,12 @@ export const SUBJECTS_STREET: Record<string, Subject> = {
     },
   },
   hillhouses: {
-    about: "a hill town's own houses on a slope: town=rock (src/streetrockhill.ts) silver (src/streetsilverhill.ts) or clay (src/streetclayhill.ts) kinds=<kind>,<kind> (all) n=<how many of each> seed= v=<model> drop=<m the ground falls over a house, 0.8 to 5>; cam=down (from the street below), up (from above), side, close",
+    about: "a hill town's own houses on a slope: town=rock (src/streetrockhill.ts) silver (src/streetsilverhill.ts) clay (src/streetclayhill.ts) or spindle (src/streetspindlehill.ts) kinds=<kind>,<kind> (all) n=<how many of each> seed= v=<model> drop=<m the ground falls over a house, 0.8 to 5>; cam=down (from the street below), up (from above), side, close",
     make(ctx, p) {
       setCityStyle(STYLES.desert, null);
-      const s = new Batch(), g = new Batch(), [draw, KINDS] = p.town === "silver" ? [svlHouse, SVL_KINDS] : p.town === "clay" ? [yclHouse, YCL_KINDS] : [rkhHouse, RKH_KINDS], n = num(p, "n", 1), seed = num(p, "seed", 1), kinds = (p.kinds ?? Array.from({ length: KINDS }, (_, i) => i).join(",")).split(",").map(Number), root = new THREE.Group();
-      let a = 0, high = 0; const [walls, roofs] = p.town === "clay" ? [[0xb8604a, 0xe0cba0, 0x7a3f42, 0xd0a870, 0xa04a34, 0xd8c8a8, 0x9a5a68], [0x8a3f30, 0x5a5f66, 0xa8583c, 0x3f5a52]] : [[0xe8d6b0, 0x6f8f86, 0xc98a4a, 0x7a5540, 0xd9c4a0, 0x4f6a72, 0xb8a78c], [0x5f8f82, 0x4a4038, 0x8a4a34, 0x6b6f70]];
+      const s = new Batch(), g = new Batch(), [draw, KINDS] = p.town === "silver" ? [svlHouse, SVL_KINDS] : p.town === "clay" ? [yclHouse, YCL_KINDS] : p.town === "spindle" ? [sdlHouse, SDL_KINDS] : [rkhHouse, RKH_KINDS], n = num(p, "n", 1), seed = num(p, "seed", 1), kinds = (p.kinds ?? Array.from({ length: KINDS }, (_, i) => i).join(",")).split(",").map(Number), root = new THREE.Group();
+      let a = 0, high = 0; const [walls, roofs] = p.town === "clay" ? [[0xb8604a, 0xe0cba0, 0x7a3f42, 0xd0a870, 0xa04a34, 0xd8c8a8, 0x9a5a68], [0x8a3f30, 0x5a5f66, 0xa8583c, 0x3f5a52]]
+        : p.town === "spindle" ? [[0xf0ebdc, 0xa8452f, 0xd8c890, 0x8fa8b8, 0xb8c4a0, 0x7f9a90, 0x4a5058], [0x4a5560, 0x6a6258, 0x7a5a4c, 0x3f4448]] : [[0xe8d6b0, 0x6f8f86, 0xc98a4a, 0x7a5540, 0xd9c4a0, 0x4f6a72, 0xb8a78c], [0x5f8f82, 0x4a4038, 0x8a4a34, 0x6b6f70]];
       kinds.flatMap((k) => Array.from({ length: n }, (_, i) => [k, i])).forEach(([k, i], j) => {
         const h = (q: number) => hash2(j, i, seed, q), w = 8.6 + 3 * h(1), drop = p.drop ? Number(p.drop) : 0.9 + 3.2 * h(2), rect = [-w / 2, 0, w / 2, 7.9 + 0.6 * h(3)], one = new Batch();
         draw(one, { k: "hillHouse", rect, wall: walls[Math.floor(h(4) * 7)], gable: roofs[Math.floor(h(5) * 4)], floors: 1 + Math.round(h(6)), plinth: Math.round((drop + 0.35) * 100) / 100, tile: 0, design: k + KINDS * (num(p, "v", Math.floor(h(7) * 1000))) }, { x0: rect[0], z0: 0, x1: rect[2], z1: rect[3] }, mulberry32(Math.floor(h(8) * 1e9)));

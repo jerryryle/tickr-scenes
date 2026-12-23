@@ -4,6 +4,7 @@ import { PVI_TALL, PVI_TOWER } from "../src/city-desert/palm-vista-look.ts";
 import type { Material } from "../src/streetbuild.ts";
 import { BKP_MARKS, BKP_ROOM } from "../src/city-brick/brickport-look.ts";
 import { FFL_MARKS, FFL_ROOM } from "../src/city-brick/foundry-falls-look.ts";
+import { MBK_MARKS, MBK_ROOM } from "../src/city-brick/millbrook-look.ts";
 import { DGU_MARKS, DGU_ROOM } from "../src/city-desert/dry-gulch-look.ts";
 import { RRK_SPIRES } from "../src/city-desert/red-rock-look.ts";
 
@@ -177,6 +178,43 @@ export const TOWNS: Record<string, Town> = {
       glass: [[2100, { walls: [0x8fa4a8, 0xa4b0ac, 0x7a8f98], trims: [0x3a4248, 0xd8762c, 0xe8e4da] }]],
     },
     clear: FFL_MARKS.map(([x, z, , kind]) => [x, z, FFL_ROOM[kind]]), rock: true, wide: true, forecourt: [0, 1], gardens: true, often: ["foundersarms", "founderhall"],
+  },
+  "brick-millbrook": {
+    entries: true, founded: 1808, growth: 9, tract: 3.4, lots: [7.8, 12.2], least: 6.6,
+    plots: { downtown: [10, 15], shops: [7.6, 14.6], backstreet: [12, 17] }, through: 0.1, widest: 40, slim: 0.5, flats: 1.6, masonry: 0.4,
+    // (The Steeple Rule, kept since 1816: nothing on the hill stands higher than the mill bell and the meeting house.)
+    high: (zone, year, core) => zone === "houses" ? 3 : zone === "flats" ? 4 : zone === "shops" ? Math.round(3 + 2 * core) : zone === "backstreet" ? 5 : Math.round(3 + 3 * core),
+    booms: [
+      { from: 1862, to: 1892, zones: { houses: 0.24, flats: 0.26, shops: 0.3, backstreet: 0.24, downtown: 0.3 }, join: { houses: 0.05, flats: 0.4, shops: 0.24, backstreet: 0.4, downtown: 0.5 } },
+      { from: 1896, to: 1930, zones: { houses: 0.26, flats: 0.3, shops: 0.28, backstreet: 0.2, downtown: 0.3 }, join: { houses: 0.05, flats: 0.4, shops: 0.3, backstreet: 0.36, downtown: 0.5 } },
+      { from: 1938, to: 1968, zones: { houses: 0.24, flats: 0.12, shops: 0.2, backstreet: 0.1, downtown: 0.14 }, join: { houses: 0.05, flats: 0.4, shops: 0.36, backstreet: 0.36, downtown: 0.6 } },
+      { from: 1974, to: 2023, zones: { houses: 0.19, flats: 0.3, shops: 0.24, backstreet: 0.24, downtown: 0.26 }, join: { houses: 0.05, flats: 0.5, shops: 0.36, backstreet: 0.36, downtown: 0.6 } },
+    ],
+    rows: 0.02, lone: 0.8, mills: { type: "millrow", share: 0.05 },
+    mix: {
+      houses: { saltbox: 9, templehouse: 11, mansardhouse: 11, agenthouse: 7, porchdecker: 8, gambrelcottage: 11, capehouse: 10, barnmodern: 11 },
+      flats: { templehouse: 5, mansardhouse: 5, agenthouse: 3, porchdecker: 8, gambrelcottage: 3, barnmodern: 5, millrow: 9, deckerflats: 12, millhillhomes: 11, milllofts: 2 },
+      shops: { countrystore: 12, granitefront: 10, slateshop: 12, tavernhouse: 7, mainblock: 11, lunchcar: 4, greenshops: 10, gableglass: 11, odeonhall: 5, millbank: 4, greenhotel: 9, meetinghouse: 3, bellmill: 4, milllofts: 4, clapboardblock: 6 },
+      backstreet: { dyehouse: 9, wheelmill: 9, carriagebarn: 7, bellmill: 6, mainblock: 2, granitefront: 2, millrow: 1.4, milllofts: 2 },
+      downtown: { granitefront: 4, slateshop: 5, mainblock: 5, bellmill: 9, greenhotel: 8, millbank: 7, odeonhall: 6, clapboardblock: 8, milllofts: 9, gableglass: 3 },
+    },
+    empty: { houses: ["yard", 0.08], flats: ["yard", 0.04], shops: ["yard", 0.03], backstreet: ["yard", 0.05], downtown: ["yard", 0.02] },
+    // (The Green, on top of the hill, where the first mill's people built: white paint is the rule there.)
+    quarter: { at: (x, z) => Math.hypot(x - 182, z - 182) < 190, plots: [10, 21], part: { shops: 0.6, houses: 0.7 }, mix: { countrystore: 8, granitefront: 6, tavernhouse: 6, meetinghouse: 4, bellmill: 7, greenhotel: 12, slateshop: 4, odeonhall: 7, millbank: 4, milllofts: 3 }, homes: { saltbox: 6, templehouse: 11, agenthouse: 6, mansardhouse: 4 },
+      paints: { wood: [[2100, { walls: [0xf2eee2, 0xeae4d4, 0xf6f2ea, 0xe8e8e0], trims: [0x2f4a3c, 0x2b3038, 0xf6f2ea, 0x6a2f2a] }]] } },
+    beside: { near: 0.4, part: { shops: 0.4, houses: 0.4 }, mix: { dyehouse: 6, wheelmill: 8, carriagebarn: 5, bellmill: 7, granitefront: 2 }, homes: { saltbox: 6, millrow: 2, porchdecker: 8, templehouse: 3 } },
+    accents: [0x7a2f2c, 0x2f4a3c, 0x2f4468, 0xd8a83c, 0x5a6f7a, 0x8a5a3a, 0xe8e0cc, 0x4a3f5a],
+    trades: { hotel: "greenhotel", bigBox: "greenshops", bar: "tavernhouse", sportsBar: "tavernhouse", restaurant: "slateshop", diner: "lunchcar", iceCream: "greenshops", cornerStore: "countrystore", gym: "carriagebarn", hardware: "mainblock", autoShop: "carriagebarn", dealership: "carriagebarn", laundromat: "greenshops", electronicsStore: "gableglass", grocery: "greenshops", arcade: "mainblock", theater: "odeonhall", concertHall: "odeonhall", school: "meetinghouse", library: "millbank", hospital: "meetinghouse", bank: "millbank" },
+    roofs: [[1870, [0x5a5a58, 0x6a6258, 0x7a7066]], [1940, [0x4a5560, 0x5a5358, 0x6f7a72, 0x5f4a48]], [2100, [0x3f4448, 0x6a7276, 0x5a6a5c, 0x7a5a4c]]],
+    paints: {
+      wood: [[1860, { walls: [0xf0ebdc, 0xe4d8b4, 0xa8452f, 0xd8c890, 0xe8e4d8, 0x8f9a8c], trims: [0xf6f2e6, 0x2f4a3c, 0x3a3f44] }], [1896, { walls: [0xc8a870, 0x7f9a90, 0xd8b8a0, 0x9a6a5a, 0x8a94a8, 0xe0d4a8, 0x6f7f5c], trims: [0xf4ecd8, 0x5a2f30, 0x2f4440, 0xe8d49c] }],
+        [1970, { walls: [0xd8d0b4, 0x8fa8b8, 0xb8c4a0, 0xe8d090, 0xc88a78, 0xf0ece0, 0x7a8a90], trims: [0xf6f2e8, 0x3f4a58, 0x7a3430] }], [2100, { walls: [0x4a5058, 0xb8906a, 0xe8e4da, 0x8a3a30, 0x6a7a70, 0x9a948a], trims: [0x2b2e31, 0xf0ece2, 0xb8804c] }]],
+      brick: [[2100, { walls: [0x9a4f3e, 0xb06a50, 0x8a4a40, 0xc08a68], trims: [0xe8e0cc, 0xc8c4b8, 0x2f4a3c] }]],
+      stone: [[2100, { walls: [0xb0aca4, 0x9a9a98, 0xc4bcac, 0xa8a4a8], trims: [0xf0ece0, 0x7a2f2c, 0x3a4448] }]],
+      metal: [[1970, { walls: [0xc8ccc8, 0x8fa0a4, 0xb84a3a], trims: [0xf0ece0, 0x2f4468] }], [2100, { walls: [0x4f5a60, 0x8a9290, 0x3f464a], trims: [0xf0ece0, 0xb8804c] }]],
+      glass: [[2100, { walls: [0x8fa4a8, 0xa4b0ac], trims: [0x3a3f44, 0xb8804c] }]],
+    },
+    clear: MBK_MARKS.map(([x, z, , kind]) => [x, z, MBK_ROOM[kind]]), rock: true, wide: true, forecourt: [0, 1.2], gardens: true, often: ["tavernhouse", "meetinghouse"],
   },
   "brick-ironworks": {
     entries: true, founded: 1870, growth: 6.4, tract: 3.7, lots: [5.2, 7], least: 5.4,
@@ -771,6 +809,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   minercabin: { set: [1.6, 3.4], floors: 1 }, ironcottage: { set: [1.4, 3], floors: 1 }, verandahouse: { set: [1.2, 2.8], floors: 2 }, baronhouse: { set: [1.6, 3.4], floors: 2 }, tankhouse: { set: [1.6, 3.4], floors: 1 }, ranchhouse: { set: [2, 4], floors: 1 }, gambrelhouse: { set: [1.6, 3.4], floors: 2 }, mineshedhouse: { set: [1.4, 3.6], floors: 1 }, orebinhouse: { set: [1.2, 3], floors: 2 },
   gablerow: { set: [0.8, 2], floors: 2 }, claycottage: { set: [1.4, 3], floors: 1 }, kilnhouse: { set: [1.6, 3.4], floors: 1 }, masterhouse: { set: [1.6, 3.2], floors: 2 }, waveshouse: { set: [1.2, 2.8], floors: 2 }, glazedvilla: { set: [2, 4], floors: 1 }, splithouse: { set: [1.4, 3], floors: 2 }, latticehouse: { set: [1, 2.4], floors: 2 },
   moldercottage: { set: [1.2, 2.8], floors: 1 }, foundryrow: { set: [0.8, 2], floors: 2 }, mastervilla: { set: [1.8, 3.6], floors: 2 }, lanternhouse: { set: [1.2, 2.8], floors: 2 }, patternhouse: { set: [1.2, 2.8], floors: 2 }, glassblock: { set: [1.6, 3.4], floors: 2 }, lightbox: { set: [1.8, 3.8], floors: 1 }, sawhouse: { set: [1, 2.6], floors: 2 },
+  saltbox: { set: [1.2, 3], floors: 1 }, templehouse: { set: [1.2, 2.8], floors: 2 }, mansardhouse: { set: [1.2, 2.8], floors: 2 }, agenthouse: { set: [1.6, 3.4], floors: 2 }, porchdecker: { set: [1.2, 2.4], floors: 3 }, gambrelcottage: { set: [1.4, 3.2], floors: 1 }, capehouse: { set: [1.8, 3.6], floors: 1 }, barnmodern: { set: [1.2, 3], floors: 2 },
   ledgehouse: { set: [1.8, 3.8], floors: 2 }, copperhouse: { set: [1.2, 3], floors: 2 }, gabionhouse: { set: [1.6, 3.4], floors: 1 },
 };
 
