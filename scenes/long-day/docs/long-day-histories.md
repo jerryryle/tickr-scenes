@@ -198,3 +198,22 @@ Sun Mesa is a railway siding that became a highway town, and a rule about being 
 One part of the town has builders of its own. **The Strip**, on both sides of 42nd Street between its two gateways, is the old highway. Its lots
 are the widest in town, and 13 of the city's 42 giant objects and casinos stand among its 51 buildings. The streets beside the works are the
 old airfield's edge, with huts, hangars and yards.
+
+## Red Rock
+
+Red Rock is a quarry town that became the gate of a canyon park, and a law about its skyline taught its builders to work in ledges, as the rock does.
+
+| Years | What happened | What it left |
+|---|---|---|
+| 1884 to 1907 | A sandstone quarry opens. Quarrymen build cottages of rough stone, storekeepers put up board stores, and the first shops of cut stone have round arches. | 174 buildings. |
+| 1908 to 1933 | The canyon becomes a public park. The Park Style rule of 1916 asks builders for the rock's own stone, logs and boulders. | 465 buildings: lodges with great chimneys, outfitters' shops and log gables. |
+| 1934 to 1955 | Artists and architects settle, and build into the boulders. | 359 buildings, among them the first houses with a pointed front of glass. |
+| 1956 to 1971 | The Skyline Law forbids any roof to break the line of the rock seen from the crest of Canyon Road, so builders spread sideways in shelves and step back as they rise. | 484 buildings, the tallest of 4 storeys: ledge houses, shops under thick shelves and flats in terraces. |
+| 1972 to 1998 | Galleries and resorts arrive, and bring copper and rusted steel. | 342 buildings. |
+| 1999 on | The Dark Sky Rule asks for lamps that shine only downward. | 497 buildings, the largest share of the town, with slatted timber, stone in wire baskets and planted roofs. |
+
+The hills between the streets hold 712 more houses, each on a high stone foundation with its big windows toward the valley.
+They are of eight kinds, and no house stands beside another of its own kind. They have no year.
+
+Two parts of the town have builders of their own. **The Gallery**, on both sides of Gallery Street, is where the painters settled, and art
+galleries are the commonest building there. The streets beside the works are the quarry's edge, with stone yards and workers' cottages.

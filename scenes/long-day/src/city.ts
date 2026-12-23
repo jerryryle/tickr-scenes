@@ -1005,7 +1005,7 @@ function slopeGreen(c: number): number {
 
 // In a hill town (ground.ts), how high a block's recipe `r` stands: a building that fronts a side
 // (a numbered `side` and a `rect`) at its lot's pad, its face's datum at its front's middle on a
-// sloped block and the ground 0.1 m in behind its front's middle elsewhere; a hill house at its
+// sloped block and the ground 0.1 m in behind its front's middle elsewhere; a building with a history (`bldg`) and its door at the ground just behind the pavement; a hill house at its
 // foundation's foot, HILL_SINK under the lowest ground under it (hillSpan); a thing that stands at
 // one point (a tree, a planter, a car park, a yard's containers, a rock, a hill town's keep) at the ground under that point, a
 // tree on a sloped block's field let down TREE_SINK times its triangle's slope so its trunk meets
@@ -1021,6 +1021,9 @@ export function recipeLift(plan: CityPlan, blk: CBlock, r: Recipe): number {
   if (r.k === "falls") return 0;   // (Its heights are absolute: falls.ts.)
   if (r.k === "housePath") return 0;   // (It reads the ground along its line itself: housepath.ts.)
   const W = (x: number, z: number) => frameApply({ ox: at[0], oz: at[1], rot: at[2] }, x, z), P = (x: number, z: number) => { const [wx, wz] = W(x, z); return gr.at(wx, wz); };
+  // (A history's building stands on its lot's pad, which is level with the pavement: streetbuild.ts. Its doorSpot draws nothing.)
+  if (r.k === "doorSpot") return 0;
+  if (r.k === "bldg") return P(...frontPt(r.side as number, ((r.a0 as number) + (r.a1 as number)) / 2, 0.5));
   const rect = r.rect as number[] | undefined;
   if (r.k === "hillHouse" && rect) return hillSpan(gr, { ox: at[0], oz: at[1], rot: at[2] }, rect)[0] - HILL_SINK;
   if (typeof r.side === "number" && r.side >= 0 && rect) {

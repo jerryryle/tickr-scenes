@@ -2,6 +2,7 @@
 // admits, its booms and its fires, and what its builders and painters favoured.
 import { PVI_TALL, PVI_TOWER } from "../src/city-desert/palm-vista-look.ts";
 import type { Material } from "../src/streetbuild.ts";
+import { RRK_SPIRES } from "../src/city-desert/red-rock-look.ts";
 
 export type HyZone = "houses" | "flats" | "shops" | "backstreet" | "downtown";
 export interface HyBoom { from: number; to: number; zones: Partial<Record<HyZone, number>>; join: Partial<Record<HyZone, number>> }   // the share of a zone's lots it rebuilds, and how likely such a project takes the next lot too
@@ -58,6 +59,7 @@ export interface Town {
   palms?: true;                                  // whether its buildings are hung with Palm Vista's stars, neon words, posters and globe lamps (tools/streetpalms.ts)
   springs?: true;                                // whether its buildings are hung with Saguaro Springs' signs, murals, lanterns, chillies and flowers (tools/streetsprings.ts)
   neon?: true;                                   // whether its buildings are hung with Sun Mesa's neon words, bulbs, roof letters and pictures (tools/streetneon.ts)
+  rock?: true;                                   // whether its buildings are hung with Red Rock's pictures, carved signs and lanterns (tools/streetledges.ts)
   often?: string[];                              // types that may stand on every front of a block, though HY_ONCE has them once on it
 }
 export const TOWNS: Record<string, Town> = {
@@ -486,6 +488,55 @@ export const TOWNS: Record<string, Town> = {
     },
     wide: true, forecourt: [0.4, 2], gone: ["smnFront", "tree"], gardens: true, neon: true, often: ["enamelshops"],
   },
+  "desert-red-rock": {
+    entries: true, founded: 1884, growth: 5, tract: 3, lots: [8.6, 12.4], least: 7.2,
+    plots: { downtown: [12, 17], shops: [8, 12.5], backstreet: [11, 16] }, through: 0.1, widest: 40, slim: 0.55, flats: 1.6, masonry: 0,
+    // (The Skyline Law of 1956 lets no roof break the line of the rock seen from the crest of Canyon Road.)
+    high: (zone, year, core) => {
+      if (zone === "houses") return 2;
+      if (zone === "flats") return year < 1956 ? 3 : 4;
+      if (zone === "shops") return year < 1908 ? 3 : year < 1956 ? 2 : 3;
+      if (zone === "backstreet") return 2;
+      return Math.round(year < 1908 ? 3 + core : year < 1956 ? 3 + 2 * core : 4 + 4 * core);
+    },
+    booms: [
+      { from: 1908, to: 1932, zones: { houses: 0.24, flats: 0.3, shops: 0.36, backstreet: 0.24, downtown: 0.36 }, join: { houses: 0.05, flats: 0.4, shops: 0.24, backstreet: 0.3, downtown: 0.6 } },
+      { from: 1934, to: 1955, zones: { houses: 0.3, flats: 0.24, shops: 0.28, backstreet: 0.2, downtown: 0.16 }, join: { houses: 0.05, flats: 0.4, shops: 0.3, backstreet: 0.3, downtown: 0.6 } },
+      { from: 1956, to: 1971, zones: { houses: 0.36, flats: 0.3, shops: 0.32, backstreet: 0.24, downtown: 0.4 }, join: { houses: 0.06, flats: 0.5, shops: 0.4, backstreet: 0.36, downtown: 0.72 } },
+      { from: 1972, to: 1997, zones: { houses: 0.24, flats: 0.2, shops: 0.24, backstreet: 0.2, downtown: 0.3 }, join: { houses: 0.06, flats: 0.5, shops: 0.36, backstreet: 0.36, downtown: 0.72 } },
+      { from: 1999, to: 2023, zones: { houses: 0.22, flats: 0.26, shops: 0.22, backstreet: 0.2, downtown: 0.26 }, join: { houses: 0.06, flats: 0.5, shops: 0.36, backstreet: 0.36, downtown: 0.72 } },
+    ],
+    rows: 0.004, lone: 0.84,
+    mix: {
+      houses: { quarrycottage: 12, shingleledge: 9, parkhouse: 10, boulderhouse: 9, prowhouse: 11, ledgehouse: 16, copperhouse: 9, gabionhouse: 9 },
+      flats: { quarrycottage: 3, shingleledge: 3, parkhouse: 3, prowhouse: 3, ledgehouse: 5, copperhouse: 3, gabionhouse: 3, shelfflats: 14, lodgeflats: 12, skylineflats: 5, canyonhotel: 2 },
+      shops: { campstore: 9, archshops: 12, outfitter: 12, chimneyshops: 9, shelfshops: 15, gallery: 7, coppershops: 9, darkskyshops: 12, firehall: 3, sandstoneblock: 4, grandlodge: 4, strataoffice: 3, canyonhotel: 4, copperblock: 3, skylineflats: 4, canyoncivic: 1.4 },
+      backstreet: { stoneyard: 12, campstore: 3, archshops: 3, outfitter: 3, shelfshops: 5, coppershops: 3, darkskyshops: 3, firehall: 2, lodgeflats: 1.4 },
+      downtown: { archshops: 3, sandstoneblock: 14, grandlodge: 9, strataoffice: 14, canyonhotel: 14, copperblock: 11, skylineflats: 11, canyoncivic: 2, firehall: 2, shelfshops: 1.4 },
+    },
+    empty: { houses: ["open", 0.02], flats: ["open", 0.05], shops: ["open", 0.03], backstreet: ["parkinglot", 0.05], downtown: ["open", 0.03] },
+    // (The Gallery, the streets that the painters settled between the Anvil and Kettle Rock.)
+    quarter: {
+      at: (x, z) => x > -190 && x < 210 && Math.abs(z - 10) < 100, part: { shops: 0.6, houses: 0.5 },
+      mix: { archshops: 4, outfitter: 3, chimneyshops: 6, shelfshops: 7, gallery: 16, coppershops: 4, darkskyshops: 4, campstore: 3 },
+      homes: { quarrycottage: 4, boulderhouse: 10, prowhouse: 8, ledgehouse: 5, gabionhouse: 3 },
+    },
+    // (The quarry's edge: stone works and the workers' cottages.)
+    beside: { near: 0.4, part: { shops: 0.36, houses: 0.3 }, mix: { stoneyard: 14, archshops: 3, darkskyshops: 3, outfitter: 2 }, homes: { quarrycottage: 9, boulderhouse: 1, gabionhouse: 2 } },
+    accents: [0x1f8f8c, 0xd99a2b, 0x9c3a22, 0x2a5f7a, 0x5f7a4a, 0xe2c27a, 0x7a3f5a, 0x3f8f7a],
+    trades: { hotel: "grandlodge", bigBox: "shelfshops", bar: "firehall", sportsBar: "firehall", restaurant: "outfitter", diner: "chimneyshops", iceCream: "darkskyshops", cornerStore: "campstore", gym: "firehall", hardware: "stoneyard", autoShop: "stoneyard", dealership: "stoneyard", laundromat: "shelfshops", electronicsStore: "shelfshops", grocery: "shelfshops", arcade: "firehall", theater: "firehall", concertHall: "firehall", school: "canyoncivic", library: "canyoncivic", hospital: "canyoncivic", bank: "sandstoneblock" },
+    // (Slate and shingle on the quarry's roofs, then dark timber, gravel under the Skyline Law, green copper, and planted roofs.)
+    roofs: [[1908, [0x5c6668, 0x7a4a38, 0x6a5a48]], [1956, [0x4f5f50, 0x5a4638, 0x6b6358]], [1972, [0xb8a890, 0x9c8a74, 0x6b6358]], [1999, [0x5f9a88, 0x7a5a44, 0x6fa594]], [2100, [0x74855a, 0x8a8f62, 0x5f9a88, 0x9c9484]]],
+    paints: {
+      wood: [[1908, { walls: [0xe8d8b0, 0x8fa88c, 0xc89a54, 0x9fb4b0, 0xd8b88c], trims: [0xf4ead4, 0x7a3a28, 0x2f5f5c] }], [1956, { walls: [0x7a5438, 0x8f6a44, 0x5f4a3a, 0x6f7a5c, 0xa87a4c], trims: [0xe8cf9c, 0x2f6f68, 0xb5532f, 0xf0e2c4] }], [2100, { walls: [0xc08a50, 0x8a6244, 0xa8845c, 0x5f5a50, 0xd0a468], trims: [0x3a3632, 0x5f9a88, 0xe8dcc0] }]],
+      stone: [[1932, { walls: [0xd8b890, 0xc98f6a, 0xe2cba0, 0xb87a58, 0xcaa888], trims: [0xf0dcb4, 0x8a4a34, 0x3f6a62] }], [1972, { walls: [0xcfae88, 0xb98a68, 0xdcc49c, 0xa8785a, 0xbfa58c], trims: [0xe8d4ac, 0x5a4234, 0x2f7f78, 0xd99a4a] }], [2100, { walls: [0xc8b49a, 0xd8c4a0, 0xa89884, 0xc49a78, 0xb8a48c], trims: [0x4a4038, 0xb5653a, 0x5f9a88, 0xe8d8b8] }]],
+      concrete: [[1975, { walls: [0xd8c4a4, 0xc8ac8c, 0xe0ccaa, 0xb89a80], trims: [0x5a4234, 0x2f7f78, 0xe0a050, 0x8a4a34] }], [2100, { walls: [0xcbbca4, 0xb8a894, 0xdccdb0], trims: [0x4a4038, 0x5f9a88, 0xb5653a] }]],
+      stucco: [[2100, { walls: [0xe6cfa4, 0xd8a878, 0xc9b48e, 0xa8b098], trims: [0x6a4634, 0x2f7f78, 0xf0dcb4] }]],
+      metal: [[1998, { walls: [0x6fa594, 0x5f9484, 0x9a6242, 0x86b0a0, 0x7a4e38], trims: [0x4a3a30, 0xe0b070, 0xd8c8a8] }], [2100, { walls: [0x9a5a38, 0x6fa594, 0x5a5650, 0xb06a40, 0x7fae9e], trims: [0x3a3430, 0xd8b080, 0xe0d4bc] }]],
+      glass: [[2100, { walls: [0x6f9490, 0x8aa49a, 0x7a8f94], trims: [0x4a4038, 0xb5653a, 0x5f9a88] }]],
+    },
+    wide: true, forecourt: [0.4, 1.8], gone: ["tree"], gardens: true, clear: RRK_SPIRES.map(([x, z]) => [x, z, 8.6]), rock: true, often: ["firehall"],
+  },
   "desert-palm-vista": {
     entries: true, founded: 1884, growth: 8, tract: 4, lots: [9.6, 13.6], least: 7.4,
     plots: { downtown: [12.5, 17], shops: [8, 12.5], backstreet: [10, 15] }, through: 0.1, widest: 30, slim: 1, flats: 2.4, masonry: 0.5,
@@ -574,6 +625,8 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   pueblohouse: { set: [0.6, 2.4], floors: 2 }, territorialhouse: { set: [0.6, 2.4], floors: 1 }, springcottage: { set: [1.6, 3.4], floors: 2 }, revivalhouse: { set: [1, 3.6], floors: 2 }, ranchadobe: { set: [2.2, 4.4], floors: 1 }, sunhouse: { set: [1.8, 4], floors: 1 }, slothouse: { set: [1, 3.6], floors: 2 }, rammedhouse: { set: [1.4, 4.2], floors: 1 },
   kitcottage: { set: [1.8, 3.6], floors: 1 }, linerhouse: { set: [1.4, 3.6], floors: 2 }, huthouse: { set: [1.6, 4], floors: 1 }, silvertrailer: { set: [1.8, 4], floors: 1 }, rangehouse: { set: [2, 4.4], floors: 1 }, aframe: { set: [1.6, 4], floors: 2 }, domehouse: { set: [1.6, 4], floors: 1 }, sunroofhouse: { set: [1.4, 3.8], floors: 1 }, boxhouse: { set: [1, 3.4], floors: 2 },
   marina: { set: [0.55, 1], floors: 2 }, stuccobox: { set: [0.4, 1], floors: 3 }, infill: { set: [0.4, 1], floors: 3 },
+  quarrycottage: { set: [1.2, 3], floors: 1 }, shingleledge: { set: [1.8, 3.6], floors: 2 }, parkhouse: { set: [1.6, 3.4], floors: 1 }, boulderhouse: { set: [1.8, 3.6], floors: 1 }, prowhouse: { set: [2.4, 4], floors: 2 },
+  ledgehouse: { set: [1.8, 3.8], floors: 2 }, copperhouse: { set: [1.2, 3], floors: 2 }, gabionhouse: { set: [1.6, 3.4], floors: 1 },
 };
 
 // Walls and trims by material and period. A tract favours a few of each (hyTract `paint`), as its painters and yards did.

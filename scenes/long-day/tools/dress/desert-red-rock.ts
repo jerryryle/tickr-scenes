@@ -6,14 +6,37 @@
 // whose pieces each stand on the ground under them.
 import { inPoly } from "../../src/citygraph.ts";
 import { recipeLift } from "../../src/city.ts";
-import { RRK_SPIRES, rrkKind, rrkRim } from "../../src/city-desert/red-rock-dress.ts";
+import { rrkKind, rrkRim } from "../../src/city-desert/red-rock-dress.ts";
+import { RRK_SPIRES } from "../../src/city-desert/red-rock-look.ts";
 import { BLOCK, CURB_H } from "../../src/grid.ts";
 import { frameApply } from "../../src/placed.ts";
-import type { Place } from "./kit.ts";
+import { RKH_KINDS } from "../../src/streetrockhill.ts";
+import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
+import type { DressBlock, Place } from "./kit.ts";
 import { dresser } from "./kit.ts";
 
 // (Its street plan is newer than the other cities' stock files: tools/rockdraft.ts.)
 const D = await dresser("desert-red-rock", { stock: "42cfab1" });
+
+// The houses, shops and offices are those of the streets' history, put up here so that what stands on the streets is placed among them. make streets
+// ARGS=desert-red-rock comes after this: it puts up the same ones and hangs their signs, pictures and lanterns. What stands on a slope off the lots stays.
+const rrkdOrigin = (b: DressBlock): Place => [Math.floor(b.x / BLOCK) * BLOCK, Math.floor(b.z / BLOCK) * BLOCK, 0];
+for (const b of D.blocks) if (streetBlock(D.plan, b.b, b.recipes)) b.recipes = [...b.recipes.filter((r) => !hyClears(D.plan, b.b, r)), ...historyOf(D.plan, b.b).filter((r) => r.k !== "tree").map((r) => ({ at: rrkdOrigin(b), ...r }))];
+
+// Each house on a slope is of a kind and in colours that none of its near neighbours has (src/streetrockhill.ts rkhHouse draws it by its `design`).
+const rrkdWalls = [0xe2cba0, 0xb98a68, 0x8a6244, 0x8fa088, 0xd8a878, 0x6f7a6a, 0xcfae88, 0x7a4e38, 0xe8d8b0, 0xa8784a], rrkdTops = [0x5f9a88, 0x4f4a44, 0x6b6358, 0x7a5a44, 0x6fa594, 0x74855a, 0x8a4a34];
+const rrkdHomes: { x: number; z: number; kind: number; wall: number; top: number; shape: number }[] = [];
+for (const b of D.blocks) for (const r of b.recipes) if (r.k === "hillHouse") {
+  const [ox, oz, rot] = r.at!, q = r.rect as number[], [x, z] = frameApply({ ox, oz, rot }, (q[0] + q[2]) / 2, (q[1] + q[3]) / 2);
+  if (RRK_SPIRES.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 24)) r.floors = 1;   // (clear of a balanced rock's cap)
+  const pick = (n: number, key: "kind" | "wall" | "top", salt: number, bias: (i: number) => number = () => 0) => Array.from({ length: n }, (_, i) => ({ i, c: rrkdHomes.reduce((s, h) => h[key] === i ? s + Math.max(0, 1 - Math.hypot(h.x - x, h.z - z) / 60) : s, 0) + 0.5 * D.rand(x, z, salt + i) + bias(i) })).sort((m, n) => m.c - n.c)[0].i;
+  const h = { x, z, kind: pick(RKH_KINDS, "kind", 300), wall: pick(rrkdWalls.length, "wall", 320), top: pick(rrkdTops.length, "top", 340), shape: 0 };
+  // (Of the shapes of its kind, the one whose nearest copy is furthest off: 30 is a multiple of how many each kind has.)
+  const same = rrkdHomes.filter((q) => q.kind === h.kind), off = (i: number) => Math.min(400, ...same.filter((q) => q.shape % 5 === i % 5 || q.shape % 6 === i % 6).map((q) => Math.hypot(q.x - x, q.z - z))) + 20 * D.rand(x, z, 360 + i);
+  h.shape = Array.from({ length: 30 }, (_, i) => i).reduce((m, i) => (off(i) > off(m) ? i : m), 0);
+  rrkdHomes.push(h); r.design = h.kind + RKH_KINDS * (h.shape + 30 * Math.floor(D.rand(x, z, 400) * 40)); r.wall = rrkdWalls[h.wall]; r.gable = rrkdTops[h.top];
+}
+D.rebuilt();
 const rrkdLand = (k: string, at: Place, f: Record<string, unknown> = {}) => D.addToStreet(null, k, at, f);
 // (Measured to the nearest point of each street, since past a street's end its own offset is no distance.)
 const rrkdNearRoad = (x: number, z: number, m: number) => D.streets.some((st) => { const p = D.onStreet(st.id, Math.max(0, Math.min(st.len, D.G.toStreet(st.id, x, z)[0]))); return Math.hypot(p[0] - x, p[1] - z) < st.half + m; });
@@ -32,9 +55,9 @@ const rrkdFree = (x: number, z: number, r: number) => !rrkdNearRoad(x, z, r + 1.
 // In town its block has no dock, garage, rental lot or boxes, and it is 9 m from any car park or path.
 const rrkdStands = (x: number, z: number) => {
   const rim = rrkRim(x, z), r = rim ? 12.5 : 6.2, clear = (d: number, up: number) => Array.from({ length: 16 }, (_, k) => [x + Math.cos(k * Math.PI / 8) * d, z + Math.sin(k * Math.PI / 8) * d]).every(([p, q]) => D.topAt(p, q) <= D.plan.ground.at(p, q) + up);
-  return !rrkdNearRoad(x, z, r + 8) && [0, r / 2, r, r + 0.8].every((d) => clear(d, 1)) && clear(rim ? 18 : 15, 14);
+  return !rrkdNearRoad(x, z, r + 8) && [0, r / 2, r, r + 0.5].every((d) => clear(d, 1)) && clear(rim ? 18 : 15, 14);
 };
-for (const [x, z] of RRK_SPIRES) if (!rrkdStands(x, z)) throw new Error(`the balanced rock at ${x}, ${z} is not on open ground`);
+const rrkdBad = RRK_SPIRES.filter(([x, z]) => !rrkdStands(x, z)); if (rrkdBad.length) throw new Error(`these balanced rocks are not on open ground: ${rrkdBad.join("; ")}`);
 for (const [x, z] of RRK_SPIRES) rrkdTaken.push([x, z, rrkRim(x, z) ? 13.5 : 7]);
 for (const [bx, bz] of rrkdButtes) {
   const B = D.blockAt(bx, bz)!;
@@ -145,6 +168,7 @@ D.edit((r, { block, street }) => {
   Object.assign(r, { k: "rrkTree", at: [Math.round(x * 100) / 100, Math.round(z * 100) / 100, 0], ...f });
   return true;
 });
-for (const [k, at, f] of rrkdMoved) rrkdLand(k, at, f);
+// (One that would stand under a roof of the new buildings goes.)
+for (const [k, at, f] of rrkdMoved) if (D.topAt(at[0], at[1]) <= D.plan.ground.at(at[0], at[1]) + 0.6) rrkdLand(k, at, f);
 
 D.write();

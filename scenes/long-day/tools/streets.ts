@@ -16,7 +16,7 @@ import { TILE } from "../src/citygraph.ts";
 import { catalogue } from "../src/world.ts";
 import { unpackWorld } from "../src/worlddata.ts";
 import { contentsFileText, contentsPath } from "./cityfiles.ts";
-import { HY_CLEARED, historyOf, streetBlock } from "./streethistory.ts";
+import { historyOf, hyClears, streetBlock } from "./streethistory.ts";
 import { streetShows } from "./streetshows.ts";
 import { streetSigns } from "./streetsigns.ts";
 import { streetClocks } from "./streetclocks.ts";
@@ -25,6 +25,7 @@ import { streetLeaves } from "./streetleaves.ts";
 import { streetPalms } from "./streetpalms.ts";
 import { streetSprings } from "./streetsprings.ts";
 import { streetNeon } from "./streetneon.ts";
+import { streetLedges } from "./streetledges.ts";
 import { TOWNS } from "./streettowns.ts";
 
 const srProc = (globalThis as any).process, srFs = srProc.getBuiltinModule("node:fs");
@@ -52,7 +53,7 @@ srFile.blocks.forEach((L, i) => {
   const at: [number, number, number] = B.square ? [B.kx * TILE, B.kz * TILE, 0] : [Math.floor(B.cx / TILE) * TILE, Math.floor(B.cz / TILE) * TILE, 0], built = historyOf(srPlan, B), rows = built.filter((r) => !srTown.gone?.includes(r.k)).map((r) => rowOf({ at, ...r } as Recipe));
   if (old.some((r) => r[0] === "bladeSigns")) rows.push(old.find((r) => r[0] === "bladeSigns")!);
   // (The city's own pieces stay, but those that went with the buildings.)
-  if (!B.square) rows.unshift(...old.filter((r) => !HY_CLEARED.includes(r[0] as string) && !(srOwn && (r[0] as string).startsWith(srOwn))));
+  if (!B.square) rows.unshift(...old.filter((r) => !hyClears(srPlan, B, recipeOf(r)) && !(srOwn && (r[0] as string).startsWith(srOwn))));
   rows.push(...old.filter((r) => srOwn && (r[0] as string).startsWith(srOwn) && r[0] !== srTown.piece?.[1] && !srTown.gone?.includes(r[0] as string)));
   if (srTown.piece) for (const b of built) if (b.k === "bldg" && b.type === srTown.piece[0]) rows.push(srPiece(b as unknown as Building, B.kx * TILE, B.kz * TILE));
   srBlocks[i] = rows; srCount++;
@@ -70,6 +71,7 @@ if (srTown.leaves) streetLeaves(srFile, srBuilt);
 if (srTown.palms) streetPalms(srFile, srBuilt);
 if (srTown.springs) streetSprings(srFile, srBuilt);
 if (srTown.neon) streetNeon(srFile, srBuilt);
+if (srTown.rock) streetLedges(srFile, srBuilt);
 srFs.writeFileSync(contentsPath(srFile), contentsFileText(srFile, srBuilt));
 console.log(`${srFile.id}: ${srCount} blocks built (${contentsPath(srFile)})`);
 console.log([...srTypes].sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} ${n}`).join(", "));

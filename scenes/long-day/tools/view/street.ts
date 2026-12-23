@@ -4,6 +4,7 @@ import * as THREE from "three@0.187.0";
 import { Batch } from "../../src/geom.ts";
 import { BUILDING_TYPES } from "../../src/streetbuild.ts";
 import type { Building, Flank } from "../../src/streetbuild.ts";
+import { rkhHouse, RKH_KINDS } from "../../src/streetrockhill.ts";
 import { entryFits, entryOf } from "../../src/streetdoors.ts";
 import { setCityStyle } from "../../src/palette.ts";
 import { STYLES } from "../../src/styles.ts";
@@ -50,6 +51,30 @@ export const SUBJECTS_STREET: Record<string, Subject> = {
         close: { eye: [VT_X + 2, 2.6, 7], at: [VT_X + 9, 4, 18], fov: 45 },
         above: { eye: [mid - a * 0.5, high + 14, -8], at: [mid, high * 0.4, 24], fov: 40 },
         corner: { eye: [VT_X - 14, 4, 4], at: [VT_X + 4, 6, 22], fov: 42 },
+      } };
+    },
+  },
+  hillhouses: {
+    about: "Red Rock's houses on a slope (src/streetrockhill.ts): kinds=<kind>,<kind> (all) n=<how many of each> seed= v=<model> drop=<m the ground falls over a house, 0.8 to 5>; cam=down (from the street below), up (from above), side, close",
+    make(ctx, p) {
+      setCityStyle(STYLES.desert, null);
+      const s = new Batch(), g = new Batch(), n = num(p, "n", 1), seed = num(p, "seed", 1), kinds = (p.kinds ?? Array.from({ length: RKH_KINDS }, (_, i) => i).join(",")).split(",").map(Number), root = new THREE.Group();
+      let a = 0, high = 0; const walls = [0xe8d6b0, 0x6f8f86, 0xc98a4a, 0x7a5540, 0xd9c4a0, 0x4f6a72, 0xb8a78c], roofs = [0x5f8f82, 0x4a4038, 0x8a4a34, 0x6b6f70];
+      kinds.flatMap((k) => Array.from({ length: n }, (_, i) => [k, i])).forEach(([k, i], j) => {
+        const h = (q: number) => hash2(j, i, seed, q), w = 8.6 + 3 * h(1), drop = p.drop ? Number(p.drop) : 0.9 + 3.2 * h(2), rect = [-w / 2, 0, w / 2, 7.9 + 0.6 * h(3)], one = new Batch();
+        rkhHouse(one, { k: "hillHouse", rect, wall: walls[Math.floor(h(4) * 7)], gable: roofs[Math.floor(h(5) * 4)], floors: 1 + Math.round(h(6)), plinth: Math.round((drop + 0.35) * 100) / 100, tile: 0, design: k + RKH_KINDS * (num(p, "v", Math.floor(h(7) * 1000))) }, { x0: rect[0], z0: 0, x1: rect[2], z1: rect[3] }, mulberry32(Math.floor(h(8) * 1e9)));
+        ctx.sys.log(`hillhouses: kind ${k} ${w.toFixed(1)} m, drop ${drop.toFixed(1)} m: ${one.mark() / 3} triangles`);
+        const v = one.view(); for (let q = 0; q < one.mark(); q++) high = Math.max(high, v.pos[q * 3 + 1]);
+        const m = one.build(ctx.mats.facade())!; m.position.set(a + w / 2, 0, 0); root.add(m);
+        // (The slope under it, from its foot in front to its floor behind.)
+        const S = drop / 8, y = (z: number) => 0.2 + z * S; g.quad([a + w + 1.6, y(-9), -9], [a - 1.6, y(-9), -9], [a - 1.6, y(18), 18], [a + w + 1.6, y(18), 18], 0xa85336, -1);
+        a += w + 3.2;
+      });
+      root.add(g.build(ctx.mats.facade())!);
+      const mid = a / 2 - 1.6, back = Math.max(17, a * 0.75);
+      return { root, focus: new THREE.Vector3(mid, high / 2, 4), size: a / 2, ground: false, views: {
+        down: { eye: [mid, 1.5, -back], at: [mid, high * 0.45, 4], fov: 36 }, up: { eye: [mid - a * 0.3, high + 6, back], at: [mid, high * 0.4, 4], fov: 36 },
+        side: { eye: [-9, 3, -13], at: [a * 0.35, high * 0.4, 5], fov: 40 }, close: { eye: [2, 1.5, -11], at: [5.5, 4, 3], fov: 48 },
       } };
     },
   },

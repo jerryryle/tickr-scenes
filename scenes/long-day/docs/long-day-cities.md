@@ -559,17 +559,20 @@ Red Rock is a canyon town built among red rock, and the rock is its light after 
    desert style's palms and grey rocks. Low stone walls carry lanterns and a line of light under the
    coping, and strings of lanterns cross the busy streets. Two walls of fins, the Narrows, stand along
    Canyon Road at its crest. Fins and hoodoos stand along the rim roads and round each butte.
-3. **The buildings** get a porch with an amber edge at each shop, red stone at the corners, chimneys and
-   copper lanterns. These are trim. A dock's pieces are a recipe in the dock's own frame (`rrkDock`),
+3. **The buildings** come from the city's history ("Streets with a history"). `src/streetrockhouses.ts` draws its houses and
+   flats, `src/streetrockshops.ts` its shops, galleries and stone yards, and `src/streetrocktowers.ts` its hotels, offices and halls,
+   with a few shapes from `src/streetrock.ts`. The houses on the slopes are `hillHouse` recipes, which `rkhHouse` in
+   `src/streetrockhill.ts` draws in one of eight kinds by their `design`. The dressing script gives each a kind and colours that its near
+   neighbours do not have. Works keep the stock walls, with red stone at the corners as trim.
+   A dock's pieces are a recipe in the dock's own frame (`rrkDock`),
    since a dock's chunk can be too full for trim. It paints bands of rock over the doors and a canyon
    (`rrkMural`) on the first unused door past each end of the doors that trucks use. Any door
    between those stays plain. A dock whose every door is used has a trail sign's picture
    on one of them. One picture hangs on the shop's wall beside a shallow dock, and one on each end wall.
-4. **The pictures** (`rrkPicture`) hang from 1 to 3 m up and glow from dusk on (the look's `glow`). There are
-   seven designs, and `rrkKind` gives neighbours on one wall or along one front different ones. A wall has
-   at most one, and no house has any. The trim hangs them on the fronts of every other shop, of works and
-   of towers. The script hangs them on the side walls that show to a street (`rrkPanel`), since trim
-   cannot tell which those are.
+4. **What hangs on them** (`rrkFront`) is placed by `tools/streetledges.ts` where a wall has room: long signs of carved timber,
+   signs with an emblem on a bracket, copper lanterns by front doors, and pictures of the canyon (`rrkPicture`), most of them in the
+   Gallery. There are seven pictures, and they glow from dusk on (the look's `glow`). Trim hangs them on works too, and the
+   dressing script on a works' side wall that shows to a street (`rrkPanel`). `rrkKind` gives neighbours there different ones.
 5. **The skyline** is three rows of mesas. The nearest row, its spires and its arches have lit
    faces in the backdrop's `glow` batch (`BackdropKit`), which comes up with the night. The skyline fades
    in fog.
@@ -1158,7 +1161,7 @@ come to about 6k triangles a block.
 
 ### Streets with a history
 
-The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs and Sun Mesa are built from the history of each street, so
+The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa and Red Rock are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
@@ -1172,7 +1175,7 @@ on the streets.
    `src/streetmillhouses.ts`, `src/streetmilltown.ts`, `src/streetrows.ts`, `src/streetavenues.ts`,
    `src/streettowers.ts`, `src/streetlantern.ts`, `src/streetuptown.ts`, `src/streetrailrows.ts`,
    `src/streetfreight.ts`, `src/streetterminal.ts`, `src/streetdecohouses.ts`, `src/streetdecoshops.ts`,
-   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts` and `src/streetroadtowers.ts` draw them, and each lists the years, sizes
+   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts`, `src/streetroadtowers.ts`, `src/streetrockhouses.ts`, `src/streetrockshops.ts` and `src/streetrocktowers.ts` draw them, and each lists the years, sizes
    and materials the type admits (`BuildingType`).
 3. **The town.** `TOWNS` in `tools/streettowns.ts` holds what is particular to a city: when it was
    founded, its fire, its booms, how rare its matching rows are, the types each zone admits and its
@@ -1183,13 +1186,13 @@ on the streets.
    `quarter.plots`), and its fire law decides what its roofs are made of (`roofs`). In Empire Point each landowner bought from one of three
    palettes of brick (`kilns`). New Harbor City's old harbor has one mix of types on its shopping streets and another on its
    streets of houses (`quarter.homes`). In Palm Vista a hotel or a shop may stand back behind a forecourt (`forecourt`), some lots are left open for a lawn or a
-   pool (`empty`, `pools`), and no building goes up under a landmark (`clear`). In Sun Mesa few of the first builders put up two houses alike (`lone`). A city without an entry keeps the rules' blocks.
+   pool (`empty`, `pools`), and no building goes up under a landmark (`clear`). In Sun Mesa and Red Rock few of the first builders put up two houses alike (`lone`). A city without an entry keeps the rules' blocks.
 4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
    belongs to one type (`Town.piece`), which is placed again, and the kinds that went with the old buildings (`Town.gone`). Ironworks' iron canopy stands on the
    cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
-   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs and Sun Mesa put up the history's
+   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa and Red Rock put up the history's
    buildings first, so that what stands on the streets is placed among them, and `make streets` then builds the same ones and
-   hangs the signs (`Town.signs`, `Town.clocks`, `Town.rays`, `Town.leaves`, `Town.palms`, `Town.springs`, `Town.neon`).
+   hangs the signs (`Town.signs`, `Town.clocks`, `Town.rays`, `Town.leaves`, `Town.palms`, `Town.springs`, `Town.neon`, `Town.rock`).
 5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its
    front, up a stoop, in a recess or behind a porch (`Building.entry`, `src/streetdoors.ts`). Each type lists the entrances it
    was given and in which years (`BuildingType.entries`). The crews go in the same way as the residents, by a way in
@@ -1208,6 +1211,10 @@ on the streets.
    another shape is built too, round its site if it has one other than an interchange. (New Harbor City's sides are all straight, and the tool has not been run on curved ones.) Each of its buildings carries a frame of its
    own (`at`) turned to the side it faces, and its door keeps the block's own side. Buildings that would overlap at a corner, or stand
    on the site, are left out, and the tool reports how many had no room.
+8. **Blocks on a slope.** A hill town's file lists the lots of its sloped blocks, and each lot is level with its pavement. The fronts there
+   are cut from the unbroken runs of lots, no building is deeper than its lot, and a gap stays open where the path of a house on the
+   hill comes down to the street. Each building stands at the height of the ground just behind its pavement (`recipeLift` in `src/city.ts`).
+   What stands off the lots stays: the houses on the hill, their paths and the trees (`hyClears`).
 
 ## Hill towns
 

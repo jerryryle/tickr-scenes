@@ -137,7 +137,7 @@ export const FIELDS: Record<string, string[]> = {
   frTower: ["rect", "hs"],
   frWorks: ["rect", "wall", "floorH"],
   lotBuilding: ["use", "side", "rect", "wall", "floors", "ground", "tile", "awning", "floorH"],
-  hillHouse: ["rect", "wall", "floors", "plinth", "tile", "gable", "stoop"],
+  hillHouse: ["rect", "wall", "floors", "plinth", "tile", "gable", "stoop", "design"],   // (`design`: a city's own drawing of it, by number: CityDress.building)
   housePath: ["pts"],
   garden: ["rect", "fence", "patio", "shed"],
   whimsyGarden: ["w", "d", "fountain"],
