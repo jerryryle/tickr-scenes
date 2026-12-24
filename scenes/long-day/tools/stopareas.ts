@@ -29,8 +29,8 @@ const MODELS: TruckModel[] = ["box16", "box26", "reefer", "flatbed", "tractor"];
 const BEHIND = 1.5, PAST_DOOR = 2.5, NO_DOOR = 4;
 
 // The kinds of a street's listed recipes that may be moved: stock trees, lamps and bunting, and Golden Hollow's own
-// street trees, whose rows hold their place as a stock tree's do. An elm of Elm Grove's and a street willow of Willow Creek's are placed by their row's frame.
-const MOVABLE = ["tree", "golCypress", "golFruit", "elmTree", "wilTree", "lamp", "bunting"];
+// street trees, whose rows hold their place as a stock tree's do. An elm of Elm Grove's, a street willow of Willow Creek's and a fir of Puget Point's are placed by their row's frame.
+const MOVABLE = ["tree", "golCypress", "golFruit", "elmTree", "wilTree", "pugFir", "lamp", "bunting"];
 
 // (`by`: the recipe that drew it, when one is named: decor.ts PAVEMENT.tag.)
 export interface PavedItem { x: number; z: number; r: number; kind: number; by?: unknown }

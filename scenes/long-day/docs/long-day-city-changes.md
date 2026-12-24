@@ -25,7 +25,7 @@ Falls, Steelton, Fogcrest, Golden Hollow and Twin Peaks Bay. Each needs a place 
 
 These cities have a quarter with buildings of its own, and each boom still rebuilds it as heavily as the streets round it: Brickport,
 Millbrook, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock and Dry
-Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour, Cedar Junction's Old Junction, Elm Grove's Seminary Yard, Gray Haven's Lee, Pleasantville's Old Depot, Maple Falls' Old Race, Willow Creek's Millrace and Rainier Bay's Slips set it. A quarter
+Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour, Cedar Junction's Old Junction, Elm Grove's Seminary Yard, Gray Haven's Lee, Pleasantville's Old Depot, Maple Falls' Old Race, Willow Creek's Millrace, Rainier Bay's Slips and Puget Point's Clearing set it. A quarter
 that is a later development, such as Grand Central's Terminal City or Sun Mesa's Strip, may need no protection.
 
 ## City by city
@@ -316,3 +316,16 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
 3. **The oldest years.** The landing dates from 1888 and the oldest building that stands is of 1894, because
    `tools/streethistory.ts` counts a block's first year from its distance to a downtown. The Slips would need a first
    year of its own.
+
+
+### Puget Point
+
+1. **Houses round standing firs.** The Covenant protects the firs on a lot, and few houses show one. The big firs stand on the
+   pavements and on open ground, and only some designs have a trunk of their own. Showing more would need lots in
+   `tools/streethistory.ts` that keep a circle clear for a tree.
+2. **The Clearing without old firs.** The history says that its firs were planted after 1897. The dressing script plants the same big
+   firs there as elsewhere. Smaller ones inside the quarter would need a height by place in `tools/dress/port-puget-point.ts`.
+3. **Roofs before and after the Green Roof Rule.** `roofs` has one list of greens for every year, since old roofs grew moss by
+   themselves. Bare grey shakes on some of the oldest would show the difference.
+4. **The cost of the works.** The busiest view of the town's edge is an aerial one that was already at 296,222 triangles with
+   the stock buildings. Dock yards (`dock`) take about 91,000 triangles in the whole town, so saving there means simpler yards in every city.

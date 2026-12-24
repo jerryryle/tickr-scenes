@@ -9,6 +9,7 @@ import { FOG_AT } from "../src/city-coastal/fogcrest-look.ts";
 import { TPK_MARKS, TPK_ROOM } from "../src/city-coastal/twin-peaks-bay-look.ts";
 import { SCL_BELLS } from "../src/city-coastal/seacliff-look.ts";
 import { CDJ_MARKS, CDJ_ROOM } from "../src/city-mainstreet/cedar-junction-look.ts";
+import { PUG_TOWERS } from "../src/city-port/puget-point-look.ts";
 import { ELM_TOWERS } from "../src/city-mainstreet/elm-grove-look.ts";
 import { PLE_YARDS } from "../src/city-mainstreet/pleasantville-look.ts";
 import { MPF_MARKS, MPF_ROOM } from "../src/city-mainstreet/maple-falls-look.ts";
@@ -358,6 +359,56 @@ export const TOWNS: Record<string, Town> = {
       glass: [[2100, { walls: [0x9fbcc4, 0xb4cac8], trims: [0xf8f0dc, 0x2b3440, 0x1f5f62] }]],
     },
     clear: RAI_LAWNS, rock: true, wide: true, forecourt: [0, 1.4], gardens: true,
+  },
+  "port-puget-point": {
+    entries: true, founded: 1866, growth: 7, tract: 3.4, lots: [8.4, 13], least: 7.2,
+    plots: { downtown: [13, 19], shops: [8, 16], backstreet: [14, 20] }, through: 0.1, widest: 40, slim: 0.5, flats: 2, masonry: 0.8,
+    // (The Crown Rule: a roof stays under the branches. Houses have two storeys, and from 1968, when rooms in the trees were allowed, three. Flats have three, and four from 1950. Offices and
+    // hotels have four, and from 1972 up to six in the middle of a downtown.)
+    high: (zone, year, core) => zone === "houses" ? (year < 1968 ? 2 : 3) : zone === "flats" ? (year < 1950 ? 3 : 4) : zone !== "downtown" ? 3 : year < 1972 ? 4 : Math.round(4 + 2 * core),
+    booms: [
+      { from: 1889, to: 1912, zones: { houses: 0.24, flats: 0.26, shops: 0.36, backstreet: 0.42, downtown: 0.44 }, join: { houses: 0.05, flats: 0.4, shops: 0.22, backstreet: 0.45, downtown: 0.5 } },
+      { from: 1920, to: 1938, zones: { houses: 0.32, flats: 0.32, shops: 0.32, backstreet: 0.24, downtown: 0.32 }, join: { houses: 0.05, flats: 0.45, shops: 0.26, backstreet: 0.4, downtown: 0.5 } },
+      { from: 1950, to: 1982, zones: { houses: 0.38, flats: 0.32, shops: 0.36, backstreet: 0.24, downtown: 0.34 }, join: { houses: 0.05, flats: 0.45, shops: 0.32, backstreet: 0.4, downtown: 0.55 } },
+      { from: 1992, to: 2023, zones: { houses: 0.24, flats: 0.32, shops: 0.28, backstreet: 0.2, downtown: 0.36 }, join: { houses: 0.05, flats: 0.5, shops: 0.32, backstreet: 0.4, downtown: 0.6 } },
+    ],
+    rows: 0.01, lone: 0.8,
+    mix: {
+      houses: { settlercabin: 9, mosscottage: 11, campcourt: 9, longcabin: 10, treehouse: 11, stiltcabin: 9, domecabin: 14, forestmodern: 10, sodroof: 11 },
+      flats: { settlercabin: 3, mosscottage: 4, campcourt: 3, longcabin: 3, treehouse: 4, stiltcabin: 3, forestmodern: 2, sodroof: 4, cedarflats: 12, platformflats: 11, mossterrace: 12 },
+      shops: { trailpost: 11, shakeshop: 13, stumphouse: 10, canopymarket: 11, mushroomcafe: 10, barkinn: 8, bridgeshop: 11, glasshollow: 12, shakemill: 3, kilnbarn: 2.4, boatcarver: 3, fernhotel: 2.6, rangerblock: 2.4, treetower: 2, mossoffice: 2, canopyglass: 2, gatherhall: 1.6 },
+      backstreet: { shakemill: 10, kilnbarn: 9, boatcarver: 10, trailpost: 4, shakeshop: 4, bridgeshop: 3, glasshollow: 3 },
+      downtown: { fernhotel: 12, rangerblock: 17, treetower: 12, mossoffice: 11, canopyglass: 11, gatherhall: 2, trailpost: 3, barkinn: 3, shakeshop: 2 },
+    },
+    empty: { houses: ["yard", 0.08], flats: ["yard", 0.04], shops: ["yard", 0.03], backstreet: ["yard", 0.05], downtown: ["yard", 0.02] },
+    // (The Clearing, west of the middle of town: a mill company felled it to the last fir and sold its lots from 1888. The Fir Covenant spared it, since it had no fir left, and the later booms rebuilt
+    // little of it. Its boards are tarred or painted, which the Covenant forbids elsewhere.)
+    quarter: {
+      at: (x, z) => x > -422 && x < -200 && z > -92 && z < 138, part: { shops: 0.94, houses: 0.95 }, spare: 0.12, plots: [8, 17],
+      mix: { trailpost: 14, barkinn: 11, shakeshop: 11, stumphouse: 5, shakemill: 4, fernhotel: 2.4, gatherhall: 1.6 },
+      homes: { settlercabin: 13, mosscottage: 13, campcourt: 6, longcabin: 3 },
+      high: (zone) => zone === "houses" ? 2 : 3,
+      paints: {
+        wood: [[2100, { walls: [0x3e3830, 0x8c3a28, 0x4a6250, 0xc08a3a, 0x5c6c74, 0xd8c8a0], trims: [0xf0e6cc, 0xf0e6cc, 0x2e2a26] }]],
+        shingle: [[2100, { walls: [0x8c3a28, 0x54685a, 0xb8843c, 0x4a443c], trims: [0xf0e6cc, 0xf0e6cc, 0x2f5a44] }]],
+      },
+    },
+    // (The streets beside the mills.)
+    beside: { near: 0.25, part: { shops: 0.4, houses: 0.35 }, mix: { shakemill: 9, kilnbarn: 9, boatcarver: 9, trailpost: 3, canopymarket: 3 }, homes: { settlercabin: 9, longcabin: 7, stiltcabin: 6, sodroof: 5, treehouse: 3 } },
+    accents: [0x3c7a4c, 0xb03c2c, 0xd8a448, 0x2f6a6a, 0xe8d8b0, 0x7a4a34],
+    trades: { hotel: "fernhotel", bigBox: "canopymarket", bar: "barkinn", sportsBar: "barkinn", restaurant: "mushroomcafe", diner: "mushroomcafe", iceCream: "mushroomcafe", cornerStore: "stumphouse", gym: "bridgeshop", hardware: "trailpost", autoShop: "canopymarket", dealership: "glasshollow", laundromat: "shakeshop", electronicsStore: "glasshollow", grocery: "canopymarket", arcade: "bridgeshop", theater: "gatherhall", concertHall: "gatherhall", school: "gatherhall", library: "gatherhall", hospital: "gatherhall", bank: "rangerblock" },
+    roofs: [[2100, [0x6f9150, 0x5f7a50, 0x6f9450, 0x5c8048, 0x4f5f44, 0x5a5044]]],
+    // (The settlers tarred and painted their boards. The Fir Covenant of 1897 leaves the walls of new buildings unpainted: they are oiled, or stained with bark.)
+    paints: {
+      wood: [[1897, { walls: [0x3e3830, 0x8c3a28, 0x4a6250, 0x7a5236], trims: [0xf0e6cc, 0x2e2a26] }], [2100, { walls: [0xc8843f, 0xd69a52, 0xa4683a, 0xe0b06c, 0x7a5236, 0x5a4434], trims: [0xe8d8b0, 0x4a3426, 0x2f5a44] }]],
+      shingle: [[2100, { walls: [0xb07a48, 0x9c7a56, 0x86a070, 0x8a6a4c], trims: [0xe8d8b0, 0x4a3426, 0x2f5a44] }]],
+      stone: [[2100, { walls: [0x9aa89a, 0x8a8f84, 0xa89c88], trims: [0xe8d8b0, 0x4a3426, 0x2f5a44] }]],
+      stucco: [[2100, { walls: [0xe8d8b0, 0xccb086], trims: [0x4a3426, 0x2f5a44] }]],
+      brick: [[2100, { walls: [0xa8583c], trims: [0xe8d8b0, 0x4a3426] }]],
+      metal: [[2100, { walls: [0x56907a, 0x96a08e], trims: [0xe8d8b0, 0x4a3426] }]],
+      glass: [[2100, { walls: [0x8fb0a4], trims: [0xe8d8b0, 0x4a3426, 0x2f5a44] }]],
+    },
+    clear: PUG_TOWERS.map(([x, z]) => [x, z, 6]), rock: true, wide: true, forecourt: [0, 1.4], gardens: true, often: ["gatherhall"],
   },
   "coastal-bayview": {
     founded: 1874, growth: 6.6, tract: 4.3, lots: [5.9, 7.7], least: 6.4,
@@ -1397,6 +1448,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   sugarhouse: { set: [1.4, 3.2], floors: 1 }, millercottage: { set: [1.2, 3], floors: 2 }, chaletlodge: { set: [1.4, 3.2], floors: 2 }, swissvilla: { set: [1.4, 3.2], floors: 2 }, rusticcamp: { set: [1.6, 3.4], floors: 1 }, steepcottage: { set: [1.4, 3.2], floors: 2 }, peakframe: { set: [1.4, 3.2], floors: 2 }, skihouse: { set: [1.4, 3.2], floors: 2 }, stoneglass: { set: [1.2, 3], floors: 2 },
   brooksaltbox: { set: [1.2, 3], floors: 2 }, carpentergothic: { set: [1.4, 3.2], floors: 2 }, lacecottage: { set: [1.4, 3.2], floors: 1 }, octagonhome: { set: [1.4, 3.2], floors: 2 }, shinglecottage: { set: [1.4, 3.2], floors: 1 }, rolledeave: { set: [1.4, 3.2], floors: 1 }, creekcabin: { set: [1.6, 3.4], floors: 1 }, gardenpavilion: { set: [1.6, 3.4], floors: 1 }, newcottage: { set: [1.2, 3], floors: 2 },
   foursquare: { set: [1.4, 3.2], floors: 2 }, craftsmanhome: { set: [1.6, 3.4], floors: 2 }, liftedroof: { set: [1.4, 3.2], floors: 2 }, swisscraft: { set: [1.4, 3.2], floors: 2 }, cherrybungalow: { set: [1.6, 3.4], floors: 1 }, boathaus: { set: [1.4, 3.2], floors: 1 }, midcentgarden: { set: [1.8, 3.6], floors: 1 }, baytower: { set: [1.2, 3], floors: 3 }, gardenmodern: { set: [1.2, 3], floors: 2 },
+  settlercabin: { set: [1.4, 3.2], floors: 1 }, mosscottage: { set: [1.4, 3.4], floors: 1 }, campcourt: { set: [1.6, 3.6], floors: 1 }, longcabin: { set: [1.6, 3.6], floors: 1 }, treehouse: { set: [1.4, 3.4], floors: 3 }, stiltcabin: { set: [1.4, 3.2], floors: 2 }, domecabin: { set: [1.6, 3.6], floors: 1 }, forestmodern: { set: [1.6, 3.8], floors: 1 }, sodroof: { set: [1.2, 3], floors: 2 },
   ledgehouse: { set: [1.8, 3.8], floors: 2 }, copperhouse: { set: [1.2, 3], floors: 2 }, gabionhouse: { set: [1.6, 3.4], floors: 1 },
 };
 

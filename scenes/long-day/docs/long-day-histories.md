@@ -60,3 +60,4 @@ A lot passes through the same steps in every city.
 25. [Maple Falls](histories/maple-falls.md). Maple Falls is a mill town that became a mountain resort, and its heights are set by the view of its waterfall.
 26. [Willow Creek](histories/willow-creek.md). Willow Creek is a mill town on a creek, painted in pale colours under weeping willows, whose heights and fronts were set by a rule that was passed to save the trees.
 27. [Rainier Bay](histories/rainier-bay.md). Rainier Bay is a salmon port of painted houses and cherry trees, kept low by a law that gives every second-floor window a view of one white mountain.
+28. [Puget Point](histories/puget-point.md). Puget Point is a timber port that stopped cutting its forest in 1897 and has built among the firs ever since, in bare wood under roofs of moss.
