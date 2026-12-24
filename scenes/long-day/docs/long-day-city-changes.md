@@ -25,7 +25,7 @@ Falls, Steelton, Fogcrest, Golden Hollow and Twin Peaks Bay. Each needs a place 
 
 These cities have a quarter with buildings of its own, and each boom still rebuilds it as heavily as the streets round it: Brickport,
 Millbrook, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock and Dry
-Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour, Cedar Junction's Old Junction, Elm Grove's Seminary Yard and Gray Haven's Lee set it. A quarter
+Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour, Cedar Junction's Old Junction, Elm Grove's Seminary Yard, Gray Haven's Lee and Pleasantville's Old Depot set it. A quarter
 that is a later development, such as Grand Central's Terminal City or Sun Mesa's Strip, may need no protection.
 
 ## City by city
@@ -264,3 +264,17 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
 4. **The dock yards' cost.** With every building left out, the busiest aerial view over the docks still draws 305,464 of its 313,687
    triangles. Dock yards (`dock`) take about 56,000
    of them and garages (`garage`) about 26,000, so saving there means simpler yards in every city.
+
+
+### Pleasantville
+
+1. **The railway.** The history brings the first line to the Old Depot in 1886, with sidings that ran north to the works.
+   The streets show no track, stop or siding. A stop with a short length of disused track, on a lot of the Old Depot,
+   would need a recipe of its own and a place in `PLE_YARDS`.
+2. **Tomorrow Acres.** The history calls it one tract built from one drawing. The streets show its cottages in every part
+   of the town where houses stand, between houses of later booms, and none in a matching row. The change would be a
+   second area in `tools/streettowns.ts` with a mix of `tractcottage` and a high share of matching rows, for which the
+   town has no field today, since `rows` holds for the whole town and it has one `quarter`.
+3. **Halls in the Old Depot.** The history puts the town's halls round the stop, and 13 of the quarter's 133 buildings are
+   a `spacehall`. That is more than its people need. It comes from the quarter's mix, which has no other type to give a
+   lot of after 1954. A plain brick type of the later years would take their place.

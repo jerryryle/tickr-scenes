@@ -56,3 +56,4 @@ A lot passes through the same steps in every city.
 21. [Cedar Junction](histories/cedar-junction.md). Cedar Junction is a timber town where two railways crossed between two hills, and its height is set by what a fire lookout has to see.
 22. [Elm Grove](histories/elm-grove.md). Elm Grove is a college town of red brick, pale stone and slate, kept below the crowns of its elms by a promise written into its deeds.
 23. [Gray Haven](histories/gray-haven.md). Gray Haven is a fishing port on sand and clay that left its boards to go silver after a gale, except in the one quarter the gale spared.
+24. [Pleasantville](histories/pleasantville.md). Pleasantville is a farm town laid out again for the car in 1946, and a yearly contest for the boldest roof shaped what came after.

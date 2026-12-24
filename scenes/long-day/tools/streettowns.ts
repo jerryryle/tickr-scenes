@@ -10,6 +10,7 @@ import { TPK_MARKS, TPK_ROOM } from "../src/city-coastal/twin-peaks-bay-look.ts"
 import { SCL_BELLS } from "../src/city-coastal/seacliff-look.ts";
 import { CDJ_MARKS, CDJ_ROOM } from "../src/city-mainstreet/cedar-junction-look.ts";
 import { ELM_TOWERS } from "../src/city-mainstreet/elm-grove-look.ts";
+import { PLE_YARDS } from "../src/city-mainstreet/pleasantville-look.ts";
 import { DGU_MARKS, DGU_ROOM } from "../src/city-desert/dry-gulch-look.ts";
 import { RRK_SPIRES } from "../src/city-desert/red-rock-look.ts";
 
@@ -593,6 +594,56 @@ export const TOWNS: Record<string, Town> = {
     },
     rock: true, wide: true, forecourt: [0, 1.2], gardens: true, often: ["whalertavern", "whalemenshall"],
     ways: { "-8,-3,2": -6.3, "6,-8,2": 1.1 },   // (off a tree and a lamp on streets where no truck stops)
+  },
+  "mainstreet-pleasantville": {
+    entries: true, founded: 1886, growth: 8.5, tract: 3.4, lots: [8.4, 13.4], least: 7,
+    plots: { downtown: [12, 19], shops: [8, 16], backstreet: [14, 20] }, through: 0.1, widest: 42, slim: 0.4, flats: 1.2, masonry: 0.3,
+    // (The Pleasantville Plan of 1946 allows a house of 1947 to 1964 two storeys, since its sleepers have to be able to leave by a window.)
+    high: (zone, year, core) => zone === "houses" ? (year > 1946 && year < 1965 ? 2 : 3) : zone === "flats" ? 4 : zone === "shops" ? 3 : zone === "backstreet" ? 3 : Math.round(3 + 3 * core),
+    booms: [
+      { from: 1896, to: 1928, zones: { houses: 0.2, flats: 0.16, shops: 0.28, backstreet: 0.26, downtown: 0.32 }, join: { houses: 0.05, flats: 0.4, shops: 0.22, backstreet: 0.45, downtown: 0.5 } },
+      { from: 1946, to: 1958, zones: { houses: 0.46, flats: 0.4, shops: 0.42, backstreet: 0.34, downtown: 0.36 }, join: { houses: 0.05, flats: 0.45, shops: 0.32, backstreet: 0.45, downtown: 0.6 } },
+      { from: 1959, to: 1974, zones: { houses: 0.42, flats: 0.42, shops: 0.42, backstreet: 0.26, downtown: 0.44 }, join: { houses: 0.05, flats: 0.45, shops: 0.36, backstreet: 0.4, downtown: 0.7 } },
+      { from: 1990, to: 2023, zones: { houses: 0.12, flats: 0.24, shops: 0.16, backstreet: 0.1, downtown: 0.22 }, join: { houses: 0.05, flats: 0.5, shops: 0.36, backstreet: 0.4, downtown: 0.7 } },
+    ],
+    rows: 0.03, lone: 0.7,
+    mix: {
+      houses: { prairiefarm: 8, dutchgambrel: 7, tractcottage: 11, ranchlong: 12, splitlevel: 12, butterflyhouse: 12, futurehouse: 11, pastelmansard: 9, retromodern: 10 },
+      flats: { prairiefarm: 3, dutchgambrel: 3, ranchlong: 3, splitlevel: 4, futurehouse: 3, retromodern: 4, gardenflats: 11, motelflats: 12, townterrace: 11 },
+      shops: { mainstreetbrick: 11, streamdrug: 11, zigzagshop: 12, gianttreat: 9, atomicdiner: 7, archmarket: 11, tikibar: 6, retrofront: 10, roundbank: 4, motorinn: 5, panelblock: 5, newplaza: 4, spacehall: 1.6, creamery: 3, toyworks: 4, bottleplant: 4 },
+      backstreet: { creamery: 9, toyworks: 10, bottleplant: 9, mainstreetbrick: 2 },
+      downtown: { mainstreetbrick: 3, streamdrug: 3, commercialhotel: 9, motorinn: 10, roundbank: 9, panelblock: 12, newplaza: 11, spacehall: 2 },
+    },
+    empty: { houses: ["yard", 0.06], flats: ["yard", 0.04], shops: ["parkinglot", 0.03], backstreet: ["yard", 0.05], downtown: ["yard", 0.03] },
+    beside: { near: 0.25, part: { shops: 0.4, houses: 0.25 }, mix: { creamery: 7, toyworks: 9, bottleplant: 8 }, homes: { tractcottage: 9, prairiefarm: 5, dutchgambrel: 4 } },
+    // (The Old Depot, round the first railway stop: the Plan and the sign contest made no rules for it, so its brick and its farmhouses stayed.)
+    quarter: {
+      at: (x, z) => x > -590 && x < -290 && z > 190 && z < 430, part: { shops: 0.95, houses: 0.96 }, spare: 0.12, plots: [7.6, 17],
+      mix: { mainstreetbrick: 16, creamery: 5, commercialhotel: 5, streamdrug: 2, spacehall: 1.4 },
+      homes: { prairiefarm: 12, dutchgambrel: 11, cottage: 5 },
+      high: (zone) => zone === "houses" ? 2 : zone === "downtown" ? 4 : 3,
+      paints: {
+        wood: [[2100, { walls: [0xf0e8d4, 0xa84436, 0x8aa078, 0xd8b868, 0x8094a0, 0xe0d0b0], trims: [0xfaf4e4, 0x3a5a48, 0x6a2f26] }]],
+        shingle: [[2100, { walls: [0x9a7a5a, 0x8aa078, 0xa84436, 0xb89a74], trims: [0xfaf4e4, 0x3a5a48] }]],
+        brick: [[2100, { walls: [0x9a4a38, 0xb86a48, 0x84402f, 0xc89468, 0xa85a40], trims: [0xf0e4c8, 0x3a5a48, 0x4a3a34] }]],
+        tile: [[2100, { walls: [0xf0e6cc, 0x3f6a54, 0x8a3a30], trims: [0xfaf4e4, 0x4a3a34] }]],
+        stucco: [[2100, { walls: [0xe8dcc0, 0xd0b890, 0xc8cdb4], trims: [0x3a5a48, 0x6a2f26] }]],
+      },
+    },
+    accents: [0xd8322a, 0x1f9f9a, 0xe0559a, 0xf0b820, 0xf6ecd2, 0x3f78c0, 0xf08a5a, 0x7fd0bb],
+    trades: { hotel: "commercialhotel", bigBox: "archmarket", bar: "tikibar", sportsBar: "tikibar", restaurant: "atomicdiner", diner: "atomicdiner", iceCream: "gianttreat", cornerStore: "mainstreetbrick", gym: "retrofront", hardware: "mainstreetbrick", autoShop: "zigzagshop", dealership: "zigzagshop", laundromat: "zigzagshop", electronicsStore: "retrofront", grocery: "archmarket", arcade: "streamdrug", theater: "spacehall", concertHall: "spacehall", school: "spacehall", library: "spacehall", hospital: "spacehall", bank: "roundbank" },
+    roofs: [[1945, [0x8a4a44, 0x6a6460, 0x4a6f6a]], [2100, [0xb8403a, 0x2f7f86, 0xb9b4a6, 0x4a6f9a, 0xe0a06a]]],
+    paints: {
+      wood: [[2100, { walls: [0xf09ca6, 0x7fd0bb, 0xf6ecd2, 0x86bfe8, 0xf2cf5e, 0xf0a070, 0xfaf8f0], trims: [0xfaf8f0, 0x1f7f86, 0xd8322a, 0x4a4644] }]],
+      stucco: [[2100, { walls: [0xf6ecd2, 0xf4b0b8, 0x9adccc, 0xa8d0ec, 0xf4d878, 0xf4b48c], trims: [0xfaf8f0, 0x1f9f9a, 0xe0559a, 0x3a4a5a] }]],
+      brick: [[1945, { walls: [0xc0604a, 0xd8a070, 0xb85a48], trims: [0xf6ecd2, 0x1f7f86, 0x4a3a34] }], [2100, { walls: [0xe0a888, 0xc87860, 0xecd0b0, 0xb8705c], trims: [0xfaf8f0, 0x1f9f9a, 0xd8322a] }]],
+      tile: [[2100, { walls: [0x2fa8a2, 0xe2604e, 0xf2e2bc, 0xf0c452, 0xee8f9c, 0x7cc4d8], trims: [0xfaf8f0, 0xd8322a, 0x2b3038, 0xc8d0d4] }]],
+      metal: [[2100, { walls: [0xc8d0d4, 0x62b8b0, 0xefc66a, 0xe88d78], trims: [0xfaf8f0, 0xd8322a, 0x1f7f86] }]],
+      glass: [[2100, { walls: [0xa8d8dc, 0xb8dcd0], trims: [0xfaf8f0, 0xd8322a, 0x1f7f86, 0xf0b820] }]],
+      concrete: [[2100, { walls: [0xf0e8d8, 0xe0d4c0], trims: [0x1f9f9a, 0xe0559a, 0xf0b820] }]],
+      stone: [[2100, { walls: [0xc8a888, 0xb0a090], trims: [0x3a2a20, 0x1f7f86] }]],
+    },
+    clear: PLE_YARDS, rock: true, wide: true, forecourt: [0, 1.8], gardens: true,
   },
   "brick-ironworks": {
     entries: true, founded: 1870, growth: 6.4, tract: 3.7, lots: [5.2, 7], least: 5.4,
@@ -1196,6 +1247,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   logcabin: { set: [1.4, 3.2], floors: 1 }, stationhouse: { set: [1.2, 3], floors: 2 }, depotcottage: { set: [1.4, 3.2], floors: 1 }, sawyervilla: { set: [1.4, 3.2], floors: 2 }, carhouse: { set: [1.6, 3.6], floors: 1 }, lookoutcabin: { set: [1.4, 3.2], floors: 2 }, shakeranch: { set: [1.8, 3.8], floors: 1 }, polehouse: { set: [1.4, 3.2], floors: 2 }, cedarbox: { set: [1.2, 3], floors: 2 },
   foundercape: { set: [1.6, 3.4], floors: 1 }, porticohouse: { set: [1.8, 3.8], floors: 2 }, deanvilla: { set: [1.6, 3.4], floors: 2 }, queensporch: { set: [1.6, 3.4], floors: 2 }, tudorhouse: { set: [1.8, 3.6], floors: 2 }, professorbungalow: { set: [1.6, 3.4], floors: 1 }, colonialbrick: { set: [1.8, 3.8], floors: 2 }, facultymodern: { set: [2, 4], floors: 1 }, atriumhouse: { set: [1.4, 3.2], floors: 2 },
   saltcottage: { set: [1.2, 3], floors: 1 }, widowhouse: { set: [1.2, 3], floors: 2 }, stilthouse: { set: [1.2, 2.8], floors: 2 }, hullhouse: { set: [1.4, 3.2], floors: 1 }, netmender: { set: [1.2, 3], floors: 2 }, keeperhouse: { set: [1.4, 3.2], floors: 2 }, porchbungalow: { set: [1.6, 3.4], floors: 1 }, boatgarage: { set: [1.6, 3.6], floors: 1 }, silverbox: { set: [1.2, 3], floors: 2 },
+  prairiefarm: { set: [1.6, 3.6], floors: 2 }, dutchgambrel: { set: [1.6, 3.4], floors: 2 }, tractcottage: { set: [1.8, 3.6], floors: 1 }, ranchlong: { set: [2, 4], floors: 1 }, splitlevel: { set: [1.8, 3.8], floors: 2 }, butterflyhouse: { set: [1.8, 3.8], floors: 1 }, futurehouse: { set: [1.8, 3.8], floors: 1 }, pastelmansard: { set: [1.6, 3.4], floors: 2 }, retromodern: { set: [1.4, 3.2], floors: 2 },
   ledgehouse: { set: [1.8, 3.8], floors: 2 }, copperhouse: { set: [1.2, 3], floors: 2 }, gabionhouse: { set: [1.6, 3.4], floors: 1 },
 };
 

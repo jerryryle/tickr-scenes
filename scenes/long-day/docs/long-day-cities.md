@@ -759,29 +759,32 @@ of the cranes, gantries and strings keep out of the trees' crowns.
 #### Pleasantville
 
 Pleasantville is a small town in the 1950s, mad about the space age and about its supper. Its shops and
-landmarks are bright, and the plain coloured walls of its works lie between them.
+landmarks are bright, and the painted walls of its works lie between them.
 
-1. **Trim and lamps** are on every street. Houses have striped awnings, and park pavilions have striped
-   tent roofs. Shops have a checkered fascia with a lit tube and a fin, and a band of checks along the
-   foot that stops either side of the door. Houses have bulbs along the awning, and a lit door and
-   lanterns. Works, warehouses and docks have no trim. The trim dresses a building's front alone, so the
-   dressing script gives a corner shop's other street wall a front of its own (`pleSide`).
-2. **Pictures** (`pleArt`) are a starburst, a rocket, a boomerang, a record, a sundae and an atom, and
-   they shine after dark. The dressing script puts a giant one beside the door of a few works, far
-   apart, and one in a window of some shops. It keeps two of the same picture streets apart.
-3. **Recipes** follow the streets the truck drives most: bunting over the road, signs that spell a
-   word, drinks machines, telephone boxes, picket fences, carports with finned cars, and giant food
-   and rockets on the roofs. A third of the roof things turn.
-4. **Tall signs** (`PLE_TALL` in `src/city-mainstreet/pleasantville-look.ts`) stand all over town: a
-   cone, a doughnut, a television and others on striped masts, with a milkshake for a water tower
-   (`PLE_TOWER`). The dressing script reads the same lists to clear their yards.
-5. **Landmarks** are the Starlite drive-in, whose screen plays the city's four painted frames, the
-   Comet diner, the bandstand, the rocket playground and the Rialto picture house.
-6. **Movers** are three flying saucers with green beams, carhops on skates, the turning signs and the
-   searchlights of the drive-in and the Rialto.
+1. **Buildings.** The town's houses, shops and offices are of its own types, drawn by
+   `src/streetspaceagehouses.ts`, `src/streetspaceageshops.ts` and `src/streetspaceagetowers.ts` from the kit in
+   `src/streetspaceage.ts`. All the panes of one shop are numbered inside one run of three, so that a shop has one kind
+   of window (`pvkShopCell`). The Old Depot, a protected quarter of brick stores and farmhouses, lies in the
+   south-west, and its covenant is in `docs/histories/pleasantville.md`.
+2. **Signs and lamps** (`pleFront`) hang on the fronts: boomerang, lozenge and cloud boards, signs on rods, and lamps by
+   the doors. `make streets` hangs them after the buildings stand.
+3. **Works, docks and warehouses** are clad in painted sheets with circles, stripes, panels or zigzag edges, chosen by
+   each building's seed. Park pavilions have striped tent roofs.
+4. **Pictures** (`pleArt`) are a starburst, a rocket, a boomerang, a record, a sundae and an atom, and they shine after
+   dark. The dressing script puts a giant one beside the door of a works here and there, and keeps two of the same
+   picture streets apart.
+5. **Recipes** follow the streets the truck drives most: bunting over the road, signs that spell a word, drinks machines,
+   telephone boxes, picket fences with a gap at each door's path, carports with finned cars, and giant rockets, ringed
+   planets and atoms on the roofs of the works. A third of the roof things turn.
+6. **Tall signs** (`PLE_TALL` in `src/city-mainstreet/pleasantville-look.ts`) stand all over town: a cone, a doughnut, a
+   television and others on striped masts, with a milkshake for a water tower (`PLE_TOWER`). The dressing script and the
+   town's history read their yards from `PLE_YARDS` and leave them clear.
+7. **Landmarks** are the Starlite drive-in, whose screen plays the city's four painted frames, the Comet diner, the
+   bandstand and the rocket playground.
+8. **Movers** are three flying saucers with green beams, carhops on skates, the turning signs and the drive-in's two
+   searchlights.
 
-Most signs are lettered in the solid batch with `pleWord`. Few of the town's chunks have a lamp batch,
-and each chunk given one costs a draw call, so only the Rialto uses it.
+Most signs are lettered in the solid batch with `pleWord`, because each chunk given a lamp batch costs a draw call.
 
 #### Ironworks
 
@@ -1230,7 +1233,7 @@ come to about 6k triangles a block.
 
 ### Streets with a history
 
-The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove and Gray Haven are built from the history of each street, so
+The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven and Pleasantville are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
@@ -1244,7 +1247,7 @@ on the streets.
    `src/streetmillhouses.ts`, `src/streetmilltown.ts`, `src/streetrows.ts`, `src/streetavenues.ts`,
    `src/streettowers.ts`, `src/streetlantern.ts`, `src/streetuptown.ts`, `src/streetrailrows.ts`,
    `src/streetfreight.ts`, `src/streetterminal.ts`, `src/streetdecohouses.ts`, `src/streetdecoshops.ts`,
-   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts`, `src/streetroadtowers.ts`, `src/streetrockhouses.ts`, `src/streetrockshops.ts`, `src/streetrocktowers.ts`, `src/streetsilverhouses.ts`, `src/streetsilvershops.ts`, `src/streetsilvertowers.ts`, `src/streetclayhouses.ts`, `src/streetclayshops.ts`, `src/streetclaytowers.ts`, `src/streetforgehouses.ts`, `src/streetforgeshops.ts`, `src/streetforgetowers.ts`, `src/streetspindlehouses.ts`, `src/streetspindleshops.ts`, `src/streetspindletowers.ts`, `src/streetspindlehill.ts`, `src/streetgirderhouses.ts`, `src/streetgirdershops.ts`, `src/streetgirdertowers.ts`, `src/streetshinglehouses.ts`, `src/streetshingleshops.ts`, `src/streetshingletowers.ts`, `src/streetharvesthouses.ts`, `src/streetharvestshops.ts`, `src/streetharvesttowers.ts`, `src/streetcablehouses.ts`, `src/streetcableshops.ts`, `src/streetcabletowers.ts`, `src/streetwhitehouses.ts`, `src/streetwhiteshops.ts`, `src/streetwhitetowers.ts`, `src/streetlog.ts`, `src/streetloghouses.ts`, `src/streetlogshops.ts`, `src/streetlogtowers.ts`, `src/streetcollege.ts`, `src/streetcollegehouses.ts`, `src/streetcollegeshops.ts`, `src/streetcollegetowers.ts`, `src/streetloghill.ts`, `src/streetgreyhouses.ts`, `src/streetgreyshops.ts` and `src/streetgreytowers.ts` draw them, and each lists the years, sizes
+   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts`, `src/streetroadtowers.ts`, `src/streetrockhouses.ts`, `src/streetrockshops.ts`, `src/streetrocktowers.ts`, `src/streetsilverhouses.ts`, `src/streetsilvershops.ts`, `src/streetsilvertowers.ts`, `src/streetclayhouses.ts`, `src/streetclayshops.ts`, `src/streetclaytowers.ts`, `src/streetforgehouses.ts`, `src/streetforgeshops.ts`, `src/streetforgetowers.ts`, `src/streetspindlehouses.ts`, `src/streetspindleshops.ts`, `src/streetspindletowers.ts`, `src/streetspindlehill.ts`, `src/streetgirderhouses.ts`, `src/streetgirdershops.ts`, `src/streetgirdertowers.ts`, `src/streetshinglehouses.ts`, `src/streetshingleshops.ts`, `src/streetshingletowers.ts`, `src/streetharvesthouses.ts`, `src/streetharvestshops.ts`, `src/streetharvesttowers.ts`, `src/streetcablehouses.ts`, `src/streetcableshops.ts`, `src/streetcabletowers.ts`, `src/streetwhitehouses.ts`, `src/streetwhiteshops.ts`, `src/streetwhitetowers.ts`, `src/streetlog.ts`, `src/streetloghouses.ts`, `src/streetlogshops.ts`, `src/streetlogtowers.ts`, `src/streetcollege.ts`, `src/streetcollegehouses.ts`, `src/streetcollegeshops.ts`, `src/streetcollegetowers.ts`, `src/streetloghill.ts`, `src/streetgreyhouses.ts`, `src/streetgreyshops.ts`, `src/streetgreytowers.ts`, `src/streetspaceagehouses.ts`, `src/streetspaceageshops.ts` and `src/streetspaceagetowers.ts` draw them, and each lists the years, sizes
    and materials the type admits (`BuildingType`).
 3. **The town.** `TOWNS` in `tools/streettowns.ts` holds what is particular to a city: when it was
    founded, its fire, its booms, how rare its matching rows are, the types each zone admits and its
@@ -1259,7 +1262,7 @@ on the streets.
 4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
    belongs to one type (`Town.piece`), which is placed again, and the kinds that went with the old buildings (`Town.gone`). Ironworks' iron canopy stands on the
    cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
-   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove and Gray Haven put up the history's
+   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven and Pleasantville put up the history's
    buildings first, so that what stands on the streets is placed among them, and `make streets` then builds the same ones and
    hangs the signs (`Town.signs`, `Town.clocks`, `Town.rays`, `Town.leaves`, `Town.palms`, `Town.springs`, `Town.neon`, `Town.rock`).
 5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its
