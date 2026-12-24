@@ -25,7 +25,7 @@ Falls, Steelton, Fogcrest, Golden Hollow and Twin Peaks Bay. Each needs a place 
 
 These cities have a quarter with buildings of its own, and each boom still rebuilds it as heavily as the streets round it: Brickport,
 Millbrook, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock and Dry
-Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour, Cedar Junction's Old Junction, Elm Grove's Seminary Yard, Gray Haven's Lee and Pleasantville's Old Depot set it. A quarter
+Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour, Cedar Junction's Old Junction, Elm Grove's Seminary Yard, Gray Haven's Lee, Pleasantville's Old Depot and Maple Falls' Old Race set it. A quarter
 that is a later development, such as Grand Central's Terminal City or Sun Mesa's Strip, may need no protection.
 
 ## City by city
@@ -278,3 +278,14 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
 3. **Halls in the Old Depot.** The history puts the town's halls round the stop, and 13 of the quarter's 133 buildings are
    a `spacehall`. That is more than its people need. It comes from the quarter's mix, which has no other type to give a
    lot of after 1954. A plain brick type of the later years would take their place.
+
+
+### Maple Falls
+
+1. **The race.** The history leads a channel from the falls west along the foot of the escarpment, and the mills of the Old
+   Race stand on it. The streets show wheels and flumes on single lots and no channel between them. A strip of water
+   along Falls St would need a recipe of its own.
+2. **The rope tow.** The history opens one on the hill in 1950. The streets show ski lodges, ski houses and gear shops, and
+   no tow or run. The slope of the west hill has room for a line of posts and a cleared strip.
+3. **Homes and shops beside the mills.** The town sets neither `beside` nor `mills` in `tools/streettowns.ts`, for the
+   reason given under "Cedar Junction".

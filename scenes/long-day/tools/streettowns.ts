@@ -11,6 +11,7 @@ import { SCL_BELLS } from "../src/city-coastal/seacliff-look.ts";
 import { CDJ_MARKS, CDJ_ROOM } from "../src/city-mainstreet/cedar-junction-look.ts";
 import { ELM_TOWERS } from "../src/city-mainstreet/elm-grove-look.ts";
 import { PLE_YARDS } from "../src/city-mainstreet/pleasantville-look.ts";
+import { MPF_MARKS, MPF_ROOM } from "../src/city-mainstreet/maple-falls-look.ts";
 import { DGU_MARKS, DGU_ROOM } from "../src/city-desert/dry-gulch-look.ts";
 import { RRK_SPIRES } from "../src/city-desert/red-rock-look.ts";
 
@@ -645,6 +646,53 @@ export const TOWNS: Record<string, Town> = {
     },
     clear: PLE_YARDS, rock: true, wide: true, forecourt: [0, 1.8], gardens: true,
   },
+  "mainstreet-maple-falls": {
+    entries: true, founded: 1822, growth: 8, tract: 3.4, lots: [7.4, 12.6], least: 6.6,
+    plots: { downtown: [12, 18], shops: [7.6, 15.4], backstreet: [13, 18] }, widest: 40, slim: 0.5, flats: 1.4, masonry: 0.4,
+    // (The Falls Rule of 1904 keeps the falls in sight: houses and shops stop at three storeys, and only downtown, whose Main Street runs straight at the falls, may have six.)
+    high: (zone, year) => zone === "houses" ? 3 : zone === "flats" ? 4 : zone === "shops" ? 3 : zone === "backstreet" ? 4 : year < 1904 ? 5 : 6,
+    booms: [
+      { from: 1868, to: 1894, zones: { houses: 0.24, flats: 0.24, shops: 0.32, backstreet: 0.34, downtown: 0.34 }, join: { houses: 0.05, flats: 0.4, shops: 0.22, backstreet: 0.45, downtown: 0.5 } },
+      { from: 1904, to: 1932, zones: { houses: 0.3, flats: 0.32, shops: 0.32, backstreet: 0.24, downtown: 0.38 }, join: { houses: 0.05, flats: 0.4, shops: 0.28, backstreet: 0.45, downtown: 0.6 } },
+      { from: 1952, to: 1978, zones: { houses: 0.3, flats: 0.28, shops: 0.28, backstreet: 0.14, downtown: 0.3 }, join: { houses: 0.05, flats: 0.45, shops: 0.34, backstreet: 0.4, downtown: 0.6 } },
+      { from: 1988, to: 2023, zones: { houses: 0.26, flats: 0.3, shops: 0.28, backstreet: 0.16, downtown: 0.3 }, join: { houses: 0.05, flats: 0.5, shops: 0.34, backstreet: 0.4, downtown: 0.6 } },
+    ],
+    rows: 0.012, lone: 0.8,
+    mix: {
+      houses: { sugarhouse: 10, millercottage: 9, chaletlodge: 10, swissvilla: 11, rusticcamp: 11, steepcottage: 17, peakframe: 11, skihouse: 12, stoneglass: 10 },
+      flats: { millercottage: 4, chaletlodge: 4, swissvilla: 3, skihouse: 4, stoneglass: 4, weaversrow: 20, balconylodge: 13, alpineflats: 12 },
+      shops: { rubblestore: 11, carvedfront: 13, alpineshop: 12, tavernstone: 5, fudgekitchen: 6, snowmarket: 10, gearshop: 11, prismlodge: 11, fallshotel: 3, stonebank: 3, alphornhall: 1.6, racemill: 3, maplesugary: 3, turbinehouse: 3 },
+      backstreet: { racemill: 9, maplesugary: 9, turbinehouse: 9, rubblestore: 2 },
+      downtown: { carvedfront: 3, rubblestore: 3, fallshotel: 11, stonebank: 8, steepcourt: 16, skilodge: 11, crystalblock: 12, alphornhall: 2 },
+    },
+    empty: { houses: ["yard", 0.08], flats: ["yard", 0.04], shops: ["yard", 0.03], backstreet: ["yard", 0.05], downtown: ["yard", 0.03] },
+    // (The Old Race, below the west end of the escarpment, where the first mills took their water from the falls. Its mills kept four storeys when the Falls Rule
+    // gave shops three, and its boards were left bare or red when the rest of the town stained them. The town has protected it since.)
+    quarter: {
+      at: (x, z) => x > -560 && x < -130 && z > 190 && z < 345, part: { shops: 0.95, houses: 0.96 }, spare: 0.12, plots: [7.6, 17],
+      mix: { rubblestore: 15, racemill: 9, weaversrow: 8, tavernstone: 3, maplesugary: 5, carvedfront: 4, fallshotel: 3, stonebank: 2, alphornhall: 1.6 },
+      homes: { millercottage: 12, sugarhouse: 11, weaversrow: 9, swissvilla: 4, chaletlodge: 3 },
+      high: (zone) => zone === "houses" ? 2 : 4,
+      paints: {
+        wood: [[2100, { walls: [0x8c8478, 0x7a2f28, 0x6f5a44, 0xa89c88, 0xb08848, 0x5f665c], trims: [0xe8dcc0, 0x3f2a22, 0x6a2a24] }]],
+        stone: [[2100, { walls: [0x9a9282, 0x868076, 0xb0a084, 0x8e9288, 0xa8947c], trims: [0xe8dcc0, 0x6a2a24, 0x3f4a3e] }]],
+        stucco: [[2100, { walls: [0xe0d4b8, 0xcdb890, 0xc8c0a8], trims: [0x3f2a22, 0x6a2a24, 0x3f4a3e] }]],
+      },
+    },
+    accents: [0xb82f24, 0xd8772a, 0xe8b030, 0x2f5a44, 0x2f4f6a, 0xf0e4cc, 0x7a2f3a, 0x5a7a4a],
+    trades: { hotel: "fallshotel", bigBox: "snowmarket", bar: "tavernstone", sportsBar: "tavernstone", restaurant: "alpineshop", diner: "fudgekitchen", iceCream: "fudgekitchen", cornerStore: "carvedfront", gym: "gearshop", hardware: "rubblestore", autoShop: "snowmarket", dealership: "snowmarket", laundromat: "alpineshop", electronicsStore: "prismlodge", grocery: "snowmarket", arcade: "alpineshop", theater: "alphornhall", concertHall: "alphornhall", school: "alphornhall", library: "alphornhall", hospital: "alphornhall", bank: "stonebank" },
+    roofs: [[1910, [0x5a4a40, 0x6a6460, 0x7a4a38]], [1960, [0x6a4032, 0x4f5a54, 0x5a4a42]], [2100, [0x3f4448, 0x7a3f34, 0x4f5f64, 0x6a5a4c]]],
+    // (Autumn all year: maple red, amber and moss on dark boards and grey stone.)
+    paints: {
+      wood: [[1950, { walls: [0x8a3a2c, 0xc88a44, 0x6a4a38, 0x4f6a54, 0xd8b070, 0xe8d8b4, 0x7a3a44], trims: [0xf4e8cc, 0x2f4a3c, 0xe8b030, 0x4a2a22] }], [2100, { walls: [0xa85a34, 0x5a4438, 0xc89458, 0x4a5a5c, 0x8a3a30], trims: [0xf0e4cc, 0x2b2e30, 0xe8a030] }]],
+      stucco: [[2100, { walls: [0xf0e4c8, 0xe8cc98, 0xd8a890, 0xc8ccb0, 0xe0b8a0], trims: [0x5a3426, 0x2f4a3c, 0x7a2f2a] }]],
+      stone: [[2100, { walls: [0xa09a90, 0x8a8884, 0xb4a48c, 0x98a09c], trims: [0xf0e4cc, 0x8a3a2c, 0x4a3a30] }]],
+      metal: [[2100, { walls: [0x8a3a30, 0x5a6a68, 0xc8803a], trims: [0xf0e4cc, 0x2b2e30] }]],
+      glass: [[2100, { walls: [0x8fb0b8, 0xa0b8b8], trims: [0x5a3426, 0x2b2e30, 0xc88a44] }]],
+      brick: [[2100, { walls: [0x9a4636, 0xb06a4c], trims: [0xf0e0c0, 0x2f4a3c] }]],
+    },
+    clear: MPF_MARKS.map(([x, z, , kind]) => [x, z, MPF_ROOM[kind]]), rock: true, wide: true, forecourt: [0, 1.2], gardens: true, often: ["tavernstone", "alphornhall"],
+  },
   "brick-ironworks": {
     entries: true, founded: 1870, growth: 6.4, tract: 3.7, lots: [5.2, 7], least: 5.4,
     booms: [
@@ -1248,6 +1296,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   foundercape: { set: [1.6, 3.4], floors: 1 }, porticohouse: { set: [1.8, 3.8], floors: 2 }, deanvilla: { set: [1.6, 3.4], floors: 2 }, queensporch: { set: [1.6, 3.4], floors: 2 }, tudorhouse: { set: [1.8, 3.6], floors: 2 }, professorbungalow: { set: [1.6, 3.4], floors: 1 }, colonialbrick: { set: [1.8, 3.8], floors: 2 }, facultymodern: { set: [2, 4], floors: 1 }, atriumhouse: { set: [1.4, 3.2], floors: 2 },
   saltcottage: { set: [1.2, 3], floors: 1 }, widowhouse: { set: [1.2, 3], floors: 2 }, stilthouse: { set: [1.2, 2.8], floors: 2 }, hullhouse: { set: [1.4, 3.2], floors: 1 }, netmender: { set: [1.2, 3], floors: 2 }, keeperhouse: { set: [1.4, 3.2], floors: 2 }, porchbungalow: { set: [1.6, 3.4], floors: 1 }, boatgarage: { set: [1.6, 3.6], floors: 1 }, silverbox: { set: [1.2, 3], floors: 2 },
   prairiefarm: { set: [1.6, 3.6], floors: 2 }, dutchgambrel: { set: [1.6, 3.4], floors: 2 }, tractcottage: { set: [1.8, 3.6], floors: 1 }, ranchlong: { set: [2, 4], floors: 1 }, splitlevel: { set: [1.8, 3.8], floors: 2 }, butterflyhouse: { set: [1.8, 3.8], floors: 1 }, futurehouse: { set: [1.8, 3.8], floors: 1 }, pastelmansard: { set: [1.6, 3.4], floors: 2 }, retromodern: { set: [1.4, 3.2], floors: 2 },
+  sugarhouse: { set: [1.4, 3.2], floors: 1 }, millercottage: { set: [1.2, 3], floors: 2 }, chaletlodge: { set: [1.4, 3.2], floors: 2 }, swissvilla: { set: [1.4, 3.2], floors: 2 }, rusticcamp: { set: [1.6, 3.4], floors: 1 }, steepcottage: { set: [1.4, 3.2], floors: 2 }, peakframe: { set: [1.4, 3.2], floors: 2 }, skihouse: { set: [1.4, 3.2], floors: 2 }, stoneglass: { set: [1.2, 3], floors: 2 },
   ledgehouse: { set: [1.8, 3.8], floors: 2 }, copperhouse: { set: [1.2, 3], floors: 2 }, gabionhouse: { set: [1.6, 3.4], floors: 1 },
 };
 
