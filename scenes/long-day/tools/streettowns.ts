@@ -6,6 +6,7 @@ import { BKP_MARKS, BKP_ROOM } from "../src/city-brick/brickport-look.ts";
 import { FFL_MARKS, FFL_ROOM } from "../src/city-brick/foundry-falls-look.ts";
 import { MBK_MARKS, MBK_ROOM } from "../src/city-brick/millbrook-look.ts";
 import { FOG_AT } from "../src/city-coastal/fogcrest-look.ts";
+import { TPK_MARKS, TPK_ROOM } from "../src/city-coastal/twin-peaks-bay-look.ts";
 import { DGU_MARKS, DGU_ROOM } from "../src/city-desert/dry-gulch-look.ts";
 import { RRK_SPIRES } from "../src/city-desert/red-rock-look.ts";
 
@@ -151,6 +152,50 @@ export const TOWNS: Record<string, Town> = {
       glass: [[2100, { walls: [0x9ab0a4, 0xa8b498], trims: [0x5a3f2e, 0x3a3430] }]],
     },
     rock: true, wide: true, forecourt: [0, 1.4], gardens: true, often: ["cellarbar", "missionhall"],
+  },
+  "coastal-twin-peaks-bay": {
+    entries: true, founded: 1843, growth: 8, tract: 3.2, lots: [6.8, 11.4], least: 6.2,
+    plots: { downtown: [13, 20], shops: [7.4, 15.4], backstreet: [13, 19] }, through: 0.1, widest: 40, slim: 0.6, flats: 1.6, masonry: 0.4,
+    // (The View Law of 1907: no roof may stand above the pavement of the next street up, so only the level quarter by the water has towers.)
+    high: (zone, year, core) => {
+      if (zone === "houses") return 3;
+      if (zone === "flats") return year < 1907 ? 3 : 4;
+      if (zone === "shops") return Math.round(3 + core);
+      if (zone === "backstreet") return 4;
+      return Math.round(year < 1950 ? 4 + 5 * core : 5 + 9 * core);
+    },
+    booms: [
+      { from: 1871, to: 1903, zones: { houses: 0.34, flats: 0.3, shops: 0.34, backstreet: 0.34, downtown: 0.3 }, join: { houses: 0.05, flats: 0.4, shops: 0.22, backstreet: 0.4, downtown: 0.4 } },
+      { from: 1908, to: 1938, zones: { houses: 0.3, flats: 0.32, shops: 0.32, backstreet: 0.24, downtown: 0.4 }, join: { houses: 0.05, flats: 0.4, shops: 0.28, backstreet: 0.4, downtown: 0.5 } },
+      { from: 1950, to: 1976, zones: { houses: 0.24, flats: 0.26, shops: 0.22, backstreet: 0.14, downtown: 0.3 }, join: { houses: 0.05, flats: 0.45, shops: 0.34, backstreet: 0.4, downtown: 0.6 } },
+      { from: 1988, to: 2023, zones: { houses: 0.28, flats: 0.26, shops: 0.28, backstreet: 0.16, downtown: 0.3 }, join: { houses: 0.05, flats: 0.5, shops: 0.34, backstreet: 0.4, downtown: 0.6 } },
+    ],
+    rows: 0.015, lone: 0.55,
+    mix: {
+      houses: { merchantcasa: 9, tinlookout: 12, balconyhouse: 11, tilefront: 11, keelhouse: 10, stairhouse: 14, terracebox: 11, colourbox: 8, lanternloft: 10 },
+      flats: { merchantcasa: 3, tinlookout: 4, balconyhouse: 4, tilefront: 5, keelhouse: 3, colourbox: 4, lanternloft: 4, cablerow: 16, tileflats: 18, stepflats: 10 },
+      shops: { quaystore: 11, tinstore: 12, tilearcade: 13, curvedstore: 10, terracecafe: 6, vaultmarket: 10, paintedshop: 13, sailorsbar: 5, tilehotel: 6, wedgetower: 5, bayterraces: 3, harbourhall: 1.6, cablehouse: 3, copperstore: 3, networks: 3 },
+      backstreet: { cablehouse: 11, copperstore: 10, networks: 11, tinstore: 2, quaystore: 2 },
+      downtown: { quaystore: 3, tilearcade: 3, customsblock: 10, wedgetower: 12, tilehotel: 13, bayterraces: 10, mosaictower: 16, lookouttower: 10, harbourhall: 1.6 },
+    },
+    empty: { houses: ["yard", 0.05], flats: ["yard", 0.03], shops: ["yard", 0.03], backstreet: ["yard", 0.05], downtown: ["yard", 0.02] },
+    // (The streets beside the cable houses and the quays.)
+    beside: { near: 0.25, part: { shops: 0.4, houses: 0.35 }, mix: { cablehouse: 7, copperstore: 7, networks: 7, sailorsbar: 2 }, homes: { tinlookout: 8, cablerow: 2, tilefront: 5, colourbox: 5 } },
+    accents: [0xe8b030, 0xc83a4a, 0x2f7f9a, 0x3f9a6a, 0xf0ead8, 0xe8703a, 0x6a4a9a, 0x1f4a6a],
+    trades: { hotel: "tilehotel", bigBox: "vaultmarket", bar: "sailorsbar", sportsBar: "sailorsbar", restaurant: "terracecafe", diner: "terracecafe", iceCream: "terracecafe", cornerStore: "tinstore", gym: "vaultmarket", hardware: "tinstore", autoShop: "vaultmarket", dealership: "vaultmarket", laundromat: "curvedstore", electronicsStore: "curvedstore", grocery: "vaultmarket", arcade: "curvedstore", theater: "curvedstore", concertHall: "harbourhall", school: "harbourhall", library: "harbourhall", hospital: "harbourhall", bank: "quaystore" },
+    roofs: [[1906, [0xa8483a, 0x6a7a80, 0x8a5a48]], [1948, [0xb5583c, 0x5a6a70, 0x7f8a84]], [2100, [0x6f7a7e, 0x3f4a50, 0xb0683f, 0x9aa4a4]]],
+    // (Ships' paint: whatever colour was left over from the last hull.)
+    paints: {
+      metal: [[1912, { walls: [0xd8a030, 0x3f8f9a, 0xc8503a, 0x6fa070, 0xe8c8a0, 0x4a6f9a, 0xd87a8a, 0x8a5a7a], trims: [0xf6f0e0, 0x2f4454, 0xf0c848] }], [2100, { walls: [0xe8b838, 0x2f7f8a, 0xd8553a, 0x5a9a5f, 0x7a5a9a, 0xe88a9a, 0x2f4a5a, 0xf0e8d8], trims: [0x2b3238, 0xf6f0e0, 0xe8b030] }]],
+      tile: [[2100, { walls: [0x4a7fae, 0xf0ead8, 0x5f9a80, 0xe0b860, 0x2f5f8a, 0xc88a6a], trims: [0xf6f2e6, 0x2f4a6a, 0xd8a83c] }]],
+      stucco: [[1900, { walls: [0xe8c890, 0xd89a7a, 0xf0e4c8, 0x9ab8b0, 0xd8b0a0], trims: [0xf6f0e0, 0x5a4a40, 0x2f5a5c] }], [2100, { walls: [0xf0e4cc, 0xe8b8a0, 0x9fc4c0, 0xf0d488, 0xc8a0b0], trims: [0x3a4a54, 0xf6f0e0, 0xc83a4a] }]],
+      wood: [[2100, { walls: [0xb8643a, 0x4a7f7a, 0xd8b060, 0x8a4a50], trims: [0xf4ecd8, 0x2f4454] }]],
+      concrete: [[2100, { walls: [0xd0c8b8, 0xe4dccc, 0xb8b4aa, 0xd8bca0], trims: [0x2f7f9a, 0xc8503a, 0xf0ead8, 0xe8b030] }]],
+      brick: [[2100, { walls: [0xa8583c, 0xb8704a, 0x8a4a3a], trims: [0xf0e4c8, 0x2f4454] }]],
+      stone: [[2100, { walls: [0xc4b8a4, 0xa8a090, 0xd8ccb4], trims: [0xf4ecd8, 0x2f5a5c] }]],
+      glass: [[2100, { walls: [0x8ab0ba, 0x9abfc0], trims: [0x2b3238, 0xe8b030, 0xf0ead8] }]],
+    },
+    clear: TPK_MARKS.map(([x, z, , kind]) => [x, z, TPK_ROOM[kind]]), rock: true, wide: true, forecourt: [0, 1], gardens: true, often: ["sailorsbar", "harbourhall"],
   },
   "coastal-bayview": {
     founded: 1874, growth: 6.6, tract: 4.3, lots: [5.9, 7.7], least: 6.4,
@@ -943,6 +988,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   foremanhouse: { set: [1.4, 3], floors: 2 }, cataloguehouse: { set: [1.8, 3.4], floors: 1 }, pressedrow: { set: [0.8, 2], floors: 2 }, enamelhouse: { set: [1.8, 3.6], floors: 1 }, quonsethouse: { set: [1.6, 3.4], floors: 1 }, framehouse: { set: [1.8, 3.8], floors: 1 }, rusthouse: { set: [1.4, 3.2], floors: 2 }, foldhouse: { set: [1, 2.8], floors: 2 },
   captainhouse: { set: [1.6, 3], floors: 2 }, stickhouse: { set: [1.2, 2.6], floors: 2 }, witchhat: { set: [1.4, 3], floors: 2 }, shingleheap: { set: [1.6, 3.2], floors: 2 }, lodgehouse: { set: [1.8, 3.4], floors: 1 }, talecottage: { set: [1.6, 3.2], floors: 1 }, raftershouse: { set: [1.8, 3.6], floors: 1 }, mistbarn: { set: [1.2, 3], floors: 2 }, glowhouse: { set: [1, 2.8], floors: 2 },
   ranchoverandah: { set: [1.8, 3.6], floors: 1 }, cisternhouse: { set: [1.6, 3.2], floors: 2 }, vintnerhouse: { set: [1.6, 3.2], floors: 2 }, orchardcottage: { set: [1.6, 3.2], floors: 1 }, loggiavilla: { set: [1.6, 3.4], floors: 2 }, courthouselet: { set: [1.2, 3], floors: 1 }, breezehouse: { set: [1.8, 3.8], floors: 1 }, barrelhouse: { set: [1.4, 3.2], floors: 2 }, fieldstonenew: { set: [1.2, 3], floors: 2 },
+  merchantcasa: { set: [0.8, 2.4], floors: 2 }, tinlookout: { set: [0.8, 2.4], floors: 2 }, balconyhouse: { set: [1, 2.6], floors: 2 }, tilefront: { set: [0.6, 2], floors: 2 }, keelhouse: { set: [1, 2.6], floors: 2 }, stairhouse: { set: [1, 2.8], floors: 2 }, terracebox: { set: [1.2, 3], floors: 2 }, colourbox: { set: [0.8, 2.6], floors: 2 }, lanternloft: { set: [0.8, 2.6], floors: 2 },
   ledgehouse: { set: [1.8, 3.8], floors: 2 }, copperhouse: { set: [1.2, 3], floors: 2 }, gabionhouse: { set: [1.6, 3.4], floors: 1 },
 };
 

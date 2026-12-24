@@ -330,3 +330,17 @@ Golden Hollow is a wine town that builds with fieldstone, barrels, tanks and sha
 | 1976 on | Barrel roofs, new fieldstone and terraces under pergolas follow. | 719 buildings. |
 
 Only the middle of the plaza climbs. The streets beside the packing rows and the cellars have a mix of their own.
+
+## Twin Peaks Bay
+
+Twin Peaks Bay is a port that climbed two peaks by cable and painted itself with what the ships left over.
+
+| Years | What happened | What it left |
+|---|---|---|
+| 1843 to 1870 | Merchants build plastered houses and quay stores by the water. | 90 buildings. |
+| 1871 to 1906 | The first cable line opens the peaks, and settlers clad what they build in ballast iron and ships' paint. | 612 buildings. |
+| 1907 to 1949 | The View Law of 1907 says that no roof may stand above the pavement of the next street up. Curved corners, houses like keels and terraces follow, and tile covers the flats. | 659 buildings. |
+| 1950 to 1987 | Concrete terraces climb the slopes, and mosaic towers stand on the level ground by the water. | 322 buildings. |
+| 1988 on | Colour comes back with bright boxes and glass lofts. | 638 buildings. |
+
+The houses on the slopes are drawn by `src/streetcablehill.ts` in eight kinds of six shapes each.

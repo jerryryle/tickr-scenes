@@ -17,6 +17,7 @@ import { NHC_DRESS } from "./city-metro/new-harbor-city-dress.ts";
 import { BKP_DRESS } from "./city-brick/brickport-dress.ts";
 import { FFL_DRESS } from "./city-brick/foundry-falls-dress.ts";
 import { MBK_DRESS } from "./city-brick/millbrook-dress.ts";
+import { TPK_DRESS } from "./city-coastal/twin-peaks-bay-dress.ts";
 import { DGU_DRESS } from "./city-desert/dry-gulch-dress.ts";
 import { RRK_DRESS } from "./city-desert/red-rock-dress.ts";
 import { PVI_DRESS } from "./city-desert/palm-vista-dress.ts";
@@ -100,6 +101,7 @@ export const CITY_DRESS: Record<string, CityDress> = {
   "desert-dry-gulch": DGU_DRESS,
   "brick-brickport": BKP_DRESS,
   "brick-foundry-falls": FFL_DRESS,
+  "coastal-twin-peaks-bay": TPK_DRESS,
   "brick-millbrook": MBK_DRESS,
   "coastal-seacliff": SCL_DRESS,
   "coastal-fogcrest": FOG_DRESS,
