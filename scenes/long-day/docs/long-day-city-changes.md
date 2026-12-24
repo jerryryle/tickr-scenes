@@ -25,7 +25,7 @@ Falls, Steelton, Fogcrest, Golden Hollow and Twin Peaks Bay. Each needs a place 
 
 These cities have a quarter with buildings of its own, and each boom still rebuilds it as heavily as the streets round it: Brickport,
 Millbrook, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock and Dry
-Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour, Cedar Junction's Old Junction, Elm Grove's Seminary Yard, Gray Haven's Lee, Pleasantville's Old Depot and Maple Falls' Old Race set it. A quarter
+Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour, Cedar Junction's Old Junction, Elm Grove's Seminary Yard, Gray Haven's Lee, Pleasantville's Old Depot, Maple Falls' Old Race and Willow Creek's Millrace set it. A quarter
 that is a later development, such as Grand Central's Terminal City or Sun Mesa's Strip, may need no protection.
 
 ## City by city
@@ -289,3 +289,18 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
    no tow or run. The slope of the west hill has room for a line of posts and a cleared strip.
 3. **Homes and shops beside the mills.** The town sets neither `beside` nor `mills` in `tools/streettowns.ts`, for the
    reason given under "Cedar Junction".
+
+
+### Willow Creek
+
+1. **Homes and shops beside the works.** The history expects spinners' rows and plain stores beside the mills. The town sets
+   neither `beside` nor `mills`, for the reason given under "Cedar Junction": 101 of its 185 blocks have no other block
+   near enough, and `tools/streethistory.ts` would count them all as beside the works.
+2. **The race.** The Millrace is protected because its buildings share the channels under them. Mills and bridge inns show
+   an arch of water at their fronts, and no channel joins one to the next. A strip of open water along Miller St would
+   need a recipe of its own.
+3. **The grist mill of 1812.** The mill beside the weir stands for it as a landmark. The oldest building on a lot is of 1816, and
+   the oldest creek mill of 1846, because a block's first year is counted from its distance to downtown.
+4. **A floor inside the roof.** The Willow Rule meant the fourth storey for one. The code allows any fourth storey to flats
+   and downtown, and `stonemillblock` and `villagebank` have plain walls there. A limit by type would need a change in
+   `tools/streethistory.ts`.

@@ -688,7 +688,8 @@ skyline in the mist, the houses' bays, gables and steep hats, a carousel of whal
 #### Willow Creek's dressing
 
 Willow Creek is a mill town under weeping willows. Its banks are the stage, since nearly every visit
-drives a road beside the creek. The streets between are plain, with willows, porches and lanterns.
+drives a road beside the creek. The streets between have houses and shops from the town's history, behind willows and
+lanterns.
 "Willow Creek" under "Hill towns" has the streets and the water.
 
 1. Every stock street tree is a weeping willow (`wilTree`). Its crown keeps off the road, and its
@@ -713,17 +714,22 @@ drives a road beside the creek. The streets between are plain, with willows, por
 6. One of a loading dock's doors is painted with a sign, and a string of lanterns runs along
    its wall (`wilDock`). This is a recipe, since the trim's cap leaves none for the full chunk that a
    dock stands in. A bay in use has its picture behind the dark doorway that `src/dockfx.ts` draws.
-   A shop has one painted sign, which stands out from its front, and a few shops have a poster in a
-   window. Houses and works sheds have no signs.
-   Once a chunk has used nearly half its allowance of trim (`wilLean`), its other buildings have a lantern
-   or two and no porch, gable or roof.
-7. Flower boats, stalls and flower beds stand at least 60 m apart on the streets (`APART` in the dressing
+   Only the plain works, docks and warehouses take trim from the dressing, until a chunk has used nearly half its
+   allowance (`wilLean`).
+7. The houses, shops, flats and hotels come from the city's history (`docs/histories/willow-creek.md`, and "Streets
+   with a history"). `src/streetwillowhouses.ts` draws its houses and flats, `src/streetwillowshops.ts` its shops and
+   works, and `src/streetwillowtowers.ts` its hotels, banks and halls, with the pieces they share in
+   `src/streetwillow.ts`. The Millrace, a quarter on both banks below the weir, has flat fronts in earth paints.
+   `tools/streetledges.ts` hangs the signs and lanterns (`wilFront`). The houses on the slopes have eight designs of
+   their own (`src/streetwillowhill.ts`). A willow that would stand before a door or in a crew's way moves along its
+   street or is left out, as Elm Grove's elms do.
+8. Flower boats, stalls and flower beds stand at least 60 m apart on the streets (`APART` in the dressing
    script), so that a corner has one at most and many have none. A park's kiosk is a kerb stop on a lawn. It
    has one stall, one bed and one lantern by the pavement, with lit willows behind them.
    On a garage's roof, the derby's arch (`wilGate`) stands round the stair tower with its sign above it.
-8. The recipe lights do not light the creek's water, so what floats on it glows in its own colour.
+9. The recipe lights do not light the creek's water, so what floats on it glows in its own colour.
    Farm windows on the hills light the horizon after dark. They are the backdrop's `glow`, one draw call at night.
-9. A snowy winter has thin bare strands on the willows, one in three of them white, under a cap of
+10. A snowy winter has thin bare strands on the willows, one in three of them white, under a cap of
    snow, and holly for flowers. It has
    fewer greens than the other seasons, so `wilGreen` picks within the season's own list.
 
@@ -1233,7 +1239,7 @@ come to about 6k triangles a block.
 
 ### Streets with a history
 
-The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville and Maple Falls are built from the history of each street, so
+The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls and Willow Creek are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
@@ -1247,7 +1253,7 @@ on the streets.
    `src/streetmillhouses.ts`, `src/streetmilltown.ts`, `src/streetrows.ts`, `src/streetavenues.ts`,
    `src/streettowers.ts`, `src/streetlantern.ts`, `src/streetuptown.ts`, `src/streetrailrows.ts`,
    `src/streetfreight.ts`, `src/streetterminal.ts`, `src/streetdecohouses.ts`, `src/streetdecoshops.ts`,
-   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts`, `src/streetroadtowers.ts`, `src/streetrockhouses.ts`, `src/streetrockshops.ts`, `src/streetrocktowers.ts`, `src/streetsilverhouses.ts`, `src/streetsilvershops.ts`, `src/streetsilvertowers.ts`, `src/streetclayhouses.ts`, `src/streetclayshops.ts`, `src/streetclaytowers.ts`, `src/streetforgehouses.ts`, `src/streetforgeshops.ts`, `src/streetforgetowers.ts`, `src/streetspindlehouses.ts`, `src/streetspindleshops.ts`, `src/streetspindletowers.ts`, `src/streetspindlehill.ts`, `src/streetgirderhouses.ts`, `src/streetgirdershops.ts`, `src/streetgirdertowers.ts`, `src/streetshinglehouses.ts`, `src/streetshingleshops.ts`, `src/streetshingletowers.ts`, `src/streetharvesthouses.ts`, `src/streetharvestshops.ts`, `src/streetharvesttowers.ts`, `src/streetcablehouses.ts`, `src/streetcableshops.ts`, `src/streetcabletowers.ts`, `src/streetwhitehouses.ts`, `src/streetwhiteshops.ts`, `src/streetwhitetowers.ts`, `src/streetlog.ts`, `src/streetloghouses.ts`, `src/streetlogshops.ts`, `src/streetlogtowers.ts`, `src/streetcollege.ts`, `src/streetcollegehouses.ts`, `src/streetcollegeshops.ts`, `src/streetcollegetowers.ts`, `src/streetloghill.ts`, `src/streetgreyhouses.ts`, `src/streetgreyshops.ts`, `src/streetgreytowers.ts`, `src/streetspaceagehouses.ts`, `src/streetspaceageshops.ts`, `src/streetspaceagetowers.ts`, `src/streetalpinehouses.ts`, `src/streetalpineshops.ts` and `src/streetalpinetowers.ts` draw them, and each lists the years, sizes
+   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts`, `src/streetroadtowers.ts`, `src/streetrockhouses.ts`, `src/streetrockshops.ts`, `src/streetrocktowers.ts`, `src/streetsilverhouses.ts`, `src/streetsilvershops.ts`, `src/streetsilvertowers.ts`, `src/streetclayhouses.ts`, `src/streetclayshops.ts`, `src/streetclaytowers.ts`, `src/streetforgehouses.ts`, `src/streetforgeshops.ts`, `src/streetforgetowers.ts`, `src/streetspindlehouses.ts`, `src/streetspindleshops.ts`, `src/streetspindletowers.ts`, `src/streetspindlehill.ts`, `src/streetgirderhouses.ts`, `src/streetgirdershops.ts`, `src/streetgirdertowers.ts`, `src/streetshinglehouses.ts`, `src/streetshingleshops.ts`, `src/streetshingletowers.ts`, `src/streetharvesthouses.ts`, `src/streetharvestshops.ts`, `src/streetharvesttowers.ts`, `src/streetcablehouses.ts`, `src/streetcableshops.ts`, `src/streetcabletowers.ts`, `src/streetwhitehouses.ts`, `src/streetwhiteshops.ts`, `src/streetwhitetowers.ts`, `src/streetlog.ts`, `src/streetloghouses.ts`, `src/streetlogshops.ts`, `src/streetlogtowers.ts`, `src/streetcollege.ts`, `src/streetcollegehouses.ts`, `src/streetcollegeshops.ts`, `src/streetcollegetowers.ts`, `src/streetloghill.ts`, `src/streetgreyhouses.ts`, `src/streetgreyshops.ts`, `src/streetgreytowers.ts`, `src/streetspaceagehouses.ts`, `src/streetspaceageshops.ts`, `src/streetspaceagetowers.ts`, `src/streetalpinehouses.ts`, `src/streetalpineshops.ts`, `src/streetalpinetowers.ts`, `src/streetwillowhouses.ts`, `src/streetwillowshops.ts` and `src/streetwillowtowers.ts` draw them, and each lists the years, sizes
    and materials the type admits (`BuildingType`).
 3. **The town.** `TOWNS` in `tools/streettowns.ts` holds what is particular to a city: when it was
    founded, its fire, its booms, how rare its matching rows are, the types each zone admits and its
@@ -1262,7 +1268,7 @@ on the streets.
 4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
    belongs to one type (`Town.piece`), which is placed again, and the kinds that went with the old buildings (`Town.gone`). Ironworks' iron canopy stands on the
    cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
-   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville and Maple Falls put up the history's
+   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls and Willow Creek put up the history's
    buildings first, so that what stands on the streets is placed among them, and `make streets` then builds the same ones and
    hangs the signs (`Town.signs`, `Town.clocks`, `Town.rays`, `Town.leaves`, `Town.palms`, `Town.springs`, `Town.neon`, `Town.rock`).
 5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its

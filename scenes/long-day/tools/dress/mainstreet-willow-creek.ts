@@ -4,6 +4,9 @@
 import { dresser } from "./kit.ts";
 import type { Place } from "./kit.ts";
 import { BLOCK } from "../../src/grid.ts";
+import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
+import { hillDesigns, thinWoods } from "./hillhouses.ts";
+import { WLL_KINDS } from "../../src/streetwillowhill.ts";
 import { polyDist } from "../../src/citygraph.ts";
 import { frameApply } from "../../src/placed.ts";
 import { GARAGE_DOOR } from "../../src/facilities.ts";
@@ -14,6 +17,11 @@ import type { WilReach } from "../../src/city-mainstreet/willow-creek-dress.ts";
 
 // (The commit that holds the town's new street plan, undressed.)
 const D = await dresser("mainstreet-willow-creek", { stock: "a58cf2f" }), G = D.G, ground = D.plan.ground;
+// The buildings of the streets' history go up first. make streets ARGS=mainstreet-willow-creek comes after this: it puts up the same ones and hangs their signs.
+for (const b of D.blocks) if (streetBlock(D.plan, b.b, b.recipes)) b.recipes = [...b.recipes.filter((r) => !hyClears(D.plan, b.b, r)), ...historyOf(D.plan, b.b).map((r) => ({ at: [Math.floor(b.x / BLOCK) * BLOCK, Math.floor(b.z / BLOCK) * BLOCK, 0] as [number, number, number], ...r }))];
+hillDesigns(D, WLL_KINDS, [0xf3f1e8, 0xc3d4b8, 0xb4c8d8, 0xf0c8b8, 0xe8d49c, 0x9c4a3c, 0xc8b4d0, 0x8fb0a4, 0xa88a68], [0x7b6f60, 0x8a6a4a, 0x6e6254, 0x5f6f60, 0x55605c, 0x8a5a44, 0x6a7a6a]);
+thinWoods(D, 0.5);
+D.rebuilt();
 const cm = (v: number) => Math.round(v * 100) / 100;
 
 // ---- the bridges ----------------------------------------------------------------------------------

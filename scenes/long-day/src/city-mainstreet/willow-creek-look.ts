@@ -41,5 +41,8 @@ export const WIL_FIELDS: Record<string, string[]> = {
   wilGate: ["half", "y"],                            // the duck derby's arch over the creek
   wilJetty: ["y", "c"],                              // a jetty with an angler and a moored boat
   wilPicnic: ["c"], wilBed: ["r", "c"], wilTent: ["c"],   // a parasol and a blanket, a drift of flowers, a striped stall
+  wilFront: ["w", "p"],                              // what hangs on a building of w m of front: seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
   wilDock: ["L"],                                    // the painted door and the lanterns of a dock (its layout)
 };
+// How many emblems its shops' signs have, and the colours of their boards.
+export const WIL_SIGNS = 12, WIL_BOARDS = [0x3f8f8a, 0xe8b83c, 0x6f9a3c, 0xc8503a, 0xd890a0, 0x6a7fb0];

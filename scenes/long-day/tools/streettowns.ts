@@ -693,6 +693,50 @@ export const TOWNS: Record<string, Town> = {
     },
     clear: MPF_MARKS.map(([x, z, , kind]) => [x, z, MPF_ROOM[kind]]), rock: true, wide: true, forecourt: [0, 1.2], gardens: true, often: ["tavernstone", "alphornhall"],
   },
+  "mainstreet-willow-creek": {
+    entries: true, founded: 1812, growth: 8, tract: 3.4, lots: [7.6, 12.8], least: 6.8,
+    plots: { downtown: [12, 18], shops: [7.8, 16], backstreet: [13, 18] }, widest: 40, slim: 0.5, flats: 1.3, masonry: 0.3,
+    // (The Willow Rule of 1871: no eave stands above the willows, so only a floor inside the roof makes a fourth storey, and every new front has a porch or a bay.)
+    high: (zone, year) => zone === "houses" ? 3 : zone === "flats" ? 4 : zone === "shops" ? 3 : zone === "backstreet" ? (year < 1871 ? 4 : 3) : year < 1871 ? 5 : 4,
+    booms: [
+      { from: 1840, to: 1866, zones: { houses: 0.24, flats: 0.24, shops: 0.32, backstreet: 0.36, downtown: 0.34 }, join: { houses: 0.05, flats: 0.4, shops: 0.22, backstreet: 0.45, downtown: 0.5 } },
+      { from: 1872, to: 1908, zones: { houses: 0.36, flats: 0.36, shops: 0.38, backstreet: 0.3, downtown: 0.42 }, join: { houses: 0.05, flats: 0.4, shops: 0.28, backstreet: 0.45, downtown: 0.6 } },
+      { from: 1920, to: 1952, zones: { houses: 0.3, flats: 0.24, shops: 0.28, backstreet: 0.16, downtown: 0.24 }, join: { houses: 0.05, flats: 0.45, shops: 0.32, backstreet: 0.4, downtown: 0.6 } },
+      { from: 1978, to: 2023, zones: { houses: 0.3, flats: 0.32, shops: 0.26, backstreet: 0.16, downtown: 0.32 }, join: { houses: 0.05, flats: 0.5, shops: 0.34, backstreet: 0.4, downtown: 0.6 } },
+    ],
+    rows: 0, lone: 0.8,
+    mix: {
+      houses: { brooksaltbox: 9, carpentergothic: 12, lacecottage: 12, octagonhome: 8, shinglecottage: 11, rolledeave: 10, creekcabin: 12, gardenpavilion: 8, newcottage: 9 },
+      flats: { carpentergothic: 4, lacecottage: 3, shinglecottage: 4, octagonhome: 3, newcottage: 4, spinnerrow: 19, verandahflats: 13, streamsideflats: 12 },
+      shops: { millstore: 11, scrollfront: 13, bowwindowshop: 11, teacottage: 7, boathouseshop: 10, orchardmarket: 9, bridgeinn: 5, glasshouseshop: 10, villagebank: 3, riverhotel: 3, stonemillblock: 2, mansardinn: 3, creeklofts: 3, villagehall: 1.6, creekmill: 3, cooperbarn: 3, icehousework: 3 },
+      backstreet: { creekmill: 10, cooperbarn: 9, icehousework: 9, millstore: 2, orchardmarket: 2 },
+      downtown: { scrollfront: 3, millstore: 2, riverhotel: 11, stonemillblock: 9, villagebank: 8, mansardinn: 10, creeklofts: 12, villagehall: 2 },
+    },
+    empty: { houses: ["yard", 0.08], flats: ["yard", 0.04], shops: ["yard", 0.03], backstreet: ["yard", 0.05], downtown: ["yard", 0.03] },
+    // (The Millrace, on both banks below the weir, where the grist mill of 1812 stood: its flat fronts, tall mills and earth paints are older than the Willow Rule, and its charter keeps them.)
+    quarter: {
+      at: (x, z) => x > -270 && x < 200 && z > 100 && z < 300, from: 1813, part: { shops: 0.95, houses: 0.96 }, spare: 0.12, plots: [8.6, 18],
+      mix: { millstore: 13, bowwindowshop: 6, bridgeinn: 7, scrollfront: 3, creekmill: 8, cooperbarn: 7, stonemillblock: 5, villagehall: 2 },
+      homes: { brooksaltbox: 14, carpentergothic: 6, octagonhome: 5 },
+      high: (zone, year) => zone === "houses" ? 2 : year < 1871 ? 4 : 3,
+      paints: {
+        wood: [[2100, { walls: [0x9c4a34, 0xd0a45c, 0xe8dcbc, 0x8a8f6c, 0x8c6c4c, 0x70858c, 0xb87850], trims: [0xf0e6cc, 0x4a3426, 0x3f5546] }]],
+        stone: [[2100, { walls: [0xb0a080, 0xa09a8c, 0xc0aa84, 0x94907c], trims: [0xf0e6cc, 0x4a3426, 0x7a3a2c] }]],
+        stucco: [[2100, { walls: [0xe8d8b4, 0xd8bc90, 0xcfc8a4], trims: [0x4a3426, 0x3f5546] }]],
+      },
+    },
+    accents: [0x3f8f8a, 0xe8b83c, 0x6f9a3c, 0xc8503a, 0xd890a0, 0x6a7fb0, 0xf3f1e8, 0x7a5236],
+    trades: { hotel: "riverhotel", bigBox: "orchardmarket", bar: "bridgeinn", sportsBar: "bridgeinn", restaurant: "boathouseshop", diner: "teacottage", iceCream: "teacottage", cornerStore: "scrollfront", gym: "boathouseshop", hardware: "millstore", autoShop: "orchardmarket", dealership: "orchardmarket", laundromat: "bowwindowshop", electronicsStore: "glasshouseshop", grocery: "orchardmarket", arcade: "boathouseshop", theater: "villagehall", concertHall: "villagehall", school: "villagehall", library: "villagehall", hospital: "villagehall", bank: "villagebank" },
+    roofs: [[1930, [0x7b6f60, 0x8a6a4a, 0x6e6254, 0x5f6f60]], [2100, [0x7d7464, 0x55605c, 0x8a5a44, 0x6a7a6a]]],
+    paints: {
+      wood: [[1945, { walls: [0xf3f1e8, 0xc3d4b8, 0xb4c8d8, 0xf0c8b8, 0xe8d49c, 0x9c4a3c, 0xc8b4d0, 0x8fb0a4], trims: [0xfbf8ee, 0x4a6a50, 0xc8503a, 0x3f6f7a, 0x7a4a5a] }], [2100, { walls: [0xa88a68, 0x8fa58c, 0xe9dfc4, 0x7d93a0, 0xc88a5a, 0xf3f1e8], trims: [0xfbf8ee, 0x3a4a42, 0xe8b83c, 0x8a3a30] }]],
+      stucco: [[2100, { walls: [0xf4ead0, 0xf0d4bc, 0xdce4c8, 0xf0dc9c], trims: [0x6a4a34, 0x3f6f5a, 0xb04a3a] }]],
+      stone: [[2100, { walls: [0xb8a890, 0xa09a8c, 0xc8b494, 0x98a094], trims: [0xf3f1e8, 0x4a6a50, 0x8a3a30] }]],
+      glass: [[2100, { walls: [0x9cc0b8, 0xb0ccc0], trims: [0xf3f1e8, 0x4a6a50, 0x6a4a34] }]],
+      brick: [[2100, { walls: [0xb0604a, 0xc08060], trims: [0xf3f1e8, 0x4a6a50] }]],
+    },
+    rock: true, wide: true, forecourt: [0, 1.2], gardens: true, often: ["bridgeinn", "villagehall"],
+  },
   "brick-ironworks": {
     entries: true, founded: 1870, growth: 6.4, tract: 3.7, lots: [5.2, 7], least: 5.4,
     booms: [
@@ -1297,6 +1341,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   saltcottage: { set: [1.2, 3], floors: 1 }, widowhouse: { set: [1.2, 3], floors: 2 }, stilthouse: { set: [1.2, 2.8], floors: 2 }, hullhouse: { set: [1.4, 3.2], floors: 1 }, netmender: { set: [1.2, 3], floors: 2 }, keeperhouse: { set: [1.4, 3.2], floors: 2 }, porchbungalow: { set: [1.6, 3.4], floors: 1 }, boatgarage: { set: [1.6, 3.6], floors: 1 }, silverbox: { set: [1.2, 3], floors: 2 },
   prairiefarm: { set: [1.6, 3.6], floors: 2 }, dutchgambrel: { set: [1.6, 3.4], floors: 2 }, tractcottage: { set: [1.8, 3.6], floors: 1 }, ranchlong: { set: [2, 4], floors: 1 }, splitlevel: { set: [1.8, 3.8], floors: 2 }, butterflyhouse: { set: [1.8, 3.8], floors: 1 }, futurehouse: { set: [1.8, 3.8], floors: 1 }, pastelmansard: { set: [1.6, 3.4], floors: 2 }, retromodern: { set: [1.4, 3.2], floors: 2 },
   sugarhouse: { set: [1.4, 3.2], floors: 1 }, millercottage: { set: [1.2, 3], floors: 2 }, chaletlodge: { set: [1.4, 3.2], floors: 2 }, swissvilla: { set: [1.4, 3.2], floors: 2 }, rusticcamp: { set: [1.6, 3.4], floors: 1 }, steepcottage: { set: [1.4, 3.2], floors: 2 }, peakframe: { set: [1.4, 3.2], floors: 2 }, skihouse: { set: [1.4, 3.2], floors: 2 }, stoneglass: { set: [1.2, 3], floors: 2 },
+  brooksaltbox: { set: [1.2, 3], floors: 2 }, carpentergothic: { set: [1.4, 3.2], floors: 2 }, lacecottage: { set: [1.4, 3.2], floors: 1 }, octagonhome: { set: [1.4, 3.2], floors: 2 }, shinglecottage: { set: [1.4, 3.2], floors: 1 }, rolledeave: { set: [1.4, 3.2], floors: 1 }, creekcabin: { set: [1.6, 3.4], floors: 1 }, gardenpavilion: { set: [1.6, 3.4], floors: 1 }, newcottage: { set: [1.2, 3], floors: 2 },
   ledgehouse: { set: [1.8, 3.8], floors: 2 }, copperhouse: { set: [1.2, 3], floors: 2 }, gabionhouse: { set: [1.6, 3.4], floors: 1 },
 };
 
