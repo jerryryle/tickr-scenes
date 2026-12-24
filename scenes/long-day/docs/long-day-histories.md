@@ -53,3 +53,4 @@ A lot passes through the same steps in every city.
 18. [Golden Hollow](histories/golden-hollow.md). Golden Hollow is a wine town that builds with fieldstone, barrels, tanks and shade.
 19. [Twin Peaks Bay](histories/twin-peaks-bay.md). Twin Peaks Bay is a port that climbed two peaks by cable and painted itself with what the ships left over.
 20. [Seacliff](histories/seacliff.md). Seacliff is a whitewashed fishing town on a headland, built under its lighthouse in lime, stone and sea glass.
+21. [Cedar Junction](histories/cedar-junction.md). Cedar Junction is a timber town where two railways crossed between two hills, and its height is set by what a fire lookout has to see.

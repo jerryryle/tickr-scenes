@@ -25,7 +25,7 @@ Falls, Steelton, Fogcrest, Golden Hollow and Twin Peaks Bay. Each needs a place 
 
 These cities have a quarter with buildings of its own, and each boom still rebuilds it as heavily as the streets round it: Brickport,
 Millbrook, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock and Dry
-Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour sets it. A quarter
+Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour and Cedar Junction's Old Junction set it. A quarter
 that is a later development, such as Grand Central's Terminal City or Sun Mesa's Strip, may need no protection.
 
 ## City by city
@@ -229,3 +229,14 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
    its blocks are zoned for shops, so the list is never used. Zoning one block residential would bring them in.
 3. **A sea side.** The rule speaks of walls that face the sea, and the code paints by year and material wherever a
    wall faces. A rule by facing would need a change in `tools/streethistory.ts`.
+
+### Cedar Junction
+
+1. **The two lines.** The history leads one railway round Cedar Hill and through the saddle, with a second crossing it there. The
+   streets show two engines on short lengths of track and no line. A disused track bed along Gap Road or Hollow Lane
+   would need a recipe of its own.
+2. **Homes and shops beside the mills.** The history expects cabins and carriage houses beside the yards on the west side,
+   as other works towns have through the field `beside`. The town does not set it, because `tools/streethistory.ts` counts
+   a block with no other block within 1.6 blocks as one beside the works, and most of this town's blocks are that far
+   apart. The change would be to ask for at least one neighbour there. It could change the finished cities that set
+   `beside`, so each would have to be looked at again.

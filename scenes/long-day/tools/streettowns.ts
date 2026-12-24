@@ -8,6 +8,7 @@ import { MBK_MARKS, MBK_ROOM } from "../src/city-brick/millbrook-look.ts";
 import { FOG_AT } from "../src/city-coastal/fogcrest-look.ts";
 import { TPK_MARKS, TPK_ROOM } from "../src/city-coastal/twin-peaks-bay-look.ts";
 import { SCL_BELLS } from "../src/city-coastal/seacliff-look.ts";
+import { CDJ_MARKS, CDJ_ROOM } from "../src/city-mainstreet/cedar-junction-look.ts";
 import { DGU_MARKS, DGU_ROOM } from "../src/city-desert/dry-gulch-look.ts";
 import { RRK_SPIRES } from "../src/city-desert/red-rock-look.ts";
 
@@ -444,6 +445,52 @@ export const TOWNS: Record<string, Town> = {
       glass: [[2100, { walls: [0x86a4ac, 0x7a9490, 0x9ab0b4], trims: [0x35505f, 0x8a4a34, 0xe8e4d8] }]],
     },
     rock: true, wide: true, forecourt: [0, 1.2], gardens: true, often: ["ladlebar", "unionhall"],
+  },
+  "mainstreet-cedar-junction": {
+    entries: true, founded: 1858, growth: 7, tract: 3.4, lots: [7.6, 13], least: 6.6,
+    plots: { downtown: [12, 18], shops: [7.6, 15.4], backstreet: [13, 18] }, widest: 40, slim: 0.5, flats: 1.2, masonry: 0.3,
+    // (The Lookout Rule of 1911, after a forest fire: the village on Cedar Hill may have five storeys, and no more, so that its fire lookout sees over every roof.)
+    high: (zone, year, core) => zone === "houses" ? 3 : zone === "flats" ? 4 : zone === "shops" ? 3 : zone === "backstreet" ? 3 : year < 1911 ? 4 : 5,
+    booms: [
+      { from: 1874, to: 1896, zones: { houses: 0.24, flats: 0.24, shops: 0.34, backstreet: 0.36, downtown: 0.34 }, join: { houses: 0.05, flats: 0.4, shops: 0.22, backstreet: 0.45, downtown: 0.5 } },
+      { from: 1908, to: 1930, zones: { houses: 0.28, flats: 0.32, shops: 0.32, backstreet: 0.26, downtown: 0.4 }, join: { houses: 0.05, flats: 0.4, shops: 0.28, backstreet: 0.45, downtown: 0.6 } },
+      { from: 1948, to: 1972, zones: { houses: 0.26, flats: 0.24, shops: 0.24, backstreet: 0.14, downtown: 0.26 }, join: { houses: 0.05, flats: 0.45, shops: 0.36, backstreet: 0.4, downtown: 0.6 } },
+      { from: 1986, to: 2023, zones: { houses: 0.28, flats: 0.3, shops: 0.28, backstreet: 0.22, downtown: 0.32 }, join: { houses: 0.05, flats: 0.5, shops: 0.34, backstreet: 0.4, downtown: 0.6 } },
+    ],
+    rows: 0.012, lone: 0.8,
+    mix: {
+      houses: { logcabin: 10, stationhouse: 11, depotcottage: 11, sawyervilla: 9, carhouse: 5, lookoutcabin: 7, shakeranch: 11, polehouse: 10, cedarbox: 11 },
+      flats: { stationhouse: 4, sawyervilla: 3, lookoutcabin: 3, polehouse: 4, cedarbox: 5, loggersrow: 11, trestleflats: 13, timberdecks: 12 },
+      shops: { logstore: 10, bracketstore: 12, railbrick: 12, platformshop: 8, cabooseeats: 4, lodgestore: 10, beamglass: 12, saloonyard: 5, junctionhotel: 3, freightblock: 3, timbercourt: 3, lodgetower: 3, mastoffice: 2.5, grangehall: 1.6, roundhouse: 2.5, sawmillshed: 4, tieyard: 2 },
+      backstreet: { roundhouse: 8, sawmillshed: 11, tieyard: 7, platformshop: 5, freightblock: 2 },
+      downtown: { railbrick: 3, junctionhotel: 10, freightblock: 10, timbercourt: 9, lodgetower: 9, mastoffice: 12, grangehall: 2 },
+    },
+    empty: { houses: ["yard", 0.08], flats: ["yard", 0.05], shops: ["yard", 0.04], backstreet: ["yard", 0.06], downtown: ["yard", 0.03] },
+    // (The Old Junction, on the level ground where the two lines met: its boards kept the railways' paint when the Cedar Rule of 1945 asked for bare wood on every new wall.)
+    quarter: {
+      at: (x, z) => (x > -380 && x < -250 && z > -300 && z < -60) || (x > -70 && x < 100 && z > -30 && z < 80), part: { shops: 0.95, houses: 0.96 }, spare: 0.12, plots: [7.6, 17],
+      mix: { logstore: 11, bracketstore: 10, platformshop: 9, saloonyard: 7, railbrick: 4, junctionhotel: 4, sawmillshed: 4, roundhouse: 3, freightblock: 2, grangehall: 1.6 },
+      homes: { logcabin: 10, stationhouse: 12, depotcottage: 12, sawyervilla: 6, carhouse: 3, loggersrow: 6 },
+      high: (zone) => zone === "houses" ? 2 : 3,
+      paints: {
+        wood: [[2100, { walls: [0xa03c2c, 0xdcb878, 0x3f6a50, 0xc8883a, 0x7a5236, 0xb86a40], trims: [0xf4ead0, 0x2f4a3c, 0x5a2a20] }]],
+        shingle: [[2100, { walls: [0xa03c2c, 0xc8883a, 0x3f6a50, 0x7a5236], trims: [0xf4ead0, 0x2f4a3c] }]],
+        brick: [[2100, { walls: [0x9a4634, 0xa8583e, 0x7f3e32], trims: [0xf0e0bc, 0x2f4a3c] }]],
+      },
+    },
+    accents: [0xc8402f, 0xe0a83a, 0x2f6a5a, 0x2f4f7a, 0xf0e6cc, 0x8a4a2a, 0x5a7a3a, 0xd8703a],
+    trades: { hotel: "junctionhotel", bigBox: "lodgestore", bar: "saloonyard", sportsBar: "saloonyard", restaurant: "lodgestore", diner: "cabooseeats", iceCream: "cabooseeats", cornerStore: "bracketstore", gym: "beamglass", hardware: "platformshop", autoShop: "lodgestore", dealership: "lodgestore", laundromat: "bracketstore", electronicsStore: "beamglass", grocery: "lodgestore", arcade: "railbrick", theater: "grangehall", concertHall: "grangehall", school: "grangehall", library: "grangehall", hospital: "grangehall", bank: "railbrick" },
+    roofs: [[1910, [0x6a4a38, 0x7a5a44, 0x5a5048]], [1950, [0x4f5f50, 0x6a4a38, 0x5a4f4a]], [2100, [0x3f4a44, 0x6f5a48, 0x4a5058, 0x8a4a34]]],
+    // (Railway paint on boards until the Cedar Rule of 1945, then bare cedar; field stone and red brick.)
+    paints: {
+      wood: [[1945, { walls: [0xa8482f, 0xd8a848, 0x4f7a5c, 0xb8804c, 0xe8dcb8, 0x5a7a90, 0x8a5a3a], trims: [0xf4ead0, 0x2f4a3c, 0x6a2f22, 0xe0a83a] }], [2100, { walls: [0xb07a48, 0x7a5236, 0xc8a070, 0x4a5a50, 0x9a4a30], trims: [0x2b2e2c, 0xf0e4c8, 0xc8402f] }]],
+      shingle: [[2100, { walls: [0xa8744a, 0x7f5a40, 0xc09468, 0x6a7258, 0x8f4a34], trims: [0xf0e4c8, 0x2f4a3c, 0x2b2e2c] }]],
+      brick: [[2100, { walls: [0xa04a38, 0xb86a4c, 0x8a4438], trims: [0xf0e0bc, 0x2f4a3c, 0xe0a83a] }]],
+      stone: [[2100, { walls: [0x9a9488, 0xb0a48c, 0x8a8a84], trims: [0xf0e4c8, 0x6a2f22] }]],
+      metal: [[2100, { walls: [0xb84a34, 0x8a9490, 0x4a6a5c, 0xd0a040], trims: [0xf0e4c8, 0x2b2e2c] }]],
+      glass: [[2100, { walls: [0x8aa8a4, 0x9ab4a8], trims: [0x7a5236, 0x2b2e2c] }]],
+    },
+    clear: CDJ_MARKS.map(([x, z, , kind]) => [x, z, CDJ_ROOM[kind]]), rock: true, wide: true, forecourt: [0, 1.4], gardens: true, often: ["saloonyard", "grangehall"],
   },
   "brick-ironworks": {
     entries: true, founded: 1870, growth: 6.4, tract: 3.7, lots: [5.2, 7], least: 5.4,
@@ -1044,6 +1091,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   ranchoverandah: { set: [1.8, 3.6], floors: 1 }, cisternhouse: { set: [1.6, 3.2], floors: 2 }, vintnerhouse: { set: [1.6, 3.2], floors: 2 }, orchardcottage: { set: [1.6, 3.2], floors: 1 }, loggiavilla: { set: [1.6, 3.4], floors: 2 }, courthouselet: { set: [1.2, 3], floors: 1 }, breezehouse: { set: [1.8, 3.8], floors: 1 }, barrelhouse: { set: [1.4, 3.2], floors: 2 }, fieldstonenew: { set: [1.2, 3], floors: 2 },
   merchantcasa: { set: [0.8, 2.4], floors: 2 }, tinlookout: { set: [0.8, 2.4], floors: 2 }, balconyhouse: { set: [1, 2.6], floors: 2 }, tilefront: { set: [0.6, 2], floors: 2 }, keelhouse: { set: [1, 2.6], floors: 2 }, stairhouse: { set: [1, 2.8], floors: 2 }, terracebox: { set: [1.2, 3], floors: 2 }, colourbox: { set: [0.8, 2.6], floors: 2 }, lanternloft: { set: [0.8, 2.6], floors: 2 },
   cubehouse: { set: [0.8, 2.6], floors: 1 }, vaulthouse: { set: [0.8, 2.6], floors: 1 }, captaincasa: { set: [1, 2.6], floors: 2 }, dovecotehouse: { set: [1, 2.6], floors: 2 }, millhouse: { set: [1, 2.8], floors: 2 }, domevilla: { set: [1, 2.8], floors: 2 }, stonetower: { set: [1, 2.6], floors: 2 }, whitemodern: { set: [1.2, 3], floors: 2 }, cliffglass: { set: [1.2, 3], floors: 1 },
+  logcabin: { set: [1.4, 3.2], floors: 1 }, stationhouse: { set: [1.2, 3], floors: 2 }, depotcottage: { set: [1.4, 3.2], floors: 1 }, sawyervilla: { set: [1.4, 3.2], floors: 2 }, carhouse: { set: [1.6, 3.6], floors: 1 }, lookoutcabin: { set: [1.4, 3.2], floors: 2 }, shakeranch: { set: [1.8, 3.8], floors: 1 }, polehouse: { set: [1.4, 3.2], floors: 2 }, cedarbox: { set: [1.2, 3], floors: 2 },
   ledgehouse: { set: [1.8, 3.8], floors: 2 }, copperhouse: { set: [1.2, 3], floors: 2 }, gabionhouse: { set: [1.6, 3.4], floors: 1 },
 };
 
