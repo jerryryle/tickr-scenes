@@ -13,6 +13,10 @@ import { CITY_HI, CITY_LO, cityDistance } from "../src/citylimits.ts";
 import type { Recipe } from "../src/contents.ts";
 import { PAVEMENT } from "../src/decor.ts";
 import { BLOCK, RING } from "../src/grid.ts";
+import { frameApply } from "../src/placed.ts";
+import { frontPt } from "../src/shapes.ts";
+import type { Building } from "../src/streetbuild.ts";
+import { ENTRY, entryOf } from "../src/streetdoors.ts";
 import { hitched, THEMED, themeOwned } from "../src/styles.ts";
 import { facilityAt, siteLayout } from "../src/facilities.ts";
 import { CARGO, truckCarries } from "../src/cargo.ts";
@@ -64,6 +68,28 @@ export function pavementOf(plan: CityPlan) {
     for (let i = 0; i < kp.length; i += 3) keep.push({ x: kp[i] + cx * BLOCK, z: kp[i + 1] + cz * BLOCK, r: kp[i + 2], kind: -1 });
   }
   return { groups, fixed, keep, streetOf };
+}
+
+// How far out (m) from a building's own entrance the pavement stays open across its width, how far something may
+// reach in over the door's edge, and the radius under which a thing may stand there anyway (a name sign's post).
+const DOOR_FREE = 1, GRAZE = 0.1, POST = 0.2;
+
+// Whether an item stands right before the entrance of one of the city's own buildings (streetbuild.ts), whether or not a truck stops
+// there. An entrance on a building's side has a yard before it, and no pavement.
+export function atDoorOf(plan: CityPlan) {
+  const doors: { x: number; z: number; ux: number; uz: number; nx: number; nz: number; half: number }[] = [];
+  for (const B of plan.graph.blocks) for (const r of plan.contents?.blocks.get(B.id) ?? []) {
+    if (r.k !== "bldg") continue;
+    const b = r as unknown as Building, E = entryOf(b), n = E?.n ?? b.n0;
+    if (!b.floors || E?.kind === ENTRY.side) continue;
+    const at = r.at ?? [B.kx * BLOCK, B.kz * BLOCK, 0], F = { ox: at[0], oz: at[1], rot: at[2] }, pt = (a: number, m: number) => frameApply(F, ...frontPt(b.side, a, m));
+    const [x, z] = pt(b.door, n), [ux, uz] = pt(b.door + 1, n), [nx, nz] = pt(b.door, n - 1);
+    doors.push({ x, z, ux: ux - x, uz: uz - z, nx: nx - x, nz: nz - z, half: E?.half ?? 0.55 });
+  }
+  return (o: PavedItem) => o.r >= POST && doors.some((d) => {
+    const dx = o.x - d.x, dz = o.z - d.z, out = dx * d.nx + dz * d.nz;
+    return out > -POST && out < DOOR_FREE + o.r && Math.abs(dx * d.ux + dz * d.uz) < d.half + o.r - GRAZE;
+  });
 }
 
 // The city's work areas, whether an item stands in one (inZone), and where a point lies along a face (along).

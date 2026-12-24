@@ -38,7 +38,8 @@
 #                              seeds, until each has one (tools/redoor.ts); then clearstops and tractorturns
 #   make clearstops [ARGS="<city id> ..."] [DOORS=1]
 #                              move the pavements' furniture, trees and lamps out of every kerb
-#                              stop's work area in the catalogue cities' files (tools/clearstops.ts);
+#                              stop's work area and from before the buildings' doors in the
+#                              catalogue cities' files (tools/clearstops.ts);
 #                              with DOORS=1, redraft the facilities' doors from their buildings instead
 #   make tractorturns [ARGS="<city id> ..."]
 #                              write the moves a tractor-trailer never takes into the catalogue
@@ -246,7 +247,7 @@ draftroads: | prebuild $(DEPS)
 	@node build/draftroads/draftroads.mjs --world
 
 # This target keeps every kerb stop's pavement clear (tools/clearstops.ts). It moves the furniture,
-# street trees, lamps and bunting poles in a stop's work area along their pavements and writes them
+# street trees, lamps and bunting poles in a stop's work area or before a building's door along their pavements and writes them
 # into each catalogue city's files; with DOORS=1, it redrafts the facilities' doors from their
 # buildings instead. Run the two in turn until neither changes anything, then tractorturns.
 clearstops: | prebuild $(DEPS)
