@@ -60,7 +60,7 @@ export interface Town {
   // A quarter whose own people built and altered it: where it is (metres), the types they put up (and on the streets of houses, `homes`, where those differ) and how many of its shop fronts'
   // and house fronts' lots are theirs, and its paint and masonry.
   quarter?: { at: (x: number, z: number) => boolean; mix: Record<string, number>; homes?: Record<string, number>; part: { shops: number; houses: number }; paints?: Partial<Record<Material, HyPaints>>;
-    from?: number; plots?: [number, number]; high?: (zone: HyZone, year: number, core: number) => number; spare?: number };   // the year its land was first built on, the widths its shops' and offices' lots were cut to, its own height limits, and, where it is protected, the share of each boom that still reaches it
+    from?: number; plots?: [number, number]; high?: (zone: HyZone, year: number, core: number) => number; spare?: number; accents?: number[] };   // the year its land was first built on, the widths its shops' and offices' lots were cut to, its own height limits, and, where it is protected, the share of each boom that still reaches it, and the colours of its doors and signs
   // The streets beside the works (blocks with at least this share of industry round them): the types that grew there, and their share of the lots.
   beside?: { near: number; mix: Record<string, number>; homes?: Record<string, number>; part: { shops: number; houses: number } };
   // Doors moved along their front, in metres, from before a column of the elevated railway (test/doorways.ts finds them), by block and side.
@@ -409,6 +409,59 @@ export const TOWNS: Record<string, Town> = {
       glass: [[2100, { walls: [0x8fb0a4], trims: [0xe8d8b0, 0x4a3426, 0x2f5a44] }]],
     },
     clear: PUG_TOWERS.map(([x, z]) => [x, z, 6]), rock: true, wide: true, forecourt: [0, 1.4], gardens: true, often: ["gatherhall"],
+  },
+  "port-north-harbor": {
+    entries: true, founded: 1880, growth: 5.4, tract: 3.4, lots: [7.8, 12.8], least: 6.8,
+    plots: { downtown: [12.6, 19], shops: [7.6, 15.6], backstreet: [13, 18] }, through: 0.1, widest: 42, slim: 0.5, flats: 2, masonry: 0.8,
+    // (The Salt Main of 1884 feeds the hydrants from the harbour, and its water reaches a third floor and no higher. Offices may go up to six floors on a riser and a tank of their own, and to seven since the second pumphouse of 1956. Cold stores have
+    // had a fourth floor since 1926, as they have no windows and nobody sleeps in them. The Reuse Code of 1988 gives flats a fifth, with two stairs, where they are built of silos or boxes.)
+    high: (zone, year, core) => zone === "flats" ? (year < 1988 ? 3 : 5) : zone === "backstreet" ? (year < 1926 ? 3 : 4) : zone !== "downtown" ? 3 : Math.round((year < 1956 ? 3 : 4) + 3 * core),
+    booms: [
+      { from: 1909, to: 1938, zones: { houses: 0.24, flats: 0.26, shops: 0.36, backstreet: 0.4, downtown: 0.4 }, join: { houses: 0.05, flats: 0.4, shops: 0.24, backstreet: 0.4, downtown: 0.5 } },
+      { from: 1946, to: 1963, zones: { houses: 0.32, flats: 0.24, shops: 0.28, backstreet: 0.24, downtown: 0.28 }, join: { houses: 0.05, flats: 0.4, shops: 0.28, backstreet: 0.4, downtown: 0.6 } },
+      { from: 1966, to: 1984, zones: { houses: 0.24, flats: 0.24, shops: 0.28, backstreet: 0.36, downtown: 0.4 }, join: { houses: 0.05, flats: 0.45, shops: 0.34, backstreet: 0.45, downtown: 0.7 } },
+      { from: 1988, to: 2023, zones: { houses: 0.36, flats: 0.46, shops: 0.38, backstreet: 0.26, downtown: 0.42 }, join: { houses: 0.05, flats: 0.6, shops: 0.34, backstreet: 0.4, downtown: 0.6 } },
+    ],
+    rows: 0.012, lone: 0.8,
+    mix: {
+      houses: { dockerhouse: 9, cranemanhouse: 10, tinhouse: 11, nissenhouse: 10, concretehouse: 11, stackhouse: 12, craneframe: 9, hangarhouse: 9, painthouse: 11 },
+      flats: { dockerhouse: 3, cranemanhouse: 4, painthouse: 4, concretehouse: 5, stackhouse: 3, craneframe: 3, dockersrow: 11, siloflats: 13, boxflats: 13 },
+      shops: { portstore: 11, canteenbar: 10, chandlershed: 8, boxshop: 13, depotshop: 8, hoistmarket: 12, pipecafe: 13, colourblock: 13, weldworks: 5, reeferstore: 5, gantryshed: 2.4, portoffice: 5, silohotel: 2.4, gridtower: 2.4, craneblock: 2.4, containerhq: 4, dockershall: 1.8 },
+      backstreet: { weldworks: 10, reeferstore: 9, gantryshed: 10, chandlershed: 5, portstore: 4, depotshop: 4 },
+      downtown: { portoffice: 18, silohotel: 11, gridtower: 12, craneblock: 11, containerhq: 14, dockershall: 3, portstore: 3, hoistmarket: 3, colourblock: 2 },
+    },
+    empty: { houses: ["yard", 0.07], flats: ["yard", 0.04], shops: ["yard", 0.03], backstreet: ["yard", 0.05], downtown: ["yard", 0.02] },
+    // (The streets beside the docks and the works.)
+    beside: { near: 0.25, part: { shops: 0.42, houses: 0.4 }, mix: { weldworks: 12, reeferstore: 12, gantryshed: 9, chandlershed: 3, depotshop: 3 }, homes: { dockerhouse: 7, tinhouse: 8, nissenhouse: 6, hangarhouse: 7, craneframe: 4, stackhouse: 4, dockersrow: 3 } },
+    // (The Hythe, the streets behind the first landing, whose people owned their houses: they kept lime, tar and bare brick when the Paint Order of 1909 gave the rest of the town the shipping lines' colours, and boards when the Timber Order of 1950 forbade new ones.)
+    quarter: {
+      at: (x, z) => x > -471 && x < -171 && z > 249 && z < 489, part: { shops: 0.95, houses: 0.96 }, spare: 0.12, plots: [7.6, 17],
+      mix: { portstore: 14, chandlershed: 9, canteenbar: 5, weldworks: 4, portoffice: 3, dockershall: 2 },
+      homes: { dockerhouse: 13, cranemanhouse: 8, dockersrow: 7 },
+      high: (zone) => zone === "houses" || zone === "flats" ? 2 : 3,
+      paints: {
+        brick: [[2100, { walls: [0x8a4436, 0xb8935c, 0x6f3f3a, 0xd9d0ba, 0x9c5c42, 0xa67a50], trims: [0xf0ead8, 0x2c3236, 0x35503f] }]],
+        wood: [[2100, { walls: [0x343a3d, 0xe4dcc6, 0x7c3a2e, 0xb98a44, 0x4a4540], trims: [0xf0ead8, 0xf0ead8, 0x35503f] }]],
+        stucco: [[2100, { walls: [0xe6decb, 0xd4bd8e, 0xb9b5a6, 0xc9a078], trims: [0x2c3236, 0x35503f, 0x7c3a2e] }]],
+        metal: [[2100, { walls: [0x3a4144, 0x7c3a2e, 0x8a9290], trims: [0xf0ead8, 0x2c3236] }]],
+      },
+      accents: [0x7c3a2e, 0x35503f, 0x2c3236, 0xe4dcc6, 0xb98a44, 0x4f6470],
+    },
+    accents: [0xf0c020, 0xe06a20, 0xc8452e, 0x1f6fb2, 0x2e8b57],
+    trades: { hotel: "silohotel", bigBox: "gantryshed", bar: "canteenbar", sportsBar: "canteenbar", restaurant: "pipecafe", diner: "canteenbar", iceCream: "pipecafe", cornerStore: "boxshop", gym: "colourblock", hardware: "chandlershed", autoShop: "depotshop", dealership: "depotshop", laundromat: "colourblock", electronicsStore: "colourblock", grocery: "hoistmarket", arcade: "boxshop", theater: "dockershall", concertHall: "dockershall", school: "dockershall", library: "dockershall", hospital: "dockershall", bank: "portoffice" },
+    roofs: [[2100, [0xa9b0b4, 0x8f989e, 0x5f6a72, 0xd0d4d6]]],
+    // (Until the Paint Order of 1909 a wooden wall was tarred, limed or oiled. Since then it has a shipping line's paint.)
+    paints: {
+      metal: [[2100, { walls: [0xc8452e, 0x1f6fb2, 0xeceff0, 0x2e8b57, 0xe0a020, 0x2f7f9f], trims: [0xf4f6f6, 0x2a3640, 0xf0c020] }]],
+      brick: [[2100, { walls: [0xb8503c, 0xa06a50, 0xc88a68], trims: [0xf4f6f6, 0x2a3640, 0xf0c020] }]],
+      stucco: [[2100, { walls: [0xeceff0, 0xc8452e, 0x1f6fb2, 0xe8c860], trims: [0xf4f6f6, 0x2a3640, 0xf0c020] }]],
+      concrete: [[2100, { walls: [0xc4ccd2, 0xd8dcdc, 0xaebac4], trims: [0xf4f6f6, 0x2a3640, 0xf0c020] }]],
+      tile: [[2100, { walls: [0xe4e6e4, 0x2a5a8a, 0xd08a28], trims: [0xf4f6f6, 0x2a3640, 0xf0c020] }]],
+      stone: [[2100, { walls: [0xb4bcc2, 0xd8d4c8], trims: [0xf4f6f6, 0x2a3640] }]],
+      wood: [[1909, { walls: [0x4a4e50, 0xdfd9c8, 0x8a5a44, 0x9a8a72], trims: [0xf4f6f6, 0x2a3640] }], [2100, { walls: [0xdfe3e4, 0x2a5f98, 0xb8402c], trims: [0xf4f6f6, 0x2a3640, 0xf0c020] }]],
+      glass: [[2100, { walls: [0x9ab4c0, 0xb4c4cc], trims: [0x2a3640, 0xf4f6f6, 0xf0c020] }]],
+    },
+    rock: true, wide: true, forecourt: [0, 1.4], gardens: true,
   },
   "coastal-bayview": {
     founded: 1874, growth: 6.6, tract: 4.3, lots: [5.9, 7.7], least: 6.4,
@@ -1449,6 +1502,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   brooksaltbox: { set: [1.2, 3], floors: 2 }, carpentergothic: { set: [1.4, 3.2], floors: 2 }, lacecottage: { set: [1.4, 3.2], floors: 1 }, octagonhome: { set: [1.4, 3.2], floors: 2 }, shinglecottage: { set: [1.4, 3.2], floors: 1 }, rolledeave: { set: [1.4, 3.2], floors: 1 }, creekcabin: { set: [1.6, 3.4], floors: 1 }, gardenpavilion: { set: [1.6, 3.4], floors: 1 }, newcottage: { set: [1.2, 3], floors: 2 },
   foursquare: { set: [1.4, 3.2], floors: 2 }, craftsmanhome: { set: [1.6, 3.4], floors: 2 }, liftedroof: { set: [1.4, 3.2], floors: 2 }, swisscraft: { set: [1.4, 3.2], floors: 2 }, cherrybungalow: { set: [1.6, 3.4], floors: 1 }, boathaus: { set: [1.4, 3.2], floors: 1 }, midcentgarden: { set: [1.8, 3.6], floors: 1 }, baytower: { set: [1.2, 3], floors: 3 }, gardenmodern: { set: [1.2, 3], floors: 2 },
   settlercabin: { set: [1.4, 3.2], floors: 1 }, mosscottage: { set: [1.4, 3.4], floors: 1 }, campcourt: { set: [1.6, 3.6], floors: 1 }, longcabin: { set: [1.6, 3.6], floors: 1 }, treehouse: { set: [1.4, 3.4], floors: 3 }, stiltcabin: { set: [1.4, 3.2], floors: 2 }, domecabin: { set: [1.6, 3.6], floors: 1 }, forestmodern: { set: [1.6, 3.8], floors: 1 }, sodroof: { set: [1.2, 3], floors: 2 },
+  dockerhouse: { set: [0.8, 2.4], floors: 2 }, cranemanhouse: { set: [1, 2.8], floors: 2 }, tinhouse: { set: [1.2, 3], floors: 1 }, nissenhouse: { set: [1.4, 3.2], floors: 1 }, concretehouse: { set: [1.2, 3], floors: 2 }, stackhouse: { set: [1.2, 3], floors: 2 }, craneframe: { set: [1.2, 3], floors: 2 }, hangarhouse: { set: [1.4, 3.4], floors: 1 }, painthouse: { set: [1.2, 3], floors: 2 },
   ledgehouse: { set: [1.8, 3.8], floors: 2 }, copperhouse: { set: [1.2, 3], floors: 2 }, gabionhouse: { set: [1.6, 3.4], floors: 1 },
 };
 

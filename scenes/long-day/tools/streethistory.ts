@@ -383,7 +383,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     for (let k = 0; k < 8 && hyNear(wall, lastWall); k++) wall = hyTake(rnd, P.walls);   // (nobody paints a house like next door's, but in a matching row)
     lastWall = wall;
     const tiled = mat === "stucco" && year < 1945;
-    return { wall, trim: fav(HY_TRIMS[type] ?? P.trims, 860), accent: hyTake(rnd, T.accents ?? (zone === "shops" || zone === "backstreet" || rnd() < 0.15 ? HY_ACCENTS : HY_MUTED)), roof: tiled ? hyTake(rnd, HY_TILE_ROOFS) : hyTake(rnd, T.roofs?.find(([until]) => year < until)![1] ?? HY_ROOFS) };
+    return { wall, trim: fav(HY_TRIMS[type] ?? P.trims, 860), accent: hyTake(rnd, quarter?.accents ?? T.accents ?? (zone === "shops" || zone === "backstreet" || rnd() < 0.15 ? HY_ACCENTS : HY_MUTED)), roof: tiled ? hyTake(rnd, HY_TILE_ROOFS) : hyTake(rnd, T.roofs?.find(([until]) => year < until)![1] ?? HY_ROOFS) };
   }
   // What its owners have done to it since: the older it is, the likelier.
   function changesTo(can: string[], year: number, zone: HyZone) {

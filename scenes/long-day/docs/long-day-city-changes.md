@@ -25,7 +25,7 @@ Falls, Steelton, Fogcrest, Golden Hollow and Twin Peaks Bay. Each needs a place 
 
 These cities have a quarter with buildings of its own, and each boom still rebuilds it as heavily as the streets round it: Brickport,
 Millbrook, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock and Dry
-Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour, Cedar Junction's Old Junction, Elm Grove's Seminary Yard, Gray Haven's Lee, Pleasantville's Old Depot, Maple Falls' Old Race, Willow Creek's Millrace, Rainier Bay's Slips and Puget Point's Clearing set it. A quarter
+Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour, Cedar Junction's Old Junction, Elm Grove's Seminary Yard, Gray Haven's Lee, Pleasantville's Old Depot, Maple Falls' Old Race, Willow Creek's Millrace, Rainier Bay's Slips, Puget Point's Clearing and North Harbor's Hythe set it. A quarter
 that is a later development, such as Grand Central's Terminal City or Sun Mesa's Strip, may need no protection.
 
 ## City by city
@@ -329,3 +329,21 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
    themselves. Bare grey shakes on some of the oldest would show the difference.
 4. **The cost of the works.** The busiest view of the town's edge is an aerial one that was already at 296,222 triangles with
    the stock buildings. Dock yards (`dock`) take about 91,000 triangles in the whole town, so saving there means simpler yards in every city.
+
+
+### North Harbor
+
+1. **Offices of seven storeys.** The order of the second pumphouse allows them in the middle of a downtown, and the tallest
+   that stand have six. A larger share of `silohotel`, `gridtower` and `containerhq` in the `downtown` mix, or wider
+   `plots` there, would show some.
+2. **More tall cold stores.** The clause of 1926 allows four storeys on a back street, and one cold store has them. The type
+   draws its storeys at random between two and four in `tools/streethistory.ts`, so a larger share of `reeferstore` in the
+   `backstreet` mix would show more.
+3. **Painted plaster and brick from before 1909.** The history says that owners painted them later of their own will. The
+   code draws `dockerhouse`, `cranemanhouse` and `dockersrow` in the shipping lines' colours whatever their year. A row of
+   earlier paints for `stucco` in the town's `paints`, as `wood` has, would leave some fronts plain.
+4. **Tanks on the offices' roofs.** The history gives every taller office a tank of fresh water. The offices in
+   `src/streetboxtowers.ts` have plant and crowns on their roofs, and none is drawn as a tank.
+5. **Draw calls in the aerial view over the docks.** The busiest one takes 216 draw calls where the limit is 200, and took 210
+   with the stock buildings. Seen from above, few tiles are hidden, and each has its own signals, street-name plates and
+   signs. Drawing those for several tiles together would save the calls in every city, and it is shared code.
