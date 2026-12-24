@@ -24,9 +24,13 @@ export const SCL_LOOK: CityLook = {
   weather: { fog: 0.3, clear: 1.5 },
 };
 
+// How many emblems its shops' signs have, and the colours of their boards.
+export const SCL_SIGNS = 12, SCL_BOARDS = [0x1f5fae, 0xfffaec, 0xc8553a, 0x3f8f7a, 0xe0a83a, 0x35505f];
+
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
 // name starts with "scl" and then a capital.
 export const SCL_FIELDS: Record<string, string[]> = {
+  sclFront: ["w", "p"],   // what hangs on a building of w m of front: seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
   sclYard: ["side", "rect", "c"],   // a garden's wall before a house, whose own side and rect it has
   sclGate: ["half", "c"],           // a white gateway over a street
   sclString: ["half", "kind"],      // pennants (0) or lanterns (1) across a street
@@ -38,3 +42,13 @@ export const SCL_FIELDS: Record<string, string[]> = {
   sclTower: ["c"],                  // a bell tower
   sclBastion: [],                   // the rock the lighthouse stands on
 };
+
+// Where its bell towers stand (tools/dress/coastal-seacliff.ts says how they were picked), clear of buildings.
+export const SCL_BELLS: [x: number, z: number][] = [
+  [-410, -600], [-350, 555], [-200, -65], [-405, 545], [-200, -515], [-545, 510], [-230, 250], [-200, 400],
+  [-340, 450], [-345, -500], [-200, -195], [-600, -20], [-445, -510], [695, -75], [-415, 450], [-200, -340],
+  [-455, 40], [-235, 555], [-100, -515], [-605, 85], [-555, -595], [-145, 245], [-350, -605], [-310, 315],
+  [-610, 510], [-100, -310], [-100, 335], [-495, -75], [-165, -685], [115, -555], [-450, 255],
+  [-310, -430], [-295, -35], [-230, 190], [705, 224], [705, -249], [-200, -435], [-565, -510],
+  [-340, -305], [-300, 550], [-240, 40], [655, 610],
+];

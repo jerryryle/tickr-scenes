@@ -9,6 +9,7 @@ import { svlHouse, SVL_KINDS } from "../../src/streetsilverhill.ts";
 import { yclHouse, YCL_KINDS } from "../../src/streetclayhill.ts";
 import { sdlHouse, SDL_KINDS } from "../../src/streetspindlehill.ts";
 import { cblHouse, CBL_KINDS } from "../../src/streetcablehill.ts";
+import { whlHouse, WHL_KINDS } from "../../src/streetwhitehill.ts";
 import { entryFits, entryOf } from "../../src/streetdoors.ts";
 import { setCityStyle } from "../../src/palette.ts";
 import { STYLES } from "../../src/styles.ts";
@@ -59,12 +60,12 @@ export const SUBJECTS_STREET: Record<string, Subject> = {
     },
   },
   hillhouses: {
-    about: "a hill town's own houses on a slope: town=rock (src/streetrockhill.ts) silver (src/streetsilverhill.ts) clay (src/streetclayhill.ts) spindle (src/streetspindlehill.ts) or cable (src/streetcablehill.ts) kinds=<kind>,<kind> (all) n=<how many of each> seed= v=<model> drop=<m the ground falls over a house, 0.8 to 5>; cam=down (from the street below), up (from above), side, close",
+    about: "a hill town's own houses on a slope: town=rock (src/streetrockhill.ts) silver (src/streetsilverhill.ts) clay (src/streetclayhill.ts) spindle (src/streetspindlehill.ts) cable (src/streetcablehill.ts) or white (src/streetwhitehill.ts) kinds=<kind>,<kind> (all) n=<how many of each> seed= v=<model> drop=<m the ground falls over a house, 0.8 to 5>; cam=down (from the street below), up (from above), side, close",
     make(ctx, p) {
       setCityStyle(STYLES.desert, null);
-      const s = new Batch(), g = new Batch(), [draw, KINDS] = p.town === "silver" ? [svlHouse, SVL_KINDS] : p.town === "clay" ? [yclHouse, YCL_KINDS] : p.town === "spindle" ? [sdlHouse, SDL_KINDS] : p.town === "cable" ? [cblHouse, CBL_KINDS] : [rkhHouse, RKH_KINDS], n = num(p, "n", 1), seed = num(p, "seed", 1), kinds = (p.kinds ?? Array.from({ length: KINDS }, (_, i) => i).join(",")).split(",").map(Number), root = new THREE.Group();
+      const s = new Batch(), g = new Batch(), [draw, KINDS] = p.town === "silver" ? [svlHouse, SVL_KINDS] : p.town === "clay" ? [yclHouse, YCL_KINDS] : p.town === "spindle" ? [sdlHouse, SDL_KINDS] : p.town === "cable" ? [cblHouse, CBL_KINDS] : p.town === "white" ? [whlHouse, WHL_KINDS] : [rkhHouse, RKH_KINDS], n = num(p, "n", 1), seed = num(p, "seed", 1), kinds = (p.kinds ?? Array.from({ length: KINDS }, (_, i) => i).join(",")).split(",").map(Number), root = new THREE.Group();
       let a = 0, high = 0; const [walls, roofs] = p.town === "clay" ? [[0xb8604a, 0xe0cba0, 0x7a3f42, 0xd0a870, 0xa04a34, 0xd8c8a8, 0x9a5a68], [0x8a3f30, 0x5a5f66, 0xa8583c, 0x3f5a52]]
-        : p.town === "spindle" ? [[0xf0ebdc, 0xa8452f, 0xd8c890, 0x8fa8b8, 0xb8c4a0, 0x7f9a90, 0x4a5058], [0x4a5560, 0x6a6258, 0x7a5a4c, 0x3f4448]] : p.town === "cable" ? [[0xd8a030, 0x3f8f9a, 0xc8503a, 0x6fa070, 0xe8c8a0, 0x4a6f9a, 0xd87a8a], [0xa8483a, 0x6a7a80, 0x8a5a48, 0x3f4a50]] : [[0xe8d6b0, 0x6f8f86, 0xc98a4a, 0x7a5540, 0xd9c4a0, 0x4f6a72, 0xb8a78c], [0x5f8f82, 0x4a4038, 0x8a4a34, 0x6b6f70]];
+        : p.town === "spindle" ? [[0xf0ebdc, 0xa8452f, 0xd8c890, 0x8fa8b8, 0xb8c4a0, 0x7f9a90, 0x4a5058], [0x4a5560, 0x6a6258, 0x7a5a4c, 0x3f4448]] : p.town === "cable" ? [[0xd8a030, 0x3f8f9a, 0xc8503a, 0x6fa070, 0xe8c8a0, 0x4a6f9a, 0xd87a8a], [0xa8483a, 0x6a7a80, 0x8a5a48, 0x3f4a50]] : p.town === "white" ? [[0xfffaf0, 0xe8c8a8, 0xf4e4c4, 0xb8d0dc, 0xf0dcb8, 0xf6ecd8, 0xf8f4ea], [0x1f5fae, 0x2f86c8, 0x1c8a8a, 0x3f7fae]] : [[0xe8d6b0, 0x6f8f86, 0xc98a4a, 0x7a5540, 0xd9c4a0, 0x4f6a72, 0xb8a78c], [0x5f8f82, 0x4a4038, 0x8a4a34, 0x6b6f70]];
       kinds.flatMap((k) => Array.from({ length: n }, (_, i) => [k, i])).forEach(([k, i], j) => {
         const h = (q: number) => hash2(j, i, seed, q), w = 8.6 + 3 * h(1), drop = p.drop ? Number(p.drop) : 0.9 + 3.2 * h(2), rect = [-w / 2, 0, w / 2, 7.9 + 0.6 * h(3)], one = new Batch();
         draw(one, { k: "hillHouse", rect, wall: walls[Math.floor(h(4) * 7)], gable: roofs[Math.floor(h(5) * 4)], floors: 1 + Math.round(h(6)), plinth: Math.round((drop + 0.35) * 100) / 100, tile: 0, design: k + KINDS * (num(p, "v", Math.floor(h(7) * 1000))) }, { x0: rect[0], z0: 0, x1: rect[2], z1: rect[3] }, mulberry32(Math.floor(h(8) * 1e9)));

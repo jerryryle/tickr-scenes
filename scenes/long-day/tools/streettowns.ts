@@ -7,6 +7,7 @@ import { FFL_MARKS, FFL_ROOM } from "../src/city-brick/foundry-falls-look.ts";
 import { MBK_MARKS, MBK_ROOM } from "../src/city-brick/millbrook-look.ts";
 import { FOG_AT } from "../src/city-coastal/fogcrest-look.ts";
 import { TPK_MARKS, TPK_ROOM } from "../src/city-coastal/twin-peaks-bay-look.ts";
+import { SCL_BELLS } from "../src/city-coastal/seacliff-look.ts";
 import { DGU_MARKS, DGU_ROOM } from "../src/city-desert/dry-gulch-look.ts";
 import { RRK_SPIRES } from "../src/city-desert/red-rock-look.ts";
 
@@ -53,7 +54,7 @@ export interface Town {
   // A quarter whose own people built and altered it: where it is (metres), the types they put up (and on the streets of houses, `homes`, where those differ) and how many of its shop fronts'
   // and house fronts' lots are theirs, and its paint and masonry.
   quarter?: { at: (x: number, z: number) => boolean; mix: Record<string, number>; homes?: Record<string, number>; part: { shops: number; houses: number }; paints?: Partial<Record<Material, HyPaints>>;
-    from?: number; plots?: [number, number]; high?: (zone: HyZone, year: number, core: number) => number };   // the year its land was first built on, the widths its shops' and offices' lots were cut to, and its own height limits
+    from?: number; plots?: [number, number]; high?: (zone: HyZone, year: number, core: number) => number; spare?: number };   // the year its land was first built on, the widths its shops' and offices' lots were cut to, its own height limits, and, where it is protected, the share of each boom that still reaches it
   // The streets beside the works (blocks with at least this share of industry round them): the types that grew there, and their share of the lots.
   beside?: { near: number; mix: Record<string, number>; homes?: Record<string, number>; part: { shops: number; houses: number } };
   // Doors moved along their front, in metres, from before a column of the elevated railway (test/doorways.ts finds them), by block and side.
@@ -196,6 +197,59 @@ export const TOWNS: Record<string, Town> = {
       glass: [[2100, { walls: [0x8ab0ba, 0x9abfc0], trims: [0x2b3238, 0xe8b030, 0xf0ead8] }]],
     },
     clear: TPK_MARKS.map(([x, z, , kind]) => [x, z, TPK_ROOM[kind]]), rock: true, wide: true, forecourt: [0, 1], gardens: true, often: ["sailorsbar", "harbourhall"],
+  },
+  "coastal-seacliff": {
+    entries: true, founded: 1790, growth: 10, tract: 3.4, lots: [7.2, 12], least: 6.4,
+    plots: { downtown: [11, 17], shops: [7.4, 14.6], backstreet: [13, 18] }, through: 0.1, widest: 40, slim: 0.5, flats: 1.6, masonry: 1,
+    // (The Lighthouse Rule of 1838: every wall on the sea side is whitewashed, and nothing hides the lamp, so houses stop at three storeys and hotels at seven.)
+    high: (zone, year, core) => {
+      if (zone === "houses") return year < 1880 ? 2 : 3;
+      if (zone === "flats") return year < 1950 ? 3 : 4;
+      if (zone === "shops") return year < 1880 ? 2 : Math.round(3 + core);
+      if (zone === "backstreet") return 3;
+      return Math.round(4 + 3 * core);
+    },
+    booms: [
+      { from: 1834, to: 1874, zones: { houses: 0.24, flats: 0.24, shops: 0.32, backstreet: 0.36, downtown: 0.3 }, join: { houses: 0.05, flats: 0.4, shops: 0.2, backstreet: 0.4, downtown: 0.4 } },
+      { from: 1882, to: 1930, zones: { houses: 0.3, flats: 0.32, shops: 0.34, backstreet: 0.3, downtown: 0.36 }, join: { houses: 0.05, flats: 0.4, shops: 0.26, backstreet: 0.4, downtown: 0.5 } },
+      { from: 1950, to: 1974, zones: { houses: 0.26, flats: 0.28, shops: 0.26, backstreet: 0.14, downtown: 0.3 }, join: { houses: 0.05, flats: 0.45, shops: 0.34, backstreet: 0.4, downtown: 0.6 } },
+      { from: 1984, to: 2023, zones: { houses: 0.3, flats: 0.3, shops: 0.28, backstreet: 0.14, downtown: 0.32 }, join: { houses: 0.05, flats: 0.5, shops: 0.34, backstreet: 0.4, downtown: 0.6 } },
+    ],
+    rows: 0.01, lone: 0.7,
+    mix: {
+      houses: { cubehouse: 9, vaulthouse: 10, captaincasa: 11, dovecotehouse: 10, millhouse: 8, domevilla: 11, stonetower: 8, whitemodern: 11, cliffglass: 11 },
+      flats: { cubehouse: 3, vaulthouse: 3, captaincasa: 4, dovecotehouse: 3, domevilla: 4, whitemodern: 4, cliffglass: 4, archflats: 12, balconyflats: 11, terracesteps: 12 },
+      shops: { arcadewhite: 8, gablefront: 12, vaultshop: 10, loggiastore: 12, seataverna: 6, rationalshop: 11, shellmarket: 10, prismgallery: 12, harbourstoa: 5, domehotel: 6, whitestair: 3, brisehotel: 9, glasscliff: 9, belfryhall: 1.6, winecanava: 4, tomatoworks: 4, boatvaults: 4 },
+      backstreet: { winecanava: 10, tomatoworks: 10, boatvaults: 10, vaultshop: 2, arcadewhite: 1 },
+      downtown: { harbourstoa: 10, domehotel: 10, whitestair: 10, brisehotel: 10, glasscliff: 11, loggiastore: 3, belfryhall: 1.6 },
+    },
+    empty: { houses: ["yard", 0.06], flats: ["yard", 0.03], shops: ["yard", 0.03], backstreet: ["yard", 0.05], downtown: ["yard", 0.02] },
+    beside: { near: 0.25, part: { shops: 0.4, houses: 0.3 }, mix: { winecanava: 8, tomatoworks: 8, boatvaults: 8 }, homes: { stonetower: 6, vaulthouse: 8, dovecotehouse: 5 } },
+    // (The Old Harbour, by the first landing: its stone was standing before the Lighthouse Rule, which binds new walls only, so it was never whitewashed. The town has protected it since.)
+    quarter: {
+      at: (x, z) => x > -620 && x < -200 && z > 270 && z < 560, part: { shops: 0.94, houses: 0.96 }, spare: 0.12, plots: [7.4, 17],
+      mix: { vaultshop: 12, arcadewhite: 6, gablefront: 5, seataverna: 6, boatvaults: 9, winecanava: 6, belfryhall: 1.4, harbourstoa: 2 },
+      homes: { stonetower: 13, vaulthouse: 9, dovecotehouse: 8, millhouse: 5, captaincasa: 3 },
+      high: (zone) => zone === "houses" ? 2 : 3,
+      paints: {
+        stucco: [[2100, { walls: [0xd2a878, 0xc89468, 0xdcbc8c, 0xb8866a, 0xd8b090], trims: [0x5a4a3a, 0x7a3f2c, 0x3f5a50, 0xe8dcc0] }]],
+        stone: [[2100, { walls: [0xc8a884, 0xb89a80, 0xd8c4a0, 0xa88c7c], trims: [0x5a4a3a, 0x7a3f2c, 0x3f5a50] }]],
+      },
+    },
+    accents: [0x1f5fae, 0x2f86c8, 0xe0a83a, 0xd6317e, 0x3f8f7a, 0xc8553a, 0xf6f3ea, 0x7a5a9a],
+    trades: { hotel: "domehotel", bigBox: "shellmarket", bar: "seataverna", sportsBar: "seataverna", restaurant: "seataverna", diner: "seataverna", iceCream: "vaultshop", cornerStore: "gablefront", gym: "shellmarket", hardware: "vaultshop", autoShop: "shellmarket", dealership: "shellmarket", laundromat: "rationalshop", electronicsStore: "prismgallery", grocery: "shellmarket", arcade: "rationalshop", theater: "rationalshop", concertHall: "belfryhall", school: "belfryhall", library: "belfryhall", hospital: "belfryhall", bank: "loggiastore" },
+    roofs: [[1930, [0xe6dcc6, 0xc8683f, 0xd8ccb0]], [2100, [0xefe7d6, 0xb8b4a8, 0xc8683f]]],
+    // (White is the rule; the captains' streets and the cellars keep their washes of rose, ochre and sea blue, and the stone its own colour.)
+    paints: {
+      stucco: [[1900, { walls: [0xfffaec, 0xf8f8f2, 0xf6d8b0, 0xfffaec, 0xf0b8a0, 0xf8f8f2, 0xf0d488, 0xbcd8e8], trims: [0x1f5fae, 0x2f86c8, 0x3f8f7a, 0xb8503a] }], [2100, { walls: [0xfffaec, 0xf8f8f2, 0xfceac6, 0xf4f0e4, 0xcfe2ee, 0xfad0c0], trims: [0x1f5fae, 0x35505f, 0xc88a4a, 0x2f86c8] }]],
+      stone: [[2100, { walls: [0xc8a884, 0xb89a80, 0xd8c4a0, 0xa88c7c], trims: [0xfffaec, 0x1f5fae] }]],
+      concrete: [[2100, { walls: [0xf4f0e4, 0xe4dccc, 0xd8d0c0], trims: [0x1f5fae, 0xe0a83a, 0x3f8f7a] }]],
+      tile: [[2100, { walls: [0xf4f0e4, 0x9fc4dc, 0xf0d8a8], trims: [0x1f5fae, 0xc8553a] }]],
+      metal: [[2100, { walls: [0xb8c0bc, 0xc88a5a, 0x8fb0bc], trims: [0xfffaec, 0x1f5fae] }]],
+      wood: [[2100, { walls: [0x2f86c8, 0xb8804c, 0x3f8f7a], trims: [0xfffaec, 0x1f4a7a] }]],
+      glass: [[2100, { walls: [0x8fb8c8, 0xa4c4cc], trims: [0xfffaec, 0x35505f, 0xc88a4a] }]],
+    },
+    clear: SCL_BELLS.map(([x, z]) => [x, z, 4.5]), rock: true, wide: true, forecourt: [0, 1.2], gardens: true, often: ["seataverna", "belfryhall"],
   },
   "coastal-bayview": {
     founded: 1874, growth: 6.6, tract: 4.3, lots: [5.9, 7.7], least: 6.4,
@@ -989,6 +1043,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   captainhouse: { set: [1.6, 3], floors: 2 }, stickhouse: { set: [1.2, 2.6], floors: 2 }, witchhat: { set: [1.4, 3], floors: 2 }, shingleheap: { set: [1.6, 3.2], floors: 2 }, lodgehouse: { set: [1.8, 3.4], floors: 1 }, talecottage: { set: [1.6, 3.2], floors: 1 }, raftershouse: { set: [1.8, 3.6], floors: 1 }, mistbarn: { set: [1.2, 3], floors: 2 }, glowhouse: { set: [1, 2.8], floors: 2 },
   ranchoverandah: { set: [1.8, 3.6], floors: 1 }, cisternhouse: { set: [1.6, 3.2], floors: 2 }, vintnerhouse: { set: [1.6, 3.2], floors: 2 }, orchardcottage: { set: [1.6, 3.2], floors: 1 }, loggiavilla: { set: [1.6, 3.4], floors: 2 }, courthouselet: { set: [1.2, 3], floors: 1 }, breezehouse: { set: [1.8, 3.8], floors: 1 }, barrelhouse: { set: [1.4, 3.2], floors: 2 }, fieldstonenew: { set: [1.2, 3], floors: 2 },
   merchantcasa: { set: [0.8, 2.4], floors: 2 }, tinlookout: { set: [0.8, 2.4], floors: 2 }, balconyhouse: { set: [1, 2.6], floors: 2 }, tilefront: { set: [0.6, 2], floors: 2 }, keelhouse: { set: [1, 2.6], floors: 2 }, stairhouse: { set: [1, 2.8], floors: 2 }, terracebox: { set: [1.2, 3], floors: 2 }, colourbox: { set: [0.8, 2.6], floors: 2 }, lanternloft: { set: [0.8, 2.6], floors: 2 },
+  cubehouse: { set: [0.8, 2.6], floors: 1 }, vaulthouse: { set: [0.8, 2.6], floors: 1 }, captaincasa: { set: [1, 2.6], floors: 2 }, dovecotehouse: { set: [1, 2.6], floors: 2 }, millhouse: { set: [1, 2.8], floors: 2 }, domevilla: { set: [1, 2.8], floors: 2 }, stonetower: { set: [1, 2.6], floors: 2 }, whitemodern: { set: [1.2, 3], floors: 2 }, cliffglass: { set: [1.2, 3], floors: 1 },
   ledgehouse: { set: [1.8, 3.8], floors: 2 }, copperhouse: { set: [1.2, 3], floors: 2 }, gabionhouse: { set: [1.6, 3.4], floors: 1 },
 };
 

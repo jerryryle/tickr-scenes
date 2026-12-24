@@ -260,7 +260,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
     }
     // Each boom since, a project at a time.
     for (const boom of T.booms) for (let i = 0; i < lots.length; i++) {
-      const p = (boom.zones[zone] ?? 0) * (row ? 0.25 : 1);
+      const p = (boom.zones[zone] ?? 0) * (row ? 0.25 : 1) * (quarter?.spare ?? 1);
       if (rnd() >= p || lots[i].year > boom.from - 12) continue;
       const year = Math.round(hyLerp(boom.from, boom.to, rnd()));
       // (Where lots were cut for houses, an office always needs a second.)
