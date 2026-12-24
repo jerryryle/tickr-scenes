@@ -21,7 +21,7 @@ import { DOOR_BACK, lookDoor } from "./doors.ts";
 import { FACADE } from "./facadetiles.ts";
 import { PLACED, toTile } from "./placed.ts";
 import { hash2 } from "./rng.ts";
-import { SB_G, SB_LOW, SB_OVER, sbEntry, sbFace, sbFlat, sbLot, sbModel, sbPic, sbPt, sbQ, sbRound, sbTri, sbVar, sbWall } from "./streetblocks.ts";
+import { SB_G, SB_LOW, SB_OVER, sbEntry, sbFace, sbFlat, sbHides, sbLot, sbModel, sbPic, sbPt, sbQ, sbRound, sbTri, sbVar, sbWall, sbWalled } from "./streetblocks.ts";
 import { drawEntry, ENTRY, entryOf, SE_RISER, SE_TREAD } from "./streetdoors.ts";
 
 export type LgkSkin = "board" | "lap" | "shingle" | "rubble" | "ashlar" | "plain";
@@ -156,6 +156,7 @@ export function lgkMass(K: LgkKit, p0: number, p1: number, n0: number, n1: numbe
     sbWall(S, n0, at, n1, at, 0, 1, y0, y1, shade(c, 0.95), tile, 0, sbRound(len / 1.8, 1), 0, sbRound((y1 - y0) / 1.8, 1)); if (!party && !o.bare) lgkClad(K, S, n0, n1, y0, y1, at, shade(c, 0.95), k, H); for (const h of H) if (fl === "street") lgkPane(K, S, at, h, o.trim); else lgkFine(K, () => lgkPane(K, S, at, h, o.trim, true));
   }
   if (parts.includes("b")) { n1 += lgkInset(K, "b", n1, p0, p1, y0, y1); sbWall(F, p0, -n1, p1, -n1, 0, -1, y0, y1, shade(c, 0.93), tile, 0, sbRound((p1 - p0) / 1.8, 1), 0, sbRound((y1 - y0) / 1.8, 1)); if (tall) lgkFine(K, () => { const B = { ...F, n: F.n + n1, on: 1 }, m = sbRound((p1 - p0) / (K.big ? 7 : 3.6), 1, 5), q = (p1 - p0) / m, h = (y1 - y0) / rows; for (let r = 0; r < rows; r++) for (let i = 0; i < m; i++) { const t = p0 + q * (i + 0.5), u = y0 + h * r + 0.95, v = y0 + h * (r + 1) - 0.6; sbQ(B, t - 0.55, t + 0.55, 0.014, u - 0.1, v + 0.12, o.trim ?? K.trim); sbPic(B, t - 0.44, t + 0.44, 0.03, u, v, LGK_LIGHT, 0xffffff, K.cell++); } }); }
+  if (sbWalled(parts)) sbHides(K.b, F, p0, p1, n0, n1, y0, y1);
   if (o.top !== undefined) sbFlat(F, p0, p1, -n1, -n0, y1, o.top);
 }
 

@@ -10,7 +10,7 @@ import type { SbDraw, SbFace } from "./streetblocks.ts";
 import type { LgkKit, LgkLid, LgkLine, LgkPt, LgkQuadR } from "./streetalpine.ts";
 import { lerpColor, shade } from "./colour.ts";
 import { FACADE } from "./facadetiles.ts";
-import { SB_G, SB_LOW, sbFlat, sbPic, sbQ, sbRound, sbTri, sbVar, sbWall } from "./streetblocks.ts";
+import { SB_G, SB_LOW, sbFlat, sbHides, sbPic, sbQ, sbRound, sbTri, sbVar, sbWall, sbWalled } from "./streetblocks.ts";
 import { drawEntry, ENTRY, entryCut } from "./streetdoors.ts";
 import {
   LGK_AMBER, LGK_GLOW, LGK_LIGHT, lgkBar, lgkBox, lgkCone, lgkCrest, lgkDeck, lgkDoor, lgkDrum, lgkEnd, lgkFine, lgkGable, lgkGlass, lgkGlow, lgkBay, lgkHi, lgkInset, lgkPane, lgkLess, lgkLo, lgkLoft, lgkMix, lgkOut, lgkPeak, lgkPost, lgkPostsAt, lgkQuad, lgkRoof, lgkSheet, lgkShop,
@@ -43,6 +43,7 @@ function lgtBlock(K: LgtKit, p0: number, p1: number, n0: number, n1: number, y0:
     const w = !edge ? (o.side ? win : null) : fw === "party" ? null : o.end === undefined ? win : o.end; wall(S, n0, at, n1, at, 0, 1, fw === "gap" && edge ? D * 0.6 : D, w, shade(c, 0.95));
   }
   if (parts.includes("b")) { const n = n1 + lgkInset(K, "b", n1, p0, p1, y0, y1); wall(F, p0, -n, p1, -n, 0, -1, W, o.back === false ? null : o.rear ?? win, shade(c, 0.93)); }
+  if (sbWalled(parts)) sbHides(K.b, F, p0, p1, n0, n1, y0, y1);
 }
 // A moulding across the front at n, `out` proud of it.
 function lgtCourse(K: LgtKit, p0: number, p1: number, n: number, y: number, h: number, c: number, out = 0.1) { lgkFine(K, () => lgkBox(K, p0, p1, n - out, n + 0.02, y, y + h, c, "ftu")); }

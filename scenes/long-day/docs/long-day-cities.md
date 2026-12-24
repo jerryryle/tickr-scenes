@@ -388,11 +388,12 @@ that the windows, the lamps and the lit art are on, so a city can light up befor
 
 **What hides what.** A piece of a chunk, such as its signs or its lamps, that stands wholly behind
 buildings is not drawn (`src/chunkcull.ts`).
-Only a box walled by `facadeBox` hides anything, and only one that starts within `MASS_FOOT` of the
+Only a box walled by `facadeBox`, or one that a kit walls itself and puts down with `sbHides`
+(`src/streetblocks.ts`), hides anything, and only one that starts within `MASS_FOOT` of the
 ground or stands on another such box (`solidMass` in `src/placed.ts`). It is taken as solid from the
 ground to the top of its walls. Four rules keep that true:
 
-1. Wall a piece with `facadeBox` only where it is solid. An arch, a passage, a gateway's legs or a
+1. Wall a piece with `facadeBox`, or put it down with `sbHides`, only where it is solid. An arch, a passage, a gateway's legs or a
    covered bridge is drawn with `box`, `span` or `wall`, and hides nothing.
 2. Roofs, trim, signs and fronts may be any shape. They never hide a chunk, and as they are part of
    their chunk's triangles they count towards what shows.

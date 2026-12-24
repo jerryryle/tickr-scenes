@@ -16,6 +16,7 @@ import { DC } from "./decor.ts";
 import { CS } from "./palette.ts";
 import { lerpColor, shade } from "./colour.ts";
 import { facadeBox } from "./facade.ts";
+import { solidMass } from "./placed.ts";
 import { FACADE, FACADE_KINDS } from "./facadetiles.ts";
 import { carKindAt, carPaintAt, parkedCar } from "./cars.ts";
 import { drawEntry, ENTRY, entryCut, entryOf } from "./streetdoors.ts";
@@ -60,6 +61,14 @@ export function sbFace(b: Building, s: Batch, R: SbRect, which: number): SbFace 
   return { ...base, a: which === 1 ? R.a0 : R.a1, n: R.n0, da: 0, dn: 1, oa: which === 1 ? -1 : 1, on: 0, L: d, low: in0 + 0.03, high: in0 + (street ? SB_OVER : -0.02), c0: true };
 }
 export const sbPt = (F: SbFace, t: number, o: number) => frontPt(F.side, F.a + F.da * t + F.oa * o, F.n + F.dn * t + F.on * o);
+// Puts down a box whose four walls a kit draws itself as one that hides what is behind it (chunkcull.ts), as facadeBox does for the walls it draws. It runs from t0 to t1 along the
+// front F and from n0 to n1 back from it, with its walls from y0 to y1. It counts from `e` inside the walls, and on every storey from behind a recessed entrance, so that a room over the
+// recess stands on the ground floor's box. A box under 2 m wide or deep is left out, for it hides next to nothing.
+export function sbHides(b: Building, F: SbFace, t0: number, t1: number, n0: number, n1: number, y0: number, y1: number, e = 0.05) {
+  const C = entryCut(b), n = Math.max(n0, C ? C.d + b.n0 - F.n + 0.06 : n0) + e; if (t1 - t0 < 2 || n1 - n < 2) return;
+  const [ax, az] = sbPt(F, t0 + e, -n), [bx, bz] = sbPt(F, t1 - e, e - n1), x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz); solidMass([[x0, z1], [x1, z1], [x1, z0], [x0, z0]], y0, y1);
+}
+export const sbWalled = (parts: string) => [..."fblr"].every((q) => parts.includes(q));   // (whether a kit draws all four walls)
 
 // ---- pieces on a face ------------------------------------------------------------------------------
 // An upright quad from (t0, o0) to (t1, o1), facing the way (ht, ho) points.

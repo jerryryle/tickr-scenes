@@ -23,7 +23,7 @@ import { CS } from "./palette.ts";
 import { PLACED, toTile } from "./placed.ts";
 import { hash2 } from "./rng.ts";
 import { frontPt } from "./shapes.ts";
-import { SB_G, SB_LOW, SB_OVER, sbEntry, sbFace, sbLot, sbModel, sbOldShop, sbPlain, sbRound } from "./streetblocks.ts";
+import { SB_G, SB_LOW, SB_OVER, sbEntry, sbFace, sbHides, sbLot, sbModel, sbOldShop, sbPlain, sbRound, sbWalled } from "./streetblocks.ts";
 import { drawEntry, ENTRY, entryCut, entryOf } from "./streetdoors.ts";
 
 export type PgkP = readonly [p: number, n: number, y: number];
@@ -242,6 +242,11 @@ export function pgkMass(K: PgkKit, p0: number, p1: number, n0: number, n1: numbe
     if (edge && fl === "party") run(F, { fr: "", bare: true }, col); else if (free || fl === "street") run(F, { fr: o.sd ?? (free ? "" : Array(rows).fill("w.".repeat(sbRound(len / 3, 1, 4)) + "w").join("/")), skin: o.sideSkin ?? o.skin }, col); else run(F, { fr: o.sd !== undefined && !edge ? o.sd : len > 3.5 ? Array(Math.min(rows, K.f)).fill(".w..w.").join("/") : "", plain: true, skin: o.sideSkin ?? o.skin }, col);
   }
   if (parts.includes("b")) run(pgkFace(p1, n1, p0, n1), { fr: o.bk ?? (p1 - p0 > 3 ? Array(Math.min((o.fr ?? "").split("/").length, K.f)).fill(".w".repeat(sbRound((p1 - p0) / 5, 1, 4)) + ".").join("/") : ""), plain: true, bare: true, skin: K.skin === "stone" ? o.skin : "plain" }, shade(c, 0.92));
+  // (It hides what is behind it up to its lowest eave. A turned piece hides nothing.)
+  if (!free && sbWalled(parts)) {
+    const ps = [p0, ...(T?.ps ?? []).filter((p) => p > p0 && p < p1), p1], ns = [n0, ...(T?.ns ?? []).filter((n) => n > n0 && n < n1), n1], y1 = Math.min(...ps.flatMap((p) => [H(p, n0), H(p, n1)]), ...ns.flatMap((n) => [H(p0, n), H(p1, n)]));
+    sbHides(K.b, sbFace(K.b, K.s, K.R, 0), K.left ? p0 : K.w - p1, K.left ? p1 : K.w - p0, n0, n1, y0, y1, 0.1);
+  }
   if (o.flat !== undefined) { const y = typeof top === "number" ? top : T!.h(p0, n0); pgkQuad(K, [p0, n0, y], [p1, n0, y], [p1, n1, y], [p0, n1, y], [0, 0, 1], o.flat); }
 }
 // The building's own entrance, or a plain door, in the front wall at n = 0.

@@ -22,7 +22,7 @@ import { WALLS } from "./contents.ts";
 import { DOOR_BACK, lookDoor } from "./doors.ts";
 import { FACADE } from "./facadetiles.ts";
 import { PLACED, toTile } from "./placed.ts";
-import { SB_G, SB_LOW, SB_OVER, sbEntry, sbFace, sbFlat, sbLot, sbModel, sbPic, sbPt, sbQ, sbRound, sbVar } from "./streetblocks.ts";
+import { SB_G, SB_LOW, SB_OVER, sbEntry, sbFace, sbFlat, sbHides, sbLot, sbModel, sbPic, sbPt, sbQ, sbRound, sbVar, sbWalled } from "./streetblocks.ts";
 import { drawEntry, ENTRY, entryCut, entryOf, SE_RISER, SE_TREAD } from "./streetdoors.ts";
 
 export type GykSkin = "lap" | "batten" | "shingle" | "brick" | "stone" | "concrete" | "metal" | "plain";
@@ -197,6 +197,7 @@ export function gykMass(K: GykKit, p0: number, p1: number, n0: number, n1: numbe
     if (fl === "street" && H > 1.9 && x === q) { const own = o.sd ?? (len > 3 ? gykRow(len, ".w", 2.9) + "." : "."); for (let r = 0; r < rows; r++) for (const h of gykPanes(K, gykRowOf(own, r, "."), n0, n1, y0 + H * r, y0 + H * (r + 1), false)) gykPane(K, S, at, h, trim); }
   }
   if (parts.includes("b")) { const x = n1 + gykInset(K, "b", n1, p0, p1, y0, y1), B = { ...F, n: F.n + x, on: 1 }, tall = H > 2.2 && p1 - p0 > 2; if (tall) sbQ(B, p0, p1, 0, y0, y1, shade(c, 0.95), gykBackTile(k), K.cell++, sbRound((p1 - p0) / 4.2, 1), 0, rows); else skin(B, p0, p1, 0, y0, y1, shade(c, 0.95)); }
+  if (sbWalled(parts)) sbHides(K.b, F, p0, p1, n0, n1, y0, y1);
   if (o.top !== undefined) sbFlat(F, p0, p1, -n1, -n0, y1 + gykInset(K, "t", y1, p0, p1, n0, n1), o.top);
 }
 // The underside of an upper floor that stands out over a porch or on piles, with a beam along its edge.

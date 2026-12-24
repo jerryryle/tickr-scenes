@@ -21,7 +21,7 @@ import { WALLS } from "./contents.ts";
 import { DOOR_BACK, lookDoor } from "./doors.ts";
 import { FACADE } from "./facadetiles.ts";
 import { PLACED, toTile } from "./placed.ts";
-import { SB_G, SB_LOW, SB_OVER, sbEntry, sbFace, sbFlat, sbLot, sbModel, sbPic, sbPt, sbQ, sbRound, sbStrip, sbVar, sbWall } from "./streetblocks.ts";
+import { SB_G, SB_LOW, SB_OVER, sbEntry, sbFace, sbFlat, sbHides, sbLot, sbModel, sbPic, sbPt, sbQ, sbRound, sbStrip, sbVar, sbWall, sbWalled } from "./streetblocks.ts";
 import { drawEntry, ENTRY, entryCut, entryOf, SE_RISER, SE_TREAD } from "./streetdoors.ts";
 
 export type ChkSkin = "brick" | "stone" | "lap" | "shingle" | "batten" | "iron" | "plain";
@@ -219,6 +219,7 @@ export function chkMass(K: ChkKit, p0: number, p1: number, n0: number, n1: numbe
     if (!party && !o.bare) chkClad(K, S, n0, n1, y0, y1, at, shade(c, 0.95), k, all); if (o.band && fl === "street" && edge) for (let r = 1; r <= rows; r++) sbQ(S, n0, n1, at + 0.055, y0 + H * r - 0.12, y0 + H * r + 0.12, o.trim ?? K.trim);
   }
   if (parts.includes("b")) { n1 += chkInset(K, "b", n1, p0, p1, y0, y1); sbWall(F, p0, -n1, p1, -n1, 0, -1, y0, y1, shade(c, 0.93), tile, 0, tu(p1 - p0), 0, tv); if (tall && n1 > K.d - 1) chkFine(K, () => { const B: SbFace = { ...F, n: F.n + n1, on: 1, which: 3 }, q = sbRound((p1 - p0) / (K.big ? 6 : 4), 1, 6); set(B, 0, o.bk ?? "w".repeat(q), p0, p1, false, true); }); }
+  if (sbWalled(parts)) sbHides(K.b, F, p0, p1, n0, n1, y0, y1);
   if (o.top !== undefined) sbFlat(F, p0, p1, -n1, -n0, y1, o.top);
 }
 // A course of stone along a front at y, `h` tall and `out` proud, kept off the entrance.

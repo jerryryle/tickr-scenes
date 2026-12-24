@@ -6,7 +6,7 @@ import type { Building } from "./streetbuild.ts";
 import type { SbCrop, SbFace, SbRect } from "./streetblocks.ts";
 import { shade } from "./colour.ts";
 import { frontPt } from "./shapes.ts";
-import { SB_LOW, sbArch, sbFace, sbFlat, sbPic, sbQ, sbSlope, sbTri, sbWall } from "./streetblocks.ts";
+import { SB_LOW, sbArch, sbFace, sbFlat, sbHides, sbPic, sbQ, sbSlope, sbTri, sbWall } from "./streetblocks.ts";
 
 const ercFine = (s: Batch, f: () => void) => { const m = s.mark(); f(); s.fineFrom(m); };
 
@@ -26,6 +26,7 @@ export function ercMass(b: Building, s: Batch, R: SbRect, y0: number, y1: number
     }
   }
   const F = sbFace(b, s, R, 0), D = R.n1 - R.n0, [p, q] = [free[0], F.L - free[1]];
+  if ([0, 1, 2, 3].every((q) => tag.includes(q))) sbHides(b, F, 0, F.L, 0, D, y0, top, r / 2 + 0.02);   // (up to its worn edge, and inside its worn corners)
   sbFlat(F, p, q, -D + r, -r, y1 - ph, roof);
   ercFine(s, () => {
     sbFlat(F, p, q, -r - th, -r, y1, lid); sbFlat(F, p, q, -D + r, -D + r + th, y1, lid); sbFlat(F, p, p + th, -D + r + th, -r - th, y1, lid); sbFlat(F, q - th, q, -D + r + th, -r - th, y1, lid);
