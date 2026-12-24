@@ -110,6 +110,19 @@ const hyApart = (p: HyQuad, q: HyQuad, gap: number) => [p, q].some((P) => P.some
 }));
 const hyIn = (p: HyQuad, x: number, z: number) => { let on = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) on = !on; return on; };
 const hyEdge = (p: HyQuad, x: number, z: number) => Math.min(...p.map(([ax, az], i) => { const [bx, bz] = p[(i + 1) % p.length], dx = bx - ax, dz = bz - az, t = hyClamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(ax + dx * t - x, az + dz * t - z); }));
+// Whether an outline lies inside a block's edge, give or take 10 cm (the edge of a block on a curve is not quite its buildings' line).
+export const hyWithin = (edge: HyQuad, q: HyQuad) => q.every((p, i) => [0, 0.25, 0.5, 0.75].every((k) => { const n = q[(i + 1) % q.length], x = hyLerp(p[0], n[0], k), z = hyLerp(p[1], n[1], k); return hyIn(edge, x, z) || hyEdge(edge, x, z) < 0.1; }));
+// A building whose back crosses its block's edge, cut narrower at one end, or else at both, until it stays inside, its door moved along if it
+// must. Null where no width its type is built in fits. `inside` says whether a building's outline is inside.
+export function hyNarrow(b: Building, inside: (c: Building) => boolean): Building | null {
+  const least = BUILDING_TYPES[b.type].width[0], E = entryOf(b), [k0, k1] = E ? [b.door - E.keep[0] + 0.3, E.keep[1] - b.door + 0.3] : [1.4, 1.4];
+  for (let cut = 0.25; b.a1 - b.a0 - cut >= least; cut += 0.25) for (const k of [0, 1, 0.5, 0.25, 0.75]) {
+    const c: Building = { ...b, a0: hyCm(b.a0 + cut * k), a1: hyCm(b.a1 - cut * (1 - k)), flank: [k > 0 ? "gap" : b.flank[0], k < 1 ? "gap" : b.flank[1]] };
+    c.door = hyCm(hyClamp(b.door, c.a0 + k0, c.a1 - k1));
+    if (inside(c) && entryFits(c)) return c;
+  }
+  return null;
+}
 
 // The buildings of a block, and what else stands on it, as recipes (without their block's frame, but where they carry one of their own: a
 // building on a block that is not square stands in the frame of its street, as on side 0 of a square one).
@@ -196,11 +209,23 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
       const bare = (T.clear ?? []).flatMap(([x, z, r]): [number, number][] => { const [a, n] = toFace(f, x, z); return n > -r && n < depth + 4 + r ? [[a - r, a + r]] : []; });
       const runs: [number, number, Flank, Flank][] = (given ? given.filter((g) => g.f === f).flatMap((g) => hyLess([g.a0, g.a1], ways.get(f) ?? []).map(([a, z]): [number, number, Flank, Flank] => [a, z, a - g.a0 < 0.02 && a < lo + 1 && levelNext(f, 0) ? "street" : "gap", g.a1 - z < 0.02 && z > hi - 1 && levelNext(f, 1) ? "street" : "gap"])) : [[lo, hi, e0, e1] as [number, number, Flank, Flank]])
         .flatMap(([a0, a1, p, q]) => hyLess([a0, a1], bare).map(([a, z]): [number, number, Flank, Flank] => [a, z, a > a0 ? "gap" : p, z < a1 ? "gap" : q]));
-      for (const [lo, hi, e0, e1] of runs) if (hi - lo >= 5) for (const b of buildFront({ side, zone: zoneOf(side), lo, hi, ends: [e0, e1], depth, mid: middle(side) })) {
-        // (No building is so deep that it meets another front's.)
-        const deep = given ? given.find((g) => g.f === f)!.deep - b.n0 - 0.1 : Infinity, least = BUILDING_TYPES[b.type].depth[0], d = [0, 0.5, 1, 1.5, 2, 3, 4, 5].map((k) => hyCm(Math.min(b.d, deep) - k)).find((v) => v >= Math.min(least, b.d) - 0.01 && quads.every((q) => hyApart(q, quadOf(side, b.a0, b.a1, b.n0, b.n0 + v), -0.03)));
-        if (d === undefined) { lost++; continue; }
-        b.d = d; built.push(b);
+      for (const [lo, hi, e0, e1] of runs) if (hi - lo >= 5) {
+        const row = buildFront({ side, zone: zoneOf(side), lo, hi, ends: [e0, e1], depth, mid: middle(side) });
+        for (const b of row) {
+          // (No building is so deep that it meets another front's.)
+          const deep = given ? given.find((g) => g.f === f)!.deep - b.n0 - 0.1 : Infinity, least = BUILDING_TYPES[b.type].depth[0], d = [0, 0.5, 1, 1.5, 2, 3, 4, 5].map((k) => hyCm(Math.min(b.d, deep) - k)).find((v) => v >= Math.min(least, b.d) - 0.01 && quads.every((q) => hyApart(q, quadOf(side, b.a0, b.a1, b.n0, b.n0 + v), -0.03)));
+          if (d === undefined) { lost++; continue; }
+          // (At a sharp corner its back may still cross the block's edge: it is then made shallower, down to 0.7 of its type's least depth, or else narrower.)
+          const inside = (c: Building) => hyWithin(B.poly, quadOf(side, c.a0, c.a1, c.n0, c.n0 + c.d)), low = Math.min(hyCm(least * 0.7), d);
+          b.d = [0, 0.5, 1, 1.5, 2, 3, 4, 5].map((k) => hyCm(d - k)).find((v) => v >= low - 0.01 && inside({ ...b, d: v })) ?? low;
+          const cut = inside(b) ? null : hyNarrow(b, inside);
+          const i = row.indexOf(b), left = !cut && !inside(b), next = (end: 0 | 1) => { const q = row[end ? i + 1 : i - 1]; if (q) q.flank[end ? 0 : 1] = "gap"; };
+          if (left || cut && cut.a0 !== b.a0) next(0);
+          if (left || cut && cut.a1 !== b.a1) next(1);
+          if (left) { lost++; continue; }
+          if (cut) Object.assign(b, cut);
+          built.push(b);
+        }
       }
       for (const b of built.slice(from)) quads.push(quadOf(b.side, b.a0, b.a1, b.n0, b.n0 + b.d));
     }

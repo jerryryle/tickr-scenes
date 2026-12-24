@@ -173,13 +173,12 @@ D.edit((r) => {
     if (!t.pit || r.kind === 2) return;
     pugYoung.push({ ...t, w: 1.8, h: 9 + Math.floor(D.rand(t.x, t.z, 8) * 3), o: 4 });
   }
-  if (!t.pit) return false;
-  r.k = "pit"; for (const f of ["h", "r", "kind", "g", "y", "c", "pit"]) delete r[f];
+  return false;
 });
 for (const t of [...pugTook.values(), ...pugYoung]) {
   const b = D.blockAt(t.x, t.z), st = D.streetNear(t.x, t.z), p = G.streetPt(st.id, G.toStreet(st.id, t.x, t.z)[0], 0);
   const at: Place = [t.x, t.z, Math.atan2(t.x - p.x, t.z - p.z)];   // (its lantern to the street: local -z)
-  const f = { h: t.h, w: t.w, g: t.r.g ?? 0, ...(t.r.y !== undefined ? { y: t.r.y } : {}), ...(t.o ? { o: t.o } : {}) };
+  const f = { h: t.h, w: t.w, g: t.r.g ?? 0, ...(t.r.y !== undefined ? { y: t.r.y } : {}), ...(t.o ? { o: t.o } : {}), ...(t.pit ? { pit: true } : {}) };
   if (b && !t.pit) D.addToBlock(b.id, "pugFir", at, f); else D.addToStreet(st.id, "pugFir", at, f);
 }
 

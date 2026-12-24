@@ -1280,7 +1280,7 @@ on the streets.
    streets of houses (`quarter.homes`). In Palm Vista a hotel or a shop may stand back behind a forecourt (`forecourt`), some lots are left open for a lawn or a
    pool (`empty`, `pools`), and no building goes up under a landmark (`clear`). In Sun Mesa and Red Rock few of the first builders put up two houses alike (`lone`). In Dry Gulch, as in Red Rock, each house on a slope has a kind that its near neighbours do not (`tools/dress/hillhouses.ts`). A city without an entry keeps the rules' blocks.
 4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
-   belongs to one type (`Town.piece`), which is placed again, and the kinds that went with the old buildings (`Town.gone`). Ironworks' iron canopy stands on the
+   belongs to one type (`Town.piece`), which is placed again, the kinds that went with the old buildings (`Town.gone`), and a piece standing on the ground that a new building now covers. Ironworks' iron canopy stands on the
    cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
    that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek, Rainier Bay, Puget Point, North Harbor and Ferryport put up the history's
    buildings first, so that what stands on the streets is placed among them, and `make streets` then builds the same ones and
@@ -1301,7 +1301,8 @@ on the streets.
    shows a row of one type (`tools/view/street.ts`).
 7. **Blocks that are not square.** A square block is built when it has no site and is not the plaza. A block of
    another shape is built too, round its site if it has one other than an interchange. (New Harbor City's sides are all straight, and the tool has not been run on curved ones.) Each of its buildings carries a frame of its
-   own (`at`) turned to the side it faces, and its door keeps the block's own side. Buildings that would overlap at a corner, or stand
+   own (`at`) turned to the side it faces, and its door keeps the block's own side. No building crosses the block's edge: at a sharp
+   corner it is built shallower, or else narrower. Buildings that would still cross the edge, overlap at a corner, or stand
    on the site, are left out, and the tool reports how many had no room.
 8. **Blocks on a slope.** A hill town's file lists the lots of its sloped blocks, and each lot is level with its pavement. The fronts there
    are cut from the unbroken runs of lots, no building is deeper than its lot, and a gap stays open where the path of a house on the

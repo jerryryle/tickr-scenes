@@ -2,6 +2,7 @@
 // they, or what they bring, would pass through: no step out of place, post, rail, awning, sign, tree or street furniture.
 // The passage is as wide as the way (or as the door, where there is none) and 2.05 m high over what they walk on.
 // Nor is a door that a flatbed's forklift uses up any steps.
+// And no building's own walls, bays or posts stand across its entrance, whether crews use it or not.
 // An optional argument, part of a city's id, limits the check to the cities whose ids contain it. A second, "all", takes in the
 // doors flush with their wall as well as those with a way in.
 import * as THREE from "three@0.187.0";
@@ -14,18 +15,43 @@ import { wayHeight } from "../src/doorway.ts";
 import { CARGO } from "../src/cargo.ts";
 import { facilityAt } from "../src/facilities.ts";
 import { BLOCK } from "../src/grid.ts";
+import { seedOf } from "../src/contents.ts";
+import type { Recipe } from "../src/contents.ts";
+import { Batch } from "../src/geom.ts";
+import { mulberry32 } from "../src/rng.ts";
+import { frontPt } from "../src/shapes.ts";
+import { BUILDING_TYPES } from "../src/streetbuild.ts";
+import type { Building } from "../src/streetbuild.ts";
+import { ENTRY, entryOf } from "../src/streetdoors.ts";
 const proc = (globalThis as any).process;
 const [only, all] = [proc.argv[2] as string | undefined, proc.argv[3] === "all"];
 const HIGH = 2.05, STEP = 0.1, FROM = 0.18;   // (FROM: past the door's own leaves and frame)
 // (Where a flatbed's forklift comes out of the door, which must be on the ground.)
 const FORKLIFT = new Set(CARGO.filter((c) => c.truck === "flatbed").flatMap((c) => [...c.from, ...c.to]));
-let doors = 0;
+let doors = 0, entrances = 0;
 const errs: string[] = [];
 const tri = new THREE.Triangle(), box = new THREE.Box3();
+// Whether what a building draws covers its own entrance (streetdoors.ts Entry), as rays straight in from the street at nine points of its
+// door meet it. (A side door is behind the front's line by design.)
+function covered(city: string, block: number, r: Recipe) {
+  const b = { shop: 0, done: [], ...r } as unknown as Building, E = entryOf(b); if (!E || E.kind === ENTRY.side) return;
+  entrances++;
+  const s = new Batch(); BUILDING_TYPES[b.type].draw(b, new Batch(), s, mulberry32(seedOf(r)));
+  const P = s.view().pos, N = s.mark() * 3, [ox, oz] = frontPt(b.side, 0, 0), [ax, az] = frontPt(b.side, 1, 0), [nx, nz] = frontPt(b.side, 0, 1);
+  const at = (i: number) => { const x = P[i] - ox, z = P[i + 2] - oz; return [x * (ax - ox) + z * (az - oz), P[i + 1], x * (nx - ox) + z * (nz - oz)]; };   // (along the front, up, and in from the pavement)
+  for (let i = 0; i < N; i += 9) {
+    const [A, B, D] = [at(i), at(i + 3), at(i + 6)], den = (B[1] - D[1]) * (A[0] - D[0]) + (D[0] - B[0]) * (A[1] - D[1]); if (Math.abs(den) < 1e-9) continue;
+    for (const u of [-0.8, 0, 0.8]) for (const y of [0.5, 1.2, 1.9]) {
+      const p = b.door + u * E.half, q = E.sill + y, k = ((B[1] - D[1]) * (p - D[0]) + (D[0] - B[0]) * (q - D[1])) / den, l = ((D[1] - A[1]) * (p - D[0]) + (A[0] - D[0]) * (q - D[1])) / den, m = 1 - k - l;
+      if (Math.min(k, l, m) >= 0 && k * A[2] + l * B[2] + m * D[2] < E.n - 0.16) { errs.push(`${city} block ${block}: a ${b.type} (model ${b.model}) at a=${b.door} side ${b.side} covers its own entrance`); return; }
+    }
+  }
+}
 for (const C of catalogue()) {
   if (only && !C.id.includes(only)) continue;
   const plan = new CityPlan(C.key, cityStyleOf(C));
-  if (!plan.ground.flat) continue;
+  cityBatches(plan, 0, 0, null);   // (BUILDING_TYPES is filled when a city's first chunk is drawn)
+  for (const [id, rows] of plan.contents?.blocks ?? []) for (const r of rows) if (r.k === "bldg") covered(C.id, id, r);
   for (const B of plan.graph.blocks) {
     if (!B.inCity) continue;
     const ds = kerbDoors(plan, B.kx, B.kz).filter((d) => d && d.y === undefined && (all || d.look || d.way));
@@ -56,5 +82,5 @@ for (const C of catalogue()) {
     }
   }
 }
-console.log(`doorways: the way in to ${doors} doors checked, ${errs.length} blocked`);
+console.log(`doorways: the way in to ${doors} doors and ${entrances} buildings' own entrances checked, ${errs.length} blocked`);
 if (errs.length) { for (const e of errs.slice(0, 40)) console.error(e); proc.exit(1); }

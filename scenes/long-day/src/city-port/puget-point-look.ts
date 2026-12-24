@@ -22,7 +22,7 @@ export const PUG_LOOK: CityLook = {
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
 // name starts with "pug" and then a capital.
 export const PUG_FIELDS: Record<string, string[]> = {
-  pugFir: ["h", "w", "g", "y", "o"],        // its height, crown's radius, green, foot's height, and what it carries: 1 a lantern, 2 a spiral of lights, 3 a tree house; 4 is a young fir
+  pugFir: ["h", "w", "g", "y", "o", "pit"],        // its height, crown's radius, green, foot's height, and what it carries: 1 a lantern, 2 a spiral of lights, 3 a tree house; 4 is a young fir
   pugGate: ["half", "top"],                 // a log gateway across a street, and what stands on it
   pugBridge: ["half"],                      // two tree houses with a rope bridge across the street
   pugFlume: ["half"],                      // a log flume over a street

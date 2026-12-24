@@ -40,6 +40,12 @@ const srTown = TOWNS[srFile.id], srOwn = OWN_CITIES[srFile.id]?.prefix;
 // whose nearest copy is furthest off, among all that hang in the city.
 const srHung = Object.values(srListed.blocks).flat().filter((r) => srOwn && (r[0] as string).startsWith(srOwn) && r[0] !== srTown.piece?.[1]).map(recipeOf).filter((r) => typeof r.p === "number" && r.p >= 0 && r.at).map((r) => [r.at![0], r.at![1], r.p as number]);
 let srFronts = 0;
+// Whether a piece stands on the ground inside one of a block's buildings.
+const srCovered = (r: Recipe, rows: CityFileContents["outskirts"]) => !!r.at && r.y === undefined && rows.map(recipeOf).some((q) => {
+  const b = q as unknown as Building; if (q.k !== "bldg" || !b.floors) return false;
+  const f = frontRect(b.side, b.a0, b.a1, b.n0, b.n0 + b.d), [ox, oz, rot] = q.at!, c = Math.cos(rot), s = Math.sin(rot), dx = r.at![0] - ox, dz = r.at![1] - oz, x = dx * c - dz * s, z = dx * s + dz * c;
+  return x > f.x0 + 0.05 && x < f.x1 - 0.05 && z > f.z0 + 0.05 && z < f.z1 - 0.05;
+});
 function srPiece(b: Building, ox: number, oz: number) {
   const r = frontRect(b.side, b.a0, b.a1, b.n0, b.n0 + b.d), f = FACE_OF[b.side], [ux, uz] = [[0, 1], [1, 0], [0, -1], [-1, 0]][f], w = b.a1 - b.a0, cm = (v: number) => Math.round(v * 100) / 100;
   const x = ox + (ux ? (ux > 0 ? r.x1 : r.x0) : (r.x0 + r.x1) / 2), z = oz + (uz ? (uz > 0 ? r.z1 : r.z0) : (r.z0 + r.z1) / 2), rot = Math.atan2(-ux, -uz), [px, pz] = frontPt(b.side, b.door, b.n0);
@@ -52,9 +58,9 @@ srFile.blocks.forEach((L, i) => {
   if (!streetBlock(srPlan, B, old.map((r) => ({ k: r[0] as string })), srTown.keep)) return;
   const at: [number, number, number] = B.square ? [B.kx * TILE, B.kz * TILE, 0] : [Math.floor(B.cx / TILE) * TILE, Math.floor(B.cz / TILE) * TILE, 0], built = historyOf(srPlan, B), rows = built.filter((r) => !srTown.gone?.includes(r.k)).map((r) => rowOf({ at, ...r } as Recipe));
   if (old.some((r) => r[0] === "bladeSigns")) rows.push(old.find((r) => r[0] === "bladeSigns")!);
-  // (The city's own pieces stay, but those that went with the buildings.)
+  // (The city's own pieces stay, but those that went with the buildings and those on the ground that a new building now covers.)
   if (!B.square) rows.unshift(...old.filter((r) => !hyClears(srPlan, B, recipeOf(r)) && !(srOwn && (r[0] as string).startsWith(srOwn))));
-  rows.push(...old.filter((r) => srOwn && (r[0] as string).startsWith(srOwn) && r[0] !== srTown.piece?.[1] && !srTown.gone?.includes(r[0] as string)));
+  rows.push(...old.filter((r) => srOwn && (r[0] as string).startsWith(srOwn) && r[0] !== srTown.piece?.[1] && !srTown.gone?.includes(r[0] as string) && !srCovered(recipeOf(r), rows)));
   if (srTown.piece) for (const b of built) if (b.k === "bldg" && b.type === srTown.piece[0]) rows.push(srPiece(b as unknown as Building, B.kx * TILE, B.kz * TILE));
   srBlocks[i] = rows; srCount++;
   const list = built.filter((r) => r.k === "bldg");

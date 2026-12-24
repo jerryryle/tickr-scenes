@@ -587,8 +587,9 @@ export const PUG_DRESS: CityDress = {
   draws: {
     // (13 mm up, so that no face lies in the plane of a ceiling or a sill, whose heights are round numbers too.)
     pugFront(r, _g, s) { const w = r.w as number, P = r.p as number[]; for (let i = 0; i < P.length; i += 7) { const [k, a, e, y0, y1, o, v] = P.slice(i, i + 7); PUG_HUNG[k]?.(s, w, a, e, CURB_H + y0 + 0.013, CURB_H + y1 + 0.013, o + 0.02, v); } },
-    pugFir(r, _g, s, rnd) {
+    pugFir(r, g, s, rnd) {
       const w = r.w as number, o = (r.o as number | undefined) ?? 0;
+      if (r.pit) g.boxTop(0, CURB_H + 0.0125, 0, 1.4, 0.025, 1.4, 0x5a4a38);
       pavementObstacle(0, 0, 0.45, PK.tree);
       pugFir(s, 0, (r.y as number | undefined) ?? CURB_H, 0, r.h as number, w, r.g as number, o, o === 1 || o === 3 ? 0 : rnd() * 6.28, o === 3 ? 10.6 : 7.5);
       overhead(-w, -w, w, w);

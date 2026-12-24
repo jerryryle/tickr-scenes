@@ -15,6 +15,7 @@
 // Args: a city's id [--dry] [--doors], or --list (every catalogue city's id, one a line).
 import { doorsOf } from "./doorprobe.ts";
 import { CityPlan, fileOf } from "../src/cityplan.ts";
+import { FIELDS } from "../src/contents.ts";
 import type { Recipe } from "../src/contents.ts";
 import { PK } from "../src/cityprobes.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
@@ -140,7 +141,7 @@ else {
     if (!got) stuck++;
     moves.set(key, got);
   }
-  const blocked = fixed.filter((o) => o.kind !== PK.tree && inZone(o)).length;
+  const blocked = fixed.filter((o) => inZone(o)).length;
   // Into the files: furniture along its street (its `at`), a tree's or lamp's place in its row.
   const cityFile = cityPath(F), contentsFile = cityFile.replace(/\.ts$/, "-contents.ts");
   const lines: string[] = csFs.readFileSync(cityFile, "utf8").split("\n"), clines: string[] = csFs.readFileSync(contentsFile, "utf8").split("\n");
@@ -182,7 +183,7 @@ else {
       if (!mv) { dropLines.add(li); gone++; continue; }
       // (In the row's own frame, [x, z, turn] or none: the world shift turned back into it, placed.ts frameApply.)
       const row = JSON.parse(clines[li].replace(/,\s*$/, "")) as unknown[], k = row[0] === "lamp" || row[0] === "bunting" ? [3, 4, 5, 6] : [3, 4];
-      if (row[0] === "elmTree" || row[0] === "wilTree" || row[0] === "pugFir") {   // (The row of an elm, a street willow or a street fir has no x and z of its own: its frame moves, in the world.)
+      if (FIELDS[row[0] as string][0] !== "x") {   // (A row with no x and z of its own, as most of the towns' own trees have none: its frame moves, in the world.)
         const at = row[1] as number[]; at[0] = Math.round((at[0] + mv.dx) * 100) / 100; at[1] = Math.round((at[1] + mv.dz) * 100) / 100;
         clines[li] = `      ${JSON.stringify(row).replace(/,/g, ", ")},`; moved++; continue;
       }
@@ -201,5 +202,5 @@ else {
   }
   const zl = zones.reduce((a, Z) => a + Z.hi - Z.lo, 0), fl = zones.reduce((a, Z) => a + G.faceA1(Z.face) - G.faceA0(Z.face), 0);
   console.log(`${F!.id}: work areas ${(100 * zl / fl).toFixed(0)}% of their sides' length, ${groups.size} movable items in all`);
-  console.log(`${F!.id}: ${zones.length} stop sides; moved ${moved}, removed ${gone} (no room within ${SHIFT_MAX} m), ${blocked} fixed things left in work areas (poles, posts, columns) (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  console.log(`${F!.id}: ${zones.length} stop sides; moved ${moved}, removed ${gone} (no room within ${SHIFT_MAX} m), ${blocked} fixed things left in work areas (poles, posts, columns, trees in a block's own ground) (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 }

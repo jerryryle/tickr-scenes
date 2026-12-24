@@ -194,7 +194,7 @@ function hvhMass(K: HvhKit, p0: number, p1: number, n0: number, n1: number, y0: 
     const f = o.frieze ?? 0.3; if (f) hvhBand(K, V, y1 - f, y1, K.trim, f > 0.4); if (y1 - y0 > 1.5) hvhFine(K, () => { for (const [t, q] of [[V.a, 0.17], [V.z - 0.17, 0.17]]) { const lo = Math.max(t, V.a + (n0 < -0.01 && !V.side ? 0.01 : 0)); const u = door && lo < K.q1 + 0.05 && lo + q > K.q0 - 0.05 ? K.ky : y0 + (y0 < 1 ? 0.4 : 0); sbQ(V.F, lo, lo + q, V.o + 0.016, u, y1 - f, K.trim); } });
   };
   if (parts.includes("f")) {
-    n0 += hvhInset(K, "f", n0, p0, p1, y0, y1); const door = Math.abs(n0) < 0.02 && y0 < 1 && p0 < K.pd && p1 > K.pd, C = door ? entryCut(K.b) : null, H = all(rows, p0, p1, door); back.o = -n0;
+    const door = Math.abs(n0) < 0.12 && y0 < 1 && p0 < K.pd && p1 > K.pd; n0 += hvhInset(K, "f", n0, p0, p1, y0, y1); const C = door ? entryCut(K.b) : null, H = all(rows, p0, p1, door); back.o = -n0;
     if (C) { const L = K.E!.lane - 0.01, a = K.pd - L, z = K.pd + L; hvhClad(K, F, p0, a, -n0, y0, y1, c, skin); hvhClad(K, F, z, p1, -n0, y0, y1, c, skin); hvhClad(K, F, a, z, -n0, C.y1 - 0.01, y1, c, skin); } else hvhClad(K, F, p0, p1, -n0, y0, y1, c, skin);
     back.H = door ? [...H, { a: K.q0 - 0.03, z: K.q1 + 0.03, u: 0, v: K.ky - 0.05, k: "door" }] : H; dress(back); const thin = H.length > (K.big ? 5 : 13); back.H.forEach((h, i) => { if (h.k === "door") return; const m0 = K.s.mark(); hvhPane(K, F, -n0, h); if (thin && i % 2) K.s.fineFrom(m0); });   // (a front of many windows keeps every other pane from afar)
   }
