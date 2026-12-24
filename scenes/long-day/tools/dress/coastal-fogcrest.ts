@@ -1,14 +1,18 @@
 // Fogcrest's dressing script (make dress CITY=coastal-fogcrest): what it puts on the streets and blocks of
 // its stock files. tools/dress/kit.ts has what it is written with.
-import { FOG_AT, FOG_FULL } from "../../src/city-coastal/fogcrest-look.ts";
+import { dresser } from "./kit.ts";   // (First, so that the drawing files load in the scene's own order.)
+import { FOG_AT } from "../../src/city-coastal/fogcrest-look.ts";
 import { kerbDoors } from "../../src/city.ts";
 import { BLOCK } from "../../src/grid.ts";
+import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
 import { polyDist } from "../../src/citygraph.ts";
 import { recipeOf, type Recipe } from "../../src/contents.ts";
 import type { CityFileContents } from "../../src/cityfile.ts";
-import { dresser } from "./kit.ts";
 
 const D = await dresser("coastal-fogcrest");
+// The buildings of the streets' history go up first. make streets ARGS=coastal-fogcrest comes after this: it puts up the same ones and hangs their signs.
+for (const b of D.blocks) if (streetBlock(D.plan, b.b, b.recipes)) b.recipes = [...b.recipes.filter((r) => !hyClears(D.plan, b.b, r)), ...historyOf(D.plan, b.b).map((r) => ({ at: [Math.floor(b.x / BLOCK) * BLOCK, Math.floor(b.z / BLOCK) * BLOCK, 0] as [number, number, number], ...r }))];
+D.rebuilt();
 // Octavia Ave from 4th St to 10th St, with the red bridge in the middle of it.
 D.scenic([211, 212, 213, 214, 215, 216]);
 // Where the crews' doors are. A door was placed by the walls that show between the trees, so near one each
@@ -45,12 +49,6 @@ for (const id of [32, 201]) for (const f of D.blocks.find(({ b }) => b.id === id
 }
 console.log(`${shoals.length} shoals and ${tubs} tubs`);
 
-// The fronts of the shops in the chunks that have no room for trim (src/contents.ts frontOf).
-for (const b of D.buildings("lotBuilding")) {
-  const r = b.r as any; if (!["shop", "tower"].includes(r.use)) continue;
-  const [x0, z0, x1] = r.rect as number[], [ox, oz, a] = r.at as number[], c = Math.cos(a), s = Math.sin(a);
-  if (FOG_FULL.includes(ox)) D.addToBlock(b.block.id, "fogStore", [ox + c * (x0 + x1) / 2 + s * z0, oz - s * (x0 + x1) / 2 + c * z0, a], { w: Math.round((x1 - x0) * 100) / 100, top: r.use === "tower" ? 5.75 : Math.round((4.35 + 3.4 * (r.floors - 1)) * 100) / 100 });
-}
 // Each landmark in a garden is clear of the streets, the water and the buildings. (The stock trees that stood
 // in a garden still show in topAt, at a point or two of a ring.)
 const fogRing = (x: number, z: number, r: number) => Array.from({ length: 16 }, (_, k) => [x + Math.cos(k * Math.PI / 8) * r, z + Math.sin(k * Math.PI / 8) * r]);

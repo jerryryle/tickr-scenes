@@ -300,3 +300,19 @@ Steelton is a company town that builds with what it makes: enamelled panels, rus
 | 1994 on | Folded, coloured sheet covers houses and shops, and new towers hang their floors from masts. | 265 buildings. |
 
 The streets beside the works have a mix of their own: rolling mills, crane sheds, silos, the workers' bars and company rows.
+
+## Fogcrest
+
+Fogcrest is a redwood port that paints its houses so that they can be found in the fog.
+
+| Years | What happened | What it left |
+|---|---|---|
+| 1858 to 1888 | Captains and shipwrights build tall box houses with lookouts, gabled stores and long sail lofts by the water. | 443 buildings. |
+| 1889 to 1903 | The Paint Rule of 1889 gives every house a colour that its neighbours do not have. Turrets with steep hats and roofs of heaped shingles follow. | 1,001 buildings. |
+| 1904 to 1921 | The Lantern Law of 1904 puts a lamp at the top of every building over four storeys, for the ships. | 641 buildings. |
+| 1922 to 1945 | Storybook cottages, half-timbered shops and towers like organ pipes go up. | 163 buildings. |
+| 1946 to 1963 | Houses run their beams out through glass. | 305 buildings. |
+| 1964 to 1991 | Slanted redwood sheds lean on each other, and terraces step up in concrete and wood. | 288 buildings. |
+| 1992 on | Glass gables and timber towers glow like lanterns. | 853 buildings. |
+
+No tower stood higher than the bridge's until 1968, and few do now.

@@ -30,14 +30,13 @@ export const FOG_AT = {
   round: [51, -333, 0] as [number, number, number],
 };
 
-// The rows of shops, by the x of their frames, in the chunks whose stock buildings take all the
-// triangles that trim may have (contents.ts TRIM_FULL). Their fronts are recipes of the city's own.
-export const FOG_FULL = [145.79, 501.63, 144.43, -318.03, 140.45, -291, 149.83, -575.11, 137.31, -167.62, -209.92, 547.11, 559.11];
+// How many emblems its shops' signs have, and the colours of their boards.
+export const FOG_SIGNS = 12, FOG_BOARDS = [0x9c2438, 0x1f6f70, 0xfaf0d8, 0x2b2f45, 0xf2b52c, 0x7a4a80];
 
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
 // name starts with "fog" and then a capital.
 export const FOG_FIELDS: Record<string, string[]> = {
-  fogStore: ["w", "top"],            // a shop's front on a building in FOG_FULL: its width and its height
+  fogFront: ["w", "p"],              // what hangs on a building of w m of front: seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
   fogShoal: ["half", "c"],           // paper fish on a string across a street
   fogTub: ["c"],                     // a tub of hydrangeas on the pavement
   fogBridge: ["side"],               // a side of the red bridge's deck

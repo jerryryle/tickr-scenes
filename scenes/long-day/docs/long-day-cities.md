@@ -665,20 +665,17 @@ fog, and they glow at night.
 #### Fogcrest
 
 Fogcrest is a misty town of tall painted houses round a red bridge. Its ideas are the bridge and its
-skyline in the mist, the houses' bays and gables, a carousel of whales and dark conifers. Most walls between
-them are plain.
+skyline in the mist, the houses' bays, gables and steep hats, a carousel of whales and dark conifers.
 
-1. **Trim and lamps** are on every street. Houses have a bay window under a steep gable, with a sun in
-   about half of the gables and no pictures. A shop has a name board and one window with a picture in
-   stained glass, and its sides and back are plain. About half of the docks have a
-   painting on one door that no truck uses, and two in five works and warehouses have one large painting
-   on a side wall. `fogPick` chooses the paintings so that no two in one view are alike. The suns, the
-   glass and the paintings shine after dark, and from shortly before sunset (`FOG_LOOK.glow`).
-2. **Recipes** are few: paper fish strung over the road at least 220 m apart, and tubs of hydrangeas
-   round the carousel's park and the glasshouse's. `fogStore` is the front of the shops in `FOG_FULL`,
-   whose chunks have no triangles left for trim. The script gives the trees near a crew's door the
-   shapes that they have in the stock files, because the door was placed by the wall that shows
-   between them.
+1. **Buildings** come from the city's history ("Streets with a history"). `src/streetshinglehouses.ts` draws its houses and flats,
+   `src/streetshingleshops.ts` its shops and works, and `src/streetshingletowers.ts` its offices, hotels and halls. `tools/streetledges.ts`
+   places what hangs on them (`fogFront`): shaped boards, signs on iron brackets with one of twelve emblems, and ship's lanterns by doors.
+   About half of the docks have a painting on one door that no truck uses, and two in five works and warehouses have one large painting on a
+   side wall. `fogPick` chooses the paintings so that no two in one view are alike. The signs and the paintings shine after dark, and from
+   shortly before sunset (`FOG_LOOK.glow`).
+2. **Recipes** are few: paper fish strung over the road at least 220 m apart, and tubs of hydrangeas round the carousel's park and the
+   glasshouse's. The script gives the trees near a crew's door the shapes that they have in the stock files, because the door was placed by
+   the wall that shows between them.
 3. **Landmarks** stand where `FOG_AT` in `src/city-coastal/fogcrest-look.ts` says: the red bridge and
    the glasshouse. The bridge crosses the river on Octavia Ave, the avenue the truck drives most. Its
    towers and cables are a landmark, and its girders and railings are a recipe of its street (`fogBridge`).
@@ -1225,7 +1222,7 @@ come to about 6k triangles a block.
 
 ### Streets with a history
 
-The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook and Steelton are built from the history of each street, so
+The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton and Fogcrest are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
@@ -1239,7 +1236,7 @@ on the streets.
    `src/streetmillhouses.ts`, `src/streetmilltown.ts`, `src/streetrows.ts`, `src/streetavenues.ts`,
    `src/streettowers.ts`, `src/streetlantern.ts`, `src/streetuptown.ts`, `src/streetrailrows.ts`,
    `src/streetfreight.ts`, `src/streetterminal.ts`, `src/streetdecohouses.ts`, `src/streetdecoshops.ts`,
-   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts`, `src/streetroadtowers.ts`, `src/streetrockhouses.ts`, `src/streetrockshops.ts`, `src/streetrocktowers.ts`, `src/streetsilverhouses.ts`, `src/streetsilvershops.ts`, `src/streetsilvertowers.ts`, `src/streetclayhouses.ts`, `src/streetclayshops.ts`, `src/streetclaytowers.ts`, `src/streetforgehouses.ts`, `src/streetforgeshops.ts`, `src/streetforgetowers.ts`, `src/streetspindlehouses.ts`, `src/streetspindleshops.ts`, `src/streetspindletowers.ts`, `src/streetspindlehill.ts`, `src/streetgirderhouses.ts`, `src/streetgirdershops.ts` and `src/streetgirdertowers.ts` draw them, and each lists the years, sizes
+   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts`, `src/streetroadtowers.ts`, `src/streetrockhouses.ts`, `src/streetrockshops.ts`, `src/streetrocktowers.ts`, `src/streetsilverhouses.ts`, `src/streetsilvershops.ts`, `src/streetsilvertowers.ts`, `src/streetclayhouses.ts`, `src/streetclayshops.ts`, `src/streetclaytowers.ts`, `src/streetforgehouses.ts`, `src/streetforgeshops.ts`, `src/streetforgetowers.ts`, `src/streetspindlehouses.ts`, `src/streetspindleshops.ts`, `src/streetspindletowers.ts`, `src/streetspindlehill.ts`, `src/streetgirderhouses.ts`, `src/streetgirdershops.ts`, `src/streetgirdertowers.ts`, `src/streetshinglehouses.ts`, `src/streetshingleshops.ts` and `src/streetshingletowers.ts` draw them, and each lists the years, sizes
    and materials the type admits (`BuildingType`).
 3. **The town.** `TOWNS` in `tools/streettowns.ts` holds what is particular to a city: when it was
    founded, its fire, its booms, how rare its matching rows are, the types each zone admits and its
@@ -1254,7 +1251,7 @@ on the streets.
 4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
    belongs to one type (`Town.piece`), which is placed again, and the kinds that went with the old buildings (`Town.gone`). Ironworks' iron canopy stands on the
    cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
-   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook and Steelton put up the history's
+   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton and Fogcrest put up the history's
    buildings first, so that what stands on the streets is placed among them, and `make streets` then builds the same ones and
    hangs the signs (`Town.signs`, `Town.clocks`, `Town.rays`, `Town.leaves`, `Town.palms`, `Town.springs`, `Town.neon`, `Town.rock`).
 5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its
