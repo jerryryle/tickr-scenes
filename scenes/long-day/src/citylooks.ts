@@ -14,6 +14,7 @@ import { MBK_FIELDS, MBK_LOOK } from "./city-brick/millbrook-look.ts";
 import { TPK_FIELDS, TPK_LOOK } from "./city-coastal/twin-peaks-bay-look.ts";
 import { CDJ_FIELDS, CDJ_LOOK } from "./city-mainstreet/cedar-junction-look.ts";
 import { MPF_FIELDS, MPF_LOOK } from "./city-mainstreet/maple-falls-look.ts";
+import { FYP_FIELDS, FYP_LOOK } from "./city-port/ferryport-look.ts";
 import { DGU_FIELDS, DGU_LOOK } from "./city-desert/dry-gulch-look.ts";
 import { RRK_FIELDS, RRK_LOOK } from "./city-desert/red-rock-look.ts";
 import { PVI_FIELDS, PVI_LOOK } from "./city-desert/palm-vista-look.ts";
@@ -48,6 +49,7 @@ export const OWN_CITIES: Record<string, OwnCity> = {
   "brick-brickport": { prefix: "bkp", look: BKP_LOOK, fields: BKP_FIELDS },
   "brick-foundry-falls": { prefix: "ffl", look: FFL_LOOK, fields: FFL_FIELDS },
   "mainstreet-maple-falls": { prefix: "mpf", look: MPF_LOOK, fields: MPF_FIELDS },
+  "port-ferryport": { prefix: "fyp", look: FYP_LOOK, fields: FYP_FIELDS },
   "mainstreet-cedar-junction": { prefix: "cdj", look: CDJ_LOOK, fields: CDJ_FIELDS },
   "coastal-twin-peaks-bay": { prefix: "tpk", look: TPK_LOOK, fields: TPK_FIELDS },
   "brick-millbrook": { prefix: "mbk", look: MBK_LOOK, fields: MBK_FIELDS },

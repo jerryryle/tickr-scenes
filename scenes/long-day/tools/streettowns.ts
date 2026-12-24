@@ -14,6 +14,7 @@ import { ELM_TOWERS } from "../src/city-mainstreet/elm-grove-look.ts";
 import { PLE_YARDS } from "../src/city-mainstreet/pleasantville-look.ts";
 import { MPF_MARKS, MPF_ROOM } from "../src/city-mainstreet/maple-falls-look.ts";
 import { RAI_LAWNS } from "../src/city-port/rainier-bay-look.ts";
+import { FYP_MARKS, FYP_ROOM } from "../src/city-port/ferryport-look.ts";
 import { DGU_MARKS, DGU_ROOM } from "../src/city-desert/dry-gulch-look.ts";
 import { RRK_SPIRES } from "../src/city-desert/red-rock-look.ts";
 
@@ -895,6 +896,60 @@ export const TOWNS: Record<string, Town> = {
     },
     rock: true, wide: true, forecourt: [0, 1.2], gardens: true, often: ["bridgeinn", "villagehall"],
   },
+  "port-ferryport": {
+    entries: true, founded: 1842, growth: 5, tract: 3.4, lots: [7.4, 12.4], least: 6.6,
+    plots: { downtown: [12, 18], shops: [7.4, 15.4], backstreet: [13, 18] }, through: 0.1, widest: 40, slim: 0.5, flats: 1.5, masonry: 0.5,
+    // (The Harbour Lights Order of 1888: ships come in with the ferry's two leading lights in line, so nothing new may stand up into the way between them. Roofs step down from the
+    // middle of a downtown, and works by the water lose their fourth storey.)
+    high: (zone, year, core) => zone === "houses" || zone === "shops" ? 3 : zone === "flats" ? 4 : zone === "backstreet" ? (year < 1888 ? 4 : 3) : year < 1888 ? 4 : Math.round(3 + 4 * core),
+    booms: [
+      { from: 1856, to: 1884, zones: { houses: 0.24, flats: 0.32, shops: 0.3, backstreet: 0.34, downtown: 0.32 }, join: { houses: 0.05, flats: 0.6, shops: 0.22, backstreet: 0.45, downtown: 0.5 } },
+      { from: 1888, to: 1914, zones: { houses: 0.32, flats: 0.32, shops: 0.36, backstreet: 0.28, downtown: 0.36 }, join: { houses: 0.05, flats: 0.4, shops: 0.28, backstreet: 0.45, downtown: 0.6 } },
+      { from: 1928, to: 1966, zones: { houses: 0.32, flats: 0.36, shops: 0.34, backstreet: 0.2, downtown: 0.36 }, join: { houses: 0.05, flats: 0.45, shops: 0.34, backstreet: 0.4, downtown: 0.6 } },
+      { from: 1984, to: 2023, zones: { houses: 0.24, flats: 0.32, shops: 0.28, backstreet: 0.16, downtown: 0.36 }, join: { houses: 0.05, flats: 0.5, shops: 0.34, backstreet: 0.4, downtown: 0.6 } },
+    ],
+    rows: 0.012, lone: 0.7,
+    mix: {
+      houses: { pilotcottage: 9, slatehung: 10, captainbow: 10, ironverandah: 11, lookouthouse: 10, bungalowdeck: 9, steamerhouse: 12, slopeterrace: 10, sailhouse: 12 },
+      flats: { slatehung: 3, captainbow: 3, ironverandah: 3, lookouthouse: 2, steamerhouse: 4, sailhouse: 3, bowterrace: 26, deckflats: 15, quayflats: 12 },
+      shops: { chandler: 11, ironarcade: 12, tiledshop: 11, funnelcafe: 8, anchorpub: 5, terminalmarket: 9, wheelhouseshop: 10, sailshop: 11, customhouse: 2, grandpierhotel: 3, shippingoffice: 3, linerblock: 2, marinershall: 1.6, bondstore: 5, ropewalk: 4, engineshop: 4 },
+      backstreet: { chandler: 5, bondstore: 12, ropewalk: 10, engineshop: 11, tiledshop: 3, funnelcafe: 2, terminalmarket: 3, wheelhouseshop: 4, sailshop: 4 },
+      downtown: { ironarcade: 3, tiledshop: 2, grandpierhotel: 13, customhouse: 7, shippingoffice: 20, linerblock: 14, harbourglass: 12, marinershall: 2 },
+    },
+    empty: { houses: ["yard", 0.07], flats: ["yard", 0.04], shops: ["yard", 0.03], backstreet: ["yard", 0.05], downtown: ["yard", 0.03] },
+    beside: { near: 0.25, part: { shops: 0.45, houses: 0.35 }, mix: { chandler: 5, bondstore: 12, ropewalk: 10, engineshop: 11, ironarcade: 2, terminalmarket: 2, wheelhouseshop: 4, sailshop: 3 }, homes: { pilotcottage: 9, slatehung: 7, bungalowdeck: 5, slopeterrace: 5, sailhouse: 3, bowterrace: 3 } },
+    // (The Pilots' Landing behind the middle quays, where the first pilots drew up their boats: its walls were red with hull paint and black with tar long before the Harbour Lights Order kept red for the
+    // harbour's own marks.)
+    quarter: {
+      at: (x, z) => x < 129 && z > 309 && x > (z < 429 ? -231 : -171) && z < 489, part: { shops: 0.95, houses: 0.96 }, spare: 0.12, plots: [7.6, 17],
+      mix: { chandler: 14, anchorpub: 9, bondstore: 6, ropewalk: 5, ironarcade: 5, customhouse: 2.4, marinershall: 1.6, tiledshop: 2 },
+      homes: { pilotcottage: 13, slatehung: 12, captainbow: 8, lookouthouse: 3, bowterrace: 14 },
+      high: (zone) => zone === "houses" ? 2 : 3,
+      paints: {
+        stucco: [[2100, { walls: [0xa83e30, 0xc8923c, 0x39434a, 0xeee6d2, 0xb87a58], trims: [0xf6f4ec, 0xf6f4ec, 0x1f3f5a, 0x24303a] }]],
+        wood: [[2100, { walls: [0x39434a, 0xa03a2c, 0x5a4a40, 0xc8923c], trims: [0xf6f4ec, 0xf6f4ec, 0x1f3f5a] }]],
+        tile: [[2100, { walls: [0x4a5a66, 0x96402f, 0x5f6e78], trims: [0xf6f4ec, 0x24303a] }]],
+        brick: [[2100, { walls: [0x9a4634, 0xa85440, 0x7f3e32], trims: [0xf6f4ec, 0x24303a] }]],
+        stone: [[2100, { walls: [0xb0a894, 0x9a9c94, 0x8a8a80], trims: [0xa03a2c, 0xf6f4ec, 0x24303a] }]],
+        metal: [[2100, { walls: [0xa03a2c, 0x39434a, 0xeee6d2], trims: [0xf6f4ec, 0xc8923c] }]],
+      },
+    },
+    accents: [0xd23a2c, 0x1f4f7a, 0xf0c030, 0x1f8a80, 0xf6f4ec, 0xe8703a, 0x3a4a5a, 0x7ab8c8],
+    trades: { hotel: "grandpierhotel", bigBox: "terminalmarket", bar: "anchorpub", sportsBar: "anchorpub", restaurant: "funnelcafe", diner: "funnelcafe", iceCream: "funnelcafe", cornerStore: "tiledshop", gym: "wheelhouseshop", hardware: "chandler", autoShop: "terminalmarket", dealership: "terminalmarket", laundromat: "tiledshop", electronicsStore: "sailshop", grocery: "terminalmarket", arcade: "ironarcade", theater: "marinershall", concertHall: "marinershall", school: "marinershall", library: "marinershall", hospital: "marinershall", bank: "customhouse" },
+    roofs: [[1925, [0x4f5f70, 0x5a6470, 0x9a5a44]], [2100, [0xd0d4d0, 0x5f7f88, 0x4a5a68, 0xa85a48]]],
+    // (White and cream above bands of navy, signal red and sea green. Since the Harbour Lights Order of 1888 no new wall is red, because red marks the harbour's own marks; trim and doors may be.)
+    paints: {
+      stucco: [[2100, { walls: [0xf6f4ec, 0xf0e2c0, 0xa8d0d8, 0xf0b8a0, 0xc8dcc8, 0xe8d088], trims: [0x1f4f7a, 0xd23a2c, 0x1f8a80, 0xf6f4ec] }]],
+      wood: [[1888, { walls: [0xf6f4ec, 0x3f7a94, 0xc8503c, 0x8fb8b0, 0xe8c060, 0x4a5a6a], trims: [0xf6f4ec, 0x1f3f5a, 0xf0c030, 0xd23a2c] }], [2100, { walls: [0xf6f4ec, 0x3f7a94, 0x8fb8b0, 0xe8c060, 0x4a5a6a, 0xa8b8bc], trims: [0xf6f4ec, 0x1f3f5a, 0xf0c030, 0xd23a2c] }]],
+      tile: [[1888, { walls: [0x5f7484, 0x1f7f80, 0x2f5f8a, 0xe8e0c8, 0xb84a3a, 0x7a8f98], trims: [0xf6f4ec, 0xf0c030, 0x1f3f5a] }], [2100, { walls: [0x5f7484, 0x1f7f80, 0x2f5f8a, 0xe8e0c8, 0xd8b050, 0x7a8f98], trims: [0xf6f4ec, 0xf0c030, 0x1f3f5a] }]],
+      brick: [[1888, { walls: [0xa85440, 0xc89a68, 0x8a4a3c], trims: [0xf6f4ec, 0x1f4f7a, 0x1f6a60] }], [2100, { walls: [0xc89a68, 0xb89a80, 0x8a7060], trims: [0xf6f4ec, 0x1f4f7a, 0x1f6a60] }]],
+      stone: [[2100, { walls: [0xc8c4b4, 0xa8aca8, 0xd8ccb0], trims: [0x1f4f7a, 0xf6f4ec, 0xb03a2c] }]],
+      metal: [[1888, { walls: [0xf0f0ea, 0x3f7a8a, 0x8a9aa4, 0xc84a38], trims: [0xf0c030, 0x1f3f5a, 0xf6f4ec] }], [2100, { walls: [0xf0f0ea, 0x3f7a8a, 0x8a9aa4, 0x4f6a78], trims: [0xf0c030, 0x1f3f5a, 0xf6f4ec, 0xd23a2c] }]],
+      concrete: [[2100, { walls: [0xe4e2d8, 0xc8ccc8], trims: [0xd23a2c, 0x1f4f7a, 0xf0c030] }]],
+      glass: [[2100, { walls: [0x8fc0cc, 0xa8d0d0], trims: [0xf6f4ec, 0x1f3f5a, 0xd23a2c] }]],
+    },
+    clear: FYP_MARKS.map(([x, z, , kind]) => [x, z, FYP_ROOM[kind]]), rock: true, wide: true, forecourt: [0, 1.1], gardens: true, often: ["anchorpub", "marinershall"],
+  },
   "brick-ironworks": {
     entries: true, founded: 1870, growth: 6.4, tract: 3.7, lots: [5.2, 7], least: 5.4,
     booms: [
@@ -1503,6 +1558,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   foursquare: { set: [1.4, 3.2], floors: 2 }, craftsmanhome: { set: [1.6, 3.4], floors: 2 }, liftedroof: { set: [1.4, 3.2], floors: 2 }, swisscraft: { set: [1.4, 3.2], floors: 2 }, cherrybungalow: { set: [1.6, 3.4], floors: 1 }, boathaus: { set: [1.4, 3.2], floors: 1 }, midcentgarden: { set: [1.8, 3.6], floors: 1 }, baytower: { set: [1.2, 3], floors: 3 }, gardenmodern: { set: [1.2, 3], floors: 2 },
   settlercabin: { set: [1.4, 3.2], floors: 1 }, mosscottage: { set: [1.4, 3.4], floors: 1 }, campcourt: { set: [1.6, 3.6], floors: 1 }, longcabin: { set: [1.6, 3.6], floors: 1 }, treehouse: { set: [1.4, 3.4], floors: 3 }, stiltcabin: { set: [1.4, 3.2], floors: 2 }, domecabin: { set: [1.6, 3.6], floors: 1 }, forestmodern: { set: [1.6, 3.8], floors: 1 }, sodroof: { set: [1.2, 3], floors: 2 },
   dockerhouse: { set: [0.8, 2.4], floors: 2 }, cranemanhouse: { set: [1, 2.8], floors: 2 }, tinhouse: { set: [1.2, 3], floors: 1 }, nissenhouse: { set: [1.4, 3.2], floors: 1 }, concretehouse: { set: [1.2, 3], floors: 2 }, stackhouse: { set: [1.2, 3], floors: 2 }, craneframe: { set: [1.2, 3], floors: 2 }, hangarhouse: { set: [1.4, 3.4], floors: 1 }, painthouse: { set: [1.2, 3], floors: 2 },
+  pilotcottage: { set: [1, 2.6], floors: 1 }, slatehung: { set: [1, 2.6], floors: 2 }, captainbow: { set: [1.2, 3], floors: 2 }, ironverandah: { set: [1.4, 3.2], floors: 2 }, lookouthouse: { set: [1.2, 3], floors: 2 }, bungalowdeck: { set: [1.4, 3.2], floors: 1 }, steamerhouse: { set: [1.4, 3.2], floors: 2 }, slopeterrace: { set: [1.2, 3], floors: 2 }, sailhouse: { set: [1.2, 3], floors: 2 },
   ledgehouse: { set: [1.8, 3.8], floors: 2 }, copperhouse: { set: [1.2, 3], floors: 2 }, gabionhouse: { set: [1.6, 3.4], floors: 1 },
 };
 
