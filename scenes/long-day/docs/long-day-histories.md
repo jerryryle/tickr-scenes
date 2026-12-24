@@ -285,3 +285,18 @@ Millbrook is a New England cotton town on a hill, built of clapboard, granite an
 
 The Green, on top of the hill, has a mix of its own: country stores, granite fronts, meeting houses and hotels, painted white. The streets beside the
 works have dye houses, mills with water wheels, and three-deckers.
+
+## Steelton
+
+Steelton is a company town that builds with what it makes: enamelled panels, rusting plate and bare frames.
+
+| Years | What happened | What it left |
+|---|---|---|
+| 1896 to 1900 | The Company opens the works and houses its foremen in big square houses. | 2 buildings. |
+| 1901 to 1933 | The mills run day and night. Rows with stamped-steel fronts and bungalows ordered from a catalogue fill the streets, and the Company's rule keeps every office at or under the twelve storeys of its own. | 481 buildings. |
+| 1934 to 1945 | The Frame Code of 1934 lets a building show its steel and go higher. Shops turn streamlined, and towers get crowns of steel. | 330 buildings. |
+| 1946 to 1969 | The works' own presses turn out enamelled houses in clear colours, and army huts become homes. | 448 buildings. |
+| 1970 to 1993 | Steel is left to rust, and offices wear their braces outside. | 204 buildings. |
+| 1994 on | Folded, coloured sheet covers houses and shops, and new towers hang their floors from masts. | 265 buildings. |
+
+The streets beside the works have a mix of their own: rolling mills, crane sheds, silos, the workers' bars and company rows.
