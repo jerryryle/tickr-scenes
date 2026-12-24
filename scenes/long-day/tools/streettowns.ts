@@ -9,6 +9,7 @@ import { FOG_AT } from "../src/city-coastal/fogcrest-look.ts";
 import { TPK_MARKS, TPK_ROOM } from "../src/city-coastal/twin-peaks-bay-look.ts";
 import { SCL_BELLS } from "../src/city-coastal/seacliff-look.ts";
 import { CDJ_MARKS, CDJ_ROOM } from "../src/city-mainstreet/cedar-junction-look.ts";
+import { ELM_TOWERS } from "../src/city-mainstreet/elm-grove-look.ts";
 import { DGU_MARKS, DGU_ROOM } from "../src/city-desert/dry-gulch-look.ts";
 import { RRK_SPIRES } from "../src/city-desert/red-rock-look.ts";
 
@@ -251,6 +252,54 @@ export const TOWNS: Record<string, Town> = {
       glass: [[2100, { walls: [0x8fb8c8, 0xa4c4cc], trims: [0xfffaec, 0x35505f, 0xc88a4a] }]],
     },
     clear: SCL_BELLS.map(([x, z]) => [x, z, 4.5]), rock: true, wide: true, forecourt: [0, 1.2], gardens: true, often: ["seataverna", "belfryhall"],
+  },
+  "mainstreet-elm-grove": {
+    entries: true, founded: 1836, growth: 7, tract: 3.4, lots: [8, 13], least: 6.8,
+    plots: { downtown: [12, 19], shops: [7.6, 16], backstreet: [14, 20] }, through: 0.1, widest: 42, slim: 0.4, flats: 1.4, masonry: 0.8,
+    // (The Trustees' Covenant of 1866: brick or stone toward the street, a slate roof over it, and nothing taller than the elms and the chapel but on the college's own quads.)
+    high: (zone, year, core) => zone === "houses" ? 3 : zone === "flats" ? 4 : zone === "shops" ? 3 : zone === "backstreet" ? 3 : Math.round(3 + 4 * core),
+    booms: [
+      { from: 1866, to: 1890, zones: { houses: 0.22, flats: 0.24, shops: 0.28, backstreet: 0.3, downtown: 0.36 }, join: { houses: 0.05, flats: 0.4, shops: 0.22, backstreet: 0.45, downtown: 0.5 } },
+      { from: 1904, to: 1932, zones: { houses: 0.4, flats: 0.5, shops: 0.48, backstreet: 0.24, downtown: 0.5 }, join: { houses: 0.05, flats: 0.6, shops: 0.28, backstreet: 0.45, downtown: 0.6 } },
+      { from: 1946, to: 1972, zones: { houses: 0.3, flats: 0.3, shops: 0.28, backstreet: 0.2, downtown: 0.36 }, join: { houses: 0.05, flats: 0.45, shops: 0.36, backstreet: 0.4, downtown: 0.7 } },
+      { from: 1990, to: 2023, zones: { houses: 0.15, flats: 0.26, shops: 0.24, backstreet: 0.24, downtown: 0.28 }, join: { houses: 0.05, flats: 0.5, shops: 0.36, backstreet: 0.4, downtown: 0.7 } },
+    ],
+    rows: 0.012, lone: 0.8,
+    mix: {
+      houses: { foundercape: 9, porticohouse: 9, deanvilla: 11, queensporch: 11, tudorhouse: 14, professorbungalow: 13, colonialbrick: 8, facultymodern: 11, atriumhouse: 11 },
+      flats: { porticohouse: 3, deanvilla: 4, queensporch: 4, tudorhouse: 3, colonialbrick: 3, atriumhouse: 4, frathouse: 11, collegeflats: 11, dormblocks: 12 },
+      shops: { bookrow: 11, gothicshop: 13, varsityfront: 11, coffeegable: 9, campusarcade: 9, pavilionshop: 11, librarycafe: 12, alumnitavern: 5, classicbank: 5, collegehall: 2.5, glassforum: 2, campushall: 2, pressworks: 3, labshed: 4, makerworks: 4 },
+      backstreet: { pressworks: 9, labshed: 9, makerworks: 9, bookrow: 2 },
+      downtown: { bookrow: 2, gothicshop: 3, collegehall: 12, quadhotel: 16, classicbank: 6, sciencetower: 16, glassforum: 12, campushall: 2 },
+    },
+    empty: { houses: ["yard", 0.06], flats: ["yard", 0.04], shops: ["yard", 0.03], backstreet: ["yard", 0.05], downtown: ["yard", 0.03] },
+    beside: { near: 0.25, part: { shops: 0.4, houses: 0.25 }, mix: { pressworks: 8, labshed: 8, makerworks: 8 }, homes: { foundercape: 6, professorbungalow: 8, colonialbrick: 5 } },
+    // (The Seminary Yard, the first streets by the seminary's farm: its painted brick and boards stood before the Trustees' Covenant, which binds new walls only. Its own charter has kept it since.)
+    quarter: {
+      at: (x, z) => x > 260 && x < 430 && z > 195 && z < 425, part: { shops: 0.94, houses: 0.96 }, spare: 0.12, plots: [9, 18],
+      mix: { bookrow: 12, alumnitavern: 9, campushall: 5, coffeegable: 3, pressworks: 4 },
+      homes: { foundercape: 13, porticohouse: 11, deanvilla: 3 },
+      high: (zone) => zone === "houses" ? 2 : 3,
+      paints: {
+        brick: [[2100, { walls: [0xe6cfa0, 0xd99e80, 0xc9886a, 0xe8dcc0, 0xb9a47c], trims: [0x2f4a3c, 0xf6f1e2, 0x4a3428, 0x2f3a45] }]],
+        wood: [[2100, { walls: [0xe6cc88, 0xb4c0a4, 0xd8a888, 0xe8dcc0, 0xa8b4b4], trims: [0x2f4a3c, 0xf6f1e2, 0x4a3428] }]],
+        stone: [[2100, { walls: [0xc9b48e, 0xb8a888, 0xd8c8a4], trims: [0x2f4a3c, 0xf6f1e2, 0x4a3428] }]],
+      },
+    },
+    accents: [0x8c1f30, 0xe3b23c, 0x1f5a44, 0x2f4468, 0xf0ead8, 0x7a5236, 0x4a6a7a, 0xb85a3e],
+    trades: { hotel: "quadhotel", bigBox: "pavilionshop", bar: "alumnitavern", sportsBar: "alumnitavern", restaurant: "coffeegable", diner: "coffeegable", iceCream: "coffeegable", cornerStore: "bookrow", gym: "varsityfront", hardware: "bookrow", autoShop: "pavilionshop", dealership: "pavilionshop", laundromat: "campusarcade", electronicsStore: "librarycafe", grocery: "pavilionshop", arcade: "varsityfront", theater: "varsityfront", concertHall: "campushall", school: "campushall", library: "campushall", hospital: "campushall", bank: "classicbank" },
+    // (Cedar shingles before the Covenant, and slate after it.)
+    roofs: [[1866, [0x6a4a40, 0x7a5a46, 0x5a4c44]], [1945, [0x4a5868, 0x5a5654, 0x56687a]], [2100, [0x3c4a5a, 0x6b6a66, 0x5a6a5c]]],
+    paints: {
+      brick: [[1945, { walls: [0xa8482f, 0x9c4430, 0xb85a3e, 0x8c3b2a, 0xc0805c], trims: [0xf0ead8, 0xd8cdb4, 0x1f5a44, 0x2f3a45] }], [2100, { walls: [0x9a4a38, 0xb06a50, 0x7a3f34, 0xc89a7a, 0x8a6a5c], trims: [0xf0ead8, 0x2b3038, 0x8c1f30, 0xe3b23c] }]],
+      stone: [[2100, { walls: [0xd8cdb4, 0xc9b48e, 0xb8b0a0, 0xa8a49a], trims: [0xf4eee0, 0x8c1f30, 0x3c4a5a] }]],
+      wood: [[2100, { walls: [0xf0e8d4, 0x7d9078, 0xd9c08a, 0x8a5a4a, 0x9ab0bc, 0xfaf6ec], trims: [0xfaf6ec, 0x1f5a44, 0x5a2a30, 0x2f3a45] }]],
+      stucco: [[2100, { walls: [0xf0e4c8, 0xe0cca0, 0xd8c4b0], trims: [0x4a3428, 0x5a2a30, 0x2f4a3c] }]],
+      concrete: [[2100, { walls: [0xd0c8b8, 0xb8b0a4], trims: [0x8c1f30, 0xf0ead8, 0x3c4a5a] }]],
+      metal: [[2100, { walls: [0x6a7a80, 0x8a4438, 0x4a5a5c, 0xb0a890], trims: [0xf0ead8, 0x2b3038, 0xe3b23c] }]],
+      glass: [[2100, { walls: [0x8fa8b0, 0xa0b4b0], trims: [0x2b3038, 0x8c1f30, 0xf0ead8] }]],
+    },
+    clear: ELM_TOWERS.map(([x, z]) => [x, z, 7]), rock: true, wide: true, forecourt: [0, 1.4], gardens: true,
   },
   "coastal-bayview": {
     founded: 1874, growth: 6.6, tract: 4.3, lots: [5.9, 7.7], least: 6.4,
@@ -1092,6 +1141,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   merchantcasa: { set: [0.8, 2.4], floors: 2 }, tinlookout: { set: [0.8, 2.4], floors: 2 }, balconyhouse: { set: [1, 2.6], floors: 2 }, tilefront: { set: [0.6, 2], floors: 2 }, keelhouse: { set: [1, 2.6], floors: 2 }, stairhouse: { set: [1, 2.8], floors: 2 }, terracebox: { set: [1.2, 3], floors: 2 }, colourbox: { set: [0.8, 2.6], floors: 2 }, lanternloft: { set: [0.8, 2.6], floors: 2 },
   cubehouse: { set: [0.8, 2.6], floors: 1 }, vaulthouse: { set: [0.8, 2.6], floors: 1 }, captaincasa: { set: [1, 2.6], floors: 2 }, dovecotehouse: { set: [1, 2.6], floors: 2 }, millhouse: { set: [1, 2.8], floors: 2 }, domevilla: { set: [1, 2.8], floors: 2 }, stonetower: { set: [1, 2.6], floors: 2 }, whitemodern: { set: [1.2, 3], floors: 2 }, cliffglass: { set: [1.2, 3], floors: 1 },
   logcabin: { set: [1.4, 3.2], floors: 1 }, stationhouse: { set: [1.2, 3], floors: 2 }, depotcottage: { set: [1.4, 3.2], floors: 1 }, sawyervilla: { set: [1.4, 3.2], floors: 2 }, carhouse: { set: [1.6, 3.6], floors: 1 }, lookoutcabin: { set: [1.4, 3.2], floors: 2 }, shakeranch: { set: [1.8, 3.8], floors: 1 }, polehouse: { set: [1.4, 3.2], floors: 2 }, cedarbox: { set: [1.2, 3], floors: 2 },
+  foundercape: { set: [1.6, 3.4], floors: 1 }, porticohouse: { set: [1.8, 3.8], floors: 2 }, deanvilla: { set: [1.6, 3.4], floors: 2 }, queensporch: { set: [1.6, 3.4], floors: 2 }, tudorhouse: { set: [1.8, 3.6], floors: 2 }, professorbungalow: { set: [1.6, 3.4], floors: 1 }, colonialbrick: { set: [1.8, 3.8], floors: 2 }, facultymodern: { set: [2, 4], floors: 1 }, atriumhouse: { set: [1.4, 3.2], floors: 2 },
   ledgehouse: { set: [1.8, 3.8], floors: 2 }, copperhouse: { set: [1.2, 3], floors: 2 }, gabionhouse: { set: [1.6, 3.4], floors: 1 },
 };
 

@@ -1,11 +1,16 @@
 // Elm Grove's dressing script (make dress CITY=mainstreet-elm-grove): what it puts on the streets and blocks of
 // its stock files. tools/dress/kit.ts has what it is written with.
+import { dresser } from "./kit.ts";   // (First, so that the drawing files load in the scene's own order.)
+import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
 import { BLOCK } from "../../src/grid.ts";
 import { frameApply } from "../../src/placed.ts";
-import { dresser } from "./kit.ts";
-import { ELM_LAWNS, ELM_TOWERS } from "../../src/city-mainstreet/elm-grove-dress.ts";   // (after the kit, whose modules it is one of)
+import { ELM_TOWERS } from "../../src/city-mainstreet/elm-grove-look.ts";
+import { ELM_LAWNS } from "../../src/city-mainstreet/elm-grove-dress.ts";   // (after the kit, whose modules it is one of)
 
 const D = await dresser("mainstreet-elm-grove"), G = D.G;
+// The buildings of the streets' history go up first. make streets ARGS=mainstreet-elm-grove comes after this: it puts up the same ones and hangs their signs.
+for (const b of D.blocks) if (streetBlock(D.plan, b.b, b.recipes)) b.recipes = [...b.recipes.filter((r) => !hyClears(D.plan, b.b, r)), ...historyOf(D.plan, b.b).map((r) => ({ at: [Math.floor(b.x / BLOCK) * BLOCK, Math.floor(b.z / BLOCK) * BLOCK, 0] as [number, number, number], ...r }))];
+D.rebuilt();
 
 // ---- the elms -------------------------------------------------------------------------------------
 // How far past a trunk, away from the road, a crown may reach: short of whatever stands as high as it.
@@ -37,11 +42,20 @@ D.edit((r, { street }) => {
   were.push([street.id, s, n]);
   return false;
 });
-for (const [id, s, n] of were) elm(id, s, n, tunnel.has(id));
 D.clear(0, 0, 1);   // (It gathers the doors and the crews' work areas.)
 const { doors, areas } = D as any as { doors: { x: number; z: number; nx: number; nz: number; half: number }[]; areas: { zones: { face: number; lo: number; hi: number }[] } };
 // Whether a place `s` along street `id` is by a stop, where a camera at the far kerb looks at the truck.
 const byStop = (id: number, s: number) => areas.zones.some((Z) => Z.face >> 1 === id && s > Math.min(Z.lo, Z.hi) - 12 && s < Math.max(Z.lo, Z.hi) + 12);
+// One whose place is before a door or in a crew's work area now stands at the nearest clear place within 12 m, 9 m or more from the next, or goes.
+for (const [id, s, n] of were) {
+  const st = G.streets[id], sg = Math.sign(n), at = Array.from({ length: 49 }, (_, k) => s + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.5).find((u) => {
+    const [x, z] = D.onStreet(id, u, n);
+    return u > 1 && u < st.len - 1 && !byCorner(id, u) && D.clear(x, z, 0.45) && !(elms.get(id) ?? []).some(([v, q]) => q === sg && Math.abs(v - u) < 9);
+  });
+  if (at === undefined) continue;
+  const [x, z] = D.onStreet(id, at, n);
+  D.stand(x, z, 0.45); elm(id, at, n, tunnel.has(id));
+}
 // More stand between them on the tunnel streets, about 14 m apart and away from the stops.
 for (const id of tunnel) {
   const st = G.streets[id], n = st.half - st.kerb + 0.75;
@@ -63,6 +77,8 @@ D.busiest(90).forEach(([st], i) => {
 const apart = (l: [number, number][], x: number, z: number, r: number) => !l.some(([p, q]) => Math.hypot(p - x, q - z) < r) && l.push([x, z]) > 0;
 let c = 0;
 const owls: [number, number][] = [], kiosks: [number, number][] = [], racks: [number, number][] = [];
+// (`make streets` moves a shop's door to here afterwards.)
+const NO_RACK = [287, -173.5];
 const near = new Set(D.busiest(420).map(([st]) => st.id));
 for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(b.id)) {
   if (!near.has(f >> 1)) continue;
@@ -70,7 +86,7 @@ for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(
   for (const [x, z, rot] of D.kerbSpots(f, { r: 0.95, out: 1, max: 1 })) if (apart(owls, x, z, 90)) D.addToBlock(b.id, "elmOwl", [x, z, rot + 0.3], { c: c++ % 10 });
   if (b.district !== "residential" || b.facility === "school") {
     if (D.rand(f, 3) < 0.5) { for (const [x, z, rot] of D.kerbSpots(f, { r: 1, out: 1.05, max: 1 })) if (!owls.some(([p, q]) => Math.hypot(p - x, q - z) < 25) && apart(kiosks, x, z, 90)) D.addToBlock(b.id, "elmKiosk", [x, z, rot]); }
-    else for (const [x, z, rot] of D.kerbSpots(f, { r: 1.3, out: 1.35, max: 1 })) if (apart(racks, x, z, 50)) D.addToBlock(b.id, "elmRack", [x, z, rot], { n: 3 });
+    else for (const [x, z, rot] of D.kerbSpots(f, { r: 1.3, out: 1.35, max: 1 })) if (Math.hypot(x - NO_RACK[0], z - NO_RACK[1]) > 4 && apart(racks, x, z, 50)) D.addToBlock(b.id, "elmRack", [x, z, rot], { n: 3 });
   }
 }
 

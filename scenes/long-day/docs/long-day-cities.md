@@ -1007,15 +1007,22 @@ Elm Grove is a college town of red brick, pale stone and slate under tall elms, 
 college's maroon and gold. Trim, streetlights and elms carry the look, and the college's towers stand out over the roofs.
 
 1. The stock street trees are elms (`elmTree`), and more stand between them on the streets the truck
-   uses most, so that the two rows make an avenue. A crown stays 5.3 m or more from the street's
+   uses most, so that the two rows make an avenue. An elm that would stand before a door or in a crew's
+   way moves up to 12 m along its street, and is left out where there is no room. A crown stays 5.3 m or more from the street's
    centre line, which leaves the high camera a clear slot between the rows. The script shortens a
    crown that would meet a building. Within 4.5 m of a corner the stock tree
    stays as it is, since a camera over a junction would look down on an elm's wide crown. No elm is
    added within 12 m of a stop, where a camera at the kerb would look past its trunk. Two park trees
    in the way of the band are left out. Under snow an elm is bare, with snow on its twigs and along the pavement's two edges.
-2. The trim gives shops and halls brick gables, stone copings, pennants and cupolas. It gives houses
-   porches or tall white columns. It is all in the solid batch, since a waving flag would add a draw
-   call to each chunk that has no signals.
+2. The houses, shops, offices and halls come from the city's history (`docs/histories/elm-grove.md`, and
+   "Streets with a history"). `src/streetcollegehouses.ts` draws its houses and flats,
+   `src/streetcollegeshops.ts` its shops and works, and `src/streetcollegetowers.ts` its halls, hotels and
+   offices, with the pieces they share in `src/streetcollege.ts`. The Seminary Yard, a quarter about Elm Ave
+   and Walnut Ave, has walls in pale paint and boards. `tools/streetledges.ts` hangs the signs
+   (`elmFront`): painted boards, hanging signs with one of twelve emblems, and Gothic lanterns by doors.
+   The trim gives the plain works, docks and warehouses brick piers, stone bands and one of six roofs,
+   chosen so that two side by side differ. It is all in the solid batch, since a waving flag would add a
+   draw call to each chunk that has no signals.
 3. Posters and banners hang here and there on the walls of shops and works (`elmWall`), clear of the
    doors. Each is 20 m or more from the next, and none of the same kind is within 50 m. A dock has the
    college's name, lanterns and banners at the doors its trucks use (`elmDock`). Stars lie in the
@@ -1224,7 +1231,7 @@ come to about 6k triangles a block.
 
 ### Streets with a history
 
-The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff and Cedar Junction are built from the history of each street, so
+The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction and Elm Grove are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
@@ -1238,7 +1245,7 @@ on the streets.
    `src/streetmillhouses.ts`, `src/streetmilltown.ts`, `src/streetrows.ts`, `src/streetavenues.ts`,
    `src/streettowers.ts`, `src/streetlantern.ts`, `src/streetuptown.ts`, `src/streetrailrows.ts`,
    `src/streetfreight.ts`, `src/streetterminal.ts`, `src/streetdecohouses.ts`, `src/streetdecoshops.ts`,
-   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts`, `src/streetroadtowers.ts`, `src/streetrockhouses.ts`, `src/streetrockshops.ts`, `src/streetrocktowers.ts`, `src/streetsilverhouses.ts`, `src/streetsilvershops.ts`, `src/streetsilvertowers.ts`, `src/streetclayhouses.ts`, `src/streetclayshops.ts`, `src/streetclaytowers.ts`, `src/streetforgehouses.ts`, `src/streetforgeshops.ts`, `src/streetforgetowers.ts`, `src/streetspindlehouses.ts`, `src/streetspindleshops.ts`, `src/streetspindletowers.ts`, `src/streetspindlehill.ts`, `src/streetgirderhouses.ts`, `src/streetgirdershops.ts`, `src/streetgirdertowers.ts`, `src/streetshinglehouses.ts`, `src/streetshingleshops.ts`, `src/streetshingletowers.ts`, `src/streetharvesthouses.ts`, `src/streetharvestshops.ts`, `src/streetharvesttowers.ts`, `src/streetcablehouses.ts`, `src/streetcableshops.ts`, `src/streetcabletowers.ts`, `src/streetwhitehouses.ts`, `src/streetwhiteshops.ts`, `src/streetwhitetowers.ts`, `src/streetlog.ts`, `src/streetloghouses.ts`, `src/streetlogshops.ts`, `src/streetlogtowers.ts` and `src/streetloghill.ts` draw them, and each lists the years, sizes
+   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts`, `src/streetroadtowers.ts`, `src/streetrockhouses.ts`, `src/streetrockshops.ts`, `src/streetrocktowers.ts`, `src/streetsilverhouses.ts`, `src/streetsilvershops.ts`, `src/streetsilvertowers.ts`, `src/streetclayhouses.ts`, `src/streetclayshops.ts`, `src/streetclaytowers.ts`, `src/streetforgehouses.ts`, `src/streetforgeshops.ts`, `src/streetforgetowers.ts`, `src/streetspindlehouses.ts`, `src/streetspindleshops.ts`, `src/streetspindletowers.ts`, `src/streetspindlehill.ts`, `src/streetgirderhouses.ts`, `src/streetgirdershops.ts`, `src/streetgirdertowers.ts`, `src/streetshinglehouses.ts`, `src/streetshingleshops.ts`, `src/streetshingletowers.ts`, `src/streetharvesthouses.ts`, `src/streetharvestshops.ts`, `src/streetharvesttowers.ts`, `src/streetcablehouses.ts`, `src/streetcableshops.ts`, `src/streetcabletowers.ts`, `src/streetwhitehouses.ts`, `src/streetwhiteshops.ts`, `src/streetwhitetowers.ts`, `src/streetlog.ts`, `src/streetloghouses.ts`, `src/streetlogshops.ts`, `src/streetlogtowers.ts`, `src/streetcollege.ts`, `src/streetcollegehouses.ts`, `src/streetcollegeshops.ts`, `src/streetcollegetowers.ts` and `src/streetloghill.ts` draw them, and each lists the years, sizes
    and materials the type admits (`BuildingType`).
 3. **The town.** `TOWNS` in `tools/streettowns.ts` holds what is particular to a city: when it was
    founded, its fire, its booms, how rare its matching rows are, the types each zone admits and its
@@ -1253,7 +1260,7 @@ on the streets.
 4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
    belongs to one type (`Town.piece`), which is placed again, and the kinds that went with the old buildings (`Town.gone`). Ironworks' iron canopy stands on the
    cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
-   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff and Cedar Junction put up the history's
+   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction and Elm Grove put up the history's
    buildings first, so that what stands on the streets is placed among them, and `make streets` then builds the same ones and
    hangs the signs (`Town.signs`, `Town.clocks`, `Town.rays`, `Town.leaves`, `Town.palms`, `Town.springs`, `Town.neon`, `Town.rock`).
 5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its

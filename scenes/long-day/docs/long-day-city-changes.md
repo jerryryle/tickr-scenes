@@ -25,7 +25,7 @@ Falls, Steelton, Fogcrest, Golden Hollow and Twin Peaks Bay. Each needs a place 
 
 These cities have a quarter with buildings of its own, and each boom still rebuilds it as heavily as the streets round it: Brickport,
 Millbrook, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock and Dry
-Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour and Cedar Junction's Old Junction set it. A quarter
+Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour, Cedar Junction's Old Junction and Elm Grove's Seminary Yard set it. A quarter
 that is a later development, such as Grand Central's Terminal City or Sun Mesa's Strip, may need no protection.
 
 ## City by city
@@ -240,3 +240,14 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
    a block with no other block within 1.6 blocks as one beside the works, and most of this town's blocks are that far
    apart. The change would be to ask for at least one neighbour there. It could change the finished cities that set
    `beside`, so each would have to be looked at again.
+
+### Elm Grove
+
+1. **Which lots carry the Covenant.** The history says that boards and plaster stand on land the college never owned. The
+   code draws each building's material from what its type admits, wherever it stands. Showing the farmers' strips would
+   need a material by place in `tools/streethistory.ts`.
+2. **Halls of seven storeys.** The quads allow seven storeys in the middle, and the tallest that stand have six. A
+   larger share of `sciencetower` and `glassforum` in the `downtown` mix would show more tall ones.
+3. **The oldest years.** The seminary opened in 1836 and the oldest building that stands is of 1847, because
+   `tools/streethistory.ts` counts a block's first year from its distance to a quad. A block that starts at the
+   founding would need a year of its own.

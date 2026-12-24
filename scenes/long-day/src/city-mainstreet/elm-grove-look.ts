@@ -36,4 +36,11 @@ export const ELM_FIELDS: Record<string, string[]> = {
   elmDock: ["L"],                                // the posters, banners and lanterns of a dock (its layout)
   elmPost: [], elmBed: ["r"],   // a campus lamp, a flower bed
   elmGate: [],                                   // a brick gate pier
+  elmFront: ["w", "p"],     // what hangs on a building of w m of front: seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
 };
+// How many emblems its shops' signs have, and the colours of their boards.
+export const ELM_SIGNS = 12, ELM_BOARDS = [0x8c1f30, 0x1f5a44, 0xf0ead8, 0x2f4468, 0xe3b23c, 0x3a2a24];
+// Its towers: x, z, the way each faces and its kind.
+export const ELM_TOWERS: [number, number, number, number][] = [
+  [280, -520, 0.17, 0], [134.2, -77.2, 1.46, 1], [149.3, -696.4, 0, 2], [195.8, -486.1, 1.47, 0], [503.8, -613.1, 1.52, 1], [-359.8, -404.1, -1.53, 2], [-13.3, 361.6, 2.42, 0], [-192, -488, -1.65, 1], [271.2, -203.1, 1.21, 2], [-157.4, -187.9, 1.39, 0],
+];

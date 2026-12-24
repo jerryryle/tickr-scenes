@@ -54,3 +54,4 @@ A lot passes through the same steps in every city.
 19. [Twin Peaks Bay](histories/twin-peaks-bay.md). Twin Peaks Bay is a port that climbed two peaks by cable and painted itself with what the ships left over.
 20. [Seacliff](histories/seacliff.md). Seacliff is a whitewashed fishing town on a headland, built under its lighthouse in lime, stone and sea glass.
 21. [Cedar Junction](histories/cedar-junction.md). Cedar Junction is a timber town where two railways crossed between two hills, and its height is set by what a fire lookout has to see.
+22. [Elm Grove](histories/elm-grove.md). Elm Grove is a college town of red brick, pale stone and slate, kept below the crowns of its elms by a promise written into its deeds.

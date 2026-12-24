@@ -182,6 +182,10 @@ else {
       if (!mv) { dropLines.add(li); gone++; continue; }
       // (In the row's own frame, [x, z, turn] or none: the world shift turned back into it, placed.ts frameApply.)
       const row = JSON.parse(clines[li].replace(/,\s*$/, "")) as unknown[], k = row[0] === "lamp" || row[0] === "bunting" ? [3, 4, 5, 6] : [3, 4];
+      if (row[0] === "elmTree") {   // (An elm's row has no x and z of its own: its frame moves, in the world.)
+        const at = row[1] as number[]; at[0] = Math.round((at[0] + mv.dx) * 100) / 100; at[1] = Math.round((at[1] + mv.dz) * 100) / 100;
+        clines[li] = `      ${JSON.stringify(row).replace(/,/g, ", ")},`; moved++; continue;
+      }
       const rot = Array.isArray(row[1]) ? (row[1] as number[])[2] : 0, c = Math.cos(rot), sn = Math.sin(rot);
       const lx = c * mv.dx - sn * mv.dz, lz = sn * mv.dx + c * mv.dz;
       for (const j of k) row[j] = Math.round(((row[j] as number) + (j % 2 ? lx : lz)) * 100) / 100;
