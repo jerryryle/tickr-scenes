@@ -10,8 +10,14 @@ import type { DockLayout, StandLayout } from "../../src/facilities.ts";
 import { frameApply } from "../../src/placed.ts";
 import { frontPt } from "../../src/shapes.ts";
 import { GRY_ON } from "../../src/city-port/gray-haven-art.ts";
+import { BLOCK } from "../../src/grid.ts";
+import { historyOf, streetBlock } from "../streethistory.ts";
 
 const D = await dresser("port-gray-haven"), G = D.G, cm = (v: number) => Math.round(v * 100) / 100;
+// The buildings of the streets' history go up first, so that what stands on the streets is placed among them. make streets ARGS=port-gray-haven
+// comes after this: it puts up the same ones and hangs their signs.
+for (const b of D.blocks) if (streetBlock(D.plan, b.b, b.recipes)) b.recipes = [...historyOf(D.plan, b.b).map((r) => ({ at: [Math.floor(b.x / BLOCK) * BLOCK, Math.floor(b.z / BLOCK) * BLOCK, 0] as [number, number, number], ...r })), ...b.recipes.filter((r) => r.k === "bladeSigns")];
+D.rebuilt();
 
 // ---- the districts ------------------------------------------------------------------------------
 // Whalebone Walk is an avenue of ribs on the six blocks in a row, open to the sky, that the truck most often has
@@ -51,26 +57,21 @@ const gryTall: [number, number, number][] = [];   // what stands on the ground h
 }
 
 // ---- the walls ----------------------------------------------------------------------------------
-// Most walls are plain. A house has white boards, a shop's front has a lit band, and some have one picture: every
-// other shop, on its front, and one works in three, on its widest wall in sight. Each picture is the one whose like
-// is farthest away.
-interface GryBox { x0: number; z0: number; x1: number; z1: number; at: Place; block: number; use: number; front: number; top: number; skip: number[]; face: (x: number, z: number) => boolean }
+// Most walls are plain. One works in three has one picture, on its widest wall in sight. Each picture is the one whose
+// like is farthest away.
+interface GryBox { x0: number; z0: number; x1: number; z1: number; at: Place; block: number; use: number; top: number; skip: number[]; face: (x: number, z: number) => boolean }
 const gryBoxes: GryBox[] = [], grySides = [[0, 1], [1, 0], [0, -1], [-1, 0]];
-const gryBox = (rect: number[], at: Place, block: number, use: number, front: number, top: number, skip: number[] = []) => {
+const gryBox = (rect: number[], at: Place, block: number, use: number, top: number, skip: number[] = []) => {
   const inv = (x: number, z: number): [number, number] => { const dx = x - at[0], dz = z - at[1], c = Math.cos(at[2]), s = Math.sin(at[2]); return [c * dx - s * dz, s * dx + c * dz]; };
   const [x0, z0, x1, z1] = rect;
-  gryBoxes.push({ x0, z0, x1, z1, at, block, use, front, top, skip, face: (x, z) => { const [a, c] = inv(x, z); return a > x0 - 0.05 && a < x1 + 0.05 && c > z0 - 0.05 && c < z1 + 0.05; } });
+  gryBoxes.push({ x0, z0, x1, z1, at, block, use, top, skip, face: (x, z) => { const [a, c] = inv(x, z); return a > x0 - 0.05 && a < x1 + 0.05 && c > z0 - 0.05 && c < z1 + 0.05; } });
 };
 const GRY_SIDE = [2, 0, 3, 1];   // (a block's side as a rectangle's: citykit.ts FACE_OF)
 for (const b of D.blocks) for (const r of b.recipes) {
   const at = r.at as Place, rect = r.rect as number[];
-  if (r.k === "shop") gryBox(rect, at, b.id, 0, r.side as number, 4.35 + 3.4 * ((r.floors as number) - 1));
-  else if (r.k === "house") gryBox(rect, at, b.id, 1, r.front as number, 3 * (r.floors as number) + 0.15);
-  else if (r.k === "court") gryBox(rect, at, b.id, 3, r.side as number, 6);
-  else if (r.k === "podiumTower") gryBox(rect, at, b.id, 3, r.front as number, 6);
-  else if (r.k === "warehouse") { gryBox(rect, at, b.id, 2, -1, r.height as number, [r.yardSide as number]); const A = r.annex as { rect: number[]; side: number } | undefined; if (A) gryBox(A.rect, at, b.id, 3, A.side, 6.7); }
-  else if (r.k === "dock") { const L = r.L as DockLayout, q = frontRect(L.side, L.a0, L.a1, L.wall, 39.5); gryBox([q.x0, q.z0, q.x1, q.z1], at, b.id, 2, -1, D.roof(b.id)?.y ?? 6, [GRY_SIDE[L.side]]); }
-  else if (r.k === "garage") gryBox([18, 18, 60, 60], at, b.id, 9, -1, 9, [0, 1, 2, 3]);
+  if (r.k === "warehouse") { gryBox(rect, at, b.id, 2, r.height as number, [r.yardSide as number]); const A = r.annex as { rect: number[]; side: number } | undefined; if (A) gryBox(A.rect, at, b.id, 3, 6.7); }
+  else if (r.k === "dock") { const L = r.L as DockLayout, q = frontRect(L.side, L.a0, L.a1, L.wall, 39.5); gryBox([q.x0, q.z0, q.x1, q.z1], at, b.id, 2, D.roof(b.id)?.y ?? 6, [GRY_SIDE[L.side]]); }
+  else if (r.k === "garage") gryBox([18, 18, 60, 60], at, b.id, 9, 9, [0, 1, 2, 3]);
 }
 const gryIn = new Map<number, GryBox[]>();
 for (const q of gryBoxes) gryIn.set(q.block, [...(gryIn.get(q.block) ?? []), q]);
@@ -85,12 +86,12 @@ const gryTurn = new Map<number, number>();   // (each dock's picture: its drawer
 for (const b of D.blocks) if (b.recipes.some((r) => r.k === "dock")) gryTurn.set(b.id, gryKind(b.x, b.z));
 let gryPics = 0, gryWalls = 0;
 D.cap = 15_000;
-let gryShop = 0, gryWork = 0;
+let gryWork = 0;
 for (const q of gryBoxes) {
   if (q.use === 3 || q.use === 9 || D.blocks.some((b) => b.id === q.block && q.use === 2 && gryTurn.has(b.id))) continue;
   const b = D.blocks.find((e) => e.id === q.block)!, doors = kerbDoors(D.plan, b.b.kx, b.b.kz).filter((d) => !!d), hung: { wide: number; put: () => void }[] = [];
   for (let side = 0; side < 4; side++) {
-    if (q.skip.includes(side) || (q.use === 0 && side !== q.front)) continue;
+    if (q.skip.includes(side)) continue;
     const [lx, lz] = grySides[side], along = side % 2 ? q.z1 - q.z0 : q.x1 - q.x0, mid = [lx ? (lx > 0 ? q.x1 : q.x0) : (q.x0 + q.x1) / 2, lz ? (lz > 0 ? q.z1 : q.z0) : (q.z0 + q.z1) / 2];
     const [x, z] = frameApply({ ox: q.at[0], oz: q.at[1], rot: q.at[2] }, mid[0], mid[1]), rot = q.at[2] + Math.atan2(-lx, -lz), f = { ox: x, oz: z, rot }, P = (u: number, o: number) => frameApply(f, u, -o);
     const others = (gryIn.get(q.block) ?? []).filter((e) => e !== q), shut = (u: number, o: number) => { const [a, c] = P(u, o); return others.some((e) => e.face(a, c)); };
@@ -100,10 +101,8 @@ for (const q of gryBoxes) {
     // The place for a picture w wide that is nearest the wall's middle, clear of its doors.
     const spot = (w: number) => { const l: number[] = []; for (let u = -along / 2 + w / 2 + 0.6; u <= along / 2 - w / 2 - 0.6; u += 0.4) if (!gaps.some(([a, h]) => Math.abs(a - u) < h + w / 2 + 0.15) && ![-w / 2, 0, w / 2].some((e) => shut(u + e, 0.4)) && open(u)) l.push(u); return l.sort((p, r) => Math.abs(p) - Math.abs(r))[0]; };
     const hang = (w: number, y: number) => { const u = spot(w); if (u === undefined) return []; const [a, c] = P(u, 0), k = gryKind(a, c); gryPics++; return [[cm(u), k, GRY_ON[k][0], cm(w), y]]; };
-    const add = (use: number, pics: number[][]) => { D.addToBlock(q.block, "gryWall", [x, z, rot], { w: cm(along), top: cm(q.top), use, pics, v: Math.floor(D.rand(x, z, 7) * 400) }); gryWalls++; };
-    if (q.use === 1) add(1, []);
-    else if (q.use === 0) { const roofed = along > 5.5 && Math.floor(D.rand(x, z, 7) * 400) % 4 !== 3 && D.topAt(...P(0, -1.2)) <= q.top + 0.8; add(roofed ? 0 : 4, gryShop++ % 2 ? [] : hang(2.4, 1.9)); }
-    else { const w = Math.min(4.6, (q.top - 1.6) / 0.95); if (w > 2.4 && spot(w) !== undefined) hung.push({ wide: along, put: () => add(2, hang(w, cm(0.9 + w * 0.44))) }); }
+    const w = Math.min(4.6, (q.top - 1.6) / 0.95);
+    if (w > 2.4 && spot(w) !== undefined) hung.push({ wide: along, put: () => { D.addToBlock(q.block, "gryWall", [x, z, rot], { pics: hang(w, cm(0.9 + w * 0.44)) }); gryWalls++; } });
   }
   if (hung.length && gryWork++ % 3 === 0) hung.sort((p, r) => r.wide - p.wide)[0].put();
 }
@@ -112,7 +111,7 @@ for (const q of gryBoxes) {
 const gryHang = (block: number, at: Place, side: number, a: number, n: number, da: number, dn: number, off: number, w: number, y: number) => {
   const [x0, z0] = frontPt(side, a, n), [x1, z1] = frontPt(side, a + da, n + dn), lx = x1 - x0, lz = z1 - z0;
   const [x, z] = frameApply({ ox: at[0], oz: at[1], rot: at[2] }, x0 + lx * off, z0 + lz * off), k = gryKind(x, z); gryPics++;
-  D.addToBlock(block, "gryWall", [cm(x), cm(z), at[2] + Math.atan2(-lx, -lz)], { w: cm(w), top: 3, use: 2, pics: [[0, k, GRY_ON[k][0], cm(w), y]], v: 0 });
+  D.addToBlock(block, "gryWall", [cm(x), cm(z), at[2] + Math.atan2(-lx, -lz)], { pics: [[0, k, GRY_ON[k][0], cm(w), y]] });
 };
 let gryStands = 0;
 for (const b of D.blocks) for (const r of [...b.recipes]) {
@@ -164,7 +163,7 @@ for (const q of gryPiers) {
   const st = D.streetNear(q.x, q.z), [s, n] = G.toStreet(st.id, q.x, q.z);
   if (gryArea(st.id) !== "under" || Math.abs(n) > 9 || gryPier++ % 8) continue;
   const p = G.streetPt(st.id, s, 0), l = Math.hypot(p.x - q.x, p.z - q.z), dx = (q.z - p.z) / l, dz = (p.x - q.x) / l, x = q.x + dx * 0.56, z = q.z + dz * 0.56, k = gryKind(x, z);
-  D.addToStreet(st.id, "gryWall", [cm(x), cm(z), Math.atan2(-dx, -dz)], { w: 1.2, top: 3, use: 2, pics: [[0, k, GRY_ON[k][0], 1.2, 2.25]], v: 0 }); gryPics++;
+  D.addToStreet(st.id, "gryWall", [cm(x), cm(z), Math.atan2(-dx, -dz)], { pics: [[0, k, GRY_ON[k][0], 1.2, 2.25]] }); gryPics++;
 }
 
 // ---- the pavements and the ground behind them ----------------------------------------------------
@@ -212,15 +211,6 @@ for (const b of D.blocks.filter((q) => q.b.inCity && !q.b.water)) for (const f o
   }
 }
 
-// One house door in four has a lifebuoy over it or an oar on either side, and one in three, all of them others, has a lantern.
-let gryPorches = 0;
-for (const b of D.blocks) for (const d of b.b.inCity && !b.b.water ? kerbDoors(D.plan, b.b.kx, b.b.kz) : []) {
-  if (!d || !gryBoxes.some((q) => q.use === 1 && q.block === b.id && q.face(d.x - d.nx * 0.04, d.z - d.nz * 0.04))) continue;
-  if ([2, 5, 7, 10].includes(gryPorches % 12)) D.addToBlock(b.id, "gryLantern", [cm(d.x), cm(d.z), Math.atan2(-d.nx, -d.nz)], { half: cm(d.half), h: cm(d.h) });
-  if (gryPorches++ % 4) continue;
-  D.addToBlock(b.id, "gryPorch", [cm(d.x), cm(d.z), Math.atan2(-d.nx, -d.nz)], { half: cm(d.half), h: cm(d.h), v: (gryPorches >> 2) % 6 });
-}
-
 // ---- the roofs ----------------------------------------------------------------------------------
 let gryStacks = 0;
 for (const { b } of D.blocks.filter((q) => q.recipes.some((r) => r.k === "dock" || r.k === "warehouse")).map((b) => ({ b, s: D.nearShare(b.x, b.z) })).sort((p, q) => q.s - p.s).slice(0, 16)) {
@@ -232,6 +222,6 @@ for (const { b } of D.blocks.filter((q) => q.recipes.some((r) => r.k === "dock" 
   }
 }
 const gryBy: Record<string, number> = {}; for (const [, , k] of grySpans) gryBy[k] = (gryBy[k] ?? 0) + 1;
-console.log(`${gryWalls} walls with ${gryPics} pictures; over the streets ${JSON.stringify(gryBy)}, by district ${JSON.stringify(gryCount)}; ${gryStacks} stacks, ${gryPorches} porches`);
+console.log(`${gryWalls} walls with ${gryPics} pictures; over the streets ${JSON.stringify(gryBy)}, by district ${JSON.stringify(gryCount)}; ${gryStacks} stacks`);
 for (const b of D.blocks) for (const r of b.recipes) if (["gryBoat", "gryRack", "gryPots"].includes(r.k) && gryInYard(r.at![0], r.at![1], 1)) throw new Error(`a ${r.k} at ${r.at![0]}, ${r.at![1]} stands in a dock's yard`);
 D.write();

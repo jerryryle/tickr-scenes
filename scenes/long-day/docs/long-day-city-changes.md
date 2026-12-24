@@ -25,7 +25,7 @@ Falls, Steelton, Fogcrest, Golden Hollow and Twin Peaks Bay. Each needs a place 
 
 These cities have a quarter with buildings of its own, and each boom still rebuilds it as heavily as the streets round it: Brickport,
 Millbrook, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock and Dry
-Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour, Cedar Junction's Old Junction and Elm Grove's Seminary Yard set it. A quarter
+Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour, Cedar Junction's Old Junction, Elm Grove's Seminary Yard and Gray Haven's Lee set it. A quarter
 that is a later development, such as Grand Central's Terminal City or Sun Mesa's Strip, may need no protection.
 
 ## City by city
@@ -251,3 +251,16 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
 3. **The oldest years.** The seminary opened in 1836 and the oldest building that stands is of 1847, because
    `tools/streethistory.ts` counts a block's first year from its distance to a quad. A block that starts at the
    founding would need a year of its own.
+
+
+### Gray Haven
+
+1. **Six storeys downtown.** The history allows them from 1952 on the two blocks nearest the middle of a downtown. The tallest buildings
+   there have five. A larger share for `seawallblock` and `mistglass` in the `downtown` mix would bring one in.
+2. **The shingle bank.** The history says that a bank of shingle broke the waves before the Lee. Dock yards stand there now, on level
+   ground. A low bank of stones along 41st St would need a recipe of its own.
+3. **The sea wall.** The history says that the state built a concrete wall along the harbour after 1951. The city has a shore and no
+   wall. One along the north shore, in the grey of `seawallblock`, would show where those offices come from.
+4. **The dock yards' cost.** With every building left out, the busiest aerial view over the docks still draws 305,464 of its 313,687
+   triangles. Dock yards (`dock`) take about 56,000
+   of them and garages (`garage`) about 26,000, so saving there means simpler yards in every city.

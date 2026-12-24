@@ -224,6 +224,7 @@ export function historyOf(plan: CityPlan, B: CBlock): Recipe[] {
       if (fac && wideDoor(fac)) { delete b.entry; if (BUILDING_TYPES[b.type].entries?.some((q) => q.e[1] === SHUTTER)) { b.entry = [ENTRY.flush, SHUTTER]; if (!entryFits(b)) delete b.entry; } }
       else if (b.entry?.[0] === ENTRY.side) entrance(b, true);
     }
+    deliveries.forEach((b, side) => { if (b) b.door = hyCm(b.door + (T.ways?.[`${B.kx},${B.kz},${side}`] ?? 0)); });
     for (const b of built) out.push(free ? { k: "bldg", at: frameOf(b.side), ...b, side: 0 } : { k: "bldg", ...b });
     for (let side = 0; side < deliveries.length; side++) {
       const b = deliveries[side];

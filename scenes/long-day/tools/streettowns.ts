@@ -61,6 +61,8 @@ export interface Town {
   beside?: { near: number; mix: Record<string, number>; homes?: Record<string, number>; part: { shops: number; houses: number } };
   // Doors moved along their front, in metres, from before a column of the elevated railway (test/doorways.ts finds them), by block and side.
   doors?: Record<string, number>;
+  // The same for a door whose building draws the way in to it, which moves with it.
+  ways?: Record<string, number>;
   clear?: [number, number, number][];            // where the city's own landmarks stand, x, z and radius in metres: the lots there are left open
   forecourt?: [number, number];                  // how far back its shops, flats and offices stand, in metres, where other towns build up to the pavement
   wide?: true;                                   // whether its houses are wide enough for a door anywhere along the front, where others have it at one end
@@ -540,6 +542,57 @@ export const TOWNS: Record<string, Town> = {
       glass: [[2100, { walls: [0x8aa8a4, 0x9ab4a8], trims: [0x7a5236, 0x2b2e2c] }]],
     },
     clear: CDJ_MARKS.map(([x, z, , kind]) => [x, z, CDJ_ROOM[kind]]), rock: true, wide: true, forecourt: [0, 1.4], gardens: true, often: ["saloonyard", "grangehall"],
+  },
+  "port-gray-haven": {
+    entries: true, founded: 1788, growth: 12, tract: 3.4, lots: [7.8, 12.6], least: 6.8,
+    plots: { downtown: [12, 18], shops: [7.6, 15.4], backstreet: [13, 18] }, through: 0.1, widest: 40, slim: 0.5, flats: 2, masonry: 0.8,
+    // (The Pile Rule: the town stands on sand and soft clay, which bear three storeys. Offices and hotels on driven logs may have five from 1889, and on concrete piles down to the gravel six from 1952.
+    // Flats have a fourth storey from 1902, when they get stairs outside.)
+    high: (zone, year, core) => zone === "flats" ? (year < 1902 ? 3 : 4) : zone !== "downtown" || year < 1889 ? 3 : Math.round(4 + (year < 1952 ? 1 : 2) * core),
+    booms: [
+      { from: 1826, to: 1862, zones: { houses: 0.26, flats: 0.26, shops: 0.32, backstreet: 0.34, downtown: 0.36 }, join: { houses: 0.05, flats: 0.4, shops: 0.2, backstreet: 0.4, downtown: 0.4 } },
+      { from: 1889, to: 1914, zones: { houses: 0.32, flats: 0.34, shops: 0.38, backstreet: 0.44, downtown: 0.44 }, join: { houses: 0.05, flats: 0.4, shops: 0.26, backstreet: 0.45, downtown: 0.5 } },
+      { from: 1920, to: 1938, zones: { houses: 0.22, flats: 0.22, shops: 0.26, backstreet: 0.2, downtown: 0.24 }, join: { houses: 0.05, flats: 0.4, shops: 0.28, backstreet: 0.4, downtown: 0.5 } },
+      { from: 1952, to: 1974, zones: { houses: 0.22, flats: 0.24, shops: 0.22, backstreet: 0.14, downtown: 0.3 }, join: { houses: 0.05, flats: 0.45, shops: 0.34, backstreet: 0.4, downtown: 0.6 } },
+      { from: 1990, to: 2023, zones: { houses: 0.26, flats: 0.3, shops: 0.28, backstreet: 0.16, downtown: 0.32 }, join: { houses: 0.05, flats: 0.5, shops: 0.34, backstreet: 0.4, downtown: 0.6 } },
+    ],
+    rows: 0.01, lone: 0.8,
+    mix: {
+      houses: { saltcottage: 9, widowhouse: 10, stilthouse: 8, hullhouse: 11, netmender: 10, keeperhouse: 10, porchbungalow: 12, boatgarage: 11, silverbox: 12 },
+      flats: { widowhouse: 4, stilthouse: 3, hullhouse: 3, netmender: 4, keeperhouse: 3, silverbox: 4, netrow: 11, wharfflats: 13, loftstack: 13 },
+      shops: { shipstore: 12, squallshop: 13, netloftshop: 11, chowdershack: 8, whalertavern: 6, fishhall: 10, beaconshop: 11, driftmodern: 13, sailworks: 3, herringworks: 3, canneryshed: 3, captainshotel: 3, masterbank: 2.4, greyexchange: 2, seawallblock: 2.4, mistglass: 2.4, whalemenshall: 1.4 },
+      backstreet: { sailworks: 9, herringworks: 10, canneryshed: 9, netloftshop: 6, shipstore: 5, fishhall: 5, squallshop: 3 },
+      downtown: { captainshotel: 11, masterbank: 9, greyexchange: 10, seawallblock: 10, mistglass: 12, whalemenshall: 2, shipstore: 4, squallshop: 2, beaconshop: 2 },
+    },
+    empty: { houses: ["yard", 0.07], flats: ["yard", 0.04], shops: ["yard", 0.03], backstreet: ["yard", 0.05], downtown: ["yard", 0.02] },
+    // (The streets beside the docks.)
+    beside: { near: 0.25, part: { shops: 0.42, houses: 0.4 }, mix: { sailworks: 8, herringworks: 9, canneryshed: 9, netloftshop: 4, fishhall: 4 }, homes: { stilthouse: 8, netmender: 7, hullhouse: 5, saltcottage: 3, boatgarage: 5, silverbox: 2, netrow: 2 } },
+    // (The Lee, the first landing, behind the shingle bank that broke the gale of 1888: the Tide Order of that year asked for bare boards on every new wall, and the Lee was left its paint and tar.)
+    quarter: {
+      at: (x, z) => x > 9 && x < 249 && z > -471 && z < -171, part: { shops: 0.95, houses: 0.96 }, spare: 0.12, plots: [7.6, 17],
+      mix: { shipstore: 14, whalertavern: 9, squallshop: 7, netloftshop: 5, sailworks: 6, herringworks: 4, captainshotel: 2, masterbank: 2, whalemenshall: 1.6 },
+      homes: { saltcottage: 12, widowhouse: 11, stilthouse: 9, netrow: 6, hullhouse: 4, netmender: 4 },
+      high: (zone) => zone === "houses" ? 2 : 3,
+      paints: {
+        wood: [[2100, { walls: [0x963c2c, 0xc89a48, 0x46535a, 0x5a8890, 0xe2d8bc, 0x7a4a34], trims: [0xf0ece0, 0xf0ece0, 0x3a4246] }]],
+        shingle: [[2100, { walls: [0x963c2c, 0x4a5254, 0xb8904c, 0x8a7a68], trims: [0xf0ece0, 0xf0ece0, 0x3f5f70] }]],
+      },
+    },
+    accents: [0xe8702c, 0xa0483a, 0x3f8a96, 0xf0e8d8, 0xd8a83c, 0x2f5f70],
+    trades: { hotel: "captainshotel", bigBox: "fishhall", bar: "whalertavern", sportsBar: "whalertavern", restaurant: "chowdershack", diner: "chowdershack", iceCream: "chowdershack", cornerStore: "beaconshop", gym: "driftmodern", hardware: "shipstore", autoShop: "fishhall", dealership: "fishhall", laundromat: "squallshop", electronicsStore: "driftmodern", grocery: "fishhall", arcade: "squallshop", theater: "whalemenshall", concertHall: "whalemenshall", school: "whalemenshall", library: "whalemenshall", hospital: "whalemenshall", bank: "masterbank" },
+    roofs: [[2100, [0x5f676a, 0x525a5e, 0x566064, 0x6f7472, 0x7a4a40]]],
+    // (Paint was dear, so most old boards were bare too. Since the Tide Order every new board and shingle is left to go silver, and only trim and doors are painted.)
+    paints: {
+      wood: [[1889, { walls: [0xa9aaa2, 0x9aa19e, 0xe2e0d6, 0x8c9694, 0xa0483a, 0xc4c1b4, 0x5a8890], trims: [0xf0ece0, 0xa0483a, 0x3f5f70, 0x3a4246] }], [2100, { walls: [0xa9aaa2, 0x9aa19e, 0xc4c1b4, 0x8c9694, 0xb8b0a0], trims: [0xf0ece0, 0xf0ece0, 0xa0483a, 0x3f5f70, 0x3a4246] }]],
+      shingle: [[2100, { walls: [0x9ea39c, 0x989184, 0xb0aca0, 0x868f8e], trims: [0xf0ece0, 0xf0ece0, 0xa0483a, 0x3f5f70] }]],
+      brick: [[2100, { walls: [0x9a5a4a, 0x8a6a5c, 0xa87868], trims: [0xf0ece0, 0x3a4246] }]],
+      stone: [[2100, { walls: [0x9aa4a6, 0xb4b7b0, 0x808c90], trims: [0xf0ece0, 0x3f5f70] }]],
+      metal: [[2100, { walls: [0x98a09c, 0xa0483a, 0x5f848e], trims: [0xf0ece0, 0x3a4246] }]],
+      concrete: [[2100, { walls: [0xbcbdb4, 0xa8aca6, 0xccc8bc], trims: [0xf0ece0, 0xa0483a, 0x3f5f70] }]],
+      glass: [[2100, { walls: [0x9ab0b4, 0xb0c0be], trims: [0xf0ece0, 0x3a4246] }]],
+    },
+    rock: true, wide: true, forecourt: [0, 1.2], gardens: true, often: ["whalertavern", "whalemenshall"],
+    ways: { "-8,-3,2": -6.3, "6,-8,2": 1.1 },   // (off a tree and a lamp on streets where no truck stops)
   },
   "brick-ironworks": {
     entries: true, founded: 1870, growth: 6.4, tract: 3.7, lots: [5.2, 7], least: 5.4,
@@ -1142,6 +1195,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   cubehouse: { set: [0.8, 2.6], floors: 1 }, vaulthouse: { set: [0.8, 2.6], floors: 1 }, captaincasa: { set: [1, 2.6], floors: 2 }, dovecotehouse: { set: [1, 2.6], floors: 2 }, millhouse: { set: [1, 2.8], floors: 2 }, domevilla: { set: [1, 2.8], floors: 2 }, stonetower: { set: [1, 2.6], floors: 2 }, whitemodern: { set: [1.2, 3], floors: 2 }, cliffglass: { set: [1.2, 3], floors: 1 },
   logcabin: { set: [1.4, 3.2], floors: 1 }, stationhouse: { set: [1.2, 3], floors: 2 }, depotcottage: { set: [1.4, 3.2], floors: 1 }, sawyervilla: { set: [1.4, 3.2], floors: 2 }, carhouse: { set: [1.6, 3.6], floors: 1 }, lookoutcabin: { set: [1.4, 3.2], floors: 2 }, shakeranch: { set: [1.8, 3.8], floors: 1 }, polehouse: { set: [1.4, 3.2], floors: 2 }, cedarbox: { set: [1.2, 3], floors: 2 },
   foundercape: { set: [1.6, 3.4], floors: 1 }, porticohouse: { set: [1.8, 3.8], floors: 2 }, deanvilla: { set: [1.6, 3.4], floors: 2 }, queensporch: { set: [1.6, 3.4], floors: 2 }, tudorhouse: { set: [1.8, 3.6], floors: 2 }, professorbungalow: { set: [1.6, 3.4], floors: 1 }, colonialbrick: { set: [1.8, 3.8], floors: 2 }, facultymodern: { set: [2, 4], floors: 1 }, atriumhouse: { set: [1.4, 3.2], floors: 2 },
+  saltcottage: { set: [1.2, 3], floors: 1 }, widowhouse: { set: [1.2, 3], floors: 2 }, stilthouse: { set: [1.2, 2.8], floors: 2 }, hullhouse: { set: [1.4, 3.2], floors: 1 }, netmender: { set: [1.2, 3], floors: 2 }, keeperhouse: { set: [1.4, 3.2], floors: 2 }, porchbungalow: { set: [1.6, 3.4], floors: 1 }, boatgarage: { set: [1.6, 3.6], floors: 1 }, silverbox: { set: [1.2, 3], floors: 2 },
   ledgehouse: { set: [1.8, 3.8], floors: 2 }, copperhouse: { set: [1.2, 3], floors: 2 }, gabionhouse: { set: [1.6, 3.4], floors: 1 },
 };
 
