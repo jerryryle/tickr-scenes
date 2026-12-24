@@ -17,7 +17,7 @@ import { lerpColor, shade } from "./colour.ts";
 import { DC } from "./decor.ts";
 import { FACADE } from "./facadetiles.ts";
 import { frontRect } from "./citykit.ts";
-import { avCornice } from "./streetavenues.ts";
+import { avCornice, avEnds } from "./streetavenues.ts";
 import { drawEntry, ENTRY, entryCut, entryOf } from "./streetdoors.ts";
 import {
   SB_BRICK_WIN, SB_G, SB_GLASS, SB_IRON, SB_LOW, SB_SASH, SB_SMOOTH_WIN, SB_TWO, sbBar, sbBase, sbBlock, sbBody, sbColumns, sbCutWall, sbEntry, sbFace, sbFlat, sbFronts, sbGround,
@@ -106,11 +106,13 @@ const rlBand = (F: SbFace, t0: number, t1: number, y0: number, y1: number, out: 
 function rlCourses(K: RlKit, F: SbFace, y0: number, y1: number, c: number, step = 0.52) {
   rlFine(K.s, () => { for (let y = y0 + step; y < y1 - 0.2; y += step) rlSplit(K, F, y, y + 0.06, (a, e, u, v) => sbQ(F, a, e, 0.012, u, v, c)); });
 }
+// The ends of a front's skin beside a gap, where the narrow space between it and the body would show.
+const rlEnds = (b: Building, F: SbFace, y0: number, y1: number, c: number) => { if (b.flank.includes("gap")) avEnds(F, y0, y1, 0.06, shade(c, 0.85)); };
 // The solid house up to `top`, and the skins of its fronts: the ground floor in `lc` and `lm`, and the wall over it.
 function rlShell(K: RlKit, top: number, lc = K.b.wall, lm: Material = K.b.mat) {
   const { b, s, R, y, fr } = K, c = b.wall, one = top <= y[1] + 0.5, yl = one ? top : y[1];
   sbGround(b, s, R, SB_G, yl, c, fr, 0.06, FACADE.BRICK); if (!one) sbBody(b, s, R, yl, top, c, fr, 0.06, FACADE.BRICK, Math.max(1, Math.round((top - yl) / 3.2)));
-  for (const q of fr) { const F = sbFace(b, s, R, q); if (q) rlSkin(F, SB_G, yl, lc, lm); else sbCutWall(b, F, 0, F.L, SB_G, yl, lc, lm); if (!one) rlSkin(F, yl, top, c, b.mat); }
+  for (const q of fr) { const F = sbFace(b, s, R, q); if (q) rlSkin(F, SB_G, yl, lc, lm); else sbCutWall(b, F, 0, F.L, SB_G, yl, lc, lm); if (!one) rlSkin(F, yl, top, c, b.mat); rlEnds(b, F, SB_G, top, c); }
 }
 // The entrance. From afar it is its leaf and frame, which drawEntry draws first (30 vertices), and a ramp for a tall flight, hidden in the steps.
 function rlEntry(b: Building, s: Batch, ink: EntryInk) {
@@ -129,11 +131,12 @@ function rlArea(K: RlKit, stone: number) {
   const { b, s, F } = K, o = b.n0 - 0.08; if (b.n0 < 0.7) return;
   const green = K.M(62) < 0.6, tall = 0.85 + K.M(63) * 0.25;
   rlFine(s, () => { for (const [t0, t1] of [[0.03, K.keep[0] - 0.05], [K.keep[1] + 0.05, F.L - 0.03]]) {
-    if (t1 - t0 < 0.5) continue;
+    if (t1 - t0 < 0.5) continue; const open = b.flank[t0 < 0.1 ? 0 : 1] !== "party";   // (its back shows from that side only)
     sbFlat(F, t0, t1, 0.02, o - 0.16, SB_G + 0.015, green ? 0x55703f : 0x45443f); sbBar(F, t0, t1, SB_G, SB_G + 0.2, o, stone, o - 0.16, "ft");
     if (green) sbBlock(b, s, F.a + t0 + 0.15, F.a + t1 - 0.15, b.n0 - o + 0.2, b.n0 - o + 0.55, SB_G, SB_G + 0.7, 0x43683a);
     const n = Math.max(2, Math.round((t1 - t0) / 0.42)); sbQ(F, t0, t1, o - 0.07, SB_G + tall - 0.06, SB_G + tall, SB_IRON);
-    for (let i = 0; i <= n; i++) { const t = t0 + ((t1 - t0 - 0.05) * i) / n; sbQ(F, t, t + 0.05, o - 0.07, SB_G + 0.2, SB_G + tall, SB_IRON); }
+    for (let i = 0; i <= n; i++) { const t = t0 + ((t1 - t0 - 0.05) * i) / n; sbQ(F, t, t + 0.05, o - 0.07, SB_G + 0.2, SB_G + tall, SB_IRON); if (open) sbWall(F, t, o - 0.07, t + 0.05, o - 0.07, 0, -1, SB_G + 0.2, SB_G + tall, SB_IRON); }
+    if (open) { sbWall(F, t0, o - 0.07, t1, o - 0.07, 0, -1, SB_G + tall - 0.06, SB_G + tall, SB_IRON); sbWall(F, t0, o - 0.16, t1, o - 0.16, 0, -1, SB_G, SB_G + 0.2, shade(stone, 0.8)); }
   } });
 }
 // A canted bay over t0..t1 from y0 to y1, under a small roof of the building's own. Each side of it has a window at each of `at` ([sill, height]),
@@ -203,11 +206,11 @@ interface RlTurret { t: number; o: number; r: number; y0: number; y1: number; yb
 function rlTurret(K: RlKit, F: SbFace, q: RlTurret) {
   const n = q.seg ?? 8, P = (i: number, r: number): [number, number] => { const a = 2 * Math.PI * (i + 0.5) / n; return [q.t + Math.sin(a) * r, q.o + Math.cos(a) * r]; }, W = q.win ?? SB_BRICK_WIN[0], hc = q.band ?? K.b.trim;
   for (let i = 0; i < n; i++) {
-    const a = P(i - 1, q.r), e = P(i, q.r), m = 2 * Math.PI * i / n, seen = Math.cos(m) > 0.1 || (F.c0 && Math.sin(m) < -0.1 && Math.cos(m) > -0.8) || (F.c1 && Math.sin(m) > 0.1 && Math.cos(m) > -0.8), G = rlSeg(F, ...a, ...e), y0 = seen ? q.y0 : q.yb;
+    const a = P(i - 1, q.r), e = P(i, q.r), m = 2 * Math.PI * i / n, seen = Math.cos(m) > 0.1 || (F.c0 && Math.sin(m) < -0.1 && Math.cos(m) > -0.8) || (F.c1 && Math.sin(m) > 0.1 && Math.cos(m) > -0.8), G = rlSeg(F, ...a, ...e), out = seen || Math.max(a[1], e[1]) > 0.03, y0 = out ? q.y0 : q.yb;
     if (y0 < q.y1 - 0.02) rlSkin(G, y0, q.y1, shade(q.c, 1 - 0.1 * (1 - Math.cos(m))), q.mat);
     if (seen) { const x = Math.min(0.1, G.L * 0.06); sbWallTiled(G, x, 0.016, G.L - x, 0.016, 0, q.yw, q.fh, q.floors, W, q.c, K.cell + i * 3); }
     if (seen) rlFine(K.s, () => { for (const [v, d] of [[q.y0, 0.24], [q.y1 - 0.22, 0.24]]) sbQ(rlOut(G, 0.07), -0.03, G.L + 0.03, 0, v, v + d, hc); });
-    if (seen && q.y0 > SB_G + 1) rlFine(K.s, () => { const l = P(i - 1, q.r * 0.25), z = P(i, q.r * 0.25), v = q.y0 - Math.min(0.9, q.r * 0.6); if (q.y0 - 0.9 > SB_LOW - 0.95 && v > SB_LOW) sbSlope(F, [...a, q.y0], [...e, q.y0], [...z, v], [...l, v], [Math.sin(m), Math.cos(m), -0.6], shade(q.c, 0.75)); else if (i && i < n - 1) sbTri(F, [...P(-1, q.r), q.y0], [...a, q.y0], [...e, q.y0], [0, 0, -1], shade(q.c, 0.5)); });
+    if (out && q.y0 > SB_G + 1) rlFine(K.s, () => { const l = P(i - 1, q.r * 0.25), z = P(i, q.r * 0.25), v = q.y0 - Math.min(0.9, q.r * 0.6); if (q.y0 - 0.9 > SB_LOW - 0.95 && v > SB_LOW) sbSlope(F, [...a, q.y0], [...e, q.y0], [...z, v], [...l, v], [Math.sin(m), Math.cos(m), -0.6], shade(q.c, 0.75)); else if (i && i < n - 1) sbTri(F, [...P(-1, q.r), q.y0], [...a, q.y0], [...e, q.y0], [0, 0, -1], shade(q.c, 0.5)); });
     for (let j = 0; j + 1 < q.roof.length; j++) {
       const [f0, u0] = q.roof[j], [f1, u1] = q.roof[j + 1], A = P(i - 1, q.r * (1 - f0)), B = P(i, q.r * (1 - f0)), C = P(i, q.r * (1 - f1)), D = P(i - 1, q.r * (1 - f1)), col = shade(K.b.roof, 1.1 + 0.07 * Math.sin(m));
       const mk = K.s.mark(); if (f1 > 0.98) sbTri(F, [...A, q.y1 + u0 * q.h], [...B, q.y1 + u0 * q.h], [q.t, q.o, q.y1 + u1 * q.h], [Math.sin(m), Math.cos(m), 0.3], col); else sbSlope(F, [...A, q.y1 + u0 * q.h], [...B, q.y1 + u0 * q.h], [...C, q.y1 + u1 * q.h], [...D, q.y1 + u1 * q.h], [Math.sin(m), Math.cos(m), 0.3], col); if (Math.cos(m) < -0.3) K.s.fineFrom(mk);
@@ -228,6 +231,9 @@ function rlDormer(K: RlKit, F: SbFace, t: number, y: number, w: number, h: numbe
   }
   if (kind === "hip") sbTri(F, [a - 0.12, o + 0.1, y1], [e + 0.12, o + 0.1, y1], [t, o - w * 0.4, y1 + r], [0, 1, 1], roof); if (round) sbSlope(F, [t - p, O, y1 + r + 0.07], [t + p, O, y1 + r + 0.07], [t + p, d, y1 + r + 0.07], [t - p, d, y1 + r + 0.07], [0, 0, 1], roof);
   if (kind === "flat") sbSlope(F, [a - 0.1, o + 0.14, y1 + 0.02], [e + 0.1, o + 0.14, y1 + 0.02], [e + 0.1, d, y1 + 0.24], [a - 0.1, d, y1 + 0.24], [0, 0, 1], roof);
+  if ((F.c0 && a < 2.4) || (F.c1 && e > F.L - 2.4)) {   // (by a corner the other slope falls away behind it)
+    const u = round ? p : 0; sbWall(F, a, d, e, d, 0, -1, y, y1, shade(c, 0.8)); if (kind !== "flat") sbSlope(F, [a, d, y1], [e, d, y1], [t + u, d, y1 + r], [t - u, d, y1 + r], [0, -1, 0], shade(c, 0.8));
+  }
   const near = m ? s.mark() : from; for (const [x, k] of [[a, -1], [e, 1]] as const) sbWall(F, x, d, x, o, k, 0, y, y1, shade(c, 0.82)); if (kind === "flat" || kind === "hip") sbQ(F, a - 0.1, e + 0.1, o + 0.11, y1 - 0.14, y1 + 0.03, K.frame); s.fineFrom(near);
 }
 // A roof with its ridge along the street, `run` in from the front and h up, whose other side goes down to the back wall. It overhangs by `over`.
@@ -235,12 +241,16 @@ function rlPitched(K: RlKit, y: number, run: number, h: number, over = 0.3, wall
   const { b, F, w } = K, d = b.d, e0 = F.c0 ? -over : 0.01, e1 = F.c1 ? w + over : w - 0.01, k = h / run, y0 = y - over * k, o = Math.min(over, F.high);
   sbSlope(F, [e0, o, y0], [e1, o, y0], [e1, -run, y + h], [e0, -run, y + h], [0, 1, 1], b.roof); sbSlope(F, [e0, -d, y + 0.05], [e1, -d, y + 0.05], [e1, -run, y + h], [e0, -run, y + h], [0, -1, 1], shade(b.roof, 0.95));
   sbFlat(F, e0, e1, 0, o, y0, shade(b.trim, 0.6), -1); rlFine(K.s, () => sbQ(F, e0, e1, o + 0.012, y0 - 0.1, y0 + 0.12, b.trim));
-  for (const [t, q, on] of [[0.014, -1, F.c0], [w - 0.014, 1, F.c1]] as const) sbTri(F, [t, 0, y], [t, -d, y], [t, -run, y + h - 0.03], [q, 0, 0], on ? wall : shade(wall, 0.86));
+  for (const [t, q, on] of [[0.014, -1, F.c0], [w - 0.014, 1, F.c1]] as const) {
+    sbTri(F, [t, 0, y], [t, -d, y], [t, -run, y + h - 0.03], [q, 0, 0], on ? wall : shade(wall, 0.86)); if (!on) continue;
+    const x = t + q * over; for (const [z, v] of [[o, y0], [-d, y + 0.05]]) sbSlope(F, [t, z, v - 0.01], [x, z, v - 0.01], [x, -run, y + h - 0.01], [t, -run, y + h - 0.01], [0, 0, -1], shade(b.trim, 0.6));
+  }
 }
 // A front gable over t0..t1, its face at `o` and its roof running `deep` back. `board` hangs carved boards from its eaves.
 function rlGable(F: SbFace, t0: number, t1: number, y: number, h: number, o: number, deep: number, roof: number, face: number | null, over: number, board: number | null) {
   const m = (t0 + t1) / 2, k = (2 * h) / (t1 - t0), O = o + over, l = over * 0.8;
   if (face !== null) sbTri(F, [t0, o, y], [t1, o, y], [m, o, y + h], [0, 1, 0], shade(face, 0.96));
+  sbTri(F, [t0, o - deep, y], [t1, o - deep, y], [m, o - deep, y + h], [0, -1, 0], shade(face ?? roof, 0.8));
   for (const [t, d] of [[t0, -1], [t1, 1]] as const) {
     const x = t + d * l, v = y - l * k; sbSlope(F, [x, O, v], [m, O, y + h + 0.03], [m, o - deep, y + h + 0.03], [x, o - deep, v], [d, 0, 1], shade(roof, d < 0 ? 1.04 : 0.94));
     if (over > 0.1) sbSlope(F, [x, O, v - 0.02], [m, O, y + h - 0.01], [m, o, y + h - 0.01], [x, o, v - 0.02], [-d, 0, -1], shade(roof, 0.5));
@@ -379,28 +389,30 @@ function rlFoot(K: RlKit, y1: number, c: number, mat: Material, pitch = 3, arch 
 // An iron or timber gallery along t0..t1 at the floor y: its deck, rail and balusters.
 function rlGallery(F: SbFace, t0: number, t1: number, y: number, out: number, c: number, timber: boolean, posts: number, high: number) {
   out = Math.min(out, F.high, F.c0 || F.c1 ? 0.84 : 9); sbBar(F, t0, t1, y - 0.16, y + 0.06, out, c, 0, "f"); rlFine(F.s, () => sbBar(F, t0, t1, y - 0.16, y + 0.06, out, shade(c, 0.9), 0, "etu")); const a = t0 < 0.02 ? (F.c0 ? -out : 0.02) : t0, e = t1 > F.L - 0.02 ? (F.c1 ? F.L + out : F.L - 0.02) : t1, o = out - 0.03;
-  if (timber) sbQ(F, a, e, o, y + 0.3, y + 0.92, shade(c, 0.86)); rlFine(F.s, () => { sbQ(F, a, e, o + 0.012, y + 0.92, y + 1.02, c); if (!timber) { sbQ(F, a, e, o, y + 0.46, y + 0.52, c); const n = Math.round((e - a) / 1.3); for (let i = 0; i <= n; i++) sbQ(F, a + ((e - a - 0.05) * i) / n, a + ((e - a - 0.05) * i) / n + 0.05, o, y + 0.06, y + 0.92, c); } });
-  const p = timber ? 0.16 : 0.1; if (high) for (let i = 0; i <= posts; i++) { const t = a + ((e - a - p) * i) / posts; sbQ(F, t, t + p, o + 0.02, y, y + high, c); if (timber) rlFine(F.s, () => { for (const k of [-1, 1]) if ((k < 0 ? i : posts - i) > 0) sbTri(F, [t + p / 2, o + 0.01, y + high], [t + p / 2 + k * 0.6, o + 0.01, y + high], [t + p / 2, o + 0.01, y + high - 0.6], [0, 1, 0], c); }); }
+  // (A gallery with posts is seen from behind past its open ends, so its rail and posts have backs.)
+  const back = (t0: number, t1: number, q: number, y0: number, y1: number) => { if (high) rlFine(F.s, () => sbWall(F, t0, q, t1, q, 0, -1, y0, y1, shade(c, 0.8))); };
+  if (timber) { sbQ(F, a, e, o, y + 0.3, y + 0.92, shade(c, 0.86)); back(a, e, o, y + 0.3, y + 0.92); } back(a, e, o + 0.012, y + 0.92, y + 1.02); rlFine(F.s, () => { sbQ(F, a, e, o + 0.012, y + 0.92, y + 1.02, c); if (!timber) { sbQ(F, a, e, o, y + 0.46, y + 0.52, c); const n = Math.round((e - a) / 1.3); for (let i = 0; i <= n; i++) sbQ(F, a + ((e - a - 0.05) * i) / n, a + ((e - a - 0.05) * i) / n + 0.05, o, y + 0.06, y + 0.92, c); } });
+  const p = timber ? 0.16 : 0.1; if (high) for (let i = 0; i <= posts; i++) { const t = a + ((e - a - p) * i) / posts; sbQ(F, t, t + p, o + 0.02, y, y + high, c); back(t, t + p, o + 0.02, y, y + high); if (timber) rlFine(F.s, () => { for (const k of [-1, 1]) if ((k < 0 ? i : posts - i) > 0) sbTri(F, [t + p / 2, o + 0.01, y + high], [t + p / 2 + k * 0.6, o + 0.01, y + high], [t + p / 2, o + 0.01, y + high - 0.6], [0, 1, 0], c); }); }
 }
 // Lodgings for train crews: brick with many small windows. By model it has iron galleries under a hip roof, timber ones between two
 // gabled ends, a porch under a mansard with a stair tower, or a loggia of timber under deep eaves.
 const rlBoarding: SbDraw = (b, _g, s, rnd) => {
   const K = rlStart(b, s, rnd, [4]), { M, Mi, F, w, R, fr } = K, form = Mi(1, 4), fh = 2.95 + M(2) * 0.15, y1 = Math.max(SB_G + (b.shop ? 4.15 : 3.85), (K.E?.top ?? 0) + 0.75), roofed = form === 2 ? 1 : 0, up = b.floors - 1 - roofed, top = y1 + up * fh, wood = shade([b.trim, b.accent, b.trim][Mi(3, 3)], 1), two = lerpColor(b.wall, 0xe0d0b0, 0.6), hc = M(4) < 0.5 ? two : shade(b.wall, 0.66);
   rlFoot(K, y1, M(5) < 0.5 ? shade(b.wall, 0.8) : lerpColor(b.wall, 0xcdbd9c, 0.55), b.mat, 2.5); const yw = top + (form === 0 ? 0.3 : form === 2 ? 0.45 : 0); sbBody(b, s, R, y1, yw, b.wall, fr, 0.06, FACADE.BRICK, up); const n = Math.max(3, Math.round(w / 1.95)), W: RlWin = { head: [3, 1, 0][Mi(6, 3)], hc, sill: true }, lofts = form === 1 && w > 8.4, ew = lofts ? Math.min(3.6, w * 0.3) : 0;
-  for (const k of fr) { const G = sbFace(b, s, R, k); rlSkin(G, y1, yw, b.wall, b.mat); if (k) sbColumns(b, G, 0.4, G.L - 0.4, sbRound(G.L / 2.4, 3), 0.02, y1, fh, up, SB_BRICK_WIN[0], b.wall, rnd); if (M(7) < 0.5) rlFine(s, () => { for (let f = 1; f < up; f++) sbQ(G, 0.012, G.L - 0.012, 0.014, y1 + fh * f - 0.12, y1 + fh * f + 0.08, hc); }); }
+  for (const k of fr) { const G = sbFace(b, s, R, k); rlSkin(G, y1, yw, b.wall, b.mat); rlEnds(b, G, y1, yw, b.wall); if (k) sbColumns(b, G, 0.4, G.L - 0.4, sbRound(G.L / 2.4, 3), 0.02, y1, fh, up, SB_BRICK_WIN[0], b.wall, rnd); if (M(7) < 0.5) rlFine(s, () => { for (let f = 1; f < up; f++) sbQ(G, 0.012, G.L - 0.012, 0.014, y1 + fh * f - 0.12, y1 + fh * f + 0.08, hc); }); }
   for (let f = 0; f < up; f++) for (let i = 0; i < n; i++) { if (form === 2 && Math.abs((w * (i + 0.5)) / n - w / 2) < 1.75) continue; rlWin(K, F, 0.25 + ((w - 0.5) * (i + 0.5)) / n, y1 + fh * f + (form < 2 ? 0.45 : 0.8), 0.86, form < 2 ? 2 : 1.55, form < 2 ? { head: 0, hc } : W); }
   if (form === 0) {   // iron galleries across the whole front, under the eaves of a hip
     const out = Math.min(F.high - 0.07, fr.length > 1 ? 0.78 : 1.25), p = Math.max(2, Math.round(w / 3)), h = 3 + M(8) * 0.8; for (let f = 0; f < up; f++) rlGallery(F, 0, w, y1 + fh * f + 0.2, out, M(9) < 0.6 ? SB_IRON : wood, false, p, fh - 0.16);
     for (const k of fr) if (k) for (let f = 0; f < up; f++) { const G = sbFace(b, s, R, k); rlGallery(G, 0.03, G.L, y1 + fh * f + 0.2, out, M(9) < 0.6 ? SB_IRON : wood, false, Math.round(G.L / 3.5), fh - 0.16); }
     const e: RlLine = [[-out - 0.06, -0.55], [0.35, 0.25], [2.6, h]]; for (const k of fr) if (k) avCornice(sbFace(b, s, R, k), top + 0.02, 0.4, 0.3, wood);
-    sbSlope(F, [fr.includes(1) ? -0.4 : 0.012, out + 0.06, top - 0.12], [w + (fr.includes(2) ? 0.4 : -0.012), out + 0.06, top - 0.12], [w - 0.012, 0, top + 0.3], [0.012, 0, top + 0.3], [0, 1, 1], b.roof); const yr = rlRoof(b, s, R, top + 0.3, [[0, 0], [e[2][0], h]]);
+    sbSlope(F, [fr.includes(1) ? -0.4 : 0.012, out + 0.06, top - 0.12], [w + (fr.includes(2) ? 0.4 : -0.012), out + 0.06, top - 0.12], [w - 0.012, 0, top + 0.3], [0.012, 0, top + 0.3], [0, 1, 1], b.roof); sbSlope(F, [0.012, out + 0.06, top - 0.13], [w - 0.012, out + 0.06, top - 0.13], [w - 0.012, 0, top + 0.29], [0.012, 0, top + 0.29], [0, 0, -1], shade(wood, 0.6)); const yr = rlRoof(b, s, R, top + 0.3, [[0, 0], [e[2][0], h]]);
     for (const t of w > 11 ? [0.25, 0.5, 0.75] : [0.3, 0.7]) rlDormer(K, F, w * t, top + 0.75, 1.25, 1.35, -0.55, 2, "hip", wood); rlChimney(K, w * 0.12, 3.2, yr, yr + 1.6); rlChimney(K, w * 0.88 - 0.75, 3.2, yr, yr + 1.6);
   } else if (form === 1) {   // gabled ends with timber galleries between them
     const o = 0.32; rlRoof(b, s, R, top, rlLine("straight", 2.6, 3)); avCornice(F, top + 0.1, 0.4, 0.3, wood);
     if (lofts) for (const [t0, t1] of [[0, ew], [w - ew, w]]) {
       const a = t0 + 0.03, e = t1 - 0.03, G = rlOut(F, o); rlStage(F, a, e, o, 0, y1 + 0.12, top + 0.3, b.wall, b.mat); sbFlat(F, a, e, 0, o, y1 + 0.12, shade(b.wall, 0.5), -1); for (let f = 0; f < up; f++) rlRow(K, G, a, e, 2, y1 + fh * f + 0.85, 0.82, 1.5, W); rlWin(K, G, (a + e) / 2, top + 0.7, 0.9, 1, { round: true, hc }); rlGable(F, a, e, top + 0.3, ew * 0.85, o, 3.4, b.roof, b.wall, 0.02, wood);
     }
-    for (let f = 0; f < up; f++) rlGallery(F, ew + 0.02, w - ew - 0.02, y1 + fh * f + 0.2, Math.min(1.15, F.high), wood, true, Math.max(2, Math.round((w - 2 * ew) / 2.2)), fh - 0.16); sbSlope(F, [ew + 0.03, Math.min(1.2, F.high), top - 0.12], [w - ew - 0.03, Math.min(1.2, F.high), top - 0.12], [w - ew - 0.03, 0, top + 0.3], [ew + 0.03, 0, top + 0.3], [0, 1, 1], b.roof);
+    for (let f = 0; f < up; f++) rlGallery(F, ew + 0.02, w - ew - 0.02, y1 + fh * f + 0.2, Math.min(1.15, F.high), wood, true, Math.max(2, Math.round((w - 2 * ew) / 2.2)), fh - 0.16); sbSlope(F, [ew + 0.03, Math.min(1.2, F.high), top - 0.12], [w - ew - 0.03, Math.min(1.2, F.high), top - 0.12], [w - ew - 0.03, 0, top + 0.3], [ew + 0.03, 0, top + 0.3], [0, 1, 1], b.roof); sbSlope(F, [ew + 0.03, Math.min(1.2, F.high), top - 0.13], [w - ew - 0.03, Math.min(1.2, F.high), top - 0.13], [w - ew - 0.03, 0, top + 0.29], [ew + 0.03, 0, top + 0.29], [0, 0, -1], shade(wood, 0.6));
     rlDormer(K, F, w / 2, top + 0.5, 1.6, 1.5, -0.4, 2, "gable", wood, 1);
   } else if (form === 2) {   // a stair tower through a mansard, and a porch the length of the front
     const yc = top + 0.45, tw = 3, t0 = w / 2 - tw / 2, o = 0.3, yt = yc + 4.2 + M(10) * 0.6; for (const k of fr) avCornice(sbFace(b, s, R, k), yc, 0.65, 0.45, b.trim); const yr = rlRoof(b, s, R, yc, rlLine(M(11) < 0.5 ? "concave" : "straight", 1.4, 3.1)); const m = Math.max(1, Math.round((w - tw) / 4.4));
@@ -467,9 +479,9 @@ const rlGardenCourt: SbDraw = (b, g, s, rnd) => {
     else { wall(F, 0, W, SB_G); trims(F, 0, W, true); }
     const roofR: SbRect = { ...P, n1: P.n1 + 2.6 }, open = skins;
     if (ends === "gable" || ends === "curve") {   // the wing's gable to the street
-      const gh = Math.min(W * 0.62, h + 1.6) * (ends === "curve" ? 1.02 : 1); rlCrest(F, ends, 0.02, W - 0.02, top, gh, b.wall, stone, 0.012, b.mat); const q = ends === "curve" ? 0.4 : 0.02; rlGable(F, q, W - q, top, gh - (ends === "curve" ? 0.5 : 0.1), -0.36, cd + 2.2, b.roof, null, 0.02, null); rlWin(K, rlOut(F, 0.012), m, top + 0.6, 1.5, 1.05, { round: true, pair: 2, hc: stone });
+      const gh = Math.min(W * 0.62, h + 1.6) * (ends === "curve" ? 1.02 : 1); rlCrest(F, ends, 0.02, W - 0.02, top, gh, b.wall, stone, 0.012, b.mat); const q = ends === "curve" ? 0.4 : 0.02; rlGable(F, q, W - q, top, gh - (ends === "curve" ? 0.5 : 0.1), -0.36, cd + 2.2, b.roof, null, 0.02, null); for (const [u, v] of [[0, q + 0.06], [W - q - 0.06, W]]) sbFlat(F, u, v, -cd, -0.06, top + 0.005, shade(b.roof, 0.9)); const slim = W < 5.2; rlWin(K, rlOut(F, 0.012), m, top + (slim ? 0.3 : 0.6), slim ? 0.9 : 1.5, slim ? 0.95 : 1.05, { round: true, pair: 2, hc: stone });
     } else { rlRoof({ ...b, flank: [open.includes(1) ? "street" : "party", open.includes(2) ? "street" : "party"] }, s, roofR, top, ends === "hip" ? rlLine("straight", Math.min(2.6, W * 0.4), h + 0.5) : rlLine("concave", Math.min(2, W * 0.34), h + 0.4), open); rlDormer(K, F, m, top + 0.25, W > 6 ? 2.3 : 1.4, 1.6, -0.3, 1.8, ends === "hip" ? "hip" : "arch", stone, W > 6 ? 2 : 1); }
-    if (i === 0 || M(12) < 0.6) { const n = cd * 0.55; rlChimney(K, i ? t1 - 1.2 : t0 + 0.3, n, top + 0.5, top + h + 2, 0.9, 1.5); }
+    if (i === 0 || M(12) < 0.6) { const x = i ? t1 - 1.2 : t0 + 0.3, u = x < 2.6 && fr.includes(1) ? (fr.includes(2) ? 2.8 : w - 0.9) : x > w - 3.5 && fr.includes(2) ? (fr.includes(1) ? w - 3.7 : 0) : x, n = wings.some(([a, z]) => u >= a - 0.1 && u + 0.9 < z + 0.1) ? cd * 0.55 : cd + 0.6; rlChimney(K, i ? t1 - 1.2 : t0 + 0.3, n, top + 0.5, top + h + 2, 0.9, 1.5); }
   });
   rlChimney(K, w * 0.5 - 0.7, cd + 3.4, yr, yr + 1.7, 1.4, 0.9);
   // The garden: grass, paths, a wall along the pavement, and the gatehouse where the door is in it.
@@ -536,12 +548,12 @@ function rlPlant(K: RlKit, y: number) { rlFine(K.s, () => sbBlock(K.b, K.s, K.R.
 const rlCottage: SbDraw = (b, _g, s, rnd) => {
   const K = rlStart(b, s, rnd, [3.05, 2.8]), { M, Mi, F, w, y, R, right } = K; if (b.floors < 2) y[1] = Math.max(y[1], K.keep[2] + 0.85, SB_LOW - 0.1);
   const form = (["front", "wing", "cross", "hip"] as const)[Mi(1, 4)], two = b.floors > 1, top = y[b.floors] - (two ? 0.35 : 0) + (form === "hip" ? 0.35 : 0) + 0, wood = b.mat === "wood" || b.mat === "shingle", board = M(2) < 0.7 ? b.trim : shade(b.accent, 1.15), hc = wood ? b.trim : lerpColor(b.wall, 0xe4d6b8, 0.7), q: RlWin = { head: [4, 3, 1][Mi(3, 3)], hc, sill: true }, tall = M(4) < 0.5, k = 1.05 + M(5) * 0.25;
-  rlShell(K, top); const boards = (G: SbFace, t0: number, t1: number, y0: number, y1: number) => { if (wood) sbQ(G, t0, t1, 0.008, y0, y1, b.wall, sbVar(FACADE.SIDING, 2), 0.05, 0.14, y0 / 2.4, (y1 - y0) / 2.4); };
+  rlShell(K, top); const boards = (G: SbFace, t0: number, t1: number, y0: number, y1: number) => { if (wood) sbQ(G, t0, t1, 0.005, y0, y1, b.wall, sbVar(FACADE.SIDING, 2), 0.05, 0.14, y0 / 2.4, (y1 - y0) / 2.4); };
   for (const j of K.fr) { const G = sbFace(b, s, R, j); boards(G, 0.012, G.L - 0.012, SB_G, top); rlFine(s, () => rlSplit(K, G, SB_G, SB_G + 0.35, (a, e, u, v) => sbQ(G, a, e, 0.022, u, v, 0x9a8f7e))); } rlSides(K, b.floors, 0.95, 1.35, { ...q, head: 0 });
   const wins = (a: number, e: number, n: number, i: number) => rlRow(K, F, a, e, n, y[i] + 0.75, 1, i ? 1.25 : 1.5, q); rlGroundWins(K, 0.72, tall ? 0.95 : 1.4, 1.55, { ...q, pair: tall ? 1 : 2 }); rlDoor(K, 0, 0xb5a78e, form !== "hip"); rlArea(K, 0xa89c88);
   if (form === "front") {   // the whole front under one gable
-    const gh = (w / 2) * k; rlGable(F, 0.02, w - 0.02, top, gh, 0.004, b.d - 0.1, b.roof, b.wall, 0.02, null); const O = Math.min(0.5, top < SB_LOW + 0.3 ? F.low - 0.03 : F.high); for (const d of [-1, 1]) { const m = w / 2, x = d < 0 ? 0.014 : w - 0.014, v = (o: number): [SbP3, SbP3] => [[x, o, top], [m, o, top + gh + 0.03]]; sbSlope(F, ...v(0.02), ...(v(O).reverse() as [SbP3, SbP3]), [d, 0, 1], b.roof); const [a, e] = v(O + 0.012), f = 0.36; sbSlope(F, a, e, [e[0], e[1], e[2] - f], [a[0], a[1], a[2] - f * 0.6], [0, 1, 0], board); rlFine(s, () => { for (let i = 1; i < 6; i++) { const u = i / 6, t = a[0] + (e[0] - a[0]) * u, h = a[2] + (e[2] - a[2]) * u - f * (0.6 + 0.4 * u); sbTri(F, [t - 0.2, O + 0.012, h + 0.04], [t + 0.2, O + 0.012, h + 0.04], [t, O + 0.012, h - 0.24], [0, 1, 0], board); } }); }
-    if (two) wins(0.3, w - 0.3, w > 6.8 ? 3 : 2, 1); rlRow(K, rlOut(F, 0.006), w / 2 - 1.1, w / 2 + 1.1, M(6) < 0.5 ? 1 : 2, top + 0.45, 0.95, 1.2, { ...q, round: M(7) < 0.5 }); rlFine(s, () => { sbSlope(F, [w / 2 - 0.9, O + 0.01, top + gh - 0.9 * k], [w / 2 + 0.9, O + 0.01, top + gh - 0.9 * k], [w / 2 + 0.76, O + 0.01, top + gh - 0.76 * k], [w / 2 - 0.76, O + 0.01, top + gh - 0.76 * k], [0, 1, 0], board); sbQ(F, w / 2 - 0.06, w / 2 + 0.06, O + 0.024, top + gh - 1.2, top + gh + 0.7, board); });
+    const gh = (w / 2) * k; rlGable(F, 0.02, w - 0.02, top, gh, 0.004, b.d - 0.1, b.roof, b.wall, 0.02, null); sbFlat(F, 0.01, w - 0.01, -b.d, -b.d + 0.1, top, shade(b.wall, 0.8)); const O = Math.min(0.5, top < SB_LOW + 0.3 ? F.low - 0.03 : F.high); for (const d of [-1, 1]) { const m = w / 2, x = d < 0 ? 0.014 : w - 0.014, v = (o: number): [SbP3, SbP3] => [[x, o, top], [m, o, top + gh + 0.03]]; sbSlope(F, ...v(0.02), ...(v(O).reverse() as [SbP3, SbP3]), [d, 0, 1], b.roof); const [a, e] = v(O + 0.012), f = 0.36; sbSlope(F, a, e, [e[0], e[1], e[2] - f], [a[0], a[1], a[2] - f * 0.6], [0, 1, 0], board); sbSlope(F, a, e, [e[0], e[1], e[2] - f], [a[0], a[1], a[2] - f * 0.6], [0, -1, 0], shade(board, 0.8)); sbSlope(F, ...v(0.01), ...(v(O).reverse() as [SbP3, SbP3]), [-d, 0, -1], shade(b.roof, 0.5)); rlFine(s, () => { for (let i = 1; i < 6; i++) { const u = i / 6, t = a[0] + (e[0] - a[0]) * u, h = a[2] + (e[2] - a[2]) * u - f * (0.6 + 0.4 * u); sbTri(F, [t - 0.2, O + 0.012, h + 0.04], [t + 0.2, O + 0.012, h + 0.04], [t, O + 0.012, h - 0.24], [0, 1, 0], board); } }); }
+    if (two) wins(0.3, w - 0.3, w > 6.8 ? 3 : 2, 1); rlRow(K, rlOut(F, 0.006), w / 2 - 1.1, w / 2 + 1.1, M(6) < 0.5 ? 1 : 2, top + 0.45, 0.95, 1.2, { ...q, round: M(7) < 0.5 }); rlFine(s, () => { sbSlope(F, [w / 2 - 0.9, O + 0.01, top + gh - 0.9 * k], [w / 2 + 0.9, O + 0.01, top + gh - 0.9 * k], [w / 2 + 0.76, O + 0.01, top + gh - 0.76 * k], [w / 2 - 0.76, O + 0.01, top + gh - 0.76 * k], [0, 1, 0], board); for (const g of [1, -1]) { const y = top + gh, u = [w / 2 - 0.06, w / 2 + 0.06]; if (g > 0) sbQ(F, u[0], u[1], O + 0.024, y - 1.2, y + 0.7, board); else sbWall(F, u[0], O + 0.024, u[1], O + 0.024, 0, -1, y - 1.2, y + 0.7, shade(board, 0.8)); } });
     rlChimney(K, right ? 0.1 : w - 0.85, 3, top + 0.4, top + gh + 0.9);
   } else if (form === "wing") {   // a gabled wing at one side, and eaves over a porch beside it
     const gw = Math.max(2.7, w * 0.46), t0 = right ? w - gw - 0.37 : 0.37, t1 = t0 + gw, gh = (gw / 2) * (k + 0.35), o = 0.1, O = Math.min(0.42, top < SB_LOW + 0.9 ? F.low - o - 0.03 : 1); rlPitched(K, top, 3.1, 3); sbQ(F, t0, t1, o, Math.max(K.keep[2], y[1] - 0.1), top, b.wall); boards(rlOut(F, o), t0, t1, Math.max(K.keep[2], y[1] - 0.1), top); rlGable(F, t0, t1, top, gh, o, 3, b.roof, b.wall, O, board); rlFine(s, () => { const m = (t0 + t1) / 2; sbQ(F, m - 0.05, m + 0.05, o + O + 0.02, top + gh - 0.9, top + gh + 0.6, board); });

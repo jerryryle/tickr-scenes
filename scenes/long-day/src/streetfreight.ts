@@ -19,7 +19,7 @@ import { DC } from "./decor.ts";
 import { SHUTTER } from "./doors.ts";
 import { FACADE } from "./facadetiles.ts";
 import { ENTRY, entryOf } from "./streetdoors.ts";
-import { avBay, avCornice, avFar } from "./streetavenues.ts";
+import { avBack, avBay, avCornice, avFar, avLid } from "./streetavenues.ts";
 import {
   SB_ARCHED, SB_FOUR, SB_G, SB_GLASS, SB_GLASS4, SB_IRON, SB_LOW, SB_SASH, SB_STEEL, SB_THREE, SB_TWO, sbArch, sbBar, sbBehind, sbBlock, sbBody, sbEntry, sbFace, sbFlat, sbFronts,
   sbGround, sbHip, sbLot, sbModel, sbOldShop, sbOwnEntry, sbPic, sbPlain, sbPt, sbQ, sbRoof, sbRoofTop, sbRound, sbShopGlass, sbSlope, sbStrip, sbTiled, sbTri, sbVar, sbWall,
@@ -184,8 +184,9 @@ function fzGround(K: FzKit, F: SbFace, Q: FzGround) {
 // The plain band over a shop's windows, where its sign goes, under a small cornice.
 function fzFascia(F: SbFace, y0: number, y1: number, c: number, cap: number) { const m = F.s.mark(); fzBar(F, 0.02, F.L - 0.02, y0, y1 - 0.18, 0.08, c, 0, "fu"); fzBar(F, 0, F.L, y1 - 0.18, y1 + 0.06, 0.32, cap); fzFine(F, m); }
 // The boxes of a building with a front `rec` deep below and `up` deep above.
-function fzShell(K: FzKit, y1: number, top: number, rec: number, up: number, win: number, floors: number) {
+function fzShell(K: FzKit, y1: number, top: number, rec: number, up: number, win: number, floors: number, ends = K.b.wall) {
   sbGround(K.b, K.s, K.R, SB_G, y1, K.b.wall, K.fr, rec + 0.06, win); if (top > y1 + 0.1) sbBody(K.b, K.s, K.R, y1, top, K.b.wall, K.fr, up + 0.06, win, Math.max(1, floors));
+  for (const q of K.fr) { const F = sbFace(K.b, K.s, K.R, q); fzEnds(F, SB_G, y1, rec, ends); if (top > y1 + 0.1) fzEnds(F, y1, top, up, ends); }
 }
 
 // ---- roofs -----------------------------------------------------------------------------------------------
@@ -242,7 +243,7 @@ function fzShed(K: FzKit, F: SbFace, pts: FzLine, yb: number, deep: number, over
 function fzEaves(K: FzKit, R: SbRect, y: number, h: number, over: number, c: number): { m: number; e0: number; e1: number } {
   const { b, s } = K, F = sbFace(b, s, R, 0), D = R.n1 - R.n0, m = D / 2, L = F.L, o = Math.min(over, F.high), hip = Math.min(m * 0.8, L * 0.35), e0 = F.c0 ? hip : 0.004, e1 = F.c1 ? L - hip : L - 0.004, a = F.c0 ? -o : 0.004, z = F.c1 ? L + o : L - 0.004, wall = shade(b.wall, 0.85);
   sbSlope(F, [a, o, y], [z, o, y], [e1, -m, y + h], [e0, -m, y + h], [0, 1, 1], c); sbSlope(F, [a, -D, y], [z, -D, y], [e1, -m, y + h], [e0, -m, y + h], [0, -1, 1], c);
-  for (const [on, t, e, d] of [[F.c0, a, e0, -1], [F.c1, z, e1, 1]] as const) if (on) sbTri(F, [t, o, y], [t, -D, y], [e, -m, y + h], [d, 0, 1], shade(c, 0.96)); else sbTri(F, [t, 0, y], [t, -D, y], [e, -m, y + h], [d, 0, 0], wall);
+  for (const [on, t, e, d] of [[F.c0, a, e0, -1], [F.c1, z, e1, 1]] as const) if (on) sbTri(F, [t, o, y], [t, -D, y], [e, -m, y + h], [d, 0, 1], shade(c, 0.96)); else { sbTri(F, [t, o, y], [t, -D, y], [e, -m, y + h], [d, 0, 0], wall); if (o > 0.05 && K.fr.length) { const n = s.mark(); sbWall(F, t, 0, t, o + 0.012, d, 0, y - 0.22, y, shade(b.trim, 0.85)); fzFine(F, n); } }
   for (const q of K.fr) { const G = sbFace(b, s, R, q), n = s.mark(); sbBar(G, 0, G.L, y - 0.22, y + 0.03, o + 0.012, b.trim, 0, "fu"); fzFine(G, n); }
   return { m, e0, e1 };
 }
@@ -276,7 +277,7 @@ function fzTurret(K: FzKit, k: 0 | 1, r: number, y0: number, fh: number, wall: n
 function fzOriel(K: FzKit, F: SbFace, t: number, w: number, y0: number, fh: number, n: number, c: number, W: SbWin, cap: number, tall = 2.2) {
   avBay(F, t, w, y0, fh, n, c, K.stone, W, K.cell); const out = Math.min(0.78, F.high - 0.03), k = Math.min(out, w * 0.26), y = y0 + fh * n, a = t - w / 2, e = t + w / 2, m = F.s.mark();
   sbSlope(F, [a + k, out, y0], [e - k, out, y0], [e - k * 1.4, 0, y0 - 0.55], [a + k * 1.4, 0, y0 - 0.55], [0, 1, -1], shade(c, 0.8)); fzFine(F, m);
-  if (cap === 1) { const A: SbP3[] = [[a - 0.08, 0, y], [a + k - 0.05, out + 0.06, y], [e - k + 0.05, out + 0.06, y], [e + 0.08, 0, y]], T: SbP3 = [t, -0.35, y + tall]; sbTri(F, A[0], A[1], T, [-1, 1, 0.5], shade(K.roof, 0.94)); sbTri(F, A[1], A[2], T, [0, 1, 0.5], K.roof); sbTri(F, A[2], A[3], T, [1, 1, 0.5], shade(K.roof, 0.94)); }
+  if (cap === 1) { const A: SbP3[] = [[a - 0.08, 0, y], [a + k - 0.05, out + 0.06, y], [e - k + 0.05, out + 0.06, y], [e + 0.08, 0, y]], T: SbP3 = [t, -0.35, y + tall]; sbTri(F, A[0], A[1], T, [-1, 1, 0.5], shade(K.roof, 0.94)); sbTri(F, A[1], A[2], T, [0, 1, 0.5], K.roof); sbTri(F, A[2], A[3], T, [1, 1, 0.5], shade(K.roof, 0.94)); sbTri(F, A[0], A[3], T, [0, -1, 0], shade(K.roof, 0.85)); sbWall(F, a, 0, e, 0, 0, -1, y - 1.2, y, shade(c, 0.8)); }
 }
 function fzChimney(K: FzKit, u: number, n: number, y: number, h: number) { const { b, s, R } = K, a = R.a0 + 0.12 + u * (K.w - 1.3), m = s.mark(); sbBlock(b, s, a, a + 1.05, R.n0 + n, R.n0 + n + 0.7, y, y + h, shade(b.wall, 0.82)); sbBlock(b, s, a - 0.07, a + 1.12, R.n0 + n - 0.07, R.n0 + n + 0.77, y + h, y + h + 0.2, K.stone); s.fineFrom(m); }
 
@@ -391,7 +392,7 @@ const fzStationtavern: SbDraw = (b0, _g, s, rnd) => {
   if (form === "gable" || form === "twins") {
     const k = form === "twins" ? 2 : 1, gw = w / k, h = Math.min(5, gw * (k === 2 ? 0.8 : 0.62)), clip = k === 1 && M(12) < 0.45;
     const l: FzLine = Array.from({ length: k }, (_, i): FzLine => clip ? [[0.01, top], [w * 0.34, top + h * 0.72], [w * 0.66, top + h * 0.72], [w - 0.01, top]] : [[gw * i + (i ? 0 : 0.01), top], [gw * (i + 0.5), top + h], [gw * (i + 1) - (i === k - 1 ? 0.01 : 0), top]]).flatMap((p, i) => (i ? p.slice(1) : p));
-    fzShed(K, F, l, top, b.d, 0.55, K.roof, b.wall, beams ? dark : edge); if (clip) { sbTri(F, [w * 0.34 - 0.2, 0.6, top + h * 0.7], [w * 0.66 + 0.2, 0.6, top + h * 0.7], [w / 2, -1.6, top + h * 1.12], [0, 1, 1], shade(K.roof, 1.06)); for (const d of [-1, 1]) sbSlope(F, [w / 2 + d * (w * 0.16 + 0.2), 0.6, top + h * 0.7], [w / 2, -1.6, top + h * 1.12], [w / 2, -b.d, top + h * 1.12], [w / 2 + d * (w * 0.16 + 0.2), -b.d, top + h * 0.7], [d, 0, 1], K.roof); }
+    fzShed(K, F, l, top, b.d, 0.55, K.roof, b.wall, beams ? dark : edge); if (clip) { sbTri(F, [w * 0.34 - 0.2, 0.6, top + h * 0.7], [w * 0.66 + 0.2, 0.6, top + h * 0.7], [w / 2, -1.6, top + h * 1.12], [0, 1, 1], shade(K.roof, 1.06)); sbTri(F, [w * 0.34 - 0.2, -b.d, top + h * 0.7], [w * 0.66 + 0.2, -b.d, top + h * 0.7], [w / 2, -b.d, top + h * 1.12], [0, -1, 0], shade(b.wall, 0.85)); for (const d of [-1, 1]) sbSlope(F, [w / 2 + d * (w * 0.16 + 0.2), 0.6, top + h * 0.7], [w / 2, -1.6, top + h * 1.12], [w / 2, -b.d, top + h * 1.12], [w / 2 + d * (w * 0.16 + 0.2), -b.d, top + h * 0.7], [d, 0, 1], K.roof); }
     for (let i = 0; i < k; i++) { const t = gw * (i + 0.5); fzPane(K, F, t, top + 0.4, k === 2 ? 0.95 : 1.5, Math.min(1.6, h * 0.42), k === 2 ? W : FZ_WINS[1]); if (beams) { const m = s.mark(); for (const d of [-1, 1]) sbSlope(F, [t + d * gw * 0.36, 0.016, top + 0.05], [t + d * (gw * 0.36 - 0.24), 0.016, top + 0.05], [t + d * gw * 0.16, 0.016, top + h * 0.6], [t + d * (gw * 0.16 + 0.2), 0.016, top + h * 0.6], [0, 1, 0], dark); fzFine(F, m); } }
     fzBar(F, 0, w, top - 0.1, top + 0.12, 0.1, edge, 0, "ftu"); if (k === 1) fzBrackets(F, 0.25, w - 0.25, 2, top + 0.02, 0.7, 0.5, edge, 0.2); fzChimney(K, M(13) < 0.5 ? 0 : 1, deep * 0.45, top + 0.3, h * 1.05); return;
   }
@@ -478,7 +479,7 @@ const fzArchwarehouse: SbDraw = (b0, _g, s, rnd) => {
     } else {
       const n1 = Math.max(1, up - 1); fzArches(K, F, E, y1, fh, n1, 0.95, 1.05, b.wall, spc, ring, rec, glass); const m = s.mark(); fzSkin(F, 0, L, y1 + n1 * fh, yh, b.wall, b.mat); if (up > 1) { fzBar(F, 0, L, top - fh + 0.05, top - fh + 0.38, 0.18, ring, 0, "ftu"); for (let i = 0; i < n; i++) small(F, Math.max(E[i], 0.6) + 0.3, Math.min(E[i + 1], L - 0.6) - 0.3, top - fh + 0.95, group); } if (side) { fzFine(F, m); fzAfar(F, rec + 0.03, y1 + n1 * fh, fh, 1, slim.col[0], b.wall, n * group, K.cell); }
     }
-    fzEnds(F, y1, yh, rec, b.wall); if (hip) { avCornice(F, yh, 0.8, 0.6, ring); fzBrackets(F, 0.4, L - 0.4, sbRound(L / 1.5, 4, 10), yh - 0.34, 0.5, 0.45, ring); } else fzCorbels(F, yh - 0.3, 0.95, b.wall, ring);
+    if (hip) { avCornice(F, yh, 0.8, 0.6, ring); fzBrackets(F, 0.4, L - 0.4, sbRound(L / 1.5, 4, 10), yh - 0.34, 0.5, 0.45, ring); } else fzCorbels(F, yh - 0.3, 0.95, b.wall, ring);
     if (form === "gabled") {   // the middle bays go up into one gable
       const g = side ? 0 : Math.min(L * 0.3, 4.6), h = g * 1.05; if (g) { const m = L / 2; fzShed(K, F, [[m - g, yh + 0.65], [m, yh + 0.65 + h], [m + g, yh + 0.65]], yh - 0.3, Math.min(b.d - 2, 8), 0.34, K.roof, b.wall, ring); fzRound(F, m, yh + 0.55 + h * 0.42, Math.min(1.1, g * 0.27), 0.04, ring); const m1 = s.mark(); for (const d of [-1, 1]) if (g > 3) sbPic(F, m + d * g * 0.5 - 0.3, m + d * g * 0.5 + 0.3, 0.03, yh + 0.5, yh + 1.8, slim.crop, ring); fzFine(F, m1); }
     }
@@ -524,8 +525,8 @@ const fzFreighthouse: SbDraw = (b0, _g, s, rnd) => {
 
 // ---- warehouses made into homes ---------------------------------------------------------------------------------------------
 // A balcony hung on a wall: its floor, a sheet of glass or iron bars before it, and its ends.
-function fzBalcony(F: SbFace, t: number, w: number, y: number, c: number, glass: boolean) {
-  const e = Math.min(1.1, F.high - 0.02), m = F.s.mark(); sbBar(F, t - w / 2, t + w / 2, y - 0.14, y, e, c, 0, "feu"); const col = glass ? 0x9fb8bc : c;
+function fzBalcony(F: SbFace, t: number, w: number, y: number, c: number, glass: boolean, back = 0) {
+  const e = Math.min(1.1, F.high - 0.02), m = F.s.mark(); sbBar(F, t - w / 2, t + w / 2, y - 0.14, y, e, c, back, "fetu"); const col = glass ? 0x9fb8bc : c;
   if (glass) sbQ(F, t - w / 2, t + w / 2, e - 0.02, y + 0.08, y + 0.98, col); else { sbQ(F, t - w / 2, t + w / 2, e - 0.02, y + 0.9, y + 0.98, c); for (let i = 0; i <= 4; i++) { const x = t - w / 2 + (w - 0.05) * i / 4; sbQ(F, x, x + 0.05, e - 0.02, y, y + 0.9, c); } }
   for (const [x, d] of [[t - w / 2, -1], [t + w / 2, 1]]) sbWall(F, x, 0, x, e - 0.02, d, 0, y + (glass ? 0.08 : 0.86), y + 0.98, col); fzFine(F, m);
 }
@@ -549,15 +550,15 @@ const fzFreightlofts: SbDraw = (b0, _g, s, rnd) => {
     }
     if (side && old !== "tall") { fzFine(F, mw); fzAfar(F, rec + 0.03, y1, fh, up, old === "frame" ? G2[0] : FACADE.VICT_MILL, b.wall, old === "frame" ? n : n + 1, K.cell); }
     // A front of many bays hangs balconies on every other floor only.
-    if (!side) for (let f = 0; f < up; f += n * up > 11 ? 2 : 1) for (let i = 0; i < n; i++) if (bal(i)) fzBalcony(F, (E[i] + E[i + 1]) / 2, Math.min(3.2, (E[i + 1] - E[i]) * 0.78), y1 + fh * f + 0.24, steel, clear);
-    fzEnds(F, y1, top, rec, b.wall); if (M(14) < 0.5) { fzSkin(F, 0, L, top, top + 0.55, b.wall, b.mat); fzCorbels(F, top + 0.1, 0.65, b.wall, ring); } else { avCornice(F, top + 0.6, 0.75, 0.45, ring); sbQ(F, 0.02, L - 0.02, 0, top, top + 0.3, b.wall); fzWall0(F, top, 0.6, b.wall); }
+    if (!side) for (let f = 0; f < up; f += n * up > 11 ? 2 : 1) for (let i = 0; i < n; i++) if (bal(i)) fzBalcony(F, (E[i] + E[i + 1]) / 2, Math.min(3.2, (E[i + 1] - E[i]) * 0.78), y1 + fh * f + 0.24, steel, clear, old === "tall" ? 0.01 - rec : 0);   // (in a tall arch its floor runs back to the glass)
+    avLid(F, top + 0.01, rec, b.wall); if (M(14) < 0.5) { avBack(F, top, top + 0.75, shade(b.wall, 0.8), -0.3); fzSkin(F, 0, L, top, top + 0.55, b.wall, b.mat); fzCorbels(F, top + 0.1, 0.65, b.wall, ring); } else { avCornice(F, top + 0.6, 0.75, 0.45, ring); sbQ(F, 0.02, L - 0.02, 0, top, top + 0.3, b.wall); fzWall0(F, top, 0.6, b.wall); }
   }
   // The new top.
   const f0 = b.flank[0] !== "party" ? 1.5 : 0.02, f1 = b.flank[1] !== "party" ? 1.5 : 0.02, m0 = s.mark(); sbRoof(b, s, sbBehind(b, R, rec + 0.07), top, 0, b.wall); s.fineFrom(m0 + 6);
   const T: SbRect = { a0: R.a0 + f0, a1: R.a1 - f1, n0: R.n0 + 1.9 + M(15) * 0.6, n1: R.n1 - 0.5 }, tw = T.a1 - T.a0, F = sbFace(b, s, T, 0), fs = [0, ...(f0 > 1 ? [1] : []), ...(f1 > 1 ? [2] : [])], cop = K.roof, hb = crown === "steep" || crown === "houses" || crown === "vault" ? (set - 1) * 3.1 + 0.9 : set * 3.1, y = top + hb; F.c0 = f0 > 1; F.c1 = f1 > 1;
   sbBody(b, s, T, top, y, shade(cop, 0.8), fs, 0.05, FACADE.PUNCHED, set);
   const band = (Q: SbFace, y0: number, y2: number, c = steel) => { const n = sbRound(Q.L / 3, 2, 8), h = (y2 - y0); sbQ(Q, 0, Q.L, 0, y0, y2, c); for (let f = 0; f < Math.max(1, Math.round(h / 3.1)); f++) sbQ(Q, 0.25, Q.L - 0.25, 0.02, y0 + 3.1 * f + 0.2, Math.min(y2 - 0.15, y0 + 3.1 * f + 2.75), 0xffffff, G2[0], K.cell, n, 1 - 104 / 128, 88 / 128); };
-  for (const q of fs) { const Q = sbFace(b, s, T, q); if (hb > 2) band(Q, top, y); else { sbQ(Q, 0, Q.L, 0, top, y, cop); } }
+  for (const q of fs) { const Q = sbFace(b, s, T, q); if (q) fzEnds(Q, top, y, 0.05, shade(cop, 0.8)); if (hb > 2) band(Q, top, y); else { sbQ(Q, 0, Q.L, 0, top, y, cop); } }
   if (crown === "vault") { const k = tw > 15 ? 2 : 1, bw = tw / k, h = Math.min(4, bw * 0.4), l = Array.from({ length: k }, (_, i) => fzLine("round", bw * i + 0.01, bw * (i + 1) - 0.01, y, h)).flat(); fzShed(K, F, l, y, T.n1 - T.n0, 0.7, cop, shade(cop, 0.72), shade(cop, 0.85)); for (let i = 0; i < k; i++) for (let j = 0; j < 4; j++) { const p = bw * 0.7 / 4, x = bw * (i + 0.5) + (j - 1.5) * p; sbPic(F, x - p * 0.45, x + p * 0.45, 0.03, y - 0.6, y + h * (j === 1 || j === 2 ? 0.86 : 0.66), SB_GLASS4, 0xffffff, j); } }
   else if (crown === "houses") { const k = sbRound(tw / 4.4, 2, 5), bw = tw / k, h = bw * 0.62, l: FzLine = [[0.01, y + 1.5]]; for (let i = 0; i < k; i++) l.push([bw * (i + 0.5), y + 1.5 + h], [bw * (i + 1) - (i === k - 1 ? 0.01 : 0), y + 1.5]); fzShed(K, F, l, y, T.n1 - T.n0, 0.25, cop, shade(cop, 0.88), shade(cop, 0.75)); for (let i = 0; i < k; i++) sbPic(F, bw * (i + 0.5) - bw * 0.3, bw * (i + 0.5) + bw * 0.3, 0.03, y - 0.6, y + 1.7, SB_TWO, 0xffffff, i); }
   else if (crown === "steep") { const U = fzMansard({ ...K, fr: fs, b: { ...b, flank: [f0 > 1 ? "street" : "party", f1 > 1 ? "street" : "party"] } }, T, y, "straight", 1.1, 3, shade(cop, 0.7)), k = sbRound(tw / 3.6, 2, 6); for (let i = 0; i < k; i++) fzDormer(K, F, tw * (i + 0.5) / k, y + 0.1, 1.9, 2.3, 0.05, 1, 0, shade(cop, 0.8), SB_TWO); sbRoofTop(b, s, U, y + 3, rnd, { units: 1 }); }
@@ -565,7 +566,7 @@ const fzFreightlofts: SbDraw = (b0, _g, s, rnd) => {
     const o = 1.1, u = crown === "wing" ? 1.7 : 0.25, a = f0 > 1 ? -o : 0.01, z = f1 > 1 ? tw + o : tw - 0.01, D = T.n1 - T.n0; if (crown === "wing") { sbSlope(F, [0.01, 0.01, y], [tw - 0.01, 0.01, y], [tw - 0.01, 0.01, y + u * 0.92], [0.01, 0.01, y + u * 0.92], [0, 1, 0], shade(cop, 0.7)); sbPic(F, 0.3, tw - 0.3, 0.03, y - 0.1, y + u * 0.8, SB_GLASS, 0xffffff, 3); for (const [t, d] of [[0.01, -1], [tw - 0.01, 1]]) sbTri(F, [t, 0, y], [t, -D, y], [t, 0, y + u], [d, 0, 0], shade(cop, 0.72)); }
     sbSlope(F, [a, o, y + u + (crown === "wing" ? 0.12 : 0)], [z, o, y + u + (crown === "wing" ? 0.12 : 0)], [z, -D, y + 0.25], [a, -D, y + 0.25], [0, 0, 1], b.roof); const m = s.mark(); sbSlope(F, [a, o, y + u - 0.15], [z, o, y + u - 0.15], [z, -D, y + 0.08], [a, -D, y + 0.08], [0, 0, -1], shade(cop, 0.6)); fzFine(F, m); sbQ(F, a, z, o + 0.01, y + u - 0.16, y + u + 0.14, cop); if (crown === "glass") for (const [t, d] of [[a, -1], [z, 1]]) sbWall(F, t, -D, t, o, d, 0, y + u - 0.16, y + u, cop); }
 };
-function fzWall0(F: SbFace, y: number, h: number, c: number) { const m = F.s.mark(); sbWall(F, 0.3, -0.45, F.L - 0.3, -0.45, 0, -1, y, y + h, shade(c, 0.8)); sbFlat(F, 0.02, F.L - 0.02, -0.45, 0, y + h, shade(c, 0.9)); fzFine(F, m); }
+function fzWall0(F: SbFace, y: number, h: number, c: number) { const m = F.s.mark(); sbWall(F, F.c0 ? 0.3 : 0.015, -0.45, F.L - (F.c1 ? 0.3 : 0.015), -0.45, 0, -1, y, y + h, shade(c, 0.8)); if (!F.c0) sbWall(F, 0.015, -0.45, 0.015, 0, -1, 0, y, y + h, c); if (!F.c1) sbWall(F, F.L - 0.015, -0.45, F.L - 0.015, 0, 1, 0, y, y + h, c); sbFlat(F, 0.02, F.L - 0.02, -0.45, 0, y + h, shade(c, 0.9)); fzFine(F, m); }
 
 // ---- dining cars ------------------------------------------------------------------------------------------------------------
 // A dining car set down on a lot with a brick kitchen behind it. The model and the year pick a railway coach with square ends and a clerestory, a
@@ -577,9 +578,10 @@ const fzDinercar: SbDraw = (b0, g, s, rnd) => {
   g.boxTop(...fzMid(b, R, 0, w, 0.02, R.n1 - R.n0), 0xa29a8c);
   // The car: its middle is a box, and its ends are walls along a curve.
   sbBody(b, s, { a0: R.a0 + x0 + r0, a1: R.a0 + x1 - r1, n0: R.n0, n1: R.n0 + dc }, SB_G, y1, steel, [0], 0.06);
-  type P2 = [number, number]; const n = form === "stream" ? 4 : 2, end = (k: 0 | 1): P2[] => { const r = k ? r1 : r0, x = k ? x1 : x0, d = k ? -1 : 1; if (r < 0.15) return [[x, -dc], [x, 0]]; return [[x, -dc], ...Array.from({ length: n + 1 }, (_, i): P2 => { const a = Math.PI / 2 * i / n; return [x + d * r * (1 - Math.sin(a)), i === n ? 0 : -r * Math.cos(a)]; })]; };
+  type P2 = [number, number]; const n = form === "stream" ? 4 : 2, end = (k: 0 | 1): P2[] => { const r = k ? r1 : r0, x = k ? x1 : x0, d = k ? -1 : 1; if (r < 0.15) return [[x, -dc], [x, 0]]; return [[x, -dc], ...Array.from({ length: n + 1 }, (_, i): P2 => { const a = Math.PI / 2 * i / n; return [x + d * r * (1 - Math.cos(a)), i === n ? 0 : -r * (1 - Math.sin(a))]; })]; };
   const left = end(0), right = end(1).reverse(), T0 = left[left.length - 1][0], T1 = right[0][0];
   const seg = (p: P2, q: P2, ya: number, yb: number, c: number, e: number, crop: SbCrop | null = null) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), u = (p[1] - q[1]) / L, v = (q[0] - p[0]) / L; sbWall(F, p[0] + u * e, p[1] + v * e, q[0] + u * e, q[1] + v * e, u, v, ya, yb, c, crop ? crop[0] : -1, crop ? crop[1] / 128 : 0, crop ? (crop[3] - crop[1]) / 128 * Math.max(1, Math.round(L / 1.5)) : 0, crop ? 1 - crop[4] / 128 : 0, crop ? (crop[4] - crop[2]) / 128 : 0); };
+  for (const [x, z] of [[x0, r0], [x1 - r1, r1]]) if (z >= 0.15) sbWall(F, x, -dc, x + z, -dc, 0, -1, SB_G, y1, shade(steel, 0.85));   // (the back of each round end)
   for (const l of [left, right]) for (let i = 0; i + 1 < l.length; i++) { const p = l[i], q = l[i + 1], long = Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.1; if (!long) continue; seg(p, q, SB_G, y1, steel, 0); seg(p, q, yw, yt, 0xffffff, 0.02, form === "coach" ? SB_TWO : SB_GLASS4); const m = s.mark(); seg(p, q, yw - 0.42, yw - 0.14, stripe, 0.02); seg(p, q, SB_G, yw - (form === "stream" ? 0.14 : 0.42), low, 0.012); seg(p, q, SB_G, y0 - 0.2, shade(base, 0.7), 0.024); seg(p, q, yt + 0.1, yt + 0.26, stripe, 0.02); fzFine(F, m); }
   // Its long side: the door's stretch, and windows either side of it.
   const m0 = s.mark(), c0 = fzClamp(keep[0], T0, T1), c1 = fzClamp(keep[1], T0, T1), C = { ...F }; if (E) sbOwnEntry(b, C, c0, c1, y1, steel, "plain"); else { sbQ(F, c0, c1, 0, SB_G, y1, steel); sbEntry(b, F, D, "plain", y1); } fzFine(F, m0);
@@ -593,10 +595,10 @@ const fzDinercar: SbDraw = (b0, g, s, rnd) => {
   const lip = form === "flared" ? stripe : shade(steel, 0.92), top = form === "flared" ? b.roof : form === "coach" ? K.roof : lerpColor(steel, b.roof, 0.25), yr = y1 + 0.3;
   for (let i = 0; i < path.length; i++) {
     const p = path[i], q = path[(i + 1) % path.length]; if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.1) continue; const a = grow(p, over), e = grow(q, over), a2 = grow(p, -inn), e2 = grow(q, -inn), h: SbP3 = [(p[0] + q[0]) / 2 - cx, (p[1] + q[1]) / 2 - cy, 0]; const hx = Math.abs(h[0]) > (x1 - x0) / 2 - 1.95 ? h[0] / 3 : 0;
-    sbSlope(F, [a[0], a[1], yr], [e[0], e[1], yr], [q[0], q[1], y1 - 0.02], [p[0], p[1], y1 - 0.02], [hx, h[1], 0], lip); sbSlope(F, [a[0], a[1], yr], [e[0], e[1], yr], [e2[0], e2[1], yr + crown], [a2[0], a2[1], yr + crown], [hx, h[1] * 0.3, 2], top); sbTri(F, [a2[0], a2[1], yr + crown], [e2[0], e2[1], yr + crown], [cx, cy, yr + crown + 0.05], [0, 0, 1], top);
+    sbSlope(F, [a[0], a[1], yr], [e[0], e[1], yr], [q[0], q[1], y1 - 0.02], [p[0], p[1], y1 - 0.02], [p[1] - q[1], q[0] - p[0], 0], lip); sbSlope(F, [a[0], a[1], yr], [e[0], e[1], yr], [e2[0], e2[1], yr + crown], [a2[0], a2[1], yr + crown], [hx, h[1] * 0.3, 2], top); sbTri(F, [a2[0], a2[1], yr + crown], [e2[0], e2[1], yr + crown], [cx, cy, yr + crown + 0.05], [0, 0, 1], top);
   }
   if (form === "coach") { const a = x0 + 1.1, e = x1 - 1.1, G = { ...F, high: 9 }; sbBlock(b, s, R.a0 + a, R.a0 + e, R.n0 + dc / 2 - 0.8, R.n0 + dc / 2 + 0.8, yr + 0.3, yr + 1.05, steel); sbPic(G, a + 0.2, e - 0.2, -dc / 2 + 0.82, yr + 0.55, yr + 0.9, [FACADE.RIBBON, 4, 40, 124, 80], 0xffffff); sbSlope(F, [a - 0.15, -dc / 2 + 1, yr + 1.07], [e + 0.15, -dc / 2 + 1, yr + 1.07], [e + 0.15, -dc / 2 - 1, yr + 1.07], [a - 0.15, -dc / 2 - 1, yr + 1.07], [0, 0, 1], top); sbQ(G, a - 0.15, e + 0.15, -dc / 2 + 1, yr + 0.95, yr + 1.07, shade(top, 0.8)); }
-  if (form === "stream" && M(7) < 0.7) for (const [hw, h] of [[1.5, 0.75], [0.95, 1.2], [0.4, 1.65]]) { const a = fzClamp(D - hw, 0.05, w), e = fzClamp(D + hw, 0, w - 0.05); fzBar({ ...F, high: 9 }, a, e, y1 + 0.02, y1 + 0.3 + h, 0.09 + hw * 0.02 - (hw > 1 ? 0.03 : 0), hw > 1 ? stripe : hw > 0.5 ? metal : b.accent, -0.35, "fet"); }
+  if (form === "stream" && M(7) < 0.7) for (const [hw, h] of [[1.5, 0.75], [0.95, 1.2], [0.4, 1.65]]) { const a = fzClamp(D - hw, x0, w), e = fzClamp(D + hw, 0, x1); fzBar({ ...F, high: 9 }, a, e, y1 + 0.02, y1 + 0.3 + h, 0.09 + hw * 0.02 - (hw > 1 ? 0.03 : 0), hw > 1 ? stripe : hw > 0.5 ? metal : b.accent, -0.35 - hw * 0.02, "fetb"); }
   if (form === "flared") { const k = D < w / 2 ? 1 : -1, t = fzClamp(D + k * 1.9, 0.5, w - 0.5), h = 2.1 + M(7) * 1.2, G = { ...F, high: 9 }; for (const d of [-1, 1]) sbSlope(G, [t, 0.06, y1 + 0.1], [t, -1.5, y1 + 0.1], [t, -1.1, y1 + h], [t, 0.3, y1 + h + 0.35], [d, 0, 0], shade(stripe, d < 0 ? 1.2 : 1)); sbSlope(G, [t - 0.14, 0.07, y1 + 0.1], [t + 0.14, 0.07, y1 + 0.1], [t + 0.14, 0.31, y1 + h + 0.35], [t - 0.14, 0.31, y1 + h + 0.35], [0, 1, 0], metal); }
   // The kitchen behind it, with its flue, and planters on the paving beside the car.
   const kd = Math.min(b.d - dc - 0.4, 5.5), kw = Math.min(x1 - x0 - 1, 7 + M(5) * 4), ka = R.a0 + (M(6) < 0.5 ? x0 + 0.5 : x1 - 0.5 - kw), Q: SbRect = { a0: ka, a1: ka + kw, n0: R.n0 + dc - 0.02, n1: R.n0 + dc + kd }, kh = SB_G + 4.3;
@@ -611,7 +613,7 @@ function fzMid(b: Building, R: SbRect, t0: number, t1: number, d0: number, d1: n
 // that curves back from the street, or a thin one on props), and brick piers, copper fins, or a grid under it.
 const fzNewdepot: SbDraw = (b0, _g, s, rnd) => {
   const K = fzStart(b0, s, rnd), { b, M, Mi, R, fr, w, stone } = K, form = (["vault", "saw", "fold", "long", "wing"] as const)[Mi(1, 5)], gh = 4.7 + M(2) * 0.4, fh = 3.6, up = b.floors - 1, y1 = SB_G + gh, top = y1 + up * fh, rec = 0.3, skin = (["piers", "fins", "grid"] as const)[Mi(3, 3)], cop = K.roof, frame = [0x3a4043, shade(cop, 0.6), 0x55524c][Mi(4, 3)], pitch = 3.4 + M(5) * 1.6, glass = [SB_GLASS, SB_GLASS4, SB_THREE][Mi(6, 3)], c = b.mat === "glass" || b.mat === "metal" ? lerpColor(b.wall, stone, 0.5) : b.wall;
-  fzShell(K, y1, top + 0.3, rec, rec, sbVar(FACADE.OFFICE, 2), up);
+  fzShell(K, y1, top + 0.3, rec, rec, sbVar(FACADE.OFFICE, 2), up, c);
   for (const q of fr) {
     const F = sbFace(b, s, R, q), L = F.L, side = q > 0, E = fzEdges(F, pitch, side ? 0 : Mi(7, 2) * 2, 2, 7), n = E.length - 1;
     fzGround(K, F, { y1, c, mat: b.mat === "brick" ? "brick" : "stone", rec, pitch: pitch * 1.15, pier: 0.5, entry: "glass", open: (i, m, g) => ({ crop: sbShopGlass(b.shop + g + (i >> 1)), sill: 0.12, head: 3.4 }) }); fzBar(F, 0, L, y1 - 0.1, y1 + 0.18, 0.12, frame, 0, "ftu");
@@ -631,7 +633,7 @@ const fzNewdepot: SbDraw = (b0, _g, s, rnd) => {
     const P: [number, number][] = [[-0.25, 0], [0, 1.4], [1.1, 3], [3.2, 4], [D * 0.55, 4]], T = Math.min(1, 0.7 + w / 60); for (let i = 0; i + 1 < P.length; i++) { const [p, u] = P[i], [r, v] = P[i + 1]; for (const q of fr) { const G = sbFace(b, s, R, q), a = (x: number) => (G.c0 ? x : 0.01), z = (x: number) => (G.c1 ? G.L - x : G.L - 0.01), x = (d: number) => Math.min(d, 3.2); if (q && i === 3) continue; sbSlope(G, [a(x(p)), -p, y + u * T], [z(x(p)), -p, y + u * T], [z(x(r)), -r, y + v * T], [a(x(r)), -r, y + v * T], [0, 1, 0.6], cop); if (!G.c0) sbTri(G, [0.01, -(q ? 3.2 : D * 0.55), y], [0.01, -p, y + u * T], [0.01, -r, y + v * T], [-1, 0, 0], shade(cop, 0.8)); if (!G.c1) sbTri(G, [G.L - 0.01, -(q ? 3.2 : D * 0.55), y], [G.L - 0.01, -p, y + u * T], [G.L - 0.01, -r, y + v * T], [1, 0, 0], shade(cop, 0.8)); } }
     for (const q of fr) { const G = sbFace(b, s, R, q), n = sbRound(G.L / (3.6 + M(8) * 2), 2, 6); for (let i = 0; i < n; i++) { const t = G.L * (i + 0.5) / n, hw = Math.min(1.1, G.L / n * 0.34); if (M(9) < 0.5) fzDormer(K, G, t, y + 0.35, hw * 2, 2.2 * T, 0.12, 1.6, 0, trim, glass); else sbPic(G, t - hw, t + hw, 0.12, y + 0.3, y + 1.4 * T, glass, 0xffffff, i); } sbBar({ ...G, high: 1 }, 0, G.L, y - 0.16, y + 0.06, 0.4, trim, 0, "fu"); } const back = { ...R, n0: R.n0 + D * 0.55 }; sbBlock(b, s, back.a0 + (fr.includes(1) ? 3.2 : 0.01), back.a1 - (fr.includes(2) ? 3.2 : 0.01), back.n0, back.n1, y, y + 4 * T, c);
   } else {   // a thin roof floating on props over a glass attic
-    const U = 2 + M(8) * 0.7, over = 0.84, Q = sbBehind(b, R, 1.1); sbBody(b, s, Q, y, y + U, frame, fr, 0.04); for (const q of fr) { const G = sbFace(b, s, Q, q); sbQ(G, 0.05, G.L - 0.05, 0, y + 0.1, y + U, 0xffffff, glass[0], K.cell, sbRound(G.L / 3, 2), 1 - 104 / 128, 104 / 128); }
+    const U = 2 + M(8) * 0.7, over = 0.84, Q = sbBehind(b, R, 1.1); sbFlat(F, 0.01, w - 0.01, -D, -0.01, y, b.roof); sbBody(b, s, Q, y, y + U, frame, fr, 0.04); for (const q of fr) { const G = sbFace(b, s, Q, q); sbQ(G, 0.05, G.L - 0.05, 0, y + 0.1, y + U, 0xffffff, glass[0], K.cell, sbRound(G.L / 3, 2), 1 - 104 / 128, 104 / 128); }
     const a = F.c0 ? -over : 0.01, z = F.c1 ? w + over : w - 0.01, m = M(9) < 0.5 ? w / 2 : w * 0.3, rise = 0.5 + M(10) * 1.2, yy = y + U, e0 = F.c0 ? 1.12 : 0.02, e1 = F.c1 ? w - 1.12 : w - 0.02, up2 = (t: number) => (t < m ? rise * (m - t) / (m - a) : rise * (t - m) / (z - m)) - 0.02; for (const [p, r, u, v] of [[a, m, rise, 0], [m, z, 0, rise]]) { sbSlope(F, [p, over, yy + u], [r, over, yy + v], [r, -D, yy + v], [p, -D, yy + u], [v - u ? (u - v) * 0.2 : 0, 0, 1], b.roof); sbSlope(F, [p, over - 0.02, yy + u - 0.24], [r, over - 0.02, yy + v - 0.24], [r, -D, yy + v - 0.24], [p, -D, yy + u - 0.24], [0, 0, -1], shade(stone, 0.8)); sbSlope(F, [p, over, yy + u - 0.26], [r, over, yy + v - 0.26], [r, over, yy + v], [p, over, yy + u], [0, 1, 0], cop); for (const [o1, d] of [[-1.09, 1], [-D + 0.01, -1]]) { const p1 = Math.max(p, e0), r1 = Math.min(r, e1); sbSlope(F, [p1, o1, yy - 0.05], [r1, o1, yy - 0.05], [r1, o1, yy + up2(r1)], [p1, o1, yy + up2(p1)], [0, d, 0], frame); } }
     for (const [t, d] of [[a, -1], [z, 1]]) sbWall(F, t, -D, t, over, d, 0, yy + rise - 0.26, yy + rise, cop); for (const [t, d] of [[e0, -1], [e1, 1]]) sbWall(F, t, -D, t, -1.1, d, 0, yy - 0.02, yy + up2(t), frame); const k = sbRound(w / 4.5, 2, 6), m1 = s.mark(); for (let i = 0; i < k; i++) { const t = 0.4 + (w - 0.8) * i / (k - 1), hh = up2(t); fzBar({ ...F, high: 1 }, t - 0.07, t + 0.07, y, yy + hh - 0.2, -0.15, trim, -0.3, "fe"); } fzFine(F, m1);
   }

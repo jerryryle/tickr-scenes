@@ -9609,7 +9609,7 @@ export const CONTENTS_COASTAL_GOLDEN_HOLLOW: CityFileContents = {
       ["lamp", 0, [-1, 11], 15.6, 49, 14, 49],
     ],
     44: [
-      ["lamp", 0, [0, 6], 2.4, 26.75, 4, 26.75],
+      ["lamp", 0, [0, 6], 2.4, 27.1, 4, 27.1],
       ["lamp", 0, [0, 6], 15.6, 49, 14, 49],
     ],
     45: [

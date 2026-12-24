@@ -58,20 +58,20 @@ const oasFine = (F: SbFace, f: () => void) => { const m = F.s.mark(); f(); F.s.f
 const oasLamps = (F: SbFace, ts: number[], y: number, o: number) => oasFine(F, () => { for (const t of ts) if (t > 0.2 && t < F.L - 0.2) sbQ(F, t - 0.11, t + 0.11, o, y - 0.17, y + 0.17, OAS_CREAM, OAS_LAMP); });
 // How far a piece at height y may stand out of the front, at most `want`.
 const oasOut = (F: SbFace, y: number, want: number) => Math.min(want, y >= SB_LOW ? F.high - 0.02 : Math.max(0.03, F.low - 0.04));
-// A bar `out` proud of `back`, of which only the front and the top stay afar. It turns a street corner, and its ends stay inside the lot elsewhere.
-function oasBar(F: SbFace, t0: number, t1: number, y0: number, y1: number, out: number, c: number, back = 0, far = true, line: number | null = null, glow = false) {
+// A bar `out` proud of `back`, of which only the front and the top stay afar. `rear` draws its back, for one that rises over the roof behind it. It turns a street corner, and its ends stay inside the lot elsewhere.
+function oasBar(F: SbFace, t0: number, t1: number, y0: number, y1: number, out: number, c: number, back = 0, far = true, line: number | null = null, glow = false, rear = back < 0) {
   const m = F.s.mark(); out = oasOut(F, y0, out); if (out - back < 0.01) return;
   // (Round a corner the front's bar stops a hair short of the side's front, which covers its end, and the side's has no end there.)
   const turn = out - 0.014, e0 = !(F.which && F.c0 && t0 < 0.02), e1 = !(F.which && F.c1 && t1 > F.L - 0.02);
   if (t0 < 0.02) t0 = F.c0 ? (F.which ? -out : -turn) : 0.015; if (t1 > F.L - 0.02) t1 = F.c1 ? F.L + (F.which ? out : turn) : F.L - 0.015;
   sbQ(F, t0, t1, out, y0, y1, line ?? c, line === null ? -1 : OAS_SHINE); if (out - back > 0.5) sbFlat(F, t0, t1, back, out, y1, shade(c, 0.98)); if (glow) oasLit(F.s, OAS_LAMP, () => sbFlat(F, t0, t1, back, out, y0, OAS_CREAM, -1)); const n = far ? F.s.mark() : m;
   if (out - back <= 0.5) sbFlat(F, t0, t1, back, out, y1, shade(c, 1.02)); if (!glow) sbFlat(F, t0, t1, back, out, y0, shade(c, 0.74), -1);
-  if (e0) sbWall(F, t0, back, t0, out, -1, 0, y0, y1, shade(c, 0.95)); if (e1) sbWall(F, t1, back, t1, out, 1, 0, y0, y1, shade(c, 0.95)); F.s.fineFrom(n);
+  if (e0) sbWall(F, t0, back, t0, out, -1, 0, y0, y1, shade(c, 0.95)); if (e1) sbWall(F, t1, back, t1, out, 1, 0, y0, y1, shade(c, 0.95)); if (rear) sbWall(F, t0, back, t1, back, 0, -1, y0, y1, shade(c, 0.9)); F.s.fineFrom(n);
 }
 // A box standing free on a face, from o0 out to o1.
-function oasBlock(F: SbFace, t0: number, t1: number, y0: number, y1: number, o0: number, o1: number, c: number, far = true) {
+function oasBlock(F: SbFace, t0: number, t1: number, y0: number, y1: number, o0: number, o1: number, c: number, far = true, under = false) {
   const m = F.s.mark(); sbQ(F, t0, t1, o1, y0, y1, c); if (far) { sbWall(F, t0, o0, t0, o1, -1, 0, y0, y1, shade(c, 0.94)); sbWall(F, t1, o0, t1, o1, 1, 0, y0, y1, shade(c, 0.94)); } const n = far ? F.s.mark() : m;
-  if (!far) { sbWall(F, t0, o0, t0, o1, -1, 0, y0, y1, shade(c, 0.94)); sbWall(F, t1, o0, t1, o1, 1, 0, y0, y1, shade(c, 0.94)); } sbFlat(F, t0, t1, o0, o1, y1, shade(c, 1.05)); sbWall(F, t0, o0, t1, o0, 0, -1, y0, y1, shade(c, 0.9)); F.s.fineFrom(n);
+  if (!far) { sbWall(F, t0, o0, t0, o1, -1, 0, y0, y1, shade(c, 0.94)); sbWall(F, t1, o0, t1, o1, 1, 0, y0, y1, shade(c, 0.94)); } sbFlat(F, t0, t1, o0, o1, y1, shade(c, 1.05)); sbWall(F, t0, o0, t1, o0, 0, -1, y0, y1, shade(c, 0.9)); if (under) sbFlat(F, t0, t1, o0, o1, y0, shade(c, 0.74), -1); F.s.fineFrom(n);
 }
 // A skin of boards or of stone.
 const oasBoards = (F: SbFace, t0: number, t1: number, y0: number, y1: number, o: number, c: number) => sbQ(F, t0, t1, o, y0, y1, c, sbVar(FACADE.SIDING, 2), 0.05, 0.14, y0 / 2.4, (y1 - y0) / 2.4);
@@ -88,7 +88,7 @@ function oasShell(K: OasKit, R: SbRect, top: number, c: number, rec: number, o: 
   if (y0 === SB_G && R.n0 < b.n0 + 0.1) sbGround(b, s, R, y0, top, c, skins, rec + 0.06); else sbBody(b, s, R, y0, top, c, skins, rec + 0.06);
   sbFlat(F, 0, F.L, -D, 0, top + 0.012, o.rim ?? shade(c, 1.03));
   if (o.lid ?? true) { sbFlat(F, 0.3, F.L - 0.3, 0.3 - D, -0.3, top + 0.027, K.lid); DC.roofs.push({ r: frontRect(b.side, R.a0, R.a1, R.n0, R.n1), top }); }
-  oasFine(F, () => { for (const [k, t, d] of [[1, 0, -1], [2, F.L, 1]]) if (!skins.includes(k)) sbWall(F, t, -rec - 0.06, t, 0, d, 0, y0, top, shade(c, 0.95)); });
+  oasFine(F, () => { for (const [k, t, d] of [[1, 0, -1], [2, F.L, 1]]) if (!skins.includes(k)) sbWall(F, t, -rec - 0.06, t, 0, d, 0, y0, top, shade(c, 0.95)); else sbWall(F, d < 0 ? 0 : t - rec - 0.06, -D, d < 0 ? rec + 0.06 : t, -D, 0, -1, y0, top, shade(c, 0.95)); });
 }
 
 // ---- roofs -----------------------------------------------------------------------------------------------
@@ -171,18 +171,25 @@ function oasEave(K: OasKit, R: SbRect, y: number, h: number, over: number, gable
   const yo = y >= SB_LOW ? Math.max(ye, SB_LOW + 0.001) : ye;
   sbSlope(F, [a, o, yo + 0.14], [z, o, yo + 0.14], [z, -D / 2, y + h], [a, -D / 2, y + h], [0, k, 1], c); sbSlope(F, [a, -D, y], [z, -D, y], [z, -D / 2, y + h], [a, -D / 2, y + h], [0, -k, 1], shade(c, 0.92));
   sbQ(F, a, z, o, yo, yo + 0.14, shade(c, 0.8)); for (const [t, d] of [[Math.max(a, 0.015), -1], [Math.min(z, F.L - 0.015), 1]]) sbTri(F, [t, 0, y], [t, -D, y], [t, -D / 2, y + h - 0.02], [d, 0, 0], gable);
-  oasFine(F, () => { sbSlope(F, [a, o, yo], [z, o, yo], [z, 0, y], [a, 0, y], [0, 0, -1], shade(K.wood, 0.7)); oasPans(F, a, z, [o + 0.01, yo + 0.16], [-D / 2, y + h + 0.02], c); });
+  oasFine(F, () => {   // (Its verges, and its underside where it hangs over a street at the side.)
+    const yw = yo + 0.14 + (y + h - yo - 0.14) * o / (o + D / 2), q = shade(c, 0.8); for (const [t, w, d] of [[a, 0.015, -1], [z, F.L - 0.015, 1]]) { sbSlope(F, [t, o, yo], [t, 0, y], [t, 0, yw], [t, o, yo + 0.14], [d, 0, 0], q); sbSlope(F, [t, 0, y], [t, -D / 2, y + h - 0.02], [t, -D / 2, y + h], [t, 0, yw], [d, 0, 0], q); if (Math.abs(t - w) > 0.1) for (const e of [0, -D]) sbSlope(F, [t, e, y - 0.01], [w, e, y - 0.01], [w, -D / 2, y + h - 0.02], [t, -D / 2, y + h - 0.02], [0, 0, -1], shade(K.wood, 0.7)); }
+    sbSlope(F, [a, o, yo], [z, o, yo], [z, 0, y], [a, 0, y], [0, 0, -1], shade(K.wood, 0.7)); oasPans(F, a, z, [o + 0.01, yo + 0.16], [-D / 2, y + h + 0.02], c); });
 }
 // The rows of a tiled slope between its foot and its head ([o, y]): dark lines down it.
 function oasPans(F: SbFace, a: number, z: number, p: readonly [number, number], q: readonly [number, number], c: number, every = 1.1) {
   const n = Math.min(14, Math.max(2, Math.round((z - a) / every))), w = (z - a) / n; for (let i = 0; i < n; i++) { const t = a + w * (i + 0.5); sbSlope(F, [t - 0.13, p[0], p[1]], [t + 0.13, p[0], p[1]], [t + 0.13, q[0], q[1]], [t - 0.13, q[0], q[1]], [0, 1, 1], shade(c, 0.84)); }
 }
-// A sloped brow of tiles or shingles along a wall: from y at `out` proud up to y + h at `in` behind it, closed under and at its ends.
-function oasBrow(K: OasKit, F: SbFace, t0: number, t1: number, y: number, h: number, out: number, c: number, back = 0, pans = true) {
+// A sloped brow of tiles or shingles along a wall: from y at `out` proud up to y + h at `back` behind it, closed under and at its ends, and behind where it
+// rises over the roof (`rear`). At a street corner it meets the side's brow (`turns`) or ends in a face of its own.
+function oasBrow(K: OasKit, F: SbFace, t0: number, t1: number, y: number, h: number, out: number, c: number, back = 0, turns = false, rear = back > 0) {
   out = oasOut(F, y, out); const a = t0 < 0.02 ? (F.c0 ? -out : 0.022) : t0, z = t1 > F.L - 0.02 ? (F.c1 ? F.L + out : F.L - 0.022) : t1, i0 = a < 0 ? back : a, i1 = z > F.L ? F.L - back : z;
   sbSlope(F, [a, out, y + 0.12], [z, out, y + 0.12], [i1, -back, y + h], [i0, -back, y + h], [0, h, out + back], c); sbQ(F, a, z, out, y, y + 0.12, shade(c, 0.78));
   if (a >= 0) sbTri(F, [a, out, y], [a, -back, y], [a, -back, y + h], [-1, 0, 0], shade(c, 0.85)); if (z <= F.L) sbTri(F, [z, out, y], [z, -back, y], [z, -back, y + h], [1, 0, 0], shade(c, 0.85));
-  oasFine(F, () => { sbFlat(F, a, z, 0, out, y, shade(K.wood, 0.7), -1); if (pans) oasPans(F, Math.max(0, a), Math.min(F.L, z), [out + 0.012, y + 0.13], [0.012 - back, y + h + 0.005], c); });
+  oasFine(F, () => {
+    sbSlope(F, [a, out, y], [z, out, y], [Math.min(z, F.L), 0, y], [Math.max(a, 0), 0, y], [0, 0, -1], shade(K.wood, 0.7)); if (rear) sbWall(F, i0, -back, i1, -back, 0, -1, y, y + h, shade(c, 0.85));
+    if (!turns) for (const [t, i, d] of [[a, i0, -1], [z, i1, 1]]) if (Math.abs(t - i) > 0.01) sbSlope(F, [t, out, y], [i, -back, y], [i, -back, y + h], [t, out, y + 0.12], [d, -1, 0], shade(c, 0.85));
+    oasPans(F, Math.max(0, a), Math.min(F.L, z), [out + 0.012, y + 0.13], [0.012 - back, y + h + 0.005], c);
+  });
 }
 
 // ---- storeys -----------------------------------------------------------------------------------------------
@@ -237,12 +244,14 @@ function oasBase(K: OasKit, F: SbFace, o: OasBase, r0 = 0, r1 = F.L): OasLine {
   });
   return all;
 }
-// The spandrels of an arch from t0 to t1 whose crown is at yh. Afar it is two cut corners.
-function oasArched(F: SbFace, t0: number, t1: number, yh: number, rise: number, c: number, o: number, n = 6, deep = 0) {
+// The spandrels of an arch from t0 to t1 whose crown is at yh, with their back (`rear`) for one that stands free. Afar it is two cut corners.
+function oasArched(F: SbFace, t0: number, t1: number, yh: number, rise: number, c: number, o: number, n = 6, deep = 0, rear = false) {
   const w = t1 - t0; for (const [t, d] of [[t0, 1], [t1, -1]]) sbTri(F, [t, o - 0.03, yh - rise * 0.62], [t, o - 0.03, yh], [t + d * w * 0.27, o - 0.03, yh], [0, 1, 0], c);
   oasFine(F, () => {
     sbArch(F, t0, t1, yh - rise, rise, yh, o, c, n);
-    if (deep) { const P = (j: number, e: number): SbP3 => [(t0 + t1) / 2 - Math.cos(Math.PI * j / n) * w / 2, e, yh - rise + Math.sin(Math.PI * j / n) * rise]; for (let j = 0; j < n; j++) { const a = Math.PI * (j + 0.5) / n; sbSlope(F, P(j, o), P(j + 1, o), P(j + 1, o - deep), P(j, o - deep), [Math.cos(a), 0, -Math.sin(a)], shade(c, 0.76)); } }
+    const P = (j: number, e: number): SbP3 => [(t0 + t1) / 2 - Math.cos(Math.PI * j / n) * w / 2, e, yh - rise + Math.sin(Math.PI * j / n) * rise], e = o - Math.max(deep, 0.045);
+    if (rear) for (let j = 0; j < n; j++) { const p = P(j, e), q = P(j + 1, e); sbSlope(F, p, q, [q[0], e, yh], [p[0], e, yh], [0, -1, 0], shade(c, 0.85)); }
+    if (deep) { for (let j = 0; j < n; j++) { const a = Math.PI * (j + 0.5) / n; sbSlope(F, P(j, o), P(j + 1, o), P(j + 1, o - deep), P(j, o - deep), [Math.cos(a), 0, -Math.sin(a)], shade(c, 0.76)); } }
   });
 }
 // The openings of a row of posts along a face, clear of the entrance.
@@ -258,11 +267,11 @@ type OasPost = "pier" | "timber" | "slim" | "flare" | "round";
 function oasPost(F: SbFace, t: number, w: number, y0: number, y1: number, kind: OasPost, c: number, o = 0) {
   if (kind === "flare") {   // a stem that opens to a wide head
     const P = [[0.3, 0], [0.22, 0.4], [0.42, 0.75], [1, 1]] as const, h = y1 - y0;
-    for (let i = 1; i < 4; i++) { const [a, p] = P[i - 1], [b, q] = P[i]; sbSlope(F, [t - w * a, o, y0 + h * p], [t + w * a, o, y0 + h * p], [t + w * b, o, y0 + h * q], [t - w * b, o, y0 + h * q], [0, 1, 0], c); oasFine(F, () => { for (const d of [-1, 1]) sbSlope(F, [t + d * w * a, o, y0 + h * p], [t + d * w * b, o, y0 + h * q], [t + d * w * b, o - 0.3, y0 + h * q], [t + d * w * a, o - 0.3, y0 + h * p], [d, 0, -0.5], shade(c, 0.86)); }); }
+    for (let i = 1; i < 4; i++) { const [a, p] = P[i - 1], [b, q] = P[i]; sbSlope(F, [t - w * a, o, y0 + h * p], [t + w * a, o, y0 + h * p], [t + w * b, o, y0 + h * q], [t - w * b, o, y0 + h * q], [0, 1, 0], c); oasFine(F, () => { for (const d of [-1, 1]) sbSlope(F, [t + d * w * a, o, y0 + h * p], [t + d * w * b, o, y0 + h * q], [t + d * w * b, o - 0.3, y0 + h * q], [t + d * w * a, o - 0.3, y0 + h * p], [d, 0, -0.5], shade(c, 0.86)); sbSlope(F, [t - w * a, o - 0.3, y0 + h * p], [t + w * a, o - 0.3, y0 + h * p], [t + w * b, o - 0.3, y0 + h * q], [t - w * b, o - 0.3, y0 + h * q], [0, -1, 0], shade(c, 0.8)); }); }
     return;
   }
   const h = w / 2, deep = kind === "pier" ? 0.36 : w; sbQ(F, t - h, t + h, o, y0, y1, c);
-  oasFine(F, () => { sbWall(F, t - h, o - deep, t - h, o, -1, 0, y0, y1, shade(c, 0.92)); sbWall(F, t + h, o - deep, t + h, o, 1, 0, y0, y1, shade(c, 0.92)); if (kind === "timber") { const e = Math.min(0.55, w * 2.6); sbQ(F, t - e, t + e, o + 0.012, y1 - 0.2, y1, shade(c, 0.9)); } });
+  oasFine(F, () => { sbWall(F, t - h, o - deep, t - h, o, -1, 0, y0, y1, shade(c, 0.92)); sbWall(F, t + h, o - deep, t + h, o, 1, 0, y0, y1, shade(c, 0.92)); sbWall(F, t - h, o - deep, t + h, o - deep, 0, -1, y0, y1, shade(c, 0.86)); if (kind === "timber") { const e = Math.min(0.55, w * 2.6); sbQ(F, t - e, t + e, o + 0.012, y1 - 0.2, y1, shade(c, 0.9)); } });
 }
 interface OasWay { y1: number; head: number; pitch: number; pw: number; post: OasPost; c: number; back: OasFill; arch?: boolean; pc?: number; bc?: number; deep?: number; y0?: number; end?: number; most?: number }
 // A storey whose wall stands back behind a row of posts or arches on the front line. (Its door is in the back wall, drawn here.)
@@ -279,7 +288,7 @@ function oasWay(K: OasKit, o: OasWay): OasLine {
     const from = q ? D : 0; oasFine(F, () => { sbFlat(F, from, F.L, -D, -0.02, yh + 0.012, shade(o.c, 0.72), -1); sbFlat(F, from, F.L, -D, 0, y0 + 0.014, 0xcdbb9c); });
     for (const [k, t] of [[0, 0], [1, F.L]]) { if (!(k ? F.c1 : F.c0)) sbWall(F, t ? t - 0.004 : 0.004, -D - 0.07, t ? t - 0.004 : 0.004, 0, k ? 1 : -1, 0, y0, o.y1, shade(o.c, 0.95)); oasFine(F, () => sbWall(F, k ? e1 : e0, (k ? F.c1 : F.c0) ? -0.36 : -D, k ? e1 : e0, 0, k ? -1 : 1, 0, y0, yh, shade(pc, 0.82))); }
     holes.forEach(([t0, t1], i) => { if (i) { const p = holes[i - 1][1]; oasPost(F, (p + t0) / 2, o.post === "flare" ? Math.min(1.5, o.pitch * 0.4) : t0 - p, y0, yh, o.post, pc); } if (o.arch) {   // (The arch before the door is flatter, to clear the way in.)
-      const doors = door && K.E && t0 < K.k1 && t1 > K.k0, rise = Math.min((t1 - t0) / 2, o.head * 0.42, doors ? yh - K.E!.top - 0.24 : 9), few = holes.length < 6 && !q; oasArched(F, t0, t1, yh, rise, o.c, 0, few && t1 - t0 > 1.4 ? 6 : 4, few ? 0.3 : 0); } });
+      const doors = door && K.E && t0 < K.k1 && t1 > K.k0, rise = Math.min((t1 - t0) / 2, o.head * 0.42, doors ? yh - K.E!.top - 0.24 : 9), few = holes.length < 6 && !q; oasArched(F, t0, t1, yh, rise, o.c, 0, few && t1 - t0 > 1.4 ? 6 : 4, few ? 0.3 : 0, true); } });
   }
   return front;
 }
@@ -313,7 +322,7 @@ function oasPanel(K: OasKit, F: SbFace, t0: number, t1: number, y0: number, y1: 
 function oasPylon(K: OasKit, w: number, top: number, kind: "stone" | "tile" | "pierced", o: { by?: boolean; out?: number; deep?: number } = {}): [number, number] | null {
   const { F, L } = K, out = oasOut(F, 0, o.out ?? 0.5), room = K.right ? L - K.k1 - 0.2 : K.k0 - 0.2; w = Math.min(w, room - 0.1); if (w < 0.5) return null;
   const at = o.by ? (K.right ? K.k1 + 0.2 : K.k0 - 0.2 - w) : K.right ? L - w - 0.02 : 0.02, back = -(o.deep ?? 0.9), z = at + w;
-  if (kind === "stone") oacStone(F, at, z, SB_G, top, out, back, K.stone);
+  if (kind === "stone") { oacStone(F, at, z, SB_G, top, out, back, K.stone); oasFine(F, () => sbWall(F, at, back, z, back, 0, -1, SB_G, top, shade(K.stone, 0.9))); }
   else { oasBlock(F, at, z, SB_G, top, back, out, kind === "tile" ? K.b.accent : K.hi); if (kind === "tile") oasFine(F, () => { for (let y = SB_G + 0.6; y < top - 0.3; y += 0.9) sbQ(F, at, z, out + 0.012, y, y + 0.3, lerpColor(K.b.accent, K.hi, 0.55)); }); else { const m = K.s.mark(); oacBreeze(F, at + 0.1, z - 0.1, SB_G + 0.2, top - 0.15, out + 0.012, K.hi, shade(K.b.accent, 0.8), K.Mi(40, 3), Math.max(0.75, Math.sqrt(w * top / 16))); K.s.fineFrom(m); } }
   return [at, z];
 }
@@ -402,7 +411,7 @@ const oasMissionarcade: SbDraw = (b, _g, s, rnd) => {
   else if (k === 2) {   // two roofs at two heights
     const p = W * (flip ? 0.4 : 0.6), hi2 = { ...S, a0: S.a0 + (flip ? p : 0), a1: flip ? S.a1 : S.a0 + p, n1: R.n1 }, lo = { ...S, a0: flip ? S.a0 : S.a0 + p, a1: flip ? S.a0 + p : S.a1 }; oasShell(K, hi2, top + 1.3, c, 0.02, { y0: top, lid: false, skins: K.fr.filter((q) => !q || (q === 1) !== flip) }); const H = sbFace(b, s, hi2, 0); sbQ(H, 0, H.L, 0, top, top + 1.3, c); for (const q of K.fr) if (q && (q === 1) !== flip) { const J = sbFace(b, s, hi2, q); sbQ(J, 0, J.L, 0, top, top + 1.3, c); }
     oasEave(K, hi2, top + 1.3, 1.5, 0.7); oasEave(K, lo, top, 1.4, 0.7); oasFine(H, () => { const t = H.L / 2; for (const d of [-0.6, 0, 0.6]) sbQ(H, t + d - 0.13, t + d + 0.13, 0.02, top + 0.35, top + 0.9, shade(c, 0.55)); });
-  } else { oasHead(G, [[a, top + 0.6], [W * 0.28, top + 0.6], [W * 0.34, top + 1.25], [W * 0.66, top + 1.25], [W * 0.72, top + 0.6], [W - a, top + 0.6]], top, c, tile); oasBrow(K, G, 0, W, top - 0.2, 0.5, 0.5, tile); }
+  } else { oasHead(G, [[a, top + 0.6], [W * 0.28, top + 0.6], [W * 0.34, top + 1.25], [W * 0.66, top + 1.25], [W * 0.72, top + 0.6], [W - a, top + 0.6]], top, c, tile); oasBrow(K, G, 0, W, top - 0.2, 0.5, 0.5, tile, 0, false, true); }
   if (up && k !== 6) { const w = Math.min(4.4, L * 0.4), t = Math.max(w / 2 + 0.3, Math.min(L - w / 2 - 0.3, flip ? L * 0.3 : L * 0.7)); oasBar(F, t - w / 2, t + w / 2, y1 + 0.02, y1 + 0.16, 0.8, wood); oasBar(F, t - w / 2, t + w / 2, y1 + 0.95, y1 + 1.06, 0.8, wood, 0.7, false); oasFine(F, () => { const n = sbRound(w / 0.4, 4, 12), o = oasOut(F, y1, 0.78); for (let i = 0; i <= n; i++) sbQ(F, t - w / 2 + (w - 0.06) * i / n, t - w / 2 + (w - 0.06) * i / n + 0.06, o, y1 + 0.16, y1 + 0.95, wood); }); }
   if (wide && k !== 5) for (const u of [0.35, 0.65]) oasFine(F, () => sbQ(F, L * u - 0.05, L * u + 0.05, 0.02, y1 + 0.02, y1 + 0.2, hi));
   oasYard(K);
@@ -415,7 +424,7 @@ const oasPackhouse: SbDraw = (b, _g, s, rnd) => {
   const gable = (t0: number, t1: number, h: number, kind: OasShape, mon = 0) => {
     oasRoof(K, { kind, y: top, rise: h, over: 0.45, t0: t0 < 0.02 && F.c0 ? -0.45 : t0, t1: t1 > L - 0.02 && F.c1 ? L + 0.45 : t1, base: top, fill: c, th: 0.16, c: roof, edge: trim }); const m = (t0 + t1) / 2;
     oasFine(F, () => { const w = Math.min(0.9, (t1 - t0) * 0.1), y = top + h * 0.22; sbQ(F, m - w - 0.1, m + w + 0.1, 0.005, y - 0.1, y + 1, trim); sbQ(F, m - w, m + w, 0.017, y, y + 0.9, shade(c, 0.45)); for (let i = 1; i < 4; i++) sbQ(F, m - w, m + w, 0.03, y + i * 0.22, y + i * 0.22 + 0.08, trim); });
-    if (mon) { const w = (t1 - t0) * 0.16, y = top + h * (1 - 0.32) + 0.1, Q: SbRect = { a0: R.a0 + m - w, a1: R.a0 + m + w, n0: R.n0 + 1.2, n1: R.n1 - 1.2 }; sbBody(b, s, Q, y, y + mon, shade(c, 0.6), []); const G = sbFace(b, s, Q, 0); G.high = 1; oacPlate(G, [[-0.3, y + mon], [w, y + mon + w * 0.45], [2 * w + 0.3, y + mon]], Q.n0 - Q.n1 - 0.3, 0.3, 0.14, roof, trim); oacUnder(G, [[0, y + mon], [w, y + mon + w * 0.45], [2 * w, y + mon]], y + mon - 0.01, 0.01, c); }
+    if (mon) { const w = (t1 - t0) * 0.16, y = top + h * (1 - 0.32) + 0.1, Q: SbRect = { a0: R.a0 + m - w, a1: R.a0 + m + w, n0: R.n0 + 1.2, n1: R.n1 - 1.2 }; sbBody(b, s, Q, y, y + mon, shade(c, 0.6), []); const G = sbFace(b, s, Q, 0); G.high = 1; oacPlate(G, [[-0.3, y + mon], [w, y + mon + w * 0.45], [2 * w + 0.3, y + mon]], Q.n0 - Q.n1 - 0.3, 0.3, 0.14, roof, trim, shade(trim, 0.8)); oacUnder(G, [[0, y + mon], [w, y + mon + w * 0.45], [2 * w, y + mon]], y + mon - 0.01, 0.01, c); const e = Q.n0 - Q.n1 - 0.01; oasFine(G, () => sbTri(G, [0, e, y + mon], [2 * w, e, y + mon], [w, e, y + mon + w * 0.45], [0, -1, 0], shade(c, 0.9))); }
   };
   const a = 0.015, z = L - 0.015, n = sbRound(L / 7.5, 1, 4);
   if (k === 0) gable(a, z, Math.min(3, L * 0.17), "gable", 0.8);
@@ -441,7 +450,7 @@ const oasCanopyshops: SbDraw = (b, _g, s, rnd) => {
   for (const G of oasFaces(K)) {
     if (up) oasUpper(K, G, y1, fh, up, (["ribbon", "squares", "screen"] as const)[Mi(9, 3)], c);
     if (!own) oasPanel(K, G, 0, G.L, u1, top, panel, pcol);
-    if (!own && k !== 5 && k !== 9 && k !== 3) oasBar(G, 0, G.L, top - 0.12, top + 0.1, 0.12, hi);
+    if (!own && k !== 5 && k !== 9 && k !== 3) oasBar(G, 0, G.L, top - 0.12, top + 0.1, 0.12, hi, 0, true, null, false, true);
     if (k === 0 || k === 5 || k === 8 || k === 11 || (G.which && !own) || (up && own)) oasCanopy(K, G, yc, G.which ? 0.84 : out, k === 8 ? lerpColor(b.accent, hi, 0.2) : hi, 0.2, own ? null : K.line);
   }
   let off: [number, number] | null = null;
@@ -521,7 +530,7 @@ const oasMotorcourt: SbDraw = (b, _g, s, rnd) => {
     for (let f = 0; f <= up; f++) {
       const y = SB_G + f * (f ? fh : 0) + (f ? 0.2 : 0);
       for (let i = 0; i < n; i++) { const t = p * i + (i % 2 ? p - 0.75 : 0.75), v = t + (i % 2 ? -1 : 1) * Math.min(1.75, p - 1.6), h = Math.min(0.75, (p - 1.7) / 2); sbQ(W, t - 0.48, t + 0.48, 0.02, y, y + 2.15, cols[(i + f + b.model) % 3]); sbPic(W, v - h, v + h, 0.02, y + 0.75, y + 2.1, SB_TWO, 0xffffff, K.cell + i, f); }
-      const g = court ? 1.6 : 1.7 - 0.05, yt = f < up ? SB_G + fh + f * fh : rt; W.high = 9; oasBlock(W, W.c0 ? -0.5 : 0.015, W.L + (W.c1 ? 0.5 : -0.015), yt, yt + 0.2, 0, g + (f < up ? 0 : court ? 0.4 : 0), old && f === up ? shade(tile, 0.95) : hi, false); sbQ(W, 0.03, W.L - 0.03, g + 0.012 + (f < up ? 0 : court ? 0.4 : 0), yt + 0.01, yt + 0.19, old && f === up ? tile : hi);
+      const g = court ? 1.6 : 1.7 - 0.05, yt = f < up ? SB_G + fh + f * fh : rt; W.high = 9; oasBlock(W, W.c0 ? -0.5 : 0.015, W.L + (W.c1 ? 0.5 : -0.015), yt, yt + 0.2, 0, g + (f < up ? 0 : court ? 0.4 : 0), old && f === up ? shade(tile, 0.95) : hi, false, true); sbQ(W, 0.03, W.L - 0.03, g + 0.012 + (f < up ? 0 : court ? 0.4 : 0), yt + 0.01, yt + 0.19, old && f === up ? tile : hi);
       oasFine(W, () => { for (let i = 0; i <= n; i++) { const e = Math.max(0.12, Math.min(W.L - 0.12, p * i)), slant = M(6) < 0.4 && !old; if (slant) sbSlope(W, [e - 0.06, g - 0.3, y], [e + 0.06, g - 0.3, y], [e + 0.06, g - 0.05, yt], [e - 0.06, g - 0.05, yt], [0, 1, 0], hi); else if (up || n > 4) sbQ(W, e - (old ? 0.1 : 0.05), e + (old ? 0.1 : 0.05), g - 0.08, y, yt, old ? wood : hi); else oasPost(W, e, old ? 0.2 : 0.1, y, yt, "slim", old ? wood : hi, g - 0.08); } if (f) { for (const h of [0.35, 0.9]) sbQ(W, 0.05, W.L - 0.05, g - 0.04, y + h, y + h + 0.1, old ? wood : cols[1]); } });
     }
     if (court) {   // the wing at the court's far end, whose end wall faces the street
@@ -545,7 +554,7 @@ const oasWingservice: SbDraw = (b, _g, s, rnd) => {
   const K = oasStart(b, s, rnd), { M, Mi, F, L, d, hi } = K, k = Mi(1, 8), up = b.floors - 1, c = b.mat === "tile" ? lerpColor(b.wall, hi, 0.3) : b.wall, y1 = SB_G + 4.3, top = y1 + up * 3.1 + 0.25, pop = lerpColor(b.accent, hi, 0.12), flip = K.right, out = Math.min(b.n0 + 0.84, 5), wide = b.n0 > 2, glass = M(2) < 0.55;
   oasGround(K, top, { y1: SB_G + 4, head: 3.4, pitch: 3.8 + M(3), pier: 0.35, rec: 0.25, c: k === 6 ? hi : c, fill: (i, n, g) => (g === (flip ? 0 : 1) || (n > 2 && i === 0) || glass && i % 2 === 0 ? "glass" : "roll"), most: 4 }, { post: "flare", pw: 0.3, pitch: 5, back: "glass", pc: hi });
   for (const G of oasFaces(K)) { oasPanel(K, G, 0, G.L, SB_G + 4, top, up ? "bare" : M(4) < 0.4 ? "stripes" : "bare", c); if (up) oasUpper(K, G, y1, 3.1, up, "ribbon", c); for (const h of [0.08, 0.3]) oasFine(G, () => sbQ(G, 0.02, G.L - 0.02, 0.026, top - h - 0.12, top - h, pop)); }
-  const y = SB_LOW + 0.6, a = F.c0 ? -0.7 : 0.015, z = F.c1 ? L + 0.7 : L - 0.015, o = Math.min(out, F.high - 0.02), W = L > 18 ? L * 0.62 : L, w0 = flip ? 0.015 : L - W + 0.015, w1 = flip ? W - 0.015 : L - 0.015, legs = (ts: number[], at: (t: number) => number) => { if (b.n0 < 1) return; for (const t of ts) if (t < K.k0 - 0.35 || t > K.k1 + 0.35) { const n = Math.min(b.n0 - 0.15, o - 0.5), h = at(t); sbSlope(F, [t - 0.08, n, SB_G], [t + 0.08, n, SB_G], [t + 0.24, n, h], [t - 0.24, n, h], [0, 1, 0], hi); oasFine(F, () => { for (const e of [-1, 1]) sbSlope(F, [t + e * 0.08, n, SB_G], [t + e * 0.24, n, h], [t + e * 0.24, n - 0.22, h], [t + e * 0.08, n - 0.22, SB_G], [e, 0, -0.2], shade(hi, 0.85)); }); } }, two = [w0 + (w1 - w0) * 0.16, w0 + (w1 - w0) * 0.84];
+  const y = SB_LOW + 0.6, a = F.c0 ? -0.7 : 0.015, z = F.c1 ? L + 0.7 : L - 0.015, o = Math.min(out, F.high - 0.02), W = L > 18 ? L * 0.62 : L, w0 = flip ? 0.015 : L - W + 0.015, w1 = flip ? W - 0.015 : L - 0.015, legs = (ts: number[], at: (t: number) => number) => { if (b.n0 < 1) return; for (const t of ts) if (t < K.k0 - 0.35 || t > K.k1 + 0.35) { const n = Math.min(b.n0 - 0.15, o - 0.5), h = at(t); sbSlope(F, [t - 0.08, n, SB_G], [t + 0.08, n, SB_G], [t + 0.24, n, h], [t - 0.24, n, h], [0, 1, 0], hi); oasFine(F, () => { for (const e of [-1, 1]) sbSlope(F, [t + e * 0.08, n, SB_G], [t + e * 0.24, n, h], [t + e * 0.24, n - 0.22, h], [t + e * 0.08, n - 0.22, SB_G], [e, 0, -0.2], shade(hi, 0.85)); sbSlope(F, [t - 0.08, n - 0.22, SB_G], [t + 0.08, n - 0.22, SB_G], [t + 0.24, n - 0.22, h], [t - 0.24, n - 0.22, h], [0, -1, 0], shade(hi, 0.8)); }); } }, two = [w0 + (w1 - w0) * 0.16, w0 + (w1 - w0) * 0.84];
   if (k === 0) { oasRoof(K, { kind: "tilt", y, rise: 2, over: out, flip, back: -1.6, t0: w0, t1: w1, th: 0.42, edge: pop }); legs(two, (t) => y + 2 * (flip ? 1 - (t - w0) / (w1 - w0) : (t - w0) / (w1 - w0))); }
   else if (k === 1) { oasRoof(K, { kind: "butterfly", y, rise: 2.4, over: out, flip, back: -1.6, t0: w0, t1: w1, th: 0.42, at: 0.5 }); legs([(w0 + w1) / 2 - 0.9, (w0 + w1) / 2 + 0.9], () => y + 0.25); }
   else if (k === 2) { const n = sbRound((w1 - w0) / 4, 2, 5); oasRoof(K, { kind: "folds", y, rise: 1.35, over: out, n, back: -1.6, t0: w0, t1: w1, th: 0.36, edge: pop }); legs(two.map((t) => w0 + Math.round((t - w0) / (w1 - w0) * n) * (w1 - w0) / n).map((t) => Math.max(w0 + 0.3, Math.min(w1 - 0.3, t))), () => y + 0.05); }
@@ -588,19 +597,19 @@ const oasGoldbank: SbDraw = (b, _g, s, rnd) => {
   const lane = (t: number, w: number) => t + w < K.k0 - 0.02 || t - w > K.k1 + 0.02, front = (f: (i: number, t: number) => void) => { for (let i = 0; i <= bays; i++) f(i, Math.max(0.2, Math.min(L - 0.2, p * i))); }, slab = (y: number, th: number, over: number, col: number) => oasBar(F, 0, L, y, y + th, o + over, col, -d + 0.1, true, k === 4 ? null : K.line);
   const colonnade = (yc: number, rise: number, w: number, col: number) => {   // slim piers that spread into arches, the bay before the door as wide as the way to it needs
     const ts: number[] = []; front((_, t) => { if (lane(t, w + 0.1)) ts.push(t); }); for (const t of [K.k0 - w - 0.14, K.k1 + w + 0.14]) if (t > 0.2 && t < L - 0.2 && !ts.some((v) => Math.abs(v - t) < p * 0.45)) ts.push(t); ts.sort((e, f) => e - f);
-    for (const t of ts) oasPost(F, t, w * 2, SB_G, yc, "slim", col, o); for (let i = 1; i < ts.length; i++) oasArched(F, ts[i - 1] + w, ts[i] - w, yc, Math.min(rise, (ts[i] - ts[i - 1]) * 0.75), col, o, 6, 0.3);
+    for (const t of ts) oasPost(F, t, w * 2, SB_G, yc, "slim", col, o); for (let i = 1; i < ts.length; i++) oasArched(F, ts[i - 1] + w, ts[i] - w, yc, Math.min(rise, (ts[i] - ts[i - 1]) * 0.75), col, o, 6, 0.3, true);
     for (const [e, f] of [[0.015, ts[0] - w], [ts[ts.length - 1] + w, L - 0.015]]) if (f - e > 0.02) sbQ(F, e, f, o, f - e > 0.4 ? yc - 0.4 : SB_G, yc, col); return ts;
   };
   if (k === 0) { colonnade(top - 0.1, 2, 0.13, hi); slab(top - 0.1, 0.55, 0.35, hi); }
   else if (k === 1) { colonnade(top - 0.5, 1.6, 0.16, hi); slab(top - 0.5, 0.45, 0.25, hi); const r = Math.min(L * 0.3, d * 0.36, 5); oasDome(F, L / 2, -Math.max(r + 0.4, d * 0.4), r, top, r * 0.75, gold, hi); }
   else if (screen) {   // a box of gilt lattice that hangs before the glass
-    const y0 = Math.max(SB_LOW + 0.1, SB_G + 3.6), oo = oasOut(F, y0, o + 0.4); oasBlock(F, 0.03, L - 0.03, y0, top + 0.5, -0.4, oo, hi); const col = k === 2 ? gold : lerpColor(b.accent, hi, 0.2); sbQ(F, 0.2, L - 0.2, oo + 0.012, y0 + 0.2, top + 0.3, col); const g = s.mark(); oacBreeze(F, 0.2, L - 0.2, y0 + 0.2, top + 0.3, oo + 0.012, col, shade(col, 0.55), Mi(5, 3), Math.max(0.9, Math.sqrt((L - 0.4) * (top - y0) / 46))); s.fineFrom(g);
+    const y0 = Math.max(SB_LOW + 0.1, SB_G + 3.6), oo = oasOut(F, y0, o + 0.4); oasBlock(F, 0.03, L - 0.03, y0, top + 0.5, -0.4, oo, hi, true, true); const col = k === 2 ? gold : lerpColor(b.accent, hi, 0.2); sbQ(F, 0.2, L - 0.2, oo + 0.012, y0 + 0.2, top + 0.3, col); const g = s.mark(); oacBreeze(F, 0.2, L - 0.2, y0 + 0.2, top + 0.3, oo + 0.012, col, shade(col, 0.55), Mi(5, 3), Math.max(0.9, Math.sqrt((L - 0.4) * (top - y0) / 46))); s.fineFrom(g);
     front((i, t) => { if (i % 2 === 0 && lane(t, 0.2)) oasPost(F, t, 0.22, SB_G, y0, "slim", hi, Math.min(o, oo)); });
   } else if (k === 3 || k === 6) {   // flared columns under a thin slab
     const ts: number[] = []; for (let i = 0, m = sbRound(L / 4.6, 2, 6); i <= m; i++) { const t = L * i / m; ts.push(Math.max(1.05, Math.min(L - 1.05, t))); } const w = Math.min(1.5, L / ts.length * 0.42); for (const t of ts) if (lane(t, 0.45)) oasPost(F, t, Math.min(w, 1.02), SB_G, top - 0.15, "flare", hi, o);
-    if (k === 3) slab(top - 0.15, 0.5, 0.4, hi); else oasRoof(K, { kind: "vaults", y: top - 0.1, rise: 1, over: o + 0.5, n: ts.length - 1, base: top - 0.12, fill: gold, set: 0.4, th: 0.24 });
+    if (k === 3) slab(top - 0.15, 0.5, 0.4, hi); else oasRoof(K, { kind: "vaults", y: top - 0.1, rise: 1, over: o + 0.5, n: ts.length - 1, base: top - 0.12, fill: gold, set: 0.4, th: 0.24 }), oasFine(F, () => sbFlat(F, 0.03, L - 0.03, 0.07 - d, -0.4, top - 0.12, shade(hi, 0.8), -1));
   } else if (k === 4) { slab(top, 0.7, 0.7, hi); sbQ(F, 0.02, L - 0.02, oasOut(F, top, o + 0.7) + 0.012, top + 0.2, top + 0.5, K.line ?? gold, K.line === null ? -1 : OAS_SHINE); front((i, t) => { if (lane(t, 0.2) && i % 2 === 0) oasPost(F, t, 0.24, SB_G, top, "slim", gold, o); }); oasPylon(K, Math.min(3, L * 0.18), top - 0.02, "stone", { out: 0.12, deep: 0.3 }); }
-  else { const m = sbRound(L / 4, 2, 6); oasRoof(K, { kind: "folds", y: top + 0.05, rise: 1.1, n: m, over: o + 0.6, base: top, fill: OAS_PANE, th: 0.28, edge: hi }); for (let i = 0; i <= m; i++) { const t = Math.max(0.25, Math.min(L - 0.25, L * i / m)); if (lane(t, 0.35)) sbSlope(F, [t - 0.1, o, SB_G], [t + 0.1, o, SB_G], [t + 0.24, o, top], [t - 0.24, o, top], [0, 1, 0], hi); } }
+  else { const m = sbRound(L / 4, 2, 6); oasRoof(K, { kind: "folds", y: top + 0.05, rise: 1.1, n: m, over: o + 0.6, base: top, fill: OAS_PANE, th: 0.28, edge: hi }); for (let i = 0; i <= m; i++) { const t = Math.max(0.25, Math.min(L - 0.25, L * i / m)); if (lane(t, 0.35)) sbSlope(F, [t - 0.1, o, SB_G], [t + 0.1, o, SB_G], [t + 0.24, o, top], [t - 0.24, o, top], [0, 1, 0], hi), oasFine(F, () => sbSlope(F, [t - 0.1, o - 0.02, SB_G], [t + 0.1, o - 0.02, SB_G], [t + 0.24, o - 0.02, top], [t - 0.24, o - 0.02, top], [0, -1, 0], shade(hi, 0.86))); } }
   oasYard(K, null, 3);
 };
 // A dome about (t, o), `r` across to its edge and h tall, on a low drum.
@@ -652,7 +661,7 @@ const oasVillagearcade: SbDraw = (b, _g, s, rnd) => {
   }
   const yb = SB_LOW + 0.05, n = sbRound(L / 7, 1, 4);
   if (k === 0 || k === 6) {   // a deep brow round the top, like the edge of a hat
-    for (const G of oasFaces(K)) oasBrow(K, G, 0, G.L, top - 0.35, 1.9 + M(5) * 0.6, 0.8, brow, 0.35); if (!up && k === 6) { const w = Math.min(3.6, L * 0.3), t = flip ? w * 0.8 + 0.2 : L - w * 0.8 - 0.2, Q: SbRect = { a0: R.a0 + t - w / 2, a1: R.a0 + t + w / 2, n0: R.n0 + 1.3, n1: R.n0 + 1.3 + w }; sbBody(b, s, Q, top, top + 2.9, c, []); sbHip(b, s, Q, top + 2.9, 1.7, brow); }
+    for (const G of oasFaces(K)) oasBrow(K, G, 0, G.L, top - 0.35, 1.9 + M(5) * 0.6, 0.8, brow, 0.35, true); if (!up && k === 6) { const w = Math.min(3.6, L * 0.3), t = flip ? w * 0.8 + 0.2 : L - w * 0.8 - 0.2, Q: SbRect = { a0: R.a0 + t - w / 2, a1: R.a0 + t + w / 2, n0: R.n0 + 1.3, n1: R.n0 + 1.3 + w }; sbBody(b, s, Q, top, top + 2.9, c, []); sbHip(b, s, Q, top + 2.9, 1.7, brow); }
   } else if (k === 1) { oasBrow(K, F, 0, L, yb, 1.1, out, brow); oasBar(F, 0, L, top - 0.02, top + 0.3, 0.3, wood, -0.2); oasFine(F, () => { const m = sbRound(L / 1.2, 4, 12); for (let i = 0; i <= m; i++) sbQ(F, Math.max(0.05, L * i / m - 0.08), Math.min(L - 0.05, L * i / m + 0.08), 0.32, top - 0.35, top + 0.02, shade(wood, 0.85)); }); }
   else if (k === 2) { oasEave(K, R, top, Math.min(2.4, d * 0.17), 0.8); }
   else if (k === 3) { const m = Math.max(2, n); for (let i = 0; i < m; i++) { const p = a + (z - a) * i / m, q = a + (z - a) * (i + 1) / m; oasRoof(K, { kind: "gable", y: top, rise: (q - p) * 0.3, over: 0.7, base: top, fill: lerpColor(wood, c, 0.35), t0: p, t1: q, th: 0.22, c: brow, edge: wood }); } if (!K.D) oasCanopy(K, F, yb, out, wood, 0.24); }

@@ -88,11 +88,17 @@ function mhQuad(s: Batch, a: MhP3, b: MhP3, c: MhP3, d: MhP3, col: number, face:
   s.tri(...a, ...b, ...c, col, face); s.tri(...a, ...c, ...d, col, face);
 }
 const MH_DOWN: MhP3 = [0, -1, 0];
-// A box against face F, from o0 to o1 out of it, without its back.
-function mhBox(s: Batch, F: MhFace, t0: number, t1: number, y0: number, y1: number, o0: number, o1: number, c: number) {
+// A plain back at o, for what shows from behind: it looks the other way than mhPl's.
+function mhRear(s: Batch, F: MhFace, t0: number, t1: number, y0: number, y1: number, o: number, c: number) {
+  const [p, q] = F.back ? [F.pt(t0, o), F.pt(t1, o)] : [F.pt(t1, o), F.pt(t0, o)];
+  s.wall(p[0], p[1], q[0], q[1], y0, y1, c, -1, 0, 0, 0, 0);
+}
+// A box against face F, from o0 to o1 out of it, without its back. One that stands free goes without its foot instead, and one behind
+// a wall's surface without its front.
+function mhBox(s: Batch, F: MhFace, t0: number, t1: number, y0: number, y1: number, o0: number, o1: number, c: number, open: "back" | "foot" | "front" = "back") {
   const [ax, az] = F.pt(t0, o0), [bx, bz] = F.pt(t1, o1), [ox, , oz] = F.out;
   const back = Math.abs(ox) > Math.abs(oz) ? (ox > 0 ? 1 : 0) : oz > 0 ? 5 : 4;
-  s.boxOpen(back, (ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2, Math.abs(bx - ax), y1 - y0, Math.abs(bz - az), c);
+  s.boxOpen(open === "foot" ? 3 : open === "front" ? back ^ 1 : back, (ax + bx) / 2, (y0 + y1) / 2, (az + bz) / 2, Math.abs(bx - ax), y1 - y0, Math.abs(bz - az), c);
 }
 // A level polygon over face F.
 function mhFlat(s: Batch, F: MhFace, pts: readonly (readonly [number, number])[], y: number, c: number, face: MhP3 = [0, 1, 0]) {
@@ -182,6 +188,7 @@ function mhCrown(K: MhKit, F: MhFace, P: MhPath, y0: number, y1: number, proj: n
     if (Math.hypot(Q[i + 1][0] - Q[i][0], Q[i + 1][1] - Q[i][1]) > 0.02) { const G = mhSeg(F, ...Q[i], ...Q[i + 1]); mhPl(s, G, 0, G.len, y0, y1, 0, c); }
     if (proj > 0.12) mhFlat(s, F, [I[i], I[i + 1], Q[i + 1], Q[i]], y0, dark, MH_DOWN); mhFlat(s, F, [I[i], I[i + 1], Q[i + 1], Q[i]], y1, shade(c, 1.05));
   }
+  mhRear(s, F, I[0][0], I[n][0], y0, y1, 0.005, shade(c, 0.8));   // (its back shows over a parapet and past a corner)
   const [ex, , ez] = mhSeg(F, 0, 1, 0, 0).out;   // (the way t runs)
   for (const [i, k] of [[0, 1], [n, -1]] as const) { const sg = Math.sign(F.pt(1, 0)[0] - F.pt(0, 0)[0] + F.pt(1, 0)[1] - F.pt(0, 0)[1]) * Math.sign(ex + ez) * -k; mhQuad(s, mhAt(F, I[i][0], I[i][1], y0), mhAt(F, Q[i][0], Q[i][1], y0), mhAt(F, Q[i][0], Q[i][1], y1), mhAt(F, I[i][0], I[i][1], y1), shade(c, 0.85), [ex * sg, 0, ez * sg]); }
 }
@@ -198,7 +205,7 @@ function mhBrackets(K: MhKit, F: MhFace, t0: number, t1: number, y: number, d: n
 // The front wall carried up over the roof by h along t0..t1: its street face is the wall's own.
 function mhParapet(K: MhKit, F: MhFace, t0: number, t1: number, y0: number, h: number) {
   mhSkin(K.s, F, t0, t1, y0, y0 + h, 0, K.W, K.mat);
-  mhBox(K.s, F, t0 + 0.01, t1 - 0.01, y0 - 0.02, y0 + h - 0.01, -0.3, -0.02, shade(K.W, 0.85));
+  mhBox(K.s, F, t0 + 0.01, t1 - 0.01, y0 - 0.02, y0 + h - 0.01, -0.3, -0.02, shade(K.W, 0.85), "front");
 }
 
 interface MhStorey { y: number; h: number }   // a sill and the glass over it
@@ -286,7 +293,7 @@ function mhRoof(K: MhKit, y = K.top, o0 = 0) {
   const { s, F, w, rnd } = K, d = K.b.d;
   mhFlat(s, F, [[0.01, o0 - 0.01], [w - 0.01, o0 - 0.01], [w - 0.01, 0.01 - d], [0.01, 0.01 - d]], y, K.b.roof);
   const f = s.mark();   // (none where a corner or a change has its own share of the triangles)
-  for (let i = K.sides.length || K.b.done.length ? 0 : Math.floor(rnd() * 3); i > 0; i--) mhBox(s, F, w * (0.15 + 0.3 * i), w * (0.15 + 0.3 * i) + 0.4 + rnd() * 0.7, y - 0.03, y + 0.35 + rnd() * 0.5, -d * (0.55 + 0.3 * rnd()) - 0.5, -d * 0.5, rnd() < 0.5 ? 0x8d9296 : 0x6d5a4c);
+  for (let i = K.sides.length || K.b.done.length ? 0 : Math.floor(rnd() * 3); i > 0; i--) mhBox(s, F, w * (0.15 + 0.3 * i), w * (0.15 + 0.3 * i) + 0.4 + rnd() * 0.7, y - 0.03, y + 0.35 + rnd() * 0.5, -d * (0.55 + 0.3 * rnd()) - 0.5, -d * 0.5, rnd() < 0.5 ? 0x8d9296 : 0x6d5a4c, "foot");
   s.fineFrom(f);
 }
 // A floor added on top, `back` in from the front, from y up by h.
@@ -305,9 +312,11 @@ function mhAdded(K: MhKit, y: number, h: number, back: number) {
 function mhDeck(K: MhKit, y: number, o0: number, deep: number) {
   const { s, F, w } = K, m = s.mark(), glass = K.p(63, 0.5);
   mhFlat(s, F, [[0.3, o0], [w - 0.3, o0], [w - 0.3, o0 - deep], [0.3, o0 - deep]], y + 0.14, 0x9a7a58);
-  mhPl(s, F, 0.3, w - 0.3, y + 1.05, y + 1.17, o0, glass ? 0xb8bcbe : 0x3a3430);
-  for (let i = 0; i < 4; i++) { const t = 0.3 + ((w - 0.68) * i) / 3; mhPl(s, F, t, t + 0.08, y, y + 1.05, o0, glass ? 0xb8bcbe : 0x3a3430); }
-  { const t = 0.9 + K.rnd() * (w - 2.2); mhBox(s, F, t, t + 0.7, y + 0.14, y + 0.6, o0 - 0.8, o0 - 0.25, 0x6a4a34); s.ico(...mhAt(F, t + 0.35, o0 - 0.5, y + 0.95), 0.5, 0x4c7a40); }
+  for (const draw of [mhPl, mhRear]) {
+    draw(s, F, 0.3, w - 0.3, y + 1.05, y + 1.17, o0, glass ? 0xb8bcbe : 0x3a3430);
+    for (let i = 0; i < 4; i++) { const t = 0.3 + ((w - 0.68) * i) / 3; draw(s, F, t, t + 0.08, y, y + 1.05, o0, glass ? 0xb8bcbe : 0x3a3430); }
+  }
+  { const t = 0.9 + K.rnd() * (w - 2.2); mhBox(s, F, t, t + 0.7, y + 0.14, y + 0.6, o0 - 0.8, o0 - 0.25, 0x6a4a34, "foot"); s.ico(...mhAt(F, t + 0.35, o0 - 0.5, y + 0.95), 0.5, 0x4c7a40); }
   s.fineFrom(m);
 }
 // Solar panels: on a flat roof at y two tilted rows, or flat on a slope whose foot and top are given.
@@ -339,6 +348,7 @@ function mhDormer(K: MhKit, t: number, w: number, y: number, h: number, o: numbe
   mhPl(s, F, a, b, y, y + h, o, c);
   mhWin(K, mhSeg(F, a, o, b, o), w / 2, y + 0.25, w - 0.5, h - 0.45, { split });
   for (const [e, i] of [[a, 0], [b, 1]] as const) mhQuad(s, mhAt(F, e, o, y), mhAt(F, e, o, y + h), mhAt(F, e, o - deep, y + h), mhAt(F, e, o - deep, y), shade(c, 0.85), mhFlank(K.b, i).out);
+  mhRear(s, F, a, b, y, y + h, o - deep, shade(c, 0.8));
   mhGable(K, F, a - 0.15, b + 0.15, y + h, w * 0.36, o + 0.18, o - deep, K.b.roof, K.T, c, o);
 }
 // A hipped roof over the whole house, from `over` before its front to its back, its eaves at y. They stop at the line of a
@@ -351,6 +361,8 @@ function mhHip(K: MhKit, y: number, h: number, over: number) {
   mhPl(s, F, e0, e1, y, y + fy, over, K.T);
   mhFlat(s, F, [[e0, 0], [e1, 0], [e1, over], [e0, over]], y, shade(K.T, 0.5), MH_DOWN);
   for (const [e, i] of [[e0, 0], [e1, 1]] as const) mhQuad(s, P(e, over, y), P(e, over, y + fy), P(e, -d, y + fy), P(e, -d, y), K.T, mhFlank(K.b, i).out);
+  mhRear(s, F, e0, e1, y, y + fy, -d, K.T);
+  for (const i of K.sides) mhFlat(s, F, i ? [[w, -d], [e1, -d], [e1, 0], [w, 0]] : [[e0, -d], [0, -d], [0, 0], [e0, 0]], y, shade(K.T, 0.5), MH_DOWN);
 }
 // A roof with its ridge along the street, its slopes falling to the front and the back from `h` over the eaves at y.
 function mhRidge(K: MhKit, y: number, h: number, over: number) {
@@ -361,12 +373,12 @@ function mhRidge(K: MhKit, y: number, h: number, over: number) {
 }
 // A chimney at t, its middle o out (below 0), from y0 to y1.
 function mhChimney(K: MhKit, t: number, o: number, y0: number, y1: number, w = 0.6) {
-  mhBox(K.s, K.F, t, t + w, y0, y1, o - 0.45, o + 0.45, K.mat === "brick" ? shade(K.b.wall, 0.8) : 0x8a4f3e);
-  const m = K.s.mark(); mhBox(K.s, K.F, Math.max(0.02, t - 0.07), Math.min(K.w - 0.02, t + w + 0.07), y1 - 0.02, y1 + 0.14, o - 0.52, o + 0.52, 0x6f6860); K.s.fineFrom(m);
+  mhBox(K.s, K.F, t, t + w, y0, y1, o - 0.45, o + 0.45, K.mat === "brick" ? shade(K.b.wall, 0.8) : 0x8a4f3e, "foot");
+  const m = K.s.mark(); mhBox(K.s, K.F, Math.max(0.02, t - 0.07), Math.min(K.w - 0.02, t + w + 0.07), y1 - 0.02, y1 + 0.14, o - 0.52, o + 0.52, 0x6f6860); mhRear(K.s, K.F, Math.max(0.02, t - 0.07), Math.min(K.w - 0.02, t + w + 0.07), y1 - 0.02, y1 + 0.14, o - 0.52, 0x5f5850); K.s.fineFrom(m);
 }
-// A post, w across, from y0 to y1, its face at o: its front and its two sides.
+// A post, w across, from y0 to y1, its face at o.
 function mhPost(K: MhKit, t: number, w: number, y0: number, y1: number, o: number, c: number) {
-  const { s, F } = K; mhPl(s, F, t, t + w, y0, y1, o, c);
+  const { s, F } = K; mhPl(s, F, t, t + w, y0, y1, o, c); mhRear(s, F, t, t + w, y0, y1, o - w, shade(c, 0.8));
   for (const [e, i] of [[t, 0], [t + w, 1]] as const) mhQuad(s, mhAt(F, e, o, y0), mhAt(F, e, o - w, y0), mhAt(F, e, o - w, y1), mhAt(F, e, o, y1), shade(c, 0.86), mhFlank(K.b, i).out);
 }
 // An awning of canvas or striped aluminium over a window whose head is at y.
@@ -403,7 +415,8 @@ function mhStart(b: Building, g: Batch, s: Batch, rnd: Rand, hs: number[], lee =
   for (const i of [0, 1] as const) if (b.flank[i] !== "gap") tiles[sideOf(mhFlank(b, i))] = -1;
   const bands: FacadeBand[] = hs.length < 2 || hs[0] === hs[hs.length - 1] ? [{ tile: tiles, floors: hs.length, floorH: hs[0] }] : [{ tile: tiles, floors: 1, floorH: hs[0] }, { tile: tiles, floors: hs.length - 1, floorH: (top - y[1]) / (hs.length - 1) }];
   facadeBox(s, r.x0, r.z0, r.x1, r.z1, CURB_H, bands, S);
-  if (cut) for (const i of [0, 1] as const) if (b.flank[i] !== "street") mhPl(s, mhFlank(b, i), 0, lag, y[0], top, 0, S);
+  // (What lies between a surface and the body shows past the front beside a gap or a lower neighbour, and at a flank's far end.)
+  for (const i of [0, 1] as const) if (b.flank[i] !== "street") mhPl(s, mhFlank(b, i), 0, lag, y[0], top, 0, S); else mhRear(s, F, i ? w - 0.03 : 0, i ? w : 0.03, y[0], top, -b.d, S);
   const hole: MhHole = cut && [cut.a0 - b.a0, cut.a1 - b.a0, cut.y1], keep = mhKeep(K);
   if (lee === 1 || !keep) mhFrontSkin(s, F, 0, w, top, 0, W, mat, hole);
   else { mhFrontSkin(s, F, 0, w, top, 0, W, mat, keep); mhFrontSkin(s, F, keep[0], keep[1], keep[2], 0, shade(W, lee), "wood", hole); }
@@ -428,8 +441,8 @@ function mhYard(K: MhKit) {
   const kind = K.m(71, 4), f0 = s.mark();
   for (const [t0, t1] of [[0.07, side ? open[0] : K.door - gate], [side ? open[1] : K.door + gate, w - 0.07]]) {
     if (t1 - t0 < 0.3) continue;
-    if (kind === 0) mhBox(s, F, t0, t1, y, y + 0.55, o - 0.3, o - 0.05, K.b.mat === "brick" ? shade(K.b.wall, 0.8) : 0xa39c90);
-    else if (kind === 1) mhBox(s, F, t0, t1, y, y + 0.9, o - 0.6, o - 0.08, 0x44663a);
+    if (kind === 0) mhBox(s, F, t0, t1, y, y + 0.55, o - 0.3, o - 0.05, K.b.mat === "brick" ? shade(K.b.wall, 0.8) : 0xa39c90, "foot");
+    else if (kind === 1) mhBox(s, F, t0, t1, y, y + 0.9, o - 0.6, o - 0.08, 0x44663a, "foot");
     else if (kind === 2) { mhPl(s, F, t0, t1, y + 0.82, y + 0.9, o - 0.1, 0x2c3032); for (let k = Math.round((t1 - t0) / 0.8), i = 0; i <= k; i++) { const t = t0 + ((t1 - t0 - 0.06) * i) / k; mhPl(s, F, t, t + 0.06, y, y + 0.82, o - 0.1, 0x2c3032); } }
     if (kind !== 2 && rnd() < 0.7) { const r = 0.4 + rnd() * 0.3, t = t0 + r + rnd() * Math.max(0, t1 - t0 - 2 * r); if (t1 - t0 > 2 * r && n0 > 2) s.ico(...mhAt(F, t, 0.75, y + r * 0.7), r, [0x4c7440, 0x6b8a48, 0x8a6a74, 0x3e5f3c][Math.floor(rnd() * 4)], 0.9, rnd() * 3); }
   }
@@ -472,7 +485,7 @@ function mhSteps(K: MhKit, t0: number, t1: number, y: number, o: number) {
   for (let i = 0; i < 3; i++) {
     const r = e * [1, 0.66, 0.3][i], in1 = e * [0.66, 0.3, 0][i], y0 = y + i * h;
     mhSkin(s, mhSeg(F, m - r, o, m + r, o), 0, 2 * r, y0, y0 + h, 0, K.W, K.mat);
-    mhQuad(s, mhAt(F, m - r, -0.3, y0), mhAt(F, m + r, -0.3, y0), mhAt(F, m + r, -0.3, y0 + h), mhAt(F, m - r, -0.3, y0 + h), shade(K.W, 0.85), [-F.out[0], 0, -F.out[2]]);
+    mhQuad(s, mhAt(F, m - r, -0.3, i ? y0 + 0.08 : y0), mhAt(F, m + r, -0.3, i ? y0 + 0.08 : y0), mhAt(F, m + r, -0.3, y0 + h + 0.08), mhAt(F, m - r, -0.3, y0 + h + 0.08), shade(K.W, 0.85), [-F.out[0], 0, -F.out[2]]);
     for (const [k, j] of [[-1, 0], [1, 1]] as const) {
       const a = m + k * r, c = m + k * in1; mhQuad(s, mhAt(F, a, o, y0), mhAt(F, a, -0.3, y0), mhAt(F, a, -0.3, y0 + h), mhAt(F, a, o, y0 + h), shade(K.W, 0.86), mhFlank(K.b, j).out);
       if (i < 2 || k < 0) { const x0 = i < 2 ? Math.min(a, c) : m - r, x1 = i < 2 ? Math.max(a, c) : m + r; mhPl(s, F, x0, x1, y0 + h - 0.06, y0 + h + 0.08, o + 0.06, K.T); mhFlat(s, F, [[x0, -0.3], [x1, -0.3], [x1, o + 0.06], [x0, o + 0.06]], y0 + h + 0.08, K.T); }
@@ -527,7 +540,7 @@ const mhBrickRow: MhDraw = (b, g, s, rnd) => {
     for (const i of K.sides) mhCrown(K, mhFlank(b, i), [[0, 0], [b.d, 0]], top + ph - 0.25, top + ph + 0.1, p, c);
   } else if (cap === 1) {   // courses of brick stepped out, under a stone coping
     const c = shade(K.W, 0.8); mhBand(K, F, plan, top + 0.02, top + 0.2, 0.05, c); mhCrown(K, F, plan, top + 0.2, top + 0.42, 0.16, shade(K.W, 0.9), turnBy(0.16)); mhCrown(K, F, plan, top + ph - 0.04, top + ph + 0.12, 0.08, K.T, turnBy(0.08));
-    if (!bay) { const e = w * 0.24; mhBox(s, F, w / 2 - e, w / 2 + e, top + ph + 0.12, top + ph + 0.6, -0.3, 0.02, K.W); mhBox(s, F, w / 2 - e - 0.08, w / 2 + e + 0.08, top + ph + 0.6, top + ph + 0.74, -0.34, 0.1, K.T); }
+    if (!bay) { const e = w * 0.24; mhBox(s, F, w / 2 - e, w / 2 + e, top + ph + 0.12, top + ph + 0.6, -0.3, 0.02, K.W, "foot"); mhBox(s, F, w / 2 - e - 0.08, w / 2 + e + 0.08, top + ph + 0.6, top + ph + 0.74, -0.34, 0.1, K.T); mhRear(s, F, w / 2 - e - 0.08, w / 2 + e + 0.08, top + ph + 0.6, top + ph + 0.74, -0.34, shade(K.T, 0.8)); }
   } else if (cap === 2) {
     const m = span ? (span[0] + span[1]) / 2 : w / 2; mhCrown(K, F, plan, top - 0.2, top + 0.1, 0.32, K.T, turnBy(0.32));
     mhMansard(K, top + 0.1, 2.1, !bay && w > 5.6 ? [w * 0.27, w * 0.73] : [Math.max(0.9, Math.min(w - 0.9, m))]);
@@ -575,9 +588,9 @@ const mhThreeDecker: MhDraw = (b, g, s, rnd) => {
   };
   for (let i = 1; i < 3; i++) {
     mhBox(s, F, p0, p1, y[i] - 0.24, y[i], 0.01, po, K.T);
-    if (solid) { mhPl(s, F, p0, p1, y[i], y[i] + 0.88, po - 0.02, railC); mhFlat(s, F, [[p0, po - 0.02], [p1, po - 0.02], [p1, po - 0.12], [p0, po - 0.12]], y[i] + 0.88, K.T); }
+    if (solid) { mhPl(s, F, p0, p1, y[i], y[i] + 0.88, po - 0.02, railC); mhRear(s, F, p0, p1, y[i], y[i] + 0.88, po - 0.12, shade(railC, 0.8)); mhFlat(s, F, [[p0, po - 0.02], [p1, po - 0.02], [p1, po - 0.12], [p0, po - 0.12]], y[i] + 0.88, K.T); }
     else {
-      mhPl(s, F, p0, p1, y[i] + 0.8, y[i] + 0.92, po - 0.04, K.T);
+      mhPl(s, F, p0, p1, y[i] + 0.8, y[i] + 0.92, po - 0.04, K.T); mhRear(s, F, p0, p1, y[i] + 0.8, y[i] + 0.92, po - 0.06, shade(K.T, 0.8));
       const m = s.mark(), k = Math.round((p1 - p0) / 0.7); for (let j = 0; j <= k; j++) { const t = p0 + ((p1 - p0 - 0.08) * j) / k; mhPl(s, F, t, t + 0.08, y[i], y[i] + 0.8, po - 0.05, K.T); } s.fineFrom(m);
     }
     for (const [e, G] of [[p0 + 0.02, 0], [p1 - 0.02, 1]] as const) for (const sg of [0, 1]) mhQuad(s, mhAt(F, e, 0.02, y[i] + (solid ? 0 : 0.78)), mhAt(F, e, po - 0.1, y[i] + (solid ? 0 : 0.78)), mhAt(F, e, po - 0.1, y[i] + 0.88), mhAt(F, e, 0.02, y[i] + 0.88), solid ? shade(railC, 0.85) : K.T, mhFlank(b, sg ? 1 - G : G).out);
@@ -592,7 +605,7 @@ const mhThreeDecker: MhDraw = (b, g, s, rnd) => {
   }
   if (stands && full) {
     const e = Math.max(1.25, E ? E.lane + 0.2 : 0), floor = land ? K.gf : CURB_H;
-    for (const [r0, r1] of E ? [[p0, K.door - e], [K.door + e, p1]] : [K.left ? [p0, K.door - e] : [K.door + e, p1]]) if (!E || r1 - r0 > 0.5) mhBox(s, F, r0, r1, floor, floor + 0.95, po - 0.1, po - 0.02, solid ? railC : shade(K.T, 0.8));
+    for (const [r0, r1] of E ? [[p0, K.door - e], [K.door + e, p1]] : [K.left ? [p0, K.door - e] : [K.door + e, p1]]) if (!E || r1 - r0 > 0.5) mhBox(s, F, r0, r1, floor, floor + 0.95, po - 0.1, po - 0.02, solid ? railC : shade(K.T, 0.8), "foot");
   }
   if (land) for (const [a, e] of [[p0 + 0.03, K.door - E!.lane - 0.13], [K.door + E!.lane + 0.13, p1 - 0.03]]) if (e - a > 0.1) mhBox(s, F, a, e, CURB_H, K.gf - 0.006, 0.01, po, shade(K.T, 0.72));
   // The roof.
@@ -607,7 +620,7 @@ const mhThreeDecker: MhDraw = (b, g, s, rnd) => {
     if (mhHas(K, "solar")) mhSolar(K, 0, [mhAt(F, w, -2, top + 0.24), mhAt(F, w, -b.d, top + 0.24), mhAt(F, w / 2, -b.d, top + 0.24 + h), mhAt(F, w / 2, -2, top + 0.24 + h)]);
   } else {
     const ph = 0.45, p = 0.5;
-    if (full) { mhBox(s, F, 0.01, w - 0.01, top, top + ph, -0.25, over, K.T); if (!K.plain) mhBrackets(K, mhSeg(F, 0, po - 0.12, w, po - 0.12), 0.02, w - 0.02, top, 0.3, 5, shade(K.T, 0.92), 0.4); }
+    if (full) { mhBox(s, F, 0.01, w - 0.01, top, top + ph, -0.25, over, K.T); mhRear(s, F, 0.01, w - 0.01, top, top + ph, -0.25, shade(K.T, 0.8)); if (!K.plain) mhBrackets(K, mhSeg(F, 0, po - 0.12, w, po - 0.12), 0.02, w - 0.02, top, 0.3, 5, shade(K.T, 0.92), 0.4); }
     else {
       mhBox(s, F, p0, p1, top - 0.02, top + 0.2, 0.01, po, K.T);
       mhParapet(K, F, 0, w, top, ph); mhCrown(K, F, [[0, 0], [w, 0]], top + ph - 0.2, top + ph + 0.1, Math.min(b.n0 + 0.88, 1.05), K.T, [b.flank[0] === "street" ? p : 0, b.flank[1] === "street" ? p : 0]);
@@ -657,7 +670,7 @@ const mhTwoFlat: MhDraw = (b, g, s, rnd) => {
     else if (cap === 1) {   // steps up over the middle
       mhCrown(K, F, plan, top + ph - 0.05, top + ph + 0.11, 0.08, K.T, turnBy(0.08));
       const [t0, t1, o] = bay ? [bay[1][0], bay[bay.length - 2][0], bay[1][1]] : [w * 0.25, w * 0.75, 0];
-      mhBox(s, F, t0 + 0.1, t1 - 0.1, top + ph + 0.11, top + ph + 0.62, o - 0.3, o, shade(K.W, 0.95)); mhBox(s, F, t0, t1, top + ph + 0.62, top + ph + 0.78, o - 0.34, o + 0.08, K.T);
+      mhBox(s, F, t0 + 0.1, t1 - 0.1, top + ph + 0.11, top + ph + 0.62, o - 0.3, o, shade(K.W, 0.95), "foot"); mhBox(s, F, t0, t1, top + ph + 0.62, top + ph + 0.78, o - 0.34, o + 0.08, K.T); mhRear(s, F, t0, t1, top + ph + 0.62, top + ph + 0.78, o - 0.34, shade(K.T, 0.8));
       mhPl(s, mhSeg(F, t0, o, t1, o), (t1 - t0) / 2 - 0.5, (t1 - t0) / 2 + 0.5, top + 0.18, top + ph - 0.12, 0.02, K.T);
     } else if (cap === 2) {   // a skirt of tiles, on the bay's plan
       const tile = [0x9c5236, 0x5c7058, 0x8a4a34][K.m(15, 3)], p = 0.55, o1 = Math.min(b.n0 + 0.88, (bay ? bay[1][1] : 0) + p), P = (t: number, o: number, yy: number) => mhAt(F, t, o, yy);
@@ -703,7 +716,7 @@ const mhWorkerCottage: MhDraw = (b, g, s, rnd) => {
     mhBox(s, F, p0, p1, yy, yy + 0.2, 0.04, po, K.T); mhQuad(s, mhAt(F, p0, po + 0.12, yy + 0.21), mhAt(F, p1, po + 0.12, yy + 0.21), mhAt(F, p1, 0.04, yy + 0.62), mhAt(F, p0, 0.04, yy + 0.62), b.roof);
     for (const [e, i] of [[p0, 0], [p1, 1]] as const) s.tri(...mhAt(F, e, po, yy + 0.2), ...mhAt(F, e, 0.04, yy + 0.2), ...mhAt(F, e, 0.04, yy + 0.6), shade(K.T, 0.85), mhFlank(b, i).out);
     for (let j = 0, k = p1 - p0 > 5 ? 3 : 2; j < k; j++) { const t = p0 + 0.04 + ((p1 - p0 - 0.24) * j) / (k - 1); if (Math.abs(t + 0.08 - K.door) > 1.2) mhPost(K, t, 0.16, CURB_H, yy, po - 0.04, K.T); }
-    for (const [r0, r1] of K.E ? [[p0, K.door - 1.2], [K.door + 1.2, p1]] : [K.left ? [p0, K.door - 1.2] : [K.door + 1.2, p1]]) if (r1 - r0 > 0.6) mhBox(s, F, r0, r1, CURB_H, CURB_H + 0.8, po - 0.14, po - 0.06, K.p(17, 0.5) ? K.T : shade(K.W, 0.85));
+    for (const [r0, r1] of K.E ? [[p0, K.door - 1.2], [K.door + 1.2, p1]] : [K.left ? [p0, K.door - 1.2] : [K.door + 1.2, p1]]) if (r1 - r0 > 0.6) mhBox(s, F, r0, r1, CURB_H, CURB_H + 0.8, po - 0.14, po - 0.06, K.p(17, 0.5) ? K.T : shade(K.W, 0.85), "foot");
   }
   if (mhHas(K, "awning") && lay < 2 && !span) mhAwning(K, F, (a0 + a1) / 2, Math.min(2.4, a1 - a0 - 0.2), K.gf + 2.9, mhAwningColour(K));
   if (mhHas(K, "solar")) mhSolar(K, 0, [mhAt(F, w, -2, top), mhAt(F, w, -d, top), mhAt(F, w / 2, -d, top + h), mhAt(F, w / 2, -2, top + h)]);
@@ -726,7 +739,7 @@ const mhBrickBungalow: MhDraw = (b, g, s, rnd) => {
       const out = Math.min(lay ? 1.3 : 1, room), B = mhBay(K, F, t0, t1, CURB_H, y1, [{ y: K.gf + 1.2, h: 1.6 }], { shape: "cant", out, split: lay ? [0.25, 0.25, 0.25, 0.25] : MH_TRIPLE, win: q });
       mhBand(K, F, B, CURB_H, K.gf + 0.75, 0.012, stone); mhCrown(K, F, B, y1, top + 0.2, 0.3, K.T);
       const Q = B.map(([t, o]) => P(t + Math.sign((t0 + t1) / 2 - t) * (o ? -0.1 : 0), o ? o + 0.3 : 0.05, top + 0.21)), R = P((t0 + t1) / 2, -1.4, top + 0.2 + bw * 0.42);
-      for (let i = 0; i + 1 < Q.length; i++) s.tri(...Q[i], ...Q[i + 1], ...R, b.roof);
+      for (let i = 0; i + 1 < Q.length; i++) s.tri(...Q[i], ...Q[i + 1], ...R, b.roof); s.tri(...Q[0], ...Q[Q.length - 1], ...R, shade(b.roof, 0.85), [-F.out[0], 0.2, -F.out[2]]);
     } else if (lay === 2) {   // a sun porch, all windows
       const out = Math.min(1.9, room), B = mhBay(K, F, t0, t1, CURB_H, y1, [{ y: K.gf + 1.15, h: 1.75 }], { shape: "square", out, split: [0.2, 0.2, 0.2, 0.2, 0.2], win: { ...q, c: K.J }, side: true });
       mhBand(K, F, B, CURB_H, K.gf + 0.75, 0.012, stone); mhCrown(K, F, B, y1, top + 0.18, 0.28, K.T);
@@ -735,8 +748,8 @@ const mhBrickBungalow: MhDraw = (b, g, s, rnd) => {
     } else {   // an open porch behind brick piers, under a gable
       const out = Math.min(2, room), pw = 0.5; gable = true;
       mhWin(K, F, (t0 + t1) / 2, K.gf + 1.1, Math.min(2.6, bw - 0.8), 1.65, { ...q, split: MH_TRIPLE });
-      mhBox(s, F, t0, t1, CURB_H, K.gf + 0.95, out - 0.3, out, K.W); mhBox(s, F, t0 - 0.03, t1 + 0.03, K.gf + 0.95, K.gf + 1.07, out - 0.36, out + 0.06, K.T);
-      for (const t of [t0, t1 - pw]) mhBox(s, F, t, t + pw, K.gf + 1.07, top - 0.3, out - pw + 0.05, out - 0.01, K.W);
+      mhBox(s, F, t0, t1, CURB_H, K.gf + 0.95, out - 0.3, out, K.W, "foot"); mhBox(s, F, t0 - 0.03, t1 + 0.03, K.gf + 0.95, K.gf + 1.07, out - 0.36, out + 0.06, K.T); mhRear(s, F, t0 - 0.03, t1 + 0.03, K.gf + 0.95, K.gf + 1.07, out - 0.36, shade(K.T, 0.8));
+      for (const t of [t0, t1 - pw]) mhBox(s, F, t, t + pw, K.gf + 1.07, top - 0.3, out - pw + 0.05, out - 0.01, K.W, "foot");
       mhBox(s, F, t0, t1, top - 0.3, top + 0.05, 0, out + 0.02, K.T);
       mhGable(K, F, t0 - 0.2, t1 + 0.2, top + 0.05, bw * 0.3, out + 0.3, -bw * 0.75, b.roof, K.T, K.p(13, 0.5) ? shade(K.T, 0.9) : K.W, out);
     }
@@ -781,7 +794,7 @@ const mhPostwarFlat: MhDraw = (b, g, s, rnd) => {
         const o = balcony && i ? mhOut(K, 1.0, y[i] - 0.14) : 0;
         if (o > 0.4) {
           mhWin(K, F, t, y[i] + 0.12, ww, 2.05, { ...q, split: MH_PAIR });
-          mhBox(s, F, t - cw / 2 + 0.15, t + cw / 2 - 0.15, y[i] - 0.14, y[i] + 0.04, 0, o, 0xd6d2c6); mhPl(s, F, t - cw / 2 + 0.15, t + cw / 2 - 0.15, y[i] + 0.15, y[i] + 1, o - 0.03, panel);
+          mhBox(s, F, t - cw / 2 + 0.15, t + cw / 2 - 0.15, y[i] - 0.14, y[i] + 0.04, 0, o, 0xd6d2c6); mhPl(s, F, t - cw / 2 + 0.15, t + cw / 2 - 0.15, y[i] + 0.15, y[i] + 1, o - 0.03, panel); mhRear(s, F, t - cw / 2 + 0.15, t + cw / 2 - 0.15, y[i] + 0.15, y[i] + 1, o - 0.04, shade(panel, 0.8));
         } else mhWin(K, F, t, (i ? y[i] : K.gf) + (big ? 0.85 : 1.05), ww, big ? 1.4 : 1.1, { ...q, split: ww > 2 ? MH_TRIPLE : ww > 1.2 ? MH_PAIR : undefined });
       }
       if (mhHas(K, "awning") && big && !balcony) mhAwning(K, F, t, ww + 0.2, y[n - 1] + 2.3, mhAwningColour(K));
@@ -790,9 +803,9 @@ const mhPostwarFlat: MhDraw = (b, g, s, rnd) => {
   if (garage) mhGarage(K, garage[0], garage[1], 2.2, 0xd8d4c8);
   if (look === 1) for (let i = 1; i < n; i++) mhSplit(0.01, w - 0.01, y[i] - 0.05, y[i] + 0.12, keep, (a, e, ya, ye) => mhPl(s, F, a, e, ya, ye, 0.014, K.T));
   // The roof's edge: a deep flat eave, or a parapet under a metal strip.
-  if (K.p(17, 0.45)) { mhBox(s, F, 0.01, w - 0.01, top, top + 0.24, -0.3, Math.min(0.6, b.n0 + 0.85), K.p(18, 0.5) ? K.T : 0x5a5c5c); mhPl(s, F, 0.01, w - 0.01, top - 0.24, top, 0.024, shade(K.W, 0.7)); }
+  if (K.p(17, 0.45)) { mhBox(s, F, 0.01, w - 0.01, top, top + 0.24, -0.3, Math.min(0.6, b.n0 + 0.85), K.p(18, 0.5) ? K.T : 0x5a5c5c); mhRear(s, F, 0.01, w - 0.01, top, top + 0.24, -0.3, 0x4c4e4e); mhPl(s, F, 0.01, w - 0.01, top - 0.24, top, 0.024, shade(K.W, 0.7)); }
   else { mhParapet(K, F, 0, w, top, 0.4); mhCrown(K, F, mhPlan(K, null), top + 0.34, top + 0.48, 0.06, K.p(18, 0.5) ? K.T : 0x5a5c5c); }
-  for (const i of K.sides) { const G = mhFlank(b, i); mhSideWindows(K, i, 4, 1.9, 1.25, 0.95, { ...q, split: MH_PAIR }, 1); mhBox(s, G, 0.32, b.d, top - 0.02, top + 0.3, -0.3, 0.05, K.T); }
+  for (const i of K.sides) { const G = mhFlank(b, i); mhSideWindows(K, i, 4, 1.9, 1.25, 0.95, { ...q, split: MH_PAIR }, 1); mhBox(s, G, 0.32, b.d, top - 0.02, top + 0.3, -0.3, 0.05, K.T); mhRear(s, G, 0.32, b.d, top - 0.02, top + 0.3, -0.3, shade(K.T, 0.8)); }
   mhRoof(K); mhOnTop(K); mhYard(K);
 };
 

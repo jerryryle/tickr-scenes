@@ -66,18 +66,19 @@ export function ercBeams(F: SbFace, t0: number, t1: number, y: number, out: numb
   } });
 }
 // A porch or gallery of timber over t0..t1, from the wall at `back` out to `out`: posts under corbels, a beam, and a flat roof whose top is at y. `skip` keeps a
-// stretch [t, t] clear of posts (the lane to the door). `bays` posts' spaces. 24 triangles a post, 6 of them afar.
+// stretch [t, t] clear of posts (the lane to the door). `bays` posts' spaces. About 12 triangles a post, 2 of them afar.
 export function ercPortal(F: SbFace, t0: number, t1: number, back: number, out: number, y0: number, y: number, bays: number, wood: number, roof: number, skip?: readonly [number, number]) {
   const r = 0.12, beam = 0.3, z = y - 0.16, u = z - beam;
   sbQ(F, t0, t1, out, u, z, wood); sbQ(F, t0, t1, out + 0.013, z, y, roof); sbFlat(F, t0, t1, back, out + 0.013, y, shade(roof, 1.05));
   for (const [t, h] of [[t0, -1], [t1, 1]] as const) sbWall(F, t, back, t, out, h, 0, u, y, shade(wood, 0.92));
-  ercFine(F.s, () => sbFlat(F, t0, t1, back, out, z, shade(wood, 0.7), -1));
+  ercFine(F.s, () => { sbFlat(F, t0, t1, back, out, z, shade(wood, 0.7), -1); sbWall(F, t0, out - 0.01, t1, out - 0.01, 0, -1, u, z, shade(wood, 0.8)); });
   for (let i = 0; i <= bays; i++) {
     const t = t0 + r + 0.03 + (t1 - t0 - 2 * r - 0.06) * i / bays; if (skip && t > skip[0] - r && t < skip[1] + r) continue;
     const o1 = out - 0.05, o0 = o1 - 2 * r; sbQ(F, t - r, t + r, o1, y0, u, wood);
     ercFine(F.s, () => {
       sbWall(F, t - r, o0, t - r, o1, -1, 0, y0, u, shade(wood, 0.86)); sbWall(F, t + r, o0, t + r, o1, 1, 0, y0, u, shade(wood, 0.86));
-      const a = Math.max(t0, t - 0.5), d = Math.min(t1, t + 0.5); sbSlope(F, [a, o1 + 0.02, u], [d, o1 + 0.02, u], [t + r, o1 + 0.02, u - 0.26], [t - r, o1 + 0.02, u - 0.26], [0, 1, 0], shade(wood, 1.12));
+      const a = Math.max(t0, t - 0.5), d = Math.min(t1, t + 0.5); for (const k of [1, -1]) sbSlope(F, [a, o1 + 0.01 + k * 0.01, u], [d, o1 + 0.01 + k * 0.01, u], [t + r, o1 + 0.01 + k * 0.01, u - 0.26], [t - r, o1 + 0.01 + k * 0.01, u - 0.26], [0, k, 0], shade(wood, k > 0 ? 1.12 : 0.8));
+      sbWall(F, t - r, o0, t + r, o0, 0, -1, y0, u, shade(wood, 0.8));
     });
   }
 }
@@ -97,21 +98,26 @@ export function ercWindow(F: SbFace, t: number, y: number, w: number, h: number,
     if (o.lintel !== undefined) { const L = [a - 0.28, d + 0.28] as const, u = y + h + 0.1; sbQ(F, L[0], L[1], at + 0.06, u, u + 0.24, o.lintel); sbFlat(F, L[0], L[1], at, at + 0.06, u + 0.24, shade(o.lintel, 1.1)); sbFlat(F, L[0], L[1], at, at + 0.06, u, shade(o.lintel, 0.6), -1); }
   });
 }
-// A dome of `r` m on (a, n) of the building's side, from y up `h`, in `n` ribs, on a ring. 4 triangles a rib and 2 for the ring.
-export function ercDome(b: Building, s: Batch, a: number, n: number, y: number, r: number, h: number, c: number, ring: number, ribs = 8) {
+// A dome of `r` m on (a, n) of the building's side, from y up `h`, in `ribs` ribs, on a ring that goes `foot` m on down to a roof. 4 triangles a rib and 2 for the ring.
+export function ercDome(b: Building, s: Batch, a: number, n: number, y: number, r: number, h: number, c: number, ring: number, ribs = 8, foot = 0) {
   const [x, z] = frontPt(b.side, a, n), P = (i: number, k: number): [number, number, number] => { const q = i / ribs * Math.PI * 2, e = [1, 0.74, 0][k] * r; return [x + Math.cos(q) * e, y + 0.35 + h * [0, 0.68, 1][k], z + Math.sin(q) * e]; };
   for (let i = 0; i < ribs; i++) {
     const m = (i + 0.5) / ribs * Math.PI * 2, H: [number, number, number] = [Math.cos(m), 0.6, Math.sin(m)], [p, q, u, v, t] = [P(i, 0), P(i + 1, 0), P(i + 1, 1), P(i, 1), P(i, 2)], d = shade(c, i % 2 ? 1 : 0.95), g: [number, number, number] = [Math.cos(m), 0, Math.sin(m)];
     s.tri(...p, ...q, ...u, d, H); s.tri(...p, ...u, ...v, d, H); s.tri(...v, ...u, ...t, d, H);
-    s.tri(p[0], y, p[2], q[0], y, q[2], ...q, ring, g); s.tri(p[0], y, p[2], ...q, ...p, ring, g);
+    s.tri(p[0], y - foot, p[2], q[0], y - foot, q[2], ...q, ring, g); s.tri(p[0], y - foot, p[2], ...q, ...p, ring, g);
   }
 }
-// A bell wall on a parapet: `n` arched openings with a bell in each, over t0..t1 from y up `h`, `th` thick. About 40 triangles an opening.
+// The back of a wall over an arched opening and the underside of the arch: round x with radius r from ys, from the back at `e` out to `o`, up to yt. 24 triangles.
+function ercVault(F: SbFace, x: number, r: number, ys: number, yt: number, e: number, o: number, c: number, dark: number, n = 6) {
+  const at = (i: number) => [x - Math.cos(Math.PI * i / n) * r, Math.min(yt, ys + Math.sin(Math.PI * i / n) * r)] as const;
+  for (let i = 0; i < n; i++) { const [a, p] = at(i), [d, q] = at(i + 1); sbSlope(F, [a, e, p], [d, e, q], [d, e, yt], [a, e, yt], [0, -1, 0], c); sbSlope(F, [a, e, p], [d, e, q], [d, o, q], [a, o, p], [x - (a + d) / 2, 0, ys - (p + q) / 2], dark); }
+}
+// A bell wall on a parapet: `n` arched openings with a bell in each, over t0..t1 from y up `h`, `th` thick. About 64 triangles an opening, 20 of them afar.
 export function ercBells(F: SbFace, t0: number, t1: number, y: number, h: number, n: number, o: number, c: number, bell = 0xb0823c, th = 0.4) {
   const w = (t1 - t0) / n, p = Math.min(0.32, w * 0.24), ys = y + h * 0.5, dark = shade(c, 0.72);
   for (let i = 0; i < n; i++) {
     const a = t0 + w * i, d = a + w, x = (a + d) / 2, r = w / 2 - p;
-    for (const [k, e] of [[1, o], [-1, o - th]] as const) { const m = F.s.mark(); for (const [q, v] of [[a, a + p], [d - p, d]] as const) sbWall(F, q, e, v, e, 0, k, y, ys, c); if (k > 0) sbArch(F, a + p, d - p, ys, r, y + h, e, c); else sbWall(F, a, e, d, e, 0, -1, ys + r, y + h, c); if (k > 0) for (const [q, v] of [[a, a + p], [d - p, d]] as const) sbQ(F, q, v, e, ys, y + h, c); if (k < 0) F.s.fineFrom(m); }
+    for (const [k, e] of [[1, o], [-1, o - th]] as const) { const m = F.s.mark(); for (const [q, v] of [[a, a + p], [d - p, d]] as const) sbWall(F, q, e, v, e, 0, k, y, ys, c); if (k > 0) sbArch(F, a + p, d - p, ys, r, y + h, e, c); else { for (const [q, v] of [[a, a + p], [d - p, d]] as const) sbWall(F, q, e, v, e, 0, -1, ys, y + h, c); ercVault(F, x, r, ys, y + h, e, o, c, dark); } if (k > 0) for (const [q, v] of [[a, a + p], [d - p, d]] as const) sbQ(F, q, v, e, ys, y + h, c); if (k < 0) F.s.fineFrom(m); }
     ercFine(F.s, () => { sbWall(F, a + p, o - th, a + p, o, 1, 0, y, ys + r * 0.6, dark); sbWall(F, d - p, o - th, d - p, o, -1, 0, y, ys + r * 0.6, dark); });
     const g = r * 0.62, yb = ys + r * 0.55; for (const k of [1, -1]) sbSlope(F, [x - g, o - th / 2, yb - g * 1.7], [x + g, o - th / 2, yb - g * 1.7], [x + g * 0.55, o - th / 2, yb], [x - g * 0.55, o - th / 2, yb], [0, k, 0], bell);
   }

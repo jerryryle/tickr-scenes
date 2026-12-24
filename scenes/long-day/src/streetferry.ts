@@ -165,6 +165,8 @@ export function fykSolid(K: FykKit, parts: string, p0: number, p1: number, n0: n
 export function fykMass(K: FykKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c: number, o: FykSpec = {}) {
   n0 = fykOut(K, y0, n0); p0 = fykLo(K, p0, 0, n0); p1 = fykHi(K, p1, 0, n0); if (p1 - p0 < 0.2 || n1 - n0 < 0.2 || y1 - y0 < 0.05) return; fykTop(K, y1);
   const k = o.k ?? K.skin, parts = o.parts ?? "fblr", F = K.F, rows = o.rows ?? (o.levels ? o.levels.length + 1 : 1), ys = o.levels ? [y0, ...o.levels, y1] : Array.from({ length: rows + 1 }, (_, i) => y0 + (y1 - y0) * i / rows), tall = ys[1] - ys[0] > 2, bh = o.bh ?? 0.75, C = entryCut(K.b);
+  // A side's windows on every storey with the height for them; the stub of wall under a parapet or a room up top stays plain.
+  const each = (r: string) => (tall ? ys.slice(1).map((y, i) => (y - ys[i] > 2.2 ? r : ".")).join("/") : ".");
   const all = (fr: string, t0: number, t1: number, door: boolean) => { const L = fr.split("/"), H: FykPane[] = []; for (let r = 0; r < rows; r++) H.push(...fykPanes(K, L[Math.min(r, L.length - 1)], t0, t1, ys[r], ys[r + 1], door && r === 0)); return H; };
   if (parts.includes("f")) {
     n0 += fykInset(K, "f", n0, p0, p1, y0, y1); const door = Math.abs(n0 - K.N) < 0.13 && y0 < 1, cut = door && C && !K.open ? { a: K.pd - K.lane, z: K.pd + K.lane, u: 0, v: C.y1, k: "" } : undefined, H = all(o.fr ?? ".", p0, p1, door), holes = door ? [...H, fykKeep(K)] : H;
@@ -173,11 +175,11 @@ export function fykMass(K: FykKit, p0: number, p1: number, n0: number, n1: numbe
   }
   for (const e of [0, 1] as const) if (parts.includes(e ? "r" : "l")) {
     const S = fykEnd(K, e), x = (e ? p1 : p0) + fykInset(K, e ? "r" : "l", e ? p1 : p0, n0, n1, y0, y1), at = e ? x - K.w : -x, edge = e ? p1 > K.w - 0.5 : p0 < 0.5, fl = K.ends[e], party = edge && fl === "party", len = n1 - n0;
-    const fr = !edge || party || len < 1.6 ? "." : fl === "street" ? o.sd ?? (tall ? "w.".repeat(sbRound(len / 3.6, 1, 4)).slice(0, -1) : ".") : tall && len > 4 ? "..w." : ".", H = all(fr, n0, n1, false);
+    const fr = !edge || party || len < 1.6 ? "." : fl === "street" ? o.sd ?? each("w.".repeat(sbRound(len / 3.6, 1, 4)).slice(0, -1)) : len > 4 ? each("..w.") : ".", H = all(fr, n0, n1, false);
     fykSkinQ(S, n0, n1, at, y0, y1, shade(c, 0.95), k); if (edge && fl === "street" && !o.bare) fykClad(K, S, n0, n1, y0 + (o.base === undefined ? 0 : bh), y1, at, shade(c, 0.95), k, H); if (o.base !== undefined && !party) sbQ(S, n0, n1, at + 0.014, y0, y0 + bh, shade(o.base, 0.95));
     for (const h of H) if (fl === "street") fykPane(K, S, at, h, shade(c, 0.95), false, o.frame); else fykFine(K, () => fykPane(K, S, at, h, shade(c, 0.95), true));
   }
-  if (parts.includes("b")) { n1 += fykInset(K, "b", n1, p0, p1, y0, y1); const B = fykFace(K, p1, n1, p0, n1); fykSkinQ(B, 0, B.L, 0, y0, y1, shade(c, 0.93), k); if (tall) fykFine(K, () => { const m = sbRound(B.L / 8, 1, 2); const r = rows - 1; for (let i = 0; i < m; i++) { const t = B.L * (i + 0.5) / m; sbPic(B, t - 0.5, t + 0.5, 0.03, ys[r] + 0.9, ys[r] + 2.3, K.win, shade(c, 0.93), K.cell++); } }); }
+  if (parts.includes("b")) { n1 += fykInset(K, "b", n1, p0, p1, y0, y1); const B = fykFace(K, p1, n1, p0, n1); fykSkinQ(B, 0, B.L, 0, y0, y1, shade(c, 0.93), k); if (tall) fykFine(K, () => { const m = sbRound(B.L / 8, 1, 2); let r = rows - 1; while (r > 0 && ys[r + 1] - ys[r] < 2.4) r--; for (let i = 0; i < m; i++) { const t = B.L * (i + 0.5) / m; sbPic(B, t - 0.5, t + 0.5, 0.03, ys[r] + 0.9, ys[r] + 2.3, K.win, shade(c, 0.93), K.cell++); } }); }
   if (o.top !== undefined) sbFlat(F, p0, p1, -n1, -n0, y1, o.top);
   fykSolid(K, parts, p0, p1, n0, n1, y0, y1);
 }
@@ -193,7 +195,8 @@ export const fykRounded = (p0: number, p1: number, n0: number, n1: number, r0: n
 export const fykFit = (K: FykKit, P: FykPath, y: number): FykPath => P.map(([p, n]) => { const q = fykOut(K, y, n); return [Math.max(fykLo(K, -9, y, q), Math.min(fykHi(K, 99, y, q), p)), q] as const; });
 // The path moved out by e, for an eave or a rail.
 export function fykGrow(P: FykPath, e: number): FykPath {
-  return P.map((_, i) => { const a = P[Math.max(0, i - 1)], b = P[i], c = P[Math.min(P.length - 1, i + 1)], N = (u: readonly [number, number], v: readonly [number, number]) => { const L = Math.hypot(v[0] - u[0], v[1] - u[1]); return L < 1e-6 ? null : [(v[1] - u[1]) / L, -(v[0] - u[0]) / L]; }, x = N(a, b), y = N(b, c), s = x ?? y!, t = y ?? x!, m = [s[0] + t[0], s[1] + t[1]], k = 2 / Math.max(0.6, m[0] * m[0] + m[1] * m[1]); return [b[0] + m[0] * k * e, b[1] + m[1] * k * e] as const; });
+  const m9 = P.length - 1, ring = m9 > 2 && Math.hypot(P[0][0] - P[m9][0], P[0][1] - P[m9][1]) < 1e-6;   // (A path that closes turns at its ends as at every other point.)
+  return P.map((_, i) => { const a = P[i ? i - 1 : ring ? m9 - 1 : 0], b = P[i], c = P[i < m9 ? i + 1 : ring ? 1 : m9], N = (u: readonly [number, number], v: readonly [number, number]) => { const L = Math.hypot(v[0] - u[0], v[1] - u[1]); return L < 1e-6 ? null : [(v[1] - u[1]) / L, -(v[0] - u[0]) / L]; }, x = N(a, b), y = N(b, c), s = x ?? y!, t = y ?? x!, m = [s[0] + t[0], s[1] + t[1]], k = 2 / Math.max(0.6, m[0] * m[0] + m[1] * m[1]); return [b[0] + m[0] * k * e, b[1] + m[1] * k * e] as const; });
 }
 export interface FykCurveSpec { fr?: string | ((i: number, face: number) => string); rows?: number; levels?: readonly number[]; k?: FykSkin; frame?: number; base?: number; bh?: number; to?: FykPath }
 // A wall along a path from y0 to y1. `fr` is a letter for each of its stretches, storey by storey with "/" between, or gives a stretch's letters by its number and how squarely it faces the street (1 to -1). Its windows fill their stretch. With `to` it leans: that is the path of its head.
@@ -210,13 +213,18 @@ export function fykCurve(K: FykKit, P: FykPath, y0: number, y1: number, c: numbe
   }
 }
 // A lid over a path about the middle (p, n): rings at a share k of the path and y m over y0. [[1, 0], [0, 1.2]] is a cone, and more rings make a dome, a bell or an awning. `e` moves its eaves out, `edge` gives them a band `th` tall in that colour, and `alt` a second colour for every other stretch.
-export function fykLid(K: FykKit, P: FykPath, mid: readonly [number, number], y0: number, rings: readonly (readonly [k: number, y: number])[], c: number, o: { e?: number; edge?: number; th?: number; alt?: number; under?: boolean; ue?: number } = {}) {
+// Its last ring is closed level. For a coping, whose middle stays open, `in` is the height its inner wall goes down to, in the colour `ic`. `back` closes the open back of a half lid down to that height.
+export function fykLid(K: FykKit, P: FykPath, mid: readonly [number, number], y0: number, rings: readonly (readonly [k: number, y: number])[], c: number, o: { e?: number; edge?: number; th?: number; alt?: number; under?: boolean; ue?: number; back?: number; in?: number; ic?: number } = {}) {
+  const k9 = rings[rings.length - 1][0]; if (k9 > 0.01 && o.in === undefined) rings = [...rings, [0, rings[rings.length - 1][1]]];
   const Q = fykFit(K, fykGrow(P, o.e ?? 0.18), y0), th = o.edge === undefined ? 0 : o.th ?? 0.16, at = (i: number, r: number): FykP => [mid[0] + (Q[i][0] - mid[0]) * rings[r][0], mid[1] + (Q[i][1] - mid[1]) * rings[r][0], y0 + th + rings[r][1]]; fykTop(K, y0 + th + rings[rings.length - 1][1]);
   for (let i = 0; i + 1 < Q.length; i++) {
     const a = Q[i], b = Q[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.03) continue; const hp = (b[1] - a[1]) / L, hn = -(b[0] - a[0]) / L, col = o.alt !== undefined && i % 2 ? o.alt : shade(c, i % 2 ? 0.96 : 1.03);
     for (let r = 1; r < rings.length; r++) { const dy = rings[r][1] - rings[r - 1][1], dk = rings[r - 1][0] - rings[r][0], R = Math.max(0.3, Math.hypot((a[0] + b[0]) / 2 - mid[0], (a[1] + b[1]) / 2 - mid[1])), h: FykP = [hp * dy, hn * dy, dk * R]; if (rings[r - 1][0] > 0.01) fykTri(K, at(i, r - 1), at(i + 1, r - 1), at(i + 1, r), h, col); if (rings[r][0] > 0.01) fykTri(K, at(i, r - 1), at(i + 1, r), at(i, r), h, col); }
     if (th) fykQuad(K, [a[0], a[1], y0], [b[0], b[1], y0], [b[0], b[1], y0 + th], [a[0], a[1], y0 + th], [hp, hn, 0], o.edge!); if (o.under !== false) fykFine(K, () => fykTri(K, [a[0], a[1], y0], [b[0], b[1], y0], [mid[0], mid[1], y0], [0, 0, -1], o.ue ?? shade(o.edge ?? c, 0.65)));
+    if (o.in !== undefined) { const r = rings.length - 1, A = at(i, r), B = at(i + 1, r); fykQuad(K, [A[0], A[1], o.in], [B[0], B[1], o.in], B, A, [-hp, -hn, 0], shade(o.ic ?? c, 0.88)); }
   }
+  if (o.in !== undefined) for (const i of [0, Q.length - 1]) { const A = at(i, rings.length - 1); fykQuad(K, [Q[i][0], Q[i][1], o.in], [A[0], A[1], o.in], A, [Q[i][0], Q[i][1], y0], [0, 1, 0], shade(o.ic ?? c, 0.88)); }
+  if (o.back !== undefined) { const m = Q.length - 1; let A: FykP = [Q[0][0], Q[0][1], o.back], B: FykP = [Q[m][0], Q[m][1], o.back]; for (let r = 0; r < rings.length; r++) { const C = at(0, r), D = at(m, r); if (rings[r][0] > 0.01) fykQuad(K, A, B, D, C, [0, 1, 0], shade(c, 0.8)); else fykTri(K, A, B, C, [0, 1, 0], shade(c, 0.8)); [A, B] = [C, D]; } }
 }
 export const FYK_DOME: readonly (readonly [number, number])[] = [[1, 0], [0.88, 0.45], [0.55, 0.85], [0, 1]];
 export const fykRings = (h: number, R: readonly (readonly [number, number])[] = FYK_DOME) => R.map(([k, y]) => [k, y * h] as const);
@@ -234,7 +242,7 @@ export function fykRail(K: FykKit, P: FykPath, y: number, kind: FykRailKind, c: 
     const [a, b] = [Q[i], Q[i + 1]], G = fykFace(K, a[0], a[1], b[0], b[1]), L = G.L; if (L < 0.12) continue; const both = (t0: number, t1: number, u: number, v: number, o = 0) => { sbQ(G, t0, t1, o, u, v, c); sbWall(G, t0, o - 0.03, t1, o - 0.03, 0, -1, u, v, shade(c, 0.92)); };
     if (kind === "solid") { sbQ(G, 0, L, 0, y, y + h, c); sbWall(G, 0, -0.1, L, -0.1, 0, -1, y, y + h, shade(c, 0.88)); sbFlat(G, 0, L, -0.1, 0, y + h, shade(c, 1.05)); continue; }
     if (kind === "glass") { sbQ(G, 0, L, 0, y + 0.05, y + h - 0.08, 0xa9cdd2); fykFine(K, () => sbWall(G, 0, -0.03, L, -0.03, 0, -1, y + 0.05, y + h - 0.08, 0x9cc0c6)); both(0, L, y + h - 0.08, y + h); continue; }
-    sbQ(G, 0, L, 0, y + h - 0.1, y + h, c); fykFine(K, () => {
+    sbQ(G, 0, L, 0, y + h - 0.1, y + h, c); fykFine(K, () => { for (const [u, v] of kind === "iron" ? [[h - 0.1, h], [h * 0.56, h * 0.7]] : [[h - 0.1, h]]) sbWall(G, 0, 0, L, 0, 0, -1, y + u, y + v, shade(c, 0.92));   // (its back)
       const q = kind === "iron" ? (K.many ? 1.4 : 1.05) : 2.4, n = sbRound(L / q, 1, 8);
       if (kind === "deck") { sbQ(G, 0, L, 0, y + h * 0.48, y + h * 0.48 + 0.05, c); } else sbQ(G, 0, L, 0.012, y + h * 0.56, y + h * 0.7, c);
       run += L; for (let j = i ? 1 : 0; j <= n; j++) { if (n === 1 && j && i + 2 < Q.length && run < q) continue; run = 0; const t = Math.max(0.03, Math.min(L - 0.03, L * j / n)); sbQ(G, t - 0.025, t + 0.025, 0.006, y, y + h - 0.1, c); }   // (Short stretches of a bow share their posts.)
@@ -245,9 +253,9 @@ export function fykRail(K: FykKit, P: FykPath, y: number, kind: FykRailKind, c: 
 export const fykStrait = (p0: number, p1: number, nw: number, no: number): FykPath => [[p0, nw], [p0, no], [p1, no], [p1, nw]];
 
 // ---- roofs -------------------------------------------------------------------------------------------
-export interface FykRoofSpec { fo?: number; bo?: number; e0?: number; e1?: number; th?: number; c?: number; edge?: number; end?: number | null; back?: boolean; k?: FykSkin; wins?: FykPane[]; riser?: number; glass?: boolean; lines?: "seam" | "rows" | "none"; base?: number; stripe?: number; under?: number }
+export interface FykRoofSpec { fo?: number; bo?: number; e0?: number; e1?: number; th?: number; c?: number; edge?: number; end?: number | null; back?: boolean; k?: FykSkin; wins?: FykPane[]; riser?: number; glass?: boolean; lines?: "seam" | "rows" | "none"; base?: number; stripe?: number; under?: number; inner?: boolean }
 // A roof whose profile is the points `line` ([x, the wall's top there]), drawn out from l0 to l1: along the depth ("N": x is p) or along the street ("P": x is n). A step straight up in the line is a wall, or glass (`glass`). Its slopes run on past the line's two ends by e0 and e1,
-// and past l0 and l1 by `fo` and `bo`. Its two ends are walls of colour `end` (null: open) down to `base`, with windows `wins` in the front one. `stripe` paints every other stretch along l in a second colour. Its thickness and underside are drawn, and its back edge where the profile has one or two slopes or runs along the street. A slope down to the yard has neither underside, lines nor an edge at its eaves.
+// and past l0 and l1 by `fo` and `bo`. Its two ends are walls of colour `end` (null: open) down to `base`, with windows `wins` in the front one. `stripe` paints every other stretch along l in a second colour, and `inner` draws the inner side of the two end walls, for a lid over an open floor. Its thickness and underside are drawn, and its back edge where the profile has one or two slopes or runs along the street. A slope down to the yard has neither underside nor lines.
 export function fykRoof(K: FykKit, ax: "N" | "P", line: FykLine, l0: number, l1: number, o: FykRoofSpec = {}) {
   const c = o.c ?? K.roof, edge = o.edge ?? K.white, th = o.th ?? 0.18, P = (x: number, l: number, y: number): FykP => (ax === "N" ? [x, l, y] : [l, x, y]), m = line.length - 1, yb = o.base ?? Math.min(line[0][1], line[m][1]), L = line.map((q) => [q[0], q[1]] as [number, number]), front = ax === "N";
   const eave = Math.min(line[0][1], line[m][1]); let f = front ? fykOut(K, eave - 0.2, l0 - (o.fo ?? 0.4)) : fykLo(K, l0 - (o.fo ?? 0.3), eave), g = front ? Math.min(l1 + (o.bo ?? 0.25), K.rear) : fykHi(K, l1 + (o.bo ?? 0.3), eave);
@@ -263,16 +271,16 @@ export function fykRoof(K: FykKit, ax: "N" | "P", line: FykLine, l0: number, l1:
     }
     const rear = !front && i === m - 1 && m > 1 && dy < 0, col = shade(c, i % 2 ? 0.95 : 1.03), len = Math.hypot(dx, dy), G = g - f, ns = o.stripe === undefined ? 1 : sbRound(G / 1.3, 3, 11);
     for (let j = 0; j < ns; j++) { const a = f + G * j / ns, z = f + G * (j + 1) / ns; fykQuad(K, P(x0, a, y0 + th), P(x1, a, y1 + th), P(x1, z, y1 + th), P(x0, z, y0 + th), h, j % 2 ? o.stripe! : col); }
-    fykQuad(K, P(x0, f, y0), P(x1, f, y1), P(x1, f, y1 + th), P(x0, f, y0 + th), P(0, -1, 0), edge); fykFine(K, () => { if (!front || m < 3) fykQuad(K, P(x0, g, y0), P(x1, g, y1), P(x1, g, y1 + th), P(x0, g, y0 + th), P(0, 1, 0), shade(edge, 0.92)); if (!rear) fykQuad(K, P(x0, f, y0), P(x1, f, y1), P(x1, g, y1), P(x0, g, y0), P(dy, 0, -dx), o.under ?? shade(edge, 0.62)); });
+    fykQuad(K, P(x0, f, y0), P(x1, f, y1), P(x1, f, y1 + th), P(x0, f, y0 + th), P(0, -1, 0), edge); fykFine(K, () => { if (!front || m < 3 || th > 0.25) fykQuad(K, P(x0, g, y0), P(x1, g, y1), P(x1, g, y1 + th), P(x0, g, y0 + th), P(0, 1, 0), shade(edge, 0.92)); if (!rear) fykQuad(K, P(x0, f, y0), P(x1, f, y1), P(x1, g, y1), P(x0, g, y0), P(dy, 0, -dx), o.under ?? shade(edge, 0.62)); });
     const at = (u: number, l: number, e: number) => P(x0 + dx * u - dy / len * e, l, y0 + dy * u + th + dx / len * e), lines = o.lines ?? (o.stripe !== undefined ? "none" : "rows"); if (len > 0.9 && lines !== "none" && !rear) fykFine(K, () => {
       if (lines === "seam") { const n = sbRound(G / (m > 2 ? 3.4 : 2.4), 2, 5); for (let j = 1; j < n; j++) { const l = f + G * j / n; fykQuad(K, at(0.01, l - 0.04, 0.024), at(0.99, l - 0.04, 0.024), at(0.99, l + 0.04, 0.024), at(0.01, l + 0.04, 0.024), h, shade(col, 0.82)); } }
       else { const n = sbRound(len / 1.5, 1, 4), e = 0.05 / len; for (let j = 1; j < n; j++) fykQuad(K, at(j / n - e, f, 0.02), at(j / n + e, f, 0.02), at(j / n + e, g, 0.02), at(j / n - e, g, 0.02), h, shade(col, 0.82)); } });
   }
-  for (const [i, k] of [[0, -1], [m, 1]]) if (!(i && !front && m > 1 && line[m][1] < line[m - 1][1]) && Math.abs(line[i][0] - line[i ? i - 1 : 1][0]) > 0.02) { const [x, y] = L[i]; fykQuad(K, P(x, f, y), P(x, g, y), P(x, g, y + th), P(x, f, y + th), P(k, 0, 0), shade(edge, 0.96)); }
+  for (const [i, k] of [[0, -1], [m, 1]]) if (Math.abs(line[i][0] - line[i ? i - 1 : 1][0]) > 0.02) { const [x, y] = L[i]; fykQuad(K, P(x, f, y), P(x, g, y), P(x, g, y + th), P(x, f, y + th), P(k, 0, 0), shade(edge, 0.96)); }
   if (o.end === null) return; const end = o.end ?? K.wall;
   for (const [l, k, q] of [[l0, front ? "f" : "l", -1], [l1, front ? "b" : "r", 1]] as const) {
     if (q > 0 && front && o.back === false) continue; const hi = Math.max(...line.map((v) => v[1])), at = l + fykInset(K, k, l, line[0][0], line[m][0], yb, hi), col = shade(end, front && q < 0 ? 1 : 0.95);
-    for (let i = 0; i < m; i++) { const [x0, y0] = line[i], [x1, y1] = line[i + 1]; if (x1 - x0 < 0.02) continue; if (y0 - yb > 0.01) fykTri(K, P(x0, at, yb), P(x0, at, y0), P(x1, at, y1), P(0, q, 0), col); if (y1 - yb > 0.01) fykTri(K, P(x0, at, yb), P(x1, at, yb), P(x1, at, y1), P(0, q, 0), col); }
+    for (let i = 0; i < m; i++) { const [x0, y0] = line[i], [x1, y1] = line[i + 1]; if (x1 - x0 < 0.02) continue; if (y0 - yb > 0.01) fykTri(K, P(x0, at, yb), P(x0, at, y0), P(x1, at, y1), P(0, q, 0), col); if (y1 - yb > 0.01) fykTri(K, P(x0, at, yb), P(x1, at, yb), P(x1, at, y1), P(0, q, 0), col); if (o.inner && y1 - yb > 0.01) { fykTri(K, P(x0, at, yb), P(x1, at, yb), P(x1, at, y1), P(0, -q, 0), shade(col, 0.8)); if (y0 - yb > 0.01) fykTri(K, P(x0, at, yb), P(x0, at, y0), P(x1, at, y1), P(0, -q, 0), shade(col, 0.8)); } }
     if (front && q < 0) for (const h of o.wins ?? []) fykPane(K, K.F, -at, h, col);
   }
 }
@@ -305,7 +313,7 @@ export function fykHip(K: FykKit, R: FykBox4, y: number, rise: number, e: number
 export function fykParapet(K: FykKit, R: FykBox4, y: number, ph: number, c: number, cap = K.line, o: { out?: number; parts?: string; cope?: number } = {}) {
   const [p0, p1, n0, n1] = R, f = fykOut(K, y, n0 - (o.out ?? 0)), t = 0.2, parts = o.parts ?? "flrb"; sbFlat(K.F, p0, p1, -n1, -n0, y + 0.02, K.roof); fykTop(K, y + ph);
   if (f < n0 - 0.01) fykFine(K, () => fykQuad(K, [fykLo(K, p0, y, f), f, y], [fykHi(K, p1, y, f), f, y], [fykHi(K, p1, y, f), n0, y], [fykLo(K, p0, y, f), n0, y], [0, 0, -1], shade(c, 0.7)));
-  if (parts.includes("f")) { fykBox(K, p0, p1, f, n0 + t, y, y + ph, c, "f"); fykBox(K, p0 + t, p1 - t, n0, n0 + t, y + 0.02, y + ph, c, "b"); fykBox(K, p0 - 0.05, p1 + 0.05, f - 0.07, n0 + t + 0.04, y + ph, y + ph + (o.cope ?? 0.12), cap, "fblrt", cap); }
+  if (parts.includes("f")) { fykFine(K, () => fykBox(K, p0, p1, f, n0 + t + 0.04, y, y + ph, c, parts.replace(/[^lr]/g, ""))); fykBox(K, p0, p1, f, n0 + t, y, y + ph, c, "f"); fykBox(K, p0 + t, p1 - t, n0, n0 + t, y + 0.02, y + ph, c, "b"); fykBox(K, p0 - 0.05, p1 + 0.05, f - 0.07, n0 + t + 0.04, y + ph, y + ph + (o.cope ?? 0.12), cap, "fblrt", cap); }
   for (const [q, a, z] of [["l", p0, p0 + t], ["r", p1 - t, p1]] as const) if (parts.includes(q)) { fykBox(K, a, z, parts.includes("f") ? n0 + t + 0.04 : n0, n1, y + 0.001, y + ph, c, "lrt", cap); }
   if (parts.includes("b")) fykFine(K, () => fykBox(K, p0 + t, p1 - t, n1 - t, n1, y + 0.02, y + ph, c, "fbt", cap));
 }
@@ -330,8 +338,8 @@ export function fykPostsAt(K: FykKit, ps: readonly number[], th = 0.16, y0 = SB_
 }
 export const fykSpread = (p0: number, p1: number, n: number) => Array.from({ length: n + 1 }, (_, i) => p0 + (p1 - p0) * i / n);
 // A thin column with n its middle: a square post, or with `round` a pipe. Its base and cap are drawn near by.
-export function fykPost(K: FykKit, p: number, n: number, y0: number, y1: number, th: number, c: number, round = false) {
-  if (round) { const [x, z] = sbPt(K.F, p, -n); K.s.tubeSeg(x, (y0 + y1) / 2, z, th / 2, y1 - y0, c, 5); } else { fykBox(K, p - th / 2, p + th / 2, n - th / 2, n + th / 2, y0, y1, c, "f"); fykFine(K, () => fykBox(K, p - th / 2, p + th / 2, n - th / 2, n + th / 2, y0, y1, c, "lr")); }
+export function fykPost(K: FykKit, p: number, n: number, y0: number, y1: number, th: number, c: number, round = false, back = false) {
+  if (round) { const [x, z] = sbPt(K.F, p, -n); K.s.tubeSeg(x, (y0 + y1) / 2, z, th / 2, y1 - y0, c, 5); } else { fykBox(K, p - th / 2, p + th / 2, n - th / 2, n + th / 2, y0, y1, c, "f"); fykFine(K, () => fykBox(K, p - th / 2, p + th / 2, n - th / 2, n + th / 2, y0, y1, c, back ? "lrb" : "lr")); }
 }
 // Curved brackets in the plane n either side of a post's head at (p, y), r m long, only near by.
 export const fykKnees = (K: FykKit, p: number, n: number, y: number, r: number, c: number) => fykFine(K, () => { for (const k of [-1, 1]) if (p + k * r > 0.06 && p + k * r < K.w - 0.06) { fykTri(K, [p, n, y], [p + k * r, n, y], [p + k * r * 0.3, n, y - r * 0.3], [0, -1, 0], c); fykTri(K, [p, n, y], [p + k * r * 0.3, n, y - r * 0.3], [p, n, y - r], [0, -1, 0], c); } });
@@ -350,7 +358,7 @@ export function fykMast(K: FykKit, p: number, n: number, y0: number, h: number, 
   if (o.stay) fykFine(K, () => { for (const k of [-1, 1]) { const q = Math.max(0.1, Math.min(K.w - 0.1, p + k * o.stay!)); for (const s of [-1, 1]) fykQuad(K, [p, n, y0 + h * 0.94], [q, n, y0 + 0.02], [q + 0.05, n, y0 + 0.02], [p + 0.05, n, y0 + h * 0.94], [0, s, 0], 0x5a6268); } }); if (o.lamp !== undefined) fykLamp(K, p, n, y0 + h, o.lamp);
 }
 // A ship's lamp, which shines in its own colour after dark: red, green or warm.
-export const fykLamp = (K: FykKit, p: number, n: number, y: number, c = FYK_WARM, r = 0.13) => { fykBox(K, p - r, p + r, n - r, n + r, y, y + r * 2.2, c, "flr", c, FYK_GLOW); fykFine(K, () => fykBox(K, p - r * 1.4, p + r * 1.4, n - r * 1.4, n + r * 1.4, y + r * 2.2, y + r * 2.7, FYK_TAR, "ft")); };
+export const fykLamp = (K: FykKit, p: number, n: number, y: number, c = FYK_WARM, r = 0.13) => { fykBox(K, p - r, p + r, n - r, n + r, y, y + r * 2.2, c, r > 0.17 ? "flrb" : "flr", c, FYK_GLOW); fykFine(K, () => fykBox(K, p - r * 1.4, p + r * 1.4, n - r * 1.4, n + r * 1.4, y + r * 2.2, y + r * 2.7, FYK_TAR, r > 0.3 ? "ftbu" : "ft")); };
 // A flight of an outside stair from (p0, y0) up to (p1, y1), between n0 and n1, with its rail.
 export function fykStair(K: FykKit, p0: number, y0: number, p1: number, y1: number, n0: number, n1: number, c: number, o: { rail?: number; solid?: boolean } = {}) {
   const k = Math.sign(p1 - p0), n = sbRound(Math.abs(y1 - y0) / 0.4, 2, 9), dp = (p1 - p0) / n, dy = (y1 - y0) / n, low = o.solid ? y0 : y1 - 0.3; for (const [q, h] of [[n0, -1], [n1, 1]]) fykQuad(K, [p0, q, y0], [p1, q, low], [p1, q, y1 + 0.02], [p0, q, y0 + 0.24], [0, h, 0], shade(c, h < 0 ? 1 : 0.9)); if (o.solid) fykQuad(K, [p1, n0, y0], [p1, n1, y0], [p1, n1, y1], [p1, n0, y1], [k, 0, 0], shade(c, 0.9)); else fykQuad(K, [p0, n0, y0], [p1, n0, low], [p1, n1, low], [p0, n1, y0], [k, 0, -1], shade(c, 0.6));
@@ -361,10 +369,10 @@ export function fykStair(K: FykKit, p0: number, y0: number, p1: number, y1: numb
 export function fykStack(K: FykKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c = K.wall, o: { pots?: number; cap?: number } = {}) {
   p0 = Math.max(0.06, p0); p1 = Math.min(K.w - 0.06, p1); const cap = o.cap ?? K.band; fykBox(K, p0, p1, n0, n1, y0, y1, c, "fblr"); fykBox(K, p0 - 0.06, p1 + 0.06, n0 - 0.06, n1 + 0.06, y1, y1 + 0.24, cap, "flrt"); fykFine(K, () => { fykBox(K, p0 - 0.06, p1 + 0.06, n0 - 0.06, n1 + 0.06, y1, y1 + 0.24, cap, "b"); const m = o.pots ?? 2; for (let i = 0; i < m; i++) fykPipe(K, p0 + (p1 - p0) * (i + 0.5) / m, (n0 + n1) / 2, y1 + 0.22, y1 + 0.66, 0.12, 0xb06a4a, 3); });
 }
-// A dormer on a front slope: its face at n, its foot at y, under a gable, a barrel (`round`) or a hood of one slope (`shed`), back to n1.
-export function fykDormer(K: FykKit, p: number, w: number, n: number, n1: number, y: number, h: number, o: { c?: number; shed?: boolean; round?: boolean; k?: string; rise?: number; roof?: number; edge?: number } = {}) {
-  const c = o.c ?? K.wall, a = p - w / 2, z = p + w / 2; fykBox(K, a, z, n, n1, y, y + h, c, "flr"); fykPane(K, K.F, -n, { a: a + 0.2, z: z - 0.2, u: y + Math.min(0.4, h * 0.25), v: y + h - 0.12, k: o.k ?? "w" }, c);
-  const r = o.rise ?? w * 0.4, R: FykRoofSpec = { fo: 0.24, bo: 0, e0: 0.16, e1: 0.16, th: 0.12, c: o.roof, edge: o.edge, end: c, back: false, lines: "none" }; if (o.shed) fykRoof(K, "P", [[n, y + h], [n1, y + h + (n1 - n) * 0.16]], a, z, { ...R, fo: 0.16, bo: 0.16, e0: 0.3, e1: 0 }); else fykRoof(K, "N", o.round ? fykBarrel(a, z, y + h, r, 4) : fykGable(a, z, y + h, r), n, n1, R);
+// A dormer on a front slope: its face at n, its foot at y, under a gable, a barrel (`round`) or a hood of one slope (`shed`), back to n1. `closed` gives it a back wall there, for one that stands higher than the roof behind it.
+export function fykDormer(K: FykKit, p: number, w: number, n: number, n1: number, y: number, h: number, o: { c?: number; shed?: boolean; round?: boolean; k?: string; rise?: number; roof?: number; edge?: number; closed?: boolean } = {}) {
+  const c = o.c ?? K.wall, a = p - w / 2, z = p + w / 2; fykBox(K, a, z, n, n1, y, y + h, c, o.closed ? "flrb" : "flr"); fykPane(K, K.F, -n, { a: a + 0.2, z: z - 0.2, u: y + Math.min(0.4, h * 0.25), v: y + h - 0.12, k: o.k ?? "w" }, c);
+  const r = o.rise ?? w * 0.4, R: FykRoofSpec = { fo: 0.24, bo: 0, e0: 0.16, e1: 0.16, th: 0.12, c: o.roof, edge: o.edge, end: c, back: !!o.closed, lines: "none" }; if (o.shed) fykRoof(K, "P", [[n, y + h], [n1, y + h + (n1 - n) * 0.16]], a, z, { ...R, fo: 0.16, bo: 0.16, e0: 0.3, e1: 0 }); else fykRoof(K, "N", o.round ? fykBarrel(a, z, y + h, r, 4) : fykGable(a, z, y + h, r), n, n1, R);
 }
 
 // ---- the ground floor --------------------------------------------------------------------------------

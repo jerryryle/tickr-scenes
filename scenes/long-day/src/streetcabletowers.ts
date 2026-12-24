@@ -244,9 +244,9 @@ function cbtCap(K: CbtKit, A: CbtR, y: number, h: number, kind: string, c = K.ro
 const cbtCrest = (K: CbtKit, A: CbtR, y: number) => cbtFine(K.s, () => { const n = sbRound((A[1] - A[0]) / 0.7, 2, 12), p = (A[1] - A[0]) / n; for (const u of [0.18, 0.44]) sbQ(K.F, A[0], A[1], A[3] - 0.03, y + u, y + u + 0.07, CBT_IRON); cbtEach(n, (i) => sbTri(K.F, [A[0] + p * i, A[3] - 0.02, y], [A[0] + p * (i + 1), A[3] - 0.02, y], [A[0] + p * (i + 0.5), A[3] - 0.02, y + 0.8], [0, 1, 0], CBT_IRON)); });
 function cbtRailing(K: CbtKit, A: CbtR, y: number, h = 0.95) {
   const F = K.F, c = K.white, x = 0.13;
-  for (const t of [A[0], A[1] - 2 * x]) for (const o of [A[2], A[3] - 2 * x]) cbtBox(F, [t, t + 2 * x, o, o + 2 * x], y, y + h + 0.18, c, o > A[2] ? "flr" : "lr");
+  for (const t of [A[0], A[1] - 2 * x]) for (const o of [A[2], A[3] - 2 * x]) cbtBox(F, [t, t + 2 * x, o, o + 2 * x], y, y + h + 0.18, c, o > A[2] ? "flr" : "lrb");
   const B = cbtGrow(A, -x); for (const [k, u] of [[h - 0.14, 0.14], [0.14, 0.1]]) cbtFrus(F, B, y + k, B, y + k + u, c, "flr");
-  cbtFine(F.s, () => { const n = sbRound((A[1] - A[0]) / 0.55, 2, 18), p = (B[1] - B[0]) / n; cbtFrus(F, B, y + h - 0.14, B, y + h, c, "b"); for (let i = 1; i < n; i++) sbQ(F, B[0] + p * i - 0.05, B[0] + p * i + 0.05, B[3] - 0.012, y + 0.2, y + h - 0.1, c); });
+  cbtFine(F.s, () => { const n = sbRound((A[1] - A[0]) / 0.55, 2, 18), p = (B[1] - B[0]) / n; cbtFrus(F, B, y + h - 0.14, B, y + h, c, "b"); const u = y + h - 0.14, v = y + h; sbWall(F, B[0], B[3] - 0.03, B[1], B[3] - 0.03, 0, -1, u, v, shade(c, 0.85)); for (const [t, k] of [[B[0] + 0.02, 1], [B[1] - 0.02, -1]]) sbWall(F, t, B[2], t, B[3], k, 0, u, v, shade(c, 0.85)); for (let i = 1; i < n; i++) sbQ(F, B[0] + p * i - 0.05, B[0] + p * i + 0.05, B[3] - 0.012, y + 0.2, y + h - 0.1, c); });
 }
 // A dormer on a slope, its front at o, `back` deep: "gable", "round" or "shed", whose roof falls to the front. 14 to 18 triangles from afar.
 interface CbtDormer { kind?: string; roof?: number; wall?: number; crop?: SbCrop; panes?: number; cell?: number; F?: SbFace }
@@ -282,8 +282,8 @@ function cbtBelfry(K: CbtKit, A: CbtR, y: number, h: number, q: { bell?: boolean
   cbtFine(F.s, () => {
     const B = cbtGrow(A, 0.05); cbtBox(F, B, y + h * 0.92, y + h - 0.004, shade(c, 1.05), "fblr"); cbtBox(F, B, y + 0.02, y + 0.16, c); cbtWarm(F, cbtGrow(A, -0.02), y + h - 0.02);
     if (q.arch !== false) { const w = cbtSide(K, A, 0), g = Math.min((w.L - 2 * x) / 2, h * 0.4); sbArch(w, x, w.L - x, y + h * 0.92 - g, g, y + h * 0.92 + 0.02, -0.04, c, 4); }
-    sbQ(F, A[0] + x, A[1] - x, A[3] - 0.1, y + 0.16, y + 0.75, shade(c, 0.95));
-    if (q.bell !== false) cbtRings(F, t, o, [[r, y + h * 0.34], [r * 0.8, y + h * 0.42], [r * 0.6, y + h * 0.7], [0, y + h * 0.8]], () => 0xb08c3e, 6);
+    sbQ(F, A[0] + x, A[1] - x, A[3] - 0.1, y + 0.16, y + 0.75, shade(c, 0.95)); sbWall(F, A[0] + x, A[3] - 0.13, A[1] - x, A[3] - 0.13, 0, -1, y + 0.16, y + 0.75, shade(c, 0.85));
+    if (q.bell !== false) cbtRings(F, t, o, [[r, y + h * 0.34], [r * 0.8, y + h * 0.42], [r * 0.6, y + h * 0.7], [0, y + h * 0.8]], () => 0xb08c3e, 6), cbtBox(F, [t - 0.06, t + 0.06, o - 0.06, o + 0.06], y + h * 0.77, y + h - 0.02, K.dark, "fblr");
   });
   return y + h;
 }
@@ -320,13 +320,15 @@ function cbtCover(F: SbFace, t0: number, t1: number, y0: number, y1: number, c: 
   if (mat === "board") sbQ(F, t0, t1, o, y0, y1, c, FACADE.INDUSTRIAL, 0, l / 3.4, 0.06, 0.6); else if (mat === "plain") sbQ(F, t0, t1, o, y0, y1, c); else sbQ(F, t0, t1, o, y0, y1, c, sbVar(FACADE.VICT_PLAIN, 2), 0, Math.max(0.2, l / 3.2), 0, Math.max(0.2, h / 3.2));
 }
 // `n` storeys, `fh` tall, over a plan: a solid box with a skin on its front and on each side that shows. `l`, `r`: the height over which a side inside the lot shows over what stands against it. It returns its top.
+// The back of the strip between a side's skin, from t to q at the lot's or a mass's back o, and the body behind it.
+const cbtHeel = (F: SbFace, t: number, q: number, o: number, y0: number, y1: number, c: number) => cbtFine(F.s, () => sbWall(F, t, o + 0.01, q, o + 0.01, 0, -1, y0, y1, shade(c, 0.95)));
 function cbtMass(K: CbtKit, A: CbtR, y0: number, n: number, fh: number, c: number, skin: CbtSkin, q: { l?: number; r?: number; seed?: number } = {}): number {
   if (n < 1) return y0;
   const y = y0 + n * fh, show = [q.l, q.r].map((v, k) => ((k ? A[1] > K.w - 0.02 : A[0] < 0.02) ? (K.fl[k] === "party" ? undefined : y0) : v)), skins = [0, 1, 2].filter((k) => !k || show[k - 1] !== undefined);
   sbBody(K.b, K.s, cbtRect(K, A), y0, y, c, skins.map((k) => (k && K.flip ? 3 - k : k)), 0.06, CBT_SIX.tile, n);
   for (const k of skins) {
     const F = cbtSide(K, A, k), hid = k ? cbtClamp(Math.ceil((show[k - 1]! - y0 - 0.6) / fh), 0, n) : 0;
-    if (hid) sbQ(F, 0, F.L, 0, y0, y0 + hid * fh, c); if (hid < n) skin(F, y0 + hid * fh, n - hid, fh, c, (q.seed ?? 0) + k * 7);
+    if (k) cbtHeel(K.F, k > 1 ? A[1] - 0.06 : A[0], k > 1 ? A[1] : A[0] + 0.06, A[2], y0, y, c); if (hid) sbQ(F, 0, F.L, 0, y0, y0 + hid * fh, c); if (hid < n) skin(F, y0 + hid * fh, n - hid, fh, c, (q.seed ?? 0) + k * 7);
   }
   return y;
 }
@@ -637,6 +639,7 @@ function cbtGround(K: CbtKit, A: CbtGround): number {
     if (shop) for (const [t, h, k] of [[0, -1, 1], [w, 1, 2]] as const) if (!fr.includes(k)) sbWall(F, t, -rec - 0.06, t, 0, h, 0, SB_G, y1, shade(c, 0.92));
   }
   if (b.shop || deep) for (const q of fr) sbBar(q ? sbFace(b, s, R, q) : F, 0, q ? R.n1 - R.n0 : w, y1 - 0.2, y1 - 0.02, 0.14, K.white, 0, "ftu");
+  { const x = b.shop && !deep ? rec + 0.06 : 0.06; for (const q of fr) if (q) { const t = q > 1 ? w - x : 0, o = R.n0 - R.n1; cbtHeel(F, t, t + x, o, SB_G, y1, c); if (x > 0.1) cbtFine(F.s, () => sbQ(F, t, t + x, o + 0.02, SB_G, y1, shade(c, 0.8))); } }
   cbtLid(K.F, [0, w, -K.d, 0], y1 + 0.004, K.deck); return y1;
 }
 
@@ -689,7 +692,7 @@ export const cbtWedge: SbDraw = (b, _g, s, rnd) => {
     cbtRings(F, m, -d * 0.62, [[1.5, v + 0.26], [1.5, v + 2.7]], () => CBT_PANE, 8, () => true); cbtSlab(K, cbtNgon(m, -d * 0.62, 2), v + 2.7, v + 2.94, two); cbtMast(K, m, -d * 0.62, v + 2.94, 4); cbtFlag(K, m, -2.2, v + 0.26, 3.4, two);
   } else if (kind === 1) {
     const r = cbtClamp(Math.min(w * 0.3, d * 0.36), 2.6, 4.6), n = Math.max(2, up - 1), P = cbtRounded([0, w, -K.d, 0], r, 6), y = cbtPoly(K, P, y1, n, fh, c, skin); cbtRim(K, P, y, 0.75, trim); const o = -r - 0.05, t = r + 0.05, D = cbtNgon(t, o, r - 0.12, 10); let v = cbtPoly(K, D, y + 0.02, 2, fh, two, cbtBelts(K, trim));
-    cbtSlab(K, cbtNgon(t, o, r + 0.35, 10), v, v + 0.3, trim, { lit: true, x: 0.02 }); v += 0.3; if (M(6) < 0.5) { cbtRings(F, t, o, ([[0.7, 0], [0.7, 0.34], [0.5, 0.36], [0.5, 0.66], [0.3, 0.68], [0.3, 1]] as CbtPt[]).map(([u, k]): CbtPt => [u * r, v + k * r * 1.3]), (j) => (j % 2 ? trim : c), 8); cbtMast(K, t, o, v + r * 1.3, 4); } else cbtRings(F, t, o, ([[0.92, 0], [0.84, 0.4], [0.5, 0.82], [0, 1]] as CbtPt[]).map(([u, k]): CbtPt => [u * r, v + k * r]), () => K.roof, 10);
+    cbtSlab(K, cbtNgon(t, o, r + 0.35, 10), v, v + 0.3, trim, { lit: true, x: 0.02 }); v += 0.3; if (M(6) < 0.5) { cbtRings(F, t, o, ([[0.7, 0], [0.7, 0.34], [0.5, 0.36], [0.5, 0.66], [0.3, 0.68], [0.3, 1], [0, 1.001]] as CbtPt[]).map(([u, k]): CbtPt => [u * r, v + k * r * 1.3]), (j) => (j % 2 ? trim : c), 8); cbtMast(K, t, o, v + r * 1.3, 4); } else cbtRings(F, t, o, ([[0.92, 0], [0.84, 0.4], [0.5, 0.82], [0, 1]] as CbtPt[]).map(([u, k]): CbtPt => [u * r, v + k * r]), () => K.roof, 10);
     if (w > 2 * r + 4) cbtRoom(K, w - 3.4, w - 0.9, -d * 0.7, -d * 0.4, y + 0.02);
   } else if (kind === 2) {
     const r = cbtClamp(w * 0.18, 1.9, 3.5), n = up, o = top - r, ta = r + 0.1, tb = w - r - 0.1, B: CbtR = [0.12, w - 0.12, -K.d, o + 0.05], y = cbtMass(K, B, y1, Math.max(1, n - 1), fh, lerpColor(c, two, 0.55), late ? cbtBands(K, { mat: "plain", m: 2 * r - 0.1 }) : cbtWalls(K, { win: CBT_SIX, pitch: 2.4, in: 2 * r - 0.1 }), { l: y1, r: y1 }); cbtFlat(K, B, y, 0.8, trim);
@@ -709,7 +712,7 @@ export const cbtWedge: SbDraw = (b, _g, s, rnd) => {
     const t = (a + z) / 2, o = -d * 0.42, r = cbtClamp((z - a) * 0.17, 1.3, 2.6); cbtRings(F, t, o, [[r, y + 0.02], [r, y + 1.9]], () => CBT_PANE, 8, () => true); cbtSlab(K, cbtNgon(t, o, r + 0.35), y + 1.9, y + 2.14, trim); cbtRings(F, t, o, ([[0.98, 0], [0.86, 0.46], [0.5, 0.86], [0, 1]] as CbtPt[]).map(([u, k]): CbtPt => [u * r, y + 2.14 + k * r * 1.1]), () => K.roof, 8); cbtVane(K, t, o, y + 2.1 + r * 1.1, 2);
   } else if (kind === 6) {
     const r = cbtClamp(Math.min(w * 0.3, d * 0.36), 2.8, 4.7), lo = Math.min(2, up - 1), A: CbtR = [0, w, -K.d, 0], y = cbtMass(K, A, y1, lo, fh, c, skin), t = K.fl[0] === "street" ? r + 0.7 : w / 2, o = -r - 0.8; cbtFlat(K, A, y, 0.9, trim); const D = cbtNgon(t, o, r), v = cbtPoly(K, D, y + 0.03, up - lo + 1, fh, lerpColor(c, two, 0.3), skin, { seed: 5 });
-    cbtSlab(K, cbtNgon(t, o, r + 0.85), v, v + 0.28, trim, { lit: true, x: 0.02 }); cbtRings(F, t, o, [[r * 0.7, v + 0.28], [r * 0.7, v + 2.8]], () => CBT_PANE, 8, () => true); cbtRings(F, t, o, [[r * 0.98, v + 2.78], [r * 0.98, v + 3], [r * 0.62, v + 3 + r * 0.34], [0, v + 3 + r * 0.55]], (j) => (j ? K.roof : trim), 8); cbtMast(K, t, o, v + 2.9 + r * 0.55, 3);
+    cbtSlab(K, cbtNgon(t, o, r + 0.85), v, v + 0.28, trim, { lit: true, x: 0.02 }); cbtRings(F, t, o, [[r * 0.7, v + 0.28], [r * 0.7, v + 2.8]], () => CBT_PANE, 8, () => true); cbtRings(F, t, o, [[r * 0.98, v + 2.78], [r * 0.98, v + 3], [r * 0.62, v + 3 + r * 0.34], [0, v + 3 + r * 0.55]], (j) => (j ? K.roof : trim), 8); cbtFine(s, () => cbtRings(F, t, o, [[r * 0.68, v + 2.79], [r * 0.98, v + 2.78]], () => shade(trim, 0.7), 8)); cbtMast(K, t, o, v + 2.9 + r * 0.55, 3);
     if (w - t - r > 4.5) cbtFine(s, () => cbtPergola(K, [t + r + 0.8, w - 0.6, -d * 0.5, -0.7], y + 0.03, 2.4, trim));
   } else {
     const { a, z, rest } = cbtPlace(K, 21), m = (a + z) / 2, h = Math.min(4, (z - a) * 0.27), N = 7, bow = (e: number, top2: number): CbtPt[] => [[a + e, -K.d + e], ...Array.from({ length: N + 1 }, (_, i): CbtPt => { const u = -1 + 2 * i / N; return [m + (m - a - e) * u, top2 - h * u * u]; }), [z - e, -K.d + e]], P = bow(0.03, top - 0.05), y = cbtPoly(K, P, y1, up, fh, c, skin); wing(rest, Math.max(1, up - 2), up); cbtFine(s, () => cbtDeck(F, P, y1 + 0.3, shade(c, 0.5), -1));
@@ -766,10 +769,10 @@ export const cbtTerraces: SbDraw = (b, _g, s, rnd) => {
     const st = Math.min(1.25, (d - 5.4) / up); let y = y1; cbtEach(up, (f) => { const o = -st * f, P: CbtR = [0.03 * (f % 2), w - 0.03 * (f % 2), -K.d + 0.03 * (f % 2), o - 1.35]; cbtMass(K, P, y + (f ? 0.02 : 0), 1, fh - 0.02, f % 3 === 2 ? wall : c, glass, { seed: f * 5 }); cbtTray(K, [0.05, w - 0.05, o - 1.36, Math.min(0.5, out) + o], y + (f ? 0.34 : 0.32), f % 2 ? trim : c, { h: 0.72 }); y += fh; });
     const x = cbtClamp(w * 0.16, 2, 3), t = w * (0.2 + 0.5 * M(5)); cbtLid(F, [0, w, -K.d, -st * (up - 1) - 1.36], y + 0.02, K.deck); cbtBox(F, [t, t + x, -K.d + 0.2, -K.d + 3.2], y, y + 3, two); cbtFine(s, () => cbtSlab(K, cbtBox4([t - 0.3, t + x + 2.4, -K.d + 0.1, -K.d + 3.6]), y + 3, y + 3.2, trim, { lit: true }));
   } else if (kind === 1) {
-    const x = cbtClamp(w * 0.24, 2.6, 5), st = (w - x - 2) / Math.max(1, up - 1); cbtEach(up, (f) => { const y = y1 + f * fh, z = w - st * f, P: CbtR = [0.03 * (f % 2), z, -K.d + 0.03 * (f % 2), -1.2]; cbtMass(K, P, y + (f ? 0.02 : 0), 1, fh - 0.02, c, glass, { r: y, seed: f * 5 }); cbtTray(K, [0.05, z - 0.02, -1.21, -0.03 - 0.03 * (f % 2)], y + 0.34, f % 2 ? two : trim, { h: 0.72, green: f % 2 === 0 }); if (f < up) { const q = f ? z + st : w; if (f && q - z > 0.8) { cbtLid(F, [z, q, -K.d, 0], y + 0.03, K.deck); cbtFine(s, () => cbtBox(F, [q - 0.62, q - 0.1, -K.d + 0.3, -0.3], y + 0.03, y + 0.95, CBT_LEAF, "flrt")); } } });
+    const x = cbtClamp(w * 0.24, 2.6, 5), st = (w - x - 2) / Math.max(1, up - 1); cbtEach(up, (f) => { const y = y1 + f * fh, z = w - st * f, P: CbtR = [0.03 * (f % 2), z, -K.d + 0.03 * (f % 2), -1.2]; cbtMass(K, P, y + (f ? 0.02 : 0), 1, fh - 0.02, c, glass, { r: y, seed: f * 5 }); cbtTray(K, [0.05, z - 0.02, -1.21, -0.03 - 0.03 * (f % 2)], y + 0.34, f % 2 ? two : trim, { h: 0.72, green: f % 2 === 0 }); if (f < up) { const q = f ? z + st : w; if (f && q - z > 0.8) { cbtLid(F, [z, q, -K.d, 0], y + 0.03, K.deck); cbtFine(s, () => { cbtLid(F, [z, q, -1.2, 0], y + 0.02, shade(K.deck, 0.6), -1); cbtBox(F, [q - 0.62, q - 0.1, -K.d + 0.3, -0.3], y + 0.03, y + 0.95, CBT_LEAF, "fblrt"); }); } } });
     const y = y1 + up * fh, T: CbtR = [0.4, x, -d * 0.72, -d * 0.3]; cbtLid(F, [0, w - st * (up - 1), -K.d, -1.2], y + 0.01, K.deck); cbtBox(F, T, y, y + 3.4, two); cbtSlab(K, cbtNgon((T[0] + T[1]) / 2, (T[2] + T[3]) / 2, x * 0.95), y + 3.4, y + 3.7, trim, { lit: true });
   } else if (kind === 2 || kind === 3) {
-    const { a, z, rest } = cbtPlace(K, kind === 2 ? 19 : 42), B: CbtR = [a, z, -K.d, -2.1], y = cbtMass(K, B, y1, up, fh, wall, glass, { r: z < w ? y1 : undefined }), m = (a + z) / 2, h = (z - a) / 2;
+    const { a, z, rest } = cbtPlace(K, kind === 2 ? 19 : 42), B: CbtR = [a, z, -K.d, -2.1], y = cbtMass(K, B, y1, up, fh, wall, glass, { r: z < w ? y1 : undefined }), m = (a + z) / 2, h = (z - a) / 2; cbtLid(F, B, y + 0.01, K.deck);
     rest.forEach(([p, q]) => { const n = Math.max(1, up >> 1), Q: CbtR = [p, q, -K.d + 0.05, -0.4], v = cbtMass(K, Q, y1, n, fh, c, cbtScreen(K, { c: trim, out: 0.4 }), { seed: 40 }); cbtFlat(K, Q, v, 0.8, trim); cbtFine(s, () => cbtPergola(K, [p + 0.5, q - 0.5, -d * 0.6, -1], v + 0.03, 2.4, two)); });
     cbtEach(up + 1, (f) => {
       const v = y1 + f * fh, big = f % 2 === 0, k = sbRound((z - a) / 6, 2, 5), p = (z - a - 0.1) / k; let P: CbtPt[];
@@ -781,7 +784,7 @@ export const cbtTerraces: SbDraw = (b, _g, s, rnd) => {
     const k = w > 27 ? 7 : 5, H = k === 7 ? [1, 0.72, 0.42, 0.18, 0.36, 0.6, 0.84] : [1, 0.62, 0.22, 0.5, 0.8], S = H.map((u, i): CbtSeg => ({ t0: w * i / k, t1: w * (i + 1) / k, n: Math.max(1, Math.round(up * u)), c: i % 2 ? c : lerpColor(c, trim, 0.3) }));
     cbtRow(K, y1, S, fh, () => cbtBands(K, { mat: "plain", m: 0.35, sill: 0.35 }), (P, y, i) => {
       const n = S[i].n; cbtEach(n, (f) => { if (f % (up > 6 ? 3 : 2) === i % 2) cbtTray(K, [P[0] + 0.08, P[1] - 0.08, P[3] - 0.02, P[3] + Math.min(0.75, out - P[3])], y1 + f * fh + 0.33, (i + f) % 3 ? trim : two, { h: 0.72, green: f === n - 1 }); }); cbtFlat(K, P, y, 0.8, i % 2 ? trim : c);
-      if (i === 0) { cbtGlow(K, [P[0] + 0.3, P[1] - 0.1, -d * 0.7, -d * 0.3], y + 0.03, 2.5, two, 0.4); } else cbtBox(F, [P[0] + 0.3, P[1] - 0.3, -1.15 + P[3], -0.3 + P[3]], y + 0.3, y + 1.15, CBT_LEAF, "ft"); if (i % 2 === 0 && i) cbtParasol(K, (P[0] + P[1]) / 2, -d * 0.4, y, 1.1, two); });
+      if (i === 0) { cbtGlow(K, [P[0] + 0.3, P[1] - 0.1, -d * 0.7, -d * 0.3], y + 0.03, 2.5, two, 0.4); } else cbtBox(F, [P[0] + 0.3, P[1] - 0.3, -1.15 + P[3], -0.3 + P[3]], y + 0.3, y + 1.15, CBT_LEAF, "fbt"); if (i % 2 === 0 && i) cbtParasol(K, (P[0] + P[1]) / 2, -d * 0.4, y, 1.1, two); });
   } else if (kind === 5) {
     const x = cbtClamp(w * 0.2, 2.6, 4), k = Math.max(2, Math.round(up / 2)), g = Math.min(3.2, d * 0.24), T: CbtR = [0.1, x, -K.d + 0.04, -g - 0.3], top = y1 + up * fh; let f0 = 0;
     cbtEach(k, (i) => { const n = Math.round(up * (i + 1) / k) - f0; if (n < 1) return; const o = -g + (g + Math.min(0.6, out)) * i / Math.max(1, k - 1), P: CbtR = [x + 0.02 * i, w - 0.03 * (i % 2), -K.d + 0.03 * i, o], y = y1 + f0 * fh; cbtMass(K, P, y + (i ? 0.01 : 0), n, fh - 0.01, i % 2 ? two : c, cbtBands(K, { mat: "plain", m: 0.4, sill: 0.75 }), { l: y, seed: i * 7 }); if (i) cbtFine(s, () => cbtWarm(F, [P[0], P[1], P[3] - g, P[3]], y - 0.004)); f0 += n; });

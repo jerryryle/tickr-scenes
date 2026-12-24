@@ -16,7 +16,7 @@ export function rckRocks(F: SbFace, t0: number, t1: number, o: number, r: number
     const n = Math.max(1, Math.floor((t1 - t0) / every));
     for (let i = 0; i < n; i++) {
       const q = r * (0.55 + 0.45 * hash2(i, seed, 1, 73)), t = t0 + (t1 - t0) * (i + 0.3 + 0.4 * hash2(i, seed, 2, 73)) / n, col = shade(c, 0.85 + 0.3 * hash2(i, seed, 3, 73));
-      const P = (k: number, w: number, h: number): SbP3 => { const a = (k + 0.3 * hash2(i, seed, k, 74)) / 5 * Math.PI * 2; return [t + Math.cos(a) * w, o + Math.sin(a) * w * 0.8, y + h]; };
+      const P = (k: number, w: number, h: number): SbP3 => { const a = (k + 0.3 * hash2(i, seed, k % 5, 74)) / 5 * Math.PI * 2; return [t + Math.cos(a) * w, o + Math.sin(a) * w * 0.8, y + h]; };
       for (let k = 0; k < 5; k++) { const m = (k + 0.5) / 5 * Math.PI * 2, h: SbP3 = [Math.cos(m), Math.sin(m), 0.5]; sbSlope(F, P(k, q, -0.05), P(k + 1, q, -0.05), P(k + 1, q * 0.62, q * 0.85), P(k, q * 0.62, q * 0.85), h, shade(col, 0.9 + 0.04 * k)); sbTri(F, P(k, q * 0.62, q * 0.85), P(k + 1, q * 0.62, q * 0.85), [t, o, y + q * 1.05], [0, 0, 1], shade(col, 1.12)); }
     }
   });

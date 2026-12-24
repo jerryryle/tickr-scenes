@@ -51,7 +51,7 @@ function rdsLit(s: Batch, tag: number, fn: () => void) { const m = s.mark(); fn(
 const rdsFine = (s: Batch, f: () => void) => { const m = s.mark(); f(); s.fineFrom(m); };
 // How far a piece at height y may stand out of a face, at most `want`.
 const rdsOut = (F: SbFace, y: number, want: number) => Math.min(want, y >= SB_LOW ? F.high - 0.02 : Math.max(0.03, F.low - 0.04));
-// A bar `out` proud of `back`, whose front and deep top stay afar. It turns a street corner, and its ends stay inside the lot elsewhere. `line` is the colour it shines in after dark.
+// A bar `out` proud of `back`, whose front and deep top stay afar. It turns a street corner, and its ends stay inside the lot elsewhere. One that reaches back over the roof has a back. `line` is the colour it shines in after dark.
 function rdsBar(F: SbFace, t0: number, t1: number, y0: number, y1: number, out: number, c: number, back = 0, line: number | null = null, glow = false) {
   const { s } = F; out = rdsOut(F, y0, out); if (out - back < 0.01) return out;
   // (Round a corner the front's bar stops a hair short of the side's front, which covers its end, and the side's has no end there.)
@@ -59,7 +59,7 @@ function rdsBar(F: SbFace, t0: number, t1: number, y0: number, y1: number, out: 
   if (t0 < 0.02) t0 = F.c0 ? (F.which ? -out : -turn) : 0.015; if (t1 > F.L - 0.02) t1 = F.c1 ? F.L + (F.which ? out : turn) : F.L - 0.015;
   sbQ(F, t0, t1, out, y0, y1, line ?? c, line === null ? -1 : RDS_SHINE); if (out - back > 0.5) sbFlat(F, t0, t1, back, out, y1, shade(c, 0.98)); if (glow) rdsLit(s, RDS_LAMP, () => sbFlat(F, t0, t1, back, out, y0, RDS_WARM, -1)); const n = y1 - y0 < 0.16 ? m : s.mark();
   if (out - back <= 0.5) sbFlat(F, t0, t1, back, out, y1, shade(c, 1.02)); if (!glow) sbFlat(F, t0, t1, back, out, y0, shade(c, 0.74), -1);
-  if (e0) sbWall(F, t0, back, t0, out, -1, 0, y0, y1, shade(c, 0.95)); if (e1) sbWall(F, t1, back, t1, out, 1, 0, y0, y1, shade(c, 0.95)); s.fineFrom(n); return out;
+  if (e0) sbWall(F, t0, back, t0, out, -1, 0, y0, y1, shade(c, 0.95)); if (e1) sbWall(F, t1, back, t1, out, 1, 0, y0, y1, shade(c, 0.95)); if (back < -0.21) sbWall(F, t0, back + 0.01, t1, back + 0.01, 0, -1, y0, y1, shade(c, 0.9)); s.fineFrom(n); return out;
 }
 // A line of light along a bar whose front is at `o`, round a street corner too.
 const rdsGlow = (F: SbFace, y0: number, y1: number, o: number, c: number) => { const e = Math.min(o, F.high - 0.02) + 0.014; sbQ(F, F.c0 ? -e : 0.015, F.c1 ? F.L + e : F.L - 0.015, e, y0, y1, c, RDS_SHINE); };
@@ -100,6 +100,8 @@ function rdsHead(F: SbFace, pts: RdsLine, yb: number, c: number, cope: number, o
     for (const [[t, h], d] of [[pts[0], -1], [pts[pts.length - 1], 1]] as const) if (h > yb + 0.05) sbWall(F, t, o - th, t, o, d, 0, yb, h, shade(c, 0.94));
   });
 }
+// The back edge of a side's skin, which stands `x` out from the body, on a street at either end.
+function rdsCheek(F: SbFace, D: number, skins: readonly number[], x: number, y0: number, y1: number, c: number) { rdsFine(F.s, () => { for (const [k, t] of [[1, 0], [2, F.L - x]]) if (skins.includes(k)) sbWall(F, t, -D, t + x, -D, 0, -1, y0, y1, shade(c, 0.92)); }); }
 // The solid body over R from y0 to `top`, `rec` behind its fronts' skins, and the lid on both.
 function rdsShell(K: RdsKit, R: SbRect, top: number, c: number, rec: number, o: { lid?: boolean; skins?: number[]; y0?: number; free?: boolean } = {}) {
   const { b, s } = K, skins = o.skins ?? K.fr, F = sbFace(b, s, R, 0), D = R.n1 - R.n0, y0 = o.y0 ?? SB_G;
@@ -107,6 +109,7 @@ function rdsShell(K: RdsKit, R: SbRect, top: number, c: number, rec: number, o: 
   sbFlat(F, 0, F.L, -D, 0, top + 0.012, shade(c, 1.03));
   if (o.lid ?? true) { sbFlat(F, 0.3, F.L - 0.3, 0.3 - D, -0.3, top + 0.027, b.roof); if (o.free) DC.roofs.push({ r: frontRect(b.side, R.a0, R.a1, R.n0, R.n1), top }); }
   if (skins.includes(0)) rdsFine(s, () => { for (const [k, t, d] of [[1, 0, -1], [2, F.L, 1]]) if (!skins.includes(k)) sbWall(F, t, -rec - 0.06, t, 0, d, 0, y0, top, shade(c, 0.95)); });
+  rdsCheek(F, D, skins, rec + 0.06, y0, top, c);
 }
 
 // ---- storeys -----------------------------------------------------------------------------------------------
@@ -193,8 +196,8 @@ function rdsLoft(O: RdsO, S: readonly (readonly [number, number, number, number,
     if (S[k - 1][3] > 1e-3) rdsTri(O, P(k - 1, i), P(k - 1, i + 1), P(k, i + (S[k][3] > 1e-3 ? 1 : 0)), h, col); if (S[k][3] > 1e-3) rdsTri(O, P(k - 1, i), P(k, i + 1), P(k, i), h, col);
   } });
 }
-// A ball, squashed to half sizes a (along), d (deep) and h (up), in `n` bands.
-const rdsBall = (O: RdsO, at: SbP3, a: number, d: number, h: number, c: RdsInk, seg = 8, n = 4, from = 0) => rdsLoft(O, Array.from({ length: n + 1 }, (_, i) => { const w = ((from + (1 - from) * i / n) - 0.5) * Math.PI, r = Math.cos(w) < 1e-3 ? 0 : Math.cos(w); return [at[2] + Math.sin(w) * h, at[0], at[1], a * r, d * r] as const; }), c, seg);
+// A ball, squashed to half sizes a (along), d (deep) and h (up), in `n` bands. `from` cuts it off level, that share of its height up.
+const rdsBall = (O: RdsO, at: SbP3, a: number, d: number, h: number, c: RdsInk, seg = 8, n = 4, from = 0) => rdsLoft(O, Array.from({ length: n + 1 }, (_, i) => { const w = ((from + (1 - from) * i / n) - 0.5) * Math.PI, r = Math.cos(w) < 1e-3 ? 0 : Math.cos(w); return [at[2] + Math.sin(w) * h, at[0], at[1], a * r, d * r] as const; }).flatMap((q, i) => (from && !i ? [[q[0], q[1], q[2], 0, 0] as const, q] : [q])), c, seg);
 // A pipe along points in the plane whose normal is `N` ("z": it is seen from the street as it bends), `r` thick at each. A closed one is a ring.
 function rdsPipe(O: RdsO, pts: readonly SbP3[], r: number | ((i: number) => number), c: RdsInk, seg = 6, closed = false, N: "z" | "y" = "z") {
   const n = pts.length, R = (i: number) => (typeof r === "number" ? r : r(i % n)), nz: SbP3 = N === "z" ? [0, 1, 0] : [0, 0, 1];
@@ -221,6 +224,7 @@ const RDS_GIANTS: Record<string, RdsGiant> = {
     const { K, k } = O, c = K.b.model % 3 === 0 ? K.pop : K.b.model % 3 === 1 ? 0xf3ead2 : RDS_TAN, band = c === K.pop ? K.hi : K.pop, y0 = door ? 3.95 / k : 0.2, n = 12;
     // (On the ground its brim is the canopy of a round shop.)
     if (door) { rdsTurn(O, [0, 0, 0], "y", [[0.62, 0], [0.62, 0.75 / k], [0.62, 3.1 / k], [0.62, y0 + 0.05]], (q, i) => (q === 1 ? 0x567684 : q ? K.b.wall : shade(K.pop, i % 2 ? 0.95 : 1)), 14, { squash: 0.86 }); rdsFine(O.F.s, () => { for (let i = 0; i < 14; i++) { const w = i / 14 * Math.PI * 2, x = Math.cos(w) * 0.625, z = Math.sin(w) * 0.54; if (z > 0.1 && Math.abs(x) > 0.28) rdsBrick(O, x - 0.02, x + 0.02, z - 0.04, z + 0.012, 0, 3.1 / k, K.hi); } }); }
+    else rdsTurn(O, [0, 0, 0], "y", [[0.5, 0], [0.5, y0 + 0.03]], shade(band, 0.8), 8, { squash: 0.8 });   // (on a roof it sits on a low stand)
     const rim = (i: number, r: number): SbP3 => { const w = i / n * Math.PI * 2, u = Math.cos(w), e = Math.max(0, (r - 0.55) / 0.47); return [u * r, Math.sin(w) * r * 0.8, y0 + 0.02 + 0.3 * Math.abs(u) ** 2.6 * e ** 1.5 - 0.07 * Math.abs(Math.sin(w)) ** 2 * e]; };
     for (const [r0, r1] of [[0.5, 0.82], [0.82, 1.02]]) for (let i = 0; i < n; i++) {
       const a = rim(i, r0), e = rim(i + 1, r0), g = rim(i + 1, r1), j = rim(i, r1), up = (p: SbP3): SbP3 => [p[0], p[1], p[2] + 0.045]; rdsQuad(O, up(a), up(e), up(g), up(j), [0, 0, 1], shade(c, r1 > 1 ? 1.04 : 0.97));
@@ -238,7 +242,7 @@ const RDS_GIANTS: Record<string, RdsGiant> = {
     const { K } = O, c = K.b.model % 2 ? 0xa8552c : K.pop, two = c === K.pop ? K.hi : K.pop, S = 0x4a2c1e;
     rdsLoft(O, [[0, -0.33, 0, 0.26, 0.3], [0.2, -0.33, 0, 0.32, 0.36]], S, 10); rdsLoft(O, [[0, 0.72, 0, 0.5, 0.33], [0.1, 0.72, 0, 0.56, 0.38]], S, 10); rdsLoft(O, [[0.1, 0.33, 0, 0.96, 0.36], [0.22, 0.34, 0, 1.0, 0.42], [0.22, 0.34, 0, 0.94, 0.37]], S, 14);
     rdsLoft(O, [[0.2, 0.33, 0, 0.94, 0.37], [0.42, 0.3, 0, 0.92, 0.42], [0.66, 0.12, 0, 0.7, 0.42], [0.86, -0.08, 0, 0.48, 0.38], [1.15, -0.14, 0, 0.42, 0.37], [1.95, -0.13, 0, 0.5, 0.43], [2.08, -0.13, 0, 0.52, 0.45]], (q) => (q === 5 ? two : shade(c, q === 1 ? 1.06 : 1)), 12, { lit: [5], wave: (w) => 0.2 * Math.abs(Math.sin(w)) - 0.04 });
-    rdsLoft(O, [[2.0, -0.13, 0, 0.49, 0.42], [2.0, -0.13, 0, 0, 0]], 0x3a2218, 10);
+    const rim = (i: number): SbP3 => { const w = i / 12 * Math.PI * 2; return [-0.13 + Math.cos(w) * 0.52, Math.sin(w) * 0.45, 2.04 + 0.2 * Math.abs(Math.sin(w))]; }; for (let i = 0; i < 12; i++) rdsTri(O, rim(i), rim(i + 1), [-0.13, 0, 2], [0, 0, 1], 0x3a2218);
     // (Its stitching, a star on the shaft, and a pale cap on the toe.)
     const p = rdsP(O, [-0.13, 0.46, 1.56]); rdcCut(O.F, rdcStar(p[0], p[2], O.k * 0.24), [p[0], p[2]], p[1], O.k * 0.12, two, shade(two, 0.8), false);
     rdsLoft(O, [[0.23, 0.92, 0, 0.375, 0.29], [0.36, 0.93, 0, 0.35, 0.32], [0.53, 0.84, 0, 0.26, 0.3], [0.62, 0.72, 0, 0.12, 0.2]], two, 10);
@@ -409,7 +413,7 @@ const rdsBoomfront: SbDraw = (b, _g, s, rnd) => {
   if (k === 5) { rdsBar(F, 0, L, lo + h * 0.75, lo + h * 0.75 + 0.3, 0.45, trim, -0.29); rdsFine(s, () => { const n = sbRound(L / 1.5, 3, 9); for (let i = 0; i <= n; i++) { const t = 0.2 + (L - 0.4) * i / n; rdsBox(F, t - 0.08, t + 0.08, lo + h * 0.45, lo + h * 0.75, 0.012, 0.36, trim); } }); }
   if (k === 1 || k === 4 || k === 0) rdsEye(F, m, k === 4 ? lo + h * 0.6 : lo + h * 0.55, 0.42, 0.012, trim);
   // The long roof behind the front.
-  const g = Math.min(h * 0.8, L * 0.2); for (const q of [-1, 1]) sbSlope(F, [m + q * (m - 0.1), -0.3, y], [m + q * (m - 0.1), -D, y], [m, -D, y + g], [m, -0.3, y + g], [q * g, 0, m], shade(b.roof, q < 0 ? 0.95 : 1.05)); sbTri(F, [0.1, -D, y], [L - 0.1, -D, y], [m, -D, y + g], [0, -1, 0], shade(c, 0.9));
+  const g = Math.min(h * 0.8, L * 0.2); for (const q of [-1, 1]) sbSlope(F, [m + q * (m - 0.1), -0.3, y], [m + q * (m - 0.1), -D, y], [m, -D, y + g], [m, -0.3, y + g], [q * g, 0, m], shade(b.roof, q < 0 ? 0.95 : 1.05)); for (const [n, q] of [[-0.3, 1], [-D, -1]]) sbTri(F, [0.1, n, y], [L - 0.1, n, y], [m, n, y + g], [0, q, 0], shade(c, 0.9));
   // The walk's roof.
   const yw = SB_LOW + 0.03, o1 = K.D ? K.D - 0.02 : Math.min(b.n0 + 0.8, 1.35), W = rdsOut(F, yw, o1), u = k % 2 ? b.roof : trim; sbSlope(F, [0.02, W, yw + 0.14], [L - 0.02, W, yw + 0.14], [L - 0.02, 0.02, yw + 0.55], [0.02, 0.02, yw + 0.55], [0, 0.3, 1], u); sbQ(F, 0.02, L - 0.02, W, yw, yw + 0.14, trim); rdsFine(s, () => { sbSlope(F, [0.02, W, yw], [L - 0.02, W, yw], [L - 0.02, 0.02, yw + 0.4], [0.02, 0.02, yw + 0.4], [0, -0.3, -1], shade(trim, 0.75)); for (const [t, q] of [[0.02, -1], [L - 0.02, 1]]) sbSlope(F, [t, W, yw], [t, 0.02, yw + 0.4], [t, 0.02, yw + 0.55], [t, W, yw + 0.14], [q, 0, 0], trim); });
   if (K.D) { for (const t of rdsPosts(K, 3)) rdsBox(F, t - 0.09, t + 0.09, SB_G, yw + 0.02, W - 0.24, W - 0.06, trim); sbQ(F, 0.02, L - 0.02, W - 0.02, SB_G - 0.02, SB_G + 0.014, 0xa8845c); sbFlat(F, 0.02, L - 0.02, 0, W - 0.02, SB_G + 0.014, 0xa8845c); }
@@ -451,11 +455,12 @@ const rdsSunburstshops: SbDraw = (b, _g, s, rnd) => {
 };
 
 // A quarter-round end to a front: `r` across, its flat faces in rows of [foot, head, colour, tile], where a tile above 0 is how far the row stands proud. The front runs on from it at t towards -dir,
-// and it keeps inside the lot unless it is `open` to a street.
+// and it keeps inside the lot unless it is `open` to a street. The row that stands 0.14 proud is the parapet's cope, which has a back and a top.
 type RdsRow = readonly [number, number, number, (number | "glass")?];
 function rdsBend(F: SbFace, t: number, r: number, dir: number, rows: readonly RdsRow[], n: number, cell: number, lid: [number, number], open: boolean) {
   const p = (i: number, k = r): [number, number] => { const w = i / n * Math.PI / 2; return [t + dir * Math.min(open ? 99 : r - 0.02 + (k > r + 0.145 ? 0.014 : 0), Math.sin(w) * k), -r + Math.cos(w) * k]; };
-  for (const [y0, y1, c, tile] of rows) { const f = F.s.mark(); for (let i = 0; i < n; i++) { const m = (i + 0.5) / n * Math.PI / 2, k = tile === "glass" ? r - 0.12 : typeof tile === "number" && tile > 0 ? r + tile : r, [a, o0] = p(i, k), [e, o1] = p(i + 1, k); if (tile === "glass") sbWall(F, a, o0, e, o1, dir * Math.sin(m), Math.cos(m), y0, y1, 0xffffff, SB_GLASS[0], cell + i, 1, 1 - 104 / 128, 104 / 128); else sbWall(F, a, o0, e, o1, dir * Math.sin(m), Math.cos(m), y0, y1, c, tile === 0.15 ? RDS_SHINE : -1); } if (typeof tile === "number" && tile !== 0.14) F.s.fineFrom(f); }
+  for (const [y0, y1, c, tile] of rows) { const f = F.s.mark(); for (let i = 0; i < n; i++) { const m = (i + 0.5) / n * Math.PI / 2, k = tile === "glass" ? r - 0.12 : typeof tile === "number" && tile > 0 ? r + tile : r, [a, o0] = p(i, k), [e, o1] = p(i + 1, k); if (tile === "glass") sbWall(F, a, o0, e, o1, dir * Math.sin(m), Math.cos(m), y0, y1, 0xffffff, SB_GLASS[0], cell + i, 1, 1 - 104 / 128, 104 / 128); else sbWall(F, a, o0, e, o1, dir * Math.sin(m), Math.cos(m), y0, y1, c, tile === 0.15 ? RDS_SHINE : -1); } if (typeof tile === "number" && tile !== 0.14) F.s.fineFrom(f);
+    if (tile === 0.14) rdsFine(F.s, () => { for (let i = 0; i < n; i++) { const m = (i + 0.5) / n * Math.PI / 2, [a, o0] = p(i, r - 0.28), [e, o1] = p(i + 1, r - 0.28), [u, w0] = p(i, r + tile), [v, w1] = p(i + 1, r + tile); sbWall(F, a, o0, e, o1, -dir * Math.sin(m), -Math.cos(m), y0, y1, shade(c, 0.9)); sbSlope(F, [a, o0, y1], [e, o1, y1], [v, w1, y1], [u, w0, y1], [0, 0, 1], shade(c, 1.02)); } }); }
   for (let i = 0; i < n; i++) { const [a, o0] = p(i), [e, o1] = p(i + 1); sbTri(F, [t, -r, lid[0]], [a, o0, lid[0]], [e, o1, lid[0]], [0, 0, 1], lid[1]); }
 }
 // Streamlined shops: a rounded end, bands that run round it, glass blocks, and a fin, a drum or a stack of discs over them.
@@ -466,7 +471,7 @@ const rdsLinershops: SbDraw = (b, _g, s, rnd) => {
   const Q: SbRect = bend ? { ...R, a0: R.a0 + (dir < 0 ? bend : 0), a1: R.a1 - (dir > 0 ? bend : 0) } : R, F = { ...sbFace(b, s, Q, 0) }; if (bend) { if (dir > 0) F.c1 = false; else F.c0 = false; }
   const skins = K.fr.filter((q) => q === 0 || !bend || q !== (dir > 0 ? 2 : 1)), own = bend ? ({ ...b, flank: [dir < 0 ? "party" : b.flank[0], dir > 0 ? "party" : b.flank[1]] } as Building) : b;
   rdsShell({ ...K, b: own }, Q, top, c, 0.28, { skins }); const side = dir > 0 ? 2 : 1, E: SbRect = { ...R, a0: dir > 0 ? R.a1 - bend : R.a0, a1: dir > 0 ? R.a1 : R.a0 + bend, n0: R.n0 + bend }, sk = K.fr.includes(side) ? [side] : [];
-  if (bend) { sbBody(b, s, E, SB_G, top, c, sk, 0.34); const G = sbFace(b, s, E, 0); sbFlat(G, 0, G.L, -(E.n1 - E.n0), 0, top + 0.027, b.roof); }
+  if (bend) { sbBody(b, s, E, SB_G, top, c, sk, 0.34); const G = sbFace(b, s, E, 0); sbFlat(G, 0, G.L, -(E.n1 - E.n0), 0, top + 0.027, b.roof); rdsCheek(G, E.n1 - E.n0, sk, 0.34, SB_G, top, c); }
   const base = { y1, head: 3.015, pitch: 3.6, pier: 0.4, rec: 0.28, c, fill: (i: number, n: number): RdsFill => (n > 2 && i === n - 1 ? "block" : "glass"), sill: 0.5, pc: Mi(3, 2) ? band : c } satisfies RdsBase;
   const lines: RdsRow[] = [], y3 = up ? wall + 0.02 : y1 + 0.35; for (let i = 0; i < 3; i++) lines.push([y3 + i * 0.26, y3 + i * 0.26 + 0.13, band]);
   const all: SbFace[] = [F]; for (const q of K.fr) if (q) { const G = { ...sbFace(b, s, q === side && bend ? E : R, q) }; if (q === side && bend) G.c0 = false; all.push(G); }
@@ -509,7 +514,7 @@ const rdsFuelstop: SbDraw = (b, _g, s, rnd) => {
   const roof = (l: RdsLine, th: number, edge: number, back = -0.02) => rdsRoof(K, B, l, 99, { over: out, back, th, edge, c: hi, lit: line });
   if (k === 0) { roof([[a, y], [z, y]], 0.95, pop); posts([a + 0.5, z - 0.5], () => y); }
   else if (k === 1) { roof([[a, y + 1.5], [m, y], [z, y + 1.5]], 0.75, pop); posts([m < K.t ? Math.min(m, K.k0 - 0.5) : Math.max(m, K.k1 + 0.5)], (t) => y + Math.abs(t - m) / (cw / 2) * 1.5, 0.24, two); }
-  else if (k === 2) { const O = rdsAt(K, m, D ? D * 0.42 : -0.9, y, 1, 1, B), r = Math.min(cw / 2, 4.2), q = Math.min(1, (D ? D * 0.58 + 0.8 : 1.6) / r); rdsTurn(O, [0, 0, 0], "y", [[r * 0.4, 0], [r, 0.2], [r, 0.85], [r * 0.45, 1.3], [0, 1.4]], [shade(hi, 0.8), pop, hi, hi], 14, { squash: q, lit: [1] }); posts([m - r * 0.55, m + r * 0.55], () => y + 0.05, 0.16); if (D) rdsBox(B, m - 0.5, m + 0.5, y + 0.9, y + 3.2, -0.6, 0.2, pop); }
+  else if (k === 2) { const O = rdsAt(K, m, D ? D * 0.42 : -0.9, y, 1, 1, B), r = Math.min(cw / 2, 4.2), q = Math.min(1, (D ? D * 0.58 + 0.8 : 1.6) / r); rdsTurn(O, [0, 0, 0], "y", [[0, 0], [r * 0.4, 0], [r, 0.2], [r, 0.85], [r * 0.45, 1.3], [0, 1.4]], [shade(hi, 0.8), shade(hi, 0.8), pop, hi, hi], 14, { squash: q, lit: [2] }); posts([m - r * 0.55, m + r * 0.55], () => y + 0.05, 0.16); if (D) rdsBox(B, m - 0.5, m + 0.5, y + 0.9, y + 3.2, -0.6, 0.2, pop); }
   else if (k === 3) { roof(rdsFolds(a, z, y, 1.35, sbRound(cw / 3, 3, 4)), 0.6, pop); posts([a + 0.3, z - 0.3], () => y + 0.1); }
   else if (k === 4) { roof(rdsCurve(a, z, y, 2.1, (u) => (right ? u : 1 - u) ** 1.8), 0.75, pop); posts([right ? a + 0.5 : z - 0.5, right ? z - 1.2 : a + 1.2], (t) => y + 2.1 * ((right ? t - a : z - t) / cw) ** 1.8, 0.16); }
   else if (k === 5) { roof(rdsArcLine(a, z, y, Math.min(2.4, cw * 0.22), 8), 0.75, pop); posts([a + 0.25, z - 0.25], () => y + 0.3, 0.2); }
@@ -592,7 +597,7 @@ const rdsEnamelshops: SbDraw = (b, _g, s, rnd) => {
     else if (k === 4) { const n = N(ph * 1.02, 2, 9), p = w / n; for (let i = 0; i < n; i++) rdsPoly(G, rdcDisc(a + p * (i + 0.5), y0 + ph / 2, Math.min(p, ph) * 0.4, 12), o, i % 3 === 1 ? B : A); }
     else if (k === 5) { const n = N(1.5, 4, 12), p = w / n; for (let i = 0; i < n; i++) { const u = (K.right !== (G.which > 0) ? i : n - 1 - i) / (n - 1); sbQ(G, a + p * i + 0.03, a + p * (i + 1) - 0.03, o, y0, y0 + ph * (0.14 + 0.86 * u), lerpColor(A, B, u > 0.66 ? 1 : 0)); } }
     else if (k === 7) { const n = N(1.4, 4, 14), p = w / n; for (let i = 0; i < n; i++) sbQ(G, a + p * i + 0.03, a + p * (i + 1) - 0.03, o, y0 + 0.06, y2 - 0.06, lerpColor(A, hi, i / (n - 1) * 0.9)); }
-    else if (k === 8) { rdsRibs(G, a, a + w, y0, y2, o, A, 0.55); const g = Math.min(2.4, l * 0.2); rdsBar(G, K.right ? l - g - 0.4 : 0.4, K.right ? l - 0.4 : g + 0.4, y0 + 0.2, y2 + 0.5, e + 0.12, hi, e - 0.3); }
+    else if (k === 8) { rdsRibs(G, a, a + w, y0, y2, o, A, 0.55); const g = Math.min(2.4, l * 0.2); rdsBar(G, K.right ? l - g - 0.4 : 0.4, K.right ? l - 0.4 : g + 0.4, y0 + 0.2, y2 + 0.5, e + 0.12, hi, e - 0.3); sbWall(G, K.right ? l - g - 0.4 : 0.4, e - 0.3, K.right ? l - 0.4 : g + 0.4, e - 0.3, 0, -1, y2, y2 + 0.5, shade(hi, 0.9)); }
     else if (k === 9) { const n = N(ph * 1.15, 2, 9), p = w / n; for (let i = 0; i < n; i++) { const t = a + p * (i + 0.5); rdsPoly(G, [[t - p / 2, y0 + ph / 2], [t, y0], [t + p / 2, y0 + ph / 2], [t, y2]], o, i % 2 ? B : A); rdsFine(s, () => rdsPoly(G, [[t - p / 5, y0 + ph / 2], [t, y0 + ph * 0.3], [t + p / 5, y0 + ph / 2], [t, y0 + ph * 0.7]], o + 0.013, quiet)); } }
     else if (k === 10) { const r = ph * 0.94, n = N(ph * 2.1, 1, 6), p = w / n; for (let i = 0; i < n; i++) for (const [x0, x1, q] of [[0.78, 1, A], [0.46, 0.66, B], [0, 0.32, A]] as const) rdsArc(G, a + p * (i + 0.5), y0, r * x0, r * x1, 0, 0.5, 7, o, q, [[a + p * i, a + p * (i + 1), y0, y2]]); }
     else { const n = N(1.9, 3, 10), p = w / n; for (let i = 0; i < n; i++) rdsPoly(G, i % 2 ? [[a + p * i, y0], [a + p * (i + 1), y0], [a + p * (i + 1), y2]] : [[a + p * i, y0], [a + p * (i + 1), y0], [a + p * i, y2]], o, i % 4 < 2 ? A : B); }
@@ -617,7 +622,7 @@ const rdsBowlhall: SbDraw = (b, _g, s, rnd) => {
   else { R([[a, wall + h * 0.55], [m - L * 0.18, wall + 0.05], [m, wall + h], [m + L * 0.18, wall + 0.05], [z, wall + h * 0.55]], { fill: pane, edge: pop }); }
   // (The sign of the house at the door: stacked discs, a bowling ball on a post, a tall pin, a star, or a fan of fins. It stands beside the way in, on the longer side.)
   const t = Math.max(2, Math.min(L - 2, K.t + (side ? 1 : -1) * near)), u = Mi(4, 5), y = Math.max(wall + 3.6, Math.min(peak + 2.4, wall + 8)), post = (w: number, q: number, top: number) => { rdsBox(F, t - w, t + w, y1 + 0.3, top, -0.55, 0.62, q, true); sbFlat(F, t - w, t + w, 0, 0.62, y1 + 0.3, shade(q, 0.7), -1); rdsLit(s, RDS_SHINE, () => sbQ(F, t - 0.07, t + 0.07, 0.634, y1 + 0.5, top - 0.1, K.line)); };
-  const O = rdsAt(K, t, 0.05, y); if (u === 0) { post(0.24, hi, y); for (let i = 0; i < 3; i++) rdsTurn(O, [0, -0.62, -0.1 - i * 0.85], "y", [[0, 0.5], [1.42, 0.34], [1.42, 0.08], [0, 0]].map(([r, v]) => [r * (1 - i * 0.1), v]) as RdsLine, [hi, i % 2 ? two : pop, hi], 10, { lit: [1] }); }
+  const O = rdsAt(K, t, 0.05, y); if (u === 0) { post(0.24, hi, y); for (let i = 0; i < 3; i++) rdsTurn(O, [0, -0.62, -0.1 - i * 0.85], "y", [[0, 0], [1.42, 0.08], [1.42, 0.34], [0, 0.5]].map(([r, v]) => [r * (1 - i * 0.1), v]) as RdsLine, [hi, i % 2 ? two : pop, hi], 10, { lit: [1] }); }
   else if (u === 1) { post(0.4, two, y - 0.9); rdsBall(O, [0, -0.62, 0.1], 1.35, 1.35, 1.35, pop, 10, 4); for (const [x, v] of [[-0.25, 0.7], [0.3, 0.75], [0.1, 0.25]]) { const [e, , w] = rdsP(O, [x, 0, v]); rdsPoly(F, rdcDisc(e, w, 0.16, 6), rdsP(O, [0, -0.62 + Math.sqrt(1.82 - x * x - (v - 0.1) ** 2) * 0.985, 0])[1] + 0.02, 0x20242a); } }
   else if (u === 2) { const q = rdsAt(K, t, -0.95, wall + 0.2, Math.max(1.9, (y - wall) / 2.5)); RDS_GIANTS.bowlingpin.draw({ ...q, f: side ? 1 : -1 }, false); }
   else if (u === 3) { post(0.26, hi, y + 0.15); const p = rdsP(O, [0, 0, 0.6]); rdcCut(F, rdcStar(p[0], p[2], 1.75, 5, 0.45), [p[0], p[2]], 0.66, 0.4, pop, K.line); rdsLit(s, RDS_SHINE, () => rdsPoly5(F, p[0], p[2], 1.05, 0.676, RDS_GOLD)); }

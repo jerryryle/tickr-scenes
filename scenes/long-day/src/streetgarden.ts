@@ -15,7 +15,8 @@ export const GN_GREENS = [0x3f9a48, 0x6cb84c, 0x2c7a4c, 0x8cc458];
 const gnR = (v: number, k: number) => hash2(Math.round(v * 37), k, 0x6e, 0x6a2d);
 const gnLeaf = (v: number, k: number) => { const c = GN_GREENS[Math.floor(gnR(v, k) * 4)]; return DC.plan?.climate?.snowCover ? lerpColor(c, SNOW, 0.35) : c; };
 
-// A hedge or a trough's planting along t0..t1, standing from y to about y + h, its front at `o` and its back at `back`. 3 triangles a metre or so.
+// A hedge or a trough's planting along t0..t1, standing from y to about y + h, its front at `o` and its back at `back`. 3 triangles a metre or so, and one
+// more for the back of its front where it stands on a roof (a `back` inside the wall) or well out from the wall, on a balcony.
 export function gnHedge(F: SbFace, t0: number, t1: number, y: number, h: number, o: number, back: number, v: number, every = 1.1) {
   const n = Math.max(2, Math.round((t1 - t0) / every)), w = (t1 - t0) / n, top = (i: number) => y + h * (0.62 + 0.38 * gnR(v, i));
   for (let i = 0; i < n; i++) {
@@ -23,11 +24,12 @@ export function gnHedge(F: SbFace, t0: number, t1: number, y: number, h: number,
     sbTri(F, [a, o, y], [b, o, y], [b, o, q], [0, 1, 0], c); sbTri(F, [a, o, y], [b, o, q], [a, o, p], [0, 1, 0], c);
     sbTri(F, [a, o, p], [b, o, q], [(a + b) / 2, back, (p + q) / 2], [0, 0, 1], shade(c, 1.12));
   }
+  if (back < 0 || (back > 0.4 && o - back > 0.3)) { const m = F.s.mark(), u = o - 0.03; for (let i = 0; i < n; i++) sbTri(F, [t0, u, y], [t0 + i * w, u, top(i)], [t0 + i * w + w, u, top(i + 1)], [0, -1, 0], GN_GREENS[0]); sbTri(F, [t0, u, y], [t1, u, top(n)], [t1, u, y], [0, -1, 0], GN_GREENS[0]); F.s.fineFrom(m); }
 }
-// Leaves that hang from height y over t0..t1 at `o`, up to `drop` long. One triangle each.
-export function gnHang(F: SbFace, t0: number, t1: number, y: number, o: number, drop: number, v: number, every = 0.9) {
+// Leaves that hang from height y over t0..t1 at `o`, up to `drop` long. One triangle each, and one more with `both` for those that hang clear of a wall.
+export function gnHang(F: SbFace, t0: number, t1: number, y: number, o: number, drop: number, v: number, every = 0.9, both = false) {
   const n = Math.max(1, Math.round((t1 - t0) / every)), w = (t1 - t0) / n;
-  for (let i = 0; i < n; i++) { const a = t0 + i * w; sbTri(F, [a, o, y], [a + w, o, y], [a + w * (0.3 + 0.4 * gnR(v, i)), o, y - drop * (0.45 + 0.55 * gnR(v, i + 20))], [0, 1, 0], gnLeaf(v, i + 60)); }
+  for (let i = 0; i < n; i++) for (const e of both ? [1, -1] : [1]) { const a = t0 + i * w; sbTri(F, [a, o, y], [a + w, o, y], [a + w * (0.3 + 0.4 * gnR(v, i)), o, y - drop * (0.45 + 0.55 * gnR(v, i + 20))], [0, e, 0], gnLeaf(v, i + 60)); }
 }
 // A creeper that covers a wall from y0 up to about y1 over t0..t1, with a ragged top. The wall must be plain there. 2 triangles a column.
 export function gnCreeper(F: SbFace, t0: number, t1: number, y0: number, y1: number, o: number, v: number, every = 1.4) {

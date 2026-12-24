@@ -156,6 +156,8 @@ export function lgkMass(K: LgkKit, p0: number, p1: number, n0: number, n1: numbe
     sbWall(S, n0, at, n1, at, 0, 1, y0, y1, shade(c, 0.95), tile, 0, sbRound(len / 1.8, 1), 0, sbRound((y1 - y0) / 1.8, 1)); if (!party && !o.bare) lgkClad(K, S, n0, n1, y0, y1, at, shade(c, 0.95), k, H); for (const h of H) if (fl === "street") lgkPane(K, S, at, h, o.trim); else lgkFine(K, () => lgkPane(K, S, at, h, o.trim, true));
   }
   if (parts.includes("b")) { n1 += lgkInset(K, "b", n1, p0, p1, y0, y1); sbWall(F, p0, -n1, p1, -n1, 0, -1, y0, y1, shade(c, 0.93), tile, 0, sbRound((p1 - p0) / 1.8, 1), 0, sbRound((y1 - y0) / 1.8, 1)); if (tall) lgkFine(K, () => { const B = { ...F, n: F.n + n1, on: 1 }, m = sbRound((p1 - p0) / (K.big ? 7 : 3.6), 1, 5), q = (p1 - p0) / m, h = (y1 - y0) / rows; for (let r = 0; r < rows; r++) for (let i = 0; i < m; i++) { const t = p0 + q * (i + 0.5), u = y0 + h * r + 0.95, v = y0 + h * (r + 1) - 0.6; sbQ(B, t - 0.55, t + 0.55, 0.014, u - 0.1, v + 0.12, o.trim ?? K.trim); sbPic(B, t - 0.44, t + 0.44, 0.03, u, v, LGK_LIGHT, 0xffffff, K.cell++); } }); }
+  // ("L" and "R" are plain side walls, for an end that stands against a tower or a wing which is lower or less deep.)
+  for (const [q, t, h] of [["L", p0 + 0.015, -1], ["R", p1 - 0.015, 1]] as const) if (parts.includes(q)) lgkQuad(K, [t, n0, y0], [t, n1, y0], [t, n1, y1], [t, n0, y1], [h, 0, 0], shade(c, 0.93));
   if (sbWalled(parts)) sbHides(K.b, F, p0, p1, n0, n1, y0, y1);
   if (o.top !== undefined) sbFlat(F, p0, p1, -n1, -n0, y1, o.top);
 }
@@ -297,9 +299,9 @@ export function lgkCone(K: LgkKit, p: number, n: number, r: number, y: number, h
   if (o.spike) { const [x, z] = sbPt(K.F, p, -n); K.s.cone(x, y + h + o.spike / 2 - 0.1, z, 0.09, o.spike + 0.2, 0x3a3632, 4); }
 }
 // A dormer on a front slope: its face at n, its foot at y, under a gable, a hood of one slope or a pair of slopes, back to n1.
-export function lgkDormer(K: LgkKit, p: number, w: number, n: number, n1: number, y: number, h: number, o: { c?: number; shed?: boolean; k?: string; rise?: number; roof?: number } = {}) {
-  const c = o.c ?? K.wall, a = p - w / 2, z = p + w / 2; lgkBox(K, a, z, n, n1, y, y + h, c, "flr"); lgkPane(K, K.F, -n, { a: a + 0.22, z: z - 0.22, u: y + Math.min(0.42, h * 0.3), v: y + h - 0.2, k: o.k ?? "w" });
-  const r = o.rise ?? w * 0.42; if (o.shed) lgkRoof(K, "P", [[n, y + h], [n1, y + h + (n1 - n) * 0.16]], a, z, { fo: 0.16, bo: 0.16, e0: 0.3, e1: 0, th: 0.13, c: o.roof, end: c, lines: "none" }); else lgkRoof(K, "N", lgkGable(a, z, y + h, r), n, n1, { fo: 0.26, bo: 0, e0: 0.18, e1: 0.18, th: 0.13, c: o.roof, end: c, k: "plain", back: false, lines: "none" });
+export function lgkDormer(K: LgkKit, p: number, w: number, n: number, n1: number, y: number, h: number, o: { c?: number; shed?: boolean; k?: string; rise?: number; roof?: number; back?: boolean } = {}) {
+  const c = o.c ?? K.wall, a = p - w / 2, z = p + w / 2; lgkBox(K, a, z, n, n1, y, y + h, c, o.back ? "flrb" : "flr"); lgkPane(K, K.F, -n, { a: a + 0.22, z: z - 0.22, u: y + Math.min(0.42, h * 0.3), v: y + h - 0.2, k: o.k ?? "w" });
+  const r = o.rise ?? w * 0.42; if (o.shed) lgkRoof(K, "P", [[n, y + h], [n1, y + h + (n1 - n) * 0.16]], a, z, { fo: 0.16, bo: 0.16, e0: 0.3, e1: 0, th: 0.13, c: o.roof, end: c, lines: "none" }); else lgkRoof(K, "N", lgkGable(a, z, y + h, r), n, n1, { fo: 0.26, bo: 0, e0: 0.18, e1: 0.18, th: 0.13, c: o.roof, end: c, k: "plain", back: o.back === true, lines: "none" });
 }
 // A bay of three faces before the wall at n, `out` deep, from y0 to y1, under a little hipped roof. `rows` storeys of windows.
 export function lgkBay(K: LgkKit, p: number, w: number, n: number, out: number, y0: number, y1: number, c: number, rows = 1, roof = 0.55) {

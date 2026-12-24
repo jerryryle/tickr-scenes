@@ -45,6 +45,8 @@ function phStart(b: Building, s: Batch, rnd: Rand, lit = false): PhKit {
   return { b, s, rnd, M, Mi, R, F, w: F.L, D, fr: sbFronts(b), E, keep, floor: E ? E.sill : SB_G + 0.02, cell: Math.floor(rnd() * 40), frame: [b.trim, 0x2e3036, 0xefe6d2][Mi(66, 3)], pier, dark, lit: lit && M(67) < 0.55 ? lerpColor(b.accent, 0xffe9b0, 0.35) : -1 };
 }
 const phFine = (s: Batch, draw: () => void) => { const m = s.mark(); draw(); s.fineFrom(m); };
+// The strip of back wall between a side's sheet and the box that stands `D` behind it.
+const phRear = (S: SbFace, D: number, y0: number, y1: number, c: number) => phFine(S.s, () => sbWall(S, S.L - 0.016, -D, S.L - 0.016, 0, 1, 0, y0, y1, shade(c, 0.88)));
 // How high a ground floor of `h` has to be over this entrance.
 const phY1 = (K: PhKit, h: number) => Math.max(SB_G + h, (K.E ? K.E.top : SB_G + 2.6) + 0.75);
 
@@ -199,6 +201,7 @@ function phGarden(K: PhKit, c: number) {
 function phShops(K: PhKit, y1: number, c: number, rec: number, entry: SbEntry, fill: SbFill, pitch = 3.6) {
   const { s, R } = K, b = K.E ? K.b : { ...K.b, door: Math.max(R.a0 + 1.4, Math.min(R.a1 - 1.4, K.b.door)) }, shop = b.shop > 0; sbGround(b, s, R, SB_G, y1, b.wall, K.fr, rec + 0.06, FACADE.PUNCHED);
   for (const q of K.fr) avBase(b, sbFace(b, s, R, q), { y1, head: y1 - SB_G - (shop ? 0.85 : 0.65), pitch: shop ? 3.8 : pitch, pier: 0.5, rec, c, entry, sign: shop, hw: 1.5, fill: () => (shop ? (K.M(69) < 0.5 ? "shop" : "tall") : fill) });
+  for (const q of K.fr) if (q) phRear(sbFace(b, s, R, q), rec + 0.06, SB_G, y1, b.wall);
 }
 
 // ---- curves ----------------------------------------------------------------------------------------------
@@ -215,7 +218,7 @@ function phBand(F: SbFace, P: PhPath, y0: number, y1: number, proj: number, c: n
   const off = (d: number) => P.map(([t, o], i): [number, number] => { const [a, e] = N[Math.max(0, i - 1)], [f, g] = N[Math.min(n - 1, i)], k = d / (1 + a * f + e * g), x = t + (a + f) * k; return [i === 0 && F.c0 && t < 0.01 ? -d : i === n && F.c1 && t > F.L - 0.01 && o > -0.01 ? F.L + d : Math.max(F.c0 ? -9 : 0.012, Math.min(F.c1 ? F.L + 9 : F.L - 0.012, x)), o + (e + g) * k]; });
   const Q = off(proj), B = back ? off(-back) : P;
   for (let i = 0; i < n; i++) sbWall(F, ...Q[i], ...Q[i + 1], N[i][0], N[i][1], y0, y1, c);
-  if (lids) phFine(F.s, () => { for (let i = 0; i < n; i++) { sbSlope(F, [...Q[i], y1], [...Q[i + 1], y1], [...B[i + 1], y1], [...B[i], y1], [0, 0, 1], shade(c, 1.05)); sbSlope(F, [...Q[i], y0], [...Q[i + 1], y0], [...P[i + 1], y0], [...P[i], y0], [0, 0, -1], shade(c, 0.6)); } });
+  if (lids) phFine(F.s, () => { for (let i = 0; i < n; i++) { sbSlope(F, [...Q[i], y1], [...Q[i + 1], y1], [...B[i + 1], y1], [...B[i], y1], [0, 0, 1], shade(c, 1.05)); sbSlope(F, [...Q[i], y0], [...Q[i + 1], y0], [...P[i + 1], y0], [...P[i], y0], [0, 0, -1], shade(c, 0.6)); } if (back) for (const i of [0, n]) if (P[i][1] < -2.5) sbWall(F, ...Q[i], ...P[i], 0, -1, y0, y1, shade(c, 0.85)); });   // (its end at the back of the building)
 }
 // A level sheet from a point to a path.
 const phLid = (F: SbFace, P: PhPath, t: number, o: number, y: number, c: number, up = 1) => { for (let i = 0; i + 1 < P.length; i++) sbTri(F, [t, o, y], [...P[i], y], [...P[i + 1], y], [0, 0, up], c); };
@@ -308,9 +311,10 @@ const phStream: SbDraw = (b, _g, s, rnd) => {
     const bow = form === 1; back = bow ? 1.15 : r; flat = bow ? Math.max(end ? K.keep[1] : w - K.keep[0], 0) + 0.15 : w - r;
     if (bow) flat = Math.max(flat, w * 0.3); const L = w - flat, C: PhPath = bow ? phArc(flat + L / 2, -back, L / 2 - 0.05, back, 0, Math.PI, 6) : phArc(w - r, -r, r, r, Math.PI / 2, Math.PI, 4);
     P = order(bow ? C : [[0, 0], ...C]); const S: SbRect = end ? { ...R, a1: R.a0 + flat, n1: R.n0 + back } : { ...R, a0: R.a1 - flat, n1: R.n0 + back }, B: SbRect = { ...R, n0: R.n0 + back }, own = fr.filter((q) => q !== end + 1);
-    const deep = K.E?.kind === ENTRY.recess ? K.E.n - b.n0 + 0.16 : 0, yb = form === 3 ? top - fh : top; sbGround(b, s, { ...S, n1: R.n0 + Math.max(back, deep) }, SB_G, y1, b.wall, own, 0.06); if (up > (form === 3 ? 1 : 0)) sbBody(b, s, S, y1, yb, b.wall, own, 0.06); sbBody(b, s, B, SB_G, yb, b.wall, fr, 0.06, FACADE.PUNCHED, b.floors); deck = B;
+    const deep = K.E?.kind === ENTRY.recess ? K.E.n - b.n0 + 0.16 : 0, yb = form === 3 ? top - fh : top; sbGround(b, s, { ...S, n1: R.n0 + Math.max(back, deep) }, SB_G, y1, b.wall, own, 0.06); sbBody(b, s, S, y1, yb, b.wall, own, 0.06); sbBody(b, s, B, SB_G, yb, b.wall, fr, 0.06, FACADE.PUNCHED, b.floors); deck = B;
   }
   const n = form === 3 ? up - 1 : up, yt = form === 3 ? top - fh : top, G = phSeg(F, x(0) < x(flat) ? 0 : w - flat, 0, x(0) < x(flat) ? flat : w, 0); G.c0 = F.c0 && (end === 1 || form === 2); G.c1 = F.c1 && (end === 0 || form === 2);
+  for (const q of fr) if (q) phRear(sbFace(b, s, R, q), 0.06, SB_G, yt, b.wall);
   // The ground floor: a wall with the door through it, and a band of windows round the curve.
   sbCutWall(b, F, end ? 0 : w - flat, end ? flat : w, SB_G, y1, low, b.mat); const curve = form === 2 ? null : form === 1 ? P : end ? P.slice(1) : P.slice(0, -1);
   if (curve) phRun(F, curve, SB_G, y1, low, tile, 1, cell);
@@ -327,7 +331,7 @@ const phStream: SbDraw = (b, _g, s, rnd) => {
     } else {
       phSkin(F, y1, yt, b.wall, b.mat); const k = D < w / 2, g0 = k ? e + 0.4 : 0, g1 = k ? w : a - 0.4, cw = Math.min(3.4, g1 - g0);
       for (let f = 0; f < n; f++) { const y = y1 + fh * f; if (cw > 1.2) sbPic(F, k ? w - cw : 0.02, k ? w - 0.02 : cw, 0.03, y + 0.9, y + 2.35, SB_FOUR, 0xffffff, cell + f, f); const q0 = k ? g0 : g0 + cw, q1 = k ? g1 - cw : g1; if (q1 - q0 > 1.5) phPorthole(F, (q0 + q1) / 2, y + 1.6, 0.48, band); for (const v of [0.62, 2.5]) if (g1 - g0 > 0.6) phBar(F, k ? g0 : 0, k ? w : g1, y + v, y + v + 0.14, 0.12, band); }
-      phBar(F, a, e, y1 + 0.1, yt + rise, 0.24, M(7) < 0.5 ? b.wall : lerpColor(b.accent, b.wall, 0.15), -0.4, "fet"); phFine(s, () => sbWall(F, a, -0.4, e, -0.4, 0, -1, yt, yt + rise, shade(b.wall, 0.8))); sbPic(F, (a + e) / 2 - 0.55, (a + e) / 2 + 0.55, 0.26, y1 + 0.7, yt - 0.2, PH_STEEL, 0xffffff, cell); phRail(F, k ? [[e + 0.1, -0.3], [w - 0.1, -0.3]] : [[0.1, -0.3], [a - 0.1, -0.3]], yt + 0.02, 0xdfe3e2);
+      phBar(F, a, e, y1 + 0.1, yt + rise, 0.24, M(7) < 0.5 ? b.wall : lerpColor(b.accent, b.wall, 0.15), -0.4, "fet"); phFine(s, () => sbWall(F, a < 0.02 && F.c0 ? -0.24 : a, -0.4, e > w - 0.02 && F.c1 ? w + 0.24 : e, -0.4, 0, -1, y1 + 0.1, yt + rise, shade(b.wall, 0.8))); sbPic(F, (a + e) / 2 - 0.55, (a + e) / 2 + 0.55, 0.26, y1 + 0.7, yt - 0.2, PH_STEEL, 0xffffff, cell); phRail(F, k ? [[e + 0.1, -0.3], [w - 0.1, -0.3]] : [[0.1, -0.3], [a - 0.1, -0.3]], yt + 0.02, 0xdfe3e2);
     }
   } else {
     phRun(F, P, y1, yt, b.wall, tile, n, cell + 2); phLid(F, end ? P.slice(1) : P.slice(0, -1), end ? w - r : r, -r, yt, b.roof); const c = M(8) < 0.5;
@@ -337,7 +341,8 @@ const phStream: SbDraw = (b, _g, s, rnd) => {
     if (form === 3) {   // the bridge: a glazed storey back from the edge, rounded at the same end
       const o = -1.7, r2 = Math.min(r, w * 0.3), q = 0.35, B: PhPath = order([[0.02, o], [w - q - r2, o], ...phArc(w - q - r2, o - r2, r2, r2, Math.PI / 2, Math.PI, 3).slice(1), [w - q, -b.d + 0.4]]); phRun(F, B, yt, top, b.wall, tile, 1, cell + 9); phBand(F, B, top - 0.12, top + 0.22, 0.4, band, true, 0.02);
       const A: SbRect = end ? { a0: R.a0 + 0.02, a1: R.a1 - q - r2, n0: R.n0 - o, n1: R.n1 - 0.4 } : { a0: R.a0 + q + r2, a1: R.a1 - 0.02, n0: R.n0 - o, n1: R.n1 - 0.4 }; sbBody(b, s, A, yt, top, b.wall, [0], 0.06, FACADE.PUNCHED); phLid(F, B, x(0.02), -b.d + 0.4, top + 0.2, b.roof);
-      phBar(F, x(w * 0.25) - 0.3, x(w * 0.25) + 0.3, yt, top + 1.5, o - 0.6, b.wall, o - 1.6, "fet");
+      phFine(s, () => { const z = -b.d + 0.4; sbWall(F, x(w - q - r2), z, x(w - q), z, 0, -1, yt, top, b.wall); sbWall(F, x(0.02), z, x(w - q), z, 0, -1, top, top + 0.2, b.wall); sbWall(F, x(0.02), z, x(0.02), o, end ? -1 : 1, 0, top, top + 0.2, b.wall); });
+      phBar(F, x(w * 0.25) - 0.3, x(w * 0.25) + 0.3, yt, top + 1.5, o - 0.6, b.wall, o - 1.6, "fetb");
     }
   }
   for (const q of fr) if (q && !(street && q === end + 1 && form !== 1 && form !== 2)) { const S = sbFace(b, s, R, q), t0 = form === 1 && q === end + 1 ? back : 0, T = phSeg(S, t0, 0, S.L, 0); T.c0 = t0 === 0; phSkin(T, SB_G, y1, low, b.mat); phRow(K, T, 0.5, T.L - 0.5, 3, SB_G + 1.15, 2, 1.4, SB_FOUR, { sill: false }); if (n) phRun(T, [[0, 0], [T.L, 0]], y1, yt, b.wall, tile, n, cell + 5); phBar(T, 0, T.L, yt - 0.14, yt + 0.14, 0.12, band); }
@@ -372,7 +377,7 @@ const phStudio: SbDraw = (b, _g, s, rnd) => {
     phHoles(K, F, y1, top, l, b.wall, b.mat, deep);
     for (const h of l) phBar(F, h.t0 - 0.15, h.t1 + 0.15, h.y0 - 0.24, h.y0, 0.16, stone); if (attic) small(ys + 0.65, 1.35); else if (arch) phFine(s, () => { for (const h of l) sbQ(F, (h.t0 + h.t1) / 2 - 0.2, (h.t0 + h.t1) / 2 + 0.2, 0.03, h.y1 - 0.1, h.y1 + 0.55, b.accent); });
     if (arch) { phBar(F, 0, w, top - 0.1, top + 0.25, 0.3, stone); phCrest(F, phShape(M(8) < 0.5 ? "raised" : "low", 0.015, w - 0.015, top + 0.25, 1.1), top, b.wall, stone); }
-    else if (side) { const a = sx ? w - 0.015 - w * 0.62 : 0.015 + w * 0.62, hi = top + 1.5, lo = top + 0.5; phCrest(F, sx ? [[0.015, lo], [a, lo], [a, hi], [w - 0.015, hi]] : [[0.015, hi], [a, hi], [a, lo], [w - 0.015, lo]], top, b.wall, stone); const m = sx ? w - 0.8 : 0.8; phBar(F, m - 0.35, m + 0.35, top - 0.6, top + 1.9, 0.12, b.accent, 0, "fet"); }
+    else if (side) { const a = sx ? w - 0.015 - w * 0.62 : 0.015 + w * 0.62, hi = top + 1.5, lo = top + 0.5; phCrest(F, sx ? [[0.015, lo], [a, lo], [a, hi], [w - 0.015, hi]] : [[0.015, hi], [a, hi], [a, lo], [w - 0.015, lo]], top, b.wall, stone); const m = sx ? w - 0.8 : 0.8; phBar(F, m - 0.35, m + 0.35, top - 0.6, top + 1.9, 0.12, b.accent, 0, "fet"); phFine(s, () => sbWall(F, m - 0.35, 0, m + 0.35, 0, 0, -1, top + 0.5, top + 1.9, shade(b.accent, 0.85))); }
     else phHead(K, F, M(8) < 0.5 ? "steps" : "chevrons", 0.015, w - 0.015, top, 1.3, b.wall, b.accent);
     phRoof(K, R, top, 0.4, b.wall); sbRoofTop(b, s, R, top, rnd, { units: 1 });
   } else if (lean) {
@@ -383,9 +388,10 @@ const phStudio: SbDraw = (b, _g, s, rnd) => {
     sbBody(b, s, W, yb, yr, b.wall, [], 0.06, FACADE.BRICK, 1 + attic);
     for (const [t0, t1, d] of [[0.012, e, 1], [w - e, w - 0.012, -1]] as const) {   // (the side walls step back with the glass)
       const m = 3; for (let i = 0; i < m; i++) { const o0 = -run * i / m, o1 = i === m - 1 ? -run - 0.01 : -run * (i + 1) / m, y = yb + (yr - yb) * (i + 1) / m + 0.35; sbQ(F, t0, t1, i ? o0 : 0, i ? yb + (yr - yb) * i / m + 0.35 : yb, y, b.wall); phFine(s, () => sbFlat(F, t0, t1, o1, i ? o0 : 0, y, stone)); for (const [t, k] of [[t0, -1], [t1, 1]] as const) { const q = () => sbWall(F, t, o0, t, o1, k, 0, yb, y, shade(b.wall, 0.86)); if (k === -d) q(); else phFine(s, q); } }
+      if (!(d > 0 ? F.c0 : F.c1)) { const t = d > 0 ? t0 : t1; sbWall(F, t, -deep - 0.06, t, 0, -d, 0, y1, yb, shade(b.wall, 0.86)); }
       sbWall(F, t0, -run - 0.01, t1, -run - 0.01, 0, -1, yr, yr + 0.35, shade(b.wall, 0.8));
     }
-    phRoof(K, W, yr, 0, b.wall); phFine(s, () => sbBar(sbFace(b, s, W, 0), 0.4, w - 0.4, yr - 0.1, yr + 0.3, 0.14, stone, -0.2)); sbRoofTop(b, s, W, yr, rnd, { units: 1 });
+    phRoof(K, W, yr, 0, b.wall); phFine(s, () => sbBar(sbFace(b, s, W, 0), 0.4, w - 0.4, yr - 0.1, yr + 0.3, 0.14, stone, -0.2, "fetub")); sbRoofTop(b, s, W, yr, rnd, { units: 1 });
   } else {
     const hi = form === 3, m = hi ? (two ? 2 : 1) : 0;
     if (hi) {   // glazed bays two storeys tall
@@ -457,8 +463,8 @@ function phTier(K: PhKit, P: SbRect, y0: number, n: number, fh: number, style: n
   sbBody(b, s, P, y0, top, b.wall, open, rec + 0.06, FACADE.PUNCHED, n);
   for (const q of open) {
     const F = sbFace(b, s, P, q), L = F.L; F.c0 = q ? true : open.includes(1); F.c1 = !q && open.includes(2);
-    if (q && b.flank[q - 1] !== "street") { sbTiled(F, 0.02, L, 0, y0, fh, n, FACADE.PUNCHED, shade(b.wall, 0.94), sbRound(L / 3.2, 1), K.cell); sbQ(F, 0.02, L, 0, y0 + n * fh, top, shade(b.wall, 0.94)); continue; }
-    if (q && y0 > SB_G + 9) { sbTiled(F, 0.02, L, 0, y0, fh, n, sbVar(FACADE.DECO, win === PH_WINS[1] ? 2 : 0), K.dark, sbRound(L / 3, 1), K.cell); for (const t of [0.02, L - 0.9]) phBar(F, t, t + 0.88, y0, top, 0.1, K.pier, 0, "fe"); sbQ(F, 0.02, L, 0.012, y0 + n * fh, top, b.wall); continue; }   // (a street's side, over its lowest storeys)
+    if (q && b.flank[q - 1] !== "street") { sbTiled(F, 0.02, L, 0, y0, fh, n, FACADE.PUNCHED, shade(b.wall, 0.94), sbRound(L / 3.2, 1), K.cell); sbQ(F, 0.02, L, 0, y0 + n * fh, top, shade(b.wall, 0.94)); phRear(F, rec + 0.06, y0, top, b.wall); continue; }
+    if (q && y0 > SB_G + 9) { sbTiled(F, 0.02, L, 0, y0, fh, n, sbVar(FACADE.DECO, win === PH_WINS[1] ? 2 : 0), K.dark, sbRound(L / 3, 1), K.cell); for (const t of [0.02, L - 0.9]) phBar(F, t, t + 0.88, y0, top, 0.1, K.pier, 0, "fe"); sbQ(F, 0.02, L, 0.012, y0 + n * fh, top, b.wall); phRear(F, rec + 0.06, y0, top, b.wall); continue; }   // (a street's side, over its lowest storeys)
     const st = L < 5 ? 0 : style, pw = 0.42;
     if (st === 0 || st === 2) { const k = sbRound(L / (st ? 5.2 : win[3] + 0.6), st || q ? 2 : 3, q ? 4 : st ? 7 : 8); phBays(K, F, { y0, fh, n, e: phEven(0, L, k), pw: st ? 0.7 : pw, end: st ? 0.9 : 0.65, rec, win, pc: K.pier, sp: K.dark, hd, hc: b.wall, po: st ? 0.12 : 0 }); }
     else if (st === 1) { const e = L * 0.24, k = sbRound((L - 2 * e) / (win[3] + 0.6), 2, 6), I = phSeg(F, e, 0, L - e, 0); for (const [p, r] of [[0, e], [L - e, L]]) { phSkin(F, y0, top, b.wall, b.mat, 0, p, r); phCols(K, F, p + 0.3, r - 0.3, sbRound(e / 3, 1, 2), y0, fh, n, PH_FLAT[0], b.wall); phFine(s, () => { const t = p ? L - 0.016 : 0.016; if (p ? !F.c1 : !F.c0) sbWall(F, t, -rec - 0.08, t, 0, p ? 1 : -1, 0, y0, top, b.wall); }); } phBays(K, I, { y0, fh, n, e: phEven(0, I.L, k), pw, end: 0.4, rec, win, pc: K.pier, sp: K.dark, hd, po: 0.1 }); }
@@ -479,7 +485,7 @@ const phTerraces: SbDraw = (b, _g, s, rnd) => {
     y = phTier(K, H, y1, up - g, fh, style, win); T = { ...H, n0: H.n0 + 2 }; lawn(H, y, T.n0); y = phTier(K, T, y, g, fh, 0, win); crown(T, y, head, hh);
   } else if (form === 1) {   // two shoulders either side of a taller middle
     const c = w * (0.24 + M(10) * 0.05), f = Math.max(2, Math.round(up * (0.55 + M(11) * 0.18))), g = up > 8 ? 2 : 1; for (const S of [back(0, 0, c), back(0, w - c)]) { const ya = phTier(K, S, y1, f, fh, 3, win); crown(S, ya, "steps", 1.3); }
-    const H = back(M(12) < 0.5 ? 0 : 0.7, c, w - c); y = phTier(K, H, y1, up - g, fh, style === 3 ? 0 : style, win); T = { ...H, a0: H.a0 + 1.3, a1: H.a1 - 1.3, n0: H.n0 + 1.6 }; y = phTier(K, T, y, g, fh, 0, win); crown(T, y, head, hh, 0.8);
+    const H = back(M(12) < 0.5 ? 0 : 0.7, c, w - c); if (H.n0 > R.n0) phFine(s, () => sbFlat(K.F, c, w - c, -0.72, 0, y1 + 0.14, b.roof)); y = phTier(K, H, y1, up - g, fh, style === 3 ? 0 : style, win); T = { ...H, a0: H.a0 + 1.3, a1: H.a1 - 1.3, n0: H.n0 + 1.6 }; y = phTier(K, T, y, g, fh, 0, win); crown(T, y, head, hh, 0.8);
   } else if (form === 2) {   // a base, and a tower in the middle that steps in twice
     const f = Math.max(2, Math.round(up * 0.5)), g = Math.max(1, Math.round((up - f) * 0.4)), B = back(0); y = phTier(K, B, y1, f, fh, style, win); const i = w * (0.12 + M(10) * 0.06), A = back(1.8, i, w - i, 1.5); lawn(B, y, A.n0); y = phTier(K, A, y, up - f - g, fh, style === 3 ? 1 : 0, win); const j = (A.a1 - A.a0) * 0.17; T = { a0: A.a0 + j, a1: A.a1 - j, n0: A.n0 + 1.4, n1: A.n1 - 1.4 }; y = phTier(K, T, y, g, fh, 0, win); crown(T, y, head, hh + 0.6);
   } else if (form === 3) {   // two towers over a lower middle
@@ -528,7 +534,7 @@ const phMews: SbDraw = (b, g, s, rnd) => {
       } else phRoof(K, R, top, 0.4, b.wall);
     } else {   // gables at the ends, or three of them, with a flat-topped range between
       const m = w > 21 && M(6) < 0.6 ? 3 : 2, gw = Math.min(7.5, w * (m === 3 ? 0.27 : 0.38)), a = Array.from({ length: m }, (_, i) => (w - gw) * i / (m - 1)), big = M(7) < 0.5; a.forEach((t) => { const T = phSeg(F, t, 0, t + gw, 0); T.c0 = F.c0 && t === 0; T.c1 = F.c1 && t > w - gw - 0.01; gable(T, 0, gw, b.d, gw * 0.5, shape === "raised" ? "cut" : shape === "steps" ? "broad" : shape); windows(F, t + 0.4, t + gw - 0.4, false, big); });
-      for (let i = 0; i + 1 < m; i++) { windows(F, a[i] + gw, a[i + 1], false); phBar(F, a[i] + gw, a[i + 1], top - 0.06, top + 0.5, 0.16, stone, -0.25, "ftu"); sbFlat(F, a[i] + gw, a[i + 1], -b.d, 0, top + 0.02, b.roof); } for (const [p, q] of phRooms(K)) phRow(K, F, p, q, Math.max(1, Math.round((q - p) / 2.8)), K.floor + 0.8, 1.25, 1.7, crop, { hc: stone, head: 1 });
+      for (let i = 0; i + 1 < m; i++) { windows(F, a[i] + gw, a[i + 1], false); phBar(F, a[i] + gw, a[i + 1], top - 0.06, top + 0.5, 0.16, stone, -0.25, "ftub"); sbFlat(F, a[i] + gw, a[i + 1], -b.d, 0, top + 0.02, b.roof); } for (const [p, q] of phRooms(K)) phRow(K, F, p, q, Math.max(1, Math.round((q - p) / 2.8)), K.floor + 0.8, 1.25, 1.7, crop, { hc: stone, head: 1 });
     }
     phBar(F, 0, gt0 > 0 && form === 1 ? gt0 : w, y1 - 0.02, y1 + 0.16, 0.05, stone, 0, "ftu"); if (form === 1 && gt1 < w) phBar(F, gt1, w, y1 - 0.02, y1 + 0.16, 0.05, stone, 0, "ftu");
   }
@@ -547,7 +553,8 @@ const phInfill: SbDraw = (b, _g, s, rnd) => {
   phShops(K, y1, [shade(b.wall, 0.75), two, b.wall][Mi(4, 3)], 0.26, "glass", "lobby"); const fold = form === 2, yb = fold ? top - fh : top, n = fold ? up - 1 : up; sbBody(b, s, R, y1, yb, b.wall, fr, rec + 0.06, FACADE.PUNCHED, n);
   const panes = (G: SbFace, t0: number, t1: number, o: number, k: number, y0: number, floors: number, tall: boolean, stag = 0) => { const p = (t1 - t0) / k; for (let f = 0; f < floors; f++) for (let i = 0; i < k; i++) { const e = stag ? p * ((i + f) % 2 ? 0.08 : 0.26) : p * 0.1; sbPic(G, t0 + p * i + e, t0 + p * (i + 1) - (stag ? p * 0.34 - e : e), o, y0 + fh * f + (tall ? 0.25 : 0.75), y0 + fh * (f + 1) - 0.4, glass, 0xffffff, cell + i, f); } };
   const ends = (y: number, o: number, c: number) => phFine(s, () => { if (!F.c0) sbWall(F, 0.004, -rec - 0.08, 0.004, o, -1, 0, y1, y, shade(c, 0.85)); if (!F.c1) sbWall(F, w - 0.004, -rec - 0.08, w - 0.004, o, 1, 0, y1, y, shade(c, 0.85)); });
-  for (const q of fr) if (q) { const G = sbFace(b, s, R, q); phSkin(G, y1, yb, b.wall, b.mat); if (n) panes(G, 0.4, G.L - 0.4, 0.02, sbRound(G.L / 3.4, 2), y1, n, false, 1); phCrest(G, [[0.5, yb + 0.45], [G.L * 0.5, yb + 0.45], [G.L * 0.5, yb + 1], [G.L - 0.02, yb + 1]], yb, b.wall, two, 0.3); }
+  for (const q of fr) if (q) { const G = sbFace(b, s, R, q); phSkin(G, y1, yb, b.wall, b.mat); phRear(G, rec + 0.06, y1, yb, b.wall); if (n) panes(G, 0.4, G.L - 0.4, 0.02, sbRound(G.L / 3.4, 2), y1, n, false, 1); phCrest(G, [[0.5, yb + 0.45], [G.L * 0.5, yb + 0.45], [G.L * 0.5, yb + 1], [G.L - 0.02, yb + 1]], yb, b.wall, two, 0.3); }
+  if (form < 2) phFine(s, () => { if (F.c0) sbWall(F, 0.012, -rec, 0.012, -0.012, 1, 0, y1, top, shade(b.wall, 0.8)); if (F.c1) sbWall(F, w - 0.012, -rec, w - 0.012, -0.012, -1, 0, y1, top, shade(b.wall, 0.8)); });   // (the inner face of a side street's wall, before a front that stands back)
   if (form === 0) {   // planes side by side, each deeper and lower than the last
     const m = w > 9 ? 4 : 3, flip = M(5) < 0.5, mid = M(6) < 0.4 && m === 3, cs = [b.wall, two, shade(b.wall, 0.86), b.wall]; for (let i = 0; i < m; i++) {
       const j = flip ? m - 1 - i : i, a = w * i / m, e = w * (i + 1) / m, lv = mid ? (i === 1 ? 2 : 0) : j, o = -0.36 + 0.36 * lv / (mid ? 2 : m - 1), y = top + 0.35 + lv * 0.75, G = phSeg(F, a, o, e, o), c = cs[lv]; phSkin(G, y1, top, c, b.mat); phCrest(G, [[0, y], [G.L, y]], top, c, shade(c, 0.8), 0.6 + o, 0); phFine(s, () => { for (const [t, d] of [[a, -1], [e, 1]] as const) if (!(d < 0 && !i && F.c0) && !(d > 0 && i === m - 1 && F.c1)) sbWall(F, t - d * 0.004, -rec - 0.08, t - d * 0.004, o, d, 0, y1, top, shade(c, 0.82)); });

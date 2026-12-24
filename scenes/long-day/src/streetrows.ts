@@ -137,11 +137,16 @@ function mrCellar(K: MrKit) {
 function mrCourses(K: MrKit, F: SbFace, y0: number, y1: number, c: number, step = 0.52, o = 0.012) {
   const m = K.s.mark(); for (let y = y0 + step; y < y1 - 0.15; y += step) mrSplit(K, F, y, y + 0.055, (a, e, u, v) => sbQ(F, a, e, o, u, v, c)); K.s.fineFrom(m);
 }
+// The end of a front that turns no corner, from o0 to o1 out, where a gap or the yard behind a side street shows it.
+function mrEnds(b: Building, F: SbFace, y0: number, y1: number, o0: number, o1: number, c: number) {
+  if (!F.c0 && (F.which || b.flank[0] === "gap")) sbWall(F, 0.004, o0, 0.004, o1, -1, 0, y0, y1, c);
+  if (!F.c1 && (F.which || b.flank[1] === "gap")) sbWall(F, F.L - 0.004, o0, F.L - 0.004, o1, 1, 0, y0, y1, c);
+}
 // The solid house and the skins of its fronts: the ground floor in `lc` and `lm` up to y `yl`, and the wall over it.
 function mrShell(K: MrKit, c: number, mat: Material, lc = c, lm: Material = mat, yl = K.y[1]) {
   const { b, s, R, y, top, fr } = K;
   sbGround(b, s, R, SB_G, y[1], c, fr, 0.06, FACADE.BRICK); sbBody(b, s, R, y[1], top, c, fr, 0.06, FACADE.BRICK, Math.max(1, b.floors - 1));
-  for (const q of fr) { const F = sbFace(b, s, R, q); if (q) sbSkin(F, SB_G, yl, lc, lm); else sbCutWall(b, F, 0, F.L, SB_G, yl, lc, lm); sbSkin(F, yl, top, c, mat); }
+  for (const q of fr) { const F = sbFace(b, s, R, q); if (q) sbSkin(F, SB_G, yl, lc, lm); else sbCutWall(b, F, 0, F.L, SB_G, yl, lc, lm); sbSkin(F, yl, top, c, mat); mrEnds(b, F, SB_G, top, -0.07, 0, c); }
 }
 // An entrance. From afar it is its leaf and frame, which drawEntry draws first (30 vertices), and a ramp for a tall flight, which is hidden in the steps.
 function mrEntry(s: Batch, b: Building, ink: EntryInk) {
@@ -184,11 +189,11 @@ const mrPlan = (F: SbFace, bay: MrPath): MrPath => [...(bay[0][0] > 0.03 ? [[0, 
 // A steep slate storey over the fronts, h high, with a flat top.
 function mrMansard(K: MrKit, y: number, h: number, back: number, at: readonly number[], dormer: number) {
   const { b, s, R } = K, I = sbBehind(b, R, back), c = b.roof;
-  sbBody(b, s, I, y, y + h, shade(b.wall, 0.8), []);
+  sbBody(b, s, I, y - 0.3, y + h, shade(b.wall, 0.8), []);   // (from the roof under it, which the cornice hides)
   for (const q of K.fr) {
     const F = sbFace(b, s, R, q), i0 = F.c0 && q === 0 ? back : q ? back : 0, i1 = F.c1 && q === 0 ? F.L - back : F.L;
     sbSlope(F, [0, 0, y], [F.L, 0, y], [i1, -back - 0.012, y + h], [i0, -back - 0.012, y + h], [0, 1, 0.4], c);
-    if (!q) for (const [t, d, on] of [[0.01, -1, F.c0], [F.L - 0.01, 1, F.c1]] as const) if (!on) sbTri(F, [t, 0, y], [t, -back, y], [t, -back, y + h], [d, 0, 0], shade(b.wall, 0.8));
+    for (const [t, d, on] of [[0.01, -1, F.c0], [F.L - 0.01, 1, F.c1]] as const) if (!on) { sbTri(F, [t, 0, y], [t, -back, y], [t, -back, y + h], [d, 0, 0], shade(b.wall, 0.8)); sbWall(F, t, -back, t, 0, d, 0, y - 0.3, y, shade(b.wall, 0.8)); }
     sbBar(F, i0 && !q ? i0 : 0, F.L, y + h - 0.1, y + h + 0.12, -back + 0.1, b.trim, -back - 0.05, "ft");
     const n = Math.max(2, Math.round(F.L / 3.4)); for (const t of q ? Array.from({ length: n }, (_, i) => (F.L * (i + 0.5)) / n) : at) mrDormer(K, F, t, y + 0.16, 1.15, h * 0.66, -0.06, back / h, dormer, b.trim);
   }
@@ -220,12 +225,12 @@ function mrChimney(K: MrKit, left: boolean, n: number, y0: number, y1: number, w
 function mrArea(K: MrKit, stone: number) {
   const { b, s, F } = K, o = b.n0 - 0.08, m = s.mark(); if (b.n0 < 0.7) return;
   const green = K.M(62) < 0.35, tall = 0.9 + K.M(63) * 0.25;
-  for (const [t0, t1] of [[0.03, K.keep[0] - 0.05], [K.keep[1] + 0.05, F.L - 0.03]]) {
-    if (t1 - t0 < 0.5) continue;
+  for (const [t0, t1, side] of [[0.03, K.keep[0] - 0.05, 0], [K.keep[1] + 0.05, F.L - 0.03, 1]]) {
+    if (t1 - t0 < 0.5) continue; const back = b.flank[side] !== "party", rail = (a: number, e: number, y0: number, y1: number) => { sbQ(F, a, e, o - 0.07, y0, y1, SB_IRON); if (back) sbWall(F, a, o - 0.07, e, o - 0.07, 0, -1, y0, y1, SB_IRON); };
     sbFlat(F, t0, t1, 0.02, o - 0.18, SB_G + 0.015, green ? 0x55703f : 0x3b3c3e); sbBlock(b, s, F.a + t0, F.a + t1, b.n0 - o, b.n0 - o + 0.16, SB_G, SB_G + 0.2, stone);
     if (green) sbBlock(b, s, F.a + t0 + 0.15, F.a + t1 - 0.15, b.n0 - o + 0.2, b.n0 - o + 0.55, SB_G, SB_G + 0.75, 0x43683a);
-    const n = Math.max(2, Math.round((t1 - t0) / 0.3)); sbQ(F, t0, t1, o - 0.07, SB_G + tall - 0.05, SB_G + tall, SB_IRON);
-    for (let i = 0; i <= n; i++) { const t = t0 + ((t1 - t0 - 0.045) * i) / n; sbQ(F, t, t + 0.045, o - 0.07, SB_G + 0.2, SB_G + tall + 0.08, SB_IRON); }
+    const n = Math.max(2, Math.round((t1 - t0) / 0.3)); rail(t0, t1, SB_G + tall - 0.05, SB_G + tall);
+    for (let i = 0; i <= n; i++) { const t = t0 + ((t1 - t0 - 0.045) * i) / n; rail(t, t + 0.045, SB_G + 0.2, SB_G + tall + 0.08); }
   }
   s.fineFrom(m);
 }
@@ -255,6 +260,8 @@ function mrTop(K: MrKit, ph = 0.4) {
   if (b.done.includes("storey")) { const T = sbAdded(b, s, R, top); sbRoofTop(b, s, T.R, T.y, K.rnd, {}); return; }
   mrChimney(K, K.M(64) < 0.5, b.d * 0.35, top, top + 1.7); sbRoofTop(b, s, R, top, K.rnd, { units: 1 });
 }
+// The top of a cornice that goes round a bay, level with it.
+function mrLid(F: SbFace, P: MrPath, y: number, c: number) { for (let i = 1; i + 1 < P.length; i++) sbTri(F, [P[0][0], P[0][1], y], [P[i][0], P[i][1], y], [P[i + 1][0], P[i + 1][1], y], [0, 0, 1], c); }
 const mrInk = (b: Building, k: number) => [b.trim, shade(b.wall, 1.2), shade(b.wall, 0.66), lerpColor(b.wall, 0xd8cdb8, 0.55)][k];
 
 // ---- houses --------------------------------------------------------------------------------------------
@@ -278,7 +285,7 @@ const mrFederal: SbDraw = (b, _g, s, rnd) => {
   } else if (roof === 2) {   // a studio's sloping glass behind a low parapet
     mrPitched(K, top, 2.6, [], 1, 0); sbSlope(F, [w * 0.18, -1.1, top + 0.5], [w * 0.82, -1.1, top + 0.5], [w * 0.82, -1.9, top + 2.5], [w * 0.18, -1.9, top + 2.5], [0, 1, 0.5], 0x51687c);
     for (const t of [0.18, 0.34, 0.5, 0.66, 0.82]) sbSlope(F, [w * t - 0.05, -1.08, top + 0.5], [w * t + 0.05, -1.08, top + 0.5], [w * t + 0.05, -1.88, top + 2.5], [w * t - 0.05, -1.88, top + 2.5], [0, 1, 0.5], b.trim);
-    for (const [t, d] of [[w * 0.18, -1], [w * 0.82, 1]]) sbTri(F, [t, -1.1, top + 0.4], [t, -1.9, top + 2.5], [t, -4, top + 1.6], [d, 0, 0], shade(b.roof, 0.8));
+    for (const [t, d] of [[w * 0.18, -1], [w * 0.82, 1]]) sbTri(F, [t, -1.1, top + 0.4], [t, -1.9, top + 2.5], [t, -4, top + 1.6], [d, 0, 0], shade(b.roof, 0.8)), sbTri(F, [t, -1.9, top + 2.5], [t, -b.d * 0.5, top + 2.62], [t, -4, top + 1.6], [d, 0, 0], shade(b.roof, 0.8));
     sbSlope(F, [w * 0.18, -1.9, top + 2.5], [w * 0.82, -1.9, top + 2.5], [w * 0.82, -b.d * 0.5, top + 2.62], [w * 0.18, -b.d * 0.5, top + 2.62], [0, 0, 1], shade(b.roof, 0.9)); mrChimney(K, M(64) < 0.5, b.d * 0.42, top + 1.2, top + 4.1);
   } else if (roof === 3) {   // the attic: a low storey, its windows under the cornice
     const ya = top + 2.05, A = { ...K, top: ya }; sbBody(b, s, K.R, top, ya, b.wall, K.fr, 0.06, FACADE.BRICK, 1);
@@ -322,6 +329,7 @@ const mrBrownstone: SbDraw = (b, _g, s, rnd) => {
     if (roman) { const m = s.mark(); for (let i = 2; i < n; i++) sbQ(G, 0.012, G.L - 0.012, 0.016, y[i] + 0.45, y[i] + 0.63, hc); s.fineFrom(m); }
     if (roman && k === 0) continue;
     if (plain) mrCrown(G, P, top + 0.3, top + 0.48, 0.08, shade(b.wall, 0.8)); else mrCornice(K, G, P, top + 0.45, form === "grec" ? 1 : M(14) < 0.6 ? 0 : 2, cor, form === "italian" ? 1.15 : 1);
+    if (bay && !k && path.length > 2) mrLid(F, bay, top + 0.44, b.roof);
   }
   mrDoor(K, plain ? 0 : roman ? 2 : form === "grec" ? 1 : ([1, 2, 1] as const)[Mi(15, 3)], roman ? shade(low, 1.15) : low, M(16) < 0.5); mrArea(K, shade(stone, 0.85));
   if (roman) {   // a gable over the front with a window in it, before a steep roof
@@ -365,7 +373,7 @@ const mrLimestone: SbDraw = (b, _g, s, rnd) => {
   mrDoor(K, M(12) < 0.5 ? 2 : 1, stone, M(13) < 0.4); mrArea(K, stone);
   if (mans) { const k = M(14) < 0.5 ? 1 : w > 7 ? 3 : 2; mrMansard(S, yt + 0.31, n - last > 0 ? 2.75 : 2.6, 0.95, Array.from({ length: k }, (_, i) => (w * (i + 0.5)) / k), Mi(15, 2)); sbRoof(b, s, R, yt, 0, b.wall); mrChimney(K, M(64) < 0.5, 2.2, yt + 2, yt + 4.3, 0.9); }
   else {   // a balustrade: a rail over panels between posts
-    mrTop(S, 0.3); for (const k of K.fr) { const G = sbFace(b, s, R, k), m = k ? 4 : 3; sbBar(G, 0, G.L, yt + 1, yt + 1.16, -0.1, hc, -0.4, "ftu"); sbQ(G, 0.1, G.L - 0.1, -0.16, yt + 0.3, yt + 1, shade(hc, 0.82)); for (let i = 0; i <= m; i++) { const t = Math.min(G.L - 0.5, Math.max(0.02, (G.L * i) / m - 0.24)); mrBand(G, t, t + 0.48, yt + 0.3, yt + 1.22, -0.06, hc, -0.42, "fet"); } }
+    mrTop(S, 0.3); for (const k of K.fr) { const G = sbFace(b, s, R, k), m = k ? 4 : 3; sbBar(G, 0, G.L, yt + 1, yt + 1.16, -0.1, hc, -0.4, "ftu"); sbQ(G, 0.1, G.L - 0.1, -0.16, yt + 0.3, yt + 1, shade(hc, 0.82)); for (let i = 0; i <= m; i++) { const t = Math.min(G.L - 0.5, Math.max(0.02, (G.L * i) / m - 0.24)); mrBand(G, t, t + 0.48, yt + 0.3, yt + 1.22, -0.06, hc, -0.42, "fet"); } sbWall(G, G.c0 ? 0.43 : 0.02, -0.43, G.L - (G.c1 ? 0.43 : 0.02), -0.43, 0, -1, yt, yt + 1.16, shade(hc, 0.8)); }
   }
 };
 
@@ -408,12 +416,12 @@ function mrBase(b: Building, F: SbFace, Q: SbBase) {
   const { s } = F, E = entryOf(b), d = b.door - F.a, y = SB_G + Q.head, ends = F.which ? [99, 99] : E ? [E.keep[0] - F.a - 0.1, F.L - E.keep[1] + F.a - 0.1] : [d - 1.25, F.L - d - 1.25];
   const beside = ends.map((v) => v >= 1.5), segs = F.which ? [[0, F.L]] : [[0, ends[0]], [F.L - ends[1], F.L]].filter((_, i) => beside[i]), seen: [number, SbFill][] = []; let m = -1;
   sbBase({ ...b, done: b.done.filter((v) => v !== "awning") }, F, { ...Q, fill: (i, n, k) => {
-    const fill = Q.fill(i, n, k); if (m < 0) m = s.mark() - 18 * (F.which ? n + 1 : n) - (Q.arch ? 6 : 12);   // (back over the first stretch's piers, soffit and wall)
+    const fill = Q.fill(i, n, k); if (m < 0) m = s.mark() - 18 * (F.which ? n + 1 : n) - (Q.arch ? 6 : 12) - ((F.which || beside[0] ? F.c0 : F.c1) ? 6 : 0);   // (back over the first stretch's piers, soffit and wall)
     if (!seen[k] || seen[k][1] === "window") seen[k] = [n, fill]; return fill;
   } });
   if (m < 0) return;
   for (const i of [0, 1]) if (beside[i]) { const x = i ? F.L - Q.pier : Q.pier; sbQ(F, i ? x : 0.012, i ? F.L - 0.012 : x, 0.012, SB_G, y, Q.c); sbWall(F, x, -Q.rec, x, 0.012, i ? -1 : 1, 0, SB_G, y, Q.c); }
-  const awn = b.done.includes("awning") && Q.head >= 3 && !Q.arch;
+  mrEnds(b, F, SB_G, Q.y1, -Q.rec - 0.07, -Q.rec, Q.c); const awn = b.done.includes("awning") && Q.head >= 3 && !Q.arch;
   if (awn) segs.forEach(([t0, t1], k) => mrAwnings(b, F, t0, t1, seen[k][0], y, k, -1)); s.fineFrom(m);
   segs.forEach(([t0, t1], k) => {
     const [n, fill] = seen[k], shop = fill === "shop" || fill === "oldshop", v = b.shop + k, a = t0 + 0.02, e = t1 - 0.02;
@@ -429,12 +437,12 @@ function mrAwnings(b: Building, F: SbFace, s0: number, s1: number, n: number, yh
 }
 // The pressed-metal cornice of a tenement: a deep one on brackets, with a pediment, an arch or a panel over its middle.
 function mrTinCrown(K: MrKit, F: SbFace, y: number, c: number, kind: number, span: number) {
-  mrCornice(K, F, mrFlat(F), y, kind === 3 ? 1 : 0, c, 1.25); if (F.which || kind === 3) return;
+  mrCornice(K, F, mrFlat(F), y, kind === 3 ? 1 : 0, c, 1.25); sbWall(F, 0.015, -0.01, F.L - 0.015, -0.01, 0, -1, y - 0.55, y, shade(c, 0.8)); if (F.which || kind === 3) return;
   const m = F.L / 2, r = Math.max(1, F.L * span), o = 0.34;
   if (kind === 0) mrCrest(F, [[m - r, y], [m, y + r * 0.62], [m + r, y]], y - 0.02, shade(c, 0.93), c, o, 0.2);
   else if (kind === 1) mrCrest(F, [[m - r, y], [m - r * 0.72, y + r * 0.42], [m, y + r * 0.62], [m + r * 0.72, y + r * 0.42], [m + r, y]], y - 0.02, shade(c, 0.93), c, o, 0.2);
   else { mrCrest(F, mrShape("raised", m - r, m + r, y - 0.35, 1.5), y - 0.02, shade(c, 0.93), c, o, 0.2); }
-  const f = K.s.mark(); for (const t of [0.12, F.L - 0.42]) sbBar(F, t, t + 0.3, y, y + 0.65, 0.42, c, 0.1, "fet"); K.s.fineFrom(f);
+  const f = K.s.mark(); for (const t of [0.12, F.L - 0.42]) sbBar(F, t, t + 0.3, y, y + 0.65, 0.42, c, 0.1, "fet"), sbWall(F, t, 0.1, t + 0.3, 0.1, 0, -1, y, y + 0.65, shade(c, 0.8)); K.s.fineFrom(f);
 }
 // Its ground floor where there is no shop: small sashes in a flat wall either side of the door's bay, which has a stone case.
 function mrTenementFoot(K: MrKit, F: SbFace, y1: number, c: number) {
@@ -456,7 +464,7 @@ const mrTenement: SbDraw = (b, _g, s, rnd) => {
     const F = sbFace(b, s, R, q), L = F.L, m = q ? sbRound(L / 2.9, 3) : n, side = q > 0;
     if (!shop) mrTenementFoot(K, F, y1, low); else mrBase(b, F, { y1, head: 3.2, pitch: 3.2, pier: 0.34, rec, c: low, sign: true, mat: b.mat, entry: "plain", fill: () => (M(9) < 0.6 ? "oldshop" : "shop") });
     if (re) { sbReface(b, F, y1, fh, up, rnd); continue; }
-    sbSkin(F, y1, top, b.wall, b.mat); mrBand(F, 0, L, y1 - 0.16, y1 + 0.08, 0.16, shop ? cor : hc, 0, "ftu");
+    sbSkin(F, y1, top, b.wall, b.mat); mrEnds(b, F, y1, top, -0.07, 0, b.wall); mrBand(F, 0, L, y1 - 0.16, y1 + 0.08, 0.16, shop ? cor : hc, 0, "ftu");
     if (side) sbColumns(b, F, 0, L, m, 0.02, y1, fh, up, SB_BRICK_WIN[Mi(10, 2)], b.wall, rnd);
     else {
       const p = L / m, ww = Math.min(1.1, p - 0.62), at = Array.from({ length: m }, (_, i) => { const t = p * (i + 0.5); return form === 1 && m === 4 ? t + (i === 0 || i === 2 ? 1 : -1) * p * 0.12 : t; });
@@ -592,9 +600,12 @@ function mrInset(b: Building, s: Batch, R: SbRect, holes: readonly (readonly [nu
 // The balconies of one such stack: each storey's glass, its slab and its rail (solid in `rail`, or of metal bars).
 function mrStack(F: SbFace, t0: number, t1: number, deep: number, y0: number, fh: number, floors: number, slab: number, rail: number, solid: boolean, cell: number) {
   sbTiled(F, t0, t1, -deep + 0.012, y0, fh, floors, sbVar(FACADE.CURTAIN, 3), 0xffffff, Math.max(1, Math.round((t1 - t0) / 3.2)), cell);
+  const left = t0 < 0.1, open = left || t1 > F.L - 0.1, e = left ? 0.01 : F.L - 0.01;   // (at the end of the front, what stands in it shows its back)
+  if (open && !(left ? F.c0 : F.c1)) sbWall(F, e, -deep - 0.07, e, -deep + 0.012, left ? -1 : 1, 0, y0, y0 + fh * floors, slab);
   for (let f = 0; f < floors; f++) {   // (from afar, the rail or the panel under it)
     const y = y0 + fh * f; if (solid) sbQ(F, t0, t1, -0.03, y + 0.12, y + 1, rail); else sbQ(F, t0, t1, -0.06, y + 0.28, y + 0.86, lerpColor(rail, 0x9fb2bd, 0.6));
-    const m = F.s.mark(); sbFlat(F, t0, t1, -deep, 0, y - 0.1, shade(slab, 0.6), -1); sbQ(F, t0, t1, -0.012, y - 0.1, y + 0.12, slab); if (!solid) sbQ(F, t0, t1, -0.05, y + 0.95, y + 1.05, rail); F.s.fineFrom(m);
+    if (open) sbWall(F, t0, -0.075, t1, -0.075, 0, -1, y + (solid ? 0.12 : 0.28), y + (solid ? 1 : 0.86), shade(rail, 0.8));
+    const m = F.s.mark(); sbFlat(F, t0, t1, -deep, 0, y - 0.1, shade(slab, 0.6), -1); sbFlat(F, t0, t1, -deep, -0.02, y + 0.12, shade(slab, 0.85)); if (open && !solid) sbWall(F, t0, -0.06, t1, -0.06, 0, -1, y + 0.95, y + 1.05, rail); sbQ(F, t0, t1, -0.012, y - 0.1, y + 0.12, slab); if (!solid) sbQ(F, t0, t1, -0.05, y + 0.95, y + 1.05, rail); F.s.fineFrom(m);
   }
 }
 // An apartment house of pale glazed brick, 1955 to 1974, over a glass lobby. By model its balconies are let into its corners or its middle,
@@ -617,10 +628,10 @@ const mrWhiteBrick: SbDraw = (b, _g, s, rnd) => {
   };
   const F = sbFace(C, s, R, 0); for (const [a, e] of parts) wall(F, a, e, y1, up);
   for (const [a, e] of holes) { mrStack(F, a, e, deep, y1, fh, up, shade(c, 0.96), rail, solid, Math.floor(rnd() * 40)); for (const [t, d] of [[a, 1], [e, -1]] as const) if (t > 0.1 && t < w - 0.1) sbWall(F, t + d * 0.012, -deep, t + d * 0.012, -0.02, d, 0, y1, top, shade(c, 0.85)); sbFlat(F, a, e, -deep, 0, top - 0.02, shade(c, 0.6), -1); }
-  for (const q of fr) if (q) { const G = sbFace(C, s, R, q), open = holes.some(([a, e]) => (q === 1 ? a < 0.1 : e > w - 0.1)); wall(G, open ? deep : 0, G.L, y1, up); if (open) for (let f = 0; f < up; f++) sbQ(G, 0.02, deep, -0.012, y1 + fh * f - 0.1, y1 + fh * f + 1, rail); }
+  for (const q of fr) if (q) { const G = sbFace(C, s, R, q), open = holes.some(([a, e]) => (q === 1 ? a < 0.1 : e > w - 0.1)); wall(G, open ? deep : 0, G.L, y1, up); if (open) for (let f = 0; f < up; f++) { sbQ(G, 0.02, deep, -0.012, y1 + fh * f - 0.1, y1 + fh * f + 1, rail); sbWall(G, 0.02, -0.02, deep, -0.02, 0, -1, y1 + fh * f - 0.1, y1 + fh * f + 1, shade(rail, 0.8)); } }
   if (form === "hung") {   // balconies on the front: slabs with their rails
     const m = w > 24 ? 3 : 2, bl = Math.min(4.4, w / m - 1.4), stag = M(15) < 0.35, out = Math.min(1.25, F.high);
-    for (let i = 0; i < m; i++) for (let f = 0; f < up; f++) { if (stag && (f + i) % 2) continue; const t = w * (m === 2 ? [0.25, 0.75][i] : (i + 0.5) / 3), y = y1 + fh * f; mrBand(F, t - bl / 2, t + bl / 2, y + 0.06, y + 0.24, out, shade(c, 0.96), 0, "feu"); mrFront(F, t - bl / 2 + 0.03, t + bl / 2 - 0.03, y + 0.24, y + 1.12, out - 0.04, rail, 0, "fe"); }
+    for (let i = 0; i < m; i++) for (let f = 0; f < up; f++) { if (stag && (f + i) % 2) continue; const t = w * (m === 2 ? [0.25, 0.75][i] : (i + 0.5) / 3), y = y1 + fh * f; mrBand(F, t - bl / 2, t + bl / 2, y + 0.06, y + 0.24, out, shade(c, 0.96), 0, "fetu"); mrFront(F, t - bl / 2 + 0.03, t + bl / 2 - 0.03, y + 0.24, y + 1.12, out - 0.04, rail, 0, "fe"); const k = s.mark(); for (const d of [-1, 1]) sbWall(F, t + d * (bl / 2 - 0.045), 0, t + d * (bl / 2 - 0.045), out - 0.05, -d, 0, y + 0.24, y + 1.12, shade(rail, 0.8)); s.fineFrom(k); }
   }
   mrRoof(C, s, R, top, set ? 0.9 : 0.7, c, true); for (const q of fr) { const G = sbFace(C, s, R, q); mrBand(G, 0, G.L, top + (set ? 0.8 : 0.6), top + (set ? 0.98 : 0.8), 0.05, shade(c, 0.8), -0.1, "ft"); }
   // The zoning law's steps: each of the top storeys back from the one under it.
@@ -629,7 +640,7 @@ const mrWhiteBrick: SbDraw = (b, _g, s, rnd) => {
     const d = one && i ? 0 : 1.9 + M(17) * 1.1, side = one ? 0.6 : i % 2 ? d : 0, T2: SbRect = { a0: T.a0 + (street[0] ? d : side), a1: T.a1 - (street[1] ? d : side), n0: T.n0 + d, n1: T.n1 - 0.4 }; if (T2.n1 - T2.n0 < 7 || T2.a1 - T2.a0 < 6) break;
     T = T2; const tier = mrTier(C, s, T); sbBody(C, s, T, y, y + fh, c, tier.map((G) => G.which), 0.06, FACADE.PUNCHED, 1);
     for (const G of tier) { if (G.which) sbSkin(G, y, y + fh, c, "tile"); else wall(G, 0, G.L, y, 1); if (!one || i === set - 1) mrBand(G, 0, G.L, y + fh + 0.55, y + fh + 0.72, 0.05, shade(c, 0.8), -0.1, "ft"); }
-    y += fh; if (!one || i === set - 1) mrRoof(C, s, T, y, 0.65, c, true);
+    y += fh; if (!one || i === set - 1) mrRoof(C, s, T, y, 0.65, c, true); else sbFlat(sbFace(C, s, T, 0), 0, T.a1 - T.a0, T.n0 - T.n1, 0, y + 0.01, b.roof);
   }
   sbRoofTop(C, s, T, y, rnd, { house: true, units: 2, tank: M(18) < 0.4, c: shade(c, 0.9) });
   const m = s.mark(); if (b.n0 > 0.55) for (const [t0, t1] of [[0.3, K.keep[0] - 0.3], [K.keep[1] + 0.3, w - 0.3]]) if (t1 - t0 > 1.2) { sbBlock(b, s, F0.a + t0, F0.a + t1, 0.05, Math.min(0.75, b.n0 - 0.05), SB_G, SB_G + 0.45, shade(base, 1.15)); sbBlock(b, s, F0.a + t0 + 0.1, F0.a + t1 - 0.1, 0.14, Math.min(0.66, b.n0 - 0.14), SB_G + 0.45, SB_G + 0.85, 0x47703d); }
@@ -649,9 +660,9 @@ const mrSliver: SbDraw = (b, _g, s, rnd) => {
     const F = sbFace(C, s, R, q), L = F.L, n = Math.max(2, Math.round(L / (q ? 3 : 1.9))), skin = b.wall;
     if (form === "sheet" || form === "slabs") {
       sbTiled(F, 0.02, L - 0.02, 0, y1, fh, up, tile, 0xffffff, Math.max(1, Math.round(L / 3.2)), cell);
-      for (let f = 0; f <= up; f++) sbBar(F, 0, L, y1 + fh * f - 0.12, y1 + fh * f + 0.14, form === "slabs" ? 0.5 : 0.07, form === "slabs" ? shade(blank, 1.08) : metal, -0.02, form === "slabs" ? "feu" : "f");
+      for (let f = 0; f <= up; f++) sbBar(F, 0, L, y1 + fh * f - 0.12, y1 + fh * f + 0.14, form === "slabs" ? 0.5 : 0.07, form === "slabs" ? shade(blank, 1.08) : metal, -0.02, form === "slabs" ? (f === up ? "fetu" : "feu") : "f");
       if (form === "sheet") for (let i = 0; i <= n; i++) { const t = Math.max(0.05, Math.min(L - 0.05, (L * i) / n)); sbBar(F, t - 0.05, t + 0.05, y1, top + 0.9, 0.14, metal, 0, "fe"); }
-      else for (let f = 0; f < up; f++) sbQ(F, 0.05, L - 0.05, 0.46, y1 + fh * f + 0.14, y1 + fh * f + 1.05, glass ? 0x9fb2bd : b.wall);
+      else for (let f = 0; f < up; f++) { const v = y1 + fh * f, g = glass ? 0x9fb2bd : b.wall; sbQ(F, 0.05, L - 0.05, 0.46, v + 0.14, v + 1.05, g); sbWall(F, 0.05, 0.445, L - 0.05, 0.445, 0, -1, v + 0.14, v + 1.05, shade(g, 0.85)); }
       if (core && !q) {   // the stairs' side: a strip of wall with a slot of a window to each storey
         const [c0, c1] = left ? [0.03, core] : [L - core, L - 0.03]; sbBar(F, c0, c1, y1 - 0.12, top + 1, 0.18, lerpColor(b.wall, 0xb4b1a8, 0.35), -0.02, "fet"); const m = (c0 + c1) / 2;
         for (let f = 0; f < up; f++) sbPic(F, m - 0.35, m + 0.35, 0.2, y1 + fh * f + 0.7, y1 + fh * f + 2.4, SB_GLASS, 0xffffff, cell + 9, f);
@@ -671,7 +682,7 @@ const mrSliver: SbDraw = (b, _g, s, rnd) => {
       if (form === "grid") { for (let i = 0; i <= m; i++) { const t = Math.max(0.1, Math.min(L - 0.1, (L * i) / m)); sbBar(F, t - 0.085, t + 0.085, y1, top + 0.8, 0.24, shade(skin, 1.12), 0, "fe"); } for (let f = 0; f <= up; f++) sbBar(F, 0, L, y1 + fh * f - 0.12, y1 + fh * f + 0.12, 0.2, shade(skin, 1.12), 0, "ftu"); }
     }
   }
-  if (form === "stack") { mrStack(F0, ...hole, deep, y1, fh, up, shade(blank, 1.05), M(10) < 0.5 ? 0x9fb2bd : metal, false, cell); const t = left ? bw - 0.012 : w - bw + 0.012; sbWall(F0, t, -deep, t, -0.02, left ? -1 : 1, 0, y1, top, shade(b.wall, 0.85)); }
+  if (form === "stack") { mrStack(F0, ...hole, deep, y1, fh, up, shade(blank, 1.05), M(10) < 0.5 ? 0x9fb2bd : metal, false, cell); const t = left ? bw - 0.012 : w - bw + 0.012; sbWall(F0, t, -deep, t, -0.02, left ? -1 : 1, 0, y1, top, shade(b.wall, 0.85)); sbFlat(F0, ...hole, -deep, 0, top - 0.02, shade(blank, 0.6), -1); }
   sbRoof(C, s, R, top, 0.8, form === "stack" || form === "shift" ? b.wall : blank);
   let T = R, y = top;
   if (set) {   // the storeys over the terrace, their back a hair in from the parapet's

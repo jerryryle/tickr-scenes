@@ -113,6 +113,8 @@ function sdtBox(F: SbFace, A: SdtR, y0: number, y1: number, c: number, parts = "
   if (parts.includes("t")) sdtLid(F, A, y1, shade(c, 1.08));
   if (parts.includes("u")) sdtLid(F, A, y0, shade(c, 0.55), -1);
 }
+// The inner faces of a rail, a parapet or a raised cornice round a plan, which are seen over its top. `sides` as sdtFrus's.
+const sdtInner = (F: SbFace, A: SdtR, y0: number, y1: number, c: number, sides = "flr") => { for (const [k, t0, o0, t1, o1, h, i] of [["f", A[0], A[3], A[1], A[3], 0, -1], ["b", A[0], A[2], A[1], A[2], 0, 1], ["l", A[0], A[2], A[0], A[3], 1, 0], ["r", A[1], A[2], A[1], A[3], -1, 0]] as const) if (sides.includes(k)) sbWall(F, t0, o0, t1, o1, h, i, y0, y1, shade(c, 0.84)); };
 // sbTri and sbSlope, with a tag, so that they shine after dark.
 function sdtTri(F: SbFace, p: SbP3, q: SbP3, r: SbP3, h: SbP3, c: number, tag = -1) {
   const [P, Q, R, O, H] = [p, q, r, [0, 0], h].map((v) => sbPt(F, v[0], v[1]));
@@ -246,15 +248,15 @@ function sdtCap(K: SdtKit, A: SdtR, y: number, h: number, kind: string, c = K.ro
   return v + h;
 }
 // An iron cresting along the front of a flat top, and a white railing round one.
-const sdtCrest = (K: SdtKit, A: SdtR, y: number) => sdtFine(K.s, () => { const n = sbRound((A[1] - A[0]) / 0.7, 2, 12), p = (A[1] - A[0]) / n; for (const u of [0.18, 0.44]) sbQ(K.F, A[0], A[1], A[3] - 0.03, y + u, y + u + 0.07, SDT_IRON); sdtEach(n, (i) => sbTri(K.F, [A[0] + p * i, A[3] - 0.02, y], [A[0] + p * (i + 1), A[3] - 0.02, y], [A[0] + p * (i + 0.5), A[3] - 0.02, y + 0.8], [0, 1, 0], SDT_IRON)); });
+const sdtCrest = (K: SdtKit, A: SdtR, y: number) => sdtFine(K.s, () => { const n = sbRound((A[1] - A[0]) / 0.7, 2, 12), p = (A[1] - A[0]) / n; for (const u of [0.18, 0.44]) sbQ(K.F, A[0], A[1], A[3] - 0.03, y + u, y + u + 0.07, SDT_IRON); for (const h of [1, -1]) sdtEach(n, (i) => sbTri(K.F, [A[0] + p * i, A[3] - 0.02, y], [A[0] + p * (i + 1), A[3] - 0.02, y], [A[0] + p * (i + 0.5), A[3] - 0.02, y + 0.8], [0, h, 0], SDT_IRON)); });
 function sdtRailing(K: SdtKit, A: SdtR, y: number, h = 0.95) {
   const F = K.F, c = K.white, x = 0.13;
   for (const t of [A[0], A[1] - 2 * x]) for (const o of [A[2], A[3] - 2 * x]) sdtBox(F, [t, t + 2 * x, o, o + 2 * x], y, y + h + 0.18, c, o > A[2] ? "flr" : "lr");
   const B = sdtGrow(A, -x); for (const [k, u] of [[h - 0.14, 0.14], [0.14, 0.1]]) sdtFrus(F, B, y + k, B, y + k + u, c, "flr");
-  sdtFine(F.s, () => { const n = sbRound((A[1] - A[0]) / 0.55, 2, 18), p = (B[1] - B[0]) / n; sdtFrus(F, B, y + h - 0.14, B, y + h, c, "b"); for (let i = 1; i < n; i++) sbQ(F, B[0] + p * i - 0.05, B[0] + p * i + 0.05, B[3] - 0.012, y + 0.2, y + h - 0.1, c); });
+  sdtFine(F.s, () => { const n = sbRound((A[1] - A[0]) / 0.55, 2, 18), p = (B[1] - B[0]) / n; sdtFrus(F, B, y + h - 0.14, B, y + h, c, "b"); for (const [k, u] of [[h - 0.14, 0.14], [0.14, 0.1]]) sdtInner(F, sdtGrow(B, -0.02), y + k, y + k + u, c); for (let i = 1; i < n; i++) sbQ(F, B[0] + p * i - 0.05, B[0] + p * i + 0.05, B[3] - 0.012, y + 0.2, y + h - 0.1, c); });
 }
 // A dormer on a slope, its front at o, `back` deep: "gable", "round" or "shed", whose roof falls to the front. 14 to 18 triangles from afar.
-interface SdtDormer { kind?: string; roof?: number; wall?: number; crop?: SbCrop; panes?: number; cell?: number; F?: SbFace }
+interface SdtDormer { kind?: string; roof?: number; wall?: number; crop?: SbCrop; panes?: number; cell?: number; F?: SbFace; back?: boolean }   // (`back`: a rear wall, where it stands out of a roof that falls away behind it)
 function sdtDormer(K: SdtKit, t: number, x: number, o: number, y: number, h: number, back: number, q: SdtDormer = {}) {
   const F = q.F ?? K.F, s = F.s, kind = q.kind ?? "gable", roof = q.roof ?? K.roof, wall = q.wall ?? K.white, a = t - x / 2, z = t + x / 2, e = 0.2, y1 = y + h, up = kind === "shed" ? 0.6 : kind === "round" ? x * 0.34 : x * 0.5;
   sbQ(F, a, z, o, y, y1, wall);
@@ -268,6 +270,7 @@ function sdtDormer(K: SdtKit, t: number, x: number, o: number, y: number, h: num
     sbTri(F, [a, o + 0.004, y1 - 0.1], [z, o + 0.004, y1 - 0.1], [t, o + 0.004, y1 + up * 0.93], [0, 1, 0], wall);
     sdtFine(s, () => { for (let i = 0; i + 1 < P.length; i++) { const p = P[i], r = P[i + 1]; sbSlope(F, [p[0], o + 0.2, p[1]], [r[0], o + 0.2, r[1]], [r[0], o + 0.2, r[1] - 0.2], [p[0], o + 0.2, p[1] - 0.2], [0, 1, 0], K.white); } });
   }
+  if (q.back) sdtFine(s, () => { sbWall(F, a, o - back, z, o - back, 0, -1, y, y1, shade(wall, 0.84)); sbTri(F, [a - e, o - back, y1 - 0.1], [z + e, o - back, y1 - 0.1], [t, o - back, y1 + up], [0, -1, 0], shade(wall, 0.84)); });
   const n = q.panes ?? 1, p = x / n; sdtEach(n, (i) => sbPic(F, a + p * (i + 0.13), a + p * (i + 0.87), o + 0.024, y + h * 0.1, y1 - 0.08, q.crop ?? SDT_PANES, 0xffffff, K.cell + (q.cell ?? 0) + i));
 }
 
@@ -287,8 +290,8 @@ function sdtBelfry(K: SdtKit, A: SdtR, y: number, h: number, q: { bell?: boolean
   sdtFine(F.s, () => {
     const B = sdtGrow(A, 0.05); sdtBox(F, B, y + h * 0.92, y + h - 0.004, shade(c, 1.05), "fblr"); sdtBox(F, B, y + 0.02, y + 0.16, c); sdtWarm(F, sdtGrow(A, -0.02), y + h - 0.02);
     if (q.arch !== false) { const w = sdtSide(K, A, 0), g = Math.min((w.L - 2 * x) / 2, h * 0.4); sbArch(w, x, w.L - x, y + h * 0.92 - g, g, y + h * 0.92 + 0.02, -0.04, c, 4); }
-    sbQ(F, A[0] + x, A[1] - x, A[3] - 0.1, y + 0.16, y + 0.75, shade(c, 0.95));
-    if (q.bell !== false) sdtRings(F, t, o, [[r, y + h * 0.34], [r * 0.8, y + h * 0.42], [r * 0.6, y + h * 0.7], [0, y + h * 0.8]], () => 0xb08c3e, 6);
+    sbQ(F, A[0] + x, A[1] - x, A[3] - 0.1, y + 0.16, y + 0.75, shade(c, 0.95)); sbWall(F, A[0] + x, A[3] - 0.12, A[1] - x, A[3] - 0.12, 0, -1, y + 0.16, y + 0.75, shade(c, 0.84));
+    if (q.bell !== false) { sdtRings(F, t, o, [[r, y + h * 0.34], [r * 0.8, y + h * 0.42], [r * 0.6, y + h * 0.7], [0, y + h * 0.8]], () => 0xb08c3e, 6); sdtRings(F, t, o, [[0.04, y + h * 0.78], [0.04, y + h - 0.03]], () => shade(c, 0.6), 3); }   // (the bell, and the rod it hangs from)
   });
   return y + h;
 }
@@ -332,6 +335,7 @@ function sdtMass(K: SdtKit, A: SdtR, y0: number, n: number, fh: number, c: numbe
   sbBody(K.b, K.s, sdtRect(K, A), y0, y, c, skins.map((k) => (k && K.flip ? 3 - k : k)), 0.06, K.mat === "lap" ? FACADE.SIDING : FACADE.VICT_SASH, n);
   for (const k of skins) {
     const F = sdtSide(K, A, k), hid = k ? sdtClamp(Math.ceil((show[k - 1]! - y0 - 0.6) / fh), 0, n) : 0;
+    sdtFine(K.s, () => { if (k || !skins.includes(2)) sbWall(F, F.L, -0.06, F.L, 0, 1, 0, y0, y, shade(c, 0.9)); if (!k && !skins.includes(1)) sbWall(F, 0, -0.06, 0, 0, -1, 0, y0, y, shade(c, 0.9)); });   // (the skin stands clear of the solid)
     if (hid) sbQ(F, 0, F.L, 0, y0, y0 + hid * fh, c); if (hid < n) skin(F, y0 + hid * fh, n - hid, fh, c, (q.seed ?? 0) + k * 7);
   }
   return y;
@@ -462,7 +466,7 @@ function sdtGround(K: SdtKit, A: SdtGround): number {
     const r = granite ? 0.24 : 0.17, ends = [r + 0.1, w - r - 0.1], inner = [Math.max(ends[0], k0 - r), Math.min(ends[1], k1 + r)], ts: number[] = [];
     for (const [p, q] of [[ends[0], inner[0]], [inner[1], ends[1]]]) { const n = q - p < 1 ? 0 : sbRound((q - p) / Math.max(3.2, w / 7), 1); if (!n) ts.push(p < w / 2 && q === inner[0] ? q : p); else for (let i = 0; i <= n; i++) ts.push(p + (q - p) * i / n); }
     for (const t of ts) sdtColumn(F, t, -r * 1.32 - 0.02, SB_G, yh, r, granite ? pc : K.white, !granite && !!K.Mi(77, 2));
-    for (const q of fr) if (q) { const V0 = sbFace(b, s, R, q), V = { ...V0, n: V0.n + g, L: V0.L - g }; sdtCover(V, 0, V.L, SB_G, yh, c, mat); foot(V, 0.02, V.L - 0.02); sdtFine(s, () => sbWall(V, 0, -0.06, 0, 0, -1, 0, SB_G, yh, dim)); sdtCols(V.L, { win, pitch: 3.4 }, false).forEach((t, i) => sash(V, t, 9 + i)); sbQ(V0, 0, V0.L, 0, yh, y1, band); }
+    for (const q of fr) if (q) { const V0 = sbFace(b, s, R, q), V = { ...V0, n: V0.n + g, L: V0.L - g }; sdtCover(V, 0, V.L, SB_G, yh, c, mat); foot(V, 0.02, V.L - 0.02); sdtFine(s, () => { sbWall(V, 0, -0.06, 0, 0, -1, 0, SB_G, yh, dim); sbWall(V, V.L, -0.06, V.L, 0, 1, 0, SB_G, y1, dim); }); sdtCols(V.L, { win, pitch: 3.4 }, false).forEach((t, i) => sash(V, t, 9 + i)); sbQ(V0, 0, V0.L, 0, yh, y1, band); }
     sbQ(F, 0, w, 0, yh, y1, band);
   } else {
     const t0 = Math.max(0, k0), t1 = Math.min(w, k1), C = entryCut(b), shop = b.shop > 0; sdtCore(K, y1, c, shop ? rec + 0.06 : 0.06);
@@ -471,7 +475,7 @@ function sdtGround(K: SdtKit, A: SdtGround): number {
     if (shop) { shopBay(F, 0, t0, 1); shopBay(F, t1, w, 31); sdtFine(s, () => { sbWall(F, t0, -rec, t0, 0, -1, 0, SB_G, yh, dim); sbWall(F, t1, -rec, t1, 0, 1, 0, SB_G, yh, dim); }); sbQ(F, 0, w, 0, yh, y1, band); }
     else { plain(F, 0, t0); plain(F, t1, w); cols.forEach((t, i) => { if (t < k0 - 0.95 || t > k1 + 0.95) sash(F, t, i); }); }
     if (E) drawEntry(s, b, { hood: E.kind === ENTRY.flush, wall: dim, wood: K.white, stone: K.granite }); else { sbQ(F, D - 0.8, D + 0.8, 0.012, SB_G, SB_G + 2.6, K.white); sbPic(F, D - 0.68, D + 0.68, 0.024, SB_G, SB_G + 2.45, [FACADE.DOOR, 40, 20, 88, 128], b.accent); }
-    for (const q of fr) if (q) { const H = sbFace(b, s, R, q); if (shop) { shopBay(H, 0, H.L, 60 + q); sbQ(H, 0, H.L, 0, yh, y1, band); } else { plain(H, 0, H.L); sdtCols(H.L, { win, pitch: 3 }, false).forEach((t, i) => sash(H, t, 20 + i)); } }
+    for (const q of fr) if (q) { const H = sbFace(b, s, R, q); { const r = shop ? rec + 0.06 : 0.06; sbWall(H, H.L, -r, H.L, 0, 1, 0, SB_G, y1, shade(c, 0.92)); } if (shop) { shopBay(H, 0, H.L, 60 + q); sbQ(H, 0, H.L, 0, yh, y1, band); } else { plain(H, 0, H.L); sdtCols(H.L, { win, pitch: 3 }, false).forEach((t, i) => sash(H, t, 20 + i)); } }
     if (shop) for (const [t, h, k] of [[0, -1, 1], [w, 1, 2]] as const) if (!fr.includes(k)) sbWall(F, t, -rec - 0.06, t, 0, h, 0, SB_G, y1, shade(c, 0.92));
   }
   if (b.shop || deep) for (const q of fr) sbBar(q ? sbFace(b, s, R, q) : F, 0, q ? R.n1 - R.n0 : w, y1 - 0.2, y1 - 0.02, 0.14, K.white, 0, "ftu");
@@ -501,7 +505,7 @@ export const sdtBellmill: SbDraw = (b, _g, s, rnd) => {
     sdtCornice(K, T, v, 0.5, 0.2, K.white); sdtLid(F, T, v + 0.006, K.white); sdtLantern(K, (T[0] + T[1]) / 2, (T[2] + T[3]) / 2, tw * 0.4, v + 0.01, 2.5, M(5) < 0.5 ? "dome" : "bell");
   } else if (kind === 2) {
     const n = Math.max(1, up - 1), y = sdtMass(K, A, y1, n, fh, c, wall), t = (w - tw) / 2; sdtCornice(K, A, y, 0.6, 0.3, K.white); sdtMansard(K, A, y, 3.6, 1.5, 1); const { T, y: v } = tower(t, tw, n + 1), m = W.n! / 2;
-    for (const [p, q] of [[0.4, t - 0.2], [t + tw + 0.2, w - 0.4]]) sdtEach(m, (i) => { const x = Math.min(1.5, (q - p) / m * 0.6); sdtDormer(K, p + (q - p) * (i + 0.5) / m, x, -0.1, y + 0.75, 1.7, 1.5, { kind: M(6) < 0.5 ? "round" : "gable", cell: i }); });
+    for (const [p, q] of [[0.4, t - 0.2], [t + tw + 0.2, w - 0.4]]) sdtEach(m, (i) => { const x = Math.min(1.5, (q - p) / m * 0.6); sdtDormer(K, p + (q - p) * (i + 0.5) / m, x, -0.1, y + 0.75, 1.7, 1.5, { kind: M(6) < 0.5 ? "round" : "gable", cell: i, back: true }); });
     sdtClock(F, w / 2, v + 1.35, Math.min(1, tw * 0.26), K.white, out); const P: SdtR = [T[0], T[1], T[2], T[3]], z = sdtMass(K, P, v, 1, 2.7, c, (H, a, _n, h, col) => { sdtCover(H, 0, H.L, a, a + h, col, K.mat); }, { l: v, r: v }); sdtCap(K, T, z, 3.4, "cut");
   } else if (kind === 3) {
     const g = Math.min(w, 15), t0 = w - g < 3 ? 0 : M(5) < 0.5 ? 0 : w - g, t1 = w - g < 3 ? w : t0 + g, B: SdtR = [t0, t1, -K.d, 0], low = Math.max(1, up - 1), wing: SdtR = t0 > 0 ? [0, t0, -K.d + 0.05, -0.6] : [t1, w, -K.d + 0.05, -0.6], h = (t1 - t0) * (0.36 + 0.08 * M(6));
@@ -544,11 +548,11 @@ export const sdtHotel: SbDraw = (b, _g, s, rnd) => {
     const a = 2 * r + 0.5, z = w - a; if (z - a > 2.4) { const x = Math.min(z - a, 7), m = w / 2, G: SdtR = [m - x / 2, m + x / 2, -d * 0.45, 0.06]; sdtCross(K, G, y, Math.min(h - 0.4, x * 0.5), { side: 0.05, eave: 0.4, end: K.two }); sdtArch(K, F, m - 0.75, m + 0.75, y + 0.55, y + 0.8, 0.75, { o: 0.465, keep: true }); sbSkirt(F, a, z, y1 + 0.02, 0.9, Math.min(1.3, F.high - 0.05), K.roof, -0.01); }
   } else if (kind === 3) {
     const p = sdtClamp(w * 0.46, 6, 14), t = (w - p) / 2, y = sdtMass(K, [0, w, -K.d, -g], y1, up, fh, c, sdtWalls(K, W)); deck(0, w, -g); sdtLong(K, [0, w, -K.d, -g], y, Math.min(3.2, d * 0.25)); sdtGallery(K, t, t + p, -g, 0, y1, up, fh, { posts: p > 9 ? 6 : 4, r: 0.3, round: true, decks: false });
-    const h = p * 0.21; sdtCross(K, [t, t + p, -d * 0.5, 0], y + 0.03, h, { eave: 0.35, side: 0.3, rake: 0.34, end: K.white }); sdtFine(s, () => sdtDisc(F, w / 2, 0.375, y + SDT_EAVE + h * 0.4, h * 0.2, SDT_PANE, SDT_LAMP)); if (t > 2) { sdtBox(F, [0.06, t - 0.05, -g, -0.12], y1 + 0.016, y1 + 0.75, K.white, "flr"); sdtBox(F, [t + p + 0.05, w - 0.06, -g, -0.12], y1 + 0.016, y1 + 0.75, K.white, "flr"); }
+    const h = p * 0.21; sdtCross(K, [t, t + p, -d * 0.5, 0], y + 0.03, h, { eave: 0.35, side: 0.3, rake: 0.34, end: K.white }); sdtFine(s, () => sdtDisc(F, w / 2, 0.375, y + SDT_EAVE + h * 0.4, h * 0.2, SDT_PANE, SDT_LAMP)); if (t > 2) { sdtBox(F, [0.06, t - 0.05, -g, -0.12], y1 + 0.016, y1 + 0.75, K.white, "flr"); sdtBox(F, [t + p + 0.05, w - 0.06, -g, -0.12], y1 + 0.016, y1 + 0.75, K.white, "flr"); sdtFine(s, () => { for (const [a, z] of [[0.09, t - 0.08], [t + p + 0.08, w - 0.09]]) sdtInner(F, [a, z, -g, -0.15], y1 + 0.016, y1 + 0.75, K.white); }); }
     for (const k of [0.1, 0.9]) sdtChimney(K, w * k, -d * 0.55, y + 1, y + 4.8, 0x9a5a48); sdtLantern(K, w / 2, -d * 0.55 - g / 2, 1.3, y + Math.min(3.2, d * 0.25) - 0.4, 2.7, "bell");
   } else if (kind === 4) {
     const B: SdtR = [0, w, -K.d, -g], y = sdtMass(K, B, y1, up, fh, c, sdtWalls(K, { ...W, back: undefined })), h = Math.min(5, d * 0.36), k = sbRound(w / 4, 2, 7); deck(0, w, -g); sdtGallery(K, 0, w, -g, 0, y1, up, fh, { posts: k + 1, r: 0.14, arch: true });
-    sdtHip(K, A, y, h, K.roof, { steep: 0.7 }); const sl = h / ((d + 0.9) / 2); sdtEach(k - 1, (i) => sdtDormer(K, w * (i + 1) / k, Math.min(1.8, w / k * 0.6), -0.7, y + SDT_EAVE + 1.1 * sl - 0.1, 1.5, 1.9, { cell: i, kind: i % 2 && M(5) < 0.5 ? "round" : "gable" })); for (const u of [0.2, 0.8]) sdtChimney(K, w * u, -d * 0.52, y + h * 0.7, y + h + 1.8, K.granite);
+    sdtHip(K, A, y, h, K.roof, { steep: 0.7 }); const sl = h / ((d + 0.9) / 2); sdtEach(k - 1, (i) => sdtDormer(K, w * (i + 1) / k, Math.min(1.8, w / k * 0.6), -0.7, y + SDT_EAVE + 1.1 * sl - 0.1, 1.5, 1.9, { cell: i, kind: i % 2 && M(5) < 0.5 ? "round" : "gable", back: true })); for (const u of [0.2, 0.8]) sdtChimney(K, w * u, -d * 0.52, y + h * 0.7, y + h + 1.8, K.granite);
   } else if (kind === 5) {
     const r = sdtClamp(w * 0.15, 1.7, 2.7), o = Math.min(0.55, F.high - 0.1) - r * SDT_FACE, y = sdtMass(K, A, y1, up, fh, c, sdtWalls(K, { ...W, in: 2 * r + 0.3, out: 0.3, cut: [2 * r, 0] })), t = sdtSet(K, 0, r), v = sdtTurret(K, t, o, r, y1 + 0.02, up + 1, fh, c), a = 2 * r + 0.35, n = sbRound((w - a) / 8.5, 1, 3), p = (w - a) / n; sdtLid(F, A, y + 0.004, K.roof);
     sdtEach(n, (i) => { const G: SdtR = [a + p * i + 0.02, a + p * (i + 1) - 0.02, -K.d, 0], h = Math.min(p * 0.62, 5.2), m = (G[0] + G[1]) / 2; sdtCross(K, G, y, h, { shape: "bell", side: 0, eave: 0.4, end: K.two }); sdtEach(2, (j) => sbPic(F, m + (j ? 0.15 : -1.25), m + (j ? 1.25 : -0.15), 0.43, y + 0.75, y + 2.6, SDT_PANES, K.white, K.cell + i * 2 + j)); });
@@ -582,7 +586,7 @@ export const sdtBank: SbDraw = (b, _g, s, rnd) => {
     if (g < w) { sdtLong(K, [g, w, -K.d + 0.05, 0], y + 0.02, Math.min(3.4, d * 0.26), { side: 0, eave: 0.3 }); } sdtCross(K, B, y, h, { side: 0.12, eave: 0.26, rake: 0.42, trim: pale }); const m = g / 2, x = g * 0.09; for (const k of [-1, 0, 1]) sdtArch(K, F, m + k * x * 2.4 - x * 0.8, m + k * x * 2.4 + x * 0.8, y + 0.8, y + 1.5 + (k ? 0 : h * 0.14), x * 0.8, { o: 0.265, ring: pale, n: 2, m: 1 });
     if (w - g > 2.4) { const r = Math.min(1.7, (w - g) * 0.36), t = w - sdtSet(K, 1, r), o = Math.min(0.42, F.high - 0.1) - r * SDT_FACE, v = sdtTurret(K, t, o, r, y1 + 0.02, up + 1, fh, c, SDT_ROUND); sdtCone(K, t, o, r, v, r * 2.4, "cone"); } else sdtChimney(K, w * 0.86, -d * 0.4, y + 1, y + h + 1.2, c, 1.2);
   } else if (kind === 4) {
-    const y = sdtMass(K, A, y1, up, fh, c, sdtWalls(K, { win: SDT_ROUND, pitch: 2.9, in: 0.7, belt: pale, corner: pale })); sdtFlat(K, A, y, 0.06, c, pale); sdtCornice(K, A, y + 0.42, 1.15, 0.72, pale, 1.1); sdtRailing(K, [0.35, w - 0.35, -3, -0.35], y + 0.44, 0.9);
+    const y = sdtMass(K, A, y1, up, fh, c, sdtWalls(K, { win: SDT_ROUND, pitch: 2.9, in: 0.7, belt: pale, corner: pale })); sdtFlat(K, A, y, 0.06, c, pale); sdtCornice(K, A, y + 0.42, 1.15, 0.72, pale, 1.1); sdtInner(F, sdtGrow(A, -0.012), y + 0.02, y + 0.42, pale, `f${K.fl[0] === "party" ? "" : "l"}${K.fl[1] === "party" ? "" : "r"}`); sdtFine(s, () => { for (const t of [0.35, w - 0.61]) for (const o of [-3, -0.61]) sdtBox(F, [t, t + 0.26, o, o + 0.26], y + 0.02, y + 0.44, K.white, "blr"); }); sdtRailing(K, [0.35, w - 0.35, -3, -0.35], y + 0.44, 0.9);
     const r = Math.min(3, w * 0.24), o = -d * 0.5, v = y + 0.05; sdtRings(F, w / 2, o, [[r, v], [r, v + 1.9]], () => pale, 8); sdtFine(s, () => {
       for (let i = 0; i < 5; i++) { const a = Math.PI * i / 4, x = Math.cos(a), z = Math.sin(a), q = r * SDT_FACE + 0.03, e = r * 0.17, P = (k: number, u: number): SbP3 => [w / 2 + x * q - z * e * k, o + z * q + x * e * k, v + u]; sdtQuad(F, P(-1, 0.5), P(1, 0.5), P(1, 1.5), P(-1, 1.5), [x, z, 0], SDT_PANE, SDT_LAMP); }
       sdtRings(F, w / 2, o, [[r, v + 1.7], [r * 1.12, v + 1.75], [r * 1.12, v + 1.95], [r, v + 1.97]], () => K.white, 8); });
@@ -674,7 +678,7 @@ export const sdtLofts: SbDraw = (b, _g, s, rnd) => {
     sdtFine(s, () => { const n = sbRound((P[P.length - 1][0] - P[0][0]) / 1.5, 2, 8); for (let i = 1; i < n; i++) { const t = I[0][0] + (I[I.length - 1][0] - I[0][0]) * i / n; let v = y; for (let j = 0; j + 1 < I.length; j++) if (t >= I[j][0] && t < I[j + 1][0]) v = I[j][1] + (I[j + 1][1] - I[j][1]) * (t - I[j][0]) / (I[j + 1][0] - I[j][0]); sbQ(F, t - 0.05, t + 0.05, o + 0.02, y + 0.15, v, bar); } const u = (top - y) * 0.36; sbQ(F, I[0][0] + x + u * 0.5, I[I.length - 1][0] - x - u * 0.5, o + 0.034, y + u, y + u + 0.14, bar); });
   };
   if (kind === 0) {
-    const n = up > 3 ? 2 : 1, y = sdtMass(K, A, y1, up - n, fh, shell, granite); sdtFlat(K, A, y, 0.55, shell, pale); sdtCornice(K, A, y - 0.02, 0.5, 0.16, pale); const B: SdtR = [w * 0.05 + 0.35, w * 0.95 - 0.35, -K.d + 0.5, -1.5], v = sdtMass(K, B, y + 0.03, n, fh, sheet, glass, { l: y, r: y, seed: 9 }), R = sdtFit(K, [B[0] - 0.6, B[1] + 0.6, B[2], -0.35]); sdtBox(F, R, v, v + 0.3, K.dark, "fblrt"); sdtFine(s, () => { sdtWarm(F, [R[0] + 0.02, R[1] - 0.02, B[3], R[3] - 0.02], v - 0.004); sdtEach(2, (i) => sdtColumn(F, i ? R[1] - 0.25 : R[0] + 0.25, -0.65, y + 0.03, v, 0.09, K.dark, false)); }); const x = Math.min(3, w * 0.2); sdtBox(F, [w * 0.6, w * 0.6 + x, -d * 0.7, -d * 0.4], v + 0.29, v + 2.3, warm, "fblrt");
+    const n = up > 3 ? 2 : 1, y = sdtMass(K, A, y1, up - n, fh, shell, granite); sdtFlat(K, A, y, 0.55, shell, pale); sdtCornice(K, A, y - 0.02, 0.5, 0.16, pale); const B: SdtR = [w * 0.05 + 0.35, w * 0.95 - 0.35, -K.d + 0.5, -1.5], v = sdtMass(K, B, y + 0.03, n, fh, sheet, glass, { l: y, r: y, seed: 9 }), R = sdtFit(K, [B[0] - 0.6, B[1] + 0.6, B[2], -0.35]); sdtBox(F, R, v, v + 0.3, K.dark, "fblrt"); sdtFine(s, () => { for (const [p, q] of [[R[0], B[0]], [B[1], R[1]]]) sdtLid(F, [p, q, B[2], B[3]], v, shade(K.dark, 0.55), -1); sdtWarm(F, [R[0] + 0.02, R[1] - 0.02, B[3], R[3] - 0.02], v - 0.004); sdtEach(2, (i) => sdtColumn(F, i ? R[1] - 0.25 : R[0] + 0.25, -0.65, y + 0.03, v, 0.09, K.dark, false)); }); const x = Math.min(3, w * 0.2); sdtBox(F, [w * 0.6, w * 0.6 + x, -d * 0.7, -d * 0.4], v + 0.29, v + 2.3, warm, "fblrt");
   } else if (kind === 1) {
     const n = Math.max(1, up - 2), g = sdtClamp(w * 0.42, 5, 9), t = M(5) < 0.5 ? 0.3 : w - g - 0.3, y = sdtMass(K, A, y1, n, fh, shell, granite), h = Math.min(fh * 2, 7.2), sl = h / ((d + 0.7) / 2); sdtLong(K, A, y, h, { c: sheet, trim: K.dark, end: shell, eave: 0.35 }); const Q: SdtR = [t, t + g, -d * 0.45, 0.05], P = sdtOutline("gable", Q[0], Q[1], y + 0.02, Math.min(h - 0.5, g * 0.66)); sdtPrism(K, P, Q[2], 0.41, { c: sheet, trim: K.dark, end: sheet, rake: 0.2 }); gable(P, 0.46, 0.5, white);
     const a = t > w / 2 ? 0.4 : t + g + 0.5, z = t > w / 2 ? t - 0.5 : w - 0.4, k = sbRound((z - a) / 3, 1, 5); if (z - a > 1.6) sdtEach(k, (i) => sdtDormer(K, a + (z - a) * (i + 0.5) / k, Math.min(1.9, (z - a) / k * 0.62), -0.6, y + SDT_EAVE + 0.95 * sl - 0.1, 2.1, 1.7, { kind: "shed", wall: K.dark, roof: sheet, crop: [SDT_STEEL[0], 10, 26, 64, 62], cell: i }));
@@ -731,7 +735,7 @@ export const sdtMeeting: SbDraw = (b, _g, s, rnd) => {
     const v = y0 + H, h = r * 0.55; sdtRings(F, t, o, [[r, v - 0.02], [r + 0.4, v], [r + 0.4, v + 0.28]], () => white, N); sdtRings(F, t, o, [[r + 0.4, v + 0.28], [r * 0.26, v + 0.28 + h]], () => K.roof, N); sdtLantern(K, t, o, Math.max(1.1, r * 0.27), v + 0.2 + h, 2.2, M(6) < 0.5 ? "bell" : "dome");
   } else if (kind === 6) {
     const e = Math.min(w, sdtClamp(w * 0.5, 5.5, 11)), t = (w - e) / 2, gg = 1.6, P: SdtR = [t, t + e, -K.d + 0.05, -gg], n = up, h = Math.min(3.4, d * 0.25), low: [number, number][] = [[0, t], [t + e, w]], y = sdtMass(K, P, y1, n, fh, white, sdtWalls(K, { ...W, back: K.dark, n: e > 7 ? 3 : 2 }), { l: y1, r: y1 }); sdtLid(F, [t, t + e, -gg, 0], y1 + 0.012, K.granite); for (const [p, q] of low) if (q - p > 1) sdtLong(K, [p + 0.01, q - 0.01, -K.d + 0.1, 0], y1 + 0.006, h, { side: 0, eave: 0.34, end: c });
-    for (const [p, q] of low) if (q - p > 3) sdtEach(sbRound((q - p) / 3.4, 1, 3), (i) => sdtDormer(K, p + (q - p) * (i + 0.5) / sbRound((q - p) / 3.4, 1, 3), 1.35, -0.7, y1 + SDT_EAVE + 0.45, 1.3, 1.7, { cell: i, wall: white })); sdtGallery(K, t, t + e, -gg, 0, y1, n, fh, { posts: 4, r: 0.24, decks: false }); const r = sdtCross(K, [t, t + e, -K.d + 0.05, 0], y, e * 0.26, { eave: 0.34, side: 0.24, end: white }), x = 1.2, o = -d * 0.45; sdtBox(F, [w / 2 - x, w / 2 + x, o - x, o + x], r - 1.1, r + 0.8, white); sdtLantern(K, w / 2, o, 1, r + 0.81, 1.9, "bell");
+    for (const [p, q] of low) if (q - p > 3) sdtEach(sbRound((q - p) / 3.4, 1, 3), (i) => sdtDormer(K, p + (q - p) * (i + 0.5) / sbRound((q - p) / 3.4, 1, 3), 1.35, -0.7, y1 + SDT_EAVE + 0.45, 1.3, 1.7, { cell: i, wall: white, back: true })); sdtGallery(K, t, t + e, -gg, 0, y1, n, fh, { posts: 4, r: 0.24, decks: false }); const r = sdtCross(K, [t, t + e, -K.d + 0.05, 0], y, e * 0.26, { eave: 0.34, side: 0.24, end: white }), x = 1.2, o = -d * 0.45; sdtBox(F, [w / 2 - x, w / 2 + x, o - x, o + x], r - 1.1, r + 0.8, white); sdtLantern(K, w / 2, o, 1, r + 0.81, 1.9, "bell");
   } else {
     const G = t1 - t0, at = 0.34 + 0.32 * Mi(6, 2), h = Math.min(G * 1.05, 11), x = t0 + 0.03 + (G - 0.06) * at, P = sdtOutline("gable", t0 + 0.03, t1 - 0.03, y1 + 0.02, h, at), top = y1 + 0.02 + SDT_EAVE + h, warm = 0xa87a52; sdtPrism(K, P, -K.d, 0.05, { end: c, trim: white, rake: 0.36 }); const k = sdtClamp(G * 0.09, 0.6, 1.1);
     sdtBox(F, [x - k - 0.25, x - k, -K.d + 0.3, 0.3], y1 + 0.03, top + 1.2, warm); sdtBox(F, [x + k, x + k + 0.25, -K.d + 0.36, 0.36], y1 + 0.03, top + 0.7, warm); sdtBox(F, [x - k, x + k, -K.d + 0.5, 0.12], y1 + 0.03, top + 0.4, K.dark, "bt"); sbQ(F, x - k, x + k, 0.12, y1 + 0.03, top + 0.4, SDT_PANE, SDT_LAMP); sdtFine(s, () => { const n = sbRound(h / 1.5, 3, 8); for (let i = 1; i < n; i++) sbQ(F, x - k, x + k, 0.14, y1 + h * i / n, y1 + h * i / n + 0.09, white); });

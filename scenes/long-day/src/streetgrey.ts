@@ -220,6 +220,7 @@ export interface GykLid {
   c?: number; end?: number; edge?: number; k?: GykSkin; roofK?: GykSkin;   // colours: the roof, its gable ends' walls, its edges; the ends' skin and the roof's
   base?: number; span?: readonly [number, number]; th?: number;            // the height its ends' walls stand on, their stretch of the profile, and the roof's thickness
   o0?: number; o1?: number; wins?: readonly GykPane[]; ends?: string;      // how far it passes its two ends, windows in the first end, and which ends have a wall ("0", "1", "01" or "")
+  high?: string;                                                           // the sides ("l", "r") that end high over `base` and get a wall there
 }
 // A roof: the profile L, drawn out from e0 to e1 (axis "N": the profile lies along the front and its first gable faces the street; "P": it lies along the depth, its eaves to the street).
 export function gykRoof(K: GykKit, axis: "N" | "P", L: GykLine, e0: number, e1: number, o: GykLid = {}) {
@@ -233,7 +234,14 @@ export function gykRoof(K: GykKit, axis: "N" | "P", L: GykLine, e0: number, e1: 
     gykFine(K, () => { for (const [f, h] of [[at[0], -1], [at[1], 1]]) if (h < 0 || !N) gykQuad(K, P(x0, f, y0), P(x1, f, y1), P(x1, f, y1 - th), P(x0, f, y0 - th), H(0, h, 0), edge); if (Q.length < 5 || e0 - f0 > 0.3) gykQuad(K, P(x0, f0, y0 - th), P(x1, f0, y1 - th), P(x1, N ? e0 : f1, y1 - th), P(x0, N ? e0 : f1, y0 - th), H(0, 0, -1), shade(edge, 0.7)); });
   }
   gykFine(K, () => { for (const [q, h] of [[Q[0], -1], [Q[Q.length - 1], 1]] as const) { const x = q[0] + gykInset(K, N ? (h < 0 ? "l" : "r") : h < 0 ? "f" : "b", q[0], f0, f1, q[1] - th, q[1]); gykQuad(K, P(x, f0, q[1]), P(x, f1, q[1]), P(x, f1, q[1] - th), P(x, f0, q[1] - th), H(h, 0, 0), shade(edge, 0.94)); } });
-  const S = o.span ?? [L[0][0], L[L.length - 1][0]], G = gykClip(L, Math.max(S[0], Q[0][0]), Math.min(S[1], Q[Q.length - 1][0])).map(([x, y]): [number, number] => [x, y - th * 0.7]);
+  if (!N && Q.length >= 5 && (o.span?.[0] ?? -9) - Q[0][0] > 0.1) { const x = Q[0][0], y = Math.max(Q[0][1] - th, Math.min(Q[0][1], base) - 0.01); gykFine(K, () => gykQuad(K, [f0, x, y], [f1, x, y], [f1, o.span![0], y], [f0, o.span![0], y], [0, 0, -1], shade(edge, 0.7))); }
+  const s = o.span?.[0] ?? L[0][0], S = [!N && Q.length >= 5 && gykHeight(L, s) > base + 0.5 ? Q[0][0] : s, o.span?.[1] ?? L[L.length - 1][0]], G = gykClip(L, Math.max(S[0], Q[0][0]), Math.min(S[1], Q[Q.length - 1][0])).map(([x, y]): [number, number] => [x, y - th * 0.7]);
+  // A wall closes the roof under an eave that the lot's end cuts off, under the high back of one slope that faces the street, and at the sides that `high` names.
+  if (o.ends !== "") for (const h of [-1, 1]) {
+    const [x, y] = h < 0 ? G[0] : G[G.length - 1], l = h < 0 ? L[0] : L[L.length - 1], cut = Math.abs(l[0] - (h < 0 ? Q[0] : Q[Q.length - 1])[0]) > 0.01 && l[1] <= base + 0.05, v = y - th * 0.3; if (v - base > (cut ? 0.02 : 0.12) && (cut || (N ? o.high?.includes(h < 0 ? "l" : "r") : h > 0))) gykClad(K, P(x - h * 0.012, e0, base), P(x - h * 0.012, Math.min(e1, back), base), P(x - h * 0.012, Math.min(e1, back), v), P(x - h * 0.012, e0, v), H(h, 0, 0), shade(end, 0.95), o.k ?? K.skin);
+  }
+  // Its ends' walls have a back where they hang in an open porch.
+  if (!N && o.ends !== "" && K.N > 0.3 && base < K.h1 - 0.02 && S[0] < K.N - 0.1) for (const [e, h] of [[e0 + 0.065, 1], [e1 - 0.065, -1]]) gykQuad(K, [e, S[0], base], [e, K.N, base], [e, K.N, K.h1], [e, S[0], K.h1], [h, 0, 0], shade(end, 0.9));
   for (const [i, e, h] of [[0, e0, -1], [1, e1, 1]] as const) if ((o.ends ?? "01").includes(String(i))) gykGableWall(K, N, G, base, e + gykInset(K, N ? (i ? "b" : "f") : i ? "r" : "l", e, S[0], S[1], base, hi), h, i && N ? shade(end, 0.95) : end, o.k ?? K.skin, i ? undefined : o.wins);
 }
 // The wall under a profile with one peak, from `base` up, in level slices so that its boards lie level.
@@ -265,11 +273,20 @@ export function gykPipe(K: GykKit, p: number, n: number, y: number, h: number, r
   p = Math.max(gykLo(K, 0) + 0.35, Math.min(gykHi(K, 99) - 0.35, p)); const k = bend ? h * 0.55 : h, q = p + bend; gykBar(K, [p, n, y], [p, n, y + k], r * 2, c, 4); if (bend) { gykBar(K, [p, n, y + k - 0.04], [q, n, y + k + 0.42], r * 2, shade(c, 0.9), 4); gykBar(K, [q, n, y + k + 0.36], [q, n, y + h], r * 2, c, 4); }
   const [x, z] = sbPt(K.F, q, -n); gykFine(K, () => K.s.cone(x, y + h + 0.2, z, r * 2.2, 0.3, shade(c, 0.8), 5)); gykTop(y + h);
 }
-// A dormer whose front stands at n on a roof that rises toward the back: w wide, its walls h tall over y, under a gable, a shed or a boat's prow.
-export function gykDormer(K: GykKit, p: number, w: number, n: number, y: number, h: number, back: number, o: { c?: number; kind?: "gable" | "shed" | "prow" | "round"; win?: string; roof?: number; rise?: number } = {}) {
-  const c = o.c ?? K.wall, kind = o.kind ?? "gable", p0 = p - w / 2, p1 = p + w / 2, rise = o.rise ?? w * 0.42; gykMass(K, p0, p1, n, back, y, y + h, c, { fr: ".", parts: "flr", bare: true });
+// A plain wall that faces the yard, the back of a piece that stands clear of what is behind it.
+export const gykBack = (K: GykKit, p0: number, p1: number, n: number, y0: number, y1: number, c = K.wall) => { if (p1 - p0 > 0.02 && y1 - y0 > 0.02) gykQuad(K, [p0, n, y0], [p1, n, y0], [p1, n, y1], [p0, n, y1], [0, 1, 0], shade(c, 0.94)); };
+// A plain wall over the lot's depth from n0 to n1 at p that looks to p's lower (h = -1) or higher side.
+export const gykSide = (K: GykKit, p: number, h: number, n0: number, n1: number, y0: number, y1: number, c = K.wall) => { if (n1 - n0 > 0.02 && y1 - y0 > 0.02) gykQuad(K, [p, n0, y0], [p, n1, y0], [p, n1, y1], [p, n0, y1], [h, 0, 0], shade(c, 0.95)); };
+// The inner sides of walls p0..p1 that stand up to y round a roof L whose back falls below them.
+export function gykParapet(K: GykKit, L: GykLine, p0: number, p1: number, y: number, c = K.wall) {
+  const d = K.d - 0.012, v = gykHeight(L, d); let n = d; for (let i = L.length - 1; i > 0; i--) { const [a, b] = [L[i - 1], L[i]]; if (a[1] > y && b[1] <= y) { n = a[0] + (b[0] - a[0]) * (a[1] - y) / (a[1] - b[1]); break; } } if (y - v < 0.05 || d - n < 0.05) return;
+  gykQuad(K, [p0, d, v], [p1, d, v], [p1, d, y], [p0, d, y], [0, -1, 0], shade(c, 0.9)); for (const [p, h] of [[p0 + 0.012, 1], [p1 - 0.012, -1]]) gykTri(K, [p, n, y], [p, d, y], [p, d, v], [h, 0, 0], shade(c, 0.88));
+}
+// A dormer whose front stands at n on a roof that rises toward the back: w wide, its walls h tall over y, under a gable, a shed or a boat's prow. `rear` closes one that rises over the ridge.
+export function gykDormer(K: GykKit, p: number, w: number, n: number, y: number, h: number, back: number, o: { c?: number; kind?: "gable" | "shed" | "prow" | "round"; win?: string; roof?: number; rise?: number; rear?: boolean } = {}) {
+  const c = o.c ?? K.wall, kind = o.kind ?? "gable", p0 = p - w / 2, p1 = p + w / 2, rise = o.rise ?? w * 0.42; gykMass(K, p0, p1, n, back, y, y + h, c, { fr: ".", parts: o.rear ? "fblr" : "flr", bare: true });
   gykPane(K, K.F, -n, gykWin(p, Math.min(w - 0.5, kind === "shed" || o.win === "g" ? w - 0.5 : 1.05), y + 0.22, y + h - 0.18, o.win ?? "w"));
-  const lid: GykLid = { c: o.roof ?? K.roof, end: c, base: y + h, span: [p0, p1], o0: kind === "prow" ? 0.55 : 0.2, th: 0.13, ends: "0", k: K.skin };
+  const lid: GykLid = { c: o.roof ?? K.roof, end: c, base: y + h, span: [p0, p1], o0: kind === "prow" ? 0.55 : 0.2, th: 0.13, ends: o.rear ? "01" : "0", k: K.skin };
   if (kind === "shed") gykRoof(K, "P", [[n - 0.22, y + h + 0.06], [back, y + h + 0.25]], p0, p1, { ...lid, o0: 0.12, o1: 0.12, ends: "" });
   else if (kind === "prow") { const e = n - 0.6, t = y + h + rise; for (const k of [-1, 1]) { gykTri(K, [p + k * (w / 2 + 0.15), n, y + h], [p + k * (w / 2 + 0.15), back, y + h], [p, back, t], [k, 0, 1], lid.c!); gykTri(K, [p + k * (w / 2 + 0.15), n, y + h], [p, back, t], [p, e, t + 0.12], [k, -0.1, 1], lid.c!); gykTri(K, [p + k * (w / 2 + 0.15), n, y + h - 0.02], [p, e, t + 0.1], [p, n, y + h - 0.02], [0, -1, -0.3], c); } }
   else gykRoof(K, "N", kind === "round" ? gykKeel(p0, p1, y + h, rise, 0.1).filter((_, i) => i % 2 === 0) : gykGable(p0, p1, y + h, rise, 0.14), n, back, lid);
@@ -306,11 +323,12 @@ export function gykPosts(K: GykKit, a: number, z: number, each: number, th = 0.1
   return out.sort((p, q) => p - q);
 }
 export const gykPost = (K: GykKit, p: number, n: number, y0: number, y1: number, th: number, c: number, parts = "flr") => gykBox(K, p - th / 2, p + th / 2, n, n + th, y0, y1, c, parts);
-// A rail along the front at n from p0 to p1, standing on y, clear of the way in: `x` crossed, else level bars.
-export function gykRail(K: GykKit, p0: number, p1: number, n: number, y: number, c = K.pale, x = false, clear = true) {
+// A rail along the front at n from p0 to p1, standing on y, clear of the way in: `x` crossed, else level bars, which `both` draws from behind too.
+export function gykRail(K: GykKit, p0: number, p1: number, n: number, y: number, c = K.pale, x = false, clear = true, both = false) {
   const l = K.pd - K.lane - 0.16, r = K.pd + K.lane + 0.16; for (const [a, z] of clear && l < p1 && r > p0 ? [[p0, l], [r, p1]] : [[p0, p1]]) if (z - a > 0.4) gykFine(K, () => {
-    gykBox(K, a, z, n, n + 0.07, y + 0.82, y + 0.92, c, "ft"); if (x) { const m = sbRound((z - a) / 1.8, 1, 6); for (let i = 0; i < m; i++) { const u = a + (z - a) * i / m, v = a + (z - a) * (i + 1) / m; for (const [e, g, k] of [[0.08, 0.8, 0], [0.8, 0.08, 1]]) gykQuad(K, [u, n + 0.03 - 0.012 * k, y + e], [v, n + 0.03 - 0.012 * k, y + g], [v, n + 0.03 - 0.012 * k, y + g + 0.07], [u, n + 0.03 - 0.012 * k, y + e + 0.07], [0, -1, 0], c); } }
+    gykBox(K, a, z, n, n + 0.07, y + 0.82, y + 0.92, c, both ? "fbt" : "ft"); if (x) { const m = sbRound((z - a) / 1.8, 1, 6); for (let i = 0; i < m; i++) { const u = a + (z - a) * i / m, v = a + (z - a) * (i + 1) / m; for (const [e, g, k] of [[0.08, 0.8, 0], [0.8, 0.08, 1]]) gykQuad(K, [u, n + 0.03 - 0.012 * k, y + e], [v, n + 0.03 - 0.012 * k, y + g], [v, n + 0.03 - 0.012 * k, y + g + 0.07], [u, n + 0.03 - 0.012 * k, y + e + 0.07], [0, -1, 0], c); } }
     else for (const e of [0.3, 0.56]) gykQuad(K, [a, n + 0.03, y + e], [z, n + 0.03, y + e], [z, n + 0.03, y + e + 0.06], [a, n + 0.03, y + e + 0.06], [0, -1, 0], c);
+    if (both && !x) for (const e of [0.3, 0.56]) gykQuad(K, [a, n + 0.04, y + e], [z, n + 0.04, y + e], [z, n + 0.04, y + e + 0.06], [a, n + 0.04, y + e + 0.06], [0, 1, 0], shade(c, 0.94));
   });
 }
 // The floor of an open porch over p0..p1 as high as the door's sill, and the steps up to it.

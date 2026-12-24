@@ -300,9 +300,10 @@ export function pvkSheet(K: PvkKit, pts: readonly PvkPt[], th: number, c: number
 // ---- turned and round things ----------------------------------------------------------------------------
 // The middle of something r across, moved so that it stays inside the lot (or, high up, over the pavement).
 export function pvkMid(K: PvkKit, p: number, n: number, r: number, y: number): PvkXY { const lo = (e: 0 | 1) => r + (K.ends[e] === "street" && y >= PVK_LOW ? -0.8 : 0.05); return [K.w < lo(0) + lo(1) ? K.w / 2 : pvkClamp(p, lo(0), K.w - lo(1)), Math.min(K.rear - r, Math.max(n, pvkOut(K, y) + r))]; }
-// A shape turned round an upright axis: `prof` is [radius, height] pairs from the bottom up, each at most 1, drawn r across and h tall with its foot at y. `key` names the profile.
-export function pvkTurn(K: PvkKit, key: string, prof: readonly PvkXY[], p: number, n: number, y: number, r: number, h: number, c: number, seg = 10, tag = -1) {
-  const [q, m] = pvkMid(K, p, n, r, y), [x, z] = sbPt(K.F, q, -m); if (tag !== -1) K.s.aux.set(0, 0, tag); K.s.lathe(`pvk:${key}`, prof, x, y + SB_G, z, r, h, c, seg); if (tag !== -1) K.s.aux.set(0, 0, -1); pvkTop(K, y + h);
+// A shape turned round an upright axis: `prof` is [radius, height] pairs from the bottom up, each at most 1, drawn r across and h tall with its foot at y. `key` names the profile: two profiles never share one.
+// `under` closes the foot of one that hangs in the air or stands out over what carries it.
+export function pvkTurn(K: PvkKit, key: string, prof: readonly PvkXY[], p: number, n: number, y: number, r: number, h: number, c: number, seg = 10, tag = -1, under = false) {
+  const [q, m] = pvkMid(K, p, n, r, y), [x, z] = sbPt(K.F, q, -m); if (tag !== -1) K.s.aux.set(0, 0, tag); K.s.lathe(`pvk:${key}`, prof, x, y + SB_G, z, r, h, c, seg); if (under) { const e = r * prof[0][0], Y = y + SB_G + h * prof[0][1], at = (i: number) => [x + Math.sin(i / seg * Math.PI * 2) * e, z + Math.cos(i / seg * Math.PI * 2) * e] as const, A = at(0); for (let i = 1; i + 1 < seg; i++) { const B = at(i), C = at(i + 1); K.s.tri(A[0], Y, A[1], B[0], Y, B[1], C[0], Y, C[1], shade(c, 0.7), [0, -1, 0], tag !== -1); } } if (tag !== -1) K.s.aux.set(0, 0, -1); pvkTop(K, y + h);
 }
 export const PVK_DOME: readonly PvkXY[] = [[1, 0], [0.87, 0.5], [0.5, 0.87], [0, 1]], PVK_BALL: readonly PvkXY[] = [[0, 0], [0.74, 0.16], [1, 0.5], [0.74, 0.84], [0, 1]], PVK_DRUM: readonly PvkXY[] = [[1, 0], [1, 1], [1, 1], [0, 1]], PVK_TUBE: readonly PvkXY[] = [[1, 0], [1, 1]];
 export const PVK_SAUCER: readonly PvkXY[] = [[0.22, 0], [0.96, 0.42], [1, 0.5], [0.94, 0.58], [0.45, 0.86], [0, 1]], PVK_CONE: readonly PvkXY[] = [[1, 0], [0, 1]];
@@ -344,7 +345,7 @@ export const pvkSlab = (K: PvkKit, p0: number, p1: number, n0: number, n1: numbe
 // A box of plants on the ground from p0 to p1, left out where the way to the door runs. Its shrubs are out of sight from afar.
 export function pvkPlanter(K: PvkKit, p0: number, p1: number, n0: number, n1: number, h: number, c: number, green = 0x4f8a4a) {
   const lo = K.pd - K.lane - 0.16, hi = K.pd + K.lane + 0.16; for (const [a, z] of p1 < lo || p0 > hi ? [[p0, p1]] : [[p0, lo], [hi, p1]]) {
-    if (z - a < 0.5) continue; pvkBox(K, a, z, n0, n1, -0.02, h, c, "flrt", shade(green, 0.7)); const m = sbRound((z - a) / 1.1, 1, 6), r = Math.min(0.34, (n1 - n0) * 0.6);
+    if (z - a < 0.5) continue; pvkBox(K, a, z, n0, n1, -0.02, h, c, "fblrt", shade(green, 0.7)); const m = sbRound((z - a) / 1.1, 1, 6), r = Math.min(0.34, (n1 - n0) * 0.6);
     pvkFine(K, () => { for (let i = 0; i < m; i++) { const [q, n] = pvkMid(K, a + (z - a) * (i + 0.5) / m, (n0 + n1) / 2, r, h); pvkTurn(K, "bush", [[0.7, 0], [1, 0.45], [0, 1]], q, n, h - 0.02, r, r * (1.3 + 0.7 * K.M(60 + i)), shade(green, 0.9 + 0.25 * K.M(70 + i)), 5); } });
   }
 }

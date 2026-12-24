@@ -232,14 +232,14 @@ export function nbkLid(K: NbkKit, R: NbkRect, y: number, ph: number, c: number, 
 }
 // A shipping container used as a room, over R from y0 to y1 (2.6 to 3 m): ribbed sides in colour c inside a frame of posts and rails. `end` is what fills its end on the front: "g" glass, "x" its cargo doors, "." sheet, or letters.
 export function nbkCan(K: NbkKit, R: NbkRect, y0: number, y1: number, c: number, end = "g", o: { sd?: string; parts?: string; roof?: number; frame?: number; paint?: NbkSpec["paint"] } = {}) {
-  const [p0, p1] = R, n0 = nbkOut(K, y0, R[2]), f = o.frame ?? shade(c, 0.72), parts = o.parts ?? "fblrt"; if (parts.includes("u")) sbFlat(K.F, Math.max(p0, 0.06), Math.min(p1, K.w - 0.06), -R[3], -n0, y0 + 0.006, shade(c, 0.5), -1);
+  const [p0, p1] = R, n0 = nbkOut(K, y0, R[2]), f = o.frame ?? shade(c, 0.72), parts = o.parts ?? (y0 > 1 ? "fblrtu" : "fblrt"); if (parts.includes("u")) sbFlat(K.F, Math.max(p0, 0.06), Math.min(p1, K.w - 0.06), -R[3], -n0, y0 + 0.006, shade(c, 0.5), -1);
   nbkMass(K, p0, p1, n0, R[3], y0, y1, c, { k: "rib", fr: end === "x" ? "." : end, sd: o.sd ?? (R[3] - n0 > 5 ? ".b." : "."), parts: parts.replace("u", ""), top: parts.includes("t") ? o.roof ?? shade(c, 0.9) : undefined, trim: f, bare: end === "g" || end === "x", paint: o.paint, back: false });
   const e = nbkOut(K, y0, n0 - 0.05), a = Math.max(p0, n0 < 0.04 ? 0.055 : 0), z = Math.min(p1, K.w - (n0 < 0.04 ? 0.055 : 0));
   if (parts.includes("f")) nbkFine(K, () => { if (n0 - e < 0.02) return; for (const [q, r, u, v] of [[a, z, y0 + 0.01, y0 + 0.17], [a, z, y1 - 0.17, y1 - 0.01], [a, a + 0.16, y0 + 0.17, y1 - 0.17], [z - 0.16, z, y0 + 0.17, y1 - 0.17]]) for (const [q1, r1] of u < K.ky && n0 < 0.3 ? nbkLess(q, r, [{ a: K.q0 - 0.5, z: K.q1 + 0.5, u: 0, v: K.ky, k: "" }], u, v) : [[q, r]]) sbQ(K.F, q1, r1, -e, u, v, f); if (end === "x" && z - a > 1.2) { const m = (a + z) / 2; sbQ(K.F, m - 0.03, m + 0.03, -n0 + 0.03, y0 + 0.17, y1 - 0.17, shade(c, 0.5)); for (const q of [-0.62, -0.28, 0.28, 0.62]) sbQ(K.F, m + q * (z - a) / 2 - 0.035, m + q * (z - a) / 2 + 0.035, -n0 + 0.04, y0 + 0.17, y1 - 0.17, 0xd4dadc); } });
 }
 
 // ---- roofs and fronts drawn from a profile ----------------------------------------------------------------
-export interface NbkLidSpec { fo?: number; bo?: number; e0?: number; e1?: number; th?: number; c?: number; edge?: number; end?: number | null; back?: boolean; wins?: NbkPane[]; riser?: number; glass?: boolean; seams?: boolean; base?: number; under?: number; k?: NbkSkin; paint?: (F: SbFace, o: number) => void }
+export interface NbkLidSpec { fo?: number; bo?: number; e0?: number; e1?: number; th?: number; c?: number; edge?: number; end?: number | null; back?: boolean; front?: boolean; wins?: NbkPane[]; riser?: number; glass?: boolean; seams?: boolean; base?: number; under?: number; k?: NbkSkin; paint?: (F: SbFace, o: number) => void }
 // A roof whose profile is the points `line` ([x, the wall's top there]), drawn out from l0 to l1: along the depth ("N": x is p) or along the street ("P": x is n). A step straight up in the line is a wall, or glass (`glass`).
 // Its slopes run on past the line's two ends by e0 and e1, and past l0 and l1 by `fo` and `bo`. Its two ends are walls of colour `end` down to `base` or the lower eave (null: open), with windows `wins` in the front one, but for any that would stand over the entrance.
 export function nbkRoof(K: NbkKit, ax: "N" | "P", line: NbkLine, l0: number, l1: number, o: NbkLidSpec = {}) {
@@ -259,12 +259,14 @@ export function nbkRoof(K: NbkKit, ax: "N" | "P", line: NbkLine, l0: number, l1:
     }
     const col = shade(c, many ? 0.94 + 0.12 * (dy > 0 ? dy / dx : 0) / (1 + Math.abs(dy / dx)) + (i % 2 ? 0.02 : 0) : i % 2 ? 0.95 : 1.03); nbkQuad(K, P(x0, f, y0 + th), P(x1, f, y1 + th), P(x1, g, y1 + th), P(x0, g, y0 + th), h, col);
     nbkQuad(K, P(x0, f, y0), P(x1, f, y1), P(x1, f, y1 + th), P(x0, f, y0 + th), P(0, -1, 0), edge);
-    if (f < l0 - 0.1 || g > l1 + 0.1 || o.end === null || o.under !== undefined) nbkFine(K, () => nbkQuad(K, P(x0, f, y0), P(x1, f, y1), P(x1, g, y1), P(x0, g, y0), P(dy, 0, -dx), o.under ?? shade(c, 0.5)));
+    if (f < l0 - 0.1 || g > l1 + 0.1 || o.end === null || o.under !== undefined || (!i && line[0][0] - L[0][0] > 0.1) || (i === m - 1 && L[m][0] - line[m][0] > 0.1)) nbkFine(K, () => nbkQuad(K, P(x0, f, y0), P(x1, f, y1), P(x1, g, y1), P(x0, g, y0), P(dy, 0, -dx), o.under ?? shade(c, 0.5)));
     nbkFine(K, () => nbkQuad(K, P(x0, g, y0), P(x1, g, y1), P(x1, g, y1 + th), P(x0, g, y0 + th), P(0, 1, 0), shade(edge, 0.92)));
     if (o.seams !== false && !many && Math.hypot(dx, dy) > 1.2) nbkFine(K, () => { const G = g - f, n = sbRound(G / (K.big ? 3.4 : 2.1), 1, 7), at = (u: number, l: number) => P(x0 + dx * u, l, y0 + dy * u + th + 0.024); for (let j = 1; j < n; j++) { const l = f + G * j / n; nbkQuad(K, at(0.01, l - 0.05), at(0.99, l - 0.05), at(0.99, l + 0.05), at(0.01, l + 0.05), h, shade(col, 0.82)); } });
   }
   for (const [i, k] of [[0, -1], [m, 1]]) if (Math.abs(line[i][0] - line[i ? i - 1 : 1][0]) > 0.02) { const [x, y] = L[i]; nbkQuad(K, P(x, f, y), P(x, g, y), P(x, g, y + th), P(x, f, y + th), P(k, 0, 0), shade(edge, 0.96)); }
   if (o.end === null) return; const end = o.end ?? K.wall;
+  // (Where the roof meets its first or last wall higher than its ends begin, that wall is carried up to it. With `front` false the design draws the first one itself.)
+  for (const [i, k] of [[0, -1], [m, 1]]) { if (!i && o.front === false) continue; const [x, y] = line[i], v = x - k * 0.02; if (y - yb > 0.05 && Math.abs(line[i ? i - 1 : 1][0] - x) > 0.02) nbkQuad(K, P(v, l0, yb), P(v, l1, yb), P(v, l1, y), P(v, l0, y), P(k, 0, 0), shade(end, 0.95)); }
   for (const [l, k, q] of [[l0, front ? "f" : "l", -1], [l1, front ? "b" : "r", 1]] as const) {
     if (q > 0 && front && o.back === false) continue; const hi = Math.max(...line.map((v) => v[1])), at = l + nbkInset(K, k, l, line[0][0], line[m][0], yb, hi), col = shade(end, front && q < 0 ? 1 : 0.95);
     for (let i = 0; i < m; i++) { const [x0, y0] = line[i], [x1, y1] = line[i + 1]; if (x1 - x0 < 0.02) continue; if (y0 - yb > 0.01) nbkTri(K, P(x0, at, yb), P(x0, at, y0), P(x1, at, y1), P(0, q, 0), col); if (y1 - yb > 0.01) nbkTri(K, P(x0, at, yb), P(x1, at, yb), P(x1, at, y1), P(0, q, 0), col); }
@@ -281,6 +283,10 @@ export const nbkSaw = (a: number, z: number, y: number, rise: number, m: number,
 export const nbkFold = (a: number, z: number, y: number, rise: number, m: number): NbkLine => Array.from({ length: 2 * m + 1 }, (_, i) => [a + (z - a) * i / (2 * m), y + (i % 2 ? rise : 0)] as const);
 // A stepped front: from each side `m` steps up to `rise`, the middle one `mid` of the width.
 export const nbkSteps = (a: number, z: number, y: number, rise: number, m = 2, mid = 0.34): NbkLine => { const L: [number, number][] = [], q = (z - a) * (1 - mid) / 2 / m; for (let i = 0; i <= m; i++) { L.push([a + q * i, y + rise * i / m]); if (i < m) L.push([a + q * (i + 1), y + rise * i / m]); } return [...L, ...L.map(([x, v]) => [a + z - x, v] as [number, number]).reverse()]; };
+// The wall under a profile at n that looks to the back (or with `q` -1 to the street), down to yb, for a roof whose ends are open.
+export function nbkBack(K: NbkKit, line: NbkLine, n: number, yb: number, c: number, q = 1) {
+  for (let i = 0; i + 1 < line.length; i++) { const [x0, y0] = line[i], [x1, y1] = line[i + 1]; if (x1 - x0 < 0.02) continue; if (y0 - yb > 0.01) nbkTri(K, [x0, n, yb], [x0, n, y0], [x1, n, y1], [0, q, 0], c); if (y1 - yb > 0.01) nbkTri(K, [x0, n, yb], [x1, n, yb], [x1, n, y1], [0, q, 0], c); }
+}
 // A slab that slopes from [n0, y0] to [n1, y1] over p0..p1, or with ax "N" from [p0, y0] to [p1, y1] over n0..n1.
 export const nbkShed = (K: NbkKit, R: NbkRect, y0: number, y1: number, ax: "N" | "P", o: NbkLidSpec = {}) => (ax === "P" ? nbkRoof(K, "P", [[R[2], y0], [R[3], y1]], R[0], R[1], o) : nbkRoof(K, "N", [[R[0], y0], [R[1], y1]], R[2], R[3], o));
 // A solid whose walls lean: over `lo` at y0 and `hi` at y1, for a hopper, a hipped roof or a wedge.
@@ -296,13 +302,18 @@ export function nbkHip(K: NbkKit, R: NbkRect, y: number, rise: number, e: number
 }
 
 // ---- round things --------------------------------------------------------------------------------------------
-export interface NbkDrumSpec { sides?: number; r1?: number; half?: boolean; top?: number | null; under?: number; tag?: number; arc?: readonly [number, number]; each?: (G: SbFace, i: number, face: number) => void }
+export interface NbkDrumSpec { sides?: number; r1?: number; half?: boolean; top?: number | null; under?: number; tag?: number; arc?: readonly [number, number]; each?: (G: SbFace, i: number, face: number) => void; rest?: readonly [y: number, n: number] }
 // An upright drum about (p, n), r to its corners, one face to the front. `each` draws on a side, given its face and how squarely that looks to the street (1 to -1). `half` leaves out the sides that look away from it, and `arc` the
-// sides outside its two angles in turns (0 to the street, 0.25 towards the far end of p). `top` is its lid's colour (null: none).
+// sides outside its two angles in turns (0 to the street, 0.25 towards the far end of p). `top` is its lid's colour (null: none). With `rest` the
+// sides left out are plain ones that begin at the height of the roof behind the drum, or at its foot where they stand before that body's front at n.
+// Side i of a drum from the roof behind it up, or from its foot (NbkDrumSpec.rest).
+export function nbkRest(K: NbkKit, i: number, at: (i: number, R: number, y: number) => NbkPt, r: number, r1: number, y0: number, y1: number, rest: readonly [y: number, n: number], h: NbkPt, c: number, tag?: number) {
+  const y = Math.min(at(i - 1, r, y0)[1], at(i, r, y0)[1]) < rest[1] - 0.02 ? y0 : Math.max(y0, rest[0]), q = r + (r1 - r) * (y - y0) / (y1 - y0); if (y1 - y > 0.03) nbkQuad(K, at(i - 1, q, y), at(i, q, y), at(i, r1, y1), at(i - 1, r1, y1), h, c, tag);
+}
 export function nbkDrum(K: NbkKit, p: number, n: number, r: number, y0: number, y1: number, c: number, o: NbkDrumSpec = {}) {
   const m = o.sides ?? 10, r1 = o.r1 ?? r, at = (i: number, R: number, y: number): NbkPt => { const f = (i + 0.5) / m * Math.PI * 2; return [p + Math.sin(f) * R, n - Math.cos(f) * R, y]; }; nbkTop(K, y1);
   for (let i = 0; i < m; i++) {
-    const f = i / m * Math.PI * 2, h: NbkPt = [Math.sin(f), -Math.cos(f), 0], face = -h[1], turn = i / m > 0.5 ? i / m - 1 : i / m; if ((o.half && face < -0.25) || (o.arc && (turn < o.arc[0] || turn > o.arc[1]))) continue;
+    const f = i / m * Math.PI * 2, h: NbkPt = [Math.sin(f), -Math.cos(f), 0], face = -h[1], turn = i / m > 0.5 ? i / m - 1 : i / m; if ((o.half && face < -0.25) || (o.arc && (turn < o.arc[0] || turn > o.arc[1]))) { if (o.rest) nbkRest(K, i, at, r, r1, y0, y1, o.rest, h, shade(c, 0.9), o.tag); continue; }
     const col = shade(c, 0.9 + 0.12 * Math.max(0, face)), A = at(i - 1, r, y0), B = at(i, r, y0); nbkQuad(K, A, B, at(i, r1, y1), at(i - 1, r1, y1), h, col, o.tag); if (o.each) o.each(nbkFacet(K, [A[0], A[1]], [B[0], B[1]], [h[0], h[1]]), i, face);
   }
   const lid = (R: number, y: number, up: number, col: number) => { for (let i = 1; i + 1 < m; i++) nbkTri(K, at(0, R, y), at(i, R, y), at(i + 1, R, y), [0, 0, up], col, o.tag); }; if (o.top !== null) lid(r1, y1, 1, o.top ?? shade(c, 0.9)); if (o.under !== undefined) lid(r, y0, -1, o.under);
@@ -318,11 +329,12 @@ export function nbkDisc(K: NbkKit, p: number, n: number, y: number, r: number, t
   for (let i = 1; i + 1 < m; i++) { nbkTri(K, at(0, n), at(i, n), at(i + 1, n), [0, -1, 0], c, o.tag); if (o.back) nbkTri(K, at(0, n + th), at(i, n + th), at(i + 1, n + th), [0, 1, 0], c, o.tag); }
   for (let i = 0; i < m; i++) { const f = i / m * Math.PI * 2; nbkQuad(K, at(i - 1, n), at(i, n), at(i, n + th), at(i - 1, n + th), [Math.sin(f), 0, Math.cos(f)], o.rim ?? shade(c, 0.8)); }
 }
-// A round duct through points, `sides`-sided, mitred at each turn.
-export function nbkTube(K: NbkKit, pts: readonly NbkPt[], r: number, c: number, o: { sides?: number; mouth?: number } = {}) {
+// A round duct through points, `sides`-sided, mitred at each turn. `mouth` closes its last end in that colour, and `foot` its first.
+export function nbkTube(K: NbkKit, pts: readonly NbkPt[], r: number, c: number, o: { sides?: number; mouth?: number; foot?: number } = {}) {
   const m = o.sides ?? 6, sub = (A: NbkPt, B: NbkPt) => [B[0] - A[0], B[1] - A[1], B[2] - A[2]], unit = (v: number[]) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return v.map((q) => q / l); }, x = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const D = pts.slice(1).map((q, i) => unit(sub(pts[i], q))); let u = unit(x(D[0], Math.abs(D[0][1]) > 0.8 ? [1, 0, 0] : [0, 1, 0])), w = x(D[0], u); nbkTop(K, Math.max(...pts.map((q) => q[2])) + r);
   let ring = Array.from({ length: m }, (_, i) => { const f = (i + 0.5) / m * Math.PI * 2; return [0, 1, 2].map((k) => pts[0][k] + (u[k] * Math.cos(f) + w[k] * Math.sin(f)) * r); });
+  if (o.foot !== undefined) for (let i = 1; i + 1 < m; i++) nbkTri(K, ring[0] as unknown as NbkPt, ring[i] as unknown as NbkPt, ring[i + 1] as unknown as NbkPt, D[0].map((v) => -v) as unknown as NbkPt, o.foot);
   for (let i = 0; i < D.length; i++) {
     const cut = i + 1 < D.length ? unit([0, 1, 2].map((k) => D[i][k] + D[i + 1][k])) : D[i], Q = pts[i + 1] as unknown as number[], next = ring.map((v) => { const t = dot([0, 1, 2].map((k) => Q[k] - v[k]), cut) / dot(D[i], cut); return [0, 1, 2].map((k) => v[k] + D[i][k] * t); }), mid = [0, 1, 2].map((k) => (pts[i][k] + Q[k]) / 2);
     for (let j = 0; j < m; j++) { const A = ring[j], B = ring[(j + 1) % m], C = next[(j + 1) % m], E = next[j], g = [0, 1, 2].map((k) => (A[k] + B[k] + C[k] + E[k]) / 4 - mid[k]), h = g.map((v, k) => v - D[i][k] * dot(g, D[i])) as unknown as NbkPt; nbkQuad(K, A as unknown as NbkPt, B as unknown as NbkPt, C as unknown as NbkPt, E as unknown as NbkPt, h, shade(c, 0.88 + 0.14 * Math.max(0, h[2] / r))); } ring = next;
@@ -333,11 +345,11 @@ export function nbkTube(K: NbkKit, pts: readonly NbkPt[], r: number, c: number, 
 export const nbkVent = (K: NbkKit, p: number, n: number, y0: number, h: number, r: number, c: number, dir = -1) => { const e = r * 1.7, q: NbkPt = dir < 0 ? [p, n - e, y0 + h] : [p + (dir ? e : -e), n, y0 + h]; nbkTube(K, [[p, n, y0], [p, n, y0 + h], q], r, c, { mouth: 0x23303a }); };
 
 // ---- bars, hooks and lamps ------------------------------------------------------------------------------------------
-// A square bar between two points. A thin one has no back or top.
+// A square bar between two points. A short thin one has no back.
 export function nbkBar(K: NbkKit, P: NbkPt, Q: NbkPt, th: number, c: number, o: { tag?: number } = {}) {
   const v = [Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]], l = Math.hypot(v[0], v[1], v[2]) || 1, e = v.map((q) => q / l), ref = Math.abs(e[1]) > 0.8 ? [1, 0, 0] : [0, 1, 0], x = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   let u = x(e, ref); const m = Math.hypot(u[0], u[1], u[2]); u = u.map((q) => q / m); const w = x(e, u), at = (A: NbkPt, i: number, j: number): NbkPt => [0, 1, 2].map((k) => A[k] + (u[k] * i + w[k] * j) * th / 2) as unknown as NbkPt, C = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; nbkTop(K, Math.max(P[2], Q[2]));
-  for (let i = 0; i < 4; i++) { const [a, b] = C[i], [d, f] = C[(i + 1) % 4], h = [0, 1, 2].map((k) => u[k] * (a + d) + w[k] * (b + f)) as unknown as NbkPt; if (th < 0.2 && h[1] > 1.2) continue; nbkQuad(K, at(P, a, b), at(Q, a, b), at(Q, d, f), at(P, d, f), h, shade(c, 0.88 + 0.06 * i), o.tag); }
+  for (let i = 0; i < 4; i++) { const [a, b] = C[i], [d, f] = C[(i + 1) % 4], h = [0, 1, 2].map((k) => u[k] * (a + d) + w[k] * (b + f)) as unknown as NbkPt; if (th < 0.2 && th * l < 0.35 && h[1] > 1.2) continue; nbkQuad(K, at(P, a, b), at(Q, a, b), at(Q, d, f), at(P, d, f), h, shade(c, 0.88 + 0.06 * i), o.tag); }
 }
 // Upright posts on the ground, clear of the way to the door: one that would stand in it moves to its edge.
 export function nbkPostsAt(K: NbkKit, ps: readonly number[], th: number): number[] {

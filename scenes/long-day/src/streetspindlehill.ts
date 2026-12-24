@@ -99,9 +99,10 @@ function sdlLit(K: SdlKit, p: SdlP, q: SdlP, r: SdlP, h: SbP3, c: number) {
   const F = K.F, P = sbPt(F, p[0], -p[1]), Q = sbPt(F, q[0], -q[1]), R = sbPt(F, r[0], -r[1]), O = sbPt(F, 0, 0), H = sbPt(F, h[0], h[1]);
   K.s.tri(P[0], p[2], P[1], Q[0], q[2], Q[1], R[0], r[2], R[1], c, [H[0] - O[0], h[2], H[1] - O[1]], true);
 }
-function sdlCeil(K: SdlKit, p0: number, p1: number, n0: number, n1: number, y: number) {
+// (over: it has an upper side, for a roof whose ends are open.)
+function sdlCeil(K: SdlKit, p0: number, p1: number, n0: number, n1: number, y: number, over = false) {
   if (p1 - p0 < 0.05 || n1 - n0 < 0.05) return;
-  sdlFine(K, () => { K.s.aux.set(0, 0, -6); sdlLit(K, [p0, n0, y], [p1, n0, y], [p1, n1, y], [0, 0, -1], SDL_WARM); sdlLit(K, [p0, n0, y], [p1, n1, y], [p0, n1, y], [0, 0, -1], SDL_WARM); K.s.aux.set(0, 0, -1); });
+  sdlFine(K, () => { K.s.aux.set(0, 0, -6); sdlLit(K, [p0, n0, y], [p1, n0, y], [p1, n1, y], [0, 0, -1], SDL_WARM); sdlLit(K, [p0, n0, y], [p1, n1, y], [p0, n1, y], [0, 0, -1], SDL_WARM); K.s.aux.set(0, 0, -1); if (over) sbFlat(K.F, p0, p1, -n1, -n0, y + 0.01, shade(SDL_WHITE, 0.7)); });
 }
 // The height of a line of points at t.
 const sdlAt = (l: SdlLine, t: number) => { for (let i = 0; i + 1 < l.length; i++) if (t <= l[i + 1][0]) return l[i][1] + (l[i + 1][1] - l[i][1]) * (t - l[i][0]) / Math.max(0.001, l[i + 1][0] - l[i][0]); return l[l.length - 1][1]; };
@@ -277,7 +278,7 @@ function sdlTurn(K: SdlKit, p: number, n: number, prof: SdlLine, N: number, c: n
 // The edge and the slopes of a roof on such a thing: `prof` starts at its eaves' foot, whose edge is `th` tall, over walls r wide.
 function sdlTurnRoof(K: SdlKit, p: number, n: number, r: number, prof: SdlLine, th: number, N: number, keep?: (t: number, o: number) => boolean, c = K.roof) {
   const [[e, y], ...up] = prof; sdlTurn(K, p, n, [[e, y], [e, y + th]], N, K.trim, (u, o) => o > -0.1 && (!keep || keep(u, o))); sdlTurn(K, p, n, [[e, y + th], ...up], N, c, keep);
-  sdlFine(K, () => { sdlTurn(K, p, n, [[e, y], [e, y + th]], N, K.trim, (u, o) => o <= -0.1 && (!keep || keep(u, o))); sdlTurn(K, p, n, [[r - 0.03, y - 0.02], [e, y]], N, shade(SDL_WHITE, 0.7), (u, o) => o > -0.6 && (!keep || keep(u, o))); });
+  sdlFine(K, () => { sdlTurn(K, p, n, [[e, y], [e, y + th]], N, K.trim, (u, o) => o <= -0.1 && (!keep || keep(u, o))); sdlTurn(K, p, n, [[r - 0.03, y - 0.02], [e, y]], N, shade(SDL_WHITE, 0.7), keep); });
 }
 // A window on such a thing's side `i` (0 looks to the front, 1 and -1 to either side of it), where it is r wide, over the middle `k` of that side.
 function sdlTurnWin(K: SdlKit, p: number, n: number, r: number, N: number, i: number, y0: number, y1: number, k = 0.5, panes = 2) {
@@ -307,27 +308,27 @@ function sdlDormer(K: SdlKit, m: number, half: number, n0: number, n1: number, y
 }
 
 // ---- porches and what a house stands on ------------------------------------------------------------------
-// A column or a square post from y0 to y1, with a cap and a foot. A post has no back, which only its own house would see.
+// A column or a square post from y0 to y1, with a cap and a foot.
 function sdlPost(K: SdlKit, p: number, n: number, y0: number, y1: number, half = 0.13, round = false, c = SDL_WHITE, trim = true) {
   const r: SdlR = [p - half, p + half, n - half, n + half];
-  if (round) { const l: SdlLine = [[half, y0], [half * 0.84, y1]]; sdlTurn(K, p, n, l, 6, c, (_, o) => o > 0.9); sdlFine(K, () => sdlTurn(K, p, n, l, 6, c, (_, o) => o < 0.9)); } else sdlSlim(K, r, y0, y1, c, "f", "lr");
-  if (trim && half > 0.12) sdlFine(K, () => { sdlBox(K, sdlGrow(r, 0.07), y1 - 0.2, y1, c, "flr"); if (half > 0.18) sdlBox(K, sdlGrow(r, 0.07), y0, y0 + 0.24, c, "flr"); });
+  if (round) { const l: SdlLine = [[half, y0], [half * 0.84, y1]]; sdlTurn(K, p, n, l, 6, c, (_, o) => o > 0.9); sdlFine(K, () => sdlTurn(K, p, n, l, 6, c, (_, o) => o < 0.9)); } else sdlSlim(K, r, y0, y1, c, "f", "lrb");
+  if (trim && half > 0.12) sdlFine(K, () => { sdlBox(K, sdlGrow(r, 0.07), y1 - 0.2, y1, c); if (half > 0.18) sdlBox(K, sdlGrow(r, 0.07), y0, y0 + 0.24, c); });
 }
 // A rail along the front at n from p0 to p1, standing on y: sticks, crossed bars, boards or a modern one of wires.
 function sdlRailing(K: SdlKit, p0: number, p1: number, n: number, y: number, kind = K.rail, c = SDL_WHITE) {
   const F = K.F, l = p1 - p0, z = y + 0.92; if (l < 0.3) return;
-  if (kind === "boards") { sdlBox(K, [p0, p1, n, n + 0.1], y, z, K.wall, "f", "laps"); sdlFine(K, () => sdlBox(K, [p0, p1, n - 0.04, n + 0.12], z, z + 0.08, c, "ftb")); return; }
+  if (kind === "boards") { sdlBox(K, [p0, p1, n, n + 0.1], y, z, K.wall, "f", "laps"); sdlFine(K, () => { sdlBox(K, [p0, p1, n, n + 0.1], y, z, shade(K.wall, 0.9), "b", "laps"); sdlBox(K, [p0, p1, n - 0.04, n + 0.12], z, z + 0.08, c, "ftb"); }); return; }
   const b = kind === "wire" ? SDL_DARK : c; sdlBox(K, [p0, p1, n, n + 0.09], z - 0.1, z, b, "f");
   sdlFine(K, () => {
-    sdlBox(K, [p0, p1, n, n + 0.09], z - 0.1, z, b, "t");
+    sdlBox(K, [p0, p1, n, n + 0.09], z - 0.1, z, b, "tb");
     if (kind === "wire") { for (const v of [0.22, 0.5]) sbQ(F, p0, p1, -n - 0.01, y + v, y + v + 0.05, b); const m = Math.max(1, Math.round(l / 1.8)); for (let i = 0; i <= m; i++) { const p = p0 + (l - 0.07) * i / m; sbQ(F, p, p + 0.07, -n - 0.03, y, z - 0.1, b); } return; }
     sbQ(F, p0, p1, -n - 0.01, y + 0.1, y + 0.18, b); const m = Math.max(1, Math.round(l / (kind === "cross" ? 2.2 : 0.9))), q = l / m;
     if (kind === "cross") for (let i = 0; i < m; i++) for (const [u, v, o] of [[y + 0.18, z - 0.18, 0.02], [z - 0.18, y + 0.18, 0.035]]) sbSlope(F, [p0 + q * i, -n - o, u], [p0 + q * (i + 1), -n - o, v], [p0 + q * (i + 1), -n - o, v + 0.08], [p0 + q * i, -n - o, u + 0.08], [0, 1, 0], b);
     else for (let i = 0; i < m; i++) sbQ(F, p0 + q * (i + 0.5) - 0.04, p0 + q * (i + 0.5) + 0.04, -n - 0.02, y + 0.18, z - 0.1, b);
   });
 }
-// The short rail at a porch's end, from n0 back to n1 at p, looking out along p to the side `e` (-1 or 1).
-const sdlReturn = (K: SdlKit, p: number, e: number, n0: number, n1: number, y: number, c = K.rail === "boards" ? K.wall : SDL_WHITE) => sdlFine(K, () => { const F = K.F; sbWall(F, p, -n0, p, -n1, e, 0, y + (K.rail === "boards" ? 0 : 0.82), y + 0.92, c); if (K.rail !== "boards") sbWall(F, p, -n0, p, -n1, e, 0, y + 0.3, y + 0.4, c); });
+// The short rail at a porch's end, from n0 back to n1 at p, looking out along p to the side `e` (-1 or 1) and in to the porch.
+const sdlReturn = (K: SdlKit, p: number, e: number, n0: number, n1: number, y: number, c = K.rail === "boards" ? K.wall : SDL_WHITE) => sdlFine(K, () => { for (const k of [e, -e]) { const q = k === e ? p : p - e * 0.02, C = k === e ? c : shade(c, 0.9); sbWall(K.F, q, -n0, q, -n1, k, 0, y + (K.rail === "boards" ? 0 : 0.82), y + 0.92, C); if (K.rail !== "boards") sbWall(K.F, q, -n0, q, -n1, k, 0, y + 0.3, y + 0.4, C); } });
 // A row of `n` posts over p0..p1 at depth f, on y, and rails between them, but for the gap `gap`.
 function sdlPosts(K: SdlKit, p0: number, p1: number, f: number, y: number, top: number, n: number, o: { half?: number; round?: boolean; rail?: boolean; c?: number } = {}) {
   const h = o.half ?? 0.12; for (let i = 0; i < n; i++) sdlPost(K, p0 + h + (p1 - p0 - 2 * h) * i / (n - 1), f + h, y, top, h, o.round, o.c);
@@ -405,7 +406,7 @@ const SDL_SALTBOX: readonly SdlShape[] = [
   (K) => {   // the long slope towards the valley, over a porch, with a long low dormer in it
     const { a, b, m, n1 } = K, D = 2.1, f = 0.35, Y = sdlCellar(K, [a, b, f - 0.1, n1]), n = n1 - 2.5, T = Y + 7.1, k = (T - Y - 2.5) / (n - f), at = (x: number) => Y + 2.5 + k * (x - f); sdlFeet(K, ["arches", "posts", "squares"]);
     sdlRoom(K, [a, b, D, n1], Y, "p", [[D, at(D)], [n, T], [n1, Y + 5.1]], K.wall, { e: [D - f + 0.2, 0.35] }); sdlFloor(K, [a, b, f - 0.12, D], Y - 0.01, Y + 0.14);
-    sdlPosts(K, a, b, f, Y + 0.14, at(f), 5, { round: K.round }); sdlSlim(K, [a + 0.03, b - 0.03, f + 0.06, f + 0.18], Y + 2.3, Y + 2.52, K.trim, "f", "blr"); sdlCeil(K, a + 0.1, b - 0.1, f + 0.25, D, Y + 2.5);
+    sdlPosts(K, a, b, f, Y + 0.14, at(f), 5, { round: K.round }); sdlSlim(K, [a + 0.03, b - 0.03, f + 0.06, f + 0.18], Y + 2.3, Y + 2.52, K.trim, "f", "tblr"); sdlCeil(K, a + 0.1, b - 0.1, f + 0.25, D, Y + 2.5, true);
     sdlDormer(K, m, (b - a) * 0.3, 2.5, 5.3, at(2.5) + 0.1, at(2.5) + 1.75, "shed", K.wall, 4); sdlPorchDoor(K, D, m, Y + 0.12); sdlRow(K, a, m - 0.8, D, 2, Y + 0.85, Y + 2.2); sdlRow(K, m + 0.8, b, D, 2, Y + 0.85, Y + 2.2);
     sdlStack(K, b - 1.6, n - 0.1, T - 0.6, T + 1.5); sdlStack(K, a + 1.6, n - 0.1, T - 0.6, T + 1.5); sdlRest(K, a, b, D, Y, 1, 2);
   },
@@ -444,7 +445,7 @@ const SDL_TEMPLE: readonly SdlShape[] = [
   (K) => {   // a colonnade along the whole front under the roof's eaves, small windows in its frieze and a pediment in the middle
     const { a, b, m, n1 } = K, f = 0.35, D = 2.2, Y = sdlCellar(K, [a, b, f - 0.12, n1]), C = Y + 3.6, E = C + 0.95, r = 2.1, n = (f + n1) / 2, k = r / (n - f), N = K.w > 10.6 ? 6 : 4; sdlFeet(K, ["squares", "arches"]);
     sdlRoom(K, [a, b, D, n1], Y, "p", [[D, E + k * (D - f)], [n, E + r], [n1, E]], K.wall, { e: [D - f + 0.4, 0.35], boards: false }); sdlFloor(K, [a, b, f - 0.12, D], Y - 0.01, Y + 0.16); sdlSlim(K, [a, b, f + 0.02, f + 0.4], C, E, SDL_WHITE, "flr", "ub");
-    sdlPosts(K, a, b, f + 0.05, Y + 0.16, C, N, { half: 0.2, round: K.round }); sdlCeil(K, a + 0.1, b - 0.1, f + 0.42, D, C + 0.4);
+    sdlPosts(K, a, b, f + 0.05, Y + 0.16, C, N, { half: 0.2, round: K.round }); sdlCeil(K, a + 0.1, b - 0.1, f + 0.42, D, C + 0.4, true);
     const c = 1.7; sdlRoom(K, [m - c, m + c, f - 0.08, n], E - 0.02, "n", sdlPitch(m - c, m + c, E + 0.1, 1.05), SDL_WHITE, { parts: "f", skin: "plain", rows: 0, over: [0.2, 0], boards: false });
     for (let i = 0; i < N - 1; i++) { const p = a + (b - a) * (i + 0.5) / (N - 1); sdlFine(K, () => sdlWin(K, 0, f + 0.02, p - 0.42, p + 0.42, C + 0.26, C + 0.72)); if (Math.abs(p - m) > 0.9) sdlWin(K, 0, D, p - 0.46, p + 0.46, Y + 0.5, Y + 2.75, { shut: true }); }
     sdlPorchDoor(K, D, m, Y + 0.14); for (const p of [a + 0.7, b - 0.7]) sdlStack(K, p, n, E + r - 0.7, E + r + 1.3); sdlRest(K, a, b, D, Y, 1);
@@ -516,7 +517,7 @@ const SDL_DECKER: readonly SdlShape[] = [
   (K) => {   // three porches from end to end under a flat roof with a heavy cornice
     const { a, b, m, n1, P } = K, D = 2.1, f = 0.3, h = sdlDeckH(K), T = P + 3 * h; sdlFeet(K, ["squares", "arches", "posts"]); sdlBox(K, [a, b, D, n1], P, T, K.wall, "fblr", "laps");
     for (let i = 0; i < 3; i++) { sdlStorey(K, a, b, f, D, P + i * h, h, 4, { rail: i ? K.rail : "boards" }); for (const k of [-1, 1]) sdlWin(K, 0, D, m + k * (b - a) * 0.3 - 0.55, m + k * (b - a) * 0.3 + 0.55, P + i * h + 0.75, P + i * h + 2.2, {}); }
-    sdlSlim(K, [a - 0.3, b + 0.3, f - 0.35, n1 + 0.25], T, T + 0.4, K.trim, "ft", "lrbu", shade(K.roof, 0.9)); sdlSlim(K, [a - 0.1, b + 0.1, f - 0.1, D], T - 0.5, T - 0.01, SDL_WHITE, "f", "lr"); sdlFine(K, () => { for (let i = 0; i < 4; i++) { const p = a + 0.1 + (b - a - 0.4) * i / 3; sdlBox(K, [p, p + 0.2, f - 0.3, f - 0.1], T - 0.42, T - 0.01, K.trim, "flr"); } });
+    sdlSlim(K, [a - 0.3, b + 0.3, f - 0.35, n1 + 0.25], T, T + 0.4, K.trim, "ft", "lrbu", shade(K.roof, 0.9)); sdlSlim(K, [a - 0.1, b + 0.1, f - 0.1, D], T - 0.5, T - 0.01, SDL_WHITE, "f", "lr"); sdlFine(K, () => { sdlBox(K, [a - 0.1, b + 0.1, f - 0.1, f + 0.02], T - 0.5, T - 0.2, SDL_WHITE, "bu"); for (let i = 0; i < 4; i++) { const p = a + 0.1 + (b - a - 0.4) * i / 3; sdlBox(K, [p, p + 0.2, f - 0.3, f - 0.1], T - 0.42, T - 0.01, K.trim, "flr"); } });
     sdlBox(K, [m - 1.3, m + 1.3, f - 0.3, f - 0.05], T + 0.4, T + 1, K.trim, "fb"); sdlFine(K, () => sdlBox(K, [m - 1.3, m + 1.3, f - 0.3, f - 0.05], T + 0.4, T + 1, K.trim, "lrt")); sdlStack(K, a + 1.4, 5, T + 0.4, T + 1.9); sdlStack(K, b - 1.4, 5, T + 0.4, T + 1.9); sdlRest(K, a, b, D, P, 3);
   },
   (K) => {   // the porches in the middle between two bays that climb the whole front
@@ -545,7 +546,7 @@ const SDL_DECKER: readonly SdlShape[] = [
   (K) => {   // porches like a flight of steps, each shorter than the one below, under a roof with one slope
     const { a, b, n1, P } = K, D = 1.9, f = 0.3, h = sdlDeckH(K), q = (b - a) / 3, x = a + q * 0.9, y = P + 3 * h; sdlFeet(K, ["lights", "posts"]);
     sdlRoom(K, [a, b, D, n1], P, "n", [[a, y - 2.2], [b - 1.8, y + 1.5], [b, y + 0.2]], K.wall, { over: [0.55, 0.3] });
-    for (let i = 0; i < 3; i++) { const p = a + q * i * 0.95; sdlStorey(K, p, b, f, D, P + i * h, h, 4 - i, { door: b - 1.2 }); if (i < 2) sdlRow(K, p + 0.3, b - 2.1, D, 2 - i, P + i * h + 0.8, P + i * h + 2.2, 0.55, {}); }
+    for (let i = 0; i < 3; i++) { const p = a + q * i * 0.95; sdlStorey(K, p, b, f, D, P + i * h, h, 4 - i, { door: b - 1.2 }); if (i < 2) sdlSlim(K, [p, p + q * 0.95, f, D], P + (i + 1) * h - 0.2, P + (i + 1) * h + 0.04, SDL_WHITE, "ft", "l", 0x8f8b80); if (i < 2) sdlRow(K, p + 0.3, b - 2.1, D, 2 - i, P + i * h + 0.8, P + i * h + 2.2, 0.55, {}); }
     sdlSlab(K, [[a + q * 1.9 - 0.25, f - 0.15, P + 3 * h - 0.05], [b + 0.25, f - 0.15, P + 3 * h - 0.05], [b + 0.25, D, P + 3 * h + 0.35], [a + q * 1.9 - 0.25, D, P + 3 * h + 0.35]], 0.16, K.roof, "0", "13"); sdlWin(K, 0, D, x + q * 0.5, x + q * 0.5 + 0.9, y - 1.9, y - 0.8); sdlWin(K, 0, D, a + 0.7, a + 1.6, y - h * 2 + 0.75, y - h * 2 + 1.9);
     sdlStack(K, b - 2.8, 5.5, y, y + 2.8); sdlRest(K, a, b, D, P, 1, 2); sdlBack(K, b - 3, b - 0.6, 1, y - h + 0.8);
   },
@@ -576,7 +577,7 @@ const SDL_JOINED: readonly SdlShape[] = [
   (K) => {   // the barn long and tall across the back, the house's gable before one end of it and a porch before the other
     const { a, b, n1 } = K, q = b - (b - a) * 0.42, G = 0.45, D = 4.1, Y = sdlCellar(K, [a, b, 0.35, n1]), T = Y + 4.5, E = Y + 3.2, c = (q + b) / 2, r = (b - q) * 0.62, f = 1.7; sdlFeet(K, ["posts", "squares"]);
     sdlRoom(K, [a, b, D, n1], Y, "p", sdlPitch(D, n1, T, 2.5), K.barn); sdlRoom(K, [q, b - 0.2, G, D + 1.4], Y, "n", sdlPitch(q, b - 0.2, E, r), K.wall, { parts: "flr", over: [0.35, 0] }); const y = Y + 2.5, F = K.F;
-    sdlSlab(K, [[a - 0.1, f - 0.2, y], [q, f - 0.2, y], [q, D, y + 0.9], [a - 0.1, D, y + 0.9]], 0.16, K.roof, "0", "3"); sdlFloor(K, [a, q, f - 0.1, D], Y - 0.01, Y + 0.12); sdlPosts(K, a, q, f, Y + 0.12, y + 0.05, 4); sdlCeil(K, a + 0.1, q - 0.05, f + 0.25, D, y); sdlPorchDoor(K, D, q - 1, Y + 0.1); sdlRow(K, a + 0.2, q - 1.8, D, 2, Y + 0.8, Y + 2.1, 0.5, {});
+    sdlSlab(K, [[a - 0.1, f - 0.2, y], [q, f - 0.2, y], [q, D, y + 0.9], [a - 0.1, D, y + 0.9]], 0.16, K.roof, "0", "3"); sdlFloor(K, [a, q, f - 0.1, D], Y - 0.01, Y + 0.12); sdlPosts(K, a, q, f, Y + 0.12, y + 0.05, 4); sdlCeil(K, a + 0.1, q - 0.05, f + 0.25, D, y, true); sdlPorchDoor(K, D, q - 1, Y + 0.1); sdlRow(K, a + 0.2, q - 1.8, D, 2, Y + 0.8, Y + 2.1, 0.5, {});
     sdlRow(K, a, q, D, 3, T - 1, T - 0.25, 0.42, {}); sdlRow(K, q + 0.05, b - 0.25, G, 2, Y + 0.75, Y + 2.2, 0.42); sdlWin(K, 0, G, c - 0.52, c + 0.32, E + 0.2, E + 1.5); 
     sdlCupola(K, a + (b - a) * 0.3, (D + n1) / 2, T + 2.55, 0.6, 1.05, "hip", { wall: SDL_WHITE }); sdlStack(K, q + 0.75, 3.4, E + 0.4, E + r + 1.5); sdlRest(K, a, b, D, Y, 1); sdlBack(K, a, b, 3, T - 1.05, 0.8);
   },
@@ -601,7 +602,7 @@ const SDL_GAMBREL: readonly SdlShape[] = [
   (K) => {   // the gambrel's own front to the valley, its rooms over a deep porch
     const { a, b, m, n1 } = K, f = 0.45, D = 2.3, Y = sdlCellar(K, [a, b, f - 0.1, n1]), E = Y + 2.75, r = 5, w = b - a; sdlFeet(K, ["piers"]);
     sdlRoom(K, [a, b, D, n1], Y, "n", sdlGambrel(a, b, E, r, 0.3), K.wall, { fore: D - f - 0.1, over: [0.45, 0.3], gable: sdlShingle(K) }); sdlFloor(K, [a, b, f - 0.12, D], Y - 0.01, Y + 0.14); sdlSlim(K, [a, b, f, f + 0.35], E - 0.36, E, SDL_WHITE, "flr", "ub"); sdlCeil(K, a + 0.1, b - 0.1, f + 0.36, D, E - 0.05);
-    for (const p of [a + 0.4, m - w * 0.17, m + w * 0.17, b - 0.4]) { sdlBox(K, [p - 0.34, p + 0.34, f - 0.08, f + 0.6], Y + 0.14, Y + 1.15, K.field, "f", "stone"); sdlFine(K, () => sdlBox(K, [p - 0.34, p + 0.34, f - 0.08, f + 0.6], Y + 0.14, Y + 1.15, K.field, "lrt")); sdlPost(K, p, f + 0.24, Y + 1.15, E - 0.36, 0.17); }
+    for (const p of [a + 0.4, m - w * 0.17, m + w * 0.17, b - 0.4]) { sdlBox(K, [p - 0.34, p + 0.34, f - 0.08, f + 0.6], Y + 0.14, Y + 1.15, K.field, "f", "stone"); sdlFine(K, () => sdlBox(K, [p - 0.34, p + 0.34, f - 0.08, f + 0.6], Y + 0.14, Y + 1.15, K.field, "lrtb")); sdlPost(K, p, f + 0.24, Y + 1.15, E - 0.36, 0.17); }
     sdlRow(K, m - w * 0.33, m + w * 0.33, f + 0.1, 3, E + 0.75, E + 2.3, 0.45, { shut: true }); sdlFine(K, () => sbQ(sdlSide(K, 0, f + 0.1), a + w * 0.16, b - w * 0.16, 0.03, E + r * 0.68 - 0.3, E + r * 0.68 - 0.06, SDL_WHITE)); sdlWin(K, 0, f + 0.1, m - 0.6, m + 0.6, E + 3.65, E + 4.45, { arch: true, panes: 3 });
     sdlPorchDoor(K, D, m, Y + 0.12); sdlRow(K, a, m - 0.8, D, 1, Y + 0.7, Y + 2.2, 0.8, { panes: 4 }); sdlRow(K, m + 0.8, b, D, 1, Y + 0.7, Y + 2.2, 0.8, { panes: 4 }); sdlStack(K, b - 2, 5.6, E + 3.2, E + r + 1.2, K.field, 0.5); sdlRest(K, a, b, D, Y, 1, 1); sdlBack(K, m - 2.2, m + 2.2, 2, E + 0.8);
   },
@@ -628,7 +629,7 @@ const SDL_GAMBREL: readonly SdlShape[] = [
   (K) => {   // two gambrels side by side with a great chimney of fieldstone between them
     const { a, b, m, n1 } = K, G = 0.6, D = 1.3, Y = sdlCellar(K, [a, b, 0.45, n1]), E = Y + 2.8, c = 0.62, S = sdlShingle(K); sdlFeet(K, ["piers"]);
     for (const [p0, p1, n, r, i] of [[a, m - 0.02, G, 4.3, 0], [m + 0.02, b, D, 3.7, 1]] as const) { const k = E - i * 0.2, x = (p0 + p1) / 2 + (i ? 0.2 : -0.2); sdlRoom(K, [p0, p1, n, n1 - 0.03 * i], Y, "n", sdlGambrel(p0, p1, k, r, 0.3), i ? S : K.wall, { e: i ? [0, 0.35] : [0.35, 0], gable: i ? undefined : S, over: [0.4, 0.3], boards: !i }); sdlRow(K, x - 1.5, x + 1.5, n, 2, k + 0.6, k + 2, 0.42, { shut: !i }); sdlWin(K, 0, n, x - 0.4, x + 0.4, k + r * 0.68 + 0.1, k + r * 0.68 + 0.85, { arch: true }); sdlWin(K, 0, n, x - 1.15, x + 1.15, Y + 0.6, Y + 2.25, { panes: 5 }); }
-    sdlBox(K, [m - c, m + c, 0.32, D + 0.6], K.P, E + 1.2, K.field, "flr", "stone"); sdlFrust(K, [m - c, m + c, 0.32, D + 0.6], E + 1.2, [m - 0.42, m + 0.42, 0.5, D + 0.4], E + 2, K.field); sdlBox(K, [m - 0.42, m + 0.42, 0.5, D + 0.4], E + 2, E + 5.6, K.field, "fblrt", "stone", SDL_DARK); sdlRest(K, a, b, D, Y, 1, 1); sdlBack(K, a, b, 2, E + 0.7);
+    sdlBox(K, [m - c, m + c, 0.32, D + 0.6], K.P, E + 1.2, K.field, "flr", "stone"); sdlFine(K, () => sdlBox(K, [m - c, m + c, 0.32, D + 0.6], E, E + 1.2, K.field, "b", "stone")); sdlFrust(K, [m - c, m + c, 0.32, D + 0.6], E + 1.2, [m - 0.42, m + 0.42, 0.5, D + 0.4], E + 2, K.field); sdlBox(K, [m - 0.42, m + 0.42, 0.5, D + 0.4], E + 2, E + 5.6, K.field, "fblrt", "stone", SDL_DARK); sdlRest(K, a, b, D, Y, 1, 1); sdlBack(K, a, b, 2, E + 0.7);
   },
 ];
 
@@ -641,6 +642,7 @@ const SDL_ROUND: readonly SdlShape[] = [
     sdlTurn(K, m, n, [[r, Y - 0.02], [r, E]], N, K.wall); sdlTurnRoof(K, m, n, r, [[r + 0.5, E], [0.9, E + 1.9]], 0.28, N);
     const near = (_: number, o: number) => o > -0.5; sdlTurnRoof(K, m, n, r, [[R + 0.12, y], [r + 0.02, y + 0.75]], 0.2, N, near, shade(K.roof, 1.1));
     const at = (i: number, q: number): [number, number] => { const t = Math.PI / 2 + (i - 0.5) / N * Math.PI * 2, u = q / Math.cos(Math.PI / N); return [m + Math.cos(t) * u, n - Math.sin(t) * u]; }; sdlTurn(K, m, n, [[R, Y - 0.01], [R, Y + 0.14]], N, 0xc9c4b6, near); sdlFine(K, () => sdlTurn(K, m, n, [[R, Y + 0.14], [r, Y + 0.15]], N, 0x8f8b80, near)); for (let i = -2; i < 4; i++) sdlPost(K, ...at(i, R - 0.15), Y + 0.14, y, 0.12, false);
+    sdlFine(K, () => { for (const [i, k] of [[-2, 1], [3, -1]]) { const [p, q] = at(i, r - 0.03), [u, v] = at(i, R + 0.12), t = Math.PI / 2 + (i - 0.5) / N * Math.PI * 2; sbSlope(K.F, [p, -q, y - 0.02], [u, -v, y], [u, -v, y + 0.2], [p, -q, y + 0.97], [Math.sin(t) * k, -Math.cos(t) * k, 0], shade(K.trim, 0.85)); } });   // (the two ends of its roof)
     sdlRailing(K, m - R * k + 0.2, m + R * k - 0.2, n - R + 0.1, Y + 0.14); for (let i = -2; i <= 2; i++) for (let j = 0; j < 2; j++) { if (!i && !j) continue; const f = () => sdlTurnWin(K, m, n, r, N, i, Y + j * h + 0.75, Y + j * h + 2.2, 0.44); if (Math.abs(i) > 1) sdlFine(K, f); else f(); } sdlPorchDoor(K, n - r, m, Y + 0.14);
     sdlCupola(K, m, n, E + 1.85, 0.95, 1.35, "hip", { N: 6, foot: 0.1 }); sdlStack(K, m + r * 0.62, n + 0.5, E + 0.5, E + 2.6); sdlPassage(K, n + r * 0.6); sdlFine(K, () => { for (const i of [3, 4, 5]) sdlTurnWin(K, m, n, r, N, i, Y + h + 0.75, Y + h + 2.2, 0.44, 1); });
   },

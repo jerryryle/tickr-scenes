@@ -192,7 +192,7 @@ export function chkPanes(K: ChkKit, fr: string, t0: number, t1: number, y0: numb
 }
 export const chkRep = (k: string, n: number, gap = ".") => Array.from({ length: Math.max(1, n) }, () => k).join(gap);   // `n` windows with a blank bay between them
 export const chkTile = (k: ChkSkin) => (k === "brick" ? FACADE.VICT_PLAIN : k === "stone" ? sbVar(FACADE.VICT_PLAIN, 2) : -1);
-export interface ChkSpec { k?: ChkSkin; fr?: string; sd?: string; bk?: string; parts?: string; top?: number; trim?: number; bare?: boolean; rows?: number; band?: boolean; lip?: number }
+export interface ChkSpec { k?: ChkSkin; fr?: string; sd?: string; bk?: string; parts?: string; top?: number; trim?: number; bare?: boolean; rows?: number; band?: boolean; lip?: number; by?: number }   // (`by` is how far inside the lot an end wall may stand and still count as its end: 0.3 m if not given)
 // A solid with walls: its front's windows by `fr`, those of an end on a street by `sd` (left out, a sash a bay), and small ones on an end over a gap and on its back. `rows` storeys share the letters, each
 // column of theirs one tiled strip. `band` puts a stone course on every floor line.
 export function chkMass(K: ChkKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c: number, o: ChkSpec = {}) {
@@ -213,7 +213,7 @@ export function chkMass(K: ChkKit, p0: number, p1: number, n0: number, n1: numbe
     if (!o.bare && (k === "lap" || k === "batten" || k === "shingle") && tall) chkFine(K, () => { for (const [t0, t1] of [[p0 + 0.01, p0 + 0.15], [p1 - 0.15, p1 - 0.01]]) if (!holes.some((h) => h.a - 0.2 < t1 && h.z + 0.2 > t0)) sbQ(F, t0, t1, -ns + 0.036, y0, y1, o.trim ?? K.trim); });
   }
   for (const e of [0, 1] as const) if (parts.includes(e ? "r" : "l")) {
-    const S = chkEnd(K, e), q = e ? p1 : p0, x = q + chkInset(K, e ? "r" : "l", q, n0, n1, y0, y1), at = e ? x - K.w : -x, edge = e ? p1 > K.z - 0.3 : p0 < K.a + 0.3, fl = K.ends[e], party = edge && fl === "party", len = n1 - n0;
+    const S = chkEnd(K, e), q = e ? p1 : p0, x = q + chkInset(K, e ? "r" : "l", q, n0, n1, y0, y1), at = e ? x - K.w : -x, by = o.by ?? 0.3, edge = e ? p1 > K.z - by : p0 < K.a + by, fl = K.ends[e], party = edge && fl === "party", len = n1 - n0;
     const fr = !edge ? "." : fl === "street" ? o.sd ?? (tall ? chkRep("w", sbRound(len / 3.6, 1, 4)) : ".") : !party && tall && len > 4 ? ".w.w." : ".";
     sbWall(S, n0, at, n1, at, 0, 1, y0, y1, shade(c, 0.95), tile, 0, tu(len), 0, tv); const all = fr === "." ? [] : fl === "street" ? set(S, at, fr, n0, n1, false, false) : []; if (fl !== "street" && fr !== ".") chkFine(K, () => all.push(...set(S, at, fr, n0, n1, false, true)));
     if (!party && !o.bare) chkClad(K, S, n0, n1, y0, y1, at, shade(c, 0.95), k, all); if (o.band && fl === "street" && edge) for (let r = 1; r <= rows; r++) sbQ(S, n0, n1, at + 0.055, y0 + H * r - 0.12, y0 + H * r + 0.12, o.trim ?? K.trim);
@@ -258,9 +258,9 @@ export function chkGround(K: ChkKit, p0: number, p1: number, n: number, yh: numb
 
 
 // ---- roofs -------------------------------------------------------------------------------------------
-export interface ChkLid { fo?: number; bo?: number; e0?: number; e1?: number; th?: number; c?: number; edge?: number; end?: number | null; back?: boolean; k?: ChkSkin; wins?: ChkPane[]; riser?: number; glass?: boolean; lines?: "seam" | "rows" | "none"; patch?: number; trim?: number; base?: number }
+export interface ChkLid { fo?: number; bo?: number; e0?: number; e1?: number; th?: number; c?: number; edge?: number; end?: number | null; back?: boolean; k?: ChkSkin; wins?: ChkPane[]; riser?: number; glass?: boolean; lines?: "seam" | "rows" | "none"; patch?: number; trim?: number; base?: number; sides?: boolean }
 // A roof whose profile is the points `line` ([x, the wall's top there]), drawn out from l0 to l1: along the depth ("N": x is p) or along the street ("P": x is n). A step straight up in the line is a wall, or glass (`glass`).
-// Its end walls reach down to `base`, or to its lower eave.
+// Its end walls reach down to `base`, or to its lower eave, and a wall closes the side whose eave stands above that, unless `sides` is false.
 // Its slopes run on past the line's two ends by e0 and e1, and past l0 and l1 by `fo` and `bo`. Its two ends are walls of colour `end` (null: open), with windows `wins` in the front one.
 export function chkRoof(K: ChkKit, ax: "N" | "P", line: ChkLine, l0: number, l1: number, o: ChkLid = {}) {
   const c = o.c ?? K.roof, edge = o.edge ?? K.trim, th = o.th ?? 0.18, P = (x: number, l: number, y: number): ChkPt => (ax === "N" ? [x, l, y] : [l, x, y]), m = line.length - 1, yb = o.base ?? Math.min(line[0][1], line[m][1]), L = line.map((q) => [q[0], q[1]] as [number, number]), front = ax === "N";
@@ -288,6 +288,7 @@ export function chkRoof(K: ChkKit, ax: "N" | "P", line: ChkLine, l0: number, l1:
   for (const [i, k] of [[0, -1], [m, 1]]) if (Math.abs(line[i][0] - line[i ? i - 1 : 1][0]) > 0.02) { const [x, y] = L[i], strip = () => chkQuad(K, P(x, f, y), P(x, g, y), P(x, g, y + th), P(x, f, y + th), P(k, 0, 0), shade(edge, 0.96)); if (front) chkFine(K, strip); else strip();
     const foot = line[i][1] - 0.02; if (front && y - foot > 0.04) chkFine(K, () => { const q = x + chkInset(K, k < 0 ? "l" : "r", x, l0 + 0.02, l1 - 0.02, foot, y); chkQuad(K, P(q, l0 + 0.02, foot), P(q, l1 - 0.02, foot), P(q, l1 - 0.02, y), P(q, l0 + 0.02, y), P(k, 0, 0), K.wall); }); }   // A steep eave held in at a party side starts above the wall's top, and wall closes the gap.
   if (o.end === null) return; const end = o.end ?? K.wall;
+  if (o.sides !== false) for (const [i, k] of [[0, -1], [m, 1]]) { const x = line[i][0] - k * 0.04, y = line[i][1]; if (y - yb > 0.06 && (front || k < 0 || o.back !== false)) chkQuad(K, P(x, l0, yb), P(x, l1, yb), P(x, l1, y), P(x, l0, y), P(k, 0, 0), shade(end, 0.95)); }
   for (const [l, k, q] of [[l0, front ? "f" : "l", -1], [l1, front ? "b" : "r", 1]] as const) {
     if (q > 0 && front && o.back === false) continue; const hi = Math.max(...line.map((v) => v[1])), at = l + chkInset(K, k, l, line[0][0], line[m][0], front ? yb : yb, hi), col = shade(end, front && q < 0 ? 1 : 0.95);
     for (let i = 0; i < m; i++) { const [x0, y0] = line[i], [x1, y1] = line[i + 1]; if (x1 - x0 < 0.02) continue; if (y0 - yb > 0.01) chkTri(K, P(x0, at, yb), P(x0, at, y0), P(x1, at, y1), P(0, q, 0), col); if (y1 - yb > 0.01) chkTri(K, P(x0, at, yb), P(x1, at, yb), P(x1, at, y1), P(0, q, 0), col); }
@@ -324,18 +325,18 @@ export function chkHip(K: ChkKit, R: ChkQuadR, y: number, rise: number, e: numbe
 }
 
 // ---- posts, porches, chimneys and turrets ----------------------------------------------------------------
-// A square timber between two points. A thin one has no back.
-export function chkBar(K: ChkKit, P: ChkPt, Q: ChkPt, th: number, c: number) {
+// A square timber between two points. A thin one has no back, unless it is `full`.
+export function chkBar(K: ChkKit, P: ChkPt, Q: ChkPt, th: number, c: number, full = false) {
   const v = [Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]], l = Math.hypot(v[0], v[1], v[2]) || 1, e = v.map((q) => q / l), ref = Math.abs(e[1]) > 0.8 ? [1, 0, 0] : [0, 1, 0], x = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   let u = x(e, ref); const m = Math.hypot(u[0], u[1], u[2]); u = u.map((q) => q / m); const w = x(e, u), at = (A: ChkPt, i: number, j: number): ChkPt => [0, 1, 2].map((k) => A[k] + (u[k] * i + w[k] * j) * th / 2) as unknown as ChkPt, C = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-  for (let i = 0; i < 4; i++) { const [a, b] = C[i], [d, f] = C[(i + 1) % 4], h = [0, 1, 2].map((k) => u[k] * (a + d) + w[k] * (b + f)) as unknown as ChkPt; if (th < 0.2 && h[1] > 1.2) continue; chkQuad(K, at(P, a, b), at(Q, a, b), at(Q, d, f), at(P, d, f), h, shade(c, 0.88 + 0.06 * i)); }
+  for (let i = 0; i < 4; i++) { const [a, b] = C[i], [d, f] = C[(i + 1) % 4], h = [0, 1, 2].map((k) => u[k] * (a + d) + w[k] * (b + f)) as unknown as ChkPt; if (th < 0.2 && h[1] > 1.2 && !full) continue; chkQuad(K, at(P, a, b), at(Q, a, b), at(Q, d, f), at(P, d, f), h, shade(c, 0.88 + 0.06 * i)); }
 }
 // Upright posts, clear of the way to the door: one that would stand in it moves to its edge.
 export function chkPostsAt(K: ChkKit, ps: readonly number[], th: number, y0: number): number[] {
   const out: number[] = []; for (const q of ps) { let p = Math.max(th / 2 + 0.03, Math.min(K.w - th / 2 - 0.03, q)); const g = K.lane + 0.14 + th / 2; if (y0 < K.ky && Math.abs(p - K.pd) < g) p = p < K.pd ? K.pd - g : K.pd + g; if (p > th / 2 + 0.02 && p < K.w - th / 2 - 0.02 && !out.some((v) => Math.abs(v - p) < 0.6)) out.push(p); } return out;
 }
 export function chkPost(K: ChkKit, p: number, n: number, y0: number, y1: number, th: number, c: number, turned = false) {
-  chkBox(K, p - th / 2, p + th / 2, n, n + th, y0, y1, c, th > 0.24 ? "flr" : "f"); chkFine(K, () => { chkBox(K, p - th / 2, p + th / 2, n, n + th, y0, y1, c, th > 0.24 ? "b" : "lr"); if (turned) chkBox(K, p - th / 2 - 0.045, p + th / 2 + 0.045, n - 0.045, n + th + 0.045, y0, y0 + 0.75, shade(c, 0.94), "flr"); });
+  chkBox(K, p - th / 2, p + th / 2, n, n + th, y0, y1, c, th > 0.24 ? "flr" : "f"); chkFine(K, () => { chkBox(K, p - th / 2, p + th / 2, n, n + th, y0, y1, c, th > 0.24 ? "b" : "lr"); if (turned) chkBox(K, p - th / 2 - 0.045, p + th / 2 + 0.045, n - 0.045, n + th + 0.045, y0, y0 + 0.75, shade(c, 0.94), "fblr"); });
 }
 // A rail with its balusters at n, over p0..p1. Its top bar stays from afar. `x` crosses it with braces in place of balusters.
 export function chkRail(K: ChkKit, p0: number, p1: number, n: number, y: number, c: number, x = false) {
@@ -361,11 +362,11 @@ export function chkPorch(K: ChkKit, o: ChkPorchSpec) {
   const y = Math.max(o.y ?? K.ky, o.up === undefined ? K.ky - 0.01 : 0), y2 = o.y2 ?? y + 0.62, t = 0.16, no = chkOut(K, y, o.no), nw = o.nw, c = o.c ?? K.post, roof = o.roof ?? K.roof, th = o.fat ?? 0.17, deep = nw - no > 0.95, foot = o.up ?? (K.open && K.sill > SB_G + 0.05 ? K.sill : SB_G);
   const W = [o.wrap && K.a > 1 && o.p0 <= K.a + 0.05, o.wrap && K.w - K.z > 1 && o.p1 >= K.z - 0.05], q0 = chkLo(K, o.p0, y, no), q1 = chkHi(K, o.p1, y, no), p0 = W[0] ? 0.08 : q0 + chkInset(K, "l", q0, no, nw, y + t + 0.01, y2), p1 = W[1] ? K.w - 0.08 : q1 + chkInset(K, "r", q1, no, nw, y + t + 0.01, y2), i0 = W[0] ? K.a : p0, i1 = W[1] ? K.z : p1, nb = Math.min(K.d - 2.5, nw + 6.5);
   const rows: [number, number][] = o.bent ? [[0, y + t], [0.14, y + t + (y2 - y - t) * 0.5], [0.45, y + t + (y2 - y - t) * 0.86], [1, y2]] : [[0, y + t], [1, y2]];
-  for (let i = 1; i < rows.length; i++) { const [u, a] = rows[i - 1], [v, z] = rows[i], P0 = (q: number) => p0 + (i0 - p0) * q, P1 = (q: number) => p1 + (i1 - p1) * q, Q = (q: number) => no + (nw - no) * q, col = shade(roof, 1.04 - 0.05 * i);
-    chkQuad(K, [P0(u), Q(u), a], [P1(u), Q(u), a], [P1(v), Q(v), z], [P0(v), Q(v), z], [0, -1, 1], col); if (W[0]) chkQuad(K, [P0(u), Q(u), a], [P0(u), nb, a], [P0(v), nb, z], [P0(v), Q(v), z], [-1, 0, 1], shade(col, 0.96)); if (W[1]) chkQuad(K, [P1(u), Q(u), a], [P1(u), nb, a], [P1(v), nb, z], [P1(v), Q(v), z], [1, 0, 1], shade(col, 0.96));
+  const beam = c === K.post ? K.trim : c; for (let i = 1; i < rows.length; i++) { const [u, a] = rows[i - 1], [v, z] = rows[i], P0 = (q: number) => p0 + (i0 - p0) * q, P1 = (q: number) => p1 + (i1 - p1) * q, Q = (q: number) => no + (nw - no) * q, col = shade(roof, 1.04 - 0.05 * i);
+    chkQuad(K, [P0(u), Q(u), a], [P1(u), Q(u), a], [P1(v), Q(v), z], [P0(v), Q(v), z], [0, -1, 1], col); for (const [w, P] of [[W[0], P0], [W[1], P1]] as const) if (w) chkQuad(K, [P(u), nb, y + t], [P(v), nb, y + t], [P(v), nb, z], [P(u), nb, a], [0, 1, 0], beam); if (W[0]) chkQuad(K, [P0(u), Q(u), a], [P0(u), nb, a], [P0(v), nb, z], [P0(v), Q(v), z], [-1, 0, 1], shade(col, 0.96)); if (W[1]) chkQuad(K, [P1(u), Q(u), a], [P1(u), nb, a], [P1(v), nb, z], [P1(v), Q(v), z], [1, 0, 1], shade(col, 0.96));
     for (const [e, w] of [[p0, W[0]], [p1, W[1]]] as const) if (!w) chkQuad(K, [e, Q(u), y + t], [e, Q(u), a], [e, Q(v), z], [e, Q(v), y + t], [e === p0 ? -1 : 1, 0, 0], shade(roof, 0.86)); }
   chkFine(K, () => { const n = sbRound((p1 - p0) / (K.big ? 2.4 : 1.35), 2, 10); for (let i = 1; i < n; i++) { const p = p0 + (p1 - p0) * i / n; if (p < i0 || p > i1) continue; const [u, a] = rows[rows.length - 2], q = no + (nw - no) * u; chkQuad(K, [p - 0.035, q + 0.02, a + 0.03], [p + 0.035, q + 0.02, a + 0.03], [p + 0.035, nw, y2 + 0.024], [p - 0.035, nw, y2 + 0.024], [0, -1, 1], shade(roof, 0.8)); } });
-  const beam = c === K.post ? K.trim : c; chkBox(K, p0, p1, no, nw, y, y + t, beam, `f${W[0] ? "" : "l"}${W[1] ? "" : "r"}`); if (o.lit !== false) chkGlow(K, p0 + 0.04, p1 - 0.04, no + 0.04, nw, y + 0.012); for (const [w, a, z, k] of [[W[0], p0, i0, "l"], [W[1], i1, p1, "r"]] as const) if (w) { chkBox(K, a, z, nw, nb, y, y + t, beam, k + "b"); chkGlow(K, k === "l" ? a + 0.04 : a, k === "l" ? z : z - 0.04, nw, nb, y + 0.012); }
+  chkBox(K, p0, p1, no, nw, y, y + t, beam, `f${W[0] ? "" : "l"}${W[1] ? "" : "r"}`); if (o.lit !== false) chkGlow(K, p0 + 0.04, p1 - 0.04, no + 0.04, nw, y + 0.012); for (const [w, a, z, k] of [[W[0], p0, i0, "l"], [W[1], i1, p1, "r"]] as const) if (w) { chkBox(K, a, z, nw, nb, y, y + t, beam, k + "b"); chkGlow(K, k === "l" ? a + 0.04 : a, k === "l" ? z : z - 0.04, nw, nb, y + 0.012); }
   const m = o.posts ?? sbRound((p1 - p0) / 2.6, 1, 9), at = Math.max(no + 0.08, -K.room, K.open && o.up === undefined ? 0.03 : -9), ps = chkPostsAt(K, Array.from({ length: m + 1 }, (_, i) => p0 + th / 2 + 0.06 + (p1 - p0 - th - 0.12) * i / m), th, foot);
   if (deep) {
     for (const p of ps) { chkPost(K, p, at, foot, y, th, c, o.turned); chkKnees(K, p, at + th * 0.4, y, 0.55, c, p0, p1); } if (o.rail) chkRails(K, p0 + th, p1 - th, at + th / 2 - 0.035, foot + 0.02, c, o.rail === "x");
@@ -385,9 +386,10 @@ export function chkStack(K: ChkKit, p0: number, p1: number, n0: number, n1: numb
   chkFine(K, () => { chkBox(K, p0 - 0.1, p1 + 0.1, chkOut(K, y1, n0 - 0.1), n1 + 0.1, y1, y1 + 0.2, o.cap ?? shade(c, 1.2), "lr"); for (let y = y1 - 0.42, i = 0; y > y0 + 0.3 && i < (K.many ? 1 : 2); y -= 0.95, i++) { sbQ(K.F, p0 + 0.03, p1 - 0.03, -n0 + 0.012, y, y + 0.22, shade(c, i % 2 ? 1.16 : 0.84)); } const m = K.big || K.many ? 1 : o.pots ?? 1; for (let i = 0; i < m; i++) { const [x, z] = sbPt(K.F, p0 + (p1 - p0) * (i + 0.5) / m, -(n0 + n1) / 2); K.s.tubeSeg(x, y1 + 0.42, z, 0.14, 0.46, 0x8a4a34, 4); } });
 }
 export function chkPipe(K: ChkKit, p: number, n: number, y0: number, y1: number, r = 0.12) { const [x, z] = sbPt(K.F, p, -n); K.s.tubeSeg(x, (y0 + y1) / 2, z, r, y1 - y0, 0x5a5650, 5); chkFine(K, () => K.s.cone(x, y1 + 0.16, z, r * 2.3, 0.22, 0x6a5a4c, 5)); chkTop(K, y1); }
-// A many-sided tower or tank, r to its corners, one face to the front. `wins` are the heights [foot, head] of windows on its front faces, and `half` leaves out the sides within the house.
-export function chkDrum(K: ChkKit, p: number, n: number, r: number, y0: number, y1: number, c: number, o: { sides?: number; wins?: readonly (readonly [number, number])[]; r1?: number; hoops?: number; trim?: number; half?: boolean; every?: boolean } = {}) {
+// A many-sided tower or tank, r to its corners, one face to the front. `wins` are the heights [foot, head] of windows on its front faces, and `half` leaves out the sides within the house, which one plain wall closes from the height `shut` up. `under` is the colour of its underside where that shows.
+export function chkDrum(K: ChkKit, p: number, n: number, r: number, y0: number, y1: number, c: number, o: { sides?: number; wins?: readonly (readonly [number, number])[]; r1?: number; hoops?: number; trim?: number; half?: boolean; shut?: number; under?: number; every?: boolean } = {}) {
   const m = o.sides ?? 8, r1 = o.r1 ?? r, at = (i: number, q = 0, k = 0): ChkPt => { const f = (i + 0.5) / m * Math.PI * 2, R = r + (r1 - r) * k; return [p + Math.sin(f) * (R + q), n - Math.cos(f) * (R + q), y0 + (y1 - y0) * k]; }; chkTop(K, y1);
+  if (o.under !== undefined) for (let i = 1; i < m - 1; i++) chkTri(K, at(0), at(i), at(i + 1), [0, 0, -1], o.under); if (o.shut !== undefined) { let i = 0; while (Math.cos((i + 1) / m * Math.PI * 2) >= -0.3) i++; const A = at(-i - 1, 0, 1), B = at(i, 0, 1); chkQuad(K, [A[0], A[1], o.shut], [B[0], B[1], o.shut], B, A, [0, 1, 0], shade(c, 0.88)); }
   for (let i = 0; i < m; i++) { const f = i / m * Math.PI * 2, h: ChkPt = [Math.sin(f), -Math.cos(f), 0], face = -h[1]; if (o.half && face < -0.3) continue; const A = at(i - 1), B = at(i), C = at(i, 0, 1), D = at(i - 1, 0, 1), col = shade(c, 0.9 + 0.12 * Math.max(0, face)); chkQuad(K, A, B, C, D, h, col);
     if (o.hoops && face > -0.8) chkFine(K, () => { for (let j = 1; j <= o.hoops!; j++) { const k = j / (o.hoops! + 1), e = 0.045 / (y1 - y0), q = 0.02; const P = (s: number, t: number): ChkPt => { const v = at(s, q, t); return v; }; chkQuad(K, P(i - 1, k - e), P(i, k - e), P(i, k + e), P(i - 1, k + e), h, 0x4a3a30); } });
     for (const [u, v] of o.wins ?? []) if (face > (o.every ? -0.2 : 0.4)) { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), G: SbFace = { ...K.F, a: K.F.a + K.F.da * A[0], n: K.F.n + A[1], da: K.F.da * (B[0] - A[0]) / L, dn: (B[1] - A[1]) / L, oa: K.F.da * h[0], on: h[1], L }, w = Math.min(0.46, L * 0.33); chkPane(K, G, 0, { a: L / 2 - w, z: L / 2 + w, u, v, k: "w" }, o.trim, face < 0.9); } }
@@ -398,10 +400,10 @@ export function chkCone(K: ChkKit, p: number, n: number, r: number, y: number, h
   for (let i = 0; i < m; i++) { const f = i / m * Math.PI * 2, g: ChkPt = [Math.sin(f), -Math.cos(f), 0.5], col = shade(c, i % 2 ? 0.93 : 1.04); for (let k = 1; k < rows.length; k++) { chkTri(K, at(i - 1, k - 1), at(i, k - 1), at(i, k), g, col); if (rows[k][0] > 0) chkTri(K, at(i - 1, k - 1), at(i, k), at(i - 1, k), g, col); } if (o.under !== false) chkFine(K, () => chkTri(K, at(i - 1, 0), at(i, 0), [p, n, y], [0, 0, -1], shade(c, 0.5))); }
   if (o.spike) { const [x, z] = sbPt(K.F, p, -n); K.s.cone(x, y + h + o.spike / 2 - 0.1, z, 0.09, o.spike + 0.2, 0x3a3632, 4); }
 }
-// A dormer on a front slope: its face at n, its foot at y, under a gable, a hood of one slope or a pair of slopes, back to n1.
-export function chkDormer(K: ChkKit, p: number, w: number, n: number, n1: number, y: number, h: number, o: { c?: number; shed?: boolean; k?: string; rise?: number; roof?: number } = {}) {
-  const c = o.c ?? K.wall, a = p - w / 2, z = p + w / 2; chkBox(K, a, z, n, n1, y, y + h, c, "flr"); chkPane(K, K.F, -n, { a: a + 0.22, z: z - 0.22, u: y + Math.min(0.42, h * 0.3), v: y + h - 0.2, k: o.k ?? "w" });
-  const r = o.rise ?? w * 0.42; if (o.shed) chkRoof(K, "P", [[n, y + h], [n1, y + h + (n1 - n) * 0.16]], a, z, { fo: 0.16, bo: 0.16, e0: 0.3, e1: 0, th: 0.13, c: o.roof, end: c, lines: "none" }); else chkRoof(K, "N", chkGable(a, z, y + h, r), n, n1, { fo: 0.26, bo: 0, e0: 0.18, e1: 0.18, th: 0.13, c: o.roof, end: c, k: "plain", back: false, lines: "none" });
+// A dormer on a front slope: its face at n, its foot at y, under a gable, a hood of one slope or a pair of slopes, back to n1. `back` closes its rear where it stands clear of the roof behind.
+export function chkDormer(K: ChkKit, p: number, w: number, n: number, n1: number, y: number, h: number, o: { c?: number; shed?: boolean; k?: string; rise?: number; roof?: number; back?: boolean } = {}) {
+  const c = o.c ?? K.wall, a = p - w / 2, z = p + w / 2; chkBox(K, a, z, n, n1, y, y + h, c, o.back ? "fblr" : "flr"); chkPane(K, K.F, -n, { a: a + 0.22, z: z - 0.22, u: y + Math.min(0.42, h * 0.3), v: y + h - 0.2, k: o.k ?? "w" });
+  const r = o.rise ?? w * 0.42; if (o.shed) chkRoof(K, "P", [[n, y + h], [n1, y + h + (n1 - n) * 0.16]], a, z, { fo: 0.16, bo: 0.16, e0: 0.3, e1: 0, th: 0.13, c: o.roof, end: c, back: o.back ?? false, lines: "none" }); else chkRoof(K, "N", chkGable(a, z, y + h, r), n, n1, { fo: 0.26, bo: 0, e0: 0.18, e1: 0.18, th: 0.13, c: o.roof, end: c, k: "plain", back: o.back ?? false, lines: "none" });
 }
 // A bay of three faces before the wall at n, `out` deep, from y0 to y1, under a little hipped roof. `rows` storeys of windows.
 export function chkBay(K: ChkKit, p: number, w: number, n: number, out: number, y0: number, y1: number, c: number, rows = 1, roof = 0.55) {
@@ -426,7 +428,7 @@ export function chkCoped(K: ChkKit, a: number, z: number, n0: number, n1: number
   if (o.tip) chkPinnacle(K, m, n + 0.13, y + rise + h - 0.1, o.tip, 0.17, c); for (const q of o.wins ?? []) chkPane(K, F, -n, q, K.trim);
 }
 // A small spire of stone on a square block.
-export function chkPinnacle(K: ChkKit, p: number, n: number, y: number, h: number, r = 0.2, c = K.stone) { const [x, z] = sbPt(K.F, Math.max(r + 0.05, Math.min(K.w - r - 0.05, p)), -n); chkBox(K, p - r, p + r, n - r, n + r, y, y + h * 0.4, c, "flr"); K.s.cone(x, y + h * 0.7, z, r * 1.75, h * 0.62, shade(c, 1.05), 4, 0, Math.PI / 4); chkTop(K, y + h); }
+export function chkPinnacle(K: ChkKit, p: number, n: number, y: number, h: number, r = 0.2, c = K.stone) { const [x, z] = sbPt(K.F, Math.max(r + 0.05, Math.min(K.w - r - 0.05, p)), -n); chkBox(K, p - r, p + r, n - r, n + r, y, y + h * 0.4, c, "fblr"); K.s.cone(x, y + h * 0.7, z, r * 1.75, h * 0.62, shade(c, 1.05), 4, 0, Math.PI / 4); chkTop(K, y + h); }
 // A buttress of two stages with sloped stone heads, before a wall at n, `out` deep at the foot. It keeps off the entrance and out of the pavement.
 export function chkButtress(K: ChkKit, p: number, n: number, y0: number, y1: number, out = 0.5, w = 0.5, c = K.wall, stone = K.stone) {
   if (y0 < K.ky && p + w / 2 > K.q0 - 0.12 && p - w / 2 < K.q1 + 0.12) return; p = Math.max(w / 2 + 0.06, Math.min(K.w - w / 2 - 0.06, p)); const ym = y0 + (y1 - y0) * 0.55, a = p - w / 2, z = p + w / 2;
@@ -440,9 +442,9 @@ export function chkColumn(K: ChkKit, p: number, n: number, y0: number, y1: numbe
 // Columns evenly from p0 to p1, clear of the way to the door.
 export function chkColonnade(K: ChkKit, p0: number, p1: number, m: number, n: number, y0: number, y1: number, r = 0.2, c = K.post, seg = 6) { for (const p of chkPostsAt(K, Array.from({ length: m }, (_, i) => p0 + (p1 - p0) * (m < 2 ? 0.5 : i / (m - 1))), r * 2.8, y0)) chkColumn(K, p, n, y0, y1, r, c, seg); }
 // A classical gable from n0 back to n1 over an entablature at y: `h` tall, with a pale face and a round window or a blank shield.
-export function chkPediment(K: ChkKit, p0: number, p1: number, n0: number, n1: number, y: number, h: number, o: { c?: number; face?: number; eye?: "q" | "shield" | "none"; roof?: number; beam?: number } = {}) {
-  const c = o.c ?? K.post, b = o.beam ?? 0.42, m = (p0 + p1) / 2; chkBox(K, p0, p1, n0, n1, y, y + b, c, "flru"); chkFine(K, () => chkBox(K, p0 - 0.1, p1 + 0.1, n0 - 0.12, n1, y + b * 0.62, y + b + 0.02, shade(c, 1.04), "flrtu"));
-  chkRoof(K, "N", chkGable(p0, p1, y + b, h), n0, n1, { fo: 0.16, bo: 0, e0: 0.16, e1: 0.16, th: 0.16, c: o.roof, edge: c, end: o.face ?? shade(c, 0.94), k: "plain", back: false, lines: "none" });
+export function chkPediment(K: ChkKit, p0: number, p1: number, n0: number, n1: number, y: number, h: number, o: { c?: number; face?: number; eye?: "q" | "shield" | "none"; roof?: number; beam?: number; back?: boolean } = {}) {
+  const c = o.c ?? K.post, b = o.beam ?? 0.42, m = (p0 + p1) / 2; chkBox(K, p0, p1, n0, n1, y, y + b, c, o.back ? "fblru" : "flru"); chkFine(K, () => chkBox(K, p0 - 0.1, p1 + 0.1, n0 - 0.12, n1, y + b * 0.62, y + b + 0.02, shade(c, 1.04), "flrtu"));
+  chkRoof(K, "N", chkGable(p0, p1, y + b, h), n0, n1, { fo: 0.16, bo: 0, e0: 0.16, e1: 0.16, th: 0.16, c: o.roof, edge: c, end: o.face ?? shade(c, 0.94), k: "plain", back: o.back ?? false, lines: "none" });
   if (o.eye === "q") chkPane(K, K.F, -n0, { a: m - h * 0.24, z: m + h * 0.24, u: y + b + h * 0.18, v: y + b + h * 0.66, k: "q" }); if (o.eye === "shield") chkShield(K, m, n0, y + b + h * 0.4, h * 0.26);
 }
 // A blank crest: a shield of the accent on gilt.
@@ -464,7 +466,7 @@ export function chkClock(K: ChkKit, p: number, n: number, y: number, r: number, 
 export function chkFlat(K: ChkKit, p0: number, p1: number, n0: number, n1: number, y: number, ph: number, o: { c?: number; cap?: number; roof?: number; teeth?: boolean; k?: ChkSkin; out?: number } = {}) {
   const c = o.c ?? K.wall, cap = o.cap ?? K.stone, t = 0.28, e = o.out ?? 0.08; sbFlat(K.F, p0, p1, -n1, -n0, y + 0.03, o.roof ?? shade(K.roof, 1.1)); if (ph < 0.05) return; chkMass(K, p0, p1, n0, n0 + t, y, y + ph, c, { parts: "fblr", bare: true, k: o.k }); chkBox(K, p0 - e, p1 + e, n0 - e, n0 + t + 0.03, y + ph, y + ph + 0.14, cap, "flrt"); chkFine(K, () => chkBox(K, p0 - e, p1 + e, n0 - e, n0 + t + 0.03, y + ph, y + ph + 0.14, cap, "bu"));
   for (const [a, z] of [[p0, p0 + t], [p1 - t, p1]]) { chkBox(K, a, z, n0 + t + 0.03, n1, y, y + ph - 0.05, c, "lrt", cap); } chkBox(K, p0 + t, p1 - t, n1 - t, n1, y, y + ph - 0.09, c, "fbt", cap);
-  if (o.teeth) { const m = sbRound((p1 - p0) / 1.5, 2, 12), q = (p1 - p0) / m; for (let i = 0; i < m; i++) chkBox(K, p0 + q * (i + 0.22), p0 + q * (i + 0.78), n0, n0 + t, y + ph + 0.14, y + ph + 0.62, c, "flrt", cap); }
+  if (o.teeth) { const m = sbRound((p1 - p0) / 1.5, 2, 12), q = (p1 - p0) / m; for (let i = 0; i < m; i++) chkBox(K, p0 + q * (i + 0.22), p0 + q * (i + 0.78), n0, n0 + t, y + ph + 0.14, y + ph + 0.62, c, "fblrt", cap); }
 }
 // Dark timbers on a plaster wall from p0 to p1 between two heights, as a grid with crossed braces; or in a gable with its foot at y0 and `rise` tall.
 export function chkTimbers(K: ChkKit, p0: number, p1: number, n: number, y0: number, y1: number, o: { rise?: number; every?: number; clear?: readonly ChkPane[]; c?: number } = {}) {

@@ -78,7 +78,7 @@ export function rdcRound(F: SbFace, t: number, r: number, dir: 1 | -1, y0: numbe
 // A fin standing out from a face at t, from `back` to `out` at its foot y0 and to `tip` at its top y1, `th` thick.
 export function rdcFin(F: SbFace, t: number, back: number, out: number, tip: number, y0: number, y1: number, c: number, th = 0.16) {
   const h = th / 2; for (const k of [-1, 1]) sbSlope(F, [t + h * k, back, y0], [t + h * k, out, y0], [t + h * k, tip, y1], [t + h * k, back, y1], [k, 0, 0], shade(c, k < 0 ? 0.92 : 1));
-  sbSlope(F, [t - h, out, y0], [t + h, out, y0], [t + h, tip, y1], [t - h, tip, y1], [0, y1 - y0, out - tip], shade(c, 1.1)); if (Math.abs(tip - back) > 0.02) sbFlat(F, t - h, t + h, Math.min(back, tip), Math.max(back, tip), y1, c);
+  sbSlope(F, [t - h, out, y0], [t + h, out, y0], [t + h, tip, y1], [t - h, tip, y1], [0, y1 - y0, out - tip], shade(c, 1.1)); sbWall(F, t - h, back, t + h, back, 0, -1, y0, y1, shade(c, 0.86)); if (out > 0.05) sbFlat(F, t - h, t + h, Math.max(0, back), out, y0, shade(c, 0.74), -1); if (Math.abs(tip - back) > 0.02) sbFlat(F, t - h, t + h, Math.min(back, tip), Math.max(back, tip), y1, c);
 }
 // A bank of sun panels over t0..t1, from `back` at height yb down (or up) to `out` at yo, `th` thick, in a frame `fr`: dark blue glass above in panels about `every` m wide, and
 // a pale slatted underside. Its posts are the caller's. 14 triangles and 4 a joint, 12 of them afar.
