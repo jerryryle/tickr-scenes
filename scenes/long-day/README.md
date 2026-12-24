@@ -251,6 +251,13 @@ The scene also passes them to each crowd, whose vignettes read them (`Crowd` in 
 they import nothing (most of the city, journey and rendering modules import each other in a
 cycle, which is fine for code inside functions but not for top-level initializers).
 
+A window's blind, curtains, sky and goods are drawn by the facade material (`src/facade.ts`), one room at a
+time, so the windows of one wall differ although they share a picture in the atlas. The atlas holds plain
+glass, and `FACADE_PANES` in `src/facadetiles.ts` says where each picture's windows are. A shop has one of
+seven kinds of window: plain glass, a half curtain, posters, one large thing, a low backdrop, small goods on
+shelves or a drawn blind. Never paint goods, blinds or glints into an atlas tile, since every bay of every
+city that uses the tile would show the same ones.
+
 `src/cars.ts` holds the car models (sedan, hatchback, wagon, SUV, pickup, van) that every car
 in the scene uses: traffic, oncoming and freeway cars (`CarFleet`), and parked cars baked into
 static geometry (`parkedCar`). Draw new cars with these rather than building them in place.

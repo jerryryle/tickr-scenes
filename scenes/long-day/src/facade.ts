@@ -14,7 +14,7 @@ import { Batch } from "./geom.ts";
 import { PLACED, solidMass, toTile } from "./placed.ts";
 import { NIGHT_GLOW, SIGNAL_TIME } from "./nightlight.ts";
 import { hash2 } from "./rng.ts";
-import { FACADE, FACADE_GRID, FACADE_KINDS, FACADE_PALE_GLASS, FACADE_ROWS, FACADE_TILE, FACADE_TILE_ROWS, FACADE_VARIANTS, MURAL_BASE, MURAL_COLS, MURAL_H, MURAL_LAMPS, MURAL_W, PANEL_BASE, PANEL_COLS, PANEL_H, PANEL_SECS, PANEL_TOP, PANEL_W } from "./facadetiles.ts";
+import { FACADE, FACADE_GRID, FACADE_KINDS, FACADE_PALE_GLASS, FACADE_PANES, FACADE_ROWS, FACADE_TILE, FACADE_TILE_ROWS, FACADE_VARIANTS, MURAL_BASE, MURAL_COLS, MURAL_H, MURAL_LAMPS, MURAL_W, PANEL_BASE, PANEL_COLS, PANEL_H, PANEL_SECS, PANEL_TOP, PANEL_W } from "./facadetiles.ts";
 
 // The whimsy city's facade kinds, whose windows glow after dark in candle, rose and butter, a
 // little dimmer than other cities' so the hue survives the board; more of them lit, and the shops'
@@ -47,6 +47,9 @@ const FACADE_SHARPEN = 0.5;
 // A number as a GLSL float literal (always with a point, never in exponent form).
 const glslFloat = (v: number) => { const t = v.toFixed(40).replace(/0+$/, ""); return t.endsWith(".") ? t + "0" : t; };
 
+// GLSL: FACADE_PANES as an array by tile id, of (windows side by side, top, foot, half width), in tiles.
+const PANE_LIST = Array.from({ length: FACADE_KINDS * FACADE_VARIANTS }, (_, i) => { const q = FACADE_PANES[i % FACADE_KINDS]?.[Math.floor(i / FACADE_KINDS)]; return q ? `vec4(${glslFloat(q[0])}, ${q.slice(1).map((x) => glslFloat(x / FACADE_TILE)).join(", ")})` : "vec4(0.0)"; });
+
 // (No atlas until setFacadeAtlas gives it one, on the first frame.)
 export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -56,10 +59,10 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
     Object.assign(shader.uniforms, { uFacade, uMask });
     shader.uniforms.uNight = NIGHT_GLOW; shader.uniforms.uPanelTime = SIGNAL_TIME;
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec3 aAux;\nvarying vec3 vAux;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvAux = aAux;");
+      .replace("#include <common>", `#include <common>\nattribute vec3 aAux;\nvarying vec3 vAux;\nflat varying vec4 vPane;\nconst vec4 PANES[${PANE_LIST.length}] = vec4[](${PANE_LIST.join(", ")});`)
+      .replace("#include <begin_vertex>", `#include <begin_vertex>\nvAux = aAux; int pane = int(floor(aAux.z + 0.5)); vPane = pane >= 0 && pane < ${PANE_LIST.length} ? PANES[pane] : vec4(0.0);`);
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vAux;\nuniform sampler2D uFacade;\nuniform float uNight;\nuniform float uPanelTime;\nuniform sampler2D uMask;")
+      .replace("#include <common>", `#include <common>\nvarying vec3 vAux;\nuniform sampler2D uFacade;\nuniform float uNight;\nuniform float uPanelTime;\nuniform sampler2D uMask;\nflat varying vec4 vPane;`)
       .replace("#include <color_fragment>", `
   // Gradients are taken unconditionally: derivatives inside non-uniform control flow are undefined
   // in GLSL, and some GPUs return garbage there. The samples, which take explicit gradients, are
@@ -102,6 +105,15 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
   // Keep half a texel inside the tile so filtering never picks up the neighbour.
   const float INSET = 0.5 / TILE;
   vec4 msk = vec4(0.0), fac = vec4(1.0);
+  // The room behind this window, whose number sets its light after dark, its blind or curtains, and the
+  // sky in its glass: one to each window of a tile that has a number of them (FACADE_PANES), else one to a bay
+  // and floor (offices and lobbies: two to a bay). veil is how much of this pixel's glass is covered.
+  float work = step(abs(kind - 0.0), 0.5) + step(abs(kind - 10.0), 0.5) + step(abs(kind - 15.0), 0.5) + step(abs(kind - 14.0), 0.5) + step(abs(kind - 9.0), 0.5);
+  vec4 pn = vPane;   // (the tile's row of PANES, which the vertex shader reads)
+  float across = pn.x > 0.5 ? pn.x : 1.0 + work, veil = 0.0;
+  vec2 cid = floor(vAux.xy * vec2(across, 1.0)) + vec2(tileId * 7.13, tileId * 3.7);
+  float r1 = fract(sin(dot(cid, vec2(12.9898, 78.233))) * 43758.5453);
+  float r2 = fract(sin(dot(cid, vec2(39.3468, 11.1351))) * 24634.6345);
   if (mural + panel > 0.5) {
     vec2 uv = vAux.xy;
     if (panel > 0.5) {
@@ -121,6 +133,65 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
       col += textureGrad(uFacade, sp, gx, gy) / NT;
     }
     fac = vec4(sRGBTransferEOTF(col).rgb, msk.r);
+    // By day each room's glass has its own depth, and one in three has the sky across it in a slanting band.
+    // A blind hangs from the top of its window part of the way down, or curtains stand at its sides. (Edges
+    // are as soft as a pixel is wide, so they do not shimmer far off.) Offices have fewer blinds, and grey ones.
+    float whim = ${kindIn(WHIMSY_WINDOW_KINDS)}, pick = fract(r1 * 13.7 + r2 * 5.3), much = fract(r2 * 31.7 + r1 * 3.1), soft = max(length(ax) + length(ay), 0.008);
+    vec2 inb = vec2(fract(vAux.x * across) / across, 1.0 - fract(vAux.y));
+    float gl = msk.g * (1.0 - whim) * (1.0 - pale);
+    fac.rgb *= mix(1.0, 0.72 + 0.62 * much, gl);
+    float band = 1.0 - smoothstep(0.05, 0.05 + soft, abs(inb.x * across + inb.y * 0.7 - 0.25 - 1.2 * much));
+    fac.rgb += gl * step(0.67, fract(pick * 7.0)) * band * vec3(0.05, 0.075, 0.11);
+    if (pn.x > 0.5) {
+      float tall = pn.z - pn.y, drop = pn.y + tall * (much < 0.14 ? 1.05 : 0.16 + 0.56 * much);
+      float blind = clamp((drop - inb.y) / soft + 0.5, 0.0, 1.0), drawn = pn.w * (0.42 + 0.4 * much);
+      float drape = clamp((abs(inb.x - 0.5 / across) - drawn) / soft + 0.5, 0.0, 1.0) * step(0.001, pn.w);
+      float style = step(0.001, pn.w) * step(pick, 0.24);
+      veil = gl * (style > 0.5 ? drape : step(pick, 0.5 - 0.27 * work) * blind);
+      vec3 cloth = r1 < 0.4 ? vec3(0.66, 0.60, 0.47) : r1 < 0.68 ? vec3(0.76, 0.75, 0.70) : r1 < 0.86 ? vec3(0.45, 0.36, 0.25) : style > 0.5 ? vec3(0.36, 0.12, 0.10) : vec3(0.36, 0.42, 0.40);
+      cloth = mix(cloth, vec3(0.34, 0.37, 0.38) * (0.8 + 0.5 * r1), work);
+      fac.rgb = mix(fac.rgb, cloth * (0.86 + 0.14 * step(0.5, fract(inb.x * across * 9.0)) * style), veil);
+    } else if (pn.w > 0.0) {
+      // A shop keeps one kind of window over about three bays, and each window in it differs a little. Most are
+      // plain glass on a dim room. The rest have a half curtain on a rail, posters, one large thing on a plinth,
+      // a low painted backdrop, small goods on shelves or a blind drawn down. (Nothing but the blind stands
+      // over 0.33 of the tile above the shelf: crops of the glass above that are plain.)
+      float t = (inb.x - pn.z) / (pn.w - pn.z), up = pn.y - inb.y, wide = (pn.w - pn.z), sx = soft / wide;
+      float shop = fract(sin(dot(vec2(floor(cid.x / 3.0), cid.y), vec2(26.651, 47.137))) * 31758.5453), sort = fract(shop * 23.7);
+      float inside = step(0.0, t) * step(t, 1.0) * step(0.0, up), hue = floor(6.0 * fract(shop * 91.3));
+      // (Six paints in linear light: ochre, brick, navy, green, cream and rose.)
+      vec3 ware = hue < 0.5 ? vec3(0.42, 0.25, 0.08) : hue < 1.5 ? vec3(0.32, 0.07, 0.05) : hue < 2.5 ? vec3(0.05, 0.10, 0.20) : hue < 3.5 ? vec3(0.07, 0.17, 0.08) : hue < 4.5 ? vec3(0.55, 0.49, 0.36) : vec3(0.40, 0.17, 0.16), pale2 = vec3(0.58, 0.53, 0.42);
+      // The floor of the room, darker than its back wall.
+      fac.rgb *= mix(1.0, 0.7 + 0.3 * smoothstep(0.0, 0.1 + 0.12 * much, up), gl);
+      if (sort < 0.34) veil = 0.0;
+      else if (sort < 0.50) {
+        float top = 0.19 + 0.09 * fract(shop * 7.0), folds = 0.82 + 0.18 * step(0.5, fract(t * 7.0));
+        veil = clamp((top - up) / soft + 0.5, 0.0, 1.0); ware = mix(ware, pale2, step(0.5, fract(shop * 41.0))) * folds;
+      } else if (sort < 0.62) {
+        // (One poster or two, of their own sizes, each with a paler band.)
+        float half1 = 0.13 + 0.09 * much, at = 0.2 + 0.6 * pick, low = 0.04 + 0.05 * r2, tall = 0.18 + 0.06 * fract(much * 9.0);
+        float one = clamp((half1 - abs(t - at)) / sx + 0.5, 0.0, 1.0) * step(low, up) * step(up, low + tall);
+        float at2 = at > 0.5 ? at - 0.42 : at + 0.42, two = step(0.55, much) * clamp((0.08 - abs(t - at2)) / sx + 0.5, 0.0, 1.0) * step(0.1, up) * step(up, 0.22);
+        veil = max(one, two); ware = two > one ? pale2 : mix(ware, pale2, step(abs(up - low - tall * 0.3), 0.022));
+      } else if (sort < 0.76) {
+        // (A plinth and what stands on it: a block, a cone or a round thing.)
+        float at = 0.3 + 0.4 * pick, x = abs(t - at) * wide, plinth = step(up, 0.055) * clamp((0.15 - x) / soft + 0.5, 0.0, 1.0), h = up - 0.055;
+        float tall = 0.15 + 0.12 * much, body = r2 < 0.3 ? 0.085 : r2 < 0.65 ? 0.12 * (1.0 - h / tall) + 0.015 : sqrt(max(0.0, 0.0081 - (h - 0.09) * (h - 0.09)));
+        float thing = step(0.0, h) * step(h, r2 < 0.65 ? tall : 0.18) * clamp((body - x) / soft + 0.5, 0.0, 1.0);
+        veil = max(plinth, thing); ware = plinth > thing ? pale2 * 0.7 : ware;
+      } else if (sort < 0.87) {
+        float top = 0.1 + 0.08 * fract(shop * 7.0);
+        veil = clamp((top - up) / soft + 0.5, 0.0, 1.0); ware = mix(hue > 1.5 && hue < 2.5 ? vec3(0.15, 0.24, 0.34) : ware, pale2, step(abs(up - top + 0.02), 0.008));
+      } else if (sort < 0.95) {
+        // (Jars and folded things: small, close together, in tones of one paint, on two shelves.)
+        float tier = step(0.13, up), n = 7.0 + floor(3.0 * much), h = up - 0.13 * tier, c = floor(t * n) + 17.0 * tier;
+        float g1 = fract(sin(c * 12.9898 + r1 * 91.0) * 43758.5453), gap = step(0.3, fract(g1 * 57.3));
+        float board = step(abs(h + 0.002), 0.007), thing = gap * step(h, 0.035 + 0.05 * g1) * clamp((0.36 - abs(fract(t * n) - 0.5)) / (sx * n) + 0.5, 0.0, 1.0);
+        veil = max(board, thing) * step(up, 0.24) * (1.0 - 0.6 * smoothstep(0.3, 1.2, sx * n)); ware = board > 0.5 ? vec3(0.16, 0.11, 0.07) : mix(ware, pale2, 0.6 * step(0.6, g1)) * (0.65 + 0.5 * g1);
+      } else veil = clamp((up - (0.05 + 0.3 * much)) / soft + 0.5, 0.0, 1.0) * step(up, 0.9), ware = mix(ware, pale2, 0.6);
+      veil *= gl * inside;
+      fac.rgb = mix(fac.rgb, ware, veil);
+    }
     // Pale glass (the fair's) keeps the atlas glass's light and shade, carried onto concept B's blue;
     // a ribbon's frames and mullions turn to glass too, so each band is one stripe, and its walls are
     // a flat white for the tint.
@@ -138,11 +209,7 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
       // (blinds, curtains).
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
   {
-    float glass = vAux.z < 0.0 ? 0.0 : msk.g * msk.b;
-    float work = step(abs(kind - 0.0), 0.5) + step(abs(kind - 10.0), 0.5) + step(abs(kind - 15.0), 0.5) + step(abs(kind - 14.0), 0.5) + step(abs(kind - 9.0), 0.5);
-    vec2 cid = floor(vAux.xy * vec2(1.0 + work, 1.0)) + vec2(tileId * 7.13, tileId * 3.7);
-    float r1 = fract(sin(dot(cid, vec2(12.9898, 78.233))) * 43758.5453);
-    float r2 = fract(sin(dot(cid, vec2(39.3468, 11.1351))) * 24634.6345);
+    float glass = vAux.z < 0.0 ? 0.0 : msk.g * msk.b * (1.0 - 0.45 * veil);
     float whimsy = ${kindIn(WHIMSY_WINDOW_KINDS)};
     float lit = max(step(0.5 - 0.15 * work - 0.12 * whimsy, r1), ${kindIn(WHIMSY_SHOP_KINDS)});
     vec3 warm = vec3(1.0, 0.75, 0.4), cool = vec3(0.7, 0.78, 0.9), tv = vec3(0.45, 0.55, 1.0) * 0.6;
@@ -166,7 +233,7 @@ export function makeFacadeMaterial(): THREE.MeshLambertMaterial {
     else if (vAux.z < -1.5) totalEmissiveRadiance += uNight * vec3(1.0, 0.86, 0.55) * 1.3;
   }`);
   };
-  mat.customProgramCacheKey = () => "facade-v16";
+  mat.customProgramCacheKey = () => "facade-v18";
   return mat;
 }
 
@@ -184,6 +251,8 @@ export function setFacadeChunk(cx: number, cz: number, seed: number) { FACADE_SA
 function buildingVariant(x: number, z: number): number {
   return Math.floor(hash2(Math.round(x * 2), Math.round(z * 2), FACADE_SALT, 0xfacade) * FACADE_VARIANTS);
 }
+// The first room (a whole number of bays) of a building there, so that two alike do not light up alike.
+const roomsFrom = (x: number, z: number) => Math.floor(hash2(Math.round(x * 2), Math.round(z * 2), FACADE_SALT, 0x700d) * 400);
 const withVariant = (tile: number, v: number) => tile < 0 ? tile : tile % FACADE_KINDS + FACADE_KINDS * v;
 // boxTile returns tile `tile` in the variant that facadeBox uses for the box over x0..x1, z0..z1, so
 // that a piece added to the box's walls shows the same windows.
@@ -206,6 +275,7 @@ export function facadeBox(b: Batch, x0: number, z0: number, x1: number, z1: numb
   const variant = buildingVariant(x0 + x1, z0 + z1);
   doorTile = withVariant(doorTile, variant);
   let y = y0;
+  const u = roomsFrom(x0 + x1, z0 + z1);
   const W = WALLS.at, size = (x1 - x0) * (z1 - z0);
   if (!W || size > (W.x1 - W.x0) * (W.z1 - W.z0)) WALLS.at = { x0, z0, x1, z1, top: y0 + bands.reduce((a, q) => a + q.floors * q.floorH, 0) };
   bands.forEach((band, bi) => {
@@ -220,12 +290,12 @@ export function facadeBox(b: Batch, x0: number, z0: number, x1: number, z1: numb
         const k = doorBay >= 0 ? Math.min(doorBay, bays - 1) : Math.floor(bays / 2), f0 = k / bays, f1 = (k + 1) / bays;
         const lerp = (f: number) => [ax + (bx - ax) * f, az + (bz - az) * f];
         const [px, pz] = lerp(f0), [qx, qz] = lerp(f1);
-        if (k > 0) b.wall(ax, az, px, pz, y, y + h, color, tile, 0, k, 0, band.floors);
-        b.wall(px, pz, qx, qz, y, y + band.floorH, color, doorTile, 0, 1, 0, 1);
-        if (band.floors > 1) b.wall(px, pz, qx, qz, y + band.floorH, y + h, color, tile, 0, 1, 1, band.floors - 1);
-        if (bays - k - 1 > 0) b.wall(qx, qz, bx, bz, y, y + h, color, tile, 0, bays - k - 1, 0, band.floors);
+        if (k > 0) b.wall(ax, az, px, pz, y, y + h, color, tile, u, k, 0, band.floors);
+        b.wall(px, pz, qx, qz, y, y + band.floorH, color, doorTile, u + k, 1, 0, 1);
+        if (band.floors > 1) b.wall(px, pz, qx, qz, y + band.floorH, y + h, color, tile, u + k, 1, 1, band.floors - 1);
+        if (bays - k - 1 > 0) b.wall(qx, qz, bx, bz, y, y + h, color, tile, u + k + 1, bays - k - 1, 0, band.floors);
       } else {
-        b.wall(ax, az, bx, bz, y, y + h, color, tile, 0, bays, 0, band.floors);
+        b.wall(ax, az, bx, bz, y, y + h, color, tile, u + s * 17, bays, 0, band.floors);
       }
     }
     y += h;
@@ -245,7 +315,7 @@ export function facadePrism(b: Batch, cx: number, cz: number, R: number, n: numb
   const variant = buildingVariant(cx * 2, cz * 2);
   doorTile = withVariant(doorTile, variant);
   const step = (2 * Math.PI) / n;
-  let y = y0;
+  let y = y0; const u = roomsFrom(cx * 2, cz * 2);
   bands.forEach((band, bi) => {
     const h = band.floors * band.floorH, tile = withVariant(typeof band.tile === "number" ? band.tile : band.tile[0], variant);
     for (let i = 0; i < n; i++) {
@@ -254,9 +324,9 @@ export function facadePrism(b: Batch, cx: number, cz: number, R: number, n: numb
       const ax = cx + R * Math.cos(a0), az = cz + R * Math.sin(a0), bx = cx + R * Math.cos(a1), bz = cz + R * Math.sin(a1);
       const bays = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / BAY));
       if (bi === 0 && i === doorFacet && doorTile >= 0) {
-        b.wall(ax, az, bx, bz, y, y + band.floorH, color, doorTile, 0, 1, 0, 1);
-        if (band.floors > 1) b.wall(ax, az, bx, bz, y + band.floorH, y + h, color, tile, 0, 1, 1, band.floors - 1);
-      } else b.wall(ax, az, bx, bz, y, y + h, color, tile, 0, bays, 0, band.floors);
+        b.wall(ax, az, bx, bz, y, y + band.floorH, color, doorTile, u + i * 17, 1, 0, 1);
+        if (band.floors > 1) b.wall(ax, az, bx, bz, y + band.floorH, y + h, color, tile, u + i * 17, 1, 1, band.floors - 1);
+      } else b.wall(ax, az, bx, bz, y, y + h, color, tile, u + i * 17, bays, 0, band.floors);
     }
     y += h;
   });
