@@ -10,6 +10,7 @@ import { FFL_BOARDS, FFL_SIGNS } from "../src/city-brick/foundry-falls-look.ts";
 import { MBK_BOARDS, MBK_SIGNS } from "../src/city-brick/millbrook-look.ts";
 import { STE_BOARDS, STE_SIGNS } from "../src/city-brick/steelton-look.ts";
 import { FOG_BOARDS, FOG_SIGNS } from "../src/city-coastal/fogcrest-look.ts";
+import { GOL_BOARDS, GOL_SIGNS } from "../src/city-coastal/golden-hollow-look.ts";
 import { DGU_BOARDS, DGU_SIGNS } from "../src/city-desert/dry-gulch-look.ts";
 import { RRK_BOARDS, RRK_SIGNS } from "../src/city-desert/red-rock-look.ts";
 import { TOWNS } from "./streettowns.ts";
@@ -17,7 +18,7 @@ import { sfCm, sfFront, streetFronts } from "./streetfronts.ts";
 
 const LEDGED = { picture: 0, board: 1, blade: 2, lantern: 3 };   // (red-rock-dress.ts RRK_HUNG)
 // Each town's kind of piece, its emblems and the colours of its boards, and how many pictures it has (none: it hangs no picture).
-const LEDGE_TOWNS: Record<string, { k: string; signs: number; boards: number[]; pictures: number }> = { "desert-red-rock": { k: "rrkFront", signs: RRK_SIGNS, boards: RRK_BOARDS, pictures: 7 }, "brick-brickport": { k: "bkpFront", signs: BKP_SIGNS, boards: BKP_BOARDS, pictures: 0 }, "brick-foundry-falls": { k: "fflFront", signs: FFL_SIGNS, boards: FFL_BOARDS, pictures: 0 }, "brick-millbrook": { k: "mbkFront", signs: MBK_SIGNS, boards: MBK_BOARDS, pictures: 0 }, "brick-steelton": { k: "steFront", signs: STE_SIGNS, boards: STE_BOARDS, pictures: 0 }, "coastal-fogcrest": { k: "fogFront", signs: FOG_SIGNS, boards: FOG_BOARDS, pictures: 0 }, "desert-dry-gulch": { k: "dguFront", signs: DGU_SIGNS, boards: DGU_BOARDS, pictures: 0 } };
+const LEDGE_TOWNS: Record<string, { k: string; signs: number; boards: number[]; pictures: number }> = { "desert-red-rock": { k: "rrkFront", signs: RRK_SIGNS, boards: RRK_BOARDS, pictures: 7 }, "brick-brickport": { k: "bkpFront", signs: BKP_SIGNS, boards: BKP_BOARDS, pictures: 0 }, "brick-foundry-falls": { k: "fflFront", signs: FFL_SIGNS, boards: FFL_BOARDS, pictures: 0 }, "brick-millbrook": { k: "mbkFront", signs: MBK_SIGNS, boards: MBK_BOARDS, pictures: 0 }, "brick-steelton": { k: "steFront", signs: STE_SIGNS, boards: STE_BOARDS, pictures: 0 }, "coastal-fogcrest": { k: "fogFront", signs: FOG_SIGNS, boards: FOG_BOARDS, pictures: 0 }, "coastal-golden-hollow": { k: "golFront", signs: GOL_SIGNS, boards: GOL_BOARDS, pictures: 0 }, "desert-dry-gulch": { k: "dguFront", signs: DGU_SIGNS, boards: DGU_BOARDS, pictures: 0 } };
 const LEDGE_PLAIN: number[] = [FACADE.BLANK, FACADE.VICT_PLAIN];   // (the tiles with no window)
 
 export function streetLedges(F: CityFile, C: CityFileContents) {

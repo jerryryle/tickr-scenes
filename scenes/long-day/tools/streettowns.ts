@@ -111,6 +111,47 @@ export const TOWNS: Record<string, Town> = {
     clear: [[FOG_AT.hall[0], FOG_AT.hall[1], 9], [FOG_AT.round[0], FOG_AT.round[1], 9], [FOG_AT.bridge[0], FOG_AT.bridge[1], 6]],
     rock: true, wide: true, forecourt: [0, 1.2], gardens: true, often: ["oysterbar", "choirhall"],
   },
+  "coastal-golden-hollow": {
+    entries: true, founded: 1850, growth: 7, tract: 3.4, lots: [7.8, 12.6], least: 6.8,
+    plots: { downtown: [12, 19], shops: [7.6, 16.4], backstreet: [14, 20] }, through: 0.1, widest: 40, slim: 0.36, flats: 1.2, masonry: 0.4,
+    // (The Sun Rule of 1911: no building may shade its neighbour's vines at noon, so houses stay at two storeys, shops at three, and only the plaza's middle climbs.)
+    high: (zone, year, core) => {
+      if (zone === "houses") return year < 1911 ? 3 : 2;
+      if (zone === "flats") return year < 1990 ? 3 : 4;
+      if (zone === "shops") return 3;
+      if (zone === "backstreet") return 3;
+      return Math.round(year < 1911 ? 4 : 4 + 6 * core);
+    },
+    booms: [
+      { from: 1872, to: 1892, zones: { houses: 0.2, flats: 0.2, shops: 0.32, backstreet: 0.34, downtown: 0.32 }, join: { houses: 0.04, flats: 0.4, shops: 0.22, backstreet: 0.45, downtown: 0.5 } },
+      { from: 1906, to: 1930, zones: { houses: 0.3, flats: 0.34, shops: 0.34, backstreet: 0.26, downtown: 0.42 }, join: { houses: 0.04, flats: 0.4, shops: 0.3, backstreet: 0.45, downtown: 0.6 } },
+      { from: 1948, to: 1972, zones: { houses: 0.28, flats: 0.28, shops: 0.24, backstreet: 0.14, downtown: 0.26 }, join: { houses: 0.04, flats: 0.45, shops: 0.36, backstreet: 0.4, downtown: 0.7 } },
+      { from: 1982, to: 2023, zones: { houses: 0.22, flats: 0.26, shops: 0.24, backstreet: 0.24, downtown: 0.3 }, join: { houses: 0.04, flats: 0.5, shops: 0.36, backstreet: 0.4, downtown: 0.7 } },
+    ],
+    rows: 0.01, lone: 0.8,
+    mix: {
+      houses: { ranchoverandah: 14, cisternhouse: 8, vintnerhouse: 10, orchardcottage: 11, loggiavilla: 11, courthouselet: 14, breezehouse: 11, barrelhouse: 9, fieldstonenew: 10 },
+      flats: { cisternhouse: 3, vintnerhouse: 4, orchardcottage: 3, loggiavilla: 5, courthouselet: 4, barrelhouse: 4, fieldstonenew: 4, arcadeflats: 12, patioflats: 11, vineflats: 11 },
+      shops: { haystore: 10, stonestore: 12, arcadestore: 13, tiledeco: 9, fruitstand: 5, ranchmarket: 11, tastingroom: 12, cellarbar: 5, harvestbank: 3, springshotel: 3, missionhall: 1.6, packingshed: 3, stonewinery: 5, dryingkiln: 4, presshouse: 5 },
+      backstreet: { packingshed: 10, stonewinery: 14, dryingkiln: 8, presshouse: 18, tastingroom: 2 },
+      downtown: { stonestore: 3, arcadestore: 4, springshotel: 9, harvestbank: 8, fruitexchange: 26, brisetower: 10, pergolablock: 10, sunladder: 10, missionhall: 1.6 },
+    },
+    empty: { houses: ["yard", 0.07], flats: ["yard", 0.04], shops: ["yard", 0.03], backstreet: ["yard", 0.05], downtown: ["yard", 0.02] },
+    // (The streets beside the packing rows and the cellars.)
+    beside: { near: 0.25, part: { shops: 0.4, houses: 0.25 }, mix: { packingshed: 8, stonewinery: 8, dryingkiln: 7, presshouse: 6 }, homes: { cisternhouse: 8, orchardcottage: 7, barrelhouse: 5 } },
+    accents: [0x7b2d4b, 0xe0a83a, 0x6f7f3a, 0x2f6f78, 0xc0502a, 0xf0e2c0, 0x4a5a3a, 0x8a4a2a],
+    trades: { hotel: "springshotel", bigBox: "ranchmarket", bar: "cellarbar", sportsBar: "cellarbar", restaurant: "tastingroom", diner: "fruitstand", iceCream: "fruitstand", cornerStore: "stonestore", gym: "tiledeco", hardware: "haystore", autoShop: "ranchmarket", dealership: "ranchmarket", laundromat: "tiledeco", electronicsStore: "tiledeco", grocery: "ranchmarket", arcade: "tiledeco", theater: "missionhall", concertHall: "missionhall", school: "missionhall", library: "missionhall", hospital: "missionhall", bank: "harvestbank" },
+    roofs: [[1910, [0x8a5a3e, 0x7a6a55, 0x9c4a32]], [1950, [0xb5623c, 0xa8522f, 0x8f4f36]], [2100, [0x7a6a55, 0xb5623c, 0x8a8a78, 0x5a5044]]],
+    paints: {
+      wood: [[1945, { walls: [0xf0e4c4, 0x9c4a32, 0xe3c07e, 0x8f9a72, 0xc98550, 0xb8c4b4, 0xe8b89a], trims: [0xfaf2dc, 0x4a5a3a, 0x7b2d4b, 0x5a3f2e] }], [2100, { walls: [0xb07a4c, 0x8a5f42, 0xd8c8a4, 0x6f7a5c, 0x9c5a3c], trims: [0x3a3430, 0xf4ead0, 0xe0a83a] }]],
+      stucco: [[1945, { walls: [0xf5ead0, 0xe8c08a, 0xd9a27c, 0xe9cf95, 0xd08a60, 0xf0d8b4], trims: [0x8a4a2e, 0x2f5a5c, 0x6f7f3a, 0x7b2d4b] }], [2100, { walls: [0xf0e2c4, 0xd8b088, 0xc47f4f, 0xc8c0a0, 0xe0b878], trims: [0x4a3f34, 0x2f6f78, 0xf4ead0] }]],
+      stone: [[2100, { walls: [0xc8b48c, 0xb09a78, 0xd8c8a0, 0xa89470, 0xbfae98], trims: [0xf0e4c8, 0x7b2d4b, 0x4a5a3a] }]],
+      brick: [[2100, { walls: [0xb0603c, 0x9c4a32, 0xc88a60], trims: [0xf0e2c0, 0x4a5a3a] }]],
+      metal: [[2100, { walls: [0xa8a890, 0x8a4a34, 0xc8b88c, 0x6f7a68], trims: [0x3a3430, 0xf0e2c0] }]],
+      glass: [[2100, { walls: [0x9ab0a4, 0xa8b498], trims: [0x5a3f2e, 0x3a3430] }]],
+    },
+    rock: true, wide: true, forecourt: [0, 1.4], gardens: true, often: ["cellarbar", "missionhall"],
+  },
   "coastal-bayview": {
     founded: 1874, growth: 6.6, tract: 4.3, lots: [5.9, 7.7], least: 6.4,
     fire: { at: [-300, -300], r: 3.6, year: 1907 },
@@ -901,6 +942,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   saltbox: { set: [1.2, 3], floors: 1 }, templehouse: { set: [1.2, 2.8], floors: 2 }, mansardhouse: { set: [1.2, 2.8], floors: 2 }, agenthouse: { set: [1.6, 3.4], floors: 2 }, porchdecker: { set: [1.2, 2.4], floors: 3 }, gambrelcottage: { set: [1.4, 3.2], floors: 1 }, capehouse: { set: [1.8, 3.6], floors: 1 }, barnmodern: { set: [1.2, 3], floors: 2 },
   foremanhouse: { set: [1.4, 3], floors: 2 }, cataloguehouse: { set: [1.8, 3.4], floors: 1 }, pressedrow: { set: [0.8, 2], floors: 2 }, enamelhouse: { set: [1.8, 3.6], floors: 1 }, quonsethouse: { set: [1.6, 3.4], floors: 1 }, framehouse: { set: [1.8, 3.8], floors: 1 }, rusthouse: { set: [1.4, 3.2], floors: 2 }, foldhouse: { set: [1, 2.8], floors: 2 },
   captainhouse: { set: [1.6, 3], floors: 2 }, stickhouse: { set: [1.2, 2.6], floors: 2 }, witchhat: { set: [1.4, 3], floors: 2 }, shingleheap: { set: [1.6, 3.2], floors: 2 }, lodgehouse: { set: [1.8, 3.4], floors: 1 }, talecottage: { set: [1.6, 3.2], floors: 1 }, raftershouse: { set: [1.8, 3.6], floors: 1 }, mistbarn: { set: [1.2, 3], floors: 2 }, glowhouse: { set: [1, 2.8], floors: 2 },
+  ranchoverandah: { set: [1.8, 3.6], floors: 1 }, cisternhouse: { set: [1.6, 3.2], floors: 2 }, vintnerhouse: { set: [1.6, 3.2], floors: 2 }, orchardcottage: { set: [1.6, 3.2], floors: 1 }, loggiavilla: { set: [1.6, 3.4], floors: 2 }, courthouselet: { set: [1.2, 3], floors: 1 }, breezehouse: { set: [1.8, 3.8], floors: 1 }, barrelhouse: { set: [1.4, 3.2], floors: 2 }, fieldstonenew: { set: [1.2, 3], floors: 2 },
   ledgehouse: { set: [1.8, 3.8], floors: 2 }, copperhouse: { set: [1.2, 3], floors: 2 }, gabionhouse: { set: [1.6, 3.4], floors: 1 },
 };
 

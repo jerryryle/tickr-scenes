@@ -28,6 +28,10 @@ const MODELS: TruckModel[] = ["box16", "box26", "reefer", "flatbed", "tractor"];
 // back (where the loads are set down, chores.ts pavementFetch).
 const BEHIND = 1.5, PAST_DOOR = 2.5, NO_DOOR = 4;
 
+// The kinds of a street's listed recipes that may be moved: stock trees, lamps and bunting, and Golden Hollow's own
+// street trees, whose rows hold their place as a stock tree's do.
+const MOVABLE = ["tree", "golCypress", "golFruit", "lamp", "bunting"];
+
 // (`by`: the recipe that drew it, when one is named: decor.ts PAVEMENT.tag.)
 export interface PavedItem { x: number; z: number; r: number; kind: number; by?: unknown }
 export interface WorkArea { face: number; lo: number; hi: number }
@@ -53,7 +57,7 @@ export function pavementOf(plan: CityPlan) {
       const o = { x: out[i] + cx * BLOCK, z: out[i + 1] + cz * BLOCK, r: out[i + 2], kind: out[i + 3] }, tag = src[i / 4];
       // Furniture from the file is movable, and so is a tree, lamp or bunting from a street's listed
       // contents. A bunting's two poles, one on each pavement, are one group and move along the street together.
-      const movable = tag && typeof tag === "object" && ("street" in tag || ["tree", "lamp", "bunting"].includes((tag as Recipe).k) && streetOf.has(tag as Recipe));
+      const movable = tag && typeof tag === "object" && ("street" in tag || MOVABLE.includes((tag as Recipe).k) && streetOf.has(tag as Recipe));
       if (movable) { const key = "street" in (tag as object) ? JSON.stringify(tag) : tag; const g = groups.get(key) ?? []; if (!g.some((q) => q.x === o.x && q.z === o.z)) g.push(o); groups.set(key, g); }
       else fixed.push({ ...o, by: tag });
     }

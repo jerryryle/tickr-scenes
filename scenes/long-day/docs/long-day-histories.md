@@ -316,3 +316,17 @@ Fogcrest is a redwood port that paints its houses so that they can be found in t
 | 1992 on | Glass gables and timber towers glow like lanterns. | 853 buildings. |
 
 No tower stood higher than the bridge's until 1968, and few do now.
+
+## Golden Hollow
+
+Golden Hollow is a wine town that builds with fieldstone, barrels, tanks and shade.
+
+| Years | What happened | What it left |
+|---|---|---|
+| 1850 to 1869 | Ranchos with long verandahs stand among the first vines. | 27 buildings. |
+| 1870 to 1910 | Vintners and fruit growers build tank houses, stone stores, wineries and drying kilns. | 1,150 buildings. |
+| 1911 to 1947 | The Sun Rule of 1911 keeps houses to two storeys, so that nobody shades a neighbour's vines. The town turns to arcades, loggias and tile, and the packers build an exchange by the plaza. | 469 buildings. |
+| 1948 to 1975 | Breezy ranch houses and flats round patios fill the last orchards. | 594 buildings. |
+| 1976 on | Barrel roofs, new fieldstone and terraces under pergolas follow. | 719 buildings. |
+
+Only the middle of the plaza climbs. The streets beside the packing rows and the cellars have a mix of their own.
