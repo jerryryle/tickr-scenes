@@ -90,8 +90,8 @@ const soles = (ch: Character): [THREE.Vector3, THREE.Vector3] => {
   const a = ch as any;
   return [SOLE.clone().applyMatrix4(a.knL.matrixWorld), SOLE.clone().applyMatrix4(a.knR.matrixWorld)];
 };
-// (A sole within a stride of the kerb's edge: lifted onto its top there (crew.ts feetOnKerb), its
-// knee bent, so the straighter leg no longer tells which foot is planted: not judged.)
+// (A sole within a stride of the kerb's edge, or of a step up to a door: lifted onto its top there
+// (crew.ts feetOnKerb), its knee bent, so the straighter leg no longer tells which foot is planted: not judged.)
 let nearKerb = (_p: THREE.Vector3) => false;
 // One figure's feet over time: stretches where the planted foot is carried along with the body.
 class Feet {
@@ -176,7 +176,7 @@ for (const [ci, c] of CASES.entries()) {
     const what = () => `case ${ci} t${st.simTime.toFixed(1)} ${st.truck} ${stop?.kind ?? ""} ${stop?.cargo ?? ""} at ${stop?.site?.name ?? "?"} (${ph.chore ? ph.chore.kind + (ph.chore.item ? " " + ph.chore.item : "") + (ph.chore.tool ? " " + ph.chore.tool : "") : ph.phase})`;
     {
       const kb = C.kerb as { x: number; z: number; nx: number; nz: number } | null, inv = truck.root.matrixWorld.clone().invert();
-      nearKerb = (p) => { if (!kb) return false; const q = p.clone().applyMatrix4(inv); return Math.abs((q.x - kb.x) * kb.nx + (q.z - kb.z) * kb.nz) < 0.4; };
+      nearKerb = (p) => { if (!kb) return false; const q = p.clone().applyMatrix4(inv); return Math.abs((q.x - kb.x) * kb.nx + (q.z - kb.z) * kb.nz) < 0.4 || Math.abs(C.kerbY(q.x + kb.nx * 0.4, q.z + kb.nz * 0.4) - C.kerbY(q.x - kb.nx * 0.4, q.z - kb.nz * 0.4)) > 0.02; };
     }
     feet[0].see(crew.driver, what);
     // On the stop's ground: what lies under each thing, and the thing not below it.
