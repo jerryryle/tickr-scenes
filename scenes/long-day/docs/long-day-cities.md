@@ -885,8 +885,8 @@ A look that lists its trees' kinds has every tree's kind drawn afresh, which mov
 #### Rainier Bay
 
 Rainier Bay is a town of cherry trees and painted houses under one white mountain, with a market hall at
-its busiest corner, a flower farm beside Market Ave and seaplanes over its avenues. Most of its walls are
-plain. Its drawing is in `src/city-port/rainier-bay-dress.ts` and its placing in
+its busiest corner, a flower farm beside Market Ave and seaplanes over its avenues. Its houses,
+shops and offices are the town's own, and its [history](histories/rainier-bay.md) says why they stand as they do. Its drawing is in `src/city-port/rainier-bay-dress.ts` and its placing in
 `tools/dress/port-rainier-bay.ts`.
 
 1. **The mountain** stands due south, where the avenues point. Its snow is in `BackdropKit.glow` too, which
@@ -894,9 +894,10 @@ plain. Its drawing is in `src/city-port/rainier-bay-dress.ts` and its placing in
 2. **Trees.** The script gives every tree a place in the look's list of six colours: three cherries, a red
    maple and two greens. The order is the same in each season's list, so a cherry stays a cherry when it
    turns red in autumn and stands bare in winter. Every broad tree of the stock city is broad.
-3. **Fronts.** Trim dresses the stock buildings where they stand, so no door moves. A house has a porch, lit warm
-   along its edge after dark, with a lantern beside its door, and a shop has a striped awning. One shop in four has a painted sign on its
-   roof's edge, and one in four has a painted window. One works in four has a large picture on a side wall.
+3. **Fronts.** Four shops in five have signs with one of twelve emblems, such as a salmon or a teapot, on a board under
+   a small lifted roof or on a red arm (`raiFront`). Square lanterns hang beside doors. The first streets behind the river landing,
+   the Slips, keep dark hull paint and closed boat halls among the bright ones. The plain works have trim of their own, and
+   one in four has a large picture on a side wall.
 4. **Docks** have a picture on one shut door that no truck uses.
 5. **The Market Hall** (`raiHall`) stands on block 357 in place of a park. The script lists the doors of the
    four pavilions that stood there with `raiDoor`, so its deliveries are as they were. Its clock tower is a
@@ -1239,7 +1240,7 @@ come to about 6k triangles a block.
 
 ### Streets with a history
 
-The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls and Willow Creek are built from the history of each street, so
+The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek and Rainier Bay are built from the history of each street, so
 neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
 history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
 built on each lot, what each boom replaced and what owners changed since. The scene draws only the
@@ -1253,7 +1254,7 @@ on the streets.
    `src/streetmillhouses.ts`, `src/streetmilltown.ts`, `src/streetrows.ts`, `src/streetavenues.ts`,
    `src/streettowers.ts`, `src/streetlantern.ts`, `src/streetuptown.ts`, `src/streetrailrows.ts`,
    `src/streetfreight.ts`, `src/streetterminal.ts`, `src/streetdecohouses.ts`, `src/streetdecoshops.ts`,
-   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts`, `src/streetroadtowers.ts`, `src/streetrockhouses.ts`, `src/streetrockshops.ts`, `src/streetrocktowers.ts`, `src/streetsilverhouses.ts`, `src/streetsilvershops.ts`, `src/streetsilvertowers.ts`, `src/streetclayhouses.ts`, `src/streetclayshops.ts`, `src/streetclaytowers.ts`, `src/streetforgehouses.ts`, `src/streetforgeshops.ts`, `src/streetforgetowers.ts`, `src/streetspindlehouses.ts`, `src/streetspindleshops.ts`, `src/streetspindletowers.ts`, `src/streetspindlehill.ts`, `src/streetgirderhouses.ts`, `src/streetgirdershops.ts`, `src/streetgirdertowers.ts`, `src/streetshinglehouses.ts`, `src/streetshingleshops.ts`, `src/streetshingletowers.ts`, `src/streetharvesthouses.ts`, `src/streetharvestshops.ts`, `src/streetharvesttowers.ts`, `src/streetcablehouses.ts`, `src/streetcableshops.ts`, `src/streetcabletowers.ts`, `src/streetwhitehouses.ts`, `src/streetwhiteshops.ts`, `src/streetwhitetowers.ts`, `src/streetlog.ts`, `src/streetloghouses.ts`, `src/streetlogshops.ts`, `src/streetlogtowers.ts`, `src/streetcollege.ts`, `src/streetcollegehouses.ts`, `src/streetcollegeshops.ts`, `src/streetcollegetowers.ts`, `src/streetloghill.ts`, `src/streetgreyhouses.ts`, `src/streetgreyshops.ts`, `src/streetgreytowers.ts`, `src/streetspaceagehouses.ts`, `src/streetspaceageshops.ts`, `src/streetspaceagetowers.ts`, `src/streetalpinehouses.ts`, `src/streetalpineshops.ts`, `src/streetalpinetowers.ts`, `src/streetwillowhouses.ts`, `src/streetwillowshops.ts` and `src/streetwillowtowers.ts` draw them, and each lists the years, sizes
+   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts`, `src/streetroadtowers.ts`, `src/streetrockhouses.ts`, `src/streetrockshops.ts`, `src/streetrocktowers.ts`, `src/streetsilverhouses.ts`, `src/streetsilvershops.ts`, `src/streetsilvertowers.ts`, `src/streetclayhouses.ts`, `src/streetclayshops.ts`, `src/streetclaytowers.ts`, `src/streetforgehouses.ts`, `src/streetforgeshops.ts`, `src/streetforgetowers.ts`, `src/streetspindlehouses.ts`, `src/streetspindleshops.ts`, `src/streetspindletowers.ts`, `src/streetspindlehill.ts`, `src/streetgirderhouses.ts`, `src/streetgirdershops.ts`, `src/streetgirdertowers.ts`, `src/streetshinglehouses.ts`, `src/streetshingleshops.ts`, `src/streetshingletowers.ts`, `src/streetharvesthouses.ts`, `src/streetharvestshops.ts`, `src/streetharvesttowers.ts`, `src/streetcablehouses.ts`, `src/streetcableshops.ts`, `src/streetcabletowers.ts`, `src/streetwhitehouses.ts`, `src/streetwhiteshops.ts`, `src/streetwhitetowers.ts`, `src/streetlog.ts`, `src/streetloghouses.ts`, `src/streetlogshops.ts`, `src/streetlogtowers.ts`, `src/streetcollege.ts`, `src/streetcollegehouses.ts`, `src/streetcollegeshops.ts`, `src/streetcollegetowers.ts`, `src/streetloghill.ts`, `src/streetgreyhouses.ts`, `src/streetgreyshops.ts`, `src/streetgreytowers.ts`, `src/streetspaceagehouses.ts`, `src/streetspaceageshops.ts`, `src/streetspaceagetowers.ts`, `src/streetalpinehouses.ts`, `src/streetalpineshops.ts`, `src/streetalpinetowers.ts`, `src/streetwillowhouses.ts`, `src/streetwillowshops.ts`, `src/streetwillowtowers.ts`, `src/streetcherryhouses.ts`, `src/streetcherryshops.ts` and `src/streetcherrytowers.ts` draw them, and each lists the years, sizes
    and materials the type admits (`BuildingType`).
 3. **The town.** `TOWNS` in `tools/streettowns.ts` holds what is particular to a city: when it was
    founded, its fire, its booms, how rare its matching rows are, the types each zone admits and its
@@ -1268,7 +1269,7 @@ on the streets.
 4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
    belongs to one type (`Town.piece`), which is placed again, and the kinds that went with the old buildings (`Town.gone`). Ironworks' iron canopy stands on the
    cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
-   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls and Willow Creek put up the history's
+   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek and Rainier Bay put up the history's
    buildings first, so that what stands on the streets is placed among them, and `make streets` then builds the same ones and
    hangs the signs (`Town.signs`, `Town.clocks`, `Town.rays`, `Town.leaves`, `Town.palms`, `Town.springs`, `Town.neon`, `Town.rock`).
 5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its

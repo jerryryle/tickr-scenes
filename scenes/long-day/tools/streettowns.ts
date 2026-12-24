@@ -12,6 +12,7 @@ import { CDJ_MARKS, CDJ_ROOM } from "../src/city-mainstreet/cedar-junction-look.
 import { ELM_TOWERS } from "../src/city-mainstreet/elm-grove-look.ts";
 import { PLE_YARDS } from "../src/city-mainstreet/pleasantville-look.ts";
 import { MPF_MARKS, MPF_ROOM } from "../src/city-mainstreet/maple-falls-look.ts";
+import { RAI_LAWNS } from "../src/city-port/rainier-bay-look.ts";
 import { DGU_MARKS, DGU_ROOM } from "../src/city-desert/dry-gulch-look.ts";
 import { RRK_SPIRES } from "../src/city-desert/red-rock-look.ts";
 
@@ -304,6 +305,59 @@ export const TOWNS: Record<string, Town> = {
       glass: [[2100, { walls: [0x8fa8b0, 0xa0b4b0], trims: [0x2b3038, 0x8c1f30, 0xf0ead8] }]],
     },
     clear: ELM_TOWERS.map(([x, z]) => [x, z, 7]), rock: true, wide: true, forecourt: [0, 1.4], gardens: true,
+  },
+  "port-rainier-bay": {
+    entries: true, founded: 1888, growth: 3, tract: 3.4, lots: [8.4, 13], least: 7.4,
+    plots: { downtown: [12.4, 19], shops: [7.8, 16], backstreet: [13, 19] }, through: 0.1, widest: 42, slim: 0.45, flats: 1.8,
+    // (The Mountain Ordinance of 1923 took a storey off every zone but the back streets, so that a second-floor window sees the snow over the next street's roofs.
+    // Houses got the third storey back in 1978, for a room with a view set back under its own roof, and the middles of the downtowns went to seven in 1960, on streets that run south.)
+    high: (zone, year, core) => zone === "houses" ? (year < 1923 || year >= 1978 ? 3 : 2) : zone === "flats" ? (year < 1923 ? 4 : 3) : zone === "shops" ? (year < 1923 ? 3 : 2) : zone === "backstreet" ? 3 : Math.round(year < 1923 ? 4 + 2 * core : year < 1960 ? 3 + 2 * core : 3 + 4 * core),
+    booms: [
+      { from: 1907, to: 1922, zones: { houses: 0.3, flats: 0.34, shops: 0.4, backstreet: 0.3, downtown: 0.4 }, join: { houses: 0.05, flats: 0.45, shops: 0.26, backstreet: 0.45, downtown: 0.5 } },
+      { from: 1928, to: 1941, zones: { houses: 0.24, flats: 0.26, shops: 0.28, backstreet: 0.36, downtown: 0.26 }, join: { houses: 0.05, flats: 0.45, shops: 0.28, backstreet: 0.45, downtown: 0.5 } },
+      { from: 1948, to: 1972, zones: { houses: 0.24, flats: 0.22, shops: 0.28, backstreet: 0.2, downtown: 0.3 }, join: { houses: 0.05, flats: 0.4, shops: 0.34, backstreet: 0.4, downtown: 0.6 } },
+      { from: 1984, to: 2023, zones: { houses: 0.32, flats: 0.32, shops: 0.32, backstreet: 0.2, downtown: 0.4 }, join: { houses: 0.05, flats: 0.45, shops: 0.34, backstreet: 0.4, downtown: 0.6 } },
+    ],
+    rows: 0.01, lone: 0.8,
+    mix: {
+      houses: { foursquare: 9, craftsmanhome: 10, liftedroof: 12, swisscraft: 9, cherrybungalow: 14, boathaus: 10, midcentgarden: 18, baytower: 8, gardenmodern: 12 },
+      flats: { foursquare: 4, craftsmanhome: 4, liftedroof: 4, swisscraft: 3, boathaus: 3, baytower: 4, gardenmodern: 4, bungalowcourt: 10, craftflats: 11, bayterrace: 12 },
+      shops: { cornergrocer: 14, awningstore: 8, markethall: 7, teapavilion: 14, seaplanecafe: 16, lanternfront: 18, coffeeworks: 10, flowerglass: 13, boatshop: 2, saltersdock: 2, floatworks: 2, marketplacehotel: 2.4, terracottablock: 2.4, cherryhall: 1.6 },
+      backstreet: { boatshop: 9, saltersdock: 9, floatworks: 11, awningstore: 3, markethall: 4, coffeeworks: 5 },
+      downtown: { marketplacehotel: 10, terracottablock: 15, timberworksoffice: 11, bayglass: 13, raintower: 16, cherryhall: 2, awningstore: 3, lanternfront: 3 },
+    },
+    empty: { houses: ["yard", 0.07], flats: ["yard", 0.04], shops: ["yard", 0.03], backstreet: ["yard", 0.05], downtown: ["yard", 0.02] },
+    // (The streets beside the works in the middle of the town.)
+    beside: { near: 0.25, part: { shops: 0.42, houses: 0.36 }, mix: { boatshop: 8, saltersdock: 9, floatworks: 9, markethall: 4, coffeeworks: 5 }, homes: { swisscraft: 5, craftsmanhome: 6, cherrybungalow: 6, boathaus: 8, midcentgarden: 4, baytower: 4 } },
+    // (The Slips, the first streets behind the river's landing: closed shop fronts from before the Market Covenant of 1907, dark hull paint from before the Blossom Rule of 1912, and
+    // three storeys where the Mountain Ordinance of 1923 allows two.)
+    quarter: {
+      at: (x, z) => x > -480 && x < -180 && z > -570 && z < -360, part: { shops: 0.95, houses: 0.96 }, spare: 0.12, plots: [9, 18],
+      mix: { cornergrocer: 13, awningstore: 5, boatshop: 9, saltersdock: 7, marketplacehotel: 3, cherryhall: 3 },
+      homes: { foursquare: 13, swisscraft: 12, craftsmanhome: 7 },
+      high: () => 3,
+      paints: {
+        wood: [[2100, { walls: [0x8a3a2c, 0x1f5f62, 0xb0803a, 0x5a4a3c, 0x3f5a78, 0x5f7a5a], trims: [0xf2e6cc, 0xf2e6cc, 0xe0b040] }]],
+        shingle: [[2100, { walls: [0x7a5a40, 0x5a4a3c, 0x8a6a48], trims: [0xf2e6cc, 0xf2e6cc, 0x8a3a2c] }]],
+        brick: [[2100, { walls: [0x8a4a3c, 0x7a3c30, 0x9a5a44], trims: [0xf2e6cc, 0xf2e6cc, 0x1f5f62] }]],
+      },
+    },
+    accents: [0xe0482c, 0xf0b030, 0x2f8f8f, 0xe89ab0, 0x3f6fa8],
+    trades: { hotel: "marketplacehotel", bigBox: "markethall", bar: "seaplanecafe", sportsBar: "seaplanecafe", restaurant: "teapavilion", diner: "seaplanecafe", iceCream: "seaplanecafe", cornerStore: "cornergrocer", gym: "lanternfront", hardware: "awningstore", autoShop: "coffeeworks", dealership: "lanternfront", laundromat: "lanternfront", electronicsStore: "lanternfront", grocery: "markethall", arcade: "lanternfront", theater: "cherryhall", concertHall: "cherryhall", school: "cherryhall", library: "cherryhall", hospital: "cherryhall", bank: "terracottablock" },
+    roofs: [[2100, [0x5a6470, 0x6a7078, 0x8a4038, 0x4a5a58, 0x7a5a48]]],
+    // (Boards took what the boat sheds had left until the Blossom Rule of 1912 asked for bright paint and pale trim behind the cherries.)
+    paints: {
+      wood: [[1912, { walls: [0x2f7f80, 0xb8503c, 0xc89a48, 0x46688c, 0xe2d4b4, 0x8a4a3c], trims: [0xf8f0dc, 0xf8f0dc, 0x6a3a2c] }], [2100, { walls: [0x2f8f8f, 0xe0705a, 0xf2e6cc, 0x4f7fb8, 0xe0b040, 0xc8503c, 0x7fa88a], trims: [0xf8f0dc, 0xf8f0dc, 0x1f5f62, 0x6a3a2c] }]],
+      shingle: [[2100, { walls: [0xa8784c, 0x7a8a78, 0xc89a68], trims: [0xf8f0dc, 0x1f5f62, 0x6a3a2c] }]],
+      stucco: [[2100, { walls: [0xf2e6cc, 0xe8c8a0, 0xd8dcc8], trims: [0x1f5f62, 0x6a3a2c, 0xf8f0dc] }]],
+      brick: [[2100, { walls: [0xb8503c, 0xa86a4c, 0x8a4a3c], trims: [0xf8f0dc, 0xf8f0dc, 0x1f5f62] }]],
+      tile: [[2100, { walls: [0xf4ecd8, 0xd8e0d4, 0x8fb8b0], trims: [0xf8f0dc, 0x1f5f62] }]],
+      stone: [[2100, { walls: [0xa8a498, 0x9098a0], trims: [0xf8f0dc, 0x2b3440] }]],
+      metal: [[2100, { walls: [0x3f7fa8, 0xd0603c, 0xd8d8d0], trims: [0xf8f0dc, 0x2b3440] }]],
+      concrete: [[2100, { walls: [0xe0ddd4], trims: [0xf8f0dc, 0x1f5f62, 0x2b3440] }]],
+      glass: [[2100, { walls: [0x9fbcc4, 0xb4cac8], trims: [0xf8f0dc, 0x2b3440, 0x1f5f62] }]],
+    },
+    clear: RAI_LAWNS, rock: true, wide: true, forecourt: [0, 1.4], gardens: true,
   },
   "coastal-bayview": {
     founded: 1874, growth: 6.6, tract: 4.3, lots: [5.9, 7.7], least: 6.4,
@@ -1342,6 +1396,7 @@ export const HY_HOUSES: Record<string, { set: [number, number]; floors: number }
   prairiefarm: { set: [1.6, 3.6], floors: 2 }, dutchgambrel: { set: [1.6, 3.4], floors: 2 }, tractcottage: { set: [1.8, 3.6], floors: 1 }, ranchlong: { set: [2, 4], floors: 1 }, splitlevel: { set: [1.8, 3.8], floors: 2 }, butterflyhouse: { set: [1.8, 3.8], floors: 1 }, futurehouse: { set: [1.8, 3.8], floors: 1 }, pastelmansard: { set: [1.6, 3.4], floors: 2 }, retromodern: { set: [1.4, 3.2], floors: 2 },
   sugarhouse: { set: [1.4, 3.2], floors: 1 }, millercottage: { set: [1.2, 3], floors: 2 }, chaletlodge: { set: [1.4, 3.2], floors: 2 }, swissvilla: { set: [1.4, 3.2], floors: 2 }, rusticcamp: { set: [1.6, 3.4], floors: 1 }, steepcottage: { set: [1.4, 3.2], floors: 2 }, peakframe: { set: [1.4, 3.2], floors: 2 }, skihouse: { set: [1.4, 3.2], floors: 2 }, stoneglass: { set: [1.2, 3], floors: 2 },
   brooksaltbox: { set: [1.2, 3], floors: 2 }, carpentergothic: { set: [1.4, 3.2], floors: 2 }, lacecottage: { set: [1.4, 3.2], floors: 1 }, octagonhome: { set: [1.4, 3.2], floors: 2 }, shinglecottage: { set: [1.4, 3.2], floors: 1 }, rolledeave: { set: [1.4, 3.2], floors: 1 }, creekcabin: { set: [1.6, 3.4], floors: 1 }, gardenpavilion: { set: [1.6, 3.4], floors: 1 }, newcottage: { set: [1.2, 3], floors: 2 },
+  foursquare: { set: [1.4, 3.2], floors: 2 }, craftsmanhome: { set: [1.6, 3.4], floors: 2 }, liftedroof: { set: [1.4, 3.2], floors: 2 }, swisscraft: { set: [1.4, 3.2], floors: 2 }, cherrybungalow: { set: [1.6, 3.4], floors: 1 }, boathaus: { set: [1.4, 3.2], floors: 1 }, midcentgarden: { set: [1.8, 3.6], floors: 1 }, baytower: { set: [1.2, 3], floors: 3 }, gardenmodern: { set: [1.2, 3], floors: 2 },
   ledgehouse: { set: [1.8, 3.8], floors: 2 }, copperhouse: { set: [1.2, 3], floors: 2 }, gabionhouse: { set: [1.6, 3.4], floors: 1 },
 };
 

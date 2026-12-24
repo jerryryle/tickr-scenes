@@ -25,7 +25,7 @@ Falls, Steelton, Fogcrest, Golden Hollow and Twin Peaks Bay. Each needs a place 
 
 These cities have a quarter with buildings of its own, and each boom still rebuilds it as heavily as the streets round it: Brickport,
 Millbrook, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock and Dry
-Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour, Cedar Junction's Old Junction, Elm Grove's Seminary Yard, Gray Haven's Lee, Pleasantville's Old Depot, Maple Falls' Old Race and Willow Creek's Millrace set it. A quarter
+Gulch. The field `spare` of a quarter is the share of each boom that still reaches it, and only Seacliff's Old Harbour, Cedar Junction's Old Junction, Elm Grove's Seminary Yard, Gray Haven's Lee, Pleasantville's Old Depot, Maple Falls' Old Race, Willow Creek's Millrace and Rainier Bay's Slips set it. A quarter
 that is a later development, such as Grand Central's Terminal City or Sun Mesa's Strip, may need no protection.
 
 ## City by city
@@ -304,3 +304,15 @@ that is a later development, such as Grand Central's Terminal City or Sun Mesa's
 4. **A floor inside the roof.** The Willow Rule meant the fourth storey for one. The code allows any fourth storey to flats
    and downtown, and `stonemillblock` and `villagebank` have plain walls there. A limit by type would need a change in
    `tools/streethistory.ts`.
+
+
+### Rainier Bay
+
+1. **Offices of seven storeys.** The amendment of 1960 allows them in the middle of a downtown, and the tallest built
+   under it has six. A larger share of `bayglass` and `raintower` in the `downtown` mix would show more tall ones.
+2. **Towers with loading yards.** The ten plain office towers of nine to 19 storeys are the stock ones that
+   `src/docksite.ts` draws beside a shallow downtown dock. The history calls for offices in the town's own manner there,
+   with coloured fins or timber. A dock's tower would need a drawing of its own, as `raiDock` has for its deep docks.
+3. **The oldest years.** The landing dates from 1888 and the oldest building that stands is of 1894, because
+   `tools/streethistory.ts` counts a block's first year from its distance to a downtown. The Slips would need a first
+   year of its own.

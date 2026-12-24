@@ -44,4 +44,10 @@ export const RAI_FIELDS: Record<string, string[]> = {
   raiPlane: ["v"],            // a seaplane tied up on the river
   raiHall: ["pts"],           // the Market Hall, by its walls' corners
   raiDoor: ["side", "a", "n", "h"],   // a front door that the block's file lists, h m tall
+  raiFront: ["w", "p"],       // what hangs on a building of w m of front: seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
 };
+// The signs' emblems in the order rainier-bay-dress.ts draws them, and the boards' colours. A sign's `v` is its emblem and
+// RAI_SIGNS times its board's.
+export const RAI_SIGNS = 12, RAI_BOARDS = [0xe0482c, 0xf2e6cc, 0x2f8f8f, 0xf0b030, 0x3f6fa8, 0x3a2c28];
+// The lawns that two of its landmarks stand on, the seaplane on its mast and the octopus: x, z and how much room each needs, in metres.
+export const RAI_LAWNS: [x: number, z: number, room: number][] = [[636, -256, 6], [516, -16, 7]];

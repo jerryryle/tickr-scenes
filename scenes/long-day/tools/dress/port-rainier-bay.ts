@@ -3,24 +3,29 @@
 import { recipeOf } from "../../src/contents.ts";
 import type { Recipe } from "../../src/contents.ts";
 import { dresser } from "./kit.ts";
+import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
+import { BLOCK } from "../../src/grid.ts";
+import { RAI_LAWNS } from "../../src/city-port/rainier-bay-look.ts";
 
 const D = await dresser("port-rainier-bay");
+// The buildings of the streets' history go up first, so that what stands on the streets is placed among them. make streets ARGS=port-rainier-bay
+// comes after this: it puts up the same ones and hangs their signs.
+for (const b of D.blocks) if (streetBlock(D.plan, b.b, b.recipes)) b.recipes = [...b.recipes.filter((r) => !hyClears(D.plan, b.b, r) && !b.b.square || r.k === "bladeSigns"), ...historyOf(D.plan, b.b).map((r) => ({ at: [Math.floor(b.x / BLOCK) * BLOCK, Math.floor(b.z / BLOCK) * BLOCK, 0] as [number, number, number], ...r }))];
+D.rebuilt();
 // The stock's broad trees, by place, from the stock files that the dresser has just written out: it gives every
 // tree a kind of the look's own.
 const treeAt = (r: Recipe) => `${r.at ?? r.t} ${r.x} ${r.z}`;
 const stockRows = (Object.values(await import(`file://${(globalThis as any).process.cwd()}/build/dress/port-rainier-bay/stock/rainier-bay-contents.ts`))[0]) as any;
 const broad = new Set([...Object.values(stockRows.blocks), ...Object.values(stockRows.streets), stockRows.outskirts].flat().map((q) => recipeOf(q as any)).filter((r) => r.k === "tree" && r.kind === 2).map(treeAt));
 
-// ---- trees and fronts ---------------------------------------------------------------------------
+// ---- the trees ----------------------------------------------------------------------------------
 // Half the broad trees are cherries, a fifth are red maples and the rest are green. A third of the
 // stock conifers among those stay conifers. (A tree's place in rainier-bay-look.ts greens is its colour in every season.)
-D.edit((r, { block }) => {
+D.edit((r) => {
   if (r.k === "tree") {
     const [ox, oz] = (r.at as number[] | undefined) ?? [(r.t as number[])[0] * 60, (r.t as number[])[1] * 60], u = D.rand(ox + (r.x as number), oz + (r.z as number), 1), v = D.rand(ox + (r.x as number), oz + (r.z as number), 2);
     if (u < 0.56) { r.kind = 0; r.g = Math.floor(v * 3); } else if (u < 0.74) { r.kind = 0; r.g = 3; } else { r.kind = v < 0.35 && !broad.has(treeAt(r)) ? 1 : 0; r.g = v < 0.6 ? 5 : 4; }
   }
-  // (The striped awnings take the place of the plain ones.)
-  if ((r.k === "shop" || (r.k === "lotBuilding" && r.use === "shop")) && r.awning !== undefined) delete r.awning;
 });
 
 // ---- the Market Hall ----------------------------------------------------------------------------
@@ -36,18 +41,16 @@ D.edit((r, { block }) => {
   b.recipes = b.recipes.filter((r) => r.k === "ground");
   D.addToBlock(b.id, "raiHall", [c[0], c[1], 0], { pts });
 }
-// The hall's doors are the four its block lists. Three blocks of houses list theirs too, since the town's larger
-// trees stand where the drafting tool looks for a wall to put a door in (tools/doorprobe.ts).
-for (const id of [357, 30, 33, 37]) {
-  const b = D.blocks[id];
-  for (const q of ((D.file.blocks[id] as any).doors ?? []) as ({ side: number; a: number; n: number; h: number } | null)[]) if (q) D.addToBlock(b.id, "raiDoor", [b.x, b.z, 0], { side: q.side, a: q.a, n: q.n, h: q.h });
+// The hall's doors are the four its block lists.
+{
+  const b = D.blocks[357];
+  for (const q of ((D.file.blocks[357] as any).doors ?? []) as ({ side: number; a: number; n: number; h: number } | null)[]) if (q) D.addToBlock(b.id, "raiDoor", [b.x, b.z, 0], { side: q.side, a: q.a, n: q.n, h: q.h });
 }
 // The landmarks' lawns lose the trees that would stand in them.
-const marks: [number, number, number][] = [[636, -256, 6], [516, -16, 7]];
 D.edit((r, { block }) => {
   if (!block || (r.k !== "tree" && r.k !== "conifer")) return;
   const [ox, oz, h] = r.at ?? [block.x - 39, block.z - 39, 0], x = r.x as number, z = r.z as number, X = ox + Math.cos(h) * x + Math.sin(h) * z, Z = oz - Math.sin(h) * x + Math.cos(h) * z;
-  if (marks.some(([mx, mz, q]) => Math.hypot(X - mx, Z - mz) < q)) return false;
+  if (RAI_LAWNS.some(([mx, mz, q]) => Math.hypot(X - mx, Z - mz) < q)) return false;
 });
 
 // ---- the river ----------------------------------------------------------------------------------
