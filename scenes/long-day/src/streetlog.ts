@@ -83,14 +83,15 @@ export function ldkInset(K: LdkKit, k: string, at: number, a: number, z: number,
   for (let i = 0; i < 9 && K.planes.some((q) => q.k === k && Math.abs(q.at - at - e) < 0.034 && Math.min(q.z, z) - Math.max(q.a, a) > 0.004 && Math.min(q.v, v) - Math.max(q.u, u) > 0.004); i++) e += s;
   K.planes.push({ k, at: at + e, a, z, u, v }); return e;
 }
-// A level ledge at h from the wall face at `at` to e, over a..z, in the wall's colour and lit as the wall is, so that it shows no line across the wall. `k` is the wall's letter of ldkBox's `parts`.
-export const ldkLedge = (K: LdkKit, k: string, at: number, e: number, a: number, z: number, h: number, c: number) => ldkFine(K, () => {
-  const m = K.s.mark(), [p, q, r, s]: LdkPt[] = k === "b" ? [[a, at, h], [z, at, h], [z, e, h], [a, e, h]] : [[at, a, h], [e, a, h], [e, z, h], [at, z, h]]; ldkQuad(K, p, q, r, s, [0, 0, 1], shade(c, k === "b" ? 0.93 : 0.95));
-  const O = sbPt(K.F, 0, 0), H = k === "b" ? sbPt(K.F, 0, -1) : sbPt(K.F, k === "l" ? -1 : 1, 0), N = K.s["nrm"]; for (let i = m * 3; i < K.s.mark() * 3; i += 3) { N[i] = H[0] - O[0]; N[i + 1] = 0; N[i + 2] = H[1] - O[1]; }
-});
-// The height a wall over y starts at, to stand behind the top of the one under it: `dip` lower. Where another drawn before it lies in its own plane it starts at y, and the wall under it goes on a little past the joint, to keep daylight out of it. A narrow ledge covers the `off` m by which it stands in, once for each side and height.
+// The wall whose face is at `at`, over a..z with its top at y, leans in at its top by the `off` m by which the wall on it stands behind it, so that no ledge is left open between them. `k` is its letter of ldkBox's `parts`.
+export function ldkLean(K: LdkKit, k: string, at: number, a: number, z: number, y: number, off: number) {
+  if (K.planes.some((q) => q.k === k + "+" && Math.abs(q.at - at) < 0.15 && Math.abs(q.u - y) < 0.01 && Math.min(q.z, z) - Math.max(q.a, a) > 0.004)) return;
+  K.planes.push({ k: k + "+", at, a, z, u: y, v: y });
+  if (k === "b") sbSeam(K.F, a, -at, z, -at, 0, -1, y, 0.03, y, off + 0.0236); else sbSeam(K.F, at, -a, at, -z, k === "l" ? -1 : 1, 0, y, 0.03, y, off + 0.0236);
+}
+// The height a wall over y starts at, to stand behind the top of the one under it: `dip` lower. Where another drawn before it lies in its own plane it starts at y, and the wall under it goes on a little past the joint, to keep daylight out of it. The wall under it leans in by the `off` m by which it stands in, once for each side and height.
 export function ldkFoot(K: LdkKit, k: string, at: number, a: number, z: number, y: number, c: number, dip = 0.12, off = 0) {
-  if (off > 0.004 && off < 0.2 && !K.planes.some((q) => q.k === k + "+" && Math.abs(q.at - at) < 0.15 && Math.abs(q.u - y) < 0.01 && Math.min(q.z, z) - Math.max(q.a, a) > 0.004)) { K.planes.push({ k: k + "+", at, a, z, u: y, v: y }); ldkLedge(K, k, at, k === "l" ? at - off : at + off, k === "b" ? a : Math.max(a, -0.02), z, y - 0.006, c); }
+  if (off > 0.004 && off < 0.2) ldkLean(K, k, k === "l" ? at - off : at + off, k === "b" ? a : Math.max(a, -0.02), z, y, off);
   const u = y - dip; if (K.planes.some((q) => q.k === k && Math.abs(q.at - at) < 0.012 && Math.min(q.z, z) - Math.max(q.a, a) > 0.004 && Math.min(q.v, y) - Math.max(q.u, u) > 0.004)) {
     const F = K.F; if (k === "l" || k === "r") sbSeam(F, at, -a, at, -z, k === "l" ? -1 : 1, 0, y, 0.03); else if (k === "b") sbSeam(F, a, -at, z, -at, 0, -1, y, 0.03); return y;
   }

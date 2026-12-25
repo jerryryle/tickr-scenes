@@ -344,8 +344,11 @@ export function fykParapet(K: FykKit, R: FykBox4, y: number, ph: number, c: numb
   for (const [q, a, z] of [["l", p0, p0 + t], ["r", p1 - t, p1]] as const) if (parts.includes(q)) { fykBox(K, a, z, parts.includes("f") ? n0 + t + 0.04 : n0, n1, y + 0.001, y + ph, c, "lrt", cap); }
   if (parts.includes("b")) fykFine(K, () => { fykBox(K, p0, p1, n1 - t, n1, y, y + ph, c, "b"); fykBox(K, p0 + t, p1 - t, n1 - t, n1, y + 0.02, y + ph, c, "ft", cap); });
 }
-// A strip behind the top of the walls over R, for a roof whose foot at y is set in from them, so that no gap shows between the two.
-export const fykLap = (K: FykKit, [p0, p1, n0, n1]: FykBox4, y: number, c: number) => fykBox(K, p0 + 0.085, p1 - 0.085, Math.max(0.02, n0), n1 - 0.085, y - 0.25, y + 0.1, c, "lrb");
+// Under a roof whose foot stands on the lot's side and back walls, at y over R: where it stands in from a side, that wall leans in at its top to meet it.
+export function fykLean(K: FykKit, [p0, p1, , n1]: FykBox4, y: number) {
+  const lean = (t0: number, o0: number, t1: number, o1: number, ht: number, ho: number, off: number) => { if (off < 0.2) sbSeam(K.F, t0, o0, t1, o1, ht, ho, y, 0.03, y, Math.max(0, off) + 0.0236); };
+  lean(0, 0, 0, -K.d, -1, 0, p0); lean(K.w, 0, K.w, -K.d, 1, 0, K.w - p1); lean(0, -K.d, K.w, -K.d, 0, -1, K.d - n1);
+}
 // A surface over a grid of points, rows of the same length, the first towards the street, `th` thick: a sail, a canopy or a leaning roof. `h` is roughly which way its upper face looks, and `alt` a second colour for every other stretch along a row.
 export function fykSheet(K: FykKit, rows: readonly (readonly FykP[])[], th: number, c: number, o: { edge?: number; under?: number; alt?: number; h?: FykP; lit?: boolean } = {}) {
   const h = o.h ?? [0, 0, 1], l = Math.hypot(...h), dn = (q: FykP): FykP => [q[0] - h[0] / l * th, q[1] - h[1] / l * th, q[2] - h[2] / l * th], n = rows[0].length - 1, m = rows.length - 1, edge = o.edge ?? K.white, neg: FykP = [-h[0], -h[1], -h[2]]; for (const r of rows) for (const q of r) fykTop(K, q[2]);

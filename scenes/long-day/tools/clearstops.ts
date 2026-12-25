@@ -14,7 +14,7 @@
 // what the other reads, so they are run in turn (make clearstops, then make clearstops DOORS=1, each
 // of which repacks the cities first) until both change nothing.
 // Args: a city's id [--dry] [--doors], or --list (every catalogue city's id, one a line).
-import { doorsOf } from "./doorprobe.ts";
+import { doorsOf, sameDoorKind } from "./doorprobe.ts";
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import { FIELDS } from "../src/contents.ts";
 import type { Recipe } from "../src/contents.ts";
@@ -67,11 +67,11 @@ else if (csDoors) {
       return;
     }
     // (A door counts as moved as test/doors.ts judges it: more than 2 cm along or out, or another
-    // panel or height. The centimetre a curved face's rounding gives is let be. Both doors here are
+    // panel, height, width, kind of leaves or way in. The centimetre a curved face's rounding gives is let be. Both doors here are
     // rounded to the centimetre, where the test sees the buildings' door unrounded, so 1.5 cm here
     // stands for the test's 2.)
     type D = (typeof now)[number];
-    const same = (d: D | undefined, e: D | undefined) => !!d && !!e && Math.abs(d.a - e.a) <= 0.015 && Math.abs(d.n - e.n) <= 0.015 && d.panel === e.panel && Math.abs(d.h - e.h) <= 0.015;
+    const same = (d: D | undefined, e: D | undefined) => !!d && !!e && Math.abs(d.a - e.a) <= 0.015 && Math.abs(d.n - e.n) <= 0.015 && d.panel === e.panel && Math.abs(d.h - e.h) <= 0.015 && sameDoorKind(d, e);
     const n = [0, 1, 2, 3, 4, 5, 6, 7].filter((side) => (own.some((d) => d.side === side) || now.some((e) => e.side === side)) && !same(own.find((d) => d.side === side), now.find((e) => e.side === side))).length;
     if (!n) return;
     changed += n;

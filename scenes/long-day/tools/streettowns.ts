@@ -1239,7 +1239,7 @@ export const TOWNS: Record<string, Town> = {
       glass: [[1986, { walls: [0x8fc4c8, 0x7ab0b8], trims: [0xffffff, 0xe8e8e0] }], [2100, { walls: [0xb4e0dc, 0xa0d4d4, 0xc4e4e4, 0x9cd0c4, 0xacd4e4], trims: [0xffffff, 0xf4f4ec, 0xd8b07c] }]],
     },
     doors: { "6,-11,0": -1 },
-    gone: ["nhcFront", "nhcSign"], gardens: true, leaves: true,
+    gone: ["nhcFront", "nhcSign", "nhcMural"], gardens: true, leaves: true,
   },
   "desert-saguaro-springs": {
     entries: true, founded: 1796, growth: 9.5, tract: 4, lots: [8.8, 13], least: 7,

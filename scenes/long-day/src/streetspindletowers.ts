@@ -19,7 +19,7 @@ import { lerpColor, shade } from "./colour.ts";
 import { DOOR_BACK, lookDoor } from "./doors.ts";
 import { FACADE } from "./facadetiles.ts";
 import { drawEntry, ENTRY, entryCut, entryOf } from "./streetdoors.ts";
-import { SB_G, SB_OVER, sbArch, sbBar, sbBody, sbFace, sbFlat, sbFronts, sbLot, sbModel, sbOldShop, sbPic, sbPt, sbQ, sbRound, sbSkirt, sbSlope, sbTri, sbVar, sbWall } from "./streetblocks.ts";
+import { SB_G, SB_OVER, sbArch, sbBar, sbBody, sbFace, sbFlat, sbFronts, sbLot, sbModel, sbOldShop, sbPic, sbPt, sbQ, sbRound, sbSkirt, sbSlope, sbToBack, sbTri, sbVar, sbWall } from "./streetblocks.ts";
 
 // (Tags of faces that shine after dark, facade.ts aux.z: in their own colour, and as lamplit glass.)
 const SDT_SHINE = -6, SDT_LAMP = -5;
@@ -336,7 +336,7 @@ function sdtMass(K: SdtKit, A: SdtR, y0: number, n: number, fh: number, c: numbe
   sbBody(K.b, K.s, sdtRect(K, A), y0, y, c, skins.map((k) => (k && K.flip ? 3 - k : k)), 0.06, K.mat === "lap" ? FACADE.SIDING : FACADE.VICT_SASH, n);
   for (const k of skins) {
     const F = sdtSide(K, A, k), hid = k ? sdtClamp(Math.ceil((show[k - 1]! - y0 - 0.6) / fh), 0, n) : 0;
-    sdtFine(K.s, () => { if (k || !skins.includes(2)) sbWall(F, F.L, -0.06, F.L, 0, 1, 0, y0, y, shade(c, 0.9)); if (!k && !skins.includes(1)) sbWall(F, 0, -0.06, 0, 0, -1, 0, y0, y, shade(c, 0.9)); });   // (the skin stands clear of the solid)
+    sdtFine(K.s, () => { if (k ? !sbToBack(K.b, sdtRect(K, A)) : !skins.includes(2)) sbWall(F, F.L, -0.06, F.L, 0, 1, 0, y0, y, shade(c, 0.9)); if (!k && !skins.includes(1)) sbWall(F, 0, -0.06, 0, 0, -1, 0, y0, y, shade(c, 0.9)); });   // (the skin stands clear of the solid)
     if (hid) sbQ(F, 0, F.L, 0, y0, y0 + hid * fh, c); if (hid < n) skin(F, y0 + hid * fh, n - hid, fh, c, (q.seed ?? 0) + k * 7);
   }
   if ([0, 1].some((k) => sdtParty(K, A, k))) sdtFine(K.s, () => sdtLid(K.F, A, y, shade(c, 0.9))); return y;
@@ -470,7 +470,7 @@ function sdtGround(K: SdtKit, A: SdtGround): number {
     const r = granite ? 0.24 : 0.17, ends = [r + 0.1, w - r - 0.1], inner = [Math.max(ends[0], k0 - r), Math.min(ends[1], k1 + r)], ts: number[] = [];
     for (const [p, q] of [[ends[0], inner[0]], [inner[1], ends[1]]]) { const n = q - p < 1 ? 0 : sbRound((q - p) / Math.max(3.2, w / 7), 1); if (!n) ts.push(p < w / 2 && q === inner[0] ? q : p); else for (let i = 0; i <= n; i++) ts.push(p + (q - p) * i / n); }
     for (const t of ts) sdtColumn(F, t, -r * 1.32 - 0.02, SB_G, yh, r, granite ? pc : K.white, !granite && !!K.Mi(77, 2));
-    for (const q of fr) if (q) { const V0 = sbFace(b, s, R, q), V = { ...V0, n: V0.n + g, L: V0.L - g }; sdtCover(V, 0, V.L, SB_G, yh, c, mat); foot(V, 0.02, V.L - 0.02); sdtFine(s, () => { sbWall(V, 0, -0.06, 0, 0, -1, 0, SB_G, yh, dim); sbWall(V, V.L, -0.06, V.L, 0, 1, 0, SB_G, y1, dim); }); sdtCols(V.L, { win, pitch: 3.4 }, false).forEach((t, i) => sash(V, t, 9 + i)); sbQ(V0, 0, V0.L, 0, yh, y1, band); }
+    for (const q of fr) if (q) { const V0 = sbFace(b, s, R, q), V = { ...V0, n: V0.n + g, L: V0.L - g }; sdtCover(V, 0, V.L, SB_G, yh, c, mat); foot(V, 0.02, V.L - 0.02); sdtFine(s, () => { sbWall(V, 0, -0.06, 0, 0, -1, 0, SB_G, yh, dim); }); sdtCols(V.L, { win, pitch: 3.4 }, false).forEach((t, i) => sash(V, t, 9 + i)); sbQ(V0, 0, V0.L, 0, yh, y1, band); }
     sbQ(F, 0, w, 0, yh, y1, band);
   } else {
     const t0 = Math.max(0, k0), t1 = Math.min(w, k1), C = entryCut(b), shop = b.shop > 0; sdtCore(K, y1, c, shop ? rec + 0.06 : 0.06);
@@ -479,7 +479,7 @@ function sdtGround(K: SdtKit, A: SdtGround): number {
     if (shop) { shopBay(F, 0, t0, 1); shopBay(F, t1, w, 31); sdtFine(s, () => { sbWall(F, t0, -rec, t0, 0, -1, 0, SB_G, yh, dim); sbWall(F, t1, -rec, t1, 0, 1, 0, SB_G, yh, dim); }); sbQ(F, 0, w, 0, yh, y1, band); }
     else { plain(F, 0, t0); plain(F, t1, w); cols.forEach((t, i) => { if (t < k0 - 0.95 || t > k1 + 0.95) sash(F, t, i); }); }
     if (E) drawEntry(s, b, { hood: E.kind === ENTRY.flush, wall: dim, wood: K.white, stone: K.granite }); else { sbQ(F, D - 0.8, D + 0.8, 0.012, SB_G, SB_G + 2.6, K.white); sbPic(F, D - 0.68, D + 0.68, 0.024, SB_G, SB_G + 2.45, [FACADE.DOOR, 40, 20, 88, 128], b.accent); }
-    for (const q of fr) if (q) { const H = sbFace(b, s, R, q); { const r = shop ? rec + 0.06 : 0.06; sbWall(H, H.L, -r, H.L, 0, 1, 0, SB_G, y1, shade(c, 0.92)); } if (shop) { shopBay(H, 0, H.L, 60 + q); sbQ(H, 0, H.L, 0, yh, y1, band); } else { plain(H, 0, H.L); sdtCols(H.L, { win, pitch: 3 }, false).forEach((t, i) => sash(H, t, 20 + i)); } }
+    for (const q of fr) if (q) { const H = sbFace(b, s, R, q); if (shop) { shopBay(H, 0, H.L, 60 + q); sbQ(H, 0, H.L, 0, yh, y1, band); } else { plain(H, 0, H.L); sdtCols(H.L, { win, pitch: 3 }, false).forEach((t, i) => sash(H, t, 20 + i)); } }
     if (shop) for (const [t, h, k] of [[0, -1, 1], [w, 1, 2]] as const) if (!fr.includes(k)) sbWall(F, t, -rec - 0.06, t, 0, h, 0, SB_G, y1, shade(c, 0.92));
   }
   if (b.shop || deep) for (const q of fr) sbBar(q ? sbFace(b, s, R, q) : F, 0, q ? R.n1 - R.n0 : w, y1 - 0.2, y1 - 0.02, 0.14, K.white, 0, "ftu");

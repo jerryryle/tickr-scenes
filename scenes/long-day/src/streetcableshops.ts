@@ -17,7 +17,7 @@ import { lerpColor, shade } from "./colour.ts";
 import { FACADE } from "./facadetiles.ts";
 import { drawEntry, ENTRY, entryOf } from "./streetdoors.ts";
 import { seamRing } from "./streetcablehouses.ts";
-import { SB_G, SB_LOW, sbBody, sbCutWall, sbEntry, sbFace, sbFlat, sbFronts, sbGround, sbLot, sbModel, sbOldShop, sbPic, sbQ, sbRound, sbSlope, sbTri, sbVar, sbWall } from "./streetblocks.ts";
+import { SB_G, SB_LOW, sbBody, sbCutWall, sbEntry, sbFace, sbFlat, sbFronts, sbGround, sbLot, sbModel, sbOldShop, sbPic, sbQ, sbRound, sbSlope, sbToBack, sbTri, sbVar, sbWall } from "./streetblocks.ts";
 
 type CbsP = readonly [x: number, y: number];
 const CBS_FRAME = 0.024, CBS_PANE = 0.046, CBS_BARS = 0.064;   // m out from a wall: a window's surround, its glass and its bars
@@ -178,14 +178,12 @@ function cbsProf(K: CbsKit, F: SbFace, P: readonly CbsP[], e0: number, e1: numbe
   }
 }
 interface CbsBox { F: SbFace; S: SbFace[]; Q: number; w: number; a: number; z: number; y0: number; y: number; c: number; skin: CbsSkin }   // (its front, its other fronts, its depth, its stretch of the front, its foot and its top)
-// The back of the strip between a street end's skin and the body, which stands `rec` in from it.
-const cbsHeel = (K: CbsKit, P: SbRect, fr: readonly number[], rec: number, y0: number, y1: number, c: number) => { for (const [k, t] of [[1, 0], [2, K.L - rec]] as const) if (fr.includes(k)) sbWall(K.F, t, P.n0 - P.n1, t + rec, P.n0 - P.n1, 0, -1, y0, y1, c); };
 // A box over a..z of the front, `set` m behind it and `back` m deep at most, from y0 to y1, its fronts skinned.
 function cbsBox(K: CbsKit, a: number, z: number, y0: number, y1: number, o: { c?: number; skin?: CbsSkin; set?: number; back?: number; bare?: boolean } = {}): CbsBox {
   const { b, s } = K, R = sbLot(b), set = o.set ?? 0, c = o.c ?? K.c, skin = o.skin ?? K.skin, ends = [a < 0.02, z > K.L - 0.02], P: SbRect = { a0: R.a0 + a, a1: R.a0 + z, n0: R.n0 + set, n1: Math.min(R.n1, R.n0 + (o.back ?? 99)) }, B: Building = { ...b, flank: [ends[0] ? b.flank[0] : "party", ends[1] ? b.flank[1] : "party"] }, Q = P.n1 - P.n0, fr = sbFronts(B), tall = y1 - y0;
   sbBody(B, s, P, y0, y1, c, fr, 0.06, tall > 2.4 && Q > 5 && !o.bare ? (skin === "clap" || skin === "board" || skin === "ribs" ? FACADE.SIDING : skin === "brick" ? FACADE.VICT_SASH : sbVar(FACADE.VICT_SASH, 2)) : -1, Math.max(1, Math.round(tall / 3.2)));
   const F = cbsSub(K.F, a, z, set), S = fr.slice(1).map((k) => sbFace(B, s, P, k)); cbsTex(s, skin, () => { for (const G of [F, ...S]) sbQ(G, 0, G.L, 0, y0, y1, c); });
-  cbsFine(s, () => { for (const [k, t] of [[1, 0], [2, z - a]] as const) if (!fr.includes(k)) sbWall(F, t, -0.06, t, 0, k === 1 ? -1 : 1, 0, y0, y1, c); cbsHeel({ ...K, F, L: z - a }, P, fr, 0.06, y0, y1, c); });
+  cbsFine(s, () => { for (const [k, t] of [[1, 0], [2, z - a]] as const) if (!fr.includes(k)) sbWall(F, t, -0.06, t, 0, k === 1 ? -1 : 1, 0, y0, y1, c); if (!sbToBack(b, P)) for (const [k, t] of [[1, 0], [2, z - a - 0.06]] as const) if (fr.includes(k)) sbWall(F, t, P.n0 - P.n1, t + 0.06, P.n0 - P.n1, 0, -1, y0, y1, c); });
   if (tall > 0.15) seamRing(F, 0, z - a, -Q, 0, y1);
   return { F, S, Q, w: z - a, a, z, y0, y: y1, c, skin };
 }
@@ -291,7 +289,7 @@ interface CbsBaseOpt { y1?: number; head?: number; pitch?: number; pier?: number
 function cbsBase(K: CbsKit, o: CbsBaseOpt = {}): SbFace[] {
   const { b, s, E } = K, y1 = o.y1 ?? CBS_Y1, head = o.head ?? 3.0, pitch = o.pitch ?? 3, fr = sbFronts(b), rec = 0.3, c = o.c ?? K.c, skin = o.skin ?? K.skin, yh = SB_G + head, R = sbLot(b), S = fr.slice(1).map((k) => sbFace(b, s, R, k)), old = b.year < 1862; sbGround(b, s, R, SB_G, y1, c, fr, rec + 0.06);
   const own = (F: SbFace, t: number) => (o.cut && !F.which && t > o.cut.a && t < o.cut.z ? o.cut : { c, skin }), wall = (F: SbFace, t0: number, t1: number, y0: number, y2: number) => { const at = o.cut && !F.which ? [o.cut.a, o.cut.z].filter((t) => t > t0 + 0.02 && t < t1 - 0.02) : [], P = [t0, ...at, t1]; for (let i = 1; i < P.length; i++) { const q = own(F, (P[i - 1] + P[i]) / 2); cbsTex(s, q.skin, () => sbQ(F, P[i - 1], P[i], 0, y0, y2, q.c)); } };
-  cbsFine(s, () => { for (const [k, t] of [[1, 0], [2, K.L]] as const) if (!fr.includes(k)) sbWall(K.F, t, -rec - 0.06, t, 0, k === 1 ? -1 : 1, 0, SB_G, y1, c); cbsHeel(K, R, fr, rec + 0.06, SB_G, y1, c); });
+  cbsFine(s, () => { for (const [k, t] of [[1, 0], [2, K.L]] as const) if (!fr.includes(k)) sbWall(K.F, t, -rec - 0.06, t, 0, k === 1 ? -1 : 1, 0, SB_G, y1, c); });
   for (const F of [K.F, ...S]) {
     const L = F.L, front = !F.which, segs: [number, number][] = []; if (front) { let d0 = Math.max(0, K.k0 - 0.12), d1 = Math.min(L, K.k1 + 0.12); if (d0 < 1.3) d0 = 0; if (L - d1 < 1.3) d1 = L; if (d0 > 0) segs.push([0, d0]); if (d1 < L) segs.push([d1, L]); const q = own(F, (d0 + d1) / 2); cbsTex(s, q.skin, () => sbCutWall(b, F, d0, d1, SB_G, y1, q.c)); } else { const cut = E && E.n > b.n0 + 0.1 && Math.abs(K.t - (F.which === 1 ? 0 : K.L)) < 3.4 ? E.n - b.n0 + 0.4 : 0; if (cut) wall(F, 0, cut, SB_G, y1); segs.push([cut, L]); }
     segs.forEach(([s0, s1], si) => {

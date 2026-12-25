@@ -20,7 +20,7 @@ import { DOOR_BACK, lookDoor } from "./doors.ts";
 import { FACADE } from "./facadetiles.ts";
 import { drawEntry, ENTRY, entryCut, entryOf } from "./streetdoors.ts";
 import { seamRing } from "./streetcablehouses.ts";
-import { SB_G, SB_OVER, sbArch, sbBar, sbBody, sbFace, sbFlat, sbFronts, sbLot, sbModel, sbOldShop, sbPic, sbPt, sbQ, sbRound, sbSeam, sbSlope, sbTri, sbVar, sbWall } from "./streetblocks.ts";
+import { SB_G, SB_OVER, sbArch, sbBar, sbBody, sbFace, sbFlat, sbFronts, sbLot, sbModel, sbOldShop, sbPic, sbPt, sbQ, sbRound, sbSeam, sbSlope, sbToBack, sbTri, sbVar, sbWall } from "./streetblocks.ts";
 
 // (Tags of faces that shine after dark, facade.ts aux.z: in their own colour, and as lamplit glass.)
 const WHT_SHINE = -6, WHT_LAMP = -5;
@@ -257,7 +257,7 @@ function whtMass(K: WhtKit, A: WhtR, y0: number, n: number, fh: number, c: numbe
   for (const k of skins) {
     const F = whtSide(K, A, k), hid = k ? whtClamp(Math.ceil((show[k - 1]! - y0 - 0.6) / fh), 0, n) : 0;
     if (hid) sbQ(F, 0, F.L, 0, y0, y0 + hid * fh, c); if (hid < n) skin(F, y0 + hid * fh, n - hid, fh, c, (q.seed ?? 0) + k * 7);
-    if (k) whtFine(K.s, () => sbWall(F, F.L, -0.06, F.L, 0, 1, 0, y0, y, c));   // (the skin's end at the back, past the solid behind it)
+    if (k && !sbToBack(K.b, whtRect(K, A))) whtFine(K.s, () => sbWall(F, F.L, -0.06, F.L, 0, 1, 0, y0, y, c));   // (the skin's end at the back, past the solid behind it)
   }
   for (const k of [1, 2]) if (!skins.includes(k)) sbWall(K.F, A[k - 1], A[3] - 0.06, A[k - 1], A[3], k > 1 ? 1 : -1, 0, y0, y, c);   // (the front skin's ends at a neighbour)
   seamRing(K.F, A[0], A[1], A[2], A[3], y); return y;

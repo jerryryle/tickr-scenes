@@ -16,7 +16,7 @@ import { lerpColor, shade } from "./colour.ts";
 import { FACADE } from "./facadetiles.ts";
 import { drawEntry, ENTRY, entryOf } from "./streetdoors.ts";
 import { seamRing } from "./streetcablehouses.ts";
-import { SB_G, SB_LOW, sbBody, sbCutWall, sbEntry, sbFace, sbFlat, sbFronts, sbGround, sbLot, sbModel, sbOldShop, sbPic, sbQ, sbRound, sbSlope, sbTri, sbVar, sbWall } from "./streetblocks.ts";
+import { SB_DEEP, SB_G, SB_LOW, sbBody, sbCutWall, sbEntry, sbFace, sbFlat, sbFronts, sbGround, sbLot, sbModel, sbOldShop, sbPic, sbQ, sbRound, sbSlope, sbToBack, sbTri, sbVar, sbWall } from "./streetblocks.ts";
 
 type WhsP = readonly [x: number, y: number];
 const WHS_FRAME = 0.024, WHS_PANE = 0.046, WHS_BARS = 0.064;   // m out from a wall: a window's surround, its glass and its bars
@@ -42,8 +42,6 @@ function whsStart(b: Building, s: Batch, rnd: Rand, kinds: number): WhsKit {
     c: b.wall, skin: b.mat === "wood" ? "clap" : b.mat === "stone" ? "stone" : "plain", white, line: white, blue, tile: (b.roof >> 16 & 255) > (b.roof & 255) + 60 ? b.roof : WHS_CLAY, shut: blue, dark: shade(lerpColor(blue, 0x2a3a48, 0.5), 0.8), accent: b.accent, roof: b.roof };
 }
 const whsFine = (s: Batch, f: () => void) => { const m = s.mark(); f(); s.fineFrom(m); };
-// The back edge of the skins on the side streets, which stand `d` m clear of the body behind them.
-const whsReturn = (s: Batch, S: readonly SbFace[], d: number, y0: number, y1: number, c: number) => whsFine(s, () => { for (const G of S) sbWall(G, G.L, -d, G.L, 0, 1, 0, y0, y1, c); });
 // What fn draws in plain colour glows after dark, by its tag (facade.ts): -5 gold, -2 cream.
 function whsLit(s: Batch, tag: number, fn: () => void) { const m = s.mark(); fn(); const A = s.view().aux; if (A) for (let i = m; i < s.mark(); i++) if (A[i * 3 + 2] === -1) A[i * 3 + 2] = tag; }
 // Glass drawn by fn, given its colour: most of it is lit after dark, and which is a matter of the window's number.
@@ -179,7 +177,7 @@ function whsBox(K: WhsKit, a: number, z: number, y0: number, y1: number, o: { c?
   const { b, s } = K, R = sbLot(b), set = o.set ?? 0, c = o.c ?? K.c, skin = o.skin ?? K.skin, ends = [a < 0.02, z > K.L - 0.02], P: SbRect = { a0: R.a0 + a, a1: R.a0 + z, n0: R.n0 + set, n1: Math.min(R.n1, R.n0 + (o.back ?? 99)) }, B: Building = { ...b, flank: [ends[0] ? b.flank[0] : "party", ends[1] ? b.flank[1] : "party"] }, Q = P.n1 - P.n0, fr = sbFronts(B), tall = y1 - y0;
   sbBody(B, s, P, y0, y1, c, fr, 0.06, tall > 2.4 && Q > 5 && !o.bare ? (skin === "clap" || skin === "board" || skin === "ribs" ? FACADE.SIDING : skin === "brick" ? FACADE.VICT_SASH : sbVar(FACADE.VICT_SASH, 2)) : -1, Math.max(1, Math.round(tall / 3.2)));
   const F = whsSub(K.F, a, z, set), S = fr.slice(1).map((k) => sbFace(B, s, P, k)); whsTex(s, skin, () => { for (const G of [F, ...S]) sbQ(G, 0, G.L, 0, y0, y1, c); });
-  whsFine(s, () => { for (const [k, t] of [[1, 0], [2, z - a]] as const) if (!fr.includes(k)) sbWall(F, t, -0.06, t, 0, k === 1 ? -1 : 1, 0, y0, y1, c); }); whsReturn(s, S, 0.06, y0, y1, c);
+  whsFine(s, () => { for (const [k, t] of [[1, 0], [2, z - a]] as const) if (!fr.includes(k)) sbWall(F, t, -0.06, t, 0, k === 1 ? -1 : 1, 0, y0, y1, c); }); if (!sbToBack(b, P)) whsFine(s, () => { for (const G of S) sbWall(G, G.L, -0.06, G.L, 0, 1, 0, y0, y1, c); });
   if (tall > 0.15) seamRing(F, 0, z - a, -Q, 0, y1);
   return { F, S, Q, w: z - a, a, z, y0, y: y1, c, skin };
 }
@@ -254,7 +252,7 @@ interface WhsBaseOpt { y1?: number; head?: number; pitch?: number; pier?: number
 function whsBase(K: WhsKit, o: WhsBaseOpt = {}): SbFace[] {
   const { b, s, E } = K, y1 = o.y1 ?? WHS_Y1, head = o.head ?? 3.0, pitch = o.pitch ?? 3, fr = sbFronts(b), rec = o.rec ?? 0.3, c = o.c ?? K.c, skin = o.skin ?? K.skin, yh = SB_G + head, R = sbLot(b), S = fr.slice(1).map((k) => sbFace(b, s, R, k)), old = b.year < 1862; sbGround(b, s, R, SB_G, y1, c, fr, rec + 0.06);
   const own = (F: SbFace, t: number) => (o.cut && !F.which && t > o.cut.a && t < o.cut.z ? o.cut : { c, skin }), wall = (F: SbFace, t0: number, t1: number, y0: number, y2: number) => { const at = o.cut && !F.which ? [o.cut.a, o.cut.z].filter((t) => t > t0 + 0.02 && t < t1 - 0.02) : [], P = [t0, ...at, t1]; for (let i = 1; i < P.length; i++) { const q = own(F, (P[i - 1] + P[i]) / 2); whsTex(s, q.skin, () => sbQ(F, P[i - 1], P[i], 0, y0, y2, q.c)); } };
-  whsFine(s, () => { for (const [k, t] of [[1, 0], [2, K.L]] as const) if (!fr.includes(k)) sbWall(K.F, t, -rec - 0.06, t, 0, k === 1 ? -1 : 1, 0, SB_G, y1, c); }); whsReturn(s, S, rec + 0.06, SB_G, y1, c);
+  whsFine(s, () => { for (const [k, t] of [[1, 0], [2, K.L]] as const) if (!fr.includes(k)) sbWall(K.F, t, -rec - 0.06, t, 0, k === 1 ? -1 : 1, 0, SB_G, y1, c); if (rec + 0.06 >= SB_DEEP) for (const G of S) sbWall(G, G.L, 0.04 - rec, G.L, 0, 1, 0, SB_G, y1, c); });
   for (const F of [K.F, ...S]) {
     const L = F.L, front = !F.which, segs: [number, number][] = []; if (front) { let d0 = Math.max(0, K.k0 - 0.12), d1 = Math.min(L, K.k1 + 0.12); if (d0 < 1.3) d0 = 0; if (L - d1 < 1.3) d1 = L; if (d0 > 0) segs.push([0, d0]); if (d1 < L) segs.push([d1, L]); const q = own(F, (d0 + d1) / 2); whsTex(s, q.skin, () => sbCutWall(b, F, d0, d1, SB_G, y1, q.c)); } else { const cut = E && E.n > b.n0 + 0.1 && Math.abs(K.t - (F.which === 1 ? 0 : K.L)) < 3.4 ? E.n - b.n0 + 0.4 : 0; if (cut) wall(F, 0, cut, SB_G, y1); segs.push([cut, L]); }
     segs.forEach(([s0, s1], si) => {
@@ -284,7 +282,7 @@ const whsEnter = (K: WhsKit, y1: number, c: number) => whsFine(K.s, () => { if (
 // A works' ground floor: a plain solid wall up to y1 over a..z of the front, with the entrance in it, on a granite foot.
 function whsSolid(K: WhsKit, y1: number, o: { a?: number; z?: number; c?: number; skin?: WhsSkin; foot?: number } = {}): SbFace[] {
   const { b, s } = K, a = o.a ?? 0, z = o.z ?? K.L, c = o.c ?? K.c, skin = o.skin ?? K.skin, R0 = sbLot(b), R: SbRect = { ...R0, a0: R0.a0 + a, a1: R0.a0 + z }, B: Building = { ...b, flank: [a < 0.02 ? b.flank[0] : "party", z > K.L - 0.02 ? b.flank[1] : "party"] }, fr = sbFronts(B), S = fr.slice(1).map((k) => sbFace(B, s, R, k)), F = whsSub(K.F, a, z);
-  sbGround(B, s, R, SB_G, y1, c, fr, 0.06); whsTex(s, skin, () => { sbCutWall(b, F, 0, F.L, SB_G, y1, c); for (const G of S) sbQ(G, 0, G.L, 0, SB_G, y1, c); }); whsFine(s, () => { for (const [k, t] of [[1, 0], [2, F.L]] as const) if (!fr.includes(k)) sbWall(F, t, -0.06, t, 0, k === 1 ? -1 : 1, 0, SB_G, y1, c); }); whsReturn(s, S, 0.06, SB_G, y1, c);
+  sbGround(B, s, R, SB_G, y1, c, fr, 0.06); whsTex(s, skin, () => { sbCutWall(b, F, 0, F.L, SB_G, y1, c); for (const G of S) sbQ(G, 0, G.L, 0, SB_G, y1, c); }); whsFine(s, () => { for (const [k, t] of [[1, 0], [2, F.L]] as const) if (!fr.includes(k)) sbWall(F, t, -0.06, t, 0, k === 1 ? -1 : 1, 0, SB_G, y1, c); });
   if (o.foot !== undefined) for (const G of [F, ...S]) for (const [p, q] of G.which ? [[0.02, G.L - 0.02]] : [[0.02, K.k0 - a - 0.14], [K.k1 - a + 0.14, F.L - 0.02]]) if (q - p > 0.1) whsTex(s, "stone", () => sbQ(G, p, q, 0.012, SB_G, SB_G + 0.8, o.foot!));
   whsEnter(K, y1, c); seamRing(F, 0, z - a, R.n0 - R.n1, 0, y1); return [F, ...S];
 }

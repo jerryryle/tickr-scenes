@@ -315,10 +315,11 @@ export class Batch {
   // Closes them, once the building is drawn, with the upright walls written since mark n0. A wall whose top lies on a seam or up to 4.5 cm
   // under it, from 5 cm behind its line to 7.5 cm before it, goes on up past it, its top tucked in to `tuck` behind the line. Where such walls
   // leave more than a tenth of a seam open, the walls that stand on it, up to 12 cm to either side of its line, go on down by 15 cm, their feet tucked in.
+  // (A tuck of more than 5 cm leans a wall in to the foot of one that stands that far behind it, and moves nothing else.)
   closeSeams(n0: number) {
     const p = this.pos, N = this.nrm, y = [0, 0, 0], t = [0, 0, 0], d = [0, 0, 0];
     for (const { at: [ax, az, bx, bz], nx, nz, ya, yb, up, tuck } of this.seams) {
-      const l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l; let shut = 0;
+      const l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l, lean = tuck > 0.05; let shut = 0;
       const each = (behind: number, before: number, move: (i: number) => void) => {   // (each wall there; a board under 40 cm wide stays as it is)
         for (let i = n0 * 3; i < this.n * 3; i += 9) {
           if (N[i] * nx + N[i + 2] * nz < 0.99) continue;
@@ -326,12 +327,12 @@ export class Batch {
           const lo = Math.min(...t), hi = Math.max(...t); if (Math.min(...d) > -behind && Math.max(...d) < before && hi > 0.02 && lo < 0.98 && (hi - lo) * l > 0.4) move(i);
         }
       }, shift = (i: number, k: number, inn: number, dy: number) => { p[i + 3 * k] -= nx * inn; p[i + 3 * k + 1] += dy; p[i + 3 * k + 2] -= nz * inn; };
-      each(0.05, 0.075, (i) => {
-        if (Math.max(...y) > 0.004 || Math.min(...y) > -0.35) return; const h = [1, 4, 7].map((k) => p[i + k]), top = [0, 1, 2].filter((k) => y[k] > -0.045 && h[k] > Math.min(...h) + 0.01);   // (a moulding under 35 cm high stays as it is, and so does the foot of a gable)
+      each(lean ? tuck + 0.001 : 0.05, 0.075, (i) => {
+        if (Math.max(...y) > 0.004 || Math.min(...y) > (lean ? -0.1 : -0.35)) return; const h = [1, 4, 7].map((k) => p[i + k]), top = [0, 1, 2].filter((k) => y[k] > -0.045 && h[k] > Math.min(...h) + 0.01);   // (a moulding under 35 cm high stays as it is where no wall leans, and so does the foot of a gable)
         if (top.length === 2) shut += Math.min(1, Math.max(t[top[0]], t[top[1]])) - Math.max(0, Math.min(t[top[0]], t[top[1]]));
-        for (const k of top) shift(i, k, Math.max(0, d[k]) + tuck, up - y[k]);
+        for (const k of top) shift(i, k, lean ? d[k] + tuck : Math.max(0, d[k]) + tuck, up - y[k]);
       });
-      if (shut < 0.9) each(0.12, 0.12, (i) => { if (Math.min(...y) > -0.045 && Math.max(...y) > 0.35) for (let k = 0; k < 3; k++) if (y[k] < 0.045) shift(i, k, tuck, -0.15 - y[k]); });
+      if (shut < 0.9 && !lean) each(0.12, 0.12, (i) => { if (Math.min(...y) > -0.045 && Math.max(...y) > 0.35) for (let k = 0; k < 3; k++) if (y[k] < 0.045) shift(i, k, tuck, -0.15 - y[k]); });
     }
     this.seams = [];
   }

@@ -199,7 +199,7 @@ function pkShopFloor(K: PkKit, gh: number, o: Partial<SbBase> & { cut?: PkCut | 
   const { b, R, M, Mi } = K, y1 = SB_G + gh, rec = o.rec ?? 0.3, c = o.c ?? b.wall; pkBoxes(K, R, SB_G, y1, b.wall, rec + 0.06, 1, o.cut ?? null, true);
   const look = (["shop", "shop", "lobby", "tall"] as const)[Mi(50, 4)];
   for (const F of pkFaces(K, R, o.cut)) {
-    for (const [on, t, h] of [[F.c0, 0, -1], [F.c1, F.L, 1]] as const) if (!on) sbWall(F, t, -rec - 0.06, t, -rec, h, 0, SB_G, y1, c);   // (the end of the box's wall, up to the shop front's)
+    for (const [on, t, h] of [[F.c0, 0, -1], [F.c1, F.L, 1]] as const) if (!on && !F.which) sbWall(F, t, -rec - 0.06, t, -rec, h, 0, SB_G, y1, c);   // (the end of the box's wall, up to the shop front's; on a side street its back wall reaches that far)
     const K2: SbBase = { y1, head: 3.4, pitch: 3.6 + M(51) * 1.6, pier: 0.45, rec, c, entry: "plain", fill: () => (b.shop ? look : "window"), ...o }, fill = K2.fill;
     // (No shop door at the end by a neighbour: the crews' door goes over any painted one near it, doors.ts overPaintedDoor.)
     avBase(b, F, { ...K2, fill: (i, n, seg) => { const f = fill(i, n, seg); return f === "shop" && F.which === 0 && !F.c1 && n > 0 && n < 3 && i === n - 1 && (seg > 0 || b.door - F.a < F.L / 2) ? "lobby" : f; } });

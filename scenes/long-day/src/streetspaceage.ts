@@ -21,7 +21,7 @@ import { WALLS } from "./contents.ts";
 import { DOOR_BACK, lookDoor } from "./doors.ts";
 import { FACADE } from "./facadetiles.ts";
 import { PLACED, solidMass, toTile } from "./placed.ts";
-import { SB_G, SB_OVER, sbEntry, sbFace, sbLot, sbModel, sbPic, sbPt, sbQ, sbRound, sbShopGlass, sbVar, sbWall } from "./streetblocks.ts";
+import { SB_G, SB_OVER, sbEntry, sbFace, sbLot, sbModel, sbPic, sbPt, sbQ, sbRound, sbSeam, sbShopGlass, sbVar, sbWall } from "./streetblocks.ts";
 import { drawEntry, ENTRY, entryCut, entryOf, SE_RISER, SE_TREAD } from "./streetdoors.ts";
 
 export type PvkPt = readonly [p: number, n: number, y: number];
@@ -77,11 +77,11 @@ export function pvkFit(K: PvkKit, [p, n, y]: PvkPt): PvkPt {
   return [pvkClamp(p, lim(0), K.w - lim(1)), n, y];
 }
 
-// A piece that comes out over the pavement keeps 5 cm off a neighbour (see pvkFit), all the way back. This closes the top of the wall under it at y, from n0 back to n1, on its side at p, with a steep strip that takes the light as a wall does.
-function pvkShelf(K: PvkKit, p: number, n1: number, y: number, c: number, n0 = 0) {
+// A piece that comes out over the pavement keeps 5 cm off a neighbour (see pvkFit), all the way back. The wall under it, on its side at p from n0 back to n1, leans in at its top y by as much, so that no ledge is left open between the two.
+function pvkLean(K: PvkKit, p: number, n1: number, y: number, n0 = 0) {
   if (n1 - n0 < 0.3 || y < 1) return; const e = p < 0.06 ? 0 : p > K.w - 0.06 ? 1 : null; if (e === null || K.ends[e] === "street") return;
   if (K.planes.some((w) => w.k === (e ? "r" : "l") && Math.abs(w.at - (e ? K.w - 0.05 : 0.05)) < 0.01 && Math.abs(w.v - y) < 0.06 && w.v - w.u > 1 && w.a < n0 + 0.1 && w.z > n1 - 0.1)) return;   // (the wall under it keeps off the neighbour too)
-  const o = e ? K.w : 0, q = e ? K.w - 0.05 : 0.05; pvkFace(K, [[o, n0, y - 0.06], [o, n1, y - 0.06], [q, n1, y + 0.06], [q, n0, y + 0.06]], [e ? 1 : -1, 0, 0], shade(c, 0.95));
+  const o = e ? K.w : 0; sbSeam(K.F, o, -n0, o, -n1, e ? 1 : -1, 0, y + SB_G, 0.03, y + SB_G, 0.0736);
 }
 
 // ---- faces -------------------------------------------------------------------------------------------
@@ -186,7 +186,7 @@ export interface PvkSpec {
 }
 // A box of walls from p0 to p1, n0 to n1 and y0 to y1. The front wall that the door is in opens for a recessed entrance.
 export function pvkMass(K: PvkKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c: number, o: PvkSpec = {}) {
-  n0 = pvkOut(K, y0, n0); [p0] = pvkFit(K, [p0, n0, y0]); [p1] = pvkFit(K, [p1, n0, y0]); n1 = Math.min(n1, K.rear); if (p1 - p0 < 0.2 || n1 - n0 < 0.2 || y1 - y0 < 0.05) return; pvkTop(K, y1); if (n0 < -0.005) for (const p of [p0, p1]) pvkShelf(K, p, n1, y0, c);
+  n0 = pvkOut(K, y0, n0); [p0] = pvkFit(K, [p0, n0, y0]); [p1] = pvkFit(K, [p1, n0, y0]); n1 = Math.min(n1, K.rear); if (p1 - p0 < 0.2 || n1 - n0 < 0.2 || y1 - y0 < 0.05) return; pvkTop(K, y1); if (n0 < -0.005) for (const p of [p0, p1]) pvkLean(K, p, n1, y0);
   const parts = o.parts ?? "fblr", F = K.F, G = SB_G, rows = o.rows ?? 1, tall = y1 - y0 > 2, trim = o.trim ?? K.trim, mat = o.mat ?? K.b.mat;
   const all = (fr: string, t0: number, t1: number, door: boolean) => { const H: PvkPane[] = []; for (let r = 0; r < rows; r++) H.push(...pvkPanes(K, fr, t0, t1, y0 + (y1 - y0) * r / rows, y0 + (y1 - y0) * (r + 1) / rows, door && r === 0)); return H; };
   if (parts.includes("f")) {
@@ -206,7 +206,7 @@ export function pvkMass(K: PvkKit, p0: number, p1: number, n0: number, n1: numbe
 }
 // A plain box. `parts` as a mass's, with "t" its top and "u" its underside.
 export function pvkBox(K: PvkKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c: number, parts = "flrt", top = shade(c, 1.06), tag = -1) {
-  n0 = pvkOut(K, y0, n0); [p0] = pvkFit(K, [p0, n0, y0]); [p1] = pvkFit(K, [p1, n0, y0]); n1 = Math.min(n1, K.rear); if (p1 - p0 < 0.01 || n1 - n0 < 0.01 || y1 - y0 < 0.005) return; if (parts.includes("f")) for (const p of [p0, p1]) if (n0 < -0.005 || (p > 0.005 && p < K.w - 0.005)) pvkShelf(K, p, n1, y0, c, Math.max(n0, 0));
+  n0 = pvkOut(K, y0, n0); [p0] = pvkFit(K, [p0, n0, y0]); [p1] = pvkFit(K, [p1, n0, y0]); n1 = Math.min(n1, K.rear); if (p1 - p0 < 0.01 || n1 - n0 < 0.01 || y1 - y0 < 0.005) return; if (parts.includes("f")) for (const p of [p0, p1]) if (n0 < -0.005 || (p > 0.005 && p < K.w - 0.005)) pvkLean(K, p, n1, y0, Math.max(n0, 0));
   const e = (k: string, at: number, a: number, z: number, u: number, v: number) => (parts.includes(k) ? at + pvkInset(K, k, at, a, z, u, v) : at), [P0, P1, N0, N1, Y0, Y1] = [p0, p1, n0, n1, y0, y1]; p0 = e("l", P0, N0, N1, Y0, Y1); p1 = e("r", P1, N0, N1, Y0, Y1); n0 = e("f", N0, P0, P1, Y0, Y1); n1 = e("b", N1, P0, P1, Y0, Y1); y0 = e("u", Y0, P0, P1, N0, N1); y1 = e("t", Y1, P0, P1, N0, N1);
   for (const q of parts) {
     if (q === "f") pvkFace(K, [[p0, n0, y0], [p1, n0, y0], [p1, n0, y1], [p0, n0, y1]], [0, -1, 0], c, tag); else if (q === "b") pvkFace(K, [[p0, n1, y0], [p1, n1, y0], [p1, n1, y1], [p0, n1, y1]], [0, 1, 0], shade(c, 0.94), tag);
@@ -228,7 +228,7 @@ export const pvkCut = (K: PvkKit, pts: readonly PvkXY[], n0: number, n1: number,
 // An outline of [p, n] seen from above, from y0 up to y1: "f" is its underside and "b" its top.
 export function pvkPlan(K: PvkKit, pts: readonly PvkXY[], y0: number, y1: number, c: number, o: PvkCut = {}) {
   pvkDraw(K, (u, v, l) => [u, v, l], [0, 0, 1], "ut", pts, y0, y1, c, { ...o, back: o.back ?? shade(c, 1.05) });
-  const P = pts.map((q) => q[0]), N = pts.map((q) => q[1]), n1 = Math.max(...N); if (Math.min(...N) < -0.005 && n1 > 1) for (const p of [Math.min(...P), Math.max(...P)]) pvkShelf(K, p, n1, y0, c, Math.max(0, Math.min(...pts.filter((q) => Math.abs(q[0] - p) < 0.01).map((q) => q[1]))));   // (from where a rounded corner ends)
+  const P = pts.map((q) => q[0]), N = pts.map((q) => q[1]), n1 = Math.max(...N); if (Math.min(...N) < -0.005 && n1 > 1) for (const p of [Math.min(...P), Math.max(...P)]) pvkLean(K, p, n1, y0, Math.max(0, Math.min(...pts.filter((q) => Math.abs(q[0] - p) < 0.01).map((q) => q[1]))));   // (from where a rounded corner ends)
 }
 // An outline of [n, y] seen from along the street, from p0 to p1.
 export const pvkFin = (K: PvkKit, pts: readonly PvkXY[], p0: number, p1: number, c: number, o: PvkCut = {}) => pvkDraw(K, (u, v, l) => [l, u, v], [1, 0, 0], "lr", pts, p0, p1, c, o);
@@ -266,7 +266,7 @@ export function pvkRoof(K: PvkKit, ax: "N" | "P", line: PvkLine, l0: number, l1:
   for (const [i, j, e, s] of [[0, 1, o.e0 ?? 0.35, -1], [m, m - 1, o.e1 ?? 0.35, 1]]) { const [x, y] = line[i], k = (line[j][1] - y) / (line[j][0] - x || 1); let x2 = x + s * e; const q = pvkFit(K, at(x2, f, y)); x2 = front ? q[0] : s < 0 ? pvkOut(K, y - Math.max(0, k * e), x2) : Math.min(x2, K.rear); if ((x2 - x) * s > 0) L[i] = [x2, y + (x2 - x) * k]; }
   { const a = L[0][0], z = L[m][0], hi = Math.max(...ys) + th; f += pvkInset(K, front ? "f" : "l", f, front ? a : a, z, low, hi); if (!front || g < K.rear - 0.01) g += pvkInset(K, front ? "b" : "r", g, a, z, low, hi); }
   pvkTop(K, Math.max(...ys) + th); const flat = o.end === null && m === 1 && Math.abs(ys[0] - ys[1]) < 0.16 ? Math.min(...ys) : 99;   // (A lid that tips a little and has no walls of its own is level underneath, so that it lies on the walls under it.)
-  if (front && f < -0.005) for (const i of [0, m]) pvkShelf(K, line[i][0], g, line[i][1], edge);
+  if (front && f < -0.005) for (const i of [0, m]) pvkLean(K, line[i][0], g, line[i][1]);
   if (!front && L[0][0] < -0.005) for (const l of [l0, l1]) { const [[x0, u0], [x1, u1]] = line, y0 = flat < 99 ? Math.min(u0, u1) : u0, y1 = flat < 99 ? y0 : u1, q = pvkFit(K, [l, -0.1, y0])[0]; if (Math.abs(q - l) > 0.01) pvkFace(K, [[l, x0, y0 - 0.004], [l, x1, y1 - 0.004], [q, x0, y0 - 0.004]], [0, (y0 - y1) / (x1 - x0), 1], edge); }   // (the same, up the slope at its front)
   for (let i = 0; i < m; i++) {
     const [x0, y0] = L[i], [x1, y1] = L[i + 1], dx = x1 - x0, dy = y1 - y0; if (Math.hypot(dx, dy) < 0.02) continue; const h = at(-dy, 0, dx), col = shade(c, i % 2 ? 0.94 : 1.03);

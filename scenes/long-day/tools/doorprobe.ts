@@ -270,3 +270,10 @@ class LevelProbe {
   }
   first(o: THREE.Vector3, d: THREE.Vector3) { const h = this.hits(o, d); return h.length ? h[0] : null; }
 }
+// Whether two doors have the same width, leaves and way in, to within the centimetre that a city's file rounds to.
+type DoorKind = Pick<KerbDoor, "half" | "way"> & { wide?: boolean; look?: KerbDoor["look"] };
+export function sameDoorKind(d: DoorKind, e: DoorKind): boolean {
+  const near = (p = 0, q = 0) => Math.abs(p - q) <= 0.02, v = d.way, w = e.way;
+  return near(d.half, e.half) && !!d.wide === !!e.wide && (d.look ?? 0) === (e.look ?? 0) && !v === !w && v?.steps === w?.steps
+    && near(v?.run, w?.run) && near(v?.rise, w?.rise) && near(v?.land, w?.land) && near(v?.tread, w?.tread) && near(v?.half, w?.half);
+}

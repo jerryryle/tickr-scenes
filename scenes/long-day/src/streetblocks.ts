@@ -129,6 +129,9 @@ export function sbStrip(F: SbFace, t0: number, t1: number, o: number, y0: number
 export const sbTiled = (F: SbFace, t0: number, t1: number, o: number, y0: number, fh: number, floors: number, tile: number, c: number, bays: number, cell = 0) => sbQ(F, t0, t1, o, y0, y0 + fh * floors, c, tile, cell, bays, 0, floors);
 
 // ---- boxes and roofs -------------------------------------------------------------------------------
+// A skin this far in front of its box draws its own end at the back of the lot (see sbBody).
+export const SB_DEEP = 0.6;
+export const sbToBack = (b: Building, R: SbRect) => R.n1 > b.n0 + b.d / 2;   // (whether a box over R is the one whose back wall sbBody runs out to a side street's skin, so that the skin draws no end there)
 // A solid box over R from y0 to y1, drawn in from the planes of the faces in `skins` by `rec` so that their skins stand
 // clear of it. `win` is the tile on its other sides that may have windows: its back and a side on a gap.
 export function sbBody(b: Building, s: Batch, R: SbRect, y0: number, y1: number, c: number, skins: readonly number[], rec = 0.06, win = -1, floors = 1) {
@@ -138,9 +141,9 @@ export function sbBody(b: Building, s: Batch, R: SbRect, y0: number, y1: number,
   if (!skins.includes(3)) tiles[(FACE_OF[b.side] + 2) % 4] = win;
   if (b.flank[0] === "gap" && !skins.includes(1)) tiles[(a1 + 2) % 4] = win;
   if (b.flank[1] === "gap" && !skins.includes(2)) tiles[a1] = win;
-  facadeBox(s, r.x0, r.z0, r.x1, r.z1, y0, [{ tile: tiles, floors, floorH: (y1 - y0) / floors }], c);
-  // (A strip at the back closes what lies between a side street's skin and the box. A deeper recess has a pier there, which this meets. A piece at the front alone, such as the one beside a recessed corner door, has the skin going on past it and gets none. It stands 3 cm in, behind the ends that some skins draw there themselves.)
-  if (rec > 0.02 && !skins.includes(3) && R.n1 > b.n0 + b.d / 2) { const F = sbFace(b, s, R, 3), e = rec < 0.6 ? 0 : rec - 0.1; for (const k of [1, 2]) if (skins.includes(k)) sbWall(F, k === 1 ? e : F.L - rec, -0.0335, k === 1 ? rec : F.L - e, -0.0335, 0, 1, y0, y1, c); }
+  // (Its back wall runs out past the box to a side street's skin, or, where that stands SB_DEEP or more in front of it, to the end that the skin draws for itself, 10 cm short of the box. A piece at the front alone, such as the one beside a recessed corner door, has the skin going on past it and keeps its own corners.)
+  const e = (k: number) => (skins.includes(k) ? (rec < SB_DEEP ? 0 : rec - 0.1) : 0), wide = rec > 0.02 && !skins.includes(3) && sbToBack(b, R) && (skins.includes(1) || skins.includes(2));
+  facadeBox(s, r.x0, r.z0, r.x1, r.z1, y0, [{ tile: tiles, floors, floorH: (y1 - y0) / floors }], c, -1, -1, -1, wide ? { side: (FACE_OF[b.side] + 2) % 4, ...frontRect(b.side, R.a0 + e(1), R.a1 - e(2), R.n0 + has(0), R.n1) } : undefined);
 }
 // sbBody for a ground floor. A recessed entrance (streetdoors.ts) deeper than `rec` parts it into what stands either
 // side of the recess and what is behind it. The front's skin and the floor above close it over the recess.
@@ -320,7 +323,7 @@ export function sbBase(b: Building, F: SbFace, K: SbBase) {
     for (let i = 0; i <= n; i++) {   // the piers (the door's bay is one where it stands beside)
       if ((i === 0 && byDoor0) || (i === n && byDoor1)) continue;
       const m = s0 + p * i, t0 = i === 0 ? s0 : i === n && w1 > pw ? s1 - w1 : m - pw / 2, t1 = i === n ? s1 : i === 0 && w0 > pw ? s0 + w0 : m + pw / 2;
-      sbQ(F, t0, t1, 0, SB_G, yh, K.c); sbWall(F, t0, o, t0, 0, -1, 0, SB_G, t0 <= 0 && !F.c0 ? K.y1 : yh, K.c); sbWall(F, t1, o, t1, 0, 1, 0, SB_G, t1 >= F.L && !F.c1 ? K.y1 : yh, K.c);   // (an end that turns no corner closes the wall over the openings too)
+      sbQ(F, t0, t1, 0, SB_G, yh, K.c); sbWall(F, t0, o, t0, 0, -1, 0, SB_G, t0 <= 0 && !F.c0 ? K.y1 : yh, K.c); const back = F.which > 0 && t1 >= F.L && !F.c1; if (!back || K.rec + 0.06 >= SB_DEEP) sbWall(F, t1, back ? o + 0.04 : o, t1, 0, 1, 0, SB_G, t1 >= F.L && !F.c1 ? K.y1 : yh, K.c);   // (An end that turns no corner closes the wall over the openings too. On a side street the body's back wall does that, unless the glass is too far back for it: SB_DEEP.)
       if (i === 0 && t1 < s0 + pw) sbQ(F, t1, s0 + pw, o, SB_G, yh, shade(K.c, 0.9)); if (i === n && t0 > s1 - pw) sbQ(F, s1 - pw, t0, o, SB_G, yh, shade(K.c, 0.9));   // (beside an end's pier the glass starts further in)
     }
     for (let i = 0; i < n; i++) {

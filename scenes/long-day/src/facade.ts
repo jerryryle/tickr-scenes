@@ -268,9 +268,11 @@ export const BAY = 3.4; // target bay width in metres; walls round to whole bays
 // Wall a box footprint with facade bands stacked from y0: e.g. a storefront band then office
 // floors. `doorSide` (0..3 in the order +z, +x, -z, -x) gets `doorTile` in the middle bay of the
 // first band, for houses and lobbies, or in bay `doorBay` of that side when it is given (counted
-// from the side's first corner). Returns the top height.
+// from the side's first corner). `wide` is a wider box in the same planes whose corners one side's
+// wall runs out to, with no more bays. Returns the top height.
 export function facadeBox(b: Batch, x0: number, z0: number, x1: number, z1: number, y0: number,
-                          bands: FacadeBand[], color: number, doorSide = -1, doorTile = -1, doorBay = -1): number {
+                          bands: FacadeBand[], color: number, doorSide = -1, doorTile = -1, doorBay = -1,
+                          wide?: { side: number; x0: number; z0: number; x1: number; z1: number }): number {
   const corners = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]];
   for (const [x, z] of corners) PLACED.foot.push(...toTile(x, z));   // (for the trees that come after: citykit.ts treeRoom)
   const variant = buildingVariant(x0 + x1, z0 + z1);
@@ -283,9 +285,10 @@ export function facadeBox(b: Batch, x0: number, z0: number, x1: number, z1: numb
     const h = band.floors * band.floorH;
     for (let s = 0; s < 4; s++) {
       const tile = withVariant(typeof band.tile === "number" ? band.tile : band.tile[s], variant);
-      const [ax, az] = corners[s], [bx, bz] = corners[(s + 1) % 4];
+      let [ax, az] = corners[s], [bx, bz] = corners[(s + 1) % 4];
       const len = Math.hypot(bx - ax, bz - az);
       const bays = Math.max(1, Math.round(len / BAY));
+      if (wide && s === wide.side) { const C = [[wide.x0, wide.z1], [wide.x1, wide.z1], [wide.x1, wide.z0], [wide.x0, wide.z0]]; [ax, az] = C[s]; [bx, bz] = C[(s + 1) % 4]; }
       if (bi === 0 && s === doorSide && doorTile >= 0 && bays >= 1) {
         // Split the first band's wall into [0,k) door [k+1,n) so the door is a whole bay.
         const k = doorBay >= 0 ? Math.min(doorBay, bays - 1) : Math.floor(bays / 2), f0 = k / bays, f1 = (k + 1) / bays;

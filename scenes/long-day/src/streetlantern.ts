@@ -431,7 +431,7 @@ const lqLanternmarket: SbDraw = (b, _g, s, rnd) => {
   for (const q of fr) {
     const F = sbFace(b, s, R, q), L = F.L, E = q ? null : entryOf(b), D = b.door - F.a, k0 = q ? L : E ? E.keep[0] - F.a - 0.1 : D - 1.25, k1 = q ? L : E ? E.keep[1] - F.a + 0.1 : D + 1.25; lqBaseEnds(b, F, 3.25, y1, rec + 0.06, c);
     // (A side street's openings are shallow where the door stands at that corner, since they would come out in its recess.)
-    const set = q && (q === 1 ? b.door - b.a0 : b.a1 - b.door) < 2.6 ? 0.35 : rec; if (set < rec && !F.c1) sbWall(F, L - 0.015, -rec - 0.06, L - 0.015, -set, 1, 0, SB_G, SB_G + 3.25, shade(b.wall, 0.85));
+    const set = q && (q === 1 ? b.door - b.a0 : b.a1 - b.door) < 2.6 ? 0.35 : rec; if (set < rec && !F.c1) sbWall(F, L - 0.015, -rec - 0.06, L - 0.015, 0, 1, 0, SB_G, SB_G + 3.25, shade(b.wall, 0.85));
     sbBase(b, F, { y1, head: 3.25, pitch: 4.1, pier: 0.28, rec: set, c, entry: "plain", fill: (i, n): SbFill => (shut < 0.3 && n > 1 && i === n - 1 ? "roller" : M(8) < 0.5 ? "shop" : "oldshop") });
     // The benches stand in the openings and come out to the front wall's own line, clear of the door.
     const segs = (q ? [[0, Math.min(L, 9)]] : [[0, k0], [k1, L]]).filter(([a, z]) => z - a > 1.7); for (const [a, z] of q ? [[0, L]] : [[0, k0], [k1, L]]) if (z - a > 0.05) sbFlat(F, a + 0.02, z - 0.02, -set, -0.01, SB_G + 0.012, 0x8f8a80);

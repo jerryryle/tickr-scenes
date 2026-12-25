@@ -15,7 +15,7 @@ import { lerpColor, shade } from "./colour.ts";
 import { FACADE } from "./facadetiles.ts";
 import { drawEntry, ENTRY, entryCut, entryOf } from "./streetdoors.ts";
 import { seamRing } from "./streetcablehouses.ts";
-import { SB_G, SB_LOW, SB_SASH, sbBody, sbCutWall, sbEntry, sbFace, sbFlat, sbFronts, sbGround, sbLot, sbModel, sbOldShop, sbPic, sbQ, sbRound, sbSlope, sbStrip, sbTri, sbVar, sbWall } from "./streetblocks.ts";
+import { SB_DEEP, SB_G, SB_LOW, SB_SASH, sbBody, sbCutWall, sbEntry, sbFace, sbFlat, sbFronts, sbGround, sbLot, sbModel, sbOldShop, sbPic, sbQ, sbRound, sbSlope, sbStrip, sbTri, sbVar, sbWall } from "./streetblocks.ts";
 
 type YcsP = readonly [t: number, y: number];
 const YCS_SKIN = 0.012, YCS_BAND = 0.026, YCS_PAT = 0.04, YCS_PANE = 0.054;
@@ -235,7 +235,7 @@ interface YcsBase { y1: number; head: number; pitch: number; pier: number; shape
 function ycsBase(K: YcsKit, o: YcsBase): { F: SbFace; S: SbFace[] } {
   const { b, s, E } = K, fr = sbFronts(b), rec = o.rec ?? 0.36, deep = Math.max(rec, o.deep ?? 0), c = o.c ?? K.c, yh = SB_G + o.head, R = sbLot(b), S = fr.slice(1).map((k) => sbFace(b, s, R, k)); sbGround(b, s, R, SB_G, o.y1, K.c, fr, deep + 0.06, b.d > 6 ? FACADE.VICT_SASH : -1);
   ycsFine(s, () => { for (const [k, t] of [[1, 0], [2, K.L]] as const) if (!fr.includes(k)) sbWall(K.F, t, -deep - 0.06, t, 0, k === 1 ? -1 : 1, 0, SB_G, o.y1, c); });
-  for (const G of S) sbWall(G, G.L, -deep - 0.06, G.L, 0, 1, 0, SB_G, o.y1, K.c);   // (the back of what stands before the body on a side street)
+  if (deep + 0.06 >= SB_DEEP) for (const G of S) sbWall(G, G.L, 0.04 - deep, G.L, 0, 1, 0, SB_G, o.y1, K.c);
   for (const F of [K.F, ...S]) {
     const L = F.L, front = !F.which, segs: [number, number][] = [], shape = front ? o.shape ?? "flat" : o.sideShape ?? o.shape ?? "flat"; let d0 = 0, d1 = 0;
     if (front) { d0 = Math.max(0, K.k0 - 0.12); d1 = Math.min(L, K.k1 + 0.12); if (d0 < 1.3) d0 = 0; if (L - d1 < 1.3) d1 = L; if (d0 > 0) segs.push([0, d0]); if (d1 < L) segs.push([d1, L]); sbCutWall(b, F, d0, d1, SB_G, o.y1, c, "brick"); } else { const cut = E && E.n > b.n0 + 0.1 && Math.abs(K.t - (F.which === 1 ? 0 : K.L)) < 3.4 ? E.n - b.n0 + 0.4 : 0; if (cut) ycsBrick(F, 0, cut, SB_G, o.y1, c); segs.push([cut, L]); }

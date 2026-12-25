@@ -19,7 +19,7 @@ import { DOOR_BACK, lookDoor } from "./doors.ts";
 import { PLACED, toTile } from "./placed.ts";
 import { oacPlant, oacPlate } from "./streetoasis.ts";
 import { rdcDome, rdcSail, rdcSun, rdcTurn } from "./streetroad.ts";
-import { SB_CASE, SB_G, SB_GLASS, SB_LOW, SB_TWO, sbEntry, sbFace, sbFlat, sbLot, sbModel, sbPic, sbPt, sbQ, sbRound, sbSlope, sbTri, sbWall, sbWalled } from "./streetblocks.ts";
+import { SB_CASE, SB_G, SB_GLASS, SB_LOW, SB_TWO, sbEntry, sbFace, sbFlat, sbLot, sbModel, sbPic, sbPt, sbQ, sbRound, sbSeam, sbSlope, sbTri, sbWall, sbWalled } from "./streetblocks.ts";
 import { drawEntry, ENTRY, entryCut, entryOf } from "./streetdoors.ts";
 
 type RdhLine = readonly (readonly [number, number])[];
@@ -64,16 +64,17 @@ function rdhFront(K: RdhKit, p0: number, p1: number, n: number, y0: number, y1: 
 // A box from p0 to p1, n0 to n1 and y0 to y1. `parts`: "f" front, "b" back, "l" and "r" its ends at p0 and p1, "t" top, "u" underside. `top` is its top's colour.
 function rdhBox(K: RdhKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c: number, parts = "fblrt", top = c) {
   const F = K.F; n0 = rdhOut(K, y0, n0); if (n0 < -0.005) { p0 = Math.max(0.013, p0); p1 = Math.min(K.w - 0.013, p1); } if (p1 - p0 < 0.01 || n1 - n0 < 0.01 || y1 - y0 < 0.005) return; rdhTop(K, y1);
-  // (Four walls without a top stand under a roof that starts a hair inside them: this closes the slit between the two.)
-  if (!parts.includes("t") && sbWalled(parts)) sbFlat(F, p0 + 0.004, p1 - 0.004, 0.004 - n1, -n0 - 0.004, y1 - 0.02, c);
+  // (Four walls without a top stand under a roof that starts a hair inside them: they go on a little past its foot.)
+  if (!parts.includes("t") && sbWalled(parts)) {
+    for (const [n, k] of [[n0, 1], [n1, -1]] as const) sbSeam(F, p0, -n, p1, -n, 0, k, y1, 0.03);
+    for (const [p, k] of [[p0, -1], [p1, 1]] as const) sbSeam(F, p, -n0, p, -n1, k, 0, y1, 0.03);
+  }
   for (const q of parts) {
     if (q === "f") rdhFront(K, p0, p1, n0, y0, y1, c); else if (q === "b") sbWall(F, p0, -n1, p1, -n1, 0, -1, y0, y1, shade(c, 0.94));
     else if (q === "l") sbWall(F, p0, -n0, p0, -n1, -1, 0, y0, y1, c); else if (q === "r") sbWall(F, p1, -n0, p1, -n1, 1, 0, y0, y1, c);
     else sbFlat(F, p0, p1, -n1, -n0, q === "t" ? y1 : y0, q === "t" ? top : shade(c, 0.78), q === "t" ? 1 : -1);
   }
 }
-// The side walls of the lot carried a little higher from n0 to n1, in front of the foot of a roof that stands a hair inside them.
-const rdhBrim = (K: RdhKit, n0: number, n1: number, y: number, c: number) => { for (const [p, k] of [[0, -1], [K.w, 1]] as const) sbWall(K.F, p, -n0, p, -n1, k, 0, y, y + 0.03, c); };
 // A box of which only its front is seen from afar.
 const rdhSlim = (K: RdhKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, c: number, parts = "lr", top = c, far = "f") => { rdhBox(K, p0, p1, n0, n1, y0, y1, c, far, top); rdhFine(K, () => rdhBox(K, p0, p1, n0, n1, y0, y1, c, parts, top)); };
 const rdhLit = (F: SbFace, p: SbP3, q: SbP3, r: SbP3, h: SbP3, c: number, tag: number) => {
@@ -246,7 +247,7 @@ const rdhKitCottage: SbDraw = (b, _g, s, rnd) => {
   const side = (rise: number, n0: number, y = y1) => { const f = rdhOut(K, y - 0.12, n0 - 0.4), g = (n0 + d) / 2; rdhPlate(K, [[f, y - 0.12], [g, y + rise], [d, y]], 0.013, w - 0.013, th, rf, tr); for (const [p, k] of [[0, -1], [w, 1]] as const) rdhFillEnd(K, [[n0, y - 0.12 + (rise + 0.12) * (n0 - f) / (g - f)], [g, y + rise], [d, y]], y, p, k, c); };
   const r0 = Math.min(3.3, w * 0.34 + M(7) * 0.5) * (late ? 0.72 : 1), dormer = (m: number, W: number, n0: number, y: number, h: number) => { rdhBox(K, m - W / 2, m + W / 2, n0, n0 + 3, y, y + h, c, "flr"); rdhWin(K, F, m, y + 0.35, W * 0.55, h - 0.45, -n0, {}); oacPlate(F, [[m - W / 2 - 0.2, y + h - 0.12], [m, y + h + W * 0.36], [m + W / 2 + 0.2, y + h - 0.12]], -(n0 + 3.2), -n0 + 0.25, 0.14, rf, tr); rdhFill(K, [[m - W / 2, y + h], [m, y + h + W * 0.36], [m + W / 2, y + h]], y + h, n0, c); };
   if (kind === 0) front(0, w, r0, n);
-  else if (kind === 1) { if (rdhOut(K, y1, nf - 0.4) < -0.005) rdhBrim(K, nf, d, y1, c); rdhHip(K, 0, w, rdhOut(K, y1, nf - 0.4), d, y1 + 0.16, r0 * 0.9, rf, tr); if (w > 8 && !late) dormer(w * 0.5, 1.9, n + 1, y1 + 0.3, 1.15); }
+  else if (kind === 1) { rdhHip(K, 0, w, rdhOut(K, y1, nf - 0.4), d, y1 + 0.16, r0 * 0.9, rf, tr); if (w > 8 && !late) dormer(w * 0.5, 1.9, n + 1, y1 + 0.3, 1.15); }
   else if (kind === 2) front(0, w, r0 * 1.05, nf, y1, d, true);
   else if (kind === 3) { side(Math.min(2.8, d * 0.26), n); dormer(w * (0.3 + 0.4 * M(8)), 2.6, n + 0.5, y1 + 0.1, 1.2); }
   else if (kind === 4) { side(Math.min(2.4, d * 0.22), n); const p1 = Math.max(3, Math.min(K.q0 - 0.1, w * 0.56)), g = K.open ? 0.5 : n; if (K.open) { rdhBox(K, 0, p1, g, n, SB_G, y1, c, "flr"); rdhBoards(K, F, 0.02, p1 - 0.02, SB_G + 0.3, y1, -g, c); rdhLights(K, F, -g, 0.15, p1 - 0.15, SB_G, L); if (up) rdhLights(K, F, -g, 0.15, p1 - 0.15, K.y1, L); } front(0.004, p1, Math.min(2.6, p1 * 0.5), g, y1, d * 0.5); }
@@ -436,7 +437,7 @@ const rdhRange: SbDraw = (b, _g, s, rnd) => {
   } else if (kind === 9) {   // a bright metal box laid across a low block house
     const y = y1 + 0.02, h = 1.5 + up * 1.4, p0 = 0.013, p1 = Math.max(w * 0.6, Math.min(w, 4.5)); rdhHouse(K, 0, w, 0, d, y1, c, L, 1, rf); rdhDoor(K, shade(c, 0.85)); rdhBox(K, p0, p1, eave(y, -0.75), d * 0.6, y, y + h, hot, "fblrtu", rf); const o = -eave(y, -0.75); if (up) rdhGlass(K, F, p0 + 0.5, p1 - 0.5, o, y + 0.7, y + h - 0.5, tr, 1.4); rdhFine(K, () => { const n = sbRound((p1 - p0) / 0.6, 4, 18); for (let i = 1; i < n; i++) sbQ(F, p0 + (p1 - p0) * i / n - 0.05, p0 + (p1 - p0) * i / n + 0.05, o + 0.012, y, y + h, shade(hot, 0.85)); });
   } else if (kind === 10) {   // three small vaults side by side
-    body(null); rdhBrim(K, 0, d, y2, c); const n = sbRound(w / 3.6, 2, 5), W = (w - 0.026) / n, h = Math.min(1.5, W * 0.4); for (let i = 0; i < n; i++) rdhSolid(K, rdhArc(0.013 + W * i, 0.013 + W * (i + 1), y2 + 0.2, h, 6), eave(y2, -0.5), d, { skin: rf, end: i % 2 ? RDH_GLASS : hot, rec: 0.5, rim: 0.2, rimC: tr }); rdhBox(K, 0.013, w - 0.013, eave(y2, -0.5), d, y2, y2 + 0.2, tr, "fblrut");
+    body(null); const n = sbRound(w / 3.6, 2, 5), W = (w - 0.026) / n, h = Math.min(1.5, W * 0.4); for (let i = 0; i < n; i++) rdhSolid(K, rdhArc(0.013 + W * i, 0.013 + W * (i + 1), y2 + 0.2, h, 6), eave(y2, -0.5), d, { skin: rf, end: i % 2 ? RDH_GLASS : hot, rec: 0.5, rim: 0.2, rimC: tr }); rdhBox(K, 0.013, w - 0.013, eave(y2, -0.5), d, y2, y2 + 0.2, tr, "fblrut");
   } else {   // plain and flat, under a deep roof edge in one bright colour, with one tall panel at the door
     const t = K.q0 - 0.75; if (t > 0.9) K.skip = [[t - 0.7, t + 0.7]]; body(); flat(0, w, y2, hot, -0.7, 0.55); if (t > 0.9) { sbQ(F, t - 0.55, t + 0.55, 0.05, SB_G, y2, K.hot[1]); rdhFine(K, () => { for (let i = 0; i < 4; i++) sbQ(F, t - 0.3, t + 0.3, 0.065, SB_G + 0.5 + i * 0.62, SB_G + 0.85 + i * 0.62, tr); }); } garden();
   }
@@ -463,7 +464,7 @@ const rdhAframe: SbDraw = (b, _g, s, rnd) => {
   } else if (kind === 4) { const y = K.ky + 0.2; K.y1 = y; rdhHouse(K, 0, w, 0, d, y, c, RDH_WIDE, 1, tr); rdhDoor(K, shade(c, 0.85)); rdhBox(K, 0.013, w - 0.013, -0.15, 0.1, y - 0.14, y + 0.12, hot, "ftu"); const W = Math.min(w - 0.4, 9), p0 = (w - W) * M(7); big(p0 + 0.2, p0 + 0.2 + W - 0.2, 0.25, d - 0.4, Math.min(W * 0.72, 4.4 + up), { y: y + 0.12, deep: 1.1 }); rdhRail(K, F, p0 + 0.6, p0 + W - 0.6, -0.4, y + 0.12, tr); }
   else if (kind === 5) { const W = Math.min(w - 0.1, 10.5), p0 = w - W - 0.05; big(p0, w - 0.05, set, d - 0.3, hA(W) * 1.05, { clip: true }); rdhLobby(K, set + 1.8, c, hot, 0); if (p0 > 0.6) { if (p0 > 3.5) { const y = SB_G + 2.7; rdhBox(K, 0, p0 + 1, set + 1.2, d - 2, SB_G, y, c, "fblrt", b.roof); rdhLights(K, F, -set - 1.2, 0.2, p0 - 0.1, SB_G, RDH_WIDE); if (K.st[0]) rdhLights(K, rdhEnd(K, 0), 0, set + 1.6, d - 2.2, SB_G, RDH_SMALL); } else rdhYard(K, 0, p0 + 0.3, set + 0.3, tr); } }
   else {   // a row of small ones on a common wall
-    const y = K.ky + 0.1, n = sbRound(w / 3.4, 2, 5), W = (w - 0.026) / n; K.y1 = y; rdhBox(K, 0, w, 0, d, SB_G, y, c, "fblr"); rdhBrim(K, 0, d, y, c); rdhWins(K, 0.2, w - 0.2, 0, SB_G, 1, { ...RDH_SMALL, h: 1.6, pitch: W }); rdhSides(K, 0, w, 0, d, 1, RDH_SMALL); rdhDoor(K, shade(c, 0.85)); for (let i = 0; i < n; i++) { const a = 0.013 + W * i, h = W * (i % 2 ? 0.8 : 1.1), A: RdhLine = [[a, y], [a + W / 2, y + h], [a + W, y]]; rdhSolid(K, A, rdhOut(K, y, -0.5), d, { skin: i % 2 ? rf : shade(rf, 0.94), end: i % 2 ? hot : RDH_GLASS, rec: 0.55, rim: 0.3, rimC: tr }); }
+    const y = K.ky + 0.1, n = sbRound(w / 3.4, 2, 5), W = (w - 0.026) / n; K.y1 = y; rdhBox(K, 0, w, 0, d, SB_G, y, c, "fblr"); rdhWins(K, 0.2, w - 0.2, 0, SB_G, 1, { ...RDH_SMALL, h: 1.6, pitch: W }); rdhSides(K, 0, w, 0, d, 1, RDH_SMALL); rdhDoor(K, shade(c, 0.85)); for (let i = 0; i < n; i++) { const a = 0.013 + W * i, h = W * (i % 2 ? 0.8 : 1.1), A: RdhLine = [[a, y], [a + W / 2, y + h], [a + W, y]]; rdhSolid(K, A, rdhOut(K, y, -0.5), d, { skin: i % 2 ? rf : shade(rf, 0.94), end: i % 2 ? hot : RDH_GLASS, rec: 0.55, rim: 0.3, rimC: tr }); }
   }
 };
 

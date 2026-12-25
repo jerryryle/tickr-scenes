@@ -156,7 +156,7 @@ function ptGround(K: PtKit, A: Omit<SbBase, "fill"> & { fill?: SbBase["fill"] },
   for (const q of K.fr) {
     const F = ptFace(K, R, q), E = q ? null : entryOf(b), D = b.door - F.a, nib = A.rec + 0.07 > A.pier, x = nib ? A.rec + 0.07 : 0.4, l = q ? [[A.rec + 0.1, F.L - 0.4]] : [[F.c0 ? Math.max(0.4, x) : 0.4, (E ? E.keep[0] - F.a : D - 1.4) - 0.4], [(E ? E.keep[1] - F.a : D + 1.4) + 0.4, F.L - (F.c1 ? Math.max(0.4, x) : 0.4)]];
     for (const [t0, t1] of l) if (t1 - t0 > 0.5) sbQ(F, t0, t1, -A.rec - 0.03, SB_G + 0.5, SB_G + A.head, 0x35475c); const m = s.mark();
-    for (const [on, t, h] of [[F.c0, 0, -1], [F.c1, F.L, 1]] as const) if (!on) sbWall(F, t, -A.rec - 0.06, t, -A.rec, h, 0, SB_G, A.y1, A.c);   // (the end of the box's wall, up to the shop front's)
+    for (const [on, t, h] of [[F.c0, 0, -1], [F.c1, F.L, 1]] as const) if (!on && !F.which) sbWall(F, t, -A.rec - 0.06, t, -A.rec, h, 0, SB_G, A.y1, A.c);   // (the end of the box's wall, up to the shop front's; on a side street its back wall reaches that far)
     if (nib) for (const [on, t0, t1] of [[F.c0, 0.02, x], [F.c1, F.L - x, F.L - 0.02]] as const) if (on) sbWall(F, t0, -A.rec - 0.04, t1, -A.rec - 0.04, 0, -1, SB_G, A.y1, shade(A.c, 0.8));   // (the back of the glass where it runs on past the box to the corner)
     sbBase(b, F, { sign: b.shop > 0, mat: "stone", fill: (i) => (b.shop && i % 3 !== 1 ? (b.year < 1940 && i % 2 ? "oldshop" : "shop") : "tall"), ...A });
     if (band) sbBar(F, F.c0 ? 0 : 0.03, F.c1 ? F.L : F.L - 0.03, A.y1 - band * 0.35, A.y1 + band * 0.65, 0.23, bc); s.fineFrom(m);

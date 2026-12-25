@@ -13,7 +13,7 @@ import { FACADE } from "./facadetiles.ts";
 import { SB_G, SB_LOW, sbFlat, sbHides, sbPic, sbQ, sbRound, sbTri, sbVar, sbWall, sbWalled } from "./streetblocks.ts";
 import { drawEntry, ENTRY, entryCut } from "./streetdoors.ts";
 import {
-  LGK_AMBER, LGK_GLOW, LGK_LIGHT, lgkBar, lgkBox, lgkCone, lgkCrest, lgkDeck, lgkDoor, lgkDrum, lgkEnd, lgkFine, lgkFoot, lgkLedge, lgkLip, lgkGable, lgkGlass, lgkGlow, lgkBay, lgkHi, lgkInset, lgkPane, lgkLess, lgkLo, lgkLoft, lgkMix, lgkOut, lgkPeak, lgkPost, lgkPostsAt, lgkQuad, lgkRoof, lgkSheet, lgkShop,
+  LGK_AMBER, LGK_GLOW, LGK_LIGHT, lgkBar, lgkBox, lgkCone, lgkCrest, lgkDeck, lgkDoor, lgkDrum, lgkEnd, lgkFine, lgkFoot, lgkLean, lgkLip, lgkGable, lgkGlass, lgkGlow, lgkBay, lgkHi, lgkInset, lgkPane, lgkLess, lgkLo, lgkLoft, lgkMix, lgkOut, lgkPeak, lgkPost, lgkPostsAt, lgkQuad, lgkRoof, lgkSheet, lgkShop,
   lgkStack, lgkStart, lgkTaper, lgkTop, lgkTri, lgkVent, lgkY,
 } from "./streetalpine.ts";
 
@@ -32,6 +32,7 @@ interface LgtSpec { parts?: string; end?: LgtWin | null; back?: boolean; rear?: 
 // A solid of `fl` storeys whose front, ends and back are each one tiled picture of its windows. `side` gives windows to an end that stands free over a lower part of the building.
 function lgtBlock(K: LgtKit, p0: number, p1: number, n0: number, n1: number, y0: number, y1: number, fl: number, c: number, win: LgtWin | null, o: LgtSpec = {}) {
   n0 = lgkOut(K, y0, n0); p0 = Math.max(0, p0); p1 = Math.min(K.w, p1); if (n0 < -0.01) { p0 = lgkLo(K, p0, 0); p1 = lgkHi(K, p1, 0); } if (p1 - p0 < 0.3 || n1 - n0 < 0.3 || y1 - y0 < 0.1) return; lgkTop(K, y1); fl = Math.max(1, Math.round(fl));
+  if (y0 > SB_G + 1 && y0 < K.h1 + 0.02 && K.d - n1 > 0.2 && K.d - n1 < 0.5) n1 = K.d;   // (It lines up with the ground floor's back wall.)
   const parts = o.parts ?? "fblr", F = K.F, plain = o.tile ?? (K.b.mat === "stone" ? LGT_STONE : -1), W = p1 - p0, D = n1 - n0;
   const wall = (G: SbFace, t0: number, o0: number, t1: number, o1: number, ht: number, ho: number, L: number, w: LgtWin | null, col: number) => { const m = w ? sbRound(L / w[1], 1, 16) : sbRound(L / 3, 1); sbWall(G, t0, o0, t1, o1, ht, ho, y0, y1, col, w ? w[0] : plain, w ? K.cell : 0, m, 0, w ? fl : sbRound((y1 - y0) / 3, 1)); if (w) K.cell += m; return m; };
   if (parts.includes("f")) {
@@ -42,8 +43,8 @@ function lgtBlock(K: LgtKit, p0: number, p1: number, n0: number, n1: number, y0:
     const S = lgkEnd(K, e), q = e ? p1 : p0, x = q + lgkInset(K, e ? "r" : "l", q, n0, n1, y0, y1), at = e ? x - K.w : -x, edge = e ? p1 > K.z - 0.3 : p0 < K.a + 0.3, fw = K.ends[e];
     const w = !edge ? (o.side ? win : null) : fw === "party" ? null : o.end === undefined ? win : o.end; wall(S, n0, at, n1, at, 0, 1, fw === "gap" && edge ? D * 0.6 : D, w, shade(c, 0.95));
   }
-  if (parts.includes("b")) { const n = n1 + lgkInset(K, "b", n1, p0, p1, y0, y1); if (y0 > SB_G + 1 && n < n1) lgkLedge(K, "b", n, n1, p0, p1, y0 - 0.006, c); wall(F, p0, -n, p1, -n, 0, -1, W, o.back === false ? null : o.rear ?? win, shade(c, 0.93)); }
-  // (Where a block stands in from the edge of the ground floor its walls start a little lower, behind a ledge, and no daylight shows at their feet.)
+  if (parts.includes("b")) { const n = n1 + lgkInset(K, "b", n1, p0, p1, y0, y1); if (y0 > SB_G + 1 && n < n1) lgkLean(K, "b", n1, p0, p1, y0, n1 - n); wall(F, p0, -n, p1, -n, 0, -1, W, o.back === false ? null : o.rear ?? win, shade(c, 0.93)); }
+  // (Where a block stands in from the edge of the ground floor its walls start a little lower, behind the top of the wall under them, and no daylight shows at their feet.)
   if (y0 > SB_G + 1 && y0 < K.h1 + 0.02) {
     for (const [q, p, k, off] of [["l", p0, -1, p0], ["r", p1, 1, K.w - p1]] as const) if (parts.includes(q) && K.ends[k < 0 ? 0 : 1] !== "street" && off > 0.004 && off < 0.14) { const u = lgkFoot(K, q, p, n0, n1, y0, c, 0.12, off); if (u < y0) sbWall(F, p, -Math.max(n0, 0.06), p, -n1, k, 0, u, y0, shade(c, 0.95)); }
     if (parts.includes("b") && K.d - n1 > 0.004 && K.d - n1 < 0.5) { const off = K.d - n1, u = lgkFoot(K, "b", n1, p0, p1, y0, c, 0.12, off); if (u < y0) sbWall(F, p0, -n1, p1, -n1, 0, -1, u, y0, shade(c, 0.93)); }

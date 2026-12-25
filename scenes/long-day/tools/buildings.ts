@@ -67,7 +67,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
   cityBatches(plan, 0, 0, null);   // (It sets the city's style, which its drawers read.)
   const drawOne = (o: Shown): Batch => {
     const s = new Batch(), rnd = mulberry32(seedOf(o.r));
-    if (o.hill) { const [x0, z0, x1, z1] = o.r.rect as number[]; hills[0](s, o.r, { x0, x1, z0, z1 }, rnd); }
+    if (o.hill) { const [x0, z0, x1, z1] = o.r.rect as number[], m = s.mark(); hills[0](s, o.r, { x0, x1, z0, z1 }, rnd); s.closeSeams(m); }   // (as src/city.ts DRAW.hillHouse)
     else drawBuilding(o.r as unknown as Building, new Batch(), s, rnd);
     return s;
   };
