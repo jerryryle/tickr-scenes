@@ -8,7 +8,7 @@
 //
 //   make run TEST=rows [ARGS="port-ferryport ..."]     (the cities named, or all of them)
 import { inflate } from "../src/inflate.ts";
-import { ROW, ROW_MATH } from "../src/rowcodes.ts";
+import { ROW, ROW_MATH, ROW_PAIR } from "../src/rowcodes.ts";
 import { ROW_FIELDS, ROW_KIT, ROW_METHODS, RowTable, rowBump, rowSet, rowWith, setRowBytes } from "../src/rows.ts";
 import type { CityHead } from "../src/cityfile.ts";
 import { worldHeads } from "../src/worlddata.ts";
@@ -44,12 +44,14 @@ const fail = (s: string) => { failed = true; console.error(s); };
 
 // ---- tables that mean harm ----
 {
-  const BAD = ["constructor", "__proto__", "prototype", "call", "apply", "bind", "__defineGetter__", "__lookupGetter__"], TEXT = ["a", "return 6 * 7", ...BAD, "const", "ructor", "__pro", "to__"];
+  const BAD = ["constructor", "__proto__", "prototype", "call", "apply", "bind", "__defineGetter__", "__lookupGetter__"], TEXT = ["a", "return 6 * 7", ...BAD, "const", "ructor", "__pro", "to__", "toString"];
   ROW_FIELDS.push("x", "length"); ROW_METHODS.push("join", "map"); ROW_KIT.push(() => Array, () => Object, () => String, () => (v: unknown) => v, () => rowSet, () => rowWith);
   const text = (s: string) => [ROW.TEXT, TEXT.indexOf(s)], int = (n: number) => [ROW.INT, n], call = (g: number[], ...a: number[][]) => [ROW.CALL, ...g, a.length, ...a.flat()], item = (o: number[], k: number[]) => [ROW.ITEM, ...o, ...k];
   const join = (a: string, b: string) => [ROW.PAIR, ...text(a), ...text(b)], list = (...a: number[][]) => [ROW.LIST, a.length, ...a.flat()], record = (k: number[], v: number[]) => [ROW.RECORD, 1, ROW.KEY_OF, ...k, ...v], kit = (i: number) => [ROW.KIT, i];
   const part = [ROW.PART, 0, 1, ROW.RETURN, ...int(1)], compile = (f: number[]) => call(call(f, text("return 6 * 7")));
   const method = (o: number[], m: number, ...a: number[][]) => [ROW.METHOD, m, ...o, a.length, ...a.flat()];
+  // A key that turns into the text "a" the first time it is used and into `then` from the second on.
+  const turning = (then: string) => call([ROW.PART, 1, 2, ROW.NONE, ROW.RETURN, ...record(text("toString"), [ROW.PART, 0, 1, ROW.RETURN, ROW.CHOICE, ROW.PAIR + ROW_PAIR.indexOf(">"), ROW.PUT, 1, 1, ROW.PAIR, ROW.OUTER, 1, 1, ...int(1), ...int(1), ...text(then), ...text("a")])], int(0));
   const cases: Record<string, number[]> = {
     "a text's constructor's constructor": compile(item(item(text("a"), text("constructor")), text("constructor"))),
     "the same, joined as it runs": compile(item(item(text("a"), join("const", "ructor")), join("const", "ructor"))),
@@ -85,6 +87,8 @@ const fail = (s: string) => { failed = true; console.error(s); };
   };
   const refused = (name: string, go: () => unknown) => { let got: unknown; try { got = go(); } catch { return; } fail(`not refused: ${name} gave ${typeof got === "function" ? "a function" : JSON.stringify(got)}`); };
   if (open(call([ROW.PART, 2, 3, ROW.NONE, ROW.NONE, ROW.RETURN, ROW.PAIR, ROW.LOCAL, 1, ROW.LOCAL, 2], int(3), int(4))) !== 7) fail("a plain table does not add 3 and 4");
+  // (Such a key names the record's own entry, whatever it would turn into next.)
+  for (const k of ["constructor", "__proto__"]) if (open(item(record(text("a"), kit(0)), turning(k))) !== Array) fail(`a key that turns into ${k} once it is checked reaches past the record's own entry`);
   for (const [name, code] of Object.entries(cases)) refused(name, () => open(code));
   for (const k of BAD) { refused(`rowSet ${k}`, () => rowSet({}, k, 1)); refused(`rowBump ${k}`, () => rowBump({}, k, 1)); refused(`rowWith ${k}`, () => rowWith([], k, 1)); }
   refused("rowSet by a list", () => rowSet({}, ["constructor"], 1));

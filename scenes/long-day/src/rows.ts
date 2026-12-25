@@ -52,8 +52,10 @@ export const rowSwap = (s: string, from: string, to: string) => [...s].map((c) =
 export const rowWith = (l: any, k: unknown, v: any) => { const o = Array.isArray(l) ? l.slice() : { ...l }; o[rowKey(k)] = v; return o; };
 
 // A place in a list or a text by number, or a record's own entry by name. What an object inherits is out of reach.
-const rowItem = (o: any, k: any) => {
-  if (typeof k === "number") return o[k];
+// (Any other key is made a text once, since one with a toString of its own could name something else at each use.)
+const rowItem = (o: any, by: any) => {
+  if (typeof by === "number") return o[by];
+  const k = typeof by === "string" ? by : String(by);
   if (typeof o === "object" && o !== null && Object.hasOwn(o, k)) return o[k];
   if (o === null || o === undefined || k in Object(o)) throw new Error("rows: no such item");
   return undefined;

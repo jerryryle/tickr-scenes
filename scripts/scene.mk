@@ -55,9 +55,10 @@ frames-in-order = (cd $(1) && ls t-*.png | sort -t- -k2 -n | xargs cat)
 need-toolkit = test -x "$(TICKR_BIN)" || { echo "no tickr-scene toolkit in $(TICKR_HOME); see README" >&2; exit 1; }
 
 # Bundle a built scene.ts for Node with esbuild: tickr's pinned specifiers ("three@0.187.0")
-# are aliased to the devDependency of the same package. $(call node-bundle,in.ts,out.mjs)
+# are aliased to the devDependency of the same package. A FINISH step may leave out the spaces and
+# line breaks of the imports. $(call node-bundle,in.ts,out.mjs)
 node-bundle = $(BIN)/esbuild $(1) --bundle --platform=node --format=esm --log-level=error \
-  $$(grep -oE '^import .* from "[^".][^"]*@[0-9][^"]*"' $(1) | sed -E 's/.*"(.+)@([^@"]+)"$$/--alias:\1@\2=\1/' | sort -u) \
+  $$(grep -oE '(^|;)import[^;]*from ?"[^".][^"]*@[0-9][^"]*"' $(1) | sed -E 's/.*"(.+)@([^@"]+)"$$/--alias:\1@\2=\1/' | sort -u) \
   --outfile=$(2)
 # node-program builds a Node program from an entry and the modules it imports: it flattens them
 # into dir/scene.ts and bundles that into dir/<entry's name>.mjs.
