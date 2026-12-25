@@ -1,8 +1,13 @@
 // Golden Hollow's dressing script (make dress CITY=coastal-golden-hollow): what it puts on the streets and blocks of
 // its stock files. tools/dress/kit.ts has what it is written with.
-import { dresser } from "./kit.ts";
+import { dresser } from "./kit.ts";   // (First, so that the drawing files load in the scene's own order.)
+import { BLOCK } from "../../src/grid.ts";
+import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
 
 const D = await dresser("coastal-golden-hollow");
+// The buildings of the streets' history go up first. make streets ARGS=coastal-golden-hollow comes after this: it puts up the same ones and hangs their signs.
+for (const b of D.blocks) if (streetBlock(D.plan, b.b, b.recipes)) b.recipes = [...b.recipes.filter((r) => !hyClears(D.plan, b.b, r)), ...historyOf(D.plan, b.b).map((r) => ({ at: [Math.floor(b.x / BLOCK) * BLOCK, Math.floor(b.z / BLOCK) * BLOCK, 0] as [number, number, number], ...r }))];
+D.rebuilt();
 
 // The blocks of bare ground and trees, such as traffic islands. The journey makes no stop at one while it holds
 // nothing else (facilities.ts holdsNoStop), so nothing of the city's own is listed on them.

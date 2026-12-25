@@ -5,7 +5,9 @@
 // the journey state, so a scrub shows the same thing.
 import * as THREE from "three@0.187.0";
 import { ease } from "./truck.ts";
-import { doorSill, doorWindow, kerbDoorLeaves, kerbDoorPanel } from "./doors.ts";
+import { doorSill, doorWindow, kerbDoorLeaves, kerbDoorPanel, SHUTTER } from "./doors.ts";
+import type { KerbDoor } from "./doors.ts";
+import type { DoorWay, RampPose } from "./doorway.ts";
 import { shade } from "./colour.ts";
 import { applySketchTone } from "./sketch.ts";
 import { WHIMSY_PORTHOLE } from "./city-whimsy/whimsy-buildings-town.ts";
@@ -107,6 +109,8 @@ export class FrontDoorFx {
   private hole: THREE.Mesh;
   private leaves: THREE.Mesh[];
   private windows: { root: THREE.Group; ring: THREE.Mesh; round: THREE.Mesh; square: THREE.Mesh }[];
+  // The ramp over a door's steps, for what goes in on wheels or on its own legs (doorway.ts wayPlank), brought out by the crew mate.
+  private plank: THREE.Mesh;
   private pmat = new THREE.MeshLambertMaterial({ color: 0x7a2b22 });
   private ringMat = new THREE.MeshLambertMaterial(); private glassMat = new THREE.MeshLambertMaterial();
   constructor(scene: THREE.Scene) {
@@ -118,11 +122,19 @@ export class FrontDoorFx {
       const ring = new THREE.Mesh(ringG, this.ringMat), round = new THREE.Mesh(roundG, this.glassMat), square = new THREE.Mesh(squareG, this.glassMat);
       return { root: new THREE.Group().add(ring, round, square), ring, round, square };
     });
+    this.plank = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xaab0b4 })); this.plank.visible = false; scene.add(this.plank);
     this.hole.visible = false;
     for (const l of [...this.leaves, ...this.windows.map((w) => w.root)]) l.visible = false;
     scene.add(this.hole, ...this.leaves, ...this.windows.map((w) => w.root));
   }
 
+  // Between its ends (doorway.ts rampAt), its top face on the line between them.
+  private layPlank(d: KerbDoor, w: DoorWay, { top, foot }: RampPose) {
+    const run = foot[0] - top[0], drop = top[1] - foot[1], len = Math.hypot(run, drop), out = (top[0] + foot[0]) / 2;
+    this.plank.position.set(d.x + d.nx * out, doorSill(d) - w.rise + (top[1] + foot[1]) / 2 + 0.012, d.z + d.nz * out);
+    this.plank.rotation.set(Math.atan2(drop, run), Math.atan2(d.nx, d.nz), 0, "YXZ");
+    this.plank.scale.set(2 * Math.min(w.half, d.half) - 0.08, 0.03, len);
+  }
   shown = false;   // whether the door was drawn open (swung in) at the last update
   update(j: Journey, worker: THREE.Object3D | null, forkOpen = 0) {
     const d = j.st.mode === "dwell" ? j.kerbDoor : null;
@@ -140,6 +152,9 @@ export class FrontDoorFx {
     this.leaves[0].visible = show; this.leaves[1].visible = show && two;
     const win = show ? doorWindow(d, style?.theme?.id === "whimsy", sketch) : null;
     this.windows[0].root.visible = !!win; this.windows[1].root.visible = !!win && two;
+    const ramp = d ? j.doorRamp : null;
+    this.plank.visible = !!ramp && ramp.foot[0] > -0.05;
+    if (d && ramp) this.layPlank(d, d.way!, ramp);
     if (!d || !show) return;
     const tx = -d.nz, tz = d.nx, yaw = Math.atan2(-tz, tx), y0 = doorSill(d), W = d.half * 2, H = d.h;   // t: along the wall
     this.hole.position.set(d.x + d.nx * 0.1, y0 + H / 2, d.z + d.nz * 0.1);
@@ -147,22 +162,28 @@ export class FrontDoorFx {
     this.hole.scale.set(W, H, 0.02);
     // Swung in by up to ~80 degrees: from outside a leaf covers its width cos(angle), in shade. (The
     // sketch city's leaf stays unshaded: its tone turns a shaded paper grey.)
-    const LW = two ? d.half : W, w = Math.max(0.04, LW * Math.cos(1.4 * ease(open)));
+    const LW = two ? d.half : W, lw = Math.max(0.04, LW * Math.cos(1.4 * ease(open)));
+    // (A shutter rolls up instead, its foot rising.)
+    if (d.look === SHUTTER) {
+      const h = Math.max(0.12, H * (1 - ease(open))), leaf = this.leaves[0];
+      leaf.position.set(d.x + d.nx * 0.115, y0 + H - h / 2, d.z + d.nz * 0.115); leaf.rotation.set(0, yaw, 0); leaf.scale.set(W, h, 0.02);
+      this.pmat.color.setHex(d.panel); return;
+    }
     (two ? [-1, 1] : [-1]).forEach((k, i) => {
-      const off = k * (d.half - w / 2), leaf = this.leaves[i];
+      const off = k * (d.half - lw / 2), leaf = this.leaves[i];
       leaf.position.set(d.x + d.nx * 0.115 + tx * off, y0 + H / 2, d.z + d.nz * 0.115 + tz * off);
       leaf.rotation.set(0, yaw, 0);
-      leaf.scale.set(w, H, 0.02);
+      leaf.scale.set(lw, H, 0.02);
       if (!win) return;
       // (Its window sits just proud of the leaf's face, turned to face out, since a plane faces local +z.)
       const wn = this.windows[i];
       wn.root.position.set(d.x + d.nx * 0.13 + tx * off, y0 + win.y, d.z + d.nz * 0.13 + tz * off);
       wn.root.rotation.set(0, yaw + Math.PI, 0);
-      wn.root.scale.set(w / LW, 1, 1);
+      wn.root.scale.set(lw / LW, 1, 1);
       wn.ring.visible = wn.round.visible = win.round; wn.square.visible = !win.round;
       wn.square.scale.set(win.w, win.h, 1);
     });
-    const f = sketch ? 1 : 0.6 + 0.4 * (w / LW);
+    const f = sketch ? 1 : 0.6 + 0.4 * (lw / LW);
     this.pmat.color.setHex(shade(kerbDoorPanel(d, sketch), f));
     if (win) { this.ringMat.color.setHex(shade(win.ring, f)); this.glassMat.color.setHex(shade(win.color, f)); }
   }

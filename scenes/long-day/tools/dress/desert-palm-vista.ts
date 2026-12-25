@@ -5,14 +5,21 @@
 import { PVI_SKY, PVI_TALL, PVI_TOWER } from "../../src/city-desert/palm-vista-look.ts";
 import { BLOCK } from "../../src/grid.ts";
 import { frameApply } from "../../src/placed.ts";
+import { frontRect } from "../../src/citykit.ts";
 import { GARAGE_H } from "../../src/route.ts";
 import { FRONT_NODE, frontPt, RIGHT } from "../../src/shapes.ts";
+import { historyOf, streetBlock } from "../streethistory.ts";
 import { dresser } from "./kit.ts";
-import type { Place } from "./kit.ts";
+import type { DressBlock, Place } from "./kit.ts";
 
 const D = await dresser("desert-palm-vista");
 const pvdPaints = [0xf2583c, 0x10a3a6, 0xf8c42c, 0xff7f9f, 0x4fb4ea, 0x7fdcc0];
 const pvdBusy = D.busiest(150), pvdRound = (v: number) => Math.round(v * 100) / 100;
+
+// The houses, shops and offices are those of the streets' history, put up here so that what stands on the streets is placed among them. make streets
+// ARGS=desert-palm-vista comes after this: it puts up the same ones and hangs their stars, words and lamps.
+const pvdOrigin = (b: DressBlock): Place => [Math.floor(b.x / BLOCK) * BLOCK, Math.floor(b.z / BLOCK) * BLOCK, 0];
+for (const b of D.blocks) if (streetBlock(D.plan, b.b, b.recipes)) b.recipes = [...historyOf(D.plan, b.b).map((r) => ({ at: pvdOrigin(b), ...r })), ...b.recipes.filter((r) => r.k === "bladeSigns")];
 
 // Every tree of the stock city becomes a palm: tall fan palms along the streets, and low date palms and
 // beds of agave and bougainvillea on the blocks. One where a landmark stands goes.
@@ -25,6 +32,7 @@ D.edit((r, { block, street }) => {
   if (street) pvdTrees.street.push([street.id, [x, z, 0]]); else if (block) pvdTrees.block.push([block.id, [x, z, 0]]); else return;
   return false;
 });
+D.rebuilt();   // (without the trees, whose places the palms take)
 const pvdClear = (x: number, z: number, q: number) => Math.hypot(x - PVI_TOWER[0], z - PVI_TOWER[1]) > 5.5 + q && PVI_TALL.every(([a, b]) => Math.hypot(x - a, z - b) > 3 + q);
 // A landmark stands on open ground inside a block, and the Skyride's cabins clear every roof, or the script stops.
 for (const [x, z] of [...PVI_TALL, PVI_TOWER]) {
@@ -101,7 +109,12 @@ for (const b of D.blocks) for (const r of [...b.recipes]) if (r.k === "garage") 
 }
 // Giant things on a few roofs where the truck goes, out of sight of one another and of the landmarks.
 const pvdGiants: [number, number][] = [...PVI_TALL.map(([x, z]): [number, number] => [x, z]), PVI_TOWER];
-const pvdRoofs = D.buildings("shop", "podiumTower", "court").filter((b) => b.w > 5.5 && b.d > 5.5).map((b) => ({ b, x: b.at[0], z: b.at[1] })), { picks: pvdPicks } = D.bestSpots(pvdRoofs, 170, 38);
+// (A shop or a motel of the boom has one, on the flat part of its roof.)
+const pvdHouses = D.blocks.flatMap((block) => block.recipes.filter((r) => r.k === "bldg" && (r.shop || r.type === "motorcourt") && (r.year as number) > 1946 && (r.floors as number) < 3).map((r) => {
+  const q = frontRect(r.side as number, r.a0 as number, r.a1 as number, r.n0 as number, (r.n0 as number) + (r.d as number)), [ox, oz] = r.at!;
+  return { r, block, at: [ox + (q.x0 + q.x1) / 2, oz + (q.z0 + q.z1) / 2, 0] as Place, w: q.x1 - q.x0, d: q.z1 - q.z0 };
+}));
+const pvdRoofs = pvdHouses.filter((b) => b.w > 5.5 && b.d > 5.5).map((b) => ({ b, x: b.at[0], z: b.at[1] })), { picks: pvdPicks } = D.bestSpots(pvdRoofs, 170, 38);
 for (const p of pvdPicks) {
   const R = D.roofSpot(p.b, 3.4, 2.4);
   if (!R || pvdN.roofs > 7 || !pvdApart(pvdGiants, R.at[0], R.at[1], 130)) continue;

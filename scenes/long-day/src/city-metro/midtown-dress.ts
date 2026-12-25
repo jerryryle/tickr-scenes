@@ -7,13 +7,11 @@ import type { CityPlan } from "../cityplan.ts";
 import { FACE_OF, frontRect } from "../citykit.ts";
 import type { Recipe, Trim } from "../contents.ts";
 import { DC, NEON_FONT, overhead, pavementObstacle } from "../decor.ts";
-import { facadeBox } from "../facade.ts";
-import { FACADE, panelTile } from "../facadetiles.ts";
+import { panelTile } from "../facadetiles.ts";
 import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockSign, dockUsedBays } from "../facilities.ts";
 import type { DockLayout } from "../facilities.ts";
 import type { Batch } from "../geom.ts";
 import { BLOCK, CURB_H } from "../grid.ts";
-import { CS } from "../palette.ts";
 import { hash2 } from "../rng.ts";
 import { GARAGE_H } from "../route.ts";
 import { frontPt } from "../shapes.ts";
@@ -211,12 +209,6 @@ function midWall(s: Batch, r: Rect, side: number): MidWall {
   const c = [[r.x0, r.z1], [r.x1, r.z1], [r.x1, r.z0], [r.x0, r.z0]], [ax, az] = c[side], [bx, bz] = c[(side + 1) % 4], len = Math.hypot(bx - ax, bz - az);
   return new MidWall(s, ax, az, (bx - ax) / len, (bz - az) / len, len);
 }
-const midFlat = (s: Batch, r: Rect, y: number, v: number) => s.quad([r.x0, y, r.z1], [r.x1, y, r.z1], [r.x1, y, r.z0], [r.x0, y, r.z0], CS.roofs[v % CS.roofs.length], -1);
-// A flat roof behind a gold-edged parapet.
-function midRoof(s: Batch, r: Rect, y: number, v: number, F: number[]) {
-  midFlat(s, r, y, v);
-  for (const f of F) { const w = midWall(s, r, f); w.slab(0.02, w.len - 0.02, y - 0.55, y + 0.5, 0.16, MID_BOARD[v % 3], MID_T | MID_B | MID_K, -1, -0.2); w.g(0.02, w.len - 0.02, y - 0.1, y + 0.2, 0.18); }
-}
 // A star lying flat, r from its middle to a point.
 function midFlatStar(b: Batch, x: number, y: number, z: number, r: number, turn: number, c: number) {
   const cs = Math.cos(turn) * r, sn = Math.sin(turn) * r, P = (p: number[], i: number): MidPt => [x + p[i] * cs + p[i + 1] * sn, y, z + p[i] * sn - p[i + 1] * cs];
@@ -230,83 +222,28 @@ function midSpans(u0: number, u1: number, cuts: number[][]) {
   if (u1 - a > 0.4) out.push([a, u1]);
   return out;
 }
-const midOf = (L: number[] = [], side: number, n: number) => { const out: number[][] = []; for (let i = 0; i < L.length; i += n) if (L[i] === side) out.push(L.slice(i + 1, i + n)); return out; };
 const midClear = (u: number, h: number, l: number[][]) => l.every(([m, half]) => Math.abs(u - m) > half + h);
 
-// One street front of a theatre: its plinth, art in every other window clear of the doors, the marquee (along it all,
-// or 11 m over the middle with `mid`), an upright sign, and what stands on its parapet.
-function midFront(s: Batch, R: any, f: number, bay: number, top: number, sign: number, mid = false) {
-  const w = midWall(s, midRect(R), f), L = w.len, F = R.f, v = R.v, doors = midOf(R.d, f, 3), posts = midOf(R.b, f, 2);
-  const n = Math.max(1, Math.round(L / bay)), b = L / n, h = Math.floor(hash2(Math.round(R.at[0] + R.rect[0]), Math.round(R.at[1] + R.rect[1]), f, 0x3d1) * 60), shut = [...doors, ...(mid ? [[L / 2, 1.4]] : [])], z = Math.min(1.3, b * 0.35);
+// What a building of shows has on its street front (tools/streetshows.ts lists one for each). The front runs along the frame's x with the street
+// at -z. `kind`: 0 a playhouse and 2 a tower over a theatre have art in every other window of the ground floor, clear of the doors, a marquee and an
+// upright sign, and the tower's has a screen over them. 1 is an old house let as a wall for signs.
+const midShowWall = (s: Batch, w: number) => new MidWall(s, w / 2, 0, -1, 0, w);
+function midShow(R: any, _g: Batch, s: Batch) {
+  const L = R.w, w = midShowWall(s, L), v = R.v, h = v * 7 % 60, top = CURB_H + R.top, y = CURB_H + MID_MQ1 + 0.95;
+  if (R.kind === 1) {
+    const hh = top - y;
+    if (v % 3 === 0 && L > 7.4) w.board(L / 2, Math.min(L * 0.4 - 0.3, hh * 0.84), y + Math.max(0, hh - L * 0.476) * 0.6, y + Math.max(0, hh - L * 0.476) * 0.6 + Math.min(hh, (L * 0.8 - 0.6) / 1.68), [0, 0, 256, 152], panelTile("metro-midtown", "video", v % 4));
+    else if (v % 3 === 1 || L < 8.5) { const k = Math.min(hh, L * 1.3); w.board(L / 2, k * 0.28, y, y + k, MID_PIC.poster[v % 6]); }
+    else { const k = Math.min(hh, L * 0.66); for (const e of [-1, 1]) w.board(L / 2 + e * k * 0.36, k * 0.28, y, y + k, MID_PIC.poster[(v + e + 6) % 6]); }
+    return;
+  }
+  const doors: number[][] = [], posts = ((R.b ?? []) as number[]).map((u) => [u, 0.35]); for (let i = 0; i < R.d.length; i += 2) doors.push([R.d[i], R.d[i + 1]]);
+  const n = Math.max(1, Math.round(L / (R.kind ? 5 : 3.4))), b = L / n, z = Math.min(1.3, b * 0.35), long = L > 15 && h % 3 ? 6.2 : L, mid = doors[0][0];
   for (const [a, e] of midSpans(0, L, doors.map(([u, q]) => [u, q + 0.35]))) w.slab(a, e, CURB_H, CURB_H + 0.5, 0.08, MID_INK, MID_T);
-  for (let i = h % 2, j = 0; i < n; i += 2) {
-    const u = (i + 0.45) * b;
-    if (midClear(u, z * 1.1 + 0.25, shut)) { w.art(u, CURB_H + 0.62, z, MID_ART_OF[(h + j) % 10], v + h + j, 0.06); j++; }
-  }
-  const e0 = F.includes((f + 3) % 4) ? 0.5 : 0.1, e1 = F.includes((f + 1) % 4) ? 0.5 : 0.1;
-  w.marquee(midSpans(mid ? Math.max(e0, L / 2 - 5.5) : e0, mid ? Math.min(L - e1, L / 2 + 5.5) : L - e1, posts.map(([u]) => [u, 0.35])), v + f, R.t);
-  const at = h % 2 ? 1 : L - 1;
-  if (midClear(at, 1, posts)) w.upright(at, CURB_H + MID_MQ1 + 0.5, sign, v + h);
-  if (!R.low) w.crest(L / 2, top + 0.5, h);
-  return { w, L, h, posts };
-}
-const midRect = (R: any): Rect => { const [x0, z0, x1, z1] = R.rect; return { x0, z0, x1, z1 }; };
-function midShop(R: any, _g: Batch, s: Batch) {
-  const r = midRect(R), floors = R.floors, v = R.v;
-  const top = facadeBox(s, r.x0, r.z0, r.x1, r.z1, CURB_H, [{ tile: FACADE.STOREFRONT, floors: 1, floorH: 4.2 }, ...(floors > 1 ? [{ tile: R.tile, floors: floors - 1, floorH: 3.4 }] : [])], R.wall);
-  midRoof(s, r, top, v, R.f);
-  for (const f of R.f) {
-    const { w, L, h } = midFront(s, R, f, 3.4, top, floors > 2 ? Math.min(top - 0.8, CURB_H + 15) : 0);
-    if (floors > 2 && L > 7) w.poster(L / 2, CURB_H + MID_MQ1 + 0.9, Math.min(5.4, top - CURB_H - MID_MQ1 - 1.9), v + h + 1, 0.1);
-  }
-}
-// A house: gold cornice and a striped hood over its door.
-function midRow(R: any, _g: Batch, s: Batch) {
-  const side = R.side, r = frontRect(side, R.a0, R.a1, R.n0, R.n0 + 10), f = FACE_OF[side], floors = R.floors, v = R.v;
-  const top = facadeBox(s, r.x0, r.z0, r.x1, r.z1, CURB_H, [{ tile: R.tile, floors, floorH: 3.1 }], R.wall, f, FACADE.DOOR);
-  midFlat(s, r, top, v);
-  const w = midWall(s, r, f), L = w.len, d = MID_DRAPES[v % 3], bays = Math.max(1, Math.round(L / 3.4)), dc = Math.floor(bays / 2), door = (dc + 0.5) / bays * L;
-  w.slab(0.02, L - 0.02, top - 0.75 - (v % 2) * 0.1, top + 0.08, 0.22, MID_BOARD[v % 3], MID_TBE); w.g(0.1, L - 0.1, top - 0.45, top - 0.2, 0.24);
-  // (No higher than the roof: a row that rises over its walls has its tile drawn behind the rows in front.)
-  // The hood over the door: a striped awning with a gold lip, all plain cloth that stays dark at night.
-  const y = CURB_H + 3.06, o = 0.95, P = w.at.bind(w), a = door - 1.15, b = door + 1.15;
-  for (let i = 0; i < 4; i++) { const p = a + i * 0.575, q = p + 0.575; s.quad(P(p, y, o), P(q, y, o), P(q, y + 0.62, 0.02), P(p, y + 0.62, 0.02), i % 2 ? MID_CREAM : d[0], -1); }
-  w.q(a, b, y - 0.26, y, o, MID_GOLD); s.quad(P(a, y - 0.02, 0.02), P(b, y - 0.02, 0.02), P(b, y - 0.02, o - 0.01), P(a, y - 0.02, o - 0.01), 0xffe2a0, -1);
-}
-function midCourt(R: any, _g: Batch, s: Batch) {
-  const r = midRect(R), floors = R.floors, v = R.v;
-  const top = facadeBox(s, r.x0, r.z0, r.x1, r.z1, CURB_H, [{ tile: FACADE.PUNCHED, floors: 1, floorH: 3.4 }, { tile: R.tile, floors: floors - 1, floorH: 3.2 }], R.wall, R.side, FACADE.DOOR);
-  midRoof(s, r, top, v, R.f);
-  for (const f of R.f) {
-    const { w, L, posts } = midFront(s, R, f, 3.4, top, floors > 2 ? Math.min(top - 0.8, CURB_H + 14) : 0, true), n = Math.max(1, Math.round(L / 5.2)), d = MID_DRAPES[(v + f) % 3];
-    // Boxes, as in an opera house: a bow of gold rail and drapery under the windows above.
-    for (let i = 0; i < n; i++) for (let k = 2; k < Math.min(floors, 4); k++) {
-      const u = (i + 0.5) * L / n, y = CURB_H + 0.7 + 3.2 * k; if (!midClear(u, 2.6, [...posts, [0, 0], [L, 0]])) continue;
-      w.slab(u - 1.4, u + 1.4, y + 0.55, y + 0.75, 0.62, MID_GOLD, MID_T | MID_E, MID_GLOW); w.slab(u - 1.3, u + 1.3, y - 0.2, y + 0.55, 0.56, d[0], MID_B | MID_E, MID_GLOW); w.g(u - 0.5, u + 0.5, y - 0.2, y + 0.4, 0.58, d[1]);
-    }
-  }
-}
-function midTower(R: any, _g: Batch, s: Batch) {
-  const r = midRect(R), v = R.v, F = R.f, floors = R.floors;
-  const podTop = facadeBox(s, r.x0, r.z0, r.x1, r.z1, CURB_H, [{ tile: R.ground, floors: 1, floorH: 5 }, { tile: R.podTile, floors: R.pod - 1, floorH: 3.6 }], R.wall);
-  midRoof(s, r, podTop, v, F);
-  for (const f of F) {
-    const { w, L, h } = midFront(s, R, f, 5, podTop, podTop - 0.8), y = CURB_H + 5.9, hh = Math.min(6.6, podTop - y - 0.8);
-    // A screen that changes its picture, over the marquee.
-    if (hh > 2 && hh * 1.68 < L - 5) w.board(L / 2, hh * 0.84, y, y + hh, [0, 0, 256, 152], panelTile("metro-midtown", "video", (v + h) % 4));
-  }
-  if (floors === undefined) return;
-  let q = r, top = podTop, hh = Math.min(16, floors * 3.6 - 3);
-  // (A gold band runs round the top of each part, and a tall poster down each face of the lowest that looks on a street.)
-  for (const [i, n] of [[R.inset, floors], ...(R.crown !== undefined ? [[2.5, R.crown]] : [])]) {
-    q = { x0: q.x0 + i, z0: q.z0 + i, x1: q.x1 - i, z1: q.z1 - i }; top = facadeBox(s, q.x0, q.z0, q.x1, q.z1, top, [{ tile: R.tile, floors: n, floorH: 3.6 }], R.towerWall); midFlat(s, q, top, 1);
-    for (let k = 0; k < 4; k++) {
-      const w = midWall(s, q, k);
-      w.slab(0, w.len, top - 0.8, top + 0.8, 0.25, MID_INK, MID_T | MID_B | MID_K, -1, -0.2); w.g(0.1, w.len - 0.1, top - 0.4, top + 0.4, 0.28);
-      if (hh > 6 && F.includes(k)) w.board(w.len / 2, hh * 0.28, podTop + 4, podTop + hh + 2, MID_PIC.poster[(v + k) % 6]);
-    }
-    hh = 0;
-  }
+  for (let i = h % 2, j = 0; i < n; i += 2) { const u = (i + 0.45) * b; if (midClear(u, z * 1.1 + 0.25, doors)) { w.art(u, CURB_H + 0.62, z, MID_ART_OF[(h + j) % 10], v + h + j, 0.06); j++; } }
+  w.marquee(midSpans(Math.max(0.25, mid - long), Math.min(L - 0.25, mid + long), posts), v, R.t);
+  if (R.sign !== undefined) w.upright(R.sign, CURB_H + MID_MQ1 + 0.5, Math.min(top - 0.8, CURB_H + 15), v + h);
+  if (R.kind === 2) { const hh = Math.min(6.6, top - y - 0.8); if (hh > 2 && hh * 1.68 < L - 5) w.board(L / 2, hh * 0.84, y, y + hh, [0, 0, 256, 152], panelTile("metro-midtown", "video", (v + h) % 4)); }
 }
 
 // ---- docks and garages --------------------------------------------------------------------------
@@ -344,7 +281,7 @@ function midByTheatre(x: number, z: number) {
   const plan = DC.plan;
   if (!plan?.contents) return false;
   let l = MID_HOUSES.get(plan);
-  if (!l) MID_HOUSES.set(plan, l = ["midShop", "midCourt", "midTower"].flatMap((k) => [...midListed(plan, k)].map((r) => { const q = r.rect as number[], [ox, oz] = r.at!; return [ox + q[0], oz + q[1], ox + q[2], oz + q[3]]; })));
+  if (!l) MID_HOUSES.set(plan, l = [...midListed(plan, "midShow")].filter((r) => r.kind !== 1).map((r) => { const [ox, oz, a] = r.at!, h = (r.w as number) / 2, c = Math.abs(Math.cos(a)) * h, q = Math.abs(Math.sin(a)) * h; return [ox - c, oz - q, ox + c, oz + q]; }));
   return l.some(([x0, z0, x1, z1]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)) < 7);
 }
 function midLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
@@ -425,7 +362,7 @@ function* midListed(plan: CityPlan, k: string): Generator<Recipe> {
   for (const l of [...plan.contents!.blocks.values(), ...plan.contents!.streets.values()]) for (const r of l) if (r.k === k) yield r;
 }
 export const MID_DRESS: CityDress = {
-  draws: { midRow, midShop, midCourt, midTower, midStar, midCarpet, midGate, midProp, midTrio, midGarage, midSpot: () => {} },
+  draws: { midShow, midStar, midCarpet, midGate, midProp, midTrio, midGarage, midSpot: () => {} },
   trim: { dock: midDock },
   lamp: midLamp,
   markReach: 1400,

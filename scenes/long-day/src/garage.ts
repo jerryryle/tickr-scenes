@@ -77,7 +77,9 @@ export function buildGarage(ground: Batch, solid: Batch, side: number, rnd: Rand
       if (parked && [-1, 1].every((u) => here(a + u, n - 2.4) && here(a + u, n + 2.4)) && !(y < 1 && columnIn(a, n))) {
         // Nose in (towards the bay's back: the deck's edge or the back wall), cars in car-sized bays.
         const [x, z] = fp(side, a, n), r = hash2(k, row + salt * 3, seed, 0xca7);
+        const n0 = solid.mark();
         parkedCar(solid, carKindAt(r * 7 % 1, false), x, y, z, h + (row ? -1 : 1) * Math.PI / 2, carPaintAt(r));
+        if (y < 1) solid.fineFrom(n0);   // (In the shade under the deck, it is not seen from far off.)
       }
     }
   }

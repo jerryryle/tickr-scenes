@@ -91,7 +91,7 @@ const DOWN_LOW = 1.2;        // m over the ground: faces turned down below this 
 // Each outermost call of a Batch primitive records the vertex count it began at and the first two
 // callers outside geom.ts; build() writes them on the mesh's vertices as an
 // attribute, which stays with a vertex that is moved later (popup-cards.ts ppShare).
-const PRIMS = ["box", "boxR", "span", "cyl", "cone", "ico", "prism", "wall", "tri", "stamp"];
+const PRIMS = ["box", "boxFaces", "boxR", "span", "cyl", "cone", "ico", "prism", "wall", "tri", "stamp"];
 let depth = 0;
 const BP = Batch.prototype as any;
 const sites = new WeakMap<object, [number, string][]>(), siteNames = ["?"], siteIds = new Map<string, number>();

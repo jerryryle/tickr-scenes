@@ -5,11 +5,11 @@ import type { BackdropKit, CityDress } from "../citydress.ts";
 import type { CityMark } from "../citymovers.ts";
 import type { Recipe, Trim } from "../contents.ts";
 import { overhead, pavementObstacle } from "../decor.ts";
-import { FACADE, panelTile } from "../facadetiles.ts";
+import { panelTile } from "../facadetiles.ts";
 import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockUsedBays, type DockLayout } from "../facilities.ts";
 import { Batch } from "../geom.ts";
 import { CURB_H } from "../grid.ts";
-import { FOG_AT, FOG_FULL } from "./fogcrest-look.ts";
+import { FOG_AT, FOG_BOARDS, FOG_SIGNS } from "./fogcrest-look.ts";
 import { shade } from "../colour.ts";
 import { cityString } from "../citystrings.ts";
 
@@ -39,7 +39,7 @@ function fogBar(s: Batch, x: number, y: number, z: number, u: number, v: number)
 // ---- shapes on a front ------------------------------------------------------------------------------
 // A front is drawn with its wall on z = 0 facing local -z, x from 0 to its length, and then turned to the
 // side of the piece it belongs to (contents.ts Trim.front).
-function fogFront(s: Batch, t: Trim, f: number, fn: (L: number) => void) {
+function fogSide(s: Batch, t: Trim, f: number, fn: (L: number) => void) {
   const n0 = s.mark(), w = t.x1 - t.x0, d = t.z1 - t.z0;
   fn(f % 2 ? d : w);
   s.transformFrom(n0, f === 0 ? { ox: t.x1, oz: t.z1, rot: Math.PI } : f === 1 ? { ox: t.x1, oz: t.z0, rot: -Math.PI / 2 } : f === 3 ? { ox: t.x0, oz: t.z1, rot: Math.PI / 2 } : { ox: t.x0, oz: t.z0, rot: 0 });
@@ -99,7 +99,7 @@ function fogDoor(L: number) { const n = Math.max(1, Math.round(L / 3.4)), c = Ma
 // A house: a bay window up its front under a steep gable.
 function fogHouse(s: Batch, t: Trim, wall: number, rnd: FogRnd) {
   const top = t.top, i = Math.floor(rnd() * 4), hat = FOG_HATS[i], sun = i < 2;
-  fogFront(s, t, t.front, (L) => {
+  fogSide(s, t, t.front, (L) => {
     const D = fogDoor(L), cw = L / D.n, out = t.front === 2 && t.z0 < 1.3 ? 0.55 : 0.95, H = Math.round((top - CURB_H) / 3.1);
     fogRect(s, 0, top - 0.42, L, top, -0.03, FOG_C);
     if (D.n > 1) {
@@ -112,7 +112,7 @@ function fogHouse(s: Batch, t: Trim, wall: number, rnd: FogRnd) {
 // A row house has a bay and a gable to the street already (districts.ts): it gains boards, and one in three a sun.
 function fogRow(s: Batch, r: Recipe, t: Trim, rnd: FogRnd) {
   const wall = r.wall as number, top = t.top;
-  fogFront(s, t, t.front, (L) => {
+  fogSide(s, t, t.front, (L) => {
     const h = L * 0.54, z = -0.26;
     fogFan(s, [[0, top], [L, top], [L / 2, top + h]], z, shade(wall, 1.1));
     if (rnd() < 0.34) fogSun(s, L / 2, top + 0.45, L * 0.25, z - 0.03, 7, FOG_G, shade(wall, 0.55));
@@ -132,7 +132,7 @@ function fogGlassArt(s: Batch, x: number, y: number, k: number, g: number) {
 // window with a picture in stained glass.
 function fogShop(s: Batch, t: Trim, f: number, wall: number, rnd: FogRnd, ground = 4.2) {
   const top = t.top, k = Math.floor(rnd() * 4), c = [0x1f6f70, 0x9c2438, FOG_I, 0x5a3a86][Math.floor(rnd() * 4)], sun = rnd() < 0.25, art = Math.floor(rnd() * 6);
-  fogFront(s, t, f, (L) => {
+  fogSide(s, t, f, (L) => {
     if (L < 4) return;
     const m = L / 2, w = Math.min(L * 0.3, 3.2);
     fogSlab(s, 0.02, top, L - 0.02, top + 1.1, -0.2, 0.06, wall); fogSlab(s, 0, top + 1.1, L, top + 1.3, -0.3, 0.14, FOG_C); s.quad([0, top + 1.3, 0.14], [L, top + 1.3, 0.14], [L, top + 1.3, -0.3], [0, top + 1.3, -0.3], FOG_C, -1);
@@ -156,17 +156,17 @@ function fogMural(s: Batch, L: number, lo: number, hi: number, k: number) {
   fogPic(s, L / 2 - w, L / 2 + w, lo, lo + h, -0.08, k);
 }
 // Works and warehouses: a cream cornice, and on two in five one large painting, on a side wall.
-function fogEaves(s: Batch, t: Trim) { for (let f = 0; f < 4; f++) fogFront(s, t, f, (L) => fogRect(s, 0.04, t.top - 0.5, L - 0.04, t.top - 0.1, -0.085, FOG_C)); }
+function fogEaves(s: Batch, t: Trim) { for (let f = 0; f < 4; f++) fogSide(s, t, f, (L) => fogRect(s, 0.04, t.top - 0.5, L - 0.04, t.top - 0.1, -0.085, FOG_C)); }
 function fogWorks(s: Batch, t: Trim, rnd: FogRnd) {
   fogEaves(s, t);
-  if (rnd() < 0.4) fogFront(s, t, (t.front + (rnd() < 0.5 ? 1 : 3)) % 4, (L) => fogMural(s, L, CURB_H + 1.6, t.top - 0.8, fogPick(rnd())));
+  if (rnd() < 0.4) fogSide(s, t, (t.front + (rnd() < 0.5 ? 1 : 3)) % 4, (L) => fogMural(s, L, CURB_H + 1.6, t.top - 0.8, fogPick(rnd())));
 }
 // A dock: the cornice, and on about half of the docks a painting on one door that no truck uses, beside one that a truck does. (docksite.ts
 // leaves some of the others part open, by this same hash.)
 function fogDock(r: Recipe, _g: Batch, s: Batch, _rnd: FogRnd, t: Trim) {
   const L = r.L as DockLayout, P = DOCK_PLATFORM, H = P + dockDoorH(L), w = dockDoorW(L), f = t.front, used = dockUsedBays(L);
   fogEaves(s, t);
-  fogFront(s, t, f, (W) => {
+  fogSide(s, t, f, (W) => {
     const h = Math.min(H - P - 0.3, w * 2 / 1.68 - 0.1), q = h * 0.84, y = (H + P - h) / 2, by = (i: number) => Math.min(...used.map((u) => Math.abs(u - i)));
     const i = L.bays.findIndex((_b, i) => by(i) === 1);
     if (i < 0 || L.look * 27 % 1 >= 0.5) return;
@@ -178,7 +178,7 @@ function fogDock(r: Recipe, _g: Batch, s: Batch, _rnd: FogRnd, t: Trim) {
 function fogTower(s: Batch, t: Trim, rnd: FogRnd) {
   const c = FOG_HATS[Math.floor(rnd() * 4)], y = t.top, h = 3.4, i = 1.7;
   fogShop(s, { ...t, top: CURB_H + 5 + 0.6 }, t.front, 0x7a3040, rnd, 4.3);
-  for (let f = 0; f < 4; f++) fogFront(s, t, f, (L) => {
+  for (let f = 0; f < 4; f++) fogSide(s, t, f, (L) => {
     s.quad([L, y, 0], [0, y, 0], [i, y + h, i], [L - i, y + h, i], c, -1);
     for (let k = 0, m = Math.round(L / 5); k < m; k++) { const x = L * (k + 0.5) / m; fogFan(s, [[x - 0.8, y + 0.2], [x + 0.8, y + 0.2], [x + 0.8, y + 1.6], [x, y + 2.4], [x - 0.8, y + 1.6]], -0.04, FOG_C); fogRect(s, x - 0.55, y + 0.4, x + 0.55, y + 1.6, -0.07, FOG_A, true); }
   });
@@ -194,7 +194,7 @@ function fogLot(r: Recipe, _g: Batch, s: Batch, rnd: FogRnd, t: Trim) {
   if (use === "house") fogHouse(s, t, wall, rnd);
   else if (use === "pavilion") fogPavilion(s, t);
   else if (use !== "shop" && use !== "tower") fogWorks(s, t, rnd);
-  else if (!FOG_FULL.includes(r.at![0])) use === "shop" ? fogShop(s, t, t.front, wall, rnd) : fogTower(s, t, rnd);
+  else use === "shop" ? fogShop(s, t, t.front, wall, rnd) : fogTower(s, t, rnd);
 }
 
 // ---- the streetlight ---------------------------------------------------------------------------------
@@ -203,6 +203,136 @@ function fogLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   s.tubeSeg(x, 4.1, z, 0.1, 7.9, FOG_R, 4); s.tubeSeg(x, CURB_H + 0.55, z, 0.24, 1.1, FOG_R, 4);
   fogBar(s, x, 7.8, z, hx, hz); fogLight(s, hx, 7.42, hz, 0.5);
 }
+
+// ---- what hangs on the fronts (tools/streetledges.ts) --------------------------------------------------
+// A wall that a sign lies on: u m to the right as one faces it, a height, and d m out from it.
+type FogP = readonly [number, number, number];
+type FogWall = (u: number, y: number, d: number) => FogP;
+// A flat face of a convex outline in [u, y], d m out, which shines in its colour after dark if `lit`.
+function fogFlat(s: Batch, P: FogWall, q: readonly (readonly [number, number])[], d: number, c: number, lit = true) {
+  const o = P(0, 0, 0), t = P(0, 0, 1), n = [t[0] - o[0], 0, t[2] - o[2]] as const, w = q.map(([u, y]) => P(u, y, d));
+  if (lit) s.aux.set(0, 0, -6);
+  for (let i = 1; i + 1 < w.length; i++) s.tri(...w[0], ...w[i], ...w[i + 1], c, n, lit);
+  if (lit) s.aux.set(0, 0, -1);
+}
+// A flat bar from one point to another, t m wide.
+function fogStick(s: Batch, P: FogWall, u0: number, y0: number, u1: number, y1: number, t: number, d: number, c: number, lit = true) {
+  const l = Math.hypot(u1 - u0, y1 - y0), a = (u1 - u0) / l * t / 2, b = (y1 - y0) / l * t / 2;
+  fogFlat(s, P, [[u0 + b, y0 - a], [u1 + b, y1 - a], [u1 - b, y1 + a], [u0 - b, y0 + a]], d, c, lit);
+}
+// The emblems. Each is at most five flat pieces on a tile 1 by 1, which begin with a paint: 0 the main one, 1 the second and 2 the
+// board's own. A piece of six numbers is a bar from one point to another with its width, and one of nine is a quad's corners in turn.
+const fogTile = (c: number, x0: number, y0: number, x1: number, y1: number) => [c, x0, y0, x1, y0, x1, y1, x0, y1];
+const FOG_EMBLEMS: readonly (readonly (readonly number[])[])[] = [
+  // a whale, spouting
+  [[0, 0.12, 0.16, 0.6, 0.16, 0.82, 0.46, 0.03, 0.56], [0, 0.72, 0.36, 0.86, 0.68, 0.13], [0, 0.7, 0.84, 0.99, 0.64, 0.13], [1, 0.26, 0.6, 0.26, 0.9, 0.07], [1, 0.1, 0.92, 0.42, 0.92, 0.07]],
+  // an anchor
+  [[0, 0.5, 0.08, 0.5, 0.84, 0.12], [0, 0.52, 0.06, 0.08, 0.4, 0.13], [0, 0.48, 0.06, 0.92, 0.4, 0.13], [1, 0.24, 0.68, 0.76, 0.68, 0.1], [1, 0.5, 0.78, 0.64, 0.89, 0.5, 1, 0.36, 0.89]],
+  // a lamp
+  [[1, 0.32, 0.22, 0.68, 0.22, 0.76, 0.64, 0.24, 0.64], [0, 0.14, 0.64, 0.86, 0.64, 0.6, 0.86, 0.4, 0.86], fogTile(0, 0.22, 0.06, 0.78, 0.2), [0, 0.5, 0.18, 0.5, 0.66, 0.07], [0, 0.38, 0.95, 0.62, 0.95, 0.08]],
+  // two oars, crossed
+  [[0, 0.1, 0.04, 0.74, 0.76, 0.08], [1, 0.62, 0.64, 0.92, 0.98, 0.2], [0, 0.9, 0.04, 0.26, 0.76, 0.08], [1, 0.38, 0.64, 0.08, 0.98, 0.2]],
+  // a ship's wheel
+  [[0, 0.5, 0.04, 0.96, 0.5, 0.5, 0.96, 0.04, 0.5], fogTile(0, 0.17, 0.17, 0.83, 0.83), [2, 0.5, 0.2, 0.8, 0.5, 0.5, 0.8, 0.2, 0.5], [1, 0.5, 0, 0.5, 1, 0.09], [1, 0, 0.5, 1, 0.5, 0.09]],
+  // a scallop shell
+  [[0, 0.5, 0.12, 0.5, 0.97, 0.18, 0.84, 0.02, 0.48], [0, 0.5, 0.12, 0.98, 0.48, 0.82, 0.84, 0.5, 0.97], [2, 0.47, 0.22, 0.28, 0.76, 0.06], [2, 0.53, 0.22, 0.72, 0.76, 0.06], fogTile(1, 0.32, 0.03, 0.68, 0.17)],
+  // a cup, steaming
+  [[0, 0.2, 0.18, 0.62, 0.18, 0.74, 0.64, 0.08, 0.64], [0, 0.68, 0.56, 0.95, 0.5, 0.09], [0, 0.94, 0.53, 0.62, 0.28, 0.09], fogTile(1, 0.04, 0.05, 0.8, 0.15), [1, 0.34, 0.72, 0.5, 0.98, 0.09]],
+  // a buckled shoe
+  [[0, 0.06, 0.16, 0.5, 0.16, 0.54, 0.6, 0.04, 0.78], [0, 0.48, 0.16, 0.97, 0.16, 0.94, 0.36, 0.5, 0.6], fogTile(1, 0.04, 0.05, 0.97, 0.15), fogTile(1, 0.4, 0.42, 0.64, 0.7)],
+  // a key
+  [[0, 0.5, 0.48, 0.8, 0.74, 0.5, 1, 0.2, 0.74], [2, 0.5, 0.62, 0.63, 0.74, 0.5, 0.86, 0.37, 0.74], [0, 0.5, 0.54, 0.5, 0.02, 0.12], fogTile(1, 0.54, 0.04, 0.82, 0.15), fogTile(1, 0.54, 0.23, 0.76, 0.34)],
+  // an open book
+  [[0, 0.03, 0.26, 0.48, 0.14, 0.48, 0.76, 0.03, 0.88], [0, 0.52, 0.14, 0.97, 0.26, 0.97, 0.88, 0.52, 0.76], [2, 0.12, 0.6, 0.4, 0.53, 0.07], [2, 0.6, 0.53, 0.88, 0.6, 0.07], [1, 0.5, 0.05, 0.5, 0.8, 0.08]],
+  // a crab
+  [[0, 0.3, 0.26, 0.7, 0.26, 0.86, 0.56, 0.14, 0.56], [1, 0.24, 0.5, 0.05, 0.86, 0.2], [1, 0.76, 0.5, 0.95, 0.86, 0.2], [0, 0.04, 0.1, 0.36, 0.4, 0.09], [0, 0.96, 0.1, 0.64, 0.4, 0.09]],
+  // a star, as on a compass
+  [[1, 0.5, 0.42, 0.84, 0.16, 0.58, 0.5, 0.84, 0.84], [1, 0.5, 0.58, 0.16, 0.84, 0.42, 0.5, 0.16, 0.16], [0, 0.5, 0, 0.63, 0.5, 0.5, 1, 0.37, 0.5], [0, 0, 0.5, 0.5, 0.37, 1, 0.5, 0.5, 0.63]],
+];
+const fogBoardOf = (v: number) => FOG_BOARDS[Math.floor(v / FOG_SIGNS) % FOG_BOARDS.length];
+// What a board of colour c is painted with: the main paint, the second one and the board's own.
+const fogPaints = (c: number) => c === FOG_C ? [FOG_I, FOG_R, c] : c === FOG_G ? [FOG_I, 0x9c2438, c] : [FOG_C, FOG_G, c];
+// Emblem k on a wall, h m square about (u, y).
+function fogEmblem(s: Batch, P: FogWall, u: number, y: number, h: number, d: number, k: number, paints: number[]) {
+  FOG_EMBLEMS[k].forEach((e, n) => {
+    const X = (i: number) => u + (e[i] - 0.5) * h, Y = (i: number) => y + (e[i] - 0.5) * h, o = d + 0.006 * n;
+    if (e.length > 6) fogFlat(s, P, [[X(1), Y(2)], [X(3), Y(4)], [X(5), Y(6)], [X(7), Y(8)]], o, paints[e[0]]);
+    else fogStick(s, P, X(1), Y(2), X(3), Y(4), e[5] * h, o, paints[e[0]]);
+  });
+}
+// The pieces of a fogFront, each on the wall from a to e (u from the front's left) and from y0 to y1, o m out.
+type FogHung = (s: Batch, w: number, a: number, e: number, y0: number, y1: number, o: number, v: number) => void;
+// The outlines of the wall signs: at places from end to end (-1 to 1) the foot and the top, by the board's height. Then come the
+// emblem's place and height, its size, and where the bars for words begin and end.
+const FOG_PLANKS: readonly { at: readonly (readonly [number, number, number])[]; x: number; y: number; k: number; bars: readonly (readonly [number, number])[] }[] = [
+  // a boat's side
+  { at: [[-1, 0.5, 1], [-0.62, 0.05, 0.86], [0, 0, 0.82], [0.62, 0.05, 0.86], [1, 0.5, 1]], x: 0, y: 0.41, k: 0.64, bars: [[-0.72, -0.25], [0.25, 0.72]] },
+  // a gable between two wings
+  { at: [[-1, 0.2, 0.66], [-0.34, 0.04, 0.7], [0, 0, 1], [0.34, 0.04, 0.7], [1, 0.2, 0.66]], x: 0, y: 0.42, k: 0.66, bars: [[-0.86, -0.27], [0.27, 0.86]] },
+  // a whale
+  { at: [[-1, 0.26, 0.74], [-0.7, 0, 1], [0.24, 0.06, 0.92], [0.76, 0.4, 0.68], [1, 0.06, 1]], x: -0.55, y: 0.5, k: 0.68, bars: [[-0.28, 0.44]] },
+];
+// A sign on a wall: a thick board cut to one of the outlines, with a painted edge, an emblem and raised bars for its words.
+const fogPlank: FogHung = (s, w, a, e, y0, y1, o, v) => {
+  const P: FogWall = (u, y, d) => [w / 2 - u - 0.0071, y, -o - d], h = y1 - y0, m = (a + e) / 2, r = (e - a) / 2, c = fogBoardOf(v), paints = fogPaints(c), rim = c === FOG_C ? FOG_R : c === FOG_G ? FOG_I : FOG_G, k = FOG_PLANKS[Math.floor(v * 7 / 5) % 3], g = 0.055;
+  const X = (i: number, t: number) => m + k.at[i][0] * (r - t), Y = (i: number, j: 1 | 2) => y0 + k.at[i][j] * h;
+  for (let i = 0; i < 4; i++) {
+    fogFlat(s, P, [[X(i, 0), Y(i, 1)], [X(i + 1, 0), Y(i + 1, 1)], [X(i + 1, 0), Y(i + 1, 2)], [X(i, 0), Y(i, 2)]], 0.0723, rim, false);
+    fogFlat(s, P, [[X(i, g), Y(i, 1) + g], [X(i + 1, g), Y(i + 1, 1) + g], [X(i + 1, g), Y(i + 1, 2) - g], [X(i, g), Y(i, 2) - g]], 0.0887, c);
+  }
+  const fine = s.mark();
+  for (const j of [1, 2] as const) for (let i = 0; i < 4; i++) { const A = [X(i, 0), Y(i, j)] as const, B = [X(i + 1, 0), Y(i + 1, j)] as const, N = [0, j * 2 - 3, 0] as const; s.tri(...P(...A, 0), ...P(...B, 0), ...P(...A, 0.0723), rim, N); s.tri(...P(...B, 0), ...P(...B, 0.0723), ...P(...A, 0.0723), rim, N); }
+  for (const i of [0, 4]) { const A = [X(i, 0), Y(i, 1)] as const, B = [X(i, 0), Y(i, 2)] as const, N = [2 - i, 0, 0] as const; s.tri(...P(...A, 0), ...P(...B, 0), ...P(...A, 0.0723), rim, N); s.tri(...P(...B, 0), ...P(...B, 0.0723), ...P(...A, 0.0723), rim, N); }
+  fogEmblem(s, P, m + k.x * r, y0 + k.y * h, k.k * h, 0.1041, v % FOG_SIGNS, paints);
+  for (const [p, q] of k.bars) {
+    const n = m + (p + q) / 2 * r, l = (q - p) / 2 * r, y = y0 + k.y * h;
+    fogStick(s, P, n - l, y + 0.09 * h, n + l, y + 0.09 * h, h * 0.17, 0.1041, paints[0]); fogStick(s, P, n - l * 0.62, y - 0.14 * h, n + l * 0.62, y - 0.14 * h, h * 0.09, 0.1041, paints[1]);
+  }
+  s.fineFrom(fine);
+};
+// A sign that hangs from an iron arm over the pavement, its emblem on both sides: a fish, a shield or a ship's wheel, cut from board.
+const FOG_CUTS: readonly { at: readonly (readonly [number, number])[]; y: number; k: number; out: number }[] = [
+  { at: [[0.62, 0.55], [0.36, 0.2], [-0.02, 0.14], [-0.34, 0.45], [-0.34, 0.65], [-0.02, 0.96], [0.36, 0.9]], y: 0.55, k: 0.54, out: 0.64 },
+  { at: [[0, 0], [0.36, 0.22], [0.47, 0.56], [0.47, 0.99], [-0.47, 0.99], [-0.47, 0.56], [-0.36, 0.22]], y: 0.47, k: 0.56, out: 0.49 },
+  { at: Array.from({ length: 8 }, (_, i) => [Math.cos((i + 0.5) * Math.PI / 4) * 0.42, 0.5 + Math.sin((i + 0.5) * Math.PI / 4) * 0.42] as const), y: 0.5, k: 0.54, out: 0.51 },
+];
+const fogHanger: FogHung = (s, w, a, _e, y0, y1, o, v) => {
+  const x = w / 2 - a + 0.0173, h = y1 - y0, c = fogBoardOf(v), paints = fogPaints(c), edge = paints[1], n = Math.floor(v * 7 / 5) % 3, K = FOG_CUTS[n], t = n === 2 ? 0.012 : 0.035, zm = -o - 0.14 - h * (n ? K.out : 0.56);
+  // (A side's own u runs to the right as one faces it; an outline's runs out from the wall, on either side.)
+  const side = (k: number): FogWall => (u, y, d) => [x + k * (t + d), y, zm + k * u], cut = (k: number, q: readonly (readonly [number, number])[]) => q.map(([p, y]) => [-k * p, y0 + y * h] as const);
+  for (const k of [-1, 1]) fogFlat(s, side(k), cut(k, K.at), n === 2 ? 0.011 : 0, c);
+  if (n === 2) for (const k of [-1, 1]) for (let i = 0; i < 4; i++) { const b = i * Math.PI / 4, p = Math.cos(b) * h * 0.51, q = Math.sin(b) * h * 0.51; fogStick(s, side(k), -p, y0 + h / 2 - q, p, y0 + h / 2 + q, h * 0.09, 0, edge); }
+  const fine = s.mark(), rib = (q: readonly (readonly [number, number])[]) => { for (let i = 0; i + 1 < q.length; i++) { const [p, f] = q[i], [g, e] = q[i + 1]; const A = [y0 + f * h, zm - p * h] as const, B = [y0 + e * h, zm - g * h] as const, N = [0, (f + e) / 2 - 0.55, -(p + g) / 2] as const; s.tri(x + t, ...A, x - t, ...A, x + t, ...B, edge, N); s.tri(x - t, ...A, x - t, ...B, x + t, ...B, edge, N); } };
+  if (n === 0) {
+    const A = [-0.34, 0.45], B = [-0.62, 0.2], C = [-0.53, 0.55], D = [-0.62, 0.9], E = [-0.34, 0.65];
+    for (const k of [-1, 1]) for (const q of [[A, B, C], [A, C, E], [E, C, D]]) fogFlat(s, side(k), cut(k, q as [number, number][]), 0, edge);
+    rib([...K.at.slice(4), ...K.at.slice(0, 4)]);
+  } else if (n === 1) { rib([...K.at, K.at[0]].filter((_, i) => i !== 4)); for (const k of [-1, 1]) fogStick(s, side(k), -0.47 * h, y0 + 0.88 * h, 0.47 * h, y0 + 0.88 * h, 0.13 * h, 0.009, edge); }
+  for (const k of [-1, 1]) fogEmblem(s, side(k), n ? 0 : -k * 0.13 * h, y0 + K.y * h, h * K.k, 0.022, v % FOG_SIGNS, paints);
+  // The arm along the board's top, and the stay over it.
+  const y = y1 + 0.02, z1 = zm - h * 0.4;
+  for (const k of [-1, 1]) { const Q: FogWall = (u, q, d) => [x + k * (0.043 + d), q, k * u]; fogStick(s, Q, -k * o, y, k * z1, y, 0.05, 0, FOG_I, false); fogStick(s, Q, -k * (o + 0.005), y + 0.28, k * (z1 + h * 0.3), y + 0.01, 0.04, 0.003, FOG_I, false); }
+  s.fineFrom(fine);
+};
+// A body of six sides about (x, z): its rings from the foot up, each with its height, its radius and the colour of the band above.
+function fogTurned(s: Batch, x: number, z: number, R: readonly (readonly [number, number, number])[], lit = false) {
+  if (lit) s.aux.set(0, 0, -6);
+  for (let i = 0; i + 1 < R.length; i++) for (let j = 0; j < 6; j++) {
+    const [y, r, c] = R[i], [Y, q] = R[i + 1], A = (k: number, g: number, e: number) => [x + Math.cos(k * Math.PI / 3) * g, e, z + Math.sin(k * Math.PI / 3) * g] as const, b = (j + 0.5) * Math.PI / 3, n = [Math.cos(b) * (Y - y), r - q, Math.sin(b) * (Y - y)] as const;
+    if (r) s.tri(...A(j, r, y), ...A(j + 1, r, y), ...A(j, q, Y), c, n, lit);
+    if (q) s.tri(...A(j + 1, r, y), ...A(j + 1, q, Y), ...A(j, q, Y), c, n, lit);
+  }
+  if (lit) s.aux.set(0, 0, -1);
+}
+// A ship's lantern by a door: a bellied glass between a brass foot and a red hood, on an iron arm.
+const fogDoorLamp: FogHung = (s, w, a, _e, y0, _y1, o) => {
+  const x = w / 2 - a + 0.0113, z = -o - 0.23, fine = s.mark();
+  s.boxFaces(39, x, y0 + 0.09, -o - 0.015, 0.14, 0.46, 0.05, FOG_I); s.boxFaces(7, x, y0 + 0.31, (z - o) / 2, 0.045, 0.045, -z - o, FOG_I);
+  fogTurned(s, x, z, [[y0 - 0.17, 0.145, FOG_A], [y0 + 0.13, 0.1, FOG_A]], true);
+  fogTurned(s, x, z, [[y0 - 0.05, 0.147, FOG_I], [y0 - 0.015, 0.142, FOG_I]]); fogTurned(s, x, z, [[y0 - 0.24, 0.13, FOG_G], [y0 - 0.16, 0.175, FOG_G]]); fogTurned(s, x, z, [[y0 + 0.1, 0.18, FOG_R], [y0 + 0.31, 0, FOG_R]]);
+  s.fineFrom(fine);
+};
+const FOG_HUNG: readonly (FogHung | null)[] = [null, fogPlank, fogHanger, fogDoorLamp];   // (by a piece's kind)
 
 // ---- paper fish, hydrangeas and what stands about -----------------------------------------------------
 // A paper whale or fish with its nose at +x and its middle at the origin, l m long, lit from inside.
@@ -231,7 +361,7 @@ const FOG_DRAWS: CityDress["draws"] = {
     fogBeds(s, 9.6, 16.6, 16);
   },
   fogRound(_r, _g, s) { s.cyl(0, CURB_H + 0.2, 0, 6.4, 0.4, 0xe8dcc8, 14); pavementObstacle(0, 0, 6.6); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.3; fogLight(s, Math.cos(a) * 6, CURB_H + 0.7, Math.sin(a) * 6, 0.34); } },
-  fogStore(r, _g, s, rnd) { const h = r.w as number / 2, top = r.top as number; fogShop(s, { x0: -h, x1: h, z0: 0, z1: 1, top, high: top, front: 2 }, 2, 0x7a3040, rnd); },
+  fogFront(r, _g, s) { const w = r.w as number, P = r.p as number[]; for (let i = 0; i < P.length; i += 7) { const [k, a, e, y0, y1, o, v] = P.slice(i, i + 7); FOG_HUNG[k]?.(s, w, a, e, CURB_H + y0 + 0.013, CURB_H + y1 + 0.013, o + 0.02, v); } },
   fogShoal(r, _g, s) {
     const h = r.half as number, y = CURB_H + 8.6, n = Math.max(3, Math.floor((h * 2 - 2.4) / 2.5)), c = r.c as number;
     for (const z of [-h, h]) { pavementObstacle(0, z, 0.16); s.tubeSeg(0, CURB_H + 4.5, z, 0.09, 9, FOG_R, 5); }
@@ -332,7 +462,7 @@ export const FOG_DRESS: CityDress = {
 // An apartment court: two bays from the first floor up, each under a gable.
 function fogCourt(s: Batch, r: Recipe, t: Trim, rnd: FogRnd) {
   const wall = r.wall as number, top = t.top, h = (top - 0.4 - CURB_H) / (r.floors as number);
-  fogFront(s, t, t.front, (L) => {
+  fogSide(s, t, t.front, (L) => {
     const n = fogDoor(L).n, cw = L / n;
     for (const i of [0, n - 1]) { const x = cw * (i + 0.5); fogBay(s, x, 2.9, 0.85, CURB_H + h + 0.1, top - 0.1, h, wall, rnd); fogGable(s, x - 1.65, x + 1.65, top - 0.1, 2.7, 0.85, 2.2, FOG_HATS[i % 4], wall, false); }
     s.span(0, top - 0.3, -0.3, L, top + 0.9, -0.02, FOG_C);

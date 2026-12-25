@@ -22,6 +22,8 @@ import { frontPt } from "../shapes.ts";
 import { CS } from "../palette.ts";
 import { hash2 } from "../rng.ts";
 import { FLAG_WAVE } from "../signallamps.ts";
+import { rkhHouse } from "../streetrockhill.ts";
+import { RRK_BOARDS, RRK_SIGNS, RRK_SPIRES } from "./red-rock-look.ts";
 
 type RrkP = readonly [number, number, number];
 // A face of rock from its bottom left corner round to its top left one, as seen from outside, and how
@@ -112,11 +114,6 @@ const rrkArchLit = (b: Batch): RrkFace => (p, q, r, s, y, side) => {
   const l = (v: RrkP) => (0.34 + 0.78 * Math.exp(-Math.max(0, v[1]) / 13)) * (0.86 + 0.28 * hash2(side, Math.round(y), 4, 6));
   b.fade(p, q, r, s, rrkDim(rrkBand(y), l([0, (p[1] + q[1]) / 2, 0])), rrkDim(rrkBand(y), l([0, (r[1] + s[1]) / 2, 0])));
 };
-// Balanced rocks, 49 to 57 m tall, where the truck's own driving has them large and ahead of it
-// (tools/dress/desert-red-rock.ts has the rule, and keeps their feet clear). Those in the yards of the town
-// have a narrow stem up to the roofs and a cap 30 m wide over them. The rest stand outside its edge
-// streets, with a foot 25 m wide and a cap of 36 m.
-export const RRK_SPIRES: [x: number, z: number][] = [[530, 461], [-324, 452], [548, 332], [-100, 548], [764, -436], [332, 460], [661, -218], [692, -564], [-635, -554], [335, -628], [468, -12], [-372, 764], [-84, 332], [-52, -748], [124, 684], [-332, -540], [-214, -518], [-309, -204], [-748, 20], [656, 654], [660, 212]];
 export const rrkRim = (x: number, z: number) => Math.max(Math.abs(x), Math.abs(z)) > 735;
 const RRK_SPIRE: [number, number][][] = [   // (height and radius in m, the part over the roofs stretched to the rock's height; the last is the one outside the town)
   [[-5, 6.2], [4, 5.4], [11, 4.8], [15, 6.5], [17, 13], [22, 15], [28, 14.4], [32, 9.8], [35, 11.4], [40, 10], [43, 5.5]],
@@ -289,6 +286,46 @@ export const rrkKind = (x: number, z: number, rot: number) => { const i = Math.f
 // A framed picture on a wall that faces local -z, its middle at x and its foot at y0.
 const rrkPicture = (s: Batch, x: number, y0: number, z0: number, w: number, h: number, kind: number, seed: number) => rrkFramed(s, (u, v, d) => [x + w / 2 - u, y0 + v, z0 - d], w, h, kind, seed);
 
+// ---- what hangs on the buildings of its streets (tools/streetledges.ts) --------------------------------
+// The emblems of its shops' signs, each a few pieces [colour, corners...] on a board 1 by 1, seen from in front: a mountain, a sun, a cup, a boot, a book, a loaf,
+// a camera, a gem, a leaf, a lantern, a hat and a key.
+const RRK_CREAM = 0xf4e2b8, RRK_EMBLEMS: readonly (readonly (readonly number[])[])[] = [
+  [[RRK_CREAM, 0.1, 0.22, 0.62, 0.22, 0.4, 0.78, 0.34, 0.78], [0xe0602c, 0.42, 0.22, 0.92, 0.22, 0.72, 0.6, 0.66, 0.6]],
+  [[0xf2b040, 0.3, 0.38, 0.7, 0.38, 0.7, 0.62, 0.3, 0.62], [0xf2b040, 0.38, 0.3, 0.62, 0.3, 0.62, 0.7, 0.38, 0.7], [RRK_CREAM, 0.47, 0.74, 0.53, 0.74, 0.53, 0.92, 0.47, 0.92], [RRK_CREAM, 0.47, 0.08, 0.53, 0.08, 0.53, 0.26, 0.47, 0.26], [RRK_CREAM, 0.08, 0.47, 0.26, 0.47, 0.26, 0.53, 0.08, 0.53], [RRK_CREAM, 0.74, 0.47, 0.92, 0.47, 0.92, 0.53, 0.74, 0.53]],
+  [[RRK_CREAM, 0.26, 0.24, 0.6, 0.24, 0.66, 0.6, 0.2, 0.6], [RRK_CREAM, 0.66, 0.34, 0.8, 0.34, 0.8, 0.54, 0.66, 0.54], [0xe0602c, 0.32, 0.68, 0.38, 0.68, 0.42, 0.86, 0.36, 0.86], [0xe0602c, 0.48, 0.68, 0.54, 0.68, 0.58, 0.86, 0.52, 0.86]],
+  [[0xd99a4a, 0.34, 0.24, 0.58, 0.24, 0.58, 0.84, 0.34, 0.84], [0xd99a4a, 0.58, 0.24, 0.84, 0.24, 0.8, 0.44, 0.58, 0.5], [RRK_CREAM, 0.3, 0.14, 0.88, 0.14, 0.88, 0.24, 0.3, 0.24]],
+  [[RRK_CREAM, 0.12, 0.26, 0.49, 0.2, 0.49, 0.72, 0.12, 0.78], [0xe8c890, 0.51, 0.2, 0.88, 0.26, 0.88, 0.78, 0.51, 0.72]],
+  [[0xd99a4a, 0.14, 0.3, 0.86, 0.3, 0.8, 0.58, 0.2, 0.58], [0xe8b46a, 0.2, 0.58, 0.8, 0.58, 0.66, 0.72, 0.34, 0.72]],
+  [[RRK_CREAM, 0.14, 0.26, 0.86, 0.26, 0.86, 0.66, 0.14, 0.66], [RRK_CREAM, 0.36, 0.66, 0.64, 0.66, 0.6, 0.78, 0.4, 0.78], [0x1f8f8c, 0.38, 0.34, 0.62, 0.34, 0.62, 0.58, 0.38, 0.58]],
+  [[0x58c4c0, 0.5, 0.18, 0.5, 0.18, 0.86, 0.58, 0.14, 0.58], [0xa8e4dc, 0.14, 0.58, 0.86, 0.58, 0.7, 0.78, 0.3, 0.78]],
+  [[0x9ac46a, 0.24, 0.2, 0.62, 0.3, 0.84, 0.82, 0.3, 0.6], [RRK_CREAM, 0.14, 0.12, 0.2, 0.1, 0.62, 0.6, 0.58, 0.62]],
+  [[0xffc070, 0.36, 0.26, 0.64, 0.26, 0.64, 0.62, 0.36, 0.62], [RRK_CREAM, 0.28, 0.62, 0.72, 0.62, 0.56, 0.8, 0.44, 0.8], [RRK_CREAM, 0.3, 0.16, 0.7, 0.16, 0.7, 0.26, 0.3, 0.26]],
+  [[0xd99a4a, 0.08, 0.32, 0.92, 0.32, 0.84, 0.42, 0.16, 0.42], [0xd99a4a, 0.3, 0.42, 0.7, 0.42, 0.62, 0.76, 0.38, 0.76], [0xe0602c, 0.3, 0.42, 0.7, 0.42, 0.68, 0.5, 0.32, 0.5]],
+  [[RRK_CREAM, 0.14, 0.46, 0.4, 0.46, 0.4, 0.76, 0.14, 0.76], [RRK_CREAM, 0.4, 0.56, 0.9, 0.56, 0.9, 0.66, 0.4, 0.66], [RRK_CREAM, 0.74, 0.4, 0.82, 0.4, 0.82, 0.56, 0.74, 0.56]],
+];
+// An emblem on a board: P gives the point u across, v up and d out of it (0 to 1, and m).
+const rrkEmblem = (s: Batch, P: (u: number, v: number, d: number) => RrkP, k: number) => RRK_EMBLEMS[k].forEach(([c, a, b, e, f, g, h, i, j], n) => { const d = 0.03 + 0.012 * n; s.quad(P(a, b, d), P(e, f, d), P(g, h, d), P(i, j, d), c, -5); });
+// The pieces of a rrkFront, each on the wall from a to e (u from the front's left) and from y0 to y1, `o` m out.
+const RRK_HUNG: ((s: Batch, w: number, a: number, e: number, y0: number, y1: number, o: number, v: number) => void)[] = [
+  (s, w, a, e, y0, y1, o, v) => rrkPicture(s, w / 2 - (a + e) / 2, y0, -o, e - a, y1 - y0, v % RRK_KINDS, v),
+  // A long board of carved timber with an emblem at each end and a bar of pale letters' height between, under a hooded lamp.
+  (s, w, a, e, y0, y1, o, v) => {
+    const x0 = w / 2 - e, x1 = w / 2 - a, h = y1 - y0, c = RRK_BOARDS[Math.floor(v / RRK_SIGNS) % RRK_BOARDS.length];
+    rrkSlab(s, x0, x1, y0, y1, -o - 0.1, -o, shade(c, 0.7)); s.quad([x1 - 0.07, y0 + 0.07, -o - 0.112], [x0 + 0.07, y0 + 0.07, -o - 0.112], [x0 + 0.07, y1 - 0.07, -o - 0.112], [x1 - 0.07, y1 - 0.07, -o - 0.112], c, -1);
+    const mid = (x0 + x1) / 2; rrkEmblem(s, (u, q, d) => [mid + h * (0.5 - u), y0 + q * h, -o - 0.1 - d], v % RRK_SIGNS);
+    // (Carved lines run from the emblem to the ends.)
+    for (const k of [-1, 1]) for (const q of [0.36, 0.6]) { const p = mid + k * h * 0.62, r = k < 0 ? x0 + 0.25 : x1 - 0.25; if ((r - p) * k > 0.3) { const [l, t] = [Math.min(p, r), Math.max(p, r)]; s.quad([t, y0 + h * q, -o - 0.125], [l, y0 + h * q, -o - 0.125], [l, y0 + h * (q + 0.07), -o - 0.125], [t, y0 + h * (q + 0.07), -o - 0.125], RRK_CREAM, -5); } }
+    rrkSlab(s, mid - 0.7, mid + 0.7, y1 + 0.1, y1 + 0.18, -o - 0.42, -o, RRK_COPPER); s.quad([mid + 0.6, y1 + 0.09, -o - 0.4], [mid + 0.6, y1 + 0.09, -o - 0.12], [mid - 0.6, y1 + 0.09, -o - 0.12], [mid - 0.6, y1 + 0.09, -o - 0.4], RRK_AMBER, -5);
+  },
+  // A sign that hangs from an iron bracket over the pavement, its emblem on both sides.
+  (s, w, a, _e, y0, y1, o, v) => {
+    const x = w / 2 - a, h = y1 - y0, c = RRK_BOARDS[Math.floor(v / RRK_SIGNS) % RRK_BOARDS.length], z0 = -o - 0.16, z1 = z0 - h;
+    s.box(x, y1 + 0.16, (z1 - o) / 2, 0.07, 0.08, h + 0.3, 0x2a2a2a); for (const z of [z0 - h * 0.2, z1 + h * 0.2]) s.box(x, y1 + 0.06, z, 0.04, 0.14, 0.04, 0x2a2a2a);
+    s.box(x, (y0 + y1) / 2, (z0 + z1) / 2, 0.12, h, h, c); for (const k of [-1, 1]) rrkEmblem(s, (u, q, d) => [x + k * (0.05 + d), y0 + q * h, k < 0 ? z1 + u * h : z0 - u * h], v % RRK_SIGNS);
+  },
+  (s, w, a, _e, y0, _y1, o) => rrkLantern(s, w / 2 - a, y0, -o - 0.24, 0.8),
+];
+
 // A dock's wall has the rock's bands painted over its doors, and a pier of red stone with a lantern at each
 // end. A canyon is painted over each door no truck uses. A trail sign's picture hangs on each of the others,
 // flat enough for the dark of the open door (dockfx.ts) to rise in front of it. The walls at the
@@ -379,53 +416,24 @@ export const RRK_DRESS: CityDress = {
         s.aux.set(0, 0, -6); s.box(0, CURB_H + 11.5, 0, 0.5, 0.5, 0.5, 0xff5030); s.aux.set(0, 0, -1);
       }
     },
+    rrkFront(r, _g, s) { const w = r.w as number, P = r.p as number[]; for (let i = 0; i < P.length; i += 7) { const [k, a, e, y0, y1, o, v] = P.slice(i, i + 7); RRK_HUNG[k](s, w, a, e, CURB_H + y0, CURB_H + y1, o + 0.02, v); } },
     // One wall of the Narrows, its face to local -z: three fins that lean together with slots between.
     rrkNarrows(r, _g, s, rnd) { const len = r.len as number, h = r.h as number, k = Math.floor(rnd() * 99); for (let i = 0; i < 4; i++) rrkFinAt(s, (i - 1.5) * len / 4, 2.4 * (i % 2), len / 4 + 3, h * (0.74 + 0.26 * hash2(i, k, 1, 1)), k + i, 12); },
   },
-  // Every shop has a timber porch over its windows with amber light under its edge, and red stone at
-  // its corners. Houses have a stone chimney, a band of red stone at the foot and a copper lantern.
+  // A works has red stone at its corners, one picture at eye level on the longer side of its door, and now and then a chimney.
   trim: {
     lotBuilding(r, _g, s, rnd, t) {
-      const w = t.x1 - t.x0, shop = r.use === "shop" || r.use === "pavilion", bays = Math.max(1, Math.round(w / BAY));
-      // (Where city.ts DRAW.lotBuilding puts the door, in all but a house.)
+      const w = t.x1 - t.x0, bays = Math.max(1, Math.round(w / BAY));
+      // (Where city.ts DRAW.lotBuilding puts the door.)
       const door = bays > 1 ? t.x0 + w * Math.round(bays / 2) / bays : (t.x0 + t.x1) / 2, [ox, oz, rot] = r.at ?? [0, 0, 0], kind = (x: number) => rrkKind(ox + x * Math.cos(rot), oz - x * Math.sin(rot), rot);
-      for (const x of [t.x0 + 0.3, t.x1 - 0.3]) rrkSlab(s, x - 0.28, x + 0.28, CURB_H, Math.min(t.top - 0.2, shop ? 4.3 : 3.1), t.z0 - 0.13, t.z0, RRK_STONE[(x * 10 & 1)], !shop);
-      if (shop) {
-        // (The porch, its amber edge, two lanterns under it, and a foot of red stone each side of the door.)
-        const mid = (t.x0 + t.x1) / 2;
-        s.boxR(mid, CURB_H + 3.72, t.z0 - 0.75, w + 0.3, 0.16, 1.7, 0x7a4c34, -0.14, 0, 0);
-        rrkSlab(s, t.x0, t.x1, CURB_H + 3.39, CURB_H + 3.53, t.z0 - 1.48, t.z0 - 1.36, RRK_AMBER, false, -5);
-        for (const k of [-1, 1]) {
-          const side = (k < 0 ? door - t.x0 : t.x1 - door) - 1.9, x = door + k * (1.9 + side / 2);
-          if (side < 1.5) continue;
-          const h = side / 2 - 0.3;
-          rrkSlab(s, x - h + 0.05, x + h - 0.05, CURB_H, CURB_H + 0.66, t.z0 - 0.18, t.z0, RRK_STONE[k + 1], false); rrkSlab(s, x - h, x + h, CURB_H + 0.66, CURB_H + 0.76, t.z0 - 0.24, t.z0, 0xe8b484);
-          if (k > 0 || side > 3.5) rrkLantern(s, x, CURB_H + 2.85, t.z0 - 0.6, 0.95);
-          const h2 = hash2(Math.round(x * 10), Math.round(t.z1 * 10), k, 7);
-          if (side > 2.6 && h2 < 0.5 && k < 0 === door - t.x0 >= t.x1 - door) rrkPicture(s, x, CURB_H + 1, t.z0, Math.min(2.9, side - 0.9), 1.5, kind(x), Math.round(x * 7 + t.z1));   // (a picture in one window of every other shop)
-        }
-        return;
-      }
-      // (One picture at eye level, on the longer side of a works' or a tower's door. A house has none.)
-      if (r.use === "house") {
-        const own = t.x1 - w * (Math.floor(bays / 2) + 0.5) / bays, left = own - t.x0 > t.x1 - own, half = (left ? own - t.x0 : t.x1 - own) / 2, pw = Math.min(2.2, 2 * half - 2.3);
-        if (pw > 1.3) rnd();   // (keeps the draws after it, of the chimney, as they were)
-      } else {
-        const big = r.use === "works" ? 5.4 : 2.8;
-        for (const [a, b] of [[t.x0 + 0.8, door - 1.7], [door + 1.7, t.x1 - 0.8]]) {
-          const n = Math.max(1, Math.floor((b - a + 1.6) / (big + 1.6))), pw = Math.min(big, b - a - 0.4);
-          if (pw > 1.5) for (let i = 0; i < n; i++) { const x = a + (b - a) * (i + 0.5) / n, seed = i + Math.round(rnd() * 99); if (i === 0 && a > door === t.x1 - door > door - t.x0) rrkPicture(s, x, CURB_H + 1, t.z0, pw, Math.min(r.use === "works" ? 2.5 : 1.9, pw * 0.8), kind(x), seed); }
-        }
-      }
+      for (const x of [t.x0 + 0.3, t.x1 - 0.3]) rrkSlab(s, x - 0.28, x + 0.28, CURB_H, Math.min(t.top - 0.2, 3.1), t.z0 - 0.13, t.z0, RRK_STONE[(x * 10 & 1)]);
+      const [a, b] = t.x1 - door > door - t.x0 ? [door + 1.7, t.x1 - 0.8] : [t.x0 + 0.8, door - 1.7], pw = Math.min(5.4, b - a - 0.4);
+      if (pw > 1.5) rrkPicture(s, a + (b - a) * 0.5 / Math.max(1, Math.floor((b - a + 1.6) / 7)), CURB_H + 1, t.z0, pw, Math.min(2.5, pw * 0.8), kind(a), Math.round(rnd() * 99));
       if (rnd() < 0.4) s.box(t.x0 + 1.5, t.top + 0.9, (t.z0 + t.z1) / 2, 1.1, 2.2, 1.1, RRK_STONE[1]);
-      if (r.use === "house") rrkLantern(s, t.x0 + 1.1, CURB_H + 2.5, t.z0 - 0.28, 0.9);
     },
-    hillHouse(_r, _g, s, rnd, t) {
-      s.box(t.x0 + 1.3, t.high + 0.4, (t.z0 + t.z1) / 2, 1.1, 2.4, 1.1, RRK_STONE[Math.floor(rnd() * 3)]);
-      rrkLantern(s, t.x0 + 0.8, t.top - 0.7, t.z0 - 0.3);
-    },
-    closeHouse(_r, _g, s, _rnd, t) { s.box(t.x0 + 1.2, t.top + 0.9, (t.z0 + t.z1) / 2, 1, 2.2, 1, RRK_STONE[1]); rrkLantern(s, t.x0 + 0.8, CURB_H + 2.5, t.z0 - 0.3); },
   },
+  // (Its shops and houses on lots are a history's buildings, so what comes here is a house on a slope.)
+  building(s, R, b, rnd) { rkhHouse(s, R, b, rnd); },
   // A streetlight is a rusted post on a stone foot, with an amber lamp under a copper shade.
   lamp(s, x, z, hx, hz) {
     s.box(x, CURB_H + 0.35, z, 0.44, 0.9, 0.44, RRK_STONE[1], 0.3);

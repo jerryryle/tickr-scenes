@@ -17,6 +17,7 @@
 // the loader checks. It may have a sea, as Ferryport does.
 import { CityGraph, inPoly } from "./citygraph.ts";
 import type { RecipeRow } from "./contents.ts";
+import type { DoorWay } from "./doorway.ts";
 import type { Control } from "./citygraph.ts";
 import { presetJunctionPosts } from "./signals.ts";
 import type { SignalPole } from "./signals.ts";
@@ -112,7 +113,7 @@ export interface CityFileField { x0: number; z0: number; cell: number; n: number
 // edge, its frame's and panel's colours, its half width and height, whether its facade paints it
 // itself (`plain`), whether it is a wide service door, and its sill's height when that is not the
 // kerb's (a garage roof's stair tower).
-export interface CityFileDoor { side: number; a: number; n: number; frame: number; panel: number; half: number; h: number; plain?: true; wide?: true; y?: number }
+export interface CityFileDoor { side: number; a: number; n: number; frame: number; panel: number; half: number; h: number; plain?: true; wide?: true; y?: number; look?: number; way?: DoorWay }
 // A lot of a hand-shaped block: on the face along `street` on its `side` looking from its first node
 // to its second, from `a0` to `a1` metres along that face's frontage (from the node it starts at:
 // the first node for the right side, the second for the left) and `depth` metres in. Its building

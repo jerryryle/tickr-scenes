@@ -14,7 +14,8 @@
 //    every dock's street from its turn into the bay to the nose of the truck pulled past it. A
 //    site's whole block, and the full width of every street along it, stand at one height.
 // 6. The street profile is continuous, C1 and flat over the mouths, `at` is continuous off the
-//    blocks, and it equals `face` on the pavement and each lot's base on its lot (sampled over it).
+//    blocks, and it equals `face` on the pavement and each lot's base on its lot (sampled over it:
+//    exactly within 5 m of the pavement, and within 5 cm further back).
 //    A hill town with no lot above its block's base fails, and so does a land block whose junctions
 //    are not at one height and which the height field does not answer (Ground.sloped). A level block
 //    that its file marks `field` is answered by the field as well, and the mark changes no other block.
@@ -521,10 +522,11 @@ if ((globalThis as any).process.argv[2] === "sweep") {
       lots++; if (y > gr.blockBase(B.id)) terraced++;
       if (y < Math.min(e0, e1) - 1e-9 || y > Math.max(e0, e1) + 1e-9) fail(`block ${B.kx},${B.kz} lot ${i}: base ${y} outside its pavement's ${e0} to ${e1}`);
       for (let u = 0; u <= 4; u++) for (let v = 0; v <= 3; v++) {
-        const p = G.facePt(L.f, L.a0 + 0.1 + (L.a1 - L.a0 - 0.2) * u / 4, 0.1 + (L.d - 0.2) * v / 3);
+        const n = 0.1 + (L.d - 0.2) * v / 3, p = G.facePt(L.f, L.a0 + 0.1 + (L.a1 - L.a0 - 0.2) * u / 4, n);
         if (G.blockAt(p.x, p.z) !== B || underBuilding(B.id, p.x, p.z)) continue;
         lotPts++;
-        if (gr.at(p.x, p.z) !== y) { fail(`block ${B.kx},${B.kz} lot ${i}: ground ${gr.at(p.x, p.z)} at (${p.x.toFixed(2)}, ${p.z.toFixed(2)}), base ${y}`); return; }
+        // (The field was baked round the drafted buildings and ran free under them. A history's buildings are shallower, so that ground may lie open behind them.)
+        if (Math.abs(gr.at(p.x, p.z) - y) > (n < 5 ? 0 : 0.05)) { fail(`block ${B.kx},${B.kz} lot ${i}: ground ${gr.at(p.x, p.z)} at (${p.x.toFixed(2)}, ${p.z.toFixed(2)}), base ${y}`); return; }
       }
     });
   }

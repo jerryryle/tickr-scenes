@@ -7,16 +7,18 @@ import { stringAcross } from "../citystrings.ts";
 import { PK } from "../cityprobes.ts";
 import { BARE, SNOW } from "../climate.ts";
 import { shade } from "../colour.ts";
-import type { Trim, TrimDrawer } from "../contents.ts";
+import type { Recipe, Trim, TrimDrawer } from "../contents.ts";
 import { DC, overhead, pavementObstacle } from "../decor.ts";
 import { BAY } from "../facade.ts";
-import { panelTile } from "../facadetiles.ts";
+import { FACADE, FACADE_KINDS, panelTile } from "../facadetiles.ts";
 import type { Batch } from "../geom.ts";
 import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockUsedBays } from "../facilities.ts";
 import type { DockLayout } from "../facilities.ts";
 import { CURB_H } from "../grid.ts";
 import { C, CS } from "../palette.ts";
+import { hash2 } from "../rng.ts";
 import { frontPt } from "../shapes.ts";
+import { ELM_BOARDS, ELM_SIGNS, ELM_TOWERS } from "./elm-grove-look.ts";
 
 const ELM_MAROON = 0x8c1f30, ELM_GOLD = 0xf0b82e, ELM_STONE = 0xe6dcc4, ELM_WHITE = 0xf6f1e2, ELM_BRICK = 0x9c4430, ELM_COPPER = 0x6fb094, ELM_LIGHT = 0xffc860, ELM_GLASS = 0x9cc0d8;
 type ElmP = [number, number, number];
@@ -192,7 +194,7 @@ function elmHall(s: Batch, rnd: () => number, t: Trim, use: string, wall: number
     return;
   }
   s.box(cx, CURB_H + 4.24, z0 - 0.02, w - 0.02, 0.3, 0.2, ELM_STONE);
-  if (use !== "works" && k < 0.5) elmPennants(s, x0 + 0.6, x1 - 0.6, CURB_H + 4.08, z0 - 0.14, Math.round((w - 1.2) / 0.95));
+  if (k < 0.5) elmPennants(s, x0 + 0.6, x1 - 0.6, CURB_H + 4.08, z0 - 0.14, Math.round((w - 1.2) / 0.95));
   if (w <= 12.5 && k < 0.72) {
     const h = elmGable(s, x0 + 0.02, x1 - 0.02, z0, z1 - 0.3, y, Math.min(5.2, w * 0.5), brick, slate);
     if (k < 0.16) elmCupola(s, cx, h - 0.7, (z0 + z1) / 2, 1.15);
@@ -202,7 +204,6 @@ function elmHall(s: Batch, rnd: () => number, t: Trim, use: string, wall: number
     s.prism(cx, y + h / 2, (z0 + z1) / 2, w - 0.3, h, d - 0.3, slate, 0);
     elmGable(s, cx - gw / 2, cx + gw / 2, z0 - 0.04, (z0 + z1) / 2, y, gw * 0.5, brick, shade(slate, 0.92));
     elmCupola(s, cx, y + h - 0.5, (z0 + z1) / 2, 1.5);
-    if (use === "works" && top > 7.6 && k < 0.4) elmPic(s, cx + 4, z0 - 0.06, cx - 4, z0 - 0.06, top - 2.5, top - 0.5, ELM_PIC.name);
   } else {
     // A flat roof behind a stone parapet, with a cupola on it or a lit sign at its front.
     s.box(cx, y + 0.75, z0 + 0.1, w + 0.1, 0.3, 0.5, ELM_STONE);
@@ -213,11 +214,216 @@ function elmHall(s: Batch, rnd: () => number, t: Trim, use: string, wall: number
   if (rnd() < 0.35) elmIvy(s, x0 + 0.56, z0 - 0.07, 1, top * 0.95, rnd);
   else if (top > 6.5 && rnd() < 0.6) elmFlag(s, x1 - 0.7, top - 2.1, z0, ELM_MAROON);
 }
+// ---- the works, docks and warehouses ----------------------------------------------------------------
+// These are still drawn by the shared code, as plain boxes of a tile each under a flat roof. What is put on them is brick
+// piers and stone bands on their walls, and one of several roofs over them, by the building's seed.
+//
+// A wall's frame takes u along it from its middle, to the right as one looks at it, a height, and how far out of it.
+type ElmFrame = (u: number, y: number, d: number) => ElmP;
+// Side k of the trim's box (0 faces +z, 1 +x, 2 -z and 3 -x), with half of its length and its depth.
+function elmWallOf(t: Trim, k: number): [ElmFrame, number, number] {
+  const x = (t.x0 + t.x1) / 2, z = (t.z0 + t.z1) / 2, a = (t.x1 - t.x0) / 2, b = (t.z1 - t.z0) / 2, nx = [0, 1, 0, -1][k], nz = [1, 0, -1, 0][k], h = k % 2 ? a : b;
+  return [(u, y, d) => [x + nx * (h + d) + nz * u, y, z + nz * (h + d) - nx * u], k % 2 ? b : a, h * 2];
+}
+const elmRect = (s: Batch, P: ElmFrame, u0: number, u1: number, y0: number, y1: number, d: number, c: number, tile = -1, nu = 1, nv = 1) => { if (u1 - u0 > 0.02 && y1 - y0 > 0.02) s.quad(P(u0, y0, d), P(u1, y0, d), P(u1, y1, d), P(u0, y1, d), c, tile, nu, nv); };
+// A flat piece by its corners in a wall's frame, that faces n there.
+function elmFace(s: Batch, P: ElmFrame, q: readonly ElmP[], n: ElmP, c: number, tag = -1) {
+  const o = P(0, 0, 0), e = P(...n), f: ElmP = [e[0] - o[0], e[1] - o[1], e[2] - o[2]], w = q.map((p) => P(...p));
+  s.aux.set(0, 0, tag); for (let i = 1; i + 1 < w.length; i++) s.tri(...w[0], ...w[i], ...w[i + 1], c, f, true); s.aux.set(0, 0, -1);
+}
+// A flat bar on a wall between two points, `t` wide.
+function elmStroke(s: Batch, P: ElmFrame, u0: number, y0: number, u1: number, y1: number, t: number, d: number, c: number, tag = -1) {
+  const l = Math.hypot(u1 - u0, y1 - y0) || 1, a = (u1 - u0) / l * t / 2, b = (y1 - y0) / l * t / 2;
+  s.quad(P(u0 + b, y0 - a, d), P(u1 + b, y1 - a, d), P(u1 - b, y1 + a, d), P(u0 - b, y0 + a, d), c, tag);
+}
+// A brick pier on a wall about u, with its two sides unless it is `flat`. A pier's foot may stand over a door.
+function elmPier(s: Batch, P: ElmFrame, u: number, w: number, y0: number, y1: number, d: number, c: number, flat = false) {
+  elmRect(s, P, u - w / 2, u + w / 2, y0, y1, d, c, FACADE.VICT_PLAIN, 0.25, (y1 - y0) / 3.4);
+  if (!flat) for (const k of [-1, 1]) elmFace(s, P, [[u + k * w / 2, y0, 0], [u + k * w / 2, y0, d], [u + k * w / 2, y1, d], [u + k * w / 2, y1, 0]], [k, 0, 0], shade(c, 0.86));
+}
+// The wall above the eaves, which hides the flat roof's parapet: brick from y0 to y1 all round, a stone band at its foot, and a stone cap where no roof comes down to it.
+function elmCrown(s: Batch, t: Trim, y0: number, y1: number, c: number, cap: boolean) {
+  for (let k = 0; k < 4; k++) { const [P, h] = elmWallOf(t, k), d = 0.07; elmRect(s, P, -h - d, h + d, y0, y1, d, k % 2 ? shade(c, 0.95) : c, FACADE.VICT_PLAIN, h / 1.7, 0.4); elmRect(s, P, -h - 0.12, h + 0.12, y0 - 0.06, y0 + 0.2, 0.12, ELM_STONE); if (cap) elmFace(s, P, [[-h - 0.07, y1, 0.07], [h + 0.07, y1, 0.07], [h - 0.4, y1, -0.4], [-h + 0.4, y1, -0.4]], [0, 1, 0], ELM_STONE); }
+}
+const ELM_LIGHTS: readonly number[] = [FACADE.INDUSTRIAL + 3 * FACADE_KINDS, 10, 40];   // (a strip of small panes: its tile, and its top and foot in the tile's 128 pixels)
+function elmLights(s: Batch, P: ElmFrame, u0: number, u1: number, y0: number, y1: number, d: number) {
+  const a = P(u0, 0, d), b = P(u1, 0, d), [tile, v0, v1] = ELM_LIGHTS; s.wall(a[0], a[2], b[0], b[2], y0, y1, 0xffffff, tile, 0, Math.max(1, Math.round((u1 - u0) / 3.6)), 1 - v1 / 128, (v1 - v0) / 128);
+}
+// Tall flues in a row at the places `at`, each [u, how far back], from y up. They are brick with a stone cap, or iron.
+function elmFlues(s: Batch, P: ElmFrame, at: readonly (readonly [number, number])[], y: number, h: number, c: number, iron: boolean) {
+  for (const [u, v] of at) { const [x, , z] = P(u, 0, -v); if (iron) { s.tubeSeg(x, y + h / 2, z, 0.36, h, 0x6f7a80, 5); s.cone(x, y + h + 0.32, z, 0.62, 0.5, 0x56646c, 4); } else { s.boxFaces(51, x, y + h / 2, z, 0.95, h, 0.95, c); s.boxFaces(55, x, y + h + 0.12, z, 1.25, 0.26, 1.25, ELM_STONE); } }
+}
+// A roof over side k's box from u0 to u1, its front eave at v0 and its back one at v1, on walls that end at y. Its kinds are 0 a slate gable along the front with a row of flues on its
+// ridge, 1 a slate roof with a glazed monitor along it, 2 steep slate gables side by side with stone copings, 3 saw teeth with north lights, 4 a hipped roof with a
+// lantern, and 5 a flat roof with a row of flues.
+const ELM_ROOFS = 6;
+function elmRoof(s: Batch, P: ElmFrame, kind: number, u0: number, u1: number, v0: number, v1: number, y: number, wall: number, c: number, h: (i: number) => number) {
+  const W = u1 - u0, D = v1 - v0, m = (v0 + v1) / 2, F = (q: readonly (readonly [u: number, y: number, v: number])[], n: ElmP, col: number, tag = -1) => elmFace(s, P, q.map(([u, e, v]): ElmP => [u, e, -v]), [n[0], n[1], -n[2]], col, tag), back = shade(c, 1.12), e = 0.32;
+  const slope = (ya: number, va: number, yb: number, vb: number, col: number, a = u0 - 0.2, z = u1 + 0.2) => F([[a, ya, va], [z, ya, va], [z, yb, vb], [a, yb, vb]], [0, 1, Math.sign(yb - ya) * Math.sign(va - vb)], col), ends = (q: [number, number][]) => { for (const [u, k] of [[u0, -1], [u1, 1]]) F(q.map(([a, v]) => [u, a, v] as const), [k, 0, 0], wall); };
+  const fascia = (col = ELM_STONE) => { const n0 = s.mark(); elmRect(s, P, u0 - 0.2, u1 + 0.2, y - 0.16, y + 0.06, e - v0, col); s.fineFrom(n0); }, rise = Math.min(4.2, D * 0.36);
+  if (kind === 0) {
+    const t = y + rise, n = Math.max(2, Math.min(3, Math.round(W / 6))); slope(y, v0 - e, t, m, c); slope(t, m, y, v1 + e, back); ends([[y, v0], [t, m], [y, v1]]); fascia();
+    elmFlues(s, P, Array.from({ length: n }, (_, i) => [u0 + W * (i + 0.5) / n, m] as const), t - 0.5, 2.2, ELM_BRICK, h(5) < 0.4);
+  } else if (kind === 1) {
+    const k = D * 0.27, a = y + k * 0.4, t = a + 1.3, r = t + (D / 2 - k) * 0.42, z0 = u0 + W * 0.08, z1 = u1 - W * 0.08; slope(y, v0 - e, a, v0 + k, c); slope(a, v1 - k, y, v1 + e, back); F([[u0, a, v0 + k], [u1, a, v0 + k], [u1, a, v1 - k], [u0, a, v1 - k]], [0, 1, 0], c); ends([[y, v0], [a, v0 + k], [a, v1 - k], [y, v1]]); fascia();
+    elmLights(s, P, z0, z1, a, t, -v0 - k - 0.02); F([[z0, a, v1 - k], [z1, a, v1 - k], [z1, t, v1 - k], [z0, t, v1 - k]], [0, 0, 1], shade(wall, 0.8)); for (const [u, q] of [[z0, -1], [z1, 1]]) F([[u, a, v0 + k + 0.02], [u, t, v0 + k + 0.02], [u, r, m], [u, t, v1 - k], [u, a, v1 - k]], [q, 0, 0], wall);
+    slope(t - 0.08, v0 + k - 0.3, r, m, c, z0 - 0.25, z1 + 0.25); slope(r, m, t - 0.08, v1 - k + 0.3, back, z0 - 0.25, z1 + 0.25); { const n0 = s.mark(); elmRect(s, P, z0 - 0.25, z1 + 0.25, t - 0.26, t - 0.08, 0.3 - v0 - k, ELM_STONE); s.fineFrom(n0); }
+  } else if (kind === 2) {
+    const n = Math.max(1, Math.min(3, Math.round(W / 8))), p = W / n;
+    for (let i = 0; i < n; i++) {
+      const a = u0 + p * i, z = a + p, q = (a + z) / 2, t = y + Math.min(5, p * 0.56) * (n === 3 && i === 1 ? 1.15 : 1); F([[a, y, v0], [z, y, v0], [q, t, v0]], [0, 0, -1], wall); F([[a, y, v1], [z, y, v1], [q, t, v1]], [0, 0, 1], wall); F([[a, y, v0], [q, t, v0], [q, t, v1 + 0.2], [a, y, v1 + 0.2]], [-1, 1, 0], c); F([[z, y, v0], [q, t, v0], [q, t, v1 + 0.2], [z, y, v1 + 0.2]], [1, 1, 0], back);
+      for (const k of [-1, 1]) elmStroke(s, P, q + k * (p / 2 - 0.05), y + 0.1, q, t + 0.12, 0.36, 0.1 - v0 + (k + 1) * 0.006, ELM_STONE);
+      const n0 = s.mark(), r = Math.min(0.8, p * 0.11); F([[q - r, y + 0.6, v0 - 0.05], [q + r, y + 0.6, v0 - 0.05], [q + r, y + 0.6 + r * 1.5, v0 - 0.05], [q, y + 0.6 + r * 2.7, v0 - 0.05], [q - r, y + 0.6 + r * 1.5, v0 - 0.05]], [0, 0, -1], 0xd8b070, -5); s.fineFrom(n0);
+    }
+  } else if (kind === 3) {
+    const n = Math.max(2, Math.min(4, Math.round(W / 5.4))), p = W / n, g = Math.min(2.3, p * 0.44);
+    for (let i = 0; i < n; i++) { const a = u0 + p * i, z = a + p; F([[a, y + g, v0 - 0.2], [z, y, v0 - 0.2], [z, y, v1 + 0.2], [a, y + g, v1 + 0.2]], [1, 1, 0], i % 2 ? back : c); F([[a, y, v0], [z, y, v0], [a, y + g, v0]], [0, 0, -1], wall); F([[a, y, v1], [z, y, v1], [a, y + g, v1]], [0, 0, 1], wall); F([[a, y, v0], [a, y, v1], [a, y + g, v1], [a, y + g, v0]], [-1, 0, 0], 0xa8c0c8, -5); }
+    fascia();
+  } else if (kind === 4) {
+    const q = Math.min(W * 0.36, D * 0.48), t = y + rise * 0.9; F([[u0 - e, y, v0 - e], [u1 + e, y, v0 - e], [u1 - q, t, m], [u0 + q, t, m]], [0, 1, -1], c); F([[u0 - e, y, v1 + e], [u1 + e, y, v1 + e], [u1 - q, t, m], [u0 + q, t, m]], [0, 1, 1], back); for (const [u, r, k] of [[u0 - e, u0 + q, -1], [u1 + e, u1 - q, 1]]) F([[u, y, v0 - e], [u, y, v1 + e], [r, t, m]], [k, 1, 0], shade(c, 1.06));
+    fascia(); const [x, , z] = P((u0 + u1) / 2, 0, -m); elmCupola(s, x, t - 0.7, z, 1.15);
+  } else {
+    const n = Math.max(2, Math.min(3, Math.round(W / 4.4))), v = h(6) < 0.5 ? v0 + 1.2 : m; elmFlues(s, P, Array.from({ length: n }, (_, i) => [u0 + W * (i + 0.5) / n, v] as const), y - 0.9, 3.4, ELM_BRICK, h(5) < 0.5);
+  }
+}
+const elmTone = (c: number, k: number) => (c === 0xd8cdb4 || c === 0xc9b48e || c === 0xa89a82 ? [ELM_BRICK, 0x8c3b2a][k & 1] : c);
+// The eaves stand over what the shared code put on the flat roof. A stair head, over 2 m high, is left standing on a flat roof or goes under steep gables.
+const elmEaves = (t: Trim) => t.top + Math.max(0.98, Math.min(1.9, t.high - t.top + 0.06)), elmRoofKind = (t: Trim, i: number) => (t.high > t.top + 2 ? [5, 2][i % 2] : i % ELM_ROOFS);
+// (A contents file keeps a building's walls to the centimetre, so what is counted from them is counted from that.)
+const elmCm = (t: Trim): Trim => { const c = (v: number) => Math.round(v * 100) / 100; return { ...t, x0: c(t.x0), z0: c(t.z0), x1: c(t.x1), z1: c(t.z1) }; };
+// A works in a yard inside a block, which has up to 71 of them, all under one limit (contents.ts TRIM_MAX): a stone band at the front's eaves, and a slate roof of 6 to 16 triangles.
+function elmYard(s: Batch, t: Trim, i: number, c: number) {
+  const long = t.x1 - t.x0 >= t.z1 - t.z0 ? 2 : 1, [P, h, D] = elmWallOf(t, long), y = t.top + 0.66, o = 0.05, slate = elmSnowy() ? SNOW : CS.gables[i % CS.gables.length], kind = t.high > t.top + 2 ? [0, 2][i % 2] : i % 4, F = (q: readonly (readonly [number, number, number])[], n: ElmP, col: number) => elmFace(s, P, q.map(([u, e, v]): ElmP => [u, e, -v]), [n[0], n[1], -n[2]], col), rise = Math.min(3.8, D * 0.4), b = D + 0.25, m = D / 2;
+  for (let k = 0; k < 4; k++) { const [Q, q] = elmWallOf(t, k); elmRect(s, Q, -q - o, q + o, t.top - 0.25, y, o, c); }
+  if (kind < 2) { const r = kind ? D * 0.28 : m; F([[-h - 0.2, y, -0.25], [h + 0.2, y, -0.25], [h + 0.2, y + rise, r], [-h - 0.2, y + rise, r]], [0, 1, -1], slate); F([[-h - 0.2, y, b], [h + 0.2, y, b], [h + 0.2, y + rise, r], [-h - 0.2, y + rise, r]], [0, 1, 1], shade(slate, 1.1)); for (const k of [-1, 1]) F([[k * h, y, 0], [k * h, y, D], [k * h, y + rise, r]], [k, 0, 0], c); if (i % 3 === 0) { const [x, , z] = P(h * 0.5, 0, -r); s.boxFaces(55, x, y + rise + 0.4, z, 0.9, 2, 0.9, ELM_BRICK); } }
+  else if (kind === 2) { const q = Math.min(h * 0.6, m); for (const [v, w, k] of [[-0.25, -1, 1], [b, 1, 1.1]]) F([[-h - 0.2, y, v], [h + 0.2, y, v], [h - q, y + rise, m], [q - h, y + rise, m]], [0, 1, w], shade(slate, k)); for (const k of [-1, 1]) F([[k * (h + 0.2), y, -0.25], [k * (h + 0.2), y, b], [k * (h - q), y + rise, m]], [k, 1, 0], shade(slate, 1.05)); }
+  else { const n = 2, p = h * 2 / n, g = Math.min(2.2, p * 0.4); for (let j = 0; j < n; j++) { const a = -h + p * j; F([[a, y + g, -0.1], [a + p, y, -0.1], [a + p, y, b], [a, y + g, b]], [1, 1, 0], slate); F([[a, y, 0], [a + p, y, 0], [a, y + g, 0]], [0, 0, -1], c); F([[a, y, D], [a + p, y, D], [a, y + g, D]], [0, 0, 1], c); F([[a, y, 0], [a, y, D], [a, y + g, D], [a, y + g, 0]], [-1, 0, 0], 0xa8c0c8); } }
+}
+// A works on a lot. Its roof goes by where it stands along its street, so that two side by side have different ones.
+function elmWorks(s: Batch, r: Recipe, t: Trim) {
+  const at = r.at ?? [0, 0, 0], ax = Math.round(at[0]), az = Math.round(at[1]), yard = (r.side as number) < 0, base = Math.floor(hash2(yard ? 7 : ax, yard ? 3 : az, 0x5a, 0xe19) * 60), i = yard ? Math.round(ax / 11) + 3 * Math.round(az / 11) + 700 : Math.floor((Math.round(t.x0 * 100) + 6000) / 540), wall = elmTone(r.wall as number, i);
+  if (yard) { elmYard(s, t, i, wall); return; }
+  const [P, h, D] = elmWallOf(t, 2), hash = (k: number) => hash2(ax * 13 + i, az, k, 0xe19), kind = elmRoofKind(t, base + i), n = Math.max(1, Math.round(h * 2 / BAY)), step = Math.max(1, Math.ceil(n / 3)), y1 = kind === 5 ? t.top + 0.98 : elmEaves(t);
+  // (Where city.ts DRAW.lotBuilding puts the door: u runs towards -x on this wall.)
+  const door = -(n > 1 ? h * 2 * Math.round(n / 2) / n - h : 0);
+  // Piers stand between the bays, over a stone foot, behind what an elmWall hangs there. One over the door starts above it.
+  for (let k = 0; k <= n; k += step) { const u = Math.max(-h + 0.25, Math.min(h - 0.25, -h + h * 2 * k / n)); elmPier(s, P, u, 0.5, Math.abs(u - door) < 1.9 ? CURB_H + 3.3 : CURB_H, t.top - 0.1, 0.07, shade(wall, 0.94)); }
+  elmCrown(s, t, t.top - 0.1, y1, wall, kind === 5);
+  { const n0 = s.mark(); for (const [a, z] of [[-h, door - 1.9], [door + 1.9, h]]) elmRect(s, P, a, z, CURB_H + 0.02, CURB_H + 0.5, 0.2, ELM_STONE); s.fineFrom(n0); }
+  elmRoof(s, P, kind, -h, h, 0, D, y1, wall, elmSnowy() ? SNOW : CS.gables[Math.floor(hash(2) * CS.gables.length)], hash);
+  if (kind !== 4 && t.top > 7.6 && h > 6.2 && hash(3) < 0.4) elmRect(s, P, -4.12, 4.12, t.top - 2.62, t.top - 0.38, 0.2, ELM_GOLD), elmPic(s, P(-4, 0, 0.22)[0], P(-4, 0, 0.22)[2], P(4, 0, 0.22)[0], P(4, 0, 0.22)[2], t.top - 2.5, t.top - 0.5, ELM_PIC.name);
+}
+// A dock's building over its doors and its canopy, whose front begins 6 m up and has the name in its middle (facilities.ts dockSign). A shallow dock's is left as it is, since a shop stands before it.
+function elmDockTrim(s: Batch, r: Recipe, t: Trim) {
+  const L = r.L as DockLayout; if (!L.deep || t.front < 0) return;
+  const seed = Math.floor(L.look * 1e6), h = (i: number) => hash2(seed, i, 0x5c, 0xe19), up = t.high - t.top, saw = up > 1.62 && up < 1.75, tall = !saw && up > 1.3, brick = [ELM_BRICK, 0xa8482f, 0x8c3b2a, 0x7a3f34][Math.floor(h(1) * 4)];
+  for (let k = 0; k < 4; k++) {
+    const [P, q] = elmWallOf(t, k), front = k === t.front, y0 = front ? 6.02 : CURB_H + 0.01, us = front ? [-q + 0.35, q - 0.35, ...(q > 8.5 ? [-5.9, 5.9] : [])] : [-q + 0.35, q - 0.35]; for (const u of us) elmPier(s, P, u, 0.7, y0, t.top - 0.1, front ? 0.23 : 0.085, brick, !front);
+    if (saw || tall) elmRect(s, P, -q - 0.12, q + 0.12, t.top - 0.3, t.top + 0.66, 0.12, ELM_STONE);
+  }
+  if (saw || tall) return;
+  const [P, q, D] = elmWallOf(t, t.front), kind = [1, 2, 3, 5, 0][Math.floor(h(3) * 5)], y1 = kind === 5 ? t.top + 0.98 : elmEaves(t); elmCrown(s, t, t.top - 0.1, y1, brick, kind === 5); elmRoof(s, P, kind, -q, q, 0, D, y1, brick, elmSnowy() ? SNOW : CS.gables[Math.floor(h(2) * CS.gables.length)], h);
+}
+// A grid block's warehouse: piers and a stone band over its dock doors, and a slate roof, a monitor or a row of flues down its middle, over its vents.
+function elmStore(s: Batch, r: Recipe, t: Trim) {
+  const h = (i: number) => hash2(Math.round(t.x0 * 100), Math.round(t.z0 * 100), i, 0xe19), brick = elmTone(r.wall as number, Math.floor(h(1) * 2)), y0 = CURB_H + 5.03, slate = elmSnowy() ? SNOW : CS.gables[Math.floor(h(2) * CS.gables.length)], pick = Math.floor(h(3) * 3);
+  for (let k = 0; k < 4; k++) {
+    const [P, q] = elmWallOf(t, k); elmRect(s, P, -q - 0.13, q + 0.13, t.top - 0.3, t.top + 0.7, 0.13, ELM_STONE); if (r.ghost === k) continue;   // (A painted sign is on that wall: districts.ts DRAW.warehouse.)
+    elmRect(s, P, -q - 0.1, q + 0.1, y0 - 0.06, y0 + 0.3, 0.1, ELM_STONE); for (const u of [-q + 0.45, q - 0.45]) elmPier(s, P, u, 0.9, y0 + 0.3, t.top - 0.3, k === r.yardSide ? 0.18 : 0.07, brick, k !== r.yardSide);
+  }
+  const [P, q, W] = elmWallOf(t, 1), u1 = q - (r.extra === "tanks" ? 6.4 : 1), y = t.top + 0.1;
+  if (pick === 2) { const n = Math.floor((q * 2 - 5) / 6 - 0.001) + 1, at = Array.from({ length: Math.max(0, n) }, (_, i) => [q - 3 - 6 * i, W / 2] as const).filter(([u]) => u < u1 && u > -q + 1).slice(-3); elmFlues(s, P, at, y, 3, brick, false); }
+  else elmRoof(s, P, pick ? 1 : 0, -q + 1, u1, W / 2 - 3.6, W / 2 + 3.6, y, brick, slate, h);
+}
+
+// ---- what hangs on the fronts (tools/streetledges.ts) -------------------------------------------------
+// The signs' emblems are a few flat pieces each on a tile 1 by 1, seen from in front, that begin with a paint: 0 the main one, 1 the second and 2 the board's own. A piece of six numbers is a
+// bar from one point to another with its width, and one of nine is a quad's corners, anticlockwise.
+const elmTile = (c: number, x0: number, y0: number, x1: number, y1: number) => [c, x0, y0, x1, y0, x1, y1, x0, y1], elmGem = (c: number, x: number, y: number, r: number) => [c, x, y - r, x + r, y, x, y + r, x - r, y];
+const ELM_EMBLEMS: readonly (readonly (readonly number[])[])[] = [
+  // an owl
+  [[0, 0.3, 0.02, 0.7, 0.02, 0.86, 0.6, 0.14, 0.6], [0, 0.18, 0.56, 0.82, 0.56, 0.96, 1, 0.04, 1], elmTile(1, 0.18, 0.64, 0.44, 0.88), elmTile(1, 0.56, 0.64, 0.82, 0.88), [2, 0.5, 0.42, 0.6, 0.6, 0.5, 0.68, 0.4, 0.6]],
+  // an open book
+  [[0, 0.02, 0.26, 0.47, 0.12, 0.47, 0.76, 0.02, 0.88], [0, 0.53, 0.12, 0.98, 0.26, 0.98, 0.88, 0.53, 0.76], [1, 0.5, 0.04, 0.5, 0.82, 0.08], [2, 0.11, 0.62, 0.38, 0.55, 0.06], [2, 0.62, 0.55, 0.89, 0.62, 0.06]],
+  // a quill in its inkwell
+  [[0, 0.36, 0.36, 0.68, 0.46, 0.98, 1, 0.46, 0.78], [1, 0.2, 0.14, 0.76, 0.78, 0.06], [1, 0.02, 0.02, 0.42, 0.02, 0.36, 0.26, 0.08, 0.26]],
+  // a cup of coffee
+  [[0, 0.22, 0.18, 0.62, 0.18, 0.74, 0.64, 0.1, 0.64], [1, 0.02, 0.1, 0.84, 0.1, 0.1], [0, 0.7, 0.56, 0.97, 0.5, 0.09], [0, 0.95, 0.53, 0.64, 0.26, 0.09], [1, 0.36, 0.72, 0.5, 0.98, 0.08]],
+  // an acorn
+  [[0, 0.5, 0, 0.84, 0.54, 0.5, 0.62, 0.16, 0.54], [1, 0.06, 0.5, 0.94, 0.5, 0.74, 0.82, 0.26, 0.82], [1, 0.5, 0.8, 0.62, 1, 0.1]],
+  // a key
+  [elmGem(0, 0.26, 0.5, 0.27), elmGem(2, 0.26, 0.5, 0.12), [0, 0.48, 0.5, 1, 0.5, 0.12], [1, 0.76, 0.46, 0.76, 0.22, 0.1], [1, 0.93, 0.46, 0.93, 0.28, 0.1]],
+  // a bicycle
+  [elmGem(0, 0.22, 0.3, 0.24), elmGem(0, 0.78, 0.3, 0.24), elmGem(2, 0.22, 0.3, 0.14), elmGem(2, 0.78, 0.3, 0.14), [1, 0.22, 0.3, 0.68, 0.68, 0.07], [1, 0.62, 0.84, 0.78, 0.3, 0.07]],
+  // two notes under a beam
+  [[0, 0.06, 0.04, 0.36, 0.12, 0.36, 0.32, 0.06, 0.24], [0, 0.52, 0.12, 0.82, 0.2, 0.82, 0.4, 0.52, 0.32], [0, 0.32, 0.16, 0.32, 0.86, 0.08], [0, 0.78, 0.26, 0.78, 0.94, 0.08], [1, 0.28, 0.74, 0.82, 0.84, 0.82, 1, 0.28, 0.9]],
+  // a shoe
+  [[0, 0.04, 0.22, 0.96, 0.22, 0.9, 0.42, 0.04, 0.5], [0, 0.04, 0.44, 0.54, 0.44, 0.42, 0.82, 0.04, 0.9], elmTile(1, 0.02, 0.1, 0.98, 0.2), [1, 0.4, 0.7, 0.66, 0.44, 0.08]],
+  // a ball
+  [elmGem(0, 0.5, 0.5, 0.5), elmTile(0, 0.15, 0.15, 0.85, 0.85), [1, 0.02, 0.5, 0.98, 0.5, 0.07], [1, 0.5, 0.02, 0.5, 0.98, 0.07]],
+  // the lamp of learning
+  [[0, 0.24, 0.24, 0.62, 0.24, 0.94, 0.6, 0.12, 0.52], [1, 0.22, 0.04, 0.64, 0.04, 0.52, 0.24, 0.34, 0.24], [0, 0.16, 0.5, 0.03, 0.4, 0.08], [0, 0.03, 0.42, 0.28, 0.27, 0.08], elmGem(1, 0.9, 0.79, 0.17)],
+  // a star
+  Array.from({ length: 5 }, (_, i) => { const P = (a: number, r: number) => [0.5 + Math.sin(a) * r, 0.48 + Math.cos(a) * r], a = -i * Math.PI * 0.4; return [i % 2, ...P(a, 0), ...P(a + Math.PI / 5, 0.22), ...P(a, 0.52), ...P(a - Math.PI / 5, 0.22)]; }),
+];
+const ELM_OUT: ElmP = [0, 0, 1], ELM_IRON = 0x24282a, ELM_SHOWN = -6;
+const elmBoardOf = (v: number) => ELM_BOARDS[Math.floor(v / ELM_SIGNS) % ELM_BOARDS.length];
+const elmPaints = (c: number) => (c === 0xe3b23c ? [0x5a1420, ELM_WHITE, c] : c === 0xf0ead8 ? [ELM_MAROON, 0x1f5a44, c] : [0xf6ecd2, 0xe3b23c, c]);
+// An emblem on a wall, `h` m square about (u, y).
+function elmEmblem(s: Batch, P: ElmFrame, u: number, y: number, h: number, d: number, k: number, paints: number[]) {
+  ELM_EMBLEMS[k].forEach((e, n) => {
+    const X = (v: number) => u + (v - 0.5) * h, Y = (v: number) => y + (v - 0.5) * h, o = d + 0.004 * n, c = paints[e[0]];
+    if (e.length > 6) s.quad(P(X(e[1]), Y(e[2]), o), P(X(e[3]), Y(e[4]), o), P(X(e[5]), Y(e[6]), o), P(X(e[7]), Y(e[8]), o), c, ELM_SHOWN); else elmStroke(s, P, X(e[1]), Y(e[2]), X(e[3]), Y(e[4]), e[5] * h, o, c, ELM_SHOWN);
+  });
+}
+// The pieces of an elmFront, each on the wall from a to e (u from the front's left) and from y0 to y1, `o` m out.
+type ElmHung = (s: Batch, w: number, a: number, e: number, y0: number, y1: number, o: number, v: number) => void;
+// A wall sign: a painted board with a gilt edge whose ends are pointed as a gothic arch is, or on the pale board's colour a stone tablet with stepped ends. It has an emblem in its middle and bars for its words.
+const elmBoard: ElmHung = (s, w, a, e, y0, y1, o, v) => {
+  a += 0.007; e += 0.007;   // (off the round numbers that walls keep to)
+  const P: ElmFrame = (u, y, d) => [w / 2 - u, y, -o - d], h = y1 - y0, c = elmBoardOf(v), stone = c === 0xf0ead8, paints = elmPaints(c), m = (a + e) / 2, y = (y0 + y1) / 2, rim = stone ? 0xb8ac92 : c === 0xe3b23c ? ELM_MAROON : 0xe3b23c, q = h * (stone ? 0.2 : 0.46);
+  const O = (g: number, d: number): ElmP[] => (stone ? [[a + q, y0 + g, d], [e - q, y0 + g, d], [e - q, y1 - g, d], [a + q, y1 - g, d]] : [[a + q, y0 + g, d], [e - q, y0 + g, d], [e - g * 1.5, y, d], [e - q, y1 - g, d], [a + q, y1 - g, d], [a + g * 1.5, y, d]]);
+  elmFace(s, P, O(0, 0.0767), ELM_OUT, rim); elmFace(s, P, O(0.065, 0.0923), ELM_OUT, c, ELM_SHOWN); const n0 = s.mark();
+  if (stone) for (const [p, g] of [[a, a + q + 0.02], [e - q - 0.02, e]]) elmRect(s, P, p, g, y0 + h * 0.22, y1 - h * 0.22, 0.0701, rim);
+  s.quad(P(a + q, y1, 0.0767), P(e - q, y1, 0.0767), P(e - q, y1, 0), P(a + q, y1, 0), rim, -1); s.quad(P(a + q, y0, 0), P(e - q, y0, 0), P(e - q, y0, 0.0767), P(a + q, y0, 0.0767), rim, -1);
+  elmEmblem(s, P, m, y, h * 0.76, 0.1013, v % ELM_SIGNS, paints);
+  for (const [p, g] of [[a + h * 0.62, m - h * 0.54], [m + h * 0.54, e - h * 0.62]]) if (g - p > 0.3) { elmRect(s, P, p, g, y - h * 0.02, y + h * 0.18, 0.1013, paints[0], ELM_SHOWN); elmRect(s, P, p + (g - p) * 0.18, g - (g - p) * 0.18, y - h * 0.26, y - h * 0.15, 0.1013, paints[1], ELM_SHOWN); }
+  s.fineFrom(n0);
+};
+// A sign that hangs from an iron arm over the pavement, its emblem on both sides: a shield, a swallow-tailed pennant or an open book. Each outline runs round from its foot, by the sign's height, and goes with the emblem's middle and size.
+const ELM_HANGERS: readonly { at: readonly (readonly [number, number])[]; y: number; k: number }[] = [
+  { at: [[0, 0], [0.36, 0.3], [0.44, 0.62], [0.44, 1], [-0.44, 1], [-0.44, 0.62], [-0.36, 0.3]], y: 0.58, k: 0.62 },
+  { at: [[0, 0.2], [0.4, 0], [0.4, 1], [-0.4, 1], [-0.4, 0]], y: 0.6, k: 0.6 },
+  { at: [[0, 0.1], [0.5, 0.22], [0.5, 1], [0, 0.88], [-0.5, 1], [-0.5, 0.22]], y: 0.5, k: 0.56 },
+];
+const elmHanger: ElmHung = (s, w, a, _e, y0, y1, o, v) => {
+  const x = w / 2 - a + 0.0173, h = y1 - y0, c = elmBoardOf(v), paints = elmPaints(c), z = -o - 0.18 - h * 0.5, H = ELM_HANGERS[Math.floor(v / 5) % 3], y = y1 + 0.13, t = 0.035, side = (k: number): ElmFrame => (u, q, d) => [x + k * (t + d), q, z - k * u];
+  for (const k of [-1, 1]) elmFace(s, side(k), H.at.map(([p, q]): ElmP => [p * h, y0 + q * h, 0]), ELM_OUT, c, ELM_SHOWN);
+  const n0 = s.mark(), rim = c === 0xe3b23c ? ELM_MAROON : 0xe3b23c, l = h * 0.52 - o - z;
+  H.at.forEach(([p, q], i) => { const [g, f] = H.at[(i + 1) % H.at.length]; s.quad([x + t, y0 + q * h, z - p * h], [x - t, y0 + q * h, z - p * h], [x - t, y0 + f * h, z - g * h], [x + t, y0 + f * h, z - g * h], rim, -1); });
+  for (const k of [-1, 1]) elmEmblem(s, side(k), 0, y0 + H.y * h, h * H.k, 0.012, v % ELM_SIGNS, paints);
+  // The arm, and the brace under it.
+  s.boxFaces(15, x, y, -o - l / 2, 0.05, 0.05, l, ELM_IRON); for (const k of [-1, 1]) elmStroke(s, (u, q, d) => [x + k * (0.02 + d), q, -o - 0.02 - (k > 0 ? u : -u)], k * 0.02, y + 0.36, k * h * 0.66, y + 0.02, 0.05, 0, ELM_IRON);
+  s.fineFrom(n0);
+};
+// A gothic lantern by a door: four panes that widen upward under a steep iron spire, on a plate with a pointed head.
+const elmDoorLamp: ElmHung = (s, w, a, _e, y0, _y1, o) => {
+  const x = w / 2 - a, z = -o - 0.23, n0 = s.mark(), P: ElmFrame = (u, y, d) => [x - u, y, -o - d];
+  const ring = (ya: number, ra: number, yb: number, rb: number, c: number, tag = -1) => { for (let i = 0; i < 4; i++) { const f = (k: number, r: number, y: number): ElmP => { const q = (k + 0.5) * Math.PI / 2; return [x + Math.cos(q) * r, y, z + Math.sin(q) * r]; }, m = (i + 1) * Math.PI / 2, n: ElmP = [Math.cos(m), 0.5, Math.sin(m)]; s.aux.set(0, 0, tag); s.tri(...f(i, ra, ya), ...f(i + 1, ra, ya), ...f(i + 1, rb, yb), c, n, true); if (rb > 0.01) s.tri(...f(i, ra, ya), ...f(i + 1, rb, yb), ...f(i, rb, yb), c, n, true); s.aux.set(0, 0, -1); } };
+  elmFace(s, P, [[-0.08, y0 - 0.34, 0.03], [0.08, y0 - 0.34, 0.03], [0.08, y0 + 0.2, 0.03], [0, y0 + 0.36, 0.03], [-0.08, y0 + 0.2, 0.03]], ELM_OUT, ELM_IRON); s.boxFaces(15, x, y0 - 0.24, (z - o) / 2, 0.045, 0.045, -z - o, ELM_IRON);
+  ring(y0 - 0.26, 0.05, y0 - 0.17, 0.13, ELM_IRON); ring(y0 - 0.17, 0.1, y0 + 0.17, 0.17, 0xffd890, ELM_SHOWN); ring(y0 + 0.165, 0.22, y0 + 0.28, 0.1, ELM_IRON); ring(y0 + 0.28, 0.1, y0 + 0.62, 0, ELM_IRON);
+  s.fineFrom(n0);
+};
+const ELM_HUNG: readonly (ElmHung | null)[] = [null, elmBoard, elmHanger, elmDoorLamp];
+
 const ELM_TRIM: Record<string, TrimDrawer> = {
   lotBuilding(r, _g, s, rnd, t) {
-    if (r.use === "house" || r.use === "row") elmHouse(s, rnd, t, r.floors as number);
+    if (r.use === "works") elmWorks(s, r, elmCm(t));
+    else if (r.use === "house" || r.use === "row") elmHouse(s, rnd, t, r.floors as number);
     else elmHall(s, rnd, t, r.use as string, r.wall as number);
   },
+  dock(r, _g, s, _rnd, t) { elmDockTrim(s, r, elmCm(t)); },
+  warehouse(r, _g, s, _rnd, t) { elmStore(s, r, elmCm(t)); },
 };
 
 // The streetlight: a green iron post with a globe over the road and a smaller one at its foot's side,
@@ -315,9 +521,6 @@ const ELM_TOWER: Pick<CityMark, "draw" | "lights">[] = [{
   },
 }];
 // Where they stand: at the ends of the streets the trucks drive most, as [x, z, heading, kind].
-export const ELM_TOWERS: [number, number, number, number][] = [
-  [280, -520, 0.17, 0], [134.2, -77.2, 1.46, 1], [149.3, -696.4, 0, 2], [195.8, -486.1, 1.47, 0], [503.8, -613.1, 1.52, 1], [-359.8, -404.1, -1.53, 2], [-13.3, 361.6, 2.42, 0], [-192, -488, -1.65, 1], [271.2, -203.1, 1.21, 2], [-157.4, -187.9, 1.39, 0],
-];
 
 // ---- what moves -------------------------------------------------------------------------------------
 // A striped hot-air balloon of radius 6.5 about its own origin, glowing after dark as the others do.
@@ -371,6 +574,8 @@ export const ELM_DRESS: CityDress = {
     } },
   ],
   draws: {
+    // (13 mm up, so that no face lies in the plane of a ceiling or a sill, whose heights are round numbers too.)
+    elmFront(r, _g, s) { const w = r.w as number, P = r.p as number[]; for (let i = 0; i < P.length; i += 7) { const [k, a, e, y0, y1, o, v] = P.slice(i, i + 7); ELM_HUNG[k]?.(s, w, a, e, CURB_H + y0 + 0.013, CURB_H + y1 + 0.013, o + 0.02, v); } },
     elmTree(r, g, s, rnd) {
       const n = r.n as number, sg = Math.sign(n), a = Math.abs(n), out = r.out as number, up = r.h as number, greens = CS.trees.greens, c = greens[(r.g as number) % greens.length], bare = BARE.includes(c);
       pavementObstacle(0, n, 0.45, PK.tree);

@@ -388,11 +388,12 @@ that the windows, the lamps and the lit art are on, so a city can light up befor
 
 **What hides what.** A piece of a chunk, such as its signs or its lamps, that stands wholly behind
 buildings is not drawn (`src/chunkcull.ts`).
-Only a box walled by `facadeBox` hides anything, and only one that starts within `MASS_FOOT` of the
+Only a box walled by `facadeBox`, or one that a kit walls itself and puts down with `sbHides`
+(`src/streetblocks.ts`), hides anything, and only one that starts within `MASS_FOOT` of the
 ground or stands on another such box (`solidMass` in `src/placed.ts`). It is taken as solid from the
 ground to the top of its walls. Four rules keep that true:
 
-1. Wall a piece with `facadeBox` only where it is solid. An arch, a passage, a gateway's legs or a
+1. Wall a piece with `facadeBox`, or put it down with `sbHides`, only where it is solid. An arch, a passage, a gateway's legs or a
    covered bridge is drawn with `box`, `span` or `wall`, and hides nothing.
 2. Roofs, trim, signs and fronts may be any shape. They never hide a chunk, and as they are part of
    their chunk's triangles they count towards what shows.
@@ -404,10 +405,11 @@ ground to the top of its walls. Four rules keep that true:
 dearest chunk of a modern city, so a city's own pieces there are few: a picture on the stair tower, or
 planting on the parapets.
 
-**New Harbor City** is a city of glass and gardens, with green roofs and plain, pale walls. A planted awning
-runs along each shop and tower front, with a line of light on its edge and leaves hanging below it. Its
-streetlights are stalks with bells of flowers. Its parks' huts have a planted awning all round and a green
-roof, and its garages have planting along the roof. Its houses, works and warehouses are the stock ones in
+**New Harbor City** is a city of glass and gardens, with green roofs and plain, pale walls. Its houses, shops and offices
+come from the history of its streets (`docs/histories/new-harbor-city.md`), and `tools/streetleaves.ts` hangs them (`nhcSign`): planted
+awnings with a lit edge over shop windows, flower lanterns along arcades, upright signs, a lamp by some front doors and a
+line of light under some newer roofs. Pictures fill side walls that look over a lower roof (`nhcMural`). Its streetlights are stalks with bells of flowers. Its parks' huts have a planted awning all round and a green
+roof, and its garages have planting along the roof. Its works and warehouses are the stock ones in
 the city's colours.
 
 Eight great Halos stand on the open ground past the ends of streets round the edge of town (`nhcGreat`). Each is a ring
@@ -437,15 +439,18 @@ street, a road out of town or the freeway.
 of its trees, and here and there one carries a lantern, a spiral of lights or a tree house. A young fir
 with a bare trunk stands in for a low conifer on a pavement, which would hide the street from a camera
 beside the truck. The pavements' big firs have bare trunks to 7.5 m for the same reason. The other trees
-are the usual ones. Its houses have log trim, its shops have moss porches, and its workshops have log
-footings. Under snow its moss roofs and the hills round it turn white. Its windows and lamps come on
+are the usual ones. Its houses, shops and offices are built from its history (`docs/histories/puget-point.md`, and
+"Streets with a history"): cabins, cottages, stump shops, domes, tree houses and turf-roofed offices of bare wood
+under moss. The Clearing, a quarter west of the middle about Folsom Avenue, has tarred and painted boards.
+`tools/streetledges.ts` hangs the signs (`pugFront`): slabs of log, signs on bent branches and lanterns on twigs. The plain workshops, docks and
+warehouses have log footings, moss and bark, chosen so that two side by side differ. Under snow its moss roofs and the hills round it turn white. Its windows and lamps come on
 from 17.5 and are fully lit by 19.3 (`glow` in its look).
 
 Everything else is rare, so that each piece is an event. The dressing script keeps each kind well apart
 from its like (`pugApart` in `tools/dress/port-puget-point.ts`): the log gateways, rope bridges and log
 flumes over the streets, the carvings on the pavements, the log decks and the small lookouts. Its painted
 pictures (`pugArt`, from the sheet of twelve in `src_world/art/panel-port-puget-point.ts`) stand at most one
-to a building, on some shops, works, warehouses and docks, and none shows twice in a view. Houses have
+to a building, on some works, warehouses and docks, and none shows twice in a view. Houses and shops have
 none. Its carvings are plain chainsaw carvings of single bears, salmon and owls; the town has no totem
 poles and no other Native designs.
 
@@ -482,10 +487,11 @@ shops and street names on its signs are invented.
 1. **Pictures** are few, and each says something about its building. 24 small paintings share the city's
    cell of the facade atlas, and `MheWall.pic` puts up one at a time for two triangles. Twelve are trades'
    signs, six are what a family keeps in its front window, and six are for painted walls (`mheMural`).
-2. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `mheRow`, `mheShop`,
-   `mheCourt` and `mheTower`. The last three share a street front (`mheFront`): striped awnings, the
-   trade's name, one window that shows that trade, a tall sign and balconies of flowers. In Lantern
-   Street's quarter (`ct`) the awnings are jade tiles with paper lanterns under them.
+2. **Buildings** come from the history of its streets ("Streets with a history"). Lantern Street's own types are in
+   `src/streetlantern.ts`, and the workshops, the shops in old houses and the avenue flats are in `src/streetuptown.ts`.
+   `tools/streetsigns.ts` then hangs three things on them: signs, awnings and flower boxes (`mheSign`), water tanks on
+   the roofs (`mheCask`), and large pictures on side walls that stand clear of a lower neighbour (`mheMural`). In
+   Lantern Street's quarter the awnings are jade tiles with paper lanterns under them.
 3. **Three grand halls** each fill a block in the centre (`mheHall`). Lantern Hall, in Lantern Street's quarter, is
    red timber under jade tiles, with a five-storey tower over its great roof. Tank Row Market is a
    brick hall of tall arches that carries five water tanks, and the largest says MARKET in lights. The Flower
@@ -519,11 +525,13 @@ each one passed. The moments in town are too far apart to time a short peak, so 
 Palm Vista is a holiday resort of the 1950s: low pastel houses under swooping white roofs, palms, pools and a
 big sky. Most of its walls are plain paint, so that its landmarks stand out.
 
-1. **Trim** shapes the stock buildings. Bungalows have butterfly or folded roofs. Apartment houses are
-   motels, with white galleries past rows of doors in one colour to a house. Shops have a folded or a striped
-   canopy and a white fascia. Every other shop along a street has one picture on its front's glass, beside the
-   door that the block's file lists (`pviDoorOn`). A dock has a striped curtain on one of its shut doors. Two warehouses in five have a
-   window into a pool on the wall beside their front.
+1. **Buildings** come from the city's history ("Streets with a history"). `src/streetoasishouses.ts` draws its houses and
+   flats, `src/streetoasisshops.ts` its shops, motels and works, and `src/streetoasistowers.ts` its hotels and offices, from
+   the desert parts in `src/streetoasis.ts`: bent roof plates, arches, pierced blocks, stone piers and desert plants. The
+   edges of many roofs shine after dark in the colour they have by day. `tools/streetpalms.ts` hangs the stars, neon words,
+   posters, globe lamps, lit lines and upright signs on the fronts (`pviFront`), clear of the doors that deliveries use.
+   A dock has a striped curtain on one of its shut doors. Two warehouses in five have a window into a pool on the wall
+   beside their front.
 2. **Pictures** are the city's cell of the facade atlas (`src_world/art/panel-desert-palm-vista.ts`): the
    window into a pool in its first frame, and six posters in the other three. They shine after dark. One
    hangs beside the stair door on each garage's roof, where a truck stops.
@@ -555,17 +563,20 @@ Red Rock is a canyon town built among red rock, and the rock is its light after 
    desert style's palms and grey rocks. Low stone walls carry lanterns and a line of light under the
    coping, and strings of lanterns cross the busy streets. Two walls of fins, the Narrows, stand along
    Canyon Road at its crest. Fins and hoodoos stand along the rim roads and round each butte.
-3. **The buildings** get a porch with an amber edge at each shop, red stone at the corners, chimneys and
-   copper lanterns. These are trim. A dock's pieces are a recipe in the dock's own frame (`rrkDock`),
+3. **The buildings** come from the city's history ("Streets with a history"). `src/streetrockhouses.ts` draws its houses and
+   flats, `src/streetrockshops.ts` its shops, galleries and stone yards, and `src/streetrocktowers.ts` its hotels, offices and halls,
+   with a few shapes from `src/streetrock.ts`. The houses on the slopes are `hillHouse` recipes, which `rkhHouse` in
+   `src/streetrockhill.ts` draws in one of eight kinds by their `design`. The dressing script gives each a kind and colours that its near
+   neighbours do not have. Works keep the stock walls, with red stone at the corners as trim.
+   A dock's pieces are a recipe in the dock's own frame (`rrkDock`),
    since a dock's chunk can be too full for trim. It paints bands of rock over the doors and a canyon
    (`rrkMural`) on the first unused door past each end of the doors that trucks use. Any door
    between those stays plain. A dock whose every door is used has a trail sign's picture
    on one of them. One picture hangs on the shop's wall beside a shallow dock, and one on each end wall.
-4. **The pictures** (`rrkPicture`) hang from 1 to 3 m up and glow from dusk on (the look's `glow`). There are
-   seven designs, and `rrkKind` gives neighbours on one wall or along one front different ones. A wall has
-   at most one, and no house has any. The trim hangs them on the fronts of every other shop, of works and
-   of towers. The script hangs them on the side walls that show to a street (`rrkPanel`), since trim
-   cannot tell which those are.
+4. **What hangs on them** (`rrkFront`) is placed by `tools/streetledges.ts` where a wall has room: long signs of carved timber,
+   signs with an emblem on a bracket, copper lanterns by front doors, and pictures of the canyon (`rrkPicture`), most of them in the
+   Gallery. There are seven pictures, and they glow from dusk on (the look's `glow`). Trim hangs them on works too, and the
+   dressing script on a works' side wall that shows to a street (`rrkPanel`). `rrkKind` gives neighbours there different ones.
 5. **The skyline** is three rows of mesas. The nearest row, its spires and its arches have lit
    faces in the backdrop's `glow` batch (`BackdropKit`), which comes up with the night. The skyline fades
    in fog.
@@ -578,11 +589,70 @@ Red Rock is a canyon town built among red rock, and the rock is its light after 
    patches to the desert's own sand across the ring of countryside (`buildOutskirts`), so there is no
    line where the country road's land begins.
 
+#### Dry Gulch's dressing
+
+Dry Gulch is a silver-mining town of timber and iron. Its drawing is in `src/city-desert/dry-gulch-dress.ts` and its places are in
+`src/city-desert/dry-gulch-look.ts`.
+
+1. **The buildings** come from the city's history ("Streets with a history"). `src/streetsilverhouses.ts` draws its houses and flats,
+   `src/streetsilvershops.ts` its shops, barns and mills, and `src/streetsilvertowers.ts` its hotels, offices and halls. The houses on the slopes
+   are `hillHouse` recipes, which `svlHouse` in `src/streetsilverhill.ts` draws in one of eight kinds by their `design`.
+   `tools/dress/hillhouses.ts` gives each a kind and colours that its near neighbours do not have, here and in Red Rock.
+2. **The landmarks** (`DGU_MARKS`) are three timber headframes, two mills that step up a slope and three water towers. They are marks, so each
+   is seen over the roofs. `tools/dress/desert-dry-gulch.ts` clears the trees and gardens round them and stops if one is not on open ground.
+3. **What hangs on the buildings** (`dguFront`) is placed by `tools/streetledges.ts`, as in Red Rock: painted boards and shingles with one of
+   twelve emblems, and oil lanterns by front doors.
+4. **The light** after dark is warm. The boards under covered walks and galleries shine as if lamps hung there.
+5. **The land** is golden dust, and its trees are cottonwoods that turn gold in autumn.
+
+#### Brickport's dressing
+
+Brickport is a brickyards' town of patterned walls and gables. Its drawing is in `src/city-brick/brickport-dress.ts` and its places are in
+`src/city-brick/brickport-look.ts`.
+
+1. **The buildings** come from the city's history ("Streets with a history"). `src/streetclayhouses.ts` draws its houses and flats,
+   `src/streetclayshops.ts` its shops, kilns and sheds, and `src/streetclaytowers.ts` its warehouses, offices and halls. The houses on the slopes
+   are `hillHouse` recipes, which `yclHouse` in `src/streetclayhill.ts` draws in one of eight kinds.
+2. **The landmarks** (`BKP_MARKS`) are two bottle ovens, two water towers and the brick exchange's clock. `tools/dress/brick-brickport.ts` keeps
+   trees and gardens off them and stops if one is not on open ground.
+3. **What hangs on the buildings** (`bkpFront`) is placed by `tools/streetledges.ts`: tiled boards, hanging tiles with an emblem, and globe lamps by front doors.
+4. **The woods** on the slopes are thinned where trees crowd together (`thinWoods` in `tools/dress/hillhouses.ts`), which keeps the town within its budget of triangles.
+
+#### Foundry Falls' dressing
+
+Foundry Falls is a foundry city of pale walls and glass roofs, which glow after dark. Its drawing is in `src/city-brick/foundry-falls-dress.ts` and
+its places are in `src/city-brick/foundry-falls-look.ts`.
+
+1. **The buildings** come from the city's history ("Streets with a history"). `src/streetforgehouses.ts` draws its houses and flats,
+   `src/streetforgeshops.ts` its shops and works, and `src/streetforgetowers.ts` its offices, hotels and halls.
+2. **The works' trim** is what most of the industrial streets show. A works, dock or warehouse has one of five roofs of glass and one of four kinds of
+   wall, chosen by its seed, and neighbours differ. A wall with a mural and a roof with a billboard are left bare.
+3. **The landmarks** (`FFL_MARKS`) are two blast furnaces, three water towers like lanterns and two bell towers. `tools/dress/brick-foundry-falls.ts`
+   keeps trees and gardens off them and stops if one is on water or not on open ground.
+4. **What hangs on the buildings** (`fflFront`) is placed by `tools/streetledges.ts`: cast-iron plates, hanging signs with one of twelve emblems, and lanterns by front doors.
+
+#### Millbrook's dressing
+
+Millbrook is a mill town of white clapboard, grey granite and slate. Its drawing is in `src/city-brick/millbrook-dress.ts` and its places are in
+`src/city-brick/millbrook-look.ts`.
+
+1. **The buildings** come from the city's history ("Streets with a history"). `src/streetspindlehouses.ts` draws its houses and flats,
+   `src/streetspindleshops.ts` its shops and works, and `src/streetspindletowers.ts` its mills, hotels and halls. `src/streetspindlehill.ts` draws the
+   houses on the slopes, in eight kinds.
+2. **The works' trim** clads the works, docks and warehouses in clapboard, granite or shingle under one of several roofs, chosen by where each stands.
+   A few in the fullest blocks stay plain, since trim stops when a chunk is full (`TRIM_FULL` in `src/contents.ts`).
+3. **The landmarks** (`MBK_MARKS`) are two white steeples, two water towers of granite and wood, and the great mill with its bell tower.
+   `tools/dress/brick-millbrook.ts` keeps trees and gardens off them and stops if one is on water or not on open ground.
+4. **What hangs on the buildings** (`mbkFront`) is placed by `tools/streetledges.ts`: carved quarter-boards, hanging signs with one of twelve emblems,
+   and carriage lanterns by front doors.
+
 **Golden Hollow.** Golden Hollow is a wine town, and its vines, fruit and lanterns are on every street
-so that a view of any corner of it has them. Trim carries most of this. A works is a gambrel barn. A shop
-has a vine arcade and tiles on its parapet. A house has a pergola or a row of vines along its front, and
-boxes of flowers under its windows. Cypresses line the avenues and fruit trees the streets. Their leaf,
-blossom and fruit follow the season, and so do the vines.
+so that a view of any corner of it has them. The buildings
+come from the city's history ("Streets with a history"): `src/streetharvesthouses.ts` draws its houses and flats,
+`src/streetharvestshops.ts` its shops and works, and `src/streetharvesttowers.ts` its offices, hotels and halls. Trim makes a barn
+of a plain works, under one of five roofs (`golProfile`). `tools/streetledges.ts` places what hangs on the buildings (`golFront`): boards, signs with one of twelve
+emblems, and lanterns by doors. Cypresses line the avenues and fruit trees the streets. Their leaf, blossom and fruit follow the
+season, and so do the vines.
 
 The camera at a stop sees the lowest 3 m of a wall, so the painted pieces stand from 1 to 3 m up it
 (`golLow`). They are crate labels, cask heads, rising suns and trellises of vine. They run along barns,
@@ -601,20 +671,17 @@ fog, and they glow at night.
 #### Fogcrest
 
 Fogcrest is a misty town of tall painted houses round a red bridge. Its ideas are the bridge and its
-skyline in the mist, the houses' bays and gables, a carousel of whales and dark conifers. Most walls between
-them are plain.
+skyline in the mist, the houses' bays, gables and steep hats, a carousel of whales and dark conifers.
 
-1. **Trim and lamps** are on every street. Houses have a bay window under a steep gable, with a sun in
-   about half of the gables and no pictures. A shop has a name board and one window with a picture in
-   stained glass, and its sides and back are plain. About half of the docks have a
-   painting on one door that no truck uses, and two in five works and warehouses have one large painting
-   on a side wall. `fogPick` chooses the paintings so that no two in one view are alike. The suns, the
-   glass and the paintings shine after dark, and from shortly before sunset (`FOG_LOOK.glow`).
-2. **Recipes** are few: paper fish strung over the road at least 220 m apart, and tubs of hydrangeas
-   round the carousel's park and the glasshouse's. `fogStore` is the front of the shops in `FOG_FULL`,
-   whose chunks have no triangles left for trim. The script gives the trees near a crew's door the
-   shapes that they have in the stock files, because the door was placed by the wall that shows
-   between them.
+1. **Buildings** come from the city's history ("Streets with a history"). `src/streetshinglehouses.ts` draws its houses and flats,
+   `src/streetshingleshops.ts` its shops and works, and `src/streetshingletowers.ts` its offices, hotels and halls. `tools/streetledges.ts`
+   places what hangs on them (`fogFront`): shaped boards, signs on iron brackets with one of twelve emblems, and ship's lanterns by doors.
+   About half of the docks have a painting on one door that no truck uses, and two in five works and warehouses have one large painting on a
+   side wall. `fogPick` chooses the paintings so that no two in one view are alike. The signs and the paintings shine after dark, and from
+   shortly before sunset (`FOG_LOOK.glow`).
+2. **Recipes** are few: paper fish strung over the road at least 220 m apart, and tubs of hydrangeas round the carousel's park and the
+   glasshouse's. The script gives the trees near a crew's door the shapes that they have in the stock files, because the door was placed by
+   the wall that shows between them.
 3. **Landmarks** stand where `FOG_AT` in `src/city-coastal/fogcrest-look.ts` says: the red bridge and
    the glasshouse. The bridge crosses the river on Octavia Ave, the avenue the truck drives most. Its
    towers and cables are a landmark, and its girders and railings are a recipe of its street (`fogBridge`).
@@ -625,7 +692,8 @@ them are plain.
 #### Willow Creek's dressing
 
 Willow Creek is a mill town under weeping willows. Its banks are the stage, since nearly every visit
-drives a road beside the creek. The streets between are plain, with willows, porches and lanterns.
+drives a road beside the creek. The streets between have houses and shops from the town's history, behind willows and
+lanterns.
 "Willow Creek" under "Hill towns" has the streets and the water.
 
 1. Every stock street tree is a weeping willow (`wilTree`). Its crown keeps off the road, and its
@@ -650,26 +718,31 @@ drives a road beside the creek. The streets between are plain, with willows, por
 6. One of a loading dock's doors is painted with a sign, and a string of lanterns runs along
    its wall (`wilDock`). This is a recipe, since the trim's cap leaves none for the full chunk that a
    dock stands in. A bay in use has its picture behind the dark doorway that `src/dockfx.ts` draws.
-   A shop has one painted sign, which stands out from its front, and a few shops have a poster in a
-   window. Houses and works sheds have no signs.
-   Once a chunk has used nearly half its allowance of trim (`wilLean`), its other buildings have a lantern
-   or two and no porch, gable or roof.
-7. Flower boats, stalls and flower beds stand at least 60 m apart on the streets (`APART` in the dressing
+   Only the plain works, docks and warehouses take trim from the dressing, until a chunk has used nearly half its
+   allowance (`wilLean`).
+7. The houses, shops, flats and hotels come from the city's history (`docs/histories/willow-creek.md`, and "Streets
+   with a history"). `src/streetwillowhouses.ts` draws its houses and flats, `src/streetwillowshops.ts` its shops and
+   works, and `src/streetwillowtowers.ts` its hotels, banks and halls, with the pieces they share in
+   `src/streetwillow.ts`. The Millrace, a quarter on both banks below the weir, has flat fronts in earth paints.
+   `tools/streetledges.ts` hangs the signs and lanterns (`wilFront`). The houses on the slopes have eight designs of
+   their own (`src/streetwillowhill.ts`). A willow that would stand before a door or in a crew's way moves along its
+   street or is left out, as Elm Grove's elms do.
+8. Flower boats, stalls and flower beds stand at least 60 m apart on the streets (`APART` in the dressing
    script), so that a corner has one at most and many have none. A park's kiosk is a kerb stop on a lawn. It
    has one stall, one bed and one lantern by the pavement, with lit willows behind them.
    On a garage's roof, the derby's arch (`wilGate`) stands round the stair tower with its sign above it.
-8. The recipe lights do not light the creek's water, so what floats on it glows in its own colour.
+9. The recipe lights do not light the creek's water, so what floats on it glows in its own colour.
    Farm windows on the hills light the horizon after dark. They are the backdrop's `glow`, one draw call at night.
-9. A snowy winter has thin bare strands on the willows, one in three of them white, under a cap of
+10. A snowy winter has thin bare strands on the willows, one in three of them white, under a cap of
    snow, and holly for flowers. It has
    fewer greens than the other seasons, so `wilGreen` picks within the season's own list.
 
 #### North Harbor
 
 North Harbor is a container port whose boxes have spread inland. Its ideas are the working harbour,
-houses painted like containers, plain warehouses with one great word or number, and a few strings of
-signal flags by the water. The walls between them are left plain. `src/city-port/north-harbor-dress.ts`
-draws all of it.
+buildings in one bold colour like containers, warehouses with one great word or number, and a few strings
+of signal flags by the water. `src/city-port/north-harbor-dress.ts` draws all of it but the houses, shops
+and offices.
 
 1. **The great cranes** stand astride eight streets, where the truck most often has one ahead of it.
    Their legs are a recipe (`norCrane`), so they are cut away before the truck, and the rest of each
@@ -680,15 +753,24 @@ draws all of it.
 3. **The ship** at the container wharf is 210 m long, and the horizon is a line of cranes, with their
    booms lit after dark.
 4. **Containers** stand in stacks behind the pavements (`norStack`), and a few stand on end
-   (`norPod`) or lie on the roofs of shops and houses (`norRoof`, `norHome`). Each has a number on its
+   (`norPod`). Each has a number on its
    sides. None stands within 24 m of a dock's mouth, where a camera films trucks backing in.
 5. **One sign to a building** is the most there is, and it shines after dark (`norSign`). A dock has one
-   painted door, which trucks do not use, and the hut at a kerb stop has a number beside its door. A shop has
-   at most one of the four painted pictures, in a window, and no two shops within 150 m show the same one.
+   painted door, which trucks do not use, with one of eight pictures or symbols chosen by where the dock
+   stands. The hut at a kerb stop has a number beside its door.
 6. **Great words and numbers** (`norGreat`) stand on one wall of a warehouse or a dock.
 7. **Signal flags** are the international code flags, drawn as rectangles (`NOR_FLAGS`). They fly on
-   wires across six streets by the water (`norFlags`), and in a hoist up four towers there.
+   wires across six streets by the water (`norFlags`).
 8. **Yellow hatching** (`norHatch`) marks the six busiest crossings by the water.
+9. **The houses, shops and offices** come from the city's history (`docs/histories/north-harbor.md`, and
+   "Streets with a history"). `src/streetboxhouses.ts` draws its houses and flats, `src/streetboxshops.ts` its
+   shops and works, and `src/streetboxtowers.ts` its offices, hotels and halls, with the pieces they share in
+   `src/streetbox.ts`. The Hythe, a quarter from Market Ave to Bryant Ave, has bare brick, lime and tarred
+   boards. `tools/streetledges.ts` hangs the signs (`norFront`): wall signs, hanging signs with one of
+   twelve emblems, and caged lamps by doors.
+10. **The trim** clads the plain works, docks and warehouses in ribbed metal of one colour with one bold shape
+    painted on it, and gives them a crane rail, ducts or roof vents. Its colours are chosen so that two side
+    by side differ.
 
 Every broad tree of the style stays, and a shrub (`norShrub`) stands where each conifer did. The posts
 of the cranes, gantries and strings keep out of the trees' crowns.
@@ -696,29 +778,32 @@ of the cranes, gantries and strings keep out of the trees' crowns.
 #### Pleasantville
 
 Pleasantville is a small town in the 1950s, mad about the space age and about its supper. Its shops and
-landmarks are bright, and the plain coloured walls of its works lie between them.
+landmarks are bright, and the painted walls of its works lie between them.
 
-1. **Trim and lamps** are on every street. Houses have striped awnings, and park pavilions have striped
-   tent roofs. Shops have a checkered fascia with a lit tube and a fin, and a band of checks along the
-   foot that stops either side of the door. Houses have bulbs along the awning, and a lit door and
-   lanterns. Works, warehouses and docks have no trim. The trim dresses a building's front alone, so the
-   dressing script gives a corner shop's other street wall a front of its own (`pleSide`).
-2. **Pictures** (`pleArt`) are a starburst, a rocket, a boomerang, a record, a sundae and an atom, and
-   they shine after dark. The dressing script puts a giant one beside the door of a few works, far
-   apart, and one in a window of some shops. It keeps two of the same picture streets apart.
-3. **Recipes** follow the streets the truck drives most: bunting over the road, signs that spell a
-   word, drinks machines, telephone boxes, picket fences, carports with finned cars, and giant food
-   and rockets on the roofs. A third of the roof things turn.
-4. **Tall signs** (`PLE_TALL` in `src/city-mainstreet/pleasantville-look.ts`) stand all over town: a
-   cone, a doughnut, a television and others on striped masts, with a milkshake for a water tower
-   (`PLE_TOWER`). The dressing script reads the same lists to clear their yards.
-5. **Landmarks** are the Starlite drive-in, whose screen plays the city's four painted frames, the
-   Comet diner, the bandstand, the rocket playground and the Rialto picture house.
-6. **Movers** are three flying saucers with green beams, carhops on skates, the turning signs and the
-   searchlights of the drive-in and the Rialto.
+1. **Buildings.** The town's houses, shops and offices are of its own types, drawn by
+   `src/streetspaceagehouses.ts`, `src/streetspaceageshops.ts` and `src/streetspaceagetowers.ts` from the kit in
+   `src/streetspaceage.ts`. All the panes of one shop are numbered inside one run of three, so that a shop has one kind
+   of window (`pvkShopCell`). The Old Depot, a protected quarter of brick stores and farmhouses, lies in the
+   south-west, and its covenant is in `docs/histories/pleasantville.md`.
+2. **Signs and lamps** (`pleFront`) hang on the fronts: boomerang, lozenge and cloud boards, signs on rods, and lamps by
+   the doors. `make streets` hangs them after the buildings stand.
+3. **Works, docks and warehouses** are clad in painted sheets with circles, stripes, panels or zigzag edges, chosen by
+   each building's seed. Park pavilions have striped tent roofs.
+4. **Pictures** (`pleArt`) are a starburst, a rocket, a boomerang, a record, a sundae and an atom, and they shine after
+   dark. The dressing script puts a giant one beside the door of a works here and there, and keeps two of the same
+   picture streets apart.
+5. **Recipes** follow the streets the truck drives most: bunting over the road, signs that spell a word, drinks machines,
+   telephone boxes, picket fences with a gap at each door's path, carports with finned cars, and giant rockets, ringed
+   planets and atoms on the roofs of the works. A third of the roof things turn.
+6. **Tall signs** (`PLE_TALL` in `src/city-mainstreet/pleasantville-look.ts`) stand all over town: a cone, a doughnut, a
+   television and others on striped masts, with a milkshake for a water tower (`PLE_TOWER`). The dressing script and the
+   town's history read their yards from `PLE_YARDS` and leave them clear.
+7. **Landmarks** are the Starlite drive-in, whose screen plays the city's four painted frames, the Comet diner, the
+   bandstand and the rocket playground.
+8. **Movers** are three flying saucers with green beams, carhops on skates, the turning signs and the drive-in's two
+   searchlights.
 
-Most signs are lettered in the solid batch with `pleWord`. Few of the town's chunks have a lamp batch,
-and each chunk given one costs a draw call, so only the Rialto uses it.
+Most signs are lettered in the solid batch with `pleWord`, because each chunk given a lamp batch costs a draw call.
 
 #### Ironworks
 
@@ -750,9 +835,16 @@ dusk, before the lamps come on. Flames sway and sparks fly in arcs, and no light
 
 #### Steelton
 
-Steelton is a brick city with three construction cranes turning over its streets. Its drawing is in
-`src/city-brick/steelton-dress.ts`, and `tools/dress/brick-steelton.ts` places the cranes. The stock
-city keeps its colours and Anvil Lane.
+Steelton is a steel town of enamelled panels, rust and bare frames, with three construction cranes turning over its streets. Its drawing is
+in `src/city-brick/steelton-dress.ts`, and `tools/dress/brick-steelton.ts` places the cranes.
+
+The buildings come from the city's history ("Streets with a history"). `src/streetgirderhouses.ts` draws its houses and flats,
+`src/streetgirdershops.ts` its shops and works, and `src/streetgirdertowers.ts` its offices, hotels and halls. The works, docks and
+warehouses are trimmed with outside frames, bands of enamel, rust and lit stair towers, and leave the walls in `STE_BARE` clear for billboards
+and murals. `tools/streetledges.ts` places what hangs on the buildings (`steFront`): enamel signs, steel plates on brackets with one of
+twelve emblems, and lamps by front doors.
+
+Four rules place and move the cranes.
 
 1. **The feet** stand on pavements beside three of the streets the truck uses most, at least 300 m
    apart. Each base needs a clear circle 1.1 m in radius, away from crew work areas, doors,
@@ -770,19 +862,18 @@ city keeps its colours and Anvil Lane.
 
 #### Gray Haven
 
-Gray Haven is a fishing town of weathered grey walls, white trim and oxide red under a sea mist. Most of its
-walls are plain, and whales' ribs and boats' hulls over two of its streets are what make it its own. Its
+Gray Haven is a fishing town of weathered grey walls, white trim and oxide red under a sea mist. Whales' ribs and boats' hulls over two of its streets are what make it its own. Its
 drawing is in `src/city-port/gray-haven-dress.ts`, its pictures are in `src/city-port/gray-haven-art.ts` and its
 placing is in `tools/dress/port-gray-haven.ts`.
 
-1. **Buildings.** A house has white corner boards, and one door in four has a lifebuoy over it or an oar on
-   either side (`gryPorch`). One in three, always a door without those, has a small amber ship's lantern beside it
-   that is lit after dark (`gryLantern`). A shop's front has a lit band, and many have a false gable. Garages are the
-   stock ones.
+1. **Buildings.** The houses, shops and offices are built from the town's history ("Streets with a history"). A plain works,
+   dock or warehouse wears shingle bands, corner boards, louvres and vents, chosen so that two side by side differ.
+   Shops carry a driftwood nameboard or a sign on a rope-wrapped arm, with twelve emblems, and doors have an amber
+   ship's lantern that is lit after dark (`gryFront`). Garages are the stock ones. The Lee, a quarter south of the
+   harbour, keeps its paint and tar, and its paper is in `docs/histories/gray-haven.md`.
 2. **Pictures.** There are 17 of them, such as a lobster, a puffin and a cat with a fish, and they are lit after
-   dark. Every other shop has one on its front, one works in three has a large one on one wall, and a dock has
-   one, or a sign from the painted panel, on one shut door. The script gives each place the picture whose like
-   is farthest away, and keeps clear of the doors.
+   dark. One works in three has a large one on one wall, and a dock has one, or a sign from the painted panel, on one
+   shut door. The script gives each place the picture whose like is farthest away, and keeps clear of the doors.
 3. **Districts.** Whalebone Walk is an avenue of whales' ribs (`gryArch`). It is the six blocks in a row, open to
    the sky, that the recorded drives most often have ahead of them, which the script works out and prints
    (Spruce Ave). The Fish Market on 2nd St has lines of painted fish over it (`gryLine`) and a few shoals on its
@@ -807,8 +898,8 @@ A look that lists its trees' kinds has every tree's kind drawn afresh, which mov
 #### Rainier Bay
 
 Rainier Bay is a town of cherry trees and painted houses under one white mountain, with a market hall at
-its busiest corner, a flower farm beside Market Ave and seaplanes over its avenues. Most of its walls are
-plain. Its drawing is in `src/city-port/rainier-bay-dress.ts` and its placing in
+its busiest corner, a flower farm beside Market Ave and seaplanes over its avenues. Its houses,
+shops and offices are the town's own, and its [history](histories/rainier-bay.md) says why they stand as they do. Its drawing is in `src/city-port/rainier-bay-dress.ts` and its placing in
 `tools/dress/port-rainier-bay.ts`.
 
 1. **The mountain** stands due south, where the avenues point. Its snow is in `BackdropKit.glow` too, which
@@ -816,9 +907,10 @@ plain. Its drawing is in `src/city-port/rainier-bay-dress.ts` and its placing in
 2. **Trees.** The script gives every tree a place in the look's list of six colours: three cherries, a red
    maple and two greens. The order is the same in each season's list, so a cherry stays a cherry when it
    turns red in autumn and stands bare in winter. Every broad tree of the stock city is broad.
-3. **Fronts.** Trim dresses the stock buildings where they stand, so no door moves. A house has a porch, lit warm
-   along its edge after dark, with a lantern beside its door, and a shop has a striped awning. One shop in four has a painted sign on its
-   roof's edge, and one in four has a painted window. One works in four has a large picture on a side wall.
+3. **Fronts.** Four shops in five have signs with one of twelve emblems, such as a salmon or a teapot, on a board under
+   a small lifted roof or on a red arm (`raiFront`). Square lanterns hang beside doors. The first streets behind the river landing,
+   the Slips, keep dark hull paint and closed boat halls among the bright ones. The plain works have trim of their own, and
+   one in four has a large picture on a side wall.
 4. **Docks** have a picture on one shut door that no truck uses.
 5. **The Market Hall** (`raiHall`) stands on block 357 in place of a park. The script lists the doors of the
    four pavilions that stood there with `raiDoor`, so its deliveries are as they were. Its clock tower is a
@@ -877,22 +969,22 @@ across a garden's fence.
 Saguaro Springs is an adobe town built round its hot springs. Its drawing is in
 `src/city-desert/saguaro-springs-dress.ts` and its places in `tools/dress/desert-saguaro-springs.ts`.
 
-Most of its walls are plain adobe in warm colours, and the trim keeps them so. It covers the walls of
-every lot's building with plaster. A shop's front gets painted windows, a door, a timber porch and a
-bright band along its foot. A house gets a blue door, painted windows on its front and one or two on each
-side. A works gets its door and lanterns. The pieces come from the city's painted panel, whose one lit
-cell holds them all, and `SAG_ART` in the dressing file gives each piece's place in it. Beam ends, crests,
-paper lanterns and bougainvillea run along the rooflines, and the lanterns and coloured lamps shine after
-dark.
+Its houses, shops, inns and offices come from the city's history ("Streets with a history").
+`src/streetearthhouses.ts` draws its houses and flats, `src/streetearthshops.ts` its shops, chapels, motels and
+workshops, and `src/streetearthtowers.ts` its bathhouses, inns and offices, from the earth parts in
+`src/streetearth.ts`: soft masses with worn edges, stepped and curved gables, beam ends, timber porches, brick
+copings, deep windows, domes and bell walls. Rammed earth is drawn as uneven bands of colour that turn a corner at
+one height. `tools/streetsprings.ts` hangs painted signs, a few murals, paper lanterns, strings of chillies, swags of
+coloured lamps and bougainvillea on the buildings (`sagFront`), clear of the doors that deliveries use.
 
-Pictures are few, and the script chooses them one by one as `sagPicture` recipes: a mural on some of the
-works and shops, on a wall the truck passes with no door in it, and the shops' signs. The same mural never
-hangs twice within about 160 m, nor the same sign within 110 m. A dock has a picture on one shut door, and a
-garage has two on its stair tower (`sagStair`). Their colours are multiplied by 1.5 before they are stored
-(`sagBright`), which keeps them bright in shade and at dusk, and the roof suns' by 1.9.
+The works and the park pavilions are stock buildings, which the trim covers with plaster (`sagLot`). A works has its
+door between lanterns, and a pavilion has painted windows and a timber porch. The painted pieces come from the city's
+painted panel, whose one lit cell holds them all, and `SAG_ART` in the dressing file gives each piece's place in it.
 
-A delivery's door in a shop's front stands beside the painted one, so the script puts a `sagDoor` there,
-which plasters over the windows it would cut and frames it in blue.
+The script chooses the murals of the works one by one as `sagPicture` recipes, each on a wall the truck passes with no
+door in it. The same mural never hangs twice within 170 m. A dock has a picture on one shut door, and a garage has two
+on its stair tower (`sagStair`). Their colours are multiplied by 1.5 before they are stored (`sagBright`), which keeps
+them bright in shade and at dusk, and the roof suns' by 1.9.
 
 Every stock tree's place keeps something: cactus, ocotillo, agave or a palo verde, with the same obstacle
 on the pavement. A few on the shopping streets are pinwheels, whose wheels are movers. Beds of
@@ -912,21 +1004,47 @@ triangles and no draw call.
 Cactus and white villages stand on the foothills of its backdrop, which are white when snow lies. The villages' windows are in the backdrop's `glow`, which
 is drawn only after dark, and the whole skyline fades in fog.
 
+#### Sun Mesa
+
+Sun Mesa is a highway town whose buildings compete to be known by their shapes. Its drawing is in
+`src/city-desert/sun-mesa-dress.ts` and its places in `tools/dress/desert-sun-mesa.ts`.
+
+Its houses, shops, casinos and hotels come from the city's history ("Streets with a history").
+`src/streetroadhouses.ts` draws its houses and flats, `src/streetroadshops.ts` its shops, filling stations and giant
+objects, and `src/streetroadtowers.ts` its casinos, hotels and offices, from the shapes in `src/streetroad.ts`: domes and
+other turned shapes, metal huts, fins, banks of sun panels, shade sails and outlines cut from a thick board.
+
+`tools/streetneon.ts` hangs neon on the buildings (`smnFront`): words on boards or standing on a roof, pictures, upright
+signs with an arrow, and lines of bulbs and tubes. Nearly every front on the Strip has some, and fewer elsewhere. Each piece
+goes where the wall is flat, has no window and has nothing before it. The neon is drawn in the tile's lamp batch, so it
+adds no draw call.
+
+On the streets, Joshua trees stand in place of many stock trees (`smnTree`), and the streetlights are leaning masts with a saucer lamp.
+Eighteen roadside figures stand on lit plinths, in six kinds: a rocket, a dinosaur, a robot, a hare, a
+cactus and a saucer (`smnFigure`). Fourteen neon atoms on posts turn slowly (`smnSpin`), and they are movers.
+
 #### Elm Grove
 
 Elm Grove is a college town of red brick, pale stone and slate under tall elms, hung with the
 college's maroon and gold. Trim, streetlights and elms carry the look, and the college's towers stand out over the roofs.
 
 1. The stock street trees are elms (`elmTree`), and more stand between them on the streets the truck
-   uses most, so that the two rows make an avenue. A crown stays 5.3 m or more from the street's
+   uses most, so that the two rows make an avenue. An elm that would stand before a door or in a crew's
+   way moves up to 12 m along its street, and is left out where there is no room. A crown stays 5.3 m or more from the street's
    centre line, which leaves the high camera a clear slot between the rows. The script shortens a
    crown that would meet a building. Within 4.5 m of a corner the stock tree
    stays as it is, since a camera over a junction would look down on an elm's wide crown. No elm is
    added within 12 m of a stop, where a camera at the kerb would look past its trunk. Two park trees
    in the way of the band are left out. Under snow an elm is bare, with snow on its twigs and along the pavement's two edges.
-2. The trim gives shops and halls brick gables, stone copings, pennants and cupolas. It gives houses
-   porches or tall white columns. It is all in the solid batch, since a waving flag would add a draw
-   call to each chunk that has no signals.
+2. The houses, shops, offices and halls come from the city's history (`docs/histories/elm-grove.md`, and
+   "Streets with a history"). `src/streetcollegehouses.ts` draws its houses and flats,
+   `src/streetcollegeshops.ts` its shops and works, and `src/streetcollegetowers.ts` its halls, hotels and
+   offices, with the pieces they share in `src/streetcollege.ts`. The Seminary Yard, a quarter about Elm Ave
+   and Walnut Ave, has walls in pale paint and boards. `tools/streetledges.ts` hangs the signs
+   (`elmFront`): painted boards, hanging signs with one of twelve emblems, and Gothic lanterns by doors.
+   The trim gives the plain works, docks and warehouses brick piers, stone bands and one of six roofs,
+   chosen so that two side by side differ. It is all in the solid batch, since a waving flag would add a
+   draw call to each chunk that has no signals.
 3. Posters and banners hang here and there on the walls of shops and works (`elmWall`), clear of the
    doors. Each is 20 m or more from the next, and none of the same kind is within 50 m. A dock has the
    college's name, lanterns and banners at the doors its trucks use (`elmDock`). Stars lie in the
@@ -950,32 +1068,33 @@ college's maroon and gold. Trim, streetlights and elms carry the look, and the c
 Midtown is a calm town of dark brick whose theatre streets blaze with white letter boards, round bulbs and
 red curtains. `src/city-metro/midtown-dress.ts` draws all of it. The theatres, shows and signs are invented.
 
-1. **Theatres** stand in place of the stock shops, courts and towers, on the same walls (`midShop`,
-   `midCourt` and `midTower`). They share a street front (`midFront`): a marquee with chasing bulbs and
-   the building's one title, an upright sign, and a stage prop on the parapet. Every other ground-floor
-   window has a pair of posters, a small stage with a player on it, a ticket booth or a chorus line on a
-   blind (`MidWall.art`), and the rest are plain glass. The dressing script picks the titles, and keeps
-   two theatres side by side or face to face from sharing one wherever the four titles allow it.
-2. **Houses** (`midRow`) have brick walls, ordinary windows, a gold cornice and a striped hood over the door.
+1. **Theatres** are some of the buildings that the history of its streets put up ("Streets with a history"):
+   playhouses, towers with a theatre in their base, and old houses let as walls for signs. Each has one piece on
+   its front (`midShow`), which `tools/streetshows.ts` lists when the streets are built. A theatre has a marquee
+   with chasing bulbs and a title, and an upright sign where no tree or post is in its way. Every other ground-floor window
+   has a pair of posters, a small stage with a player on it, a ticket booth or a chorus line on a blind
+   (`MidWall.art`). The tool gives each theatre the title whose nearest copy is furthest off.
+2. **Houses, shops and towers** are the dense city's types: brownstones, tenements and apartment houses
+   (`src/streetrows.ts`), hotels, lofts and small old shops (`src/streetavenues.ts`) and the towers of each zoning law
+   (`src/streettowers.ts`).
 3. **Docks and garages** are the stock ones with a little trim. A dock has a curtain on one of its
    doors and a word on a band over them. A garage has two posters and a prop on its stair tower
    (`midGarage`, which is listed, since a full garage's tile holds too many triangles to take trim).
    Warehouses, park huts and yards are the stock ones.
 4. **Streets** have a three-globe lamp, with a poster on each side of it before a theatre, and the stock
-   trees clipped into balls. A crossing with theatres at three corners or more has a gold star
-   (`midStar`), and one door of a theatre a red carpet to the kerb (`midCarpet`), which is left out under
-   snow and where something stands in its way. A tree in front of a marquee has a taller stem, which
-   holds its ball over the bulbs. Of the 3,836 stock street trees 21 are left out, where one would run
-   through a gate's foot or an upright sign. Five of the parks have one stage prop each (`midProp`).
+   trees clipped into balls. A crossing with a theatre by it has a gold star (`midStar`). A theatre whose door is
+   level with the pavement has a red carpet to the kerb (`midCarpet`), which is left out under snow and where something
+   stands in its way. A tree in front of a marquee has a taller stem, which holds its ball over the bulbs. Five of the
+   parks have one stage prop each (`midProp`).
 5. **Gates** cross the busier streets, 15.6 m over the road: a theatre's curtain, the boards of a
    kicking chorus line, or a prop some 19 m tall. The dressing script puts the chorus lines and the
    props where the truck most often has one ahead of it. After dark four searchlights on nearby roofs
    (`midSpot`) follow two spots that wander over each prop, and a prop shines only where a spot falls on
    it (`CityMark.spot`, `spotAt` in `src/citymovers.ts`).
-6. **Stages** beside a few theatres each hold three more of the chorus, kicking at eye level (`midTrio`).
+6. **Stages** in a few parks each hold three more of the chorus, kicking at eye level (`midTrio`).
    Every dancer in the city is a copy in one pair of movers, so more of them add no draw call.
 
-One method, `MidWall.fig`, draws the six stage props at every size, from a parapet's to a gate's.
+One method, `MidWall.fig`, draws the six stage props at every size, from a garage's to a gate's.
 
 A gate has two parts. Its feet are a recipe (`midGate`), and all that is over the street is one of the
 city's landmarks (`midOver`). A city tile is drawn when its tallest piece shows over the roofs, so a
@@ -990,12 +1109,12 @@ Empire Point is an Art Deco city of ivory and charcoal, trimmed in jade, coral a
 carried by the pieces that line every street, since the truck's camera stays low and sees few tall
 buildings. `src/city-metro/empire-point-dress.ts` draws all of it.
 
-1. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `empRow`,
-   `empShop`, `empCourt` and `empTower`. They have stepped crests, dark piers and a fan of rays over
-   each door. A shop has a lit canopy along its front and a ringed drum on its street corner.
-2. **Pictures** are few, at most one to a building, and they shine after dark. A shop's fills one
-   window (`empArt`), a court's is on its crest and a tower's is over its ground floor. The dressing script
-   picks each one (`pic`) and leaves it out where the same picture is near by or along the same street.
+1. **Buildings** come from the city's history ("Streets with a history"). `src/streetdecohouses.ts` draws its houses and flats,
+   `src/streetdecoshops.ts` its shops, workshops and exhibition halls, and `src/streetdecotowers.ts` its offices, hotels and
+   towers.
+2. **Lights and signs** are hung by `tools/streetrays.ts` where a front has room for them (`empSign`): a canopy with a lit edge, an
+   upright sign, a lit fan over a front door, and lit lines over shop windows and under the roof. A turning
+   sun stands on some corner drums (`empWheel`), and a side wall over a lower roof may have a picture (`empPoster`).
 3. **Docks and warehouses** are the stock ones with trim. One shut dock door has a painted panel, and
    the platform's edge has speed lines. A dock with no shut door has half a sun laid in its yard
    instead. The other walls are plain between dark piers at their ends. A garage has art on its roof's stair
@@ -1018,7 +1137,7 @@ buildings. `src/city-metro/empire-point-dress.ts` draws all of it.
 7. **The skyline** is two lines of hazy hills and the low blocks of the town's far side (`CityDress.backdrop`).
    A few blocks have a light on after dark (`BackdropKit.glow`), and all of it fades in fog (`BackdropKit.fog`).
 
-The buildings' piers and canopies are laid out round the doors, so the dressing script lists each door
+The grand buildings' piers are laid out round the doors, so the dressing script lists each of their doors
 where the stock wall had it (`doorSpot`). Without that, `make clearstops DOORS=1` takes the wall
 between two piers for the whole wall and moves the door.
 
@@ -1035,17 +1154,18 @@ so its landmarks, its roofs and its lamps stand out. `src/city-metro/grand-centr
 3. **Landmarks** stand astride six streets (`gctGate`), 15.6 m over the road. Three are clock towers with a toy train
    running round each, and three are locomotives on bridges, in steam with their wheels turning. Each has a colour of
    its own. The dressing script keeps two of a kind 420 m or more apart and off one line of streets.
-4. **Buildings** of four kinds stand in place of the stock ones, on the same walls: `gctRow`, `gctShop`,
-   `gctCourt` and `gctTower`. They have copper mansards with lit arched dormers. A house has a stone hood over its door and no
-   pictures. A shop has an awning and one picture window (`GCT_SHOW`). Half the towers are hotels, with a station canopy over
-   the door and tall lit arches above it.
+4. **Buildings** come from the city's history ("Streets with a history"). `src/streetrailrows.ts` draws its houses and flats,
+   `src/streetfreight.ts` its shops, warehouses and freight houses, and `src/streetterminal.ts` its offices, hotels and
+   towers. `tools/streetclocks.ts` hangs one or two pieces on a front that has room for them (`gctSign`): a picture in a brass frame, a
+   painted train, a copper canopy, a clock on a bracket, or a pair of globes. A side wall over a lower roof may have a
+   poster (`gctPoster`).
 5. **Docks and works** have one picture at most: a train over a dock's doors, something on one dock door that stays shut,
    or a large picture on one wall of a works.
-6. **Clocks** are few. The script's `clockAt` keeps each 180 m or more from every other, whether it is on a landmark, a hotel's
-   head, a shop's corner turret, a post on a lawn or laid in a junction.
+6. **Clocks** are few. The script's `clockAt` keeps the clocks on landmarks, on lawn posts and in junctions 180 m or more
+   apart, and `tools/streetclocks.ts` keeps the brackets' clocks away from those.
 7. **Lamps** have two globes on a green post with a copper finial. A little shunting engine stands on a lawn here and there.
 
-The buildings' piers are laid out round the doors, so the dressing script lists each door where the stock wall
+The station's piers are laid out round its doors, so the dressing script lists each door where the stock wall
 had it (`doorSpot`). Lying snow covers the copper (`gctTop`), and the landmarks fade in fog with the streets
 (`CityDress.marksFog`). Fringes, frames and the shallow sides of slabs are marked fine, so a chunk over 110 m away is
 drawn without them (`Batch.fineFrom`).
@@ -1061,7 +1181,7 @@ junction at x = 249 to the one at x = 369, described under "Anvil Lane" below.
 Bayview's grand boulevard runs along Valencia Ave, from the junction at z = -651 to the one at
 z = -231, described under "Bayview's boulevard" below.
 
-The strip has three parts.
+The strip has two parts of its own, among shops, casinos and hotels from the city's history ("Sun Mesa").
 
 1. **Pylon signs** stand on both pavements, two to a block, in five kinds (`stripBlade`,
    `stripArrow`, `stripAtom`, `stripMotel` and `stripDisc` in `src/strip.ts`). Each is listed under
@@ -1069,16 +1189,11 @@ The strip has three parts.
    reaches back over the pavement or forward over the road, at least 5.9 m up.
 2. **Gateways** (`stripGate` in `src/stripgate.ts`) arch over the street at each end, their feet
    on the pavements, with a "THE STRIP" sign hung from the arch at least 7 m up.
-3. **Fronts** (`stripFront` in `src/stripfront.ts`) dress each shop and office podium facing the
-   street in one of seven looks, listed under its block beside the building. The strip's shops are
-   repainted in pastels and drop their stock awning and neon word, which their fronts replace.
-   A front reaches no closer than 7.6 m to the centre line and no lower than about 3.2 m.
 
 Every mast and gateway foot stands clear of the truck docks' driveways and the junctions'
 crosswalks. Every neon tube and bulb is drawn in its tile's lamp batch, which blinks
 and chases them (`src/signallamps.ts`), so the strip adds triangles to batches that are already
-drawn and no draw call, object or light. Its pylons, gateways and fronts come to about 19k, 8k and
-23k triangles.
+drawn and no draw call, object or light. Its pylons and gateways come to about 19k and 8k triangles.
 
 #### Anvil Lane
 
@@ -1135,6 +1250,64 @@ Every palm and lamp stands clear of the kerb stops' work areas, the driveways an
 furniture. The globes and bulbs glow after dark through the city material's lamp tags, and the
 banners wave in the lamp batch, so the boulevard adds no draw call, object or light. Its recipes
 come to about 6k triangles a block.
+
+### Streets with a history
+
+The houses, shops and offices of Bayview, Ironworks, Midtown, Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek, Rainier Bay, Puget Point, North Harbor and Ferryport are built from the history of each street, so
+neighbours resemble each other for a reason and seldom repeat. `tools/streethistory.ts` works the
+history out when the city is drafted, and its header lists the steps: who platted the land, what the zoning allows, who
+built on each lot, what each boom replaced and what owners changed since. The scene draws only the
+finished buildings. A page for each city in `docs/histories/` (`docs/long-day-histories.md` lists them) tells its history: its laws and booms, and what each left
+on the streets.
+
+1. **The recipe.** Each building is one `bldg` recipe, which holds its lot, type, year, storeys,
+   material, colours, front door and later changes (`src/streetbuild.ts` `Building`). `model` is its
+   builder's design number: two buildings of one type, size and model are the same design.
+2. **The types.** `src/streethouses.ts`, `src/streetshops.ts`, `src/streetblocks.ts`,
+   `src/streetmillhouses.ts`, `src/streetmilltown.ts`, `src/streetrows.ts`, `src/streetavenues.ts`,
+   `src/streettowers.ts`, `src/streetlantern.ts`, `src/streetuptown.ts`, `src/streetrailrows.ts`,
+   `src/streetfreight.ts`, `src/streetterminal.ts`, `src/streetdecohouses.ts`, `src/streetdecoshops.ts`,
+   `src/streetdecotowers.ts`, `src/streetgardenhouses.ts`, `src/streetgardenshops.ts`, `src/streetgardentowers.ts`, `src/streetoasishouses.ts`, `src/streetoasisshops.ts`, `src/streetoasistowers.ts`, `src/streetearthhouses.ts`, `src/streetearthshops.ts`, `src/streetearthtowers.ts`, `src/streetroadhouses.ts`, `src/streetroadshops.ts`, `src/streetroadtowers.ts`, `src/streetrockhouses.ts`, `src/streetrockshops.ts`, `src/streetrocktowers.ts`, `src/streetsilverhouses.ts`, `src/streetsilvershops.ts`, `src/streetsilvertowers.ts`, `src/streetclayhouses.ts`, `src/streetclayshops.ts`, `src/streetclaytowers.ts`, `src/streetforgehouses.ts`, `src/streetforgeshops.ts`, `src/streetforgetowers.ts`, `src/streetspindlehouses.ts`, `src/streetspindleshops.ts`, `src/streetspindletowers.ts`, `src/streetspindlehill.ts`, `src/streetgirderhouses.ts`, `src/streetgirdershops.ts`, `src/streetgirdertowers.ts`, `src/streetshinglehouses.ts`, `src/streetshingleshops.ts`, `src/streetshingletowers.ts`, `src/streetharvesthouses.ts`, `src/streetharvestshops.ts`, `src/streetharvesttowers.ts`, `src/streetcablehouses.ts`, `src/streetcableshops.ts`, `src/streetcabletowers.ts`, `src/streetwhitehouses.ts`, `src/streetwhiteshops.ts`, `src/streetwhitetowers.ts`, `src/streetlog.ts`, `src/streetloghouses.ts`, `src/streetlogshops.ts`, `src/streetlogtowers.ts`, `src/streetcollege.ts`, `src/streetcollegehouses.ts`, `src/streetcollegeshops.ts`, `src/streetcollegetowers.ts`, `src/streetloghill.ts`, `src/streetgreyhouses.ts`, `src/streetgreyshops.ts`, `src/streetgreytowers.ts`, `src/streetspaceagehouses.ts`, `src/streetspaceageshops.ts`, `src/streetspaceagetowers.ts`, `src/streetalpinehouses.ts`, `src/streetalpineshops.ts`, `src/streetalpinetowers.ts`, `src/streetwillowhouses.ts`, `src/streetwillowshops.ts`, `src/streetwillowtowers.ts`, `src/streetcherryhouses.ts`, `src/streetcherryshops.ts`, `src/streetcherrytowers.ts`, `src/streetmosshouses.ts`, `src/streetmossshops.ts`, `src/streetmosstowers.ts`, `src/streetboxhouses.ts`, `src/streetboxshops.ts`, `src/streetboxtowers.ts`, `src/streetferryhouses.ts`, `src/streetferryshops.ts` and `src/streetferrytowers.ts` draw them, and each lists the years, sizes
+   and materials the type admits (`BuildingType`).
+3. **The town.** `TOWNS` in `tools/streettowns.ts` holds what is particular to a city: when it was
+   founded, its fire, its booms, how rare its matching rows are, the types each zone admits and its
+   paint and masonry. Ironworks' mills also built rows for their workers, on the streets beside the
+   works. Midtown's lots were cut narrow and high buildings were allowed from the start (`plots`, `high`). Each boom joined the lots
+   it could buy, so its towers stand next to old buildings whose owners never sold. Metropolis Heights has two parts with builders of their own: the blocks round Lantern Street (`quarter`) and the
+   streets beside the works (`beside`). Grand Central's quarter was leased in large plots from a set year (`quarter.from`,
+   `quarter.plots`), and its fire law decides what its roofs are made of (`roofs`). In Empire Point each landowner bought from one of three
+   palettes of brick (`kilns`). New Harbor City's old harbor has one mix of types on its shopping streets and another on its
+   streets of houses (`quarter.homes`). In Palm Vista a hotel or a shop may stand back behind a forecourt (`forecourt`), some lots are left open for a lawn or a
+   pool (`empty`, `pools`), and no building goes up under a landmark (`clear`). In Sun Mesa and Red Rock few of the first builders put up two houses alike (`lone`). In Dry Gulch, as in Red Rock, each house on a slope has a kind that its near neighbours do not (`tools/dress/hillhouses.ts`). A city without an entry keeps the rules' blocks.
+4. **The city's own pieces.** Those on a rebuilt block stay where they were, except a shopfront that
+   belongs to one type (`Town.piece`), which is placed again, the kinds that went with the old buildings (`Town.gone`), and a piece standing on the ground that a new building now covers. Ironworks' iron canopy stands on the
+   cast-iron buildings alone (`ironfront`). `make dress` starts from the stock blocks, so a city
+   that is dressed again needs `make streets` after it. The dressing scripts of Metropolis Heights, Grand Central, Empire Point, New Harbor City, Palm Vista, Saguaro Springs, Sun Mesa, Red Rock, Dry Gulch, Brickport, Foundry Falls, Millbrook, Steelton, Fogcrest, Golden Hollow, Twin Peaks Bay, Seacliff, Cedar Junction, Elm Grove, Gray Haven, Pleasantville, Maple Falls, Willow Creek, Rainier Bay, Puget Point, North Harbor and Ferryport put up the history's
+   buildings first, so that what stands on the streets is placed among them, and `make streets` then builds the same ones and
+   hangs the signs (`Town.signs`, `Town.clocks`, `Town.rays`, `Town.leaves`, `Town.palms`, `Town.springs`, `Town.neon`, `Town.rock`).
+5. **The entrances.** In a town whose `Town.entries` is set, each building's door is flush with its
+   front, up a stoop, in a recess or behind a porch (`Building.entry`, `src/streetdoors.ts`). Each type lists the entrances it
+   was given and in which years (`BuildingType.entries`). The crews go in the same way as the residents, by a way in
+   that the city file keeps with the door (`src/doorway.ts` `DoorWay`). They walk up the steps with what they carry,
+   and a load on wheels or on its own legs goes up a metal ramp, which a crew mate brings out of the door and lays over the
+   steps while the driver opens the truck, and takes back in after the last load (`rampAt` in `src/doorway.ts`). A flatbed's
+   forklift only uses a door on the ground. `test/doorways.ts` checks that
+   nothing stands in the way in. A business that takes pallets keeps wide doors level with the
+   pavement. A corner building's service door, on its side wall, is the one that street's deliveries use
+   (`sideDoorSpot` in `src/citykit.ts`), unless a front door there is nearer the truck.
+6. **The commands.** `make streets ARGS=coastal-bayview` rebuilds the fronts of every
+   block that `streetBlock` (`tools/streethistory.ts`) accepts, over any edits made by hand. The next item says which those are. Then refit the doors and the
+   tractors' turns as after `make relot` ("Authoring"). `make view VIEW='bldgs types=marina n=5'`
+   shows a row of one type (`tools/view/street.ts`).
+7. **Blocks that are not square.** A square block is built when it has no site and is not the plaza. A block of
+   another shape is built too, round its site if it has one other than an interchange. (New Harbor City's sides are all straight, and the tool has not been run on curved ones.) Each of its buildings carries a frame of its
+   own (`at`) turned to the side it faces, and its door keeps the block's own side. No building crosses the block's edge: at a sharp
+   corner it is built shallower, or else narrower. Buildings that would still cross the edge, overlap at a corner, or stand
+   on the site, are left out, and the tool reports how many had no room.
+8. **Blocks on a slope.** A hill town's file lists the lots of its sloped blocks, and each lot is level with its pavement. The fronts there
+   are cut from the unbroken runs of lots, no building is deeper than its lot, and a gap stays open where the path of a house on the
+   hill comes down to the street. Each building stands at the height of the ground just behind its pavement (`recipeLift` in `src/city.ts`).
+   What stands off the lots stays: the houses on the hill, their paths and the trees (`hyClears`).
 
 ## Hill towns
 
@@ -1290,6 +1463,11 @@ junctions. Its parts are these, and `tools/ferrydraft.ts` holds the numbers in i
    rows of lots and a bank, so most have one row, on their lower faces, and bank houses above it.
    A facility whose site would stand off a plateau is drawn again for one at the kerb, and a block
    with none turns commercial or residential.
+5. **The dressing** (`src/city-port/ferryport-dress.ts`) is what ships lend to walls (`fypFront`), chosen so that two
+   fronts side by side differ. The eight landmarks stand where `FYP_MARKS` lists them: two striped harbour lights, one
+   behind the other as seen from the sea, five signal masts and a retired ferry that is a cafe. The Pilots' Landing is a
+   quarter behind the middle quays that keeps its red and tar-black walls, and its charter is in
+   `docs/histories/ferryport.md`.
 
 The town has 549 junctions, 1,035 streets and 487 blocks. Its 370 tier blocks hold 1,004 lots, all
 487 blocks delivered to in its flat twin are delivered to, 479 of them by a tractor-trailer, and
@@ -1314,6 +1492,12 @@ spec.
    the houses along the roads' pavements (`CD_HOUSES`). Their banks may be as steep as `CD_BANK`.
    Every house on a lot or a hillside has a path from its door to the pavement or to a neighbour's
    path. `tools/housepaths.ts` routes the paths, and `src/housepath.ts` draws them.
+5. **The dressing** (`src/city-mainstreet/cedar-junction-dress.ts`) is boards, log posts and railway paint. A plain works,
+   dock or warehouse wears boards and braces, with a roof and a painted railway herald chosen so that two side by
+   side differ. Shops carry station boards and signs on log arms with twelve emblems, and doors have railway hand
+   lanterns (`cdjFront`). The nine landmarks stand where `CDJ_MARKS` lists them: five railway water towers, a fire
+   lookout on each hill, and two old engines under shelters. The Old Junction is a quarter in the railways' colours
+   in the saddle and on the shelf west of the village, and its charter is in `docs/histories/cedar-junction.md`.
 
 The town has 296 nodes, joints included, 402 streets and 107 blocks, and all 107 blocks are
 delivered to.
@@ -1342,6 +1526,11 @@ escarpment. Its parts are these, and `tools/mapledraft.ts` holds the numbers in 
 6. **The freight** starts near the falls, so that the truck is often in sight of them. The Ryder lot
    and three farm stands (`MP_STANDS`) are by the plunge pool and the brink, and a warehouse by the
    mill pond (`MP_UP_DOCK`) sends pallets both along the hilltop and down the two roads.
+7. **The dressing** (`src/city-mainstreet/maple-falls-dress.ts`) is rubble, dark boards and steep roofs. A plain works, dock
+   or warehouse stands on a foot of rubble under one of seven roofs, chosen so that two side by side differ. Shops carry
+   carved boards and lanterns with the town's emblems (`mpfFront`). The eight landmarks stand where `MPF_MARKS` lists
+   them: three lookouts, three clock chalets and two old mills with a wheel. The Old Race is a quarter of mills below
+   the west end of the escarpment, and its charter is in `docs/histories/maple-falls.md`.
 
 `mpMaple` gives two in five of the hillsides' broad trees a fixed red or gold colour, which they keep
 in every season. The town has 294 nodes, joints included, 405 streets and 112 blocks. All but seven
@@ -1351,7 +1540,7 @@ climbs at 24.9%.
 ### Twin Peaks Bay
 
 Twin Peaks Bay is a coastal town on two steep peaks that stand side by side over the sea, its streets
-lined with touching, gabled row houses. Its parts are these, and `tools/baydraft.ts` holds the numbers
+lined with touching houses in tile, tin and ships' paint. Its parts are these, and `tools/baydraft.ts` holds the numbers
 in its spec.
 
 1. **The peaks** are West Peak at 70 m and East Peak at 65 m, each with one level block as its
@@ -1379,6 +1568,11 @@ in its spec.
    25 m radius. Low flowers fill the land between its bends. Bank houses and the hillside's trees
    keep about 30 m off it (`TP_CLEAR`), so they do not hide it from below. Its streets carry the `scenic`
    tag, which halves their cost to the route planner.
+9. **The dressing** (`src/city-coastal/twin-peaks-bay-dress.ts`) is what the ships left over. A plain works,
+   dock or warehouse wears ribbed iron in ships' paint, with a roof and a painted picture chosen so that two
+   side by side differ. Shops carry tiled boards and iron-armed signs with twelve emblems, and doors have
+   bulkhead lanterns (`tpkFront`). The five landmarks stand where `TPK_MARKS` lists them: two tiled clock
+   towers, the upper stations of two lifts, and a round lookout.
 
 A block beside a crown has its stops on the crown's street alone: its lots on lower streets are marked
 `back`, so a truck that serves it climbs to the top.
@@ -1494,6 +1688,11 @@ are these, and `tools/cliffdraft.ts` holds the numbers in its spec.
 6. **The freight** stands on the level land at both feet of the hill, so the truck's loads go over it. Homes
    take deliveries only on blocks that reach 50 m (`SC_HOMES`).
 7. **The parks** (`SC_PARKS`) are the headland's block beside Lighthouse Rd and the valley's middle block.
+8. **The dressing** (`src/city-coastal/seacliff-dress.ts`) is whitewash, vaults and blue trim. A plain works, dock or
+   warehouse is washed white, with one of seven roofs and six fronts chosen so that two side by side differ. Shops carry
+   tiled boards and signs on iron arms with twelve emblems, and doors have sea lanterns (`sclFront`). Its 42 bell
+   towers stand where `SCL_BELLS` lists them. The Old Harbour is a quarter of brown stone below the white streets, and
+   its charter is in `docs/histories/seacliff.md`.
 
 The town has 206 junctions, 12 joints, 384 streets and 167 blocks, 84 of them sloped with 1,060 lots. All
 167 are delivered to, every one of them by a tractor-trailer, and the steepest street climbs at 24.8%.

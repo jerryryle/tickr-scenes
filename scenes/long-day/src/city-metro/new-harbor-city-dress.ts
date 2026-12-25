@@ -111,21 +111,44 @@ function nhcSpans(u0: number, u1: number, cuts: number[][]) {
   if (u1 - a > 0.4) out.push([a, u1]);
   return out;
 }
-const nhcOf = (L: number[] = [], side: number, n: number) => { const out: number[][] = []; for (let i = 0; i < L.length; i += n) if (L[i] === side) out.push(L.slice(i + 1, i + n)); return out; };
 // ---- street fronts ------------------------------------------------------------------------------
-// A street front is the stock one's glass and plain wall under a planted awning. A tall one has a line of light
-// along its top.
-function nhcShopfront(w: NhcWall, v: number, top: number, posts: number[][]) {
-  for (const [a, e] of nhcSpans(0.05, w.len - 0.05, posts.map(([u]) => [u, 0.35]))) w.awning(a, e, CURB_H + 3.3, 1.15, v);
-  if (top > CURB_H + 8.3) w.g(0.02, w.len - 0.02, top - 0.35, top + 0.05, 0.08, NHC_EDGES[v % 3]);
+// What hangs on one building's front (tools/streetleaves.ts), seven numbers for each piece: its kind, where it starts and ends along the front from the
+// left as the street sees it, two heights over the pavement, how far out the wall is there, and its look.
+const NHC_SIGN = { awning: 0, blade: 1, lamp: 2, line: 3, lanterns: 4 };
+function nhcSign(R: any, _g: Batch, s: Batch) {
+  const w = nhcWall(s, { x0: -R.w / 2, x1: R.w / 2, z0: 0, z1: 1 }, 2), P = R.p as number[];
+  for (let i = 0; i < P.length; i += 7) {
+    const [kind, a, b, y0, y1, o, v] = P.slice(i, i + 7), y = CURB_H + y0, [x, , z] = w.at(0, 0, o + 0.02), q = new NhcWall(s, x, z, w.dx, w.dz, w.len);
+    if (kind === NHC_SIGN.awning) q.awning(a, b, y, 1, v);
+    else if (kind === NHC_SIGN.blade) nhcBlade(q, a, y, CURB_H + y1, v);
+    else if (kind === NHC_SIGN.line) q.g(a, b, y, y + 0.22, 0.045, NHC_EDGES[v % 4]);
+    else if (kind === NHC_SIGN.lamp) nhcBell(q, a, y, 0.3, NHC_HUES[v % 6], 0.2);
+    else { const n = Math.max(1, Math.round((b - a) / 2.3)); for (let k = 0; k < n; k++) nhcBell(q, a + (k + 0.5) * (b - a) / n, y, 0.32, k % 2 ? 0xffe2a0 : NHC_HUES[v % 6], 0.24); }
+  }
 }
-function nhcFront(R: any, _g: Batch, s: Batch) {
-  const [x0, z0, x1, z1] = R.rect;
-  for (const f of R.f as number[]) nhcShopfront(nhcWall(s, { x0, z0, x1, z1 }, f), R.v, R.top, nhcOf(R.b, f, 2));
+// A bell of flowers that hangs from a short arm, lit after dark: the streetlight's, smaller.
+function nhcBell(w: NhcWall, u: number, y: number, out: number, c: number, r: number) {
+  const [x, , z] = w.at(u, 0, out); w.slab(u - 0.03, u + 0.03, y, y + 0.06, out + 0.03, NHC_WHITE, NHC_T | NHC_E);
+  w.s.aux.set(0, 0, NHC_GLOW); w.s.cone(x, y - 0.24, z, r, 0.48, c, 4); w.s.aux.set(0, 0, -1);
+}
+// An upright sign that stands out from the wall at u, seen from both ways along the street: a white board with a lit field and a flower, a butterfly or a fish on it.
+function nhcBlade(w: NhcWall, u: number, y0: number, y1: number, v: number) {
+  const i0 = 0.1, e = 1, m = (e - i0) / 2, c = [NHC_DEEP, 0xffffff, 0x1f7f5a][v % 3], art = Math.floor(v / 3) % 4;
+  for (const k of [-1, 1]) {
+    const f = w.fin(u + k * 0.07, i0, e, k); f.q(0, f.len, y0, y1, 0, NHC_WHITE); f.g(0.08, f.len - 0.08, y0 + 0.08, y1 - 0.08, 0.015, c);
+    for (let j = 0, n = y1 - y0 > 2.4 ? 2 : 1; j < n; j++) f.art([0, 1, 2, 0][art], m, y0 + (y1 - y0) * (j + 0.5) / n, 0.36, 0.03, v + j);
+  }
+  w.q(u - 0.07, u + 0.07, y0, y1, e, NHC_WHITE); const P = w.at.bind(w); w.s.quad(P(u - 0.07, y1, e), P(u + 0.07, y1, e), P(u + 0.07, y1, i0), P(u - 0.07, y1, i0), NHC_WHITE, -1);
+}
+// A shop that stands on a block of works is the stock one's glass and plain wall under a planted awning. A tall one has a line of light
+// along its top.
+function nhcShopfront(w: NhcWall, v: number, top: number) {
+  w.awning(0.05, w.len - 0.05, CURB_H + 3.3, 1.15, v);
+  if (top > CURB_H + 8.3) w.g(0.02, w.len - 0.02, top - 0.35, top + 0.05, 0.08, NHC_EDGES[v % 3]);
 }
 function nhcLot(R: any, _g: Batch, s: Batch, rnd: () => number, t: Trim) {
   const v = Math.floor(rnd() * 60);
-  if (R.use === "shop" || R.use === "tower" || R.use === "pavilion") nhcShopfront(nhcWall(s, t, 2), v, t.top, []);
+  if (R.use === "shop" || R.use === "tower" || R.use === "pavilion") nhcShopfront(nhcWall(s, t, 2), v, t.top);
 }
 // A park's hut: a planted awning all round it and a green roof.
 function nhcStand(R: any, _g: Batch, s: Batch) {
@@ -311,7 +334,7 @@ function* nhcListed(plan: CityPlan, k: string): Generator<any> {
 }
 export const NHC_DRESS: CityDress = {
   draws: {
-    nhcFront, nhcPic, nhcRoof, nhcArch, nhcLily, nhcHouse, nhcCase, nhcPylon,
+    nhcSign, nhcPic, nhcMural: nhcPic, nhcRoof, nhcArch, nhcLily, nhcHouse, nhcCase, nhcPylon,
     nhcHalo: (R: any, _g, s) => { for (const k of [-1, 1]) { pavementObstacle(0, k * R.half, 0.4); for (const w of nhcAcross(s, 0.4, 0.66)) { const q = new NhcWall(s, w.ax, w.az + k * R.half, w.dx, w.dz, w.len); for (let i = 0; i < 3; i++) q.shape(0.4, CURB_H + i * 1.9, 0.36, 0.1 + i % 2 * 0.05, [-1, 0, 1, 0.4, 0.8, 5.4, -0.8, 4.8], NHC_GREENS[i]); } } },
     // (What a great Halo has of its own in the land's tile is the planting round its plinth.)
     nhcGreat: (R: any, _g, s) => { for (const [x, z, r] of [[7.6, 5, 1.7], [7.4, 9, 1.4], [7.9, -2, 1.3], [7.5, -8, 1.8], [7.2, -13, 1.3], [4, 16.4, 1.8], [0, 16.8, 1.4], [3, -16.4, 1.5]]) for (const k of [1, -1]) s.ico(x * k, r * 0.4, z * k, r, NHC_GREENS[Math.round(r * 10 + R.v) % 3], 0.8); },

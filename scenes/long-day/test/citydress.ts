@@ -14,7 +14,9 @@ import { catalogue } from "../src/world.ts";
   const errs: string[] = [], ids = Object.keys(OWN_CITIES), seen = new Set<string>();
   const LAYOUT: (keyof CityStyle)[] = ["id", "names", "core", "towerScale", "maxShopFloors", "industrial", "houses", "billboards", "ghostSigns", "elevated", "cableCar", "cranes", "rail", "townSquare", "theme", "layouts"];
   if (ids.join() !== Object.keys(CITY_DRESS).join()) errs.push("citylooks.ts and citydress.ts list different cities");
-  if (ids.join() !== PANEL_CITIES.join()) errs.push("citylooks.ts and facadetiles.ts PANEL_CITIES list different cities");
+  // (A city that paints no panel has no cell: `panelTile` only takes a city that has one.)
+  const panels: readonly string[] = PANEL_CITIES, cells = ids.filter((id) => panels.includes(id));
+  if (cells.join() !== panels.join()) errs.push("facadetiles.ts PANEL_CITIES lists a city with no dressing, or is not in citylooks.ts' order");
   if (PANEL_CITIES.length > PANEL_COLS * PANEL_ROWS || FACADE_ROWS * FACADE_TILE > 4096) errs.push(`the facade atlas is ${FACADE_ROWS * FACADE_TILE} px tall for ${PANEL_CITIES.length} panels`);
   for (const F of catalogue()) {
     const own = OWN_CITIES[F.id], base = STYLES[F.style], style = cityStyleOf(F);

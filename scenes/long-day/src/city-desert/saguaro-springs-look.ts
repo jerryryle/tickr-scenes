@@ -22,8 +22,12 @@ export const SAG_FIELDS: Record<string, string[]> = {
   sagWall: ["len", "gate"],
   sagSpring: ["r", "steam"],
   sagBed: ["r", "c"],
-  sagDoor: ["wall", "half", "h", "cuts", "lamps", "band"], sagPump: [],
+  sagFront: ["w", "p"],           // what hangs on a building of w m of front (saguaro-springs-dress.ts SAG_HUNG): seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
+  sagPump: [],
   sagOlla: [],
   sagMission: ["y"],
   sagSun: ["y"], sagStair: ["side"], sagPicture: ["c", "w", "y"],
 };
+
+// The width over the height of each picture a wall may have (saguaro-springs-dress.ts SAG_WALLS), the last four the shops' signs.
+export const SAG_ASPECT = [62 / 33, 62 / 33, 62 / 33, 62 / 33, 62 / 33, 62 / 33, 50 / 46, 1, 127 / 16, 127 / 16, 127 / 16, 127 / 16];

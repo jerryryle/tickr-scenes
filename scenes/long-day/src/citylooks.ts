@@ -8,9 +8,18 @@ import { GCT_FIELDS, GCT_LOOK } from "./city-metro/grand-central-look.ts";
 import { EMP_FIELDS, EMP_LOOK } from "./city-metro/empire-point-look.ts";
 import { MHE_FIELDS, MHE_LOOK } from "./city-metro/metropolis-heights-look.ts";
 import { NHC_FIELDS, NHC_LOOK } from "./city-metro/new-harbor-city-look.ts";
+import { BKP_FIELDS, BKP_LOOK } from "./city-brick/brickport-look.ts";
+import { FFL_FIELDS, FFL_LOOK } from "./city-brick/foundry-falls-look.ts";
+import { MBK_FIELDS, MBK_LOOK } from "./city-brick/millbrook-look.ts";
+import { TPK_FIELDS, TPK_LOOK } from "./city-coastal/twin-peaks-bay-look.ts";
+import { CDJ_FIELDS, CDJ_LOOK } from "./city-mainstreet/cedar-junction-look.ts";
+import { MPF_FIELDS, MPF_LOOK } from "./city-mainstreet/maple-falls-look.ts";
+import { FYP_FIELDS, FYP_LOOK } from "./city-port/ferryport-look.ts";
+import { DGU_FIELDS, DGU_LOOK } from "./city-desert/dry-gulch-look.ts";
 import { RRK_FIELDS, RRK_LOOK } from "./city-desert/red-rock-look.ts";
 import { PVI_FIELDS, PVI_LOOK } from "./city-desert/palm-vista-look.ts";
 import { SAG_FIELDS, SAG_LOOK } from "./city-desert/saguaro-springs-look.ts";
+import { SMN_FIELDS, SMN_LOOK } from "./city-desert/sun-mesa-look.ts";
 import { SCL_FIELDS, SCL_LOOK } from "./city-coastal/seacliff-look.ts";
 import { FOG_FIELDS, FOG_LOOK } from "./city-coastal/fogcrest-look.ts";
 import { GOL_FIELDS, GOL_LOOK } from "./city-coastal/golden-hollow-look.ts";
@@ -35,6 +44,15 @@ export const OWN_CITIES: Record<string, OwnCity> = {
   "desert-red-rock": { prefix: "rrk", look: RRK_LOOK, fields: RRK_FIELDS },
   "desert-palm-vista": { prefix: "pvi", look: PVI_LOOK, fields: PVI_FIELDS },
   "desert-saguaro-springs": { prefix: "sag", look: SAG_LOOK, fields: SAG_FIELDS },
+  "desert-sun-mesa": { prefix: "smn", look: SMN_LOOK, fields: SMN_FIELDS },
+  "desert-dry-gulch": { prefix: "dgu", look: DGU_LOOK, fields: DGU_FIELDS },
+  "brick-brickport": { prefix: "bkp", look: BKP_LOOK, fields: BKP_FIELDS },
+  "brick-foundry-falls": { prefix: "ffl", look: FFL_LOOK, fields: FFL_FIELDS },
+  "mainstreet-maple-falls": { prefix: "mpf", look: MPF_LOOK, fields: MPF_FIELDS },
+  "port-ferryport": { prefix: "fyp", look: FYP_LOOK, fields: FYP_FIELDS },
+  "mainstreet-cedar-junction": { prefix: "cdj", look: CDJ_LOOK, fields: CDJ_FIELDS },
+  "coastal-twin-peaks-bay": { prefix: "tpk", look: TPK_LOOK, fields: TPK_FIELDS },
+  "brick-millbrook": { prefix: "mbk", look: MBK_LOOK, fields: MBK_FIELDS },
   "coastal-seacliff": { prefix: "scl", look: SCL_LOOK, fields: SCL_FIELDS },
   "coastal-fogcrest": { prefix: "fog", look: FOG_LOOK, fields: FOG_FIELDS },
   "coastal-golden-hollow": { prefix: "gol", look: GOL_LOOK, fields: GOL_FIELDS },

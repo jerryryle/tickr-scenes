@@ -1,8 +1,15 @@
 // Steelton's dressing script (make dress CITY=brick-steelton): three tower cranes on the streets
 // the truck uses most. tools/dress/kit.ts has what it is written with.
-import { dresser } from "./kit.ts";
+import { dresser } from "./kit.ts";   // (First, so that the drawing files load in the scene's own order.)
+import type { Recipe } from "../../src/contents.ts";
+import { BLOCK } from "../../src/grid.ts";
+import { STE_BARE } from "../../src/city-brick/steelton-look.ts";
+import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
 
 const D = await dresser("brick-steelton");
+// The buildings of the streets' history go up first. make streets ARGS=brick-steelton comes after this: it puts up the same ones and hangs their signs.
+for (const b of D.blocks) if (streetBlock(D.plan, b.b, b.recipes)) b.recipes = [...b.recipes.filter((r) => !hyClears(D.plan, b.b, r)), ...historyOf(D.plan, b.b).map((r) => ({ at: [Math.floor(b.x / BLOCK) * BLOCK, Math.floor(b.z / BLOCK) * BLOCK, 0] as [number, number, number], ...r }))];
+D.rebuilt();
 const steCranes: { at: [number, number, number]; h: number }[] = [];
 
 // A girder reaches 26 m from the mast as its jib turns. Its foot must clear every roof in that
@@ -39,5 +46,6 @@ for (const [st] of D.busiest(700)) {
   }
 }
 if (steCranes.length !== 3) throw new Error(`found only ${steCranes.length} clear crane sites`);
-
+// The works leave room for each billboard and mural.
+for (const b of D.blocks) for (const r of b.recipes) if ((r.k === "billboard" || r.k === "mural") && !STE_BARE.some(([x, z, board, ...walls]) => x === r.at?.[0] && z === r.at?.[1] && (r.k === "mural" ? walls.length : board))) throw new Error(`the ${r.k} at ${r.at} is not in STE_BARE`);
 D.write();

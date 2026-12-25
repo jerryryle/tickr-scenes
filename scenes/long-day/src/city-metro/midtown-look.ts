@@ -23,16 +23,11 @@ export const MID_LOOK: CityLook = {
 };
 
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
-// name starts with "mid" and then a capital. The first four stand in place of the stock rowHouse, shop,
-// court and podiumTower (tools/dress/metro-midtown.ts), on the same walls.
-// `f` lists the sides that face a street, `d` the doors on them as [side, u, half] three by three, `b`
-// the blade signs' posts as [side, u] two by two, `v` picks colours and pictures, and `t` the title on its marquee (0 to 3). A side is a wall's
-// in facadeBox's order (0 +z, 1 +x, 2 -z, 3 -x), and u runs along it from its left as the street sees it.
+// name starts with "mid" and then a capital. A front is `w` long, and u runs along it from its left as the street sees it. `d` lists the doors on it as
+// [u, half] two by two and `b` the blade signs' posts by their u. `top` is how high its wall stands, `sign` the upright sign's u, `v` picks colours and
+// pictures, and `t` is the title on its marquee (0 to 3).
 export const MID_FIELDS: Record<string, string[]> = {
-  midRow: ["side", "a0", "a1", "n0", "wall", "floors", "tile", "v"],
-  midShop: ["rect", "floors", "wall", "tile", "f", "d", "b", "v", "t", "low"],
-  midCourt: ["rect", "wall", "floors", "side", "tile", "f", "d", "b", "v", "t"],
-  midTower: ["rect", "wall", "pod", "ground", "podTile", "f", "d", "b", "front", "inset", "floors", "towerWall", "tile", "crown", "v", "t"],
+  midShow: ["w", "d", "b", "top", "sign", "v", "t", "kind"],   // the marquee and signs on a building's front (tools/streetshows.ts)
   midStar: ["v"],                    // the star laid in a junction
   midCarpet: ["w", "len"],           // a red carpet from a theatre's door to the kerb, `w` wide
   midProp: ["v"],                    // a stage prop standing in a park

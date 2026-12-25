@@ -1,4 +1,4 @@
-// Metropolis Heights's own drawing (docs/long-day-cities.md, "Metropolis Heights"): its brownstones, shops,
+// Metropolis Heights's own drawing (docs/long-day-cities.md, "Metropolis Heights"): its shops' signs, water tanks,
 // docks, lamps, stalls and gates, its three grand halls, and the kites and paper lanterns over its
 // streets. Every top-level name starts with "mhe", "MHE" or "Mhe", since the build joins all modules in one
 // scope.
@@ -85,35 +85,26 @@ class MheWall {
   }
   // A striped awning over a stretch of front, its valance lit; or, in Lantern Street's quarter, a tiled eave
   // with a row of lanterns under it.
-  awning(a: number, b: number, v: number, ct: boolean) {
+  awning(a: number, b: number, v: number, ct: boolean, at = 0) {   // (`at`: how far out the wall is)
     if (b - a < 1) return;
-    const y0 = CURB_H + 3.25, y1 = CURB_H + 3.95, o = 1.2, P = this.at.bind(this), c = MHE_CLOTH[v % 4], n = ct ? 1 : Math.max(2, Math.round((b - a) / 0.85));
+    const y0 = CURB_H + 3.25, y1 = CURB_H + 3.95, o = at + 1.2, P = this.at.bind(this), c = MHE_CLOTH[v % 4], n = ct ? 1 : Math.max(2, Math.round((b - a) / 0.85));
     for (let i = 0; i < n; i++) {
       const p = a + (b - a) * i / n, q = a + (b - a) * (i + 1) / n, k = ct ? MHE_JADE : i % 2 ? MHE_CREAM : c;
-      this.s.quad(P(p, y0, o), P(q, y0, o), P(q, y1, 0.04), P(p, y1, 0.04), k, MHE_GLOW);
+      this.s.quad(P(p, y0, o), P(q, y0, o), P(q, y1, at + 0.04), P(p, y1, at + 0.04), k, MHE_GLOW);
       if (!ct) this.g(p, q, y0 - (i % 2 ? 0.22 : 0.3), y0, o, k);
     }
-    this.s.quad(P(a, y0, 0.04), P(b, y0, 0.04), P(b, y0, o - 0.01), P(a, y0, o - 0.01), 0xa8642c, -1);
+    this.s.quad(P(a, y0, at + 0.04), P(b, y0, at + 0.04), P(b, y0, o - 0.01), P(a, y0, o - 0.01), 0xa8642c, -1);
     if (!ct) return;
     this.g(a, b, y0 - 0.14, y0 + 0.1, o + 0.03); const m = Math.max(1, Math.round((b - a) / 1.5));
     for (let i = 0; i < m; i++) this.bead(a + (i + 0.5) * (b - a) / m, y0 - 0.42, o - 0.2, 0.24, 0.6, i % 3 === 1 ? MHE_GOLD : MHE_RED);
   }
   // A tall sign standing out from the wall, its word read from both ways along the street.
-  tall(u: number, y0: number, y1: number, i: number, v: number) {
+  tall(u: number, y0: number, y1: number, i: number, v: number, o = 0) {
     const w = MHE_TRADE[i], c = MHE_BOARD[v % 5], step = Math.min(1.05, (y1 - y0 - 0.5) / w.length), t = 0.15, top = y0 + 0.4 + step * w.length;
     if (step < 0.6) return false;
-    this.slab(u - t, u + t, y0, top, 1.35, MHE_GOLD, 7, MHE_GLOW, 0.15);
-    for (const k of [-1, 1]) { const f = this.fin(u + k * t, 0.15, 1.35, k); f.q(0.07, 1.13, y0 + 0.07, top - 0.07, 0.02, c, MHE_GLOW); const n0 = this.s.mark(); [...w].forEach((ch, n) => f.word(ch, 0.6, top - 0.2 - step * (n + 0.9), step * 0.74, 0.05, MHE_CREAM, 0.22)); this.s.fineFrom(n0); }
+    this.slab(u - t, u + t, y0, top, o + 1.35, MHE_GOLD, 7, MHE_GLOW, o + 0.15);
+    for (const k of [-1, 1]) { const f = this.fin(u + k * t, o + 0.15, o + 1.35, k); f.q(0.07, 1.13, y0 + 0.07, top - 0.07, 0.02, c, MHE_GLOW); const n0 = this.s.mark(); [...w].forEach((ch, n) => f.word(ch, 0.6, top - 0.2 - step * (n + 0.9), step * 0.74, 0.05, MHE_CREAM, 0.22)); this.s.fineFrom(n0); }
     return true;
-  }
-  // Iron balconies with flowers on them, round u on n floors; or jade ones with lanterns.
-  landings(u: number, hw: number, from: number, floorH: number, n: number, ct: boolean) {
-    for (let i = 0; i < n; i++) {
-      const y = from + i * floorH, c = ct ? MHE_JADE : MHE_IRON, o = 1.05;
-      this.slab(u - hw, u + hw, y, y + 0.14, o, c); this.slab(u - hw, u + hw, y + 0.9, y + 1.02, o, ct ? MHE_GOLD : c, 1, ct ? MHE_GLOW : -1, o - 0.1);
-      const n0 = this.s.mark(); for (let k = 0; k <= 6; k++) this.q(u + (k / 3 - 1) * hw - 0.05, u + (k / 3 - 1) * hw + 0.05, y + 0.14, y + 0.95, o - 0.01, c); this.s.fineFrom(n0);
-      for (const e of [-0.5, 0.5]) if (ct) this.bead(u + e * hw, y + 2.1, 0.7, 0.26, 0.64, MHE_RED); else this.g(u + (e - 0.3) * hw, u + (e + 0.3) * hw, y + 0.2, y + 0.62, o + 0.1, MHE_BLOOM[(i + (e > 0 ? 1 : 0) + Math.floor(u)) % 4]);
-    }
   }
   // One large picture high on a plain brick wall, where it has room for one.
   mural(v: number, top: number, ct = false) {
@@ -145,34 +136,16 @@ function mheGas(s: Batch, x: number, y: number, z: number, k: number, w?: MheWal
 }
 
 // ---- roofs --------------------------------------------------------------------------------------
-// A wooden water tank on legs, 2k across, with a ring of lamps.
+// A wooden water tank on legs, 2k across, with a ring of lamps. From far off only the tank and its roof are drawn.
 function mheTank(s: Batch, x: number, y: number, z: number, k: number, v: number) {
   const c = [0x9a6238, 0xb07a48, 0x8a4a34][v % 3], leg = k * 1.1;
-  for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) s.tubeSeg(x + i * k * 0.62, y + leg / 2, z + j * k * 0.62, 0.09 * k, leg, MHE_IRON, 3);
   s.tubeSeg(x, y + leg + k, z, k, k * 2, c, 8, 0, 0, Math.PI / 8); s.cone(x, y + leg + k * 2.42, z, k * 1.12, k * 0.85, 0x4a3424, 8, 0, Math.PI / 8);
+  const n0 = s.mark();
+  for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) s.tubeSeg(x + i * k * 0.62, y + leg / 2, z + j * k * 0.62, 0.09 * k, leg, MHE_IRON, 3);
   s.aux.set(0, 0, MHE_GLOW); s.tubeSeg(x, y + leg + k * 1.9, z, k * 1.05, k * 0.16, [MHE_GOLD, MHE_RED, 0x4fc0a0][v % 3], 8, 0, 0, Math.PI / 8); s.aux.set(0, 0, -1);
-  s.quad([x - k, y + leg, z - k], [x + k, y + leg, z - k], [x + k, y + leg, z + k], [x - k, y + leg, z + k], MHE_IRON, -1);
+  s.quad([x - k, y + leg, z - k], [x + k, y + leg, z - k], [x + k, y + leg, z + k], [x - k, y + leg, z + k], MHE_IRON, -1); s.fineFrom(n0);
 }
 const mheFlat = (s: Batch, r: Rect, y: number, v: number) => s.quad([r.x0, y, r.z1], [r.x1, y, r.z1], [r.x1, y, r.z0], [r.x0, y, r.z0], CS.roofs[v % CS.roofs.length], -1);
-// A flat roof behind a pressed-metal cornice on its street sides, and what stands on it: a tank, or
-// washing on a line. (`low`: nothing under a billboard.)
-function mheRoof(s: Batch, r: Rect, y: number, v: number, F: number[], low = false) {
-  mheFlat(s, r, y, v);
-  for (const f of F) {
-    const w = mheWall(s, r, f), c = [0x3f6a58, 0x6a2c22, 0x2f4a6a, 0x4a3426][v % 4];
-    w.slab(0.02, w.len - 0.02, y - 0.5, y + 0.45, 0.42, c, 15, -1, -0.15);
-    w.g(0.05, w.len - 0.05, y - 0.3, y - 0.05, 0.44, MHE_STONE);
-  }
-  if (low) return;
-  const W = r.x1 - r.x0, D = r.z1 - r.z0, x = (r.x0 + r.x1) / 2, z = (r.z0 + r.z1) / 2, m = Math.min(W, D);
-  if (m > 8 && v % 4 !== 3) { const k = Math.min(1.9, m * 0.17); mheTank(s, x - W * 0.2, y, z + D * 0.18, k, v); if (W > 14) mheTank(s, x + W * 0.24, y, z + D * 0.1, k * 0.85, v + 1); }
-  else if (v % 2) mheTank(s, x, y, z + D * 0.12, Math.min(1.25, m * 0.2), v);
-  else {   // washing on a line
-    const w = Math.min(W * 0.38, 3); 
-    for (const e of [-1, 1]) s.box(x + e * w, y + 0.95, z, 0.1, 1.9, 0.1, MHE_IRON);
-    const n = 5; for (let i = 0; i < n; i++) { const a = x - w + (i + 0.15) * 2 * w / n, b = a + 1.5 * w / n, c = [...MHE_CLOTH, 0xf4f0e6][(i + v) % 5], d = 0.7 - (i % 2) * 0.3; for (const k of [0, 1]) s.quad([k ? b : a, y + d, z], [k ? a : b, y + d, z], [k ? a : b, y + 1.8, z], [k ? b : a, y + 1.8, z], c, MHE_GLOW); }
-  }
-}
 // ---- fronts -------------------------------------------------------------------------------------
 // u0 to u1 without the stretches round the places in `cuts` (pairs: middle, half).
 function mheSpans(u0: number, u1: number, cuts: number[][]) {
@@ -184,71 +157,30 @@ function mheSpans(u0: number, u1: number, cuts: number[][]) {
 }
 const mheOf = (L: number[] = [], side: number, n: number) => { const out: number[][] = []; for (let i = 0; i < L.length; i += n) if (L[i] === side) out.push(L.slice(i + 1, i + n)); return out; };
 const mheClear = (u: number, h: number, l: number[][]) => l.every(([m, half]) => Math.abs(u - m) > (half ?? 0) + h);
-
-// One street front: its plinth, the awning, the trade's name, a tall sign, and balconies over it. One window
-// of the building shows what it sells and one of each front has shelves of tins. The rest are plain glass. `up` is the height of the ground floor and of each above it.
-function mheFront(s: Batch, R: any, f: number, bay: number, top: number, up: [number, number], floors: number, mid = false) {
-  const [x0, z0, x1, z1] = R.rect, w = mheWall(s, { x0, z0, x1, z1 }, f), L = w.len, F = R.f, v = R.v, ct = !!R.ct, doors = mheOf(R.d, f, 3), posts = mheOf(R.b, f, 2), trees = mheOf(R.t, f, 2);
-  const n = Math.max(1, Math.round(L / bay)), b = L / n, h = Math.floor(hash2(Math.round(R.at![0] + x0), Math.round(R.at![1] + z0), f, 0x4e1) * 60), shut = [...doors, ...(mid ? [[L / 2, 1.4]] : [])], z = Math.min(1.25, b * 0.36), trade = v * 5 % 12;
-  for (const [a, e] of mheSpans(0, L, shut.map(([u, q]) => [u, q + 0.3]))) w.slab(a, e, CURB_H, CURB_H + 0.55, 0.1, ct ? 0x9a241c : 0x4a342c, 1);
-  const C = Array.from({ length: n }, (_, i) => (i + 0.45) * b).filter((u) => mheClear(u, z * 1.15 + 0.2, shut)), m = Math.floor(C.length / 2);
-  C.forEach((u, i) => { if (i === m && f === F[0]) w.pic(u, CURB_H + 0.78, z * 1.96, 0.09, trade, MHE_GOLD); else if (i === m + 1) w.tins(u, CURB_H + 0.68, z, v + i); });
-  const e0 = F.includes((f + 3) % 4) ? 0.45 : 0.08, e1 = F.includes((f + 1) % 4) ? 0.45 : 0.08;
-  for (const [a, e] of mheSpans(e0, L - e1, posts.map(([u]) => [u, 0.35]))) w.awning(a, e, v + f, ct);
-  const y = CURB_H + 4.1, word = MHE_TRADE[trade], lh = Math.min(0.62, (L - 1.4) / word.length / 0.74);
-  if (top > y + 1) { w.slab(0.1, L - 0.1, y, y + 0.95, 0.12, MHE_BOARD[(v + h) % 5], 3, MHE_GLOW); const n0 = s.mark(); if (lh > 0.3) w.word(word, L / 2, y + 0.47 - lh / 2, lh, 0.15, MHE_GOLD); s.fineFrom(n0); }
-  const at = [1, L - 1, L * 0.3, L * 0.7].find((u) => mheClear(u, 1, posts) && mheClear(u, 2.6, trees));
-  const high = at !== undefined && floors > 2 && w.tall(at, y + 1.1, Math.min(top - 0.6, CURB_H + 14.5), trade, v + h + 2);
-  if (floors > 1 && L > 5) {
-    const g = at !== undefined && at > L / 2 ? -1 : 1, hw = Math.min(2.5, L / 2 - 1.7), u = L / 2 + (high ? g * 0.7 : 0);
-    if (hw > 1 && mheClear(u, hw, trees)) w.landings(u, hw, CURB_H + up[0] + 0.75, up[1], Math.min(3, floors - 1), ct);
-  }
-  return { w, L, h, posts };
-}
 const mheRect = (R: any): Rect => { const [x0, z0, x1, z1] = R.rect; return { x0, z0, x1, z1 }; };
-function mheHouse(R: any, s: Batch, court: boolean) {
-  const r = mheRect(R), floors = R.floors, [h, up, t0] = court ? [3.4, 3.2, FACADE.PUNCHED] : [4.2, 3.4, FACADE.STOREFRONT];
-  const top = facadeBox(s, r.x0, r.z0, r.x1, r.z1, CURB_H, [{ tile: t0, floors: 1, floorH: h }, ...(floors > 1 ? [{ tile: R.tile, floors: floors - 1, floorH: up }] : [])], R.wall, ...(court ? [R.side, FACADE.DOOR] : []));
-  mheRoof(s, r, top, R.v, R.f, R.low);
-  for (const f of R.f) mheFront(s, R, f, 3.4, top, [h, up], floors, court && f === R.side);
-}
-function mheTower(R: any, _g: Batch, s: Batch) {
-  const r = mheRect(R), v = R.v, F = R.f, floors = R.floors;
-  const podTop = facadeBox(s, r.x0, r.z0, r.x1, r.z1, CURB_H, [{ tile: R.ground, floors: 1, floorH: 5 }, { tile: R.podTile, floors: R.pod - 1, floorH: 3.6 }], R.wall);
-  mheRoof(s, r, podTop, v, F, true);
-  for (const f of F) mheFront(s, R, f, 5, podTop, [5, 3.6], R.pod);
-  if (floors === undefined) return;
-  let q = r, top = podTop;
-  for (const [i, n] of [[R.inset, floors], ...(R.crown !== undefined ? [[2.5, R.crown]] : [])]) {
-    q = { x0: q.x0 + i, z0: q.z0 + i, x1: q.x1 - i, z1: q.z1 - i }; top = facadeBox(s, q.x0, q.z0, q.x1, q.z1, top, [{ tile: R.tile, floors: n, floorH: 3.6 }], R.towerWall); mheFlat(s, q, top, 1);
-    for (let k = 0; k < 4; k++) { const w = mheWall(s, q, k); w.slab(0, w.len, top - 0.9, top + 0.7, 0.4, 0x4a3426, 11, -1, -0.2); w.g(0.1, w.len - 0.1, top - 0.45, top + 0.2, 0.43, [MHE_GOLD, 0x4fc0a0, MHE_RED][v % 3]); }
+// What tools/streetsigns.ts hung on one front, seven numbers to a piece: its kind, two places along the front from its left as
+// the street sees it, two heights over the pavement, how far out the wall is there, and what picks its colours and picture.
+const MHE_SIGN = { picture: 0, board: 1, awning: 2, eave: 3, tall: 4, flowers: 5, lamps: 6 };
+function mheSign(R: any, _g: Batch, s: Batch) {
+  const w = new MheWall(s, R.w / 2, 0, -1, 0, R.w), P = R.p as number[];
+  for (let i = 0; i < P.length; i += 7) {
+    const [kind, a, b, y0, y1, o, v] = P.slice(i, i + 7), y = CURB_H + y0, z = CURB_H + y1, t = v % 12;
+    if (kind === MHE_SIGN.picture) {   // the trade's picture on a board that hangs from a bracket, seen from both ways along the street
+      const d = 1.15, h = d * 0.89, k = [MHE_GOLD, MHE_STONE, MHE_RED][v % 3]; w.slab(a - 0.05, a + 0.05, z, z + 0.08, o + d + 0.35, MHE_IRON, 7, -1, o - 0.1);
+      w.slab(a - 0.05, a + 0.05, z - h - 0.2, z - 0.06, o + d + 0.3, k, 7, -1, o + 0.1);
+      for (const e of [-1, 1]) w.fin(a + e * 0.05, o + 0.1, o + d + 0.3, e).pic(d / 2 + 0.1, z - h - 0.13, d, 0.015, t);
+    } else if (kind === MHE_SIGN.board) {   // its name on a board the length of the front
+      const text = MHE_TRADE[t], h = z - y, lh = Math.min(h * 0.62, (b - a - 0.8) / text.length / 0.74);
+      w.slab(a, b, y, z, o + 0.08, MHE_BOARD[v % 5], 7, MHE_GLOW, o - 0.05); const n0 = s.mark(); if (lh > 0.28) w.word(text, (a + b) / 2, (y + z) / 2 - lh / 2, lh, o + 0.11, v % 2 ? MHE_CREAM : MHE_GOLD); s.fineFrom(n0);
+    } else if (kind === MHE_SIGN.awning || kind === MHE_SIGN.eave) w.awning(a, b, v, kind === MHE_SIGN.eave, o);
+    else if (kind === MHE_SIGN.tall) w.tall(a, y, z, t, v, o);
+    else if (kind === MHE_SIGN.flowers) {   // a box of flowers under a window
+      const n0 = s.mark(), n = Math.max(2, Math.round((b - a) / 0.42)); w.slab(a, b, y - 0.24, y, o + 0.3, 0x4a3426, 5, -1, o);
+      if (!DC.plan?.climate?.snowCover) for (let k = 0; k < n; k++) w.g(a + 0.03 + (b - a - 0.06) * k / n, a + 0.03 + (b - a - 0.06) * (k + 1) / n, y, y + 0.2 + (k + v) % 2 * 0.09, o + 0.27, k % 2 ? MHE_BLOOM[v % 4] : 0x6fae3a); s.fineFrom(n0);
+    } else {   // a lantern on each side of a door
+      const n0 = s.mark(); for (const u of [a, b]) { const [x, , q] = w.at(u, 0, o + 0.28); if (R.ct) mheBead(s, x, y, q, 0.24, 0.62, v % 2 ? MHE_RED : MHE_GOLD); else mheGas(s, x, y - 0.3, q, 0.2, w); } s.fineFrom(n0);
+    }
   }
-  // (A great painted picture on one side of the tower that looks on a street, and a tank on its top.)
-  const i = R.inset, hh = Math.min(11, floors * 3.6 - 2.5);
-  if (hh > 4) { const w = mheWall(s, { x0: r.x0 + i, z0: r.z0 + i, x1: r.x1 - i, z1: r.z1 - i }, F[v % F.length]), W = Math.min(hh / 0.89, w.len - 2); w.pic(w.len / 2, podTop + 1.5, W, 0.1, mheMural(v, R.ct), MHE_CREAM, 0.3); }
-  const W = q.x1 - q.x0, D = q.z1 - q.z0; mheTank(s, q.x0 + W / 2, top, q.z0 + D / 2, Math.min(2.6, W * 0.2), v);
-}
-// A brownstone: a deep cornice, a stone hood over the door with a gas lantern on each side of it, and flower
-// boxes under its windows. In every third house one window shows what the family keeps there.
-function mheRow(R: any, _g: Batch, s: Batch) {
-  const side = R.side, r = frontRect(side, R.a0, R.a1, R.n0, R.n0 + 10), f = FACE_OF[side], floors = R.floors, v = R.v;
-  const top = facadeBox(s, r.x0, r.z0, r.x1, r.z1, CURB_H, [{ tile: R.tile, floors, floorH: 3.1 }], R.wall, f, FACADE.DOOR);
-  mheRoof(s, r, top, v, [f]);
-  const w = mheWall(s, r, f), L = w.len, bays = Math.max(1, Math.round(L / 3.4)), dc = Math.floor(bays / 2), door = (dc + 0.5) / bays * L, y = CURB_H + 2.85;
-  w.slab(door - 1.1, door + 1.1, y, y + 0.32, 0.85, R.ct ? MHE_RED : MHE_STONE);
-  const n0 = s.mark(); for (const e of [-1, 1]) {
-    const [x, , z] = w.at(door + e * 0.98, 0, 0.28);
-    if (R.ct) mheBead(s, x, y - 0.62, z, 0.26, 0.7, MHE_RED); else mheGas(s, x, y - 0.95, z, 0.2, w);
-  }
-  s.fineFrom(n0);
-  for (let i = 0; i < bays; i++) if (i !== dc) {
-    const u = (i + 0.5) / bays * L, c = MHE_BLOOM[(v + i) % 4];
-    if (v % 3 === 0 && i === (dc ? 0 : 1)) w.pic(u, CURB_H + 1.0, 1.9, 0.1, 12 + (v / 3 + side) % 6, MHE_STONE, 0.14);
-    w.slab(u - 1, u + 1, CURB_H + 0.45, CURB_H + 0.72, 0.32, 0x4a3426, 5); const n1 = s.mark(); if (!DC.plan?.climate?.snowCover) for (let k = 0; k < 4; k++) w.g(u - 0.98 + k * 0.5, u - 0.52 + k * 0.5, CURB_H + 0.7, CURB_H + 0.92 + (k % 2) * 0.08, 0.3, k % 2 ? c : 0x6fae3a); s.fineFrom(n1);
-  }
-  for (let i = 0; i < bays; i++) if (floors > 1) { const u = (i + 0.5) / bays * L; w.g(u - 0.82, u + 0.82, CURB_H + 3.7, CURB_H + 4.05, 0.28, MHE_BLOOM[(v + i + 1) % 4]); }
-  // (One gable end in three that a cross street looks at.)
-  if (v % 3 === 1) for (const e of (R.e ?? []) as number[]) mheWall(s, r, e).mural(v + e, top, R.ct);
 }
 
 // ---- the halls ----------------------------------------------------------------------------------
@@ -592,7 +524,7 @@ function mheGate(R: any, _g: Batch, s: Batch) {
 }
 function mheString(R: any, _g: Batch, s: Batch) {
   const kites = R.v % 2 > 0, o = R.ct ? { hang: ["lantern" as const], colors: [MHE_RED, MHE_RED, MHE_GOLD], every: 1.7, size: 0.95 } : { hang: [kites ? "kite" as const : "bulb" as const], colors: [...MHE_CLOTH, MHE_GOLD], every: kites ? 1.5 : 0.95, size: kites ? 0.8 : 0.36 };
-  cityString(s, 0, R.y, -R.half, 0, R.y, R.half, { ...o, sag: 0.8 });
+  const n0 = s.mark(); cityString(s, 0, R.y, -R.half, 0, R.y, R.half, { ...o, sag: 0.8 }); s.fineFrom(n0);
   overhead(-0.5, -R.half, 0.5, R.half, true);
 }
 
@@ -613,7 +545,8 @@ export const MHE_KITE_Y = 15.5;   // m up that a kite flies, beside the street o
 
 // ---- the skyline --------------------------------------------------------------------------------
 export const MHE_DRESS: CityDress = {
-  draws: { mheRow, mheShop: (R, _g, s) => mheHouse(R, s, false), mheCourt: (R, _g, s) => mheHouse(R, s, true), mheTower, mheHall, mheRose: (R, g) => mheRoseAt(g, 0, 0.022, 0, 4.1, R.v as number), mheStall, mheGate, mheString, mheGarage: mheGarageArt, mheKite() {} },
+  draws: { mheSign, mheCask: (R, _g, s) => mheTank(s, 0, R.y as number, 0, R.size as number, R.v as number),
+    mheMural: (R, _g, s) => new MheWall(s, (R.w as number) / 2, 0, -1, 0, R.w as number).pic((R.w as number) / 2, R.y as number, R.w as number, 0.06, mheMural(R.v as number, !!R.ct), MHE_INK, 0.16), mheHall, mheRose: (R, g) => mheRoseAt(g, 0, 0.022, 0, 4.1, R.v as number), mheStall, mheGate, mheString, mheGarage: mheGarageArt, mheKite() {} },
   trim: { dock: mheDock, warehouse: mheWorks },
   lamp: mheLamp,
   markReach: 500, marksFog: true,

@@ -6,13 +6,16 @@ import { MoverPath, moverBeam } from "../citymovers.ts";
 import type { CityMark, MoverPose } from "../citymovers.ts";
 import { CITY_TRIM } from "../contents.ts";
 import type { Recipe, Trim } from "../contents.ts";
-import { DC, NEON_FONT, frontDoor, overhead, pavementObstacle } from "../decor.ts";
-import { panelTile } from "../facadetiles.ts";
+import { NEON_FONT, frontDoor, overhead, pavementObstacle } from "../decor.ts";
+import type { DockLayout } from "../facilities.ts";
+import { FACADE, FACADE_KINDS, panelTile } from "../facadetiles.ts";
 import { Batch } from "../geom.ts";
+import { BAY } from "../facade.ts";
 import { CURB_H } from "../grid.ts";
-import { PLE_TALL, PLE_TOWER } from "./pleasantville-look.ts";
+import { shade } from "../colour.ts";
+import { hash2 } from "../rng.ts";
+import { PLE_BOARDS, PLE_SIGNS, PLE_TALL, PLE_TOWER } from "./pleasantville-look.ts";
 import { cityString, stringAcross } from "../citystrings.ts";
-import { NEON_CHASE } from "../signallamps.ts";
 
 const PLE = { red: 0xe0302a, turq: 0x19aaa4, pink: 0xff86ae, yel: 0xffc832, cream: 0xfff2d8, chrome: 0xd5dde2, ink: 0x24262c, blue: 0x3f8fe0, tan: 0xd69a52, brown: 0x7a4526 };
 // The saucers' round over the middle of town, the drive-in and Main Street.
@@ -46,12 +49,6 @@ function pleFan(s: Batch, W: PleWall, pts: [number, number][], out: number, c: n
   pleGlow(s, () => { for (let i = 1; i + 1 < p.length; i++) s.tri(...p[0], ...p[i], ...p[i + 1], c, W.n, lit); }, lit ? -6 : -1);
 }
 const pleRect = (s: Batch, W: PleWall, u0: number, y0: number, u1: number, y1: number, out: number, c: number, lit = false) => pleFan(s, W, [[u0, y0], [u1, y0], [u1, y1], [u0, y1]], out, c, lit);
-// Rows of checks between two heights, on a white band.
-function pleChecks(s: Batch, W: PleWall, u0: number, u1: number, y0: number, q: number, rows: number, c: number, out = 0.04) {
-  pleRect(s, W, u0, y0, u1, y0 + q * rows, out, PLE.cream);
-  const n = Math.floor((u1 - u0) / q), w = (u1 - u0) / n;
-  for (let r = 0; r < rows; r++) for (let i = r % 2; i < n; i += 2) pleRect(s, W, u0 + i * w, y0 + r * q, u0 + (i + 1) * w, y0 + (r + 1) * q, out + 0.025, c);
-}
 // The age's wall patterns: a starburst of crossed needles, and a boomerang.
 function pleBurst(s: Batch, W: PleWall, u: number, y: number, r: number, out: number, c: number, lit = true) {
   for (let i = 0; i < 4; i++) {
@@ -158,56 +155,6 @@ function pleCar(s: Batch, x: number, y: number, z: number, yaw: number, c: numbe
 }
 
 // ---- trim on the stock buildings --------------------------------------------------------------------
-// A striped awning along a wall from u0 to u1, its top at y, `d` deep, with a valance.
-function pleAwning(s: Batch, W: PleWall, u0: number, u1: number, y: number, d: number, c: number, pitch = 0.65) {
-  const n = Math.max(3, Math.round((u1 - u0) / 0.85)) | 1, w = (u1 - u0) / n, up = [W.n[0] * 0.4, 1, W.n[2] * 0.4] as const, dn = [0, -1, 0] as const;
-  for (let i = 0; i < n; i++) {
-    const a = u0 + i * w, b = a + w, k = i % 2 ? PLE.cream : c, p = W.at(a, y, 0.02), q = W.at(b, y, 0.02), r = W.at(b, y - pitch, d), t = W.at(a, y - pitch, d);
-    s.tri(...p, ...q, ...r, k, up); s.tri(...p, ...r, ...t, k, up); pleRect(s, W, a, y - pitch - 0.28, b, y - pitch, d, k);
-  }
-  const p = W.at(u0, y, 0.02), q = W.at(u1, y, 0.02), r = W.at(u1, y - pitch, d), t = W.at(u0, y - pitch, d);
-  s.tri(...p, ...q, ...r, c, dn); s.tri(...p, ...r, ...t, c, dn);
-}
-// A row of marquee bulbs along a wall.
-function pleBulbs(s: Batch, W: PleWall, u0: number, u1: number, y: number, out: number, every = 0.8) {
-  const n = Math.floor((u1 - u0) / every);
-  for (let i = 0; i <= n; i++) { const u = u0 + (u1 - u0) * i / n; pleFan(s, W, [[u, y - 0.16], [u + 0.16, y], [u, y + 0.16], [u - 0.16, y]], out, 0xffe9b0, true); }
-}
-function pleHouse(s: Batch, rnd: () => number, t: Trim) {
-  const W = pleWall(t, t.front), c = [PLE.red, PLE.turq, 0xe0559a, PLE.blue, 0xf0a020][Math.floor(rnd() * 5)], y = CURB_H + 3.0;
-  if (W.L < 4) return;
-  pleAwning(s, W, 0.3, W.L - 0.3, y, 1.15, c);
-  // After dark it has bulbs along the awning, a lit frame round its door, a lantern either side of the
-  // step and a picture in lights beside them, all as low as a truck at the kerb sees.
-  const n = Math.max(1, Math.round(W.L / 3.4)), u = W.L * (Math.floor(n / 2) + 0.5) / n;
-  pleBulbs(s, W, 0.4, W.L - 0.4, y - 0.95, 1.19, 0.9);
-  for (const k of [-1, 1]) {
-    pleRect(s, W, u + k * 0.8 - 0.09, CURB_H + 0.05, u + k * 0.8 + 0.09, CURB_H + 2.35, 0.17, 0xffdc90, true);
-    if (pleLean(850)) continue;
-    const [x, , z] = W.at(u + k * 1.25, 0, 1.3); s.box(x, CURB_H + 0.4, z, 0.12, 0.8, 0.12, PLE.cream); pleGlow(s, () => s.box(x, CURB_H + 0.98, z, 0.36, 0.42, 0.36, 0xffe6a0));
-  }
-}
-function pleShop(r: Recipe, s: Batch, rnd: () => number, t: Trim) {
-  const W = pleWall(t, t.front), L = W.L, k = Math.floor(rnd() * 3), c = [PLE.red, PLE.turq, 0xe0559a][Math.floor(rnd() * 3)], d = [PLE.yel, PLE.cream, PLE.yel][k], top = t.top;
-  if (L < 4.5) return;
-  // A fascia with a chrome lip above the roof's edge, checks along it and a tube of light over it.
-  const P = W.at, slab = (u0: number, y0: number, u1: number, y1: number, o0: number, o1: number, col: number) => { const a = P(u0, y0, o0), b = P(u1, y1, o1); s.span(Math.min(a[0], b[0]), y0, Math.min(a[2], b[2]), Math.max(a[0], b[0]), y1, Math.max(a[2], b[2]), col); };
-  slab(0.04, top - 0.72, L - 0.04, top + 0.72, 0.03, 0.34, c);
-  const lean = pleLean(700);
-  if (k !== 1 && !lean) pleChecks(s, W, 0.06, L - 0.06, top - 0.66, 0.46, 2, k ? PLE.ink : c, 0.37);
-  pleGlow(s, () => slab(0.04, top + 0.74, L - 0.04, top + 0.9, 0.08, 0.4, k === 2 ? 0x46e0d8 : 0xff5a6a));
-  // At one end a fin rises from the pavement's height over the roof, with a star or an arrow's bulbs.
-  if (L > 7 && !lean) {
-    const left = rnd() < 0.5, u0 = left ? 0.5 : L - 1.5, H = top + 2.3 + rnd() * 0.9;
-    slab(u0, CURB_H + 3.6, u0 + 1.0, H, 0.06, 0.62, d === PLE.cream ? PLE.turq : d);
-    for (const q of [0.2, 0.5, 0.8]) { const a = P(u0 + q, 0, 0.66); pleGlow(s, () => s.box(a[0], (CURB_H + 3.9 + H) / 2, a[2], 0.12, H - CURB_H - 4.5, 0.12, q === 0.5 ? 0xfff2c8 : 0xff5a6a)); }
-    const b = P(u0 + 0.5, 0, 0.34); pleStar(s, b[0], H + 0.75, b[2], t.front % 2 ? Math.PI / 2 : 0);
-  }
-  if (k === 1 && !lean) pleBulbs(s, W, 0.4, L - 0.4, top, 0.37, 0.7);
-  // Checks along its foot, with a gap at the door its block's file lists on it (the crew walks through there).
-  const [v, w] = frontDoor(r.at, t.x0, t.x1, t.z0) ?? [0, 0], q = w && w + 0.2;
-  for (const [a, e] of [[0.1, v - q], [v + q || 0.1, L - 0.1]]) if (e - a > 0.42) pleChecks(s, W, a, e, CURB_H + 0.04, 0.42, 1, k ? PLE.ink : c, 0.155);
-}
 // A striped tent roof over the corners `q`, each side in n stripes, its peak h over (cx, y, cz).
 function pleTent(s: Batch, q: number[][], n: number, cx: number, y: number, cz: number, h: number, c: number) {
   q.forEach((a, i) => { const b = q[(i + 1) % q.length], P = (f: number) => [a[0] + (b[0] - a[0]) * f / n, y, a[1] + (b[1] - a[1]) * f / n] as const; for (let k = 0; k < n; k++) s.tri(...P(k), ...P(k + 1), cx, y + h, cz, (n > 1 ? k : i) % 2 ? PLE.cream : c, [(a[0] + b[0]) / 2 - cx, 1.5, (a[1] + b[1]) / 2 - cz]); });
@@ -219,10 +166,140 @@ function plePavilion(s: Batch, rnd: () => number, t: Trim) {
   s.span(t.x0 - e, y - 0.5, t.z0 - e, t.x1 + e, y, t.z1 + e, PLE.cream);
   pleGlow(s, () => s.ico(cx, y + h + 0.1, cz, 0.35, PLE.yel));
 }
+// ---- the works, docks and warehouses -----------------------------------------------------------------
+// Each is clad anew in one of these: its wall, the paint of its pattern, a second paint, and its doors'.
+const PLE_CLADS = [
+  [0x62b8b0, 0xfff2d8, 0xe0463a, 0xf0c452], [0xf4d878, 0xe0463a, 0xfff2d8, 0x1f9f9a], [0xf6ecd2, 0x1f9f9a, 0xf08a5a, 0xe0463a], [0xe88d78, 0xfff2d8, 0x2f7f86, 0x2f7f86],
+  [0xa8d0ec, 0xe0559a, 0xfff2d8, 0xe0463a], [0xf4b0b8, 0x1f9f9a, 0xfff2d8, 0x3f78c0], [0x9adccc, 0xf0b820, 0xe0463a, 0xe0463a],
+] as const;
+type PlePaint = readonly [wall: number, a: number, b: number, door: number];
+const PLE_RIBS = FACADE.INDUSTRIAL + 2 * FACADE_KINDS, PLE_LIGHTS = FACADE.INDUSTRIAL + 3 * FACADE_KINDS;
+// A plain ribbed wall, and a strip of a works' windows, `n` lengths of it.
+const pleClad = (s: Batch, W: PleWall, u0: number, u1: number, y0: number, y1: number, o: number, c: number) => s.quad(W.at(u0, y0, o), W.at(u1, y0, o), W.at(u1, y1, o), W.at(u0, y1, o), c, PLE_RIBS, Math.max(1, Math.round((u1 - u0) / 3.6)), 0.4);
+function pleStrip(s: Batch, W: PleWall, u0: number, u1: number, y0: number, y1: number, o: number, cell: number) {
+  const a = W.at(u0, 0, o), b = W.at(u1, 0, o); s.wall(a[0], a[2], b[0], b[2], y0, y1, 0xffffff, PLE_LIGHTS, cell, Math.max(1, Math.round((u1 - u0) / 4)), 1 - 40 / 128, 30 / 128);
+}
+const PLE_WALLS = 8, PLE_CROWNS = 7;
+// Pattern `k` painted over a wall from u0 to u1 and y0 to y1, its layers from `o` out: 0 great circles, 1 raking stripes, 2 panels,
+// 3 zigzags, 4 a sunburst, 5 diamonds, 6 scallops and 7 boomerangs.
+function plePattern(s: Batch, W: PleWall, k: number, u0: number, u1: number, y0: number, y1: number, o: number, [, a, b]: PlePaint, flip: boolean, most = 9) {
+  const L = u1 - u0, H = y1 - y0, U = (f: number) => flip ? u1 - f * L : u0 + f * L, R = (f0: number, f1: number, c: number, d = 0, g0 = 0, g1 = 1) => pleRect(s, W, Math.min(U(f0), U(f1)), y0 + g0 * H, Math.max(U(f0), U(f1)), y0 + g1 * H, o + d, c);
+  if (L < 1.5 || H < 1.2) return;
+  if (k === 0) {
+    const r = Math.min(H / 2, L * 0.3), n = L > H * 2.6 ? 2 : 1;
+    for (let i = 0; i < n; i++) { const m = n > 1 ? U(0.27 + i * 0.48) : U(0.42), q = r * (i ? 0.7 : 1); pleDisc(s, W, m, y0 + q, q, q, o, i ? b : a, false, 11); pleDisc(s, W, m, y0 + q, q * 0.62, q * 0.62, o + 0.014, i ? a : b, false, 8); pleDisc(s, W, m, y0 + q, q * 0.26, q * 0.26, o + 0.028, a, true, 5); }
+  } else if (k === 1) {
+    const n = Math.max(1, Math.min(most, Math.round(L / 11))), t = L / n, sk = Math.min(H * 0.8, t * 0.42), w = t * 0.17;
+    for (let i = 0; i < n; i++) [[0.04, a], [0.27, b], [0.44, a]].forEach(([f, c], j) => { const q = u0 + i * t + (f as number) * t, e = j === 2 ? w * 0.4 : w; pleFan(s, W, flip ? [[q + sk, y0], [q + sk + e, y0], [q + e, y1], [q, y1]] : [[q, y0], [q + e, y0], [q + e + sk, y1], [q + sk, y1]], o, c as number); });
+  } else if (k === 2) {
+    R(0.02, 0.17, a); R(0.17, 0.4, b, 0, 0, 0.55); R(0.46, 0.55, a, 0, 0.35); R(0.6, 0.86, a, 0, 0, 0.42); R(0.6, 0.72, b, 0, 0.5); R(0.78, 0.98, b, 0, 0.5, 0.78);
+  } else if (k === 3) {
+    const n = Math.max(2, Math.min(4, Math.round(L / 3.4))), w = L / n, t = H * 0.26, h = H * 0.44;
+    for (const [y, c] of [[y0, a], [y0 + H * 0.36, b]] as const) for (let i = 0; i < n; i++) { const p = u0 + i * w, m = p + w / 2; pleFan(s, W, [[p, y], [m, y + h - t * 0.6], [m, y + h], [p, y + t * 0.6]], o, c); pleFan(s, W, [[m, y + h - t * 0.6], [p + w, y], [p + w, y + t * 0.6], [m, y + h]], o, c); }
+  } else if (k === 4) {
+    const m = U(0.36), r = Math.min(H * 0.42, L * 0.2);
+    for (let i = 0; i < 6; i++) {   // (its rays, each cut off by the wall's edge)
+      const c0 = (i + 0.25) * Math.PI / 6, c1 = (i + 0.75) * Math.PI / 6, E = (c: number): [number, number] => { const x = Math.cos(c), y = Math.sin(c), l = Math.min(H / y, x > 0 ? (u1 - m) / x : x < 0 ? (m - u0) / -x : 1e9, H * 2.1); return [m + x * l, y0 + y * l]; };
+      pleFan(s, W, [[m, y0], E(c0), E(c1)], o, i % 2 ? b : a);
+    }
+    pleFan(s, W, Array.from({ length: 9 }, (_, i): [number, number] => [m + Math.cos(i * Math.PI / 8) * r, y0 + Math.sin(i * Math.PI / 8) * r]), o + 0.014, b, true);
+  } else if (k === 5) {
+    const n = Math.max(1, Math.min(4, Math.round(L / (H * 0.85)))), w = L / n, d = (m: number, q: number, e: number, c: number) => pleFan(s, W, [[m - w * q, (y0 + y1) / 2], [m, y0 + H * (0.5 - q)], [m + w * q, (y0 + y1) / 2], [m, y0 + H * (0.5 + q)]], o + e, c);
+    for (let i = 0; i < n; i++) { const m = u0 + (i + 0.5) * w; d(m, 0.49, 0, i % 2 ? b : a); d(m, 0.24, 0.014, i % 2 ? a : b); }
+  } else if (k === 6) {
+    const n = Math.max(2, Math.min(5, Math.round(L / 3.2))), r = L / n / 2;
+    for (let i = 0; i < n; i++) pleFan(s, W, Array.from({ length: 7 }, (_, q): [number, number] => [u0 + r * (1 + i * 2) + Math.cos(q * Math.PI / 6) * r * 0.94, y0 + Math.sin(q * Math.PI / 6) * Math.min(r * 1.2, H)]), o, i % 2 ? b : a);
+  } else {
+    const n = Math.max(1, Math.min(3, Math.round(L / 6.5))), w = L / n, r = Math.min(H * 0.5, w * 0.42);
+    // (Each has two arms that taper from its elbow to a blunt tip, with a disc in its crook.)
+    for (let i = 0; i < n; i++) {
+      const m = u0 + (i + 0.5) * w, e = i % 2 ? -1 : 1, ym = (y0 + y1) / 2, P = (q: number[][]) => q.map(([x, y]): [number, number] => [m + x * r * 1.1 * (flip ? -1 : 1), ym + y * r * e]), c = i % 2 ? b : a;
+      pleFan(s, W, P([[0.05, -0.95], [-0.2, -0.9], [-0.98, 0.5], [-0.98, 0.72], [-0.76, 0.76], [0.1, -0.2]]), o, c); pleFan(s, W, P([[0.05, -0.95], [0.26, -0.8], [0.98, 0.72], [0.92, 0.94], [0.7, 0.94], [0.1, -0.2]]), o, c);
+      pleDisc(s, W, m + r * 0.08 * (flip ? -1 : 1), ym + r * 0.5 * e, r * 0.24, r * 0.24, o, i % 2 ? a : b, true, 6);
+    }
+  }
+}
+// The outline of crown `k` along a front: how far each point is along it, and how high over its foot, in metres.
+function pleCrownLine(k: number, L: number, flip: boolean): [number, number][] {
+  const h = Math.min(2.1, 0.9 + L * 0.06), n = Math.max(2, Math.min(3, Math.round(L / 4))), P: [number, number][] =
+    k === 0 ? Array.from({ length: n * 2 + 1 }, (_, i) => [i / n / 2, i % 2 ? h : 0.35])                                                      // folds
+    : k === 1 ? Array.from({ length: 6 }, (_, i) => [i / 5, 0.35 + Math.sin(i / 5 * Math.PI) * h])                                            // one long bow
+    : k === 2 ? [[0, h * 1.25], [0.9, 0.4], [1, 0.4]]                                                                                         // a raking wedge
+    : k === 3 ? [[0, 0.4], [0.2, 0.4], [0.2, h * 0.95], [0.27, h * 1.2], [0.5, h * 1.2], [0.57, h * 0.95], [0.57, 0.4], [1, 0.4]]                // a sign board's back
+    : k === 4 ? [[0, h * 1.2], [0.42, 0.35], [1, h * 0.85]]                                                                                   // a butterfly
+    : k === 5 ? [[0, 0.4], [0.3, 0.4], [0.3, h * 0.6], [0.62, h * 0.6], [0.62, h * 1.2], [0.9, h * 1.2], [0.9, 0.4], [1, 0.4]]                   // steps
+    : Array.from({ length: 5 }, (_, i) => [i / 4, 0.4 + h * 1.1 * Math.pow(i / 4, 2.4)]);                                                      // a swoop
+  return (flip ? P.map(([f, y]): [number, number] => [1 - f, y]).reverse() : P).map(([f, y]) => [f * L, y]);
+}
+// A crown: a board along the head of a wall, from `foot` up to its outline over `y`, with a back and an edge of light.
+function pleCrown(s: Batch, W: PleWall, k: number, u0: number, u1: number, foot: number, y: number, o: number, c: number, lit: number, flip: boolean) {
+  const E = pleCrownLine(k, u1 - u0, flip).map(([u, h]): [number, number] => [u0 + u, y + h]), B: PleWall = { ...W, n: [-W.n[0], 0, -W.n[2]] }, b = o - 0.24, fine = s.mark();
+  for (let i = 0; i + 1 < E.length; i++) {
+    const [u, h] = E[i], [v, g] = E[i + 1], d = Math.hypot(v - u, g - h), n = [W.n[0] * 0.01 - (g - h) / d * (W.at(1, 0, 0)[0] - W.at(0, 0, 0)[0]), (v - u) / d, W.n[2] * 0.01 - (g - h) / d * (W.at(1, 0, 0)[2] - W.at(0, 0, 0)[2])] as const, p = W.at(u, h, o), q = W.at(v, g, o), r = W.at(v, g, b), t = W.at(u, h, b);
+    pleGlow(s, () => { s.tri(...p, ...q, ...r, lit, n, true); s.tri(...p, ...r, ...t, lit, n, true); });
+    if (v - u > 0.01) pleFan(s, B, [[u, y], [v, y], [v, g], [u, h]], b, shade(c, 0.8));
+  }
+  s.fineFrom(fine);
+  for (let i = 0; i + 1 < E.length; i++) if (E[i + 1][0] - E[i][0] > 0.01) pleFan(s, W, [[E[i][0], foot], [E[i + 1][0], foot], [E[i + 1][0], E[i + 1][1]], [E[i][0], E[i][1]]], o, c);
+}
+// A works. Its paints, its pattern and its crown go by where it stands along its street or in its yard, so that neighbours
+// differ in all three. A block has up to 71 works in its yard, whose trim must come to under contents.ts TRIM_MAX triangles,
+// so each of those has a pattern on two sides at most and no crown.
+function pleWorks(r: Recipe, s: Batch, t: Trim) {
+  const at = r.at ?? [0, 0, 0], ax = Math.round(at[0]), az = Math.round(at[1]), yard = (r.side as number) < 0, y1 = t.top, yh = y1 + 0.7;
+  const i = yard ? Math.round(ax / 11) + 3 * Math.round(az / 11) + 700 : Math.floor((Math.round(t.x0 * 100) + 6000) / 540), base = yard ? 0 : Math.floor(hash2(ax, az, 0x5a, 0x9e1) * 840), K: PlePaint = PLE_CLADS[(base + i * 3) % 7], pat = (base + i * 3) % PLE_WALLS, flip = (base + i) % 2 > 0;
+  for (let f = 0; f < 4; f++) {
+    const W = pleWall(t, f), L = W.L, front = f === (yard ? (t.x1 - t.x0 > t.z1 - t.z0 ? 2 : 1) : t.front), cell = i * 5 + f;
+    if (front && !yard) continue;
+    pleClad(s, W, -0.02, L + 0.02, CURB_H, yh, 0.02, K[0]);
+    if (yard && front) plePattern(s, W, [0, 5, 2, 4, 7][i % 5], 0.3, L - 0.3, CURB_H + 0.5, y1 - 0.2, 0.034, K, flip);
+    else { pleStrip(s, W, 0.4, L - 0.4, y1 - 1.9, y1 - 0.8, 0.034, cell); if (!yard) { pleRect(s, W, 0.05, CURB_H + 0.02, L - 0.05, CURB_H + 1.1, 0.034, K[1]); if (f % 2 !== t.front % 2 && !pleLean(1500)) plePattern(s, W, 1, 0.6, L - 0.6, CURB_H + 1.5, y1 - 2.2, 0.034, K, flip, 1); } }
+  }
+  if (yard) return;
+  const W = pleWall(t, t.front), L = W.L, H = y1 - CURB_H, had = frontDoor(r.at, t.x0, t.x1, t.z0), bays = Math.max(1, Math.round(L / BAY)), du = had ? had[0] : L - L * Math.round(bays / 2) / bays, dw = had ? had[1] + 0.25 : Math.min(1.7, L * 0.3), head = CURB_H + 3.05;
+  // The front: a plinth on either side of the door, a strip of windows high up or down at the height of the people inside, and
+  // the pattern over the rest of it.
+  pleClad(s, W, 0, L, CURB_H, yh, 0.02, K[0]);
+  const low = pat % 2 > 0 && H > 6.2, a = Math.max(0.3, du - dw - 0.35), b = Math.min(L - 0.3, du + dw + 0.35), ym = head + 0.25;
+  for (const [p, q] of [[0.3, a], [b, L - 0.3]]) if (q - p > 0.8) { pleRect(s, W, p, CURB_H + 0.02, q, CURB_H + 0.75, 0.034, K[2]); if (low) pleStrip(s, W, p, q, CURB_H + 1.15, CURB_H + 2.65, 0.034, i * 5); }
+  if (!low) pleStrip(s, W, 0.3, L - 0.3, y1 - 1.35, y1 - 0.4, 0.034, i * 5);
+  plePattern(s, W, pat, 0.3, L - 0.3, ym, low ? y1 + 0.3 : y1 - 1.6, 0.034, K, flip);
+  // The doors, in two leaves with a round light in each.
+  if (!had) for (const e of [-1, 1]) { pleRect(s, W, du + (e < 0 ? -dw : 0.03), CURB_H + 0.03, du + (e < 0 ? -0.03 : dw), head - 0.15, 0.036, K[3]); if (!pleLean(2300)) pleDisc(s, W, du + e * dw / 2, CURB_H + 1.75, 0.34, 0.34, 0.05, 0xffe0a0, true, 4); }
+  pleCrown(s, W, (base + i * 2 + (base >> 3)) % PLE_CROWNS, 0.06, L - 0.06, y1 + (low ? 0.34 : -0.3), y1 + 0.66, 0.1, K[2], K[1], flip);
+}
+// A dock's building over its doors, and its other three sides, which show from the streets round it. A shallow dock's is left as
+// it is, since a shop stands before it.
+function pleDock(r: Recipe, s: Batch, t: Trim) {
+  const D = r.L as DockLayout; if (!D.deep || t.front < 0) return;
+  const seed = Math.floor(D.look * 1e6), h = (i: number) => hash2(seed, i, 0x5c, 0x9e1), K: PlePaint = PLE_CLADS[Math.floor(h(1) * 7)], y1 = t.top, up = t.high - y1, yh = up > 0.5 ? y1 + 0.7 : y1, pat = Math.floor(h(2) * PLE_WALLS), flip = h(3) < 0.5;
+  for (let f = 0; f < 4; f++) {
+    const W = pleWall(t, f), L = W.L, turn = (f - t.front + 4) % 4, y0 = turn ? CURB_H + 0.01 : 6.02;
+    pleClad(s, W, -0.08, L + 0.08, y0, yh, 0.08, K[0]);
+    // (Over the doors, their lamps and their canopy the front begins 6 m up, and its middle is the name's: facilities.ts dockSign.)
+    if (!turn) { for (const [p, q] of [[0.4, L / 2 - 5.3], [L / 2 + 5.3, L - 0.4]]) if (q - p > 1.6) plePattern(s, W, [0, 5, 1, 2][Math.floor(h(4) * 4)], p, q, 6.4, y1 - 0.3, 0.094, K, p > 1); continue; }
+    pleStrip(s, W, 0.5, L - 0.5, y1 - 1.9, y1 - 0.7, 0.094, seed % 97 + f);
+    if (turn === 2) plePattern(s, W, pat, 0.5, L - 0.5, CURB_H + 1.0, y1 - 2.3, 0.094, K, flip);
+    else { pleRect(s, W, 0, CURB_H + 0.03, L, CURB_H + 1.1, 0.094, K[1]); pleRect(s, W, 0, CURB_H + 1.4, L, CURB_H + 2.0, 0.094, K[2]); }
+  }
+  const front = pleWall(t, t.front), k = [0, 1, 2, 4, 6][Math.floor(h(5) * 5)];
+  pleCrown(s, front, k, 0, front.L, y1 - 0.25, y1 + 0.7, 0.13, K[2], K[1], flip);
+}
+// A grid block's warehouse: its walls over the dock doors' height in a pattern, and a crown on the two sides that face streets.
+function pleWarehouse(r: Recipe, s: Batch, t: Trim) {
+  const seed = Math.floor(hash2(Math.round(t.x0 * 100), Math.round(t.z0 * 100), 0x5d, 0x9e1) * 1e6), h = (i: number) => hash2(seed, i, 0x5c, 0x9e1), K: PlePaint = PLE_CLADS[Math.floor(h(1) * 7)], y1 = t.top, yard = r.yardSide as number, far = [2, 3, 0, 1][yard] ?? 0;
+  for (let f = 0; f < 4; f++) {
+    const W = pleWall(t, f), L = W.L, y0 = f === yard ? CURB_H + 5.03 : CURB_H + 0.01;
+    if (r.ghost === f) continue;   // (A painted sign is on that wall: districts.ts DRAW.warehouse.)
+    pleClad(s, W, -0.04, L + 0.04, y0, y1 + 0.7, 0.04, K[0]); pleStrip(s, W, 0.6, L - 0.6, y1 - 1.7, y1 - 0.6, 0.054, seed % 97 + f);
+    if (f === far) plePattern(s, W, Math.floor(h(2) * PLE_WALLS), 0.6, L - 0.6, CURB_H + 1, y1 - 2.1, 0.054, K, h(3) < 0.5);
+    else if (f !== yard) pleRect(s, W, 0, CURB_H + 0.03, L, CURB_H + 2.4, 0.054, K[1]);
+  }
+  if (r.ghost !== far) { const W = pleWall(t, far); pleCrown(s, W, [0, 1, 2, 4, 6][Math.floor(h(5) * 5)], 0, W.L, y1 - 0.25, y1 + 0.7, 0.1, K[2], K[1], h(6) < 0.5); }
+}
 function pleLot(r: Recipe, _g: Batch, s: Batch, rnd: () => number, t: Trim) {
-  if (r.use === "house") pleHouse(s, rnd, t);
-  else if (r.use === "pavilion") plePavilion(s, rnd, t);
-  else if (r.use !== "works") pleShop(r, s, rnd, t);   // (a works is plain metal, and some have a picture: pleArt)
+  if (r.use === "pavilion") plePavilion(s, rnd, t);
+  else pleWorks(r, s, t);
 }
 
 // ---- the streetlight --------------------------------------------------------------------------------
@@ -238,15 +315,111 @@ function pleLamp(s: Batch, x: number, z: number, hx: number, hz: number) {
   if (h < 0.5) { const [bx, by, bz] = at(-0.52, 4.95), c = [PLE.red, PLE.turq, PLE.yel, PLE.pink][Math.floor(h * 8)]; s.box(bx, by, bz, 0.78, 1.7, 0.06, c, yaw); pleGlow(s, () => s.boxR(bx, by + 0.2, bz, 0.4, 0.4, 0.1, PLE.cream, 0, yaw, Math.PI / 4)); }
 }
 
+// ---- what hangs on the fronts (tools/streetledges.ts) ---------------------------------------------------
+// The signs' emblems. Each is a few flat pieces on a tile 1 by 1, seen from in front, that begin with a paint: 0 the main one, 1 the
+// second and 2 the board's own. A piece of six numbers is a bar from one point to another with its width. One of an odd length is
+// a polygon's corners in order.
+const PLE_EMBLEMS: readonly (readonly (readonly number[])[])[] = [
+  // an ice-cream cone
+  [[1, 0.5, 0, 0.76, 0.52, 0.24, 0.52], [0, 0.18, 0.5, 0.82, 0.5, 0.86, 0.72, 0.66, 0.97, 0.34, 0.97, 0.14, 0.72], [2, 0.34, 0.64, 0.6, 0.82, 0.07]],
+  // a milkshake and its straw
+  [[0, 0.34, 0.02, 0.66, 0.02, 0.8, 0.62, 0.2, 0.62], [1, 0.14, 0.64, 0.86, 0.64, 0.66, 0.86, 0.34, 0.86], [0, 0.54, 0.8, 0.72, 1, 0.08], [2, 0.29, 0.36, 0.71, 0.36, 0.09]],
+  // a rocket
+  [[0, 0.36, 0.24, 0.64, 0.24, 0.68, 0.62, 0.5, 1, 0.32, 0.62], [1, 0.36, 0.24, 0.33, 0.5, 0.1, 0.16], [1, 0.64, 0.24, 0.9, 0.16, 0.67, 0.5], [1, 0.42, 0.2, 0.5, 0, 0.58, 0.2], [2, 0.5, 0.5, 0.6, 0.6, 0.5, 0.7, 0.4, 0.6]],
+  // a record
+  [[0, 0.3, 0.02, 0.7, 0.02, 0.98, 0.3, 0.98, 0.7, 0.7, 0.98, 0.3, 0.98, 0.02, 0.7, 0.02, 0.3], [1, 0.5, 0.28, 0.72, 0.5, 0.5, 0.72, 0.28, 0.5], [2, 0.5, 0.43, 0.57, 0.5, 0.5, 0.57, 0.43, 0.5]],
+  // a bowling pin
+  [[0, 0.38, 0.02, 0.62, 0.02, 0.74, 0.32, 0.58, 0.62, 0.42, 0.62, 0.26, 0.32], [0, 0.42, 0.6, 0.58, 0.6, 0.64, 0.86, 0.5, 1, 0.36, 0.86], [1, 0.4, 0.64, 0.6, 0.64, 0.08]],
+  // a pair of scissors, open
+  [[0, 0.36, 0.34, 0.8, 0.98, 0.1], [0, 0.64, 0.34, 0.2, 0.98, 0.1], [1, 0.24, 0.02, 0.44, 0.2, 0.28, 0.4, 0.08, 0.22], [1, 0.76, 0.02, 0.92, 0.22, 0.72, 0.4, 0.56, 0.2], [2, 0.26, 0.14, 0.34, 0.21, 0.27, 0.29, 0.18, 0.22], [2, 0.74, 0.14, 0.82, 0.22, 0.73, 0.29, 0.66, 0.21]],
+  // a lady's shoe
+  [[0, 0.02, 0.1, 0.42, 0.1, 0.72, 0.5, 0.94, 0.82, 0.62, 0.72, 0.3, 0.28], [0, 0.78, 0.02, 0.88, 0.02, 0.94, 0.8, 0.74, 0.54], [1, 0.12, 0.18, 0.28, 0.4, 0.13]],
+  // a cup, steaming
+  [[0, 0.24, 0.16, 0.6, 0.16, 0.72, 0.58, 0.12, 0.58], [0, 0.7, 0.24, 0.92, 0.26, 0.94, 0.54, 0.72, 0.54], [2, 0.73, 0.33, 0.84, 0.33, 0.85, 0.46, 0.75, 0.46], [1, 0.06, 0.09, 0.8, 0.09, 0.08], [1, 0.32, 0.68, 0.32, 0.94, 0.07], [1, 0.52, 0.68, 0.52, 0.94, 0.07]],
+  // a fish
+  [[0, 0.02, 0.5, 0.26, 0.24, 0.52, 0.26, 0.74, 0.5, 0.52, 0.74, 0.26, 0.76], [1, 0.68, 0.5, 0.98, 0.22, 0.9, 0.5, 0.98, 0.78], [2, 0.2, 0.56, 0.26, 0.62, 0.2, 0.68, 0.14, 0.62]],
+  // a star
+  [[0, 0.5, 0.46, 0.63, 0.65, 0.5, 0.99, 0.37, 0.65], [1, 0.5, 0.46, 0.7, 0.42, 0.97, 0.65, 0.63, 0.65], [0, 0.5, 0.46, 0.5, 0.26, 0.79, 0.09, 0.7, 0.42], [1, 0.5, 0.46, 0.3, 0.42, 0.21, 0.09, 0.5, 0.26], [0, 0.5, 0.46, 0.37, 0.65, 0.03, 0.65, 0.3, 0.42]],
+  // a television
+  [[0, 0.04, 0.12, 0.96, 0.12, 0.96, 0.7, 0.04, 0.7], [2, 0.14, 0.22, 0.68, 0.22, 0.68, 0.6, 0.14, 0.6], [1, 0.76, 0.28, 0.88, 0.28, 0.88, 0.54, 0.76, 0.54], [0, 0.48, 0.7, 0.28, 0.98, 0.06], [0, 0.52, 0.7, 0.72, 0.98, 0.06]],
+  // a balloon
+  [[0, 0.5, 0.3, 0.78, 0.5, 0.84, 0.74, 0.66, 0.97, 0.34, 0.97, 0.16, 0.74, 0.22, 0.5], [1, 0.5, 0.3, 0.42, 0.2, 0.58, 0.2], [1, 0.5, 0.2, 0.6, 0.02, 0.05], [2, 0.3, 0.72, 0.4, 0.88, 0.07]],
+];
+const pleBoardOf = (v: number) => PLE_BOARDS[Math.floor(v / PLE_SIGNS) % PLE_BOARDS.length];
+// The paints of an emblem on a board of colour c: ink and red on the light boards, cream and yellow on the others.
+const pleOn = (c: number) => c === PLE_BOARDS[5] ? [0x1f7f86, 0xd8322a, c] : c === PLE_BOARDS[3] ? [0xb8241e, 0x2a5a9a, c] : [0xfff2d8, 0xffd23c, c];
+// An emblem on a wall, `h` m square about (u, y).
+function pleEmblem(s: Batch, W: PleWall, u: number, y: number, h: number, o: number, k: number, paints: number[]) {
+  PLE_EMBLEMS[k].forEach((e, n) => {
+    const X = (v: number) => u + (v - 0.5) * h, Y = (v: number) => y + (v - 0.5) * h, d = o + 0.005 * n, c = paints[e[0]];
+    if (e.length === 6) { const dx = e[3] - e[1], dy = e[4] - e[2], l = Math.hypot(dx, dy), p = dy / l * e[5] / 2, q = dx / l * e[5] / 2; pleFan(s, W, [[X(e[1] + p), Y(e[2] - q)], [X(e[3] + p), Y(e[4] - q)], [X(e[3] - p), Y(e[4] + q)], [X(e[1] - p), Y(e[2] + q)]], d, c, true); }
+    else { const P: [number, number][] = []; for (let i = 1; i < e.length; i += 2) P.push([X(e[i]), Y(e[i + 1])]); pleFan(s, W, P, d, c, true); }
+  });
+}
+// The pieces of a pleFront, each on the wall from a to e (u from the front's left) and from y0 to y1, `o` m out.
+type PleHung = (s: Batch, w: number, a: number, e: number, y0: number, y1: number, o: number, v: number) => void;
+// The edge round a board's outline (its corners in order), from the wall out to `d`.
+function pleRim(s: Batch, W: PleWall, q: [number, number][], d0: number, d: number, c: number) {
+  const R = [W.at(1, 0, 0)[0] - W.at(0, 0, 0)[0], W.at(1, 0, 0)[2] - W.at(0, 0, 0)[2]];
+  q.forEach(([u, y], i) => { const [v, g] = q[(i + 1) % q.length], n = [R[0] * (g - y), u - v, R[1] * (g - y)] as const, p = W.at(u, y, d), r = W.at(v, g, d), t = W.at(v, g, d0), b = W.at(u, y, d0); s.tri(...p, ...r, ...t, c, n); s.tri(...p, ...t, ...b, c, n); });
+}
+// A wall sign: a boomerang, a lozenge or a cloud, with its emblem and two bars of light for its words.
+const pleWallSign: PleHung = (s, w, a, e, y0, y1, o, v) => {
+  a += 0.007; e += 0.007;   // (off the round numbers that walls keep to)
+  const W: PleWall = { L: w, at: (u, y, d) => [w / 2 - u, y, -o - d], n: [0, 0, -1] }, h = y1 - y0, L = e - a, ym = (y0 + y1) / 2, c = pleBoardOf(v), paints = pleOn(c), rim = c === PLE.cream ? PLE.red : PLE.cream, kind = Math.floor(v / 5) % 3, U = (f: number) => a + f * L, Y = (f: number) => y0 + f * h;
+  let em = a + h * 0.75, wu = a + h * 1.35, we = e - h * 0.6, wy = ym;   // (where its emblem's middle and its words are)
+  if (kind === 0) {   // a boomerang, its emblem where its arms meet
+    em = U(0.36); wu = 0; we = 0;
+    const T: [number, number][] = [[0.03, 1], [0.13, 0.94], [0.28, 0.76], [0.46, 0.7], [0.72, 0.84], [0.98, 1]], B: [number, number][] = [[0, 0.76], [0.12, 0.34], [0.27, 0.03], [0.44, 0], [0.7, 0.26], [1, 0.72]], at = (q: [number, number], g: number, m: number): [number, number] => [U(q[0]) + (q[0] < 0.1 ? g : q[0] > 0.9 ? -g : 0), Y(q[1]) + m * g];
+    for (const [g, d, k] of [[0, 0.076, rim], [h * 0.055, 0.092, c]]) for (let i = 0; i < 5; i++) pleFan(s, W, [at(B[i], g, 1), at(B[i + 1], g, 1), at(T[i + 1], g, -1), at(T[i], g, -1)], d, k, d > 0.08);
+    const f = s.mark(); pleRim(s, W, [...B, ...[...T].reverse()].filter((_, i) => i % 2 === 0 || i > 8).map(([p, q]) => [U(p), Y(q)]), 0, 0.0755, rim);
+    // (Its words run up its longer arm.)
+    for (const [k, l, m, n] of [[0, 0.04, 0.17, 0.9], [1, -0.15, -0.06, 0.74]]) pleFan(s, W, [[U(0.5), Y(0.36 + l)], [U(n), Y(0.36 + l + (n - 0.5) * 1.02)], [U(n), Y(0.36 + m + (n - 0.5) * 1.02)], [U(0.5), Y(0.36 + m)]], 0.104, paints[k], true);
+    s.fineFrom(f);
+  } else {
+    const O = (g: number): [number, number][] => kind === 1 ? [[a + g * 2, ym], [a + h * 0.62 + g * 0.5, y0 + g], [e - h * 0.62 - g * 0.5, y0 + g], [e - g * 2, ym], [e - h * 0.62 - g * 0.5, y1 - g], [a + h * 0.62 + g * 0.5, y1 - g]]
+      : [[0.05, 0.06], [0.95, 0.06], [1, 0.3], [0.97, 0.56], [0.86, 0.64], [0.72, 0.8], [0.55, 0.8], [0.43, 0.96], [0.2, 1], [0.08, 0.72], [0, 0.42]].map(([p, q]): [number, number] => { const x = U(p), y = Y(q), k = Math.hypot(x - U(0.5), y - Y(0.45)); return [x - (x - U(0.5)) / k * g * 1.3, y - (y - Y(0.45)) / k * g * 1.3]; });
+    if (kind === 1) { em = (a + e) / 2; wu = 0; we = 0; } else { em = U(0.24); wu = U(0.42); we = U(0.92); wy = Y(0.4); }
+    pleFan(s, W, O(0), 0.076, rim); pleFan(s, W, O(h * 0.06), 0.092, c, true);
+    const f = s.mark(); pleRim(s, W, O(0), 0, 0.0755, rim); s.fineFrom(f);
+  }
+  const f = s.mark(); pleEmblem(s, W, em, Y(kind === 0 ? 0.37 : 0.5), h * (kind === 0 ? 0.62 : 0.74), 0.106, v % PLE_SIGNS, paints);
+  for (const [p, q] of kind === 1 ? [[a + h * 0.62, em - h * 0.5], [em + h * 0.5, e - h * 0.62]] : [[wu, we]]) if (q - p > 0.3) { pleRect(s, W, p, wy - h * 0.02, q, wy + h * 0.15, 0.104, paints[0], true); pleRect(s, W, p, wy - h * 0.2, p + (q - p) * 0.66, wy - h * 0.1, 0.104, paints[1], true); }
+  s.fineFrom(f);
+};
+// A sign that hangs from a rod over the pavement, its emblem on both sides: a round board in a starburst, an arrow that bends back
+// to the shop, or a speech bubble.
+const pleHanger: PleHung = (s, w, a, _e, y0, y1, o, v) => {
+  const x = w / 2 - a + 0.0173, h = y1 - y0, c = pleBoardOf(v), paints = pleOn(c), zm = -o - 0.2 - h * 0.5, kind = Math.floor(v / 5) % 3, ym = y0 + h / 2, rim = c === PLE.cream ? PLE.red : PLE.yel, t = 0.03;
+  for (const k of [-1, 1]) {
+    const W: PleWall = { L: h, at: (u, y, d) => [x + k * (t + d), y, zm - k * u], n: [k, 0, 0] }, q = -k;   // (q: which way along it the shop is)
+    if (kind === 0) {
+      for (let i = 0; i < 8; i++) { const b = i * Math.PI / 4 + Math.PI / 8, r = h * 0.38, l = h * (i % 2 ? 0.5 : 0.56); pleFan(s, W, [[Math.cos(b - 0.36) * r, ym + Math.sin(b - 0.36) * r], [Math.cos(b) * l, ym + Math.sin(b) * l * 0.95], [Math.cos(b + 0.36) * r, ym + Math.sin(b + 0.36) * r]], 0, rim === c ? PLE.cream : rim, true); }
+      pleDisc(s, W, 0, ym, h * 0.4, h * 0.4, 0.004, c, true, 8);
+    } else if (kind === 1) { pleRect(s, W, -h * 0.42, y0 + h * 0.3, h * 0.42, y1, 0, c, true); pleFan(s, W, [[-q * h * 0.42, y0 + h * 0.32], [q * h * 0.1, y0 + h * 0.32], [q * h * 0.36, y0]], 0.004, rim === c ? PLE.cream : rim, true); }
+    else { pleFan(s, W, [[-0.3, 0.24], [0.3, 0.24], [0.48, 0.42], [0.48, 0.82], [0.3, 1], [-0.3, 1], [-0.48, 0.82], [-0.48, 0.42]].map(([u, y]) => [u * h, y0 + y * h]), 0, c, true); pleFan(s, W, [[q * h * 0.05, y0 + h * 0.25], [q * h * 0.3, y0 + h * 0.25], [q * h * 0.42, y0]], 0, c, true); }
+    const f = s.mark(); pleEmblem(s, W, 0, kind === 0 ? ym : y0 + h * (kind === 1 ? 0.66 : 0.62), h * (kind === 0 ? 0.52 : 0.58), 0.012, v % PLE_SIGNS, paints); s.fineFrom(f);
+  }
+  const f = s.mark(); s.boxFaces(43, x, y1 + 0.05, (zm - h * 0.5 - o) / 2, 0.06, 0.06, h * 0.5 - o - zm, PLE.chrome); s.fineFrom(f);
+};
+// A lamp by a door: a globe on a chrome arm, or a bright cone on a plate that throws its light down.
+const pleDoorLamp: PleHung = (s, w, a, _e, y0, _y1, o, v) => {
+  const x = w / 2 - a, z = -o - 0.24, f = s.mark();
+  if ((v + Math.round(a * 10)) % 2) { s.boxFaces(63, x, y0 - 0.18, z / 2 - o / 2, 0.05, 0.05, -z - o, PLE.chrome); pleGlow(s, () => s.lathe("pleGlobe", [[0, 0], [0.8, 0.2], [1, 0.5], [0.8, 0.8], [0, 1]], x, y0 - 0.17, z, 0.17, 0.34, 0xffe6b4, 6), -2); }
+  else { s.boxFaces(63, x, y0 + 0.12, z / 2 - o / 2, 0.05, 0.05, -z - o, PLE.chrome); s.lathe("pleShade", [[1, 0], [0.24, 0.8], [0, 1]], x, y0 - 0.1, z, 0.2, 0.36, [PLE.red, PLE.turq, PLE.yel][Math.round(a * 7) % 3], 7); pleGlow(s, () => s.lathe("pleBulb", [[0, 0], [0.9, 0.35], [0.7, 1]], x, y0 - 0.2, z, 0.12, 0.16, 0xffe6b4, 6), -2); }
+  s.fineFrom(f);
+};
+const PLE_HUNG: readonly (PleHung | null)[] = [null, pleWallSign, pleHanger, pleDoorLamp];
+
 // ---- recipes ---------------------------------------------------------------------------------------
 const PLE_WORDS = ["MALTS", "EATS", "SODA", "TOYS", "PIES", "HATS", "SHOES", "DRUGS", "CAFE", "BOWL", "RADIO", "DANCE"];
 const PLE_DRAWS: CityDress["draws"] = {
-  pleSide(r, _g, s, rnd) { const h = r.w as number / 2, top = r.top as number; pleShop(r, s, rnd, { x0: -h, x1: h, z0: 0, z1: 1, top, high: top, front: 2 }); },
+  pleFront(r, _g, s) { const w = r.w as number, P = r.p as number[]; for (let i = 0; i < P.length; i += 7) { const [k, a, e, y0, y1, o, v] = P.slice(i, i + 7); PLE_HUNG[k]?.(s, w, a, e, CURB_H + y0 + 0.013, CURB_H + y1 + 0.013, o + 0.02, v); } },
   // One of the town's pictures: in a shop's window, or giant on an oval (`bg`) on a works' wall.
   pleArt(r, _g, s) {
     const W = pleWall({ x0: -5, x1: 5, z0: 0, z1: 1, top: 0, high: 0, front: 2 }, 2), q = r.r as number, y = r.y as number;
-    if (r.bg !== undefined) pleDisc(s, W, 5, y, q * 1.6, q * 1.15, 0.03, r.bg as number, false, 14);
-    pleArt(s, W, r.what as number, 5, y, q, r.bg !== undefined ? 0.067 : 0.145, r.c as number);
+    if (r.bg !== undefined) pleDisc(s, W, 5, y, q * 1.6, q * 1.15, 0.07, r.bg as number, false, 14);   // (over the works' own pattern: pleWorks)
+    pleArt(s, W, r.what as number, 5, y, q, r.bg !== undefined ? 0.087 : 0.145, r.c as number);
   },
   pleRoof(r, _g, s) {
     const y = r.y as number, h = r.h as number;
@@ -339,18 +512,6 @@ const PLE_DRAWS: CityDress["draws"] = {
   pleRocket(_r, g) {
     g.cyl(0, CURB_H + 0.02, 0, 9, 0.06, 0xe6d3a0, 18);
   },
-  // The Rialto picture house's front, on a shop `w` wide: a canopy of lights over the pavement with
-  // tonight's picture on it, and its name up a tall sign. Its front wall is on z = 0.
-  pleMarquee(r, _g, s) {
-    const w = r.w as number, h = w / 2, L = DC.lamps;
-    overhead(-h, -2.5, h, -0.05); s.span(-h, 4.3, -2.4, h, 6.1, -0.06, PLE.red);
-    pleGlow(s, () => { s.span(-h + 0.3, 4.6, -2.48, h - 0.3, 5.8, -2.3, 0xfff6dc); s.box(0, 4.27, -1.25, w - 0.8, 0.08, 1.8, 0xffe2a0); });
-    for (const [word, x] of [["MOON", -2.0], ["PICNIC", 1.75]] as const) pleWord(s, -x, 4.78, -2.56, -1, 0, word, 0.85, 0.13, 0xb01828);
-    for (const y of [4.42, 5.98]) for (let i = 0; i < 15; i++) { L.aux.set(i % 3, NEON_CHASE, 3); L.box(-h + 0.2 + i * (w - 0.4) / 14, y, -2.5, 0.22, 0.22, 0.22, 0xffe2a0); } L.aux.set(0, 0, -1);
-    s.span(-0.3, 6.1, -2.1, 0.3, 17.2, -0.1, PLE.turq); for (const z of [-2.15, -0.05]) pleGlow(s, () => s.box(0, 11.6, z, 0.72, 11, 0.12, 0xff5a6a));
-    for (const k of [-1, 1]) [..."RIALTO"].forEach((c, i) => pleWord(s, k * 0.36, 15.2 - i * 1.65, -1.1, 0, -k, c, 1.3, 0.2, 0xfff2c8));
-    pleGiant(s, 3, 0, 16.6, -1.1, 4, Math.PI / 2);
-  },
 };
 
 // ---- what moves --------------------------------------------------------------------------------------
@@ -382,7 +543,8 @@ export const PLE_DRESS: CityDress = {
   draws: PLE_DRAWS,
   trim: {
     lotBuilding: pleLot,
-    shop: (r, _g, s, rnd, t) => pleShop(r, s, rnd, t),
+    dock: (r, _g, s, _rnd, t) => pleDock(r, s, t),
+    warehouse: (r, _g, s, _rnd, t) => pleWarehouse(r, s, t),
   },
   lamp: pleLamp,
   markReach: 600,
@@ -407,9 +569,9 @@ export const PLE_DRESS: CityDress = {
       { n: 3, reach: 320, draw: pleSaucer, pose(t, i, p) { fly(t, i, p, 33); p.yaw = t * 0.5; p.roll = Math.sin(t * 0.9 + i) * 0.12; p.pitch = Math.cos(t * 0.8 + i) * 0.1; } },
       { n: 4, reach: 130, draw: pleCarhop, pose(t, i, p) { const h = hops[i >> 1]; h.at(t * 1.7 + (i % 2) * h.length / 2, p); p.roll = Math.sin(t * 3) * 0.08; p.y = CURB_H; } },
       { n: 1, reach: 170, draw: (b) => pleGiant(b, 3, 0, 0, 0, 4.6), pose(t, _i, p) { p.x = -84; p.z = 151; p.y = 12; p.yaw = t * 0.78; } },
-      // The saucers' beams, and the searchlights of the drive-in and the Rialto.
+      // The saucers' beams, and the drive-in's searchlights.
       { n: 3, beam: true, reach: 320, draw: (b) => moverBeam(b, 33, 1.4, 8, 0x8affb0), pose(t, i, p) { fly(t, i, p, 32); p.yaw = 0; p.roll = Math.PI; } },
-      { n: 4, beam: true, draw: (b) => moverBeam(b, 190, 0.6, 10, 0xa09070), pose(t, i, p) { p.x = [356, 350, 462, 470][i]; p.z = [146, 168, -206, -206][i]; p.y = 3; p.yaw = t * (i % 2 ? 0.21 : -0.17) + i * 1.7; p.pitch = 0.5 + 0.16 * Math.sin(t * 0.3 + i); } },
+      { n: 2, beam: true, draw: (b) => moverBeam(b, 190, 0.6, 10, 0xa09070), pose(t, i, p) { p.x = i ? 350 : 356; p.z = i ? 168 : 146; p.y = 3; p.yaw = t * (i % 2 ? 0.21 : -0.17) + i * 1.7; p.pitch = 0.5 + 0.16 * Math.sin(t * 0.3 + i); } },
     ];
   },
 };

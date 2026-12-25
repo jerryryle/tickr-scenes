@@ -4,7 +4,9 @@ import { pick, range } from "./rng.ts";
 import { Batch } from "./geom.ts";
 import { PLACED, toTile } from "./placed.ts";
 import { place } from "./contents.ts";
+import type { Recipe } from "./contents.ts";
 import type { Quad } from "./geom.ts";
+import type { DoorWay } from "./doorway.ts";
 import { PAVE_ASPHALT, PAVE_CONCRETE } from "./paving.ts";
 import { BARE, SNOW } from "./climate.ts";
 import { SignAtlas } from "./signs.ts";
@@ -43,12 +45,18 @@ export function modernPave(g: Batch, tag: number) { if (!CT?.paving?.own) { cons
 // block's anchor side, its frontage `delta` further on; its other sides are inside the block.)
 // (`bx`, `bz`: the block whose doors are wanted; a tile draws others too, whose spots are not its.)
 export const DOOR_SPOTS: { out: number[] | null; bx: number; bz: number; map: ((side: number, a: number) => [number, number] | null) | null } = { out: null, bx: 0, bz: 0, map: null };
-export interface SpotLook { h?: number; half?: number; panel?: number; frame?: number; plain?: boolean; y?: number }
+export interface SpotLook { h?: number; half?: number; panel?: number; frame?: number; plain?: boolean; y?: number; look?: number; way?: DoorWay }
 export const doorSpot = (side: number, a: number, n: number, o: SpotLook = {}) => {
   if (!DOOR_SPOTS.out || DC.cx !== DOOR_SPOTS.bx || DC.cz !== DOOR_SPOTS.bz) return;
   if (DOOR_SPOTS.map) { const m = DOOR_SPOTS.map(side, a); if (!m) return; [side, a] = m; }
-  DOOR_SPOTS.out?.push(side, a, n, o.h ?? 0, o.half ?? 0, o.panel ?? -1, o.frame ?? -1, o.plain ? 1 : 0, o.y ?? -1);
+  DOOR_SPOTS.out?.push(side, a, n, o.h ?? 0, o.half ?? 0, o.panel ?? -1, o.frame ?? -1, o.plain ? 1 : 0, o.y ?? -1, o.look ?? 0, ...(o.way ? [o.way.run, o.way.rise, o.way.land, o.way.tread, o.way.steps, o.way.half] : [0, 0, 0, 0, 0, 0]));
 };
+// A service door painted on a corner building's side wall, 1.2 m wide and 2.4 m high about t on the face P (a point t along it and e out from
+// it, in the tile): deliveries on that street use it, and the door they open covers the painted one.
+export function sideDoorSpot(P: (t: number, e: number) => readonly [number, number], t: number, panel: number, frame: number) {
+  const [x, z] = P(t, 0), [ox, oz] = P(t, 1), side = Math.abs(oz - z) > 0.5 ? (oz < z ? 0 : 1) : ox < x ? 2 : 3;
+  doorSpot(side, [x - 9, 69 - x, 69 - z, z - 9][side], [z - 18, 60 - z, x - 18, 60 - x][side], { h: 2.35, half: 0.52, panel, frame });
+}
 export const DOOR_HALF = 0.55, DOOR_H = 2.25, WIDE_DOOR_HALF = 1.2, WIDE_DOOR_H = 2.7;
 // These give the window on each leaf of a front door that has them: its middle's height over the sill
 // and its height, and on a one-leaf door its inset from the door's sides, on a two-leaf door its width.
@@ -63,6 +71,14 @@ export function frontRect(side: number, a0: number, a1: number, n0: number, n1: 
 export function fspan(b: Batch, side: number, a0: number, a1: number, y0: number, y1: number, n0: number, n1: number, color: number) {
   const r = frontRect(side, a0, a1, n0, n1);
   b.span(r.x0, y0, r.z0, r.x1, y1, r.z1, color);
+}
+
+// fspan with only the faces named in `faces`: F its front (towards the street), T its top, U its underside, L its end at a0,
+// R its end at a1. The rest are inside or against something.
+export function fpart(b: Batch, faces: string, side: number, a0: number, a1: number, y0: number, y1: number, n0: number, n1: number, color: number) {
+  const r = frontRect(side, a0, a1, n0, n1), [px, pz] = frontPt(side, 0, 0), bit = (a: number, n: number) => { const [x, z] = frontPt(side, a, n), dx = x - px, dz = z - pz; return dx > 0.5 ? 1 : dx < -0.5 ? 2 : dz > 0.5 ? 16 : 32; };
+  const mask = (faces.includes("F") ? bit(0, -1) : 0) | (faces.includes("T") ? 4 : 0) | (faces.includes("U") ? 8 : 0) | (faces.includes("L") ? bit(-1, 0) : 0) | (faces.includes("R") ? bit(1, 0) : 0);
+  b.boxFaces(mask, (r.x0 + r.x1) / 2, (y0 + y1) / 2, (r.z0 + r.z1) / 2, r.x1 - r.x0, y1 - y0, r.z1 - r.z0, color);
 }
 
 // parkedTrailer draws a semi-trailer standing unhitched (a warehouse's yard, districts.ts; a deep
@@ -81,6 +97,7 @@ export function parkedTrailer(s: Batch, span: TrailerSpan, at: (a: number, n: nu
   sp(-1.25, 1.25, 1.27, 3.92, 0, len, col);   // (This is the van body.)
   sp(-1.27, 1.27, 3.92, 4.08, 0, len, shade(col, 0.82));   // (This is its roof rim.)
   sp(-1.27, 1.27, 1.12, 1.27, 0, len, 0x45484c);   // (This is its bottom rail.)
+  let m0 = s.mark();   // (From far off only the body, its rims and the wheels are drawn: Batch.fineFrom.)
   for (let k = 0.9; k < len - 0.4; k += 1.2) for (const e of [-1, 1]) sp(e * 1.25, e * 1.28, 1.27, 3.92, k - 0.05, k + 0.05, shade(col, 0.9));
   for (const e of [-1, 1]) for (const [k0, k1] of [[-0.04, 0.12], [len - 0.12, len + 0.03]]) sp(e * 1.13, e * 1.29, 1.1, 4.1, k0, k1, POST);   // (They reach a little past the rails' top and foot: shared planes flicker.)
   for (const o of [-0.9, 0, 0.9]) sp(o - 0.06, o + 0.06, 3.8, 3.9, len + 0.03, len + 0.07, AMBER);
@@ -88,6 +105,7 @@ export function parkedTrailer(s: Batch, span: TrailerSpan, at: (a: number, n: nu
   for (const o of [-0.5, 0.5]) sp(o - 0.08, o + 0.08, 0.95, 1.12, 0.2, len - 0.4, DARK);   // (These are the chassis rails.)
   sp(-1.2, 1.2, 1.0, 1.12, len - 1.2, len, DARK);   // (This is the kingpin plate.)
   sp(-0.55, 0.55, 0.85, 1.12, 0.8, 3.6, DARK);   // (This is the slider.)
+  s.fineFrom(m0);
   for (const k of [1.6, 2.85]) {
     for (const e of [-1, 1]) {
       const [wx, wz] = at(a + e * 0.93, n(k)), [hx, hz] = at(a + e * 1.215, n(k));
@@ -95,6 +113,7 @@ export function parkedTrailer(s: Batch, span: TrailerSpan, at: (a: number, n: nu
       s.cyl(hx, y0 + 0.5, hz, 0.24, 0.02, 0xa0a4a8, 6, aAlongX ? 0 : Math.PI / 2, aAlongX ? Math.PI / 2 : 0);
     }
   }
+  m0 = s.mark();
   for (const e of [-1, 1]) sp(e * 0.66, e * 1.2, 0.2, 0.95, 0.96, 1.0, 0x151515);   // (These are the mud flaps.)
   sp(-1.15, 1.15, 0.45, 0.62, 0.05, 0.2, DARK);   // (This is the rear bumper with its two stays.)
   for (const o of [-0.7, 0.7]) sp(o - 0.05, o + 0.05, 0.62, 1.12, 0.22, 0.32, DARK);
@@ -102,6 +121,7 @@ export function parkedTrailer(s: Batch, span: TrailerSpan, at: (a: number, n: nu
   for (const e of [-1, 1]) { sp(e * 0.9 - 0.08, e * 0.9 + 0.08, 0.12, 1.12, g - 0.08, g + 0.08, STEEL); sp(e * 0.9 - 0.16, e * 0.9 + 0.16, 0, 0.12, g - 0.16, g + 0.16, 0x3a3c40); }
   sp(-0.9, 0.9, 0.55, 0.65, g - 0.03, g + 0.03, STEEL);
   sp(1.0, 1.12, 0.82, 0.92, g - 0.02, g + 0.28, STEEL);   // (This is its crank.)
+  s.fineFrom(m0);
 }
 // A sign quad on side `side` at frontage (a, n), facing (dx, dz) in chunk axes.
 export function signQuad(quads: Quad[], uv: ReturnType<SignAtlas["uv"]>, side: number, a: number, n: number, y: number, w: number, h: number, dx: number, dz: number) {
@@ -286,8 +306,15 @@ export const standBox = (L: StandLayout) => L.stand !== "container" ? { a0: 23.2
 // sign (no tree under it), in frontage `a` of block (bx, bz)'s side `side`.
 // `clear`: a stretch kept free of street trees and lights; `free`: of the bins and hydrants too
 // (where the truck's crew walks to a stand's counter).
-export interface Frontage { side: number; drive: [number, number] | null; sign: number | null; clear?: [number, number]; free?: boolean }
+export interface Frontage { side: number; drive: [number, number] | null; sign: number | null; clear?: [number, number]; free?: boolean; door?: [number, number] }   // (`door`: the width of its facility's own door)
 export const BLADE_A = 31.5;
+// Where each of a block's four blade signs hangs along its own side: where the city file puts it
+// (its bladeSigns recipe's `along`, set by tools/clearsigns.ts), or BLADE_A. It is null on a side the
+// file hangs none on (false there), as one whose whole front stands under a canopy.
+export function bladeAlong(r: Recipe | undefined, side: number): number | null {
+  const a = (r?.along as (number | null | false)[] | undefined)?.[side];
+  return a === false ? null : a ?? BLADE_A;
+}
 // The block side whose frontage ends at the corner where side i's begins. A dock's bay is near
 // that corner, and the side view of a truck working there looks back across it, so that side
 // keeps most of its length free of street trees and lights.
@@ -311,18 +338,19 @@ export function streetFrontage(plan: CityPlan, bx: number, bz: number, side: num
     const [d0, d1] = interchangeDrive(plan), drive: [number, number] = [d0 - off, d1 - off];
     return { side, drive: along && drive[1] > 0 && drive[0] < G.faceLen(f) ? drive : null, sign: null };
   }
-  if (L.kind === "kerb" && hasSign(facilityAt(plan, bx, bz))) return { side, drive: null, sign: BLADE_A };
+  const blade = bladeAlong(plan.contents?.blocks.get(blk.id)?.find((r) => r.k === "bladeSigns"), side);
+  if (L.kind === "kerb" && hasSign(facilityAt(plan, bx, bz))) return { side, drive: null, sign: blade };
   // (On the stand's own side, its sign moves along with it, as its clear stretch does: else, on an
   // anchored block, the post could stand in the stand's way.)
-  if (L.kind === "stand") { const b = standBox(L); return { side, drive: null, sign: L.side === side ? BLADE_A + dl : BLADE_A, clear: L.side === side ? mv([b.a0 - 1, b.a1 + 0.5]) : undefined, free: L.side === side }; }
+  if (L.kind === "stand") { const b = standBox(L); return { side, drive: null, sign: L.side === side && blade !== null ? blade + dl : blade, clear: L.side === side ? mv([b.a0 - 1, b.a1 + 0.5]) : undefined, free: L.side === side }; }
   return { side, drive: null, sign: null };
 }
 // Where a block side's blade sign hangs (its frontage a), or null: as buildStreet draws it.
 export function bladeSignA(plan: CityPlan, bx: number, bz: number, side: number): number | null { return streetFrontage(plan, bx, bz, side).sign; }
 
-// A double-sided blade sign over the sidewalk, hung from a post at the back of it.
-export function bladeSign(s: Batch, side: number, quads: Quad[], uv: ReturnType<SignAtlas["uv"]>) {
-  const a = BLADE_A, d = FRONT_NODE[side][2], [fx, fz] = FWD[d];
+// A double-sided blade sign over the sidewalk at `a` along side `side`, hung from a post at the back of it.
+export function bladeSign(s: Batch, side: number, a: number, quads: Quad[], uv: ReturnType<SignAtlas["uv"]>) {
+  const d = FRONT_NODE[side][2], [fx, fz] = FWD[d];
   const y0 = CURB_H + 4.15, y1 = y0 + 0.4;
   fspan(s, side, a - 0.07, a + 0.07, CURB_H, y1 + 0.25, -0.32, -0.18, C.pole);
   { const [px, pz] = frontPt(side, a, -0.25); pavementObstacle(px, pz, 0.12); }

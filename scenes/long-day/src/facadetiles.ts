@@ -13,11 +13,11 @@ export const MURAL_W = 512, MURAL_H = 160, MURAL_COLS = 2, MURAL_BASE = 256;
 export const MURAL_LAMPS = 3;
 export const MURALS = ["canalHeron", "pourer", "koi", "lockKeeper", "nightBarge", "bloom", "skyline",
   "blastFurnace", "highSteel", "rollingMill", "oreTrain", "scrapCrane", "nightShift", "millPortrait", "trussBridge"] as const;
-// Under the murals each city with a dressing of its own has a cell of PANEL_W by PANEL_H pixels for
-// its signs and billboards (src_world/art/panels.ts), PANEL_COLS to a row, in PANEL_CITIES' order. A
-// cell is one picture, or four frames of half its width and height: 0 and 1 along the top, 2 and 3
-// along the bottom. The atlas is full with it: PANEL_ROWS rows bring it to 4096 pixels, the largest
-// texture every board takes.
+// Under the murals each city of PANEL_CITIES, which are in OWN_CITIES' order (citylooks.ts), has a
+// cell of PANEL_W by PANEL_H pixels for its signs and billboards (src_world/art/panels.ts), PANEL_COLS
+// to a row. A cell is one picture, or four frames of half its width and height: 0 and 1 along the top,
+// 2 and 3 along the bottom. The atlas is full with it: PANEL_ROWS rows bring it to 4096 pixels, the
+// largest texture every board takes. Sun Mesa has a dressing and no cell, since all its signs are neon.
 export const PANEL_W = 256, PANEL_H = 152, PANEL_COLS = 4, PANEL_ROWS = 5, PANEL_BASE = 512;
 export const PANEL_TOP = FACADE_TILE_ROWS * FACADE_TILE + Math.ceil(MURALS.length / MURAL_COLS) * MURAL_H;   // px from the atlas's top
 export const PANEL_CITIES = [
@@ -90,4 +90,27 @@ export const PAINTED_DOORS: Partial<Record<number, readonly [number, number, num
   [FACADE.STOREFRONT]: [96, 124, 34], [FACADE.DOOR]: [40, 88, 20], [FACADE.LOBBY]: [40, 88, 76],
   [FACADE.WHIMSY_SHOP]: [98, 122, 37], [FACADE.WHIMSY_DOOR]: [44, 84, 24],
   [FACADE.VICT_SHOP]: [98, 122, 30], [FACADE.VICT_DOOR]: [42, 86, 38],
+};
+// The windows in which a blind or curtains may hang, by kind and then by variant: how many of them stand side by side in the
+// tile, the top and the foot of their glass (pixels from the tile's top), and half the glass's width when one window stands in
+// the middle of its share of the tile (0: it has blinds alone). The shader gives each its own (facade.ts), so no two rooms need
+// match. A shop's window (n is 0) has goods set out in it instead: the numbers are then the shelf they stand on and the left and
+// the right of the glass. A kind that is not here has none.
+type FaPanes = readonly [n: number, top: number, foot: number, half: number];
+export const FACADE_PANES: Partial<Record<number, readonly [FaPanes, FaPanes, FaPanes, FaPanes]>> = {
+  [FACADE.OFFICE]: [[2, 10, 94, 0], [2, 10, 94, 0], [3, 10, 94, 0], [2, 10, 102, 0]],
+  [FACADE.PUNCHED]: [[1, 26, 90, 24], [1, 18, 96, 18], [2, 30, 86, 0], [1, 24, 88, 28]],
+  [FACADE.DECO]: [[1, 10, 94, 16], [1, 10, 94, 16], [2, 10, 94, 0], [1, 10, 94, 16]],
+  [FACADE.RESIDENTIAL]: [[1, 24, 84, 20], [1, 24, 84, 20], [1, 24, 84, 20], [1, 24, 84, 20]],
+  [FACADE.BRICK]: [[1, 30, 92, 22], [1, 34, 92, 22], [2, 30, 90, 0], [1, 26, 92, 22]],
+  [FACADE.BRUTALIST]: [[1, 50, 74, 0], [2, 18, 100, 0], [1, 50, 74, 0], [2, 18, 100, 0]],
+  [FACADE.CURTAIN]: [[2, 1, 100, 0], [2, 1, 100, 0], [3, 1, 100, 0], [2, 1, 100, 0]],
+  [FACADE.APARTMENT]: [[2, 20, 84, 0], [2, 20, 84, 0], [2, 20, 84, 0], [2, 20, 84, 0]],
+  [FACADE.SIDING]: [[1, 28, 80, 18], [1, 26, 78, 28], [1, 22, 88, 16], [2, 30, 74, 0]],
+  [FACADE.RIBBON]: [[2, 40, 80, 0], [2, 30, 86, 0], [2, 36, 82, 0], [4, 44, 74, 0]],
+  [FACADE.STOREFRONT]: [[0, 107, 8, 86], [0, 107, 8, 86], [0, 107, 8, 86], [0, 107, 8, 86]],
+  [FACADE.VICT_SHOP]: [[0, 102, 10, 90], [0, 102, 10, 90], [0, 102, 10, 90], [0, 102, 10, 90]],
+  [FACADE.VICT_SHOPWIN]: [[0, 102, 10, 118], [0, 102, 10, 118], [0, 102, 10, 118], [0, 102, 10, 118]],
+  [FACADE.VICT_SASH]: [[1, 24, 98, 20], [1, 24, 98, 20], [1, 26, 98, 20], [1, 24, 94, 20]],
+  [FACADE.VICT_GRAND]: [[1, 28, 102, 20], [1, 28, 102, 20], [1, 16, 104, 20], [1, 28, 102, 20]],
 };

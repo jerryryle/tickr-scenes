@@ -25,7 +25,8 @@ export const NHC_LOOK: CityLook = {
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
 // name starts with "nhc" and then a capital. `v` picks colours and pictures.
 export const NHC_FIELDS: Record<string, string[]> = {
-  nhcFront: ["rect", "top", "f", "b", "v"],   // what a grid block's building wears: `f` lists its sides on a street, `b` the blade signs' posts as [side, u] two by two
+  nhcSign: ["w", "p"],          // what hangs on one front `w` wide, its middle at the frame's origin: seven numbers for each piece (new-harbor-city-dress.ts nhcSign)
+  nhcMural: ["y", "w", "v"],    // a picture on a side wall over a lower roof, as nhcPic
   nhcPic: ["y", "w", "v"],      // a picture on a wall, `w` m wide, its foot at `y`
   nhcRoof: ["side"],            // the planting on a garage's parapets
   nhcArch: ["half", "v"],       // a planted arch across a street, its feet `half` either side of the middle

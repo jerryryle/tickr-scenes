@@ -3,9 +3,12 @@
 // (The kit comes first: it loads the cities' dressings in the order the scene does.)
 import { dresser } from "./kit.ts";
 import type { Place } from "./kit.ts";
-import { kerbDoors } from "../../src/city.ts";
-import { BAY } from "../../src/facade.ts";
 import { SCL_CHURCH, SCL_MILLS } from "../../src/city-coastal/seacliff-dress.ts";
+import { SCL_BELLS } from "../../src/city-coastal/seacliff-look.ts";
+import { BLOCK } from "../../src/grid.ts";
+import { WHL_KINDS } from "../../src/streetwhitehill.ts";
+import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
+import { hillDesigns } from "./hillhouses.ts";
 import type { Recipe } from "../../src/contents.ts";
 import type { DockLayout } from "../../src/facilities.ts";
 import { frameApply } from "../../src/placed.ts";
@@ -13,6 +16,10 @@ import { frontPt } from "../../src/shapes.ts";
 
 // (Its stock is the hill town tools/cliffdraft.ts drafted; DRESS_STOCK holds the flat town before it.)
 const D = await dresser("coastal-seacliff", { stock: "222baeb" }), G = D.G;
+// The buildings of the streets' history go up first. make streets ARGS=coastal-seacliff comes after this: it puts up the same ones and hangs their signs.
+for (const b of D.blocks) if (streetBlock(D.plan, b.b, b.recipes)) b.recipes = [...b.recipes.filter((r) => !hyClears(D.plan, b.b, r)), ...historyOf(D.plan, b.b).map((r) => ({ at: [Math.floor(b.x / BLOCK) * BLOCK, Math.floor(b.z / BLOCK) * BLOCK, 0] as [number, number, number], ...r }))];
+hillDesigns(D, WHL_KINDS, [0xfffaf0, 0xf6ecd8, 0xf8f4ea, 0xf0dcb8, 0xe8c8a8, 0xb8d0dc, 0xf4e4c4, 0xfffaf0], [0xc8764a, 0xb8663f, 0xd8a878, 0x3f7fae, 0xf4eee0, 0xa85a3c, 0x8a9a94]);
+D.rebuilt();
 // (The garages' chunks at these two tiles are the city's heaviest, so nothing is added to them.)
 const garage = (x: number, z: number) => ["2,-12", "-2,10"].includes(`${Math.floor(x / 60)},${Math.floor(z / 60)}`), fits = D.fits.bind(D);
 D.fits = (x, z) => !garage(x, z) && fits(x, z);
@@ -25,14 +32,7 @@ const cm = (v: number) => Math.round(v * 100) / 100;
 // Each stands on open ground that the truck's drives look at from 38 to 125 m off, where it reads at the
 // board's size. The sites are those that together are seen for longest over the dresser's visits (D.use),
 // most first, clear of doors, driveways, car parks, docks and the crews' work areas.
-const TOWERS = ([
-  [-410, -600], [-350, 555], [-200, -65], [-405, 545], [-200, -515], [-545, 510], [-230, 250], [-200, 400],
-  [-340, 450], [-345, -500], [-200, -195], [-600, -20], [-445, -510], [695, -75], [-415, 450], [-200, -340],
-  [-455, 40], [-235, 555], [-100, -515], [-605, 85], [-555, -595], [-145, 245], [-350, -605], [-310, 315],
-  [-610, 510], [-100, -310], [-100, 335], [-495, -75], [-165, -685], [115, -555], [-450, 255],
-  [-310, -430], [-295, -35], [-230, 190], [705, 224], [705, -249], [-200, -435], [-565, -510],
-  [-340, -305], [-300, 550], [-240, 40], [655, 610],
-] as [number, number][]).filter(([x, z]) => D.fits(x, z));
+const TOWERS = SCL_BELLS.filter(([x, z]) => D.fits(x, z));
 TOWERS.forEach(([x, z], i) => D.addToStreet(null, "sclTower", [x, z, 0], { c: i }));
 
 // ---- over the streets -----------------------------------------------------------------------------
@@ -49,20 +49,8 @@ D.busiest(260).forEach(([st], i) => {
   if (st.name === "Valley Ave") for (const u of gate ? (st.len > 92 ? [0.22] : []) : st.len > 92 ? [0.3, 0.7] : [0.5]) { const q = span(st.id, st.len * u, { r: 0.15, reach: 12 }); if (q) D.addToStreet(st.id, "sclString", q.at, { half: cm(q.half), kind: (i + (u > 0.5 ? 1 : 0)) % 2 }); }
 });
 
-// ---- before the houses ----------------------------------------------------------------------------
-// A garden wall before each house but the ones that take deliveries, whose crews need the whole front.
 const near = new Set(D.busiest(420).map(([st]) => st.id));
 let c = 0;
-for (const b of D.blocks) {
-  if (!b.b.inCity || b.b.water) continue;
-  const doors = kerbDoors(D.plan, b.b.kx, b.b.kz).filter((d) => !!d) as { x: number; z: number }[];
-  for (const r of [...b.recipes]) {
-    if (r.k !== "lotBuilding" || r.use !== "house" || (r.side as number) < 0) continue;
-    const [x0, z0, x1] = r.rect as number[], [ox, oz, rot] = r.at!, [x, z] = frameApply({ ox, oz, rot }, (x0 + x1) / 2, 0.5), f = b.b.sides[r.side as number];
-    if (z0 < 2.2 || x1 - x0 < 4.5 || !near.has(f >> 1) || !D.fits(x, z) || garage(ox, oz) || doors.some((d) => Math.hypot(d.x - x, d.z - z) < 9 + (x1 - x0) / 2) || TOWERS.some((q) => Math.hypot(q[0] - x, q[1] - z) < 5 + (x1 - x0) / 2)) continue;
-    D.addToBlock(b.id, "sclYard", r.at as Place, { side: r.side, rect: r.rect, c: Math.floor(D.rand(x, z) * 420) });
-  }
-}
 
 // ---- on the pavements -----------------------------------------------------------------------------
 // Boats stand only within 100 m of the cliff, where the ground is level under the whole keel.
@@ -70,21 +58,15 @@ for (const b of D.blocks) {
 const shoreAt = (z: number) => Math.min(...[-40, -20, 0, 20, 40].map((d) => { let w = -700; while (w < 0 && !D.onLand(w, z + d)) w += 5; return w; }));
 const ashore = (x: number, z: number) => x - shoreAt(z) < 100;
 const level = (x: number, z: number, rot: number) => { const h = (t: number) => D.plan.ground.at(x + Math.cos(rot) * t, z - Math.sin(rot) * t); return Math.max(...[-1.6, -0.8, 0.8, 1.6].map((t) => Math.abs(h(t) - h(0)))) < 0.08; };
-// A third of the shops are cafés, with a table or two before them: an even `ground` gives one its painted arches
-// (sclShop). Pots stand before houses and shops, and not on a block that has works, a dock, a shed or containers.
+// A shopping street has a table or two on its pavements. Pots stand elsewhere, and not on a block that has works, a dock, a shed or containers.
 const heavy = (r: Recipe) => ["dock", "shed", "containers"].includes(r.k) || (r.k === "lotBuilding" && r.use === "works");
-const cafeAt = (b: (typeof D.blocks)[number], f: number, x: number, z: number) => b.recipes.find((r) => {
-  if (r.k !== "lotBuilding" || r.use !== "shop" || !r.at || b.b.sides[r.side as number] !== f) return false;
-  const [ox, oz, h] = r.at, u = (x - ox) * Math.cos(h) - (z - oz) * Math.sin(h), [x0, z0, x1] = r.rect as number[];
-  return u > x0 + 1 && u < x1 - 1 && D.rand(ox + x0, oz + z0, 5) < 0.34;
-});
 for (const b of D.blocks) if (b.b.inCity && !b.b.water) for (const f of D.faces(b.id)) {
   const st = G.streets[f >> 1];
   if (!near.has(st.id)) continue;
-  const shops = b.recipes.some((r) => r.k === "lotBuilding" && r.use === "shop" && b.b.sides[r.side as number] === f), foot = Math.abs(b.z) > 430;
+  const shops = b.district === "commercial" || b.district === "downtown", foot = Math.abs(b.z) > 430;
   const put = (k: string, l: [number, number, number, number][]) => { for (const [x, z, rot] of l) D.addToStreet(st.id, k, [x, z, rot], { c: c++ % 20 }); };
   if (foot && !shops) put("sclBoat", D.kerbSpots(f, { r: 1.45, max: 1, out: 1.5 }).filter(([x, z, rot]) => ashore(x, z) && level(x, z, rot)));
-  if (shops) put("sclCafe", D.kerbSpots(f, { r: 1, every: 7, max: 12, out: 1.2 }).filter(([x, z]) => { const r = cafeAt(b, f, x, z); if (r) r.ground = 2; return !!r; }));
+  if (shops) put("sclCafe", D.kerbSpots(f, { r: 1, every: 9, max: 6, out: 1.2 }).filter(([x, z]) => D.rand(x, z, 5) < 0.3));
   if (!b.recipes.some(heavy)) put("sclPots", D.kerbSpots(f, { r: 0.6, every: 30, max: shops ? 2 : 1, out: 0.75 }));
 }
 // The docks with a painted sea are far enough apart that no view holds two.
@@ -119,14 +101,6 @@ D.edit((r, w) => {
   const [ox, oz, rot] = r.at!, [x, z] = frameApply({ ox, oz, rot }, r.x as number, r.z as number);
   return !boxes.some(([a, b, h, x0, z0, x1, z1, tall]) => { const c = Math.cos(h), s = Math.sin(h), u = (x - a) * c - (z - b) * s, v = (x - a) * s + (z - b) * c; return Math.hypot(Math.max(x0 - u, 0, u - x1), Math.max(z0 - v, 0, v - z1)) < (tall ? r.r as number : 0.25); });
 });
-// A shop whose arcade a double delivery door opens in has a wider pier there (sclShop): it is marked by an odd `ground`.
-for (const b of D.blocks) if (b.b.inCity && !b.b.water) {
-  const doors = kerbDoors(D.plan, b.b.kx, b.b.kz).filter((d) => d?.wide) as { x: number; z: number }[];
-  for (const r of b.recipes) if (r.k === "lotBuilding" && r.use === "shop" && r.at) {
-    const [x0, z0, x1] = r.rect as number[], [ox, oz, rot] = r.at, n = Math.max(1, Math.round((x1 - x0) / BAY)), [x, z] = frameApply({ ox, oz, rot }, x0 + (x1 - x0) * (n > 1 ? Math.round(n / 2) / n : 0.5), z0);
-    if (doors.some((d) => Math.hypot(d.x - x, d.z - z) < 1.5)) r.ground = (r.ground as number || 0) + 1;
-  }
-}
 
 // ---- the rim ---------------------------------------------------------------------------------------
 // The field side of the roads round the town: garden walls with lit gates, lavender and broom

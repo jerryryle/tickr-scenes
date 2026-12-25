@@ -6,10 +6,11 @@
 // shape, with at most one door a side.
 // And that no door the facades paint is left showing within a metre of one (DOOR_CLASHES).
 // The doors are worked out from the city's buildings, as the drafting tool does (its file's own
-// left out), and each must be where the file lists it.
+// left out), and each must be where the file lists it, with the same width, leaves and way in.
+// (Fizzlebury's file is older than its buildings' door widths, so only its doors' places are checked.)
 // Args (all optional): a catalogue city id (by default every catalogue city).
 import { kerbDoors } from "../src/city.ts";
-import { DOOR_CLASHES, doorsOf, trimmedOver } from "../tools/doorprobe.ts";
+import { DOOR_CLASHES, doorsOf, sameDoorKind, trimmedOver } from "../tools/doorprobe.ts";
 import { CityPlan, fileOf } from "../src/cityplan.ts";
 import { cityById } from "../src/visits.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
@@ -37,7 +38,7 @@ import { doorlessPark, facilityAt, holdsNoStop, siteLayout } from "../src/facili
         sides++;
         if (ds[side]) doored++; else bare.push(side);
         const fd = kerbDoors(filed, bx, bz)[side], d = ds[side];
-        if (!!fd !== !!d || (fd && d && (Math.abs(fd.a - d.a) > 0.02 || Math.abs(fd.n - d.n) > 0.02 || Math.abs(fd.x - d.x) > 0.03 || Math.abs(fd.z - d.z) > 0.03 || fd.panel !== d.panel || Math.abs(fd.h - d.h) > 0.02)))
+        if (!!fd !== !!d || (fd && d && (Math.abs(fd.a - d.a) > 0.02 || Math.abs(fd.n - d.n) > 0.02 || Math.abs(fd.x - d.x) > 0.03 || Math.abs(fd.z - d.z) > 0.03 || fd.panel !== d.panel || Math.abs(fd.h - d.h) > 0.02 || (F.id !== "whimsy-fizzlebury" && !sameDoorKind(fd, d)))))
           if (errs.length < 10) errs.push(`${F.id} block ${bx},${bz} side ${side}: the file's door is not where its buildings put one (${fd ? fd.a.toFixed(2) : "none"} against ${d ? d.a.toFixed(2) : "none"})`);
       }
       for (const side of trimmedOver(filed, bx, bz)) if (errs.length < 10) errs.push(`${F.id} block ${bx},${bz} side ${side}: the city's trim stands in front of the door`);

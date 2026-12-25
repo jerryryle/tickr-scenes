@@ -45,27 +45,13 @@ class FaPainter {
     this.g.fillStyle = col; this.g.fillRect(this.ox + x, this.oy + y, w, h);
   }
   // A pane of glass with a room behind it: the back wall darker below the sill line, a ceiling
-  // light's sheen near the top, and the sky's reflection as a diagonal streak.
-  pane(x: number, y: number, w: number, h: number, opts: { col?: string; dark?: string; light?: number; streak?: boolean; blind?: number; curtains?: string | null } = {}) {
+  // light's sheen near the top. Its blind, its curtains and the sky's reflection are the shader's, a
+  // room at a time, and so are a shop's goods (FACADE_PANES, facadetiles.ts): painted here, they would come back in every bay.
+  pane(x: number, y: number, w: number, h: number, opts: { col?: string; dark?: string; light?: number } = {}) {
     const col = opts.col ?? FA_GL, dark = opts.dark ?? FA_GL_DEEP, l = opts.light ?? 1;
     this.rect(x, y, w, h, col, FA_GLASS(l));
     this.rect(x, y + h * 0.62, w, h * 0.38, dark, FA_GLASS(l * 0.75));
     if (h > 18) this.rect(x + 1, y + 2, w - 2, 2, "#4d6a8a", FA_GLASS(Math.min(1, l * 1.15)));
-    if (opts.blind) {   // a roller blind part way down: light, glows softly
-      const bh = h * opts.blind;
-      this.rect(x, y, w, bh, "#d9d3c4", FA_GLASS(l * 0.55));
-      this.paint(x, y + bh - 2, w, 2, "#b8b2a2");
-    }
-    if (opts.curtains) {   // curtains drawn to either side
-      const cw = Math.max(2, Math.round(w * 0.18));
-      this.rect(x, y, cw, h, opts.curtains, FA_GLASS(l * 0.45)); this.rect(x + w - cw, y, cw, h, opts.curtains, FA_GLASS(l * 0.45));
-    }
-    if (opts.streak !== false && w > 10 && h > 10) {   // the sky in the glass
-      for (let i = 0; i < Math.min(w, h) * 0.7; i += 1) {
-        const px = x + w * 0.15 + i, py = y + h * 0.85 - i * (h / w) * 0.9;
-        if (px < x + w - 2 && py > y + 1) this.paint(px, py, 2, 1, "rgba(150,180,210,0.35)");
-      }
-    }
   }
   // A framed window: surround, pane, sill.
   window(x: number, y: number, w: number, h: number, opts: { frame?: string; surround?: number; sill?: boolean; mullion?: boolean; transom?: number; pane?: Parameters<FaPainter["pane"]>[4] } = {}) {
@@ -118,7 +104,7 @@ const faOffice: FaKind = (p, v, rnd) => {
   p.wall(0, 0, FA_S, FA_S, "#e6e6e2");
   p.paint(0, 0, FA_S, 1, "rgba(0,0,0,0.08)");
   const top = 10, h = v === 3 ? 92 : 84;
-  p.pane(6, top, FA_S - 12, h, { col: glass, dark: deep, blind: v === 1 ? 0.3 : v === 3 ? 0.18 : 0 });
+  p.pane(6, top, FA_S - 12, h, { col: glass, dark: deep });
   p.rect(6, top, FA_S - 12, 2, FA_FRAME_DARK, FA_TRIM); p.rect(6, top + h - 2, FA_S - 12, 2, FA_FRAME_DARK, FA_TRIM);
   const mull = v === 2 ? 3 : 2;
   for (let i = 1; i < mull; i++) p.rect(6 + ((FA_S - 12) * i) / mull - 1, top, 2, h, FA_FRAME_DARK, FA_TRIM);
@@ -129,8 +115,8 @@ const faOffice: FaKind = (p, v, rnd) => {
 const faPunched: FaKind = (p, v, rnd) => {
   p.wall(0, 0, FA_S, FA_S, FA_W0); p.speckle(rnd, 120);
   if (v === 0) p.window(40, 26, 48, 64, { transom: 18 });
-  else if (v === 1) p.window(46, 18, 36, 78, { mullion: false, transom: 24, pane: { curtains: "#c9b99a" } });
-  else if (v === 2) { p.window(22, 30, 34, 56, {}); p.window(72, 30, 34, 56, { pane: { blind: 0.45 } }); }
+  else if (v === 1) p.window(46, 18, 36, 78, { mullion: false, transom: 24 });
+  else if (v === 2) { p.window(22, 30, 34, 56, {}); p.window(72, 30, 34, 56, {}); }
   else {
     p.window(36, 24, 56, 64, { mullion: true });
     p.rect(42, 92, 22, 14, "#b9bcbf", FA_TRIM); p.paint(44, 94, 18, 2, "#8c9094"); p.paint(44, 99, 18, 2, "#8c9094");   // an A/C unit under the sill
@@ -159,7 +145,7 @@ const faDeco: FaKind = (p, v, rnd) => {
 const faResidential: FaKind = (p, v, rnd) => {
   p.wall(0, 0, FA_S, FA_S, FA_W0); p.speckle(rnd, 120);
   const sh = FA_SHUTTERS[v];
-  p.window(44, 24, 40, 60, { mullion: true, transom: 30, pane: { curtains: v % 2 ? "#e0d6c0" : null, blind: v === 2 ? 0.35 : 0 } });
+  p.window(44, 24, 40, 60, { mullion: true, transom: 30 });
   // shutters with louvres
   for (const x of [26, 90]) {
     p.rect(x, 20, 12, 68, sh, FA_TRIM);
@@ -171,7 +157,7 @@ const faResidential: FaKind = (p, v, rnd) => {
   }
 };
 
-const faStorefront: FaKind = (p, v, rnd) => {
+const faStorefront: FaKind = (p, v) => {
   const [aw, aw2] = FA_AWNINGS[v];
   p.wall(0, 0, FA_S, FA_S, "#e4e2dc");
   // fascia, awning, shop window, a door at one side
@@ -181,14 +167,10 @@ const faStorefront: FaKind = (p, v, rnd) => {
   p.paint(0, 29, FA_S, 2, "rgba(0,0,0,0.3)");
   const glassC = "#4a6a7a";
   p.rect(4, 34, 86, 82, FA_FRAME_DARK, FA_TRIM);
-  p.pane(7, 37, 80, 74, { col: glassC, dark: "#3b5664", streak: true, light: 0.65 });
-  // goods in the window: shelves of boxes or a mannequin, glowing with the shop
-  const goods = ["#c09a5a", "#d0d0c8", "#a04040", "#5a7a4a"];
-  if (v !== 2) for (let i = 0; i < 7; i++) p.rect(12 + i * 11, 88 - (rnd() * 10 | 0), 8, 18, goods[(i + v) % 4], FA_GLASS(0.8));
-  else { p.rect(30, 60, 10, 46, "#d8d0c0", FA_GLASS(0.8)); p.rect(56, 64, 10, 42, "#d8d0c0", FA_GLASS(0.8)); }
+  p.pane(7, 37, 80, 74, { col: glassC, dark: "#3b5664", light: 0.65 });
   // the door
   p.rect(96, 34, 28, 94, FA_FRAME_DARK, FA_TRIM);
-  p.pane(99, 38, 22, 86, { col: glassC, dark: "#3b5664", streak: false, light: 0.8 });
+  p.pane(99, 38, 22, 86, { col: glassC, dark: "#3b5664", light: 0.8 });
   p.rect(116, 78, 2, 12, "#c0c0c0", FA_TRIM);
   p.rect(0, 116, 92, 12, "#9c9a92", FA_TRIM);   // stall riser
 };
@@ -197,7 +179,7 @@ const faIndustrial: FaKind = (p, v, rnd) => {
   // Corrugated cladding: vertical ribs.
   p.wall(0, 0, FA_S, FA_S, "#e8e8e6");
   for (let x = 0; x < FA_S; x += 8) { p.paint(x, 0, 2, FA_S, "rgba(0,0,0,0.12)"); p.paint(x + 2, 0, 1, FA_S, "rgba(255,255,255,0.18)"); }
-  if (v === 0) { p.rect(0, 12, FA_S, 16, FA_FRAME_DARK, FA_TRIM); p.pane(0, 14, FA_S, 12, { col: FA_GL_DARK, dark: FA_GL_DARK, streak: false, light: 0.7 }); }
+  if (v === 0) { p.rect(0, 12, FA_S, 16, FA_FRAME_DARK, FA_TRIM); p.pane(0, 14, FA_S, 12, { col: FA_GL_DARK, dark: FA_GL_DARK, light: 0.7 }); }
   if (v === 1) for (let i = 0; i < 3; i++) { const x = 18 + i * 34; p.rect(x, 14, 24, 18, "#8a8e92", FA_TRIM); for (let y = 17; y < 31; y += 3) p.paint(x + 1, y, 22, 1, "#5a5e62"); }   // louvres
   if (v === 2) for (let i = 0; i < 14; i++) p.paint(rnd() * FA_S, 30 + rnd() * 60, 2, 20 + rnd() * 30, "rgba(130,70,30,0.12)");   // rust runs
   if (v === 3) { p.rect(0, 10, FA_S, 30, FA_FRAME_DARK, FA_TRIM); for (let x = 0; x < FA_S; x += 32) p.pane(x + 2, 12, 28, 26, { col: "#5a7080", dark: "#4b5f6c", light: 0.85 }); }   // clerestory
@@ -236,10 +218,10 @@ const faBrick: FaKind = (p, v, rnd) => {
   }
   if (v === 0) p.window(42, 30, 44, 62, { transom: 20 });
   if (v === 1) {   // arched lintel (stepped)
-    p.window(42, 34, 44, 58, { pane: { curtains: "#c0a888" } });
+    p.window(42, 34, 44, 58, {});
     for (let i = 0; i < 4; i++) p.rect(36 + i * 4, 30 - i * 3, 56 - i * 8, 3, "#b8a088", FA_TRIM);
   }
-  if (v === 2) { p.window(18, 30, 36, 60, {}); p.window(74, 30, 36, 60, { pane: { blind: 0.5 } }); }
+  if (v === 2) { p.window(18, 30, 36, 60, {}); p.window(74, 30, 36, 60, {}); }
   if (v === 3) {   // with a fire escape landing
     p.window(42, 26, 44, 66, { mullion: true });
     p.rect(0, 100, FA_S, 3, "#2a2a2a", FA_TRIM);
@@ -254,7 +236,7 @@ const faBrutalist: FaKind = (p, v, rnd) => {
   for (let y = 0; y < FA_S; y += 10) p.paint(0, y, FA_S, 1, "rgba(0,0,0,0.05)");
   if (v === 0 || v === 2) {
     p.rect(14, 46, 100, 30, "#55575a", FA_TRIM);
-    p.pane(18, 50, 92, 24, { col: FA_GL_DARK, dark: "#18222f", streak: v === 0, blind: v === 2 ? 0.4 : 0 });
+    p.pane(18, 50, 92, 24, { col: FA_GL_DARK, dark: "#18222f" });
     p.paint(14, 46, 100, 4, "rgba(0,0,0,0.35)");
   } else {
     // deep fins with tall slot windows
@@ -270,7 +252,7 @@ const faCurtain: FaKind = (p, v, rnd) => {
   const cols = v === 2 ? 3 : 2, rows = v === 1 ? 2 : 1;
   const cw = FA_S / cols, rh = FA_S / rows;
   for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++)
-    p.pane(c * cw + 1, r * rh + 1, cw - 2, rh - 2, { col: glass, dark: deep, streak: (c + r) % 2 === 0, blind: rnd() < 0.25 ? 0.2 + rnd() * 0.4 : 0 });
+    p.pane(c * cw + 1, r * rh + 1, cw - 2, rh - 2, { col: glass, dark: deep });
   p.rect(0, 100, FA_S, 4, FA_FRAME_DARK, FA_TRIM);   // the floor slab's edge, an opaque spandrel below
   p.rect(0, 104, FA_S, 24, deep, FA_TRIM);
   p.paint(0, 104, FA_S, 1, "rgba(255,255,255,0.15)");
@@ -279,8 +261,8 @@ const faCurtain: FaKind = (p, v, rnd) => {
 const faApartment: FaKind = (p, v, rnd) => {
   p.wall(0, 0, FA_S, FA_S, FA_W0); p.speckle(rnd, 120);
   // A balcony faDoor and window, a balcony across the bottom.
-  p.window(20, 18, 34, 92, { sill: false, surround: 3, pane: { curtains: v === 1 ? "#d8cbb0" : null } });
-  p.window(70, 22, 38, 48, { surround: 3, pane: { blind: v === 2 ? 0.4 : 0 } });
+  p.window(20, 18, 34, 92, { sill: false, surround: 3 });
+  p.window(70, 22, 38, 48, { surround: 3 });
   p.rect(6, 108, 116, 4, "#c4c2ba", FA_TRIM);   // slab
   if (v === 0 || v === 1) { p.rect(6, 84, 116, 2, "#2a2a2a", FA_TRIM); for (let x = 8; x < 122; x += 5) p.rect(x, 86, 1, 22, "#2a2a2a", FA_TRIM); }
   if (v === 2) { p.rect(6, 84, 116, 24, "#8aa0b0", FA_TRIM); p.paint(6, 84, 116, 2, "#5e6e7a"); }   // glass balustrade
@@ -294,8 +276,8 @@ const faSiding: FaKind = (p, v, rnd) => {
   for (let y = 0; y < FA_S; y += board) { p.paint(0, y + board - 2, FA_S, 2, "rgba(0,0,0,0.13)"); p.paint(0, y, FA_S, 1, "rgba(255,255,255,0.25)"); }
   p.speckle(rnd, 60);
   if (v === 0) p.window(46, 28, 36, 52, { transom: 26, frame: "#f6f6f2" });
-  if (v === 1) p.window(36, 26, 56, 52, { mullion: true, frame: "#f6f6f2", pane: { curtains: "#e6dcc6" } });
-  if (v === 2) p.window(48, 22, 32, 66, { frame: "#f6f6f2", pane: { blind: 0.3 } });
+  if (v === 1) p.window(36, 26, 56, 52, { mullion: true, frame: "#f6f6f2" });
+  if (v === 2) p.window(48, 22, 32, 66, { frame: "#f6f6f2" });
   if (v === 3) { p.window(28, 30, 28, 44, { frame: "#f6f6f2" }); p.window(72, 30, 28, 44, { frame: "#f6f6f2" }); }
 };
 
@@ -306,10 +288,10 @@ const faDoor: FaKind = (p, v, rnd) => {
   p.rect(40, 20, 48, 108, "#f6f6f2", FA_TRIM);
   p.rect(46, 26, 36, 102, col, FA_TRIM);
   // panels, or a glass light
-  if (v === 1 || v === 3) p.pane(54, 34, 20, 34, { col: FA_GL, light: 0.8, streak: false });
+  if (v === 1 || v === 3) p.pane(54, 34, 20, 34, { col: FA_GL, light: 0.8 });
   else { p.paint(52, 34, 10, 30, "rgba(0,0,0,0.15)"); p.paint(66, 34, 10, 30, "rgba(0,0,0,0.15)"); p.paint(52, 76, 10, 40, "rgba(0,0,0,0.15)"); p.paint(66, 76, 10, 40, "rgba(0,0,0,0.15)"); }
   p.rect(76, 76, 3, 6, "#d4b050", FA_TRIM);   // handle
-  p.rect(46, 4, 36, 12, "#f6f6f2", FA_TRIM); p.pane(48, 6, 32, 8, { col: FA_GL, light: 0.7, streak: false });   // transom light
+  p.rect(46, 4, 36, 12, "#f6f6f2", FA_TRIM); p.pane(48, 6, 32, 8, { col: FA_GL, light: 0.7 });   // transom light
   p.rect(92, 44, 6, 10, "#e8d8a0", FA_GLASS(1));   // porch lamp
 };
 
@@ -324,14 +306,13 @@ const faLobby: FaKind = (p, v, rnd) => {
   p.rect(48, 80, 14, 2, "#c8c8c8", FA_TRIM); p.rect(66, 80, 14, 2, "#c8c8c8", FA_TRIM);
   p.rect(10, 34, FA_S - 20, 3, "#f0f0e0", FA_GLASS(0.9));
   if (v === 2) p.rect(12, 6, FA_S - 24, 20, "#e8e2cc", FA_GLASS(1));   // a lit name panel
-  if (v === 3) for (let i = 0; i < 2; i++) p.rect(14 + i * 86, 96, 14, 32, "#3e7a3a", FA_GLASS(0.6));   // potted trees
 };
 
 const faRibbon: FaKind = (p, v, rnd) => {
   p.wall(0, 0, FA_S, FA_S, "#e8e7e2"); p.speckle(rnd, 200);
   const top = [40, 30, 36, 44][v], h = [40, 56, 46, 30][v];
   p.rect(0, top - 3, FA_S, h + 6, FA_FRAME_DARK, FA_TRIM);
-  p.pane(0, top, FA_S, h, { col: v === 1 ? "#2c4a4a" : FA_GL, dark: v === 1 ? "#1f3636" : FA_GL_DEEP, blind: v === 2 ? 0.35 : 0 });
+  p.pane(0, top, FA_S, h, { col: v === 1 ? "#2c4a4a" : FA_GL, dark: v === 1 ? "#1f3636" : FA_GL_DEEP });
   for (let x = 0; x < FA_S; x += v === 3 ? 32 : 64) p.rect(x, top, 2, h, FA_FRAME_DARK, FA_TRIM);
   if (v === 3) p.paint(0, top + h + 3, FA_S, 6, "rgba(0,0,0,0.12)");
 };
@@ -477,7 +458,7 @@ const faWhimsyWorks: FaKind = (p, v, rnd) => {
     for (let y = 40; y < 96; y += 14) p.rect(46, y, 36, 2, t, FA_TRIM);
     p.rect(63, 22, 2, 74, t, FA_TRIM);
   } else if (v === 2) {
-    for (const [x, y] of [[26, 34], [76, 44]]) { p.rect(x - 4, y - 4, 34, 34, t, FA_TRIM); p.pane(x, y, 26, 26, { light: 0.7, streak: false }); p.rect(x + 12, y, 2, 26, t, FA_TRIM); p.rect(x, y + 12, 26, 2, t, FA_TRIM); }
+    for (const [x, y] of [[26, 34], [76, 44]]) { p.rect(x - 4, y - 4, 34, 34, t, FA_TRIM); p.pane(x, y, 26, 26, { light: 0.7 }); p.rect(x + 12, y, 2, 26, t, FA_TRIM); p.rect(x, y + 12, 26, 2, t, FA_TRIM); }
   } else {
     for (let k = 0; k < 6; k++) { const c = k % 2 ? "#fff3dc" : t; p.rect(38 + k * 9, 20, 9, 7, c, FA_TRIM); p.disc(42 + k * 9, 27, 4, c, FA_TRIM, 0); }
     faRing(p, 64, 62, 24, 7, "#d4b050"); faPortGlass(p, 64, 62, 16, FA_WHIMSY_CURT[(v + 1) % 4], 0.7);
@@ -505,7 +486,7 @@ const faWhimsyDoor: FaKind = (p, v, rnd) => {
 // by the building's colour, with sash windows of white-painted glazing bars, stone sills and
 // lintels, timber shopfronts under painted fascias with gilt lettering, and panelled doors under
 // fanlights. Glass glows warm after dark (gaslight: facade.ts gives these kinds no other).
-const FA_VSASH = "#ece6d8", FA_VSTONE = "#d8d0bc", FA_VSTONE_D = "#b8ae98", FA_VGILT = "#d8b456", FA_VLACE = "#e8e0cc";
+const FA_VSASH = "#ece6d8", FA_VSTONE = "#d8d0bc", FA_VSTONE_D = "#b8ae98", FA_VGILT = "#d8b456";
 const FA_VDOORS = ["#2e4a36", "#1c1d20", "#24324e", "#6a1f2a"];
 const FA_VFASCIA = ["#2e4a36", "#6a1f2a", "#24324e", "#1c1d20"];
 // The wall: brick in courses, a few bricks darker with soot or lighter (v 0, 1), or smooth render
@@ -529,9 +510,9 @@ function faVWall(p: FaPainter, v: number, rnd: () => number, base = "#f4f0e8") {
 }
 // A sash window: two sashes, white-painted, meeting at the middle, two panes a sash or six (`six`), a
 // stone sill under it and the reveal's shadow inside its frame.
-function faVSash(p: FaPainter, x: number, y: number, w: number, h: number, o: { six?: boolean; curt?: string | null; blind?: number; l?: number } = {}) {
+function faVSash(p: FaPainter, x: number, y: number, w: number, h: number, o: { six?: boolean; l?: number } = {}) {
   p.rect(x - 3, y - 3, w + 6, h + 6, FA_VSASH, FA_TRIM);
-  p.pane(x, y, w, h, { col: "#33465e", dark: "#26354a", light: o.l ?? 1, curtains: o.curt ?? null, blind: o.blind ?? 0, streak: true });
+  p.pane(x, y, w, h, { col: "#33465e", dark: "#26354a", light: o.l ?? 1 });
   p.paint(x, y, 3, h, "rgba(0,0,0,0.3)"); p.paint(x, y, w, 2, "rgba(0,0,0,0.3)");
   const m = Math.round(y + h * 0.48);
   p.rect(x, m - 2, w, 4, FA_VSASH, FA_TRIM);
@@ -554,24 +535,23 @@ function faVPointed(p: FaPainter, x: number, y: number, w: number, h: number, co
 }
 const faVictSash: FaKind = (p, v, rnd) => {
   faVWall(p, v, rnd);
-  const curt = [FA_VLACE, null, "#9a3a3a", FA_VLACE][Math.floor(rnd() * 4)];
   if (v === 0) {   // a flat arch of gauged red brick over it
     p.rect(40, 14, 48, 10, "#a8523a", FA_TRIM); for (let x = 42; x < 88; x += 5) p.paint(x, 14, 1, 10, "rgba(0,0,0,0.2)");
-    faVSash(p, 44, 24, 40, 74, { curt });
+    faVSash(p, 44, 24, 40, 74);
   } else if (v === 1) {   // a segmental arch of brick in two colours
     for (let k = 0; k < 9; k++) { const w = 54 - Math.abs(k - 4) * 0; p.rect(37, 12 + k, w, 1, k % 3 === 0 ? "#e8dcc0" : "#9a4a34", FA_TRIM); }
     p.arch(37, 4, 54, 20, "#9a4a34", FA_TRIM); for (let x = 39; x < 90; x += 6) p.paint(x, 6, 3, 15, "rgba(232,220,192,0.7)");
-    faVSash(p, 44, 24, 40, 74, { curt, blind: rnd() < 0.5 ? 0.25 : 0 });
+    faVSash(p, 44, 24, 40, 74);
   } else if (v === 2) {   // a moulded architrave and a cornice hood on brackets
     p.rect(36, 10, 56, 8, "#ffffff", FA_WALL); p.paint(36, 17, 56, 2, "rgba(0,0,0,0.25)"); p.paint(36, 10, 56, 2, "rgba(255,255,255,0.5)");
     for (const x of [36, 86]) { p.rect(x, 18, 6, 10, "#ffffff", FA_WALL); p.paint(x, 26, 6, 2, "rgba(0,0,0,0.2)"); }
     p.rect(39, 21, 50, 84, "#ffffff", FA_WALL); p.paint(88, 23, 1, 82, "rgba(0,0,0,0.2)");
-    faVSash(p, 44, 26, 40, 72, { curt });
+    faVSash(p, 44, 26, 40, 72);
   } else {   // a pediment over it, a balustered panel under the sill
     for (let k = 0; k < 12; k++) p.rect(64 - 4 - k * 2.6, 4 + k, 8 + k * 5.2, 1, "#ffffff", FA_WALL);
     p.paint(32, 16, 64, 2, "rgba(0,0,0,0.25)");
     p.rect(39, 19, 50, 84, "#ffffff", FA_WALL);
-    faVSash(p, 44, 24, 40, 70, { six: rnd() < 0.5, curt, blind: 0.2 });
+    faVSash(p, 44, 24, 40, 70, { six: rnd() < 0.5 });
     for (let x = 42; x < 88; x += 7) { p.rect(x, 108, 4, 12, "#ffffff", FA_WALL); p.paint(x + 3, 108, 1, 12, "rgba(0,0,0,0.2)"); }
     p.paint(38, 120, 52, 2, "rgba(0,0,0,0.2)");
   }
@@ -590,7 +570,7 @@ const faVictDoor: FaKind = (p, v, rnd) => {
   } else {
     for (const x of [28, 90]) { p.rect(x, 14, 10, 114, "#ffffff", FA_WALL); p.paint(x + 8, 14, 2, 114, "rgba(0,0,0,0.18)"); p.rect(x - 1, 14, 12, 5, "#ffffff", FA_WALL); }
     p.rect(24, 4, 80, 11, "#ffffff", FA_WALL); p.paint(24, 13, 80, 2, "rgba(0,0,0,0.25)");
-    p.rect(40, 18, 48, 18, FA_VSASH, FA_TRIM); p.pane(42, 20, 44, 14, { col: "#33465e", light: 0.9, streak: false });
+    p.rect(40, 18, 48, 18, FA_VSASH, FA_TRIM); p.pane(42, 20, 44, 14, { col: "#33465e", light: 0.9 });
     for (let x = 51; x < 86; x += 9) p.rect(x, 20, 1, 14, FA_VSASH, FA_TRIM);
   }
   // the door: four panels, its knocker, letter plate and knob in brass (about 0.9 m wide in a
@@ -608,7 +588,7 @@ const faVictDoor: FaKind = (p, v, rnd) => {
 // the right recessed under a glazed upper half (VICT_SHOP); or glass all across (VICT_SHOPWIN).
 function faVShopfront(p: FaPainter, v: number, rnd: () => number, door: boolean) {
   faVWall(p, 2, rnd, "#f2ece0");
-  const fc = FA_VFASCIA[v], goods = [["#d8c8a0", "#a04a3a", "#c0a060"], ["#e8e0d0", "#4a6a8a", "#c8b070"], ["#8a5a3a", "#c8a050", "#e0d8c0"], ["#3a6a4a", "#d0c090", "#a83a3a"]][v];
+  const fc = FA_VFASCIA[v];
   // the cornice over the fascia, and the fascia with its gilt letters (a line of strokes)
   p.rect(0, 0, FA_S, 6, "#ffffff", FA_WALL); p.paint(0, 5, FA_S, 1, "rgba(0,0,0,0.3)");
   p.rect(0, 6, FA_S, 20, fc, FA_TRIM); p.paint(0, 6, FA_S, 1, "rgba(255,255,255,0.25)"); p.paint(0, 25, FA_S, 1, "rgba(0,0,0,0.4)");
@@ -616,13 +596,12 @@ function faVShopfront(p: FaPainter, v: number, rnd: () => number, door: boolean)
   // the pilasters and their consoles
   for (const x of [0, FA_S - 6]) { p.rect(x, 26, 6, 102, "#ffffff", FA_WALL); p.paint(x + 5, 26, 1, 102, "rgba(0,0,0,0.2)"); p.rect(x, 4, 6, 24, "#ffffff", FA_WALL); p.paint(x, 26, 6, 2, "rgba(0,0,0,0.3)"); }
   const wx1 = door ? 94 : 122, gl = "#3e5a6e";
-  // the window: thin glazing bars, an arched head to each light, goods behind
+  // the window: thin glazing bars, an arched head to each light, and the shelf its goods stand on (the shader sets them out, FACADE_PANES)
   p.rect(6, 26, wx1 - 6, 84, fc, FA_TRIM);
-  p.pane(9, 30, wx1 - 12, 76, { col: gl, dark: "#33505e", light: 0.8, streak: true });
+  p.pane(9, 30, wx1 - 12, 76, { col: gl, dark: "#33505e", light: 0.8 });
   const lights = door ? 2 : 3, lw = (wx1 - 12) / lights;
   for (let i = 1; i < lights; i++) p.rect(9 + lw * i - 1, 30, 3, 76, fc, FA_TRIM);
   p.rect(9, 44, wx1 - 12, 2, fc, FA_TRIM);
-  for (let i = 0; i < 9; i++) { const gx = 12 + i * ((wx1 - 22) / 9); p.rect(gx, 84 - (rnd() * 16 | 0), (wx1 - 22) / 9 - 3, 22, goods[i % 3], FA_GLASS(0.75)); }
   p.rect(9, 102, wx1 - 12, 3, "#8a6a4a", FA_GLASS(0.6));
   // the stall riser, panelled
   p.rect(6, 110, wx1 - 6, 18, fc, FA_TRIM);
@@ -631,7 +610,7 @@ function faVShopfront(p: FaPainter, v: number, rnd: () => number, door: boolean)
     p.rect(94, 26, 28, 102, fc, FA_TRIM);
     p.rect(98, 30, 24, 98, "#2a2420", FA_TRIM);
     p.rect(99, 32, 22, 94, fc, FA_TRIM);
-    p.pane(102, 36, 16, 40, { col: gl, dark: "#33505e", light: 0.85, streak: false });
+    p.pane(102, 36, 16, 40, { col: gl, dark: "#33505e", light: 0.85 });
     p.paint(102, 84, 7, 38, "rgba(255,255,255,0.1)"); p.paint(111, 84, 7, 38, "rgba(255,255,255,0.1)");
     p.rect(116, 80, 2, 8, FA_VGILT, FA_TRIM);
   }
@@ -688,7 +667,7 @@ const faVictGrand: FaKind = (p, v, rnd) => {
     p.rect(34, 108, 60, 5, FA_VSTONE, FA_TRIM);
   } else {
     p.rect(38, 22, 52, 86, "#ffffff", FA_WALL); p.paint(88, 24, 2, 84, "rgba(0,0,0,0.15)");
-    faVSash(p, 44, 28, 40, 74, { six: v === 1, curt: rnd() < 0.5 ? FA_VLACE : null, blind: v === 3 ? 0.3 : 0 });
+    faVSash(p, 44, 28, 40, 74, { six: v === 1 });
     if (v === 0) { for (let k = 0; k < 13; k++) p.rect(64 - 5 - k * 2.4, 6 + k, 10 + k * 4.8, 1, "#ffffff", FA_WALL); p.paint(30, 18, 68, 2, "rgba(0,0,0,0.3)"); }
     else if (v === 1) { p.arch(30, 4, 68, 18, "#ffffff", FA_WALL); p.rect(30, 14, 68, 6, "#ffffff", FA_WALL); p.paint(30, 19, 68, 2, "rgba(0,0,0,0.3)"); }
     else { p.rect(32, 12, 64, 7, "#ffffff", FA_WALL); p.paint(32, 18, 64, 2, "rgba(0,0,0,0.3)"); for (const x of [34, 88]) { p.rect(x, 19, 6, 8, "#ffffff", FA_WALL); p.paint(x, 26, 6, 1, "rgba(0,0,0,0.3)"); } }

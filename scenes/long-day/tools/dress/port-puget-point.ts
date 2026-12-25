@@ -4,20 +4,24 @@
 import { dresser } from "./kit.ts";
 import type { Place } from "./kit.ts";
 import { frameApply } from "../../src/placed.ts";
-import { kerbDoors } from "../../src/city.ts";
-import { BAY } from "../../src/facade.ts";
 import { DOCK_PLATFORM, dockDoorH, dockDoorW, dockUsedBays } from "../../src/facilities.ts";
 import type { DockLayout } from "../../src/facilities.ts";
-import { BLOCK, CURB_H } from "../../src/grid.ts";
+import { BLOCK } from "../../src/grid.ts";
 import { inGateCorridor } from "../../src/outskirts.ts";
 import { FRONT_NODE, RIGHT, frontPt } from "../../src/shapes.ts";
+import { PUG_TOWERS } from "../../src/city-port/puget-point-look.ts";
+import { historyOf, hyClears, streetBlock } from "../streethistory.ts";
 
 const D = await dresser("port-puget-point");
 const G = D.G;
+// The buildings of the streets' history go up first, so that what stands on the streets is placed among them. make streets ARGS=port-puget-point
+// comes after this: it puts up the same ones and hangs their signs.
+for (const b of D.blocks) if (streetBlock(D.plan, b.b, b.recipes)) b.recipes = [...b.recipes.filter((r) => !hyClears(D.plan, b.b, r)), ...historyOf(D.plan, b.b).map((r) => ({ at: [Math.floor(b.x / BLOCK) * BLOCK, Math.floor(b.z / BLOCK) * BLOCK, 0] as [number, number, number], ...r }))];
+D.rebuilt();
 
 // ---- the landmarks' ground ----------------------------------------------------------------------
 // What stands at each is a landmark (marks). Nothing else is put there, and its trees go.
-const PUG_MARKS: [x: number, z: number, r: number][] = [[460, -75, 5.5], [529, 92, 5.8], [304, 563, 5.8], [587, -588, 5.8], [-127, 577, 5.8], [416, -145, 4], [438, -145, 4], [427, -145, 4]];
+const PUG_MARKS: [x: number, z: number, r: number][] = [...PUG_TOWERS.map(([x, z]): [number, number, number] => [x, z, 5.8]), [416, -145, 4], [438, -145, 4], [427, -145, 4]];
 for (const [x, z, r] of PUG_MARKS.slice(0, 5)) { let top = 0; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.hypot(a, b) < r) top = Math.max(top, D.topAt(x + a, z + b)); console.log(`landmark at ${x}, ${z}: what stands there is up to ${top.toFixed(1)} m tall`); }
 for (const x of [418.6, 435.4]) D.stand(x, -145, 0.8, ["tree"]);
 D.addToStreet(D.streetNear(427, -145, "Spruce Ave").id, "pugFeet", [427, -145, 0]);
@@ -119,9 +123,8 @@ for (const t of [...pugTrees.values()].sort((p, q) => q.near - p.near)) {
   pugTall.push([t.x, t.z, w]);
   pugTook.set(t.r, { ...t, w, o, h: 2 * Math.round((t.pit ? 17 + h * 7 : 22 + h * 10) / 2) });
 }
-// The town's few pictures: at most one to a building, a good way apart, and no picture twice in a view.
-// A shop has one over a window or on a sign that hangs out over the pavement. A works, a warehouse and
-// a dock have one on a wall or a shut door. Houses have none.
+// The town's few pictures, on the walls of works and warehouses and on docks' shut doors: at most one to a building,
+// a good way apart, and no picture twice in a view.
 const pugArts: [x: number, z: number, f: number][] = [];
 function pugArtAt(x: number, z: number, apart: number): number {
   let best = 0, far = 150;
@@ -133,7 +136,6 @@ function pugArtAt(x: number, z: number, apart: number): number {
   pugArts.push([x, z, best]);
   return best;
 }
-const pugDoors = D.blocks.flatMap(({ b }) => b.inCity && !b.water ? kerbDoors(D.plan, b.kx, b.kz).flatMap((d) => d ? [d] : []) : []);
 const pugCands: { near: number; put: () => void }[] = [];
 for (const b of D.blocks) for (const r of b.recipes) {
   const at = r.at, q = r.rect as number[] | undefined;
@@ -144,24 +146,15 @@ for (const b of D.blocks) for (const r of b.recipes) {
     if (i < 0) continue;
     const [x, z] = frameApply(F, ...frontPt(L.side, L.bays[i], L.wall - 0.1)), [rx, rz] = RIGHT[FRONT_NODE[L.side][2]];
     pugCands.push({ near: D.nearShare(x, z, 45), put: () => { const f = pugArtAt(x, z, 70); if (f) D.addToBlock(b.id, "pugArt", [x, z, F.rot + Math.atan2(rx, rz)], { f, w: Math.round(Math.min(2 * dockDoorW(L) - 0.4, h * 1.15) * 10) / 10, y: Math.round((DOCK_PLATFORM + h * 0.5) * 100) / 100 }); } });
-  } else if (q && (big || r.k === "lotBuilding" && r.use === "shop")) {
-    const [x0, z0, x1, z1] = q, w = x1 - x0, d = z1 - z0, front = r.k === "warehouse" ? r.yardSide as number : 2, top = D.topAt(...frameApply(F, (x0 + x1) / 2, (z0 + z1) / 2));
-    if (big) {   // in the middle of a side wall that the street sees
-      const W = Math.round(Math.min(5.5, d - 3, (top - 2) / 0.78) * 10) / 10;
-      if (W < 3) continue;
-      for (const [k, x, turn] of [[1, x1, -Math.PI / 2], [3, x0, Math.PI / 2]]) {
-        const [X, Z] = frameApply(F, x, (z0 + z1) / 2), [ax, az] = frameApply(F, x + (k === 1 ? 5 : -5), (z0 + z1) / 2);
-        if (k === front || D.topAt(ax, az) > 2.5) continue;
-        pugCands.push({ near: D.nearShare(X, Z, 45), put: () => { const f = pugArtAt(X, Z, 80); if (f) D.addToBlock(b.id, "pugArt", [X, Z, F.rot + turn], { f, w: W, y: Math.round((W * 0.39 + 1.5) * 100) / 100 }); } });
-      }
-    } else if (w > 7) {
-      const c = Math.cos(F.rot), s = Math.sin(F.rot), n = Math.max(1, Math.round(w / BAY));
-      const own = pugDoors.map((e) => { const dx = e.x - F.ox, dz = e.z - F.oz; return [dx * c - dz * s, dx * s + dz * c, e.half]; }).find(([u, v]) => u > x0 && u < x1 && Math.abs(v - z0) < 1.2);
-      const [door, half] = own ? [own[0], own[2]] : [x0 + w * (n > 1 ? Math.round(n / 2) / n : 0.5), 0.85], k = x1 - door > door - x0 ? 1 : -1;
-      const room = (k > 0 ? x1 - door : door - x0) - half - 0.6, W = Math.round(Math.min(2.7, room) * 10) / 10, hang = D.rand(F.ox + x0, F.oz + z0, 31) < 0.5;
-      if (W < 1.8) continue;
-      const [X, Z] = frameApply(F, hang ? (k > 0 ? x1 - 0.5 : x0 + 0.5) : door + k * (half + 0.3 + W / 2), z0);
-      pugCands.push({ near: D.nearShare(X, Z, 45), put: () => { const f = pugArtAt(X, Z, 45); if (f) D.addToBlock(b.id, "pugArt", [X, Z, F.rot], hang ? { f, w: 1.6, y: CURB_H + 6.2, hang: 1 } : { f, w: W, y: Math.round((CURB_H + 0.85 + W * 0.39) * 100) / 100 }); } });
+  } else if (q && big) {
+    const [x0, z0, x1, z1] = q, d = z1 - z0, front = r.k === "warehouse" ? r.yardSide as number : 2, top = D.topAt(...frameApply(F, (x0 + x1) / 2, (z0 + z1) / 2));
+    // In the middle of a side wall that the street sees.
+    const W = Math.round(Math.min(5.5, d - 3, (top - 2) / 0.78) * 10) / 10;
+    if (W < 3) continue;
+    for (const [k, x, turn] of [[1, x1, -Math.PI / 2], [3, x0, Math.PI / 2]]) {
+      const [X, Z] = frameApply(F, x, (z0 + z1) / 2), [ax, az] = frameApply(F, x + (k === 1 ? 5 : -5), (z0 + z1) / 2);
+      if (k === front || D.topAt(ax, az) > 2.5) continue;
+      pugCands.push({ near: D.nearShare(X, Z, 45), put: () => { const f = pugArtAt(X, Z, 80); if (f) D.addToBlock(b.id, "pugArt", [X, Z, F.rot + turn], { f, w: W, y: Math.round((W * 0.39 + 1.5) * 100) / 100 }); } });
     }
   }
 }
@@ -180,13 +173,12 @@ D.edit((r) => {
     if (!t.pit || r.kind === 2) return;
     pugYoung.push({ ...t, w: 1.8, h: 9 + Math.floor(D.rand(t.x, t.z, 8) * 3), o: 4 });
   }
-  if (!t.pit) return false;
-  r.k = "pit"; for (const f of ["h", "r", "kind", "g", "y", "c", "pit"]) delete r[f];
+  return false;
 });
 for (const t of [...pugTook.values(), ...pugYoung]) {
   const b = D.blockAt(t.x, t.z), st = D.streetNear(t.x, t.z), p = G.streetPt(st.id, G.toStreet(st.id, t.x, t.z)[0], 0);
   const at: Place = [t.x, t.z, Math.atan2(t.x - p.x, t.z - p.z)];   // (its lantern to the street: local -z)
-  const f = { h: t.h, w: t.w, g: t.r.g ?? 0, ...(t.r.y !== undefined ? { y: t.r.y } : {}), ...(t.o ? { o: t.o } : {}) };
+  const f = { h: t.h, w: t.w, g: t.r.g ?? 0, ...(t.r.y !== undefined ? { y: t.r.y } : {}), ...(t.o ? { o: t.o } : {}), ...(t.pit ? { pit: true } : {}) };
   if (b && !t.pit) D.addToBlock(b.id, "pugFir", at, f); else D.addToStreet(st.id, "pugFir", at, f);
 }
 

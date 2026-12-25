@@ -109,13 +109,15 @@ export function workedDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor |
   for (let i = 0; i < spots.length; i += SPOT) {
     const side = spots[i], a = spots[i + 1], cur = out[side];
     if (doorless(side) || (cur && Math.abs(a - back(side)) >= Math.abs(cur.a - back(side)))) continue;
-    const dd = out[side] = door(side, a, spots[i + 2]), [, , , h, hf, panel, frame, plain, y] = spots.slice(i, i + SPOT);
+    const dd = out[side] = door(side, a, spots[i + 2]), [, , , h, hf, panel, frame, plain, y, look, run, rise, land, tread, steps, lane] = spots.slice(i, i + SPOT);
     if (h) dd.h = h;
-    if (hf) { dd.half = hf; dd.wide = hf > DOOR_HALF; }
+    if (hf) { dd.half = hf; dd.wide = hf > DOOR_HALF && !look; }
     if (panel >= 0) dd.panel = panel;
     if (frame >= 0) dd.frame = frame;
     dd.plain = plain > 0;
     if (y >= 0) dd.y = y;
+    if (look) dd.look = look;
+    if (run) dd.way = { run, rise, land, tread, steps, half: lane };
   }
   // The walls the tile's facades paint a door on (overPaintedDoor), taken before the probe's mesh
   // takes the batch.
@@ -267,4 +269,11 @@ class LevelProbe {
     return out.sort((x, y) => x.distance - y.distance);
   }
   first(o: THREE.Vector3, d: THREE.Vector3) { const h = this.hits(o, d); return h.length ? h[0] : null; }
+}
+// Whether two doors have the same width, leaves and way in, to within the centimetre that a city's file rounds to.
+type DoorKind = Pick<KerbDoor, "half" | "way"> & { wide?: boolean; look?: KerbDoor["look"] };
+export function sameDoorKind(d: DoorKind, e: DoorKind): boolean {
+  const near = (p = 0, q = 0) => Math.abs(p - q) <= 0.02, v = d.way, w = e.way;
+  return near(d.half, e.half) && !!d.wide === !!e.wide && (d.look ?? 0) === (e.look ?? 0) && !v === !w && v?.steps === w?.steps
+    && near(v?.run, w?.run) && near(v?.rise, w?.rise) && near(v?.land, w?.land) && near(v?.tread, w?.tread) && near(v?.half, w?.half);
 }

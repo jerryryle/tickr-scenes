@@ -13,6 +13,10 @@ import { CITY_HI, CITY_LO, cityDistance } from "../src/citylimits.ts";
 import type { Recipe } from "../src/contents.ts";
 import { PAVEMENT } from "../src/decor.ts";
 import { BLOCK, RING } from "../src/grid.ts";
+import { frameApply } from "../src/placed.ts";
+import { frontPt } from "../src/shapes.ts";
+import type { Building } from "../src/streetbuild.ts";
+import { ENTRY, entryOf } from "../src/streetdoors.ts";
 import { hitched, THEMED, themeOwned } from "../src/styles.ts";
 import { facilityAt, siteLayout } from "../src/facilities.ts";
 import { CARGO, truckCarries } from "../src/cargo.ts";
@@ -27,6 +31,10 @@ const MODELS: TruckModel[] = ["box16", "box26", "reefer", "flatbed", "tractor"];
 // round into it from there, chores.ts curveIn), and with no door from this far behind the truck's
 // back (where the loads are set down, chores.ts pavementFetch).
 const BEHIND = 1.5, PAST_DOOR = 2.5, NO_DOOR = 4;
+
+// The kinds of a street's listed recipes that may be moved: stock trees, lamps and bunting, the towns' own street trees, and what
+// they set on a pavement that a hand could carry (a barrel, pots, a cafe table, a drinks machine, a telephone box).
+const MOVABLE = ["tree", "lamp", "bunting", "golCypress", "golFruit", "elmTree", "wilTree", "pugFir", "bvPalm", "pviPalm", "rrkTree", "sagPlant", "smnTree", "golBarrel", "sclPots", "sclCafe", "pleVend", "pleBooth"];
 
 // (`by`: the recipe that drew it, when one is named: decor.ts PAVEMENT.tag.)
 export interface PavedItem { x: number; z: number; r: number; kind: number; by?: unknown }
@@ -53,13 +61,35 @@ export function pavementOf(plan: CityPlan) {
       const o = { x: out[i] + cx * BLOCK, z: out[i + 1] + cz * BLOCK, r: out[i + 2], kind: out[i + 3] }, tag = src[i / 4];
       // Furniture from the file is movable, and so is a tree, lamp or bunting from a street's listed
       // contents. A bunting's two poles, one on each pavement, are one group and move along the street together.
-      const movable = tag && typeof tag === "object" && ("street" in tag || ["tree", "lamp", "bunting"].includes((tag as Recipe).k) && streetOf.has(tag as Recipe));
+      const movable = tag && typeof tag === "object" && ("street" in tag || MOVABLE.includes((tag as Recipe).k) && streetOf.has(tag as Recipe));
       if (movable) { const key = "street" in (tag as object) ? JSON.stringify(tag) : tag; const g = groups.get(key) ?? []; if (!g.some((q) => q.x === o.x && q.z === o.z)) g.push(o); groups.set(key, g); }
       else fixed.push({ ...o, by: tag });
     }
     for (let i = 0; i < kp.length; i += 3) keep.push({ x: kp[i] + cx * BLOCK, z: kp[i + 1] + cz * BLOCK, r: kp[i + 2], kind: -1 });
   }
   return { groups, fixed, keep, streetOf };
+}
+
+// How far out (m) from a building's own entrance the pavement stays open across its width, how far something may
+// reach in over the door's edge, and the radius under which a thing may stand there anyway (a name sign's post).
+const DOOR_FREE = 1, GRAZE = 0.1, POST = 0.2;
+
+// Whether an item stands right before the entrance of one of the city's own buildings (streetbuild.ts), whether or not a truck stops
+// there. An entrance on a building's side has a yard before it, and no pavement.
+export function atDoorOf(plan: CityPlan) {
+  const doors: { x: number; z: number; ux: number; uz: number; nx: number; nz: number; half: number }[] = [];
+  for (const B of plan.graph.blocks) for (const r of plan.contents?.blocks.get(B.id) ?? []) {
+    if (r.k !== "bldg") continue;
+    const b = r as unknown as Building, E = entryOf(b), n = E?.n ?? b.n0;
+    if (!b.floors || E?.kind === ENTRY.side) continue;
+    const at = r.at ?? [B.kx * BLOCK, B.kz * BLOCK, 0], F = { ox: at[0], oz: at[1], rot: at[2] }, pt = (a: number, m: number) => frameApply(F, ...frontPt(b.side, a, m));
+    const [x, z] = pt(b.door, n), [ux, uz] = pt(b.door + 1, n), [nx, nz] = pt(b.door, n - 1);
+    doors.push({ x, z, ux: ux - x, uz: uz - z, nx: nx - x, nz: nz - z, half: E?.half ?? 0.55 });
+  }
+  return (o: PavedItem) => o.r >= POST && doors.some((d) => {
+    const dx = o.x - d.x, dz = o.z - d.z, out = dx * d.nx + dz * d.nz;
+    return out > -POST && out < DOOR_FREE + o.r && Math.abs(dx * d.ux + dz * d.uz) < d.half + o.r - GRAZE;
+  });
 }
 
 // The city's work areas, whether an item stands in one (inZone), and where a point lies along a face (along).

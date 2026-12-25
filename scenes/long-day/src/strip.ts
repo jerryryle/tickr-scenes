@@ -1,6 +1,5 @@
 // A neon strip's dressing, as a city's contents list it (Sun Mesa's 42nd St): roadside pylon signs
-// on the pavements, here; at each end a gateway over the street (stripgate.ts `stripGate`); and the
-// dressing of the fronts facing it (stripfront.ts `stripFront`).
+// on the pavements, here, and at each end a gateway over the street (stripgate.ts `stripGate`).
 // Every tube and bulb is in the chunk's lamp batch, which animates them (signallamps.ts: steady,
 // blinking and chasing neon), so a pylon adds no draw call or light.
 //

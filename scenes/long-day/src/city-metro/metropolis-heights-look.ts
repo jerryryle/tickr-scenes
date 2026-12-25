@@ -23,17 +23,12 @@ export const MHE_LOOK: CityLook = {
 };
 
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
-// name starts with "mhe" and then a capital. The first four stand in place of the stock rowHouse, shop,
-// court and podiumTower (tools/dress/metro-metropolis-heights.ts), on the same walls.
-// `f` lists the sides that face a street, `d` the doors on them as [side, u, half] three by three, `b`
-// the blade signs' posts and `t` the street trees as [side, u] two by two, `v` picks colours and
-// pictures, and `ct` marks Lantern Street's quarter. A side is a wall's in facadeBox's order (0 +z,
-// 1 +x, 2 -z, 3 -x), and u runs along it from its left as the street sees it.
+// name starts with "mhe" and then a capital. The houses and shops are the history's (tools/streets.ts), and the first three
+// here are what tools/streetsigns.ts hangs on them. `v` picks colours and pictures, and `ct` marks Lantern Street's quarter.
 export const MHE_FIELDS: Record<string, string[]> = {
-  mheRow: ["side", "a0", "a1", "n0", "wall", "floors", "tile", "v", "e", "ct"],   // `e`: the sides of its box that look at a cross street
-  mheShop: ["rect", "floors", "wall", "tile", "f", "d", "b", "t", "v", "low", "ct"],   // `low`: a stock billboard stands on its roof
-  mheCourt: ["rect", "wall", "floors", "side", "tile", "f", "d", "b", "t", "v", "ct"],
-  mheTower: ["rect", "wall", "pod", "ground", "podTile", "f", "d", "b", "t", "front", "inset", "floors", "towerWall", "tile", "crown", "v", "ct"],
+  mheSign: ["w", "p", "ct"],        // what hangs on one front `w` wide, its middle at the frame's origin: seven numbers for each piece (metropolis-heights-dress.ts mheSign)
+  mheCask: ["y", "size", "v"],      // a water tank on a roof y m up
+  mheMural: ["y", "w", "v", "ct"],  // a picture painted on a side wall over a lower neighbour's roof
   mheHall: ["rect", "d", "kind"],   // a grand building that fills a block (metropolis-heights-dress.ts mheHall has the kinds)
   mheRose: ["v"],                   // a rose of brick laid in a junction
   mheStall: ["v", "ct"],            // a market stall on open ground behind a pavement

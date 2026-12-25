@@ -3,10 +3,10 @@
 // them. Build and render it (and a clip of it) with
 //   make stage [STAGE="box26 boxes drop"] [VIEW=quarter] [FROM=0] [SECS=12] [SPEED=1]
 //     -> build/stage/stage.mp4
-// STAGE: model cargo kind [nodoor | door=x (the door's middle along the truck)] [vic (in the
+// STAGE: model cargo kind [nodoor | door=x (the door's middle along the truck)] [stoop | recess | porch] [look=n] [vic (in the
 // Victorian city: the truck a carriage, the street of setts and stone, truck.ts makeCarriage)] [whimsy (in the
 // whimsy city: the truck a cartoon, the crew in whimsy dress, the building's door the city's round-topped one with its portholes)]; VIEW: quarter (from behind, by the street), side (along the
-// truck's kerb side), rear (straight behind), top (straight down), near (close on the driver), corner (fixed on its back from the street side), roof (fixed, it looks down on the cab's roof and door), into (fixed, in through its back), climb (fixed, side on to its back, close); FROM: seconds into the stop.
+// truck's kerb side), rear (straight behind), top (straight down), near (close on the driver), corner (fixed on its back from the street side), door (fixed on the building's door), roof (fixed, it looks down on the cab's roof and door), into (fixed, in through its back), climb (fixed, side on to its back, close); FROM: seconds into the stop.
 import * as THREE from "three@0.187.0";
 import { Batch } from "../src/geom.ts";
 import { Crew } from "../src/crew.ts";
@@ -16,7 +16,7 @@ import { CURB_H } from "../src/grid.ts";
 import { makeStage, stageSpec } from "../src/stage.ts";
 import { captureCanvasClass } from "../src/canvas.ts";
 import { FrontDoorFx } from "../src/dockfx.ts";
-import { doorWindow } from "../src/doors.ts";
+import { doorWindow, kerbDoorLeaves } from "../src/doors.ts";
 import { FIG_STYLE } from "../src/bodies.ts";
 import { whimsyKerbDoor } from "../src/city-whimsy/whimsy-buildings-town.ts";
 import { setWorldBytes } from "../src/worlddata.ts";
@@ -54,11 +54,22 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
       if (d) {
         b.box((x0 + dx0) / 2, H / 2, W + T / 2, dx0 - x0, H, T, WALL);
         b.box((dx1 + x1) / 2, H / 2, W + T / 2, x1 - dx1, H, T, WALL);
-        b.box(d.x, (d.h + H) / 2, W + 0.15, 2 * d.half, H - d.h, 0.3, WALL);
+        // (The way in: its steps and landing with a cheek either side, a porch's posts and roof, a recess's sides.)
+        const w = d.way, R = w?.rise ?? 0, top = CURB_H + R;
+        if (w) {
+          for (let k = 0; k < w.steps; k++) { const o = w.land + k * w.tread, y = CURB_H + w.rise * (w.steps - k) / w.steps; b.box(d.x, y / 2, W - o / 2, 2 * w.half - 0.02 * k, y, o, k % 2 ? 0xb4aea2 : 0xc2bcb0); }
+          for (const s of [-1, 1]) {
+            if (!w.rise) b.box(d.x + s * (w.half + 1.4), 1.6, W - w.run / 2, 2.8, 3.2, w.run, WALL);
+            else if (w.land > 1) { b.box(d.x + s * (w.half + 0.12), 1.5, W - w.land + 0.1, 0.16, 3, 0.16, 0xf0e8d8); b.box(d.x + s * (w.half + 0.7), top / 2, W - w.land / 2, 1.4, top, w.land, 0xb4aea2); }
+            else b.box(d.x + s * (w.half + 0.09), (top + 0.12) / 2, W - w.run / 2, 0.18, top + 0.12, w.run, 0x9c968a);
+          }
+          if (!w.rise || w.land > 1) b.box(d.x, 3.15, W - w.land / 2, 2 * w.half + 3, 0.2, w.land + 0.2, w.rise ? 0xf0e8d8 : WALL);
+        }
+        b.box(d.x, (d.h + top + H) / 2, W + 0.15, 2 * d.half, H - d.h - top, 0.3, WALL);
         // (The room: a floor at the pavement's height, its walls and ceiling dark.)
         // (Deep enough for a line of goats led in behind the driver: chores.ts flipIn.)
-        b.box(d.x, d.h + 0.05, W + 4.5, 2 * d.half + 6, 0.1, 9, 0x111111);
-        b.box(d.x, CURB_H, W + 4.5, 2 * d.half + 6, 0.02, 9, 0x222222);
+        b.box(d.x, d.h + top + 0.05, W + 4.5, 2 * d.half + 6, 0.1, 9, 0x111111);
+        b.box(d.x, top, W + 4.5, 2 * d.half + 6, 0.02, 9, 0x222222);
         for (const s of [-1, 1]) b.box(d.x + s * (d.half + 3), H / 2, W + 4.5, 0.1, H, 9, 0x111111);
         b.box(d.x, H / 2, W + 8.95, 2 * d.half + 6, H, 0.1, 0x111111);
         // (A whimsy stage draws the city's own door over the doorway, portholes and all, as doors.ts entranceDoor does.)
@@ -76,10 +87,10 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
         // (A whimsy stage has its shut door in the batch already, where the open doorway covers it.)
         if (!whimsy) {
           shut = new THREE.Mesh(new THREE.BoxGeometry(2 * d.half, d.h, 0.06), new THREE.MeshLambertMaterial({ color: d.panel }));
-          shut.position.set(d.x, CURB_H + d.h / 2, W - 0.02); scene.add(shut);
+          shut.position.set(d.x, CURB_H + (d.way?.rise ?? 0) + d.h / 2, W - 0.02); scene.add(shut);
           // (Its windows sit in the middle of each leaf, as the city draws them: doors.ts doorWindow.)
           const win = doorWindow(d, false, false);
-          if (win) for (const cx of d.wide ? [-d.half / 2, d.half / 2] : [0]) {
+          if (win) for (const cx of kerbDoorLeaves(d, false) === 2 ? [-d.half / 2, d.half / 2] : [0]) {
             const g = new THREE.Mesh(new THREE.PlaneGeometry(win.w, win.h), new THREE.MeshLambertMaterial({ color: win.color }));
             g.position.set(cx, win.y - d.h / 2, -0.031); g.rotation.y = Math.PI; shut.add(g);
           }
@@ -106,6 +117,7 @@ export default function createScene({ sys, assets }: SceneInputs): Scene {
       else if (STAGE_VIEW === "climb") { cam.position.set(R - 0.2, 1.3, -6.0); cam.lookAt(R - 0.2, 1.1, -0.35); cam.fov = 22; }   // (fixed, side on to its back, close: climbing in)
       else if (STAGE_VIEW === "into") { cam.position.set(R - 3.6, 3.4, -0.6); cam.lookAt(R + 3.5, 1.2, 0.1); cam.fov = 58; }   // (fixed, in through its back)
       else if (STAGE_VIEW === "near") { cam.position.set(p.x - 3.4, 2.0, p.z - 3.4); cam.lookAt(p.x, 0.9, p.z); cam.fov = 42; }   // (close on the driver, from a quarter in front on the street side)
+      else if (STAGE_VIEW === "door") { const X = S.kerbDoor?.x ?? fx; cam.position.set(X - 5.2, 2.3, S.wallZ - 5.4); cam.lookAt(X, 1.05, S.wallZ - 0.9); cam.fov = 30; }   // (fixed, on the building's door and the way in to it)
       else if (STAGE_VIEW === "corner") { cam.position.set(R - 4.6, 3.0, -4.2); cam.lookAt(R + 0.4, 1.3, 0); cam.fov = 50; }   // (fixed, on the back of the truck from the street side)
       else { cam.position.set(fx - 7.5, 3.4, -5.5); cam.lookAt(fx, 1.0, fz); cam.fov = 40; }
       cam.updateProjectionMatrix();

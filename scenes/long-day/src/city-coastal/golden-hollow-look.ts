@@ -19,9 +19,13 @@ export const GOL_LOOK: CityLook = {
   street: { sidewalk: 0xc4b392, curb: 0xe0d4b4, plaza: 0xd0b98c, path: 0xdcc28e, parkGrass: 0xb9a64a, pole: 0x3a3430 },
 };
 
+// How many emblems its shops' signs have, and the colours of their boards.
+export const GOL_SIGNS = 12, GOL_BOARDS = [0x7b2d4b, 0x4a5a3a, 0xf0e2c0, 0xc0502a, 0x2f6f78, 0xe0a83a];
+
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
 // name starts with "gol" and then a capital.
 export const GOL_FIELDS: Record<string, string[]> = {
+  golFront: ["w", "p"],   // what hangs on a building of w m of front: seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
   golCypress: ["x", "z", "h", "pit"],
   golFruit: ["x", "z", "h", "pit"],
   golGarland: ["half", "c"],

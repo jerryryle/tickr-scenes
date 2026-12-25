@@ -22,14 +22,19 @@ export const PUG_LOOK: CityLook = {
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
 // name starts with "pug" and then a capital.
 export const PUG_FIELDS: Record<string, string[]> = {
-  pugFir: ["h", "w", "g", "y", "o"],        // its height, crown's radius, green, foot's height, and what it carries: 1 a lantern, 2 a spiral of lights, 3 a tree house; 4 is a young fir
+  pugFir: ["h", "w", "g", "y", "o", "pit"],        // its height, crown's radius, green, foot's height, and what it carries: 1 a lantern, 2 a spiral of lights, 3 a tree house; 4 is a young fir
   pugGate: ["half", "top"],                 // a log gateway across a street, and what stands on it
   pugBridge: ["half"],                      // two tree houses with a rope bridge across the street
   pugFlume: ["half"],                      // a log flume over a street
-  pugArt: ["f", "w", "y", "hang"],          // a picture of the painted sheet, its width and its middle's height, on a wall or a hanging sign
+  pugArt: ["f", "w", "y"],                  // a picture of the painted sheet, its width and its middle's height, on a wall or a shut door
   pugFeet: [],                              // the feet of the Great Gate, on the pavements
   pugCarving: ["kind", "size"],             // a chainsaw carving on a stump, and its size
   pugGreat: ["kind"],                     // a great carving past the end of a street: 0 a bear, 1 an owl, 2 a salmon
   pugHut: ["c"],                            // a small fire lookout on legs
   pugLogs: ["n", "rows", "deep"],           // a log deck, its cut ends to the street
+  pugFront: ["w", "p"],                     // what hangs on a building of w m of front: seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
 };
+// The signs of a pugFront: how many emblems there are, and the boards' paints. A sign's v is its emblem and PUG_SIGNS times its paint.
+export const PUG_SIGNS = 12, PUG_BOARDS = [0x3c7a4c, 0xd8a448, 0xb03c2c, 0x5a4030, 0xe8d8b0, 0x2f5a5a];
+// Where its fire lookout and its four burners stand: x and z.
+export const PUG_TOWERS: [x: number, z: number][] = [[460, -75], [529, 92], [304, 563], [587, -588], [-127, 577]];

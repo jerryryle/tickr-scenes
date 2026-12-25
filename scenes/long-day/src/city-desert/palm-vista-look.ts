@@ -28,6 +28,7 @@ export const PVI_FIELDS: Record<string, string[]> = {
   pviPool: ["w", "d", "v"],       // a pool w by d m over all with its deck, and a diving tower from 13 m of width up
   pviSign: ["w", "c", "v"],       // a tall sign with a word (palm-vista-dress.ts PVI_WORDS) under a poster `v`
   pviRoof: ["what", "y", "h"],    // a giant holiday thing (PVI_GIANTS) y m up, h m tall
+  pviFront: ["w", "p"],           // what hangs on a building of w m of front (palm-vista-dress.ts PVI_HUNG): seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
   pviPylon: ["half"],             // the Skyride's two masts, `half` m either side of the street's middle
   pviCable: ["len"],              // len m of its two cables
 };

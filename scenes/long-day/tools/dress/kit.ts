@@ -13,7 +13,7 @@ import type { CBlock, CityGraph, CStreet } from "../../src/citygraph.ts";
 import { inPoly } from "../../src/citygraph.ts";
 import { CityPlan } from "../../src/cityplan.ts";
 import { PK } from "../../src/cityprobes.ts";
-import { DRAW, recipeOf, rowOf, seedOf } from "../../src/contents.ts";
+import { FIELDS, DRAW, recipeOf, rowOf, seedOf } from "../../src/contents.ts";
 import type { Recipe } from "../../src/contents.ts";
 import { PAVEMENT } from "../../src/decor.ts";
 import { WAREHOUSE_WALLS } from "../../src/districts.ts";
@@ -58,7 +58,10 @@ async function dkStock(F: { id: string; style: string }, ref: string): Promise<{
     dkFs.writeFileSync(`${dir}/${dkPath.basename(p)}`, text); out.push(text);
   }
   const load = async (p: string) => Object.values(await import(`file://${dkPath.resolve(dir, dkPath.basename(p))}`))[0] as any;
-  return { file: await load(cityPath(F as any)), text: out[0], contents: await load(contentsPath(F as any)) };
+  const contents: CityFileContents = await load(contentsPath(F as any));
+  // (The commit's files may list a kind that has since been taken out of the scene.)
+  for (const of of [contents.blocks, contents.streets]) for (const k of Object.keys(of)) (of as any)[k] = (of as any)[k].filter((r: any) => FIELDS[r[0]]);
+  return { file: await load(cityPath(F as any)), text: out[0], contents };
 }
 
 // The city with this id, opened on its stock files. `stock`: a commit, or a folder holding the two
@@ -72,7 +75,7 @@ export async function dresser(id: string, opts: { stock?: string } = {}): Promis
 
 export class Dresser {
   readonly id: string; readonly prefix: string;
-  readonly plan: CityPlan;             // the stock city's plan: its streets, blocks and sites are the dressed city's too
+  plan: CityPlan;                      // the stock city's plan: its streets, blocks and sites are the dressed city's too
   readonly G: CityGraph;
   readonly blocks: DressBlock[];       // in the city file's order
   readonly streets: CStreet[];
@@ -100,6 +103,12 @@ export class Dresser {
     this.outskirts = contents.outskirts.map(recipeOf);
     for (const r of this.all()) if (this.own(r)) throw new Error(`${this.id}: its stock files hold a ${r.k}, which is its own: name an earlier commit as the stock`);
     this.repaint();
+  }
+  // Takes the city as the script has it so far for the city it asks about (topAt, clear, tris), once it has put up buildings of its own.
+  rebuilt() {   // (Its graph, which loads its contents, has the same streets and blocks as before.)
+    const C = this.contents(), P = this.plan = new CityPlan(this.file.key, cityStyleOf(this.file), this.file.key, { ...this.file, contents: () => C }); void P.graph;
+    this.listed.clear(); for (const [id, rows] of P.contents!.streets) rows.forEach((r, i) => this.listed.set(r, [id, this.streetRecipes.get(id)![i]]));
+    this.areas = null; this.stands = null; this.tiles.clear(); this.cells.clear(); this.added.clear();
   }
   private own(r: Recipe) { return new RegExp(`^${this.prefix}[A-Z]`).test(r.k); }
   private *all(): Generator<Recipe> { for (const b of this.blocks) yield* b.recipes; for (const l of this.streetRecipes.values()) yield* l; yield* this.outskirts; }

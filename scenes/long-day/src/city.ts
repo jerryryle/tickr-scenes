@@ -57,16 +57,16 @@ import { shade } from "./colour.ts";
 import type { Rect } from "./shapes.ts";
 import { CityPlan } from "./cityplan.ts";
 import type { District } from "./cityplan.ts";
-import { BEACH_W, DOOR_SPOTS, FACE_OF, PIER, PILE, PLAIN_FRONT, SAND, SAND_WET, SEA_Y, awning, bladeSign, cityTree, doorSpot, drawTree, flatRoof, frameRot, waterTanks, frontRect, fspan, inTile, modernPave, roadTag, signQuad, streetFrontage, walkTag } from "./citykit.ts";
+import { BEACH_W, DOOR_SPOTS, FACE_OF, PIER, PILE, PLAIN_FRONT, SAND, SAND_WET, SEA_Y, awning, bladeAlong, bladeSign, cityTree, doorSpot, drawTree, flatRoof, frameRot, waterTanks, frontRect, fspan, inTile, modernPave, roadTag, signQuad, streetFrontage, walkTag } from "./citykit.ts";
 import type { Frontage } from "./citykit.ts";
 import { buildCurve, buildPlaza, buildStreet, guardRails } from "./citystreets.ts";
 import { drawHousePath } from "./housepath.ts";
 import { buildStand, rectFrom } from "./districts.ts";
+import "./streetbuild.ts";   // (the drawer of buildings on street fronts with a history)
 import "./yards.ts";   // (the drawers of the industrial blocks' dressing)
 import "./artsquarter.ts";   // (the drawers of a canal-side arts quarter's dressing)
 import "./strip.ts";   // (the drawers of a neon strip's pylon signs)
 import "./stripgate.ts";   // (its gateways)
-import "./stripfront.ts";   // (the dressing of its fronts)
 import { buildSeaCliff, cliffFace, seaCliff } from "./seacliff.ts";
 import { BV_PAVEMENT } from "./boulevard.ts";   // (a boulevard's paving, and the drawers of its palms, lamps and lights)
 import "./city-brick/steelton-landmark-blast-furnace.ts";
@@ -357,7 +357,9 @@ function buildStreetPart(g: Batch, s: Batch, plan: CityPlan, st: CStreet, ox: nu
   const fwd = st.id * 2, back = fwd + 1, [loFace, hiFace] = axis === 1 ? [fwd, back] : [back, fwd];
   const front = (face: number): Frontage => {
     const b = G.faceBlock[face], side = G.sideOf(face);
-    return b >= 0 && G.blocks[b].inCity ? streetFrontage(plan, G.blocks[b].kx, G.blocks[b].kz, side) : PLAIN_FRONT(side);
+    if (b < 0 || !G.blocks[b].inCity) return PLAIN_FRONT(side);
+    const F = streetFrontage(plan, G.blocks[b].kx, G.blocks[b].kz, side), d = plan.fileDoors(b)?.find((o) => o.side === side && o.y === undefined);
+    return d ? { ...F, door: [d.a - d.half, d.a + d.half] } : F;
   };
   const along = (face: number) => (a: number) => (face === fwd ? 9 + a : 9 + st.len - a);
   // Water either side: a bridge (both), or a quay (one).
@@ -1005,7 +1007,7 @@ function slopeGreen(c: number): number {
 
 // In a hill town (ground.ts), how high a block's recipe `r` stands: a building that fronts a side
 // (a numbered `side` and a `rect`) at its lot's pad, its face's datum at its front's middle on a
-// sloped block and the ground 0.1 m in behind its front's middle elsewhere; a hill house at its
+// sloped block and the ground 0.1 m in behind its front's middle elsewhere; a building with a history (`bldg`) and its door at the ground just behind the pavement; a hill house at its
 // foundation's foot, HILL_SINK under the lowest ground under it (hillSpan); a thing that stands at
 // one point (a tree, a planter, a car park, a yard's containers, a rock, a hill town's keep) at the ground under that point, a
 // tree on a sloped block's field let down TREE_SINK times its triangle's slope so its trunk meets
@@ -1021,6 +1023,9 @@ export function recipeLift(plan: CityPlan, blk: CBlock, r: Recipe): number {
   if (r.k === "falls") return 0;   // (Its heights are absolute: falls.ts.)
   if (r.k === "housePath") return 0;   // (It reads the ground along its line itself: housepath.ts.)
   const W = (x: number, z: number) => frameApply({ ox: at[0], oz: at[1], rot: at[2] }, x, z), P = (x: number, z: number) => { const [wx, wz] = W(x, z); return gr.at(wx, wz); };
+  // (A history's building stands on its lot's pad, which is level with the pavement: streetbuild.ts. Its doorSpot draws nothing.)
+  if (r.k === "doorSpot") return 0;
+  if (r.k === "bldg") return P(...frontPt(r.side as number, ((r.a0 as number) + (r.a1 as number)) / 2, 0.5));
   const rect = r.rect as number[] | undefined;
   if (r.k === "hillHouse" && rect) return hillSpan(gr, { ox: at[0], oz: at[1], rot: at[2] }, rect)[0] - HILL_SINK;
   if (typeof r.side === "number" && r.side >= 0 && rect) {
@@ -1073,7 +1078,7 @@ const STOOP_RISE = 0.28;
 DRAW.hillHouse = (R, g, s, rnd) => {
   const [x0, z0, x1, z1] = R.rect as number[], b: Rect = { x0, z0, x1, z1 }, wall = R.wall as number, plinth = R.plinth as number, tile = R.tile as number;
   const own = ownBuilding();
-  if (own) { own(s, R, b, rnd); return; }
+  if (own) { const m = s.mark(); own(s, R, b, rnd); s.closeSeams(m); return; }
   if (typeof R.stoop === "number") {
     const base = shade(wall, 0.8), x = paintedDoorX(x0, x1), n = Math.max(1, Math.ceil(R.stoop / STOOP_RISE)), mid = (x0 + x1) / 2;
     facadeBox(s, x0, z0, x1, z1, 0, [{ tile: FACADE.BLANK, floors: 1, floorH: plinth }], base);
@@ -1137,7 +1142,7 @@ DRAW.townSquare = (R, g, s, rnd) => {
   for (const [dx, dz] of [[-1, 1], [1, 1], [1, -1]]) cityTree(s, cx + dx * 16, CURB_H, cz + dz * 14, range(rnd, 6, 8), range(rnd, 1.8, 2.4), pick(rnd, CS.trees.greens), rnd);
 };
 // A facility's blade signs, one on each side of its grid block.
-DRAW.bladeSigns = (_R, _g, s) => { const uv = facilityUV(); if (uv) for (let side = 0; side < 4; side++) bladeSign(s, side, DC.quads, uv); };
+DRAW.bladeSigns = (R, _g, s) => { const uv = facilityUV(); if (uv) for (let side = 0; side < 4; side++) { const a = bladeAlong(R, side); if (a !== null) bladeSign(s, side, a, DC.quads, uv); } };
 // The town's water tower with its name, at (x, z).
 DRAW.waterTower = (R, _g, s) => { waterTower(s, R.x as number, R.z as number, DC.takeSlot ? DC.takeSlot(DC.plan.name.toUpperCase(), { bg: "#a8c4d8", fg: "#1d2f5a", logo: false }) : null); };
 // The white view tower on a hill town's crown, at (x, z).
@@ -1388,7 +1393,7 @@ export function kerbDoors(plan: CityPlan, bx: number, bz: number): (KerbDoor | n
     const d = own?.find((o) => o.side === side);
     if (!blk || !d) return null;
     const f = blk.sides[side], P = G.facePt(f, d.a, d.n), h = G.facePt(f, d.a, 0).h;
-    return { side, a: d.a, n: d.n, x: P.x, z: P.z, nx: -Math.sin(h), nz: -Math.cos(h), frame: d.frame, panel: d.panel, half: d.half, h: d.h, plain: !!d.plain, wide: !!d.wide, base: doorBase(plan, f, d.a, d.n), kerb: doorKerb(plan, site, blk, side, d.n), ...(d.y !== undefined ? { y: d.y } : {}) };
+    return { side, a: d.a, n: d.n, x: P.x, z: P.z, nx: -Math.sin(h), nz: -Math.cos(h), frame: d.frame, panel: d.panel, half: d.half, h: d.h, plain: !!d.plain, wide: !!d.wide, look: d.look, way: d.way, base: doorBase(plan, f, d.a, d.n), kerb: doorKerb(plan, site, blk, side, d.n), ...(d.y !== undefined ? { y: d.y } : {}) };
   });
   doors.set(key, out);
   return out;

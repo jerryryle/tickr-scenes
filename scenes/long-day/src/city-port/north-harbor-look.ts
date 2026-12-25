@@ -23,15 +23,7 @@ export const NOR_LOOK: CityLook = {
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
 // name starts with "nor" and then a capital. `v` picks colours and patterns, and `half` is how far a post
 // stands from the middle of its street.
-// On a building, `f` lists the sides that face a street, `d` the doors on them as [side, u, half] three by
-// three and `b` the blade signs' posts as [side, u] two by two. A side is a wall's in facadeBox's order
-// (0 +z, 1 +x, 2 -z, 3 -x), and u runs along it from its left as the street sees it.
 export const NOR_FIELDS: Record<string, string[]> = {
-  norShop: ["rect", "top", "f", "d", "b", "v", "p"],
-  norHome: ["rect", "top", "f", "d", "b", "v", "box"],     // `box`: a container lies across its flat roof
-  norFlats: ["rect", "top", "f", "d", "b", "v"],
-  norTower: ["rect", "top", "f", "d", "b", "v", "h"],
-  norRoof: ["y", "n", "v"],        // n containers stacked on a roof, y m up
   norStack: ["len", "n", "v"],     // a stack of containers behind a pavement, n high
   norPod: ["v"],                   // a container stood on end
   norFlags: ["half", "v"],         // signal flags on a wire across a street
@@ -39,4 +31,7 @@ export const NOR_FIELDS: Record<string, string[]> = {
   norCrane: ["half", "gap", "v"],  // the legs of a great crane astride a street, `gap` m apart along it
   norShrub: ["x", "z", "h"],       // a shrub where the style has a conifer
   norHatch: [],                    // the yellow hatching in a junction
+  norFront: ["w", "p"],            // what hangs on a building of w m of front: seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
 };
+// How many emblems its shops' signs have, and the colours of their boards.
+export const NOR_SIGNS = 12, NOR_BOARDS = [0xc8452e, 0x1f6fb2, 0xeceff0, 0x2e8b57, 0xf0c020, 0x2a3640];

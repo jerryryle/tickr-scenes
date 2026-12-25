@@ -114,6 +114,12 @@ export class TestViews implements TestCamera {
       engine.camera.position.set(c.x, 1.3, c.z); engine.camera.lookAt(l.x, 0.4, l.z); engine.camera.fov = 50; engine.camera.updateProjectionMatrix();
       focus.copy(truck.root.position); updateDriverSpot(engine.camera, null); streamer.update(this.siteEdgeAt.set(c.x, 0, c.z)); return true;
     }
+    const fd = this.view === "frontdoor" && journey.st.mode === "dwell" ? journey.kerbDoor : null;
+    if (fd) {   // test renders: the stop's front door and the way in to it, from the kerb beyond the truck's back
+      const h = truck.heading, out = fd.kerb + 1.6, bx = -Math.cos(h) * 7.5, bz = Math.sin(h) * 7.5;
+      engine.camera.position.set(fd.x + fd.nx * out + bx, fd.base + 2.7, fd.z + fd.nz * out + bz); engine.camera.lookAt(fd.x + fd.nx * 1.4, fd.base + 1.35, fd.z + fd.nz * 1.4); engine.camera.fov = 30; engine.camera.updateProjectionMatrix();
+      focus.copy(truck.root.position); updateDriverSpot(engine.camera, null); streamer.update(this.siteEdgeAt.set(fd.x, 0, fd.z)); return true;
+    }
     const dk = this.view === "dock" ? journey.dock : null;
     if (dk) {   // test renders: high over the street, looking down on the bay the truck backs into (over the dock's ground)
       const ox = Math.cos(dk.H), oz = -Math.sin(dk.H), y = dk.geom.door?.y ?? 0;

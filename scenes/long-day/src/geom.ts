@@ -99,6 +99,10 @@ export class Batch {
   boxOpen(side: number, x: number, y: number, z: number, w: number, h: number, d: number, color: number, rotY = 0) {
     this.emit(batchTemplate("boxOpen" + side, () => { const g = new THREE.BoxGeometry(1, 1, 1); g.setIndex([...g.index!.array].filter((_, i) => Math.floor(i / 6) !== side)); return g; }), x, y, z, color, rotY, 0, 0, w, h, d);
   }
+  // A box's faces in `mask` alone (bit 0 +x, 1 -x, 2 its top, 3 its foot, 4 +z, 5 -z).
+  boxFaces(mask: number, x: number, y: number, z: number, w: number, h: number, d: number, color: number) {
+    this.emit(batchTemplate("boxFaces" + mask, () => { const g = new THREE.BoxGeometry(1, 1, 1); g.setIndex([...g.index!.array].filter((_, i) => mask >> Math.floor(i / 6) & 1)); return g; }), x, y, z, color, 0, 0, 0, w, h, d);
+  }
   // Box with full rotation (radians, XYZ order), for slopes and tilted parts.
   boxR(x: number, y: number, z: number, w: number, h: number, d: number, color: number, rotX: number, rotY: number, rotZ: number) {
     this.emit(batchTemplate("box", () => new THREE.BoxGeometry(1, 1, 1)), x, y, z, color, rotY, rotX, rotZ, w, h, d);
@@ -304,6 +308,48 @@ export class Batch {
     const F = this.fine;
     while (F.length && F[F.length - 2] >= n0) F.length -= 2;
     if (n0 < this.n) F.push(n0, this.n);
+  }
+  // The seams of the building being drawn (streetblocks.ts sbSeam), each the line [ax, az, bx, bz] at the top of a wall that faces
+  // (nx, nz), which is at ya at its one end and at yb at the other, how far the wall goes on past it, and how far behind the line its top is tucked.
+  seams: { at: readonly [number, number, number, number]; nx: number; nz: number; ya: number; yb: number; up: number; tuck: number }[] = [];
+  // Closes them, once the building is drawn, with the upright walls written since mark n0. A wall whose top lies on a seam or up to 4.5 cm
+  // under it, from 5 cm behind its line to 7.5 cm before it, goes on up past it, its top tucked in to `tuck` behind the line. Where such walls
+  // leave more than a tenth of a seam open, the walls that stand on it, up to 12 cm to either side of its line, go on down by 15 cm, their feet tucked in.
+  // (A tuck of more than 5 cm leans a wall in to the foot of one that stands that far behind it, and moves nothing else.)
+  closeSeams(n0: number) {
+    const p = this.pos, N = this.nrm, y = [0, 0, 0], t = [0, 0, 0], d = [0, 0, 0];
+    for (const { at: [ax, az, bx, bz], nx, nz, ya, yb, up, tuck } of this.seams) {
+      const l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l, lean = tuck > 0.05; let shut = 0;
+      const each = (behind: number, before: number, move: (i: number) => void) => {   // (each wall there; a board under 40 cm wide stays as it is)
+        for (let i = n0 * 3; i < this.n * 3; i += 9) {
+          if (N[i] * nx + N[i + 2] * nz < 0.99) continue;
+          for (let k = 0; k < 3; k++) { const x = p[i + 3 * k] - ax, z = p[i + 3 * k + 2] - az; d[k] = x * nx + z * nz; t[k] = (x * ux + z * uz) / l; y[k] = p[i + 3 * k + 1] - ya - (yb - ya) * t[k]; }
+          const lo = Math.min(...t), hi = Math.max(...t); if (Math.min(...d) > -behind && Math.max(...d) < before && hi > 0.02 && lo < 0.98 && (hi - lo) * l > 0.4) move(i);
+        }
+      }, shift = (i: number, k: number, inn: number, dy: number) => { p[i + 3 * k] -= nx * inn; p[i + 3 * k + 1] += dy; p[i + 3 * k + 2] -= nz * inn; };
+      each(lean ? tuck + 0.001 : 0.05, 0.075, (i) => {
+        if (Math.max(...y) > 0.004 || Math.min(...y) > (lean ? -0.1 : -0.35)) return; const h = [1, 4, 7].map((k) => p[i + k]), top = [0, 1, 2].filter((k) => y[k] > -0.045 && h[k] > Math.min(...h) + 0.01);   // (a moulding under 35 cm high stays as it is where no wall leans, and so does the foot of a gable)
+        if (top.length === 2) shut += Math.min(1, Math.max(t[top[0]], t[top[1]])) - Math.max(0, Math.min(t[top[0]], t[top[1]]));
+        for (const k of top) shift(i, k, lean ? d[k] + tuck : Math.max(0, d[k]) + tuck, up - y[k]);
+      });
+      if (shut < 0.9 && !lean) each(0.12, 0.12, (i) => { if (Math.min(...y) > -0.045 && Math.max(...y) > 0.35) for (let k = 0; k < 3; k++) if (y[k] < 0.045) shift(i, k, tuck, -0.15 - y[k]); });
+    }
+    this.seams = [];
+  }
+  // Of the fine vertices written since mark n0, the triangles that face (nx, nz) and whose smallest height is
+  // `high` m or more are fine no longer: from afar the back of a gable or a cupola would be missing.
+  coarseToward(n0: number, nx: number, nz: number, high: number) {
+    const F = this.fine, p = this.pos, out: number[] = [];
+    for (let i = 0; i < F.length; i += 2) {
+      if (F[i] < n0) { out.push(F[i], F[i + 1]); continue; }
+      for (let v = F[i]; v < F[i + 1]; v += 3) {
+        const k = v * 3, ax = p[k + 3] - p[k], ay = p[k + 4] - p[k + 1], az = p[k + 5] - p[k + 2], bx = p[k + 6] - p[k], by = p[k + 7] - p[k + 1], bz = p[k + 8] - p[k + 2];
+        const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, area = Math.hypot(x, y, z), long = Math.max(Math.hypot(ax, ay, az), Math.hypot(bx, by, bz), Math.hypot(bx - ax, by - ay, bz - az));
+        if (x * nx + z * nz > 0.3 * area && area >= high * long) continue;   // (`area` is twice the triangle's)
+        if (out.length && out[out.length - 1] === v) out[out.length - 1] = v + 3; else out.push(v, v + 3);
+      }
+    }
+    this.fine = out;
   }
   // Moves the fine vertices behind the others, and returns how many the others are.
   private fineLast(): number {

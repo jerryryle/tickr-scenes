@@ -1,10 +1,11 @@
 // This tool keeps every kerb stop's pavement clear in a catalogue city. It moves the street
 // furniture, street trees, lamp posts and the whimsy towns' bunting poles out of the stretch the
-// crew works on, and writes them into the city's files.
-// tools/stopareas.ts works out a stop's work area, the pavement its crew needs. Each item found in a work area is moved along its pavement to
-// the nearest place clear of every work area, of what else stands there, and of the driveways,
+// crew works on, and off the pavement right before a building's own door, and writes them into the city's files.
+// tools/stopareas.ts works out a stop's work area, the pavement its crew needs. atDoorOf there finds what stands
+// before a door. Each item found in either is moved along its pavement to
+// the nearest place clear of every work area and door, of what else stands there, and of the driveways,
 // kept-clear stretches and signs (citystreets.ts buildStreet's keep marks); one with nowhere within
-// SHIFT_MAX goes. In the pop-up town a lamp standing in a street tree's lollipop moves the same way,
+// SHIFT_MAX goes. A street tree whose crown grows into another tree's or round a lamp moves the same way,
 // and nothing moved comes to stand that close. Signal poles, stop signs and an elevated line's or a freeway's columns stay, and
 // are reported. Run tools/tractorturns.ts again afterwards: the furniture bounds a tractor's turns.
 // With --doors it redrafts the city's facility doors instead: each block's doors as its buildings
@@ -13,13 +14,14 @@
 // what the other reads, so they are run in turn (make clearstops, then make clearstops DOORS=1, each
 // of which repacks the cities first) until both change nothing.
 // Args: a city's id [--dry] [--doors], or --list (every catalogue city's id, one a line).
-import { doorsOf } from "./doorprobe.ts";
+import { doorsOf, sameDoorKind } from "./doorprobe.ts";
 import { CityPlan, fileOf } from "../src/cityplan.ts";
+import { FIELDS } from "../src/contents.ts";
 import type { Recipe } from "../src/contents.ts";
 import { PK } from "../src/cityprobes.ts";
 import { cityStyleOf } from "../src/citylooks.ts";
 import { catalogue } from "../src/world.ts";
-import { pavementOf, workAreasOf } from "./stopareas.ts";
+import { atDoorOf, pavementOf, workAreasOf } from "./stopareas.ts";
 import type { PavedItem } from "./stopareas.ts";
 import { cityFileOfPlan, cityPath, fileDoorsOf, fileItem } from "./cityfiles.ts";
 
@@ -27,9 +29,10 @@ const csProc = (globalThis as any).process, csFs = csProc.getBuiltinModule("node
 // An item is moved at most this far (m) along its pavement, in steps of this; and kept this far
 // (m) clear of what else stands there, beyond both their radii.
 const SHIFT_MAX = 20, SHIFT_STEP = 0.25, GAP = 0.3;
-// In the pop-up town a lamp keeps this far (m) from a street tree's trunk, so its stick and paper circle
-// stand clear of the tree's lollipop (popup-collage.ts kgLolly: up to 1.7 m round).
-const POP_LAMP_TREE = 2.4;
+// Street trees' trunks stand this far (m) apart, about a crown's width (a crown is up to 2 m in radius),
+// and a lamp this far from a trunk. In the pop-up town a lamp stands further off, so that its paper circle
+// clears the tree's lollipop (popup-collage.ts kgLolly: up to 1.7 m round).
+const TREE_TREE = 3.2, LAMP_TREE = 2, POP_LAMP_TREE = 2.4;
 const FURNITURE_NAME = Object.fromEntries(Object.entries(PK).map(([k, v]) => [v, k])) as Record<number, string>;
 
 const csArg: string = csProc.argv[2] ?? "", csDry = csProc.argv.includes("--dry"), csDoors = csProc.argv.includes("--doors");
@@ -64,11 +67,11 @@ else if (csDoors) {
       return;
     }
     // (A door counts as moved as test/doors.ts judges it: more than 2 cm along or out, or another
-    // panel or height. The centimetre a curved face's rounding gives is let be. Both doors here are
+    // panel, height, width, kind of leaves or way in. The centimetre a curved face's rounding gives is let be. Both doors here are
     // rounded to the centimetre, where the test sees the buildings' door unrounded, so 1.5 cm here
     // stands for the test's 2.)
     type D = (typeof now)[number];
-    const same = (d: D | undefined, e: D | undefined) => !!d && !!e && Math.abs(d.a - e.a) <= 0.015 && Math.abs(d.n - e.n) <= 0.015 && d.panel === e.panel && Math.abs(d.h - e.h) <= 0.015;
+    const same = (d: D | undefined, e: D | undefined) => !!d && !!e && Math.abs(d.a - e.a) <= 0.015 && Math.abs(d.n - e.n) <= 0.015 && d.panel === e.panel && Math.abs(d.h - e.h) <= 0.015 && sameDoorKind(d, e);
     const n = [0, 1, 2, 3, 4, 5, 6, 7].filter((side) => (own.some((d) => d.side === side) || now.some((e) => e.side === side)) && !same(own.find((d) => d.side === side), now.find((e) => e.side === side))).length;
     if (!n) return;
     changed += n;
@@ -94,22 +97,26 @@ else {
   const F = csCity;
   const t0 = Date.now(), plan = new CityPlan(F!.key, cityStyleOf(F!)), G = plan.graph;
   // What stands on the pavements and where nothing may go, and the work areas (tools/stopareas.ts).
-  const { groups, fixed, keep, streetOf } = pavementOf(plan), { zones, along, inZone } = workAreasOf(plan);
-  // Moved where needed: each item in a work area, the shortest shift along its pavement that clears
-  // every work area and what else stands there.
+  const { groups, fixed, keep, streetOf } = pavementOf(plan), { zones, along, inZone } = workAreasOf(plan), atDoor = atDoorOf(plan);
+  const inWay = (o: PavedItem) => inZone(o) || atDoor(o);
+  // Moved where needed: each item in a work area or before a building's door, the shortest shift along its
+  // pavement that clears every work area, every door and what else stands there.
   const placed: PavedItem[] = [...fixed, ...[...groups.values()].flat()];
-  // (In the pop-up town, whether item o stands in a tree's lollipop or has a lamp in its own, among qs.)
-  const inCanopy = (o: PavedItem, qs: PavedItem[]) => plan.style.theme?.id === "popup" && (o.kind === PK.lamp || o.kind === PK.tree) && qs.some((q) => q !== o && q.kind + o.kind === PK.lamp + PK.tree && Math.hypot(q.x - o.x, q.z - o.z) < POP_LAMP_TREE);
+  // Whether item o, a tree or a lamp, stands in the crown of a tree among qs, or has one of them in its own.
+  const lampRoom = plan.style.theme?.id === "popup" ? POP_LAMP_TREE : LAMP_TREE, isTree = (o: PavedItem) => o.kind === PK.tree;
+  const inCanopy = (o: PavedItem, qs: PavedItem[]) => (isTree(o) || o.kind === PK.lamp) && qs.some((q) => {
+    const room = isTree(q) ? (isTree(o) ? TREE_TREE : lampRoom) : isTree(o) && q.kind === PK.lamp ? lampRoom : 0;
+    return q !== o && Math.hypot(q.x - o.x, q.z - o.z) < room;
+  });
   const moves = new Map<unknown, { dx: number; dz: number } | null>();
-  let stuck = 0;
   for (const [key, g] of groups) {
-    const crowded = g.some((o) => o.kind === PK.lamp && inCanopy(o, placed));
-    if (!g.some(inZone) && !crowded) continue;
-    // A group shifts along the kerb's line at its first piece in a work area, taken from the nearest
+    const crowded = g.some((o) => isTree(o) && inCanopy(o, placed));
+    if (!g.some(inWay) && !crowded) continue;
+    // A group shifts along the kerb's line at its first piece in the way, taken from the nearest
     // face. A bunting's other pole may stand on a pavement with no work area, nearer a cross street.
-    const ref = Math.max(0, g.findIndex(inZone));
+    const ref = Math.max(0, g.findIndex(inWay));
     let face = -1, fa = 0, fd = Infinity;
-    // (A lamp moved only off a tree may stand by no work area: then the nearest face of any street.)
+    // (What moves only off a tree or a door may stand by no work area: then the nearest face of any street.)
     const faces = g.some(inZone) ? zones.map((Z) => Z.face) : G.streets.flatMap((_, i) => [2 * i, 2 * i + 1]).filter((f) => {
       if (!G.hasFrontage(f)) return false;
       const m = G.facePt(f, (G.faceA0(f) + G.faceA1(f)) / 2, 0);
@@ -131,16 +138,16 @@ else {
       const dx = tx * s * k * SHIFT_STEP, dz = tz * s * k * SHIFT_STEP, moved = g.map((o) => ({ ...o, x: o.x + dx, z: o.z + dz }));
       // Every piece must stay on its own pavement, as far out from the block's edge as it was and within its face.
       if (moved.some((o, i) => { const r = along(pave[i].f, o.x, o.z); return Math.abs(r.d - pave[i].d) > 0.3 || r.a < G.faceA0(pave[i].f) + 1.5 || r.a > G.faceA1(pave[i].f) - 1.5; })) continue;
-      if (moved.some(inZone)) continue;
+      if (moved.some(inWay)) continue;
       if (moved.some((o) => others.some((q) => Math.hypot(q.x - o.x, q.z - o.z) < q.r + o.r + GAP) || keep.some((q) => Math.hypot(q.x - o.x, q.z - o.z) < q.r + o.r) || inCanopy(o, others))) continue;
       got = { dx, dz };
       g.forEach((o, i) => { o.x = moved[i].x; o.z = moved[i].z; });
       break;
     }
-    if (!got) stuck++;
+    if (!got) for (const o of g) placed.splice(placed.indexOf(o), 1);   // (It goes, so nothing need keep clear of it.)
     moves.set(key, got);
   }
-  const blocked = fixed.filter((o) => o.kind !== PK.tree && inZone(o)).length;
+  const blocked = fixed.filter((o) => inZone(o)).length, shut = fixed.filter(atDoor);
   // Into the files: furniture along its street (its `at`), a tree's or lamp's place in its row.
   const cityFile = cityPath(F), contentsFile = cityFile.replace(/\.ts$/, "-contents.ts");
   const lines: string[] = csFs.readFileSync(cityFile, "utf8").split("\n"), clines: string[] = csFs.readFileSync(contentsFile, "utf8").split("\n");
@@ -182,6 +189,10 @@ else {
       if (!mv) { dropLines.add(li); gone++; continue; }
       // (In the row's own frame, [x, z, turn] or none: the world shift turned back into it, placed.ts frameApply.)
       const row = JSON.parse(clines[li].replace(/,\s*$/, "")) as unknown[], k = row[0] === "lamp" || row[0] === "bunting" ? [3, 4, 5, 6] : [3, 4];
+      if (FIELDS[row[0] as string][0] !== "x") {   // (A row with no x and z of its own, as most of the towns' own trees have none: its frame moves, in the world.)
+        const at = row[1] as number[]; at[0] = Math.round((at[0] + mv.dx) * 100) / 100; at[1] = Math.round((at[1] + mv.dz) * 100) / 100;
+        clines[li] = `      ${JSON.stringify(row).replace(/,/g, ", ")},`; moved++; continue;
+      }
       const rot = Array.isArray(row[1]) ? (row[1] as number[])[2] : 0, c = Math.cos(rot), sn = Math.sin(rot);
       const lx = c * mv.dx - sn * mv.dz, lz = sn * mv.dx + c * mv.dz;
       for (const j of k) row[j] = Math.round(((row[j] as number) + (j % 2 ? lx : lz)) * 100) / 100;
@@ -195,7 +206,8 @@ else {
     const kept = clines.filter((_, i) => !dropLines.has(i));
     csFs.writeFileSync(contentsFile, kept.filter((l, i) => !(/^ {4}\d+: \[$/.test(l) && kept[i + 1] === "    ],") && !(l === "    ]," && /^ {4}\d+: \[$/.test(kept[i - 1] ?? ""))).join("\n"));
   }
+  for (const o of shut) console.log(`${F!.id}: a fixed ${(o.by as Recipe | undefined)?.k ?? "thing"} stands before a building's door at ${o.x.toFixed(1)}, ${o.z.toFixed(1)}`);
   const zl = zones.reduce((a, Z) => a + Z.hi - Z.lo, 0), fl = zones.reduce((a, Z) => a + G.faceA1(Z.face) - G.faceA0(Z.face), 0);
   console.log(`${F!.id}: work areas ${(100 * zl / fl).toFixed(0)}% of their sides' length, ${groups.size} movable items in all`);
-  console.log(`${F!.id}: ${zones.length} stop sides; moved ${moved}, removed ${gone} (no room within ${SHIFT_MAX} m), ${blocked} fixed things left in work areas (poles, posts, columns) (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  console.log(`${F!.id}: ${zones.length} stop sides; moved ${moved}, removed ${gone} (no room within ${SHIFT_MAX} m), ${blocked} fixed things left in work areas (poles, posts, columns, trees in a block's own ground) (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
 }

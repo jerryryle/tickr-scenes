@@ -54,7 +54,9 @@ import { CityPlan } from "./cityplan.ts";
 import { lotFace } from "./cityfile.ts";
 import { CITY_HI, CITY_LO, gateEnd } from "./citylimits.ts";
 import { BLOCK, CURB_H, STREET } from "./grid.ts";
+import { rampAt, rampLens } from "./doorway.ts";
 import type { KerbDoor } from "./doors.ts";
+import type { RampPose } from "./doorway.ts";
 import type { DriverProbes } from "./cityprobes.ts";
 import type { Ground } from "./ground.ts";
 import type { CityGraph, CNode } from "./citygraph.ts";
@@ -71,8 +73,8 @@ import { GARAGE_IN_A } from "./facilities.ts";
 const GARAGE_OUT_BEFORE = 36;
 import { CountryRoad, editDrive, roadMetres, V_GATE, V_JOIN } from "./country.ts";
 import { roadMapOf } from "./roadmap.ts";
-import { bedRearX, fetchSpots, RAMP_ROOM_R, rampRoomEnd, handTrips, jackStays, jackTrial, maxHandUnits, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores } from "./chores.ts";
-import type { Chore, ChoreGroup, WalkBox } from "./chores.ts";
+import { bedRearX, doorMouth, fetchSpots, RAMP_ROOM_R, rampRoomEnd, handTrips, jackStays, jackTrial, maxHandUnits, needsPlank, PAVE_SPOTS, planChores, slotFrom, STYLE, swapChores } from "./chores.ts";
+import type { Chore, ChoreGroup, DoorFrame, WalkBox } from "./chores.ts";
 import { DWELL, SIM_DT, SWAP_SWITCH } from "./sim.ts";
 import { drain } from "./slices.ts";
 import type { Steps } from "./slices.ts";
@@ -1279,6 +1281,27 @@ export class Journey {
     return on >= 0 && off > on && tc >= on && tc < off;
   }
 
+  // When the crew mate lays the ramp over the front door's steps and takes it in again (doorway.ts rampAt), from the end of
+  // parking (s), or null at a stop that needs none. It is laid as the driver opens the truck, or in time for them to come
+  // to the door, and taken in once the last load is through and clear of it.
+  get rampTimes(): { lay: number; laid: number; take: number; taken: number } | null {
+    const w = this.kerbDoor?.way, stop = this.st.stops[0], ch = this.chores, S = this.choreStart;
+    if (this.st.mode !== "dwell" || !stop || !w || !(w.rise > 0) || !needsPlank(stop.cargo)) return null;
+    const first = ch.findIndex((c) => c.kind === "fetch"), last = ch.findLastIndex((c) => c.kind === "fetch");
+    if (first < 0) return null;
+    const o = ch.findIndex((c, i) => i < first && (c.kind === "doorOpen" || c.kind === "leafOpen")), T = rampLens(w);
+    const lay = Math.min(o < 0 ? Infinity : S[o] + 0.9, S[first] - T.lay - 1.2);
+    const stow = stop.kind === "pickup" ? ch.findLastIndex((c, i) => i > last && c.kind === "stow") : -1;
+    const take = stow < 0 ? S[last] + ch[last].len + 2.5 : S[stow];
+    return { lay, laid: lay + T.lay, take, taken: take + T.take };
+  }
+  // The ramp and the mate now, or null while the ramp is indoors.
+  get doorRamp(): RampPose | null {
+    const T = this.rampTimes, tc = this.st.modeTime - DWELL.park;
+    if (!T || tc < T.lay || tc >= T.taken) return null;
+    return tc < T.take ? rampAt(this.kerbDoor!.way!, false, tc - T.lay) : rampAt(this.kerbDoor!.way!, true, tc - T.take);
+  }
+
   // How far the stop's front door (kerbDoor) stands open, 0..1, for the driver's trips through it
   // (FrontDoorFx): opened with the truck's door (or, at a stop without one to open, as the driver
   // reaches it the first time), held open between trips, and closed once everyone's done with
@@ -1288,6 +1311,8 @@ export class Journey {
     const tc = this.st.modeTime - DWELL.park, ch = this.chores, S = this.choreStart;
     const first = ch.findIndex((c) => c.kind === "fetch");
     if (first < 0) return 0;
+    const R = this.rampTimes;   // (With a ramp to lay, it opens for the mate bringing it, and shuts behind them.)
+    if (R) return THREE.MathUtils.smoothstep(tc, R.lay - 0.9, R.lay + 0.2) * (1 - THREE.MathUtils.smoothstep(tc, R.taken - 0.2, R.taken + 0.9));
     let last = first;
     for (let i = first; i < ch.length; i++) if (ch[i].kind === "fetch") last = i;
     const u = (i: number) => (tc - S[i]) / ch[i].len, ss = THREE.MathUtils.smoothstep;
@@ -1350,7 +1375,7 @@ export class Journey {
       const px = d.x - pose.x, pz = d.z - pose.z, ax = px * fx + pz * fz, az = px * rx + pz * rz;
       if (az < L.hw + 1.5 || d.nx * rx + d.nz * rz > -0.7) continue;   // on the truck's right, facing it
       const dd = Math.hypot(ax - L.bedRear, az);
-      if (dd < 45 && this.doorTakes(stop.site, d, stop.cargo)) cands.push([dd, d]);
+      if (dd < 45 && this.doorTakes(stop.site, d, stop.cargo, this.st.truck)) cands.push([dd, d]);
     }
     cands.sort((p, q) => p[0] - q[0]);
     return cands;
@@ -1433,7 +1458,7 @@ export class Journey {
   // Whether a site can take a cargo through a door (or has a dock), whichever side it is reached from.
   private siteTakes(site: Site, cargo: string, model: TruckModel = this.st.truck): boolean {
     if (this.makeDockPlan({ kind: "pickup", site, job: 0, cargo, units: 1 }, model)) return true;   // (not through dockPlan: its cache is the stop's)
-    return !this.probes || this.probes.doors(this.plan, site.bx, site.bz).some((d) => !!d && this.doorTakes(site, d, cargo));
+    return !this.probes || this.probes.doors(this.plan, site.bx, site.bz).some((d) => !!d && this.doorTakes(site, d, cargo, model));
   }
   // What else is aboard at a stop (its own units excluded, before and after its ledger change).
   private othersAt(stop: Stop) {
@@ -1462,10 +1487,10 @@ export class Journey {
     const before = bedRearX(L, st.truck, stop.kind === "pickup" ? others : [...others, ...own]);
     const after = bedRearX(L, st.truck, stop.kind === "pickup" ? [...others, ...own] : others);
     const dp = this.dockPlan(stop);
-    let door: { x: number; z: number; yaw: number; half: number; kerb: number } | null = null;
+    let door: DoorFrame | null = null;
     const h = pose.h, fx = Math.cos(h), fz = -Math.sin(h), rx = Math.sin(h), rz = Math.cos(h);
-    // In the truck's frame: half a metre out from a door, facing it.
-    const frame = (d: KerbDoor) => { const px = d.x + d.nx * 0.5 - pose.x, pz = d.z + d.nz * 0.5 - pose.z; return { x: px * fx + pz * fz, z: px * rx + pz * rz, yaw: Math.atan2(-(-d.nx * rx - d.nz * rz), -d.nx * fx - d.nz * fz), half: d.half, kerb: d.kerb }; };
+    // In the truck's frame: half a metre out from a door, or from the mouth of the way in to it, facing it.
+    const frame = (d: KerbDoor) => { const { out, half, deep } = doorMouth(d, stop.cargo), px = d.x + d.nx * out - pose.x, pz = d.z + d.nz * out - pose.z; return { x: px * fx + pz * fz, z: px * rx + pz * rz, yaw: Math.atan2(-(-d.nx * rx - d.nz * rz), -d.nx * fx - d.nz * fz), half, kerb: d.kerb, deep }; };
     if (kd && !dp) door = frame(kd);
     // At a dock, the vehicles parked in the yard and the truck itself (walks round its nose
     // to steps on the far side), as boxes in its frame.
@@ -1486,11 +1511,12 @@ export class Journey {
   // freeway's column, a conifer (nothing carried, wheeled or two-handed gets in or out past it;
   // not street furniture, a bench, which is low and to one side); nor one too narrow for a pallet
   // to go through flat (a hot tub through a house's front door).
-  private doorTakes(site: Site, d: KerbDoor, cargo: string): boolean {
+  private doorTakes(site: Site, d: KerbDoor, cargo: string, model: TruckModel): boolean {
+    if (d.way?.rise && truckLayout(model).flatbed) return false;   // (a flatbed's forklift goes in and out at it, crew.ts: only ever on the ground)
     const pave = this.probes?.pavement(this.plan, site.bx, site.bz) ?? [];
     if (pave.some((o) => !o.kind && o.r >= DOOR_BLOCK_R && Math.hypot(o.x - (d.x + d.nx * DOOR_BLOCK_AT), o.z - (d.z + d.nz * DOOR_BLOCK_AT)) < o.r + DOOR_BLOCK_AT)) return false;
     const pallet = CARGO_BY_ID.get(cargo)?.handling === "palletJack" ? CARGO_SHAPES[cargo]?.size[2] ?? 0 : 0;
-    return 2 * d.half >= pallet + 0.1;
+    return 2 * doorMouth(d, cargo).half >= pallet + 0.1;
   }
   // How a stop's bundles are stacked, given it has a front door (stackMode), before the door is known.
   private stackKind(stop: Stop): StackMode {

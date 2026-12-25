@@ -26,7 +26,6 @@ export const PLE_LOOK: CityLook = {
 // Each of its own recipe kinds with its fields in their order in a row (contents.ts FIELDS). A kind's
 // name starts with "ple" and then a capital. `what` picks a giant thing (pleasantville-dress.ts PLE_GIANTS).
 export const PLE_FIELDS: Record<string, string[]> = {
-  pleSide: ["w", "top"],                  // a corner shop's wall on its other street: its width and height
   pleArt: ["what", "r", "y", "c", "bg"],    // a picture on a wall, r its radius and y its middle; `bg`: the oval behind it
   pleRoof: ["what", "y", "h", "turn"],      // a giant thing on a roof y up, h m tall; `turn`: it turns
   pleBunting: ["half"],                  // pennants across a street
@@ -35,8 +34,12 @@ export const PLE_FIELDS: Record<string, string[]> = {
   pleBooth: [],                          // a telephone box
   pleFence: ["n"],                       // n m of white picket fence
   pleCarport: ["c", "wall", "out"],             // a carport with a finned car in it
-  pleDrive: [], pleTicket: [], pleDiner: [], pleStand: [], pleRocket: [], pleMarquee: ["w"],
+  pleFront: ["w", "p"],                  // what hangs on a building of w m of front: seven numbers a piece in `p`, its kind, a, e, y0, y1, o and v
+  pleDrive: [], pleTicket: [], pleDiner: [], pleStand: [], pleRocket: [],
 };
+
+// How many emblems its shops' signs have, and the colours of their boards.
+export const PLE_SIGNS = 12, PLE_BOARDS = [0xd8322a, 0x1f9f9a, 0xe0559a, 0xf0b820, 0x3f78c0, 0xfff2d8];
 
 // The town's tall signs: where, which giant thing (PLE_GIANTS), how tall it is and the height of its mast.
 // One stands within 170 m of nearly every street the truck drives (tools/dress/mainstreet-pleasantville.ts
@@ -47,3 +50,5 @@ export const PLE_TALL: [x: number, z: number, what: number, h: number, mast: num
 ];
 // The town's water tower, a milkshake on legs.
 export const PLE_TOWER: [number, number, number] = [-182, 436, 0];
+// The ground its landmarks, tall signs and water tower stand on, where no building goes: x, z and radius.
+export const PLE_YARDS: [number, number, number][] = [[333, 155, 17], [-83, 157, 13.5], [-171, 249, 10.5], [325, -143, 11], [PLE_TOWER[0], PLE_TOWER[1], 8], ...PLE_TALL.map(([x, z]): [number, number, number] => [x, z, 5])];

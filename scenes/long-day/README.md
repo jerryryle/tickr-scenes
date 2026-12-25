@@ -111,6 +111,20 @@ make shot RUN='visit=city=metro-midtown+city=brick-ironworks,arriveBy=r40'   # t
 make shot RUN='scenario=mattress-drop view=crewQ' VIDEO=1   # a named scenario (src/scenarios.ts), from just before its stop
 ```
 
+`make buildings` shows a city's own buildings, each one alone on a plain ground from its front left,
+its front right and its back (`tools/buildings.ts`). A drawer's faults show there, since no
+neighbour, tree or truck hides a wall. `TYPES` names building types or single buildings by their
+place in the city file (`<block>/<side>/<a0>`), `EACH` is how many of a type to show, and `LOOK=close`
+or `LOOK=high` looks at the lower floors or down on the roofs. `LOOK=far` shows the buildings as they
+are drawn from afar, without their fine pieces. A whole town takes about 25 seconds:
+
+```bash
+make buildings CITY=port-rainier-bay                            # five of every type
+make buildings CITY=port-rainier-bay TYPES=liftedroof EACH=12   # more of one type
+```
+
+It writes labelled sheets to `build/buildings/<city>/`, or to the folder `BUILDINGS_OUT` names.
+
 A spec can also fix the visit's stops, freight, snow and hour, and a visit captured from any seed
 replays from its spec alone (docs/long-day-cities.md, "Visits").
 
@@ -250,6 +264,13 @@ The scene also passes them to each crowd, whose vignettes read them (`Crowd` in 
 `src/grid.ts` and `src/facadetiles.ts` hold constants that other modules use while loading, so
 they import nothing (most of the city, journey and rendering modules import each other in a
 cycle, which is fine for code inside functions but not for top-level initializers).
+
+A window's blind, curtains, sky and goods are drawn by the facade material (`src/facade.ts`), one room at a
+time, so the windows of one wall differ although they share a picture in the atlas. The atlas holds plain
+glass, and `FACADE_PANES` in `src/facadetiles.ts` says where each picture's windows are. A shop has one of
+seven kinds of window: plain glass, a half curtain, posters, one large thing, a low backdrop, small goods on
+shelves or a drawn blind. Never paint goods, blinds or glints into an atlas tile, since every bay of every
+city that uses the tile would show the same ones.
 
 `src/cars.ts` holds the car models (sedan, hatchback, wagon, SUV, pickup, van) that every car
 in the scene uses: traffic, oncoming and freeway cars (`CarFleet`), and parked cars baked into
@@ -716,7 +737,7 @@ low. A test render's `memlog=<s>` reports the cache's size and hits.
 `src/chunkcull.ts` leaves out of each frame the pieces of a modern city's chunks (a chunk's ground, solid
 things, lamps, signs or parked trucks) that stand wholly behind buildings or outside the view, which are about two fifths of the triangles that three.js would send. It
 compares each piece's height with the roof lines in front of it, across the view, from the buildings'
-walls as `facadeBox` drew them. `test/chunkcull.ts` checks that no piece it leaves out would have shown.
+walls as `facadeBox` drew them or a kit put them down with `sbHides`. `test/chunkcull.ts` checks that no piece it leaves out would have shown.
 In a flat town it also leaves out a chunk's signs, plates and lamps once they are wholly past the haze.
 A chunk of a modern town is also built without the undersides that lie on its ground, which no camera is below
 (`Batch.build` in `src/geom.ts`). Faces of a street tree's small crown that lie wholly inside
